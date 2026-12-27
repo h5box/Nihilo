@@ -9,13 +9,13 @@ use crate::demo::tone_pins;
 use crate::small::Tried;
 use crate::stages::{building, built, hex, sound};
 use crate::things;
-use nihilo_ir::machine::{Joint, JointKind, Machine, Stance};
-use nihilo_ir::{Design, Diag, Diags, Fidelity, Frame, LogLine, NetId, PartClass, PartId};
-use nihilo_lang::{Found, Project, compile_machine};
+use nihilo_ir::machine::{Joint, JointKind, Machine, MachineAction, Stance};
+use nihilo_ir::{Action, Design, Diag, Diags, Fidelity, Frame, LogLine, NetId, PartClass, PartId, Scenario};
+use nihilo_lang::{Found, Project, compile_machine, machine_action};
 use nihilo_motion::machine::{Act, Deed, Moving};
 use nihilo_motion::space::{Pose, scale};
-use nihilo_native::{Image, Moves, Session, SessionOptions, Snapshot, Stand, stance};
-use serde::Deserialize;
+use nihilo_native::{Image, Moves, RunOptions, Session, SessionOptions, Snapshot, Stand, page, stance};
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, VecDeque};
 use std::io::{BufRead, Write};
@@ -51,6 +51,8 @@ pub enum Request {
         #[serde(default)]
         volts: Vec<String>,
     },
+    /// Orders joints to places, rad or m, in the words of the board that `commands` of the source names.
+    Go { to: BTreeMap<String, f64> },
     /// What the world does to the bodies of a machine, from now on and until something else is said about the same joint
     /// or link.
     Touch {
@@ -77,7 +79,7 @@ pub enum Request {
 }
 
 /// A force on a point of a link, in the frame of the base and in that of the link.
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Push {
     newtons: [f64; 3],
@@ -187,6 +189,14 @@ impl Heard {
     }
 }
 
+/// A stimulus is turned by a scenario, or has got there.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Turn {
+    pub at: f64,
+    pub name: String,
+    pub value: f64,
+}
+
 /// What a [`Request::Step`] wants done and looked at, once every name in it has been found.
 pub struct Ready {
     set: Vec<(PartId, String, f64)>,
@@ -289,18 +299,90 @@ impl Server {
         Ok(())
     }
 
+    /// The request that sends joints there.
+    pub fn goes(&self, to: &BTreeMap<String, f64>) -> Result<Request, Diag> {
+        let none = || Diag::error("T013", "a single device has no joints").help("`go` is for projects with a `machine`");
+        let (path, bytes) = ordered(&self.stand.as_ref().ok_or_else(none)?.whole.machine, to)?;
+        let send = BTreeMap::from([(path, hex(&bytes))]);
+        Ok(Request::Step { seconds: 0.0, send, set: BTreeMap::new(), volts: Vec::new() })
+    }
+
+    /// Begins anew, and plays this scenario from there on. What it expects is for `nihilo sim`. Tells what it does to stimuli.
+    pub fn plays(&mut self, name: &str) -> Result<Vec<Turn>, Diag> {
+        let none =
+            || Diag::error("T013", format!("there is no scenario `{name}`")).help("`scenarios` of the first message has their names");
+        let (sc, moves) = match &self.stand {
+            Some(s) => {
+                let sc = s.whole.machine.scenarios.iter().find(|x| x.name == name).ok_or_else(none)?;
+                (s.whole.scenario(sc)?, s.moves(sc))
+            }
+            None => {
+                let sc = self.design.scenarios.iter().find(|x| x.name == name && x.nodes == 1).ok_or_else(none)?;
+                (sc.clone(), Moves::default())
+            }
+        };
+        let sc = Scenario { expects: Vec::new(), ..sc };
+        let turns = self.turns(&sc);
+        self.begin_anew()?;
+        self.session.begin_moving(&self.design, &sc, &RunOptions::default(), &moves)?;
+        Ok(turns)
+    }
+
+    fn turns(&self, sc: &Scenario) -> Vec<Turn> {
+        let d = &self.design;
+        let name = |part: PartId, stimulus: &str| format!("{}.{stimulus}", d.parts[part].path);
+        let mut base: BTreeMap<String, f64> = BTreeMap::new();
+        let mut out = Vec::new();
+        for s in &sc.steps {
+            match &s.action {
+                Action::Set { part, stimulus, value, over } => {
+                    base.insert(name(*part, stimulus), *value);
+                    out.push(Turn { at: s.at + over, name: name(*part, stimulus), value: *value });
+                }
+                Action::Pulse { part, stimulus, value, hold } => {
+                    let name = name(*part, stimulus);
+                    let known = || d.def(*part).stimuli.iter().find(|x| x.name == *stimulus).map(|x| x.default.value);
+                    let after = base.get(&name).copied().or_else(known);
+                    out.push(Turn { at: s.at, name: name.clone(), value: *value });
+                    out.extend(after.map(|value| Turn { at: s.at + hold, name, value }));
+                }
+                _ => {}
+            }
+        }
+        out.sort_by(|a, b| a.at.total_cmp(&b.at));
+        out
+    }
+
+    /// Of a scenario, in seconds.
+    pub fn lasts(&self, name: &str) -> Option<f64> {
+        self.scenarios().iter().find(|s| s["name"] == name)?["seconds"].as_f64()
+    }
+
     /// The bodies of another time.
     fn forget(&mut self) {
         self.joints.clear();
         self.base = None;
     }
 
-    /// What is running, but for where it stands in the source: another comment is no other device.
-    pub fn is_like(&self, other: &Server) -> bool {
-        self.image.hash == other.image.hash && self.traits() == other.traits()
+    /// Whether the other one runs the same program from the same values. Then nothing that is computed can differ, whatever else the source
+    /// says otherwise: a case, the outline of a board, limits, prices, sentences and comments. `plays`: a scenario that has to be the same, too.
+    pub fn is_like(&self, other: &Server, plays: Option<&str>) -> bool {
+        self.image.hash == other.image.hash
+            && page::start(&self.design) == page::start(&other.design)
+            && plays.is_none_or(|name| self.scenario(name) == other.scenario(name))
     }
 
-    fn traits(&self) -> Value {
+    /// What the source says about what is running, from another reading of it for which [`Server::is_like`] holds. `true` if nets are called
+    /// otherwise.
+    pub fn takes_words_of(&mut self, other: Server) -> bool {
+        let names = |d: &Design| d.nets.iter().map(|n| n.name.clone()).collect::<Vec<_>>();
+        let renamed = names(&self.design) != names(&other.design);
+        (self.design, self.stand) = (other.design, other.stand);
+        renamed
+    }
+
+    /// Without where it stands in the source.
+    fn scenario(&self, name: &str) -> Value {
         fn plain(v: &mut Value) {
             match v {
                 Value::Object(all) => {
@@ -311,8 +393,10 @@ impl Server {
                 _ => {}
             }
         }
-        let machine = self.stand.as_ref().map(|s| &s.whole.machine);
-        let mut all = serde_json::to_value((&self.design, machine)).expect("a design is plain data");
+        let mut all = match &self.stand {
+            Some(s) => json!(s.whole.machine.scenarios.iter().find(|x| x.name == name)),
+            None => json!(self.design.scenarios.iter().find(|x| x.name == name)),
+        };
         plain(&mut all);
         all
     }
@@ -399,6 +483,10 @@ impl Server {
     pub fn answer(&mut self, r: Request) -> Result<Value, Diag> {
         match r {
             Request::Step { seconds, send, set, volts } => self.step(seconds, &send, &set, &volts),
+            Request::Go { to } => {
+                let sent = self.goes(&to)?;
+                self.answer(sent)
+            }
             Request::Touch { place, load, block, push } => {
                 self.touch(&place, &load, &block, &push)?;
                 Ok(self.with_joints(json!({ "seconds": self.session.now() }))?)
@@ -713,8 +801,56 @@ impl Server {
     }
 }
 
+/// Which terminal hears it when joints are ordered to these places, and what.
+fn ordered(m: &Machine, to: &BTreeMap<String, f64>) -> Result<(String, Vec<u8>), Diag> {
+    if m.commands.is_none() {
+        let e = Diag::error("T013", "the source does not say in which words its joints are ordered about");
+        return Err(e.help("write it into the machine, such as `commands hub/pc \"go {shoulder} {elbow}\\n\"`, or use `send`"));
+    }
+    let mut text = String::from("go");
+    for (name, x) in to {
+        let joint = m.joints.iter().find(|j| j.kind != JointKind::Fixed && j.name == *name).ok_or_else(|| unknown("joint", name))?;
+        let unit = if joint.kind == JointKind::Slide { "mm" } else { "deg" };
+        let x = if joint.kind == JointKind::Slide { x * 1e3 } else { x.to_degrees() };
+        if !x.is_finite() {
+            return Err(Diag::error("T013", format!("`{name}` is to go to no number")).help("write a finite number in SI units"));
+        }
+        // More digits than a board listens to, and none that the turn into degrees has made.
+        text += &format!(" {name} {}{unit}", (x * 1e6).round() / 1e6);
+    }
+    match machine_action(&text, m)? {
+        MachineAction::Unit { unit, action: Action::Send { part, bytes } } => {
+            let u = &m.units[unit];
+            Ok((format!("{}/{}", u.name, m.designs[u.design].parts[part].path), bytes))
+        }
+        _ => Err(Diag::error("T013", "nobody hears where the joints are to go").help("`commands` of the machine names who does")),
+    }
+}
+
 /// The link that a joint moves.
 fn joint_called(m: &Machine, moving: &Moving, name: &str) -> Result<usize, Diag> {
     let mut all = m.joints.iter().zip(&moving.joints).filter(|(j, _)| j.kind != JointKind::Fixed);
     all.find(|(j, _)| j.name == name).map(|(_, link)| *link).ok_or_else(|| unknown("joint", name))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `examples/arm6/bench` sends the second joint to 30 degrees in the same words.
+    #[test]
+    fn joints_are_ordered_in_the_words_of_the_board() {
+        let at = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/arm6");
+        let Ok(Found::Machine(p)) = Found::load(&at) else { panic!("examples/arm6 is a machine") };
+        let m = compile_machine(&p).machine.unwrap();
+        let mut to: BTreeMap<String, f64> = ["turn", "shoulder", "elbow", "nod", "aside", "roll"].map(|j| (j.to_string(), 0.0)).into();
+        to.insert("shoulder".into(), 30f64.to_radians());
+        let bench = std::fs::read_to_string(at.join("bench/hw/main.nhl")).unwrap();
+        let (path, bytes) = ordered(&m, &to).unwrap();
+        assert!(bench.contains(&format!("send {path} {:?}", String::from_utf8(bytes).unwrap())), "{path}");
+        to.remove("nod");
+        assert_eq!(ordered(&m, &to).unwrap_err().code, "E022", "the board hears of all in one line");
+        assert_eq!(ordered(&m, &BTreeMap::from([("knee".into(), 0.0)])).unwrap_err().code, "T013");
+        assert_eq!(ordered(&Machine { commands: None, ..m }, &to).unwrap_err().code, "T013");
+    }
 }

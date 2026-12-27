@@ -157,6 +157,14 @@ class Live(Simulation):
         """The device begins anew at 0 s, and nothing has been done to it."""
         self._ask(do="restart")
 
+    def go(self, **to):
+        """Orders joints to places, rad or m, in the words of `commands` of the source, and does not wait for them."""
+        self._ask(do="go", to=to)
+
+    def play(self, scenario):
+        """The device begins anew at 0 s and plays this scenario of its source."""
+        self._ask(do="play", scenario=scenario)
+
     def close(self):
         self._wire.close()
 

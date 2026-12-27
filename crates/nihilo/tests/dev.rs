@@ -91,6 +91,18 @@ fn script(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dev").join(name)
 }
 
+/// A scenario is what it is in `nihilo sim`, and time can be halted.
+#[test]
+fn a_scenario_is_played() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    for how in [&["--bare", "--steps"][..], &["--bare"]] {
+        let dir = lever("dev-story");
+        let (_live, at) = start(&dir.0, how);
+        runs(Command::new(&python).current_dir(&dir.0).arg(script("story.py")).args([&at, env!("CARGO_BIN_EXE_nihilo")]));
+    }
+}
+
 /// The same requests get the same answers as from `nihilo step`, to the last digit, whoever else looks on.
 #[test]
 fn by_steps_it_is_nihilo_step() {
