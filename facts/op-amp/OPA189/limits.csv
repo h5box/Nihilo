@@ -1,0 +1,18 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+OPA189IDBVR,absolute,V+,-,40V,7
+OPA189IDBVR,absolute,V- OUT IN+ IN-,-,-,-
+OPA189IDBVR,over-supply,IN+ IN-,-,0.5V,7
+OPA189IDBVR,operating,V+,4.5V,36V,7
+OPA189IDBVR,operating,V-,-,-,-
+OPA189IDBVR,theta-ja,,-,134.5C/W,8
+OPA2189IDR,absolute,V+,-,40V,7
+OPA2189IDR,absolute,V- OUTA OUTB IN+A IN-A IN+B IN-B,-,-,-
+OPA2189IDR,over-supply,IN+A IN-A IN+B IN-B,-,0.5V,7
+OPA2189IDR,operating,V+,4.5V,36V,7
+OPA2189IDR,operating,V-,-,-,-
+OPA2189IDR,theta-ja,,-,115.7C/W,8
+all,watts,,-,-,-
+all,junction,,-,150C,7
+all,ambient,,-40C,125C,7
+all,esd-hbm,,-,4000V,7
