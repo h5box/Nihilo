@@ -5,4 +5,4 @@
 - `Qg` (97nC), `Qgs` (15nC), and `Qgd` (51nC) are printed in the Max. column on p2; `VSD` test current scan shows a minor pixel gap (`-11A`, matching `IF = -11A` directly below).
 - Page 1 and page 2 MOSFET symbols show no gate protection diode (`gate_diode=no`).
 - TO-220AB p8 drawing (controlling dimension: inch; mm printed first): `height` 14.84..15.24mm runs from bottom of plastic body to top of tab (exposed tab 6.10..6.47mm); `lead_width` uses lower pin 0.69..0.93mm (upper shoulder 1.15..1.40mm, thickness 0.46..0.55mm); no recommended footprint is printed.
-- Tab pin `4- DRAIN` (p8) is recorded as `EP,D,passive` per forms.md §3.
+- Tab pin `4- DRAIN` (explicitly numbered `4` on p8 drawing) is recorded as `4,D,passive` per forms.md §3 (only an unnumbered cooling tab is `EP`).

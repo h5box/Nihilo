@@ -5,5 +5,5 @@
 - `on_ohms_hot` and `plateau` are `-` (curve-only in Fig 4 and Fig 6; tables give TJ=25C RDS(on) only). `gate_ohms`, `case_amps_package`, and `theta_jl` are not printed (RthetaCS=0.50 C/W typ on p.1).
 - `Qg` (180nC), `Qgs` (32nC), and `Qgd` (86nC) are all in the Max column on page 2 (VGS=-10V, VDS=-44V, ID=-38A, pulse <=300us, duty <=2%); body diode trr=89ns typ / 130ns max, Qrr=230nC typ / 350nC max (IF=-38A, di/dt=-100A/us).
 - No gate protection diode is shown or named (page 1 symbol shows only the body diode between D and S drawn as Zener-like; page 2 shows a p-n junction diode symbol).
-- TO-220AB pin 4 (metal cooling tab, DRAIN) on page 8 is entered as pad `EP`, name `D`, kind `passive` (4 pads total); no land pattern is provided.
+- TO-220AB pin 4 (metal cooling tab, explicitly numbered `4` / `4- DRAIN` on page 8) is entered as pad `4`, name `D`, kind `passive` (4 pads total) per forms.md §3 (only an unnumbered cooling tab is `EP`); no land pattern is provided.
 - Controlling dimension on page 8 is inch; mm values are copied. `lead_width` uses the lower pin shank (0.69-0.93mm; upper shoulder is 1.15-1.40mm), `height` is body+tab above leads (14.84-15.24mm; shoulder below body is 3.55-4.06mm), and `tab_length` is `-` (tab height 6.10-6.47mm, hole dia 3.54-3.78mm, thickness 1.22-1.32mm).

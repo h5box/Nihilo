@@ -15,4 +15,4 @@ address_b,https://datasheet.lcsc.com/datasheet/pdf/d5fc5e3ac9928b88f2d8e00bb89c2
 sha256_b,11c081510c8aac78f8e252082a8703c3fe7a549fde7b20c3350496caa7cc0d9f,,,,,-
 pages_b,26,,,,,-
 number,AP64350SP-13,SO-8EP,-40C..85C,reel 4000,-,23
-number,AP64351SP-13,SO-8EP,-40C..85C,reel 4000,frequency=570kHz,B24
+number,AP64351SP-13,SO-8EP,-40C..85C,reel 4000,frequency=570kHz softstart_current=4uA,B24
