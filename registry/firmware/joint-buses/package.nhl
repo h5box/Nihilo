@@ -1,0 +1,6 @@
+package "1.0.0"
+brief "Joints on several CAN FD buses, of one chip or two, that all obey at the same moment; a bus that breaks is named and the others go on"
+use firmware/joint-can
+use firmware/joint-group
+use firmware/motion
+driver "joint_beat.h" "joint_beat.c" "joint_buses.h" "joint_buses.c"
