@@ -917,9 +917,9 @@ op-amp/OPA192,limits.csv,OPA192IDBVR: over-supply,corrected
 op-amp/OPA192,limits.csv,OPA2192IDR: over-supply,corrected
 op-amp/OPA192,values.csv,OPA192IDBVR: counts_from,corrected
 op-amp/OPA192,values.csv,OPA2192IDR: counts_from,corrected
-op-amp/TLV8802,pins.csv,TLV8801DBVR: pad 3,
-op-amp/TLV8802,limits.csv,TLV8801DBVR: absolute,
-op-amp/TLV8802,limits.csv,TLV8801DBVR: over-supply,
+op-amp/TLV8802,pins.csv,TLV8801DBVR: pad 3,confirmed
+op-amp/TLV8802,limits.csv,TLV8801DBVR: absolute,confirmed
+op-amp/TLV8802,limits.csv,TLV8801DBVR: over-supply,confirmed
 connector/MC-1.5-G,values.csv,1803280: ratings,
 mosfet/CSD25310Q2,values.csv,case_amps_package,
 switch/D2F,values.csv,D2F-L: contact_ohms,
@@ -940,9 +940,9 @@ reference/ADR34,source.csv,ADR3440ARJZ-R2,confirmed
 reference/ADR34,source.csv,ADR3440ARJZ-R7,confirmed
 reference/ADR34,source.csv,ADR3450ARJZ-R2,confirmed
 reference/ADR34,source.csv,ADR3450ARJZ-R7,confirmed
-op-amp/LTC2057,values.csv,common_low,
-op-amp/LTC2057,values.csv,common_high,
-op-amp/LTC2057,values.csv,supply_current_of,
+op-amp/LTC2057,values.csv,common_low,confirmed
+op-amp/LTC2057,values.csv,common_high,confirmed
+op-amp/LTC2057,values.csv,supply_current_of,confirmed
 op-amp/OPA197,pins.csv,OPA197IDBVR: pad 3,confirmed
 op-amp/OPA197,pins.csv,OPA197IDBVR: pad 4,confirmed
 op-amp/OPA197,pins.csv,OPA2197IDR: pad 2,confirmed
@@ -956,18 +956,18 @@ op-amp/OPA197,values.csv,OPA2197IDR: counts_from,confirmed
 op-amp/OPA548,values.csv,offset_hot,
 op-amp/OPA548,case.csv,OPA548FKTWT: below_across,
 op-amp/OPA548,case.csv,OPA548T: tab_width,
-comparator/LM2903,source.csv,LM2903AVQDR,
-comparator/LM2903,source.csv,LM193DR,
-comparator/LM2903,source.csv,LM2903BIDR,
-comparator/LM2903,source.csv,LM293AD,
-comparator/LM2903,source.csv,LM293ADR,
-comparator/LM2903,source.csv,LM293D,
-comparator/LM2903,source.csv,LM293DR,
-comparator/LM2903,source.csv,LM393AD,
-comparator/LM2903,source.csv,LM393ADR,
-comparator/LM2903,source.csv,LM393BIDR,
-comparator/LM2903,source.csv,LM393D,
-comparator/LM2903,source.csv,LM393DR,
+comparator/LM2903,source.csv,LM2903AVQDR,confirmed
+comparator/LM2903,source.csv,LM193DR,confirmed
+comparator/LM2903,source.csv,LM2903BIDR,confirmed
+comparator/LM2903,source.csv,LM293AD,confirmed
+comparator/LM2903,source.csv,LM293ADR,confirmed
+comparator/LM2903,source.csv,LM293D,confirmed
+comparator/LM2903,source.csv,LM293DR,confirmed
+comparator/LM2903,source.csv,LM393AD,confirmed
+comparator/LM2903,source.csv,LM393ADR,confirmed
+comparator/LM2903,source.csv,LM393BIDR,confirmed
+comparator/LM2903,source.csv,LM393D,confirmed
+comparator/LM2903,source.csv,LM393DR,confirmed
 comparator/TLV3012,limits.csv,operating IN+,
 comparator/TLV3012,limits.csv,operating IN-,
 comparator/TLV3201,values.csv,delay_falling,
@@ -975,12 +975,12 @@ comparator/TLV3201,values.csv,delay_rising,
 comparator/TLV7031,pins.csv,TLV7031DBVR: pad 1,confirmed
 comparator/TLV7031,limits.csv,TLV7031DBVR: max,confirmed
 comparator/TLV7031,values.csv,supply_current_of,confirmed
-linear-regulator/LM1085,limits.csv,LM1085ISX-3.3/NOPB: operating INPUT,
-linear-regulator/LM1085,values.csv,LM1085ISX-ADJ/NOPB: short_current,
-linear-regulator/LM1085,case.csv,tab_length,
-linear-regulator/LM1085,case.csv,land_below_along,
-linear-regulator/LM1085,case.csv,land_tab_width,
-linear-regulator/LM1085,case.csv,land_tab_length,
+linear-regulator/LM1085,limits.csv,LM1085ISX-3.3/NOPB: operating INPUT,confirmed
+linear-regulator/LM1085,values.csv,LM1085ISX-ADJ/NOPB: short_current,confirmed
+linear-regulator/LM1085,case.csv,tab_length,corrected
+linear-regulator/LM1085,case.csv,land_below_along,corrected
+linear-regulator/LM1085,case.csv,land_tab_width,corrected
+linear-regulator/LM1085,case.csv,land_tab_length,corrected
 linear-regulator/LP2951,values.csv,shutdown_current,
 linear-regulator/TPS7A91,values.csv,input_capacitor,
 linear-regulator/TPS7A91,values.csv,output_capacitor,
@@ -1019,13 +1019,13 @@ analog-switch/CD4053B,limits.csv,absolute AX OR AY OUT/IN,corrected
 analog-switch/CD4053B,limits.csv,absolute BX OR BY OUT/IN,corrected
 analog-switch/CD4053B,limits.csv,over-supply,corrected
 analog-switch/CD4053B,values.csv,counts_from,corrected
-analog-switch/CD74HC4051,pins.csv,pad 3,
-analog-switch/CD74HC4051,limits.csv,absolute,
-analog-switch/CD74HC4051,values.csv,off_leakage,
-analog-switch/CD74HC4051,values.csv,off_capacitance,
-analog-switch/CD74HC4051,values.csv,on_capacitance,
-analog-switch/CD74HC4051,values.csv,on_time,
-analog-switch/CD74HC4051,values.csv,off_time,
-analog-switch/CD74HC4051,values.csv,supply_current,
+analog-switch/CD74HC4051,pins.csv,pad 3,confirmed
+analog-switch/CD74HC4051,limits.csv,absolute,confirmed
+analog-switch/CD74HC4051,values.csv,off_leakage,confirmed
+analog-switch/CD74HC4051,values.csv,off_capacitance,corrected
+analog-switch/CD74HC4051,values.csv,on_capacitance,corrected
+analog-switch/CD74HC4051,values.csv,on_time,confirmed
+analog-switch/CD74HC4051,values.csv,off_time,confirmed
+analog-switch/CD74HC4051,values.csv,supply_current,confirmed
 analog-switch/TMUX1119,limits.csv,amps,
 analog-switch/TMUX1119,values.csv,on_time,

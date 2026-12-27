@@ -5,8 +5,8 @@ on_ohms,-,90,270,ohm,vcc=4.5V; vee=0V io=1mA,9
 on_ohms,-,80,240,ohm,vcc=6V; vee=0V io=1mA,9
 on_ohms_flat,-,-,-,-,vcc=-,-
 off_leakage,-,-,2,uA,-,10
-off_capacitance,-,5,-,pF,-,17
-on_capacitance,-,25,-,pF,-,17
+off_capacitance,-,-,-,-,-,-
+on_capacitance,-,-,-,-,-,-
 on_time,-,-,57,ns,vcc=6V,16
 off_time,-,-,57,ns,vcc=6V,14
 break_time,-,-,-,-,-,-

@@ -7,4 +7,4 @@ Excluded `.B` orderable suffixes per forms.md; included LM1085IS-3.3/NOPB, -5.0,
 `short_current` for -ADJ uses ILIMIT at VIN-VOUT=25V (0.2/0.5 A foldback, p6/Fig 2); -3.3 has no second ILIMIT row. `adjust_range` is `-` (p13 1.2-15 V is non-spec example heading).
 `input_capacitor`: p1 marks 10 uF as needed if far from filter caps, p20 demands 10 uF or higher. `output_capacitor`: 10 uF Ta (or 50 uF Al; 22 uF Ta/150 uF Al with Cadj, p11); indefinite max (p12). `shutdown_temperature` not printed.
 p12: ADJ pin withstands ±25 V transient to VOUT; internal VOUT-VIN diode handles 10-20 A µs surge (`reverse=diode`). p21 splits TJ(max): 125 C control, 150 C output.
-`case.csv` KTT0003B (p30-31): drawing height is 4.45-4.64 mm (title says 4.83 mm max). Pad 4 land (p31) is stepped: 6.99 total x 10.8 outer / 8.33 inner (1.91 ear); (14.17) is pad 1-3 centre to pad 4 outer edge.
+`case.csv` KTT0003B (p30-31): height 4.45-4.64 mm (title 4.83 max); tab protrusion `1.27 MAX` is `tab_length`. Pad 4 land (p31) is stepped: `6.99` total across (`6.99-1.91=5.08` unprinted), `8.33` inner along (`land_below_along`), `1.91x10.8` ear (`land_tab_length`x`land_tab_width`).

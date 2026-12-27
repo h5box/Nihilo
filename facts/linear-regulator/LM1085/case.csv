@@ -12,7 +12,7 @@ TO-263-3,leads_down,-,-,-,mm,-
 TO-263-3,below_across,5.08,-,-,mm,30
 TO-263-3,below_along,5.08,-,-,mm,30
 TO-263-3,tab_width,-,-,-,mm,-
-TO-263-3,tab_length,-,-,-,mm,-
+TO-263-3,tab_length,-,-,1.27,mm,30
 TO-263-3,land_pitch,-,2.54,-,mm,31
 TO-263-3,land_centres,-,-,-,mm,-
 TO-263-3,land_outer,-,-,-,mm,-
@@ -20,6 +20,6 @@ TO-263-3,land_inner,-,-,-,mm,-
 TO-263-3,land_length,-,2.16,-,mm,31
 TO-263-3,land_width,-,1.07,-,mm,31
 TO-263-3,land_below_across,-,6.99,-,mm,31
-TO-263-3,land_below_along,-,10.8,-,mm,31
-TO-263-3,land_tab_width,-,-,-,mm,-
-TO-263-3,land_tab_length,-,-,-,mm,-
+TO-263-3,land_below_along,-,8.33,-,mm,31
+TO-263-3,land_tab_width,-,10.8,-,mm,31
+TO-263-3,land_tab_length,-,1.91,-,mm,31
