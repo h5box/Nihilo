@@ -402,9 +402,9 @@ gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_length,confirmed
 gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_width,confirmed
 gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_below_across,confirmed
 gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_below_along,confirmed
-connector/430450,source.csv,document,
-connector/430450,source.csv,revision,
-connector/430450,values.csv,ratings,
+connector/430450,source.csv,document,confirmed
+connector/430450,source.csv,revision,confirmed
+connector/430450,values.csv,ratings,confirmed
 connector/436500,values.csv,mated_height,
 connector/B-VH,source.csv,B2P-VH(LF)(SN),confirmed
 connector/B-VH,source.csv,B3P-VH(LF)(SN),confirmed
@@ -441,8 +441,8 @@ tvs/SM05,values.csv,pulse_power,confirmed
 tvs/SM05,values.csv,SM12T1G: clamp,corrected
 tvs/SZNUP2105,pins.csv,pad 1,corrected
 tvs/SZNUP2105,pins.csv,pad 2,corrected
-connector/B-PH-SM4,values.csv,mated_height,
-connector/B-PH-SM4,case.csv,lead_length,
+connector/B-PH-SM4,values.csv,mated_height,confirmed
+connector/B-PH-SM4,case.csv,lead_length,confirmed
 connector/B2PS-VH,source.csv,B2PS-VH(LF)(SN),confirmed
 connector/B2PS-VH,limits.csv,ambient,confirmed
 connector/B2PS-VH,case.csv,lead_width,confirmed
@@ -512,7 +512,7 @@ charger/TP5100,values.csv,slow_current,confirmed
 cell-protector/BQ2970,pins.csv,pad 6,corrected
 cell-protector/BQ2970,limits.csv,over-supply,corrected
 cell-protector/BQ2970,values.csv,counts_from,corrected
-cell-protector/FS312F,pins.csv,pad 4,
+cell-protector/FS312F,pins.csv,pad 4,corrected
 cell-protector/XB5353A,limits.csv,esd-hbm,
 relay/APAN,source.csv,revision,confirmed
 relay/APAN,values.csv,load_least,confirmed
@@ -708,8 +708,8 @@ linear-regulator/XC6220,source.csv,document,confirmed
 linear-regulator/XC6220,source.csv,revision,confirmed
 linear-regulator/XC6220,values.csv,output_capacitor,corrected
 linear-regulator/XC6220,values.csv,junction_most,confirmed
-led/19-213-Y2C,case.csv,body_along,
-led/19-213-Y2C,case.csv,height,
+led/19-213-Y2C,case.csv,body_along,corrected
+led/19-213-Y2C,case.csv,height,corrected
 led/19-217-R6C,source.csv,revision,confirmed
 led/19-217-R6C,limits.csv,peak-amps,confirmed
 led/19-217-R6C,limits.csv,volts,confirmed
@@ -737,8 +737,8 @@ led/19-237-RGB,case.csv,land_centres,confirmed
 led/19-237-RGB,case.csv,land_outer,confirmed
 led/19-237-RGB,case.csv,land_length,confirmed
 led/19-237-RGB,case.csv,land_width,confirmed
-led/KT-0603G,source.csv,document,
-led/KT-0603G,limits.csv,volts,
+led/KT-0603G,source.csv,document,corrected
+led/KT-0603G,limits.csv,volts,confirmed
 led/LTST-C191KGKT,source.csv,revision,confirmed
 led/LTST-C191KGKT,values.csv,wavelength,confirmed
 led/LTST-C191KGKT,values.csv,forward,confirmed

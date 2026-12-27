@@ -1,4 +1,4 @@
-LCSC (`C12624`, `lcsc.com/datasheet/C12624.pdf`) serves this Hubei KENTO approval sheet titled `KT-CITAPG(0603-0.6 翠绿)` (Rev A.0, 2022-06-06); it does not print `KT-0603G` literally (Oneyac timed out).
+LCSC (`C12624`, `lcsc.com/datasheet/C12624.pdf`) serves this Hubei KENTO approval sheet titled `KT-CITAPG(0603-0.6 翠绿)` (Rev A.0, 2022-06-06); no separate document number is printed (`document` is `-`) and it does not print `KT-0603G` literally (Oneyac timed out).
 Pin numbering on p2 is `1` = `A` (`+`, anode) and `2` = `K` (green corner mark, cathode), opposite to KiCad's usual `1=K` convention.
 Section 4 (p3) has no `VR` max rating and leaves `ESD` blank; Section 5 says `Not designed for reverse operation` (`VR=5V` test condition, `IR` max 5 uA, vs p10 `Normal IR<10uA`), while p10 s11.6.4 forbids >5 V reverse voltage (used for `volts`).
 Section 5 (p3) mislabels `VF` (2.5-3.0 V) as `Color Temperature` in English (Chinese: 正向电压).

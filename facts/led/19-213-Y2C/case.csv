@@ -6,8 +6,8 @@ case,item,least,typical,most,unit,page
 0603,lead_length,-,-,-,mm,-
 0603,lead_width,-,-,-,mm,-
 0603,body_across,1.4,1.6,1.8,mm,2
-0603,body_along,-,0.8,-,mm,2
-0603,height,-,0.6,-,mm,2
+0603,body_along,0.7,0.8,0.9,mm,2
+0603,height,0.5,0.6,0.7,mm,2
 0603,leads_down,-,-,-,mm,-
 0603,below_across,-,-,-,mm,-
 0603,below_along,-,-,-,mm,-

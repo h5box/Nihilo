@@ -1,6 +1,6 @@
 - LCSC C72038 attached a wrong maker's datasheet (Lite-On `LTST-C190YKT`), which was rejected; this form uses Everlight `DSE-0008402` from Evelta (10 Everlight pages + 1 trailing distributor sheet = 11 file pages).
 - PDFium omits `°C`, `θ`, and `λ` glyphs on page 3 (e.g. `Ta=25 `, `-40 ~ +85`, `2  1/2`, `p`, `d`), though the units/symbols are unambiguous from context.
-- Page 2 has a general tolerance note (`±0.1mm` unless mentioned); only `1.6 ± 0.2` has its tolerance printed beside it, so dimensions without an inline tolerance (`0.8`, `0.6`, and proposed land pads) are entered as `typical`.
+- Page 2 prints `Note: The tolerances unless mentioned is ±0.1mm ,Unit = mm`, applied to package outline dimensions without an inline tolerance (`body_along`: `0.8 ± 0.1`, `height`: `0.6 ± 0.1`); `1.6 ± 0.2` uses its inline tolerance, and proposed reflow land pads (`0.7`, `0.8`, `0.8`) are kept as `typical`.
 - Top-view `1.2 mm` is the molded resin cap inside the `1.6 ± 0.2 mm` substrate base; bottom-view `0.8 mm` is the inner pad gap, so `lead_length` is `-` (not printed).
 - `junction` is not stated (storage temperature `-40°C` to `+90°C` is on p. 3); `forward_curve` is read from p. 5 `Ta=25°C` curve (note: its X-axis has 10 columns with `3.0` at the 10th line; 0.2 V/box used from 1.2 V to 2.2 V).
 - `source.csv` `date` is the Release Date `2013-03-07` (`Prepared date: 2-3-2013` also printed); `packing` is `reel 3000` (p. 7).

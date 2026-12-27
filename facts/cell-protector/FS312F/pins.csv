@@ -2,6 +2,6 @@ pad,name,kind
 1,OD,output
 2,CS,analog
 3,OC,output
-4,TD,analog
+4,TD,input
 5,VCC,power-in
 6,GND,ground
