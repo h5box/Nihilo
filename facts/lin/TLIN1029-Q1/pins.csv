@@ -1,0 +1,9 @@
+pad,name,kind
+1,RXD,open-drain
+2,EN,input
+3,NC,no-connect
+4,TXD,input
+5,GND,ground
+6,LIN,open-drain
+7,VSUP,power-in
+8,NC,no-connect

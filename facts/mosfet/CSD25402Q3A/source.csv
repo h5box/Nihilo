@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD25402Q3A -20 V P-Channel NexFET Power MOSFET,,,,,1
+document,SLPS454B,,,,,1
+revision,B,,,,,1
+date,DECEMBER 2013-REVISED JANUARY 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd25402q3a.pdf,,,,,-
+sha256,c012fd83328e7fae2186d13a13d9fe184ba7f00ec98f1061dca7118c39abdcd2,,,,,-
+pages,17,,,,,-
+number,CSD25402Q3A,VSONP-8,-55C..150C,reel 2500,-,11
+number,CSD25402Q3AT,VSONP-8,-55C..150C,reel 250,-,11

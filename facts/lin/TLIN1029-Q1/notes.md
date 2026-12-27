@@ -1,0 +1,9 @@
+- source.csv keeps only SOIC-8 (D) order numbers: TLIN1029DRQ1 (reel 2500) and TLIN1029DQ1 (tube 75), from the 9-Nov-2025 addendum (p. 33); .A plating variants and SON-8 (DRB) numbers (TLIN1029DRBRQ1, TLIN1029DRBTQ1, TLIN1029MDRBRQ1) are omitted.
+- esd-bus on LIN is - because no IEC 61000-4-2 voltage rating is given (only listed as a reference standard on p. 31); section 7.3 (p. 5) gives ISO 10605 per IEC 62228-3 contact discharge +-8000 V and SAEJ2962-1 +-8000 V contact / +-25000 V air-gap.
+- esd-hbm is 4000 V (lowest pin rating: TXD, RXD, EN +-4000 V vs LIN, VSUP +-8000 V, section 7.2, p. 5); p. 1 headline says +-8 kV.
+- Rev D history (p. 2) states VLIN was changed from +-58 V to +-60 V, but Table 7.1 (p. 5) actually prints -45 V to 45 V, which is copied here; p. 1 Commander schematic still draws 200 pF while Responder draws 220 pF.
+- RXD max current 1.5 mA is IOL MIN (LIN = 0 V, RXD = 0.4 V, p. 6); LIN max is - because IBUS_LIM (40/90/200 mA, p. 7) is the short-circuit current limit, not a continuous rating.
+- data_rate is 20 kbit/s max (LIN transmit); receiver supports up to 100 kbit/s (p. 1) or >100 kbit/s (p. 22) for in-line programming.
+- dominant lists only the 4 V to 7 V line (1.2 V max) because dominant wants unit V; for VSUP = 7 V to 36 V, VOL max is 0.2 x VSUP (p. 7).
+- current_standby takes the first printed standby row (bus dominant: 1 mA typ, 2.1 mA max, p. 6); bus recessive standby is 10 uA typ, 30 uA max. current_sleep takes the first row (4.0 V < VSUP <= 14 V: 8 uA typ, 12 uA max); 14 V < VSUP <= 36 V is 20 uA max (p. 6).
+- TSD is in the MIN column (165 C min, p. 6) with 15 C typ hysteresis; thermal metrics use the TLIN1029D SOIC-8 column (RthetaJA 115.5, RthetaJB 58.9, RthetaJC(bot) -, p. 5). Controlling units on D0008A (p. 48) are inches; bracketed mm values are copied.

@@ -1,0 +1,10 @@
+- Covers MAX232 (0..70 C) and MAX232I (-40..85 C). source.csv lists all SOIC (D) order numbers (MAX232DR, MAX232IDR, obsolete MAX232D/MAX232ID); .A/.B/G4 suffixes and DW/N/NS cases are omitted.
+- Table 4-1 (p3) omits row 12 (R1OUT), though Figure 4-1 shows pin 12 as R1OUT; included in pins.csv.
+- T1OUT/T2OUT are analog (rs232 rule), so max applies only to R1OUT/R2OUT using VOL test current IOL=3.2 mA (VOH uses IOH=-1 mA).
+- Abs max VS- prints -0.3 under MIN and -15 under MAX (magnitude convention); stored ordered as -15V..-0.3V. VS+ min is VCC-0.3 V and T1OUT/T2OUT min is VS--0.3 V (both omitted from absolute low; T1OUT/T2OUT high is over-supply from VS+).
+- C1+/C1-/C2+/C2- have no abs max rating. ambient is 0..70 C for MAX232DR and -40..85 C for MAX232IDR in limits.csv (and for MAX232D/MAX232ID in source.csv).
+- No IEC 61000-4-2 contact ESD rating is given (esd-bus is -); only HBM 2000 V and CDM 1000 V (all pins, p4). No power dissipation (watts) is printed.
+- pump_capacitor uses C1-C4=1 uF at VCC=5 V +/- 0.5 V (p5 footnotes; Fig. 8-1 on p10 shows 1 uF at 5 V plus CBYPASS=1 uF).
+- Section 7.3.2 (p9) notes internal pull-up resistors on T1IN/T2IN (input_pull=up), resistance value not given. No shutdown mode.
+- Rev history (p12) misprints Rev M date as November 2004 (row below: November 2014). Fig. 8-4 (p11) miswires C1/C3 versus Fig. 8-1 (p10).
+- Mechanical drawing D (R-PDSO-G16, 4040047-6/M 06/11) is on p21; no recommended land pattern for D is included (p19/p24 are NS/DW).

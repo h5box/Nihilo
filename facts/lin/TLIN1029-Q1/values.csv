@@ -1,0 +1,32 @@
+item,least,typical,most,unit,condition,page
+data_rate,-,-,20,kbit/s,-; LIN transmit (receiver up to 100 kbit/s),1
+dominant,-,-,1.2,V,vbat=4V..7V; no external load (7V..36V is 0.2xVSUP),7
+threshold_dominant,-,-,0.4,xVCC,-,7
+threshold_recessive,0.6,-,-,xVCC,-,7
+slave_ohms,20,45,60,kohm,-,7
+short_current,40,90,200,mA,-; VLIN=18V VSUP=18V RMEAS=440ohm,7
+dominant_timeout,20,45,80,ms,-,9
+receiver_delay,-,-,6,us,-; RRXD=2.4kohm CRXD=20pF,9
+current_recessive,-,300,650,uA,-,6
+current_dominant,-,1,5,mA,-; RLIN>500ohm CLIN<10nF,6
+current_standby,-,1,2.1,mA,-; bus dominant (first printed standby row),6
+current_sleep,-,8,12,uA,-; 4.0V<VSUP<=14V (14V..36V is 20uA max),6
+input_high,2,-,-,V,pin=TXD vcc=-,6
+input_low,-,-,0.8,V,pin=TXD vcc=-,6
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,125,350,800,kohm,pin=TXD,6
+input_pull,-,down,-,-,pin=TXD,6
+input_current,-,-,5,uA,pin=TXD; TXD=low,6
+input_high,2,-,-,V,pin=EN vcc=-,7
+input_low,-,-,0.8,V,pin=EN vcc=-,7
+input_ohms,125,350,800,kohm,pin=EN,7
+input_pull,-,down,-,-,pin=EN,7
+input_current,-,-,5,uA,pin=EN; EN=low,7
+theta_jb,-,58.9,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,165,-,-,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,15,-,C,-,6
+counts_from,-,-,-,-,pin=-,-

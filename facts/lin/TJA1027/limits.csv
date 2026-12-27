@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,esd-bus,,-,8kV,10
+all,absolute,RXD,-0.3V,7V,10
+all,absolute,SLP_N,-0.3V,7V,10
+all,absolute,TXD,-0.3V,7V,10
+all,absolute,LIN,-42V,42V,10
+all,absolute,VBAT,-0.3V,42V,10
+all,operating,VBAT,5V,18V,11
+all,max,RXD,-,2mA,11
+all,max,LIN,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,145C/W,10
+all,junction,,-40C,150C,11
+all,ambient,,-,-,-
+all,esd-hbm,,-,2kV,10

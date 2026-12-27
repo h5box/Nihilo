@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TRS3221E 3V TO 5.5V Single-Channel RS-232 Line Driver and Receiver with ±15kV IEC ESD Protection In Small Package,,,,,1
+document,SLLS792C,,,,,1
+revision,C,,,,,1
+date,DECEMBER 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/trs3221e.pdf,,,,,-
+sha256,8ec2899cf105e80e3be5a5adadb9f17fd00374654c6293ef3d69b951e814065b,,,,,-
+pages,38,,,,,-
+number,TRS3221EIPWR,TSSOP-16,-40C..85C,reel 2000,-,21
+number,TRS3221ECPWR,TSSOP-16,0C..70C,reel 2000,-,21

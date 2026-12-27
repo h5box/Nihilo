@@ -1,0 +1,8 @@
+- P-channel MOSFET: per forms.md §1.9, all voltages and currents are unsigned with `least` as the smaller magnitude.
+- Exposed thermal pad (`EP`, pad 9) is connected to `S` (source, pins 5-8), not `D` (p.1 Top View, p.4 board layout).
+- `theta-ja` takes `55C/W` (max) from §5.2 Thermal Information table (p.3, 1 in^2 2 oz Cu, no typ column); p.1 footnote (1) prints `Typical RthetaJA = 45C/W`, and p.4 prints `Max RthetaJA = 175C/W` on minimum pad area.
+- `amps` (`15A`) and `watts` (`2.8W`) are at `TA=25C` (p.1); `TC=25C` ratings `76A` (`case_amps`), package limit `35A` (`case_amps_package`), and `PD=69W` (TC=25C) are distinct.
+- `gate_diode=no` (p.1 symbol shows body diode only); §6.3 (p.7) only carries TI's generic ESD caution ("limited built-in ESD protection").
+- `case.csv` uses the newer `DNH0008A` drawing `4222499/C 02/2025` (p.14-15), matching p.8-9; `lead_length` uses pins 1-4 (`0.25..0.55 mm`), while pins 5-8 (merged into pad 9) are `0.32..0.52 mm`.
+- p.15 land pattern is `SOLDER MASK DEFINED` (`0.05 MIN ALL SIDES`): `(0.6)`, `(0.3)`, `(1.775)`, `(2.45)` are the dimensioned solder mask openings (no separate overall copper dims printed); pins 5-8 fingers `4X (0.635) x (0.3)` merge into pad 9; `land_centres=-` (p.15 prints half-distance `(1.55)` only; stencil p.16 shows `(3.1)`).
+- `source.csv` omits TI `.B` plating variants (`CSD25402Q3A.B`, `CSD25402Q3AT.B`); Addendum date `10-Nov-2025` (p.11), 17 pages total (`file` reports 10 due to incremental PDF updates).

@@ -1,0 +1,9 @@
+- Datasheet is TI SLLS792C (June 2007, revised December 2024); Package Option Addendum (pp. 21-22) is dated 14-Oct-2025 and PW0016A outline (4220204/B) is 12/2023.
+- Addendum lists TRS3221ECPWR (0..70 C) and TRS3221EIPWR (-40..85 C) in TSSOP-16 (PW); .A and G4 plating variants omitted per forms.md section 2. Anomaly on p. 21: TRS3221ECPWRG4 and .A print -40 to 85 C (likely typo for 0 to 70 C).
+- esd-hbm uses 3000V (lowest across pins); RS-232 pins RIN/DOUT are +/-15000V HBM, +/-8000V IEC contact (needs min 1 uF cap on VCC-GND, note 1 p. 5), +/-15000V IEC air-gap, and all pins +/-1500V CDM.
+- Page 5 prints V- absolute maximum as MIN 0.3 V, MAX -7 V; entered as low=-7V, high=0.3V.
+- Page 6 section 5.4 VI operating input voltage lists DIN, nFORCEOFF, FORCEON (0..5.5 V) and omits nEN (though nEN is in VIH/VIL).
+- ROUT and nINVALID max currents use VOL test current 1.6 mA (VOH is tested at IOH = -1 mA).
+- data_rate uses DB or PW package row (150 kbit/s min, 250 kbit/s typ), not RGT (250/500 kbit/s).
+- receiver_rise/fall use the first printed VCC = 3.3 V row (1.6/2.4 V rising, 0.6/1.1 V falling); VCC = 5 V is 1.9/2.4 V rising and 0.8/1.4 V falling.
+- Table 8-1 first row (VCC = 3.3 V +/- 0.3 V) uses C1-C4 = 0.1 uF (5 V +/- 0.5 V: C1=0.047 uF, C2-C4=0.33 uF; 3..5.5 V: C1=0.1 uF, C2-C4=0.47 uF). Logic inputs have no internal pulls (p. 17 warns not to leave DIN, FORCEON, nFORCEOFF unconnected).
