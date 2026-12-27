@@ -1,0 +1,5 @@
+pad,name,kind
+1,GND,ground
+2,IO1,passive
+3,IO2,passive
+4,IO3,passive

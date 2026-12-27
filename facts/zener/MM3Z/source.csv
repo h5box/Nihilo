@@ -1,0 +1,46 @@
+item,value,case,ambient,packing,differs,page
+maker,ON Semiconductor,,,,,1
+title,"MM3ZxxxT1G Series, SZMM3ZxxxT1G Series Zener Voltage Regulators",,,,,1
+document,MM3Z2V4T1/D,,,,,1
+revision,11,,,,,1
+date,"September, 2014",,,,,1
+address,https://atta.szlcsc.com/upload/public/pdf/source/20211229/D3FEB24045B2BDEF636D60EAAB3285BC.pdf,,,,,-
+sha256,664f562ac8f274759c10604c7011176956637ae9cc1f1f59fe3db16b6d772cc7,,,,,-
+pages,5,,,,,-
+number,MM3Z3V3T1G,SOD-323,-,reel 3000,-,2
+number,MM3Z5V1T1G,SOD-323,-,reel 3000,zener=5.1V,2
+number,MM3Z12VT1G,SOD-323,-,reel 3000,zener=12V,2
+number,MM3Z2V4T1G,SOD-323,-,reel 3000,zener=2.4V,2
+number,MM3Z2V7T1G,SOD-323,-,reel 3000,zener=2.7V,2
+number,MM3Z3V0T1G,SOD-323,-,reel 3000,zener=3.0V,2
+number,MM3Z3V6T1G,SOD-323,-,reel 3000,zener=3.6V,2
+number,MM3Z3V9T1G,SOD-323,-,reel 3000,zener=3.9V,2
+number,MM3Z4V3T1G,SOD-323,-,reel 3000,zener=4.3V,2
+number,MM3Z4V7T1G,SOD-323,-,reel 3000,zener=4.7V,2
+number,MM3Z5V6T1G,SOD-323,-,reel 3000,zener=5.6V,2
+number,MM3Z6V2T1G,SOD-323,-,reel 3000,zener=6.2V,2
+number,MM3Z6V8T1G,SOD-323,-,reel 3000,zener=6.8V,2
+number,MM3Z7V5T1G,SOD-323,-,reel 3000,zener=7.5V,2
+number,MM3Z8V2T1G,SOD-323,-,reel 3000,zener=8.2V,2
+number,MM3Z9V1T1G,SOD-323,-,reel 3000,zener=9.1V,2
+number,MM3Z10VT1G,SOD-323,-,reel 3000,zener=10V,2
+number,MM3Z11VT1G,SOD-323,-,reel 3000,zener=11V,2
+number,MM3Z13VT1G,SOD-323,-,reel 3000,zener=13.25V,2
+number,MM3Z15VT1G,SOD-323,-,reel 3000,zener=15V,2
+number,MM3Z16VT1G,SOD-323,-,reel 3000,zener=16.2V,2
+number,MM3Z18VT1G,SOD-323,-,reel 3000,zener=18V,2
+number,MM3Z20VT1G,SOD-323,-,reel 3000,zener=20V,2
+number,MM3Z22VT1G,SOD-323,-,reel 3000,zener=22V,2
+number,MM3Z24VT1G,SOD-323,-,reel 3000,zener=24.2V,2
+number,MM3Z27VT1G,SOD-323,-,reel 3000,zener=27V,2
+number,MM3Z30VT1G,SOD-323,-,reel 3000,zener=30V,2
+number,MM3Z33VT1G,SOD-323,-,reel 3000,zener=33V,2
+number,MM3Z36VT1G,SOD-323,-,reel 3000,zener=36V,2
+number,MM3Z39VT1G,SOD-323,-,reel 3000,zener=39V,2
+number,MM3Z43VT1G,SOD-323,-,reel 3000,zener=43V,2
+number,MM3Z47VT1G,SOD-323,-,reel 3000,zener=47V,2
+number,MM3Z51VT1G,SOD-323,-,reel 3000,zener=51V,2
+number,MM3Z56VT1G,SOD-323,-,reel 3000,zener=56V,2
+number,MM3Z62VT1G,SOD-323,-,reel 3000,zener=62V,2
+number,MM3Z68VT1G,SOD-323,-,reel 3000,zener=68V,2
+number,MM3Z75VT1G,SOD-323,-,reel 3000,zener=75V,2

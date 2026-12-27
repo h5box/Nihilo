@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Nexperia,,,,,1
+title,PESD5V0S1BA Bidirectional ESD protection diode,,,,,1
+document,PESD5V0S1BA,,,,,9
+revision,6,,,,,9
+date,26 April 2024,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/dd1aa251f61f8aba7aba621165608b08.pdf?productCode=C19224,,,,,-
+sha256,6546e415b8885ea3790c91629034c6b4e5c6961d5fde734e55dfa479dd8dc49a,,,,,-
+pages,11,,,,,-
+number,"PESD5V0S1BA,115",SOD323,-55C..150C,-,-,2

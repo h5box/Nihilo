@@ -1,0 +1,15 @@
+part,item,least,typical,most,unit,condition,page
+all,direction,-,one,-,-,-,1
+all,lines,-,1,-,x,-,1
+SM8S24AHE3_A/I,breakdown,26.7,28.1,29.5,V,it=5.0mA,2
+SM8S33AHE3_A/I,breakdown,36.7,38.7,40.6,V,it=5.0mA,2
+SM8S24AHE3_A/I,clamp,-,-,38.9,V,ipp=170A pulse=10/1000us,2
+SM8S33AHE3_A/I,clamp,-,-,53.3,V,ipp=124A pulse=10/1000us,2
+all,pulse_power,-,6600,-,W,pulse=10/1000us,1
+SM8S24AHE3_A/I,reverse,-,-,10,uA,vr=24.0V; TA=25C (150uA max at TJ=175C),2
+SM8S33AHE3_A/I,reverse,-,-,10,uA,vr=33.0V; TA=25C (150uA max at TJ=175C),2
+all,capacitance,-,-,-,F,-,-
+SM8S24AHE3_A/I,capacitance_curve,-,2870,-,pF,vr=24.0V; Fig. 7 TJ=25C f=1.0MHz Vsig=50mVp-p,5
+SM8S33AHE3_A/I,capacitance_curve,-,1980,-,pF,vr=33.0V; Fig. 7 TJ=25C f=1.0MHz Vsig=50mVp-p,5
+all,forward,-,-,1.8,V,if=100A; 300us square pulse,2
+all,dynamic_ohms,-,-,-,ohm,-,-
