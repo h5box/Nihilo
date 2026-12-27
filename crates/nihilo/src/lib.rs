@@ -29,6 +29,7 @@ mod import;
 mod init;
 mod jig_sheet;
 mod known;
+mod labels;
 mod live;
 pub mod mcp;
 mod motion;

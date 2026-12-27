@@ -5,7 +5,7 @@ use crate::check::checked;
 use crate::stages::{currents_of, laid_out, unplayed};
 use crate::steps::{self, Drawn};
 use crate::words::{Table, Words};
-use crate::{Context, Done, Outcome, bones, frame, openings, pieces, prints};
+use crate::{Context, Done, Outcome, bones, frame, labels, openings, pieces, prints};
 use nihilo_fab::{LayoutOptions, OwnSolid};
 use nihilo_ir::assembly::{AssemblySpec, Step};
 use nihilo_ir::gear::{Cycloid, GearPart};
@@ -557,14 +557,23 @@ fn of_machine(project: &MachineProject, bed: Bed, words: Option<&Words>) -> Done
     broken.for_each(|u| {
         diags.push(Diag::error("E010", format!("{} has errors", u.place)).help(format!("`nihilo -C {} check` tells them", u.place)))
     });
+    let english = Words::english();
+    let labels = c.machine.as_ref().map(|m| labels::files(m, &english, words)).unwrap_or_default();
+    let list = || ("words.csv".to_string(), words.unwrap_or(&english).csv().into_bytes());
     let Some(bodies) = &c.bodies else {
-        let text = "nothing says what the links are made of; `nihilo explain language` shows how: `use` a package with solids, and `body` in a link\n";
-        return Ok(Outcome {
-            text: if diags.has_errors() { String::new() } else { text.into() },
-            diags,
-            sources: c.sources,
-            ..Outcome::default()
-        });
+        let mut text = String::new();
+        let mut result = Value::Null;
+        if !diags.has_errors() {
+            text += "nothing says what the links are made of; `nihilo explain language` shows how: `use` a package with solids, and `body` in a link\n";
+        }
+        if !labels.is_empty() {
+            let mut out = Written::new(&project.root.join("build"))?;
+            labels.into_iter().chain([list()]).try_for_each(|(name, bytes)| out.put(&name, bytes))?;
+            diags.extend(words.map(Words::missing).unwrap_or_default());
+            text += &wrote(&out.names);
+            result = json!({ "files": out.names });
+        }
+        return Ok(Outcome { diags, sources: c.sources, text, result, ..Outcome::default() });
     };
     let (frame, wrong) = frame::made(bodies, c.machine.as_ref());
     diags.extend(wrong);
@@ -596,7 +605,14 @@ fn of_machine(project: &MachineProject, bed: Bed, words: Option<&Words>) -> Done
         }
         if m.links.iter().any(|l| l.body.is_some()) {
             out.put("machine.md", frame.sheet(m, &drawn).into_bytes())?;
-            steps::files(&drawn, &m.name, &frame.order(m), words).into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
+            let pages = steps::pages(&drawn, &m.name, &frame.order(m), &english, words);
+            pages.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
+        }
+        let told = !labels.is_empty();
+        labels.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
+        if told || !order.is_empty() && m.links.iter().any(|l| l.body.is_some()) {
+            let (name, bytes) = list();
+            out.put(&name, bytes)?;
             diags.extend(words.map(Words::missing).unwrap_or_default());
         }
     }

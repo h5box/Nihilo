@@ -10,7 +10,8 @@ use crate::sim::together;
 use crate::stages::{Taken, currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
-use crate::{Context, Done, Outcome, beds, frame, prints, solids};
+use crate::words::Words;
+use crate::{Context, Done, Outcome, beds, frame, labels, prints, solids};
 use nihilo_fab::{Job, MachineCost, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, StopId, Wire};
 use nihilo_ir::*;
@@ -132,6 +133,9 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         }
     }
     p.add("units.csv", "what stands where, and with which firmware", units(m, &images).into_bytes());
+    for (name, bytes) in labels::files(m, &Words::english(), None) {
+        p.add(&name, "a label for each unit: where it goes, what is set on it and what is plugged in", bytes);
+    }
     p.add("cables.csv", "every wire of every cable, to cut and crimp", cables(m).into_bytes());
     let cost = costs(options, m, &c.devices, ctx)?;
     p.add("purchase.csv", "all parts of all boards, once", cost.parts_csv().into_bytes());
@@ -281,7 +285,20 @@ fn macros(m: &Machine, unit: usize) -> String {
 }
 
 fn units(m: &Machine, images: &[(usize, String)]) -> String {
-    let mut out = row(["Unit", "Device", "On", "x mm", "y mm", "z mm", "Turned w", "x", "y", "z", "Firmware", "Macros"]);
+    let settings: Vec<_> = (0..m.designs.len()).map(|d| labels::settings(m, d)).collect();
+    let called = |design: usize, (part, x): &(PartId, &StimulusDef)| format!("{}.{}", m.designs[design].parts[*part].path, x.name);
+    let mut set: Vec<String> = Vec::new();
+    for (design, all) in settings.iter().enumerate() {
+        for name in all.iter().map(|x| called(design, x)) {
+            if !set.contains(&name) {
+                set.push(name);
+            }
+        }
+    }
+    let mut out = row(["Unit", "Device", "On", "x mm", "y mm", "z mm", "Turned w", "x", "y", "z", "Firmware", "Macros"]
+        .map(String::from)
+        .into_iter()
+        .chain(set.iter().map(|x| format!("Set {x}"))));
     for (id, u) in m.units.iter().enumerate() {
         let on = u.mount.as_ref().map(|(link, _)| m.links[*link].name.clone()).unwrap_or_default();
         let at = u.mount.as_ref().map_or([const { String::new() }; 7], |(_, p)| {
@@ -290,7 +307,12 @@ fn units(m: &Machine, images: &[(usize, String)]) -> String {
             [x, y, z, a, b, c, d].map(short)
         });
         let own: Vec<&str> = images.iter().filter(|(i, _)| *i == id).map(|(_, name)| name.as_str()).collect();
+        let of = |name: &String| {
+            let x = settings[u.design].iter().find(|x| called(u.design, x) == *name);
+            x.map(|(part, x)| labels::value(u, *part, x)).unwrap_or_default()
+        };
         let cells = [u.name.clone(), m.places[u.design].clone(), on].into_iter().chain(at).chain([own.join(" "), macros(m, id)]);
+        let cells = cells.chain(set.iter().map(of));
         out += &row(cells);
     }
     out
@@ -456,7 +478,6 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[
         for (id, name) in images {
             let _ = writeln!(s, "| {} | `{name}` | {} |", m.units[*id].name, macros(m, *id));
         }
-        s += "\nLabel them: from outside two units of one device look alike.\n";
     }
 
     let drawn = m.links.iter().any(|l| l.body.is_some());
@@ -472,17 +493,22 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[
               `mechanics/machine.step`, it shows them at their places.\n";
     }
     s += "\n`units.csv` says on which link each unit stands, and where.\n";
-    // What stands for the world in a test is not there to be set.
-    let real = |u: &nihilo_ir::machine::Unit, part: usize| !m.designs[u.design].def(part).is_virtual();
-    for u in m.units.iter().filter(|u| u.set.iter().any(|x| real(u, x.part))) {
-        let d = &m.designs[u.design];
-        let all = u.set.iter().filter(|x| real(u, x.part)).map(|x| {
-            let part = &d.parts[x.part];
-            let brief = d.def(x.part).stimuli.iter().find(|y| y.name == x.stimulus).map(|y| (y.default.unit, y.brief.as_str()));
-            let (unit, brief) = brief.unwrap_or((Unit::One, ""));
-            format!("`{}` ({}): {} {} ({brief})", part.path, part.refdes, x.stimulus, format_si(x.value, unit))
-        });
-        let _ = writeln!(s, "- on `{}` set {}", u.name, all.collect::<Vec<_>>().join(", "));
+    if !m.units.is_empty() {
+        s += "`labels.html` has a label for each, to be printed on A4 and cut: from outside two units of one device look alike.\n";
+    }
+    for design in 0..m.designs.len() {
+        let d = &m.designs[design];
+        let units: Vec<_> = m.units.iter().filter(|u| u.design == design).collect();
+        for (part, x) in labels::settings(m, design) {
+            let what = format!("`{}` ({})", d.parts[part].path, d.parts[part].refdes);
+            let _ = match &units[..] {
+                [u] => writeln!(s, "- on `{}` set {what}: {} {} ({})", u.name, x.name, labels::value(u, part, x), x.brief),
+                _ => {
+                    let each: Vec<String> = units.iter().map(|u| format!("`{}` {}", u.name, labels::value(u, part, x))).collect();
+                    writeln!(s, "- on each `{}` set {what}, {} ({}): {}", m.places[design], x.name, x.brief, each.join(", "))
+                }
+            };
+        }
     }
 
     if !played.is_empty() {

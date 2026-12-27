@@ -1,0 +1,153 @@
+//! Many boards of one kind on one line, in machines of machines: what whoever builds it gets for each of them.
+
+use serde_json::Value;
+use std::path::PathBuf;
+use std::process::Command;
+
+const TILE: &str = r#"
+use passive
+use connector/jst-xh
+use switch/dip
+use world/bench-supply
+device Tile {
+    brief "One piece of the wall"
+    net GND ground
+    net V 5V
+    net LINE
+    in: Xh3
+    out: Xh3
+    in.P1 -- V -- out.P1
+    in.P2 -- GND -- out.P2
+    in.P3 -- LINE -- out.P3
+    LINE -- rl: Res(100k) -- GND
+    addr: Dip4
+    addr.A1 -- r1: Res(10k) -- V
+    addr.A2 -- r2: Res(10k) -- V
+    addr.A3 -- r3: Res(10k) -- V
+    addr.A4 -- r4: Res(10k) -- V
+    addr.B1 -- GND
+    addr.B2 -- GND
+    addr.B3 -- GND
+    addr.B4 -- GND
+    harness { psu: BenchSupply; psu.P -- in.P1; psu.N -- GND }
+    limits { supply-current 20mA }
+    board { size 40mm x 30mm }
+}
+scenario on for 10ms { expect volts V 4.5V..5.5V from 1ms; expect volts LINE 0V..5.5V }
+"#;
+const ROW: &str = r#"
+use tile
+machine Row {
+    link rail { box 400mm x 40mm x 5mm; mass 1kg }
+    repeat n 1..3 { tile$n: Tile { on rail at $n*80mm-160mm 0mm 5mm; mass 12g; without psu } }
+    repeat n 1..2 { cable c$n from tile$n/out to tile$n+1/in { length 120mm; section 0.25mm2 } }
+    fed tile1/V
+    limits { quantity 1 }
+}
+"#;
+/// The second tile of the second row has the address 0, which nobody sets.
+const WALL: &str = r#"
+use row tile
+machine Wall {
+    brief "Seven tiles on one line"
+    link wall { box 1000mm x 200mm x 5mm; mass 3kg }
+    head: Tile { on wall at -400mm 0mm 5mm; mass 12g; with psu; set addr.number 9 }
+    row1: Row { on wall at 0mm -50mm 5mm; set tile1/addr.number 1; set tile2/addr.number 2; set tile3/addr.number 3 }
+    row2: Row { on wall at 0mm 50mm 5mm; set tile1/addr.number 4; set tile3/addr.number 6 }
+    cable first from head/out to row1/tile1/in { length 300mm; section 0.25mm2 }
+    cable next from row1/tile3/out to row2/tile1/in { length 300mm; section 0.25mm2 }
+    limits { quantity 1 }
+}
+"#;
+
+struct Dir(PathBuf);
+
+impl Drop for Dir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+impl Dir {
+    fn new(name: &str) -> Dir {
+        let dir = Dir(std::env::temp_dir().join(format!("nihilo-line-{name}-{}", std::process::id())));
+        let put = |at: &str, manifest: &str, source: &str| {
+            std::fs::create_dir_all(dir.0.join(at).join("hw")).unwrap();
+            std::fs::write(dir.0.join(at).join("nihilo.toml"), manifest).unwrap();
+            std::fs::write(dir.0.join(at).join("hw/main.nhl"), source).unwrap();
+        };
+        put("tile", "[device]\nname = \"tile\"\n", TILE);
+        put("row", "[machine]\nname = \"row\"\n[machine.devices]\ntile = \"../tile\"\n", ROW);
+        put("", "[machine]\nname = \"wall\"\n", WALL);
+        dir
+    }
+    fn run(&self, args: &[&str]) -> Value {
+        let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).arg("--json").args(args).current_dir(&self.0).output().unwrap();
+        serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stderr)))
+    }
+    fn read(&self, file: &str) -> String {
+        std::fs::read_to_string(self.0.join("build").join(file)).unwrap_or_else(|e| panic!("{file}: {e}"))
+    }
+}
+
+/// The labels of a page, each as the text that is read on it.
+fn labels(page: &str) -> Vec<String> {
+    let text = |html: &str| {
+        let parts = html.split('<').map(|p| p.split_once('>').map_or(p, |(_, text)| text).trim());
+        parts.filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" | ")
+    };
+    page.split("<section").skip(1).map(|s| text(&format!("<section{}", s.split("</section>").next().unwrap()))).collect()
+}
+
+/// One for each board: what it is called, where it goes, what is set on it, and what is plugged in.
+#[test]
+fn every_board_has_a_label() {
+    let dir = Dir::new("labels");
+    let v = dir.run(&["solids"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    let page = dir.read("solids/labels.html");
+    let all = labels(&page);
+    assert_eq!(all.len(), 7, "{all:#?}");
+    assert_eq!(
+        all[3],
+        "row2/tile1 | row/tile | On row2/rail, at -80 0 5 mm | SW1 (addr) number: | 4 | \
+         Set the levers of the switch to 4: the first counts 1, the second 2, each next one twice as much. | \
+         J1 (in): cable next to row1/tile3, J2 (out) | J2 (out): cable row2/c1 to row2/tile2, J1 (in)",
+        "{all:#?}"
+    );
+    // What nobody sets stays as it comes, and the label says so as well.
+    assert!(all[4].starts_with("row2/tile2 | row/tile |") && all[4].contains("number: | 0 |"), "{all:#?}");
+    // No page of its own language without a table; with one, what the package knows in Chinese needs no line in it.
+    let words = dir.read("solids/words.csv");
+    assert!(!words.contains("levers"), "{words}");
+    let table = words
+        .replace("\"On {link}, at {place} mm\",", "\"On {link}, at {place} mm\",\"装在 {link}，位置 {place} mm\"")
+        .replace("{here}: cable {cable} to {there},", "{here}: cable {cable} to {there},{here}：线 {cable} 接到 {there}");
+    std::fs::write(dir.0.join("words.zh.csv"), table).unwrap();
+    dir.run(&["solids", "--words", "words.zh.csv"]);
+    let all = labels(&dir.read("solids/labels.zh.html"));
+    assert!(all[3].contains("装在 row2/rail，位置 -80 0 5 mm") && all[3].contains("把四位拨码拨成 4："), "{all:#?}");
+    assert!(all[3].contains("J1 (in)：线 next 接到 row1/tile3, J2 (out)"), "{all:#?}");
+}
+
+/// A spreadsheet has a column for each thing that is set by hand, and the package holds the labels.
+#[test]
+fn the_package_says_which_board_has_which_address() {
+    let dir = Dir::new("package");
+    let v = dir.run(&["fab"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    let units = dir.read("fab/units.csv");
+    let lines: Vec<&str> = units.lines().collect();
+    assert!(lines[0].ends_with(",Firmware,Macros,Set addr.number"), "{units}");
+    assert_eq!(
+        lines[1..].iter().map(|l| l.rsplit(',').next().unwrap()).collect::<Vec<_>>(),
+        ["1", "2", "3", "4", "0", "6", "9"],
+        "{units}"
+    );
+    assert_eq!(labels(&dir.read("fab/labels.html")).len(), 7);
+    let order = dir.read("fab/order.md");
+    assert!(order.contains("`labels.html`"), "{order}");
+    // Said once, not once for each board.
+    assert_eq!(order.matches("sum of the levers").count(), 1, "{order}");
+    assert!(order.contains("`row2/tile1` 4, `row2/tile2` 0, `row2/tile3` 6"), "{order}");
+}
