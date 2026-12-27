@@ -26,8 +26,8 @@ all,encoder_supply,3.5,-,20,V,-,5
 all,start_voltage,-,-,-,-,-,-
 all,mass,95,-,110,g,-,2
 all,diameter,-,25.0,-,mm,-,2
-4843,length,-,64.5,-,mm,-,2
-4845,length,-,66.5,-,mm,-,2
-4847,length,-,68.5,-,mm,-,2
+4843,length,-,-,-,-,-,-
+4845,length,-,-,-,-,-,-
+4847,length,-,-,-,-,-,-
 all,shaft_diameter,-,4.0,-,mm,-,2
 all,shaft_length,-,12.5,-,mm,-,2

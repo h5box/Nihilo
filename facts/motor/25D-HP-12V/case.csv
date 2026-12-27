@@ -5,7 +5,7 @@ case,item,least,typical,most,unit,page
 25D-L19-ENC,span_along,-,-,-,-,-
 25D-L19-ENC,lead_length,-,-,-,-,-
 25D-L19-ENC,lead_width,-,-,-,-,-
-25D-L19-ENC,body_across,-,64.5,-,mm,2
+25D-L19-ENC,body_across,-,-,-,-,-
 25D-L19-ENC,body_along,-,25.0,-,mm,2
 25D-L19-ENC,height,-,25.0,-,mm,2
 25D-L19-ENC,leads_down,-,-,-,-,-
@@ -29,7 +29,7 @@ case,item,least,typical,most,unit,page
 25D-L21-ENC,span_along,-,-,-,-,-
 25D-L21-ENC,lead_length,-,-,-,-,-
 25D-L21-ENC,lead_width,-,-,-,-,-
-25D-L21-ENC,body_across,-,66.5,-,mm,2
+25D-L21-ENC,body_across,-,-,-,-,-
 25D-L21-ENC,body_along,-,25.0,-,mm,2
 25D-L21-ENC,height,-,25.0,-,mm,2
 25D-L21-ENC,leads_down,-,-,-,-,-
@@ -53,7 +53,7 @@ case,item,least,typical,most,unit,page
 25D-L23-ENC,span_along,-,-,-,-,-
 25D-L23-ENC,lead_length,-,-,-,-,-
 25D-L23-ENC,lead_width,-,-,-,-,-
-25D-L23-ENC,body_across,-,68.5,-,mm,2
+25D-L23-ENC,body_across,-,-,-,-,-
 25D-L23-ENC,body_along,-,25.0,-,mm,2
 25D-L23-ENC,height,-,25.0,-,mm,2
 25D-L23-ENC,leads_down,-,-,-,-,-
