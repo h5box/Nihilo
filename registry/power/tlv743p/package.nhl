@@ -16,6 +16,7 @@ part Tlv74333pdbvr {
     pin 5 OUT power-out operating 3.2538V..3.3462V absolute -0.3V..3.6V
     need decoupling IN 1uF within 4mm
     need decoupling OUT 1uF within 4mm
+    assumes "Left out: that it stays off below 1.3 V."
     assumes "Left out: that it switches off at 160 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "The document does not say over which input its line regulation holds: all that it takes is an estimate."
@@ -53,6 +54,7 @@ part Tlv74318pdbvr {
     need decoupling IN 1uF within 4mm
     need decoupling OUT 1uF within 4mm
     assumes "At 300 mA the document has the highest dropout only, and so has the model."
+    assumes "Left out: that it stays off below 1.3 V."
     assumes "Left out: that it switches off at 160 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "The document does not say over which input its line regulation holds: all that it takes is an estimate."

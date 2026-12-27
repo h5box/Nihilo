@@ -140,6 +140,8 @@ part Motor {
     forgets "registers 40 to 55; ..."      // what a part with settings no longer knows after its supply was gone, and which document says so
     assumes "its wake-up time is an estimate"   // any part, a sentence each: what its model leaves out, which number no document has
     plug "PHR-2"                           // housing at its leads; at a connector the one that goes in (C068)
+    // plug "5264-3P" SIGNAL VCC GND       // and the pins at its contacts, counted from pad 1 of the socket, `empty` for none (C082)
+    // plug "PHR-2" PLUS MINUS varies "others have plus on contact 2"   // nobody can count on it: the check says to measure
     source { maker "Works"; mpn "M-130"; supplier "Motor shop"; price 1.20USD; .. }
     ..
 }

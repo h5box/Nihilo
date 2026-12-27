@@ -42,14 +42,13 @@ part Tlv62568 {
     assumes "Left out: that it switches off at 150 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "Estimates: how strongly it answers (one volt missing at FB asks for 18.8 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 4 nC), and the shortest pulse, 100 ns."
-    assumes "At which input it starts is an estimate, a twentieth below the lowest."
     model {
         bridge stage VIN HALF GND hertz 1.5MHz ron_high 145mohm ron_low 95mohm vf 0.8V on 0
         resistor sense HALF SW ohms 5mohm
         capacitor node SW GND farads 100pF esr 200ohm
         load self VIN GND amps 100nA volts_min 1V
     }
-    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 2.38V off 2.2V }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 2.4V off 2.3V }
     rating { watts 0.52W; amps 1A; theta-ja 191.6C/W; theta-jb 44.5C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
     source {
         maker "Texas Instruments"; mpn "TLV62568DBVR"; lcsc "C163219"

@@ -122,7 +122,7 @@ sha256 = "af1c1ba7fc326accef839af61911ab4a3c2dad509c0593a8e684a8c4a63bcb4e"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "ce017327b1c7312d68e3a3ce1f7338359e1fa5e43faa30c7568008e4abdf28c1"
+sha256 = "345c749cbe72fa61219c14301ad4b8814d2b8b72e991794b45dfc363256c7e66"
 
 [packages."sounder/mlt8530"]
 version = "1.0.0"

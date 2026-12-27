@@ -10,7 +10,7 @@ part Lp2985 {
     brief "LP2985, 3.3 V, 150 mA, SOT-23-5; and 1 more"
     param output voltage
     catalog "lp2985.csv"
-    pin 1 VIN power-in operating 2.2V..16V absolute -0.3V..16V
+    pin 1 VIN power-in operating 2.5V..16V absolute -0.3V..16V
     pin 2 GND ground
     pin 3 ON_OFF input vih 1.6V vil 150mV absolute -0.3V..16V required
     pin 4 BYPASS analog optional

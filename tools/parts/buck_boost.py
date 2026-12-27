@@ -2,9 +2,9 @@
 
 import math
 from case import case_name
-from package import Part, words
+from package import Part, lockout, words
 from sheet import Missing, Product, plain, number, si
-from step_up import behind, bench, finish, ground, lockout, named, outputs, place, soft, steady, supplies, typical_of
+from step_up import behind, bench, finish, ground, named, outputs, place, soft, steady, supplies, typical_of
 
 GROUP = "power"
 TITLE = "Buck-boost converter"

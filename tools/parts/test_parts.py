@@ -19,7 +19,7 @@ sys.path.insert(0, HERE)
 import case  # noqa: E402
 import parts  # noqa: E402
 from logic import level, line_through  # noqa: E402
-from package import stocked  # noqa: E402
+from package import lockout, stocked  # noqa: E402
 from sheet import Missing, Open, Product, Sheet, Trouble, fill, number, si  # noqa: E402
 
 EXAMPLES = os.path.join(HERE, "examples")
@@ -192,6 +192,38 @@ class Tables(unittest.TestCase):
         fill(rows, entry)
         fill(rows, {"at": "+ item=off_delay", "is": "most=4ms", "page": "8"})
         self.assertEqual(rows[1], {"part": "all", "item": "off_delay", "least": "-", "typical": "-", "most": "4ms", "page": "8"})
+        # What two readers agree about only gives way when the line says what it was.
+        fill(rows, {"at": "item=off_delay", "is": "most=4ms->5ms", "page": "9"})
+        self.assertEqual((rows[1]["most"], rows[1]["page"]), ("5ms", "9"))
+        with self.assertRaises(Trouble):
+            fill(rows, {"at": "item=off_delay", "is": "most=4.5ms->6ms", "page": "9"})
+
+    def test_a_lockout_that_is_printed_is_no_estimate(self):
+        """Falling edge and hysteresis give the rising one; the falling edge alone stays, and only the other is an estimate."""
+
+        class Printed:
+            def __init__(self, **printed):
+                self.printed = printed
+
+            def value(self, item):
+                return self.printed.get(item)
+
+            def lines(self, item):
+                return []
+
+        class Piece:
+            def __init__(self, **printed):
+                self.product, self.told, self.notes = Printed(**printed), [], []
+
+            def estimate(self, text):
+                self.told.append(text)
+
+        both, one, none = Piece(lockout_fall=1.9, lockout_hysteresis=0.3), Piece(lockout_fall=1.7), Piece()
+        self.assertEqual((tuple(round(x, 6) for x in lockout(both, 2.5)), both.told), ((2.2, 1.9), []))
+        begins, ends = lockout(one, 1.8)
+        self.assertEqual((ends, len(one.told)), (1.7, 1))
+        self.assertGreater(begins, ends)
+        self.assertEqual((lockout(none, 2.0), len(none.told)), ((1.9, 1.76), 1))
 
     def test_which_way_a_phase_drives_is_not_guessed(self):
         with self.assertRaises(Missing), Changed("h-bridge/BRIDGE3", "values.csv", "all,phase_forward,-,low,-,-,2\n", "") as home:

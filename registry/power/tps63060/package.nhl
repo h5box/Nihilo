@@ -49,7 +49,6 @@ part Tps63060dscr {
     assumes "How long its soft start takes is an estimate, 1 ms."
     assumes "Estimates: how strongly it answers (one volt missing at FB asks for 182 A, which makes the loop cross at 66 kHz with the coil and the capacitor of the maker's example), what each edge costs (10 ns times voltage and current, and 405 pF charged to the higher voltage in each period), its bursts with little load (0.2 to 1.2 % above its voltage, 0.15 of its limit), and a tenth of its limit with which it starts."
     assumes "From which output on PG says that all is well is an estimate, 93 %."
-    assumes "At which input it starts is an estimate, a twentieth below the lowest."
     model {
         bridge down VIN HALF GND hertz 2.4MHz ron_high 89mohm ron_low 94mohm vf 0.7V on 0
         bridge up VOUT L2 GND hertz 2.4MHz ron_high 90mohm ron_low 95mohm vf 0.7V on 0
@@ -59,7 +58,7 @@ part Tps63060dscr {
         load self VIN GND amps 300nA volts_min 750mV
         load held VOUT GND amps 0A volts_min 0.5V
     }
-    behavior "model/four-switch/four.c" { symbol four_switch_model; supply VIN on 2.38V off 2.2V }
+    behavior "model/four-switch/four.c" { symbol four_switch_model; supply VIN on 2.2V off 1.9V }
     rating { watts 2W; theta-ja 48.7C/W; theta-jb 4.2C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 3000V }
     source {
         maker "Texas Instruments"; mpn "TPS63060DSCR"; lcsc "C48567"
@@ -117,7 +116,6 @@ part Tps63061dscr {
     assumes "How long its soft start takes is an estimate, 1 ms."
     assumes "Estimates: how strongly it answers (one volt missing at FB asks for 33.2 A, which makes the loop cross at 80 kHz with the coil and the capacitor of the maker's example), what each edge costs (10 ns times voltage and current, and 405 pF charged to the higher voltage in each period), its bursts with little load (0.2 to 1.2 % above its voltage, 0.15 of its limit), and a tenth of its limit with which it starts."
     assumes "From which output on PG says that all is well is an estimate, 93 %."
-    assumes "At which input it starts is an estimate, a twentieth below the lowest."
     model {
         bridge down VIN HALF GND hertz 2.4MHz ron_high 89mohm ron_low 94mohm vf 0.7V on 0
         bridge up VOUT L2 GND hertz 2.4MHz ron_high 90mohm ron_low 95mohm vf 0.7V on 0
@@ -127,7 +125,7 @@ part Tps63061dscr {
         load self VIN GND amps 300nA volts_min 750mV
         load held VOUT GND amps 0A volts_min 0.5V
     }
-    behavior "model/four-switch/four.c" { symbol four_switch_model; supply VIN on 2.38V off 2.2V }
+    behavior "model/four-switch/four.c" { symbol four_switch_model; supply VIN on 2.2V off 1.9V }
     rating { watts 2W; theta-ja 48.7C/W; theta-jb 4.2C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 3000V }
     source {
         maker "Texas Instruments"; mpn "TPS63061DSCR"; lcsc "C2876326"

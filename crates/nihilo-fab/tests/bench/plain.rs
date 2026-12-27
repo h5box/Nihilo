@@ -123,6 +123,8 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             through: None,
             off_board: false,
             plug: None,
+            plug_pins: Vec::new(),
+            plug_varies: None,
             mass_g: None,
             forgets: None,
             assumes: Vec::new(),

@@ -3,7 +3,7 @@
 import math
 from case import case_name
 from linear_regulator import in_shares, level_words, levels
-from package import Part, call, derived_watts, words
+from package import Part, call, derived_watts, lockout, words
 from sheet import Missing, Product, number, plain, si
 
 GROUP = "power"
@@ -60,17 +60,6 @@ def behind(part, has, farads, aim):
     size = next((one for one in ((22e-6, 10e-6) if aim <= 12 else (10e-6,)) if one <= farads), farads)
     part.needs.append("need decoupling %s %s within 5mm" % (has["vout"], si(size, "F")))
     part.notes.append("The maker's example has %s at its output and a coil of %s." % (words(si(farads, "F")), words(si(part.product.value("inductor", ("typical", "least", "most")), "H"))))
-
-
-def lockout(part, least, start):
-    p = part.product
-    begins, ends = p.value("lockout_rise"), p.value("lockout_fall")
-    if begins and not ends:
-        ends = begins - (p.value("lockout_hysteresis") or 0.05 * begins)
-    if not begins:
-        begins, ends = 0.95 * (start or least), 0.88 * least
-        part.estimate("At which input it starts is an estimate, a twentieth below the lowest.")
-    return begins, min(ends, 0.98 * begins)
 
 
 def place(part, pins, has, coil, fixed):

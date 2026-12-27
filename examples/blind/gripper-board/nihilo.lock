@@ -50,7 +50,7 @@ sha256 = "a244cc47f3589939e870e1cd5882104d30682564fdcddd43f79033d61a6ff037"
 
 [packages."my/servo"]
 version = "1.0.0"
-sha256 = "8c395a20ac30b2bb095b336163426ddf98a8b055ad565a35b80f5c83dd13c645"
+sha256 = "e65c4fda86ba939d2c6eb7306828e3cdca160acd3a58aa9e915675217db5c940"
 
 [packages.passive]
 version = "1.0.0"
@@ -66,7 +66,7 @@ sha256 = "af1c1ba7fc326accef839af61911ab4a3c2dad509c0593a8e684a8c4a63bcb4e"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "ce017327b1c7312d68e3a3ce1f7338359e1fa5e43faa30c7568008e4abdf28c1"
+sha256 = "345c749cbe72fa61219c14301ad4b8814d2b8b72e991794b45dfc363256c7e66"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"

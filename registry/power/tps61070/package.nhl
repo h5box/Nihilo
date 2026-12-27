@@ -44,7 +44,7 @@ part Tps61070 {
     assumes "How long its soft start takes is an estimate, 1 ms."
     assumes "Estimates: how strongly it answers (one volt missing at FB asks for 26.2 A, which makes the loop cross at 30 kHz with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times output voltage and current, and 0.6 nC)."
     assumes "How much it lets through to an output below its input is an estimate, a tenth of its limit and a seventh more for each volt there."
-    assumes "At which input it starts is an estimate, a twentieth below the lowest."
+    assumes "At which input it starts is an estimate, 1.14 V; that it stops at 800 mV is the document's."
     model {
         bridge stage INNER HALF GND hertz 1.2MHz ron_high 598mohm ron_low 479mohm vf 0.7V on 0
         resistor sense SW HALF ohms 1mohm
@@ -53,7 +53,7 @@ part Tps61070 {
         load held VOUT GND amps 0A volts_min 0.5V
         load self VBAT GND amps 50nA volts_min 270mV
     }
-    behavior "model/step-up/boost.c" { symbol step_up_model; supply VBAT on 1.14V off 792mV }
+    behavior "model/step-up/boost.c" { symbol step_up_model; supply VBAT on 1.14V off 800mV }
     rating { watts 0.71W; theta-ja 139.1C/W; theta-jb 42.5C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2000V }
     source {
         maker "Texas Instruments"; mpn "TPS61070DDCR"; lcsc "C9841"

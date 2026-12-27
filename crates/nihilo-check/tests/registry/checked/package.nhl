@@ -857,6 +857,40 @@ part Leads {
     source { mpn "LEADS"; supplier "A shop"; price 0.1USD }
 }
 
+// The same housing, and somebody has said what lies at its contacts; of the second kind nobody can.
+part Fitted {
+    class battery
+    off-board
+    plug "PHR-2" MINUS PLUS
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    source { mpn "FITTED"; supplier "A shop"; price 0.1USD }
+}
+
+part EitherWay {
+    class battery
+    off-board
+    plug "PHR-2" PLUS MINUS varies "shops fit it either way"
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    source { mpn "EITHER"; supplier "A shop"; price 0.1USD }
+}
+
+// What a bench closes to see what happens.
+part Pinch {
+    class harness
+    pin 1 A passive
+    pin 2 B passive
+    model { switch short A B ron 50mohm }
+}
+
+part Cable2 {
+    class harness
+    pin 1 PLUS_A passive
+    pin 2 PLUS_B passive
+    model { switch plus PLUS_A PLUS_B ron 50mohm closed 1 }
+}
+
 part Narrow {
     class connector
     plug "PHR-2"

@@ -129,7 +129,13 @@ def fill(rows, entry):
     if len(found) != 1:
         raise Trouble("looked-up.csv: %d rows are `%s`" % (len(found), entry["at"]))
     for column, value in (pair.split("=", 1) for pair in entry["is"].split()):
-        if found[0].get(column) not in ("?", "-", "", value):
+        wrong, arrow, right = value.partition("->")
+        if arrow:
+            # Two readers agree, and the document has it otherwise for some of the pieces.
+            if found[0].get(column) not in (wrong, right):
+                raise Trouble("looked-up.csv: `%s` has %s, not %s" % (entry["at"], found[0].get(column, "no column " + column), wrong))
+            value = right
+        elif found[0].get(column) not in ("?", "-", "", value):
             raise Trouble("looked-up.csv: `%s` has %s already, not %s" % (entry["at"], found[0].get(column, "no column " + column), value))
         if found[0][column] != value:
             found[0].update({column: value, "page": entry["page"]})
