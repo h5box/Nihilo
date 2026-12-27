@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+all,watts,,-,550mW,1
+1SMB5918BT3G,amps,,-,294mA,3
+1SMB5929BT3G,amps,,-,100mA,3
+all,theta-ja,,-,226C/W,1
+all,junction,,-65C,150C,1
+all,esd-hbm,,-,16kV,1

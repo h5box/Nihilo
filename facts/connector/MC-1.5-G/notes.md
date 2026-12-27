@@ -1,0 +1,10 @@
+- Two genuine Phoenix Contact catalog PDFs from distributors (phoenixcontact.com refuses programs): 1803277 (May 20, 2023, primary) and 1803280 (Jul 6, 2022, _b). Neither prints a document number or revision.
+- Ratings: IEC/VDE/CB rate 160 V / 8 A; cULus and CSA rate 300 V / 8 A (Use groups B and D). limits.csv takes the smallest (160V, 8A).
+- Ambient operating range is -40 C to 100 C, dependent on the derating curve with the mating plug (pages 6-9 / B7-B10).
+- Pin 1 is not marked on the housing or drawings, so first is -.
+- mates gives the first mating PCB connector listed: 1745894 (FMC 1,5/ 2-ST-3,81) for 1803277 and 1745904 (FMC 1,5/ 3-ST-3,81) for 1803280; MC 1,5/..-ST-3,81 (1803578 / 1803581) and others follow.
+- Nominal cross section is 1.5 mm2 (header has no wire terminals or screws; pull-out test cites 0.14-1.5 mm2). wire, crimp, torque, strip, and mated_height are -.
+- Power-frequency withstand voltage is 1.39 kV (test duration not stated); impulse withstand voltage is 2.95 kV.
+- height is 7.25 mm (installed height above PCB); catalog Height [h] 10.65 mm equals 7.25 + 3.4 mm solder pin length. Pin width (lead_width) is not printed in either PDF.
+- Drilling plan (p7 / B7) prints Ø1.2 mm holes with no copper pad size; parenthesized (3,81) and (2,6) apply to the 3.81 mm pitch series (3,5 and 2,45 are for 3.5 mm pitch).
+- edge is 8 mm from pin centerline to the front face of the housing, where the PCB ends flush in the p6 cross-section (18.7 mm includes the dashed mating plug overhang; 11.1 mm is mated plug height).

@@ -1,0 +1,8 @@
+- Source is JST `eGH.pdf` from jst.com (6 pages, no document code/revision/date printed on pages; PDF metadata CreationDate is 2024-04-02, uploaded 2025/06).
+- `BM04B-GHS-TBT(LF)(SN)` and `BM06B-GHS-TBT(LF)(SN)` appear on p3 without `(LF)(SN)` (Note 1 says label displays `(LF)(SN)`). p3 also lists 2-15 circuit `BMxxB-GHS-TBT` and side-entry `SMxxB-GHS-TB` (all 2500/reel); keyed 4-pos headers `BM04B-GHP-A-TBT` (p4) and `BM04B-GHHD-B-TBT` (p5) are excluded as different keyed variants.
+- `ambient` (-25..85 °C, p1) explicitly includes temperature rise from electrical current. Current rating 1.0 A is for AWG #26.
+- Overseas standard registrations (UL/etc.) are not printed in `eGH.pdf`; `ratings` is `-`.
+- `contact_ohms` records initial 30 mΩ max (p1); after environmental tests is 50 mΩ max. Insulation resistance is 100 MΩ min (p1).
+- `mated_height` records the wire-to-board assembly height `(7.3)` mm ref printed on p2 for top entry.
+- `height` in `case.csv` is `4.20` mm (`4.05` body above lead + `0.15` lead thickness on p3 side view, matching side-entry `4.25 + 0.1 = 4.35` shown on p2). `span` is `-` (single row; lead protrudes `0.7` mm beyond `4.25` mm body).
+- `lands.csv` is viewed from connector mounting surface (p2 Note 1, no mirroring); origin is `x=0` at array centerline, `y=0` at bottom edge of solder tab pads. `first` is `right` (No. 1 circuit on right when body is below contact row, p2/p3/p4).

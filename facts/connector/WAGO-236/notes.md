@@ -1,0 +1,8 @@
+- WAGO datasheet for 236-402 served via Anixter (PD603140.PDF, dated 03.07.2020); wago.com serves datasheets only through a dynamic modal/API blocked by robots.txt (Disallow /*/d/, /*/api/, /*requestDownload). No document number or revision printed.
+- Packaging type is "BOX" (p4) with no quantity, so packing = -.
+- Smallest ratings used for limits.csv: amps = 10 A (UL/CSA Use Group D) and volts = 250 V (IEC/EN 60664-1 III/3). Full ratings (p2): IEC III/3 250 V, III/2 320 V, II/2 630 V (all 24 A, 4 kV rated surge); UL/CSA Group B 300 V / 15 A, Group D 300 V / 10 A. values.csv lists the first printed per standard.
+- Conductor wire range is 0.08..2.5 mm2 / 28..12 AWG (12 AWG note: THHN, THWN); ferrules 0.25..1.5 mm2. Spring CAGE CLAMP (no torque).
+- Conductor entry is at 45 deg (p3), recorded as facing=side. No contact is marked as pin 1 (first = -).
+- 2 poles in 1 level (rows=1), with 2 tin-plated 0.7 x 0.7 mm solder pins per potential (4 pads total, 5 mm row span, 4 mm below PCB; height 13 mm above PCB, 17 mm total). Optional (3.6)/(5.5) mm pin lengths and (5.08) mm spacing shown in parentheses on p1.
+- lands.csv uses the 5x5 mm pin grid (p1) and 1.1 (+0.1) mm drilled hole diameter (p3); copper pad size is not printed (width/height = -). Pads numbered CCW seen from above with wire entry facing down: 1=(0,0) P1, 2=(5,0) P2, 3=(5,5) P2, 4=(0,5) P1.
+- withstand = - (4 kV is rated surge voltage, not 1-min AC dielectric withstand); contact_ohms and cycles are not given.
