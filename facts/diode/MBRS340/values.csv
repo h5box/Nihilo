@@ -10,6 +10,6 @@ reverse,-,-,2.0,mA,vr=40V tj=25C,2
 reverse,-,-,20,mA,vr=40V tj=100C,2
 reverse_curve,-,3.94,-,uA,tj=25C vr=8V,3
 reverse_curve,-,1.19,-,mA,tj=100C vr=8V,3
-capacitance,-,-,-,-,-,-
+capacitance,-,658,-,pF,vr=0V,3
 recovery,-,-,-,-,-,-
 theta_jl,-,11,-,C/W,-,2

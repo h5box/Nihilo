@@ -278,13 +278,13 @@ diode/1N5819HW,values.csv,forward_curve,
 diode/1N5819HW,values.csv,reverse_curve,
 diode/B340A,values.csv,amps_temperature,confirmed
 diode/BAW56L,values.csv,surge_time,confirmed
-diode/MBRS340,values.csv,amps_temperature,
-diode/MBRS340,values.csv,surge_time,
-diode/MBRS340,values.csv,capacitance,
-diode/PMEG3020ER,source.csv,document,
-diode/PMEG3020ER,source.csv,revision,
-diode/PMEG3020ER,source.csv,"PMEG3020ER,115",
-diode/PMEG3020ER,source.csv,"PMEG2010ER,115",
+diode/MBRS340,values.csv,amps_temperature,confirmed
+diode/MBRS340,values.csv,surge_time,confirmed
+diode/MBRS340,values.csv,capacitance,corrected
+diode/PMEG3020ER,source.csv,document,confirmed
+diode/PMEG3020ER,source.csv,revision,confirmed
+diode/PMEG3020ER,source.csv,"PMEG3020ER,115",corrected
+diode/PMEG3020ER,source.csv,"PMEG2010ER,115",corrected
 diode/RB521S30,values.csv,surge_time,confirmed
 diode/SS34,values.csv,amps_temperature,confirmed
 step-down/AP64350,source.csv,revision,
@@ -311,9 +311,9 @@ step-down/AP64350,case.csv,AP64351SP-13: land_length,
 step-down/AP64350,case.csv,AP64351SP-13: land_width,
 step-down/AP64350,case.csv,AP64351SP-13: land_below_across,
 step-down/AP64350,case.csv,AP64351SP-13: land_below_along,
-step-down/LM2675,limits.csv,absolute VSW,
-step-down/LM2675,values.csv,inductor,
-step-down/LM2675,values.csv,output_capacitor,
+step-down/LM2675,limits.csv,absolute VSW,confirmed
+step-down/LM2675,values.csv,inductor,confirmed
+step-down/LM2675,values.csv,output_capacitor,confirmed
 step-down/LMZM23601,source.csv,LMZM23601SILR,
 step-down/LMZM23601,source.csv,LMZM23601SILT,
 step-down/LMZM23601,values.csv,enable_rise,
@@ -327,9 +327,9 @@ step-down/LMZM23601,lands.csv,pads,
 step-down/MP9486A,source.csv,MP9486AGN-Z,
 step-down/MP9486A,source.csv,MP9486AGN,
 step-down/MP9486A,values.csv,light_load,
-step-down/TPS54260,values.csv,overload,
-step-down/TPS54260,values.csv,lockout_hysteresis,
-step-down/XL2596,source.csv,XL2596S-ADJE1,
+step-down/TPS54260,values.csv,overload,confirmed
+step-down/TPS54260,values.csv,lockout_hysteresis,confirmed
+step-down/XL2596,source.csv,XL2596S-ADJE1,confirmed
 step-down/XL7015,values.csv,light_load,
 step-down/XL7015,values.csv,overload,
 inductor/SRR1260,source.csv,SRR1260-1R0Y,

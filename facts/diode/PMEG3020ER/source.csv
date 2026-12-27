@@ -14,5 +14,5 @@ date_b,29 December 2008,,,,,B1
 address_b,https://docs.rs-online.com/bcca/0900766b81314c35.pdf,,,,,-
 sha256_b,66697956596bcd263ca13ac19eccb76236f4251e2e00a7903280a0a4bb096def,,,,,-
 pages_b,13,,,,,-
-number,"PMEG3020ER,115",SOD123W,-55C..150C,reel 3000,-,2
-number,"PMEG2010ER,115",SOD123W,-55C..150C,reel 3000,volts=20V amps=1A,B2
+number,"PMEG3020ER,115",SOD123W,-,reel 3000,-,2
+number,"PMEG2010ER,115",SOD123W,-,reel 3000,volts=20V amps=1A,B2
