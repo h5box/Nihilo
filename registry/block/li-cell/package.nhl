@@ -48,7 +48,7 @@ module LiCell {
     // this kind is sold with plus on either contact, and packs of 7.4 V and 11.1 V have the same. The two stand source to source, for a
     // cell is charged and discharged through them, 80 mohm in all.
     net met amps 3A
-    net held amps 3A
+    net held 3.7V amps 3A
     net leads
     turned: Ao3415a
     turned.D -- cell_plus
