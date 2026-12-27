@@ -258,6 +258,8 @@ pub struct Knob {
     pub brief: String,
     /// It belongs to what one does with the device. The others are what else may differ.
     pub main: bool,
+    /// From where to where it went in the scenarios in which the simplified circuit was the same as the whole one.
+    pub tried: (f64, f64),
     /// Where on the device one finds it.
     pub place: Option<Place>,
 }
@@ -358,7 +360,7 @@ impl Setup {
             begin: base64::encode(&page::begin(d, FOREVER, within)?),
             parts: (0..d.parts.len()).map(|id| (d.parts[id].path.clone(), d.def(id).name.clone())).collect(),
             pins,
-            knobs: knobs(d),
+            knobs: knobs(d, &tried.differs),
             screens: d.real_parts().filter(|(id, _)| d.def(*id).class == PartClass::Display).map(|(id, _)| screen(d, id)).collect(),
             lamps: d.real_parts().filter(|(id, _)| d.def(*id).class == PartClass::Led).flat_map(|(id, _)| lamps(d, id)).collect(),
             sounders,
@@ -392,7 +394,22 @@ fn used(d: &Design) -> BTreeMap<(PartId, &str), Vec<f64>> {
     all
 }
 
-fn knobs(d: &Design) -> Vec<Knob> {
+/// How far a stimulus goes in the scenarios that count. One called `temperature` is that of the air until somebody sets it.
+fn way(d: &Design, differs: &[String], part: PartId, name: &str, start: f64) -> (f64, f64) {
+    let counts = d.scenarios.iter().filter(|s| !differs.contains(&s.name));
+    let to = |a: &Action| match a {
+        Action::Set { part: p, stimulus, value, .. } | Action::Pulse { part: p, stimulus, value, .. } => {
+            (*p == part && stimulus == name).then_some(*value)
+        }
+        Action::Ambient { celsius, .. } => (name == "temperature").then_some(*celsius),
+        _ => None,
+    };
+    let air = |s: &Scenario| (name == "temperature").then_some(s.ambient_c);
+    let values = counts.flat_map(|s| s.steps.iter().filter_map(move |step| to(&step.action)).chain(air(s)));
+    values.fold((start, start), |(low, high), v| (low.min(v), high.max(v)))
+}
+
+fn knobs(d: &Design, differs: &[String]) -> Vec<Knob> {
     let used = used(d);
     let mut out = Vec::new();
     for part in 0..d.parts.len() {
@@ -438,6 +455,7 @@ fn knobs(d: &Design) -> Vec<Knob> {
                 scale: if s.default.unit == Unit::Percent { 100.0 } else { 1.0 },
                 brief: s.brief.clone(),
                 main: !(s.instrument || s.aside) && (by_hand || (values.is_some() && !of_the_piece)),
+                tried: way(d, differs, part, &s.name, s.default.value),
                 place,
             });
         }
@@ -616,6 +634,21 @@ mod tests {
             "adc.temperature bench.jar bench.honey bench.weight bench.push bench.lift host.connected sw.pressed",
             "term: ",
         );
+    }
+
+    /// Beyond these the page says that nobody has checked it. A scenario in which the two circuits differ has checked nothing.
+    #[test]
+    fn how_far_each_knob_was_tried() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel");
+        let d = compile(&Project::load(&dir).unwrap()).design.unwrap();
+        let of = |differs: &[&str]| {
+            let tried = Tried { range: None, differs: differs.iter().map(|s| s.to_string()).collect() };
+            let s = Setup::of(&d, &tried).unwrap();
+            ["temperature", "humidity", "volts"].map(|name| s.knobs.iter().find(|k| k.name == name).unwrap().tried)
+        };
+        assert_eq!(of(&[]), [(23.0, 50.0), (0.45, 0.45), (0.0, 5.0)]);
+        // It is 50 degrees in one scenario only, and there it is the air.
+        assert!(of(&["left-alone"])[0].1 < 50.0);
     }
 
     /// The tables of the examples have all that the pages of these devices show, also what comes from the packages.
