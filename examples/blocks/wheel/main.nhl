@@ -1,0 +1,177 @@
+// A wheel on 24 V that turns as fast as the bus says, made of finished circuits.
+use passive
+use block/brushed-motor
+use block/buck-3a
+use block/can-fd
+use block/input-24v
+use block/motor-brake
+use block/rail-3v3
+use block/shaft-encoder
+use connector/jst-xh
+use connector/screw-terminal
+use crystal/smd3225
+use mcu/stm32
+use motor/gearmotor-37d
+use world/appliance
+use world/bench-touch
+use world/can-node
+use world/tachometer
+
+device Wheel {
+    brief "Turns a wheel at 24 V as fast as the CAN bus says, and lets go of it when the bus falls silent"
+    net PLUG 24V amps 1.8A
+    // The motor lifts it while it slows down, up to where the brake begins.
+    net V24 24V amps 10A
+    net BURNS amps 11A
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground amps 11A
+    net PLUS amps 5A
+    net MINUS amps 5A
+
+    plug: Screw2
+    plug.P1 -- PLUG
+    plug.P2 -- GND
+    input: Input24
+    input.vin -- PLUG
+    input.gnd -- GND
+    input.vout -- V24
+    V24 -- r_good: Res(100k) -- input.good
+
+    five: Buck5
+    five.vin -- V24
+    five.gnd -- GND
+    five.enable -- V24
+    five.vout -- V5
+    rail: Rail3v3
+    rail.vin -- V5
+    rail.gnd -- GND
+    rail.v3v3 -- V3V3
+
+    // Input24 lets nothing back, so what the motor gives back has to go somewhere else.
+    brake: MotorBrake
+    brake.bus -- V24
+    brake.gnd -- GND
+    brake.resistor -- BURNS
+    resistor: Screw2
+    resistor.P1 -- V24
+    resistor.P2 -- BURNS
+
+    mcu: Stm32g431cb(hse: 8MHz)
+    V3V3 -- mcu.VDD_24
+    V3V3 -- mcu.VDD_36
+    V3V3 -- mcu.VDD_48
+    V3V3 -- mcu.VBAT
+    V3V3 -- mcu.VDDA
+    V3V3 -- mcu.VREF
+    GND -- mcu.VSS_23
+    GND -- mcu.VSS_35
+    GND -- mcu.VSS_47
+    GND -- mcu.VSSA
+    rail.good -- mcu.PG10
+    // CAN needs its time from a crystal: the oscillator in the chip is up to 1 % off.
+    y: Crystal8M
+    y.X1 -- mcu.PF0
+    y.X2 -- mcu.PF1
+    y.CASE -- GND
+    // 12 pF of load, of which some 5 pF are in pins and copper (an estimate).
+    y.X1 -- c_y1: Cap(15pF) -- GND
+    y.X2 -- c_y2: Cap(15pF) -- GND
+
+    drive: BrushedMotor
+    drive.vin -- V24
+    drive.gnd -- GND
+    drive.plus -- PLUS
+    drive.minus -- MINUS
+    mcu.pwm(forward) -- drive.forward
+    mcu.pwm(backward) -- drive.backward
+    mcu.out(awake) -- drive.awake
+    mcu.in(ready) -- drive.ready
+    V3V3 -- r_braking: Res(10k) -- mcu.in(braking) -- brake.braking
+    wires: Screw2
+    wires.P1 -- PLUS
+    wires.P2 -- MINUS
+
+    // The magnet sits on the wheel, the chip below it on this board.
+    turns: ShaftEncoder
+    turns.v3v3 -- V3V3
+    turns.gnd -- GND
+    turns.sense -- V3V3
+    turns.bus -- mcu.i2c(bus)
+    V3V3 -- r_sda: Res(2.2k) -- mcu.i2c(bus).sda
+    V3V3 -- r_scl: Res(2.2k) -- mcu.i2c(bus).scl
+
+    node: CanFdEnd
+    node.v5 -- V5
+    node.v3v3 -- V3V3
+    node.gnd -- GND
+    node.can -- mcu.can(net)
+    bus: Xh3
+    bus.P1 -- node.bus.h
+    bus.P2 -- node.bus.l
+    bus.P3 -- GND
+
+    motor: Gearmotor37d50
+    motor.A -- wires.P1
+    motor.B -- wires.P2
+    motor.shaft -- turns.chip.shaft
+
+    harness {
+        net RPM
+        supply: Cable
+        supply.P -- plug.P1
+        supply.N -- plug.P2
+        burns: Appliance(5ohm)
+        burns.P -- resistor.P1
+        burns.N -- resistor.P2
+        hub: CanNode(fast: 5MHz)
+        hub.H -- bus.P1
+        hub.L -- bus.P2
+        hub.GND -- bus.P3
+        seen: Tachometer
+        seen.SHAFT -- motor.SHAFT
+        seen.RPM -- RPM
+        seen.GND -- GND
+    }
+    board {
+        size 120mm x 100mm
+        layers 4
+        screws "M3" inset 4mm
+        magnet 6mm x 2.5mm N35 over turns.chip gap 0.8mm..2mm
+        place plug edge left
+        place resistor edge left
+        place wires edge right
+        place bus edge bottom
+    }
+    safety { temperature any ..150C }
+}
+
+// 120 turns a minute, then the other way, then nobody commands any more.
+scenario works for 1.65s {
+    set supply.volts 24V
+    expect volts V3V3 3.2V..3.4V from 300ms
+    at 350ms send hub "101##178000000\n"
+    at 400ms send hub "101##178000000\n"
+    at 450ms send hub "101##178000000\n"
+    at 500ms send hub "101##178000000\n"
+    at 550ms send hub "101##178000000\n"
+    at 600ms send hub "101##178000000\n"
+    at 650ms send hub "101##178000000\n"
+    at 700ms send hub "101##178000000\n"
+    at 750ms send hub "101##178000000\n"
+    at 800ms send hub "101##178000000\n"
+    at 850ms send hub "101##178000000\n"
+    at 900ms send hub "101##178000000\n"
+    expect volts RPM 1.1V..1.3V from 750ms to 950ms
+    at 950ms send hub "101##188ff0000\n"
+    at 1000ms send hub "101##188ff0000\n"
+    at 1050ms send hub "101##188ff0000\n"
+    at 1100ms send hub "101##188ff0000\n"
+    at 1150ms send hub "101##188ff0000\n"
+    at 1200ms send hub "101##188ff0000\n"
+    expect volts RPM -1.3V..-1.1V from 1.25s to 1.28s
+    // 0.1 s after the last word it lets go, and the wheel runs out against the friction of its gear.
+    expect volts awake -0.1V..0.3V from 1.35s
+    expect volts RPM -1V..-0.4V from 1.55s
+    expect volts V24 21V..32V from 100ms
+}
