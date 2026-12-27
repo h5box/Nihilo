@@ -201,7 +201,8 @@ fn whoever_falls_lies_on_the_floor() {
         "[plans.fall]\nseconds = 5\nstart = { left_ankle_pitch = 12, right_ankle_pitch = 12 }\nstop = [{ at = 0.3, pressed = true }]\n";
     std::fs::write(body.join("watch.toml"), format!("{kinds}{fall}")).unwrap();
     let v = nihilo(&body, &["watch"]);
-    assert!(v["ok"] == true && number(&v["result"]["plans"][0]["pace"]) > 1.0, "{v:#}");
+    let plan = &v["result"]["plans"][0];
+    assert!(v["ok"] == true && number(&plan["pace"]) > 1.0 && plan["unsolved"] == 0, "{v:#}");
     let way = std::fs::read_to_string(body.join("build/watch/fall/motion.csv")).unwrap();
     let names: Vec<&str> = way.lines().next().unwrap().split(',').collect();
     let base = names.iter().position(|n| *n == "base.x").unwrap();
