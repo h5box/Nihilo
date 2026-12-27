@@ -1,0 +1,9 @@
+- Ordering table on p8 lists 4N25M-series numbers as examples; Note 2 applies the system to 4N35M, so only listed 4N35SM and 4N35SR2M are entered (both CASE 646BY, PDIP6-S).
+- `4N35SM`/`4N35SR2M` omit the `V` suffix; p2 DIN EN/IEC 60747-5-5 ratings (`VIORM` 850 Vpeak, external creepage >=7 mm) are for the package/family (V option adds marking and 100% partial-discharge test).
+- `limits.csv`: collector current `IC` max and `esd-hbm` are not given (`-`). Peak `IF(pk)` is 3 A (300 us, 2% duty cycle, p3); safety fault `IS,INPUT` is 350 mA (p2 Note 1).
+- `transfer`: CTR min is 100% at TA=25C (first printed line, p4; no temperature-range row); separate rows give 40% min at TA=-55C and TA=+100C (IF=10 mA, VCE=10 V).
+- `light_curve` (p5 Fig. 1, TA=25C) read at 1 mA, 5 mA, 20 mA (1.06, 1.13, 1.23 V); curve shows ~1.17 V at 10 mA vs table typ 1.18 V (p4).
+- `rise_time`/`fall_time` are `-`: p4 lists `TON`/`TOFF` (2 us typ, 10 us max at IC=2 mA, VCC=10 V, RL=100 ohm), not `tr`/`tf` (`tr`/`tf` appear only in Fig. 7 curve, p6).
+- `working_voltage` is `most` 850 Vpeak (`VIORM` single-column Value labeled "Maximum Working Insulation Voltage", p2); `isolation` is 4170 VACRMS (1 min, p4).
+- `case.csv` `lead_width` uses foot width `b` (0.41-0.51 mm); shoulder widths are `b1` (0.76-1.14 mm), `b3` (1.02-1.78 mm), `b4` (1.778 mm REF).
+- Page 10 (CASE 646BY) typos: Note 4 states mold flash max `2.54mm` (likely 0.254 mm) and Detail A references a missing `NOTE 8`.

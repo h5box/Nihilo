@@ -1,0 +1,7 @@
+pad,name,kind
+1,A,passive
+2,K,passive
+3,NC,no-connect
+4,E,passive
+5,C,passive
+6,B,passive
