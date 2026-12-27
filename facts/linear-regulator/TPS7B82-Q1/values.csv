@@ -1,0 +1,45 @@
+part,item,least,typical,most,unit,condition,page
+TPS7B8233QDGNRQ1,output_voltage,-,3.3,-,V,-,5
+TPS7B8250QDGNRQ1,output_voltage,-,5.0,-,V,-,5
+TPS7B8233QDGNRQ1,output_tolerance,-2,-,2,%,-,5
+TPS7B8250QDGNRQ1,output_tolerance,-1.5,-,1.5,%,-,5
+all,reference_voltage,-,-,-,-,-,-
+all,adjust_current,-,-,-,-,-,-
+all,adjust_range,-,-,-,-,-,-
+TPS7B8233QDGNRQ1,dropout,-,-,450,mV,iout=100mA,6
+TPS7B8233QDGNRQ1,dropout,-,-,850,mV,iout=200mA,6
+TPS7B8233QDGNRQ1,dropout,-,-,1250,mV,iout=300mA,6
+TPS7B8250QDGNRQ1,dropout,-,200,350,mV,iout=100mA,6
+TPS7B8250QDGNRQ1,dropout,-,400,700,mV,iout=200mA,6
+TPS7B8250QDGNRQ1,dropout,-,-,1000,mV,iout=300mA,6
+all,current_limit,310,510,690,mA,-,6
+all,short_current,-,-,-,-,-,-
+all,quiescent_current,-,1.9,5,uA,iout=0mA; vin=6V..40V en>=2V,5
+all,loaded_current,-,2.7,6.5,uA,iout=0.2mA; vin=6V..40V en>=2V,5
+all,shutdown_current,-,0.3,1,uA,-,5
+all,line_regulation,-,-,10,mV,vin=6V..40V; iout=10mA,5
+all,load_regulation,-,-,20,mV,iout=1mA..300mA; vin=14V,5
+all,startup_time,-,-,-,-,-,-
+all,input_capacitor,-,10,-,uF,-,14
+all,output_capacitor,1,-,200,uF,-,4
+all,output_esr,0.001,-,5,ohm,-,4
+all,discharge_ohms,-,-,-,-,-,-
+all,reverse,-,-,-,-,-,-
+all,enable_high,2,-,-,V,-,5
+all,enable_low,-,-,0.7,V,-,5
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,high,-,-,-,11
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,lockout_rise,-,-,-,-,-,-
+all,lockout_fall,-,-,2.7,V,-,5
+all,lockout_hysteresis,-,200,-,mV,-,5
+all,theta_jb,-,22.6,-,C/W,-,5
+all,theta_jc_bottom,-,12.1,-,C/W,-,5
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,175,-,C,-,6
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,20,-,C,-,6
+all,counts_from,-,IN,-,-,pin=EN,4

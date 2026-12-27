@@ -1,0 +1,54 @@
+part,item,least,typical,most,unit,condition,page
+L7805CV,output_voltage,4.75,5,5.25,V,-,13
+L7812CV,output_voltage,11.4,12,12.6,V,-,18
+L7805CDT-TR,output_voltage,4.75,5,5.25,V,-,13
+all,output_tolerance,-,-,-,-,-,-
+all,reference_voltage,-,-,-,-,-,-
+all,adjust_current,-,-,-,-,-,-
+all,adjust_range,-,-,-,-,-,-
+L7805CV,dropout,-,2,-,V,iout=1A; tj=25C,13
+L7812CV,dropout,-,2,-,V,iout=1A; tj=25C,18
+L7805CDT-TR,dropout,-,2,-,V,iout=1A; tj=25C,13
+L7805CV,current_limit,-,2.2,-,A,-,13
+L7812CV,current_limit,-,2.2,-,A,-,18
+L7805CDT-TR,current_limit,-,2.2,-,A,-,13
+L7805CV,short_current,-,0.75,-,A,-,13
+L7812CV,short_current,-,0.35,-,A,-,18
+L7805CDT-TR,short_current,-,0.75,-,A,-,13
+L7805CV,quiescent_current,-,-,8,mA,iout=500mA; vi=10V tj=25C,13
+L7812CV,quiescent_current,-,-,8,mA,iout=500mA; vi=19V tj=25C,18
+L7805CDT-TR,quiescent_current,-,-,8,mA,iout=500mA; vi=10V tj=25C,13
+all,loaded_current,-,-,-,-,-,-
+all,shutdown_current,-,-,-,-,-,-
+L7805CV,line_regulation,-,3,100,mV,vin=7V..25V; io=500mA tj=25C,13
+L7812CV,line_regulation,-,-,240,mV,vin=14.5V..30V; io=500mA tj=25C,18
+L7805CDT-TR,line_regulation,-,3,100,mV,vin=7V..25V; io=500mA tj=25C,13
+L7805CV,load_regulation,-,-,100,mV,iout=5mA..1.5A; vi=10V tj=25C,13
+L7812CV,load_regulation,-,-,240,mV,iout=5mA..1.5A; vi=19V tj=25C,18
+L7805CDT-TR,load_regulation,-,-,100,mV,iout=5mA..1.5A; vi=10V tj=25C,13
+all,startup_time,-,-,-,-,-,-
+all,input_capacitor,0.33,0.33,-,uF,-,22
+all,output_capacitor,-,0.1,-,uF,-,22
+all,output_esr,-,-,-,-,-,-
+all,discharge_ohms,-,-,-,-,-,-
+all,reverse,-,diode,-,-,-,29
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,lockout_rise,-,-,-,-,-,-
+all,lockout_fall,-,-,-,-,-,-
+all,lockout_hysteresis,-,-,-,-,-,-
+all,theta_jb,-,-,-,-,-,-
+L7805CV,theta_jc_bottom,-,5,-,C/W,-,4
+L7812CV,theta_jc_bottom,-,5,-,C/W,-,4
+L7805CDT-TR,theta_jc_bottom,-,8,-,C/W,-,4
+all,junction_most,-,-,125,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-

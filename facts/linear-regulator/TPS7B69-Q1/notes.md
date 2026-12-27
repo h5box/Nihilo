@@ -1,0 +1,9 @@
+- TPS7B6925QDBVRQ1 included in source.csv (same SOT-23-5 DBV case); .A plating aliases and SOT-223 (DCY) parts excluded.
+- IN abs max is 45 V for 200 ms only (p4 note 4); steady operating IN is 4-40 V (p4), while 7.5 tests VI >= 5.5 V (5 V) and VO regulation from 5 V (3.3 V) / 6.5 V (5 V).
+- ambient (-40 to 125 C) comes from Op Temp in Package Option Addendum (p16; also p1), as 7.3/7.5 list only TJ (-40 to 150 C).
+- dropout differs by variant (p5): 3.3 V max 799 mV (50 mA) / 800 mV (100 mA); 5 V typ 220, max 400 mV (50 mA) / typ 450, max 800 mV (100 mA).
+- VIN(UVLO) prints 3.65 V min rising and 3 V max falling (p5; 8.4.1 p11 confirms 3 V max); no lockout_hysteresis is printed.
+- input_capacitor: least 0.1 uF from 8.3.1/9.2.2.1 (p10/p13, "higher than 0.1 uF") and typical 10 uF from Fig 25 (p1/p12); output_capacitor: 2.2-100 uF effective (7.3, p4), typ 4.7 uF (Fig 25).
+- loaded_current is - (Fig 7 p7 is curve only); reverse is - (no reverse-current claim in text, though Fig 8.2 p10 draws a PMOS body diode from OUT to IN).
+- thermal: 7.4 (p4) prints RthetaJC(top) 126.1 C/W (no RthetaJC(bot) for SOT-23-5) and RthetaJB 38.4 C/W.
+- output_voltage prints only -3%..3% in 7.5 (p5), so nominal 3.3/5 V goes to output_voltage and -3..3% to output_tolerance.

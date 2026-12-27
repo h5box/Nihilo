@@ -1,0 +1,9 @@
+- Both UA78M33CDCYR and UA78M05CDCYR can ship with Legacy chip (CSO: SFB) or New chip (CSO: RFB); where split, first-printed (Legacy) rows are entered unless Rule 6c selects the wider range (junction).
+- Legacy vs New: VI abs max 35V vs 45V; VIN rec max 25V vs 30V; DCY RθJA 53 vs 77.7 C/W; peak current 700mA vs 735mA (33) / 760mA (05); short-circuit 300mA (35V) vs 400mA (30V); bias min `-` vs 3.5mA; line/load reg tighter on New chip (33: 50/40mV max; 05: 30/60mV max).
+- Table 5.1 gives VO abs max (-0.3V to 12V) only for New chip; section 7.2.2.6 (p18) also states abs max VO <= VI + 7V (entered as over-supply with counts_from=INPUT).
+- Table 5.3 lists TJ 0..125C (Legacy C) and -40..125C (New C); Rule 6c picks -40..125C. Addendum Op temp (p25-26) is 0..125C for both C parts, contradicting p13 text (-40..125C for all variants).
+- Table 4-1 lists 3 pins; Figure 4-1 labels the unnumbered tab COMMON, and DCY0004A (p32-33) plus the addendum number it pad 4 (pads=4).
+- No external capacitors are required (p4 note 2); 0.33uF input and 0.1uF output are recommended (470uF COUT max by design).
+- Bias current (4.5mA typ, 6mA max) is at IO=350mA with no second total-current load (change up to 0.5mA over 5..350mA and 0.8mA over VI=8..25V).
+- TSD(shutdown) and TSD(reset) are named on p14 with no numeric values; RθJC(bot) is `-` for DCY (only RθJC(top) is given: 30.6 Legacy, 44.6 New).
+- SN78MCDCYR appears in the addendum (p25) with marking C5 (same as UA78M05CDCYR), entered as output_voltage=5V though not named in EC tables.

@@ -1,0 +1,10 @@
+- Document: TI `SBVS171F` (Dec 2011, rev Oct 2015); Package Option Addendum dated `10-Nov-2025` (p23-24). `.A`/`G4` variants and `DRB` (SON-8) omitted in `source.csv`.
+- Pin 2 (`FB/DNC`) is `analog` on `TPS7A1601DGNR` and `no-connect` on fixed `33`/`50` ("Do not connect", p4). PowerPAD (`EP`) is `ground` (may float, TI recommends GND plane).
+- Section 5 (p4) says keep `VEN <= VIN` at all times; Table 6.1 (p5) gives `OUT/FB/EN to IN` max `0.3 V` (`over-supply` from `IN`). CDM ESD is `±500 V` (p5).
+- `loaded_current`: Table 6.5 (p6) prints `IGND = 5 µA` typ at `IOUT = 100 mA`, contradicting Fig. 3 (p7), which shows ~47-59 µA at 100 mA!
+- Table 6.5 footnote (1) (p6) limits full-load `VIN` to 24 V due to package dissipation (50 mA above 24 V unless heatsunk); formula text mentions `(24V-VREF)*50mA ≈ 1.14 W`.
+- Signed table values: `IFB` is `-0.1 / -0.01 / 0.1 µA` (`IFB > 0` flows out, p6); `IEN` is `-1 / -0.01 / 1 µA`; `ΔVO(ΔVI)` and `ΔVO(ΔIO)` print `±1%` in TYP column (p6).
+- `adjust_range`: Table 6.3 (p5) gives `1.169-18.5 V`; p1 Features says `1.2-18.5 V`; p13 non-warranted app section says `1.194-20 V` (and Table 3 p14 uses `1.194 V` for VREF).
+- `lockout_fall = 2.7 V` typ from `VUVLO` (p6) and Section 7.3.2 (p11, shuts down below UVLO); no separate rising threshold number printed.
+- `output_capacitor` max is `-` (p4/p15/p19 state only `≥2.2 µF` min, `10 µF` rec; `100 µF` appears only in Section 8 example Tables 2/4/5/6). No reverse-current claim in datasheet (`reverse=-`).
+- `case.csv` `land_below_across`/`land_below_along` (`2` × `3` mm, p35) are the copper pad (`METAL COVERED BY SOLDER MASK`); solder mask opening is `1.6 × 1.92` mm.

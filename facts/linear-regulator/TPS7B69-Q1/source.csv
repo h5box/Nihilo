@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS7B69xx-Q1 High-Voltage Ultra-Low IQ Low-Dropout Regulator,,,,,1
+document,SLVSCJ8B,,,,,1
+revision,B,,,,,1
+date,JANUARY 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps7b69-q1.pdf,,,,,-
+sha256,91652020d6cc8bc6d293c68a11c2b9fe5521bb7f79edd3ee75ff89d6c006c2d2,,,,,-
+pages,26,,,,,-
+number,TPS7B6933QDBVRQ1,SOT-23-5,-40C..125C,reel 3000,-,16
+number,TPS7B6950QDBVRQ1,SOT-23-5,-40C..125C,reel 3000,output_voltage=5V,16
+number,TPS7B6925QDBVRQ1,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,16

@@ -1,0 +1,9 @@
+- Orderable part number printed in SCES559C (pp. 1, 6) is `CLVC2G125IDCURQ1` (VSSOP/DCU-8, 3000 T&R); `.B` plating/duplicate suffix omitted per forms.md, and SSOP/DCT (`CLVC2G125IDCTRQ1`) is a different package.
+- Datasheet is SCES559C (March 2004, revised March 2011); Package Option Addendum (pp. 6-7) is 11-Nov-2025, Pack Materials (pp. 8-9) 3-Aug-2017, DCU0008A drawing/land pattern (pp. 13-15) 4225266/A 09/2014.
+- No `junction` range, `junction_most`, `watts`, or `esd-hbm` is given in this datasheet (only `Tstg` -65..150 °C and `TA` -40..85 °C).
+- `VO` abs max is -0.5..6.5 V (Hi-Z/power-off) and -0.5..VCC+0.5 V (high/low); recorded as `absolute` -0.5..6.5 V plus `over-supply` 0.5 V from `VCC` (p. 2). `VO` operating is 0..VCC (high/low) and 0..5.5 V (3-state), recorded as 0..5.5 V (p. 3).
+- `max` output current uses `VCC = 3 V`, largest listed = 24 mA (also ±16 mA at 3 V, ±32 mA at 4.5 V; abs max `IO` = ±50 mA).
+- `Ci` prints Data inputs 3.5 pF typ and Control inputs 4 pF typ (VCC = 3.3 V, p. 4); first listed (3.5 pF) entered. Output capacitance `Co` = 6.5 pF typ.
+- `output_high` at `IOH = -100 uA` is `VCC - 0.1 V`, written `-0.1` with `;below vcc`.
+- `1A`, `2A`, `1nOE`, `2nOE` share identical `VIH`/`VIL` (p. 3) and `II` (p. 4) rows; barred `1OE`/`2OE` are written `1nOE`/`2nOE`.
+- `tpd` (p. 4) uses `CL = 30 pF` at 1.8 V/2.5 V and `50 pF` at 3.3 V/5 V (p. 5); `ten`/`tdis` are 4.7/4.6 ns max at 3.3 V.
