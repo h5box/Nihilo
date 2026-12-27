@@ -83,14 +83,14 @@
 | 热熔铜螺母 M3，长 5.7 | 41 | 100 | 1 | 10.99 | [Prusa](https://www.prusa3d.com/product/heat-set-inserts-m3-standard-100-pcs/) | 看过资料 |
 | M3×4 杯头内六角（ISO 4762） | 28 | 100 | 1 | 9.79 | [Harfington](https://www.harfington.com/products/p-1102186) | **到货先量** |
 | M3×5 半圆头内六角（ISO 7380） | 56 | 20 | 3 | 3.18 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | **到货先量** |
-| M3×6 半圆头内六角（ISO 7380） | 12 | 20 | 1 | 1.06 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | 普通的就行 |
+| M3×6 半圆头内六角（ISO 7380） | 20 | 20 | 2 | 2.12 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | 普通的就行 |
 | M3×8 半圆头内六角（ISO 7380） | 13 | 20 | 1 | 1.06 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | 普通的就行 |
 | M3×8 杯头内六角（ISO 4762），头部前面用 | 2 | - | - | - | - | 普通的就行 |
 | M3×10 半圆头内六角（ISO 7380） | 2 | 20 | 1 | 1.08 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | 普通的就行 |
 | M3×12 半圆头内六角（ISO 7380） | 4 | 20 | 1 | 1.09 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | 普通的就行 |
 | M3×6 沉头内六角（ISO 10642） | 16 | 20 | 1 | 1.17 | [Bambu Lab](https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs) | 看过资料 |
 | M3×10 沉头内六角（ISO 10642） | 8 | 20 | 1 | 1.18 | [Bambu Lab](https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs) | 普通的就行 |
-| M2×6 圆头自攻（PA2×6） | 54 | 100 | 1 | 5.82 | [Harfington](https://www.harfington.com/products/p-1799693) | **到货先量** |
+| M2×6 圆头自攻（PA2×6） | 66 | 100 | 1 | 5.82 | [Harfington](https://www.harfington.com/products/p-1799693) | **到货先量** |
 | M2×5 圆头自攻（PA2×5） | 2 | 50 | 1 | 6.64 | [Harfington](https://www.harfington.com/products/p-1046683) | 看过资料 |
 | M2×10 圆头自攻（PA2×10） | 4 | 100 | 1 | - | [TPOHH](https://tpohh.com/products/m2-pan-head-phillips-stainless-steel-18-8-a2-black-coated-self-tapping-screws.html) | **到货先量** |
 | M2×12 圆头自攻（PA2×12） | 6 | 100 | 1 | - | [TPOHH](https://tpohh.com/products/m2-pan-head-phillips-stainless-steel-18-8-a2-black-coated-self-tapping-screws.html) | **到货先量** |
@@ -98,7 +98,7 @@
 | 2.2×6.5 沉头自攻（KA2.2×6.5） | 10 | 100 | 1 | 7.26 | [Harfington](https://www.harfington.com/products/p-1106206) | 看过资料 |
 | M2×4 沉头自攻（KA2×4） | 2 | - | - | - | - | 普通的就行 |
 | M2×3 沉头自攻（KA2×3） | 2 | - | - | - | - | 普通的就行 |
-| **合计** | | | | **73.63** | | |
+| **合计** | | | | **74.69** | | |
 
 ### 声音和按钮
 
@@ -124,15 +124,16 @@
 
 | | 美元 |
 |---|---|
-| **全部，按能买到的最小包装算，主板五块** | **832.09** |
-| 主板只算一块 | 667.17 |
+| **全部，按能买到的最小包装算，主板五块** | **833.15** |
+| 主板只算一块 | 668.23 |
 | 其中舵机、电池、充电器（`examples/duck/board/wish.txt` 里写着已经买了） | 322.80 |
 | 其中两样是工具，可以借：舵机调试板、ST-LINK | 30.64 |
 
 没有算进去的，因为没有查到价格：M3×8 杯头，M2×10、M2×12 和 M2×14（一种长度一百颗，3.88 到 9.99 美元，网页没有写哪种多少钱），M2×3 和 M2×4 沉头，电线，焊锡，热缩管，胶。
 小电脑和存储卡算进去了，但是写着那个价格的商店已经卖完。
 
-**会剩下：** XT30 插头（对）：2；主板：4；M2.5 铜柱：2；M2.5 螺母：23；M2.5×6 螺丝：23；长舵机线：2；热熔螺母：59；M3×4：72；M3×5：4；M3×6：8；M3×8：7；M3×10：18；M3×12：16；M3×6 沉头：4；M3×10 沉头：12；M2×6：46；M2×5：48；M2×10：96；M2×12：94；M2×14：98；2.2×6.5 沉头：90。打印材料剩下：暖白 0.3 公斤，炭黑 0.4，橙 0.9，两种 TPU 几乎全剩。
+**会剩下：** XT30 插头（对）：2；主板：4；M2.5 铜柱：2；M2.5 螺母：23；M2.5×6 螺丝：23；长舵机线：2；热熔螺母：59；M3×4：72；M3×5：4；M3×6：20；M3×8：7；M3×10：18；M3×12：16；M3×6 沉头：4；M3×10 沉头：12；M2×6：34；M2×5：48；M2×10：96；M2×12：94；M2×14：98；2.2×6.5 沉头：90。打印材料剩下：暖白 0.3 公斤，炭黑 0.4，橙 0.9，两种 TPU 几乎全剩。
+装外壳的时候，骨架上的 12 颗 M2×6 和 8 颗 M3×6 要拆下来，换成外壳的长螺丝；步骤里画成红色。
 每个舵机的盒子里还有大约九颗 M3 和七颗小自攻螺丝，长度网页上没有写。量一下：小的如果是 6 毫米长，M2×6 就不用买了。
 
 ## 要用的工具

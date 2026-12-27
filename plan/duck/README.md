@@ -52,7 +52,7 @@ Codes: the next free numbers, M016 for solids, J040 for machines. The words are 
 - [inside](inside): where board, battery, loudspeaker, socket and button sit, every cable with its length, and what hands have to know beside the pictures of the steps, which
   `nihilo -C examples/duck solids` draws.
 - [buy](buy): everything that one duck needs, each thing with its price of 26 December, a shop and a reason to believe that it fits, in [English](buy/purchases.md) and in
-  [Chinese](buy/purchases.zh.md), 223 screws among it. None of it has been bought or held in a hand.
+  [Chinese](buy/purchases.zh.md), 243 screws among it. None of it has been bought or held in a hand.
 - What follows for every skin: the foot stands on a tread of 100 x 30 mm that begins 64 mm behind the middle of the hips; with the feet as they were drawn first it falls
   over backwards. The soles need no switches, so no wire goes further down than the ankle servo.
 
