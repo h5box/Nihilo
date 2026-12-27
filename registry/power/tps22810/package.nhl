@@ -1,0 +1,46 @@
+package "1.0.0"
+brief "18 V, 2 A, 79 mohm, SOT-23-6"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSDH0C, revision C,
+// DECEMBER 2016–REVISED JANUARY 2018.
+part Tps22810 {
+    class other
+    brief "TPS22810DBVR, 18 V, 2 A, 79 mohm, SOT-23-6"
+    pin 1 VIN power-in operating 2.7V..18V absolute -0.3V..20V
+    pin 2 GND ground
+    pin 3 EN_UVLO input vih 1.3V vil 1.08V absolute -0.3V..20V required
+    pin 4 CT analog optional
+    pin 5 QOD analog optional
+    pin 6 VOUT power-out operating 0V..18V absolute -0.3V..20V over-supply 0.3V
+    param open-while-low text "VIN VOUT: EN_UVLO"
+    need decoupling VIN 1uF within 4mm
+    assumes "Left out: that it has 86 mohm at 2.7 V instead of 79 mohm."
+    assumes "The slope of its output is that with 2200 pF at its slope pin, whatever hangs there."
+    assumes "Left out: that it waits 180 us before its output rises."
+    assumes "It has no current limit: here a short gets twenty times its rating, and S003 says so."
+    assumes "Left out: that 290 ohm take the charge from its output while it is off."
+    assumes "Left out: what happens at CT."
+    assumes "Left out: that it switches off at 160 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The body diode of its transistor, from the output to the input, is an estimate."
+    model {
+        ldo pass VIN VOUT GND EN_UVLO volts 21.6V dropout_ohms 79mohm limit 40A iq 61.5uA en_volts 1.19V out_ohms 0.1mohm line 0 soft_start 1.05ms
+        diode back VOUT VIN is 1e-9A rs 40mohm
+        load self VIN GND amps 500nA volts_min 0.8V
+    }
+    rating { watts 0.68W; amps 2A; theta-ja 182C/W; theta-jb 16.9C/W; junction ..150C; ambient -40C..105C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS22810DBVR"; lcsc "C205990"
+        cpl 180deg guessed
+        price 0.5164USD; price 0.4USD from 10; price 0.3443USD from 30
+        price 0.2934USD from 100; price 0.2803USD from 500; price 0.2721USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps22810.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

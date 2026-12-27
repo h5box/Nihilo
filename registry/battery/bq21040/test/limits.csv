@@ -1,0 +1,15 @@
+# Texas Instruments, SLUSCE2D, revision D, APRIL 2016-REVISED JANUARY 2019
+part,what,pin,low,high,page
+Bq21040,absolute,TS,-0.3V,7V,3
+Bq21040,absolute,OUT,-0.3V,7V,3
+Bq21040,operating,OUT,,,-
+Bq21040,absolute,CHG,-0.3V,7V,3
+Bq21040,absolute,ISET,-0.3V,7V,3
+Bq21040,absolute,VIN,-0.3V,30V,3
+Bq21040,operating,VIN,4.45V,6.45V,4
+Bq21040,amps,,,0.8A,4
+Bq21040,theta-ja,,,130.8C/W,4
+Bq21040,junction,,0C,125C,4
+Bq21040,ambient,,0C,125C,25
+Bq21040,esd-hbm,,,2000V,4
+Bq21040,watts,,,,-
