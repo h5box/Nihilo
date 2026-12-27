@@ -1,8 +1,10 @@
-item,least,typical,most,unit,condition,page
-amps_temperature,-,-,40,C,where=ambient,2
-surge_time,-,8.3,-,ms,-,2
-forward,-,-,1.1,V,if=1.5A,2
-reverse,-,-,5.0,uA,vr=- tj=25C; at rated VR TA=25C,2
-reverse,-,-,500,uA,vr=- tj=125C; at rated VR TA=125C,2
-capacitance,-,25,-,pF,vr=4.0V; f=1.0MHz,2
-recovery,-,-,-,-,-,-
+part,item,least,typical,most,unit,condition,page
+all,amps_temperature,-,-,40,C,where=ambient,2
+all,surge_time,-,8.3,-,ms,-,2
+all,forward,-,-,1.1,V,if=1.5A,2
+DF10S,reverse,-,-,5.0,uA,vr=1000V tj=25C; at rated VR=VDC TA=25C,2
+DF10S,reverse,-,-,500,uA,vr=1000V tj=125C; at rated VR=VDC TA=125C,2
+DF06S,reverse,-,-,5.0,uA,vr=600V tj=25C; at rated VR=VDC TA=25C,2
+DF06S,reverse,-,-,500,uA,vr=600V tj=125C; at rated VR=VDC TA=125C,2
+all,capacitance,-,25,-,pF,vr=4.0V; f=1.0MHz,2
+all,recovery,-,-,-,-,-,-

@@ -287,10 +287,10 @@ supervisor/TPS3840,values.csv,input_ohms,corrected
 supervisor/TPS3840,values.csv,input_pull,corrected
 supervisor/TPS3840,values.csv,counts_from,corrected
 linear-regulator/TLV761,pins.csv,pads,
-linear-regulator/TLV767,source.csv,TLV76701DRVR,
-linear-regulator/TLV767,source.csv,TLV76701DRVT,
-linear-regulator/TLV767,values.csv,TLV76733DRVR: dropout,
-linear-regulator/TLV767,values.csv,line_regulation,
+linear-regulator/TLV767,source.csv,TLV76701DRVR,confirmed
+linear-regulator/TLV767,source.csv,TLV76701DRVT,confirmed
+linear-regulator/TLV767,values.csv,TLV76733DRVR: dropout,confirmed
+linear-regulator/TLV767,values.csv,line_regulation,corrected
 linear-regulator/TPS7A25,source.csv,TPS7A2501DRVR,confirmed
 linear-regulator/TPS7A25,limits.csv,TPS7A2533DRVR: operating,confirmed
 linear-regulator/TPS7A25,limits.csv,operating,confirmed
@@ -443,15 +443,15 @@ tvs/SZNUP2105,pins.csv,pad 1,
 tvs/SZNUP2105,pins.csv,pad 2,
 connector/B-PH-SM4,values.csv,mated_height,
 connector/B-PH-SM4,case.csv,lead_length,
-connector/B2PS-VH,source.csv,B2PS-VH(LF)(SN),
-connector/B2PS-VH,limits.csv,ambient,
-connector/B2PS-VH,case.csv,lead_width,
-connector/B2PS-VH,case.csv,body_across,
-connector/B2PS-VH,case.csv,leads_down,
-connector/BM-GHS,source.csv,BM04B-GHS-TBT(LF)(SN),
-connector/BM-GHS,source.csv,BM06B-GHS-TBT(LF)(SN),
-connector/BM-GHS,limits.csv,ambient,
-connector/BM-GHS,case.csv,height,
+connector/B2PS-VH,source.csv,B2PS-VH(LF)(SN),confirmed
+connector/B2PS-VH,limits.csv,ambient,confirmed
+connector/B2PS-VH,case.csv,lead_width,confirmed
+connector/B2PS-VH,case.csv,body_across,confirmed
+connector/B2PS-VH,case.csv,leads_down,confirmed
+connector/BM-GHS,source.csv,BM04B-GHS-TBT(LF)(SN),confirmed
+connector/BM-GHS,source.csv,BM06B-GHS-TBT(LF)(SN),confirmed
+connector/BM-GHS,limits.csv,ambient,confirmed
+connector/BM-GHS,case.csv,height,confirmed
 connector/MC-1.5-G,source.csv,document,corrected
 connector/MC-1.5-G,source.csv,1803277,confirmed
 connector/MC-1.5-G,source.csv,1803280,corrected
@@ -496,10 +496,10 @@ charger/BQ24133,values.csv,enable_rise,confirmed
 charger/BQ24133,values.csv,enable_fall,confirmed
 charger/BQ24133,values.csv,enable_active,confirmed
 charger/BQ24133,values.csv,enable_current,confirmed
-charger/CN3791,source.csv,CN3791,
-charger/CN3791,values.csv,charge_voltage,
-charger/CN3791,values.csv,lockout_rise,
-charger/CN3791,values.csv,lockout_fall,
+charger/CN3791,source.csv,CN3791,confirmed
+charger/CN3791,values.csv,charge_voltage,confirmed
+charger/CN3791,values.csv,lockout_rise,confirmed
+charger/CN3791,values.csv,lockout_fall,confirmed
 charger/LT3652,source.csv,document,confirmed
 charger/LT3652,source.csv,revision,confirmed
 charger/LT3652,limits.csv,over-supply,corrected
@@ -571,10 +571,10 @@ relay/TQ2SA,values.csv,switch_dc,confirmed
 relay/TQ2SA,values.csv,switch_ac,confirmed
 relay/TQ2SA,values.csv,load_least,confirmed
 bridge/ABS210,values.csv,amps_temperature,
-bridge/DF10S,values.csv,amps_temperature,
-bridge/DF10S,values.csv,DF10S: reverse,
-bridge/DF10S,values.csv,reverse,
-bridge/DF10S,values.csv,DF06S: reverse,
+bridge/DF10S,values.csv,amps_temperature,confirmed
+bridge/DF10S,values.csv,DF10S: reverse,corrected
+bridge/DF10S,values.csv,reverse,corrected
+bridge/DF10S,values.csv,DF06S: reverse,corrected
 bridge/GBJ2510,source.csv,revision,
 bridge/GBJ2510,limits.csv,amps,
 bridge/GBJ2510,limits.csv,junction,
@@ -647,12 +647,12 @@ choke/DLW21SN,source.csv,DLW21SN121SQ2L,confirmed
 choke/DLW21SN,source.csv,DLW21SN121SQ2B,confirmed
 choke/DLW21SN,source.csv,DLW21SN670SQ2L,confirmed
 choke/DLW21SN,source.csv,DLW21SN670SQ2B,confirmed
-step-down/LT8610,source.csv,document,
-step-down/LT8610,source.csv,revision,
-step-down/LT8610,values.csv,overload,
-step-down/LT8610,values.csv,lockout_rise,
-step-down/LT8610,values.csv,shutdown_temperature,
-step-down/LT8610,case.csv,land_outer,
+step-down/LT8610,source.csv,document,confirmed
+step-down/LT8610,source.csv,revision,confirmed
+step-down/LT8610,values.csv,overload,confirmed
+step-down/LT8610,values.csv,lockout_rise,confirmed
+step-down/LT8610,values.csv,shutdown_temperature,confirmed
+step-down/LT8610,case.csv,land_outer,confirmed
 step-down/SY8205,values.csv,enable_rise,
 step-down/TPS56339,values.csv,enable_current,
 step-down/XL4015,limits.csv,absolute EP,confirmed
