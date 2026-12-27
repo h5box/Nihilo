@@ -8,19 +8,23 @@ import { cell, derived, registry } from "./kit/core.js";
 import { lang } from "./kit/words.js";
 import { OwnSource } from "./sources.js";
 import { PoseSource } from "./poses.js";
+import { WireSource } from "./wire.js";
 import { History } from "./curves.js";
 import { Sound } from "../demo/sound.js";
 
 const told = JSON.parse(document.getElementById("data").textContent);
 export const blocks = Object.fromEntries(Object.entries(told).map(([name, value]) => [name, cell(value)]));
 export const { about, words, scene, what, own, found } = blocks;
+/** What the stages have found out about each board, or null: `report` came after the other blocks. */
+export const report = (blocks.report ??= cell(null));
 
 export const view = {
-  tab: cell("run"), chosen: cell(null), alone: cell(true), apart: cell(0), cut: cell({ axis: null, share: 0.5 }), off: cell(new Set()), curves: cell(null), span: cell(10), rate: cell(1), running: cell(true), open: cell(new Set()),
+  tab: cell("run"), chosen: cell(null), alone: cell(true), apart: cell(0), cut: cell({ axis: null, share: 0.5 }), off: cell(new Set()), curves: cell(null), span: cell(10), rate: cell(1), running: cell(true), open: cell(new Set()), board: cell(0), net: cell(null),
 };
 export const now = {
+  /** Where whatever has been moved stands now; all else stands where the description says. */
   controls: cell(new Map()), goals: cell(new Map()), lines: cell(new Map()), faults: cell([]), shows: new Map(),
-  scenario: cell(null), marks: cell(null), stopped: cell(false), pace: cell(null), left: cell(null), broken: cell(null), pointer: cell(null),
+  scenario: cell(null), marks: cell(null), stopped: cell(false), pace: cell(null), anew: cell(false), left: cell(null), broken: cell(null), pointer: cell(null),
   /** Of a page that follows the source: the source is newer than what is seen, and nobody tells it any more. */
   stale: cell(false), gone: cell(false),
   /** The last row, and a cell that is touched when it is time to read it again. */
@@ -33,7 +37,16 @@ export const panels = registry();
 
 // ------------------------------------------------------------------- what there is
 
-const things = (f) => derived(() => what().things.filter(f));
+/** What there is, as `what` tells it. The full simulation of a machine has other things than the one of the page, the parts of its boards among
+ *  them, and says so itself: see `takes`. */
+const full = cell(null);
+export const there = derived(() => (from() === "wire" && full() ? { ...what(), ...full() } : what()));
+/** Where a part of a unit is on the page, whose boards have numbers of their own. */
+function takes({ things, scenarios }) {
+  const nodes = tree.peek(), here = (x) => { const at = nodes.get(x.of)?.at; return x.place && at?.part !== undefined ? { ...x, place: { ...x.place, ...at } } : x; };
+  full.set({ things: things.filter((x) => x.id !== "base").map(here), scenarios });
+}
+const things = (f) => derived(() => there().things.filter(f));
 export const joints = things((x) => x.kind === "joint");
 export const curves = things((x) => x.kind === "curve");
 export const terminals = things((x) => x.kind === "terminal");
@@ -65,7 +78,12 @@ export const tree = derived(() => {
   return all;
 });
 export const chosen = derived(() => tree().get(view.chosen()) ?? null);
-export const can = (deed) => !!own()?.can.includes(deed);
+/** Where the numbers come from: `own`, `pose`, `wire` for the full simulation of `nihilo dev`, or null. */
+export const from = cell(null);
+/** What the wire takes from a device, and what besides from a machine. The joints it moves only where the source has a command for them. */
+const WIRE = { device: ["begin", "set", "say", "run", "rate"], machine: ["begin", "set", "say", "run", "rate", "hold", "stop"] };
+const more = cell([]);
+export const can = (deed) => !!(from() === "wire" ? [...WIRE[about().kind], ...more()] : own()?.can)?.includes(deed);
 
 // ------------------------------------------------------------------- names
 
@@ -79,33 +97,53 @@ export const nodeName = (n) => titled(n.joint ?? n.name);
 
 // ------------------------------------------------------------------- deeds
 
-/** Everything that somebody did since the beginning, for a new simulation to go through the same. */
-let deeds = [];
+/** Everything that somebody did since the beginning, for a new simulation to go through the same; the scenario it began with, where each
+ *  control stood then, and where the joints were when the description became another one. */
+let deeds = [], begun = null, stood = new Map(), places = new Map();
+/** Each beginning has a number, and rows of the one before are still on their way when the next one begins. */
+let runs = 0, first = true;
+const clock = () => (first ? 0 : now.row?.at ?? 0);
+/** Seconds of simulated time in one second of work, as far as is known. */
+let speed = 1;
 const listeners = new Set();
 /** To hear what the source says, after the store has taken it in. */
 export const hear = (f) => void listeners.add(f);
 
-const KINDS = { own: OwnSource, pose: PoseSource };
-const source = new (KINDS[own.peek()?.kind] ?? PoseSource)((m) => { take(m); listeners.forEach((f) => f(m)); }, { setup: () => own.peek().setup, scene: scene.peek, what: what.peek });
+const KINDS = { own: OwnSource, pose: PoseSource, wire: WireSource };
+/** The address of `nihilo dev`, which has a word that nobody can guess, if this page comes from there. */
+const here = location.href.replace(/[?#].*$/, "");
+export const served = /^https?:\/\/[^/]+\/[0-9a-f]{32}\/$/.test(here) ? here : null;
+export const wireAt = () => served.replace(/^http/, "ws") + "wire";
+let source = { do() {} };
+const wired = () => from.peek() === "wire";
 
 export function tell(message) {
   source.do(message);
-  if (["set", "say", "joint", "stop"].includes(message.do)) deeds.push({ at: now.row?.at ?? 0, message });
+  if (["set", "say", "joint", "stop"].includes(message.do)) deeds.push({ at: clock(), message });
+}
+const usual = () => new Map(controls.peek().map((c) => [c.id, c.value]));
+/** Nothing has happened yet. */
+function clear(scenario) {
+  deeds = [], begun = scenario, stood = usual(), first = true;
+  now.anew.set(false);
+  history.clear();
+  now.controls.set(new Map()), now.goals.set(new Map()), now.lines.set(new Map()), now.faults.set([]), now.left.set(null), now.marks.set(null), now.stopped.set(false);
+  now.scenario.set(scenario);
 }
 export function begin(scenario) {
-  deeds = [];
-  history.clear();
-  now.goals.set(new Map()), now.lines.set(new Map()), now.faults.set([]), now.left.set(null), now.marks.set(null), now.stopped.set(false);
-  now.scenario.set(scenario);
-  tell({ do: "begin", scenario });
+  clear(scenario);
+  tell({ do: "begin", scenario, run: ++runs });
   run(true);
 }
 export function run(on) {
   view.running.set(on);
   now.pointer.set(null);
-  source.do({ do: "run", on });
+  source.do(wired() ? { do: "rate", rate: on ? view.rate.peek() : 0 } : { do: "run", on });
 }
-export function pace(rate) { view.rate.set(rate), source.do({ do: "rate", rate }); }
+export function pace(rate) {
+  view.rate.set(rate);
+  if (!wired() || view.running.peek()) source.do({ do: "rate", rate });
+}
 /** Whoever does something wants to see what comes of it. */
 const goes = () => view.running.peek() || run(true);
 const put = (map, id, value) => (map.peek().set(id, value), map.touch());
@@ -139,7 +177,7 @@ export const choose = (id) => view.chosen.set(id);
 /** What the source says. */
 function take(m) {
   switch (m.is) {
-    case "row": return (now.row = m), history.add(m);
+    case "row": return m.run !== undefined && m.run !== runs ? undefined : ((first = false), (now.row = m), history.add(m));
     case "set": return put(now.controls, m.id, m.value);
     case "show": {
       now.shows.set(m.id, m);
@@ -150,7 +188,11 @@ function take(m) {
     case "fault": return now.faults.set((all) => (all.length < 60 ? [...all, m] : all));
     case "left": return now.left.set(m);
     case "marks": return now.marks.set(m), now.stopped.set(m.stopped);
-    case "pace": return now.pace.set(m.pace);
+    case "pace": return (speed = m.speed > 0 ? m.speed : speed), now.pace.set(m.pace);
+    case "there": return more.set(m.can), about.peek().kind === "machine" && takes(m);
+    // Of the wire, which others hold as well: it is another time, or another pace.
+    case "back": return clear(m.scenario);
+    case "rate": return view.running.set(m.rate > 0), m.rate > 0 && view.rate.set(m.rate);
     case "broken": return now.broken.set(m.why), view.running.set(false);
     // From here on every joint is held where it is.
     case "done": if (m.scenario === now.scenario.peek()) now.goals.set(new Map()), now.scenario.set(null);
@@ -160,22 +202,80 @@ function take(m) {
 // ------------------------------------------------------------------- the beginning, and another beginning
 
 export function start() {
-  if (!own.peek()) return;
-  source.open().catch((e) => now.broken.set(e.message));
-  begin(null);
-  document.addEventListener("visibilitychange", () => view.running.peek() && source.do({ do: "run", on: !document.hidden }));
+  // A device in full keeps up with the clock, a machine on most computers does not: that begins with the simulation of the page if it has one.
+  const kind = served && (about.peek().kind === "device" || own.peek()?.kind !== "own") ? "wire" : own.peek()?.kind;
+  if (!kind) return;
+  use(kind);
+  document.addEventListener("visibilitychange", () => wired() || (view.running.peek() && source.do({ do: "run", on: !document.hidden })));
+}
+/** Whether one can choose between the simulation of the page and the full one. */
+export const choice = derived(() => served !== null && about().kind === "machine" && own()?.kind === "own");
+/** The numbers come from there now, and from nowhere else. */
+export function use(kind) {
+  source.close?.();
+  from.set(kind);
+  full.set(null), more.set([]);
+  now.row = null, now.shows.clear(), now.pace.set(null), now.broken.set(null), now.pointer.set(null);
+  sound.tone(0, 0);
+  clear(null);
+  const mine = (source = new KINDS[kind]((m) => { if (source === mine) take(m), listeners.forEach((f) => f(m)); }, { at: wireAt, setup: () => own.peek().setup, scene: scene.peek, what: there.peek }));
+  mine.open().catch((e) => source === mine && now.broken.set(e.message));
+  // The device of the wire is there already, and somebody else may be at it.
+  if (!wired()) begin(null);
 }
 
-/** One block is another one now. Where one stood, what is chosen and what has been done stays; what reads the block follows by itself.
- *  With a block `own` comes the module of its simulation, if that is another one too: it goes through all that was done, up to the moment
- *  at which the one before stood. */
+/** So many seconds somebody waits for a new program to go through what the last one has seen. */
+const PATIENCE = 1;
+/** How long the page says that everything began anew, in milliseconds. */
+const TOLD = 12000;
+
+/** What it takes to put everything where it stands now: what has been moved from where it stood in the beginning. While a scenario plays
+ *  that moves things itself, and only what somebody did beside it counts. */
+function stands() {
+  const playing = now.scenario.peek(), touched = new Set(deeds.map((d) => d.message.id)), out = [];
+  for (const [id, value] of now.controls.peek()) if (playing ? touched.has(id) : value !== stood.get(id)) out.push({ do: "set", id, value });
+  const goals = new Map(now.goals.peek());
+  // After a scenario each joint is held where that has left it.
+  if (begun && !playing) for (const j of joints.peek()) goals.has(j.id) || goals.set(j.id, places.get(j.id) ?? placeOf(j));
+  if (goals.size) out.push({ do: "joint", goals: Object.fromEntries(goals) });
+  if (now.stopped.peek() && !playing) out.push({ do: "stop", pressed: true });
+  return out;
+}
+/** What can still be done now that there are other things. */
+function possible({ message: m }) {
+  const has = (list, id) => list.peek().some((x) => x.id === id);
+  return m.do === "set" ? has(controls, m.id) : m.do === "say" ? has(terminals, m.id) : m.do !== "joint" || Object.keys(m.goals).every((id) => has(joints, id));
+}
+
+/** One block is another one now. Where one stood and what is chosen stays; what reads the block follows by itself.
+ *  With a block `own` comes the module of its simulation, if that is another one too. It goes through all that was done, up to the moment
+ *  at which the one before stood. Where that takes too long it is as with a board that gets another program: time begins at 0, and whatever
+ *  can be set stands where it stood. */
 export async function change(name, value, module) {
+  // The numbers of the last row stand in the order of the curves that were.
+  const order = () => curves.peek().map((c) => c.id).join("\n"), before = order();
+  if (name === "what") places = new Map(joints.peek().map((j) => [j.id, placeOf(j)]));
   blocks[name].set(() => value);
+  // Those that still come from the last simulation stand in another order then.
+  if (order() !== before) runs++;
+  if (wired()) return name === "what" ? source.again() : undefined;
   if (name !== "own" || !value) return;
-  const until = now.row?.at ?? 0;
+  try { await source.again(module); } catch (e) { return now.broken.set(e.message); }
   now.broken.set(null);
-  await source.again(module);
-  source.do({ do: "redo", scenario: now.scenario.peek(), deeds, until });
+  let until = clock();
+  const anew = until / speed > PATIENCE;
+  if (anew) {
+    (deeds = stands().map((message) => ({ at: 0, message }))), (begun = now.scenario.peek()), (until = 0);
+    history.clear(), now.pointer.set(null), now.left.set(null), now.marks.set(null);
+    now.anew.set(true);
+    setTimeout(() => now.anew.set(false), TOLD);
+  }
+  places.clear();
+  deeds = deeds.filter(possible);
+  stood = usual();
+  // Whatever it writes and reports comes again.
+  now.lines.set(new Map()), now.faults.set([]);
+  source.do({ do: "redo", scenario: there.peek().scenarios.some((s) => s.name === begun) ? begun : null, deeds, until, run: ++runs });
   source.do({ do: "rate", rate: view.rate.peek() });
   source.do({ do: "run", on: view.running.peek() });
 }

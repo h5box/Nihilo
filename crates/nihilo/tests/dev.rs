@@ -244,6 +244,18 @@ fn the_page_follows() {
     runs(Command::new("node").current_dir(&dir.0).arg(script("follow.js")).arg(&at));
 }
 
+/// A machine without a simulation in its page shows the one behind the wire.
+#[test]
+fn a_machine_on_the_page() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    let dir = lever("dev-machine");
+    let (_live, at) = start(&dir.0, &[]);
+    runs(Command::new("node").current_dir(&dir.0).arg(script("lever.js")).arg(&at));
+}
+
 #[test]
 fn it_serves_a_page() {
     let _alone = alone();

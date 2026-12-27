@@ -22,27 +22,29 @@ class Host {
     this.worked += performance.now() - begun;
     if (now - this.told >= 14) (this.told = now), this.row();
     if (now - this.since < 1000) return;
-    if (this.since) this.tell({ is: "pace", pace: (this.run.now() - this.from) / ((now - this.since) / 1000) / this.rate, busy: this.worked / (now - this.since) });
+    if (this.since) this.tell({ is: "pace", pace: (this.run.now() - this.from) / ((now - this.since) / 1000) / this.rate, busy: this.worked / (now - this.since), speed: (this.run.now() - this.from) / (this.worked / 1000) });
     Object.assign(this, { since: now, from: this.run.now(), worked: 0 });
   }
-  /** All that somebody did to the one before, at the same moments, and on to where that one was. */
-  redo({ scenario, deeds, until }) {
+  /** All of `deeds` at their moments, and on to `until`. The page hears where each control stands then. */
+  redo({ scenario, deeds, until, run }) {
+    this.number = run;
     this.run.does({ do: "begin", scenario });
     for (const { at, message } of [...deeds, { at: until }]) {
       while (this.run.now() < at - 1e-9) this.run.onward(Math.min(at - this.run.now(), 0.05));
       if (message) this.run.does(message);
+      if (message?.do === "set") this.tell({ is: "set", id: message.id, value: message.value });
     }
     [this.debt, this.last, this.since] = [0, null, 0];
     this.row();
   }
-  row() { const { values, poses } = this.run.row(); this.tell({ is: "row", at: this.run.now(), values, poses }); }
+  row() { const { values, poses } = this.run.row(); this.tell({ is: "row", run: this.number, at: this.run.now(), values, poses }); }
   does(m) {
     if (m.do === "run") return (this.runs = m.on), (this.last = null), (this.since = 0);
     if (m.do === "rate") return (this.rate = m.rate), (this.since = 0);
     if (m.do === "redo") return this.redo(m);
     if (this.runs) this.keep(performance.now());
     this.run.does(m);
-    if (m.do === "begin") (this.debt = 0), (this.since = 0);
+    if (m.do === "begin") (this.number = m.run), (this.debt = 0), (this.since = 0);
     if (!this.runs || m.do === "begin") this.row();
   }
 }

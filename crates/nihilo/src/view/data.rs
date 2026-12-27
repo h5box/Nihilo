@@ -786,14 +786,19 @@ fn broken(f: &Facts, heat: Option<&Heat>) -> Vec<&'static str> {
 }
 
 pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
+    let pixels: BTreeMap<PartId, (u32, u32)> =
+        s.runs.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.frames).map(|f| (f.part, (f.width, f.height))).collect();
+    Data { model: s.layout.map(|l| model(s.design, l, s.enclosure, s.around, &pixels)), ..told(s) }
+}
+
+/// All of it but the bodies.
+pub fn told<'a>(s: &Scene<'a>) -> Data<'a> {
     let d = s.design;
     let missing = missing(s);
     let (facts, heat) = (facts(s), heat(s));
     let broken = broken(&facts, heat.as_ref());
     let errors = s.found.count(Severity::Error);
     let sound = s.package && errors == 0 && broken.is_empty();
-    let pixels: BTreeMap<PartId, (u32, u32)> =
-        s.runs.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.frames).map(|f| (f.part, (f.width, f.height))).collect();
     let mut found: Vec<Finding> = s.found.0.iter().filter(|x| x.severity > Severity::Note).map(Finding::of).collect();
     found.sort_by_key(|x| std::cmp::Reverse(x.severity));
     let test = s.plan.map(|p| test(d, p, s.coverage));
@@ -819,7 +824,7 @@ pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
         found,
         parts: parts(s),
         nets: d.nets.iter().map(|n| NetText { name: &n.name, kind: n.kind, volts: n.volts }).collect(),
-        model: s.layout.map(|l| model(d, l, s.enclosure, s.around, &pixels)),
+        model: None,
         runs: runs(s),
         unplayed: unplayed(s),
         signals: signals(s),
