@@ -1,0 +1,8 @@
+source.csv lists all full SMD-4 option 7 orderables printed on p1; SFH617A-3X017T has the same CTR (100-200%) and adds VDE option 1 (footnote 1 notes tubes without trailing T, not printed in full). DIP-4, option 6, and option 9 are other cases; p8 gives no reel quantity (packing=-).
+pins.csv: p1 schematic labels pin 2 (cathode) as C, written K per schema.
+limits.csv: watts is - (p2 prints LED 70 mW and output 150 mW separately, no total); junction is - (p4 TS=175 C is safety fault rating); esd-hbm is - (p9 gives HBM class 2 without a voltage). p2 also lists IFSM=2.5A (<=10 us), VECO=7V, ICM=100mA (tp/T=0.5, <=10 ms), Tstg=-55..150C, Tsld=260C (<=10 s).
+values.csv: rise_time/fall_time use p3 non-saturated rows (RL=75ohm, VCC=5V, IF=10mA); saturated SFH617A-3 (IF=10mA, Fig. 2 RL=1kohm) gives typ tr=3us, tf=14us, ton=4.2us, toff=23us.
+isolation is 4470 V RMS (UL1577 t=1 min, p4, single VALUE column -> typical), not headline 5300 V RMS (t=1 s). working_voltage is 890 V (VIORM max repetitive peak, DIN EN 60747-5-5, p4); VIOTM=8000 Vpeak transient. common_mode has no number printed.
+p5 Fig. 4 (Tamb=25 C, 4th curve from top) reads 1.08 V (1 mA), 1.15 V (5 mA), and 1.23 V (20 mA).
+case.csv (SMD-4-opt7, p7): height is - (body 3.5+-0.3 mm and standoff 0.35 +0.25/-0.3 mm printed separately, total not printed); lead_width uses lower leg 0.5+-0.1 mm (upper shoulder 0.85+-0.1 mm); land_centres not printed; p7 also prints bend width 7.62 typ., inner foot clearance 8 min., R 0.25, pad gap along row 0.76 mm.
+Datasheet typos: p2 "Ouput power dissipation"; p7 "PACKAGE DIMENISONS"; p9 Figs. 17-18 titles say DIP-8 / SMD-8 instead of 4-pin.
