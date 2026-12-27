@@ -109,6 +109,16 @@ noise cannot be held against each other reading by reading. So for a board with 
   place. Its numbers, such as the volts per millisecond at which a supply comes, are held to 5 %, as the current of the supply is.
 - Two currents of a supply or of a cell that are less than 1 uA apart are the same. That is no word about a battery that has to last for years: what it lasts is judged in the full run.
 
+**Two rules more, and both only refuse more,** 27 December, after the seven spoilt forms had been held against the rules above: 2 % of the current that is measured got through,
+for the control of the joint brings its reading back to what it should be, and the torque is wrong instead. So for a board with a bridge, with the noise off:
+
+- behind the first pulse the mean of each channel of a converter over 10 ms is the same within one step or twice the difference among the full runs, whichever is more;
+- the mean of the torque over the same time is the same within 0.5 % or twice the difference among the full runs. The form that is right is 0.01 % off, the one with 2 % less current
+  2.3 %. Line 2 of the table keeps its 2 % for the scenario as a whole.
+
+**Which full run.** The judge of a bridge is the run that computes each pulse (`sim --exact`). The full run that takes the mean of the pulses had a mistake of its own, which the small form
+brought to light: at a new width of the pulses the volt-seconds of the first half period were missing, 23 steps of the current. It is repaired; the three are within three steps of each other.
+
 "Twice" and "one step" were written down before anybody had seen a run without noise. If one of the seven spoilt forms gets through, this comparison is void and the small form of
 `joint24` counts as not proven. It is not changed once more: what is red then is told as red.
 
@@ -123,7 +133,7 @@ It goes into this week by a wish of the owner, 26 December. Until always means 1
 | 30 December | a machine in a machine, names over several levels, and what adds up: price, weight, amperes, cables; line 4 | robots; simulation for the run |
 | 31 December | boards that open by themselves, `arm6` as fast as the clock: line 3, the rest of line 5 | simulation, robots |
 | afterwards | where no rule finds the small form of a part, its package brings one, and what it lacks is told by name | parts |
-| afterwards | the page on which a device can be tried is made from the small form by one command, from the sample in [page](page/README.md) | boards |
+| from 27 December on | the page on which a device can be tried is made from the small form by one command, from the sample in [page](page/README.md): the boards have hands free earlier than thought | boards |
 
 The same input gives the same bytes here as well, with any number of threads. The full run stays what it is and stays the judge: nothing is said to pass because its small form
 does.
