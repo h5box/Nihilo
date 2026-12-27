@@ -3,7 +3,7 @@
 program that the computer of the duck runs, plan/duck/walk/program.py.
 
     walk.py [PROJECT] [--ahead 0.1] [--turn 0] [--seconds 8] [--truth] [--worst] [--set NAME=VALUE ..] [--at MS:NAME=VALUE ..]
-            [--off [SECONDS]] [--plain PORT] [--way way.csv] [--nihilo PROGRAM]
+            [--off [SECONDS]] [--plain PORT] [--way way.csv] [--nihilo PROGRAM] [--wire [ADDRESS]]
 
 PROJECT: examples/duck if omitted. It is held until the board has measured its sensor, which takes three seconds of rest, and every servo
 has been told how to move. A second later the network begins, another one later it is asked to go. The sensor of the main board feels what
@@ -13,6 +13,9 @@ it knows the truth. `--worst`: the sensor has the largest errors that its maker 
 `--off`: when it has walked it stands for a second, lies down in SECONDS, three if omitted, and somebody presses the button, which frees all joints;
 0 seconds: he presses while it stands.
 `--plain PORT`: a machine without the board, its servos on the serial cable PORT; the program knows the truth.
+`--wire`: the duck runs already, in `nihilo dev` or `nihilo dev --steps`, where others look at it, too; ADDRESS if it is not the one that this has written into
+PROJECT. It begins anew for that, at 0 s, for everybody. By steps it walks as without it. By the clock nobody waits for this program, and what it does comes when it comes; `pace` says how much
+slower than the clock the simulation went. Needs websockets.
 Needs numpy and gymnasium.
 """
 import argparse, json, math, re, sys
@@ -59,7 +62,8 @@ class Duck:
         self.places, self.felt = [], np.eye(3)
         self.measured = self.bad = False
         self.now = simulation.step(1e-3, set=stimuli)
-        self.ms = 1
+        self.ms, self.begun, self.sensed = 1, self.now["seconds"] - 1e-3, 0
+        self.place_at, self.turn_at = [], self.begun  # s
         self.hold(True)
         self.go(LOOK - 1)
 
@@ -75,15 +79,20 @@ class Duck:
         return said
 
     def sense(self):
-        """What the sensor feels: force against gravity from three places FEELS ms apart, and its turn between two."""
+        """What the sensor feels: force against gravity from its last three places, some FEELS ms apart, and its turn between two."""
+        if self.place_at and self.now["seconds"] <= self.place_at[-1]:
+            return {}
         turn = matrix(*self.now["base"]["turn"])
         self.places = [*self.places[-2:], np.array(self.now["base"]["at"]) + turn @ SENSOR]
+        self.place_at = [*self.place_at[-2:], self.now["seconds"]]
         by, self.felt = self.felt.T @ turn, turn
         if len(self.places) < 3:
             return {}
         a, b, c = self.places
-        force = AXES @ turn.T @ ((c - 2 * b + a) / (FEELS * 1e-3) ** 2 / 9.81 + [0, 0, 1])
-        rate = AXES @ np.degrees(axis(by) / (FEELS * 1e-3))
+        # By steps both are FEELS ms; the clock on the wall does not keep to that.
+        first, second = (round(x, 9) for x in np.diff(self.place_at))
+        force = AXES @ turn.T @ (((c - b) / second - (b - a) / first) * 2 / (first + second) / 9.81 + [0, 0, 1])
+        rate = AXES @ np.degrees(axis(by) / second)
         names = [f"board/imu.{k}_{x}" for k in ("accel", "gyro") for x in "xyz"]
         return dict(zip(names, (round(float(v), 6) for v in (*force.clip(-50, 50), *rate.clip(-5000, 5000)))))
 
@@ -102,7 +111,8 @@ class Duck:
     def go(self, ms):
         while ms > 0:
             n = min(ms, LOOK - self.ms % LOOK, FEELS - self.ms % FEELS)
-            sets = self.sense() if self.board and self.ms % FEELS == 0 else {}
+            sets = self.sense() if self.board and self.ms // FEELS != self.sensed // FEELS else {}
+            self.sensed = self.ms
             while self.later and self.later[0][0] <= self.ms:
                 _, name, value = self.later.pop(0)
                 sets[name] = value
@@ -111,15 +121,18 @@ class Duck:
             self.heard.extend(self.now["heard"].get(self.port, b""))
             self.hears(self.now["heard"].get("board/senses", b""))
             self.log.extend(self.now["log"])
-            self.ms, ms = self.ms + n, ms - n
+            # By the clock it may be later than was asked for.
+            before, self.ms = self.ms, max(self.ms + n, math.floor((self.now["seconds"] - self.begun) * 1e3 + 1e-3))
+            ms -= self.ms - before
             base = self.now["base"]
-            if self.ms % LOOK == 0:
+            if self.ms // LOOK != before // LOOK:
                 self.before, self.turn = self.turn, matrix(*base["turn"])
                 by = self.before.T @ self.turn
                 self.round += math.degrees(math.atan2(by[1, 0], by[0, 0]))
                 if self.told:
                     self.off = max(self.off, math.degrees(math.acos(max(-1.0, min(1.0, float(self.told[1] @ self.turn[2]))))))
-            if self.ms % PICTURE == 0:
+                self.took, self.turn_at = self.now["seconds"] - self.turn_at, self.now["seconds"]
+            if self.ms // PICTURE != before // PICTURE:
                 angles = [self.now["joints"][name]["angle"] for name in NAMES]
                 self.rows.append([self.ms * 1e-3, *angles, *base["at"], *base["turn"]])
 
@@ -137,7 +150,7 @@ class Duck:
     def feel(self):
         if not self.truth:
             return self.told
-        return axis(self.before.T @ self.turn) / (LOOK * 1e-3), self.turn[2].copy()
+        return axis(self.before.T @ self.turn) / round(self.took, 9), self.turn[2].copy()
 
     def lean(self):
         return math.degrees(math.acos(max(-1.0, min(1.0, self.turn[2, 2]))))
@@ -148,7 +161,13 @@ class Duck:
 
 
 def walk(a):
-    simulation = Simulation(a.project, a.nihilo)
+    if a.wire is None:
+        simulation = Simulation(a.project, a.nihilo)
+    else:
+        from nihilo_gym import Live
+
+        simulation = Live(a.project, a.wire or None)
+        simulation.restart()
     board = a.plain is None
     pair = lambda s: (s.split("=")[0], float(s.split("=")[1]))  # noqa: E731
     stimuli = {**(ON if board else {}), **({"board/imu.accel_bias": 1, "board/imu.gyro_bias": 1} if a.worst else {}), **dict(map(pair, a.set))}
@@ -195,7 +214,7 @@ def walk(a):
         "turned_deg": round(duck.round, 1), "fell_after_s": ended * 1e-3 if fell else None,
         "most_tilt_deg": round(most, 1), "servos_that_did_not_say_hello": program.silent,
         "answers_missing": missed, "answers_asked": asked,
-        **({"up_told_wrong_by_deg": round(wrong, 1), "battery_lowest_volts": round(duck.lowest, 1)} if board else {}), **({"off": off} if off else {}), "log": duck.log[-12:],
+        **({"up_told_wrong_by_deg": round(wrong, 1), "battery_lowest_volts": round(duck.lowest, 1)} if board else {}), **({"off": off} if off else {}), **({"pace": round(simulation.pace, 3)} if a.wire is not None and simulation.about["clock"] == "wall" else {}), "log": duck.log[-12:],
     }))  # fmt: skip
     simulation.close()
     return fell
@@ -215,4 +234,5 @@ if __name__ == "__main__":
     p.add_argument("--off", type=float, nargs="?", const=3.0)
     p.add_argument("--way")
     p.add_argument("--nihilo", default="nihilo")
+    p.add_argument("--wire", nargs="?", const="")
     sys.exit(walk(p.parse_args()))

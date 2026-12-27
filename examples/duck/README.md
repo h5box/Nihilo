@@ -46,6 +46,16 @@ port of the Raspberry Pi, the sensor on the board feels what the trunk does, and
     python examples/duck/computer/walk.py                      # ahead for eight seconds
     python examples/duck/computer/walk.py --ahead 0 --turn 1   # to the left on the spot
 
+**Beside a page and others who look on,** as it will be with a real one: the duck runs in one terminal, the program that walks it in another.
+
+    nihilo -C examples/duck dev --steps
+    python examples/duck/computer/walk.py --wire
+
+By steps the simulation waits for the network, and the walk is the same to the last digit as without the wire. Without `--steps` time goes by the clock and nobody waits. It walks then, too, but a
+computer that simulates the whole duck goes at some 5 % of the clock, and the program says so (`pace`): the network had some twenty times as long to think as it will have. So this says that the wire
+carries it, and not that a brain is fast enough. Its goals and answers go through the serial port of the board, the way they go in a real one; what the sensor on the board feels is reckoned by
+`walk.py` from where the trunk is.
+
 In its shells, 2.57 kg:
 
 | | went | turned | leaned at most | told of how it stands, wrong by at most | battery at least |
