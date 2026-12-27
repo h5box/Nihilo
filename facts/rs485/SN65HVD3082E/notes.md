@@ -1,0 +1,10 @@
+- Official TI datasheet SLLS562O (Revised July 2023; Package Option Addendum dated 5-Dec-2026) from ti.com; SOIC-8 (D/D0008A) outline and land pattern are on p32-p33.
+- Temperature contradiction: p1 and Sec 6.3 (p7) rate SN65HVD3082E D package at -40C..105C (used in limits.csv), while p27 Op temp lists -40 to 85C (used in source.csv).
+- source.csv omits .A and G4 plating variants per forms.md; SN75HVD3082ED/EDR differ only in temperature range (0..70C) so differs is -.
+- limits.csv esd-bus is -: p6 gives HBM +-15 kV on bus pins (+-4 kV all pins -> esd-hbm 4000V), CDM +-1 kV, and EFT +-4 kV, with no IEC 61000-4-2 contact rating.
+- Abs max receiver output current is -24..24 mA (p6); transient bus pulse is -50..50 V through 100 ohm (p6). watts is - (p9 PAVG 203 mW is operating at TJ=130C).
+- limits.csv uses Table 6.5 (SNx5HVD3082E D package: RthetaJA 114.4 C/W, RthetaJB 61.6 C/W), not Table 6.4 (3085E/3088E); RthetaJC(top) 55.1 C/W excluded.
+- driver_short is 250 mA most (printed -250..250 mA, unsigned per Rule 1.9); receiver_delay takes first printed tPLH (75 ns typ, 200 max; tPHL is 79 ns typ, 200 max).
+- bus_current takes the first printed VCC=5V line for each vbus (12V: 0.04 typ, 0.1 max mA; -7V: 0.04 typ, 0.1 max mA unsigned). At VCC=0V: 0.06/0.125 and 0.03/0.05 mA.
+- input_pull is down for DE (p17), up for D (p17), and up for nRE (p18 open = disabled, negative IIH/IIL on p8); no internal resistor ohm values are printed.
+- D0008A controlling dimension is inches, but mm values in brackets are copied per forms.md; p33 land pattern prints pitch 1.27, centres 5.4, pad 1.55x0.6 mm.

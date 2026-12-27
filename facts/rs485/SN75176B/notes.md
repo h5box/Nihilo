@@ -1,0 +1,10 @@
+- `SN75176B` is rated 0C..70C; `SN65176B` (same sheet, SOIC-8 variants listed in `source.csv`, `.A`/`E4`/`G4` omitted) is -40C..105C. `SN75176BD` and `SN65176BD` are Obsolete.
+- Table 5.1 (p.4) omits `D` and `R` from Absolute Maximum Ratings (lists `VI` only as `Enable input voltage` 5.5V max); `D` and `R` are `-`.
+- No `watts`, `esd-hbm`, or `esd-bus` ratings appear (p.17 gives generic ESD caution only). Only `RθJC(top)` (55.1C/W) is printed, with no exposed pad, so `theta_jc_bottom=-`.
+- `data_rate` (10 Mbit/s max) and `unit_load` (1, "Up to 32 Transceivers") appear only in Section 7.2 Application (p.14), not Section 5 specs; `ri` min is 12kohm (p.6).
+- Section 5.6 header (p.6) prints `RL = 110Ω`, contradicting `td(OD)`/`tt(OD)` test condition `RL = 54Ω`.
+- `driver_enable` uses `tPZH` (85/120ns; `tPZL` is 40/60ns), `driver_disable` uses `tPHZ` (150/250ns; `tPLZ` is 20/30ns), `receiver_delay` uses `tPLH` (21/35ns; `tPHL` is 23/35ns).
+- `current_both` uses Section 5.4 `Outputs enabled` (42/70mA, p.5); Section 5.5 prints `Outputs enabled` max 55mA (p.6). `current_receiver` uses `Outputs disabled` (26/35mA, p.5/6).
+- Section 5.4 (p.5) prints `IIH=20uA`, `IIL=-400uA` without naming `DE`; Fig. 7-3 (p.15) shows `R(eq)=3kohm` on `D` and `8kohm` on both enable inputs, so `DE` is grouped with `nRE` at 100uA (p.6).
+- `idle_high=no`: Table 6-2 (p.13) lists `Open` output as `U` (unknown); Section 7.2.2 recommends external fail-safe biasing.
+- `D0008A` (p.25-26) controls in inches; `[mm]` values are copied (`body_along` 4.81..5.00 vs p.1 nominal 4.90).

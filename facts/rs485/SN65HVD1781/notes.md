@@ -1,0 +1,9 @@
+- `ambient`: p25 lists -40 to 125 C for SN65HVD1781DR, but p5 ROC limits 5-V supply to -40 to 105 C (3.3-V supply reaches 125 C).
+- `driver_difference`: 5-V rows (4.75-5.25 V, RL=54 ohm) taken per rule 6 (1.5 V min at TA<125 C, 2 V typ at TA<85 C); 3.3-V supply is 0.8 V min / 1 V typ.
+- `driver_common`: typical is printed as formula `VCC/2` (p6), entered as `-`.
+- `current_off`: standby current is 0.15 uA typ / 1 uA max at TA<85 C, rising to 12 uA max at TA<125 C (p6).
+- `esd-hbm` / `esd-bus`: HBM is ±4000 V all pins (±16000 V bus pins and GND); p5 IEC rating is IEC 60749-26 (HBM), not IEC 61000-4-2 contact (p21's 8 kV uses external TVS/resistors).
+- `watts`: AMR has no TA=25 C package limit; Table 7.7 (p7) gives device dissipation at TJ=150 C, 1 Mbps (290/320/400 mW). `theta-ja` uses JEDEC high-K (138 C/W; low-K is 242 C/W).
+- `absolute` for `R`: AMR (p4) names only logic *inputs* (-0.3 V to VCC+0.3 V) plus receiver output current ±24 mA; no voltage AMR is given for output `R`.
+- `input_ohms`: Fig. 14 (p14) shows 100 kohm pull-up on D/nRE and pull-down on DE, each behind a 1 kohm series input resistor.
+- `source.csv`: SN65HVD1782D/DR (also SOIC-8) additionally reduce bus-pin AMR/fault protection to -70..30 V (±30 V when driving) vs ±70 V for 1780/1781.

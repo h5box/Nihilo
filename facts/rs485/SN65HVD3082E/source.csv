@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx5HVD308xE Low-Power RS-485 Transceivers,,,,,1
+document,SLLS562O,,,,,1
+revision,O,,,,,1
+date,JULY 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn65hvd3082e.pdf,,,,,-
+sha256,7870ed3f8ee7f309e28a3d22e1e7d7c344d14662473a6229fe1ae3a903a5f781,,,,,-
+pages,40,,,,,-
+number,SN65HVD3082EDR,SOIC-8,-40C..85C,reel 2500,-,27
+number,SN65HVD3082ED,SOIC-8,-40C..85C,-,-,27
+number,SN65HVD3085EDR,SOIC-8,-40C..85C,reel 2500,data_rate=1Mbit/s,27
+number,SN65HVD3088ED,SOIC-8,-40C..85C,-,data_rate=20Mbit/s,27
+number,SN65HVD3088EDR,SOIC-8,-40C..85C,reel 2500,data_rate=20Mbit/s,27
+number,SN75HVD3082ED,SOIC-8,0C..70C,-,-,27
+number,SN75HVD3082EDR,SOIC-8,0C..70C,reel 2500,-,27

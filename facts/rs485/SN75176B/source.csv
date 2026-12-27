@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx5176B Differential Bus Transceivers,,,,,1
+document,SLLS101I,,,,,1
+revision,I,,,,,1
+date,AUGUST 2025,,,,,1
+address,https://www.ti.com/lit/pdf/slls101,,,,,-
+sha256,941eb2ec6bc5ff64a9d6376339ea4a3853b00de6d5197a800158b3b5be17f2fb,,,,,-
+pages,30,,,,,-
+number,SN75176BDR,SOIC-8,0C..70C,reel 2500,-,20
+number,SN75176BD,SOIC-8,0C..70C,-,-,20
+number,SN65176BD,SOIC-8,-40C..105C,-,-,20
+number,SN65176BDE,SOIC-8,-40C..105C,reel 7500,-,20
+number,SN65176BDR,SOIC-8,-40C..105C,reel 2500,-,20

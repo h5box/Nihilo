@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Maxim Integrated,,,,,-
+title,"MAX481/MAX483/MAX485/MAX487-MAX491/MAX1487 Low-Power, Slew-Rate-Limited RS-485/RS-422 Transceivers",,,,,1
+document,19-0122,,,,,1
+revision,10,,,,,1
+date,9/14,,,,,1
+address,https://www.radiomag.com.de/datasheets/max490-1389177.pdf,,,,,-
+sha256,683e74191bc4f9ac6d38ad82a29bac601c4fe652eee075bf552240b411e57729,,,,,-
+pages,18,,,,,-
+title_b,"PACKAGE OUTLINE, .150"" SOIC",,,,,B1
+document_b,21-0041,,,,,B1
+revision_b,B,,,,,B1
+date_b,-,,,,,-
+address_b,https://docs.rs-online.com/4b33/0900766b802baa7d.pdf,,,,,-
+sha256_b,f130c153e68e023668e387956b2b6bb3fe87c0fc3e1e47dea698108440803105,,,,,-
+pages_b,1,,,,,-
+number,MAX485ESA+T,SOIC-8,-40C..85C,-,-,15
+number,MAX485CSA+T,SOIC-8,0C..70C,-,-,15

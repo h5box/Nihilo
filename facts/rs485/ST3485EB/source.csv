@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,STMicroelectronics,,,,,1
+title,"3.3 V powered, 15 kV ESD protected, up to 12 Mbps RS-485/RS-422 transceiver",,,,,1
+document,DocID9102,,,,,1
+revision,11,,,,,1
+date,October 2017,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/226e90b726aff0c7e0db7b3223ae03a5.pdf,,,,,-
+sha256,ae974ab5146382f0b0064e9ec0ff683ddba0094fc3c10dbd9465b0fb4f06e8bb,,,,,-
+pages,24,,,,,-
+number,ST3485EBDR,SO8,-40C..85C,reel 2500,-,21
+number,ST3485ECDR,SO8,0C..70C,reel 2500,-,21
+number,ST3485EIDT,SO8,-40C..125C,reel 2500,-,21
+number,ST3485EIYDT,SO8,-40C..125C,reel 2500,-,21

@@ -1,0 +1,9 @@
+- Obtained from LCSC (`C75809`, genuine ST DocID9102 Rev 11, Oct 2017) because `st.com` refuses programs.
+- `esd-bus` is ±8 kV IEC 61000-4-2 contact (air discharge ±15 kV, p1); `esd-hbm` is 2 kV (lowest of 12 kV A/B, 4 kV DI/DE/nRE, 2 kV other pins, p5).
+- `data_rate`: p1 title says "up to 12 Mbps", while Table 10 (p8) lists `DR` as 12 Mbit/s min, 15 Mbit/s typ (guaranteed >= 12 Mbps).
+- `input_low`: Table 7 (p6) prints `VIL` as typ 1.3 V and max 0.8 V; typ lies beyond max so treated as input level (0.8 V max) per forms.md §9.
+- `driver_enable`/`driver_disable`: Table 10 (p8) prints `tPZL`/`tPHZ` first (19 typ / 35 max ns) and `tPZH`/`tPLZ` second (30 typ / 50 max ns).
+- `receiver_rise`/`receiver_fall`: Table 9 (p7) gives only single `VTH` (-0.2 to 0.2 V), no separate rising/falling thresholds.
+- `idle_high`: `no` because open inputs read H (Table 4, p4), while `VTH` spans -0.2..0.2 V so shorted/terminated bus (0 V) is not guaranteed high.
+- Thermal shutdown is mentioned qualitatively (p1) with no `TSD`, `TJ`, `PD`, or `RthJA` values; no recommended land pattern drawing is included.
+- `source.csv`: `ST3485EIYDT` is AEC-Q100 automotive grade (p21 note 1).
