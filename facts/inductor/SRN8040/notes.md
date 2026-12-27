@@ -1,0 +1,6 @@
+No separate document number or standalone date is printed; `revision` and `date` both use `REV. 03/20` on page 2 (`C1753 05/17/18R` on page 3 is the generic Legal Disclaimer Notice).
+`Operating Temperature` is `-40 °C to +125 °C (Temperature rise included)` and `Temperature Rise` is `40 °C at rated Irms`, so ambient temperature must stay at or below 85 °C at rated `Irms`.
+`Inductance @ 100 KHz / 1 V` is the test signal, not an operating voltage rating; no `volts` limit is printed.
+`Tol. %` is printed as `20` without a `±` sign for both listed parts (suffix `M`, ±20%); recorded as `-20` to `20` %. Suffix `Y` parts (`R50Y`–`8R2Y`) are `30` % (±30%).
+`Product Dimensions` prints the inner pad gap (`REF. 3.0` mm) rather than `lead_length` or `lead_width`, and `Recommended Layout` prints `land_inner` (`3.0` mm REF), `land_length` (`2.6` mm REF), and `land_width` (`8.2` mm REF) without printing `land_centres` or `land_outer`; `body_across` and `span` are both `8.15 ± 0.2` mm (across the two side pads), `body_along` is `7.9 ± 0.2` mm.
+Page 2 contains hidden PDF text (`SRF0504 Series - Line Filter`) covered by the visible `SRN8040 Series - Semi-shielded Power Inductors` banner; visually checked on the rendered PNG.

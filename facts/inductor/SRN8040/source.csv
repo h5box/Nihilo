@@ -1,0 +1,25 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,SRN8040 Series - Semi-shielded Power Inductors,,,,,1
+document,-,,,,,-
+revision,03/20,,,,,2
+date,03/20,,,,,2
+address,https://www.bourns.com/docs/Product-Datasheets/SRN8040.pdf,,,,,-
+sha256,9debea94dbb7677ebdeca5ed4e0fd84bbfdc24319a030aaa604b96cafa65fa2b,,,,,-
+pages,3,,,,,-
+number,SRN8040-100M,SRN8040,-40C..125C,reel 1000,-,1
+number,SRN8040-220M,SRN8040,-40C..125C,reel 1000,inductance=22uH,1
+number,SRN8040-R50Y,SRN8040,-40C..125C,reel 1000,inductance=0.5uH tolerance=30%,1
+number,SRN8040-1R0Y,SRN8040,-40C..125C,reel 1000,inductance=1.0uH tolerance=30%,1
+number,SRN8040-1R5Y,SRN8040,-40C..125C,reel 1000,inductance=1.5uH tolerance=30%,1
+number,SRN8040-2R2Y,SRN8040,-40C..125C,reel 1000,inductance=2.2uH tolerance=30%,1
+number,SRN8040-3R3Y,SRN8040,-40C..125C,reel 1000,inductance=3.3uH tolerance=30%,1
+number,SRN8040-3R6Y,SRN8040,-40C..125C,reel 1000,inductance=3.6uH tolerance=30%,1
+number,SRN8040-4R7Y,SRN8040,-40C..125C,reel 1000,inductance=4.7uH tolerance=30%,1
+number,SRN8040-6R8Y,SRN8040,-40C..125C,reel 1000,inductance=6.8uH tolerance=30%,1
+number,SRN8040-8R2Y,SRN8040,-40C..125C,reel 1000,inductance=8.2uH tolerance=30%,1
+number,SRN8040-150M,SRN8040,-40C..125C,reel 1000,inductance=15uH,1
+number,SRN8040-330M,SRN8040,-40C..125C,reel 1000,inductance=33uH,1
+number,SRN8040-470M,SRN8040,-40C..125C,reel 1000,inductance=47uH,1
+number,SRN8040-680M,SRN8040,-40C..125C,reel 1000,inductance=68uH,1
+number,SRN8040-101M,SRN8040,-40C..125C,reel 1000,inductance=100uH,1

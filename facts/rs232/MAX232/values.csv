@@ -1,0 +1,28 @@
+item,least,typical,most,unit,condition,page
+drivers,-,2,-,x,-,1
+receivers,-,2,-,x,-,1
+data_rate,-,120,-,kbit/s,-,5
+driver_swing,5,7,-,V,-; rl=3kohm,5
+driver_short,-,10,-,mA,-; vcc=5.5V vo=0V,5
+receiver_rise,-,1.7,2.4,V,vcc=5V; ta=25C,5
+receiver_fall,0.8,1.2,-,V,vcc=5V; ta=25C,5
+receiver_ohms,3,5,7,kohm,-; vcc=5V ta=25C,5
+pump_capacitor,-,1,-,uF,vcc=4.5V..5.5V,5
+supply_current,-,8,10,mA,-; typ vcc=5V max vcc=5.5V ta=25C,5
+shutdown_current,-,-,-,-,-,-
+input_high,2,-,-,V,pin=T1IN/T2IN vcc=-,4
+input_low,-,-,0.8,V,pin=T1IN/T2IN vcc=-,4
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,up,-,-,pin=T1IN/T2IN,9
+input_current,-,-,200,uA,pin=T1IN/T2IN; vi=0 (IIS),5
+theta_jb,-,43.2,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=T1IN/T2IN,4
+counts_from,-,VS+,-,-,pin=T1OUT/T2OUT,4
+counts_from,-,VCC,-,-,pin=R1OUT/R2OUT,4

@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,NXP Semiconductors,-,-,-,-,2
+title,ISO 17987/LIN 2.x/SAE J2602 transceiver,-,-,-,-,1
+document,TJA1027 v.3,-,-,-,-,21
+revision,3,-,-,-,-,1
+date,18 December 2018,-,-,-,-,1
+address,https://static.chipdip.ru/lib/784/DOC050784748.pdf,-,-,-,-,-
+sha256,b3de31b65ae20e8aa1867b64c7f5dc818ca1370173f6dd9b6eeb0d5663eb3c17,-,-,-,-,-
+pages,25,-,-,-,-,-
+number,TJA1027T/20,SO8,-,-,-,2

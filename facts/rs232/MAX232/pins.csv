@@ -1,0 +1,17 @@
+pad,name,kind
+1,C1+,analog
+2,VS+,analog
+3,C1-,analog
+4,C2+,analog
+5,C2-,analog
+6,VS-,analog
+7,T2OUT,analog
+8,R2IN,input
+9,R2OUT,output
+10,T2IN,input
+11,T1IN,input
+12,R1OUT,output
+13,R1IN,input
+14,T1OUT,analog
+15,GND,ground
+16,VCC,power-in
