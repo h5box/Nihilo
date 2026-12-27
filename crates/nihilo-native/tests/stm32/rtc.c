@@ -250,6 +250,123 @@ static void crystal(void) {
 }
 #endif
 
+#ifndef STM32F405
+/* RM 37.3.6 and 37.6.14 to 37.6.17. When an alarm has to come the C library of this computer knows: it goes from second
+ * to second and compares. */
+#define ALARM(i) (0x40002840u + 8 * (uint32_t)(i))
+#define MISR 0x40002854u
+enum { ALRAE = 1 << 8, ALRAIE = 1 << 12, OFF_S = 1 << 7, OFF_M = 1 << 15, OFF_H = 1 << 23 };
+#define OFF_D BIT(31)
+#define WEEKDAY BIT(30)
+
+static bool comes(uint32_t set, time_t when) {
+    struct tm t = *gmtime(&when);
+    uint32_t clock = time_of(&t), date = date_of(&t);
+    return ((set & OFF_S) || (clock & 0x7f) == (set & 0x7f)) &&
+           ((set & OFF_M) || (clock >> 8 & 0x7f) == (set >> 8 & 0x7f)) &&
+           ((set & OFF_H) || (clock >> 16) == (set >> 16 & 0x3f)) &&
+           ((set & OFF_D) ||
+            (set & WEEKDAY ? (date >> 13 & 7) == (set >> 24 & 7) : (date & 0x3f) == (set >> 24 & 0x3f)));
+}
+
+static void alarms(void) {
+    static const struct {
+        time_t from;
+        uint32_t set;
+    } rows[] = {
+        {1709164770, OFF_D | OFF_H | OFF_M | OFF_S},       /* each second */
+        {1709164770, OFF_D | OFF_H | OFF_M | 0x30},        /* now: that is the next minute */
+        {1709164770, OFF_D | OFF_H | OFF_M | 0x05},        /* each minute */
+        {1709164770, OFF_D | 0x083000},                    /* the next morning */
+        {1709164770, OFF_D | OFF_M | 0x070015},            /* each minute of one hour */
+        {1709164770, 0x31u << 24 | 0x235959},              /* from February to 31 March of a leap year */
+        {1740787170, 0x01u << 24 | OFF_H | OFF_M | OFF_S}, /* the first of March, in half a minute */
+        {1798761570, WEEKDAY | 3u << 24 | 0x120000},       /* a Wednesday, in the next year */
+    };
+    for (size_t row = 0; row < sizeof rows / sizeof *rows; row++) {
+        int i = row & 1;
+        starts();
+        calendar_set(rows[row].from);
+        nh_time zero = bench_now(b) + periods(4);
+        CHECK(get(STATUS) & 1u << i);
+        set(ALARM(i), rows[row].set);
+        set(CR, (ALRAE | ALRAIE) << i);
+        CHECK(!(get(STATUS) & 1u << i) && get(ALARM(i)) == rows[row].set);
+        time_t when = rows[row].from;
+        for (int times = 0; times < 2; times++) {
+            do
+                when++;
+            while (!comes(rows[row].set, when));
+            nh_time due = zero + (nh_time)(when - rows[row].from) * NH_S;
+            run_to(due - NH_MS);
+            CHECK(!(get(FLAGS) & 3));
+            run_to(due + NH_MS);
+            CHECK((get(FLAGS) & 3) == 1u << i && get(MISR) == 1u << i);
+            set(SCR, 1u << i);
+            CHECK(!(get(FLAGS) & 3) && !get(MISR));
+        }
+    }
+    /* Parts of a second: RTC_SSR counts 255 to 0 in each. Four times when two bits are compared... */
+    starts();
+    calendar_set(1709164770);
+    nh_time zero = bench_now(b) + periods(4);
+    set(ALARM(0), OFF_D | OFF_H | OFF_M | 0x31);
+    set(ALARM(0) + 4, 6u << 24 | 0x7fc5);
+    set(CR, ALRAE);
+    for (uint32_t ssr = 197; ssr < 256; ssr -= 64) {
+        nh_time due = zero + NH_S + periods((255 - ssr) * 125);
+        run_to(due - NH_MS);
+        CHECK(!(get(FLAGS) & 3));
+        run_to(due + NH_MS);
+        CHECK(get(FLAGS) & 1 && !get(MISR));
+        set(SCR, 1);
+    }
+    run_to(zero + 60 * (nh_time)NH_S);
+    CHECK(!(get(FLAGS) & 3));
+    /* What a program can do wrong */
+    set(ALARM(0), 0);
+    expect_fault("only while it is off");
+    set(CR, 0);
+    set(ALARM(0), OFF_D | OFF_M | OFF_S | 0x250000);
+    set(ALARM(0) + 4, 0);
+    set(CR, ALRAE);
+    expect_fault("never comes");
+}
+
+/* An alarm ends a Stop mode and asks for its interrupt. */
+static void alarm_wakes(void) {
+#ifdef STM32G031
+    enum { ALARM_LINE = 19, IRQ_ALARM = 2 };
+#else
+    enum { ALARM_LINE = 17, IRQ_ALARM = 41 };
+#endif
+    starts();
+    calendar_set(1709164770);
+    set(ALARM(1), OFF_D | OFF_H | OFF_M | 0x33);
+    set(CR, (ALRAE | ALRAIE) << 1);
+#ifndef STM32G031
+    set_bits(RTSR, BIT(ALARM_LINE));
+#endif
+    set_bits(IMR, BIT(ALARM_LINE));
+    enable(IRQ_ALARM);
+    set_bits(PWR, 1);
+    set(SCB_SCR, 4);
+    nh_time begun = bench_now(b);
+    wfi();
+    run_for(NH_MS);
+    CHECK(!rig_runs());
+    CHECK(run_until(rig_runs, 4 * (nh_time)NH_S));
+    CHECK_NEAR((double)(bench_now(b) - begun) / NH_S, 3, 0.001);
+    CHECK(entered() == IRQ_ALARM);
+    CHECK(get(MISR) == 2);
+    set(SCR, 2);
+#ifndef STM32G031
+    set(PENDING, BIT(ALARM_LINE));
+#endif
+    leave();
+}
+#endif
+
 static bool flagged(void) {
     return get(FLAGS) & WUTF;
 }
@@ -288,6 +405,32 @@ static void wakeup_timer(void) {
         set_bits(RCC_APB1ENR, CLOCKS);
         CHECK(get(WUTR) == rows[i].wut);
     }
+}
+
+/* The clock goes on for days without anybody who touches it. RM 37.6.7, RM0090 26.6.3: WUCKSEL 6 adds 2^16 seconds. */
+static void days(void) {
+    starts();
+    calendar_set(1709164770);
+    nh_time zero = bench_now(b) + periods(4);
+    CHECK(wait_bits(STATUS, WUTWF, WUTWF, periods(3)));
+    set(WUTR, 9);
+    set(CR, 6 | WUTE);
+    for (int hours = 5; hours < 100; hours += 13) {
+        time_t gone = hours * 3600 + 15, now = 1709164770 + gone;
+        run_to(zero + (nh_time)gone * NH_S - 500 * NH_MS);
+        struct tm t = *gmtime(&(time_t){now - 1});
+        CHECK(get(TR) == time_of(&t));
+        CHECK(get(DR) == date_of(&t));
+        if (gone < 65546)
+            CHECK(!flagged());
+        else if (gone < 2 * 65546)
+            CHECK(flagged());
+    }
+    flag_off();
+    run_to(zero + 6 * 65546 * (nh_time)NH_S - NH_MS);
+    CHECK(!flagged());
+    run_for(2 * NH_MS);
+    CHECK(flagged());
 }
 
 static void wfe(void) {
@@ -457,8 +600,11 @@ int main(void) {
     RUN(outputs);
     RUN(crystal);
     RUN(backup_registers);
+    RUN(alarms);
+    RUN(alarm_wakes);
 #endif
     RUN(wakeup_timer);
+    RUN(days);
     RUN(stop);
     RUN(after_a_stop);
     RUN(refusals);

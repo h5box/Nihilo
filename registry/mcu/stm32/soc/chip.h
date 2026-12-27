@@ -297,7 +297,11 @@ typedef struct rtc {
     uint64_t shown;        /* the copy for programs */
     nh_time fresh;         /* RSF: from then on it follows */
     uint8_t keys;
-    bool init, locked, wakes, calls;
+    bool init, locked, wakes;
+    uint32_t calls;                                      /* what it asks for, as in RTC_MISR */
+    uint32_t alarm[2], under[2];                         /* RTC_ALRMxR and RTC_ALRMxSSR */
+    uint64_t rings[2];                                   /* when they do */
+    uint32_t rang;                                       /* ALRAF and ALRBF */
     uint32_t backup[BACKUPS], tampers_off, tampers_told; /* of TAMP, in the same domain */
 } rtc;
 
@@ -528,7 +532,10 @@ OFFERED bool pad_connected(const chip *c, int block, int signal);
 static uint32_t exti_ports(const chip *c, int line);
 static void exti_edge(nh_part *p, chip *c, int line, bool high);
 /* The request of the wake-up timer; and whether a line keeps the chip out of a Stop mode. */
-static void exti_rtc(nh_part *p, chip *c, bool on);
+static void exti_rtc(nh_part *p, chip *c, uint32_t was);
+/* Of RTC_SR, RTC_MISR and RTC_SCR */
+#define RINGS 3u
+#define WUTF BIT(2)
 static bool exti_pending(const chip *c);
 
 #endif
