@@ -1,0 +1,37 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,shunt,-,-,-,1
+LM4040C25IDBZR,output_voltage,-,2.5,-,V,-,10
+LM4040C30IDBZR,output_voltage,-,3,-,V,-,13
+all,accuracy,-0.5,-,0.5,%,-,10
+all,drift,-,20,100,ppm/C,-,10
+all,adjust_range,-,-,-,V,-,-
+all,reference_current,-,-,-,A,-,-
+all,sink_current,-,-,-,A,-,-
+LM4040C25IDBZR,load_regulation,-,0.3,1,mV,iout=..1mA; IZmin<IZ<1mA,10
+LM4040C30IDBZR,load_regulation,-,0.4,1.1,mV,iout=..1mA; IZmin<IZ<1mA,13
+all,line_regulation,-,-,-,V,-,-
+all,dropout,-,-,-,V,iout=-,-
+all,short_current,-,-,-,A,-,-
+all,quiescent_current,-,-,-,A,-,-
+all,shutdown_current,-,-,-,A,-,-
+LM4040C25IDBZR,cathode_least,-,45,80,uA,-,10
+LM4040C30IDBZR,cathode_least,-,45,82,uA,-,13
+LM4040C25IDBZR,dynamic_ohms,-,0.3,0.9,ohm,-,10
+LM4040C30IDBZR,dynamic_ohms,-,0.4,0.9,ohm,-,13
+all,output_capacitor,-,-,-,F,-,-
+all,startup_time,-,-,-,s,-,-
+all,enable_high,-,-,-,V,-,-
+all,enable_low,-,-,-,V,-,-
+all,enable_rise,-,-,-,V,-,-
+all,enable_fall,-,-,-,V,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,ohm,-,-
+all,enable_current,-,-,-,A,-,-
+all,theta_jb,-,-,-,C/W,-,-
+all,theta_jc_bottom,-,-,-,C/W,-,-
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,-,-,C,-,-
+all,shutdown_release,-,-,-,C,-,-
+all,shutdown_hysteresis,-,-,-,C,-,-
+all,counts_from,-,-,-,-,pin=-,-
