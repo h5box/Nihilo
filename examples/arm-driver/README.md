@@ -80,7 +80,9 @@ else than here, believe the voltmeter.
 When the computer lost the board and does not find it again, though the cable is in, the button makes it look anew.
 
 After a stop the arm holds or has no supply until somebody presses the button or a program writes 1 into register 32. Then it
-goes slowly, 31 degrees/s, to where the program is by now. After ten minutes of holding it sinks. `fw/guard.h` lists all reasons.
+goes slowly, 31 degrees/s, to where the program is by now. After ten minutes of holding it sinks,
+and as soon as a program has told all its servos to let go, as LeRobot does when it disconnects. LeRobot gets no answer to that and says
+that it could not reach the motors; the arm sinks all the same. `fw/guard.h` lists all reasons.
 That holds for a supply that was gone, too: when it is back the servos hold where they are, and wait. Told to hold at full speed
 a joint runs on for up to 40 degrees before it rests.
 
