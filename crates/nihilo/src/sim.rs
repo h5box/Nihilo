@@ -70,6 +70,11 @@ pub struct Sim {
     #[arg(long, conflicts_with = "exact")]
     #[serde(default)]
     fine: bool,
+    /// Compute every board of a machine, however long that takes. Without it a machine that would take more than minutes moves with joints of
+    /// a few numbers each, and only the seconds that press them hardest are played in full
+    #[arg(long, conflicts_with = "live")]
+    #[serde(default)]
+    whole: bool,
     /// Keep pace with the clock on the wall until it is interrupted, or for so many seconds, and
     /// open a pseudo terminal, on Windows a TCP port, for each serial cable to a computer. With a
     /// scenario its steps happen, without one nothing does. `build/live/control` is one more such
@@ -244,22 +249,7 @@ impl Sim {
         for (i, r) in runs.iter().enumerate() {
             let nothing = Moved::default();
             let more = more.get(i).unwrap_or(&nothing);
-            let verdict = match r.checks.is_empty() {
-                _ if !r.passed => "FAILED",
-                _ if !more.open.is_empty() => "NOT JUDGED",
-                true => "expects nothing",
-                false => "passed",
-            };
-            let _ = writeln!(out, "{:12} {verdict}   {} s simulated, {} times real time", r.scenario, short(r.seconds), pace(r));
-            let width = r.checks.iter().map(|c| c.text.chars().count()).max().unwrap_or(0);
-            for c in &r.checks {
-                let sign = if c.passed { "ok  " } else { "FAIL" };
-                let _ = writeln!(out, "  {sign}  {:width$}  {}", c.text, c.measured);
-            }
-            out.extend(patience(d, r));
-            more.open.iter().for_each(|text| out.extend(["  ?     ", text, "  not judged\n"]));
-            more.cut.iter().for_each(|(good, text)| out.extend([if *good { "  ok    " } else { "  FAIL  " }, text, "\n"]));
-            more.joints.iter().for_each(|j| out.extend(["  ", &j.line(), "\n"]));
+            out.push_str(&judged(r, more, &patience(d, r).unwrap_or_default()));
             if detailed {
                 for (i, n) in r.nodes.iter().enumerate() {
                     if r.nodes.len() > 1 {
@@ -367,6 +357,33 @@ impl Sim {
     }
 }
 
+/// The verdict on a run and what it rests on. `more_lines` stand behind the expectations.
+pub fn judged(r: &SimReport, more: &Moved, more_lines: &str) -> String {
+    let mut out = String::new();
+    let verdict = match r.checks.is_empty() {
+        _ if !r.passed => "FAILED",
+        _ if !more.open.is_empty() => "NOT JUDGED",
+        true => "expects nothing",
+        false => "passed",
+    };
+    let _ = writeln!(out, "{:12} {verdict}   {} s simulated, {} times real time", r.scenario, short(r.seconds), pace(r));
+    let width = r.checks.iter().map(|c| c.text.chars().count()).max().unwrap_or(0);
+    for c in &r.checks {
+        let sign = if c.passed { "ok  " } else { "FAIL" };
+        let _ = writeln!(out, "  {sign}  {:width$}  {}", c.text, c.measured);
+    }
+    out.push_str(more_lines);
+    more.open.iter().for_each(|text| out.extend(["  ?     ", text, "  not judged\n"]));
+    more.cut.iter().for_each(|(good, text)| out.extend([if *good { "  ok    " } else { "  FAIL  " }, text, "\n"]));
+    // Of a whole body those that did something.
+    let shown: Vec<&Travel> = more.joints.iter().filter(|j| more.joints.len() <= MANY || j.travelled()).collect();
+    shown.iter().for_each(|j| out.extend(["  ", &j.line(), "\n"]));
+    if shown.len() < more.joints.len() {
+        let _ = writeln!(out, "  the other {} joints moved less than a degree or a millimetre", more.joints.len() - shown.len());
+    }
+    out
+}
+
 /// What a run of a machine has besides the report of its devices.
 #[derive(Default)]
 pub struct Moved {
@@ -375,6 +392,12 @@ pub struct Moved {
     /// What the nets had that a stop cuts, and whether it may be so.
     pub cut: Vec<(bool, String)>,
     joints: Vec<Travel>,
+}
+
+impl Moved {
+    pub fn new(open: Vec<String>, joints: Vec<Travel>) -> Moved {
+        Moved { open, cut: Vec::new(), joints }
+    }
 }
 
 /// The supply that is the first to have come up after the highest current, and soon: it charged the capacitors there.
@@ -400,13 +423,20 @@ pub struct Travel {
     torque: Option<f64>,
 }
 
+/// So many joints are told one by one.
+const MANY: usize = 12;
+
 impl Travel {
+    fn travelled(&self) -> bool {
+        self.to - self.from >= if self.slides { 1e-3 } else { 1f64.to_radians() }
+    }
+
     fn line(&self) -> String {
         let (scale, way, push) = match self.slides {
             true => (1e3, "mm", Unit::Newton),
             false => (1f64.to_degrees(), "deg", Unit::NewtonMetre),
         };
-        let [from, to, speed] = [self.from, self.to, self.speed].map(|v| short(rounded(v * scale)));
+        let [from, to, speed] = [self.from, self.to, self.speed].map(|v| short(rounded(v * scale) + 0.0));
         let gave = self.torque.map(|t| format!(", its drive gave up to {}", format_si(rounded(t), push))).unwrap_or_default();
         format!("{}  {from}..{to} {way}, at most {speed} {way}/s{gave}", self.joint)
     }
@@ -416,11 +446,11 @@ impl Travel {
 const MOMENTS: usize = 20_000;
 
 /// The joints that move, each with the index of its link.
-fn moving<'a>(m: &'a Machine, stand: &'a Stand) -> impl Iterator<Item = (&'a nihilo_ir::machine::Joint, usize)> {
-    m.joints.iter().zip(stand.moving.joints.iter().copied()).filter(|(j, _)| j.kind != JointKind::Fixed)
+fn moving<'a>(m: &'a Machine, bodies: &'a Moving) -> impl Iterator<Item = (&'a nihilo_ir::machine::Joint, usize)> {
+    m.joints.iter().zip(bodies.joints.iter().copied()).filter(|(j, _)| j.kind != JointKind::Fixed)
 }
 
-fn travels(m: &Machine, stand: &Stand, motion: &Motion) -> Vec<Travel> {
+pub fn travels(m: &Machine, bodies: &Moving, motion: &Motion) -> Vec<Travel> {
     let most = |all: &[f64]| all.iter().fold(0.0, |a: f64, b| a.max(b.abs()));
     let one = |(j, link): (&nihilo_ir::machine::Joint, usize)| {
         let t = &motion.links[link];
@@ -433,21 +463,21 @@ fn travels(m: &Machine, stand: &Stand, motion: &Motion) -> Vec<Travel> {
             torque: j.drive.as_ref().map(|_| most(&t.torque)),
         }
     };
-    moving(m, stand).map(one).collect()
+    moving(m, bodies).map(one).collect()
 }
 
 /// What was held or stopped although nothing had moved until then: the scenario passes and has tried nothing.
-fn stood(m: &Machine, stand: &Stand, sc: &MachineScenario, motion: &Motion) -> Diags {
+fn stood(m: &Machine, bodies: &Moving, sc: &MachineScenario, motion: &Motion) -> Diags {
     let still = |link: usize, until: f64| {
         let before = motion.at.iter().zip(&motion.links[link].speed).take_while(|(t, _)| **t <= until);
         before.fold(0.0, |most: f64, (_, v)| most.max(v.abs())) < REST_SPEED
     };
-    let driven: Vec<usize> = moving(m, stand).filter(|(j, _)| j.drive.is_some()).map(|(_, link)| link).collect();
+    let driven: Vec<usize> = moving(m, bodies).filter(|(j, _)| j.drive.is_some()).map(|(_, link)| link).collect();
     let stopped = sc.expects.iter().any(|e| matches!(e.check, MachineExpectation::Rest { .. }));
     let mut out = Diags::default();
     for s in &sc.steps {
         let MachineAction::Pinch { joint, thing, hold } = &s.action else { continue };
-        let (track, name) = (&motion.links[stand.moving.joints[*joint]], &m.joints[*joint].name);
+        let (track, name) = (&motion.links[bodies.joints[*joint]], &m.joints[*joint].name);
         let (touches, side) = m.touches(*joint, thing);
         let when = format_si(rounded(s.at), Unit::Second);
         // Less than a hundredth of the thing is no more than how far a joint at rest gives way.
@@ -467,7 +497,7 @@ fn stood(m: &Machine, stand: &Stand, sc: &MachineScenario, motion: &Motion) -> D
     }
     for s in sc.steps.iter().filter(|s| s.at > 0.0) {
         let what = match s.action {
-            MachineAction::Block { joint, .. } if still(stand.moving.joints[joint], s.at) => format!("{} is held", m.joints[joint].name),
+            MachineAction::Block { joint, .. } if still(bodies.joints[joint], s.at) => format!("{} is held", m.joints[joint].name),
             MachineAction::Stop { stop } if stopped && !driven.is_empty() && driven.iter().all(|link| still(*link, s.at)) => {
                 format!("{} is pressed", m.stops[stop].name)
             }
@@ -481,9 +511,9 @@ fn stood(m: &Machine, stand: &Stand, sc: &MachineScenario, motion: &Motion) -> D
 }
 
 /// What every joint did, as a table.
-fn motion_table(m: &Machine, stand: &Stand, motion: &Motion) -> String {
+pub fn motion_table(m: &Machine, bodies: &Moving, motion: &Motion) -> String {
     let mut out = String::from("time");
-    for (j, _) in moving(m, stand) {
+    for (j, _) in moving(m, bodies) {
         let (way, push) = if j.kind == JointKind::Slide { ("position", "force") } else { ("angle", "torque") };
         let _ = write!(out, ",{0}.{way},{0}.speed,{0}.{push}", j.name);
     }
@@ -493,7 +523,7 @@ fn motion_table(m: &Machine, stand: &Stand, motion: &Motion) -> String {
     out.push('\n');
     for i in (0..motion.at.len()).step_by(motion.at.len().div_ceil(MOMENTS).max(1)) {
         let _ = write!(out, "{:.6}", motion.at[i]);
-        for (_, link) in moving(m, stand) {
+        for (_, link) in moving(m, bodies) {
             let t = &motion.links[link];
             let _ = write!(out, ",{:.6},{:.6},{:.6}", t.angle[i], t.speed[i], t.torque[i]);
         }
@@ -550,7 +580,40 @@ impl Sim {
             }
             return Ok(out);
         }
-        let scenarios: Vec<&MachineScenario> = chosen.iter().map(|&i| &m.scenarios[i]).collect();
+        let all: Vec<&MachineScenario> = chosen.iter().map(|&i| &m.scenarios[i]).collect();
+        // Who asks for the voltage of a net or for finer steps asks for the boards.
+        let whole = self.whole || self.exact || self.fine || !self.wave.is_empty() || !self.who.is_empty();
+        let small = crate::quick::chosen(m, &all, whole)?;
+        let quick: Vec<&MachineScenario> = all.iter().zip(&small).filter(|(_, small)| **small).map(|(sc, _)| *sc).collect();
+        let scenarios: Vec<&MachineScenario> = all.iter().zip(&small).filter(|(_, small)| !**small).map(|(sc, _)| *sc).collect();
+        let mut quickly = Vec::new();
+        if !quick.is_empty() {
+            let names: Vec<String> = quick.iter().map(|sc| sc.name.clone()).collect();
+            let q = crate::quick::Quick::new(&project.root, &c, m, &names)?;
+            for sc in &quick {
+                let a = q.play(sc, self.frames, ctx)?;
+                out.diags.extend(a.diags);
+                out.text += &judged(&a.run, &a.more, &a.text);
+                let mut files = vec![(format!("{}/motion.csv", sc.name), a.table.into_bytes())];
+                let mut told = json!({
+                    "scenario": sc.name, "passed": a.run.passed, "fidelity": a.run.fidelity, "seconds": a.run.seconds, "host_seconds": a.run.host_seconds,
+                    "checks": a.run.checks, "nodes": [], "not_judged": a.more.open, "cut": [], "joints": a.more.joints, "quick": a.result,
+                    "motion": format!("build/sim/{}/motion.csv", sc.name),
+                });
+                if let Some(film) = a.film {
+                    told["film"] = json!(format!("build/sim/{}/film.html", sc.name));
+                    let _ = writeln!(out.text, "build/sim/{}/film.html shows the machine in motion", sc.name);
+                    files.push((format!("{}/film.html", sc.name), film.into_bytes()));
+                }
+                write_runs(&project.root.join("build"), std::slice::from_ref(&a.run), &files)?;
+                quickly.push(told);
+            }
+            out.failed = quickly.iter().any(|r| r["passed"] != true);
+            if scenarios.is_empty() {
+                out.result = json!({ "runs": quickly });
+                return Ok(out);
+            }
+        }
         let fidelity = self.fidelity();
         let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, Some(fidelity), false, ctx)?;
         let Together { design: d, runs, more, mut tables, films, dressed, diags, .. } = match played {
@@ -563,7 +626,7 @@ impl Sim {
 
         let detailed = runs.len() == 1 || self.frames || !self.wave.is_empty();
         out.diags.extend(diags);
-        out.text = self.text(&d, &runs, &more, detailed);
+        out.text += &self.text(&d, &runs, &more, detailed);
         let mut told = digest(&d, &runs);
         let mut files = files(&d, &runs);
         for (i, r) in runs.iter().enumerate() {
@@ -586,6 +649,9 @@ impl Sim {
         }
         write_runs(&project.root.join("build"), &runs, &files)?;
         out.images = shown(&files);
+        // In the order in which they were asked for.
+        let (mut quickly, mut told) = (quickly.into_iter(), told.into_iter());
+        let told: Vec<Value> = small.iter().filter_map(|small| if *small { quickly.next() } else { told.next() }).collect();
         out.result = json!({ "runs": told });
         self.tell_who(&d, &runs, &mut out.text, &mut out.result)?;
         Ok(out)
@@ -752,7 +818,7 @@ pub fn together(
                 diags.push(Diag::error("J023", text).at_opt(stop.origin.as_ref()).about(net).help(help));
             }
         }
-        let beyond = nihilo_lab::overdriven(&stand, &p.motion);
+        let beyond = nihilo_lab::overdriven(m, &stand.moving, &p.motion);
         let bears = !beyond.iter().any(Diag::is_error);
         diags.extend(Diags(beyond.into_iter().map(|d| Diag { message: format!("{}: {}", sc.name, d.message), ..d }).collect()));
         if p.motion.unsolved > 0 {
@@ -760,7 +826,7 @@ pub fn together(
             let help = "look at build/sim before you believe it: joints far beyond their range, or links almost without mass";
             diags.push(Diag::warning("S008", text).at_opt(sc.origin.as_ref()).help(help));
         }
-        diags.extend(stood(m, &stand, sc, &p.motion));
+        diags.extend(stood(m, &stand.moving, sc, &p.motion));
         diags.extend(hits.judge(sc, &p.motion));
         let checks: Vec<CheckResult> = p.checks.into_iter().flatten().collect();
         let mut r = SimReport {
@@ -772,8 +838,8 @@ pub fn together(
         let by = |c: &&CheckResult| sc.expects.iter().any(|e| e.text == c.text && matches!(e.check, MachineExpectation::MotionBy { .. }));
         diags.0.extend(r.checks.iter().filter(by).filter_map(|c| from_the_start(&r, c)));
         runs.push(r);
-        more.push(Moved { open, cut, joints: travels(m, &stand, &p.motion) });
-        tables.push(motion_table(m, &stand, &p.motion));
+        more.push(Moved { open, cut, joints: travels(m, &stand.moving, &p.motion) });
+        tables.push(motion_table(m, &stand.moving, &p.motion));
         films.push(with_boards(m, &stand.moving, &dressed, stand.film(&p.motion)));
     }
 
@@ -875,9 +941,10 @@ fn only_changes(frames: &mut Vec<Frame>) {
     frames.dedup_by(|b, a| a.part == b.part && a.pixels == b.pixels && (a.width, a.height) == (b.width, b.height));
 }
 
-fn short(seconds: f64) -> String {
+pub fn short(seconds: f64) -> String {
     let text = format!("{seconds:.3}");
-    text.trim_end_matches('0').trim_end_matches('.').to_string()
+    let text = text.trim_end_matches('0').trim_end_matches('.');
+    if text == "-0" { "0" } else { text }.to_string()
 }
 
 /// Four digits are enough to read.
@@ -1052,6 +1119,7 @@ mod tests {
         let mute = SimReport { scenario: "mute".into(), passed: true, checks: Vec::new(), nodes: Vec::new(), ..runs[0].clone() };
 
         let sim = Sim {
+            whole: false,
             scenarios: Vec::new(),
             wave: Vec::new(),
             who: Vec::new(),

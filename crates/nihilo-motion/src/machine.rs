@@ -194,9 +194,13 @@ impl Moving {
                     let lever = if m.joints[*joint].kind == JointKind::Slide { 1.0 } else { thing.lever };
                     of(*joint, Deed::Pinch(Thing { angle, side: side as i32, stiffness: thing.stiffness, lever }), *hold)
                 }
-                MachineAction::Unit { .. } | MachineAction::Ambient { .. } | MachineAction::Cut { .. } | MachineAction::Stop { .. } => {
-                    continue;
-                }
+                MachineAction::Unit { .. }
+                | MachineAction::Ambient { .. }
+                | MachineAction::Cut { .. }
+                | MachineAction::Stop { .. }
+                | MachineAction::Go { .. }
+                | MachineAction::Follow { .. }
+                | MachineAction::LetGo => continue,
             };
             out.push(Act { from: step.at, until: hold.map(|h| step.at + h), link, deed });
         }

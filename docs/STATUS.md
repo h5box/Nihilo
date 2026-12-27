@@ -226,9 +226,9 @@ do no harm, 27 no instrument shows, and 15 pass.
   keep the line at 3 V, whatever the button does; four came to no verdict. No whole `fab` has ended yet, so there are no files for the factory.
 - `nihilo watch` moves `examples/arm6` along `move` some 100 times as fast as the clock on one core, and its hand is 0.6 mm at most from where the run in full had it. `examples/skeleton`, a
   made-up body of 32 joints on two feet, goes down on its knees, gets up and waves 4 to 6 times as fast as the clock. Both only to be looked at.
-- `nihilo watch PLAN --judge JOINT` gives the hardest second of a joint to `examples/joint24` alone, in full, in some 40 s and as much again for compiling. In `move` the shoulder of `examples/arm6` passes, 0.13°
-  at most from where it was watched, and the elbow, 0.17°. With the arm laid flat and 5 kg at its forearm the shoulder fails in both.
-  `examples/skeleton` goes through its ten seconds and its hardest pressed joint of 32, an ankle, is judged, in 55 s altogether on four cores.
+- `nihilo sim squat` answers for the 32 joints of `examples/skeleton` within some three minutes on four cores: the ten seconds with joints of a few numbers each, then the hardest seconds of its legs and arms with
+  `examples/joint24` in full behind their gears, which nobody has built. Each stays within 0.2° of the way that its numbers took. The solver of the contact with the ground gave up in 63 of its 20000 steps, so the
+  verdict is `NOT JUDGED` until it does not. With 5 kg at the forearm of `examples/arm6`, and numbers that claim 12 N m, the full shoulder is found out: it gives 8 N m.
 - The page of `nihilo watch` keeps pace with the clock for both examples: its machine runs some 60 times as fast for the arm and 6 times for the body of 32 joints, on a busy server without a screen. It is within
   1e-6 rad of the one that `nihilo watch` itself computes. Nobody has measured it on a phone.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing

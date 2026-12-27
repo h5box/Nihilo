@@ -1,0 +1,108 @@
+//! `nihilo sim` of a machine that is too large to be computed in full in minutes: a program of its own, for `watch` measures how fast it is, and
+//! this one takes all cores.
+
+mod cli;
+
+use cli::{Dir, copied, nihilo};
+use serde_json::Value;
+
+fn number(v: &Value) -> f64 {
+    v.as_f64().unwrap_or_else(|| panic!("no number: {v}"))
+}
+
+/// i16 in hundredths out of hexadecimal bytes, the lowest first.
+fn byte_pair(hex: &str, at: usize) -> f64 {
+    let byte = |i: usize| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap();
+    f64::from(i16::from_le_bytes([byte(at), byte(at + 1)])) / 100.0
+}
+
+fn mentions(v: &Value, code: &str, words: &str) -> bool {
+    v["diagnostics"].as_array().unwrap().iter().any(|d| d["code"] == code && d["message"].as_str().unwrap().contains(words))
+}
+
+/// Of each kind of joint those are played in full that were pressed hardest. They sit behind 30:1 and 15:1 and have no board in the source, so the
+/// shaft of the joint behind 15:1 goes the same way with less torque.
+#[test]
+fn a_body_of_32_joints_is_judged_by_its_hardest_seconds() {
+    let dir = Dir::new("quick-body");
+    let body = copied(&dir, "skeleton");
+    let main = body.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&main).unwrap();
+    // It stands again, both knees went down by 40 degrees, and nobody can tell from here what bends by a tenth of a degree.
+    let end = source.trim_end().strip_suffix('}').unwrap();
+    let expects = "    expect tilt pelvis ..10deg\n    expect angle left_knee 38deg.. by 3s\n    expect angle left_knee ..50deg\n    expect angle right_knee 41deg.. by 3s\n";
+    std::fs::write(&main, format!("{end}{expects}}}\n")).unwrap();
+    let v = nihilo(&body, &["sim", "squat"]);
+    let run = &v["result"]["runs"][0];
+    assert!(v["ok"] == true && run["passed"] == true && run["checks"].as_array().unwrap().len() == 3, "{v:#}");
+    let open = run["not_judged"].to_string();
+    assert!(open.contains("expect angle right_knee 41deg..") && open.contains("too near"), "{open}");
+    let judged = run["quick"]["judged_in_full"].as_array().unwrap();
+    assert!(judged.len() >= 2 && judged.iter().all(|j| j["passed"] == true && number(&j["radians"]) < 1f64.to_radians()), "{judged:#?}");
+
+    let table = std::fs::read_to_string(body.join("build/sim/squat/motion.csv")).unwrap();
+    let mut lines = table.lines();
+    let names: Vec<&str> = lines.next().unwrap().split(',').collect();
+    let most = |of: &str, quantity: &str| -> f64 {
+        let at = names.iter().position(|n| *n == format!("{of}.{quantity}")).unwrap();
+        lines.clone().map(|l| l.split(',').nth(at).unwrap().parse::<f64>().unwrap().abs()).fold(0.0, f64::max)
+    };
+    // The leg whose gear bore the most. It went down then, so that the gear held a part: its efficiency backwards is 2 - 1 / 0.75. Half the ratio is
+    // left, and so half the torque.
+    let leg = |j: &&Value, by: &str| j["pressed_by"] == by && ["knee", "ankle", "hip"].iter().any(|x| j["joint"].to_string().contains(x));
+    let hardest = judged.iter().find(|j| leg(j, "gear")).unwrap();
+    let legs = ["hip_pitch", "knee", "ankle_pitch"].iter().flat_map(|j| ["left", "right"].map(|side| format!("{side}_{j}")));
+    let greatest = legs.map(|j| most(&j, "torque")).fold(0.0, f64::max);
+    assert!((most(hardest["joint"].as_str().unwrap(), "torque") - greatest).abs() < 1e-3 * greatest, "{hardest} {greatest}");
+    let told = |j: &Value| -> f64 {
+        let log = std::fs::read_to_string(body.join(j["run"].as_str().unwrap()).join("bench/hub.txt")).unwrap();
+        log.lines().filter_map(|l| l.strip_prefix("181##1")).map(|l| byte_pair(l, 8).abs()).fold(0.0, f64::max)
+    };
+    let down = 0.5 * greatest * (2.0 - 1.0 / 0.75);
+    assert!((told(hardest) / down - 1.0).abs() < 0.1, "{} {down}", told(hardest));
+    // Its motor works hardest on the way up.
+    let up = judged.iter().find(|j| leg(j, "motor")).unwrap();
+    assert!(told(up) > 1.5 * told(hardest) && number(&up["to"]) > 3.0, "{} {up}", told(up));
+
+    // Whoever asks for all of it hears why that is not possible.
+    assert!(mentions(&nihilo(&body, &["sim", "squat", "--whole"]), "T002", "no board yet"));
+}
+
+/// Laid flat its shoulder carries the arm. With 5 kg at the end it cannot. Whoever writes 12 Nm into the few numbers and into the machine sees it hold
+/// all the same, and the full joint, there on its own with its board and its firmware, says that it does not: it gives 8 Nm. Six seconds of four boards
+/// are too much to be computed in full unasked.
+#[test]
+fn an_arm_that_is_too_weak_fails_by_its_full_joint() {
+    let dir = Dir::new("quick-arm");
+    let arm = copied(&dir, "arm6");
+    let main = arm.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&main).unwrap();
+    let flat = "\nscenario flat for 6s {\n    at 420ms go shoulder 88deg\n    expect angle shoulder 86deg..90deg from 2s\n}\n";
+    std::fs::write(&main, source.clone() + flat).unwrap();
+    let light = nihilo(&arm, &["sim", "flat"]);
+    let run = &light["result"]["runs"][0];
+    assert!(light["ok"] == true && run["checks"][0]["passed"] == true, "{light:#}");
+    // The servos hang on the hub, and nobody can play one of them alone.
+    assert!(run["not_judged"].to_string().contains("nod, aside and roll"), "{run:#}");
+
+    let heavy = source.replace("body Fore; mass 213g", "body Fore; mass 5000g");
+    let strong = heavy.replacen(
+        "drive j2/m.SHAFT ratio -15 efficiency 78%; safe damp; speed 2.2rad/s; torque 8Nm",
+        "drive j2/m.SHAFT ratio -15 efficiency 78%; safe damp; speed 2.2rad/s; torque 12Nm",
+        1,
+    );
+    assert!(heavy != source && strong != heavy);
+    std::fs::write(&main, strong + flat).unwrap();
+    let numbers = arm.join("../joint24/watched.json");
+    let told = std::fs::read_to_string(&numbers).unwrap();
+    let lie = told.replace("\"most\": 8.0", "\"most\": 12.0").replace("\"able\": 8.19", "\"able\": 12.19");
+    std::fs::write(&numbers, lie).unwrap();
+    let wrong = nihilo(&arm, &["sim", "flat"]);
+    let run = &wrong["result"]["runs"][0];
+    assert!(run["checks"][0]["passed"] == true, "the few numbers hold it: {run:#}");
+    assert!(wrong["ok"] == false && run["passed"] == false && mentions(&wrong, "S048", "shoulder in full: it goes"), "{wrong:#}");
+    let shoulder = run["quick"]["judged_in_full"].as_array().unwrap().iter().find(|j| j["joint"] == "shoulder").unwrap();
+    let log = std::fs::read_to_string(arm.join(shoulder["run"].as_str().unwrap()).join("bench/hub.txt")).unwrap();
+    let most = log.lines().filter_map(|l| l.strip_prefix("181##1")).map(|l| byte_pair(l, 8).abs()).fold(0.0, f64::max);
+    assert!((most - 8.0).abs() < 0.1, "{most}");
+}

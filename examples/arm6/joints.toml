@@ -1,0 +1,32 @@
+# How the joints of this arm are ordered about where they are a few numbers each. The boards themselves have these values in their firmware,
+# examples/arm6/hub/fw/hub.c. `nihilo explain B010` says what each line means.
+every = 0.002
+
+[kinds.drive]
+numbers = "../joint24/watched.json"
+kp = 120
+kd = 3
+fast = 2.15
+speed = 2
+acceleration = 8
+jerk = 100
+weight = true
+bus = "joints"
+
+[kinds.wrist]
+numbers = "hub/servo.json"
+speed = 1.2
+acceleration = 6
+jerk = 100
+every = 0.01
+# One packet for all three, 35 bytes at 1 Mbit/s.
+late = 0.00035
+volts = 12
+
+[joints]
+turn = "drive"
+shoulder = "drive"
+elbow = "drive"
+nod = "wrist"
+aside = "wrist"
+roll = "wrist"

@@ -1893,6 +1893,18 @@ such write.
 Not noticed are a level that the register holds anyway after a reset, which is low, a write that changes several pins at once, for so do
 operating systems when they start, and on the CH32V003 a level that chooses the pull of an input or belongs to the debugger.
 
+### S048 - The full joint does not do what its numbers did
+
+In a machine that is too large to be computed in full in minutes the joints are a few numbers each, and those pressed hardest are played in full for a second (B012). This one went
+another way there than the numbers had it, by more degrees than its file of numbers allows (`follows`), or it had stopped by itself at the end. So the motion of the
+whole machine is not to be believed either. The help names the run: `state` and `fault` are what the firmware of the joint tells of itself. Order it slower, or correct what `joints.toml` and the numbers say it can do.
+
+### S049 - Something in a scenario was not judged
+
+The machine was moved with joints of a few numbers each, and this is what such a run cannot tell: what a program that leads the joints does, volts, currents and temperatures of boards,
+a joint that nobody can play alone, a cable that is cut, or an expectation that holds by less than those numbers may be off, 10 mm and 2 degrees for how a machine stands and for a joint what its numbers were
+measured to be off. The scenario has not failed, and nobody says that it passes. `--whole` plays all boards in full.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board
@@ -3496,10 +3508,10 @@ the joint speeds up too easily. In a simulation the model of the motor says it w
 that, and in all that is not simulated, such as `nihilo motion`, it counts nothing, or behind a gear with `stiffness` or `backlash` a hundredth of what
 hangs on the joint. Give the moment of inertia in the package of the motor, `param inertia number 0.000056` in kg m2; data sheets often have it in g cm2, 1e-7 of that.
 
-### B010 - What is to be watched does not fit the machine
+### B010 - `joints.toml` does not fit the machine
 
-`nihilo watch` moves a machine whose joints are a few numbers each. What the firmware of the boards knows and the source does not, how the joints are ordered about, stands
-in `watch.toml` beside `nihilo.toml`. The message says what is missing or fits nothing. Values are SI; places are degrees, or metres of a slide.
+`nihilo watch`, and `nihilo sim` for a machine that is too large to be computed in full in minutes, move joints that are a few numbers each. What the firmware of the boards knows and the source does not, how the joints are ordered about, stands
+in `joints.toml` beside `nihilo.toml`. The message says what is missing or fits nothing. Values are SI; places are degrees, or metres of a slide.
 
     every = 0.002                 # s from one order to the next
 
@@ -3523,32 +3535,27 @@ in `watch.toml` beside `nihilo.toml`. The message says what is missing or fits n
     [joints]                      # the kind of each joint that moves
     elbow = "drive"
 
-    [plans.move]                  # as many plans as you like
-    seconds = 2
-    start = { elbow = 10 }
-    go = [{ at = 0.4, to = { elbow = 30 } }]       # all arrive together; or
-    way = "gait.csv"                               # a way as `nihilo motion --play` takes it, joints only
-    stop = [{ at = 1.0, pressed = true }]
+Where they go stands in the scenarios of the machine: `at 400ms go elbow 30deg`, or the line that `commands` describes. A file `watch.toml` with plans is what this was called before.
 
 ### B011 - The numbers of a joint cannot be used
 
-A file `watched.json` beside a board, or `servo.json` beside what orders a servo about, stands for a whole joint in `nihilo watch`: motor, circuit and firmware. `about` says in words what it is
+A file `watched.json` beside a board, or `servo.json` beside what orders a servo about, stands for a whole joint in `nihilo watch` and the quick way of `nihilo sim`: motor, circuit and firmware. `about` says in words what it is
 and where it comes from, and `rotor` is kg m² at the shaft. What hears place, speed, torque and stiffness in each order says with `ratio` behind which gear all else was seen, and another gear in a
 machine is worked out from it; its `numbers` are the values of `rt/nh_watched.h`. What hears a place alone has no `ratio`: its `numbers` are those of `rt/nh_servo.h`, all at its own shaft. `tried` holds the volts, speed, torque and air of the runs, beyond which the joint is named, and `apart` for each run that the
 numbers were not made from the degrees at its worst moment and the shares by which torque and current were off: an empty one says that nobody has measured it. A value may not be below 0.
-`alone` names the machine in which `nihilo watch --judge` has the joint in full (B012).
+`alone` names the machine in which `nihilo sim` has the joint in full (B012).
 
 ### B012 - A joint cannot be judged alone
 
-`nihilo watch PLAN --judge JOINT` takes the second around the moment at which the joint was furthest beyond its numbers, or else pushed hardest, and gives it to that joint in full: its
-board, firmware, motor and gear, with the same orders, the same volts, and at its shaft what the rest of the machine did to it. That run is a machine of its own in `build/judge/JOINT`,
-and `nihilo sim` judges it by all the rules there are. Without a JOINT it takes the one that came closest to its numbers, or was furthest beyond them. The joint passes if that run passes, the joint still runs at the end and it was never further from the watched one than `follows`.
+Where a machine is too large to be computed in full in minutes, `nihilo sim` takes the seconds around the moments that pressed a joint hardest while it moved with a few numbers, and gives them to that joint in full: its
+board, firmware, motor and gear, with the same orders, the same volts, and at its shaft what the rest of the machine did to it. That run is a machine of its own in `build/judge/SCENARIO-JOINT`,
+and is judged by all the rules there are. The joint passes if that run passes, the joint still runs at the end and it was never further from the watched one than `follows`.
 
 For that its file of numbers says in `alone`: `machine`, the directory of a machine with this joint and nothing else; `joint`, its name there; `orders`, the `world/can-node` that
 gives orders to node 1 as `firmware/joint-can` reads them; `supply`, the stimulus that sets its volts; `carries`, the macros of the board that are taken over from the machine that was
 watched; `follows`, degrees. The source of that machine ends with one scenario that makes the joint ready, and the line of its joint ends with `safe damp` and the limits, which are
 replaced by those of the watched one. Board, ratio, efficiency, stiffness and backlash have to be the same in both.
-A joint for which the source has no `drive`, only the `motor` of its kind in `watch.toml`, may sit behind another gear: the shaft goes the same way, and what stands in the run at the joint
+A joint for which the source has no `drive`, only the `motor` of its kind in `joints.toml`, may sit behind another gear: the shaft goes the same way, and what stands in the run at the joint
 is that much faster and weaker. The servo of `examples/arm6` has no such machine yet: it hangs on the hub.
 
 ## Files and tools

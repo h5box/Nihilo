@@ -818,7 +818,7 @@ What is in it has one more stroke in its name, `cabinet3/pump`, its parts `cabin
 the link of it on which all others hang; `without`, `with` and `set` are those of a unit and count instead of what stands in its own source. Its links, joints, cables, stops and
 buses become part of the machine around it, so `check` holds every rule on every level; weight, currents, metres of cable and the price of the parts are those of all, and `check`
 adds up units, weight, cable and parts of each inner machine besides, and the current that it takes from outside at each voltage (`levels` and `takes` with `--json`). Its
-scenarios stay where they are. Of its `limits` `mass` counts for itself, `ambient` has to cover that of the machine around it (J044), `cable-drop` counts where the supply comes into it and behind (J006), and `quantity` is that of the outermost. `fed pump/V24` says in the inner machine that this supply comes from outside, so that it can be checked alone, too.
+scenarios stay where they are. `commands` is that of the outermost machine. Of its `limits` `mass` counts for itself, `ambient` has to cover that of the machine around it (J044), `cable-drop` counts where the supply comes into it and behind (J006), and `quantity` is that of the outermost. `fed pump/V24` says in the inner machine that this supply comes from outside, so that it can be checked alone, too.
 
 **Links** do not bend. `box` and `cylinder` stand on their middle, up along z. With a `material` they are full: `aluminium`, `steel`,
 `PLA`, `PETG`, `ABS`, `ASA`. A `mass` counts instead, spread evenly. Measured values need no shapes: `mass 640g; centre 0mm 0mm 90mm;
@@ -897,6 +897,10 @@ scenario reach for 3s {
 }
 ```
 
+- `go shoulder 80deg elbow 20deg` orders joints to places, where they arrive together; the others stay where they were told to be. In the machine
+  `commands hub/pc "go {shoulder} {elbow}\n"` says which board hears it and in which words: degrees, or millimetres of a slide. It gets that line, and whoever
+  writes `send hub/pc "go 80 20\n"` has ordered the same. A machine whose joints have no `drive` in the source yet needs no `commands`. There `follow "gait.csv"` leads all joints along a way
+  as `nihilo motion --play` takes it, and `stop` without a name takes the power from all of them.
 - `block` holds a joint until `release`, or `for` some time, as firmly as a wall: the blow depends on the `stiffness` behind `drive`, without
   one it is that of steel on steel. `push` acts on a point of a link, in directions of the base or of the ground, without `at` on
   its centre. `cut trunk` cuts the whole cable.
@@ -921,11 +925,15 @@ set on it and which cable goes where; `wiring.html`, a picture of who is joined 
 `record.html`, an empty line for each board to be signed. `--words words.zh.csv` writes them in another language as well (M020).
 `fab` packs all devices with `units.csv`, `cables.csv`, `cable-kinds.csv`, `purchase.csv` for the `quantity` of machines, and `order.md`.
 
-`nihilo watch` moves the machine many times as fast as the clock, only to be looked at: each joint is a few numbers there, and `watch.toml` says how they are ordered about (`nihilo explain B010`).
-It proves nothing. It writes the film of each plan, `motion.csv`, and for each joint that was asked for more than its numbers were made for the second around the worst moment.
+`nihilo sim` answers for a machine of any size. Where all boards together would have more than 20 s to play in a scenario that orders joints about, minutes on four cores, or where the joints have no
+boards yet, it moves the machine with joints of a few numbers each (`joints.toml`, `nihilo explain B010`) and then plays in full, with circuit and firmware, the second in which one joint of each kind
+got closest to what its motor may give, to what its gear bears and to its highest speed (B012). The scenario passes if those pass, nothing hits anything and what it expects of angles
+and of how it stands holds with room to spare; what such a run cannot tell is named, and the verdict is `NOT JUDGED` (S049). `--whole` plays every board in full, however long that takes.
+
+`nihilo watch` moves the machine many times as fast as the clock, only to be looked at: each joint is a few numbers there, and `joints.toml` says how they are ordered about (`nihilo explain B010`).
+It proves nothing. It writes the film of each scenario that orders joints by `go`, `follow` or the line of `commands`, `motion.csv`, and for each joint that was asked for more than its numbers were made for the second around the worst moment.
 `--against build/sim/SCENARIO/motion.csv` says how far that is from a run in full.
-`nihilo watch PLAN --judge JOINT` gives that second to this joint alone, played in full with its circuit and firmware, and says whether it passes; without a name it takes the joint that is pressed hardest (`nihilo explain B012`).
-`build/watch/machine.html` is the machine to touch, one file that needs nothing else: it keeps pace with the clock, one pulls at it, sends joints somewhere, plays the plans and presses
+`build/watch/machine.html` is the machine to touch, one file that needs nothing else: it keeps pace with the clock, one pulls at it, sends joints somewhere, plays the scenarios and presses
 the emergency stop. Whoever has no clang that compiles for WebAssembly gets the films without it, and a warning (T010).
 
 ## What the compiler adds

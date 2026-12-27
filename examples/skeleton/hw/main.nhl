@@ -72,3 +72,14 @@ machine Skeleton {
     joint right_wrist_pitch from right_wrist_a to right_wrist_b { hinge y; at 0mm 0mm 0mm; range -30deg..30deg; torque 8Nm; speed 2.2rad/s }
     joint right_wrist_roll from right_wrist_b to right_hand { hinge x; at 0mm 0mm 0mm; range -30deg..30deg; torque 8Nm; speed 2.2rad/s }
 }
+
+// Down on its knees by 40 degrees and up again, the arms ahead; then it waves, and stands.
+scenario squat for 10s {
+    at 500ms go left_hip_pitch -20deg left_knee 40deg left_ankle_pitch -20deg left_shoulder_pitch -50deg right_hip_pitch -20deg right_knee 40deg right_ankle_pitch -20deg right_shoulder_pitch -50deg
+    at 3000ms go left_hip_pitch 0deg left_knee 0deg left_ankle_pitch 0deg left_shoulder_pitch 0deg right_hip_pitch 0deg right_knee 0deg right_ankle_pitch 0deg right_shoulder_pitch 0deg
+    at 5500ms go left_hip_pitch 0deg left_knee 0deg left_ankle_pitch 0deg left_shoulder_pitch 0deg right_hip_pitch 0deg right_knee 0deg right_ankle_pitch 0deg right_shoulder_pitch 0deg right_shoulder_roll -110deg right_elbow -60deg neck_yaw 25deg
+    at 7000ms go right_shoulder_yaw -20deg
+    at 7600ms go right_shoulder_yaw 20deg
+    at 8200ms go right_shoulder_yaw -20deg
+    at 8800ms go right_shoulder_yaw 0deg
+}
