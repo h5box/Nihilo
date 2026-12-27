@@ -854,6 +854,8 @@ that side.
 |---|---|---|---|
 | lines | x | | |
 | direction | word: pin auto fixed | | a pin chooses, it finds out by itself, or each line goes one way |
+| direction_high | word: a-to-b b-to-a | | with such a pin: where the lines go while it is high, from the table of functions |
+| enable_active | word: high low | | level of the enable at which it works; `-` without one |
 | drives | word: strong weak pass | | its outputs drive, hold weakly (some kΩ), or it only joins the two sides through a transistor with pull-ups |
 | pull_ohms | ohm | | pull-up resistors inside |
 | hold_ohms | ohm | | resistance behind a weak output |
@@ -879,6 +881,9 @@ Pins: channels and common `analog`, addresses and enable `input`, a negative sup
 |---|---|---|---|
 | switches | x | | switches in the case that work side by side |
 | ways | x | | positions that each has to choose from |
+| common | text | | the common pin of each switch, by the names of `pins.csv`: `D`, `COM1/COM2`, `D+/D-` |
+| chooses | text | | from the truth table, which pin the common is joined to at address 0, 1, 2 ..: `S1/S2/S3/S4`, `NC/NO`; `-` where it is joined to none: `-/A` for a switch that closes while its input is high. Several switches with one address have a blank between them: `HSD1+ HSD1-/HSD2+ HSD2-` |
+| enable_active | word: high low | | level of the enable at which the switches work; `-` without one |
 | on_ohms | ohm | each vcc | on-resistance, the line for the widest range of signal |
 | on_ohms_flat | ohm | vcc | flatness over the signal, highest supply |
 | off_leakage | A | | with the switch open, whole range of temperature for `most` |
