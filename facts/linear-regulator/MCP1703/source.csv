@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip,,,,,-
+title,"250 mA, 16V, Low Quiescent Current LDO Regulator",,,,,1
+document,DS22049,,,,,1
+revision,E,,,,,25
+date,November 2010,,,,,25
+address,https://belchip.by/sitedocs/17540.pdf,,,,,-
+sha256,97522085502094a34b93237bc9b6d42c90af202dd4e0ed5179f95dedf4d8af74,,,,,-
+pages,28,,,,,-
+number,MCP1703T-3302E/CB,SOT-23A,-40C..125C,-,-,26
+number,MCP1703T-5002E/CB,SOT-23A,-40C..125C,-,output_voltage=5.0V,26

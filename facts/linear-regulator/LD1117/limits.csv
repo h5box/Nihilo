@@ -1,0 +1,12 @@
+part,what,pin,low,high,page
+all,amps,,-,800mA,12
+all,absolute,VIN,-,15V,7
+all,absolute,VOUT,-,-,-
+all,operating,VIN,-,15V,12
+all,watts,,-,-,-
+LD1117S33TR,theta-ja,,-,110C/W,7
+LD1117S50TR,theta-ja,,-,110C/W,7
+LD1117DT33TR,theta-ja,,-,100C/W,7
+all,junction,,0C,125C,7
+all,ambient,,-,-,-
+all,esd-hbm,,-,-,-

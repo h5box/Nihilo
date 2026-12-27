@@ -1,0 +1,10 @@
+- Source: ST DocID2572 Rev 37 (February 2020; revision table date 11-Feb-2020) from SparkFun mirror; st.com is skipped and afranik.ir (Rev 38) timed out.
+- Temperature: Table 1 prints `TOP` operating junction temperature (0 to +125 C standard, -40 to +125 C for C version), not ambient; `source.csv` uses `TOP` while `limits.csv` `ambient` is `-`.
+- `VIN` absolute max is 15 V in Table 1; footnote 1 allows 18 V when `IOUT < 20 mA`.
+- `watts` is `-`: Table 1 prints `PTOT = 12 W` with no package or `TA`/`TC` condition.
+- `amps` (800 mA) and `current_limit` (800/950/1300 mA) both come from the Table 6/7 `IO` row (`Vin - VO = 5 V, TJ = 25 C`), the only current-limit spec printed.
+- `output_tolerance` (-2..2 %) is from p1 Features ("Available in ±1% (at 25 °C) and 2% in full temperature range"); Tables 6–7 give voltage limits only.
+- `theta_jc_bottom` is 8 C/W for DPAK (bottom thermal pad) and `-` for SOT-223 (Table 2 gives `RthJC = 15 C/W`, but SOT-223 has a side tab, not a bottom pad).
+- `pins.csv`: `ADJ/GND` is `ground` on these fixed-voltage parts; SOT-223 tab is pad `4` (Fig 14), DPAK thermal pad is `EP` (unnumbered); both connect to `VOUT`.
+- DPAK uses Table 19 / Fig 16 (type A, first printed; Table 20 type E and Table 21 type I also exist). Table 19 misprints: `e` max `2.143` < min `2.159` (`most` left `-` so `facts.py` passes; likely `2.413`), and `L1` max `1.50` < min `2.60`. Table 22 misprints `B` as `0.64 in` for `6.70 mm`.
+- Fig 19 DPAK footprint has a single `6.70 x 6.70 mm` pad for both thermal pad and tab (recorded in `land_below_*`); no SOT-223 footprint is given.

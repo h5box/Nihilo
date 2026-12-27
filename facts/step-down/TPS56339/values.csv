@@ -1,0 +1,51 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,0.782,0.802,0.822,V,vin=4.5V..24V,5
+feedback_current,-,-,-,-,-,-
+output_range,0.8,-,16,V,-,1
+frequency,420,500,600,kHz,rt=-,5
+frequency_range,-,-,-,-,-,-
+high_ohms,-,70,-,mohm,vin=4.5V..24V; VBOOT-SW=5V TJ=25C,5
+low_ohms,-,35,-,mohm,vin=12V; TJ=25C,5
+rectifier,-,inside,-,-,-,1
+high_limit,3.9,4.7,5.4,A,vin=4.5V..24V,5
+low_limit,2.7,3.6,4.7,A,vin=12V,5
+on_time_least,-,55,-,ns,vin=4.5V..24V,6
+off_time_least,-,115,-,ns,vin=4.5V..24V,6
+duty_most,-,-,97,%,; with frequency foldback,9
+softstart_time,-,5,-,ms,vin=4.5V..24V,6
+softstart_current,-,-,-,-,-,-
+quiescent_current,-,98,-,uA,vin=12V; VFB=1.2V non-switching,5
+shutdown_current,-,3,-,uA,vin=12V; VEN=0V,5
+light_load,-,skip,-,-,-,14
+control,-,peak-current,-,-,-,11
+compensation,-,inside,-,-,-,11
+amplifier_gm,-,-,-,-,-,-
+power_gm,-,-,-,-,-,-
+overload,-,hiccup,-,-,-,13
+hiccup_wait,-,38,-,ms,vin=4.5V..24V,6
+good_rise,-,-,-,-,-,-
+good_fall,-,-,-,-,-,-
+inductor,-,4.7,-,uH,vout=3.3V; vin=19V Table 2,17
+input_capacitor,10,20,-,uF,; 2x10uF plus 0.1uF HF bypass,18
+output_capacitor,-,44,-,uF,vout=3.3V; 2 x 22uF 0805 16V Table 2,17
+boot_capacitor,-,0.1,-,uF,; 10V min plus 30ohm series R3,18
+discharge_ohms,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,1.18,1.28,V,vin=4.5V..24V,5
+enable_fall,1.08,1.12,-,V,vin=4.5V..24V,5
+enable_active,-,high,-,-,-,11
+enable_open,-,on,-,-,-,3
+enable_ohms,-,-,-,-,-,-
+enable_current,-,1.2,-,uA,vin=4.5V..24V; VEN=1.0V,5
+lockout_rise,3.9,4.2,4.4,V,-,5
+lockout_fall,3.5,3.7,3.9,V,-,5
+lockout_hysteresis,-,510,-,mV,-,11
+theta_jb,-,36.7,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,160,-,C,-,5
+shutdown_release,-,140,-,C,-,13
+shutdown_hysteresis,-,20,-,C,-,5
+counts_from,-,SW,-,-,pin=BOOT,4

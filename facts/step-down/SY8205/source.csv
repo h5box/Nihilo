@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Silergy,,,,,1
+title,"High Efficiency Fast Response, 5A, 30V Input Synchronous Step Down Regulator",,,,,1
+document,AN_SY8205,,,,,1
+revision,0.4,,,,,1
+date,-,,,,,-
+address,https://static.chipdip.ru/lib/927/DOC012927217.pdf,,,,,-
+sha256,850d2e5ca1513d6d1f185a48c1ec65760782a516192dfeeaf9a3da6818fa691d,,,,,-
+pages,11,,,,,-
+number,SY8205FCC,SO8E,-40C..85C,-,-,1
