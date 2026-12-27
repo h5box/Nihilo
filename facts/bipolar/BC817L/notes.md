@@ -4,6 +4,6 @@ Also inspected RS Online mirror (`Rev. 16`, Sep 2018, Case 318-08 Issue AS): Rev
 `watts` (`225 mW`) and `theta-ja` (`556 C/W`) use FR-5 board (`1.0 x 0.75 x 0.062 in.`, Note 1, first printed and most conservative); Alumina substrate (`0.4 x 0.3 x 0.024 in.`, Note 2) is smaller in area but gives `300 mW` / `417 C/W`.
 `pitch` is `0.95 mm` (from footprint `0.95 PITCH`, matching `forms.md` SOT-23 rule); package table `e` (`1.78/1.90/2.04 mm`) is pin 1-to-2 spacing.
 `lead_length` uses `L` (`0.30/0.43/0.55 mm`, foot length); `L1` (`0.35/0.54/0.69 mm`) is full horizontal lead projection from body.
-`collector_base` (`50 V`, `VCBO`) is placed in `typical` from the single-column Maximum Ratings table on p. 1.
+`collector_base` (`50 V`, `VCBO`) is placed in `most` from the Maximum Ratings table on p. 1.
 `land_centres` and `land_inner` are `-` (only `land_outer=2.90`, `land_length=0.95`, `land_width=0.56`, `land_pitch=0.95` are printed on p. 12).
 `peak-amps`, `base_saturation`, `input_capacitance`, `theta_jc`, and `theta_jl` are not tabulated in the datasheet (`-`).

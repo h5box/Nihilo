@@ -3,7 +3,6 @@ all,on_ohms,21,28,48,mohm,-; min/typ at TJ=25C max at TJ=125C,6
 all,quiescent_current,0.3,0.42,0.55,mA,-; VIN=12V EN/UVLO=2V,5
 all,shutdown_current,-,0.13,0.225,mA,-; VIN=12V EN/UVLO=0V,5
 all,limit_constant,-,-,-,-,-,-
-all,limit_set,-,0.84,-,A,rset=0ohm; IOL-R-Short UL60950 VVIN-OUT=1V,5
 all,limit_set,-,1.02,-,A,rset=10kohm; VVIN-OUT=1V,5
 all,limit_set,1.79,2.10,2.42,A,rset=45.3kohm; VVIN-OUT=1V,5
 all,limit_set,3.46,3.75,4.03,A,rset=100kohm; VVIN-OUT=1V,5

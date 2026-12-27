@@ -1,6 +1,6 @@
 part,item,least,typical,most,unit,condition,page
 all,speed,-,very-fast,-,-,-,1
-all,volts_ac,-,125,-,V,-,B2
+all,volts_ac,-,-,125,V,-,B2
 0154002.DR,cold_ohms,-,0.0367,-,ohm,-; 10% rated current 25C,B2
 0154005.DR,cold_ohms,-,0.0125,-,ohm,-; 10% rated current 25C,B2
 0154002.DR,melting,-,0.530,-,A2s,-; 8ms,B2

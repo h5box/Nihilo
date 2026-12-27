@@ -3,7 +3,7 @@
 - `source.csv` `ambient` is `-`: only `TJ, Tstg = -55 to +150 C` is printed, with no separate ambient operating range.
 - `S` prefix orders (`SMMBT2222A*`) are AEC-Q101 / PPAP automotive variants; Rev 13 added `-NC` OPNs with no electrical difference stated.
 - `MMBT2222LT1G` (non-A) also differs in lower `hFE` at 500 mA (30 vs 40), higher `VCE(sat)`/`VBE(sat)`, lower `fT` (250 vs 300 MHz), and higher `Cibo` (30 vs 25 pF).
-- `collector_base` is `typical` 75 V from Maximum Ratings `VCBO` (p1); Electrical Characteristics (p2) also lists `V(BR)CBO` min 75 V.
+- `collector_base` is `most` 75 V from Maximum Ratings `VCBO` (p1); Electrical Characteristics (p2) also lists `V(BR)CBO` min 75 V.
 - `gain` keeps one row per `ic` (first printed at 25 C / highest `VCE`): omits `ic=10mA vce=10V TA=-55C` (min 35) and `ic=150mA vce=1.0V` (min 50).
 - `base_voltage` (`VBE(on)`) is `-`: no table row is printed (only Figure 13 curve on p5).
 - `case.csv` `pitch` is 0.95 mm per `forms.md` SOT-23 rule (matches footprint `0.95 PITCH`); package table lists `e = 1.78 / 1.90 / 2.04 mm` (pin 1 to pin 2).

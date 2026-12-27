@@ -4,7 +4,7 @@ transistors,-,1,-,x,-,1
 darlington,-,no,-,-,-,1
 base_ohms,-,-,-,-,-,-
 shunt_ohms,-,-,-,-,-,-
-collector_base,-,75,-,V,-,1
+collector_base,-,-,75,V,-,1
 gain,35,-,-,x,ic=0.1mA vce=10V,2
 gain,50,-,-,x,ic=1.0mA vce=10V,2
 gain,75,-,-,x,ic=10mA vce=10V,2

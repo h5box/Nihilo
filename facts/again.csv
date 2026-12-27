@@ -347,7 +347,7 @@ angle-sensor/TMAG6180-Q1,values.csv,turn,confirmed
 angle-sensor/TMAG6181-Q1,source.csv,document,confirmed
 angle-sensor/TMAG6181-Q1,values.csv,field,confirmed
 h-bridge/DRV8848,values.csv,input_ohms,confirmed
-h-bridge/DRV8872,source.csv,document,
+h-bridge/DRV8872,source.csv,document,confirmed
 h-bridge/TB67H450,source.csv,revision,confirmed
 h-bridge/TB67H450,pins.csv,pad EP,confirmed
 h-bridge/TB67H450,limits.csv,absolute VM,confirmed
@@ -401,7 +401,7 @@ mosfet/CSD88599Q5DC,lands.csv,pads,corrected
 mosfet/IPT007N06N,case.csv,below_along,confirmed
 mosfet/IPT007N06N,case.csv,tab_width,confirmed
 mosfet/IPT007N06N,case.csv,tab_length,confirmed
-can/MCP2551,pins.csv,pad 5,
+can/MCP2551,pins.csv,pad 5,corrected
 can/SN65HVD230,source.csv,document,corrected
 can/SN65HVD230,pins.csv,pad 5,confirmed
 can/SN65HVD230,values.csv,bus_leakage,corrected
@@ -453,7 +453,7 @@ connector/U.FL-R-SMT,lands.csv,pads,confirmed
 gate-driver/EG2133,source.csv,revision,confirmed
 gate-driver/EG2133,source.csv,EG2133,confirmed
 gate-driver/EG2133,values.csv,supply_current,confirmed
-gate-driver/FAN7388,source.csv,document,
+gate-driver/FAN7388,source.csv,document,confirmed
 gate-driver/MIC4605,limits.csv,operating VDD,confirmed
 gate-driver/MIC4605,limits.csv,over-supply,corrected
 gate-driver/MIC4605,limits.csv,MIC4605-2YM-TR: absolute PWM,confirmed
@@ -509,7 +509,7 @@ linear-regulator/TPS7A16,source.csv,TPS7A1601DGNR,confirmed
 linear-regulator/TPS7A16,source.csv,TPS7A1601DGNT,confirmed
 linear-regulator/TPS7A16,values.csv,lockout_rise,corrected
 linear-regulator/TPS7A16,values.csv,lockout_fall,corrected
-linear-regulator/TPS7B69-Q1,values.csv,reverse,
+linear-regulator/TPS7B69-Q1,values.csv,reverse,confirmed
 linear-regulator/UA78M,limits.csv,max,corrected
 linear-regulator/UA78M,limits.csv,over-supply,corrected
 linear-regulator/UA78M,values.csv,counts_from,corrected
@@ -532,7 +532,7 @@ step-down/LMR43610-Q1,case.csv,land_width,corrected
 step-down/LMR43610-Q1,case.csv,land_below_across,corrected
 step-down/LMR43610-Q1,case.csv,land_below_along,corrected
 step-down/LMR43610-Q1,lands.csv,pads,corrected
-efuse/TPS25924,values.csv,limit_set,
+efuse/TPS25924,values.csv,limit_set,corrected
 efuse/TPS25982,source.csv,TPS259827ONRGER,confirmed
 efuse/TPS25982,source.csv,TPS259827LNRGER,confirmed
 efuse/TPS25982,source.csv,TPS259827LNRGET,confirmed
@@ -577,7 +577,7 @@ efuse/TPS2662,values.csv,fast_delay,confirmed
 efuse/TPS2662,values.csv,enable_open,confirmed
 efuse/TPS2662,values.csv,enable_current,confirmed
 efuse/TPS2662,values.csv,counts_from,confirmed
-bridge/ABS210,values.csv,amps_temperature,
+bridge/ABS210,values.csv,amps_temperature,confirmed
 bridge/DF10S,values.csv,amps_temperature,confirmed
 bridge/DF10S,values.csv,DF10S: reverse,confirmed
 bridge/DF10S,values.csv,reverse,confirmed
@@ -589,7 +589,7 @@ bridge/GBJ2510,values.csv,amps_temperature,confirmed
 bridge/MB6S,values.csv,MB6S: reverse,confirmed
 bridge/MB6S,values.csv,reverse,confirmed
 bridge/MB6S,values.csv,MB4S: reverse,confirmed
-fuse/0154,values.csv,volts_ac,
+fuse/0154,values.csv,volts_ac,corrected
 fuse/0287,case.csv,span,confirmed
 fuse/0287,case.csv,lead_width,confirmed
 fuse/0297,values.csv,0297010.WXNV: melting,confirmed
@@ -645,7 +645,7 @@ ptc/1812L,source.csv,1812L260THDR,confirmed
 ptc/1812L,source.csv,1812L260/12MR,confirmed
 ptc/1812L,source.csv,1812L260/16MR,confirmed
 ptc/1812L,source.csv,1812L300MR,confirmed
-choke/ACM7060,case.csv,body_across,
+choke/ACM7060,case.csv,body_across,corrected
 choke/DLW21SN,source.csv,DLW21SN371SQ2L,confirmed
 choke/DLW21SN,source.csv,DLW21SN371SQ2B,confirmed
 choke/DLW21SN,source.csv,DLW21SN261SQ2L,confirmed
@@ -660,8 +660,8 @@ step-down/LT8610,values.csv,overload,confirmed
 step-down/LT8610,values.csv,lockout_rise,confirmed
 step-down/LT8610,values.csv,shutdown_temperature,confirmed
 step-down/LT8610,case.csv,land_outer,confirmed
-step-down/SY8205,values.csv,enable_rise,
-step-down/TPS56339,values.csv,enable_current,
+step-down/SY8205,values.csv,enable_rise,confirmed
+step-down/TPS56339,values.csv,enable_current,corrected
 step-down/XL4015,limits.csv,absolute EP,confirmed
 step-down/XL4015,limits.csv,over-supply,confirmed
 step-down/XL4015,values.csv,light_load,confirmed
@@ -715,7 +715,7 @@ linear-regulator/XC6220,source.csv,document,confirmed
 linear-regulator/XC6220,source.csv,revision,confirmed
 linear-regulator/XC6220,values.csv,output_capacitor,confirmed
 linear-regulator/XC6220,values.csv,junction_most,confirmed
-bipolar/BC817L,values.csv,collector_base,confirmed
+bipolar/BC817L,values.csv,collector_base,corrected
 bipolar/BC817L,values.csv,gain,confirmed
 bipolar/BC847BDW1,source.csv,BC846BDW1T1G,corrected
 bipolar/BC847BDW1,source.csv,BC846BDW1T1G-NC,corrected
@@ -724,10 +724,10 @@ bipolar/BC847BDW1,source.csv,SBC846BDW1T1G-NC,corrected
 bipolar/BC847BDW1,source.csv,BC848CDW1T1G,corrected
 bipolar/BC847BDW1,source.csv,BC848CDW1T1G-NC,corrected
 bipolar/BC847BDW1,source.csv,NSVBC848CDW1T1G,corrected
-bipolar/MMBT2222AL,values.csv,collector_base,
-bipolar/MMBT3904,source.csv,revision,
-bipolar/MMBTA42L,source.csv,MMBTA43LT1G,
-bipolar/MMUN2211L,limits.csv,gate,
+bipolar/MMBT2222AL,values.csv,collector_base,corrected
+bipolar/MMBT3904,source.csv,revision,confirmed
+bipolar/MMBTA42L,source.csv,MMBTA43LT1G,confirmed
+bipolar/MMUN2211L,limits.csv,gate,corrected
 connector/10118194,source.csv,document,confirmed
 connector/10118194,values.csv,edge,confirmed
 connector/10118194,case.csv,pitch,corrected
@@ -737,7 +737,7 @@ connector/10118194,lands.csv,pad M3,confirmed
 connector/10118194,lands.csv,pad M4,confirmed
 connector/BU2032SM,pins.csv,pad 1,confirmed
 connector/BU2032SM,pins.csv,pad 2,confirmed
-connector/DM3AT,source.csv,revision,
+connector/DM3AT,source.csv,revision,confirmed
 connector/FTSH-105,source.csv,document,confirmed
 connector/FTSH-105,source.csv,revision,confirmed
 connector/FTSH-105,case.csv,height,confirmed
