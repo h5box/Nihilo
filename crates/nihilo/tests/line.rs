@@ -111,12 +111,12 @@ fn every_board_has_a_label() {
     assert_eq!(
         all[3],
         "row2/tile1 | row/tile | On row2/rail, at -80 0 5 mm | SW1 (addr) number: | 4 | \
-         Set the levers of the switch to 4: the first counts 1, the second 2, each next one twice as much. | \
+         3 ON, the others off | \
          J1 (in): cable next to row1/tile3, J2 (out) | J2 (out): cable row2/c1 to row2/tile2, J1 (in)",
         "{all:#?}"
     );
     // What nobody sets stays as it comes, and the label says so as well.
-    assert!(all[4].starts_with("row2/tile2 | row/tile |") && all[4].contains("number: | 0 |"), "{all:#?}");
+    assert!(all[4].starts_with("row2/tile2 | row/tile |") && all[4].contains("number: | 0 | all off |"), "{all:#?}");
     // No page of its own language without a table; with one, what the package knows in Chinese needs no line in it.
     let words = dir.read("solids/words.csv");
     assert!(!words.contains("levers"), "{words}");
@@ -126,7 +126,7 @@ fn every_board_has_a_label() {
     std::fs::write(dir.0.join("words.zh.csv"), table).unwrap();
     dir.run(&["solids", "--words", "words.zh.csv"]);
     let all = labels(&dir.read("solids/labels.zh.html"));
-    assert!(all[3].contains("装在 row2/rail，位置 -80 0 5 mm") && all[3].contains("把四位拨码拨成 4："), "{all:#?}");
+    assert!(all[3].contains("装在 row2/rail，位置 -80 0 5 mm") && all[3].contains("| 3 拨到 ON，其余拨到 OFF |"), "{all:#?}");
     assert!(all[3].contains("J1 (in)：线 next 接到 row1/tile3, J2 (out)"), "{all:#?}");
 }
 
@@ -185,7 +185,8 @@ fn the_package_says_which_board_has_which_address() {
     let v = dir.run(&["fab", "--words", "words.zh.csv"]);
     assert_eq!(v["ok"], true, "{v:#}");
     assert!(
-        dir.read("fab/wiring.zh.html").contains("<h1>wall 的接线</h1>") && dir.read("fab/labels.zh.html").contains("把四位拨码拨成 4：")
+        dir.read("fab/wiring.zh.html").contains("<h1>wall 的接线</h1>")
+            && dir.read("fab/labels.zh.html").contains("3 拨到 ON，其余拨到 OFF")
     );
     assert!(dir.read("fab/words.csv").contains("Wiring of {what},{what} 的接线"));
     let bought = dir.read("fab/purchase.csv");
@@ -301,7 +302,14 @@ fn each_board_has_a_line_to_be_signed() {
         heads,
         ["Board", "Set to", "Tested alone", "Set as said here", "Fixed", "Cables plugged in", "Works in the machine", "Who, and when"]
     );
-    assert!(rows[4].contains("<b>row2/tile1</b></td><td>SW1: 4</td>") && rows[4].matches("class=\"open\"").count() == 5, "{}", rows[4]);
+    assert!(
+        rows[4].contains("<b>row2/tile1</b></td><td class=\"name\">SW1: 4 (3 ON, the others off)</td>")
+            && rows[4].matches("class=\"open\"").count() == 5,
+        "{}",
+        rows[4]
+    );
+
+    assert!(rows[6].contains(">SW1: 6 (2, 3 ON, the others off)<"), "{}", rows[6]);
 
     // A machine of one board has nobody to be confused with.
     let one = "use tile\nmachine Wall {\n    link wall { box 1000mm x 200mm x 5mm; mass 3kg }\n    only: Tile { on wall at 0mm 0mm 5mm; mass 12g; with psu }\n}\n";
