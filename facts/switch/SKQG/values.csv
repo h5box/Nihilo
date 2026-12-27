@@ -3,6 +3,8 @@ kind,-,button,-,-,-,1
 poles,-,1,-,x,-,1
 positions,-,2,-,x,-,1
 momentary,-,yes,-,-,-,1
+joined,-,1-2/3-4,-,-,-,B1
+closes,-,1-3,-,-,-,B1
 force,1.08,1.57,2.06,N,-,3
 travel,0.15,0.25,0.45,mm,-,3
 bounce,-,-,10,ms,-; ON and OFF,2
