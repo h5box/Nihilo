@@ -1,0 +1,4 @@
+case,pad,x,y,width,height,drill,page
+SMD-COIN-20,1,-10.985,0,1.27,5.08,-,B1
+SMD-COIN-20,2,10.985,0,1.27,5.08,-,B1
+SMD-COIN-20,3,0,0,3.96,3.96,-,B1

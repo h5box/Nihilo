@@ -1,0 +1,7 @@
+- Official TXC 7M datasheet (Rev. 1.09, no printed document number or date; PDF metadata CreationDate 2024-10-18). `txccrystal.com/crystal.html` notes production transferred to QST as the QT532S series.
+- Both part numbers decode from the p. 2 Ordering Information key (`7M-20.000MAHE-T` is only a key example): tol code `A` = `±30 ppm` at 25 °C; stability code `A` = `±30 ppm` over `-20°C ~ +70°C` (not `-40..85°C`, which is code `H`); load code `J` = `18 pF`; `T` = Tape & Reel (reel count not stated, p. 3 shows Ø178 mm reel / 8 mm tape).
+- ESR boundary overlap (p. 1, Fundamental): `12.000 MHz` falls in both `10 ~ 12 MHz` (`150Ω Max.`) and `12 ~ 16 MHz` (`80Ω Max.`); took `150 ohm` (first printed line and safer max per §1 rule 6d). `25.000 MHz` is in `20 ~ 64 MHz` (`50Ω Max.`).
+- Aging is printed `±3ppm Max.` (at 25 °C ± 3 °C, first year); entered as `most 3 ppm` per §1 rule 4.
+- Drive level is printed `1 ~ 200µW (100µW Typ.)`; entered `least=1`, `typical=100`, `most=200 uW`.
+- Pads 2 and 4 are explicitly labeled `GND` on the Top View Crystal Connection (p. 2); pads 1 (chamfered) and 3 connect to the crystal.
+- `case.csv` takes the longer 3.20 mm side as `across` (`body_across=span=3.20±0.1`, `body_along=2.50±0.1`, `height=0.70±0.1`). Bottom-view inner gaps (`1.2` and `0.7` mm) do not give pad size or pitch; suggested layout gives `land_length=1.4`, `land_inner=0.8`, `land_width=1.2` (vertical gap `0.5` mm; `land_pitch`, `land_centres`, `land_outer` left `-`).

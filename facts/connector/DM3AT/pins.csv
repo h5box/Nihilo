@@ -1,0 +1,15 @@
+pad,name,kind
+1,DAT2,passive
+2,CD/DAT3,passive
+3,CMD,passive
+4,VDD,passive
+5,CLK,passive
+6,VSS,ground
+7,DAT0,passive
+8,DAT1,passive
+9,SWA,passive
+10,SWB,passive
+M1,SHELL,passive
+M2,SHELL,passive
+M3,SHELL,passive
+M4,SHELL,passive

@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Keystone Electronics Corp.,,,,,11
+title,Keystone Electronics Catalog K75 2025,,,,,-
+document,K75,,,,,-
+revision,-,,,,,-
+date,2025,,,,,-
+address,https://www.keystone-europe.com/wp-content/uploads/2025/08/battery-clips-contacts-holders.pdf,,,,,-
+sha256,8ebb6892c716168f3e043537fca5a5704d0a3255ae9fe44c41b49963e591f6b1,,,,,-
+pages,38,,,,,-
+title_b,3034 COIN CELL RETAINER,,,,,B1
+document_b,3034,,,,,B1
+revision_b,C,,,,,B1
+date_b,4.25.14,,,,,B1
+address_b,https://www.farnell.com/cad/2704270.pdf,,,,,-
+sha256_b,70bbb3489456f3c9018e6a3bcbdc7988164569f8a7a9021af4f92a3167f2401e,,,,,-
+pages_b,1,,,,,-
+number,3034,SMD-COIN-20,-45C..130C,-,-,11
+number,3034TR,SMD-COIN-20,-45C..130C,reel 1000,-,11

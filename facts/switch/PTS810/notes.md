@@ -1,0 +1,8 @@
+- Genuine C&K catalog sheet (pages B-31/B-32) served by RS Online; no document number, revision, or printed date (PDF metadata creation date is 2017-12-14). `littelfuse.com` was skipped per README.
+- Electrical ratings are DC: 16 VDC max and 50 mA max; dielectric strength 250 VAC (1 min, printed `VA C`).
+- Operating force is printed in `gf` (`160 ± 50 gf` for SJM); converted to N using `9.80665 m/s²` (`1.08 / 1.57 / 2.06 N`). In `source.csv`, sibling options differ in force (`SJK` 260 gf ≈ 2.55 N, `SJG` 400 gf ≈ 3.92 N, `SJS` 600 gf ≈ 5.88 N); travel (0.15 mm for M/K, 0.20 mm for G/S) and life (50k/100k/150k) follow the force option.
+- SPST N.O. momentary button: `poles=1`, `positions=2`; internal bridge pairs pads 1-2 and 3-4 (schematic, p. 2).
+- `case.csv`: J-lead rows lie on the left (1,3) and right (2,4), so `span=4.6±0.2` mm, `body_across=4.2` mm, `body_along=3.2` mm, `height=2.5 +0.2/-0.1` mm. Side-view `1.8±0.2` mm is body height excluding the actuator (button is 2.2×3 mm); `1.6` mm is housing step height; `0.5±0.2` mm is J-lead bend height.
+- `pitch` and `lead_width` are `-` because page 2 prints only inner/outer lead spans (`1.6` and `2.7` mm on the part, `1.5` and `2.8` mm on the PCB), not center pitch or pad width.
+- `lands.csv` is computed from PCB layout outer/inner spans (`5.2`/`3.1` mm in x -> width `1.05`, center `±2.075`; `2.8`/`1.5` mm in y -> height `0.65`, center `±1.075`), top view matching pad numbers 1–4.
+- Note: C&K's `PS-PTS-368` product spec appeared in search results mentioning 12 VDC, but this catalog datasheet states 16 VDC; only values from this datasheet are entered.

@@ -1,0 +1,14 @@
+item,least,typical,most,unit,condition,page
+kind,-,button,-,-,-,1
+poles,-,1,-,x,-,1
+positions,-,2,-,x,-,1
+momentary,-,yes,-,-,-,1
+force,1.08,1.57,2.06,N,-,3
+travel,0.15,0.25,0.45,mm,-,3
+bounce,-,-,10,ms,-; ON and OFF,2
+contact_ohms,-,-,100,mohm,-,2
+open_ohms,100,-,-,Mohm,-; at 100 VDC 1 min,2
+load_least,10,-,-,uA,v=1V; resistive load,1
+cycles,-,1000000,-,x,-; at 5 VDC 5 mA resistive,5
+pulses,-,-,-,-,-,-
+detents,-,-,-,-,-,-

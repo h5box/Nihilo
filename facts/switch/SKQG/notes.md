@@ -1,0 +1,10 @@
+- Primary doc A: Alps Alpine SKQGABE010 Product Specifications (13 pp, Oct,2025, tech.alpsalpine.com), which refers dimensions (2.2) and circuit details (4) to the Product Drawing.
+- Second doc B: Alps Alpine SKQG Series PDF catalog (1 p, Update: 2510, tech.alpsalpine.com), supplying Drawing No. 1 (dimensions, land pattern, circuit diagram) and reel packing (4,000 pcs/reel).
+- source.csv: Only SKQGABE010 is listed since doc A covers it alone; doc B also lists SKQGAFE010 (0.98 N, 500k), SKQGADE010 (2.55 N, 100k), and SKQGAKE020 (3.43 N, 100k) on Drawing No. 1. Older LCSC catalog listed SKQGABE010 at 500k cycles and SKQGAKE010.
+- pins.csv: From B1 top view; 1-2 shorted internally, 3-4 shorted internally, switch bridges 1-2 to 3-4 when pressed.
+- limits.csv: 12 V DC, 50 mA absolute max (resistive, A1 5.1); operating temp -40 to 90 C (A1 1.2).
+- values.csv: positions=2 from SPST momentary. force=1.57+/-0.49 N (return force 0.39 N min., stop strength 29.4 N / 3 s). bounce is 10 ms max. for both ON and OFF.
+- values.csv: cycles=1000000 (A5 9.1) is tested at 5 V DC 5 mA resistive (2.06 N, 2-3 ops/s), not full rating; post-life contact resistance relaxes to 200 mohm max. and bounce to 20 ms max. load_least is 10 uA at 1 V DC (resistive, A1 5.2).
+- Other specs: voltage proof 250 V AC (50-60 Hz, 1 min), solder paste 0.15 mm, max 2 reflows (260 C / 3 s max.), no washing, not dust/water-proof, do not vacuum stem top, UL94HB resin.
+- case.csv (B1): height is 1.5 +0.2/-0.1 mm to stem top (body 1.2 mm, shoulder 0.8 mm, stem 2 mm dia.); lead_length is not printed.
+- lands.csv (B1, viewed from mounting face = top view): 8/4.4 horizontal and 4.8/2.6 vertical give 1.8x1.1 mm pads at (+/-3.1, +/-1.85) mm. Hatched 2 mm-gap zones are copper keepouts, not pads; case.csv land_* are -.
