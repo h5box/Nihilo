@@ -1,0 +1,27 @@
+part,item,least,typical,most,condition,page
+all,data_rate,-,-,5Mbit/s,-,2
+all,modes,-,standby,-,-,2
+all,dominant_h,2.75V,3.5V,4.5V,-,2
+all,dominant_l,0.5V,1.5V,2.25V,-,2
+all,dominant_difference,1.5V,-,3V,-,2
+all,recessive,2V,2.5V,3V,-,2
+all,receiver_threshold,0.5V,0.7V,0.9V,-,2
+all,bus_ohms,9kohm,15kohm,28kohm,-,2
+all,loop_delay,60ns,-,220ns,-,2
+all,delay_dominant,-,60ns,-,-,2
+all,delay_recessive,-,70ns,-,-,2
+all,delay_receive_dominant,-,55ns,-,-,2
+all,delay_receive_recessive,-,65ns,-,-,2
+all,dominant_timeout,0.8ms,2ms,6.5ms,-,2
+all,current_dominant,-,45mA,70mA,-,2
+all,current_recessive,-,5mA,10mA,-,2
+all,current_standby,-,5uA,8uA,-,2
+all,io_current,-,150uA,500uA,-,2
+all,counts_from,-,CANL,-,pin=CANH,2
+all,lockout,3.5V,4V,4.3V,-,2
+all,input_high,0.7xVCC,-,-,pin=TXD/STB vcc=2.8V..5.5V,2
+all,input_low,-,-,0.3xVCC,pin=TXD/STB vcc=2.8V..5.5V,2
+all,input_ohms,-,33kohm,-,pin=TXD,2
+all,input_pull,-,up,-,pin=TXD,2
+all,input_ohms,-,1Mohm,-,pin=STB,2
+all,input_pull,-,down,-,pin=STB,2

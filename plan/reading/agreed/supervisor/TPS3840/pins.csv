@@ -1,0 +1,7 @@
+part,pad,name,kind
+TPS3840DL30DBVR,1,nRESET,open-drain
+all,2,VDD,power-in
+all,3,GND,ground
+all,4,nMR,input
+all,5,CT,analog
+TPS3840PL30DBVR,1,nRESET,output

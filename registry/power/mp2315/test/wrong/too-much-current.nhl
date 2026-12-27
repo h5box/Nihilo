@@ -1,0 +1,56 @@
+// S003 "average current"
+// More than its rating, for longer than a moment.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/mp2315
+
+device Wrong {
+    net GND ground
+    net V1 12V
+    net O1 3.3V
+    net X1
+    net E1
+    u1: Mp2315
+    u1.IN -- V1
+    u1.SW -- X1
+    u1.EN_SYNC -- E1
+    u1.GND -- GND
+    net F1
+    u1.FB -- F1
+    net B1
+    u1.BST -- B1
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        e1: BenchSupply
+        e1.P -- E1
+        e1.N -- GND
+        l1: BenchCoil(4.2uH, ohms: 20mohm)
+        l1.A -- X1
+        l1.B -- O1
+        c1: BenchFarads(44uF)
+        c1.A -- O1
+        c1.B -- GND
+        a1: BenchLoad
+        a1.P -- O1
+        a1.N -- GND
+        u_1: BenchOhms(31.719kohm)
+        u_1.A -- O1
+        u_1.B -- F1
+        d_1: BenchOhms(10kohm)
+        d_1.A -- F1
+        d_1.B -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 7.5ms {
+    set s1.volts 0V
+    at 0ms set s1.volts 12V over 1ms
+    set e1.volts 0V
+    at 1ms set e1.volts 4V
+    at 1.5ms set a1.amps 4.5A
+}

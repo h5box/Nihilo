@@ -1,0 +1,12 @@
+part,pad,name,kind
+all,1,EN,input
+all,2,SEL,input
+all,3,CFG1,analog
+all,4,CFG2,analog
+all,5,CFG3,analog
+all,6,VOUT,power-out
+all,7,LX2,analog
+all,8,GND,ground
+all,9,LX1,analog
+all,10,VIN,power-in
+all,EP,GND,ground

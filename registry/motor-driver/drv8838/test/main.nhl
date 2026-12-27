@@ -1,0 +1,79 @@
+// A winding between the outputs: forward, back, braking and asleep; and one whose current the limit holds.
+use passive
+use world/bench-supply
+use world/bench-parts
+use motor-driver/drv8838
+
+device Test {
+    net GND ground
+    net V33 3.3V
+    net VREF
+    net MOTOR11 5V
+    net A11
+    net B11
+    net S11
+    u11: Drv8838
+    u11.VM -- MOTOR11
+    u11.GND -- GND
+    u11.EP -- GND
+    u11.VCC -- V33
+    u11.PH -- A11
+    u11.EN -- B11
+    u11.nSLEEP -- S11
+    net u11P
+    net u11N
+    net u11W
+    u11.OUT1 -- u11P
+    u11.OUT2 -- u11N
+    harness {
+        v33: BenchSupply
+        v33.P -- V33
+        v33.N -- GND
+        vref: BenchSupply
+        vref.P -- VREF
+        vref.N -- GND
+        coil_u11: BenchCoil(9.26mH, ohms: 1mohm)
+        coil_u11.A -- u11P
+        coil_u11.B -- u11W
+        ohms_u11: BenchOhms(9.259ohm)
+        ohms_u11.A -- u11W
+        ohms_u11.B -- u11N
+        m11: BenchSupply
+        m11.P -- MOTOR11
+        m11.N -- GND
+        a11: BenchSupply
+        a11.P -- A11
+        a11.N -- GND
+        b11: BenchSupply
+        b11.P -- B11
+        b11.N -- GND
+        s11: BenchSupply
+        s11.P -- S11
+        s11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario drives for 31.53ms {
+    set v33.volts 3.3V
+    set vref.volts 2V
+    set m11.volts 5V
+    set s11.volts 3.3V
+    at 1ms set a11.volts 0V
+    at 1ms set b11.volts 3.3V
+    expect volts u11P 4.8635V..4.9035V from 9.03ms to 9.53ms
+    expect volts u11N 78.011mV..93.146mV from 9.03ms to 9.53ms
+    expect current m11 503.1mA..534.3mA from 9.03ms to 9.53ms
+    at 10.03ms set a11.volts 3.3V
+    at 10.03ms set b11.volts 3.3V
+    expect volts u11N 4.8635V..4.9035V from 19.03ms to 19.53ms
+    expect volts u11P 78.011mV..93.146mV from 19.03ms to 19.53ms
+    at 20.03ms set a11.volts 0V
+    at 20.03ms set b11.volts 0V
+    expect volts u11P -5mV..5mV from 29.03ms to 29.53ms
+    expect volts u11N -5mV..5mV from 29.03ms to 29.53ms
+    at 30.03ms set a11.volts 0V
+    at 30.03ms set b11.volts 0V
+    at 30.03ms set s11.volts 0V
+    expect current m11 24nA..296.9nA from 31.03ms to 31.53ms
+}

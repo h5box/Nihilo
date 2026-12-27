@@ -22,11 +22,10 @@ With the screws of each part, the inserts, and the joints with the range in whic
 - The ranges of the public robot are too wide for its own brackets in four joints: `free_deg` says how far they are free. Hip yaw and hip roll of one leg may not both stand at
   their ends either: 30° and 25° together are 2.3 mm too much. In walking neither passes 10°.
 - With battery, board, loudspeaker, plugs, cables and the way of a screwdriver to each of the 198 screws: a program of our own, not here. The skins were outer forms then.
-- The two pockets of `head_roll_mount` for the heads of its M3 screws are 5.5 mm wide, and so is the head of an M3 cap screw at most (ISO 4762): run a drill of 5.5 mm
-  through them after printing.
 - What the two parts of ours bear: `nihilo -C carrier check`, for ten times the weights that hang on them.
 
-`order_of_assembly` in frame.json is the order in which every screw can be reached.
+The screws in frame.json are those of the bare frame, as the public robot has them. Which of them the duck has in its shells, with which heads and in which order, stands in
+[examples/duck](../../../examples/duck).
 
 ## What is not known
 

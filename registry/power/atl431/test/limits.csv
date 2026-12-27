@@ -1,0 +1,9 @@
+# Texas Instruments, SLVSCV5E, revision E, DECEMBER 2024
+part,what,pin,low,high,page
+Atl431,absolute,CATHODE,,40V,3
+Atl431,amps,,,150mA,3
+Atl431,theta-ja,,,331.8C/W,4
+Atl431,junction,,-40C,150C,3
+Atl431,ambient,,-40C,85C,3
+Atl431,esd-hbm,,,2000V,3
+Atl431,watts,,,,-

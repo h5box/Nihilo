@@ -1,0 +1,78 @@
+package "1.0.0"
+brief "Step-down, 65 V, 2 A, SO-PowerPAD-8"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNVSBF0C, revision C,
+// SEPTEMBER 2019 - REVISED NOVEMBER 2025.
+part Lmr36520 {
+    class regulator
+    brief "LMR36520ADDAR, step-down, 65 V, 2 A, SO-PowerPAD-8"
+    pin 1 PGND ground
+    pin 2 VIN power-in operating 4.2V..65V absolute -0.3V..70V
+    pin 3 EN input vih 1.3V vil 926mV absolute -0.3V..70.3V required
+    pin 4 PG open-drain absolute -0.3V..20V optional
+    pin 5 FB analog absolute -0.3V..5.5V required
+    pin 6 VCC power-out operating 4.5V..5.5V absolute -0.3V..5.5V
+    pin 7 BOOT analog supply SW absolute -0.3V.. over-supply 5.5V required
+    pin 8 SW power-out absolute ..70.3V required
+    pin EP EP ground
+    param feedback voltage 1V
+    param hertz frequency 400kHz
+    param gain number 36.5
+    param lag time 89.5us
+    param coil inductance 6.8uH
+    param most current 3A
+    param most_after current 2.3A
+    param least current 200mA
+    param rise time 4.5ms
+    param patience time 50us
+    param rest time 94ms
+    param shortest time 92ns
+    param widest number 0.98
+    param good_fall number 0.93
+    param good_rise number 0.95
+    param quiet current 26uA
+    param rest_amps current 5.3uA
+    param edge time 10ns
+    param charge number 8e-09
+    param high resistance 245mohm
+    param low resistance 165mohm
+    need decoupling VIN 10uF within 5mm
+    need decoupling BOOT to SW 100nF within 5mm
+    need decoupling VCC 1uF within 4mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "The document has 9.4 uF, several side by side or a size that `passive` lacks: here it is one of 10 uF."
+    assumes "Left out: that PG also tells an output that is too high."
+    assumes "Left out: that it switches off at 170 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "What surely switches it off is an estimate, four fifths of the least that switches it on."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 36.5 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 8 nC)."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "That its inner supply has 5 V is an estimate."
+    model {
+        bridge stage VIN HALF PGND hertz 400kHz ron_high 240mohm ron_low 160mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW PGND farads 100pF esr 200ohm
+        load self VIN PGND amps 5.3uA volts_min 1V
+        ldo inner VIN VCC PGND VIN volts 5V dropout_ohms 20ohm limit 40mA iq 0A en_volts 1V out_ohms 1ohm
+        resistor boot BOOT SW ohms 1Mohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 3.8V off 3.3V }
+    rating { watts 2.3W; amps 2A; theta-ja 42.9C/W; theta-jb 4.3C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; mpn "LMR36520ADDAR"; lcsc "C2879422"
+        cpl 270deg guessed
+        price 1.2081USD; price 0.9983USD from 10; price 0.8819USD from 30
+        price 0.7524USD from 100; price 0.6934USD from 500; price 0.6672USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/lmr36520.pdf"
+    }
+    footprint "SO-PowerPAD-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        thermal EP 2.95mm x 4.9mm vias
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}

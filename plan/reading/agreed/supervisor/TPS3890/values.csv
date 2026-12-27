@@ -1,0 +1,26 @@
+part,item,least,typical,most,condition,page
+TPS389033DSER,threshold,-,3.17V,-,-,3
+TPS389033DSER,threshold_rise,-,3.189V,-,-,3
+all,hysteresis,0.325%,0.575%,0.825%,-,5
+all,senses,-,pin,-,-,3
+all,output,-,open-drain,-,-,1
+all,active,-,low,-,-,1
+all,delay,-,25us,-,ct=open,5
+all,glitch,-,9us,-,-,5
+all,output_low,-,-,0.25V,isink=0.4mA vcc=1.5V..,5
+all,output_high,-,-,-,-,-
+all,valid_from,-,-,0.8V,-,5
+all,manual_reset,-,yes,-,-,3
+all,manual_ohms,-,-,-,-,-
+all,watchdog_time,-,-,-,-,-
+all,watchdog_pulse,-,-,-,-,-
+all,supply_current,-,2.29uA,6.5uA,vcc=5.5V,5
+all,theta_jb,-,281.5C/W,-,-,4
+all,theta_jc_bottom,-,142.3C/W,-,-,4
+all,junction_most,-,-,125C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,-,-,-,-
+TPS389001DSER,threshold,-,1.15V,-,-,3
+TPS389001DSER,threshold_rise,-,1.157V,-,-,3

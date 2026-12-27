@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "Gate driver for two low sides, 5 A, 4.5 V to 18 V, WSON-8"
+
+use gate-driver/half-bridge
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLUSFA9, JUNE 2024.
+part Ucc27524 {
+    class other
+    brief "UCC27524DSDR, gate driver for two low sides, 5 A, 4.5 V to 18 V, WSON-8"
+    pin 1 ENA input supply VDD vih 2.3V vil 950mV pull 200kohm absolute -0.3V..20V
+    pin 2 INA input supply VDD vih 2.3V vil 1V pull 120kohm absolute -0.3V..20V
+    pin 3 GND ground
+    pin 4 INB input supply VDD vih 2.3V vil 1V pull 120kohm absolute -0.3V..20V
+    pin 5 OUTB passive supply VDD absolute -0.3V.. over-supply 0.3V
+    pin 6 VDD power-in draws 1mA operating 4.5V..18V absolute -0.3V..20V
+    pin 7 OUTA passive supply VDD absolute -0.3V.. over-supply 0.3V
+    pin 8 ENB input supply VDD vih 2.3V vil 950mV pull 200kohm absolute -0.3V..20V
+    pin EP EP ground
+    param on time 13ns
+    param off time 13ns
+    param dead time 0s
+    param locks number 0
+    param boot_on voltage 0V
+    param boot_off voltage 0V
+    param boot_most voltage 0V
+    param standby current 700uA
+    need decoupling VDD 1uF within 5mm
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has 150 C for the air, more than its junction may have: here it is that of the junction."
+    assumes "The capacitors of 1 uF at its supply are estimates: what the gates take decides."
+    model {
+        switch h_up VDD OUTA ron 1.77ohm roff 100Mohm
+        switch h_down OUTA GND ron 1.52ohm roff 100Mohm closed 1
+        switch l_up VDD OUTB ron 1.77ohm roff 100Mohm
+        switch l_down OUTB GND ron 1.52ohm roff 100Mohm closed 1
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VDD on 4.2V off 3.9V }
+    rating { watts 2.4W; theta-ja 46.7C/W; theta-jb 9.5C/W; junction -40C..140C; ambient -40C..140C; esd-hbm 4000V }
+    source {
+        maker "Texas Instruments"; mpn "UCC27524DSDR"; lcsc "C2676911"
+        cpl 270deg guessed
+        price 1.549USD; price 1.3408USD from 10; price 1.2376USD from 30
+        price 1.1327USD from 100; price 1.072USD from 500; price 1.0392USD from 1000
+        as-of "2026-11-16"; datasheet "https://www.ti.com/lit/ds/symlink/ucc27524.pdf"
+    }
+    footprint "WSON-8" {
+        dual 8 pitch 0.65mm span 2.8mm pad 0.6mm x 0.31mm rect
+        thermal EP 1.2mm x 2.15mm vias 1 x 1
+        pin1 -2.2mm 0.975mm
+    }
+    body 3mm x 3mm x 0.8mm color "#202020"
+}

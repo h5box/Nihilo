@@ -1,0 +1,69 @@
+package "1.0.0"
+brief "Step-down, 36 V, 600 mA, SOT-23-6"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSE22B, revision B, JUNE
+// 2018.
+part Tps560430 {
+    class regulator
+    brief "TPS560430XDBVR, step-down, 36 V, 600 mA, SOT-23-6"
+    pin 1 CB analog supply SW absolute -0.3V.. over-supply 5.5V required
+    pin 2 GND ground
+    pin 3 FB analog absolute -0.3V..5.5V required
+    pin 4 EN input vih 1.36V vil 950mV supply VIN absolute -0.3V.. over-supply 0.3V required
+    pin 5 VIN power-in operating 4V..36V absolute -0.3V..38V
+    pin 6 SW power-out required
+    param feedback voltage 1V
+    param hertz frequency 1.1MHz
+    param gain number 33.5
+    param lag time 32.6us
+    param coil inductance 12uH
+    param most current 1.1A
+    param most_after current 800mA
+    param least current 60mA
+    param rise time 1.8ms
+    param patience time 50us
+    param rest time 135ms
+    param shortest time 60ns
+    param widest number 0.98
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 80uA
+    param rest_amps current 3uA
+    param edge time 10ns
+    param charge number 2.4e-09
+    param high resistance 450mohm
+    param low resistance 240mohm
+    need decoupling VIN 2.2uF within 5mm
+    need decoupling CB to SW 100nF within 5mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Nor is its highest here, 0.3 V above VIN."
+    assumes "Left out: that it switches off at 170 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 33.5 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 2.4 nC)."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    model {
+        bridge stage VIN HALF GND hertz 1.1MHz ron_high 445mohm ron_low 235mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 3uA volts_min 1V
+        resistor boot CB SW ohms 1Mohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 3.75V off 3.45V }
+    rating { watts 0.57W; amps 600mA; theta-ja 173C/W; theta-jb 31C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; mpn "TPS560430XDBVR"; lcsc "C524782"
+        cpl 180deg guessed
+        price 0.5049USD; price 0.4197USD from 10; price 0.359USD from 30
+        price 0.3082USD from 100; price 0.2934USD from 500; price 0.2836USD from 1000
+        as-of "2026-10-19"; datasheet "https://www.ti.com/lit/ds/symlink/tps560430.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

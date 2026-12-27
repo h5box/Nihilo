@@ -9,7 +9,7 @@ all,amps,,-,1.5A,4
 all,peak-amps,,-,2.5A,4
 all,watts,,-,-,-
 all,theta-ja,,-,210.7C/W,4
-all,junction,,?,?,1
+all,junction,,-40C,125C,1
 all,ambient,,-40C,105C,4
 all,esd-hbm,,-,2000V,4
-all,operating,ON,?,?,4
+all,operating,ON,0V,5.5V,4

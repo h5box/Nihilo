@@ -2,8 +2,8 @@ part,item,least,typical,most,condition,page
 all,channel,-,n,-,-,1
 all,transistors,-,1x,-,-,1
 all,gate_threshold,1V,1.6V,2.5V,id=250uA,2
-all,on_ohms,-,0.9ohm,?,vgs=10V id=500mA,2
-all,on_ohms,-,1.1ohm,?,vgs=5V id=50mA,2
+all,on_ohms,-,0.9ohm,5ohm,vgs=10V id=500mA,2
+all,on_ohms,-,1.1ohm,7ohm,vgs=5V id=50mA,2
 all,on_ohms_hot,-,-,-,-,-
 all,transconductance,80mS,-,-,vds=10V id=200mA,2
 all,input_capacitance,-,-,50pF,vds=25V,2

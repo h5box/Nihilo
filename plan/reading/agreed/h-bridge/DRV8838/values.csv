@@ -1,0 +1,45 @@
+part,item,least,typical,most,condition,page
+all,bridges,-,1x,-,-,1
+all,high_ohms,-,-,-,-,-
+all,low_ohms,-,-,-,-,-
+all,both_ohms,-,280mohm,330mohm,-,8
+all,limit_constant,-,-,-,-,-
+all,sense_gain,-,-,-,-,-
+all,trip_current,1.9A,-,3.5A,-,8
+all,trip_delay,-,1us,-,-,8
+all,retry_time,-,1ms,-,-,8
+all,off_time,-,-,-,-,-
+all,dead_time,-,-,-,-,-
+all,wake_time,-,-,30us,-,9
+all,pwm_most,-,-,250kHz,-,6
+all,supply_current,-,40uA,100uA,-,8
+all,sleep_current,-,30nA,95nA,-,8
+all,diode_voltage,-,-,-,-,-
+all,fault_low,-,-,-,-,-
+all,input_high,-,-,-,-,-
+all,input_low,-,-,-,-,-
+all,input_rise,-,0.46xVCC,0.5xVCC,pin=PH vcc=1.8V..7V,8
+all,input_rise,-,0.46xVCC,0.5xVCC,pin=EN vcc=1.8V..7V,8
+all,input_rise,-,0.46xVCC,0.5xVCC,pin=nSLEEP vcc=1.8V..7V,8
+all,input_fall,0.25xVCC,0.38xVCC,-,pin=PH vcc=1.8V..7V,8
+all,input_fall,0.25xVCC,0.38xVCC,-,pin=EN vcc=1.8V..7V,8
+all,input_fall,0.25xVCC,0.38xVCC,-,pin=nSLEEP vcc=1.8V..7V,8
+all,input_ohms,-,100kohm,-,pin=PH,8
+all,input_ohms,-,100kohm,-,pin=EN,8
+all,input_ohms,-,55kohm,-,pin=nSLEEP,8
+all,input_pull,-,down,-,pin=PH,8
+all,input_pull,-,down,-,pin=EN,8
+all,input_pull,-,down,-,pin=nSLEEP,8
+all,input_current,-,-,50uA,pin=PH,8
+all,input_current,-,-,50uA,pin=EN,8
+all,input_current,-,60uA,-,pin=nSLEEP,8
+all,lockout_rise,-,-,1.8V,-,8
+all,lockout_fall,-,-,1.7V,-,8
+all,lockout_hysteresis,-,-,-,-,-
+all,theta_jb,-,32.2C/W,-,-,6
+all,theta_jc_bottom,-,9.8C/W,-,-,7
+all,junction_most,-,-,150C,-,6
+all,shutdown_temperature,150C,160C,180C,-,8
+all,shutdown_release,-,-,150C,-,16
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,-,-,-,-

@@ -1,0 +1,13 @@
+part,pad,name,kind
+Tps389033dser,1,SENSE,input
+Tps389033dser,2,GND,ground
+Tps389033dser,3,nMR,input
+Tps389033dser,4,VDD,power-in
+Tps389033dser,5,CT,analog
+Tps389033dser,6,nRESET,open-drain
+Tps389001dser,1,SENSE,input
+Tps389001dser,2,GND,ground
+Tps389001dser,3,nMR,input
+Tps389001dser,4,VDD,power-in
+Tps389001dser,5,CT,analog
+Tps389001dser,6,nRESET,open-drain

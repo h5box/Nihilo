@@ -1,0 +1,18 @@
+# Texas Instruments, SLVSFU6, JANUARY 2022
+part,what,pin,low,high,page
+Drv8251a,absolute,IPROPI,-0.3V,5.75V,4
+Drv8251a,absolute,IN2,-0.3V,7V,4
+Drv8251a,absolute,IN1,-0.3V,7V,4
+Drv8251a,absolute,VREF,-0.3V,6V,4
+Drv8251a,absolute,VM,-0.3V,50V,4
+Drv8251a,operating,VM,4.5V,48V,4
+Drv8251a,absolute,OUT1,-0.7V,,4
+Drv8251a,over-supply,OUT1,,0.7V,4
+Drv8251a,absolute,OUT2,-0.7V,,4
+Drv8251a,over-supply,OUT2,,0.7V,4
+Drv8251a,peak-amps,,,4.1A,4
+Drv8251a,theta-ja,,,40.4C/W,4
+Drv8251a,junction,,-40C,150C,4
+Drv8251a,ambient,,-40C,125C,4
+Drv8251a,esd-hbm,,,6000V,4
+Drv8251a,watts,,,,-

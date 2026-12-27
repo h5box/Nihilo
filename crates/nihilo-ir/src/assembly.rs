@@ -15,6 +15,9 @@ pub struct Stock {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AssemblySpec {
     pub name: String,
+    /// What people call it, or empty.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub brief: String,
     pub steps: Vec<Step>,
     /// What everything else in it lies inside of.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -43,8 +46,25 @@ pub const OPENINGS_MM: f64 = 50.0;
 pub enum Step {
     Put(Put),
     Screws(Screws),
-    /// What hands do that nobody computes: `note "Plug two cables into it"`.
-    Note(String),
+    Out(Unscrew),
+    Do(Do),
+}
+
+/// Screws that held something for a while come out again, all of one step.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Unscrew {
+    /// `rim`, or `base.rim` for those of an assembly that was put here.
+    pub screws: String,
+    pub span: Option<Span>,
+}
+
+/// What hands do that is neither: a plug, an insert, a drop of glue. Nobody computes it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Do {
+    pub text: String,
+    /// What it is done to, as `Screws::part`.
+    pub at: Vec<String>,
+    pub span: Option<Span>,
 }
 
 /// Moves something along a straight line to where it belongs.
@@ -60,6 +80,9 @@ pub struct Put {
     pub places: Vec<Pose>,
     /// The axis it comes along, and whether from its positive end.
     pub from: (usize, bool),
+    /// Where it comes from if that is no axis, of length 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub askew: Option<[f64; 3]>,
     /// It arrives turned and is then swung into its place.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub swung: Option<Swing>,
@@ -115,7 +138,7 @@ pub enum Kind {
     Tapping,
 }
 
-/// One screw in every place of a hole, or in some.
+/// One screw in every place of a hole.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Screws {
     pub name: String,
@@ -130,20 +153,5 @@ pub struct Screws {
     /// They come from the end where the hole stops.
     #[serde(default)]
     pub back: bool,
-    /// The holes are those of their threads: what their heads hold down lies before them.
-    #[serde(default)]
-    pub into: bool,
-    /// Said from their threads, countersunk ones have to say so.
-    #[serde(default)]
-    pub sunk: bool,
-    /// Which of these threads, counted from 1 as their places are written. All if there are none.
-    #[serde(default)]
-    pub at: Vec<usize>,
-    /// Only those of these threads are filled before which this was put.
-    #[serde(default)]
-    pub through: Option<String>,
-    /// So many of these threads are filled in this step, and not all.
-    #[serde(default)]
-    pub only: Option<usize>,
     pub span: Option<Span>,
 }

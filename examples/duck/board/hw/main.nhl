@@ -320,17 +320,18 @@ device DuckBelly {
     mcu.pwm(tone) -- beep.drive
     mcu.out(lamp) -- rla: Res(1k) -- lstate: Led(green) -- GND
 
-    // ---- cables of the servos: two for each leg, one for neck and head. Pin 1 is ground, 2 the supply, 3 the data
+    // ---- cables of the servos: two for each leg, one for neck and head. The servo has its signal at the
+    // bevelled corner of the plug (its specification, pages 4 and 6), and there this socket has contact 1.
     jl1: Spox3
     jl2: Spox3
     jr1: Spox3
     jr2: Spox3
     jn: Spox3
-    jl1.P1 -- GND; jl1.P2 -- VL; jl1.P3 -- DL
-    jl2.P1 -- GND; jl2.P2 -- VL; jl2.P3 -- DL
-    jr1.P1 -- GND; jr1.P2 -- VR; jr1.P3 -- DR
-    jr2.P1 -- GND; jr2.P2 -- VR; jr2.P3 -- DR
-    jn.P1 -- GND; jn.P2 -- VN; jn.P3 -- DN
+    jl1.P1 -- DL; jl1.P2 -- VL; jl1.P3 -- GND
+    jl2.P1 -- DL; jl2.P2 -- VL; jl2.P3 -- GND
+    jr1.P1 -- DR; jr1.P2 -- VR; jr1.P3 -- GND
+    jr2.P1 -- DR; jr2.P2 -- VR; jr2.P3 -- GND
+    jn.P1 -- DN; jn.P2 -- VN; jn.P3 -- GND
 
     // ---- bought already
     s1: Sts3215C018(id: 1, angle: 0.1146) { owned }  // left_hip_yaw
@@ -471,8 +472,8 @@ device DuckBelly {
         place fright near jr1.P2 within 20mm
         place fneck near jn.P2 within 22mm
         // The transistor stands beside its breaker: what lies between them has an inductance too.
-        place eleft at 37.2mm 54.8mm                  // right beside the data contacts
-        place eleft2 at 50.2mm 54.8mm
+        place eleft at 30.8mm 54.8mm                  // right beside the data contacts
+        place eleft2 at 43.8mm 54.8mm
         place dleftup near pleft.D within 14mm
         place cleftc near fleft.OUT within 6mm
         place pleft near fleft.OUT within 9mm
@@ -480,8 +481,8 @@ device DuckBelly {
         place rleftilm near fleft.ILM within 4mm
         place rlefti near fleft.ILM within 4mm
         place rlefta near fleft.PGTH within 10mm
-        place eright at 38.8mm 9.2mm rot 180deg
-        place eright2 at 51.8mm 9.2mm rot 180deg
+        place eright at 45.2mm 9.2mm rot 180deg
+        place eright2 at 58.2mm 9.2mm rot 180deg
         place drightup near pright.D within 14mm
         place crightc near fright.OUT within 6mm
         place pright near fright.OUT within 9mm
@@ -489,7 +490,7 @@ device DuckBelly {
         place rrightilm near fright.ILM within 4mm
         place rrighti near fright.ILM within 4mm
         place rrighta near fright.PGTH within 10mm
-        place eneck near jn.P3 within 10mm
+        place eneck near jn.P1 within 10mm
         place dneckup near pneck.D within 14mm
         place cneckc near fneck.OUT within 6mm
         place pneck near fneck.OUT within 9mm

@@ -198,7 +198,9 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   lies is chosen by time alone, among some forty ways: which side shall look good, how strong it is across its layers without a `load`, and
   where supports cannot be taken out again, nobody asked. For 63 pieces of `examples/duck` the slicer itself takes 142 h as they are laid and
   194 h as they are drawn; six of them would be faster as drawn, one of these by a quarter. What is of rubber (TPU) was held against nothing,
-  and the sheet says so.
+  and the sheet says so. The beds (`print/bed-1.3mf`) keep 12 mm between two pieces: PrusaSlicer 2.7.2 with supports as a grid found no paths in
+  each other on the 17 beds of `examples/duck`, and 145 h for all of them where the sheet says 140; nothing looks for fewer beds than the first way finds,
+  and other slicers were not asked.
 - **Shapes from files** (`file` in a `solid`) are taken as full. What they bear is not looked at, and
   where closed bodies in one file overlap, their weight counts twice. Two of neighbouring links may lie in each other around their joint: `check` tells
   where they do so farther from the axis than at rest, not whether the opening that this needs can be cut without a hole in the skin.
@@ -208,6 +210,10 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 - **Screws** are computed as EN 1993-1-8 does, without its safety factors, but not whether they come loose or what a threaded insert holds.
 - **Making it.** Walls, sizes and corners are held against what two makers publish, but not the reach of a tool, clamping, warping, fits, or whether a
   press gets between two flanges.
+- **The page of the steps in another language** comes from `solids --words`; `fab` packs the English one only.
+- **Pictures of steps** show what an assembly says. Cables and what `do` tells are not drawn, only what it is done to; what comes tilted is drawn in its place, with the
+  arrow of `from`. Which side is shown is chosen by how much of the new part is seen; nobody has built a device by them yet.
+- **`out`** does not ask what still holds the parts of an assembly that was put in, once its screws are out; for the screws of the same assembly `M011` does.
 - **Assemblies** are tried with one straight movement for each step, in one pose, without hands, cables, gravity and the screws of the device.
 - **Gears.** `gear` makes cycloidal ones only. Its strength is for one load at room temperature, its efficiency a mean from the friction in the
   source, its life that of the bearings alone (ISO 281). Wear and the errors of a printer are left out.

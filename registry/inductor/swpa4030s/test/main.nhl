@@ -1,0 +1,72 @@
+// What it loses at its rated current, and how fast the current grows into a short: 63 % after L / R.
+use passive
+use world/bench-supply
+use world/bench-load
+use inductor/swpa4030s
+
+device Test {
+    net GND ground
+    net IN11 2V
+    net OUT11 2V
+    l11: Swpa4030s(mpn: "SWPA4030S100MT")
+    l11.A -- IN11
+    l11.B -- OUT11
+    net IN12 2V
+    net OUT12 2V
+    l12: Swpa4030s(mpn: "SWPA4030S4R7MT")
+    l12.A -- IN12
+    l12.B -- OUT12
+    net IN13 2V
+    net OUT13 2V
+    l13: Swpa4030s(mpn: "SWPA4030S220MT")
+    l13.A -- IN13
+    l13.B -- OUT13
+    harness {
+        s11: BenchSupply
+        s11.P -- IN11
+        s11.N -- GND
+        a11: BenchLoad
+        a11.P -- OUT11
+        a11.N -- GND
+        s12: BenchSupply
+        s12.P -- IN12
+        s12.N -- GND
+        a12: BenchLoad
+        a12.P -- OUT12
+        a12.N -- GND
+        s13: BenchSupply
+        s13.P -- IN13
+        s13.N -- GND
+        a13: BenchLoad
+        a13.P -- OUT13
+        a13.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario loses for 12ms {
+    set s11.volts 2V
+    set s12.volts 2V
+    set s13.volts 2V
+    at 5ms set a11.amps 1.6A
+    expect volts OUT11 1.71086V..1.7681V from 9ms
+    at 5ms set a12.amps 2.3A
+    expect volts OUT12 1.7046V..1.754V from 9ms
+    at 5ms set a13.amps 1.2A
+    expect volts OUT13 1.58654V..1.6836V from 9ms
+}
+
+scenario grows for 2ms {
+    set s11.volts 0V
+    set a11.shorted 1
+    at 1ms set s11.volts 224mV
+    expect current l11 465.6mA..545.6mA from 1033.92857us to 1037.5us
+    set s12.volts 0V
+    set a12.shorted 1
+    at 1ms set s12.volts 262.2mV
+    expect current l12 669.3mA..784.3mA from 1019.58333us to 1021.64474us
+    set s13.volts 0V
+    set a13.shorted 1
+    at 1ms set s13.volts 265.8mV
+    expect current l13 349.2mA..409.2mA from 1047.17833us to 1052.14447us
+}

@@ -27,8 +27,11 @@ def points(p, items, end, supply):
         text = getattr(line, end) or line.typical
         if not text:
             continue
-        span = reach(line.condition.get("vcc", "-")) or supply
         value, unit = split(text)
+        span = reach(line.condition.get("vcc", "-")) or supply
+        if unit == "xVCC" and all(one.condition.get("vcc", "-") == line.condition.get("vcc", "-") for item in items for one in p.lines(item)) and span[0] == span[1]:
+            # The only share there is holds at any supply, wherever it was measured.
+            span = supply
         out += [(v, float(value) * v if unit == "xVCC" else number(text)) for v in span]
     return out
 
@@ -42,6 +45,9 @@ def line_through(found, above):
     level = (max if above else min)(v for _, v in found)
     ratio = (max if above else min)(v / at for at, v in found)
     tries += [(0.0, level), (ratio, 0.0)]
+    if found[0][0] == found[-1][0]:
+        # Volts at one supply: nothing says that they move with it.
+        return 0.0, level
     fits = [t for t in tries if all(side * (t[0] * at + t[1] - v) >= -1e-9 for at, v in found) and 0 <= t[0] <= 1]
     best = min(fits, key=lambda t: (round(sum(side * (t[0] * at + t[1] - v) for at, v in found), 6), abs(t[1])))
     # Three digits, rounded to the safe side.

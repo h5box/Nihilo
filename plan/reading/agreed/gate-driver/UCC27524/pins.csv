@@ -1,0 +1,10 @@
+part,pad,name,kind
+all,1,ENA,input
+all,2,INA,input
+all,3,GND,ground
+all,4,INB,input
+all,5,OUTB,passive
+all,6,VDD,power-in
+all,7,OUTA,passive
+all,8,ENB,input
+all,EP,EP,ground

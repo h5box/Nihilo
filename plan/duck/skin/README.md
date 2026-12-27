@@ -7,8 +7,8 @@ ribbed neck, orange bill and feet.
 The owner picked this look out of three. The forms were drawn for this duck and are under the licence of this repository. **Nobody has printed them yet.**
 
 - The files are in [examples/duck/skins](../../../examples/duck/skins): STL in millimetres, in the axes of the trunk of the standing duck.
-- [skin.json](skin.json) has each piece with its colour, material, mass and how it lies on the bed of the printer, each screw with its place, and the order.
-- The button LEVEL of the main board sits behind the hole of 4.2 mm low on the right of the breast, 33 mm deep: a stick of 3 to 4 mm, once, while the duck stands still.
+- [skin.json](skin.json) has each piece with its colour, material, mass and how it lies on the bed of the printer, and each screw with its place.
+- The button LEVEL of the main board sits behind the hole of 4.2 mm low on the right of the breast, 33 mm deep: a stick of 3 to 4 mm, once, while the duck stands still, [after its legs are put right](../first/README.md#6-level).
 - [ground.py](ground.py) finds the 92 places where the shells meet the floor when the duck lies, for `pad` in examples/duck.
 - [skin.nhl](skin.nhl) is the same in the words of Nihilo: the pieces, the assemblies in the order in which hands put them on, and how far the joints turn.
 
@@ -48,37 +48,11 @@ The owner picked this look out of three. The forms were drawn for this duck and 
 | `cap_ankle_inner_left`, `_right` | shank | anthracite | PLA | 1.7 | its face |
 | `disc_ankle_inner_left`, `_right` | shank | orange | TPU 95A | 0.3 | its face |
 
-To buy for them: 16 M3x6 countersunk, 11 M3x8, 10 2.2x6.5 countersunk, self-tapping, 6 M2x12, 4 M2x10 and 2 M2x14, self-tapping, 4 M2x4 countersunk, self-tapping,
-8 M3x10 countersunk, 2 M3x12; 9 threaded inserts M3 for holes of 4.0 mm.
+Their screws, sizes and places, are in skin.json, and with those of the frame in [the shopping list](../buy/purchases.md).
 
 ## How they go on
 
-The steps are those of [inside](../inside).
-
-1. **Inserts and bench** (before step 1). Press M3 inserts into the skin, 4.0 mm holes: trunk_back 3 (two for the seam, one for the hatch), head_top 4, bill 2. Put each eye
-   together from inside: the ring into head_top until its flange meets the wall, the white light spot into the dome, the dome into the ring until its flange meets that, a drop of
-   glue on each flange; every flange is wider than its hole, so an eye or its light spot can only fall into the head, and no child gets one off. The bill against head_top, 2 M3x12
-   from inside.
-2. **Feet** (step 8). Press each sole of TPU into its foot until its bead snaps behind the ledge. Then the feet onto the discs of the ankle servos, 4 + 4 M3x6 countersunk: the
-   discs have 2.1 and 2.5 mm of thread, 6 mm screws reach 1.85 and 2.05 mm into them.
-3. **Shanks** (after step 9). shank_inner and shank_outer round the shank, 2 screws each into the case of the ankle servo in place of the M2x6: M2x12 on
-   the side of its gears, which is the left one in both legs, M2x10 on the other. The cable from the knee lies on the
-   inner sheet of the left leg and on the outer sheet of the right one.
-4. **Inner thigh shells** (before step 12). thigh_inner from inside onto each thigh, 2 M3x10 countersunk in place of the M3x6 of leg_spacer; cap_knee_inner with one screw of
-   2.2x6.5. On the left leg the cable from the knee servo runs out through the open knee.
-5. **Outer thigh shells and caps** (after step 12). thigh_outer over the tongue of thigh_inner, 2 M3x10 countersunk; the hip cap covers them. Each cap with one screw of 2.2x6.5 in
-   its middle, then press the orange disc in until it snaps; to take it out, lift it with a blade.
-6. **head_bottom** (before step 17). Hang head_bottom round the neck, before the head comes onto the neck: afterwards the ring of the head no longer passes through it.
-7. **Neck** (after step 17). neck_front and neck_back round the neck, 2 M2x14 on the left and 2 M2x12 on the right into the case of the head pitch servo. Before the body: their ball below is wider than the
-   collar.
-8. **Head** (after step 17). head_top from above onto head_roll_mount, its half seat onto the third bearing, 2 M3x8 from below through the two holes of head_bottom; the seat of the
-   bearing behind carries the rest. Then head_bottom: first ahead, until its hook snaps into the window behind the bill, then up behind, 2 M3x8 from below, behind the neck.
-9. **Body** (step 18). Bench: the wings onto trunk_back, 2 M2x4 countersunk each from inside; the button into trunk_back, the socket of the charger into wing_left. trunk_back from
-   behind over the hip brackets and the neck, 2 M3x8 under the hatch. trunk_front from ahead and a little below, its shoulders under the front ends of the wings, 2 M3x8 through the
-   open belly, before the gate.
-10. **Belly** (step 20). trunk_belly from below over the tongue of trunk_front, its two upright corners behind the flanks of the breast; 2 M3x8 from below. These two screws open
-   the way to the board.
-11. **Hatch** (step 20). The pack through the hatch under the tail; hook trunk_hatch in below, 1 M3x8 above.
+Screw by screw with a picture for each step: `nihilo -C examples/duck solids`, and what the pictures do not say in [inside](../inside/README.md#in-which-order).
 
 ## How far the joints turn in them
 

@@ -1,12 +1,12 @@
 part,item,least,typical,most,page
 all,pads,-,9x,-,26
 all,pitch,-,1.27mm,-,26
-all,span,5.8mm,?,6.2mm,26
+all,span,5.8mm,6.0mm,6.2mm,26
 all,span_along,-,-,-,-
-all,lead_length,0.50mm,?,0.80mm,26
-all,lead_width,0.38mm,?,0.47mm,26
-all,body_across,3.8mm,?,4.0mm,26
-all,body_along,4.8mm,?,5.0mm,26
+all,lead_length,0.50mm,0.65mm,0.80mm,26
+all,lead_width,0.38mm,0.42mm,0.47mm,26
+all,body_across,3.8mm,3.9mm,4.0mm,26
+all,body_along,4.8mm,4.9mm,5.0mm,26
 all,height,-,-,1.0mm,26
 all,leads_down,-,-,-,-
 all,below_across,-,2.4mm,-,26

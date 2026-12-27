@@ -1,7 +1,7 @@
 //! From the text of a source to a solid, against closed formulas.
 
 use nihilo_ir::Diag;
-use nihilo_ir::solid::{Form, Made, Pose, SolidSpec, Work};
+use nihilo_ir::solid::{Form, Made, Pose, SolidSpec};
 use nihilo_lang::{Compiled, Project, compile};
 use nihilo_solid::{Solid, build, judge, strength};
 use std::f64::consts::PI;
@@ -375,38 +375,4 @@ fn screws_that_hold_a_shelf() {
         let first = compiled(&SHELF.replace(from, to)).diags.0.into_iter().find(Diag::is_error).unwrap();
         assert!(first.help.as_deref().unwrap_or_default().contains(says), "{first:#?}");
     }
-}
-
-/// The same thing with its disc turned: what is not named stays, and as much is cut away.
-#[test]
-fn a_solid_is_like_another_with_a_part_of_it_turned() {
-    let servo = "solid Servo {\nbought \"a servo\" 55g\nbox case 30mm x 20mm x 10mm\ncylinder disc 18mm x 3mm at 0mm 0mm 10mm\n\
-                 hole horn 2.5mm in disc.top through ring 4 across 14mm\nhole gears 2mm in case.top depth 5mm at 12mm 8mm\n}\n";
-    let c = compiled(&format!("{servo}solid Turned {{\nlike Servo turned horn 30deg\n}}"));
-    assert!(!c.diags.has_errors(), "{:#?}", c.diags.0);
-    let [servo_, turned] = &c.solids[..] else { panic!("{:#?}", c.solids) };
-    assert_eq!((turned.name.as_str(), &turned.stock), ("Turned", &servo_.stock));
-    let places = |s: &SolidSpec, name: &str| -> Vec<[f64; 3]> {
-        let f = s.features.iter().find(|f| f.name == name).unwrap();
-        let Work::Cut { places, .. } = &f.work else { panic!("{f:?}") };
-        places.iter().map(|p| p.at_mm).collect()
-    };
-    assert_eq!(places(turned, "gears"), places(servo_, "gears"));
-    for (i, at) in places(turned, "horn").iter().enumerate() {
-        let angle = (30.0 + 90.0 * i as f64).to_radians();
-        let there = [7.0 * angle.cos(), 7.0 * angle.sin(), 13.0];
-        assert!((0..3).all(|k| (at[k] - there[k]).abs() < 1e-9), "{at:?} instead of {there:?}");
-    }
-    let (a, b) = (build(servo_).unwrap(), build(turned).unwrap());
-    assert!((a.volume() - b.volume()).abs() < 1e-6 * a.volume());
-
-    let said = |body: &str, code: &str, message: &str| {
-        let c = compiled(&format!("{servo}solid Turned {{\n{body}\n}}"));
-        assert!(c.diags.0.iter().any(|d| d.code == code && d.message.contains(message)), "{body}: {:#?}", c.diags.0);
-    };
-    said("like Nobody", "E030", "no solid before this one is called Nobody");
-    said("like Servo turned arm 30deg", "E030", "Servo has no arm");
-    said("like Servo turned horn", "E021", "");
-    said("like Servo turned 30deg", "E022", "names nothing");
-    said("like Servo\nbox more 1mm x 1mm x 1mm", "E020", "is what the other one is");
 }

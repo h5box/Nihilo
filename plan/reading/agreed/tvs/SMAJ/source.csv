@@ -2,116 +2,116 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,Littelfuse,-,-,-,-,1
 all,title,SMAJ Series Surface Mount - 400W TVS Diodes,-,-,-,-,1
 all,document,-,-,-,-,-,-
-all,revision,?,-,-,-,-,1
+all,revision,-,-,-,-,-,1
 all,date,11/20/15,-,-,-,-,1
 all,address,https://datasheet.lcsc.com/datasheet/pdf/bf298e2c0542e0172af23908598fa548.pdf,-,-,-,-,-
 all,sha256,3f987f8fc0988aae0f14259b9d1953f26bdfe2525bbc4fc636477f6b221fc38a,-,-,-,-,-
 all,pages,6,-,-,-,-,-
 all,number,SMAJ12A,DO-214AC,-,reel 5000,-,2
-all,number,SMAJ24A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ24CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ58A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ5.0A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ5.0CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ6.0A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ6.0CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ6.5A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ6.5CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ7.0A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ7.0CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ7.5A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ7.5CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ8.0A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ8.0CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ8.5A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ8.5CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ9.0A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ9.0CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ10A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ10CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ11A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ11CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ12CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ13A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ13CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ14A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ14CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ15A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ15CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ16A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ16CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ17A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ17CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ18A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ18CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ20A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ20CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ22A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ22CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ26A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ26CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ28A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ28CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ30A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ30CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ33A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ33CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ36A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ36CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ40A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ40CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ43A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ43CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ45A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ45CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ48A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ48CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ51A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ51CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ54A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ54CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ58CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ60A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ60CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ64A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ64CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ70A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ70CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ75A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ75CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ78A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ78CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ85A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ85CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ90A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ90CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ100A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ100CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ110A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ110CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ120A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ120CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ130A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ130CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ150A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ150CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ160A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ160CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ170A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ170CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ180A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ180CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ200A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ200CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ220A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ220CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ250A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ250CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ300A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ300CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ350A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ350CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ400A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ400CA,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ440A,DO-214AC,-,reel 5000,?,2
-all,number,SMAJ440CA,DO-214AC,-,reel 5000,?,2
+all,number,SMAJ24A,DO-214AC,-,reel 5000,breakdown=26.70V..29.50V,2
+all,number,SMAJ24CA,DO-214AC,-,reel 5000,direction=both breakdown=26.70V..29.50V,2
+all,number,SMAJ58A,DO-214AC,-,reel 5000,breakdown=64.40V..71.20V,2
+all,number,SMAJ5.0A,DO-214AC,-,reel 5000,breakdown=6.40V..7.00V,2
+all,number,SMAJ5.0CA,DO-214AC,-,reel 5000,direction=both breakdown=6.40V..7.00V,2
+all,number,SMAJ6.0A,DO-214AC,-,reel 5000,breakdown=6.67V..7.37V,2
+all,number,SMAJ6.0CA,DO-214AC,-,reel 5000,direction=both breakdown=6.67V..7.37V,2
+all,number,SMAJ6.5A,DO-214AC,-,reel 5000,breakdown=7.22V..7.98V,2
+all,number,SMAJ6.5CA,DO-214AC,-,reel 5000,direction=both breakdown=7.22V..7.98V,2
+all,number,SMAJ7.0A,DO-214AC,-,reel 5000,breakdown=7.78V..8.60V,2
+all,number,SMAJ7.0CA,DO-214AC,-,reel 5000,direction=both breakdown=7.78V..8.60V,2
+all,number,SMAJ7.5A,DO-214AC,-,reel 5000,breakdown=8.33V..9.21V,2
+all,number,SMAJ7.5CA,DO-214AC,-,reel 5000,direction=both breakdown=8.33V..9.21V,2
+all,number,SMAJ8.0A,DO-214AC,-,reel 5000,breakdown=8.89V..9.83V,2
+all,number,SMAJ8.0CA,DO-214AC,-,reel 5000,direction=both breakdown=8.89V..9.83V,2
+all,number,SMAJ8.5A,DO-214AC,-,reel 5000,breakdown=9.44V..10.40V,2
+all,number,SMAJ8.5CA,DO-214AC,-,reel 5000,direction=both breakdown=9.44V..10.40V,2
+all,number,SMAJ9.0A,DO-214AC,-,reel 5000,breakdown=10.00V..11.10V,2
+all,number,SMAJ9.0CA,DO-214AC,-,reel 5000,direction=both breakdown=10.00V..11.10V,2
+all,number,SMAJ10A,DO-214AC,-,reel 5000,breakdown=11.10V..12.30V,2
+all,number,SMAJ10CA,DO-214AC,-,reel 5000,direction=both breakdown=11.10V..12.30V,2
+all,number,SMAJ11A,DO-214AC,-,reel 5000,breakdown=12.20V..13.50V,2
+all,number,SMAJ11CA,DO-214AC,-,reel 5000,direction=both breakdown=12.20V..13.50V,2
+all,number,SMAJ12CA,DO-214AC,-,reel 5000,direction=both,2
+all,number,SMAJ13A,DO-214AC,-,reel 5000,breakdown=14.40V..15.90V,2
+all,number,SMAJ13CA,DO-214AC,-,reel 5000,direction=both breakdown=14.40V..15.90V,2
+all,number,SMAJ14A,DO-214AC,-,reel 5000,breakdown=15.60V..17.20V,2
+all,number,SMAJ14CA,DO-214AC,-,reel 5000,direction=both breakdown=15.60V..17.20V,2
+all,number,SMAJ15A,DO-214AC,-,reel 5000,breakdown=16.70V..18.50V,2
+all,number,SMAJ15CA,DO-214AC,-,reel 5000,direction=both breakdown=16.70V..18.50V,2
+all,number,SMAJ16A,DO-214AC,-,reel 5000,breakdown=17.80V..19.70V,2
+all,number,SMAJ16CA,DO-214AC,-,reel 5000,direction=both breakdown=17.80V..19.70V,2
+all,number,SMAJ17A,DO-214AC,-,reel 5000,breakdown=18.90V..20.90V,2
+all,number,SMAJ17CA,DO-214AC,-,reel 5000,direction=both breakdown=18.90V..20.90V,2
+all,number,SMAJ18A,DO-214AC,-,reel 5000,breakdown=20.00V..22.10V,2
+all,number,SMAJ18CA,DO-214AC,-,reel 5000,direction=both breakdown=20.00V..22.10V,2
+all,number,SMAJ20A,DO-214AC,-,reel 5000,breakdown=22.20V..24.50V,2
+all,number,SMAJ20CA,DO-214AC,-,reel 5000,direction=both breakdown=22.20V..24.50V,2
+all,number,SMAJ22A,DO-214AC,-,reel 5000,breakdown=24.40V..26.90V,2
+all,number,SMAJ22CA,DO-214AC,-,reel 5000,direction=both breakdown=24.40V..26.90V,2
+all,number,SMAJ26A,DO-214AC,-,reel 5000,breakdown=28.90V..31.90V,2
+all,number,SMAJ26CA,DO-214AC,-,reel 5000,direction=both breakdown=28.90V..31.90V,2
+all,number,SMAJ28A,DO-214AC,-,reel 5000,breakdown=31.10V..34.40V,2
+all,number,SMAJ28CA,DO-214AC,-,reel 5000,direction=both breakdown=31.10V..34.40V,2
+all,number,SMAJ30A,DO-214AC,-,reel 5000,breakdown=33.30V..36.80V,2
+all,number,SMAJ30CA,DO-214AC,-,reel 5000,direction=both breakdown=33.30V..36.80V,2
+all,number,SMAJ33A,DO-214AC,-,reel 5000,breakdown=36.70V..40.60V,2
+all,number,SMAJ33CA,DO-214AC,-,reel 5000,direction=both breakdown=36.70V..40.60V,2
+all,number,SMAJ36A,DO-214AC,-,reel 5000,breakdown=40.00V..44.20V,2
+all,number,SMAJ36CA,DO-214AC,-,reel 5000,direction=both breakdown=40.00V..44.20V,2
+all,number,SMAJ40A,DO-214AC,-,reel 5000,breakdown=44.40V..49.10V,2
+all,number,SMAJ40CA,DO-214AC,-,reel 5000,direction=both breakdown=44.40V..49.10V,2
+all,number,SMAJ43A,DO-214AC,-,reel 5000,breakdown=47.80V..52.80V,2
+all,number,SMAJ43CA,DO-214AC,-,reel 5000,direction=both breakdown=47.80V..52.80V,2
+all,number,SMAJ45A,DO-214AC,-,reel 5000,breakdown=50.00V..55.30V,2
+all,number,SMAJ45CA,DO-214AC,-,reel 5000,direction=both breakdown=50.00V..55.30V,2
+all,number,SMAJ48A,DO-214AC,-,reel 5000,breakdown=53.30V..58.90V,2
+all,number,SMAJ48CA,DO-214AC,-,reel 5000,direction=both breakdown=53.30V..58.90V,2
+all,number,SMAJ51A,DO-214AC,-,reel 5000,breakdown=56.70V..62.70V,2
+all,number,SMAJ51CA,DO-214AC,-,reel 5000,direction=both breakdown=56.70V..62.70V,2
+all,number,SMAJ54A,DO-214AC,-,reel 5000,breakdown=60.00V..66.30V,2
+all,number,SMAJ54CA,DO-214AC,-,reel 5000,direction=both breakdown=60.00V..66.30V,2
+all,number,SMAJ58CA,DO-214AC,-,reel 5000,direction=both breakdown=64.40V..71.20V,2
+all,number,SMAJ60A,DO-214AC,-,reel 5000,breakdown=66.70V..73.70V,2
+all,number,SMAJ60CA,DO-214AC,-,reel 5000,direction=both breakdown=66.70V..73.70V,2
+all,number,SMAJ64A,DO-214AC,-,reel 5000,breakdown=71.10V..78.60V,2
+all,number,SMAJ64CA,DO-214AC,-,reel 5000,direction=both breakdown=71.10V..78.60V,2
+all,number,SMAJ70A,DO-214AC,-,reel 5000,breakdown=77.80V..86.00V,2
+all,number,SMAJ70CA,DO-214AC,-,reel 5000,direction=both breakdown=77.80V..86.00V,2
+all,number,SMAJ75A,DO-214AC,-,reel 5000,breakdown=83.30V..92.10V,2
+all,number,SMAJ75CA,DO-214AC,-,reel 5000,direction=both breakdown=83.30V..92.10V,2
+all,number,SMAJ78A,DO-214AC,-,reel 5000,breakdown=86.70V..95.80V,2
+all,number,SMAJ78CA,DO-214AC,-,reel 5000,direction=both breakdown=86.70V..95.80V,2
+all,number,SMAJ85A,DO-214AC,-,reel 5000,breakdown=94.40V..104.00V,2
+all,number,SMAJ85CA,DO-214AC,-,reel 5000,direction=both breakdown=94.40V..104.00V,2
+all,number,SMAJ90A,DO-214AC,-,reel 5000,breakdown=100.00V..111.00V,2
+all,number,SMAJ90CA,DO-214AC,-,reel 5000,direction=both breakdown=100.00V..111.00V,2
+all,number,SMAJ100A,DO-214AC,-,reel 5000,breakdown=111.00V..123.00V,2
+all,number,SMAJ100CA,DO-214AC,-,reel 5000,direction=both breakdown=111.00V..123.00V,2
+all,number,SMAJ110A,DO-214AC,-,reel 5000,breakdown=122.00V..135.00V,2
+all,number,SMAJ110CA,DO-214AC,-,reel 5000,direction=both breakdown=122.00V..135.00V,2
+all,number,SMAJ120A,DO-214AC,-,reel 5000,breakdown=133.00V..147.00V,2
+all,number,SMAJ120CA,DO-214AC,-,reel 5000,direction=both breakdown=133.00V..147.00V,2
+all,number,SMAJ130A,DO-214AC,-,reel 5000,breakdown=144.00V..159.00V,2
+all,number,SMAJ130CA,DO-214AC,-,reel 5000,direction=both breakdown=144.00V..159.00V,2
+all,number,SMAJ150A,DO-214AC,-,reel 5000,breakdown=167.00V..185.00V,2
+all,number,SMAJ150CA,DO-214AC,-,reel 5000,direction=both breakdown=167.00V..185.00V,2
+all,number,SMAJ160A,DO-214AC,-,reel 5000,breakdown=178.00V..197.00V,2
+all,number,SMAJ160CA,DO-214AC,-,reel 5000,direction=both breakdown=178.00V..197.00V,2
+all,number,SMAJ170A,DO-214AC,-,reel 5000,breakdown=189.00V..209.00V,2
+all,number,SMAJ170CA,DO-214AC,-,reel 5000,direction=both breakdown=189.00V..209.00V,2
+all,number,SMAJ180A,DO-214AC,-,reel 5000,breakdown=201.00V..222.00V,2
+all,number,SMAJ180CA,DO-214AC,-,reel 5000,direction=both breakdown=201.00V..222.00V,2
+all,number,SMAJ200A,DO-214AC,-,reel 5000,breakdown=224.00V..247.00V,2
+all,number,SMAJ200CA,DO-214AC,-,reel 5000,direction=both breakdown=224.00V..247.00V,2
+all,number,SMAJ220A,DO-214AC,-,reel 5000,breakdown=246.00V..272.00V,2
+all,number,SMAJ220CA,DO-214AC,-,reel 5000,direction=both breakdown=246.00V..272.00V,2
+all,number,SMAJ250A,DO-214AC,-,reel 5000,breakdown=279.00V..309.00V,2
+all,number,SMAJ250CA,DO-214AC,-,reel 5000,direction=both breakdown=279.00V..309.00V,2
+all,number,SMAJ300A,DO-214AC,-,reel 5000,breakdown=335.00V..371.00V,2
+all,number,SMAJ300CA,DO-214AC,-,reel 5000,direction=both breakdown=335.00V..371.00V,2
+all,number,SMAJ350A,DO-214AC,-,reel 5000,breakdown=391.00V..432.00V,2
+all,number,SMAJ350CA,DO-214AC,-,reel 5000,direction=both breakdown=391.00V..432.00V,2
+all,number,SMAJ400A,DO-214AC,-,reel 5000,breakdown=447.00V..494.00V,2
+all,number,SMAJ400CA,DO-214AC,-,reel 5000,direction=both breakdown=447.00V..494.00V,2
+all,number,SMAJ440A,DO-214AC,-,reel 5000,breakdown=492.00V..543.00V,2
+all,number,SMAJ440CA,DO-214AC,-,reel 5000,direction=both breakdown=492.00V..543.00V,2

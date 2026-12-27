@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,peak-amps,,-,3A,1
+all,absolute,VM,-0.3V,40V,1
+all,absolute,IN2,-0.3V,6V,1
+all,absolute,IN1,-0.3V,6V,1
+all,absolute,ILIM,-0.3V,6V,1
+all,absolute,OUT1,-0.7V,-,1
+all,over-supply,OUT1,-,0.7V,1
+all,absolute,OUT2,-0.7V,-,1
+all,over-supply,OUT2,-,0.7V,1
+all,operating,VM,6V,36V,1
+all,theta-ja,,-,80C/W,1
+all,junction,,-40C,150C,1
+all,esd-hbm,,-,2kV,1

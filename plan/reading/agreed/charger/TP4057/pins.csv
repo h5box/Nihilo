@@ -1,0 +1,7 @@
+part,pad,name,kind
+all,1,CHRG,open-drain
+all,2,GND,ground
+all,3,BAT,power-out
+all,4,VCC,power-in
+all,5,STDBY,open-drain
+all,6,PROG,analog

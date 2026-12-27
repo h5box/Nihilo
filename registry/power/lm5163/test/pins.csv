@@ -1,0 +1,10 @@
+part,pad,name,kind
+Lm5163,1,GND,ground
+Lm5163,2,VIN,power-in
+Lm5163,3,EN_UVLO,input
+Lm5163,4,RON,analog
+Lm5163,5,FB,analog
+Lm5163,6,PGOOD,open-drain
+Lm5163,7,BST,analog
+Lm5163,8,SW,power-out
+Lm5163,EP,EP,ground

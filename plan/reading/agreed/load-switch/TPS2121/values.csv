@@ -1,9 +1,9 @@
 part,item,least,typical,most,condition,page
 all,switches,-,2x,-,-,1
-TPS2121RUXR,on_ohms,-,?,?,vin=5V..,7
+TPS2121RUXR,on_ohms,-,56mohm,100mohm,vin=5V..,7
 all,quiescent_current,-,300uA,400uA,vin=-,7
 all,shutdown_current,-,15uA,25uA,vin=-,7
-all,leakage,-,-,?,vin=-,7
+all,leakage,-,-,500uA,vin=..22V,7
 all,limit_current,-,-,-,-,-
 all,limit_constant,-,-,-,-,-
 TPS2121RUXR,limit_set,4.6A,5.2A,5.8A,rset=18.7kohm,8
@@ -40,12 +40,10 @@ all,theta_jc_bottom,-,-,-,-,-
 all,junction_most,-,-,-,-,-
 all,shutdown_temperature,-,160C,-,-,8
 all,shutdown_release,-,150C,-,-,8
-all,shutdown_hysteresis,-,?,-,-,14
+all,shutdown_hysteresis,-,10C,-,-,14
 all,counts_from,-,-,-,-,-
-TPS2121RUXR,on_ohms,-,?,?,vin=5V..22V,7
-TPS2120YFPR,on_ohms,-,?,?,vin=5V..,7
+TPS2120YFPR,on_ohms,-,62mohm,120mohm,vin=5V..,7
 TPS2120YFPR,limit_set,3A,3.5A,4A,rset=31.6kohm,8
 TPS2120YFPR,limit_set,2A,2.5A,3A,rset=46.4kohm,8
 TPS2120YFPR,limit_set,1A,1.5A,2A,rset=85kohm,8
 TPS2120YFPR,theta_jb,-,16.4C/W,-,-,7
-TPS2120YFPR,on_ohms,-,?,?,vin=5V..22V,7

@@ -1,0 +1,10 @@
+part,pad,name,kind
+Lmr16020,1,BOOT,analog
+Lmr16020,2,VIN,power-in
+Lmr16020,3,EN,input
+Lmr16020,4,RT_SYNC,analog
+Lmr16020,5,FB,analog
+Lmr16020,6,PGOOD,open-drain
+Lmr16020,7,GND,ground
+Lmr16020,8,SW,power-out
+Lmr16020,EP,EP,ground

@@ -1,0 +1,10 @@
+part,what,pin,low,high,page
+all,amps,,-,250mA,4
+all,absolute,VIN,-0.3V,14V,2
+all,absolute,VOUT,-,-,-
+all,operating,VIN,-,12V,4
+all,watts,,-,500mW,2
+all,theta-ja,,-,-,-
+all,junction,,-,-,-
+all,ambient,,-40C,85C,2
+all,esd-hbm,,-,-,-

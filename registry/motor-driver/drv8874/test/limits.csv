@@ -1,0 +1,31 @@
+# Texas Instruments, DRV8874, pages 4 and 5: read by two readers and compared line by line with those of the DRV8876, which differ in the heat alone
+part,what,pin,low,high,page
+Drv8874,absolute,VM,-0.3V,40V,4
+Drv8874,absolute,nSLEEP,-0.3V,5.75V,4
+Drv8874,absolute,EN/IN1,-0.3V,5.75V,4
+Drv8874,absolute,PH/IN2,-0.3V,5.75V,4
+Drv8874,absolute,IMODE,-0.3V,5.75V,4
+Drv8874,absolute,PMODE,-0.3V,5.75V,4
+Drv8874,absolute,nFAULT,-0.3V,5.75V,4
+Drv8874,absolute,OUT1,-0.9V,,4
+Drv8874,absolute,OUT2,-0.9V,,4
+Drv8874,absolute,IPROPI,-0.3V,5.75V,4
+Drv8874,absolute,VREF,-0.3V,5.75V,4
+Drv8874,absolute,CPL,-0.3V,,4
+Drv8874,operating,VM,4.5V,37V,4
+Drv8874,operating,nSLEEP,0V,5.5V,4
+Drv8874,operating,EN/IN1,0V,5.5V,4
+Drv8874,operating,PH/IN2,0V,5.5V,4
+Drv8874,operating,PMODE,0V,5.5V,4
+Drv8874,operating,nFAULT,0V,5.5V,4
+Drv8874,operating,VREF,0V,3.6V,4
+Drv8874,max,nFAULT,,5mA,4
+Drv8874,max,IPROPI,,3mA,4
+Drv8874,junction,,-40C,150C,4
+Drv8874,ambient,,-40C,125C,4
+Drv8874,esd-hbm,,,2000V,4
+Drv8874,over-supply,OUT1 OUT2,,0.9V,4
+Drv8874,over-supply,CPH VCP,,7V,4
+Drv8874,over-supply,CPL IPROPI,,0.3V,4
+Drv8874,theta-ja,,,36C/W,5
+Drv8874,peak-amps,,,6A,4

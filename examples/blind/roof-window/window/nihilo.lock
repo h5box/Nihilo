@@ -42,7 +42,7 @@ sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
 
 [packages."motor-driver/h-bridge"]
 version = "1.0.0"
-sha256 = "742110124978a8efcf1bae9608ba4ef21f877ef7046763b92ec8e45d84b9877e"
+sha256 = "a9d9b618ae52efc8d720f144052a0cd64c1108e985de16b656c8008f61cced1e"
 
 [packages."my/bench"]
 version = "1.0.0"

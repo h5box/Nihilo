@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,NanJing Top Power ASIC Corp.,-,-,-,-,1
+all,title,TP4057 (500mA Linear Li-Ion Battery Charger),-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,REV_2.2,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://www.toppwr.com/uploadfile/file/20240913/66e3cef054ad8.pdf,-,-,-,-,-
+all,sha256,a522dcacc37484970b0c08a3102ab76ad5798e69a29665e5ec7690edfe6a727f,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,TP4057,SOT-23-6L,-40C..85C,-,-,4
+all,number,TP4057-42-SOT236,SOT-23-6L,-40C..85C,-,-,4
+all,number,TP4057-42-SOT26-R,SOT-23-6,-40C..85C,-,-,3

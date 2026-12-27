@@ -1,0 +1,7 @@
+part,pad,name,kind
+Sn74lvc2g14,1,1A,input
+Sn74lvc2g14,2,GND,ground
+Sn74lvc2g14,3,2A,input
+Sn74lvc2g14,4,2Y,output
+Sn74lvc2g14,5,VCC,power-in
+Sn74lvc2g14,6,1Y,output

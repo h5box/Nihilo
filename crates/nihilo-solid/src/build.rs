@@ -59,7 +59,9 @@ pub fn build(spec: &SolidSpec) -> Result<Solid, Diag> {
 }
 
 fn from_file(spec: &SolidSpec, d: &Drawn) -> Result<Solid, Diag> {
-    let [feature] = &spec.features[..] else {
+    // Holes beside it are in the file already.
+    let own = |f: &&Feature| !matches!(f.work, Work::Cut { form: Form::Cylinder { .. } | Form::Turned { .. }, .. });
+    let [feature] = spec.features.iter().filter(own).collect::<Vec<_>>()[..] else {
         return Err(Diag::error("M003", format!("{} is more than what is in {}", spec.name, d.file))
             .about(&spec.name)
             .help("a solid from a file is taken as it is: do the rest in the program that drew it"));

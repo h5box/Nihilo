@@ -1,0 +1,152 @@
+// It comes on with its slope, carries its rated current, and is switched off.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/tps2553
+
+device Test {
+    net GND ground
+    net V11 5V
+    net O11
+    u11: Tps2553dbvr
+    u11.IN -- V11
+    u11.OUT -- O11
+    O11 -- c11: Cap(1uF, volts: 50V) -- GND
+    u11.GND -- GND
+    net L11
+    u11.ILIM -- L11 -- l11: Res(15kohm) -- GND
+    net ON11 3.3V
+    u11.EN -- ON11
+    net V21 5V
+    net O21
+    u21: Tps2552dbvr
+    u21.IN -- V21
+    u21.OUT -- O21
+    O21 -- c21: Cap(1uF, volts: 50V) -- GND
+    u21.GND -- GND
+    net L21
+    u21.ILIM -- L21 -- l21: Res(15kohm) -- GND
+    net ON21 3.3V
+    u21.EN -- ON21
+    net F21h
+    net F11h
+    net V11h 5V
+    net O11h
+    net L11h
+    net E11h
+    u11h: Tps2553dbvr
+    u11h.IN -- V11h
+    u11h.OUT -- O11h
+    u11h.EN -- E11h
+    O11h -- c11h: Cap(1uF, volts: 50V) -- GND
+    u11h.ILIM -- L11h
+    u11h.GND -- GND
+    V11h -- f11h: Res(10k) -- F11h -- u11h.FAULT
+    net V21h 5V
+    net O21h
+    net L21h
+    net E21h
+    u21h: Tps2552dbvr
+    u21h.IN -- V21h
+    u21h.OUT -- O21h
+    u21h.EN -- E21h
+    O21h -- c21h: Cap(1uF, volts: 50V) -- GND
+    u21h.ILIM -- L21h
+    u21h.GND -- GND
+    V21h -- f21h: Res(10k) -- F21h -- u21h.FAULT
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+        e11: BenchSupply
+        e11.P -- ON11
+        e11.N -- GND
+        s21: BenchSupply
+        s21.P -- V21
+        s21.N -- GND
+        a21: BenchLoad
+        a21.P -- O21
+        a21.N -- GND
+        e21: BenchSupply
+        e21.P -- ON21
+        e21.N -- GND
+        s11h: BenchSupply
+        s11h.P -- V11h
+        s11h.N -- GND
+        e11h: BenchSupply
+        e11h.P -- E11h
+        e11h.N -- GND
+        a11h: BenchLoad
+        a11h.P -- O11h
+        a11h.N -- GND
+        l11h: BenchOhms(210kohm)
+        l11h.A -- L11h
+        l11h.B -- GND
+        s21h: BenchSupply
+        s21h.P -- V21h
+        s21h.N -- GND
+        e21h: BenchSupply
+        e21h.P -- E21h
+        e21h.N -- GND
+        a21h: BenchLoad
+        a21h.P -- O21h
+        a21h.N -- GND
+        l21h: BenchOhms(210kohm)
+        l21h.A -- L21h
+        l21h.B -- GND
+    }
+    board { test-points none }
+}
+
+scenario switches for 35ms {
+    set s11.volts 5V
+    set e11.volts 0V
+    at 2ms set e11.volts 3.3V
+    expect volts O11 -10mV..500mV from 1ms to 2ms
+    expect volts O11 1.9V..3.1V from 2.51826923ms to 2.53942308ms
+    expect current s11 108uA..132.1uA from 7.26923077ms to 8.26923077ms
+    at 8.26923077ms set a11.amps 1.2A
+    expect volts O11 4.83688V..4.9095V from 10.2692308ms to 12.2692308ms
+    at 12.2692308ms set a11.amps 0A
+    at 14.2692308ms set e11.volts 0V
+    expect current s11 90nA..110.1nA from 32.2692308ms to 34.2692308ms
+    set s21.volts 5V
+    set e21.volts 3.3V
+    at 2ms set e21.volts 0V
+    expect volts O21 -10mV..500mV from 1ms to 2ms
+    expect volts O21 1.9V..3.1V from 2.51826923ms to 2.53942308ms
+    expect current s21 108uA..132.1uA from 7.26923077ms to 8.26923077ms
+    at 8.26923077ms set a21.amps 1.2A
+    expect volts O21 4.83688V..4.9095V from 10.2692308ms to 12.2692308ms
+    at 12.2692308ms set a21.amps 0A
+    at 14.2692308ms set e21.volts 3.3V
+    expect current s21 90nA..110.1nA from 32.2692308ms to 34.2692308ms
+}
+
+// Twice the smallest limit of the table is asked for: it holds the current, says so, and is well again.
+scenario holds for 40ms {
+    set s11h.volts 5V
+    set e11h.volts 3.3V
+    at 10ms set a11h.amps 260mA
+    expect current s11h 126.1mA..134mA from 12ms to 30ms
+    expect volts O11h ..0.5V from 12ms to 30ms
+    at 30ms set a11h.amps 0A
+    expect volts O11h 4.9V.. from 35ms
+    expect volts F11h 4.75V.. from 5ms to 16.75ms
+    expect volts F11h ..0.4V from 20.25ms to 30ms
+    expect volts F11h 4.75V.. from 35ms
+    set s21h.volts 5V
+    set e21h.volts 0V
+    at 10ms set a21h.amps 260mA
+    expect current s21h 126.1mA..134mA from 12ms to 30ms
+    expect volts O21h ..0.5V from 12ms to 30ms
+    at 30ms set a21h.amps 0A
+    expect volts O21h 4.9V.. from 35ms
+    expect volts F21h 4.75V.. from 5ms to 16.75ms
+    expect volts F21h ..0.4V from 20.25ms to 30ms
+    expect volts F21h 4.75V.. from 35ms
+}

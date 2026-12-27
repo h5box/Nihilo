@@ -1,0 +1,78 @@
+package "1.0.0"
+brief "1.24 V to 6 V, 20 mA, shunt, SOT-23; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVS139Z, revision Z, JUNE
+// 2024.
+part Tlv431bidbzr {
+    class regulator
+    brief "TLV431BIDBZR, 1.24 V to 6 V, 20 mA, shunt, SOT-23"
+    pin 1 REF analog required
+    pin 2 CATHODE analog absolute ..7V required
+    pin 3 ANODE analog required
+    stimulus volts 1.24V 1.234V..1.246V "at REF"
+    assumes "The resistor in front must leave it 100 uA at full load: with less it does not regulate."
+    assumes "Left out: that some capacitors beside it make it oscillate."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How it begins to draw current, from four fifths of its voltage on, and its bandwidth, 1 MHz, are estimates."
+    model {
+        npn pass CATHODE BASE FOOT is 1e-14A bf 200
+        supply reference IDEAL ANODE volts volts ohms 1ohm
+        supply shift IDEAL NEEDED volts 4.262mV ohms 1ohm
+        sense error REF NEEDED BASE ANODE CATHODE ANODE gain 156.7 gbw 7.84kHz ohms 100ohm low 0V high 97.3mV
+        resistor foot FOOT ANODE ohms 13.3ohm
+        nmos knee CATHODE REF ANODE vto 992mV kp 0.00179 body_is 1e-14
+        diode reverse ANODE CATHODE is 1e-14A rs 1ohm
+        load bias REF ANODE amps 100nA volts_min 1V
+    }
+    rating { watts 0.6W; amps 20mA; theta-ja 206C/W; junction ..150C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TLV431BIDBZR"; lcsc "C398375"
+        cpl 180deg guessed
+        price 0.4819USD; price 0.3738USD from 10; price 0.3262USD from 30
+        price 0.2689USD from 100; price 0.2426USD from 500; price 0.2279USD from 1000
+        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv431.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}
+
+part Tlv431aidbzr {
+    class regulator
+    brief "TLV431AIDBZR, 1.24 V to 6 V, 20 mA, shunt, SOT-23"
+    pin 1 REF analog required
+    pin 2 CATHODE analog absolute ..7V required
+    pin 3 ANODE analog required
+    stimulus volts 1.24V 1.228V..1.252V "at REF"
+    assumes "The resistor in front must leave it 80 uA at full load: with less it does not regulate."
+    assumes "Left out: that some capacitors beside it make it oscillate."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How it begins to draw current, from four fifths of its voltage on, and its bandwidth, 1 MHz, are estimates."
+    model {
+        npn pass CATHODE BASE FOOT is 1e-14A bf 200
+        supply reference IDEAL ANODE volts volts ohms 1ohm
+        supply shift IDEAL NEEDED volts 3.613mV ohms 1ohm
+        sense error REF NEEDED BASE ANODE CATHODE ANODE gain 182.6 gbw 7.3kHz ohms 100ohm low 0V high 97.3mV
+        resistor foot FOOT ANODE ohms 13.3ohm
+        nmos knee CATHODE REF ANODE vto 992mV kp 0.00179 body_is 1e-14
+        diode reverse ANODE CATHODE is 1e-14A rs 1ohm
+        load bias REF ANODE amps 150nA volts_min 1V
+    }
+    rating { watts 0.6W; amps 20mA; theta-ja 206C/W; junction ..150C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TLV431AIDBZR"; lcsc "C56765"
+        cpl 180deg guessed
+        price 0.1259USD; price 0.0977USD from 50; price 0.0836USD from 150
+        price 0.073USD from 500; price 0.0681USD from 3000; price 0.0638USD from 6000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tlv431.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}

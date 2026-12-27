@@ -494,8 +494,67 @@ fn tables_become_packages() {
         Ok(()) => Vec::new(),
         Err(why) => vec![format!("{} {:?}\n    {}", t.package, t.wrong, why.join("\n    "))],
     }));
+    // A resistor sets the frequency: that of the table, half as much again with two thirds of it, and where it sets how long the
+    // high side is closed, six tenths at six tenths of the output.
+    for (package, ohms, upper, hertz) in [
+        ("power/pace2", 1.0, 1.0, 500e3),
+        ("power/pace2", 1.5, 1.0, 750e3),
+        ("power/ron1", 1.0, 1.0, 400e3),
+        ("power/ron1", 1.5, 1.0, 600e3),
+        ("power/ron1", 1.0, 0.6, 240e3),
+    ] {
+        let dir = made.join("paces");
+        wrong.extend(paces(&made.join(package).join(TESTS), &dir, &registry, (ohms, upper), hertz).err());
+    }
     std::fs::remove_dir_all(&made).unwrap();
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The bench of a step-down converter with another resistor for its frequency, `ohms` times smaller, and with `volts` times its
+/// output: whether that is what comes, counted at its switches. Only `exact` has pulses there.
+fn paces(bench: &Path, dir: &Path, registry: &Registry, (ohms, volts): (f64, f64), hertz: f64) -> Result<(), String> {
+    let text = std::fs::read_to_string(bench.join("main.nhl")).unwrap();
+    let number = |line: &str| line.split_once("BenchOhms(").unwrap().1.split_once("kohm").unwrap().0.parse::<f64>().unwrap();
+    let mut lines = Vec::new();
+    for line in text.lines() {
+        let word = line.trim_start();
+        if word.starts_with("r_11: ") {
+            lines.push(format!("r_11: BenchOhms({}kohm)", number(line) / ohms));
+        } else if word.starts_with("u_11: ") {
+            // 10 kohm to ground are the other half of the divider.
+            lines.push(format!("u_11: BenchOhms({}kohm)", (number(line) + 10.0) * volts - 10.0));
+        } else if word.starts_with("expect ") {
+            lines.extend((volts == 1.0).then(|| line.to_string()));
+        } else {
+            lines.push(line.to_string());
+        }
+    }
+    // The second look at the current is that at nine tenths of the load.
+    let nine = text.lines().filter(|l| l.trim_start().starts_with("expect current s11")).nth(1).unwrap();
+    let when = &nine[nine.find(" from ").unwrap()..];
+    let text = lines.join("\n").replacen("harness {", "harness {\ncount: Counter\ncount.IN -- X11\ncount.GND -- GND", 1);
+    let text = text.replacen("\ndevice ", "\nuse a/counter\ndevice ", 1).replacen(
+        "ms {\n",
+        &format!("ms {{\nexpect frequency X11 {}Hz..{}Hz{when}\n", 0.93 * hertz, 1.07 * hertz),
+        1,
+    );
+    let _ = std::fs::remove_dir_all(dir);
+    std::fs::create_dir_all(dir.join("packages/a/counter")).unwrap();
+    std::fs::copy(bench.join("nihilo.toml"), dir.join("nihilo.toml")).unwrap();
+    std::fs::write(dir.join("main.nhl"), text).unwrap();
+    let counter = "package \"1.0.0\"\npart Counter { class harness; pin 1 IN input vih 2V vil 1V; pin 2 GND ground }\n";
+    std::fs::write(dir.join("packages/a/counter/package.nhl"), counter).unwrap();
+    let mut project = Project::load(dir).unwrap();
+    project.registry = registry.clone();
+    project.registry.add_dir(&dir.join("packages"));
+    let compiled = compile(&project);
+    let Some(d) = compiled.design else { return Err(compiled.diags.0.iter().map(shown).collect::<Vec<_>>().join("\n")) };
+    let image = build_with(&project, &d, &[]).unwrap();
+    let sc = &d.scenarios[0];
+    let start = SessionOptions { fidelity: Fidelity::Exact, nodes: sc.nodes, chain: sc.chain };
+    let run = Session::start(&image, &d, &start).and_then(|mut s| run_scenario(&mut s, &d, sc, &RunOptions::default())).unwrap();
+    let found: Vec<String> = findings(&d, &[run]).0.iter().filter(|x| x.is_error()).map(shown).collect();
+    if found.is_empty() { Ok(()) } else { Err(format!("{}, {ohms}, {volts}: {}", bench.display(), found.join("\n"))) }
 }
 
 /// The dot that whoever solders goes by lies beside pad 1, or beside the cathode.
@@ -517,6 +576,16 @@ fn marks(def: &PartDef) -> Vec<String> {
     }
     out
 }
+
+/// Inputs that bear more than three times what they work at, because the chip opens its switch above that: part, pin, and where the
+/// document has the two numbers and the threshold between them.
+const LETS_GO: &[(&str, &str, &str)] = &[
+    ("Bq21040", "VIN", "TI SLUSCE2D, pages 3 to 5: 30 V, 6.45 V, lets go at 6.65 V"),
+    ("Bq24072", "IN", "TI SLUS810N, pages 10 and 12: 28 V, 6.4 V, lets go at 6.6 V"),
+    ("Bq24073", "IN", "as above"),
+    ("Bq24075", "IN", "as above"),
+    ("Bq25185", "IN", "TI SLUSF65B, pages 5 and 6: 25 V, 5.5 V, lets go at 18.5 V"),
+];
 
 /// What limits cannot be, whatever the document says: found without a second reader, and the only
 /// guard of a number that the package has derived itself.
@@ -558,9 +627,10 @@ fn impossible(d: &PartDef) -> Vec<String> {
         {
             out.push(format!("{} works at a voltage that destroys it", p.name));
         }
-        // No maker leaves that much between the supply he recommends and the one that destroys.
+        // No maker leaves that much between the supply he recommends and the one that destroys, but for a chip that lets go of too much.
         if let (PinKind::PowerIn, Some(operating), Some(absolute)) = (p.kind, p.operating, p.absolute)
             && absolute.max.is_finite()
+            && !LETS_GO.iter().any(|(part, pin, _)| *part == d.name && *pin == p.name)
             // A lower supply works up to ground.
             && operating.max > 0.0
             && absolute.max > 3.0 * operating.max
@@ -911,6 +981,7 @@ const NO_FLOOR: &[(&str, &str, &[&str], &str)] = &[
     ("gate-driver/half-bridge", "Eg2134", &["HO1", "HO2", "HO3"], "the lowest is VS - 0.3 V, as above"),
     ("gate-driver/half-bridge", "Ucc27211a", &["HO"], "the lowest is counted from HS, as above"),
     ("motor-driver/h-bridge", "Drv8876", &["VCP", "CPH"], "the lowest is VM - 0.3 V, and no word counts down from a supply"),
+    ("motor-driver/drv8874", "Drv8874", &["VCP", "CPH"], "page 4: as above"),
     ("imu/icm45686", "Icm45686", &["INT1/INT", "RESV/AUX1_SDO"], "page 26 does not name the pins"),
 ];
 

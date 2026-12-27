@@ -1,0 +1,21 @@
+# Texas Instruments, SNVS477C, revision C, JANUARY 2016
+part,what,pin,low,high,page
+Lm5109b,operating,VDD,8V,14V,4
+Lm5109b,absolute,VDD,-0.3V,18V,4
+Lm5109b,absolute,HI,-0.3V,,4
+Lm5109b,over-supply,HI,,0.3V,4
+Lm5109b,absolute,LI,-0.3V,,4
+Lm5109b,over-supply,LI,,0.3V,4
+Lm5109b,absolute,LO,-0.3V,,4
+Lm5109b,over-supply,LO,,0.3V,4
+Lm5109b,absolute,HS,-5V,90V,4
+Lm5109b,operating,HS,-1V,90V,4
+Lm5109b,absolute,HO,,,-
+Lm5109b,over-supply,HO,,0.3V,4
+Lm5109b,absolute,HB,,108V,4
+Lm5109b,over-supply,HB,,18V,4
+Lm5109b,watts,,,,-
+Lm5109b,theta-ja,,,117.6C/W,5
+Lm5109b,junction,,-40C,125C,4
+Lm5109b,ambient,,-40C,125C,18
+Lm5109b,esd-hbm,,,1500V,4

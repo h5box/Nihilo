@@ -6,7 +6,7 @@ Tps61022,absolute,FB,-0.3V,7V,4
 Tps61022,absolute,EN,-0.3V,7V,4
 Tps61022,absolute,MODE,-0.3V,7V,4
 Tps61022,absolute,VIN,-0.3V,7V,4
-Tps61022,operating,VIN,0.5V,5.5V,4
+Tps61022,operating,VIN,0.5V,4.8V,4
 Tps61022,theta-ja,,,108.2C/W,4
 Tps61022,junction,,-40C,125C,4
 Tps61022,ambient,,-40C,125C,24

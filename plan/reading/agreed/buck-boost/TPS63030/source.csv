@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TPS6303x High Efficiency Single Inductor Buck-Boost Converter With 1-A Switches,-,-,-,-,1
+all,document,SLVS696D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,APRIL 2020,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps63030.pdf,-,-,-,-,-
+all,sha256,7332b6b39605281419571ff4564e6bda5217dbaa2458b77b130bb81956d20a54,-,-,-,-,-
+all,pages,27,-,-,-,-,-
+all,number,TPS63030DSKR,VSON-10,-40C..125C,reel 3000,-,19
+all,number,TPS63031DSKR,VSON-10,-40C..125C,reel 3000,output_voltage=3.3V,19
+all,number,TPS63030DSKT,VSON-10,-40C..125C,reel 250,-,19
+all,number,TPS63031DSKT,VSON-10,-40C..125C,reel 250,output_voltage=3.3V,19

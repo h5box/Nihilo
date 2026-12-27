@@ -1114,7 +1114,8 @@ An inverter (`inverts` `Y: A`) turns low into high, and a second one turns it ba
 the same supply and nothing but inputs hangs on that net: a pin of a controller, a resistor or a plug there could pull it down.
 A line that a button lets rise counts as high as well, if resistors to the supply of the inverter hold it there at the `vih` of the input or above
 and nothing else has a say on it.
-A load switch (`open-while-low`) and a relay (`contacts`) are open while their input is low or their coil has no voltage.
+A load switch (`open-while-low`, or `open-while-high` where its input counts the other way round) and a relay (`contacts`) are open while
+their input is low, or high, or their coil has no voltage.
 
 A pin gives no more than its absolute maximum, and an `output` or `bidir` no more than 1.1 times the highest voltage of its
 `operating`. A switching regulator with its coil keeps the net that it feeds at 1.1 times what the
@@ -1219,8 +1220,8 @@ No way through ordinary parts leads to the net after the press, but a small one 
   to ground, unless the package of the chip that drives both says `keeps-apart`, or loads that ask
   for more than the `limit` of its regulator, or than the `amps` of its rating where it has no `limit`. The stop is then
   looked at a second time without that supply, and the help says which it is;
-- a chip with an input that the button lets go of, where its package has neither `open-while-low` nor `low-while-low` for what that input
-  does, and a part without a supply through which its program lets what it likes, such as the transistor of a coupler;
+- a chip with an input that the button lets go of, where its package has none of `open-while-low`, `open-while-high` and `low-while-low` for what
+  that input does, and a part without a supply through which its program lets what it likes, such as the transistor of a coupler;
 - a way through ordinary parts of which only the bounds say that so much gets through. They count a pin, a transistor and a diode as
   firm whatever hangs behind them. Where at most some dozen parts have a say, the circuit is solved as it is for every place of its
   contacts, pins and supplies, each on or off, with the resistance that the package of a chip gives for its outputs. If the net stays
@@ -2037,7 +2038,7 @@ Whether the track passes the part before it reaches the chip is not checked.
 
 ### F033 - The diode behind a switch stands far from it
 
-A note. When a chip in the supply opens (`param open-while-low` in its package), the current of a cable or a motor behind it flows on, through a
+A note. When a chip in the supply opens (`param open-while-low` or `open-while-high` in its package), the current of a cable or a motor behind it flows on, through a
 diode from ground to the output, and the copper between the two kicks as the cable does: about 1 nH for each millimetre, 1 V for each when
 1 A stops within a nanosecond and 10 mV within a tenth of a microsecond. The output of the chip is pulled below ground by that much more than by the diode
 itself, and few of them bear more than 0.3 V. Makers ask for the diode close to the pin and give no number: 10 mm are an estimate. Where an area
@@ -2228,9 +2229,6 @@ As a warning too, the thread is in a solid of TPU, which is rubber: the screws p
 A thread is where a hole is narrower than the screw and as wide as its core at least: 3.3 mm for M4. In a nut or an insert that
 means the bore of the solid that stands for it.
 
-With `into` the program goes from the beginning of each thread outwards, no farther than the screw is long, to where most of the ring below the head has
-material behind it. Threads that have a screw are left out. It is an error if so many are not found as there are, or as `only` says.
-
 ### M011 - Nothing holds a part
 
 At the end of an `assembly` a part can leave the way it came: no screw goes through it and nothing stands before it. Add `screws`, or say that it is
@@ -2270,7 +2268,10 @@ error if it cannot be read, has a gap or an edge at which more than two triangle
 smaller than 2 mm or larger than 2 m, which says that the unit is wrong. The place of the first gap stands beside it. Whatever drew the file can
 usually close and turn it; in a program for meshes it is called "make manifold" or "repair".
 
-What is in a file is taken as it is: holes, roundings and loads on it are refused, and so is a STEP file of free forms that this reader does not
+`hole feet 3.4mm from back z at ..` beside `file` names a hole that the file has. If there is material in it, or no wall around it, that is an error as well: `at`
+is where the hole begins, in the axes of the file.
+
+What is in a file is taken as it is: other holes, roundings and loads on it are refused, and so is a STEP file of free forms that this reader does not
 finish, for which STL is the way. A solid of triangles is not written as STEP. As a note: seams of the file were closed.
 
 ### M017 - Something sticks out of the skin
@@ -2308,6 +2309,12 @@ A note. `limits` and the report speak of the device as it is delivered. With `pu
 `assembly`, size and weight are those of the whole. Without it the size is that of the device alone, and the weight is that of the device and of
 all assemblies: a solid that stands for the board or for a part of it, `solid Board { bought "the assembled board" 10g }`, counts twice.
 If the assembly is a thing of its own, nothing has to be done.
+
+### M020 - Words that a table does not have
+
+`nihilo solids --words words.zh.csv` writes the page of the steps in another language as well, `steps.zh.html`. The table has three fields in each line, a sentence or a name in English,
+what it is in that language, and the first step that says it, which may be left out; `build/solids/words.csv` has all that this device needs, with what is translated already. A warning counts what has no translation and stays English on that page.
+An error: a line has too few or too many fields, or a translation leaves out something in braces, such as `{n}`, where a number or a name is put.
 
 ### P001 - Too hot
 
@@ -2724,6 +2731,8 @@ has what was expected and what was seen.
 plays a scenario again and again, so it meets the device and the parts of the harness in any phase of what they do,
 where `nihilo sim` always meets them in the same. The seconds in a promise count from there. A scenario has to hold
 from any phase: one that only does if a neighbour happens to be silent has to say what makes it silent.
+A device of other pieces (`tolerance`, and stimuli that say `differs`) is another device and none to which something happens: for it each
+scenario begins as `nihilo sim` plays it, before anything has a charge.
 
 Where many pieces differ at once, the help names those that are enough for it, unless it takes
 more than three. Times that the firmware counts are as wrong as the oscillator of its chip, for

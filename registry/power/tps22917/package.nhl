@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "5.5 V, 2 A, 80 mohm, SOT-23-6"
+
+use model/ldo
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSDW8B, revision B,
+// SEPTEMBER 2017 - REVISED DECEMBER 2021.
+part Tps22917 {
+    class other
+    brief "TPS22917DBVR, 5.5 V, 2 A, 80 mohm, SOT-23-6"
+    pin 1 VIN power-in operating 1V..5.5V absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 ON input vih 1V vil 350mV absolute -0.3V..6V
+    pin 4 CT analog optional
+    pin 5 QOD analog absolute -0.3V..6V optional
+    pin 6 VOUT power-out operating 0V..5.5V absolute -0.3V..6V
+    param open-while-low text "VIN VOUT: ON"
+    need decoupling VIN 1uF within 4mm
+    assumes "Left out: that it has 220 mohm at 1 V and 170 mohm at 1.2 V and 120 mohm at 1.8 V and 90 mohm at 3.6 V instead of 80 mohm."
+    assumes "Left out: that it waits 100 us before its output rises."
+    assumes "It has no current limit: here a short gets twenty times its rating, and S003 says so."
+    assumes "Left out: what happens at CT."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    model {
+        ldo pass VIN VOUT GND ON volts 6.6V dropout_ohms 80mohm limit 40A iq 490nA en_volts 675mV out_ohms 0.1mohm line 0 soft_start 90.7us
+        resistor en_pull ON GND ohms 750kohm
+        switch discharge QOD GND ron 150ohm roff 1Gohm
+        load self VIN GND amps 10nA volts_min 0.8V
+    }
+    behavior "model/ldo/discharge.c" { symbol ldo_discharge; supply VIN on 0.9V off 0.8V }
+    rating { watts 0.54W; amps 2A; peak-amps 2.5A; theta-ja 183C/W; theta-jb 34C/W; junction ..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS22917DBVR"; lcsc "C2681320"
+        cpl 180deg guessed
+        price 0.3705USD; price 0.2823USD from 50; price 0.2394USD from 150
+        price 0.2008USD from 500; price 0.1903USD from 3000; price 0.184USD from 6000
+        as-of "2026-11-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps22917.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

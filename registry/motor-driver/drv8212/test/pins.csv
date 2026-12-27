@@ -1,0 +1,10 @@
+part,pad,name,kind
+Drv8212,1,VM,power-in
+Drv8212,2,OUT1,passive
+Drv8212,3,OUT2,passive
+Drv8212,4,GND,ground
+Drv8212,5,IN2_EN,input
+Drv8212,6,IN1_PH,input
+Drv8212,7,MODE,input
+Drv8212,8,VCC,power-in
+Drv8212,EP,EP,ground

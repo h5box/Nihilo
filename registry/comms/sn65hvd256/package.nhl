@@ -1,0 +1,156 @@
+package "1.0.0"
+brief "CAN up to 1 Mbit/s, 4.5 V to 5.5 V, SOIC-8; and 2 more"
+
+use comms/can
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLLSEA2D, revision D,
+// DECEMBER 2011-REVISED MAY 2015.
+part Sn65hvd255dr {
+    class logic
+    brief "SN65HVD255DR, CAN up to 1 Mbit/s, 4.5 V to 5.5 V, SOIC-8"
+    pin 1 TXD input supply VCC vih 2V vil 800mV pull 27.5kohm absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 VCC power-in draws 85mA operating 4.5V..5.5V absolute -0.3V..6.1V
+    pin 4 RXD output supply VCC drive 100ohm max 2mA absolute -0.3V..6V
+    pin 5 NC no-connect
+    pin 6 CANL analog absolute -27V..40V max 70mA capacitance 25pF required
+    pin 7 CANH analog absolute -27V..40V max 70mA capacitance 25pF required
+    pin 8 S input supply VCC vih 2V vil 800mV pull 27.5kohm absolute -0.3V..6V
+    param send time 45ns
+    param receive time 70ns
+    param timeout time 2.44ms
+    param turn time 10us
+    param amps_off current 5uA
+    param amps_standby current 2.5mA
+    param amps_silent current 2.5mA
+    param amps_normal current 10mA
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    need decoupling VCC 100nF within 5mm
+    assumes "Left out: the current of the bits while frames pass, and that it is woken by the bus."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it takes 10 us to change its mode, and that it draws 5 uA while it is off, are estimates."
+    assumes "The resistance of RXD, 100 ohm, is an estimate."
+    model {
+        switch dominant_h VCC CANH ron 36.7ohm
+        switch dominant_l CANL GND ron 36.7ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m GND ron 10kohm
+        resistor in_h m CANH ohms 22.5kohm
+        resistor in_l m CANL ohms 22.5kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 4.13V off 3.98V }
+    rating { watts 1.1W; theta-ja 107.5C/W; theta-jb 48.9C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2500V; esd-bus 8000V }
+    source {
+        maker "Texas Instruments"; mpn "SN65HVD255DR"; lcsc "C132552"
+        cpl 270deg guessed
+        price 2.6242USD; price 2.2309USD from 10; price 1.985USD from 30
+        price 1.7326USD from 100; price 1.6178USD from 500; price 1.5687USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/sn65hvd256.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}
+
+part Sn65hvd256dr {
+    class logic
+    brief "SN65HVD256DR, CAN up to 1 Mbit/s, 4.5 V to 5.5 V, SOIC-8"
+    pin 1 TXD input supply VCC vih 2V vil 800mV pull 27.5kohm absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 VCC power-in draws 85mA operating 4.5V..5.5V absolute -0.3V..6.1V
+    pin 4 RXD output supply VRXD drive 100ohm max 2mA absolute -0.3V..6V over-supply 0.3V
+    pin 6 CANL analog absolute -27V..40V max 70mA capacitance 25pF required
+    pin 7 CANH analog absolute -27V..40V max 70mA capacitance 25pF required
+    pin 8 S input supply VCC vih 2V vil 800mV pull 27.5kohm absolute -0.3V..6V
+    pin 5 VRXD power-in draws 500uA operating 2.8V..5.5V absolute -0.3V..6V over-supply 0.3V
+    param send time 45ns
+    param receive time 70ns
+    param timeout time 2.44ms
+    param turn time 10us
+    param amps_off current 5uA
+    param amps_standby current 2.5mA
+    param amps_silent current 2.5mA
+    param amps_normal current 10mA
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    need decoupling VCC 100nF within 5mm
+    need decoupling VRXD 100nF within 5mm
+    assumes "Left out: the current of the bits while frames pass, and that it is woken by the bus."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it takes 10 us to change its mode, and that it draws 5 uA while it is off, are estimates."
+    assumes "The resistance of RXD, 100 ohm, is an estimate."
+    model {
+        switch dominant_h VCC CANH ron 36.7ohm
+        switch dominant_l CANL GND ron 36.7ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m GND ron 10kohm
+        resistor in_h m CANH ohms 22.5kohm
+        resistor in_l m CANL ohms 22.5kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 4.13V off 3.98V }
+    rating { watts 1.1W; theta-ja 107.5C/W; theta-jb 48.9C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2500V; esd-bus 8000V }
+    source {
+        maker "Texas Instruments"; mpn "SN65HVD256DR"; lcsc "C132551"
+        cpl 270deg guessed
+        price 4.0044USD; price 3.393USD from 10; price 3.0307USD from 30
+        price 2.6636USD from 100; price 2.4931USD from 500; price 2.4177USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/sn65hvd256.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}
+
+part Sn65hvd257dr {
+    class logic
+    brief "SN65HVD257DR, CAN up to 1 Mbit/s, 4.5 V to 5.5 V, SOIC-8"
+    pin 1 TXD input supply VCC vih 2V vil 800mV pull 27.5kohm absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 VCC power-in draws 85mA operating 4.5V..5.5V absolute -0.3V..6.1V
+    pin 4 RXD output supply VCC drive 100ohm max 2mA absolute -0.3V..6V
+    pin 6 CANL analog absolute -27V..40V max 70mA capacitance 25pF required
+    pin 7 CANH analog absolute -27V..40V max 70mA capacitance 25pF required
+    pin 8 S input supply VCC vih 2V vil 800mV pull 27.5kohm absolute -0.3V..6V
+    pin 5 FAULT open-drain optional
+    param send time 45ns
+    param receive time 70ns
+    param timeout time 2.44ms
+    param turn time 10us
+    param amps_off current 5uA
+    param amps_standby current 2.5mA
+    param amps_silent current 2.5mA
+    param amps_normal current 10mA
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    need decoupling VCC 100nF within 5mm
+    assumes "Left out: what happens at FAULT."
+    assumes "Left out: the current of the bits while frames pass, and that it is woken by the bus."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it takes 10 us to change its mode, and that it draws 5 uA while it is off, are estimates."
+    assumes "The resistance of RXD, 100 ohm, is an estimate."
+    model {
+        switch dominant_h VCC CANH ron 36.7ohm
+        switch dominant_l CANL GND ron 36.7ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m GND ron 10kohm
+        resistor in_h m CANH ohms 22.5kohm
+        resistor in_l m CANL ohms 22.5kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 4.13V off 3.98V }
+    rating { watts 1.1W; theta-ja 107.5C/W; theta-jb 48.9C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2500V; esd-bus 8000V }
+    source {
+        maker "Texas Instruments"; mpn "SN65HVD257DR"
+        datasheet "https://www.ti.com/lit/ds/symlink/sn65hvd256.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

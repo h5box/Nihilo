@@ -100,6 +100,14 @@ impl Proof {
             if d.def(f.part).stimuli.iter().any(|s| s.name == CONNECTED) {
                 rest.push((f.part, CONNECTED.into(), if moves.contains(&f.part) { plugged(sc) } else { untouched(d, f.part, CONNECTED) }));
             }
+            // As one that tries a wrong charger has.
+            if let Some(knob) = &f.knob {
+                rest.push((
+                    f.part,
+                    knob.clone(),
+                    if moves.contains(&f.part) { at_start(d, sc, f.part, knob) } else { untouched(d, f.part, knob) },
+                ));
+            }
         }
         for list in [&mut rest, &mut before] {
             list.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
@@ -548,6 +556,7 @@ fn fits(mut heard: &str, wanted: &[Piece], share: f64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::redteam::device::Surface;
 
     #[test]
     fn numbers_may_differ() {
@@ -564,6 +573,26 @@ mod tests {
         assert!(says("sentinel 0.1.0", "sentinel 0.1.0", NUMBERS));
         assert!(says("grüße 5", "e 5", 0.0));
         assert!(!says("", "x", 1.0));
+    }
+
+    /// Somebody has plugged in the charger of another device. The next scenario finds the usual one, and so does this one when it begins again.
+    #[test]
+    fn the_usual_charger_is_there_again() {
+        let mut p = nihilo_lang::Project::detached();
+        let device = "use passive\nuse world/adapter\nuse world/bench-supply\ndevice X {\n net V 5V\n net C 5V\n net GND ground\n \
+             V -- r: Res(10k) -- GND\n C -- q: Res(10k) -- GND\n \
+             harness { psu: BenchSupply; psu.P -- V; psu.N -- GND; charger: Adapter(5V); charger.P -- C; charger.N -- GND }\n}\n\
+             scenario wrong for 1ms { at 0.5ms set charger.level 19V; expect volts V 4V..6V }\nscenario usual for 1ms { expect volts C 4V..6V }\n";
+        p.overlay.insert(p.manifest.device.hardware.clone(), device.into());
+        let c = nihilo_lang::compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let mut feeds = Surface::of(&d).feeds;
+        feeds.iter_mut().filter(|f| f.name == "charger").for_each(|f| f.goes.push("wrong".into()));
+        for sc in &d.scenarios {
+            let p = Proof::new(&d, sc, &feeds);
+            let level: Vec<f64> = p.rest.iter().filter(|(_, name, _)| name == "level").map(|(.., v)| *v).collect();
+            assert_eq!(level, [5.0], "{}", sc.name);
+        }
     }
 
     #[test]
