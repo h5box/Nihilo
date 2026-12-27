@@ -1,0 +1,8 @@
+- Authentic Omron catalog excerpt served by RS (Cat. No. A162-E1-03, print code 1106-3M (1006) (C) on page 4; PDFium/viewer shows 7 pages with Safety Precautions appended on pages 5-7, though file(1) reports 5 pages). No explicit Rev. or publication date field is printed (survey note on page 1 cites October 2006).
+- Ordering table (page 1) lists 8 OPNs; only B3U-1000P is in source.csv because the other 7 use distinct cases/footprints (ground terminal B3U-1100*, locating boss *-B, and/or side-actuated B3U-3000*).
+- ambient is -25C..70C at 60% humidity (with no icing or condensation); packing is reel 3500 (3,500 pcs embossed taping, pages 1 and 3).
+- pins.csv uses A and B (passive) since no terminal numbers or letters are drawn. SPST-NO is entered as poles=1, positions=2 (released/pressed).
+- Switching capacity is 1 to 50 mA, 5 to 12 VDC (resistive load): amps/volts are 50mA/12V, load_least is 1mA at v=5V. contact_ohms (100 mohm max.) is initial value at 1 mA, 5 VDC; open_ohms (100 Mohm min.) at 100 VDC; dielectric strength is 250 VAC 50/60 Hz for 1 min.
+- Top-actuated specs (page 1): OF = 1.50 ± 0.49 N (1.01..1.99 N), RF = 0.2 N min., PT = 0.15 +0.2/-0.1 mm (0.05..0.35 mm), life 200,000 operations min. (side-actuated differs).
+- General dimension tolerance on page 1 is ±0.2 mm; untoleranced dimensions are in typical. height is total to plunger tip (1.6 +0.15/-0.10 mm -> 1.50..1.75 mm); body height alone is 1.2 +0.15/-0.10 mm. lead_length is - (not directly printed).
+- lands.csv pad width (0.8 mm) and center spacing (3.4 mm) are derived from printed outer (4.2 ± 0.1 mm) and inner (2.6 ± 0.1 mm) dimensions, with pad height 1.7 ± 0.1 mm.

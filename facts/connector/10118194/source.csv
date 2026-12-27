@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Amphenol ICC,,,,,1
+title,Micro USB 2.0 Connectors,,,,,1
+document,BASICSINOMICROUSB0523EA4,,,,,3
+revision,-,,,,,-
+date,-,,,,,-
+address,https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6257/io_usb_micro.pdf,,,,,-
+sha256,20b62ba113ca7652b9ec4761a6ded3904740d05a75081b4ceda7f0f7e227f7eb,,,,,-
+pages,3,,,,,-
+title_b,MICRO USB B TYPE RECEPTACLE,,,,,B1
+document_b,10118194,,,,,B1
+revision_b,A,,,,,B1
+date_b,5/12/11,,,,,B1
+address_b,https://datasheet.lcsc.com/datasheet/pdf/00023aa01ba596b3e895a2a9c857a471.pdf?productCode=C132563,,,,,-
+sha256_b,ad49ed3bac67db5042fbaab7af78bb7ea7f24fe2bfe03484bf969fc16ce037a8,,,,,-
+pages_b,1,,,,,-
+number,10118194-0001LF,micro-USB-B-RA-4DIP,-55C..85C,-,-,3

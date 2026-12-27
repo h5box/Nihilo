@@ -1,0 +1,9 @@
+- Primary datasheet is BASICSINOMICROUSB0523EA4 (io_usb_micro.pdf, Amphenol ICC / FCi Basics, 3 pp., no date/rev printed) via DigiKey mirror; mechanical drawing is FCI (Amphenol ICC) 10118194 Rev A (5/12/11, 1 p.) via LCSC (pages B1).
+- Only 10118194-0001LF (4 DIP legs) is listed in source.csv; the other 7 PNs on p. 3 have different mounts/footprints. packing is "-" (p. 2 states Tape & Reel without quantity).
+- amps and volts are "-": neither io_usb_micro.pdf nor drawing 10118194 Rev A states them (100VAC for 1 minute is dielectric withstand, not rated voltage). Referenced spec GS-12-641 is on amphenol-cs.com (blocked by Cloudflare 403).
+- A 2011 PRE-RELEASED FCI web sheet (media.digikey.com/.../10118194-0001LF_Webpage.PDF) lists 1.8A per contact, Voltage rating 100V AC (likely confused with the 100VAC withstand test), and Mating Half 10104109-0001LF; omitted here as pre-release/unconfirmed.
+- pins.csv: 5 unnamed contacts P1..P5 (passive) plus 6 shell pads M1..M6 named SHELL (passive): rear DIP slots M1/M2, front DIP slots+tabs M3/M4, front center SMT shield pads M5/M6.
+- mount is surface (signal pins are SMD; 4 shield legs are through-hole DIP retention legs). first is left (viewed from above with opening/PCB END pointing down).
+- lands.csv origin (0,0) is connector X-centerline (PIN 3) at front shell pad/slot Y-centerline (1.45 mm behind PCB END). M3/M4 sit at their slot centers (x=+-3.25); copper pads extend 0.95 mm inward and 0.50 mm outward (1.45 mm wide x 1.55 mm high).
+- edge (4.125 mm) = 1.45 (PCB END to front row) + 2.00 (front row to contact bottom) + 1.35/2 (half contact length) from B1 footprint.
+- case.csv body_along (6.90 +0.06/-0.02) and height (1.85 +0.08/-0.02) exclude the flared front shell lip (8.05Ref. wide x 3.00 REF. tall, 0.53 REF. projection). Drawing B1 prints 0.60 mm leads_down and shows 7.00 rear-view outer-leg spacing vs 6.50+-0.05 front-slot spacing on PCB layout.
