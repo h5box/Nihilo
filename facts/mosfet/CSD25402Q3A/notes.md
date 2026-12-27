@@ -1,0 +1,8 @@
+- Source-down P-channel package: pins 1–3 are D, pin 4 is G, pins 5–8 and thermal pad 9 (EP) are S (not D). All P-channel voltages/currents are written without sign per forms.md rule 1.9.
+- `CSD25402Q3A.B` and `CSD25402Q3AT.B` on p.11 addendum are omitted per forms.md §2 (TI `.B` lead-plating suffix).
+- `theta-ja`: p.3 §5.2 Thermal Information table prints MAX 55 °C/W (1 in² 2 oz Cu), used per forms.md rule 1.3; p.1 footnote 1 gives typical 45 °C/W on 1 in² 2 oz Cu and p.4 shows min-pad MAX 175 °C/W.
+- `case_amps` (76 A, silicon, TC=25 °C) and `case_amps_package` (35 A, package limit) are placed in `most` as absolute maximum ratings; `peak-amps` (148 A) holds for pulse ≤ 100 µs, duty ≤ 1%.
+- `gate_diode` is `no`: p.1 symbol shows no gate protection diode, and p.7 §6.3 carries only TI's generic "limited built-in ESD protection" handling caution.
+- `case.csv` uses updated DNH0008A drawing on p.14 (`4222499/C 02/2025`, matching p.8 dims): `p.1` text says "SON 3.3 mm × 3.3 mm" while body is 2.9–3.1 × 3.05–3.25 mm and span (incl. protrusions, Note 6) is 3.1–3.5 mm (labelled `3.5 / 3.1 TYP` on top view).
+- `lead_length` uses pins 1–4 (`4X 0.25..0.55 mm`); right-side pins 5–8 extending from EP are `4X 0.32..0.52 mm` (p.14).
+- Land pattern (p.15, solder-mask defined) lists copper dims `4X (0.6)`, `4X (0.3)`, `3X (0.65)`, `(1.775)`, `(2.45)`; `(1.55)` is half-span from pins 1–4 center to PKG centerline (`land_centres` left `-`).

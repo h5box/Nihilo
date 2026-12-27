@@ -1,0 +1,14 @@
+item,least,typical,most,unit,condition,page
+kind,-,encoder,-,-,-,1
+poles,-,1,-,x,-;push switch SPST,1
+positions,-,-,-,-,-,-
+momentary,-,yes,-,-,-;push switch,1
+force,2.98,5.98,8.98,N,-;610 +/- 306 gf push switch,1
+travel,0.2,0.5,0.8,mm,-;push switch,1
+bounce,-,-,2.0,ms,-;15 RPM encoder,1
+contact_ohms,-,100,-,mohm,-;5 VDC push switch,1
+open_ohms,-,100,-,Mohm,-;250V DC,1
+load_least,-,-,-,-,v=-,-
+cycles,30000,-,-,x,-;rotational life,1
+pulses,-,24,-,x,-,3
+detents,-,24,-,x,-,3

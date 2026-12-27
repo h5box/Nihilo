@@ -1,0 +1,9 @@
+- E-Switch catalog sheet p.22 dated 11.8.2018 (identical SHA256 served by LCSC C2886894); no doc number, revision, or packing quantity printed.
+- TL3342F260QG is formed from the HOW TO ORDER key (F260); the sheet prints TL-3342-F160-Q-G (hyphenated) as Example Ordering Number, listed without hyphens as TL3342F160QG.
+- force is printed as 260± 50 gf for F260; converted to N with 9.80665 m/s^2 (2.06, 2.55, 3.04; F160 = 1.57 N).
+- open_ohms (Insulation Resistance: 100MΩ) prints no min label, so placed in typical per forms.md 1.4.
+- contact_ohms prints 20mΩ max. intial @ 2-4 VDC, 100mA (sic: intial); test current 100mA exceeds the 50mA @ 12 VDC contact rating.
+- Printed with no form field: dielectric strength 1,000 Vrms at sea level; actuator dia 2.00 mm, cover height 1.24 mm, shoulder height 0.84 mm.
+- Travel, bounce, and minimum load are not specified on this sheet.
+- lands.csv pad size (1.70x1.00 mm) and centers (±3.15, ±1.90) are derived from P.C. MOUNTING outer/inner spans (8.00/4.60, 4.80/2.80).
+- Pads 1 and 2 connect internally (A); pads 3 and 4 connect internally (B); top view matches P.C. MOUNTING orientation.

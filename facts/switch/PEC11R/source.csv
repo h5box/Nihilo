@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,PEC11R Series - 12 mm Incremental Encoder,,,,,1
+document,-,,,,,-
+revision,11/23,,,,,3
+date,11/23,,,,,3
+address,https://www.farnell.com/datasheets/4376659.pdf,,,,,-
+sha256,0bb13a3908b940ad29d6dd6f13a8e4c3a919ecade30a09e2fcd95ef768e0ef19,,,,,-
+pages,4,,,,,-
+number,PEC11R-4215F-S0024,PEC11R-4xxxF-Sxxxx,-30C..70C,-,-,3
+number,PEC11R-4220F-S0024,PEC11R-4xxxF-Sxxxx,-30C..70C,-,-,3
