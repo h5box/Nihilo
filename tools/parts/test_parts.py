@@ -479,6 +479,18 @@ class Tables(unittest.TestCase):
         with Changed("comparator/CMP2", "values.csv", "supply_current_of,-,all", "supply_current_of,-,one") as home:
             self.assertIn("param quiet current 1.2mA", written(home)["package.nhl"])
 
+    def test_a_button_knows_which_of_its_legs_are_one(self):
+        text = written(os.path.join(EXAMPLES, "switch/KEY4"))["package.nhl"]
+        for line in ("pin 1 2 A passive", "pin 3 4 B passive", "stimulus bounce 5ms 0ms..10ms", "body 3.2mm x 4.2mm x 2.5mm"):
+            self.assertIn(line, text)
+        with Changed("switch/KEY4", "values.csv", "1-2/3-4", "1-4/2-3") as home:
+            self.assertIn("pin 1 4 A passive", written(home)["package.nhl"])
+        for old, new, why in (("joined,-,1-2/3-4", "joined,-,-", Missing), ("closes,-,1-3", "closes,-,?", Open), ("kind,-,button", "kind,-,slide", Missing), ("momentary,-,yes", "momentary,-,no", Missing)):
+            with self.subTest(old), Changed("switch/KEY4", "values.csv", old, new) as home, self.assertRaises(why):
+                written(home)
+        with Changed("switch/KEY4", "values.csv", "force,-,1.6N", "force,-,160gf") as home:
+            self.assertIn("push button, 1.57 N", written(home)["package.nhl"])
+
     def test_a_varistor_goes_through_the_points_of_its_curve(self):
         """Each of its branches with both of its diodes, against the numbers of the drawing."""
         text = written(os.path.join(EXAMPLES, "varistor/DISC26"))["package.nhl"].split("\npart ")[1]
