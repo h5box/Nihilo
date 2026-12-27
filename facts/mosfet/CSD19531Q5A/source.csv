@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD19531Q5A 100 V N-Channel NexFET Power MOSFETs,,,,,1
+document,SLPS406B,,,,,1
+revision,B,,,,,1
+date,MAY 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd19531q5a.pdf,,,,,-
+sha256,bee261f0df17541099fec60efdc9cd4cb0cf00de5ac0ba2ff582657038cbcf92,,,,,-
+pages,13,,,,,-
+number,CSD19531Q5A,VSONP,-55C..150C,reel 2500,-,12
+number,CSD19531Q5AT,VSONP,-55C..150C,reel 250,-,12

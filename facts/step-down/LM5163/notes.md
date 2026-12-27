@@ -1,7 +1,7 @@
 - Headline (p1) advertises 0.5 A, whereas recommended operating conditions (p4) list ILOAD nom 0.5 A, max 0.6 A; limits.csv uses 0.6 A.
 - Low-side RDSON reads 0.34 ohm on p1 features versus 0.33 ohm typ in the EC table (p5).
 - p4 abs max SW transient is -3 V for 20 ns (not entered); BST to SW abs max is -0.3..5.5 V, and CBST is rated 1.5..2.5 nF.
-- p17 Table 7-1 specifies 2 x 2.2 uF CIN (summed to 4.4 uF), whereas p1 typical application shows one 2.2 uF.
+- p17 Table 7-1 specifies 2 x 2.2 uF CIN (summed to 4.4 uF), whereas p1/p16 schematics show one 2.2 uF; p19 recommends 2.2 uF or higher (least).
 - Minimum off-time is 50 ns typ when tON >= 300 ns, rising to 250 ns when tON < 300 ns (p13).
 - EN/UVLO has an intermediate standby band (VSD-RISING 1.1 V max, VSD-FALLING 0.45 V min) below its 1.45/1.5/1.55 V enable threshold; there is no fixed VIN UVLO.
 - p14 states PGOOD releases above 95% and pulls low below 90% (also an upper window VPG-UTH 1.105..1.175 V on p5? Note: VPG-UTH 1.14 V is 95% of 1.2 V and VPG-LTH 1.08 V is 90% of 1.2 V, both labeled "high to low" in p5 table!).

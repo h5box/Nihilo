@@ -38,47 +38,47 @@ load-switch/TPS22860,values.csv,shutdown_current,corrected
 load-switch/TPS22860,values.csv,on_delay,confirmed
 load-switch/TPS22860,values.csv,off_delay,confirmed
 load-switch/TPS22860,values.csv,input_capacitor,confirmed
-load-switch/TPS22917,limits.csv,operating,
-load-switch/TPS22917,values.csv,quiescent_current,
-load-switch/TPS22917,values.csv,shutdown_current,
-load-switch/TPS22917,values.csv,leakage,
-load-switch/TPS22917,values.csv,off_delay,
-load-switch/TPS22917,values.csv,input_capacitor,
-step-down/BD9G341,values.csv,control,
-step-down/BD9G341,values.csv,output_capacitor,
-step-down/BD9G341,values.csv,lockout_rise,
-step-down/BD9G341,values.csv,lockout_fall,
-step-down/BD9G341,case.csv,span,
-step-down/BD9G341,case.csv,lead_length,
-step-down/BD9G341,case.csv,lead_width,
-step-down/BD9G341,case.csv,body_across,
-step-down/BD9G341,case.csv,body_along,
-step-down/LM5163,values.csv,frequency,
-step-down/LM5163,values.csv,input_capacitor,
-step-down/LM5163,values.csv,boot_capacitor,
-step-down/LM5163,values.csv,shutdown_release,
-step-down/LM5164,values.csv,frequency,
-step-down/LM5164,values.csv,input_capacitor,
-step-down/LM5164,values.csv,boot_capacitor,
-step-down/LM5164,values.csv,shutdown_release,
-step-down/LMR16020,limits.csv,max PGOOD,
-step-down/LMR16020,values.csv,frequency,
-step-down/LMR16020,values.csv,on_time_least,
-step-down/LMR16020,values.csv,lockout_fall,
-step-down/LMR16020,values.csv,shutdown_release,
-step-down/LMR33640,limits.csv,max PG,
-step-down/LMR33640,limits.csv,absolute,
-step-down/LMR33640,values.csv,LMR33640ADDAR: output_capacitor,
-step-down/LMR33640,values.csv,lockout_rise,
-step-down/LMR33640,values.csv,lockout_fall,
-step-down/LMR33640,values.csv,LMR33640DDDAR: output_capacitor,
-step-down/LMR33640,case.csv,below_across,
-step-down/LMR33640,case.csv,below_along,
-load-switch/TPS2553,values.csv,on_ohms,
-load-switch/TPS2553,values.csv,on_delay,
-load-switch/TPS2553,values.csv,off_delay,
-load-switch/TPS2553,values.csv,input_capacitor,
-load-switch/TPS2553,values.csv,limit_set,
+load-switch/TPS22917,limits.csv,operating,confirmed
+load-switch/TPS22917,values.csv,quiescent_current,confirmed
+load-switch/TPS22917,values.csv,shutdown_current,confirmed
+load-switch/TPS22917,values.csv,leakage,corrected
+load-switch/TPS22917,values.csv,off_delay,confirmed
+load-switch/TPS22917,values.csv,input_capacitor,corrected
+step-down/BD9G341,values.csv,control,confirmed
+step-down/BD9G341,values.csv,output_capacitor,confirmed
+step-down/BD9G341,values.csv,lockout_rise,corrected
+step-down/BD9G341,values.csv,lockout_fall,corrected
+step-down/BD9G341,case.csv,span,corrected
+step-down/BD9G341,case.csv,lead_length,corrected
+step-down/BD9G341,case.csv,lead_width,corrected
+step-down/BD9G341,case.csv,body_across,corrected
+step-down/BD9G341,case.csv,body_along,corrected
+step-down/LM5163,values.csv,frequency,confirmed
+step-down/LM5163,values.csv,input_capacitor,corrected
+step-down/LM5163,values.csv,boot_capacitor,corrected
+step-down/LM5163,values.csv,shutdown_release,corrected
+step-down/LM5164,values.csv,frequency,confirmed
+step-down/LM5164,values.csv,input_capacitor,corrected
+step-down/LM5164,values.csv,boot_capacitor,corrected
+step-down/LM5164,values.csv,shutdown_release,corrected
+step-down/LMR16020,limits.csv,max PGOOD,confirmed
+step-down/LMR16020,values.csv,frequency,corrected
+step-down/LMR16020,values.csv,on_time_least,corrected
+step-down/LMR16020,values.csv,lockout_fall,confirmed
+step-down/LMR16020,values.csv,shutdown_release,corrected
+step-down/LMR33640,limits.csv,max PG,corrected
+step-down/LMR33640,limits.csv,absolute,corrected
+step-down/LMR33640,values.csv,LMR33640ADDAR: output_capacitor,confirmed
+step-down/LMR33640,values.csv,lockout_rise,confirmed
+step-down/LMR33640,values.csv,lockout_fall,confirmed
+step-down/LMR33640,values.csv,LMR33640DDDAR: output_capacitor,confirmed
+step-down/LMR33640,case.csv,below_across,confirmed
+step-down/LMR33640,case.csv,below_along,confirmed
+load-switch/TPS2553,values.csv,on_ohms,confirmed
+load-switch/TPS2553,values.csv,on_delay,confirmed
+load-switch/TPS2553,values.csv,off_delay,confirmed
+load-switch/TPS2553,values.csv,input_capacitor,confirmed
+load-switch/TPS2553,values.csv,limit_set,confirmed
 charger/BQ21040,limits.csv,operating VIN,
 charger/BQ21040,values.csv,again_threshold,
 charger/BQ21040,values.csv,standby_current,

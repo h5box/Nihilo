@@ -3,14 +3,14 @@ output_voltage,-,-,-,-,-,-
 feedback_voltage,0.735,0.750,0.765,V,-,5
 feedback_current,-,-,-,-,-,-
 output_range,0.8,-,50,V,-,4
-frequency,-,-,-,-,rt=,-
+frequency,1758,1912,2066,kHz,rt=11.5kohm,7
 frequency_range,200,-,2500,kHz,-,4
 high_ohms,-,155,320,mohm,-,6
 low_ohms,-,-,-,-,-,-
 rectifier,-,diode,-,-,-,1
 high_limit,2.5,3.15,3.8,A,-,6
 low_limit,-,-,-,-,-,-
-on_time_least,-,-,-,-,-,-
+on_time_least,-,90,-,ns,-,7
 off_time_least,-,-,-,-,-,-
 duty_most,-,97,-,%,-,13
 softstart_time,-,4.0,-,ms,-,5
@@ -46,6 +46,6 @@ theta_jb,-,25.5,-,C/W,-,5
 theta_jc_bottom,-,3.8,-,C/W,-,5
 junction_most,-,150,-,C,-,4
 shutdown_temperature,-,170,-,C,-,6
-shutdown_release,-,-,-,-,-,-
+shutdown_release,-,158,-,C,-,17
 shutdown_hysteresis,-,12,-,C,-,6
 counts_from,-,SW,-,-,pin=BOOT,4

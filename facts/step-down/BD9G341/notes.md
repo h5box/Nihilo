@@ -6,3 +6,4 @@
 - EN has a 1.3..2.4 V standby state (VENON, p6) below its 2.52/2.6/2.68 V output-on threshold (Venuv, recorded in enable_rise); when open, a 10 uA pull-up enables operation, while off it sinks >10 uA (p4).
 - p14 notes a 300 ns min FET-on pulse to charge the bootstrap cap at startup; if VOUT is externally biased, add an output series diode (p15).
 - p26 body_along notes max 5.25 mm including burr; no PCB land pattern is printed.
+- p3 block 8 defines UVLO Vccuv (10.4/11/11.6 V, p6) as turning OFF at 11 V and below (lockout_fall); p26 tolerances include nominal typical values.

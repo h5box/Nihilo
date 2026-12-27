@@ -1,12 +1,12 @@
 case,item,least,typical,most,unit,page
 HTSOP-J8,pads,-,9,-,x,26
 HTSOP-J8,pitch,-,1.27,-,mm,26
-HTSOP-J8,span,5.8,-,6.2,mm,26
+HTSOP-J8,span,5.8,6.0,6.2,mm,26
 HTSOP-J8,span_along,-,-,-,mm,-
-HTSOP-J8,lead_length,0.50,-,0.80,mm,26
-HTSOP-J8,lead_width,0.38,-,0.47,mm,26
-HTSOP-J8,body_across,3.8,-,4.0,mm,26
-HTSOP-J8,body_along,4.8,-,5.0,mm,26
+HTSOP-J8,lead_length,0.50,0.65,0.80,mm,26
+HTSOP-J8,lead_width,0.38,0.42,0.47,mm,26
+HTSOP-J8,body_across,3.8,3.9,4.0,mm,26
+HTSOP-J8,body_along,4.8,4.9,5.0,mm,26
 HTSOP-J8,height,-,-,1.0,mm,26
 HTSOP-J8,leads_down,-,-,-,mm,-
 HTSOP-J8,below_across,-,2.4,-,mm,26

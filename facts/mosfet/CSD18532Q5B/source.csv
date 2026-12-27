@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD18532Q5B 60V N-Channel NexFET Power MOSFETs,,,,,1
+document,SLPS322E,,,,,1
+revision,E,,,,,1
+date,JULY 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd18532q5b.pdf,,,,,-
+sha256,19ae6322b0c76572012922dedbb54bc87fd11498f330b93c78e94ad35dda6305,,,,,-
+pages,16,,,,,-
+number,CSD18532Q5B,VSON-CLIP,-55C..150C,reel 2500,-,9
+number,CSD18532Q5BT,VSON-CLIP,-55C..150C,reel 250,-,9

@@ -7,7 +7,7 @@ on_ohms,-,170,300,mohm,vin=1.2V; iout=200mA,6
 on_ohms,-,220,390,mohm,vin=1.0V; iout=200mA,6
 quiescent_current,-,0.5,1.2,uA,vin=1V..5.5V; out=open,6
 shutdown_current,-,10,250,nA,vin=1V..5.5V; vout=GND,6
-leakage,-,-,1,uA,vin=1V..5.5V; reverse,6
+leakage,-,-,1,uA,vin=0V..5.5V; reverse 0V<=VIN+VRCB<=VOUT<=5.5V,6
 limit_current,-,-,-,-,-,-
 limit_constant,-,-,-,-,-,-
 limit_set,-,-,-,-,rset=-,-
@@ -22,7 +22,7 @@ reverse,-,blocked,-,-,-,6
 reverse_threshold,-,25,-,mV,-,6
 status_low,-,-,-,-,isink=-,-
 status_delay,-,-,-,-,-,-
-input_capacitor,-,-,-,-,-,-
+input_capacitor,-,1,-,uF,-,19
 enable_high,1,-,-,V,-,5
 enable_low,-,-,0.35,V,-,5
 enable_rise,-,-,-,-,-,-

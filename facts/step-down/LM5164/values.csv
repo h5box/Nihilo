@@ -27,9 +27,9 @@ hiccup_wait,-,-,-,-,-,-
 good_rise,-,95,-,%,-,14
 good_fall,-,90,-,%,-,14
 inductor,-,68,-,uH,vout=12V,17
-input_capacitor,-,4.4,-,uF,-,17
+input_capacitor,2.2,4.4,-,uF,-,17
 output_capacitor,-,44,-,uF,vout=12V,17
-boot_capacitor,-,2.2,-,nF,-,1
+boot_capacitor,1.5,2.2,2.5,nF,-,4
 discharge_ohms,-,-,-,-,-,-
 enable_high,-,-,-,-,-,-
 enable_low,-,-,-,-,-,-
@@ -46,6 +46,6 @@ theta_jb,-,16.1,-,C/W,-,5
 theta_jc_bottom,-,3.9,-,C/W,-,5
 junction_most,-,150,-,C,-,4
 shutdown_temperature,-,175,-,C,-,6
-shutdown_release,-,-,-,-,-,-
+shutdown_release,-,165,-,C,-,14
 shutdown_hysteresis,-,10,-,C,-,6
 counts_from,-,SW,-,-,pin=BST,4

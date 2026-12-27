@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Infineon Technologies,,,,,1
+title,"OptiMOS5 Power-Transistor, 80 V",,,,,1
+document,-,,,,,-
+revision,2.3,,,,,1
+date,2019-10-31,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/7a0968f8ec9da62898142ac5ce6ea0f3.pdf,,,,,-
+sha256,fb2962a383eeb9ca3ae5ae0f60b16531c44f5755a51e831f01198812bdc09bec,,,,,-
+pages,13,,,,,-
+number,BSC030N08NS5ATMA1,PG-TDSON-8,-,-,-,1
