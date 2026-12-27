@@ -3,7 +3,7 @@
  * The computer speaks to one bus. Here are three, one for each leg and one for the neck, each with a breaker of its
  * own, so that a leg whose cable is rubbed through takes nobody along. What the computer sends is shared out, what the
  * servos answer goes back to it as it comes. Only three things are kept back: goals while the duck is limp, goals while
- * it takes up its pose again, and what goes to a leg that has no supply. */
+ * it takes up its pose again, and what goes to a leg that has no supply. The word to let go never is. */
 #include "board.h"
 #include "hal.h"
 
@@ -467,6 +467,24 @@ static bool moves(uint8_t at, int n) {
     return at < SERVO_REG_TORQUE_LIMIT + 2 && at + n > SERVO_REG_TORQUE;
 }
 
+/* Whether a write of these registers lets a servo go. With a goal behind it the servo would take hold again at once. */
+static bool lets_go(uint8_t at, const uint8_t *data, int n) {
+    return at <= SERVO_REG_TORQUE && at + n > SERVO_REG_TORQUE && !data[SERVO_REG_TORQUE - at] &&
+           at + n < SERVO_REG_GOAL + 2;
+}
+/* The computer lets go of one servo of this limb, or of everybody. Its goal is forgotten until there is a new one, so
+ * that neither the button nor a supply that comes back takes hold of it again. A limb that this program leads into its
+ * pose lets go whole: it goes that way with all of its joints or not at all. */
+static void let_go(limb *l, uint8_t id) {
+    for (int s = l->first; s < l->first + l->count; s++)
+        if (id == SERVO_EVERYBODY || id == s + 1)
+            servos[s].told = false;
+    if (l->mode == EASING) {
+        slacken(l);
+        enter(l, LOOSE);
+    }
+}
+
 static void sync_write(const uint8_t *d, int length) {
     uint8_t at = d[0], n = d[1];
     uint8_t ids[LIMBS][SERVOS], data[LIMBS][SERVOS * 16], count[LIMBS] = {0};
@@ -475,6 +493,8 @@ static void sync_write(const uint8_t *d, int length) {
     for (int i = 2; i + n < length; i += n + 1) {
         limb *l = limb_of(d[i]);
         learn(d[i], at, d + i + 1, n);
+        if (l && lets_go(at, d + i + 1, n))
+            let_go(l, d[i]);
         if (!l || count[l - limbs] == SERVOS)
             continue;
         int k = (int)(l - limbs), c = count[k]++;
@@ -529,6 +549,8 @@ static void from_host(const uint8_t *b) {
             bool writes = (code == SERVO_WRITE || code == SERVO_WRITE_LATER) && n > 1;
             if (writes)
                 learn(id, d[0], d + 1, n - 1);
+            if (writes && (!all || id == SERVO_EVERYBODY) && lets_go(d[0], d + 1, n - 1))
+                let_go(l, id);
             if (l->mode == CUT)
                 continue;
             if (writes && moves(d[0], n - 1) && l->mode != FIRM) {

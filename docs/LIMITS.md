@@ -262,8 +262,8 @@ How far each number can be trusted stands in [PHYSICS.md](PHYSICS.md).
 - **Sparks** jump into the contacts of connectors only, not through the air, and not into buttons, screws, ground or the enclosure. A pin counts as
   damaged by the current and charge that its rating for handling (HBM) stands for. Latch-up and the field of a spark are not modelled.
 - **A spark across a capacitor or a resistor** is told (R020) but not judged: what they bear for nanoseconds hardly a maker says.
-- **Tolerances.** Two of the corners and two random devices are played through the scenarios of up to a minute, until that takes as long as all other
-  attacks; R026 names what was left out. The other corners and devices are judged by one scenario only: the one with the word `judge`, or
+- **Tolerances.** Two of the corners and two random devices are played through the scenarios of up to a minute, each from the moment the supply comes,
+  until that takes as long as all other attacks; R026 names what was left out. What one scenario leaves behind for the next is not tried on them. The other corners and devices are judged by one scenario only: the one with the word `judge`, or
   else the one whose promises are about most things.
 - **The device that is struck has nominal values.** Where no package says how much pieces differ, 20 % for capacitors and 5 % for supplies are
   assumed.

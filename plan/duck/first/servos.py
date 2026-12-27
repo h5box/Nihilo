@@ -297,8 +297,7 @@ class Servos:
             self.cable.sleep(TICK)
 
     def release(self, servos):
-        """All of them go limp. The main board lets joints that were limp take hold softly, and holds a limb like that as long as one of its joints is far from its
-        goal, for something may be in its way. Until then it keeps back even the word to let go. So whoever still holds is told that he is where he shall be."""
+        """All of them go limp. The main board passes this on at any time; whether each has heard it, it is asked."""
         until = self.cable.now() + 3
         while True:
             self.cable.write(packet(EVERYBODY, SYNC_WRITE, [TORQUE, 1] + [x for s in servos for x in (s, 0)]))
@@ -313,7 +312,6 @@ class Servos:
                     f"Servo {names[0]} still holds. Press the button on the back of the duck once: then all joints are limp.",
                     f"舵机 {names[1]} 还在用力。按一下鸭子背上的按钮，关节就全软了。",
                 )
-            self.aim({s: self.position(s) for s in holds})
             self.cable.sleep(0.15)
         for s in servos:
             if said[s] is None:
