@@ -120,9 +120,9 @@ datasheet demands, or forgave what the chip does not. Their own scenarios notice
 a package says little about its numbers. Of some 389 of the 501 packages the pins and limits were read a second time.
 103 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
 where the two differed the document was looked up (`plan/reading`). Nobody has held their curves against a real part.
-167 parts of the registry have a symbol in the library of KiCad 7, 44 of them written from tables: no pin of ours stands at another pad there, only the
+172 parts of the registry have a symbol in the library of KiCad 7, 46 of them written from tables: no pin of ours stands at another pad there, only the
 count differs for the IPT015N10N5, all of whose source pads are number 2 in KiCad.
-134 of these symbols name a footprint: the pads of 122 lie on it, ten others count the tab or joined pads in another way, and two name another
+139 of these symbols name a footprint: the pads of 127 lie on it, ten others count the tab or joined pads in another way, and two name another
 case than the maker's (TPD2E2U06, TMC2208). `plan/tools/kicad_parts.py` compares them.
 
 `nihilo add` put each of 539 types of parts once into an empty project with 5 V and 3.3 V. None broke the source or the program. 69 came out clean,
