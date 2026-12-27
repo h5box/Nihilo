@@ -1,0 +1,17 @@
+item,least,typical,most,unit,condition,page
+contacts,-,2,-,x,-,3
+rows,-,1,-,x,-,3
+mount,-,through,-,-,-,1
+facing,-,side,-,-,-,3
+first,-,left,-,-,-,3
+mates,-,VHR-2N,-,-,-,2
+crimp,-,SVH-21T-P1.1,-,-,-,2
+wire,16,-,22,AWG,-,1
+ratings,-,-,-,-,norm=- v=-,-
+contact_ohms,-,-,10,mohm,-,1
+withstand,-,1500,-,V,-,1
+cycles,-,-,-,-,-,-
+torque,-,-,-,-,-,-
+strip,-,-,-,-,-,-
+edge,7.2,-,-,mm,-,1
+mated_height,-,-,-,-,-,-

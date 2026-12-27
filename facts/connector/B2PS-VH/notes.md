@@ -1,0 +1,9 @@
+Genuine JST datasheet eVH.pdf from jst.com (5 pages; no document number, revision, or date printed).
+source.csv: Only B2PS-VH(LF)(SN) is listed (B3PS-VH to B10PS-VH and top-entry/PBT/stabilizer/shrouded variants differ in pin count, orientation, or footprint); p. 3 notes (LF)(SN) on label and Q'ty/box = 1,000.
+limits.csv: Temperature range in this jst.com edition of eVH.pdf is -25 °C to +85 °C including current temperature rise (p. 1); other JST catalog editions (e.g. jst-mfg.com) list -40 °C to +105 °C.
+values.csv: first is left (p. 3 front view looking into the mating opening with latch on top and tails down shows Circuit No.1 on the left; viewed from above with opening pointing down, pin 1 stays on the left).
+values.csv: mates is VHR-2N (first listed for 2 circuits, p. 2; VHR-2M and VHRR-2N also exist); crimp is SVH-21T-P1.1 (first listed, p. 2, AWG #22-#18), whereas the 10 A rating on p. 1 uses AWG #16 requiring SVH-41T-P1.1 (AWG #20-#16).
+values.csv: ratings is `-` (p. 1 lists only approval numbers UL E60389, CSA LR20812, TUV R75122 without per-standard current/voltage ratings); contact_ohms is initial 10 mΩ max (20 mΩ max after environmental tests, p. 1).
+values.csv: edge is 7.2 mm min (p. 1 footnote: 11.0 max when used with VR connector receptacle); mated_height is `-` (wire-to-board; p. 1 shows 10.5 mm mated height); cycles, torque, and strip are not printed.
+case.csv: body_across is (9.4) mm (plastic latch tip to rear wafer face, p. 3; wafer thickness alone is 3.2 mm, post tip to solder tail is 14.9 mm, mating post is 7.7 mm); lead_width is 1.14 mm (square post □1.14); body_along is 7.86 mm (B for 2 circuits); height is 8.5 mm; leads_down is not dimensioned.
+lands.csv: p. 1 layout is viewed from soldering side (Note 1) and gives only pitch 3.96 ± 0.05 mm and hole diameter φ1.65 +0.1/0 mm (no copper pad dimensions); mirrored to part side with pad 1 at (0,0) left and pad 2 at (3.96,0) right; land_* in case.csv are `-`.
