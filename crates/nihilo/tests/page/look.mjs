@@ -122,10 +122,12 @@ try {
   if ((await kept()) !== was) wrong("another scene changes where one was:", was, await kept());
   if (!(await page.locator(".found").innerText()).includes("something is wrong here")) wrong("nobody says what is wrong with the source");
   if (can("run")) {
-    // Another simulation goes through what was done, up to the same moment.
+    // Another simulation goes through what was done, up to the same moment, or begins at 0 and says so where that takes long.
     const [stood, numbers] = [await at(), (await values()).length];
     await page.evaluate(async () => { nihilo.run(false); await nihilo.change("own", structuredClone(nihilo.own())); });
-    await until(page, "the new simulation", async () => (await at()) >= stood - 0.1);
+    await until(page, "the new simulation", async () => (await page.evaluate(() => nihilo.now.anew())) ? (await at()) < 1 : (await at()) >= stood - 0.1);
+    const moved = await page.evaluate(() => nihilo.controls().filter((c) => nihilo.now.controls().get(c.id) === undefined).map((c) => c.id));
+    if (moved.length) wrong("nobody knows where these stand:", moved.join(", "));
     if ((await values()).length !== numbers) wrong("the new simulation has other numbers");
   }
 
