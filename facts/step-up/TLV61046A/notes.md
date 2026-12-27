@@ -1,0 +1,10 @@
+Temperature mismatch: p. 5 EC header gives TA = -40°C to 85°C (used for `ambient`), p. 4 Recommended Operating Conditions gives TJ = -40°C to 125°C (`junction`), and p. 21 Package Option Addendum (16-Jul-2026) gives Op temp = -40 to 125°C.
+Output voltage setting: adjustable 3.3–28 V (p. 4/5; p. 1 Simplified Schematic prints 4.5–28 V). Connecting FB to VIN selects an internal default 12 V output (`VOUT_12V`: 11.7/12.1/12.4 V, TJ = 0°C to 125°C, p. 5); `output_voltage` left `-` because there is no separate fixed-output orderable part.
+Rectifier and isolation switch: integrates a rectifier diode (asynchronous boost, p. 13 Eq. 3) in series with an isolation MOSFET (RDS(on) = 850 mΩ typ at VOUT = 12 V, p. 5). `rectifier` = `inside`, `high_ohms` = `-` because the rectifier is a diode, not a synchronous switch.
+Soft-start vs startup time: p. 1/8 state 7 ms built-in soft-start (2 ms pre-charge + 5 ms switching soft-start per p. 9 Section 7.3.3), while p. 5 prints `tSTARTUP` = 2 ms min / 5 ms typ (entered under `softstart_time` per table priority).
+Switching frequency: p. 1/8/9/11 prose says 1.0 MHz, while p. 5 EC table gives 850/1050/1250 kHz (`fSW`).
+`feedback_voltage`: PWM mode TJ = -40°C to 125°C (0.775/0.795/0.815 V) and TA = 25°C (0.783/0.795/0.807 V); PFM mode typ at 25°C is 0.803 V.
+`switch_limit`: second row on p. 5 for VIN = 2.4 V, VOUT = 3.3 V lists MIN 20 mA (primary row VIN = 3.6 V, VOUT = 12 V entered).
+Passives: p. 4 lists effective ranges (L = 2.2×0.7 to 22×1.3 µH, typ 10 µH; CIN = 0.22 min / 1.0 typ µF; COUT = 0.22 min / 1.0 typ / 10 max µF). p. 11 Fig. 8-1 uses nominal L1 = 10 µH, C1 = 1.0 µF, C2 = 4.7 µF; p. 14 text recommends 0.47–10 µF effective COUT.
+`enable`: p. 5 prints VEN_H under MAX (1.2 V) and VEN_L under MIN (0.4 V), so entered as `enable_rise`/`enable_fall` per forms.md §9.
+Ordering & typos: `.A`/`G4` variants on p. 21 omitted per plating rule (`TLV61046ADBVR.A`, `TLV61046ADBVT.A`, `TLV61046ADBVTG4`, `TLV61046ADBVTG4.A`). Minor datasheet typos on p. 8–9 (`truely`, `votlage`, `funciton`, `termperature`), p. 25 (`Refernce`), p. 26 (`ARROUND`).

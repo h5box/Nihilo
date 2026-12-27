@@ -1,0 +1,8 @@
+- Pages 1 and 9 state "80µA maximum ICC", contradicting Table 5.6 (page 6), which lists ICC MAX 8 µA at TA = 25°C and 160 µA over -55°C to 125°C (updated in Rev I).
+- Page 15 (Addendum-Page 2, dated 18-Sep-2026) lists SN74HCT244DWR and SN74HCT244PWR as -40 to 125°C (while DW, PW, and PWT are Obsolete and -40 to 85°C); notably, the omitted plating/lead-free variants DWRE4 and DWRG4 still list -40 to 85°C.
+- Table 5.3 (page 4) lists two TA rows for SN74HCT244 (-55 to 125°C and -40 to 125°C) with footnote (2) directing to the orderable addendum for correct operating free-air temperature.
+- Table 5.1 (page 4) gives clamp currents (±20 mA) rather than voltage limits for inputs/outputs; note 2 states voltage ratings may be exceeded if clamp current ratings are observed. Absolute max IO is ±35 mA per output and ±70 mA continuous through VCC or GND, while recommended/test drive current in Table 5.6 is 6 mA.
+- Table 5.6 and Table 5.8 (SN74HCT244) both use -55°C to 125°C as the full-range column header. For delay, CL = 50 pF rows (first printed) are taken over CL = 150 pF.
+- Minor text typos: page 9 ("SNx4HC244") and page 10 ("SN74HC244") omit the "T".
+- Section 8.2.2 (page 10) states outputs must not be pulled above VCC.
+- Package drawings: PW0020A (4220206/A 02/2017, pages 22-23) and DW0020A (4220724/A 05/2016, pages 34-35). Note 3 excludes mold flash (0.15 mm/side max) from body_along; note 4 excludes interlead flash (0.25 mm/side PW, 0.43 mm/side DW) from body_across.

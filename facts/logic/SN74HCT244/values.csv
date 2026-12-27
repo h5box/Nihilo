@@ -1,0 +1,32 @@
+part,item,least,typical,most,unit,condition,page
+all,function,-,buffer,-,-,-,1
+all,gates,-,8,-,x,-,1
+all,gate_inputs,-,1,-,x,-,1
+all,output,-,three-state,-,-,-,1
+all,enable_level,-,low,-,-,-,9
+all,output_low,-,0.001,0.1,V,vcc=4.5V isink=20uA,6
+all,output_low,-,0.17,0.4,V,vcc=4.5V isink=6mA,6
+all,output_high,4.4,4.499,-,V,vcc=4.5V isource=20uA,6
+all,output_high,3.7,4.3,-,V,vcc=4.5V isource=6mA,6
+all,delay,-,15,42,ns,vcc=4.5V;CL=50pF,7
+all,delay,-,13,38,ns,vcc=5.5V;CL=50pF,7
+all,supply_current,-,-,160,uA,vcc=5.5V,6
+all,supply_current_step,-,1.4,3,mA,vcc=5.5V,6
+all,input_capacitance,-,3,10,pF,vcc=4.5V..5.5V,6
+all,off_current,-,-,-,-,-,-
+all,above_supply,-,no,-,-,-,4
+all,input_high,2,-,-,V,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4 vcc=4.5V..5.5V,4
+all,input_low,-,-,0.8,V,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4 vcc=4.5V..5.5V,4
+all,input_rise,-,-,-,-,pin=- vcc=-,-
+all,input_fall,-,-,-,-,pin=- vcc=-,-
+all,input_ohms,-,-,-,-,pin=-,-
+all,input_pull,-,-,-,-,pin=-,-
+all,input_current,-,0.1,1000,nA,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4,6
+SN74HCT244PWR,theta_jb,-,82.8,-,C/W,-,5
+SN74HCT244DWR,theta_jb,-,77.6,-,C/W,-,5
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-

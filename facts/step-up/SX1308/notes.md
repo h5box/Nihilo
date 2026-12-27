@@ -1,0 +1,10 @@
+- No document number, revision, or date is printed; footer states "Copyright ©2010 by Suosemi Corporation" (PDF metadata CreationDate is 2012-07-05).
+- No separate Recommended Operating Conditions table exists. `ambient` (-40C..85C) in `source.csv` and `limits.csv` is taken from "Operating Temperature" under Absolute Maximum Ratings (p. 2); Electrical Characteristics (p. 3) are at TA = 25°C.
+- Title states "2A Step Up Converter", but no continuous output current is guaranteed in a recommended operating conditions table or characteristics table, so `amps` is `-` (p. 2 Peak SW Sink and Source Current is 4A; p. 3 SW Current Limit is 4A TYP at VIN=5V, Duty cycle=50%).
+- `FB Input Bias Current` (p. 3) is printed as MIN -50 nA, TYP -10 nA (no MAX) at VFB = 0.6V. Per rule 9, signs are dropped and the larger magnitude (50 nA) goes to `most`.
+- `Under Voltage Lockout` (p. 3) is printed as MAX 1.98 V without saying rising or falling; entered as `lockout_rise` because minimum operating VIN is 2 V (with 100 mV TYP hysteresis).
+- `SW On Resistance` and `SW Current Limit` on p. 3 carry note (1): "Guaranteed by design, not tested."
+- `Quiescent Current (PWM)` (VFB = 0.5V, switch) is 1.6 mA TYP, 2.2 mA MAX (p. 3); `quiescent_current` uses the non-switching PFM line (100 µA TYP, 200 µA MAX).
+- Package drawing (p. 7) is titled "TSOT23-6/SOT23-6 Physical Dimensions" and conforms to JEDEC MO-193 Variation AB; overall height is 1.45 mm MAX (body thickness 0.90–1.30 mm, standoff 0.00–0.15 mm). Pin 1–6 numbering on p. 2 is rotated 90° relative to p. 7 but counter-clockwise from above in both.
+- Page 5 misprints: top-right "Efficiency Curve" (Vin=13V; Vout=18V) has its y-axis labeled "Current limit(A)" for values 91.00–95.50; "Load regualation" is misspelled; page 1 has "Set-Top Boxed" and "LCD Bais Supply".
+- PDF metadata Creator is "Adobe PDFMaker 9.1 Word"; LCSC copy (7 pages) is unmodified compared to X-ON (8 pages with appended link page) and Sunrom (headers/footers added).

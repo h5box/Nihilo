@@ -1,0 +1,10 @@
+- Orderable variants TLV61220DBVR.A, TLV61220DBVRG4, TLV61220DBVRG4.A, and TLV61220DBVT.A (p18, addendum dated 7-Oct-2025) differ only in lead finish/plating and are excluded per forms.md; p3 lists base part number TLV61220DBV.
+- switch_limit: p5 lists three VOUT = 3.3 V rows (220 mA min at 25 C, 200 mA min at 0..85 C, 180 mA min at -40..85 C; all 400 mA typ); least uses widest temp range (180 mA) per rule 6c. p1 headline says "Minimum Switching Current 200 mA".
+- limit_kind: p5 says only "switch current limit", while section 10.3.1.2 (p11) states the main switch turns off when inductor current reaches the internal limit threshold, so recorded as peak.
+- overvoltage_rise: p5 EC table gives 5.5 V min and 7.5 V max (no typ), so stopped there per rule 3; section 10.3.1.4 (p11) states a typical threshold of 6.5 V.
+- enable_high / enable_low: p5 gives two VIN ranges; first printed (VIN <= 1.5 V: 0.8 xVCC min, 0.2 xVCC max) chosen per rule 6d; for 5 V > VIN > 1.5 V it prints 1.2 V min and 0.4 V max.
+- low_ohms / high_ohms: p5 gives VOUT = 3.3 V (600 / 1000 mohm) and VOUT = 5 V (550 / 700 mohm); recorded at highest voltage (5 V).
+- inductor / input_capacitor / output_capacitor: taken from Table 3 (p12) and schematics (p1, p9, p12); text notes L >= 2.2 uH (p13), CIN >= 10 uF (p14), and COUT >= 4.7 uF min / 10 uF recommended (p14).
+- frequency: self-oscillating hysteretic current-mode converter (200 mA typ inductor current ripple), no fixed switching frequency or RT pin.
+- disconnects: no; pass-through function during shutdown connects input to output through the rectifying MOSFET back-gate diode (section 10.4.1, p11).
+- case.csv: DBV0006A (4214840/G, 08/2024) p22 has no land_outer/land_inner printed on p23; p22 note 5 has typo "Refernce" and p23 has "ARROUND".

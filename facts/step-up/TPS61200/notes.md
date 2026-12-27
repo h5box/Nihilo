@@ -1,0 +1,9 @@
+- source.csv: SLVS577E (Dec 2014) with Package Option Addendum dated 7-Oct-2025 (p23). Only VSON-10 (DRC) variants are listed; WSON-10 (DSC) TPS61202DSCR/DSCT and TI .B/G4 plating variants are omitted (note TPS61200DRCRG4 shows -40 to 85 C on p23 while the others show -40 to 125 C).
+- source.csv ambient uses p23 "Op temp" (-40C..125C), matching TJ in Recommended Operating Conditions (p5); TA recommended operating range (p4, p5) is -40C..85C (used in limits.csv).
+- pins.csv: VAUX (pin 1, I/O) is classified as power-out because it is an internal control-stage supply requiring a bypass cap (VAUX = max of VIN, VOUT, L; Table 8.5 calls it Auxiliary Output Voltage). EP is tied to PGND.
+- limits.csv: amps is - because 8.3 Recommended Operating Conditions names no output current (p1 cites 300 mA at 3.3 V / 600 mA at 5 V depending on VIN/VOUT ratio). watts is - because p21 gives 971 mW at TA = 85 C, not 25 C.
+- values.csv: switch_limit is the average inductor current limit (1200/1350/1500 mA), not peak or valley, so limit_kind is -. Softstart has no fixed timer (p12); average current limit ramps from 400 mA proportional to VOUT up to ~1.2 V.
+- values.csv: IQ on VAUX is 4 uA typ / 6 uA max (p6); ISD on VAUX is 1 uA typ / 2 uA max (p6). input_capacitor least (4.7 uF) is from p16 11.2.2.4.1; typical (10 uF) and output_capacitor (2 x 10 uF = 20 uF) are from Table 2 p14 (p1 Typical Application shows C2 = 10 uF).
+- values.csv: enable_high/low follow rule 1.6(d) (first printed line, VIN < 0.8 V: 0.9 x VIN min / 0.1 x VIN max). Also printed: 0.8..1.5 V (0.8 x VIN / 0.2 x VIN) and VIN > 1.5 V (1.2 V / 0.4 V). PS pin shares the 1.2 V / 0.4 V thresholds.
+- values.csv: lockout_rise/fall (350/250 mV typ) are on the dedicated programmable UVLO pin, not directly on VIN.
+- case.csv: DRC0010J (p28/p29, rev B 07/2018). The exposed pad has 4 x 0.25 x 0.5 mm protruding tie-bar tabs extending total vertical length to 3.4 mm on the land pattern (main body 2.4 mm).

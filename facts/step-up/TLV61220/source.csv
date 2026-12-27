@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TLV61220 Low-Input Voltage Step-Up Converter in Thin SOT-23 Package,,,,,1
+document,SLVSB53A,,,,,1
+revision,A,,,,,1
+date,December 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv61220.pdf,,,,,-
+sha256,99e54c57c50d4867dc43c3e7bf49b50cde1692d2e20a79624fa3e6dc0ba8ef84,,,,,-
+pages,25,,,,,-
+number,TLV61220DBVR,SOT-23-6,-40C..85C,reel 3000,-,18
+number,TLV61220DBVT,SOT-23-6,-40C..85C,reel 250,-,18
