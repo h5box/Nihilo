@@ -333,12 +333,12 @@ load-switch/TPS22965,values.csv,reverse,confirmed
 load-switch/TPS22965,values.csv,enable_high,confirmed
 load-switch/TPS22965,values.csv,enable_low,confirmed
 step-down/AP63300,source.csv,revision,confirmed
-step-down/LMR14030,values.csv,enable_fall,
-step-down/LMR14030,case.csv,below_across,
-step-down/LMR14030,case.csv,below_along,
-step-down/LMR14030,case.csv,land_centres,
-step-down/LMR14030,case.csv,land_length,
-step-down/LMR14030,case.csv,land_width,
+step-down/LMR14030,values.csv,enable_fall,confirmed
+step-down/LMR14030,case.csv,below_across,confirmed
+step-down/LMR14030,case.csv,below_along,confirmed
+step-down/LMR14030,case.csv,land_centres,confirmed
+step-down/LMR14030,case.csv,land_length,confirmed
+step-down/LMR14030,case.csv,land_width,confirmed
 step-down/LMR36510,limits.csv,over-supply,corrected
 step-down/LMR36510,limits.csv,operating,corrected
 step-down/LMR36510,limits.csv,max PG,corrected
@@ -352,12 +352,12 @@ step-down/LMR36510,case.csv,below_along,confirmed
 step-down/LMR36510,case.csv,land_centres,confirmed
 step-down/LMR36510,case.csv,land_length,confirmed
 step-down/LMR36510,case.csv,land_width,confirmed
-step-down/TPS62082,source.csv,TPS62080DSGR,
-step-down/TPS62082,source.csv,TPS62080ADSGR,
-step-down/TPS62082,source.csv,TPS62080ADSGT,
-step-down/TPS62082,source.csv,TPS62080DSGT,
-step-down/TPS62082,values.csv,control,
-step-down/TPS62082,values.csv,good_fall,
+step-down/TPS62082,source.csv,TPS62080DSGR,confirmed
+step-down/TPS62082,source.csv,TPS62080ADSGR,confirmed
+step-down/TPS62082,source.csv,TPS62080ADSGT,confirmed
+step-down/TPS62082,source.csv,TPS62080DSGT,confirmed
+step-down/TPS62082,values.csv,control,confirmed
+step-down/TPS62082,values.csv,good_fall,confirmed
 supervisor/NCP303,pins.csv,pad 2,confirmed
 supervisor/NCP303,limits.csv,absolute,confirmed
 supervisor/NCP303,limits.csv,operating,confirmed
@@ -683,17 +683,17 @@ mosfet/CSD17575Q3,lands.csv,pads,confirmed
 mosfet/CSD19536KTT,values.csv,case_amps,confirmed
 mosfet/CSD19536KTT,values.csv,case_amps_package,confirmed
 mosfet/CSD19536KTT,case.csv,tab_length,corrected
-mosfet/NVMFS5C460NL,source.csv,revision,
-mosfet/NVMFS5C460NL,source.csv,NVMFS5C460NLAFT1G,
-mosfet/NVMFS5C460NL,source.csv,NVMFS5C460NLT1G,
-mosfet/NVMFS5C460NL,source.csv,NVMFS5C460NLT3G,
-mosfet/NVMFS5C460NL,values.csv,reverse_capacitance,
-load-switch/LM73100,pins.csv,pad 4,
-load-switch/LM73100,limits.csv,absolute IN,
-load-switch/LM73100,values.csv,limit_current,
-load-switch/LM73100,values.csv,limit_delay,
-load-switch/LM73100,case.csv,span_along,
-load-switch/LM73100,case.csv,lead_width,
+mosfet/NVMFS5C460NL,source.csv,revision,confirmed
+mosfet/NVMFS5C460NL,source.csv,NVMFS5C460NLAFT1G,confirmed
+mosfet/NVMFS5C460NL,source.csv,NVMFS5C460NLT1G,confirmed
+mosfet/NVMFS5C460NL,source.csv,NVMFS5C460NLT3G,confirmed
+mosfet/NVMFS5C460NL,values.csv,reverse_capacitance,confirmed
+load-switch/LM73100,pins.csv,pad 4,confirmed
+load-switch/LM73100,limits.csv,absolute IN,confirmed
+load-switch/LM73100,values.csv,limit_current,confirmed
+load-switch/LM73100,values.csv,limit_delay,confirmed
+load-switch/LM73100,case.csv,span_along,confirmed
+load-switch/LM73100,case.csv,lead_width,confirmed
 load-switch/TPS1H100-Q1,pins.csv,pad EP,confirmed
 load-switch/TPS1H100-Q1,values.csv,status_delay,confirmed
 load-switch/TPS1H100-Q1,values.csv,enable_open,confirmed
@@ -832,13 +832,13 @@ bipolar/MMBT2222AL,values.csv,collector_base,
 bipolar/MMBT3904,source.csv,revision,
 bipolar/MMBTA42L,source.csv,MMBTA43LT1G,
 bipolar/MMUN2211L,limits.csv,gate,
-connector/10118194,source.csv,document,
-connector/10118194,values.csv,edge,
-connector/10118194,case.csv,pitch,
-connector/10118194,case.csv,body_across,
-connector/10118194,case.csv,height,
-connector/10118194,lands.csv,pad M3,
-connector/10118194,lands.csv,pad M4,
+connector/10118194,source.csv,document,confirmed
+connector/10118194,values.csv,edge,confirmed
+connector/10118194,case.csv,pitch,confirmed
+connector/10118194,case.csv,body_across,confirmed
+connector/10118194,case.csv,height,confirmed
+connector/10118194,lands.csv,pad M3,corrected
+connector/10118194,lands.csv,pad M4,corrected
 connector/BU2032SM,pins.csv,pad 1,
 connector/BU2032SM,pins.csv,pad 2,
 connector/DM3AT,source.csv,revision,
