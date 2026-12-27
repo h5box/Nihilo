@@ -9,6 +9,8 @@ from sheet import Missing, number, plain
 DRILL_ROOM = 0.1
 # Copper around a hole on each side where the maker draws none, and what has to stay between two rings. Estimates.
 RING, GAP = 0.35, 0.6
+# How much wider than its wire a hole is that a part is put into by hand, mm. An estimate.
+WIRE_ROOM = 0.25
 # The metal below a case: no opening for the paste is longer, mm, and together they cover this share, as in the makers' own stencils.
 PASTE, COVER = 2.0, 0.67
 
@@ -184,9 +186,17 @@ def behind(product, pads):
     return round(math.copysign(abs(x) + w / 2 - across / 2, x), 3)
 
 
+def wired(product):
+    """Whether it stands on two wires, for which the document draws no lands; they lie along x."""
+    return bool(product.size("leads_down") and product.size("pitch") and product.size("pads") == 2 and not product.of("lands") and not product.size("land_length"))
+
+
 def body(product):
     """Width along x, that is across the rows of leads, depth and height."""
     w, d, h = product.size("body_across"), product.size("body_along"), product.size("height", ("most",))
+    if wired(product):
+        # What such a document has across the row of its wires is the thickness.
+        w, d = d, w
     for item, value in (("body_across", w), ("body_along", d), ("height", h)):
         if value is None:
             raise Missing("case " + item)
@@ -204,6 +214,14 @@ def footprint(product, pads, marked):
         far = (w or (drill[0] + 2 * RING if drill else 0)) / 2 + 0.7
         found.append("pin1 %s %s" % (mm(x - far if x <= 0 else x + far), mm(y)))
         return found, ["Copper around the holes is an estimate: the document draws none."] if guessed else []
+    if wired(product):
+        pitch, wire = product.size("pitch"), product.size("lead_width", ("most", "typical", "middle"))
+        if not wire:
+            raise Missing("case lead_width, the thickness of its wires")
+        drill = math.ceil(10 * (wire + WIRE_ROOM) - 1e-6) / 10
+        ring = max(min(drill + 2 * RING, pitch - GAP), drill + 0.3)
+        return ["pad %s tht %s %s x %s at %s 0mm drill %s" % (pad, "rect" if pad == marked else "oval", mm(ring), mm(ring), mm(side * pitch / 2), mm(drill)) for pad, side in zip(pads, (-1, 1))] + [
+            "pin1 %s 0mm" % mm(-pitch / 2 - ring / 2 - 0.7)], ["Holes and copper are estimates: %s mm more than the thickest wire, and a ring around it." % plain(WIRE_ROOM)]
     found, drawn = rows(product, pads)
     if drawn:
         out = (product.size("land_centres") or 0) / 2 + (product.size("land_length") or 0) / 2
