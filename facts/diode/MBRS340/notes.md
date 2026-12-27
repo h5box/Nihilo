@@ -1,0 +1,9 @@
+- IF(AV) (p. 2) prints two ratings in one cell: 3.0 A @ TL = 110 C and 4.0 A @ TL = 105 C; amps takes the first (3.0A), with amps_temperature = 110 C (where=lead).
+- IFSM (p. 2) states "halfwave, single phase, 60 Hz" without printing 8.3 ms, so surge_time is - (not computed).
+- ESD HBM (p. 1, p. 2) is Class 3B > 8000 V, entered as 8000V in limits.csv high (MM is Class C, > 400 V).
+- forward_curve (Fig. 1, p. 2, TJ = 25 C) starts at 0.1 A, so 0.03 A (1/100 of 3 A) is absent; 0.3 A (0.320 V) and 3 A (0.423 V) were measured on a 5x rasterized grid overlay.
+- reverse_curve (Fig. 3, p. 3, VR = 8 V = 1/5 of 40 V) was measured on a 5x overlay (3.94 uA at 25 C, 1.19 mA at 100 C).
+- No capacitance value appears in Electrical Characteristics (p. 2), so capacitance is -; Fig. 7 (p. 3) shows 658 pF typical at 0 V, TJ = 25 C.
+- No PD at TA = 25 C or RthJA is given; only RthJL = 11 C/W (p. 2) is specified.
+- NRVBS330T3G, SBRS8320T3G, and SBRS8340T3G (p. 1) are automotive AEC-Q101 / PPAP versions; differs reflects voltage only (volts=20V/30V, - for SBRS8340T3G).
+- Case outline (p. 4, 98AON97675F, Issue B, 27 JUL 2017) lists controlling dimensions in inches; millimetres are entered per rule.

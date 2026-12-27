@@ -1,0 +1,10 @@
+- Only `SOIC (D)` 8-pin non-`.B` order numbers are listed in `source.csv` (pp. 31–32); `.B` plating variants, `PDIP (P)`, and `WSON (NHN)` are omitted per `forms.md`.
+- `output_voltage`, `feedback_voltage`, `feedback_current`, and `output_range` use a `part` column (`LM2675MX-5.0/NOPB` vs `LM2675MX-ADJ/NOPB`).
+- Table 5.1 lists `Switch voltage to ground` as `–1 V` in the `MAX` column (legacy typo; entered as `low=-1V` in `limits.csv`), and `5.3` gives `VIN = 6.5–40 V` (`1 A` rated from `8–40 V`; `6.5–40 V` up to `500 mA`).
+- `duty_most = 95%` (p. 7) comes from a mislabelled row printed as `Minimum duty cycle` (`95%` at `25 °C`, `0%` over `-40..125 °C`).
+- `boot_capacitor = 10 nF` (`0.01 µF`) matches pp. 1, 15, 20, 22, and 28; Table 4-1 (p. 4) contradicts them by stating `470 nF`.
+- `inductor = 22 uH` and `output_capacitor = 120 uF` (`vout=3.3V`) come from the `3.3 V` first row of Table 7-3 (p. 18, Sprague 594D); `input_capacitor = 100 uF` comes from the p. 1 Typical Application (`5 V`, `L1 = 47 uH`, `COUT = 68 uF`).
+- `shutdown_current` is `50 µA` typ (`150 µA` max) in Table 5.8 (p. 7); Section 6.4.1 (p. 13) mistakenly writes `20 µA` (the `IS/D` pin current at `ON/OFF = 0 V`). `enable_current` is `-` because `IS/D` is specified only with `ON/OFF = 0 V` (off).
+- `overload = limit` (cycle-by-cycle, p. 14); extreme short-circuit also uses frequency foldback below `100 kHz`. No thermal shutdown temperature, UVLO, or named control mode is printed (p. 12 block diagram shows sawtooth PWM).
+- `theta-ja = 105 C/W` (p. 5) is simulated on a 4-layer JEDEC board with ~1 sq in copper surrounding leads (Notes 2–3).
+- `D0008A` (pp. 38–39) gives inches as controlling and mm in brackets; `lead_length` uses `L = 0.41–1.27 mm` (not ref `1.04 mm`).

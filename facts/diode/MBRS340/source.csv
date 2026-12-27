@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Surface Mount Schottky Power Rectifier MBRS320T3G, SBRS8320T3G, MBRS330T3G, NRVBS330T3G, MBRS340T3G, SBRS8340T3G",,,,,1
+document,MBRS340T3/D,,,,,1
+revision,15,,,,,1
+date,"August, 2021",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/mbrs340t3-d.pdf,,,,,-
+sha256,346bb0dd94b480696990f8baad8f9417648843f10f2ea7a176a2f4713e71f3d1,,,,,-
+pages,5,,,,,-
+number,MBRS340T3G,SMC,-,reel 2500,-,1
+number,MBRS320T3G,SMC,-,reel 2500,volts=20V,1
+number,MBRS330T3G,SMC,-,reel 2500,volts=30V,1
+number,NRVBS330T3G,SMC,-,reel 2500,volts=30V,1
+number,SBRS8320T3G,SMC,-,reel 2500,volts=20V,1
+number,SBRS8340T3G,SMC,-,reel 2500,-,1

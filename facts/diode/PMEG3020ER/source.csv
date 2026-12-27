@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,NXP Semiconductors,,,,,1
+title,PMEG3020ER 2 A low VF MEGA Schottky barrier rectifier,,,,,1
+document,PMEG3020ER_1,,,,,13
+revision,01,,,,,1
+date,29 December 2008,,,,,1
+address,https://docs.rs-online.com/eae2/0900766b81314c45.pdf,,,,,-
+sha256,dfc67567a16d53554063cc6303994351dadea67d47c04074367f229d3c36576c,,,,,-
+pages,13,,,,,-
+title_b,PMEG2010ER 1 A low VF MEGA Schottky barrier rectifier,,,,,B1
+document_b,PMEG2010ER_1,,,,,B13
+revision_b,01,,,,,B1
+date_b,29 December 2008,,,,,B1
+address_b,https://docs.rs-online.com/bcca/0900766b81314c35.pdf,,,,,-
+sha256_b,66697956596bcd263ca13ac19eccb76236f4251e2e00a7903280a0a4bb096def,,,,,-
+pages_b,13,,,,,-
+number,"PMEG3020ER,115",SOD123W,-55C..150C,reel 3000,-,2
+number,"PMEG2010ER,115",SOD123W,-55C..150C,reel 3000,volts=20V amps=1A,B2

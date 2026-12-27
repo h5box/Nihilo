@@ -1,0 +1,8 @@
+- `AP64351SP-13` is not in DS41976 (`AP64350` only); it has a separate datasheet (`DS41977`, fixed 570 kHz with programmable soft-start instead of RT/CLK) that was not downloadable from non-blocked maker/distributor hosts, so all cells behind it in `source.csv` (and its `-` block in `case.csv`) are `-`.
+- Block diagram (p.4) contradicts pinouts on p.1 and p.3 (shows VIN=3, GND=4, SW=5, BST=6); p.1/p.3 (`1=BST, 2=VIN, 3=EN, 4=RT/CLK, 5=FB, 6=COMP, 7=GND, 8=SW, 9=EP`) used.
+- Absolute max transients (p.5): `VIN` `-0.3 to +45.0 V` (400 ms), `SW` `-2.5 to VIN + 2.0 V` (20 ns). `BST` low end is `VSW - 0.3 V` (not expressible in `over-supply`). ESD CDM is 500 V.
+- `power_gm`: p.4 and p.19 give transresistance `RT = 0.089 V/A` rather than `A/V` (reciprocal ≈ 11.2 A/V), left `-` per rule 1.1.
+- `duty_most`: p.16 says "approximately 100%" in LDO mode (not in table). `hiccup_wait`: p.13 says 8192 cycles after 512 cycles in current limit (depends on programmable `fsw`), so `-`.
+- `input_capacitor`: Table 1 (p.14, 3.3 V) gives 10 µF; p.16 says "greater than 10 µF". `output_capacitor`: Table 1 gives 2 × 22 µF = 44 µF (p.16 text suggests 22–68 µF).
+- `enable_ohms`: p.4/p.12 show a 20 kΩ series input resistor (not a pull resistor) with 1.5 µA / 4 µA pull-up current sources; `enable_current` uses 5.5 µA (on, `VEN = 1.5 V`; off at `VEN = 1 V` is 1.5 µA).
+- `case.csv`: SO-8EP table on p.25 orders columns Min / Max / Typ. `body_across` uses `E0` (3.85/3.90/3.95 mm, widest mold body); `E` is 3.80/3.85/3.90 mm.

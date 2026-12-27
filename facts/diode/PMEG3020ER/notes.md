@@ -1,0 +1,9 @@
+Official NXP Semiconductors pre-spinoff datasheets (29 December 2008) from RS Online; nexperia.com is on the skip list and no non-Q Nexperia rebrand was found at distributors.
+PMEG3020ER,115 is document A (`PMEG3020ER_1`, marking `B9`); PMEG2010ER,115 has a separate datasheet recorded as document B (`PMEG2010ER_1`, marking `B5`). Both show 13 pages in PDFium (`13 of 13`); packing code `-115` = 3000 reel is in Table 8 (p10/pB10).
+`Ptot` (0.57 W) and `Rth(j-a)` (220 K/W) use the first printed board (FR4, standard footprint). Other boards in Tables 5-6: FR4 1 cm2 cathode pad (0.95 W, 130 K/W); ceramic Al2O3 standard footprint (1.8 W, 70 K/W). Reflow soldering is the only recommended method.
+`amps_temperature` uses the first printed `IF(AV)` condition (`Tamb <= 90 C` for PMEG3020ER, `<= 130 C` for PMEG2010ER on Al2O3 ceramic PCB, delta=0.5, 20 kHz); solder-point ratings are `Tsp <= 140 C` and `<= 145 C`. `IFSM` (50 A) is an 8 ms square wave, not half-sine.
+`theta_jl` uses `Rth(j-sp)` = 18 K/W max (soldering point of cathode tab). `Tamb` is -55..150 C, `Tstg` -65..150 C; both are AEC-Q101 qualified.
+`capacitance` uses the first printed line (`VR = 1 V`, 170 pF / 175 pF); `VR = 10 V` gives 60 pF / 65 pF typ.
+Discrepancy between Table 7 and Fig 5 (`Tj = 25 C`): PMEG3020ER Table 7 gives 55 uA at 5 V and 0.6 mA at 30 V, while Fig 5 shows ~79 uA at 5 V and ~0.93 mA at 29.5 V; PMEG2010ER Table 7 gives 60 uA at 5 V and 250 uA at 20 V, while Fig 5 shows ~316 uA at 5 V and ~1.28 mA at 19.5 V.
+`forward_curve` at 0.2 A on PMEG3020ER Fig 4 lies under the `(4)` label and is interpolated along curve (4) between 0.107 A (0.220 V) and 0.279 A (0.251 V). `reverse_curve` uses `Tj = 85 C` (15 C from 100 C, closer than 125 C).
+Fig 15 SOD123W reflow footprint copper solder lands are 1.2 x 1.2 mm at 2.8 mm basic centres; 1.1 x 1.1 mm is solder paste, 1.6 mm is solder resist, and 2.1 / 2.9 / 4.4 mm are occupied area.

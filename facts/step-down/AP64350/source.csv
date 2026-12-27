@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Diodes Incorporated,,,,,1
+title,"AP64350 3.8V TO 40V INPUT, 3.5A LOW IQ SYNCHRONOUS BUCK WITH PROGRAMMABLE FREQUENCY",,,,,1
+document,DS41976,,,,,1
+revision,4 - 2,,,,,1
+date,August 2019,,,,,1
+address,https://in.rxelectronics.com/datasheet/5d/ap64350sp-13.pdf,,,,,-
+sha256,33f5721e4b8885ea88039609eb5bef8bb75b87e5b575b884cd0970d233353c12,,,,,-
+pages,26,,,,,-
+number,AP64350SP-13,SO-8EP,-40C..85C,reel 4000,-,24
+number,AP64351SP-13,-,-,-,-,-
