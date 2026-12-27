@@ -1,0 +1,45 @@
+package "0.1.0"
+brief "Chip resistors and ceramic capacitors of 1.0 mm x 0.5 mm"
+
+// UNI-ROYAL, "Thick Film Chip Resistors", V.3 of 12 February 2019: sizes on page 4, ratings and the land pattern on page 5.
+// Numbers and prices from the page of each part at jlcpcb.com on 2026-12-27.
+part Res0402 {
+    class resistor
+    brief "Thick-film chip resistor, 1 %, 0402"
+    param value resistance
+    param tolerance ratio 1%
+    catalog "resistors.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms value }
+    rating { watts 62.5mW; volts 50V; ambient -55C..155C }
+    source { cpl 0deg; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf" }
+    footprint "0402" {
+        pad 1 rect 0.45mm x 0.5mm at -0.475mm 0mm
+        pad 2 rect 0.45mm x 0.5mm at 0.475mm 0mm
+    }
+    body 1mm x 0.5mm x 0.35mm color "#1c1c20"
+}
+
+// `half` and `floor` are fitted to the maker's curve of the capacitance over the voltage, read from the page of the part on
+// 2026-12-27: within 1 % for the 100 nF and 3.3 % for the 10 nF up to the rated voltage. `esr` is what the same page shows at 1 MHz.
+part Cap0402 {
+    class capacitor
+    brief "Multilayer ceramic capacitor, 0402"
+    param value capacitance
+    param volts voltage at-least 6.3V
+    catalog "capacitors.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { capacitor c A B farads value esr esr v_half half floor floor }
+    rating { ambient ambient }
+    source { cpl 0deg }
+    // As for the resistor above, whose body is as large.
+    footprint "0402" {
+        pad 1 rect 0.45mm x 0.5mm at -0.475mm 0mm
+        pad 2 rect 0.45mm x 0.5mm at 0.475mm 0mm
+    }
+    body 1mm x 0.5mm x 0.5mm color "#b59a74"
+}

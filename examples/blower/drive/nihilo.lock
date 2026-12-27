@@ -1,0 +1,96 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."capacitor/x7r-50v"]
+version = "1.0.0"
+sha256 = "82f054e0edd29b9110237a65bfea114f6d96931ee4807774ad7c696ac391a31f"
+
+[packages."gate-driver/half-bridge"]
+version = "1.0.0"
+sha256 = "a1d98b20ca39abbc78aed2dec267291325b6977dfaa466848ab7ab3f720d33b0"
+
+[packages."inductor/fnr"]
+version = "1.0.0"
+sha256 = "af3ebb950bf5441eda64dcafa8cb23bbc9ccd457c659390b8fe4ca06dbc00da5"
+
+[packages."led/indicator"]
+version = "1.0.0"
+sha256 = "d09865fda9733020b76eda9df16de8a37090dc0a52706c3fa974c48955df5fc6"
+
+[packages."mcu/at32m41x"]
+version = "0.1.0"
+sha256 = "84d2bac7f01b36e9e22c71fa31d5721b417454f8e181c8a51607a35e4671ead6"
+
+[packages."mcu/stm32"]
+version = "0.1.0"
+sha256 = "bc76d3ff8caf3fce7bbd0355cffdcb811c69e148b610501af3d89c9ce904d363"
+
+[packages."mcu/stm32f4"]
+version = "0.1.0"
+sha256 = "2e4dde5543f2f39d415e1e7efb1e580ab74f9f07aa2f1b4a9972dbc3b16f21eb"
+
+[packages."model/converter"]
+version = "1.0.0"
+sha256 = "5fc950328deab542a04db62aa11b91ea01a5f92a24178ce12dfa16e16bf26bd8"
+
+[packages."model/gate"]
+version = "1.0.0"
+sha256 = "e03ce68563d3e9c44454a90aacd1848412fa6a32a412f1d7a078d54ac82829e9"
+
+[packages."motor/brushless"]
+version = "1.0.0"
+sha256 = "fc31459038a376c6fbbe29440d278bdd92bc0c30ca7ee216eb5c352262e11c33"
+
+[packages."my/bench"]
+version = "0.1.0"
+sha256 = "31386f807b34fa51da0958b895b10eedd6040a43664980843f8ac29c82b88ddc"
+
+[packages."my/bulk"]
+version = "0.1.0"
+sha256 = "59c6a72a6123130f632620fef1a3c0f89a1ce6d1218f896366f6b238864255e4"
+
+[packages."my/fan"]
+version = "0.1.0"
+sha256 = "645f04af35337350019afa578d560dd8c2497b2384a300be7b289bac7b8bf31a"
+
+[packages."my/fet"]
+version = "0.1.0"
+sha256 = "fe68f1e14da7417306430406b982857d226da8d23ac0b193045d5bd813190628"
+
+[packages."my/motor"]
+version = "0.1.0"
+sha256 = "1e3a9828c949b23582acf3c7ccbc0ed82d92f2423899116edafbc8dee08bab0a"
+
+[packages."my/shunt"]
+version = "0.1.0"
+sha256 = "4aa970af6f271e729d358c6fd7372d09d8382450a6a64cad675071b71143b3e8"
+
+[packages."my/small"]
+version = "0.1.0"
+sha256 = "fb15b6310be5b83c66df6f1011bda52be58e8a77a703239e16c8302c527d413d"
+
+[packages."my/wires"]
+version = "0.1.0"
+sha256 = "6eb744dffedb41fd0c37c1d06936101560e1eee90eee2a1c36dbe088474c7fe7"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."passive/ntc"]
+version = "1.0.0"
+sha256 = "26c1aa40bd979d61b234bacf13fa07d86f3f01d649e257917a2ebe9f96dc52d2"
+
+[packages."power/tps563201"]
+version = "1.0.0"
+sha256 = "5a0c93e8b1b0756137fd7e192ecd1e3ce49ec19ff163230a67260dfab23bab7f"
+
+[pins]
+"mcu.amps_a" = ["PA3"]
+"mcu.amps_b" = ["PA7"]
+"mcu.amps_c" = ["PB0"]
+"mcu.drive" = ["PA8", "PA11", "PA9", "PF1", "PA10", "PB1"]
+"mcu.handle" = ["PA15", "PF0"]
+"mcu.hold" = ["PB10"]
+"mcu.led" = ["PB2"]
+"mcu.supply" = ["PA0"]
+"mcu.warmth" = ["PA1"]

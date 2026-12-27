@@ -1,0 +1,26 @@
+package "0.1.0"
+brief "Ceramic capacitor of 22 uF for 25 V that bears 125 C"
+
+// For the bridge of a motor on three cells: at 12 V it still has 9 uF of its 22, almost three times what one of 10 uF in 1206 has there.
+part Cap22u25v {
+    class capacitor
+    brief "Multilayer ceramic capacitor, 22 uF, X7R, 10 %, 25 V, 1210"
+    param value capacitance 22uF
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // Fitted to the maker's curve of capacitance over voltage, read on 2026-12-27: 0.48 at 10 V, 0.31 at 15 V, within 5 % of the whole.
+    model { capacitor c A B farads value esr 3.3mohm v_half 10.5V }
+    rating { volts 25V; ambient -55C..125C }
+    source {
+        maker "Samsung Electro-Mechanics"; mpn "CL32B226KAJNNNE"; lcsc "C309062"; cpl 0deg
+        price 0.1577USD; price 0.1241USD from 10; price 0.1076USD from 30; price 0.0929USD from 100; price 0.0888USD from 500; price 0.0863USD from 1000
+        as-of "2026-12-27"; datasheet "https://product.samsungsem.com/mlcc/CL32B226KAJNNN.do"
+    }
+    // 3.2 x 2.5 mm, the ends 0.6 mm long; IPC-7351, nominal.
+    footprint "1210" {
+        pad 1 rect 1.15mm x 2.7mm at -1.475mm 0mm
+        pad 2 rect 1.15mm x 2.7mm at 1.475mm 0mm
+    }
+    body 3.2mm x 2.5mm x 2.5mm color "#b59a74"
+}
