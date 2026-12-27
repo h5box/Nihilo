@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,DRV8848 Dual H-Bridge Motor Driver,,,,,1
+document,SLLSEL7B,,,,,1
+revision,B,,,,,1
+date,APRIL 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv8848.pdf,,,,,-
+sha256,e283834f3a64b19e64a9a0a928f0a52f9d6e22f6006d5eaf86f982d09034b979,,,,,-
+pages,31,,,,,-
+number,DRV8848PWPR,HTSSOP-16-EP,-40C..85C,reel 2000,-,20
+number,DRV8848PWP,HTSSOP-16-EP,-40C..85C,-,-,20

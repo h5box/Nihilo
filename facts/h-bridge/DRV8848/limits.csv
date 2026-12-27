@@ -1,0 +1,18 @@
+part,what,pin,low,high,page
+all,amps,,-,1A,4
+all,peak-amps,,-,-,-
+all,absolute,VM,-0.3V,20V,4
+all,absolute,VINT,-0.3V,3.6V,4
+all,absolute,VREF,-0.3V,3.6V,4
+all,absolute,AIN1 AIN2 BIN1 BIN2 nSLEEP nFAULT,-0.3V,7V,4
+all,absolute,AOUT1 AOUT2 BOUT1 BOUT2,-0.3V,-,4
+all,over-supply,AOUT1 AOUT2 BOUT1 BOUT2,-,0.6V,4
+all,absolute,AISEN BISEN,-0.6V,0.6V,4
+all,operating,VM,4V,18V,4
+all,operating,VREF,1V,3.3V,4
+all,max,nFAULT,-,5mA,5
+all,watts,,-,-,-
+all,theta-ja,,-,40.3C/W,4
+all,junction,,-40C,150C,4
+all,ambient,,-40C,85C,4
+all,esd-hbm,,-,4000V,4

@@ -1,0 +1,10 @@
+- SLLSEL7B (Oct 2014, rev. Apr 2024); Package Option Addendum (p. 20, 23-May-2026) lists DRV8848PWPR (Active, 2000 reel) and DRV8848PWP (Obsolete, packing `-`). Variants ending in `.A`, `.B`, or `G4` are omitted.
+- amps uses §5.3 Irms = 1 A per H-bridge (p. 4); p. 1 headlines 2 A max per bridge (4 A parallel) at 12 V, 25 °C. peak-amps is "Internally limited" (p. 4), so `-`.
+- high_ohms (550 mΩ) and low_ohms (350 mΩ) are at TJ = 25 °C (p. 5); TJ = 85 °C rows are 660 mΩ (p. 5) and 420 mΩ (p. 6). both_ohms is `-` since table splits HS/LS (p. 1 headline: 900 mΩ typ).
+- input_delay uses §5.5 tPROP = 800 ns typ (AIN1/AIN2, longer than BIN1/BIN2 400 ns, p. 5); this contradicts §5.6 (p. 6), which lists t1–t4 = 100–600 ns max.
+- trip_delay records tDEG = 2.8 µs typ and retry_time records tOCP = 1.6 ms typ (p. 6); §6.3.6.1 (p. 14) and Table 6-2 (p. 15) swap symbols, calling deglitch tOCP and retry tRETRY.
+- supply_current uses §5.5 IVM = 1.2–1.5 mA (1.35 mA typ, p. 5); Fig. 5-1 (p. 6) contradicts it (~3.7 mA at 12 V, 25 °C). VREF works 0–1 V with degraded accuracy (p. 4 n. 2).
+- AISEN/BISEN tolerate ±1 V transients < 25 ns (p. 4 n. 2). Pin table (p. 3) has a typo calling BISEN "bridge A". VINT is power-out (1 mA max ext load, p. 4). EP is named GND (shares row with pin 13, p. 3).
+- Tri-level AIN1/AIN2 have RPD = 170 kΩ to GND (input_ohms, first printed) and RPU = 340 kΩ to VINT (VIZ = 1.1 V typ, p. 5), so input_pull is `-` (p. 11: open pins stay Hi-Z, not low). VHYS = 100 mV min (p. 5).
+- case.csv uses PWP0016A (PowerPAD HTSSOP, pp. 25–26); land_below_across/land_below_along use the copper pad 3.4 × 5 mm (solder-mask opening is 3.3 × 3.3 mm, Note 9). Addendum also includes PWP0016C (PowerPAD TSSOP, pp. 28–30, thermal pad 1.75–2.46 × 1.75–2.31 mm).
+- Minor text conflict: p. 1 says N-channel and P-channel MOSFETs, while p. 8 says NMOS drivers. diode_voltage and watts are not published.
