@@ -1,0 +1,9 @@
+- PDF page 1 is the onsemi/Fairchild integration cover; printed page numbers are PDF page minus 1 (printed p. 1 = PDF p. 2, p. 2 = PDF p. 3, p. 7 = PDF p. 8).
+- Printed pages carry Fairchild Semiconductor logo and FQP30N06L Rev. C1 (November 2013); served by onsemi.com.
+- ID = 32 A and PD = 79 W (derate 0.53 W/C above 25 C) are rated at TC = 25 C, not TA, so limits.csv amps and watts are - (32 A is in case_amps).
+- No ambient operating temperature range is given in the ordering table or recommended conditions; only TJ, TSTG (-55 to +175 C) is in Absolute Maximum Ratings.
+- No RDS(on) table row is above 100 C (on_ohms_hot is -); Figure 8 shows a normalized curve only.
+- No internal gate resistance (RG = 25 ohm in switching tests is external), gate plateau voltage, or gate protection diode is shown or mentioned.
+- The TO-220 metal tab is not explicitly labeled in the pinout figure; recorded as EP = D (passive, 4 pads total) per forms.md.
+- Figure 16 (MKT-TO220Y03REV1, PDF p. 8) defines the seating plane at the lead shoulder: height uses (18.95 MAX) and leads_down uses 9.78..10.38 mm; from body bottom, tab+body is (15.38) mm, shoulder is (3.00) mm, and lead tip is 12.88..13.28 mm.
+- Figure 16 also gives tab height 6.30..6.70 mm, thickness 1.20..1.40 mm, hole dia 3.50..3.70 mm, lead thickness 0.45..0.60 mm, shoulder width 1.42..1.62 / 1.17..1.37 mm, and prints "3X" beside the 2.34..2.74 mm pitch between 3 leads.

@@ -1,0 +1,8 @@
+- Page 1 labels the pinout diagram `STYLE 28`, which on page 7 (Case 419B-02) is a single-MOSFET pinout (D/D/G/S/D/D); the page 1 schematic and pin-assignment drawing (1=S1, 2=G1, 3=D2, 4=S2, 5=G2, 6=D1) match `STYLE 26`.
+- `amps` (0.63 A) and `watts` (0.27 W) come from the `Based on RθJA` steady-state `TA = 25 °C` rows; page 1 also lists `Based on RθJL` rows (0.91 A and 0.55 W at `TA = 25 °C`).
+- `theta-ja` is 400 C/W (Typ) rather than 458 C/W (Max), per Note 1 (FR4 board, 1 oz Cu area = 0.9523 in sq).
+- `theta_jl` (194 C/W Typ, 252 C/W Max) is junction-to-lead (drain), steady state, per Note 1.
+- The page 1 schematic shows a series gate resistor and back-to-back Zener ESD protection diodes on each gate, but no internal gate resistance value (`gate_ohms`) or ESD voltage rating is printed.
+- `NVJD4401NT1G` is the AEC-Q101 qualified and PPAP capable version in the same `SC-88` package.
+- Ordering information on page 4 gives no operating ambient temperature range; `junction` (-55C to 150C) is from the combined `TJ, TSTG` maximum rating on page 1.
+- Case outline `98ASB42985B` (Case 419B-02, Issue Z, 18 Apr 2024) is embedded on pages 6–7; `2.50 mm` on the recommended footprint spans outer-to-outer pad edges (`land_outer`).
