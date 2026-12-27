@@ -5,6 +5,7 @@ use block/higher-of-two
 use block/rail-3v3
 use block/watchdog
 use connector/screw-terminal
+use diode/tvs
 use fuse/0451
 use mcu/ch32v003
 use passive
@@ -58,6 +59,10 @@ device TwoSupplies {
     mcu.out(beat) -- dog.beat
     out: Screw2
     out.P1 -- OUT
+    // Who touches the terminal, and what the coil of a load leaves behind.
+    OUT -- clamp: Tvs(5V) -- GND
+    // The program sees whether anything arrives there: 3 V of 5 V.
+    OUT -- r_seen: Res(10k) -- mcu.adc(seen) -- r_seen_low: Res(15k) -- GND
     out.P2 -- GND
 
     harness {
