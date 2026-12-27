@@ -1,0 +1,8 @@
+- Document carries Avago Technologies branding (p1/p29); p16 Note b references Broadcom Ltd. (Avago acquired by Broadcom). Newer 2024/2026 Broadcom PDFs were unreachable/HTML-gated (docs.broadcom.com SPA, Mouser/Arrow HTTP/2 error).
+- `source.csv`: p3 is an option key table, so only listed `HCPL-3120-500E` (`DIP-8-GW`, `reel 1000`) and `HCPL-3120-000E` (`DIP-8`, `tube 50`) are entered. Note p3 typo: row `-560E/PE` says `1000 per tube` while Example 1 says tape and reel.
+- `working_voltage` is `-`: p12 IEC/EN/DIN EN 60747-5-5 `VIORM` = 630 Vpeak applies only to Option 060 (`-060E`/`-360E`/`-560E`), not `-000E`/`-500E`. `creepage` (7.4 mm) and `VISO` (3750 VRMS, 1 min) apply to all HCPL-3120.
+- `limits.csv`: continuous `VO` current max and `esd-hbm` are not given (`-`). Peak `IOH`/`IOL` abs max is 2.5 A (10 us, 0.2% duty, p13 Note b). `junction` high 125C comes from p13 Note d (LED junction temp max).
+- `light_curve` (p19 Fig. 16 HCPL-3120, TA=25C) has IF on log Y-axis and VF on linear X-axis: 1.44 V @ 1 mA, 1.50 V @ 5 mA, 1.54 V @ 20 mA (10 mA reads ~1.52 V vs p14 table typ 1.5 V).
+- `rise_time`/`fall_time` (p15) use capacitive load `Rg=10 ohm, Cg=10 nF` (no `RL`). `supply_current` and `common_mode` match identically for high/low states (`ICCH`/`ICCL` 2.5/5.0 mA; `|CMH|`/`|CML|` 25/35 kV/us).
+- `peak_current` least is 2.0 A (`IOH`/`IOL` min at 15 V drop, 10 us, 0.2% duty, p14).
+- `case.csv` `DIP-8-GW` (p5): `height` and `lead_width` are not printed (`3.56+-0.13` body + `0.635+-0.130` standoff not summed); `land_width` has two printed pad widths: 1.016 mm corner pads and 1.27 mm middle pads (`least`/`most`). `land_pitch` is not printed.

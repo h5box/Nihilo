@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Avago Technologies,,,,,1
+title,"HCPL-3120/J312, HCNW3120 2.5 Amp Output Current IGBT Gate Drive Optocoupler",,,,,1
+document,AV02-0161EN,,,,,29
+revision,-,,,,,-
+date,"March 19, 2019",,,,,29
+address,https://static.chipdip.ru/lib/048/DOC013048203.pdf,,,,,-
+sha256,2afb8d237aa487fb854cf1ba8037af8298864d20e3e6e46d4597c2b24c8ecf7b,,,,,-
+pages,29,,,,,-
+number,HCPL-3120-500E,DIP-8-GW,-40C..100C,reel 1000,-,3
+number,HCPL-3120-000E,DIP-8,-40C..100C,tube 50,-,3
