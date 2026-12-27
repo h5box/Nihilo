@@ -6,3 +6,4 @@
 - `TO252.pdf` (PO-00009, Rev X, undated) numbers the cut-off center drain stub as 2 (`L4=0.600..1.016 mm`) and the back tab as 4, while the datasheet pinout and recommended land pattern show 3 PCB pads (1=G, 3=S, EP=D).
 - The land pattern's single `6.25 MIN x 6.80 MIN` drain pad covers both underside pad and tab; entered under `land_below_along`/`land_below_across`.
 - Datasheet gives no operating ambient range, packing quantity, or ESD rating; symbol shows no gate protection diode.
+- `TO252.pdf` land pattern prints boxed `2.286` (pad 1 to drain centerline, matching `e`/`pitch`) and `4.572 BSC` (between outer pads 1 and 3); entered `land_pitch` as `2.286`.

@@ -413,9 +413,9 @@ connector/B-VH,limits.csv,ambient,confirmed
 connector/B-VH,case.csv,lead_width,confirmed
 connector/B-VH,case.csv,height,confirmed
 connector/B-VH,case.csv,leads_down,confirmed
-connector/MKDS-1.5,source.csv,document,
-connector/MKDS-1.5,values.csv,ratings,
-connector/MKDS-1.5,values.csv,edge,
+connector/MKDS-1.5,source.csv,document,corrected
+connector/MKDS-1.5,values.csv,ratings,confirmed
+connector/MKDS-1.5,values.csv,edge,confirmed
 connector/MSTBA-2.5,source.csv,document,corrected
 connector/MSTBA-2.5,values.csv,1757242: ratings,confirmed
 connector/MSTBA-2.5,values.csv,1757255: ratings,confirmed
@@ -486,7 +486,7 @@ cell/INR21700-P45B,values.csv,discharge_curve,
 cell/L91,source.csv,document,confirmed
 cell/L91,values.csv,cutoff_voltage,confirmed
 cell/L91,values.csv,discharge_curve,confirmed
-cell/LS14500,source.csv,document,
+cell/LS14500,source.csv,document,confirmed
 charger/BQ24133,source.csv,document,confirmed
 charger/BQ24133,values.csv,charge_current,confirmed
 charger/BQ24133,values.csv,standby_current,confirmed
@@ -513,7 +513,7 @@ cell-protector/BQ2970,pins.csv,pad 6,corrected
 cell-protector/BQ2970,limits.csv,over-supply,corrected
 cell-protector/BQ2970,values.csv,counts_from,corrected
 cell-protector/FS312F,pins.csv,pad 4,corrected
-cell-protector/XB5353A,limits.csv,esd-hbm,
+cell-protector/XB5353A,limits.csv,esd-hbm,corrected
 relay/APAN,source.csv,revision,confirmed
 relay/APAN,values.csv,load_least,confirmed
 relay/G5LE,source.csv,document,confirmed
@@ -570,7 +570,7 @@ relay/JW1,lands.csv,pad 5,confirmed
 relay/TQ2SA,values.csv,switch_dc,confirmed
 relay/TQ2SA,values.csv,switch_ac,confirmed
 relay/TQ2SA,values.csv,load_least,confirmed
-bridge/ABS210,values.csv,amps_temperature,
+bridge/ABS210,values.csv,amps_temperature,corrected
 bridge/DF10S,values.csv,amps_temperature,confirmed
 bridge/DF10S,values.csv,DF10S: reverse,corrected
 bridge/DF10S,values.csv,reverse,corrected
@@ -757,9 +757,9 @@ mosfet/AOD409,case.csv,land_below_across,confirmed
 mosfet/AOD409,case.csv,land_below_along,confirmed
 mosfet/AOD409,case.csv,land_tab_width,confirmed
 mosfet/AOD409,case.csv,land_tab_length,confirmed
-mosfet/AOD4185,pins.csv,pads,
-mosfet/AOD4185,case.csv,pads,
-mosfet/AOD4185,case.csv,land_pitch,
+mosfet/AOD4185,pins.csv,pads,confirmed
+mosfet/AOD4185,case.csv,pads,confirmed
+mosfet/AOD4185,case.csv,land_pitch,confirmed
 mosfet/IRF7319,source.csv,document,confirmed
 mosfet/IRF7319,source.csv,revision,confirmed
 mosfet/IRF7319,case.csv,lead_length,confirmed
