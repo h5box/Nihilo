@@ -14,7 +14,7 @@ part Bss123l {
     param most voltage 2.6V
     assumes "The document has the highest voltage of its body diode only, and so has the model: it loses less there than is computed."
     assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
-    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read."
     model {
         nmos n1 D G S vto 2.1V kp 0.0731 lambda 0.01 rds 4.2ohm cgs 16pF cgd 4pF cds 5pF body_is 1.07e-18A body_n 1.2 body_rs 147mohm
     }

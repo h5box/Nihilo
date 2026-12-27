@@ -41,6 +41,7 @@ part Drv5055a3 {
     body 1.3mm x 2.92mm x 1.12mm color "#202020"
 }
 
+// By its revision history SLVSDC7H (December 2024) changes no number here.
 // After TI's datasheet ZHCSGW2F, February 2022.
 part Drv5032fa {
     class sensor

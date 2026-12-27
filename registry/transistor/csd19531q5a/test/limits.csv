@@ -1,0 +1,10 @@
+# Texas Instruments, SLPS406, revision B, MAY 2014
+part,what,pin,low,high,page
+Csd19531q5a,volts,,,100V,1
+Csd19531q5a,gate,,,20V,1
+Csd19531q5a,theta-ja,,,40C/W,1
+Csd19531q5a,junction,,-55C,150C,1
+Csd19531q5a,ambient,,,,-
+Csd19531q5a,watts,,,3.3W,1
+Csd19531q5a,amps,,,16A,1
+Csd19531q5a,peak-amps,,,337A,1

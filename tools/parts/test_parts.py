@@ -292,6 +292,23 @@ class Tables(unittest.TestCase):
         sizes = [tuple(float(v[:-2]) for v in re.findall(r"[\d.]+mm", line)[:2]) for line in found[1:]]
         self.assertAlmostEqual(sum(w * h for w, h in sizes) / (3.8 * 4.5), case.COVER, places=2)
 
+    def test_a_drain_of_several_lands_counts_whole(self):
+        """The copper of a power case is often drawn as a block with ears: the case lies in the middle of all of it."""
+        lands = [("1", -2.8, 0.6, 1.0, 0.7), ("2", -2.8, -0.6, 1.0, 0.7), ("EP", 0.7, 0.0, 4.0, 4.5), ("EP", 3.0, 1.5, 0.6, 0.7), ("EP", -0.5, -2.5, 0.9, 0.5)]
+
+        class Drawn:
+            def of(self, _):
+                return [dict(zip(("pad", "x", "y", "width", "height", "drill"), [pad] + [str(v) for v in at] + ["-"])) for pad, *at in lands]
+
+            def told(self, text, _):
+                return None if text == "-" else text
+
+            def text(self, _):
+                return None
+
+        pads = case.turned(Drawn(), ["1", "2", "EP"])
+        self.assertAlmostEqual(min(p[1] - p[3] / 2 for p in pads), -max(p[1] + p[3] / 2 for p in pads))
+
     def test_a_case_with_a_tab_lies_on_its_metal(self):
         """TO-263: the legs reach out of the case on one side, and its back lies where the copper of the tab ends."""
 

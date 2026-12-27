@@ -2,7 +2,7 @@ package "1.0.0"
 brief "Controller for reverse polarity, under- and overvoltage with N-channel transistors, 60 V, SOT-23-8"
 use passive
 
-// Texas Instruments ZHCSO25A (LM74502), pages 3 to 6 and 10 to 13. Typical values. Two transistors
+// Texas Instruments SNOSDE5A in its edition ZHCSO25A (LM74502), pages 3 to 6 and 10 to 13. Typical values. Two transistors
 // with their sources at SRC keep a reversed supply away and switch the load; one alone, with its
 // drain at the supply, only switches. A pump charges the capacitor at VCAP with 300 uA to 12 V
 // above VS; from it the gate gets 60 uA, so a capacitor at the gate makes the output rise slowly.
