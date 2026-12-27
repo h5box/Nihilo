@@ -134,6 +134,31 @@ fn a_series_resistor_is_no_obstacle_until_it_is_slow() {
     assert_ne!(of(&heard, "b"), ["heard 55"]);
 }
 
+/// A hundred resistors in a row are one of a hundred times as much, as the plugs of sixty boards on one cable are.
+#[test]
+fn a_wire_may_have_any_number_of_nets() {
+    let pair = PAIR.replace("@A", "1000000baud").replace("@B", "1000000baud");
+    let end = "b.RX -- c: Cap(100pF) -- GND";
+    let nets: String = (1..100).map(|i| format!("net N{i}\n")).collect();
+    let at = |i: usize| {
+        if i == 0 {
+            "a.TX".into()
+        } else if i == 100 {
+            "b.RX".into()
+        } else {
+            format!("N{i}")
+        }
+    };
+    // 2 kohm and 100 pF are far below a bit of 1 us, 100 kohm are ten of them.
+    for (ohms, passes) in [(20, true), (1000, false)] {
+        let row: String = (0..100).map(|i| format!("{} -- r{i}: Res({ohms}ohm) -- {}\n", at(i), at(i + 1))).collect();
+        let one = format!("a.TX -- r: Res({}ohm) -- b.RX\n", 100 * ohms);
+        let [many, one] =
+            [(&nets, row), (&String::new(), one)].map(|(nets, wires)| play(nets, &format!("{pair}\n{wires}{end}"), "at 1ms send a \"U\""));
+        assert_eq!((many.get("b"), of(&many, "b") == ["heard 55"]), (one.get("b"), passes));
+    }
+}
+
 #[test]
 fn a_receiver_at_another_rate_hears_something_else() {
     let at = |own: &str| of(&serial("100000baud", &format!("100000baud, own: {own}"), CROSSED, "at 1ms send a \"Uz\""), "b");
