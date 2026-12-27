@@ -9,8 +9,8 @@ shops are such as let a program read their pages, most of them in America. Elsew
 
 ## Look at this before you order
 
-1. **The main board: not yet.** Its files come out of a long run that has not ended. And until the night of 26 December minus and data were exchanged at its five servo sockets. The source
-   is right now; **files for the factory that are older must not be ordered.** Before the first servo is plugged in, measure the five sockets and the cable as the [letter of the board](../../../examples/duck/board/HANDOVER.en.md) says.
+1. **The main board can be ordered** since the night of 27 December: it has stood the 674 attacks of the long run that makes its files. Until the night before, minus and data were exchanged at its five servo
+   sockets. The source is right now; **files for the factory that are older must not be ordered.** Before the first servo is plugged in, measure the five sockets and the cable as the [letter of the board](../../../examples/duck/board/HANDOVER.en.md) says.
 2. **The servos: those for 12 V.** STS3215-C018, sold as ST3215 with 30 kg cm. The one for 7.4 V looks the same and is made for 8.4 V at most.
 3. **The battery: take a ruler.** Its tray is 72 x 58 x 22 mm, and the pack with its film and wires may not be larger. It needs three cells in series, a protection of its own that opens only
    above 15 A, and an XT30 plug with covered contacts. The one below is exactly as long and as wide as the tray. It has no plug: solder one on, one wire after the other, never both bare at once.
