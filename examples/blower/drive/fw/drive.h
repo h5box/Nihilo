@@ -21,6 +21,7 @@ typedef enum {
     DRIVE_HOT,
     DRIVE_VOLTS, /* the cells are empty */
     DRIVE_LOST,  /* the rotor is not where it should be, over and over */
+    DRIVE_FAST,  /* it turns faster than the wheel bears */
 } drive_error;
 
 typedef struct drive_config {
@@ -50,7 +51,9 @@ typedef struct drive_config {
     float volts_jump; /* so far from its mean the supply comes only when the pack has gone */
 
     float rpm_least, rpm_most; /* that it can hold; what is asked for is brought in between */
-    float ramp;                /* rad/s2 of the shaft, while it gets faster */
+    float rpm_fault,
+        fault_s; /* faster than this for so long is an error: something else drives it, or the control has gone wrong */
+    float ramp;  /* rad/s2 of the shaft, while it gets faster */
 } drive_config;
 
 typedef struct drive_sample {
@@ -80,7 +83,9 @@ typedef struct drive {
     foc_tuning tuning;
     foc_loop loop;
     float ohms, henries;
-    float least; /* rad/s of the field below which it is not to be trusted */
+    float least;    /* rad/s of the field below which it is not to be trusted */
+    float fault;    /* and above which it is an error */
+    float per_most; /* 1 over the greatest one that may be asked for */
 
     float dead, lost;    /* the dead time as a share of a period; and for each ampere at 1 V of supply */
     float third_most;    /* the duty above which the third current is seen too late */
@@ -115,7 +120,8 @@ typedef struct drive {
     float supply; /* V, smoothed */
     float extra;  /* As above `supply_long` that are left */
     float warmth; /* A2 s above `amps_long` */
-    float empty;  /* s for which the supply was too low */
+    float empty;  /* s for which the supply was too low, */
+    float fast;   /* and the rotor too fast */
     foc_ab felt;  /* sums and first looks of the measurements */
     float sum[4];
 } drive;

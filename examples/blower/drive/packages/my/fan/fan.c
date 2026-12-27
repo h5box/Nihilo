@@ -1,4 +1,5 @@
-/* fan.c - torque k w |w| against a shaft, renewed every 50 us. Something in the blades is friction that holds. */
+/* fan.c - torque k w |w| against a shaft, and what drives it from outside, renewed every 50 us. Something in the blades
+ * is friction that holds. */
 #include "nh_model.h"
 
 #include <math.h>
@@ -13,7 +14,7 @@ static void wake(nh_part *p, void *state) {
     (void)state;
     double w = nh_speed(p, PIN_SHAFT);
     double k = nh_param(p, PARAM_K) * (1 + nh_param(p, PARAM_SHUT) * nh_stimulus(p, STIM_COVERED));
-    nh_torque(p, PIN_SHAFT, -k * w * fabs(w));
+    nh_torque(p, PIN_SHAFT, nh_stimulus(p, STIM_BLOWN) - nh_stimulus(p, STIM_AIR) * k * w * fabs(w));
     nh_wake_at(p, nh_now(p) + STEP);
 }
 

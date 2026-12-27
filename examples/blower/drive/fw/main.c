@@ -63,8 +63,11 @@ static const drive_config CONFIG = {
     .volts_trip = 15,
     .volts_jump = 2,
     .rpm_least = 3000,
-    /* `v 30000` means as fast as it can. */
-    .rpm_most = 30000,
+    /* `v 30000` means as fast as it may, and that is what the wheel bears: its stress grows with the square of the
+     * speed. All speeds are as good as the clock of the chip, -2 to 1.5 % (AT32M412 datasheet 2.03, table 30). */
+    .rpm_most = 26400,
+    .rpm_fault = 28000,
+    .fault_s = 0.02f,
     .ramp = 4000,
 };
 

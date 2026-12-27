@@ -1,0 +1,72 @@
+# The drive of the hand blower
+
+A round board of 28.2 x 24 mm that stands right behind the motor in the hub. It turns a motor 2306 with a fan of 52 mm without a
+sensor, from three cells, at the speed that the handle asks for. On the side of the tail cone six transistors and three shunts, on
+the side of the motor the gate driver, the controller, a small converter for 3.3 V and the capacitors of the bridge.
+
+    nihilo check
+    nihilo sim starts            # one scenario; they are slow, for they play every current of the motor
+    nihilo fab --draft           # the board, with pictures
+
+## Before anybody orders or connects anything
+
+- **Nobody has built it.** All of it is computed. What is a guess stands below, and the motor and the air are the largest part of it.
+- **The fan needs its guard** before the motor gets a supply for the first time. It may start as soon as the wires of the handle say
+  so, and at 26 400 turns a minute the tips of the blades go 72 m/s.
+- **Which way it turns** nobody knows before it has turned: the three wires of the motor bear no names. If air comes out at the wrong end two
+  of the three change places at the holes A, B and C.
+- **It does not brake.** A stop, a fault or a handle that falls silent switches all six transistors off, and the air stops the fan: some
+  seconds from full speed.
+- The supply is 9 V to 12.6 V. The converter bears 17 V, the capacitors 25 V, the transistors 30 V. **There is nothing against a supply the
+  wrong way round**: the diodes of the transistors then short it, and only the switch of the handle ends that.
+- The two thick wires and the five thin ones are soldered into holes. Pin 1 of the five has a square pad.
+
+## Wires
+
+| | |
+|---|---|
+| + and - | 9 to 12.6 V from the handle, which switches them off when the blower is off. Up to 18 A for a second, 12 A for good |
+| 1 `GND`, 2 `CMD`, 3 `TELL` | a serial line, 3.3 V, 115200 baud, 8N1 |
+| 4 `HOLD` | high, through 10 kohm in the handle: the transistors may work. Low, or with a wire that is broken: the gate driver sleeps and all six are off, whatever the program does |
+| 5 `V3V3` | tells the handle that this board is awake |
+| A, B, C | the motor |
+
+`v 12000` asks for a speed in turns a minute, at least every 250 ms; `v 0` stops and ends an error. What is asked for is brought between
+3000 and 26 400, and `v 30000` means as fast as it may. Every 50 ms the board says `s 11987 a 2.31 v 11.42 t 41 e 0`: turns a
+minute, amperes out of the pack, volts, degrees at the transistors, error.
+
+| `e` | | what it does |
+|---|---|---|
+| 1 | too much current: 42 A in the motor, or the gate driver has seen 0.13 V across a transistor for 4 us, which is a short circuit | off until `v 0` |
+| 2 | something holds the fan | three tries within a second, then off until `v 0` |
+| 3 | 105 C at the transistors; from 90 C on it takes less | off until `v 0` |
+| 4 | the cells are empty, 8.8 V without a load, or the supply has gone; from 9.6 V down it takes less | the same |
+| 5 | the rotor is not where it should be, over and over | three tries, then off |
+| 6 | more than 28 000 turns a minute for 20 ms | off until `v 0` |
+
+## Which parts, and why
+
+- **AON6512**, 30 V, 1.9 mohm: the smallest loss for the money in a case of 5 x 6 mm. At 12 V of supply 30 V are enough because nothing brakes.
+- **DRV8323H**: drives the gates, looks at each transistor, amplifies the three shunts and needs four resistors less than its relatives
+  that are set by resistors, for its inputs are tied to ground or left open. Its slowest usual gate current (0.12 A) rings least and costs some 0.6 W
+  more than twice of it would.
+- **AT32M412**: a Cortex-M4 with a unit for numbers with a point, two converters that look at two currents at once, and three times as fast as needed for a
+  period of 25 us, of which half goes.
+- **No electrolytic capacitor**: six of 22 uF beside the transistors do without one. There is no room for it in the hub, and the scenarios show how
+  far the supply rings with 150 mm of wire.
+- **No crystal**: the oscillator inside is good to 2 % and the speeds need no more.
+- **A converter for 3.3 V** instead of a linear regulator, which would make 0.45 W of heat beside the transistors.
+- **Six layers**, because the transistors fill one side: opposite of them no hole may stand, and so the wires of the other side need two layers more.
+
+## What is a guess
+
+| | number | from where |
+|---|---|---|
+| torque of the fan | 3.06e-9 Nm for each (rad/s)^2 | arithmetic: 55 W at 25 000 turns from the area of the tube, a flow coefficient of 0.45 and 50 % |
+| a hand on the inlet | 35 % more torque | an axial fan stalls; tables show a fifth to a half |
+| inertia of the wheel | 1.78e-6 kg m2 | the drawings, as full plastic; nobody has weighed it |
+| the motor | 5 uH a phase, 2.5e-6 kg m2, friction, cogging, heat | no page has them. Its 2555 turns a volt, 50 mohm and 14 poles are the maker's |
+| way of the current from the cells | 71 mohm, 0.3 uH | 45 mohm of the cells, 7 of the wires, 19 of switch, shunt and contacts |
+
+The program does not rely on them: it measures resistance and inductance before each start, and starts, runs and stops with half and with
+twice of what is assumed.

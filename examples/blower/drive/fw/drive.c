@@ -239,6 +239,11 @@ static float allowed(const drive *d, float speed) {
     return motor < cells ? motor : cells;
 }
 
+/* The loop of the speed alone lets the wheel run 3 % too fast when all of the air is gone at once. Above the greatest
+ * speed the current therefore ends within a few parts in a thousand: all of it at 1.002, none at 1.006. */
+#define OVER_GAIN 250.0f
+#define OVER_ENDS (1.006f * OVER_GAIN)
+
 /* The current for the next period. */
 static void lead(drive *d) {
     const drive_config *c = &d->c;
@@ -251,7 +256,8 @@ static void lead(drive *d) {
     const float gain = LEAD * c->inertia / (kt * c->poles), error = d->aim - speed;
     /* What makes it faster is known beforehand, so that the integral has the air alone. */
     const float mass = d->aim < wanted ? c->ramp * c->inertia / kt : 0;
-    const float most = allowed(d, speed), wish = gain * error + d->charge + mass;
+    const float most = allowed(d, speed) * foc_clamp(OVER_ENDS - OVER_GAIN * speed * d->per_most, 0, 1),
+                wish = gain * error + d->charge + mass;
     const float q = foc_clamp(wish, 0, most);
     /* A current that does not come because the voltage ends must not be saved up. */
     const bool short_of = q - d->seen.q > 2 && d->got.q > 0 && error > 0;
@@ -548,8 +554,11 @@ bool drive_think(drive *d) {
     case RUN:
         d->turning = d->moves;
         lead(d);
+        d->fast = foc_abs(d->speed) > d->fault ? d->fast + d->period : 0;
         if (doubtful(d, 0.5f * d->least)) {
             stumble(d, foc_abs(d->speed) < d->least ? DRIVE_BLOCKED : DRIVE_LOST);
+        } else if (d->fast > c->fault_s) {
+            fail(d, DRIVE_FAST);
         } else if ((float)++d->steady > c->hertz) {
             d->stumbles = 0;
         }
@@ -589,6 +598,8 @@ void drive_init(drive *d, const drive_config *c) {
     d->share_most = (c->duty_most - 2 * d->dead) * 0.577350269f;
     d->lost = d->dead * 8 * d->henries * c->hertz;
     d->least = 0.5f * c->rpm_least * c->poles * (FOC_TAU / 60);
+    d->per_most = 60 / FOC_TAU / (c->rpm_most * c->poles);
+    d->fault = c->rpm_fault * c->poles * (FOC_TAU / 60);
     d->tuning = foc_tune(d->ohms, d->henries, d->period, 0.5f);
 }
 

@@ -342,17 +342,17 @@ device BlowerDrive {
         place rhold bottom
         place rhold at 16.2mm 2.1mm rot 180deg
         test-points none
-        text "A" near out_a.P
-        text "B" near out_b.P
-        text "C" near out_c.P
-        text "+" near bat.P
-        text "-" near minus.P
-        text "1" near row.GND
+        text "A" at 6.45mm 9.81mm
+        text "B" at 12.35mm 9.81mm
+        text "C" at 18.25mm 9.81mm
+        text "+" at 3.7mm 9.05mm
+        text "-" at 24.5mm 9.05mm
+        text "1" at 9.95mm 0.95mm
     }
 }
 
 // 1 V at RPM are 1000 turns a minute. What the handle hears is `s` turns a minute, `a` amperes out of the pack, `v` volts here, `t` C beside the
-// transistors and `e` an error: 1 too much current, 2 blocked, 3 too hot, 4 cells empty, 5 lost.
+// transistors and `e` an error: 1 too much current, 2 blocked, 3 too hot, 4 cells empty, 5 lost, 6 too fast.
 
 // VBAT in what follows: the program takes 18 A at the most, which cost 1.3 V in 71 mohm of cells, switch, contacts and wires, and 3.6 A from
 // empty cells. Around that the wires ring with the capacitors; 0.75 V up and down is what it may be. 13.5 V is what everything here bears for
@@ -366,6 +366,15 @@ scenario starts for 800ms {
     expect handle never "e 1"
 }
 
+// What attacks are held against: a start, short because each of them plays it.
+scenario comes-up for 460ms {
+    judge
+    set handle.rpm 8000
+    expect volts RPM 7.84V..8.16V from 420ms
+    expect volts VBAT 9V..13.5V from 20ms
+    expect handle never "e 1"
+}
+
 scenario empty-cells for 500ms {
     set pack.volts 9V
     set handle.rpm 8000
@@ -373,13 +382,40 @@ scenario empty-cells for 500ms {
     expect volts VBAT 8V..13.5V from 20ms
 }
 
-// As fast as it can. The pack gives 12 A for good.
+// As fast as it may: 26 400 turns, for the stress in the wheel grows with the square of the speed. The pack gives 12 A for good.
 scenario turbo for 1200ms {
     set handle.rpm 30000
-    expect volts RPM 23V..31V from 1s
+    expect volts RPM 25.872V..26.928V from 1s
+    expect volts RPM ..27V
     expect current pack ..12.5A from 1s
     expect volts VBAT 9V..13.5V from 20ms
     expect handle never "e 1"
+}
+
+// The least load there can be, a wheel in nothing, while the cells are full: it must not run past 27 000 turns when it gets there, nor when
+// air and a hand before the inlet, the greatest load, are gone all at once.
+scenario full-cells for 1140ms {
+    set pack.volts 12.6V
+    set handle.rpm 30000
+    set fan.air 0
+    set fan.covered 1
+    at 980ms set fan.air 1
+    at 1060ms set fan.air 0
+    expect volts RPM 25.872V..26.928V from 960ms
+    expect volts RPM ..27V
+    expect volts VBAT 10.5V..13.5V from 20ms
+    expect handle never "e 1"
+}
+
+// Air from outside, as out of a compressor, drives the wheel to where it may burst. The motor cannot hold it, but the program sees it and says so.
+scenario blown for 780ms {
+    set pack.volts 12.6V
+    set handle.rpm 8000
+    at 450ms set fan.blown 0.08
+    expect handle never "e 6" to 450ms
+    expect handle "e 6" by 750ms
+    expect pulses drive.uh 0 from 750ms
+    expect volts VBAT ..13.5V from 20ms
 }
 
 // The handle falls silent, and nothing takes back what the fan gives: within 300 ms nobody pushes it any more. Nothing brakes it either, for
@@ -459,6 +495,6 @@ scenario cut-off for 1030ms {
     set pack.volts 12.6V
     set handle.rpm 30000
     at 1s set pack.closed 0
-    expect volts RPM 26V..31V from 980ms to 1s
+    expect volts RPM 25.872V..26.928V from 980ms to 1s
     expect volts VBAT ..13.5V from 20ms
 }

@@ -18,6 +18,8 @@ part Fan {
     // estimate: nobody has weighed them. 0 where the bodies of a machine bring it.
     stimulus inertia 0.00000178 0..0.0001 "kg m2 of the impeller"
     stimulus covered 0 0..1 passing "share of the inlet that a hand covers"
+    stimulus air 1 0..1 passing "share of the torque of the air that is there; 0: a wheel in nothing, the least load there can be"
+    stimulus blown 0 0..0.1 passing "Nm with which air from outside turns it"
     stimulus jammed 0 0..1 passing "1: something holds the blades"
     behavior "fan.c" { symbol fan }
 }
