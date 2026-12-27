@@ -1,12 +1,12 @@
 // The display on the door: gives the line its 24 V, asks one module after the other, and shows the hottest and those that are missing.
 use passive
 use mcu/ch32v003
+use block/input-24v
 use block/rs485
 use power/k7805
 use power/ap2112k
 use diode/m7
 use diode/tvs
-use power/tps26600
 use connector/plug-3mm81
 use display/oled-096
 use world/bench-touch
@@ -15,35 +15,25 @@ use my/line
 device Reader {
     brief "Reads busbar thermometers over Modbus and shows the hottest"
 
-    net V24 24V amps 1.5A
-    net VLINE 24V amps 1.1A     // behind the electronic fuse, to the modules
+    net V24 24V amps 1.8A
+    net VLINE 24V amps 1.8A     // behind the electronic fuse, to the modules
     net VLOG 24V
     net V5 5V
     net V3V3 3.3V
-    net GND ground amps 1.5A
-    net RTN                     // where the electronic fuse has its zero; joined to nothing else
-    net OVER
-    net LIMIT
+    net GND ground amps 1.8A
 
     feed: Plug2
     feed.P1 -- V24
     feed.P2 -- GND
-    // As in the wall box of examples/blind/roof-window. Sixty modules take 0.9 A at most; whoever swaps two wires on one of sixty plugs makes a short,
-    // and a fuse of wire would be gone then. This one gives 1.2 A for some milliseconds, rests for half a second and tries again, for ever.
-    fuse: Tps26600
-    fuse.IN -- V24
-    fuse.UVLO -- V24
-    V24 -- r_over1: Res(100k) -- r_over2: Res(10k) -- OVER
-    OVER -- r_over3: Res(4.7k) -- RTN
-    fuse.OVP -- OVER
-    fuse.RTN -- RTN
-    fuse.POWERPAD -- RTN
-    fuse.GND -- GND
-    fuse.ILIM -- LIMIT
-    LIMIT -- r_limit: Res(10k) -- RTN
-    fuse.DVDT -- c_ramp: Cap(10nF) -- RTN
-    fuse.OUT -- VLINE
-    VLINE -- c_line: Cap(100nF, volts: 50V) -- GND
+    // Sixty modules take 0.9 A at most. Whoever swaps two wires on one of sixty plugs makes a short, and a fuse of wire would be gone then:
+    // this input gives 1.8 A for some milliseconds, rests for half a second and tries again, for ever. It also bears a plug that goes in the wrong
+    // way round with a metre of cable behind it, whose swing a ceramic capacitor alone would double.
+    input: Input24
+    input.vin -- V24
+    input.gnd -- GND
+    input.vout -- VLINE
+    VLINE -- r_good: Res(100k) -- input.good
+    VLINE -- c_line: Cap(1uF, volts: 50V) -- GND
     line: Plug4
     line.P1 -- VLINE
     line.P2 -- GND
@@ -60,13 +50,15 @@ device Reader {
     reg5.VIN -- VLOG
     reg5.GND -- GND
     reg5.VOUT -- V5
-    V5 -- c_5: Cap(22uF) -- GND
+    // Two of 10 uF, which every assembler has on its machine, keep more at 5 V than one of 22 uF.
+    V5 -- c_5: Cap(10uF, volts: 25V) -- GND
+    V5 -- c_5b: Cap(10uF, volts: 25V) -- GND
     reg3: Ap2112k33
     reg3.VIN -- V5
     reg3.EN -- V5
     reg3.GND -- GND
     reg3.VOUT -- V3V3
-    V3V3 -- c_3: Cap(22uF) -- GND
+    V3V3 -- c_3: Cap(10uF, volts: 25V) -- GND
 
     mcu: Ch32v003
     mcu.VDD -- V3V3
@@ -85,7 +77,7 @@ device Reader {
     mcu.i2c(bus) -- oled.i2c
 
     harness {
-        supply: Source
+        supply: Cable
         supply.P -- feed.P1
         supply.N -- feed.P2
         bars: Modules

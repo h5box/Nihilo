@@ -13,7 +13,8 @@ export const secretary = cell(null);
 export function follow() {
   if (!served) return;
   const wire = new WebSocket(wireAt());
-  let count = 0, turn = Promise.resolve();
+  /** `newest`: the last change that was told of. */
+  let count = 0, newest = 0, turn = Promise.resolve();
   const waiting = new Map();
   const ask = (request) => new Promise((done) => { waiting.set(++count, done), wire.send(JSON.stringify({ ...request, id: count })); });
 
@@ -38,10 +39,12 @@ export function follow() {
   const complains = ({ diagnostics }) => found.set(diagnostics.filter((d) => d.severity !== "note"));
   const HEARS = {
     notes: ({ notes }) => now.notes.set(notes),
-    changed: () => now.stale.set(true),
+    changed: ({ round }) => { newest = round, now.stale.set(true); },
     check: complains,
     failed: complains,
-    page: ({ has, lacks }) => next(() => fetches(has)).then(() => lacks.includes("layout") || (from.peek() !== "wire" && lacks.includes("own")) || now.stale.set(false)),
+    // Putting one in its place takes a while. If something has been saved meanwhile, that one is old, too.
+    page: ({ round, has, lacks }) =>
+      next(() => fetches(has)).then(() => round < newest || lacks.includes("layout") || (from.peek() !== "wire" && lacks.includes("own")) || now.stale.set(false)),
   };
   const notes = async (request) => { const said = await ask({ do: "notes", ...request }); said.notes && now.notes.set(said.notes); };
   wire.onopen = () => (ask({ do: "listen" }), notes({}), secretary.set(() => notes));

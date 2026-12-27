@@ -3,6 +3,8 @@ all,kind,-,encoder,-,-,1
 all,poles,-,1x,-,-,1
 all,positions,-,-,-,-,-
 all,momentary,-,yes,-,-,1
+all,joined,-,-,-,-,-
+all,closes,-,A-C/B-C,-,-,3
 all,force,2.98N,5.98N,8.98N,-,1
 all,travel,0.2mm,0.5mm,0.8mm,-,1
 all,bounce,-,-,2.0ms,-,1

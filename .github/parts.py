@@ -14,37 +14,50 @@ import sys
 
 EVERYTHING = ("main", "claude/trusting-ride-beymu0")
 
-# What runs side by side, each part on a machine of its own. "" is the program, whose tests
-# are the longest and stand apart.
+# What runs side by side, each part on a machine of its own. GitHub lends twenty at a time and a board that is judged there
+# holds one for hours: so there are few parts, and all take about as long as each other.
+# "" is the program, whose tests are the longest and stand apart, like those of the simulator.
 PARTS = {
-    "language, board and decompiler": ["ir", "lang", "check", "geom", "fab", "decompile"],
-    "heat, attacks and production test": ["physics", "lab"],
+    "attacks and production test": ["lab"],
+    "board": ["fab"],
     # A new crate comes here by itself.
-    "case and bodies": ["mech"],
+    "language, heat, case and bodies": ["ir", "lang", "check", "geom", "decompile", "physics", "mech"],
 }
-# Test programs of the program: `chain` plays whole devices from source to factory.
+# Test programs of the program that play whole devices from source to factory; whoever changes the program runs them last.
 CHAIN = ["chain", "import", "operator", "templates"]
-# Those that build and play devices one after the other, about half of the rest.
-DEVICES = ["brain", "project"]
-# Every example is checked, and the blind ones are played: beside the hard boards, whose machine would be done after five minutes.
+# By a program that is optimised: a motor calibrated by the tool and the firmware of its maker, which takes half an hour and
+# is ignored elsewhere,
+FOREIGN = "moteus"
+# every example checked, and the blind ones played,
 EXAMPLES = "examples"
-# Tests of half an hour, which are ignored elsewhere: a motor calibrated by the tool and the firmware of its maker, and a
-# whole arm beside MuJoCo.
-LONG = {"foreign firmware": "moteus", "whole arm": "arm6"}
-# Test programs of the simulator for whole chips. The first one plays every case of every chip and takes longer than all
-# others together, so each machine gets some of the chips.
+# and a whole arm beside MuJoCo, which is ignored elsewhere; its other tests run with the rest of the program as well.
+ARM = "arm6"
+# Test program of the simulator that plays every case of every chip: each machine gets some of the chips.
 DRIVERS = "drivers"
-CHIPS = ["models", "krc", "machine_bus", "stm32_library"]
 # Libraries and a firmware by others, built and played as they are. ci.yml fetches them for this part only.
 FETCHED = ["am32", "at32m41x_library", "at32m41x_motor", "esp_idf", "odrive", "pico", "tinyusb", "vesc"]
 PACKAGES = "packages"
-# Machines that share the packages of the registry.
-SHARES = 4
-# Minutes of the test programs that take longer than two, as they were on 27 December 2026. Only whether two machines are
+# Machines for the simulator, for the program and for the packages of the registry.
+SIMULATOR, PROGRAM, SHARES = 3, 4, 4
+# Minutes of the test programs that take longer than one, as they were on 27 December 2026. Only whether the machines are
 # done at about the same time hangs on them.
 MINUTES = {
-    "esp32c3": 5, "small": 5, "session_talk": 3, "moteus": 3, "arm": 10, "duck": 8, "demo": 8, "replay": 8, "view": 4, "firmware": 4,
-    "models": 6, "stm32_library": 3, "machine_bus": 3, "krc": 3,
+    "nihilo": {
+        "templates": 28, "chain": 19, "project": 15, "brain": 10, "duck": 7, "arm": 6, "demo": 6, "replay": 4, "duck_wire": 4, "firmware": 3,
+        "view": 3, "arm6": 2, "compare": 2, "dev": 2,
+    },
+    "nihilo-native": {
+        "small": 6, "esp32c3": 6, "models": 4, "session_talk": 4, "moteus": 3, "machine_bus": 3, "krc": 3, "arm_firmware": 3, "stm32_library": 3,
+        "spi_modes": 2, "aot_cutting": 2, "joint_watched": 2, "aot_qemu": 2, "thumb_steps": 2, "stm32": 2,
+    },
+}
+# Seconds of the packages whose devices take longer than others; the test names them at its end.
+SECONDS = {
+    "power/tps61040": 420, "mcu/rp2040": 420, "battery/bq25756": 420, "battery/bq24650": 420, "power/lm5146": 400, "radio/esp-at": 230,
+    "gate-driver/drv8323": 210, "comms/can-controller": 180, "mcu/stm32": 150, "display/epaper-213": 140, "power/tps55288": 130,
+    "encoder/magnetic": 130, "motor-driver/three-phase": 110, "amplifier/max98357a": 100, "power/tps54560b": 100, "world/heated-body": 90,
+    "motor-driver/stepper": 90, "battery/bq24074": 80, "battery/ip5306": 80, "motor-driver/h-bridge": 70, "motor-driver/tmc2240": 70,
+    "mcu/rp2350": 70, "motor-driver/trinamic": 70, "analog/load-cell": 70, "mcu/esp32c3": 70, "battery/bq79616": 60, "battery/bq76940": 60,
 }
 
 TEST = "cargo test --locked --no-fail-fast"
@@ -57,9 +70,9 @@ def crates():
     return sorted(p.parent.name.removeprefix("nihilo").removeprefix("-") for p in pathlib.Path("crates").glob("*/Cargo.toml"))
 
 
-def programs(crate="nihilo"):
+def programs(crate="nihilo", but=()):
     """Test programs of a crate, by default of the program."""
-    return sorted(p.stem for p in pathlib.Path("crates", crate, "tests").glob("*.rs"))
+    return sorted(p.stem for p in pathlib.Path("crates", crate, "tests").glob("*.rs") if p.stem not in but)
 
 
 def named(some):
@@ -70,69 +83,69 @@ def of_program(tests, more="", crate="nihilo"):
     return f"{TEST} -p {crate}{more} " + " ".join(f"--test {t}" for t in tests) + SAY
 
 
-def halves(tests):
-    """Two lists that take about as long as each other."""
-    out = [[0, []], [0, []]]
-    for t in sorted(tests, key=lambda t: (-MINUTES.get(t, 1), t)):
+def shared(costs, machines):
+    """The names of `costs` in as many lists as there are machines, which take about as long as each other; the longest come first."""
+    out = [[0, []] for _ in range(machines)]
+    for name in sorted(costs, key=lambda n: (-costs[n], n)):
         least = min(out, key=lambda o: o[0])
-        least[0] += MINUTES.get(t, 1)
-        least[1].append(t)
-    return [sorted(names) for _, names in out]
+        least[0] += costs[name]
+        least[1].append(name)
+    return [names for _, names in out]
 
 
-def drivers():
-    """The chips of the test of the drivers, half and half."""
+def by_minutes(tests, machines, crate="nihilo"):
+    known = MINUTES[crate]
+    # A name that is gone would weigh on a machine and nobody would see why.
+    assert not (gone := set(known) - set(programs(crate))), f"{crate} has no tests {gone}"
+    return [sorted(names) for names in shared({t: known.get(t, 0.4) for t in tests}, machines)]
+
+
+def chips(machines):
+    """The chips of the test of the drivers, in turn."""
     text = pathlib.Path(f"crates/nihilo-native/tests/{DRIVERS}.rs").read_text()
     names = re.findall(r'^    Chip \{\n        name: "([^"]+)",$', text, re.MULTILINE)
     # Nobody else would notice a chip that nobody plays.
     assert len(names) == text.count("name: \""), "drivers.rs names its chips in another way now"
-    return names[::2], names[1::2]
+    return [names[i::machines] for i in range(machines)]
+
+
+def packages(machines):
+    """Every package of the registry in one of the lists. A device takes some seconds, some take minutes."""
+    # What a test brings along is no package of its own.
+    dirs = [p.parent for p in pathlib.Path("registry").rglob("package.nhl") if "test" not in p.parts]
+    devices = {str(d.relative_to("registry")): 1 + len([*d.glob("test/nihilo.toml"), *d.glob("test/wrong/*.nhl")]) for d in dirs}
+    return shared({name: max(5 * n, SECONDS.get(name, 0)) for name, n in devices.items()}, machines)
 
 
 def everything():
     known = [c for c in crates() if c]
     placed = {c for part in PARTS.values() for c in part} | {"native"}
     parts = {k: list(v) for k, v in PARTS.items()}
-    parts["case and bodies"] += [c for c in known if c not in placed]
+    parts["language, heat, case and bodies"] += [c for c in known if c not in placed]
     include = [{"part": name, "run": f"{TEST} {named(members)}{SAY}"} for name, members in parts.items()]
-    native = programs("nihilo-native")
-    quick = halves(t for t in native if t not in CHIPS + FETCHED + [DRIVERS])
-    doc = f"{TEST} -p nihilo-native --doc{SAY}"
-    include.append({"part": "simulator 1", "run": both([of_program(quick[0], " --lib --bins", "nihilo-native"), doc])})
-    include.append({"part": "simulator 2", "run": of_program(quick[1], crate="nihilo-native")})
-    for i, (names, tests) in enumerate(zip(drivers(), halves(t for t in native if t in CHIPS)), 1):
-        some = [f"NIHILO_DRIVERS={','.join(names)} {of_program([DRIVERS], crate='nihilo-native')}", of_program(tests, crate="nihilo-native")]
-        include.append({"part": f"simulator, chips {i}", "run": both(some)})
-    include.append({"part": "libraries by others", "run": of_program(FETCHED, crate="nihilo-native")})
-    chain = [t for t in programs() if t in CHAIN]
-    rest = [t for t in programs() if t not in CHAIN + DEVICES + [EXAMPLES, LONG["foreign firmware"], PACKAGES]]
-    include.append({"part": "whole chain", "run": of_program(chain)})
-    for name, test in LONG.items():
-        include.append({"part": name, "run": f"{TEST} --release -p nihilo --test {test}{SAY} --include-ignored"})
+
+    native = "nihilo-native"
+    doc = f"{TEST} -p {native} --doc{SAY}"
+    for i, (tests, some) in enumerate(zip(by_minutes(programs(native, [*FETCHED, DRIVERS]), SIMULATOR, native), chips(SIMULATOR)), 1):
+        played = f"NIHILO_DRIVERS={','.join(some)} {of_program([DRIVERS], crate=native)}"
+        rest = [of_program(tests, " --lib --bins", native), doc] if i == SIMULATOR else [of_program(tests, crate=native)]
+        include.append({"part": f"simulator {i}", "run": both([played, *rest])})
+
+    for i, tests in enumerate(by_minutes(programs(but=[FOREIGN, EXAMPLES, PACKAGES]), PROGRAM), 1):
+        run = both([of_program(tests, " --lib --bins"), f"{TEST} -p nihilo --doc{SAY}"]) if i == PROGRAM else of_program(tests)
+        include.append({"part": f"program {i}", "run": run})
+    for i, some in enumerate(packages(SHARES), 1):
+        include.append({"part": f"packages {i}", "run": f"NIHILO_PACKAGES={','.join(some)} {of_program([PACKAGES])}"})
+
+    release = f"{TEST} --release -p nihilo"
+    include.append({"part": "foreign firmware", "run": f"{release} --test {FOREIGN}{SAY} --include-ignored"})
     # Boards that the router once did not finish: a quarter of an hour, ignored elsewhere too.
     hard = f"{TEST} --release -p nihilo-fab --test hard{SAY} --include-ignored"
-    include.append({"part": "hard boards, examples", "run": both([hard, f"{TEST} --release -p nihilo --test {EXAMPLES}{SAY}"])})
-    first, second = halves(rest)
-    include.append({"part": "program 1", "run": both([of_program(first, " --lib --bins"), f"{TEST} -p nihilo --doc{SAY}"])})
-    include.append({"part": "program 2", "run": of_program(second)})
-    include.append({"part": "program, devices", "run": of_program([t for t in programs() if t in DEVICES])})
-    if PACKAGES in programs():
-        for i, some in enumerate(shares(), 1):
-            include.append({"part": f"packages {i}", "run": f"NIHILO_PACKAGES={','.join(some)} {of_program([PACKAGES])}"})
+    optimised = both([hard, f"{release} --test {EXAMPLES}{SAY}", f"{release} --test {ARM}{SAY} --include-ignored"])
+    include.append({"part": "hard boards, examples, whole arm", "run": optimised})
+    # The shortest one comes last: it waits if the machines do not suffice.
+    include.append({"part": "libraries by others", "run": of_program(FETCHED, crate=native)})
     return include
-
-
-def shares():
-    """Every package of the registry in one of the shares, with about as many devices in each."""
-    out = [[0, []] for _ in range(SHARES)]
-    # What a test brings along is no package of its own.
-    dirs = [p.parent for p in pathlib.Path("registry").rglob("package.nhl") if "test" not in p.parts]
-    devices = {str(d.relative_to("registry")): 1 + len([*d.glob("test/nihilo.toml"), *d.glob("test/wrong/*.nhl")]) for d in dirs}
-    for name in sorted(devices, key=lambda n: (-devices[n], n)):
-        least = min(out, key=lambda o: o[0])
-        least[0] += devices[name]
-        least[1].append(name)
-    return [names for _, names in out]
 
 
 def both(commands):

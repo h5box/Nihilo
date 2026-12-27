@@ -49,10 +49,15 @@ It watches sources, firmware and packages. After every save each step says what 
 
 - **Where one was, one stays.** Whatever has been pressed and turned is done again in the new device up to the same second, so that nobody begins from the start after every change.
 - **Nothing old looks new.** What has not been computed anew is grey and says so. A source with a mistake leaves the last one that worked on the page, with the mistake above it.
-- **The agent sees what the person sees.** After each round `build/dev/now.png`, a picture of the device as it stands, and `build/dev/now.json`, what is wrong and what has changed; one line in
-  the terminal for both. An agent starts `nihilo dev` once and goes by these, as it goes by the console and a screenshot when it writes a page.
+- **The agent sees what the person sees, and never has to guess whether it is old.** It starts `nihilo dev` once, in the background. After each edit it runs `nihilo dev` again in the same
+  directory. One is running there already, so this one starts nothing: it waits until everything that has been saved runs, or has failed, says how it is, and ends, with 0 if it runs and with 1 if not.
+  The first one looks at the files before it answers, so nothing that was saved before the question is missing. In at most forty lines, for an agent pays for each: what `check` says, as `nihilo check`
+  does; the second at which it is, and what had no place in the new device; what the terminals have said since the last time somebody asked; what one would see, hear and feel from outside, which
+  is lamps, displays, tones, joints and what is hot; what people have pointed at since; and where the picture is. `build/dev/now.json` holds the same as an object, `build/dev/now.png` the picture
+  of the device as it stands, drawn from the scene of the page by our own rasterizer, without a browser.
 - **A person points, the agent knows what is meant.** A click on a part, a net, a joint or a place of the case, and a sentence to it: "this is too high". It goes to
-  `build/dev/notes.json` with the name in the source, its file and line. That is worth more than any menu in which people move things themselves: the source stays the only truth.
+  `build/dev/notes.json` with the name in the source, its file and line, and stands in the next answer. That is worth more than any menu in which people move things themselves: the source stays
+  the only truth.
 - It judges nothing. What it shows is quick; `sim`, `redteam` and `fab` say whether something is right, and the page shows which of their verdicts are older than the source.
 
 ## The page
@@ -127,19 +132,20 @@ the simulated device, and is tested there.
 
 ## Who and when
 
-Until always means 17:30 UTC.
+Until always means 17:30 UTC. The last column is as of 27 December, 21:30 UTC.
 
-| until | what | who |
-|---|---|---|
-| 28 December, 03:00 UTC | a first page to click: `arm6` and `sentinel` in the same face, left and right as above, with take apart, run and numbers. Rough edges are fine, two faces are not | boards |
-| 28 December | `sim` judges machines of any size; `watch --judge` is gone; plans are scenarios | robots |
-| 28 December | the description of what is there, one for device and machine, written down in docs/STEP.md with kinds and units | robots, with boards |
-| 29 December | `view` has board, heat and what is verified; `demo` and `watch` are gone; the two samples and the film use the one engine; four drawers are deleted | boards |
-| 29 December | `nihilo dev`: the wire, a page that follows the source, complaints at their place, the full simulation behind it | chips; the page: boards |
-| 30 December | `now.png`, `now.json` and `notes.json`; `crates/nihilo/templates/blank/AGENTS.md` tells the agent to work so; a blind trial with it: is it faster, and is it better? | boards, coordinator |
-| 30 December | a brain in Python walks a machine over the wire, by the clock and by steps; the arm of `examples/arm6` by LeRobot as before, now with the page beside it | robots, chips |
-| 31 December | `view.toml`, and the mode in which one arranges the panel; cameras in the scene, their pictures at the brain | boards, robots |
-| from 1 January | the library for firmware, first over USB; then WLAN; things that are gripped | chips, simulation |
+| until | what | who | |
+|---|---|---|---|
+| 28 December, 03:00 UTC | a first page to click: `arm6` and `sentinel` in the same face, left and right as above, with take apart, run and numbers. Rough edges are fine, two faces are not | boards | there |
+| 28 December | `sim` judges machines of any size; `watch --judge` is gone; plans are scenarios | robots | there; the board that only carries a cable, in full by itself: written |
+| 28 December | the description of what is there, one for device and machine, written down in docs/STEP.md with kinds and units | robots, with boards | there |
+| 29 December | `view` has board, heat and what is verified; `demo` and `watch` are gone; the two samples and the film use the one engine; four drawers are deleted | boards | board, heat and verified are there for one device; for each board of a machine they are still empty |
+| 29 December | `nihilo dev`: the wire, a page that follows the source, complaints at their place, the full simulation behind it | chips; the page: boards | there; the page of a device is to take its numbers from the wire, then nobody waits for its own simulation any more |
+| 29 December | a second `nihilo dev` asks the first one and says how it is; `now.json` | chips | there |
+| 30 December | `now.png` and `notes.json`; `crates/nihilo/templates/blank/AGENTS.md` tells the agent to work so; a blind trial with it: is it faster, and is it better? | boards, coordinator | AGENTS.md is written and waits for the trial |
+| 30 December | a brain in Python walks a machine over the wire, by the clock and by steps; the arm of `examples/arm6` by LeRobot as before, now with the page beside it | robots, chips | a brain walks the duck over the wire, at one twentieth of the clock |
+| 31 December | `view.toml`, and the mode in which one arranges the panel; cameras in the scene, their pictures at the brain | boards, robots | begun |
+| from 1 January | the library for firmware, first over USB; then WLAN; things that are gripped | chips, simulation | |
 
-What was promised for these days stays: boards without a motor as fast as the clock on the 28th, sixty modules on one line on the 30th, the kit of the duck on the 31st. Where both do not fit, the
-one says so here.
+What was promised for these days stays: boards without a motor as fast as the clock on the 28th, sixty modules on one line on the 30th; the kit of the duck, promised for the 31st, went out on the
+27th. Where both do not fit, the one says so here.

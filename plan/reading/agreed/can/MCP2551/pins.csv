@@ -3,7 +3,7 @@ all,1,TXD,input
 all,2,VSS,ground
 all,3,VDD,power-in
 all,4,RXD,output
-all,5,VREF,?
+all,5,VREF,power-out
 all,6,CANL,analog
 all,7,CANH,analog
 all,8,Rs,input

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,STMicroelectronics,-,-,-,-,1
+all,title,Low drop power Schottky rectifier,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,September 2008,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/bac64d9e2edf41958659e80bff1ea3bc.pdf?productCode=C169095,-,-,-,-,-
+all,sha256,f426b3e7f7f6ae3aae369f6f6d1f6d9fd86d722dce9423703e36656e79e2617c,-,-,-,-,-
+all,pages,10,-,-,-,-,-
+all,number,STPS2L40U,SMB,-,reel 2500,-,9

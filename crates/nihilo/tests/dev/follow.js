@@ -18,6 +18,22 @@ const edit = (file, old, now) => {
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.setDefaultTimeout(240000);
+  // What the page has been told of: the last change, and the last page with a board. `hold` keeps back what it asks for next, until `free`.
+  await page.addInitScript(() => {
+    const Usual = WebSocket;
+    self.told = { changed: 0, page: 0 };
+    const hears = ({ data }) => {
+      const m = typeof data === "string" ? JSON.parse(data) : {};
+      if (m.told in self.told && !m.lacks?.includes("layout")) self.told[m.told] = m.round;
+    };
+    self.WebSocket = class extends Usual {
+      constructor(...a) { super(...a), this.addEventListener("message", hears); }
+      send(data) {
+        if (self.hold && typeof data === "string" && JSON.parse(data).do === "page") return (self.hold = false), void (self.free = () => super.send(data));
+        super.send(data);
+      }
+    };
+  });
   await page.goto(at);
   // The page that waits has gone by itself, and this one runs.
   await page.waitForFunction(() => self.nihilo?.from() === "wire" && self.nihilo.now.row?.at > 0.2 && !self.nihilo.now.stale());
@@ -27,28 +43,32 @@ const edit = (file, old, now) => {
   const said = () => page.evaluate(() => [...self.nihilo.now.lines().values()].flat().map((l) => l.text ?? l).join("\n"));
   const there = (what, f, arg) => page.waitForFunction(f, arg).catch((e) => { throw new Error(`${what}: ${e.message}`); });
   const check = (what, ok, seen) => { if (!ok) throw new Error(`${what}: ${JSON.stringify(seen)}`); };
+  /** Whenever the page says so, nothing has been saved since. */
+  const fresh = async () => {
+    const told = await (await there("up to date", () => !self.nihilo.now.stale() && { ...self.told })).jsonValue();
+    check("nothing has been saved since", told.changed === told.page, told);
+  };
   const shown = () => page.locator(".found").innerText();
 
   const says = (word) => there(word, (word) => JSON.stringify([...self.nihilo.now.lines().values()]).includes(word), word);
   /** By the clock of the device, which is no faster than this computer. */
   const goes = async (seconds) => { const from = await page.evaluate(() => self.nihilo.now.row.at); await there(`${seconds} s more`, (at) => self.nihilo.now.row.at > at, from + seconds); };
   const press = async () => { for (const value of [1, 0]) { await goes(0.12); await page.evaluate((value) => self.nihilo.tell({ do: "set", id: "touch.pressed", value }), value); } await goes(0.05); };
-  await page.evaluate(() => { self.nihilo.choose("rtx"), self.nihilo.tell({ do: "set", id: "touch.pressed", value: 1 }); });
-  await page.waitForTimeout(500);
-  await page.evaluate(() => self.nihilo.tell({ do: "set", id: "touch.pressed", value: 0 }));
-  await there("it says so", () => JSON.stringify([...self.nihilo.now.lines().values()]).includes("touched"));
+  await page.evaluate(() => self.nihilo.choose("rtx"));
+  await press();
+  await says("touched");
   check("a resistor", /^1\s?k/.test(await value("rtx")), await value("rtx"));
 
   // Another value
   let began = edit("hw/main.nhl", "rtx: Res(1k)", "rtx: Res(2k)");
   await there("another resistor", () => /^2\s?k/.test(self.nihilo.tree().get("rtx")?.value));
   const resistor = Date.now() - began;
-  await there("up to date", () => !self.nihilo.now.stale());
+  await fresh();
   check("what was chosen stays", (await page.evaluate(() => self.nihilo.chosen()?.id)) === "rtx");
 
   // Another program: the device is another one, and stands as the last one did.
   began = edit("fw/main.c", "touched", "poked");
-  const another = async () => { await there("it is older than the source", () => self.nihilo.now.stale()), await there("up to date", () => !self.nihilo.now.stale()); };
+  const another = async () => { await there("it is older than the source", () => self.nihilo.now.stale()), await fresh(); };
   await another();
   const firmware = Date.now() - began;
   await press();
@@ -71,6 +91,17 @@ const edit = (file, old, now) => {
   await supply(4.6);
   await press();
   await says("pushed");
+
+  // One is saved, and while it is put in its place another one: the first is old when it stands there.
+  await page.evaluate(() => (self.hold = true));
+  const last = await page.evaluate(() => self.told.changed);
+  edit("hw/main.nhl", "rtx: Res(2k)", "rtx: Res(3k)");
+  await there("the first one", () => self.free);
+  edit("hw/main.nhl", "rtx: Res(3k)", "rtx: Res(2k)");
+  await there("the second one", (last) => self.told.changed === last + 2, last);
+  await page.evaluate(() => self.free());
+  await fresh();
+  check("the second value", /^2\s?k/.test(await value("rtx")), await value("rtx"));
 
   // It stands still, and slowly it goes on.
   const clock = () => page.evaluate(() => self.nihilo.now.row.at);
@@ -117,7 +148,7 @@ const edit = (file, old, now) => {
   // A part more
   edit("hw/main.nhl", "plug.P4 -- GND\n", "plug.P4 -- GND\n    V3V3 -- cmore: Cap(100nF) -- GND\n");
   await there("a part more", () => self.nihilo.tree().has("cmore"));
-  await there("up to date", () => !self.nihilo.now.stale());
+  await fresh();
   check("never loaded again", (await page.evaluate(() => self.marked)) === "still the same page");
   check("no errors", problems.length === 0, problems);
   console.log(`on the page after it was saved: a resistor ${resistor / 1000} s, a line of the firmware ${firmware / 1000} s`);

@@ -16,7 +16,7 @@ all,dead_time,-,400ns,-,-,15
 all,input_delay,-,-,-,-,-
 all,sleep_delay,50us,-,-,-,13
 all,wake_time,-,-,-,-,-
-all,pwm_most,?,-,100kHz,-,6
+all,pwm_most,20kHz,-,100kHz,-,6
 all,supply_current,0.8mA,1.3mA,2.5mA,-,6
 all,sleep_current,-,0uA,10uA,-,6
 all,diode_voltage,-,-,-,-,-

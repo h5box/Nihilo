@@ -153,9 +153,18 @@ was touched; three mistakes were repaired:
 - Neighbouring bytes of a frame that differ were taken for one number even where they are a position and a speed, and the sign of the second then hid how far off the first was. More than
   four bytes are now held word by word. That refuses more.
 
-And one rule goes further than it did: how far a step of a converter may move a number, two full runs say in which each reading is a step higher or lower. That held for texts and
-not for frames, where a number had to be within 1. The supply in a frame of `joint24` counts 10 mV, a step of its converter is 12.7 mV, and 24 V lie at the edge between two: 2398 in full,
-2400 in the small form, 0.1 mV apart at the pin. So these two runs count for frames as well, with a bridge only before its first pulse. All spoilt forms are still refused.
+**The supply in a frame: red, loosened, taken back, and an old rule that had been left out,** 27 December. After these repairs `silence` of `joint24` was still red, the form that is not
+spoilt, with the noise off, at each of the four moments: in its first frame the supply is 2398 in the full run and 2400 in the small form, 23.98 and 24.00 V. A step of the converter is 1.3 of these units,
+and a frame may differ by 1.
+
+- What was measured, 0.137 s after the start: the pin is at 1.527568 V in the full run with coarse tolerances, at 1.527588 V in the one with fine tolerances and at 1.527588 V in the small form. An edge
+  of the converter lies between, less than 1 uV below the first at its nearest. The full run with fine tolerances says 2400 as well. The coarse one had not followed a step of 0.28 mV of the supply, within what
+  it is allowed. So the small form is not off.
+- What was done first, and was wrong: in c59dbce2f a frame was allowed to go as far as a step of the converter takes it. That is a wider rule, made after a look at what was red, and is what this document
+  says is not done. It has been taken back; a frame may differ by 1, as before.
+- What was left out: "of the full runs with coarse and with fine tolerances it is enough to be the same as one" was written down on 26 December, and with the noise off no run with fine tolerances was
+  played. Now the first of the four moments is played so as well. It counts before the first pulse alone, at all four moments, as with the noise on; what is counted behind the first pulse is untouched.
+- With that the form that is not spoilt passes, and the seven that are spoilt are refused. A test spoils this frame by 2 more, 2402, and that is refused.
 
 "Twice" and "one step" were written down before anybody had seen a run without noise. If one of the seven spoilt forms gets through, this comparison is void and the small form of
 `joint24` counts as not proven. It is not changed once more: what is red then is told as red.

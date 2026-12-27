@@ -30,8 +30,7 @@ TLV8802DGKR,counts_from,-,V+,-,pin=IN-B,4
 TLV8801DBVR,amplifiers,-,1x,-,-,1
 TLV8801DBVR,supply_current,-,450nA,700nA,-,5
 TLV8801DBVR,theta_jb,-,36.3C/W,-,-,4
-TLV8801DBVR,counts_from,-,V+,-,pin=IN+,4
-TLV8801DBVR,counts_from,-,?,-,pin=IN-A,4
-TLV8801DBVR,counts_from,-,?,-,pin=IN-B,4
 TLV8801DBVR,counts_from,-,V+,-,pin=IN-,4
-TLV8801DBVR,counts_from,-,-,-,pin=INN,4
+TLV8801DBVR,counts_from,-,?,-,pin=IN+,4
+TLV8801DBVR,counts_from,-,?,-,pin=-IN,4
+TLV8801DBVR,counts_from,-,?,-,pin=+IN,4

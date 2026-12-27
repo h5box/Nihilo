@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Toshiba Electronic Devices & Storage Corporation,-,-,-,-,1
+all,title,MOSFETs Silicon N-Channel MOS (U-MOSVII-H) SSM6N7002KFU,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,2026-11-09,-,-,-,-,1
+all,address,https://toshiba.semicon-storage.com/info/SSM6N7002KFU_datasheet_en_20261109.pdf?did=30374&prodName=SSM6N7002KFU,-,-,-,-,-
+all,sha256,17fa850fbd8e541abb7facaaf07ec8b6b9d07ec6f8d1de4115ffd7c814b0340a,-,-,-,-,-
+all,pages,8,-,-,-,-,-
+all,number,"SSM6N7002KFU,LF",SOT-363,-,-,-,1
+all,number,"SSM6N7002KFU,LXG",SOT-363,-,-,-,1
+all,number,"SSM6N7002KFU,LXH",SOT-363,-,-,-,1

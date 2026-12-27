@@ -9,10 +9,10 @@ all,sha256,a026c00386e62f087b0ec7cf4796994a830f58c9427762cf37376b45f68aa4b5,-,-,
 all,pages,14,-,-,-,-,-
 all,number,BC847BDW1T1G,SOT-363,-,reel 3000,-,10
 all,number,BC847CDW1T1G,SOT-363,-,reel 3000,gain=420x..800x,10
-all,number,BC846BDW1T1G,SOT-363,-,reel 3000,?,10
-all,number,BC846BDW1T1G-NC,SOT-363,-,reel 3000,?,10
-all,number,SBC846BDW1T1G,SOT-363,-,reel 3000,?,10
-all,number,SBC846BDW1T1G-NC,SOT-363,-,reel 3000,?,10
+all,number,BC846BDW1T1G,SOT-363,-,reel 3000,volts=65V collector_base=80V,10
+all,number,BC846BDW1T1G-NC,SOT-363,-,reel 3000,volts=65V collector_base=80V,10
+all,number,SBC846BDW1T1G,SOT-363,-,reel 3000,volts=65V collector_base=80V,10
+all,number,SBC846BDW1T1G-NC,SOT-363,-,reel 3000,volts=65V collector_base=80V,10
 all,number,BC847BDW1T1G-NC,SOT-363,-,reel 3000,-,10
 all,number,SBC847BDW1T1G,SOT-363,-,reel 3000,-,10
 all,number,SBC847BDW1T1G-NC,SOT-363,-,reel 3000,-,10
@@ -25,6 +25,6 @@ all,number,SBC847BDW1T3G-NC,SOT-363,-,reel 10000,-,10
 all,number,BC847CDW1T1G-NC,SOT-363,-,reel 3000,gain=420x..800x,10
 all,number,SBC847CDW1T1G,SOT-363,-,reel 3000,gain=420x..800x,10
 all,number,SBC847CDW1T1G-NC,SOT-363,-,reel 3000,gain=420x..800x,10
-all,number,BC848CDW1T1G,SOT-363,-,reel 3000,?,10
-all,number,BC848CDW1T1G-NC,SOT-363,-,reel 3000,?,10
-all,number,NSVBC848CDW1T1G,SOT-363,-,reel 3000,?,10
+all,number,BC848CDW1T1G,SOT-363,-,reel 3000,volts=30V collector_base=30V gate=5.0V gain=420x..800x,10
+all,number,BC848CDW1T1G-NC,SOT-363,-,reel 3000,volts=30V collector_base=30V gate=5.0V gain=420x..800x,10
+all,number,NSVBC848CDW1T1G,SOT-363,-,reel 3000,volts=30V collector_base=30V gate=5.0V gain=420x..800x,10

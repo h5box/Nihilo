@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,Schottky Power Rectifier,-,-,-,-,1
+all,document,MBRS1100T3/D,-,-,-,-,1
+all,revision,17,-,-,-,-,1
+all,date,"December, 2025",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/mbrs1100t3-d.pdf,-,-,-,-,-
+all,sha256,cec70f6e4be71382ef39c350b77f3baf5d7640cf97506d338d6dd62f042e0e71,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,MBRS1100T3G,SMB,-,reel 2500,-,2
+all,number,MBRS190T3G,SMB,-,reel 2500,volts=90V,2
+all,number,SBRS81100NT3G,SMB,-,reel 2500,-,2
+all,number,SBRS8190NT3G,SMB,-,reel 2500,volts=90V,2

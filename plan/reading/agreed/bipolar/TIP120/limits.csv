@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+TIP120G,volts,,-,60V,2
+all,amps,,-,5.0A,2
+all,peak-amps,,-,8.0A,2
+all,gate,,-,5.0V,2
+all,watts,,-,2.0W,2
+all,theta-ja,,-,62.5C/W,2
+all,junction,,-65C,150C,2
+TIP122G,volts,,-,100V,2
