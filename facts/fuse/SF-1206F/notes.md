@@ -3,5 +3,5 @@
 - Cold resistance is printed as `Typ.` only, measured at ≤10 % rated current and 25 °C with ±25 % tolerance in footnote `***` (left uncomputed).
 - Melting I²t is calculated at 10x rated current; clearing time holds at 25 °C, and the thermal derating curve (p3) derates rated current above 25 °C up to 105 °C.
 - `lead_length` uses the bottom wrap-around terminal (`0.5 ± 0.2` mm, side view p2); top electrode width is `0.5 ± 0.3` mm (plan view p2).
-- No separate `lead_width`, `land_centres`, or `land_length` are printed; end terminations span the full body width (`1.55 ± 0.1` mm).
+- No separate `lead_width`, `land_centres`, or `land_length` are printed; `lead_width` uses the full-width end termination (`1.55 ± 0.1` mm, p2).
 - Reliability table (p4) states residual resistance ≥10 kΩ after fusing and temperature rise <75 °C at 100 % rated current; ESD HBM is Class 6 (p1).

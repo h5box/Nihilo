@@ -378,22 +378,22 @@ inductor/DFE252012F,case.csv,lead_width,confirmed
 inductor/XFL4020,source.csv,document,
 mosfet/BSC010N04LS,values.csv,gate_charge,
 mosfet/BSC027N10NS5,case.csv,below_across,
-mosfet/BSC030N08NS5,source.csv,revision,
-mosfet/BSC030N08NS5,limits.csv,peak-amps,
-mosfet/BSC030N08NS5,values.csv,gate_charge,
-mosfet/BSC030N08NS5,values.csv,diode_current,
-mosfet/BSC030N08NS5,values.csv,case_amps,
+mosfet/BSC030N08NS5,source.csv,revision,confirmed
+mosfet/BSC030N08NS5,limits.csv,peak-amps,confirmed
+mosfet/BSC030N08NS5,values.csv,gate_charge,confirmed
+mosfet/BSC030N08NS5,values.csv,diode_current,confirmed
+mosfet/BSC030N08NS5,values.csv,case_amps,confirmed
 mosfet/CSD19532Q5B,limits.csv,theta-ja,
 mosfet/CSD19532Q5B,values.csv,case_amps,
 mosfet/CSD19532Q5B,values.csv,case_amps_package,
 gate-driver/DRV8328,source.csv,DRV8328DRUYR,
-gate-driver/DRV8329,limits.csv,over-supply GLA,
-gate-driver/DRV8329,limits.csv,over-supply GLB,
-gate-driver/DRV8329,limits.csv,over-supply GLC,
-gate-driver/DRV8329,limits.csv,theta-ja,
-gate-driver/DRV8329,values.csv,theta_jb,
-gate-driver/DRV8329,values.csv,theta_jc_bottom,
-gate-driver/DRV8329,values.csv,counts_from,
+gate-driver/DRV8329,limits.csv,over-supply GLA,confirmed
+gate-driver/DRV8329,limits.csv,over-supply GLB,confirmed
+gate-driver/DRV8329,limits.csv,over-supply GLC,confirmed
+gate-driver/DRV8329,limits.csv,theta-ja,confirmed
+gate-driver/DRV8329,values.csv,theta_jb,confirmed
+gate-driver/DRV8329,values.csv,theta_jc_bottom,confirmed
+gate-driver/DRV8329,values.csv,counts_from,confirmed
 gate-driver/LM5108,values.csv,pullup_ohms,
 gate-driver/UCC27201A,case.csv,UCC27201ADDAR: below_across,
 gate-driver/UCC27201A,case.csv,UCC27201ADDAR: below_along,
@@ -406,13 +406,13 @@ connector/430450,source.csv,document,
 connector/430450,source.csv,revision,
 connector/430450,values.csv,ratings,
 connector/436500,values.csv,mated_height,
-connector/B-VH,source.csv,B2P-VH(LF)(SN),
-connector/B-VH,source.csv,B3P-VH(LF)(SN),
-connector/B-VH,source.csv,B4P-VH(LF)(SN),
-connector/B-VH,limits.csv,ambient,
-connector/B-VH,case.csv,lead_width,
-connector/B-VH,case.csv,height,
-connector/B-VH,case.csv,leads_down,
+connector/B-VH,source.csv,B2P-VH(LF)(SN),confirmed
+connector/B-VH,source.csv,B3P-VH(LF)(SN),confirmed
+connector/B-VH,source.csv,B4P-VH(LF)(SN),confirmed
+connector/B-VH,limits.csv,ambient,confirmed
+connector/B-VH,case.csv,lead_width,confirmed
+connector/B-VH,case.csv,height,confirmed
+connector/B-VH,case.csv,leads_down,confirmed
 connector/MKDS-1.5,source.csv,document,
 connector/MKDS-1.5,values.csv,ratings,
 connector/MKDS-1.5,values.csv,edge,
@@ -597,12 +597,12 @@ fuse/0437,values.csv,0437003.WR: volts_ac,confirmed
 fuse/0437,case.csv,lead_width,confirmed
 fuse/0466,source.csv,revision,
 fuse/0466,values.csv,0466005.NRHF: melting,
-fuse/SF-1206F,source.csv,SF-1206F500-2,
-fuse/SF-1206F,source.csv,SF-1206F250-2,
-fuse/SF-1206F,source.csv,SF-1206F300-2,
-fuse/SF-1206F,source.csv,SF-1206F400-2,
-fuse/SF-1206F,source.csv,SF-1206F700-2,
-fuse/SF-1206F,case.csv,lead_width,
+fuse/SF-1206F,source.csv,SF-1206F500-2,confirmed
+fuse/SF-1206F,source.csv,SF-1206F250-2,confirmed
+fuse/SF-1206F,source.csv,SF-1206F300-2,confirmed
+fuse/SF-1206F,source.csv,SF-1206F400-2,confirmed
+fuse/SF-1206F,source.csv,SF-1206F700-2,confirmed
+fuse/SF-1206F,case.csv,lead_width,corrected
 ptc/1206L,source.csv,revision,
 ptc/1206L,values.csv,1206L050YR: hold,
 ptc/1206L,values.csv,1206L110THYR: hold,
@@ -639,14 +639,14 @@ ptc/1812L,source.csv,1812L260/12MR,corrected
 ptc/1812L,source.csv,1812L260/16MR,corrected
 ptc/1812L,source.csv,1812L300MR,corrected
 choke/ACM7060,case.csv,body_across,
-choke/DLW21SN,source.csv,DLW21SN371SQ2L,
-choke/DLW21SN,source.csv,DLW21SN371SQ2B,
-choke/DLW21SN,source.csv,DLW21SN261SQ2L,
-choke/DLW21SN,source.csv,DLW21SN261SQ2B,
-choke/DLW21SN,source.csv,DLW21SN121SQ2L,
-choke/DLW21SN,source.csv,DLW21SN121SQ2B,
-choke/DLW21SN,source.csv,DLW21SN670SQ2L,
-choke/DLW21SN,source.csv,DLW21SN670SQ2B,
+choke/DLW21SN,source.csv,DLW21SN371SQ2L,confirmed
+choke/DLW21SN,source.csv,DLW21SN371SQ2B,confirmed
+choke/DLW21SN,source.csv,DLW21SN261SQ2L,confirmed
+choke/DLW21SN,source.csv,DLW21SN261SQ2B,confirmed
+choke/DLW21SN,source.csv,DLW21SN121SQ2L,confirmed
+choke/DLW21SN,source.csv,DLW21SN121SQ2B,confirmed
+choke/DLW21SN,source.csv,DLW21SN670SQ2L,confirmed
+choke/DLW21SN,source.csv,DLW21SN670SQ2B,confirmed
 step-down/LT8610,source.csv,document,
 step-down/LT8610,source.csv,revision,
 step-down/LT8610,values.csv,overload,
