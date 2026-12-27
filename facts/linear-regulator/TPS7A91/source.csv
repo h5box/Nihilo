@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS7A91 1A, High-Accuracy, Low-Noise LDO Voltage Regulator",,,,,1
+document,SBVS282A,,,,,1
+revision,A,,,,,1
+date,DECEMBER 2016–REVISED SEPTEMBER 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps7a91.pdf,,,,,-
+sha256,1ab38416ceb4a3cd22b9e7665acc4409ac28f7c3a95c71ea195620f7d1ad7924,,,,,-
+pages,37,,,,,-
+number,TPS7A9101DSKR,WSON-10,-40C..125C,reel 3000,-,29
+number,TPS7A9101DSKT,WSON-10,-40C..125C,reel 250,-,29

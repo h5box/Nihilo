@@ -1,0 +1,10 @@
+- SLVS582L covers both Legacy chip (CSO: SHE) and New chip (CSO: RFB); both LP2951DR and LP2951-33DR can ship with either (p31). Following forms.md §1.6(d), Legacy chip (printed first) is used where both appear; New-chip-only specs are noted below.
+- LP2951DR is the adjustable option (p31); LP2951-33DR is fixed 3.3 V (or adjustable with pins open). Other SOIC-8 parts in source.csv exclude .A/G4 plating variants; LP2951-33ADJDR/-50ADJDR (New chip only) give 3.37 V / 5.1 V typ (p06).
+- Abs max (§5.1) New chip differs: VIN -0.3..42V, VSHDN -0.3..42V, VERROR -0.3..39V, VFDBK -0.3..5V; VTAP (-0.3..5V) and VSENSE (-0.3..6V) list New chip only. VOUT max is min(VIN+0.3V, 39V).
+- HBM ESD New chip is ±3000 V (Legacy ±2500 V); CDM is ±1000 V for both. §5.1 omits abs-max TJ (only Tstg -65..150°C), so junction_most is -.
+- Thermal D 8-pin (§5.4) New chip: RθJA 123 C/W (Legacy 97 C/W), RθJC(top) 67.8 C/W, RθJB 70.7 C/W (Legacy blank, so theta_jb uses 70.7); RθJC(bot) n/a.
+- output_tolerance (-1..1%) and lockout_* (UVLO 1.9V/1.8V/100mV) appear in §5.5 for New chip only (p01 states ±2% for Legacy chip).
+- New chip EC diffs: dropout 1/5 mV (100uA), 340/570 mV (100mA); GND current 50/80 uA (100uA), 0.8/0.9 mA (100mA vs Legacy 8/14 mA); current limit 180/230 mA; COUT ESR 0..2 ohm; shutdown 4/7.5 uA.
+- shutdown_current uses "Regulator output current in shutdown" (VOUT=0, Legacy 3/20 uA); enable_current left - since §5.5 only gives SHUTDOWN current while OFF (2.4V/30V: Legacy 30/100, 450/750 uA; New 0.2/1, 0.3/1 uA).
+- output_capacitor fn 1 says min effective 0.5 uF (p27 Legacy text says 2.2 uF min). Reverse current flows via body diode (§7.1.1). Thermal shutdown/reset temps have no numbers in text (§6.3.5). dropout table prints VIN=2V.
+- D0008A (p43-44, 02/2019) controls in inches; mm in brackets copied. Addendum is dated 22-Dec-2026 vs SLVS582L June 2026.

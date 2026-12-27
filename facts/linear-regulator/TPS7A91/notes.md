@@ -1,0 +1,9 @@
+- p1 contradictions: Description says 100mV max dropout and 0.8V..5.7V output, while Features (p1), 5.3 (p4), and 5.5 (p5) give 200mV max dropout and 0.8V..5.2V output (7.1 p20 also says 5.0V).
+- 5.1 (p4) also lists transient rating -0.3..7.5V (5% duty, <=200us) for IN/PG/EN and PG abs max sink current 5mA; max on PG uses 1mA VOL test current (5.5, p5).
+- 5.2 (p4): HBM +-2000V, CDM +-500V.
+- 5.3 (p4) and 5.5 header (p5) specify TJ -40..125C, not TA; ambient uses -40..125C from Orderable Addendum (p29). 5.1 (p4) lists TJ -55..150C.
+- short_current (1.45A) comes from 6.3.8.2 text (p18); foldback curve is Fig 5-12 (p9).
+- Table 7-2 (p24) example prints 1.48us (maximum) start-up time for CNR/SS=0.1uF (apparent typo for 1.48ms); no built-in startup_time exists since it depends on external CNR/SS.
+- 7.1.3 (p22) recommends 50% derating for ceramic caps and notes low-ESR ceramics without a numeric ESR limit.
+- Block diagram (p15) draws a body diode across the pass FET from OUT to IN, but text/tables do not specify reverse-current behavior (reverse=-).
+- SS_CTRL is coded as input (connect to GND or IN to select 6.2uA or 100uA typ INR/SS, p5/p17).
