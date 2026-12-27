@@ -6,3 +6,4 @@
 - `forward_curve` digitized from Fig. 2 (`T_A = 25°C`, 3rd curve from left, p.3) at 1.5 mA / 15 mA / 150 mA (1%, 10%, 100% of `amps`).
 - `source.csv` lists all 5 `SOD323` orderable numbers; `1N4148WSQ-*` are AEC-Q101 automotive-qualified (no electrical difference in DS30097, so `differs=-`).
 - `case.csv` `height` is `-`: SOD323 table (p.4) prints standoff `A1` (`max 0.10`, `typ 0.05` mm) and body thickness `A2` (`1.00/1.05/1.10` mm) separately without total height; `land_centres` and `land_inner` are also unprinted (`-`).
+- `source.csv` `ambient` is `-` for `1N4148WS-7-F`, `1N4148WSQ-7-F`, `1N4148WS-13-F`, and `BAV16WS-7-F`: DS30097 prints no Op Temp in Ordering Information and no recommended operating conditions (`-55 to +150 °C` is `TJ, TSTG` in `limits.csv` `junction`, matching `AO3400A` example).

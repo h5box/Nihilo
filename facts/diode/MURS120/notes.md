@@ -7,3 +7,4 @@
 - `capacitance` (`45 pF` / `24 pF` at `vr=0V`) comes from the printed `NOTE:` text inside Fig. 3 (p.4) and Fig. 8 (p.5); `reverse_curve` is `-` (ultrafast PN rectifier, not Schottky).
 - `source.csv` lists all 11 SMB orderable numbers on p.3 (`NRVUS*` are AEC-Q101/PPAP automotive variants); Rev. 21 removed `MURS115`/`SURS8*` from p.1/p.3 (stale `SURS8140T3G` remains in p.5 header and `SURS8` in p.2 table).
 - `case.csv` uses mm columns of `SMB` `CASE 403A-03 ISSUE J` (`98ASB42669B`, p.7; controlling dimension is inch); `land_centres` and `land_outer` are unprinted (`-`).
+- `source.csv` `ambient` is `-`: p.3 ordering table has no Op Temp column and there is no recommended operating table (p.2 `–65 to +175 °C` is `T_J`, in `limits.csv:junction`).
