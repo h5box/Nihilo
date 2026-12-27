@@ -1,0 +1,10 @@
+- Edition line in footer reads `ENU (Web) · Approved 2016-06-22`; no document or revision number is printed.
+- Two leads AWG 28, TR 64, stripped and tin-plated, 310 ±10 mm long (6 ±1 mm stripped); wire colors/polarity order are not printed, so `pins.csv` lists `MINUS`, `PLUS` in forms.md order.
+- Current is not printed in the datasheet (`amps` and `current` left `-`; not computed from 1.0 W / 12 V).
+- Static pressure is not printed in any table (`pressure` left `-`, since it is not marked `curve`); the page 4 curve reaches roughly 24.5 Pa at 0 airflow.
+- Sound pressure level is 27 dB(A) (entered as `27 dB`); sound power level is 4.4 B (not entered).
+- Service life L10 is given at two temperatures: 50000 h at 20 °C and 20000 h at 60 °C; first printed (20 °C) entered per §1.6.
+- Drawing on page 3 prints thickness as `15 +0,3` (no minus deviation shown), entered as least 15, typical 15, most 15.3.
+- Mounting holes are Ø 3.7 ±0.15 mm on a 50 ±0.2 mm square; flange corner thickness 2.5 mm; suggested panel cutout Ø 60 mm (57 mm square).
+- Speed signal, Go/No-go alarm, PWM control input, and moisture protection are listed only as optional custom designs (not standard on `612 F`).
+- No `lands.csv` is required for `fan`.

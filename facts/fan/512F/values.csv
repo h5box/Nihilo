@@ -1,0 +1,15 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,12,-,V,-,1
+voltage_range,10.8,-,13.2,V,-,1
+start_voltage,-,-,-,-,-,-
+current,-,-,-,-,-,-
+power,-,0.8,-,W,-,1
+speed,-,5000,-,rpm,-,1
+airflow,-,20,-,m3/h,-,1
+pressure,-,-,-,-,-,-
+noise,-,30,-,dBA,-,1
+tach_pulses,-,-,-,-,-,-
+pwm_frequency,-,-,-,-,-,-
+life,-,50000,-,h,-; L10 at 20 C,2
+mass,-,0.027,-,kg,-,2
+hole_distance,41.8,42,42.2,mm,-,3

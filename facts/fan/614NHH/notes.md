@@ -1,0 +1,9 @@
+- Order number printed as `614 NHH` (space written `_` in `source.csv`). Official web datasheet `DC-axial-fan-614NHH-ENU.pdf`, footer `ENU (Web) · Approved 2016-06-22`.
+- Thickness contradiction: page 2 table prints `Dimensions: 60 x 60 x 25 mm`, while page 3 drawing gives `25.4 +0.3` mm (entered as `25.4`..`25.7` mm in `case.csv`).
+- Two leads AWG 22, TR 64, stripped and tin-plated, length `310 ± 10 mm`, stripped end `6 ± 1 mm` (p. 2–3); wire colors/order are not labeled in this datasheet (standard `MINUS`/`PLUS` order from `forms.md`). Speed signal is listed only as a custom option (p. 2).
+- Current is not printed in this datasheet (power consumption is `2.9 W` at `24 VDC` nominal, p. 1).
+- Static pressure is not printed as a number; the p. 4 curve starts around `111–112 Pa` at zero airflow (`0 CFM`). Airflow curve hits zero pressure at ~33 CFM (`56 m3/h`).
+- Noise: page 1 prints sound pressure level `41 dB(A)` and sound power level `5.7 B`.
+- Life: page 2 prints `L10` at `40 °C` = `60000 h` (entered) and at maximum temperature (`70 °C`) = `30000 h`.
+- Weight printed as `0.066 kg` (p. 2). Ball bearing; reverse-polarity, electronic locked-rotor, and overload protection. Approvals: VDE, CSA, UL, CE.
+- Drawing (p. 3) mounting holes: `Ø3.7 ± 0.15 mm` on fan (`Ø3.7 +0.2 mm` on panel cutout), flange `3 mm`, panel cutout `Ø64 mm` opening with `□58 mm` flats and `□50 mm` hole centers.
