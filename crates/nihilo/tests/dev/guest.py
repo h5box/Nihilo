@@ -58,3 +58,30 @@ class Guest:
                 if said["told"] == what:
                     return self.told.pop(i)
             assert self.take(timeout) is None
+
+
+def described(guest):
+    """The list of what there is, against the names that have always been in the first line, and against what the wire knows."""
+    hello = guest.hello
+    things = {t["id"]: t for t in hello["things"]}
+    assert len(things) == len(hello["things"]), "something is there twice"
+    of = lambda *kinds: {i: t for i, t in things.items() if t["kind"] in kinds}
+    assert set(of("terminal")) == set(hello["terminals"])
+    curves = of("curve")
+    seen = guest.ask(do="rows", of=list(curves), every=1.0)
+    assert len(seen["columns"]) == len(curves) + (6 if "base" in curves else 0), seen
+    guest.ask(do="stop", rows=seen["rows"])
+    hands = of("button", "switch", "plug", "wire", "slider")
+    for name, t in hands.items():
+        known = hello["stimuli"][name]
+        assert (t["value"], t["range"], t["about"]) == (known["value"], known["range"], known["about"]), (t, known)
+    # A range is what makes something that hands can move.
+    assert set(hands) == {name for name, s in hello["stimuli"].items() if s["range"]}
+    joints = of("joint")
+    assert set(joints) == set(hello.get("joints", {})) and {t["of"] for t in joints.values()} <= set(things)
+    for name, t in joints.items():
+        known = hello["joints"][name]
+        assert all(t.get(key) == known[key] for key in ("slides", "range", "max_torque", "driven")), (t, known)
+        assert (f"position {name}" if t["slides"] else f"angle {name}") in curves
+    assert {i.removeprefix("link ") for i in of("link")} == set(hello.get("links", []))
+    assert hello["scenarios"] and all(s["seconds"] > 0 for s in hello["scenarios"]), hello["scenarios"]

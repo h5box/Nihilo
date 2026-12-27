@@ -59,6 +59,7 @@ mod stages;
 pub mod step;
 mod step_picture;
 mod steps;
+mod things;
 pub mod view;
 mod warmth;
 mod watch;

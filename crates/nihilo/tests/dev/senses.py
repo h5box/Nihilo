@@ -3,7 +3,7 @@
 import struct
 import sys
 
-from guest import Guest
+from guest import Guest, described
 
 brain = Guest(sys.argv[1])
 said = brain.ask(do="rows", of=["light dled", "current rled", "sound buzzer.bz", "volts V3V3", "current host"], every=0.02)
@@ -12,6 +12,8 @@ shows = brain.ask(do="shows", of=["oled"], every=0.05)["rows"]
 assert brain.refused(do="shows", of=["dled"], every=0.05)[0] == "T013"
 assert brain.refused(do="shows", of=["oled"], every=0.01)[0] == "T016"
 assert brain.refused(do="rows", of=["light rled"], every=0.05)[0] == brain.refused(do="rows", of=["sound oled"], every=0.05)[0] == "T013"
+
+described(brain)
 
 
 def rows(since, until):

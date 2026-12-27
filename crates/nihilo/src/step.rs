@@ -4,8 +4,11 @@
 //! Requests and answers are lines of JSON, one answer for each request. docs/STEP.md has the list.
 
 use crate::Context;
+use crate::demo::Setup;
 use crate::demo::tone_pins;
+use crate::small::Tried;
 use crate::stages::{building, built, hex, sound};
+use crate::things;
 use nihilo_ir::machine::{Joint, JointKind, Machine, Stance};
 use nihilo_ir::{Design, Diag, Diags, Fidelity, Frame, LogLine, NetId, PartClass, PartId};
 use nihilo_lang::{Found, Project, compile_machine};
@@ -340,7 +343,53 @@ impl Server {
             all["joints"] = Value::Object(joints.map(|j| (j.name.clone(), joint(j))).collect());
             all["links"] = json!(m.links.iter().map(|l| &l.name).collect::<Vec<_>>());
         }
+        all["things"] = json!(self.things());
+        all["scenarios"] = json!(self.scenarios());
         all
+    }
+
+    /// Everything that somebody can touch, see or measure here, as docs/STEP.md has it. Only curves that [`Server::curve`] knows.
+    fn things(&self) -> Vec<Value> {
+        let d = &self.design;
+        let machine = self.stand.as_ref().map(|s| (&s.whole.machine, &s.moving));
+        let cable = |path: &str| machine.is_some_and(|(m, _)| m.cables.iter().any(|c| c.name == path));
+        let mut all = things::of_device(d, &Setup::seen(d, &Tried::default()), &cable);
+        let mut curves: Vec<Value> = things::meters(d).iter().map(|m| m.thing(d)).collect();
+        let curve = |what: &str, unit: &str, of: &str| json!({ "id": format!("{what} {of}"), "kind": "curve", "unit": unit, "of": of });
+        for x in &all {
+            let id = x["id"].as_str().unwrap_or_default();
+            match x["kind"].as_str() {
+                Some("lamp") => curves.push(curve("light", "A", id)),
+                Some("sound") => curves.push(curve("sound", "Hz", id)),
+                _ => {}
+            }
+        }
+        let warm = d.parts.iter().enumerate().filter(|&(i, _)| d.def(i).tells_temperature);
+        curves.extend(warm.map(|(_, p)| curve("temperature", "degC", &p.path)));
+        if let Some((m, moving)) = machine {
+            let start = moving.bodies.at_start();
+            let (more, measured) = things::of_machine(m, &moving.joints.iter().map(|&l| start[l]).collect::<Vec<_>>());
+            all.extend(more);
+            curves.extend(measured);
+            if moving.loose() {
+                for (what, unit) in [("height", "m"), ("tilt", "rad"), ("ahead", "m"), ("aside", "m")] {
+                    curves.push(json!({ "id": what, "kind": "curve", "unit": unit, "main": true }));
+                }
+            }
+            curves.push(json!({ "id": "base", "kind": "curve" }));
+        }
+        curves.retain(|x| x["id"].as_str().is_some_and(|id| self.curve(id).is_ok()));
+        all.extend(curves);
+        all
+    }
+
+    /// What one can play, and for how long.
+    fn scenarios(&self) -> Vec<Value> {
+        let one = |name: &str, seconds: f64| json!({ "name": name, "seconds": seconds });
+        match &self.stand {
+            Some(s) => s.whole.machine.scenarios.iter().map(|x| one(&x.name, x.duration)).collect(),
+            None => self.design.scenarios.iter().filter(|x| x.nodes == 1).map(|x| one(&x.name, x.duration)).collect(),
+        }
     }
 
     fn part(&self, what: &str, path: &str) -> Result<PartId, Diag> {

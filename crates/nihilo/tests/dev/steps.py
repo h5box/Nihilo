@@ -4,7 +4,7 @@ import json
 import subprocess
 import sys
 
-from guest import Guest
+from guest import Guest, described
 
 at, program = sys.argv[1:3]
 brain, other = Guest(at), Guest(at)
@@ -24,6 +24,8 @@ def both(**request):
     assert here == there, f"{request}\nwire: {here}\nstep: {there}"
     return here
 
+
+described(other)
 
 # Somebody looks on, at times of their own.
 columns = other.ask(do="rows", of=["volts tip/V3V3", "volts hub/VBUS", "angle pivot", "speed pivot", "torque pivot", "base", "height", "tilt"], every=0.007)
