@@ -1,0 +1,14 @@
+item,least,typical,most,unit,condition,page
+kind,-,encoder,-,-,-,1
+poles,-,1,-,x,;push switch SPST,1
+positions,-,-,-,-,-,-
+momentary,-,yes,-,-,;push switch (encoder rotates continuously),1
+force,304,610,916,gf,;push switch,1
+travel,0.2,0.5,0.8,mm,;push switch,1
+bounce,-,-,2.0,ms,;encoder at 15 RPM with noise filter,1
+contact_ohms,-,100,-,mohm,;push switch at 5 VDC,1
+open_ohms,-,10,-,Mohm,;at 250 VDC,1
+load_least,-,-,-,-,v=-,-
+cycles,30000,-,-,x,;rotational life (switch life 20000 min),1
+pulses,-,24,-,x,-,1
+detents,-,24,-,x,-,1

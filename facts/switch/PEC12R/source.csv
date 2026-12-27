@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,PEC12R - 12 mm Incremental Encoder,,,,,1
+document,-,,,,,-
+revision,07/21,,,,,4
+date,07/21,,,,,4
+address,https://www.bourns.com/docs/Product-Datasheets/PEC12R.pdf,,,,,-
+sha256,35f2905a6f60544b7d1bb02a62523abf6ac0116fee620806508304d484427b1f,,,,,-
+pages,5,,,,,-
+number,PEC12R-4222F-S0024,PEC12R-4xxxF-Sxxxx,-30C..70C,-,-,1

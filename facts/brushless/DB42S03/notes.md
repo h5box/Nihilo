@@ -1,0 +1,9 @@
+Source is Nanotec 1-page datasheet/drawing `DB42S03.pdf`, rev 4 (`24.10.14`, originally drawn `14.05.07`, rev 2 `16.10.09`, rev 3 `08.11.12`); general tolerances `X ±0.5`, `1PL ±0.2`, `2PL ±0.1`, `ANGLE ±30'`.
+Rev 3 notes `PIN, COLUMN OMITTED`, so `pins.csv` numbers pads `1`-`8` in wiring table order: motor phases `U` (YEL), `V` (RED), `W` (BLK), UL1430 AWG20; Hall sensors `+5V` (RED), `H1` (BLU), `H2` (WHT), `H3` (GRN), `GND` (BLK), UL1430 AWG26; lead length `L=400±20 mm`.
+The `DELTA CONNECTING` diagram labels the phases `PHASE A` (YEL), `PHASE B` (RED), `PHASE C` (BLK) rather than `U`, `V`, `W`.
+Hall sensor supply range, current, and output driver type (open-collector/open-drain vs push-pull) are omitted; entered as `output` from the `0`/`1` truth table. `24 IMPL. REV.` matches 8 poles (`pole_pairs=4`).
+`rated_current` (`1.79 A`), `free_current` (`0.2 A`), and `peak-amps` (`5.4 A`) do not specify rms, peak, or supply; no-load speed is `6200 rpm`, rated power is `26 W`.
+`resistance` (`1.5 ohm ±15%` at 25 °C) and `inductance` (`2.1 mH ±20%` at 1 kHz) keep nominal values without computing bounds; `slots`, `speed_constant`, `cogging`, `thermal`, and `packing` are not printed (`-`).
+Body is square `□ 42±0.3 mm` (used for `diameter`, `body_across`, and `body_along`); `length`/`height` is body length `41±1 mm`, excluding the `3 mm` (`Ø22 +0/-0.025`) front pilot boss, `24±1 mm` front shaft, and `13.5±1 mm` rear shaft (both shafts `Ø5 +0/-0.013`).
+Additional datasheet ratings: temp rise max `80 °C`, insulation class B `130 °C`, insulation resistance `100 MOhm`, dielectric strength `500 VAC` 1 min, max humidity `85%`, `Fa=10 N` / `Fr=28 N` at `a=20 mm`, shaft play `0.08 mm` axial / `0.02 mm` radial at `4.5 N`, mounting `4-M3x0.5` min `4.5 mm` deep on `□ 31±0.2 mm`, rear `2-M2.5` min `2 mm` deep at `19.05 mm`.
+Infineon's mirrored DB42S03 PDF URL returned HTTP 202 empty body (not bypassed); the datasheet was fetched directly from `nanotec.com`.
