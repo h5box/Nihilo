@@ -29,6 +29,8 @@ all,input_low,-,-,-,pin=nRE vcc=4.75V..5.25V,2
 all,input_rise,-,-,-,-,-
 all,input_fall,-,-,-,-,-
 all,input_ohms,-,-,-,-,-
+all,input_pull,-,up,-,pin=DI,12
+all,input_pull,-,up,-,pin=nRE,12
 all,input_current,-,-,1uA,pin=DI,2
 all,input_current,-,-,1uA,pin=nSHDN,2
 all,input_current,-,-,1uA,pin=nRE,2
@@ -45,5 +47,3 @@ all,input_high,2.0V,-,-,pin=nRE vcc=-,2
 all,input_low,-,-,0.8V,pin=DI vcc=-,2
 all,input_low,-,-,0.8V,pin=nSHDN vcc=-,2
 all,input_low,-,-,0.8V,pin=nRE vcc=-,2
-all,input_pull,-,?,-,pin=DI,12
-all,input_pull,-,?,-,pin=nRE,12

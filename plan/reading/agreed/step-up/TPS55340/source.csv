@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TPS55340 Integrated 5-A Wide Input Range Boost/SEPIC/Flyback DC/DC Regulator,-,-,-,-,1
+all,document,SLVSBD4E,-,-,-,-,1
+all,revision,E,-,-,-,-,2
+all,date,SEPTEMBER 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps55340.pdf,-,-,-,-,-
+all,sha256,e579aa4fcb549eab29e889f7f6dcbd0fd88cac2647082c65f102e411c3f666ca,-,-,-,-,-
+all,pages,44,-,-,-,-,-
+all,number,TPS55340RTER,WQFN-16,-40C..150C,reel 3000,-,31
+all,number,TPS55340PWPR,HTSSOP-14,-40C..150C,reel 2000,-,31
+all,number,TPS55340PWP,HTSSOP-14,-40C..150C,tube 90,-,31
+all,number,TPS55340RTET,WQFN-16,-40C..150C,reel 250,-,31

@@ -1,0 +1,43 @@
+part,item,least,typical,most,condition,page
+OPA197IDBVR,amplifiers,-,1x,-,-,1
+all,offset,-,25uV,100uV,-,7
+all,offset_hot,-,-,-,-,-
+all,offset_drift,-,0.5uV/C,2.5uV/C,-,7
+all,bias_current,-,5pA,20pA,-,7
+all,common_low,-0.1V,-,-,-,7
+all,common_high,-,-,0.1V,-,7
+all,gain,110dB,134dB,-,rl=2kohm,7
+all,bandwidth,-,10MHz,-,-,8
+all,slew,-,20V/us,-,-,8
+all,swing_low,-,5mV,25mV,rl=open,8
+all,swing_low,-,95mV,125mV,rl=10kohm,8
+all,swing_low,-,430mV,500mV,rl=2kohm,8
+all,swing_high,-,5mV,25mV,rl=open,8
+all,swing_high,-,95mV,125mV,rl=10kohm,8
+all,swing_high,-,430mV,500mV,rl=2kohm,8
+all,short_source,-,65mA,-,-,8
+all,short_sink,-,65mA,-,-,8
+all,output_ohms,-,375ohm,-,-,8
+all,load_capacitance,-,-,1nF,-,22
+all,supply_current,-,1mA,1.5mA,-,8
+all,supply_current_of,-,one,-,-,8
+OPA197IDBVR,theta_jb,-,44.8C/W,-,-,6
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,5
+all,shutdown_temperature,-,140C,-,-,8
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+OPA197IDBVR,counts_from,-,?,-,pin=+IN,5
+OPA197IDBVR,counts_from,-,?,-,pin=-IN,5
+OPA197IDBVR,counts_from,-,?,-,pin=IN-,5
+OPA197IDBVR,counts_from,-,?,-,pin=IN+,5
+OPA2197IDR,amplifiers,-,2x,-,-,1
+OPA2197IDR,theta_jb,-,48.9C/W,-,-,6
+OPA2197IDR,counts_from,-,?,-,pin=+IN A,5
+OPA2197IDR,counts_from,-,?,-,pin=-IN A,5
+OPA2197IDR,counts_from,-,?,-,pin=+IN B,5
+OPA2197IDR,counts_from,-,?,-,pin=-IN B,5
+OPA2197IDR,counts_from,-,?,-,pin=IN+ A,5
+OPA2197IDR,counts_from,-,?,-,pin=IN- A,5
+OPA2197IDR,counts_from,-,?,-,pin=IN+ B,5
+OPA2197IDR,counts_from,-,?,-,pin=IN- B,5

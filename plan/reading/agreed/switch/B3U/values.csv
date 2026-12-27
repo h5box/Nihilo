@@ -3,6 +3,8 @@ all,kind,-,button,-,-,1
 all,poles,-,1x,-,-,1
 all,positions,-,2x,-,-,1
 all,momentary,-,yes,-,-,1
+all,joined,-,-,-,-,-
+all,closes,-,1-2,-,-,2
 all,force,1.01N,1.50N,1.99N,-,1
 all,travel,0.05mm,0.15mm,0.35mm,-,1
 all,bounce,-,-,5ms,-,1

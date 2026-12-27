@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TS5A3157 10Ω SPDT Analog Switch,-,-,-,-,1
+all,document,SCDS219D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,JULY 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/ts5a3157.pdf,-,-,-,-,-
+all,sha256,aaf72425402911670ec57fd3407a6cce936c5db7639994e195e846da028c4366,-,-,-,-,-
+all,pages,34,-,-,-,-,-
+all,number,TS5A3157DBVR,SOT-23-6,-40C..85C,reel 3000,-,21
+all,number,TS5A3157DCKR,SC70-6,-40C..85C,reel 3000,-,21

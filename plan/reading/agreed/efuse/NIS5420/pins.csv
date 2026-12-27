@@ -1,0 +1,12 @@
+part,pad,name,kind
+all,1,GND,ground
+all,2,dv/dt,analog
+all,3,Enable/Fault,open-drain
+all,4,ILimit,analog
+all,5,ISENSE,analog
+all,6,Source,power-out
+all,7,Source,power-out
+all,8,Source,power-out
+all,9,Source,power-out
+all,10,Source,power-out
+all,EP,EP,power-in

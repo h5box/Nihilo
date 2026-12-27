@@ -4,11 +4,11 @@ all,pitch,-,5.08mm,-,3
 all,span,-,-,-,-
 all,span_along,-,-,-,-
 all,lead_length,-,-,-,-
-1757242,lead_width,-,?,-,3
+1757242,lead_width,-,?,-,B2
 all,body_across,-,12mm,-,3
 1757242,body_along,-,12.16mm,-,B1
-1757242,height,-,?,-,3
-1757242,leads_down,-,?,-,3
+1757242,height,-,8.6mm,-,B1
+1757242,leads_down,-,3.5mm,-,B1
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-
 all,tab_width,-,-,-,-

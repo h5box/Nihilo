@@ -1,0 +1,8 @@
+part,item,least,typical,most,condition,page
+MPZ2012S221AT000,impedance,-,220ohm,-,-,1
+all,tolerance,-25%,-,25%,-,1
+all,impedance_ghz,-,-,-,-,-
+MPZ2012S221AT000,resistance,-,-,0.040ohm,-,1
+all,amps_hot,-,-,-,-,-
+MPZ2012S601AT000,impedance,-,600ohm,-,-,1
+MPZ2012S601AT000,resistance,-,-,0.100ohm,-,1

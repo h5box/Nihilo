@@ -9,6 +9,7 @@ all,absolute,CT,-,-,-
 all,absolute,QOD,-,-,-
 all,operating,VIN,2.7V,18V,4
 all,operating,EN/UVLO,0V,18V,4
+all,operating,VOUT,-,-,-
 all,watts,,-,-,-
 all,theta-ja,,-,182C/W,4
 all,junction,,-,150C,4

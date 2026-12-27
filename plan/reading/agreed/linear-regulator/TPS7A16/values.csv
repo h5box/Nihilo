@@ -30,8 +30,8 @@ all,enable_active,-,high,-,-,4
 all,enable_open,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-
 all,enable_current,-,0.01uA,1uA,-,6
-all,lockout_rise,-,?,-,-,6
-all,lockout_fall,-,?,-,-,6
+all,lockout_rise,-,-,-,-,-
+all,lockout_fall,-,2.7V,-,-,6
 all,lockout_hysteresis,-,-,-,-,-
 all,theta_jb,-,34.6C/W,-,-,6
 all,theta_jc_bottom,-,14.9C/W,-,-,6

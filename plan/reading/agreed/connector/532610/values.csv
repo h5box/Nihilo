@@ -10,7 +10,7 @@ all,wire,26AWG,-,32AWG,-,2
 all,ratings,-,-,-,-,-
 all,contact_ohms,-,-,20mohm,-,3
 all,withstand,-,250V,-,-,3
-all,cycles,-,?,?,-,5
+all,cycles,-,?,30x,-,5
 all,torque,-,-,-,-,-
 all,strip,-,-,-,-,-
 all,edge,-,-,-,-,-

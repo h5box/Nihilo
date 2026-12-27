@@ -6,7 +6,7 @@ LT1009CDR,drift,-,15ppm/C,25ppm/C,-,4
 all,adjust_range,-,-,-,-,-
 all,reference_current,-,-,-,-,-
 all,sink_current,-,-,-,-,-
-LT1009CDR,load_regulation,-,?,?,iout=400uA..10mA,4
+LT1009CDR,load_regulation,-,2.6mV,12mV,iout=400uA..10mA,4
 all,line_regulation,-,-,-,-,-
 all,dropout,-,-,-,-,-
 all,short_current,-,-,-,-,-
@@ -32,4 +32,4 @@ all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,-,-,-,-
 LT1009IDR,drift,-,20ppm/C,35ppm/C,-,4
-LT1009IDR,load_regulation,-,?,?,iout=400uA..10mA,4
+LT1009IDR,load_regulation,-,2.6mV,10mV,iout=400uA..10mA,4

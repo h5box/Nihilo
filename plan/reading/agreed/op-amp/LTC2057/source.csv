@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Linear Technology,-,-,-,-,1
+all,title,"LTC2057/LTC2057HV High Voltage, Low Noise Zero-Drift Operational Amplifier",-,-,-,-,1
+all,document,2057f,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,LT 0513,-,-,-,-,32
+all,address,https://datasheet.lcsc.com/datasheet/pdf/51d7116d93cd34c8dff050c698bbf3b5.pdf?productCode=C679259,-,-,-,-,-
+all,sha256,7c766266fc79b7ea3397a3998bccc9c1e3e6f84d65a5486d784fd5adb6533342,-,-,-,-,-
+all,pages,32,-,-,-,-,-
+all,number,LTC2057HS8#PBF,S8,-40C..125C,-,-,3
+all,number,LTC2057HS8#TRPBF,S8,-40C..125C,-,-,3
+all,number,LTC2057IS8#PBF,S8,-40C..85C,-,-,3
+all,number,LTC2057IS8#TRPBF,S8,-40C..85C,-,-,3
+all,number,LTC2057HVIS8#PBF,S8,-40C..85C,-,operating=4.75V..60V,3
+all,number,LTC2057HVIS8#TRPBF,S8,-40C..85C,-,operating=4.75V..60V,3
+all,number,LTC2057HVHS8#PBF,S8,-40C..125C,-,operating=4.75V..60V,3
+all,number,LTC2057HVHS8#TRPBF,S8,-40C..125C,-,operating=4.75V..60V,3

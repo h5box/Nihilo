@@ -7,7 +7,7 @@ all,interlock,-,yes,-,-,13
 all,dead_time,-,-,-,-,-
 all,source_current,-,1.6A,-,-,6
 all,sink_current,-,2.6A,-,-,6
-all,pullup_ohms,-,?,-,-,19
+all,pullup_ohms,-,4ohm,-,-,19
 all,pulldown_ohms,-,-,-,-,-
 all,rise_time,-,11ns,-,cl=1000pF,6
 all,fall_time,-,8ns,-,cl=1000pF,6
