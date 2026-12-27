@@ -1,0 +1,10 @@
+- source.csv lists the two target orderables first (NCS333SN2T1G, NCS2333DR2G), followed by the other SOT-23-5/TSOP-5 and SOIC-8 orderables on p3 (incl. NCV automotive variants); SC70-5, UDFN8, MICRO-8, SOIC-14, and TSSOP-14 variants are omitted per forms.md s2.
+- ambient differs by device (p4): NCS333 is -40C..105C, while NCx333A / NCx2333 / NCx4333 are -40C..125C; abs max operating range on p4 is -40C..+125C.
+- Absolute max table (p4) prints Input Voltage (VSS - 0.3 to VDD + 0.3 V), Input Current (+-10 mA), and Output Short Circuit Current (Continuous), with no numeric output voltage or output current limit; so amps and OUT absolute bounds are -.
+- short_source (5.0 mA typ) and short_sink (25 mA typ for NCS333, 11 mA typ for NCx333A/NCx2333) come from Output Current Capability (IO) on p6 (not labeled ISC).
+- supply_current takes the first printed supply range (1.8-3.3 V: 17 uA typ, 25 uA max at 25 C, 27 uA max full temp, per channel); 3.3-5.5 V is 21 uA typ, 33 uA max at 25 C, 35 uA max full temp (NCV333A is higher).
+- swing_low and swing_high combine 25 C typ (10 mV) with full-temp max (70 mV) per forms.md s1 rule 6c; 25 C max is 50 mV (RL=10 kohm).
+- bias_current is 25 C (60/200 pA NCS333, 60/400 pA NCS2333); full-temp typ is +-400 pA (no max printed). offset_hot is not printed.
+- load_capacitance is - because p6 refers to Fig. 13 (p9 overshoot vs CL curve only, no allowed max number).
+- SOT-23-5 uses onsemi CASE 483 Issue P (TSOP-5 3.00x1.50x0.95, 0.95P, p15, doc 98ARB18753C, low-profile 1.100 mm max height); SOIC-8 uses CASE 751-07 Issue AK (p17, doc 98ASB42564B, controlling dims mm).
+- Rev. 22 (p13, 1/29/2026) added NCS333ASN2T3G. NCS2333 pins drop spaces (IN+1/IN-1/OUT1) for condition syntax; NCS333 keeps IN- per forms.md s3, which triggers a single facts.py:293 `.strip("-")` bug (`there is no pin IN`).

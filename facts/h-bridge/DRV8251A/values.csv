@@ -22,7 +22,7 @@ input_rise,-,-,-,-,pin=- vcc=-,-
 input_fall,-,-,-,-,pin=- vcc=-,-
 input_ohms,-,100,-,kohm,pin=IN1/IN2,5
 input_pull,-,down,-,-,pin=IN1/IN2,5
-input_current,-,-,100,uA,pin=IN1/IN2; IIH typ 33 max 100uA at VIN=3.3V IIL -1..1uA at VIN=0V,5
+input_current,-,33,100,uA,pin=IN1/IN2; IIH typ 33 max 100uA at VIN=3.3V IIL -1..1uA at VIN=0V,5
 lockout_rise,4.15,4.3,4.45,V,-,5
 lockout_fall,4.05,4.2,4.35,V,-,5
 lockout_hysteresis,-,100,-,mV,-,5

@@ -33,7 +33,7 @@ enable_open,-,-,-,-,-,-
 enable_ohms,-,-,-,-,-,-
 enable_current,-,-,0.1,uA,-,5
 lockout_rise,2,2.54,2.62,V,-,5
-lockout_fall,-,-,-,-,-,-
+lockout_fall,-,2.4,-,V,-,15
 lockout_hysteresis,-,125,-,mV,-,15
 theta_jb,-,16.9,-,C/W,-,4
 theta_jc_bottom,-,-,-,-,-,-
@@ -41,4 +41,4 @@ junction_most,-,-,150,C,-,4
 shutdown_temperature,-,160,-,C,-,6
 shutdown_release,-,-,-,-,-,-
 shutdown_hysteresis,-,30,-,C,-,6
-counts_from,-,-,-,-,pin=-,-
+counts_from,-,VIN,-,-,pin=VOUT,4

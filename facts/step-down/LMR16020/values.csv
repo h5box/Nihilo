@@ -40,7 +40,7 @@ enable_open,-,on,-,-,-,3
 enable_ohms,-,-,-,-,-,-
 enable_current,-,4.6,-,uA,; EN=+50mV above threshold,5
 lockout_rise,3.8,4.0,4.2,V,-,5
-lockout_fall,-,-,-,-,-,-
+lockout_fall,-,3.715,-,V,-,13
 lockout_hysteresis,-,285,-,mV,-,5
 theta_jb,-,25.5,-,C/W,-,5
 theta_jc_bottom,-,3.8,-,C/W,-,5

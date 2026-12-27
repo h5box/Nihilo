@@ -181,34 +181,34 @@ tvs/SMAJ,source.csv,SMAJ440CA,corrected
 tvs/SMAJ,values.csv,pulse_power,confirmed
 tvs/SMAJ,case.csv,body_across,corrected
 tvs/SMAJ,case.csv,body_along,corrected
-tvs/TPD1E10B06,case.csv,pitch,
-tvs/TPD1E10B06,case.csv,span,
-tvs/TPD1E10B06,case.csv,body_across,
-tvs/TPD1E10B06,case.csv,body_along,
-tvs/TPD1E10B06,case.csv,land_pitch,
+tvs/TPD1E10B06,case.csv,pitch,corrected
+tvs/TPD1E10B06,case.csv,span,corrected
+tvs/TPD1E10B06,case.csv,body_across,corrected
+tvs/TPD1E10B06,case.csv,body_along,corrected
+tvs/TPD1E10B06,case.csv,land_pitch,corrected
 tvs/TPD4E05U06,case.csv,span,
-step-down/BD9G341,values.csv,control,
-step-down/BD9G341,values.csv,output_capacitor,
-step-down/BD9G341,values.csv,lockout_rise,
-step-down/BD9G341,values.csv,lockout_fall,
-step-down/BD9G341,case.csv,span,
-step-down/BD9G341,case.csv,lead_length,
-step-down/BD9G341,case.csv,lead_width,
-step-down/BD9G341,case.csv,body_across,
-step-down/BD9G341,case.csv,body_along,
-step-down/LM5163,values.csv,frequency,
-step-down/LM5163,values.csv,input_capacitor,
-step-down/LM5163,values.csv,boot_capacitor,
-step-down/LM5163,values.csv,shutdown_release,
-step-down/LM5164,values.csv,frequency,
-step-down/LM5164,values.csv,input_capacitor,
-step-down/LM5164,values.csv,boot_capacitor,
-step-down/LM5164,values.csv,shutdown_release,
-step-down/LMR16020,limits.csv,max PGOOD,
-step-down/LMR16020,values.csv,frequency,
-step-down/LMR16020,values.csv,on_time_least,
-step-down/LMR16020,values.csv,lockout_fall,
-step-down/LMR16020,values.csv,shutdown_release,
+step-down/BD9G341,values.csv,control,confirmed
+step-down/BD9G341,values.csv,output_capacitor,confirmed
+step-down/BD9G341,values.csv,lockout_rise,confirmed
+step-down/BD9G341,values.csv,lockout_fall,confirmed
+step-down/BD9G341,case.csv,span,confirmed
+step-down/BD9G341,case.csv,lead_length,confirmed
+step-down/BD9G341,case.csv,lead_width,confirmed
+step-down/BD9G341,case.csv,body_across,confirmed
+step-down/BD9G341,case.csv,body_along,confirmed
+step-down/LM5163,values.csv,frequency,confirmed
+step-down/LM5163,values.csv,input_capacitor,confirmed
+step-down/LM5163,values.csv,boot_capacitor,confirmed
+step-down/LM5163,values.csv,shutdown_release,confirmed
+step-down/LM5164,values.csv,frequency,confirmed
+step-down/LM5164,values.csv,input_capacitor,confirmed
+step-down/LM5164,values.csv,boot_capacitor,confirmed
+step-down/LM5164,values.csv,shutdown_release,confirmed
+step-down/LMR16020,limits.csv,max PGOOD,confirmed
+step-down/LMR16020,values.csv,frequency,confirmed
+step-down/LMR16020,values.csv,on_time_least,confirmed
+step-down/LMR16020,values.csv,lockout_fall,corrected
+step-down/LMR16020,values.csv,shutdown_release,confirmed
 step-down/LMR33640,limits.csv,max PG,
 step-down/LMR33640,limits.csv,absolute,
 step-down/LMR33640,values.csv,LMR33640ADDAR: output_capacitor,
@@ -217,25 +217,25 @@ step-down/LMR33640,values.csv,lockout_fall,
 step-down/LMR33640,values.csv,LMR33640DDDAR: output_capacitor,
 step-down/LMR33640,case.csv,below_across,
 step-down/LMR33640,case.csv,below_along,
-step-down/TPS54340B,limits.csv,operating VIN,
-step-down/TPS54340B,values.csv,duty_most,
-step-down/TPS54340B,values.csv,softstart_time,
-step-down/TPS54340B,values.csv,control,
-step-down/TPS54340B,values.csv,shutdown_release,
-gate-driver/IR2110,source.csv,document,
-gate-driver/IR2110,source.csv,revision,
-gate-driver/IR2110,limits.csv,over-supply VS,
-gate-driver/IR2110,limits.csv,over-supply HO,
-gate-driver/IR2110,limits.csv,over-supply VSS,
-gate-driver/IR2110,limits.csv,operating,
-gate-driver/IR2110,limits.csv,operating VDD,
-gate-driver/IR2110,values.csv,input_current,
-gate-driver/IR2110,values.csv,counts_from,
-gate-driver/IRS2003,limits.csv,over-supply VS,
-gate-driver/IRS2003,limits.csv,over-supply HO,
-gate-driver/IRS2003,limits.csv,operating,
-gate-driver/IRS2003,values.csv,input_current,
-gate-driver/IRS2003,values.csv,counts_from,
+step-down/TPS54340B,limits.csv,operating VIN,confirmed
+step-down/TPS54340B,values.csv,duty_most,confirmed
+step-down/TPS54340B,values.csv,softstart_time,confirmed
+step-down/TPS54340B,values.csv,control,corrected
+step-down/TPS54340B,values.csv,shutdown_release,corrected
+gate-driver/IR2110,source.csv,document,confirmed
+gate-driver/IR2110,source.csv,revision,confirmed
+gate-driver/IR2110,limits.csv,over-supply VS,confirmed
+gate-driver/IR2110,limits.csv,over-supply HO,confirmed
+gate-driver/IR2110,limits.csv,over-supply VSS,confirmed
+gate-driver/IR2110,limits.csv,operating,confirmed
+gate-driver/IR2110,limits.csv,operating VDD,confirmed
+gate-driver/IR2110,values.csv,input_current,confirmed
+gate-driver/IR2110,values.csv,counts_from,confirmed
+gate-driver/IRS2003,limits.csv,over-supply VS,confirmed
+gate-driver/IRS2003,limits.csv,over-supply HO,confirmed
+gate-driver/IRS2003,limits.csv,operating,confirmed
+gate-driver/IRS2003,values.csv,input_current,corrected
+gate-driver/IRS2003,values.csv,counts_from,confirmed
 gate-driver/LM5109B,limits.csv,over-supply HO,confirmed
 gate-driver/LM5109B,limits.csv,over-supply HB,confirmed
 gate-driver/LM5109B,values.csv,counts_from,confirmed
@@ -270,11 +270,11 @@ h-bridge/DRV8212,values.csv,input_high,confirmed
 h-bridge/DRV8212,values.csv,input_low,confirmed
 h-bridge/DRV8212,values.csv,input_ohms,confirmed
 h-bridge/DRV8212,values.csv,input_current,confirmed
-h-bridge/DRV8231,limits.csv,operating,
-h-bridge/DRV8231,values.csv,input_current,
-h-bridge/DRV8251A,limits.csv,operating,
-h-bridge/DRV8251A,limits.csv,ambient,
-h-bridge/DRV8251A,values.csv,input_current,
+h-bridge/DRV8231,limits.csv,operating,confirmed
+h-bridge/DRV8231,values.csv,input_current,corrected
+h-bridge/DRV8251A,limits.csv,operating,confirmed
+h-bridge/DRV8251A,limits.csv,ambient,confirmed
+h-bridge/DRV8251A,values.csv,input_current,corrected
 h-bridge/DRV8838,values.csv,shutdown_release,corrected
 h-bridge/DRV8871,values.csv,input_high,
 h-bridge/DRV8871,values.csv,input_low,
@@ -321,11 +321,11 @@ buck-boost/TPS63900,values.csv,enable_rise,
 buck-boost/TPS63900,values.csv,enable_fall,
 load-switch/LM66200,values.csv,enable_fall,confirmed
 load-switch/SY6288,limits.csv,amps,confirmed
-load-switch/TPS22810,limits.csv,absolute VOUT,
-load-switch/TPS22810,limits.csv,over-supply,
-load-switch/TPS22810,limits.csv,operating,
-load-switch/TPS22810,values.csv,lockout_fall,
-load-switch/TPS22810,values.csv,counts_from,
+load-switch/TPS22810,limits.csv,absolute VOUT,corrected
+load-switch/TPS22810,limits.csv,over-supply,corrected
+load-switch/TPS22810,limits.csv,operating,corrected
+load-switch/TPS22810,values.csv,lockout_fall,corrected
+load-switch/TPS22810,values.csv,counts_from,corrected
 gate-driver/UCC27524,values.csv,supply_current,confirmed
 load-switch/MAX40200,source.csv,revision,
 load-switch/TPS22965,limits.csv,operating,

@@ -1,0 +1,29 @@
+part,what,pin,low,high,page
+all,absolute,VDD,-,7V,4
+NCS333SN2T1G,absolute,IN+ IN-,-0.3V,-,4
+NCS333SN2T1G,over-supply,IN+ IN-,-,0.3V,4
+NCS333SN2T1G,absolute,OUT,-,-,-
+NCS2333DR2G,absolute,IN+1,-0.3V,-,4
+NCS2333DR2G,over-supply,IN+1,-,0.3V,4
+NCS2333DR2G,absolute,IN-1,-0.3V,-,4
+NCS2333DR2G,over-supply,IN-1,-,0.3V,4
+NCS2333DR2G,absolute,IN+2,-0.3V,-,4
+NCS2333DR2G,over-supply,IN+2,-,0.3V,4
+NCS2333DR2G,absolute,IN-2,-0.3V,-,4
+NCS2333DR2G,over-supply,IN-2,-,0.3V,4
+NCS2333DR2G,absolute,OUT1,-,-,-
+NCS2333DR2G,absolute,OUT2,-,-,-
+all,operating,VDD,1.8V,5.5V,4
+NCS333SN2T1G,operating,IN+ IN-,-0.1V,-,4
+NCS2333DR2G,operating,IN+1,-0.1V,-,4
+NCS2333DR2G,operating,IN-1,-0.1V,-,4
+NCS2333DR2G,operating,IN+2,-0.1V,-,4
+NCS2333DR2G,operating,IN-2,-0.1V,-,4
+all,amps,,-,-,-
+all,watts,,-,-,-
+NCS333SN2T1G,theta-ja,,-,290C/W,4
+NCS2333DR2G,theta-ja,,-,250C/W,4
+all,junction,,-,150C,4
+NCS333SN2T1G,ambient,,-40C,105C,4
+NCS2333DR2G,ambient,,-40C,125C,4
+all,esd-hbm,,-,4000V,4

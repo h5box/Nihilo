@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Operational Amplifier, Zero-Drift, 10 μV Offset, 0.07 μV/°C",,,,,1
+document,NCS333/D,,,,,1
+revision,22,,,,,1
+date,"January, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/ncs333-d.pdf,,,,,-
+sha256,1073ac64432a517ea92cca32bfb6e20ce79b71d80c9990d3466126cf96c43017,,,,,-
+pages,23,,,,,-
+number,NCS333SN2T1G,SOT-23-5,-40C..105C,reel 3000,-,3
+number,NCS2333DR2G,SOIC-8,-40C..125C,reel 3000,amplifiers=2 offset=30uV bandwidth=270kHz short_sink=11mA,3
+number,NCS333ASN2T1G,SOT-23-5,-40C..125C,reel 3000,short_sink=11mA,3
+number,NCS333ASN2T3G,SOT-23-5,-40C..125C,reel 10000,short_sink=11mA,3
+number,NCV333ASN2T1G,SOT-23-5,-40C..125C,reel 3000,offset=30uV offset_drift=0.14uV/C short_sink=11mA supply_current=20uA,3
+number,NCV2333DR2G,SOIC-8,-40C..125C,reel 3000,amplifiers=2 offset=30uV bandwidth=270kHz short_sink=11mA,3

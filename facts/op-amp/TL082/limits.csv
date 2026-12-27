@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,absolute,VCC+,0V,42V,9
+all,absolute,VCC-,-,-,-
+all,absolute,1IN- 1IN+ 2IN- 2IN+,-,-,-
+all,over-supply,1IN- 1IN+ 2IN- 2IN+,-,0.5V,9
+all,absolute,1OUT 2OUT,-,-,-
+all,operating,VCC+,4.5V,40V,9
+all,operating,VCC-,-,-,-
+all,amps,,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,147.8C/W,10
+all,junction,,-,150C,9
+all,ambient,,0C,70C,9
+all,esd-hbm,,-,1500V,9

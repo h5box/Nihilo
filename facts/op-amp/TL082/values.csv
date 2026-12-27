@@ -1,0 +1,28 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,2,-,x,-,1
+offset,-,3,10,mV,; VS=+-15V TA=25C VO=0V RS=50ohm,14
+offset_hot,-,-,13,mV,; VS=+-15V TA=0C..70C VO=0V RS=50ohm,14
+offset_drift,-,18,-,uV/C,; VS=+-15V VO=0V RS=50ohm TA=0C..70C,14
+bias_current,-,65,200,pA,; VS=+-15V TA=25C VO=0V,14
+common_low,4,-,-,V,-,9
+common_high,-,-,0.1,V,-,9
+gain,25000,200000,-,V/V,rl=-; VS=+-15V TA=25C VO=0V,14
+bandwidth,-,5.25,-,MHz,; VS=+-15V TA=25C,14
+slew,8,20,-,V/us,; VS=+-15V TA=25C VI=10V CL=100pF RL=2kohm,16
+swing_low,-,1.5,3,V,rl=10kohm; VS=+-15V typ 25C max 0C..70C,14
+swing_low,-,-,5,V,rl=2kohm; VS=+-15V TA=0C..70C,14
+swing_high,-,1.5,3,V,rl=10kohm; VS=+-15V typ 25C max 0C..70C,14
+swing_high,-,-,5,V,rl=2kohm; VS=+-15V TA=0C..70C,14
+short_source,-,-,-,-,-,-
+short_sink,-,-,-,-,-,-
+output_ohms,-,125,-,ohm,; f=1MHz IO=0A,16
+load_capacitance,-,-,-,-,-,-
+supply_current,-,1.4,2.5,mA,; VS=+-15V TA=25C VO=0V no load,15
+supply_current_of,-,one,-,-,-,15
+theta_jb,-,91.4,-,C/W,-,10
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,9
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC+,-,-,pin=1IN+/1IN-/2IN-/2IN+,9

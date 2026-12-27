@@ -18,7 +18,7 @@ softstart_current,-,-,-,-,-,-
 quiescent_current,-,146,175,uA,; FB=0.9V TA=25C,5
 shutdown_current,-,2.25,4.5,uA,; EN=0V TA=25C,5
 light_load,-,skip,-,-,-,1
-control,-,-,-,-,-,-
+control,-,peak-current,-,-,-,11
 compensation,-,outside,-,-,-,3
 amplifier_gm,-,350,-,uA/V,-,5
 power_gm,-,12,-,A/V,-,5
@@ -46,6 +46,6 @@ theta_jb,-,23.4,-,C/W,-,4
 theta_jc_bottom,-,3.6,-,C/W,-,4
 junction_most,-,-,150,C,-,4
 shutdown_temperature,-,176,-,C,-,5
-shutdown_release,-,-,-,-,-,-
+shutdown_release,-,164,-,C,-,18
 shutdown_hysteresis,-,12,-,C,-,5
 counts_from,-,SW,-,-,pin=BOOT,4

@@ -1,0 +1,103 @@
+item,value,case,ambient,packing,differs,page
+maker,Murata,,,,,1
+title,Chip Ferrite Bead BLM21□□□□□□N1□ Reference Specification,,,,,1
+document,JENF243A-0005AA-01,,,,,1
+revision,01,,,,,1
+date,-,,,,,-
+address,https://docs.rs-online.com/4374/A700000007913291.pdf,,,,,-
+sha256,778f317c7d9e698b48172a2e6678eb7c8865cc8a0830cd742522cc0d6e1d3142,,,,,-
+pages,10,,,,,-
+number,BLM21PG221SN1D,0805,-55C..125C,reel 4000,-,1
+number,BLM21PG600SN1D,0805,-55C..125C,reel 4000,impedance=60ohm amps=3.5A,1
+number,BLM21PG220SN1D,0805,-55C..125C,reel 4000,impedance=22ohm amps=6A,1
+number,BLM21PG220SN1B,0805,-55C..125C,-,impedance=22ohm amps=6A,1
+number,BLM21PG300SN1D,0805,-55C..125C,reel 4000,impedance=30ohm amps=4A,1
+number,BLM21PG300SN1B,0805,-55C..125C,-,impedance=30ohm amps=4A,1
+number,BLM21PG600SN1B,0805,-55C..125C,-,impedance=60ohm amps=3.5A,1
+number,BLM21PG121SN1D,0805,-55C..125C,reel 4000,impedance=120ohm amps=3A,1
+number,BLM21PG121SN1B,0805,-55C..125C,-,impedance=120ohm amps=3A,1
+number,BLM21PG221SN1B,0805,-55C..125C,-,-,1
+number,BLM21PG331SN1D,0805,-55C..125C,reel 4000,impedance=330ohm amps=1.5A,1
+number,BLM21PG331SN1B,0805,-55C..125C,-,impedance=330ohm amps=1.5A,1
+number,BLM21SN300SN1D,0805,-55C..125C,reel 4000,impedance=30ohm amps=8.5A,1
+number,BLM21SN300SN1B,0805,-55C..125C,-,impedance=30ohm amps=8.5A,1
+number,BLM21SP700SN1D,0805,-55C..125C,reel 4000,impedance=70ohm amps=6A,1
+number,BLM21SP700SN1B,0805,-55C..125C,-,impedance=70ohm amps=6A,1
+number,BLM21SP111SN1D,0805,-55C..125C,reel 4000,impedance=110ohm amps=5A,1
+number,BLM21SP111SN1B,0805,-55C..125C,-,impedance=110ohm amps=5A,1
+number,BLM21SP181SN1D,0805,-55C..125C,reel 4000,impedance=180ohm amps=4A,1
+number,BLM21SP181SN1B,0805,-55C..125C,-,impedance=180ohm amps=4A,1
+number,BLM21SP331SN1D,0805,-55C..125C,reel 4000,impedance=330ohm amps=2.8A,1
+number,BLM21SP331SN1B,0805,-55C..125C,-,impedance=330ohm amps=2.8A,1
+number,BLM21SP471SN1D,0805,-55C..125C,reel 4000,impedance=470ohm amps=2.5A,1
+number,BLM21SP471SN1B,0805,-55C..125C,-,impedance=470ohm amps=2.5A,1
+number,BLM21SP601SN1D,0805,-55C..125C,reel 4000,impedance=600ohm amps=2.3A,1
+number,BLM21SP601SN1B,0805,-55C..125C,-,impedance=600ohm amps=2.3A,1
+number,BLM21SP102SN1D,0805,-55C..125C,reel 4000,impedance=1000ohm amps=1.6A,1
+number,BLM21SP102SN1B,0805,-55C..125C,-,impedance=1000ohm amps=1.6A,1
+number,BLM21RK121SN1D,0805,-55C..125C,reel 4000,impedance=120ohm amps=200mA,1
+number,BLM21RK121SN1B,0805,-55C..125C,-,impedance=120ohm amps=200mA,1
+number,BLM21RK221SN1D,0805,-55C..125C,reel 4000,amps=200mA,1
+number,BLM21RK221SN1B,0805,-55C..125C,-,amps=200mA,1
+number,BLM21RK471SN1D,0805,-55C..125C,reel 4000,impedance=470ohm amps=200mA,1
+number,BLM21RK471SN1B,0805,-55C..125C,-,impedance=470ohm amps=200mA,1
+number,BLM21RK601SN1D,0805,-55C..125C,reel 4000,impedance=600ohm amps=200mA,1
+number,BLM21RK601SN1B,0805,-55C..125C,-,impedance=600ohm amps=200mA,1
+number,BLM21RK102SN1D,0805,-55C..125C,reel 4000,impedance=1000ohm amps=200mA,1
+number,BLM21RK102SN1B,0805,-55C..125C,-,impedance=1000ohm amps=200mA,1
+number,BLM21BB050SN1D,0805,-55C..125C,reel 4000,impedance=5ohm amps=1A,2
+number,BLM21BB050SN1B,0805,-55C..125C,-,impedance=5ohm amps=1A,2
+number,BLM21BB600SN1D,0805,-55C..125C,reel 4000,impedance=60ohm amps=800mA,2
+number,BLM21BB600SN1B,0805,-55C..125C,-,impedance=60ohm amps=800mA,2
+number,BLM21BB750SN1D,0805,-55C..125C,reel 4000,impedance=75ohm amps=700mA,2
+number,BLM21BB750SN1B,0805,-55C..125C,-,impedance=75ohm amps=700mA,2
+number,BLM21BB121SN1D,0805,-55C..125C,reel 4000,impedance=120ohm amps=600mA,2
+number,BLM21BB121SN1B,0805,-55C..125C,-,impedance=120ohm amps=600mA,2
+number,BLM21BD121SN1D,0805,-55C..125C,reel 4000,impedance=120ohm amps=350mA,2
+number,BLM21BD121SN1B,0805,-55C..125C,-,impedance=120ohm amps=350mA,2
+number,BLM21BB151SZ1D,0805,-55C..125C,reel 4000,impedance=150ohm amps=600mA,2
+number,BLM21BB151SZ1B,0805,-55C..125C,-,impedance=150ohm amps=600mA,2
+number,BLM21BD151SN1D,0805,-55C..125C,reel 4000,impedance=150ohm amps=350mA,2
+number,BLM21BD151SN1B,0805,-55C..125C,-,impedance=150ohm amps=350mA,2
+number,BLM21BB201SN1D,0805,-55C..125C,reel 4000,impedance=200ohm amps=500mA,2
+number,BLM21BB201SN1B,0805,-55C..125C,-,impedance=200ohm amps=500mA,2
+number,BLM21BB221SN1D,0805,-55C..125C,reel 4000,amps=500mA,2
+number,BLM21BB221SN1B,0805,-55C..125C,-,amps=500mA,2
+number,BLM21BD221SN1D,0805,-55C..125C,reel 4000,amps=350mA,2
+number,BLM21BD221SN1B,0805,-55C..125C,-,amps=350mA,2
+number,BLM21BB331SN1D,0805,-55C..125C,reel 4000,impedance=330ohm amps=400mA,2
+number,BLM21BB331SN1B,0805,-55C..125C,-,impedance=330ohm amps=400mA,2
+number,BLM21BD331SN1D,0805,-55C..125C,reel 4000,impedance=330ohm amps=300mA,2
+number,BLM21BD331SN1B,0805,-55C..125C,-,impedance=330ohm amps=300mA,2
+number,BLM21BD421SN1D,0805,-55C..125C,reel 4000,impedance=420ohm amps=300mA,2
+number,BLM21BD421SN1B,0805,-55C..125C,-,impedance=420ohm amps=300mA,2
+number,BLM21BB471SN1D,0805,-55C..125C,reel 4000,impedance=470ohm amps=400mA,2
+number,BLM21BB471SN1B,0805,-55C..125C,-,impedance=470ohm amps=400mA,2
+number,BLM21BD471SN1D,0805,-55C..125C,reel 4000,impedance=470ohm amps=300mA,2
+number,BLM21BD471SN1B,0805,-55C..125C,-,impedance=470ohm amps=300mA,2
+number,BLM21BD601SN1D,0805,-55C..125C,reel 4000,impedance=600ohm amps=300mA,2
+number,BLM21BD601SN1B,0805,-55C..125C,-,impedance=600ohm amps=300mA,2
+number,BLM21BD751SN1D,0805,-55C..125C,reel 4000,impedance=750ohm amps=250mA,2
+number,BLM21BD751SN1B,0805,-55C..125C,-,impedance=750ohm amps=250mA,2
+number,BLM21BD102SN1D,0805,-55C..125C,reel 4000,impedance=1000ohm amps=250mA,2
+number,BLM21BD102SN1B,0805,-55C..125C,-,impedance=1000ohm amps=250mA,2
+number,BLM21BD152SN1D,0805,-55C..125C,reel 4000,impedance=1500ohm amps=250mA,2
+number,BLM21BD152SN1B,0805,-55C..125C,-,impedance=1500ohm amps=250mA,2
+number,BLM21BD182SN1D,0805,-55C..125C,reel 4000,impedance=1800ohm amps=250mA,2
+number,BLM21BD182SN1B,0805,-55C..125C,-,impedance=1800ohm amps=250mA,2
+number,BLM21BD222TN1D,0805,-55C..125C,reel 4000,impedance=2200ohm amps=200mA,2
+number,BLM21BD222TN1B,0805,-55C..125C,-,impedance=2200ohm amps=200mA,2
+number,BLM21AG121SN1D,0805,-55C..125C,reel 4000,impedance=120ohm amps=1A,3
+number,BLM21AG121SN1B,0805,-55C..125C,-,impedance=120ohm amps=1A,3
+number,BLM21AG151SN1D,0805,-55C..125C,reel 4000,impedance=150ohm amps=1A,3
+number,BLM21AG151SN1B,0805,-55C..125C,-,impedance=150ohm amps=1A,3
+number,BLM21AG221SN1D,0805,-55C..125C,reel 4000,amps=900mA,3
+number,BLM21AG221SN1B,0805,-55C..125C,-,amps=900mA,3
+number,BLM21AG331SN1D,0805,-55C..125C,reel 4000,impedance=330ohm amps=800mA,3
+number,BLM21AG331SN1B,0805,-55C..125C,-,impedance=330ohm amps=800mA,3
+number,BLM21AG471SN1D,0805,-55C..125C,reel 4000,impedance=470ohm amps=700mA,3
+number,BLM21AG471SN1B,0805,-55C..125C,-,impedance=470ohm amps=700mA,3
+number,BLM21AG601SN1D,0805,-55C..125C,reel 4000,impedance=600ohm amps=700mA,3
+number,BLM21AG601SN1B,0805,-55C..125C,-,impedance=600ohm amps=700mA,3
+number,BLM21AG102SN1D,0805,-55C..125C,reel 4000,impedance=1000ohm amps=600mA,3
+number,BLM21AG102SN1B,0805,-55C..125C,-,impedance=1000ohm amps=600mA,3

@@ -1,0 +1,24 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TL08xx FET-Input Operational Amplifiers",,,,,1
+document,SLOS081O,,,,,1
+revision,O,,,,,1
+date,"FEBRUARY 1977 - REVISED SEPTEMBER 2025",,,,,1
+address,https://www.ti.com/lit/ds/symlink/tl082.pdf,,,,,-
+sha256,f01c5b77693f2dfa67518adcb7d7afda77d37199571b54db089c031511fad3f6,,,,,-
+pages,78,,,,,-
+number,TL082CDR,SOIC-8,0C..70C,reel 2500,-,31
+number,TL082ACD,SOIC-8,0C..70C,-,offset=6mV,31
+number,TL082ACDR,SOIC-8,0C..70C,reel 2500,offset=6mV,31
+number,TL082BCD,SOIC-8,0C..70C,-,offset=3mV,31
+number,TL082BCDR,SOIC-8,0C..70C,reel 2500,offset=3mV,31
+number,TL082HIDR,SOIC-8,-40C..125C,reel 3000,offset=4mV,32
+number,TL082IDR,SOIC-8,-40C..85C,reel 2500,offset=6mV,32
+number,TL081ACD,SOIC-8,0C..70C,-,amplifiers=1 offset=6mV,30
+number,TL081ACDR,SOIC-8,0C..70C,reel 2500,amplifiers=1 offset=6mV,30
+number,TL081BCD,SOIC-8,0C..70C,-,amplifiers=1 offset=3mV,30
+number,TL081BCDR,SOIC-8,0C..70C,reel 2500,amplifiers=1 offset=3mV,30
+number,TL081CD,SOIC-8,0C..70C,-,amplifiers=1,30
+number,TL081CDR,SOIC-8,0C..70C,reel 2500,amplifiers=1,30
+number,TL081HIDR,SOIC-8,-40C..125C,reel 3000,amplifiers=1 offset=4mV,31
+number,TL081IDR,SOIC-8,-40C..85C,reel 2500,amplifiers=1 offset=6mV,31
