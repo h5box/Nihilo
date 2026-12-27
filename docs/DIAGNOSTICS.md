@@ -1823,8 +1823,8 @@ What a converter tells the firmware may differ by one step, for two voltages tha
 between two steps. If that is all, the form is the same. Of the full runs with coarse and with fine tolerances it is enough to be the same as one.
 
 If it is not, the program asks what chance does. In which part of a turn of the firmware a key is pressed or a wire is cut is chance on the bench as well, and
-1 ms earlier or later is the same moment here. So the scenario is played four times in full and four times in the small form, with all that happens in it 0, 262.5,
-525 and 787.5 us later; these divide by four a millisecond as well as a period of 50 us, of the control of a motor. Then every reading, every number in a text and every number in a frame of a bus has to lie where those of the full runs lie at the same
+1 ms earlier or later is the same moment here. So the scenario is played four times in full and four times in the small form, with all that happens in it 0, 187.5,
+562.5 and 625 us later; these lie in four parts of a millisecond as well as of a period of 50, 100 or 250 us, of the control of a motor. Then every reading, every number in a text and every number in a frame of a bus has to lie where those of the full runs lie at the same
 place, one step more at either end: a step of the converter, the last digit of the text, 1 in a frame. Everything else has to be equal at each of the four moments.
 
 Readings are counted from the last event, and before the first one from the reset. An event is what the scenario changes from one moment to the next outside, a
@@ -1836,7 +1836,7 @@ bridge is known by the `bridge` port of its driver, at outputs of a controller t
 Behind the first pulse of a bridge the control of a motor carries some tenths of a step of noise into the current, and even two full runs whose events lie some
 microseconds apart cannot be held against each other reading by reading. So for a device with a `bridge` port at a controller what a converter tells, and the numbers in texts and frames, are
 compared with every stimulus `noise` at 0 in both forms; all the rest is compared with the noise on, as above. Before the first pulse the numbers are held to the same range. Behind it four more full
-runs measure, with all events 131.25, 393.75, 656.25 and 918.75 us later. Over all pins and moments together the small runs may have twice as many
+runs measure, with all events 156.25, 218.75, 593.75 and 781.25 us later, between those four in each of these periods. Over all pins and moments together the small runs may have twice as many
 numbers beyond the range of the four full runs and one step as the measuring runs have, and none more than one step farther out than the farthest of those; none if those
 have none. `nihilo small` writes both counts, which say how sharp this comparison is.
 
@@ -1849,7 +1849,7 @@ A promise of which the full runs say now that it is kept and now that it is not 
 
 How far a number in a text goes with one step of a converter hangs on the program: one of 10 bits behind a divider may print a step as 4 mV. So if only such numbers are still
 wrong, the scenario is played in full twice more, with every reading one step higher and one step lower, and what these two print counts as well. That holds for numbers in
-texts and for nothing else, no moment, no promise and no frame, and `nihilo small` writes which scenarios needed it.
+texts and in frames, of a device with a `bridge` port only before its first pulse, and for nothing else, no moment and no promise, and `nihilo small` writes which scenarios needed it.
 
 A number in a text or a frame may be another one only after a converter has told another one. A frame of a bus that a computer shows as text, `181##1000F`, has
 numbers as bytes, and nobody says which they are: what differs without a gap is taken for one. The displays are looked at every 20 ms. A picture may come one look

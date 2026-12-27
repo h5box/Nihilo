@@ -1402,3 +1402,110 @@ scenario rests for 1200ms {{ at 0ms set s.volts 5V
     // The package says it.
     assert_eq!(found(" load off VIN GND amps 1uA\n", 0.0, "..40uA"), [""; 0]);
 }
+
+/// The currents out of a supply count as their mean once they change often between two steps. In steps of a picosecond
+/// there is no mean: every other one was taken with it and the ones between without, 17 mA apart, and the time stood still.
+/// The lamps at the converter make the first short step, and the cable of the cell keeps it alone.
+#[test]
+fn a_converter_on_a_cable_goes_on_after_short_steps() {
+    let bench = r#"
+package "1.0.0"
+brief "What stands around"
+
+part Coil {
+    class harness
+    brief "Coil"
+    pin 1 A passive
+    pin 2 B passive
+    param henries inductance
+    model { inductor l A B henries henries dcr 10mohm }
+}
+
+part Plug {
+    class harness
+    brief "Contacts"
+    pin 1 A passive
+    pin 2 B passive
+    param ohms resistance
+    model { resistor r A B ohms ohms }
+}
+"#;
+    let source = r#"
+use lab/bench, passive, battery/ip5306, led/indicator, switch/ts1187a, world/bench-supply, world/bench-load, world/battery-pack
+device Pocket {
+    net VIN 5V
+    net BAT 3.7V
+    net CELL 3.7V
+    net VOUT 5V
+    net SW
+    net KEY
+    net PRESSED
+    net L1
+    net L2
+    net L3
+    net GND ground
+
+    u: Ip5306
+    u.VIN -- VIN
+    u.BAT -- BAT
+    u.SW -- SW
+    u.VOUT -- VOUT
+    u.GND -- GND
+    u.KEY -- KEY -- r1: Res(10k) -- PRESSED
+    s1: Button
+    s1.A -- PRESSED
+    s1.B -- GND
+    u.LED1 -- L1
+    u.LED2 -- L2
+    u.LED3 -- L3
+    d1: Led(red)
+    d1.A -- L1
+    d1.K -- L3
+    d2: Led(red)
+    d2.A -- L3
+    d2.K -- L1
+    d3: Led(red)
+    d3.A -- L2
+    d3.K -- L3
+    d4: Led(red)
+    d4.A -- L3
+    d4.K -- L2
+    VOUT -- c4: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c5: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: Coil(1uH)
+        coil.A -- BAT
+        coil.B -- SW
+        cell: LithiumPack(1, amp_hours: 5, lead: 0.05m)
+        plug: Plug(40mohm)
+        cell.P -- CELL
+        CELL -- plug.A
+        plug.B -- BAT
+        cell.N -- GND
+        port: BenchSupply
+        port.P -- VIN
+        port.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+}
+scenario works for 68ms {
+    set port.volts 0V
+    set cell.charge 0.6
+    set load.amps 1A
+    at 1ms pulse s1.pressed 1 for 60ms
+    // Its datasheet: 5.0 V to 5.25 V.
+    expect volts VOUT 5.0V..5.25V from 65ms
+}
+"#;
+    let mut p = fake::project(source);
+    p.registry.insert(Package { path: "lab/bench".into(), files: [("package.nhl".to_string(), bench.as_bytes().into())].into() });
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let options = SessionOptions { fidelity: Fidelity::Exact, nodes: 1, chain: None };
+    let mut s = Session::start(&image, &d, &options).unwrap();
+    let r = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap();
+    assert!(r.passed, "{:?}", r.checks);
+}

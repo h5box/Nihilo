@@ -1,0 +1,67 @@
+{
+  "about": "The bus servo STS3215-C018 as the hub of examples/arm6 orders it, for watching: the values of registry/servo/sts3215 and of the registers that the hub writes, held against full runs by crates/nihilo-native/tests/servo_watched.rs. They never say that something passes.",
+  "rotor": 0.023423,
+  "numbers": {
+    "kt": 2.2617,
+    "ohms": 4.1581,
+    "viscous": 0.037772,
+    "friction": 0.14907,
+    "by_motor": 2.265e-8,
+    "by_load": 0.1547,
+    "still": 3.607e-8,
+    "still_by_motor": 0.14451,
+    "still_by_load": 0.25712,
+    "still_by_motor2": 0.0017805,
+    "still_by_load2": 0.00068938,
+    "slow": 0.11593,
+    "steep": 9.9855,
+    "gear": 0.06767,
+    "gain": 5.70464,
+    "most": 0.33,
+    "fast": 4.9164,
+    "rises": 38.963112012295284,
+    "steps": 4096.0,
+    "dead": 1.0,
+    "least": 0.016,
+    "beat": 0.001,
+    "low": 3.5,
+    "blocked": 0.8,
+    "patience": 2.0,
+    "holds": 0.2,
+    "hot": 70.0,
+    "idle": 0.03,
+    "winding": 2.0,
+    "follows": 6.0,
+    "housing": 45.0,
+    "surrounds": 14.0
+  },
+  "tried": {
+    "volts": [
+      10.990934263346073,
+      12.59859169827047
+    ],
+    "speed": 1.8028886598232408,
+    "torque": 1.18297112848769,
+    "around": [
+      25.0,
+      40.0
+    ]
+  },
+  "apart": {
+    "pushed": [
+      0.06055598081189819,
+      0.0018998849692443375,
+      0.0477397619785223
+    ],
+    "steps": [
+      0.07050930224320509,
+      0.008816093365304702,
+      0.03677569094056764
+    ],
+    "wave": [
+      0.045106215671644634,
+      0.0037398502606640713,
+      0.032935309306601816
+    ]
+  }
+}
