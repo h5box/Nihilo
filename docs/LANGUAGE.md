@@ -919,6 +919,10 @@ set on it and which cable goes where; `wiring.html`, a picture of who is joined 
 `record.html`, an empty line for each board to be signed. `--words words.zh.csv` writes them in another language as well (M020).
 `fab` packs all devices with `units.csv`, `cables.csv`, `cable-kinds.csv`, `purchase.csv` for the `quantity` of machines, and `order.md`.
 
+`nihilo watch` moves the machine many times as fast as the clock, only to be looked at: each joint is a few numbers there, and `watch.toml` says how they are ordered about (`nihilo explain B010`).
+It proves nothing. It writes the film of each plan, `motion.csv`, and for each joint that was asked for more than its numbers were made for the second around the worst moment.
+`--against build/sim/SCENARIO/motion.csv` says how far that is from a run in full.
+
 ## What the compiler adds
 
 Every addition is reported. Yours counts instead: a capacitor between the same two nets with at least half the value, placed `near` the

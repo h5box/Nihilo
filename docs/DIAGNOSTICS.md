@@ -3493,6 +3493,45 @@ the joint speeds up too easily. In a simulation the model of the motor says it w
 that, and in all that is not simulated, such as `nihilo motion`, it counts nothing, or behind a gear with `stiffness` or `backlash` a hundredth of what
 hangs on the joint. Give the moment of inertia in the package of the motor, `param inertia number 0.000056` in kg m2; data sheets often have it in g cm2, 1e-7 of that.
 
+### B010 - What is to be watched does not fit the machine
+
+`nihilo watch` moves a machine whose joints are a few numbers each. What the firmware of the boards knows and the source does not, how the joints are ordered about, stands
+in `watch.toml` beside `nihilo.toml`. The message says what is missing or fits nothing. Values are SI; places are degrees, or metres of a slide.
+
+    every = 0.002                 # s from one order to the next
+
+    [kinds.drive]                 # as many kinds as there are
+    numbers = "../joint24/watch.json"   # B011
+    kp = 120                      # N m/rad and N m s/rad that the orders say; without them those of the numbers
+    kd = 3
+    torque = 8                    # N m, the most that the orders allow; may be left out
+    speed = 2                     # rad/s, rad/s2, rad/s3 on the way to a goal
+    acceleration = 8
+    jerk = 100
+    weight = true                 # orders bear ahead what hangs on the joint; else its spring does
+    inertia = 0                   # kg m2 that they speed up ahead
+    bus = "joints"                # a `bus` of the machine: orders come one after the other, each a frame later
+    late = 0                      # s besides
+    every = 0.002                 # s, where a kind has its own
+    motor = { ratio = 15, rotor = 1e-5, efficiency = 0.8 }   # only for joints that have no `drive` in the source yet
+
+    [joints]                      # the kind of each joint that moves
+    elbow = "drive"
+
+    [plans.move]                  # as many plans as you like
+    seconds = 2
+    start = { elbow = 10 }
+    go = [{ at = 0.4, to = { elbow = 30 } }]       # all arrive together; or
+    way = "gait.csv"                               # a way as `nihilo motion --play` takes it, joints only
+    stop = [{ at = 1.0, pressed = true }]
+
+### B011 - The numbers of a joint cannot be used
+
+A file `watch.json` beside a board or a servo stands for a whole joint in `nihilo watch`: motor, circuit and firmware. `what` and `made_from` say in words what it is and from which
+runs; `ratio` is the gear to which the rest belongs, and another gear in a machine is worked out from it. `joint` holds the values of `nh_reduced.h`, torque as seen behind the gear and
+without its loss, `volts` the supply at which they were found, `copper` watts for one (N m)², `idle` watts at rest, `brake` N m s of its shorted windings, `within` the torque, speed and
+volts that the runs went through, and `apart` the greatest and the usual angle, rad, between it and the full joint, or `null` while nobody has measured that. All have to be there, none below 0.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written

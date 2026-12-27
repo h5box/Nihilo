@@ -159,6 +159,8 @@ device Arm6Hub {
     high.GND -- GND
     high.SRC -- SOURCES
     high.GATE -- GATE
+    // A plug that goes in under voltage lets VIN swing to 51 V for a moment.
+    VIN -- cvs: Cap100v(100nF) { near high.VS within 6mm } -- GND
     high.VCAP -- cpump1: Cap(100nF, volts: 50V) -- VIN
     high.VCAP -- cpump2: Cap(100nF, volts: 50V) -- VIN
     GATE -- rslope: Res(10k) -- cslope1: Cap(10nF, volts: 50V) -- GND
@@ -361,8 +363,9 @@ device Arm6Hub {
     qbus.S -- rline: Res(150) -- LINE
     qbus.D -- SERVO
     V3V3 -- rrest: PowerRes(1k) -- rrest2: PowerRes(1k) -- SERVO
-    dbus: BusClamp("PESD2CAN")
-    dbus.L1 -- SERVO; dbus.L2 -- SERVO; dbus.COM -- GND
+    // It conducts at 0.7 V below ground already: one that clamps both ways lets a spark pull the wire 25 V down, and with it, through the body of
+    // the transistor, the source: 45 V between gate and source, which bear 20. Upwards it bears 24 V that a loose wire brings.
+    SERVO -- dbus: Tvs(24V) { near j5.P1 within 8mm } -- GND
     // Datasheet of the socket: the signal is at the bevelled corner, contact 1.
     j4: Spox3
     j5: Spox3
@@ -466,7 +469,6 @@ device Arm6Hub {
         place stop edge top at 48mm
         place usb edge top at 66mm
         place dstop near stop within 6mm
-        place dbus near j5 within 8mm
         place j4 edge bottom at 30mm
         place j5 edge bottom at 45mm
         place j6 edge bottom at 60mm
