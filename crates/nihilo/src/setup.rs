@@ -1,132 +1,17 @@
-//! `nihilo demo`: a page on which people play with the device before there is one. The firmware is that which goes into the
-//! chip, the circuit is the small form of [`nihilo_native::small`], both as WebAssembly in the page. What one can press,
-//! turn, plug in, see and hear is found in the source; nobody draws or writes anything for the page.
+//! What a page has to know about a device beside its bodies: what one can press, turn, plug in, see and hear is found in the source, and
+//! nobody draws or writes anything for it.
 
-use crate::known::Known;
-use crate::small::{self, Tried};
-use crate::stages::{building, running};
-use crate::view::{self, escaped, fill};
-use crate::words::{Table, Words};
-use crate::{Context, Done, Outcome};
-use nihilo_fab::LayoutOptions;
+use crate::small::Tried;
+use crate::view;
 use nihilo_ir::*;
-use nihilo_lang::Found;
-use nihilo_native::{Within, build_firmware, page};
+use nihilo_native::{Within, page};
 use serde::Serialize;
-use serde_json::json;
-use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
-const HTML: &str = include_str!("../demo/page.html");
-const STYLE: &str = include_str!("../demo/style.css");
-/// Runs beside the page, or in it where a page gets no worker.
-pub const SIMULATOR: &str = concat!(include_str!("../demo/simulator.js"), include_str!("../demo/worker.js"));
-/// In the order in which they build on each other.
-const SCRIPTS: &[&str] = &[
-    include_str!("../demo/texts.js"),
-    include_str!("../view/base.js"),
-    include_str!("../view/bodies.js"),
-    include_str!("../demo/shapes.js"),
-    include_str!("../demo/stage.js"),
-    include_str!("../demo/sound.js"),
-    include_str!("../demo/main.js"),
-];
 /// Pins at which a page can listen; `NH_TONES` in `rt/web/page.h`.
 const EARS: usize = 8;
 /// Seconds, 46 days: nobody keeps a page open for longer.
 const FOREVER: f64 = 4e6;
-
-#[derive(Clone, Debug, Default, clap::Args, serde::Deserialize, schemars::JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Demo {
-    /// Also put the names and sentences of the device on the page in the language of this table, words.zh.csv:
-    /// build/demo/words.csv has all that is to be translated
-    #[arg(long, value_name = "FILE")]
-    #[serde(default)]
-    #[schemars(with = "Option<String>")]
-    words: Option<Table>,
-}
-
-impl Demo {
-    pub fn run(&self, ctx: &mut Context) -> Done {
-        if let Found::Machine(_) = Found::load(&ctx.dir)? {
-            let help = "take one of its devices: `nihilo -C` with the directory of that";
-            return Err(Diag::error("E002", "a machine has no page to play with yet, only a device has").help(help).into());
-        }
-        let s = match running(ctx)? {
-            Ok(s) => s,
-            Err(outcome) => return Ok(outcome),
-        };
-        let d = &s.design;
-        let words = self.words.as_ref().map(|w| Words::read(&ctx.dir, w)).transpose()?;
-        let (module, image) = building("compiling the device for a page", &mut ctx.watch(), || {
-            let firmware = build_firmware(&s.project, d)?;
-            Ok((page::build(&s.project, d, &firmware)?, nihilo_native::small::build(&s.project, d, &firmware)?))
-        })?;
-        let tried = small::tried(&s, &image, ctx)?;
-        let mut k = Known::default();
-        k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
-        let Some(layout) = &k.layout else { return Ok(s.outcome(k.found)) };
-        let model = json!(view::bodies(d, layout, k.enclosure.as_ref(), &k.around));
-        let mut setup = Setup::of(d, &tried)?;
-        let said = sentences(d, &setup);
-        setup.words = words.as_ref().map(|w| {
-            let table = said.iter().map(|s| (s.clone(), w.say(s))).filter(|(a, b)| a != b).collect();
-            Spoken { lang: w.lang.clone(), table }
-        });
-        let wasm = std::fs::read(&module).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", module.display())))?;
-        let html = document(d, &json!({ "setup": setup, "model": model }), &wasm);
-        let dir = s.project.build_dir().join("demo");
-        let file = dir.join("index.html");
-        let failed = |e| Diag::error("T001", format!("cannot write {}: {e}", file.display()));
-        std::fs::create_dir_all(&dir).map_err(failed)?;
-        nihilo_lang::replace_file(&file, html.as_bytes()).map_err(failed)?;
-        // All that is to be translated, with what is translated already.
-        let list = dir.join("words.csv");
-        let english = Words::english();
-        let asked = words.as_ref().unwrap_or(&english);
-        said.iter().for_each(|s| drop(asked.say(s)));
-        nihilo_lang::replace_file(&list, asked.csv().as_bytes()).map_err(failed)?;
-        let main = setup.knobs.iter().filter(|k| k.main).count();
-        let text = format!(
-            "build/demo/index.html: open it in a browser, on a phone too; it is one file of {:.1} MB and fetches nothing\n\
-             on it: {main} things to do and {} more, {} displays, {} lamps, {} sounders, {} terminals, {} stories\n\
-             {}\n\
-             it says by itself when it is slower than the clock, and why\n",
-            html.len() as f64 / 1e6,
-            setup.knobs.len() - main,
-            setup.screens.len(),
-            setup.lamps.len(),
-            setup.sounders.len(),
-            setup.terminals.len(),
-            setup.stories.len(),
-            held(&setup),
-        );
-        let result = json!({ "page": "build/demo/index.html", "bytes": html.len(), "setup": setup });
-        // What the board still lacks for the factory is no matter of the page.
-        k.found.0.retain(Diag::is_error);
-        for x in &mut k.found.0 {
-            x.severity = Severity::Warning;
-        }
-        k.found.extend(words.as_ref().map(Words::missing).unwrap_or_default());
-        Ok(Outcome { text, result, ..s.outcome(k.found) })
-    }
-}
-
-/// What has been compared, in a line.
-fn held(s: &Setup) -> String {
-    let differs: Vec<&str> = s.stories.iter().filter(|s| s.differs).map(|s| &*s.name).collect();
-    match (&s.tried, differs.is_empty()) {
-        (None, _) => "nobody has held its simplified circuit against the whole one, and it says so".into(),
-        (Some(_), true) => {
-            "its simplified circuit does what the whole one does in every scenario; it says when somebody leaves what was tried".into()
-        }
-        (Some(_), false) => format!(
-            "its simplified circuit does what the whole one does but in {}, and it says so there; `nihilo small` tells what differs",
-            differs.join(", ")
-        ),
-    }
-}
 
 /// What of the page comes from the source as a name or a sentence for people.
 pub(crate) fn sentences(d: &Design, s: &Setup) -> Vec<String> {
@@ -141,52 +26,6 @@ pub(crate) fn sentences(d: &Design, s: &Setup) -> Vec<String> {
         }
     });
     out
-}
-
-/// What a policy calls a piece of the page that it allows.
-pub(crate) fn hashed(text: &str) -> String {
-    format!("'sha256-{}'", base64::encode(&Sha256::digest(text)))
-}
-
-/// The page as one file that needs nothing else.
-fn document(d: &Design, data: &serde_json::Value, wasm: &[u8]) -> String {
-    let script = SCRIPTS.concat();
-    let (kept, blank) = without_blank(wasm);
-    // Nothing is fetched. `unsafe-eval` would be more than WebAssembly needs. The worker is a piece of this page.
-    let policy = format!(
-        "default-src 'none'; img-src data: blob:; style-src {}; script-src {} 'wasm-unsafe-eval' blob:; worker-src blob:; base-uri 'none'; form-action 'none'",
-        hashed(STYLE),
-        hashed(&script)
-    );
-    // Inside a script element only `<` could end it.
-    let safe = |text: String| text.replace('<', "\\u003c");
-    fill(HTML, |name| match name {
-        "policy" => policy.clone(),
-        "title" => escaped(&d.name),
-        "style" => STYLE.into(),
-        "data" => safe(data.to_string()),
-        "simulator" => safe(json!(SIMULATOR).to_string()),
-        "licence" => page::LICENCE.replace('<', "&lt;"),
-        "module" => base64::encode(&kept),
-        "blank" => blank.iter().map(|(at, length)| format!("{at} {length}")).collect::<Vec<_>>().join(" "),
-        "script" => script.clone(),
-        _ => String::new(),
-    })
-}
-
-/// Without the empty flash of a chip, which is megabytes of 0xFF: what is left, and where how many bytes are missing.
-pub(crate) fn without_blank(wasm: &[u8]) -> (Vec<u8>, Vec<(usize, usize)>) {
-    const SHORTEST: usize = 256;
-    let (mut kept, mut blank, mut at) = (Vec::new(), Vec::new(), 0);
-    for run in wasm.chunk_by(|a, b| (*a == 0xff) == (*b == 0xff)) {
-        if run[0] == 0xff && run.len() >= SHORTEST {
-            blank.push((at, run.len()))
-        } else {
-            kept.extend_from_slice(run)
-        }
-        at += run.len();
-    }
-    (kept, blank)
 }
 
 /// What the page has to know about the device beside its bodies. Numbers of parts, stimuli, pins and parameters are those by
@@ -214,8 +53,6 @@ pub struct Setup {
     pub tried: Option<Vec<TriedNet>>,
     /// The coldest and the warmest air in which that was, °C.
     pub weather: Option<(f64, f64)>,
-    /// The sentences of the device in another language.
-    pub words: Option<Spoken>,
 }
 
 /// V, and for a supply A: as long as it stays within, somebody has held the page against the device in full.
@@ -226,12 +63,6 @@ pub struct TriedNet {
     pub low: f64,
     pub high: f64,
     pub amps: Option<f64>,
-}
-
-#[derive(Clone, Debug, Serialize)]
-pub struct Spoken {
-    pub lang: String,
-    pub table: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -383,7 +214,6 @@ impl Setup {
             stories: Vec::new(),
             tried: nets,
             weather: tried.range.as_ref().map(|r| (r.coldest, r.warmest)),
-            words: None,
         }
     }
 }
@@ -620,15 +450,8 @@ fn story(d: &Design, s: &Scenario, differs: &[String]) -> Result<Story, Diag> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::words::Words;
     use nihilo_lang::{Project, compile};
-
-    #[test]
-    fn empty_flash_is_left_out() {
-        let wasm = [&[1, 255, 2][..], &[255; 300], &[3], &[255; 255], &[4], &[255; 256]].concat();
-        let (kept, blank) = without_blank(&wasm);
-        assert_eq!((kept.len(), &blank[..]), (3 + 1 + 255 + 1, &[(3, 300), (560, 256)][..]));
-        assert_eq!(wasm.len(), kept.len() + 556);
-    }
 
     /// Among the deeds is what a hand or the weather does. What a scenario tells a bench or a fault is not, nor what such a bench says.
     #[test]

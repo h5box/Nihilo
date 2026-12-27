@@ -1,17 +1,12 @@
-//! The page of `nihilo watch`: the same machine as WebAssembly, to be pulled at, sent along its plans and stopped. One file that
-//! loads nothing.
+//! The same machine as WebAssembly for a page, to be pulled at, sent along its plans and stopped.
 
-use super::{EVERY, STEP, Set, Told, poses, unchanging};
-use crate::demo::hashed;
+use super::{Set, Told, poses, unchanging};
 use crate::dressed::Wardrobe;
-use crate::sim::with_boards;
-use crate::view::{escaped, fill};
-use crate::words::Words;
 use nihilo_ir::machine::Machine;
-use nihilo_ir::{Diag, Diags, base64};
+use nihilo_ir::{Diag, Diags, Severity};
 use nihilo_lang::{CompiledMachine, MachineProject};
 use nihilo_motion::Bodies;
-use nihilo_motion::film::{Film, PLAYER};
+use nihilo_motion::film::Film;
 use nihilo_motion::machine::Moving;
 use nihilo_motion::space::Pose;
 use nihilo_motion::watch::{LIVE, Show};
@@ -21,11 +16,6 @@ use nihilo_native::host::NO_WEB;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-
-const HTML: &str = include_str!("../../watch/page.html");
-const STYLE: &str = include_str!("../../watch/style.css");
-const ENGINE_JS: &str = concat!(include_str!("../../watch/engine.js"), include_str!("../../watch/worker.js"));
-const SCRIPTS: [&str; 3] = [include_str!("../../watch/texts.js"), PLAYER, include_str!("../../watch/main.js")];
 
 /// Compiles the machine for a page.
 fn module(show: &Show, cache: &Path) -> Result<PathBuf, Diags> {
@@ -51,7 +41,7 @@ fn plans(set: &Set) -> Vec<Value> {
     set.plans.iter().map(one).collect()
 }
 
-/// All that the page says out of the source. Many joints stand under the first word of their names, see `listed` of main.js.
+/// All that the page says out of the source, with the first words of the names of many joints, under which they stand.
 fn names(m: &Machine, set: &Set) -> Vec<String> {
     let mut all = vec![m.name.clone()];
     let joints = || set.show.joints.iter().map(|j| j.name.clone());
@@ -77,12 +67,6 @@ fn setup(m: &Machine, set: &Set) -> Value {
     }
     setup["plans"] = json!(plans(set));
     setup
-}
-
-/// One picture: how it stands before anything moves.
-fn scene(m: &Machine, moving: &Moving, dressed: &Wardrobe, set: &Set) -> Film {
-    let film = with_boards(m, moving, dressed, Film::new(&set.show.bodies, EVERY as f64 * STEP, &[stand(set)]));
-    Film { shapes: dressed.shapes.clone(), ..film }
 }
 
 fn stand(set: &Set) -> Vec<Pose> {
@@ -124,45 +108,24 @@ pub(crate) fn ready(project: &MachineProject, cache: &Path) -> Result<Result<Rea
         return Ok(Ok(Ready { film, stand, moves: None, names, diags, moving, c }));
     }
     let told = Told::load(&project.root)?;
-    let (loaded, diags) = match super::load(&project.root, project, &told, &[]) {
+    let (loaded, mut diags) = match super::load(&project.root, project, &told, &[]) {
         Ok(all) => all,
         Err(refused) => return Ok(Err(refused)),
     };
     let (m, set) = (loaded.machine(), &loaded.set);
     let stand = stand(set);
     let film = bare(&set.show.bodies, &stand, &Wardrobe::new(m, &loaded.moving, loaded.c.bodies.as_ref()));
-    let moves = Some((setup(m, set), wasm(&set.show, cache)?));
+    let moves = match wasm(&set.show, cache) {
+        Ok(module) => Some((setup(m, set), module)),
+        // Without a clang for it one can still look at the machine, and put its joints somewhere.
+        Err(e) if e.0.iter().all(|d| d.code == "T010") => {
+            diags.extend(Diags(e.0.into_iter().map(|d| Diag { severity: Severity::Warning, ..d }).collect()));
+            None
+        }
+        Err(e) => return Err(e),
+    };
     let names = names(m, set);
     Ok(Ok(Ready { film, stand, moves, names, diags, moving: loaded.moving, c: loaded.c }))
-}
-
-/// The page.
-pub(super) fn document(m: &Machine, moving: &Moving, dressed: &Wardrobe, set: &Set, words: &Words, cache: &Path) -> Result<String, Diags> {
-    let wasm = wasm(&set.show, cache)?;
-    let mut setup = setup(m, set);
-    let table: BTreeMap<String, String> = names(m, set).into_iter().map(|n| (n.clone(), words.say(&n))).filter(|(a, b)| a != b).collect();
-    setup["words"] = json!({ "lang": words.lang, "table": table });
-    let film = scene(m, moving, dressed, set);
-    let script = SCRIPTS.concat();
-    // Nothing is fetched. `unsafe-eval` would be more than WebAssembly needs. The worker is a piece of this page.
-    let policy = format!(
-        "default-src 'none'; img-src data:; style-src {}; script-src {} 'wasm-unsafe-eval' blob:; worker-src blob:; base-uri 'none'; form-action 'none'",
-        hashed(STYLE),
-        hashed(&script)
-    );
-    // Inside a script element only `<` could end it.
-    let safe = |text: String| text.replace('<', "\\u003c");
-    Ok(fill(HTML, |name| match name {
-        "policy" => policy.clone(),
-        "title" => escaped(&m.name),
-        "style" => STYLE.into(),
-        "data" => safe(json!({ "film": film, "setup": setup }).to_string()),
-        "engine" => safe(json!(ENGINE_JS).to_string()),
-        "licence" => nihilo_native::page::LICENCE.replace('<', "&lt;"),
-        "module" => base64::encode(&wasm),
-        "script" => script.clone(),
-        _ => String::new(),
-    }))
 }
 
 fn starts(show: &Show) -> Vec<f64> {

@@ -10,7 +10,7 @@ import { OwnSource } from "./sources.js";
 import { PoseSource } from "./poses.js";
 import { WireSource } from "./wire.js";
 import { History } from "./curves.js";
-import { Sound } from "../demo/sound.js";
+import { Sound } from "./sound.js";
 
 const told = JSON.parse(document.getElementById("data").textContent);
 export const blocks = Object.fromEntries(Object.entries(told).map(([name, value]) => [name, cell(value)]));
@@ -24,7 +24,7 @@ export const view = {
 export const now = {
   /** Where whatever has been moved stands now; all else stands where the description says. */
   controls: cell(new Map()), goals: cell(new Map()), lines: cell(new Map()), faults: cell([]), shows: new Map(),
-  scenario: cell(null), marks: cell(null), stopped: cell(false), pace: cell(null), anew: cell(false), left: cell(null), broken: cell(null), pointer: cell(null),
+  scenario: cell(null), marks: cell(null), stopped: cell(false), pace: cell(null), /** Where the time goes when it is slow. */ most: cell(null), anew: cell(false), left: cell(null), broken: cell(null), pointer: cell(null),
   /** What people have said about things, where `nihilo dev` writes it down. */
   notes: cell([]),
   /** Of a page that follows the source: the source is newer than what is seen, and nobody tells it any more. */
@@ -190,7 +190,7 @@ function take(m) {
     case "fault": return now.faults.set((all) => (all.length < 60 ? [...all, m] : all));
     case "left": return now.left.set(m);
     case "marks": return now.marks.set(m), now.stopped.set(m.stopped);
-    case "pace": return (speed = m.speed > 0 ? m.speed : speed), now.pace.set(m.pace);
+    case "pace": return (speed = m.speed > 0 ? m.speed : speed), m.most && now.most.set(m.most), now.pace.set(m.pace);
     case "there": return more.set(m.can), about.peek().kind === "machine" && takes(m);
     // Of the wire, which others hold as well: it is another time, or another pace.
     case "back": return clear(m.scenario);
@@ -217,7 +217,7 @@ export function use(kind) {
   source.close?.();
   from.set(kind);
   full.set(null), more.set([]);
-  now.row = null, now.shows.clear(), now.pace.set(null), now.broken.set(null), now.pointer.set(null);
+  now.row = null, now.shows.clear(), now.pace.set(null), now.most.set(null), now.broken.set(null), now.pointer.set(null);
   sound.tone(0, 0);
   clear(null);
   const mine = (source = new KINDS[kind]((m) => { if (source === mine) take(m), listeners.forEach((f) => f(m)); }, { at: wireAt, setup: () => own.peek().setup, scene: scene.peek, what: there.peek }));

@@ -366,13 +366,13 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **A machine in a machine** is checked as one whole, and scenarios of the inner one are not played. What a level takes from
   outside is the sum of the `supply-current` of its units, as if all took it at once; losses in cables are not in it. All its boards are
   played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and not simulated.
-- **`nihilo watch`** shows how a machine moves and says nothing of whether anything passes. In it no firmware runs, no message is lost, nothing gets in the way of a joint, what falls lies on two balls within each longer
+- **The page of a machine, `nihilo view --page`,** shows how it moves and says nothing of whether anything passes. In it no firmware runs, no message is lost, nothing gets in the way of a joint, what falls lies on two balls within each longer
   link and not on its real shape, and links go through each
   other. A drive is awake when a plan begins, and after an emergency stop its windings brake at once: how long its relays take
   is left out. In a servo without supply only its gears rub. Volts at a cable follow the currents of the
   step before; what a board turns into another voltage, such as the 12 V of the servos of `examples/arm6`, stays as it is. Where a cable cannot carry what its joints ask for, the volts jump about; that
   joint is then told as beyond its numbers. The air has 25 °C.
-- **`nihilo sim` of a machine that is too large for minutes** moves it as `nihilo watch` does, with all that is said there, and judges by the hardest seconds of a few joints. Of joints with the same numbers, gear,
+- **`nihilo sim` of a machine that is too large for minutes** moves it as that page does, with all that is said there, and judges by the hardest seconds of a few joints. Of joints with the same numbers, gear,
   limits and orders it plays the one whose motor, the one whose gear and the one whose speed came closest to the end, each for a second. Of the others it says that they were pressed less in each of the three; that none of them had less
   volts at the same moment, or a torque and a speed that are worse together, nobody has computed. Whoever leads the joints is played in full, but against joints of a few numbers, which answer no question about parameters but what was written before, cannot be calibrated and have no fault but silence, stop and lost supply. What hits what is looked at each millisecond.
   How far a link stands from where the full machine has it is taken as 10 mm and 2 degrees at most, an estimate from the hand of `examples/arm6`; a body on two feet has not been held against a run in full.
@@ -419,9 +419,9 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   That a supply gives as much charge as is taken from it is computed so in the small form, but no run checks it by itself: only tests do.
   Of the outputs of a controller the number of edges is compared (by 2 they may differ, for the last pulse), not their order. Of the frames of a bus nobody knows
   which bytes are numbers: a state that a program tells as a number may be off by 1 behind a reading that is another one, and nobody says so.
-- `nihilo demo` makes a page of whatever has a small form: no machines, one device at a time. It says when a supply, a plug, the
+- `nihilo view --page` simulates in its page whatever device has a small form, one at a time. It says when a supply, a plug, the
   air or anything that one sets leaves the range in which its simplified circuit was held against the whole one, when that differs in a scenario,
-  and when nobody has held it. Each is watched on its own: values that were all tried, but never together, are not told. The light, the table and the timbre of a
+  and when nobody has held it. Each is watched on its own: values that were all tried, but never together, are not told. The light, the ground and the timbre of a
   sounder are for show, and so is how bright a lamp looks; whether it shines, in what colour, and how high a tone is are computed. A tone is heard
   at the pins of a controller that drive the sounder; what an amplifier with a chip of its own plays is not heard yet. What a package or a design
   says about itself stands on the page in its own words, also where the page speaks Chinese. The pace is that of the machine that shows the page:

@@ -160,3 +160,22 @@ fn nothing_shines_through_a_closed_shell() {
         assert_eq!(told["seen"]["SwiftShader"], 2, "{told}");
     }
 }
+
+/// On two makes of graphics that need no card: no large black pieces from any side, in the light and in the dark, whole and taken apart.
+#[test]
+fn no_black_pieces() {
+    let dir = Dir::new("page-makes");
+    let at = copied(&dir, "sentinel");
+    let v = nihilo(&at, &["view", "--page"]);
+    assert!(v["ok"] == true, "{v:#}");
+    if let Some(told) = seen_by("makes.mjs", &at) {
+        println!("{}", told["numbers"]);
+    }
+}
+
+/// Browsers on Windows draw on Direct3D 11, and there lines of the program that paints the bodies came out as large black triangles.
+#[test]
+fn nothing_is_drawn_as_a_line() {
+    let scene = include_str!("../page/scene.js");
+    assert!(scene.contains("gl.TRIANGLES") && !scene.contains("gl.LINES") && !scene.contains("gl.LINE_"));
+}

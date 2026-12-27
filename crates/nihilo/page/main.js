@@ -55,9 +55,13 @@ const doubts = derived(() => {
 /** Where the numbers come from, and how fast. All of it stays one line: whoever reaches for a slider must not see it jump away. */
 function Origin() {
   const slow = () => now.pace() !== null && now.pace() < 0.97, state = () => (now.broken() ? "broken" : doubts().length ? "doubt" : slow() ? "slow" : "runs");
+  const most = () => t("busy_with", { what: now.most().map((m) => (m.id ? called(m.id) : m.by ? t("circuit_by", { part: called(m.by) }) : t("circuit"))).join(", ") });
+  // Joints whose few numbers nobody has held against the joint in full.
+  const loose = () => (from() === "own" ? (own().setup.joints ?? []).filter((j) => j.apart === null).length : 0);
   return h("div", { class: "source", "data-state": state },
     h("details", {}, h("summary", {}, h("span", {}, () => t(from() ?? "nothing")), h("span", { class: "num soft" }, () => (slow() ? t("slow", { pace: plain(100 * now.pace(), { maximumFractionDigits: 0 }) }) : ""))), h("p", {}, () => t(from() ? `${from()}_${about().kind}` : "nothing_more")),
-      () => choice() && h(Choice, { of: from, on: use, all: [["own", T("simple")], ["wire", T("full")]] })));
+      () => loose() > 0 && h("p", {}, t("unmeasured", { n: plain(loose()) })), () => slow() && now.most()?.length > 0 && h("p", {}, most())),
+      () => choice() && h(Choice, { of: from, on: use, all: [["own", T("simple")], ["wire", T("full")]] }));
 }
 
 /** What is wrong and what is doubtful, above the picture, where it moves nothing. */

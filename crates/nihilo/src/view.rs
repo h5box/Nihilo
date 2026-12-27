@@ -193,15 +193,16 @@ pub fn recording(d: &Design) -> RunOptions {
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct View {
-    /// The page that will take the place of this one, of `demo` and of `watch`: build/page.html, see plan/view.md
-    #[arg(long, hide = true)]
+    /// Write build/page.html instead, on which people press, turn, plug in and pull at what there is, and see and hear it answer: a simulation
+    /// of the device or the machine runs in it, simplified, so that it proves nothing
+    #[arg(long)]
     #[serde(default)]
-    #[schemars(skip)]
     page: bool,
-    /// Names and sentences of the project in another language on that page
-    #[arg(long, value_name = "CSV", hide = true, requires = "page")]
+    /// Also put the names and sentences of the project on that page in the language of this table, words.zh.csv: build/words.csv has all
+    /// that is to be translated
+    #[arg(long, value_name = "CSV", requires = "page")]
     #[serde(default)]
-    #[schemars(skip)]
+    #[schemars(with = "Option<String>")]
     words: Option<Table>,
 }
 

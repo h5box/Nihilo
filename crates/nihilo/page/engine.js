@@ -1,17 +1,13 @@
-// The machine in a worker: bodies and joints of a few numbers each, as WebAssembly. It keeps pace with the clock on the wall and
-// tells the page one row of numbers for each picture, laid out as nh_watch.h in nihilo-motion says. The exports are those of c/live.c.
+// The machine in a worker: bodies and joints of a few numbers each, as WebAssembly. Its row of numbers is laid
+// out as nh_watch.h in nihilo-motion says, its exports are those of c/live.c.
 //
 // Where a page gets no worker, it runs this text itself and calls Engine.
 
 "use strict";
 
 const HEAD = 7, LINK = 7, JOINT = 6;
-/** Seconds that it goes on at once at the most, and seconds behind the clock that it still makes good. */
-const GULP = 0.032;
+/** Seconds behind the clock that it still makes good. */
 const PATIENCE = 0.25;
-/** Milliseconds between two turns, and between two rows. */
-const NAP = 4;
-const PICTURE = 12;
 
 class Engine {
   constructor(module, setup, tell) {
@@ -30,7 +26,7 @@ class Engine {
       throw new Error(new TextDecoder().decode(all.slice(0, all.indexOf(0))));
     }
     this.size = this.x.size();
-    Object.assign(this, { steps: 0, plan: null, held: null, origin: null, worked: 0, told: 0, from: 0, since: 0 });
+    Object.assign(this, { steps: 0, plan: null, held: null });
   }
 
   now() { return this.steps * this.setup.step; }
@@ -43,7 +39,6 @@ class Engine {
     this.steps = 0;
     this.held = null;
     this.plan = plan && { ...plan, go: plan.go.slice(), stop: plan.stop.slice(), at: 0 };
-    this.origin = null;
   }
 
   /** `goals`: null leaves a joint as it is. */
@@ -88,7 +83,7 @@ class Engine {
     this.held = held;
   }
 
-  /** So many steps, in pieces between which a plan and a hand are looked after. A plan is kept to the step, as `nihilo watch` does. */
+  /** So many steps, in pieces between which a plan and a hand are looked after. A plan is kept to the step. */
   run(steps) {
     while (steps > 0) {
       const n = this.plan ? 1 : Math.min(steps, 4);
@@ -97,37 +92,6 @@ class Engine {
       this.x.step(n);
       this.steps += n;
       steps -= n;
-    }
-  }
-
-  /** Goes on to where the clock is, `now` in milliseconds. */
-  keep(now) {
-    const { step } = this.setup;
-    this.origin ??= now - this.now() * 1000;
-    let late = (now - this.origin) / 1000 - this.now();
-    if (late > PATIENCE) (this.origin += (late - PATIENCE) * 1000), (late = PATIENCE);
-    const steps = Math.floor(Math.min(late, GULP) / step), begun = performance.now();
-    if (steps > 0) this.run(steps);
-    this.worked += performance.now() - begun;
-    if (now - this.told >= PICTURE) (this.told = now), this.show();
-    if (now - this.since > 1000) {
-      if (this.since) this.tell({ is: "pace", pace: (this.now() - this.from) / ((now - this.since) / 1000), busy: this.worked / (now - this.since) });
-      Object.assign(this, { since: now, from: this.now(), worked: 0 });
-    }
-  }
-
-  show() {
-    const beyond = this.setup.joints.map((_, i) => this.x.beyond(i));
-    this.tell({ is: "row", row: new Float32Array(this.x.memory.buffer, this.x.row(), this.size).slice(), beyond });
-  }
-
-  does(m) {
-    switch (m.do) {
-      case "start": return this.start(m.plan), (this.since = 0), this.show();
-      case "go": return (this.plan = null), this.go(m.goals);
-      case "stop": return (this.plan = null), this.x.stop(m.pressed);
-      case "hold": return this.hold(m.held);
-      case "run": return (this.runs = m.on), (this.origin = null), (this.since = 0);
     }
   }
 }

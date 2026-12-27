@@ -2425,7 +2425,7 @@ If the assembly is a thing of its own, nothing has to be done.
 
 `nihilo solids --words words.zh.csv` writes the page of the steps in another language as well, `steps.zh.html`. The table has three fields in each line, a sentence or a name in English,
 what it is in that language, and the first step that says it, which may be left out; `build/solids/words.csv` has all that this device needs, with what is translated already. For a machine it writes the labels and the wiring of its boards as well, and `nihilo fab --words` puts all of them into the package of the machine; that of a single device has none in another language. A warning counts what has no translation and stays English on that page.
-`nihilo demo --words words.zh.csv` puts the same kind of table on the page that people play with, with all that it needs in `build/demo/words.csv`: the
+`nihilo view --page --words words.zh.csv` puts the same kind of table on the page that people play with, with all that it needs in `build/words.csv`: the
 names of the device, its parts and its scenarios, and what the knobs do. The page is in Chinese or English, or in the language of the table, whichever
 the browser asks for first. Where a sentence about a knob has no translation the page leaves it out and shows the general name alone; a name stays as it is in the source.
 An error: a line has too few or too many fields, or a translation leaves out something in braces, such as `{n}`, where a number or a name is put.
@@ -3536,7 +3536,7 @@ hangs on the joint. Give the moment of inertia in the package of the motor, `par
 
 ### B010 - `joints.toml` does not fit the machine
 
-`nihilo watch`, and `nihilo sim` for a machine that is too large to be computed in full in minutes, move joints that are a few numbers each. What the firmware of the boards knows and the source does not, how the joints are ordered about, stands
+The page of `nihilo view --page`, and `nihilo sim` for a machine that is too large to be computed in full in minutes, move joints that are a few numbers each. What the firmware of the boards knows and the source does not, how the joints are ordered about, stands
 in `joints.toml` beside `nihilo.toml`. The message says what is missing or fits nothing. Values are SI; places are degrees, or metres of a slide.
 
     every = 0.002                 # s from one order to the next
@@ -3565,7 +3565,7 @@ Where they go stands in the scenarios of the machine: `at 400ms go elbow 30deg`,
 
 ### B011 - The numbers of a joint cannot be used
 
-A file `watched.json` beside a board, or `servo.json` beside what orders a servo about, stands for a whole joint in `nihilo watch` and the quick way of `nihilo sim`: motor, circuit and firmware. `about` says in words what it is
+A file `watched.json` beside a board, or `servo.json` beside what orders a servo about, stands for a whole joint on the page of `nihilo view --page` and in the quick way of `nihilo sim`: motor, circuit and firmware. `about` says in words what it is
 and where it comes from, and `rotor` is kg m² at the shaft. What hears place, speed, torque and stiffness in each order says with `ratio` behind which gear all else was seen, and another gear in a
 machine is worked out from it; its `numbers` are the values of `rt/nh_watched.h`. What hears a place alone has no `ratio`: its `numbers` are those of `rt/nh_servo.h`, all at its own shaft. `tried` holds the volts, speed, torque and air of the runs, beyond which the joint is named, and `apart` for each run that the
 numbers were not made from the degrees at its worst moment and the shares by which torque and current were off: an empty one says that nobody has measured it. A value may not be below 0.
@@ -3628,7 +3628,7 @@ ones do not know the smallest RISC-V cores. Install them, or let the environment
   `NIHILO_CLANG` names `clang.exe`, with `lld-link.exe`, `ld.lld.exe` and `..\lib\clang` where the archive has them.
 - macOS: `brew install llvm lld`. The clang of Xcode knows no microcontrollers.
 
-`nihilo demo` also needs the target wasm32 (`clang --print-targets` lists it) and the linker `wasm-ld`, which is a part of lld.
+`nihilo view --page` also needs the target wasm32 (`clang --print-targets` lists it) and the linker `wasm-ld`, which is a part of lld.
 The message says which of the two is missing; the packages above have both.
 
 ### T011 - Interrupted

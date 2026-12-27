@@ -1,7 +1,7 @@
 //! The description of what there is, as docs/STEP.md has it: a flat list of whatever somebody can touch, see or measure. A page is
 //! made of it, and whoever comes over the wire gets it, too. What `of` names is another thing, or stands in the tree of the page.
 
-use crate::demo::{self, Knob, Setup};
+use crate::setup::{self, Knob, Setup};
 use nihilo_ir::machine::{Joint, JointKind, Machine, Stop, Unit as Used};
 use nihilo_ir::*;
 use nihilo_native::page;
@@ -87,10 +87,10 @@ pub(crate) fn of_device(d: &Design, s: &Setup, cable: &dyn Fn(&str) -> bool) -> 
     let controls = s.knobs.iter().map(|k| {
         let kind = match k.how {
             _ if cable(&d.parts[k.part].path) => "wire",
-            demo::How::Press => "button",
-            demo::How::Plug => "plug",
-            demo::How::Switch => "switch",
-            demo::How::Slide => "slider",
+            setup::How::Press => "button",
+            setup::How::Plug => "plug",
+            setup::How::Switch => "switch",
+            setup::How::Slide => "slider",
         };
         thing(json!({
             "id": control(d, k), "kind": kind, "unit": unit(&k.unit), "share": (k.unit == "%").then_some(true), "range": [k.low, k.high], "value": k.now, "of": path(k.part),

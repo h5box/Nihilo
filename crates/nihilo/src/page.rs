@@ -14,8 +14,8 @@
 //! The module of the simulation is no block of the data, for it is megabytes: `module` with its `blank`.
 
 use crate::bundle::{File, bundle};
-use crate::demo::{self, Setup, hashed, without_blank};
 use crate::known::Known;
+use crate::setup::{self, Setup};
 use crate::small;
 use crate::stages::{Seen, Sound, building, keep_report, report_of, running};
 use crate::things::{self, How, Meter, control, lamps, meters, thing};
@@ -31,6 +31,7 @@ use nihilo_motion::model::{Shape, Solid};
 use nihilo_motion::space::Pose;
 use nihilo_native::{Image, build_firmware, page};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -76,13 +77,13 @@ const FILES: &[File] = &[
         ),
     ),
     ("solids.js", concat!(include_str!("../../nihilo-motion/page/solids.js"), "\nexport { filmMath, filmSolid };\n")),
-    ("demo/sound.js", concat!(include_str!("../demo/sound.js"), "\nexport { Sound };\n")),
+    ("page/sound.js", include_str!("../page/sound.js")),
 ];
 /// Where a page may look for the program that serves it: on this computer alone. Whoever serves it to others takes another one.
 pub(crate) const LINK: &str = "ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:*";
 /// What runs beside the page: the simulation, its face, and what keeps it at the pace of the clock.
-const DEVICE: &str = concat!(include_str!("../demo/simulator.js"), include_str!("../page/device.js"), include_str!("../page/host.js"));
-const MACHINE: &str = concat!(include_str!("../watch/engine.js"), include_str!("../page/machine.js"), include_str!("../page/host.js"));
+const DEVICE: &str = concat!(include_str!("../page/simulator.js"), include_str!("../page/device.js"), include_str!("../page/host.js"));
+const MACHINE: &str = concat!(include_str!("../page/engine.js"), include_str!("../page/machine.js"), include_str!("../page/host.js"));
 const FILE: &str = "page.html";
 
 /// Everything that is on a page.
@@ -146,6 +147,26 @@ pub(crate) fn document(p: &Page, link: &str) -> String {
     })
 }
 
+/// What a policy calls a piece of the page that it allows.
+pub(crate) fn hashed(text: &str) -> String {
+    format!("'sha256-{}'", base64::encode(&Sha256::digest(text)))
+}
+
+/// Without the empty flash of a chip, which is megabytes of 0xFF: what is left, and where how many bytes are missing.
+pub(crate) fn without_blank(wasm: &[u8]) -> (Vec<u8>, Vec<(usize, usize)>) {
+    const SHORTEST: usize = 256;
+    let (mut kept, mut blank, mut at) = (Vec::new(), Vec::new(), 0);
+    for run in wasm.chunk_by(|a, b| (*a == 0xff) == (*b == 0xff)) {
+        if run[0] == 0xff && run.len() >= SHORTEST {
+            blank.push((at, run.len()))
+        } else {
+            kept.extend_from_slice(run)
+        }
+        at += run.len();
+    }
+    (kept, blank)
+}
+
 fn spoken(words: &Words, said: &[String]) -> Value {
     let table: BTreeMap<&String, String> = said.iter().map(|s| (s, words.say(s))).filter(|(a, b)| *a != b).collect();
     json!({ "lang": words.lang, "table": table })
@@ -204,7 +225,7 @@ pub(crate) fn of_device(
 ) -> Result<Option<Page>, Diag> {
     let (d, Some(layout)) = (&s.design, &k.layout) else { return Ok(None) };
     let setup = Setup::of(d, moves.map_or(&small::Tried::default(), |m| &m.1))?;
-    let mut said = demo::sentences(d, &setup);
+    let mut said = setup::sentences(d, &setup);
     // The parts and the modules on the first level of the tree.
     let named: BTreeSet<&str> = d.parts.iter().filter_map(|p| p.path.split('.').next()).collect();
     said.extend(named.into_iter().filter(|n| words.knows(n)).map(String::from));
@@ -478,4 +499,17 @@ fn what_machine(m: &Machine, ready: &machine_page::Ready, boards: &[Value]) -> V
         "scenarios": plans.iter().map(|p| json!({ "name": p["name"], "seconds": p["seconds"] })).collect::<Vec<_>>(),
         "tree": film.links.iter().enumerate().map(link).chain(units(None)).collect::<Vec<_>>(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_flash_is_left_out() {
+        let wasm = [&[1, 255, 2][..], &[255; 300], &[3], &[255; 255], &[4], &[255; 256]].concat();
+        let (kept, blank) = without_blank(&wasm);
+        assert_eq!((kept.len(), &blank[..]), (3 + 1 + 255 + 1, &[(3, 300), (560, 256)][..]));
+        assert_eq!(wasm.len(), kept.len() + 556);
+    }
 }

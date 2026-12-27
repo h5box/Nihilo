@@ -8,22 +8,15 @@
 
 /** Seconds of the device between two looks at it, and the most that it does in one go. */
 const STRIDE = 0.004;
-const GULP = 0.05;
 /** Seconds behind the clock that it still makes good. More is lost: a computer that slept does not have to catch up. */
 const PATIENCE = 0.25;
-/** Milliseconds between two turns. */
-const NAP = 4;
 const START = 0, RUN = 1, BEGIN = 2, ACT = 4, HEAR = 16;
 const SET = 0, SEND = 3;
 const PICO = 1e12;
-/** Share of the clock below which it is slow, and seconds for which it looks for the reason. */
-const SLOW = 0.97;
-const SEARCH = 1.2;
-
 const unbase = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 class Simulator {
-  /** `setup`: what src/demo.rs has found in the source. `tell` takes messages for the page. */
+  /** `setup`: what src/setup.rs has found in the source. `tell` takes messages for the page. */
   constructor(module, setup, tell) {
     this.module = module;
     this.setup = setup;
@@ -53,8 +46,6 @@ class Simulator {
     this.seen = { lamps: this.setup.lamps.map(() => -1), tones: this.setup.sounders.map(() => -1), pictures: new Map() };
     this.shown = [...new Set([...this.setup.screens.map((s) => s.part), ...this.setup.lamps.filter((l) => l.param === null).map((l) => l.part)])];
     this.words = new Map();
-    this.origin = null;
-    this.worked = 0;
   }
 
   /** One question to the simulator; what its answer holds behind the time. */
@@ -84,7 +75,7 @@ class Simulator {
   /** A stimulus, by its number. */
   set(number, value) { this.act(SET, number, value); }
   say(part, text) { this.act(SEND, part, 0, new TextEncoder().encode(text)); }
-  /** A step of a story, as src/demo.rs has packed it. */
+  /** A step of a story, as src/setup.rs has packed it. */
   deed(act) { this.ask(ACT, unbase(act)); }
 
   now() { return this.x.now(); }
@@ -144,51 +135,14 @@ class Simulator {
     }
   }
 
-  /** Goes on to where the clock is. `clock`: seconds. Returns how far behind it stays. */
-  keep(clock) {
-    const begun = performance.now();
-    this.origin ??= clock - this.now();
-    let behind = clock - this.origin - this.now();
-    if (behind > PATIENCE) {
-      this.origin += behind - PATIENCE;
-      this.lost = (this.lost ?? 0) + behind - PATIENCE;
-      behind = PATIENCE;
-    }
-    // It lets go in time: whoever presses something must not wait for what is still to come.
-    for (let left = Math.min(behind, GULP); left > 1e-4 && performance.now() - begun < 60; left -= STRIDE) {
-      this.run(this.now() + Math.min(left, STRIDE));
-      this.look();
-    }
-    this.worked += performance.now() - begun;
-    return Math.max(behind - GULP, 0);
-  }
-
-  /** What takes the time: shares of the parts, largest first; -1 is the circuit, and of that the pin that is driven most. */
-  reasons() {
-    const { x, setup } = this, all = [];
-    for (let part = -1; part < setup.parts.length; part++) all.push({ part, spent: x.spent(part) });
-    const whole = all.reduce((n, a) => n + a.spent, 0) || 1;
+  /** What takes the time: shares of the parts, largest first. -1 is the circuit, with the part that switches it most. */
+  most() {
+    const { pins } = this.setup, all = [];
     let [pin, edges] = [0, 0];
-    for (let i = 0; i < setup.pins.at(-1); i++) if (x.edges(i) > edges) [pin, edges] = [i, x.edges(i)];
-    const most = all.sort((a, b) => b.spent - a.spent).slice(0, 3).map((a) => ({ part: a.part, share: a.spent / whole }));
-    return { most, driver: edges ? setup.pins.findIndex((n) => n > pin) - 1 : -1 };
-  }
-
-  /** A story from its beginning to its end, as fast as it goes: for the test, and for whoever wants to know the pace. */
-  play(story) {
-    this.wake(story.ambient);
-    const deeds = story.steps.slice(), begun = performance.now();
-    for (let look = 1, end = false; !end; look++) {
-      end = look * STRIDE >= story.seconds - 1e-9;
-      const at = end ? story.seconds : look * STRIDE;
-      while (deeds.length && deeds[0].at <= at) {
-        const deed = deeds.shift();
-        if (deed.at > this.now()) this.run(deed.at);
-        this.deed(deed.act);
-      }
-      this.run(at);
-      this.look();
-    }
-    return story.seconds / ((performance.now() - begun) / 1000);
+    for (let i = 0; i < pins.at(-1); i++) if (this.x.edges(i) > edges) [pin, edges] = [i, this.x.edges(i)];
+    const driver = edges ? pins.findIndex((n) => n > pin) - 1 : -1;
+    for (let part = -1; part < this.setup.parts.length; part++) all.push({ part, spent: this.x.spent(part) });
+    const whole = all.reduce((n, a) => n + a.spent, 0) || 1;
+    return all.sort((a, b) => b.spent - a.spent).slice(0, 3).map((a) => ({ part: a.part, share: a.spent / whole, ...(a.part < 0 && driver >= 0 && { driver }) }));
   }
 }

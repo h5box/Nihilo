@@ -332,7 +332,7 @@ struct Kept {
     tried: Tried,
     /// Of the runs of which the fit knew nothing. Degrees at the worst moment; torque and current as shares of what they were, root of the mean square.
     apart: BTreeMap<String, [f64; 3]>,
-    /// How `nihilo watch --judge` plays the full joint; nothing here makes it.
+    /// How `nihilo sim` plays the full joint for a machine that is too large; nothing here makes it.
     alone: serde_json::Value,
     /// The device that stands for it where somebody else is played; its part has these numbers once more, and `nihilo sim` refuses others.
     stand_in: serde_json::Value,

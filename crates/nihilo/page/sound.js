@@ -1,7 +1,7 @@
 // What one hears. The buzzer has the frequency that the firmware gives it, and begins and ends when it does. How it and
 // everything else sound beyond that is made up here: a small magnetic sounder in a plastic case, a key, a plug.
 
-class Sound {
+export class Sound {
   constructor() {
     this.on = true;
     this.hertz = 0;
