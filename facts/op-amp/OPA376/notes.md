@@ -7,4 +7,4 @@
 - Output swing (p9) for SOT23-5/SO-8 is 10/20mV at 25C and 40mV max over -40..125C (RL=10kohm), and 40/50mV at 25C and 80mV max over -40..125C (RL=2kohm); DSBGA values are higher.
 - ISC (p9) is +30, -50 mA typ; Fig 12 (p11) confirms ~30mA sourcing and ~50mA sinking at 25C. load_capacitance (250pF max at unity gain) comes from section 7.3.3 (p15), since Table 6.7 defers to curves.
 - IQ (p9) is 760uA typ / 950uA max at 25C and 1mA (1000uA) max over -40..125C, per amplifier. ESD CDM is +-1000V, MM +-200V (p6).
-- D0008A (p40) controlling dimensions are inches with [mm] verbatim. facts.py:290 strips `-` from `counts_from pin=`, rejecting `-IN`/`IN-`; OPA376AIDBVR uses `IN+1`/`IN-1` (datasheet `+IN`/`-IN`), and OPA2376AIDR omits spaces (`OUTA`, `IN-A`, `IN+A`, `IN+B`, `IN-B`, `OUTB`).
+- D0008A (p40) controlling dimensions are inches with [mm] verbatim. Pin names follow p3 (+IN, -IN) and p4 (-IN A, +IN A, +IN B, -IN B); counts_from uses pin=+IN/-IN (+INA/-INA, +INB/-INB) because facts.py:293 strips leading `-` from pin=.

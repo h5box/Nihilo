@@ -1,0 +1,8 @@
+- Page 1 lists `CASE 419B STYLE 28`, but page 7 defines STYLE 28 as a single-MOSFET pinout (`D,D,G,S,D,D`); page 1's diagram and pin labels (`1=S1, 2=G1, 3=D2, 4=S2, 5=G2, 6=D1`) match STYLE 26 on page 7.
+- Page 1 says package dimensions are on page 4; ordering info is on page 4 and the SC-88 outline (98ASB42985B, CASE 419B-02, Issue Z, 18 APR 2024) is on pages 6–7.
+- Maximum ratings give two steady-state `TA = 25 °C` sets: based on `RθJA` (`ID = 0.63 A`, `PD = 0.27 W`, used here) and based on `RθJL` (`ID = 0.91 A`, `PD = 0.55 W`).
+- `theta-ja` takes the typical `400 C/W` (max `458 C/W`, FR4 1 oz Cu area `0.9523 in sq`); `RθJL` (drain) is `194` typ / `252` max C/W.
+- `NVJD4401NT1G` is the AEC-Q101 qualified and PPAP capable version of `NTJD4401NT1G`.
+- `VSD` at `TJ = 125 °C` is `0.63 V` typ (`IS = 0.23 A`); `VSD` in `values.csv` uses the `25 °C` row.
+- `on_ohms` has no hot (`>100 °C`) table row; Figure 5 shows normalized `RDS(on)` vs temperature.
+- Gate ESD protection diodes are drawn back-to-back between G and S; no ESD rating voltage is given.

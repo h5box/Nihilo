@@ -299,38 +299,38 @@ linear-regulator/TPS7A25,limits.csv,TPS7A2501DRVR: operating,
 linear-regulator/XC6206,source.csv,revision,
 linear-regulator/XC6206,values.csv,line_regulation,
 linear-regulator/XC6206,case.csv,height,
-op-amp/OPA340,pins.csv,OPA340NA/3K: pad 3,
-op-amp/OPA340,pins.csv,OPA340NA/3K: pad 4,
-op-amp/OPA340,pins.csv,OPA2340UA/2K5: pad 2,
-op-amp/OPA340,pins.csv,OPA2340UA/2K5: pad 3,
-op-amp/OPA340,pins.csv,OPA2340UA/2K5: pad 5,
-op-amp/OPA340,pins.csv,OPA2340UA/2K5: pad 6,
-op-amp/OPA340,limits.csv,OPA340NA/3K: over-supply,
-op-amp/OPA340,limits.csv,OPA2340UA/2K5: over-supply,
-op-amp/OPA340,values.csv,OPA340NA/3K: counts_from,
-op-amp/OPA340,values.csv,OPA2340UA/2K5: counts_from,
-op-amp/OPA376,pins.csv,OPA376AIDBVR: pad 3,
-op-amp/OPA376,pins.csv,OPA376AIDBVR: pad 4,
-op-amp/OPA376,pins.csv,OPA2376AIDR: pad 2,
-op-amp/OPA376,pins.csv,OPA2376AIDR: pad 3,
-op-amp/OPA376,pins.csv,OPA2376AIDR: pad 5,
-op-amp/OPA376,pins.csv,OPA2376AIDR: pad 6,
-op-amp/OPA376,limits.csv,OPA376AIDBVR: over-supply,
-op-amp/OPA376,limits.csv,OPA2376AIDR: over-supply,
-op-amp/OPA376,values.csv,OPA376AIDBVR: counts_from,
-op-amp/OPA376,values.csv,OPA2376AIDR: counts_from,
+op-amp/OPA340,pins.csv,OPA340NA/3K: pad 3,corrected
+op-amp/OPA340,pins.csv,OPA340NA/3K: pad 4,corrected
+op-amp/OPA340,pins.csv,OPA2340UA/2K5: pad 2,corrected
+op-amp/OPA340,pins.csv,OPA2340UA/2K5: pad 3,corrected
+op-amp/OPA340,pins.csv,OPA2340UA/2K5: pad 5,corrected
+op-amp/OPA340,pins.csv,OPA2340UA/2K5: pad 6,corrected
+op-amp/OPA340,limits.csv,OPA340NA/3K: over-supply,corrected
+op-amp/OPA340,limits.csv,OPA2340UA/2K5: over-supply,corrected
+op-amp/OPA340,values.csv,OPA340NA/3K: counts_from,corrected
+op-amp/OPA340,values.csv,OPA2340UA/2K5: counts_from,corrected
+op-amp/OPA376,pins.csv,OPA376AIDBVR: pad 3,corrected
+op-amp/OPA376,pins.csv,OPA376AIDBVR: pad 4,corrected
+op-amp/OPA376,pins.csv,OPA2376AIDR: pad 2,corrected
+op-amp/OPA376,pins.csv,OPA2376AIDR: pad 3,corrected
+op-amp/OPA376,pins.csv,OPA2376AIDR: pad 5,corrected
+op-amp/OPA376,pins.csv,OPA2376AIDR: pad 6,corrected
+op-amp/OPA376,limits.csv,OPA376AIDBVR: over-supply,corrected
+op-amp/OPA376,limits.csv,OPA2376AIDR: over-supply,corrected
+op-amp/OPA376,values.csv,OPA376AIDBVR: counts_from,corrected
+op-amp/OPA376,values.csv,OPA2376AIDR: counts_from,corrected
 op-amp/TLV8802,values.csv,TLV8801DBVR: counts_from,
-op-amp/TLV9152,pins.csv,TLV9151IDBVR: pad 3,
-op-amp/TLV9152,pins.csv,TLV9151IDBVR: pad 4,
-op-amp/TLV9152,pins.csv,TLV9152IDR: pad 2,
-op-amp/TLV9152,pins.csv,TLV9152IDR: pad 3,
-op-amp/TLV9152,pins.csv,TLV9152IDR: pad 5,
-op-amp/TLV9152,pins.csv,TLV9152IDR: pad 6,
-op-amp/TLV9152,limits.csv,TLV9151IDBVR: over-supply,
-op-amp/TLV9152,limits.csv,TLV9152IDR: over-supply,
-op-amp/TLV9152,values.csv,TLV9151IDBVR: counts_from,
-op-amp/TLV9152,values.csv,counts_from,
-op-amp/TLV9152,values.csv,TLV9152IDR: counts_from,
+op-amp/TLV9152,pins.csv,TLV9151IDBVR: pad 3,corrected
+op-amp/TLV9152,pins.csv,TLV9151IDBVR: pad 4,corrected
+op-amp/TLV9152,pins.csv,TLV9152IDR: pad 2,corrected
+op-amp/TLV9152,pins.csv,TLV9152IDR: pad 3,corrected
+op-amp/TLV9152,pins.csv,TLV9152IDR: pad 5,corrected
+op-amp/TLV9152,pins.csv,TLV9152IDR: pad 6,corrected
+op-amp/TLV9152,limits.csv,TLV9151IDBVR: over-supply,corrected
+op-amp/TLV9152,limits.csv,TLV9152IDR: over-supply,corrected
+op-amp/TLV9152,values.csv,TLV9151IDBVR: counts_from,corrected
+op-amp/TLV9152,values.csv,counts_from,corrected
+op-amp/TLV9152,values.csv,TLV9152IDR: counts_from,corrected
 efuse/TPS25200,values.csv,fast_delay,
 efuse/TPS2595,source.csv,TPS259541DSGR,confirmed
 efuse/TPS2595,source.csv,TPS259571DSGR,confirmed

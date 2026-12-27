@@ -29,4 +29,9 @@ all,junction_most,-,-,150,C,-,9
 all,shutdown_temperature,-,170,-,C,-,24
 all,shutdown_release,-,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-,-
-all,counts_from,-,V+,-,-,pin=IN*,9
+TLV9151IDBVR,counts_from,-,V+,-,-,pin=+IN,9
+TLV9151IDBVR,counts_from,-,V+,-,-,pin=_-IN,9
+TLV9152IDR,counts_from,-,V+,-,-,pin=+INA,9
+TLV9152IDR,counts_from,-,V+,-,-,pin=_-INA,9
+TLV9152IDR,counts_from,-,V+,-,-,pin=+INB,9
+TLV9152IDR,counts_from,-,V+,-,-,pin=_-INB,9

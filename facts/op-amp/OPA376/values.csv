@@ -27,9 +27,6 @@ all,junction_most,-,-,150,C,-,6
 all,shutdown_temperature,-,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-,-
-OPA376AIDBVR,counts_from,-,V+,-,-,pin=IN+1,6
-OPA376AIDBVR,counts_from,-,V+,-,-,pin=IN-1,6
-OPA2376AIDR,counts_from,-,V+,-,-,pin=IN+A,6
-OPA2376AIDR,counts_from,-,V+,-,-,pin=IN-A,6
-OPA2376AIDR,counts_from,-,V+,-,-,pin=IN+B,6
-OPA2376AIDR,counts_from,-,V+,-,-,pin=IN-B,6
+OPA376AIDBVR,counts_from,-,V+,-,-,pin=+IN/-IN,6
+OPA2376AIDR,counts_from,-,V+,-,-,pin=+INA/-INA,6
+OPA2376AIDR,counts_from,-,V+,-,-,pin=+INB/-INB,6
