@@ -11,7 +11,7 @@ all,current_limit,-,160,220,mA,-,7
 all,short_current,-,-,-,A,-,-
 all,quiescent_current,-,75,140,uA,iout=100uA,7
 all,loaded_current,-,8,14,mA,iout=100mA,7
-all,shutdown_current,-,3,20,uA,-,9
+all,shutdown_current,-,-,-,A,-,-
 all,line_regulation,-,0.03,0.4,%/V,vin=vout+1V..30V,6
 all,load_regulation,-,0.04,0.3,%,iout=100uA..100mA,6
 all,startup_time,-,-,-,s,-,-

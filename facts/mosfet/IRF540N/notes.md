@@ -5,5 +5,5 @@
 - No ordering/packing table in PD-94812; `ambient` and `packing` are `-`.
 - TO-220AB (p8) numbers the cooling tab 4 (`4- DRAIN`); pad 4 kept as `4,D,passive`. Note 2: controlling dimension is inch (mm copied).
 - `lead_width` is the lower pin (0.69..0.93 mm); upper shoulder is 1.15..1.40 mm (length 3.55..4.06 mm); lead thickness 0.46..0.55 mm.
-- Tab height 6.10..6.47 mm, tab thickness 1.22..1.32 mm, mounting hole dia 3.54..3.78 mm; no recommended land pattern.
+- `tab_width` (10.29..10.54 mm) shares the single outer width callout at tab 4 with `body_along` (`tab_length` is `-`); tab height 6.10..6.47 mm, thickness 1.22..1.32 mm, hole dia 3.54..3.78 mm; no land pattern.
 - RthetaCS (case-to-sink, flat, greased) is 0.50 C/W typ (p1); `theta_jl` is not printed.

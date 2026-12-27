@@ -920,12 +920,12 @@ op-amp/OPA192,values.csv,OPA2192IDR: counts_from,corrected
 op-amp/TLV8802,pins.csv,TLV8801DBVR: pad 3,confirmed
 op-amp/TLV8802,limits.csv,TLV8801DBVR: absolute,confirmed
 op-amp/TLV8802,limits.csv,TLV8801DBVR: over-supply,confirmed
-connector/MC-1.5-G,values.csv,1803280: ratings,
+connector/MC-1.5-G,values.csv,1803280: ratings,confirmed
 mosfet/CSD25310Q2,values.csv,case_amps_package,confirmed
-switch/D2F,values.csv,D2F-L: contact_ohms,
-switch/JS202011,values.csv,closes,
-switch/PCM12,values.csv,closes,
-switch/SS-5GL,values.csv,closes,
+switch/D2F,values.csv,D2F-L: contact_ohms,confirmed
+switch/JS202011,values.csv,closes,confirmed
+switch/PCM12,values.csv,closes,confirmed
+switch/SS-5GL,values.csv,closes,confirmed
 reference/ADR34,source.csv,ADR3425ARJZ-R7,confirmed
 reference/ADR34,source.csv,ADR3433ARJZ-R7,confirmed
 reference/ADR34,source.csv,ADR3412ARJZ-R2,confirmed
@@ -981,7 +981,7 @@ linear-regulator/LM1085,case.csv,tab_length,corrected
 linear-regulator/LM1085,case.csv,land_below_along,corrected
 linear-regulator/LM1085,case.csv,land_tab_width,corrected
 linear-regulator/LM1085,case.csv,land_tab_length,corrected
-linear-regulator/LP2951,values.csv,shutdown_current,
+linear-regulator/LP2951,values.csv,shutdown_current,corrected
 linear-regulator/TPS7A91,values.csv,input_capacitor,confirmed
 linear-regulator/TPS7A91,values.csv,output_capacitor,confirmed
 bipolar/BCP56,pins.csv,pads,confirmed
@@ -1000,11 +1000,11 @@ mosfet/FQP30N06L,pins.csv,pads,confirmed
 mosfet/FQP30N06L,case.csv,pads,confirmed
 mosfet/IRF4905,source.csv,document,confirmed
 mosfet/IRF4905,pins.csv,pads,confirmed
-mosfet/IRF540N,pins.csv,pads,
-mosfet/IRF540N,case.csv,tab_width,
-mosfet/IRF9540N,pins.csv,pads,
-mosfet/IRLZ44N,source.csv,document,
-mosfet/IRLZ44N,case.csv,tab_width,
+mosfet/IRF540N,pins.csv,pads,confirmed
+mosfet/IRF540N,case.csv,tab_width,corrected
+mosfet/IRF9540N,pins.csv,pads,confirmed
+mosfet/IRLZ44N,source.csv,document,confirmed
+mosfet/IRLZ44N,case.csv,tab_width,corrected
 mosfet/SSM6N7002KFU,source.csv,revision,confirmed
 mosfet/SSM6N7002KFU,limits.csv,junction,confirmed
 analog-switch/CD4053B,limits.csv,amps,corrected

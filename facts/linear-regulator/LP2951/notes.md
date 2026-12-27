@@ -5,6 +5,6 @@
 - Thermal D 8-pin (§5.4) New chip: RθJA 123 C/W (Legacy 97 C/W), RθJC(top) 67.8 C/W, RθJB 70.7 C/W (Legacy blank, so theta_jb uses 70.7); RθJC(bot) n/a.
 - output_tolerance (-1..1%) and lockout_* (UVLO 1.9V/1.8V/100mV) appear in §5.5 for New chip only (p01 states ±2% for Legacy chip).
 - New chip EC diffs: dropout 1/5 mV (100uA), 340/570 mV (100mA); GND current 50/80 uA (100uA), 0.8/0.9 mA (100mA vs Legacy 8/14 mA); current limit 180/230 mA; COUT ESR 0..2 ohm; shutdown 4/7.5 uA.
-- shutdown_current uses "Regulator output current in shutdown" (VOUT=0, Legacy 3/20 uA); enable_current left - since §5.5 only gives SHUTDOWN current while OFF (2.4V/30V: Legacy 30/100, 450/750 uA; New 0.2/1, 0.3/1 uA).
+- shutdown_current left - since §5.5 (p9) gives no GND/supply current in shutdown, only "Regulator output current in shutdown" (VOUT=0, VIN>=30V: Legacy 3/10 typ/max 25C, 20 max -40..125C; New 4/6, 7.5 uA) and "SHUTDOWN input current" while OFF (2.4V/30V: Legacy 30/100, 450/750 uA; New 0.2/1, 0.3/1 uA); enable_current also left -.
 - output_capacitor fn 1 says min effective 0.5 uF (p27 Legacy text says 2.2 uF min). Reverse current flows via body diode (§7.1.1). Thermal shutdown/reset temps have no numbers in text (§6.3.5). dropout table prints VIN=2V.
 - D0008A (p43-44, 02/2019) controls in inches; mm in brackets copied. Addendum is dated 22-Dec-2026 vs SLVS582L June 2026.

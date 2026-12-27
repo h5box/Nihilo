@@ -11,7 +11,7 @@ TO-220AB,height,14.84,-,15.24,mm,8
 TO-220AB,leads_down,13.47,-,14.09,mm,8
 TO-220AB,below_across,-,-,-,mm,-
 TO-220AB,below_along,-,-,-,mm,-
-TO-220AB,tab_width,-,-,-,mm,-
+TO-220AB,tab_width,10.29,-,10.54,mm,8
 TO-220AB,tab_length,-,-,-,mm,-
 TO-220AB,land_pitch,-,-,-,mm,-
 TO-220AB,land_centres,-,-,-,mm,-
