@@ -129,7 +129,7 @@ fn the_steps_are_told_in_another_language() {
     dir.run(&source, "solids");
     let at = dir.0.join("build/solids");
     let list = std::fs::read_to_string(at.join("words.csv")).unwrap();
-    assert!(list.contains("\n\"Oil it, it's dry.\",\n") && list.contains("\npost of steel,\n"), "{list}");
+    assert!(list.contains("\n\"Oil it, it's dry.\",,Foot 2\n") && list.contains("\npost of steel,,Foot"), "{list}");
     let page = std::fs::read_to_string(at.join("steps.html")).unwrap();
     assert!(page.contains("<b>2\u{2013}3</b>Glue in place: Washer. It stops at: post of steel.<p>Oil it, it's dry.</p>"));
     let german = list

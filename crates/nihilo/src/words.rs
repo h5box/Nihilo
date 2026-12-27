@@ -41,17 +41,19 @@ pub struct Words {
     /// The file, if this is no English.
     file: String,
     table: BTreeMap<String, String>,
-    asked: RefCell<Vec<String>>,
+    /// Each with where it was asked for first.
+    asked: RefCell<Vec<(String, String)>>,
+    at: RefCell<String>,
 }
 
 impl Words {
     pub fn english() -> Words {
-        Words { lang: "en".into(), file: String::new(), table: BTreeMap::new(), asked: RefCell::default() }
+        Words { lang: "en".into(), file: String::new(), table: BTreeMap::new(), asked: RefCell::default(), at: RefCell::default() }
     }
 
     pub fn read(dir: &Path, from: &Table) -> Result<Words, Diag> {
         let bad = |what: String| {
-            Diag::error("M020", what).help("the first line is `english,translation`, and every other has two fields; `nihilo solids` writes one to begin with, build/solids/words.csv")
+            Diag::error("M020", what).help("the first line is `english,translation,first`, and every other has a sentence, what it is in the other language, and if you like where it stands; `nihilo solids` writes one to begin with, build/solids/words.csv")
         };
         let text =
             std::fs::read_to_string(dir.join(&from.file)).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", from.file)))?;
@@ -59,14 +61,27 @@ impl Words {
         for (line, fields) in
             rows(text.trim_start_matches('\u{feff}')).map_err(|line| bad(format!("{}:{line}: a quote is not closed", from.file)))?
         {
-            let [english, other] = &fields[..] else {
+            let ([english, other] | [english, other, _]) = &fields[..] else {
                 return Err(bad(format!("{}:{line} has {} fields", from.file, fields.len())));
             };
             if !other.trim().is_empty() {
                 table.insert(english.clone(), other.trim().to_string());
             }
         }
-        Ok(Words { lang: from.lang.clone(), file: from.file.clone(), table, asked: RefCell::default() })
+        Ok(Words { lang: from.lang.clone(), file: from.file.clone(), table, asked: RefCell::default(), at: RefCell::default() })
+    }
+
+    /// From here on it is asked for the step of this name.
+    pub fn at(&self, place: &str) {
+        *self.at.borrow_mut() = place.into();
+    }
+
+    /// What somebody has written with numbers in it, `Plug the cable of 110 mm in.`: the table has `{1}` in place of the first and so on, so a
+    /// length may change without another translation.
+    pub fn tell(&self, text: &str) -> String {
+        let (key, numbers) = without_numbers(text);
+        let names: Vec<String> = (1..=numbers.len()).map(|i| i.to_string()).collect();
+        self.fill(&key, &names.iter().zip(&numbers).map(|(a, b)| (&**a, &**b)).collect::<Vec<_>>())
     }
 
     /// This text as it stands, for a page.
@@ -80,8 +95,8 @@ impl Words {
         if english.is_empty() {
             return String::new();
         }
-        if !asked.iter().any(|a| a == english) {
-            asked.push(english.into());
+        if !asked.iter().any(|a| a.0 == english) {
+            asked.push((english.into(), self.at.borrow().clone()));
         }
         let text = self.table.get(english).map_or(english, String::as_str);
         with.iter().fold(text.to_string(), |t, (name, value)| t.replace(&format!("{{{name}}}"), value))
@@ -90,9 +105,9 @@ impl Words {
     /// All that was asked for, with what the table has for it.
     pub fn csv(&self) -> String {
         let quoted = |s: &str| if s.contains([',', '"', '\n']) { format!("\"{}\"", s.replace('"', "\"\"")) } else { s.into() };
-        let mut out = "english,translation\n".to_string();
-        for a in self.asked.borrow().iter() {
-            let _ = writeln!(out, "{},{}", quoted(a), quoted(self.table.get(a).map_or("", String::as_str)));
+        let mut out = "english,translation,first\n".to_string();
+        for (a, at) in self.asked.borrow().iter() {
+            let _ = writeln!(out, "{},{},{}", quoted(a), quoted(self.table.get(a).map_or("", String::as_str)), quoted(at));
         }
         out
     }
@@ -100,7 +115,7 @@ impl Words {
     /// What stays English, or loses a number or a name on its way.
     pub fn missing(&self) -> Diags {
         let mut out = Diags::default();
-        let asked = self.asked.borrow();
+        let asked: Vec<String> = self.asked.borrow().iter().map(|a| a.0.clone()).collect();
         if self.file.is_empty() {
             return out;
         }
@@ -124,6 +139,29 @@ impl Words {
         }
         out
     }
+}
+
+/// Numbers that stand alone become `{1}`, `{2}`; those of `M2` and `XT30` are part of a name.
+fn without_numbers(text: &str) -> (String, Vec<String>) {
+    let (mut key, mut numbers) = (String::new(), Vec::new());
+    let mut rest = text;
+    while let Some(i) = rest.find(|c: char| c.is_ascii_digit()) {
+        let alone = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric() && !"-_{".contains(c));
+        let mut end = i + rest[i..].find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len() - i);
+        if rest[end..].strip_prefix('.').is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit())) {
+            end += 1 + rest[end + 1..].find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len() - end - 1);
+        }
+        let before = rest[..i].chars().next_back().or(key.chars().next_back());
+        key += &rest[..i];
+        if alone(before) && alone(rest[end..].chars().next()) {
+            numbers.push(rest[i..end].to_string());
+            key += &format!("{{{}}}", numbers.len());
+        } else {
+            key += &rest[i..end];
+        }
+        rest = &rest[end..];
+    }
+    (key + rest, numbers)
 }
 
 fn short(s: &str) -> String {
@@ -189,7 +227,7 @@ mod tests {
         let english = Words::english();
         assert_eq!(ask(&english), ["Turn in 4 screws, \"M3\".", "left leg", "Orange"]);
         assert!(english.missing().0.is_empty());
-        assert_eq!(english.csv(), "english,translation\n\"Turn in {n} screws, \"\"{size}\"\".\",\nleft leg,\nOrange,\n");
+        assert_eq!(english.csv(), "english,translation,first\n\"Turn in {n} screws, \"\"{size}\"\".\",,\nleft leg,,\nOrange,,\n");
 
         // As a spreadsheet writes it: with a mark in front and other ends of lines.
         let half = "\u{feff}english,translation\r\n\"Turn in {n} screws, \"\"{size}\"\".\",\"拧入 {n} 颗螺丝，“{size}”。\"\r\nleft leg,左腿\r\nOrange,\r\n";
@@ -212,6 +250,16 @@ mod tests {
             let e = read(wrong).err().unwrap();
             assert!(e.code == "M020" && e.message.ends_with(says), "{e:?}");
         }
+        let w = read("english,translation,first\nPlug {1} into servo {2} by the XT30 of M2.,伺服 {2} 接 {1}（XT30）,Leg 2\n").unwrap();
+        w.at("Arm 1");
+        assert_eq!(w.tell("Plug 0.25 into servo 14 by the XT30 of M2."), "伺服 14 接 0.25（XT30）");
+        w.at("Arm 2");
+        assert_eq!(w.tell("Plug 7 into servo 8 by the XT30 of M2."), "伺服 8 接 7（XT30）");
+        assert!(w.missing().0.is_empty() && w.csv().ends_with("XT30 of M2.,伺服 {2} 接 {1}（XT30）,Arm 1\n"), "{}", w.csv());
+        let same = "Keep 3. and 2-4, 5x and a7: 1";
+        assert_eq!(Words::english().tell(same), same);
+        assert_eq!(without_numbers(same).0, "Keep {1}. and 2-4, 5x and a7: {2}");
+
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(Words::read(&dir, &table).err().unwrap().code, "T001");
         for wrong in ["words.csv", "words.zh", "words.中文.csv"] {
