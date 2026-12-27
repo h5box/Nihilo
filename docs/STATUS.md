@@ -152,8 +152,7 @@ It runs unchanged, as its makers released it:
   motor board calibrates three amplifiers and turns the motor it is set for, by its Hall sensors: 995 rpm of the 1000 it is told. With a load on the
   shaft it knows its speed to 2 % and the current that makes the torque to 10 %.
 - ST's libraries on the STM32G431, STM32G031 and STM32F405, the SDK of the RP2350 and TinyUSB do in tests what they are for: serial ports, SPI, I2C,
-  CAN, converters, flash, USB, arithmetic. The tests with ODrive, that SDK and TinyUSB ran by hand on 24 December 2026; on GitHub nothing repeats
-  them.
+  CAN, converters, flash, USB, arithmetic. A part of the tests on GitHub fetches these programs and libraries and repeats all of it.
 - Of 68 examples of ch32fun for the CH32V003 30 run without a complaint, 27 ask for something that is not modelled, and 11 break the manual
   themselves. Of 14 examples of libopencm3 for the STM32F405 12 run, both of Espressif's `esp32c3-direct-boot-example`, and three of
   ESP-IDF, see [LIMITS.md](LIMITS.md). But for those of Espressif, what they put out was not compared.
