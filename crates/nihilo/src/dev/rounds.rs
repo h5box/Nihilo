@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::{Receiver, Sender};
 use std::time::{Duration, Instant, SystemTime};
 
 /// Between two looks at the files, and how long they have to be left alone: many programs write one in several pieces.
@@ -58,8 +58,9 @@ struct Files {
 }
 
 impl Files {
-    /// Files that are not what they were, as people call them.
-    fn look(&mut self) -> Vec<String> {
+    /// Files that are not what they were, as people call them. `closely`: also those of the same size and time, as two that are saved
+    /// within one tick of the system's clock have.
+    fn look(&mut self, closely: bool) -> Vec<String> {
         let mut there = BTreeMap::new();
         for root in &self.roots {
             below(root, &mut there);
@@ -68,7 +69,7 @@ impl Files {
         self.seen.retain(|p, _| there.contains_key(p));
         for (path, (size, at)) in there {
             let before = self.seen.get(&path);
-            if before.is_some_and(|b| (b.size, b.at) == (size, at)) {
+            if !closely && before.is_some_and(|b| (b.size, b.at) == (size, at)) {
                 continue;
             }
             // Gone again meanwhile: the next look sees it.
@@ -107,48 +108,59 @@ fn below(dir: &Path, into: &mut BTreeMap<PathBuf, (u64, Option<SystemTime>)>) {
 }
 
 impl Rounds {
-    pub fn run(self) {
+    /// `asked`: who wants to know whether something has been saved until now. That is told after it has been seen.
+    pub fn run(self, asked: &Receiver<u64>) {
         let this = Arc::new(self);
         let registry = std::env::var_os("NIHILO_REGISTRY").map(PathBuf::from).filter(|r| r.is_dir());
         let mut files = Files { roots: [this.root.clone()].into_iter().chain(registry).collect(), seen: BTreeMap::new() };
-        files.look();
+        files.look(false);
         let mut changed = Vec::new();
-        let mut at = Instant::now();
+        let (mut at, mut who) = (Instant::now(), Vec::new());
         for number in 1.. {
             if this.events.send(Event::News(News::Changed { round: number, files: changed, at })).is_err() {
                 return;
             }
+            this.has_looked(who);
             let cancel = Arc::new(AtomicBool::new(false));
             // Nobody waits for one that has become useless: it stops where it can, and says nothing more.
             let round = Round { of: this.clone(), number, began: Instant::now(), cancel: cancel.clone() };
             std::thread::spawn(move || round.goes());
-            let next = this.next(&mut files);
+            let next = this.next(&mut files, asked);
             cancel.store(true, Ordering::Relaxed);
             let Some(next) = next else { return };
-            (changed, at) = next;
+            (changed, at, who) = next;
         }
     }
 
-    /// Waits until something has been saved. Nothing: it is over.
-    fn next(&self, files: &mut Files) -> Option<(Vec<String>, Instant)> {
+    fn has_looked(&self, who: Vec<u64>) {
+        for who in who {
+            let _ = self.events.send(Event::Looked(who));
+        }
+    }
+
+    /// Waits until something has been saved, and tells who has asked for that. Nothing: it is over.
+    fn next(&self, files: &mut Files, asked: &Receiver<u64>) -> Option<(Vec<String>, Instant, Vec<u64>)> {
         let mut rest = LOOKS;
         loop {
             let until = Instant::now() + rest;
-            while Instant::now() < until {
+            let mut who = Vec::new();
+            while Instant::now() < until && who.is_empty() {
                 if self.over.load(Ordering::Relaxed) {
                     return None;
                 }
-                std::thread::sleep(LOOKS.min(until.saturating_duration_since(Instant::now())));
+                who.extend(asked.recv_timeout(LOOKS.min(until.saturating_duration_since(Instant::now()))));
             }
+            who.extend(asked.try_iter());
             let looked = Instant::now();
-            let mut all = files.look();
+            let mut all = files.look(!who.is_empty());
             rest = LOOKS.max(looked.elapsed() * RESTS);
             if all.is_empty() {
+                self.has_looked(who);
                 continue;
             }
             loop {
                 std::thread::sleep(SETTLES);
-                let more = files.look();
+                let more = files.look(false);
                 if more.is_empty() {
                     break;
                 }
@@ -156,7 +168,7 @@ impl Rounds {
             }
             all.sort();
             all.dedup();
-            return Some((all, looked));
+            return Some((all, looked, who));
         }
     }
 }
@@ -326,25 +338,32 @@ mod tests {
         write("nihilo.toml", "");
         write("hw/main.nhl", "a");
         let mut files = Files { roots: vec![dir.clone()], seen: BTreeMap::new() };
-        assert_eq!(files.look(), ["hw/main.nhl", "nihilo.toml"]);
-        assert!(files.look().is_empty());
+        assert_eq!(files.look(false), ["hw/main.nhl", "nihilo.toml"]);
+        assert!(files.look(false).is_empty());
         for unseen in ["build/view.html", "nihilo.lock", ".git/index", "hw/.main.nhl.swp", "hw/main.nhl~"] {
             write(unseen, "x");
         }
-        assert!(files.look().is_empty(), "nobody has written these");
+        assert!(files.look(false).is_empty(), "nobody has written these");
         let later = |name: &str, seconds| {
             let f = std::fs::File::options().write(true).open(dir.join(name)).unwrap();
             f.set_modified(SystemTime::now() + Duration::from_secs(seconds)).unwrap();
         };
         write("hw/main.nhl", "a");
         later("hw/main.nhl", 5);
-        assert!(files.look().is_empty(), "saved, and nothing is different");
+        assert!(files.look(false).is_empty(), "saved, and nothing is different");
         write("hw/main.nhl", "b");
         later("hw/main.nhl", 9);
         write("fw/main.c", "");
-        assert_eq!(files.look(), ["fw/main.c", "hw/main.nhl"]);
+        assert_eq!(files.look(false), ["fw/main.c", "hw/main.nhl"]);
+        // As long as before, and at the same time.
+        let f = std::fs::File::open(dir.join("hw/main.nhl")).unwrap();
+        let then = f.metadata().unwrap().modified().unwrap();
+        write("hw/main.nhl", "c");
+        std::fs::File::options().write(true).open(dir.join("hw/main.nhl")).unwrap().set_modified(then).unwrap();
+        assert!(files.look(false).is_empty());
+        assert_eq!(files.look(true), ["hw/main.nhl"]);
         std::fs::remove_file(dir.join("fw/main.c")).unwrap();
-        assert_eq!(files.look(), ["fw/main.c"]);
+        assert_eq!(files.look(false), ["fw/main.c"]);
         assert_eq!(root(&dir.join("hw")).unwrap(), dir);
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(root(&dir).unwrap_err().code, "E001");

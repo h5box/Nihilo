@@ -3644,3 +3644,8 @@ may do at any time. `nihilo explain dev` has the list of requests.
 
 `nihilo dev` could not listen on a port of this computer. With `--port` another program may have that one; without it
 the system chooses one that is free. Something may forbid programs to listen, such as the sandbox of an agent.
+
+### T018 - The one that runs does not answer
+
+`nihilo dev` runs in this directory already, and a second one only asks it. That one did not answer within ten seconds, or it ended while it was asked. Look for it
+among the programs that run, end it, and begin anew.

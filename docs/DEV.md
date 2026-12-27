@@ -30,6 +30,27 @@ start. If something is saved while a round goes on, that one ends where it is an
 
 A device whose circuit, firmware and surroundings are as they were is not begun anew: a comment, a case, the outline of the board, a limit, a price or a sentence only change what is drawn and told.
 
+## Asking it
+
+`nihilo dev` in a directory where one runs already starts nothing. It asks that one what there is to say, prints at most forty lines and ends, with 0 if what was saved last runs and with 1 if it does not. That
+is how a program without eyes works with it: start one in the background, and type the same after each time something was saved.
+
+    round 7 runs, at 12.4 s by the clock
+    term has said:
+      tip 0 touched
+    lamps: dled 0.42 mA
+    set: touch.pressed 1
+
+- The one that runs looks at the files before it answers, at every byte of them, and waits until the last round runs or cannot. Whatever was saved before the question counts.
+- First comes what `nihilo check` or the compiler of the firmware has to say, in the same words; then what had been done to the last device and has no place in this one; what each terminal has said since
+  somebody asked last, or, if the device is another one since, from its start on; what parts have to say; and what one sees, hears and feels from outside, by the names of `things`: lamps, displays, sounders,
+  joints, what is warm, and what stands otherwise than at the start. Of anything long the end is there, and how much is missing. Lamps are the mean of the last tenth of a second; by steps nobody knows that before
+  time has gone on.
+- `build/dev/now.json` has the same in full, and is replaced as a whole after each round. `nihilo --json dev` prints it. `check` and `failed` have `diagnostics` and their `text`, `round` is what was saved last and
+  `running` what runs, `null` or not there if nothing does; `heard` has the `text` of each terminal and how many bytes before it were `cut`; `not_heeded` the switches that the question had and that one has not.
+- Another switch, such as `--steps`, changes nothing about the one that runs, and the answer says so. End that one first.
+- If the one before was killed nobody waits for it: this one takes its place.
+
 ## Who gets in
 
 Whoever knows the word, 32 characters made anew each time. Only this computer is listened to; `--lan` lets the others of the network in, who
@@ -90,6 +111,7 @@ These are only here:
 | `{"do":"restart"}` | the device begins anew at 0 s, and nothing has been done to it. There is one device for all: whoever looks on is back at 0 s, too, and so it is with `back` and `play` |
 | `{"do":"play","scenario":"squat"}` | it begins anew and plays this one of `scenarios`, as `nihilo sim` does but without judging: what it expects is not looked at. Meanwhile everybody may do as always. When it is over time goes on. `null` is `restart` |
 | `{"do":"rate","rate":0.25}` | by the clock: so many simulated seconds for each of its seconds, up to 100, if this computer can. 0 halts it: what is done then is done at once, and the device notices when time goes on |
+| `{"do":"now"}` | what `build/dev/now.json` has, see "Asking it", once everything runs that was saved before this request, or cannot run |
 | `{"do":"page","blocks":["scene"]}` | what the page is drawn from, the object in its `<script id="data">`: these blocks of it, or all without `blocks`. It is in `page`, and `round` says which it is of |
 
 ## Rows

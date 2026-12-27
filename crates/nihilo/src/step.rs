@@ -174,7 +174,7 @@ impl Curve {
 }
 
 /// What came out of the terminals, and what parts had to say.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Heard {
     pub text: BTreeMap<PartId, Vec<u8>>,
     pub log: Vec<LogLine>,
@@ -433,7 +433,7 @@ impl Server {
     }
 
     /// Everything that somebody can touch, see or measure here, as docs/STEP.md has it. Only curves that [`Server::curve`] knows.
-    fn things(&self) -> Vec<Value> {
+    pub fn things(&self) -> Vec<Value> {
         let d = &self.design;
         let machine = self.stand.as_ref().map(|s| (&s.whole.machine, &s.moving));
         let cable = |path: &str| machine.is_some_and(|(m, _)| m.cables.iter().any(|c| c.name == path));
@@ -474,6 +474,10 @@ impl Server {
             Some(s) => s.whole.machine.scenarios.iter().map(|x| one(&x.name, x.duration)).collect(),
             None => self.design.scenarios.iter().filter(|x| x.nodes == 1).map(|x| one(&x.name, x.duration)).collect(),
         }
+    }
+
+    pub fn path(&self, part: PartId) -> &str {
+        &self.design.parts[part].path
     }
 
     fn part(&self, what: &str, path: &str) -> Result<PartId, Diag> {
