@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "N-channel, 30 V, 7 A, 19.5 mohm at 4.5 V; P-channel, 30 V, 27.5 mohm at 4.5 V, SOIC-8"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: Alpha & Omega Semiconductor, revision 2.1,
+// December 2023. The case is drawn in SO8(SOP-8L) PACKAGE OUTLINE.
+part Ao4616 {
+    class transistor
+    brief "AO4616, N-channel, 30 V, 7 A, 19.5 mohm at 4.5 V; P-channel, 30 V, 27.5 mohm at 4.5 V, SOIC-8"
+    pin 1 S2 passive required
+    pin 2 G2 passive required
+    pin 3 S1 passive required
+    pin 4 G1 passive required
+    pin 5 6 D1 passive required
+    pin 7 8 D2 passive required
+    param least voltage 1.2V
+    param most voltage 2.4V
+    param p-least voltage 1.4V
+    param p-most voltage 2.5V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "Ratings are those of the transistor that bears less."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    model {
+        nmos n1 D1 G1 S1 vto 1.44V kp 71.8 lambda 0.01 rds 14.9mohm cgs 1nF cgd 200pF cds 28pF body_is 1.56e-10A body_n 1.2 body_rs 49.5mohm
+        pmos p2 D2 G2 S2 vto 2.56V kp 39.3 lambda 0.01 rds 14.1mohm cgs 1.13nF cgd 307pF cds 55pF body_is 1.58e-10A body_n 1.2 body_rs 50mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 2W; volts 30V; amps 7A; peak-amps 40A; gate 20V; hot 1.39; theta-ja 74C/W; theta-jb 32C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Alpha & Omega Semiconductor"; mpn "AO4616"; lcsc "C115831"
+        cpl 270deg guessed
+        price 0.4262USD; price 0.341USD from 50; price 0.3033USD from 150
+        price 0.2312USD from 500; price 0.2099USD from 3000; price 0.1984USD from 6000
+        as-of "2026-10-15"; datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AO4616.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.74mm pad 2.2mm x 0.8mm rect
+        pin1 -4.47mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

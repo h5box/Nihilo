@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Blue, 10 mA, 0603"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Everlight, DSE-0009312, revision 4, Jun 7 .2017.
+part N19217Bhc {
+    class led
+    brief "19-217/BHC-ZL1M2RY/3T, blue, 10 mA, 0603"
+    pin 1 A passive
+    pin 2 K passive
+    through A K
+    assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "`peak-amps` holds for a duty cycle of 10%."
+    assumes "It gives 11.5 mcd at 5 mA; how bright it looks is not computed."
+    assumes "One forward voltage says nothing of the curve: `n` and `rs` are estimates."
+    model {
+        diode d A K is 4.551e-29A n 1.8 rs 62ohm
+    }
+    rating { watts 40mW; volts 5V; amps 10mA; peak-amps 100mA; ambient -40C..85C; esd-hbm 150V }
+    source {
+        maker "Everlight"; mpn "19-217/BHC-ZL1M2RY/3T"
+        datasheet "https://evelta.com/content/datasheets/012-19-217-BHC-ZL1M2RY-3T.pdf"
+    }
+    footprint "0603" {
+        dual 2 pitch 1mm span 1.3mm pad 0.5mm x 0.9mm rect
+        pin1 1.4mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.5mm color "#202020"
+    opening light 2mm x 2mm at 0mm 0mm 0.5mm
+}

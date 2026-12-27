@@ -1,0 +1,23 @@
+# Littelfuse, revision JC.10/29/20, 10/29/20
+part,what,pin,low,high,page
+SMDJ24A,standoff,,,24.0V,2
+SMDJ24A,peak-amps,,,77.1A,2
+SMDJ24A,theta-ja,,,75C/W,1
+SMDJ24A,junction,,-65C,150C,1
+SMDJ24A,esd-contact,,,30kV,1
+SMDJ24A,watts,,,,-
+SMDJ24A,ambient,,,,-
+SMDJ48A,standoff,,,48.0V,2
+SMDJ48A,peak-amps,,,38.8A,2
+SMDJ48A,theta-ja,,,75C/W,1
+SMDJ48A,junction,,-65C,150C,1
+SMDJ48A,esd-contact,,,30kV,1
+SMDJ48A,watts,,,,-
+SMDJ48A,ambient,,,,-
+SMDJ58A,standoff,,,58.0V,2
+SMDJ58A,peak-amps,,,32.1A,2
+SMDJ58A,theta-ja,,,75C/W,1
+SMDJ58A,junction,,-65C,150C,1
+SMDJ58A,esd-contact,,,30kV,1
+SMDJ58A,watts,,,,-
+SMDJ58A,ambient,,,,-

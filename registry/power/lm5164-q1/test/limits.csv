@@ -1,0 +1,17 @@
+# Texas Instruments, SNVSB51C, revision C, December 2025
+part,what,pin,low,high,page
+Lm5164Q1,absolute,VIN,-0.3V,100V,4
+Lm5164Q1,operating,VIN,6V,100V,4
+Lm5164Q1,absolute,EN_UVLO,-0.3V,100V,4
+Lm5164Q1,absolute,RON,-0.3V,5.5V,4
+Lm5164Q1,absolute,FB,-0.3V,5.5V,4
+Lm5164Q1,absolute,PGOOD,-0.3V,14V,4
+Lm5164Q1,absolute,BST,-0.3V,105.5V,4
+Lm5164Q1,over-supply,BST,,5.5V,4
+Lm5164Q1,absolute,SW,,100V,4
+Lm5164Q1,amps,,,1.25A,4
+Lm5164Q1,theta-ja,,,43.4C/W,5
+Lm5164Q1,junction,,-40C,150C,4
+Lm5164Q1,ambient,,-40C,150C,34
+Lm5164Q1,esd-hbm,,,2000V,4
+Lm5164Q1,watts,,,,-

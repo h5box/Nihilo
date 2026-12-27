@@ -1,0 +1,14 @@
+# Texas Instruments, SCLS378P, revision P, MARCH 2024
+part,what,pin,low,high,page
+Sn74ahct1g125,absolute,OE,-0.5V,7V,4
+Sn74ahct1g125,absolute,A,-0.5V,7V,4
+Sn74ahct1g125,absolute,Y,-0.5V,,4
+Sn74ahct1g125,over-supply,Y,,0.5V,4
+Sn74ahct1g125,max,Y,,8mA,4
+Sn74ahct1g125,absolute,VCC,-0.5V,7V,4
+Sn74ahct1g125,operating,VCC,4.5V,5.5V,4
+Sn74ahct1g125,theta-ja,,,278C/W,5
+Sn74ahct1g125,junction,,,150C,4
+Sn74ahct1g125,ambient,,-40C,125C,4
+Sn74ahct1g125,esd-hbm,,,1000V,4
+Sn74ahct1g125,watts,,,,-

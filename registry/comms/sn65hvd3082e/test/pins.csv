@@ -1,0 +1,9 @@
+part,pad,name,kind
+Sn65hvd3082e,1,R,output
+Sn65hvd3082e,2,RE,input
+Sn65hvd3082e,3,DE,input
+Sn65hvd3082e,4,D,input
+Sn65hvd3082e,5,GND,ground
+Sn65hvd3082e,6,A,analog
+Sn65hvd3082e,7,B,analog
+Sn65hvd3082e,8,VCC,power-in

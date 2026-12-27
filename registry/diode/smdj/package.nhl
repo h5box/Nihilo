@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "24.0 V stand-off, clamps 77.1 A at 38.9 V, DO-214AB; and 2 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Littelfuse, revision JC.10/29/20, 10/29/20.
+part Smdj {
+    class diode
+    brief "SMDJ, 24.0 V stand-off, clamps 77.1 A at 38.9 V, DO-214AB; and 2 more"
+    catalog "smdj.csv"
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 38.9 V at 77.1 A."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 77.4 V at 38.8 A."
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 93.6 V at 32.1 A."
+    model {
+        diode d A K is 3.98e-07A n 1.6 rs 27mohm cj cj bv bv rbv rbv
+    }
+    rating { watts 1.6W; peak-amps peak-amps; theta-ja 75C/W; junction -65C..150C; ambient -65C..150C; esd-contact 30kV; standoff standoff }
+    source {
+        maker "Littelfuse"; datasheet "https://www.marubun.co.jp/wp-content/uploads/a7ijkd000000xd41/a7ijkd000000xdxs.pdf"
+    }
+    footprint "DO-214AB" {
+        dual 2 pitch 1mm span 6.6mm pad 2.4mm x 3.3mm rect
+        pin1 -5mm 0mm
+    }
+    body 6.855mm x 5.905mm x 2.62mm color "#202020"
+}

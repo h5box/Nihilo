@@ -1,0 +1,15 @@
+# Texas Instruments, SBOS642C, revision C, JANUARY 2020
+part,what,pin,low,high,page
+Opa188,absolute,OUT1,,,-
+Opa188,operating,VEE,-18V,0V,4
+Opa188,absolute,IN1P,,,-
+Opa188,over-supply,IN1P,,0.5V,4
+Opa188,absolute,IN1N,,,-
+Opa188,over-supply,IN1N,,0.5V,4
+Opa188,absolute,VCC,,40V,4
+Opa188,operating,VCC,2V,36V,4
+Opa188,theta-ja,,,158.8C/W,4
+Opa188,junction,,,150C,4
+Opa188,ambient,,-40C,125C,4
+Opa188,esd-hbm,,,1500V,4
+Opa188,watts,,,,-

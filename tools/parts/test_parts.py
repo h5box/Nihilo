@@ -361,6 +361,34 @@ class Tables(unittest.TestCase):
         found, _ = case.footprint(Drawn(), ["1", "3", "4"], "1")
         self.assertEqual([line.endswith("no-paste") for line in found if line.startswith("pad 4")], [True] + 16 * [False])
 
+    def test_a_pin_has_the_name_that_its_model_knows(self):
+        """Documents write an enable that is active low with a bar, `nOE`; the C calls it OE, whatever level it wants."""
+        plain = written(os.path.join(EXAMPLES, "logic/BUF4"))["package.nhl"]
+        with Changed("logic/BUF4") as home:
+            for file in ("pins.csv", "limits.csv", "values.csv"):
+                path = os.path.join(home, file)
+                with open(path, encoding="utf-8") as one:
+                    text = re.sub(r"\b([1-4])OE\b", r"\1nOE", one.read())
+                with open(path, "w", encoding="utf-8") as one:
+                    one.write(text)
+            self.assertEqual(written(home)["package.nhl"], plain)
+        p = Product(Sheet(os.path.join(EXAMPLES, "logic/BUF4")), Sheet(os.path.join(EXAMPLES, "logic/BUF4")).numbers[0])
+        p.known = ("TXD", "RE", "OUT")
+        self.assertEqual([p.named(name) for name in ("TxD", "nRE", "VOUT", "nFAULT")], ["TXD", "RE", "OUT", "nFAULT"])
+
+    def test_what_breaks_down_takes_nothing_while_it_is_saturated(self):
+        """The diode for the breakdown lies across the junction of the collector: its share has to be small beside that of the transistor."""
+        for volts in ("1.2V", "1.35V"):
+            with self.subTest(volts), Changed("bipolar/BIP45", "values.csv", "base_voltage,-,-,1.2V,ic=500mA", "base_voltage,-,%s,-,ic=100mA" % volts) as home:
+                text = written(home)["package.nhl"]
+                own, breaks = (float(number(re.search(words, text).group(1))) for words in (r" q1 .* is (\S+) bf", r"diode breaks1 .* is (\S+) bv"))
+                self.assertLess(breaks, 0.11 * own)
+
+    def test_an_output_without_a_load_says_nothing_about_a_load(self):
+        text = written(os.path.join(EXAMPLES, "op-amp/AMP36"))["package.nhl"]
+        with Changed("op-amp/AMP36", "values.csv", "all,swing_low", "all,swing_low,-,1mV,2mV,rl=open,3\nall,swing_low") as home:
+            self.assertEqual(written(home)["package.nhl"], text)
+
     def test_the_legs_of_a_shell_have_no_say_where_the_middle_is(self):
         text = written(os.path.join(EXAMPLES, "connector/SHELL4"))["package.nhl"]
         for pad in ("pad 1 rect 0.6mm x 1.5mm at -1.5mm 0mm", "pad 4 rect 0.6mm x 1.5mm at 1.5mm 0mm", "hole 0.8mm at 0mm -3mm"):

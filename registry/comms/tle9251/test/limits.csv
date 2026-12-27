@@ -1,0 +1,21 @@
+# Infineon Technologies AG, revision 1.0, 2017-08-09
+part,what,pin,low,high,page
+Tle9251,absolute,TXD,-0.3V,6.0V,18
+Tle9251,over-supply,TXD,,0.3V,18
+Tle9251,operating,VCC,4.5V,5.5V,19
+Tle9251,absolute,VCC,-0.3V,6.0V,18
+Tle9251,max,RXD,,1mA,21
+Tle9251,absolute,RXD,-0.3V,6.0V,18
+Tle9251,over-supply,RXD,,0.3V,18
+Tle9251,operating,VIO,3.0V,5.5V,19
+Tle9251,absolute,VIO,-0.3V,6.0V,18
+Tle9251,absolute,CANL,-40V,40V,18
+Tle9251,absolute,CANH,-40V,40V,18
+Tle9251,over-supply,CANH,,40V,18
+Tle9251,absolute,STB,-0.3V,6.0V,18
+Tle9251,over-supply,STB,,0.3V,18
+Tle9251,watts,,,,-
+Tle9251,theta-ja,,,120C/W,19
+Tle9251,junction,,-40C,150C,19
+Tle9251,esd-hbm,,,2kV,18
+Tle9251,esd-bus,,,11kV,26

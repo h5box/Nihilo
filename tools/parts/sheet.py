@@ -60,9 +60,11 @@ class Line:
 
 
 def scale(unit):
-    """To the unit without prefix; millimetres stay millimetres, and nC is a charge, not a temperature."""
+    """To the unit without prefix; millimetres stay millimetres, inches become some, and nC is a charge, not a temperature."""
     if unit in ("mm", ""):
         return 1.0
+    if unit == "in":
+        return 25.4
     if unit in ("pC", "nC", "uC"):
         return PREFIX[unit[0]]
     size = 1.0
@@ -181,6 +183,8 @@ class Product:
         self.who = {"all", "", self.number} | ({self.number + ":" + kind, "all:" + kind} if kind else set())
         # The names of the pins as the document has them.
         self.raw = {}
+        # Names that the C of a model wants for pins which the document spells another way.
+        self.known = ()
         # What one chooses with this order number; whoever asks for it takes it out of `unused`.
         self.differs = dict(pair.split("=", 1) for pair in row.get("differs", "-").split() if "=" in pair)
         if "?" in row.get("differs", "-") or self.case_name == "?":
@@ -255,12 +259,19 @@ class Product:
         text = self.limit(what)[1]
         return None if text is None else number(text)
 
-    def pins(self):
-        """(name, kind, pads) in the order of the pads; one line for all pads of a name."""
+    def named(self, name):
+        """The name of a pin as the language takes it, and as the model has it: `nOE` is its OE, `TxD` its TXD, `VOUT` its OUT."""
+        name = spelled(name)
+        tries = [name, name.upper(), re.sub("^([0-9]*)n(?=[A-Z])", r"\1", name), "OUT" if name == "VOUT" else name]
+        return next((one for one in tries if one in self.known), name)
+
+    def pins(self, known=()):
+        """(name, kind, pads) in the order of the pads; one line for all pads of a name. `known`: names that the model wants."""
+        self.known = known
         out = {}
         for row in self.of("pins"):
             name, kind, pad = (self.told(row[c], "pins") or "NC" for c in ("name", "kind", "pad"))
-            self.raw[spelled(name)], name = name, spelled(name)
+            self.raw[self.named(name)], name = name, self.named(name)
             key = name if kind != "no-connect" else name + "@" + pad
             out.setdefault(key, (name, kind, []))[2].append(pad)
         if not out:

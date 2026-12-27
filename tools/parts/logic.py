@@ -5,6 +5,7 @@ from package import Part, call, derived_watts, stocked, words
 from sheet import Missing, Product, number, plain, si, split
 
 GROUP = "logic"
+NAMES = tuple(gate + "OE" for gate in ("", "1", "2", "3", "4", "5", "6", "7", "8"))
 TITLE = "Gate"
 TRUTH = {"buffer": lambda bits: bits[0], "inverter": lambda bits: not bits[0], "and": all, "nand": lambda bits: not all(bits), "or": any,
          "nor": lambda bits: not any(bits), "xor": lambda bits: sum(bits) % 2 == 1, "xnor": lambda bits: sum(bits) % 2 == 0}
@@ -69,7 +70,7 @@ def at(line, volts):
 
 def build(sheet, row):
     p = Product(sheet, row)
-    pins = p.pins()
+    pins = p.pins(NAMES)
     function = p.text("function")
     if function not in TRUTH:
         raise Missing("a model for the function " + str(function))
