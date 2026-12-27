@@ -59,7 +59,7 @@ static unsigned raw_angle(nh_part *p, as5600 *a, bool noisy) {
     /* A steady turn is behind by half of what a step takes to settle: an estimate. */
     double turns = magnet_seen(p, &a->magnet, SETTLES[filter] / 2 + sleeps(p, a), LIMIT);
     if (noisy)
-        turns += NOISE[filter] / 360 * magnet_noise(&a->magnet);
+        turns += NOISE[filter] / 360 * magnet_noise(p, &a->magnet);
     return magnet_code(nh_level(p, PIN_DIR) ? turns : -turns, 12);
 }
 

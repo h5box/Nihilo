@@ -36,6 +36,7 @@ part As5047p {
     stimulus field 50 0..150 bench 0..150 "field of the magnet at the chip in mT"
     stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip; each millimetre costs `beside` degrees, too much at 90 degrees and too little at 270"
     stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip; 1: reads too much by all the datasheet allows at 45 and 225 degrees of its magnet, too little at 135 and 315"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet tells; 0: none"
     // Two diodes stand for the regulator: 3.4 V from 5 V, and nothing at work when both are tied.
     model {
         diode reg1 VDD middle is 3e-18A rs 5ohm
@@ -92,6 +93,7 @@ part Mt6701 {
     stimulus field 50 0..150 bench 0..150 "field of the magnet at the chip in mT"
     stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip; each millimetre costs `beside` degrees, too much at 90 degrees and too little at 270"
     stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip; 1: reads too much by all the datasheet allows at 45 and 225 degrees of its magnet, too little at 135 and 315"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet tells; 0: none"
     model {
         supply level OUT GND volts 0V ohms 15ohm
         resistor draw VDD GND ohms 330ohm
@@ -139,6 +141,7 @@ part Mt6701qt {
     stimulus field 50 0..150 bench 0..150 "field of the magnet at the chip in mT"
     stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip; each millimetre costs `beside` degrees, too much at 90 degrees and too little at 270"
     stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip; 1: reads too much by all the datasheet allows at 45 and 225 degrees of its magnet, too little at 135 and 315"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet tells; 0: none"
     model {
         supply level OUT GND volts 0V ohms 15ohm
         resistor draw VDD GND ohms 330ohm
@@ -207,6 +210,7 @@ part Mt6816 {
     stimulus field 100 0..1200 bench 0..1200 "field of the magnet at the chip in mT"
     stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip; each millimetre costs `beside` degrees, too much at 90 degrees and too little at 270"
     stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip; 1: reads too much by all the datasheet allows at 45 and 225 degrees of its magnet, too little at 135 and 315"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet tells; 0: none"
     model { resistor draw VDD GND ohms 330ohm }
     behavior "mt6816.c" { symbol mt6816_model; supply VDD on 2.9V off 2.8V }
     rating { junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
@@ -252,6 +256,7 @@ part As5600 {
     stimulus field 60 0..150 bench 0..150 "field of the magnet at the chip in mT"
     stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip; each millimetre costs `beside` degrees, too much at 90 degrees and too little at 270"
     stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip; 1: reads too much by all the datasheet allows at 45 and 225 degrees of its magnet, too little at 135 and 315"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet tells; 0: none"
     // Two diodes stand for the regulator: 3.4 V from 5 V, and nothing at work when both are tied.
     model {
         diode reg1 VDD5V middle is 3e-18A rs 5ohm
@@ -314,6 +319,7 @@ part Mt6835 {
     stimulus field 100 0..1000 bench 0..1000 "field of the magnet at the chip in mT"
     stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip; each millimetre costs `beside` degrees, too much at 90 degrees and too little at 270"
     stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip; 1: reads too much by all the datasheet allows at 45 and 225 degrees of its magnet, too little at 135 and 315"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet tells; 0: none"
     model { resistor draw VDD VSS ohms 227ohm }
     behavior "mt6835.c" { symbol mt6835_model; supply VDD on 2.9V off 2.8V }
     rating { ambient -40C..125C; esd-hbm 8kV }
@@ -369,6 +375,7 @@ part Kth7812 {
     stimulus field 60 0..200 bench 0..200 "field of the magnet at the chip in mT"
     stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip; each millimetre costs `beside` degrees, too much at 90 degrees and too little at 270"
     stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip; 1: reads too much by all the datasheet allows at 45 and 225 degrees of its magnet, too little at 135 and 315"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet tells; 0: none"
     model { resistor draw VDD GND ohms 284ohm }                 // 11.6 mA at 3.3 V
     behavior "kth7812.c" { symbol kth7812_model; supply VDD on 2.9V off 2.8V }
     rating { ambient -40C..125C; esd-hbm 5kV }

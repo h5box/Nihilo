@@ -173,7 +173,7 @@ static void select_chip(nh_part *p, kth7812 *m, bool high) {
     if (m->reply)
         m->out = (uint16_t)(m->own[m->reply - 1] << 8);
     else
-        m->out = (uint16_t)magnet_code(seen(p, m) + NOISE * magnet_noise(&m->magnet), 16);
+        m->out = (uint16_t)magnet_code(seen(p, m) + NOISE * magnet_noise(p, &m->magnet), 16);
     m->reply = 0;
 }
 

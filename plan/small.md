@@ -95,8 +95,8 @@ numbers in a text and for nothing else, not for moments, not for promises, and t
 the hand warmer prints a step as 4 mV.)
 
 **Moments.** Where in the beat of the firmware a wire is cut or a stop is pressed is chance in life, and a machine that runs into something hangs on it. So where a scenario
-differs, it is played at four moments: all its events later by 0, 262.5, 525 and 787.5 us, together the 1 ms by which a line may come earlier or later anyway: each a quarter further in a beat of 1 ms, and in one of 50 us
-as well. The full run and
+differs, it is played at four moments: all its events later by 0, 187.5, 562.5 and 625 us, within the 1 ms by which a line may come earlier or later anyway: each in another part of a beat of 1 ms, and of one of 50, 100
+and 250 us as well. The full run and
 the small one are both played at each. What the small runs have told lies within what the full ones have, and one step beyond at either end; each promise is judged alike at
 the same moment. A promise about which the full runs do not agree among themselves is listed as such, neither kept nor broken. Noise may be put on a converter only as large
 as its datasheet says, and hangs on which conversion since the reset it is, in which converter of which chip, not on the time: else a start 27 us earlier makes other noise from beginning to end.
@@ -114,7 +114,7 @@ firmware answers it takes as many beats as in one of the four full runs. Before 
 That does not make the band wider, but it forgives a shift that was not forgiven before. Whether it forgives too much, two more spoilt forms of `joint24` have to show, and both have to be
 refused: a motor that begins two beats too late, and a coil with a tenth less inductance.
 
-**What the full run makes of itself.** A third change, and the last one, on 27 December: the simulation had put four more full runs, all events 131, 394, 656 and 919 us later, in the place
+**What the full run makes of itself.** A third change, and the last one, on 27 December: the simulation had put four more full runs, all events some hundred microseconds later, in the place
 of the small form, and the comparison refused each of them as well. As soon as the motor turns, 0.6 of a step of noise goes through the control into the current, and two draws of
 noise cannot be held against each other reading by reading. So for a board with a bridge:
 
@@ -142,6 +142,29 @@ for the control of the joint brings its reading back to what it should be, and t
 
 **Which full run.** The judge of a bridge is the run that computes each pulse (`sim --exact`). The full run that takes the mean of the pulses had a mistake of its own, which the small form
 brought to light: at a new width of the pulses the volt-seconds of the first half period were missing, 23 steps of the current. It is repaired; the three are within three steps of each other.
+
+**The moments once more, and a noise that had stayed on,** 27 December, after a joint whose shaft stands still had been refused for the position it sends. No factor and no step
+was touched; three mistakes were repaired:
+
+- The noise of the encoder was no stimulus, so that "with the noise off" it was still on: a step of its 14 bits is 26 of the position in a frame. Full against full was refused in a third
+  of the cases. Now it is one, and a shaft at rest is told as one number in every run.
+- The firmware of `joint24` computes its speed in every fifth period of 50 us, and it begins to turn in one of five ways, by where in these 250 us it is told to. The four moments lay at 0, 12.5,
+  25 and 37.5 us of them, and showed one way: that is why a fifth full run lay beyond the four so often. The moments are now spread over 50, 100 and 250 us and 1 ms, the measuring ones between them.
+- Neighbouring bytes of a frame that differ were taken for one number even where they are a position and a speed, and the sign of the second then hid how far off the first was. More than
+  four bytes are now held word by word. That refuses more.
+
+**The supply in a frame: red, loosened, taken back, and an old rule that had been left out,** 27 December. After these repairs `silence` of `joint24` was still red, the form that is not
+spoilt, with the noise off, at each of the four moments: in its first frame the supply is 2398 in the full run and 2400 in the small form, 23.98 and 24.00 V. A step of the converter is 1.3 of these units,
+and a frame may differ by 1.
+
+- What was measured, 0.137 s after the start: the pin is at 1.527568 V in the full run with coarse tolerances, at 1.527588 V in the one with fine tolerances and at 1.527588 V in the small form. An edge
+  of the converter lies between, less than 1 uV below the first at its nearest. The full run with fine tolerances says 2400 as well. The coarse one had not followed a step of 0.28 mV of the supply, within what
+  it is allowed. So the small form is not off.
+- What was done first, and was wrong: in c59dbce2f a frame was allowed to go as far as a step of the converter takes it. That is a wider rule, made after a look at what was red, and is what this document
+  says is not done. It has been taken back; a frame may differ by 1, as before.
+- What was left out: "of the full runs with coarse and with fine tolerances it is enough to be the same as one" was written down on 26 December, and with the noise off no run with fine tolerances was
+  played. Now the first of the four moments is played so as well. It counts before the first pulse alone, at all four moments, as with the noise on; what is counted behind the first pulse is untouched.
+- With that the form that is not spoilt passes, and the seven that are spoilt are refused. A test spoils this frame by 2 more, 2402, and that is refused.
 
 "Twice" and "one step" were written down before anybody had seen a run without noise. If one of the seven spoilt forms gets through, this comparison is void and the small form of
 `joint24` counts as not proven. It is not changed once more: what is red then is told as red.

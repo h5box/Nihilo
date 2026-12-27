@@ -32,9 +32,11 @@ pub const TICK: f64 = 1e-3;
 /// Seconds between two looks at the displays. A picture may come one look earlier or later.
 pub const LOOK: f64 = 0.02;
 /// Seconds by which all that a scenario does comes later in its other runs. On the bench it is chance in which part of a turn of the
-/// firmware a key is pressed or a wire is cut, and 1 ms is what [`LATE`] calls the same moment: these divide it by four, and a control
-/// that turns every 50 or 100 us as well, which 250 us would not.
-const LATER: [f64; 3] = [262.5e-6, 525e-6, 787.5e-6];
+/// firmware a key is pressed or a wire is cut, and 1 ms is what [`LATE`] calls the same moment. With 0 these divide a period of 50 us and
+/// one of 250 us by four, and lie in each part of one of 100 us and of 1 ms: a control turns with the first, and with the second a slower
+/// one in every fifth of its turns. Times that all lie on the same phase of a period are one time, and four runs that show the same say
+/// nothing of how far a fifth lies from them.
+const LATER: [f64; 3] = [187.5e-6, 562.5e-6, 625e-6];
 /// By so many edges a net may differ: the last pulse may lie at both sides of the end.
 const EDGES: u64 = 2;
 /// Amperes that nobody misses: what a board takes that sleeps.
@@ -536,7 +538,8 @@ fn frame(text: &str) -> Option<(&str, Vec<u8>)> {
 
 /// Whether two frames say the same but for numbers that hang on what a converter has read. A program sends them as bytes, and which are
 /// numbers nobody says: what differs without a gap is taken for one, its lowest byte first, however many bits its sign has. It has to
-/// lie where it lies in the full runs, and one step more.
+/// lie where it lies in the full runs, and one step more. Of more than four bytes it is several, and their words are held one by one: as
+/// one number the last of them would hide the others, or its sign would be all that counts.
 fn frames_agree(full: &str, small: &str, others: &[&str]) -> bool {
     let (Some((head, a)), Some((other, b))) = (frame(full), frame(small)) else { return false };
     if head != other || a.len() != b.len() {
@@ -545,20 +548,27 @@ fn frames_agree(full: &str, small: &str, others: &[&str]) -> bool {
     let like = |text: &&str| frame(text).filter(|(h, o)| *h == head && o.len() == a.len()).map(|(_, o)| o);
     let others: Vec<Vec<u8>> = others.iter().filter_map(like).collect();
     let differs = |i: usize| a[i] != b[i] || others.iter().any(|o| o[i] != a[i]);
+    let lies = |field: std::ops::Range<usize>| {
+        let of = |x: &[u8]| x[field.clone()].iter().rev().fold(0u64, |n, b| n << 8 | u64::from(*b));
+        // How far it is above that of `full`, over the end and round.
+        let spare = 64 - 8 * field.len() as u32;
+        let above = |x: &[u8]| (of(x).wrapping_sub(of(&a)) << spare) as i64 >> spare;
+        let (low, high) = others.iter().map(|o| above(o)).fold((0, 0), |(low, high), v| (low.min(v), high.max(v)));
+        (low.saturating_sub(1)..=high.saturating_add(1)).contains(&above(&b))
+    };
     let mut i = 0;
     while i < a.len() {
-        let long = (i..a.len().min(i + 8)).take_while(|&j| differs(j)).count();
-        if long > 0 {
-            let of = |x: &[u8]| x[i..i + long].iter().rev().fold(0u64, |n, b| n << 8 | u64::from(*b));
-            // How far it is above that of `full`, over the end and round.
-            let spare = 64 - 8 * long as u32;
-            let above = |x: &[u8]| (of(x).wrapping_sub(of(&a)) << spare) as i64 >> spare;
-            let (low, high) = others.iter().map(|o| above(o)).fold((0, 0), |(low, high), v| (low.min(v), high.max(v)));
-            if above(&b) < low.saturating_sub(1) || above(&b) > high.saturating_add(1) {
-                return false;
-            }
+        let long = (i..a.len()).take_while(|&j| differs(j)).count();
+        let end = i + long;
+        let alike = match long {
+            0 => true,
+            1..=4 => lies(i..end),
+            _ => (i..end).step_by(2).all(|from| lies(from..end.min(from + 2))),
+        };
+        if !alike {
+            return false;
         }
-        i += long.max(1);
+        i = end.max(i + 1);
     }
     true
 }
@@ -796,6 +806,19 @@ mod tests {
         assert!(frames_agree("181##11F00", "181##12200", &["181##12100"]));
         assert!(!frames_agree("181##11F00", "181##11D00", &["181##12100"]));
         assert!(!frames_agree("181##11F00", "181##12200", &["182##12100"]));
+    }
+
+    /// Four bytes of a position and two of a speed that go through zero together. The sign of the speed is no part of the position, and does
+    /// not hide how far off that is, nor how far off it is itself.
+    #[test]
+    fn numbers_beside_each_other_in_a_frame() {
+        let (full, others) = ("181##1E9FFFFFFFDFF", ["181##10B0000000000", "181##10D0000000100", "181##1170000000100"]);
+        assert!(frames_agree(full, "181##1E9FFFFFF0000", &others));
+        assert!(frames_agree(full, "181##10B000000FDFF", &others));
+        assert!(!frames_agree(full, "181##1E6FFFFFFFDFF", &others), "26 below, where the lowest is 23 below");
+        assert!(!frames_agree(full, "181##1E9FFFFFFFBFF", &others));
+        assert!(!frames_agree(full, "181##1590000000000", &others));
+        assert!(!frames_agree(full, "181##1170000000300", &others));
     }
 
     const PIN: PinRef = PinRef { part: 0, pin: 0 };

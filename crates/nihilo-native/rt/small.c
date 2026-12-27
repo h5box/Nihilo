@@ -2493,8 +2493,13 @@ double nh_circuit_amps(const nh_circuit *c, nh_time t, int param) {
         return 0;
     int element = nh_design.param_element[param];
     const nh_element_def *e = &nh_design.element[element];
-    if (e->cluster < 0)
-        return 0;
+    if (e->cluster < 0) {
+        double p[PARAMS] = {0};
+        for (int i = e->param; i < nh_design.params && nh_design.param_element[i] == element; i++)
+            p[i - e->param] = param_at(c, i, t);
+        nh_about how = {.warmer = ramp_at(&c->ambient, t) - 25};
+        return nh_flow_in_ground((nh_element_kind)e->kind, p, &how);
+    }
     double v[TERMINALS] = {0};
     for (int i = 0; i < TERMINALS; i++)
         v[i] = e->at[i] ? value_at(c, e->cluster, e->at[i], t) : 0;

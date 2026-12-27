@@ -814,6 +814,96 @@ static inline double nh_look(double was, double to) {
     return was * to < 0 ? 0 : to;
 }
 
+/* Numbers of a matrix that are not 0, row by row: those of row i begin at `from[i]`, each stands in column `at`. */
+typedef struct nh_sparse {
+    const int *from, *at;
+    const double *a, *b; /* what is straight, and what bends; or NULL */
+} nh_sparse;
+/* What `nh_answer` needs of a cluster that is solved: the factors of its matrix, and for each supply what a volt there
+ * pushes into each node, what a volt at each node and at each other supply draws from there, and what one at itself
+ * draws at once. */
+typedef struct nh_answers {
+    int nodes, rails;
+    nh_sparse below, above, push, draw, direct;
+    const double *own, *pivot;
+} nh_answers;
+/* What the solver of a cluster with few supplies writes out: how the current drawn from each supply answers its voltage
+ * at once, at the end of the step when the nodes have followed, and how it answers that of each other supply. */
+static inline void nh_answer(const nh_step *s, const nh_answers *a) {
+    int n = a->nodes, rails = a->rails;
+    double h[n], given[n];
+    for (int r = 0; r < rails; r++) {
+        for (int i = 0; i < n; i++)
+            given[i] = 0;
+        for (int e = a->push.from[r]; e < a->push.from[r + 1]; e++)
+            given[a->push.at[e]] = a->push.a[e];
+        for (int i = 0; i < n; i++) {
+            h[i] = given[i] + s->leads[i * rails + r];
+            for (int e = a->below.from[i]; e < a->below.from[i + 1]; e++)
+                h[i] -= a->below.a[e] * h[a->below.at[e]];
+        }
+        for (int p = n - 1; p >= 0; p--) {
+            for (int e = a->above.from[p]; e < a->above.from[p + 1]; e++)
+                h[p] -= a->above.a[e] * h[a->above.at[e]];
+            h[p] *= a->pivot[p];
+        }
+        double once = a->own[r];
+        for (int i = 0; i < n; i++)
+            once += s->leads[i * rails + r];
+        s->at_once[r] = once;
+        for (int i = 0, e = a->draw.from[r]; i < n; i++) {
+            bool drawn = e < a->draw.from[r + 1] && a->draw.at[e] == i;
+            double known = drawn ? a->draw.a[e] + a->draw.b[e] : 0;
+            e += drawn;
+            once += (known - s->leads[i * rails + r]) * h[i];
+        }
+        s->after[r] = once;
+        if (!s->mutual)
+            continue;
+        /* This one is the other of each of them. */
+        for (int o = 0; o < rails; o++) {
+            if (o == r)
+                continue;
+            double less = 0;
+            for (int e = a->direct.from[o]; e < a->direct.from[o + 1]; e++)
+                if (a->direct.at[e] == r)
+                    less = less - a->direct.a[e] - a->direct.b[e];
+            for (int i = 0, e = a->draw.from[o]; i < n; i++) {
+                bool drawn = e < a->draw.from[o + 1] && a->draw.at[e] == i;
+                double lead = s->leads[i * rails + o];
+                if (drawn)
+                    lead = lead - a->draw.a[e] - a->draw.b[e];
+                e += drawn;
+                if (lead != 0)
+                    less += lead * h[i];
+            }
+            s->mutual[o * rails + r] = less;
+        }
+    }
+}
+
+/* Takes the matrix m of n nodes, row by row, apart, and solves it for `known`. What is left of m: above the diagonal
+ * the rows as they were taken from those below, and below it how often. */
+static inline void nh_take_apart(int n, double *m, double *pivot, double *known, double *volts) {
+    for (int p = 0; p < n; p++) {
+        const double *row = m + p * n;
+        pivot[p] = 1 / row[p];
+        for (int i = p + 1; i < n; i++) {
+            double *other = m + i * n, share = other[p] * pivot[p];
+            other[p] = share;
+            for (int j = p + 1; j < n; j++)
+                other[j] -= share * row[j];
+            known[i] -= share * known[p];
+        }
+    }
+    for (int p = n - 1; p >= 0; p--) {
+        double left = known[p];
+        for (int j = p + 1; j < n; j++)
+            left -= m[p * n + j] * volts[j];
+        volts[p] = left * pivot[p];
+    }
+}
+
 /* ----------------------------------------------------------------- tables */
 
 typedef enum {

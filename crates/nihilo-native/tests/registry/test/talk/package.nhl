@@ -438,6 +438,17 @@ part Motor {
     behavior "talk.c" { symbol motor }
 }
 
+part Push {
+    class harness
+    brief "Pushes a current through whatever lies between its ends"
+    stimulus look 0 0..1000 "says how much"
+    pin 1 GND ground
+    pin 2 P passive
+    pin 3 N passive
+    model { supply e P N volts 2V ohms 4ohm; resistor r P N ohms 10ohm; inductor l P N henries 1H dcr 100ohm; diode d P N is 1e-12 }
+    behavior "talk.c" { symbol push }
+}
+
 part Link {
     class harness
     brief "A wire that comes off"

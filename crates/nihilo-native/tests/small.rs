@@ -672,8 +672,8 @@ fn a_bridge_begins_and_stops() {
     }
 }
 
-/// The runs without noise in full and in the small form, and those in full that measure.
-fn quiet_runs(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> (Vec<(SimReport, SimReport)>, Vec<SimReport>) {
+/// The runs without noise in full and in the small form, those in full that measure, and the first one in full with fine tolerances.
+fn quiet_runs(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> (Vec<(SimReport, SimReport)>, Vec<SimReport>, SimReport) {
     let sc = small::quiet(d, sc);
     std::thread::scope(|s| {
         let moments: Vec<Scenario> = [sc.clone()].into_iter().chain(small::later(&sc)).collect();
@@ -689,8 +689,9 @@ fn quiet_runs(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> (Vec<(Si
             })
             .collect();
         let measure: Vec<_> = small::measuring(&sc).into_iter().map(|sc| s.spawn(move || play(full, d, &sc))).collect();
+        let fine = s.spawn(|| play_with(full, d, &sc, Fidelity::Fine));
         let runs = pairs.into_iter().map(|[a, b]| (a.join().unwrap(), b.join().unwrap())).collect();
-        (runs, measure.into_iter().map(|r| r.join().unwrap()).collect())
+        (runs, measure.into_iter().map(|r| r.join().unwrap()).collect(), fine.join().unwrap())
     })
 }
 
@@ -721,6 +722,27 @@ fn noise_is_the_same(loud: [&SimReport; 2], quiet: [&SimReport; 2]) {
     }
 }
 
+/// With the noise switched off a shaft that stands still is told as one number, whenever it is asked. The noise of the encoder itself was no
+/// stimulus and stayed on: a step of its 14 bits is 26 steps of the position that the joint sends.
+#[test]
+fn without_noise_a_shaft_at_rest_stands_still() {
+    let p = fake::copied("../../examples/joint24");
+    let d = fake::compile(&p);
+    let full = nihilo_native::build(&p, &d).unwrap();
+    let sc = small::quiet(&d, &Scenario { duration: 0.17, expects: Vec::new(), ..fake::scenario(&d, "silence").clone() });
+    let told = |sc: &Scenario| -> Vec<String> {
+        let r = play(&full, &d, sc);
+        let lines = r.nodes[0].consoles.values().flat_map(|text| text.lines());
+        // Four bytes of the position and two of the speed; behind them come volts.
+        lines.filter(|l| l.starts_with("181##")).map(|l| l[10..22].to_string()).collect()
+    };
+    let first = told(&sc);
+    assert_eq!(first, ["0".repeat(12)]);
+    for sc in small::later(&sc).iter().chain(&small::measuring(&sc)) {
+        assert_eq!(told(sc), first);
+    }
+}
+
 /// A joint of an arm: three half bridges, their driver, a motor on a bench and the loop of the firmware that reads its currents. In
 /// `wakes` the plug closes: a wire that rings with some picofarads behind a diode leaves -2 V there, and by how much the slow start of
 /// the supply begins with that decides when the controller does. `silence` begins to turn: a step of 1 us in the first pulses was 12 %
@@ -746,10 +768,10 @@ fn a_joint_turns_as_in_full() {
                     (first.map(|r| r.join().unwrap()), later.into_iter().map(done).collect::<Vec<_>>())
                 });
                 let ([whole, fine, small], later) = &runs;
-                let (quiet, measure) = quiet_runs(full, form, d, sc);
+                let (quiet, measure, hushed) = quiet_runs(full, form, d, sc);
                 noise_is_the_same([whole, small], [&quiet[0].0, &quiet[0].1]);
                 // As `nihilo small` judges it.
-                let judged = |small| {
+                let judged_by = |small, quiet: &[(SimReport, SimReport)]| {
                     small::judged(
                         d,
                         &Runs {
@@ -758,10 +780,11 @@ fn a_joint_turns_as_in_full() {
                             fine: Some(fine),
                             later,
                             beside: &[],
-                            quiet: Some(Quiet { runs: &quiet, measure: &measure }),
+                            quiet: Some(Quiet { runs: quiet, measure: &measure, fine: Some(&hushed) }),
                         },
                     )
                 };
+                let judged = |small| judged_by(small, &quiet);
                 let a = judged(small);
                 assert_eq!(a.wrong, Vec::<String>::new(), "{name}");
                 let mut weak = small.clone();
@@ -770,6 +793,27 @@ fn a_joint_turns_as_in_full() {
                 let wrong = judged(&weak).wrong;
                 assert_eq!(wrong.iter().any(|w| w.contains("TORQUE")), shown > 0.0, "{name}: {wrong:?}");
                 assert_eq!(shown > 1.0, name == "silence", "{shown}");
+                // The supply in its first frame, in 10 mV: 23.98 V in full with coarse tolerances, 24.00 V with fine ones and in the small form,
+                // which lie 0.02 mV apart at the pin and at both sides of an edge of the converter. 24.02 V is neither.
+                if name == "silence" {
+                    let volts = |r: &SimReport| {
+                        let said = r.nodes[0].consoles["hub"].lines().find(|l| l.starts_with("181##10")).unwrap().to_string();
+                        u32::from_str_radix(&format!("{}{}", &said[28..30], &said[26..28]), 16).unwrap()
+                    };
+                    println!(
+                        "{} in full, {} with fine tolerances, {} in the small form",
+                        volts(&quiet[0].0),
+                        volts(&hushed),
+                        volts(&quiet[0].1)
+                    );
+                    assert!(volts(&quiet[0].1).abs_diff(volts(&hushed)) <= 1);
+                    let mut off = quiet.clone();
+                    let text = off[0].1.nodes[0].consoles.get_mut("hub").unwrap();
+                    *text = text.replacen("6009", "6209", 1);
+                    assert_eq!(volts(&off[0].1), 2402);
+                    let wrong = judged_by(small, &off).wrong;
+                    assert!(wrong.iter().any(|w| w.contains("hub reads")), "{wrong:?}");
+                }
             });
         }
         s.spawn(|| drains_as_in_full(&d, &full, &form));
@@ -1018,13 +1062,14 @@ fn spoilt_joints_are_refused() {
         let moments = |sc: &Scenario| -> Vec<Scenario> { [sc.clone()].into_iter().chain(small::later(sc)).collect() };
         let hushed = small::quiet(&d, sc);
         let as_played = || moments(sc).into_iter().chain(moments(&hushed));
-        let mut jobs: Vec<(&Image, &Design, Scenario)> = Vec::new();
-        as_played().chain(small::measuring(&hushed)).for_each(|sc| jobs.push((&full, &d, sc)));
+        let mut jobs: Vec<(&Image, &Design, Scenario, Fidelity)> = Vec::new();
+        as_played().chain(small::measuring(&hushed)).for_each(|sc| jobs.push((&full, &d, sc, Fidelity::Fast)));
+        jobs.push((&full, &d, hushed.clone(), Fidelity::Fine));
         for s in &spoilt {
             for mut sc in as_played() {
                 let last = sc.steps.iter().map(|s| s.at).fold(0.0, f64::max);
                 sc.steps.iter_mut().filter(|s| s.at == last).for_each(|step| step.at += s.late);
-                jobs.push((&s.form, &s.d, sc));
+                jobs.push((&s.form, &s.d, sc, Fidelity::Fast));
             }
         }
         // Each thread takes the next one.
@@ -1034,8 +1079,8 @@ fn spoilt_joints_are_refused() {
                 threads.spawn(|| {
                     loop {
                         let i = next.fetch_add(1, Ordering::Relaxed);
-                        let Some((image, d, sc)) = jobs.get(i) else { return };
-                        let r = play(image, d, sc);
+                        let Some((image, d, sc, fidelity)) = jobs.get(i) else { return };
+                        let r = play_with(image, d, sc, *fidelity);
                         done.lock().unwrap()[i] = Some(r);
                     }
                 });
@@ -1043,10 +1088,10 @@ fn spoilt_joints_are_refused() {
         });
         let runs: Vec<SimReport> = done.into_inner().unwrap().into_iter().map(Option::unwrap).collect();
         for (i, s) in spoilt.iter().enumerate() {
-            let own = &runs[12 + 8 * i..][..8];
+            let own = &runs[13 + 8 * i..][..8];
             let pairs = |a: &[SimReport], b: &[SimReport]| a.iter().cloned().zip(b.iter().cloned()).collect::<Vec<_>>();
             let (loud, quiet) = (pairs(&runs[1..4], &own[1..4]), pairs(&runs[4..8], &own[4..]));
-            let quiet = Some(Quiet { runs: &quiet, measure: &runs[8..12] });
+            let quiet = Some(Quiet { runs: &quiet, measure: &runs[8..12], fine: Some(&runs[12]) });
             let a = small::judged(&d, &Runs { full: &runs[0], small: &own[0], fine: None, later: &loud, beside: &[], quiet });
             println!("{name}, {}: {:?}\n    {:#?}", s.name, a.measured, a.wrong);
             assert_eq!(a.wrong.iter().any(|w| w.starts_with(why)), s.name != "nothing", "{name}, {}: {:#?}", s.name, a.wrong);
