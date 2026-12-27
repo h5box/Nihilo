@@ -100,6 +100,10 @@ static inline uint32_t cycles_of_ns(uint32_t ns) {
     return (uint32_t)(((uint64_t)ns * PER_US + 999) / 1000);
 }
 
+/* For what runs in every period of a motor: the flash of an AT32M412 waits five cycles, and that of an STM32F405 what
+ * its cache lacks. */
+#define IN_RAM __attribute__((section(".ramcode"), noinline))
+
 /* Cycles since the start, also while the core sleeps; wraps around. */
 uint32_t ticks(void);
 /* Calls the function, which keeps the core from its instructions for longer than a millisecond, with interrupts off,
