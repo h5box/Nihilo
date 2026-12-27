@@ -1,0 +1,9 @@
+- PNP device: all voltages and currents in limits.csv and values.csv are written without minus signs per forms.md rule 9; temperatures retain signs (-55C, 150C).
+- Thermal characteristics (page 1) list three boards: FR-5 1.0x0.75x0.062 in. (225 mW, 556 C/W), Alumina 0.4x0.3x0.024 in. (300 mW, 417 C/W), and heat spreader 450 mm2 2 oz (350 mW, 357 C/W). Used FR-5 (lowest PD, highest RthetaJA, standard PCB); alumina is smaller in area but ceramic with higher dissipation.
+- collector_base (VCBO) is taken from the single Value column (-60 Vdc) in Maximum Ratings (page 1) and placed in most; V(BR)CBO on page 2 is Min -60 Vdc at IC=-10 uAdc, IE=0.
+- Pulse test Note 5 (PW <= 300 us, duty <= 2.0%) applies to hFE at 500 mA, VCE(sat), VBE(sat), and fT. VBE(on) appears only as a curve (Fig. 13, page 5), so base_voltage is -.
+- No ambient operating temperature range is tabulated separately; only TJ, Tstg = -55 to +150 C (page 1) and TA = 25 C test header (page 2).
+- Ordering table (page 6) lists S-prefix automotive (AEC-Q101/PPAP) OPNs and -NC OPNs marked Under Development, added in Rev. 17 (11/18/2026 on page 7; page 1 footer says November, 2026).
+- Page 1 labels the package SOT-23 (TO-236AB) CASE 318 STYLE 6; embedded package drawing 98ASB42226B (pages 8-9) titles it SOT-23-3 (TO-236-3) 2.90x1.30x1.00 1.90P, ISSUE AV, 01 DEC 2026.
+- Package outline prints e = 1.78/1.90/2.04 mm (pin 1 to pin 2); pitch uses 0.95 mm per forms.md rule (also printed as 0.95 PITCH on the mounting footprint, page 8).
+- lead_length uses L (0.30/0.43/0.55 mm, foot length to 0.25 mm gauge plane); L1 = 0.35/0.54/0.69 mm spans from lead tip to body.
