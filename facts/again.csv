@@ -586,15 +586,15 @@ bridge/GBJ2510,source.csv,revision,confirmed
 bridge/GBJ2510,limits.csv,amps,confirmed
 bridge/GBJ2510,limits.csv,junction,confirmed
 bridge/GBJ2510,values.csv,amps_temperature,confirmed
-bridge/MB6S,values.csv,MB6S: reverse,
-bridge/MB6S,values.csv,reverse,
-bridge/MB6S,values.csv,MB4S: reverse,
+bridge/MB6S,values.csv,MB6S: reverse,confirmed
+bridge/MB6S,values.csv,reverse,confirmed
+bridge/MB6S,values.csv,MB4S: reverse,confirmed
 fuse/0154,values.csv,volts_ac,
-fuse/0287,case.csv,span,
-fuse/0287,case.csv,lead_width,
-fuse/0297,values.csv,0297010.WXNV: melting,
-fuse/0297,values.csv,0297020.WXNV: melting,
-fuse/0297,case.csv,span,
+fuse/0287,case.csv,span,confirmed
+fuse/0287,case.csv,lead_width,confirmed
+fuse/0297,values.csv,0297010.WXNV: melting,confirmed
+fuse/0297,values.csv,0297020.WXNV: melting,confirmed
+fuse/0297,case.csv,span,confirmed
 fuse/0437,source.csv,revision,confirmed
 fuse/0437,source.csv,0437002.WR,confirmed
 fuse/0437,source.csv,0437003.WR,confirmed
@@ -602,8 +602,8 @@ fuse/0437,source.csv,0437005.WR,confirmed
 fuse/0437,values.csv,0437002.WR: volts_ac,confirmed
 fuse/0437,values.csv,0437003.WR: volts_ac,confirmed
 fuse/0437,case.csv,lead_width,corrected
-fuse/0466,source.csv,revision,
-fuse/0466,values.csv,0466005.NRHF: melting,
+fuse/0466,source.csv,revision,confirmed
+fuse/0466,values.csv,0466005.NRHF: melting,confirmed
 fuse/SF-1206F,source.csv,SF-1206F500-2,corrected
 fuse/SF-1206F,source.csv,SF-1206F250-2,corrected
 fuse/SF-1206F,source.csv,SF-1206F300-2,corrected
@@ -715,8 +715,8 @@ linear-regulator/XC6220,source.csv,document,confirmed
 linear-regulator/XC6220,source.csv,revision,confirmed
 linear-regulator/XC6220,values.csv,output_capacitor,confirmed
 linear-regulator/XC6220,values.csv,junction_most,confirmed
-bipolar/BC817L,values.csv,collector_base,
-bipolar/BC817L,values.csv,gain,
+bipolar/BC817L,values.csv,collector_base,confirmed
+bipolar/BC817L,values.csv,gain,confirmed
 bipolar/BC847BDW1,source.csv,BC846BDW1T1G,corrected
 bipolar/BC847BDW1,source.csv,BC846BDW1T1G-NC,corrected
 bipolar/BC847BDW1,source.csv,SBC846BDW1T1G,corrected
@@ -738,9 +738,9 @@ connector/10118194,lands.csv,pad M4,confirmed
 connector/BU2032SM,pins.csv,pad 1,
 connector/BU2032SM,pins.csv,pad 2,
 connector/DM3AT,source.csv,revision,
-connector/FTSH-105,source.csv,document,
-connector/FTSH-105,source.csv,revision,
-connector/FTSH-105,case.csv,height,
+connector/FTSH-105,source.csv,document,confirmed
+connector/FTSH-105,source.csv,revision,confirmed
+connector/FTSH-105,case.csv,height,confirmed
 connector/KEYSTONE-1042,pins.csv,pad 1,
 connector/KEYSTONE-1042,pins.csv,pad 2,
 connector/KEYSTONE-3034,source.csv,document,confirmed
