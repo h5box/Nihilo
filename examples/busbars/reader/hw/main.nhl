@@ -41,7 +41,9 @@ device Reader {
     fuse.GND -- GND
     fuse.ILIM -- LIMIT
     LIMIT -- r_limit: Res(10k) -- RTN
-    fuse.DVDT -- c_ramp: Cap(10nF) -- RTN
+    // Sixty modules are 660 uF, most of it behind 400 ohm each. The line rises by 0.25 V/ms, which takes 0.16 A for them. With the 0.9 A that they take
+    // from their 120th millisecond on that is still less than the 1.14 A that any fuse with 10 kohm lets pass.
+    fuse.DVDT -- c_ramp: Cap(470nF) -- RTN
     fuse.OUT -- VLINE
     VLINE -- c_line: Cap(100nF, volts: 50V) -- GND
     line: Plug4
