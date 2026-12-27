@@ -1,0 +1,10 @@
+- `LMR38020SDDAR` is PFM/auto mode with spread spectrum (`light_load=skip`); `FDDAR` (FPWM, no spread spectrum) and `FSDDAR` (FPWM, spread spectrum) are in `source.csv` with `differs=light_load=fixed` (spread spectrum has no `forms.md` item).
+- `SW to PGND` AMR also lists `-5.0 V` to `85.3 V` for `< 10-ns transients` (p. 4).
+- `BOOT to SW` is `-0.3 V` to `5.5 V` (p. 4); no `BOOT to PGND` max is printed, so `absolute` is `-` and `over-supply` is `5.5V` counting from `SW`.
+- `max` for `PG` is `5mA` DC per p. 12 (`Limit the current into the power-good flag pin to less than 5-mA D.C.`; internally limited to ~35 mA enabled, ~65 mA disabled).
+- `VREF` in EC (p. 5) states `FPWM` on both rows (`0.99..1.01 V` at 25 °C, `0.985..1.015 V` over temp); `ambient` `-40C..150C` comes from p. 32 `Op temp` (Section 7.3/EC use `TJ`).
+- `good_rise` is `-` because EC (p. 6) gives `VPG-LOW-DN` (`90/92/94%`) and `VPG-HYS` (`2.2%`) without printing the rising lower-threshold sum; `VPG-HIGH-UP` (`110/112/114%`) is the upper window threshold.
+- `enable_open` is `-` because `EN` must not be left floating (p. 3, p. 11). `RT/SYNC` also cannot be left floating (p. 11), so `frequency` uses the EC line `RT=49.9kohm` (p. 5).
+- `input_capacitor` p. 21 states `4.7 µF` minimum (+ `100 nF` to `220 nF` bypass), with a copy-paste typo naming `LMR36503-Q1`; `output_capacitor` p. 21 notes max ~10x design value or `1000 µF` whichever is smaller.
+- `RθJA` uses standard JEDEC `42.9 °C/W` (p. 5), not TI EVM `29 °C/W`.
+- Pad 9 on `DDA0008B` land pattern (p. 38) is solder-mask defined: copper pad is `(2.95) × (4.9)` mm (`land_below_across`/`land_below_along`), while `(2.71) × (3.4)` mm is the solder mask opening.

@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Rubycon,,,,,1
+title,CHIP ALUMINUM ELECTROLYTIC CAPACITORS TZV SERIES,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://datasheet.lcsc.com/datasheet/pdf/7ad4d795c2ea4484992ab96fd5e1bc73.pdf,,,,,-
+sha256,84998065bff2af1a2b92e84cbe2cfde736245eea10f510351656464c3b78e61f,,,,,-
+pages,2,,,,,-
+number,35TZV100M6.3X8,6.3x8,-55C..105C,-,-,2
+number,50TZV100M8X10.5,8x10.5,-55C..105C,-,capacitance=100uF volts=50V esr=0.34ohm ripple=350mA,2
+number,50TZV47M6.3X8,6.3x8,-55C..105C,-,capacitance=47uF volts=50V esr=0.68ohm ripple=195mA,2

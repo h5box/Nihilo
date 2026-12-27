@@ -1,0 +1,8 @@
+- Downloaded from LCSC (listed for C88744 / 35TZV100M6.3X8) because rubycon.co.jp/robots.txt disallows `/wp-content/uploads/*.pdf$`.
+- The 2-page PDF prints no document number, revision, date, packing quantity, surge voltage, pressure-relief vent specification, or recommended land pattern.
+- Only the three list order numbers are in `source.csv`: the p.2 table omits full order numbers and the p.1 part-number key leaves the Option field unpopulated.
+- `esr` holds the 100 kHz, 20 C impedance (`Ω MAX`) printed on p.2; p.1 gives low-temperature stability only as 120 Hz impedance ratios (`Z(-25)/Z(20)=2`, `Z(-40)/Z(20)=3`, `Z(-55)/Z(20)=4` for 6.3–16 V and `3` for 25–50 V), so `esr_cold` is `-`.
+- `leakage` is reckoned from `I = 0.01CV` (or 3 uA if greater) after 2 minutes at rated voltage: 35 uA, 50 uA, and 23.5 uA.
+- `ripple_factor` uses the `100 µF` row for `35TZV100M6.3X8` and `50TZV100M8X10.5` and the `10~47 µF` row for `50TZV47M6.3X8`; the top column is printed `100k≤`.
+- Terminal gap `P` is 1.8 mm (`6.3x8`) and 3.1 mm (`8x10.5`); `span` is `-` because the drawing prints `C` and `P` separately rather than the overall distance across both terminals.
+- Drawing on p.2 also notes `φD+0.5MAX`, standoff `0.3MAX`, and terminal offset `0.5MAX`; `body_across` uses `B1±0.2` and `body_along` uses `A1±0.2`.

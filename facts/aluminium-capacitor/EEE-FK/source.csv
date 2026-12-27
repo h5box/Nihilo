@@ -1,0 +1,69 @@
+item,value,case,ambient,packing,differs,page
+maker,Panasonic,,,,,-
+title,Aluminum Electrolytic Capacitors Surface Mount Type FK series,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,10-Feb-26,,,,,1
+address,https://industrial.panasonic.com/cdbs/www-data/pdf/RDE0000/ABA0000C1181.pdf,,,,,-
+sha256,b36857d089adaddf3042b33bf11d0f7d83bf70734e983f33b7827152e11854e3,,,,,-
+pages,12,,,,,-
+number,EEEFK1V470P,D,-55C..105C,reel 1000,-,4
+number,EEEFK1V221P,F,-55C..105C,reel 500,capacitance=220uF volts=35V esr=0.16ohm ripple=600mA,4
+number,EEEFK1E101XP,D8,-55C..105C,reel 900,capacitance=100uF volts=25V esr=0.34ohm ripple=280mA,4
+number,EEEFK1H101P,F,-55C..105C,reel 500,capacitance=100uF volts=50V esr=0.34ohm ripple=350mA,4
+number,EEEFK0J101P,D,-55C..105C,reel 1000,capacitance=100uF volts=6.3V esr=0.36ohm ripple=240mA,3
+number,EEEFK0J221P,D,-55C..105C,reel 1000,capacitance=220uF volts=6.3V esr=0.36ohm ripple=240mA,3
+number,EEEFK0J331XP,D8,-55C..105C,reel 900,capacitance=330uF volts=6.3V esr=0.34ohm ripple=280mA,3
+number,EEEFK0J471P,F,-55C..105C,reel 500,capacitance=470uF volts=6.3V esr=0.16ohm ripple=600mA,3
+number,EEEFK0J102P,F,-55C..105C,reel 500,capacitance=1000uF volts=6.3V esr=0.16ohm ripple=600mA,3
+number,EEEFK1A151P,D,-55C..105C,reel 1000,capacitance=150uF volts=10V esr=0.36ohm ripple=240mA,3
+number,EEEFK1A221XP,D8,-55C..105C,reel 900,capacitance=220uF volts=10V esr=0.34ohm ripple=280mA,3
+number,EEEFK1A331P,F,-55C..105C,reel 500,capacitance=330uF volts=10V esr=0.16ohm ripple=600mA,3
+number,EEEFK1A471P,F,-55C..105C,reel 500,capacitance=470uF volts=10V esr=0.16ohm ripple=600mA,3
+number,EEEFK1A681P,F,-55C..105C,reel 500,capacitance=680uF volts=10V esr=0.16ohm ripple=600mA,3
+number,EEEFK1C470P,D,-55C..105C,reel 1000,capacitance=47uF volts=16V esr=0.36ohm ripple=240mA,3
+number,EEEFK1C680P,D,-55C..105C,reel 1000,capacitance=68uF volts=16V esr=0.36ohm ripple=240mA,3
+number,EEEFK1C101P,D,-55C..105C,reel 1000,capacitance=100uF volts=16V esr=0.36ohm ripple=240mA,3
+number,EEEFK1C151XP,D8,-55C..105C,reel 900,capacitance=150uF volts=16V esr=0.34ohm ripple=280mA,3
+number,EEEFK1C221XP,D8,-55C..105C,reel 900,capacitance=220uF volts=16V esr=0.34ohm ripple=280mA,3
+number,EEEFK1C331P,F,-55C..105C,reel 500,capacitance=330uF volts=16V esr=0.16ohm ripple=600mA,3
+number,EEEFK1C471P,F,-55C..105C,reel 500,capacitance=470uF volts=16V esr=0.16ohm ripple=600mA,3
+number,EEEFK1E330P,D,-55C..105C,reel 1000,capacitance=33uF volts=25V esr=0.36ohm ripple=240mA,4
+number,EEEFK1E470P,D,-55C..105C,reel 1000,capacitance=47uF volts=25V esr=0.36ohm ripple=240mA,4
+number,EEEFK1E680P,D,-55C..105C,reel 1000,capacitance=68uF volts=25V esr=0.36ohm ripple=240mA,4
+number,EEEFK1E151P,F,-55C..105C,reel 500,capacitance=150uF volts=25V esr=0.16ohm ripple=600mA,4
+number,EEEFK1E221P,F,-55C..105C,reel 500,capacitance=220uF volts=25V esr=0.16ohm ripple=600mA,4
+number,EEEFK1E331P,F,-55C..105C,reel 500,capacitance=330uF volts=25V esr=0.16ohm ripple=600mA,4
+number,EEEFK1V330P,D,-55C..105C,reel 1000,capacitance=33uF volts=35V esr=0.36ohm ripple=240mA,4
+number,EEEFK1V680XP,D8,-55C..105C,reel 900,capacitance=68uF volts=35V esr=0.34ohm ripple=280mA,4
+number,EEEFK1V101XP,D8,-55C..105C,reel 900,capacitance=100uF volts=35V esr=0.34ohm ripple=280mA,4
+number,EEEFK1V101P,F,-55C..105C,reel 500,capacitance=100uF volts=35V esr=0.16ohm ripple=600mA,4
+number,EEEFK1V151P,F,-55C..105C,reel 500,capacitance=150uF volts=35V esr=0.16ohm ripple=600mA,4
+number,EEEFK1H100P,D,-55C..105C,reel 1000,capacitance=10uF volts=50V esr=0.88ohm ripple=165mA,4
+number,EEEFK1H220P,D,-55C..105C,reel 1000,capacitance=22uF volts=50V esr=0.88ohm ripple=165mA,4
+number,EEEFK1H330XP,D8,-55C..105C,reel 900,capacitance=33uF volts=50V esr=0.68ohm ripple=195mA,4
+number,EEEFK1H470XP,D8,-55C..105C,reel 900,capacitance=47uF volts=50V esr=0.68ohm ripple=195mA,4
+number,EEEFK1J100P,D,-55C..105C,reel 1000,capacitance=10uF volts=63V esr=1.50ohm ripple=80mA,4
+number,EEEFK1J220XP,D8,-55C..105C,reel 900,capacitance=22uF volts=63V esr=1.20ohm ripple=120mA,4
+number,EEEFK1J330P,F,-55C..105C,reel 500,capacitance=33uF volts=63V esr=0.65ohm ripple=250mA,4
+number,EEEFK1J470P,F,-55C..105C,reel 500,capacitance=47uF volts=63V esr=0.65ohm ripple=250mA,4
+number,EEEFK1J680UP,F,-55C..105C,reel 500,capacitance=68uF volts=63V esr=0.65ohm ripple=250mA,4
+number,EEEFK1K4R7P,D,-55C..105C,reel 1000,capacitance=4.7uF volts=80V esr=3.00ohm ripple=40mA,5
+number,EEEFK1K100XP,D8,-55C..105C,reel 900,capacitance=10uF volts=80V esr=2.40ohm ripple=60mA,5
+number,EEEFK1K220P,F,-55C..105C,reel 500,capacitance=22uF volts=80V esr=1.30ohm ripple=130mA,5
+number,EEEFK1K330P,F,-55C..105C,reel 500,capacitance=33uF volts=80V esr=1.30ohm ripple=130mA,5
+number,EEEFK2A220P,F,-55C..105C,reel 500,capacitance=22uF volts=100V esr=1.30ohm ripple=130mA,5
+number,EEEFK0J471GP,F,-55C..105C,reel 500,capacitance=470uF volts=6.3V esr=0.16ohm ripple=600mA life=5000h,5
+number,EEEFK0J102GP,F,-55C..105C,reel 500,capacitance=1000uF volts=6.3V esr=0.16ohm ripple=600mA life=5000h,5
+number,EEEFK1A331GP,F,-55C..105C,reel 500,capacitance=330uF volts=10V esr=0.16ohm ripple=600mA life=5000h,5
+number,EEEFK1A471GP,F,-55C..105C,reel 500,capacitance=470uF volts=10V esr=0.16ohm ripple=600mA life=5000h,5
+number,EEEFK1A681GP,F,-55C..105C,reel 500,capacitance=680uF volts=10V esr=0.16ohm ripple=600mA life=5000h,5
+number,EEEFK1C331GP,F,-55C..105C,reel 500,capacitance=330uF volts=16V esr=0.16ohm ripple=600mA life=5000h,5
+number,EEEFK1C471GP,F,-55C..105C,reel 500,capacitance=470uF volts=16V esr=0.16ohm ripple=600mA life=5000h,5
+number,EEEFK1E151GP,F,-55C..105C,reel 500,capacitance=150uF volts=25V esr=0.16ohm ripple=600mA life=5000h,5
+number,EEEFK1E221GP,F,-55C..105C,reel 500,capacitance=220uF volts=25V esr=0.16ohm ripple=600mA life=5000h,5
+number,EEEFK1E331GP,F,-55C..105C,reel 500,capacitance=330uF volts=25V esr=0.16ohm ripple=600mA life=5000h,5
+number,EEEFK1V101GP,F,-55C..105C,reel 500,capacitance=100uF volts=35V esr=0.16ohm ripple=600mA life=5000h,5
+number,EEEFK1V151GP,F,-55C..105C,reel 500,capacitance=150uF volts=35V esr=0.16ohm ripple=600mA life=5000h,5
+number,EEEFK1V221GP,F,-55C..105C,reel 500,capacitance=220uF volts=35V esr=0.16ohm ripple=600mA life=5000h,5
+number,EEEFK1H101GP,F,-55C..105C,reel 500,capacitance=100uF volts=50V esr=0.34ohm ripple=350mA life=5000h,5

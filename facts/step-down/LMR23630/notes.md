@@ -1,0 +1,9 @@
+- `LMR23630ADDAR` is PFM (`light_load=skip`), `LMR23630AFDDAR` is FPWM (`light_load=fixed`); both are fixed 400 kHz HSOIC-8 (`DDA`) with no `RT` or `PGOOD` pin (p.4).
+- `quiescent_current` `75 uA` typ (p.7) is explicitly specified for `PFM mode` only; left `-` for `LMR23630AFDDAR`.
+- `on_time_least`: p.9 table labels `TON_MIN` (`60 ns` typ, `90 ns` max) as `WSON package`, while p.1 and p.16 state `60 ns` typ for LMR23630 generally.
+- `inductor`/`output_capacitor` taken from Table 9-1 (p.21) at `fSW=400 kHz`, `VOUT=3.3 V` (`6.8 uH`, `150 uF`), matching the fixed frequency of the HSOIC-8 parts; first row of Table 9-1 is `200 kHz`.
+- `input_capacitor`: Fig 9-1 (p.21) uses `10 uF`; p.24 text says typical recommended high-frequency decoupling is `4.7 uF` to `10 uF`. `boot_capacitor`: `0.47 uF` (Fig 9-1 p.21, 9.2.2.8 p.24; p.18-19 says `0.1 uF` to `0.47 uF`, p.5 says `100 nF` or `470 nF`).
+- Abs max (p.6): `BOOT to SW` is `-0.3..5.5 V` (not referenced to ground, so `absolute` is `-`); `SW to PGND <10 ns` transients `-5..42 V`; `VCC` max is `5.25 V` in shutdown mode. `AGND to PGND` is `-0.3..0.3 V`.
+- `EN/SYNC`: cannot float (p.5, p.15); `VEN_HYS=0.4 V` typ (p.7) and p.15 text mentions `<1 V` off / `>1.6 V` on typ; `IEN` is `1 uA` max at `VEN=36 V` (p.7); `VSYNC` AC amplitude `2.8..5.5 V` (p.9).
+- `case.csv` `land_below_across=2.95` and `land_below_along=4.9` (p.43, Note 9) are the copper pad dimensions; solder mask opening is `2.71 x 3.4` mm.
+- Addendum (9-Nov-2025, p.33-34) omits `.A`, `.B`, and `G4` plating variants; WSON (`DRR`) 12-pin parts excluded. Copyright footer on p.2-31 says 2022 while p.1 is Rev. E August 2020; DDA0008B drawing is Rev. B 09/2025.

@@ -1,0 +1,37 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,electrolyte,-,-,-,1
+EEEFK1V470P,capacitance,-,47,-,uF,-,4
+EEEFK1V221P,capacitance,-,220,-,uF,-,4
+EEEFK1E101XP,capacitance,-,100,-,uF,-,4
+EEEFK1H101P,capacitance,-,100,-,uF,-,4
+all,tolerance,-20,-,20,%,-,1
+EEEFK1V470P,esr,-,-,0.36,ohm,f=100kHz t=20C; impedance,4
+EEEFK1V221P,esr,-,-,0.16,ohm,f=100kHz t=20C; impedance,4
+EEEFK1E101XP,esr,-,-,0.34,ohm,f=100kHz t=20C; impedance,4
+EEEFK1H101P,esr,-,-,0.34,ohm,f=100kHz t=20C; impedance,4
+all,esr_cold,-,-,-,ohm,f=- t=-,-
+EEEFK1V470P,loss,-,-,0.12,x,f=120Hz,4
+EEEFK1V221P,loss,-,-,0.12,x,f=120Hz,4
+EEEFK1E101XP,loss,-,-,0.14,x,f=120Hz,4
+EEEFK1H101P,loss,-,-,0.10,x,f=120Hz,4
+EEEFK1V470P,ripple,-,-,240,mA,f=100kHz t=105C,4
+EEEFK1V221P,ripple,-,-,600,mA,f=100kHz t=105C,4
+EEEFK1E101XP,ripple,-,-,280,mA,f=100kHz t=105C,4
+EEEFK1H101P,ripple,-,-,350,mA,f=100kHz t=105C,4
+all,ripple_low,-,-,-,A,f=- t=-,-
+all,ripple_factor,-,0.70,-,x,f=50Hz..60Hz,1
+all,ripple_factor,-,0.75,-,x,f=120Hz,1
+all,ripple_factor,-,0.90,-,x,f=1kHz,1
+all,ripple_factor,-,0.95,-,x,f=10kHz,1
+all,ripple_factor,-,1.00,-,x,f=100kHz..,1
+EEEFK1V470P,leakage,-,-,16.45,uA,after=2min,1
+EEEFK1V221P,leakage,-,-,77,uA,after=2min,1
+EEEFK1E101XP,leakage,-,-,25,uA,after=2min,1
+EEEFK1H101P,leakage,-,-,50,uA,after=2min,1
+all,surge,-,-,-,V,-,-
+all,life,-,2000,-,h,t=105C,1
+EEEFK1V470P,diameter,5.8,6.3,6.8,mm,-,1
+EEEFK1V221P,diameter,7.5,8.0,8.5,mm,-,1
+EEEFK1E101XP,diameter,5.8,6.3,6.8,mm,-,1
+EEEFK1H101P,diameter,7.5,8.0,8.5,mm,-,1
+all,vent,-,no,-,-,-,1
