@@ -26,14 +26,14 @@ fault_ohms,40,85,160,ohm,isink=5mA,8
 fault_low,-,-,-,-,isink=-,-
 enable_high,-,-,-,-,-,-
 enable_low,-,-,-,-,-,-
-enable_rise,-,-,-,-,-,-
+enable_rise,-,0.84,-,V,;Fig.9-18 rising threshold,27
 enable_fall,0.55,0.76,0.94,V,-,7
 enable_active,-,high,-,-,-,4
-enable_open,-,-,-,-,-,-
+enable_open,-,on,-,-,-,26
 enable_ohms,-,-,-,-,-,-
-enable_current,-,-,10,uA,vshdn=0.4V;printed -10uA in MIN,7
+enable_current,-,-,-,-,-,-
 lockout_rise,3.9,4,4.1,V,;internal POR V(PORR),7
-lockout_fall,-,-,-,-,-,-
+lockout_fall,-,3.72,-,V,;internal POR V(PORF),25
 lockout_hysteresis,250,275,300,mV,;internal POR V(PORHys),7
 theta_jb,-,7.6,-,C/W,-,6
 theta_jc_bottom,-,1.7,-,C/W,-,6

@@ -21,4 +21,4 @@ shutdown_temperature,-,-,-,-,-,-
 shutdown_release,-,-,-,-,-,-
 shutdown_hysteresis,-,-,-,-,-,-
 counts_from,-,VDD,-,-,pin=OUT,3
-counts_from,-,VDD,-,-,pin=VIN+,3
+counts_from,-,VDD,-,-,pin=VIN-/VIN+,3

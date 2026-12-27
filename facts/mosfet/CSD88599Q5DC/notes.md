@@ -7,4 +7,4 @@ PGND (LS source, often connected via shunt Rcs to GND, p10/p15) and VIN (HS drai
 `theta-ja` uses max Cu `50C/W` (1in2, 2oz Cu, p3-p5); min Cu is 125C/W. `theta_jc` uses bottom VIN pad `1.1C/W` (p4); top of package is 2.1C/W.
 No >100C RDS(on) table row (`on_ohms_hot=-`; curves Fig 4-13/4-14, p8); no table plateau (Qg(th)=6.3nC, p4), diode_current, case_amps, or gate ESD diode.
 DMM0022A (p24-p25): pads 23-26 are corner NC anchor tabs (0.38..0.48 x (0.175)mm pkg; (0.43) x (0.375)mm land, not wide cooling tabs). Pads 3-20 are SMD comb strips ((0.3) spine, (0.7) opening); 1, 2, 21-26 are NSMD.
-On p25, `(4.7)` witness lines jog to pad 1-11 and 12-22 centerlines (`land_centres=4.7`); `land_outer` and `land_inner` are not printed.
+On p25, `(4.7)` witness lines jog to pad 1-11/12-22 centerlines (`x=±2.35`); `lands.csv` added (all 27 pads, optional vias omitted, pads 3-20 at individual openings), so `case.csv` `land_*` are `-`.

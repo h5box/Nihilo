@@ -336,13 +336,13 @@ hall-switch/US1881,values.csv,US1881LSE-AAA-000-RE: operate,
 hall-switch/US1881,values.csv,US1881LSE-AAA-000-RE: release,
 hall-switch/US1881,values.csv,US1881LUA-AAA-000-BU: operate,
 hall-switch/US1881,values.csv,US1881LUA-AAA-000-BU: release,
-hall-linear/SS49E,source.csv,document,
-hall-linear/SS49E,source.csv,revision,
-hall-linear/SS49E,source.csv,SS39ET,
-hall-linear/SS49E,limits.csv,amps,
-hall-linear/SS49E,limits.csv,absolute VCC,
-hall-linear/SS49E,case.csv,SS39ET: lead_width,
-hall-linear/SS49E,case.csv,SS39ET: height,
+hall-linear/SS49E,source.csv,document,confirmed
+hall-linear/SS49E,source.csv,revision,confirmed
+hall-linear/SS49E,source.csv,SS39ET,confirmed
+hall-linear/SS49E,limits.csv,amps,confirmed
+hall-linear/SS49E,limits.csv,absolute VCC,confirmed
+hall-linear/SS49E,case.csv,SS39ET: lead_width,confirmed
+hall-linear/SS49E,case.csv,SS39ET: height,confirmed
 angle-sensor/TMAG6180-Q1,values.csv,turn,
 angle-sensor/TMAG6181-Q1,source.csv,document,
 angle-sensor/TMAG6181-Q1,values.csv,field,
@@ -388,16 +388,16 @@ mosfet/CSD88584Q5DC,case.csv,land_width,confirmed
 mosfet/CSD88584Q5DC,case.csv,land_below_across,confirmed
 mosfet/CSD88584Q5DC,case.csv,land_below_along,confirmed
 mosfet/CSD88584Q5DC,lands.csv,pads,confirmed
-mosfet/CSD88599Q5DC,source.csv,document,
-mosfet/CSD88599Q5DC,limits.csv,amps,
-mosfet/CSD88599Q5DC,limits.csv,junction,
-mosfet/CSD88599Q5DC,case.csv,land_pitch,
-mosfet/CSD88599Q5DC,case.csv,land_centres,
-mosfet/CSD88599Q5DC,case.csv,land_length,
-mosfet/CSD88599Q5DC,case.csv,land_width,
-mosfet/CSD88599Q5DC,case.csv,land_below_across,
-mosfet/CSD88599Q5DC,case.csv,land_below_along,
-mosfet/CSD88599Q5DC,lands.csv,pads,
+mosfet/CSD88599Q5DC,source.csv,document,confirmed
+mosfet/CSD88599Q5DC,limits.csv,amps,confirmed
+mosfet/CSD88599Q5DC,limits.csv,junction,confirmed
+mosfet/CSD88599Q5DC,case.csv,land_pitch,corrected
+mosfet/CSD88599Q5DC,case.csv,land_centres,corrected
+mosfet/CSD88599Q5DC,case.csv,land_length,corrected
+mosfet/CSD88599Q5DC,case.csv,land_width,corrected
+mosfet/CSD88599Q5DC,case.csv,land_below_across,corrected
+mosfet/CSD88599Q5DC,case.csv,land_below_along,corrected
+mosfet/CSD88599Q5DC,lands.csv,pads,corrected
 mosfet/IPT007N06N,case.csv,below_along,
 mosfet/IPT007N06N,case.csv,tab_width,
 mosfet/IPT007N06N,case.csv,tab_length,
@@ -414,17 +414,17 @@ comparator/LM311,limits.csv,over-supply,
 comparator/LM311,values.csv,counts_from,
 comparator/LMV393,source.csv,document,
 comparator/LMV393,values.csv,output_low,
-comparator/MCP6541,source.csv,document,
-comparator/MCP6541,source.csv,revision,
-comparator/MCP6541,pins.csv,pad 1,
-comparator/MCP6541,limits.csv,max,
-comparator/MCP6541,limits.csv,ambient,
-comparator/MCP6541,limits.csv,over-supply,
-comparator/MCP6541,values.csv,counts_from,
-comparator/MCP6541,case.csv,span,
-comparator/MCP6541,case.csv,lead_length,
-comparator/MCP6541,case.csv,body_across,
-comparator/MCP6541,case.csv,body_along,
+comparator/MCP6541,source.csv,document,confirmed
+comparator/MCP6541,source.csv,revision,confirmed
+comparator/MCP6541,pins.csv,pad 1,corrected
+comparator/MCP6541,limits.csv,max,corrected
+comparator/MCP6541,limits.csv,ambient,confirmed
+comparator/MCP6541,limits.csv,over-supply,corrected
+comparator/MCP6541,values.csv,counts_from,corrected
+comparator/MCP6541,case.csv,span,confirmed
+comparator/MCP6541,case.csv,lead_length,confirmed
+comparator/MCP6541,case.csv,body_across,confirmed
+comparator/MCP6541,case.csv,body_along,confirmed
 connector/532610,values.csv,cycles,
 connector/532610,case.csv,lead_length,
 connector/532610,case.csv,0532610271: body_along,
@@ -549,16 +549,16 @@ efuse/TPS25982,case.csv,land_width,corrected
 efuse/TPS25982,case.csv,land_below_across,corrected
 efuse/TPS25982,case.csv,land_below_along,corrected
 efuse/TPS25982,lands.csv,pads,corrected
-efuse/TPS2640,pins.csv,pad 13,
-efuse/TPS2640,pins.csv,pad 15,
-efuse/TPS2640,pins.csv,pad EP,
-efuse/TPS2640,limits.csv,absolute,
-efuse/TPS2640,values.csv,enable_rise,
-efuse/TPS2640,values.csv,enable_open,
-efuse/TPS2640,values.csv,enable_current,
-efuse/TPS2640,values.csv,lockout_rise,
-efuse/TPS2640,values.csv,lockout_fall,
-efuse/TPS2640,values.csv,lockout_hysteresis,
+efuse/TPS2640,pins.csv,pad 13,confirmed
+efuse/TPS2640,pins.csv,pad 15,confirmed
+efuse/TPS2640,pins.csv,pad EP,confirmed
+efuse/TPS2640,limits.csv,absolute,confirmed
+efuse/TPS2640,values.csv,enable_rise,corrected
+efuse/TPS2640,values.csv,enable_open,corrected
+efuse/TPS2640,values.csv,enable_current,corrected
+efuse/TPS2640,values.csv,lockout_rise,confirmed
+efuse/TPS2640,values.csv,lockout_fall,corrected
+efuse/TPS2640,values.csv,lockout_hysteresis,confirmed
 efuse/TPS2662,source.csv,TPS26622DRCR,corrected
 efuse/TPS2662,source.csv,TPS26622DRCT,corrected
 efuse/TPS2662,source.csv,TPS26623DRCR,corrected
@@ -595,13 +595,13 @@ fuse/0287,case.csv,lead_width,
 fuse/0297,values.csv,0297010.WXNV: melting,
 fuse/0297,values.csv,0297020.WXNV: melting,
 fuse/0297,case.csv,span,
-fuse/0437,source.csv,revision,
-fuse/0437,source.csv,0437002.WR,
-fuse/0437,source.csv,0437003.WR,
-fuse/0437,source.csv,0437005.WR,
-fuse/0437,values.csv,0437002.WR: volts_ac,
-fuse/0437,values.csv,0437003.WR: volts_ac,
-fuse/0437,case.csv,lead_width,
+fuse/0437,source.csv,revision,confirmed
+fuse/0437,source.csv,0437002.WR,confirmed
+fuse/0437,source.csv,0437003.WR,confirmed
+fuse/0437,source.csv,0437005.WR,confirmed
+fuse/0437,values.csv,0437002.WR: volts_ac,confirmed
+fuse/0437,values.csv,0437003.WR: volts_ac,confirmed
+fuse/0437,case.csv,lead_width,corrected
 fuse/0466,source.csv,revision,
 fuse/0466,values.csv,0466005.NRHF: melting,
 fuse/SF-1206F,source.csv,SF-1206F500-2,
