@@ -67,6 +67,7 @@ part Pluggable2 {
         price 0.0254USD from 1000; price 0.0241USD from 5000; price 0.0232USD from 10000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3cf9bb72ab8d47960c31ed15d1e1a2bf.pdf"
     }
+    plug "KF2EDGK-3.81-2P"
     accessory "plug with screws for two wires, KF2EDGK-3.81-2P" {
         maker "Cixi Kefa Electronics"; mpn "KF2EDGK-3.81-2P"; lcsc "C440858"
         price 0.1535USD from 5; price 0.1278USD from 50; price 0.1147USD from 150
@@ -98,6 +99,7 @@ part PluggableSide4 {
         price 0.0471USD from 900; price 0.0428USD from 5100; price 0.0407USD from 9900
         as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e76c1f40005fdcfb29a7fd927a19562f.pdf"
     }
+    plug "WJ15EDGK-3.81-04P"
     accessory "plug with screws for four wires, WJ15EDGK-3.81-04P" {
         maker "Ningbo Kangnex"; mpn "WJ15EDGK-3.81-04P-14-00A"; lcsc "C7244"
         price 0.3143USD from 5; price 0.2451USD from 50; price 0.2044USD from 300

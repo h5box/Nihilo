@@ -10,6 +10,8 @@ part Grk112 {
     param contacts text "COM NO: COIL1 COIL2"
     // The sheet's drop-out voltage: 10 % of 12 V.
     param releases voltage 1.2V
+    assumes "How hot the coil and the contacts may get the sheet does not say; its 105 C are those of the air around the relay."
+    assumes "Nor does it say how much a watt warms the relay: without `theta-ja` the reckoning takes 600 K/W, which is meant for the smallest parts and far too much here. A temperature inside that comes from it is no verdict."
     // The sheet has no numbers at the pins; these are those of the SRD.
     pin 1 COM passive
     pin 2 COIL1 passive

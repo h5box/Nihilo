@@ -1,0 +1,23 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use sensor/tmag5231
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.05V
+    net A
+    net GND ground
+    u: Tmag5231(mpn: "TMAG5231H1DQDBZR")
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.OUT -- A
+    A -- ra: Res(100k) -- GND
+    MAIN -- c: Cap(100nF) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

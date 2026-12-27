@@ -4,8 +4,8 @@ use crate::board::{self, Model};
 use crate::body::{self, Driven};
 use crate::cc::{Cc, Key};
 use crate::firmware::Firmware;
-use crate::host::Host;
-use crate::{HEADERS, aot, circuit};
+use crate::host::{Host, NO_WEB};
+use crate::{HEADERS, aot, circuit, native};
 use nihilo_ir::{BehaviorKind, Design, Diag, Diags};
 use nihilo_lang::Project;
 use std::collections::{BTreeMap, BTreeSet};
@@ -32,13 +32,28 @@ pub const FILES: &[(&str, &str)] = &[
     ("tape.c", include_str!("../rt/tape.c")),
     ("serve.c", include_str!("../rt/serve.c")),
     ("host.h", include_str!("../rt/host.h")),
+    ("nh_native.h", include_str!("../rt/nh_native.h")),
+    ("native.h", include_str!("../rt/native.h")),
+    ("native.c", include_str!("../rt/native.c")),
 ];
 
 /// Pipes, time and memory, which each system has its own way for.
 fn host_file(host: Host) -> (&'static str, &'static str) {
-    let text = if host == Host::Windows { include_str!("../rt/host_windows.c") } else { include_str!("../rt/host_posix.c") };
+    let text = match host {
+        Host::Windows => include_str!("../rt/host_windows.c"),
+        Host::Linux | Host::Mac => include_str!("../rt/host_posix.c"),
+        Host::Web => include_str!("../rt/web/host_web.c"),
+    };
     ("host.c", text)
 }
+
+/// In a page a file of its own takes in one of the others as it is and adds to it.
+const WEB: &[(&str, &str)] = &[
+    ("page.h", include_str!("../rt/web/page.h")),
+    ("page.c", include_str!("../rt/web/page.c")),
+    ("tones.c", include_str!("../rt/web/tones.c")),
+];
+const TAKEN_IN: &[&str] = &["serve.c", "small.c"];
 
 #[derive(Clone, Debug)]
 pub struct Image {
@@ -78,29 +93,67 @@ pub(crate) fn build_driven(p: &Project, d: &Design, firmware: &[Firmware], bodie
     assemble(p, d, &Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code: translated(d, firmware)?, bodies })
 }
 
+/// The small form as a module for a page, see `rt/web`.
+pub(crate) fn build_page(p: &Project, d: &Design, firmware: &[Firmware], form: Form) -> Result<PathBuf, Diags> {
+    let cc = compiler(p)?;
+    if let Some(what) = cc.lacks_wasm()? {
+        return Err(Diag::error("T010", format!("clang {what}, and so no page can be made")).help(NO_WEB).into());
+    }
+    let pieces = small_pieces(d, firmware, form)?;
+    let units = units_for(Host::Web, p, d, &pieces, &cc)?;
+    let objects: Vec<PathBuf> = cc.objects(&units, Key::Path)?.into_iter().map(|b| b.path).collect();
+    Host::Web.link(&cc, &objects).map_err(|said| in_packages(d, said))
+}
+
 /// With the small form of the circuit, see [`crate::small`].
-pub(crate) fn build_small(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<Image, Diags> {
-    assemble(p, d, &Pieces { circuit_files: circuit::SMALL, circuit: circuit::source(d)?, code: translated(d, firmware)?, bodies: None })
+pub(crate) fn build_small(p: &Project, d: &Design, firmware: &[Firmware], form: Form) -> Result<Image, Diags> {
+    assemble(p, d, &small_pieces(d, firmware, form)?)
+}
+
+fn small_pieces<'a>(d: &Design, firmware: &[Firmware], form: Form) -> Result<Pieces<'a>, Diags> {
+    let native = form == Form::Native && firmware.iter().any(|f| f.native.is_some());
+    let circuit = if native { circuit::source_small(d)? } else { circuit::source(d)? };
+    Ok(Pieces { circuit_files: circuit::SMALL, circuit, code: coded(d, firmware, form)?, bodies: None })
 }
 
 #[doc(hidden)]
 pub fn translated(d: &Design, firmware: &[Firmware]) -> Result<Vec<Option<Code>>, Diags> {
+    coded(d, firmware, Form::Flashed)
+}
+
+/// How the program of a controller is run.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Form {
+    /// Instruction by instruction, as it is flashed.
+    Flashed,
+    /// Compiled for this computer, where the package of the chip can do that.
+    Native,
+}
+
+fn coded(d: &Design, firmware: &[Firmware], form: Form) -> Result<Vec<Option<Code>>, Diags> {
     // Such as when it was built for another design, in which the parts have other numbers.
     if firmware.iter().any(|f| !d.is_mcu(f.chip)) {
         return Err(Diag::error("C050", NOTHING_RUNS_IT).into());
     }
     let code = std::thread::scope(|scope| {
         let of = |chip| firmware.iter().find(|f| f.chip == chip);
-        let threads: Vec<_> = d.mcus().map(|chip| of(chip).map(|f| scope.spawn(move || translate(d, f)))).collect();
+        let threads: Vec<_> = d.mcus().map(|chip| of(chip).map(|f| scope.spawn(move || translate(d, f, form)))).collect();
         threads.into_iter().map(|t| t.map(|t| t.join().expect("a translation does not panic")).transpose()).collect::<Result<_, _>>()
     })?;
     Ok(code)
 }
 
-fn translate(d: &Design, f: &Firmware) -> Result<Code, Diags> {
+fn translate(d: &Design, f: &Firmware, form: Form) -> Result<Code, Diags> {
     let kind = d.def(f.chip).behavior.as_ref().map(|b| &b.kind);
     match (kind, board::soc(d, f.chip)) {
-        (Some(BehaviorKind::Mcu(info)), Some(soc)) => Ok(Code { files: aot::translate(f, info, &soc)?, flash_bytes: f.flash_bytes }),
+        (Some(BehaviorKind::Mcu(info)), Some(soc)) => match &f.native {
+            Some(native) if form == Form::Native => Ok(Code {
+                files: vec![("image.c".into(), native::image(f, info, &soc)?)],
+                flash_bytes: f.flash_bytes,
+                native: native.compiled(f, &soc),
+            }),
+            _ => Ok(Code { files: aot::translate(f, info, &soc)?, flash_bytes: f.flash_bytes, native: Vec::new() }),
+        },
         _ => Err(Diag::error("C050", NOTHING_RUNS_IT).into()),
     }
 }
@@ -124,6 +177,8 @@ pub struct Pieces<'a> {
 pub struct Code {
     pub files: Vec<(String, String)>,
     pub flash_bytes: u32,
+    /// Files of the firmware itself, if it is compiled for this computer: each with a header in front of it, and its flags.
+    pub native: Vec<(PathBuf, String, Vec<String>)>,
 }
 
 /// A C file and the flags it is compiled with.
@@ -171,7 +226,7 @@ pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Un
 
 fn units_for(host: Host, p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Unit>, Diags> {
     let bodies: Vec<(&str, &str)> = body::headers().collect();
-    let system = [host_file(host)];
+    let system: Vec<(&str, &str)> = [host_file(host)].into_iter().chain(WEB.iter().copied().filter(|_| host == Host::Web)).collect();
     let runtime: BTreeMap<&str, &str> =
         [HEADERS, FILES, &system, pieces.circuit_files, aot::FILES, &bodies].into_iter().flatten().copied().collect();
     let rt = cc.directory(&runtime)?;
@@ -181,6 +236,7 @@ fn units_for(host: Host, p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> R
 
     let own = FILES.iter().filter(|(name, _)| !pieces.circuit_files.iter().any(|(other, _)| other == name));
     let compiled = own.chain(&system).chain(pieces.circuit_files).filter(|(name, _)| name.ends_with(".c"));
+    let compiled = compiled.filter(|(name, _)| host != Host::Web || !TAKEN_IN.contains(name));
     units.extend(compiled.map(|(name, _)| (rt.join(name), flags.clone())));
     let models: BTreeSet<Model> = (0..d.parts.len()).filter_map(|part| Model::of(d, part)).collect();
     for m in &models {
@@ -209,6 +265,12 @@ fn units_for(host: Host, p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> R
         let files: Vec<(String, String)> = code.files.iter().map(file).collect();
         let dir = cc.directory(files.iter().map(|(name, text)| (name, text)))?;
         units.extend(files.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| (dir.join(name), flags.clone())));
+        for (file, head, own) in &code.native {
+            let head = cc.directory([("names.h", head)])?.join("names.h");
+            // Not the headers of the runtime: it has a `board.h` too.
+            let own = [&host.flags(cc)?[..], own, &["-include".to_string(), head.display().to_string()]].concat();
+            units.push((file.clone(), own));
+        }
         images.push(code);
     }
     let dir = cc.directory([("program.c", program(&images, &pieces.code, pieces.bodies.is_some()))])?;

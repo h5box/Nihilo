@@ -18,3 +18,11 @@ step-down,TPS56637
 linear-regulator,XC6206
 reference,TL431
 diode,BAT54C
+hall-switch,TMAG5110
+hall-switch,TMAG5231
+mosfet,CSD19531Q5A
+mosfet,CSD19538Q3A
+mosfet,AON6260
+mosfet,AOTL66912
+mosfet,NTMFS5C628NL
+mosfet,FDMS86180

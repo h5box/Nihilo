@@ -1,0 +1,15 @@
+part,pad,name,kind
+Sn74hc00,1,1A,input
+Sn74hc00,2,1B,input
+Sn74hc00,3,1Y,output
+Sn74hc00,4,2A,input
+Sn74hc00,5,2B,input
+Sn74hc00,6,2Y,output
+Sn74hc00,7,GND,ground
+Sn74hc00,8,3Y,output
+Sn74hc00,9,3A,input
+Sn74hc00,10,3B,input
+Sn74hc00,11,4Y,output
+Sn74hc00,12,4A,input
+Sn74hc00,13,4B,input
+Sn74hc00,14,VCC,power-in

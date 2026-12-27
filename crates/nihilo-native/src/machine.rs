@@ -248,6 +248,7 @@ impl Builder<'_> {
                 passing: false,
                 differs: false,
                 instrument: false,
+                aside: false,
                 brief: format!("whether wire {} of the cable is whole", i + 1),
                 ask: None,
                 hand: None,
@@ -309,6 +310,7 @@ impl Builder<'_> {
             through: None,
             drivers: Vec::new(),
             accessories: Vec::new(),
+            mates: Vec::new(),
             span: None,
         });
         let part = self.part(Part {
@@ -392,6 +394,7 @@ impl Whole {
                 .filter_map(|u| Some(Undebugged { pin: PinRef { part: own[u.pin.part]?, ..u.pin }, ..*u }))
                 .collect(),
             readings: n.readings.iter().filter_map(|r| Some(Readings { pin: pin(r.pin)?, codes: r.codes.clone() })).collect(),
+            events: n.events.clone(),
             unread: n.unread,
             worn: n.worn.iter().filter_map(|w| Some(Wear { part: own[w.part]?, ..*w })).collect(),
             ..NodeReport::default()

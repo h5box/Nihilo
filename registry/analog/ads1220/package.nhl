@@ -2,6 +2,7 @@ package "1.0.0"
 brief "Converter of 24 bits with an amplifier and current sources for bridges, thermocouples and RTDs, on SPI"
 use passive
 
+// By its revision history SBAS501D (May 2026) changes no number here.
 // TI SBAS501B (February 2015): pages 4 to 8 (limits, levels, times, currents), 3 (pins), 18 to 42.
 //
 // AVSS belongs to ground here: this part is not for two analog supplies. CLK goes to ground for the

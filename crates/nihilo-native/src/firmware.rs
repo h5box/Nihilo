@@ -15,6 +15,7 @@ pub use packages::headers;
 use crate::aot;
 use crate::cc::{Built, Cc, Key, parallel};
 use crate::elf::{Elf, Section, Segment};
+use crate::native::{self, Native};
 use crate::ops::InstructionSet;
 use crate::thumb::Core;
 use header::Header;
@@ -44,6 +45,8 @@ pub struct Firmware {
     pub flash_bytes: u32,
     /// Static data. Unknown and therefore 0 for a finished image.
     pub ram_bytes: u32,
+    /// So much of it gets its first values from flash.
+    pub filled_bytes: u32,
     /// Where the stack begins, `_estack` of the linker script: what lies above is not the program's. The end of the RAM
     /// if the file does not say it.
     pub stack_top: u32,
@@ -51,6 +54,8 @@ pub struct Firmware {
     pub value_parts: Vec<PartId>,
     /// What clang has to say about the sources.
     pub warnings: Diags,
+    /// The same sources for this computer, if the package of the chip can do that.
+    pub native: Option<Native>,
 }
 
 /// The files of the project that its firmware is compiled from, headers included.
@@ -213,8 +218,14 @@ impl Job<'_> {
             return Ok(f);
         }
         f.warnings = self.warnings(&units, &built, &flags, &origins)?;
-        f.warnings.extend(elf.warnings);
+        f.warnings.extend(elf.warnings.clone());
         f.value_parts = self.value_parts(&units, &origins)?;
+        if self.mcu.native && f.loaded.is_none() {
+            let mut native = self.native(&units, &objects, &others.routines, &origins)?;
+            native.flags.push(format!("-DNIHILO_FILLED_WORDS={}", f.filled_bytes.div_ceil(4)));
+            native.flags.push(format!("-DNIHILO_ZEROED_WORDS={}", f.ram_bytes.saturating_sub(f.filled_bytes).div_ceil(4)));
+            f.native = Some(native);
+        }
         Ok(f)
     }
 
@@ -258,6 +269,26 @@ impl Job<'_> {
         flags.push(format!("-I{}", origins[1].join(&self.packages.include).display()));
         flags.extend(self.macros.iter().cloned());
         Ok(flags)
+    }
+
+    /// The files of the user, of the packages and what a C library would bring, without what stands in for instructions that a
+    /// chip lacks.
+    fn native(&self, units: &[Unit], objects: &[PathBuf], routines: &Path, origins: &[PathBuf]) -> Result<Native, Diag> {
+        let wanted = |file: &Path| file.parent() != Some(routines) || file.file_name().is_some_and(|name| name == packages::MATH);
+        let of = |(u, object): (&Unit, &PathBuf)| {
+            let unreadable = |why: String| Diag::error("T001", format!("cannot read {}: {why}", object.display()));
+            let bytes = std::fs::read(object).map_err(|e| unreadable(e.to_string()))?;
+            native::Unit::of(u.file.clone(), u.spare, &bytes).map_err(unreadable)
+        };
+        let units = units.iter().zip(objects).filter(|(u, _)| wanted(&u.file)).map(of).collect::<Result<_, _>>()?;
+        let mut headers = self.packages.headers(&origins[1]);
+        headers.push(("board.h".into(), self.header.text(false)));
+        headers.push(("nh_native.h".into(), native::HEADER.into()));
+        let mut flags: Vec<String> = self.mcu.cflags.iter().filter(|f| f.starts_with("-D")).cloned().collect();
+        flags.push(format!("-I{}", self.cc.directory(headers)?.display()));
+        flags.push(format!("-I{}", origins[1].join(&self.packages.include).display()));
+        flags.extend(self.macros.iter().cloned());
+        Ok(Native { units, flags })
     }
 
     fn link_flags(&self, script: &Path, routines: &Path, spare: impl Iterator<Item = PathBuf>) -> Vec<String> {
@@ -413,6 +444,8 @@ impl Firmware {
         let loaded = loaded(&file, mcu);
         let image = if loaded.is_some() { Vec::new() } else { image(&file, mcu)? };
         let end = mcu.ram_base.saturating_add(mcu.ram_bytes);
+        let copied = |s: &&Segment| s.address != s.stored && s.address.wrapping_sub(mcu.ram_base) < mcu.ram_bytes;
+        let filled_bytes = file.segments.iter().filter(copied).map(|s| s.bytes.len() as u32).sum();
         let inside = |at: &u32| *at > mcu.ram_base.saturating_add(ram_bytes) && *at <= end;
         Ok(Firmware {
             chip: 0,
@@ -421,12 +454,14 @@ impl Firmware {
             sha256: Sha256::digest(loaded.as_ref().map_or(&image, |(_, bytes)| bytes)).iter().map(|b| format!("{b:02x}")).collect(),
             flash_bytes: image.len() as u32,
             ram_bytes,
+            filled_bytes,
             stack_top: file.symbols.iter().find(|s| s.name == "_estack").map(|s| s.address).filter(inside).unwrap_or(end),
             value_parts: Vec::new(),
             warnings: Diags::default(),
             image,
             loaded,
             uf2: mcu.uf2,
+            native: None,
         })
     }
 

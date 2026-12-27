@@ -31,6 +31,13 @@ Changes:  so101.xml: meshes, materials and settings of the view taken out, the s
           arm.h: masses, centres, inertias, joints, limits and stops only, as a table in C.
 Neither of the two projects has a NOTICE file (looked at on 24 December 2026).
 
+Mathematics for a page
+----------------------
+Files:    crates/nihilo-native/rt/web/musl/*, but for atomic.h, endian.h, features.h, fp_arch.h and own.h there
+Origin:   src/math, src/internal/libm.h and src/stdio/vfprintf.c of musl 1.2.6, https://musl.libc.org
+Licence:  MIT and, as each file says, other permissive ones; the text: crates/nihilo-native/rt/web/musl/COPYRIGHT
+Changes:  hypot.c: the function is called nh_hypot. fmt_fp.c: cut out of vfprintf.c, `long double` made `double`.
+
 The bones of the walking duck
 -----------------------------
 Files:    plan/duck/bones.json and plan/duck/bones/*.stl
@@ -132,6 +139,10 @@ KRC actuator - https://github.com/KoshiroRobot/KRC-Actuator - MIT License
 ODrive - https://github.com/odriverobotics/ODrive - MIT License
     Pins and values of the board v3.6 after the sources of its firmware fw-v0.5.6, in crates/nihilo-native/tests/odrive/main.nhl.
     That firmware is not here: the test runs it where tools/odrive-firmware.sh has fetched it.
+
+AM32 - https://github.com/am32-firmware/AM32 - GNU General Public License 3.0
+    Which pin does what on its reference board with an STM32G431, in crates/nihilo-native/tests/am32/main.nhl. Nothing of its
+    sources is here: the test builds and runs them where tools/am32-firmware.sh has fetched them.
 
 pcb-toolkit 0.2.1 - https://docs.rs/crate/pcb-toolkit - MIT or Apache License 2.0
     Three rows of table 6-1 of IPC-2221 as that program has them, in crates/nihilo-geom/src/classes.rs.

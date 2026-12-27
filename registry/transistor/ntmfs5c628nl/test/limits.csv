@@ -1,0 +1,10 @@
+# onsemi, NTMFS5C628NL/D, revision 3, January 2026
+part,what,pin,low,high,page
+Ntmfs5c628nl,volts,,,60V,1
+Ntmfs5c628nl,gate,,,20V,1
+Ntmfs5c628nl,theta-ja,,,40C/W,1
+Ntmfs5c628nl,junction,,-55C,175C,1
+Ntmfs5c628nl,ambient,,,,-
+Ntmfs5c628nl,watts,,,3.7W,1
+Ntmfs5c628nl,amps,,,28A,1
+Ntmfs5c628nl,peak-amps,,,900A,1

@@ -2,6 +2,7 @@ package "1.0.0"
 brief "Battery monitor for 6 to 16 cells in series, UART, with balancing transistors inside"
 use passive
 
+// By its revision history SLUSE81F (June 2026) changes no number here.
 // Texas Instruments SLUSE81, BQ79616-Q1, revision D. Typical values. It measures 6 to 16 cells and up to
 // eight thermistors, watches both with comparators of its own that go on while it sleeps, and
 // drains cells through transistors inside. It does not open any switch: that is the business of whoever

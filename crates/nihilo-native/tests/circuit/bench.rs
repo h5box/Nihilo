@@ -94,6 +94,7 @@ impl Bench {
             through: None,
             drivers: Vec::new(),
             accessories: Vec::new(),
+            mates: Vec::new(),
             off_board: false,
             plug: None,
             plug_pins: Vec::new(),
