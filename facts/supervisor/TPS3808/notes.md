@@ -6,5 +6,5 @@
 - Absolute max TJ is -40 to 150 C (p. 5, junction_most = 150 C), while EC/SC tables and p. 1 specify operation over TJ = -40 to 125 C (junction, p. 6).
 - Headline IDD 2.4 uA (p. 1) is at VDD = 3.3 V; supply_current uses the highest printed VDD = 6.5 V (2.7 uA typ, 6 uA max, p. 6).
 - VPOR (0.8 V max, p. 6) carries footnote (2) in the table while footnote (1) describes VPOR (Trise(VDD) >= 15 us/V); below VPOR RESET is undefined.
-- ISENSE differs between G01 (+/-25 nA at VSENSE = VIT) and fixed versions (1.7 uA typ at VSENSE = 6.5 V from internal 4 Mohm divider, pp. 6, 10). MR has an internal 90 kohm typ pull-up to VDD.
+- ISENSE differs between G01 (+/-25 nA at VSENSE = VIT) and fixed versions (1.7 uA typ at VSENSE = 6.5 V from internal 4 Mohm divider, pp. 6, 10). MR has 70/90 kohm pull-up to VDD, VIL/VIH 0.3/0.7 xVDD over 1.7-6.5 V (p. 6), and no IMR spec.
 - No power dissipation rating (watts) or numeric rising threshold (threshold_rise) is printed; RESET needs an external pull-up >= 10 kohm (10 kohm to 1 Mohm, pp. 4, 12).

@@ -1,0 +1,10 @@
+- Only DRV (WSON-6) exists; *G4 and *.A plating-only orderables are omitted from source.csv (p. 23).
+- Voltage from IN to OUT abs max is -7 to 20 V (p. 3); ILIM source abs max is 150 uA, FAULT sink abs max 25 mA (p. 3) vs rec. op. 10 mA (p. 4).
+- No power dissipation rating (watts) and abs max TJ is "Internally limited" (junction_most = -, p. 3; Tstg is -65 to 150 C).
+- limit_constant is - because Eq. 1 (p. 16) uses R_ILIM^1.003 (not K/R): IOSnom(mA)=98322/R_ILIM^1.003, IOSmax=96754/R_ILIM^0.985+30, IOSmin=97399/R_ILIM^1.015-30 (33..1100 kohm).
+- fast_delay is -; t(IOS) (3.5 us typ, p. 6) is short-circuit current-limit recovery time (Fig. 6-4), not a breaker trip. Rise time tr is 2.05 ms typ, 3.2 ms max (CL=1 uF, RL=100 ohm, p. 6).
+- quiescent_current uses RILIM = 33 kohm (143/200 uA, p. 5); RILIM = 150 kohm is 134/190 uA. shutdown_current is VEN = 0 V, VIN = 5 V (0.8/5 uA); at VIN = 20 V (OVLO) it is 1000/1700 uA.
+- overvoltage_fall and lockout_fall are not printed directly; reference-only typ hysteresis is 70 mV (OVLO) and 30 mV (UVLO, p. 5). Reverse blocking (IREV 3/5 uA, p. 5) applies while disabled.
+- EN uses enable_rise (1.9 V max) and enable_fall (0.6 V min) because "high" is under MAX (p. 4); typ hysteresis is 330 mV. EN cannot float and needs a 300 kohm pull-up if tied to VIN (pp. 3, 11).
+- shutdown_temperature uses OTSD2 (155 C min, p. 5); OTSD1 (only in current limit) is 135 C min in table (p. 5) but called "typical" in section 7.3.3 (p. 12).
+- Minor datasheet typos: p. 17 Eq. 7 prints 2508 mA while text below says 2592 mA; p. 18 says "TPS2500". Output discharge resistance RDCHG is 480 typ / 625 max ohm (p. 4).

@@ -1,13 +1,13 @@
 part,what,pin,low,high,page
 all,absolute,SENSE,-0.3V,7V,4
-all,absolute,MR,-0.3V,7V,4
+all,absolute,nMR,-0.3V,7V,4
 all,absolute,VDD,-0.3V,7V,4
 all,absolute,CT,-0.3V,7V,4
-all,absolute,RESET,-0.3V,7V,4
+all,absolute,nRESET,-0.3V,7V,4
 all,operating,VDD,1.5V,5.5V,4
 all,operating,SENSE,0V,5.5V,4
-all,operating,RESET,0V,5.5V,4
-all,max,RESET,-,5mA,4
+all,operating,nRESET,0V,5.5V,4
+all,max,nRESET,-,5mA,4
 all,watts,,-,-,-
 all,theta-ja,,-,321.3C/W,4
 all,junction,,-40C,125C,4

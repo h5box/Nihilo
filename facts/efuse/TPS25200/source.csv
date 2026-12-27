@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS25200 5V eFuse With Precision Adjustable Current Limit and Overvoltage Clamp,,,,,1
+document,SLVSCJ0F,,,,,1
+revision,F,,,,,1
+date,JULY 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps25200.pdf,,,,,-
+sha256,a73f82cc605addc515814fa83c1e629c2d7478a2d8cfd738c52d6d4810e6dd03,,,,,-
+pages,31,,,,,-
+number,TPS25200DRVR,WSON-6,-40C..125C,reel 3000,-,23
+number,TPS25200DRVT,WSON-6,-40C..125C,reel 250,-,23

@@ -6,3 +6,4 @@
 - `supply_current` test condition is printed `VDD = 1.5V < VDD < 10V` (p6).
 - `RθJC(bot)` is `N/A` (p6). `.A` and `G4` plating rows omitted from `source.csv`.
 - Drawing `DBV0005A` dated `4214839/K 08/2024`; addendum `14-Dec-2026`.
+- `inputs` block covers `MR` (p6 §6.5, p17 Fig. 7-2): `V_MR_H` 0.7 VDD min, `V_MR_L` 600 mV max, `R_MR` 100 kohm pull-up to VDD; no MR leakage current printed.

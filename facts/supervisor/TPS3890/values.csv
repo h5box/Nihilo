@@ -17,6 +17,13 @@ all,manual_ohms,-,-,-,-,-,-
 all,watchdog_time,-,-,-,-,-,-
 all,watchdog_pulse,-,-,-,-,-,-
 all,supply_current,-,2.29,6.5,uA,vcc=5.5V,5
+all,input_high,0.7,-,-,xVCC,pin=nMR vcc=-; typo on p.5 says output,5
+all,input_low,-,-,0.25,xVCC,pin=nMR vcc=-,5
+all,input_rise,-,-,-,-,-,-
+all,input_fall,-,-,-,-,-,-
+all,input_ohms,-,-,-,-,-,-
+all,input_pull,-,-,-,-,-,-
+all,input_current,-,-,-,-,-,-
 all,theta_jb,-,281.5,-,C/W,-,4
 all,theta_jc_bottom,-,142.3,-,C/W,-,4
 all,junction_most,-,-,125,C,-,4
