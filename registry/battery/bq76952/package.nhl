@@ -17,6 +17,8 @@ use passive
 // for the short circuit every 50 us, up to which it is late. A command that the manual says takes up
 // to a second does so here within the next 250 ms.
 // The datasheet names no lowest voltage for CP1, PCHG and PDSG; -0.3 V, where a diode begins to conduct, is an estimate.
+// The real coulomb counter integrates the current without a gap. Here it is looked at for a moment every 3.3 ms:
+// a shorter pulse is missed, or counted as if it had lasted 3.3 ms.
 part Bq76952 {
     class other
     brief "BQ76952PFBR, TQFP-48"
