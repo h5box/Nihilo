@@ -331,7 +331,7 @@ op-amp/TLV9152,limits.csv,TLV9152IDR: over-supply,corrected
 op-amp/TLV9152,values.csv,TLV9151IDBVR: counts_from,corrected
 op-amp/TLV9152,values.csv,counts_from,corrected
 op-amp/TLV9152,values.csv,TLV9152IDR: counts_from,corrected
-efuse/TPS25200,values.csv,fast_delay,
+efuse/TPS25200,values.csv,fast_delay,confirmed
 efuse/TPS2595,source.csv,TPS259541DSGR,confirmed
 efuse/TPS2595,source.csv,TPS259571DSGR,confirmed
 efuse/TPS2595,source.csv,TPS259520DSGR,confirmed
@@ -375,7 +375,7 @@ inductor/DFE252012F,limits.csv,DFE252012F-1R0M=P2: peak-amps,confirmed
 inductor/DFE252012F,values.csv,DFE252012F-2R2M=P2: resistance,confirmed
 inductor/DFE252012F,values.csv,DFE252012F-1R0M=P2: resistance,confirmed
 inductor/DFE252012F,case.csv,lead_width,confirmed
-inductor/XFL4020,source.csv,document,
+inductor/XFL4020,source.csv,document,confirmed
 mosfet/BSC010N04LS,values.csv,gate_charge,
 mosfet/BSC027N10NS5,case.csv,below_across,
 mosfet/BSC030N08NS5,source.csv,revision,confirmed
@@ -472,7 +472,7 @@ connector/MC-1.5-ST,case.csv,1803578: body_along,confirmed
 connector/MC-1.5-ST,case.csv,height,confirmed
 connector/MC-1.5-ST,case.csv,1803581: body_along,confirmed
 connector/SM02B-GHS,case.csv,lead_length,
-connector/WAGO-236,values.csv,facing,
+connector/WAGO-236,values.csv,facing,confirmed
 cell/INR18650-P28A,source.csv,revision,confirmed
 cell/INR18650-P28A,values.csv,capacity,confirmed
 cell/INR18650-P28A,values.csv,charge_current,confirmed
@@ -482,7 +482,7 @@ cell/INR21700-P42A,source.csv,revision,confirmed
 cell/INR21700-P42A,case.csv,body_across,confirmed
 cell/INR21700-P42A,case.csv,body_along,confirmed
 cell/INR21700-P42A,case.csv,height,confirmed
-cell/INR21700-P45B,values.csv,discharge_curve,
+cell/INR21700-P45B,values.csv,discharge_curve,confirmed
 cell/L91,source.csv,document,confirmed
 cell/L91,values.csv,cutoff_voltage,confirmed
 cell/L91,values.csv,discharge_curve,confirmed
@@ -638,7 +638,7 @@ ptc/1812L,source.csv,1812L260THDR,corrected
 ptc/1812L,source.csv,1812L260/12MR,corrected
 ptc/1812L,source.csv,1812L260/16MR,corrected
 ptc/1812L,source.csv,1812L300MR,corrected
-choke/ACM7060,case.csv,body_across,
+choke/ACM7060,case.csv,body_across,confirmed
 choke/DLW21SN,source.csv,DLW21SN371SQ2L,confirmed
 choke/DLW21SN,source.csv,DLW21SN371SQ2B,confirmed
 choke/DLW21SN,source.csv,DLW21SN261SQ2L,confirmed
