@@ -1,0 +1,10 @@
+Authentic GCT drawing USB4135 Rev. A (21st January 2022), 2 pages, served by Future Electronics (gct.co/robots.txt disallows /*.pdf$ and /files/).
+Voltage rating on this Rev. A PDF is 20V DC (later web summaries cite 48V DC). Current rating lists 3.00A collectively for VBUS (A9/B9), 4.25A collectively for GND (A12/B12), 1.25A for B5, and 0.25A for A5; amps records 0.25A (smallest single-contact rating).
+Withstanding voltage is 100V AC (duration not stated on Rev. A); contact resistance is 40 mohm max initial / 50 mohm max after test; insulation resistance 100 Mohm min; mating force 5..20 N, unmating 6..20 N after test.
+pins.csv lists the 6 contacts (A5=CC1, A9=VBUS, A12=GND, B5=CC2, B9=VBUS, B12=GND; mating sequence GND/VBUS First, CC1/CC2 Second) plus 4 shell legs M1..M4 named SHELL (passive per forms.md; table notes SHELL = GND).
+On the PCB the 6 contacts form 1 row (rows=1); inside the tongue they sit on A/B faces. first is - (symmetric A/B labels, no pin 1 mark).
+Recommended PCB Layout (p. 1, tolerance +-0.05 mm) is top view (component side), opening pointing down (B12 left, A12 right), matching front-view labels. lands.csv puts y=0 on signal pad centers: rear shell pads sit at y=-0.055 (bottom edge 0.13 mm below signal pad bottom edge), front shell pads at y=-3.635 (3.58 mm spacing).
+case.csv height discrepancy on p. 1: side view shows 3.22 mm overall (3.16 mm shell body), front view shows 3.25 mm; height records 3.22 mm. Overall width over shell tabs is 11.14 mm (8.94 mm body); no PCB edge line is drawn (2.85 mm front tab CL to front lip).
+Bottom-view contact lead widths vary: 0.50+-0.05 (A5/B5), 0.56+-0.05 (A9/B9), 0.60+-0.05 (A12/B12); lead_width records 0.56+-0.05 (first left-to-right). Shell tabs: rear 0.95+-0.10 (tab_width), front 1.10+-0.10. Bottom-view label 2x 5.50+-0.10 refers to the 1x 5.50 span between outer contacts.
+lands.csv assigns M1/M2 to rear shell pads (1.80x1.35) and M3/M4 to front shell pads (1.80x1.50); signal pads are 0.80 (A12/B12), 0.76 (A9/B9), 0.70 (A5/B5) by 1.20 tall. All land_* items in case.csv are - because lands.csv is provided.
+Packing is 1200 pcs/reel (9 reels / 10800 pcs per carton, p. 2).

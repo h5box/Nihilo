@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,GCT,,,,,1
+title,"Type C Receptacle, Horizontal, SMT, For Power Charging Only",,,,,1
+document,USB4135,,,,,1
+revision,A,,,,,1
+date,"21st January 2022",,,,,1
+address,https://www1.futureelectronics.com/doc/Global%20Connector%20Technology/USB4135.pdf,,,,,-
+sha256,e59ad664bc6bf04be703d995016eb986ad239b8f459c592281f4f61a9b224096,,,,,-
+pages,2,,,,,-
+number,USB4135-GF-A,USB-C-6-SMD,-30C..85C,reel 1200,-,1
