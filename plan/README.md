@@ -34,6 +34,9 @@ gets it to files that one may order. It is reached when
     ends are written, `nihilo view` gives it away as one file; whether something is right is said by `sim` alone;
     and the page can be joined to a brain on Linux, to cameras in the scene and to real devices: [view.md](view.md) (wish of the owner, 27 December). It takes in item 10 and the
     page of item 8, and comes before all else at the boards.
+12. a sample of a product as it lies in a shop, good to look at: a blower for the hand, with a motor 2306, a round board of 28 mm behind that motor, which turns it without a sensor, and a second one with
+    charger, button and lights in the handle, on three cells (wish of the owner, 27 December). Helpers of the coordinator make it in `examples/blower`. In the page one presses its button and its own two
+    programs turn the wheel: the simulation makes the small form of a board with a motor for looking at, after the acceptance of the 28th, then the page plays two such boards of one machine.
 
 ## Who does what
 
