@@ -1,0 +1,7 @@
+- Package outline and recommended land pattern are not in AO4407A.pdf; taken from separate AOS document PO-00004 Rev L (`SO8.pdf`), linked on the AOS AO4407A product page. No date is printed on PO-00004.
+- AO4407A.pdf has no ordering table, no packing quantity, and no recommended ambient operating range; `ambient` and `packing` in source.csv are `-`.
+- In Absolute Maximum Ratings (p.1), only one line is given for `ID` at `TA=25C` (12A) and `PD` at `TA=25C` (3.1W); Note A (p.2) states the current rating is based on the `t <= 10s` thermal resistance rating (32C/W typ, 40C/W max) on 1 in^2 FR-4 with 2oz Cu. Steady-state `ID` and `PD` are not tabulated.
+- `theta-ja` in limits.csv uses Steady State typical (60C/W) per forms.md rule 4; steady-state max is 75C/W (also shown on Fig. 11, p.4).
+- P-channel signs are omitted throughout limits.csv and values.csv per forms.md rule 9.
+- `AO4407A` schematic (p.1) shows no gate protection diode and the datasheet mentions none, so `gate_diode` is `no`.
+- Minor datasheet typos: p.1 "ultra-low low gate charge" and "Complaint" (Compliant); p.4 Fig. 9 label "100mss" (100ms).

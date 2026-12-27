@@ -1,0 +1,7 @@
+- The Top View on page 1 labels leads without numbers; the pin 1 dot is at the first S lead, so pads 1-3 are S, 4 is G, and 5-8 are D.
+- All P-channel voltages and currents omit their minus sign per rule 1.9 (`VGS(th)` -1.7 to -2.5 V is written 1.7 to 2.5 V).
+- `amps` (10 A), `watts` (1.7 W), and `theta-ja` (59 C/W typ; 75 C/W max) are Steady State at TA=25 C on 1 in2 2 oz FR-4 (Note A); 10 s ratings are 12 A, 3.1 W, and 31 C/W typ (40 C/W max).
+- Page 2 lists `VDS=-20V` for gate charge, whereas Figure 7 on page 4 prints `VDS= 15V` (also omitting the minus sign).
+- `Qg (4.5V)` shares the spanning condition box `VGS=-10V, VDS=-20V, ID=-10A` on page 2; `vgs=4.5V` is taken from its symbol name.
+- `gate_diode` is `no`: the page 1 symbol shows only the body diode and no gate ESD protection is mentioned.
+- The datasheet has no ordering table, ambient rating, or package drawing; case dimensions come from AOS `SO8.pdf` (`PO-00004` rev `L`, undated).

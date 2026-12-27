@@ -1,0 +1,7 @@
+- Lite-On's site (listing Rev. I, 05/08/2026) returned "Request Rejected" to automated access; LCSC's genuine Lite-On Rev. F PDF (04/08/2017) was used.
+- Viewer page numbers are +1 relative to printed footers (cover is p.1, printed 1 of 11 is p.2); CSVs use viewer pages.
+- Packing contradiction: p.2 Features lists 13" reels, while p.9 (printed p.8) reel drawing is Ø178±2.0 mm (7") and Note 2 says 7 inch reel-5000 pieces per reel (recorded `reel 5000`).
+- `wavelength` (631 nm typ.) is at IF=5mA, while `intensity` (18.0/54.0/180.0 mcd, bins M–R, ±15%/bin) and `forward` (2.0/2.4 V) are at IF=20mA (p.5–6). Peak wavelength is 639 nm; IR ≤ 10 µA at VR=5 V.
+- Derating contradiction: p.3 table says "Derating Linear From 50°C: 0.4 mA/°C" (30 mA), whereas p.7 Fig.3 derates starting at ~25 °C down to ~5 mA at 85 °C.
+- `peak-amps` (80 mA) holds for 1/10 duty cycle, 0.1 ms pulse width (p.3). No junction temperature or ESD HBM rating is printed (p.10–12 contain handling guidance only).
+- Package Note 2 (p.2) gives ±0.10 mm tolerance, applied to `span`, `body_across`, `body_along`, `height`, `lead_length`, and `lead_width`; the lens alone is 1.10 mm long. Land pattern (p.8) gives `land_outer` 2.3 mm and 0.8×0.8 mm pads (typical-only).

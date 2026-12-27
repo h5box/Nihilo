@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Vishay Semiconductors,,,,,1
+title,"High Power Infrared Emitting Diode, 940 nm, GaAlAs, MQW",,,,,1
+document,81010,,,,,1
+revision,2.4,,,,,1
+date,13-Mar-14,,,,,1
+address,https://www.vishay.com/docs/81010/tsal6200.pdf,,,,,-
+sha256,a891a00a4cfd187f145b1ae36ddb40cff74891b872628f9efdbc59daa4ec4f8c,,,,,-
+pages,5,,,,,-
+number,TSAL6200,T-1-3/4,-40C..85C,-,-,1
