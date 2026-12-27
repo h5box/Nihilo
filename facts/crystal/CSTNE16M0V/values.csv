@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+frequency,-,16.000,-,MHz,-,2
+load,-,-,-,-,-,-
+tolerance,-5000,-,5000,ppm,-; printed +/-0.50%,2
+stability,-3000,-,3000,ppm,-; printed +/-0.30% (-40 to +85C),2
+aging,-2000,-,2000,ppm,-; printed +/-0.20% (1000 h at +85C),2
+esr,-,-,40,ohm,-,2
+shunt,-,-,-,-,-,-
+drive,-,-,-,-,-,-
+turnover,-,-,-,-,-,-
+parabola,-,-,-,-,-,-
+capacitors,12,15,18,pF,-; C1 and C2 at 1 MHz (ref.),2

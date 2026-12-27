@@ -1,0 +1,10 @@
+- Table 2 and Fig. 1 name pad 2 "CLK Out"; written CLK_Out in pins.csv and limits.csv because spaces separate pin names in limits.csv.
+- Stability in Table 1 has two code-E rows: -5.0..5.0 ppm without initial offset and -10..10 ppm with initial offset; values.csv takes -10..10 ppm as all-together (F_vdd is ±1.5 ppm over 1.5–3.63 V separately).
+- Output voltage limits are printed as 90% / 10% under unit V (i.e. 0.9 / 0.1 xVCC), with test currents IOH = -1 uA and IOL = 1 uA (used for max current on CLK_Out).
+- Core supply current excludes output driver current (note 3, p.1); p.6 example adds 206 nA at 1.8 V for ~1.2 uA typical no-load LVCMOS total.
+- Start-up time t_start max is 300 ms for -40..+60 C (widest range, taken), 350 ms for +60..+70 C, and 380 ms for +70..+85 C; edge is 50 ns max at 5 pF, Vdd >= 1.62 V.
+- No enable pin, watts, theta-ja, theta-jb, or theta-jc; Table 3 also lists short-duration Vdd 4.0 V (<=30 min), continuous max operating temp 105 C (125 C <=30 min), CDM 750 V, MM 300 V, and storage -65..125 C.
+- Case CSP-4 (POD-35 Rev A, 4 LD 1.5 x 0.8 x 0.55 mm; nom A = 0.54 mm) is a 2x2 ball grid (D=0.84, E=1.54, e=0.41, e1=1.00 BSC, ball Øb=0.30..0.33 mm); aligned across=E/1.00 and along=D/0.41 to the p.9 land pattern (Ø0.25 NSMD copper pads; Ø0.35 mask openings excluded).
+- Land pattern on p.9 is rotated 90 deg CCW relative to Fig. 1 Top View; MEMS hatched area (D1=E1=0.46 REF) is internal die, not an exposed pad.
+- Document omits a document number (Rev 2.1, 25 September 2026) and lists SIT1552AI-JE-DCC-32.768E via ordering key (p.11); the four other full numbers printed on pp.5, 8, and 11 are included in source.csv (C-temp: 0..70 C; code F: ±10 ppm without / ±13 ppm with initial offset).
+- Datasheet typos: p.2 NanoDrive prints "tf, tf"; p.10 item 4 says "SiT1576" instead of "SiT1552"; p.11 Examples 1 and 2 say "32.769 kHz" instead of "32.768 kHz".

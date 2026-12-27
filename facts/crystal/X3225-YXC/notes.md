@@ -1,0 +1,8 @@
+- Source is the 1-page YXC `YSX321SL` datasheet (`www.yxc.hk`) served by LCSC for `C13738` (`X322516MLB4SI`, HTTP Last-Modified 28 Sep 2025); no doc number, revision, date, or packing quantity is printed on it.
+- An older 2-page `YSX321SL-Datasheet.pdf` on `yangxing.hk` (Last-Modified 20 Mar 2021) differs on `C0` (7 pF max vs 3 pF max), ESR at 16 MHz (80 ohm for 12-16 MHz vs 50 ohm for 16-31 MHz), drive level (1-200 uW vs 10-200 uW), and op temp (`-20..+70 C, -40..+85 C`), and adds page 2 taping (3000 pcs/reel); nothing is mixed from that file.
+- The datasheet omits the part-number ordering key, so `load` is `-` (table prints `10pF, 20pF, or specify`). `frequency` (16 MHz) comes from `16M` in `X322516MLB4SI`.
+- `tolerance` takes the first printed option (`±10ppm` of `±10ppm, ±20ppm, or specify`), and `stability` takes `±20ppm` (`±20ppm, or specify`).
+- `aging` (`±3ppm/year Max`) is recorded as `-3` to `3` ppm; `drive` (`10~200uW Max (100uW typical)`) records `typical` 100 uW and `most` 200 uW (lower 10 uW omitted per forms.md).
+- Bottom-view arrows `1.2` and `0.7` measure the inter-pad gaps, not pad dimensions; `lead_length`, `lead_width`, `pitch`, `land_pitch`, `land_centres`, and `land_outer` are `-` (not printed).
+- `across` is taken along the 3.20 mm side (between `{#1,#4}` and `{#2,#3}` as drawn in Top View), giving `land_length` 1.4, `land_inner` 0.8, `land_width` 1.2 mm; vertical land gap 0.5 mm has no `case.csv` field.
+- Storage temperature is `-55..+125 C`; vibration mode is AT Fundamental.

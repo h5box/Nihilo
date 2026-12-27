@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+all,absolute,STBY Output Vdd,-,-,-
+all,operating,Vdd,3.135V,3.465V,1
+all,max,Output,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,-,-
+all,junction,,-,-,-
+all,ambient,,-40C,85C,3
+all,esd-hbm,,-,-,-

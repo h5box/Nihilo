@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+frequency,-,16,-,MHz,; from part number X322516MLB4SI (series 8..64MHz),1
+load,-,-,-,-,-,-
+tolerance,-10,-,10,ppm,; options +-10ppm +-20ppm or specify (no key),1
+stability,-20,-,20,ppm,; +-20ppm or specify (no key),1
+aging,-3,-,3,ppm,; per year max at 25C,1
+esr,-,-,50,ohm,; 16~31MHz,1
+shunt,-,-,3,pF,-,1
+drive,-,100,200,uW,; 10~200uW max,1
+turnover,-,-,-,-,-,-
+parabola,-,-,-,-,-,-
+capacitors,-,-,-,-,-,-
