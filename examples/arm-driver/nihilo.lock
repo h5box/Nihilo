@@ -124,6 +124,10 @@ sha256 = "ce017327b1c7312d68e3a3ce1f7338359e1fa5e43faa30c7568008e4abdf28c1"
 version = "1.0.0"
 sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "42292a0372de415691b0ab588c2cc6f44d359b6492559ec9707dbab4bf4c14a2"
+
 [packages."transistor/mosfet"]
 version = "1.0.0"
 sha256 = "52f447418937dd22012c5283f14fba2877788dbff9aef45410b6c05e9e42ab8f"
