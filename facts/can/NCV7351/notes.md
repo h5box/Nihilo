@@ -1,0 +1,9 @@
+- Covers `NCV7351` (1 Mbps) and `NCV7351F` (CAN FD, 2 Mbps spec'd, 5 Mbps info only); `NCV7351D13R2G` is `-3` (pin 5=`VIO`, Normal/Silent only); `D10` has pin 5=`NC`, `D1E` has pin 5=`EN` (adds Off mode, `ICCOFF` 7/18 uA).
+- `source.csv` `ambient` and `limits.csv` `ambient` use `-40C..125C` from Ordering Info (p. 12), while Table 1 and Table 6 use `TJ = -40C..150C` and abs max `TJ` is `170C` (p. 6).
+- `esd-bus` is 15 kV per IEC 61000-4-2 (Table 4 p. 6; Note 7 describes 150 pF / 330 ohm system HBM; contact vs air not stated); `esd-hbm` is 6 kV all pins (8 kV on CANH/CANL). ISO 7637 transient `Vschaff` is -150 V to +100 V (p. 6).
+- `over-supply` of `CANH` (50 V, `counts_from=CANL`) is from Table 1 `VCANH,L` (-50 to +50 V, p. 2); Table 4 omits the differential limit.
+- `max` for `RxD` is `IOL` min = 1.5 mA at `VRxD = 0.4 V` (p. 7; full `IOL` 1.5..11 mA, `IOH` -1..-0.1 mA at `VIO - 0.4 V`).
+- `theta-ja` uses first printed JEDEC value: 125 K/W (1S0P JESD51-3); 2S2P JESD51-7 is 75 K/W (p. 6).
+- `receiver_threshold` uses first printed Table 6 row (`Vi(dif)(th)` 0.5/0.7/0.9 V for -12..+12 V CM); high-CM `Vihcm(dif)(th)` is 0.40/0.7/1.0 V for -30..+35 V CM (p. 8).
+- `lockout` uses `VUVDVCC` (3.5/4/4.5 V); `VUVDVIO` is 2.1/2.4/2.7 V (p. 7). `xVCC` in `inputs` (`TxD`, `S`) refers to `VIO` (2.8..5.5 V).
+- `source.csv` `date` is `May, 2025` (p. 1); Revision History p. 13 prints `5/21/2025` (Rev. 4 rebrand).

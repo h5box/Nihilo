@@ -1,0 +1,10 @@
+- Document from `atta.szlcsc.com` mirror (Infineon `TLE9251V` Rev. 1.0, 2017-08-09); no doc ID or packing quantity is printed.
+- Page 2 lists `TLE9251VSJ` (same part as `TLE9251VSJXUMA1` without suffix) and `TLE9251VLE` (`PG-TSON-8`, omitted per section 2).
+- Exposed `PAD` in Table 1 (p. 5) is only on `PG-TSON-8`, not `PG-DSO-8` (8 leads only, no land pattern drawing).
+- Table 3 (p. 18) HBM is ±8 kV on CANH/CANL vs ±2 kV on all other pins (`esd-hbm` takes lowest: 2 kV); Table 7 (p. 26) IEC 61000-4-2 gun test is ≥ +11 kV / ≤ -11 kV on CANH/CANL (not production tested).
+- Only junction temperature `Tj` (-40..150 °C) is printed (Table 4 p. 19, Table 6 p. 20); no ambient temperature or power dissipation rating is given.
+- `max` on `RxD` uses Table 6 (p. 21) `IRxD,L` min 1 mA (`IRxD,H` max -1 mA) at 0.4 V drop; abs max `IRxD` in Table 3 (p. 18) is ±5 mA.
+- `modes` is `standby` for `STB` pin; Forced-receive-only mode is triggered only by `VCC` undervoltage with `STB` low.
+- `io_current` uses the only normal-mode `VIO` line `P_9.1.3` (`IIO` max 1.5 mA, tested with `VTxD=VIO`, `VDiff=0V`, recessive); `lockout` uses `VCC(UV,F)` 3.8/4.25/4.5 V (`VIO(UV,F)` is 2.0/2.4/3.0 V).
+- `TxD`/`STB` pull-up is called a "current source" (p. 12, p. 16) vs "resistor" (Fig. 6 p. 11); no ohms given; `input_current` is `ITxD,L`/`ISTB,L` unsigned max 200 µA (high-level is ±2 µA).
+- Minor typos: p. 10 writes `VIO > VCC(UV,R)` (meant `VIO(UV,R)`) and p. 11 writes `VIO(U,R)`. `tLoop` only (no separate TX/RX delays); `receiver_threshold` is `P_9.1.48` max 0.5 V to `P_9.1.46` min 0.9 V; Fig. 20 dims exclude mold/dambar protrusions.

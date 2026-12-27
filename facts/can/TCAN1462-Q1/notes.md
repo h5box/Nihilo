@@ -1,0 +1,10 @@
+- `esd-bus` is `-`: p5 Section 6.3 lists ISO 10605 contact discharge (±8000 V, SAE J2962-2 and IEC 62228-3) and ±15000 V air, not IEC 61000-4-2.
+- `TCAN1462DRQ1` (same SOIC-8 case) omits the `VIO` level shifter (`pin 5` is `NC`, logic referenced to `VCC`); `.A` variants and VSON-8 (`DRB`) parts are excluded.
+- `over-supply` on `CANH` records `VDIFF = CANH - CANL` max `45V` (p5 prints `-45 V` to `45 V`).
+- `watts` is `-`: p7 Section 6.7 prints only typical average switching power (60 mW at 27 C, 120 mW at 150 C), not a package rating at 25 C ambient.
+- `recessive` typ is printed as `0.5 VCC` (p7), left `-` per rule 5; `RXD` and `TXD`/`STB` `xVCC` levels are referenced to `VIO` on `TCAN1462VDRQ1`.
+- Propagation and loop delays take the first printed `VIO = 4.5..5.5 V` row; lower `VIO` bands are slower (up to 190 ns loop delay at `VIO = 1.71..1.89 V`).
+- `data_rate` is `8 Mbit/s` (p1/p16; p11 `tBIT(TXD)=125 ns` is characterization only); Signal Improvement timing specs on p11 apply up to 5 Mbit/s.
+- `current_standby` uses `Tj <= 125 C` for typ (`0.2 uA`) and `Tj <= 150 C` for max (`5 uA`; `0.6 uA` max at `Tj <= 85 C`, `2 uA` max at `Tj <= 125 C`).
+- `lockout` records `UVCC(F)` (`3.5/4 V`); `UVCC(R)` is `4.2/4.4 V` and `UVIO(F)`/`UVIO(R)` are `1.4/1.5 V` and `1.6/1.65 V` (p7).
+- `case.csv` D0008A controlling units are inches; millimeter equivalents in brackets are copied. `land_*` values on p40 are copper (exposed metal) reference dims.
