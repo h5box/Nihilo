@@ -61,8 +61,11 @@ static const boost_numbers UP = {
 #define LOW_TIME (30 * NH_MS)
 #define MOST_AMPS 3.5
 #define SHORT_TIME (150 * NH_US)
+#define DIODE_VOLTS 0.7 /* of the high side, as in `stage` */
 #define LIGHT_AMPS 45e-3
+#ifndef LIGHT_TIME /* a test is in a hurry */
 #define LIGHT_TIME (32 * NH_S)
+#endif
 
 #define PRESS_TIME (50 * NH_MS)
 #define LONG_TIME (2 * NH_S)
@@ -77,6 +80,7 @@ typedef struct chip {
     bool was_up;        /* the output has reached its voltage */
     nh_time tick, press, good, heavy, begun, shorted;
     double hold, from, amps, share; /* of the charge */
+    double coil;                    /* amperes at the last look, while it steps up */
     double carried;                 /* coulombs into VOUT since the last tick */
     double mean;                    /* amperes there */
     int ending, level, phase;
@@ -102,7 +106,21 @@ static void step_up(nh_part *p, chip *c) {
     c->mode = STEPS_UP;
     c->was_up = false;
     c->good = c->heavy = c->shorted = nh_now(p);
-    c->carried = c->mean = 0;
+    c->carried = c->mean = c->coil = 0;
+}
+
+/* Coulombs that have gone into VOUT since the last look, a period ago. The high side is closed in the middle of a
+ * period, so its mean current is that of both ends. After the last pulse the coil empties itself through the diode of
+ * the high side: with little load that is a good part of the whole. */
+static double delivered(nh_part *p, chip *c) {
+    double before = c->coil, now = nh_amps(p, ELEMENT_SENSE);
+    c->coil = now;
+    if (c->up.phase != BOOST_WAITS)
+        return (c->up.share > 0 ? c->up.share : 0) * (before + now) / 2 / UP.hertz;
+    if (before <= now)
+        return 0;
+    double across = nh_volts(p, PIN_VOUT) + DIODE_VOLTS - nh_volts(p, PIN_BAT);
+    return UP.henries * (before * before - now * now) / 2 / (across > 0.1 ? across : 0.1);
 }
 
 /* The bridge steps down from VOUT, which VIN feeds, into the cell. */
@@ -269,6 +287,7 @@ static void wake(nh_part *p, void *state) {
     chip *c = state;
     nh_time now = nh_now(p);
     if (c->mode == STEPS_UP) {
+<<<<<<< HEAD
         /* It slept because its current stayed the same. */
         bool slept = c->up.slept;
         double lasts = slept ? seconds(c->woke, now) : 1 / UP.hertz;
@@ -278,6 +297,12 @@ static void wake(nh_part *p, void *state) {
         double amps = c->up.phase == BOOST_RUNS || c->up.phase == BOOST_PASSES ? c->up.amps * c->up.share : 0;
         c->carried += amps * lasts;
         if ((c->up.phase != BOOST_CHARGES && amps < MOST_AMPS) || !c->was_up || slept)
+=======
+        double charge = delivered(p, c), amps = charge * UP.hertz;
+        c->carried += charge;
+        boost_wake(p, &UP, &c->up);
+        if ((c->up.phase != BOOST_CHARGES && amps < MOST_AMPS) || !c->was_up)
+>>>>>>> e57e346ac (IP5306 counts the charge of every period: it no longer goes off with a load of 109 mA [skip ci])
             c->shorted = now;
         else if (now - c->shorted >= SHORT_TIME)
             sleep(p, c, "more than 3.5 A for 150 us");
