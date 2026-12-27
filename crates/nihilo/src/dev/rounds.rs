@@ -55,6 +55,35 @@ struct Seen {
 struct Files {
     roots: Vec<PathBuf>,
     seen: BTreeMap<PathBuf, Seen>,
+    /// Where this program itself writes what it says: that would never end.
+    own: Vec<Same>,
+}
+
+/// Two files are one if this is the same. A system without such a number gives none.
+type Same = Option<(u64, u64)>;
+
+#[cfg(unix)]
+fn number(m: &std::fs::Metadata) -> Same {
+    use std::os::unix::fs::MetadataExt;
+    Some((m.dev(), m.ino()))
+}
+
+#[cfg(not(unix))]
+fn number(_: &std::fs::Metadata) -> Same {
+    None
+}
+
+/// The files into which standard output and standard error go, if they go into some.
+#[cfg(unix)]
+fn own() -> Vec<Same> {
+    use std::os::fd::AsFd;
+    let out = [std::io::stdout().as_fd().try_clone_to_owned(), std::io::stderr().as_fd().try_clone_to_owned()];
+    out.into_iter().flatten().filter_map(|f| std::fs::File::from(f).metadata().ok()).map(|m| number(&m)).collect()
+}
+
+#[cfg(not(unix))]
+fn own() -> Vec<Same> {
+    Vec::new()
 }
 
 impl Files {
@@ -63,7 +92,7 @@ impl Files {
     fn look(&mut self, closely: bool) -> Vec<String> {
         let mut there = BTreeMap::new();
         for root in &self.roots {
-            below(root, &mut there);
+            below(root, &self.own, &mut there);
         }
         let mut changed: Vec<PathBuf> = self.seen.keys().filter(|p| !there.contains_key(*p)).cloned().collect();
         self.seen.retain(|p, _| there.contains_key(p));
@@ -85,22 +114,23 @@ impl Files {
     }
 }
 
-/// All files that somebody may have written: not what lies in `build` or begins with a dot, and not the lock file, which
+/// All files that somebody may have written: not what lies in `build` or begins with a dot, no log, and not the lock file, which
 /// commands write themselves.
-fn below(dir: &Path, into: &mut BTreeMap<PathBuf, (u64, Option<SystemTime>)>) {
+fn below(dir: &Path, own: &[Same], into: &mut BTreeMap<PathBuf, (u64, Option<SystemTime>)>) {
     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let name = e.file_name();
         let name = name.to_string_lossy();
         let Ok(kind) = e.file_type() else { continue };
-        if name.starts_with('.') || name.ends_with('~') || name == LOCK_FILE {
+        if name.starts_with('.') || name.ends_with('~') || name.ends_with(".log") || name == LOCK_FILE {
             continue;
         }
         if kind.is_dir() {
             if name != "build" {
-                below(&e.path(), into);
+                below(&e.path(), own, into);
             }
         } else if let Ok(m) = std::fs::metadata(e.path())
             && m.is_file()
+            && !own.contains(&number(&m))
         {
             into.insert(e.path(), (m.len(), m.modified().ok()));
         }
@@ -112,7 +142,7 @@ impl Rounds {
     pub fn run(self, asked: &Receiver<u64>) {
         let this = Arc::new(self);
         let registry = std::env::var_os("NIHILO_REGISTRY").map(PathBuf::from).filter(|r| r.is_dir());
-        let mut files = Files { roots: [this.root.clone()].into_iter().chain(registry).collect(), seen: BTreeMap::new() };
+        let mut files = Files { roots: [this.root.clone()].into_iter().chain(registry).collect(), seen: BTreeMap::new(), own: own() };
         files.look(false);
         let mut changed = Vec::new();
         let (mut at, mut who) = (Instant::now(), Vec::new());
@@ -337,10 +367,10 @@ mod tests {
         };
         write("nihilo.toml", "");
         write("hw/main.nhl", "a");
-        let mut files = Files { roots: vec![dir.clone()], seen: BTreeMap::new() };
+        let mut files = Files { roots: vec![dir.clone()], seen: BTreeMap::new(), own: Vec::new() };
         assert_eq!(files.look(false), ["hw/main.nhl", "nihilo.toml"]);
         assert!(files.look(false).is_empty());
-        for unseen in ["build/view.html", "nihilo.lock", ".git/index", "hw/.main.nhl.swp", "hw/main.nhl~"] {
+        for unseen in ["build/view.html", "nihilo.lock", ".git/index", "hw/.main.nhl.swp", "hw/main.nhl~", "dev.log"] {
             write(unseen, "x");
         }
         assert!(files.look(false).is_empty(), "nobody has written these");

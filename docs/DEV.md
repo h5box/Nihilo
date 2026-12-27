@@ -16,7 +16,7 @@ It judges nothing. `nihilo sim`, `redteam` and `fab` say whether something is ri
 
 ## What happens when something is saved
 
-Every file of the project counts, but for `build`, `nihilo.lock` and what begins with a dot, and with `NIHILO_REGISTRY` the packages there. Each time is a *round* with a number, the first one is the
+Every file of the project counts, but for `build`, `nihilo.lock`, what begins with a dot or ends with `.log`, and, except on Windows, whatever file `nihilo dev` itself writes to, and with `NIHILO_REGISTRY` the packages there. Each time is a *round* with a number, the first one is the
 start. If something is saved while a round goes on, that one ends where it is and the next begins.
 
 1. The source is **checked**. With a mistake in it the round ends here, and the last device that worked goes on.

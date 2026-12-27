@@ -91,7 +91,9 @@ def closed(message):
 
 
 assert closed(b"\1\2") == 1003
-assert closed(b"\xff\xfe".decode("latin-1") * (1 << 20)) == 1009
+# Whoever is still talking hears why it is over, each time.
+long = b"\xff\xfe".decode("latin-1") * (1 << 20)
+assert [closed(long) for _ in range(20)] == [1009] * 20
 # Nobody who is gone, or never reads, is in the way of the others.
 dead = [Guest(at) for _ in range(5)]
 for d in dead[:3]:
