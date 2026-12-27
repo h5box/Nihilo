@@ -109,14 +109,14 @@ static void step_up(nh_part *p, chip *c) {
     c->carried = c->mean = c->coil = 0;
 }
 
-/* Coulombs that have gone into VOUT since the last look, a period ago. The high side is closed in the middle of a
- * period, so its mean current is that of both ends. After the last pulse the coil empties itself through the diode of
+/* Coulombs that have gone into VOUT since the last look, so many seconds ago. The high side is closed in the middle of
+ * a period, so its mean current is that of both ends. After the last pulse the coil empties itself through the diode of
  * the high side: with little load that is a good part of the whole. */
-static double delivered(nh_part *p, chip *c) {
+static double delivered(nh_part *p, chip *c, double lasts) {
     double before = c->coil, now = nh_amps(p, ELEMENT_SENSE);
     c->coil = now;
     if (c->up.phase != BOOST_WAITS)
-        return (c->up.share > 0 ? c->up.share : 0) * (before + now) / 2 / UP.hertz;
+        return (c->up.share > 0 ? c->up.share : 0) * (before + now) / 2 * lasts;
     if (before <= now)
         return 0;
     double across = nh_volts(p, PIN_VOUT) + DIODE_VOLTS - nh_volts(p, PIN_BAT);
@@ -287,22 +287,14 @@ static void wake(nh_part *p, void *state) {
     chip *c = state;
     nh_time now = nh_now(p);
     if (c->mode == STEPS_UP) {
-<<<<<<< HEAD
         /* It slept because its current stayed the same. */
         bool slept = c->up.slept;
         double lasts = slept ? seconds(c->woke, now) : 1 / UP.hertz;
+        double charge = delivered(p, c, lasts), amps = lasts > 0 ? charge / lasts : 0;
         c->woke = now;
-        boost_wake(p, &UP, &c->up);
-        /* What the high side lets through in a period. */
-        double amps = c->up.phase == BOOST_RUNS || c->up.phase == BOOST_PASSES ? c->up.amps * c->up.share : 0;
-        c->carried += amps * lasts;
-        if ((c->up.phase != BOOST_CHARGES && amps < MOST_AMPS) || !c->was_up || slept)
-=======
-        double charge = delivered(p, c), amps = charge * UP.hertz;
         c->carried += charge;
         boost_wake(p, &UP, &c->up);
-        if ((c->up.phase != BOOST_CHARGES && amps < MOST_AMPS) || !c->was_up)
->>>>>>> e57e346ac (IP5306 counts the charge of every period: it no longer goes off with a load of 109 mA [skip ci])
+        if ((c->up.phase != BOOST_CHARGES && amps < MOST_AMPS) || !c->was_up || slept)
             c->shorted = now;
         else if (now - c->shorted >= SHORT_TIME)
             sleep(p, c, "more than 3.5 A for 150 us");
