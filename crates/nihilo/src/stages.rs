@@ -457,17 +457,6 @@ pub fn laid_before(p: &Project, design: &Design, shown: &Shown, o: &LayoutOption
     Kept::new(p, "layout").get::<Layout>(&layout_name(design, shown, o)).is_some()
 }
 
-/// [`nihilo_fab::placed`], kept like a layout.
-pub fn placed(p: &Project, design: &Design, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
-    let (store, name) = (Kept::new(p, "placed"), layout_name(design, &Shown::default(), o));
-    if let Some(l) = store.get(&name) {
-        return Ok(l);
-    }
-    let l = nihilo_fab::placed(design, o, &mut |what| w.say(what))?;
-    store.put(&name, &l);
-    Ok(l)
-}
-
 /// `HEAVY 4.2 A instead of 3.2 A`: what one board has to carry and the other had not, the largest first.
 fn other_currents(d: &Design, before: &Shown, now: &Shown) -> Option<String> {
     let of = |all: &[(NetId, f64)], net: NetId| all.iter().find(|x| x.0 == net).map(|x| x.1);

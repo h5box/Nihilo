@@ -2,7 +2,7 @@
 
 use crate::outside::{Outside, outside};
 use crate::pieces::{self, Placed};
-use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_before, laid_out, means, placed, played};
+use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_before, laid_out, means, played};
 use crate::weight::{Weight, weight};
 use crate::{solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
@@ -99,21 +99,21 @@ impl Known {
         self.image = Some(image);
     }
 
-    /// The board, what is made of plastic, what one device costs, and what the runs mean
-    /// for this board.
-    /// The board as far as it is known without a wait: laid out before, or else only its parts in their places, see [`nihilo_fab::placed`].
-    /// Says whether it has its tracks.
+    /// The board as far as it is known without a wait: laid out before, or else with its parts in rows, see [`nihilo_fab::arranged`].
+    /// Says whether it was laid out.
     pub fn glance(&mut self, s: &Sound, o: &LayoutOptions, w: &mut Watch) -> bool {
         let shown = currents_of(&s.project).unwrap_or_default();
         if laid_before(&s.project, &s.design, &shown, o) {
             self.lay_out(s, o, w);
             return true;
         }
-        self.layout = take(placed(&s.project, &s.design, o, w), &mut self.found);
+        self.layout = Some(nihilo_fab::arranged(&s.design));
         self.enclosure = self.layout.as_ref().and_then(|l| take(enclosure(&s.design, l), &mut self.found).flatten());
         false
     }
 
+    /// The board, what is made of plastic, what one device costs, and what the runs mean
+    /// for this board.
     pub fn lay_out(&mut self, s: &Sound, o: &LayoutOptions, w: &mut Watch) {
         self.shown = match self.runs.is_empty() {
             true => currents_of(&s.project).unwrap_or_default(),

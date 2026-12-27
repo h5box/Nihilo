@@ -74,7 +74,27 @@ try {
     if ((await page.locator(".sheet").innerText()).trim().length < 3) wrong("an empty sheet:", await tab.innerText());
     (await seen(page)).forEach((x) => wrong("on a sheet:", x));
   }
+  // The board alone, one of its nets, and its temperatures: each is another picture, and afterwards all is there again.
+  if (told.tabs.includes("board")) {
+    const shot_ = async () => { await page.waitForTimeout(1200); return (await page.locator("canvas.scene").screenshot()).toString("base64"); }, go = (tab) => page.evaluate((tab) => nihilo.view.tab.set(tab), tab);
+    const hidden = () => page.evaluate(() => nihilo.stage().shape.bodies.filter((b) => nihilo.stage().hidden.has(b.id) && b.kind !== "part" && b.kind !== "board").length);
+    await go("board");
+    const whole = await shot_(), covered = await hidden(), nets = page.locator(".sheet select").last();
+    if (await page.evaluate(() => nihilo.scene().models[0]?.routed)) {
+      await nets.selectOption({ index: 1 });
+      if ((await shot_()) === whole) wrong("nobody sees the net that is chosen");
+      await nets.selectOption({ index: 0 });
+    }
+    if (told.tabs.includes("heat")) {
+      await go("heat");
+      if ((await shot_()) === whole) wrong("nobody sees the temperatures");
+    }
+    await go("parts");
+    await page.waitForTimeout(300);
+    if (covered && (await hidden()) >= covered) wrong("what was taken off to see the board stays away");
+  }
   // Something of the tree: it is chosen, and the eye goes there.
+  await page.evaluate(() => nihilo.view.tab.set("parts"));
   const near = () => page.evaluate(() => nihilo.stage().eye.near);
   const far = await near();
   await page.locator(".tree button").first().click();

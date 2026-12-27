@@ -4,7 +4,7 @@
 import { blocks, change, found, now, own } from "./store.js";
 
 /** The simulation comes last: it needs what the others say. */
-const ORDER = ["about", "words", "scene", "what", "own"];
+const ORDER = ["about", "words", "scene", "what", "report", "own"];
 /** Its address: a word that nobody can guess, and nothing behind it. */
 const SERVED = /^https?:\/\/[^/]+\/[0-9a-f]{32}\/$/;
 

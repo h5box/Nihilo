@@ -14,9 +14,11 @@ import { Sound } from "../demo/sound.js";
 const told = JSON.parse(document.getElementById("data").textContent);
 export const blocks = Object.fromEntries(Object.entries(told).map(([name, value]) => [name, cell(value)]));
 export const { about, words, scene, what, own, found } = blocks;
+/** What the stages have found out about each board, or null: `report` came after the other blocks. */
+export const report = (blocks.report ??= cell(null));
 
 export const view = {
-  tab: cell("run"), chosen: cell(null), alone: cell(true), apart: cell(0), cut: cell({ axis: null, share: 0.5 }), off: cell(new Set()), curves: cell(null), span: cell(10), rate: cell(1), running: cell(true), open: cell(new Set()),
+  tab: cell("run"), chosen: cell(null), alone: cell(true), apart: cell(0), cut: cell({ axis: null, share: 0.5 }), off: cell(new Set()), curves: cell(null), span: cell(10), rate: cell(1), running: cell(true), open: cell(new Set()), board: cell(0), net: cell(null),
 };
 export const now = {
   controls: cell(new Map()), goals: cell(new Map()), lines: cell(new Map()), faults: cell([]), shows: new Map(),

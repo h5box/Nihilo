@@ -5,6 +5,8 @@ import { Tool } from "./kit/widgets.js";
 import { dark } from "./kit/style.js";
 import { T, t } from "./kit/words.js";
 import { Scene } from "./scene.js";
+import { alone } from "./sheet.js";
+import { warmth } from "./panels/heat.js";
 import { about, can, choose, chosen, controlValue, controls, hear, joints, looked, nodeName, now, run, scene, set, shows, tell, titled, tree, view } from "./store.js";
 
 /** The scene once it is there. */
@@ -83,9 +85,23 @@ function follow() {
   effect(() => {
     scene();
     const s = stage.peek(), off = new Set([...view.off()].flatMap((name) => shells().get(name) ?? []));
+    // On the sheets of a board there is nothing but that.
+    if (alone() !== null) s.shape.bodies.forEach((b) => { if (b.board !== alone() || !["board", "part"].includes(b.kind)) off.add(b.id); });
     s.hide(s.shape.bodies.map((b) => b.id).filter((id) => !off.has(id)), false);
     s.hide([...off], true);
   });
+  let on = null;
+  effect(() => {
+    const board = alone(), s = stage.peek();
+    if (board === on) return;
+    on = board;
+    // Together, so that it is where one looks.
+    if (view.apart.peek()) s.take(board === null ? view.apart.peek() : 0, true);
+    if (board === null) return void s.reset();
+    s.focus(s.shape.bodies.filter((b) => b.board === board && b.kind === "board").map((b) => b.id), { turn: 0, tilt: 1.35 });
+  });
+  effect(() => { scene(); stage.peek().trace(view.board(), alone() !== null && view.tab() === "board" ? view.net() : null); });
+  effect(() => { scene(); stage.peek().warm(view.board(), alone() !== null && view.tab() === "heat" ? warmth() : null); });
   effect(() => { const { axis, share } = view.cut(); stage.peek().slice(axis ?? 0, axis === null ? null : share); });
   effect(() => {
     const marks = new Map();

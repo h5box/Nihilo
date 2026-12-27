@@ -9,6 +9,7 @@
 //! | `what` | the description of what there is, out of which the panel is made, see [`what_device`] |
 //! | `own` | what moves in the page: its `kind`, which is `own` for a simulation and `pose` for joints that only stand somewhere, `can`, what it hears, and `setup`, which only it understands |
 //! | `found` | what is wrong with the source |
+//! | `report` | what the stages have found out about each board of the scene, or null |
 //!
 //! The module of the simulation is no block of the data, for it is megabytes: `module` with its `blank`.
 
@@ -53,6 +54,11 @@ const FILES: &[File] = &[
     ("page/panels/plots.js", include_str!("../page/panels/plots.js")),
     ("page/panels/explode.js", include_str!("../page/panels/explode.js")),
     ("page/panels/parts.js", include_str!("../page/panels/parts.js")),
+    ("page/panels/board.js", include_str!("../page/panels/board.js")),
+    ("page/panels/heat.js", include_str!("../page/panels/heat.js")),
+    ("page/panels/checks.js", include_str!("../page/panels/checks.js")),
+    ("page/sheet.js", include_str!("../page/sheet.js")),
+    ("page/report-texts.js", include_str!("../page/report-texts.js")),
     ("page/kit/core.js", include_str!("../page/kit/core.js")),
     ("page/kit/widgets.js", include_str!("../page/kit/widgets.js")),
     ("page/kit/words.js", include_str!("../page/kit/words.js")),
@@ -146,7 +152,7 @@ fn spoken(words: &Words, said: &[String]) -> Value {
 // ---------------------------------------------------------------- a device
 
 pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
-    let s = match running(ctx)? {
+    let mut s = match running(ctx)? {
         Ok(s) => s,
         Err(outcome) => return Ok(Err(outcome)),
     };
@@ -160,8 +166,10 @@ pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, O
             None
         }
     };
-    let mut k = Known::default();
+    let mut k = Known::new(&s.design);
+    k.simulate(&s, Fidelity::Fast, &mut ctx.watch());
     k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
+    s.answered(&k.runs, k.physics.is_some());
     let Some(page) = of_device(words, &s, &k, true, moves.as_ref())? else { return Ok(Err(s.outcome(k.found))) };
     // What the board still lacks for the factory is no matter of the page.
     k.found.0.retain(Diag::is_error);
@@ -198,6 +206,8 @@ pub(crate) fn of_device(
     // The parts and the modules on the first level of the tree.
     let named: BTreeSet<&str> = d.parts.iter().filter_map(|p| p.path.split('.').next()).collect();
     said.extend(named.into_iter().filter(|n| words.knows(n)).map(String::from));
+    // Those of several devices are played by `sim` alone, and stand among what was verified.
+    said.extend(d.scenarios.iter().filter(|x| x.nodes > 1).map(|x| x.name.clone()));
     let meters = meters(d);
     let mut model = json!(view::bodies(d, layout, k.enclosure.as_ref(), &k.around));
     model["routed"] = json!(routed);
@@ -216,6 +226,7 @@ pub(crate) fn of_device(
         "what": what_device(d, &setup, &meters),
         "own": own,
         "found": [],
+        "report": [view::told(&k.scene(d, &s.remarks(&k.found), false))],
     });
     Ok(Some(Page { name: d.name.clone(), data, worker: DEVICE, wasm: moves.map(|m| m.0.clone()).unwrap_or_default() }))
 }
@@ -328,6 +339,7 @@ pub(crate) fn machine(project: &MachineProject, words: &Words, ctx: &mut Context
         "what": what,
         "own": own,
         "found": [],
+        "report": boards.iter().map(|_| Value::Null).collect::<Vec<_>>(),
     });
     let out = Outcome { diags: ready.diags, sources: ready.c.sources.clone(), ..Outcome::default() };
     Ok(Ok((Page { name: m.name.clone(), data, worker, wasm }, out)))
