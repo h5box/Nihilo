@@ -385,12 +385,14 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   gives a tone all the time. `busbar-thermometer` comes to 11 to 19, `honey-scale` to 8 to 16, `light-bar` to 5, `wifi-lamp` to 28, `hand-warmer` to 64 to 75.
   Before the comparison `nihilo small` says how many times the clock the form reaches. A step-up converter with a load of some mA, and one with a diode in place of its high side at any
   load, stay below 5: their bursts are computed pulse by pulse. So does a transistor that firmware switches some thousand times a second for a lamp.
-  Of `examples/joint24`, the board with a motor, the small form is not proven. It takes four to seven seconds there for one of the device. On 27 December it was equal in 14 of its 23
-  scenarios (`wakes`, `unplugged`, `pushed-in`, `silence`, `stall`, `strong`, `ten-amps`, `falls`, `contact-welded`, `stop-pin-held`, `asked-by-a-jig`, `magnet-lost`, `magnet-slips`,
-  `brakes-without-supply`) and not in nine. In `stop`, `stop-brakes`, `supply-gone-brakes`, `phase-to-ground`, `wrong-angle` and `too-hot` single readings or numbers in a message are others: the
-  reset of the controller ends 1 to 2 us apart in the two forms, and what falls on the edge of a pulse or of a reading then falls on its other side. That the full run with its usual tolerances
-  is itself up to 3 us from the one that computes each pulse has a part in it. In `spun-by-hand` the current through the shorted coils is 2 steps of the converter off, in `nobody-takes-it-back` the
-  average of a reading by 5 steps, and `remembers` tells other numbers after its supply came back; why, nobody has found out yet.
+  Of `examples/joint24`, the board with a motor, the small form is not proven. It takes four to seven seconds there for one of the device. On 27 December it was equal in 16 of its 23
+  scenarios (`wakes`, `unplugged`, `pushed-in`, `silence`, `stall`, `stop`, `strong`, `ten-amps`, `falls`, `contact-welded`, `asked-by-a-jig`, `magnet-lost`, `magnet-slips`,
+  `brakes-without-supply`, `phase-to-ground`, `too-hot`) and not in `stop-brakes`, `supply-gone-brakes`, `spun-by-hand`, `stop-pin-held`, `wrong-angle`, `nobody-takes-it-back` and `remembers`. Later that
+  day the converters below were changed, and since then only `wakes` and `silence` have been compared again.
+  Of the step-down and step-up converters in `registry/power` the small form is still refused in some scenarios: `tps60403` in six, because its pump gives other currents and in `sag` takes more than twice as much, `tps61023/through`,
+  `tps61040/heavy`, `tps63020/heavy`, `tps63802/efficient` and `tps63802/fed-back`, and `lmr16030/into-load`, where the output creeps up to 1 % below the voltage at which the chip goes faster: in full it gets past, in the small form it stays there. `tps22918` ends 0.4 mV
+  above a promise that ends at 5 V, and with `ch224a` a line of its bus goes up and down 55 times in place of 49. In
+  none of them does the small form say that it is equal. Of `mt3608l` it makes none (S042).
   Each of seven errors put in on purpose is refused in one scenario at least. A current that is measured 2 % too small changes no reading, because the control makes up for it; it shows in
   the torque.
   That a supply gives as much charge as is taken from it is computed so in the small form, but no run checks it by itself: only tests do.
@@ -403,6 +405,13 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   at the pins of a controller that drive the sounder; what an amplifier with a chip of its own plays is not heard yet. What a package or a design
   says about itself stands on the page in its own words, also where the page speaks Chinese. The pace is that of the machine that shows the page:
   below that of the clock the page says so and names what takes the time.
+- `nh_watched`, a joint for watching, is a motor with its board in 19 numbers and says nothing about whether something holds. For `examples/joint24` they come from four full runs of 1.2 to 1.5 s with a lever of 1 kg.
+  In a run of 1.5 s that they were not made from, at 21 V, with other stiffness and hands that push, the angle was 0.55 degrees off at the worst moment, the torque of the gear 4 % and the current of the supply 9 % (root of the
+  mean square over 10 ms). With a gear of 0.5 degrees of play it was 0.29 degrees, 6 % and 8 %. In air of 72 °C it was 2.3 degrees, 17 % and 34 %: the firmware reads its thermometers through a filter and pushes as if it were cold for some 30 ms,
+  and this joint knows them at once. While the supply falls until the board gives up, and its brake holds the lever, it was 1.4 degrees. Left out are the ripple of the current, the cogging of the motor, the heat of the board, what a
+  supply above 27 V does, calibration, limits of the angle, and every fault but silence and too little voltage. Between which volts, speeds, torques and temperatures it was that near stands in `examples/joint24/watched.json`,
+  and `believable` says no while it is warm, asleep or without enough supply.
+  Such numbers exist for `joint24` alone, and a test makes them, not yet a command.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
   does not note it cannot see.
 - `nihilo diff` compares sources, not layouts, and of firmware only the number of lines unless told `--measured`.

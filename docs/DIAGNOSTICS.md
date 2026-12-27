@@ -3459,7 +3459,8 @@ Give the values in kg, m and kg m2 about the centre of mass.
 A joint without its circuit and firmware is fitted to runs of the whole thing, and can only know what these
 show. As a warning: the runs never asked the joint for more than it can do, so the reduced one has no
 limits; add a step so large that the motor gives all it can. As an error: a run is empty, its curves differ
-in length, or the motor did nothing in it.
+in length, or the motor did nothing in it. For a joint that is only watched the warning also says that nobody has measured the
+current of the supply.
 
 ### B007 - A record of a machine cannot be used
 

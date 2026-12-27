@@ -823,6 +823,32 @@ fn what_a_promise_looks_at_is_as_in_full() {
     }
 }
 
+/// Converters that go by the mean of their pulses. What a model reads at its coil when a pulse begins says how large that is. With a
+/// capacitor beside the upper resistor of the divider FB falls before its share of the output does, and the network at COMP takes a
+/// hundred microseconds though it is some pF. And one that rests between two looks still sees that its input slides, takes what its
+/// load takes, and nothing at all once it is off.
+#[test]
+fn converters_are_as_in_full() {
+    let cases = [
+        ("power/sy8089", &["little", "sag"][..]),
+        ("power/tps54202", &["stepped", "slow-rise"]),
+        ("power/ap63205", &["efficient"]),
+        ("power/mp1584", &["loads"]),
+        ("power/tps61070", &["converts"]),
+    ];
+    for (package, scenarios) in cases {
+        let p = fake::copied(&format!("../../registry/{package}/test"));
+        let d = fake::compile(&p);
+        let [full, form] = [nihilo_native::build(&p, &d).unwrap(), small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap()];
+        for name in scenarios {
+            let sc = fake::scenario(&d, name);
+            let [full, form] = [&full, &form].map(|i| play(i, &d, sc));
+            assert!(full.passed, "{package} {name}");
+            assert_eq!(apart(&d, &full, &form, &[]).wrong, Vec::<String>::new(), "{package} {name}");
+        }
+    }
+}
+
 /// The BQ76952 has two regulators of its own. What is taken from a supply inside of a chip says nothing of a board.
 #[test]
 fn a_supply_inside_of_a_chip_has_no_range() {
