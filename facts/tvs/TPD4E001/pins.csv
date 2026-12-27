@@ -1,0 +1,7 @@
+pad,name,kind
+1,IO1,passive
+2,GND,ground
+3,IO2,passive
+4,IO3,passive
+5,VCC,power-in
+6,IO4,passive
