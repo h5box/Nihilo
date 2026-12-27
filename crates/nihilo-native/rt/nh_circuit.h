@@ -105,6 +105,8 @@ double nh_circuit_read(nh_circuit *c, nh_time t, int pin);
 bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts);
 /* Whether this is the circuit of a small form. */
 bool nh_circuit_is_small(void);
+/* From now on somebody looks at this net, a scenario, a promise or a curve; -1: at none. */
+void nh_circuit_look_at(nh_circuit *c, int net);
 double nh_circuit_ambient_now(const nh_circuit *c, nh_time t);
 /* Share of its charge that a battery has left. `param` is any parameter of it. */
 double nh_circuit_charge(const nh_circuit *c, nh_time t, int param);
