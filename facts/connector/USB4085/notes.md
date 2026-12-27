@@ -1,0 +1,10 @@
+- Primary source is GCT Rev B product drawing (date 28/02/23; original Drawing Date 9th April 2018), fetched from distributor mirror static.chipdip.ru because gct.co/robots.txt disallows /*.pdf$.
+- PCN USB4085 B PCN 20230426 (effective date code 230401-XXX) updated Rev A2 (2018) specs: VBUS current 3A to 5A, voltage 20V DC to 48V DC, durability 10,000 to 20,000 cycles, solder tails Matte Tin to Gold Flash, LCP insulator.
+- `limits.csv` `amps` is `0.25A` (smallest single-contact rating per forms.md); page 1 also rates VBUS pins collectively at `5.00A`, GND pins collectively at `6.25A`, `A5`/`B5` at `1.25A`, and power at `240W`.
+- `withstand` duration is omitted on the Rev B drawing (`100V AC`); the companion Rev B Product Specification (05/04/23, §6.1.3) confirms `100V AC (RMS) for 1 minute at sea level` and `<= 30C` shell temperature rise (§6.1.5).
+- `USB4085-30-A` (30u" gold plating) is omitted from `source.csv` because it is assembled from the `USB4085-XX-A` key and differs only in contact plating.
+- Pin table on page 1 labels `SHELL` as `GND`, but `pins.csv` records the four shell stakes `M1`-`M4` as `SHELL` / `passive` per the `connector` form rule.
+- Minor drawing discrepancy: shell leg spacing on page 1 front view is `8.64` mm (shell width `8.94` mm), while page 2 Recommended PCB Layout keeps `8.65` mm (PCN notes PCB footprint unchanged).
+- `leads_down` records the 16 contact tails (`1.60` mm below seating plane; pin thickness `T=0.15±0.05`); rear shell stakes extend `2.10` mm below seating plane and front stakes `0.80` mm below seating plane (`3.16` mm shell height, `3.46` mm total above PCB).
+- `edge` is `-` because the solid horizontal line `1.74` mm in front of `M3`/`M4` centers on page 2 is unlabeled (if treated as PCB edge, Row A center is `6.10` mm behind it).
+- `lands.csv` origin `(0, 0)` is the midpoint of Row A (`A1`-`A12`), component-side view, `+x` right, `+y` toward the rear; rows omit positions 2, 3, 10, 11 (16 populated); slotted drills are `0.60x2.10` (rear `M1`/`M2`) and `0.60x1.40` (front `M3`/`M4`).

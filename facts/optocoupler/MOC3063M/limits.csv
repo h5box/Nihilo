@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+all,max,A,-,60mA,2
+all,volts,,-,600V,2
+all,watts,,-,250mW,2
+all,ambient,,-40C,85C,2
+all,junction,,-40C,100C,2
+all,esd-hbm,,-,-,-

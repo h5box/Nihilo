@@ -1,0 +1,17 @@
+item,least,typical,most,unit,condition,page
+contacts,-,30,-,x,-,14
+rows,-,2,-,x,-,6
+mount,-,surface,-,-,-,6
+facing,-,up,-,-,-,6
+first,-,-,-,-,-,-
+mates,-,DF40B-30DS-0.4V(##),-,-,-,8
+crimp,-,-,-,-,-,-
+wire,-,-,-,-,-,-
+ratings,-,-,-,A,-,-
+contact_ohms,-,-,90,mohm,; 20 mV AC 1 kHz 1 mA,5
+withstand,-,150,-,V,; AC for 1 min,5
+cycles,-,30,-,x,-,5
+torque,-,-,-,Nm,-,-
+strip,-,-,-,mm,-,-
+edge,-,-,-,mm,-,-
+mated_height,1.5,-,3.5,mm,; steps 1.5 2.0 2.5 3.0 3.5 mm,4

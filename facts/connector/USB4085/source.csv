@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,GCT,,,,,1
+title,"USB 2.0 Type C Receptacle Dip Type, PCB Top Mount",,,,,1
+document,USB4085,,,,,1
+revision,B,,,,,1
+date,28/02/23,,,,,1
+address,https://static.chipdip.ru/lib/647/DOC044647631.pdf,,,,,-
+sha256,39afb82c5104579e8c2db4f4e758825c48cab1c4b06d4c61c62056470ff09e9e,,,,,-
+pages,3,,,,,-
+number,USB4085-GF-A,USB-C-16-TH,-40C..85C,reel 700,-,1

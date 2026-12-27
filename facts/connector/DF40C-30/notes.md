@@ -1,0 +1,8 @@
+- Source is Hirose's Jan. 2025 DF40 Series catalog (margin stamp Aug.1.2026); no document number or revision is printed, and p. 25 notes catalog values are reference values (verify against the delivery drawing and product specification sheet).
+- `DF40C-30DS-0.4V(51)` is not printed in full: p. 8 prints `DF40C-30DS-0.4V(##)` (`CL0684-4007-4-##`) with key `(51)` = 5,000 pcs/reel and `(58)` = 1,000 pcs/reel, so `(58)` is omitted from `source.csv` per the key rule.
+- `mates` copies `DF40C-30DP-0.4V(##)` verbatim from p. 14 (`(51)` = 5,000/reel, `(58)` = 1,000/reel); shielded mating plug `DF40GB-30DP-0.4V(##)` appears later on p. 15.
+- No pin numbers are printed and p. 8 Note 4 states the connector has no polarity; `pins.csv` and `lands.csv` number the two 15-contact rows 1-15 left-to-right and 16-30 returning right-to-left (counter-clockwise).
+- `DF40C` has no retention tabs or solder pegs (p. 6); only the 30 signal contacts exist (`pads` = 30).
+- On p. 8's Recommended PCB Pattern, the hatched zone down to `1.5 Max.` is the insulation area (Note 3), so copper pads in `lands.csv` are 0.2 x 0.7 mm (`(3.78 - 2.38)/2 = 0.7`) on 3.08 mm row centers.
+- Operating temperature `-55 to +85 °C` (p. 5 Note 2) includes temperature rise caused by current flow; Note 3 restricts unpowered after-mounting/transport conditions, while storage is `-10 to +60 °C`, 40-70% RH.
+- p. 5 also specifies `50MΩ Min.` insulation resistance (100V DC), `150V AC for 1 min.` withstand, `90mΩ Max.` contact resistance (20 mV AC, 1 kHz, 1 mA), and p. 21 recommends a 0.12 mm stencil with 80% area ratio.

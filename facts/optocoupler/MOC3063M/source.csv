@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,6-Pin DIP Zero-Cross Triac Driver Optocoupler (600 Volt Peak),,,,,1
+document,MOC3163M/D,,,,,1
+revision,3,,,,,1
+date,"September, 2022",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/moc3163m-d.pdf,,,,,-
+sha256,9b599ac57d110a300c7f2fbb5d3606e9655bae023b2642bc2c0f6ee71548e1f2,,,,,-
+pages,12,,,,,-
+number,MOC3063SM,PDIP6-646BY,-40C..85C,tube 50,-,8
+number,MOC3063SR2M,PDIP6-646BY,-40C..85C,reel 1000,-,8
+number,MOC3061SM,PDIP6-646BY,-40C..85C,tube 50,light_threshold=15mA,8
+number,MOC3061SR2M,PDIP6-646BY,-40C..85C,reel 1000,light_threshold=15mA,8
+number,MOC3061SVM,PDIP6-646BY,-40C..85C,tube 50,light_threshold=15mA; DIN EN/IEC60747-5-5 option,8
+number,MOC3061SR2VM,PDIP6-646BY,-40C..85C,reel 1000,light_threshold=15mA; DIN EN/IEC60747-5-5 option,8
