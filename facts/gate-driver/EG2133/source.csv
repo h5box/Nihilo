@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,EGmicro,,,,,1
+title,EG2133 芯片用户手册 三相独立半桥驱动芯片,,,,,1
+document,-,,,,,-
+revision,V1.0,,,,,2
+date,2017年08月16日,,,,,2
+address,https://www.egmicro.com/static/upload/drive/%E7%BD%91%E7%AB%99%E5%85%AC%E5%BC%80%E8%8A%AF%E7%89%87%E7%94%A8%E6%88%B7%E6%89%8B%E5%86%8C/%E5%A4%9A%E7%9B%B8%E5%8D%8A%E6%A1%A5%E9%A9%B1%E5%8A%A8/EG2133%E4%B8%AD%E5%8E%8B300V1.2A%E4%B8%89%E7%9B%B8%E5%8D%8A%E6%A1%A5%E9%A9%B1%E5%8A%A8%E8%8A%AF%E7%89%87%E6%95%B0%E6%8D%AE%E6%89%8B%E5%86%8CV1.0.pdf,,,,,-
+sha256,0856b561d0bdb7e30998893041e311d6400eca3996bcee83a408a74f1ce8a8fb,,,,,-
+pages,12,,,,,-
+number,EG2133,TSSOP20,-40C..125C,-,-,4

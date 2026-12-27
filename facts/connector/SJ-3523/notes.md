@@ -1,0 +1,10 @@
+- CUI Devices rebranded to Same Sky (p1 banner; p4 rev 1.06, 09/12/2024); PDF has no separate document number beyond series `SJ-352X-SMT`.
+- Part number key (p1) yields `SJ-3523-SMT-TR` (no switch, black); `SJ-3524-SMT` (tip switch on pin 4) and color suffixes (`BE`/`GR`/`PI`, tip-switch only) are omitted per key rule.
+- Pad `4` is labeled `NP` (no pin) for `SJ-3523-SMT` in p2 table (`4,NC,no-connect` in `pins.csv` and included in `lands.csv` because p2 PCB layout draws all 4 pads).
+- `contacts` is `3` (sleeve, tip, ring); `rows` and `first` are `-` because terminals sit on staggered sides of the barrel rather than in rows.
+- `lead_width` records `2-1±0.1 mm` (pins 1 and 3); pins 2 and 4 are `2-1.5±0.1 mm` (p2).
+- Bare dims (`6`, `14.5`, `5`, PCB layout) go to `typical` without applying p2 title-block tolerances (`X. ±0.5`, `X.X ±0.3`, `X.XX ±0.20`, `PCB ±0.05 mm`).
+- Front cylindrical barrel extends `2.5±0.1 mm` beyond `body_along = 14.5 mm` (`ø5.00` OD, `ø3.60` bore); rear pin 4 (SJ-3524 only) extends `2±0.2 mm`.
+- Two plastic locating pegs (`2-ø1.5±0.05`, `0.8 mm` below seating plane) map to unplated `hole` rows (`ø1.70`) in `lands.csv`.
+- `lands.csv` origin: `x=0` at body centerline, `y=0` at body front edge (opening points down); `2-2.2` applies to pads 1/3 heights and `2-2.8` to pad 2 height and pad 4 width.
+- `p3` solderability table says reel opened use within 1 month, while note 1 below says within 2 hours after T&R is opened (dry after 6 hours); contradiction in source.

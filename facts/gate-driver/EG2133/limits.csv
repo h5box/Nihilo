@@ -1,0 +1,22 @@
+part,what,pin,low,high,page
+all,absolute,HIN1 HIN2 HIN3,-0.3V,-,7
+all,over-supply,HIN1 HIN2 HIN3,-,0.3V,7
+all,absolute,nLIN1 nLIN2 nLIN3,-0.3V,6V,8
+all,absolute,VCC,-0.3V,25V,7
+all,absolute,LO1 LO2 LO3,-0.3V,-,7
+all,over-supply,LO1 LO2 LO3,-,0.3V,7
+all,absolute,VS1 VS2 VS3,-,-,-
+all,over-supply,VS1,-,0.3V,7
+all,over-supply,VS2,-,0.3V,7
+all,over-supply,VS3,-,0.3V,7
+all,absolute,HO1 HO2 HO3,-,-,-
+all,over-supply,HO1,-,0.3V,7
+all,over-supply,HO2,-,0.3V,7
+all,over-supply,HO3,-,0.3V,7
+all,absolute,VB1 VB2 VB3,-0.3V,300V,7
+all,operating,VCC,4.5V,20V,8
+all,watts,,-,-,-
+all,theta-ja,,-,-,-
+all,junction,,-,-,-
+all,ambient,,-40C,125C,8
+all,esd-hbm,,-,-,-

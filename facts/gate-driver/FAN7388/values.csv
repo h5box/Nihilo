@@ -1,0 +1,55 @@
+item,least,typical,most,unit,condition,page
+outputs,-,6,-,x,-,2
+arrangement,-,three-phase,-,-,-,2
+control,-,two,-,-,-,4
+inverted,-,none,-,-,-,13
+interlock,-,yes,-,-,-,12
+dead_time,100,270,440,ns,rdt=-,7
+source_current,250,350,-,mA,; VO=0V VIN=5V PW<10us,6
+sink_current,500,650,-,mA,; VO=15V VIN=0V PW<10us,6
+pullup_ohms,-,-,-,-,-,-
+pulldown_ohms,-,-,-,-,-,-
+rise_time,-,50,120,ns,cl=1000pF,7
+fall_time,-,30,80,ns,cl=1000pF,7
+delay_on,-,130,220,ns,; VS1/VS2/VS3=0V CL=1000pF,7
+delay_off,-,150,240,ns,; VS1/VS2/VS3=0V CL=1000pF,7
+delay_match,-,-,50,ns,; MT1 and MT2,7
+boot_lockout_rise,7.2,8.2,9.0,V,; VDD=15V,6
+boot_lockout_fall,6.8,7.8,8.5,V,; VDD=15V,6
+boot_lockout_hysteresis,-,0.4,-,V,; VDD=15V,6
+boot_operating,10,-,20,V,; VB-VS,5
+supply_current,-,160,350,uA,; VLIN=0V or 5V,6
+boot_current,-,50,120,uA,; VHIN=0V or 5V per channel,6
+boot_diode,-,no,-,-,-,3
+boot_diode_voltage,-,-,-,-,if=-,-
+input_high,2.5,-,-,V,pin=HIN1/HIN2/HIN3/LIN1/LIN2/LIN3 vcc=15V,6
+input_low,-,-,1.0,V,pin=HIN1/HIN2/HIN3/LIN1/LIN2/LIN3 vcc=15V,6
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,100,200,300,kohm,pin=HIN1/HIN2/HIN3/LIN1/LIN2/LIN3,6
+input_pull,-,down,-,-,pin=HIN1/HIN2/HIN3/LIN1/LIN2/LIN3,6
+input_current,-,25,50,uA,pin=HIN1/HIN2/HIN3/LIN1/LIN2/LIN3; VIN=5V,6
+lockout_rise,7.2,8.2,9.0,V,; VBS=15V,6
+lockout_fall,6.8,7.8,8.5,V,; VBS=15V,6
+lockout_hysteresis,-,0.4,-,V,; VBS=15V,6
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=HIN1,5
+counts_from,-,VDD,-,-,pin=LIN1,5
+counts_from,-,VDD,-,-,pin=HIN2,5
+counts_from,-,VDD,-,-,pin=LIN2,5
+counts_from,-,VDD,-,-,pin=HIN3,5
+counts_from,-,VDD,-,-,pin=LIN3,5
+counts_from,-,VDD,-,-,pin=LO1,5
+counts_from,-,VDD,-,-,pin=LO2,5
+counts_from,-,VDD,-,-,pin=LO3,5
+counts_from,-,VB1,-,-,pin=VS1,5
+counts_from,-,VB2,-,-,pin=VS2,5
+counts_from,-,VB3,-,-,pin=VS3,5
+counts_from,-,VB1,-,-,pin=HO1,5
+counts_from,-,VB2,-,-,pin=HO2,5
+counts_from,-,VB3,-,-,pin=HO3,5

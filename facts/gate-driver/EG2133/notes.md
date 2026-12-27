@@ -1,0 +1,9 @@
+Official Chinese PDF is V1.0 (2017-08-16, 12 PDF pages; printed footer 1/1 x3 then 1/9-9/9); egmicro.com English page labels the same file V1.2.pdf (2026-08-17, HTTP Last-Modified 2026-08-17). No doc number, ordering table, packing qty, thermal data, junction temp, ESD, UVLO, or land pattern.
+Pin table 4.2 (p.6) misprints pads 9-11 as `LO, 1LO2, LO3`; Fig. 4-1 (p.5) and Fig. 5-1 (p.6) both show pad 9=LO3, 10=LO2, 11=LO1.
+`ambient` (-40C..125C) comes from 7.1 abs max table (`环境温度`, p.8); storage -55..150C, soldering 10s max 300C. Sec 7.2 labels VCC as `VDD` (4.5/12/20V); sec 8.1 recommends 10-15V (HV MOS) or 4.5-10V (LV MOS).
+`over-supply` holds upper limits only; p.7 lower floating limits are `VS* >= VB-25V` and `HO* >= VS-0.3V`. `nLIN*` abs max is 6V (p.8) vs `VCC+0.3V` for `HIN*` (p.7). `VSN` static negative VS is -6V typ (p.8).
+`outputs`=6 for three half-bridge channels (HO1-3, LO1-3). `delay_on`/`delay_off` use high-side HO (220/400ns, 200/400ns); low-side LO is Ton=300/400ns, Toff=100/200ns (p.9). `dead_time` measured at CL=0.
+`supply_current` uses first printed 7.2 row (`Icc`, inputs floating, VCC=12V, 300uA max); `IQcc` (VIN=0 or 5V) is 0.1uA typ / 10uA max, `IPcc` (16kHz) 300/500uA, `IPBS` (16kHz) 100/200uA (p.8).
+Sec 7.2 (p.8) misprints `VLIN=5V`/`VLIN=0V` as test condition for `IHINH`/`IHINL`. `RIN` (240kohm typ, p.9) says pull-down only, so `input_ohms` for `nLIN*` (pull-up to VCC, p.6) is left `-`. `input_low` min -0.3V and typ 0V omitted per level rule.
+Sec 8.2 text (p.10) swaps source/sink values (1.2A sink, 1.4A source); sec 7.2 table (p.9) and p.4 features give IO+ source 1.2A (0.8..1.5A) and IO- sink 1.4A (1.0..1.7A, PW<=10us). VOH=0.7/1.0V, VOL=0.3/0.45V at 100mA (p.9).
+TSSOP20 drawing (p.12) swaps JEDEC labels: `E` (4.300..4.500mm) is `body_across`, `E1` (6.250..6.550mm) is `span`, `L` (0.500..0.700mm) is foot length, `H`=0.25 TYP, `A2`=0.800..1.000mm, `A1`=0.050..0.150mm, `c`=0.090..0.200mm, theta=1..7 deg.

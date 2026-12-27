@@ -1,0 +1,10 @@
+- PDF page 1 is an onsemi/Fairchild integration cover; printed datasheet pages 1-12 correspond to PDF pages 2-13, drawing M20Brev4 is PDF p14.
+- No reel quantity is printed for Tape & Reel (p2), so packing is -.
+- VS1..3 abs max is VB - 25 V to VB + 0.3 V; HO1..3 abs max is VS - 0.3 V to VB + 0.3 V (only upper over-supply 0.3V from VB fits).
+- VS1..3 operating low end is 6 - VDD (high 600 V, p5). dVS/dt max slew rate is 50 V/ns (p5); allowable negative VS for propagation is -9.8 V typ / -7.0 V max (p6).
+- IIN- (VIN = 0 V) is 2.0 uA max (p6); input_current uses IIN+ (25 uA typ / 50 uA max at VIN = 5 V).
+- Operating supply currents (f = 20 kHz rms) are 500/900 uA (IPDD) and 400/800 uA (IPBS) per channel; ILK offset leakage is 10 uA max at 600 V (p6).
+- VOH/VOL drop at IO = 20 mA is 1.0 V / 0.6 V max (p6, not items in gate-driver). MDT dead-time matching is 60 ns max (p7).
+- delay_match is 50 ns max for both MT1 and MT2 (p7). IO+/IO- are short-circuit pulsed currents (PW < 10 us, p6).
+- No internal bootstrap diodes (three external diodes shown in Fig. 1, p3). No ESD HBM rating or theta_jb/theta_jc in datasheet.
+- watts (1.47 W) and theta-ja (85 C/W) on p5 are for 76.2 x 114.3 x 1.6 mm FR-4 PCB (JESD51-2/-3).
