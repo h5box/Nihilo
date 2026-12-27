@@ -1,0 +1,72 @@
+package "1.0.0"
+brief "Linear charger for one lithium cell, up to 1 A, that feeds the device beside it; resistors set it"
+use passive
+
+// Texas Instruments SLUSF65B, pages 4 to 21, 26 and 30. Typical values.
+// SYS is held at 4.5 V from the input (0.225 V above the cell when that is charged to more than 4.3 V) and falls to 0.1 V above the cell when the
+// device takes more than the input may give: then the cell gets less, and below that it helps. It takes over when the input is gone, down to 3 V.
+// ILIM/VSET, one resistor to ground for the limit of the input and the voltage of the cell:
+//   130 kohm 0.5 A 4.1 V, 100 kohm 1.1 A 4.1 V, 75 kohm 0.5 A 4.4 V, 56 kohm 1.1 A 4.4 V, 43 kohm 0.5 A 4.35 V, 33 kohm 1.1 A 4.35 V,
+//   24 kohm 0.1 A 4.2 V, 18 kohm 0.5 A 4.2 V, 13 kohm 1.1 A 4.2 V, 9.1 kohm 0.5 A 4.05 V, 6.8 kohm 1.1 A 4.05 V, 5.1 kohm 1.1 A 3.65 V,
+//   3.6 kohm 0.5 A 3.6 V, 2.4 kohm 1.1 A 3.6 V. Open it does not charge, at ground it lives on the cell alone.
+// ISET: 300 V over its ohms is the current of the charge.
+// Left out: the time it takes the die to become warm (it is as warm as it would become if everything stayed as it is), the pull-down of 20 ohm at SYS,
+// of which the document does not say when it is closed, and the limit against too much voltage at SYS.
+part Bq25185 {
+    class other
+    brief "BQ25185DLHR, 3.6 to 4.4 V, 1 A, WSON-10"
+    // At least 1 uF is left of the capacitor at SYS when it stands under its voltage.
+    pin 1 SYS power-out operating 0V..4.7V absolute -0.3V..5.5V
+    pin 2 BAT power-out operating 2.2V..4.6V absolute -0.3V..5.5V
+    pin 3 STAT2 open-drain drive 80ohm max 5mA absolute -0.3V..5.5V optional
+    pin 4 nCE input vih 1.3V vil 0.4V absolute -0.3V..5.5V required
+    pin 5 GND ground
+    // 10 kohm to ground if there is no thermistor. Held low for 10 s, and the input taken away, it lets go of the cell until the input comes again.
+    pin 6 "TS/MR" analog absolute -0.3V..5.5V required thermistor "10 kohm to ground let it charge however cold or hot the cell is, and ground itself stops it"
+    pin 7 "ILIM/VSET" analog absolute -0.3V..5.5V required
+    // 300 ohm to 60 kohm; under 264 ohm it does not start.
+    pin 8 ISET analog absolute -0.3V..5.5V required
+    pin 9 STAT1 open-drain drive 80ohm max 5mA absolute -0.3V..5.5V optional
+    // The recommended conditions have 5.5 V, the table of page 6 lets it work up to 18 V.
+    pin 10 IN power-in operating 2.7V..5.5V absolute -0.3V..25V
+    pin EP EP ground
+    need decoupling IN 1uF within 5mm
+    need decoupling BAT 1uF within 5mm
+    need decoupling SYS 10uF within 5mm
+    assumes "At the pin that reads a resistor stand 0.5 V behind 15 kohm, an estimate; of two resistors of the table it takes the nearer one."
+    assumes "How long the current has to be small at the end of a charge, 25 ms, and the cell low before the next, 50 ms, are estimates."
+    assumes "After five trips within 2 s the cell is let go until the input comes; the document has four to seven."
+    model {
+        ldo front IN SYS GND enable volts 4.5V dropout_ohms 330mohm limit 0.1A iq 0A en_volts 1V line 0
+        supply run enable GND volts 0V ohms 1kohm
+        supply fill charging GND volts 0V ohms 1kohm
+        ldo pass SYS BAT GND charging volts 4.2V dropout_ohms 115mohm limit 0.1A iq 0A en_volts 1V line 0 out_ohms 1mohm
+        // The way from the cell to SYS: a diode with the 115 mohm of the transistor, of which it has 8 mV at 1 A itself. It stands for the
+        // comparator that lets the cell help 40 mV below it.
+        switch link BAT held ron 1mohm closed 0
+        diode help held SYS is 1e-7A n 0.02 rs 107mohm tc_v 0
+        supply iset ISET GND volts 0V ohms 1kohm
+        supply map "ILIM/VSET" GND volts 0V ohms 15kohm
+        load from_ts IN "TS/MR" amps 0A volts_min 0.2V
+        // An estimate: what the open pin rises to.
+        diode clamp_ts GND "TS/MR" is 1e-14A bv 2V rbv 100ohm
+        load rest IN GND amps 30uA volts_min 0.5V
+        load leak BAT GND amps 4uA volts_min 0.5V
+    }
+    behavior "bq25185.c" { symbol bq25185 }
+    rating { amps 1A; theta-ja 68.3C/W; theta-jb 10.7C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2.5kV }
+    source {
+        maker "Texas Instruments"; mpn "BQ25185DLHR"; lcsc "C19725033"
+        cpl 0deg guessed
+        price 1.744USD; price 1.4785USD from 10; price 1.3343USD from 30
+        price 1.1687USD from 100; price 1.0966USD from 500; price 1.0638USD from 1000
+        as-of "2026-10-01"; datasheet "https://www.ti.com/lit/ds/symlink/bq25185.pdf"
+    }
+    // The maker's land pattern, DLH0010A.
+    footprint "WSON-10" {
+        dual 10 pitch 0.4mm span 2.1mm pad 0.5mm x 0.2mm
+        pad EP rect 0.9mm x 1.5mm at 0mm 0mm
+        pin1 -1.75mm 0.8mm
+    }
+    body 2.2mm x 2mm x 0.8mm color "#202020"
+}

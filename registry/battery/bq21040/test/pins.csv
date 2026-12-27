@@ -1,0 +1,7 @@
+part,pad,name,kind
+Bq21040,1,TS,analog
+Bq21040,2,OUT,power-out
+Bq21040,3,CHG,open-drain
+Bq21040,4,ISET,analog
+Bq21040,5,GND,ground
+Bq21040,6,VIN,power-in

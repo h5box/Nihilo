@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+all,absolute,IN OUT EN FLT ILIM,-0.3V,6V,1
+all,operating,IN,2.5V,5.5V,1
+all,amps,,-,1.5A,1
+all,watts,,-,-,-
+all,theta-ja,,-,190C/W,1
+all,junction,,-40C,125C,1
+all,ambient,,-40C,85C,1
+all,esd-hbm,,-,2kV,1

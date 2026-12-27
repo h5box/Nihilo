@@ -53,6 +53,8 @@ Codes: the next free numbers, M016 for solids, J040 for machines. The words are 
   `nihilo -C examples/duck solids` draws.
 - [first](first): what comes before the steps with pictures and what after them, [from the box of servos to the first step](first/README.md), in [Chinese](first/README.zh.md) as well, with the two
   programs for it: numbers and middles of the servos, the legs put right, every joint alone, walking by keys. Tried in the simulator only.
+- [kit](kit): `kit.py` puts all that whoever builds it needs into one folder that begins with one page, in Chinese or English: what to buy, the 17 beds for the printer, the board, the steps, the programs.
+  One shank comes first, with one servo: it says earliest whether the sizes are right.
 - [buy](buy): everything that one duck needs, each thing with its price of 26 December, a shop and a reason to believe that it fits, in [English](buy/purchases.md) and in
   [Chinese](buy/purchases.zh.md), 243 screws among it. None of it has been bought or held in a hand.
 - What follows for every skin: the foot stands on a tread of 100 x 30 mm that begins 64 mm behind the middle of the hips; with the feet as they were drawn first it falls

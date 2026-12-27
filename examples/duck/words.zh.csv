@@ -75,14 +75,14 @@ sole of the left foot,左脚的脚底,Left foot with its sole
 Push its edge in all round until it snaps behind the ledge of the foot.,把边沿一圈都按进去，直到它卡到脚里那道棱的后面。,Left foot with its sole 2
 inner shell of the left shank,左小腿内壳,Left leg
 outer shell of the left shank,左小腿外壳,Left leg
-"cap of the left ankle, inside",左脚踝的盖，内侧,Left leg
-"cover disc of the left ankle, inside",左脚踝的橙色圆片，内侧,Left leg
-"cap of the left ankle, outside",左脚踝的盖，外侧,Left leg
-"cover disc of the left ankle, outside",左脚踝的橙色圆片，外侧,Left leg
+"cap of the left ankle, inside",左脚踝内侧的盖,Left leg
+"cover disc of the left ankle, inside",左脚踝内侧的橙色圆片,Left leg
+"cap of the left ankle, outside",左脚踝外侧的盖,Left leg
+"cover disc of the left ankle, outside",左脚踝外侧的橙色圆片,Left leg
 bracket of the left hip,左髋支架,Left leg
 inner shell of the left thigh,左大腿内壳,Left leg
-"cap of the left knee, inside",左膝的盖，内侧,Left leg
-"cover disc of the left knee, inside",左膝的橙色圆片，内侧,Left leg
+"cap of the left knee, inside",左膝内侧的盖,Left leg
+"cover disc of the left knee, inside",左膝内侧的橙色圆片,Left leg
 "As long as no supply is plugged in, every joint turns by hand, if stiffly: turn away what stands in front of a screw.",没有接电源的时候，每个关节都能用手转，只是有点紧：哪里挡住了螺丝，就先转开。,Left leg 2
 "Lead the cable of the knee along the right sheet, through the channel of the shank, to the ankle servo and plug it in.",把膝盖舵机的线贴着腿的右侧板，穿过小腿里的线槽，插到脚踝舵机上。,Left leg 6
 Drawn as glass: {parts}.,画成透明的：{parts}。,Left leg 6
@@ -99,14 +99,14 @@ right foot,右脚,Right foot with its sole
 sole of the right foot,右脚的脚底,Right foot with its sole
 inner shell of the right shank,右小腿内壳,Right leg
 outer shell of the right shank,右小腿外壳,Right leg
-"cap of the right ankle, inside",右脚踝的盖，内侧,Right leg
-"cover disc of the right ankle, inside",右脚踝的橙色圆片，内侧,Right leg
-"cap of the right ankle, outside",右脚踝的盖，外侧,Right leg
-"cover disc of the right ankle, outside",右脚踝的橙色圆片，外侧,Right leg
+"cap of the right ankle, inside",右脚踝内侧的盖,Right leg
+"cover disc of the right ankle, inside",右脚踝内侧的橙色圆片,Right leg
+"cap of the right ankle, outside",右脚踝外侧的盖,Right leg
+"cover disc of the right ankle, outside",右脚踝外侧的橙色圆片,Right leg
 bracket of the right hip,右髋支架,Right leg
 inner shell of the right thigh,右大腿内壳,Right leg
-"cap of the right knee, inside",右膝的盖，内侧,Right leg
-"cover disc of the right knee, inside",右膝的橙色圆片，内侧,Right leg
+"cap of the right knee, inside",右膝内侧的盖,Right leg
+"cover disc of the right knee, inside",右膝内侧的橙色圆片,Right leg
 servo 8,8 号舵机,Right leg 24
 left sheet of the neck,脖子左侧板,Neck
 right sheet of the neck,脖子右侧板,Neck
@@ -140,13 +140,13 @@ lower cup of the hip,髋部下座,The whole duck
 outer shell of the left thigh,左大腿外壳,The whole duck
 cap of the left hip,左髋的盖,The whole duck
 cover disc of the left hip,左髋的橙色圆片,The whole duck
-"cap of the left knee, outside",左膝的盖，外侧,The whole duck
-"cover disc of the left knee, outside",左膝的橙色圆片，外侧,The whole duck
+"cap of the left knee, outside",左膝外侧的盖,The whole duck
+"cover disc of the left knee, outside",左膝外侧的橙色圆片,The whole duck
 outer shell of the right thigh,右大腿外壳,The whole duck
 cap of the right hip,右髋的盖,The whole duck
 cover disc of the right hip,右髋的橙色圆片,The whole duck
-"cap of the right knee, outside",右膝的盖，外侧,The whole duck
-"cover disc of the right knee, outside",右膝的橙色圆片，外侧,The whole duck
+"cap of the right knee, outside",右膝外侧的盖,The whole duck
+"cover disc of the right knee, outside",右膝外侧的橙色圆片,The whole duck
 "shell of the neck, behind",脖子后壳,The whole duck
 "shell of the neck, ahead",脖子前壳,The whole duck
 lower shell of the head,头的下壳,The whole duck
