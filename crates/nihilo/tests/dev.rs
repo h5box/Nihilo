@@ -256,6 +256,21 @@ fn a_machine_on_the_page() {
     runs(Command::new("node").current_dir(&dir.0).arg(script("lever.js")).arg(&at));
 }
 
+/// A display, and lamps with a chip of their own.
+#[test]
+fn what_it_shows_is_on_the_page() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    for (device, what) in [("sentinel", "display"), ("blind/light-bar", "lamps")] {
+        let dir = Dir::new(&format!("dev-shows-{what}"));
+        copy(&Path::new(MACHINE).join("..").join(device), &dir.0);
+        let (_live, at) = start(&dir.0, &[]);
+        runs(Command::new("node").current_dir(&dir.0).arg(script("shows.js")).args([&at, what]));
+    }
+}
+
 #[test]
 fn it_serves_a_page() {
     let _alone = alone();

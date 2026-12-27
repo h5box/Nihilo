@@ -2,12 +2,15 @@
 "use strict";
 const { chromium } = require("playwright");
 const fs = require("fs");
+const path = require("path");
 
 const at = process.argv[2].replace(/^ws/, "http").replace(/wire$/, "");
+/** All of it at once: nobody may read half of a file. */
+const save = (file, text) => { const beside = `${path.dirname(file)}/.${path.basename(file)}`; fs.writeFileSync(beside, text), fs.renameSync(beside, file); };
 const edit = (file, old, now) => {
   const text = fs.readFileSync(file, "utf8");
   if (!text.includes(old)) throw new Error(`no ${old} in ${file}`);
-  fs.writeFileSync(file, text.replaceAll(old, now));
+  save(file, text.replaceAll(old, now));
   return Date.now();
 };
 

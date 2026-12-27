@@ -1,0 +1,71 @@
+// What a device shows is seen on the page that nihilo dev serves, also after its source was saved again and again: shows.js WIRE lamps|display.
+"use strict";
+const { chromium } = require("playwright");
+const fs = require("fs");
+const path = require("path");
+
+/** All of it at once: nobody may read half of a file. */
+const save = (file, text) => { const beside = `${path.dirname(file)}/.${path.basename(file)}`; fs.writeFileSync(beside, text), fs.renameSync(beside, file); };
+const at = process.argv[2].replace(/^ws/, "http").replace(/wire$/, "");
+
+(async () => {
+  const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const page = await browser.newPage({ viewport: { width: 1000, height: 700 } }), problems = [];
+  page.on("pageerror", (e) => problems.push(e.message));
+  page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+  page.setDefaultTimeout(240000);
+  // What the page takes from the server all the time: whatever it was given and has not ended.
+  await page.addInitScript(() => {
+    const Usual = WebSocket;
+    [self.taken, self.refused, self.asked] = [new Set(), [], new Map()];
+    self.WebSocket = class extends Usual {
+      constructor(...a) {
+        super(...a);
+        this.addEventListener("message", ({ data }) => {
+          const m = typeof data === "string" ? JSON.parse(data) : {}, was = self.asked.get(m.id);
+          if (!was) return;
+          if (m.error) self.refused.push([was, m.error[0].message]);
+          else was.do === "stop" ? self.taken.delete(was.rows) : self.taken.add(m.rows);
+        });
+      }
+      send(data) {
+        const m = typeof data === "string" ? JSON.parse(data) : {};
+        if (["rows", "shows", "stop"].includes(m.do)) self.asked.set(m.id, m);
+        super.send(data);
+      }
+    };
+  });
+  await page.goto(at);
+  const there = (what, f, arg) => page.waitForFunction(f, arg).catch((e) => { throw new Error(`${what}: ${e.message}`); });
+  const check = (what, ok, seen) => { if (!ok) throw new Error(`${what}: ${JSON.stringify(seen)}`); };
+  await there("a device", () => self.nihilo?.from() === "wire" && self.nihilo.now.row?.at > 0.1);
+
+  if (process.argv[3] === "lamps") {
+    // A lamp with a chip of its own is a picture of one pixel.
+    await page.evaluate(() => { const [t] = self.nihilo.terminals(); self.nihilo.tell({ do: "say", id: t.id, text: "red\n" }); });
+    await there("a red lamp", () => [...self.nihilo.now.shows.values()].some((m) => m.pixels?.length === 3 && m.pixels[0] > 20 && m.pixels[1] + m.pixels[2] < m.pixels[0] / 4));
+  } else {
+    const lit = () => self.nihilo.now.shows.get("oled")?.pixels?.filter((v) => v > 0).length > 100;
+    await there("a picture", lit);
+    await there("a board", () => !self.nihilo.now.stale());
+    // What is ended is so when the server has said it: one that nobody ends stays.
+    const taken = async () => { await there("one kind of rows and one of pictures, and no more", () => self.taken.size === 2); check("nothing is refused", !(await page.evaluate(() => self.refused.length)), await page.evaluate(() => self.refused)); };
+    await taken();
+    const main = fs.readFileSync("fw/main.c", "utf8");
+    for (let round = 1; round <= 3; round++) {
+      save("fw/main.c", `${main}\nconst char round_of_the_test[] __attribute__((used)) = "${round}";\n`);
+      await there("it is older than the source", () => self.nihilo.now.stale());
+      await there("up to date", () => !self.nihilo.now.stale());
+      // Another temperature is another picture.
+      await page.evaluate(() => (self.before = self.nihilo.now.shows.get("oled")));
+      await page.evaluate((celsius) => self.nihilo.set(self.nihilo.controls().find((c) => c.id === "env.temperature"), celsius), 30 + round);
+      await there(`a new picture after ${round} times`, () => { const now = self.nihilo.now.shows.get("oled"); return now !== self.before && now.pixels.some((v, i) => v !== self.before.pixels[i]); });
+      await taken();
+    }
+  }
+  if (problems.length) throw new Error(problems.join("\n"));
+  await browser.close();
+})().catch((e) => {
+  console.error(e.message);
+  process.exit(1);
+});

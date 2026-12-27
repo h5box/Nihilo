@@ -50,8 +50,9 @@ export class WireSource {
     this.hear({ is: "there", things: hello.things ?? [], scenarios: hello.scenarios ?? [], can: (hello.can ?? []).includes("go") ? ["joint"] : [] });
     this.stops = (hello.things ?? []).filter((x) => x.kind === "stop" && x.presses).map((x) => x.presses);
   }
-  /** Asks for all that the page has curves for and the wire can tell. */
-  async asks() {
+  /** Asks for all that the page has curves for and the wire can tell. One after the other: what was asked for in between would never be ended. */
+  asks() { return (this.asking = (this.asking ?? Promise.resolve()).catch(() => {}).then(() => this.takes())); }
+  async takes() {
     const all = this.hello.things ?? [], there = new Set(all.filter((x) => x.kind === "curve").map((x) => x.id)), things = this.what().things, of = (kind) => things.filter((x) => x.kind === kind);
     const curves = of("curve"), lamps = of("lamp").filter((x) => there.has(`light ${x.id}`)), sounds = of("sound").filter((x) => there.has(`sound ${x.id}`)), links = this.scene().links;
     // A lamp with a chip of its own is a picture of one pixel.
@@ -62,14 +63,15 @@ export class WireSource {
     if (there.has("base")) wanted.push(["base", { base: true }]);
     const old = [this.rows, this.shows];
     this.rows = this.shows = null;
-    for (const o of old) if (o) this.ask({ do: "stop", ...o.stop });
+    for (const o of old) if (o) this.ask({ do: "stop", rows: o.number });
     if (wanted.length) {
       const { rows } = await this.asked({ do: "rows", of: wanted.map(([id]) => id), every: ROWS });
-      this.rows = { number: rows, stop: { rows }, goes: wanted.map(([, to]) => to), count: curves.length };
+      this.rows = { number: rows, goes: wanted.map(([, to]) => to), count: curves.length };
     }
     if (displays.length) {
-      const { shows } = await this.asked({ do: "shows", of: displays.map((x) => x.id), every: SHOWS });
-      this.shows = { number: shows, stop: { shows }, ids: displays.map((x) => x.id) };
+      // The server counts both kinds as rows.
+      const { rows } = await this.asked({ do: "shows", of: displays.map((x) => x.id), every: SHOWS });
+      this.shows = { number: rows, ids: displays.map((x) => x.id) };
     }
     // Which joint turns which link: its angle is among the curves.
     const at = new Map(this.what().tree.filter((n) => n.at?.link !== undefined).map((n) => [n.id, n.at.link]));
