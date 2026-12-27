@@ -682,66 +682,66 @@ led/19-213-Y2C,case.csv,height,confirmed
 led/19-217-R6C,source.csv,revision,confirmed
 led/19-217-R6C,limits.csv,peak-amps,confirmed
 led/19-217-R6C,limits.csv,volts,confirmed
-led/19-237-RGB,source.csv,document,
-led/19-237-RGB,source.csv,revision,
-led/19-237-RGB,pins.csv,pad 2,
-led/19-237-RGB,pins.csv,pad 3,
-led/19-237-RGB,pins.csv,pad 4,
-led/19-237-RGB,limits.csv,19-237/R6GHBHC-A01/2T:blue: watts,
-led/19-237-RGB,limits.csv,19-237/R6GHBHC-A01/2T:blue: esd-hbm,
-led/19-237-RGB,limits.csv,19-237/R6GHBHC-A01/2T:red: esd-hbm,
-led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:blue: forward,
-led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:blue: forward_curve,
-led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:red: forward,
-led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:red: forward_curve,
-led/19-237-RGB,case.csv,pitch,
-led/19-237-RGB,case.csv,span,
-led/19-237-RGB,case.csv,lead_length,
-led/19-237-RGB,case.csv,lead_width,
-led/19-237-RGB,case.csv,body_across,
-led/19-237-RGB,case.csv,body_along,
-led/19-237-RGB,case.csv,height,
-led/19-237-RGB,case.csv,land_pitch,
-led/19-237-RGB,case.csv,land_centres,
-led/19-237-RGB,case.csv,land_outer,
-led/19-237-RGB,case.csv,land_length,
-led/19-237-RGB,case.csv,land_width,
+led/19-237-RGB,source.csv,document,confirmed
+led/19-237-RGB,source.csv,revision,confirmed
+led/19-237-RGB,pins.csv,pad 2,confirmed
+led/19-237-RGB,pins.csv,pad 3,confirmed
+led/19-237-RGB,pins.csv,pad 4,confirmed
+led/19-237-RGB,limits.csv,19-237/R6GHBHC-A01/2T:blue: watts,confirmed
+led/19-237-RGB,limits.csv,19-237/R6GHBHC-A01/2T:blue: esd-hbm,confirmed
+led/19-237-RGB,limits.csv,19-237/R6GHBHC-A01/2T:red: esd-hbm,confirmed
+led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:blue: forward,confirmed
+led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:blue: forward_curve,confirmed
+led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:red: forward,confirmed
+led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:red: forward_curve,confirmed
+led/19-237-RGB,case.csv,pitch,confirmed
+led/19-237-RGB,case.csv,span,confirmed
+led/19-237-RGB,case.csv,lead_length,confirmed
+led/19-237-RGB,case.csv,lead_width,confirmed
+led/19-237-RGB,case.csv,body_across,confirmed
+led/19-237-RGB,case.csv,body_along,confirmed
+led/19-237-RGB,case.csv,height,confirmed
+led/19-237-RGB,case.csv,land_pitch,confirmed
+led/19-237-RGB,case.csv,land_centres,confirmed
+led/19-237-RGB,case.csv,land_outer,confirmed
+led/19-237-RGB,case.csv,land_length,confirmed
+led/19-237-RGB,case.csv,land_width,confirmed
 led/KT-0603G,source.csv,document,confirmed
 led/KT-0603G,limits.csv,volts,confirmed
-led/LTST-C191KGKT,source.csv,revision,
-led/LTST-C191KGKT,values.csv,wavelength,
-led/LTST-C191KGKT,values.csv,forward,
-led/LTST-C191KGKT,values.csv,intensity,
-led/LTST-C191KGKT,case.csv,span,
-led/LTST-C191KGKT,case.csv,lead_length,
-led/LTST-C191KGKT,case.csv,lead_width,
-led/LTST-C191KGKT,case.csv,body_across,
-led/LTST-C191KGKT,case.csv,body_along,
-led/LTST-C191KGKT,case.csv,height,
+led/LTST-C191KGKT,source.csv,revision,confirmed
+led/LTST-C191KGKT,values.csv,wavelength,confirmed
+led/LTST-C191KGKT,values.csv,forward,confirmed
+led/LTST-C191KGKT,values.csv,intensity,confirmed
+led/LTST-C191KGKT,case.csv,span,confirmed
+led/LTST-C191KGKT,case.csv,lead_length,confirmed
+led/LTST-C191KGKT,case.csv,lead_width,confirmed
+led/LTST-C191KGKT,case.csv,body_across,confirmed
+led/LTST-C191KGKT,case.csv,body_along,confirmed
+led/LTST-C191KGKT,case.csv,height,confirmed
 led/TSAL6200,source.csv,TSAL6200,confirmed
-mosfet/AOD409,pins.csv,pads,
-mosfet/AOD409,case.csv,pads,
-mosfet/AOD409,case.csv,land_pitch,
-mosfet/AOD409,case.csv,land_below_across,
-mosfet/AOD409,case.csv,land_below_along,
-mosfet/AOD409,case.csv,land_tab_width,
-mosfet/AOD409,case.csv,land_tab_length,
+mosfet/AOD409,pins.csv,pads,confirmed
+mosfet/AOD409,case.csv,pads,confirmed
+mosfet/AOD409,case.csv,land_pitch,confirmed
+mosfet/AOD409,case.csv,land_below_across,confirmed
+mosfet/AOD409,case.csv,land_below_along,confirmed
+mosfet/AOD409,case.csv,land_tab_width,confirmed
+mosfet/AOD409,case.csv,land_tab_length,confirmed
 mosfet/AOD4185,pins.csv,pads,
 mosfet/AOD4185,case.csv,pads,
 mosfet/AOD4185,case.csv,land_pitch,
-mosfet/IRF7319,source.csv,document,
-mosfet/IRF7319,source.csv,revision,
-mosfet/IRF7319,case.csv,lead_length,
-mosfet/IRF7319,case.csv,lead_width,
-mosfet/IRF7319,case.csv,body_across,
-mosfet/IRF7319,case.csv,body_along,
+mosfet/IRF7319,source.csv,document,confirmed
+mosfet/IRF7319,source.csv,revision,confirmed
+mosfet/IRF7319,case.csv,lead_length,confirmed
+mosfet/IRF7319,case.csv,lead_width,confirmed
+mosfet/IRF7319,case.csv,body_across,confirmed
+mosfet/IRF7319,case.csv,body_along,confirmed
 switch/D2F,source.csv,document,
 switch/D2F,source.csv,revision,
 switch/D2F,source.csv,D2F-5L,
 switch/D2F,values.csv,D2F-01L: load_least,
 switch/D2F,values.csv,D2F-L: load_least,
-switch/JS202011,source.csv,revision,
-switch/JS202011,case.csv,height,
+switch/JS202011,source.csv,revision,confirmed
+switch/JS202011,case.csv,height,confirmed
 switch/PCM12,source.csv,PCM12SMTR,
 switch/PCM12,limits.csv,ambient,
 switch/PCM12,lands.csv,pad M1,
