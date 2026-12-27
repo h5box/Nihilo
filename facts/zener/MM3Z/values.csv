@@ -1,0 +1,20 @@
+part,item,least,typical,most,unit,condition,page
+MM3Z3V3T1G,zener,3.1,3.3,3.5,V,iz=5mA,3
+MM3Z5V1T1G,zener,4.8,5.1,5.4,V,iz=5mA,3
+MM3Z12VT1G,zener,11.4,12,12.7,V,iz=5mA,3
+MM3Z3V3T1G,slope,-,-,95,ohm,iz=5mA,3
+MM3Z5V1T1G,slope,-,-,60,ohm,iz=5mA,3
+MM3Z12VT1G,slope,-,-,25,ohm,iz=5mA,3
+MM3Z3V3T1G,knee,-,-,1000,ohm,iz=0.5mA,3
+MM3Z5V1T1G,knee,-,-,500,ohm,iz=0.5mA,3
+MM3Z12VT1G,knee,-,-,80,ohm,iz=0.5mA,3
+MM3Z3V3T1G,reverse,-,5,-,uA,vr=1.0V,3
+MM3Z5V1T1G,reverse,-,2,-,uA,vr=2.0V,3
+MM3Z12VT1G,reverse,-,0.1,-,uA,vr=8.0V,3
+all,forward,-,-,0.9,V,if=10mA,3
+MM3Z3V3T1G,drift,-3.5,-,0,mV/K,iz=5mA,3
+MM3Z5V1T1G,drift,-2.7,-,1.2,mV/K,iz=5mA,3
+MM3Z12VT1G,drift,6.0,-,10,mV/K,iz=5mA,3
+MM3Z3V3T1G,capacitance,-,-,450,pF,vr=0V; f=1MHz,3
+MM3Z5V1T1G,capacitance,-,-,225,pF,vr=0V; f=1MHz,3
+MM3Z12VT1G,capacitance,-,-,130,pF,vr=0V; f=1MHz,3

@@ -1,0 +1,7 @@
+Power/thermal (p.1): limits.csv uses Note 1 (FR-4 single-sided, 1 cm2 pad: 300 mW, 416 C/W), the smallest board printed; Note 2 (0.72 mm2 pad + 1 in2 copper heat sink) gives 500 mW (headline value) and 250 C/W.
+ESD and IZM (p.1): Specification Features prints ESD Class 3 (> 16 kV) per HBM, recorded as 16kV high; no continuous Zener current IZM (amps) is printed anywhere.
+Ambient (p.1): no Op Temp column or recommended operating conditions table, so source.csv ambient is `-`; TJ, Tstg is -65 to +150 C (recorded in limits.csv junction).
+Leakage IR (p.2, p.3): neither the p.2 parameter table nor the p.3 header labels IR as Max (unlike ZZT, ZZK, C on p.2 and VF on p.3), so forms.md rule 4 places IR in typical; Fig. 4 (p.4) shows typical 25 C leakage is much lower (e.g. ~0.001 uA at 12 V).
+Drift unit typo (p.3): ΘVZ column header prints `mV/k` (lowercase `k` for kelvin); recorded as `mV/K`.
+Orderables (p.1, p.3): `MM3ZxxxT3G`/`SZMM3ZxxxT3G` (10,000/reel) and general SZ-prefix footnote (`*Includes SZ-prefix devices where applicable`) are wildcard entries omitted per forms.md s.2; only `SZMM3Z4V3T1G` is printed in full (marking X9, automotive SZ prefix, same specs as MM3Z4V3T1G; differs uses `zener=4.3V`).
+Package drawing (p.7, CASE 477 Issue L, 98ASB17533C, dated 01 DEC 2026 — newer than p.1 Feb 2026): Note 4 says "DIMENSIONS A AND B" though the drawing labels body D and E (`A` is height); `b` max is printed `0.4`; `L` (0.08 mm min) is lead_length (`L1` = 0.40 REF is body-to-tip).
