@@ -1,0 +1,7 @@
+- Package outline and recommended land pattern come from separate AOS drawing PO-00044 Rev I (DFN5x6_8L_EP1_P, undated).
+- `amps` (27 A) and `watts` (2.3 W) are steady-state at TA = 25 C (`IDSM`, `PDSM`, Note A: 1 in2 2 oz Cu FR-4); `TC = 25 C` ratings are `ID = 85 A` (`case_amps`, package-limited per Note G) and `PD = 83 W`.
+- `theta-ja` takes the steady-state typical value 40 C/W per forms.md rule 4 (max steady-state is 55 C/W; t <= 10 s is 14 typ / 17 max C/W). `theta_jc` is 1 typ / 1.5 max C/W.
+- `IS = 85 A` (body diode continuous current) is package-limited (Note G).
+- `gate_charge` at `vgs=4.5V` inherits `VDS=20V, ID=20A` from the spanning conditions cell. No gate plateau voltage or gate ESD diode is shown in the datasheet.
+- Package outline bottom view flips top/bottom relative to top view: `L` (0.45..0.65 mm) is the length of pins 1-4 (S/G), while drain stubs `L2` are 0.68 mm REF.
+- Land pattern (PO-00044) merges pins 5-8 with the exposed drain pad (4.60 x 4.12 mm body plus four 0.50 x 0.55 mm fingers; `land_length` 0.65 mm is for pads 1-4). `1.60` mm is the EP bottom edge to package centerline, not `land_inner`.
