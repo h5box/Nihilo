@@ -40,7 +40,7 @@ impl<'a> Layout<'a> {
     pub fn of(image: &'a [u8], mcu: &McuInfo, memory: &Memory) -> Layout<'a> {
         let pages = mcu.flash_bytes.checked_div(mcu.mapped).unwrap_or(0) as u16;
         let as_it_is =
-            Layout { seen: Cow::Borrowed(image), pages: (0..pages).collect(), code: Vec::new(), copied: Vec::new(), data: Vec::new() };
+            Layout { seen: Cow::Borrowed(image), pages: (0..pages).collect(), code: Vec::new(), copied: Vec::new(), data: erased(image) };
         if pages == 0 || image.first() != Some(&IMAGE) {
             return as_it_is;
         }
@@ -110,6 +110,21 @@ fn data(image: &[u8]) -> Vec<Range<u32>> {
         (from < to && (from as usize) < image.len() && free).then_some(from..to)
     };
     partitions(image).filter(|e| e[2] != 0).filter_map(within).collect()
+}
+
+/// The pages in which nothing is programmed, as between two parts of a program that a linker has set apart: no program stands
+/// there, and firmware may keep settings in them.
+fn erased(image: &[u8]) -> Vec<Range<u32>> {
+    let mut found: Vec<Range<u32>> = Vec::new();
+    for (n, page) in image.as_chunks::<{ PAGE as usize }>().0.iter().enumerate() {
+        let from = n as u32 * PAGE;
+        match found.last_mut() {
+            _ if page.iter().any(|b| *b != 0xff) => {}
+            Some(last) if last.end == from => last.end += PAGE,
+            _ => found.push(from..from + PAGE),
+        }
+    }
+    found
 }
 
 /// Where the application begins that a loader starts as long as nobody has chosen another one: `factory`, or else the
