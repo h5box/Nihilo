@@ -1328,11 +1328,28 @@ static double reach_level(const cluster_state *s, const modal_state *m, int i, d
     return fabs(sum_at(n, a, r, from)) < fabs(sum_at(n, a, r, h)) ? from : h;
 }
 
+static void weigh_points(const cluster_state *s, double h, double *w);
+static double error_part(const cluster_state *s, double h);
+static tolerance allowed(const nh_circuit *c, int k);
+
+/* Whether a step went elsewhere with a net than its curve did before, further than one may that no coil rings with:
+ * there that is tolerated, for the end of the step is right, but between its ends no curve tells what the net does. */
+static bool jumps(const nh_circuit *c, const cluster_state *s, int p, double h) {
+    double x = x_of(c)[p], w[2];
+    weigh_points(s, h, w);
+    double guess = x + w[0] * (x1_of(c)[p] - x) + w[1] * (x2_of(c)[p] - x);
+    double share = allowed(c, nh_design.cluster_of[p]).share;
+    return nh_miss(y_of(c)[p], guess, 1, leeway_of(c)[p], share) * error_part(s, h) > 1;
+}
+
 /* Half the curvature of the parabola through the last two points and the end of
- * the step solved ahead, which is h long. */
+ * the step solved ahead, which is h long. Of a net that jumps it is a line: one that fell by 17 uV
+ * within the last picosecond, and stays there, would be 0.2 V lower in the middle of the 50 ns that come. */
 static inline double bow(const nh_circuit *c, const cluster_state *s, int p, double h) {
+    if (!s->order || (nh_design.rings[p] && jumps(c, s, p, h)))
+        return 0;
     double x = x_of(c)[p];
-    return s->order ? ((y_of(c)[p] - x) / h - (x - x1_of(c)[p]) / s->span1) / (h + s->span1) : 0;
+    return ((y_of(c)[p] - x) / h - (x - x1_of(c)[p]) / s->span1) / (h + s->span1);
 }
 
 /* How far a net in closed form is from its goal at time t, V. */

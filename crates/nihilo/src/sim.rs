@@ -95,6 +95,11 @@ fn told(lived: &Lived) -> (String, Value) {
 }
 
 impl Sim {
+    /// One scenario of a machine with every board that it has.
+    pub fn whole(scenario: &str) -> Sim {
+        Sim { scenarios: vec![scenario.into()], whole: true, ..Sim::default() }
+    }
+
     fn fidelity(&self) -> Fidelity {
         match (self.exact, self.fine) {
             (true, _) => Fidelity::Exact,
@@ -589,7 +594,7 @@ impl Sim {
         let mut quickly = Vec::new();
         if !quick.is_empty() {
             let names: Vec<String> = quick.iter().map(|sc| sc.name.clone()).collect();
-            let q = crate::quick::Quick::new(&project.root, &c, m, &names)?;
+            let q = crate::quick::Quick::new(project, &c, m, &names)?;
             for sc in &quick {
                 let a = q.play(sc, self.frames, ctx)?;
                 out.diags.extend(a.diags);

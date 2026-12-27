@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,LM5104 High-Voltage Half-Bridge Gate Driver With Adaptive Delay,-,-,-,-,1
+all,document,SNVS269D,-,-,-,-,1
+all,revision,D,-,-,-,-,2
+all,date,DECEMBER 2014,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lm5104.pdf,-,-,-,-,-
+all,sha256,f4ee5041adff8cf259592a2cac380c3043ad3047461db7c1d20f19a2ca29eb15,-,-,-,-,-
+all,pages,27,-,-,-,-,-
+all,number,LM5104MX/NOPB,SOIC-8,-40C..125C,reel 2500,-,17
+all,number,LM5104M/NOPB,SOIC-8,-40C..125C,-,-,17

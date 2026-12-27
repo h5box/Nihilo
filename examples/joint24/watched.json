@@ -63,5 +63,14 @@
       "SPEED_MAX"
     ],
     "follows": 2.0
+  },
+  "stand_in": {
+    "device": "numbers",
+    "part": "m",
+    "takes": {
+      "NUMBER": "node",
+      "REVERSED": "reversed",
+      "SPEED_MAX": "fastest"
+    }
   }
 }

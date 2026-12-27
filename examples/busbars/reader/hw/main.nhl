@@ -16,7 +16,7 @@ device Reader {
     brief "Reads busbar thermometers over Modbus and shows the hottest"
 
     net V24 24V amps 1.8A
-    net VLINE 24V amps 1.8A     // behind the electronic fuse, to the modules
+    net VLINE 24V amps 1.6A     // behind the electronic fuse, to the modules
     net VLOG 24V
     net V5 5V
     net V3V3 3.3V
@@ -28,7 +28,9 @@ device Reader {
     // Sixty modules take 0.9 A at most. Whoever swaps two wires on one of sixty plugs makes a short, and a fuse of wire would be gone then:
     // this input gives 1.8 A for some milliseconds, rests for half a second and tries again, for ever. It also bears a plug that goes in the wrong
     // way round with a metre of cable behind it, whose swing a ceramic capacitor alone would double.
-    input: Input24
+    // Sixty modules are 660 uF, most of it behind 400 ohm each. The line rises by 0.12 V/ms, which takes 0.08 A for them and 0.2 s. With the 0.9 A that they take
+    // from their 120th millisecond on that is still less than the 1.6 A that any piece of this input gives.
+    input: Input24(slope: 1uF)
     input.vin -- V24
     input.gnd -- GND
     input.vout -- VLINE
@@ -110,7 +112,7 @@ device Reader {
 scenario reads for 3s {
     judge
     expect volts V3V3 3.2V..3.4V from 50ms
-    expect volts line.P1 22.5V..25.3V from 100ms
+    expect volts line.P1 22.5V..25.3V from 300ms
     expect oled "60 of 60" by 3s
     expect oled "No 27: 85.0" by 3s
 }
@@ -129,7 +131,7 @@ scenario changes for 14s {
 scenario alone for 7s {
     set bars.answering 0
     expect volts V3V3 3.2V..3.4V from 50ms
-    expect volts line.P1 22.5V..25.3V from 100ms
+    expect volts line.P1 22.5V..25.3V from 300ms
     expect oled "0 of 60" by 7s
     expect oled "silent 1 2 +58" by 7s
 }

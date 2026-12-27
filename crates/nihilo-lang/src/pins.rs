@@ -585,6 +585,7 @@ mod tests {
             assumes: Vec::new(),
             fails: Vec::new(),
             tells_temperature: false,
+            lens: None,
             span: None,
         }
     }

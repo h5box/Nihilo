@@ -9,4 +9,4 @@ all,shunt,-,-,-,-,-
 all,drive,-,-,-,-,-
 all,turnover,-,-,-,-,-
 all,parabola,-,-,-,-,-
-all,capacitors,?,15pF,?,-,2
+all,capacitors,-,15pF,-,-,2

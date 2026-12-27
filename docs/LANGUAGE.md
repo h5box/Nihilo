@@ -927,7 +927,7 @@ set on it and which cable goes where; `wiring.html`, a picture of who is joined 
 
 `nihilo sim` answers for a machine of any size. Where all boards together would have more than 20 s to play in a scenario that orders joints about, minutes on four cores, or where the joints have no
 boards yet, it moves the machine with joints of a few numbers each (`joints.toml`, `nihilo explain B010`) and then plays in full, with circuit and firmware, the second in which one joint of each kind
-got closest to what its motor may give, to what its gear bears and to its highest speed (B012). The scenario passes if those pass, nothing hits anything and what it expects of angles
+got closest to what its motor may give, to what its gear bears and to its highest speed (B012). The board that leads the joints it plays from beginning to end, with joints of a few numbers. The scenario passes if those pass, nothing hits anything and what it expects of angles
 and of how it stands holds with room to spare; what such a run cannot tell is named, and the verdict is `NOT JUDGED` (S049). `--whole` plays every board in full, however long that takes.
 
 `nihilo watch` moves the machine many times as fast as the clock, only to be looked at: each joint is a few numbers there, and `joints.toml` says how they are ordered about (`nihilo explain B010`).

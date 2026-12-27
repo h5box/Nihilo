@@ -12,7 +12,7 @@ all,leads_down,-,-,-,-
 all,below_across,5.08mm,-,-,30
 all,below_along,5.08mm,-,-,30
 all,tab_width,-,-,-,-
-all,tab_length,-,-,?,30
+all,tab_length,-,-,1.27mm,30
 all,land_pitch,-,2.54mm,-,31
 all,land_centres,-,-,-,-
 all,land_outer,-,-,-,-
@@ -20,6 +20,6 @@ all,land_inner,-,-,-,-
 all,land_length,-,2.16mm,-,31
 all,land_width,-,1.07mm,-,31
 all,land_below_across,-,6.99mm,-,31
-all,land_below_along,-,?,-,31
-all,land_tab_width,-,?,-,31
-all,land_tab_length,-,?,-,31
+all,land_below_along,-,8.33mm,-,31
+all,land_tab_width,-,10.8mm,-,31
+all,land_tab_length,-,1.91mm,-,31

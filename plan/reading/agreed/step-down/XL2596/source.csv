@@ -8,6 +8,6 @@ all,address,https://www.xlsemi.com/datasheet/XL2596-EN.pdf,-,-,-,-,-
 all,sha256,f5506c70046d84c946027630606623b5a03cf2866b2cf16b9795318d608d114b,-,-,-,-,-
 all,pages,16,-,-,-,-,-
 all,number,XL2596S-5.0E1,TO263-5L,-,reel 800,-,4
-all,number,XL2596S-ADJE1,TO263-5L,-,reel 800,?,4
+all,number,XL2596S-ADJE1,TO263-5L,-,reel 800,output_voltage=adjustable,4
 all,number,XL2596S-3.3E1,TO263-5L,-,reel 800,output_voltage=3.3V,4
 all,number,XL2596S-12E1,TO263-5L,-,reel 800,output_voltage=12V,4

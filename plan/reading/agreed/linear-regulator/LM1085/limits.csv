@@ -4,7 +4,7 @@ all,absolute,INPUT,-,-,-
 LM1085ISX-3.3/NOPB,over-supply,INPUT,-,27V,4
 all,absolute,OUTPUT,-,-,-
 all,absolute,EP,-,-,-
-LM1085ISX-3.3/NOPB,operating,INPUT,?,?,5
+LM1085ISX-3.3/NOPB,operating,INPUT,4.8V,15V,5
 all,watts,,-,-,-
 all,theta-ja,,-,40.6C/W,4
 all,junction,,-40C,125C,4

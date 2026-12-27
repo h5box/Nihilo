@@ -20,12 +20,6 @@ all,bus_current,-,70uA,97uA,vbus=-7V,6
 all,current_both,-,1500uA,1800uA,-,6
 all,current_receiver,-,-,-,-,-
 all,current_off,-,2uA,4.1uA,-,6
-all,input_high,-,-,-,pin=nRE vcc=3V..5.5V,4
-all,input_high,-,-,-,pin=nSHDN vcc=3V..5.5V,4
-all,input_high,-,-,-,pin=D vcc=3V..5.5V,4
-all,input_low,-,-,-,pin=nRE vcc=3V..5.5V,4
-all,input_low,-,-,-,pin=nSHDN vcc=3V..5.5V,4
-all,input_low,-,-,-,pin=D vcc=3V..5.5V,4
 all,input_rise,-,-,-,-,-
 all,input_fall,-,-,-,-,-
 all,input_ohms,-,2Mohm,-,pin=nRE,3

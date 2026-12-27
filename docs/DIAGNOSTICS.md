@@ -791,6 +791,19 @@ carries all of its nets, also through a cable of the bench with less than 1 ohm.
 the plugs of lithium cells, the package says `varies` and why, and the check only reminds you to measure before you connect it.
 A part whose package names no contacts is not judged.
 
+### C083 - The case stands in the picture of a camera
+
+A lens sees the more to each side the further it lies behind the outside of the lid: half the view across is the distance times the tangent
+of half its angle. If the window of its part is narrower there, the picture has dark edges; without a window it is dark. The help says how
+large the window has to be. A camera that does not look out of the lid sees the inside of a wall, for cases have windows in the
+lid only. A warning. Reckoned as by a pinhole: a wide lens that bends what it shows may see a little more.
+
+### C084 - Nobody says what a picture shows
+
+A camera gives pictures of several sizes. One whose sides are in another proportion than those of the whole picture leaves something out,
+and where its document does not say what, a program that measures angles in it goes wrong. A note. That a mode of the same
+shape shows the whole picture is not known either, but nothing tells it.
+
 ### C069 - Measured against itself
 
 The converter of most controllers says how many parts of its own supply a voltage is. A divider from that supply therefore
@@ -1903,11 +1916,11 @@ operating systems when they start, and on the CH32V003 a level that chooses the 
 
 In a machine that is too large to be computed in full in minutes the joints are a few numbers each, and those pressed hardest are played in full for a second (B012). This one went
 another way there than the numbers had it, by more degrees than its file of numbers allows (`follows`), or it had stopped by itself at the end. So the motion of the
-whole machine is not to be believed either. The help names the run: `state` and `fault` are what the firmware of the joint tells of itself. Order it slower, or correct what `joints.toml` and the numbers say it can do.
+whole machine is not to be believed either. Or whoever leads the joints led one another way than `joints.toml` has it, or not at all. The help names the run: `state` and `fault` are what the firmware of the joint tells of itself. Order it slower, or correct what `joints.toml` and the numbers say it can do.
 
 ### S049 - Something in a scenario was not judged
 
-The machine was moved with joints of a few numbers each, and this is what such a run cannot tell: what a program that leads the joints does, volts, currents and temperatures of boards,
+The machine was moved with joints of a few numbers each, and this is what such a run cannot tell: what a program that leads the joints does if nothing can stand in for their boards (B012), volts, currents and temperatures of boards,
 a joint that nobody can play alone, a cable that is cut, or an expectation that holds by less than those numbers may be off, 10 mm and 2 degrees for how a machine stands and for a joint what its numbers were
 measured to be off. The scenario has not failed, and nobody says that it passes. `--whole` plays all boards in full.
 
@@ -2416,6 +2429,13 @@ what it is in that language, and the first step that says it, which may be left 
 names of the device, its parts and its scenarios, and what the knobs do. The page is in Chinese or English, or in the language of the table, whichever
 the browser asks for first. Where a sentence about a knob has no translation the page leaves it out and shows the general name alone; a name stays as it is in the source.
 An error: a line has too few or too many fields, or a translation leaves out something in braces, such as `{n}`, where a number or a name is put.
+
+### M021 - A solid of its own link stands in the picture of a camera
+
+Its housing, the skin of a head, an ear: from the glass 48 x 32 straight lines are drawn through all of the picture, and what they meet of the
+link that carries the camera is told, with its share of the picture, the side at which it is and how close it comes. A note, for
+a camera on a hand is to see its fingers; a warning when more than half of the picture is closed. Other links, which move, are not judged, nor
+a link that is only a `box`, nor the boards. A camera on a cable stands where its device does, which must have nothing else in it.
 
 ### P001 - Too hot
 
@@ -3565,6 +3585,12 @@ A joint for which the source has no `drive`, only the `motor` of its kind in `jo
 is that much faster and weaker.
 Of a servo, whose board is the hub that orders it about, the part has to be the same with the same values. It hears its goals at the moments at which it heard them in the machine, with the share of
 the volts that its numbers say, and is asked at the end whether its torque is on and what faults it has.
+
+**Whoever leads the joints**, such as the hub of `examples/arm6`, is played from the first line of the scenario to the last, with its circuit, its program, the servos on it, the cables, the bus and the bodies; in the
+place of each board at a joint stands one of a few numbers. The file of numbers names it in `stand_in`: `device`, a directory with a device that has the same plugs, `part`, the
+`world/watched-joint` in it, and `takes`, which stimulus of that takes the place of which macro of the board. The part has to have the same numbers as the file. What else the source names of the board, such as the pin that a stop cuts, has
+to be there as well. That run is in `build/judge/SCENARIO-led`. It has to pass by itself, and to lead each joint where the few numbers had it, within `follows`; else S048.
+The unit stands in `hw/main.nhl` in a line of its own, `j1: Joint24(NUMBER: 1) { .. }`, neither in a `repeat` nor in a machine within.
 
 ## Files and tools
 

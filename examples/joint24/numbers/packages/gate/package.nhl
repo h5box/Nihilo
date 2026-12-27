@@ -1,0 +1,8 @@
+package "1.0.0"
+brief "Where the board has its gate driver"
+
+part Gate {
+    class harness
+    brief "The pin that lets the transistors switch, for whoever asks whether a stop reaches it"
+    pin 1 ENABLE passive
+}

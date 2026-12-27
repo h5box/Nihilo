@@ -51,4 +51,7 @@ pub const HEADERS: &[(&str, &str)] = &[
     ("nh_flash.h", include_str!("../rt/nh_flash.h")),
     ("nh_cortex.h", include_str!("../rt/nh_cortex.h")),
     ("nh_circuit.h", include_str!("../rt/nh_circuit.h")),
+    // A model of a joint takes it in as it is.
+    ("nh_watched.h", include_str!("../rt/nh_watched.h")),
+    ("nh_watched.c", include_str!("../rt/nh_watched.c")),
 ];

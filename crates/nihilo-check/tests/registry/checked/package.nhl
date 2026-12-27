@@ -1214,3 +1214,60 @@ part Holds {
         switch short P N ron 0.1ohm roff 1Gohm closed pressed
     }
 }
+
+// Its glass is 4 mm above the board, and at 90 degrees it sees as far to each side as far in front of it.
+part Eye {
+    class sensor
+    pin 1 GND ground
+    source { mpn "EYE"; price 0.1USD }
+    footprint "eye" { pad 1 rect 1mm x 1mm at 0mm 0mm; pin1 -1.5mm 0mm }
+    body 6mm x 6mm x 4mm
+    lens { at 0mm 0mm 4mm; looks z up y; view 90deg x 90deg; pixels 1000 x 1000; mode 500 x 500 at 30Hz }
+    opening window 8mm x 8mm at 0mm 0mm 4mm
+}
+part NarrowEye {
+    class sensor
+    pin 1 GND ground
+    source { mpn "EYE"; price 0.1USD }
+    footprint "eye" { pad 1 rect 1mm x 1mm at 0mm 0mm; pin1 -1.5mm 0mm }
+    body 6mm x 6mm x 4mm
+    lens { at 0mm 0.1mm 4mm; looks z up y; view 90deg x 90deg; pixels 1000 x 1000; mode 500 x 500 at 30Hz }
+    opening window 8mm x 8mm at 0mm 0mm 4mm
+}
+part BlindEye {
+    class sensor
+    pin 1 GND ground
+    source { mpn "EYE"; price 0.1USD }
+    footprint "eye" { pad 1 rect 1mm x 1mm at 0mm 0mm; pin1 -1.5mm 0mm }
+    body 6mm x 6mm x 4mm
+    lens { at 0mm 0mm 4mm; looks z up y; view 90deg x 90deg; pixels 1000 x 1000; mode 500 x 500 at 30Hz }
+}
+part SideEye {
+    class sensor
+    pin 1 GND ground
+    source { mpn "EYE"; price 0.1USD }
+    footprint "eye" { pad 1 rect 1mm x 1mm at 0mm 0mm; pin1 -1.5mm 0mm }
+    body 6mm x 6mm x 4mm
+    lens { at 0mm 0mm 4mm; looks x up z; view 90deg x 90deg; pixels 1000 x 1000; mode 500 x 500 at 30Hz }
+    opening window 8mm x 8mm at 0mm 0mm 4mm
+}
+part CutEye {
+    class sensor
+    pin 1 GND ground
+    source { mpn "EYE"; price 0.1USD }
+    footprint "eye" { pad 1 rect 1mm x 1mm at 0mm 0mm; pin1 -1.5mm 0mm }
+    body 6mm x 6mm x 4mm
+    lens { at 0mm 0mm 4mm; looks z up y; view 90deg x 90deg; pixels 1000 x 1000; mode 500 x 500 at 30Hz; mode 640 x 480 at 60Hz; mode 320 x 240 at 90Hz view 60deg x 47deg }
+}
+
+// A switch that says on a third pin whether it is on.
+part Teller {
+    class other
+    pin 1 VCC power-in operating 3V..5.5V
+    pin 2 GND ground
+    pin 3 IN input vih 2V vil 0.8V
+    pin 4 GOOD open-drain
+    source { mpn "TELLER"; price 0.1USD }
+    footprint "teller" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm ; pin1 -3mm 1mm }
+    body 3mm x 3mm x 1mm
+}

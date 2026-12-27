@@ -40,7 +40,7 @@ PIN_LIMITS = {"absolute": KINDS[2:], "operating": ["power-in"], "max": ["output"
 LIMIT_UNITS = {"amps": "A", "peak-amps": "A", "max": "A", "watts": "W", "theta-ja": "C/W", "junction": "C", "ambient": "C"}
 DRAWN = ("connector", "switch", "relay")  # families whose pads do not stand in equal rows
 WORDS = {"missing.csv": ("no-document", "refused", "other-part", "no-number"), "again.csv": ("corrected", "confirmed", "")}
-DIFFER = "part file item A B page_A page_B readers said_A said_B decided".split()
+DIFFER = "part file item A B page_A page_B readers said_A said_B C third decided".split()  # C: the third reading; third: whom it bears out
 AGAIN = "part file item said".split()
 # Millimetres: two who add up other dimensions of the same drawing are a rounding apart, which no pad notices.
 ROOM = 0.0101
@@ -156,6 +156,8 @@ FORMS, CASE = read_forms()
 LIST = {row["family"] + "/" + row["name"]: row for row in csv.DictReader(Path(HERE, "list.csv").read_text("utf-8").splitlines())}
 # What the owner of the packages reads with somebody of their own. A third reading would find little.
 ELSEWHERE = {row["family"] + "/" + row["name"] for row in csv.DictReader(Path(HERE, "elsewhere.csv").read_text("utf-8").splitlines())}
+# What two have read, looked at twice and still differ in: `family/NAME` -> who reads it as the third, and which edition.
+THIRD = {row["part"]: row for row in csv.DictReader(Path(HERE, "third.csv").read_text("utf-8").splitlines())}
 
 
 def load(where):
@@ -420,21 +422,44 @@ def cells_of(x, y, slack, room):
     return out
 
 
-def hold(a, b, decided):
-    """Two forms of one part: the lines of agreed/, the open cells, and how many are equal, different and one-sided."""
+def topic(file, key):
+    """What several lines of a table speak of together: an item, or the word of a limit whatever its pin is called."""
+    return key[0].split(" ")[0] if file == "limits.csv" else "" if file == "pins.csv" else key[0]
+
+
+def votes(x, y, z, item, room):
+    """What a third reader has in each cell of a line, and whom that bears out: name -> (text, `A`, `B` or nothing)."""
+    slack, texts, equal = item.curve if item else 0, dict(z.fields) if z else {}, []
+    for line in (x, y):
+        equal.append({name: not state for name, _, _, state in cells_of(line, z, slack, room)})
+    names = dict.fromkeys([name for line in (x, y, z) if line for name in line.fields])
+    who = {name: [reader for reader, alike in zip("AB", equal) if alike.get(name, True)] for name in names}
+    return {name: (texts.get(name, ("-", None))[0], who[name][0] if len(who[name]) == 1 else "") for name in names}
+
+
+def hold(a, b, decided, c=None):
+    """Two forms of one part, and a third where there is one: the lines of agreed/, the open cells, and how many are equal,
+    different and one-sided."""
     agreed, opened, count = {}, [], [0, 0, 0]
     for file, head in HEADS.items():
         merged, subjects = {}, ["all"] if file == "source.csv" else a.subjects(b)
         for subject in subjects:
-            left, right = ({line.key: line for line in part.lines(file, subject)} for part in (a, b))
+            left, right, other = ({line.key: line for line in part.lines(file, subject)} if part else {} for part in (a, b, c))
+            # Has the third a line for the same thing that neither of the two has, theirs is not gone because it is not among the third's.
+            own = {topic(file, key) for key in other if key not in left and key not in right} if file != "source.csv" else set()
             for key in dict.fromkeys(list(left) + list(right)):
                 x, y, item = left.get(key), right.get(key), a.form.items.get(key[0]) if file == "values.csv" else None
-                cells = cells_of(x, y, item.curve if item else 0, ROOM if file == "lands.csv" else 0)
-                merged.setdefault((key, str(cells)), (x, y, item, cells, []))[4].append(subject)
+                room = ROOM if file == "lands.csv" else 0
+                cells = cells_of(x, y, item.curve if item else 0, room)
+                heard = votes(x, y, other.get(key), item, room) if c else {}
+                heard = {name: (text, "") for name, (text, _) in heard.items()} if key not in other and topic(file, key) in own else heard
+                line = merged.setdefault((key, str(cells)), (x, y, item, cells, [], []))
+                line[4].append(subject)
+                line[5].append(heard)
         said = {key[0] for (key, _), line in merged.items() if any(cell[3] is not None for cell in line[3])}
         head = ["part"] + [name for name in head if name not in ("part", "unit") and (name != "case" or file == "source.csv")]
         agreed[file] = [head]
-        for (key, _), (x, y, item, cells, who) in merged.items():
+        for (key, _), (x, y, item, cells, who, heard) in merged.items():
             many = item and item.keys
             if many and len(key) == 1 and key[0] in said:
                 continue  # one has nothing for this item; what the other has is told line by line
@@ -448,10 +473,15 @@ def hold(a, b, decided):
                     # Where a line stands alone, or an item has several, both hear only the name: more would say who has it.
                     look = before + (line.label if x and y and not many else line.coarse)
                     where = (a.name, file, before + line.label + " " + name.strip("="))
-                    opened.append(where + (one, other, pages[0], pages[1], look))
-                    text = {"": "?", "A": one, "B": other}.get(decided.get(where, ""), decided.get(where))
+                    # What the third says counts if it is the same for all numbers that share the line.
+                    said_c = {words.get(name, ("", "")) for words in heard}
+                    third = said_c.pop() if len(said_c) == 1 else ("", "")
+                    opened.append(where + (one, other, pages[0], pages[1], look) + third)
+                    word = decided.get(where) or third[1]
+                    text = {"": "?", "A": one, "B": other}.get(word, word)
                 texts[name.strip("=")] = text
-            if not (x and y) and all(texts[name.strip("=")] == "-" for name, _, _, _ in cells):
+            asked = [name for name, _, _, _ in cells if name[-1] != "=" or not any(cell[3] for cell in cells)]
+            if not (x and y) and all(texts[name.strip("=")] == "-" for name in asked):
                 continue  # one of them alone had this line, and it was decided against it
             texts["condition"] = " ".join(name + texts[name.strip("=")] for name, _, _, _ in cells if name[-1] == "=") or "-"
             agreed[file] += [[dict(texts, part=part).get(name, "-") for name in head] for part in (who if before else ["all"])]
@@ -463,7 +493,7 @@ def who_reads(block):
 
 
 def compare(readers, to):
-    """Each part is held side by side for the two who read it; with more than two readers that is the pair of its block."""
+    """Each part is held side by side for the two who read it, the pair of its block; a third who has it, too, settles where these differ."""
     forms, said, sums, waiting, differ = {}, {}, {}, 0, [DIFFER]
     for place, where in enumerate(readers, 1):
         parts, beside = load(where)
@@ -485,14 +515,15 @@ def compare(readers, to):
         if len(pair) < 2:
             waiting += 1
             continue
-        agreed, opened, count = hold(forms[pair[0]][name], forms[pair[1]][name], decided)
+        third = next((number for number in sorted(ready) if number not in pair), None)
+        agreed, opened, count = hold(forms[pair[0]][name], forms[pair[1]][name], decided, forms[third][name] if third else None)
         for file in [file for file in agreed if len(agreed[file]) > 1]:
             write(os.path.join(to, "agreed", name, file), agreed[file])
-        for part, file, item, a, b, page_a, page_b, look in opened:
+        for part, file, item, a, b, page_a, page_b, look, c, vote in opened:
             words, word = [said.get((number, part, file, look), "") for number in pair], decided.get((part, file, item), "")
-            differ.append([part, file, item, a, b, page_a, page_b, "%d %d" % tuple(pair)] + words + [word])
+            differ.append([part, file, item, a, b, page_a, page_b, "%d %d" % tuple(pair)] + words + [c, vote, word])
             for number, answer in zip(pair, words):
-                again[number] += [[part, file, look, ""]] if not answer + word and [part, file, look, ""] not in again[number] else []
+                again[number] += [[part, file, look, ""]] if not answer + vote + word and [part, file, look, ""] not in again[number] else []
         family = name.split("/")[0]
         sums[family] = [one + other for one, other in zip(sums.get(family, [0] * 4), [1] + count)]
     write(before, differ)
@@ -545,10 +576,10 @@ def second_look(reader, facts, before):
     return len([row for row in rows + new if not row[3]])
 
 
-def lay(name, home):
-    """The empty form: every line that has to be there, and every cell open that has to be filled in."""
+def lay(name, home, address=""):
+    """The empty form: every line that has to be there, and every cell open that has to be filled in; `address` of the document if it is given."""
     form, numbers = FORMS[name.split("/")[0]], LIST[name]["numbers"].split()
-    rows = {"source.csv": [[item] + [""] * 6 for item in SOURCE] + [["number", number] + [""] * 5 for number in numbers]}
+    rows = {"source.csv": [[item, address if item == "address" else ""] + [""] * 5 for item in SOURCE] + [["number", number] + [""] * 5 for number in numbers]}
     rows["limits.csv"] = [["all", what] + [""] * 4 for what in form.limits]
     asked = [(item, " ".join(name + "=" for name in item.keys + item.at) or "-") for item in form.items.values()]
     rows["values.csv"] = [[item.name, "", "", "", "", condition, ""] for item, condition in asked]
@@ -569,18 +600,21 @@ def next_part(reader, facts, many=1):
         print("First the second look: %d lines of facts/again.csv have no word under `said` (README.md)." % look)
     gone = [row.cells.get("family", "") + "/" + row.cells.get("name", "") for row in table(beside.get("missing.csv", ""))[1]]
     mine = [name for name, row in LIST.items() if int(row["block"]) and reader in who_reads(int(row["block"]))]
+    others = [name for name, row in THIRD.items() if int(row["reader"]) == reader and name not in mine]
+    places = [(name, "Block %s, part %d of your %d" % (LIST[name]["block"], n, len(mine))) for n, name in enumerate(mine, 1)]
     left = many
-    for place, name in enumerate(mine, 1):
+    for name, place in places + [(name, "Third reading, part %d of your %d" % (n, len(others))) for n, name in enumerate(others, 1)]:
         if not left:
             return
         faults = Part(name, parts[name]).faults if name in parts else None
         if name in gone or name in ELSEWHERE or faults == []:
             continue
         row, home = LIST[name], os.path.join(facts, name)
-        words = (row["block"], place, len(mine), name, row["maker"], row["numbers"], row["family"])
-        print("Block %s, part %d of your %d: %s, %s\nNumbers: %s\nForm: forms.md, section %s" % words)
+        print("%s: %s, %s\nNumbers: %s\nForm: forms.md, section %s" % (place, name, row["maker"], row["numbers"], row["family"]))
+        if name in others:
+            print("Document: this edition and no other: {edition}, {address}\nLook twice at: {look}".format(**THIRD[name]))
         if faults is None:
-            lay(name, home)
+            lay(name, home, THIRD[name]["address"] if name in others else "")
         print(home, "is laid out" if faults is None else "is begun and has %d faults" % len(faults))
         left -= 1
     if left == many:

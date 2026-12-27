@@ -23,8 +23,6 @@ enum { NOTHING, CLEAN, FLIPPED, LOW, FOUGHT };
 
 /* A way is looked at again after this time, because supplies and ramps move. */
 #define HOLDS NH_MS
-/* Most transceivers one behind the other. */
-#define HOPS 8
 #define LEAK 1e-9 /* S, of every net, so that one that nobody holds is low */
 
 /* A bus transceiver after ISO 11898-2: 2 V between the wires at 60 ohm, 1.5 V at 45 ohm. The inputs
@@ -887,7 +885,7 @@ static void find_ways(nh_device *d, int from) {
     struct {
         int talker;
         nh_way way;
-    } todo[2 * HOPS];
+    } todo[nh_board.talkers + 1]; /* each of them once */
     int count = 1, done = 0;
     todo[0].talker = from;
     todo[0].way = (nh_way){.how = CLEAN};
@@ -927,7 +925,7 @@ static void find_ways(nh_device *d, int from) {
                 for (int j = 0; j < count; j++) {
                     known |= todo[j].talker == t->to[k];
                 }
-                if (!known && count < 2 * HOPS) {
+                if (!known) {
                     todo[count].talker = t->to[k];
                     todo[count++].way = behind(w, (nh_way){.how = CLEAN}, t->later[k]);
                 }
