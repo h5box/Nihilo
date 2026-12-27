@@ -1,0 +1,10 @@
+- INA193/194/195 use pinout #1 (DBV SOT-23-5) and differ by gain (20/50/100 V/V) and bandwidth (500/300/200 kHz). INA196/197/198 share the same addendum and case with alternate pinout #2 (pins 3/4/5: V+, VIN+, VIN-); `source.csv` `differs` cannot express pinout.
+- Variants ending in `.A`, `1G4`, or `G4` are omitted per forms.md §2 (lead finish/plating only).
+- §7.1 (p.4) prints `Analog Inputs, VIN+, VIN-` absolute max as -18 V to 18 V, while the `Common-Mode (2)` row prints -16 V to 80 V (matching p.1/12/21); `limits.csv` copies the `Analog Inputs` row (-18 V to 18 V).
+- §7.4 Thermal Information (p.4) gives `RθJA` = 221.7 C/W, whereas §7.5 (p.6) prints `θJA` = 200 C/W; `limits.csv` uses 221.7 C/W per rule 3. `RθJC(top)` is 144.7 C/W (no exposed bottom pad).
+- §7.3 Recommended Operating Conditions (p.4) gives `TA` = -40 C to 125 C and only NOM 12 V for `V+` and `VCM`; `V+` range 2.7 V to 18 V comes from §7.5 (p.6). §7.1/§7.5 also list `Operating Temperature` -55 C to 150 C.
+- `sense_range` (§7.5, p.5) prints `MIN` -16 V (likely a misprint copied from `VCM`; p.22 states the device is unidirectional, so `least` is 0) and `MAX` `(VS - 0.2)/Gain` (formula, left `-`). §8.3.2 (p.12) notes 500 mV max input for accurate measurements.
+- `gain_error`: ±0.2% typ, ±1% max at 25 C; ±2% max over -40 C to 125 C (p.5). `offset`: 2 mV max at 25 C; 3 mV max over temperature (p.5).
+- `supply_current` (§7.5, p.6): 700 uA typ (900 uA max) is at 25 C, VOUT = 2 V; 950 uA max is from `Quiescent Current Over Temperature` (-40 C to 125 C, VSENSE = 0 mV).
+- `rejection` (PSR, p.5) is printed in uV/V (5 uV/V typ, 100 uV/V max, VS = 2.7 V to 18 V, VIN+ = 18 V), not dB.
+- `input_ohms`: R1 = 5 kohm nominal (p.11/13/16/17); p.13 footnote says ±15% while p.16/17/21 say ±30% (3.5 to 6.5 kohm). §8.4.3 (p.20) notes the 10 uA input bias turns off without V+, giving no leakage number.

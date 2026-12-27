@@ -1,0 +1,46 @@
+part,item,least,typical,most,unit,condition,page
+all,amplifiers,-,1,-,x,-,1
+all,output_kind,-,voltage,-,-,-,1
+INA193AIDBVR,gain,-,20,-,V/V,-,5
+INA194AIDBVR,gain,-,50,-,V/V,-,5
+INA195AIDBVR,gain,-,100,-,V/V,-,5
+all,gain_error,-1,-,1,%,-,5
+all,gain_drift,-,-,-,ppm/C,-,-
+all,common_low,-16,-,-,V,-,5
+all,common_high,-,-,80,V,-,5
+all,sense_range,0,0.15,-,V,; max=(VS-0.2)/Gain,5
+all,both_ways,-,no,-,-,-,22
+all,offset,-,0.5,2,mV,-,5
+all,offset_drift,-,2.5,-,uV/C,-,5
+all,common_rejection,80,94,-,dB,; VIN+=-16V..80V,5
+all,bias_current,-,8,16,uA,; VIN- pin,5
+all,bias_when_off,-,-,-,A,-,-
+INA193AIDBVR,bandwidth,-,500,-,kHz,; CLOAD=5pF,5
+INA194AIDBVR,bandwidth,-,300,-,kHz,; CLOAD=5pF,5
+INA195AIDBVR,bandwidth,-,200,-,kHz,; CLOAD=5pF,5
+all,slew,-,1,-,V/us,-,6
+all,settling,-,2,-,us,; 1% settling VSENSE=10mV..100mVpp CLOAD=5pF,6
+all,swing_low,-,3,50,mV,rl=100kohm,5
+all,swing_high,-,0.1,0.2,V,rl=100kohm,5
+all,shunt_ohms,-,-,-,ohm,-,-
+all,noise,-,40,-,nV,; per sqrt(Hz) RTI,6
+all,rejection,-,-,-,dB,; 5uV/V typ 100uV/V max at VS=2.7V..18V VIN+=18V (p.5),-
+all,input_ohms,-,5,-,kohm,-,11
+all,load_capacitance,-,10,-,nF,-,5
+all,supply_current,-,700,950,uA,; typ at VOUT=2V 25C; max at VSENSE=0mV -40C..125C,6
+all,startup_time,-,-,-,s,-,-
+all,enable_high,-,-,-,V,-,-
+all,enable_low,-,-,-,V,-,-
+all,enable_rise,-,-,-,V,-,-
+all,enable_fall,-,-,-,V,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,ohm,-,-
+all,enable_current,-,-,-,A,-,-
+all,theta_jb,-,49.7,-,C/W,-,4
+all,theta_jc_bottom,-,-,-,C/W,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,-,-,C,-,-
+all,shutdown_release,-,-,-,C,-,-
+all,shutdown_hysteresis,-,-,-,C,-,-
+all,counts_from,-,V+,-,-,pin=OUT,4
