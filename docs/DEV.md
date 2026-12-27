@@ -1,0 +1,167 @@
+# A device that runs while it is written
+
+`nihilo dev` builds the device or the machine of the directory, simulates it in full and goes on doing so while somebody works on it. Whatever is saved is checked,
+built and running again at once, where it was before. It opens a door to all this: a page for people and a WebSocket for programs, at one address, for as many as come. They look at the
+device, press its buttons, read its terminals and tell it what to do.
+
+    nihilo dev                # time goes by the clock
+    nihilo dev --steps        # time goes on when the brain has answered
+    nihilo dev --bare         # no page: for brains alone, and for a small computer
+    nihilo --json dev         # one JSON object on each line of standard output, for a program that has started it
+
+It prints the address, `http://127.0.0.1:PORT/WORD/`. A browser that opens it gets the page. A program takes `ws://127.0.0.1:PORT/WORD/wire`;
+`build/dev/wire` holds that, and only the user who started it can read the file (on Windows whoever can read the directory). It ends when it is interrupted, or after `--for SECONDS`.
+
+It judges nothing. `nihilo sim`, `redteam` and `fab` say whether something is right.
+
+## What happens when something is saved
+
+Every file of the project counts, but for `build`, `nihilo.lock` and what begins with a dot, and with `NIHILO_REGISTRY` the packages there. Each time is a *round* with a number, the first one is the
+start. If something is saved while a round goes on, that one ends where it is and the next begins.
+
+1. The source is **checked**. With a mistake in it the round ends here, and the last device that worked goes on.
+2. Firmware and simulator are **built**. Other values of parts need no building at all.
+3. The **new device gets everything that the old one got**, at the same simulated times: what was set, touched, and sent to its terminals. Then it takes over, at the second at which the old one was. Time
+   stands meanwhile, and `redoing` tells how far it is and what it says. By the clock nobody waits longer than some 4 s for that: if it would take more, long pauses between what was done become shorter, down to 0.1 s,
+   and it takes over at an earlier second. If that is not enough, only the last value of everything is set. By steps nothing is shortened, and it takes the time that it takes.
+   What the new device has no place for is told, and left out. Values that were varied and snapshots are gone: the source counts.
+4. The **page** is drawn, at first with what is quick, then with the board laid out and all scenarios played. That is done in the background, on Linux at a lower priority than the rest.
+
+A device that is the same but for comments is not begun anew.
+
+## Who gets in
+
+Whoever knows the word, 32 characters made anew each time. Only this computer is listened to; `--lan` lets the others of the network in, who
+need the word as well. Nothing is encrypted, so whoever can listen to that network can read the word: use `--lan` only where you trust it.
+
+The address has to be the number of the computer, or `localhost`, and a page of another site is refused by its origin even if it knows the word. A
+page that was opened as a file gets in with the word.
+
+## Two kinds of time
+
+By the clock nobody waits. The simulation keeps pace with the clock on the wall. If this computer is too slow for that, it falls behind and says so
+(`pace`), it never leaves anything out. Two runs are never the same to the bit.
+
+By steps the simulation stands still until the one who commands asks for a step, and goes on for exactly that long. The same requests of that one give
+the same answers each time, however slow it is, as with `nihilo step`, as long as nobody else does something to the device.
+
+## What goes over the wire
+
+Text is JSON, one object in a message: requests in, one answer for each, and lines that nobody has asked for if somebody listens. The first message comes
+by itself. It is the first line of `nihilo step` (`nihilo explain step`), with the names of everything, and has besides what follows. If no device has worked yet, `name` is `null`
+and there are no names.
+
+| | |
+|---|---|
+| `clock` | `"wall"` or `"steps"` |
+| `you` | the number of this guest |
+| `commands` | the number of the guest who commands, or `null` |
+| `seconds` | the simulated time |
+| `round`, `stale` | the round that the running device is of, and whether something newer has been saved |
+| `check` | what the last check said, as below, or `null` |
+| `page` | the round that the page is of, or `null` |
+
+All requests of `nihilo step` are understood. An `id` of any kind in a request stands in its answer. What cannot be done is answered with `{"error": [..]}`,
+nothing has changed then, and the next request is welcome.
+
+`step` means a little more here. Its answer has what this guest has not heard yet, since its last `step`, and nothing before its first.
+
+- By the clock what it says happens at once, and it is answered when `seconds` have passed *since the answer before*. A brain that asks for 0.02 again and again is
+  answered 50 times a second, however long it thinks in between, and at once if it is late. Another request of the same guest ends the wait: the answer to
+  `step` comes early, and the new request is done at once.
+- By steps time goes on by `seconds`, and only for who commands. Requests are done one after the other.
+
+What a guest does not fetch is kept up to 1 MiB of all terminals together and 1000 lines of `log`; `lost` in an answer says how many bytes had to go.
+
+These are only here:
+
+| Request | What it does |
+|---|---|
+| `{"do":"listen"}` | from now on this guest is told without asking, see below |
+| `{"do":"rows","volts":["hub/V5"],"joints":["pivot"],"base":true,"every":0.01}` | from now on a row of numbers every 0.01 simulated seconds, at the least every 0.005. The answer has the number of these `rows` and what stands in their `columns` |
+| `{"do":"stop","rows":1}` | no more of them |
+| `{"do":"take"}`, `{"do":"give"}` | take the command, and give it back |
+| `{"do":"restart"}` | the device begins anew at 0 s, and nothing has been done to it |
+| `{"do":"page","blocks":["model"]}` | what the page is drawn from, the object in its `<script id="data">`: these blocks of it, or all without `blocks`. It is in `page`, and `round` says which it is of |
+
+## Rows
+
+A row is a binary message, everything with the least byte first:
+
+| Byte | |
+|---|---|
+| 0 | 1: a row of numbers. Leave alone what begins with something else |
+| 1 | 0 |
+| 2, 3 | which rows, whole number |
+| 4 to 7 | how many numbers |
+| 8 to 15 | simulated seconds, 64 bit floating point |
+| 16 .. | the numbers, 32 bit floating point |
+
+First the `volts` as they were asked for, then `angle`, `speed` and `torque` of the gear of each of the `joints`, then of the base where it is in metres, `x`, `y` and `z`, and how it is turned as a
+quaternion, `w`, `x`, `y` and `z`. The bodies are at most half a millisecond older than the row. What is not known yet is no number (NaN). Whoever is too slow
+for its rows misses some of them; text never gets lost, somebody who is far behind with it is put out instead.
+
+## What a listener is told
+
+Lines that no request belongs to; `told` says what about:
+
+| `told` | |
+|---|---|
+| `heard` | `heard` and `log` as in the answer to `step`, at most 20 times a second |
+| `commands` | `who` commands now, or `null`, and who did `before` |
+| `pace` | by the clock, once a second: simulated seconds for each second of the clock, 1 if it keeps up |
+| `back` | somebody has gone back to a snapshot or to the start; the time is an earlier one |
+| `changed` | something was saved: `files`. Whatever is shown is old from here on |
+| `check` | the source is `ok` or not, with `diagnostics` as `nihilo check` has them (`subject` names parts and nets, `span` the place in the source), and `took`, in seconds |
+| `failed` | something could not be done at this `step`, `"build"`, `"run"` or `"page"`, with `diagnostics`. After `"run"` nothing runs until something else is saved |
+| `new` | another device has taken over: `hello`, its first line of `nihilo step`; `seconds`, and where the old one `was`; what was `left_out`; `took`, from saving to now. `heard` and `log` are what it has said since *its* start |
+| `redoing` | the new device is on its way there: it is at `seconds` and goes on `until`, and has `heard` this so far |
+| `same` | what was saved makes no difference to what runs |
+| `ended` | these `rows` come no more, for the new device has not what they were about, and `why`. The others go on |
+| `page` | the page has changed: `has`, the blocks that are different, and `lacks`, the stages that are missing in it |
+
+`changed`, `check`, `failed`, `redoing`, `new`, `same` and `page` have the number of their `round`. With `--json` they stand on standard output as well.
+
+## Who commands
+
+One at a time tells the device what to do: bytes into its terminals (`send`), a step by steps, `keep`, `back`, `restart`, `vary` and `counts`. The first who does it commands, and
+the others are refused, with the number of who does. `take` takes the command from whoever has it.
+
+By the clock, whoever commands and says nothing for one second commands no more; a `step` that waits longer than that is silence too. By steps nobody is in a hurry. Who leaves
+does not command either. Nothing is sent to the device in the name of who fell silent: its own firmware has to notice, as it has to with a cable that is pulled.
+
+What the world does everybody may do at any time, and nobody has to ask who commands: `set` presses buttons, pulls plugs and hits the emergency stop, `touch` pushes and holds.
+So a stop always gets through.
+
+## A whole program
+
+It holds the button of `examples/lever` for a while and prints what its hub says and where its pivot stands. It needs the package `websockets`. Start
+`nihilo dev --bare` in that directory, and this in another terminal in the same directory.
+
+```python
+import json
+import struct
+
+from websockets.sync.client import connect
+
+with connect(open("build/dev/wire").read()) as wire:
+    names = json.loads(wire.recv())
+    print(names["name"], names["clock"], names["terminals"])
+
+    def ask(**request):
+        wire.send(json.dumps(request))
+        while True:
+            message = wire.recv()
+            if isinstance(message, bytes):
+                kind, _, rows, count, seconds = struct.unpack_from("<BBHId", message)
+                print(f"{seconds:.2f} s", *(f"{x:.3f}" for x in struct.unpack_from(f"<{count}f", message, 16)))
+            elif "error" in (said := json.loads(message)):
+                raise SystemExit(said["error"][0]["message"])
+            else:
+                return said
+
+    print(ask(do="rows", joints=["pivot"], every=0.1)["columns"])
+    for pressed in [0, 1, 0]:
+        said = ask(do="step", seconds=0.3, set={"tip/touch.pressed": pressed})
+        print(bytes.fromhex(said["heard"].get("hub/term", "")).decode())
+```

@@ -1,0 +1,308 @@
+//! Looks at the files of the project and does everything again that somebody waits for, whenever one of them has changed.
+
+use super::{Event, News};
+use crate::known::Known;
+use crate::package::sha256;
+use crate::stages::{Sound, building, built, running};
+use crate::step::Server;
+use crate::{Context, check, view};
+use nihilo_fab::LayoutOptions;
+use nihilo_ir::{Diag, Diags, Fidelity, Severity};
+use nihilo_lang::{Found, LOCK_FILE, MANIFEST_FILE, Project};
+use nihilo_native::Stand;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::Sender;
+use std::time::{Duration, Instant, SystemTime};
+
+/// Between two looks at the files, and how long they have to be left alone: many programs write one in several pieces.
+const LOOKS: Duration = Duration::from_millis(100);
+const SETTLES: Duration = Duration::from_millis(30);
+/// Of its time it spends no more than one part in so many with looking.
+const RESTS: u32 = 20;
+
+/// The directory of the project that `dir` lies in, whatever is wrong with it.
+pub fn root(dir: &Path) -> Result<PathBuf, Diag> {
+    let found = std::path::absolute(dir).ok().and_then(|dir| dir.ancestors().find(|d| d.join(MANIFEST_FILE).is_file()).map(PathBuf::from));
+    found.ok_or_else(|| {
+        let text = format!("there is no {MANIFEST_FILE} in {} or above it", dir.display());
+        Diag::error("E001", text).help("`nihilo init` begins a project")
+    })
+}
+
+pub struct Rounds {
+    pub dir: PathBuf,
+    pub root: PathBuf,
+    pub fidelity: Fidelity,
+    /// Whether anybody wants a page.
+    pub draws: bool,
+    pub events: Sender<Event>,
+    pub over: Arc<AtomicBool>,
+}
+
+/// What a file is known by. Its bytes are only read when the rest has changed.
+struct Seen {
+    size: u64,
+    at: Option<SystemTime>,
+    sum: String,
+}
+
+struct Files {
+    roots: Vec<PathBuf>,
+    seen: BTreeMap<PathBuf, Seen>,
+}
+
+impl Files {
+    /// Files that are not what they were, as people call them.
+    fn look(&mut self) -> Vec<String> {
+        let mut there = BTreeMap::new();
+        for root in &self.roots {
+            below(root, &mut there);
+        }
+        let mut changed: Vec<PathBuf> = self.seen.keys().filter(|p| !there.contains_key(*p)).cloned().collect();
+        self.seen.retain(|p, _| there.contains_key(p));
+        for (path, (size, at)) in there {
+            let before = self.seen.get(&path);
+            if before.is_some_and(|b| (b.size, b.at) == (size, at)) {
+                continue;
+            }
+            // Gone again meanwhile: the next look sees it.
+            let Ok(bytes) = std::fs::read(&path) else { continue };
+            let sum = sha256(&bytes);
+            if before.is_none_or(|b| b.sum != sum) {
+                changed.push(path.clone());
+            }
+            self.seen.insert(path, Seen { size, at, sum });
+        }
+        let name = |p: &PathBuf| self.roots.iter().find_map(|r| p.strip_prefix(r).ok()).unwrap_or(p).display().to_string();
+        changed.iter().map(|p| if cfg!(windows) { name(p).replace('\\', "/") } else { name(p) }).collect()
+    }
+}
+
+/// All files that somebody may have written: not what lies in `build` or begins with a dot, and not the lock file, which
+/// commands write themselves.
+fn below(dir: &Path, into: &mut BTreeMap<PathBuf, (u64, Option<SystemTime>)>) {
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let name = e.file_name();
+        let name = name.to_string_lossy();
+        let Ok(kind) = e.file_type() else { continue };
+        if name.starts_with('.') || name.ends_with('~') || name == LOCK_FILE {
+            continue;
+        }
+        if kind.is_dir() {
+            if name != "build" {
+                below(&e.path(), into);
+            }
+        } else if let Ok(m) = std::fs::metadata(e.path())
+            && m.is_file()
+        {
+            into.insert(e.path(), (m.len(), m.modified().ok()));
+        }
+    }
+}
+
+impl Rounds {
+    pub fn run(self) {
+        let this = Arc::new(self);
+        let registry = std::env::var_os("NIHILO_REGISTRY").map(PathBuf::from).filter(|r| r.is_dir());
+        let mut files = Files { roots: [this.root.clone()].into_iter().chain(registry).collect(), seen: BTreeMap::new() };
+        files.look();
+        let mut changed = Vec::new();
+        let mut at = Instant::now();
+        for number in 1.. {
+            if this.events.send(Event::News(News::Changed { round: number, files: changed, at })).is_err() {
+                return;
+            }
+            let cancel = Arc::new(AtomicBool::new(false));
+            // Nobody waits for one that has become useless: it stops where it can, and says nothing more.
+            let round = Round { of: this.clone(), number, began: Instant::now(), cancel: cancel.clone() };
+            std::thread::spawn(move || round.goes());
+            let next = this.next(&mut files);
+            cancel.store(true, Ordering::Relaxed);
+            let Some(next) = next else { return };
+            (changed, at) = next;
+        }
+    }
+
+    /// Waits until something has been saved. Nothing: it is over.
+    fn next(&self, files: &mut Files) -> Option<(Vec<String>, Instant)> {
+        let mut rest = LOOKS;
+        loop {
+            let until = Instant::now() + rest;
+            while Instant::now() < until {
+                if self.over.load(Ordering::Relaxed) {
+                    return None;
+                }
+                std::thread::sleep(LOOKS.min(until.saturating_duration_since(Instant::now())));
+            }
+            let looked = Instant::now();
+            let mut all = files.look();
+            rest = LOOKS.max(looked.elapsed() * RESTS);
+            if all.is_empty() {
+                continue;
+            }
+            loop {
+                std::thread::sleep(SETTLES);
+                let more = files.look();
+                if more.is_empty() {
+                    break;
+                }
+                all.extend(more);
+            }
+            all.sort();
+            all.dedup();
+            return Some((all, looked));
+        }
+    }
+}
+
+struct Round {
+    of: Arc<Rounds>,
+    number: usize,
+    began: Instant,
+    cancel: Arc<AtomicBool>,
+}
+
+/// Why it goes no further, and at which step.
+struct Stopped(&'static str, Diags);
+
+impl Round {
+    /// Nobody waits for the page as for the rest: laying out a board takes all processors, and is not over at once when it has
+    /// become useless. Whatever this thread begins from now on stands back.
+    fn stands_back(&self) {
+        // Elsewhere it would be the whole program.
+        #[cfg(target_os = "linux")]
+        if let Err(e) = rustix::process::nice(10) {
+            self.tell(News::Doing(format!("the page is drawn as urgently as everything else: {e}")));
+        }
+    }
+
+    fn tell(&self, news: News) {
+        // Nobody listens any more: it is over, and that is seen where the files are looked at.
+        if !self.cancel.load(Ordering::Relaxed) {
+            let _ = self.of.events.send(Event::News(news));
+        }
+    }
+
+    fn goes(self) {
+        if let Err(Stopped(step, diags)) = self.steps() {
+            // The firmware is not among the sources of the compiler.
+            let files = diags.0.iter().filter_map(|d| Some(d.span.as_ref()?.file.clone()));
+            let sources = files.filter_map(|f| Some((f.clone(), std::fs::read_to_string(self.of.root.join(f)).ok()?))).collect();
+            let text = diags.render(&sources);
+            self.tell(News::Failed { round: self.number, step, diags, text });
+        }
+    }
+
+    fn steps(&self) -> Result<(), Stopped> {
+        let mut progress = |text: &str| self.tell(News::Doing(text.into()));
+        let ctx = &mut Context { dir: self.of.dir.clone(), progress: &mut progress, cancel: self.cancel.clone() };
+        match Found::load(&ctx.dir) {
+            Err(diags) => self.checked(false, diags, &BTreeMap::new()),
+            Ok(Found::Device(_)) => match running(ctx) {
+                Err(diags) => self.checked(false, diags, &BTreeMap::new()),
+                Ok(Err(out)) => self.checked(false, out.diags, &out.sources),
+                Ok(Ok(s)) => return self.device(s, ctx),
+            },
+            Ok(Found::Machine(p)) => match check::checked_machine(&p, false, ctx.progress) {
+                Err(diags) => self.checked(false, diags, &BTreeMap::new()),
+                Ok((c, mut diags)) => {
+                    diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+                    let doubts = crate::whole::doubts(&diags);
+                    let Some(machine) = c.machine.as_ref().filter(|_| !diags.has_errors()) else {
+                        self.checked(false, diags, &c.sources);
+                        return Ok(());
+                    };
+                    self.checked(true, diags, &c.sources);
+                    let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
+                    let stand = building("building the simulator", &mut ctx.watch(), || Stand::build(machine, &p.root, &projects));
+                    let stand = stand.map_err(|diags| Stopped("build", diags))?;
+                    self.built(Server::of_machine(stand, self.of.fidelity))?;
+                    if self.of.draws {
+                        self.stands_back();
+                        let draft = view::machine::draft(&p, &c, machine, &doubts, ctx).and_then(|d| d);
+                        self.drawn(draft.map_err(|diags| Stopped("page", diags))?.page, Vec::new());
+                    }
+                }
+            },
+        }
+        Ok(())
+    }
+
+    fn device(&self, mut s: Sound, ctx: &mut Context) -> Result<(), Stopped> {
+        self.checked(true, s.diags.clone(), s.sources());
+        let (_, image) = built(&s, &mut Diags::default(), &mut ctx.watch()).map_err(|diags| Stopped("build", diags))?;
+        self.built(Server::of_device(s.design.clone(), image, self.of.fidelity))?;
+        if !self.of.draws {
+            return Ok(());
+        }
+        self.stands_back();
+        let bare = Known::new(&s.design);
+        let (page, lacks) = view::draft(&mut s, bare);
+        self.drawn(page, lacks);
+        let w = &mut ctx.watch();
+        let mut k = Known::new(&s.design);
+        k.simulate(&s, Fidelity::Fast, w);
+        k.lay_out(&s, &LayoutOptions::default(), w);
+        let (page, lacks) = view::draft(&mut s, k);
+        self.drawn(page, lacks);
+        Ok(())
+    }
+
+    fn checked(&self, ok: bool, diags: Diags, sources: &BTreeMap<String, String>) {
+        let text = diags.render(sources);
+        self.tell(News::Checked { round: self.number, ok, diags, text, seconds: self.began.elapsed().as_secs_f64() });
+    }
+
+    fn built(&self, server: Result<Server, Diag>) -> Result<(), Stopped> {
+        let server = Box::new(server.map_err(|d| Stopped("run", d.into()))?);
+        self.tell(News::Built { round: self.number, server });
+        Ok(())
+    }
+
+    fn drawn(&self, page: String, lacks: Vec<String>) {
+        self.tell(News::Drawn { round: self.number, page, lacks, seconds: self.began.elapsed().as_secs_f64() });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_has_changed() {
+        let dir = std::env::temp_dir().join(format!("nihilo-dev-files-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let write = |name: &str, text: &str| {
+            std::fs::create_dir_all(dir.join(name).parent().unwrap()).unwrap();
+            std::fs::write(dir.join(name), text).unwrap();
+        };
+        write("nihilo.toml", "");
+        write("hw/main.nhl", "a");
+        let mut files = Files { roots: vec![dir.clone()], seen: BTreeMap::new() };
+        assert_eq!(files.look(), ["hw/main.nhl", "nihilo.toml"]);
+        assert!(files.look().is_empty());
+        for unseen in ["build/view.html", "nihilo.lock", ".git/index", "hw/.main.nhl.swp", "hw/main.nhl~"] {
+            write(unseen, "x");
+        }
+        assert!(files.look().is_empty(), "nobody has written these");
+        let later = |name: &str, seconds| {
+            let f = std::fs::File::options().write(true).open(dir.join(name)).unwrap();
+            f.set_modified(SystemTime::now() + Duration::from_secs(seconds)).unwrap();
+        };
+        write("hw/main.nhl", "a");
+        later("hw/main.nhl", 5);
+        assert!(files.look().is_empty(), "saved, and nothing is different");
+        write("hw/main.nhl", "b");
+        later("hw/main.nhl", 9);
+        write("fw/main.c", "");
+        assert_eq!(files.look(), ["fw/main.c", "hw/main.nhl"]);
+        std::fs::remove_file(dir.join("fw/main.c")).unwrap();
+        assert_eq!(files.look(), ["fw/main.c"]);
+        assert_eq!(root(&dir.join("hw")).unwrap(), dir);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(root(&dir).unwrap_err().code, "E001");
+    }
+}

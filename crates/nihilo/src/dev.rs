@@ -1,0 +1,154 @@
+//! `nihilo dev`: a device that runs while it is written. Whatever is saved is checked, built and running again at once, where
+//! it was before, and whoever looks on hears of each step.
+//!
+//! Three threads and those of the guests: one runs what is simulated and answers ([`wire`]), one looks at the files
+//! ([`rounds`]), and one builds, until something is saved that makes its work useless.
+
+mod past;
+mod rounds;
+mod socket;
+mod wire;
+
+use crate::step::Server;
+use nihilo_ir::{Diag, Diags, Fidelity};
+use serde_json::Value;
+use socket::Guest;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::channel;
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
+
+#[derive(Clone, Debug, clap::Args)]
+pub struct Dev {
+    /// Time goes on when the one who commands has answered, not by the clock: a slow brain gets the same as a fast one
+    #[arg(long)]
+    steps: bool,
+    /// Let other computers in the same network in, if they know the address
+    #[arg(long)]
+    lan: bool,
+    /// Listen on this port, not on one that is free
+    #[arg(long, value_name = "PORT", default_value_t = 0, hide_default_value = true)]
+    port: u16,
+    /// Make no page: for brains alone, and for a small computer
+    #[arg(long)]
+    bare: bool,
+    /// End after so many seconds by the clock, not when it is interrupted
+    #[arg(long = "for", value_name = "SECONDS", value_parser = crate::live::length)]
+    seconds: Option<f64>,
+    /// Use finer tolerances, and compute every pulse of a converter or a motor's bridge
+    #[arg(long, conflicts_with = "fine")]
+    exact: bool,
+    /// Use the tolerances of `exact`, but the mean of such pulses
+    #[arg(long)]
+    fine: bool,
+}
+
+/// What a browser gets that opens the address.
+type Page = Arc<Mutex<Arc<Vec<u8>>>>;
+
+/// What comes in, with the number of who sent it.
+enum Event {
+    Came(u64, Guest),
+    Said(u64, String),
+    Left(u64),
+    News(News),
+}
+
+/// What has become of something that was saved.
+enum News {
+    Changed {
+        round: usize,
+        files: Vec<String>,
+        at: Instant,
+    },
+    Checked {
+        round: usize,
+        ok: bool,
+        diags: Diags,
+        /// The same for people, with the lines of the source.
+        text: String,
+        seconds: f64,
+    },
+    /// `step` could not be done.
+    Failed {
+        round: usize,
+        step: &'static str,
+        diags: Diags,
+        text: String,
+    },
+    Built {
+        round: usize,
+        server: Box<Server>,
+    },
+    Drawn {
+        round: usize,
+        page: String,
+        lacks: Vec<String>,
+        seconds: f64,
+    },
+    /// What a step is doing, for people.
+    Doing(String),
+}
+
+impl News {
+    fn round(&self) -> Option<usize> {
+        match self {
+            News::Changed { round, .. }
+            | News::Checked { round, .. }
+            | News::Failed { round, .. }
+            | News::Built { round, .. }
+            | News::Drawn { round, .. } => Some(*round),
+            News::Doing(_) => None,
+        }
+    }
+}
+
+/// Where it says what happens: a line for people, or an object for programs.
+struct Terminal<'a> {
+    json: bool,
+    say: &'a mut dyn FnMut(&str),
+}
+
+impl Terminal<'_> {
+    fn tell(&mut self, event: &Value, text: &str) {
+        if self.json {
+            // Whoever reads this may stop early, and the work goes on.
+            let _ = std::io::Write::write_all(&mut std::io::stdout(), format!("{event}\n").as_bytes());
+        } else if !text.is_empty() {
+            (self.say)(text);
+        }
+    }
+}
+
+impl Dev {
+    /// Runs until it is interrupted. `say` tells people.
+    pub fn serve(&self, dir: PathBuf, json: bool, say: &mut dyn FnMut(&str)) -> Result<(), Diags> {
+        let root = rounds::root(&dir)?;
+        let fidelity = match (self.exact, self.fine) {
+            (true, _) => Fidelity::Exact,
+            (_, true) => Fidelity::Fine,
+            _ => Fidelity::Fast,
+        };
+        let (events, come) = channel();
+        let page: Page = Arc::new(Mutex::new(Arc::new(if self.bare { NO_PAGE } else { WAITING }.into())));
+        let door = socket::Door::open(self.lan, self.port, page.clone(), events.clone()).map_err(Diags::from)?;
+        let over = Arc::new(AtomicBool::new(false));
+        let work = rounds::Rounds { dir, root: root.clone(), fidelity, draws: !self.bare, events, over: over.clone() };
+        let watching = std::thread::spawn(move || work.run());
+        let options = wire::Options { steps: self.steps, lan: self.lan, seconds: self.seconds };
+        let done = wire::serve(&door, page, &come, &options, &root.join("build/dev"), Terminal { json, say });
+        over.store(true, Ordering::Relaxed);
+        // It ends what it has begun.
+        drop(come);
+        let _ = watching.join();
+        done.map_err(|d: Diag| d.into())
+    }
+}
+
+/// What a browser gets that opens the address of a run without a page.
+const NO_PAGE: &str = "<!DOCTYPE html><meta charset=\"utf-8\"><title>nihilo</title><p>`nihilo dev --bare` has no page: programs \
+                       come to this address with <code>wire</code> behind it. 这里没有页面，只有给程序用的线。</p>";
+
+/// And before there is one. It hears how far things are.
+const WAITING: &str = include_str!("dev/waiting.html");

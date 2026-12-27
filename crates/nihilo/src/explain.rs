@@ -90,6 +90,12 @@ const TOPICS: &[Topic] = &[
         text: include_str!("../../../docs/STEP.md"),
     },
     Topic {
+        name: "dev",
+        file: "docs/DEV.md",
+        about: "a device that runs while it is written, and how pages, brains and other programs join it over a WebSocket",
+        text: include_str!("../../../docs/DEV.md"),
+    },
+    Topic {
         name: "fab",
         file: "docs/FAB.md",
         about: "how board, enclosure and order files are made",
@@ -738,7 +744,7 @@ mod tests {
     #[test]
     fn every_command_that_is_named_exists() {
         // `mcp` serves the others.
-        let commands: Vec<&str> = crate::Command::all().iter().map(|c| c.0).chain(["mcp", "step"]).collect();
+        let commands: Vec<&str> = crate::Command::all().iter().map(|c| c.0).chain(["mcp", "step", "dev"]).collect();
         let mut wrong = Vec::new();
         let mut seen = 0;
         let everything =

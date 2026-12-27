@@ -6,11 +6,11 @@
 use crate::Context;
 use crate::stages::{building, built, hex, sound};
 use nihilo_ir::machine::{Joint, JointKind, Machine};
-use nihilo_ir::{Design, Diag, Diags, Fidelity, NetId, PartId};
+use nihilo_ir::{Design, Diag, Diags, Fidelity, LogLine, NetId, PartId};
 use nihilo_lang::{Found, Project, compile_machine};
 use nihilo_motion::machine::{Act, Deed, Moving};
-use nihilo_motion::space::scale;
-use nihilo_native::{Moves, Session, SessionOptions, Snapshot, Stand};
+use nihilo_motion::space::{Pose, scale};
+use nihilo_native::{Image, Moves, Session, SessionOptions, Snapshot, Stand};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
@@ -31,9 +31,9 @@ const PROTOCOL: u32 = 1;
 /// Snapshots that one program may keep: some hundred kilobytes each.
 const KEPT: usize = 1000;
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(tag = "do", rename_all = "snake_case", deny_unknown_fields)]
-enum Request {
+pub enum Request {
     /// Sends bytes into terminals and turns stimuli, then moves on and tells what came back.
     Step {
         seconds: f64,
@@ -73,19 +73,54 @@ enum Request {
 }
 
 /// A force on a point of a link, in the frame of the base and in that of the link.
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Push {
+pub struct Push {
     newtons: [f64; 3],
     at_mm: [f64; 3],
 }
 
-struct Server {
-    design: Design,
-    session: Session,
+/// What is simulated, and what is asked of it: by `nihilo step` over standard input, and by `nihilo dev` over a wire.
+pub struct Server {
+    pub design: Design,
+    pub session: Session,
     /// Of a machine.
     stand: Option<Stand>,
+    image: Image,
+    fidelity: Fidelity,
     kept: Vec<Snapshot>,
+    /// Angle, speed and torque of the gear of each joint that moves, as they were last seen, and where the base is.
+    joints: Vec<[Option<f64>; 3]>,
+    base: Option<Pose>,
+}
+
+/// What is known of the bodies of a machine.
+pub struct Bodies<'a> {
+    pub joints: &'a [[Option<f64>; 3]],
+    pub base: Option<&'a Pose>,
+}
+
+/// What came out of the terminals, and what parts had to say.
+#[derive(Default)]
+pub struct Heard {
+    pub text: BTreeMap<PartId, Vec<u8>>,
+    pub log: Vec<LogLine>,
+}
+
+impl Heard {
+    pub fn add(&mut self, later: &Heard) {
+        for (part, bytes) in &later.text {
+            self.text.entry(*part).or_default().extend(bytes);
+        }
+        self.log.extend(later.log.iter().cloned());
+    }
+}
+
+/// What a [`Request::Step`] wants done and looked at, once every name in it has been found.
+pub struct Ready {
+    set: Vec<(PartId, String, f64)>,
+    send: Vec<(PartId, Vec<u8>)>,
+    pub volts: Vec<(String, NetId)>,
 }
 
 fn unknown(what: &str, name: &str) -> Diag {
@@ -134,14 +169,12 @@ impl Step {
 }
 
 impl Server {
-    fn start(ctx: &mut Context, fidelity: Fidelity) -> Result<Server, Diags> {
-        let (design, session, stand) = match Found::load(&ctx.dir)? {
+    pub fn start(ctx: &mut Context, fidelity: Fidelity) -> Result<Server, Diags> {
+        match Found::load(&ctx.dir)? {
             Found::Device(_) => {
                 let s = sound(ctx)?.map_err(|o| o.diags)?;
                 let (_, image) = built(&s, &mut Diags::default(), &mut ctx.watch())?;
-                let options = SessionOptions { fidelity, nodes: 1, chain: None };
-                let session = Session::start(&image, &s.design, &options)?;
-                (s.design, session, None)
+                Ok(Server::of_device(s.design, image, fidelity)?)
             }
             Found::Machine(p) => {
                 let c = compile_machine(&p);
@@ -151,14 +184,58 @@ impl Server {
                 };
                 let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
                 let stand = building("building the simulator", &mut ctx.watch(), || Stand::build(&machine, &p.root, &projects))?;
-                let session = stand.start(fidelity)?;
-                (stand.whole.design.clone(), session, Some(stand))
+                Ok(Server::of_machine(stand, fidelity)?)
             }
-        };
-        Ok(Server { design, session, stand, kept: Vec::new() })
+        }
     }
 
-    fn hello(&self) -> Value {
+    pub fn of_device(design: Design, image: Image, fidelity: Fidelity) -> Result<Server, Diag> {
+        let session = Session::start(&image, &design, &SessionOptions { fidelity, nodes: 1, chain: None })?;
+        Ok(Server { design, session, stand: None, image, fidelity, kept: Vec::new(), joints: Vec::new(), base: None })
+    }
+
+    pub fn of_machine(stand: Stand, fidelity: Fidelity) -> Result<Server, Diag> {
+        let (session, design, image) = (stand.start(fidelity)?, stand.whole.design.clone(), stand.image.clone());
+        Ok(Server { design, session, stand: Some(stand), image, fidelity, kept: Vec::new(), joints: Vec::new(), base: None })
+    }
+
+    /// The same device before anything has happened to it.
+    pub fn begin_anew(&mut self) -> Result<(), Diag> {
+        self.session = Session::start(&self.image, &self.design, &SessionOptions { fidelity: self.fidelity, nodes: 1, chain: None })?;
+        self.forget();
+        self.kept.clear();
+        Ok(())
+    }
+
+    /// The bodies of another time.
+    fn forget(&mut self) {
+        self.joints.clear();
+        self.base = None;
+    }
+
+    /// What is running, but for where it stands in the source: another comment is no other device.
+    pub fn is_like(&self, other: &Server) -> bool {
+        self.image.hash == other.image.hash && self.traits() == other.traits()
+    }
+
+    fn traits(&self) -> Value {
+        fn plain(v: &mut Value) {
+            match v {
+                Value::Object(all) => {
+                    all.retain(|name, _| name != "origin");
+                    all.values_mut().for_each(plain);
+                }
+                Value::Array(all) => all.iter_mut().for_each(plain),
+                _ => {}
+            }
+        }
+        let machine = self.stand.as_ref().map(|s| &s.whole.machine);
+        let mut all = serde_json::to_value((&self.design, machine)).expect("a design is plain data");
+        plain(&mut all);
+        all
+    }
+
+    pub fn hello(&self) -> Value {
         let d = &self.design;
         let terminals: Vec<&str> = self.session.terminals().iter().map(|&p| d.parts[p].path.as_str()).collect();
         let (mut stimuli, mut values) = (Map::new(), Map::new());
@@ -191,7 +268,7 @@ impl Server {
         self.design.parts.iter().position(|p| p.path == path).ok_or_else(|| unknown(what, path))
     }
 
-    fn answer(&mut self, r: Request) -> Result<Value, Diag> {
+    pub fn answer(&mut self, r: Request) -> Result<Value, Diag> {
         match r {
             Request::Step { seconds, send, set, volts } => self.step(seconds, &send, &set, &volts),
             Request::Touch { place, load, block, push } => {
@@ -208,6 +285,7 @@ impl Server {
             Request::Back { to } => {
                 let there = self.kept.get(to).ok_or_else(|| unknown("state", &to.to_string()))?;
                 self.session.restore(there)?;
+                self.forget();
                 Ok(json!({ "seconds": self.session.now() }))
             }
             Request::Vary { values } => {
@@ -245,18 +323,34 @@ impl Server {
         set: &BTreeMap<String, f64>,
         volts: &[String],
     ) -> Result<Value, Diag> {
+        let ready = self.ready(seconds, send, set, volts)?;
+        self.does(&ready)?;
+        self.session.run_until(self.session.now() + seconds)?;
+        let heard = self.hears()?;
+        self.tells(&heard, &ready.volts)
+    }
+
+    /// All names first, so that a wrong one changes nothing.
+    pub fn ready(
+        &self,
+        seconds: f64,
+        send: &BTreeMap<String, String>,
+        set: &BTreeMap<String, f64>,
+        volts: &[String],
+    ) -> Result<Ready, Diag> {
         if !(seconds >= 0.0 && seconds.is_finite()) {
             return Err(
                 Diag::error("T013", format!("a step of {seconds} s")).help("time goes forward; `keep` and `back` return to a moment")
             );
         }
-        let nets: Vec<NetId> =
-            volts.iter().map(|n| self.design.net_called(n).ok_or_else(|| unknown("net", n))).collect::<Result<_, _>>()?;
-        let mut bytes = Vec::new();
+        let mut out = Ready { set: Vec::new(), send: Vec::new(), volts: Vec::new() };
+        for name in volts {
+            out.volts.push((name.clone(), self.net(name)?));
+        }
         for (path, text) in send {
             let help = "two hexadecimal digits for each byte";
             let read = unhex(text).ok_or_else(|| Diag::error("T013", format!("`{text}` for `{path}` is no row of bytes")).help(help))?;
-            bytes.push((self.part("terminal", path)?, read));
+            out.send.push((self.part("terminal", path)?, read));
         }
         for (name, value) in set {
             let (path, stimulus) = name.rsplit_once('.').ok_or_else(|| unknown("stimulus", name))?;
@@ -264,41 +358,93 @@ impl Server {
             if !self.design.def(part).stimuli.iter().any(|s| s.name == stimulus) {
                 return Err(unknown("stimulus", name));
             }
-            self.session.stimulus(None, part, stimulus, *value, 0.0)?;
+            out.set.push((part, stimulus.into(), *value));
         }
-        for (part, bytes) in bytes {
-            self.session.send(None, part, &bytes)?;
+        Ok(out)
+    }
+
+    pub fn does(&mut self, r: &Ready) -> Result<(), Diag> {
+        for (part, stimulus, value) in &r.set {
+            self.session.stimulus(None, *part, stimulus, *value, 0.0)?;
         }
-        self.session.run_until(self.session.now() + seconds)?;
+        for (part, bytes) in &r.send {
+            self.session.send(None, *part, bytes)?;
+        }
+        Ok(())
+    }
+
+    /// Since the last time.
+    pub fn hears(&mut self) -> Result<Heard, Diag> {
         let heard = self.session.hear()?.remove(0);
-        let text: Map<String, Value> = heard.text.iter().map(|(p, b)| (self.design.parts[*p].path.clone(), json!(hex(b)))).collect();
-        let mut out = json!({ "seconds": self.session.now(), "heard": text });
+        Ok(Heard { text: heard.text.into_iter().collect(), log: heard.log })
+    }
+
+    pub fn said(&self, text: &BTreeMap<PartId, Vec<u8>>) -> Value {
+        text.iter().map(|(p, b)| (self.design.parts[*p].path.clone(), json!(hex(b)))).collect::<Map<_, _>>().into()
+    }
+
+    /// The answer to a step that is over.
+    pub fn tells(&mut self, heard: &Heard, volts: &[(String, NetId)]) -> Result<Value, Diag> {
+        let mut out = json!({ "seconds": self.session.now(), "heard": self.said(&heard.text) });
         if !heard.log.is_empty() {
             out["log"] = json!(heard.log);
         }
-        if !nets.is_empty() {
+        if !volts.is_empty() {
             let mut seen = Map::new();
-            for (name, net) in volts.iter().zip(nets) {
-                seen.insert(name.clone(), json!(self.session.volts(0, net)?));
+            for (name, net) in volts {
+                seen.insert(name.clone(), json!(self.session.volts(0, *net)?));
             }
             out["volts"] = Value::Object(seen);
         }
         self.with_joints(out)
     }
 
-    /// Angle, speed and torque of the gear of every joint that moves. Bodies take steps of half a millisecond, so it is that
-    /// old at most.
-    fn with_joints(&mut self, mut answer: Value) -> Result<Value, Diag> {
-        let Some(stand) = &self.stand else { return Ok(answer) };
-        let motion = stand.moved(&mut self.session)?;
-        let mut joints = Map::new();
-        for (j, &link) in stand.whole.machine.joints.iter().zip(&stand.moving.joints).filter(|(j, _)| j.kind != JointKind::Fixed) {
-            let t = &motion.links[link];
-            let last = |x: &[f64]| x.last().copied();
-            joints.insert(j.name.clone(), json!({ "angle": last(&t.angle), "speed": last(&t.speed), "torque": last(&t.torque) }));
+    pub fn net(&self, name: &str) -> Result<NetId, Diag> {
+        self.design.net_called(name).ok_or_else(|| unknown("net", name))
+    }
+
+    /// The joints that move, in the order of [`Server::looks`].
+    pub fn joints(&self) -> impl Iterator<Item = &str> {
+        let all = self.stand.iter().flat_map(|s| &s.whole.machine.joints);
+        all.filter(|j| j.kind != JointKind::Fixed).map(|j| j.name.as_str())
+    }
+
+    pub fn is_machine(&self) -> bool {
+        self.stand.is_some()
+    }
+
+    /// Looks at the bodies, joints in the order of [`Server::joints`]. They take steps of half a millisecond, so it is that old
+    /// at most.
+    pub fn looks(&mut self) -> Result<Bodies<'_>, Diag> {
+        if let Some(stand) = &self.stand {
+            let motion = stand.moved(&mut self.session)?;
+            let moving = stand.whole.machine.joints.iter().zip(&stand.moving.joints).filter(|(j, _)| j.kind != JointKind::Fixed);
+            let links: Vec<usize> = moving.map(|(_, link)| *link).collect();
+            self.joints.resize(links.len(), [None; 3]);
+            for (seen, link) in self.joints.iter_mut().zip(links) {
+                let t = &motion.links[link];
+                for (seen, now) in seen.iter_mut().zip([&t.angle, &t.speed, &t.torque]) {
+                    *seen = now.last().copied().or(*seen);
+                }
+            }
+            self.base = motion.base.last().cloned().or(self.base.take());
         }
-        answer["joints"] = Value::Object(joints);
-        if let Some(p) = motion.base.last() {
+        Ok(Bodies { joints: &self.joints, base: self.base.as_ref() })
+    }
+
+    /// Angle, speed and torque of the gear of every joint that moves.
+    fn with_joints(&mut self, mut answer: Value) -> Result<Value, Diag> {
+        if !self.is_machine() {
+            return Ok(answer);
+        }
+        let names: Vec<String> = self.joints().map(String::from).collect();
+        let Bodies { joints, base } = self.looks()?;
+        let all = names
+            .into_iter()
+            .zip(joints)
+            .map(|(name, [angle, speed, torque])| (name, json!({ "angle": angle, "speed": speed, "torque": torque })));
+        answer["joints"] = Value::Object(all.collect());
+        if let Some(p) = base {
             answer["base"] = json!({ "at": p.at, "turn": p.turn.0 });
         }
         Ok(answer)

@@ -386,6 +386,12 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 
 - `nihilo sim --live` keeps pace with the clock as well as the computer allows. Its ports have no DTR and RTS, and on Windows every program of that
   computer can connect to them.
+- `nihilo dev` says once a second how well it keeps pace, and a large machine in full does not: what it falls behind is lost to the clock,
+  never to the device. By steps the answers are those of `nihilo step` as long as one guest alone does things; what another does to the device takes
+  effect when it arrives, and that is another moment each time. Nothing on the wire is encrypted, and the word in the address is all that keeps others out
+  with `--lan`. If the program is interrupted, `build/dev/wire` stays behind with an address at which nobody is. It looks at the files ten times a second and does not see a change that
+  leaves the size and the time of a file as they were. A guest that acts on the device while the new one catches up waits until that has taken over, some 4 s by the clock and longer by steps. A board that
+  is being laid out for the page when something is saved is not dropped at once; except on Linux it takes processors from the new round until it is.
 - `nihilo small` has no rule for a bridge without a coil or a motor behind it (S042), and makes no small form of a machine. `--play` plays single devices
   with it; nothing larger uses it so far. What is tried of a supply is its voltage and what is taken from it on the average of a millisecond; shorter peaks are not held against the form.
   The range is that of all scenarios together: 5 V in the cold and 4 V in the heat count as 4 V in the cold, too. Not looked at at all are the speed of what turns

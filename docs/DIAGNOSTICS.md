@@ -3630,3 +3630,15 @@ name that nobody says.
 `build/cache`: a whole number, `NIHILO_CACHE_MB=4096`. Without it they get 1024. What was not used
 for longest goes first, whatever it is, but never what the command that runs has used or made: a
 large device can take more than that while a command works, and the next command clears it up.
+
+### T016 - What a guest of the wire asks for cannot be done
+
+Somebody who has come to `nihilo dev` has sent something that is no request, has asked for rows of numbers that
+cannot be had, or wants to command while somebody else does, or no device runs yet. Nothing has changed and the next request is welcome.
+One commands at a time: `{"do":"take"}` takes the command, and what the world does to the device, `set` and `touch`, everybody
+may do at any time. `nihilo explain dev` has the list of requests.
+
+### T017 - Nobody can come to the wire
+
+`nihilo dev` could not listen on a port of this computer. With `--port` another program may have that one; without it
+the system chooses one that is free. Something may forbid programs to listen, such as the sandbox of an agent.
