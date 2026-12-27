@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Diodes Incorporated,,,,,1
+title,15V NPN LOW SATURATION TRANSISTOR IN SOT23,,,,,1
+document,DS36156,,,,,1
+revision,4 - 2,,,,,1
+date,January 2013,,,,,1
+address,https://www.tme.eu/Document/efdfec2c1721f0c6228aa2f4575c9c70/FMMT617.pdf,,,,,-
+sha256,2e66e5cd6ef08cd5366b5b209afc73605fb3f84fce674523cb7c29f5740371d4,,,,,-
+pages,7,,,,,-
+number,FMMT617TA,SOT-23-3,-,reel 3000,-,1
+number,FMMT617TC,SOT-23-3,-,reel 10000,-,1

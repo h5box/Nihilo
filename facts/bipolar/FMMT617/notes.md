@@ -1,0 +1,8 @@
+- `diodes.com` is on the blocked list; PDF fetched from authorized distributor TME (`DS36156 Rev. 4 - 2`, January 2013; note `LCSC C475702` is Shikues, not Diodes).
+- `source.csv` `ambient` is `-` (p2 lists `TJ, TSTG = -55 to +150°C`, no separate ambient range).
+- `pins.csv` maps `1=B`, `2=E`, `3=C` from p1 `Top View Pin-Out` rotated to place the two-lead side at bottom (counter-clockwise).
+- `limits.csv` `watts` (`625mW`) and `theta-ja` (`200C/W`) use steady-state Note 5 (25×25 mm FR4, 1 oz Cu), not `t<=5 s` Note 6 (`806mW`, `155C/W`); `Peak Pulse Current (Note 5)` references Note 5 (likely typo). `ESD HBM` = `4,000 V` (p2, not a `bipolar` limit).
+- `collector_base` uses `VCBO` = `15V` (p2 max rating); p4 also gives `BVCBO` = `15V` min, `70V` typ at `IC=100uA`.
+- Typo on p4: row for `VBE(on)` (`0.84V` typ, `1.0V` max at `IC=3A, VCE=2V`) is mislabeled "Base-Emitter Saturation Voltage"; recorded under `base_voltage`.
+- `case.csv` `height` uses `K` (`0.903/1.00/1.10 mm`, body top to base; standoff `J = 0.013..0.10 mm`, typ `0.05 mm`). `L` (`0.45..0.61`, typ `0.55 mm`) spans from body edge to lead tip.
+- `land_pitch` is `-`: on p6 Suggested Pad Layout, `E = 1.35 mm` is from package centerline to the outer edge of the right pad, not pad-to-pad pitch.

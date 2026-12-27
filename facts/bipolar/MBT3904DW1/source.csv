@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,Dual General Purpose Transistors,,,,,1
+document,MBT3904DW1T1/D,,,,,1
+revision,12,,,,,1
+date,July 2025,,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/mbt3904dw1t1-d.pdf,,,,,-
+sha256,7007e00b0350eae4b17f7bffb0efb50d6e8b326b6ec6311a32321a6262e98273,,,,,-
+pages,11,,,,,-
+number,MBT3904DW1T1G,SOT-363,-,reel 3000,-,1
+number,SMBT3904DW1T1G,SOT-363,-,reel 3000,-,1
+number,NSVMBT3904DW1T3G,SOT-363,-,reel 10000,-,1
+number,MBT3904DW2T1G,SOT-363,-,reel 3000,-,1
