@@ -2730,6 +2730,8 @@ has what was expected and what was seen.
 plays a scenario again and again, so it meets the device and the parts of the harness in any phase of what they do,
 where `nihilo sim` always meets them in the same. The seconds in a promise count from there. A scenario has to hold
 from any phase: one that only does if a neighbour happens to be silent has to say what makes it silent.
+A device of other pieces (`tolerance`, and stimuli that say `differs`) is another device and none to which something happens: for it each
+scenario begins as `nihilo sim` plays it, before anything has a charge.
 
 Where many pieces differ at once, the help names those that are enough for it, unless it takes
 more than three. Times that the firmware counts are as wrong as the oscillator of its chip, for
