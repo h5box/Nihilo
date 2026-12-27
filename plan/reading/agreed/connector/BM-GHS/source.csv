@@ -8,4 +8,4 @@ all,address,https://www.jst-mfg.com/product/pdf/eng/eGH.pdf,-,-,-,-,-
 all,sha256,b1dcb317b6b9a4fbbedd2dbf42c64c95306a252d23de8933b85fcf161240b722,-,-,-,-,-
 all,pages,6,-,-,-,-,-
 all,number,BM04B-GHS-TBT(LF)(SN),top-4,?,reel 2500,-,3
-all,number,BM06B-GHS-TBT(LF)(SN),top-6,?,reel 2500,?,3
+all,number,BM06B-GHS-TBT(LF)(SN),top-6,?,reel 2500,contacts=6,3

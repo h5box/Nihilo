@@ -12,20 +12,20 @@ all,number,GZ1608D102TF,0603,-55C..125C,reel 4000,?,8
 all,number,GZ1608D110TF,0603,-55C..125C,reel 4000,?,7
 all,number,GZ1608D300TF,0603,-55C..125C,reel 4000,?,7
 all,number,GZ1608D600TF,0603,-55C..125C,reel 4000,?,7
-all,number,GZ1608D800TF,0603,-55C..125C,reel 4000,?,7
-all,number,GZ1608D101TF,0603,-55C..125C,reel 4000,?,7
+all,number,GZ1608D800TF,0603,-55C..125C,reel 4000,impedance=80ohm amps=400mA,7
+all,number,GZ1608D101TF,0603,-55C..125C,reel 4000,impedance=100ohm amps=300mA,7
 all,number,GZ1608D121TF,0603,-55C..125C,reel 4000,?,7
 all,number,GZ1608D221TF,0603,-55C..125C,reel 4000,?,7
 all,number,GZ1608D301TF,0603,-55C..125C,reel 4000,?,7
 all,number,GZ1608D471TF,0603,-55C..125C,reel 4000,impedance=470ohm,8
-all,number,GZ1608D751TF,0603,-55C..125C,reel 4000,?,8
-all,number,GZ1608D152TF,0603,-55C..125C,reel 4000,?,8
-all,number,GZ1608D182TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608D751TF,0603,-55C..125C,reel 4000,impedance=750ohm,8
+all,number,GZ1608D152TF,0603,-55C..125C,reel 4000,impedance=1500ohm amps=150mA,8
+all,number,GZ1608D182TF,0603,-55C..125C,reel 4000,impedance=1800ohm amps=100mA,8
 all,number,GZ1608D202TF,0603,-55C..125C,reel 4000,?,8
-all,number,GZ1608D222TF,0603,-55C..125C,reel 4000,?,8
-all,number,GZ1608E800TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608D222TF,0603,-55C..125C,reel 4000,impedance=2200ohm amps=100mA,8
+all,number,GZ1608E800TF,0603,-55C..125C,reel 4000,impedance=80ohm amps=300mA,8
 all,number,GZ1608E121TF,0603,-55C..125C,reel 4000,?,8
-all,number,GZ1608E181TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608E181TF,0603,-55C..125C,reel 4000,impedance=180ohm amps=300mA,8
 all,number,GZ1608E301TF,0603,-55C..125C,reel 4000,?,8
 all,number,GZ1608E601TF,0603,-55C..125C,reel 4000,-,8
 all,number,GZ1608E102TF,0603,-55C..125C,reel 4000,?,8

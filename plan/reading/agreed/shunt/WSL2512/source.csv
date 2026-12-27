@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Vishay,-,-,-,-,1
+all,title,"WSL Power Metal Strip® Resistors, Low Value (Down to 0.0005 Ω), Surface-Mount",-,-,-,-,1
+all,document,30100,-,-,-,-,1
+all,revision,-,-,-,-,-,1
+all,date,20-Nov-2026,-,-,-,-,1
+all,address,https://www.vishay.com/docs/30100/wsl.pdf,-,-,-,-,-
+all,sha256,3edc90430580e47b09c77c70b47ac1afd876971e89b4783d243661e8ff6a1300,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,WSL2512R0100FEA,WSL2512-0R007,-65C..170C,reel 2000,-,1
+all,number,WSL25125L000FEA,WSL2512-0R005,-65C..170C,reel 2000,resistance=0.005ohm,1
+all,number,WSL2512R0150FEA,WSL2512-0R007,-65C..170C,reel 2000,resistance=0.015ohm,1

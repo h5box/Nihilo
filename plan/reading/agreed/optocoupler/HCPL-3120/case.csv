@@ -15,10 +15,10 @@ all,tab_width,-,-,-,-
 all,tab_length,-,-,-,-
 all,land_pitch,-,-,-,-
 all,land_centres,-,-,-,-
-HCPL-3120-500E,land_outer,-,?,-,5
+all,land_outer,-,-,-,-
 all,land_inner,-,-,-,-
-HCPL-3120-500E,land_length,-,?,-,5
-HCPL-3120-500E,land_width,?,-,?,5
+all,land_length,-,-,-,-
+all,land_width,-,-,-,-
 all,land_below_across,-,-,-,-
 all,land_below_along,-,-,-,-
 all,land_tab_width,-,-,-,-
@@ -30,6 +30,3 @@ HCPL-3120-000E,lead_width,-,-,0.65mm,4
 HCPL-3120-000E,body_across,6.10mm,6.35mm,6.60mm,4
 HCPL-3120-000E,height,-,-,4.70mm,4
 HCPL-3120-000E,leads_down,2.92mm,-,-,4
-HCPL-3120-000E,land_outer,-,-,-,-
-HCPL-3120-000E,land_length,-,-,-,-
-HCPL-3120-000E,land_width,-,-,-,-

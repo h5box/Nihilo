@@ -2,11 +2,11 @@ part,what,pin,low,high,page
 all,amps,,-,30mA,4
 all,absolute,OUT A,-,-,-
 all,over-supply,OUT A,-,0.3V,4
-all,over-supply,IN- A,-,?,4
-all,over-supply,IN+ A,-,?,4
+all,over-supply,IN- A,-,0.3V,4
+all,over-supply,IN+ A,-,0.3V,4
 all,absolute,V-,-,-,-
-all,over-supply,IN+ B,-,?,4
-all,over-supply,IN- B,-,?,4
+all,over-supply,IN+ B,-,0.3V,4
+all,over-supply,IN- B,-,0.3V,4
 all,absolute,OUT B,-,-,-
 all,over-supply,OUT B,-,0.3V,4
 all,absolute,V+,-,16V,4
@@ -17,7 +17,3 @@ all,theta-ja,,-,128.9C/W,5
 all,junction,,-40C,85C,4
 all,ambient,,-40C,85C,33
 all,esd-hbm,,-,1500V,4
-all,over-supply,-IN A,-,?,4
-all,over-supply,+IN A,-,?,4
-all,over-supply,+IN B,-,?,4
-all,over-supply,-IN B,-,?,4

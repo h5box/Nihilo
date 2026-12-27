@@ -42,15 +42,3 @@ all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,-,-,-,-
-all,input_high,-,-,-,pin=1A vcc=4.75V..5.25V,4
-all,input_high,-,-,-,pin=2A vcc=4.75V..5.25V,4
-all,input_high,-,-,-,pin=3A vcc=4.75V..5.25V,4
-all,input_high,-,-,-,pin=4A vcc=4.75V..5.25V,4
-all,input_high,-,-,-,pin=5A vcc=4.75V..5.25V,4
-all,input_high,-,-,-,pin=6A vcc=4.75V..5.25V,4
-all,input_low,-,-,-,pin=1A vcc=4.75V..5.25V,4
-all,input_low,-,-,-,pin=2A vcc=4.75V..5.25V,4
-all,input_low,-,-,-,pin=3A vcc=4.75V..5.25V,4
-all,input_low,-,-,-,pin=4A vcc=4.75V..5.25V,4
-all,input_low,-,-,-,pin=5A vcc=4.75V..5.25V,4
-all,input_low,-,-,-,pin=6A vcc=4.75V..5.25V,4

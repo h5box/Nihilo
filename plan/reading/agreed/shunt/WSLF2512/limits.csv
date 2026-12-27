@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+WSLF25121L000FEA,watts,,-,6.0W,1
+all,amps,,-,-,-
+all,ambient,,-65C,170C,2
+WSLF2512L5000FEA,watts,,-,10.0W,1

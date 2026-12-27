@@ -18,7 +18,7 @@ all,number,5218,ENC-BACK,-,-,gear_ratio=150.5828,4
 all,number,5220,ENC-BACK,-,-,gear_ratio=210.5906,4
 all,number,5222,ENC-BACK,-,-,gear_ratio=248.9792,4
 all,number,5224,ENC-BACK,-,-,gear_ratio=297.9238,4
-all,number,5226,ENC-BACK,-,-,?,4
+all,number,5226,ENC-BACK,-,-,gear_ratio=379.17,4
 all,number,5100,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=4.995; LP 6V,4
 all,number,5102,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=9.9615; LP 6V,4
 all,number,5104,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=15.2488; LP 6V,4

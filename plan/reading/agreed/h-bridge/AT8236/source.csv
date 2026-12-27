@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,ZHONGKEWEI,-,-,-,-,1
+all,title,AT8236 单通道直流有刷电机驱动芯片,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,V1.1,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/d8c76808c9e9a8c1969b3dbfc127e078.pdf?productCode=C2827823,-,-,-,-,-
+all,sha256,4b6ce3562984d8b8689313c2556c1e57dc67d37facb5843e4af6f71fe9f89bb1,-,-,-,-,-
+all,pages,10,-,-,-,-,-
+all,number,AT8236,ESOP8,-40C..85C,reel 4000,-,1
+all,number,AT8236N,ESOP8,-40C..85C,reel 4000,-,1

@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS54560 4.5 V to 60 V Input, 5 A, Step Down DC-DC Converter with Eco-mode™",-,-,-,-,1
+all,document,SLVSBN0C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,MARCH 2017,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps54560.pdf,-,-,-,-,-
+all,sha256,b415db3f04e3f68133fcba4ea14b03fb2b2c37d2829babbd01b0563c223f87b3,-,-,-,-,-
+all,pages,51,-,-,-,-,-
+all,number,TPS54560DDAR,SO-PowerPAD-8,-40C..125C,reel 2500,-,41
+all,number,TPS54560DDA,SO-PowerPAD-8,?,tube 75,-,41
