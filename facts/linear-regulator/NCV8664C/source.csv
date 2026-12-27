@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Linear Regulator - Low Dropout, Very Low Iq",,,,,1
+document,NCV8664C/D,,,,,1
+revision,4,,,,,1
+date,"August, 2024",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/ncv8664c-d.pdf,,,,,-
+sha256,047e7737a246854cbb3cecd15d68d44a1dce6d048c1c05f60f51eae2586921e1,,,,,-
+pages,16,,,,,-
+number,NCV8664CST50T3G,SOT-223,-,reel 4000,-,11
+number,NCV8664CST33T3G,SOT-223,-,reel 4000,output_voltage=3.3V,11

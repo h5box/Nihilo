@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx407 and SNx417 Hex Buffers and Drivers With Open-Collector High-Voltage Outputs,,,,,1
+document,SDLS032H,,,,,1
+revision,H,,,,,1
+date,SEPTEMBER 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn7407.pdf,,,,,-
+sha256,401148dd2c4df58a5bc4c5f8c0ac967cf259bd91cfe26ab997504c432730d5c4,,,,,-
+pages,29,,,,,-
+number,SN7407DR,SOIC-14,0C..70C,reel 2500,-,13
+number,SN7407D,SOIC-14,0C..70C,-,-,13
+number,SN7417D,SOIC-14,0C..70C,-,absolute=15V,13
+number,SN7417DR,SOIC-14,0C..70C,reel 2500,absolute=15V,13

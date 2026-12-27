@@ -1,0 +1,12 @@
+part,pad,name,kind
+L7805CV,1,IN,power-in
+L7805CV,2,GND,ground
+L7805CV,3,OUT,power-out
+L7805CV,EP,GND,ground
+L7812CV,1,IN,power-in
+L7812CV,2,GND,ground
+L7812CV,3,OUT,power-out
+L7812CV,EP,GND,ground
+L7805CDT-TR,1,IN,power-in
+L7805CDT-TR,2,OUT,power-out
+L7805CDT-TR,EP,GND,ground

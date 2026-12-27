@@ -1,0 +1,33 @@
+item,value,case,ambient,packing,differs,page
+maker,STMicroelectronics,,,,,1
+title,L78 Positive voltage regulator ICs,,,,,1
+document,DS0422,,,,,1
+revision,36,,,,,1
+date,September 2018,,,,,1
+address,https://docs.rs-online.com/4488/0900766b814b241f.pdf,,,,,-
+sha256,f7b390b5c05e0abad21a6e902c7f58d25a02d568032dd036ed228294fc01673e,,,,,-
+pages,55,,,,,-
+number,L7805CV,TO-220,-,-,-,50
+number,L7812CV,TO-220,-,-,output_voltage=12V,50
+number,L7805CDT-TR,DPAK,-,reel 2500,-,50
+number,L7805ABV,TO-220,-,-,output_tolerance=-2%..2% junction=-40C..125C,50
+number,L7805ACV,TO-220,-,-,output_tolerance=-2%..2%,50
+number,L7806CV,TO-220,-,-,output_voltage=6V,50
+number,L7806ABV,TO-220,-,-,output_voltage=6V output_tolerance=-2%..2% junction=-40C..125C,50
+number,L7806ACV,TO-220,-,-,output_voltage=6V output_tolerance=-2%..2%,50
+number,L7808CV,TO-220,-,-,output_voltage=8V,50
+number,L7808ABV,TO-220,-,-,output_voltage=8V output_tolerance=-2%..2% junction=-40C..125C,50
+number,L7808ACV,TO-220,-,-,output_voltage=8V output_tolerance=-2%..2%,50
+number,L7885CV,TO-220,-,-,output_voltage=8.5V,50
+number,L7809CV,TO-220,-,-,output_voltage=9V,50
+number,L7809ABV,TO-220,-,-,output_voltage=9V output_tolerance=-2%..2% junction=-40C..125C,50
+number,L7809ACV,TO-220,-,-,output_voltage=9V output_tolerance=-2%..2%,50
+number,L7812ABV,TO-220,-,-,output_voltage=12V output_tolerance=-2%..2% junction=-40C..125C,50
+number,L7812ACV,TO-220,-,-,output_voltage=12V output_tolerance=-2%..2%,50
+number,L7815CV,TO-220,-,-,output_voltage=15V,50
+number,L7815ABV,TO-220,-,-,output_voltage=15V output_tolerance=-2%..2% junction=-40C..125C,50
+number,L7815ACV,TO-220,-,-,output_voltage=15V output_tolerance=-2%..2%,50
+number,L7818CV,TO-220,-,-,output_voltage=18V,50
+number,L7824CV,TO-220,-,-,output_voltage=24V,50
+number,L7824ABV,TO-220,-,-,output_voltage=24V output_tolerance=-2%..2% junction=-40C..125C,50
+number,L7824ACV,TO-220,-,-,output_voltage=24V output_tolerance=-2%..2%,50

@@ -1,0 +1,20 @@
+item,value,case,ambient,packing,differs,page
+maker,Diodes,,,,,1
+title,"AP2127 300mA HIGH SPEED, EXTREMELY LOW NOISE CMOS LDO REGULATOR",,,,,1
+document,DS36478,,,,,1
+revision,7 - 2,,,,,1
+date,December 2017,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/5c914a3bb80abb16b41322afb278250e.pdf,,,,,-
+sha256,d48c96ac985d348a379084ad921f699b8ec6f298c3d72fddc0ecae6bbe328993,,,,,-
+pages,24,,,,,-
+number,AP2127K-3.3TRG1,SOT-23-5,-40C..85C,reel 3000,-,14
+number,AP2127K-1.8TRG1,SOT-23-5,-40C..85C,reel 3000,output_voltage=1.8V,14
+number,AP2127K-ADJTRG1,SOT-23-5,-40C..85C,reel 3000,adjust_range=0.8V..5.5V,14
+number,AP2127K-1.0TRG1,SOT-23-5,-40C..85C,reel 3000,output_voltage=1.0V,14
+number,AP2127K-1.2TRG1,SOT-23-5,-40C..85C,reel 3000,output_voltage=1.2V,14
+number,AP2127K-1.5TRG1,SOT-23-5,-40C..85C,reel 3000,output_voltage=1.5V,14
+number,AP2127K-2.5TRG1,SOT-23-5,-40C..85C,reel 3000,output_voltage=2.5V,14
+number,AP2127K-2.8TRG1,SOT-23-5,-40C..85C,reel 3000,output_voltage=2.8V,14
+number,AP2127K-3.0TRG1,SOT-23-5,-40C..85C,reel 3000,output_voltage=3.0V,14
+number,AP2127K-4.2TRG1,SOT-23-5,-40C..85C,reel 3000,output_voltage=4.2V,14
+number,AP2127K-4.75TRG1,SOT-23-5,-40C..85C,reel 3000,output_voltage=4.75V,14

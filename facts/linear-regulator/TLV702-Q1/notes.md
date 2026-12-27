@@ -1,0 +1,10 @@
+- Datasheet SLVSC35D (Rev D, revised July 2019); TI addendum pp. 19-22 dated 29-Nov-2026, pp. 23-26 dated 15-Jul-2026, DBV0005A drawing `4214839/K 08/2024`.
+- `source.csv`: omitted `.A`/`.B` variants per rule and omitted `DSE` (WSON-6) and `DDC` (SOT-23-THIN) packages; other DBV voltages follow the part-number suffix (no separate voltage table in datasheet).
+- `pins.csv`: pin 4 `NC` is marked `no-connect` though p. 4 notes tying it to ground improves thermal dissipation.
+- `limits.csv`: no `max` row because there are no logic `output`/`open-drain`/`bidir` pins. `EN` abs max is `VIN+0.3V` or `6.0V` whichever is smaller (`absolute` `6V`, `over-supply` `0.3V`, `counts_from` `IN`).
+- `limits.csv`: `operating` includes `OUT` (`1.2V..4.8V`) because Recommended Operating Conditions names `VOUT`.
+- `values.csv`: `dropout` uses the table (`VOUT>=2.35V`, `IOUT=300mA`: `260mV` typ, `375mV` max); p. 1 headline values are for `VOUT=2.8V`.
+- `values.csv`: `shutdown_current` uses the full-range row (`2V..4.5V`: `1uA` typ, `2.5uA` max); p. 6 also lists `400nA` typ at `VIN=2V`.
+- `values.csv`: `input_capacitor` puts `1uF` recommended (pp. 4, 14) and `least=-` since p. 14 says it is not required for stability (`0.1uF` may be needed if source impedance > `2 ohm`).
+- `values.csv`: `output_capacitor` `0.1uF` min is effective capacitance after bias/temperature derating; `output_esr` max is `200mohm` (p. 14).
+- `values.csv`: `reverse=diode` per p. 11 (body diode conducts if `VOUT>VIN`; externally limit to 5% of rated `IOUT`). `shutdown_hysteresis` is `-` (`165C` and `145C` printed separately).

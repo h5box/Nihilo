@@ -1,0 +1,29 @@
+item,least,typical,most,unit,condition,page
+function,-,buffer,-,-,-,1
+gates,-,6,-,x,-,1
+gate_inputs,-,1,-,x,-,3
+output,-,open-drain,-,-,-,1
+enable_level,-,none,-,-,-,3
+output_low,-,-,0.4,V,vcc=4.75V isink=16mA; VCC=MIN,5
+output_low,-,-,0.7,V,vcc=4.75V isink=40mA; VCC=MIN,5
+output_high,-,-,-,-,vcc=- isource=-,-
+delay,-,20,30,ns,vcc=5V; tPHL RL=110ohm CL=15pF tPLH=6/10ns,5
+supply_current,-,29,41,mA,vcc=5.25V; ICCH VCC=MAX ICCL=21/30mA,5
+supply_current_step,-,-,-,-,vcc=-,-
+input_capacitance,-,-,-,-,-,-
+off_current,-,-,-,-,-,-
+above_supply,-,yes,-,-,-,4
+input_high,2,-,-,V,pin=1A/2A/3A/4A/5A/6A vcc=-,4
+input_low,-,-,0.8,V,pin=1A/2A/3A/4A/5A/6A vcc=-,4
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,1.6,mA,pin=1A/2A/3A/4A/5A/6A,5
+theta_jb,-,41,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

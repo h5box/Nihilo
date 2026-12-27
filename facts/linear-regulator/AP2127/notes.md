@@ -1,0 +1,9 @@
+Official Diodes Incorporated PDF DS36478 Rev. 7 - 2 (December 2017, 24 pp) fetched from datasheet.lcsc.com (C156285, Last-Modified 2025-04-08); diodes.com skipped. SOT-23, SOT-23-3, and SOT-89 rows excluded from source.csv.
+`source.csv` `differs` uses `output_voltage=<V>` for fixed SOT-23-5 variants and `adjust_range=0.8V..5.5V` for `AP2127K-ADJTRG1`; adjustable `VREF` is `0.784/0.8/0.816V` (p.5).
+`pins.csv` names pin 3 `nShutdown` (overbar printed) and pin 4 `NC` (table p.3 says `NC/ADJ`; fixed versions leave pin 4 unconnected per p.3 block diagram). The p.3 `PAD` row applies to none of the listed packages (no exposed pad on SOT-23-5).
+`amps`=300mA (`IOUT(MAX)` min, p.5; typ 400mA, abs max 450mA p.4). `operating` `VIN` table is 2.5V..6V (p.4), though 3.3V needs `VIN >= 3.3V+VDROP`. `VOUT` is absent from Abs Max (p.4); `VIN` has no abs min; ESD MM is 200V (p.4).
+`junction` max is 125C per p.13 (continuous operation); Abs Max `TJ` is 150C (`junction_most`, p.4), storage -65..+150C. `watts`=0.4W is computed on p.13 for SOT-23-5 as `(125C-25C)/(250C/W)`.
+`theta_jc_bottom` is `-` (SOT-23-5 has no metal pad below); p.5 gives `θJC=150 C/W` typ for SOT-23-5. `output_tolerance` -2..2% (p.5) is printed as `98%..102% x VOUT`, so `output_voltage` has `typical` only.
+`current_limit` uses `IOUT(MAX)` (300mA min, 400mA typ) and `short_current` uses `ISHORT` (50mA typ, p.5). `dropout` differs: 170/300mV (3.3V) vs 600/700mV (1.8V) at 300mA (p.5).
+`enable_active`=high (`nShutdown` >=1.5V on, <=0.5V off with 60ohm auto-discharge, p.5). `3Mohm` pull-down is printed (p.5) without stating open-pin behavior, so `enable_open`=`-`.
+`output_capacitor` requires >=1uF X5R/X7R ceramic (p.12; 1uF on p.2/p.5). `output_esr` appears only on p.11 log curves; `reverse` behavior is not mentioned. In `case.csv`, `lead_length` is the foot 0.300..0.600mm (0.700mm REF is full projection); `land_centres` is not printed.
