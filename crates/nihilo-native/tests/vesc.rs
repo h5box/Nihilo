@@ -95,7 +95,7 @@ fn it_measures_its_motor() {
         "TIM2 is used while its clock is off",
         // The outputs of a timer that has no such switch.
         "TIM2 has no such register at offset 0x44",
-        // "but it works", says a comment.
+        // Its authors know that.
         "the ADC runs at 42.00 MHz, but 0.6 to 36 MHz are allowed here (DS table 67)",
         // mcpwm_foc_measure_inductance_current() gives a null pointer for a result, which is then written there.
         "a write to the flash at 0x08000000 without PG in FLASH_CR",
