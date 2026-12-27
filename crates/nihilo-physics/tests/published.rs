@@ -209,7 +209,8 @@ fn transistor_with_a_die_pad() {
 /// The board of ROHM's note 64AN140E, "TO252 Package Thermal Resistance Information": 76.2 x 114.3 mm, 70 um of finished copper. The land of the tab is 7 x 7 mm; three
 /// tracks of 0.254 mm lead down to the edge, which cool a bare land by a tenth; copper on
 /// top starts at the lower edge of the land, copper below lies around its middle or like that on top. 3 K/W inside,
-/// for the note's own curve stands at 3.7 to 5 K/W after 10 to 100 ms.
+/// for the note's own curve stands at 3.7 to 5 K/W after 10 to 100 ms. The note does not say what the part weighs; Diodes Inc. states
+/// 0.33 g for this package ("TO252 (DPAK) Package Information").
 struct Rohm {
     d: Design,
     l: Layout,
@@ -220,7 +221,7 @@ const TAB: (f64, f64) = (38.1, 78.9);
 impl Rohm {
     fn new(top: (f64, f64), below: Option<Polygon>, vias: usize, pitch: f64) -> Rohm {
         let mut d = design(
-            "part Fet { class transistor; pin 1 A passive; pin 2 T passive; pin 3 B passive; rating { theta-ja 132C/W; theta-jb 3C/W }
+            "part Fet { class transistor; pin 1 A passive; pin 2 T passive; pin 3 B passive; mass 0.33g; rating { theta-ja 132C/W; theta-jb 3C/W }
                 footprint \"F\" { pad 1 rect 1.5mm x 2.5mm at -2.3mm -6.25mm; pad 2 rect 7mm x 7mm at 0mm 0mm; pad 3 rect 1.5mm x 2.5mm at 2.3mm -6.25mm }
                 body 6.5mm x 9.5mm x 2.5mm }
             device T { net V 3.3V; net GND ground; q: Fet; q.T -- V; q.A -- GND; q.B -- GND }",
@@ -302,8 +303,8 @@ fn boards_of_rohm() {
     assert!((mean - 1.0).abs() < 0.1 && ends.0 > 0.75 && ends.1 < 1.25);
 }
 
-/// Single pulses of the same note: kelvin for one watt after so many seconds. The body of the part, which
-/// stores heat, is left out, so that a land with little copper is too warm at first and never too cool.
+/// Single pulses of the same note: kelvin for one watt after so many seconds. On a land with little copper the part holds
+/// much of the heat at first: taken for weightless it would be 61 K after ten seconds, and 33 were measured.
 #[test]
 fn pulses_of_rohm() {
     let boards = [
@@ -317,8 +318,7 @@ fn pulses_of_rohm() {
         for (seconds, measured) in [10.0, 100.0].into_iter().zip(measured) {
             let r = heat_after(&board.d, &board.l, &of(&[0.0]), &of(&[1.0]), 25.0, seconds);
             let kelvin = r.parts[0].junction_c - 25.0;
-            let most = if n == 3 && seconds < 100.0 { 2.0 } else { 1.3 };
-            within(&format!("board {n} after {seconds} s, K"), kelvin, 0.85 * measured, most * measured);
+            within(&format!("board {n} after {seconds} s, K"), kelvin, 0.85 * measured, 1.3 * measured);
         }
     }
 }

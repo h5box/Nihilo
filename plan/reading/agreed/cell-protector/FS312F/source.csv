@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Fortune Semiconductor Corporation,-,-,-,-,2
+all,title,One Cell Lithium-ion/Polymer Battery Protection IC,-,-,-,-,1
+all,document,FS312F-G-DS-12_EN,-,-,-,-,1
+all,revision,1.2,-,-,-,-,1
+all,date,May 2014,-,-,-,-,1
+all,address,https://www.ic-fortune.com/upload/Download/FS312F-G-DS-12_EN.pdf,-,-,-,-,-
+all,sha256,081c1ab730381adc9b64520a8983879bcc32644b42627b55ea0feba9d7a1f68a,-,-,-,-,-
+all,pages,13,-,-,-,-,-
+all,number,FS312F-G,SOT-23-6,-40C..85C,-,-,3

@@ -1,0 +1,9 @@
+part,pad,name,kind
+Thvd1410,1,R,output
+Thvd1410,2,RE,input
+Thvd1410,3,DE,input
+Thvd1410,4,D,input
+Thvd1410,5,GND,ground
+Thvd1410,6,A,analog
+Thvd1410,7,B,analog
+Thvd1410,8,VCC,power-in

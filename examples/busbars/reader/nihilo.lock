@@ -10,7 +10,7 @@ sha256 = "fbddba1aec13d855ce3281d213ff90169e1ed0942027e7a6cf7a351104abcc2b"
 
 [packages."connector/plug-3mm81"]
 version = "1.0.0"
-sha256 = "37bd1c48753add1fdb6a7c8c32bddf58e2d604e9a886a742f372d3742f529e58"
+sha256 = "5417ee511f1cd2d5a49acb98eff799c221ec4039e17fbdeb4df2b0f26e873bbd"
 
 [packages."diode/m7"]
 version = "1.0.0"
@@ -24,17 +24,17 @@ sha256 = "1d5984beb05072caa7144903d27e1630c8b8a89ea37419600af572ff608478fa"
 version = "1.0.0"
 sha256 = "718ebe968d30d0164f219d8701c1df6e2f31d9406fd2dd33aab4c1f8c7a4646e"
 
-[packages."fuse/0451"]
-version = "1.1.0"
-sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
-
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "a17b218460ba7b85d66ba07262b858bb180fb0a5b001f84cf15ebb73e5222873"
+sha256 = "3e77f29fdb1ecf2511391b10a0bb9b9d4823bc548469fe168ff644d154497c32"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "edb3bedaeb361432686dda2559ad00a4bc898648f1deb0f5a6df0f192fd16823"
+sha256 = "5fc950328deab542a04db62aa11b91ea01a5f92a24178ce12dfa16e16bf26bd8"
+
+[packages."my/line"]
+version = "1.0.0"
+sha256 = "61e74488d8501e59ec606f145774b1a82e0545ce4e773c74aef8d28f8ecc15d6"
 
 [packages.passive]
 version = "1.0.0"
@@ -47,6 +47,10 @@ sha256 = "db2a9a012b301e2b844f29c40cf30b62135cda76a95dd9f34e9afe4877802b8c"
 [packages."power/k7805"]
 version = "1.0.0"
 sha256 = "76121bcef8def9d003b7ca15ee2c8247e25d6e0e1b9953c6df48ea218eff2b2b"
+
+[packages."power/tps26600"]
+version = "1.0.0"
+sha256 = "efdfcb0c4c9694af8ee59fefe6664a939d28f2c895609b6f6d629348c0cdeb33"
 
 [packages."world/bench-touch"]
 version = "1.0.0"

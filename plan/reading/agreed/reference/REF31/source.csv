@@ -1,0 +1,21 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"REF31xx 15ppm/°C Maximum, 100µA, SOT-23 Series Voltage Reference",-,-,-,-,1
+all,document,SBVS046E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,APRIL 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/ref31.pdf,-,-,-,-,-
+all,sha256,1fd81fb15648b7b69fb9cc14760b4949877fc63eff3632228815f40c79e164f9,-,-,-,-,-
+all,pages,31,-,-,-,-,-
+all,number,REF3125AIDBZR,SOT-23-3,-40C..125C,reel 3000,-,24
+all,number,REF3133AIDBZR,SOT-23-3,-40C..125C,reel 3000,output_voltage=3.3V,24
+all,number,REF3112AIDBZR,SOT-23-3,-40C..125C,reel 3000,output_voltage=1.25V,24
+all,number,REF3112AIDBZT,SOT-23-3,-40C..125C,reel 250,output_voltage=1.25V,24
+all,number,REF3120AIDBZR,SOT-23-3,-40C..125C,reel 3000,output_voltage=2.048V,24
+all,number,REF3120AIDBZT,SOT-23-3,-40C..125C,reel 250,output_voltage=2.048V,24
+all,number,REF3125AIDBZT,SOT-23-3,-40C..125C,reel 250,-,24
+all,number,REF3130AIDBZR,SOT-23-3,-40C..125C,reel 3000,output_voltage=3V,24
+all,number,REF3130AIDBZT,SOT-23-3,-40C..125C,reel 250,output_voltage=3V,24
+all,number,REF3133AIDBZT,SOT-23-3,-40C..125C,reel 250,output_voltage=3.3V,24
+all,number,REF3140AIDBZR,SOT-23-3,-40C..125C,reel 3000,output_voltage=4.096V,24
+all,number,REF3140AIDBZT,SOT-23-3,-40C..125C,reel 250,output_voltage=4.096V,24

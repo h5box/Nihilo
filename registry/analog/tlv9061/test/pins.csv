@@ -1,0 +1,6 @@
+part,pad,name,kind
+Tlv9061,1,OUT1,analog
+Tlv9061,2,VEE,power-in
+Tlv9061,3,IN1P,analog
+Tlv9061,4,IN1N,analog
+Tlv9061,5,VCC,power-in

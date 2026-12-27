@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,GND,ground
+all,2,VREF1,power-in
+all,3,SCL1,bidir
+all,4,SDA1,bidir
+all,5,SDA2,bidir
+all,6,SCL2,bidir
+all,7,VREF2,power-in
+all,8,EN,input

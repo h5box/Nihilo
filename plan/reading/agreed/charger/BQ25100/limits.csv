@@ -1,0 +1,13 @@
+part,what,pin,low,high,page
+all,amps,,-,250mA,4
+all,absolute,IN,-0.3V,30V,4
+all,absolute,OUT,-0.3V,7V,4
+all,absolute,PRE-TERM,-0.3V,7V,4
+all,absolute,ISET,-0.3V,7V,4
+all,absolute,TS,-0.3V,7V,4
+all,operating,IN,4.45V,6.45V,4
+all,watts,,-,-,-
+all,theta-ja,,-,132.9C/W,4
+all,junction,,0C,125C,4
+all,ambient,,0C,125C,27
+all,esd-hbm,,-,-,-

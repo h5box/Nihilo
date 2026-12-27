@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TMUX1119 5-V, Low-Leakage-Current, 2:1 Precision Switch",-,-,-,-,1
+all,document,SCDS401C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,February 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tmux1119.pdf,-,-,-,-,-
+all,sha256,fafb966dd5126b96e8a6d893f39f2c3233be18b1adf41b64d92066b2ea18a735,-,-,-,-,-
+all,pages,36,-,-,-,-,-
+all,number,TMUX1119DCKR,SC-70-6,-40C..125C,reel 3000,-,26

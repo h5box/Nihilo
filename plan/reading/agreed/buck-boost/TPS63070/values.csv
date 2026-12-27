@@ -8,7 +8,7 @@ all,in_low_ohms,-,100mohm,160mohm,-,7
 all,out_low_ohms,-,80mohm,125mohm,-,7
 all,out_high_ohms,-,40mohm,70mohm,-,7
 all,switch_limit,3050mA,3600mA,4150mA,vin=5.0V,7
-all,boost_current,-,2A,-,vin=?,1
+all,boost_current,-,2A,-,vin=4V,1
 all,softstart_time,-,400us,-,-,7
 all,quiescent_current,-,54uA,133uA,-,6
 all,output_current_own,-,5uA,17uA,-,6

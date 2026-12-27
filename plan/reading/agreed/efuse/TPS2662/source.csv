@@ -1,0 +1,21 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"60-V, 800-mA Industrial eFuse With Integrated Input and Output Reverse Polarity Protection",-,-,-,-,1
+all,document,SLVSDT4F,-,-,-,-,1
+all,revision,F,-,-,-,-,1
+all,date,December 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps2662.pdf,-,-,-,-,-
+all,sha256,ff038eaa557fb618f93c0b6276a5ae08d0d3d9fbff1dddf0c45974a89120aefa,-,-,-,-,-
+all,pages,46,-,-,-,-,-
+all,number,TPS26624DRCR,VSON-10,-40C..125C,reel 3000,-,38
+all,number,TPS26625DRCR,VSON-10,-40C..125C,reel 3000,after_fault=retry,38
+all,number,TPS26620DRCR,VSON-10,-40C..125C,reel 3000,-,38
+all,number,TPS26620DRCT,VSON-10,-40C..125C,reel 250,-,38
+all,number,TPS26621DRCR,VSON-10,-40C..125C,reel 3000,after_fault=retry,38
+all,number,TPS26621DRCT,VSON-10,-40C..125C,reel 250,after_fault=retry,38
+all,number,TPS26622DRCR,VSON-10,-40C..125C,reel 3000,clamp_voltage=37.5V,38
+all,number,TPS26622DRCT,VSON-10,-40C..125C,reel 250,clamp_voltage=37.5V,38
+all,number,TPS26623DRCR,VSON-10,-40C..125C,reel 3000,clamp_voltage=37.5V after_fault=retry,38
+all,number,TPS26623DRCT,VSON-10,-40C..125C,reel 250,clamp_voltage=37.5V after_fault=retry,38
+all,number,TPS26624DRCT,VSON-10,-40C..125C,reel 250,-,38
+all,number,TPS26625DRCT,VSON-10,-40C..125C,reel 250,after_fault=retry,38

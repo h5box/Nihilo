@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "2 lines, 24 V stand-off, clamps 5.7 A at 37 V, SOT-23-3"
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSFW5D, revision D, APRIL
+// 2022 – REVISED MARCH 2026.
+part Esd2can24Q1 {
+    class diode
+    brief "ESD2CAN24DBZRQ1, 2 lines, 24 V stand-off, clamps 5.7 A at 37 V, SOT-23-3"
+    pin 1 2 IO passive
+    pin 3 GND ground
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 37 V at 5.7 A."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has no forward voltage: 0.8 V at 10 mA are an estimate."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    model {
+        diode up m1 IO is 8.7e-14A n 1.2 rs 87.7mohm cj 6pF bv 34.8V rbv 125mohm
+        diode down m1 GND is 8.7e-14A n 1.2 rs 87.7mohm cj 6pF bv 34.8V rbv 125mohm
+    }
+    rating { watts 0.42W; peak-amps 5.7A; theta-ja 291.5C/W; junction -55C..150C; ambient -55C..150C; esd-hbm 2500V; esd-contact 30000V; standoff 24V }
+    source {
+        maker "Texas Instruments"; mpn "ESD2CAN24DBZRQ1"
+        datasheet "https://www.ti.com/lit/ds/symlink/esd2can24-q1.pdf"
+    }
+    footprint "SOT-23-3" {
+        sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}

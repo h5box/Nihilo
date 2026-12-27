@@ -1,0 +1,15 @@
+part,item,least,typical,most,condition,page
+all,speed,-,very-fast,-,-,1
+all,volts_ac,-,-,125V,-,B2
+0154002.DR,cold_ohms,-,0.0367ohm,-,-,B2
+0154002.DR,melting,-,0.530A2s,-,-,B2
+all,breaking,-,50A,-,v=125Vac,B2
+all,breaking,-,50A,-,v=125Vdc,B2
+all,breaking,-,10000A,-,v=75Vdc,B2
+all,breaking,-,300A,-,v=32Vdc,B2
+all,breaking,-,100A,-,v=100Vac,B2
+all,opening,14400s,-,-,load=100%,B1
+all,opening,-,-,5s,load=200%,B1
+all,drop,-,-,-,-,-
+0154005.DR,cold_ohms,-,0.0125ohm,-,-,B2
+0154005.DR,melting,-,5.566A2s,-,-,B2

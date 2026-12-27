@@ -306,6 +306,7 @@ static void wake(nh_part *p, void *state) {
     if (c->mixed)
         c->mixed--;
     c->data = (int32_t)fmax(-FULL - 1, fmin(FULL, floor(c->value * FULL + 0.5)));
+    c->data = nh_converted_from(p, inputs[positive(c)], c->data, -(int32_t)FULL - 1, (int32_t)FULL);
     c->raised = false;
     if (c->in_turn && !c->bits)
         put_result(c);

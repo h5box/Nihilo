@@ -1,0 +1,64 @@
+part,item,least,typical,most,condition,page
+all,outputs,-,2x,-,-,2
+all,arrangement,-,half-bridge,-,-,1
+MIC4605-1YM-TR,control,-,two,-,-,1
+MIC4605-1YM-TR,inverted,-,none,-,-,16
+all,interlock,-,yes,-,-,1
+all,dead_time,-,-,-,-,-
+all,source_current,-,1A,-,-,4
+all,sink_current,-,1A,-,-,4
+all,pullup_ohms,-,-,-,-,-
+all,pulldown_ohms,-,-,-,-,-
+all,rise_time,-,20ns,-,cl=1000pF,4
+all,fall_time,-,20ns,-,cl=1000pF,4
+MIC4605-1YM-TR,delay_on,-,35ns,75ns,-,4
+all,delay_off,-,35ns,75ns,-,4
+all,delay_match,-,-,-,-,-
+all,boot_lockout_rise,-,-,-,-,-
+all,boot_lockout_fall,4.0V,4.4V,4.9V,-,4
+all,boot_lockout_hysteresis,-,0.25V,-,-,4
+all,boot_operating,-,-,-,-,-
+all,supply_current,-,100uA,250uA,-,3
+all,boot_current,-,35uA,75uA,-,3
+all,boot_diode,-,yes,-,-,1
+all,boot_diode_voltage,-,0.4V,0.70V,if=100uA,4
+all,boot_diode_voltage,-,0.7V,1.0V,if=50mA,4
+MIC4605-1YM-TR,input_high,-,-,-,pin=HI vcc=12V,3
+MIC4605-1YM-TR,input_high,-,-,-,pin=LI vcc=12V,3
+MIC4605-1YM-TR,input_low,-,-,-,pin=HI vcc=12V,3
+MIC4605-1YM-TR,input_low,-,-,-,pin=LI vcc=12V,3
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+MIC4605-1YM-TR,input_ohms,100kohm,300kohm,500kohm,pin=HI,4
+MIC4605-1YM-TR,input_ohms,100kohm,300kohm,500kohm,pin=LI,4
+MIC4605-1YM-TR,input_pull,-,down,-,pin=HI,4
+MIC4605-1YM-TR,input_pull,-,down,-,pin=LI,4
+all,input_current,-,-,-,-,-
+all,lockout_rise,-,-,-,-,-
+all,lockout_fall,4.0V,4.4V,4.9V,-,4
+all,lockout_hysteresis,-,0.25V,-,-,4
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,HS,-,pin=HB,3
+all,counts_from,-,HB,-,pin=HO,3
+all,counts_from,-,VDD,-,pin=LO,3
+MIC4605-1YM-TR,counts_from,-,VDD,-,pin=HI,3
+MIC4605-1YM-TR,counts_from,-,VDD,-,pin=LI,3
+MIC4605-1YM-TR,input_high,2.2V,-,-,pin=HI vcc=-,3
+MIC4605-1YM-TR,input_high,2.2V,-,-,pin=LI vcc=-,3
+MIC4605-1YM-TR,input_low,-,-,0.8V,pin=HI vcc=-,3
+MIC4605-1YM-TR,input_low,-,-,0.8V,pin=LI vcc=-,3
+MIC4605-2YM-TR,control,-,one,-,-,1
+MIC4605-2YM-TR,inverted,-,low,-,-,16
+MIC4605-2YM-TR,delay_on,-,-,-,-,-
+MIC4605-2YM-TR,input_high,-,-,-,pin=PWM vcc=12V,3
+MIC4605-2YM-TR,input_low,-,-,-,pin=PWM vcc=12V,3
+MIC4605-2YM-TR,input_ohms,50kohm,130kohm,250kohm,pin=PWM,4
+MIC4605-2YM-TR,input_pull,-,down,-,pin=PWM,4
+MIC4605-2YM-TR,input_high,2.2V,-,-,pin=PWM vcc=-,3
+MIC4605-2YM-TR,input_low,-,-,0.8V,pin=PWM vcc=-,3
+MIC4605-2YM-TR,counts_from,-,?,-,pin=PWM,3

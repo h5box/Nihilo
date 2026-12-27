@@ -26,8 +26,8 @@ all,input_ohms,-,100kohm,-,pin=IN1,5
 all,input_ohms,-,100kohm,-,pin=IN2,5
 all,input_pull,-,down,-,pin=IN1,5
 all,input_pull,-,down,-,pin=IN2,5
-all,input_current,-,-,100uA,pin=IN1,5
-all,input_current,-,-,100uA,pin=IN2,5
+all,input_current,-,33uA,100uA,pin=IN1,5
+all,input_current,-,33uA,100uA,pin=IN2,5
 all,lockout_rise,-,6.3V,6.5V,-,5
 all,lockout_fall,-,6.1V,6.4V,-,5
 all,lockout_hysteresis,100mV,180mV,-,-,5
@@ -39,7 +39,8 @@ all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,40C,-,-,5
 all,counts_from,-,VM,-,pin=OUT1,3
 all,counts_from,-,VM,-,pin=OUT2,3
-all,input_high,-,-,-,pin=IN1 vcc=6.5V..45V,5
-all,input_high,-,-,-,pin=IN2 vcc=6.5V..45V,5
-all,input_low,-,-,-,pin=IN1 vcc=6.5V..45V,5
-all,input_low,-,-,-,pin=IN2 vcc=6.5V..45V,5
+all,phase_forward,-,-,-,-,-
+all,mirror_ratio,-,-,-,-,-
+all,blank_time,-,2us,-,-,5
+all,input_delay,-,0.7us,1us,-,5
+all,sleep_delay,-,1ms,1.5ms,-,5

@@ -2,6 +2,7 @@ package "1.0.0"
 brief "Hot-swap controller for 9 to 80 V with current and power limit, VSSOP-10"
 use passive
 
+// By its revision history SNVS452G (January 2020) changes no number here.
 // Texas Instruments SNVS452E (LM5069), pages 3 to 6 and 12 to 16. Typical values. After an insertion
 // time it opens an N-channel transistor whose drain lies at SENSE and whose source at OUT, and holds
 // the voltage between VIN and SENSE to 55 mV, or to less as the resistor at PWR asks for: the product

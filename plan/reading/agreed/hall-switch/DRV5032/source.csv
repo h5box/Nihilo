@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,DRV5032 Ultra-Low-Power Digital-Switch Hall Effect Sensor,-,-,-,-,1
+all,document,SLVSDC7H,-,-,-,-,1
+all,revision,H,-,-,-,-,1
+all,date,DECEMBER 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/drv5032.pdf,-,-,-,-,-
+all,sha256,8d06b012c8e17fd6fbd15a59841e382bcf5e0fc29eb446e132a5ed827dd8ae46,-,-,-,-,-
+all,pages,40,-,-,-,-,-
+all,number,DRV5032FADBZR,SOT-23-3,-40C..85C,reel 3000,-,24
+all,number,DRV5032AJDBZR,SOT-23-3,-40C..85C,reel 3000,?,24
+all,number,DRV5032DUDBZR,SOT-23-3,-40C..85C,reel 3000,?,24
+all,number,DRV5032FBDBZR,SOT-23-3,-40C..85C,reel 3000,rate=5Hz,25
+all,number,DRV5032FCDBZR,SOT-23-3,-40C..85C,reel 3000,output=open-drain,25
+all,number,DRV5032ZEDBZR,SOT-23-3,-40C..85C,reel 3000,?,25
+all,number,DRV5032FADBZT,SOT-23,-40C..85C,-,-,24
+all,number,DRV5032DUDBZT,SOT-23,-40C..85C,-,kind=unipolar operate=2.5mT,24
+all,number,DRV5032FBDBZT,SOT-23,-40C..85C,-,rate=5Hz,25
+all,number,DRV5032ZEDBZT,SOT-23,-40C..85C,-,operate=47mT output=open-drain,25

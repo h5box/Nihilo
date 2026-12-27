@@ -1,0 +1,23 @@
+part,item,least,typical,most,condition,page
+all,diodes,-,1x,-,-,1
+all,arrangement,-,single,-,-,1
+all,amps_temperature,-,159C,-,where=lead,2
+all,surge_time,-,8.3ms,-,-,2
+MURS120T3G,forward,-,-,0.875V,if=1.0A,2
+MURS120T3G,forward_curve,-,0.56V,-,if=0.01A,4
+MURS120T3G,forward_curve,-,0.66V,-,if=0.1A,4
+MURS120T3G,forward_curve,-,0.80V,-,if=1.0A,4
+MURS120T3G,reverse,-,-,2.0uA,vr=200V tj=25C,2
+MURS120T3G,reverse,-,-,50uA,vr=200V tj=150C,2
+all,reverse_curve,-,-,-,-,-
+MURS120T3G,capacitance,-,45pF,-,vr=0V,4
+MURS120T3G,recovery,-,-,35ns,-,2
+all,theta_jl,-,13C/W,-,-,2
+MURS160T3G,forward,-,-,1.25V,if=1.0A,2
+MURS160T3G,forward_curve,-,0.61V,-,if=0.01A,5
+MURS160T3G,forward_curve,-,0.78V,-,if=0.1A,5
+MURS160T3G,forward_curve,-,1.02V,-,if=1.0A,5
+MURS160T3G,reverse,-,-,5.0uA,vr=600V tj=25C,2
+MURS160T3G,reverse,-,-,150uA,vr=600V tj=150C,2
+MURS160T3G,capacitance,-,24pF,-,vr=0V,5
+MURS160T3G,recovery,-,-,75ns,-,2

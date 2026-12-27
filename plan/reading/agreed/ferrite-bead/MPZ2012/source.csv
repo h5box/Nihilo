@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,TDK,-,-,-,-,1
+all,title,Chip beads For power line MPZ series MPZ2012 type,-,-,-,-,1
+all,document,beads_commercial_power_mpz2012_en,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,20190424,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/faf431921010bd6151d84a7da591b5d1.pdf?productCode=C21519,-,-,-,-,-
+all,sha256,c8b428baaacfffa1b685848153d1cfef1fb8702157b173093cd19f32d25a68bc,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,MPZ2012S221AT000,2012,-55C..125C,reel 4000,-,1
+all,number,MPZ2012S601AT000,2012,-55C..125C,reel 4000,impedance=600ohm,1
+all,number,MPZ2012S300AT000,2012,-55C..125C,reel 4000,impedance=30ohm,1
+all,number,MPZ2012S101AT000,2012,-55C..125C,reel 4000,impedance=100ohm,1
+all,number,MPZ2012S331AT000,2012,-55C..125C,reel 4000,impedance=330ohm,1
+all,number,MPZ2012S102AT000,2012,-55C..125C,reel 4000,impedance=1000ohm,1

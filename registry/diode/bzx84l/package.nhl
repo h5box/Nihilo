@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Zener diode, 3.3 V, SOT-23; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, BZX84C2V4LT1/D, revision 24, November,
+// 2026.
+part Bzx84l {
+    class diode
+    brief "BZX84L, Zener diode, 3.3 V, SOT-23; and 1 more"
+    param clamps voltage
+    catalog "bzx84l.csv"
+    pin 1 A passive
+    pin 2 NC no-connect
+    pin 3 K passive
+    through K A
+    assumes "A straight line through 3.3 V at 5 mA, with the highest resistance of the table: below that current a real one gives way earlier. That its voltage moves with the temperature is left out."
+    assumes "The document names no highest current: `amps` is its dissipation divided by its voltage."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    assumes "A straight line through 12 V at 5 mA, with the highest resistance of the table: below that current a real one gives way earlier. That its voltage moves with the temperature is left out."
+    model {
+        diode d A K is 3.46e-15A n 1.2 rs 1ohm cj cj bv bv rbv rbv
+    }
+    rating { watts 250mW; amps amps; theta-ja 500C/W; junction -65C..150C; ambient -65C..150C; esd-hbm 16kV }
+    source {
+        maker "onsemi"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/bzx84c2v4lt1-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

@@ -1,0 +1,47 @@
+part,item,least,typical,most,condition,page
+all,bridges,-,1x,-,-,1
+all,high_ohms,-,-,-,-,-
+all,low_ohms,-,-,-,-,-
+all,both_ohms,1.0ohm,1.5ohm,2.5ohm,-,6
+all,phase_forward,-,-,-,-,-
+all,limit_constant,-,-,-,-,-
+all,sense_gain,-,-,-,-,-
+all,mirror_ratio,-,-,-,-,-
+all,trip_current,-,-,-,-,-
+all,trip_delay,-,10us,-,-,16
+all,retry_time,-,290us,-,-,16
+all,off_time,-,-,-,-,-
+all,blank_time,-,-,-,-,-
+all,dead_time,-,400ns,-,-,15
+all,input_delay,-,-,-,-,-
+all,sleep_delay,50us,-,-,-,13
+all,wake_time,-,-,-,-,-
+all,pwm_most,20kHz,-,100kHz,-,6
+all,supply_current,0.8mA,1.3mA,2.5mA,-,6
+all,sleep_current,-,0uA,10uA,-,6
+all,diode_voltage,-,-,-,-,-
+all,fault_low,-,-,-,-,-
+all,input_high,2.0V,-,-,pin=FIN vcc=24V,6
+all,input_high,2.0V,-,-,pin=RIN vcc=24V,6
+all,input_low,-,-,0.8V,pin=FIN vcc=24V,6
+all,input_low,-,-,0.8V,pin=RIN vcc=24V,6
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,100kohm,-,pin=FIN,16
+all,input_ohms,-,100kohm,-,pin=RIN,16
+all,input_pull,-,down,-,pin=FIN,16
+all,input_pull,-,down,-,pin=RIN,16
+all,input_current,30uA,50uA,100uA,pin=FIN,6
+all,input_current,30uA,50uA,100uA,pin=RIN,6
+all,lockout_rise,-,5.5V,-,-,15
+all,lockout_fall,-,5.0V,-,-,15
+all,lockout_hysteresis,-,-,-,-,-
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,6
+all,shutdown_temperature,-,175C,-,-,16
+all,shutdown_release,-,150C,-,-,16
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VCC,-,pin=FIN,6
+all,counts_from,-,VCC,-,pin=RIN,6
+all,counts_from,-,VCC,-,pin=VREF,6

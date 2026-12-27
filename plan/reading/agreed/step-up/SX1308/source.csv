@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Suosemi Corporation,-,-,-,-,1
+all,title,High Efficiency 1.2MHz 2A Step Up Converter 85T,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/ca6631222b4c4b5b8b141bcac3260cdd.pdf,-,-,-,-,-
+all,sha256,0a0d971df83cdc8cf72b94fee98b5b0d016415978c41f21f429102ae96372fd3,-,-,-,-,-
+all,pages,7,-,-,-,-,-
+all,number,SX1308,SOT-23-6,-40C..85C,-,-,2

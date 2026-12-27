@@ -1,0 +1,43 @@
+part,item,least,typical,most,condition,page
+OPA1678IDR,amplifiers,-,2x,-,-,1
+all,offset,-,0.5mV,2mV,-,8
+all,offset_hot,-,-,-,-,-
+all,offset_drift,-,2uV/C,-,-,8
+all,bias_current,-,10pA,-,-,8
+all,common_low,0.5V,-,-,-,8
+all,common_high,-,-,-2V,-,8
+all,gain,106dB,114dB,-,rl=2kohm,8
+all,bandwidth,-,16MHz,-,-,8
+all,slew,-,9V/us,-,-,8
+all,swing_low,?,-,?,rl=2kohm,8
+all,swing_high,-,-,0.8V,rl=2kohm,8
+all,short_source,-,50mA,-,-,8
+all,short_sink,-,50mA,-,-,8
+all,output_ohms,-,-,-,-,-
+all,load_capacitance,-,100pF,-,-,8
+all,supply_current,-,2mA,2.8mA,-,8
+all,supply_current_of,-,one,-,-,8
+OPA1678IDR,theta_jb,-,62C/W,-,-,7
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,6
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,?,-,pin=+IN A,6
+all,counts_from,-,?,-,pin=-IN A,6
+all,counts_from,-,?,-,pin=+IN B,6
+all,counts_from,-,?,-,pin=-IN B,6
+all,counts_from,-,?,-,pin=IN- A,6
+all,counts_from,-,?,-,pin=IN+ A,6
+all,counts_from,-,?,-,pin=IN- B,6
+all,counts_from,-,?,-,pin=IN+ B,6
+OPA1679IDR,amplifiers,-,4x,-,-,1
+OPA1679IDR,theta_jb,-,44C/W,-,-,7
+OPA1679IDR,counts_from,-,?,-,pin=+IN C,6
+OPA1679IDR,counts_from,-,?,-,pin=-IN C,6
+OPA1679IDR,counts_from,-,?,-,pin=+IN D,6
+OPA1679IDR,counts_from,-,?,-,pin=-IN D,6
+OPA1679IDR,counts_from,-,?,-,pin=IN- C,6
+OPA1679IDR,counts_from,-,?,-,pin=IN+ C,6
+OPA1679IDR,counts_from,-,?,-,pin=IN- D,6
+OPA1679IDR,counts_from,-,?,-,pin=IN+ D,6

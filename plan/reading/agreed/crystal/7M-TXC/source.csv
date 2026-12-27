@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,TXC,-,-,-,-,1
+all,title,7M MHz Crystal,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.09,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://txccrystal.com/images/pdf/7m.pdf,-,-,-,-,-
+all,sha256,919b8a0f3b7a798584e5a81a473b864020d17b88bf65387352e2635487e3804e,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,7M-12.000MAAJ-T,3225-4,-20C..70C,-,-,2
+all,number,7M-25.000MAAJ-T,3225-4,-20C..70C,-,frequency=25MHz,2
+all,number,7M-20.000MAHE-T,SMD3225-4P,-40C..85C,-,frequency=20MHz load=12pF,2

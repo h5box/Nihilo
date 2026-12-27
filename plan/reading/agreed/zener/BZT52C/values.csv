@@ -1,0 +1,8 @@
+part,item,least,typical,most,condition,page
+all,zener,4.85V,5.1V,5.36V,iz=5mA,2
+all,slope,-,-,60ohm,iz=5mA,2
+all,knee,-,-,480ohm,iz=1.0mA,2
+all,reverse,-,2uA,-,vr=2.0V,2
+all,forward,-,-,0.9V,if=10mA,1
+all,drift,-2.7mV/C,-,1.2mV/C,-,2
+all,capacitance,-,-,-,-,-

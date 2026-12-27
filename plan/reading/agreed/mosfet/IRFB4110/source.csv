@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,International Rectifier,-,-,-,-,1
+all,title,IRFB4110PbF HEXFET Power MOSFET,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,"April 28, 2014",-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/53c22c8c1e3d4563929c37ee03bb4bed.pdf?productCode=C2650,-,-,-,-,-
+all,sha256,bb0efb1b0dd40f530c3b3530b1f890b179e6bc08412f697141dc1dd47d22e6f6,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,IRFB4110PBF,TO-220AB,-,tube 50,-,1

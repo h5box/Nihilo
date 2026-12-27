@@ -15,7 +15,6 @@ static const char *const pin_texts[PADS] = {PAD_LIST(PIN_TEXT)};
 #define SIG_IN1 SIG_OTHER
 #define SIG_IN2 SIG_OTHER
 #define SIG_SYNC SIG_OTHER
-#define SIG_MCO SIG_OTHER
 #define SIG_EVENTOUT SIG_OTHER
 #define SIG_OUT2 SIG_OTHER
 #define SIG_REFIN SIG_OTHER
@@ -149,12 +148,23 @@ static void dead_battery(nh_part *p, const chip *c) {
 }
 #endif
 
+static bool brings_mco(const chip *c, int pad) {
+    const uint8_t *pads = c->pads_of[B_RCC][SIG_MCO];
+    return pads[0] == pad + 1 || pads[1] == pad + 1;
+}
+
+static void mco_begins(nh_part *p, chip *c, int pad) {
+    nh_pwm(p, c->pin_of[pad], hertz_of(c->rcc.mco), 0.5);
+}
+
 static void pad_drives(nh_part *p, chip *c, int pad, nh_out drive) {
     if (c->drive[pad] == drive)
         return;
     c->drive[pad] = (uint8_t)drive;
-    if (drive != PULSES) /* which timer.c starts */
+    if (drive != PULSES)
         nh_drive(p, c->pin_of[pad], drive);
+    else if (brings_mco(c, pad))
+        mco_begins(p, c, pad); /* the others are begun by timer.c */
 #ifndef CHIP_IS_G0
     if (pad == PA9 || pad == PA10)
         dead_battery(p, c);
@@ -217,6 +227,28 @@ static void pad_out(nh_part *p, chip *c, int block, int signal) {
         if (pad >= 0)
             pad_drives(p, c, pad, pad_wants(p, c, pad));
     }
+}
+
+#define PULSES_MOST 1e8 /* Hz, what nh_pwm() takes */
+
+/* The clock at MCO has come, gone or changed. */
+static void mco_follows(nh_part *p, chip *c) {
+    uint64_t period = mco_period(c);
+    if (hertz_of(period) > PULSES_MOST) {
+        refuse(p, "a clock above 100 MHz at the pin MCO (MCOPRE in RCC_CFGR divides it)");
+        period = 0;
+    }
+    if (period == c->rcc.mco)
+        return;
+    bool goes_on = period && c->rcc.mco;
+    c->rcc.mco = period;
+    for (int i = 0; i < 2; i++) {
+        int pad = c->pads_of[B_RCC][SIG_MCO][i] - 1;
+        if (goes_on && pad >= 0 && c->drive[pad] == PULSES)
+            mco_begins(p, c, pad);
+    }
+    if (!goes_on)
+        pad_out(p, c, B_RCC, SIG_MCO);
 }
 
 /* Tells a block the level of one of its signals. */
@@ -447,8 +479,13 @@ static uint32_t gpio_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
 
 /* A port puts out other levels. */
 static void port_puts(nh_part *p, chip *c, port *port, uint32_t levels) {
-    uint32_t pads = (levels ^ port->odr) & port->plain;
+    uint32_t changed = levels ^ port->odr, pads = changed & port->plain;
     int first = 16 * (int)(port - c->port);
+    if (changed & ~port->plain && nh_switches_one(changed)) {
+        int pad = first + __builtin_ctz(changed);
+        if (bonded(c, pad) && pad_mode(c, pad) != MODE_OUT && pad_mode(c, pad) != MODE_ALTERNATE)
+            nh_level_set(p, c->pin_of[pad], false);
+    }
     port->odr = levels;
     for (; pads; pads &= pads - 1) {
         int bit = __builtin_ctz(pads);
@@ -500,6 +537,11 @@ static void gpio_configure(nh_part *p, chip *c, int n, uint32_t *word, uint32_t 
     for (int bit = 0; bit < 16; bit++)
         if (changed >> bit & 1)
             pad_refresh(p, c, 16 * n + bit);
+    for (int bit = 0; word == &port->moder && bit < 16; bit++) {
+        uint32_t mode = pad_mode(c, 16 * n + bit);
+        if ((changed >> bit & 1) && (mode == MODE_OUT || mode == MODE_ALTERNATE))
+            nh_level_set(p, c->pin_of[16 * n + bit], true);
+    }
     /* The two wires of SWD are the function 0 of PA13 and PA14. */
     for (int pad = 13; n == 0 && functions_change && pad <= 14; pad++)
         if (changed >> pad & 1)

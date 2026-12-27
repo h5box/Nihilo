@@ -1,0 +1,73 @@
+package "1.0.0"
+brief "1.226 V, open drain, SC-70-5; and 1 more"
+
+use model/reset
+use monitor/tps3823
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVS392A, revision A, JUNE
+// 2007.
+part Tps380301dckr {
+    class logic
+    brief "TPS3803-01DCKR, 1.226 V, open drain, SC-70-5"
+    pin 1 NC no-connect
+    pin 2 GND ground
+    pin 3 nRESET open-drain supply VDD drive 300ohm max 2mA absolute -0.3V..7V
+    pin 4 VDD power-in draws 4uA operating 1.3V..6V absolute ..7V
+    pin 5 SENSE input vih 1.241V vil 1.226V absolute -0.3V..7V required
+    stimulus delay 5us 5us..100us bench 5us..100us "how long the reset stays once all is well"
+    need decoupling VDD 100nF within 4mm
+    need pull-up nRESET 10k
+    assumes "Left out: that its output is undefined below 1 V, where it is low here, and that a dip has to last 5.5 us to be seen."
+    assumes "Below which supply it no longer watches is an estimate, a tenth under the lowest that it is made for."
+    model {
+        switch low nRESET GND ron 300ohm roff 1Gohm closed 1
+        load self VDD GND amps 2uA volts_min 1V
+    }
+    behavior "model/reset/sense.c" { symbol watcher_model; supply VDD on 1.23V off 1.17V }
+    rating { watts 321mW; ambient -40C..85C }
+    source {
+        maker "Texas Instruments"; mpn "TPS3803-01DCKR"; lcsc "C45239"
+        cpl 180deg guessed
+        price 1.0261USD; price 0.836USD from 10; price 0.7409USD from 30
+        price 0.6475USD from 100; price 0.5918USD from 500; price 0.5623USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps3803.pdf"
+    }
+    footprint "SC-70-5" {
+        sot 5 pitch 0.65mm span 2.2mm pad 0.95mm x 0.4mm rect
+        pin1 -2.075mm 0.65mm
+    }
+    body 1.25mm x 2mm x 1.1mm color "#202020"
+}
+
+part Tps3803g15dckr {
+    class logic
+    brief "TPS3803G15DCKR, 1.4 V, open drain, SC-70-5"
+    pin 1 NC1 no-connect
+    pin 2 GND ground
+    pin 3 nRESET open-drain supply VDD drive 300ohm max 2mA absolute -0.3V..7V
+    pin 4 VDD power-in draws 6uA operating 1.3V..6V absolute ..7V
+    pin 5 NC2 no-connect
+    stimulus delay 5us 5us..100us bench 5us..100us "how long the reset stays once all is well"
+    need decoupling VDD 100nF within 4mm
+    need pull-up nRESET 10k
+    assumes "Left out: that its output is undefined below 1 V, where it is low here, and that a dip has to last 5.5 us to be seen."
+    model {
+        switch low nRESET GND ron 300ohm roff 1Gohm closed 1
+        load self VDD GND amps 4uA volts_min 1V
+    }
+    behavior "model/reset/reset.c" { symbol supervisor_model; supply VDD on 1.415V off 1.4V }
+    rating { watts 321mW; ambient -40C..85C }
+    source {
+        maker "Texas Instruments"; mpn "TPS3803G15DCKR"; lcsc "C2066682"
+        cpl 180deg guessed
+        price 0.441USD; price 0.4295USD from 10; price 0.4229USD from 30
+        price 0.4147USD from 100; price 0.4147USD from 102; price 0.4147USD from 104
+        as-of "2026-11-08"; datasheet "https://www.ti.com/lit/ds/symlink/tps3803.pdf"
+    }
+    footprint "SC-70-5" {
+        sot 5 pitch 0.65mm span 2.2mm pad 0.95mm x 0.4mm rect
+        pin1 -2.075mm 0.65mm
+    }
+    body 1.25mm x 2mm x 1.1mm color "#202020"
+}

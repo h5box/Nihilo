@@ -27,6 +27,30 @@ pub struct Feed {
     pub units: Vec<String>,
     /// Those that do not say what they take, which is not in `amps`.
     pub silent: Vec<String>,
+    /// Of the net where it begins, if the source says it.
+    pub volts: Option<f64>,
+    /// The unit where it begins, then the others, each behind the one that feeds it.
+    pub lines: Vec<Line>,
+}
+
+/// A unit on a supply that comes by cable.
+pub struct Line {
+    pub unit: UnitId,
+    /// Index into [`Feed::lines`]; `None` where it begins.
+    pub before: Option<usize>,
+    /// Of the copper between the two, there and back, at 20 °C.
+    pub ohms: f64,
+}
+
+/// What crosses the border of a machine at one voltage: of one inside of this one, or of this one if a supply comes from outside.
+pub struct Inlet {
+    /// `row1`; empty for this one.
+    pub of: String,
+    pub volts: Option<f64>,
+    /// What it takes; below 0 it gives more than it takes.
+    pub amps: f64,
+    /// Units in it that do not say what they take, which is not in `amps`.
+    pub silent: Vec<String>,
 }
 
 /// What a drive has to hold in the hardest pose, N m or N.
@@ -40,6 +64,7 @@ pub struct Hold {
 /// What the checks have worked out, for whoever wants to know how much room there is.
 pub struct Numbers {
     pub feeds: Vec<Feed>,
+    pub inlets: Vec<Inlet>,
     pub holds: Vec<Hold>,
     pub buses: Vec<Busy>,
 }
@@ -47,7 +72,8 @@ pub struct Numbers {
 /// The same numbers that [`check_machine`] judges.
 pub fn numbers(m: &Machine) -> Numbers {
     let (w, mut told) = (Wiring::new(m, None), Diags::default());
-    Numbers { feeds: supplies(&at_one_end(m, true), &w, &mut told), holds: held(m, &mut told), buses: busy(m, &w, &mut told) }
+    let (feeds, inlets) = supplies(&at_one_end(m, true), &w, &mut told);
+    Numbers { feeds, inlets, holds: held(m, &mut told), buses: busy(m, &w, &mut told) }
 }
 
 pub fn check_machine(m: &Machine) -> Diags {
@@ -537,7 +563,7 @@ fn lane(m: &Machine, c: &Cable, fits: impl Fn([Place; 2]) -> bool) -> Option<Lan
 }
 
 /// Who feeds whom, with what current, and what the copper on the way costs.
-fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) -> Vec<Feed> {
+fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) -> (Vec<Feed>, Vec<Inlet>) {
     let supply = |g: &BTreeSet<Place>| g.iter().any(|p| kind(m, *p) == NetKind::Power);
     let wanted: Vec<usize> = (0..w.groups.len()).filter(|g| supply(&w.groups[*g])).collect();
     let mut trees: Vec<Tree> = Vec::new();
@@ -652,15 +678,73 @@ fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) -> Vec<Feed> {
     }
     boards(m, w, &trees, &springs, out);
     let first_of_all = trees.iter().filter(|t| t.above.is_none() && t.order.len() > 1);
-    first_of_all
+    let feeds = first_of_all
         .map(|t| {
             let name = |u: UnitId| m.units[u].name.clone();
             let from = w.groups[t.group].iter().find(|p| p.0 == t.order[0].0).map(|p| m.net_name(p.0, p.1)).unwrap_or_default();
             let from = if t.outside { format!("what feeds {from} from outside") } else { from };
             let quiet = |u: &UnitId| m.design(*u).limits.supply_amps.is_none();
-            Feed { from, amps: t.amps[0], units: t.fed().map(name).collect(), silent: t.fed().filter(quiet).map(name).collect() }
+            let g = &w.groups[t.group];
+            let ohms = |cable: CableId| lanes(m, g, &m.cables[cable]).iter().map(|l| l.ohms).sum();
+            let line = |(i, (unit, cable)): (usize, &(UnitId, Option<CableId>))| Line {
+                unit: *unit,
+                before: t.parent(m, i),
+                ohms: cable.map_or(0.0, ohms),
+            };
+            Feed {
+                from,
+                amps: t.amps[0],
+                units: t.fed().map(name).collect(),
+                silent: t.fed().filter(quiet).map(name).collect(),
+                volts: g.iter().find_map(|p| m.design(p.0).nets[p.1].volts),
+                lines: t.order.iter().enumerate().map(line).collect(),
+            }
         })
-        .collect()
+        .collect();
+    (feeds, inlets(m, w, &trees))
+}
+
+/// For each machine what comes in over its border, less what goes out again, at each voltage.
+fn inlets(m: &Machine, w: &Wiring, trees: &[Tree]) -> Vec<Inlet> {
+    let mut out: Vec<Inlet> = Vec::new();
+    for t in trees {
+        let volts = w.groups[t.group].iter().find_map(|p| m.design(p.0).nets[p.1].volts);
+        let mut crosses = |of: &str, amps: f64, silent: Option<&str>| {
+            let at = out.iter().position(|x| x.of == of && x.volts == volts).unwrap_or_else(|| {
+                out.push(Inlet { of: of.to_string(), volts, amps: 0.0, silent: Vec::new() });
+                out.len() - 1
+            });
+            out[at].amps += amps;
+            out[at].silent.extend(silent.map(String::from));
+        };
+        for (i, (unit, _)) in t.order.iter().enumerate() {
+            let name = m.units[*unit].name.as_str();
+            let from = t.parent(m, i).map(|p| m.units[t.order[p].0].name.as_str());
+            // The first one has what it feeds from its own source, or from outside of everything.
+            if from.is_none() && !t.outside {
+                continue;
+            }
+            let around = |name: &str| -> BTreeSet<String> { name.match_indices('/').map(|(at, _)| name[..at].to_string()).collect() };
+            let (here, there) = (around(name), from.map(around).unwrap_or_default());
+            here.difference(&there).for_each(|of| crosses(of, t.amps[i], None));
+            there.difference(&here).for_each(|of| crosses(of, -t.amps[i], None));
+            if from.is_none() {
+                crosses("", t.amps[i], None);
+            }
+            if m.design(*unit).limits.supply_amps.is_none() {
+                // Only where the supply comes from outside of that machine, `t` begins elsewhere.
+                let begins = around(&m.units[t.order[0].0].name);
+                here.iter().filter(|of| t.outside || !begins.contains(*of)).for_each(|of| crosses(of, 0.0, Some(name)));
+                if t.outside {
+                    crosses("", 0.0, Some(name));
+                }
+            }
+        }
+    }
+    // What goes through leaves nothing but rounding.
+    out.retain(|x| x.amps.abs() > 1e-9 || !x.silent.is_empty());
+    out.sort_by(|a, b| a.of.cmp(&b.of).then(b.volts.unwrap_or(0.0).total_cmp(&a.volts.unwrap_or(0.0))));
+    out
 }
 
 /// A converter that changes the voltage gives at least this share of the power on. A choice of ours:
@@ -701,6 +785,13 @@ fn all_of(m: &Machine, g: &BTreeSet<Place>, d: Diag) -> Diag {
     units.into_iter().fold(d, |d, u| d.about(&m.units[u].name))
 }
 
+/// Forth and back through a cable of a supply.
+fn lanes(m: &Machine, g: &BTreeSet<Place>, c: &Cable) -> Vec<Lane> {
+    let forth = lane(m, c, |ends| ends.iter().all(|p| g.contains(p)));
+    let back = lane(m, c, |ends| ends.iter().all(|p| kind(m, *p) == NetKind::Ground));
+    forth.into_iter().chain(back).collect()
+}
+
 /// What the contacts of the cables of one supply have to bear, and what is lost in their copper.
 fn cables(m: &Machine, w: &Wiring, t: &mut Tree, out: &mut Diags) {
     let g = &w.groups[t.group];
@@ -708,9 +799,7 @@ fn cables(m: &Machine, w: &Wiring, t: &mut Tree, out: &mut Diags) {
     for i in 1..t.order.len() {
         let (unit, Some(cable)) = t.order[i] else { continue };
         let (c, amps) = (&m.cables[cable], t.amps[i]);
-        let forth = lane(m, c, |ends| ends.iter().all(|p| g.contains(p)));
-        let back = lane(m, c, |ends| ends.iter().all(|p| kind(m, *p) == NetKind::Ground));
-        let lanes: Vec<Lane> = forth.into_iter().chain(back).collect();
+        let lanes = lanes(m, g, c);
         t.lost[i] = t.parent(m, i).map_or(0.0, |p| t.lost[p]) + amps * lanes.iter().map(|l| l.ohms).sum::<f64>();
         for l in lanes {
             let each = amps / l.contacts as f64;
@@ -740,6 +829,30 @@ fn cables(m: &Machine, w: &Wiring, t: &mut Tree, out: &mut Diags) {
                 format_si(m.limits.cable_drop, Unit::Percent)
             );
             out.push(about(m, Diag::error("J006", text), c).help(help));
+        }
+        // An inner machine answers for its own cables, from where the supply comes into it.
+        for (of, share) in m.drops.iter().filter(|(of, _)| !of.is_empty() && m.units[unit].name.starts_with(of.as_str())) {
+            let mut enters = i;
+            while let Some(p) = t.parent(m, enters).filter(|p| m.units[t.order[*p].0].name.starts_with(of.as_str())) {
+                enters = p;
+            }
+            let lost = t.lost[i] - t.lost[enters];
+            if let Some(v) = volts.filter(|v| lost > share * v.abs()) {
+                let text = format!(
+                    "{} gets {} less than {}, {} of {} within {}",
+                    m.units[unit].name,
+                    format_si(lost, Unit::Volt),
+                    m.units[t.order[enters].0].name,
+                    format_si(lost / v.abs(), Unit::Percent),
+                    format_si(v, Unit::Volt),
+                    of.trim_end_matches('/'),
+                );
+                let help = format!(
+                    "`limits {{ cable-drop {} }}` of that machine allows less; what it passes on to others flows there too",
+                    format_si(*share, Unit::Percent)
+                );
+                out.push(about(m, Diag::error("J006", text), c).help(help));
+            }
         }
     }
 }

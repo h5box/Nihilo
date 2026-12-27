@@ -1,0 +1,10 @@
+# Alpha & Omega Semiconductor, revision 11.1, March 2024
+part,what,pin,low,high,page
+Ao4407a,volts,,,30V,1
+Ao4407a,gate,,,25V,1
+Ao4407a,theta-ja,,,60C/W,1
+Ao4407a,junction,,-55C,150C,1
+Ao4407a,ambient,,,,-
+Ao4407a,watts,,,3.1W,1
+Ao4407a,amps,,,12A,1
+Ao4407a,peak-amps,,,60A,1

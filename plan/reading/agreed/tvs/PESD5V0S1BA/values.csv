@@ -1,0 +1,12 @@
+part,item,least,typical,most,condition,page
+all,direction,-,both,-,-,1
+all,lines,-,1x,-,-,1
+all,breakdown,5.5V,-,9.5V,it=1mA,4
+all,clamp,-,-,10V,ipp=1A pulse=8/20us,4
+all,clamp,-,-,14V,ipp=12A pulse=8/20us,4
+all,pulse_power,-,-,130W,pulse=8/20us,3
+all,reverse,-,5nA,100nA,vr=5V,4
+all,capacitance,-,35pF,45pF,vr=0V,4
+all,capacitance_curve,-,-,-,-,-
+all,forward,-,-,-,-,-
+all,dynamic_ohms,-,-,-,-,-

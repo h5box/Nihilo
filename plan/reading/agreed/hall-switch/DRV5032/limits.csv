@@ -1,0 +1,13 @@
+part,what,pin,low,high,page
+all,amps,,-,5mA,4
+all,absolute,VCC,-0.3V,5.5V,4
+all,absolute,OUT,-0.3V,-,4
+all,over-supply,OUT,-,0.3V,4
+all,operating,VCC,1.65V,5.5V,4
+all,operating,OUT,0V,5.5V,4
+all,max,OUT,-,5mA,4
+all,watts,,-,-,-
+all,theta-ja,,-,356C/W,4
+all,junction,,-,105C,4
+all,ambient,,-40C,85C,4
+all,esd-hbm,,-,6000V,4

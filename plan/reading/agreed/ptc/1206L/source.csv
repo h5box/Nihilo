@@ -1,0 +1,14 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Littelfuse,-,-,-,-,1
+all,title,1206L Series Surface Mount PolySwitch Resettable PPTC,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,GD,-,-,-,-,1
+all,date,02/26/24,-,-,-,-,1
+all,address,https://static.chipdip.ru/lib/613/DOC055613052.pdf,-,-,-,-,-
+all,sha256,5b1314749cb007c9dd144b80c2320689244f56870b9a468ea58e7aa67660f24b,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,1206L050YR,1206-0.75,-40C..85C,reel 4000,-,4
+all,number,1206L110THYR,1206-0.60,-40C..85C,reel 4000,amps=1.10A volts=8V,4
+all,number,1206L035YR,1206-0.75,-40C..85C,reel 4000,amps=0.35A,4
+all,number,1206L035/16YR,1206-0.75,-40C..85C,reel 4000,amps=0.35A volts=16V,4
+all,number,1206L050/15YR,1206-0.75,-40C..85C,reel 4000,volts=15V,4

@@ -240,6 +240,9 @@ fn five_of_the_example() {
     let unfound = vec!["Leads that are not soldered: 12 possible mistakes. Look at U1.".into()];
     let told = Read::new(order_sheet_with(d, l, 5, &Beside { unfound, ..Beside::default() }));
     assert!(told.flat("When the boards arrive").contains("12 possible mistakes") && !s.text.contains("can still have a mistake"));
+    let untried = vec!["`q1 short` after or beside `buck.SW open`: too slow".into()];
+    let told = Read::new(order_sheet_with(d, l, 5, &Beside { untried, ..Beside::default() }));
+    assert!(told.flat("Broken parts that nobody has judged").contains("`buck.SW open`") && !s.text.contains("nobody has judged"));
     assert!(own.contains("the lid turned over, what presses a button"), "{own}");
     assert_eq!(order_sheet(d, l, 5), s.text, "two runs differ");
     let solid = |name: &str, count, bought: bool| OwnSolid {

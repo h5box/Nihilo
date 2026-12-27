@@ -1,0 +1,21 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Murata,-,-,-,-,1
+all,title,Chip Ferrite Bead BLM31_SN Series Reference Specification,-,-,-,-,1
+all,document,JENF243A-0006Z-01,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,2021-02-18,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/9602cf46f7d3ae202ab3d6cf7b817d12.pdf?productCode=C710524,-,-,-,-,-
+all,sha256,a4c274c08ce42756d30198512431fdb3e183cc439d0b0b6bc4656058e6cda268,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,BLM31PG121SN1L,1206,-55C..125C,reel 3000,-,1
+all,number,BLM31PG500SN1L,1206,-55C..125C,reel 3000,?,1
+all,number,BLM31PG330SN1L,1206,-55C..125C,reel 3000,?,1
+all,number,BLM31PG330SN1B,1206,-55C..125C,-,?,1
+all,number,BLM31PG500SN1B,1206,-55C..125C,-,?,1
+all,number,BLM31PG121SN1B,1206,-55C..125C,-,-,1
+all,number,BLM31PG391SN1L,1206,-55C..125C,reel 3000,?,1
+all,number,BLM31PG391SN1B,1206,-55C..125C,-,?,1
+all,number,BLM31PG601SN1L,1206,-55C..125C,reel 3000,?,1
+all,number,BLM31PG601SN1B,1206,-55C..125C,-,?,1
+all,number,BLM31SN500SN1L,1206,-55C..125C,reel 3000,?,1
+all,number,BLM31SN500SN1B,1206,-55C..125C,-,?,1

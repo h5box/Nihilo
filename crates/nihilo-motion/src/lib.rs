@@ -11,9 +11,12 @@ pub mod model;
 pub mod reach;
 mod read;
 pub mod reduced;
+pub mod servo;
 pub mod space;
 pub mod touch;
 pub mod urdf;
+pub mod watch;
+pub mod watched;
 mod write;
 pub mod xml;
 

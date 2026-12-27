@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,C&K,-,-,-,-,1
+all,title,JS Series Sub-Miniature Slide Switches,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,01/14/26,-,-,-,-,1
+all,address,https://www.tme.eu/Document/8b4b109a9e790cdaf4935de6c10f43ad/JS-Series-Datasheet.pdf,-,-,-,-,-
+all,sha256,0f35cdf47a1f93da71bb7235581f3c77915516488be930d7a3ea4f4942ff0f3b,-,-,-,-,-
+all,pages,15,-,-,-,-,-
+all,number,JS202011CQN,JS-DPDT-THT,-40C..85C,-,-,3
+all,number,JS202011SCQN,JS-DPDT-SMD,-40C..85C,reel 1000,-,4

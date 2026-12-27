@@ -4,8 +4,9 @@ use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
-    BITES_TOLD, Beside, Design, ElementKind, Fight, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass,
-    PartId, PartStress, PinKind, PinRef, PinStress, Pulses, Read, Readings, Restless, SupplyUse, Together, Undebugged, Warmth, Wave, Wear,
+    BITES_TOLD, Beside, Design, ElementKind, Event, EventKind, Fight, FirmwareUse, Frame, Laborious, Left, LogLine, Loose, Misused, NetId,
+    NetStress, NodeReport, PartClass, PartId, PartStress, PinKind, PinRef, PinStress, Pulses, Read, Readings, Restless, SupplyUse,
+    Together, Tried, Warmth, Wave, Wear,
 };
 use std::ops::Range;
 
@@ -90,10 +91,13 @@ impl Layout<'_> {
         while r.u32()? == 1 {
             n.warmth.push(Warmth { part: r.u32()? as usize, now_c: r.f64()?, min_c: r.f64()?, max_c: r.f64()? });
         }
-        while r.u32()? == 1 {
-            let (pin, after) = (r.u32()? as usize, r.u64()? as f64 / PICOSECOND);
-            let part = (0..self.d.parts.len()).rfind(|part| self.numbers.first_pin(*part) <= pin)?;
-            n.undebugged.push(Undebugged { pin: PinRef { part, pin: pin - self.numbers.first_pin(part) }, after });
+        for list in [&mut n.undebugged, &mut n.unseen] {
+            while r.u32()? == 1 {
+                let (pin, after) = (r.u32()? as usize, r.u64()? as f64 / PICOSECOND);
+                let part = (0..self.d.parts.len()).rfind(|part| self.numbers.first_pin(*part) <= pin)?;
+                list.push(Misused { pin: PinRef { part, pin: pin - self.numbers.first_pin(part) }, after });
+            }
+            list.sort_by_key(|u| u.pin);
         }
         while r.u32()? == 1 {
             let (part, at, bytes, times, cycles) = (r.u32()? as usize, r.u32()?, r.u32()?, r.u64()?, r.f64()?);
@@ -103,7 +107,6 @@ impl Layout<'_> {
             }
             n.worn.push(Wear { part, at, bytes, times, cycles, last });
         }
-        n.undebugged.sort_by_key(|u| u.pin);
         n.worn.sort_by_key(|w| (w.part, w.at, w.bytes));
         while r.u32()? == 1 {
             n.firmware.push(firmware(r, mean, seconds)?);
@@ -126,7 +129,22 @@ impl Layout<'_> {
             }
         }
         n.readings.sort_by_key(|of| of.pin);
+        let mut events = Reader(r.text()?);
+        while !events.0.is_empty() {
+            let (at, what, kind, _) = (seconds(events.u64()?), events.u64()?, events.u32()?, events.u32()?);
+            let what = match (kind, what) {
+                (0, what) => EventKind::Asked(what),
+                (1, what) => EventKind::Jolted(what),
+                (2, u64::MAX) => EventKind::Pulses,
+                (2, what) => EventKind::Gates(what),
+                _ => return None,
+            };
+            n.events.push(Event { at, what });
+        }
+        // That a bridge has come to rest is known some time later only.
+        n.events.sort_by(|a, b| a.at.total_cmp(&b.at));
         n.unread = r.u64()?;
+        n.tried = tried(r, self.d.nets.len(), seconds)?;
         Some((n, seen(Reader(r.text()?))?))
     }
 
@@ -363,6 +381,21 @@ fn firmware(r: &mut Reader, mean: impl Fn(f64) -> f64, seconds: impl Fn(u64) -> 
         bites,
         bitten,
     })
+}
+
+/// Only a small form knows what is taken from its supplies. Those inside of parts are numbered behind the nets of the board.
+fn tried(r: &mut Reader, nets: usize, seconds: impl Fn(u64) -> f64) -> Option<Option<Tried>> {
+    let mut amps = Vec::new();
+    while r.u32()? == 1 {
+        amps.push((r.u32()? as usize, r.f64()?));
+    }
+    let left = match r.u32()? {
+        0 => None,
+        _ => Some(Left { at: seconds(r.u64()?), net: r.u32()? as usize, taken: r.u32()? != 0, number: r.f64()? }),
+    };
+    let small = !amps.is_empty();
+    amps.retain(|(net, _)| *net < nets);
+    Some(small.then_some(Tried { amps, left }))
 }
 
 fn frame(r: &mut Reader, seconds: impl Fn(u64) -> f64) -> Option<Frame> {

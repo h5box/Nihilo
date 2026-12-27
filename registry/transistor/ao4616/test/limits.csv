@@ -1,0 +1,10 @@
+# Alpha & Omega Semiconductor, revision 2.1, December 2023
+part,what,pin,low,high,page
+Ao4616,volts,,,30V,1
+Ao4616,gate,,,20V,1
+Ao4616,theta-ja,,,74C/W,1
+Ao4616,junction,,-55C,150C,1
+Ao4616,ambient,,,,-
+Ao4616,watts,,,2W,1
+Ao4616,amps,,,7A,1
+Ao4616,peak-amps,,,40A,1

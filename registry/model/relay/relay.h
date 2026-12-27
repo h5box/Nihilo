@@ -1,7 +1,8 @@
 /* relay.h - a relay with a coil and one contact or one that changes over, for models of nh_model.h.
  *
  * The part has the pins COIL1 and COIL2, COM and NO, and NC if it changes over. Its circuit
- * has the coil as an inductor and the contacts as the switches `no` and `nc`. The model of a
+ * has the coil as an inductor and the contacts as the switches `no` and `nc`. With two poles the second
+ * has the pins COM2, NO2 and NC2 and the switches `no2` and `nc2`, and moves with the first. The model of a
  * relay defines, before it includes this file, what its datasheet says:
  *
  *     RELAY_PICK_UP    volts at which every one has pulled in, the maximum
@@ -55,6 +56,9 @@ typedef struct relay {
     bool coil_told;
     nh_time since; /* of the phase */
     relay_side no, nc;
+#ifdef PIN_NO2
+    relay_side no2, nc2;
+#endif
 } relay;
 
 /* Faults, each worth reading once for each contact. */
@@ -70,9 +74,9 @@ static inline double relay_between(nh_part *p, int a, int b) {
     return v < 0 ? -v : v;
 }
 
-static inline void relay_side_set(nh_part *p, relay_side *s, int pin, int element, int ohms, bool closed) {
+static inline void relay_side_set(nh_part *p, relay_side *s, int com, int pin, int element, int ohms, bool closed) {
     if (s->closed && !closed) {
-        s->broken = relay_between(p, PIN_COM, pin) / s->ohms;
+        s->broken = relay_between(p, com, pin) / s->ohms;
         s->opened = nh_now(p);
     } else if (closed && !s->closed) {
         s->ohms = RELAY_OHMS;
@@ -83,11 +87,17 @@ static inline void relay_side_set(nh_part *p, relay_side *s, int pin, int elemen
 }
 
 static inline void relay_contact(nh_part *p, relay *r, bool no, bool nc) {
-    relay_side_set(p, &r->no, PIN_NO, ELEM_NO_CLOSED, ELEM_NO_RON, no);
+    relay_side_set(p, &r->no, PIN_COM, PIN_NO, ELEM_NO_CLOSED, ELEM_NO_RON, no);
 #ifdef PIN_NC
-    relay_side_set(p, &r->nc, PIN_NC, ELEM_NC_CLOSED, ELEM_NC_RON, nc);
+    relay_side_set(p, &r->nc, PIN_COM, PIN_NC, ELEM_NC_CLOSED, ELEM_NC_RON, nc);
 #else
     r->nc.closed = nc;
+#endif
+#ifdef PIN_NO2
+    relay_side_set(p, &r->no2, PIN_COM2, PIN_NO2, ELEM_NO2_CLOSED, ELEM_NO2_RON, no);
+#endif
+#ifdef PIN_NC2
+    relay_side_set(p, &r->nc2, PIN_COM2, PIN_NC2, ELEM_NC2_CLOSED, ELEM_NC2_RON, nc);
 #endif
 }
 
@@ -96,18 +106,18 @@ static inline void relay_enter(nh_part *p, relay *r, relay_phase phase) {
     r->since = nh_now(p);
 }
 
-static inline void relay_side_grow(nh_part *p, relay_side *s, int pin, int ohms) {
+static inline void relay_side_grow(nh_part *p, relay_side *s, int com, int pin, int ohms) {
     if (!s->closed)
         return;
-    double amps = relay_between(p, PIN_COM, pin) / s->ohms;
+    double amps = relay_between(p, com, pin) / s->ohms;
     if (amps * (s->ohms - RELAY_METAL_OHMS) > 1.01 * RELAY_SOFT_VOLTS) {
         s->ohms = RELAY_METAL_OHMS + RELAY_SOFT_VOLTS / amps;
         nh_tune(p, ohms, s->ohms);
     }
 }
 
-static inline void relay_side_judge(nh_part *p, relay_side *s, int pin, const char *name) {
-    double across = relay_between(p, PIN_COM, pin);
+static inline void relay_side_judge(nh_part *p, relay_side *s, int com, int pin, const char *name) {
+    double across = relay_between(p, com, pin);
     s->amps += ((s->closed ? across / s->ohms : 0) - s->amps) / 400;
     if (s->amps > RELAY_AMPS && relay_first(s, RELAY_CARRIES))
         nh_fault(p, "%.1f A through the contact to %s, which is made for %.0f A of direct current", s->amps, name,
@@ -129,11 +139,19 @@ static inline void relay_judge(nh_part *p, relay *r, double coil) {
         r->coil_told = true;
         nh_fault(p, "%.1f V at the coil, which stands %.1f V", coil, (double)RELAY_MOST);
     }
-    relay_side_grow(p, &r->no, PIN_NO, ELEM_NO_RON);
-    relay_side_judge(p, &r->no, PIN_NO, "NO");
+    relay_side_grow(p, &r->no, PIN_COM, PIN_NO, ELEM_NO_RON);
+    relay_side_judge(p, &r->no, PIN_COM, PIN_NO, "NO");
 #ifdef PIN_NC
-    relay_side_grow(p, &r->nc, PIN_NC, ELEM_NC_RON);
-    relay_side_judge(p, &r->nc, PIN_NC, "NC");
+    relay_side_grow(p, &r->nc, PIN_COM, PIN_NC, ELEM_NC_RON);
+    relay_side_judge(p, &r->nc, PIN_COM, PIN_NC, "NC");
+#endif
+#ifdef PIN_NO2
+    relay_side_grow(p, &r->no2, PIN_COM2, PIN_NO2, ELEM_NO2_RON);
+    relay_side_judge(p, &r->no2, PIN_COM2, PIN_NO2, "NO2");
+#endif
+#ifdef PIN_NC2
+    relay_side_grow(p, &r->nc2, PIN_COM2, PIN_NC2, ELEM_NC2_RON);
+    relay_side_judge(p, &r->nc2, PIN_COM2, PIN_NC2, "NC2");
 #endif
 }
 
@@ -183,6 +201,9 @@ static inline void relay_power(nh_part *p, void *state, bool on) {
         return;
     relay_contact(p, state, false, true);
     ((relay *)state)->no.broken = ((relay *)state)->nc.broken = 0;
+#ifdef PIN_NO2
+    ((relay *)state)->no2.broken = ((relay *)state)->nc2.broken = 0;
+#endif
     nh_wake_at(p, nh_now(p) + RELAY_LOOK);
 }
 

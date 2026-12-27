@@ -12,11 +12,11 @@ all,absolute,VIN,-0.3V,20V,4
 all,absolute,EN,-0.3V,20V,4
 all,absolute,VSEL,-0.3V,20V,4
 all,operating,VIN,2.0V,16V,4
-TPS63070RNMR,operating,VOUT,?,?,4
+TPS63070RNMR,operating,VOUT,2.5V,9V,4
 all,max,PG,-,1mA,6
-all,max,FB2,-,?,7
+all,max,FB2,-,100uA,7
 all,watts,,-,-,-
 all,theta-ja,,-,63C/W,5
-all,junction,,-40C,?,4
-all,ambient,,?,?,35
+all,junction,,-40C,125C,4
+all,ambient,,-40C,125C,35
 all,esd-hbm,,-,2000V,4

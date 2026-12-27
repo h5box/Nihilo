@@ -219,7 +219,7 @@ part Eg2134 {
     body 4.4mm x 6.5mm x 1.2mm color "#202020"
 }
 
-// After TI's datasheet ZHCSMX4D (SLVSFG5), revised in March 2022.
+// After TI's datasheet ZHCSMX4D (SLVSFG5D), revised in March 2022.
 part Drv8300d {
     class other
     brief "TI DRV8300D, gate driver for three half bridges up to 100 V with bootstrap diodes, VQFN-24"

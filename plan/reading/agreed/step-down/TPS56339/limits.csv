@@ -1,0 +1,17 @@
+part,what,pin,low,high,page
+all,amps,,-,3A,4
+all,absolute,SW,-0.3V,26V,4
+all,absolute,VIN,-0.3V,26V,4
+all,absolute,FB,-0.3V,6V,4
+all,absolute,EN,-0.3V,6V,4
+all,absolute,BOOT,-0.3V,-,4
+all,over-supply,BOOT,-,6V,4
+all,operating,SW,-0.1V,24V,4
+all,operating,VIN,4.5V,24V,4
+all,operating,FB,-0.1V,5.5V,4
+all,operating,EN,-0.1V,5.5V,4
+all,watts,,-,-,-
+all,theta-ja,,-,119.1C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,125C,25
+all,esd-hbm,,-,2000V,4

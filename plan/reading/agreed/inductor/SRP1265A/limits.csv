@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+SRP1265A-100M,amps,,-,10A,1
+SRP1265A-100M,peak-amps,,-,15.5A,1
+all,volts,,-,-,-
+all,ambient,,?,150C,1
+SRP1265A-4R7M,amps,,-,13.5A,1
+SRP1265A-4R7M,peak-amps,,-,28A,1

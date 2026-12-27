@@ -31,6 +31,7 @@ jobs:
       - run: cargo fmt --check
       - run: git ls-files '*.c' '*.h' | grep -v font8x8.h | xargs clang-format-18 --dry-run -Werror
       - run: python3 plan/reading/test_facts.py
+      - run: python3 tools/test_tests.py
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       # The oldest Rust that Cargo.toml promises.
@@ -101,7 +102,7 @@ jobs:
           # llvm-18 has the disassembler: without it nothing is compared with QEMU either.
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 \
             ngspice atlc qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos kicad-footprints gerbv \
-            poppler-utils libsdl2-2.0-0 libslirp0 libpixman-1-0
+            poppler-utils libsdl2-2.0-0 libslirp0 libpixman-1-0 libegl1 libegl-mesa0
           sudo tools/qemu-esp.sh
           python3 -m venv .venv
           .venv/bin/pip install -r tools/python.txt
@@ -158,7 +159,7 @@ jobs:
         with:
           path: ~/artery
           key: artery-${{ hashFiles('tools/artery.sh', 'tools/at32-library.sh', 'tools/at32-motor.sh') }}
-      - name: TinyUSB, the SDK of the RP2350, the firmware of the ODrive, library and motor program of Artery
+      - name: TinyUSB, the SDK of the RP2350, the firmware of the ODrive, of AM32 and of VESC, library and motor program of Artery
         if: ${{ matrix.part == 'libraries by others' }}
         run: |
           sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi \
@@ -166,6 +167,8 @@ jobs:
           sudo chown -R "$USER" ~/packages
           sudo tools/tinyusb.sh
           sudo tools/pico-sdk.sh
+          sudo tools/am32-firmware.sh
+          sudo tools/vesc-firmware.sh
           sudo tools/odrive-firmware.sh
           sudo tools/at32-library.sh ~/artery
           sudo tools/at32-motor.sh ~/artery
@@ -213,8 +216,7 @@ jobs:
         if: ${{ !cancelled() && matrix.part != 'what it touched' }}
         shell: bash
         run: |
-          if grep -aE '^(skipped|not tried|not compared): |(is|are) not installed|nothing (was )?(tested|compared|checked)|^no (gcc|ngspice|qemu|KiCad)' tests.log |
-            sort | uniq -c; then
+          python3 tools/tests.py --log tests.log || {
             echo "::error::${{ matrix.part }}: tests went without what they compare with"
             exit 1
-          fi
+          }

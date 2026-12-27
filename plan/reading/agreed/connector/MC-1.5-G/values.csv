@@ -1,0 +1,27 @@
+part,item,least,typical,most,condition,page
+1803277,contacts,-,2x,-,-,1
+all,rows,-,1x,-,-,2
+all,mount,-,through,-,-,1
+all,facing,-,side,-,-,2
+all,first,-,-,-,-,-
+1803277,mates,-,1745894,-,-,6
+all,crimp,-,-,-,-,-
+all,wire,-,-,-,-,-
+1803277,ratings,-,8A,-,norm=iec v=160V,4
+1803277,ratings,-,8A,-,norm=vde v=160V,4
+1803277,ratings,-,8A,-,norm=ul v=300V,4
+1803277,ratings,-,8A,-,norm=csa v=300V,4
+all,contact_ohms,-,?,-,-,2
+all,withstand,-,?,-,-,5
+all,cycles,-,?,-,-,3
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,8mm,-,-,2
+all,mated_height,-,-,-,-,-
+1803280,contacts,-,3x,-,-,B1
+1803280,mates,-,1745904,-,-,B6
+1803280,ratings,-,?,-,norm=cca v=160V,B4
+1803280,ratings,-,?,-,norm=ul v=300V,10
+1803280,ratings,-,?,-,norm=vde v=160V,10
+1803280,ratings,-,?,-,norm=iec v=160V,10
+1803280,ratings,-,?,-,norm=csa v=300V,10

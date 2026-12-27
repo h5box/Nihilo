@@ -1,0 +1,33 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,STMicroelectronics,-,-,-,-,1
+all,title,Adjustable and fixed low drop positive voltage regulator,-,-,-,-,1
+all,document,DocID2572,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,February 2020,-,-,-,-,1
+all,address,https://cdn.sparkfun.com/assets/e/1/e/7/a/LD1117V33.pdf,-,-,-,-,-
+all,sha256,eb9bdaeee6a99a12f258e72cd392a46c58838424c410eb51de739d6a964b5d4e,-,-,-,-,-
+all,pages,46,-,-,-,-,-
+all,number,LD1117S33TR,SOT-223,?,reel 1000,-,44
+all,number,LD1117S50TR,SOT-223,?,reel 1000,output_voltage=5V,44
+all,number,LD1117DT33TR,DPAK,?,reel 2500,-,44
+all,number,LD1117S12TR,SOT-223,?,reel 1000,output_voltage=1.2V,44
+all,number,LD1117S12CTR,SOT-223,?,reel 1000,output_voltage=1.2V,44
+all,number,LD1117S18TR,SOT-223,?,reel 1000,output_voltage=1.8V,44
+all,number,LD1117S18CTR,SOT-223,?,reel 1000,output_voltage=1.8V,44
+all,number,LD1117S25TR,SOT-223,?,reel 1000,output_voltage=2.5V,44
+all,number,LD1117S25CTR,SOT-223,?,reel 1000,output_voltage=2.5V,44
+all,number,LD1117S33CTR,SOT-223,?,reel 1000,-,44
+all,number,LD1117S50CTR,SOT-223,?,reel 1000,output_voltage=5V,44
+all,number,LD1117STR,SOT-223,?,reel 1000,adjust_range=1.25V..15V,44
+all,number,LD1117SC-R,SOT-223,?,reel 1000,adjust_range=1.25V..15V,44
+all,number,LD1117DT12TR,DPAK,?,reel 2500,output_voltage=1.2V,44
+all,number,LD1117DT12CTR,DPAK,?,reel 2500,output_voltage=1.2V,44
+all,number,LD1117DT18TR,DPAK,?,reel 2500,output_voltage=1.8V,44
+all,number,LD1117DT18CTR,DPAK,?,reel 2500,output_voltage=1.8V,44
+all,number,LD1117DT25TR,DPAK,?,reel 2500,output_voltage=2.5V,44
+all,number,LD1117DT25CTR,DPAK,?,reel 2500,output_voltage=2.5V,44
+all,number,LD1117DT33CTR,DPAK,?,reel 2500,-,44
+all,number,LD1117DT50TR,DPAK,?,reel 2500,output_voltage=5V,44
+all,number,LD1117DT50CTR,DPAK,?,reel 2500,output_voltage=5V,44
+all,number,LD1117DTTR,DPAK,?,reel 2500,adjust_range=1.25V..15V,44
+all,number,LD1117DTC-R,DPAK,?,reel 2500,adjust_range=1.25V..15V,44

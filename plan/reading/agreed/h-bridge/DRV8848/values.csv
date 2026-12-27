@@ -1,0 +1,61 @@
+part,item,least,typical,most,condition,page
+all,bridges,-,2x,-,-,1
+all,high_ohms,-,550mohm,-,-,5
+all,low_ohms,-,350mohm,-,-,5
+all,both_ohms,-,-,-,-,-
+all,phase_forward,-,-,-,-,-
+all,limit_constant,-,-,-,-,-
+all,sense_gain,-,6.6V/V,-,-,6
+all,mirror_ratio,-,-,-,-,-
+all,trip_current,2A,-,-,-,6
+all,trip_delay,-,2.8us,-,-,6
+all,retry_time,-,1.6ms,-,-,6
+all,off_time,-,20us,-,-,6
+all,blank_time,-,1.8us,-,-,6
+all,dead_time,-,200ns,-,-,6
+all,input_delay,-,800ns,-,-,5
+all,sleep_delay,-,-,1ms,-,5
+all,wake_time,-,-,1ms,-,5
+all,pwm_most,-,-,250kHz,-,4
+all,supply_current,1.2mA,1.35mA,1.5mA,-,5
+all,sleep_current,0.5uA,1.2uA,3uA,-,5
+all,diode_voltage,-,-,-,-,-
+all,fault_low,-,-,0.5V,isink=5mA,5
+all,input_high,1.6V,-,-,pin=BIN1 vcc=-,5
+all,input_high,1.6V,-,-,pin=BIN2 vcc=-,5
+all,input_high,1.6V,-,-,pin=nSLEEP vcc=-,5
+all,input_high,1.6V,-,-,pin=AIN1 vcc=-,5
+all,input_high,1.6V,-,-,pin=AIN2 vcc=-,5
+all,input_low,-,-,0.7V,pin=BIN1 vcc=-,5
+all,input_low,-,-,0.7V,pin=BIN2 vcc=-,5
+all,input_low,-,-,0.7V,pin=nSLEEP vcc=-,5
+all,input_low,-,-,0.7V,pin=AIN1 vcc=-,5
+all,input_low,-,-,0.7V,pin=AIN2 vcc=-,5
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,200kohm,-,pin=BIN1,5
+all,input_ohms,-,200kohm,-,pin=BIN2,5
+all,input_ohms,-,500kohm,-,pin=nSLEEP,5
+all,input_pull,-,down,-,pin=BIN1,3
+all,input_pull,-,down,-,pin=BIN2,3
+all,input_pull,-,down,-,pin=nSLEEP,3
+all,input_current,-,-,30uA,pin=BIN1,5
+all,input_current,-,-,30uA,pin=BIN2,5
+all,input_current,-,-,30uA,pin=nSLEEP,5
+all,input_current,-,-,30uA,pin=AIN1,5
+all,input_current,-,-,30uA,pin=AIN2,5
+all,lockout_rise,-,-,3V,-,6
+all,lockout_fall,-,-,2.9V,-,6
+all,lockout_hysteresis,-,-,-,-,-
+all,theta_jb,-,28.7C/W,-,-,4
+all,theta_jc_bottom,-,4.7C/W,-,-,5
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,150C,160C,180C,-,6
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,50C,-,-,6
+all,counts_from,-,VM,-,pin=AOUT1,4
+all,counts_from,-,VM,-,pin=AOUT2,4
+all,counts_from,-,VM,-,pin=BOUT1,4
+all,counts_from,-,VM,-,pin=BOUT2,4
+all,input_ohms,-,?,-,pin=AIN1,5
+all,input_ohms,-,?,-,pin=AIN2,5

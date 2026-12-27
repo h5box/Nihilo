@@ -101,9 +101,13 @@ static int32_t convert(nh_part *p, bridge *b) {
         nh_fault(p, "the inputs of channel %c are at %.2f V: the amplifier needs 1.2 V to %.2f V", second ? 'B' : 'A',
                  middle, supply - MARGIN_HIGH);
     double volts = plus - minus + nh_stimulus(p, STIM_OFFSET);
-    volts = filter_step(&b->filter, SETTLES, volts) + noise(b) * (nh_level(p, PIN_RATE) ? NOISE_FAST : NOISE_SLOW);
+    double spread = nh_level(p, PIN_RATE) ? NOISE_FAST : NOISE_SLOW;
+    volts = filter_step(&b->filter, SETTLES, volts) + noise(b) * spread;
     double x = floor(volts * gain / (supply / 2) * FULL_SCALE + 0.5);
-    return x <= -FULL_SCALE ? -(int32_t)FULL_SCALE : x >= FULL_SCALE - 1 ? (int32_t)FULL_SCALE - 1 : (int32_t)x;
+    int32_t code = (int32_t)fmin(fmax(x, -FULL_SCALE), FULL_SCALE - 1);
+    /* What is below the noise says nothing of the voltage. How many steps that are is taken for a supply of 3 V. */
+    return nh_converted_within(p, second ? PIN_INPB : PIN_INPA, code, -(int32_t)FULL_SCALE, (int32_t)FULL_SCALE - 1,
+                               spread * gain / 1.5 * FULL_SCALE);
 }
 
 static void power(nh_part *p, void *state, bool on) {

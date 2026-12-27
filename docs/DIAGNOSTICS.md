@@ -966,7 +966,8 @@ current. The simulation of the device holds it to that number.
 Added up are the `supply-current` limits of all units behind the cable, as if all took it at once, on
 the shortest way from the source. The voltage lost is that of copper at 20 °C, there and back,
 summed over all cables on the way; tracks and contacts are not in it. `limits { cable-drop .. }`
-says what is allowed, 5 % if nothing is said. A contact may carry what `max` in the package of the
+says what is allowed, 5 % if nothing is said. A machine inside another one that says it is held to it besides, from where
+the supply comes into it to each of its units. A contact may carry what `max` in the package of the
 connector says, and several contacts share their current evenly.
 
 ### J007 - The world of a test is still there
@@ -1356,7 +1357,8 @@ than two ends echoes: lead it from unit to unit, in at one connector and out at 
 
 Two I2C parts on different boards have the same address, or two servos the same `id`, which is an error. Or two units of one
 device share a CAN, RS-485 or servo bus and have the very same firmware, so that nothing tells them
-apart: give each its number, `drive1: Joint24(NODE: 1)`, and take it as the address.
+apart: give each its number, `drive1: Joint24(NODE: 1)`, and take it as the address. Levers do as well
+if they lie at pins of the controller and the machine sets them otherwise for each unit: `drive1: Drive { set addr.number 1 }`.
 
 ### J033 - Two outputs on one wire
 
@@ -1804,23 +1806,71 @@ a chip whose input is dead, chips whose current nobody counts, and promises beyo
 ### S042 - There is no small form for this part
 
 `nihilo small` replaces the circuit of a board by a simpler one that keeps its firmware, its plugs and what people see and hear. For the
-part in the message there is no rule yet: bridges with a coil or a motor behind them, and motors. Such a device can be played in full only,
-with `nihilo sim`.
+part in the message there is no rule: a bridge of two switches goes by the mean that the coil or the motor behind it makes of its pulses, and this
+one has neither. Such a device can be played in full only, with `nihilo sim`.
 
 ### S043 - The small form differs from the device
 
 A scenario was played in full and in the small form, and something that has to be equal is not. The message names both. Equal have to be: whether
-each promise is kept, the words, lines and order of texts, the messages of parts, the pictures; and nothing may come more than 1 ms earlier or
-later, or 2 ms from the first line on that has another number of characters, as `-10.0` for `-9.8`: a program that waits for its end waits for one
-tick more. The current of the supply may differ by 5 %.
+each promise is kept, the words, lines and order of texts, the messages of parts, the pictures, and in scenarios without any other reading how often
+each line goes up and down that a controller drives; and no line may come more than 1 ms earlier or
+later, or 2 ms from the first line on that has another number of characters, as `-10.0` for `-9.8`: a program that waits for its end waits for one tick
+more. The current of the supply and that of each battery may differ by 5 %, or by 1 uA, and so may a number in the message of a part, such as the volts per millisecond
+at which its supply comes: that is a word of the simulation, which no firmware reads. What an instrument beside the device shows, such as the torque of a motor
+on its bench, by 2 % of the most that it shows, on the average of the scenario.
 
 What a converter tells the firmware may differ by one step, for two voltages that are as near as one likes can lie at both sides of an edge
-between two steps. More is allowed only where the full runs with coarse and with fine tolerances differ by as much at the same pin.
-A number in a text may be another one only after a converter has told another one, and a picture only if one of the full runs has shown it. `nihilo small`
-writes how many differ and by how much. The converters of controllers are looked at; behind any other one all numbers have to be equal.
+between two steps. If that is all, the form is the same. Of the full runs with coarse and with fine tolerances it is enough to be the same as one.
+
+If it is not, the program asks what chance does. In which part of a turn of the firmware a key is pressed or a wire is cut is chance on the bench as well, and
+1 ms earlier or later is the same moment here. So the scenario is played four times in full and four times in the small form, with all that happens in it 0, 262.5,
+525 and 787.5 us later; these divide by four a millisecond as well as a period of 50 us, of the control of a motor. Then every reading, every number in a text and every number in a frame of a bus has to lie where those of the full runs lie at the same
+place, one step more at either end: a step of the converter, the last digit of the text, 1 in a frame. Everything else has to be equal at each of the four moments.
+
+Readings are counted from the last event, and before the first one from the reset. An event is what the scenario changes from one moment to the next outside, a
+wire, a load, a knob, and what the firmware does to the gates of a bridge: it begins to let them pulse, or sets them to a level and leaves them there for more than 2 ms.
+The k-th reading behind an event is held against the k-th behind the same event and never against its neighbours. The events have to be the same
+ones in the same order, and what the firmware does to the bridge comes as many readings after the last thing that the scenario did as in one of the four full runs. A
+bridge is known by the `bridge` port of its driver, at outputs of a controller that lead there straight or through a resistor.
+
+Behind the first pulse of a bridge the control of a motor carries some tenths of a step of noise into the current, and even two full runs whose events lie some
+microseconds apart cannot be held against each other reading by reading. So for a device with a `bridge` port at a controller what a converter tells, and the numbers in texts and frames, are
+compared with every stimulus `noise` at 0 in both forms; all the rest is compared with the noise on, as above. Before the first pulse the numbers are held to the same range. Behind it four more full
+runs measure, with all events 131.25, 393.75, 656.25 and 918.75 us later. Over all pins and moments together the small runs may have twice as many
+numbers beyond the range of the four full runs and one step as the measuring runs have, and none more than one step farther out than the farthest of those; none if those
+have none. `nihilo small` writes both counts, which say how sharp this comparison is.
+
+Two things are held closer behind the first pulse, each small run against the full run of the same moment. The readings of a pin averaged over every whole 10 ms behind an event may
+differ by one step, or by twice what they differ between a measuring run and a full one. What an instrument beside the device shows on the average of the scenario, such as the torque of
+a motor on its bench, may differ by 0.5 % of that average, by 0.1 % of the most that it shows, or by twice what it differs between those full runs. That one is there because a control that
+is told too small a current makes it larger until its readings are right again: then only the motor tells.
+
+A promise of which the full runs say now that it is kept and now that it is not is listed as one the full run itself is not sure of; it counts neither way.
+
+How far a number in a text goes with one step of a converter hangs on the program: one of 10 bits behind a divider may print a step as 4 mV. So if only such numbers are still
+wrong, the scenario is played in full twice more, with every reading one step higher and one step lower, and what these two print counts as well. That holds for numbers in
+texts and for nothing else, no moment, no promise and no frame, and `nihilo small` writes which scenarios needed it.
+
+A number in a text or a frame may be another one only after a converter has told another one. A frame of a bus that a computer shows as text, `181##1000F`, has
+numbers as bytes, and nobody says which they are: what differs without a gap is taken for one. The displays are looked at every 20 ms. A picture may come one look
+earlier or later, and one that is just being drawn is made of the one before and the one behind; quite another picture may be there only after a converter has
+told another number, and only if one of the full runs has shown it. `nihilo small` writes how many numbers differ and by how much. A converter that sits in
+another chip, as in a monitor of currents on a bus, counts as one of the controller does. Behind one whose model does not tell its numbers all of them have to be equal.
 
 The full run is the judge, so this small form must not take the place of the device in anything larger. Nothing in the source is wrong by that. Simulate the
 device in full, and tell us: a rule by which the program makes such forms does not hold for this circuit.
+
+### S044 - There is no small form that may be used
+
+`nihilo small --play` plays a device in its small form alone. It does so only if `nihilo small` has compared the two for exactly this source, firmware,
+packages and program, and found them equal in every scenario that it played. What it found stands in `build/small/form.json`; scenarios that are played
+one after the other add up there. Run `nihilo small` again after each change.
+
+### S045 - A scenario leaves what the small form has been tried with
+
+A small form is known to be right for the voltages of supplies and plugs, the currents taken from the supplies and the ambients of the scenarios in which it
+was compared with the device in full. It counts as tried up to 2 % and 10 mV, 5 % and 1 mA, and 1 °C more than that. The message says when the scenario went beyond that, where, and with what
+number. The scenario was then played in full from its start, and the verdict is that of the full run: nothing is wrong by this, it only took longer. To make the range wider, write a scenario that goes there and run `nihilo small`.
 
 ### S046 - A program comes to its rest much later than it is used to
 
@@ -1832,6 +1882,16 @@ with `expect busy ..2ms`.
 
 Not looked at: the time before the first rest, programs that never rest, scenarios in which the program `hangs` by order, and what an interrupt does
 while the program works: it belongs to the same time.
+
+### S047 - A pin is switched that is no output
+
+The program has given a pin another level, with `hal_pin_write()` or in the register of the outputs, and the pin has never been an output nor
+belonged to a peripheral until the end of the scenario. A real chip does nothing then, and says nothing: the lamp stays dark. Make the pin an output
+first, `hal_pin_mode(.., HAL_OUT)`. The level may come before that, so that the pin begins with the right one. `sim` tells the time of the first
+such write.
+
+Not noticed are a level that the register holds anyway after a reset, which is low, a write that changes several pins at once, for so do
+operating systems when they start, and on the CH32V003 a level that chooses the pull of an input or belongs to the debugger.
 
 ## Layout, enclosure, physics
 
@@ -2333,7 +2393,10 @@ If the assembly is a thing of its own, nothing has to be done.
 ### M020 - Words that a table does not have
 
 `nihilo solids --words words.zh.csv` writes the page of the steps in another language as well, `steps.zh.html`. The table has three fields in each line, a sentence or a name in English,
-what it is in that language, and the first step that says it, which may be left out; `build/solids/words.csv` has all that this device needs, with what is translated already. A warning counts what has no translation and stays English on that page.
+what it is in that language, and the first step that says it, which may be left out; `build/solids/words.csv` has all that this device needs, with what is translated already. For a machine it writes the labels and the wiring of its boards as well, and `nihilo fab --words` puts all of them into the package of the machine; that of a single device has none in another language. A warning counts what has no translation and stays English on that page.
+`nihilo demo --words words.zh.csv` puts the same kind of table on the page that people play with, with all that it needs in `build/demo/words.csv`: the
+names of the device, its parts and its scenarios, and what the knobs do. The page is in Chinese or English, or in the language of the table, whichever
+the browser asks for first. Where a sentence about a knob has no translation the page leaves it out and shows the general name alone; a name stays as it is in the source.
 An error: a line has too few or too many fields, or a translation leaves out something in braces, such as `{n}`, where a number or a name is put.
 
 ### P001 - Too hot
@@ -2460,7 +2523,8 @@ and its ground at all, or that no copper leads there.
 
 Parts, or the leads of parts on the other side, stand in the area that `heatsink` claims for itself.
 It touches them and not the board, and the temperatures of this report are then far too low. Place
-them on the other side or beside it, or state the smaller area that really touches.
+them on the other side or beside it, or state the smaller area that really touches. Behind a `gap` only a
+part that is higher than it does so.
 
 ### P011 - Copper too close for the voltage
 
@@ -3144,8 +3208,10 @@ gives, `rating { theta-ja 60C/W }`.
 ### H008 - Not decided
 
 Nobody can say whether this fault is dangerous. The quantity still came nearer to its limit after 600
-seconds: a scenario that begins nearer to where it ends decides it. Or the simulation of the broken
-device gave up, and the message says why.
+seconds, or after about half an hour of a processor: a scenario that begins nearer to where it ends decides it. Or the simulation of the broken
+device gave up, and the message says why. With a switch where the fault is even the sound device may be too slow to be played: that of a pin at
+the bridge of a converter, for one, has each of its pulses played. Then nobody waits longer than some twenty minutes of a processor. How much there is
+to do is counted, not timed, so every machine gives up at the same point.
 
 ### H009 - No story shows what a fault does
 
@@ -3156,7 +3222,9 @@ that no scenario uses. Write a scenario that needs it.
 ### H010 - Something was left out
 
 A clock of a controller that runs at half or twice its speed cannot be played yet, nor can a scenario
-with several devices, and `--rounds` leaves out what comes later. What is named here was not judged.
+with several devices, and `--rounds` leaves out what comes later. Nor is a fault that comes after another one, or beside it, if the circuit with the
+switches of both takes too long (H008): it is named with those after or beside which it was not played. What is named here was not judged.
+`report/faults.md` and `order.md` of a package have all of it by name, `order.md` with what came to no verdict (H008).
 
 ### H011 - Nobody is told of a fault, and the source forbids that
 
@@ -3404,7 +3472,8 @@ Give the values in kg, m and kg m2 about the centre of mass.
 A joint without its circuit and firmware is fitted to runs of the whole thing, and can only know what these
 show. As a warning: the runs never asked the joint for more than it can do, so the reduced one has no
 limits; add a step so large that the motor gives all it can. As an error: a run is empty, its curves differ
-in length, or the motor did nothing in it.
+in length, or the motor did nothing in it. For a joint that is only watched the warning also says that nobody has measured the
+current of the supply.
 
 ### B007 - A record of a machine cannot be used
 
@@ -3426,6 +3495,61 @@ The rotor of a motor turns many times faster than the joint, so behind a gear of
 the joint speeds up too easily. In a simulation the model of the motor says it with `nh_inertia` when it wakes, and from then on that counts; before
 that, and in all that is not simulated, such as `nihilo motion`, it counts nothing, or behind a gear with `stiffness` or `backlash` a hundredth of what
 hangs on the joint. Give the moment of inertia in the package of the motor, `param inertia number 0.000056` in kg m2; data sheets often have it in g cm2, 1e-7 of that.
+
+### B010 - What is to be watched does not fit the machine
+
+`nihilo watch` moves a machine whose joints are a few numbers each. What the firmware of the boards knows and the source does not, how the joints are ordered about, stands
+in `watch.toml` beside `nihilo.toml`. The message says what is missing or fits nothing. Values are SI; places are degrees, or metres of a slide.
+
+    every = 0.002                 # s from one order to the next
+
+    [kinds.drive]                 # as many kinds as there are
+    numbers = "../joint24/watched.json" # B011
+    kp = 120                      # N m/rad and N m s/rad that the orders say; not for a servo, which hears a place alone
+    kd = 3
+    torque = 8                    # N m, the most that the orders allow; may be left out
+    fast = 2.15                   # rad/s above which its firmware does not push here; may be left out
+    speed = 2                     # rad/s, rad/s2, rad/s3 on the way to a goal
+    acceleration = 8
+    jerk = 100
+    weight = true                 # orders bear ahead what hangs on the joint; else its spring does
+    inertia = 0                   # kg m2 that they speed up ahead
+    bus = "joints"                # a `bus` of the machine: orders come one after the other, each a frame later
+    late = 0                      # s besides
+    every = 0.002                 # s, where a kind has its own
+    motor = { ratio = 15, rotor = 1e-5, efficiency = 0.8 }   # only for joints that have no `drive` in the source yet
+
+    [joints]                      # the kind of each joint that moves
+    elbow = "drive"
+
+    [plans.move]                  # as many plans as you like
+    seconds = 2
+    start = { elbow = 10 }
+    go = [{ at = 0.4, to = { elbow = 30 } }]       # all arrive together; or
+    way = "gait.csv"                               # a way as `nihilo motion --play` takes it, joints only
+    stop = [{ at = 1.0, pressed = true }]
+
+### B011 - The numbers of a joint cannot be used
+
+A file `watched.json` beside a board, or beside what orders a servo about, stands for a whole joint in `nihilo watch`: motor, circuit and firmware. `about` says in words what it is and
+where it comes from, `rotor` is kg m² at the shaft and `ratio` the gear behind which all else was seen; another gear in a machine is worked out from it. What hears place, speed, torque and
+stiffness in each order has `numbers`, the values of `rt/nh_watched.h`; what hears a place alone has `servo` instead: `joint` with those of `rt/nh_reduced.h`, `volts` at which they were
+found, `copper` watts for one (N m)², `idle` watts at rest. `tried` holds the volts, speed, torque and air of the runs, beyond which the joint is named, and `apart` for each run that the
+numbers were not made from the degrees at its worst moment and the shares by which torque and current were off: an empty one says that nobody has measured it. A value may not be below 0.
+`alone` names the machine in which `nihilo watch --judge` has the joint in full (B012).
+
+### B012 - A joint cannot be judged alone
+
+`nihilo watch PLAN --judge JOINT` takes the second around the moment at which the joint was furthest beyond its numbers, or else pushed hardest, and gives it to that joint in full: its
+board, firmware, motor and gear, with the same orders, the same volts, and at its shaft what the rest of the machine did to it. That run is a machine of its own in `build/judge/JOINT`,
+and `nihilo sim` judges it by all the rules there are. Without a JOINT it takes the one that came closest to its numbers, or was furthest beyond them. The joint passes if that run passes, the joint still runs at the end and it was never further from the watched one than `follows`.
+
+For that its file of numbers says in `alone`: `machine`, the directory of a machine with this joint and nothing else; `joint`, its name there; `orders`, the `world/can-node` that
+gives orders to node 1 as `firmware/joint-can` reads them; `supply`, the stimulus that sets its volts; `carries`, the macros of the board that are taken over from the machine that was
+watched; `follows`, degrees. The source of that machine ends with one scenario that makes the joint ready, and the line of its joint ends with `safe damp` and the limits, which are
+replaced by those of the watched one. Board, ratio, efficiency, stiffness and backlash have to be the same in both.
+A joint for which the source has no `drive`, only the `motor` of its kind in `watch.toml`, may sit behind another gear: the shaft goes the same way, and what stands in the run at the joint
+is that much faster and weaker. The servo of `examples/arm6` has no such machine yet: it hangs on the hub.
 
 ## Files and tools
 
@@ -3462,6 +3586,9 @@ ones do not know the smallest RISC-V cores. Install them, or let the environment
   Nothing else is needed. It is found in `C:\Program Files\LLVM`; if it lies elsewhere,
   `NIHILO_CLANG` names `clang.exe`, with `lld-link.exe`, `ld.lld.exe` and `..\lib\clang` where the archive has them.
 - macOS: `brew install llvm lld`. The clang of Xcode knows no microcontrollers.
+
+`nihilo demo` also needs the target wasm32 (`clang --print-targets` lists it) and the linker `wasm-ld`, which is a part of lld.
+The message says which of the two is missing; the packages above have both.
 
 ### T011 - Interrupted
 

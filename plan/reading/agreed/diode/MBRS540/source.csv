@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"Surface Mount Schottky Power Rectifier MBRS540T3G, NRVBS540T3G",-,-,-,-,1
+all,document,MBRS540T3/D,-,-,-,-,1
+all,revision,13,-,-,-,-,1
+all,date,"February, 2026",-,-,-,-,1
+all,address,https://www.onsemi.com/pdf/datasheet/mbrs540t3-d.pdf,-,-,-,-,-
+all,sha256,8309d7b059a0327dcc53a7cc8a7dd3edf5d0d4766020e46237dc80090cc3b89a,-,-,-,-,-
+all,pages,7,-,-,-,-,-
+all,number,MBRS540T3G,SMC,-,reel 2500,-,1
+all,number,NRVBS540T3G,SMC,-,reel 2500,-,1

@@ -1,0 +1,4 @@
+mpn,lcsc,cpl,as_of,usd,cj,bv,rbv,standoff,peak-amps
+SMDJ24A,C224070,0deg guessed,2026-10-17,1:0.4852 10:0.3852 30:0.341 100:0.2869 500:0.2639 1000:0.2492,2nF,29.5V,122mohm,24.0V,77.1A
+SMDJ48A,,,,,770pF,58.9V,477mohm,48.0V,38.8A
+SMDJ58A,,,,,590pF,71.2V,698mohm,58.0V,32.1A

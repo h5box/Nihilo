@@ -1,0 +1,35 @@
+part,item,least,typical,most,condition,page
+OPA376AIDBVR,amplifiers,-,1x,-,-,1
+all,offset,-,5uV,25uV,-,8
+all,offset_hot,-,-,-,-,-
+all,offset_drift,-,0.26uV/C,2uV/C,-,8
+all,bias_current,-,0.2pA,10pA,-,8
+all,common_low,-0.1V,-,-,-,8
+all,common_high,-,-,0.1V,-,8
+all,gain,120dB,134dB,-,rl=10kohm,8
+all,bandwidth,-,5.5MHz,-,-,8
+all,slew,-,2V/us,-,-,8
+all,swing_low,-,10mV,40mV,rl=10kohm,9
+all,swing_low,-,40mV,80mV,rl=2kohm,9
+all,swing_high,-,10mV,40mV,rl=10kohm,9
+all,swing_high,-,40mV,80mV,rl=2kohm,9
+all,short_source,-,30mA,-,-,9
+all,short_sink,-,50mA,-,-,9
+all,output_ohms,-,150ohm,-,-,9
+all,load_capacitance,-,-,250pF,-,15
+all,supply_current,-,760uA,1000uA,-,9
+all,supply_current_of,-,one,-,-,9
+OPA376AIDBVR,theta_jb,-,85.9C/W,-,-,7
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,6
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+OPA376AIDBVR,counts_from,-,V+,-,pin=+IN,6
+OPA376AIDBVR,counts_from,-,V+,-,pin=-IN,6
+OPA2376AIDR,amplifiers,-,2x,-,-,1
+OPA2376AIDR,theta_jb,-,51.7C/W,-,-,7
+OPA2376AIDR,counts_from,-,V+,-,pin=+IN A,6
+OPA2376AIDR,counts_from,-,V+,-,pin=-IN A,6
+OPA2376AIDR,counts_from,-,V+,-,pin=+IN B,6
+OPA2376AIDR,counts_from,-,V+,-,pin=-IN B,6

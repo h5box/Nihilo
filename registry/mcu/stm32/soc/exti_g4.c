@@ -6,6 +6,8 @@ static uint32_t exti_ports(const chip *c, int line) {
 
 /* ----------------------------------------------------------------- SYSCFG */
 
+static void timers_see_supply(nh_part *p, chip *c);
+
 enum {
     SYSCFG_MEMRMP = 0x00,
     SYSCFG_CFGR1 = 0x04,
@@ -64,8 +66,9 @@ static void syscfg_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t valu
         c->syscfg.exticr[(word - SYSCFG_EXTICR1) / 4] = value & 0xffff;
         exti_ports_changed(p, c);
     } else if (word == SYSCFG_CFGR2) {
-        /* No parity or ECC error, no lockup and no detector of the supply ever trips a break here. */
+        /* No parity or ECC error and no lockup ever trips a break here; the detector of the supply does (PVDL). */
         c->syscfg.cfgr2 |= value & 15; /* RM 10.2.8: set by software, cleared by a reset */
+        timers_see_supply(p, c);
     } else if (word == SYSCFG_SWPR) {
         if (value & ~c->syscfg.swpr)
             refuse(p, "write protection of the CCM SRAM (SYSCFG_SWPR)");
@@ -175,8 +178,13 @@ static void exti_edge(nh_part *p, chip *c, int line, bool high) {
         exti_happens(p, c, line);
 }
 
-static void exti_rtc(nh_part *p, chip *c, bool on) {
-    exti_edge(p, c, 20, on);
+/* RTC asks for something else than it did. */
+static void exti_rtc(nh_part *p, chip *c, uint32_t was) {
+    uint32_t is = c->rtc.calls;
+    if ((is ^ was) & WUTF)
+        exti_edge(p, c, 20, is & WUTF);
+    if (!(is & RINGS) != !(was & RINGS))
+        exti_edge(p, c, 17, is & RINGS);
 }
 
 static bool exti_pending(const chip *c) {

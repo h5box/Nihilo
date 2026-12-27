@@ -1,0 +1,9 @@
+part,pad,name,kind
+Tle9251,1,TXD,input
+Tle9251,2,GND,ground
+Tle9251,3,VCC,power-in
+Tle9251,4,RXD,output
+Tle9251,5,VIO,power-in
+Tle9251,6,CANL,analog
+Tle9251,7,CANH,analog
+Tle9251,8,STB,input

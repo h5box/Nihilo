@@ -187,6 +187,111 @@ TEST(power_in_advance) {
     expect_fault("PWR_PUCRx");
 }
 
+/* RM 6.2.2, 6.4.2 and 6.4.6; the thresholds from DS table 19 of either chip, typical */
+#define PWR_CR2 0x40007004u
+#define SYSCFG_CFGR2 0x4001001cu
+#ifdef BIG
+#define PIN_PVD_IN PIN_PA10
+#else
+#define PIN_PVD_IN PIN_PB7
+#endif
+enum { PVDE = BIT(0), PVDO = BIT(11), PVDL = BIT(2), PVD_LINE = BIT(16), PVD = 1 };
+static bool too_low(void) {
+    return get(PWR_SR2) & PVDO;
+}
+TEST(supply_detector) {
+    static const double falls[] = {2.05, 2.20, 2.36, 2.52, 2.64, 2.81, 2.90};
+    static const double rises[] = {2.15, 2.31, 2.46, 2.61, 2.74, 2.91, 2.98};
+    rig_start();
+    set_bits(RCC_APB1ENR, BIT(28));
+    enable(PVD);
+    set_bits(EXTI_IMR1, PVD_LINE);
+    set(EXTI_RTSR1, PVD_LINE); /* PVDO rises when VDD falls */
+    for (uint32_t level = 0; level < 7; level++) {
+        bench_volts(b, PIN_VDD, 3.3);
+        set(PWR_CR2, level << 1 | PVDE);
+        CHECK(!too_low() && get(PWR_CR2) == (level << 1 | PVDE));
+        bench_volts(b, PIN_VDD, falls[level] + 0.005);
+        run_for(50 * NH_US);
+        CHECK(!too_low() && entered() == NO_HANDLER);
+        bench_volts(b, PIN_VDD, falls[level] - 0.005);
+        run_for(50 * NH_US);
+        CHECK(entered() == PVD && too_low());
+        set(EXTI_PR1, PVD_LINE);
+        leave();
+        bench_volts(b, PIN_VDD, rises[level] - 0.005);
+        CHECK(too_low());
+        bench_volts(b, PIN_VDD, rises[level] + 0.005);
+        CHECK(!too_low()); /* whoever asks is told at once */
+        run_for(50 * NH_US);
+        CHECK(entered() == NO_HANDLER);
+    }
+    /* The other edge, and off. */
+    set(EXTI_RTSR1, 0);
+    set(EXTI_FTSR1, PVD_LINE);
+    bench_volts(b, PIN_VDD, 2.5);
+    run_for(50 * NH_US);
+    CHECK(too_low() && entered() == NO_HANDLER);
+    bench_volts(b, PIN_VDD, 3.3);
+    run_for(50 * NH_US);
+    CHECK(entered() == PVD);
+    set(EXTI_PR1, PVD_LINE);
+    leave();
+    set(PWR_CR2, 0);
+    bench_volts(b, PIN_VDD, 2.0);
+    run_for(50 * NH_US);
+    CHECK(!too_low());
+    no_fault();
+    set(PWR_CR2, BIT(6)); /* PVME1 */
+    expect_fault("PVM");
+}
+/* PLS = 7: a pin against the internal reference, 1.212 V */
+TEST(detector_with_a_pin) {
+    rig_start();
+    set_bits(RCC_APB1ENR, BIT(28));
+    bench_volts(b, PIN_PVD_IN, 1.25);
+    set(PWR_CR2, 7 << 1 | PVDE);
+    CHECK(!too_low());
+    bench_volts(b, PIN_PVD_IN, 1.17);
+    CHECK(too_low());
+    bench_volts(b, PIN_PVD_IN, 1.25);
+    CHECK(!too_low());
+    no_fault();
+}
+/* RM 10.2.8 (PVDL), 29.3.18 and 29.6.5: no timer drives anything while the supply is too low, and the detector cannot
+ * be changed any more. */
+TEST(detector_stops_the_outputs) {
+    rig_start();
+    set_bits(RCC_APB1ENR, BIT(28));
+    set_bits(RCC_APB2ENR, BIT(0) | BIT(11));
+    set(TIM1 + 0x44, BIT(15) | BIT(12) | BIT(13)); /* MOE, BKE, BKP */
+    set(TIM1 + 0x60, 0);                           /* no pin trips it */
+    set(PWR_CR2, 6 << 1 | PVDE);
+    bench_volts(b, PIN_VDD, 2.8);
+    run_for(50 * NH_US);
+    CHECK(too_low() && get(TIM1 + 0x44) & BIT(15)); /* not connected */
+    bench_volts(b, PIN_VDD, 3.3);
+    CHECK(!too_low());
+    set(SYSCFG_CFGR2, PVDL);
+    run_for(50 * NH_US);
+    CHECK(get(TIM1 + 0x44) & BIT(15) && !(get(TIM1 + 0x10) & BIT(13)));
+    bench_volts(b, PIN_VDD, 2.8);
+    run_for(50 * NH_US);
+    CHECK(!(get(TIM1 + 0x44) & BIT(15)) && get(TIM1 + 0x10) == (BIT(13) | (get(TIM1 + 0x10) & 1)));
+    set_bits(TIM1 + 0x44, BIT(15)); /* while it lasts neither the flag goes nor MOE comes */
+    set(TIM1 + 0x10, 0);
+    CHECK(!(get(TIM1 + 0x44) & BIT(15)) && get(TIM1 + 0x10) & BIT(13));
+    bench_volts(b, PIN_VDD, 3.3);
+    run_for(50 * NH_US);
+    set(TIM1 + 0x10, 0);
+    set_bits(TIM1 + 0x44, BIT(15));
+    CHECK(get(TIM1 + 0x44) & BIT(15) && !(get(TIM1 + 0x10) & BIT(13)));
+    no_fault();
+    set(PWR_CR2, 0);
+    CHECK(get(PWR_CR2) == (6 << 1 | PVDE));
+    expect_fault("PVDL");
+}
+
 /* RM0440 7.4.3 reserves SW = 0, and ChibiOS writes it on every G4 before it switches the PLL on. */
 TEST(no_source_chosen) {
     rig_start();
@@ -276,6 +381,48 @@ TEST(crystal_that_nobody_watches) {
     crystal_breaks(false, true);
     expect_fault("nothing watches it");
     CHECK(entered() == NO_HANDLER);
+}
+
+/* RM 7.4.3, MCOSEL and MCOPRE, and DS table 13: PA8 */
+TEST(clock_at_a_pin) {
+    rig_start_with(8e6);
+    rig_fast();
+    set_bits(RCC_CR, BIT(16));
+    CHECK(wait_bits(RCC_CR, BIT(17), BIT(17), 5 * NH_MS));
+    set_bits(RCC_ + 0x98, 1); /* HSI48 */
+    set_bits(RCC_CSR, 1);
+    run_for(NH_MS);
+    CHECK(bench_pulses(b, PIN_PA8).hertz == 0);
+    pin_function(A, 8, 0);
+    CHECK(!bench_level(b, PIN_PA8));
+    static const double from[] = {0, 170e6, 0, 16e6, 8e6, 170e6, 32e3, 0, 48e6};
+    uint32_t cfgr = get(RCC_CFGR);
+    for (uint32_t source = 0; source < 9; source++) {
+        for (uint32_t by = 0; source != 2 && by < 5; by++) {
+            set(RCC_CFGR, cfgr | source << 24 | by << 28);
+            bench_train is = bench_pulses(b, PIN_PA8);
+            double hertz = from[source] / (1 << by);
+            if (hertz > 1e8) {
+                expect_fault("above 100 MHz");
+                hertz = 0;
+            }
+            CHECK_NEAR(is.hertz, hertz, 1e-6 * from[source]);
+            CHECK(!is.hertz || is.duty == 0.5);
+        }
+    }
+    /* It follows its source: SYSCLK goes back to HSI16, and the crystal goes off. */
+    set(RCC_CFGR, cfgr | 1 << 24 | 4u << 28);
+    CHECK_NEAR(bench_pulses(b, PIN_PA8).hertz, 170e6 / 16, 10);
+    set(RCC_CFGR, (get(RCC_CFGR) & ~3u) | HSI);
+    CHECK(wait_bits(RCC_CFGR, 3 << 2, HSI << 2, NH_US));
+    CHECK_NEAR(bench_pulses(b, PIN_PA8).hertz, 1e6, 1);
+    set(RCC_CFGR, HSI | 4 << 24);
+    CHECK_NEAR(bench_pulses(b, PIN_PA8).hertz, 8e6, 8);
+    clear_bits(RCC_CR, BIT(16));
+    CHECK(bench_pulses(b, PIN_PA8).hertz == 0);
+    no_fault();
+    set(RCC_CFGR, HSI | 2 << 24);
+    expect_fault("reserved");
 }
 
 TEST(clock_error) {
@@ -369,10 +516,14 @@ int main(void) {
     RUN(limits_of_the_pll);
     RUN(clocks_of_a_sleeping_core);
     RUN(power_in_advance);
+    RUN(supply_detector);
+    RUN(detector_with_a_pin);
+    RUN(detector_stops_the_outputs);
     RUN(no_source_chosen);
     RUN(crystals);
     RUN(watched_crystal);
     RUN(crystal_that_nobody_watches);
+    RUN(clock_at_a_pin);
     RUN(clock_error);
     RUN(resets);
     RUN(boot_pin);

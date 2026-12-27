@@ -1,0 +1,4 @@
+[device]
+name = "ihlp2525cz-test"
+version = "0.1.0"
+hardware = "main.nhl"

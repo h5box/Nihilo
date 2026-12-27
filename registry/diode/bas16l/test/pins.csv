@@ -1,0 +1,4 @@
+part,pad,name,kind
+Bas16l,1,A,passive
+Bas16l,2,NC,no-connect
+Bas16l,3,K,passive

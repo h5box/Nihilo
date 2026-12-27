@@ -1,0 +1,8 @@
+part,what,pin,low,high,page
+all,max,A,-,10mA,3
+all,max,VO,-,10mA,3
+all,volts,,-,6V,3
+all,watts,,-,-,-
+all,ambient,,-40C,125C,3
+all,junction,,-,-,-
+all,esd-hbm,,-,-,-

@@ -1,14 +1,14 @@
 # Reading datasheets
 
 This project keeps a library of electronic parts: what a part bears, how it behaves, what its case looks like. All of that stands in the
-datasheets of the makers. Here five readers copy the numbers of some 600 datasheets into forms. A program turns the forms into the library.
+datasheets of the makers. Here seven readers copy the numbers of some 1100 datasheets into forms. A program turns the forms into the library.
 
 A form is a directory with a few small tables: which document, which pad is what, which limits, which values, which case.
 [forms.md](forms.md) says for each family of parts which numbers it wants, from which column and at which condition. Every part is read by
 **two** readers, and a program compares the two number by number. What both have read alike is taken without another look. That is worth
 something only if the two do not know of each other: a mistake that was copied looks like agreement.
 
-You have a number from 1 to 5 (`N` below, `0N` in the name of your branch). Nothing else in this repository is your concern: nothing has to
+You have a number from 1 to 7 (`N` below, `0N` in the name of your branch). Nothing else in this repository is your concern: nothing has to
 be built or tested.
 
 ## Begin
@@ -125,25 +125,31 @@ the blocks: when nothing is left to read, fetch, merge and ask `next` again from
 
 ## Who reads which block
 
-Each block has 25 parts. In ten blocks everybody meets everybody once; then the same ten pairs come again.
+Each block has 25 parts. The first list ends with block 25: in ten blocks everybody of the readers 1 to 5 meets everybody once; then the same ten
+pairs come again. The second list, from block 26 on, belongs to the readers 6 and 7 alone: each of them reads all of it.
 
 | block | first | second | block | first | second | block | first | second |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 1 | 2 | 11 | 1 | 2 | 21 | 1 | 2 |
-| 2 | 3 | 4 | 12 | 3 | 4 | 22 | 3 | 4 |
-| 3 | 5 | 1 | 13 | 5 | 1 | 23 | 5 | 1 |
-| 4 | 2 | 3 | 14 | 2 | 3 | 24 | 2 | 3 |
-| 5 | 4 | 5 | 15 | 4 | 5 | 25 | 4 | 5 |
-| 6 | 1 | 3 | 16 | 1 | 3 | | | |
-| 7 | 2 | 4 | 17 | 2 | 4 | | | |
-| 8 | 3 | 5 | 18 | 3 | 5 | | | |
-| 9 | 4 | 1 | 19 | 4 | 1 | | | |
-| 10 | 5 | 2 | 20 | 5 | 2 | | | |
+| 1 | 1 | 2 | 16 | 1 | 3 | 31 | 6 | 7 |
+| 2 | 3 | 4 | 17 | 2 | 4 | 32 | 6 | 7 |
+| 3 | 5 | 1 | 18 | 3 | 5 | 33 | 6 | 7 |
+| 4 | 2 | 3 | 19 | 4 | 1 | 34 | 6 | 7 |
+| 5 | 4 | 5 | 20 | 5 | 2 | 35 | 6 | 7 |
+| 6 | 1 | 3 | 21 | 1 | 2 | 36 | 6 | 7 |
+| 7 | 2 | 4 | 22 | 3 | 4 | 37 | 6 | 7 |
+| 8 | 3 | 5 | 23 | 5 | 1 | 38 | 6 | 7 |
+| 9 | 4 | 1 | 24 | 2 | 3 | 39 | 6 | 7 |
+| 10 | 5 | 2 | 25 | 4 | 5 | 40 | 6 | 7 |
+| 11 | 1 | 2 | 26 | 6 | 7 | 41 | 6 | 7 |
+| 12 | 3 | 4 | 27 | 6 | 7 | 42 | 6 | 7 |
+| 13 | 5 | 1 | 28 | 6 | 7 | 43 | 6 | 7 |
+| 14 | 2 | 3 | 29 | 6 | 7 | 44 | 6 | 7 |
+| 15 | 4 | 5 | 30 | 6 | 7 | 45 | 6 | 7 |
 
 ## For those who collect
 
     git fetch origin '+refs/heads/reading/*:refs/remotes/origin/reading/*'
-    python3 plan/reading/facts.py compare origin/reading/01 origin/reading/02 origin/reading/03 origin/reading/04 origin/reading/05 --to DIR
+    python3 plan/reading/facts.py compare origin/reading/0{1..7} --to DIR
 
 writes `DIR/agreed/` (a `?` where the two differ), `DIR/differ.csv` (both values; who decides writes `A`, `B` or the right value under
 `decided`, and the next run takes it) and `DIR/again/`. `agreed/` and `again/` go to `plan/reading/` on the main line, as the program has
@@ -151,5 +157,10 @@ written them; nothing else of a reader's branch does. `facts.py score` holds a
 reader against packages that were read before.
 
 Between two runs with the same `DIR`, `python3 plan/reading/decide.py DIR` writes under `decided` what a rule of forms.md settles by itself (the same number under
-`1.8V` and under `1.65V..1.95V`, the legs of a shell under two names, `no` against `-`), and the few that the coordinator has looked up. On 26 December, at
-22:36 UTC, 107 of the 141 parts that two readers had finished were without a question. Each number that was looked up stands in decide.py with its page.
+`1.8V` and under `1.65V..1.95V`, the legs of a shell under two names, `no` against `-`), and the few that the coordinator has looked up. On 27 December, at
+20:30 UTC, 277 of the 584 parts that two readers had finished were without a question, and 139 had one to three open cells; they wait for the second look. Each number that was looked up stands in decide.py with its page.
+
+## Left out for now
+
+- CSD19538Q3A: every page of its present sheet, SLPS583B, is marked "TI Information - Selective Disclosure", though anyone can fetch it. No package
+  before there is an edition without that mark.

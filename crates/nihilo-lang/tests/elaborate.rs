@@ -1055,6 +1055,24 @@ fn an_unplaced_capacitor_is_offered() {
     assert!(d.part_by_path("mcu.c_vdd").is_none());
 }
 
+/// An amplifier with one supply has its lower pin on ground: a capacitor from there to ground would be one of a net to itself.
+#[test]
+fn a_supply_pin_on_ground_gets_no_capacitor() {
+    let package = "package \"1.0.0\"\nbrief \"t\"\npart Amp {\nclass logic\nbrief \"t\"\npin 1 VEE power-in operating -18V..0V\n\
+         pin 2 VCC power-in operating 3V..18V\nneed decoupling VCC 100nF within 5mm\nneed decoupling VEE 100nF within 5mm\n\
+         source { mpn \"A-1\"; cpl 0deg; maker \"t\"; lcsc \"C1\"; price 0.01USD; as-of \"2026-07-28\" }\n\
+         footprint \"d\" { dual 2 pitch 0.8mm span 1.4mm pad 0.5mm x 0.3mm }\n}\n";
+    let made = |vee: &str| {
+        let source =
+            device("V5 -- a.VCC\nnet VN -5V\na: Amp\nN -- a.VEE").replace("N -- a.VEE", vee).replace(HEAD, &format!("{HEAD}use a/amp\n"));
+        let c = run_with(&[("a/amp", package.into())], &source);
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        (d.part_by_path("a.c_vcc").is_some(), d.part_by_path("a.c_vee").is_some())
+    };
+    assert_eq!(made("GND -- a.VEE"), (true, false));
+    assert_eq!(made("VN -- a.VEE"), (true, true));
+}
+
 /// 10 nF are not on the line of the assembler, 100 nF are: where both are wanted, one kind is bought. With the real catalog.
 #[test]
 fn a_capacitor_is_like_the_others() {
@@ -1380,10 +1398,24 @@ fn heat_sinks_touch_the_board_and_not_each_other() {
         let wrong: Vec<String> = c.diags.0.iter().filter(|d| d.severity == Severity::Error).map(|d| d.message.clone()).collect();
         (wrong, c.design.map(|d| d.board.heatsinks))
     };
-    let (wrong, found) = sinks("heatsink bottom 20mm x 10mm at 10mm 15mm 4C/W through 0.5C/W with 8W");
-    let expected =
-        HeatSink { side: Face::Bottom, x_mm: 10.0, y_mm: 15.0, width_mm: 20.0, height_mm: 10.0, to_air: 4.0, through: 0.5, watts: 8.0 };
+    let (wrong, found) = sinks("heatsink bottom 20mm x 10mm at 10mm 15mm 4C/W through 0.5C/W with 8W weighs 100g of aluminium");
+    let expected = HeatSink {
+        side: Face::Bottom,
+        x_mm: 10.0,
+        y_mm: 15.0,
+        width_mm: 20.0,
+        height_mm: 10.0,
+        to_air: 4.0,
+        through: 0.5,
+        gap: None,
+        watts: 8.0,
+        stores: 89.7,
+    };
     assert_eq!((wrong, found), (vec![], Some(vec![expected])));
+    let gap = |text: &str| sinks(&format!("heatsink bottom 20mm x 10mm at 10mm 15mm 4C/W {text}")).1.map(|s| (s[0].through, s[0].gap));
+    let spacers = Some(Spacers { across_mm: 5.5, conductivity: 120.0 });
+    assert_eq!(gap("gap 3mm"), Some((0.0, Some(Gap { mm: 3.0, spacers: None }))));
+    assert_eq!(gap("gap 3mm on brass spacers 5.5mm with 7W"), Some((0.0, Some(Gap { mm: 3.0, spacers }))));
     let two = |side: &str, x: u32| {
         format!("heatsink bottom 10mm x 10mm at 10mm 15mm 4C/W through 1C/W; heatsink {side} 10mm x 10mm at {x}mm 15mm 4C/W through 1C/W")
     };
@@ -1395,6 +1427,10 @@ fn heat_sinks_touch_the_board_and_not_each_other() {
         ["the area of the heat sink at 9, 15 mm goes beyond the board"]
     );
     assert_eq!(sinks("heatsink top 20mm x 10mm at 10mm 15mm 4C/W").0, ["a heat sink says what lies between it and the board"]);
+    assert_eq!(
+        sinks("heatsink top 20mm x 10mm at 10mm 15mm 4C/W through 1C/W weighs 40g").0,
+        ["a heat sink that weighs something says what it is made of"]
+    );
 }
 
 #[test]

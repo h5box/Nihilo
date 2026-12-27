@@ -1,5 +1,7 @@
-/* Six joints with their motors on a bus, and `firmware/joint-group` as whoever commands them. */
+/* Six joints with their motors on a bus, and `firmware/joint-group` as whoever commands them; and the one time of two
+ * hubs. */
 #include "bench.h"
+#include "joint_beat.h"
 #include "joint_group.h"
 #include "joint_node.h"
 
@@ -429,6 +431,94 @@ static void configurations(void) {
     WRONG(c.member[5].inertia = NAN);
 }
 
+/* Two clocks of microseconds that run apart, each asked at its own moments, and a wire between them. */
+static struct {
+    joint_beat a, b;
+    double t, slow, bias; /* us; the second clock: slow * t + bias */
+    bool cut;
+    double beat_a, beat_b, worst; /* us between the beats of both */
+    double shortest, longest;     /* of the second one's periods */
+    uint64_t dice;
+} TWO;
+
+static double throw(void) {
+    TWO.dice = TWO.dice * 6364136223846793005u + 1442695040888963407u;
+    return (double)(TWO.dice >> 11) / 9007199254740992.0;
+}
+
+static void play(double us) {
+    static double next_a, next_b;
+    TWO.worst = TWO.longest = 0;
+    TWO.shortest = 1e9;
+    if (TWO.t == 0)
+        next_a = next_b = 0;
+    for (const double end = TWO.t + us; TWO.t < end;) {
+        TWO.t = fmin(next_a, next_b);
+        const uint32_t now_a = (uint32_t)(uint64_t)TWO.t, now_b = (uint32_t)(uint64_t)(TWO.slow * TWO.t + TWO.bias);
+        if (next_a <= next_b) {
+            if (joint_beat_due(&TWO.a, now_a, false))
+                TWO.beat_a = TWO.t;
+            next_a += 1 + 9 * throw();
+            continue;
+        }
+        if (joint_beat_due(&TWO.b, now_b, !TWO.cut && joint_beat_line(&TWO.a, now_a))) {
+            const double off = fmod(TWO.t - TWO.beat_a, 2000), period = TWO.t - TWO.beat_b;
+            TWO.worst = fmax(TWO.worst, fmin(off, 2000 - off));
+            TWO.shortest = fmin(TWO.shortest, period);
+            TWO.longest = fmax(TWO.longest, period);
+            TWO.beat_b = TWO.t;
+        }
+        next_b += 1 + 9 * throw();
+    }
+}
+
+static void one_time(void) {
+    for (int k = 0; k < 40; k++) {
+        TWO.dice = (uint64_t)k * 97 + 5;
+        TWO.t = TWO.beat_a = TWO.beat_b = 0;
+        TWO.cut = false;
+        /* Crystals are 50 millionths off at most; and the clocks pass through 0. */
+        TWO.slow = 1 + (k % 2 ? 1e-4 : -1e-4);
+        TWO.bias = k % 3 ? throw() * 1e6 : 4294967296.0 - 1e5;
+        joint_beat_init(&TWO.a, 2000, true);
+        joint_beat_init(&TWO.b, 2000, false);
+        IS("alone at first", TWO.b.alone, true);
+        play(400e3);
+        IS("in step after 0.4 s", TWO.b.alone, false);
+        play(600e3);
+        IS("in step", TWO.b.alone, false);
+        BETWEEN("the beats lie apart, us", TWO.worst, 0, 20);
+        BETWEEN("shortest period, us", TWO.shortest, 1980, 2000);
+        BETWEEN("longest, us", TWO.longest, 2000, 2020);
+        play(500);
+        IS("the same number", (uint8_t)(TWO.a.number - TWO.b.number) <= 1, true);
+
+        TWO.cut = true;
+        play(9e3);
+        IS("it is told", TWO.b.alone, true);
+        play(2e6);
+        BETWEEN("on its own, us", TWO.shortest, 1980, 2000);
+        BETWEEN("on its own, us", TWO.longest, 2000, 2020);
+        BETWEEN("away by what the clocks are, us", TWO.worst, 100, 300);
+        TWO.cut = false;
+        play(100e3);
+        IS("in step again", TWO.b.alone, false);
+        BETWEEN("no step on the way, us", TWO.shortest, 1960, 2000);
+        BETWEEN("no step on the way, us", TWO.longest, 2000, 2075);
+        play(600e3);
+        BETWEEN("the beats lie apart, us", TWO.worst, 0, 20);
+    }
+    /* A wire that is stuck, high or low, is no beat. */
+    for (int level = 0; level < 2; level++) {
+        joint_beat_init(&TWO.b, 2000, false);
+        int count = 0;
+        for (uint32_t now = 0; now < 100000; now += 7)
+            count += joint_beat_due(&TWO.b, now, level);
+        IS("alone", TWO.b.alone, true);
+        BETWEEN("beats all the same", count, 49, 51);
+    }
+}
+
 int main(int n, char **words) {
     static const struct {
         const char *name;
@@ -445,6 +535,7 @@ int main(int n, char **words) {
         {"comes-back", comes_back},
         {"with-servos", with_servos},
         {"configurations", configurations},
+        {"one-time", one_time},
     };
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++)
         if (n < 2 || strcmp(words[1], all[i].name) == 0) {

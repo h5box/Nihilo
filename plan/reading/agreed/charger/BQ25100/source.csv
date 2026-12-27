@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"bq2510x 250-mA Single Cell Li-Ion Battery Chargers, 1-mA Termination, 75-nA Battery Leakage",-,-,-,-,1
+all,document,SLUSBV8C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,NOVEMBER 2014,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/bq25100.pdf,-,-,-,-,-
+all,sha256,085f9e461632bcbaf70cc94a6863728e6797f63877c9c939961e450dce9edba7,-,-,-,-,-
+all,pages,34,-,-,-,-,-
+all,number,BQ25100YFPR,DSBGA-6,0C..125C,reel 3000,-,27
+all,number,BQ25100YFPT,DSBGA-6,0C..125C,reel 250,-,27
+all,number,BQ25100AYFPR,DSBGA-6,-40C..85C,reel 3000,charge_voltage=4.3V;TS disables above 45C,27
+all,number,BQ25100AYFPT,DSBGA-6,-40C..85C,reel 250,charge_voltage=4.3V;TS disables above 45C,27
+all,number,BQ25100HYFPR,DSBGA-6,0C..125C,reel 3000,charge_voltage=4.35V,27
+all,number,BQ25100HYFPT,DSBGA-6,0C..125C,reel 250,charge_voltage=4.35V,27
+all,number,BQ25101HYFPR,DSBGA-6,0C..125C,reel 3000,charge_voltage=4.35V;nCHG pin instead of PRE-TERM,27
+all,number,BQ25101HYFPT,DSBGA-6,0C..125C,reel 250,charge_voltage=4.35V;nCHG pin instead of PRE-TERM,27
+all,number,BQ25101YFPR,DSBGA-6,0C..125C,reel 3000,-;nCHG pin instead of PRE-TERM,27
+all,number,BQ25101YFPT,DSBGA-6,0C..125C,reel 250,-;nCHG pin instead of PRE-TERM,27

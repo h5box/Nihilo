@@ -32,9 +32,8 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
    [examples/arm6/README.md, "What is not modelled"]
 6. **A rod to the elbow.** Of the 2.9 Nm that hold the arm stretched out 2.1 are the link with the elbow's drive. With that drive at the shoulder the same motors
    hold about 0.5 kg for long, not 0.03: by hand. It takes a closed chain of links. [`nihilo -C examples/arm6 motion`; docs/LIMITS.md, "What a source cannot say"]
-7. **A whole run of `examples/arm-driver` with its second way to switch off.** The second transistor, with a contact and a driver of its own, is there since 27 December, and the faults
-   around the stop leave no servo on. `nihilo fab` stopped on 27 December at 71 °C beside the button, where 70 are allowed: what empties the
-   servos' supply works only after a stop since then. It has to run to its end anew, with every fault. [docs/STATUS.md]
+7. **What the whole run of `examples/arm-driver` left open.** It went to its end on 27 December: 28 scenarios, 75 promises, 572 attacks. Four more attacks are judged by no
+   scenario, two faults of its microcontroller's clock were not played, and the test of the finished board finds 56 % of the mistakes. [docs/STATUS.md]
 
 ## 3. From an arm to something that walks
 
@@ -43,8 +42,8 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
    played. Let go while it stands it falls on its bill, so its program lies down first; how stiff the gear of its servo is, which says how hard that is for the teeth, somebody has to measure. After it come a servo of 20 g instead of one of 55 g, sensors of distance and a camera's socket, and a gait that was
    learned with these legs. [examples/duck/README.md]
 2. **Speed.** A second of the arm takes some 130 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
-   of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo fit` finds a joint without circuit and firmware
-   (`nh_reduced`), and no machine can be played with such joints yet. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
+   of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo watch` moves a machine with joints of a few numbers
+   (`nh_reduced`), only to be looked at; the worst second of a joint goes back into a full run of it alone with `--judge`. The servos have no such run yet. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
 3. **More joints.** `joint-group` takes eight, and one bus reaches eight 700 times a second at 80 % load. A humanoid needs several buses that keep one time.
    [registry/firmware/joint-group/joint_group.h; docs/JOINT.md]
 4. **The machine as a whole**: `safety`, cost, the current of its supply, tolerances, shorts between wires, a joint that somebody throws. [docs/LIMITS.md, "Machines"]
@@ -65,10 +64,9 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 1. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"] A joint with an AT32M416, once the chip is there (item 9 of
    the week): the firmware of `examples/joint24` takes 16.6 KiB of RAM without its stack, 11 of them the code of the current loop, and that chip has 16; from its flash,
    five wait states at 180 MHz, nobody has run the loop.
-2. moteus c1, a motor controller of others, as a measure for the placer: complete with our places after 981 s, with one seed. [OLD/repro/moteus-c1/README.md]
-3. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
+2. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
    repaired. One is being written since 26 December. [OLD/exam.md]
-4. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
+3. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
    of one's own blocks nothing when it is warm. 108, 151 and 178 nobody has looked at again.
 
 ## 6. From things that work to things that are sold
@@ -90,11 +88,17 @@ back as a small model of a few numbers, which the simulator plays. What two chip
 4. **Belts, rods and play.** A belt is a mere ratio, a closed chain of links cannot be written, and the play of a gear stands in no number of `sim`. See 2.5 and 2.6.
 5. **A finished board as one part of something larger**: its firmware as it is, its circuit reduced to what its plugs, its firmware and people notice, made and compared with
    the full run by the program itself, and opened only where it leaves what it was tried for. How, by whom, and when it is right: [small.md](small.md).
-6. **Heat in solids**: heat sinks, cases, the tip of an iron. Today only copper and laminate store any.
+6. **Heat in solids**: the tip of an iron, and what else is hot beside the board. Of the parts on a board only those store heat whose package says what they weigh:
+   the TO-252 of `transistor/mosfet`, `power/l78m05` and `power/lm317` should (0.33 g, "TO252 (DPAK) Package Information" of Diodes Inc.) when these packages
+   change the next time, for it touches the locks of some forty projects; so should large coils and capacitors, where a document says it.
 7. **Noise** of amplifiers and references, as one pass over the same circuit beside its run in time.
 8. **Talk.** USB Power Delivery above 20 V, a way from `world/wlan` to a real network, sleep of the ESP32-C3 deeper than Light-sleep.
 9. **Whoever puts it together**, as a package that says what it can: the shape of its jaws, what it lifts, where it reaches, how exact it is. A hand, one arm and two arms
    are the same question then. M009 looks at the way of a part and M010 at the key of a screw; nobody looks at the hand that holds the part. First what
    helps everybody: parts that come from above, with chamfers, one kind of screw, two faces to hold them by.
+10. **Something to start from.** `nihilo init` has five starts: blank, battery, wifi, sentinel, lever. An arm, a gripper and something that walks are missing: each
+   as small as it can be and still pass `check` and `sim`, made of the joints and boards in `examples`, so that an agent changes what is there and begins with no empty
+   file. What a library of components is to whoever writes a page the circuits in `registry/block` are here; ten of the 21 are drafts, for no device with them has been
+   through a whole `fab`. With [`nihilo dev`](view.md) beside both, writing hardware is close to writing a page.
 
 Three devices would measure most of it: a sign of electronic paper that lives half a year on its battery, a soldering iron at a USB-C charger, and a 3D printer.

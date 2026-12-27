@@ -1,0 +1,15 @@
+# Texas Instruments, SBOS833R, revision R, NOVEMBER 2021
+part,what,pin,low,high,page
+Tlv9001,absolute,OUT1,,,-
+Tlv9001,operating,VEE,-2.75V,0V,14
+Tlv9001,absolute,IN1P,,,-
+Tlv9001,over-supply,IN1P,,0.5V,14
+Tlv9001,absolute,IN1N,,,-
+Tlv9001,over-supply,IN1N,,0.5V,14
+Tlv9001,absolute,VCC,,7V,14
+Tlv9001,operating,VCC,900mV,5.5V,14
+Tlv9001,theta-ja,,,232.9C/W,15
+Tlv9001,junction,,,150C,14
+Tlv9001,ambient,,-40C,125C,14
+Tlv9001,esd-hbm,,,2000V,14
+Tlv9001,watts,,,,-

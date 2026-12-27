@@ -1,0 +1,10 @@
+part,item,least,typical,most,condition,page
+BLM31PG121SN1L,impedance,-,120ohm,-,-,1
+BLM31PG121SN1L,tolerance,-25%,-,25%,-,1
+all,impedance_ghz,-,-,-,-,-
+BLM31PG121SN1L,resistance,-,-,0.02ohm,-,1
+BLM31PG121SN1L,amps_hot,-,2000mA,-,ta=125C,1
+BLM31PG500SN1L,impedance,35ohm,-,-,-,1
+BLM31PG500SN1L,tolerance,-,-,-,-,-
+BLM31PG500SN1L,resistance,-,-,0.015ohm,-,1
+BLM31PG500SN1L,amps_hot,-,2300mA,-,ta=125C,1

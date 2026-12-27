@@ -20,6 +20,7 @@ typedef struct timer {
     uint8_t raw, input;           /* inputs before and after their filters */
     uint8_t captured[4], divided; /* edges since the last that counted */
     uint8_t breaking;             /* the break input that is active, 1 or 2 */
+    bool by_system;               /* the first one, by system_break() */
     bool clocked, down, trigger, told_cen;
     /* Outputs that are told as pulse trains, see trains_follow(): bit i for channel i, bit 4 + i for its
      * complement. In cycles, how long each is high, and the period; when it began, in fs of a cycle. */

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,C&K,-,-,-,-,1
+all,title,PTS645 Series 6 mm Tactile Switches,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,CM.10/23/24,-,-,-,-,1
+all,date,10/23/24,-,-,-,-,1
+all,address,https://docs.rs-online.com/cb61/A700000015768483.pdf,-,-,-,-,-
+all,sha256,1d37c7d99fa414335fddf0bea26fc3836e3717c94f1103263791a97d6ec2143e,-,-,-,-,-
+all,pages,8,-,-,-,-,-
+all,number,PTS645SM43SMTR92_LFS,SMT-G-4.3,-40C..85C,reel 1000,-,8

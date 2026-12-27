@@ -1,0 +1,20 @@
+part,item,least,typical,most,condition,page
+all,chemistry,-,li-ion,-,-,1
+all,nominal_voltage,-,3.6V,-,-,1
+all,capacity,4000mAh,4200mAh,-,rate=-,1
+all,charge_voltage,-,4.2V,-,-,1
+all,charge_current,-,4.2A,-,-,1
+all,cutoff_voltage,-,2.5V,-,-,1
+all,ac_ohms,-,10mohm,-,-,1
+all,dc_ohms,-,16mohm,-,-,1
+all,discharge_curve,-,4.17V,-,used=0% rate=0.84A,1
+all,discharge_curve,-,4.00V,-,used=20% rate=0.84A,1
+all,discharge_curve,-,3.80V,-,used=40% rate=0.84A,1
+all,discharge_curve,-,3.62V,-,used=60% rate=0.84A,1
+all,discharge_curve,-,3.43V,-,used=80% rate=0.84A,1
+all,discharge_curve,-,2.50V,-,used=100% rate=0.84A,1
+all,charge_ambient,0C,-,45C,-,1
+all,cycles,-,-,-,-,-
+all,mass,-,-,70g,-,1
+all,protection,-,no,-,-,1
+all,plug,-,-,-,-,-

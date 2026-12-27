@@ -239,6 +239,10 @@ fn part(s: &mut String, p: &PartInfo) {
     for a in &d.accessories {
         let _ = writeln!(s, "  bought along: {} x {}, {}", a.count, a.brief, product(&a.source));
     }
+    for m in &d.mates {
+        let of = if m.each { "each wire of a cable" } else { "the end of a cable" };
+        let _ = writeln!(s, "  for {of}: {}, {}", m.brief, product(&m.source));
+    }
 }
 
 /// What a part number costs beside its pieces, with a small device more than those.

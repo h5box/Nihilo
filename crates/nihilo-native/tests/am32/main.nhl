@@ -1,0 +1,115 @@
+// A small speed controller around an STM32G431: the pins are those that AM32 uses on its reference board.
+use mcu/stm32
+use passive
+use diode/b5819w
+use gate-driver/half-bridge
+use transistor/mosfet
+use motor/brushless
+use world/bench-supply
+use esc-bench
+device Esc {
+    net V3V3 3.3V
+    net V12 12V
+    net GND ground
+    net NEUTRAL
+    net SIGNAL
+    mcu: Stm32g431cb
+    mcu.VBAT -- V3V3
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSSA -- GND
+    mcu.PA1 -- NEUTRAL
+    mcu.PA3 -- NEUTRAL
+    mcu.PA2 -- SIGNAL
+    gate: Eg2134
+    gate.VCC -- V12
+    gate.GND -- GND
+    V12 -- c1: Cap(1uF, volts: 25V) -- GND
+    V12 -- c2: Cap(10uF, volts: 50V) -- GND
+
+    net A
+    mcu.PA10 -- gate.HIN1
+    mcu.PF0 -- gate.LIN1
+    V12 -- da: B5819w -- gate.VB1
+    gate.VB1 -- cba: Cap(100nF, volts: 25V) -- gate.VS1
+    gate.VS1 -- A
+    ha: Bsc014n06ns
+    ha.D -- V12
+    ha.G -- rha: Res(22ohm) -- gate.HO1
+    ha.S -- A
+    la: Bsc014n06ns
+    la.D -- A
+    la.G -- rla: Res(22ohm) -- gate.LO1
+    la.S -- GND
+    A -- upa: Res(10k) -- mcu.PA5 -- downa: Res(2.2k) -- GND
+    mcu.PA5 -- mida: Res(10k) -- NEUTRAL
+
+    net B
+    mcu.PA9 -- gate.HIN2
+    mcu.PB0 -- gate.LIN2
+    V12 -- db: B5819w -- gate.VB2
+    gate.VB2 -- cbb: Cap(100nF, volts: 25V) -- gate.VS2
+    gate.VS2 -- B
+    hb: Bsc014n06ns
+    hb.D -- V12
+    hb.G -- rhb: Res(22ohm) -- gate.HO2
+    hb.S -- B
+    lb: Bsc014n06ns
+    lb.D -- B
+    lb.G -- rlb: Res(22ohm) -- gate.LO2
+    lb.S -- GND
+    B -- upb: Res(10k) -- mcu.PA4 -- downb: Res(2.2k) -- GND
+    mcu.PA4 -- midb: Res(10k) -- NEUTRAL
+
+    net C
+    mcu.PA8 -- gate.HIN3
+    mcu.PA7 -- gate.LIN3
+    V12 -- dc: B5819w -- gate.VB3
+    gate.VB3 -- cbc: Cap(100nF, volts: 25V) -- gate.VS3
+    gate.VS3 -- C
+    hc: Bsc014n06ns
+    hc.D -- V12
+    hc.G -- rhc: Res(22ohm) -- gate.HO3
+    hc.S -- C
+    lc: Bsc014n06ns
+    lc.D -- C
+    lc.G -- rlc: Res(22ohm) -- gate.LO3
+    lc.S -- GND
+    C -- upc: Res(10k) -- mcu.PA0 -- downc: Res(2.2k) -- GND
+    mcu.PA0 -- midc: Res(10k) -- NEUTRAL
+
+    m: Mj5208
+    m.U -- B
+    m.V -- A
+    m.W -- C
+    harness {
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+        power: BenchSupply
+        power.P -- V12
+        power.N -- GND
+        stick: Receiver
+        stick.S -- SIGNAL
+        stick.GND -- GND
+        laps: Laps
+        laps.SHAFT -- m.SHAFT
+        laps.GND -- GND
+    }
+}
+scenario turns for 2.71s {
+    at 0s set logic.volts 3.3V
+    at 0s set power.volts 12V
+    // It plays its three tones first, and then waits until it has seen the stick at its lowest for a while.
+    at 0.1s set stick.micros 1000
+    at 2s set stick.micros 1300
+    // It hunts: 5 % up and down again, about twenty times a second.
+    at 2.5s set laps.look 1
+    at 2.7s set laps.look 2
+}

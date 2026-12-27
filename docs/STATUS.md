@@ -38,7 +38,7 @@ finished, and pass on what concerns yours.
 - **Other chips.** Ten controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, AT32M412, AT32M416, and one
   of the two cores of the RP2040 and the RP2354A. There is no FPGA, and no radio but a module that brings its firmware along. A computer with Linux, as on `examples/brain`, is replaced by
   something that writes registers.
-- **Some kinds of parts.** The registry has 497 packages. It has no laser that measures a distance, no reader for NFC, no codec,
+- **Some kinds of parts.** The registry has 520 packages. It has no laser that measures a distance, no reader for NFC, no codec,
   no cellular module and no bare radio chip for WLAN or Bluetooth. `nihilo parts` finds what there is. A part of
   your own goes into the project, see [PACKAGES.md](PACKAGES.md).
 - **Other boards** than flat, stiff ones with two, four or six layers and holes that go all the way through.
@@ -117,12 +117,12 @@ the discs: write `differs` at a stimulus if every promise is to hold at both end
 
 24 packages, drawn by lot, were read against their datasheets once more. All had the right pins and pads. Several did not ask for a part that the
 datasheet demands, or forgave what the chip does not. Their own scenarios noticed 21 of 106 small changes made to them on purpose, so a green test of
-a package says little about its numbers. Of some 385 of the 497 packages the pins and limits were read a second time.
-101 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
+a package says little about its numbers. Of some 408 of the 520 packages the pins and limits were read a second time.
+120 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
 where the two differed the document was looked up (`plan/reading`). Nobody has held their curves against a real part.
-165 parts of the registry have a symbol in the library of KiCad 7, 44 of them written from tables: no pin of ours stands at another pad there, only the
+173 parts of the registry have a symbol in the library of KiCad 7, 47 of them written from tables: no pin of ours stands at another pad there, only the
 count differs for the IPT015N10N5, all of whose source pads are number 2 in KiCad.
-132 of these symbols name a footprint: the pads of 120 lie on it, ten others count the tab or joined pads in another way, and two name another
+140 of these symbols name a footprint: the pads of 127 lie on it, eleven others count the tab or joined pads in another way, and two name another
 case than the maker's (TPD2E2U06, TMC2208). `plan/tools/kicad_parts.py` compares them.
 
 `nihilo add` put each of 539 types of parts once into an empty project with 5 V and 3.3 V. None broke the source or the program. 69 came out clean,
@@ -148,6 +148,15 @@ It runs unchanged, as its makers released it:
   inductance. ODrive measures the inductance right and the resistance a quarter too high, mostly because of its dead time. The KRC actuator finds its
   zero and pushes with the torque that it is told. The simulation names eleven things that the firmware of moteus does and the manuals forbid or leave
   open.
+- AM32 2.22, a firmware for the speed controllers of model aircraft, built from its unchanged sources for an STM32G431, turns the mj5208 by its
+  back-EMF alone: 1.3 ms from a receiver give the speed that the duty, the constant and the drag of the motor say, within 3 % on
+  average; around that it hunts by 5 %, twenty times a second, and whether it does so on a real board is not known. Its boot loader is not there, and
+  only this one start, without a load, is compared. It runs at 160 MHz without the boost mode that the manual asks for: the simulation says so.
+- VESC, an open firmware for motor controllers, built from its unchanged sources for its hardware 4.10 with an STM32F405, starts, checks itself,
+  answers on its serial port and measures the motor on a board drawn after its list of pins: 55.7 mohm at 24 V and 53.8 at 12 V. What grows with
+  the supply is the dead time; without it 51.9 remain, where winding, transistor and shunt make 51.7. Of the inductance it tells nine tenths of
+  what it finds, 20.1 of 22.3 uH; the motor has 20. Whether it turns the motor was not tried. The simulation names four kinds of slips in it,
+  among them a result that is written to address 0.
 - Artery's library for the AT32M412, with its own setup of the clocks and its application library for I2C. Artery's program for its low-voltage
   motor board calibrates three amplifiers and turns the motor it is set for, by its Hall sensors: 995 rpm of the 1000 it is told. With a load on the
   shaft it knows its speed to 2 % and the current that makes the torque to 10 %.
@@ -174,7 +183,7 @@ closed case 35.6 K above the room where 30 K were measured. [PHYSICS.md](PHYSICS
 - On 12 boards with half bridges for 3 to 10 A no copper got more than 30 K warmer than the board. Of 16 with two bridges and 15 A two did, with 31
   and 38 K, and on six an area came too close to another (F010).
 - The motor controller moteus c1 of mjbots (119 parts on 38 mm x 38 mm, four layers) was read back from its factory files and laid out again: complete
-  with its maker's places, and complete with ours after 981 s with one seed.
+  with its maker's places, and with ours with each of four seeds, after 514 to 1025 s on four cores.
 - `decompile` found every net of four boards of mjbots and of 13 samples of KiCad. Of 50 other collections of factory files 23 came back as projects
   that compile, and 27 were refused with a reason; nobody has held those 23 against their boards.
 
@@ -185,12 +194,12 @@ None of them was built. `nihilo fab` ends with a package for the factory for `se
 do no harm, 27 no instrument shows, and 15 pass.
 
 - `examples/arm-driver`, a board for the servos of an SO-101 arm: the unmodified LeRobot moves the simulated arm through its USB port, within
-  0.2 degrees of MuJoCo's bodies on the same servo. It cannot tell whether the program on the computer has crashed or is silent. `fab` refuses its
-  package so far: the first whole run ended on 26 December, and 2 of its 512 attacks broke a promise that was narrower than the tolerance of
-  the supply. Its stop had one channel then, and 16 faults of single parts left the servos on. It has two since: each contact of the button opens
-  a transistor of its own through a driver of its own. Of 156 faults of the parts around the stop, each put
-  in just before the button is pressed, 6 still broke the promise of less than 4 V after 0.2 s; they are repaired and were played again. The other
-  parts, moments and pairs of faults have not been played on it yet, and no whole run has ended. When the supply comes back, also from cold, the
+  0.2 degrees of MuJoCo's bodies on the same servo. It cannot tell whether the program on the computer has crashed or is silent. The whole
+  of `fab` ended on 27 December for the first time, and its package is there: 28 scenarios pass, 572 of 576 attacks do no harm, and 4 nobody could
+  judge, for they change what no scenario looks at. Its stop has two channels: each contact of the button opens a transistor of its own through a
+  driver of its own. With every part broken once, 596 ways, none keeps the servos on; 115 are noticed, 326 are harmless, 153 no story shows, and 2,
+  a clock of the controller that is too fast or too slow, were left out. The production test finds 56 % of 774 mistakes of an assembly line. KiCad
+  finds nothing against the board. Nobody who had no part in it has judged this version. When the supply comes back, also from cold, the
   board takes 6.6 A for a short circuit and stays off until somebody presses the button; it starts into 6 A.
 - `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 277 attacks 240
   leave it as it was, after 34 it works again, 3 nobody could judge, and none does damage. Its motor turned from outside at 120 turns a second
@@ -200,7 +209,9 @@ do no harm, 27 no instrument shows, and 15 pass.
   their chips with 1.9 to 2.3 V where 2.31 V are asked for; it is repaired too. The last run refused it for the heat of its
   relays: `falls` plays 0.7 s of an arm that comes down against them, and `fab` took that for heat that goes on. Its source now says how seldom
   that happens, and what the relays bear is held against the air around them; no whole run has ended since. A supply that
-  ripples at 10 kHz for good, by 2.4 V, would overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its test of finished boards lets
+  ripples at 10 kHz for good, by 2.4 V, would overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its plugs, made for 85 °C, get to 78 °C on
+  the bare board, and beyond 85 °C behind a motor that nothing but itself cools; the board below a relay gets to 114 °C, and no document says whether that may be
+  ([its README](../examples/joint24/README.md)). Its test of finished boards lets
   good ones pass and finds 56 % of 888 mistakes in the assembly. It never moves the motor and never opens the stop, for nobody at the jig can set the
   slide switch or push in a live plug: a board that lacks a part of the stop passes. Try the motor, the bus and the stop of every board by hand. At
   five places copper with 31 to 42 V lies 0.20 to 0.25 mm from other copper, under solder mask, where `fab` wants 0.3 mm.
@@ -208,9 +219,18 @@ do no harm, 27 no instrument shows, and 15 pass.
   whether the stop still works when the driver, the chip, the transceiver, the encoder or a transistor is broken.
 - `examples/arm6`, an arm of six joints with a hub: on its way each joint is within 0.31 degrees of MuJoCo. Its masses, friction and gears are estimates in part.
   Minutes of work and their heat were not simulated, and no whole `fab` of the hub has ended.
+- `examples/arm6/hub`, the board between a computer and the six joints of the arm: 14 of 477 attacks still fail, a wire of the servos' plug on the wrong contact and sparks at the USB plug. Its
+  README has the amperes and what the sheets allow. Not to be ordered yet.
 - `examples/brain`, a carrier for a Raspberry Pi CM5: none of 355 attacks damages a part, after 81 it works again, and 30 nobody could judge, for no
   scenario looks at what its inertial sensor says. With every part broken once, 644 ways, one defeats the stop: the two pins of its socket joined
   keep the line at 3 V, whatever the button does; four came to no verdict. No whole `fab` has ended yet, so there are no files for the factory.
+- `nihilo watch` moves `examples/arm6` along `move` some 200 times as fast as the clock on one core, and its hand is 1.3 mm at most from where the run in full had it. `examples/skeleton`, a
+  made-up body of 32 joints on two feet, goes down on its knees, gets up and waves 4 to 6 times as fast as the clock. Both only to be looked at.
+- `nihilo watch PLAN --judge JOINT` gives the hardest second of a joint to `examples/joint24` alone, in full, in some 40 s and as much again for compiling. In `move` the shoulder of `examples/arm6` passes, 0.13°
+  at most from where it was watched, and the elbow, 0.17°. With the arm laid flat and 5 kg at its forearm the shoulder fails in both.
+  `examples/skeleton` goes through its ten seconds and its hardest pressed joint of 32, an ankle, is judged, in 55 s altogether on four cores.
+- The page of `nihilo watch` keeps pace with the clock for both examples: its machine runs some 60 times as fast for the arm and 6 times for the body of 32 joints, on a busy server without a screen. It is within
+  1e-6 rad of the one that `nihilo watch` itself computes. Nobody has measured it on a phone.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing
   real stands beside it.
 - `examples/duck`, a walking duck: fourteen servos in the printed frame of a public robot, in 49 printed shells and with a main board of its own. Its parts get to their places and

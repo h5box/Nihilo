@@ -36,6 +36,7 @@ enum { AHB1, AHB2, AHB3, APB1 = 4, APB2, FREE, BUSES };
 #define TIMED_LIST(W) \
     W(START, start_due, 0) W(RELEASE, release_due, 0) W(HSI, oscillator_due, 0) W(HSE, oscillator_due, 1) \
     W(PLL, oscillator_due, 2) W(LSI, oscillator_due, 3) W(LSE, oscillator_due, 4) W(RTC, rtc_due, 0) W(VOLTAGE, voltage_due, 0) \
+    W(PVD, detector_due, 0) \
     W(RESET, reset_due, 0) \
     W(USART1_TX, usart_send_due, 0) W(USART2_TX, usart_send_due, 1) W(USART3_TX, usart_send_due, 2) \
     W(UART4_TX, usart_send_due, 3) W(UART5_TX, usart_send_due, 4) W(USART6_TX, usart_send_due, 5) \
@@ -44,7 +45,8 @@ enum { AHB1, AHB2, AHB3, APB1 = 4, APB2, FREE, BUSES };
     W(CAN1, can_due, 0) W(CAN2, can_due, 1) W(DAC1, dac_due, 0) W(DAC2, dac_due, 1) \
     W(FLASH, flash_due, 0) W(IWDG, iwdg_due, 0) W(IWDG_UPDATE, iwdg_updated, 0) \
     W(USB_RESET, usb_reset_due, 0) W(USB_QUIET, usb_quiet_due, 0) \
-    W(CRYSTAL, crystal_due, 0) W(FUNCTIONS, functions_due, 0)
+    W(CRYSTAL, crystal_due, 0) W(FUNCTIONS, functions_due, 0) \
+    W(RNG, rng_due, 0)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST(WAIT_NUMBER) WAITS };
@@ -293,6 +295,7 @@ struct chip {
     double amps;
     bool dac_shown[DAC_CHANNELS]; /* the pad is connected to its source, which a reset does not undo itself */
     uint32_t debug[3];            /* DBGMCU_CR, _APB1_FZ, _APB2_FZ */
+    uint32_t random;              /* the last number of RNG */
 
     /* Everything from here on returns to its initial value on a reset. */
     uint64_t due[WAITS];
@@ -306,7 +309,19 @@ struct chip {
     struct {
         uint32_t cr;
         bool scale2, changing; /* what the regulator gives; VOSRDY = 0 */
+        bool low;              /* PVDO */
     } pwr;
+    struct {
+        uint32_t sum;
+        uint8_t kept; /* CRC_IDR */
+    } crc;
+    struct {
+        uint32_t cr, number;
+        uint64_t period; /* of its clock, 0 while it does not work */
+        bool ready;      /* DRDY */
+        bool slow, late; /* CECS, CEIS */
+        bool calls;      /* its interrupt */
+    } rng;
     bool stopped;        /* in the Stop mode */
     uint64_t stopped_at; /* what RTC had counted then */
     struct {
@@ -345,6 +360,10 @@ struct chip {
     } dma;
     adc adc[ADCS];
     uint32_t adc_ccr;
+    /* The common data register: which converters have a result in it that nobody has read, one bit each, the one
+     * that is read next, and that its requests for DMA are over. */
+    uint8_t adc_unread, adc_turn;
+    bool adc_frozen;
     dac dac;
     uint32_t shares[IRQS]; /* who asks for an interrupt that several have */
 };

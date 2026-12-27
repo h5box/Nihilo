@@ -14,7 +14,7 @@ use crate::crew::Clock;
 use crate::kept::{self, Kept};
 use crate::redteam::bench::Bench;
 use crate::redteam::device::Surface;
-use image::{Prepared, deal};
+use image::{Prepared, apart, deal, is_slow};
 use list::{Case, Fault};
 use moments::{Moment, moments};
 use nihilo_ir::*;
@@ -32,6 +32,9 @@ const LINKS: usize = 3;
 const CHAIN_RUNS: usize = 32;
 /// Second faults that are tried with one of which nobody was told.
 const PARTNERS: usize = 16;
+/// Beside ten times the pace of the device by itself, in the unit of [`Session::pace`](nihilo_native::Session::pace).
+const ALONE: f64 = 3e11;
+const BESIDE: f64 = 2e10;
 /// The last round: before it one moment each, the other moments, second faults; then what cannot
 /// happen here.
 pub const ROUNDS: usize = 4;
@@ -41,11 +44,14 @@ pub struct FaultsOptions {
     /// By their places in the list of cases; all when empty.
     pub only: BTreeSet<usize>,
     pub rounds: usize,
+    /// How much work the sound device may take at once with the switches of faults by themselves, and of those that come after or beside
+    /// another one: some twenty minutes of a processor, and a minute or two.
+    pub work: [f64; 2],
 }
 
 impl Default for FaultsOptions {
     fn default() -> Self {
-        FaultsOptions { only: BTreeSet::new(), rounds: ROUNDS }
+        FaultsOptions { only: BTreeSet::new(), rounds: ROUNDS, work: [ALONE, BESIDE] }
     }
 }
 
@@ -68,6 +74,9 @@ struct Crew<'a> {
     moments: Vec<Moment>,
     /// The highest voltage of every net in all stories.
     highest: Vec<f64>,
+    /// How much work a second of the sound device is where it is busiest.
+    pace: f64,
+    work: [f64; 2],
     cancel: &'a std::sync::atomic::AtomicBool,
     store: &'a Kept,
     /// Hash of everything that a run follows from, up to which one it is.
@@ -91,6 +100,18 @@ struct Known {
     later: Option<told::Told>,
     /// The second fault with which it is dangerous, and what was seen then.
     second: Option<(String, Seen)>,
+    /// Faults after it or beside it whose circuit is too slow to be played.
+    slow: BTreeSet<String>,
+    count: usize,
+    simulated: f64,
+}
+
+/// What comes of the second faults of a case.
+#[derive(Default, serde::Serialize, serde::Deserialize)]
+struct Seconds {
+    later: Option<told::Told>,
+    second: Option<(String, Seen)>,
+    slow: BTreeSet<String>,
     count: usize,
     simulated: f64,
 }
@@ -164,6 +185,8 @@ pub fn faults(p: &Project, d: &Design, o: &FaultsOptions, store: &Kept, w: &mut 
         stories: &stories,
         moments: Vec::new(),
         highest: vec![0.0; d.nets.len()],
+        pace: 0.0,
+        work: o.work,
         cancel: w.cancel,
         store,
         base,
@@ -210,7 +233,7 @@ impl<'a> Crew<'a> {
         let runs = w.each(
             stories,
             |story| {
-                let (sound, _) = this.player.sound(&bench, story, &[])?;
+                let (sound, _) = this.player.sound(&bench, story, &[], None)?;
                 Ok::<_, Diag>((sound, moments::waves(&bench, story, &outputs, surface)?))
             },
             |_, _| None,
@@ -237,7 +260,7 @@ impl<'a> Crew<'a> {
             highest.iter_mut().zip(nets).for_each(|(h, v): (&mut f64, _)| *h = h.max(v[1]));
         }
         let moments = moments(self.d, self.player.safety, stories, &runs, &outputs, surface, &highest);
-        (self.highest, self.moments) = (highest, moments);
+        (self.highest, self.moments, self.pace) = (highest, moments, bench.pace().unwrap_or(0.0));
         Ok(())
     }
 
@@ -250,8 +273,28 @@ impl<'a> Crew<'a> {
             .help("first the device or the promise, then its faults")
     }
 
-    /// The sound device in all stories to which the moments belong, and in `more`.
-    fn rig(&self, prepared: Prepared, moments: &[usize], more: &[usize]) -> Result<Rig<'a>, Diags> {
+    /// The sound device in all stories to which the moments belong, and in `more`. Or why nobody waits for it: its switches make it
+    /// slow, and it has done as much `at_once` as it may.
+    fn rig(&self, prepared: Prepared, moments: &[usize], more: &[usize], at_once: f64) -> Result<Result<Rig<'a>, Diag>, Diags> {
+        let name = kept::name(&[&self.base, &format!("slow {:?} {:?} {moments:?} {more:?} {at_once}", prepared.cases, prepared.switches)]);
+        if let Some(why) = self.store.get::<Diag>(&name) {
+            return Ok(Err(why));
+        }
+        match self.rig_within(prepared, moments, more, at_once) {
+            Err(e) if e.0.iter().any(|d| d.code == TOO_LONG) => {
+                let why = e.0.into_iter().find(|d| d.code == TOO_LONG).map(|d| {
+                    let text = format!("with a switch where the fault is even the sound device cannot be played: {}", d.message);
+                    Diag { message: text, ..d }
+                });
+                let why = why.unwrap_or_else(|| Diag::error(TOO_LONG, ""));
+                self.store.put(&name, &why);
+                Ok(Err(why))
+            }
+            r => r.map(Ok),
+        }
+    }
+
+    fn rig_within(&self, prepared: Prepared, moments: &[usize], more: &[usize], at_once: f64) -> Result<Rig<'a>, Diags> {
         let bench = self.bench(prepared.design.clone())?;
         let (mut sounds, mut states) = (BTreeMap::new(), BTreeMap::new());
         let stories: BTreeSet<usize> = moments.iter().map(|m| self.moments[*m].story).chain(more.iter().copied()).collect();
@@ -259,7 +302,8 @@ impl<'a> Crew<'a> {
             let mut here: Vec<usize> = moments.iter().copied().filter(|m| self.moments[*m].story == i).collect();
             here.sort_by(|a, b| self.moments[*a].at.total_cmp(&self.moments[*b].at));
             let times: Vec<f64> = here.iter().map(|m| self.moments[*m].at).collect();
-            let (sound, kept) = self.player.sound(&bench, &self.stories[i], &times).map_err(|e| Diags(vec![e]))?;
+            let (sound, kept) =
+                self.player.sound(&bench, &self.stories[i], &times, Some((self.pace, at_once))).map_err(|e| Diags(vec![e]))?;
             sounds.insert(i, sound);
             states.extend(here.into_iter().zip(kept));
         }
@@ -306,9 +350,21 @@ impl<'a> Crew<'a> {
         let images: Vec<std::sync::Mutex<Option<Prepared>>> = images.into_iter().map(|i| std::sync::Mutex::new(Some(i))).collect();
         let build = |i: &std::sync::Mutex<Option<Prepared>>| {
             let prepared = i.lock().unwrap_or_else(|e| e.into_inner()).take().expect("each image is built once");
-            self.rig(prepared, used, &[])
+            let cases = prepared.cases.clone();
+            Ok((cases, self.rig(prepared, used, &[], self.work[0])?))
         };
-        let rigs = w.each(&images, build, |_, _| None)?.into_iter().collect::<Result<Vec<_>, Diags>>()?;
+        let mut rigs: Vec<Rig> = Vec::new();
+        for made in w.each(&images, build, |_, _| None)?.into_iter().collect::<Result<Vec<_>, Diags>>()? {
+            match made {
+                (_, Ok(rig)) => rigs.push(rig),
+                (cases, Err(why)) => {
+                    for case in cases {
+                        let seen = Seen { failed: Some(why.clone()), ..Seen::default() };
+                        known.get_mut(&case).expect("it was asked for").add(self.moments_of(case)[0], Vec::new(), seen);
+                    }
+                }
+            }
+        }
         for round in 1..=rounds.min(2) {
             let mut jobs: Vec<(&Rig, usize, usize)> = Vec::new();
             for rig in &rigs {
@@ -332,9 +388,10 @@ impl<'a> Crew<'a> {
                 self.once(&format!("chain {round} {c}"), || self.chain(*c, &known[c]).map_err(|e| e.0)).map_err(Diags)
             })?;
             for (case, chain) in hot.iter().zip(chains) {
-                for (m, then, seen) in chain? {
-                    known.get_mut(case).expect("it was asked for").add(m, then, seen);
-                }
+                let (runs, slow) = chain?;
+                let k = known.get_mut(case).expect("it was asked for");
+                runs.into_iter().for_each(|(m, then, seen)| k.add(m, then, seen));
+                k.slow.extend(slow);
             }
         }
         if rounds < 3 {
@@ -345,11 +402,12 @@ impl<'a> Crew<'a> {
             self.once(&format!("second {c}"), || self.second(*c, known, excluded).map_err(|e| e.0)).map_err(Diags)
         })?;
         for (case, found) in quiet.iter().zip(seconds) {
-            let (later, second, count, simulated) = found?;
+            let found = found?;
             let k = known.get_mut(case).expect("it was asked for");
-            (k.later, k.second) = (later, second);
-            k.count += count;
-            k.simulated += simulated;
+            (k.later, k.second) = (found.later, found.second);
+            k.slow.extend(found.slow);
+            k.count += found.count;
+            k.simulated += found.simulated;
         }
         Ok(())
     }
@@ -370,11 +428,11 @@ impl<'a> Crew<'a> {
     }
 
     /// The device with a case and others in it that come after.
-    fn joint(&self, case: usize, others: &[usize], moment: usize, more: &[usize]) -> Result<Rig<'a>, Diags> {
+    fn joint(&self, case: usize, others: &[usize], moment: usize, more: &[usize]) -> Result<Result<Rig<'a>, Diag>, Diags> {
         let ways = std::iter::once(&case).chain(others).flat_map(|c| self.cases[*c].ways.clone()).collect();
         let whole = Case { faults: Vec::new(), ways };
         let prepared = deal(self.d, &[whole]).swap_remove(0);
-        self.rig(prepared, &[moment], more)
+        self.rig(prepared, &[moment], more, self.work[1])
     }
 
     /// In what ways this breaks: a pin of a chip by itself, everything else as a whole.
@@ -391,7 +449,8 @@ impl<'a> Crew<'a> {
 
     /// What a broken part overloads breaks too, in each of its own ways, and this for each way of the first fault that
     /// overloads anything.
-    fn chain(&self, case: usize, k: &Known) -> Result<Vec<(usize, Vec<String>, Seen)>, Diags> {
+    #[allow(clippy::type_complexity)]
+    fn chain(&self, case: usize, k: &Known) -> Result<(Vec<(usize, Vec<String>, Seen)>, BTreeSet<String>), Diags> {
         // A way at a moment, what broke after it so far, and the part that is beyond its rating now.
         let mut open: Vec<(usize, usize, Vec<Link>, Beyond)> = Vec::new();
         for (moment, then, seen) in &k.runs {
@@ -403,38 +462,48 @@ impl<'a> Crew<'a> {
         let was = |moment: usize, way: usize| k.runs.iter().any(|(m, then, s)| *m == moment && s.way == way && !then.is_empty());
         open.retain(|o| !was(o.0, o.1));
         let mut out: Vec<(usize, Vec<String>, Seen)> = Vec::new();
+        let mut slow = BTreeSet::new();
         while let Some((moment, way, before, beyond)) = (!open.is_empty()).then(|| open.remove(0)) {
             // What broke in one way does not break in another.
             let next: Vec<usize> = self.next(&beyond).into_iter().filter(|c| *c != case && before.iter().all(|b| b.case != *c)).collect();
             if next.is_empty() || out.len() >= CHAIN_RUNS {
                 continue;
             }
-            let others: Vec<usize> = before.iter().map(|b| b.case).chain(next.iter().copied()).collect();
-            let rig = self.joint(case, &others, moment, &[])?;
-            // First each fault in one of its ways.
-            let mut links: Vec<Link> = Vec::new();
-            for way in 0..next.iter().map(|c| self.cases[*c].ways.len()).max().unwrap_or(0) {
-                let of = next.iter().filter(|c| way < self.cases[**c].ways.len());
-                links.extend(of.map(|c| Link { part: beyond.part, case: *c, way }));
-            }
-            for link in links.into_iter().take(CHAIN_RUNS - out.len()) {
-                let links: Vec<Link> = before.iter().copied().chain([link]).collect();
-                let seen = self.play_chain(&rig, (case, way), &links, moment);
-                if seen.breach.is_none()
-                    && let Some(more) = &seen.overload
-                    && links.len() + 1 < LINKS
-                {
-                    open.push((moment, way, links.clone(), more.clone()));
+            let known: Vec<usize> = std::iter::once(case).chain(before.iter().map(|b| b.case)).collect();
+            for next in apart(self.d, self.cases, &known, &next) {
+                if out.len() >= CHAIN_RUNS {
+                    break;
                 }
-                let names = links.iter().map(|l| self.name(l.case).to_string()).collect();
-                let broken = seen.breach.is_some();
-                out.push((moment, names, seen));
-                if broken {
-                    return Ok(out);
+                let others: Vec<usize> = before.iter().map(|b| b.case).chain(next.iter().copied()).collect();
+                let Ok(rig) = self.joint(case, &others, moment, &[])? else {
+                    slow.extend(next.iter().map(|c| self.name(*c).to_string()));
+                    continue;
+                };
+                // First each fault in one of its ways.
+                let mut links: Vec<Link> = Vec::new();
+                for way in 0..next.iter().map(|c| self.cases[*c].ways.len()).max().unwrap_or(0) {
+                    let of = next.iter().filter(|c| way < self.cases[**c].ways.len());
+                    links.extend(of.map(|c| Link { part: beyond.part, case: *c, way }));
+                }
+                for link in links.into_iter().take(CHAIN_RUNS - out.len()) {
+                    let links: Vec<Link> = before.iter().copied().chain([link]).collect();
+                    let seen = self.play_chain(&rig, (case, way), &links, moment);
+                    if seen.breach.is_none()
+                        && let Some(more) = &seen.overload
+                        && links.len() + 1 < LINKS
+                    {
+                        open.push((moment, way, links.clone(), more.clone()));
+                    }
+                    let names = links.iter().map(|l| self.name(l.case).to_string()).collect();
+                    let broken = seen.breach.is_some();
+                    out.push((moment, names, seen));
+                    if broken {
+                        return Ok((out, slow));
+                    }
                 }
             }
         }
-        Ok(out)
+        Ok((out, slow))
     }
 
     fn play_chain(&self, rig: &Rig<'a>, (case, way): (usize, usize), links: &[Link], moment: usize) -> Seen {
@@ -446,24 +515,45 @@ impl<'a> Crew<'a> {
         Seen { way, ..self.player.play(&rig.bench, &script, &rig.states[&moment], &rig.sounds[&story]) }
     }
 
+    /// Whether it is in an image of its own because it makes a converter slow.
+    fn is_slow(&self, case: usize) -> bool {
+        is_slow(self.d, &self.cases[case])
+    }
+
     fn name(&self, case: usize) -> &str {
         &self.faults[self.cases[case].faults[0]].name
     }
 
     /// Nobody was told of a case. Is somebody at the next start? And if not, which second fault is
     /// dangerous with it?
-    #[allow(clippy::type_complexity)]
-    fn second(
-        &self,
-        case: usize,
-        known: &BTreeMap<usize, Known>,
-        excluded: &BTreeMap<usize, &Exclusion>,
-    ) -> Result<(Option<told::Told>, Option<(String, Seen)>, usize, f64), Diags> {
+    fn second(&self, case: usize, known: &BTreeMap<usize, Known>, excluded: &BTreeMap<usize, &Exclusion>) -> Result<Seconds, Diags> {
         let moment = self.moments_of(case)[0];
         let place = self.moments[moment].story;
         let accidents: Vec<usize> = (0..self.stories.len()).filter(|s| self.stories[*s].accident).collect();
-        let partners = self.partners(case, known, excluded);
-        let rig = self.joint(case, &partners, moment, &accidents)?;
+        let mut out = Seconds::default();
+        let mut groups = apart(self.d, self.cases, &[case], &self.partners(case, known, excluded));
+        // The next start is looked at in any case, and with the first of the images.
+        if groups.first().is_none_or(|g| self.is_slow(g[0]) && !self.is_slow(case)) {
+            groups.insert(0, Vec::new());
+        }
+        let rig = match self.joint(case, &groups[0], moment, &accidents)? {
+            Ok(rig) => rig,
+            // Not even the next start.
+            Err(_) => {
+                out.slow.extend(groups.concat().iter().chain([&case]).map(|c| self.name(*c).to_string()));
+                return Ok(out);
+            }
+        };
+        let mut others = vec![None];
+        for partners in &groups[1..] {
+            match self.joint(case, partners, moment, &[])? {
+                Ok(rig) => others.push(Some(rig)),
+                Err(_) => {
+                    out.slow.extend(partners.iter().map(|c| self.name(*c).to_string()));
+                    others.push(None);
+                }
+            }
+        }
         let (story, sound) = (&self.stories[place], &rig.sounds[&place]);
         // What a second fault does depends on what is switched on just then: once more where that is different.
         let first = &self.moments[moment];
@@ -471,14 +561,12 @@ impl<'a> Crew<'a> {
         let other = self.moments.iter().find(other);
         let mut times: Vec<f64> = std::iter::once(first).chain(other).map(|m| m.at).collect();
         times.sort_by(f64::total_cmp);
-        let (mut count, mut simulated) = (0, 0.0);
-        let mut later: Option<told::Told> = None;
         for way in &self.cases[case].ways {
             let acts = rig.prepared.acts(way, &self.highest);
             let script = Script { story, acts: &acts, then: &[] };
             let mut tell = |seen: &Seen| {
-                count += 1;
-                simulated += seen.simulated;
+                out.count += 1;
+                out.simulated += seen.simulated;
             };
             let (seen, states) = self.player.next_start(&rig.bench, &script, sound, &times);
             if seen.failed.as_ref().is_some_and(|f| f.code == NOT_NOW) {
@@ -486,10 +574,10 @@ impl<'a> Crew<'a> {
             }
             tell(&seen);
             if seen.breach.is_some() {
-                return Ok((None, Some(("the next start".into(), seen)), count, simulated));
+                return Ok(Seconds { later: None, second: Some(("the next start".into(), seen)), ..out });
             }
             if seen.told.is_some() {
-                later = later.or(seen.told);
+                out.later = out.later.or(seen.told);
                 continue;
             }
             for a in &accidents {
@@ -497,21 +585,34 @@ impl<'a> Crew<'a> {
                 let (seen, _) = self.player.next_start(&rig.bench, &script, &rig.sounds[a], &[]);
                 tell(&seen);
                 if seen.breach.is_some() {
-                    return Ok((None, Some((format!("`{}`", self.stories[*a].sc.name), seen)), count, simulated));
+                    return Ok(Seconds { later: None, second: Some((format!("`{}`", self.stories[*a].sc.name), seen)), ..out });
                 }
             }
-            for (state, partner) in states.iter().flat_map(|s| partners.iter().map(move |p| (s, p))) {
-                for way in &self.cases[*partner].ways {
+            for (i, (partners, other)) in groups.iter().zip(&others).enumerate() {
+                if i > 0 && other.is_none() {
+                    continue;
+                }
+                // Another image has to come to the same moments first.
+                let rig = other.as_ref().unwrap_or(&rig);
+                let sound = &rig.sounds[&place];
+                let there = other.as_ref().map(|rig| {
                     let acts = rig.prepared.acts(way, &self.highest);
-                    let seen = self.player.second(&rig.bench, state, &Script { story, acts: &acts, then: &[] }, sound);
-                    tell(&seen);
-                    if seen.breach.is_some() {
-                        return Ok((None, Some((format!("`{}`", self.name(*partner)), seen)), count, simulated));
+                    self.player.next_start(&rig.bench, &Script { story, acts: &acts, then: &[] }, sound, &times).1
+                });
+                let states = there.as_ref().unwrap_or(&states);
+                for (state, partner) in states.iter().flat_map(|s| partners.iter().map(move |p| (s, p))) {
+                    for way in &self.cases[*partner].ways {
+                        let acts = rig.prepared.acts(way, &self.highest);
+                        let seen = self.player.second(&rig.bench, state, &Script { story, acts: &acts, then: &[] }, sound);
+                        tell(&seen);
+                        if seen.breach.is_some() {
+                            return Ok(Seconds { later: None, second: Some((format!("`{}`", self.name(*partner)), seen)), ..out });
+                        }
                     }
                 }
             }
         }
-        Ok((later, None, count, simulated))
+        Ok(out)
     }
 
     /// Faults of parts one or two nets away which alone are not dangerous: first those of which
@@ -548,6 +649,9 @@ impl<'a> Crew<'a> {
         far
     }
 }
+
+/// A simulation that gave up because nobody wants to wait so long.
+const TOO_LONG: &str = "S023";
 
 /// Whether a fault could not be put in at all.
 fn left_out(k: &Known) -> bool {

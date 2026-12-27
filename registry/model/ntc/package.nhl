@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Thermistors that lose resistance as they get warm: the curve of a maker's table, by three numbers"

@@ -1,0 +1,24 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Analog Devices,-,-,-,-,1
+all,title,"AD8628/AD8629/AD8630 Zero-Drift, Single-Supply, Rail-to-Rail Input/Output Operational Amplifier",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,10/2022,-,-,-,-,2
+all,address,https://www.farnell.com/datasheets/3967647.pdf,-,-,-,-,-
+all,sha256,c7b739ff7b54ec0c5f4427d7e97426531fe3878580146c4571831647d7c90555,-,-,-,-,-
+all,pages,21,-,-,-,-,-
+all,number,AD8628ARTZ-REEL7,SOT-23-5,-40C..125C,?,-,20
+all,number,AD8629ARZ-REEL7,SOIC-8,-40C..125C,?,amplifiers=2,21
+all,number,AD8628ARTZ-R2,SOT-23-5,-40C..125C,?,-,20
+all,number,AD8628ARZ,SOIC-8,-40C..125C,-,-,21
+all,number,AD8628ARZ-REEL,SOIC-8,-40C..125C,?,-,21
+all,number,AD8628ARZ-REEL7,SOIC-8,-40C..125C,?,-,21
+all,number,AD8628WARTZ-R7,SOT-23-5,-40C..125C,?,-,21
+all,number,AD8628WARTZ-RL,SOT-23-5,-40C..125C,?,-,21
+all,number,AD8628WARZ-R7,SOIC-8,-40C..125C,?,-,21
+all,number,AD8629ARZ,SOIC-8,-40C..125C,-,amplifiers=2,21
+all,number,AD8629ARZ-REEL,SOIC-8,-40C..125C,?,amplifiers=2,21
+all,number,AD8629TRZ-EP,SOIC-8,-55C..125C,-,amplifiers=2,21
+all,number,AD8629TRZ-EP-R7,SOIC-8,-55C..125C,reel 1000,amplifiers=2,21
+all,number,AD8629WARZ-R7,SOIC-8,-40C..125C,?,amplifiers=2,21
+all,number,AD8629WARZ-RL,SOIC-8,-40C..125C,?,amplifiers=2,21

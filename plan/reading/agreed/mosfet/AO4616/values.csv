@@ -1,0 +1,39 @@
+part,item,least,typical,most,condition,page
+AO4616:n,channel,-,n,-,-,1
+all,transistors,-,1x,-,-,1
+AO4616:n,gate_threshold,1.2V,1.8V,2.4V,id=250uA,2
+AO4616:n,on_ohms,-,16.5mohm,20mohm,vgs=10V id=8A,2
+AO4616:n,on_ohms,-,19.5mohm,28mohm,vgs=4.5V id=6A,2
+AO4616:n,on_ohms_hot,-,23mohm,28mohm,vgs=10V tj=125C,2
+AO4616:n,transconductance,-,30S,-,vds=5V id=8A,2
+AO4616:n,input_capacitance,600pF,740pF,888pF,vds=15V,2
+AO4616:n,output_capacitance,77pF,110pF,145pF,vds=15V,2
+AO4616:n,reverse_capacitance,50pF,82pF,115pF,vds=15V,2
+AO4616:n,gate_ohms,0.5ohm,1.1ohm,1.7ohm,-,2
+AO4616:n,gate_charge,12nC,15nC,18nC,vgs=10V vds=15V id=8A,2
+AO4616:n,gate_charge,6nC,7.5nC,9nC,vgs=4.5V vds=15V id=8A,2
+AO4616:n,gate_source_charge,-,2.5nC,-,vds=15V id=8A,2
+AO4616:n,gate_drain_charge,-,3nC,-,vds=15V id=8A,2
+all,plateau,-,-,-,-,-
+all,diode_voltage,-,0.75V,1V,is=1A,2
+all,diode_current,-,-,2.5A,-,2
+all,case_amps,-,-,-,-,-
+all,case_amps_package,-,-,-,-,-
+all,theta_jc,-,-,-,-,-
+all,theta_jl,-,32C/W,40C/W,-,1
+AO4616:n,gate_diode,-,yes,-,-,1
+AO4616:p,channel,-,p,-,-,1
+AO4616:p,gate_threshold,1.4V,2.0V,2.5V,id=250uA,6
+AO4616:p,on_ohms,-,17.5mohm,22mohm,vgs=10V id=7A,6
+AO4616:p,on_ohms,-,27.5mohm,40mohm,vgs=4.5V id=3.5A,6
+AO4616:p,on_ohms_hot,-,24.5mohm,33mohm,vgs=10V tj=125C,6
+AO4616:p,transconductance,-,24S,-,vds=5V id=7A,6
+AO4616:p,input_capacitance,830pF,1040pF,1250pF,vds=15V,6
+AO4616:p,output_capacitance,125pF,180pF,235pF,vds=15V,6
+AO4616:p,reverse_capacitance,75pF,125pF,175pF,vds=15V,6
+AO4616:p,gate_ohms,2ohm,4ohm,6ohm,-,6
+AO4616:p,gate_charge,15nC,19nC,23nC,vgs=10V vds=15V id=7A,6
+AO4616:p,gate_charge,7.5nC,9.6nC,12nC,vgs=4.5V vds=15V id=7A,6
+AO4616:p,gate_source_charge,-,3.6nC,-,vds=15V id=7A,6
+AO4616:p,gate_drain_charge,-,4.6nC,-,vds=15V id=7A,6
+AO4616:p,gate_diode,-,no,-,-,1

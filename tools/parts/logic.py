@@ -5,6 +5,7 @@ from package import Part, call, derived_watts, stocked, words
 from sheet import Missing, Product, number, plain, si, split
 
 GROUP = "logic"
+NAMES = tuple(gate + "OE" for gate in ("", "1", "2", "3", "4", "5", "6", "7", "8"))
 TITLE = "Gate"
 TRUTH = {"buffer": lambda bits: bits[0], "inverter": lambda bits: not bits[0], "and": all, "nand": lambda bits: not all(bits), "or": any,
          "nor": lambda bits: not any(bits), "xor": lambda bits: sum(bits) % 2 == 1, "xnor": lambda bits: sum(bits) % 2 == 0}
@@ -69,7 +70,7 @@ def at(line, volts):
 
 def build(sheet, row):
     p = Product(sheet, row)
-    pins = p.pins()
+    pins = p.pins(NAMES)
     function = p.text("function")
     if function not in TRUTH:
         raise Missing("a model for the function " + str(function))
@@ -150,6 +151,10 @@ def build(sheet, row):
         in_words += " leakage " + si(max(leak), "A")
     for name, kind, pads in pins:
         text = part.absolute(name).strip()
+        if not text and kind in ("input", "output") and p.text("above_supply") != "yes":
+            text = "absolute -0.5V.. over-supply 0.5V"
+            part.limits += [("absolute", name, "", "", "-"), ("over-supply", name, "", "", "-")]
+            part.estimate("That a signal may stand 0.5 V beyond the supply and ground is an estimate: the document names no voltage, only a current for the diodes that conduct from there on.")
         carries, page_ = p.limit("max", name)[1:]
         if name == vcc:
             text = "operating %s..%s %s" % (least, top, text)

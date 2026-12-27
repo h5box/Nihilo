@@ -1,4 +1,4 @@
-/* adc.c - the 12-bit converters (RM chapter 13), each for itself: the dual and triple modes are not modelled.
+/* adc.c - the 12-bit converters (RM chapter 13), each for itself; how they work together is in the file of each chip.
  *
  * Every step of a conversion ends in a cycle of HCLK, because the clock of the converters is made from
  * that of their bus. The voltage is taken at the end of the sampling time, as if the source had charged
@@ -75,6 +75,12 @@ static bool adds_another(adc *a, int group);
 static uint32_t watched_code(const adc *a, int group);          /* what the thresholds are compared with */
 static void adc_partner(nh_part *p, chip *c, int n, int group); /* a group has started: that of another one, too */
 static void adc_shows(nh_part *p, chip *c, int n, int rank);    /* a regular result for a register of its own */
+/* What converters that work together have in common: whether a regular result finds the one before it unread there,
+ * which then stops what goes to memory; the requests for DMA, with those for the common register; the end of a block.
+ */
+static bool adc_loses(chip *c, int n);
+static void adc_requests(nh_part *p, chip *c, int n);
+static void adc_all_moved(chip *c, int request);
 /* Registers and bits that not all have. The second is called before anything starts. */
 static uint32_t *adc_register_more(adc *a, uint32_t reg, uint32_t *mask);
 static void write_cr2_more(nh_part *p, chip *c, int n, uint32_t old, uint32_t value);
@@ -88,7 +94,7 @@ static void adc_irqs(nh_part *p, chip *c, int n) {
     irq_share(p, c, IRQ_ADC, n,
               ((a->sr & EOC) && (a->cr1 & EOCIE)) || ((a->sr & JEOC) && (a->cr1 & JEOCIE)) ||
                   ((a->sr & AWD) && (a->cr1 & AWDIE)) || ((a->sr & OVR) && (a->cr1 & OVRIE)));
-    dma_ask(p, c, ADC_REQUEST(n), a->asks);
+    adc_requests(p, c, n);
 }
 
 /* ----------------------------------------------------------------- groups */
@@ -143,9 +149,9 @@ static double channel_volts(nh_part *p, chip *c, int n, int channel) {
 static void take_sample(nh_part *p, chip *c, int n, int channel) {
     double code = channel_volts(p, c, n, channel) / nh_volts(p, PIN_VDDA) * 4096 + 0.5;
     uint32_t whole = code <= 0 || !(code == code) ? 0 : code >= 4095 ? 4095 : (uint32_t)code;
-    c->adc[n].code = whole >> (12 - adc_bits(&c->adc[n]));
-    int pad = adc_pad(n, channel);
-    nh_converted(p, pad >= 0 && bonded(c, pad) ? c->pin_of[pad] : PIN_VDDA, c->adc[n].code);
+    int pad = adc_pad(n, channel), off = 12 - adc_bits(&c->adc[n]);
+    c->adc[n].code =
+        nh_converted(p, pad >= 0 && bonded(c, pad) ? c->pin_of[pad] : PIN_VDDA, whole >> off, 4095u >> off);
 }
 
 static void convert(nh_part *p, chip *c, int n, int group, uint32_t latency) {
@@ -288,7 +294,7 @@ static void regular_over(nh_part *p, chip *c, int n, uint32_t result) {
     bool last = a->rank[REGULAR] >= group_length(a, REGULAR), dma = (a->cr2 & ADC_DMA) && !a->frozen;
     /* 13.8.1 and 13.8.2: with DMA or EOCS a result that nobody has read counts as lost. The older one
      * stays, and no conversion goes on. */
-    if ((dma && a->asks) || ((a->cr2 & EOCS) && (a->sr & EOC))) {
+    if (adc_loses(c, n) || (dma && a->asks) || ((a->cr2 & EOCS) && (a->sr & EOC))) {
         a->sr |= OVR;
         a->asks = false;
         a->rank[REGULAR] = a->left[REGULAR] = 0;
@@ -339,6 +345,7 @@ static void adc_moved(nh_part *p, chip *c, int request) {
     for (int n = 0; n < ADCS; n++)
         if (request == ADC_REQUEST(n) && !(c->adc[n].cr2 & DDS))
             c->adc[n].frozen = true;
+    adc_all_moved(c, request);
 }
 
 static void adc_due(nh_part *p, chip *c, int n) {

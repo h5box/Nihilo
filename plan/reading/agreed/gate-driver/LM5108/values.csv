@@ -1,0 +1,52 @@
+part,item,least,typical,most,condition,page
+all,outputs,-,2x,-,-,1
+all,arrangement,-,half-bridge,-,-,1
+all,control,-,two,-,-,12
+all,inverted,-,none,-,-,15
+all,interlock,-,yes,-,-,13
+all,dead_time,-,-,-,-,-
+all,source_current,-,1.6A,-,-,6
+all,sink_current,-,2.6A,-,-,6
+all,pullup_ohms,-,4ohm,-,-,19
+all,pulldown_ohms,-,-,-,-,-
+all,rise_time,-,11ns,-,cl=1000pF,6
+all,fall_time,-,8ns,-,cl=1000pF,6
+all,delay_on,-,20ns,-,-,6
+all,delay_off,-,20ns,-,-,6
+all,delay_match,-,1ns,5ns,-,6
+all,boot_lockout_rise,3.4V,3.7V,4.1V,-,5
+all,boot_lockout_fall,3.1V,3.4V,3.8V,-,5
+all,boot_lockout_hysteresis,-,0.3V,-,-,5
+all,boot_operating,5.5V,-,16V,-,4
+all,supply_current,-,0.28mA,0.29mA,-,5
+all,boot_current,-,0.13mA,0.14mA,-,5
+all,boot_diode,-,yes,-,-,5
+all,boot_diode_voltage,-,0.55V,-,if=100uA,5
+all,boot_diode_voltage,-,0.9V,-,if=80mA,5
+all,input_high,-,-,-,-,-
+all,input_low,-,-,-,-,-
+all,input_rise,-,-,2.3V,pin=HI vcc=12V,5
+all,input_rise,-,-,2.3V,pin=LI vcc=12V,5
+all,input_rise,-,-,1.65V,pin=EN vcc=12V,5
+all,input_fall,1.0V,-,-,pin=HI vcc=12V,5
+all,input_fall,1.0V,-,-,pin=LI vcc=12V,5
+all,input_fall,1.0V,-,-,pin=EN vcc=12V,5
+all,input_ohms,-,250kohm,-,pin=HI,5
+all,input_ohms,-,250kohm,-,pin=LI,5
+all,input_ohms,-,250kohm,-,pin=EN,5
+all,input_pull,-,down,-,pin=HI,5
+all,input_pull,-,down,-,pin=LI,5
+all,input_pull,-,down,-,pin=EN,5
+all,input_current,-,-,-,-,-
+all,lockout_rise,4.8V,5.0V,5.2V,-,5
+all,lockout_fall,4.3V,4.5V,4.8V,-,5
+all,lockout_hysteresis,-,0.5V,-,-,5
+all,theta_jb,-,21.3C/W,-,-,5
+all,theta_jc_bottom,-,4.4C/W,-,-,5
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD,-,pin=LO,4
+all,counts_from,-,HB,-,pin=HO,4
+all,counts_from,-,HS,-,pin=HB,4

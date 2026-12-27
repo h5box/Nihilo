@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,amplifiers,-,2x,-,-,1
+SHUNT2-A3,gain,-,100V/V,-,-,1
+all,output_kind,-,voltage,-,-,1
+all,both_ways,-,no,-,-,1
+all,gain_error,-1%,-,1%,-,1
+all,common_low,-0.2V,-,-,-,1
+all,common_high,-,-,26V,-,1
+all,common_rejection,-,110dB,-,-,1
+all,offset,-,0.1mV,0.5mV,-,1
+all,bias_current,-,80uA,-,-,1
+SHUNT2-A3,bandwidth,-,150kHz,-,-,1
+SHUNT2-A1,bandwidth,-,350kHz,-,-,1
+all,slew,-,2V/us,-,-,1
+all,swing_low,-,0.5mV,5mV,rl=10kohm,1
+all,swing_high,-,20mV,30mV,rl=10kohm,1
+all,supply_current,-,360uA,500uA,-,1

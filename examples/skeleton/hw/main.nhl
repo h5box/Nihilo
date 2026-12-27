@@ -1,0 +1,74 @@
+// A body of 32 joints that stands on two feet, to see how fast a machine of that size can be watched. It is made up: sizes and weights are round numbers
+// that nobody has measured or drawn, after no robot there is, and nothing in it can be built. It has no boards, no cables and no motors.
+machine Skeleton {
+    brief "Made-up body of 32 joints, only to be watched"
+    loose at 0mm 0mm 790mm
+    ground friction 0.8
+
+    link pelvis { box 120mm x 200mm x 100mm at 0mm 0mm -50mm; mass 3000g }
+    link waist_a { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 500g }
+    link waist_b { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 500g }
+    link chest { box 160mm x 260mm x 230mm at 0mm 0mm 70mm; mass 5000g }
+    link neck_a { cylinder 40mm x 40mm at 0mm 0mm -20mm; mass 200g }
+    link neck_b { cylinder 40mm x 40mm at 0mm 0mm -20mm; mass 200g }
+    link head { box 160mm x 140mm x 200mm at 0mm 0mm 60mm; mass 1200g }
+    link left_hip_a { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 500g }
+    link left_hip_b { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 500g }
+    link left_thigh { box 80mm x 70mm x 200mm at 0mm 0mm -260mm; mass 1800g }
+    link left_shank { box 70mm x 70mm x 200mm at 0mm 0mm -260mm; mass 1300g }
+    link left_ankle { cylinder 40mm x 40mm at 0mm 0mm -20mm; mass 300g }
+    link left_foot { box 210mm x 90mm x 30mm at 35mm 0mm -60mm; mass 500g; pad 5mm at -60mm -45mm -55mm; pad 5mm at -60mm 45mm -55mm; pad 5mm at 130mm -45mm -55mm; pad 5mm at 130mm 45mm -55mm }
+    link left_shoulder_a { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 400g }
+    link left_shoulder_b { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 400g }
+    link left_upper { box 60mm x 60mm x 130mm at 0mm 0mm -190mm; mass 1000g }
+    link left_fore { box 50mm x 50mm x 120mm at 0mm 0mm -170mm; mass 700g }
+    link left_wrist_a { cylinder 30mm x 30mm at 0mm 0mm -15mm; mass 150g }
+    link left_wrist_b { cylinder 30mm x 30mm at 0mm 0mm -15mm; mass 150g }
+    link left_hand { box 80mm x 30mm x 60mm at 0mm 0mm -110mm; mass 250g }
+    link right_hip_a { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 500g }
+    link right_hip_b { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 500g }
+    link right_thigh { box 80mm x 70mm x 200mm at 0mm 0mm -260mm; mass 1800g }
+    link right_shank { box 70mm x 70mm x 200mm at 0mm 0mm -260mm; mass 1300g }
+    link right_ankle { cylinder 40mm x 40mm at 0mm 0mm -20mm; mass 300g }
+    link right_foot { box 210mm x 90mm x 30mm at 35mm 0mm -60mm; mass 500g; pad 5mm at -60mm -45mm -55mm; pad 5mm at -60mm 45mm -55mm; pad 5mm at 130mm -45mm -55mm; pad 5mm at 130mm 45mm -55mm }
+    link right_shoulder_a { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 400g }
+    link right_shoulder_b { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 400g }
+    link right_upper { box 60mm x 60mm x 130mm at 0mm 0mm -190mm; mass 1000g }
+    link right_fore { box 50mm x 50mm x 120mm at 0mm 0mm -170mm; mass 700g }
+    link right_wrist_a { cylinder 30mm x 30mm at 0mm 0mm -15mm; mass 150g }
+    link right_wrist_b { cylinder 30mm x 30mm at 0mm 0mm -15mm; mass 150g }
+    link right_hand { box 80mm x 30mm x 60mm at 0mm 0mm -110mm; mass 250g }
+
+    joint waist_yaw from pelvis to waist_a { hinge z; at 0mm 0mm 90mm; range -90deg..90deg; torque 16Nm; speed 1.1rad/s }
+    joint waist_roll from waist_a to waist_b { hinge x; at 0mm 0mm 0mm; range -12deg..12deg; torque 16Nm; speed 1.1rad/s }
+    joint waist_pitch from waist_b to chest { hinge y; at 0mm 0mm 0mm; range -20deg..40deg; torque 16Nm; speed 1.1rad/s }
+    joint neck_yaw from chest to neck_a { hinge z; at 0mm 0mm 340mm; range -80deg..80deg; torque 8Nm; speed 2.2rad/s }
+    joint neck_roll from neck_a to neck_b { hinge x; at 0mm 0mm 0mm; range -15deg..15deg; torque 8Nm; speed 2.2rad/s }
+    joint neck_pitch from neck_b to head { hinge y; at 0mm 0mm 0mm; range -15deg..15deg; torque 8Nm; speed 2.2rad/s }
+    joint left_hip_yaw from pelvis to left_hip_a { hinge z; at 0mm 80mm -90mm; range -20deg..20deg; torque 16Nm; speed 1.1rad/s }
+    joint left_hip_roll from left_hip_a to left_hip_b { hinge x; at 0mm 0mm 0mm; range -3deg..20deg; torque 16Nm; speed 1.1rad/s }
+    joint left_hip_pitch from left_hip_b to left_thigh { hinge y; at 0mm 0mm 0mm; range -80deg..25deg; torque 16Nm; speed 1.1rad/s }
+    joint left_knee from left_thigh to left_shank { hinge y; at 0mm 0mm -320mm; range 0deg..90deg; torque 16Nm; speed 1.1rad/s }
+    joint left_ankle_pitch from left_shank to left_ankle { hinge y; at 0mm 0mm -320mm; range -45deg..30deg; torque 16Nm; speed 1.1rad/s }
+    joint left_ankle_roll from left_ankle to left_foot { hinge x; at 0mm 0mm 0mm; range -25deg..25deg; torque 16Nm; speed 1.1rad/s }
+    joint left_shoulder_pitch from chest to left_shoulder_a { hinge y; at 0mm 230mm 260mm; range -160deg..30deg; torque 8Nm; speed 2.2rad/s }
+    joint left_shoulder_roll from left_shoulder_a to left_shoulder_b { hinge x; at 0mm 0mm 0mm; range -4deg..150deg; torque 8Nm; speed 2.2rad/s }
+    joint left_shoulder_yaw from left_shoulder_b to left_upper { hinge z; at 0mm 0mm 0mm; range -90deg..90deg; torque 8Nm; speed 2.2rad/s }
+    joint left_elbow from left_upper to left_fore { hinge y; at 0mm 0mm -240mm; range -90deg..0deg; torque 8Nm; speed 2.2rad/s }
+    joint left_wrist_yaw from left_fore to left_wrist_a { hinge z; at 0mm 0mm -200mm; range -90deg..90deg; torque 8Nm; speed 2.2rad/s }
+    joint left_wrist_pitch from left_wrist_a to left_wrist_b { hinge y; at 0mm 0mm 0mm; range -30deg..30deg; torque 8Nm; speed 2.2rad/s }
+    joint left_wrist_roll from left_wrist_b to left_hand { hinge x; at 0mm 0mm 0mm; range -30deg..30deg; torque 8Nm; speed 2.2rad/s }
+    joint right_hip_yaw from pelvis to right_hip_a { hinge z; at 0mm -80mm -90mm; range -20deg..20deg; torque 16Nm; speed 1.1rad/s }
+    joint right_hip_roll from right_hip_a to right_hip_b { hinge x; at 0mm 0mm 0mm; range -20deg..3deg; torque 16Nm; speed 1.1rad/s }
+    joint right_hip_pitch from right_hip_b to right_thigh { hinge y; at 0mm 0mm 0mm; range -80deg..25deg; torque 16Nm; speed 1.1rad/s }
+    joint right_knee from right_thigh to right_shank { hinge y; at 0mm 0mm -320mm; range 0deg..90deg; torque 16Nm; speed 1.1rad/s }
+    joint right_ankle_pitch from right_shank to right_ankle { hinge y; at 0mm 0mm -320mm; range -45deg..30deg; torque 16Nm; speed 1.1rad/s }
+    joint right_ankle_roll from right_ankle to right_foot { hinge x; at 0mm 0mm 0mm; range -25deg..25deg; torque 16Nm; speed 1.1rad/s }
+    joint right_shoulder_pitch from chest to right_shoulder_a { hinge y; at 0mm -230mm 260mm; range -160deg..30deg; torque 8Nm; speed 2.2rad/s }
+    joint right_shoulder_roll from right_shoulder_a to right_shoulder_b { hinge x; at 0mm 0mm 0mm; range -150deg..4deg; torque 8Nm; speed 2.2rad/s }
+    joint right_shoulder_yaw from right_shoulder_b to right_upper { hinge z; at 0mm 0mm 0mm; range -90deg..90deg; torque 8Nm; speed 2.2rad/s }
+    joint right_elbow from right_upper to right_fore { hinge y; at 0mm 0mm -240mm; range -90deg..0deg; torque 8Nm; speed 2.2rad/s }
+    joint right_wrist_yaw from right_fore to right_wrist_a { hinge z; at 0mm 0mm -200mm; range -90deg..90deg; torque 8Nm; speed 2.2rad/s }
+    joint right_wrist_pitch from right_wrist_a to right_wrist_b { hinge y; at 0mm 0mm 0mm; range -30deg..30deg; torque 8Nm; speed 2.2rad/s }
+    joint right_wrist_roll from right_wrist_b to right_hand { hinge x; at 0mm 0mm 0mm; range -30deg..30deg; torque 8Nm; speed 2.2rad/s }
+}

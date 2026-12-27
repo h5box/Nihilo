@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,UCC27517A-Q1 Single-Channel High-Speed Low-Side Gate Driver with Negative Input Voltage Capability (with 4-A Peak Source and Sink),-,-,-,-,1
+all,document,SLVSC88B,-,-,-,-,1
+all,revision,B,-,-,-,-,2
+all,date,August 2015,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/ucc27517a-q1.pdf,-,-,-,-,-
+all,sha256,14944edeffd891951ea4e26910ab02ea95c544483551b1b7e9584e76cc01f18f,-,-,-,-,-
+all,pages,32,-,-,-,-,-
+all,number,UCC27517AQDBVRQ1,SOT-23-5,-40C..125C,reel 3000,-,25

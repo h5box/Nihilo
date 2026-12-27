@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "24 V stand-off, clamps 38.6 A at 38.9 V, SMC; and 2 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Vishay General Semiconductor, 88394, revision
+// 09-Jan-2024, 09-Jan-2024.
+part Smcj {
+    class diode
+    brief "SMCJ, 24 V stand-off, clamps 38.6 A at 38.9 V, SMC; and 2 more"
+    catalog "smcj.csv"
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 38.9 V at 38.6 A."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 58.1 V at 25.8 A."
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 93.6 V at 16 A."
+    model {
+        diode d A K is 3.98e-07A n 1.6 rs 27mohm cj cj bv bv rbv rbv
+    }
+    rating { watts 1.6W; peak-amps peak-amps; theta-ja 75C/W; junction -55C..150C; ambient -55C..150C; standoff standoff }
+    source {
+        maker "Vishay General Semiconductor"; datasheet "https://www.vishay.com/docs/88394/smcj.pdf"
+    }
+    footprint "SMC" {
+        dual 2 pitch 1mm span 6.608mm pad 1.52mm x 3.2mm rect
+        pin1 -4.564mm 0mm
+    }
+    body 6.855mm x 5.905mm x 2.62mm color "#202020"
+}

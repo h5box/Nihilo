@@ -1,0 +1,41 @@
+package "1.0.0"
+brief "3.3 V, 300 mA, HVSSOP-8; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSDQ0K, revision K,
+// SEPTEMBER 2025.
+part Tps7b82Q1 {
+    class regulator
+    brief "TPS7B82-Q1, 3.3 V, 300 mA, HVSSOP-8; and 1 more"
+    param output voltage
+    catalog "tps7b82q1.csv"
+    pin 1 IN power-in operating 3V..40V absolute -0.3V..45V
+    pin 2 EN input vih 2V vil 700mV absolute -0.3V.. over-supply 0V required
+    pin 3 NC1 no-connect
+    pin 4 5 6 GND ground
+    pin 7 NC2 no-connect
+    pin 8 OUT power-out operating window absolute -0.3V..7V
+    pin EP EP ground
+    need decoupling IN 10uF within 4mm
+    need decoupling OUT 1uF within 4mm at-most 200uF esr 0.001ohm..5ohm
+    assumes "At 300 mA the document has the highest dropout only, and so has the model."
+    assumes "Left out: that it switches off at 175 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg IN OUT GND EN volts output dropout_ohms drop limit 510mA iq 1.6uA en_volts 1.35V out_ohms 66.9mohm line 0.000294
+        diode back OUT IN is 1e-12A rs back
+        load self IN GND amps 300nA volts_min 1V
+    }
+    rating { watts 1.9W; amps 300mA; theta-ja 63.9C/W; theta-jb 12.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/tps7b82-q1.pdf"
+    }
+    footprint "HVSSOP-8" {
+        dual 8 pitch 0.65mm span 4.4mm pad 1.4mm x 0.45mm rect
+        thermal EP 2mm x 3mm vias
+        pin1 -3.4mm 0.975mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,STMicroelectronics,-,-,-,-,1
+all,title,Automotive fully integrated H-bridge motor driver,-,-,-,-,1
+all,document,DocID15701,-,-,-,-,1
+all,revision,11,-,-,-,-,1
+all,date,June 2017,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/7332bede8bb999db0214cef1e249f4be.pdf?productCode=C2653552,-,-,-,-,-
+all,sha256,fbc4c577dacf8d12f9b80041f576c0d74125653c1c8230b599ed9fc00ccdbc74,-,-,-,-,-
+all,pages,38,-,-,-,-,-
+all,number,VNH5019ATR-E,MultiPowerSO-30,-40C..150C,reel 1000,-,35

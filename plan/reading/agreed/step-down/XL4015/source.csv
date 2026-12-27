@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,XLSEMI,-,-,-,-,1
+all,title,5A 180KHz 36V Buck DC to DC Converter XL4015,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,2.0,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://www.xlsemi.com/datasheet/XL4015-EN.pdf,-,-,-,-,-
+all,sha256,3c15d21803d947670d6e39e58462d2cd368d52a54e782f8c9f84c6a8d66174d7,-,-,-,-,-
+all,pages,10,-,-,-,-,-
+all,number,XL4015E1,TO263-5L,-,reel 800,-,4

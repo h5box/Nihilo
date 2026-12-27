@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,CSD17575Q3 30-V N-Channel NexFET Power MOSFET,-,-,-,-,1
+all,document,SLPS489A,-,-,-,-,1
+all,revision,A,-,-,-,-,2
+all,date,AUGUST 2014,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/csd17575q3.pdf,-,-,-,-,-
+all,sha256,77a41b522836eb087795c7f9ecdd85794fdb8117fdd8295efede8e24537e869a,-,-,-,-,-
+all,pages,12,-,-,-,-,-
+all,number,CSD17575Q3,VSON-CLIP-8,-,reel 2500,-,11
+all,number,CSD17575Q3T,VSON-CLIP-8,-55C..150C,reel 250,-,11
