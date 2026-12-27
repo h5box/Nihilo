@@ -1,0 +1,9 @@
+- Combined Hirose PDF served by LCSC (margin copyright Aug.1.2017): page 1 is specification sheet ELC4-311351-01 (rev 0, 08.06.27), and pages 2-3 are drawing EDC3-311351-00 (rev 6, DIS-H-006039, 11.07.26) for DF40C-*DP-0.4V(51), code CL684; order number CL684-4012-4-51.
+- Only DF40C-30DP-0.4V(51) is listed in source.csv; the other 13 part numbers on page 2 have different contact counts and body lengths.
+- Per Note 2 on page 2, the contact at each of the 4 corners is used as a metal hold-down (mapped as M1-M4, TAB1-TAB4, no-connect), leaving 30 signal contacts (P1-P30) and 34 total pads.
+- No contact numbers are printed on the drawing and the connector is unpolarized; pads 1-15 run left-to-right on the bottom row and 16-30 right-to-left on the top row (CCW).
+- Rated voltage is printed as 30V AC on ELC4-311351-01 (page 1); the 2016 Hirose DF40 series catalog lists AC, DC 30V.
+- Operating temperature -35C to 85C includes the temperature rise caused by current flow (Note 1, page 1); storage temperature is -10C to 60C.
+- Applicable connector on page 1 is only the generic pattern DF40*-*DS-0.4V (no specific 30-contact order number or mated height is printed in this PDF); the 2016 DF40 catalog lists 30-pos mates such as DF40B-30DS-0.4V(51) and DF40C-30DS-0.4V(51) with stacking heights 1.5-3.5 mm.
+- Section A-A (page 2) prints 2.45 ± 0.2 mm between the inner ends of opposite feet, not the foot length itself, so lead_length is `-`.
+- Recommended pattern (page 2) gives pad rows 3.37 +0.05/0 outer and 2.05 0/-0.05 inner (height 0.66 mm, y=±1.355 mm), pitch 0.4 mm over C=5.6 mm, and corner hold-down centers 0.475 mm outside the end signal pads (width 0.35 mm); stencil recommendation (120 um, 80% opening) is excluded.

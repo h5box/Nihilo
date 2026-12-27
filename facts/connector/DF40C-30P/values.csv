@@ -1,0 +1,17 @@
+item,least,typical,most,unit,condition,page
+contacts,-,30,-,x,-,2
+rows,-,2,-,x,-,2
+mount,-,surface,-,-,-,2
+facing,-,up,-,-,-,2
+first,-,-,-,-,-,-
+mates,-,-,-,-,-,-
+crimp,-,-,-,-,-,-
+wire,-,-,-,-,-,-
+ratings,-,-,-,-,-,-
+contact_ohms,-,-,90,mohm,-,1
+withstand,-,100,-,V,-,1
+cycles,-,30,-,x,-,1
+torque,-,-,-,-,-,-
+strip,-,-,-,-,-,-
+edge,-,-,-,-,-,-
+mated_height,-,-,-,-,-,-
