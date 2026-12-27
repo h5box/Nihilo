@@ -1,14 +1,14 @@
 part,pad,name,kind
 OPA189IDBVR,1,OUT,analog
 OPA189IDBVR,2,V-,power-in
-OPA189IDBVR,3,?,analog
-OPA189IDBVR,4,?,analog
+OPA189IDBVR,3,IN+,analog
+OPA189IDBVR,4,IN-,analog
 OPA189IDBVR,5,V+,power-in
 OPA2189IDR,1,OUT A,analog
-OPA2189IDR,2,?,analog
-OPA2189IDR,3,?,analog
+OPA2189IDR,2,IN- A,analog
+OPA2189IDR,3,IN+ A,analog
 OPA2189IDR,4,V-,power-in
-OPA2189IDR,5,?,analog
-OPA2189IDR,6,?,analog
+OPA2189IDR,5,IN+ B,analog
+OPA2189IDR,6,IN- B,analog
 OPA2189IDR,7,OUT B,analog
 OPA2189IDR,8,V+,power-in

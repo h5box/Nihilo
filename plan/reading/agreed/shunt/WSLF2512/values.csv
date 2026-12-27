@@ -1,0 +1,16 @@
+part,item,least,typical,most,condition,page
+WSLF25121L000FEA,resistance,-,0.0010ohm,-,-,1
+all,tolerance,-1.0%,-,1.0%,-,1
+WSLF25121L000FEA,drift,-170ppm/C,-,170ppm/C,-,2
+all,rated_temperature,-,70C,-,-,1
+all,rated_where,-,ambient,-,-,3
+all,derating_end,-,170C,-,-,3
+WSLF25121L000FEA,theta,-,12.1C/W,-,-,2
+all,overload_watts,-,-,-,-,-
+all,overload_time,-,-,-,-,-
+all,pulse_energy,-,-,-,-,-
+all,inductance,-,-,2nH,-,1
+all,thermal_voltage,-,-,3uV/C,-,1
+WSLF2512L5000FEA,resistance,-,0.0005ohm,-,-,1
+WSLF2512L5000FEA,drift,-200ppm/C,-,200ppm/C,-,2
+WSLF2512L5000FEA,theta,-,6.7C/W,-,-,2

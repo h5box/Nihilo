@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nanotec,-,-,-,-,1
+all,title,BRUSHLESS DC MOTOR DB42M01,-,-,-,-,1
+all,document,DB42M01,-,-,-,-,1
+all,revision,5,-,-,-,-,1
+all,date,16.06.15,-,-,-,-,1
+all,address,https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DB42/DB42M01.pdf,-,-,-,-,-
+all,sha256,d4dbb8d159d100fd6e540006ed12b1168038f0e56fc544a4f9e10b41044c21d3,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,DB42M01,NEMA17,-10C..50C,-,-,1

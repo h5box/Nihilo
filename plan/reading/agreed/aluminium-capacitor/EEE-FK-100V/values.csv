@@ -1,0 +1,27 @@
+part,item,least,typical,most,condition,page
+all,kind,-,electrolyte,-,-,1
+all,capacitance,-,100uF,-,-,4
+all,tolerance,-20%,-,20%,-,1
+EEEFK1J101P,esr,-,-,0.35ohm,f=100kHz t=20C,4
+all,esr_cold,-,-,-,-,-
+EEEFK1J101P,loss,-,-,0.08x,f=120Hz,4
+EEEFK1J101P,ripple,-,?,?,f=100kHz t=105C,4
+all,ripple_low,-,-,-,-,-
+all,ripple_factor,-,?,-,f=50Hz..60Hz,1
+all,ripple_factor,-,0.75x,-,f=120Hz,1
+all,ripple_factor,-,0.90x,-,f=1kHz,1
+all,ripple_factor,-,0.95x,-,f=10kHz,1
+all,ripple_factor,-,1.00x,-,f=100kHz..,1
+EEEFK1J101P,leakage,-,-,63uA,after=2min,1
+all,surge,-,-,-,-,-
+EEEFK1J101P,life,-,2000h,-,t=105C,1
+EEEFK1J101P,diameter,9.5mm,10.0mm,10.5mm,-,1
+all,vent,-,yes,-,-,1
+all,ripple_factor,-,?,-,f=50Hz,1
+all,ripple_factor,-,?,-,f=60Hz,1
+EEVFK2A101M,esr,-,-,0.17ohm,f=100kHz t=20C,5
+EEVFK2A101M,loss,-,-,0.07x,f=120Hz,5
+EEVFK2A101M,ripple,-,?,?,f=100kHz t=105C,5
+EEVFK2A101M,leakage,-,-,100uA,after=2min,1
+EEVFK2A101M,life,-,5000h,-,t=105C,1
+EEVFK2A101M,diameter,15.5mm,16.0mm,16.5mm,-,1

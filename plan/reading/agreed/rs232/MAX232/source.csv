@@ -1,7 +1,7 @@
 part,item,value,case,ambient,packing,differs,page
 all,maker,Texas Instruments,-,-,-,-,1
 all,title,MAX232 Dual EIA-232 Drivers and Receivers,-,-,-,-,1
-all,document,?,-,-,-,-,1
+all,document,SLLS047N,-,-,-,-,1
 all,revision,N,-,-,-,-,1
 all,date,February 2024,-,-,-,-,1
 all,address,https://www.ti.com/lit/ds/symlink/max232.pdf,-,-,-,-,-

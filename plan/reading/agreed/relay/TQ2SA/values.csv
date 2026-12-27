@@ -1,4 +1,6 @@
 part,item,least,typical,most,condition,page
+all,case_x,-,5.08mm,-,-,14
+all,case_y,-,4.78mm,-,-,14
 all,contact_form,-,2c,-,-,8
 all,latching,-,no,-,-,4
 TQ2SA-5V,coil_voltage,-,5V,-,-,7
@@ -12,7 +14,7 @@ all,switch_dc,-,2A,-,v=?,8
 all,switch_ac,-,0.5A,-,v=?,8
 all,operate_time,-,-,4ms,-,8
 all,release_time,-,-,4ms,-,8
-all,load_least,?,?,-,v=?,8
+all,load_least,?,10uA,-,v=?,8
 all,cycles_loaded,100000x,-,-,-,8
 all,cycles_free,100000000x,-,-,-,8
 TQ2SA-3V,coil_voltage,-,3V,-,-,7

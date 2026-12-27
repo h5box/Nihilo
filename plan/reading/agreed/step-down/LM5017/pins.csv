@@ -1,0 +1,10 @@
+part,pad,name,kind
+all,1,RTN,ground
+all,2,VIN,power-in
+all,3,UVLO,input
+all,4,RON,analog
+all,5,FB,analog
+all,6,VCC,power-out
+all,7,BST,analog
+all,8,SW,power-out
+all,EP,EP,ground

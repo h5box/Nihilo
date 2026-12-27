@@ -1,7 +1,7 @@
 part,item,least,typical,most,condition,page
 all,diodes,-,1x,-,-,1
 all,arrangement,-,single,-,-,1
-all,amps_temperature,-,?,?,where=case,2
+all,amps_temperature,-,-,125C,where=case,2
 all,surge_time,-,10ms,-,-,2
 all,forward,-,-,1.7V,if=1A,2
 all,forward_curve,-,-,-,-,-

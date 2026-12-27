@@ -22,7 +22,7 @@ all,quiescent_current,-,2.5mA,5mA,-,5
 all,output_current_own,-,-,-,-,-
 all,shutdown_current,-,70uA,100uA,-,5
 all,disconnects,-,no,-,-,3
-all,light_load,-,?,-,-,1
+all,light_load,-,-,-,-,-
 all,compensation,-,inside,-,-,1
 all,amplifier_gm,-,-,-,-,-
 all,power_gm,-,-,-,-,-

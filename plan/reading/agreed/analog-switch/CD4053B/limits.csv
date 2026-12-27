@@ -1,10 +1,10 @@
 part,what,pin,low,high,page
-all,amps,,-,?,5
-all,absolute,BY IN/OUT,?,-,5
-all,absolute,BX IN/OUT,?,-,5
-all,absolute,CY IN/OUT,?,-,5
-all,absolute,CX OR CY OUT/IN,?,-,5
-all,absolute,CX IN/OUT,?,-,5
+all,amps,,-,-,-
+all,absolute,BY IN/OUT,-,-,-
+all,absolute,BX IN/OUT,-,-,-
+all,absolute,CY IN/OUT,-,-,-
+all,absolute,CX OR CY OUT/IN,-,-,-
+all,absolute,CX IN/OUT,-,-,-
 all,absolute,INH,-0.5V,-,5
 all,over-supply,INH,-,0.5V,5
 all,absolute,VEE,-,-,-
@@ -14,10 +14,10 @@ all,absolute,B,-0.5V,-,5
 all,over-supply,B,-,0.5V,5
 all,absolute,A,-0.5V,-,5
 all,over-supply,A,-,0.5V,5
-all,absolute,AX IN/OUT,?,-,5
-all,absolute,AY IN/OUT,?,-,5
-all,absolute,AX OR AY OUT/IN,?,-,5
-all,absolute,BX OR BY OUT/IN,?,-,5
+all,absolute,AX IN/OUT,-,-,-
+all,absolute,AY IN/OUT,-,-,-
+all,absolute,AX OR AY OUT/IN,-,-,-
+all,absolute,BX OR BY OUT/IN,-,-,-
 all,absolute,VDD,-0.5V,20V,5
 all,operating,VEE,-10V,0V,1
 all,operating,VDD,3V,20V,1
@@ -26,12 +26,3 @@ all,theta-ja,,-,73C/W,5
 all,junction,,-,150C,5
 all,ambient,,-55C,125C,5
 all,esd-hbm,,-,3000V,5
-all,over-supply,BY_IN/OUT,-,?,5
-all,over-supply,BX_IN/OUT,-,?,5
-all,over-supply,CY_IN/OUT,-,?,5
-all,over-supply,CX_OR_CY_OUT/IN,-,?,5
-all,over-supply,CX_IN/OUT,-,?,5
-all,over-supply,AX_IN/OUT,-,?,5
-all,over-supply,AY_IN/OUT,-,?,5
-all,over-supply,AX_OR_AY_OUT/IN,-,?,5
-all,over-supply,BX_OR_BY_OUT/IN,-,?,5

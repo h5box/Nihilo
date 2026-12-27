@@ -20,14 +20,12 @@ all,encoder_supply,3.5V,-,20V,-,5
 all,start_voltage,-,-,-,-,-
 all,mass,95g,-,110g,-,2
 all,diameter,-,25.0mm,-,-,2
-4843,length,-,?,-,-,2
+all,length,-,-,-,-,-
 all,shaft_diameter,-,4.0mm,-,-,2
 all,shaft_length,-,12.5mm,-,-,2
 4845,free_speed,-,220rpm,-,-,3
 4845,stall_torque,-,15kgcm,-,-,3
 4845,gear_ratio,-,46.8512x,-,-,5
-4845,length,-,?,-,-,2
 4847,free_speed,-,100rpm,-,-,3
 4847,stall_torque,-,29kgcm,-,-,3
 4847,gear_ratio,-,98.7779x,-,-,5
-4847,length,-,?,-,-,2
