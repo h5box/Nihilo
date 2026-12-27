@@ -1,0 +1,41 @@
+item,value,case,ambient,packing,differs,page
+maker,Analog Devices,,,,,1
+title,Dual-Channel Digital Isolators ADuM1200/ADuM1201,,,,,1
+document,D04642-0-9/16(K),,,,,28
+revision,K,,,,,1
+date,9/2016,,,,,3
+address,https://static.chipdip.ru/lib/871/DOC015871865.pdf,,,,,-
+sha256,f5fec1f8c0a164590ecfb26e6c619a113f7f03e75a786332317820edbcd48c21,,,,,-
+pages,28,,,,,-
+number,ADUM1201ARZ-RL7,R-8,-40C..105C,-,-,27
+number,ADUM1201BRZ-RL7,R-8,-40C..105C,-,data_rate=10Mbit/s,27
+number,ADuM1200AR,R-8,-40C..105C,-,forward=2 back=0,27
+number,ADuM1200ARZ,R-8,-40C..105C,-,forward=2 back=0,27
+number,ADuM1200ARZ-RL7,R-8,-40C..105C,-,forward=2 back=0,27
+number,ADuM1200BR,R-8,-40C..105C,-,forward=2 back=0 data_rate=10Mbit/s,27
+number,ADuM1200BRZ,R-8,-40C..105C,-,forward=2 back=0 data_rate=10Mbit/s,27
+number,ADuM1200BRZ-RL7,R-8,-40C..105C,-,forward=2 back=0 data_rate=10Mbit/s,27
+number,ADuM1200CR,R-8,-40C..105C,-,forward=2 back=0 data_rate=25Mbit/s,27
+number,ADuM1200CRZ,R-8,-40C..105C,-,forward=2 back=0 data_rate=25Mbit/s,27
+number,ADuM1200CRZ-RL7,R-8,-40C..105C,-,forward=2 back=0 data_rate=25Mbit/s,27
+number,ADuM1200WSRZ,R-8,-40C..125C,-,forward=2 back=0,27
+number,ADuM1200WSRZ-RL7,R-8,-40C..125C,-,forward=2 back=0,27
+number,ADuM1200WTRZ,R-8,-40C..125C,-,forward=2 back=0 data_rate=10Mbit/s,27
+number,ADuM1200WTRZ-RL7,R-8,-40C..125C,-,forward=2 back=0 data_rate=10Mbit/s,27
+number,ADuM1200WURZ,R-8,-40C..125C,-,forward=2 back=0 data_rate=25Mbit/s,27
+number,ADuM1200WURZ-RL7,R-8,-40C..125C,-,forward=2 back=0 data_rate=25Mbit/s,27
+number,ADuM1201AR,R-8,-40C..105C,-,-,27
+number,ADuM1201AR-RL7,R-8,-40C..105C,-,-,27
+number,ADuM1201ARZ,R-8,-40C..105C,-,-,27
+number,ADuM1201BR,R-8,-40C..105C,-,data_rate=10Mbit/s,27
+number,ADuM1201BR-RL7,R-8,-40C..105C,-,data_rate=10Mbit/s,27
+number,ADuM1201BRZ,R-8,-40C..105C,-,data_rate=10Mbit/s,27
+number,ADuM1201CR,R-8,-40C..105C,-,data_rate=25Mbit/s,27
+number,ADuM1201CRZ,R-8,-40C..105C,-,data_rate=25Mbit/s,27
+number,ADuM1201CRZ-RL7,R-8,-40C..105C,-,data_rate=25Mbit/s,27
+number,ADuM1201WSRZ,R-8,-40C..125C,-,-,28
+number,ADuM1201WSRZ-RL7,R-8,-40C..125C,-,-,28
+number,ADuM1201WTRZ,R-8,-40C..125C,-,data_rate=10Mbit/s,28
+number,ADuM1201WTRZ-RL7,R-8,-40C..125C,-,data_rate=10Mbit/s,28
+number,ADuM1201WURZ,R-8,-40C..125C,-,data_rate=25Mbit/s,28
+number,ADuM1201WURZ-RL7,R-8,-40C..125C,-,data_rate=25Mbit/s,28
