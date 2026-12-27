@@ -1,0 +1,7 @@
+- Official 1-page Nanotec drawing/datasheet (`DWG.NO DB59C024035-A`, Rev 3 dated 30.05.17; original DRN/APVD 26.09.13).
+- Flying leads (not numbered): pad order 1..8 follows the WIRING DIAGRAM rows. Motor leads YE/RD/BK (U/V/W) are UL1332 AWG16; Hall leads RD/BU/GN/WH/BK (+5V/H1/H2/H3/GND) are UL1430 AWG26; L = min 300 mm. Hall output stage type (open-drain vs push-pull) is not specified; marked `output`.
+- `NO. OF POL./PHASE: 6/3` and `HALL 18 IMPL. REV.` (18 = 3 × 6), so `pole_pairs` is 3; stator slot count is not given.
+- Datasheet gives `BACK-EMF: 3.7 Vrms/kRPM` (not `rpm/V`), no-load speed `4500 rpm`, rated power `220 W`, temperature rise max `80°C`, insulation class B `130°`, humidity max `85%` (no condensation).
+- `resistance` (`0.135 ohm +-10% @20C`) and `inductance` (`0.2 mH +-20% @1kHz`) are printed as nominal + percent tolerance; `rated_current` (`13.6 A`) does not specify rms vs peak vs supply current.
+- Body is cylindrical `Ø57+-0.5 mm` (`diameter`) with a square front flange `56.6+-0.5 mm` (`case.csv` `body_across`/`body_along`); length `93.6+-0.5 mm` (`height` in `case.csv`) excludes shaft `20.6+-1 mm` (`Ø8 0/-0.013 mm`) and pilot `1.6+-0.5 mm` (`Ø38.1 0/-0.05 mm`).
+- Front mounting: 4x `Ø5.2+-0.25` on `47.1+-0.5` square; rear mounting: 2-M2.5 depth 5 min on `46+-0.1`.

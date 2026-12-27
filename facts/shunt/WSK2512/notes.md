@@ -1,0 +1,7 @@
+- The two order numbers fall in different resistance ranges with different TCR (`±35 ppm/°C` for 10 mΩ, `±250 ppm/°C` for 2 mΩ), terminal length `T`, and solder pad dimensions `a` and `l`, so two cases are defined (`2512-4-hi` for `0.005..0.2 Ω`, `2512-4-mid` for `0.001..0.0049 Ω`).
+- Resistance, tolerance (`F = ±1.0 %`), and packing (`EA = 2000 pcs`, 7" reel on p.4) are decoded from the global part numbering key on page 1; the tin/lead example `WSK25125L000FTA` on p.1 is not listed as an orderable number.
+- Page 1 features quote `< 20 ppm/°C` for the resistive alloy itself; `drift` uses the whole-part TCR table on page 2.
+- The 4 pads have diagonal rotational symmetry: facing either end from the center, the wide current terminal (`I1`/`I2`) is on the right and the narrow sense terminal (`E1`/`E2`, named `S1`/`S2`) is on the left. `lead_width` is `-` because sense leg width `A` (`0.762 ± 0.254 mm`) and notch `B` (`0.508 ± 0.254 mm`) are printed, while the wide current leg width is not.
+- `lands.csv` is computed in mm from p.2 `SOLDER PAD DIMENSIONS` (`b = 3.30`, `c = 0.76`, `d = 0.51`, `e = 1.70`; current pad height `b - c - d = 2.03`; `a = 2.29, l = 3.68` for `2512-4-hi` and `a = 3.30, l = 1.65` for `2512-4-mid`).
+- No separate revision code is printed, only `Revision: 11-Dec-2023` (p.1–4); disclaimer page 5 is dated `01-Jan-2026`.
+- Short-time overload and pulse capability point to Vishay's online Joule Wizard / calculator rather than printing numbers.

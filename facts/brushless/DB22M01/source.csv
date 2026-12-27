@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Nanotec,,,,,1
+title,DB22M01 BRUSHLESS DC MOTOR,,,,,1
+document,DB22M01,,,,,1
+revision,4,,,,,1
+date,08.09.17,,,,,1
+address,https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DB22/DB22M01.pdf,,,,,-
+sha256,c4b9fabb90c18503604680f7b3f3bc5dcd72e7f08c36f899e06b1c50ffabb24d,,,,,-
+pages,1,,,,,-
+number,DB22M01,DB22,-10C..50C,-,-,1

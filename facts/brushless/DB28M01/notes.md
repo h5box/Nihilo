@@ -1,0 +1,7 @@
+- Drawing prints "No. of Poles: 4" (so `pole_pairs` = 2; matches Hall 12 impl./rev.). Winding type (star/delta), slot count, KV, cogging torque, and thermal resistance are not given.
+- Hall outputs H1/H2/H3 are marked `output` because the drawing does not state whether they are open-drain or push-pull. Wire colors: U=GN, V=RD, W=BK, +5V=YE, H1=BU, H2=OG, H3=BN, GND=WH; UL1007 AWG26, L=200±10 mm.
+- Motor table also lists Rated Power 14.6 W, No-Load Speed 13500 rpm (±10%), Max. Temp. Rise 80 °C (at standstill), Insulation Class B, Insulation Resistance 100 MΩ, Dielectric Strength 500 V AC (1 min), Humidity 85%.
+- Drawing does not specify whether current values (<0.4 / 0.95 / 2.7 A) are RMS, peak, or DC supply.
+- `rotor_inertia` is printed as `0.369 ×10⁻⁶ kg m²`; `mass` is printed as `0.08 kg`.
+- Double-ended shaft: A-shaft 20 mm, B-shaft 13.5±1 mm, both Ø4 (+0/-0.013 mm). Pilot Ø15 (+0/-0.03 mm), 1.5 mm long. Mounting: 4×M3 deep 4 min. on Ø22 (front), 2×M2.5 deep 2.5 min. on 19.05±0.1 (rear).
+- Revision 02 note flags triangle-2 next to several values (currents, R, L, Kt, power, speed, inertia, B-shaft length, max axial force 2 N); max radial force 15 N at a1=10 mm.

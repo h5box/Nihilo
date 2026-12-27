@@ -1,0 +1,15 @@
+part,item,least,typical,most,unit,condition,page
+WSK2512R0100FEA,resistance,-,10,-,mohm,-,1
+WSK25122L000FEA,resistance,-,2,-,mohm,-,1
+all,tolerance,-1.0,-,1.0,%,-,1
+WSK2512R0100FEA,drift,-35,-,35,ppm/C,-,2
+WSK25122L000FEA,drift,-250,-,250,ppm/C,-,2
+all,rated_temperature,-,70,-,C,-,1
+all,rated_where,-,ambient,-,-,-,3
+all,derating_end,-,170,-,C,-,3
+all,theta,-,-,-,-,-,-
+all,overload_watts,-,-,-,-,-,-
+all,overload_time,-,-,-,-,-,-
+all,pulse_energy,-,-,-,-,-,-
+all,inductance,0.5,-,5,nH,-,1
+all,thermal_voltage,-,-,-,-,-,-

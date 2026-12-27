@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Vishay Dale,,,,,1
+title,"Power Metal Strip® Resistors, Low Value (Down to 0.0005 Ω), Surface-Mount, 4-Terminal",,,,,1
+document,30108,,,,,1
+revision,-,,,,,-
+date,11-Dec-2023,,,,,1
+address,https://www.vishay.com/docs/30108/wsk2512.pdf,,,,,-
+sha256,2ee8a9067539bd2cabb08845219bac55d506b1ca892a2dbaeed343dd1ed10cff,,,,,-
+pages,5,,,,,-
+number,WSK2512R0100FEA,2512-4-hi,-65C..170C,reel 2000,-,1
+number,WSK25122L000FEA,2512-4-mid,-65C..170C,reel 2000,resistance=2mohm,1

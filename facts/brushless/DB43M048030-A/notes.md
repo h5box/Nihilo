@@ -1,0 +1,8 @@
+- Revision table lists B (02.12.15), C (31.05.16), and latest `1` (`Updt. Resistance`, 10.11.17); title block DRN/APVD date is 15.09.15.
+- `NO. OF POL./PHASE` is `6/3` (`pole_pairs = 3`), star connection; rated power 53 W, no-load speed 3900 rpm, max temp rise 80 C, insulation class B (130 C).
+- `resistance` is `4.3 ohm +/-10%` at 20 C and `inductance` is `2.65 mH +/-20%` at 1 kHz, both line-to-line (`between=wires`).
+- `rated_current` (1.5 A) and peak (4.6 A) do not specify whether rms, peak, or supply current.
+- `rotor_inertia` is printed as `6x10^-6 Kg-m^2` (`0.000006 kgm2`, i.e., 60 gcm2); `weight` is `0.6 Kg` (`600 g`).
+- Body is a square 42 x 42 mm (+/-0.3 mm) NEMA 17 flange, length 60.3 mm (+/-1 mm) excluding pilot boss (dia 22 +0/-0.05 x 2 +/-0.2 mm) and shaft (dia 6.35 +0/-0.012 x 22 +/-1 mm).
+- Mounting: 4x M3 (depth min 3 mm) on a 31 x 31 mm (+/-0.2 mm) square; axial force max 10 N, radial force max 28 N at 20 mm.
+- Eight flying leads, 400 +/-20 mm long: motor U(YE)/V(RD)/W(BK) AWG20; Hall (18 impl./rev.) +5V(RD)/H1(BU)/H2(GN)/H3(WH)/GND(BK) AWG26; Hall outputs marked `output` (open-drain not stated).
