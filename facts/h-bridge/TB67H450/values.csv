@@ -1,0 +1,40 @@
+item,least,typical,most,unit,condition,page
+bridges,-,1,-,x,-,1
+high_ohms,-,-,-,-,-,-
+low_ohms,-,-,-,-,-,-
+both_ohms,-,0.6,0.8,ohm,-; Tj=25C Iout=1.5A VM=24V,12
+phase_forward,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+sense_gain,9.6,10,10.4,V/V,-,13
+mirror_ratio,-,-,-,-,-,-
+trip_current,4.1,4.9,5.7,A,-,13
+trip_delay,-,2.5,-,us,-,15
+retry_time,-,-,-,-,-,-
+off_time,19,25,36,us,-,15
+blank_time,-,3.6,-,us,-,15
+dead_time,200,-,300,ns,-; design value,9
+input_delay,-,500,-,ns,-,15
+sleep_delay,-,1,1.5,ms,-,15
+wake_time,-,-,30,us,-,15
+pwm_most,-,-,400,kHz,-,11
+supply_current,-,3,4,mA,-; Brake mode IN1=IN2=H Output=Open VM=24V,12
+sleep_current,-,-,1,uA,-; Standby mode IN1=IN2=L VM=24V,12
+diode_voltage,-,-,-,-,-,-
+fault_low,-,-,-,-,-,-
+input_high,2.0,-,-,V,pin=IN1/IN2 vcc=-,12
+input_low,-,-,0.8,V,pin=IN1/IN2 vcc=-,12
+input_rise,-,-,-,-,-,-
+input_fall,-,-,-,-,-,-
+input_ohms,-,100,-,kohm,pin=IN1/IN2,5
+input_pull,-,down,-,-,pin=IN1/IN2,5
+input_current,-,33,55,uA,pin=IN1/IN2,12
+lockout_rise,3.8,4.0,4.2,V,-,13
+lockout_fall,-,3.8,-,V,-,13
+lockout_hysteresis,-,200,-,mV,-,13
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,11
+shutdown_temperature,150,160,175,C,-,13
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,30,-,C,-,13
+counts_from,-,-,-,-,-,-

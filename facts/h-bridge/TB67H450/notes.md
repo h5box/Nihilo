@@ -1,0 +1,10 @@
+- Sourced from RS Online mirror of Toshiba's 2019-12-02 datasheet; toshiba.semicon-storage.com returned HTTP 403 on robots.txt. A newer 2020-11-26 Toshiba revision could not be fetched without Akamai/WAF hosts.
+- p1 lists two orderable packages: TB67H450FNG(O,EL) in P-HSOP8-0405-1.27-001 (p18: E-PAD 2.18~2.39 x 2.18~2.39 mm, height 1.75 mm max) and TB67H450FNG(O,N,EL [missing paren] in P-HSOP8-0405-1.27-002 (p17: E-PAD 3.00~3.20 x 2.18~2.39 mm, height 1.70 mm max). case.csv uses -001 (p18); (O,N,EL is omitted from source.csv as a different package variant.
+- E-PAD is drawn on p1/p17/p18 but absent from Pin Description (p4) and block diagram (p3); no internal electrical tie is stated, so EP is marked no-connect.
+- VM abs max (p11) is 50 V non-active (standby) and -0.4 to 44 V active (operation); combined as -0.4V..50V. Operating Iout is 3.0 A max (p11), while abs max is 3.5 A with Note 1 advising <=2.45 A (70%).
+- PD = 2.85 W on JEDEC 4-layer PCB at Ta=25°C, derated 22.8 mW/°C (p11); no theta-ja/jb/jc, ESD, diode Vf, or recommended land pattern is given. Note under abs max advises Tj(max) <= 120°C.
+- Vref operating range is 0..4.0 V in constant-current mode (p11); p10 says 1..5 V when RS is tied to GND to disable current control.
+- sense_gain inverts Vref(gain) = 1/10.4 min, 1/10 typ, 1/9.6 max (p13, Vref=2.0 V) to 9.6 / 10 / 10.4 V/V.
+- IN1/IN2 dual-input control (no PH/DIR pin, so phase_forward=-); equivalent circuit (p5) shows 100 kΩ pulldown plus 1 kΩ series resistor; VIN(HYS) is 100..300 mV (p12).
+- supply_current uses first active no-load line IM2 (Brake, 3 typ / 4 max mA); IM3 (fPWM=30 kHz, Open) is 3.5 typ / 5 max mA (p12). ISD is latch-type (p13 Note 3), no auto-retry.
+- blank_time tBLK=3.6 us typ (p15; p7 also notes a 400 ns typ blanking near NFth, design values). dead_time is 200..300 ns design value (p9).
