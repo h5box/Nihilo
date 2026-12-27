@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,amps,,-,50mA,4
+all,absolute,V+,-0.5V,6.5V,4
+all,absolute,IN1 IN2,-0.5V,6.5V,4
+all,absolute,NO1 NO2 COM1 COM2 NC1 NC2,-0.5V,5.5V,4
+all,over-supply,NO1 NO2 COM1 COM2 NC1 NC2,-,0.5V,4
+all,operating,V+,1.65V,5.5V,4
+all,operating,IN1 IN2,0V,5.5V,4
+all,operating,NO1 NO2 COM1 COM2 NC1 NC2,0V,-,4
+all,watts,,-,-,-
+all,theta-ja,,-,210.5C/W,4
+all,junction,,-,150C,4
+all,ambient,,-40C,125C,4
+all,esd-hbm,,-,2000V,4

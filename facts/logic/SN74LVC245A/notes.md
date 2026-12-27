@@ -1,0 +1,10 @@
+- Datasheet SCAS218Y (January 1993, revised December 2026); addendum dated 9-Nov-2026 and PW0020A drawing 4220206/A dated 02/2017. Omitted TSSOP-20 finish/green variants (.B, E4, G4, and G3 which differs only in SN vs NIPDAU plating).
+- `pins.csv`: Table 4-1 (p3) prints an overbar on DIR ("active low") so named `nDIR` per rule, contradicting Figure 4-2 (p3), p1, Figure 7-1 (p9), and Table 7-1 (p11) which print `DIR` with no overbar (L=B->A, H=A->B).
+- `function`: octal bidirectional bus transceiver (two opposing 3-state buffers per channel); recorded `buffer`, `gates=8`, `gate_inputs=1`, `output=three-state`.
+- `limits.csv` `junction` and `junction_most`: p13 caution mentions `TJ(max)` in Absolute Maximum Ratings, but Table 5.1 (p4) omits `TJ` and prints only `Tstg = -65..150 C`.
+- `limits.csv` `operating` for A*/B*: `VI` accepts `0..5.5 V`, while `VO` is `0..VCC` (p5), so `high` recorded `-`.
+- `output_low`, `output_high`, `supply_current`, `supply_current_step`, `off_current`, `input_current`: used widest temperature column (`-40C to 125C`, p6); `ICC` is 1 uA max at 25C and 10 uA max at -40..85C; `dICC` is 500 uA max at 25C and -40..85C, 5000 uA max at -40..125C.
+- `output_high` at `1.65V..3.6V, 100uA`: `VCC - 0.2 V` recorded as `-0.2` with `;below vcc` per `forms.md`.
+- `delay`: `typical` from 25C, `least`/`most` from `-40C to 125C` (p6). Load circuits (p8): 30 pF / 1 kohm at 1.8V, 30 pF / 500 ohm at 2.5V, 50 pF / 500 ohm at 2.7V and 3.3V.
+- `input_capacitance`: control inputs `Ci = 4 pF` typ (first row, used); A/B ports `Cio = 5.5 pF` typ (p6). `input_current` for A/B uses `IOZ` (note 3: includes input leakage current, +-20 uA max at -40..125C, p6).
+- `case.csv` `span`: PW0020A (p25) prints `6.6 / 6.2 TYP` (max/min), entered as least 6.2, most 6.6; `land_outer` and `land_inner` not printed (p26).

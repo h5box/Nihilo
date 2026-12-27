@@ -1,0 +1,8 @@
+- SN74LVC244APWRG3 is kept in source.csv: it differs from SN74LVC244APWR only in lead finish (SN vs NIPDAU | SN), and forms.md excludes only .A, .B, E4, G4 for TI.
+- Package Option Addendum (pp. 19-20) is dated 21-Oct-2026 and Package Materials (pp. 22-25) 25-Dec-2026 inside SCAS414AG (revised June 2026).
+- Page 1 Features states "Maximum tpd of 5.9ns at 3.3V", which is the -40C..85C MAX on p. 8; the -40C..125C MAX used in values.csv is 7.2ns.
+- Revision AG history (p. 18) swaps thermal column labels for PW (says Psi_JT -> 82.4, Psi_JB -> 16); values here come from Table 5.4 (p. 6): Rtheta_JB=82.4, Psi_JT=16.0, Psi_JB=81.5 C/W.
+- Absolute max (p. 5) also gives IIK/IOK -50mA, IO +-50mA, VCC/GND +-100mA, and Ptot 500mW derating linearly at 5.5mW/K above 60C for PW.
+- ESD CDM rating (p. 5) is +-1000V. Data retention VCC min (p. 6) is 1.5V.
+- Note Delta_ICC (p. 7) jumps from 500uA (at 25C and -40C..85C) to 5000uA over -40C..125C.
+- Table 4-1 names the enable pins 1 OEbar and 2 OEbar; written here as 1nOE and 2nOE.

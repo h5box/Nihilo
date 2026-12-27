@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TMUX1108 5V / ±2.5V, Low-Leakage-Current, 8:1 Precision Multiplexer",,,,,1
+document,SCDS388B,,,,,1
+revision,B,,,,,1
+date,NOVEMBER 2018 - REVISED FEBRUARY 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tmux1108.pdf,,,,,-
+sha256,69258854589dbdacf940c71234c75d28690b8ad92c06bc3f7d7f2bb95cb14c2a,,,,,-
+pages,39,,,,,-
+number,TMUX1108PWR,TSSOP-16,-40C..125C,reel 2000,-,29

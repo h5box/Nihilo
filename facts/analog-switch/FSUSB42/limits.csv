@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,amps,,-,100mA,3
+all,absolute,VCC,-0.5V,5.6V,3
+all,absolute,SEL nOE,-0.5V,-,3
+all,over-supply,SEL nOE,-,0V,3
+all,absolute,D+ D- HSD1- HSD1+ HSD2- HSD2+,-0.50V,5.25V,3
+all,operating,VCC,2.4V,4.4V,3
+all,operating,SEL nOE,0V,-,3
+all,operating,D+ D- HSD1- HSD1+ HSD2- HSD2+,-0.5V,4.5V,3
+all,watts,,-,-,-
+all,theta-ja,,-,-,-
+all,junction,,-,-,-
+all,ambient,,-40C,85C,3
+all,esd-hbm,,-,7kV,3

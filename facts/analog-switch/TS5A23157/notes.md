@@ -1,0 +1,10 @@
+- Datasheet SCDS165F is dated MAY 2004–REVISED JANUARY 2019; Package Option Addendum (pp. 22–23) is dated 8-Apr-2026 and Tape/Reel (p. 24) is dated 14-Dec-2024.
+- Only `TS5A23157DGSR` is listed in `source.csv`; `.B`/`G4`/`G4.B` differ only in lead finish/plating, and `TS5A23157RSER` uses the UQFN (RSE) package.
+- Analog voltage abs max (`VNC, VNO, VCOM`) is `V+ + 0.5 V`, limited by footnote (4) to `5.5 V` max, while `V+` and `VIN` abs max are `6.5 V`.
+- Continuous current through `V+` or `GND` is `±100 mA`, `II/OK` analog clamp current is `±50 mA`, `IIK` input clamp current is `-50 mA`, CDM ESD is `±1000 V`, and storage temperature is `-65°C` to `150°C`.
+- Electrical characteristic tables print `DIGITAL INPUTS (IN12, IN2)` (misprint for `IN1, IN2`).
+- Tables 6.5–6.8 default to `TA = -40°C to 85°C` ("Full"); separate `-40°C to 125°C` rows are used per rule 6c for `on_ohms`, `on_time`, and `off_time`.
+- For 5-V supply, `on_time`/`off_time` `-40..125°C` rows are specified at `V+ = 4.75..5.25 V` (1.2–8.7 ns / 0.5–6.8 ns); Full (`-40..85°C`) rows at `4.5..5.5 V` are 1.7–5.7 ns / 0.8–3.8 ns.
+- `input_high` at 5-V supply lists both `V+ × 0.7` (`Full`, `4.5..5.5 V`) and `3.1 V` (`-40..125°C`, `4.75..5.25 V`); both are recorded as distinct `vcc` rows.
+- `I+` is `10 µA` max over Full (`1 µA` max at `25°C`); `ΔI+` is `500 µA` max when `VIN = V+ - 0.6 V`. Analog signal range `0` to `V+` gives `signal_low = 0 V` (from GND) and `signal_high = 0 V` (from `V+`).
+- Thermal table lists `RθJCtop = 99.1 °C/W`, `RθJB = 132.4 °C/W`, and `ψJB = 130.5 °C/W` (no `RθJC(bot)`). Drawing DGS0010A (4221984/A 05/2015) has no mold/interlead flash included in body dims; land dims are reference `( )`.

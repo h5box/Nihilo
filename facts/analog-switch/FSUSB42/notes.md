@@ -1,0 +1,10 @@
+- Source is official onsemi datasheet `FSUSB42/D`, `May, 2022 – Rev. 3` (10 pages, including MSOP10 Case 846AP Issue O dated 31 JAN 2017 on p. 9). `FSUSB42UMX` (UQFN10 / Case 523BC) is omitted from `source.csv` as it is a different package.
+- `esd-hbm` uses `7kV` (`All Pins`, p. 3 table) per the lowest-value rule; p. 3 also lists `I/O GND` 8 kV, `D+/D-` 9 kV, `Power to GND` 16 kV, and p. 1 headline cites "8 kV ESD Rating, >16 kV Power/GND".
+- `on_ohms_flat` is `-`: p. 3 lists `ΔRON` (`HS Delta RON` = 0.65 Ω TYP at VCC=3.0 V), which is channel-to-channel mismatch rather than flatness over signal voltage.
+- `signal_high` is `-`: Recommended Operating Conditions (p. 3) gives absolute `VSW` = `-0.5` to `4.5 V` over `VCC` = `2.4` to `4.4 V` rather than a margin relative to `VCC`.
+- `break_time` takes the first printed `tBBM` row (p. 4: `VCC = 2.4 V`, `2.0` MIN / `10` MAX ns); at `VCC = 3.0 to 3.6 V`, `tBBM` is `2.0` MIN / `6.5` MAX ns.
+- `bandwidth` takes the first printed `-3 db Band Width` row (p. 4: `CL = 0 pF`, `720` MHz TYP); at `CL = 5 pF`, BW is `550` MHz TYP.
+- `off_leakage` (`IOZ`, MIN `-2` / MAX `2 µA`, p. 3) and `input_current` (`IIN`, MIN `-1` / MAX `1 µA`, p. 3) drop signs per rule 9 and put the magnitude in `most`. Note `IIN` prints condition `VSW = 0 to VCC` (apparent typo for `VCNTRL = 0 to VCC`).
+- `VCNTRL` (p. 3) and `tON`/`tOFF` (p. 4) label the select pin `S` instead of `SEL`. Pin 10 is overbar `OE`, written `nOE`.
+- `IOFF` (`Power-Off Leakage Current`, `VCC = 0 V`) is ±2 µA over `VSW = 0 to 4.3 V`; `junction` temperature is not printed (only `TSTG` `-65` to `+150°C`).
+- `land_length` on p. 9 (`1.40 MIN`) has no typ/max; `land_centres` is `4.40` (center-to-center of opposite rows).
