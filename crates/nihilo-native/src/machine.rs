@@ -18,9 +18,9 @@ use nihilo_ir::machine::{Cable, CableId, Machine, MachineAction, MachineExpectat
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
     Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, End, Expect, Expectation, Fidelity, Fight, FirmwareSpec,
-    Limits, Net, NetId, NetKind, NetStress, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction, PinKind,
-    PinRef, PinStress, Quantity, Range, Ratings, Read, Readings, Scenario, SimReport, Sourcing, Step, StimulusDef, Undebugged, Unit,
-    Warmth, Wear, format_si,
+    Limits, Misused, Net, NetId, NetKind, NetStress, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction,
+    PinKind, PinRef, PinStress, Quantity, Range, Ratings, Read, Readings, Scenario, SimReport, Sourcing, Step, StimulusDef, Unit, Warmth,
+    Wear, format_si,
 };
 use nihilo_lang::Project;
 use nihilo_motion::film::Film;
@@ -369,6 +369,7 @@ impl Whole {
         let mut own = vec![None; self.design.parts.len()];
         parts.iter().enumerate().filter_map(|(i, there)| Some((i, (*there)?))).for_each(|(i, there)| own[there] = Some(i));
         let pin = |p: PinRef| Some(PinRef { part: own[p.part]?, ..p });
+        let misused = |list: &[Misused]| list.iter().filter_map(|u| Some(Misused { pin: pin(u.pin)?, ..*u })).collect::<Vec<_>>();
         let fight = |f: Fight| Some(Fight { high: pin(f.high)?, low: pin(f.low)?, ..f });
         let read = |r: Read| Some(Read { from: r.from.map(|p| pin(p).ok_or(())).transpose().ok()?, ..r });
         let one = |n: &NodeReport| NodeReport {
@@ -386,11 +387,8 @@ impl Whole {
             hanging: n.hanging.iter().filter_map(|p| pin(*p)).collect(),
             nets: nets.iter().map(|net| NetStress { fight: n.nets[*net].fight.and_then(fight), ..n.nets[*net] }).collect(),
             warmth: n.warmth.iter().filter_map(|w| Some(Warmth { part: own[w.part]?, ..*w })).collect(),
-            undebugged: n
-                .undebugged
-                .iter()
-                .filter_map(|u| Some(Undebugged { pin: PinRef { part: own[u.pin.part]?, ..u.pin }, ..*u }))
-                .collect(),
+            undebugged: misused(&n.undebugged),
+            unseen: misused(&n.unseen),
             readings: n.readings.iter().filter_map(|r| Some(Readings { pin: pin(r.pin)?, codes: r.codes.clone() })).collect(),
             unread: n.unread,
             worn: n.worn.iter().filter_map(|w| Some(Wear { part: own[w.part]?, ..*w })).collect(),

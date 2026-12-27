@@ -481,6 +481,10 @@ void nh_tell(nh_part *p, nh_quantity what, double value);
  * nh_core_reset(). The judge warns if it is gone at the end and went so soon after the start that no debugger gets in.
  */
 void nh_debugger_off(nh_part *p, int pin, bool off);
+/* Firmware has given a pin another level in the register of the outputs, but the pin is none: nothing happens outside.
+ * `shows`: it has become an output, or a peripheral has it; then all is well until the next reset. The judge names the
+ * pins to which only the first has happened. */
+void nh_level_set(nh_part *p, int pin, bool shows);
 /* An erase of flash or a write of an EEPROM begins: `bytes` from `at` on are worn once more, and the datasheet promises
  * that they take `cycles` of these. The judge warns if this goes on so often that they are worn out too early. */
 void nh_wears(nh_part *p, uint32_t at, uint32_t bytes, double cycles);

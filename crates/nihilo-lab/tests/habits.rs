@@ -1,4 +1,4 @@
-//! What firmware does for a minute on the bench and may not do for long: S035 and S036.
+//! What firmware does for a minute on the bench and may not do for long, and what has no effect: S035, S036 and S047.
 
 use nihilo_ir::{Diag, Fidelity, Severity};
 use nihilo_lang::{Project, compile};
@@ -25,7 +25,7 @@ fn said(name: &str, parts: &str, main: &str, story: &str) -> Vec<Diag> {
     let mut p = Project::detached();
     p.root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("habits-{name}"));
     let hardware = format!(
-        "use passive, mcu/ch32v003, mcu/stm32, memory/i2c-memory, switch/ts1088, world/bench-supply
+        "use passive, mcu/ch32v003, mcu/stm32, mcu/stm32f4, mcu/at32m41x, mcu/rp2040, mcu/rp2350, mcu/esp32c3, crystal/yxc-3225, memory/i2c-memory, switch/ts1088, world/bench-supply
 device Habits {{
     net V3V3 3.3V
     net GND ground
@@ -55,7 +55,7 @@ scenario runs {story}
     let r = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap();
     let faults: Vec<_> = r.nodes[0].log.iter().filter(|l| l.fault).collect();
     assert!(faults.is_empty(), "{name}: {faults:?}");
-    findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S035" || x.code == "S036").collect()
+    findings(&d, &[r]).0.into_iter().filter(|x| ["S035", "S036", "S047"].contains(&&*x.code)).collect()
 }
 
 const LAMP: &str = "LAMP -- r: Res(1k) -- GND";
@@ -82,6 +82,112 @@ fn a_lamp_on_the_pin_of_the_debugger() {
     let back = format!("{PA13_OUT}\n    hal_sleep_ms(2);\n{PA13_BACK}");
     let told = said("given-back", &parts, &back, "for 20ms {\n    at 0s set b.volts 3.3V\n}");
     assert!(told.is_empty(), "{told:?}");
+}
+
+/// The other chips on a board with nothing else
+const STM32F405: &str = "mcu: Stm32f405rg(hse: 8MHz)
+    mcu.VDD_19 -- V3V3
+    mcu.VDD_32 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDD_64 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VBAT -- V3V3
+    mcu.VSS_18 -- GND
+    mcu.VSS_63 -- GND
+    mcu.VSSA -- GND
+    mcu.PH0 -- crystal: Res(100k) -- mcu.PH1";
+const AT32M412: &str = "mcu: At32m412cb(hse: 8MHz)
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    mcu.PF0 -- crystal: Res(100k) -- mcu.PF1";
+const RP2040: &str = "net V1V1 1.1V
+    mcu: Rp2040(crystal: 12MHz)
+    mcu.IOVDD_1 -- V3V3
+    mcu.IOVDD_10 -- V3V3
+    mcu.IOVDD_22 -- V3V3
+    mcu.IOVDD_33 -- V3V3
+    mcu.IOVDD_42 -- V3V3
+    mcu.IOVDD_49 -- V3V3
+    mcu.USB_VDD -- V3V3
+    mcu.ADC_AVDD -- V3V3
+    mcu.VREG_VIN -- V3V3
+    mcu.TESTEN -- GND
+    mcu.VREG_VOUT -- V1V1
+    mcu.DVDD_23 -- V1V1
+    mcu.DVDD_50 -- V1V1
+    mcu.GND -- GND
+    mcu.XIN -- cx1: Cap(33pF) -- GND
+    mcu.XOUT -- cx2: Cap(33pF) -- GND
+    y: Crystal3225(12MHz)
+    y.X1 -- mcu.XIN
+    y.X2 -- mcu.XOUT
+    y.GND -- GND";
+const RP2354A: &str = "net V1V1 1.1V
+    net QUIET 3.3V
+    mcu: Rp2354a(crystal: 12MHz)
+    mcu.IOVDD_1 -- V3V3
+    mcu.IOVDD_11 -- V3V3
+    mcu.IOVDD_20 -- V3V3
+    mcu.IOVDD_30 -- V3V3
+    mcu.IOVDD_38 -- V3V3
+    mcu.IOVDD_45 -- V3V3
+    mcu.QSPI_IOVDD -- V3V3
+    mcu.USB_OTP_VDD -- V3V3
+    mcu.ADC_AVDD -- V3V3
+    mcu.VREG_VIN -- V3V3
+    mcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
+    mcu.VREG_LX -- coil: Rp2350Coil -- V1V1
+    mcu.VREG_FB -- V1V1
+    mcu.DVDD_6 -- V1V1
+    mcu.DVDD_23 -- V1V1
+    mcu.DVDD_39 -- V1V1
+    mcu.VREG_PGND -- GND
+    mcu.GND -- GND
+    mcu.XIN -- cx1: Cap(33pF) -- GND
+    mcu.XOUT -- cx2: Cap(33pF) -- GND
+    y: Crystal3225(12MHz)
+    y.X1 -- mcu.XIN
+    y.X2 -- mcu.XOUT
+    y.GND -- GND";
+const ESP32C3: &str = "mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8";
+
+/// The program gives the lamp a level and forgets to make its pin an output, on every chip.
+#[test]
+fn a_lamp_on_a_pin_that_is_no_output() {
+    let chips = [
+        ("ch32v003", CH32, "PC1"),
+        ("stm32g431", G431, "PA5"),
+        ("stm32f405", STM32F405, "PA5"),
+        ("at32m412", AT32M412, "PA5"),
+        ("rp2040", RP2040, "GPIO5"),
+        ("rp2354a", RP2354A, "GPIO5"),
+        ("esp32c3", ESP32C3, "IO5"),
+    ];
+    std::thread::scope(|all| {
+        for (name, chip, pin) in chips {
+            all.spawn(move || {
+                let parts = format!("{chip}\n    mcu.out(lamp, pin: {pin}) -- LAMP\n    {LAMP}");
+                let run = |how: &str, main: &str| said(&format!("{name}-{how}"), &parts, main, "for 60ms {\n    at 0s set b.volts 3.3V\n}");
+                let write = "    hal_sleep_ms(5);\n    hal_pin_write(BOARD_LAMP, true);\n";
+                let out = "    hal_pin_mode(BOARD_LAMP, HAL_OUT);\n";
+                let told = run("dark", &format!("{write}    hal_sleep_ms(5);\n    hal_pin_write(BOARD_LAMP, false);"));
+                assert!(told.len() == 1 && told[0].code == "S047" && told[0].severity == Severity::Warning, "{name}: {told:?}");
+                assert!(told[0].message.contains(&format!("switches mcu.{pin}, `lamp`,")) && told[0].help.is_some(), "{told:?}");
+                // The first time counts: 5 ms from the main program on, and what the chip needs to get there.
+                let after = told[0].data["after"].as_f64().unwrap();
+                assert!((0.005..0.03).contains(&after), "{name}: {after}");
+                // The right level first and then the output is good practice, and so is the other order.
+                for (how, main) in [("before", format!("{write}{out}")), ("after", format!("{out}{write}"))] {
+                    let told = run(how, &main);
+                    assert!(told.is_empty(), "{name}: {told:?}");
+                }
+            });
+        }
+    });
 }
 
 const WRITE: &str = "i2c_memory_write(BOARD_BUS, BOARD_STORE_ADDRESS, I2C_MEMORY_M24C02";

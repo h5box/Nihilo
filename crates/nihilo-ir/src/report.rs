@@ -90,7 +90,10 @@ pub struct NodeReport {
     pub warmth: Vec<Warmth>,
     /// Pins that firmware has taken away from the debugger, as it is at the end.
     #[serde(default)]
-    pub undebugged: Vec<Undebugged>,
+    pub undebugged: Vec<Misused>,
+    /// Pins that firmware has given a level and that were never an output.
+    #[serde(default)]
+    pub unseen: Vec<Misused>,
     /// Memory that was erased or written, the places that were written last.
     #[serde(default)]
     pub worn: Vec<Wear>,
@@ -196,9 +199,9 @@ pub struct Readings {
     pub codes: Vec<(f64, u32)>,
 }
 
-/// A pin that firmware has taken away from the debugger.
+/// A pin with which firmware does something that does not go well, and since when.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Undebugged {
+pub struct Misused {
     pub pin: PinRef,
     /// Seconds from the start of the chip.
     pub after: f64,

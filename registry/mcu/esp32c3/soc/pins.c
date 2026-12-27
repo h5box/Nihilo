@@ -316,6 +316,12 @@ static uint32_t gpio_reads(const chip *c, uint32_t at) {
 static void pads_put(nh_part *p, chip *c, uint32_t at, uint32_t value) {
     uint32_t pads = (value ^ c->gpio[at]) & (BIT(PADS) - 1);
     c->gpio[at] = value;
+    for (uint32_t rest = pads & BONDED; rest; rest &= rest - 1) {
+        int pad = __builtin_ctz(rest);
+        bool is_on = c->gpio[GPIO_ENABLE] >> pad & 1;
+        if (is_on == (at == GPIO_ENABLE) && (c->gpio[GPIO_OUT_SEL + pad] & 0xff) == SIGNAL_GPIO)
+            nh_level_set(p, pin_of_pad[pad], is_on);
+    }
     for (; pads; pads &= pads - 1)
         pad_refresh(p, c, __builtin_ctz(pads));
     /* A line is turned round like this. */
@@ -351,6 +357,8 @@ static void gpio_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint32_t 
              ((value & 0xff) == SIGNAL_U0TXD || (value & 0xff) == SIGNAL_U1TXD)) ||
             ((at == GPIO_IN_SEL + SIGNAL_U0RXD || at == GPIO_IN_SEL + SIGNAL_U1RXD) && value & IN_INV))
             refuse(p, "a serial line that rests at low, turned over by the GPIO matrix");
+        if (at - GPIO_OUT_SEL < PADS && BONDED >> (at - GPIO_OUT_SEL) & 1 && (value & 0xff) != SIGNAL_GPIO)
+            nh_level_set(p, pin_of_pad[at - GPIO_OUT_SEL], true);
         pads_changed(p, c);
     }
     if (at >= GPIO_STATUS)

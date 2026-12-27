@@ -791,6 +791,9 @@ void nh_fault(nh_part *p, const char *format, ...) {
 void nh_debugger_off(nh_part *p, int pin, bool off) {
     (void)p, (void)pin, (void)off;
 }
+void nh_level_set(nh_part *p, int pin, bool shows) {
+    (void)p, (void)pin, (void)shows;
+}
 void nh_wears(nh_part *p, uint32_t at, uint32_t bytes, double cycles) {
     (void)p, (void)at, (void)bytes, (void)cycles;
 }

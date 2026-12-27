@@ -260,6 +260,16 @@ static void pads_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
 
 static const block_kind pads_kind = {.read = pads_read, .write = pads_write, .reset = pads_reset};
 
+/* SIO has changed the levels or the directions of these pads. */
+static void sio_shows(nh_part *p, chip *c, uint32_t pads, bool directions) {
+    for (; pads; pads &= pads - 1) {
+        int pad = __builtin_ctz(pads), signal = pad_signal(c, pad);
+        bool out = c->sio.oe[0] >> pad & 1;
+        if (out == directions && (signal == SIG_SIO || (!out && signal == SIG_NONE)))
+            nh_level_set(p, c->pin_of[pad], out);
+    }
+}
+
 /* -------------------------------------------------------- registers of IO_BANK0 */
 
 /* One register for eight pads, and one list after the other */
@@ -290,6 +300,8 @@ static void function_select(nh_part *p, chip *c, int pad, uint32_t ctrl) {
         if (now < SIGNALS)
             c->io.with[now] |= BIT(pad);
     }
+    if (other && now != SIG_NONE && (now != SIG_SIO || c->sio.oe[0] >> pad & 1))
+        nh_level_set(p, c->pin_of[pad], true);
     if (other && now == SIG_NONE && function != FUNC_NULL)
         nh_fault(p, "GPIO%d has no function %u (" PAD_FUNCTIONS ")", pad, (unsigned)function);
     if (other && now == SIG_OTHER)

@@ -1833,6 +1833,16 @@ with `expect busy ..2ms`.
 Not looked at: the time before the first rest, programs that never rest, scenarios in which the program `hangs` by order, and what an interrupt does
 while the program works: it belongs to the same time.
 
+### S047 - A pin is switched that is no output
+
+The program has given a pin another level, with `hal_pin_write()` or in the register of the outputs, and the pin has never been an output nor
+belonged to a peripheral until the end of the scenario. A real chip does nothing then, and says nothing: the lamp stays dark. Make the pin an output
+first, `hal_pin_mode(.., HAL_OUT)`. The level may come before that, so that the pin begins with the right one. `sim` tells the time of the first
+such write.
+
+A level that the register holds anyway after a reset, which is low, is not noticed, nor is one that chooses the pull of an input or that belongs
+to the debugger on the CH32V003.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board

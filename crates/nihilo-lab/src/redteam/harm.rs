@@ -325,6 +325,7 @@ mod tests {
             batteries: Vec::new(),
             nowhere: Vec::new(),
             undebugged: Vec::new(),
+            unseen: Vec::new(),
             readings: Vec::new(),
             unread: 0,
             worn: Vec::new(),

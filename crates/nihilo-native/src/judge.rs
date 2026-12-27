@@ -319,6 +319,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     runs.iter().for_each(|r| bitten(d, r, &mut out));
     restless(d, runs, &mut out);
     undebugged(d, runs, &mut out);
+    unseen(d, runs, &mut out);
     worn(d, runs, &mut out);
     out
 }
@@ -1505,6 +1506,30 @@ fn undebugged(d: &Design, runs: &[SimReport], out: &mut Diags) {
                 .at_opt(used.and_then(|f| f.origin.as_ref()).or(d.parts[pin.part].origin.as_ref()))
                 .about(path)
                 .help(help)
+                .data(serde_json::json!({ "scenario": r.scenario, "after": after, "function": used.map(|f| &f.label) })),
+        );
+    }
+}
+
+/// Pins to which firmware gives levels and that it has never made outputs.
+fn unseen(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let mut first: BTreeMap<PinRef, (f64, &SimReport)> = BTreeMap::new();
+    for (u, r) in runs.iter().flat_map(|r| r.nodes.iter().flat_map(move |n| n.unseen.iter().map(move |u| (u, r)))) {
+        first.entry(u.pin).or_insert((u.after, r));
+    }
+    for (pin, (after, r)) in first {
+        let path = d.pin_path(pin);
+        let used = d.functions.iter().find(|f| f.part == pin.part && f.pins.iter().any(|(_, p)| *p == pin.pin));
+        let text = format!(
+            "the firmware switches {path}{} first {} after its start, but the pin is no output: nothing happens there",
+            used.map_or(String::new(), |f| format!(", `{}`,", f.label)),
+            format_si(after, Unit::Second)
+        );
+        out.push(
+            Diag::warning("S047", text)
+                .at_opt(used.and_then(|f| f.origin.as_ref()).or(d.parts[pin.part].origin.as_ref()))
+                .about(path)
+                .help("make it one before: hal_pin_mode(.., HAL_OUT)")
                 .data(serde_json::json!({ "scenario": r.scenario, "after": after, "function": used.map(|f| &f.label) })),
         );
     }

@@ -285,6 +285,13 @@ static void port_refresh(nh_part *p, chip *c, int port) {
  * an output may end in this very cycle. */
 static void port_puts(nh_part *p, chip *c, int port, uint32_t levels) {
     uint32_t pads = (levels ^ c->outdr[port]) | alternates(c, port);
+    for (uint32_t rest = levels ^ c->outdr[port]; rest; rest &= rest - 1) {
+        int pad = 8 * port + __builtin_ctz(rest);
+        uint32_t mode = pad_mode(c, pad);
+        /* OUTDR also chooses the pull of an input, and programs set all of them at once. */
+        if (!(mode & 3) && mode != 8 && (BONDED & BIT(pad)) && !pad_taken(c, pad))
+            nh_level_set(p, pin_of_pad[pad], false);
+    }
     c->outdr[port] = levels;
     for (; pads; pads &= pads - 1)
         pad_refresh(p, c, 8 * port + __builtin_ctz(pads));
@@ -389,6 +396,8 @@ static void gpio_configure(nh_part *p, chip *c, int port, uint32_t value) {
         } else if ((mode & 3) && pad_taken(c, pad)) {
             nh_fault(p, pad == PD7 ? "PD7 is the reset pin as shipped and cannot be an output"
                                    : "PD1 is the debug pin until AFIO_PCFR1.SWCFG is 100b and cannot be an output");
+        } else if ((mode & 3) || mode == 8) {
+            nh_level_set(p, pin_of_pad[pad], true);
         }
     }
     c->cfglr[port] = value;

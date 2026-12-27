@@ -319,7 +319,7 @@ static inline bool nh_of_pixels(const nh_check *k) {
 typedef struct nh_layout {
     size_t size, parts, knobs, buses, alarms, values, outs, circuit;
     size_t talkers, stirs, eyed, ways, chatty, touches, trains, told, shafts, turners, bodies;
-    size_t cores, tellings, begins, debugs, wears;
+    size_t cores, tellings, begins, debugs, wears, levels;
     size_t *states; /* by part; that of a chip begins with an nh_cpu */
     size_t *cpus;   /* the same by core */
     size_t *pages;  /* of the flash, by core; see nh_flash.h */
@@ -397,6 +397,11 @@ static inline nh_telling *nh_telling_at(const nh_device *d, int part) {
 }
 static inline nh_debug *nh_debug_at(const nh_device *d, int i) {
     return (nh_debug *)((uint8_t *)(uintptr_t)d + nh_at.debugs) + i;
+}
+/* By pin: 0, or 1 ps more than the time from the start of the chip to a level that nobody saw, or NH_NEVER once the pin
+ * shows what it is given; see nh_level_set() */
+static inline nh_time *nh_unseen_at(const nh_device *d, int pin) {
+    return (nh_time *)((uint8_t *)(uintptr_t)d + nh_at.levels) + pin;
 }
 static inline nh_wear *nh_wear_at(const nh_device *d, int i) {
     return (nh_wear *)((uint8_t *)(uintptr_t)d + nh_at.wears) + i;

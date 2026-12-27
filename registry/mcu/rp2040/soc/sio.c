@@ -193,6 +193,7 @@ static void sio_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
                 refuse(p, "the pads of the flash as outputs (SIO_GPIO_HI_..)");
             return;
         }
+        sio_shows(p, c, was ^ *word, word == c->sio.oe);
         for (uint32_t changed = was ^ *word; changed; changed &= changed - 1) {
             int pad = __builtin_ctz(changed);
             if (pad_signal(c, pad) == SIG_SIO)

@@ -166,6 +166,7 @@ static void sio_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             return;
         }
         uint32_t changed = (was ^ *word) & (BIT(PADS) - 1);
+        sio_shows(p, c, changed, word == c->sio.oe);
         for (; changed; changed &= changed - 1) {
             int pad = __builtin_ctz(changed);
             if (pad_signal(c, pad) == SIG_SIO)

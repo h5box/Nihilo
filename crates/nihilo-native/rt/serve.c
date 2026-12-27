@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PROTOCOL 16
+#define PROTOCOL 17
 
 enum {
     START,
@@ -273,7 +273,8 @@ static void put_tellings(nh_device *d) {
     put_u32(0);
 }
 
-/* What firmware does to pins of the debugger and to memory, each with a 1 in front, then a 0. */
+/* What firmware does to pins of the debugger, to pins that are no outputs, and to memory, each with a 1 in front, then
+ * a 0. */
 static void put_habits(nh_device *d) {
     for (int i = 0; i < NH_DEBUG_PINS; i++) {
         const nh_debug *k = nh_debug_at(d, i);
@@ -281,6 +282,15 @@ static void put_habits(nh_device *d) {
             put_u32(1);
             put_u32((uint32_t)k->pin);
             put_u64(k->after);
+        }
+    }
+    put_u32(0);
+    for (int pin = 0; pin < nh_board.pins; pin++) {
+        nh_time unseen = *nh_unseen_at(d, pin);
+        if (unseen && unseen != NH_NEVER) {
+            put_u32(1);
+            put_u32((uint32_t)pin);
+            put_u64(unseen - 1);
         }
     }
     put_u32(0);

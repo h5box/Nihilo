@@ -338,8 +338,13 @@ static uint32_t gpio_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
 
 /* A port puts out other levels. */
 static void port_puts(nh_part *p, chip *c, port *port, uint32_t levels) {
-    uint32_t pads = (levels ^ port->odr) & port->plain;
+    uint32_t pads = (levels ^ port->odr) & port->plain, rest = (levels ^ port->odr) & ~port->plain;
     int first = 16 * (int)(port - c->port);
+    for (; rest; rest &= rest - 1) {
+        int pad = first + __builtin_ctz(rest);
+        if (bonded(c, pad) && pad_mode(c, pad) != MODE_OUT && pad_mode(c, pad) != MODE_ALTERNATE)
+            nh_level_set(p, c->pin_of[pad], false);
+    }
     port->odr = levels;
     for (; pads; pads &= pads - 1) {
         int bit = __builtin_ctz(pads);
@@ -395,6 +400,11 @@ static void gpio_configure(nh_part *p, chip *c, int n, uint32_t *word, uint32_t 
     if (changed && (functions_change || word == &port->otyper))
         timers_rewired(p, c);
 #endif
+    for (int bit = 0; word == &port->moder && bit < 16; bit++) {
+        uint32_t mode = pad_mode(c, 16 * n + bit);
+        if ((changed >> bit & 1) && (mode == MODE_OUT || mode == MODE_ALTERNATE))
+            nh_level_set(p, c->pin_of[16 * n + bit], true);
+    }
     /* The two wires of SWD are the function 0 of PA13 and PA14. */
     for (int pad = 13; n == 0 && functions_change && pad <= 14; pad++)
         if (changed >> pad & 1)

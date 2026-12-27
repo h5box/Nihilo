@@ -149,6 +149,7 @@ void nh_lay_out(void) {
     nh_at.tellings = take(&end, (size_t)nh_board.parts, sizeof(nh_telling));
     nh_at.begins = take(&end, (size_t)nh_board.parts, sizeof(nh_time));
     nh_at.debugs = take(&end, NH_DEBUG_PINS, sizeof(nh_debug));
+    nh_at.levels = take(&end, (size_t)nh_board.pins, sizeof(nh_time));
     nh_at.wears = take(&end, NH_WEARS, sizeof(nh_wear));
     nh_at.knobs = take(&end, (size_t)nh_board.knobs, sizeof(nh_knob));
     nh_at.buses = take(&end, (size_t)nh_board.ports, sizeof(nh_bus));
@@ -1425,6 +1426,17 @@ void nh_chip_begins(nh_device *d, int part) {
         if (k->off && k->pin >= info->first_pin && k->pin < info->first_pin + info->pins) {
             k->off = false;
         }
+    }
+    memset(nh_unseen_at(d, info->first_pin), 0, (size_t)info->pins * sizeof(nh_time));
+}
+
+void nh_level_set(nh_part *p, int pin, bool shows) {
+    nh_device *d = nh_acting(p, "nh_level_set");
+    nh_time *unseen = nh_unseen_at(d, pin_number(p, "nh_level_set", pin));
+    if (shows) {
+        *unseen = NH_NEVER;
+    } else if (!*unseen) {
+        *unseen = nh_time_of(d) - *begin_of(d, p->index) + 1;
     }
 }
 
