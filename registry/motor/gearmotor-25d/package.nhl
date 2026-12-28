@@ -1,0 +1,131 @@
+package "1.0.0"
+brief "Gear motors with brushes, 25 mm across, 12 V, with an encoder: bought, screwed on, and wired to a board"
+
+use motor/brushed
+
+// Pololu, "25D Metal Gearmotors", revision 2.0 of July 2026: the table on page 3, the encoder on page 5 and the graphs on
+// pages 46, 48 and 50. Speed, stall and gear were read by two readers, the lines of the graphs and the 8 kg cm by one.
+// Those lines are straight, in kg mm at 12 V: 500 rpm - 6.7 T and 0.15 A + 0.065 T for 20:1, 220 - 1.4 T and 0.16 + 0.031 T
+// for 47:1, 100 - 0.36 T and 0.18 + 0.017 T for 99:1. The table has 0.3 A without a load, give or take half of it.
+// What a motor takes when it stands still, 4.9 A to 5 A, is drawn on from there: a real one gets warm long before and
+// takes less. For good it bears 4 kg cm, 0.39 Nm, and about a quarter of that current.
+
+part Pololu4843 {
+    class motor
+    off-board
+    mass 110g // "95 g to 110 g" for all with an encoder
+    brief "20:1 gear motor, 25 mm x 65 mm, 12 V, with an encoder: 500 turns in a minute, 0.39 Nm for long, 0.78 Nm for a moment"
+    pin 1 M1 passive // red
+    pin 2 M2 passive // black
+    pin 3 GND ground // green
+    pin 4 VCC power-in operating 3.5V..20V absolute 0V..20V // blue
+    pin 5 A output supply VCC // yellow
+    pin 6 B output supply VCC // white
+    pin 7 SHAFT passive
+    port shaft SHAFT { shaft SHAFT }
+    port ab ENCODER { a A; b B }
+    // Page 46: 12 V over the current at standstill.
+    param ohms resistance 2.4ohm
+    // No document says these two: estimates from motors of this size.
+    param henries inductance 1mH
+    param rotor number 0.000001 // kg m2, before the gear
+    // Nm per ampere and Vs at the shaft, if the gear lost nothing: from the speed without a load.
+    param kt number 0.2223
+    param gear number 20.4086
+    // Share of the torque that the gear passes on, from the current per kg mm.
+    param passes number 0.679
+    // Nm at the shaft, from the current at which the line begins.
+    param drag number 0.0226
+    param drag-speed number 0
+    // Nm: 8 kg cm, "intermittently", page 3.
+    param most number 0.785
+    // Edges of A and B together for each turn of the motor.
+    param edges number 48
+    model { dcmotor turns M1 M2 ohms ohms henries henries kt kt }
+    behavior "motor/brushed/encoder.c" { symbol gear_motor_model }
+    source {
+        maker "Pololu"; mpn "4843"; supplier "Pololu"
+        datasheet "https://www.pololu.com/file/0J1829/pololu-25d-metal-gearmotors-rev-2-0.pdf"
+        fitting "Its shaft is 4 mm thick. Its six wires end in a socket of 2.54 mm."
+    }
+}
+
+part Pololu4845 {
+    class motor
+    off-board
+    mass 110g // "95 g to 110 g" for all with an encoder
+    brief "47:1 gear motor, 25 mm x 67 mm, 12 V, with an encoder: 220 turns in a minute, 0.39 Nm for long, 0.78 Nm for a moment"
+    pin 1 M1 passive // red
+    pin 2 M2 passive // black
+    pin 3 GND ground // green
+    pin 4 VCC power-in operating 3.5V..20V absolute 0V..20V // blue
+    pin 5 A output supply VCC // yellow
+    pin 6 B output supply VCC // white
+    pin 7 SHAFT passive
+    port shaft SHAFT { shaft SHAFT }
+    port ab ENCODER { a A; b B }
+    // Page 48: 12 V over the current at standstill.
+    param ohms resistance 2.45ohm
+    // No document says these two: estimates from motors of this size.
+    param henries inductance 1mH
+    param rotor number 0.000001 // kg m2, before the gear
+    // Nm per ampere and Vs at the shaft, if the gear lost nothing: from the speed without a load.
+    param kt number 0.5039
+    param gear number 46.8512
+    // Share of the torque that the gear passes on, from the current per kg mm.
+    param passes number 0.628
+    // Nm at the shaft, from the current at which the line begins.
+    param drag number 0.0506
+    param drag-speed number 0
+    // Nm: 8 kg cm, "intermittently", page 3.
+    param most number 0.785
+    // Edges of A and B together for each turn of the motor.
+    param edges number 48
+    model { dcmotor turns M1 M2 ohms ohms henries henries kt kt }
+    behavior "motor/brushed/encoder.c" { symbol gear_motor_model }
+    source {
+        maker "Pololu"; mpn "4845"; supplier "Pololu"
+        datasheet "https://www.pololu.com/file/0J1829/pololu-25d-metal-gearmotors-rev-2-0.pdf"
+        fitting "Its shaft is 4 mm thick. Its six wires end in a socket of 2.54 mm."
+    }
+}
+
+part Pololu4847 {
+    class motor
+    off-board
+    mass 110g // "95 g to 110 g" for all with an encoder
+    brief "99:1 gear motor, 25 mm x 69 mm, 12 V, with an encoder: 100 turns in a minute, 0.39 Nm for long, 0.78 Nm for a moment"
+    pin 1 M1 passive // red
+    pin 2 M2 passive // black
+    pin 3 GND ground // green
+    pin 4 VCC power-in operating 3.5V..20V absolute 0V..20V // blue
+    pin 5 A output supply VCC // yellow
+    pin 6 B output supply VCC // white
+    pin 7 SHAFT passive
+    port shaft SHAFT { shaft SHAFT }
+    port ab ENCODER { a A; b B }
+    // Page 50: 12 V over the current at standstill.
+    param ohms resistance 2.4ohm
+    // No document says these two: estimates from motors of this size.
+    param henries inductance 1mH
+    param rotor number 0.000001 // kg m2, before the gear
+    // Nm per ampere and Vs at the shaft, if the gear lost nothing: from the speed without a load.
+    param kt number 1.105
+    param gear number 98.7779
+    // Share of the torque that the gear passes on, from the current per kg mm.
+    param passes number 0.522
+    // Nm at the shaft, from the current at which the line begins.
+    param drag number 0.104
+    param drag-speed number 0
+    // Nm: 8 kg cm, "intermittently", page 3.
+    param most number 0.785
+    // Edges of A and B together for each turn of the motor.
+    param edges number 48
+    model { dcmotor turns M1 M2 ohms ohms henries henries kt kt }
+    behavior "motor/brushed/encoder.c" { symbol gear_motor_model }
+    source {
+        maker "Pololu"; mpn "4847"; supplier "Pololu"
+        datasheet "https://www.pololu.com/file/0J1829/pololu-25d-metal-gearmotors-rev-2-0.pdf"
+        fitting "Its shaft is 4 mm thick. Its six wires end in a socket of 2.54 mm."
+    }
+}

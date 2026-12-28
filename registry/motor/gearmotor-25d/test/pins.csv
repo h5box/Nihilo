@@ -1,0 +1,9 @@
+# Page 5: the six wires in the order of the document.
+pad,name,kind
+1,M1,passive
+2,M2,passive
+3,GND,ground
+4,VCC,power-in
+5,A,output
+6,B,output
+7,SHAFT,passive
