@@ -1,0 +1,81 @@
+part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 3
+passed, code 0, 1995 s
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 862.67s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 410.26s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 144.70s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.20s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.04s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.92s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.52s
+---- a_machine_moves stdout ----
+machine: {}
+---- everything_is_in_its_place stdout ----
+places: {"top 1.5":{"places":1943,"alike":0.9258959783318143,"shifted":0.42735822466549245},"pads top 1.5":121,"top 0.9":{"places":1660,"alike":0.9471804253075637,"shifted":0.41651830675482554},"pads top 0.9":69,"bottom -1.5":{"places":6173,"alike":0.9665208875527045,"shifted":0.5644867463783036},"pads bottom -1.5":0,"bottom -0.8":{"places":6162,"alike":0.9678185198018879,"shifted":0.5445576419938001},"pads bottom -0.8":0,"display":1}
+---- everything_is_in_its_place_on_both_sides stdout ----
+places: {"top 1.5":{"places":7117,"alike":0.890905032607245,"shifted":0.4629193928634221},"pads top 1.5":132,"top 0.9":{"places":6766,"alike":0.9136942480520693,"shifted":0.5596055742704837},"pads top 0.9":58,"bottom -1.5":{"places":11580,"alike":0.9433517361935851,"shifted":0.5078756307765442},"pads bottom -1.5":12,"bottom -0.8":{"places":11482,"alike":0.9052000499600413,"shifted":0.48373731119680524},"pads bottom -0.8":6,"display":0.9993896484375}
+---- it_speaks_as_the_browser_does stdout ----
+texts: {"texts.js":195,"report-texts.js":172}
+---- one_small_file stdout ----
+1333624 bytes
+---- copes_with_odd_devices stdout ----
+odd: {}
+---- every_size_language_and_light stdout ----
+looks: {}
+---- hands_can_move_it stdout ----
+hands: {}
+---- rests_when_nobody_moves_it stdout ----
+rest: {"page {} at first":0,"page {} after it was moved":0,"open {} at first":0,"open {} after it was moved":0,"page {\"phone\":true} at first":0,"page {\"phone\":true} after it was moved":0}
+---- runs_that_went_wrong_are_played_as_they_were stdout ----
+moments: {"runs":2}
+---- waves_and_pictures_are_those_that_were_recorded stdout ----
+samples: {"points":5610,"exact":4121,"pictures":55}
+---- sheets_are_those_of_the_reports stdout ----
+sheets: {"checks":157,"heat":24,"signals":29,"board":32}
+successes:
+    a_flat_face_has_one_shade
+    a_machine_moves
+    a_reserve_may_be_negative
+    a_run_is_played_as_it_was
+    a_run_opens_where_something_can_be_seen
+    copes_with_odd_devices
+    every_kind_of_part_has_its_words
+    every_size_language_and_light
+    every_text_has_a_name_of_its_own
+    everything_is_in_its_place
+    everything_is_in_its_place_on_both_sides
+    eyes_wait_for_the_supply
+    hands_can_move_it
+    it_speaks_as_the_browser_does
+    one_small_file
+    only_what_holds_is_ready
+    plungers_go_with_their_half
+    reproducible
+    rests_when_nobody_moves_it
+    runs_are_those_of_the_reports
+    runs_that_went_wrong_are_played_as_they_were
+    sheets_are_those_of_the_reports
+    texts_cannot_leave_their_place
+    the_command_writes_a_draft
+    waves_and_pictures_are_those_that_were_recorded
+test result: ok. 25 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 145.10s
+     Running tests/wifi_lamp.rs (/opt/nihilo-worker/target/debug/build/nihilo/183db72c08d3ec25/out/wifi_lamp-183db72c08d3ec25)
+running 7 tests
+test a_room_without_its_sensor ... ok
+test a_broker_that_is_told_no_time ... ok
+test a_driver_that_does_not_listen ... ok
+test the_jig_sees_a_room_without_its_sensor ... ok
+test it_does_what_its_source_says ... ok
+test another_controller ... ok
+test a_room_reports ... ok
+successes:
+successes:
+    a_broker_that_is_told_no_time
+    a_driver_that_does_not_listen
+    a_room_reports
+    a_room_without_its_sensor
+    another_controller
+    it_does_what_its_source_says
+    the_jig_sees_a_room_without_its_sensor
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.97s
