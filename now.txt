@@ -1,6 +1,6 @@
-pp-c-pk2: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 packages 2
-test devices_do_what_their_datasheets_say has been running for over 60 seconds
-test models_compile_for_windows has been running for over 60 seconds
-test tables_become_packages has been running for over 60 seconds
-test tables_become_packages ... ok
-test models_compile_for_windows ... ok
+m-thermometer: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/blind/busbar-thermometer fab --effort 4
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
