@@ -90,28 +90,39 @@ test jig wants needles 2.4 mm apart and cannot write the program here.
 
 ## What has been played
 
-The scenarios stand in `hw/main.nhl`. This is what they gave so far:
+The scenarios stand in `hw/main.nhl`. With the program as it is here, by the mean of the pulses, as `nihilo sim` plays:
 
-| | the program as it is here | |
-|---|---|---|
-| `comes-up` | holds | by the mean of the pulses, as `nihilo sim` plays |
-| `hot-motor` | holds: counts 120 C, 17 360 turns | by the mean |
-| `wind` | **fails**: the supply reaches 13.9 V, and 13.5 are promised | by the mean |
-| `wind` | holds, 13.0 V | every pulse computed, `--exact` |
-| `blown` | holds, 13.2 V | `--exact` |
-
-| | the program before its last repair, by the mean |
+| | |
 |---|---|
-| `blown`, `full-cells` | **fail**: 13.9 V |
-| `turbo`, `falls-silent`, `covered`, `stuck`, `jams`, `sags`, `hot`, `let-go` | hold |
-| `cooler-winding`, `blocked-inlet`, `cut-off`, `starts`, `empty-cells` | not played |
+| `starts`, `comes-up`, `empty-cells`, `turbo`, `covered`, `falls-silent`, `stuck`, `jams`, `sags`, `hot`, `let-go` | hold |
+| `hot-motor` | holds: counts 120 C, 17 340 turns |
+| `upper-breaks` | holds: 1 ohm in an upper transistor at 16 000 turns, and within 10 ms all six are off, with `e 7` |
+| `lower-breaks` | holds, and that means: nothing here notices 1 ohm in a lower one. The pack gives 7.5 A, `a` says 2.2 |
+| `cut-off` | **fails**: `e 7` above 24 000 turns, although all transistors are sound |
+| `wind`, `blown`, `full-cells`, `blocked-inlet`, `cooler-winding` | not played |
 
-**By the mean `wind`, `blown` and `full-cells` fail because of a fault in nihilo**, not in this board: a phase whose pulse has just grown sometimes
-gets the old width for half a period, the current jumps by 10 A and more, and the supply with it. The pulses of the program come in time. It is being
-repaired; until then `nihilo sim` calls this example broken, and no promise and no scenario has been changed for that. That `full-cells` holds with
-every pulse computed is to be expected, but nobody has played it to the end.
+With earlier programs, that did not know `e 7`:
 
-The last repair changed how each start measures the winding, so all of the second table has to be played again.
+| | by the mean | every pulse computed, `--exact` |
+|---|---|---|
+| `wind` | **fails**: the supply reaches 13.9 V, and 13.5 are promised | holds, 13.0 V |
+| `blown` | **fails**, the same | holds, 13.2 V |
+| `full-cells` | **fails**, the same | not played to the end |
+
+**These four fail because of nihilo**, not because of this board. No promise, no scenario and no limit has been changed for that; until it is repaired
+`nihilo sim` calls this example broken.
+
+- **`cut-off`**, with every pulse as well as by the mean: the model of the gate driver looks only every 2 us at the shunts. With full cells and more than
+  some 23 000 turns a lower transistor conducts for 2 to 3 us in a period, and then the drive now and again reads no current where 10 A flow. The sum
+  of the three seems to be 3.7 A off. In a trial with a look every 0.2 us it stayed below 0.2 A by the mean, up to 26 300 turns, and below
+  0.3 A with every pulse, up to 23 400. With that and with the
+  repair of the other fault `cut-off` holds, with the program as it is.
+- **`wind`, `blown` and `full-cells`**, by the mean only: a phase whose pulse has just grown sometimes gets the old width for half a period, the current
+  jumps by 10 A and more, and the supply with it. The pulses of the program come in time.
+
+**What a first board has to show:** that the three currents add up to nothing at full speed, too, where the converters look 0.7 us after a lower
+transistor was told to conduct. By the data sheet the gate moves 0.15 us after that, and the amplifier needs 0.15 us more. In
+`test/control.c` it is far slower, with a time constant of 0.3 us, and the sum stays below 1.25 A. If a sound board says `e 7`, that is the first place to look.
 
 ## Which parts, and why
 
@@ -119,8 +130,8 @@ The last repair changed how each start measures the winding, so all of the secon
 - **DRV8323H**: drives the gates, looks at each transistor, amplifies the three shunts and needs four resistors less than its relatives
   that are set by resistors, for its inputs are tied to ground or left open. Its gate current of 0.12 A costs a quarter of a watt more than the
   next step would, which needs one resistor more (75 kohm from IDRIVE to DVDD).
-- **AT32M412**: a Cortex-M4 with a unit for numbers with a point, two converters that look at two currents at once. `nihilo sim falls-silent` counts
-  it busy for 40.5 % of the time.
+- **AT32M412**: a Cortex-M4 with a unit for numbers with a point, two converters that look at two currents at once. `nihilo sim turbo` counts
+  it busy for 45 % of the time.
 - **No electrolytic capacitor**: six of 22 uF beside the transistors do without one. There is no room for it in the hub, and the scenarios show how
   far the supply rings with 150 mm of wire.
 - **No crystal**: the oscillator inside is good to 2 % and the speeds need no more.
@@ -144,7 +155,9 @@ twice of what is assumed.
 
 Losses by hand from the data sheets, the copper computed on the finished tracks, 11.1 V, as fast as it may: 1.8 W on the board, of that 0.55 W for
 switching, 0.25 W in the channels of the transistors, 0.2 W in the copper, 0.15 W in the shunts, 0.6 W for driver, controller, converter and dead
-time. 12 A out of the pack for good would make 3.1 W, but only a fan that needs 1.8 times the torque assumed here takes that.
+time. 12 A out of the pack for good would make 3.1 W, but only a fan that needs 1.8 times the torque assumed here takes that. The tracks were those
+of a draft with 690 mm and 153 holes; the nihilo of the next morning leaves all parts where they are and lays 756 mm with 159 holes, which nobody has
+reckoned anew.
 
 **The board needs the air of the fan.** In still air of 25 C its warmest copper would end at 114 C as fast as it may, the transistors at 112 C, and
 at 157 C with 12 A; nihilo computes nothing but still air. With the nine jets of the tail cone it is some 16 and 28 K above the air, by hand.
@@ -179,7 +192,7 @@ Not in it either: spare parts for the feeders, soldering the motor and the wires
 | 12 000 | 1.0 A | for good |
 | 16 000 | 2.1 A | for good |
 | 20 000 | 3.7 A | some 150 s after switching on, then 18 200 |
-| turbo, 26 400; at 11.1 V 25 200 | 7.2 A | 38 s after switching on, then 18 200 |
+| turbo, 26 400; at 11.1 V 25 200 | 7.3 A | 38 s after switching on, then 18 200 |
 
 **The last two hold only for a while until somebody has measured the bell.** One number decides it: `HEAT_K_W` in `fw/motor_heat.c`, the kelvin
 between motor and air for each watt, with a free stream at 21 000 turns and more. It stands at 7.0, an estimate on the careful side. If it is
