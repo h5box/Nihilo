@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Amass,,,,,1
+title,Amass 产品规格书,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://web-static.partgenie.ai/component/docs/82210d100a42e939e50c2eb16f88f542_2207151430_Changzhou-Amass-Elec-XT30UPB-F30-G-Y_C108769.pdf,,,,,-
+sha256,5002729b2f3a10f2039751f23df570699440396eadaac7eeba9270dfd8fb8c00,,,,,-
+pages,2,,,,,-
+title_b,AMASS 规格书,,,,,B1
+document_b,-,,,,,-
+revision_b,1.2,,,,,B1
+date_b,-,,,,,-
+address_b,https://www.electrokit.com/upload/quick/ce/bd/999e_41023792-tds.pdf,,,,,-
+sha256_b,db2b9184e577ca4df4eea3dd848814d632c1b4b152951cdeddf1bd8784985374,,,,,-
+pages_b,1,,,,,-
+number,XT30UPB-M,XT30UPB-M,-20C..120C,-,-,B1
+number,XT30UPB-F30.G.Y,XT30UPB-F,-20C..120C,-,contact_ohms=1.20mohm cycles=100x,1

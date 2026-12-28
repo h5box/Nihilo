@@ -1,0 +1,29 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,"INA241x –5V to 110V, Bidirectional, Ultra-Precise Current Sense Amplifier With Enhanced PWM Rejection",,,,,1
+document,SBOSA30D,,,,,1
+revision,D,,,,,1
+date,DECEMBER 2024,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/1bb4d7044fd581dfce5b048c0c743bc0.pdf?productCode=C22433234,,,,,-
+sha256,d0f0d3a73c1bc2b4fe42d9cd6a4270c316d1164f8f86dc027f802428950029e8,,,,,-
+pages,44,,,,,-
+number,INA241B1IDDFR,SOT-23-8,-40C..125C,reel 3000,-,29
+number,INA241A3IDGKR,VSSOP-8,-40C..125C,reel 2500,gain=50V/V,28
+number,INA241A1IDDFR,SOT-23-8,-40C..125C,reel 3000,offset=20uV,28
+number,INA241A1IDGKR,VSSOP-8,-40C..125C,reel 2500,offset=20uV,28
+number,INA241A2IDDFR,SOT-23-8,-40C..125C,reel 3000,gain=20V/V,28
+number,INA241A2IDGKR,VSSOP-8,-40C..125C,reel 2500,gain=20V/V,28
+number,INA241A3IDDFR,SOT-23-8,-40C..125C,reel 3000,gain=50V/V,28
+number,INA241A4IDDFR,SOT-23-8,-40C..125C,reel 3000,gain=100V/V,28
+number,INA241A4IDGKR,VSSOP-8,-40C..125C,reel 2500,gain=100V/V,28
+number,INA241A5IDDFR,SOT-23-8,-40C..125C,reel 3000,gain=200V/V,28
+number,INA241A5IDGKR,VSSOP-8,-40C..125C,reel 2500,gain=200V/V,28
+number,INA241B1IDGKR,VSSOP-8,-40C..125C,reel 2500,-,29
+number,INA241B2IDDFR,SOT-23-8,-40C..125C,reel 3000,gain=20V/V,29
+number,INA241B2IDGKR,VSSOP-8,-40C..125C,reel 2500,gain=20V/V,29
+number,INA241B3IDDFR,SOT-23-8,-40C..125C,reel 3000,gain=50V/V,29
+number,INA241B3IDGKR,VSSOP-8,-40C..125C,reel 2500,gain=50V/V,29
+number,INA241B4IDDFR,SOT-23-8,-40C..125C,reel 3000,gain=100V/V,29
+number,INA241B4IDGKR,VSSOP-8,-40C..125C,reel 2500,gain=100V/V,29
+number,INA241B5IDDFR,SOT-23-8,-40C..125C,reel 3000,gain=200V/V,29
+number,INA241B5IDGKR,VSSOP-8,-40C..125C,reel 2500,gain=200V/V,29

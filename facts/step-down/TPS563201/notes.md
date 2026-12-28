@@ -1,0 +1,10 @@
+- Mirror copy is SLVSD90 (Dec 2015, 27 pp., addendum 6-Feb-2020); a newer SLVSD90B (Sep 2024) exists on ti.com.
+- Transient (10 ns) AMR/op limits omitted from `limits.csv`: AMR VBST -0.3..27 V, SW -3.5..21 V (p.3); rec op VBST -0.1..26 V, VBST(vs SW) -0.1..6.0 V, SW -3.5..20 V (p.4).
+- `VBST` `over-supply` is 6.5 V (`VBST vs SW`, AMR p.3), counting from `SW`.
+- `low_limit` (3.3/4.2/5.1 A) is cycle-by-cycle valley-detect OCL (p.5, p.10); no peak high-side limit is printed.
+- `feedback_voltage` uses CCM line (749/768/787 mV, p.5); Eco-mode at 10 mA is 774 mV typ.
+- `hiccup_wait` is `THICCUP_RE` = 15 ms (time before restart, p.5, p.10); `THICCUP_WAIT` ("hiccup on time") is 1.8 ms (UVP delay 24 us typ, p.10).
+- `enable_open` is `off` (p.3 says EN must be pulled up to enable; p.5 gives 225/400/900 kohm `REN` to GND).
+- `input_capacitor`: p.14 says "over 10 uF" (`least`) plus optional 0.1 uF C3; Fig. 19 (p.12) shows 2x10 uF (`typical` 20 uF).
+- `output_capacitor` and `inductor` use Table 2 row `vout=3.3V` (p.13); Fig. 19 (p.12, 1.05 V) uses 2.2 uH and 2x22 uF = 44 uF.
+- `TSDN` (172 C, 37 C hyst, p.5) is marked "Not production tested". Section 6.5 says "VFB VOLTAGE AND DISCHARGE RESISTANCE" but lists no discharge resistor.

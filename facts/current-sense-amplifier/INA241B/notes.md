@@ -1,0 +1,9 @@
+- Datasheet `SBOSA30D` (March 2022, revised December 2024; Package Option Addendum dated 8-Nov-2025; downloaded from official LCSC mirror, no request to `ti.com`).
+- Target list mixes grades, gains, and packages: `INA241B1IDDFR` (grade B, 10 V/V, SOT-23-8 `DDF`, reel 3000) and `INA241A3IDGKR` (grade A, 50 V/V, VSSOP-8 `DGK`, reel 2500). `source.csv` lists all 20 DDF/DGK orderables (excluding `.B` material variants and SOIC-8 `IDR`).
+- Pin 4 (`NC`) is typed `Ground` ("Reserved. Connect to ground", p. 2), so `kind=ground`; AMR (p. 4) also lists `NC inputs` at `GND - 0.3` to `VS + 0.3 V`.
+- AMR differential input `(VIN+) - (VIN-)` is `-30 V` to `+30 V` (p. 4); common-mode survival is `-20 V` to `120 V`. ESD CDM is `±1000 V` (p. 4).
+- `rejection` (PSRR, p. 5) is specified in `µV/V` rather than dB: `±1 µV/V` typ / `±10 µV/V` max (INA241B) and `±0.06 µV/V` typ / `±0.5 µV/V` max (INA241A3).
+- `settling` (p. 6) first line is `1.5 µs` (to 0.5%); also prints `1 µs` (to 1%) and `0.5 µs` (to 5%).
+- `supply_current` (`IQ`, p. 7) is `2.5 mA` typ / `3 mA` max at 25 °C and `3.2 mA` max over `-40 °C to +125 °C`.
+- `sense_range` is not stated as a table row. `REF1`/`REF2` upper operating range is `VS` (p. 5), left `-` in `limits.csv`.
+- `DDF0008A` drawing rev `E 07/2024` (p. 35–36); `DGK0008A` drawing rev `A 04/2023` (p. 41–42). `RθJC(top)` = `58` (DDF) / `58.9` (DGK) °C/W (p. 4).

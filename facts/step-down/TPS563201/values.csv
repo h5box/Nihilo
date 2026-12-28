@@ -1,0 +1,51 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,749,768,787,mV,; VO=1.05V CCM (Eco-mode 774mV typ),5
+feedback_current,-,0,0.1,uA,; VFB=0.8V printed +-0.1 max,5
+output_range,0.76,-,7,V,-,1
+frequency,-,580,-,kHz,rt=-; vin=12V vout=1.05V FCCM mode,5
+frequency_range,-,-,-,-,-,-
+high_ohms,-,95,-,mohm,; TA=25C VBST-SW=5.5V,5
+low_ohms,-,57,-,mohm,; TA=25C,5
+rectifier,-,inside,-,-,-,1
+high_limit,-,-,-,-,-,-
+low_limit,3.3,4.2,5.1,A,; valley detect DC current VOUT=1.05V L1=1.5uH,5
+on_time_least,-,-,-,-,-,-
+off_time_least,-,220,310,ns,; VFB=0.5V,5
+duty_most,-,-,-,-,-,-
+softstart_time,-,1.0,-,ms,-,5
+softstart_current,-,-,-,-,-,-
+quiescent_current,-,380,520,uA,; TPS563201 VIN=12V EN=5V VFB=0.8V non-switching,5
+shutdown_current,-,1,10,uA,; VIN=12V EN=0V,5
+light_load,-,skip,-,-,-,1
+control,-,on-time,-,-,-,9
+compensation,-,inside,-,-,-,1
+amplifier_gm,-,-,-,-,-,-
+power_gm,-,-,-,-,-,-
+overload,-,hiccup,-,-,-,1
+hiccup_wait,-,15,-,ms,; THICCUP_RE time before restart,5
+good_rise,-,-,-,-,-,-
+good_fall,-,-,-,-,-,-
+inductor,2.2,2.2,4.7,uH,vout=3.3V,13
+input_capacitor,10,20,-,uF,; p.14 over 10uF; Fig.19 2x10uF (+opt 0.1uF),12
+output_capacitor,20,-,68,uF,vout=3.3V,13
+boot_capacitor,-,0.1,-,uF,-,3
+discharge_ohms,-,-,-,-,-,-
+enable_high,1.6,-,-,V,-,5
+enable_low,-,-,0.8,V,-,5
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,3
+enable_open,-,off,-,-,-,3
+enable_ohms,225,400,900,kohm,; to GND VEN=12V,5
+enable_current,-,-,-,-,-,-
+lockout_rise,-,4.0,4.3,V,-,5
+lockout_fall,3.3,3.6,-,V,-,5
+lockout_hysteresis,-,0.4,-,V,-,5
+theta_jb,-,15.5,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,3
+shutdown_temperature,-,172,-,C,-,5
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,37,-,C,-,5
+counts_from,-,SW,-,-,pin=VBST,3

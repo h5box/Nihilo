@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LMP8640/-Q1/HV Precision High Voltage Current Sense Amplifiers,,,,,1
+document,SNOSB28,,,,,1
+revision,G,,,,,1
+date,NOVEMBER 2014,,,,,1
+address,https://static.chipdip.ru/lib/664/DOC046664779.pdf,,,,,-
+sha256,be3712620416e427d1500d2e5e7d8d5778aa0fa4746371226b340806aedbf4aa,,,,,-
+pages,31,,,,,-
+number,LMP8640MKX-T/NOPB,SOT-23-THIN-6,-40C..125C,reel 3000,-,24
+number,LMP8640HVMKX-H/NOPB,SOT-23-THIN-6,-40C..125C,reel 3000,gain=100V/V common_high=76V,24
+number,LMP8640HVMKX-F/NOPB,SOT-23-THIN-6,-40C..125C,reel 3000,gain=50V/V common_high=76V,24
+number,LMP8640HVMKX-T/NOPB,SOT-23-THIN-6,-40C..125C,reel 3000,common_high=76V,24
+number,LMP8640MKX-F/NOPB,SOT-23-THIN-6,-40C..125C,reel 3000,gain=50V/V,24
+number,LMP8640MKX-H/NOPB,SOT-23-THIN-6,-40C..125C,reel 3000,gain=100V/V,24
+number,LMP8640QMKX-T/NOPB,SOT-23-THIN-6,-40C..125C,reel 3000,-,24

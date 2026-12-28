@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,"HIROSE ELECTRIC CO., LTD.",,,,,1
+title,"BM28 Series 0.35mm Pitch, 0.6mm Stacking Height, FPC-to-Board Connectors Supporting Up to 5A",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,Feb. 2022,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/7a3d6b53eb93ce43f3a89f454a43ff2c.pdf?productCode=C3643381,,,,,-
+sha256,2028a791570a22cd9716770ac809da024c3dca7769f2bd05c8d4a21af4854a66,,,,,-
+pages,11,,,,,-
+number,BM28B0.6-20DS/2-0.35V(51),BM28B0.6-20DS,-40C..85C,reel 20000,-,6
+number,BM28B0.6-6DS/2-0.35V(51),BM28B0.6-6DS,-40C..85C,reel 20000,contacts=8,6

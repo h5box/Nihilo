@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,V+,-0.3V,13.2V,4
+all,absolute,V-,-,-,-
+LMP8640MKX-T/NOPB,absolute,+IN -IN,-6V,60V,4
+LMP8640HVMKX-H/NOPB,absolute,+IN -IN,-6V,80V,4
+all,absolute,VOUT,-,-,-
+all,over-supply,VOUT,-,0V,4
+all,operating,V+,2.7V,12V,4
+all,operating,V-,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,165C/W,5
+all,junction,,-40C,125C,4
+all,ambient,,-40C,125C,24
+all,esd-hbm,,-,2000V,4

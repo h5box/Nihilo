@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+BM28B0.6-20DS/2-0.35V(51),contacts,-,22,-,x,-,6
+BM28B0.6-6DS/2-0.35V(51),contacts,-,8,-,x,-,6
+all,rows,-,2,-,x,-,6
+all,mount,-,surface,-,-,-,4
+all,facing,-,up,-,-,-,4
+all,first,-,-,-,-,-,-
+BM28B0.6-20DS/2-0.35V(51),mates,-,BM28B0.6-20DP/2-0.35V(51),-,-,-,5
+BM28B0.6-6DS/2-0.35V(51),mates,-,BM28B0.6-6DP/2-0.35V(51),-,-,-,5
+all,crimp,-,-,-,-,-,-
+all,wire,-,-,-,AWG,-,-
+all,ratings,-,-,-,A,norm=- v=-,-
+all,contact_ohms,-,-,100,mohm,-,3
+all,withstand,-,150,-,V,-,3
+all,cycles,-,10,-,x,-,3
+all,torque,-,-,-,Nm,-,-
+all,strip,-,-,-,mm,-,-
+all,edge,-,-,-,mm,-,-
+all,mated_height,-,0.6,-,mm,-,4

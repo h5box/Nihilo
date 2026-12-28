@@ -1,0 +1,10 @@
+- Mirror PDF used (`SNOSB28G`, Rev. G, Nov 2014, 31 pages with Apr/Jun 2024 addendum and 04/2022 `DDC0006A` drawing) from `static.chipdip.ru`; TI web hosts a newer Rev. H (`SNOSB28H`).
+- `LMP8640QMKX-T/NOPB` in `source.csv` is the AEC-Q100 Grade 1 automotive variant (20 V/V, 42 V). Table 7.1 prints differential `|+IN - (-IN)|` abs max as ±6 V; `V+` abs/op limits are `VS = V+ - V-` (`-0.3..13.2 V` / `2.7..12 V`), `V-` has no separate rail limit (0 V in single-supply tests). `VOUT` abs min is `V-`, max is `V+`.
+- `esd-hbm` is 2000 V (lowest across all pins; `+IN` and `-IN` are ±5000 V).
+- Electrical tables cover `VS = 2.7 V` (p.5–6, first table taken), `5 V` (p.6–7), and `12 V` (p.8–9). `gain_error` over temp is ±0.51%; `offset` over temp is ±1160 µV.
+- `common_rejection` is 103 dB for `2.1 V < VCM < 42 V` (first line); for `LMP8640HV` over `2.1 V < VCM < 76 V` it is 95 dB, and for `-2 V < VCM < 2 V` it is 60 dB.
+- `swing_high` is left `-` because tables print absolute `VOUT` max (`2.65 V` at 2.7 V, `4.95 V` at 5 V, `11.85 V` at 12 V), not headroom below supply.
+- `supply_current` is at `VCM = 2.1 V` (`420 µA` typ, `800 µA` max over temp at 2.7 V); at `VCM = -2 V` it jumps to `2000 µA` typ, `2750 µA` max over temp!
+- `bias_current` reverses below +2 V `VCM` (crosses zero near +1.8 V, total up to 1 mA per §8.4.1 p.17); positive input also adds `VSENSE / 5 kΩ`. Powered off (`V+ = 0 V`), leakage is "sub uA" (§8.4.2 p.17).
+- `slew` is `1.4 V/µs` at 2.7 V (`1.6 V/µs` at 5 V, `1.8 V/µs` at 12 V). `theta_jb` is `24.6 °C/W` (`RθJB`, not `ψJB` `23.8 °C/W`). `RθJC(top)` is `28 °C/W` (not bottom pad).
+- `DDC0006A` land pattern (p.29) gives all values in parentheses (REF -> `typical`), no `land_outer`/`land_inner` printed.
