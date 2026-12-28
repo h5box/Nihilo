@@ -1,6 +1,6 @@
-m-attacks: part 2c7a273c79ba04a9de114234b26c226b360465e7 attacks and production test
-test sentinel_plan ... ignored, takes a minute
-test sentinel_referee ... ignored, takes a minute
-test sentinel_tells_the_truth ... ignored, takes a minute
-test sentinels_two_hundred ... ignored, takes minutes
-test robust::what_a_hand_can_do ... ok
+m-program1: part 2c7a273c79ba04a9de114234b26c226b360465e7 program 1
+test one_face_for_everything has been running for over 60 seconds
+test no_black_pieces ... ok
+test what_comes_to_rest_keeps_its_light has been running for over 60 seconds
+test what_is_no_board_is_not_drawn_as_one has been running for over 60 seconds
+test what_is_no_board_is_not_drawn_as_one ... ok
