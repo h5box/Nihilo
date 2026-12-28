@@ -141,6 +141,9 @@ fault at every opening. A folded towel at the front edge was called `CLOSED`. No
 20 mm, a stick, a hand, a finger near the hinge. Each came out as the page says. One part of its test bench has been repaired since: where nothing lay in the gap, it still pushed the window back if it looked in the
 very moment in which the window met its frame. Boards, wires and program are untouched.
 
+On 28 December the board at the hinge got two ferrite beads before the screws of its motor. The judge of sparks had not looked at the diodes inside the motor driver before: 8 kV at a screw found their way through the chip. All 40 sparks
+at its plugs leave it unharmed now; the whole judgement of both boards has to be done again.
+
 Weak spots. It does not notice a hard thing of 2 mm or less at the front edge, nor a soft one that the weight of the window alone presses flat. A finger ten centimetres from the hinge gets 5 kg for up to 0.9 s, so the gaps at the sides want a cover. If the 30 kg cm on the
 motor's label are what it does when it is blocked, and not for good, it does not lift the window past the level on a hot day. The box at the door cannot say that it has died itself. And a chain
 has to hold the window, in a storm and when the cap with the magnets slips on its axis while it opens: then it would go on to 52 degrees.
