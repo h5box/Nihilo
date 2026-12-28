@@ -146,7 +146,8 @@ def package_text(pins, functions):
                 lines.append(f"    map {block} {{ {pinned}{more}{fixed} }}")
         lines.append("}")
 
-    serial, timers = ("USART1", "USART2", "USART3"), ("TIM1", "TIM2", "TIM3", "TIM4")
+    serial, timers = ("USART1", "USART2", "USART3"), ("TIM1", "TIM2", "TIM3")
+    # TIM4 is the beat of hal_timer.h.
     maps("uart", "tx rx", serial, ("TX", "RX"))
     maps("half", "data", serial, ("TX",))
     maps("spi", "sck mosi miso cs", ("SPI1", "SPI2"), ("SCK", "MOSI", "MISO"), "; cs any")

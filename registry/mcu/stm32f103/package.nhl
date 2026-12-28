@@ -1,5 +1,7 @@
 package "0.1.0"
 brief "STM32F103: the Arm microcontroller of 2007 that countless small boards carry"
+use mcu/stm32
+use mcu/stm32f4
 use passive
 
 // Pins and functions between the marks below are written by tools/stm32f103_pins.py from data of
@@ -160,10 +162,6 @@ part Stm32f103c8 {
         map TIM3 channel 3 { out PB0; remap TIM3 2 }
         map TIM3 channel 4 { out PB1; remap TIM3 0 }
         map TIM3 channel 4 { out PB1; remap TIM3 2 }
-        map TIM4 channel 1 { out PB6; remap TIM4 0 }
-        map TIM4 channel 2 { out PB7; remap TIM4 0 }
-        map TIM4 channel 3 { out PB8; remap TIM4 0 }
-        map TIM4 channel 4 { out PB9; remap TIM4 0 }
     }
     function encoder a b {
         map TIM1 { a PA8; b PA9; remap TIM1 0 }
@@ -174,7 +172,6 @@ part Stm32f103c8 {
         map TIM2 { a PA15; b PB3; remap TIM2 3 }
         map TIM3 { a PA6; b PA7; remap TIM3 0 }
         map TIM3 { a PB4; b PB5; remap TIM3 2 }
-        map TIM4 { a PB6; b PB7; remap TIM4 0 }
     }
     function adc in against VDDA {
         map PA0 ADC1 channel 0

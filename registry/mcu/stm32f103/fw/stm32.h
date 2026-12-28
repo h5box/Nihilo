@@ -71,6 +71,10 @@
     T(TIM3, 0x40000400, 0, 0, 1)                                                                                       \
     T(TIM4, 0x40000800, 0, 0, 2)
 #define TIMER_HERTZ(fast_bus) ((void)(fast_bus), HERTZ)
+/* That of hal_timer.h */
+#define BEAT 0x40000800u
+enum { HAL_BEAT = HAL_TIM4, IRQ_BEAT = 30 };
+#define BEAT_IRQHandler TIM4_IRQHandler
 #define IS_WIDE(timer) ((void)(timer), false)
 
 #endif

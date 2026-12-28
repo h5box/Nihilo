@@ -31,6 +31,8 @@
  * Encoder (hal_encoder.h): two pins on channels 1 and 2 of a timer. Edges closer together than 111 ns are taken for
  * noise. 65536 counts in a turn at the most.
  *
+ * Beat (hal_timer.h): TIM4, which is offered for nothing else. 1 Hz to 72 kHz.
+ *
  * SPI: SPI1 makes 281 kHz to 18 MHz, SPI2 141 kHz to 18 MHz, each step twice the one before.
  *
  * I2C: 21 to 400 kHz, up to 12 % slower than asked for: 88 kHz instead of 100, for what ES096 2.8.5 says. A transfer
@@ -39,7 +41,7 @@
  * Watchdog: 17 s at the most. Its clock is 30 to 60 kHz (DS table 25), so it comes as late as twice what was asked for,
  * but never early. It counts on while hal_idle() sleeps.
  *
- * There is no driver yet for motors, for pulses, for a beat of its own, for CAN and USB, for settings in the flash and
+ * There is no driver yet for motors, for pulses, for CAN and USB, for settings in the flash and
  * for deep sleep; docs/LIMITS.md says why.
  */
 #ifndef HAL_MCU_H
@@ -50,6 +52,7 @@
 #define HAL_UART_BUFFER 256
 
 #define HAL_HAS_ENCODER
+#define HAL_HAS_TIMER
 #define HAL_HAS_SPI
 #define HAL_HAS_HALF
 #define HAL_HAS_SUPPLY

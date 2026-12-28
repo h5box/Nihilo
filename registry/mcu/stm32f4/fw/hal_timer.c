@@ -3,7 +3,6 @@
 #include "hal_encoder.h"
 #include <stm32.h>
 
-#ifdef HAL_HAS_TIMER
 static struct {
     void (*tick)(void *context);
     void *context;
@@ -45,7 +44,6 @@ void BEAT_IRQHandler(void) {
         io_put(TIM_SR(BEAT), 0);
     io_barrier();
 }
-#endif
 
 int hal_encoder_init(hal_encoder encoder, uint32_t counts) {
     if (counts < 2 || (counts > 65536 && !IS_WIDE(encoder.timer)))

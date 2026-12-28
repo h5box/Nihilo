@@ -91,6 +91,17 @@ const CHIPS: &[Chip] = &[
         boots: 0,
     },
     Chip {
+        name: "stm32f103",
+        package: "mcu/stm32f103",
+        define: "",
+        wiring: "mcu: Stm32f103c8(hse: 8MHz)
+                 mcu.VDD_24 -- V3V3\nmcu.VDD_36 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDDA -- V3V3\nmcu.VBAT -- V3V3
+                 mcu.VSS_23 -- GND\nmcu.VSS_35 -- GND\nmcu.VSS_47 -- GND\nmcu.VSSA -- GND
+                 mcu.PD0 -- crystal: Res(100k) -- mcu.PD1\n",
+        trip: "",
+        boots: 0,
+    },
+    Chip {
         name: "at32m412",
         package: "mcu/at32m41x",
         define: "",
