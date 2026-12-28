@@ -1181,7 +1181,7 @@ Bridges for motors that are controlled by pins alone. Pins: motor and logic supp
 | low_ohms | ohm | | of one lower switch, same line |
 | both_ohms | ohm | | of both together, if that is what is printed |
 | phase_forward | word: low high | | with an input for the direction (PH, DIR): its level for current from the first output to the second (OUT1 to OUT2); `-` without such an input |
-| limit_constant | V | | K of I = K / R, amperes times ohms, for a limit set by a resistor to ground |
+| limit_constant | V | | K of I = K / R, amperes times ohms, for a limit set by a resistor to ground; the voltage at a shunt, if nothing outside sets it |
 | sense_gain | V/V | | for a limit by a shunt: reference voltage over shunt voltage (10 in I = VREF / (10 R)) |
 | mirror_ratio | A/A | | current out of the mirror pin (IPROPI) for one ampere of the motor, as printed: `1575 uA/A` |
 | trip_current | A | | overcurrent protection |

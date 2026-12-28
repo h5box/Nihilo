@@ -978,6 +978,16 @@ class Tables(unittest.TestCase):
             with Changed("level-shifter/PASS2", file, old, new) as home:
                 self.assertRaises(Missing, written, home)
 
+    def test_a_bridge_that_tells_of_a_short_is_asked_for_it(self):
+        files = written(os.path.join(EXAMPLES, "h-bridge/BRIDGE5"))
+        self.assertIn("param limit_constant voltage 300mV", files["package.nhl"])
+        self.assertIn("nFAULT open-drain absolute -0.3V..6V drive 100ohm", files["package.nhl"])
+        self.assertIn("expect volts uF ..200mV", files["test/wrong/shorted.nhl"])
+        self.assertNotIn("test/wrong/shorted.nhl", written(os.path.join(EXAMPLES, "h-bridge/BRIDGE1")))
+        for old in ("all,limit_constant,-,0.3V,-,-,2\n", "all,fault_low,-,-,0.4V,isink=4mA,2\n"):
+            with Changed("h-bridge/BRIDGE5", "values.csv", old, "") as home:
+                self.assertRaises(Missing, written, home)
+
 
 if __name__ == "__main__":
     unittest.main()
