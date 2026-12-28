@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-laying the tracks: 218 s so far; 86 of 118 nets fight for room
-laying the tracks: 228 s so far; 52 of 118 nets fight for room
-laying the tracks: 238 s so far; making the tracks shorter
-laying the tracks: 248 s so far; filling the areas
-laying the tracks: 258 s so far; printing the names and checking the board
+placing the parts: 1 of 2 attempts done, 110 s so far
+laying the tracks: 120 s so far; 83 of 118 nets fight for room
+laying the tracks: 130 s so far; 63 of 118 nets fight for room
+laying the tracks: 140 s so far; 45 of 118 nets fight for room
+laying the tracks: 150 s so far; 1 connections without a way
