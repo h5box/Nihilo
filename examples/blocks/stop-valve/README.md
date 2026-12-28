@@ -9,6 +9,8 @@ press the stop, let go of it and press the button. When a transistor has not ope
 
     nihilo -C examples/blocks/stop-valve fab
 
-It has not been built.
+It has not been built. What `fab` computed:
 
-Draft: a whole `nihilo fab` of it has not ended with 0 yet.
+`nihilo fab` ends with 0 on 27 December 2026 (commit 72ccc8992): the device survives 311 attacks, and 6 more nobody could judge; the
+hottest part that lasts is the input chip at 59 °C with 40 °C around it, the test finds 71 % of 527 assembly mistakes, and one device costs
+26.20 USD at 5 pieces without shipping and taxes.

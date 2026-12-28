@@ -4,6 +4,7 @@ use crate::check::checked_machine;
 use crate::dressed::Wardrobe;
 use crate::hits::Hits;
 use crate::live::{self, Lived, live};
+use crate::sees;
 use crate::stages::{Played, Sound, building, built, by_name, keep_currents, left_behind, played, running, write_all};
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
@@ -805,6 +806,17 @@ pub fn together(
             let help = "only parts on a board that can be laid out, and those whose model tells it, have a temperature";
             diags.push(Diag::warning("S007", text).at_opt(e.origin.as_ref()).help(help));
             open.push(e.text.clone());
+        }
+        for (i, said) in sees::judge(m, &stand.moving, &hits, sc, &p.motion) {
+            let e = &sc.expects[i];
+            match said {
+                Ok(check) => p.checks[i] = Some(check),
+                Err(why) => {
+                    let text = format!("{}: nothing judges `{}`: {why}", sc.name, e.text);
+                    diags.push(Diag::warning("S007", text).at_opt(e.origin.as_ref()));
+                    open.push(e.text.clone());
+                }
+            }
         }
         let mut cut = Vec::new();
         for x in &p.cut {

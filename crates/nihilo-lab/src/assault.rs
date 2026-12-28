@@ -331,7 +331,7 @@ fn later(e: &mut MachineExpectation, at: f64) -> bool {
         MachineExpectation::MotionBy { by, .. } | MachineExpectation::StandsBy { by, .. } | MachineExpectation::Rest { by, .. } => {
             deadline(by)
         }
-        MachineExpectation::Temperature { .. } => false,
+        MachineExpectation::Temperature { .. } | MachineExpectation::Sees { .. } | MachineExpectation::SeesBy { .. } => false,
     }
 }
 

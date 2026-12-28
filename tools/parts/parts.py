@@ -20,11 +20,11 @@ from sheet import Missing, Open, Sheet, Trouble, table  # noqa: E402
 
 FAMILIES = {"mosfet": "mosfet", "linear-regulator": "linear_regulator", "connector": "connector", "diode": "diode", "inductor": "inductor", "bipolar": "bipolar",
             "supervisor": "supervisor", "load-switch": "load_switch",
-            "zener": "zener", "tvs": "tvs", "fuse": "fuse", "ptc": "fuse", "op-amp": "op_amp", "logic": "logic",
+            "zener": "zener", "tvs": "tvs", "fuse": "fuse", "ptc": "fuse", "op-amp": "op_amp", "comparator": "comparator", "analog-switch": "analog_switch", "level-shifter": "level_shifter", "cell": "cell", "logic": "logic",
             "step-down": "step_down", "step-up": "step_up", "buck-boost": "buck_boost",
             "charger": "charger", "led": "led", "bridge": "bridge", "crystal": "crystal", "ferrite-bead": "ferrite_bead", "reference": "reference", "can": "can", "rs485": "rs485", "gate-driver": "gate_driver",
             "h-bridge": "h_bridge", "hall-switch": "hall_switch", "hall-linear": "hall_linear",
-            "shunt": "shunt", "ntc": "ntc", "optocoupler": "optocoupler", "relay": "relay", "temperature-sensor": "temperature_sensor", "varistor": "varistor", "isolated-converter": "isolated_converter", "efuse": "efuse", "photorelay": "photorelay", "aluminium-capacitor": "aluminium_capacitor", "current-sense-amplifier": "current_sense_amplifier"}
+            "shunt": "shunt", "ntc": "ntc", "optocoupler": "optocoupler", "relay": "relay", "switch": "switch", "temperature-sensor": "temperature_sensor", "varistor": "varistor", "isolated-converter": "isolated_converter", "efuse": "efuse", "photorelay": "photorelay", "aluminium-capacitor": "aluminium_capacitor", "current-sense-amplifier": "current_sense_amplifier"}
 
 
 # What a limit in one cell cannot say, in our own words, for single order numbers.
@@ -60,6 +60,14 @@ def package(home, shop):
             if row is rows[0]:
                 raise
             notes.append("%s is left out, %s: %s" % (row["value"], type(why).__name__.lower(), why))
+    # A table has `_` for a blank, and some numbers have a real one: only who has seen what is ordered knows.
+    exact = {row["number"]: row["mpn"] for row in shop if row.get("mpn")}
+    for part in parts:
+        number = part.product.number
+        if number in exact:
+            part.brief, part.product.number = part.brief.replace(number, exact[number]), exact[number]
+    shop = [dict(row, number=exact.get(row["number"], row["number"])) for row in shop]
+    rows = [dict(row, value=exact.get(row["value"], row["value"])) for row in rows]
     unread = sheet.open_cells()
     if unread:
         notes.append("not needed, and still open: " + ", ".join(dict.fromkeys(unread)))

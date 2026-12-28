@@ -62,6 +62,7 @@
     "carries": [
       "SPEED_MAX"
     ],
+    "warm": "j/m.iron",
     "follows": 2.0
   },
   "stand_in": {

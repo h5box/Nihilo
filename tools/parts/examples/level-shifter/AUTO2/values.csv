@@ -1,0 +1,21 @@
+part,item,least,typical,most,condition,page
+all,lines,-,2x,-,-,1
+all,direction,-,auto,-,-,1
+all,drives,-,weak,-,-,1
+all,hold_ohms,-,4kohm,-,-,1
+all,enable_active,-,high,-,-,1
+all,supply_order,-,a-below-b,-,-,1
+all,delay,1ns,-,4ns,-,2
+all,supply_current_a,-,-,3uA,-,2
+all,supply_current_b,-,-,5uA,-,2
+all,input_capacitance,-,5pF,-,-,2
+all,input_high,0.65xVCC,-,-,pin=B2 vcc=1.65V..5.5V,2
+all,input_low,-,-,0.35xVCC,pin=B2 vcc=1.65V..5.5V,2
+all,input_high,0.65xVCC,-,-,pin=A2 vcc=1.2V..3.6V,2
+all,input_low,-,-,0.35xVCC,pin=A2 vcc=1.2V..3.6V,2
+all,input_high,0.65xVCC,-,-,pin=A1 vcc=1.2V..3.6V,2
+all,input_low,-,-,0.35xVCC,pin=A1 vcc=1.2V..3.6V,2
+all,input_high,0.65xVCC,-,-,pin=OE vcc=1.2V..3.6V,2
+all,input_low,-,-,0.35xVCC,pin=OE vcc=1.2V..3.6V,2
+all,input_high,0.65xVCC,-,-,pin=B1 vcc=1.65V..5.5V,2
+all,input_low,-,-,0.35xVCC,pin=B1 vcc=1.65V..5.5V,2

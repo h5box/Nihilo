@@ -28,7 +28,10 @@ pub fn judge(m: &Machine, moving: &Moving, motion: &Motion, e: &MachineExpect) -
             Seen::standing(&motion.at, &stands(*link, *what), *what).throughout(range, *from, *to)
         }
         MachineExpectation::StandsBy { link, what, range, by } => Seen::standing(&motion.at, &stands(*link, *what), *what).once(range, *by),
-        MachineExpectation::Unit { .. } | MachineExpectation::Temperature { .. } => return None,
+        MachineExpectation::Unit { .. }
+        | MachineExpectation::Temperature { .. }
+        | MachineExpectation::Sees { .. }
+        | MachineExpectation::SeesBy { .. } => return None,
     };
     Some(CheckResult { text: e.text.clone(), node: 0, passed, measured, at, span: e.origin.clone() })
 }

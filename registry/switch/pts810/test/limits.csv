@@ -1,0 +1,11 @@
+# C&K, a document without number or date
+part,what,pin,low,high,page
+PTS810 SJK 250 SMTR LFS,volts,,,16V,1
+PTS810 SJK 250 SMTR LFS,amps,,,50mA,1
+PTS810 SJK 250 SMTR LFS,ambient,,-40C,85C,1
+PTS810 SJG 250 SMTR LFS,volts,,,16V,1
+PTS810 SJG 250 SMTR LFS,amps,,,50mA,1
+PTS810 SJG 250 SMTR LFS,ambient,,-40C,85C,1
+PTS810 SJS 250 SMTR LFS,volts,,,16V,1
+PTS810 SJS 250 SMTR LFS,amps,,,50mA,1
+PTS810 SJS 250 SMTR LFS,ambient,,-40C,85C,1

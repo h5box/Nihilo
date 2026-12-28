@@ -1,0 +1,15 @@
+part,item,least,typical,most,condition,page
+all,comparators,-,2x,-,-,1
+all,output,-,open-drain,-,-,1
+all,offset,-,2mV,5mV,-,2
+all,offset_hot,-,-,9mV,-,2
+all,hysteresis,-,-,-,-,-
+all,bias_current,-,25nA,250nA,-,2
+all,common_low,0V,-,-,-,2
+all,common_high,-,-,-1.5V,-,2
+all,delay_falling,-,1.4us,-,overdrive=5mV,2
+all,delay_falling,-,0.3us,-,overdrive=ttl,2
+all,delay_rising,-,1.2us,-,overdrive=5mV,2
+all,output_low,-,160mV,500mV,isink=4mA,2
+all,supply_current,-,0.6mA,1.2mA,-,2
+all,supply_current_of,-,all,-,-,2
