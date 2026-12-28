@@ -376,6 +376,42 @@ fn what_switches_beside_an_edge_ends_no_level() {
     }
 }
 
+/// Two inputs at one line, of which one takes 0.7 V for a low and the other does not. That is the level of the line whichever of the two comes first in
+/// the source, and so is a high of 2 V that only one of them believes.
+#[test]
+fn the_level_of_a_line_with_a_strict_input() {
+    let strict = |name: &str| PinDef { vil: fixed(0.6), vih: fixed(2.3), ..pin(name, PinKind::Input) };
+    let easy = |name: &str| PinDef { vil: fixed(0.8), vih: fixed(1.8), ..pin(name, PinKind::Input) };
+    for swap in [false, true] {
+        let mut b = Bench::new();
+        b.supply("V3V3", 3.3);
+        b.source("host", "V3V3", 3.3, 0.01);
+        b.capacitor("bulk", "V3V3", "GND", 1e-6);
+        b.source("line", "IN", 0.0, 1e3);
+        b.capacitor("c", "IN", "GND", 1e-9);
+        let mut inputs = [strict("P"), easy("P")];
+        if swap {
+            inputs.reverse();
+        }
+        for (i, input) in inputs.into_iter().enumerate() {
+            let pins = [(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND")), (input, Some("IN"))];
+            b.chip(&format!("u{i}"), Some("VDD"), 2.0, 1.8, &pins);
+        }
+        let d = Device::of(&b);
+        let line = d.param("line.e.volts");
+        for fidelity in BOTH {
+            let mut s = Script::default();
+            // Once properly low, then once at 0.7 V, and once at 2 V.
+            for (n, volts) in [3.3, 0.0, 3.3, 0.7, 3.3, 0.0, 2.0, 0.0].into_iter().enumerate() {
+                s.at(1e-4 * (n + 1) as f64, at_once(line, volts));
+            }
+            let n = d.run(&measured(&s, 1e-3), &[fidelity]).net(d.net("IN"));
+            near(&format!("low, {fidelity} {swap}"), n.highest_low, 0.7, 2e-3);
+            near(&format!("high, {fidelity} {swap}"), n.lowest_high, 2.0, 2e-3);
+        }
+    }
+}
+
 /// A contact joins a charged wire with an input that lies at ground: that is high within a picosecond, and was low all the same.
 #[test]
 fn a_contact_that_closes_ends_the_level_before_it() {

@@ -3,7 +3,7 @@
 use super::plan::{BRIEF, Guard, Load, MeterKind, Plan, REACTS, STATES, TieKind, WatchKind, compares, ends_itself, has_cell};
 use super::solver::{WRITTEN_OUT, body, card_size};
 use crate::number::values;
-use nihilo_ir::{Element, ElementKind, NetKind, Node, Part, PinKind, PinRef, Threshold};
+use nihilo_ir::{Element, ElementKind, NetKind, Node, Part, PinDef, PinKind, PinRef, Threshold};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -370,9 +370,7 @@ impl Tables<'_, '_> {
             let fixed = |volts| Threshold { ratio: 0.0, offset: volts };
             let (kind, index, up, down) = match w.kind {
                 WatchKind::Cell(pin) => {
-                    let q = p.pin_def(p.pins[pin].r);
-                    let up = q.vih.unwrap_or(Threshold { ratio: 0.7, offset: 0.0 });
-                    let down = q.vil.unwrap_or(Threshold { ratio: 0.3, offset: 0.0 });
+                    let [up, down] = levels(p.pin_def(p.pins[pin].r));
                     ("CELL", pin, up, down)
                 }
                 WatchKind::Powered(part) => {
@@ -478,7 +476,7 @@ impl Tables<'_, '_> {
     fn nets(&mut self) {
         let p = self.plan;
         let mut on: Vec<Vec<usize>> = vec![Vec::new(); p.numbers.net_count()];
-        // In the order of the design, which decides who is the first input with a supply.
+        // In the order of the design, which decides between inputs that are alike.
         let listed = p.design.nets.iter().flat_map(|n| n.pins.iter().map(|r| p.numbers.pin(*r)));
         let loose = (0..p.pins.len()).filter(|i| p.pins[*i].net >= p.design.nets.len());
         for i in listed.chain(loose) {
@@ -490,7 +488,13 @@ impl Tables<'_, '_> {
             // a comparator has levels of its own, and what only pulls down has none.
             let deaf = |r: PinRef| !p.design.def(r.part).listens(r.pin);
             let doubt = |i: &&usize| (deaf(p.pins[**i].r), compares(p.pin_def(p.pins[**i].r)), p.pins[**i].high.is_none());
-            let cell = pins.iter().filter(|i| p.pin_def(p.pins[**i].r).kind.has_input()).min_by_key(doubt);
+            // What the one with the least between its levels takes for no level is none for the others either.
+            let between = |i: usize| {
+                let ([up, down], volts) = (levels(p.pin_def(p.pins[i].r)), p.pins[i].volts);
+                up.at(volts) - down.at(volts)
+            };
+            let sooner = |a: &&usize, b: &&usize| doubt(a).cmp(&doubt(b)).then(between(**a).total_cmp(&between(**b)));
+            let cell = pins.iter().filter(|i| p.pin_def(p.pins[**i].r).kind.has_input()).min_by(sooner);
             let nominal = p.design.nets.get(n).filter(|n| n.kind == NetKind::Power).and_then(|n| n.volts).unwrap_or(0.0);
             let hold = if pins.iter().any(|i| ends_itself(p.design, p.pins[*i].r)) { REACTS } else { BRIEF };
             rows.push(format!(
@@ -778,4 +782,9 @@ fn controls(part: &Part, pin: usize) -> bool {
     let at = |e: &Element, n: usize| e.nodes.get(n) == Some(&Node::Pin(pin));
     let mut gates = part.elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos));
     gates.any(|e| at(e, 1) && !at(e, 0) && !at(e, 2))
+}
+
+/// Where an input switches, up and down.
+fn levels(q: &PinDef) -> [Threshold; 2] {
+    [q.vih.unwrap_or(Threshold { ratio: 0.7, offset: 0.0 }), q.vil.unwrap_or(Threshold { ratio: 0.3, offset: 0.0 })]
 }
