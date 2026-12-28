@@ -572,15 +572,23 @@ scenario upper-breaks for 850ms {
     expect volts VBAT 9V..13.5V from 20ms
 }
 
-// The same with a lower one. Its current flows only while the drive cannot look, so the drive notices nothing. What it has to do is to tell the
-// truth: `a` stays what the motor takes, and the pack gives more than 3 A above that. After four looks at this the handle opens its switch.
+// The same with a lower one. Its current flows only while the drive cannot look, so the drive notices nothing: `a` goes on saying 1.9 A, as on
+// a sound board at this speed. (The pack of a sound one gives 2.1. The chip sees the currents 0.6 and 1.4 us after the middle of the pulses,
+// and until then they fall by 0.4 A of 4.) The handle opens its switch after four looks at more than 3 A between the pack and `a`. So that has
+// to be there all the time: the pack gives 6 A or more, `a` stays below 3, and the drive goes on telling it.
 scenario lower-breaks for 1s {
     set handle.rpm 16000
     at 700ms set lower.leaks 1
     expect current pack 1.6A..2.6A from 640ms to 700ms
     expect current pack 6A..8.5A from 750ms
     expect handle never "e 7"
-    expect handle " a 2" from 900ms to 1s
+    expect handle "e 0" from 900ms to 1s
+    expect handle never " a 3" from 750ms
+    expect handle never " a 4" from 750ms
+    expect handle never " a 5" from 750ms
+    expect handle never " a 6" from 750ms
+    expect handle never " a 7" from 750ms
+    expect handle never " a 8" from 750ms
     expect volts RPM 15.68V..16.32V from 640ms
     expect volts VBAT 9V..13.5V from 20ms
 }

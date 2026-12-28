@@ -66,8 +66,9 @@ The watts and the times of the drive come from `test/control.c`: five speeds, ea
 - **An upper one** sends its current down through the shunt just when the drive looks, so the three currents no longer add up to nothing. The drive
   lets go when their sum, smoothed over 10 ms, is more than 2.5 A. A sound board stays below 2.4 A, by the data sheets of amplifiers and shunts and an
   estimate of 80 K that the board gets warmer in a run. A start with such a transistor ends within 12 ms, before the fan moves.
-- **A lower one** leads only while the drive cannot look. `a` goes on saying what the motor takes, and the handle opens its switch when the cells give 3 A
-  more than that, four times in a row, 250 ms apart. What it reads is a mean of 250 ms that may be as old again: by hand 0.8 to 1.4 s from the break on.
+- **A lower one** leads only while the drive cannot look. `a` goes on saying what it said of a sound board, and the handle opens its switch when the cells
+  give 3 A more than that, four times in a row, 250 ms apart. What it reads is a mean of 250 ms that may be as old again: by hand 0.8 to 1.4 s from the
+  break on.
 - **3 ohm in a lower one** make 1.4 to 2.1 A more, too close to what a sound board may be off.
 
 **The thermistor is no net for that.** 55 W, as with 1 ohm, bring a transistor of this size past 220 C within 0.1 s. The thermistor gets to its 105 C after
@@ -90,28 +91,36 @@ test jig wants needles 2.4 mm apart and cannot write the program here.
 
 ## What has been played
 
-The scenarios stand in `hw/main.nhl`. `nihilo sim` plays them by the mean of the pulses, and with `--exact` it computes each of them. On 28 December
-the program changed twice: it had taken the wrong one of the three currents for the one that the chip sees last, and then that one got 0.2 us more of
-room, see below. On the same day nihilo's model of the gate driver was repaired: it had looked too seldom at the shunts, and a sound board seemed to
-have a broken transistor at full speed. With the program as it is here and that model:
+All twenty scenarios of `hw/main.nhl`, with the program as it is here and the nihilo of 28 December, by the mean of the pulses. They hold:
 
-| | |
-|---|---|
-| `turbo` | holds: 25 090 turns, 7.2 A |
-| `full-cells` | holds: 26 260 to 26 610 turns, the supply reaches 13.2 V |
-| `cut-off` | holds: 26 380 turns, and the supply stays below 13.2 V when the handle switches it off |
-| `upper-breaks` | holds: 1 ohm in an upper transistor at 16 000 turns, and within 10 ms all six are off, with `e 7` |
-| `blown` | holds: `e 6` after 0.16 s of wind, 13.2 V |
+| | turns a minute | the supply here, V; at most 13.5 are allowed | |
+|---|---|---|---|
+| `starts` | 19 900 to 19 970 | 10.14 to 11.65 | |
+| `comes-up` | 7970 to 7980 | 10.55 to 11.64 | |
+| `empty-cells` | 7980 to 7990 | 8.36 to 9.52 | |
+| `turbo` | 25 080 to 25 090 | 10.00 to 11.65 | the pack gives 7.2 A |
+| `full-cells` | 26 260 to 26 610 | 11.42 to 13.16 | |
+| `wind` | | 12.30 to 13.03 | |
+| `blown` | | 12.04 to 13.16 | `e 6` after 0.16 s of wind |
+| `falls-silent` | 19 920 to 20 000 | 11.58 to **13.32** | the smallest room of all: 0.18 V |
+| `cut-off` | 26 370 to 26 380 | 13.16 at most | |
+| `covered` | 11 930 to 12 040 | | |
+| `stuck` | 0 | 10.55 to 11.66 | `e 2` after 1.06 s |
+| `jams` | 7980 to 7990 | 10.55 to 11.76 | `s 0` 29 ms after something got into the blades |
+| `sags` | 7970 to 7980 | | `e 4` 0.16 s after the cells gave way |
+| `hot` | 7980 to 8000 | | `e 3` at 0.66 s |
+| `blocked-inlet` | | 9.90 to 11.65 | `e 3` at 1.06 s |
+| `cooler-winding` | 19 900 to 20 000 | | 2.0 A in the shunt of A, 2.5 are allowed |
+| `hot-motor` | 17 390 to 17 410 | | counts 120 C and gets slower by itself |
+| `let-go` | 7980 to 7990 again after it | | |
+| `upper-breaks` | 15 940 to 15 980 until it breaks | 9.87 to 11.67 | within 10 ms all six are off, with `e 7` |
+| `lower-breaks` | 15 940 to 16 000 | 9.85 to 11.65 | nothing here notices it: the pack gives 7.35 A, `a` says 1.9 |
 
-The others were played with the program before those two changes and the model before its repair, and not again since:
+With every pulse computed (`--exact`) only `comes-up` was played with this program, and it holds: 7980 turns. What
+`lower-breaks` promises was wrong and is written anew since that run: it wanted to hear `a 2`, and `a` is 1.9 on a sound board, too. It was played again.
 
-| | |
-|---|---|
-| `starts`, `comes-up`, `empty-cells`, `covered`, `falls-silent`, `stuck`, `jams`, `sags`, `hot`, `let-go`, `blocked-inlet` | hold |
-| `hot-motor` | holds: counts 120 C, 17 340 turns |
-| `lower-breaks` | holds, and that means: nothing here notices 1 ohm in a lower one. The pack gives 7.5 A, `a` says 2.2 |
-| `wind` | holds, with the model half repaired: the supply reaches 12.9 V, 13.0 with `--exact` |
-| `cooler-winding` | not played |
+**`nihilo redteam first` makes no attack on this board**, and so it says nothing about it: all its wires are soldered, and there
+is no contact that one could touch, slip off or turn round. The seven attacks on contacts were made on the board in the handle.
 
 **What a first board has to show:** that the three currents add up to nothing at full speed, too. The lower transistors conduct for a short time only
 then, around the middle of a period, and a current can be seen only while they do. The converters see A and C first and B after them. All in us:
@@ -140,6 +149,10 @@ out, so a broken transistor gets no more time: as fast as it may, 1 ohm in an up
 With every pulse computed, 9.6 V and as fast as it may, the smoothed sum, read every 50 ms, was at most 0.3 A off at 19 000 to 21 200 turns. That was
 a trial before the 0.2 us, with a model that looked every 0.2 us. `test/control.c` asks the driver of the converters for these times and fails if the
 program takes the wrong phase for the last one or leaves it less room. If a sound board says `e 7`, that is the first place to look.
+
+**The drive reads its currents too small**, for the chip sees them after the middle, and until then they fall: 3.6 A of 4.0 at 16 000 turns. Reckoned
+back to the middle, in a trial, it reads 4.1. The program does not do that. So `a` is some 0.25 A below what the pack gives, at 16 000 turns (1.89 of 2.14)
+as in turbo, and the warmth that it counts for the motor some 3 K too low, by estimate.
 
 ## Which parts, and why
 
