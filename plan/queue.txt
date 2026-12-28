@@ -10,10 +10,10 @@
 2 pp-b-sim2 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 simulator 2
 2 pp-b-sim3 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 simulator 3
 2 pp-b-lab part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 attacks and production test
-2 pp-b-pk1 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 packages 1
-2 pp-b-pk2 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 packages 2
-2 pp-b-pr1 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 1
-2 pp-b-pr2 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 2
-2 pp-b-pr3 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 3
-2 pp-b-pr4 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 4
+4 pp-c-pk1 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 packages 1
+4 pp-c-pk2 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 packages 2
+4 pp-c-pr1 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 1
+4 pp-c-pr2 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 2
+4 pp-c-pr3 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 3
+4 pp-c-pr4 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 4
 2 pp-stop1 stop pp-a-sim1
