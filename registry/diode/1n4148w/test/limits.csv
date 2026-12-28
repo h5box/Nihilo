@@ -12,3 +12,4 @@ Diode4148,junction,,-,150C,1
 Diode4148,ambient,,,,-
 Diode4148,esd-hbm,,,,-
 Diode4148,esd-contact,,,,-
+# The model, held against the document again on 28 December 2026: voltages of 0.59 V, 0.72 V, 0.85 V and 1.01 V at 1, 10, 50 and 150 mA stay below the highest of page 1; the capacitance below its 2 pF.

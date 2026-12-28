@@ -280,3 +280,5 @@ Tpn19008qm,amps,,,,-
 # Tpn19008qm: that is for more copper or a short time; the package has what the steady thermal resistance allows
 Tpn19008qm,watts,,,,-
 Tpn19008qm,junction,,-,175C,2
+# The model, held against the document again on 28 December 2026: page 2 of each, resistance typical: AO3407A 38.9 and 60.6 mohm for 39 and 61, AOD403 5.1 and 6.2 for the same, BSS84 3.2 and 3.6 ohm
+# for 3.3 and 3.5, IRLML0060 99 mohm at 4.5 V for 98, BSS138 below the 3.5 ohm at 5 V; at 2.75 V it has 3.4 ohm where 5.6 are typical. The others were not read again.

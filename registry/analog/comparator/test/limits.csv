@@ -44,3 +44,5 @@ Lmv331,esd-hbm,,,2kV,4
 # what the documents do not say: derived from the deratings above
 Lm393,theta-ja,,,,-
 Lm339,theta-ja,,,,-
+# The model, held against the document again on 28 December 2026: the LMV331 alone, SLCS136V: 600 ns and 200 ns at 5 V as on page 6. It takes 26 uA there, the package has 60 uA, and 150 mV at up to
+# 4 mA are 37.5 ohm where the package has 50, to be put right with its next change.
