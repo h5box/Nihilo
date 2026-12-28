@@ -1,6 +1,6 @@
 //! `examples/brain`: a board without firmware, whose scenarios write what the drivers of Linux write.
 
-use nihilo_ir::{Diag, Fidelity};
+use nihilo_ir::{Diag, Fidelity, Scenario};
 use nihilo_lang::{Project, compile};
 use nihilo_native::{Injection, RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
 use std::path::Path;
@@ -21,12 +21,16 @@ fn errors(project: &Project, fidelity: Fidelity, only: &[&str]) -> Vec<(String, 
     let mut found = nihilo_check::check(&d).0;
     let firmware = build_firmware(project, &d).unwrap();
     let image = build_with(project, &d, firmware.as_ref()).unwrap();
-    let play = |sc| {
+    let play = |sc: &Scenario| {
         let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
         run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap()
     };
     let chosen = d.scenarios.iter().filter(|s| only.is_empty() || only.contains(&s.name.as_str()));
-    let played: Vec<_> = chosen.map(play).collect();
+    // Side by side: each one has a circuit of its own.
+    let played: Vec<_> = std::thread::scope(|s| {
+        let all: Vec<_> = chosen.map(|sc| s.spawn(|| play(sc))).collect();
+        all.into_iter().map(|one| one.join().unwrap()).collect()
+    });
     assert_eq!(played.len(), if only.is_empty() { 8 } else { only.len() });
     found.extend(findings(&d, &played).0);
     found.into_iter().filter(Diag::is_error).map(|d| (d.code, d.message)).collect()
