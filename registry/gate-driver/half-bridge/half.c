@@ -3,6 +3,8 @@
  *
  * A pulse that is shorter than the delay it has to pass does not reach the output. Without a supply
  * an output is held low as firmly as with one. */
+#include "mean.h"
+
 enum { LEGS_COUNT = sizeof LEGS / sizeof *LEGS };
 #define NEXT_LOOK (50 * NH_US)
 
@@ -13,6 +15,8 @@ typedef struct output {
 
 typedef struct drivers {
     output of[LEGS_COUNT][SIDES];
+    mean means[LEGS_COUNT];
+    double feeds; /* A, what the lower gates take on the mean */
     bool powered, told;
     double dead;
 } drivers;
@@ -21,9 +25,52 @@ static nh_time ns(double value) {
     return (nh_time)(value * (double)NH_NS);
 }
 
-static void put(nh_part *p, const leg *l, int side, bool high) {
+static void set(nh_part *p, const leg *l, int side, bool high) {
     nh_tune(p, l->up[side], high);
     nh_tune(p, l->down[side], !high);
+}
+
+/* An output is to go up or down. While the circuit takes the mean both stay low, and this only says whether it goes on.
+ */
+static void put(nh_part *p, drivers *s, int i, int side, bool high) {
+    const leg *l = &LEGS[i];
+    mean *m = &s->means[i];
+    bool held = m->runs || m->pausing;
+    if (l->boot != GROUNDED)
+        follow(p, l, m, side, high);
+    if (held)
+        return;
+    /* The upper one is to change back before it has changed at all: that much has not been made up for. */
+    if (side == 0 && m->due[0] > nh_now(p))
+        m->owes += (high ? 1 : -1) * (double)(m->due[0] - nh_now(p));
+    nh_time lag = lag_of(m, side, high);
+    m->due[side] = lag ? nh_now(p) + lag : 0;
+    if (!lag)
+        set(p, l, side, high);
+}
+
+/* Whoever held both outputs low has let go: they are what they are wanted to be. */
+static nh_time go_on_with_mean(nh_part *p, drivers *s, int i, bool held) {
+    const leg *l = &LEGS[i];
+    mean *m = &s->means[i];
+    if (l->boot == GROUNDED)
+        return NH_NEVER;
+    nh_time next = go_with_mean(p, l, m);
+    bool holds = m->runs || m->pausing;
+    /* What goes low does so first. */
+    for (int up = 0; up < 2; up++)
+        for (int side = 0; side < SIDES; side++) {
+            bool is = s->of[i][side].is, due = m->due[side] && m->due[side] <= nh_now(p);
+            if (is != up)
+                continue;
+            if (!holds && (held || due))
+                set(p, l, side, is);
+            if (held || due)
+                m->due[side] = 0;
+            if (m->due[side])
+                next = sooner(next, m->due[side]);
+        }
+    return next;
 }
 
 static void ask(nh_part *p, const leg *l, bool to[SIDES]) {
@@ -60,7 +107,7 @@ static void go_on(nh_part *p, drivers *s) {
     for (int i = 0; i < LEGS_COUNT; i++) {
         const leg *l = &LEGS[i];
         output *of = s->of[i];
-        bool to[SIDES];
+        bool to[SIDES], held = s->means[i].runs || s->means[i].pausing;
         ask(p, l, to);
         for (int side = 0; side < SIDES; side++) {
             output *o = &of[side];
@@ -76,7 +123,7 @@ static void go_on(nh_part *p, drivers *s) {
             if (o->is && !o->asked && now >= o->due) {
                 o->is = false;
                 o->fell = now;
-                put(p, l, side, false);
+                put(p, s, i, side, false);
             }
         }
         double floating = l->boot == GROUNDED ? 0 : nh_volts(p, l->boot) - nh_volts(p, l->source);
@@ -99,7 +146,7 @@ static void go_on(nh_part *p, drivers *s) {
                     o->weak = true;
                 } else {
                     o->is = true;
-                    put(p, l, side, true);
+                    put(p, s, i, side, true);
                 }
             } else if (o->is && !o->asked) {
                 next = o->due < next ? o->due : next;
@@ -109,12 +156,20 @@ static void go_on(nh_part *p, drivers *s) {
                     o->is = false;
                     o->weak = true;
                     o->fell = now;
-                    put(p, l, side, false);
+                    put(p, s, i, side, false);
                 } else if (now + NEXT_LOOK < next) {
                     next = now + NEXT_LOOK;
                 }
             }
         }
+        next = sooner(next, go_on_with_mean(p, s, i, held));
+    }
+    double feeds = 0;
+    for (int i = 0; i < LEGS_COUNT; i++)
+        feeds += s->means[i].amps[1];
+    if (feeds != s->feeds) {
+        s->feeds = feeds;
+        nh_load(p, SUPPLY, STANDBY + feeds);
     }
     nh_wake_at(p, next);
 }
@@ -123,8 +178,10 @@ static void power(nh_part *p, void *state, bool on) {
     drivers *s = state;
     *s = (drivers){.powered = on, .dead = TIMING.dead};
     for (int i = 0; i < LEGS_COUNT; i++)
+        s->means[i].next = NH_NEVER;
+    for (int i = 0; i < LEGS_COUNT; i++)
         for (int side = 0; side < SIDES; side++)
-            put(p, &LEGS[i], side, false);
+            set(p, &LEGS[i], side, false);
     if (!on)
         return;
     nh_load(p, SUPPLY, STANDBY);
