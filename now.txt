@@ -1,6 +1,6 @@
-router-lab: test c13f855961156bdf1e65babab891b748e6fc4f74 -p nihilo-lab
-test odd::a_device_that_judges_what_it_measures ... ok
-test odd::a_bus_that_nobody_can_speak_on ... ok
-test odd::a_button_that_toggles ... ok
-test odd::a_guard_in_the_way_back ... ok
-test odd::a_device_that_says_its_supply ... ok
+router-fab2: test fa08749ce889442ef2f3a4b5b2a9679ca00e6440 -p nihilo-fab
+test the_places_still_fit_the_boards ... ok
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.27s
+     Running tests/joint.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/ae73134e2a4a9ef9/out/joint-ae73134e2a4a9ef9)
+running 1 test
+test is_routed_and_kicad_has_nothing_against_it has been running for over 60 seconds
