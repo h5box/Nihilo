@@ -1,6 +1,6 @@
 router-lab: test c13f855961156bdf1e65babab891b748e6fc4f74 -p nihilo-lab
-test a_swing_around_zero ... ok
-test a_pin_that_shorts_the_supply has been running for over 60 seconds
-test a_pin_that_shorts_the_supply ... ok
-test machines_of_another_reader has been running for over 60 seconds
-test a_gate_that_fills_slowly ... ok
+test odd::a_device_that_judges_what_it_measures ... ok
+test odd::a_bus_that_nobody_can_speak_on ... ok
+test odd::a_button_that_toggles ... ok
+test odd::a_guard_in_the_way_back ... ok
+test odd::a_device_that_says_its_supply ... ok
