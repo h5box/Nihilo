@@ -99,7 +99,7 @@ function follow() {
     // Together, so that it is where one looks.
     if (view.apart.peek()) s.take(board === null ? view.apart.peek() : 0, true);
     if (board === null) return void s.reset();
-    s.focus(s.shape.bodies.filter((b) => b.board === board && b.kind === "board").map((b) => b.id), { turn: 0, tilt: 1.35 });
+    s.face(board, 1);
   });
   effect(() => { scene(); stage.peek().trace(view.board(), alone() !== null && view.tab() === "board" ? view.net() : null); });
   effect(() => { scene(); stage.peek().warm(view.board(), alone() !== null && view.tab() === "heat" ? warmth() : null); });

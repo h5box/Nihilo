@@ -89,6 +89,24 @@ try {
     const shot_ = async () => { await page.waitForTimeout(1200); return (await page.locator("canvas.scene").screenshot()).toString("base64"); }, go = (tab) => page.evaluate((tab) => nihilo.view.tab.set(tab), tab);
     const hidden = () => page.evaluate(() => nihilo.stage().shape.bodies.filter((b) => nihilo.stage().hidden.has(b.id) && b.kind !== "part" && b.kind !== "board").length);
     await go("board");
+    // Each board, however it stands: one looks straight at it, so its corners make a rectangle, and that is most of the picture one way or the other.
+    for (let i = await page.evaluate(() => nihilo.scene().boards.length); i-- > 0; ) {
+      await page.evaluate((i) => nihilo.view.board.set(i), i);
+      for (const side of [0, 1]) {
+        if (side) await page.locator(".sheet .do button").nth(1).click();
+        await until(page, "the eye at the board", () => page.evaluate(() => !nihilo.stage().motions.size));
+        const [a, b, c, d, wide, high, turned] = await page.evaluate((i) => {
+          const s = nihilo.stage(), lot = s.lots().find((l) => l.board === i && l.bodies.some((b) => b.kind === "board")), { low, high } = lot.bodies.find((b) => b.kind === "board");
+          const corner = (x, y) => s.project(lot.rows.map((r, k) => lot.at[k] + r[0] * x + r[1] * y + r[2] * high[2]));
+          const { eye } = s.lens(), out = lot.rows.reduce((sum, r, k) => sum + r[2] * (eye[k] - lot.at[k]), 0);
+          return [corner(low[0], low[1]), corner(high[0], low[1]), corner(high[0], high[1]), corner(low[0], high[1]), s.canvas.clientWidth, s.canvas.clientHeight, out > 0 ? 0 : 1];
+        }, i);
+        const xs = [a, b, c, d].map((p) => p[0]), ys = [a, b, c, d].map((p) => p[1]), size = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+        const square = [a, b, c, d].every((p, k, all) => { const q = all[(k + 1) % 4]; return Math.min(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])) < 0.02 * Math.max(...size); });
+        if (!square || turned !== side || Math.max(size[0] / wide, size[1] / high) < 0.6 || size[0] > wide || size[1] > high) wrong("board", i, "side", side, "is not seen from before:", JSON.stringify([a, b, c, d]), "in", wide, high);
+      }
+    }
+    await page.evaluate(() => nihilo.view.board.set(0));
     const whole = await shot_(), covered = await hidden(), nets = page.locator(".sheet select").last();
     if (await page.evaluate(() => nihilo.scene().models[0]?.routed)) {
       await nets.selectOption({ index: 1 });

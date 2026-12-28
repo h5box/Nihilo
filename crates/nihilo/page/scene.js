@@ -1007,6 +1007,23 @@ export class Scene {
     const { centre, far } = this.frame_, radius = Math.hypot(...low.map((v, k) => high[k] - v)) / 2;
     this.look({ ...from, aim: low.map((v, k) => (v + high[k]) / 2 - centre[k] - this.walked[k]), shift: [0, 0], near: clamp((1.9 * radius) / LENS / far, 0.02, 1) });
   }
+  /** Looks straight at a side of a board, 1 at that of its components and -1 at the other, however it stands, and as near as all of it allows. */
+  face(board, side) {
+    const lots = this.lots(), own = lots.flatMap((lot) => lot.bodies.filter((b) => b.board === board && ["board", "part"].includes(b.kind)).map((b) => [lot, b])), plate = own.find(([, b]) => b.kind === "board");
+    if (!plate) return;
+    const [x, z] = [0, 2].map((c) => plate[0].rows.map((r) => r[c])), lies = Math.abs(z[2]) > 0.9999, back = z.map((v) => v * side);
+    // Whatever lies has its width from left to right. For what stands there is only one way to look at it without tilting the head.
+    const [turn, tilt] = lies ? [Math.atan2(x[1], x[0]), (Math.sign(back[2]) * Math.PI) / 2] : [Math.atan2(back[0], -back[1]), Math.asin(clamp(back[2], -1, 1))];
+    const { right, up } = directions(turn, tilt), points = [];
+    for (const [lot, b] of own) {
+      for (let i = 0; i < 8; i++) { const p = b.low.map((v, k) => ((i >> k) & 1 ? b.high[k] : v)), at = lot.rows.map((r, k) => lot.at[k] + v3.dot(r, p)); points.push([right, up, back].map((v) => v3.dot(at, v))); }
+    }
+    const middle = [0, 1, 2].map((k) => (Math.min(...points.map((p) => p[k])) + Math.max(...points.map((p) => p[k]))) / 2), aspect = this.canvas.clientWidth / Math.max(this.canvas.clientHeight, 1) || 1;
+    const near = Math.max(...points.map((p) => p[2] - middle[2] + Math.max(Math.abs(p[0] - middle[0]) / (LENS * aspect), Math.abs(p[1] - middle[1]) / LENS))) * 1.15, { centre, far } = this.frame_;
+    // The short way round.
+    const round = turn + 2 * Math.PI * Math.round((this.eye.turn - turn) / (2 * Math.PI));
+    this.look({ turn: round, tilt, aim: right.map((v, k) => v * middle[0] + up[k] * middle[1] + back[k] * middle[2] - centre[k] - this.walked[k]), shift: [0, 0], near: near / far });
+  }
   /** Where the middle of these bodies is on the canvas, and whether that is before the eye. Null if there are none, or all of them are hidden. */
   middleOf(ids) {
     const [low, high] = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]], wanted = new Set(ids);
@@ -1015,7 +1032,7 @@ export class Scene {
     const p = low.map((v, k) => (v + high[k]) / 2), w = this.lens().rows[3];
     return w[0] * p[0] + w[1] * p[1] + w[2] * p[2] + w[3] > 0 ? this.project(p) : null;
   }
-  zoom(by) { this.motions.delete("eye"); this.eye = { ...this.eye, near: clamp(this.eye.near * by, 0.02, 2.6) }; this.redraw(); }
+  zoom(by) { this.motions.delete("eye"); this.eye = { ...this.eye, near: clamp(this.eye.near * by, Math.min(this.eye.near, 0.02), 2.6) }; this.redraw(); }
 
   /** Calls `step` with 0 to 1 until it has arrived. */
   animate(what, step) {
