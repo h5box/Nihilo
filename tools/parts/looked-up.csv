@@ -609,3 +609,14 @@ relay/G5NB,values,item=case_x,typical=9.15mm->2.35mm,4,once
 relay/G5NB,values,item=case_y,typical=2.35mm->-9.15mm,4,once
 relay/TQ2SA,values,item=case_x,typical=5.08mm->4.78mm,14,once
 relay/TQ2SA,values,item=case_y,typical=4.78mm->-5.08mm,14,once
+efuse/TPS2596,values,item=shutdown_current,typical=0.4uA most=1.132uA,6,once
+efuse/TPS2595,values,+ item=slope_constant,typical=42uA,20,once
+efuse/TPS2595,values,part=TPS259531DSGR item=overvoltage_rise,least=- typical=- most=-,7,once
+efuse/TPS2595,values,part=TPS259541DSGR item=overvoltage_rise,least=- typical=- most=-,7,once
+# At its limit it opens at 135 C, 155 C is for one that does not hold the limit; and it closes as soon as it has cooled. 80 % of 5 V in 2.05 ms.
+efuse/TPS25200,values,item=shutdown_temperature,least=155C->- typical=135C,5,once
+efuse/TPS25200,values,item=retry_time,typical=0ms,12,once
+efuse/TPS25200,values,item=slope_open,typical=1.95V/ms,6,once
+efuse/TPS25200,values,item=overvoltage_fall,typical=7.53V,5,once
+efuse/TPS2595,source,item=number value=TPS259541DSGR,differs=clamp_voltage=13.55V,3,once
+efuse/TPS2595,source,item=number value=TPS259571DSGR,differs=clamp_voltage=none,3,once
