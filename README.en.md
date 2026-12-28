@@ -167,7 +167,7 @@ Every command has `--help`, and `--json` prints one JSON object instead of text.
 
 Read `nihilo explain workflow` first, then `nihilo explain language`; for a part of your own `nihilo explain packages`.
 
-## Robots
+## Robots and other machines
 
 None of these has been built. When somebody presses the emergency stop, nothing holds an arm: relays make brakes of the motors of the one with six joints, and it sinks; the one on the desk falls.
 
@@ -179,6 +179,8 @@ None of these has been built. When somebody presses the emergency stop, nothing 
 | [brain](examples/brain) | Carrier for a Raspberry Pi CM5: two CAN FD buses, USB, inertial sensor, emergency stop, 24 V | `check` and `sim` pass; the CM5 itself is only played. None of 355 attacks damages a part; 30 nobody could judge, for no scenario looks at what the inertial sensor says. With every part broken once, one fault defeats the stop: the two pins of its socket joined. `fab` has not been run to the end yet: do not order it |
 | [walker](examples/walker) | Biped of ten bus servos: MuJoCo has the bodies and the ground; servos, bus, board and firmware run here | In the simulation it walks 0.42 m in 8 s and does not fall. There are no files to build it from |
 | [duck](examples/duck) | A duck that walks: fourteen bus servos in the printed frame of the public project Open Duck Mini v2, a main board of its own and 49 printed shells | `check` passes: every part gets to its place, and no joint, turned alone through its range, brings two of them together. In its shells and led by its own board it walks for a minute of simulation, 5.6 m, turns on the spot and does not fall. Let go while it stands it falls on its bill: let it lie down first. `fab` of the board ran to the end on 27 December and its files are there, so it can be ordered: 674 attacks broke nothing that has to stay whole, 61 of them without a scenario that could judge; how many assembly mistakes the test of finished boards finds is still being computed. The shells have never been printed, and nobody has put one together |
+| [busbars](examples/busbars) | Machines inside a machine: sixty modules that measure the temperature of busbars, in three rows on one cable of 60 m, and a display in the door that reads them in turn | `check` takes the 62 boards as one machine, and passes. Only four of the modules, on a cable of the same kind, have been simulated together; the sixty have not |
+| [blower](examples/blower) | A blower for the hand: a brushless motor 2306 with a wheel of 52 mm, a round board behind it that turns it without a sensor, and in the handle a board for three cells, USB-C, a button and five lights | Both boards are routed, and `check` passes for the whole machine. Of its scenarios only one has been played: a press on the button, and 0.6 s later the wheel does some 8000 rpm. Two faults of the firmware of the motor board are being repaired: at full speed with full cells the supply swings above the limit that the board sets itself, and a motor that is still hot is not recognised after a new start. `fab` has not been run for either board: do not order them yet. Nobody has measured how hard it blows |
 
 How a controller does on the whole arm: [docs/CONTROLLER.md](docs/CONTROLLER.md).
 
