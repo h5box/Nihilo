@@ -1,0 +1,8 @@
+- Downloaded Littelfuse MLA Varistor Series datasheet (`© 2020 Littelfuse, Inc.`, `Revised: BO.12/10/20`, 9 pp., no separate doc number) from LCSC CDN; a newer 2023 revision exists on `littelfuse.com` (blocked).
+- Ordering: target `V30MLA1210NH` uses `N` (Ni barrier matte Sn termination) and `H` (7" reel, 2,000 pcs per p.8 Packaging table; `T`=8,000, `A`=2,000 bulk). Table pp.2–3 prints base numbers without packing suffix; duplicate `V30MLA1210N` is omitted and the other 8 full `1210` numbers (`V18..V120`, incl. `L` low-C) are listed.
+- Ratings table (p.2) lists `VM(DC)`, `VM(AC)`, `ITM`, `WTM`, `VC` under `Maximum Ratings (125°C)`, and `VN(DC)`, `C` under `Specifications (25°C)`.
+- `watts` (0.15 W for 1210) and `reverse` (max 100 µA, typ `< 25 µA` at 25 °C at `VM(DC)`) come from Notes 3 and 2 on p.3 (also p.6 text). Note 8: IEC 61000-4-2 level 4 (15 kV air, 8 kV contact).
+- `ambient`: p.1 table & features state `-40°C to +125°C`, whereas Fig. 1 derating curve (p.4) starts at `-55°C` (flat to 125°C, derates to 0 at 150°C).
+- Fig. 9 (p.5) y-axis quirk: the `100 V` label sits on the `90 V` gridline (the `10..100` decade omits one line and `100..1000` is compressed). Counting up from `10 V` (`10,20,...,80,90`) matches `VN` min/max at `1 mA` to ±2% across all 1210 parts; `V30MLA1210` reads ~52 / 60 / 82 V at 1 / 10 / 100 A (curve ends near 280 A, below 1 kA), though table p.2 guarantees `VC max = 68.0 V` at 2.5 A (`Fig. 9` reads ~55 V there).
+- `case.csv` (p.8, 1210 metric/mm): `L`=`3.20 ± 0.30`, `W`=`2.54 ± 0.30`, `E`=`0.50 ± 0.25`, `D max`=`2.87`; pad layout `A`=`4.06`, `B`=`2.54`, `C`=`1.02` mm. Note under pad layout warns to avoid metal runs under the chip and Ag epoxy paste.
+- p.6 text typo: "high resistance modex" (for mode).

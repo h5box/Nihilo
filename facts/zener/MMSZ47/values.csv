@@ -1,0 +1,16 @@
+part,item,least,typical,most,unit,condition,page
+MMSZ4V7T1G,zener,4.47,4.7,4.94,V,iz=5mA; PW=1ms,2
+MMSZ12T1G,zener,11.40,12,12.60,V,iz=5mA; PW=1ms,2
+MMSZ15T1G,zener,14.25,15,15.75,V,iz=5mA; PW=1ms,2
+MMSZ4V7T1G,slope,-,-,80,ohm,iz=5mA; f=1kHz,2
+MMSZ12T1G,slope,-,-,25,ohm,iz=5mA; f=1kHz,2
+MMSZ15T1G,slope,-,-,30,ohm,iz=5mA; f=1kHz,2
+MMSZ4V7T1G,knee,-,-,500,ohm,iz=1mA; f=1kHz,2
+MMSZ12T1G,knee,-,-,150,ohm,iz=1mA; f=1kHz,2
+MMSZ15T1G,knee,-,-,200,ohm,iz=1mA; f=1kHz,2
+MMSZ4V7T1G,reverse,-,-,3,uA,vr=2V,2
+MMSZ12T1G,reverse,-,-,0.1,uA,vr=8V,2
+MMSZ15T1G,reverse,-,-,0.05,uA,vr=10.5V,2
+all,forward,-,-,0.9,V,if=10mA,2
+all,drift,-,-,-,-,-,-
+all,capacitance,-,-,-,-,-,-

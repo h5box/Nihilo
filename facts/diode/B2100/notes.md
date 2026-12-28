@@ -1,0 +1,8 @@
+- `diodes.com/robots.txt` disallows `/assets/Datasheets/`, so this reading uses the identical Diodes Incorporated PDF `DS30021 Rev. 12 - 2` (January 2018, 6 pages) mirrored at `fabian.com.mt`.
+- Ordering Information on page 1 prints only generic patterns (`B2xx-13-F`, `B2xxx-13-F`), not individual full part numbers, so only `B2100-13-F` is entered in `source.csv`.
+- No recommended ambient temperature is printed; `source.csv` `ambient` is `-`, and `limits.csv` `junction` records `TJ, TSTG = -65C..150C`.
+- `amps` (`2.0 A`) is rated at terminal temperature `TT = +125°C` (`where=lead` in `values.csv`); `theta_jl` (`15 C/W`) is printed as `RθJT` (junction-to-terminal, Note 5: terminals kept at ambient).
+- `theta-ja` is not tabulated (`-`); Figure 6 (page 3) shows steady-state `Zthja` approaching ~`100 C/W` on 1×MRP FR-4, 2 oz PCB (Note 7).
+- Table on page 2 also gives `VF = 0.69 V` max at `IF = 2.0A, TA = +100°C` (omitted from `forward`, which requests 25°C). Leakage rows state `TA` with Note 6 pulse test (entered as `tj=25C` / `tj=100C`).
+- `forward_curve` (Fig. 1, 25°C, 300 us pulse) and `reverse_curve` (Fig. 2, `VR=20V`) were read visually and checked by pixel measurement on 5x PNG renders.
+- Polarity: cathode band or notch is pad 1 (`K`); package `SMB` has `C=4.30`, `G=1.80`, `X=2.50`, `X1=6.80`, `Y=2.30` mm.

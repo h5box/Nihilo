@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,1
+title,MLA Varistor Series - Metal-Oxide Varistors (MOVs) Surface Mount Multilayer Varistors (MLVs),,,,,1
+document,-,,,,,-
+revision,BO.12/10/20,,,,,1
+date,12/10/20,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/71045d0cdce04cab5ae13f0dd6e4671e.pdf,,,,,-
+sha256,520388a1ad5a2df7f4b5ebe19fd152b62139a5bae33397e8bc7028a80dbd5dc7,,,,,-
+pages,9,,,,,-
+number,V30MLA1210NH,1210,-40C..125C,reel 2000,-,2
+number,V18MLA1210N,1210,-40C..125C,-,standoff=18.0V clamp=44.0V,2
+number,V26MLA1210N,1210,-40C..125C,-,standoff=26.0V clamp=60.0V,2
+number,V30MLA1210LN,1210,-40C..125C,-,capacitance=500pF peak-amps=220A energy=0.900J,2
+number,V48MLA1210N,1210,-40C..125C,-,standoff=48.0V clamp=105.0V,3
+number,V48MLA1210LN,1210,-40C..125C,-,standoff=48.0V clamp=105.0V capacitance=380pF peak-amps=220A energy=0.900J,3
+number,V60MLA1210N,1210,-40C..125C,-,standoff=60.0V clamp=130.0V,3
+number,V85MLA1210N,1210,-40C..125C,-,standoff=85.0V clamp=180.0V,3
+number,V120MLA1210N,1210,-40C..125C,-,standoff=120.0V clamp=260.0V,3

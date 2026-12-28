@@ -1,0 +1,8 @@
+- Official onsemi datasheet `MMBZ5221BLT1/D` (`May, 2020 - Rev. 14`, 7 pages) from Farnell mirror (a newer Nov 2026 rev exists on onsemi.com; used Farnell mirror to avoid rate-limiting onsemi.com).
+- Contradiction on `VF` @ `IF = 10mA`: p.2 header states `VF = 0.95 V Max.`, whereas p.3 Electrical Characteristics header states `VF = 0.9 V Max for all types.` — used p.3 (`0.9V`).
+- Thermal board ambiguity on p.1: Note 1 FR-5 (`1.0 x 0.75 x 0.62 in.`, likely typo for `0.062 in.`) gives `225mW` / `556C/W`; Note 2 Alumina (`0.4 x 0.3 x 0.024 in.`, smaller area) gives `300mW` / `417C/W`. Used FR-5 (`225mW`, `556C/W`), matching the headline 225 mW rating and lowest-power PCB spec.
+- `esd-hbm` is stated on p.1 Features as `Class 3 (> 16 KV)` per HBM; entered `16kV`. `IZM` (`amps`) is not printed. Only `TJ, Tstg = -65..+150C` is given (no separate `TA` range), so `ambient` uses `-65C..150C`.
+- `drift` (temp coeff) and `capacitance` are shown only as curves (Fig. 1/2 p.4, Fig. 5 p.5), not tables, so left `-`.
+- Pinout (p.1–3, p.6 CASE 318 STYLE 8) is 3-pin `1=A, 2=NC, 3=K`.
+- `case.csv` `pitch` uses `0.95mm` from the p.6 footprint (`0.95 PITCH`) per forms.md SOT-23 rule; the package table prints `e = 1.78/1.90/2.04mm` (span between pins 1 and 2). `L1 = 0.35/0.54/0.69mm` is lead protrusion; `L = 0.30/0.43/0.55mm` is foot length.
+- `source.csv` lists all 49 `MMBZ52xxBLT1G` + 10 explicitly printed `/T3G` (`MMBZ52xxBLT3G`) = 59 orderables (note `MMBZ5269` is skipped in the table). `SZ`-prefix automotive equivalents and unprinted `T3G` numbers are omitted (constructed from footnote/ordering table).

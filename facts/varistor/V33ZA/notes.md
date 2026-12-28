@@ -1,0 +1,8 @@
+- Downloaded official Littelfuse ZA Series PDF (Revised 07/31/18, 14 pp.) from LCSC mirror (`littelfuse.com` blocks automated downloads). No document code or revision number is printed (`document = -`, `revision = -`).
+- `source.csv` lists `V33ZA05P` first plus the other 11 `5mm` models sharing identical p. 11 dimensions (`E = 5 mm max`, `e1 = 1..3 mm`: `V8–V56ZA05P`, `V120–V180ZA05P`). Omitted the 16 thicker `5mm` models (`E = 5.6 mm max`: `V68–V100ZA05P`, `V205–V750ZA05P`) and larger `7/10/14/20 mm` discs.
+- `V33ZA05P` is standard bulk pack with straight leads (qty not printed, `packing = -`); tape/reel `ZS`/`ZT`/`ZU` variants are 1000/reel for `5mm` (p. 14).
+- `watts = 0.2 W` comes from p. 3 Note 1 ("Average power dissipation of transients not to exceed 0.2W ... for model sizes 5mm").
+- Figure 3 (p. 5, `V8ZA05(P) - V68ZA05(P)`) max clamping curve for `V33ZA05(P)` ends at `100 A` (no `1 kA` point): `65 V @ 1 A`, `93 V @ 10 A`, `172 V @ 100 A`.
+- Straight-lead `5mm` dimensions (p. 11): lead offset `e1 = 1..3 mm`, lead diameter `Øb = 0.585..0.685 mm`; no PCB hole diameter is recommended. Crimped/trimmed `ZC` option has `ATRIM = 13.0 mm max`, `LTRIM = 2.41..4.69 mm`.
+- Phenolic-coated `X1347` option (p. 4) raises max ambient to `125 C` (non-UL/VDE/CECC); standard epoxy parts have no derating up to `85 C` (p. 1, Fig. 1A p. 4).
+- `limits.csv` and `values.csv` hold `V33ZA05P` values (`standoff=26V`, `standoff_ac=20V`, `branding=PZ33`); `Tstg = -55 to +125 C` (pp. 1, 10).

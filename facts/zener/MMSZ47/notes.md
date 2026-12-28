@@ -1,0 +1,8 @@
+- Document MMSZ2V4T1/D Rev. 13 (June 2024), superseding Rev. 12 (Aug 2019); p.6 is CASE 425 Issue H (29 Feb 2024, controlling dim mm, footprint center-to-center 3.27 mm; Rev. 12 Issue G had 4.19 outer / 2.36 inner and L=0.25 MIN instead of 0.25 REF).
+- Contradiction on p.2: top symbol-legend header prints `VF = 0.95 V Max. @ IF = 10 mA`, whereas the Electrical Characteristics tables on p.2 and p.3 both print `VF = 0.9 V Max. @ IF = 10 mA`; used 0.9 V from the table headers.
+- `watts` is `-` because p.1 specifies PD = 500 mW at lead temp TL = 75 C (not TA = 25 C; derated 6.7 mW/C above 75 C, FR-5 3.5x1.5 in); Fig. 3 PD vs TA curve reads ~0.37 W at 25 C (125 C / 340 C/W).
+- `esd-hbm` is printed as Class 3 (`> 16 kV`) HBM on p.1.
+- `knee` uses column `ZZT2` @ `IZT2 = 1 mA` (Note 5 calls the two impedance columns `ZZT` and `ZZK`, measured with IZ(AC) = 0.1 IZ(DC), f = 1 kHz).
+- `VZ` is measured with `PW = 1 ms` (Note 4); table also prints `VZ2` @ 1 mA (4V7: 3.7..4.7 V, 12V: 11.2..12.7 V, 15V: 13.7..15.5 V).
+- `MMSZ5V6/10/18/27/56` also list `/T3G` (10,000/reel) and all devices note `SZ-` automotive prefix (`SZMMSZ*`); neither is printed as a full standalone order number, so only the full `T1G` rows are listed in `source.csv`.
+- No ambient op-temp table (only TJ, Tstg = -55 to +150 C on p.1), and no tabular `drift` or `capacitance` (curves only on p.4-5); p.4 Fig. 6 legend labels curve parts `75 V (MMSZ5267BT1G)` and `91 V (MMSZ5270BT1G)` from another series.

@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,1
+title,ZA Varistor Series,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,07/31/18,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/79871368d65f9f79eed18601a8e58882.pdf?productCode=C316014,,,,,-
+sha256,d740ee39cc240d7ca4403dbc01697d88d4b19459014e121d4dc825e7c987d97e,,,,,-
+pages,14,,,,,-
+number,V33ZA05P,RAD-5MM,-55C..85C,-,-,2
+number,V8ZA05P,RAD-5MM,-55C..85C,-,standoff=5.5V clamp=30V,2
+number,V12ZA05P,RAD-5MM,-55C..85C,-,standoff=8V clamp=37V,2
+number,V18ZA05P,RAD-5MM,-55C..85C,-,standoff=14V clamp=36V,2
+number,V22ZA05P,RAD-5MM,-55C..85C,-,standoff=18V clamp=43V,2
+number,V27ZA05P,RAD-5MM,-55C..85C,-,standoff=22V clamp=53V,2
+number,V39ZA05P,RAD-5MM,-55C..85C,-,standoff=31V clamp=79V,2
+number,V47ZA05P,RAD-5MM,-55C..85C,-,standoff=38V clamp=93V,2
+number,V56ZA05P,RAD-5MM,-55C..85C,-,standoff=45V clamp=110V,3
+number,V120ZA05P,RAD-5MM,-55C..85C,-,standoff=102V clamp=205V,3
+number,V150ZA05P,RAD-5MM,-55C..85C,-,standoff=127V clamp=250V,3
+number,V180ZA05P,RAD-5MM,-55C..85C,-,standoff=153V clamp=295V,3
