@@ -62,7 +62,7 @@ assert abs(end[1] - 0.602) < 1e-9 and abs(last["seconds"] - 0.605) < 1e-9
 assert abs(end[2][0] - last["volts"]["tip/V3V3"]) < 0.05 and abs(end[2][2] - last["joints"]["pivot"]["angle"]) < 0.02, (end, last)
 
 # One commands, and the world does what it wants.
-assert brain.hello["cameras", "real"] == {} and brain.refused(do="sees", of=["eye"]) == ("T016", "nothing is drawn here")
+assert brain.hello["cameras"] == {} and brain.refused(do="sees", of=["eye"]) == ("T016", "nothing is drawn here")
 code, text = other.refused(do="step", seconds=0.1)
 assert code == "T016" and "guest 1" in text, text
 assert other.refused(do="step", seconds=0, send={"hub/term": "00"})[0] == "T016"
