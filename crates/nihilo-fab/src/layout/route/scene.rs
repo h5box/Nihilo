@@ -114,6 +114,8 @@ pub struct Terminal {
     /// None: connected to nothing.
     pub net: Option<NetId>,
     pub part: PartId,
+    /// None: no pin, or its part does not say which.
+    pub pin: Option<usize>,
     pub shape: Shape,
     pub at: Point,
     /// In the pad's own frame, which is turned by `rot_deg`.
@@ -274,6 +276,7 @@ impl<'a> Scene<'a> {
             self.pads.push(Terminal {
                 net: Some(t.net),
                 part,
+                pin: None,
                 shape: Shape::stroke(t.from, t.to, t.width_mm),
                 at: ((t.from.0 + t.to.0) / 2.0, (t.from.1 + t.to.1) / 2.0),
                 size: ((dx * dx + dy * dy).sqrt() + t.width_mm, t.width_mm),
@@ -297,6 +300,7 @@ impl<'a> Scene<'a> {
             self.pads.push(Terminal {
                 net: Some(v.net),
                 part,
+                pin: None,
                 shape: Shape::disc(at, v.diameter_mm),
                 at,
                 size: (v.diameter_mm, v.diameter_mm),
@@ -333,6 +337,7 @@ impl<'a> Scene<'a> {
                 self.pads.push(Terminal {
                     net: d.pad_net(p.part, pad),
                     part: p.part,
+                    pin: d.pad_pin(p.part, pad).map(|r| r.pin),
                     shape: place::pad(p, pad),
                     at,
                     size: (pad.w, pad.h),
@@ -429,6 +434,7 @@ impl<'a> Scene<'a> {
                 self.pads.push(Terminal {
                     net: Some(net),
                     part: p.part,
+                    pin: None,
                     shape,
                     at: to,
                     size: (r.via_mm, r.via_mm),

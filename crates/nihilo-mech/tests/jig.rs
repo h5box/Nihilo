@@ -83,6 +83,26 @@ fn all_kinds_of_boards_are_held() {
     assert_eq!(names, ["row of lights 0"], "{refused:?}");
 }
 
+/// All contacts in the clamp, between the parts, and none in the bed.
+#[test]
+fn a_board_is_touched_from_above_alone() {
+    let points: Vec<String> = (1..=5).map(|k| format!("t{k}: TestPoint")).collect();
+    let devices = devices_with(&points.join("; "), "");
+    let mut cases = Vec::new();
+    let dir = Dir::new("jig-above");
+    for (name, d) in devices.iter().filter(|d| ["tiny", "display below"].contains(&d.0)) {
+        let (name, d, l) = placed(name, d, 0).expect("there is room");
+        let mut plan = plan(&d, &l);
+        plan.probes.retain(|p| !p.from_below);
+        assert!(plan.probes.len() >= 5, "{name}");
+        let solids = jig(&d, &l, &plan).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        cases.push(hand_over(dir.0.join(name.replace(' ', "-")), &d, &l, &plan, &solids));
+    }
+    assert_eq!(cases.len(), 2);
+    let found = common::referee("jig.py", &cases).unwrap_or_default();
+    assert!(found.iter().all(|f| f["wrong"] == serde_json::json!([])), "{found:#?}");
+}
+
 /// A referee that finds nothing wrong with broken parts would be worth nothing. Faults
 /// that do not hide each other share a jig.
 #[test]
