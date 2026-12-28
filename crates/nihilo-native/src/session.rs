@@ -1,10 +1,12 @@
 //! One process that runs an [`Image`](crate::Image).
 
+mod answers;
 mod line;
 mod link;
 mod report;
 mod snapshot;
 mod story;
+mod talk;
 pub(crate) mod wire;
 
 use crate::board;
@@ -12,7 +14,8 @@ use crate::body::{Motion, Moves};
 use crate::build::Image;
 use crate::number::{Numbers, all_values};
 use crate::quiet::{Probe, listen};
-use link::{Link, Request};
+use answers::Answers;
+use link::Request;
 use nihilo_ir::{
     Action, CheckResult, Design, Diag, Expectation, Fidelity, LogLine, NetId, NodeReport, PartId, Scenario, Silence, SimReport,
     StimulusDef, Unit, format_si,
@@ -20,9 +23,13 @@ use nihilo_ir::{
 use report::Layout;
 pub use report::Seen;
 pub use snapshot::Snapshot;
+use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use story::{Outcome, PARAM, Step, expected_faults};
+use talk::{Talk, Way};
+pub use talk::{Tally, give_up_with, tally};
 use wire::{Reader, Writer};
 
 /// What can be wrong with a part, see [`Session::break_part`].
@@ -110,7 +117,7 @@ pub struct Heard {
 
 /// What only tests change.
 #[doc(hidden)]
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Tweaks {
     /// The last device goes first.
     pub backwards: bool,
@@ -129,6 +136,44 @@ impl Default for Tweaks {
     fn default() -> Tweaks {
         Tweaks { backwards: false, witness: false, tight: 1, patience: 10.0, silence: 60.0 }
     }
+}
+
+/// The variable of the environment that says what becomes of answers: `off`, `keep`, or `check` for asking again in one of twenty talks and
+/// comparing, or in one of so many as `check=7` says.
+pub const ANSWERS: &str = "NIHILO_ANSWERS";
+const ONE_OF: u64 = 20;
+
+/// What a simulation answers is written down, and whoever asks the same again hears it from there.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Keeping {
+    /// That of a simulator lies in a directory with its name.
+    pub dir: PathBuf,
+    /// In one of so many talks the simulation is asked nevertheless, and has to say the same.
+    pub check: Option<u64>,
+}
+
+static WANTED: AtomicBool = AtomicBool::new(false);
+
+/// From now on what simulations answer is kept, unless [`ANSWERS`] says something else.
+pub fn keep_answers() {
+    WANTED.store(true, Ordering::Relaxed);
+}
+
+/// What becomes of answers, or what is wrong with [`ANSWERS`].
+pub fn keeping(dir: PathBuf) -> Result<Option<Keeping>, Diag> {
+    let keep = |check| Some(Keeping { dir: dir.clone(), check });
+    let Some(text) = std::env::var_os(ANSWERS) else { return Ok(keep(None).filter(|_| WANTED.load(Ordering::Relaxed))) };
+    let read = |t: &str| match t.split_once('=') {
+        None if t == "off" => Some(None),
+        None if t == "keep" => Some(keep(None)),
+        None if t == "check" => Some(keep(Some(ONE_OF))),
+        Some(("check", n)) => n.parse().ok().filter(|n| *n > 0).map(|n| keep(Some(n))),
+        _ => None,
+    };
+    text.to_str().and_then(read).ok_or_else(|| {
+        let text = format!("{ANSWERS} is `{}`", text.to_string_lossy());
+        Diag::error("T022", text).help("`keep`, `off`, `check` or a share such as `check=7`; or leave it out")
+    })
 }
 
 /// Longest run, in seconds. The clock of the runtime ends after 213 days, and sums of
@@ -271,7 +316,7 @@ struct Verdicts {
 }
 
 pub struct Session {
-    link: Link,
+    talk: Talk,
     known: Known,
     image: String,
     fidelity: Fidelity,
@@ -293,9 +338,19 @@ impl Session {
         if !(1..=NODES).contains(&o.nodes) {
             return Err(wrong(format!("{} devices; there can be 1 to {NODES}", o.nodes)));
         }
-        let mut link = Link::open(&image.exe, Duration::from_secs_f64(tweaks.silence))?;
-        let greeting = link.answer()?.body;
-        let Some((protocol, identity, talents)) = read_greeting(&greeting) else { return Err(link.distrust()) };
+        let first = first_request(d, o, tweaks);
+        let way = Way {
+            image: image.hash.clone(),
+            exe: image.exe.clone(),
+            silence: Duration::from_secs_f64(tweaks.silence),
+            start: first.0.as_slice().into(),
+        };
+        // Tests change what cannot be asked twice.
+        let kept = image.answers.as_ref().filter(|_| *tweaks == Tweaks::default());
+        let book = kept.map(|k| Answers::of(&k.dir, &image.hash));
+        let doubts = kept.and_then(|k| k.check);
+        let (mut talk, greeting) = Talk::open(way, book, doubts)?;
+        let Some((protocol, identity, talents)) = read_greeting(&greeting) else { return Err(talk.distrust()) };
         if protocol != PROTOCOL {
             return Err(wrong(format!("the image speaks protocol {protocol}, not {PROTOCOL}: build it again")));
         }
@@ -316,19 +371,24 @@ impl Session {
             known.console(part).and_then(|part| known.reader(part))?;
         }
         let image = image.hash.clone();
-        let mut s = Session { link, known, image, fidelity: o.fidelity, chain: o.chain, now: 0, story: None, spent: Duration::ZERO };
-        s.tell(Request::Start, &first_request(d, o, tweaks))?;
+        let mut s = Session { talk, known, image, fidelity: o.fidelity, chain: o.chain, now: 0, story: None, spent: Duration::ZERO };
+        s.tell(Request::Start, &first)?;
         Ok(s)
     }
 
-    /// Number of the process, for a debugger and for tests that kill it.
+    /// Number of the process if there is one, for a debugger and for tests that kill it.
     #[doc(hidden)]
-    pub fn process(&self) -> u32 {
-        self.link.process()
+    pub fn process(&self) -> Option<u32> {
+        self.talk.process()
     }
 
     pub fn now(&self) -> f64 {
         self.now as f64 / 1e12
+    }
+
+    /// What it answers from now on is not kept: for a run without an end, which nobody will ask for again.
+    pub fn keep_nothing(&mut self) -> Result<(), Diag> {
+        self.talk.close_the_book()
     }
 
     /// Gives up, with `S023`, after more work than `at_once`, and `per_second` more for each
@@ -354,7 +414,7 @@ impl Session {
         let mut r = Reader(&answer);
         match (r.u64(), r.u64()) {
             (Some(work), Some(since)) if since <= self.now => Ok((work as f64, (self.now - since) as f64 / 1e12)),
-            _ => Err(self.link.distrust()),
+            _ => Err(self.talk.distrust()),
         }
     }
 
@@ -433,7 +493,7 @@ impl Session {
         let Some((Verdicts { all: mut checks, amps }, mut nodes)) =
             self.read_checks(&mut r, &story).and_then(|c| Some((c, self.read_nodes(r)?)))
         else {
-            return Err(self.link.distrust());
+            return Err(self.talk.distrust());
         };
         let probed: Vec<_> = checks.extract_if(.., |(source, _)| *source >= story.own).collect();
         for (node, (n, _)) in nodes.iter_mut().enumerate() {
@@ -561,7 +621,7 @@ impl Session {
         w.index(self.known.node(Some(node))?);
         w.u32(self.known.net(net)?);
         let answer = self.ask(Request::Volts, &w)?;
-        let volts = <[u8; 8]>::try_from(answer).map_err(|_| self.link.distrust())?;
+        let volts = <[u8; 8]>::try_from(answer).map_err(|_| self.talk.distrust())?;
         Ok(f64::from_ne_bytes(volts))
     }
 
@@ -574,7 +634,7 @@ impl Session {
         let all = (0..d.parts.len()).flat_map(|p| d.def(p).stimuli.iter().map(move |s| (p, s.clone())));
         let (values, rest) = answer.as_chunks::<8>();
         let all: Vec<_> = all.zip(values).map(|((p, s), v)| (p, s, f64::from_ne_bytes(*v))).collect();
-        if rest.is_empty() && all.len() == values.len() { Ok(all) } else { Err(self.link.distrust()) }
+        if rest.is_empty() && all.len() == values.len() { Ok(all) } else { Err(self.talk.distrust()) }
     }
 
     /// Parts that are a battery, what a full one holds, A s, and how full it is.
@@ -596,7 +656,7 @@ impl Session {
         let answer = self.ask(Request::Params, &w)?;
         let mut r = Reader(&answer);
         let read = |(part, _): &(PartId, usize)| Some((*part, r.f64()?, r.f64()?));
-        found.iter().map(read).collect::<Option<Vec<_>>>().ok_or_else(|| self.link.distrust())
+        found.iter().map(read).collect::<Option<Vec<_>>>().ok_or_else(|| self.talk.distrust())
     }
 
     /// Keeps the core from starting, as on a chip nobody has programmed yet. When
@@ -616,7 +676,7 @@ impl Session {
     /// Bytes in the RAM of a controller, read as a debugger does while the program runs.
     pub fn peek(&mut self, node: usize, chip: PartId, address: u32, bytes: usize) -> Result<Vec<u8>, Diag> {
         let there = self.memory(Some(node), chip, address, bytes, &[])?;
-        if there.len() == bytes { Ok(there) } else { Err(self.link.distrust()) }
+        if there.len() == bytes { Ok(there) } else { Err(self.talk.distrust()) }
     }
 
     /// Writes there, between two instructions of the program.
@@ -652,7 +712,7 @@ impl Session {
     /// Everything, including what `report` and `finish` return, parameters,
     /// stimuli, injections, steps to come and open windows.
     pub fn snapshot(&mut self) -> Result<Snapshot, Diag> {
-        let bytes = Arc::new(self.ask(Request::Snapshot, &Writer::default())?);
+        let shot = Arc::new(self.talk.shot()?);
         Ok(Snapshot {
             image: self.image.clone(),
             nodes: self.known.nodes,
@@ -661,7 +721,7 @@ impl Session {
             now: self.now,
             story: self.story.clone(),
             spent: self.spent,
-            bytes,
+            shot,
         })
     }
 
@@ -669,7 +729,8 @@ impl Session {
         if s.image != self.image || s.nodes != self.known.nodes {
             return Err(wrong("the snapshot is from another image or number of devices"));
         }
-        self.move_to(s.now, Request::Restore, &s.bytes)?;
+        self.talk.go_back(&s.shot)?;
+        self.now = s.now;
         (self.fidelity, self.chain, self.story, self.spent) = (s.fidelity, s.chain, s.story.clone(), s.spent);
         Ok(())
     }
@@ -683,7 +744,7 @@ impl Session {
     /// again and again costs little.
     pub fn counts(&mut self) -> Result<Vec<NodeReport>, Diag> {
         let answer = self.ask(Request::Counts, &Writer::default())?;
-        let nodes = self.read_nodes(Reader(&answer)).ok_or_else(|| self.link.distrust())?;
+        let nodes = self.read_nodes(Reader(&answer)).ok_or_else(|| self.talk.distrust())?;
         Ok(nodes.into_iter().map(|(n, _)| n).collect())
     }
 
@@ -696,7 +757,7 @@ impl Session {
 
     fn whole_report(&mut self) -> Result<Vec<(NodeReport, Vec<Seen>)>, Diag> {
         let answer = self.ask(Request::Report, &Writer::default())?;
-        self.read_nodes(Reader(&answer)).ok_or_else(|| self.link.distrust())
+        self.read_nodes(Reader(&answer)).ok_or_else(|| self.talk.distrust())
     }
 
     /// Notes and texts since the last time, by device, and forgets them. For a run without an end,
@@ -708,7 +769,7 @@ impl Session {
         let Known { design, numbers, nodes, consoles, .. } = &self.known;
         let layout = Layout { d: design, numbers, consoles, now: self.now };
         let all: Option<Vec<_>> = (0..*nodes).map(|_| layout.heard(&mut r)).collect();
-        all.filter(|_| r.0.is_empty()).ok_or_else(|| self.link.distrust())
+        all.filter(|_| r.0.is_empty()).ok_or_else(|| self.talk.distrust())
     }
 
     /// Puts joints somewhere, at rest, and pushes, twists, holds and lets go from now on. An act replaces what acts in the same way
@@ -725,7 +786,7 @@ impl Session {
         let mut w = Writer::default();
         w.u8(forget as u8);
         let answer = self.ask(Request::Motion, &w)?;
-        Motion::read(&mut Reader(&answer), links, loose).ok_or_else(|| self.link.distrust())
+        Motion::read(&mut Reader(&answer), links, loose).ok_or_else(|| self.talk.distrust())
     }
 
     /// Parts at which a person or a program outside can type and read: the far ends of serial
@@ -745,8 +806,8 @@ impl Session {
 
     /// Time stands still while the runtime answers.
     fn ask(&mut self, what: Request, payload: &Writer) -> Result<Vec<u8>, Diag> {
-        let answer = self.link.ask(what, &payload.0)?;
-        if answer.now == self.now { Ok(answer.body) } else { Err(self.link.distrust()) }
+        let answer = self.talk.ask(what, &payload.0)?;
+        if answer.now == self.now { Ok(answer.body) } else { Err(self.talk.distrust()) }
     }
 
     /// A request that has nothing to answer.
@@ -756,9 +817,9 @@ impl Session {
 
     /// One after which it is another time.
     fn move_to(&mut self, now: u64, what: Request, payload: &[u8]) -> Result<(), Diag> {
-        let answer = self.link.ask(what, payload)?;
+        let answer = self.talk.ask(what, payload)?;
         if answer.now != now || !answer.body.is_empty() {
-            return Err(self.link.distrust());
+            return Err(self.talk.distrust());
         }
         self.now = now;
         Ok(())

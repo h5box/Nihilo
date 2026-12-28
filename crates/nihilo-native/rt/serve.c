@@ -1020,7 +1020,6 @@ static bool knobs(reader *r) {
         return false;
     }
     nh_device *d = nh_device_at(node);
-    d->acted = d->now;
     for (int i = 0; i < nh_board.knobs; i++) {
         put_f64(nh_knob_now(d, i));
     }

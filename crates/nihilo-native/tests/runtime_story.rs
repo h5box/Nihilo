@@ -542,7 +542,7 @@ fn nothing_is_left_of_a_scenario() {
         s.run_until(90.0 * MS).unwrap();
         let mut r = run_scenario(&mut s, &d, fake::scenario(&d, "empty"), &RunOptions::default()).unwrap();
         r.host_seconds = 0.0;
-        (r, s.snapshot().unwrap().bytes().to_vec())
+        (r, s.snapshot().unwrap().bytes().unwrap().to_vec())
     };
     let (watched, unwatched) = (run(true), run(false));
     assert_eq!(watched.0, unwatched.0);

@@ -585,6 +585,12 @@ fn turn_of(goal: &Path) -> Arc<Mutex<()>> {
     turn
 }
 
+/// The sum over what [`Cc::make`] made there. Two that behave alike have the same, wherever they lie and whatever they were made from.
+pub(crate) fn sum_of(goal: &Path) -> Option<String> {
+    let record: Record = serde_json::from_slice(unsealed(&fs::read(goal.with_extension("log")).ok()?)?).ok()?;
+    Some(record.bytes)
+}
+
 /// `goal` could not be written. The half of it in `new` would only take room, of which there
 /// may be none.
 fn given_up(new: &Path, goal: &Path, e: io::Error) -> Diag {

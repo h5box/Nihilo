@@ -295,6 +295,7 @@ pub fn device(image: &Image, d: &Design, sc: Option<&Scenario>, fidelity: Fideli
         return Err(Diag::error("T002", text).at_opt(sc.origin.as_ref()).help("choose a scenario with one device, or none"));
     }
     let mut s = Session::start(image, d, &SessionOptions { fidelity, nodes: 1, chain: None })?;
+    s.keep_nothing()?;
     s.begin(d, &sc, &RunOptions::default())?;
     Ok(s)
 }
@@ -312,6 +313,7 @@ pub fn machine(stand: &Stand, sc: Option<&MachineScenario>, fidelity: Fidelity) 
     };
     let sc = MachineScenario { duration: LONGEST, expects: Vec::new(), ..sc.unwrap_or(&still).clone() };
     let mut s = stand.start(fidelity)?;
+    s.keep_nothing()?;
     s.begin_moving(&stand.whole.design, &stand.whole.scenario(&sc)?, &RunOptions::default(), &stand.moves(&sc))?;
     Ok(s)
 }

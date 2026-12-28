@@ -2,18 +2,21 @@
 
 use crate::kept::Keep;
 use nihilo_ir::*;
+use nihilo_native::session::give_up_with;
 use nihilo_native::{At, Image, Moves, RunOptions, Session, SessionOptions, run_while};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::{Arc, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
 /// Nobody waits longer than this without a word.
 const PATIENCE: Duration = Duration::from_secs(5);
+/// So soon somebody hears that nobody waits any more.
+const LOOK: Duration = Duration::from_millis(100);
 
 /// The line to whoever waits for a long command.
 pub struct Watch<'a> {
@@ -225,10 +228,13 @@ impl Watch<'_> {
         let threads = crowd(jobs.len());
         let mut results: Vec<Option<R>> = jobs.iter().map(|_| None).collect();
         let (send, receive) = mpsc::channel();
+        // A session that repeats what was said to it before looks at this one.
+        let stop = Arc::new(AtomicBool::new(false));
         thread::scope(|s| {
             for _ in 0..threads {
-                let (send, next, f, cancel, begun) = (send.clone(), &next, &f, self.cancel, &begun);
+                let (send, next, f, cancel, begun, stop) = (send.clone(), &next, &f, self.cancel, &begun, stop.clone());
                 s.spawn(move || {
+                    give_up_with(Some(stop));
                     while !cancel.load(Ordering::Relaxed) {
                         let i = next.fetch_add(1, Ordering::Relaxed);
                         let Some(job) = jobs.get(i) else { break };
@@ -239,16 +245,19 @@ impl Watch<'_> {
                 });
             }
             drop(send);
-            let mut done = 0;
+            let (mut done, mut quiet) = (0, Instant::now());
             loop {
-                let text = match receive.recv_timeout(patience) {
+                stop.fetch_or(self.cancel.load(Ordering::Relaxed), Ordering::Relaxed);
+                let text = match receive.recv_timeout(LOOK.min(patience)) {
                     Ok((i, r)) => {
-                        done += 1;
+                        (done, quiet) = (done + 1, Instant::now());
                         let text = news(done, &r);
                         results[i] = Some(r);
                         text
                     }
+                    Err(RecvTimeoutError::Timeout) if quiet.elapsed() < patience => continue,
                     Err(RecvTimeoutError::Timeout) => {
+                        quiet = Instant::now();
                         let on = begun.iter().zip(&results).enumerate().filter(|(_, (_, r))| r.is_none());
                         meanwhile(&on.filter_map(|(i, (since, _))| Some((i, since.get()?.elapsed()))).collect::<Vec<_>>())
                     }

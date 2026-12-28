@@ -2,10 +2,11 @@
 
 use crate::board::{self, Model};
 use crate::body::{self, Driven};
-use crate::cc::{Cc, Key, hash};
+use crate::cc::{Cc, Key, hash, sum_of};
 use crate::firmware::Firmware;
 use crate::host::{Host, NO_WEB};
-use crate::{HEADERS, aot, circuit, native};
+use crate::session::Keeping;
+use crate::{HEADERS, aot, circuit, native, session};
 use nihilo_ir::{BehaviorKind, Design, Diag, Diags, PartId};
 use nihilo_lang::Project;
 use std::collections::{BTreeMap, BTreeSet};
@@ -58,8 +59,10 @@ const TAKEN_IN: &[&str] = &["serve.c", "small.c"];
 #[derive(Clone, Debug)]
 pub struct Image {
     pub exe: PathBuf,
-    /// Over everything that went into it.
+    /// Over the program itself: a comment more in the runtime or another cache gives the same.
     pub hash: String,
+    /// Where its answers lie, if anybody wants them kept, see [`crate::session::keep_answers`].
+    pub answers: Option<Keeping>,
     /// The sums that programs in it can say of themselves, see [`Firmware::program`], by the part that runs them.
     pub programs: Vec<(PartId, u32)>,
 }
@@ -68,6 +71,9 @@ pub struct Image {
 pub fn build(p: &Project, d: &Design) -> Result<Image, Diags> {
     build_with(p, d, &crate::build_firmware(p, d)?)
 }
+
+/// The directory in the cache in which answers of simulators lie, a directory for each.
+const ANSWERS: &str = "answers";
 
 const NOTHING_RUNS_IT: &str = "there is firmware but no microcontroller to run it";
 
@@ -200,8 +206,26 @@ pub fn assemble(p: &Project, d: &Design, pieces: &Pieces) -> Result<Image, Diags
     let objects: Vec<PathBuf> = built.into_iter().map(|b| b.path).collect();
     let exe = Host::here().link(&cc, &objects).map_err(|said| in_packages(d, said))?;
     cc.tidy();
-    let hash = exe.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-    Ok(Image { exe, hash, programs: Vec::new() })
+    let hash = sum_of(&exe).ok_or_else(|| Diag::error("T001", format!("{} was there and cannot be read any more", exe.display())))?;
+    let answers =
+        session::keeping(results(p).join(ANSWERS))?.filter(|_| std::fs::read(&exe).is_ok_and(|bytes| is_the_same_everywhere(&bytes)));
+    Ok(Image { exe, hash, answers, programs: Vec::new() })
+}
+
+/// Functions of the C library that each computer and each version of the library may round in its own way, see `rt/nh_math.h`.
+const ROUNDED: [&str; 26] = [
+    "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "exp", "exp2", "expm1", "log",
+    "log2", "log10", "log1p", "pow", "cbrt", "hypot", "erf", "erfc", "sincos",
+];
+
+/// Whether a program asks the C library only for what has one result. What another says may be believed only where it was said. The
+/// names of what it asks for stand in it as they are, with a zero behind each, and on Windows a number in front.
+fn is_the_same_everywhere(program: &[u8]) -> bool {
+    let last_word = |n: &'_ [u8]| n.iter().rposition(|b| !(b' '..=b'~').contains(b)).map_or(0, |i| i + 1);
+    let words = program.split(|b| *b == 0).map(|n| &n[last_word(n)..]);
+    let names: BTreeSet<&[u8]> = words.map(|n| n.strip_prefix(b"_").unwrap_or(n)).collect();
+    let single = |name: &str| format!("{name}f");
+    !ROUNDED.iter().any(|name| names.contains(name.as_bytes()) || names.contains(single(name).as_bytes()))
 }
 
 /// The linker knows the models by the names they have in the image only.
@@ -218,7 +242,12 @@ fn in_packages(d: &Design, mut said: Diags) -> Diags {
 
 #[doc(hidden)]
 pub fn compiler(p: &Project) -> Result<Cc, Diag> {
-    Cc::shared(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from))
+    Cc::shared(&results(p))
+}
+
+/// Where whatever was worked out for this project is kept.
+fn results(p: &Project) -> PathBuf {
+    std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from)
 }
 
 /// Everything an image consists of.
@@ -353,6 +382,14 @@ fn model_unit(p: &Project, d: &Design, cc: &Cc, m: &Model, flags: &[String]) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn who_asks_the_library_for_a_sine() {
+        assert!(is_the_same_everywhere(b"\x7fELF\0sqrt\0floor\0nh_sin\0sinus\0cosine of\0"));
+        assert!(!is_the_same_everywhere(b"\x7fELF\0sqrt\0sin\0floor\0"));
+        assert!(!is_the_same_everywhere(b"\0_powf\0") && !is_the_same_everywhere(b"MZ\0\x41\x05log\0"));
+        assert!(is_the_same_everywhere(b"\0what it says goes to the log\0"));
+    }
 
     /// Two images in one program must have no name in common.
     #[test]
