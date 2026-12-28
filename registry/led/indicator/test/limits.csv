@@ -18,4 +18,21 @@ KT-0603W,peak-amps,,,60mA,3
 KT-0603W,volts,,,5V,3
 KT-0603W,watts,,,100mW,3
 KT-0603W,ambient,,-40C,85C,3
+# Hubei Kento, "CITAYL (0603-0.6 yellow)", "0603-0.6 yellow-green" and "0603-0.6 bright blue", all A.0, 2018-12-06, page 3.
+# 25 mA, 25 mA and 30 mA in the documents; the package allows all colours the same.
+KT-0603Y,amps,,,-,3
+KT-0603Y,peak-amps,,,60mA,3
+KT-0603Y,volts,,,5V,3
+KT-0603Y,watts,,,40mW,3
+KT-0603Y,ambient,,-40C,85C,3
+KT-0603YG,amps,,,-,3
+KT-0603YG,peak-amps,,,60mA,3
+KT-0603YG,volts,,,5V,3
+KT-0603YG,watts,,,40mW,3
+KT-0603YG,ambient,,-40C,85C,3
+KT-0603B,amps,,,-,3
+KT-0603B,peak-amps,,,60mA,3
+KT-0603B,volts,,,5V,3
+KT-0603B,watts,,,100mW,3
+KT-0603B,ambient,,-40C,85C,3
 # The model, held against the document again on 28 December 2026: 2.66 V (green) and 2.85 V (white) at 5 mA, 2.09 V (red) at 20 mA, all within the tables of pages 3 and 4.
