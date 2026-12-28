@@ -28,14 +28,15 @@ const edit = (file, old, now) => {
     self.told = { changed: 0, page: 0 };
     // What the page says of its age, again and again, beside the last round that runs.
     self.running = 0, self.notices = [];
-    // What it said of its age when the news came that the last change runs, before it has heard them itself; and the last change that was waited for.
+    // For each change whether it called itself old when the news came that this one runs, before it had heard them; and the last change that was waited for.
     self.aged = [], self.followed = 0;
     setInterval(() => { const n = self.nihilo?.now; n && self.notices.push({ ...self.told, runs: self.running, stale: n.stale(), behind: n.behind() }); }, 20);
     const hears = ({ data }) => {
       const m = typeof data === "string" ? JSON.parse(data) : {};
       if (m.told === "new" || m.told === "same") {
         self.running = m.round;
-        if (m.round === self.told.changed) self.aged.push(self.nihilo.now.stale());
+        // Another connection may have told it already.
+        self.aged[m.round] ??= self.nihilo?.now.stale();
       }
       if (!(m.told in self.told) || m.lacks?.includes("layout")) return;
       self.told[m.told] = m.round;
@@ -86,11 +87,11 @@ const edit = (file, old, now) => {
   const lasts = (all, wrong) => all.reduce(([now, most], n) => (wrong(n) ? [now + 1, Math.max(most, now + 1)] : [0, most]), [0, 0])[1];
   // Another program: the device is another one, and stands as the last one did.
   began = edit("fw/main.c", "touched", "poked");
-  // It is old from when a change is told until that runs, which may be less than a frame.
+  // Another program: the page is old from when the change is told until that runs, which may be less than a frame.
   const another = async () => {
     await there("a change is told", () => self.told.changed > self.followed && self.running >= self.told.changed);
-    const aged = await page.evaluate(() => self.aged);
-    check("it was older than the source until then", aged.length && aged.every(Boolean), aged);
+    const aged = await page.evaluate(() => ({ of: self.told.changed, all: self.aged }));
+    check("it was older than the source until then", aged.all[aged.of] === true, aged);
     await fresh();
   };
   await another();

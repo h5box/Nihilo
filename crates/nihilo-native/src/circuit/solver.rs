@@ -379,10 +379,6 @@ impl Writer<'_, '_> {
                 self.out += &typed("diode");
                 self.capacitance(a, b, &format!("{i}c"), &format!("e{i}->cj"));
                 let _ = writeln!(self.declare, "nh_line l{i};");
-                if let Some(bridge) = e.boots {
-                    self.boots(i, (a, b), bridge);
-                    return;
-                }
                 let _ = writeln!(self.evaluate, "l{i} = nh_conduct(e{i}, {});", across(a, b));
                 self.bent.line(a, b, &format!("l{i}.g"), Some(&format!("l{i}.k")));
                 let _ = write!(self.finish, "const double d{i} = {};\nconst double i{i} = l{i}.g * d{i} + l{i}.k;\n", across(a, b));
@@ -578,34 +574,6 @@ impl Writer<'_, '_> {
             (ElementKind::Inductor | ElementKind::Dcmotor, _) => format!("-s->y[{first}]"),
             _ => unreachable!("only these keep a current flowing"),
         }
-    }
-
-    /// A diode that charges the floating supply of a driver. While the mean of the bridge is taken, that supply lies on the mean of the middle: the diode
-    /// conducts only as long as the lower transistor or its diode does, and then sees what is between both ends of the supply.
-    fn boots(&mut self, i: usize, (a, b): (End, End), bridge: usize) {
-        let elements = self.this().elements.clone();
-        let e = &self.plan.elements[elements.start + i];
-        let x = &self.plan.elements[bridge];
-        let [high, middle, low] = [0, 1, 2].map(|n| self.end(x.nodes[n]));
-        let card: usize = self.plan.elements[elements.start..bridge].iter().map(|e| card_size(e.kind)).sum();
-        let _ = writeln!(self.out, "const nh_duo *const duo{i} = (const nh_duo *)(s->card + {card});");
-        let amps = self.choke_amps(x);
-        let _ = writeln!(self.declare, "nh_plane p{i};\nconst nh_refill r{i} = nh_refills(duo{i}, {}, {amps});", across(high, low));
-        let (seen, lift) = (across(a, b), across(middle, low));
-        let _ = writeln!(self.evaluate, "l{i} = nh_filled(e{i}, &r{i}, {seen} + (duo{i}->even ? {lift} : 0));");
-        let _ = writeln!(self.evaluate, "p{i} = (nh_plane){{duo{i}->even ? l{i}.g : 0, 0, 0}};");
-        self.bent.line(a, b, &format!("l{i}.g"), Some(&format!("l{i}.k")));
-        self.bent.plane(a, b, (middle, middle, low), &format!("p{i}"));
-        let _ = write!(
-            self.finish,
-            "const double d{i} = {seen};\nconst double o{i} = duo{i}->even ? {lift} : 0;\n\
-             const double i{i} = l{i}.g * d{i} + p{i}.g1 * o{i} + l{i}.k;\n"
-        );
-        self.flow(e, 0, 1, &format!("(i{i} + g{i}c * d{i} + k{i}c)"));
-        // Backwards it sees the most while the upper one conducts.
-        let volts = format!("(duo{i}->even ? d{i} + {} : d{i})", drop(middle, high));
-        self.stress(i, e, &format!("i{i}"), &volts);
-        self.measure(MeterKind::Heat(e.part), true, &format!("nh_filling(e{i}, &r{i}, d{i} + o{i})"));
     }
 
     /// The two transistors that a bridge stands for show what each of them has on the mean:

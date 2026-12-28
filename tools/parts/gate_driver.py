@@ -228,11 +228,8 @@ def build(sheet, row):
         high = (leg[2], leg[3]) if leg[2] else (supply, ground)
         part.model += ["switch h%s_up %s %s ron %s roff 100Mohm" % (n, high[0], leg[1][0], si(up, "ohm")), "switch h%s_down %s %s ron %s roff 100Mohm closed 1" % (n, leg[1][0], high[1], si(down, "ohm")),
                        "switch l%s_up %s %s ron %s roff 100Mohm" % (n, supply, leg[1][1], si(up, "ohm")), "switch l%s_down %s %s ron %s roff 100Mohm closed 1" % (n, leg[1][1], ground, si(down, "ohm"))]
-        # On the mean of its pulses the driver draws for the gate through this one.
-        if leg[2]:
-            part.model.append("load q%s %s %s amps %s" % (n, leg[2], leg[3], si(current or 0, "A")))
-    if halves and not current:
-        part.estimate("What it draws from the floating supply is left out: the document does not say it.")
+        if leg[2] and current:
+            part.model.append("load q%s %s %s amps %s" % (n, leg[2], leg[3], si(current, "A")))
     if halves and p.text("boot_diode") == "yes":
         line = (p.lines("boot_diode_voltage") or [None])[0]
         for i, leg in enumerate(legs):
