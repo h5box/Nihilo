@@ -1,0 +1,10 @@
+part,pad,name,kind
+all,1,VCC1,power-in
+all,2,SDA1,open-drain
+BUS2-T,3,SCL1,open-drain
+BUS1-T,3,SCL1,input
+all,4,GND1,ground
+all,5,GND2,ground
+all,6,SCL2,open-drain
+all,7,SDA2,open-drain
+all,8,VCC2,power-in

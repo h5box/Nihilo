@@ -1,0 +1,10 @@
+# International Rectifier, April 28, 2014
+part,what,pin,low,high,page
+Irfb4110,volts,,,100V,1
+Irfb4110,gate,,,20V,1
+Irfb4110,theta-ja,,,62C/W,1
+Irfb4110,junction,,-55C,175C,1
+Irfb4110,ambient,,,,-
+Irfb4110,watts,,,,-
+Irfb4110,amps,,,,-
+Irfb4110,peak-amps,,,670A,1

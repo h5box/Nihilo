@@ -1,0 +1,10 @@
+# International Rectifier, PD-94790A, revision A, 01/23/04
+part,what,pin,low,high,page
+Irf9540n,volts,,,100V,2
+Irf9540n,gate,,,20V,1
+Irf9540n,theta-ja,,,62C/W,1
+Irf9540n,junction,,-55C,175C,1
+Irf9540n,ambient,,,,-
+Irf9540n,watts,,,,-
+Irf9540n,amps,,,,-
+Irf9540n,peak-amps,,,76A,1

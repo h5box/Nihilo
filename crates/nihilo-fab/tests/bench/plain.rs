@@ -50,6 +50,7 @@ fn pin(num: &str) -> PinDef {
         pads: vec![num.into()],
         kind: PinKind::Passive,
         supply: None,
+        against: None,
         operating: None,
         per: None,
         absolute: None,

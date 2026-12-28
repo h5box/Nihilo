@@ -314,3 +314,56 @@ optocoupler/HCPL-3120,values,+ item=lit,typical=high,2,once
 optocoupler/HCPL-3120,values,+ item=lockout_rise,least=11.0V typical=12.3V most=13.5V,14,once
 optocoupler/HCPL-3120,values,+ item=lockout_fall,least=9.5V typical=10.7V most=12.0V,14,once
 optocoupler/HCPL-3120,case,item=height part=HCPL-3120-500E,most=4.46mm,5,once
+digital-isolator/ISO1540,values,+ item=output_low_2 condition=isink=0.5mA..35mA,most=0.4V,10,once
+digital-isolator/ISO1540,values,+ item=delay_rise_12,typical=31ns most=62ns,12,once
+digital-isolator/ISO1540,values,+ item=delay_fall_12,typical=70ns most=139ns,12,once
+digital-isolator/ISO1540,values,+ item=delay_rise_21,typical=55ns most=80ns,12,once
+digital-isolator/ISO1540,values,+ item=delay_fall_21,typical=47ns most=85ns,12,once
+digital-isolator/ISO1640,values,+ item=output_low_2 condition=isink=0.5mA..50mA,most=0.4V,14,once
+digital-isolator/ISO1640,values,+ item=delay_rise_12,typical=21ns most=28ns,20,once
+digital-isolator/ISO1640,values,+ item=delay_fall_12,typical=51ns most=70ns,20,once
+digital-isolator/ISO1640,values,+ item=delay_rise_21,typical=51ns most=57ns,20,once
+digital-isolator/ISO1640,values,+ item=delay_fall_21,typical=60ns most=88ns,20,once
+digital-isolator/ISO1640,values,+ item=lockout_rise_1,typical=2.7V most=2.9V,8,once
+digital-isolator/ISO1640,values,+ item=lockout_rise_2,typical=2V most=2.25V,8,once
+digital-isolator/ISO1540,values,item=input_high condition=pin=SCL2|vcc=-,least=0.7xVCC,6
+digital-isolator/ISO1540,values,item=input_low condition=pin=SCL2|vcc=-,most=0.3xVCC,6
+digital-isolator/ADUM1201,values,+ item=output_low_loaded condition=isink=4mA,typical=0.2V most=0.4V,4,once
+digital-isolator/ADUM1201,values,+ item=output_high_loaded condition=isource=4mA,typical=0.2V most=0.5V,4,once
+digital-isolator/ADUM1201,values,item=input_high condition=pin=VIA|vcc=4.5V..5.5V,least=0.7xVCC,4
+digital-isolator/ADUM1201,values,item=input_low condition=pin=VIA|vcc=4.5V..5.5V,most=0.3xVCC,4
+digital-isolator/ADUM1201,values,item=input_high condition=pin=VIB|vcc=4.5V..5.5V,least=0.7xVCC,4
+digital-isolator/ADUM1201,values,item=input_low condition=pin=VIB|vcc=4.5V..5.5V,most=0.3xVCC,4
+digital-isolator/ADUM1201,values,item=input_high condition=pin=VIA|vcc=2.7V..3.6V,least=0.7xVCC,6
+digital-isolator/ADUM1201,values,item=input_low condition=pin=VIA|vcc=2.7V..3.6V,most=0.3xVCC,6
+digital-isolator/ADUM1201,values,item=input_high condition=pin=VIB|vcc=2.7V..3.6V,least=0.7xVCC,6
+digital-isolator/ADUM1201,values,item=input_low condition=pin=VIB|vcc=2.7V..3.6V,most=0.3xVCC,6
+digital-isolator/ADUM1201,source,item=number value=ADUM1201BRZ-RL7,differs=data_rate=10Mbit/s,5
+rs232/MAX232,values,+ item=delay_receive,typical=500ns,5,once
+rs232/MAX232,values,+ item=driver_slew,typical=3V/us,5,once
+rs232/MAX232,values,+ item=pump_volts,typical=8.5V,10,once
+rs232/MAX3232,values,+ item=delay_receive,typical=300ns,6,once
+rs232/TRS3221E,values,+ item=delay_receive,typical=150ns,8,once
+rs232/TRS3221E,values,+ item=pump_volts,typical=5.5V,4,once
+lin/TJA1027,values,+ item=start_mode,typical=sleep,6,once
+lin/TJA1027,values,+ item=normal_delay,least=9us typical=18us most=30us,13,once
+lin/TJA1027,values,+ item=sleep_delay,least=2us typical=6us most=10us,13,once
+lin/TJA1027,values,+ item=wake_dominant,least=30us typical=80us most=150us,13,once
+lin/TJA1027,values,+ item=lockout,least=1.6V typical=3.1V most=3.9V,11,once
+lin/TJA1027,values,+ item=lockout_rise,least=2.3V typical=3.4V most=4.3V,11,once
+lin/TLIN1029-Q1,values,+ item=start_mode,typical=standby,25,once
+lin/TLIN1029-Q1,values,+ item=normal_delay,least=2us most=50us,9,once
+lin/TLIN1029-Q1,values,+ item=sleep_delay,least=2us most=15us,9,once
+lin/TLIN1029-Q1,values,+ item=wake_dominant,least=25us typical=65us most=150us,9,once
+lin/TLIN1029-Q1,values,+ item=lockout,least=2.9V most=3.85V,6,once
+lin/TJA1027,case,item=land_pitch,typical=1.27mm,B3,once
+lin/TJA1027,case,item=land_outer,typical=6.6mm,B3,once
+lin/TJA1027,case,item=land_inner,typical=4mm,B3,once
+lin/TJA1027,case,item=land_length,typical=1.3mm,B3,once
+lin/TJA1027,case,item=land_width,typical=0.6mm,B3,once
+fan/9GA0412P6G001,values,+ item=speed_least,typical=3800rpm,34,once
+fan/9GA0412P6G001,values,+ item=tach_current,most=5mA,618,once
+fan/9GA0412P6G001,values,+ item=tach_low,most=0.6V,618,once
+fan/9GA0412P6G001,values,+ item=tach_volts,most=30V,618,once
+fan/9GA0412P6G001,values,+ item=input_high condition=pin=PWM,least=4.75V,623,once
+fan/9GA0412P6G001,values,+ item=input_low condition=pin=PWM,most=0.4V,623,once

@@ -345,6 +345,17 @@ impl Design {
         self.parts[r.part].pins[supply]
     }
 
+    /// The ground pin that what is said of a pin counts from: the one that it names, else the first of the part that is wired,
+    /// else the first.
+    pub fn ground_pin(&self, r: PinRef) -> Option<usize> {
+        let (def, nets) = (self.def(r.part), &self.parts[r.part].pins);
+        if let Some(own) = def.pins[r.pin].against.as_deref() {
+            return def.pin(own);
+        }
+        let grounds = || (0..def.pins.len()).filter(|p| def.pins[*p].kind == PinKind::Ground);
+        grounds().find(|p| nets[*p].is_some()).or_else(|| grounds().next())
+    }
+
     /// The nets that power what drives or hears a net, be it that a resistor stands between.
     pub fn supplies_of(&self, net: NetId) -> BTreeSet<NetId> {
         let resistors = self.pins_on(net).map(|(r, _)| r.part).filter(|p| self.def(*p).class == PartClass::Resistor);
@@ -1574,6 +1585,7 @@ impl PinDef {
             pads: vec![pad.into()],
             kind,
             supply: None,
+            against: None,
             operating: None,
             per: None,
             absolute: None,

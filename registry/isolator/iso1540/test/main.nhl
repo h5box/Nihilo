@@ -1,0 +1,174 @@
+// Each wire pulled down on each side, and let go: what comes over, when, and that nothing stays; and side 1 without its supply.
+use passive
+use world/bench-supply
+use world/bench-load
+use isolator/iso1540
+
+device Test {
+    net GND ground
+    net FAR
+    net A11 5V
+    net B11 3.3V
+    u11: Iso1540dr
+    u11.VCC1 -- A11
+    u11.GND1 -- FAR
+    u11.VCC2 -- B11
+    u11.GND2 -- GND
+    net SDA1_11
+    u11.SDA1 -- SDA1_11 -- rsda111: Res(2.2kohm) -- A11
+    net SDA2_11
+    u11.SDA2 -- SDA2_11 -- rsda211: Res(1kohm) -- B11
+    net SCL1_11
+    u11.SCL1 -- SCL1_11 -- rscl111: Res(2.2kohm) -- A11
+    net SCL2_11
+    u11.SCL2 -- SCL2_11 -- rscl211: Res(1kohm) -- B11
+    net A21 5V
+    net B21 3.3V
+    u21: Iso1541dr
+    u21.VCC1 -- A21
+    u21.GND1 -- FAR
+    u21.VCC2 -- B21
+    u21.GND2 -- GND
+    net SDA1_21
+    u21.SDA1 -- SDA1_21 -- rsda121: Res(2.2kohm) -- A21
+    net SDA2_21
+    u21.SDA2 -- SDA2_21 -- rsda221: Res(1kohm) -- B21
+    net SCL1_21
+    u21.SCL1 -- SCL1_21 -- rscl121: Res(2.2kohm) -- A21
+    net SCL2_21
+    u21.SCL2 -- SCL2_21 -- rscl221: Res(1kohm) -- B21
+    harness {
+        lift: BenchSupply
+        lift.P -- FAR
+        lift.N -- GND
+        a11: BenchSupply
+        a11.P -- A11
+        a11.N -- FAR
+        b11: BenchSupply
+        b11.P -- B11
+        b11.N -- GND
+        tsda111: BenchLoad
+        tsda111.P -- SDA1_11
+        tsda111.N -- FAR
+        tsda211: BenchLoad
+        tsda211.P -- SDA2_11
+        tsda211.N -- GND
+        tscl111: BenchLoad
+        tscl111.P -- SCL1_11
+        tscl111.N -- FAR
+        tscl211: BenchLoad
+        tscl211.P -- SCL2_11
+        tscl211.N -- GND
+        a21: BenchSupply
+        a21.P -- A21
+        a21.N -- FAR
+        b21: BenchSupply
+        b21.P -- B21
+        b21.N -- GND
+        tsda121: BenchLoad
+        tsda121.P -- SDA1_21
+        tsda121.N -- FAR
+        tsda221: BenchLoad
+        tsda221.P -- SDA2_21
+        tsda221.N -- GND
+        tscl121: BenchLoad
+        tscl121.P -- SCL1_21
+        tscl121.N -- FAR
+    }
+    board { test-points none }
+}
+
+scenario comes-over for 11ms {
+    set lift.volts 0V
+    set a11.volts 5V
+    set b11.volts 3.3V
+    expect volts SDA1_11 4.95V.. from 500us to 990us
+    expect volts SDA2_11 3.26V.. from 500us to 990us
+    expect volts SCL1_11 4.95V.. from 500us to 990us
+    expect volts SCL2_11 3.26V.. from 500us to 990us
+    at 1ms set tsda111.shorted 1
+    expect volts SDA2_11 3.26V.. from 600us to 1000.0202us
+    expect volts SDA2_11 33.6mV..41mV from 1000.12625us to 1990us
+    at 2ms set tsda111.shorted 0
+    expect volts SDA2_11 3.26V.. from 2003us to 2590us
+    expect volts SDA1_11 4.95V.. from 2003us to 2590us
+    at 3ms set tsda211.shorted 1
+    expect volts SDA1_11 4.95V.. from 2600us to 3000.0204us
+    expect volts SDA1_11 570mV..800mV from 3000.1275us to 3990us
+    at 4ms set tsda211.shorted 0
+    expect volts SDA1_11 4.95V.. from 4003us to 4590us
+    expect volts SDA2_11 3.26V.. from 4003us to 4590us
+    at 5ms set tscl111.shorted 1
+    expect volts SCL2_11 3.26V.. from 4600us to 5000.0202us
+    expect volts SCL2_11 33.6mV..41mV from 5000.12625us to 5990us
+    at 6ms set tscl111.shorted 0
+    expect volts SCL2_11 3.26V.. from 6003us to 6590us
+    expect volts SCL1_11 4.95V.. from 6003us to 6590us
+    at 7ms set tscl211.shorted 1
+    expect volts SCL1_11 4.95V.. from 6600us to 7000.0204us
+    expect volts SCL1_11 570mV..800mV from 7000.1275us to 7990us
+    at 8ms set tscl211.shorted 0
+    expect volts SCL1_11 4.95V.. from 8003us to 8590us
+    expect volts SCL2_11 3.26V.. from 8003us to 8590us
+    at 9ms set tsda111.shorted 1
+    at 10ms set a11.volts 2.28V
+    expect volts SDA2_11 33.6mV..41mV from 9100us to 9990us
+    expect volts SDA2_11 3.26V.. from 10100us to 10990us
+    set a21.volts 5V
+    set b21.volts 3.3V
+    expect volts SDA1_21 4.95V.. from 500us to 990us
+    expect volts SDA2_21 3.26V.. from 500us to 990us
+    expect volts SCL1_21 4.95V.. from 500us to 990us
+    expect volts SCL2_21 3.26V.. from 500us to 990us
+    at 1ms set tsda121.shorted 1
+    expect volts SDA2_21 3.26V.. from 600us to 1000.0202us
+    expect volts SDA2_21 33.6mV..41mV from 1000.12625us to 1990us
+    at 2ms set tsda121.shorted 0
+    expect volts SDA2_21 3.26V.. from 2003us to 2590us
+    expect volts SDA1_21 4.95V.. from 2003us to 2590us
+    at 3ms set tsda221.shorted 1
+    expect volts SDA1_21 4.95V.. from 2600us to 3000.0204us
+    expect volts SDA1_21 570mV..800mV from 3000.1275us to 3990us
+    at 4ms set tsda221.shorted 0
+    expect volts SDA1_21 4.95V.. from 4003us to 4590us
+    expect volts SDA2_21 3.26V.. from 4003us to 4590us
+    at 5ms set tscl121.shorted 1
+    expect volts SCL2_21 3.26V.. from 4600us to 5000.0202us
+    expect volts SCL2_21 33.6mV..41mV from 5000.12625us to 5990us
+    at 6ms set tscl121.shorted 0
+    expect volts SCL2_21 3.26V.. from 6003us to 6590us
+    expect volts SCL1_21 4.95V.. from 6003us to 6590us
+    at 7ms set tsda121.shorted 1
+    at 8ms set a21.volts 2.28V
+    expect volts SDA2_21 33.6mV..41mV from 7100us to 7990us
+    expect volts SDA2_21 3.26V.. from 8100us to 8990us
+}
+
+// The ground of side 1 lies 30 V above that of side 2, and neither side knows of it.
+scenario apart for 6ms {
+    set lift.volts 30V
+    set a11.volts 5V
+    set b11.volts 3.3V
+    expect volts SDA1_11 34.95V.. from 1500us to 1990us
+    expect volts SDA2_11 3.26V.. from 1500us to 1990us
+    expect volts SDA2_11 33.6mV..41mV from 2100us to 2990us
+    expect volts SDA2_11 3.26V.. from 3010us to 3990us
+    expect volts SDA1_11 30.57V..30.8V from 4100us to 4990us
+    expect volts SDA1_11 34.95V.. from 5010us to 6000us
+    at 2ms set tsda111.shorted 1
+    at 3ms set tsda111.shorted 0
+    at 4ms set tsda211.shorted 1
+    at 5ms set tsda211.shorted 0
+    set a21.volts 5V
+    set b21.volts 3.3V
+    expect volts SDA1_21 34.95V.. from 1500us to 1990us
+    expect volts SDA2_21 3.26V.. from 1500us to 1990us
+    expect volts SDA2_21 33.6mV..41mV from 2100us to 2990us
+    expect volts SDA2_21 3.26V.. from 3010us to 3990us
+    expect volts SDA1_21 30.57V..30.8V from 4100us to 4990us
+    expect volts SDA1_21 34.95V.. from 5010us to 6000us
+    at 2ms set tsda121.shorted 1
+    at 3ms set tsda121.shorted 0
+    at 4ms set tsda221.shorted 1
+    at 5ms set tsda221.shorted 0
+}

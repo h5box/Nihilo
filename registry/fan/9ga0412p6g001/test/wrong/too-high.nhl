@@ -1,0 +1,22 @@
+// C003
+// Twice its voltage.
+use world/bench-supply
+use fan/9ga0412p6g001
+
+device Wrong {
+    net MAIN 24V
+    net GND ground
+    u: N9ga0412p6g001
+    u.PLUS -- MAIN
+    u.MINUS -- GND
+    harness {
+        s: BenchSupply
+        s.P -- MAIN
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario on for 100ms {
+    at 0s set s.volts 24V
+}

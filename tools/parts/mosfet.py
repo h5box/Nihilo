@@ -8,6 +8,7 @@ from sheet import Missing, Product, number, plain, si
 GROUP = "transistor"
 TITLE = "Field-effect transistor"
 # How far the bench may find the resistance from its typical number, and the body diode.
+BENCH = 100.0  # A, the most that world/bench-fet gives
 NEAR, NEAR_DIODE = 0.08, 0.08
 
 
@@ -228,15 +229,15 @@ def bench(names):
                 continue
             # The lowest gate voltage first, and no more current than it bears for good.
             vgs, ohms, at_amps, typ, most = table[::-1][slot]
-            flow = min(x for x in (at_amps, number(part.atoms["amps"]), 100) if x)
+            flow = min(x for x in (at_amps, number(part.atoms["amps"]), BENCH) if x)
             steps += ["at %sms set %s.gate %s" % (plain(now), t, si(vgs, "V", 4)), "at %sms set %s.amps %s" % (plain(now), t, si(flow, "A", 4))]
             low, high = (ohms * (1 - NEAR), ohms * (1 + NEAR)) if typ else (0.3 * ohms, ohms)
             high = min(high, number(most)) if most else high
             expects.append("expect volts %s.%s %s..%s from %sms to %sms" % (q, pin, si(low * flow, "V", 4), si(high * flow, "V", 4), plain(now + 0.5), plain(now + 1)))
         now += 1
     for q, t, pin, kind, table, volts, amps, typical, part in scenarios:
-        steps += ["at %sms set %s.gate 0V" % (plain(now), t), "at %sms set %s.amps 0A" % (plain(now), t), "at %sms set %s.back %s" % (plain(now + 0.1), t, si(amps, "A", 4))]
-        low, high = (volts * (1 - NEAR_DIODE), volts * (1 + NEAR_DIODE)) if typical else (0.5 * volts, volts * 1.01)
+        steps += ["at %sms set %s.gate 0V" % (plain(now), t), "at %sms set %s.amps 0A" % (plain(now), t), "at %sms set %s.back %s" % (plain(now + 0.1), t, si(min(amps, BENCH), "A", 4))]
+        low, high = (volts * (1 - NEAR_DIODE), volts * (1 + NEAR_DIODE)) if typical and amps <= BENCH else (0.5 * volts, volts * 1.01)
         expects.append("expect volts %s.%s -%s..-%s from %sms to %sms" % (q, pin, si(high, "V", 4), si(low, "V", 4), plain(now + 0.6), plain(now + 1)))
     # Heat is an average over a second: whoever gets as warm as that rests for the remainder of it.
     warm = max(number(part.atoms["amps"]) ** 2 * table[-1][1] * slots / (slots + 2) / number(part.atoms["watts"]) + volts * amps / (slots + 2) / number(part.atoms["watts"])

@@ -468,6 +468,68 @@ class Tables(unittest.TestCase):
             with self.assertRaisesRegex(Missing, "saturation_high"):
                 written(home)
 
+    def test_an_isolator_for_a_bus_does_not_hold_itself(self):
+        text = written(os.path.join(EXAMPLES, "digital-isolator/BUS2"))["package.nhl"]
+        start = number(re.search(r"diode keeps_sda1 SDA1 x_sda1 is (\S+)", text).group(1))
+        # 0.7 V in the middle of 1 mA to 4 mA, and with the least of them still above the 0.55 V from which on side 1 is low.
+        self.assertAlmostEqual(0.02585 * math.log(2e-3 / start), 0.7, delta=0.002)
+        self.assertGreater(0.02585 * math.log(1e-3 / start), 0.55)
+        # Half of the swing after the mean of 40 and 60 ns, through 1 Mohm.
+        self.assertAlmostEqual(number(re.search(r"waits_sda2 gate_sda2 GND2 farads (\S+)", text).group(1)) * 1e6 * math.log(2), 50e-9, delta=0.1e-9)
+        self.assertIn("SDA2 open-drain against GND2 supply VCC2 vih 0.7 vil 0.3 drive 10ohm max 30mA", text)
+        # The clock of the other one goes one way.
+        both, one = text.split("part Bus1T")
+        self.assertIn("nmos down_scl1", both)
+        self.assertNotIn("nmos down_scl1", one)
+        self.assertIn("nmos down_scl2", one)
+        with Changed("digital-isolator/BUS2", "values.csv", "600mV,700mV,800mV", "500mV,560mV,800mV") as home:
+            with self.assertRaisesRegex(Missing, "not taken as low"):
+                written(home)
+
+    def test_an_isolator_for_signals_stands_on_two_grounds(self):
+        text = written(os.path.join(EXAMPLES, "digital-isolator/WAY2"))["package.nhl"]
+        self.assertIn("pin 6 VOB output against GND2 supply VDD2 drive 50ohm max 4mA", text)
+        self.assertIn("pin 3 VIB input supply VDD1 vih 0.7 vil 0.3 required", text)
+        # VIB is held against half of VDD1, and VOB moves between VDD2 and GND2; 0.24 V at 4 mA are 60 ohm, of which 1 ohm is before it.
+        self.assertIn("opamp sees_vib at1 far_vib says_vib on2 GND2", text)
+        self.assertIn("pmos up_vib VOB gate_vib on2 vto 1V kp 5 rds 59ohm", text)
+        for old, new, told in (("all,back,-,1x", "all,back,-,0x", "forward, back"), ("rest_level,-,high", "rest_level,-,low", "not high"), ("pin=VOB,2", "pin=VOX,2", "counts_from of VOB")):
+            with self.subTest(told), Changed("digital-isolator/WAY2", "values.csv", old, new) as home:
+                with self.assertRaisesRegex(Missing, told):
+                    written(home)
+
+    def test_a_line_driver_leaves_what_its_document_says(self):
+        text = written(os.path.join(EXAMPLES, "rs232/LINE1"))["package.nhl"]
+        inside = number(re.search(r"opamp send1 .* ohms (\S+)", text).group(1))
+        self.assertAlmostEqual(5.5 * 3000 / (3000 + inside), 5.4, delta=0.01)
+        # A third of the capacitor would leave less than three quarters after 100 us.
+        self.assertAlmostEqual(number(re.search(r"pull1 C1N GND ohms (\S+)", text).group(1)), 1e4, delta=1)
+        self.assertIn("param sleeps current 1uA", text)
+        with Changed("rs232/LINE1", "pins.csv", "all,12,FORCEON,input", "all,12,NC,no-connect") as home:
+            with self.assertRaisesRegex(Missing, "it knows nEN, FORCEON"):
+                written(home)
+
+    def test_a_wire_of_lin_has_its_levels_from_the_battery(self):
+        text = written(os.path.join(EXAMPLES, "lin/WIRE1"))["package.nhl"]
+        # Half of the 1.2 V that 5.8 V behind 500 ohm may leave.
+        self.assertAlmostEqual(number(re.search(r"LIN open-drain supply VSUP vih 0.6 vil 0.4 drive (\S+)", text).group(1)), 1.2 / (5.8 / 500) / 2, delta=0.1)
+        self.assertIn("param remote time 90us", text)
+        self.assertIn("param waits number 0", text)
+        with Changed("lin/WIRE1", "values.csv", "all,start_mode,-,sleep,-,-,4\n", "") as home:
+            with self.assertRaisesRegex(Missing, "start_mode"):
+                written(home)
+
+    def test_a_fan_takes_the_most_until_it_turns(self):
+        files = written(os.path.join(EXAMPLES, "fan/BLOW30"))
+        self.assertIn("param amps current 80mA\n    param amps_most current 100mA", files["package.nhl"])
+        self.assertIn("supply PLUS on 4.95V off 4V", files["package.nhl"])
+        # At half of its voltage a quarter of the current, and 100 Hz from two pulses in a turn.
+        self.assertIn("expect current p1 19.4mA..20.6mA from 7.5s to 8s", files["test/main.nhl"])
+        self.assertIn("expect frequency T1 98Hz..102Hz from 7.5s to 8s", files["test/main.nhl"])
+        with Changed("fan/BLOW30", "values.csv", "all,tach_pulses,-,2x,-,-,1\n", "") as home:
+            with self.assertRaisesRegex(Missing, "tach_pulses"):
+                written(home)
+
     def test_a_relay_has_the_volts_of_its_coil(self):
         """Its document has them as shares of the nominal voltage."""
         rows = list(csv.DictReader(io.StringIO(written(os.path.join(EXAMPLES, "relay/CLICK10"))["click10.csv"])))

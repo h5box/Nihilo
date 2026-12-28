@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "Fan of 40 mm, 12 V, 230 mA, 16000 rpm, with a tachometer and PWM"
+
+use model/fan
+
+// Written by tools/parts from the tables that were read from its datasheet: Sanyo Denki, '25.10.IT.
+part N9ga0412p6g001 {
+    class other
+    brief "9GA0412P6G001, fan of 40 mm, 12 V, 230 mA, 16000 rpm, with a tachometer and PWM"
+    pin 1 PLUS power-in draws 230mA operating 10.2V..13.8V required
+    pin 2 MINUS ground
+    pin 3 TACH open-drain drive 120ohm max 5mA absolute ..30V optional
+    pin 4 PWM input vih 4.75V vil 0.4V optional
+    off-board
+    mass 35g
+    param nominal voltage 12V
+    param amps current 229mA
+    param amps_most current 229mA
+    param rpm number 16000
+    param rpm_least number 3800
+    param lag time 0.5s
+    param pulses number 2
+    stimulus held 0 0..1 "1: something holds the blades"
+    assumes "TACH only pulls down: it needs a resistor to a supply. 2 pulses are one turn."
+    assumes "PWM left open is full speed: the fan pulls it to 5 V. Between 3800 and 16000 rpm the speed goes with the duty on a straight line."
+    assumes "By its document it moves at most 0.42 m3/min, presses at most 318 Pa, makes 47 dB, has its screws at a distance of 32 mm."
+    assumes "Left out: the air itself, so nothing here gets cooler by it, the ripple of its current, and what its electronics do while something holds it."
+    assumes "The 5 V behind 5 kohm at PWM are an estimate from the 1 mA that the document allows for."
+    assumes "That its speed goes with the voltage and its power with the third power of the speed is the rule for fans, not from the document; that it needs some 0.5 s to get up to speed, and stops a fifth below the voltage it starts at, are estimates."
+    assumes "The document does not say from which voltage on it starts: the lowest that it is made for is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: speed least (page 34), tach current (page 618), tach low (page 618), tach volts (page 618), input high (page 623), input low (page 623)."
+    model {
+        ldo five PLUS inner MINUS PLUS volts 5V dropout_ohms 10ohm limit 10mA
+        resistor pull inner PWM ohms 5kohm
+    }
+    behavior "model/fan/fan.c" { symbol fan_model; supply PLUS on 10.1V off 8.16V }
+    rating { volts 13.8V; amps 0.23A; ambient -20C..70C }
+    source {
+        maker "Sanyo Denki"; mpn "9GA0412P6G001"; supplier "Sanyo Denki"
+        datasheet "https://publish.sanyodenki.com/library/books/San_Ace_E/book/data/San_Ace_E.pdf"
+    }
+    body 40mm x 40mm x 20mm color "#202020"
+}

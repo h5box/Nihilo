@@ -309,7 +309,7 @@ fn two_readers_agree_about_the_pins() {
 
 /// Open drains at which the part listens too: buses, lines with one wire, a reset that others may pull. Every other one that no
 /// port of the part reads only speaks.
-const LISTENS: &[&str] = &["SDA", "SCL", "SDI", "SDIO", "DIO", "DQ", "RST", "LIN"];
+const LISTENS: &[&str] = &["SDA", "SCL", "SDI", "SDIO", "DIO", "DQ", "RST", "LIN", "SDA1", "SDA2", "SCL1", "SCL2"];
 /// Packages whose pins that only speak still have input levels, or which nobody has asked yet whether they listen. Such a
 /// pin gets S006 for a slow supply behind its resistor. Whoever repairs one takes it away here.
 const SPEAKS_AND_HAS_LEVELS: &[&str] = &[

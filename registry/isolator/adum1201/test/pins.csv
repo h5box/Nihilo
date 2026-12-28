@@ -1,0 +1,17 @@
+part,pad,name,kind
+Adum1201arzRl7,1,VDD1,power-in
+Adum1201arzRl7,2,VOA,output
+Adum1201arzRl7,3,VIB,input
+Adum1201arzRl7,4,GND1,ground
+Adum1201arzRl7,5,GND2,ground
+Adum1201arzRl7,6,VOB,output
+Adum1201arzRl7,7,VIA,input
+Adum1201arzRl7,8,VDD2,power-in
+Adum1201brzRl7,1,VDD1,power-in
+Adum1201brzRl7,2,VOA,output
+Adum1201brzRl7,3,VIB,input
+Adum1201brzRl7,4,GND1,ground
+Adum1201brzRl7,5,GND2,ground
+Adum1201brzRl7,6,VOB,output
+Adum1201brzRl7,7,VIA,input
+Adum1201brzRl7,8,VDD2,power-in

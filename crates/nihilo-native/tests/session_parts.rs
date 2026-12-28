@@ -474,6 +474,93 @@ scenario runs for 20ms { }
     assert!(more.iter().any(|m| m.contains("u.VCC: voltage of 12V") && m.contains("the limit is 5V")), "{more:?}");
 }
 
+/// A chip that stands on two grounds: what is at a side counts from the ground of that side, and nothing leads from one to the other.
+#[test]
+fn a_chip_between_two_grounds() {
+    let source = "use test/chip, world/bench-supply
+part Isolates {
+    class other
+    brief \"two sides\"
+    pin 1 VCC1 power-in absolute -0.5V..6V
+    pin 2 GND1 ground
+    pin 3 VCC2 power-in against GND2 absolute -0.5V..6V
+    pin 4 OUT2 output against GND2 supply VCC2 absolute -0.5V..6V over-supply 0.5V
+    pin 5 GND2 ground
+    model { resistor up VCC2 OUT2 ohms 10kohm }
+    behavior \"draws.c\" { symbol draws; supply VCC2 on 2V off 1V }
+    rating { ambient -40C..85C }
+    footprint \"f\" {
+        pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm
+        pad 4 rect 1mm x 1mm at 6mm 0mm; pad 5 rect 1mm x 1mm at 8mm 0mm
+    }
+    body 9mm x 2mm x 1mm
+}
+device Apart {
+    net V 5V
+    net GND ground
+    net FAR
+    net TOP
+    net OUT
+    u: Isolates
+    u.VCC1 -- V
+    u.GND1 -- GND
+    u.VCC2 -- TOP
+    u.GND2 -- FAR
+    u.OUT2 -- OUT
+    harness {
+        near: BenchSupply
+        near.P -- V
+        near.N -- GND
+        lift: BenchSupply
+        lift.P -- FAR
+        lift.N -- GND
+        far: BenchSupply
+        far.P -- TOP
+        far.N -- FAR
+    }
+}
+scenario runs for 20ms { }
+";
+    let mut p = fake::project(source);
+    let draws = "#include \"nh_model.h\"
+static void power(nh_part *p, void *state, bool on) {
+    (void)state;
+    nh_load(p, PIN_VCC2, on ? 30e-3 : 0);
+}
+const nh_model draws = {.name = \"draws\", .state_size = 1, .power = power};
+";
+    p.overlay.insert(p.manifest.device.hardware.with_file_name("draws.c"), draws.into());
+    let mut d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let mut run = |lift: f64, far: f64| {
+        let set = |part: &str, value: f64| nihilo_ir::Step {
+            at: 0.0,
+            node: None,
+            action: nihilo_ir::Action::Set { part: d.part_by_path(part).unwrap(), stimulus: "volts".into(), value, over: 1e-3 },
+        };
+        d.scenarios[0].steps = vec![set("near", 5.0), set("lift", lift), set("far", far)];
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        let out = d.nets.iter().position(|n| n.name == "OUT").unwrap();
+        let volts = r.nodes[0].nets[out].final_volts;
+        // What the far side takes goes back to its own supply, and none of it through the one that lifts its ground.
+        let of = |part: &str| r.nodes[0].parts[d.part_by_path(part).unwrap()].avg_amps;
+        assert!(
+            (0.028..0.031).contains(&of("far")) && of("lift").abs() < 1e-4 && of("near").abs() < 1e-4,
+            "{} {} {}",
+            of("far"),
+            of("lift"),
+            of("near")
+        );
+        (volts, findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S003").map(|x| x.message).collect::<Vec<_>>())
+    };
+    let (volts, told) = run(25.0, 5.0);
+    assert!((volts - 30.0).abs() < 0.01 && told.is_empty(), "{volts} {told:?}");
+    let (_, told) = run(5.0, 12.0);
+    assert!(told.iter().any(|m| m.contains("u.VCC2: voltage of 12V") && m.contains("the limit is 6V")), "{told:?}");
+    assert!(!told.iter().any(|m| m.contains("VCC1")), "{told:?}");
+}
+
 /// Of three sources around it a device draws from one: the others feed a neighbour, and an input that is measured.
 #[test]
 fn the_current_of_the_device_alone() {

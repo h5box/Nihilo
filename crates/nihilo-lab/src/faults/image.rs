@@ -217,6 +217,7 @@ fn end(name: String) -> PinDef {
         kind: PinKind::Passive,
         thermistor: None,
         supply: None,
+        against: None,
         operating: None,
         per: None,
         absolute: None,

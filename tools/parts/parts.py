@@ -22,9 +22,9 @@ FAMILIES = {"mosfet": "mosfet", "linear-regulator": "linear_regulator", "connect
             "supervisor": "supervisor", "load-switch": "load_switch",
             "zener": "zener", "tvs": "tvs", "fuse": "fuse", "ptc": "fuse", "op-amp": "op_amp", "comparator": "comparator", "analog-switch": "analog_switch", "level-shifter": "level_shifter", "cell": "cell", "cell-protector": "cell_protector", "brushless": "brushless", "oscillator": "oscillator", "logic": "logic",
             "step-down": "step_down", "step-up": "step_up", "buck-boost": "buck_boost",
-            "charger": "charger", "led": "led", "bridge": "bridge", "crystal": "crystal", "ferrite-bead": "ferrite_bead", "reference": "reference", "can": "can", "rs485": "rs485", "gate-driver": "gate_driver",
+            "charger": "charger", "led": "led", "bridge": "bridge", "crystal": "crystal", "ferrite-bead": "ferrite_bead", "reference": "reference", "can": "can", "rs485": "rs485", "rs232": "rs232", "lin": "lin", "fan": "fan", "gate-driver": "gate_driver",
             "h-bridge": "h_bridge", "hall-switch": "hall_switch", "hall-linear": "hall_linear",
-            "shunt": "shunt", "ntc": "ntc", "optocoupler": "optocoupler", "relay": "relay", "switch": "switch", "temperature-sensor": "temperature_sensor", "varistor": "varistor", "isolated-converter": "isolated_converter", "efuse": "efuse", "photorelay": "photorelay", "aluminium-capacitor": "aluminium_capacitor", "current-sense-amplifier": "current_sense_amplifier"}
+            "shunt": "shunt", "ntc": "ntc", "optocoupler": "optocoupler", "digital-isolator": "digital_isolator", "relay": "relay", "switch": "switch", "temperature-sensor": "temperature_sensor", "varistor": "varistor", "isolated-converter": "isolated_converter", "efuse": "efuse", "photorelay": "photorelay", "aluminium-capacitor": "aluminium_capacitor", "current-sense-amplifier": "current_sense_amplifier"}
 
 
 # What a limit in one cell cannot say, in our own words, for single order numbers.

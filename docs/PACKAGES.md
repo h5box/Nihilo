@@ -60,8 +60,8 @@ Beside `part` may stand `module` (docs/LANGUAGE.md, "Modules"), `footprint`, `so
 
 Nobody has to write a package for a transistor, a linear regulator, a voltage reference, a diode, a bridge of
 diodes, a lamp, a connector, an inductor, a ferrite bead, a crystal, a supervisor, a load switch, a clamp, a Zener diode, a fuse, an
-operational amplifier, a gate, a transceiver for CAN or RS-485, a driver for gates, a full bridge for a motor, a shunt, an amplifier for its
-voltage, a thermistor, an aluminium capacitor, an optocoupler with a transistor, a logic output or a driver for a gate, a comparator, an analog switch, a level shifter, a round cell, a protector for one or two lithium cells, a brushless motor with Hall sensors, an oscillator, a push button, a relay, a photorelay, a varistor, a chip that tells the temperature as a voltage, an electronic fuse, a module that carries power across an isolation, a linear charger or a step-down, step-up or buck-boost converter whose loop lies inside: fill in the tables, and `tools/parts` writes it, with its test.
+operational amplifier, a gate, a transceiver for CAN, LIN, RS-232 or RS-485, a fan, a driver for gates, a full bridge for a motor, a shunt, an amplifier for its
+voltage, a thermistor, an aluminium capacitor, an optocoupler with a transistor, a logic output or a driver for a gate, an isolator for signals or for the two wires of a bus, a comparator, an analog switch, a level shifter, a round cell, a protector for one or two lithium cells, a brushless motor with Hall sensors, an oscillator, a push button, a relay, a photorelay, a varistor, a chip that tells the temperature as a voltage, an electronic fuse, a module that carries power across an isolation, a linear charger or a step-down, step-up or buck-boost converter whose loop lies inside: fill in the tables, and `tools/parts` writes it, with its test.
 
     python3 tools/parts/parts.py write my-tables/ --to registry --shop shop.csv    # `packages` in a project of your own
     python3 tools/parts/parts.py check my-tables/                                  # what is missing, nothing is written
@@ -94,6 +94,8 @@ Another family is a file beside `tools/parts/diode.py` with two functions, `buil
 - `supply VDD`: the pin that powers this one. Whatever reads a level needs it, or `vih` and `vil` in volts, but for an `open-drain` pin
   that belongs to no `port`
 - `vih 0.7`, `vih 1.4V`, `vih 0.22 0.956V`: level that surely is high, as share of the supply, fixed, or both added; `vil` alike
+- `against GND2`: the ground pin that all volts at this pin count from, and where the diode below it leads. Without it that is the first
+  ground of the part that is wired. For a part that stands on two of them, as an isolator does
 - `operating 3V..3.6V`: recommended voltage; of `power-out`, `output` and `bidir` what it gives. `operating 3V..4.2V per cells`
   multiplies it by a parameter
 - `absolute -0.3V..6V`: absolute maximum against ground

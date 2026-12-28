@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,operating,VSUP,5V,27V,2
+all,absolute,VSUP,-0.3V,40V,2
+all,absolute,LIN,-40V,40V,2
+all,absolute,RXD,-0.3V,6V,2
+all,absolute,TXD,-0.3V,6V,2
+all,absolute,EN,-0.3V,6V,2
+all,max,RXD,-,2mA,2
+all,theta-ja,,-,120C/W,2
+all,junction,,-,150C,2
+all,ambient,,-40C,125C,2

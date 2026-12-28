@@ -1,0 +1,4 @@
+part,pad,name,kind
+L78,1,IN,power-in
+L78,2,GND,ground
+L78,3,OUT,power-out
