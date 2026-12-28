@@ -162,3 +162,34 @@ fn a_scene_says_only_what_it_can_keep() {
     let (code, text) = wrong("scene-both", PAD, both);
     assert!(code == "E070" && text.contains("both say"), "{text}");
 }
+
+/// Two boards of one kind, and what hangs on the bench of each has other ohms: 10 V over 1 k into 1 k, and into 3 k.
+#[test]
+fn a_unit_has_a_bench_of_its_own() {
+    let dir = Dir::new("own-bench");
+    let write = |name: &str, text: &str| {
+        let path = dir.0.join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    };
+    write("nihilo.toml", "[machine]\nname = \"two\"\nversion = \"0.1.0\"\n\n[machine.devices]\nboard = \"board\"\n");
+    write("board/nihilo.toml", "[device]\nname = \"board\"\nversion = \"0.1.0\"\nhardware = \"hw/main.nhl\"\n");
+    let load = "package \"1.0.0\"\npart Load {\n    class harness\n    param ohms resistance\n    pin 1 A passive\n    pin 2 B passive\n    model { resistor r A B ohms ohms }\n}\n";
+    write("board/packages/my/load/package.nhl", load);
+    let board = "use passive, world/bench-supply, my/load\ndevice Board {\n    net GND ground\n    net VCC 10V\n    net OUT\n    VCC -- r: Res(1k) -- OUT\n    harness {\n        s: BenchSupply\n        s.P -- VCC\n        s.N -- GND\n        load: Load(1k)\n        load.A -- OUT\n        load.B -- GND\n    }\n}\n";
+    write("board/hw/main.nhl", board);
+    let machine = r#"use board
+machine Two {
+    link base { box 100mm x 100mm x 10mm; mass 1kg }
+    a: Board { on base at 0mm 0mm 10mm; mass 4g; set s.volts 10V }
+    b: Board { on base at 30mm 0mm 10mm; mass 4g; with load(ohms: 3k); set s.volts 10V }
+}
+scenario stands for 10ms {
+    expect volts a/OUT 4.99V..5.01V from 5ms
+    expect volts b/OUT 7.49V..7.51V from 5ms
+}
+"#;
+    write("hw/main.nhl", machine);
+    let v = nihilo(&dir.0, &["sim"]);
+    assert_eq!(passed(&v), [true; 2], "{v:#}");
+}
