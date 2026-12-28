@@ -5,7 +5,7 @@
 use super::cable;
 use crate::{Context, stages::sound};
 use nihilo_ir::{BehaviorKind, Diag, Diags};
-use serial2::{CharSize, FlowControl, Parity, SerialPort, StopBits};
+use serial2::{Parity, SerialPort, Settings};
 use std::io::{Error, ErrorKind, Read, Write};
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -31,14 +31,14 @@ const BAUD: u32 = 57_600;
 const SETS_THE_STACK: u8 = 0x21;
 
 /// Where the program goes, and who has to be there.
-pub struct Load<'a> {
+pub struct Load {
     /// The number of the chip, as Get ID says it.
-    pub chip: u16,
+    pub chip: u32,
     /// First address of its RAM that a program may have, and how many bytes from there on.
     pub ram: (u32, u32),
     /// Where the program lies. It begins with its vectors.
     pub base: u32,
-    pub program: &'a [u8],
+    pub program: Vec<u8>,
 }
 
 fn failed(what: impl Into<String>, help: &str) -> Diag {
@@ -169,13 +169,13 @@ impl<P: Read + Write> Loader<'_, P> {
     }
 
     /// 3.3
-    fn chip(&mut self) -> Result<u16, Diag> {
+    fn chip(&mut self) -> Result<u32, Diag> {
         let during = "the question which chip it is";
         self.command(GET_ID, during)?;
         let count = self.bytes(1, during)?[0];
         let all = self.bytes(usize::from(count) + 1, during)?;
         self.agrees(during)?;
-        Ok(all.iter().fold(0, |id, b| id << 8 | u16::from(*b)))
+        Ok(all.iter().fold(0, |id, b| id << 8 | u32::from(*b)))
     }
 
     /// 3.6
@@ -213,7 +213,7 @@ fn silent(during: &str) -> Diag {
     )
 }
 
-impl Load<'_> {
+impl Load {
     fn fits(&self) -> Result<(), Diag> {
         let (from, room) = self.ram;
         let inside =
@@ -241,7 +241,7 @@ impl Load<'_> {
                 "nothing has been written: take the part that is on the board, or the board that the source means",
             ));
         }
-        let mut all = self.program.to_vec();
+        let mut all = self.program.clone();
         // 3.6: a piece has a multiple of 4 bytes.
         all.resize(all.len().next_multiple_of(4), 0);
         let pieces = || all.chunks(PIECE).enumerate().map(|(i, piece)| (self.base + (i * PIECE) as u32, piece));
@@ -266,40 +266,41 @@ impl Load<'_> {
     }
 }
 
-/// Builds the program of the project in `dir` and hands it to the board on this port.
-pub fn by_cable(dir: &Path, port: &str, say: &mut dyn FnMut(&str)) -> Result<(), Diags> {
+/// Builds the program of the project in `dir`.
+pub fn built(dir: &Path, say: &mut dyn FnMut(&str)) -> Result<Load, Diags> {
     let ctx = &mut Context { dir: dir.into(), progress: say, cancel: Default::default() };
     let s = match sound(ctx)? {
         Ok(s) => s,
         Err(outcome) => return Err(outcome.diags),
     };
-    let all = nihilo_native::build_firmware(&s.project, &s.design)?;
-    let found = all.iter().find_map(|f| {
+    let found = nihilo_native::build_firmware(&s.project, &s.design)?.into_iter().find_map(|f| {
         let Some(BehaviorKind::Mcu(mcu)) = s.design.def(f.chip).behavior.as_ref().map(|b| &b.kind) else { return None };
-        Some((mcu, mcu.rom_loader?, f.loaded.as_ref()?))
+        let (there, (base, program)) = (mcu.rom_loader?, f.loaded?);
+        let ram = (there.from, (mcu.ram_base + mcu.ram_bytes).saturating_sub(there.from));
+        Some(Load { chip: there.chip, ram, base, program })
     });
-    let Some((mcu, there, (base, program))) = found else {
+    found.ok_or_else(|| {
         let help = "nihilo.toml needs `memory = \"ram\"`, and the package of the chip a `rom-loader`; `nihilo firmware` says how other programs get into their chip";
-        return Err(failed("no program of this device goes into a RAM through a serial port", help).into());
-    };
-    let mut line = SerialPort::open(Path::new(port), |mut s: serial2::Settings| {
+        failed("no program of this device goes into a RAM through a serial port", help).into()
+    })
+}
+
+/// Hands it to the board on this port.
+pub fn by_cable(dir: &Path, port: &str, say: &mut dyn FnMut(&str)) -> Result<(), Diags> {
+    let load = built(dir, say)?;
+    let mut line = SerialPort::open(Path::new(port), |mut s: Settings| {
         s.set_raw();
         s.set_baud_rate(BAUD)?;
-        s.set_char_size(CharSize::Bits8);
         s.set_parity(Parity::Even);
-        s.set_stop_bits(StopBits::One);
-        s.set_flow_control(FlowControl::None);
         Ok(s)
     })
     .and_then(|mut p| p.set_read_timeout(Duration::from_millis(20)).and_then(|()| p.set_write_timeout(ANSWERS)).map(|()| p))
     .map_err(|e| cable::shut(port, &e))?;
-    say(&format!("BOOT0 is high and BOOT1 low? Then press the reset of the board on {port} now"));
-    let room = (there.from, (mcu.ram_base + mcu.ram_bytes).saturating_sub(there.from));
-    let load = Load { chip: there.chip as u16, ram: room, base: *base, program };
+    say(&format!("is BOOT0 high and BOOT1 low? Then press the reset of the board on {port} now"));
     let version = load.runs(&mut line, WAITS, &|| false)?;
+    let bytes = load.program.len();
     say(&format!(
-        "{} bytes are in the RAM of the board and run, by its boot loader of version {}.{}; the flash is as it was",
-        program.len(),
+        "{bytes} bytes are in the RAM of the board and run, by its boot loader of version {}.{}; its flash is as it was",
         version >> 4,
         version & 15
     ));

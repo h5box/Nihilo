@@ -1,9 +1,10 @@
 //! A program goes into the RAM of an STM32F103 through the boot loader of the chip. That one is played by what stands below, written after AN3155 Rev 22 and AN2606 Rev 71 alone: the program of
 //! ST has been neither read nor run.
 
-use nihilo::dev::load::Load;
+use nihilo::dev::load::{Load, built};
 use std::collections::VecDeque;
 use std::io::{Error, ErrorKind, Read, Write};
+use std::path::Path;
 use std::time::Duration;
 
 const RAM: u32 = 0x2000_0000;
@@ -153,7 +154,11 @@ fn program() -> Vec<u8> {
 }
 
 fn loads(chip: &mut Chip, program: &[u8]) -> Result<u8, nihilo_ir::Diag> {
-    Load { chip: 0x410, ram: (PROGRAM, (20 << 10) - 0x200), base: PROGRAM, program }.runs(chip, Duration::from_secs(2), &|| false)
+    Load { chip: 0x410, ram: (PROGRAM, (20 << 10) - 0x200), base: PROGRAM, program: program.to_vec() }.runs(
+        chip,
+        Duration::from_secs(2),
+        &|| false,
+    )
 }
 
 #[test]
@@ -191,8 +196,25 @@ fn what_keeps_it_out() {
     let large = refused(Chip::new(), &[0; (20 << 10) - 0x200 + 1], "are no program for the RAM");
     assert!(large.commands.is_empty());
     // A program for the flash
-    let elsewhere = Load { chip: 0x410, ram: (PROGRAM, 1 << 10), base: 0x0800_0000, program: &whole };
+    let elsewhere = Load { chip: 0x410, ram: (PROGRAM, 1 << 10), base: 0x0800_0000, program: whole };
     let mut chip = Chip::new();
     assert!(elsewhere.runs(&mut chip, Duration::ZERO, &|| false).is_err_and(|d| d.message.contains("0x08000000")));
     assert!(chip.commands.is_empty() && chip.came.is_empty());
+}
+
+/// What `nihilo dev --load` hands over of the example: it begins with a stack at the end of the RAM and an address inside itself, and lies where the boot loader lets it.
+#[test]
+fn the_example_goes_the_same_way() {
+    let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth");
+    let load = built(&examples.join("stm32f103-live"), &mut |_| ()).unwrap();
+    assert_eq!((load.chip, load.ram, load.base), (0x410, (PROGRAM, (20 << 10) - 0x200), PROGRAM));
+    let word = |at: usize| u32::from_le_bytes(load.program[at..at + 4].try_into().unwrap());
+    assert_eq!(word(0), RAM + (20 << 10));
+    assert!(word(4) % 2 == 1 && (PROGRAM..PROGRAM + load.program.len() as u32).contains(&word(4)), "{:#x}", word(4));
+    let mut chip = Chip::new();
+    load.runs(&mut chip, Duration::from_secs(2), &|| false).unwrap();
+    assert!(chip.started == Some(PROGRAM) && chip.ram[0x200..].starts_with(&load.program));
+    // One for the flash, and one that comes as a file on a drive
+    let other = built(&examples.join("rp2040-live"), &mut |_| ()).err().unwrap();
+    assert!(other.0.iter().any(|d| d.code == "T022" && d.message.contains("goes into a RAM through a serial port")), "{other:?}");
 }
