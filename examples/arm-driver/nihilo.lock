@@ -146,7 +146,7 @@ sha256 = "4c86fcb2d961a992da8e1482e4017410062dd9ca3a866abe0f00bc51991a01dc"
 
 [packages."world/usb-host"]
 version = "1.0.0"
-sha256 = "d8c4762c5ac00fa71312d0d557f70bc38549345f074c4e71aff180ee3ae7c7b3"
+sha256 = "6cd9c620c4c11b01f393bd418638f9fbe4dd6946dbe8596c96f1eab6baae556a"
 
 [pins]
 "mcu.bus" = ["IO21", "IO20"]
