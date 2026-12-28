@@ -29,7 +29,7 @@ all,input_pull,-,-,-,-,-
 all,input_current,-,0.01uA,10uA,pin=VIA,4
 all,input_current,-,0.01uA,10uA,pin=VIB,4
 all,theta_jb,-,-,-,-,-
-all,theta_jc_bottom,-,?,-,-,19
+all,theta_jc_bottom,-,46C/W,-,-,19
 all,junction_most,-,-,-,-,-
 all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
@@ -38,10 +38,10 @@ all,counts_from,-,VDD2,-,pin=VIA,21
 all,counts_from,-,VDD1,-,pin=VIB,21
 all,counts_from,-,VDD1,-,pin=VOA,21
 all,counts_from,-,VDD2,-,pin=VOB,21
-all,input_high,?,-,-,pin=VIA vcc=2.7V..5.5V,4
-all,input_high,?,-,-,pin=VIB vcc=2.7V..5.5V,4
-all,input_low,-,-,?,pin=VIA vcc=2.7V..5.5V,4
-all,input_low,-,-,?,pin=VIB vcc=2.7V..5.5V,4
+all,input_high,0.7xVCC,-,-,pin=VIA vcc=2.7V..5.5V,4
+all,input_high,0.7xVCC,-,-,pin=VIB vcc=2.7V..5.5V,4
+all,input_low,-,-,0.3xVCC,pin=VIA vcc=2.7V..5.5V,4
+all,input_low,-,-,0.3xVCC,pin=VIB vcc=2.7V..5.5V,4
 ADUM1201BRZ-RL7,data_rate,10Mbit/s,-,-,-,5
 ADUM1201BRZ-RL7,delay,20ns,-,50ns,vcc=4.5V..5.5V,5
 ADUM1201BRZ-RL7,distortion,-,-,3ns,-,5

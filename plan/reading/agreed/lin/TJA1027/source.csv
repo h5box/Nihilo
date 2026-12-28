@@ -1,0 +1,16 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,NXP Semiconductors,-,-,-,-,2
+all,title,ISO 17987/LIN 2.x/SAE J2602 transceiver,-,-,-,-,1
+all,document,?,-,-,-,-,21
+all,revision,3,-,-,-,-,1
+all,date,18 December 2018,-,-,-,-,1
+all,address,https://static.chipdip.ru/lib/784/DOC050784748.pdf,-,-,-,-,-
+all,sha256,b3de31b65ae20e8aa1867b64c7f5dc818ca1370173f6dd9b6eeb0d5663eb3c17,-,-,-,-,-
+all,pages,25,-,-,-,-,-
+all,number,TJA1027T/20,SO8,-,-,-,2
+all,title_b,"plastic, small outline package; 8 leads; 1.27 mm pitch; 4.9 mm x 3.9 mm x 1.75 mm body",-,-,-,-,B1
+all,document_b,SOT96-1,-,-,-,-,B1
+all,date_b,7 December 2018,-,-,-,-,B1
+all,address_b,https://www.nxp.com/docs/en/package-information/SOT96-1.pdf,-,-,-,-,-
+all,sha256_b,137ab840f6782c7bf88df67a6c00f17c97e7f454cfbf546922e485400877627a,-,-,-,-,-
+all,pages_b,5,-,-,-,-,-

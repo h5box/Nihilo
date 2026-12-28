@@ -21,5 +21,5 @@ all,max,ENB/DIAGB,-,1mA,12
 all,watts,,-,-,-
 all,theta-ja,,-,-,-
 all,junction,,-40C,150C,11
-all,ambient,,?,?,11
+all,ambient,,-40C,150C,11
 all,esd-hbm,,-,2kV,10

@@ -8,7 +8,7 @@ all,absolute,SR,-0.3V,1.0V,6
 all,absolute,IS,-20V,40V,6
 all,over-supply,IS,-,0.3V,6
 all,absolute,VS,-0.3V,40V,6
-all,operating,VS,?,?,7
+all,operating,VS,8V,18V,7
 all,watts,,-,-,-
 all,theta-ja,,-,20C/W,8
 all,junction,,-40C,150C,7

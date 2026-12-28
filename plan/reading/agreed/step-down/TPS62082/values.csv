@@ -25,7 +25,7 @@ all,power_gm,-,-,-,-,-
 all,overload,-,limit,-,-,10
 all,hiccup_wait,-,-,-,-,-
 all,good_rise,-,95%,-,-,9
-all,good_fall,?,90%,?,-,9
+all,good_fall,85%,90%,95%,-,9
 all,inductor,-,1.0uH,-,vout=1.2V,12
 all,input_capacitor,-,10uF,-,-,12
 all,output_capacitor,-,22uF,-,vout=1.2V,12

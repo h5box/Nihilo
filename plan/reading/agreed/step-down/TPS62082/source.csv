@@ -8,10 +8,10 @@ all,address,https://www.ti.com/lit/ds/symlink/tps62082.pdf,-,-,-,-,-
 all,sha256,671ecba81478eaaeb794e35aa3264dc8084125923dc68e9a31f9c1beb0659e8c,-,-,-,-,-
 all,pages,30,-,-,-,-,-
 all,number,TPS62082DSGR,WSON-8,-40C..125C,reel 3000,-,22
-all,number,TPS62080DSGR,WSON-8,-40C..125C,reel 3000,?,22
-all,number,TPS62080ADSGR,WSON-8,-40C..125C,reel 3000,?,22
-all,number,TPS62080ADSGT,WSON-8,-40C..125C,reel 250,?,22
-all,number,TPS62080DSGT,WSON-8,-40C..125C,reel 250,?,22
+all,number,TPS62080DSGR,WSON-8,-40C..125C,reel 3000,output_voltage=adjustable,22
+all,number,TPS62080ADSGR,WSON-8,-40C..125C,reel 3000,output_voltage=adjustable discharge_ohms=40ohm,22
+all,number,TPS62080ADSGT,WSON-8,-40C..125C,reel 250,output_voltage=adjustable discharge_ohms=40ohm,22
+all,number,TPS62080DSGT,WSON-8,-40C..125C,reel 250,output_voltage=adjustable,22
 all,number,TPS62081DSGR,WSON-8,-40C..125C,reel 3000,output_voltage=1.8V,22
 all,number,TPS62081DSGT,WSON-8,-40C..125C,reel 250,output_voltage=1.8V,22
 all,number,TPS62082DSGT,WSON-8,-40C..125C,reel 250,-,22

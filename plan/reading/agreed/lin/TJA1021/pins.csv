@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,RXD,open-drain
+all,2,SLP_N,input
+all,3,WAKE_N,input
+all,4,TXD,input
+all,5,GND,ground
+all,6,LIN,open-drain
+all,7,VBAT,power-in
+all,8,INH,output

@@ -1,0 +1,23 @@
+# MDD, revision 2024A2
+part,what,pin,low,high,page
+MB10S-50MIL,volts,,,1000V,1
+MB10S-50MIL,amps,,,1.0A,1
+MB10S-50MIL,theta-ja,,,85C/W,1
+MB10S-50MIL,junction,,-55C,150C,1
+MB10S-50MIL,ambient,,,,-
+MB10S-50MIL,peak-amps,,,35A,1
+MB10S-50MIL,watts,,,,-
+MB4S,volts,,,400V,1
+MB4S,amps,,,1.0A,1
+MB4S,theta-ja,,,85C/W,1
+MB4S,junction,,-55C,150C,1
+MB4S,ambient,,,,-
+MB4S,peak-amps,,,35A,1
+MB4S,watts,,,,-
+MB6S,volts,,,600V,1
+MB6S,amps,,,1.0A,1
+MB6S,theta-ja,,,85C/W,1
+MB6S,junction,,-55C,150C,1
+MB6S,ambient,,,,-
+MB6S,peak-amps,,,35A,1
+MB6S,watts,,,,-

@@ -1,0 +1,17 @@
+# Texas Instruments, SLVSBZ2A, revision A, NOVEMBER 2014
+part,what,pin,low,high,page
+Tps54360Q1,absolute,BOOT,,,-
+Tps54360Q1,over-supply,BOOT,,8V,4
+Tps54360Q1,absolute,VIN,-0.3V,65V,4
+Tps54360Q1,operating,VIN,4.5V,60V,4
+Tps54360Q1,absolute,EN,-0.3V,8.4V,4
+Tps54360Q1,absolute,RT_CLK,-0.3V,3.6V,4
+Tps54360Q1,absolute,FB,-0.3V,3V,4
+Tps54360Q1,absolute,COMP,-0.3V,3V,4
+Tps54360Q1,absolute,SW,,65V,4
+Tps54360Q1,amps,,,3.5A,1
+Tps54360Q1,theta-ja,,,42C/W,4
+Tps54360Q1,junction,,-40C,150C,4
+Tps54360Q1,ambient,,-40C,125C,39
+Tps54360Q1,esd-hbm,,,2000V,4
+Tps54360Q1,watts,,,,-

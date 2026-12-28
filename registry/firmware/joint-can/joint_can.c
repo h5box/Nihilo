@@ -78,7 +78,7 @@ void joint_can_put_command(joint_can_frame *f, uint8_t node, const joint_can_com
 }
 
 bool joint_can_get_command(const joint_can_frame *f, joint_can_command *c) {
-    if (f->length != 16 || f->data[1] != JOINT_CAN_VERSION || (f->data[0] & 15) > JOINT_CAN_MOVE) {
+    if (f->length != 16 || f->data[1] != JOINT_CAN_VERSION || (f->data[0] & 15) > JOINT_CAN_HELD) {
         return false;
     }
     *c = (joint_can_command){
@@ -91,6 +91,18 @@ bool joint_can_get_command(const joint_can_frame *f, joint_can_command *c) {
         .kp = (float)get16(f->data + 12) * 0.1f,
         .kd = (float)get16(f->data + 14) * 0.01f,
     };
+    return true;
+}
+
+void joint_can_put_beat(joint_can_frame *f, uint8_t counter) {
+    *f = (joint_can_frame){.id = JOINT_CAN_BEAT, .length = 2, .data = {counter & 15, JOINT_CAN_VERSION}};
+}
+
+bool joint_can_get_beat(const joint_can_frame *f, uint8_t *counter) {
+    if (f->id != JOINT_CAN_BEAT || f->length != 2 || f->data[1] != JOINT_CAN_VERSION) {
+        return false;
+    }
+    *counter = f->data[0] & 15;
     return true;
 }
 

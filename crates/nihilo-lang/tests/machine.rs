@@ -141,6 +141,104 @@ fn a_whole_machine() {
     assert_eq!(serde_json::from_str::<Machine>(&text).unwrap(), m);
 }
 
+/// The hub of a machine that is told its joints in lines. Its terminal hears, for its model has a `.console`.
+fn told(name: &str) -> (Dir, String) {
+    let dir = project(name);
+    let hub = dir.0.join("hub");
+    let part = "part Talk { class harness; pin 1 A passive; pin 2 B passive; behavior \"talk.c\" { symbol talk } }\n";
+    std::fs::write(hub.join("packages/a/parts/package.nhl"), PARTS.replacen("part Bench", &format!("{part}part Bench"), 1)).unwrap();
+    std::fs::write(hub.join("packages/a/parts/talk.c"), "#include \"nihilo_model.h\"\nconst nh_model talk = {.console = 0};\n").unwrap();
+    let main = HUB.replace("harness { ", "harness { pc: Talk\npc.A -- V\npc.B -- GND\n");
+    std::fs::write(hub.join("hw/main.nhl"), main).unwrap();
+    let second = "link hand { box 20mm x 20mm x 20mm; material aluminium }\n\
+                  joint grip from arm to hand { slide z; at 0mm 0mm 200mm; range 0mm..50mm }\n";
+    let arm = ARM.replace("hub: Hub\n", &format!("{second}hub: Hub\ncommands hub/pc \"go {{turn}} {{grip}}!\\n\"\n"));
+    (dir, arm)
+}
+
+/// Whoever writes `go` has the line sent that the board hears, and whoever sends that line has ordered the joints: a machine of boards and one of a
+/// few numbers for each joint get the same.
+#[test]
+fn joints_that_are_told_where_to_go() {
+    let (dir, arm) = told("go");
+    let after = "scenario a for 3s {\npose grip 10mm\nat 1s go turn 80deg\nat 2s go grip 20mm turn -45.5deg\n}\n\
+        scenario b for 3s {\npose grip 10mm\nat 1s send hub/pc \"go 80 10!\\n\"\nat 2s send hub/pc \"go -45.5 20!\\n\"\nat 2.5s send hub/pc \"stop\\n\"\n}\n";
+    let m = machine(&dir.0, &whole(&arm, after));
+    let said = |sc: &MachineScenario| -> Vec<(f64, String)> {
+        let of = |s: &MachineStep| match &s.action {
+            MachineAction::Unit { action: Action::Send { bytes, .. }, .. } => Some((s.at, String::from_utf8(bytes.clone()).unwrap())),
+            _ => None,
+        };
+        sc.steps.iter().filter_map(of).collect()
+    };
+    let went = |sc: &MachineScenario| -> Vec<(f64, [f64; 2])> {
+        let mut at = [0.0, 10.0];
+        let mut all = Vec::new();
+        for s in &sc.steps {
+            let MachineAction::Go { to } = &s.action else { continue };
+            to.iter().for_each(|&(j, x)| at[j] = if j == 0 { x.to_degrees() } else { x * 1e3 });
+            all.push((s.at, at.map(|x| (x * 1e9).round() / 1e9)));
+        }
+        all
+    };
+    let [a, b] = &m.scenarios[..] else { panic!("{:?}", m.scenarios) };
+    assert_eq!(said(a), [(1.0, "go 80 10!\n".to_string()), (2.0, "go -45.5 20!\n".to_string())]);
+    assert_eq!(went(a), [(1.0, [80.0, 10.0]), (2.0, [-45.5, 20.0])]);
+    assert_eq!(went(b), went(a));
+    assert_eq!((said(b).len(), said(b)[2].1.as_str()), (3, "stop\n"));
+
+    // A machine that runs has a board that hears of all joints at once.
+    let live = nihilo_lang::machine_action("go turn 10deg grip 5mm", &m).unwrap();
+    assert!(matches!(&live, MachineAction::Unit { unit: 0, action: Action::Send { bytes, .. } } if bytes == b"go 10 5!\n"), "{live:?}");
+    assert_eq!(nihilo_lang::machine_action("go turn 10deg", &m).unwrap_err().code, "E022");
+
+    // Without a drive in the source nobody has to hear it, and letting go of everything needs no button.
+    let bare = "link base { box 100mm x 100mm x 50mm; material steel }\nlink arm { box 20mm x 20mm x 200mm; material aluminium }\n\
+        joint turn from base to arm { hinge y; at 0mm 0mm 50mm; range -90deg..90deg }\n";
+    let m = machine(
+        &dir.0,
+        &format!(
+            "machine Arm {{\n{bare}}}\nscenario a for 1s {{ at 1ms go turn 9deg\nat 500ms stop }}\nscenario b for 1s {{ follow \"gait.csv\" }}\n"
+        ),
+    );
+    assert!(matches!(
+        &m.scenarios[0].steps[..],
+        [MachineStep { action: MachineAction::Go { .. }, .. }, MachineStep { at: 0.5, action: MachineAction::LetGo }]
+    ));
+    assert_eq!(m.scenarios[1].steps[0].action, MachineAction::Follow { file: "gait.csv".into() });
+}
+
+#[test]
+fn orders_that_nobody_can_follow() {
+    let (dir, arm) = told("no-go");
+    let line = "commands hub/pc \"go {turn} {grip}!\\n\"";
+    let table = [
+        ("commands hub/key \"go {turn}\"", "E021 expected a terminal from a `harness` block, found `key`"),
+        ("commands hub/pc \"go {elbow}\"", "E040 there is no joint `elbow` that moves; it has turn, grip"),
+        ("commands hub/pc \"go {turn} {turn}\"", "E041 `turn` is there twice"),
+        ("commands hub/pc \"go {turn}{grip}\"", "E021 expected a line with the places of joints in it"),
+        ("commands hub/pc \"go\"", "E021 expected a line with the places of joints in it"),
+        ("commands hub/pc \"go {turn\"", "E021 expected a line with the places of joints in it"),
+    ];
+    compare(&table.map(|(new, says)| (new.to_string(), error(&dir.0, &whole(&arm.replace(line, new), "")), says)));
+    let story = |arm: &str, text: &str| error(&dir.0, &whole(arm, &format!("scenario s for 1s {{\n{text}\n}}\n")));
+    let table = [
+        (&arm, "go turn 91deg", "E070 turn goes from -90deg..90deg"),
+        (&arm, "go turn 9mm", "E021"),
+        (&arm, "go turn 9deg turn 8deg", "E041 `turn` is there twice"),
+        (&arm, "go", "E021 `go` needs a joint"),
+        (&arm, "go elbow 9deg", "E040 there is no joint `elbow`"),
+        (&arm, "follow \"gait.csv\"", "E070 no board follows a file, and one moves turn; order its places by `go`"),
+    ];
+    compare(&table.map(|(arm, text, says)| (text.to_string(), story(arm, text), says)));
+    let deaf = arm.replace(&format!("{line}\n"), "");
+    assert!(story(&deaf, "go turn 9deg").starts_with("E070 no board hears where turn has to go; say in the machine how one is told"));
+    let half = arm.replace(line, "commands hub/pc \"go {grip}\"");
+    assert!(story(&half, "go turn 9deg").starts_with("E070 no board hears where turn has to go"));
+    let stopless = &arm[..arm.find("stop off").unwrap()];
+    assert!(story(stopless, "stop").starts_with("E070 the machine has no `stop`, and a board moves turn"));
+}
+
 /// The same thing said in another way is the same machine.
 /// A memory in a unit is filled with a file of the machine.
 #[test]
@@ -503,7 +601,7 @@ fn a_machine_in_a_machine_is_the_same_as_written_out() {
             j.drive.iter_mut().for_each(|d| d.unit = unit(d.unit));
         }
         for c in &mut m.cables {
-            (c.from.0, c.to.0) = (unit(c.from.0), unit(c.to.0));
+            (c.from.unit, c.to.unit) = (unit(c.from.unit), unit(c.to.unit));
             c.over.iter_mut().for_each(|j| *j = joint(*j));
         }
         for s in &mut m.stops {

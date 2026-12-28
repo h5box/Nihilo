@@ -1,0 +1,50 @@
+part,item,least,typical,most,condition,page
+all,lines,-,2x,-,-,1
+all,direction,-,auto,-,-,1
+all,drives,-,weak,-,-,22
+all,pull_ohms,-,-,-,-,-
+all,hold_ohms,-,4kohm,-,-,22
+all,pass_ohms,-,-,-,-,-
+all,output_low,-,0.3V,-,pin=A1 vcc=1.2V isink=20uA,6
+all,output_low,-,0.3V,-,pin=A2 vcc=1.2V isink=20uA,6
+all,output_low,-,-,0.4V,pin=A1 vcc=1.4V..3.6V isink=20uA,7
+all,output_low,-,-,0.4V,pin=A2 vcc=1.4V..3.6V isink=20uA,7
+all,output_low,-,-,0.4V,pin=B1 vcc=1.65V..5.5V isink=20uA,7
+all,output_low,-,-,0.4V,pin=B2 vcc=1.65V..5.5V isink=20uA,7
+all,output_high,-,1.1V,-,pin=A1 vcc=1.2V isource=20uA,6
+all,output_high,-,1.1V,-,pin=A2 vcc=1.2V isource=20uA,6
+all,supply_order,-,a-below-b,-,-,1
+all,data_rate,100Mbit/s,-,-,drive=push-pull,18
+all,delay,0.8ns,-,4ns,-,18
+all,supply_current_a,-,-,3uA,-,7
+all,supply_current_b,-,-,5uA,-,7
+all,input_capacitance,-,5pF,6pF,-,7
+all,input_high,0.65xVCC,-,-,pin=A1 vcc=1.2V..3.6V,5
+all,input_high,0.65xVCC,-,-,pin=A2 vcc=1.2V..3.6V,5
+all,input_high,0.65xVCC,-,-,pin=B1 vcc=1.65V..5.5V,5
+all,input_high,0.65xVCC,-,-,pin=B2 vcc=1.65V..5.5V,5
+all,input_high,0.65xVCC,-,-,pin=OE vcc=1.2V..3.6V,5
+all,input_low,-,-,0.35xVCC,pin=A1 vcc=1.2V..3.6V,5
+all,input_low,-,-,0.35xVCC,pin=A2 vcc=1.2V..3.6V,5
+all,input_low,-,-,0.35xVCC,pin=B1 vcc=1.65V..5.5V,5
+all,input_low,-,-,0.35xVCC,pin=B2 vcc=1.65V..5.5V,5
+all,input_low,-,-,0.35xVCC,pin=OE vcc=1.2V..3.6V,5
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,-,2uA,pin=OE,7
+all,input_current,-,-,2uA,pin=A1,7
+all,input_current,-,-,2uA,pin=A2,7
+all,input_current,-,-,2uA,pin=B1,7
+all,input_current,-,-,2uA,pin=B2,7
+all,theta_jb,-,77.8C/W,-,-,5
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VCCA,-,pin=A1,4
+all,counts_from,-,VCCA,-,pin=A2,4
+all,counts_from,-,VCCB,-,pin=B1,4
+all,counts_from,-,VCCB,-,pin=B2,4

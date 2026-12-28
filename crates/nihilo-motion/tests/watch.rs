@@ -3,7 +3,7 @@
 mod common;
 
 use common::run;
-use nihilo_motion::reduced::Reduced;
+use nihilo_motion::servo::Servo;
 use nihilo_motion::watch::*;
 use nihilo_motion::watched::Watched;
 use nihilo_motion::*;
@@ -45,7 +45,7 @@ fn drive() -> Watched {
 
 fn numbers(sort: Sort) -> Numbers {
     let within = Within { torque: 5.0, speed: 100.0, volts: [23.0, 25.0] };
-    Numbers { about: "a joint of this test".into(), ratio: 10.0, sort, within, apart: Some(0.01) }
+    Numbers { about: "a joint of this test".into(), ratio: 10.0, sort, within, apart: Some(0.01), alone: None, stand_in: None }
 }
 
 fn joint(name: &str, link: usize, board: Option<usize>) -> Member {
@@ -264,26 +264,73 @@ fn a_page_gets_one_row() {
     }
 }
 
-/// A servo hears a place alone: its spring is bent by what it holds, and it takes what its duty lets through.
+const SERVO: &str = include_str!("../../../examples/arm6/hub/servo.json");
+
+/// The servo of the arm behind a gear of `k`, at an arm of `kg`, whose centre is `ARM` from the axis.
+fn with_a_servo(k: f64, kg: f64) -> (Show, Servo) {
+    let mut show = show();
+    show.bodies.links.truncate(2);
+    show.joints.truncate(1);
+    show.bodies.links[1].mass.kg = kg;
+    let axis = show.bodies.links[1].joint.axis_mut().unwrap();
+    axis.motor = Some(Motor { ratio: k, rotor: 0.023423, efficiency: 1.0, efficiency_back: 1.0, ..Motor::default() });
+    let j = &mut show.joints[0];
+    j.numbers = Numbers::read("servo.json", SERVO).unwrap().behind(k);
+    (j.board, j.volts, j.every, j.late, j.limits) = (None, 12.0, 20, 0.0005, [1.0 / k, 5.0 / k, 100.0 / k]);
+    let Sort::Servo(servo) = j.numbers.sort else { panic!("a servo") };
+    (show, servo)
+}
+
+/// A servo hears a place alone. What it gives lies as far from the load as its gears rub, no further, and its winding takes that current.
 #[test]
 fn a_servo_gives_way_to_its_load() {
-    let mut show = show();
-    let joint = Reduced { kp: 200.0, kd: 8.0, open: true, ..Reduced::default() };
-    let volts = 24.0;
-    show.joints.truncate(1);
-    show.joints[0].numbers = numbers(Sort::Servo(nihilo_motion::watch::Servo { joint, volts, copper: 0.05, idle: 2.0 }));
-    show.joints[0].board = None;
-    let plan = Plan { seconds: 3.0, stops: vec![(2.0, true)], ..Plan::default() };
+    let (show, servo) = with_a_servo(1.0, 0.3);
+    let plan = Plan { seconds: 4.0, stops: vec![(3.0, true)], ..Plan::default() };
     let seen = watch(&show, &plan, ALL);
     let c = &seen.joints[0];
-    let mut sinks = 0.0f64;
-    for _ in 0..100 {
-        sinks = KG * G * ARM * sinks.cos() / 200.0;
+    let load = 0.3 * G * ARM * c.angle[290].cos();
+    let amps = |share: f64| share * share * 12.0 / servo.ohms;
+    let motor = servo.kt * ((c.amps[290] - servo.idle) * servo.ohms / 12.0).sqrt() * 12.0 / servo.ohms;
+    let rubs =
+        servo.friction + load * (servo.by_load + servo.still_by_load) + servo.gear * motor.powf(1.5) + servo.still_by_load2 * load * load;
+    assert!(motor > 0.05 && motor < load && load - motor <= rubs, "{motor} against {load}, {rubs}");
+    // The spring is bent by what the motor gives: its share of the supply for each radian.
+    let bent = motor * servo.ohms / (servo.kt * 12.0) / servo.gain;
+    near("sinks by", c.angle[290], bent, 2.0 * std::f64::consts::PI / servo.steps);
+    near("amperes", c.amps[290], servo.idle + amps(servo.gain * bent), 1e-9);
+    near("carries", c.torque[290], -load, 1e-3);
+    // Without its supply its gears let the arm down, slower than it would fall.
+    let angle = c.angle[330] - c.angle[299];
+    let falls = 0.5 * load / (0.3 * ARM * ARM + 0.023423 + 1e-3) * (0.31f64).powi(2);
+    assert!(c.amps[330] == 0.0 && angle > 0.05 && angle < 0.9 * falls, "{angle} {falls}");
+    // A tenth of that weight does not turn them at all.
+    let light = watch(&with_a_servo(1.0, 0.03).0, &plan, ALL);
+    assert_eq!(light.joints[0].speed[399], 0.0);
+}
+
+/// Behind a gear of 4 everything is four times as slow and as strong: an arm with sixteen times the inertia goes a fourth as far. By a power of
+/// two, so that rounding is the same and both look at the same steps of the encoder.
+#[test]
+fn a_servo_behind_a_gear_is_the_same_servo() {
+    let way = |k: f64| {
+        let (mut show, _) = with_a_servo(k, 0.0);
+        show.bodies.gravity = [0.0; 3];
+        show.bodies.links[1].mass = Mass {
+            kg: 1.0,
+            centre: [0.0; 3],
+            inertia: [0.02 * k * k; 3].into_iter().chain([0.0; 3]).collect::<Vec<_>>().try_into().unwrap(),
+        };
+        let plan = Plan { seconds: 2.0, goals: vec![(0.1, vec![Some(0.8 / k)])], ..Plan::default() };
+        let c = watch(&show, &plan, ALL).joints.remove(0);
+        (c.angle, c.torque, c.amps)
+    };
+    let (one, two) = (way(1.0), way(4.0));
+    assert!((one.0[199] - 0.8).abs() < 0.01 && one.1.iter().any(|x| x.abs() > 0.1), "{}", one.0[199]);
+    for i in 0..one.0.len() {
+        near("angle", 4.0 * two.0[i], one.0[i], 1e-6);
+        near("torque", 0.25 * two.1[i], one.1[i], 1e-3);
+        near("amperes", two.2[i], one.2[i], 1e-3);
     }
-    near("sinks by", c.angle[190], sinks, 1e-5);
-    let torque = 200.0 * sinks;
-    near("amperes", c.amps[190], (0.05 * torque * torque + 2.0) / volts, 1e-4);
-    assert!(c.torque[250] == 0.0 && c.speed[215] > 1.0, "without its supply it falls freely");
 }
 
 /// A drive that its cable starves gives up, and that is told as a state and not as a number.
@@ -311,13 +358,12 @@ fn a_file_of_numbers_says_what_is_wrong_with_it() {
         assert!(d.code == "B011" && d.message.contains("kind.json"), "{field}: {d:?}");
     };
     let drive = include_str!("../../../examples/joint24/watched.json");
-    let servo = include_str!("../../../examples/arm6/hub/watched.json");
     assert!(matches!(Numbers::read("a", drive).unwrap().sort, Sort::Drive(_)));
-    assert!(matches!(Numbers::read("a", servo).unwrap().sort, Sort::Servo(_)));
+    assert!(matches!(Numbers::read("a", SERVO).unwrap().sort, Sort::Servo(_)));
     for (field, value) in [("ratio", 0.0), ("numbers.most", 0.0), ("numbers.idle", -1.0), ("tried.speed", 0.0), ("more", 1.0)] {
         refused(drive, field, value.into());
     }
-    for (field, value) in [("servo.volts", 0.0), ("servo.copper", -1.0), ("ratio", 0.0), ("more", 1.0), ("tried.torque", 0.0)] {
-        refused(servo, field, value.into());
+    for (field, value) in [("numbers.kt", 0.0), ("numbers.idle", -1.0), ("ratio", 1.0), ("more", 1.0), ("tried.torque", 0.0)] {
+        refused(SERVO, field, value.into());
     }
 }

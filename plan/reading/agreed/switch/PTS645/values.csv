@@ -3,6 +3,8 @@ all,kind,-,button,-,-,1
 all,poles,-,1x,-,-,1
 all,positions,-,2x,-,-,1
 all,momentary,-,yes,-,-,1
+all,joined,-,1-2/3-4,-,-,3
+all,closes,-,1-3,-,-,3
 all,force,-,160gf,-,-,8
 all,travel,-,-,-,-,-
 all,bounce,-,-,-,-,-

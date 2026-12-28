@@ -45,6 +45,17 @@ def middle(line, part, what):
     return 0.9 * number(line.most or line.least)
 
 
+def kept(ic, ib, start, bf, n, leak):
+    """The voltage inside while it is saturated, where the diode that takes gain away has its share of the base current."""
+    low, high = ic, 100 * ic
+    for _ in range(80):
+        ahead = (low + high) / 2
+        back = (ahead - ic) / (1 + 1 / REVERSE)
+        takes = ahead / bf + back / REVERSE + leak * (ahead / start) ** (1 / n)
+        low, high = (ahead, high) if takes < ib else (low, ahead)
+    return WARM * math.log(low / max((low - ic) / (1 + 1 / REVERSE), 1e-6 * ic))
+
+
 def fit(p, part, r1, r2):
     """What the element `npn` needs, and the diode that takes gain away at high currents."""
     table = gains(p)
@@ -99,6 +110,8 @@ def fit(p, part, r1, r2):
             continue
         forced = i / inside
         left = WARM * math.log((1 + (1 + forced) / REVERSE) / (1 - forced / bf))
+        if crowd and not typ:
+            left = kept(i, inside, start, bf, *crowd)
         series.append((max(0.0, ((typ or top) - left) / i), i))
     if not series:
         raise Missing("saturation with its ic and ib")
@@ -169,7 +182,9 @@ def channel(p, part, tag, at, joined):
     top = p.lines("collector_base")
     if top and (top[0].most or top[0].typical or top[0].least):
         volts = number(top[0].most or top[0].typical or top[0].least)
-        rows.append("diode breaks%d %s %s is 1e-20A bv %s" % (at, *way(base, inner), put("breaks", si(volts, "V", 4))))
+        # It lies across the junction of the collector, which conducts while it is saturated, and must not have a share of that.
+        small = "1e-20" if f["start"] > 1e-19 else plain(f["start"] / 100, 1)
+        rows.append("diode breaks%d %s %s is %s bv %s" % (at, *way(base, inner), put("little", small + "A") if small != "1e-20" else "1e-20A", put("breaks", si(volts, "V", 4))))
     part.model += rows
     return dict(kind=kind, at=at, names=names, p=p, r1=r1, r2=r2, **f)
 

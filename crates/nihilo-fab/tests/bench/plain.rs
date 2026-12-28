@@ -133,6 +133,7 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             mates: Vec::new(),
             fails: Vec::new(),
             tells_temperature: false,
+            lens: None,
             span: None,
         });
         d.parts.push(Part {

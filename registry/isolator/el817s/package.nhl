@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "Optocoupler, 200 to 400 % at 5 mA, 35 V, DIP-4-S1"
+
+use model/optocoupler
+
+// Written by tools/parts from the tables that were read from its datasheet: Everlight, DPC-0000046, revision 20,
+// 20.Jan.2025.
+part El817s {
+    class other
+    brief "EL817S1(C)(TU)-F, optocoupler, 200 to 400 % at 5 mA, 35 V, DIP-4-S1"
+    param light-reverse voltage 6V
+    param bears voltage 35V
+    param gain number 300
+    param dark current 1nA
+    param share-500ua number 0.335
+    param share-1ma number 0.53
+    param share-2ma number 0.745
+    param share-5ma number 1
+    param share-10ma number 1.15
+    param share-20ma number 1.21
+    param share-50ma number 0.91
+    param share-m40c number 1.02
+    param share-0c number 1.06
+    param share-50c number 0.89
+    param share-75c number 0.78
+    param share-100c number 0.66
+    param most-light current 60mA
+    param most-amps current 50mA
+    pin 1 A passive max 60mA required
+    pin 2 K passive required
+    pin 3 E passive required
+    pin 4 C passive max 50mA required
+    stimulus ratio 3 2..4 bench 2..4 "collector current of this very piece for each milliampere in its light, at 5 mA and 25 C"
+    assumes "It is as slow as its document says with 10 kohm at its collector."
+    assumes "How the ratio changes with the light and with the warmth was read off curves that show a typical piece; the model multiplies the two, though with little light the warmth takes more."
+    assumes "The light is looked at every 10 us: an edge comes over up to that much later. Left out: the few percent that the current grows with the voltage at the collector, what goes from one side to the other through the capacitance between them, and that the ratio falls over the years."
+    assumes "Held against figures of the EL357N that it was not made from (registry/model/optocoupler/test), the model has up to half too much current at 0.4 V, and needs twice as long as the figure with 100 kohm, two thirds with 1 kohm."
+    assumes "It was tested with 5000 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "The document has no typical ratio: the middle of its ends is an estimate."
+    assumes "The gain of its transistor by itself, 300, how it works backwards, its capacitance at the base and the 30 pF of its light are estimates; what comes over, how much voltage stays and how slow it is come from the document."
+    model {
+        resistor light A lamp ohms 960mohm
+        diode glows lamp K is 1.54e-13A n 1.831 cj 30pF
+        supply glow warm E volts 5V ohms 1ohm
+        load photo warm base amps 0A
+        resistor series C inner ohms 7.58ohm
+        npn pass inner base E is 1e-14A bf 300 br 0.15 cbe 75.9pF cbc 15.2pF
+    }
+    behavior "model/optocoupler/optocoupler.c" { symbol optocoupler_model }
+    rating { watts 200mW; volts 35V; ambient -55C..110C }
+    source {
+        maker "Everlight"; mpn "EL817S1(C)(TU)-F"; lcsc "C2912100"
+        cpl 0deg guessed
+        price 0.0463USD; price 0.0368USD from 100; price 0.032USD from 300
+        price 0.0261USD from 2000; price 0.0248USD from 4000; price 0.0238USD from 10000
+        as-of "2026-11-19"; datasheet "https://www.everlighteurope.com/custom/files/datasheets/DPC-0000046.pdf"
+    }
+    // Nothing of either side belongs between the rows of pads.
+    footprint "DIP-4-S1" {
+        dual 4 pitch 2.54mm span 9.38mm pad 1.68mm x 1.71mm rect
+        pin1 -6.03mm 1.27mm
+        keepout 7.2mm x 4.58mm
+    }
+    body 6.5mm x 4.58mm x 3.9mm color "#202020"
+}

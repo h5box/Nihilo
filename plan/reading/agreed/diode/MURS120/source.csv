@@ -1,0 +1,20 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"Power Rectifier, Ultra-Fast Recovery, 1 A, 50-600 V",-,-,-,-,1
+all,document,MURS120T3/D,-,-,-,-,1
+all,revision,21,-,-,-,-,1
+all,date,"September, 2025",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/murs120t3-d.pdf,-,-,-,-,-
+all,sha256,0495afec76d22cfcce072e67f0a9b38c9420cdb631ac68609928cfb2836058a7,-,-,-,-,-
+all,pages,8,-,-,-,-,-
+all,number,MURS120T3G,SMB,-,reel 2500,-,3
+all,number,MURS160T3G,SMB,-,reel 2500,volts=600V,3
+all,number,MURS105T3G,SMB,-,reel 2500,volts=50V,3
+all,number,MURS110T3G,SMB,-,reel 2500,volts=100V,3
+all,number,NRVUS110VT3G,SMB,-,reel 2500,volts=100V,3
+all,number,NRVUS110VT3G-GA01,SMB,-,reel 2500,volts=100V,3
+all,number,NRVUS120VT3G,SMB,-,reel 2500,-,3
+all,number,NRVUS120VT3G-GA01,SMB,-,reel 2500,-,3
+all,number,MURS140T3G,SMB,-,reel 2500,volts=400V,3
+all,number,NRVUS160VT3G,SMB,-,reel 2500,volts=600V,3
+all,number,NRVUS160VT3G-GA01,SMB,-,reel 2500,volts=600V,3

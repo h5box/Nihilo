@@ -558,7 +558,8 @@ static void impossible(void) {
     WRONG(s.inputs = 5);
     WRONG(s.current[1] = (hal_adc){HAL_PIN(PB13), 5}); /* no input */
     WRONG(s.trip = HAL_PIN(PA3));
-    WRONG(s.gain = 2); /* the chip has no amplifiers */
+    WRONG(s.gain = 2);                      /* the chip has no amplifiers */
+    WRONG(s.over = 1, s.over_volts = 0.1f); /* nor comparators */
     CHECK(bench_drives(b, PIN_PA8) == NH_Z);
     CHECK(with(&usual) == HAL_OK);
     hal_motor_setup other = usual; /* and once more with something else */

@@ -1,13 +1,13 @@
 # Cells of the tables that two readers left open, looked up in the same document afterwards. `at` names the row, with a `+` one for which
 # the form did not ask when they read; `is` says what stands in it, `-` where the document says nothing. Only an open or an empty cell
-# is filled; `2.2V->2.5V` puts the second for the first, where two readers agree and the document has another line for some of the pieces.
-sheet,table,at,is,page
+# is filled; `|` stands for a blank in a cell; `once` in the last column says that one person alone has read it so far, and so does the package;
+# `2.2V->2.5V` puts the second for the first, where two readers agree and the document has another line for some of the pieces.
+sheet,table,at,is,page,read
 load-switch/TPS2553,values,item=on_delay,most=3ms,6
 load-switch/TPS2553,values,item=off_delay,most=3ms,6
 load-switch/TPS22810,limits,what=absolute pin=VOUT,high=20V,4
 load-switch/TPS22810,limits,what=over-supply pin=VOUT,high=0.3V,4
 load-switch/TPS22810,limits,what=operating pin=EN/UVLO,low=0V high=18V,4
-load-switch/TPS22810,values,item=lockout_fall,typical=-,5
 load-switch/TPS22810,values,item=counts_from,typical=VIN,4
 buck-boost/TPS63030,values,item=lockout_rise,least=1.6V typical=1.8V most=2.0V,5
 gate-driver/UCC27524,values,item=supply_current,typical=0.7mA most=1mA,6
@@ -16,7 +16,6 @@ charger/BQ21040,values,item=output_capacitor,typical=-,3
 linear-regulator/LP2985,limits,what=absolute pin=BYPASS,low=- high=-,4
 linear-regulator/LP2985,values,item=input_capacitor,least=-,4
 linear-regulator/LP2985,values,item=output_esr,least=-,21
-linear-regulator/LP2985,values,item=enable_current,typical=-,7
 linear-regulator/LP2985,values,item=shutdown_temperature,typical=-,7
 linear-regulator/LP2985,values,item=shutdown_release,typical=-,7
 h-bridge/DRV8251A,values,+ item=mirror_ratio,typical=1575uA/A,5
@@ -50,3 +49,68 @@ hall-linear/DRV5056,values,+ item=supply_gap,least=3.63V most=4.5V,5
 hall-linear/DRV5056,values,+ item=output_capacitor,typical=none,16
 hall-linear/DRV5053,values,+ item=swing_top,typical=1.8V,5
 hall-linear/DRV5056,values,+ item=supply_top,most=5.5V,4
+crystal/ABM3B,lands,+ pad=1,x=-2 y=-1.2 width=1.8 height=1.2,3
+crystal/ABM3B,lands,+ pad=2,x=2 y=-1.2 width=1.8 height=1.2,3
+crystal/ABM3B,lands,+ pad=3,x=2 y=1.2 width=1.8 height=1.2,3
+crystal/ABM3B,lands,+ pad=4,x=-2 y=1.2 width=1.8 height=1.2,3
+optocoupler/EL357N,values,+ item=transfer_over_current condition=if=0.5mA,typical=0.275x,4
+optocoupler/EL357N,values,+ item=transfer_over_current condition=if=1mA,typical=0.46x,4
+optocoupler/EL357N,values,+ item=transfer_over_current condition=if=2mA,typical=0.675x,4
+optocoupler/EL357N,values,+ item=transfer_over_current condition=if=10mA,typical=1.23x,4
+optocoupler/EL357N,values,+ item=transfer_over_current condition=if=20mA,typical=1.28x,4
+optocoupler/EL357N,values,+ item=transfer_over_current condition=if=50mA,typical=0.74x,4
+optocoupler/EL357N,values,+ item=transfer_over_temperature condition=t=-40C,typical=1.02x,4
+optocoupler/EL357N,values,+ item=transfer_over_temperature condition=t=0C,typical=1.05x,4
+optocoupler/EL357N,values,+ item=transfer_over_temperature condition=t=50C,typical=0.86x,4
+optocoupler/EL357N,values,+ item=transfer_over_temperature condition=t=75C,typical=0.74x,4
+optocoupler/EL357N,values,+ item=transfer_over_temperature condition=t=100C,typical=0.61x,4
+optocoupler/EL357N,values,item=dark_current,typical=1nA,5
+optocoupler/EL357N,values,+ item=fall_time_weak,typical=62us,5
+optocoupler/EL817S,values,+ item=transfer_over_current condition=if=0.5mA,typical=0.335x,4
+optocoupler/EL817S,values,+ item=transfer_over_current condition=if=1mA,typical=0.53x,4
+optocoupler/EL817S,values,+ item=transfer_over_current condition=if=2mA,typical=0.745x,4
+optocoupler/EL817S,values,+ item=transfer_over_current condition=if=10mA,typical=1.15x,4
+optocoupler/EL817S,values,+ item=transfer_over_current condition=if=20mA,typical=1.21x,4
+optocoupler/EL817S,values,+ item=transfer_over_current condition=if=50mA,typical=0.91x,4
+optocoupler/EL817S,values,+ item=transfer_over_temperature condition=t=-40C,typical=1.02x,4
+optocoupler/EL817S,values,+ item=transfer_over_temperature condition=t=0C,typical=1.06x,4
+optocoupler/EL817S,values,+ item=transfer_over_temperature condition=t=50C,typical=0.89x,4
+optocoupler/EL817S,values,+ item=transfer_over_temperature condition=t=75C,typical=0.78x,4
+optocoupler/EL817S,values,+ item=transfer_over_temperature condition=t=100C,typical=0.66x,4
+optocoupler/EL817S,values,item=dark_current,typical=1nA,4
+optocoupler/EL817S,values,+ item=fall_time_weak,typical=100us,4
+# The lines for a given voltage at the output and 125 C, turned round: that voltage at that current.
+logic/CD4093B,values,+ item=output_low condition=vcc=5V|isink=0.36mA,most=0.4V,3,once
+logic/CD4093B,values,+ item=output_low condition=vcc=10V|isink=0.9mA,most=0.5V,3,once
+logic/CD4093B,values,+ item=output_low condition=vcc=15V|isink=2.4mA,most=1.5V,3,once
+logic/CD40106B,values,+ item=output_low condition=vcc=5V|isink=0.36mA,most=0.4V,7,once
+logic/CD40106B,values,+ item=output_low condition=vcc=10V|isink=0.9mA,most=0.5V,7,once
+logic/CD40106B,values,+ item=output_low condition=vcc=15V|isink=2.4mA,most=1.5V,7,once
+# With both inputs of a gate tied together it switches higher than with one of them at the supply, which is what the readers took.
+logic/CD4093B,values,item=input_rise condition=pin=A|vcc=5V,most=3.6V->4V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=B|vcc=5V,most=3.6V->4V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=C|vcc=5V,most=3.6V->4V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=D|vcc=5V,most=3.6V->4V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=E|vcc=5V,most=3.6V->4V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=F|vcc=5V,most=3.6V->4V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=G|vcc=5V,most=3.6V->4V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=H|vcc=5V,most=3.6V->4V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=A|vcc=10V,most=7.1V->8.2V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=B|vcc=10V,most=7.1V->8.2V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=C|vcc=10V,most=7.1V->8.2V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=D|vcc=10V,most=7.1V->8.2V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=E|vcc=10V,most=7.1V->8.2V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=F|vcc=10V,most=7.1V->8.2V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=G|vcc=10V,most=7.1V->8.2V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=H|vcc=10V,most=7.1V->8.2V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=A|vcc=15V,most=10.8V->12.7V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=B|vcc=15V,most=10.8V->12.7V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=C|vcc=15V,most=10.8V->12.7V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=D|vcc=15V,most=10.8V->12.7V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=E|vcc=15V,most=10.8V->12.7V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=F|vcc=15V,most=10.8V->12.7V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=G|vcc=15V,most=10.8V->12.7V,2,once
+logic/CD4093B,values,item=input_rise condition=pin=H|vcc=15V,most=10.8V->12.7V,2,once
+# The function table: with the enable low and DIR high the B side has what the A side has.
+logic/SN74AHCT245,values,+ item=direction_high condition=-,typical=a-to-b,9,once
+logic/SN74LVC245A,values,+ item=direction_high condition=-,typical=a-to-b,11,once

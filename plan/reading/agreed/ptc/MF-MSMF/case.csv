@@ -4,7 +4,7 @@ all,pitch,-,-,-,-
 all,span,4.37mm,-,4.73mm,2
 all,span_along,-,-,-,-
 all,lead_length,0.30mm,-,-,2
-all,lead_width,?,-,?,2
+all,lead_width,3.07mm,-,3.41mm,2
 all,body_across,4.37mm,-,4.73mm,2
 all,body_along,3.07mm,-,3.41mm,2
 MF-MSMF050-2,height,0.70mm,-,1.10mm,2

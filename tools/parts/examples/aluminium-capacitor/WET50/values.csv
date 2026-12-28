@@ -1,0 +1,11 @@
+part,item,least,typical,most,condition,page
+all,kind,-,electrolyte,-,-,1
+WET50-220,capacitance,-,220uF,-,-,1
+all,tolerance,-20%,-,20%,-,1
+WET50-220,esr,-,-,160mohm,f=100kHz t=20C,1
+all,loss,-,-,0.12x,f=120Hz,1
+WET50-220,ripple,-,670mA,-,f=100kHz t=105C,1
+all,ripple_factor,-,0.65x,-,f=120Hz,1
+all,ripple_factor,-,1x,-,f=100kHz,1
+WET50-220,life,-,2000h,-,t=105C,1
+all,vent,-,no,-,-,1

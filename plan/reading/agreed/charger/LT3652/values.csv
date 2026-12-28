@@ -44,4 +44,4 @@ all,counts_from,-,VIN,-,pin=nCHRG,2
 all,counts_from,-,VIN,-,pin=nFAULT,2
 all,counts_from,-,SW,-,pin=BOOST,2
 all,counts_from,-,VIN,-,pin=SW,2
-all,counts_from,-,?,-,pin=BAT,2
+all,counts_from,-,SENSE,-,pin=BAT,2

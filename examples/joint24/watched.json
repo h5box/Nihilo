@@ -53,5 +53,25 @@
       0.16594948823861988,
       0.3422510991690231
     ]
+  },
+  "alone": {
+    "machine": "alone",
+    "joint": "pivot",
+    "orders": "bench/hub",
+    "supply": "bench/source.volts",
+    "carries": [
+      "SPEED_MAX"
+    ],
+    "warm": "j/m.iron",
+    "follows": 2.0
+  },
+  "stand_in": {
+    "device": "numbers",
+    "part": "m",
+    "takes": {
+      "NUMBER": "node",
+      "REVERSED": "reversed",
+      "SPEED_MAX": "fastest"
+    }
   }
 }

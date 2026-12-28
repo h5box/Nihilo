@@ -1,0 +1,17 @@
+part,what,pin,low,high,page
+all,amps,,-,900mA,5
+all,absolute,TEMP,-0.3V,6.5V,4
+all,absolute,ISET,-0.3V,6.5V,4
+all,absolute,VIN,-0.3V,6.5V,4
+all,absolute,BAT,-0.3V,6.5V,4
+all,absolute,nDONE,-0.3V,6.5V,4
+all,absolute,nCHRG,-0.3V,6.5V,4
+all,absolute,FB,-0.3V,6.5V,4
+all,operating,VIN,4.4V,6V,5
+all,max,nDONE,-,-,-
+all,max,nCHRG,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,-,-
+all,junction,,-,150C,4
+all,ambient,,-40C,85C,5
+all,esd-hbm,,-,-,-

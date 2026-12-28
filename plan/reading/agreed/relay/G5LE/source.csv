@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,Omron,-,-,-,-,1
 all,title,形G5LE パワーリレー,-,-,-,-,1
 all,document,?,-,-,-,-,1
-all,revision,?,-,-,-,-,4
+all,revision,04,-,-,-,-,4
 all,date,0812(0207)(O),-,-,-,-,4
 all,address,https://omronfs.omron.com/ja_JP/ecb/products/pdf/g5le.pdf,-,-,-,-,-
 all,sha256,46a7dca82f97573a8a61c2d1ff325b8dc4c32fdbd6ea6528868d44b4e9b4a66e,-,-,-,-,-

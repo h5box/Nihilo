@@ -1,0 +1,63 @@
+package "1.0.0"
+brief "CAN FD up to 5 Mbit/s, 4.5 V to 5.5 V, VIO, PG-DSO-8"
+
+use comms/can
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Infineon Technologies AG, revision 1.0,
+// 2017-08-09.
+part Tle9251 {
+    class logic
+    brief "TLE9251VSJXUMA1, CAN FD up to 5 Mbit/s, 4.5 V to 5.5 V, VIO, PG-DSO-8"
+    pin 1 TXD input supply VIO vih 0.7 vil 0.3 pull 13.8kohm absolute -0.3V..6.0V over-supply 0.3V
+    pin 2 GND ground
+    pin 3 VCC power-in draws 60mA operating 4.5V..5.5V absolute -0.3V..6.0V
+    pin 4 RXD output supply VIO drive 100ohm max 1mA absolute -0.3V..6.0V over-supply 0.3V
+    pin 5 VIO power-in draws 1.5mA operating 3.0V..5.5V absolute -0.3V..6.0V
+    pin 6 CANL analog absolute -40V..40V capacitance 20pF required
+    pin 7 CANH analog supply CANL absolute -40V..40V over-supply 40V capacitance 20pF required
+    pin 8 STB input supply VIO vih 0.7 vil 0.3 pull 13.8kohm absolute -0.3V..6.0V over-supply 0.3V
+    param send time 83.7ns
+    param receive time 83.7ns
+    param timeout time 2.5ms
+    param turn time 10us
+    param amps_off current 5uA
+    param amps_standby current 5uA
+    param amps_silent current 2mA
+    param amps_normal current 2mA
+    param apart voltage 40V
+    param io_on voltage 2.4V
+    param io_standby current 0uA
+    param io_normal current 1.5mA
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    need decoupling VCC 100nF within 5mm
+    need decoupling VIO 100nF within 5mm
+    assumes "The document has the highest current in standby only, and so has the model: 5 uA."
+    assumes "Left out: the current of the bits while frames pass, and that it is woken by the bus."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has the way from TXD to RXD alone: half of it for either direction is an estimate."
+    assumes "That it takes 10 us to change its mode, and that it draws 5 uA while it is off, are estimates."
+    assumes "Below which VIO it stops is an estimate, a fifth under the lowest that it is made for."
+    assumes "The resistance of RXD, 100 ohm, is an estimate."
+    model {
+        switch dominant_h VCC CANH ron 36.7ohm
+        switch dominant_l CANL GND ron 36.7ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m GND ron 10kohm
+        resistor in_h m CANH ohms 23kohm
+        resistor in_l m CANL ohms 23kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 4.42V off 4.25V }
+    rating { watts 1W; theta-ja 120C/W; junction -40C..150C; esd-hbm 2kV; esd-bus 11kV }
+    source {
+        maker "Infineon Technologies AG"; mpn "TLE9251VSJXUMA1"
+        datasheet "https://atta.szlcsc.com/upload/public/pdf/source/20180621/C189938_EE65E49AE460FA7853BD0DEAE3A9C8A6.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "PG-DSO-8" {
+        dual 8 pitch 1.27mm span 5.84mm..6.2mm lead 0.41mm..0.89mm x 0.35mm..0.49mm
+        pin1 -4mm 1.905mm
+    }
+    body 3.94mm x 4.93mm x 1.73mm color "#202020"
+}

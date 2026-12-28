@@ -25,17 +25,11 @@ all,junction_most,-,-,150C,-,6
 all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
-OPA376AIDBVR,counts_from,-,?,-,pin=+IN,6
-OPA376AIDBVR,counts_from,-,?,-,pin=-IN,6
-OPA376AIDBVR,counts_from,-,?,-,pin=IN+1,6
-OPA376AIDBVR,counts_from,-,?,-,pin=IN-1,6
+OPA376AIDBVR,counts_from,-,V+,-,pin=+IN,6
+OPA376AIDBVR,counts_from,-,V+,-,pin=-IN,6
 OPA2376AIDR,amplifiers,-,2x,-,-,1
 OPA2376AIDR,theta_jb,-,51.7C/W,-,-,7
-OPA2376AIDR,counts_from,-,?,-,pin=+IN A,6
-OPA2376AIDR,counts_from,-,?,-,pin=-IN A,6
-OPA2376AIDR,counts_from,-,?,-,pin=+IN B,6
-OPA2376AIDR,counts_from,-,?,-,pin=-IN B,6
-OPA2376AIDR,counts_from,-,?,-,pin=IN+A,6
-OPA2376AIDR,counts_from,-,?,-,pin=IN-A,6
-OPA2376AIDR,counts_from,-,?,-,pin=IN+B,6
-OPA2376AIDR,counts_from,-,?,-,pin=IN-B,6
+OPA2376AIDR,counts_from,-,V+,-,pin=+IN A,6
+OPA2376AIDR,counts_from,-,V+,-,pin=-IN A,6
+OPA2376AIDR,counts_from,-,V+,-,pin=+IN B,6
+OPA2376AIDR,counts_from,-,V+,-,pin=-IN B,6

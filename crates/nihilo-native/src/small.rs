@@ -495,8 +495,8 @@ fn split(text: &str) -> (String, Vec<Figure>) {
         let signed = matches!(c, '-' | '+') && !words.ends_with(|w: char| w.is_alphanumeric() || w == '#');
         let digits = &rest[usize::from(signed)..];
         let whole = digits.bytes().take_while(u8::is_ascii_digit).count();
-        // The digits of a name such as `ch32v003` are part of it.
-        if whole == 0 || words.ends_with(char::is_alphabetic) {
+        // The digits of a name such as `ch32v003` are part of it. A number that an `f64` does not hold to its last digit would be equal to its neighbours.
+        if whole == 0 || whole > f64::DIGITS as usize || words.ends_with(char::is_alphabetic) {
             let next = if whole > 0 { usize::from(signed) + whole } else { c.len_utf8() };
             words += &rest[..next];
             rest = &rest[next..];
@@ -578,6 +578,17 @@ fn frames_agree(full: &str, small: &str, others: &[&str]) -> bool {
     true
 }
 
+/// Whether two lines that are not the same differ only by what a converter may have read otherwise. What is a frame is held byte by byte and never as
+/// a text: one whose digits happen to be those of a decimal number is none.
+fn lines_agree(full: &str, small: &str, others: &[String], steps: &[String]) -> bool {
+    if frame(full).is_some() {
+        return frames_agree(full, small, &others.iter().map(String::as_str).collect::<Vec<_>>());
+    }
+    let ((words, one), (other, two)) = (split(full), split(small));
+    let alike: Vec<_> = others.iter().chain(steps).map(|m| split(m)).filter(|m| m.0 == words).map(|m| m.1).collect();
+    words == other && figures_agree(&one, &two, &alike)
+}
+
 /// What the model of a part says is about the circuit, and no firmware reads it. The words are the same, and the numbers in it are held to
 /// what holds for the current of a supply.
 fn said_alike(a: &str, b: &str) -> bool {
@@ -638,14 +649,9 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport]
             if !counts && after && (one.0 == two.0 || alike()) {
                 continue;
             }
-            if after && x.zip(y).is_some_and(|(x, y)| frames_agree(x, y, &more.iter().map(String::as_str).collect::<Vec<_>>())) {
-                continue;
-            }
-            let near = || {
-                let alike = more.iter().chain(&steps).map(|m| split(m)).filter(|m| m.0 == one.0).map(|m| m.1).collect::<Vec<_>>();
-                after && figures_agree(&one.1, &two.1, &alike) || own && figures_agree(&one.1, &two.1, &[])
-            };
-            if x.is_none() || y.is_none() || one.0 != two.0 || (one.1 != two.1 && !near()) {
+            // An instrument that says words of its own sends no frames.
+            let said = |x: &str| own && frame(x).is_none() && one.0 == two.0 && figures_agree(&one.1, &two.1, &[]);
+            if !x.zip(y).is_some_and(|(x, y)| x == y || (after && lines_agree(x, y, &more, &steps)) || said(x)) {
                 out.wrong.push(format!("{part} reads {:?} in full and {:?} in the small form", x.unwrap_or(""), y.unwrap_or("")));
                 break;
             }
@@ -776,7 +782,7 @@ fn pictures(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeRe
 
 #[cfg(test)]
 mod tests {
-    use super::{Figure, events_apart, figures_agree, frames_agree, said_alike, split, told};
+    use super::{Figure, events_apart, figures_agree, frames_agree, lines_agree, said_alike, split, told};
     use nihilo_ir::{Event, EventKind, NodeReport, PinRef, Readings};
 
     #[test]
@@ -820,6 +826,22 @@ mod tests {
         assert!(frames_agree("181##11F00", "181##12200", &["181##12100"]));
         assert!(!frames_agree("181##11F00", "181##11D00", &["181##12100"]));
         assert!(!frames_agree("181##11F00", "181##12200", &["182##12100"]));
+    }
+
+    /// 24.00 V and 24.02 V in the first frame of a joint, as its bus showed it. The first thirty digits behind the marks are those of a decimal number, of
+    /// which an `f64` holds sixteen: both were equal, whatever the voltage was.
+    #[test]
+    fn a_frame_without_letters_is_no_number() {
+        let frame = |volts: &str| format!("181##100000000000000000000{volts}0900190A01");
+        assert_eq!(split(&frame("60")).1, split("181").1, "the rest is words");
+        let others = [frame("60"), frame("5F")];
+        assert!(lines_agree(&frame("60"), &frame("61"), &others, &[]));
+        assert!(!lines_agree(&frame("60"), &frame("62"), &others, &[]));
+        // As a number with four digits 1599 lies between 1001 and 2001, as two bytes, the lowest first, it does not.
+        assert!(!lines_agree("181##11001", "181##11599", &["181##12001".into()], &[]));
+        // The same for a text.
+        assert!(!lines_agree("id 12345678901234567890", "id 12345678901234567891", &[], &[]));
+        assert!(lines_agree("at 123456789012345", "at 123456789012346", &[], &[]));
     }
 
     /// Four bytes of a position and two of a speed that go through zero together. The sign of the speed is no part of the position, and does

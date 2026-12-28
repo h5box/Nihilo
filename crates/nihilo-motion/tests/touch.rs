@@ -47,6 +47,40 @@ fn a_brick_lies_and_weighs() {
     assert_eq!(said[9], [0.0]);
 }
 
+/// A pole of 0.4 m on a foot that is on the ground leans too far and falls. Only the foot has pads: the pole ends below the floor, unless it is
+/// given something to lie on.
+#[test]
+fn what_falls_lies_on_the_floor() {
+    let mut b = brick(0.0, RUBBER);
+    b.links[0].pose.turn = Turn::about([0.0, 1.0, 0.0], 0.9);
+    b.links[0].pose.at[2] = 0.12;
+    let pole = Shape::Box { half: [0.03, 0.03, 0.2] };
+    b.links.push(Link {
+        name: "pole".into(),
+        parent: Some(0),
+        pose: Pose::NONE.moved([0.0, 0.0, 0.24]),
+        joint: Joint::Fixed,
+        mass: pole.weighing(2.0),
+        solids: vec![Solid { name: "pole".into(), pose: Pose::NONE, shape: pole, hard: true }],
+    });
+    let mut soft = b.clone();
+    watch::lies_down(&mut soft);
+    assert_eq!((b.pads.len(), soft.pads.len()), (8, 10));
+    let lowest = |b: &Bodies| {
+        let said = Engine::new(b).play("start\nstep 4000 0.0005\nposes\nunsolved\n");
+        assert_eq!(said[1], [0.0]);
+        let p = Pose {
+            at: [said[0][7], said[0][7 + 1], said[0][7 + 2]],
+            turn: Turn::new([said[0][7 + 3], said[0][7 + 4], said[0][7 + 5], said[0][7 + 6]]).unwrap(),
+        };
+        (0..8).map(|i| p.apply([0, 1, 2].map(|a| [0.03, 0.03, 0.2][a] * if i >> a & 1 == 0 { -1.0 } else { 1.0 }))[2]).fold(1.0, f64::min)
+    };
+    let (through, lies) = (lowest(&b), lowest(&soft));
+    println!("lowest corner {through:.4} m, on its pads {lies:.4} m");
+    // On a slant a corner of the pole reaches below the ball within its end, by its radius times sqrt(2) - 1 at the most.
+    assert!(through < -0.1 && lies > -0.03 * (2f64.sqrt() - 1.0) - 1e-4 && lies < 1e-4, "{through} {lies}");
+}
+
 /// The slope goes down across the corners of the brick, so that friction has to act along no edge.
 #[test]
 fn a_brick_on_a_slope() {

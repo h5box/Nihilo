@@ -7,7 +7,7 @@
 
 use crate::math::Exact as _;
 use crate::solid::{Form, Pose};
-use crate::{Action, Design, Expectation, NetId, PartId, Range, Span};
+use crate::{Action, Design, Expectation, NetId, PartId, PinRef, Range, Span};
 use crate::{Unit as Measure, format_si};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -43,6 +43,13 @@ pub struct Machine {
     /// Nets that get their supply from outside, as those of a machine do that is made to stand in another one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fed: Vec<(UnitId, NetId)>,
+    /// Machines that say themselves what may get lost in the cables between their units: how their units' names begin, and the share. This one has
+    /// no name.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drops: Vec<(String, f64)>,
+    /// `None`: no board has said it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commands: Option<Commands>,
     pub scenarios: Vec<MachineScenario>,
     pub limits: MachineLimits,
     /// The assembly that is the whole body, in the order in which somebody puts it together.
@@ -54,6 +61,33 @@ pub struct Machine {
     /// The plane z = 0 of the world.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ground: Option<Ground>,
+    /// What stands around the machine and belongs to none: not bought, not weighed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scene: Option<Scene>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Scene {
+    /// How it holds the pads of a machine that has no ground. With one that counts here, too.
+    pub hold: Option<Ground>,
+    pub stands: Vec<Still>,
+}
+
+/// Something that nothing moves.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Still {
+    pub name: String,
+    /// In the world.
+    pub forms: Vec<(Form, Pose)>,
+    pub origin: Option<Span>,
+}
+
+/// What a camera may be expected to see.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Seen {
+    Link(LinkId),
+    /// Index in [`Scene::stands`].
+    Still(usize),
 }
 
 /// What the pads of links stand on.
@@ -208,8 +242,8 @@ pub struct Drive {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Cable {
     pub name: String,
-    pub from: (UnitId, PartId),
-    pub to: (UnitId, PartId),
+    pub from: CableEnd,
+    pub to: CableEnd,
     pub wires: Vec<Wire>,
     pub length_mm: f64,
     /// Joints that bend or twist it.
@@ -220,6 +254,19 @@ pub struct Cable {
     pub origin: Option<Span>,
 }
 
+/// Where a cable ends on a unit: one connector as a rule, or the parts whose holes its wires are soldered into, in the order of the source.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CableEnd {
+    pub unit: UnitId,
+    pub parts: Vec<PartId>,
+}
+
+impl CableEnd {
+    pub fn has(&self, unit: UnitId, part: PartId) -> bool {
+        self.unit == unit && self.parts.contains(&part)
+    }
+}
+
 /// `bought "LiYY 4 x 0.5" 0.62USD`
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CableStock {
@@ -228,12 +275,12 @@ pub struct CableStock {
     pub usd_per_metre: Option<f64>,
 }
 
-/// A copper wire from a contact of the one connector to one of the other.
+/// A copper wire from a contact of the one end to one of the other.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Wire {
-    /// Index of a pin of `Cable::from`, and one of `Cable::to`.
-    pub from: usize,
-    pub to: usize,
+    /// A pin of a part of `Cable::from`, and one of `Cable::to`.
+    pub from: PinRef,
+    pub to: PinRef,
     pub section_mm2: f64,
 }
 
@@ -385,6 +432,53 @@ pub enum MachineAction {
     Stop {
         stop: StopId,
     },
+    /// Orders joints to places, rad or m, where they arrive together; the others keep theirs. If boards hear it, [`Machine::commands`] says how, and
+    /// the line that they get stands beside it as a `Send`.
+    Go {
+        to: Vec<(JointId, f64)>,
+    },
+    /// Orders all joints along a way that a file holds, as `motion.csv` has it: its path from the directory of the machine.
+    Follow {
+        file: String,
+    },
+    /// Takes the power from all joints of a machine whose source has no stop yet.
+    LetGo,
+}
+
+/// How a board hears where joints have to go: `go {turn} {shoulder}`, degrees or millimetres.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Commands {
+    pub unit: UnitId,
+    pub part: PartId,
+    /// What stands in front of the place of each joint.
+    pub words: Vec<(String, JointId)>,
+    pub end: String,
+}
+
+impl Commands {
+    /// `at`: rad or m, for each of `words`.
+    pub fn say(&self, joints: &[Joint], at: &[f64]) -> String {
+        let one = |((word, joint), x): (&(String, JointId), &f64)| {
+            let shown = if joints[*joint].kind == JointKind::Slide { x * 1e3 } else { x.to_degrees() };
+            // Rounding of radians is no part of an order.
+            format!("{word}{}", (shown * 1e6).round() / 1e6 + 0.0)
+        };
+        self.words.iter().zip(at).map(one).collect::<String>() + &self.end
+    }
+
+    /// The other way round: where this line sends each of `words`.
+    pub fn hear(&self, joints: &[Joint], line: &str) -> Option<Vec<(JointId, f64)>> {
+        let mut rest = line;
+        let mut out = Vec::new();
+        for (word, joint) in &self.words {
+            rest = rest.strip_prefix(word.as_str())?;
+            let end = rest.find(|c: char| !(c.is_ascii_digit() || matches!(c, '-' | '+' | '.'))).unwrap_or(rest.len());
+            let x: f64 = rest[..end].parse().ok()?;
+            out.push((*joint, if joints[*joint].kind == JointKind::Slide { x * 1e-3 } else { x.to_radians() }));
+            rest = &rest[end..];
+        }
+        (rest == self.end).then_some(out)
+    }
 }
 
 /// What lies between a link and what carries it, where the two would meet at `closed`.
@@ -450,6 +544,10 @@ pub enum MachineExpectation {
     Stands { link: LinkId, what: Stance, range: Range, from: f64, to: f64 },
     /// At some moment until then.
     StandsBy { link: LinkId, what: Stance, range: Range, by: f64 },
+    /// At every moment of the window the middle of the link is in the picture of the camera, and nothing stands before it.
+    Sees { unit: UnitId, part: PartId, what: Seen, from: f64, to: f64 },
+    /// At some moment until then.
+    SeesBy { unit: UnitId, part: PartId, what: Seen, by: f64 },
     /// °C of a part.
     Temperature { unit: UnitId, part: PartId, range: Range, from: f64, to: f64 },
     /// From then until the end no joint, or not this one, is faster than [`REST_SPEED`].
@@ -474,6 +572,29 @@ impl Motion {
 }
 
 impl Machine {
+    /// What a contact at the end of a cable is called there: `CANH`, or `bat_p.P` where the end has several parts, and `bat_p` if that has no
+    /// other contact.
+    pub fn contact(&self, end: &CableEnd, at: PinRef) -> String {
+        let d = self.design(end.unit);
+        let (path, pins) = (&d.parts[at.part].path, &d.def(at.part).pins);
+        match (&end.parts[..], &pins[..]) {
+            ([_], _) => pins[at.pin].name.clone(),
+            (_, [_]) => path.clone(),
+            _ => format!("{path}.{}", pins[at.pin].name),
+        }
+    }
+    /// What stands around it.
+    pub fn stands(&self) -> &[Still] {
+        self.scene.as_ref().map_or(&[], |s| &s.stands)
+    }
+
+    pub fn seen(&self, what: Seen) -> &str {
+        match what {
+            Seen::Link(l) => &self.links[l].name,
+            Seen::Still(i) => &self.stands()[i].name,
+        }
+    }
+
     /// Where a joint touches a thing in its way, rad or m, and from which side: 1 from above, -1 from below. It closes towards the end of its
     /// range that is nearer.
     pub fn touches(&self, joint: JointId, t: &Thing) -> (f64, f64) {
@@ -680,8 +801,12 @@ impl MachineExpectation {
             MachineExpectation::Unit { check, .. } => check.window(),
             MachineExpectation::Motion { from, to, .. }
             | MachineExpectation::Stands { from, to, .. }
+            | MachineExpectation::Sees { from, to, .. }
             | MachineExpectation::Temperature { from, to, .. } => Some((*from, *to)),
-            MachineExpectation::MotionBy { .. } | MachineExpectation::StandsBy { .. } | MachineExpectation::Rest { .. } => None,
+            MachineExpectation::MotionBy { .. }
+            | MachineExpectation::StandsBy { .. }
+            | MachineExpectation::SeesBy { .. }
+            | MachineExpectation::Rest { .. } => None,
         }
     }
 }
@@ -758,11 +883,11 @@ mod tests {
             assert!((awg_mm2(number) / mm2 - 1.0).abs() < 1e-3, "AWG {number}: {}", awg_mm2(number));
         }
         // 84.22 mohm per metre, same table.
-        let wire = Wire { from: 0, to: 0, section_mm2: awg_mm2(24.0) };
+        let wire = Wire { from: PinRef { part: 0, pin: 0 }, to: PinRef { part: 0, pin: 0 }, section_mm2: awg_mm2(24.0) };
         let c = Cable {
             name: "c".into(),
-            from: (0, 0),
-            to: (1, 0),
+            from: CableEnd { unit: 0, parts: vec![0] },
+            to: CableEnd { unit: 1, parts: vec![0] },
             wires: vec![wire],
             length_mm: 1000.0,
             over: Vec::new(),

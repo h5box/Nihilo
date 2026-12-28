@@ -1,10 +1,11 @@
-"""Gates, inverters and buffers with the pins of logic/gate: A B .. and Y, 1A 1B .. and 1Y, OE or 1OE."""
+"""Gates, inverters and buffers with the pins of logic/gate: A B .. and Y, 1A 1B .. and 1Y, OE or 1OE; and two banks of four, 1A1 .. 2Y4."""
 
 from case import case_name
 from package import Part, call, derived_watts, stocked, words
 from sheet import Missing, Product, number, plain, si, split
 
 GROUP = "logic"
+NAMES = tuple(gate + "OE" for gate in ("", "1", "2", "3", "4", "5", "6", "7", "8"))
 TITLE = "Gate"
 TRUTH = {"buffer": lambda bits: bits[0], "inverter": lambda bits: not bits[0], "and": all, "nand": lambda bits: not all(bits), "or": any,
          "nor": lambda bits: not any(bits), "xor": lambda bits: sum(bits) % 2 == 1, "xnor": lambda bits: sum(bits) % 2 == 0}
@@ -67,9 +68,26 @@ def at(line, volts):
     return line[0] * volts + line[1]
 
 
+def letters_only(p, pins):
+    """The CD4000 family calls its inputs A, B .. and its outputs by the letters after them, both in the order of the gates: (pins, notes)."""
+    count, inputs = int(p.need("gates")), int(p.value("gate_inputs", default=1))
+    ins, outs = (sorted(name for name, kind, _ in pins if kind == one) for one in ("input", "output"))
+    if count == 1 or ins != list("ABCDEFGHIJKL"[:count * inputs]) or len(outs) != count or any(len(name) > 1 or name <= ins[-1] for name in outs):
+        return pins, []
+    wanted = {str(i // inputs + 1) + "ABCD"[i % inputs]: (name,) for i, name in enumerate(ins)}
+    wanted.update({str(i + 1) + "Y": (name,) for i, name in enumerate(outs)})
+    pins, _ = p.called(pins, VCC=("VDD",), GND=("VSS",), **wanted)
+    return pins, ["The document has other names: %s." % ", ".join("%s for %s" % (p.raw[name], name) for name, _, _ in pins if p.raw.get(name, name) != name)]
+
+
 def build(sheet, row):
     p = Product(sheet, row)
-    pins = p.pins()
+    pins = p.pins(NAMES)
+    if any(kind == "bidir" for _, kind, _ in pins):
+        # Both ends of each line are input and output in turn: a transceiver.
+        import level_shifter
+        return level_shifter.build(sheet, row)
+    pins, renamed = letters_only(p, pins)
     function = p.text("function")
     if function not in TRUTH:
         raise Missing("a model for the function " + str(function))
@@ -79,8 +97,12 @@ def build(sheet, row):
     if len(power) != 1:
         raise Missing("a model for more than one supply")
     vcc = power[0]
-    gates = []
-    for g in range(count):
+    # 1A1 to 1Y1 while 1OE enables the first four, and so on: the 74x244.
+    banks = count == 8 and inputs == 1 and {"1A1", "1Y1", "2A4", "2Y4", "1OE", "2OE"} <= set(names)
+    gates = [([bank + "A" + n], bank + "Y" + n, bank + "OE") for bank in "12" for n in "1234"] if banks else []
+    if any(name not in names for ins, out, _ in gates for name in ins + [out]):
+        raise Missing("a model for two banks without all of 1A1 to 2Y4")
+    for g in range(0 if banks else count):
         n = "" if count == 1 and "Y" in names else str(g + 1)
         ins = [n + letter for letter in "ABCD"[:inputs]]
         enable = next((e for e in (n + "OE", "OE") if e in names), None)
@@ -104,7 +126,10 @@ def build(sheet, row):
     sinks = [(number(one.condition["isink"]), number(one.most or one.typical)) for one in p.lines("output_low") if one.condition.get("isink", "-") != "-" and (one.most or one.typical)]
     if not sinks:
         raise Missing("output_low with its isink")
-    amps, volts = max(sinks)
+    # Where the highest supply is more than five times the lowest one, as in the CD4000 family, the output is much weaker at the low end:
+    # the weakest of what is guaranteed holds everywhere.
+    wide = supply[1] > 5 * supply[0]
+    amps, volts = max(sinks, key=lambda one: one[1] / one[0]) if wide else max(sinks)
     drive = volts / amps
     delays = []
     for one in p.lines("delay"):
@@ -121,7 +146,8 @@ def build(sheet, row):
     part = Part(p, "logic", "%s, %s %s%s%s, %s to %s, %s" % (
         p.number, count, function if count == 1 else function + "s", " with %d inputs" % inputs if inputs > 1 else "", ", " + style if style else (", Schmitt inputs" if schmitt else ""),
         words(least), words(top), case_name(p)))
-    part.uses = ["passive", "logic/gate"]
+    part.notes += renamed
+    part.uses = ["passive", "logic/gate"] + (["model/gate-banks"] if banks else [])
     if function in ("and", "buffer") and not any(enable for _, _, enable in gates) and p.text("output") != "open-drain":
         part.extra.append('param low-while-low text "%s"' % "; ".join("%s: %s" % (out, " ".join(ins)) for ins, out, _ in gates))
     if function == "inverter" and not any(enable for _, _, enable in gates) and p.text("output") != "open-drain":
@@ -176,7 +202,7 @@ def build(sheet, row):
                 raise Missing("a model for a pin that is input and output in turn")
         part.pin(name, kind, pads, text)
     part.needs.append("need decoupling %s 100nF within 5mm" % vcc)
-    part.behavior = ['behavior "logic/gate/gate.c" { symbol gate; supply %s on %s off %s }' % (vcc, si(0.85 * supply[0], "V"), si(0.75 * supply[0], "V"))]
+    part.behavior = ['behavior "%s" { symbol gate; supply %s on %s off %s }' % ("model/gate-banks/banks.c" if banks else "logic/gate/gate.c", vcc, si(0.85 * supply[0], "V"), si(0.75 * supply[0], "V"))]
     part.notes.append("The levels of its inputs are straight lines over the supply that lie inside what the document guarantees.%s" % (
         " A Schmitt input switches here where the last piece would." if schmitt else ""))
     part.notes.append("The resistance of its outputs is the highest guaranteed voltage divided by its current, %s at %s." % (words(si(volts, "V")), words(si(amps, "A"))))
@@ -187,7 +213,7 @@ def build(sheet, row):
         derived_watts(part)
     part.draw([one[0] for one in part.table])
     volts_at = min(fast[0], supply[1])
-    part.told = dict(gates=gates, grounds=[name for name, kind, _ in pins if kind == "ground"], vcc=vcc, volts=volts_at, inputs=inputs, function=function, vih=at(vih, volts_at), vil=at(vil, volts_at),
+    part.told = dict(gates=gates, banks=banks, grounds=[name for name, kind, _ in pins if kind == "ground"], vcc=vcc, volts=volts_at, inputs=inputs, function=function, vih=at(vih, volts_at), vil=at(vil, volts_at),
                      drive=drive, sink=amps, low=volts, delay=fast[1], active=p.text("enable_level"), open=p.text("output") == "open-drain", absolute=p.limit("absolute", vcc)[1], quiet=quiet)
     return part
 
@@ -213,7 +239,11 @@ def bench(names):
                 harness += ["e%s: BenchSupply" % n, "e%s.P -- E%s" % (n, n), "e%s.N -- GND" % n]
                 on, off = (high, low) if t["active"] == "high" else (low, high)
                 steps.append("set e%s.volts %s" % (n, si(on, "V", 4)))
-                device += ["u%s.%s -- E%s" % (n, one, n) for one in dict.fromkeys(enable for _, _, enable in t["gates"] if enable)]
+                device += ["u%s.%s -- %s%s" % (n, one, "F" if t["banks"] and one == "2OE" else "E", n) for one in dict.fromkeys(enable for _, _, enable in t["gates"] if enable)]
+                if t["banks"]:
+                    device.append("net F%s" % n)
+                    harness += ["f%s: BenchSupply" % n, "f%s.P -- F%s" % (n, n), "f%s.N -- GND" % n]
+                    steps.append("set f%s.volts %s" % (n, si(on, "V", 4)))
             # Not more than a small resistor bears, and not more than the current of the table.
             sink = min(0.8 * t["sink"], 0.05 / volts)
             load = stocked(volts / sink)
@@ -241,8 +271,15 @@ def bench(names):
                 low_row = next(row for row in range(count) if not TRUTH[t["function"]]([bool(row >> k & 1) for k in range(t["inputs"])]))
                 steps += ["at %dms set %s%s.volts %s" % (end, letter.lower(), n, si(high if low_row >> k & 1 else low, "V", 4)) for k, letter in enumerate(letters)]
                 steps.append("at %dms set e%s.volts %s" % (end, n, si(off, "V", 4)))
-                steps += ["expect volts Y%s_%d %s..%s from %d.1ms to %d.9ms" % (n, k + 1, si(0.98 * volts, "V", 4), si(1.01 * volts, "V", 4), end, end) for k in range(len(t["gates"]))]
-                end += 1
+                free, held = "%s..%s" % (si(0.98 * volts, "V", 4), si(1.01 * volts, "V", 4)), "0V..%s" % si(down, "V", 4)
+                # Of two banks the first lets go alone, then both have, then the first is back.
+                rounds = [(free, free)]
+                if t["banks"]:
+                    steps += ["at %dms set f%s.volts %s" % (end + 1, n, si(off, "V", 4)), "at %dms set e%s.volts %s" % (end + 2, n, si(on, "V", 4))]
+                    rounds = [(free, held), (free, free), (held, free)]
+                for first, second in rounds:
+                    steps += ["expect volts Y%s_%d %s from %d.1ms to %d.9ms" % (n, k + 1, first if k < 4 else second, end, end) for k in range(len(t["gates"]))]
+                    end += 1
             last = max(last, end)
     text = "// Every row of the truth, with inputs 10 mV beyond their levels and a load at each output; then the delay.\nuse passive\nuse world/bench-supply\nuse %s\n\ndevice Test {\n    net GND ground\n" % names[0][1][0].path
     text += "".join("    %s\n" % line for line in device) + "    harness {\n" + "".join("        %s\n" % line for line in harness)

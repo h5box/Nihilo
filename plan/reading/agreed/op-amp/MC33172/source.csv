@@ -1,0 +1,20 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"Single Supply 3.0 V to 44 V, Low Power Operational Amplifiers",-,-,-,-,1
+all,document,MC33171/D,-,-,-,-,1
+all,revision,14,-,-,-,-,1
+all,date,"July, 2025",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/mc33171-d.pdf,-,-,-,-,-
+all,sha256,7caf060ae66b4fb950978177c5e75d712f87f75796b98ec7d9a85905c6710077,-,-,-,-,-
+all,pages,20,-,-,-,-,-
+all,number,MC33172DR2G,SO-8,-40C..85C,reel 2500,-,9
+all,number,MC33174DR2G,SO-14,-40C..85C,reel 2500,amplifiers=4,9
+all,number,MC33171DR2G,SO-8,-40C..85C,reel 2500,amplifiers=1,9
+all,number,MC33172VDR2G,SO-8,-40C..125C,reel 2500,-,9
+all,number,NCV33172DR2G,SO-8,-40C..125C,reel 2500,-,9
+all,number,MC33174VDR2G,SO-14,-40C..125C,reel 2500,amplifiers=4,9
+all,number,MC33171DG,SO-8,-40C..85C,tube 98,amplifiers=1,9
+all,number,MC33172DG,SO-8,-40C..85C,tube 98,-,9
+all,number,MC33172VDG,SO-8,-40C..125C,tube 98,-,9
+all,number,MC33174DG,SO-14,-40C..85C,tube 55,amplifiers=4,9
+all,number,MC33174VDG,SO-14,-40C..125C,tube 55,amplifiers=4,9

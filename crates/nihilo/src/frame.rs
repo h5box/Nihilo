@@ -4,6 +4,7 @@
 use crate::bare::{Bare, Skins};
 use crate::openings::{self, Behind};
 use crate::pieces;
+use crate::sight;
 use crate::solids::{self, Made};
 use crate::steps::{self, Drawn};
 use crate::words::Words;
@@ -172,6 +173,9 @@ impl Frame {
         }
         out.0.extend(m.units.iter().filter_map(|u| self.stands_in(m, u)));
         out.extend(self.behind_skins(m));
+        for a in self.together.iter().filter(|a| m.links.iter().any(|l| l.body.as_deref() == Some(&*a.name))) {
+            out.extend(sight::judge(m, a, &self.stand_ins(m, &a.name)));
+        }
         out
     }
 
@@ -481,7 +485,7 @@ impl Frame {
                 let mut wires: BTreeMap<String, usize> = BTreeMap::new();
                 c.wires.iter().for_each(|w| *wires.entry(format!("{} mm2", round(w.section_mm2))).or_default() += 1);
                 let wires: Vec<String> = wires.iter().map(|(w, n)| format!("{n} x {w}")).collect();
-                let ends = [c.from, c.to].map(|(u, p)| m.part_name(u, p));
+                let ends = [&c.from, &c.to].map(|e| e.parts.iter().map(|p| m.part_name(e.unit, *p)).collect::<Vec<_>>().join(", "));
                 let _ = writeln!(
                     s,
                     "| {} | {} | {} | {} | {} | {} |",
@@ -527,7 +531,12 @@ impl Frame {
                 }
             }
             for c in &m.cables {
-                let _ = writeln!(s, "- Plug `{}` in at both ends.", c.name);
+                let how = match [&c.from, &c.to].map(|e| crate::cables::is_soldered(m, e)) {
+                    [true, true] => format!("Solder `{}` in at both ends", c.name),
+                    [false, false] => format!("Plug `{}` in at both ends", c.name),
+                    _ => format!("Solder `{}` in at one end and plug it in at the other", c.name),
+                };
+                let _ = writeln!(s, "- {how}.");
             }
         }
         s += "\n## What nobody has worked out\n\n";

@@ -2,7 +2,7 @@ part,item,least,typical,most,condition,page
 all,outputs,-,1x,-,-,1
 all,arrangement,-,low-side,-,-,1
 all,control,-,-,-,-,-
-all,inverted,-,?,-,-,14
+all,inverted,-,none,-,-,14
 all,interlock,-,no,-,-,1
 all,dead_time,-,-,-,-,-
 all,source_current,-,4A,-,-,5
@@ -18,16 +18,12 @@ all,boot_lockout_rise,-,-,-,-,-
 all,boot_lockout_fall,-,-,-,-,-
 all,boot_lockout_hysteresis,-,-,-,-,-
 all,boot_operating,-,-,-,-,-
-all,supply_current,-,-,?,-,22
+all,supply_current,-,-,1mA,-,22
 all,boot_current,-,-,-,-,-
 all,boot_diode,-,no,-,-,1
 all,boot_diode_voltage,-,-,-,-,-
 all,input_high,-,-,-,-,-
 all,input_low,-,-,-,-,-
-all,input_rise,-,-,-,pin=IN- vcc=12V,5
-all,input_rise,-,-,-,pin=IN+ vcc=12V,5
-all,input_fall,-,-,-,pin=IN- vcc=12V,5
-all,input_fall,-,-,-,pin=IN+ vcc=12V,5
 all,input_ohms,-,230kohm,-,pin=IN+,11
 all,input_ohms,-,200kohm,-,pin=IN-,11
 all,input_pull,-,down,-,pin=IN+,11

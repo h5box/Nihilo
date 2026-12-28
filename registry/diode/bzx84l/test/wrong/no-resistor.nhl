@@ -1,0 +1,18 @@
+// C020
+// Nothing limits the current out of the supply, which stands above its voltage.
+use diode/bzx84l
+use world/bench-supply
+
+device Wrong {
+    net V1 24.195V
+    net GND ground
+    d: Bzx84l(mpn: "BZX84C3V3LT1G")
+    d.K -- V1
+    d.A -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+    }
+    board { test-points none }
+}

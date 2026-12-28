@@ -110,6 +110,12 @@ be used by. For `nihilo parts`: no part of the registry has a number by that nam
 message lists those that there are. `nihilo explain` takes the whole name of a package, its last word
 or the name of a part, in small or large letters, and else names the three nearest.
 
+### E011 - A board is only a plate on the page
+
+The page of a machine draws every board with its parts. For this one no place was found for
+them, or its source has a mistake, so a plain plate of its size stands there; everything else
+on the page is as usual. `nihilo fab -C DIR`, with the directory of that device, says why.
+
 ### E012 - A package changed
 
 Its content is not what `nihilo.lock` remembers. Simulation, layout and prices may
@@ -785,6 +791,19 @@ carries all of its nets, also through a cable of the bench with less than 1 ohm.
 the plugs of lithium cells, the package says `varies` and why, and the check only reminds you to measure before you connect it.
 A part whose package names no contacts is not judged.
 
+### C083 - The case stands in the picture of a camera
+
+A lens sees the more to each side the further it lies behind the outside of the lid: half the view across is the distance times the tangent
+of half its angle. If the window of its part is narrower there, the picture has dark edges; without a window it is dark. The help says how
+large the window has to be. A camera that does not look out of the lid sees the inside of a wall, for cases have windows in the
+lid only. A warning. Reckoned as by a pinhole: a wide lens that bends what it shows may see a little more.
+
+### C084 - Nobody says what a picture shows
+
+A camera gives pictures of several sizes. One whose sides are in another proportion than those of the whole picture leaves something out,
+and where its document does not say what, a program that measures angles in it goes wrong. A note. That a mode of the same
+shape shows the whole picture is not known either, but nothing tells it.
+
 ### C069 - Measured against itself
 
 The converter of most controllers says how many parts of its own supply a voltage is. A divider from that supply therefore
@@ -931,6 +950,12 @@ passes a supply on needs two. Contacts with screws may hold two wires, of cables
 connector says how thick each may be then. Or a wire is thinner or thicker than what the contacts hold: `section` of the cable
 against `wires` in the `rating` of the connector. Without `wires` in its package nobody compares them.
 
+Wires may be soldered instead, into the holes of a part of class `test-point` whose pads all have a `drill`. There several cables may share a part, but each hole takes one wire,
+unless `twin` in its `rating` says two. A wire whose copper, taken as one round wire, is wider than the hole is an error. If only a strand
+of that copper is wider, it is a warning: layers of equal wires around one are up to 2/sqrt(3) = 1.155 times as wide as one round wire of the same copper, so 1.3 mm2 need 1.49 mm and not 1.29 mm.
+Tin on the strand, and the room that solder needs beside it, nobody adds; of two wires in one hole each is looked at alone.
+A part that a cable is said to end at, and none of its wires does, is a warning.
+
 ### J002 - A missing or wrong ground
 
 A wire joins the ground of one board with something else on the other: compare the contacts of
@@ -966,7 +991,8 @@ current. The simulation of the device holds it to that number.
 Added up are the `supply-current` limits of all units behind the cable, as if all took it at once, on
 the shortest way from the source. The voltage lost is that of copper at 20 °C, there and back,
 summed over all cables on the way; tracks and contacts are not in it. `limits { cable-drop .. }`
-says what is allowed, 5 % if nothing is said. A contact may carry what `max` in the package of the
+says what is allowed, 5 % if nothing is said. A machine inside another one that says it is held to it besides, from where
+the supply comes into it to each of its units. A contact may carry what `max` in the package of the
 connector says, and several contacts share their current evenly.
 
 ### J007 - The world of a test is still there
@@ -983,6 +1009,12 @@ several joints are blocked. That current flows through every part between the so
 comes in by, and the plugs that it goes out by, and one of them bears less by the `rating { amps .. }` or
 the `max` of the pin in its package. Parts side by side share evenly. A regulator that changes the
 voltage takes the same power and a quarter more. What the board itself draws is not in it.
+
+Where a cell is on the net, also in the `harness` behind a lead, a fuse or a switch, the current comes from the cell, and not from the chip that charges it there.
+A switch inside such a lead counts as it stands at the beginning.
+
+A unit that hangs on a supply with nothing but resistors above 100 ohm, capacitors and inputs takes the voltage over these resistors, and not its `supply-current`, if it has a source of its own or
+another cable brings it one: a wire that only tells one board that the other is on feeds nobody. With only a plug or a hole on that net, or anything else, the whole `supply-current` counts.
 
 ### J010 - A unit without mass
 
@@ -1291,7 +1323,8 @@ range of its threshold stay unseen, too. So the search in the circuit and this b
 `sim` lets bodies pass through each other. After each scenario of a machine it looks at the recorded motion, as exactly as the solids of
 `body` are drawn, or at the `box` and `cylinder` of a link without one. The error names the moment, the angles of all joints then, the two solids
 that meet first, and how thick what the links share gets: the smallest measure across it. Nothing after that moment would happen like this. Give a
-joint a smaller `range`, take another way, or make a link shorter. A table is a link that is `fixed` to the base, or a shape of the base itself.
+joint a smaller `range`, take another way, or make a link shorter. What stands around the machine belongs into its `scene`.
+Where a `pad` of the link that hits it sinks into a box of the scene, the link may sink as deep.
 
 - Two links on one joint are not compared: they are made to be in one another there, and the `range` has to keep them apart.
 - No point goes farther than 2 mm between two looks, so what is thinner can pass a corner unseen. Less than 0.1 mm counts as touching.
@@ -1326,6 +1359,8 @@ error comes where they do so more than 1 mm farther from the axis that turns tha
 joint away from rest only.
 
 As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that. The note names four pairs, and `--json` has all of them in `data.pairs`, with angles in rad or m.
+
+As a note, too: one joint alone takes the machine into its `scene`, from which angle on, in `data.scene`. A hand has to get to its table, so it is no error. Not looked at for a machine that is `loose`.
 
 What is not looked at: three and more joints away from rest, and what lies between the ends of two. No point goes farther than 2 mm between two looks,
 and less than 0.1 mm counts as touching, so a gap that is too small for a screw head or a cable is not told.
@@ -1413,6 +1448,11 @@ only a shaft, though a servo has a gear inside.
 
 A machine that stands in another one says in its `limits` for which `ambient` it is made, or is taken to stand in a room of 15 to 35 °C, and the machine around it stands in warmer or colder
 air. Give the inner one the range that it will meet and check it alone: its devices are judged by their own limits.
+
+### J045 - Something in the scene that nothing can touch
+
+`sim` lets the machine go through what stands in its `scene`, but for a `pad`: a ball on a link that a `box` holds up. Without a pad on any link, or where the scene has a
+`cylinder`, the hand goes through. J026 says so for each scenario in which it happens, and cameras do not see through it either. This warning says it before.
 
 ## Firmware and simulation
 
@@ -1510,7 +1550,8 @@ up behind its supply; one that stays where it is while its supply rises past it 
 ### S007 - An expectation that nothing judges yet
 
 The scenario of a machine expects a temperature that nobody can tell: the part is not on a board and
-its model does not say how warm it is, or the board cannot be laid out. Nobody knows whether it came
+its model does not say how warm it is, or the board cannot be laid out. Or it expects a camera to see a link: nobody says where on its board
+the camera stands, on which link its unit is, or what shape the link has that it is to see. Nobody knows whether it came
 true, and the scenario is `NOT JUDGED` even if all else held.
 
 ### S008 - A motion that was not solved to the end
@@ -1894,6 +1935,18 @@ such write.
 
 Not noticed are a level that the register holds anyway after a reset, which is low, a write that changes several pins at once, for so do
 operating systems when they start, and on the CH32V003 a level that chooses the pull of an input or belongs to the debugger.
+
+### S048 - The full joint does not do what its numbers did
+
+In a machine that is too large to be computed in full in minutes the joints are a few numbers each, and those pressed hardest are played in full for a second (B012). This one went
+another way there than the numbers had it, by more degrees than its file of numbers allows (`follows`), or it had stopped by itself at the end. So the motion of the
+whole machine is not to be believed either. Or whoever leads the joints led one another way than `joints.toml` has it, or not at all. The help names the run: `state` and `fault` are what the firmware of the joint tells of itself. Order it slower, or correct what `joints.toml` and the numbers say it can do.
+
+### S049 - Something in a scenario was not judged
+
+The machine was moved with joints of a few numbers each, and this is what such a run cannot tell: what a program that leads the joints does if nothing can stand in for their boards (B012), volts, currents and temperatures of boards,
+a joint that nobody can play alone, a cable that is cut, or an expectation that holds by less than those numbers may be off, 10 mm and 2 degrees for how a machine stands and for a joint what its numbers were
+measured to be off. The scenario has not failed, and nobody says that it passes. `--whole` plays all boards in full.
 
 ## Layout, enclosure, physics
 
@@ -2400,6 +2453,13 @@ what it is in that language, and the first step that says it, which may be left 
 names of the device, its parts and its scenarios, and what the knobs do. The page is in Chinese or English, or in the language of the table, whichever
 the browser asks for first. Where a sentence about a knob has no translation the page leaves it out and shows the general name alone; a name stays as it is in the source.
 An error: a line has too few or too many fields, or a translation leaves out something in braces, such as `{n}`, where a number or a name is put.
+
+### M021 - A solid of its own link stands in the picture of a camera
+
+Its housing, the skin of a head, an ear: from the glass 48 x 32 straight lines are drawn through all of the picture, and what they meet of the
+link that carries the camera is told, with its share of the picture, the side at which it is and how close it comes. A note, for
+a camera on a hand is to see its fingers; a warning when more than half of the picture is closed. Other links, which move, are not judged, nor
+a link that is only a `box`, nor the boards. A camera on a cable stands where its device does, which must have nothing else in it.
 
 ### P001 - Too hot
 
@@ -3498,10 +3558,10 @@ the joint speeds up too easily. In a simulation the model of the motor says it w
 that, and in all that is not simulated, such as `nihilo motion`, it counts nothing, or behind a gear with `stiffness` or `backlash` a hundredth of what
 hangs on the joint. Give the moment of inertia in the package of the motor, `param inertia number 0.000056` in kg m2; data sheets often have it in g cm2, 1e-7 of that.
 
-### B010 - What is to be watched does not fit the machine
+### B010 - `joints.toml` does not fit the machine
 
-`nihilo watch` moves a machine whose joints are a few numbers each. What the firmware of the boards knows and the source does not, how the joints are ordered about, stands
-in `watch.toml` beside `nihilo.toml`. The message says what is missing or fits nothing. Values are SI; places are degrees, or metres of a slide.
+`nihilo watch`, and `nihilo sim` for a machine that is too large to be computed in full in minutes, move joints that are a few numbers each. What the firmware of the boards knows and the source does not, how the joints are ordered about, stands
+in `joints.toml` beside `nihilo.toml`. The message says what is missing or fits nothing. Values are SI; places are degrees, or metres of a slide.
 
     every = 0.002                 # s from one order to the next
 
@@ -3518,26 +3578,44 @@ in `watch.toml` beside `nihilo.toml`. The message says what is missing or fits n
     inertia = 0                   # kg m2 that they speed up ahead
     bus = "joints"                # a `bus` of the machine: orders come one after the other, each a frame later
     late = 0                      # s besides
+    volts = 12                    # V at a joint whose board makes them itself; may be left out
     every = 0.002                 # s, where a kind has its own
     motor = { ratio = 15, rotor = 1e-5, efficiency = 0.8 }   # only for joints that have no `drive` in the source yet
 
     [joints]                      # the kind of each joint that moves
     elbow = "drive"
 
-    [plans.move]                  # as many plans as you like
-    seconds = 2
-    start = { elbow = 10 }
-    go = [{ at = 0.4, to = { elbow = 30 } }]       # all arrive together; or
-    way = "gait.csv"                               # a way as `nihilo motion --play` takes it, joints only
-    stop = [{ at = 1.0, pressed = true }]
+Where they go stands in the scenarios of the machine: `at 400ms go elbow 30deg`, or the line that `commands` describes. A file `watch.toml` with plans is what this was called before.
 
 ### B011 - The numbers of a joint cannot be used
 
-A file `watched.json` beside a board, or beside what orders a servo about, stands for a whole joint in `nihilo watch`: motor, circuit and firmware. `about` says in words what it is and
-where it comes from, `rotor` is kg m² at the shaft and `ratio` the gear behind which all else was seen; another gear in a machine is worked out from it. What hears place, speed, torque and
-stiffness in each order has `numbers`, the values of `rt/nh_watched.h`; what hears a place alone has `servo` instead: `joint` with those of `rt/nh_reduced.h`, `volts` at which they were
-found, `copper` watts for one (N m)², `idle` watts at rest. `tried` holds the volts, speed, torque and air of the runs, beyond which the joint is named, and `apart` for each run that the
+A file `watched.json` beside a board, or `servo.json` beside what orders a servo about, stands for a whole joint in `nihilo watch` and the quick way of `nihilo sim`: motor, circuit and firmware. `about` says in words what it is
+and where it comes from, and `rotor` is kg m² at the shaft. What hears place, speed, torque and stiffness in each order says with `ratio` behind which gear all else was seen, and another gear in a
+machine is worked out from it; its `numbers` are the values of `rt/nh_watched.h`. What hears a place alone has no `ratio`: its `numbers` are those of `rt/nh_servo.h`, all at its own shaft. `tried` holds the volts, speed, torque and air of the runs, beyond which the joint is named, and `apart` for each run that the
 numbers were not made from the degrees at its worst moment and the shares by which torque and current were off: an empty one says that nobody has measured it. A value may not be below 0.
+`alone` names the machine in which `nihilo sim` has the joint in full (B012).
+
+### B012 - A joint cannot be judged alone
+
+Where a machine is too large to be computed in full in minutes, `nihilo sim` takes the seconds around the moments that pressed a joint hardest while it moved with a few numbers, and gives them to that joint in full: its
+board, firmware, motor and gear, with the same orders, the same volts, and at its shaft what the rest of the machine did to it. That run is a machine of its own in `build/judge/SCENARIO-JOINT`,
+and is judged by all the rules there are. The joint passes if that run passes, the joint still runs at the end and it was never further from the watched one than `follows`.
+
+For that its file of numbers says in `alone`: `machine`, the directory of a machine with this joint and nothing else; `joint`, its name there; `orders`, the `world/can-node` that
+gives orders to node 1 as `firmware/joint-can` reads them, or for a servo the `world/serial-node` that writes goals to servo 1; `supply`, the stimulus that sets its volts; `carries`, the macros of the board that are taken over from the machine that was
+watched; `warm`, the stimulus that takes the K of its motor above the air, such as `iron` of `motor/brushless`; `follows`, degrees.
+Without `warm` it begins cold, and the text says how warm it was if that was more than 2 K. The source of that machine ends with one scenario that makes the joint ready, and the line of its joint ends with `safe damp`, or whatever it does without orders, and the limits, which are
+replaced by those of the watched one. Board, ratio, efficiency, stiffness and backlash have to be the same in both.
+A joint for which the source has no `drive`, only the `motor` of its kind in `joints.toml`, may sit behind another gear: the shaft goes the same way, and what stands in the run at the joint
+is that much faster and weaker.
+Of a servo, whose board is the hub that orders it about, the part has to be the same with the same values. It hears its goals at the moments at which it heard them in the machine, with the share of
+the volts that its numbers say, and is asked at the end whether its torque is on and what faults it has.
+
+**Whoever leads the joints**, such as the hub of `examples/arm6`, is played from the first line of the scenario to the last, with its circuit, its program, the servos on it, the cables, the bus and the bodies; in the
+place of each board at a joint stands one of a few numbers. The file of numbers names it in `stand_in`: `device`, a directory with a device that has the same plugs, `part`, the
+`world/watched-joint` in it, and `takes`, which stimulus of that takes the place of which macro of the board. The part has to have the same numbers as the file. What else the source names of the board, such as the pin that a stop cuts, has
+to be there as well. That run is in `build/judge/SCENARIO-led`. It has to pass by itself, and to lead each joint where the few numbers had it, within `follows`; else S048.
+The unit stands in `hw/main.nhl` in a line of its own, `j1: Joint24(NUMBER: 1) { .. }`, neither in a `repeat` nor in a machine within.
 
 ## Files and tools
 
@@ -3611,3 +3689,20 @@ name that nobody says.
 `build/cache`: a whole number, `NIHILO_CACHE_MB=4096`. Without it they get 1024. What was not used
 for longest goes first, whatever it is, but never what the command that runs has used or made: a
 large device can take more than that while a command works, and the next command clears it up.
+
+### T016 - What a guest of the wire asks for cannot be done
+
+Somebody who has come to `nihilo dev` has sent something that is no request, has asked for rows of numbers that
+cannot be had, or wants to command while somebody else does, or no device runs yet. Nothing has changed and the next request is welcome.
+One commands at a time: `{"do":"take"}` takes the command, and what the world does to the device, `set` and `touch`, everybody
+may do at any time. `nihilo explain dev` has the list of requests.
+
+### T017 - Nobody can come to the wire
+
+`nihilo dev` could not listen on a port of this computer. With `--port` another program may have that one; without it
+the system chooses one that is free. Something may forbid programs to listen, such as the sandbox of an agent.
+
+### T018 - The one that runs does not answer
+
+`nihilo dev` runs in this directory already, and a second one only asks it. That one did not answer within ten seconds, or it ended while it was asked. Look for it
+among the programs that run, end it, and begin anew.

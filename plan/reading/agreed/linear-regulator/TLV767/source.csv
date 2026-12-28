@@ -8,8 +8,8 @@ all,address,https://www.ti.com/lit/ds/symlink/tlv767.pdf,-,-,-,-,-
 all,sha256,ccee8312745bafebca8ea9180ee9642ce4d8e5bf524b54a75c4b600bc309b872,-,-,-,-,-
 all,pages,44,-,-,-,-,-
 all,number,TLV76733DRVR,WSON-6,-40C..125C,reel 3000,-,27
-all,number,TLV76701DRVR,WSON-6,-40C..125C,reel 3000,?,26
-all,number,TLV76701DRVT,WSON-6,-40C..125C,reel 250,?,26
+all,number,TLV76701DRVR,WSON-6,-40C..125C,reel 3000,adjust_range=0.8V..14.6V,26
+all,number,TLV76701DRVT,WSON-6,-40C..125C,reel 250,adjust_range=0.8V..14.6V,26
 all,number,TLV76708DRVR,WSON-6,-40C..125C,reel 3000,output_voltage=0.8V,26
 all,number,TLV76708DRVT,WSON-6,-40C..125C,reel 250,output_voltage=0.8V,26
 all,number,TLV76718DRVR,WSON-6,-40C..125C,reel 3000,output_voltage=1.8V,26

@@ -6,6 +6,7 @@
 use crate::facts::{Facts, Way};
 use crate::traffic::{Busy, busy};
 use nihilo_ir::machine::*;
+use nihilo_ir::solid::Form;
 use nihilo_ir::*;
 // The physical one, not a device of a machine.
 use nihilo_ir::Unit;
@@ -42,6 +43,17 @@ pub struct Line {
     pub ohms: f64,
 }
 
+/// What crosses the border of a machine at one voltage: of one inside of this one, or of this one if a supply comes from outside.
+pub struct Inlet {
+    /// `row1`; empty for this one.
+    pub of: String,
+    pub volts: Option<f64>,
+    /// What it takes; below 0 it gives more than it takes.
+    pub amps: f64,
+    /// Units in it that do not say what they take, which is not in `amps`.
+    pub silent: Vec<String>,
+}
+
 /// What a drive has to hold in the hardest pose, N m or N.
 pub struct Hold {
     pub joint: String,
@@ -53,6 +65,7 @@ pub struct Hold {
 /// What the checks have worked out, for whoever wants to know how much room there is.
 pub struct Numbers {
     pub feeds: Vec<Feed>,
+    pub inlets: Vec<Inlet>,
     pub holds: Vec<Hold>,
     pub buses: Vec<Busy>,
 }
@@ -60,7 +73,8 @@ pub struct Numbers {
 /// The same numbers that [`check_machine`] judges.
 pub fn numbers(m: &Machine) -> Numbers {
     let (w, mut told) = (Wiring::new(m, None), Diags::default());
-    Numbers { feeds: supplies(&at_one_end(m, true), &w, &mut told), holds: held(m, &mut told), buses: busy(m, &w, &mut told) }
+    let (feeds, inlets) = supplies(&at_one_end(m, true), &w, &mut told);
+    Numbers { feeds, inlets, holds: held(m, &mut told), buses: busy(m, &w, &mut told) }
 }
 
 pub fn check_machine(m: &Machine) -> Diags {
@@ -74,6 +88,7 @@ pub fn check_machine_with(m: &Machine, proof: &mut dyn FnMut(&Machine) -> Diags)
     let w = Wiring::new(m, None);
     ends(m, &mut out);
     grounds(m, &w, &mut out);
+    untouched(m, &mut out);
     levels(m, &w, &mut out);
     let low = varies(m).then(|| at_one_end(m, false));
     let m = &at_one_end(m, true);
@@ -135,7 +150,7 @@ pub struct Wiring {
 }
 
 pub fn ends_of(m: &Machine, c: &Cable, w: &Wire) -> [Option<Place>; 2] {
-    [(c.from, w.from), (c.to, w.to)].map(|((unit, part), pin)| Some((unit, m.design(unit).parts[part].pins[pin]?)))
+    [(&c.from, w.from), (&c.to, w.to)].map(|(end, p)| Some((end.unit, m.design(end.unit).parts[p.part].pins[p.pin]?)))
 }
 
 fn kind(m: &Machine, p: Place) -> NetKind {
@@ -180,55 +195,118 @@ impl Wiring {
 }
 
 fn about(m: &Machine, d: Diag, c: &Cable) -> Diag {
-    let names = [c.from.0, c.to.0].map(|u| m.units[u].name.clone());
+    let names = [c.from.unit, c.to.unit].map(|u| m.units[u].name.clone());
     let d = d.at_opt(c.origin.as_ref()).about(&c.name);
     names.into_iter().fold(d, |d, n| d.about(n))
 }
 
-/// A cable plugs into connectors, and each contact takes one, or two if its package says so.
+/// A cable plugs into connectors, and each contact takes one, or two if its package says so. Or its wires are soldered into holes, one each.
 fn ends(m: &Machine, out: &mut Diags) {
     let mut taken: BTreeMap<(UnitId, PartId), Vec<&Cable>> = BTreeMap::new();
+    let mut soldered: BTreeMap<(UnitId, PinRef), Vec<&Cable>> = BTreeMap::new();
     for c in &m.cables {
-        for (end, pins) in
-            [(c.from, c.wires.iter().map(|w| w.from).collect::<BTreeSet<_>>()), (c.to, c.wires.iter().map(|w| w.to).collect())]
-        {
-            let name = m.part_name(end.0, end.1);
-            let def = m.design(end.0).def(end.1);
-            if def.class != PartClass::Connector {
-                let text = format!("cable {} ends at {name}, which is no connector", c.name);
-                out.push(about(m, Diag::error("J001", text), c).help("nobody can plug it in there: put a connector on that board"));
+        for (end, side) in [(&c.from, 0), (&c.to, 1)] {
+            let wires: Vec<(PinRef, f64)> = c.wires.iter().map(|w| ([w.from, w.to][side], w.section_mm2)).collect();
+            for &part in &end.parts {
+                let own: Vec<(usize, f64)> = wires.iter().filter(|w| w.0.part == part).map(|w| (w.0.pin, w.1)).collect();
+                one_end(m, c, (end.unit, part), &own, &mut taken, &mut soldered, out);
             }
-            let others = taken.entry(end).or_default();
-            if let Some(why) = crowded(others, c, end, def) {
-                let text = match &others[..] {
-                    [other] => format!("cables {} and {} are both plugged into {name}{why}", other.name, c.name),
-                    _ => format!("cable {} is one more that is plugged into {name}{why}", c.name),
-                };
-                let help = "give the board a second connector, or join both in one cable; `twin 0.5mm2` in the `rating` of a connector says that a contact holds two wires";
+        }
+    }
+}
+
+/// How wide a strand is whose copper would make one wire `round` wide. With n layers of equal wires around one it is 2n + 1 wires wide
+/// and has 3n(n + 1) + 1 of them: 3/sqrt(7) = 1.134 for seven wires, 5/sqrt(19) = 1.147 for nineteen, and never more than 2/sqrt(3).
+fn strand_of(round: f64) -> f64 {
+    round * 2.0 / 3f64.sqrt()
+}
+
+/// `wires`: what comes to each contact of this part, with its copper in mm2.
+fn one_end<'a>(
+    m: &Machine,
+    c: &'a Cable,
+    end: (UnitId, PartId),
+    wires: &[(usize, f64)],
+    taken: &mut BTreeMap<(UnitId, PartId), Vec<&'a Cable>>,
+    soldered: &mut BTreeMap<(UnitId, PinRef), Vec<&'a Cable>>,
+    out: &mut Diags,
+) {
+    let name = m.part_name(end.0, end.1);
+    let def = m.design(end.0).def(end.1);
+    if wires.is_empty() {
+        let text = format!("cable {} is said to end at {name}, and none of its wires does", c.name);
+        out.push(about(m, Diag::warning("J001", text), c).help("give it a `wire`, or leave the part out"));
+    }
+    if def.takes_wires() {
+        for &(pin, mm2) in wires {
+            let at = PinRef { part: end.1, pin };
+            let others = soldered.entry((end.0, at)).or_default();
+            if let (Some(other), None) = (others.first(), def.ratings.twin_m2) {
+                let whose =
+                    if other.name == c.name { format!("cable {}", c.name) } else { format!("cables {} and {}", other.name, c.name) };
+                let text = format!("two wires, of {whose}, are soldered into the one hole {}", contact(m, end, pin));
+                let help = "give each its own hole; `twin 0.5mm2` in the `rating` of the part says that its holes are made for two";
                 out.push(about(m, Diag::error("J001", text), c).help(help));
             }
             others.push(c);
-            let used: Vec<String> =
-                pins.into_iter().filter(|p| m.design(end.0).parts[end.1].pins[*p].is_none()).map(|p| contact(m, end, p)).collect();
-            if !used.is_empty() {
-                let text = format!("cable {} brings a wire to {}, where the board has nothing", c.name, used.join(", "));
-                out.push(about(m, Diag::warning("J001", text), c).help("wire the contact on that board, or leave the wire out"));
-            }
-            let Some(held) = def.ratings.wires_m2.map(|r| Range::new(r.min * 1e6, r.max * 1e6)) else { continue };
-            // As the sizes are written, not as they are counted in square metres.
-            let fits = |w: &f64| (held.min * (1.0 - 1e-9)..=held.max * (1.0 + 1e-9)).contains(w);
-            if let Some(size) = c.wires.iter().map(|w| w.section_mm2).find(|w| !fits(w)) {
-                let round = |v: f64| (v * 1000.0).round() / 1000.0;
-                let range = match (held.min.is_finite(), held.max.is_finite()) {
-                    (true, true) => format!("{} to {} mm2", round(held.min), round(held.max)),
-                    (true, false) => format!("no less than {} mm2", round(held.min)),
-                    _ => format!("no more than {} mm2", round(held.max)),
+            // The least that this much copper takes is one round wire.
+            let round = (4.0 * mm2 / std::f64::consts::PI).sqrt();
+            let strand = strand_of(round);
+            if let Some(hole) = def.hole_mm(&def.pins[pin]).filter(|h| strand > h * (1.0 + 1e-9)) {
+                let solid = round > hole * (1.0 + 1e-9);
+                let size = if solid { format!("at least {round:.2} mm across") } else { format!("as a strand {strand:.2} mm across") };
+                let text = format!(
+                    "a wire of cable {} has {} mm2, {size}, and the hole {} is {hole} mm wide",
+                    c.name,
+                    (mm2 * 1000.0).round() / 1000.0,
+                    contact(m, end, pin)
+                );
+                let (d, help) = if solid {
+                    (Diag::error("J001", text), "it does not go in: drill the hole wider, or take a thinner wire")
+                } else {
+                    let help = "only one solid wire of that copper goes in: drill the hole wider, or take a thinner wire";
+                    (Diag::warning("J001", text), help)
                 };
-                let text = format!("a wire of cable {} has {} mm2, and the contacts of {name} hold {range}", c.name, round(size));
-                let help = "take another wire, or another connector: one that is too thin slips out, one too thick does not go in";
-                out.push(about(m, Diag::warning("J001", text), c).help(help));
+                out.push(about(m, d, c).help(help));
             }
         }
+    } else {
+        if def.class != PartClass::Connector {
+            let text = format!("cable {} ends at {name}, which is no connector", c.name);
+            let help = "nobody can plug it in there: put a connector on that board; or solder it, into a part of class `test-point` whose pads have a hole each";
+            out.push(about(m, Diag::error("J001", text), c).help(help));
+        }
+        let others = taken.entry(end).or_default();
+        if let Some(why) = crowded(others, c, end, def) {
+            let text = match &others[..] {
+                [other] => format!("cables {} and {} are both plugged into {name}{why}", other.name, c.name),
+                _ => format!("cable {} is one more that is plugged into {name}{why}", c.name),
+            };
+            let help = "give the board a second connector, or join both in one cable; `twin 0.5mm2` in the `rating` of a connector says that a contact holds two wires";
+            out.push(about(m, Diag::error("J001", text), c).help(help));
+        }
+        others.push(c);
+    }
+    let pins: BTreeSet<usize> = wires.iter().map(|w| w.0).collect();
+    let open = pins.into_iter().filter(|p| m.design(end.0).parts[end.1].pins[*p].is_none());
+    let open: Vec<String> = open.map(|pin| contact(m, end, pin)).collect();
+    if !open.is_empty() {
+        let text = format!("cable {} brings a wire to {}, where the board has nothing", c.name, open.join(", "));
+        out.push(about(m, Diag::warning("J001", text), c).help("wire the contact on that board, or leave the wire out"));
+    }
+    let Some(held) = def.ratings.wires_m2.map(|r| Range::new(r.min * 1e6, r.max * 1e6)) else { return };
+    // As the sizes are written, not as they are counted in square metres.
+    let fits = |w: &f64| (held.min * (1.0 - 1e-9)..=held.max * (1.0 + 1e-9)).contains(w);
+    if let Some(size) = wires.iter().map(|w| w.1).find(|w| !fits(w)) {
+        let round = |v: f64| (v * 1000.0).round() / 1000.0;
+        let range = match (held.min.is_finite(), held.max.is_finite()) {
+            (true, true) => format!("{} to {} mm2", round(held.min), round(held.max)),
+            (true, false) => format!("no less than {} mm2", round(held.min)),
+            _ => format!("no more than {} mm2", round(held.max)),
+        };
+        let text = format!("a wire of cable {} has {} mm2, and the contacts of {name} hold {range}", c.name, round(size));
+        let help = "take another wire, or another connector: one that is too thin slips out, one too thick does not go in";
+        out.push(about(m, Diag::warning("J001", text), c).help(help));
     }
 }
 
@@ -239,8 +317,8 @@ fn crowded(others: &[&Cable], c: &Cable, end: (UnitId, PartId), def: &PartDef) -
     }
     let Some(most) = def.ratings.twin_m2.map(|m2| m2 * 1e6) else { return Some(String::new()) };
     let at = |c: &Cable| -> Vec<(usize, f64)> {
-        let ends = c.wires.iter().flat_map(|w| [(c.from, w.from, w.section_mm2), (c.to, w.to, w.section_mm2)]);
-        ends.filter(|(e, _, _)| *e == end).map(|(_, pin, mm2)| (pin, mm2)).collect()
+        let ends = c.wires.iter().flat_map(|w| [(c.from.unit, w.from, w.section_mm2), (c.to.unit, w.to, w.section_mm2)]);
+        ends.filter(|(unit, p, _)| (*unit, p.part) == end).map(|(_, p, mm2)| (p.pin, mm2)).collect()
     };
     let there: Vec<(usize, f64)> = others.iter().flat_map(|o| at(o)).collect();
     for (pin, mm2) in at(c) {
@@ -332,6 +410,24 @@ fn is_thin_ground(m: &Machine, (unit, net): Place) -> bool {
     tied
 }
 
+/// What stands in the scene and holds nothing up: the simulator lets everything but pads through, and pads touch boxes only.
+fn untouched(m: &Machine, out: &mut Diags) {
+    let padded = m.links.iter().any(|l| !l.pads.is_empty());
+    for s in m.stands() {
+        let round = s.forms.iter().any(|(f, _)| !matches!(f, Form::Box { .. }));
+        let (why, help) = match (padded, round) {
+            (false, _) => (
+                "no link has a `pad`",
+                "`pad 3mm at 0mm 12mm 40mm` in the link that is to touch it; without one `sim` only tells when a link gets into it (J026)",
+            ),
+            (true, true) => ("a pad goes through a `cylinder`", "give it a `box` for what a pad is to touch"),
+            (true, false) => continue,
+        };
+        let text = format!("nothing of the machine can touch `{}`: {why}", s.name);
+        out.push(Diag::warning("J045", text).at_opt(s.origin.as_ref()).about(&s.name).help(help));
+    }
+}
+
 /// Voltages of two boards mean the same only against one ground.
 fn grounds(m: &Machine, w: &Wiring, out: &mut Diags) {
     for c in &m.cables {
@@ -348,20 +444,20 @@ fn grounds(m: &Machine, w: &Wiring, out: &mut Diags) {
                     let text = format!("a wire of cable {} joins {} with {}", c.name, m.net_name(a.0, a.1), m.net_name(b.0, b.1));
                     let help = format!(
                         "it leads from {} to {}: one of them is ground, the other is not",
-                        contact(m, c.from, wire.from),
-                        contact(m, c.to, wire.to)
+                        contact(m, (c.from.unit, wire.from.part), wire.from.pin),
+                        contact(m, (c.to.unit, wire.to.part), wire.to.pin)
                     );
                     out.push(about(m, Diag::error("J002", text), c).help(help));
                 }
                 _ => carries[usize::from(kinds.contains(&NetKind::Power))] = true,
             }
         }
-        let elsewhere = || w.groups.iter().any(|g| [c.from.0, c.to.0].iter().all(|u| g.contains(&(*u, m.design(*u).ground))));
+        let elsewhere = || w.groups.iter().any(|g| [c.from.unit, c.to.unit].iter().all(|u| g.contains(&(*u, m.design(*u).ground))));
         if !common && carries[1] {
             let text = format!("cable {} brings a supply without a ground wire", c.name);
             out.push(about(m, Diag::error("J002", text), c).help("the current has to come back: add a wire between the grounds"));
         } else if !common && carries[0] && !elsewhere() {
-            let [a, b] = [c.from.0, c.to.0].map(|u| &m.units[u].name);
+            let [a, b] = [c.from.unit, c.to.unit].map(|u| &m.units[u].name);
             let text = format!("no cable joins the grounds of {a} and {b}");
             out.push(about(m, Diag::warning("J002", text), c).help("their levels mean nothing to each other: add a ground wire"));
         }
@@ -392,9 +488,16 @@ fn levels(m: &Machine, w: &Wiring, out: &mut Diags) {
     }
 }
 
+/// No lead has more. Our own choice, wide enough for a thin wire with its contacts.
+const LEAD_OHMS: f64 = 1.0;
+
+/// Behind more than this nothing is fed.
+const PASSED_OHMS: f64 = 100.0;
+
 /// Parts that can stand in the way of a supply without ending it, and where they lead.
 fn onward<'a>(m: &Machine, unit: UnitId, f: &Facts<'a>, net: NetId) -> Vec<Way<'a>> {
     let mut ways = f.ways(net);
+    ways.extend(through_harness(f.d, net));
     // What a chip makes of its supply does not feed that.
     let made = |w: &Way| {
         let has = |kind: PinKind, on: NetId| f.d.pins_on(on).any(|(r, p)| r.part == w.part && p.kind == kind);
@@ -403,12 +506,50 @@ fn onward<'a>(m: &Machine, unit: UnitId, f: &Facts<'a>, net: NetId) -> Vec<Way<'
     ways.retain(|w| {
         let passes = match w.element.kind {
             ElementKind::Diode => w.forward,
-            ElementKind::Resistor => w.element.params["ohms"] <= 100.0,
+            ElementKind::Resistor => w.element.params["ohms"] <= PASSED_OHMS,
             _ => true,
         };
         passes && !made(w) && f.d.nets[w.to].kind != NetKind::Ground && !m.units[unit].replaced.contains(&w.part)
     });
     ways
+}
+
+/// Ways through parts of a harness whose elements stand one behind the other inside, such as a lead with its ohms and its henries: a cell comes to
+/// its board through them.
+fn through_harness(d: &Design, net: NetId) -> Vec<Way<'_>> {
+    let mut out = Vec::new();
+    let parts: BTreeSet<PartId> = d.nets[net].pins.iter().map(|r| r.part).filter(|p| d.def(*p).is_virtual()).collect();
+    for part in parts {
+        let p = &d.parts[part];
+        let mut open: Vec<&Node> = Vec::new();
+        let mut seen: Vec<&Node> = Vec::new();
+        let begin = |n: &Node| matches!(n, Node::Pin(i) if p.pins[*i] == Some(net));
+        let copper = |e: &&Element| match e.kind {
+            ElementKind::Resistor => e.params["ohms"] <= LEAD_OHMS,
+            // As it stands before a scenario opens it.
+            ElementKind::Switch => e.params["closed"] >= 0.5 && e.params["ron"] <= LEAD_OHMS,
+            kind => kind == ElementKind::Inductor,
+        };
+        let wires: Vec<&Element> = p.elements.iter().filter(copper).collect();
+        open.extend(wires.iter().flat_map(|e| &e.nodes).filter(|n| begin(n)));
+        while let Some(at) = open.pop() {
+            if seen.contains(&at) {
+                continue;
+            }
+            seen.push(at);
+            for e in wires.iter().filter(|e| e.nodes.contains(at)) {
+                for to in e.nodes.iter().filter(|n| *n != at) {
+                    match to {
+                        Node::Internal(_) => open.push(to),
+                        // One element from pin to pin is known already.
+                        Node::Pin(_) if begin(at) => {}
+                        Node::Pin(i) => out.extend(p.pins[*i].filter(|n| *n != net).map(|to| Way { part, element: e, to, forward: true })),
+                    }
+                }
+            }
+        }
+    }
+    out
 }
 
 /// Nets of a unit that a supply gets to from these, each with the net it comes from.
@@ -427,6 +568,60 @@ fn reached(m: &Machine, unit: UnitId, from: impl IntoIterator<Item = NetId>) -> 
     seen
 }
 
+/// The most that a unit takes of `volts` on these nets, if all that hangs on them says so: resistors, capacitors, and pins that only look.
+/// `None` as soon as something else hangs there, or nothing but plugs and holes, for then somebody left out what takes it.
+fn sip(m: &Machine, unit: UnitId, nets: impl IntoIterator<Item = NetId>, volts: f64) -> Option<f64> {
+    let d = m.design(unit);
+    let ways = reached(m, unit, nets);
+    let (mut amps, mut known) = (0.0, false);
+    for (r, pin) in ways.keys().flat_map(|net| d.pins_on(*net)).filter(|(r, _)| !m.units[unit].replaced.contains(&r.part)) {
+        let (part, class) = (&d.parts[r.part], d.def(r.part).class);
+        if pin.kind == PinKind::Input {
+            known = true;
+            continue;
+        }
+        if matches!(class, PartClass::Connector | PartClass::TestPoint) && part.elements.is_empty() {
+            continue;
+        }
+        let own = |n: &Node| *n == Node::Pin(r.pin);
+        let mut there = part.elements.iter().filter(|e| e.nodes.iter().any(own)).peekable();
+        if pin.kind != PinKind::Passive || there.peek().is_none() {
+            return None;
+        }
+        for e in there {
+            // What stays among these nets is looked at from its other end as well.
+            let stays = |n: &Node| own(n) || matches!(n, Node::Pin(i) if part.pins[*i].is_some_and(|net| ways.contains_key(&net)));
+            match e.kind {
+                _ if e.nodes.iter().all(stays) => {}
+                ElementKind::Capacitor => {}
+                ElementKind::Resistor if e.params["ohms"] > PASSED_OHMS => {
+                    amps += volts.abs() / e.params["ohms"];
+                    known = true;
+                }
+                _ => return None,
+            }
+        }
+    }
+    known.then_some(amps)
+}
+
+/// Units that hang on a supply with nothing but some thousand ohms, by group and unit, with what they take of it. What such a unit may draw
+/// comes from elsewhere, if there is such a place: a source of its own, or another cable. Else the whole of it counts, for nobody has drawn where it goes.
+fn sips(m: &Machine, w: &Wiring, wanted: &[usize], springs: &[Vec<(PinRef, NetId)>]) -> BTreeMap<(usize, UnitId), f64> {
+    let mut on: BTreeMap<UnitId, Vec<(usize, Option<f64>)>> = BTreeMap::new();
+    for &group in wanted {
+        let g = &w.groups[group];
+        let volts = g.iter().filter_map(|p| m.design(p.0).nets[p.1].most_volts()).reduce(f64::max);
+        for unit in g.iter().map(|p| p.0).collect::<BTreeSet<_>>() {
+            let nets = g.iter().filter(|p| p.0 == unit).map(|p| p.1);
+            on.entry(unit).or_default().push((group, volts.and_then(|v| sip(m, unit, nets, v))));
+        }
+    }
+    let fed = |unit: UnitId, all: &[(usize, Option<f64>)]| !springs[unit].is_empty() || all.iter().any(|x| x.1.is_none());
+    let thin = on.into_iter().filter(|(unit, all)| fed(*unit, all));
+    thin.flat_map(|(unit, all)| all.into_iter().filter_map(move |(group, amps)| Some(((group, unit), amps?)))).collect()
+}
+
 /// The way that [`reached`] took to a net, from there to its beginning.
 fn back(inside: &BTreeMap<NetId, Option<NetId>>, mut net: NetId) -> Vec<(NetId, Option<NetId>)> {
     let mut out = Vec::new();
@@ -438,11 +633,27 @@ fn back(inside: &BTreeMap<NetId, Option<NetId>>, mut net: NetId) -> Vec<(NetId, 
     out
 }
 
-/// Pins of a unit that deliver power, and their nets. Whatever comes by cable is not in it.
+/// Pins of a unit that deliver power, and their nets. Whatever comes by cable is not in it. Where a cell is on the net, also behind a lead, a fuse or a
+/// switch, that delivers what the others take, and a chip with an output there charges it.
 fn springs(m: &Machine, unit: UnitId) -> Vec<(PinRef, NetId)> {
     let d = m.design(unit);
     let all = (0..d.nets.len()).filter(|n| d.nets[*n].kind != NetKind::Ground).flat_map(|n| d.nets[n].pins.iter().map(move |p| (*p, n)));
-    all.filter(|(r, _)| !m.units[unit].replaced.contains(&r.part) && d.def(r.part).pins[r.pin].kind == PinKind::PowerOut).collect()
+    let gives = |r: &PinRef| !m.units[unit].replaced.contains(&r.part) && d.def(r.part).pins[r.pin].kind == PinKind::PowerOut;
+    let mut out: Vec<(PinRef, NetId)> = all.filter(|(r, _)| gives(r)).collect();
+    let is_cell = |p: PartId| d.parts[p].elements.iter().any(|e| e.kind == ElementKind::Battery);
+    let mut held: BTreeSet<NetId> = out.iter().filter(|s| is_cell(s.0.part)).map(|s| s.1).collect();
+    if held.is_empty() {
+        return out;
+    }
+    let f = Facts::new(d);
+    let mut open: Vec<NetId> = held.iter().copied().collect();
+    while let Some(net) = open.pop() {
+        // A diode lets the other source carry it as well.
+        let more = onward(m, unit, &f, net).into_iter().filter(|w| w.element.kind != ElementKind::Diode);
+        open.extend(more.map(|w| w.to).filter(|n| held.insert(*n)));
+    }
+    out.retain(|s| is_cell(s.0.part) || d.def(s.0.part).is_virtual() || !held.contains(&s.1));
+    out
 }
 
 /// What feeds the first unit of a tree by cable.
@@ -466,6 +677,8 @@ struct Tree {
     order: Vec<(UnitId, Option<CableId>)>,
     /// The first unit is no source, but the one where the supply comes in from outside of the machine.
     outside: bool,
+    /// Those of [`sips`].
+    thin: BTreeSet<UnitId>,
     /// What flows into each of them.
     amps: Vec<f64>,
     /// What is lost up to each of them.
@@ -491,8 +704,8 @@ impl Tree {
             for (id, c) in m.cables.iter().enumerate() {
                 let joins = c.wires.iter().any(|x| matches!(ends_of(m, c, x), [Some(a), Some(b)] if g.contains(&a) && g.contains(&b)));
                 let to = match here {
-                    x if x == c.from.0 => c.to.0,
-                    x if x == c.to.0 => c.from.0,
+                    x if x == c.from.unit => c.to.unit,
+                    x if x == c.to.unit => c.from.unit,
                     _ => continue,
                 };
                 if joins && order.iter().all(|(u, _)| *u != to) {
@@ -503,7 +716,12 @@ impl Tree {
         }
         let draw = |u: UnitId| m.design(u).limits.supply_amps.unwrap_or(0.0);
         let amps = order.iter().enumerate().map(|(i, (u, _))| if i == 0 && !outside { 0.0 } else { draw(*u) }).collect();
-        Tree { group, above, inside, lost: vec![0.0; order.len()], order, outside, amps }
+        Tree { group, above, inside, lost: vec![0.0; order.len()], order, outside, thin: BTreeSet::new(), amps }
+    }
+
+    /// Nobody says what this one takes.
+    fn is_silent(&self, m: &Machine, unit: UnitId) -> bool {
+        m.design(unit).limits.supply_amps.is_none() && !self.thin.contains(&unit)
     }
 
     /// Those that take from it.
@@ -526,7 +744,7 @@ impl Tree {
     fn parent(&self, m: &Machine, i: usize) -> Option<usize> {
         let (unit, cable) = self.order[i];
         let c = &m.cables[cable?];
-        self.place(if c.from.0 == unit { c.to.0 } else { c.from.0 })
+        self.place(if c.from.unit == unit { c.to.unit } else { c.from.unit })
     }
 }
 
@@ -543,19 +761,20 @@ fn lane(m: &Machine, c: &Cable, fits: impl Fn([Place; 2]) -> bool) -> Option<Lan
     let siemens: f64 = wires.iter().map(|w| 1.0 / c.ohms(w)).sum();
     let rated = wires
         .iter()
-        .flat_map(|w| [(c.from, w.from), (c.to, w.to)])
-        .filter_map(|(end, pin)| Some((m.design(end.0).def(end.1).pins[pin].max_amps?, contact(m, end, pin))));
+        .flat_map(|w| [(c.from.unit, w.from), (c.to.unit, w.to)])
+        .filter_map(|(unit, p)| Some((m.design(unit).def(p.part).pins[p.pin].max_amps?, contact(m, (unit, p.part), p.pin))));
     let rated = rated.min_by(|a, b| a.0.total_cmp(&b.0));
     (!wires.is_empty()).then(|| Lane { ohms: 1.0 / siemens, contacts: wires.len(), rated })
 }
 
 /// Who feeds whom, with what current, and what the copper on the way costs.
-fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) -> Vec<Feed> {
+fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) -> (Vec<Feed>, Vec<Inlet>) {
     let supply = |g: &BTreeSet<Place>| g.iter().any(|p| kind(m, *p) == NetKind::Power);
     let wanted: Vec<usize> = (0..w.groups.len()).filter(|g| supply(&w.groups[*g])).collect();
     let mut trees: Vec<Tree> = Vec::new();
     let mut open = Vec::new();
     let springs: Vec<_> = (0..m.units.len()).map(|u| springs(m, u)).collect();
+    let sips = sips(m, w, &wanted, &springs);
     for group in wanted {
         let g = &w.groups[group];
         let units: BTreeSet<UnitId> = g.iter().map(|p| p.0).collect();
@@ -608,8 +827,17 @@ fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) -> Vec<Feed> {
         let help = "a battery or supply is a unit too, and `without` takes away the one a device brings for its own tests; `fed pump/V24` says that it comes from outside, where this machine is a part of a larger one";
         out.push(all_of(m, g, Diag::error("J004", text)).help(help));
     }
+    for t in &mut trees {
+        for i in usize::from(!t.outside)..t.order.len() {
+            let unit = t.order[i].0;
+            if let Some(amps) = sips.get(&(t.group, unit)) {
+                t.amps[i] = *amps;
+                t.thin.insert(unit);
+            }
+        }
+    }
     for t in &trees {
-        let silent: Vec<UnitId> = t.fed().filter(|u| m.design(*u).limits.supply_amps.is_none()).collect();
+        let silent: Vec<UnitId> = t.fed().filter(|u| t.is_silent(m, *u)).collect();
         if !silent.is_empty() {
             let g = &w.groups[t.group];
             let names: Vec<&str> = silent.iter().map(|u| m.units[*u].name.as_str()).collect();
@@ -665,12 +893,12 @@ fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) -> Vec<Feed> {
     }
     boards(m, w, &trees, &springs, out);
     let first_of_all = trees.iter().filter(|t| t.above.is_none() && t.order.len() > 1);
-    first_of_all
+    let feeds = first_of_all
         .map(|t| {
             let name = |u: UnitId| m.units[u].name.clone();
             let from = w.groups[t.group].iter().find(|p| p.0 == t.order[0].0).map(|p| m.net_name(p.0, p.1)).unwrap_or_default();
             let from = if t.outside { format!("what feeds {from} from outside") } else { from };
-            let quiet = |u: &UnitId| m.design(*u).limits.supply_amps.is_none();
+            let quiet = |u: &UnitId| t.is_silent(m, *u);
             let g = &w.groups[t.group];
             let ohms = |cable: CableId| lanes(m, g, &m.cables[cable]).iter().map(|l| l.ohms).sum();
             let line = |(i, (unit, cable)): (usize, &(UnitId, Option<CableId>))| Line {
@@ -687,7 +915,51 @@ fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) -> Vec<Feed> {
                 lines: t.order.iter().enumerate().map(line).collect(),
             }
         })
-        .collect()
+        .collect();
+    (feeds, inlets(m, w, &trees))
+}
+
+/// For each machine what comes in over its border, less what goes out again, at each voltage.
+fn inlets(m: &Machine, w: &Wiring, trees: &[Tree]) -> Vec<Inlet> {
+    let mut out: Vec<Inlet> = Vec::new();
+    for t in trees {
+        let volts = w.groups[t.group].iter().find_map(|p| m.design(p.0).nets[p.1].volts);
+        let mut crosses = |of: &str, amps: f64, silent: Option<&str>| {
+            let at = out.iter().position(|x| x.of == of && x.volts == volts).unwrap_or_else(|| {
+                out.push(Inlet { of: of.to_string(), volts, amps: 0.0, silent: Vec::new() });
+                out.len() - 1
+            });
+            out[at].amps += amps;
+            out[at].silent.extend(silent.map(String::from));
+        };
+        for (i, (unit, _)) in t.order.iter().enumerate() {
+            let name = m.units[*unit].name.as_str();
+            let from = t.parent(m, i).map(|p| m.units[t.order[p].0].name.as_str());
+            // The first one has what it feeds from its own source, or from outside of everything.
+            if from.is_none() && !t.outside {
+                continue;
+            }
+            let around = |name: &str| -> BTreeSet<String> { name.match_indices('/').map(|(at, _)| name[..at].to_string()).collect() };
+            let (here, there) = (around(name), from.map(around).unwrap_or_default());
+            here.difference(&there).for_each(|of| crosses(of, t.amps[i], None));
+            there.difference(&here).for_each(|of| crosses(of, -t.amps[i], None));
+            if from.is_none() {
+                crosses("", t.amps[i], None);
+            }
+            if t.is_silent(m, *unit) {
+                // Only where the supply comes from outside of that machine, `t` begins elsewhere.
+                let begins = around(&m.units[t.order[0].0].name);
+                here.iter().filter(|of| t.outside || !begins.contains(*of)).for_each(|of| crosses(of, 0.0, Some(name)));
+                if t.outside {
+                    crosses("", 0.0, Some(name));
+                }
+            }
+        }
+    }
+    // What goes through leaves nothing but rounding.
+    out.retain(|x| x.amps.abs() > 1e-9 || !x.silent.is_empty());
+    out.sort_by(|a, b| a.of.cmp(&b.of).then(b.volts.unwrap_or(0.0).total_cmp(&a.volts.unwrap_or(0.0))));
+    out
 }
 
 /// A converter that changes the voltage gives at least this share of the power on. A choice of ours:
@@ -772,6 +1044,30 @@ fn cables(m: &Machine, w: &Wiring, t: &mut Tree, out: &mut Diags) {
                 format_si(m.limits.cable_drop, Unit::Percent)
             );
             out.push(about(m, Diag::error("J006", text), c).help(help));
+        }
+        // An inner machine answers for its own cables, from where the supply comes into it.
+        for (of, share) in m.drops.iter().filter(|(of, _)| !of.is_empty() && m.units[unit].name.starts_with(of.as_str())) {
+            let mut enters = i;
+            while let Some(p) = t.parent(m, enters).filter(|p| m.units[t.order[*p].0].name.starts_with(of.as_str())) {
+                enters = p;
+            }
+            let lost = t.lost[i] - t.lost[enters];
+            if let Some(v) = volts.filter(|v| lost > share * v.abs()) {
+                let text = format!(
+                    "{} gets {} less than {}, {} of {} within {}",
+                    m.units[unit].name,
+                    format_si(lost, Unit::Volt),
+                    m.units[t.order[enters].0].name,
+                    format_si(lost / v.abs(), Unit::Percent),
+                    format_si(v, Unit::Volt),
+                    of.trim_end_matches('/'),
+                );
+                let help = format!(
+                    "`limits {{ cable-drop {} }}` of that machine allows less; what it passes on to others flows there too",
+                    format_si(*share, Unit::Percent)
+                );
+                out.push(about(m, Diag::error("J006", text), c).help(help));
+            }
         }
     }
 }
@@ -1135,7 +1431,7 @@ fn moved(m: &Machine, out: &mut Diags) {
         path
     };
     for c in &m.cables {
-        let (Some(a), Some(b)) = (link(c.from.0), link(c.to.0)) else { continue };
+        let (Some(a), Some(b)) = (link(c.from.unit), link(c.to.unit)) else { continue };
         let between: Vec<JointId> = up(a).symmetric_difference(&up(b)).copied().filter(|j| m.joints[*j].kind != JointKind::Fixed).collect();
         let names = |all: &[JointId]| all.iter().map(|j| m.joints[*j].name.as_str()).collect::<Vec<_>>().join(" ");
         let unsaid: Vec<JointId> = between.iter().copied().filter(|j| !c.over.contains(j)).collect();

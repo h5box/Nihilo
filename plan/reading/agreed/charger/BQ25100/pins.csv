@@ -1,0 +1,7 @@
+part,pad,name,kind
+all,A1,OUT,power-out
+all,A2,IN,power-in
+all,B1,TS,analog
+all,B2,ISET,analog
+all,C1,PRE-TERM,analog
+all,C2,VSS,ground

@@ -1,0 +1,4 @@
+part,what,pin,low,high,page
+OHM3W-1L0,watts,,-,3W,1
+all,amps,,-,50A,1
+all,ambient,,-55C,170C,1

@@ -1,0 +1,23 @@
+// C073
+// A fifth more between gate and source than it bears.
+use passive
+use transistor/ao4614b
+use world/bench-supply
+
+device Wrong {
+    net V 24V
+    net GND ground
+    q: Ao4614b
+    q.S1 -- GND
+    V -- load: Res(10k) -- q.D1
+    V -- up: Res(1k) -- q.G1
+    q.D2 -- GND
+    q.G2 -- GND
+    q.S2 -- GND
+    harness {
+        main: BenchSupply
+        main.P -- V
+        main.N -- GND
+    }
+    board { test-points none }
+}

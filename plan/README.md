@@ -30,6 +30,13 @@ gets it to files that one may order. It is reached when
    motor library of their maker, untouched, turns a motor in the simulator (wish of the owner, 26 December). No such chip is at hand: the maker's own programs are the witness: done on the 27th;
 10. one command makes the page on which a device can be tried, as [page](page/README.md) was made by hand for two of them: its form, its button, screen, lamp and sound, in the pace of the
     clock on a phone, with the firmware as it is flashed and the circuit in its small form (item 8). First for devices without a motor.
+11. people have one page for everything, device or robot, the picture on the left and what one can do on the right; `nihilo dev` keeps it with the source while an agent writes, as front
+    ends are written, `nihilo view` gives it away as one file; whether something is right is said by `sim` alone;
+    and the page can be joined to a brain on Linux, to cameras in the scene and to real devices: [view.md](view.md) (wish of the owner, 27 December). It takes in item 10 and the
+    page of item 8, and comes before all else at the boards.
+12. a sample of a product as it lies in a shop, good to look at: a blower for the hand, with a motor 2306, a round board of 28 mm behind that motor, which turns it without a sensor, and a second one with
+    charger, button and lights in the handle, on three cells (wish of the owner, 27 December). Helpers of the coordinator make it in `examples/blower`. In the page one presses its button and its own two
+    programs turn the wheel: the simulation makes the small form of a board with a motor for looking at, after the acceptance of the 28th, then the page plays two such boards of one machine.
 
 ## Who does what
 
@@ -48,7 +55,12 @@ gets it to files that one may order. It is reached when
 - Commit small, push with `[skip ci]`, test in your own container what you touched. Never rewrite pushed history.
 - **Twice a day, at 06:00 and 18:00**, the coordinator merges what has been handed over, GitHub runs every test, and only a green state goes to
   `main`. Hand over by a letter of at most ten lines: commit, what is new, what was tested, what is left.
+- **Letters arrive at once** (rule of the owner, 27 December: one had lain for 32 minutes). Every letter to another session goes with `priority` `now`. It cuts no command off: it is read as soon as the one
+  that runs has ended, after 1 to 4 s where none did, after three minutes where one took five. So no command in the foreground takes more than two minutes, and builds, whole runs and
+  waiting go into the background. Say all in one letter. Whoever gets one changes what has to change and goes on where they were unless it says to stop.
 - A red test is repaired by the owner of the code, first of all. No test, tolerance or promise is loosened to become green.
+- **No part moves on a board that has been judged.** A board of `examples` that stands or is routed differently has lost its verdict: a whole run takes up to a day, and somebody may have its order files
+  already. Who changes the placer or the router keeps every one of them to the last digit, or asks the coordinator before it is pushed.
 - Codes of diagnostics: the next free number of the letter. New dependencies need a reason in the commit.
 - On the web a refusal is an answer. Files of others come in only with a licence that allows it and with its notice.
 - Nobody takes the ROM or the firmware of others apart to read how it is written. What it does comes from documents, from sources with a licence, or

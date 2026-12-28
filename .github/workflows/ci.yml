@@ -31,6 +31,7 @@ jobs:
       - run: cargo fmt --check
       - run: git ls-files '*.c' '*.h' | grep -v font8x8.h | xargs clang-format-18 --dry-run -Werror
       - run: python3 plan/reading/test_facts.py
+      - run: python3 tools/test_tests.py
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       # The oldest Rust that Cargo.toml promises.
@@ -113,12 +114,12 @@ jobs:
       # Large, and only some parts ask them. Branches go without: there it is one part that has
       # another name.
       - uses: actions/cache@v5
-        if: ${{ startsWith(matrix.part, 'simulator') || startsWith(matrix.part, 'program') || matrix.part == 'whole arm' }}
+        if: ${{ startsWith(matrix.part, 'simulator') || startsWith(matrix.part, 'program') || endsWith(matrix.part, 'whole arm') }}
         with:
           path: ~/lerobot
           key: lerobot-${{ hashFiles('tools/lerobot.txt') }}
       - name: LeRobot for the bus servo and the arm
-        if: ${{ startsWith(matrix.part, 'simulator') || startsWith(matrix.part, 'program') || matrix.part == 'whole arm' }}
+        if: ${{ startsWith(matrix.part, 'simulator') || startsWith(matrix.part, 'program') || endsWith(matrix.part, 'whole arm') }}
         run: |
           python3 -m venv .venv-lerobot
           .venv-lerobot/bin/pip install --cache-dir ~/lerobot -r tools/lerobot.txt
@@ -204,7 +205,7 @@ jobs:
             awk '/^successes:$/ { quiet = 1 } /^(failures:$|test result:)/ { quiet = 0 } !quiet { print; fflush() }'
       # The tests have checked every example where it lies, and `check` writes a lock file that is old anew.
       - name: The lock files of the examples fit the packages
-        if: ${{ !cancelled() && matrix.part == 'hard boards, examples' }}
+        if: ${{ !cancelled() && startsWith(matrix.part, 'hard boards, examples') }}
         run: |
           git diff --exit-code --stat -- examples || {
             echo "::error::a package has changed below these examples: run nihilo check in each and commit nihilo.lock"
@@ -215,8 +216,7 @@ jobs:
         if: ${{ !cancelled() && matrix.part != 'what it touched' }}
         shell: bash
         run: |
-          if grep -aE '^(skipped|not tried|not compared): |(is|are) not installed|nothing (was )?(tested|compared|checked)|^no (gcc|ngspice|qemu|KiCad)' tests.log |
-            sort | uniq -c; then
+          python3 tools/tests.py --log tests.log || {
             echo "::error::${{ matrix.part }}: tests went without what they compare with"
             exit 1
-          fi
+          }

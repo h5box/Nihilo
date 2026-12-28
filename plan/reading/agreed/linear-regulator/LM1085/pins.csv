@@ -1,0 +1,6 @@
+part,pad,name,kind
+LM1085ISX-3.3/NOPB,1,GND,ground
+all,2,OUTPUT,power-out
+all,3,INPUT,power-in
+all,EP,EP,power-out
+LM1085ISX-ADJ/NOPB,1,ADJ,analog

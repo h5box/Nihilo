@@ -1,0 +1,22 @@
+# Texas Instruments, SLLS562O, revision O, JULY 2023
+part,what,pin,low,high,page
+Sn65hvd3082e,max,R,,8mA,7
+Sn65hvd3082e,absolute,R,-0.3V,,6
+Sn65hvd3082e,over-supply,R,,0.3V,6
+Sn65hvd3082e,absolute,RE,-0.3V,,6
+Sn65hvd3082e,over-supply,RE,,0.3V,6
+Sn65hvd3082e,absolute,DE,-0.3V,,6
+Sn65hvd3082e,over-supply,DE,,0.3V,6
+Sn65hvd3082e,absolute,D,-0.3V,,6
+Sn65hvd3082e,over-supply,D,,0.3V,6
+Sn65hvd3082e,absolute,A,-9V,14V,6
+Sn65hvd3082e,max,A,,60mA,7
+Sn65hvd3082e,absolute,B,-9V,14V,6
+Sn65hvd3082e,max,B,,60mA,7
+Sn65hvd3082e,operating,VCC,4.5V,5.5V,7
+Sn65hvd3082e,absolute,VCC,-0.5V,7V,6
+Sn65hvd3082e,watts,,,,-
+Sn65hvd3082e,theta-ja,,,114.4C/W,7
+Sn65hvd3082e,junction,,-40C,130C,7
+Sn65hvd3082e,ambient,,-40C,105C,7
+Sn65hvd3082e,esd-hbm,,,4000V,6

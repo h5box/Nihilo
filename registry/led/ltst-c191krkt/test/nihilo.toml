@@ -1,0 +1,4 @@
+[device]
+name = "ltst-c191krkt-test"
+version = "0.1.0"
+hardware = "main.nhl"

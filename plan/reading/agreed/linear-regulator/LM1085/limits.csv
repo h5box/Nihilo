@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,amps,,-,3A,1
+all,absolute,INPUT,-,-,-
+LM1085ISX-3.3/NOPB,over-supply,INPUT,-,27V,4
+all,absolute,OUTPUT,-,-,-
+all,absolute,EP,-,-,-
+LM1085ISX-3.3/NOPB,operating,INPUT,4.8V,15V,5
+all,watts,,-,-,-
+all,theta-ja,,-,40.6C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,125C,23
+all,esd-hbm,,-,2000V,4
+LM1085ISX-ADJ/NOPB,absolute,ADJ,-,-,-
+LM1085ISX-ADJ/NOPB,over-supply,INPUT,-,29V,4
+LM1085ISX-ADJ/NOPB,operating,INPUT,-,-,-

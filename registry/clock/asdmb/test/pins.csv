@@ -1,0 +1,5 @@
+part,pad,name,kind
+Asdmb,1,OE,input
+Asdmb,2,GND,ground
+Asdmb,3,OUT,output
+Asdmb,4,VCC,power-in

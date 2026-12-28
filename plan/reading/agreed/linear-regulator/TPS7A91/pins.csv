@@ -1,0 +1,12 @@
+part,pad,name,kind
+all,1,OUT,power-out
+all,2,OUT,power-out
+all,3,FB,analog
+all,4,GND,ground
+all,5,PG,open-drain
+all,6,SS_CTRL,input
+all,7,EN,input
+all,8,NR/SS,analog
+all,9,IN,power-in
+all,10,IN,power-in
+all,EP,EP,ground

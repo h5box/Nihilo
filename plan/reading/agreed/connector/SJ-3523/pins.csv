@@ -2,4 +2,4 @@ part,pad,name,kind
 all,1,sleeve,passive
 all,2,tip,passive
 all,3,ring,passive
-all,4,?,?
+all,4,NC,no-connect

@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TLIN1029-Q1 LIN Transceiver with Dominant State Timeout,-,-,-,-,1
+all,document,SLLSEY5F,-,-,-,-,1
+all,revision,F,-,-,-,-,1
+all,date,May 2022,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tlin1029-q1.pdf,-,-,-,-,-
+all,sha256,a240ef287c3c9afdfa083c97e6856b89e7a4b9ffa85750c58d5a7ec76d9920e0,-,-,-,-,-
+all,pages,51,-,-,-,-,-
+all,number,TLIN1029DRQ1,SOIC-8,-40C..125C,reel 2500,-,33
+all,number,TLIN1029DQ1,SOIC-8,-40C..125C,tube 75,-,33

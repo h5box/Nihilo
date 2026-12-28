@@ -22,4 +22,19 @@ Where to touch it with a probe:
 | pins of the XT30 | the supply in front of the switch |
 | tabs of the upper transistors | the supply behind it |
 
+**Before you build it in: the housing of the motor needs metal that takes its heat away.** The plugs of the board bear 85 °C, and the motor behind it heats them more than the board itself.
+Worked out for air of 40 °C, the board 3 mm behind the motor on four brass posts, 10 A for good:
+
+| the motor gives off all the time | 1 K/W from the housing to the air | 4.55 K/W, the motor all by itself |
+|---|---|---|
+| 7 W | 71 °C at the hotter plug | **87 °C, too hot** |
+| 20.3 W | 78 °C | **115 °C, too hot** |
+
+So with 20 W for good the housing may have no more than some 1.7 K/W to the air, as when it is screwed to a thick part of aluminium; a frame of printed plastic is not enough. The bare board, with nothing behind
+it, comes to 78 °C there. Nobody has measured any of it: 1 K/W is an example, not a value of a joint that somebody has built, 20.3 W are the losses of the simulated motor
+as if they never stopped, and inside of a closed joint the air is warmer than 40 °C. Measure the plugs of the first one.
+
+Under the relay of phase W the board gets to 114 °C on the bare board, for its coils are on all the time. The document of the relay allows air of 105 °C around it and says nothing of its coil or
+of the board below it, so nobody can say that this passes.
+
 Nobody has built one yet, and there are no files to build this version from: `fab` refused an earlier state, and the run on this one has not ended, see [STATUS](../../docs/STATUS.md).

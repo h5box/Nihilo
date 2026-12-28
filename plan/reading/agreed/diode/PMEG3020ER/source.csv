@@ -14,5 +14,5 @@ all,date_b,1 July 2023,-,-,-,-,B1
 all,address_b,https://datasheet.lcsc.com/datasheet/pdf/a01ac5d78e2fe91e0588d341da458176.pdf?productCode=C82288,-,-,-,-,-
 all,sha256_b,ccf318627e0df9e98f95fa6dea5909f40500727d3668209d3a65e1d149ae7a3b,-,-,-,-,-
 all,pages_b,13,-,-,-,-,-
-all,number,"PMEG3020ER,115",CFP3,-55C..150C,?,-,2
-all,number,"PMEG2010ER,115",CFP3,-55C..150C,?,volts=20V amps=1A,B2
+all,number,"PMEG3020ER,115",CFP3,?,reel 3000,-,2
+all,number,"PMEG2010ER,115",CFP3,?,reel 3000,volts=20V amps=1A,B2

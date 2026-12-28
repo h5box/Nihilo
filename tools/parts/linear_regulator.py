@@ -1,5 +1,6 @@
 """Linear regulators with a fixed output, with and without an enable pin."""
 
+import re
 from case import case_name
 from package import Part, call, derived_watts, no_lockout, words
 from sheet import Missing, Product, ends, number, plain, si, split
@@ -109,6 +110,7 @@ def make(p, reference=False):
     if not lines:
         raise Missing("dropout")
     drops = [(number(line.condition["iout"]), line.typical, line.most) for line in lines if line.condition.get("iout", "-") != "-"]
+    drops = [one for one in drops if one[0] > 0]
     if not drops:
         raise Missing("dropout with its current")
     drop_amps, typical, most = max(drops, key=lambda one: one[0])
@@ -195,6 +197,9 @@ def make(p, reference=False):
             continue
         if split(found[0].typical or found[0].least or "") is None:
             raise Missing(item)
+        if not number(found[0].typical or found[0].least):
+            part.notes.append("It needs no capacitor at %s." % pin)
+            continue
         text = "decoupling %s %s within 4mm" % (pin, found[0].typical or found[0].least)
         if found[0].most and item == "output_capacitor":
             text += " at-most " + found[0].most
@@ -337,6 +342,13 @@ device Wrong {
 
 def too_high(name, group):
     volts = 1.1 * number(group[0].told["absolute"])
+    t, farads = group[0].told, group[0].product.value("input_capacitor", ("typical", "least")) or 0
+    bears = group[0].product.limit("absolute", t["vout"])[1]
+    if farads > 2.2e-6 and 2 * volts > 50 and bears:
+        # The capacitor at its input would have to bear twice as much, and there is none so large: its output is held too high instead.
+        text = device_of(name, group, si(max(t["volts"] + 1, t["least"]), "V", 4), "", False, "C004 C024", "Something holds its output a tenth above what that bears.")
+        text = re.sub("net OUT [^\\n]*", "net OUT " + si(1.1 * number(bears), "V", 4), text)
+        return text.replace("main.N -- GND\n", "main.N -- GND\n        other: BenchSupply\n        other.P -- OUT\n        other.N -- GND\n")
     return device_of(name, group, si(volts, "V", 4), "", False, "C004", "A tenth more than its input bears.")
 
 

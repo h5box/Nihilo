@@ -1,0 +1,7 @@
+# Everlight, DPC-0000046, revision 20, 20.Jan.2025
+part,what,pin,low,high,page
+El817s,max,A,,60mA,2
+El817s,max,C,,50mA,2
+El817s,volts,,,35V,2
+El817s,watts,,,200mW,2
+El817s,ambient,,-55C,110C,2

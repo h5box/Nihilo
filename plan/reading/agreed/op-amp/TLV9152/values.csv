@@ -27,17 +27,11 @@ all,junction_most,-,-,150C,-,9
 all,shutdown_temperature,-,170C,-,-,24
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
-TLV9151IDBVR,counts_from,-,?,-,pin=+IN,9
-TLV9151IDBVR,counts_from,-,?,-,pin=-IN,9
-all,counts_from,-,?,-,pin=IN+,9
-all,counts_from,-,?,-,pin=IN-,9
-all,counts_from,-,?,-,pin=INA-,9
-all,counts_from,-,?,-,pin=INA+,9
-all,counts_from,-,?,-,pin=INB+,9
-all,counts_from,-,?,-,pin=INB-,9
+TLV9151IDBVR,counts_from,-,V+,-,pin=+IN,9
+TLV9151IDBVR,counts_from,-,V+,-,pin=-IN,9
 TLV9152IDR,amplifiers,-,2x,-,-,1
 TLV9152IDR,theta_jb,-,82.2C/W,-,-,10
-TLV9152IDR,counts_from,-,?,-,pin=+IN A,9
-TLV9152IDR,counts_from,-,?,-,pin=-IN A,9
-TLV9152IDR,counts_from,-,?,-,pin=+IN B,9
-TLV9152IDR,counts_from,-,?,-,pin=-IN B,9
+TLV9152IDR,counts_from,-,V+,-,pin=+IN A,9
+TLV9152IDR,counts_from,-,V+,-,pin=-IN A,9
+TLV9152IDR,counts_from,-,V+,-,pin=+IN B,9
+TLV9152IDR,counts_from,-,V+,-,pin=-IN B,9

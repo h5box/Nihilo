@@ -505,6 +505,26 @@ static void after_a_stop(void) {
     CHECK_NEAR(before - get(SSR), 25.6, 2);
 }
 
+#if !defined STM32F405 && !defined STM32G031
+/* RM 6.3.6 and table 41: the detector of the supply goes on in Stop 0 and Stop 1 and ends them, long before the 100 ms.
+ */
+static void supply_wakes(void) {
+    for (uint32_t mode = 0; mode < 2; mode++) {
+        starts();
+        set_bits(PWR, BIT(8));
+        set(PWR + 4, 6 << 1 | 1);
+        set_bits(RTSR, BIT(16));
+        set_bits(EMR, BIT(16));
+        stop_for(mode);
+        run_for(NH_MS);
+        CHECK(!rig_runs());
+        bench_volts(b, PIN_VDD, 2.8);
+        CHECK(run_until(rig_runs, NH_MS));
+        CHECK(get(PWR + 0x14) & BIT(11) && !flagged());
+    }
+}
+#endif
+
 #ifndef STM32F405
 /* RM 38.1 and 38.3.4, RM0444 31.1: five of them on the G031, 16 on the G431, 32 on the G474. */
 static void backup_registers(void) {
@@ -607,6 +627,9 @@ int main(void) {
     RUN(days);
     RUN(stop);
     RUN(after_a_stop);
+#if !defined STM32F405 && !defined STM32G031
+    RUN(supply_wakes);
+#endif
     RUN(refusals);
     return verdict();
 }

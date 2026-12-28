@@ -230,8 +230,9 @@ static bool command(joint_node *n, const joint_can_frame *in, joint_can_frame *o
     bool fresh = !n->heard || c.counter != n->counter;
     n->heard = true;
     n->counter = c.counter;
-    n->moves = c.kind == JOINT_CAN_MOVE;
+    n->moves = c.kind != JOINT_CAN_OFF;
     n->called |= n->moves;
+    n->holds = false;
     if (c.kind == JOINT_CAN_OFF) {
         n->refused = !joint_order(n->joint, &(joint_command){.kind = JOINT_COMMAND_OFF});
     } else if (fresh) {
@@ -244,7 +245,12 @@ static bool command(joint_node *n, const joint_can_frame *in, joint_can_frame *o
             .torque = c.torque,
             .limit = c.limit,
         };
-        n->refused = !joint_order(n->joint, &order);
+        if (c.kind == JOINT_CAN_HELD) {
+            n->held = order;
+            n->holds = true;
+        } else {
+            n->refused = !joint_order(n->joint, &order);
+        }
     }
     answer(n, out);
     return true;
@@ -353,8 +359,16 @@ static bool request(joint_node *n, const joint_can_frame *in, joint_can_frame *o
 
 bool joint_node_hear(joint_node *n, const joint_can_frame *in, joint_can_frame *out) {
     if (in->id == JOINT_CAN_STOP || in->id == JOINT_CAN_STOP + n->number) {
-        n->moves = false;
+        n->moves = n->holds = false;
         joint_stop(n->joint);
+        return false;
+    }
+    uint8_t counter;
+    if (joint_can_get_beat(in, &counter)) {
+        if (n->holds && counter == n->counter) {
+            n->refused = !joint_order(n->joint, &n->held);
+        }
+        n->holds = false;
         return false;
     }
     if (in->id == JOINT_CAN_COMMAND + n->number) {

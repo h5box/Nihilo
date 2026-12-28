@@ -1,0 +1,25 @@
+part,item,least,typical,most,condition,page
+all,polarity,-,npn,-,-,1
+all,transistors,-,1x,-,-,2
+all,darlington,-,no,-,-,2
+all,base_ohms,-,-,-,-,-
+all,shunt_ohms,-,-,-,-,-
+all,collector_base,-,-,50V,-,3
+all,gain,300x,-,-,ic=100mA vce=2V,5
+all,gain,300x,-,-,ic=500mA vce=2V,5
+all,gain,300x,-,-,ic=1A vce=2V,5
+all,gain,200x,-,-,ic=2A vce=2V,5
+all,gain,100x,-,-,ic=3A vce=2V,5
+all,saturation,-,-,80mV,ic=500mA ib=50mA,5
+all,saturation,-,-,160mV,ic=1A ib=50mA,5
+all,saturation,-,-,280mV,ic=2A ib=100mA,5
+all,saturation,-,-,260mV,ic=2A ib=200mA,5
+all,saturation,-,-,370mV,ic=3A ib=300mA,5
+all,base_saturation,-,-,1.1V,ic=2A ib=100mA,5
+all,base_saturation,-,-,1.2V,ic=3A ib=300mA,5
+all,base_voltage,-,-,1.2V,ic=1A vce=2V,5
+all,transition,100MHz,-,-,ic=100mA,5
+all,output_capacitance,-,-,25pF,vcb=10V,5
+all,input_capacitance,-,-,-,-,-
+all,theta_jc,-,-,-,-,-
+all,theta_jl,-,-,-,-,-

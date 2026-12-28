@@ -38,6 +38,14 @@
  * its own, at least one of them OP1 or OP2: PA1 is heard by OP1 and OP3, PA3 by OP1, PA7 by OP1 and OP2, PB0 by OP2 and
  * OP3, PB14 by OP2, PB11 by OP4. They are calibrated first, which takes 11 ms. The trip input is PA6, PA11, PA15, PB8,
  * PB10, PB12, PC13 or PC14.
+ *   `over`: there are two comparators, so two of three currents at the most. With a `gain` they hear the outputs of OP1
+ * and OP3, no others: a current at PA1, PA3 or PA7 by OP1 and one at PB0, PB13 or PA1 by OP3. OP1 then has its output
+ * at PA2 and OP3 at PB1, to which nothing may be connected that minds: a test point there keeps the board from giving
+ * the pin to something else, `mcu.PA2 -- seen: TestPoint`, and the part needs `amplifiers: 1` for a simulation. Without
+ * a gain one of them hears PA0, PA1, PA5 or PB1 and the other PA2, PA3 or PA7. The threshold has 6 bits, steps of 52 mV
+ * behind the gain, and is rounded up; there it may be 3.1 V at the most, together with what the pin has at rest, for a
+ * supply of 3.3 V. A comparator is up to 15 mV off (DS table 49). It takes 0.2 us, and behind an amplifier 0.02 us
+ * times the gain more while the current climbs. hal_motor_init() measures the rest: the motor has to stand still.
  *
  * CAN (hal_can.h): needs a crystal, `hse`; without one hal_can_init() returns HAL_ERANGE. An AT32M416 has CAN FD, with
  * every rate that divides 180 MHz: 2, 4 and 5 Mbit/s, but not 8. There are 16 filters and room for 3 frames to be sent

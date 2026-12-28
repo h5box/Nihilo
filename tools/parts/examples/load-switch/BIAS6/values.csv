@@ -1,0 +1,16 @@
+part,item,least,typical,most,condition,page
+all,switches,-,1x,-,-,1
+all,on_ohms,-,20mohm,30mohm,vin=5V,2
+all,on_ohms,-,20mohm,30mohm,vin=0.8V,2
+all,quiescent_current,-,50uA,75uA,vin=5V,2
+all,shutdown_current,-,-,2uA,vin=5V,2
+all,on_delay,-,600us,-,vin=5V,2
+all,rise_time,-,2ms,-,vin=5V ct=1000pF,2
+all,discharge_ohms,-,220ohm,300ohm,-,2
+all,reverse,-,diode,-,-,1
+all,input_capacitor,1uF,-,-,-,3
+all,enable_high,1.1V,-,-,-,2
+all,enable_low,-,-,0.5V,-,2
+all,enable_active,-,high,-,-,1
+all,theta_jb,-,40C/W,-,-,1
+all,theta_jc_bottom,-,13C/W,-,-,1

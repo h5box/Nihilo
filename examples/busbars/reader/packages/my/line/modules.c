@@ -5,7 +5,7 @@ typedef struct {
     uint8_t in[8], out[9];
     int got, sent, done;
     bool talking;
-    nh_time last;
+    nh_time last, runs; /* when their controllers get their supply */
 } state;
 
 static unsigned crc16(const uint8_t *bytes, int n) {
@@ -23,9 +23,12 @@ static uint32_t bit(nh_part *p) {
 }
 
 static void power(nh_part *p, void *v, bool on) {
-    (void)v;
+    state *s = v;
+    nh_tune(p, ELEM_ALL_AMPS, 0);
     if (!on)
         return;
+    s->runs = nh_now(p) + 120 * NH_MS;
+    nh_wake_at(p, s->runs);
     nh_msg as = {.bit_ps = bit(p), .bits = 8};
     nh_listen(p, PORT_OWN, &as);
     nh_pass(p, PORT_WIRES, PORT_INSIDE, 40 * NH_NS, true);
@@ -42,6 +45,8 @@ static void wake(nh_part *p, void *v) {
     state *s = v;
     const uint8_t *in = s->in;
     static const uint8_t registers[5] = {3, 0, 0, 0, 2};
+    if (nh_now(p) >= s->runs)
+        nh_tune(p, ELEM_ALL_AMPS, 0.9);
     if (s->talking || s->got != 8 || crc16(in, 8) != 0)
         return;
     for (int i = 0; i < 5; i++)
@@ -82,7 +87,7 @@ static void sent(nh_part *p, void *v, int port, const nh_msg *m, bool good) {
 /* A pause of 3 ms begins a new frame. A character that is damaged counts, with a wrong value. */
 static void heard(nh_part *p, void *v, int port, const nh_msg *m) {
     state *s = v;
-    if (port != PORT_OWN || s->talking)
+    if (port != PORT_OWN || s->talking || nh_now(p) < s->runs)
         return;
     if (nh_now(p) - s->last > 3 * NH_MS)
         s->got = 0;

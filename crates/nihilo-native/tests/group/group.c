@@ -1,5 +1,8 @@
-/* Six joints with their motors on a bus, and `firmware/joint-group` as whoever commands them. */
+/* Six joints with their motors on a bus, and `firmware/joint-group` as whoever commands them; then the same six on
+ * three buses, with `firmware/joint-buses`. */
 #include "bench.h"
+#include "joint_beat.h"
+#include "joint_buses.h"
 #include "joint_group.h"
 #include "joint_node.h"
 
@@ -429,6 +432,352 @@ static void configurations(void) {
     WRONG(c.member[5].inertia = NAN);
 }
 
+/* ------------------------------------------------------------ several buses */
+
+enum { BUSES = 3, EACH = N / BUSES };
+static joint_buses ALL;
+static uint8_t NUMBER;
+static int TOO_EARLY;    /* commands that were obeyed before the beat */
+static double PASSED[N]; /* s until it stood within 5 mrad of its goal */
+static double CLOCK;
+static double BEHIND; /* rad, the most that what a joint obeys was beside what it should have been at that beat */
+static uint32_t STOPPED, STOPPED_AT;
+static int DROPPED[BUSES];  /* so many beats do not arrive */
+static int THINKS, THOUGHT; /* steps that it may compute in each beat, and those that it did */
+
+/* To both joints of a bus. A bus that is cut takes three frames, as the queue of a chip does, and none of them arrives.
+ */
+static void put_out(int bus, int *room) {
+    const joint_can_frame *f;
+    while ((f = joint_buses_next(&ALL, bus)) && *room > 0) {
+        const bool cut = CUT[bus * EACH];
+        const joint_can_frame in = *f;
+        *room -= cut;
+        joint_buses_sent(&ALL, bus);
+        if (in.id == JOINT_CAN_BEAT && DROPPED[bus] > 0) {
+            DROPPED[bus]--;
+            continue;
+        }
+        for (int i = bus * EACH; !cut && i < (bus + 1) * EACH; i++) {
+            const float was = J[i].command.position;
+            joint_can_frame out;
+            if (joint_node_hear(&NODE[i], &in, &out))
+                joint_buses_hear(&ALL, bus, &out);
+            TOO_EARLY += in.id != JOINT_CAN_BEAT && J[i].command.position != was;
+        }
+    }
+}
+
+static void beat(void) {
+    static int room[BUSES];
+    joint_can_frame out;
+    joint_buses_beat(&ALL);
+    for (int bus = 0; bus < BUSES; bus++) {
+        if (!CUT[bus * EACH] || joint_buses_stuck(&ALL, bus))
+            room[bus] = 3;
+        put_out(bus, &room[bus]);
+        joint_group_alive(&ALL.bus[bus].group);
+    }
+    STOPPED = joint_buses_tick(&ALL, NUMBER++);
+    if (STOPPED)
+        STOPPED_AT = ALL.beats;
+    for (int i = 0; i < N; i++)
+        if (J[i].command.kind == JOINT_COMMAND_TORQUE && !CUT[i])
+            BEHIND =
+                fmax(BEHIND, fabs((double)(J[i].command.position - ALL.bus[i / EACH].group.now[i % EACH].position)));
+    for (int bus = 0; bus < BUSES; bus++)
+        put_out(bus, &room[bus]);
+    for (int i = 0; i < N; i++)
+        for (int k = 0; k < TICK; k++) {
+            bench_step(&B[i], &J[i]);
+            if (k % 20 == 0 && joint_node_speaks(&NODE[i], &out) && !CUT[i])
+                joint_buses_hear(&ALL, i / EACH, &out);
+        }
+    for (int k = 0; k < THINKS; k++)
+        THOUGHT += joint_buses_think(&ALL);
+    CLOCK += TICK * 50e-6;
+    for (int i = 0; i < N; i++)
+        if (fabs(at(i) - FAR[i]) > 0.006)
+            PASSED[i] = CLOCK;
+}
+
+static void beats(double seconds) {
+    for (long n = lround(seconds / (TICK * 50e-6)); n > 0; n--)
+        beat();
+}
+
+static void several_buses(void) {
+    joint_group_config c[BUSES];
+    const joint_group_config whole = plan();
+    for (int bus = 0; bus < BUSES; bus++) {
+        c[bus] = whole;
+        c[bus].joints = EACH;
+        for (int k = 0; k < EACH; k++)
+            c[bus].member[k] = whole.member[bus * EACH + k];
+    }
+    memset(CUT, 0, sizeof CUT);
+    IS("no bus", joint_buses_init(&ALL, c, 0), false);
+    IS("too many", joint_buses_init(&ALL, c, JOINT_BUSES_MOST + 1), false);
+    c[1].period_s *= 2;
+    IS("two periods", joint_buses_init(&ALL, c, BUSES), false);
+    c[1].period_s = c[0].period_s;
+    IS("configuration", joint_buses_init(&ALL, c, BUSES), true);
+    IS("nobody has answered", joint_buses_dead(&ALL, 0), true);
+    for (int i = 0; i < N; i++)
+        power_up(i, 0);
+    beats(0.08);
+    references();
+    beats(0.02);
+    for (int i = 0; i < N; i++)
+        ZERO[i] = (float)(bench_position(&B[i]) - (double)J[i].position);
+
+    float to[BUSES][JOINT_GROUP_MOST] = {{0}};
+    for (int i = 0; i < N; i++)
+        to[i / EACH][i % EACH] = FAR[i];
+    IS("nobody goes while off", joint_buses_go(&ALL, (const float(*)[JOINT_GROUP_MOST])to, 0, NUMBER), 0);
+    for (int bus = 0; bus < BUSES; bus++) {
+        IS("answers", joint_buses_dead(&ALL, bus), false);
+        IS("starts", joint_group_start(&ALL.bus[bus].group), true);
+    }
+    beats(0.1);
+
+    /* Each group alone would take its own time. */
+    float seconds = 0, last = 0;
+    for (int i = 0; i < N; i++) {
+        const float needs = joint_group_seconds(&ALL.bus[i / EACH].group, i % EACH, FAR[i]);
+        seconds = fmaxf(seconds, needs);
+        last = i / EACH == BUSES - 1 ? fmaxf(last, needs) : last;
+    }
+    BETWEEN("others are quicker, s", last, 0.1, 0.8 * (double)seconds);
+    TOO_EARLY = 0;
+    BEHIND = 0;
+    double before[N];
+    for (int i = 0; i < N; i++)
+        before[i] = at(i);
+    const uint8_t when = (uint8_t)(NUMBER + 20);
+    IS("all go", joint_buses_go(&ALL, (const float(*)[JOINT_GROUP_MOST])to, seconds, when), 7);
+    THINKS = 60;
+    THOUGHT = 0;
+    beats(20 * TICK * 50e-6);
+    BETWEEN("computed in advance, steps", THOUGHT, 100, 1000);
+    for (int i = 0; i < N; i++)
+        BETWEEN("not before its number, rad", at(i) - before[i], -0.004, 0.004);
+    CLOCK = 0;
+    beats((double)seconds + 0.2);
+    IS("commands that did not wait for the beat", TOO_EARLY, 0);
+    BETWEEN("behind its way at the beat, rad", BEHIND, 0, 2e-5);
+    for (int i = 0; i < N; i++) {
+        NEAR("all take as long", ALL.bus[i / EACH].group.way[i % EACH].seconds, seconds, 1e-4);
+        BETWEEN("there at the end and not before, s", PASSED[i], 0.8 * (double)seconds, (double)seconds + 0.05);
+        BETWEEN("at the goal, rad", at(i), FAR[i] - 0.006, FAR[i] + 0.006);
+    }
+
+    /* A goal outside of the range of one bus: that one stays. */
+    float wrong[BUSES][JOINT_GROUP_MOST];
+    memcpy(wrong, to, sizeof wrong);
+    wrong[1][0] = 2.01f;
+    IS("two of three", joint_buses_go(&ALL, (const float(*)[JOINT_GROUP_MOST])wrong, 0, NUMBER), 5);
+
+    /* A bus breaks on the way back. */
+    const float back[BUSES][JOINT_GROUP_MOST] = {{0}};
+    IS("all go", joint_buses_go(&ALL, back, 0, (uint8_t)(NUMBER + 1)), 7);
+    beats(0.3);
+    CUT[2] = CUT[3] = true;
+    const uint32_t good = ALL.beats;
+    beats(0.006);
+    IS("a little is no matter", joint_buses_dead(&ALL, 1), false);
+    STOPPED_AT = 0;
+    while (!STOPPED && ALL.beats < good + 50)
+        beat();
+    IS("told in its beat", STOPPED, 2);
+    BETWEEN("beats until then", STOPPED_AT - good, 5, 7);
+    IS("when all was well", ALL.bus[1].good, good);
+    IS("the others are well", ALL.bus[0].good, ALL.beats - 1);
+    beats(0.05);
+    IS("told once", STOPPED_AT - good < 10, true);
+    IS("it is the second", joint_buses_dead(&ALL, 1), true);
+    IS("not the first", joint_buses_dead(&ALL, 0), false);
+    IS("not the third", joint_buses_dead(&ALL, 2), false);
+    IS("stopped", ALL.bus[1].group.state, JOINT_GROUP_STOPPED);
+    IS("why", ALL.bus[1].group.reason, JOINT_GROUP_LOST);
+    beats(2);
+    for (int bus = 0; bus < BUSES; bus += 2)
+        IS("the others arrive", joint_group_arrived(&ALL.bus[bus].group), true);
+    for (int i = 0; i < N; i++)
+        if (!CUT[i])
+            BETWEEN("the others are there, rad", at(i), -0.006, 0.006);
+    IS("the lost ones help themselves", J[2].fault == JOINT_SILENCE && J[3].fault == JOINT_SILENCE, true);
+
+    /* Whole again: nothing moves before somebody starts it. */
+    CUT[2] = CUT[3] = false;
+    beats(0.1);
+    IS("waits for somebody", ALL.bus[1].group.state, JOINT_GROUP_STOPPED);
+    IS("who asks them again", joint_buses_dead(&ALL, 1), true);
+    joint_group_clear(&ALL.bus[1].group);
+    beats(0.08);
+    IS("alive", joint_buses_dead(&ALL, 1), false);
+    IS("starts again", joint_group_start(&ALL.bus[1].group), true);
+    IS("all go", joint_buses_go(&ALL, back, 0, (uint8_t)(NUMBER + 1)), 7);
+    beats(3);
+    for (int i = 0; i < N; i++)
+        BETWEEN("all are there, rad", at(i), -0.006, 0.006);
+}
+
+/* The frame of the beat gets lost, on one bus of three, while all are on their way at full speed. */
+static void lost_beats(void) {
+    static const int COUNT[] = {1, 10, 60};
+    float to[2][BUSES][JOINT_GROUP_MOST] = {{{0}}};
+    for (int i = 0; i < N; i++)
+        to[0][i / EACH][i % EACH] = FAR[i];
+    several_buses();
+    for (int k = 0; k < 3; k++) {
+        IS("all go", joint_buses_go(&ALL, (const float(*)[JOINT_GROUP_MOST])to[k % 2], 0, (uint8_t)(NUMBER + 1)), 7);
+        beats(0.3);
+        STOPPED_AT = 0;
+        BEHIND = 0;
+        DROPPED[1] = COUNT[k];
+        beats((COUNT[k] + 2) * TICK * 50e-6);
+        BETWEEN("behind meanwhile, rad", BEHIND, COUNT[k] * 1e-3, COUNT[k] * 8e-3);
+        if (k == 2)
+            break;
+        IS("no fault", J[2].fault == JOINT_FINE && J[3].fault == JOINT_FINE, true);
+        BEHIND = 0;
+        beats(2);
+        BETWEEN("with the next beat it is on its way again, rad", BEHIND, 0, 2e-5);
+        IS("nobody has stopped", STOPPED_AT, 0);
+        for (int i = 0; i < N; i++)
+            BETWEEN("at the goal, rad", at(i) - (double)to[k % 2][i / EACH][i % EACH], -0.006, 0.006);
+    }
+    /* Longer than the patience of a joint, 0.1 s: they answer, and what they answer is that they have heard nothing. */
+    beats(1);
+    IS("silence", J[2].fault == JOINT_SILENCE && J[3].fault == JOINT_SILENCE, true);
+    IS("stopped", ALL.bus[1].group.state, JOINT_GROUP_STOPPED);
+    IS("the cable is whole", joint_buses_dead(&ALL, 1), false);
+    IS("the first goes on", joint_group_arrived(&ALL.bus[0].group), true);
+    IS("the third goes on", joint_group_arrived(&ALL.bus[2].group), true);
+}
+
+/* What a held command is worth: one beat, its own. */
+static void held(void) {
+    stand_up();
+    joint_can_frame in, out;
+    joint_can_command c = {.kind = JOINT_CAN_HELD, .counter = 9, .position = 0.5f, .kp = 1, .kd = 1, .limit = 1};
+    uint8_t counter;
+#define SAY(what)                                                                                                      \
+    do {                                                                                                               \
+        what;                                                                                                          \
+        IS("answered unless it is a beat", joint_node_hear(&NODE[0], &in, &out), in.id != JOINT_CAN_BEAT);             \
+    } while (0)
+    SAY(joint_can_put_command(&in, 1, &c));
+    SAY(joint_can_put_beat(&in, 8));
+    IS("of another beat", J[0].command.position != 0.5f, true);
+    SAY(joint_can_put_beat(&in, 9));
+    IS("it is gone", J[0].command.position != 0.5f, true);
+    c.counter = 10;
+    SAY(joint_can_put_command(&in, 1, &c));
+    SAY(joint_can_put_beat(&in, 10));
+    IS("obeyed", J[0].command.position == 0.5f, true);
+    /* The same beat again is silence. */
+    for (int k = 0; k < 2100; k++) {
+        bench_step(&B[0], &J[0]);
+        if (k % 40 == 0)
+            SAY(joint_can_put_beat(&in, 10));
+    }
+    IS("silence", J[0].fault, JOINT_SILENCE);
+    joint_can_put_beat(&in, 25);
+    IS("four bits", joint_can_get_beat(&in, &counter) && counter == 9, true);
+    in.length = 1;
+    IS("too short", joint_can_get_beat(&in, &counter), false);
+}
+
+/* Two clocks of microseconds that run apart, each asked at its own moments, and a wire between them. */
+static struct {
+    joint_beat a, b;
+    double t, slow, bias; /* us; the second clock: slow * t + bias */
+    bool cut;
+    double beat_a, beat_b, worst; /* us between the beats of both */
+    double shortest, longest;     /* of the second one's periods */
+    uint64_t dice;
+} TWO;
+
+static double throw(void) {
+    TWO.dice = TWO.dice * 6364136223846793005u + 1442695040888963407u;
+    return (double)(TWO.dice >> 11) / 9007199254740992.0;
+}
+
+static void play(double us) {
+    static double next_a, next_b;
+    TWO.worst = TWO.longest = 0;
+    TWO.shortest = 1e9;
+    if (TWO.t == 0)
+        next_a = next_b = 0;
+    for (const double end = TWO.t + us; TWO.t < end;) {
+        TWO.t = fmin(next_a, next_b);
+        const uint32_t now_a = (uint32_t)(uint64_t)TWO.t, now_b = (uint32_t)(uint64_t)(TWO.slow * TWO.t + TWO.bias);
+        if (next_a <= next_b) {
+            if (joint_beat_due(&TWO.a, now_a, false))
+                TWO.beat_a = TWO.t;
+            next_a += 1 + 9 * throw();
+            continue;
+        }
+        if (joint_beat_due(&TWO.b, now_b, !TWO.cut && joint_beat_line(&TWO.a, now_a))) {
+            const double off = fmod(TWO.t - TWO.beat_a, 2000), period = TWO.t - TWO.beat_b;
+            TWO.worst = fmax(TWO.worst, fmin(off, 2000 - off));
+            TWO.shortest = fmin(TWO.shortest, period);
+            TWO.longest = fmax(TWO.longest, period);
+            TWO.beat_b = TWO.t;
+        }
+        next_b += 1 + 9 * throw();
+    }
+}
+
+static void one_time(void) {
+    for (int k = 0; k < 40; k++) {
+        TWO.dice = (uint64_t)k * 97 + 5;
+        TWO.t = TWO.beat_a = TWO.beat_b = 0;
+        TWO.cut = false;
+        /* Crystals are 50 millionths off at most; and the clocks pass through 0. */
+        TWO.slow = 1 + (k % 2 ? 1e-4 : -1e-4);
+        TWO.bias = k % 3 ? throw() * 1e6 : 4294967296.0 - 1e5;
+        joint_beat_init(&TWO.a, 2000, true);
+        joint_beat_init(&TWO.b, 2000, false);
+        IS("alone at first", TWO.b.alone, true);
+        play(400e3);
+        IS("in step after 0.4 s", TWO.b.alone, false);
+        play(600e3);
+        IS("in step", TWO.b.alone, false);
+        BETWEEN("the beats lie apart, us", TWO.worst, 0, 20);
+        BETWEEN("shortest period, us", TWO.shortest, 1980, 2000);
+        BETWEEN("longest, us", TWO.longest, 2000, 2020);
+        play(500);
+        IS("the same number", (uint8_t)(TWO.a.number - TWO.b.number) <= 1, true);
+
+        TWO.cut = true;
+        play(9e3);
+        IS("it is told", TWO.b.alone, true);
+        play(2e6);
+        BETWEEN("on its own, us", TWO.shortest, 1980, 2000);
+        BETWEEN("on its own, us", TWO.longest, 2000, 2020);
+        BETWEEN("away by what the clocks are, us", TWO.worst, 100, 300);
+        TWO.cut = false;
+        play(100e3);
+        IS("in step again", TWO.b.alone, false);
+        BETWEEN("no step on the way, us", TWO.shortest, 1960, 2000);
+        BETWEEN("no step on the way, us", TWO.longest, 2000, 2075);
+        play(600e3);
+        BETWEEN("the beats lie apart, us", TWO.worst, 0, 20);
+    }
+    /* A wire that is stuck, high or low, is no beat. */
+    for (int level = 0; level < 2; level++) {
+        joint_beat_init(&TWO.b, 2000, false);
+        int count = 0;
+        for (uint32_t now = 0; now < 100000; now += 7)
+            count += joint_beat_due(&TWO.b, now, level);
+        IS("alone", TWO.b.alone, true);
+        BETWEEN("beats all the same", count, 49, 51);
+    }
+}
+
 int main(int n, char **words) {
     static const struct {
         const char *name;
@@ -445,6 +794,10 @@ int main(int n, char **words) {
         {"comes-back", comes_back},
         {"with-servos", with_servos},
         {"configurations", configurations},
+        {"several-buses", several_buses},
+        {"lost-beats", lost_beats},
+        {"held", held},
+        {"one-time", one_time},
     };
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++)
         if (n < 2 || strcmp(words[1], all[i].name) == 0) {

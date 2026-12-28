@@ -11,11 +11,11 @@ use nihilo_ir::machine::{
 };
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
-    Action, AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, NetId, PartId, RedteamReport, SimReport, Unit, Verdict,
+    Action, AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, NetId, PinRef, RedteamReport, SimReport, Unit, Verdict,
     format_si,
 };
 use nihilo_lang::closest;
-use nihilo_motion::machine::rotor;
+use nihilo_motion::machine::{Moving, rotor};
 use nihilo_native::{Motion, Overload, Played, RunOptions, Stand, overloads};
 use serde_json::json;
 use std::collections::BTreeSet;
@@ -156,14 +156,13 @@ fn unfit(sc: &MachineScenario, p: &Played) -> Option<Diag> {
 }
 
 /// Where a scenario takes joints beyond what the source allows them. Only an error is a failure.
-pub fn overdriven(stand: &Stand, motion: &Motion) -> Vec<Diag> {
-    let m = &stand.whole.machine;
+pub fn overdriven(m: &Machine, moving: &Moving, motion: &Motion) -> Vec<Diag> {
     let one = |(j, link)| {
         let mut all = beyond(m, j, link, motion, None);
         all.extend(jolted(m, j, link, motion));
         all.into_iter().map(|d| Diag { code: "J027".into(), ..d }).collect::<Vec<_>>()
     };
-    joints(stand).flat_map(one).collect()
+    joints_of(m, moving).flat_map(one).collect()
 }
 
 /// A blow through a gear, shorter than what [`beyond`] tells. How hard it is depends on how far the gear gives way.
@@ -193,8 +192,11 @@ fn jolted(m: &Machine, joint: JointId, link: usize, motion: &Motion) -> Option<D
 
 /// The joints that move, each with its link of the bodies.
 fn joints(stand: &Stand) -> impl Iterator<Item = (JointId, usize)> {
-    let m = &stand.whole.machine;
-    stand.moving.joints.iter().copied().enumerate().filter(|(j, _)| m.joints[*j].kind != JointKind::Fixed)
+    joints_of(&stand.whole.machine, &stand.moving)
+}
+
+fn joints_of<'a>(m: &'a Machine, moving: &'a Moving) -> impl Iterator<Item = (JointId, usize)> + 'a {
+    moving.joints.iter().copied().enumerate().filter(|(j, _)| m.joints[*j].kind != JointKind::Fixed)
 }
 
 /// When a joint gets to its highest speed, and how fast that is.
@@ -227,8 +229,7 @@ fn list(stand: &Stand, calm: &[(usize, Played)]) -> Vec<Attack> {
         for (c, cable) in m.cables.iter().enumerate() {
             add("cable", What::Cable(c, None), cable.name.clone(), worst);
             for (i, wire) in cable.wires.iter().enumerate() {
-                let (unit, part) = cable.from;
-                let contact = &m.design(unit).def(part).pins[wire.from].name;
+                let contact = m.contact(&cable.from, wire.from);
                 add("wire", What::Cable(c, Some(i)), format!("{}.{contact}", cable.name), worst);
             }
             add("loose", What::Loose(c), cable.name.clone(), worst);
@@ -329,7 +330,7 @@ fn later(e: &mut MachineExpectation, at: f64) -> bool {
         MachineExpectation::MotionBy { by, .. } | MachineExpectation::StandsBy { by, .. } | MachineExpectation::Rest { by, .. } => {
             deadline(by)
         }
-        MachineExpectation::Temperature { .. } => false,
+        MachineExpectation::Temperature { .. } | MachineExpectation::Sees { .. } | MachineExpectation::SeesBy { .. } => false,
     }
 }
 
@@ -498,16 +499,16 @@ fn beyond(m: &Machine, joint: JointId, link: usize, motion: &Motion, calm: Optio
 
 /// The units at which a stop takes something away, also through a cable.
 fn reached(m: &Machine, stop: &Stop) -> BTreeSet<UnitId> {
-    let net = |(unit, part): (UnitId, PartId), pin: usize| {
-        let d = &m.designs[m.units[unit].design];
-        d.parts[part].pins[pin].filter(|n| *n != d.ground).map(|n| (unit, n))
+    let net = |unit: UnitId, p: PinRef| {
+        let d = m.design(unit);
+        d.parts[p.part].pins[p.pin].filter(|n| *n != d.ground).map(|n| (unit, n))
     };
     let mut nets: Vec<(UnitId, NetId)> = stop.cuts.iter().map(|c| (c.unit, c.net)).collect();
     let mut at = 0;
     while let Some(&here) = nets.get(at) {
         at += 1;
         for (cable, w) in m.cables.iter().flat_map(|c| c.wires.iter().map(move |w| (c, w))) {
-            let (Some(a), Some(b)) = (net(cable.from, w.from), net(cable.to, w.to)) else { continue };
+            let (Some(a), Some(b)) = (net(cable.from.unit, w.from), net(cable.to.unit, w.to)) else { continue };
             let there = if a == here {
                 b
             } else if b == here {

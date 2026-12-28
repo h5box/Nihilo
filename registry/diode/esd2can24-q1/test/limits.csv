@@ -1,0 +1,10 @@
+# Texas Instruments, SLVSFW5D, revision D, APRIL 2022 – REVISED MARCH 2026
+part,what,pin,low,high,page
+Esd2can24Q1,standoff,,,24V,6
+Esd2can24Q1,peak-amps,,,5.7A,4
+Esd2can24Q1,theta-ja,,,291.5C/W,5
+Esd2can24Q1,junction,,-55C,150C,4
+Esd2can24Q1,esd-contact,,,30000V,4
+Esd2can24Q1,esd-hbm,,,2500V,4
+Esd2can24Q1,watts,,,,-
+Esd2can24Q1,ambient,,,,-

@@ -1,0 +1,62 @@
+package "1.0.0"
+brief "Step-up, 1.25 A in its switch, SOT-23-5; and 3 more"
+
+use model/boost
+use model/step-down
+use model/step-up
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNVS487E, revision E, JANUARY
+// 2015.
+part Lm27313 {
+    class regulator
+    brief "LM27313, step-up, 1.25 A in its switch, SOT-23-5; and 3 more"
+    param version text
+    catalog "lm27313.csv"
+    pin 1 SW analog absolute -0.4V..30V required
+    pin 2 GND ground
+    pin 3 FB analog absolute -0.4V..6V required
+    pin 4 EN input vih 1.5V vil 500mV absolute -0.4V..14.5V required
+    pin 5 VIN power-in operating 2.7V..14V absolute -0.4V..14.5V
+    param feedback voltage 1.23V
+    param hertz frequency 1.6MHz
+    param gain number 11.3
+    param lag time 96.6us
+    param coil inductance 10uH
+    param rise time 1ms
+    param stop voltage 3000.4V
+    param quiet current 400uA
+    param rest_amps current 24nA
+    param edge time 10ns
+    param most current 1.25A
+    param least current 50mA
+    param widest number 0.88
+    need decoupling VIN 2.2uF within 5mm
+    need diode SW
+    assumes "EN is what the document calls nSHDN."
+    assumes "Its document names no voltage at which it stops, so an open FB lets the output rise without end."
+    assumes "It has no pin that measures the output, so every pulse is computed, which takes longer than an average."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 11.3 A, which makes the loop cross at 16 kHz with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times output voltage and current)."
+    assumes "The smallest pulse is an estimate, a twenty-fifth of its limit."
+    assumes "At which input it starts is an estimate, a twentieth below the lowest."
+    model {
+        bridge stage NOTHING HALF GND hertz 1.6MHz ron_high 1Mohm ron_low 495mohm vf 3V on 0
+        supply apart HALF PART volts 0V ohms 1mohm
+        capacitor nothing NOTHING GND farads 10pF esr 1kohm
+        resistor sense SW PART ohms 5mohm
+        capacitor node SW GND farads 60pF esr 100ohm
+        load self VIN GND amps 24nA volts_min 810mV
+    }
+    behavior "model/step-up/diode.c" { symbol step_up_model; supply VIN on 2.56V off 2.38V }
+    rating { watts 0.6W; theta-ja 166.3C/W; theta-jb 28.1C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/lm27313.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

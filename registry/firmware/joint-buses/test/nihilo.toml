@@ -1,0 +1,12 @@
+[device]
+name = "limbs"
+version = "1.0.0"
+hardware = "main.nhl"
+
+[firmware."first.mcu"]
+sources = ["main.c"]
+defines = { LEADS = "1" }
+
+[firmware."second.mcu"]
+sources = ["main.c"]
+defines = { LEADS = "0" }

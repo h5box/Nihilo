@@ -1,0 +1,15 @@
+part,pad,name,kind
+Lmv324,1,OUT1,analog
+Lmv324,2,IN1N,analog
+Lmv324,3,IN1P,analog
+Lmv324,4,VCC,power-in
+Lmv324,5,IN2P,analog
+Lmv324,6,IN2N,analog
+Lmv324,7,OUT2,analog
+Lmv324,8,OUT3,analog
+Lmv324,9,IN3N,analog
+Lmv324,10,IN3P,analog
+Lmv324,11,GND,ground
+Lmv324,12,IN4P,analog
+Lmv324,13,IN4N,analog
+Lmv324,14,OUT4,analog
