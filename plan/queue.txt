@@ -1,3 +1,6 @@
 5 cortex-f103-native test 4d099b91df8570acadc348a67b6837cae51594cd -p nihilo-native
 5 cortex-x1 stop cortex-f103-dev
-5 cortex-f103-dev2 test 7a2903ecc75ac0a342e5c2e085eb2f2cc46509e2 -p nihilo --test dev --test live --test project
+5 cortex-x2 stop cortex-f103-native
+5 cortex-x3 stop cortex-f103-dev2
+5 cortex-native3 test 28e3da9a77b0e419d190c3e5df2ab21cb078434e -p nihilo-native
+5 cortex-program3 test 28e3da9a77b0e419d190c3e5df2ab21cb078434e -p nihilo --test dev --test live --test project --test brain --test firmware --test compare
