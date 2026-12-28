@@ -1,0 +1,20 @@
+# JST, TSSC017.01(PH)
+part,what,pin,low,high,page
+BPhB2bPhKSLfSn,max,P1,,2A,1
+BPhB2bPhKSLfSn,max,P2,,2A,1
+BPhB2bPhKSLfSn,amps,,,2A,1
+BPhB2bPhKSLfSn,volts,,,100V,1
+BPhB2bPhKSLfSn,ambient,,-25C,85C,1
+BPhB3bPhKSLfSn,max,P1,,2A,1
+BPhB3bPhKSLfSn,max,P2,,2A,1
+BPhB3bPhKSLfSn,max,P3,,2A,1
+BPhB3bPhKSLfSn,amps,,,2A,1
+BPhB3bPhKSLfSn,volts,,,100V,1
+BPhB3bPhKSLfSn,ambient,,-25C,85C,1
+BPhB4bPhKSLfSn,max,P1,,2A,1
+BPhB4bPhKSLfSn,max,P2,,2A,1
+BPhB4bPhKSLfSn,max,P3,,2A,1
+BPhB4bPhKSLfSn,max,P4,,2A,1
+BPhB4bPhKSLfSn,amps,,,2A,1
+BPhB4bPhKSLfSn,volts,,,100V,1
+BPhB4bPhKSLfSn,ambient,,-25C,85C,1

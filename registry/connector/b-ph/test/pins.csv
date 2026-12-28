@@ -1,0 +1,10 @@
+part,pad,name,kind
+BPhB2bPhKSLfSn,1,P1,passive
+BPhB2bPhKSLfSn,2,P2,passive
+BPhB3bPhKSLfSn,1,P1,passive
+BPhB3bPhKSLfSn,2,P2,passive
+BPhB3bPhKSLfSn,3,P3,passive
+BPhB4bPhKSLfSn,1,P1,passive
+BPhB4bPhKSLfSn,2,P2,passive
+BPhB4bPhKSLfSn,3,P3,passive
+BPhB4bPhKSLfSn,4,P4,passive

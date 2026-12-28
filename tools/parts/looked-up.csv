@@ -497,3 +497,19 @@ gate-driver/IRS2003,limits,+ what=over-supply pin=VB,high=25V,2,once
 gate-driver/IRS21867,limits,+ what=over-supply pin=VB,high=25V,4,once
 shunt/WSLF2512,case,item=height,least=0.32mm typical=0.35mm most=0.38mm,2,once
 optocoupler/SFH617A,case,item=height,least=3.25mm typical=3.85mm most=4.4mm,7,once
+connector/B-PH,values,item=crimp,typical=SPH-002T-P0.5S,2,once
+connector/B-ZR,limits,what=amps,high=1.0A,1,once
+connector/B-ZR,values,item=mates part=B2B-ZR(LF)(SN),typical=ZHR-2,3,once
+connector/B-ZR,values,item=mates part=B4B-ZR(LF)(SN),typical=ZHR-4,3,once
+connector/B-ZR,values,item=wire,least=26AWG most=32AWG,1,once
+gate-driver/MIC4605,limits,what=operating pin=VDD,low=5.5V,3,once
+gate-driver/MIC4605,limits,what=absolute pin=PWM,low=-0.3V,3,once
+gate-driver/MIC4605,limits,what=over-supply pin=PWM,high=0.3V,3,once
+gate-driver/MIC4605,values,item=counts_from condition=pin=PWM,typical=VDD,3,once
+mosfet/BSC010N04LS,values,item=gate_charge condition=vgs=10V|vds=20V|id=50A,typical=95nC most=133nC,4,once
+mosfet/BSC010N04LS,values,item=gate_charge condition=vgs=4.5V|vds=20V|id=50A,typical=49nC most=69nC,4,once
+mosfet/BSC010N04LS,values,item=gate_charge condition=vgs=0V..10V|vds=20V|id=50A,typical=- most=-,4,once
+mosfet/BSC010N04LS,values,item=gate_charge condition=vgs=0V..4.5V|vds=20V|id=50A,typical=- most=-,4,once
+linear-regulator/AP2127,pins,pad=4,name=NC,3,once
+linear-regulator/AP2127,values,item=current_limit,least=300mA typical=400mA,5,once
+linear-regulator/AP2127,values,item=short_current,typical=50mA,5,once
