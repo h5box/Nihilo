@@ -1,0 +1,8 @@
+- `TCAN1044AVDRBRQ1` is the VIO variant (pin 5 = `VIO`, 1.7..5.5 V); `TCAN1044ADRBRQ1` (same `DRB` VSON-8 case, p. 28) has pin 5 = `NC`. `.A` lead-finish variants omitted per TI convention; `D` (SOIC-8) and `DDF` (SOT-23-8) omitted as different cases.
+- `data_rate`: p. 1 and p. 14 state CAN FD up to 8 Mbps ("in simpler networks"); ISO 11898-2:2016 / SAE J2284-5 cover up to 5 Mbps, and p. 9 notes `tBIT(TXD) = 125 ns` (8 Mbps) is characterized, not an ISO 11898-2:2016 parameter.
+- `max` `RXD`: p. 4 gives `IOH(RXD) = -1.5 mA` and p. 5 gives `IOL(RXD) = 1.5 mA` for devices with `VIO` (abs max ±8 mA on p. 4). `TXD`/`STB` thresholds `0.7*VIO`/`0.3*VIO` are stored as `xVCC`.
+- `loop_delay` (p. 8, `tPROP(LOOP1)` recessive→dominant) has two `VIO` rows: `2.8..5.5 V` (125 typ / 210 max ns, recorded) and `1.7 V` (165 typ / 255 max ns).
+- `lockout` records `UVCC` falling (3.5/4/4.25 V, p. 5); `UVCC` rising is 4.2/4.4 V (hys 200 mV), and `UVVIO` is 1.4/1.51/1.59 V falling / 1.56/1.65 V rising (hys 40 mV).
+- `limits.csv` `ambient` uses `Op temp (°C) = -40 to 150` from p. 28 because p. 5 lists `TJ`, not `TA`; `watts` is `-` (p. 6 sec. 6.7 lists typical average operating power, 95 mW @ 27 °C / 120 mW @ 150 °C, not max package dissipation).
+- `DRB0008J` land pattern (p. 40) explicitly shows **exposed metal** (copper pads); 4 optional thermal vias (Ø0.2 mm) and NSMD 0.07 mm max solder-mask clearance are also shown.
+- `esd-bus` is ±8000 V contact discharge on CANH and CANL per ISO 10605 (powered and unpowered; ±15 kV air, p. 4); `pin` is left blank because `facts.py` treats `esd-bus` as a part-level limit. `esd-hbm` is ±4000 V all pins (±10 kV on CANH/CANL to GND, p. 4).

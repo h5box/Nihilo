@@ -1,0 +1,9 @@
+- `esd-bus` is `-`: Table 7.2 (p4) gives IEC 61000-4-4 EFT (+/-4 kV) and HBM (+/-16 kV) on pins 5, 6, 7, not IEC 61000-4-2; p22 Fig 10-4 mentions 10-kV IEC 61000-4-2 only for external TVS protection. `esd-hbm` uses the lowest pin rating (4000 V, all pins).
+- Abs max `TJ` is 170 C (p4, Table 7.1), whereas `Tstg` is -55 C to 145 C and recommended operating `TJ` max is 145 C (Table 7.3). Transient pulse on A/B is -50 V to 50 V through 100 ohm (Table 7.1).
+- `watts` uses D pkg Low-K (EIA/JESD51-3) 597 mW (first printed in Table 7.10, p8); High-K (EIA/JESD51-7) is 990 mW. Derating inverses (~201 C/W Low-K, ~121 C/W High-K) differ from Table 7.4 `RθJA` (116.7 C/W). Table 7.4 lists `RθJC(top)` (56.3 C/W) only, not `RθJC(bot)`.
+- `ambient` uses -40 C to 85 C (p3 Table 5 and p27 addendum); Table 7.7 (p6) also shows D pkg High-K no-airflow TA -40 C to 116 C for listed PD tests (note Table 7.7 tests HVD12 at 500 kbps vs 1 Mbps max rate).
+- `driver_disable` takes `tPHZ` (first printed, Table 7.8 p7): 55 ns (HVD11) / 300 ns (HVD12); `tPLZ` is larger: 75 ns (HVD11) / 400 ns (HVD12). Driver/receiver enable from standby (6 us max) is slower than from disabled.
+- `bus_current` takes powered rows (`VA or VB = 12 V` and `-7 V`, Table 7.6 p6); unpowered (`VCC = 0 V`) rows are 0.06 typ / 0.13 max mA at 12 V and 0.04 typ / 0.05 max mA at -7 V.
+- `nRE` `input_pull` is `up` from p18 text/Table 9-2 (open disables receiver) and negative `IIH`/`IIL` (-30 to 0 uA, p6); p17 text explicitly names internal pullup on `D` and pulldown on `DE`.
+- Contradictions: p21 text says SN65HVD10 is 1/4 UL (64 nodes), contradicting p3 Table 5 (1/2 UL) and p6 `II` max (0.5 mA); p22 Fig 10-4 swaps pins 6/7 (A=7, B=6 vs Table 6-1 A=6, B=7) and Table 10-2 labels it full-duplex.
+- `SN65HVD11D` and `SN75HVD11DR` appear on p3 but not in the p27-28 addendum; `SN65HVD11QD` appears on p27 but not in p3 Table 5. Package Option Addendum is dated 22-Dec-2026.

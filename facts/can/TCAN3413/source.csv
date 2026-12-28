@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TCAN341x 3.3-V CAN FD Transceivers With Standby Mode and ±58 V Bus Standoff,,,,,1
+document,SLLSFS8A,,,,,1
+revision,A,,,,,1
+date,MARCH 2023 - REVISED NOVEMBER 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tcan3413.pdf,,,,,-
+sha256,554e4c266106bd71a11fcc46166aa48e1b516f2c1a756fbefb463371fda09021,,,,,-
+pages,45,,,,,-
+number,TCAN3413DR,SOIC-8,-40C..125C,reel 2500,-,31

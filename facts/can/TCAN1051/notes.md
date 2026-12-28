@@ -1,0 +1,10 @@
+- Datasheet URL `tcan1051.pdf` returned 404; official English PDF is `tcan1051hv.pdf` (SLLSES8E, rev. April 2021; Package Option Addendum dated 5-Dec-2026).
+- Page 8 Thermal Information column header prints `TCAN1051-Q1` even though this is the non-Q1 datasheet; `R_thetaJA = 105.8 C/W`, `R_thetaJB = 46.8 C/W`, `R_thetaJC(TOP) = 48.3 C/W` (no bottom value).
+- Page 8 §6.6 Power Rating gives only average operating power dissipation (`52 mW` at TJ=27C, `124 mW` at TJ=150C), not a package max dissipation rating at TA=25C (`watts` left `-`).
+- Page 10 `I_OS(SS_DOM)` row 1 contains a TI misprint: `VCANH = -5 V to 40 V, CANH = open` (meant `CANL = open`); magnitude is 100 mA (`bus_short`).
+- Page 10 `V_OD(DOM)` prints two rows matching 45..65 ohm: first row `45 <= RL < 50 ohm` is `1.4..3 V` (recorded); `50 <= RL <= 65 ohm` is `1.5..3 V`. `V_O(REC)` typical is printed as formula `0.5 x VCC` (`-` per rule 5).
+- Page 11 `V_IT-`/`V_IT+` prints two rows: first row `±20 V` VCM is `500..900 mV` (recorded); `±30 V` VCM is `400..1000 mV`.
+- Page 6 §6.2 HBM is ±6000 V (all pins, recorded) and ±16000 V (bus pins). Page 7 §6.3 IEC 61000-4-2 contact for D (SOIC) is ±15000 V unpowered (recorded) and ±8000 V powered (DRB VSON is ±14000 V unpowered).
+- Page 6 §6.1 `V_(Logic_Output)` prints `+7 and V_I <= V_IO + 0.3`; recorded as `absolute` 7V and `over-supply` 0.3V from `VIO`. `IO(RXD)` absolute max is ±8 mA vs ±2 mA recommended (`max`).
+- Page 9 `UV_VCC` falling is `3.8 / 4.0 / 4.25 V` (recorded for `lockout`); rising is `4.2 / 4.4 V` (typ/max), and `UV_VIO` is `1.3..2.75 V`. `I_CC` dominant at RL=50 ohm is 45/80 mA (vs 40/70 mA at RL=60 ohm).
+- Page 32 lists `TCAN1051HD/HDR/HGD/HGDR/HGVD/HGVDR/HVD/HVDR` (plating suffixes `.A`, `.B`, `G4`, `G4.A`, `G4.B` omitted); `D` variants without `R` are Obsolete, and non-`V` variants (`HD`/`HDR`/`HGD`/`HGDR`) have NC instead of VIO on pin 5 (no `vio` key exists for `differs`).

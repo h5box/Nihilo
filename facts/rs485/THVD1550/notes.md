@@ -1,0 +1,9 @@
+- Package Option Addendum (p37) also lists `.A`, `.B`, `G4`, `G4.A` lead-finish variants of `THVD1550D`/`DR`/`DGK`/`DGKR`, omitted per `forms.md` §2.
+- `unit_load` contradiction: p1 Features says "1/8 Unit Load Options (Up to 256 Bus Nodes)" and p19 §10.2.1.3 claims THVD15xx is 1/8 UL (256 nodes), but p3 Table 5 explicitly specifies 196 nodes for `THVD1550` (vs 256 for `THVD1510`/`THVD1512`), and p8 `II` at `VI=12V` is 160 uA max for `THVD155x` (vs 125 uA for `THVD151x`); written `-` rather than claiming 0.125.
+- `limits.csv` `absolute` has no voltage rating for `R` (only `IO` = ±24 mA, p6). `esd-hbm` uses lowest rating 8 kV (bus pins and GND are ±30 kV HBM, ±25 kV IEC air-gap, ±4 kV IEC EFT, p6).
+- `esd-bus` pin column is empty per `facts.py` schema (18 kV IEC 61000-4-2 contact is on bus terminals and GND, p6).
+- `driver_enable` is 10/22 ns with `nRE=0V` (first line); waking from shutdown (`nRE=VCC`) is 2/4 us (p9). Receiver enable `tPZH/tPZL` is 55/90 ns (`DE=VCC`) or 3/8 us (`DE=0V`, p9).
+- `receiver_fall` is -220 mV min over ±15 V common-mode (-200 mV min over -7..+12 V, p8); `VTH+` min and `VTH-` max cross-reference note (1) (`VTH+ >= VTH- + VHYS`), written `-`.
+- `D` internal pull-up resistance is not specified (p15); `DE` pull-down and `nRE` pull-up are 2 Mohm (p3).
+- `case.csv` `D` land pattern (p29) uses the IPC-7351 nominal option (`1.55 x 0.6`, centres `5.4`, clearance `3.85`); an HV/isolation option (`1.4 x 0.6`, centres `5.5`, clearance `4.1`) is also shown. `DGK` drawings (p31-32) use comma decimals; p33 duplicates p32; p34-35 are `DGS0010A` (10-pin, not `DGK`).
+- Section 7.5 (p7) lists operating power *consumption* at 125 C (330..350 mW for THVD155x), not a 25 C max package power rating (`watts=-`).

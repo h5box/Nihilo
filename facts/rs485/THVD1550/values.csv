@@ -1,0 +1,42 @@
+part,item,least,typical,most,unit,condition,page
+all,duplex,-,half,-,-,-,3
+all,data_rate,-,-,50,Mbps,-,7
+all,auto_direction,-,no,-,-,-,3
+all,driver_difference,1.5,2.7,-,V,-; RL=54ohm,8
+all,driver_common,1,-,3,V,-; typ=VCC/2 RL=54ohm,8
+all,driver_short,-,-,250,mA,-; DE=VCC VO=-15V..15V,8
+all,driver_delay,5,10,16,ns,-; RL=54ohm CL=50pF,9
+all,driver_enable,-,10,22,ns,-; nRE=0V,9
+all,driver_disable,-,10,22,ns,-,9
+all,receiver_rise,-,-85,-20,mV,-; Vcm=-15V..15V,8
+all,receiver_fall,-220,-135,-,mV,-; Vcm=-15V..15V,8
+all,receiver_hysteresis,-,50,-,mV,-; Vcm=-15V..15V,8
+all,receiver_delay,-,30,45,ns,-; CL=15pF,9
+all,idle_high,-,yes,-,-,-,15
+all,common_range,-15,-,15,V,-,7
+all,unit_load,-,-,-,-,-,-
+all,bus_current,-,115,160,uA,vbus=12V,8
+all,bus_current,-,150,200,uA,vbus=15V,8
+all,bus_current,-,75,130,uA,vbus=-7V,8
+all,bus_current,-,180,280,uA,vbus=-15V,8
+all,current_both,-,700,1000,uA,-,8
+all,current_receiver,-,400,630,uA,-,8
+all,current_off,-,0.1,1,uA,-,8
+all,input_high,2,-,-,V,pin=D/DE/nRE vcc=-,7
+all,input_low,-,-,0.8,V,pin=D/DE/nRE vcc=-,7
+all,input_rise,-,-,-,-,pin=- vcc=-,-
+all,input_fall,-,-,-,-,pin=- vcc=-,-
+all,input_ohms,-,2,-,Mohm,pin=DE/nRE,3
+all,input_ohms,-,-,-,-,pin=D,-
+all,input_pull,-,down,-,-,pin=DE,3
+all,input_pull,-,up,-,-,pin=nRE,3
+all,input_pull,-,up,-,-,pin=D,15
+all,input_current,-,-,5,uA,pin=D/DE/nRE,8
+THVD1550DR,theta_jb,-,62.0,-,C/W,-,7
+THVD1550DGKR,theta_jb,-,81.3,-,C/W,-,7
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,7
+all,shutdown_temperature,-,170,-,C,-,8
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-

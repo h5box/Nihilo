@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,THVD15xx 5-V RS-485 Transceivers With ±18-kV IEC ESD Protection,,,,,-
+document,SLLSEV1,,,,,-
+revision,C,,,,,-
+date,December 2018,,,,,-
+address,https://www.ti.com/lit/ds/symlink/thvd1550.pdf,,,,,-
+sha256,099394ec97bbd67394067f144cf2d6c3ed7eec86d6ee78fc232591976cf0b6a9,,,,,-
+pages,43,,,,,-
+number,THVD1550DR,D,-40C..125C,reel 2500,-,37
+number,THVD1550DGKR,DGK,-40C..125C,reel 2500,-,37
+number,THVD1550D,D,-40C..125C,tube 75,-,37
+number,THVD1550DGK,DGK,-40C..125C,tube 80,-,37
