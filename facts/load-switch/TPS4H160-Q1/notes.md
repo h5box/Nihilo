@@ -1,0 +1,10 @@
+- Package Option Addendum (p. 34, 7-Nov-2025) lists `TPS4H160AQPWPRQ1` (4H160AQ) and `TPS4H160BQPWPRQ1` (4H160BQ), both HTSSOP (PWP) 28, reel 2000, -40 to 125 C; `.A` plating suffixes are omitted per forms.md §2.
+- Version A vs B differ on pins 7-10: A has open-drain `nST1..nST4`, B has `SEH`/`SEL`, global open-drain `nFAULT`, and analog current-sense `CS` (ratio `K(CS)=300`). Thermal pad `EP` may be tied to GND or left floating (p. 5); layout p. 31 recommends tying to GND.
+- Section 6.1 (p. 6) gives only transient `VS` limits (`48 V, t < 400 ms`; reverse polarity `-36 V, t < 60 s`) and no continuous `VS`/`OUTx` abs max voltage, so `absolute` for `VS`/`OUTx` is `-,-`.
+- Page 1 headline says 3.4 V to 40 V, while Section 6.3 (p. 7) recommends 4 V to 40 V; table wins.
+- `quiescent_current` (`I(op)`, p. 7) is specified with `IOUTx = 0.5 A` and all channels on (8 mA max); `shutdown_current` (`I(off)`) is measured with `VOUTx = 0 V` (0.5 uA max at 25 C, 5 uA max at 125 C); `I(off,diag)` is 5 mA max.
+- `limit_constant` is computed from `VCL(th) * K(CL) = 0.8 V * 2500 = 2000 V` (Eq. 4, p. 18; p. 29 Eq. 10 gives example `R(CL) = 800 ohm` for 2.5 A). Under thermal shutdown, `ICL(TSD)` is 6.5 A typ (internal) or 70% of external setting (p. 7).
+- `rise_time` is `-` because Section 6.6 (p. 9) gives slew rates `dV/dt(on)` and `dV/dt(off)` = 0.1/0.3/0.55 V/us (min/typ/max) instead of rise/fall times.
+- `status_delay` uses `tCL(deg)` (80..180 us, p. 8); open-load deglitch `td(ol,off)` is 300/550/800 us. Body diode `VF` is 0.3/0.7/0.9 V (p. 8); `VDS(clamp)` is 50..70 V (p. 7).
+- Extra specs: ESD HBM ±5000 V on VS/OUTx/GND (±4000 V others), CDM ±750 V (p. 6); `RthetaJC(top)` 17.1 C/W (p. 7); `T(SW)` thermal swing 60 C typ (p. 8); `DIAG_EN` pulldown is 200/275/350 kohm (p. 8).
+- Land pattern p. 39 (`PWP0028V`, `4230409/A 01/2024`) shows a solder-mask-defined copper pad of `(3.4) x (9.7)` mm (NOTE 9) with exposed metal opening `(2.94) x (5.62)` mm.

@@ -1,0 +1,14 @@
+pad,name,kind
+1,FREQ/SYNC,analog
+2,AGND,ground
+3,ILIMIT,analog
+4,COMP,analog
+5,FB,analog
+6,PGND,ground
+7,SW,analog
+8,VOUT,power-out
+9,DISDRV,open-drain
+10,VCC,power-out
+11,EN,input
+12,VIN,power-in
+13,BST,analog

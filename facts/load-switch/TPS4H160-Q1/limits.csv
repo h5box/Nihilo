@@ -1,0 +1,23 @@
+part,what,pin,low,high,page
+all,amps,,-,2.5A,7
+all,peak-amps,,-,-,-
+all,absolute,VS,-,-,-
+all,absolute,OUT1 OUT2 OUT3 OUT4,-,-,-
+all,absolute,IN1 IN2 IN3 IN4 DIAG_EN THER,-0.3V,7V,6
+all,absolute,CL,-0.3V,7V,6
+TPS4H160AQPWPRQ1,absolute,nST1 nST2 nST3 nST4,-0.3V,7V,6
+TPS4H160BQPWPRQ1,absolute,SEH SEL,-0.3V,7V,6
+TPS4H160BQPWPRQ1,absolute,nFAULT,-0.3V,7V,6
+TPS4H160BQPWPRQ1,absolute,CS,-2.7V,7V,6
+all,operating,VS,4V,40V,7
+all,operating,IN1 IN2 IN3 IN4 DIAG_EN THER,0V,5V,7
+TPS4H160AQPWPRQ1,operating,nST1 nST2 nST3 nST4,0V,5V,7
+TPS4H160BQPWPRQ1,operating,SEH SEL,0V,5V,7
+TPS4H160BQPWPRQ1,operating,nFAULT,0V,5V,7
+TPS4H160AQPWPRQ1,max,nST1 nST2 nST3 nST4,-,2mA,8
+TPS4H160BQPWPRQ1,max,nFAULT,-,2mA,8
+all,watts,,-,-,-
+all,theta-ja,,-,32.7C/W,7
+all,junction,,-40C,150C,6
+all,ambient,,-40C,125C,7
+all,esd-hbm,,-,4000V,6

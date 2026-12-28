@@ -1,0 +1,49 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,580,595,610,mV,-; PWM mode,5
+feedback_current,-,4,20,nA,-; TJ=25C,5
+output_range,2.2,-,5.5,V,-,5
+start_voltage,-,-,1.8,V,-,1
+frequency,-,1.0,-,MHz,rt=-; vin=3.6V vout=5.0V PWM,5
+low_ohms,-,47,-,mohm,-; vout=5.0V,5
+rectifier,-,inside,-,-,-,5
+high_ohms,-,68,-,mohm,-; vout=5.0V,5
+switch_limit,2.7,3.7,-,A,rset=-; vin=3.6V vout=5.0V,5
+limit_kind,-,valley,-,-,-,5
+limit_by_resistor,-,no,-,-,-,5
+on_time_least,40,96,130,ns,-,5
+off_time_least,-,80,120,ns,-,5
+duty_most,-,-,-,-,-,-
+softstart_time,-,700,-,us,-; vin=2.5V vout=5.0V cout=10uF iout=0,5
+softstart_current,-,-,-,-,-,-
+overvoltage_rise,5.5,5.7,6.0,V,-,5
+overvoltage_hysteresis,-,0.1,-,V,-,5
+quiescent_current,-,0.9,3.0,uA,-; vin=1.8V..5.5V,5
+output_current_own,-,20,30,uA,-; vout=2.2V..5.5V,5
+shutdown_current,-,0.1,0.2,uA,-; vin=3.6V vsw=3.6V TJ=25C,5
+disconnects,-,yes,-,-,-,9
+light_load,-,skip,-,-,-,8
+compensation,-,inside,-,-,-,8
+amplifier_gm,-,-,-,-,-,-
+power_gm,-,-,-,-,-,-
+inductor,-,1,-,uH,-,12
+input_capacitor,-,10,-,uF,-,12
+output_capacitor,-,44,-,uF,-; 2 x 22 uF,12
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,1.2,V,-,5
+enable_fall,0.35,0.42,0.45,V,-,5
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+lockout_rise,-,1.7,1.8,V,-,5
+lockout_fall,-,0.4,0.5,V,-,5
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,31.0,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,150,-,C,-,5
+shutdown_release,-,130,-,C,-,10
+shutdown_hysteresis,-,20,-,C,-,5
+counts_from,-,-,-,-,pin=-,-

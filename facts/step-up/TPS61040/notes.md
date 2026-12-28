@@ -1,0 +1,10 @@
+- Document SLVS413L (Oct 2002, revised Aug 2026) with Package Option Addendum dated 21-Aug-2026; `.B` duplicates and `DDC`/`DRV` package options omitted per rules.
+- `TPS61041DBVR` is also in `SOT-23 (DBV)` on p22 with lower current limit (250 mA typ vs 400 mA), higher `RDS(on)` (750/1250 mohm), and `-40..85 C` op temp (vs `-40..125 C` for `TPS61040DBVR`).
+- `EN` and `FB` abs max are `-0.3 V` to `VIN + 0.3 V` (`over-supply` + `counts_from=VIN`); `output_range` lower bound is printed as `VIN` (omitted as formula).
+- `frequency` (1 MHz max) is a variable PFM upper limit; `light_load` is `skip` (PFM with constant peak current).
+- `ton` on p5 (4/6/7.5 us) is maximum on-time, not minimum, so `on_time_least` is `-`; `toff` (250/400/550 ns) is minimum off-time.
+- Soft-start steps current limit from `ILIM/4` (256 cycles) to `ILIM/2` (256 cycles) then full `ILIM`; no time value is printed.
+- Actual peak inductor current exceeds `ILIM` due to ~100 ns propagation delay: `Ipeak = ILIM + (VIN/L)*100 ns` (p9); eq. (1) labels `TPS61040-Q1`/`TPS61041-Q1` in this revision.
+- `EN` must not be left floating (p3, p10); no conductive disconnect on shutdown (output follows input through inductor + external Schottky diode).
+- `VUVLO` (1.5 V typ, 1.7 V max) has no separate rising/falling or hysteresis printed; placed in `lockout_rise`.
+- Thermal shutdown (168 C typ, 25 C hysteresis, p10) is statistical and not production tested; `DBV` has no exposed pad (`RthetaJC(bot)` is `-`).

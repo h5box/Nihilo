@@ -1,0 +1,17 @@
+part,what,pin,low,high,page
+all,amps,,-,4A,4
+all,peak-amps,,-,-,-
+all,absolute,IN,-,40V,4
+all,absolute,OUT,-,-,-
+all,absolute,EN DIAG_EN,-0.3V,7V,4
+all,absolute,nFLT,-0.3V,7V,4
+all,absolute,ILIM,-0.3V,7V,4
+all,operating,IN,5V,40V,4
+all,operating,EN DIAG_EN,0V,5V,4
+all,operating,nFLT,0V,5V,4
+all,max,nFLT,-,2mA,7
+all,watts,,-,-,-
+all,theta-ja,,-,41C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,125C,30
+all,esd-hbm,,-,4000V,4

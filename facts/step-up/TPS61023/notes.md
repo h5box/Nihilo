@@ -1,0 +1,9 @@
+- Only orderable device in SLVSF14B Package Option Addendum (p21) is TPS61023DRLR (SOT-5X3 / DRL, 6 pins, reel 4000, -40 to 125 C).
+- SW pin transient absolute maximum ratings (p4): -0.7 V to 8 V at 10 ns; -0.7 V to 9 V at 1 ns. ESD CDM is +-500 V (p4).
+- Recommended Operating Conditions (p4) omits output current (1.5 A appears only in typical application Table 8-1); effective ranges are L = 0.37..2.9 uH (1.0 uH nom), CIN = 1.0 uF min (4.7 uF nom), COUT = 4..1000 uF (10 uF nom). Figure 8-1 (p12) uses 1 uH, 10 uF, and 2 x 22 uF (44 uF).
+- Switching frequency is 1.0 MHz typ for VIN > 1.5 V, tapers to 0.5 MHz typ as VIN drops 1.5 V to 1 V, and stays 0.5 MHz typ below 1 V (p5, p9).
+- PFM mode feedback reference is 585 mV min / 601 mV typ (p5); FB leakage at TJ = 125 C is 6 nA typ; disabled VOUT leakage (IVOUT_LKG) is 1 uA typ / 3 uA max at 25 C (p5).
+- EN thresholds are entered as enable_rise/enable_fall per forms.md because VEN_H is printed in MAX (1.2 V) and VEN_L spans MIN/TYP/MAX (0.35/0.42/0.45 V). Note section 7.3.2 (p9) says "below 0.4 V" while p5 lists 0.35..0.45 V.
+- Thermal Information (p4) prints standard RθJA = 142.7 C/W (EVM: 91.4 C/W), RθJB = 31.0 C/W, and RθJC = 55.7 C/W without specifying a side (omitted from theta_jc_bottom since SOT-563 has no exposed pad).
+- Embedded package outline DRL0006A (p25-26) is drawing revision 4223266/F 11/2024 inside datasheet SLVSF14B (Aug 2020); lead_length 0.2..0.4 mm is the bottom solder contact length (outer protrusion past body is 0.1..0.3 mm).
+- For VIN < 1 V, section 8.2.2.4 (p15) recommends ~100 uF effective COUT with a feedforward capacitor C3 across R1.
