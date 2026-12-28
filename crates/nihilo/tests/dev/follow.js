@@ -34,8 +34,9 @@ const edit = (file, old, now) => {
     const hears = ({ data }) => {
       const m = typeof data === "string" ? JSON.parse(data) : {};
       if (m.told === "new" || m.told === "same") {
+        // The page has two connections: once it has heard that on one of them it is not old any more, and the other one tells nothing new.
+        if (m.round === self.told.changed && m.round !== self.running) self.aged.push(self.nihilo.now.stale());
         self.running = m.round;
-        if (m.round === self.told.changed) self.aged.push(self.nihilo.now.stale());
       }
       if (!(m.told in self.told) || m.lacks?.includes("layout")) return;
       self.told[m.told] = m.round;
