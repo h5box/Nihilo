@@ -28,3 +28,6 @@ turn, and it lands ahead. So a step is geometry: the hips are 44 mm apart, 44 mm
 
 It feels nothing: pushed over it goes on stepping, and it cannot turn round yet. The cable is not in the simulation, so keep it slack. That rubber holds on your
 table with 0.6 is an estimate.
+
+What `fab` cannot judge (R028, R020): a short of the servo's cable is switched off, and for a moment a servo is 1.9 V below ground; a spark may hit its
+data wire. No document of the maker says what it bears, so try it with one before you order more.
