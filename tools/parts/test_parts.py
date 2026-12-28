@@ -970,5 +970,14 @@ class Tables(unittest.TestCase):
                 one.write(text.replace("direction,-,one", "direction,-,both"))
             self.assertIn("through IO1 IO2", written(home)["package.nhl"])
 
+    def test_transistors_between_two_lines_share_their_gate(self):
+        text = written(os.path.join(EXAMPLES, "level-shifter/PASS2"))["package.nhl"]
+        for line in ("nmos hold VREF2 EN VREF1 vto 750mV", "nmos pass1 SCL2 EN SCL1", "nmos pass2 SDA2 EN SDA1", "in the table 20 ohm"):
+            self.assertIn(line, " ".join(text.split()))
+        for file, old, new in (("values.csv", "5.5ohm,-,ven=3V", "3ohm,-,ven=3V"), ("pins.csv", "SDA2,bidir", "SDA3,bidir"), ("values.csv", "all,threshold,-,0.6V,-,-,2\n", "")):
+            with Changed("level-shifter/PASS2", file, old, new) as home:
+                self.assertRaises(Missing, written, home)
+
+
 if __name__ == "__main__":
     unittest.main()

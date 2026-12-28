@@ -555,3 +555,9 @@ crystal/CSTNE16M0V,case,item=lead_length,least=1.15mm typical=1.30mm most=1.45mm
 crystal/CSTNE16M0V,lands,+ pad=1,x=0 y=1.2 width=1.9 height=0.4,3,once
 crystal/CSTNE16M0V,lands,+ pad=2,x=0 y=0 width=1.9 height=0.4,3,once
 crystal/CSTNE16M0V,lands,+ pad=3,x=0 y=-1.2 width=1.9 height=0.4,3,once
+level-shifter/PCA9306,values,+ item=pass_ohms condition=ven=4.5V|vi=0V|io=64mA,typical=3.5ohm,6,once
+level-shifter/PCA9306,values,+ item=pass_ohms condition=ven=3V|vi=0V|io=64mA,typical=4.7ohm,6,once
+level-shifter/PCA9306,values,+ item=pass_ohms condition=ven=2.3V|vi=0V|io=64mA,typical=6.3ohm,6,once
+level-shifter/PCA9306,values,+ item=pass_ohms condition=ven=1.5V|vi=0V|io=15mA,typical=25.5ohm,6,once
+level-shifter/PCA9306,values,+ item=threshold,typical=0.6V,10,once
+level-shifter/PCA9306,values,item=input_capacitance,typical=10.5pF most=12.5pF,6,once

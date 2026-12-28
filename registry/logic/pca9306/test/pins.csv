@@ -1,0 +1,9 @@
+part,pad,name,kind
+Pca9306,1,GND,ground
+Pca9306,2,VREF1,passive
+Pca9306,3,SCL1,passive
+Pca9306,4,SDA1,passive
+Pca9306,5,SDA2,passive
+Pca9306,6,SCL2,passive
+Pca9306,7,VREF2,passive
+Pca9306,8,EN,passive
