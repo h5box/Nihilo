@@ -1,0 +1,39 @@
+// S002
+// 1.2 Nm on a gear that bears 0.78 Nm for a moment.
+use motor/gearmotor-25d
+use passive
+use world/bench-supply
+use world/tachometer
+
+device Wrong {
+    net GND ground
+    net VM
+    net V5 5V
+    net RPM
+    motor: Pololu4847
+    motor.M1 -- VM
+    motor.M2 -- GND
+    motor.GND -- GND
+    motor.VCC -- V5
+    motor.A -- ra: Res(100k) -- GND
+    motor.B -- rb: Res(100k) -- GND
+    harness {
+        source: BenchSupply
+        source.P -- VM
+        source.N -- GND
+        logic: BenchSupply
+        logic.P -- V5
+        logic.N -- GND
+        load: Tachometer
+        load.SHAFT -- motor.SHAFT
+        load.RPM -- RPM
+        load.GND -- GND
+    }
+    board { test-points none }
+}
+
+scenario hangs for 500ms {
+    set logic.volts 5V
+    set source.volts 12V
+    set load.load 1.2
+}
