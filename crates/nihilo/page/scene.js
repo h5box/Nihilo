@@ -780,19 +780,18 @@ export class Scene {
       const wide = Math.max(own.high[0] - own.low[0], own.high[1] - own.low[1]);
       const down = -0.3 * wide - 0.4 * height(base);
       const middle = [0, 1].map((k) => (own.low[k] + own.high[k]) / 2);
-      return { lift: [0, 0.42 * wide + 0.6 * height(lid), down, down - 0.24 * wide], wide, middle };
+      const steps = Math.max(1, ...all.flatMap((g) => g.some.map((o) => o.out?.length ?? 0)));
+      return { steps, lift: [0, 0.42 * wide + 0.6 * height(lid), down, down - 0.24 * wide], wide, middle };
     });
-    const { lift, wide, middle } = this.ways[b.board], s = this.apart;
-    if (b.group === 4 && b.out) {
-      const steps = Math.max(1, ...this.shape.bodies.filter((o) => o.board === b.board && o.group === 4).map((o) => o.out?.length ?? 0));
-      return b.out.reduce((sum, v, i) => v3.add(sum, v, clamp(s * steps - i, 0, 1)), [0, 0, 0]);
-    }
+    const { steps, lift, wide, middle } = this.ways[b.board], s = this.apart;
+    const pressed = b.kind === "plunger" && this.pressed.has(b.part) ? -TRAVEL : 0;
+    // An assembly says of all that it puts where it goes, of the case as well.
+    if (b.out) return b.out.reduce((sum, v, i) => v3.add(sum, v, clamp(s * steps - i, 0, 1)), [0, 0, mix(b.group === 1 ? SEAM : 0, 0, s) + pressed]);
     if (b.group === 4) {
       // What stands around it goes outwards.
       const way = [b.middle[0] - middle[0], b.middle[1] - middle[1]], far = Math.hypot(...way) || 1;
       return [(way[0] / far) * wide * s * 0.9, (way[1] / far) * wide * s * 0.9, 0];
     }
-    const pressed = b.kind === "plunger" && this.pressed.has(b.part) ? -TRAVEL : 0;
     return [0, 0, mix(b.group === 1 ? SEAM : 0, lift[b.group], s) + pressed];
   }
 

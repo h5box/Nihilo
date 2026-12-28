@@ -720,7 +720,7 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
     if !s.unseen.is_empty() {
         out.push(Gap::Unseen { names: s.unseen.join(", ") });
     }
-    let coarse: Vec<&str> = s.around.iter().filter_map(|a| a.coarse.as_deref()).collect();
+    let coarse: Vec<&str> = s.around.solids.iter().filter_map(|a| a.coarse.as_deref()).collect();
     if !coarse.is_empty() {
         out.push(Gap::Coarse { names: coarse.join(", ") });
     }

@@ -98,6 +98,44 @@ fn a_lamp_below_a_cover() {
     }
 }
 
+/// Taken apart nothing has gone through the board: what lay above it is still above it, and what lay below it below, in the order in which it was put
+/// together. Once lid first and with something glued into it, once as a closed device between two plates.
+#[test]
+fn nothing_goes_through_the_board() {
+    let dir = Dir::new("page-case");
+    let closed = "assembly Finished {\n    put Foot at 25mm 20mm -30mm\n    put Air glued\n    put Lens at 25mm 20mm 12mm glued\n}\n";
+    for (name, pieces) in [("pieces", None), ("closed", Some(closed))] {
+        let at = dir.0.join(name);
+        copy(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/page/case"), &at);
+        if let Some(pieces) = pieces {
+            let file = at.join("hw/main.nhl");
+            let text = std::fs::read_to_string(&file).unwrap();
+            let (before, rest) = text.split_once("assembly Finished {").unwrap();
+            let after = rest.split_once("\n}\n").unwrap().1;
+            std::fs::write(&file, format!("{before}{pieces}{after}")).unwrap();
+        }
+        let v = nihilo(&at, &["view", "--page"]);
+        assert!(v["ok"] == true, "{v:#}");
+        let Some(told) = seen_by("pieces.mjs", &at) else { return };
+        // By kind, the two solids in the order of the assembly: its lowest and its highest point.
+        let of = |when: &str, kind: &str, i: usize| -> [f64; 2] {
+            let body = told[when].as_array().unwrap().iter().filter(|b| b["kind"] == kind).nth(i).unwrap();
+            [&body["low"][2], &body["high"][2]].map(|v| v.as_f64().unwrap())
+        };
+        let (lens, foot) = if pieces.is_none() { (0, 1) } else { (1, 0) };
+        let mut order = [("lid", 0), ("solid", lens), ("board", 0), ("base", 0), ("screw", 0), ("solid", foot)];
+        if pieces.is_some() {
+            order.swap(0, 1);
+        }
+        for w in order.windows(2) {
+            let [above, below] = [w[0], w[1]].map(|(kind, i)| of("apart", kind, i));
+            assert!(above[0] > below[1] + 3.0, "{name}: {:?} at {above:?} is not above {:?} at {below:?}", w[0], w[1]);
+        }
+        // They are what the assembly has put there.
+        assert!(of("whole", "solid", lens)[0] > 0.0 && of("whole", "solid", foot)[1] < -1.6, "{told:#}");
+    }
+}
+
 /// The page of a machine has of each board what somebody has computed for that, and nothing of one that has changed since.
 #[test]
 fn a_machine_knows_what_its_boards_have_shown() {

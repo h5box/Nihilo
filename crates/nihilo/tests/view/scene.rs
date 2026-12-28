@@ -31,7 +31,7 @@ impl Show {
             design: &self.design,
             layout: self.layout.as_ref(),
             enclosure: self.enclosure.as_ref(),
-            around: &[],
+            around: Box::leak(Box::default()),
             unseen: &[],
             size_mm: None,
             plugged: None,
