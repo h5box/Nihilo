@@ -1,9 +1,9 @@
-//! `nihilo sim` of a machine that is too large to be computed in full in minutes: a program of its own, for `watch` measures how fast it is, and
+//! `nihilo sim` of a machine that is too large to be computed in full in minutes: a program of its own, for `few` measures how fast it is, and
 //! this one takes all cores.
 
 mod cli;
 
-use cli::{Dir, copied, nihilo};
+use cli::{Dir, copied, driven, nihilo};
 use serde_json::Value;
 
 fn number(v: &Value) -> f64 {
@@ -64,6 +64,18 @@ fn a_body_of_32_joints_is_judged_by_its_hardest_seconds() {
     // Its motor works hardest on the way up.
     let up = judged.iter().find(|j| leg(j, "motor")).unwrap();
     assert!(told(up) > 1.5 * told(hardest) && number(&up["to"]) > 3.0, "{} {up}", told(up));
+
+    // The page brings the same machine: it moves as the one that this computer has just run, step by step. Six digits stand in the table.
+    assert_eq!(nihilo(&body, &["view", "--page"])["ok"], true);
+    if let Some(told) = driven(&body, "squat", Some(&body.join("build/sim/squat/motion.csv"))) {
+        let far = told["against"]["joints"].as_array().unwrap().iter().map(number).fold(0.0, f64::max);
+        println!("the page is {far:e} rad and {} m from it", told["against"]["metres"]);
+        assert!(
+            far < 1e-5 && number(&told["against"]["metres"]) < 1e-5 && number(&told["against"]["seconds"]) > 9.9,
+            "{}",
+            told["against"]
+        );
+    }
 
     // Whoever asks for all of it hears why that is not possible.
     assert!(mentions(&nihilo(&body, &["sim", "squat", "--whole"]), "T002", "no board yet"));

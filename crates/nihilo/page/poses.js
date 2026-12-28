@@ -1,14 +1,15 @@
 // Joints that only stand somewhere: no force moves them, and nobody says that they would get there. It is also how anybody who knows the
 // values of the joints alone finds out where the links are.
 
-import { filmMath } from "../solids.js";
+import { filmMath } from "./solids.js";
 
-/** Where all links are: seven numbers for each. `values`: of the joints by the number of their link. `base`: of a link that is free. */
+/** Where all links are: seven numbers for each. `values`: of the joints by the number of their link. `base`: of a link that is free, or a map of
+ *  several by their numbers. */
 export function posed(links, values, base) {
   const all = [], out = new Float32Array(7 * links.length);
   links.forEach((l, i) => {
     const [[kind, axis] = []] = typeof l.moves === "string" ? [[l.moves]] : Object.entries(l.moves), x = values.get(i) ?? 0;
-    let pose = kind === "Free" ? base ?? l.stands : l.pose;
+    let pose = kind === "Free" ? (base instanceof Map ? base.get(i) : base) ?? l.stands : l.pose;
     if (kind === "About") pose = filmMath.then(pose, { at: [0, 0, 0], turn: [Math.cos(x / 2), ...axis.map((a) => a * Math.sin(x / 2))] });
     if (kind === "Along") pose = filmMath.then(pose, { at: axis.map((a) => a * x), turn: [1, 0, 0, 0] });
     if (l.parent != null) pose = filmMath.then(all[l.parent], pose);

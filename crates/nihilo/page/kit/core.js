@@ -104,7 +104,10 @@ export function settle() {
       }
     }
   } finally { asked = false; waiting = []; }
+  for (const f of settled) f();
 }
+/** Called whenever effects have run: something is another now. */
+export const settled = new Set();
 /** Reads without being told of changes. */
 export function unseen(f) {
   const was = reader;

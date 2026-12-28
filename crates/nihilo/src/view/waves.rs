@@ -22,7 +22,8 @@ type Point = (f64, f64);
 /// One wave as the page reads it.
 #[derive(Clone, Debug, Serialize)]
 pub struct Packed {
-    pub net: NetId,
+    /// The name of its curve.
+    pub id: String,
     pub low: f64,
     pub high: f64,
     /// Voltages are whole multiples of this above `low`.
@@ -59,16 +60,16 @@ pub fn share(lengths: &[usize], most: usize) -> usize {
 
 /// The waves of one device in one run. A wave of more than `most` points, or one that
 /// was not recorded completely, is there completely only around the given moments.
-pub fn pack(waves: &[Wave], moments: &[f64], most: usize) -> (Vec<Packed>, Vec<(f64, f64)>) {
+pub fn pack(waves: &[Wave], moments: &[f64], most: usize, id: impl Fn(NetId) -> String) -> (Vec<Packed>, Vec<(f64, f64)>) {
     let is_long = |w: &&Wave| w.points.len() > most || w.pulses.is_some();
     let long: Vec<&Wave> = waves.iter().filter(is_long).collect();
     let windows = windows(&long, moments, most);
     let end = waves.iter().filter_map(|w| w.points.last()).map(|p| p.0).fold(0.0, f64::max);
-    let packed = waves.iter().filter(|w| !w.points.is_empty()).map(|w| one(w, is_long(&w).then_some(&windows[..]), end));
+    let packed = waves.iter().filter(|w| !w.points.is_empty()).map(|w| one(w, id(w.net), is_long(&w).then_some(&windows[..]), end));
     (packed.collect(), if long.is_empty() { Vec::new() } else { windows })
 }
 
-fn one(w: &Wave, windows: Option<&[(f64, f64)]>, end: f64) -> Packed {
+fn one(w: &Wave, id: String, windows: Option<&[(f64, f64)]>, end: f64) -> Packed {
     let (low, high) = range(&w.points);
     let unit = ((high - low) / LEVELS).max(FINEST_VOLTS);
     let level = |v: f64| ((v - low) / unit).round() as i64;
@@ -92,7 +93,7 @@ fn one(w: &Wave, windows: Option<&[(f64, f64)]>, end: f64) -> Packed {
             (cut.collect(), Some(hull(&w.points, end, level)))
         }
     };
-    Packed { net: w.net, low, high, unit, pieces, hull }
+    Packed { id, low, high, unit, pieces, hull }
 }
 
 fn range(points: &[Point]) -> (f64, f64) {
@@ -415,13 +416,13 @@ mod tests {
     fn long_waves_keep_the_moments_that_matter() {
         let fast = Wave::new(1, (0..100_000).map(|i| (f64::from(i) * 1e-5, f64::from(i % 2) * 3.3)).collect());
         let slow = Wave::new(0, vec![(0.0, 5.0), (1.0, 5.0)]);
-        let (packed, windows) = pack(&[slow.clone(), fast], &[0.0, 0.5, 0.501], 8000);
+        let (packed, windows) = pack(&[slow.clone(), fast], &[0.0, 0.5, 0.501], 8000, |net| net.to_string());
         assert!(packed[0].hull.is_none() && packed[0].pieces.len() == 1);
         assert_eq!(windows.len(), 2, "two moments lie close together: {windows:?}");
         assert!(windows[1].0 < 0.5 && windows[1].1 > 0.501);
         assert_eq!(packed[1].pieces.len(), 2);
         assert_eq!(packed[1].hull.as_ref().unwrap().step, 1.0 / 2000.0);
-        let (packed, windows) = pack(&[slow], &[0.0], 8000);
+        let (packed, windows) = pack(&[slow], &[0.0], 8000, |net| net.to_string());
         assert!(windows.is_empty());
         // Two points: 0 ns, level 0; 1e9 ns, level 0.
         assert_eq!(unpacked(&packed[0].pieces[0])[1..], [9 << 4, 2, 0, 0, 0x80, 0x94, 0xeb, 0xdc, 0x03, 0]);
@@ -461,12 +462,12 @@ mod tests {
         let e = eye(1, vec![(&wave, seen)], 1.1e-3, LOGIC).unwrap();
         assert_eq!(e.edges, 38 - 4);
         // However few points: the page shows its range, and what lies around moments in the pieces.
-        let (packed, windows) = pack(&[wave], &[0.0, 0.05, 0.095], usize::MAX);
+        let (packed, windows) = pack(&[wave], &[0.0, 0.05, 0.095], usize::MAX, |net| net.to_string());
         assert!(packed[0].hull.is_some());
         let us = |t: f64| (1e6 * t).round();
         assert_eq!(windows.iter().map(|w| (us(w.0), us(w.1))).collect::<Vec<_>>(), [(0.0, 10_000.0), (90_000.0, 100_000.0)]);
         let behind = Wave::new(1, clock(90, 100).collect());
-        assert_eq!(packed[0].pieces[1], one(&behind, None, 0.1).pieces[0], "the points behind the stretch");
+        assert_eq!(packed[0].pieces[1], one(&behind, String::new(), None, 0.1).pieces[0], "the points behind the stretch");
     }
 
     /// The same as `Cells`, one column of one edge after the other.

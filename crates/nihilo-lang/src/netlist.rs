@@ -492,6 +492,9 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
             *part = new_id[*part];
         }
     }
+    for v in &mut board.vias {
+        v.pin.part = new_id[v.pin.part];
+    }
     for m in &mut board.shaft_magnets {
         m.over = new_id[m.over];
     }

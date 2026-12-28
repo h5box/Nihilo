@@ -2,14 +2,13 @@
 //! place. The page only turns, lights and opens it.
 
 use super::pack::Numbers;
-use super::shapes::{Glass, Palette, Shape, Stuff, glass, light_colour, shape};
+use super::shapes::{Palette, Shape, Stuff, shape};
 use crate::board_picture;
 use nihilo_geom::exact::{Area, circle, polygon, rounded_rect};
 use nihilo_geom::{contains, copper};
 use nihilo_ir::*;
 use nihilo_mech::{Enclosure, Mesh, Solid};
 use serde::Serialize;
-use std::collections::BTreeMap;
 
 /// Coordinates are whole multiples of this.
 const STEP_MM: f64 = 0.002;
@@ -26,8 +25,6 @@ pub struct Model {
     pub stuffs: Vec<Stuff>,
     pub meshes: Vec<MeshText>,
     pub items: Vec<Item>,
-    pub screens: Vec<Screen>,
-    pub lights: Vec<Light>,
     pub copper: Copper,
 }
 
@@ -91,6 +88,8 @@ pub struct Around {
     pub metal: bool,
     /// Its name, if it has more triangles than these.
     pub coarse: Option<String>,
+    /// How far it goes when a picture takes the device apart, see src/apart.rs. None: nobody knows.
+    pub out: Option<Vec<[f64; 3]>>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -105,39 +104,11 @@ pub struct Item {
     pub x: [f64; 2],
     pub y: [f64; 2],
     pub up: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub out: Option<Vec<[f64; 3]>>,
 }
 
-/// Where a display shows its picture, in the frame of its part.
-#[derive(Clone, Debug, Serialize)]
-pub struct Screen {
-    pub part: PartId,
-    #[serde(flatten)]
-    pub glass: GlassText,
-}
-
-#[derive(Clone, Copy, Debug, Serialize)]
-pub struct GlassText {
-    pub corner: [f64; 3],
-    pub size: [f64; 2],
-}
-
-/// Where a light shines, in the frame of its part.
-#[derive(Clone, Debug, Serialize)]
-pub struct Light {
-    pub part: PartId,
-    pub at: [f64; 3],
-    pub size: f64,
-    /// `#rrggbb`: in what colour it shines, as far as the source tells.
-    pub colour: String,
-}
-
-impl From<Glass> for GlassText {
-    fn from(g: Glass) -> GlassText {
-        GlassText { corner: g.corner, size: [g.size.0, g.size.1] }
-    }
-}
-
-pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around], pixels: &BTreeMap<PartId, (u32, u32)>) -> Model {
+pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around]) -> Model {
     let mut stuffs = Palette::default();
     let mut meshes = Vec::new();
     let mut items = Vec::new();
@@ -145,7 +116,7 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around], p
         meshes.push(text(s));
         meshes.len() - 1
     };
-    let still = |kind, mesh| Item { kind, mesh, part: None, at: [0.0; 3], x: [1.0, 0.0], y: [0.0, 1.0], up: 1.0 };
+    let still = |kind, mesh| Item { kind, mesh, part: None, at: [0.0; 3], x: [1.0, 0.0], y: [0.0, 1.0], up: 1.0, out: None };
 
     // Stuff 0 is the board: its faces take their colour from the pictures.
     let side = stuffs.add(Stuff { rgb: [176, 160, 104], metal: 0.0, rough: 0.7, glows: false });
@@ -204,7 +175,7 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around], p
         });
         let mut s = Shape::default();
         s.mesh(&a.mesh, stuff);
-        items.push(still(Kind::Solid, add(&s)));
+        items.push(Item { out: a.out.clone(), ..still(Kind::Solid, add(&s)) });
     }
 
     let wrapped = stuffs.add(Stuff { rgb: [92, 104, 122], metal: 0.0, rough: 0.5, glows: false });
@@ -228,11 +199,7 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around], p
         pixels_per_mm: scale,
         metal: board_picture::metal(&d.board).map(|v| (v * 255.0).round() as u8),
     };
-    let of = |class: PartClass| l.placements.iter().map(|p| p.part).filter(move |p| d.def(*p).class == class);
-    let screens =
-        of(PartClass::Display).filter_map(|part| Some(Screen { part, glass: glass(d, part, *pixels.get(&part)?).into() })).collect();
-    let lights = of(PartClass::Led).map(|part| light(d, part)).collect();
-    Model { board, stuffs: stuffs.0, meshes, items, screens, lights, copper: by_net(d, l) }
+    Model { board, stuffs: stuffs.0, meshes, items, copper: by_net(d, l) }
 }
 
 fn by_net(d: &Design, l: &Layout) -> Copper {
@@ -259,6 +226,7 @@ fn placed(d: &Design, p: &Placement, mesh: usize) -> Item {
     let (o, x, y) = (p.apply((0.0, 0.0)), p.apply((1.0, 0.0)), p.apply((0.0, 1.0)));
     let below = p.face == Face::Bottom;
     Item {
+        out: None,
         kind: Kind::Part,
         mesh,
         part: Some(p.part),
@@ -266,16 +234,6 @@ fn placed(d: &Design, p: &Placement, mesh: usize) -> Item {
         x: [x.0 - o.0, x.1 - o.1],
         y: [y.0 - o.0, y.1 - o.1],
         up: if below { -1.0 } else { 1.0 },
-    }
-}
-
-fn light(d: &Design, part: PartId) -> Light {
-    let b = d.body(part);
-    Light {
-        part,
-        at: [b.offset_mm.0, b.offset_mm.1, b.top_mm()],
-        size: b.size_mm.0.min(b.size_mm.1),
-        colour: light_colour(&d.parts[part]).to_string(),
     }
 }
 

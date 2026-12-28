@@ -40,12 +40,12 @@ export const Tick = ({ of, on, note, value, children }) => {
   return h("label", { class: "tick" }, box, h("span", {}, children, () => get(note) && h("small", {}, get(note))), value && h("span", { class: "num" }, value));
 };
 
-/** A number between two others. `text`: how it is read; `doubt`: something that is wrong with it. */
-export function Slider({ of, on, range: [low, high], text, label, note, doubt }) {
-  const steps = 1000, held = cell(false);
-  const input = h("input", { type: "range", min: 0, max: steps, step: 1, "aria-label": label, "aria-valuetext": text, onInput: () => (held.set(true), on(low + ((high - low) * input.value) / steps)), onChange: () => held.set(false) });
+/** A number between two others; `range` may be a function. `text`: how it is read; `doubt`: something that is wrong with it. */
+export function Slider({ of, on, range, text, label, note, doubt }) {
+  const steps = 1000, held = cell(false), ends = () => get(range);
+  const input = h("input", { type: "range", min: 0, max: steps, step: 1, "aria-label": label, "aria-valuetext": text, onInput: () => (held.set(true), on(ends()[0] + ((ends()[1] - ends()[0]) * input.value) / steps)), onChange: () => held.set(false) });
   // While a hand moves it, it stands where the hand is.
-  effect(() => { const v = get(of); if (!held()) input.value = ((v - low) / (high - low || 1)) * steps; });
+  effect(() => { const v = get(of), [low, high] = ends(); if (!held()) input.value = ((v - low) / (high - low || 1)) * steps; });
   if (!text) return input;
   return h("div", { class: "knob" }, h("label", {}, h("span", {}, label), h("output", { class: "num" }, text)), input, () => get(note) && h("small", {}, get(note)), () => get(doubt) && h("small", { class: "out" }, get(doubt)));
 }

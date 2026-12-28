@@ -89,9 +89,9 @@ under "more" and is never lost silently. Things that a robot touches, a table, a
 
 ## One engine
 
-There are five drawers today, each written for one page: `crates/nihilo/view/stage.js`, `crates/nihilo/demo/stage.js`, `crates/nihilo-motion/page/film.js`, and those of the two samples below
-[page](page/README.md), some 5000 lines. They become one. It is our own, WebGL2 without a library, because everything it needs has been written and tried by now, it adds about a
-hundred kilobytes to a page that has to work without a network, and no program of others is needed at run time (CLAUDE.md). A sixth one is not begun: the others move into that of `view`.
+There were five drawers, each written for one page: `crates/nihilo/view/stage.js`, `crates/nihilo/demo/stage.js`, `crates/nihilo-motion/page/film.js`, and those of the two samples below
+[page](page/README.md), some 5000 lines. They have become one, `crates/nihilo/page/scene.js`, but for the toy car on its desk, whose light and paper are made for that one page. It is our own, WebGL2 without a library, because everything it needs has been written and tried by now, it adds about a
+hundred kilobytes to a page that has to work without a network, and no program of others is needed at run time (CLAUDE.md). A sixth one is not begun.
 
 | from | what |
 |---|---|
