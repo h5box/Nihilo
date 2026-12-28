@@ -48,6 +48,18 @@ that he does not know.
 | 5 | the rotor is not where it should be, over and over | three tries, then off |
 | 6 | more than 28 000 turns a minute for 20 ms | off until `v 0` |
 
+## The first program
+
+Five bare pads of 0.95 mm beside the upper screw, 1.27 mm apart, on the side of the tail cone, take a clamp with five needles in one row, 1.27 mm
+apart. From the square pad on, which is the one beside the screw:
+
+| 1, square | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|
+| 3.3 V | SWDIO | ground | SWCLK | reset |
+
+The board needs 3.3 V for it: from the clamp, or from its own converter with 9 to 12.6 V at + and -, but not from both. `nihilo fab` says Q004: its own
+test jig wants needles 2.4 mm apart and cannot write the program here.
+
 ## Which parts, and why
 
 - **AON6512**, 30 V, 1.9 mohm: the smallest loss for the money in a case of 5 x 6 mm. At 12 V of supply 30 V are enough because nothing brakes.
@@ -96,10 +108,13 @@ measured the first bell.
 
 28.26 USD a device at 100 pieces, as `nihilo fab --draft` counts it: 20.99 the motor, 4.22 the other parts, 1.57 the bare board of six layers, 1.48
 assembly. 7.27 without the motor. The board is an estimate in proportion, from what a competitor says about 100 boards of 100 x 80 mm with six
-layers; nobody has asked a factory. Not in it, because no page names a price: holes of 0.2 mm with rings of 0.35 mm, for which the factory asks
-something extra, and the black mask. Not in it either: the rails, for the factory brings a board as small as this one to 70 x 70 mm (in
-panels of four the bare board would come to some 2.1 USD, one by one to some 5.4, in the same proportion), spare parts for the feeders, soldering the
-motor and the wires by hand, writing the firmware, shipping, customs and taxes.
+layers; nobody has asked a factory.
+
+**Order it in panels of four.** The factory brings a board as small as this one to 70 x 70 mm with rails, which the 1.57 leaves out: an estimate in the
+same proportion gives some 2.1 USD for a bare board in a panel of four, and some 5.4 one by one.
+
+Not in the sum, because no page names a price: holes of 0.2 mm with rings of 0.35 mm, for which the factory asks something extra, and the black mask.
+Not in it either: spare parts for the feeders, soldering the motor and the wires by hand, writing the program, shipping, customs and taxes.
 
 ## Speed
 
