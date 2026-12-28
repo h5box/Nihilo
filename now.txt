@@ -1,6 +1,6 @@
-pp-b-sim2: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 simulator 2
-test stm32f405::can ... ok
-test stm32f405::crc ... ok
-test a_computer_finds_a_serial_port ... ok
-test stm32f405::dac ... ok
-test stm32f405::dma ... ok
+pp-b-sim3: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 simulator 3
+test weak_supply_with_100_nanofarads ... ok
+test weak_supply_with_100_picofarads ... ok
+test weak_supply_with_1_nanofarad ... ok
+test random_circuits ... ok
+test sentinel_board has been running for over 60 seconds
