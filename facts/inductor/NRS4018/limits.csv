@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+NRS4018T100MDGJ,amps,,-,1200mA,6
+NRS4018T4R7MDGJ,amps,,-,1700mA,6
+NRS4018T100MDGJ,peak-amps,,-,1300mA,6
+NRS4018T4R7MDGJ,peak-amps,,-,2000mA,6
+all,volts,,-,-,-
+all,ambient,,-25C,125C,2

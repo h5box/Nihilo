@@ -1,0 +1,23 @@
+item,value,case,ambient,packing,differs,page
+maker,TAIYO YUDEN,,,,,1
+title,SMD POWER INDUCTORS (NR SERIES/NR SERIES H TYPE/S TYPE/V TYPE),,,,,2
+document,i_smd_NR_e,,,,,6
+revision,E02R01,,,,,6
+date,October 2014,,,,,1
+address,https://www.farnell.com/datasheets/1909430.pdf,,,,,-
+sha256,71c487178ac11a78ec0b6a1cfa212a95e8d674bb42eb0a1e148a8a37fffe98a5,,,,,-
+pages,22,,,,,-
+number,NRS4018T100MDGJ,NRS4018,-25C..125C,reel 3500,-,6
+number,NRS4018T4R7MDGJ,NRS4018,-25C..125C,reel 3500,inductance=4.7uH,6
+number,NRS4018T1R0NDGJ,NRS4018,-25C..125C,reel 3500,inductance=1.0uH tolerance=-30%..30%,6
+number,NRS4018T2R2MDGJ,NRS4018,-25C..125C,reel 3500,inductance=2.2uH,6
+number,NRS4018T3R3MDGJ,NRS4018,-25C..125C,reel 3500,inductance=3.3uH,6
+number,NRS4018T6R8MDGJ,NRS4018,-25C..125C,reel 3500,inductance=6.8uH,6
+number,NRS4018T150MDGJ,NRS4018,-25C..125C,reel 3500,inductance=15uH,6
+number,NRS4018T220MDGJ,NRS4018,-25C..125C,reel 3500,inductance=22uH,6
+number,NRS4018T330MDGJ,NRS4018,-25C..125C,reel 3500,inductance=33uH,6
+number,NRS4018T470MDGJ,NRS4018,-25C..125C,reel 3500,inductance=47uH,6
+number,NRS4018T680MDGJ,NRS4018,-25C..125C,reel 3500,inductance=68uH,6
+number,NRS4018T101MDGJ,NRS4018,-25C..125C,reel 3500,inductance=100uH,6
+number,NRS4018T151MDGJ,NRS4018,-25C..125C,reel 3500,inductance=150uH,6
+number,NRS4018T221MDGJ,NRS4018,-25C..125C,reel 3500,inductance=220uH,6

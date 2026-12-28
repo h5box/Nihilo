@@ -1,0 +1,11 @@
+part,item,least,typical,most,unit,condition,page
+NRS4018T100MDGJ,inductance,-,10,-,uH,-,6
+NRS4018T4R7MDGJ,inductance,-,4.7,-,uH,-,6
+all,tolerance,-20,-,20,%,-,6
+NRS4018T100MDGJ,resistance,-,0.150,-,ohm,-,6
+NRS4018T4R7MDGJ,resistance,-,0.070,-,ohm,-,6
+all,saturation_drop,-,30,-,%,-,6
+all,heating_rise,-,40,-,C,-,6
+NRS4018T100MDGJ,resonance,25,-,-,MHz,-,6
+NRS4018T4R7MDGJ,resonance,35,-,-,MHz,-,6
+all,shield,-,yes,-,-,-,6

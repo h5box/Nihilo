@@ -1,0 +1,14 @@
+part,item,least,typical,most,unit,condition,page
+SRR1280-220M,inductance,-,22.0,-,uH,-,1
+SRR1280-470M,inductance,-,47.0,-,uH,-,1
+SRR1280-101M,inductance,-,100.0,-,uH,-,1
+all,tolerance,-20,-,20,%,-,1
+SRR1280-220M,resistance,-,-,38.6,mohm,-,1
+SRR1280-470M,resistance,-,-,80.0,mohm,-,1
+SRR1280-101M,resistance,-,-,150.0,mohm,-,1
+all,saturation_drop,-,25,-,%,-,1
+all,heating_rise,-,40,-,C,-,1
+SRR1280-220M,resonance,-,11,-,MHz,-,1
+SRR1280-470M,resonance,-,7.5,-,MHz,-,1
+SRR1280-101M,resonance,-,4.5,-,MHz,-,1
+all,shield,-,yes,-,-,-,1

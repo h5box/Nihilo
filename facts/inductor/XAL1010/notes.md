@@ -1,0 +1,8 @@
+- PDF pages are labeled `Document 804-1`..`804-4`, `Revised 02/25/26`.
+- Electrical table prints rows with `_` packaging placeholder (`XAL1010-xxxME_`); only the two target full order numbers (`XAL1010-472MED`, `XAL1010-153MED`) are entered in `source.csv` (`D` = 300/13" reel). Termination `E` = RoHS tin-silver over copper (halogen-free).
+- `amps` (`Irms`) and `heating_rise` use the `40°C rise` column matching `Ambient temperature -40°C to +125°C with (40°C rise) Irms current` (max part temperature `+165°C`). For `20°C rise`: `17.5 A` (`472`) and `9.9 A` (`153`).
+- `peak-amps` (`Isat`) causes `30%` typ inductance drop at `25°C`. Footnote 7 notes operating voltage (`60 V`) varies by part number and may be higher in many cases.
+- Inductance tested at `1 MHz, 0.1 Vrms, 0 Adc`.
+- Package drawing (p.4) uses decimal commas in mm (`10,0 ±0,50`, `11,3 ±0,50`, etc.). Terminals are on opposite sides across the `10.0 mm` dimension (`body_across=10.0±0.50`, `body_along=11.3±0.50`); bottom pad-to-pad outer span is `8.74 typ` mm and inner gap is `4.45±0.25` mm.
+- Height `10.0 max*` mm footnote: optional tin-lead/tin-silver-copper terminations can add `0.13 mm` before mounting. Bar mark on top indicates terminal direction and start (short) lead (connect high dv/dt here for lowest EMI).
+- Land pattern `6.65 mm` dimension is between pad centers (`land_centres`), not inner edges.

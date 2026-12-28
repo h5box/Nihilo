@@ -1,0 +1,8 @@
+- Official Bourns datasheet has no document number; page 4 prints `REV. 08/21` (page 5 legal disclaimer bears its own code `K2540 05/26R`).
+- Both target numbers (`SRP1038A-100M` and `SRP1038A-4R7M`) use `Lead Frame` terminal construction; the 20 other orderable values in the series include 8 `Non-Lead Frame` (`R20M`-`R56M`) and 12 `Lead Frame` (`1R0M`-`470M`) parts sharing identical outer dimensions and land pattern.
+- `body_along` is omitted on both Product Dimensions drawings on page 1 (only `11.0±0.5`, `10.0±0.3`, `3.8±0.2`, `3.0±0.3`, `2.3±0.3`, and `1.8±0.3` mm are printed), so `body_along` is `-`.
+- `lead_length` uses `2.3±0.3` mm (outer terminal edge to inner pad edge); `1.8±0.3` mm is also printed from the body edge to the inner pad edge.
+- `land_outer` (`13.6` mm) and `land_inner` (`5.4` mm) are printed; `land_centres` and `land_length` are not printed, so both are `-`.
+- Minor misprint on page 1 drawings: height `3.8 ± 0.2` mm shows inch conversion `(.150 + .008)` instead of `(.150 ± .008)`.
+- Operating temperature `-55°C..+150°C` includes self-heating temperature rise (`40°C` at `Irms`).
+- `SRP1038A` is AEC-Q200 compliant with carbonyl powder core and Sn terminal finish; Q (Min. @ 100 kHz / 1 V) is `20` for both targets.

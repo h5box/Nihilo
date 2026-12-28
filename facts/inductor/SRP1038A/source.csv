@@ -1,0 +1,31 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,SRP1038A Series - Shielded Power Inductors,,,,,1
+document,-,,,,,-
+revision,08/21,,,,,4
+date,08/21,,,,,4
+address,https://www.bourns.com/docs/Product-Datasheets/SRP1038A.pdf,,,,,-
+sha256,92c761c358a1e5a3915a936f6f0795096bb6b965617bb5c408bd8be30ad285af,,,,,-
+pages,5,,,,,-
+number,SRP1038A-100M,SMD-1038,-55C..150C,reel 500,-,1
+number,SRP1038A-4R7M,SMD-1038,-55C..150C,reel 500,inductance=4.7uH,1
+number,SRP1038A-R20M,SMD-1038,-55C..150C,reel 500,inductance=0.20uH,1
+number,SRP1038A-R22M,SMD-1038,-55C..150C,reel 500,inductance=0.22uH,1
+number,SRP1038A-R27M,SMD-1038,-55C..150C,reel 500,inductance=0.27uH,1
+number,SRP1038A-R33M,SMD-1038,-55C..150C,reel 500,inductance=0.33uH,1
+number,SRP1038A-R36M,SMD-1038,-55C..150C,reel 500,inductance=0.36uH,1
+number,SRP1038A-R39M,SMD-1038,-55C..150C,reel 500,inductance=0.39uH,1
+number,SRP1038A-R45M,SMD-1038,-55C..150C,reel 500,inductance=0.45uH,1
+number,SRP1038A-R56M,SMD-1038,-55C..150C,reel 500,inductance=0.56uH,1
+number,SRP1038A-1R0M,SMD-1038,-55C..150C,reel 500,inductance=1.0uH,1
+number,SRP1038A-1R2M,SMD-1038,-55C..150C,reel 500,inductance=1.2uH,1
+number,SRP1038A-1R5M,SMD-1038,-55C..150C,reel 500,inductance=1.5uH,1
+number,SRP1038A-2R2M,SMD-1038,-55C..150C,reel 500,inductance=2.2uH,1
+number,SRP1038A-3R3M,SMD-1038,-55C..150C,reel 500,inductance=3.3uH,1
+number,SRP1038A-5R6M,SMD-1038,-55C..150C,reel 500,inductance=5.6uH,1
+number,SRP1038A-6R8M,SMD-1038,-55C..150C,reel 500,inductance=6.8uH,1
+number,SRP1038A-8R2M,SMD-1038,-55C..150C,reel 500,inductance=8.2uH,1
+number,SRP1038A-150M,SMD-1038,-55C..150C,reel 500,inductance=15uH,1
+number,SRP1038A-220M,SMD-1038,-55C..150C,reel 500,inductance=22uH,1
+number,SRP1038A-330M,SMD-1038,-55C..150C,reel 500,inductance=33uH,1
+number,SRP1038A-470M,SMD-1038,-55C..150C,reel 500,inductance=47uH,1

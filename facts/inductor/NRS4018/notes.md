@@ -1,0 +1,9 @@
+- Source is Taiyo Yuden's combined NR series catalog (`i_smd_NR_e-E02R01`, p. 1 dated `October 2014`, footer `TAIYO YUDEN 2015`, 22 pages, Farnell copy). Individual spec sheets (`2016.01.25`) were cross-checked only and agree on all shared ratings; they add DCR max (`0.18Ω` for `100MDGJ`, `84mΩ` for `4R7MDGJ`), which are not copied here because the catalog table prints nominal DCR with `(±20%)` header (`0.150Ω`, `0.070Ω`).
+- The catalog p. 6 prints part numbers with a blank space after `T` (e.g. `NRS4018T 100MDGJ`, matching `△=Blank space` on p. 2); sibling numbers in `source.csv` omit that space to match the target list and Taiyo Yuden's individual spec sheets.
+- Inductance measuring frequency is `100 kHz` (p. 6); SRF column header is `(min.)`, so `resonance` is entered in `least`.
+- `saturation_drop=30%` (`Idc1`) and `heating_rise=40C` (`Idc2`) are both specified at `20°C` (p. 6 footnotes). The third footnote defines rated current as satisfying both `Idc1` and `Idc2`.
+- Operating temperature `-25°C..+125°C` applies specifically to `NRS40/50/60/80` and includes self-generated heat (p. 2 top right; other NR series types are `-25°C..+120°C`).
+- No operating voltage rating (`volts`) is specified anywhere in the catalog or individual spec sheets.
+- External dimension `f=2.5±0.2 mm` is printed on p. 3 alongside `e=1.1±0.2 mm` and `L=W=4.0±0.2 mm`; note `2×e + f = 4.7 mm > 4.0 mm` (same pattern across all NR sizes in the table), so `f` is not used in `case.csv`. Individual spec sheets omit `f`.
+- Recommended land pattern (p. 2): `A=1.2 mm` (`land_length`), `B=2.8 mm` (`land_centres`, center-to-center), `C=3.7 mm` (`land_width`).
+- Packaging: standard tape-and-reel quantity for `NRS4018` is `3500 pcs` (p. 3, p. 12); reflow soldering only (p. 21).

@@ -1,0 +1,30 @@
+item,least,typical,most,unit,condition,page
+slope,-,-5.194,-,mV/C,range=-; Sensor gain (30C local slope),5
+at_zero,1097.151,1097.987,1098.823,mV,-; vdd=2.7V,6
+at_room,-,969.025,-,mV,-; reference LUT 10.2.3,20
+table,1348.990,1350.441,1351.892,mV,t=-50C; vdd=2.7V,6
+table,1299.270,1300.593,1301.917,mV,t=-40C; vdd=2.7V,6
+table,1097.151,1097.987,1098.823,mV,t=0C; vdd=2.7V,6
+table,-,969.025,-,mV,t=25C; reference LUT 10.2.3,20
+table,838.097,838.882,839.668,mV,t=50C; vdd=2.7V,6
+table,572.940,574.117,575.293,mV,t=100C; vdd=2.7V,6
+table,-,439.593,-,mV,t=125C; reference LUT 10.2.3,20
+table,300.815,302.785,304.756,mV,t=150C; vdd=2.7V,6
+error_room,-0.13,0.05,0.13,C,-; ta=20C..42C vdd=2.7V,5
+error,-0.36,-,0.36,C,range=-55C..150C; vdd=2.7V worst at 150C,5
+measures,-55,-,150,C,-,4
+ground_shift,-,no,-,-,-,6
+load_regulation,-,-,-,-,-,-
+line_regulation,-30,-12,0,mC/V,-; vdd=4V..5.5V ta=-55C..150C,5
+load_capacitance,-,-,1100,pF,-,5
+output_ohms,-,28,80,ohm,f=-,5
+supply_current,-,9.2,12,uA,-,6
+startup_time,-,0.6,1,ms,-; tPOWER cl=0pF..1100pF,7
+time_constant,-,73,-,s,-; still air,4
+theta_jb,-,105,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-
