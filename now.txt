@@ -1,6 +1,6 @@
 one-knob: judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blocks/knob fab
-the device at other supplies: 3 of 6 runs
-the device at other supplies: 4 of 6 runs
-the device at other supplies: 5 of 6 runs
-bringing the device to the moments at which the attacks begin
-watching the device long after its start
+40/219 attacks, about 27 min left, last esd -8kV on plug.P1 while the bus is busy
+43/219 attacks, about 27 min left, last miswire heat.P1 to PLUG (24V) for 1s
+49/219 attacks, about 25 min left, last miswire heat.P1 to V5 (5V) without supply
+53/219 attacks, about 24 min left, last miswire heat.P1 to V3V3 (3.3V) for good
+57/219 attacks, about 24 min left, last miswire out.P1 to V5 (5V) for 1s
