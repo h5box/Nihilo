@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Toshiba,-,-,-,-,1
+all,title,TOSHIBA Photocoupler IRED & Photo-IC TLP109,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,2019-05-27,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/47e28885f0cfd034198e3bc7ea51c399.pdf?productCode=C406798,-,-,-,-,-
+all,sha256,a4f020cb61dbf2448dae28331bd4d3871788eceb8b4f0e43863a439016e6d3c0,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,"TLP109(TPL,E",SO6,-55C..125C,?,-,8
+all,number,TLP109(E),SO6-5,-55C..125C,-,-,9
+all,number,"TLP109(V4-TPL,E",SO6-5,-55C..125C,-,-,9

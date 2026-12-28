@@ -1,0 +1,30 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,Dual General Purpose Transistors,-,-,-,-,1
+all,document,BC846BDW1T1/D,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,"September, 2026",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/bc846bdw1t1-d.pdf,-,-,-,-,-
+all,sha256,a026c00386e62f087b0ec7cf4796994a830f58c9427762cf37376b45f68aa4b5,-,-,-,-,-
+all,pages,14,-,-,-,-,-
+all,number,BC846BDW1T1G,SOT-363,-,reel 3000,-,10
+all,number,BC846BDW1T1G-NC,SOT-363,-,reel 3000,-,10
+all,number,SBC846BDW1T1G,SOT-363,-,reel 3000,-,10
+all,number,SBC846BDW1T1G-NC,SOT-363,-,reel 3000,-,10
+all,number,BC847BDW1T1G,SOT-363,-,reel 3000,volts=45V collector_base=50V,10
+all,number,BC847BDW1T1G-NC,SOT-363,-,reel 3000,volts=45V collector_base=50V,10
+all,number,SBC847BDW1T1G,SOT-363,-,reel 3000,volts=45V collector_base=50V,10
+all,number,SBC847BDW1T1G-NC,SOT-363,-,reel 3000,volts=45V collector_base=50V,10
+all,number,NSVBC847BDW1T2G,SOT-363,-,reel 3000,volts=45V collector_base=50V,10
+all,number,NSVBC847BDW1T2G-NC,SOT-363,-,reel 3000,volts=45V collector_base=50V,10
+all,number,BC847BDW1T3G,SOT-363,-,reel 10000,volts=45V collector_base=50V,10
+all,number,BC847BDW1T3G-NC,SOT-363,-,reel 10000,volts=45V collector_base=50V,10
+all,number,SBC847BDW1T3G,SOT-363,-,reel 10000,volts=45V collector_base=50V,10
+all,number,SBC847BDW1T3G-NC,SOT-363,-,reel 10000,volts=45V collector_base=50V,10
+all,number,BC847CDW1T1G,SOT-363,-,reel 3000,volts=45V collector_base=50V gain=420..800,10
+all,number,BC847CDW1T1G-NC,SOT-363,-,reel 3000,volts=45V collector_base=50V gain=420..800,10
+all,number,SBC847CDW1T1G,SOT-363,-,reel 3000,volts=45V collector_base=50V gain=420..800,10
+all,number,SBC847CDW1T1G-NC,SOT-363,-,reel 3000,volts=45V collector_base=50V gain=420..800,10
+all,number,BC848CDW1T1G,SOT-363,-,reel 3000,volts=30V collector_base=30V gate=5.0V gain=420..800,10
+all,number,BC848CDW1T1G-NC,SOT-363,-,reel 3000,volts=30V collector_base=30V gate=5.0V gain=420..800,10
+all,number,NSVBC848CDW1T1G,SOT-363,-,reel 3000,volts=30V collector_base=30V gate=5.0V gain=420..800,10

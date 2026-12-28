@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS6104x Low-Power, DC-DC Boost Converters in SOT-23 and WSON Packages",-,-,-,-,1
+all,document,SLVS413L,-,-,-,-,1
+all,revision,L,-,-,-,-,1
+all,date,AUGUST 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps61040.pdf,-,-,-,-,-
+all,sha256,279330d35424cc3bba166755f52de918d296eec19b290ad0f1e19e9161d3b11e,-,-,-,-,-
+all,pages,39,-,-,-,-,-
+all,number,TPS61040DBVR,SOT-23-5,-40C..125C,reel 3000,-,22
+all,number,TPS61041DBVR,SOT-23-5,-40C..85C,reel 3000,switch_limit=250mA,22

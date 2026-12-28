@@ -1,8 +1,7 @@
 part,item,least,typical,most,page
 all,pads,-,2x,-,2
 all,pitch,-,-,-,-
-35TZV100M6.3X8,span,-,?,-,2
-50TZV47M6.3X8,span,-,?,-,2
+all,span,-,-,-,-
 all,span_along,-,-,-,-
 35TZV100M6.3X8,lead_length,-,2.7mm,-,2
 50TZV47M6.3X8,lead_length,-,2.7mm,-,2
@@ -29,7 +28,6 @@ all,land_below_across,-,-,-,-
 all,land_below_along,-,-,-,-
 all,land_tab_width,-,-,-,-
 all,land_tab_length,-,-,-,-
-50TZV100M8X10.5,span,-,?,-,2
 50TZV100M8X10.5,lead_length,-,2.9mm,-,2
 50TZV100M8X10.5,lead_width,0.8mm,-,1.1mm,2
 50TZV100M8X10.5,body_across,8.1mm,8.3mm,8.5mm,2

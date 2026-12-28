@@ -1,0 +1,16 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Yangjie,-,-,-,-,1
+all,title,KBU25005 THRU KBU2510 Bridge Rectifiers,-,-,-,-,1
+all,document,S-C068,-,-,-,-,1
+all,revision,2.1,-,-,-,-,1
+all,date,08-Jun-24,-,-,-,-,1
+all,address,https://www.consmart.cn/uploadfile/pdf/KBU2510.pdf,-,-,-,-,-
+all,sha256,feb928f73776ec73f27b48c07b162112dda81933263b52d869001001997289df,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,KBU2510,KBU,?,box 400,-,1
+all,number,KBU25005,KBU,?,box 400,volts=50V,1
+all,number,KBU2501,KBU,?,box 400,volts=100V,1
+all,number,KBU2502,KBU,?,box 400,volts=200V,1
+all,number,KBU2504,KBU,?,box 400,volts=400V,1
+all,number,KBU2506,KBU,?,box 400,volts=600V,1
+all,number,KBU2508,KBU,?,box 400,volts=800V,1

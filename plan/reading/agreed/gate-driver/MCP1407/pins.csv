@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,VDD,power-in
+all,2,INPUT,input
+all,3,NC,no-connect
+all,4,GND,ground
+all,5,GND,ground
+all,6,OUTPUT,passive
+all,7,OUTPUT,passive
+all,8,VDD,power-in

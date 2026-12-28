@@ -1,0 +1,22 @@
+part,item,least,typical,most,condition,page
+all,direction,-,one,-,-,2
+all,lines,-,1x,-,-,1
+all,pulse_power,-,-,5000W,pulse=10/1000us,1
+all,capacitance,-,-,-,-,-
+all,forward,-,-,5.0V,if=100A,1
+all,dynamic_ohms,-,-,-,-,-
+5.0SMDJ24A,breakdown,26.7V,-,29.5V,it=1mA,2
+5.0SMDJ24A,clamp,-,-,38.9V,ipp=129.0A pulse=10/1000us,2
+5.0SMDJ24A,clamp,-,-,?,ipp=967.5A pulse=8/20us,2
+5.0SMDJ24A,reverse,-,-,5uA,vr=24.0V,2
+5.0SMDJ24A,capacitance_curve,-,1900pF,-,vr=24.0V,4
+5.0SMDJ58A,breakdown,64.4V,-,71.2V,it=1mA,2
+5.0SMDJ58A,clamp,-,-,93.6V,ipp=53.5A pulse=10/1000us,2
+5.0SMDJ58A,clamp,-,-,?,ipp=401.3A pulse=8/20us,2
+5.0SMDJ58A,reverse,-,-,5uA,vr=58.0V,2
+5.0SMDJ58A,capacitance_curve,-,600pF,-,vr=58.0V,4
+5.0SMDJ48A,breakdown,53.3V,-,58.9V,it=1mA,2
+5.0SMDJ48A,clamp,-,-,77.4V,ipp=64.7A pulse=10/1000us,2
+5.0SMDJ48A,clamp,-,-,?,ipp=485.3A pulse=8/20us,2
+5.0SMDJ48A,reverse,-,-,5uA,vr=48.0V,2
+5.0SMDJ48A,capacitance_curve,-,760pF,-,vr=48.0V,4

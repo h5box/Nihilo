@@ -1,0 +1,30 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Maxim Integrated,-,-,-,-,1
+all,title,"+3.3V, ±15kV ESD-Protected, Fail-Safe, Hot-Swap, RS-485/RS-422 Transceivers",-,-,-,-,1
+all,document,19-2668,-,-,-,-,1
+all,revision,4,-,-,-,-,1
+all,date,1/16,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/d6248354f4ff4c4a1f3080c9c9101aed.pdf,-,-,-,-,-
+all,sha256,e4f010f23e8e4ba700f01111907b32523839d5860c54af81e0def186e27f40d4,-,-,-,-,-
+all,pages,23,-,-,-,-,-
+all,title_b,"PACKAGE OUTLINE, .150"" SOIC",-,-,-,-,B1
+all,document_b,21-0041,-,-,-,-,B1
+all,revision_b,B,-,-,-,-,B1
+all,date_b,-,-,-,-,-,-
+all,address_b,https://docs.rs-online.com/4b33/0900766b802baa7d.pdf,-,-,-,-,-
+all,sha256_b,f130c153e68e023668e387956b2b6bb3fe87c0fc3e1e47dea698108440803105,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,MAX3078EESA+T,SOIC-8,-40C..85C,-,-,22
+all,number,MAX3071EESA+,SOIC-8,-40C..85C,-,duplex=full data_rate=250kbit/s,22
+all,number,MAX3071EASA+,SOIC-8,-40C..125C,-,duplex=full data_rate=250kbit/s,22
+all,number,MAX3072EESA+,SOIC-8,-40C..85C,-,data_rate=250kbit/s,22
+all,number,MAX3072EASA+,SOIC-8,-40C..125C,-,data_rate=250kbit/s,22
+all,number,MAX3074EESA+,SOIC-8,-40C..85C,-,duplex=full data_rate=500kbit/s,22
+all,number,MAX3074EASA+,SOIC-8,-40C..125C,-,duplex=full data_rate=500kbit/s,22
+all,number,MAX3075EESA+,SOIC-8,-40C..85C,-,data_rate=500kbit/s,22
+all,number,MAX3075EASA+,SOIC-8,-40C..125C,-,data_rate=500kbit/s,22
+all,number,MAX3077EESA+,SOIC-8,-40C..85C,-,duplex=full,22
+all,number,MAX3077EESA/V+,SOIC-8,-40C..85C,-,duplex=full,22
+all,number,MAX3077EASA+,SOIC-8,-40C..125C,-,duplex=full,22
+all,number,MAX3077EMSA/PR+,SOIC-8,-55C..125C,-,duplex=full,22
+all,number,MAX3078EASA+,SOIC-8,-40C..125C,-,-,22

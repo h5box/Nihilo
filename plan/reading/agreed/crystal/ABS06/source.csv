@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Abracon,-,-,-,-,1
+all,title,ABS06 32.768kHz SMD CRYSTAL,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,11-23-20,-,-,-,-,1
+all,address,https://abracon.com/Resonators/ABS06.pdf,-,-,-,-,-
+all,sha256,48479f890f8ab99ef5d8cfd259f9bb7c47625db6f6f34f8dd525d44a43dc31e4,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,ABS06-32.768KHZ-9-1-T,2.0x1.2mm,-40C..85C,reel 3000,-,1

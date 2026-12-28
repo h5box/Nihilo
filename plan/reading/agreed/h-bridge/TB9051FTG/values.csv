@@ -12,7 +12,7 @@ all,trip_delay,-,1us,-,-,25
 all,retry_time,330ms,500ms,860ms,-,41
 all,off_time,15us,20.5us,32us,-,40
 all,blank_time,7.5us,11.5us,17.5us,-,40
-all,dead_time,-,?,-,-,7
+all,dead_time,-,4us,-,-,7
 all,input_delay,-,8.0us,13us,-,39
 all,sleep_delay,-,-,-,-,-
 all,wake_time,-,-,-,-,-

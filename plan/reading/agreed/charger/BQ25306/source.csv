@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"BQ25306 Standalone 17-V, 3.0-A 1-2 Cell Buck Battery Charger",-,-,-,-,1
+all,document,SLUSDC7A,-,-,-,-,1
+all,revision,A,-,-,-,-,1
+all,date,NOVEMBER 2020,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/bq25306.pdf,-,-,-,-,-
+all,sha256,da548264dfcf966fb1ecddcca88435d97e0828d4ecc64bb848c5fc1cf49a39cf,-,-,-,-,-
+all,pages,41,-,-,-,-,-
+all,number,BQ25306RTER,WQFN-16,-40C..85C,reel 3000,-,33

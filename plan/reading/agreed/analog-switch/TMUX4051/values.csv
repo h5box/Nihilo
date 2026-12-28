@@ -1,0 +1,57 @@
+part,item,least,typical,most,condition,page
+all,switches,-,1x,-,-,1
+all,ways,-,8x,-,-,1
+all,common,-,D,-,-,4
+all,chooses,-,S0/S1/S2/S3/S4/S5/S6/S7,-,-,23
+all,enable_active,-,low,-,-,4
+all,on_ohms,-,75ohm,1300ohm,vcc=5V,10
+all,on_ohms,-,60ohm,550ohm,vcc=10V,10
+all,on_ohms,-,60ohm,300ohm,vcc=24V,10
+all,on_ohms,-,?,?,vcc=-5V..5V,10
+all,on_ohms,-,?,?,vcc=-12V..12V,10
+all,on_ohms_flat,-,60ohm,150ohm,vcc=5V..24V,10
+all,off_leakage,-,0.3nA,1000nA,-,10
+all,off_capacitance,-,3pF,-,-,11
+all,on_capacitance,-,?,-,-,11
+all,on_time,-,110ns,230ns,vcc=24V,12
+all,off_time,-,85ns,140ns,vcc=24V,12
+all,break_time,1ns,?,-,-,13
+all,charge,-,?,-,-,11
+all,bandwidth,-,?,-,-,11
+all,signal_low,?,?,-,-,8
+all,signal_high,-,?,?,-,8
+all,supply_current,-,21uA,80uA,-,9
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,up,-,pin=nEN,23
+all,input_pull,-,down,-,pin=A0,23
+all,input_pull,-,down,-,pin=A1,23
+all,input_pull,-,down,-,pin=A2,23
+all,input_current,-,0.6uA,1uA,pin=A0,10
+all,input_current,-,0.6uA,1uA,pin=A1,10
+all,input_current,-,0.6uA,1uA,pin=A2,10
+all,input_current,-,0.6uA,1uA,pin=nEN,10
+all,theta_jb,-,69.1C/W,-,-,8
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,7
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD,-,pin=S0,7
+all,counts_from,-,VDD,-,pin=S1,7
+all,counts_from,-,VDD,-,pin=S2,7
+all,counts_from,-,VDD,-,pin=S3,7
+all,counts_from,-,VDD,-,pin=S4,7
+all,counts_from,-,VDD,-,pin=S5,7
+all,counts_from,-,VDD,-,pin=S6,7
+all,counts_from,-,VDD,-,pin=S7,7
+all,counts_from,-,VDD,-,pin=D,7
+all,input_high,1.35V,-,-,pin=A2 vcc=-,10
+all,input_high,1.35V,-,-,pin=A1 vcc=-,10
+all,input_high,1.35V,-,-,pin=A0 vcc=-,10
+all,input_high,1.35V,-,-,pin=nEN vcc=-,10
+all,input_low,-,-,0.8V,pin=A2 vcc=-,10
+all,input_low,-,-,0.8V,pin=A1 vcc=-,10
+all,input_low,-,-,0.8V,pin=A0 vcc=-,10
+all,input_low,-,-,0.8V,pin=nEN vcc=-,10

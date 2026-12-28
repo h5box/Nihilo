@@ -17,6 +17,6 @@ all,rotor_inertia,-,6e-6kgm2,-,-,1
 all,hall,-,yes,-,-,1
 all,thermal,-,-,-,-,-
 all,mass,-,600g,-,-,1
-all,diameter,?,?,?,-,1
+all,diameter,-,-,-,-,-
 all,length,59.3mm,60.3mm,61.3mm,-,1
 all,shaft_diameter,6.338mm,?,6.35mm,-,1

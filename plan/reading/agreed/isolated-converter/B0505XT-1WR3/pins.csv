@@ -1,0 +1,6 @@
+part,pad,name,kind
+all,1,GND,ground
+all,2,Vin,power-in
+all,4,0V,ground
+all,5,+Vo,power-out
+all,8,NC,no-connect

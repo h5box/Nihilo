@@ -1,0 +1,33 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Analog Devices,-,-,-,-,1
+all,title,"Ultralow Noise, High Accuracy Voltage References",-,-,-,-,1
+all,document,?,-,-,-,-,32
+all,revision,0,-,-,-,-,1
+all,date,4/12,-,-,-,-,32
+all,address,https://docs.rs-online.com/963f/0900766b812d4ded.pdf,-,-,-,-,-
+all,sha256,160a2ff81449d7b519bfbeaaa6ad5a2ec1690d1f25010e25e889a33bd3297961,-,-,-,-,-
+all,pages,32,-,-,-,-,-
+all,number,ADR4525BRZ-R7,SOIC-8,-40C..125C,-,-,32
+all,number,ADR4525BRZ,SOIC-8,-40C..125C,-,-,32
+all,number,ADR4520ARZ,SOIC-8,-40C..125C,-,output_voltage=2.048V accuracy=0.04% drift=4ppm/C,32
+all,number,ADR4520ARZ-R7,SOIC-8,-40C..125C,-,output_voltage=2.048V accuracy=0.04% drift=4ppm/C,32
+all,number,ADR4520BRZ,SOIC-8,-40C..125C,-,output_voltage=2.048V,32
+all,number,ADR4520BRZ-R7,SOIC-8,-40C..125C,-,output_voltage=2.048V,32
+all,number,ADR4525ARZ,SOIC-8,-40C..125C,-,?,32
+all,number,ADR4525ARZ-R7,SOIC-8,-40C..125C,-,?,32
+all,number,ADR4530ARZ,SOIC-8,-40C..125C,-,output_voltage=3.000V accuracy=0.04% drift=4ppm/C,32
+all,number,ADR4530ARZ-R7,SOIC-8,-40C..125C,-,output_voltage=3.000V accuracy=0.04% drift=4ppm/C,32
+all,number,ADR4530BRZ,SOIC-8,-40C..125C,-,output_voltage=3.000V,32
+all,number,ADR4530BRZ-R7,SOIC-8,-40C..125C,-,output_voltage=3.000V,32
+all,number,ADR4533ARZ,SOIC-8,-40C..125C,-,output_voltage=3.300V accuracy=0.04% drift=4ppm/C,32
+all,number,ADR4533ARZ-R7,SOIC-8,-40C..125C,-,output_voltage=3.300V accuracy=0.04% drift=4ppm/C,32
+all,number,ADR4533BRZ,SOIC-8,-40C..125C,-,output_voltage=3.300V,32
+all,number,ADR4533BRZ-R7,SOIC-8,-40C..125C,-,output_voltage=3.300V,32
+all,number,ADR4540ARZ,SOIC-8,-40C..125C,-,output_voltage=4.096V accuracy=0.04% drift=4ppm/C,32
+all,number,ADR4540ARZ-R7,SOIC-8,-40C..125C,-,output_voltage=4.096V accuracy=0.04% drift=4ppm/C,32
+all,number,ADR4540BRZ,SOIC-8,-40C..125C,-,output_voltage=4.096V,32
+all,number,ADR4540BRZ-R7,SOIC-8,-40C..125C,-,output_voltage=4.096V,32
+all,number,ADR4550ARZ,SOIC-8,-40C..125C,-,output_voltage=5.000V accuracy=0.04% drift=4ppm/C,32
+all,number,ADR4550ARZ-R7,SOIC-8,-40C..125C,-,output_voltage=5.000V accuracy=0.04% drift=4ppm/C,32
+all,number,ADR4550BRZ,SOIC-8,-40C..125C,-,output_voltage=5.000V,32
+all,number,ADR4550BRZ-R7,SOIC-8,-40C..125C,-,output_voltage=5.000V,32

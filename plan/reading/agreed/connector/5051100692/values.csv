@@ -10,7 +10,7 @@ all,wire,-,-,-,-,-
 all,ratings,-,-,-,-,-
 all,contact_ohms,-,-,?,-,2
 all,withstand,-,?,-,-,2
-all,cycles,-,?,?,-,1
+all,cycles,-,-,20x,-,1
 all,torque,-,-,-,-,-
 all,strip,-,-,-,-,-
 all,edge,-,-,-,-,-

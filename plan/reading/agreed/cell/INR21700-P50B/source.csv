@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Molicel,-,-,-,-,1
+all,title,PRODUCT DATA SHEET MODEL INR-21700-P50B LITHIUM-ION RECHARGEABLE BATTERY,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.1,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://www.molicel.com/wp-content/uploads/Product-Data-Sheet-of-INR-21700-P50B-80122.pdf,-,-,-,-,-
+all,sha256,867a4873b71a7c5b758be83f8371daf5ca5cb624675ac85b405dc227504df20c,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,INR-21700-P50B,21700,-40C..60C,-,-,1

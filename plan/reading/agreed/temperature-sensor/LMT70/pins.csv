@@ -1,0 +1,5 @@
+part,pad,name,kind
+all,A1,GND,ground
+all,A2,VDD,power-in
+all,B1,TAO,analog
+all,B2,T_ON,input

@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,OUT_A,analog
+all,2,IN-_A,analog
+all,3,IN+_A,analog
+all,4,V-,power-in
+all,5,IN+_B,analog
+all,6,IN-_B,analog
+all,7,OUT_B,analog
+all,8,V+,power-in
