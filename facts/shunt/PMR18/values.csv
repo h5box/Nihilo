@@ -1,0 +1,14 @@
+part,item,least,typical,most,unit,condition,page
+PMR18EZPFU10L0,resistance,-,10,-,mohm,-,1
+PMR18EZPFV2L00,resistance,-,2,-,mohm,-,1
+all,tolerance,-1,-,1,%,-,1
+all,drift,-100,-,100,ppm/C,-,1
+all,rated_temperature,-,70,-,C,-,1
+all,rated_where,-,ambient,-,-,-,3
+all,derating_end,-,155,-,C,-,3
+all,theta,-,-,-,C/W,-,-
+all,overload_watts,-,2.5,-,W,-,3
+all,overload_time,-,2,-,s,-,3
+all,pulse_energy,-,-,-,J,-,-
+all,inductance,-,-,-,H,-,-
+all,thermal_voltage,-,-,-,V/C,-,-

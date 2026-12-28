@@ -1,0 +1,32 @@
+part,item,least,typical,most,unit,condition,page
+2232S024BX4,nominal_voltage,-,24,-,V,-,1
+2232S012BX4,nominal_voltage,-,12,-,V,-,1
+all,pole_pairs,-,2,-,x,-,1
+all,slots,-,-,-,-,-,-
+all,winding,-,-,-,-,-,-
+2232S024BX4,resistance,-,12.5,-,ohm,between=wires,1
+2232S012BX4,resistance,-,3.5,-,ohm,between=wires,1
+2232S024BX4,inductance,-,410,-,uH,between=wires,1
+2232S012BX4,inductance,-,115,-,uH,between=wires,1
+2232S024BX4,speed_constant,-,295,-,rpm/V,-,1
+2232S012BX4,speed_constant,-,562,-,rpm/V,-,1
+2232S024BX4,torque_constant,-,32.4,-,mNm/A,-,1
+2232S012BX4,torque_constant,-,17,-,mNm/A,-,1
+2232S024BX4,free_current,-,0.039,-,A,v=24V,1
+2232S012BX4,free_current,-,0.072,-,A,v=12V,1
+2232S024BX4,rated_torque,-,14.6,-,mNm,-,1
+2232S012BX4,rated_torque,-,14.7,-,mNm,-,1
+2232S024BX4,rated_speed,-,4840,-,rpm,-,1
+2232S012BX4,rated_speed,-,4450,-,rpm,-,1
+2232S024BX4,rated_current,-,0.54,-,A,-;thermal limit Rth2 -25%,1
+2232S012BX4,rated_current,-,1.00,-,A,-;thermal limit Rth2 -25%,1
+2232S024BX4,peak_torque,-,61.7,-,mNm,-;stall torque MH,1
+2232S012BX4,peak_torque,-,58.7,-,mNm,-;stall torque MH,1
+all,cogging,-,-,-,-,-,-
+all,rotor_inertia,-,5.1,-,gcm2,-,1
+all,hall,-,yes,-,-,-,1
+all,thermal,-,-,-,-,-,-
+all,mass,-,65,-,g,-,1
+all,diameter,21.9,22,22.1,mm,-,2
+all,length,-,33.8,-,mm,-,2
+all,shaft_diameter,2.990,-,2.994,mm,-,2

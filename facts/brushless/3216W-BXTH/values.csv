@@ -1,0 +1,31 @@
+part,item,least,typical,most,unit,condition,page
+3216W024BXTH,nominal_voltage,-,24,-,V,-,1
+3216W012BXTH,nominal_voltage,-,12,-,V,-,1
+all,pole_pairs,-,7,-,x,-,1
+all,slots,-,-,-,x,-,-
+all,winding,-,-,-,-,-,-
+3216W024BXTH,resistance,-,3.26,-,ohm,between=wires,1
+3216W012BXTH,resistance,-,0.88,-,ohm,between=wires,1
+3216W024BXTH,inductance,-,1290,-,uH,between=wires,1
+3216W012BXTH,inductance,-,331,-,uH,between=wires,1
+3216W024BXTH,speed_constant,-,267,-,rpm/V,-,1
+3216W012BXTH,speed_constant,-,530,-,rpm/V,-,1
+3216W024BXTH,torque_constant,-,35.8,-,mNm/A,-,1
+3216W012BXTH,torque_constant,-,18,-,mNm/A,-,1
+3216W024BXTH,free_current,-,0.068,-,A,v=24V; 22C shaft 4mm,1
+3216W012BXTH,free_current,-,0.126,-,A,v=12V; 22C shaft 4mm,1
+all,rated_torque,-,38,-,mNm,; continuous at 22C ambient,1
+3216W024BXTH,rated_speed,-,4320,-,rpm,; continuous at 22C ambient,1
+3216W012BXTH,rated_speed,-,3860,-,rpm,; continuous at 22C ambient,1
+3216W024BXTH,rated_current,-,1.1,-,A,; thermal limit type not specified 22C ambient,1
+3216W012BXTH,rated_current,-,2.18,-,A,; thermal limit type not specified 22C ambient,1
+3216W024BXTH,peak_torque,-,263,-,mNm,-; starting torque MA,1
+3216W012BXTH,peak_torque,-,245,-,mNm,-; starting torque MA,1
+all,cogging,-,-,-,Nm,-,-
+all,rotor_inertia,-,18.3,-,gcm2,-,1
+all,hall,-,yes,-,-,; digital,1
+all,thermal,-,-,-,C/W,-,-
+all,mass,-,65.3,-,g,-,1
+all,diameter,31.8,32,32,mm,-,2
+all,length,16.5,16.8,17.1,mm,-,2
+all,shaft_diameter,3.99,-,3.994,mm,; nominal 4mm tolerance -0.006/-0.01,2

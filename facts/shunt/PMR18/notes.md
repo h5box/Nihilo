@@ -1,0 +1,7 @@
+- Source: ROHM `PMR series` datasheet Rev.011 (2022.08), 7 pages (pp.5–7 are ROHM general notices), from `static.chipdip.ru` (stamped "Downloaded from Arrow.com."). Page 2 footer prints `2020.08 - Rev.011` (copyright 2020) while pp.1, 3, 4 print `2022.08 - Rev.011`.
+- Both orderables decode from the p.1 key: `PMR18` (3216 / 1206), `EZP` (paper tape, 4 mm pitch, 5000/reel), `F` (±1%), `U10L0` (10 mΩ, `U`: 5–10 mΩ), `V2L00` (2 mΩ, `V`: 1–4 mΩ). Page 1 mislabels the `U/V` range box as "Resistance tolerance".
+- TCR (`drift`): p.1 table gives ±100 ppm/°C for `PMR18` (the `* ±150ppm/°C (1mΩ, 2mΩ Only)` footnote attaches only to `PMR100`). Note p.3 test condition specifies `(PMR18: +25/+125°C)` rather than `+25/-55, +25/+125°C`.
+- Power derating (p.3): explicitly against `Ambient Temperature (°C)` — 100% up to 70 °C, linear to 0% at 155 °C. Overload (p.3): `Rated power × 2.5, 2s` → 2.5 W for 2 s. Resistance measured at 20 °C under terminations by 4 probes.
+- Dimensions (p.2, `PMR18`): `t` is printed `0.44~0.28*±0.15` mm (expanded to 0.13..0.59 mm) and `b` is `1.20~0.50*±0.25` mm (expanded to 0.25..1.45 mm); footnote states each value varies with resistance (specific per-value dims not printed).
+- Land pattern example (p.2, `PMR18`): `A`=0.6 mm (`land_inner`), `B`=4.0 mm (`land_outer`), `C`=1.8 mm (`land_width`), `D`=1.7 mm (`land_length`). No continuous current rating, inductance, thermal resistance, pulse energy, or thermal EMF printed.
+- Minor datasheet typos: p.1 "IAFT16949", p.3 "by 4 proves" and "abnormalityon".

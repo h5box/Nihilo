@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,"ROHM Co., Ltd.",,,,,1
+title,Metal plate shunt resistors <ultra low ohmic> PMR series,,,,,1
+document,-,,,,,-
+revision,011,,,,,1
+date,2022.08,,,,,1
+address,https://static.chipdip.ru/lib/741/DOC041741092.pdf,,,,,-
+sha256,6ecc585e3c4633987e54fdbe69f33e88219b7939f35b544c8d58b79a6c0e14b4,,,,,-
+pages,7,,,,,-
+number,PMR18EZPFU10L0,3216,-55C..155C,reel 5000,-,1
+number,PMR18EZPFV2L00,3216,-55C..155C,reel 5000,resistance=2mohm,1

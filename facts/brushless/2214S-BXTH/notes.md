@@ -1,0 +1,10 @@
+- Source: official Faulhaber datasheet `EN_2214_BXTH_DFF.pdf`, Edition `2026 Jul. 28`, 2 pages; no document ID or separate revision code printed.
+- Sheet also covers `006 BXT H` (6 V, not listed as one full string) and shows option examples `2214S012BXTH-3830` (Molex Microfit 3.0 43025-0800, mating 43020-0800) and `4337` (for gearhead 20/1R).
+- Wires 1-8 (AWG 26 PVC single wires, `300+/-10` mm, `7+/-1.5` mm stripped): `1` Phase C->`W` (yellow), `2` Phase B->`V` (orange), `3` Phase A->`U` (brown), `4` `GND` (black), `5` `UDD (+5V)`->`UDD` (red), `6` Hall C (grey), `7` Hall B (blue), `8` Hall A (green).
+- Hall sensors are printed as `digital` (p.1) without specifying push-pull vs open-drain; typed `output`.
+- `peak_torque` uses `Starting torque MA` (29.1 mNm / 29.6 mNm at nominal voltage); no separate intermittent peak torque or `peak-amps` is printed.
+- Operating temp `-40..+100 C` is the motor range; max permissible winding temp is `+125 C` (p.1). Rated values (`MN`, `IN`, `nN`) are at nominal voltage, `22 C` ambient, IM B 5 metal flange.
+- `slots`, `winding` (star/delta), `cogging`, and `thermal` resistance are not printed in the datasheet.
+- p.2 mechanics: pilot boss `dia 10 0/-0.05` x `1 0/-0.05` mm; shaft `dia 3 -0.006/-0.01` x `12.2+/-0.3` mm from pilot face; cable boss `max 15.4` mm wide, `max 15` mm from axis.
+- Mounting: `6x M2 max 2.5 deep` on `dia 17` BCD at `6x 60 deg` (+/-5 deg to cable). `case.csv` puts housing `dia 22` in `body_across`/`body_along` and body length `14.8` in `height`.
+- Extra printed specs (p.1): `eta_max` 74% (012) / 69% (024), `n0` 6500 / 6970 rpm, `nmax` 10000 rpm, `kE` 1.78 / 3.37 mV/rpm, `kI` 0.0588 / 0.031 A/mNm, `tau_m` 7.92 / 8.22 ms, NdFeB magnets, preloaded ball bearings.

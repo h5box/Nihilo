@@ -1,0 +1,8 @@
+- Drawing `03000191`, Rev `02` (revision row `10.06.2020`; Released/Reviewed `09.06.2020`, `State: For Review`, `CONFIDENTIAL`).
+- Connector `STOCKO MKF 13270-6-0-1010` on `300 ± 10 mm` UL1430 AWG24 leads. Discrepancy: the Wiring Diagram table assigns 8 wires to pins 1–8 (`1=U GY, 2=V BN, 3=W YE, 4=GND BK, 5=H2 GN, 6=H1 BU, 7=H3 WH, 8=VHall 3.3..18VDC RD`), whereas the CAD sketch draws those 8 wires centered on holes 2–9 with pins 1 and 10 empty. `pins.csv` follows the Wiring Diagram table.
+- `pole_pairs=8` derived from `No. of Poles = 16`. `slots`, `winding` (star/delta), `speed_constant`, `cogging`, and `thermal` are unprinted.
+- Extra specs: Rated Power `30 W`, No-Load Speed `6500 ± 10% rpm`, `Hall 48 Impl. per Rev.`, `VHall 3.3..18 VDC`, Max Temp Rise `80 °C` (standstill), Insulation Class `B` (`100 MΩ`, `500 VAC / 1 min`), Max Humidity `85%`, Max Axial Force `10 N`, Max Radial Force `28 N` (`a1=10 mm`).
+- Tolerances not computed into min/max: line-to-line resistance `1.47 Ω ±10%`, inductance `0.61 mH ±20%` (1 kHz), rated speed `5000 rpm ±10%`.
+- Dimensions: flange OD `Ø43.2 0/-0.1 mm` (recorded as `diameter`), rotor OD `Ø42.8 max.`, pilot boss `Ø16 0/-0.03 × 3.2 ± 0.5 mm`, shaft `Ø4 -0.005/-0.01 × 20.6 ± 0.5 mm` from mounting face, flange thickness `4 ± 0.1 mm`, mounting `3× M3 depth 3 min.` at `120°` on `Ø22 mm` (`R25` wire-exit tab, width `24 mm`).
+- `case.csv` has `pads=10` (matching the 10-position connector) and `-` for all PCB package/land items. Note: `0.08 kg` printed in title block (`80 g`).
+- Triangle callouts `1` (on Ambient Temp) and `2` (on `20.6±0.5` / `18±0.5`) have no corresponding footnote text on the single-page sheet.

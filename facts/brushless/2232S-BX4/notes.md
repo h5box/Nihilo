@@ -1,0 +1,8 @@
+- Source is Faulhaber Edition 2015 from chipdip mirror (no doc number printed). Newer Edition 2026 Jul exists on faulhaber.com with extra voltage variants (006/015/018).
+- Pins from p2 "Connection standard" (8-conductor AWG 26 PVC ribbon cable, pitch 1.27 mm, length 175±10 mm): 1=Phase C (`W`), 2=Phase B (`V`), 3=Phase A (`U`), 4=`GND`, 5=`UDD` (+5 V), 6-8=Hall sensor C/B/A (`HALL_C`/`HALL_B`/`HALL_A`).
+- `thermal` is `-` because only separate `Rth1 / Rth2 = 3.9 / 18.8 K/W` are printed (not summed winding-to-ambient). Thermal time constants: `7.9 / 520 s`.
+- Winding max permissible temperature is `+125 C`; motor ambient operating range is `-40..+100 C`. Max speed `nmax=29000 rpm`, max efficiency `74%`.
+- `rated_torque`, `rated_current` (thermal limit), and `rated_speed` are at 22 C ambient with `Rth2` reduced by 25%. `peak_torque` holds stall torque `MH` (`61.7 / 58.7 mNm`).
+- `slots`, `winding` (star/delta), `cogging`, and `peak-amps` are not printed.
+- Additional dimensions on p2: front pilot `Ø10 (0/-0.05) × 1 (0/-0.05) mm`, shaft `Ø3 (-0.006/-0.010) × 12.2±0.3 mm` (`typical` left `-` so `least..most` rises), rear boss `3±0.5 mm`, 6× M2 (3 deep) on `Ø17` PCD.
+- Note: `2232S012BX4` has `kE=1.780 mV/rpm`, `2232S024BX4` has `kE=3.393 mV/rpm`.

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,FAULHABER,,,,,1
+title,Brushless DC-Flat Motors Series 3216 ... BXT H,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,2026 Jul. 28,,,,,1
+address,https://www.faulhaber.com/fileadmin/Import/Media/EN_3216_BXTH_DFF.pdf,,,,,-
+sha256,ecac82aa8939e4a15a25c3a913ba00772d74c384109c65384bfe66a03a609703,,,,,-
+pages,2,,,,,-
+number,3216W024BXTH,3216W-BXTH,-40C..100C,-,-,1
+number,3216W012BXTH,3216W-BXTH,-40C..100C,-,nominal_voltage=12V,1
