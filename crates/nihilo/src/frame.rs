@@ -8,6 +8,7 @@ use crate::sight;
 use crate::solids::{self, Made};
 use crate::steps::{self, Drawn};
 use crate::words::Words;
+use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::machine::{Link, Machine, Unit};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Loop, Outline, Pose, SolidSpec};
@@ -36,6 +37,8 @@ pub struct Frame {
     pub together: Vec<Assembled>,
     /// Lines and numbers of the gears.
     pub gears: (String, serde_json::Value),
+    /// Assemblies of the source of a machine itself, not of a package: whoever wrote them wants them put together.
+    own: Vec<String>,
 }
 
 /// Everything that can be made, and what is wrong with it. What the skins of a machine's links do not cover, [`Frame::compared`] says.
@@ -48,7 +51,9 @@ pub fn made(b: &Bodies, m: Option<&Machine>) -> (Frame, Diags) {
     diags.extend(wrong);
     let of_link = |a: &&Assembled| m.is_some_and(|m| m.links.iter().any(|l| l.body.as_deref() == Some(&*a.name)));
     together.iter().filter(|a| !of_link(a)).for_each(|a| diags.extend(a.uncovered(|_| true, &BTreeMap::new())));
-    (Frame { solids: all, together, gears: (text, numbers) }, diags)
+    let own = |a: &&AssemblySpec| a.span.as_ref().is_some_and(|s| !s.file.ends_with("package.nhl"));
+    let own = b.assemblies.iter().filter(own).map(|a| a.name.clone()).collect();
+    (Frame { solids: all, together, gears: (text, numbers), own }, diags)
 }
 
 /// What there is of what: first the made, then the bought.
@@ -172,6 +177,7 @@ impl Frame {
             out.0.extend(self.whole(m, whole));
         }
         out.0.extend(m.units.iter().filter_map(|u| self.stands_in(m, u)));
+        out.0.extend(m.units.iter().filter_map(|u| self.holds(m, u)));
         out.extend(self.behind_skins(m));
         for a in self.together.iter().filter(|a| m.links.iter().any(|l| l.body.as_deref() == Some(&*a.name))) {
             out.extend(sight::judge(m, a, &self.stand_ins(m, &a.name)));
@@ -235,6 +241,28 @@ impl Frame {
         let text = format!("{name}, which stands in for {}, is smaller than that: beyond it reach {}{more}", u.name, told.join(", "));
         let help = "make the solid larger: whether the board gets to its place was looked at with that, not with these parts";
         (!larger.is_empty()).then(|| Diag::warning("M009", text).about(&u.name).at_opt(u.origin.as_ref()).help(help))
+    }
+
+    /// What is wrong with the solid that is said to hold a board: it is nowhere near it.
+    fn holds(&self, m: &Machine, u: &Unit) -> Option<Diag> {
+        let by = &u.held.as_ref()?.by;
+        let (text, help) = match &u.mount {
+            None => (format!("{by} holds {}, which is on no link", u.name), "say where the board is: `on LINK at ..`"),
+            Some((link, _)) if !self.is_there(m, *link) => return None,
+            Some((link, _)) => {
+                let body = m.links[*link].body.as_deref();
+                let all = body.map(|b| self.places(b)).unwrap_or_default();
+                // An assembly in it is there with all its solids.
+                let its = self.places(by);
+                let there = body == Some(by) || !its.is_empty() && its.iter().all(|(i, _)| all.iter().any(|(other, _)| other == i));
+                if there {
+                    return None;
+                }
+                let text = format!("{by}, which holds the board of {}, is not in the body of {}", u.name, m.links[*link].name);
+                (text, "`held by` names a solid that the assembly of the link puts in, or the body of the link itself")
+            }
+        };
+        Some(Diag::error("M009", text).about(&u.name).at_opt(u.origin.as_ref()).help(help))
     }
 
     fn body_of(&self, m: &Machine, link: usize) -> Option<&Assembled> {
@@ -441,12 +469,21 @@ impl Frame {
         steps::order(&self.together, &whole_of(m))
     }
 
+    /// Those that the source puts together and no link has, such as a stand or a hood beside the machine, with what goes into them.
+    pub fn beside(&self, m: &Machine) -> Vec<&Assembled> {
+        let links: Vec<&str> = m.links.iter().filter_map(|l| l.body.as_deref()).chain(whole_of(m)).collect();
+        let known: Vec<&str> = steps::order(&self.together, &links).iter().map(|a| a.name.as_str()).collect();
+        let own: Vec<&str> = self.own.iter().map(String::as_str).filter(|n| !known.contains(n)).collect();
+        steps::order(&self.together, &own).into_iter().filter(|a| !known.contains(&a.name.as_str())).collect()
+    }
+
     /// All files about how it is put together, by their names beside each other.
     pub fn steps(&self, m: &Machine, english: &Words, other: Option<&Words>) -> Vec<(String, Vec<u8>)> {
         let order = self.order(m);
-        let drawn = Drawn::new(&order);
+        let beside = self.beside(m);
+        let drawn = Drawn::new(&[&order[..], &beside].concat());
         let sheet = ("machine.md".to_string(), self.sheet(m, &drawn).into_bytes());
-        [sheet].into_iter().chain(steps::pages(&drawn, &m.name, &order, english, other)).collect()
+        [sheet].into_iter().chain(steps::pages(&drawn, &m.name, &order, &beside, english, other)).collect()
     }
 
     pub fn sheet(&self, m: &Machine, drawn: &Drawn) -> String {

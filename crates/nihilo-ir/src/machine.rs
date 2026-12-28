@@ -120,6 +120,9 @@ pub struct Unit {
     /// The solid that holds its place in the body of the link: whoever puts that together has its weight and its step there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stand_in: Option<String>,
+    /// What keeps the board in its place where it has no screws, such as the rails of a carrier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held: Option<Held>,
     /// Parts of its `harness` that are not there in the machine, because a cable comes to
     /// where they were.
     pub replaced: Vec<PartId>,
@@ -129,6 +132,17 @@ pub struct Unit {
     /// How whoever builds the machine sets what can be set on this one, such as a switch.
     pub set: Vec<Setting>,
     pub origin: Option<Span>,
+}
+
+/// `held by Cradle "Slide it into the two rails until it stops."`
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Held {
+    /// A solid or an assembly, and how its source calls it for people.
+    pub by: String,
+    pub called: String,
+    /// What is done for it. Empty if nobody has said more.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub how: String,
 }
 
 /// A stimulus of a part that is not at its default when the machine starts.

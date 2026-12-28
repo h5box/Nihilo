@@ -434,6 +434,7 @@ fn built(m: &machine::Machine) -> Vec<(String, Said)> {
     for u in &m.units {
         let on = u.mount.as_ref().map_or("nothing".into(), |(l, p)| format!("{} at {}", m.links[*l].name, pose(p)));
         let mut of = said(vec![("is", m.places[u.design].clone()), ("sits on", on)]);
+        of.extend(u.held.iter().map(|h| ("is held by".to_string(), format!("{} {}", h.by, h.how).trim_end().to_string())));
         of.extend(u.defines.iter().map(|(k, v)| (format!("defines {k}"), v.clone())));
         of.extend(u.set.iter().map(|s| (format!("{}.{}", m.designs[u.design].parts[s.part].path, s.stimulus), s.value.to_string())));
         all.push((format!("unit {}", u.name), of));

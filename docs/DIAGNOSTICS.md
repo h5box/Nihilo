@@ -2294,6 +2294,7 @@ or made from a `sheet`.
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
   meant; one for all if there are more than three such solids, with the worst of them, and `nihilo solids` has the rest. It speaks of the solid
   as it is drawn; `nihilo solids` also writes `print.md`, which says how it lies better.
+- The side that `down` puts on the bed leaves no room in the printer, or the material is no filament. Said when `nihilo solids` or `fab` lays the pieces.
 
 - From a sheet, which is as thick as t: it is thinner than 0.5 mm or thicker than 6; a bend is tighter than t, or than 3 t for 6061,
   which cracks; a flange is shorter than 3 t; a hole is narrower than t, nearer than 1.5 t to an edge or than 2 t to a bend; a cut
@@ -2339,7 +2340,7 @@ parts follow with the layout. So does M010.
 
 A board on a link with a skin is held against the solids there too. If one of them only stands for the board, the unit says `stand-in Board`; that has to be `bought`, in the body of that link, and
 where the board is, up to 1 mm (an estimate). As a warning: parts of the board reach farther than that beyond the box around the solid, and whether the board gets to its place was looked at
-with the solid.
+with the solid. A solid that holds a board, `held by Cradle`, has to be in the body of that link as well.
 
 Lines about half a millimetre apart look for that, and closer ones for small parts: a corner that is thinner may slip through. Ways are straight,
 or straight and then one turn about one line: `put Lid swung y -8deg over -30mm 0mm 25mm` for a lid whose foot goes under a lip. While it turns,

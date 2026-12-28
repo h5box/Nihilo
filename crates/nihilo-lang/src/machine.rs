@@ -139,6 +139,11 @@ fn compile_at(project: &MachineProject, ahead: &str, around: &mut Vec<PathBuf>) 
     };
     let known: Vec<String> =
         (bodies.iter()).flat_map(|b| b.solids.iter().map(|s| &s.name).chain(b.assemblies.iter().map(|a| &a.name))).cloned().collect();
+    let briefs = (bodies.iter())
+        .flat_map(|b| b.solids.iter().map(|s| (&s.name, &s.brief)).chain(b.assemblies.iter().map(|a| (&a.name, &a.brief))))
+        .filter(|(_, brief)| !brief.is_empty())
+        .map(|(name, brief)| (name.clone(), brief.clone()))
+        .collect();
     for of in parts.iter_mut().filter_map(|p: &mut Part| p.bodies.take()) {
         match &mut bodies {
             Some(b) => b.with(of),
@@ -161,6 +166,7 @@ fn compile_at(project: &MachineProject, ahead: &str, around: &mut Vec<PathBuf>) 
                 m: empty(project, &devices),
                 types: types(&devices),
                 bodies: known,
+                briefs,
                 parts,
                 airs: Vec::new(),
                 prefixes: BTreeSet::new(),
@@ -279,7 +285,8 @@ fn use_machine(project: MachineProject, place: &str, at: &Span, around: &mut Vec
     let machine = c.machine.map(|mut m| {
         to.inner.push(Inner { place: place.into(), project, machine: m.clone() });
         m.units.iter_mut().for_each(|u| u.design = now[u.design]);
-        m.links.iter_mut().filter_map(|l| l.body.as_mut()).for_each(|b| *b = of_part(&called, b));
+        let on_boards = m.units.iter_mut().flat_map(|u| u.stand_in.iter_mut().chain(u.held.iter_mut().map(|h| &mut h.by)));
+        on_boards.chain(m.links.iter_mut().filter_map(|l| l.body.as_mut())).for_each(|b| *b = of_part(&called, b));
         m
     });
     let bodies = c.bodies.map(|b| b.of(&called));
@@ -416,6 +423,7 @@ pub fn machine_action(text: &str, m: &Machine) -> Result<MachineAction, Diag> {
         m: m.clone(),
         types: Vec::new(),
         bodies: Vec::new(),
+        briefs: BTreeMap::new(),
         parts: Vec::new(),
         airs: Vec::new(),
         prefixes: m.parts().into_iter().map(String::from).collect(),
@@ -440,6 +448,8 @@ struct Builder<'a> {
     types: Vec<String>,
     /// Names of solids and assemblies.
     bodies: Vec<String>,
+    /// How those of them are called that have a `brief`.
+    briefs: BTreeMap<String, String>,
     /// Machines that may stand in this one.
     parts: Vec<Part>,
     /// The air that they were made for, by the names that they have here.
@@ -1016,17 +1026,18 @@ impl Builder<'_> {
             mount: None,
             mass_kg: None,
             stand_in: None,
+            held: None,
             replaced: Vec::new(),
             kept: Vec::new(),
             set: Vec::new(),
             origin: Some(i.name.span.clone()),
         };
-        const KNOWN: &[&str] = &["on", "mass", "stand-in", "without", "with", "set"];
+        const KNOWN: &[&str] = &["on", "mass", "stand-in", "held", "without", "with", "set"];
         let links = self.links();
         let d = &self.m.designs[design];
         let block = i.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
-        once(block, &["on", "mass", "stand-in"], &mut found);
+        once(block, &["on", "mass", "stand-in", "held"], &mut found);
         each_node(block, "a unit", KNOWN, &mut found, |x, _, _| {
             let mut a = Args::new(x);
             match x.head.text.as_str() {
@@ -1035,6 +1046,14 @@ impl Builder<'_> {
                 "stand-in" => {
                     let names: Vec<&str> = self.bodies.iter().map(String::as_str).collect();
                     u.stand_in = Some(names[place(&names, a.next("a solid")?, "a solid")?].to_string());
+                }
+                // held by Cradle "Slide it into the two rails until it stops."
+                "held" => {
+                    a.expect("by")?;
+                    let names: Vec<&str> = self.bodies.iter().map(String::as_str).collect();
+                    let by = names[place(&names, a.next("a solid")?, "a solid")?].to_string();
+                    let how = if a.peek().is_some() { a.string("what is done, in quotes")?.trim().to_string() } else { String::new() };
+                    u.held = Some(Held { called: self.briefs.get(&by).unwrap_or(&by).clone(), by, how });
                 }
                 // set end.position 1
                 "set" => {

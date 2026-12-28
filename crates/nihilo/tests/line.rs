@@ -235,6 +235,55 @@ fn boards_with_the_same_program_share_its_file() {
     }
 }
 
+/// A board without holes for screws sits in the rails of a carrier: the source says so, and the sheet says it to whoever builds it.
+#[test]
+fn a_board_is_held_by_what_the_source_says() {
+    let dir = Dir::new("held");
+    let steps = |second: &str| {
+        let source = format!(
+            "use tile\nsolid Cradle {{ brief \"carrier\"; material \"PLA\"; box all 90mm x 60mm x 4mm }}\nassembly Stand {{ put Cradle }}\n\
+             machine Wall {{\n    link wall {{ body Stand; box 90mm x 60mm x 4mm; mass 27g }}\n    \
+             tile1: Tile {{ on wall at 0mm 0mm 5mm; mass 12g; with psu; held by Cradle \"Slide it 30 mm into the two rails.\" }}\n    \
+             tile2: Tile {{ on wall at 0mm 0mm 45mm; mass 12g; without psu{second} }}\n    \
+             cable c1 from tile1/out to tile2/in {{ length 120mm; section 0.25mm2 }}\n    limits {{ quantity 1 }}\n}}\n"
+        );
+        std::fs::write(dir.0.join("hw/main.nhl"), source).unwrap();
+        let v = dir.run(&["solids"]);
+        assert_eq!(v["ok"], true, "{v:#}");
+        dir.read("solids/wiring.html")
+    };
+    let rails = "held by Cradle \"Slide it 30 mm into the two rails.\"";
+    let all = steps(&format!("; {rails}"));
+    assert!(all.contains("Put it in its place, where it is held by: carrier. Slide it 30 mm into the two rails."), "{all}");
+    assert!(!all.contains("nobody has said what holds it"), "{all}");
+    // Of the one that nobody says it of, it is still told.
+    let one = steps("");
+    assert!(one.contains("Put tile1 in place, where this holds it: carrier. Slide it 30 mm into the two rails."), "{one}");
+    assert!(one.contains("nobody has said what holds it"), "{one}");
+}
+
+/// What the source puts together and no link of the machine has gets its steps, its pictures and its words as well.
+#[test]
+fn what_stands_beside_a_machine_is_put_together_too() {
+    let dir = Dir::new("beside");
+    let source = "use tile\nsolid Panel { brief \"panel\"; material \"PLA\"; box all 90mm x 60mm x 4mm }\n\
+                  assembly Frame { brief \"frame\"; put Panel as low; put Panel as high at 0mm 0mm 4mm glued }\n\
+                  assembly Hood { brief \"fume hood\"; put Frame; put Panel as lid at 0mm 0mm 8mm glued }\nassembly Stand { brief \"stand\"; put Panel }\n\
+                  machine Wall {\n    link wall { body Stand; box 90mm x 60mm x 4mm; mass 27g }\n    tile1: Tile { on wall at 0mm 0mm 5mm; mass 12g }\n    limits { quantity 1 }\n}\n";
+    std::fs::write(dir.0.join("hw/main.nhl"), source).unwrap();
+    let v = dir.run(&["solids"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    let page = dir.read("solids/steps.html");
+    let at = |text: &str| page.find(text).unwrap_or_else(|| panic!("no {text}"));
+    assert!(at("<h2>stand</h2>") < at("Put together apart: no moving part of the machine has it"));
+    assert!(at("Put together apart") < at("<h2>frame</h2>") && at("<h2>frame</h2>") < at("<h2>fume hood</h2>"));
+    assert_eq!(page.matches("<img").count(), 5, "one picture for each step");
+    let words = dir.read("solids/words.csv");
+    assert!(["fume hood", "frame", "stand", "Put together apart"].iter().all(|w| words.contains(w)), "{words}");
+    // On the sheet of the hood alone they are there, too.
+    assert!(dir.read("solids/Hood.md").contains("steps/Hood-2.png"));
+}
+
 /// Thirty boards in a row and three that hang on the last: one picture that shows who is joined to whom without drawing each, and one step
 /// for all boards of a kind.
 #[test]

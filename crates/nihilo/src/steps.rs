@@ -65,8 +65,8 @@ impl Drawn {
         s
     }
 
-    /// Of all of these, in this order, with nothing beside it. The last is what the others go into.
-    pub fn page(&self, title: &str, order: &[&Assembled], words: &Words) -> String {
+    /// Of all of these, in this order, in one file. The last is what the others go into; what is `beside` goes into none of them.
+    pub fn page(&self, title: &str, order: &[&Assembled], beside: &[&Assembled], words: &Words) -> String {
         const LOOKS: &str = "body{font:17px/1.45 system-ui,sans-serif;color:#1d1f22;background:#fff;max-width:900px;margin:0 auto;padding:12px}\
                              h1{font-size:1.5em}h2{font-size:1.25em;margin-top:2em;border-top:3px solid #f78f24;padding-top:.5em}\
                              figure{margin:1.4em 0}img{width:100%;height:auto;border:1px solid #d5d8dc;border-radius:6px}\
@@ -80,9 +80,10 @@ impl Drawn {
             words.lang,
             COLOURS.map(say).join(" ")
         );
-        let screws = screws(order);
+        let all = [order, beside].concat();
+        let screws = screws(&all);
         if !screws.is_empty() {
-            let called = |name: &str| order.iter().find(|a| a.name == name).map_or(name.to_string(), |a| words.say(called(a, name)));
+            let called = |name: &str| all.iter().find(|a| a.name == name).map_or(name.to_string(), |a| words.say(called(a, name)));
             // `Left leg 12 (2), 15 (2)`
             let listed = |steps: &[(String, usize, usize)]| {
                 let one = |(i, (a, step, n)): (usize, &(String, usize, usize))| {
@@ -109,7 +110,11 @@ impl Drawn {
             let rows: String = screws.iter().map(row).collect();
             let _ = writeln!(s, "<details><summary>{}</summary>{rows}</details>", say("All screws"));
         }
-        for a in order {
+        for (i, a) in all.iter().enumerate() {
+            if i == order.len() {
+                words.at("steps");
+                let _ = writeln!(s, "<h1>{}</h1>", say("Put together apart: no moving part of the machine has it"));
+            }
             words.at(called(a, &a.name));
             let _ = writeln!(s, "<h2>{}</h2>", say(called(a, &a.name)));
             let rows: String = takes(a)
@@ -366,20 +371,21 @@ pub fn files(drawn: &Drawn, title: &str, order: &[&Assembled], other: Option<&Wo
         return Vec::new();
     }
     let english = Words::english();
-    let mut out = pages(drawn, title, order, &english, other);
+    let mut out = pages(drawn, title, order, &[], &english, other);
     out.push(("words.csv".into(), other.unwrap_or(&english).csv().into_bytes()));
     out
 }
 
 /// The same without the words, where another page has some as well.
-pub fn pages(drawn: &Drawn, title: &str, order: &[&Assembled], english: &Words, other: Option<&Words>) -> Vec<File> {
-    if order.is_empty() {
+/// `beside` is put together as well and does not go into the last of `order`.
+pub fn pages(drawn: &Drawn, title: &str, order: &[&Assembled], beside: &[&Assembled], english: &Words, other: Option<&Words>) -> Vec<File> {
+    if order.is_empty() && beside.is_empty() {
         return Vec::new();
     }
     let mut out = drawn.files();
-    out.push((PAGE.to_string(), drawn.page(title, order, english).into_bytes()));
+    out.push((PAGE.to_string(), drawn.page(title, order, beside, english).into_bytes()));
     if let Some(words) = other {
-        out.push((format!("steps.{}.html", words.lang), drawn.page(title, order, words).into_bytes()));
+        out.push((format!("steps.{}.html", words.lang), drawn.page(title, order, beside, words).into_bytes()));
     }
     out
 }

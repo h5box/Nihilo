@@ -163,7 +163,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
             p.add(&name, "links and joints, for programs that train and plan", xml.into_bytes());
         }
     }
-    if let Some(f) = frame.as_ref().filter(|_| m.links.iter().any(|l| l.body.is_some())) {
+    if let Some(f) = frame.as_ref().filter(|f| m.links.iter().any(|l| l.body.is_some()) || !f.beside(m).is_empty()) {
         for solid in &f.solids {
             for (name, bytes) in solids::files(solid)? {
                 p.add(&format!("mechanics/{name}"), "one of the links' parts, to be made", bytes);

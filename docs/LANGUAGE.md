@@ -412,6 +412,7 @@ docs/PACKAGES.md, "Parameters and catalogs", has the types of a `param`.
 A bracket, link or housing is a `solid` beside `device`; `nihilo solids` writes it to `build/solids` as STEP and STL.
 What a filament printer makes and what lies better another way is there once more, in `print/`, turned as it goes onto the bed, and `print.md` says of each piece how many there
 are, how it lies, with a picture, what it and its supports weigh and how long it takes. What bears a `load` stays as it is drawn, for layers are weaker across.
+Supports leave marks. `down back z` in a solid says which side lies on the bed, here the one that looks against z, so that a side that people look at stays clean, whatever that takes.
 `print/bed-1.3mf` and so on hold all pieces for one device, put together for a bed of 220 x 220 mm, one filament each; `--bed 256x256` for another.
 
 ```
@@ -797,6 +798,8 @@ firmware: numbers, words, texts. What is in it is called `drive1/q3`, `hub/V3V3`
 
 - `on` places it on a link by the middle of the underside of its board; `mass` is its weight there. If the assembly of the link has a solid for the board, one that is `bought "main board" 90g`,
   the unit says `stand-in Board` instead: weight and step of assembly are that solid's, and what is around the board is held against the board, not against the solid.
+- `held by Cradle "Slide it into the two rails until it stops."` says what keeps the board in its place where it has no screws: a solid in the body of the link, and what is done for it. The wiring sheet
+  says so to whoever builds the machine; without it the sheet says that nobody has said what holds the board. Whether the rails hold it is not computed.
 - `without bench` leaves out a part of its `harness`. `with weight` says that it belongs to the machine as well, such as what hangs on a shaft: then J007 does not ask. `set end.position 1` sets a switch before every scenario; a termination counts
   only if its switch is on.
 - A motor or a bought servo belongs to the device that it is wired to, `off-board` or in the `harness`, its weight to a link or unit. It

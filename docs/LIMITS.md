@@ -197,7 +197,7 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 - **Loads on solids** are those that you write, at rest and at room temperature. Buckling, fatigue, creep of plastics, blows, the solid's own weight
   and prints that are hollow inside are left out: a printed bracket that holds a load for months can break though `check` is content.
 - **Printing** (`print.md`): hours and grams are estimates for one slicer at its usual speeds, fitted to it and not to a printer. How a piece
-  lies is chosen by time alone, among some forty ways: which side shall look good, how strong it is across its layers without a `load`, and
+  lies is chosen by time alone, among some forty ways, unless its source says `down`: which side shall look good, how strong it is across its layers without a `load`, and
   where supports cannot be taken out again, nobody asked. For 63 pieces of `examples/duck` the slicer itself takes 142 h as they are laid and
   194 h as they are drawn; six of them would be faster as drawn, one of these by a quarter. What is of rubber (TPU) was held against nothing,
   and the sheet says so. The beds (`print/bed-1.3mf`) keep 12 mm between two pieces: PrusaSlicer 2.7.2 with supports as a grid found no paths in
@@ -367,6 +367,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **A machine in a machine** is checked as one whole, and scenarios of the inner one are not played. What a level takes from
   outside is the sum of the `supply-current` of its units, as if all took it at once; losses in cables are not in it. All its boards are
   played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and not simulated.
+- **Shapes in the page of a machine** have at most 25,000 triangles each. A finer one, such as a skin from a scanner, is drawn with fewer, and `nihilo view` says which and by how
+  much it is beside the full shape at most; a closed shell stays closed. Only the picture is that rough: files for the factory, weights and what touches what come from the full shape.
 - **The page of a machine, `nihilo view --page`,** shows how it moves and says nothing of whether anything passes. In it no firmware runs, no message is lost, nothing gets in the way of a joint, what falls lies on two balls within each longer
   link and not on its real shape, and links go through each
   other. A drive is awake when a plan begins, and after an emergency stop its windings brake at once: how long its relays take
