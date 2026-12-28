@@ -1,0 +1,8 @@
+- Official TDK site (`tdk-electronics.tdk.com`) returned HTTP 403 on `robots.txt`; used the complete official EPCOS AG (a TDK Group Company) June 2017 PDF hosted by Electrokit (47 pages, `Series/Type: B722*`, no separate document number or revision printed). Search results indicate a newer Nov 2025 edition exists on TDK's site.
+- Only the three listed S14K parts are included as `number` lines in `source.csv` (the catalog lists all S05–S20 voltages 11–1100 VRMS); each part has a distinct `th_max` and `a`, so three case names (`S14K60`, `S14K40`, `S14K30`) are used.
+- `packing` is `-` because pp. 2, 35, and 38 identify digit 14 = `0` as `Bulk` (straight leads, digit 13 = `1`) without stating a quantity.
+- `varistor` voltage bounds (`least`/`most`) are computed from the table's nominal `Vv (1 mA)` and `ΔVv = ±10 %`: 100±10% (90–110 V), 68±10% (61.2–74.8 V), 47±10% (42.3–51.7 V).
+- `reverse` leakage current is `-`: no numeric DC leakage specification is tabulated for individual types.
+- On p. 25 (`VAR0459-T`, SIOV-S14 V/I upper protection level curve B), curve `40` (steeper low-voltage formulation, ends at 1 kA) crosses above `50` near 1 A and above `60` between 50 A and 100 A; `S14K30` and `S14K40` end on the 1 kA line while `S14K60` continues past 1 kA.
+- No recommended PCB hole diameter is given; lead diameter `d = 0.8 ± 0.05 mm` (p. 14). Lead spacing offset `a ±1 mm` is 1.5 mm (S14K60), 2.2 mm (S14K40), 1.8 mm (S14K30), and seating-plane protrusion is `3 max.` (p. 13).
+- Weight table (p. 13) lists S14 (14 mm, 11–1000 VRMS) as 1.4–7.6 g; response time < 25 ns and storage temperature -40 to +125 C (p. 2).

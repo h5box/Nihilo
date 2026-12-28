@@ -1,0 +1,9 @@
+- Source PDF is Panasonic ANCTB23E (2017.03 / `201703-Fd`), downloaded from img.eecart.com (avoided industrial.panasonic.com due to concurrent Panasonic readers; tme.eu returned 403 challenge; compel.ru failed SSL; es.co.th robots.txt blocks AI bots).
+- Directory name is `EVQPUJ`, but list order number is `EVQPUL02K`: on p.2, `EVQPUJ02K`/`EVQPUA02K` are No. 1 (straight terminals, without boss), while `EVQPUL02K`/`EVQPUC02K` are No. 2 (straight terminals, **with boss**). No. 3 (`EVQPUK02K`/`EVQPUB02K`) and No. 4 (`EVQPUM02K`/`EVQPUD02K`) on p.3 are J-bent variants, omitted from `source.csv` as different cases.
+- Footer prints date `2017.03` on the left and `ANCTB23E 201703-Fd` on the right (recorded as `document=ANCTB23E`, `revision=201703-Fd`, `date=2017.03`).
+- `positions=2` represents SPST OFF/ON push-on momentary states.
+- `open_ohms` (`100 Mohm min.`) is tested at `100 V DC`; `load_least` is `10 uA` at `2 V DC`; `rating` is resistive load; push strength `30 N (1 minute)`; dielectric withstanding `250 V AC (1 min)`.
+- Operating force for `EVQPUL02K` is `1.6 N +0.7/-0.4 N` (p.1); `EVQPUC02K` is `2.2 N +0.8/-0.7 N`.
+- General drawing tolerance is `±0.2 mm`; `body_along` (`3.5 mm`) excludes the side push plate (total depth including actuator is `4.5 mm`, actuator width `2.6 mm`, projection height `1.4±0.1 mm`).
+- Boss alignment pegs (No. 2): `ø0.65 +0/-0.2 mm`, tip `ø0.2±0.1 mm`, height `0.5±0.1 mm`, spacing `2.75±0.10 mm`; recommended PCB holes are `ø0.75 +0.1/-0 mm` at `2.75±0.05 mm` spacing (`lands.csv`).
+- Storage temperature: `-40 to +85 C` (Bulk), `-20 to +60 C` (Taping).

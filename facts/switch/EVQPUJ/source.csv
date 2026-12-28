@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Panasonic,,,,,-
+title,Small-sized Side-operational SMD Light Touch Switches,,,,,1
+document,ANCTB23E,,,,,-
+revision,201703-Fd,,,,,1
+date,2017.03,,,,,1
+address,https://img.eecart.com/dev/null/EVQ-PUJ02K-Panasonic.pdf,,,,,-
+sha256,650d343cd543d9dbdff1fe59106447bc09c890650456fdd087379a68770a52db,,,,,-
+pages,4,,,,,-
+number,EVQPUL02K,EVQPUL,-20C..70C,reel 4000,-,2
+number,EVQPUC02K,EVQPUL,-20C..70C,reel 4000,force=2.2N,2

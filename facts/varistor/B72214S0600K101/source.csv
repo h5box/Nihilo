@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,TDK,,,,,-
+title,"SIOV metal oxide varistors, Leaded varistors, StandarD series",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,June 2017,,,,,1
+address,https://www.electrokit.com/upload/quick/03/e0/4ca6_41020844_TDS.pdf,,,,,-
+sha256,45cbb0442c69b90061c732602cdfcdfc7b3d9ee23a733505396a8195befd9093,,,,,-
+pages,47,,,,,-
+number,B72214S0600K101,S14K60,-40C..105C,-,-,5
+number,B72214S0400K101,S14K40,-40C..105C,-,standoff=56V clamp=135V,5
+number,B72214S0300K101,S14K30,-40C..105C,-,standoff=38V clamp=93V,3

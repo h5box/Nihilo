@@ -1,0 +1,28 @@
+item,value,case,ambient,packing,differs,page
+maker,Hongfa,,,,,1
+title,HFD3 SUBMINIATURE SIGNAL RELAY,,,,,1
+document,HFD3,,,,,1
+revision,3.00,,,,,1
+date,2026,,,,,1
+address,https://www.hongfa.com/Product/PreviewPdfFile?file=%2Fmedia%2Fproducts%2F433%2Fpdf,,,,,-
+sha256,2ad05c307e136f48e2d4d44550499788cd76055008dfa1e74744885691e76dbe,,,,,-
+pages,8,,,,,-
+number,HFD3/5,HFD3-THT-8,-40C..85C,-,-,2
+number,HFD3/12,HFD3-THT-8,-40C..85C,-,coil_voltage=12V,2
+number,HFD3/24,HFD3-THT-8,-40C..85C,-,coil_voltage=24V,2
+number,HFD3/1.5,HFD3-THT-8,-40C..85C,-,coil_voltage=1.5V,2
+number,HFD3/2.4,HFD3-THT-8,-40C..85C,-,coil_voltage=2.4V,2
+number,HFD3/3,HFD3-THT-8,-40C..85C,-,coil_voltage=3V,2
+number,HFD3/4.5,HFD3-THT-8,-40C..85C,-,coil_voltage=4.5V,2
+number,HFD3/6,HFD3-THT-8,-40C..85C,-,coil_voltage=6V,2
+number,HFD3/9,HFD3-THT-8,-40C..85C,-,coil_voltage=9V,2
+number,HFD3/48,HFD3-THT-8,-40C..85C,-,coil_voltage=48V,2
+number,HFD3/1.5-L1,HFD3-THT-8,-40C..85C,-,coil_voltage=1.5V latching=yes,2
+number,HFD3/2.4-L1,HFD3-THT-8,-40C..85C,-,coil_voltage=2.4V latching=yes,2
+number,HFD3/3-L1,HFD3-THT-8,-40C..85C,-,coil_voltage=3V latching=yes,2
+number,HFD3/4.5-L1,HFD3-THT-8,-40C..85C,-,coil_voltage=4.5V latching=yes,2
+number,HFD3/5-L1,HFD3-THT-8,-40C..85C,-,latching=yes,2
+number,HFD3/6-L1,HFD3-THT-8,-40C..85C,-,coil_voltage=6V latching=yes,2
+number,HFD3/9-L1,HFD3-THT-8,-40C..85C,-,coil_voltage=9V latching=yes,2
+number,HFD3/12-L1,HFD3-THT-8,-40C..85C,-,coil_voltage=12V latching=yes,2
+number,HFD3/24-L1,HFD3-THT-8,-40C..85C,-,coil_voltage=24V latching=yes,2

@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Panasonic,,,,,1
+title,3.5 mm x 2.9 mm Side-operational SMD Light Touch Switches (EVQP7/EVQP3/EVQ9P7),,,,,1
+document,ANCTB21E,,,,,1
+revision,201903-Fd,,,,,1
+date,2019.03,,,,,1
+address,https://industrial.panasonic.com/cdbs/www-data/pdf/ATK0000/ATK0000C378.pdf,,,,,-
+sha256,a1ec47932a211ffa86d971e25b12b346fdd5b8b1aeafe5a1d91548962471a991,,,,,-
+pages,5,,,,,-
+number,EVQP7C01P,EVQP7-STRAIGHT-BOSS,-20C..70C,reel 5000,-,2
+number,EVQP7A01P,EVQP7-STRAIGHT,-20C..70C,reel 5000,-,2
+number,EVQP7J01P,EVQP7-STRAIGHT,-20C..70C,reel 5000,force=1.6N,2
+number,EVQP7L01P,EVQP7-STRAIGHT-BOSS,-20C..70C,reel 5000,force=1.6N,2

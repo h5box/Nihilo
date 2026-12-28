@@ -1,0 +1,11 @@
+item,least,typical,most,unit,condition,page
+direction,-,one,-,-,-,2
+lines,-,1,-,x,-,2
+breakdown,36.70,-,40.60,V,it=1mA,3
+clamp,-,-,53.3,V,ipp=11.3A pulse=10/1000us,3
+pulse_power,600,-,-,W,pulse=10/1000us,2
+reverse,-,-,1,uA,vr=33.0V,3
+capacitance,-,-,-,-,vr=-,-
+capacitance_curve,-,148,-,pF,vr=33V; VBR=38.65V uni Fig 4,4
+forward,-,-,-,-,if=-,-
+dynamic_ohms,-,-,-,-,-,-

@@ -1,0 +1,29 @@
+part,item,least,typical,most,unit,condition,page
+all,case_x,-,6.35,-,mm,-,5
+all,case_y,-,2.54,-,mm,-,5
+all,contact_form,-,2c,-,-,-,3
+all,latching,-,no,-,-,-,3
+HFD3/5,coil_voltage,-,5,-,V,-,2
+HFD3/12,coil_voltage,-,12,-,V,-,2
+HFD3/24,coil_voltage,-,24,-,V,-,2
+HFD3/5,coil_ohms,160.2,178,195.8,ohm,; at 23C ±10%,2
+HFD3/12,coil_ohms,925.2,1028,1130.8,ohm,; at 23C ±10%,2
+HFD3/24,coil_ohms,3702.6,4114,4525.4,ohm,; at 23C ±10%,2
+all,coil_power,-,140,-,mW,-,2
+HFD3/5,pull_in,-,-,3.75,V,-,2
+HFD3/12,pull_in,-,-,9,V,-,2
+HFD3/24,pull_in,-,-,18,V,-,2
+HFD3/5,drop_out,-,-,0.5,V,; header prints max. (see notes.md),2
+HFD3/12,drop_out,-,-,1.2,V,; header prints max. (see notes.md),2
+HFD3/24,drop_out,-,-,2.4,V,; header prints max. (see notes.md),2
+HFD3/5,coil_most,-,-,10,V,-,2
+HFD3/12,coil_most,-,-,24,V,-,2
+HFD3/24,coil_most,-,-,48,V,-,2
+all,contact_ohms,-,-,100,mohm,; at 10mA 30mVDC,1
+all,switch_dc,-,2,-,A,v=30V,1
+all,switch_ac,-,0.5,-,A,v=125V,1
+all,operate_time,-,-,4,ms,-,1
+all,release_time,-,-,4,ms,-,1
+all,load_least,10,-,-,uA,v=10mV,1
+all,cycles_loaded,-,100000,-,x,; 0.5A 125VAC res 85C 1s on 9s off,1
+all,cycles_free,-,100000000,-,x,-,1
