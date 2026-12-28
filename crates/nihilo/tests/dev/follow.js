@@ -82,7 +82,7 @@ const edit = (file, old, now) => {
   await another();
   const firmware = Date.now() - began;
   // The new program runs, and only the rest of the page is still on its way: that is told apart, and goes with the page.
-  const seen = await page.evaluate(() => self.notices);
+  const seen = (await page.evaluate(() => self.notices)).filter((n) => n.changed);
   check("the program is told to be old until the new one runs", !seen.some((n) => n.runs >= n.changed && n.stale), seen);
   check("the page is told to be on its way after that", seen.some((n) => n.runs >= n.changed && n.page < n.changed && n.behind), seen);
   await press();
@@ -162,7 +162,7 @@ const edit = (file, old, now) => {
   // Taken back before anything of it was made: what is there is of these files, and is not old.
   await fresh();
   edit("hw/main.nhl", "rtx: Res(4.7k)", "rtx: Rez(4.7k)");
-  await there("a mistake again", () => self.nihilo.now.stale());
+  await there("a mistake again", () => self.nihilo.now.stale() && self.nihilo.found().some((d) => d.severity === "error"));
   const wrong = await page.evaluate(() => (self.notices.length = 0, self.told.changed));
   edit("hw/main.nhl", "rtx: Rez(4.7k)", "rtx: Res(4.7k)");
   await there("not old at once", () => !self.nihilo.now.stale() && !self.nihilo.now.behind());

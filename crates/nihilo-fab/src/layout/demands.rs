@@ -1,6 +1,6 @@
 //! Currents and voltages that a run has shown, where the source tells of none or of less.
 
-use nihilo_geom::classes;
+use nihilo_geom::classes::{self, Between};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use serde::{Deserialize, Serialize};
@@ -75,7 +75,7 @@ fn high_volts(d: &Design, runs: &[SimReport]) -> Vec<(NetId, f64)> {
     };
     // What only things beside the board share, such as the torque of a brake, has no copper on it.
     let on_board = |n: &NetId| d.nets[*n].pins.iter().any(|pin| d.def(pin.part).on_board());
-    let nets = (0..d.nets.len()).filter(|n| *n != d.ground && on_board(n)).map(|n| (n, two_digits(seen(n).abs()).copysign(seen(n))));
+    let nets = (0..d.nets.len()).filter(|n| *n != d.ground && on_board(n)).map(|n| (n, volts_up(seen(n).abs()).copysign(seen(n))));
     let said = |n: NetId| d.nets[n].reaches_volts().unwrap_or(0.0).abs();
     let mut out: Vec<(NetId, f64)> = nets.filter(|(n, volts)| volts.abs() > classes::HIGH_VOLTS && volts.abs() > said(*n)).collect();
 
@@ -88,7 +88,7 @@ fn high_volts(d: &Design, runs: &[SimReport]) -> Vec<(NetId, f64)> {
         let net = others.remove(0);
         let volts = others.iter().map(|o| nihilo_physics::volts_between(runs, net, *o).1).fold(0.0, f64::max);
         if volts > classes::HIGH_VOLTS {
-            out.push((net, two_digits(volts)));
+            out.push((net, volts_up(volts)));
         }
     }
     out.sort_by_key(|x| x.0);
@@ -144,6 +144,14 @@ pub fn takes(d: &Design, most: &[Most], net: NetId, part: PartId) -> f64 {
 /// asks for as much copper.
 fn amps(d: &Design, width_mm: f64) -> f64 {
     two_digits(nihilo_physics::lasting_amps(d, width_mm))
+}
+
+/// Rounded up, and never to a number that asks for less distance than the volts themselves: 30.0004 V are more than 30 V, and whoever looks at
+/// the finished board (P011) takes them as they are.
+fn volts_up(exact: f64) -> f64 {
+    let up = two_digits(exact);
+    let asks = |volts: f64| [Between::Inside, Between::Covered, Between::Bare].map(|at| classes::spacing_mm(volts, at));
+    if asks(exact).iter().zip(asks(up)).all(|(exact, up)| *exact <= up) { up } else { two_digits(up * 1.01) }
 }
 
 /// Rounded up. Nothing stays nothing.
@@ -218,6 +226,12 @@ mod tests {
         assert_eq!(high_volts(&d, &[run([(0.0, 29.0), (-8.7, 29.0), (0.0, 5.0)])]), [(b, 38.0)]);
         assert_eq!(high_volts(&d, &[run([(0.0, 29.0), (-0.9, 29.0), (-9.0, 5.0)])]), [(c, 38.0)]);
         assert_eq!(high_volts(&d, &[run([(0.0, 24.0), (-5.0, 24.0), (0.0, 5.0)])]), []);
+        // Little more than the limit is more than the limit.
+        for volts in [30.0004, 30.02, 30.4, 30.96] {
+            assert_eq!(high_volts(&d, &[run([(0.0, volts), (0.0, 24.0), (0.0, 5.0)])]), [(a, 31.0)], "{volts}");
+            let between = high_volts(&d, &[run([(0.0, volts - 9.0), (-9.0, 0.0), (0.0, 5.0)])]);
+            assert_eq!(between, [(b, 31.0)], "{volts}");
+        }
         // Not in one scenario together, so never between them.
         let turns = [run([(0.0, 29.0), (0.0, 1.0), (0.0, 0.0)]), run([(0.0, 1.0), (-9.0, 0.0), (0.0, 0.0)])];
         assert_eq!(high_volts(&d, &turns), []);

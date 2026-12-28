@@ -239,7 +239,7 @@ board {
     copper 35um                          // 35 (1 oz), 70, 87.5, 122.5 or 157.5um
     color green;  finish hasl            // or leaded-hasl, enig
     test-points auto                     // or none: no test points, no spots of bare copper for the jig
-    vias 4 near r1.2                     // at least so many of its net beside the pads of this pin; the rest of the board stays as it is (F034)
+    vias 2 near env.VSS                  // at least so many of its net beside the pads of this pin; the rest of the board stays as it is (F034)
     rules { track 0.2mm; power-track 0.4mm; clearance 0.2mm; via 0.6mm drill 0.3mm; edge 0.5mm }
 
     place usb.j edge bottom at 14mm      // or left, right, top; `at` runs along the edge
