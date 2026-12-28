@@ -942,6 +942,9 @@ pub struct McuInfo {
     pub program: Option<String>,
     /// What that tool needs beside a computer, by the name under which it is sold.
     pub programmer: Option<String>,
+    /// The same two for a program that is loaded into the RAM.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ram_program: Option<(String, Option<String>)>,
 }
 
 /// The boot loader that ST has put into a chip, as AN3155 describes it.

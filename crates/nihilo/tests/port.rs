@@ -420,20 +420,18 @@ fn a_light_obeys_over_usb() {
     assert_eq!(light(&mut t), [0, 0, 0], "0.3 s without a sign");
 }
 
-/// The program for a small board with an STM32F103, `examples/truth/stm32f103-live`, which runs from the RAM and speaks through the first serial port. Its light hangs on the supply.
-#[test]
-fn a_light_obeys_over_a_serial_cable() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/stm32f103-live");
+/// A board whose light obeys: what it says of the net `reference` is true to `near` V, and `shines` tells from the volts whether there is light.
+fn a_light_obeys(name: &str, nets: &'static [&'static str; 2], near: f64, shines: impl Fn(f64) -> bool) {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth").join(name);
     let (program, _) = built(&dir);
-    let mut t = Table::of(dir, program, "pc", &["V3V3", "lamp.K"]);
-    let shines = |t: &Table| t.volts["lamp.K"].as_f64().unwrap() < 1.0;
+    let mut t = Table::of(dir, program, "pc", nets);
+    let shines = |t: &Table| shines(t.volts[nets[1]].as_f64().unwrap());
     t.goes(1.0);
     let Some(News::Here { channels, right: true, starts: true, .. }) = t.news.first() else { panic!("{:?}", t.news) };
-    assert_eq!(channels.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["volts V3V3", "lit", "orders", "lost"]);
-    let said = t.rows();
-    // The reference that it measures by is 1.16 to 1.26 V (DS5319 table 12), and here 1.2 V; one step of the converter is 3 mV of the supply at most.
-    let supply = t.volts["V3V3"].as_f64().unwrap();
-    assert!(said.len() > 10 && said.iter().all(|(_, v)| (v[0] - supply).abs() < 0.006 && v[1..3] == [0.0, 0.0]), "{supply}: {said:?}");
+    let names: Vec<_> = channels.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(names, [&format!("volts {}", nets[0])[..], "lit", "orders", "lost"]);
+    let (said, volts) = (t.rows(), t.volts[nets[0]].as_f64().unwrap());
+    assert!(said.len() > 10 && said.iter().all(|(_, v)| (v[0] - volts).abs() < near && v[1..3] == [0.0, 0.0]), "{volts}: {said:?}");
     assert!(!shines(&t));
 
     t.board.presses(t.now).unwrap();
@@ -448,13 +446,26 @@ fn a_light_obeys_over_a_serial_cable() {
     // The computer dies with the finger on the button.
     t.board.presses(t.now).unwrap();
     t.board.orders(t.now, b"1").unwrap();
-    t.goes(0.1);
+    t.goes(0.05);
     assert!(shines(&t));
     t.cable = (false, false);
-    t.goes(0.25);
+    t.goes(0.2);
     assert!(shines(&t));
     t.goes(0.15);
     assert!(!shines(&t), "0.3 s without a sign");
+}
+
+/// `examples/truth/stm32f103-live` runs from the RAM and speaks through the first serial port. Its light hangs on the supply. The reference that it measures by is 1.16 to 1.26 V (DS5319 table 12), and
+/// here 1.2 V; one step of the converter is 3 mV of the supply at most.
+#[test]
+fn a_light_obeys_over_a_serial_cable() {
+    a_light_obeys("stm32f103-live", &["V3V3", "lamp.K"], 0.006, |volts| volts < 1.0);
+}
+
+/// `examples/truth/stm32g431-live`, put into the RAM by a debugger.
+#[test]
+fn a_light_obeys_beside_a_debugger() {
+    a_light_obeys("stm32g431-live", &["VREF", "lamp.A"], 0.006, |volts| volts > 1.0);
 }
 
 /// The program for a small servo, `examples/truth/rp2040-servo`, by the length of the pulses on its wire.

@@ -1,0 +1,68 @@
+// What a NUCLEO-G431RB has around its chip, as far as the program next to it sees it (UM2505 Rev 7): the light LD2 at PA5, the
+// serial port that leads to the debugger of the board at PA2 and PA3, and a reference of its own for the converters. The
+// board has the chip in a package of 64 pins, this has the same silicon in one of 48. Its program is loaded into the
+// RAM, see README.md.
+use connector/header
+use firmware/live
+use led/indicator
+use mcu/stm32
+use passive
+use switch/ts1088
+use world/bench-supply
+use world/terminal
+
+device Stm32g431Live {
+    brief "An STM32G431 that joins `nihilo dev` over the serial port of its board's debugger"
+
+    net V3V3 3.3V
+    net VREF 3.25V
+    net GND ground
+    net RESET
+
+    mcu: Stm32g431cb
+    mcu.VBAT -- V3V3
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VREF -- VREF
+    mcu.VSSA -- GND
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.PG10 -- RESET -- press: SmallButton -- GND
+    // On the board a transistor stands between, and the light has another resistor.
+    mcu.out(light, pin: PA5) -- r: Res(1k) -- lamp: Led(green) -- GND
+
+    supply: Header4
+    supply.P1 -- V3V3
+    supply.P2 -- VREF
+    supply.P3 -- GND
+    supply.P4 -- GND
+
+    board {
+        size 50mm x 40mm
+        place supply edge left
+    }
+
+    harness {
+        source: BenchSupply
+        source.P -- V3V3
+        source.N -- GND
+        // JP8 as the board is delivered: 2.5 V x (1 + 10k / 33k), UM2505 7.6.3.
+        reference: BenchSupply
+        reference.P -- VREF
+        reference.N -- GND
+        pc: Terminal(115200baud)
+        pc.GND -- GND
+        pc.uart -- mcu.uart(serial, tx: PA2, rx: PA3)
+    }
+}
+
+// It says who it is and goes on. What is typed here are no frames, so the light stays dark.
+scenario alone for 1s {
+    at 0s { set source.volts 3.3V; set reference.volts 3.25V }
+    expect pc "volts VREF" by 500ms
+    at 600ms send pc "1"
+    expect current lamp 0mA..0.1mA from 100ms to 1s
+}

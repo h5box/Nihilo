@@ -152,6 +152,7 @@ fn memories(isa: &str, flash: (u32, u32), ram: (u32, u32)) -> McuInfo {
         cflags: Vec::new(),
         program: None,
         programmer: None,
+        ram_program: None,
     }
 }
 

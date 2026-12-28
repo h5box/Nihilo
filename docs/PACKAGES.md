@@ -319,7 +319,7 @@ code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; bo
 - the linker gets the files of the program behind the drivers, as `program-000.o`, `program-001.o` and so on. A linker script that puts the drivers
   first, then the constants of the program, then its code and `main()` last leaves everything else where it was when `main()` grows, and what has not
   moved is not translated again. `cortex.ld` does so.
-- `ram-script "fw/x-ram.ld"`: the linker script of a program that lies in the RAM alone, which `memory = "ram"` in `nihilo.toml` asks for. The
+- `ram-script "fw/x-ram.ld"`: the linker script of a program that lies in the RAM alone, which `memory = "ram"` in `nihilo.toml` asks for. `ram-program` is for it what `program` is for the flash. A command of OpenOCD has `{{image}}` in it: its braces hold a path with blanks together. The
   model finds where it begins in `nh_firmware.loaded_base`.
 - `rom-loader 0x410 19968B at 0x20000200`: the maker has put a boot loader into the chip that takes such a program through a serial port as ST's application
   note AN3155 says. The first number is the chip in its answer to Get ID, then comes the RAM into which it

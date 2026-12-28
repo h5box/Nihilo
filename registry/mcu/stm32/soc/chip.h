@@ -329,6 +329,7 @@ struct chip {
     uint32_t reset_flags, reset_wanted;
     bool powered; /* the core has started once since the supply came */
     bool held;    /* the chip is in reset */
+    bool loaded;  /* the program has been put into the RAM since the supply came */
     bool empty;   /* the flash was when the supply came; of an STM32G0 */
 #ifndef CHIP_IS_G0
     bool dac_shown[DACS][2]; /* the pad is connected to the converter's source, which a reset does not undo itself */
