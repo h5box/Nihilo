@@ -1,0 +1,133 @@
+// A gripper: one bus servo turns a finger against another that stands still. Closed is 0, open 80 degrees.
+//
+// x looks ahead along the fingers, y to the side to which it opens, z is the shaft of the servo.
+
+use board
+use link/sts3215
+
+solid Palm {
+    brief "palm with the finger that stands still"
+    material "PETG"
+    color "#e8a33d"
+    box plate from -92mm -26mm 0mm to 24mm 26mm 5mm
+    // The finger goes down to the bed of the printer, so that it needs no supports.
+    box finger from 15mm -14mm 0mm to 78mm -6mm 47mm
+    cylinder posts 6mm x 2.4mm at -8.3mm -10.25mm 5mm, -8.3mm 10.25mm 5mm, -32.75mm -10.25mm 5mm, -32.75mm 10.25mm 5mm
+    cylinder feet 8mm x 8mm at -86mm -18mm 5mm, -86mm 18mm 5mm, -44mm -18mm 5mm, -44mm 18mm 5mm
+    round root 3mm plate.top finger.back
+    round grip 2mm finger.right finger.back, finger.right finger.front
+    hole mount 4.5mm in plate.top through at -22mm -20mm, -22mm 20mm, 8mm -20mm, 8mm 20mm // whatever carries it
+    hole servo 2.4mm in plate.bottom depth 7.4mm cone 4.6mm at -8.3mm -10.25mm, -8.3mm 10.25mm, -32.75mm -10.25mm, -32.75mm 10.25mm
+    thin servo 1.8mm
+    cut cylinder threads 2.5mm x 7mm at -86mm -18mm 6mm, -86mm 18mm 6mm, -44mm -18mm 6mm, -44mm 18mm 6mm
+    hold plate.bottom
+    load grip 15N along back y on finger.back
+}
+
+solid Finger {
+    brief "finger that turns"
+    material "PETG"
+    color "#e8a33d"
+    // Drawn as it lies on the bed of the printer, the disc of the servo above it.
+    cylinder hub 26mm x 8mm
+    box arm from 0mm -9mm 0mm to 78mm 4.5mm 8mm
+    box pad from 25mm -9mm 0mm to 78mm 4.5mm 27.6mm
+    round root 4mm pad.left arm.top
+    hole horn 3.4mm in hub.bottom through ring 4 across 14mm
+    hole eye 6mm in hub.bottom through
+    hold hub.top
+    load grip 15N along back y on pad.back
+}
+
+solid Board {
+    brief "board"
+    bought "board of the gripper" 0g
+    box board 50mm x 44mm x 1.6mm
+    box jack 26mm x 10mm x 12mm at -28mm 0mm 1.6mm
+    box sockets 13mm x 66mm x 9mm at 9mm 0mm 1.6mm
+    box pins 48mm x 26mm x 4mm at 0mm 0mm -4mm
+    box more-pins 30mm x 44mm x 4mm at 0mm 0mm -4mm
+    hole screws 3.2mm in board.top through at -21mm -18mm, 21mm -18mm, -21mm 18mm, 21mm 18mm
+}
+
+assembly Still {
+    put Palm
+    put Sts3215Last as servo at 0mm 0mm 33mm turn z 180deg
+    screws under-servo "M2" 12mm tapping in Palm.servo
+    put Board at -65mm 0mm 13mm
+    screws on-board "M3" 8mm tapping in Board.screws
+    do "Plug the servo into the socket SERVO." at servo
+}
+
+assembly Turning {
+    put Finger at 0mm 0mm 17.6mm turn x 180deg
+}
+
+assembly Whole {
+    put Still
+    // The disc stands in the middle of its turn as the servo comes from the factory: the finger goes on closed.
+    put Turning as finger at 0mm 0mm 33mm
+    screws horn "M3" 10mm in finger.Finger.horn
+}
+
+machine Gripper {
+    brief "Holds things of up to 60 mm between two fingers"
+    body Whole
+
+    link palm { body Still; mass from body }
+    link finger { body Turning; mass from body }
+
+    joint jaw from palm to finger {
+        hinge z
+        at 0mm 0mm 33mm
+        range 0deg..80deg
+        torque 3Nm
+        speed 4.9rad/s
+        drive board/servo.OUT stiffness 100Nm/rad backlash 0.5deg // the two fingers bend by 0.8 mm at 15 N, says `check`; the servo is taken as stiff. Its play: at most, docs.waveshare.com/ST3215_Servo
+        safe coast
+    }
+
+    board: GripperBoard { on palm at -65mm 0mm 13mm; stand-in Board; mass 20g; without wires } // mass: an estimate
+    commands board/term "go {jaw}\n"
+
+    limits { mass 500g; ambient 5C..40C }
+}
+
+// A cube of 20 mm that gives way by 1 mm at 20 N. The servo stalls at 30 kg cm, 2.94 Nm, at 12 V (docs.waveshare.com/ST3215_Servo). The board
+// allows it 20 % of that, and the cube lies 52 mm from the shaft: 0.2 x 2.94 Nm / 0.052 m = 11.3 N.
+scenario holds_a_cube for 3s {
+    pose jaw 60deg
+    pinch jaw 20mm before 0deg at 52mm -4.5mm 2mm stiffness 20N/mm
+    at 200ms send board/term "grip\n"
+    expect board/term "holds at 2" by 2800ms
+    expect pinch jaw 10.2N..12.4N from 2800ms
+}
+
+// The button closes it, finds nothing, and opens it again.
+scenario by_the_button for 5s {
+    pose jaw 40deg
+    at 300ms press board/key for 100ms
+    at 3s press board/key for 100ms
+    expect angle jaw 39deg..41deg to 300ms // nothing moves before somebody asks
+    expect board/term "holds nothing" by 3s
+    expect angle jaw 59deg..61deg from 4700ms
+    expect board/term "at 60" by 5s
+    expect board/term never "error"
+}
+
+scenario goes_where_it_is_told for 3s {
+    pose jaw 10deg
+    at 200ms go jaw 75deg
+    expect angle jaw 74deg..76deg by 2500ms
+    expect board/term "at 75" by 3s
+}
+
+// Somebody holds the finger while it is to open. The program lets the servo take half of 12 V over the 4.16 ohm of its winding, 1.44 A,
+// and out of the supply half of that: 0.72 A.
+scenario held_by_hand for 2200ms {
+    pose jaw 20deg
+    at 200ms go jaw 60deg
+    at 500ms block jaw
+    expect board/term "error: something is in the way at" by 2s
+    expect current board/servo 0.65A..0.8A from 1800ms
+}
