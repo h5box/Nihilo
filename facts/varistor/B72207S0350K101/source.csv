@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,TDK,,,,,1
+title,"SIOV metal oxide varistors - Leaded varistors, StandarD series",,,,,1
+document,B722*,,,,,1
+revision,-,,,,,-
+date,March 2018,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/08ce19f6880280c2a7b33c4a2f720d70.pdf?productCode=C125499,,,,,-
+sha256,9b63ddc503aa1724762791c815f1fc27c74a49e2e414beedf3580f8cdd921ae9,,,,,-
+pages,47,,,,,-
+number,B72207S0350K101,S07-3.9,-40C..105C,-,-,5
+number,B72207S0250K101,S07-3.7,-40C..105C,-,standoff=31V clamp=77V,3

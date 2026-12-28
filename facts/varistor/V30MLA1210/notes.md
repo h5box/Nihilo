@@ -1,0 +1,9 @@
+- Source PDF from LCSC (authorized distributor; littelfuse.com blocks automated clients). Footer reads `Revised: BO.12/10/20` (letters B and O, not zero); no document number is printed.
+- Page 2 table lists `V30MLA1210N` without packing suffix; `H` (7 in reel, 2000 pcs for 1210) comes from page 8 Part Numbering System & Packaging table (also available as T=8000, A=2000 bulk).
+- Other 1210 parts printed in pages 2–3 are listed without packing letters; `L` suffix (`V30MLA1210LN`, `V48MLA1210LN`) denotes low-capacitance/energy versions (p.3 note 1). `V120MLA1210` has special reel qty (H=1000, T=4000, p.8 note 1).
+- Page 2 clamping column header says `VC @ 1A`, but the `V30MLA1210N` cell prints `68.0 at 2.5`, so `ipp=2.5A` is used.
+- Page 3 note 2 states typical leakage at 25 C is `<25uA`, max `100uA` at `VM(DC)` (30 V); page 6 repeats "below 100uA, typically 25uA".
+- Page 3 note 3 gives average transient power dissipation for 1210 size as `0.15W`. Footnote 8 rates `V30MLA1210N` ESD to IEC 61000-4-2 level 4 (air 15 kV, contact 8 kV).
+- Page 4 Figure 1 derates linearly from 125 C (100%) to 150 C (0%); its x-axis starts at a broken-axis `-55` tick while page 1 specifies operating TA `-40 to +125 C`.
+- Page 5 Figure 9 (`10V–100V` decade) has only 8 horizontal intervals instead of 9: the `90V` grid line is labeled `100` (stitched to a shorter `100–1000V` decade). Counting down from `100` matches all seven curves' table `VC @ 2.5A` values within ~1–11% (V30MLA1210 curve reads ~64.6 V vs table 68 V; counting up from `10` is off by 20–41%). Values read down from `100`: ~62 V at 1 A, 70 V at 10 A, ~91 V at 100 A; curve ends around 250–280 A before 1 kA.
+- Page 8 pad layout note warns: avoid metal runs between pads; parts are not recommended for Silver (Ag) epoxy paste.

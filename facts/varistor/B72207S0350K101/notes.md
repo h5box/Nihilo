@@ -1,0 +1,8 @@
+- Datasheet is TDK/EPCOS `B722*` Leaded varistors StandarD series, dated March 2018 (no separate revision code printed).
+- `B72207S0350K101` (S07K35) and `B72207S0250K101` (S07K25) differ in body thickness `th_max` (3.9 mm vs 3.7 mm) and lead offset `a` (typical 1.6 mm vs 1.3 mm) on page 15; each is given its own case (`S07-3.9`, `S07-3.7`). Other `B72207*` parts in the same PDF have unique `(th_max, a)` combinations (`B72207S0300K101`: 3.7/1.5 mm; `B72207S0141K101`: 3.7/1.7 mm).
+- Maximum ratings table header specifies `TA = 105 °C` (page 2 confirms no derating up to 105 °C ambient). `In` (8/20 µs, 15 times) is 100 A for both parts.
+- `varistor` min/max values are derived from the printed nominal `Vv (1 mA)` and `±10 %` tolerance (`56 V ±10 %` -> 50.4..61.6 V; `39 V ±10 %` -> 35.1..42.9 V).
+- `vc,max` table (pages 4, 6) does not restate the `8/20 µs` waveform in the header, and matches the V/I protection curve on page 24 at `ic = 2.5 A` (`~110 V` and `~77 V`).
+- On the page 24 V/I curve (`SIOV-S07 ...`), both curves terminate at `250 A` (`1 kA` is outside the plotted line), so `curve` covers `1 A`, `10 A`, and `100 A` only.
+- No leakage current number (`Ileak`), no PCB hole diameter recommendation, and no bulk packing quantity are printed (digit 14 `0` means `Bulk`, straight leads per digit 13 `1`).
+- Dimensional drawing (page 14): `3 max.` coating overhang below seating plane to IEC 60717; weight for 7 mm nominal diameter is 0.4–1.1 g.

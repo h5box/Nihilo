@@ -1,0 +1,9 @@
+- Source PDF is Diodes Incorporated DS18001 Rev. 33 - 2 (Feb 2018), downloaded from static.chipdip.ru (diodes.com blocked; static6.arrow.com hosts Rev. 34 - 2 but reset HTTP/2 stream).
+- `BZX84Cxx-7-F` packing is `reel 3000` (p.1 Ordering Information); `-13-F` is 10,000/reel; `Q` suffix denotes automotive AEC-Q101. Page 2 lists 33 base type numbers (`BZX84C2V4`–`BZX84C51`); the 30 others are added without packing suffix.
+- Pinout per p.1 Device Schematic (top view, SOT23): pad 1 = `A`, pad 2 = `NC`, pad 3 = `K`.
+- Thermal Characteristics (p.2) lists two conditions: Note 6 (FR-4 PCB with recommended pad layout) `PD = 300 mW`, `RθJA = 417 °C/W`; Note 7 (terminals kept at ambient temperature) `PD = 350 mW`, `RθJA = 357 °C/W`. Note 6 is used in `limits.csv`.
+- Only `TJ, TSTG = -65 to +150 °C` is printed (no separate ambient operating range); `source.csv` `ambient` records `-65C..150C`.
+- Zener impedance `ZZT`/`ZZK` is specified at `f = 1 kHz`; `drift` (Temperature Coefficient) is specified at `IZT = 5.0 mA`.
+- Capacitance is given only as curves in Figs. 5–6 (p.3), not in a table, so `values.csv` `capacitance` is `-`.
+- SOT23 `pitch` is recorded as `0.95 mm` per forms.md rule; p.4 drawing actually prints `D = 0.89 / 0.915 / 1.03 mm` and `G = 1.78 / 1.83 / 2.05 mm` (not 1.9 mm).
+- Pad layout (p.4) prints `X1 = 1.35 mm` from the package centerline to the outer edge of the lower pad (so `X1 - X/2 = 0.95 mm` center-to-center is derived, not printed; `land_pitch` left `-`).

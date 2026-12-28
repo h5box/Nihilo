@@ -1,0 +1,5 @@
+pad,name,kind
+1,COM,passive
+2,DUMMY,no-connect
+3,NO,passive
+4,DUMMY,no-connect

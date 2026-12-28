@@ -1,0 +1,7 @@
+- Source is Yangzhou Yangjie Electronic Technology Co., Ltd. `S-C068`, `Rev.2.1,08-Jun-24` (4 pages); `source.csv` `ambient` uses `Tj` range `-55C..150C` since no separate `Ta` operating range is printed.
+- Datasheet prints no pin numbers, only `- AC AC +` left-to-right on the front (marked) view (p3) and schematic (p1). Pin 1 is assigned to `+` (chamfered corner and longer lead): `1=PLUS, 2=AC1, 3=AC2, 4=MINUS`.
+- `IO` (p1, 60 Hz sine wave, R-load) is `3.5 A` without heatsink (`Ta=25°C`, entered in `amps`) and `25.0 A` with heatsink (`Tc=110°C`). `FIG1: Io-Tc Curve` (p2) shows the `without heatsink` line flat at ~3.5 A up to `Tc=110°C`; `amps_temperature` follows the table (`25 C`, `ambient`).
+- `IFSM` (p1, `Tj=25°C`, 1 cycle) is `400 A` for `8.3 ms` half-sine wave (entered in `peak-amps`) and `800 A` for `1 ms` square wave. `I²t` (1–8.3 ms, `Tj=25°C`, per diode) is `664 A²s`.
+- Thermal resistance (p2): `RθJ-A = 25.0 °C/W` without heatsink, `RθJ-C = 1.4 °C/W` with `75 x 45 x 5.5 mm` aluminum plate heatsink.
+- Package `KBU` (p3): lead offset from back face `F = 4.6–5.0 mm`; thru mounting slot `3.8 × 5.7 mm` centered `8.2 mm` from top; `+` lead is visibly longer than the other three (`B = 20.0 mm min` is shown on the shorter leads).
+- Mounting torque (p1): max `8 kg·cm` (recommended `5 kg·cm`). Ordering info (p2): approx. weight `7.2 g`, paper box `400` pcs (`2400` pcs outer carton).

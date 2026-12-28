@@ -1,0 +1,42 @@
+item,value,case,ambient,packing,differs,page
+maker,Diodes Incorporated,,,,,-
+title,BZX84C2V4 - BZX84C51,,,,,1
+document,DS18001,,,,,-
+revision,33 - 2,,,,,1
+date,February 2018,,,,,1
+address,https://static.chipdip.ru/lib2/a/130/DOC064130508.pdf,,,,,-
+sha256,c5b8041106416d9623e1fead2faebb82094a65fd1a166d749e78927e662265df,,,,,-
+pages,5,,,,,-
+number,BZX84C5V1-7-F,SOT-23,-65C..150C,reel 3000,-,2
+number,BZX84C12-7-F,SOT-23,-65C..150C,reel 3000,zener=12V,2
+number,BZX84C15-7-F,SOT-23,-65C..150C,reel 3000,zener=15V,2
+number,BZX84C2V4,SOT-23,-65C..150C,-,zener=2.4V,2
+number,BZX84C2V7,SOT-23,-65C..150C,-,zener=2.7V,2
+number,BZX84C3V0,SOT-23,-65C..150C,-,zener=3.0V,2
+number,BZX84C3V3,SOT-23,-65C..150C,-,zener=3.3V,2
+number,BZX84C3V6,SOT-23,-65C..150C,-,zener=3.6V,2
+number,BZX84C3V9,SOT-23,-65C..150C,-,zener=3.9V,2
+number,BZX84C4V3,SOT-23,-65C..150C,-,zener=4.3V,2
+number,BZX84C4V7,SOT-23,-65C..150C,-,zener=4.7V,2
+number,BZX84C5V6,SOT-23,-65C..150C,-,zener=5.6V,2
+number,BZX84C6V2,SOT-23,-65C..150C,-,zener=6.2V,2
+number,BZX84C6V8,SOT-23,-65C..150C,-,zener=6.8V,2
+number,BZX84C7V5,SOT-23,-65C..150C,-,zener=7.5V,2
+number,BZX84C8V2,SOT-23,-65C..150C,-,zener=8.2V,2
+number,BZX84C9V1,SOT-23,-65C..150C,-,zener=9.1V,2
+number,BZX84C10,SOT-23,-65C..150C,-,zener=10V,2
+number,BZX84C11,SOT-23,-65C..150C,-,zener=11V,2
+number,BZX84C13,SOT-23,-65C..150C,-,zener=13V,2
+number,BZX84C16,SOT-23,-65C..150C,-,zener=16V,2
+number,BZX84C18,SOT-23,-65C..150C,-,zener=18V,2
+number,BZX84C20,SOT-23,-65C..150C,-,zener=20V,2
+number,BZX84C22,SOT-23,-65C..150C,-,zener=22V,2
+number,BZX84C24,SOT-23,-65C..150C,-,zener=24V,2
+number,BZX84C27,SOT-23,-65C..150C,-,zener=27V,2
+number,BZX84C30,SOT-23,-65C..150C,-,zener=30V,2
+number,BZX84C33,SOT-23,-65C..150C,-,zener=33V,2
+number,BZX84C36,SOT-23,-65C..150C,-,zener=36V,2
+number,BZX84C39,SOT-23,-65C..150C,-,zener=39V,2
+number,BZX84C43,SOT-23,-65C..150C,-,zener=43V,2
+number,BZX84C47,SOT-23,-65C..150C,-,zener=47V,2
+number,BZX84C51,SOT-23,-65C..150C,-,zener=51V,2

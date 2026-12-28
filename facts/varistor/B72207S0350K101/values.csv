@@ -1,0 +1,18 @@
+part,item,least,typical,most,unit,condition,page
+B72207S0350K101,standoff_ac,-,-,35,V,-,5
+B72207S0250K101,standoff_ac,-,-,25,V,-,3
+B72207S0350K101,varistor,50.4,56,61.6,V,it=1mA; ±10%,6
+B72207S0250K101,varistor,35.1,39,42.9,V,it=1mA; ±10%,4
+B72207S0350K101,clamp,-,-,110,V,ipp=2.5A,6
+B72207S0250K101,clamp,-,-,77,V,ipp=2.5A,4
+B72207S0350K101,energy,-,-,2.5,J,pulse=2ms,5
+B72207S0250K101,energy,-,-,1.6,J,pulse=2ms,3
+B72207S0350K101,capacitance,-,1050,-,pF,f=1kHz,6
+B72207S0250K101,capacitance,-,1400,-,pF,f=1kHz,4
+all,reverse,-,-,-,A,vr=-,-
+B72207S0350K101,curve,-,-,102,V,i=1A,24
+B72207S0350K101,curve,-,-,133,V,i=10A,24
+B72207S0350K101,curve,-,-,198,V,i=100A,24
+B72207S0250K101,curve,-,-,71,V,i=1A,24
+B72207S0250K101,curve,-,-,89,V,i=10A,24
+B72207S0250K101,curve,-,-,133,V,i=100A,24
