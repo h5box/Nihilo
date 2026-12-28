@@ -1,6 +1,6 @@
 one-knob: judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blocks/knob fab
-40/219 attacks, about 27 min left, last esd -8kV on plug.P1 while the bus is busy
-43/219 attacks, about 27 min left, last miswire heat.P1 to PLUG (24V) for 1s
-49/219 attacks, about 25 min left, last miswire heat.P1 to V5 (5V) without supply
-53/219 attacks, about 24 min left, last miswire heat.P1 to V3V3 (3.3V) for good
-57/219 attacks, about 24 min left, last miswire out.P1 to V5 (5V) for 1s
+123/219 attacks, about 12 min left, last power-loss supply 1.031ms after power-up for 500ms
+128/219 attacks, about 12 min left, last power-loss supply 7.521ms after power-up for 20ms
+134/219 attacks, about 11 min left, last power-loss supply 206.3ms after power-up for 20ms
+137/219 attacks, about 11 min left, last temperature start and work at 0C
+140/219 attacks, about 10 min left, last temperature start and work at 50C
