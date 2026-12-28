@@ -66,6 +66,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
             }
         }
     }
+    last_in_the_oven(f, out);
     if let Some(max) = limits.cost_usd {
         let pieces = limits.judged_pieces();
         let bom = f.d.bom(pieces);
@@ -93,5 +94,30 @@ pub fn check(f: &Facts, out: &mut Diags) {
             format!("list its C files in nihilo.toml: `[firmware.{}]` with `sources = [..]`", f.path(id))
         };
         out.push(f.about(Diag::warning("C050", format!("{} has no firmware", f.path(id))), id).help(help));
+    }
+}
+
+/// Only one side of a board can be the last to go through the oven.
+fn last_in_the_oven(f: &Facts, out: &mut Diags) {
+    let on = |face: Face, which: &[Handling]| {
+        let wants = |id: &PartId| f.d.parts[*id].source.handling.iter().any(|h| which.contains(h));
+        f.d.delivered_parts().map(|(id, _)| id).filter(|id| f.d.fitted_by_factory(*id) && f.d.face_of(*id) == face).find(wants)
+    };
+    let both = |which: &[Handling]| Some((on(Face::Top, which)?, on(Face::Bottom, which)?));
+    if let Some((above, below)) = both(&[Handling::Once]) {
+        let text = format!("{} and {} bear the oven once and are on different sides of the board", f.path(above), f.path(below));
+        let help = format!(
+            "one of the sides goes through it twice: place both on the same side, `place {} bottom` or none of them",
+            f.path(above)
+        );
+        out.push(f.about(Diag::error("C046", text), below).help(help));
+    } else if let Some((above, below)) = both(&[Handling::Once, Handling::Last]) {
+        let text = format!(
+            "{} and {} both belong into the last pass through the oven, on different sides of the board",
+            f.path(above),
+            f.path(below)
+        );
+        let help = "place both on the same side; else the one on the side that comes first takes up what the second pass gives off";
+        out.push(f.about(Diag::warning("C046", text), below).help(help));
     }
 }
