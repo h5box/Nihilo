@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Omron,,,,,7
+title,G5RL PCB Power Relay,,,,,1
+document,K132-E1-10,,,,,7
+revision,10,,,,,7
+date,1216(0307)(O),,,,,7
+address,https://docs.rs-online.com/4ce2/A700000008799434.pdf,,,,,-
+sha256,27f89100ce31179247bfdf60fba4d9023c4801e76c6a711461b91cce88293ac5,,,,,-
+pages,7,,,,,-
+number,G5RL-1A-E-HR_DC12,G5RL-1A-E,-40C..85C,tray 100,-,1
+number,G5RL-1A-E-HR-DC5,G5RL-1A-E,-40C..85C,tray 100,coil_voltage=5V,1

@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,Alps Alpine,,,,,-
+title,Encoder 11mm Size Metal Shaft Type - EC11 Series,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://docs.rs-online.com/abd7/0900766b80f4c221.pdf,,,,,-
+sha256,f1c5927e0773d76c6506418c71f2166c9cef6121fa5509d89ad3cbe671da0f27,,,,,-
+pages,9,,,,,-
+number,EC11E15244B2,EC11E-SW,-40C..85C,tray 2400,-,1
+number,EC11E1834403,EC11E-SW,-40C..85C,tray 2400,pulses=18 detents=0,1
+number,EC11E09244BS,EC11E-SW,-40C..85C,tray 2400,pulses=9 detents=18 travel=0.5mm,1
+number,EC11E15244G1,EC11E-SW,-40C..85C,tray 2400,travel=0.5mm,1
+number,EC11E153440D,EC11E-SW,-40C..85C,tray 2400,detents=0 travel=0.5mm,1
+number,EC11E18244AU,EC11E-SW,-40C..85C,tray 2400,pulses=18 detents=36 travel=0.5mm,1
+number,EC11E183440C,EC11E-SW,-40C..85C,tray 2400,pulses=18 detents=0 travel=0.5mm,1
+number,EC11E09244AQ,EC11E-SW,-40C..85C,tray 2400,pulses=9 detents=18,1
+number,EC11E1534408,EC11E-SW,-40C..85C,tray 2400,detents=0,1
+number,EC11E18244A5,EC11E-SW,-40C..85C,tray 2400,pulses=18 detents=36,1

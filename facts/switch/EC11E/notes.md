@@ -1,0 +1,9 @@
+- ALPS (now Alps Alpine) EC11 catalog excerpt hosted by RS Online (`rs_ec11.pdf`, catalog pp. 204-209, 197-198, 217; PDF metadata CreationDate 2009-11-30, ModDate 2011-04-12; no document number/revision/date printed on pages).
+- Current 2025 Alps Alpine catalog `product-catalog-ec-01.en.pdf` (Update:2510) still lists `EC11E15244B2` with identical specs and PCB tolerances (`12.5+-0.05`, `1.5+0.1/0`, `2.6+0.1/0`, `5-phi1+0.1/0`, general `+-0.1`), plus encoder min current 1 mA, but no longer lists `EC11E1834403`.
+- `source.csv` includes all 10 `EC11E*` parts using Drawing No. 5 (vertical, 20 mm flat shaft, with push-on switch). Torque is `10+-7 mN*m` with detent (`EC11E15244B2`) and `7+3/-4 mN*m` without detent (`EC11E1834403`).
+- `limits.csv` lists the encoder rating `10mA 5V DC`; the integrated SPST push-on switch (`D-E`) is rated `0.1A 5V DC` (`500uA 5V DC min.`), `20,000 times min.` life, `100mohm max.` initial / `200mohm max.` after life (p. 7).
+- `momentary=yes` reflects the push-on switch (`D-E`); the rotary encoder itself has continuous rotation without end stops (`positions=-`). `poles=-` because the encoder is two-phase A/B to C and the push-on switch is SPST.
+- `bounce` is `2 ms max.` (chattering `3 ms max.`, `R=5kohm`, `360 deg/s`, p. 9). `EC11E1834403` prints `Without` detents (`detents=0`).
+- `case.csv`: body alone is `11.7 x 12 x 4.5 mm`; `height=24.5 mm` is total height from PCB seating plane to shaft tip (`4.5 + 20 mm`). `pitch=-` because only the outer `A-B` / `D-E` span `5 mm` is printed (implying `2.5 mm` for `A-C-B`).
+- `lands.csv` is from Drawing No. 5 ("Viewed from mounting side", component side, no mirroring needed). Outer-to-outer span across the two `1.5x2.6` mounting tab slots is `12.5 mm`, giving slot centers at `x=+-5.5 mm`.
+- `packing=tray 2400` matches p. 1 MOQ and p. 2 export tray packing (`1 case / Japan: 1,200 pcs`).

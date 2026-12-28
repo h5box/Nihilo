@@ -1,0 +1,16 @@
+item,least,typical,most,unit,condition,page
+kind,-,encoder,-,-,-,1
+poles,-,2,-,x,-,1
+positions,-,-,-,x,-,-
+momentary,-,no,-,-,-,-
+joined,-,-,-,-,-,-
+closes,-,A-C/B-C/S-C,-,-,-,3
+force,3,-,6,N,-; Part Slide,2
+travel,-,-,-,mm,-,-
+bounce,-,-,-,s,-,-
+contact_ohms,-,-,1,ohm,-,2
+open_ohms,10,-,-,Mohm,-,2
+load_least,-,-,-,A,v=-,-
+cycles,-,50000,-,x,-; Part Slide and Part Rotary encoder,2
+pulses,-,-,-,x,-,-
+detents,-,15,-,x,-,2

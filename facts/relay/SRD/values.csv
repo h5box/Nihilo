@@ -1,0 +1,19 @@
+item,least,typical,most,unit,condition,page
+case_x,-,6,-,mm,-,3
+case_y,-,-6,-,mm,-,3
+contact_form,-,1c,-,-,-,1
+latching,-,no,-,-,-,2
+coil_voltage,-,5,-,V,-,2
+coil_ohms,-,69.4,-,ohm,-; ±10% at 23C,2
+coil_power,-,0.36,-,W,-,2
+pull_in,-,-,75,%,-,2
+drop_out,10,-,-,%,-,2
+coil_most,-,-,130,%,-,2
+contact_ohms,-,-,100,mohm,-; 1A 6VDC,1
+switch_dc,-,10,-,A,v=28V,1
+switch_ac,-,10,-,A,v=250V,1
+operate_time,-,-,10,ms,-; at nominal voltage,2
+release_time,-,-,5,ms,-; without diode at nominal voltage,2
+load_least,-,-,-,-,v=-,-
+cycles_loaded,-,100000,-,x,-; 360 ops/h table prints 1x10^5 / 1x10^4 ops,1
+cycles_free,-,10000000,-,x,-; 18000 ops/h,1
