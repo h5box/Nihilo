@@ -39,6 +39,7 @@ int main(void) {
                 .line = 1e-3,
                 .per_out = 50,
                 .dropout_volts = 1,
+                .per_waking = 4,
                 .per_drop = 2,
                 .limit = 12,
                 .shorted = 12};

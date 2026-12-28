@@ -147,7 +147,8 @@ typedef struct nh_ldo {
     double dropout_volts;
     double limit, shorted, per_volts; /* per_volts is 0 without foldback */
     double iq;
-    double ramp; /* 0..1, set for every step */
+    double per_waking; /* 1 / V from half of NH_IQ_VOLTS to where it can give all */
+    double ramp;       /* 0..1, set for every step */
 } nh_ldo;
 typedef struct nh_store {
     double farads, per_half, esr; /* per_half is 0 for a constant capacitance */
@@ -305,7 +306,7 @@ static inline int nh_regulator_zone(const nh_ldo *l, double vin, double vout) {
     }
     /* Whatever its enable pin says: no chip that lives on its input conducts with so little, see nh_fade(). One that
      * draws nothing there has a supply of its own. */
-    double faint = l->limit * (2 * vin / NH_IQ_VOLTS - 1);
+    double faint = l->limit * (vin - NH_IQ_VOLTS / 2) * l->per_waking;
     if (l->iq > 0 && faint < i) {
         i = faint;
         zone = NH_REG_FAINT;
@@ -355,7 +356,7 @@ static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_
     case NH_REG_SHORTED:
         return (nh_plane){0, 0, l->shorted};
     case NH_REG_FAINT:
-        return (nh_plane){2 * l->limit / NH_IQ_VOLTS, 0, -l->limit};
+        return (nh_plane){l->limit * l->per_waking, 0, -l->limit * l->per_waking * NH_IQ_VOLTS / 2};
     default:
         return (nh_plane){0, 0, 0};
     }
