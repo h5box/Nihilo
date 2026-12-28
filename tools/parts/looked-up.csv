@@ -564,3 +564,6 @@ level-shifter/PCA9306,values,item=input_capacitance,typical=10.5pF most=12.5pF,6
 optocoupler/4N35M,values,item=transfer,least=100%,4,once
 optocoupler/4N35M,values,+ item=saturation condition=if=20mA|ic=5mA,typical=0.15V,5,once
 supervisor/STWD100,values,+ item=valid_from,least=1.9V typical=2.2V most=2.7V,13,once
+analog-switch/CD4053B,values,+ item=common,typical=AX_OR_AY_OUT_IN/BX_OR_BY_OUT_IN/CX_OR_CY_OUT_IN,17,once
+analog-switch/CD4053B,values,+ item=chooses,typical=AX_IN_OUT|BX_IN_OUT|CX_IN_OUT/AY_IN_OUT|BY_IN_OUT|CY_IN_OUT,17,once
+analog-switch/CD4053B,values,+ item=enable_active,typical=low,17,once

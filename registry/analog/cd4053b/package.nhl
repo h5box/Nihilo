@@ -1,0 +1,69 @@
+package "1.0.0"
+brief "3 times 1 of 2, 125 ohm, 3 V to 20 V, SOIC-16"
+
+use model/analog-switch
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCHS047O, revision O, MAY
+// 2026.
+part Cd4053b {
+    class logic
+    brief "CD4053BM96, 3 times 1 of 2, 125 ohm, 3 V to 20 V, SOIC-16"
+    pin 1 BY_IN_OUT analog capacitance 5pF leakage 1uA
+    pin 2 BX_IN_OUT analog capacitance 5pF leakage 1uA
+    pin 3 CY_IN_OUT analog capacitance 5pF leakage 1uA
+    pin 4 CX_OR_CY_OUT_IN analog capacitance 5pF leakage 1uA
+    pin 5 CX_IN_OUT analog capacitance 5pF leakage 1uA
+    pin 6 INH input supply VCC vih 0.75 -249mV vil 800mV absolute -0.5V.. over-supply 0.5V leakage 1uA required
+    pin 7 GND ground
+    pin 8 VSS ground
+    pin 9 C input supply VCC vih 0.75 -249mV vil 800mV absolute -0.5V.. over-supply 0.5V leakage 1uA required
+    pin 10 B input supply VCC vih 0.75 -249mV vil 800mV absolute -0.5V.. over-supply 0.5V leakage 1uA required
+    pin 11 A input supply VCC vih 0.75 -249mV vil 800mV absolute -0.5V.. over-supply 0.5V leakage 1uA required
+    pin 12 AX_IN_OUT analog capacitance 5pF leakage 1uA
+    pin 13 AY_IN_OUT analog capacitance 5pF leakage 1uA
+    pin 14 AX_OR_AY_OUT_IN analog capacitance 5pF leakage 1uA
+    pin 15 BX_OR_BY_OUT_IN analog capacitance 5pF leakage 1uA
+    pin 16 VCC power-in draws 3mA operating 3V..20V absolute -0.5V..20V
+    param volts_1 voltage 5V
+    param ron_1 resistance 470ohm
+    param volts_2 voltage 10V
+    param ron_2 resistance 180ohm
+    param volts_3 voltage 15V
+    param ron_3 resistance 125ohm
+    param on time 240ns
+    param off time 160ns
+    param quiet current 3mA
+    param enable number 0
+    need decoupling VCC 100nF within 5mm
+    assumes "What it chooses at address 0, 1 and so on, AX_OR_AY_OUT_IN: AX_IN_OUT, AY_IN_OUT; BX_OR_BY_OUT_IN: BX_IN_OUT, BY_IN_OUT; CX_OR_CY_OUT_IN: CX_IN_OUT, CY_IN_OUT."
+    assumes "Its resistance is the typical one of the document over the whole range of the signal; between the supplies of the table it goes with 1 / V. Left out: that it goes with the signal, and the charge that it injects."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
+    assumes "Its lower supply is at ground here, where the document allows it to be below."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: common (page 17), chooses (page 17), enable active (page 17)."
+    model {
+        switch x0 AX_IN_OUT AX_OR_AY_OUT_IN ron 180ohm roff 1Gohm
+        switch x1 AY_IN_OUT AX_OR_AY_OUT_IN ron 180ohm roff 1Gohm
+        switch y0 BX_IN_OUT BX_OR_BY_OUT_IN ron 180ohm roff 1Gohm
+        switch y1 BY_IN_OUT BX_OR_BY_OUT_IN ron 180ohm roff 1Gohm
+        switch z0 CX_IN_OUT CX_OR_CY_OUT_IN ron 180ohm roff 1Gohm
+        switch z1 CY_IN_OUT CX_OR_CY_OUT_IN ron 180ohm roff 1Gohm
+    }
+    behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on 2.85V off 2.7V }
+    rating { watts 1.7W; theta-ja 73C/W; junction ..150C; ambient -55C..125C; esd-hbm 3000V }
+    source {
+        maker "Texas Instruments"; mpn "CD4053BM96"; lcsc "C6742"
+        cpl 270deg guessed
+        price 0.3843USD; price 0.3028USD from 50; price 0.2679USD from 150
+        price 0.2243USD from 500; price 0.1969USD from 2500; price 0.1853USD from 5000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/cd4053b.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOIC-16" {
+        dual 16 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1.27mm x 0.31mm..0.51mm
+        pin1 -4mm 4.445mm
+    }
+    body 3.9mm x 9.9mm x 1.75mm color "#202020"
+}

@@ -663,6 +663,13 @@ class Tables(unittest.TestCase):
             self.assertIn(line, text)
         # Normally closed and normally open are names that say it, others are not.
         self.assertIn("switch y0 NC2 COM2 ron", written(os.path.join(EXAMPLES, "analog-switch/PAIR2"))["package.nhl"])
+        # Three with an address each: the bench has every one of them at both of its pins.
+        text = written(os.path.join(EXAMPLES, "analog-switch/TRIO2"))
+        for line in ("switch x1 X1 X ron", "switch y0 Y0 Y ron", "switch z1 Z1 Z ron", "pin 6 INH input", "param enable number 0"):
+            self.assertIn(line, text["package.nhl"])
+        self.assertIn("    at 4ms set cC_11.volts 2.14V\n", text["test/main.nhl"])
+        with Changed("analog-switch/TRIO2", "pins.csv", "all,9,C,input", "all,9,S,input") as home, self.assertRaises(Missing):
+            written(home)
         with Changed("analog-switch/WAY4", "values.csv", "S1/S2/S3/S4", "S4/S3/S2/S1") as home:
             self.assertIn("switch x0 S4 D ron", written(home)["package.nhl"])
         # A lower supply beside a ground keeps its name, and nothing is above the supply of the bench before that has come up.
