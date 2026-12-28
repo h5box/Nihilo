@@ -1,0 +1,7 @@
+- Only TPS3839 DBZ (SOT-23-3) orderable numbers are listed in source.csv; DQN (X2SON-4) parts (all TPS3831 and DQN TPS3839 variants) are in another package and omitted. `.B` and `G4` plating/suffix variants are omitted.
+- TPS3839 has no MR pin (TPS3831 only), so MR ratings, VIL/VIH, and the 20 kΩ pull-up are excluded. On page 7, the table misprints VIL (0.3 VDD) in the MIN column and VIH (0.7 VDD) in the MAX column.
+- output_high (VOH) is left `-` because page 7 gives it only as a formula (`VDD - 0.4` V min at all three test conditions: 0.9–1.2 V / −50 µA, 1.2–3.3 V / −0.5 mA, 3.3–6.5 V / −2 mA).
+- limits.csv `max` for nRESET uses Recommended Operating Conditions (8 mA); Absolute Maximum Ratings allows −10 mA to 10 mA.
+- No separate junction temperature limit or power dissipation rating is printed. Page 6 footnote (2) notes that junction temperature is assumed equal to ambient (−40 °C to 85 °C) due to low dissipated power; storage is −65 °C to 150 °C.
+- `glitch` records t_PD_VDD (20 µs typ propagation delay on VDD falling, page 8). Figure 13 (page 12) gives a transient-rejection pulse-duration curve vs. VDD drop below VIT−.
+- The addendum (10-Nov-2025) and DBZ0003A drawing (4214838/F, 08/2024) are bundled inside the same 35-page PDF whose datasheet header is SBVS193D (JULY 2015).

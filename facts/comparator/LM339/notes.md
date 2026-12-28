@@ -1,0 +1,10 @@
+- Official TI datasheet `SLCS006Z` (Rev. Z, May 2025, 52 pp; Package Option Addendum dated 5-Dec-2026). All electrical values follow the non-B, non-V `LM339` tables (Sec 6.2, 6.5, 6.10, 6.14).
+- `source.csv` lists only `SOIC (D) | 14` orderable parts from p.27–30, excluding plating/lead-finish variants (`.A`, `E4`, `G4`, `G3`). `LM339DR` (reel 2500, 0..70 °C) is first. Note `LM139/239/2901` and `B`/`V` versions also differ in supply voltage max (30/32/36 V), temp range, and bias/supply current.
+- Pin table quirk (p.4 Table 5-1): `NAME` column matches Figure 5-1 (`1=OUT1, 2=OUT2, 4=IN2-, 5=IN2+, 6=IN1-, 7=IN1+`), whereas `DESCRIPTION` swaps channels 1 and 2 (footnote 1 notes manufacturers transpose channel 1 & 2 names).
+- `limits.csv` `max` for `OUT1–OUT4` is `4mA` (test current of guaranteed `VOL` in Table 6.10 p.10); note Table 6.10 also prints `IOL` min `6 mA` (typ `16 mA`) at `VOL=1.5 V`, and Abs Max `IO` is `20 mA` (p.5).
+- `limits.csv` `junction`: Sec 6.5 p.6 prints `LM339x` min as `-0` (entered as `0C`), max `70C`. `VCC` and `OUT*` Abs Max rows (Sec 6.2) print only MAX `36 V`, no MIN.
+- `bias_current` in Table 6.10 is printed `-25` typ / `-250` max nA (sinking/sourcing sign convention); written without signs per Rule 9 (`25`/`250 nA`).
+- `common_high`: Table 6.10 prints `VCC - 1.5` at 25 °C and `VCC - 2` over full range (0..70 °C); `most=-2` per Rule 6c. `output_low` (`VOL` @ `4 mA`): typ `150 mV` (25 °C, max `400 mV`), most `700 mV` (0..70 °C).
+- `delay_falling` / `delay_rising`: Table 6.14 p.12 prints a single `Response time` (`1.3 µs` typ for 100 mV step with 5 mV overdrive; `0.3 µs` typ for TTL step), copied into both `delay_falling` and `delay_rising`.
+- `theta_jc_bottom` is `-` (p.6 Sec 6.6 has `-` for `D (SOIC) 14 PINS`; only `RTE (QFN)` has `26.4 °C/W`).
+- Minor TI typos noticed: p.6 Sec 6.3 labels CDM row `Human-body model (CDM)` instead of `Charged-device model (CDM)`; p.6 footnote (1) spells `Semicondctor`; p.19 Overview says `dual comparators` instead of `quad comparators`.

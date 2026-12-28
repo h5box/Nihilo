@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV1805 40V, Rail-to-Rail Input, Push-Pull Output, High Voltage Comparator with Shutdown",,,,,1
+document,SNOSD50A,,,,,1
+revision,A,,,,,1
+date,DECEMBER 2018–REVISED JANUARY 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv1805.pdf,,,,,-
+sha256,d401c6da68a1556e880815963e52f17323f3e201d15b40deb1e8272d2fc770cd,,,,,-
+pages,37,,,,,-
+number,TLV1805DBVR,SOT-23-6,-40C..125C,reel 3000,-,30

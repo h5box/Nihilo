@@ -1,0 +1,25 @@
+item,least,typical,most,unit,condition,page
+comparators,-,2,-,x,-,1
+output,-,open-drain,-,-,-,3
+offset,-2.5,0.37,2.5,mV,-; VS=5..36V,6
+offset_hot,-4,-,4,mV,-; VS=5..36V TA=-40..85C,6
+hysteresis,-,-,-,-,-,-
+bias_current,-,3.5,25,nA,-,6
+common_low,0,-,-,V,-; VS=3..36V from V-,6
+common_high,-,-,-2.0,V,-; VS=3..36V TA=-40..85C from V+,6
+delay_falling,-,300,-,ns,overdrive=ttl; VS=5V RL=5.1k CL=15pF,7
+delay_falling,-,1000,-,ns,overdrive=5mV; VS=5V step=100mV RL=5.1k CL=15pF,7
+delay_rising,-,300,-,ns,overdrive=ttl; VS=5V RL=5.1k CL=15pF,7
+delay_rising,-,1000,-,ns,overdrive=5mV; VS=5V step=100mV RL=5.1k CL=15pF,7
+output_low,-,110,550,mV,isink=4mA; typ 25C max -40..85C,6
+output_high,-,-,-,-,isource=-,-
+supply_current,-,400,800,uA,-; typ VS=5V 25C max VS=36V -40..85C,6
+supply_current_of,-,all,-,-,-,6
+reference,-,-,-,-,-,-
+theta_jb,-,91.8,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-
