@@ -1,2 +1,3 @@
 5 cortex-f103-native test 4d099b91df8570acadc348a67b6837cae51594cd -p nihilo-native
-5 cortex-f103-dev test 4d099b91df8570acadc348a67b6837cae51594cd -p nihilo --test dev --test live --test project
+5 cortex-x1 stop cortex-f103-dev
+5 cortex-f103-dev2 test 7a2903ecc75ac0a342e5c2e085eb2f2cc46509e2 -p nihilo --test dev --test live --test project
