@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+all,direction,-,one,-,-,-,2
+all,lines,-,1,-,x,-,1
+5.0SMDJ24A,breakdown,26.7,-,29.5,V,it=1mA,2
+5.0SMDJ58A,breakdown,64.4,-,71.2,V,it=1mA,2
+5.0SMDJ48A,breakdown,53.3,-,58.9,V,it=1mA,2
+5.0SMDJ24A,clamp,-,-,38.9,V,ipp=129.0A pulse=10/1000us,2
+5.0SMDJ58A,clamp,-,-,93.6,V,ipp=53.5A pulse=10/1000us,2
+5.0SMDJ48A,clamp,-,-,77.4,V,ipp=64.7A pulse=10/1000us,2
+all,pulse_power,-,-,5000,W,pulse=10/1000us,1
+5.0SMDJ24A,reverse,-,-,5,uA,vr=24.0V,2
+5.0SMDJ58A,reverse,-,-,5,uA,vr=58.0V,2
+5.0SMDJ48A,reverse,-,-,5,uA,vr=48.0V,2
+all,capacitance,-,-,-,-,-,-
+5.0SMDJ24A,capacitance_curve,-,2000,-,pF,vr=24.0V; Fig. 5 read at VBR=28.1V,4
+5.0SMDJ58A,capacitance_curve,-,610,-,pF,vr=58.0V; Fig. 5 read at VBR=67.8V,4
+5.0SMDJ48A,capacitance_curve,-,790,-,pF,vr=48.0V; Fig. 5 read at VBR=56.1V,4
+all,forward,-,-,5.0,V,if=100A,1
+all,dynamic_ohms,-,-,-,-,-,-

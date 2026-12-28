@@ -1,0 +1,8 @@
+- Addendum (p. 37, 19-Nov-2026) also lists `TPD1E05U06DPYR.B`, `TPD1E05U06DPYTG4`, and `TPD1E05U06DPYTG4.B` (omitted as `.B`/`G4` variants) plus DYA, DQA, and RVZ package variants. Note `TPD1E05U06DPYTG4` is 250 / SMALL T&R (`DPY` without `G4` is only `DPYR`).
+- Table 4-1 (p. 3) names pin 1 `I/O` and pin 2 `GND`; Figure 6-1 (p. 11) shows unidirectional polarity (`I/O` to cathode, `GND` to anode), mapped to `K` and `A` per `forms.md`.
+- Absolute Maximum Ratings (p. 6) also lists EFT `80 A` (`5/50 ns`, Note on p. 12: validated on TPD4E05U06 only), `Tstg = -65 to 155 C`, and CDM `±1500 V` (DPY). No steady `watts` or `junction` temperature is given.
+- `ILEAK` (p. 7) is specified at `VIO = 2.5 V` (`0.01 nA` typ, `10 nA` max), not at `VRWM = 5.5 V`. `CL` (`0.42 pF` typ) is also at `VIO = 2.5 V`, `f = 1 MHz`, `25 C` (note 3, p. 8).
+- `VClamp` uses TLP (100 ns width, 200 ps rise time, p. 8); CSV holds first-printed `I/O to GND` rows (`10 V @ 1 A`, `14 V @ 5 A`); `GND to I/O` typ values are `3 V @ 1 A` and `7 V @ 5 A`. `RDYN = 0.8 ohm` for DPY both ways (10–20 A TLP).
+- `forward = 0.6 V` is taken from p. 12 prose ("below the lower diodes Vf (–0.6 V)", no `IF`); Figure 5-1 (p. 9) shows conduction near `-0.8 V` to `-0.85 V` at `1 mA`.
+- Package drawing `DPY0002A` (`4224561/C`, 07/2024, pp. 34–35) prints pad-center spacing `0.65 mm` BSC (end-to-end across axis, not row `pitch`); footprint dimensions are in parentheses (`typical`).
+- Datasheet rev `O` (letter O, `SLVSBO7O`, August 2024); note p. 1 Features bullet mentions SOD-523 (`DYA`), not `DPY`.
