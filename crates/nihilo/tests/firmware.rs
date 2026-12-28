@@ -37,7 +37,7 @@ fn the_programs_for_a_real_chip_become_images() {
         assert_eq!(made.len(), 1, "{v:#}");
         let file = Path::new(made[0]["file"].as_str().unwrap());
         let image = std::fs::read(file).unwrap();
-        let (arm, loaded) = (name == "stm32g4", name.starts_with("rp2040"));
+        let (arm, loaded, by_cable) = (name == "stm32g4", name.starts_with("rp2040"), name == "stm32f103-live");
         if loaded {
             // Blocks of UF2 (its specification), all for the RAM of the RP2040, which its ROM takes as a program to
             // start there: datasheet 2.8.4.2. One for the flash would write over what the board had.
@@ -50,6 +50,12 @@ fn the_programs_for_a_real_chip_become_images() {
                 assert_eq!([at(3), at(4), at(5), at(6), at(7)], [0x2000_0000 + 256 * n, 256, n, blocks, 0xe48b_ff56]);
                 assert!(at(2) & 0x2000 != 0 && at(3) < 0x2004_2000);
             }
+        } else if by_cable {
+            // What the boot loader of the chip puts behind its own 512 bytes of the RAM and starts there: AN2606 table 46 and AN3155 chapter 3.5.
+            let word = |at: usize| u32::from_le_bytes(image[at..at + 4].try_into().unwrap());
+            assert_eq!((made[0]["address"].as_u64(), word(0)), (Some(0x2000_0200), 0x2000_5000));
+            assert!((0x2000_0200..0x2000_0200 + image.len() as u32).contains(&word(4)) && word(4) % 2 == 1, "{:#x}", word(4));
+            assert!(made[0]["command"].is_null(), "nothing that would write the flash: {v:#}");
         } else if arm {
             // The top of the stack in its 32 KiB of RAM, and where to start, in Thumb code: Armv7-M manual, B1.5.3.
             let word = |at: usize| u32::from_le_bytes(image[at..at + 4].try_into().unwrap());
@@ -63,7 +69,7 @@ fn the_programs_for_a_real_chip_become_images() {
         // Of UF2 it is the program that counts, 256 bytes of it in each block.
         assert_eq!(if loaded { 512 * bytes.div_ceil(256) } else { bytes }, image.len() as u64, "{name}");
         assert!(!old.exists());
-        if loaded {
+        if loaded || by_cable {
             let sim = nihilo(&dir.0, &["sim"]);
             assert_eq!(sim["ok"], true, "{name}: {sim:#}");
             assert!(name != "rp2040" || sim["result"].to_string().contains("RESULT.TXT"), "{sim:#}");
