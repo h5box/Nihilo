@@ -1,0 +1,108 @@
+part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 simulator 3
+passed, code 0, 1285 s
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 345.94s
+test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.24s
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 35.56s
+test result: ok. 9 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 148.50s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.53s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 8.41s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.71s
+test result: ok. 22 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 11.65s
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 64.97s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.21s
+test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.09s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.32s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.77s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.05s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.49s
+test result: ok. 58 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 221.84s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.36s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.31s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.98s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.63s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.18s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.51s
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 52.36s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.61s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.25s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.68s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.21s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test an_equals_sign_in_the_path ... ok
+test files_from_elsewhere ... ok
+test full_memories ... ok
+test memories_with_other_names ... ok
+test mistakes_in_packages ... ok
+test mistakes_in_the_manifest ... ok
+test a_line_more_in_a_program_leaves_the_drivers_as_they_are ... ok
+running 1 test
+test names_that_end_a_comment ... ok
+test nothing_to_build ... ok
+test nothing_runs_twice ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.75s
+test nothing_runs_twice ... ok
+test only_what_changes_is_compiled ... ok
+test only_what_is_used_takes_room ... ok
+test mistakes_in_sources ... ok
+test room_for_the_stack ... ok
+test others_flash_the_same ... ok
+test unusual_ways_to_include ... ok
+test warnings_reach_the_user ... ok
+test the_same_image_elsewhere ... ok
+test values_in_use ... ok
+test a_line_more_in_main_leaves_a_large_program_as_it_is ... ok
+successes:
+---- a_line_more_in_main_leaves_a_large_program_as_it_is stdout ----
+mcu/stm32: 3 of 20 files: ["code-1.c", "code-18.c", "image.c"]
+mcu/stm32: 5 of 20 files: ["code-1.c", "code-5.c", "code-17.c", "code-18.c", "image.c"]
+mcu/stm32f4: 3 of 20 files: ["code-1.c", "code-17.c", "image.c"]
+mcu/stm32f4: 4 of 20 files: ["code-1.c", "code-5.c", "code-17.c", "image.c"]
+mcu/at32m41x: 3 of 19 files: ["code-1.c", "code-17.c", "image.c"]
+mcu/at32m41x: 5 of 19 files: ["code-1.c", "code-4.c", "code-16.c", "code-17.c", "image.c"]
+mcu/ch32v003: 3 of 7 files: ["code-1.c", "code-5.c", "image.c"]
+mcu/esp32c3: 2 of 19 files: ["code-15.c", "image.c"]
+mcu/esp32c3: 3 of 19 files: ["code-14.c", "code-15.c", "image.c"]
+mcu/rp2040: 3 of 21 files: ["code-1.c", "code-19.c", "image.c"]
+mcu/rp2040: 3 of 21 files: ["code-1.c", "code-19.c", "image.c"]
+successes:
+    a_change_before_it_is_made
+    a_chip_starts_with_code_of_another
+    a_chip_that_takes_no_program_into_its_ram_is_named
+    a_driver_may_lie_in_another_package
+    a_driver_takes_no_names_from_firmware
+    a_driver_without_its_part
+    a_finished_image
+    a_library_comes_with_its_package
+    a_line_more_in_a_program_leaves_the_drivers_as_they_are
+    a_line_more_in_main_leaves_a_large_program_as_it_is
+    a_part_of_the_memory
+    a_program_for_each_controller
+    a_stack_of_fixed_size
+    all_that_firmware_sees
+    an_equals_sign_in_the_path
+    files_from_elsewhere
+    full_memories
+    memories_with_other_names
+    mistakes_in_packages
+    mistakes_in_sources
+    mistakes_in_the_manifest
+    names_that_end_a_comment
+    nothing_runs_twice
+    nothing_to_build
+    only_what_changes_is_compiled
+    only_what_is_used_takes_room
+    others_flash_the_same
+    room_for_the_stack
+    the_same_image_elsewhere
+    unusual_ways_to_include
+    values_in_use
+    warnings_reach_the_user
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.48s
