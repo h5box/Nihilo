@@ -298,6 +298,9 @@ How far each number can be trusted stands in [PHYSICS.md](PHYSICS.md).
 - **Pins at the bridge of a switching converter** that open after another fault or beside it are left out where the circuit with the switches of both is
   too slow, for each pulse has to be played then, and any two faults whose switches alone break a promise. H010 names them.
 - **What is overloaded only on the average** of a longer time than the fault is played is neither broken nor named.
+- **A quantity counts as at rest** when it comes nearer to its limit by less than a hundredth of the way in 10 s. One that is faster counts as well if the sound device
+  creeps the same way and was watched until it came to rest, no net and no temperature on the board goes another way than there, and the limit is more than ten minutes away at that
+  speed. What such a fault does only later is not seen if nothing but a counter in a chip announces it.
 - **Not played** are shorts between tracks of different parts, what happens inside a chip, a clock that runs too slow or too fast, scenarios with
   several devices (H010 says so), a coupling or a magnet that comes loose from its shaft, wires of different things in one cable, and a wire that touches metal other than ground.
 - `world/bench-supply` gives any current, so a short across it leaves half its voltage and the rest works on. Take `world/adapter`.
