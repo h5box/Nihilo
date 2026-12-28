@@ -103,9 +103,22 @@ try {
     await page.waitForTimeout(300);
     if (covered && (await hidden()) >= covered) wrong("what was taken off to see the board stays away");
   }
+  // Whole and taken apart it fills the picture, and all of it is in there.
+  for (const share of [1, 0]) {
+    const size = await page.evaluate((share) => {
+      const s = nihilo.stage();
+      Object.assign(s.eye, { turn: -0.42, tilt: 0.62, near: 1, shift: [0, 0], aim: [0, 0, 0] });
+      s.take(share, true);
+      const seen = s.lots().flatMap((l) => l.bodies.filter((b) => b.count && b.kind !== "thing").flatMap((b) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const p = b.low.map((v, k) => ((i >> k) & 1 ? b.high[k] : v)); return s.project(l.rows.map((r, k) => l.at[k] + r[0] * p[0] + r[1] * p[1] + r[2] * p[2])); })));
+      return [s.canvas.clientWidth, s.canvas.clientHeight].map((whole, k) => [Math.min, Math.max].map((f) => f(...seen.map((p) => p[k])) / whole));
+    }, share);
+    if (size.flat().some((x) => !(x > -0.01 && x < 1.01)) || Math.max(...size.map(([a, b]) => b - a)) < 0.25) wrong(share ? "taken apart" : "whole", "its pieces lie from", JSON.stringify(size), "of the picture");
+  }
   // Something of the tree: it is chosen, and the eye goes there.
   await page.evaluate(() => nihilo.view.tab.set("parts"));
   const near = () => page.evaluate(() => nihilo.stage().eye.near);
+  // From farther away than any of them is looked at: the first may be all there is.
+  await page.evaluate(() => nihilo.stage().zoom(1.5));
   const far = await near();
   await page.locator(".tree button").first().click();
   await page.waitForTimeout(900);

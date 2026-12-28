@@ -11,6 +11,11 @@ pub const FILE: &str = "view.toml";
 const SHEETS: [&str; 9] = ["run", "plots", "explode", "parts", "signals", "board", "heat", "checks", "played"];
 const HELP: &str = "`nihilo explain T021` says what such a file holds";
 
+/// Its name, if a project has one.
+pub fn file(root: &Path) -> Option<String> {
+    root.join(FILE).is_file().then(|| FILE.to_string())
+}
+
 #[derive(Debug, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 struct Told {

@@ -499,7 +499,8 @@ function gather(scene) {
   });
   // What stands in the scene of a machine belongs to nobody, and keeps its place.
   for (const s of scene.around ?? []) bodies.push({ ...mesh(solid(s.shape)), pose: big(s.pose), name: s.name, kind: "thing", colour: s.colour ?? THING });
-  const models = once((i) => { const shape = build(scene.models[i]); return { ...shape, first: pile(shape.bytes) }; });
+  // Bare copper is a part and no body: a box around nothing would be the largest of all.
+  const models = once((i) => { const shape = build(scene.models[i]); return { ...shape, bodies: shape.bodies.filter((b) => b.count), first: pile(shape.bytes) }; });
   let row = null;
   scene.boards.forEach((b, board) => {
     const shape = models(b.model), { first } = shape;

@@ -633,7 +633,8 @@ impl Wire<'_> {
                 drop(served);
                 let before = self.drawn.take().map(|(_, data)| data).unwrap_or_default();
                 // What is not computed yet is no news: until then the old one can stand there, marked as old.
-                let is_new = |name: &str, block: &Value| !block.is_null() && before.get(name) != Some(block);
+                // Without `view.toml` the page is arranged as every other one, and that has to be told.
+                let is_new = |name: &str, block: &Value| (!block.is_null() || name == "arranged") && before.get(name) != Some(block);
                 let has = data.iter().filter(|(name, block)| is_new(name, block)).map(|(name, _)| name.as_str());
                 let has: Vec<&str> = has.chain(another.then_some("module")).collect();
                 let event = json!({ "told": "page", "round": round, "has": has, "lacks": lacks, "took": seconds });

@@ -218,7 +218,7 @@ pub fn source_state(p: &Project) -> Result<Source, Diags> {
     names.extend(files_below(&p.root, dirs)?);
     // What is wrong with the firmware is said where it is built.
     names.extend(nihilo_native::firmware_files(p).unwrap_or_default());
-    names.extend(Some(crate::arranged::FILE.into()).filter(|_| p.root.join(crate::arranged::FILE).is_file()));
+    names.extend(crate::arranged::file(&p.root));
     names.sort();
     names.dedup();
     let mut out = Source::new();
