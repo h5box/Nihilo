@@ -2,7 +2,7 @@
 
 mod cli;
 
-use cli::{Dir, copied, nihilo};
+use cli::{Dir, copied, copy, nihilo};
 use serde_json::{Value, json};
 use std::process::Command;
 use std::sync::Mutex;
@@ -61,6 +61,40 @@ fn one_face_for_everything() {
         if let Some(told) = looked(&at) {
             assert_eq!(told["tabs"], tabs, "{name}");
         }
+    }
+}
+
+/// No edge cuts through the shine of a lamp below a cover: a white disc in its hole shines as a whole, with a ring around it that is as bright on all
+/// sides, from wherever one looks; through an open hole the lamp itself is seen. And nobody waits for a scenario of an hour.
+#[test]
+fn a_lamp_below_a_cover() {
+    let dir = Dir::new("page-lens");
+    let at = dir.0.join("lens");
+    copy(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/page/lens"), &at);
+    let v = nihilo(&at, &["view", "--page"]);
+    let said = v["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "S050").expect("nobody says that it was left out");
+    assert!(v["ok"] == true && said["message"].as_str().unwrap().starts_with("`hour` (3640 s)"), "{v:#}");
+    let page = std::fs::read_to_string(at.join("build/page.html")).unwrap();
+    let data = page.split("id=\"data\"").nth(1).and_then(|t| t.split_once('>')).and_then(|t| t.1.split_once("</script>")).unwrap().0;
+    let data: Value = serde_json::from_str(data).unwrap();
+    let stories = data["own"]["setup"]["stories"].as_array().unwrap();
+    let open: Vec<_> = stories.iter().map(|s| (s["name"].as_str().unwrap(), s["open"].as_bool().unwrap())).collect();
+    assert_eq!(open, [("dark", false), ("hour", true)]);
+    assert_eq!(data["report"][0]["unplayed"], json!(["hour"]));
+    let Some(told) = seen_by("halo.mjs", &at) else { return };
+    let seen = told["seen"].as_array().unwrap();
+    assert_eq!(seen.len(), 2 * 4 * 12);
+    for x in seen {
+        let of = |name: &str| x[name].as_f64().unwrap();
+        // From low down the walls of the open hole hide the lamp.
+        if x["behind"] == true {
+            assert!(of("ring") > 8.0 && of("disc") > 200.0 && of("uneven") < 5.0, "{x}");
+        } else if of("tilt") > 1.0 {
+            assert!(of("ring") > 0.7 && of("core") > 30.0, "{x}");
+        } else {
+            continue;
+        }
+        assert!(of("jump") < 1.5 + 0.15 * of("ring"), "{x}");
     }
 }
 

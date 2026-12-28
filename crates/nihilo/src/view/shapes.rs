@@ -49,7 +49,7 @@ impl Palette {
     }
 }
 
-fn rgb(colour: &str) -> Option<[u8; 3]> {
+pub fn rgb(colour: &str) -> Option<[u8; 3]> {
     Rgb::parse(colour).map(|c| c.0)
 }
 

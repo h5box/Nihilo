@@ -1,0 +1,46 @@
+// A lamp 6 mm below a cover: one shines through a white disc in its hole, the other is seen through the hole itself.
+use led/ws2812b, passive, connector/header
+
+device Lamps {
+    net VDD 5V
+    net GND ground
+    j: Header4
+    j.P1 -- VDD
+    j.P2 -- GND
+    behind: Ws2812b
+    bare: Ws2812b
+    behind.VDD -- VDD -- c1: Cap(100nF) -- GND
+    bare.VDD -- VDD -- c2: Cap(100nF) -- GND
+    behind.VSS -- GND
+    bare.VSS -- GND
+    behind.DOUT -- bare.DIN
+    net DATA
+    behind.DIN -- DATA -- pull: Res(10k) -- GND
+    board {
+        size 60mm x 30mm
+        test-points none
+        place j bottom
+        place behind at 15mm 15mm
+        place bare at 45mm 15mm
+    }
+}
+
+solid Cover {
+    material "PLA"; made printed; color "#2b2f36"
+    box plate from -15mm -30mm 7.6mm to 75mm 60mm 9.6mm
+    hole eyes 8mm in plate.top through at 15mm 15mm, 45mm 15mm
+}
+solid Lens { material "PETG"; made printed; color "#ffffff"; cylinder disc 8mm x 1mm; thin disc 0.6mm }
+
+assembly Whole {
+    put Lamps.board
+    put Cover glued
+    put Lens at 15mm 15mm 8.6mm glued
+}
+
+scenario dark for 100ms {
+    expect volts DATA 0V..0.5V from 50ms
+}
+scenario hour for 3640s {
+    expect volts DATA 0V..0.5V from 50ms
+}

@@ -62,6 +62,7 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     out.0.extend(warm(d, r.thermal.as_ref(), r.lasting.as_ref(), r.endurance.as_ref()));
     let already = out.0.clone();
     out.0.extend(r.seldom.iter().flat_map(|s| within(d, s, &already)));
+    out.0.extend(in_moving_air(d, r));
     out.0.extend(r.thermal.iter().flat_map(|t| t.parts.iter().filter_map(|p| own_heat(d, t, p))));
     out.0.extend(r.thermal.iter().flat_map(|t| held_off(d, t)));
     out.0.extend(r.rails.iter().filter_map(|x| lost_voltage(d, &r.rails, x)));
@@ -132,16 +133,26 @@ fn warm(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalRepor
     told_once(d, usual, lasting, out)
 }
 
+/// Whether a limit is broken.
+pub(crate) fn too_hot(d: &Design, t: &ThermalReport) -> bool {
+    too_warm(d, t).iter().any(|x| x.severity == Severity::Error)
+}
+
 fn too_warm(d: &Design, t: &ThermalReport) -> Vec<Diag> {
     t.parts.iter().filter_map(|p| hot_part(d, t, p)).chain(hot_board(d, t)).chain(soft_case(d, t)).collect()
 }
 
-/// What gets too hot while a scenario lasts that happens once in a while, and is not told of anyway.
-fn within(d: &Design, s: &Seldom, already: &[Diag]) -> Vec<Diag> {
+/// What gets too hot in a time that passes, and is not told of anyway.
+fn passes(d: &Design, t: &ThermalReport, already: &[Diag]) -> Vec<Diag> {
     // Several parts may have been told of in one.
     let same = |x: &Diag, y: &Diag| y.severity == Severity::Error && y.code == x.code && x.subject.iter().all(|p| y.subject.contains(p));
     let new = |x: &Diag| x.severity == Severity::Error && !already.iter().any(|y| same(x, y));
-    let mut out = told_once(d, Some(&s.thermal), None, too_warm(d, &s.thermal).into_iter().filter(new).collect());
+    told_once(d, Some(t), None, too_warm(d, t).into_iter().filter(new).collect())
+}
+
+/// What gets too hot while a scenario lasts that happens once in a while.
+fn within(d: &Design, s: &Seldom, already: &[Diag]) -> Vec<Diag> {
+    let mut out = passes(d, &s.thermal, already);
     for x in &mut out {
         x.message =
             format!("within the {} of `{}`, however seldom it happens: {}", format_si(s.seconds, Unit::Second), s.scenario, x.message);
@@ -150,6 +161,93 @@ fn within(d: &Design, s: &Seldom, already: &[Diag]) -> Vec<Diag> {
         }
     }
     out
+}
+
+/// The same for what the scenarios do while the air goes along the board, and before and after that.
+fn in_moving_air(d: &Design, r: &PhysicsReport) -> Vec<Diag> {
+    let mut out: Vec<Diag> = Vec::new();
+    for w in &r.winds {
+        let mut own = warm(d, Some(&w.thermal), w.lasting.as_ref(), w.endurance.as_ref());
+        own.extend(w.thermal.parts.iter().filter_map(|p| own_heat(d, &w.thermal, p)));
+        let already = own.clone();
+        own.extend(w.seldom.iter().flat_map(|s| within(d, s, &already)));
+        for x in &mut own {
+            x.message = format!("in air of {} ({}): {}", speed(w.air), some(&w.scenarios), x.message);
+            if let Some(numbers) = x.data.as_object_mut() {
+                numbers.insert("air".into(), json!(w.air));
+            }
+        }
+        out.extend(own);
+    }
+    let at_rest = r.thermal.as_ref().map_or_else(Vec::new, |t| too_warm(d, t));
+    for c in &r.calms {
+        // The board is as warm before the air comes as still air makes it anyway.
+        let already = if c.after > 0.0 { &[][..] } else { &at_rest };
+        let when = if c.after > 0.0 { "after the air has stopped" } else { "before the air comes" };
+        let lasts = format_si(format!("{:.2e}", c.seconds).parse().unwrap_or(c.seconds), Unit::Second);
+        for mut x in passes(d, &c.thermal, already) {
+            x.message = format!("within the {lasts} of `{}` {when}: {}", c.scenario, x.message);
+            if let Some(numbers) = x.data.as_object_mut() {
+                numbers.insert("scenario".into(), json!(c.scenario));
+            }
+            out.push(x);
+        }
+    }
+    out.extend(leans_on_air(d, r));
+    out
+}
+
+/// The first names of a list, and how many more there are.
+fn some(names: &[String]) -> String {
+    let first: Vec<String> = names.iter().take(ONE_BY_ONE).map(|n| format!("`{n}`")).collect();
+    let more = names.len() - first.len();
+    first.join(", ") + &if more > 0 { format!(" and {more} more") } else { String::new() }
+}
+
+pub(crate) fn speed(air: f64) -> String {
+    format_si(air, Unit::MetrePerSecond)
+}
+
+/// A board that only its wind saves, and nobody has tried what it does without.
+fn leans_on_air(d: &Design, r: &PhysicsReport) -> Option<Diag> {
+    // Another finding tells if that what is shown there does not help.
+    if r.calms.iter().any(|c| c.shown) {
+        return None;
+    }
+    // What is too hot first, and when.
+    let first = |w: &Wind| {
+        let part = w.until.parts.iter().map(|(part, s)| (d.parts[*part].path.clone(), *s));
+        part.chain(w.until.board.map(|s| ("board".to_string(), s))).min_by(|a, b| a.1.total_cmp(&b.1))
+    };
+    let when = |w: &Wind| first(w).map_or(f64::INFINITY, |f| f.1);
+    let saved = r.winds.iter().filter(|w| !too_hot(d, &w.thermal) && too_hot(d, &w.without));
+    let w = saved.min_by(|a, b| when(a).total_cmp(&when(b)))?;
+    let (who, soonest) = first(w).unzip();
+    let mut hot: Vec<Diag> = too_warm(d, &w.without).into_iter().filter(|x| x.severity == Severity::Error).collect();
+    let at = hot.iter().position(|x| x.subject.first() == who.as_ref()).unwrap_or(0);
+    let first = hot.swap_remove(at);
+    let after = match soonest {
+        Some(s) if s < 1.0 => ", within a second after it stops".to_string(),
+        Some(s) => format!(", {} after it stops", time(s)),
+        None => String::new(),
+    };
+    let text = format!(
+        "only air of {} saves the board ({}): without it {}{after}, and no scenario shows what the device does then",
+        speed(w.air),
+        some(&w.scenarios),
+        first.message
+    );
+    let help = "write a scenario in which the air stops under this load, `at 1s air 0m/s`, and the program notices and switches off before \
+                it is too late. A fan that is stuck or a covered inlet does that to it";
+    let numbers = json!({ "air": w.air, "seconds": soonest, "without_it": first.data, "scenarios": w.scenarios });
+    let mut out = Diag::warning("P016", text).help(help).data(numbers);
+    out.subject = first.subject;
+    Some(out)
+}
+
+/// `40 s`, `3.5 min`
+pub fn time(seconds: f64) -> String {
+    if seconds < 100.0 { format!("{seconds:.0} s") } else { format!("{:.1} min", seconds / 60.0) }
 }
 
 /// A part of which only the air around it has a limit, and whose own heat makes it far warmer inside than that: whether it

@@ -38,6 +38,13 @@ static double at_least(double x, double least) {
     return x > least ? x : least;
 }
 
+/* Volts at the input from which a regulator gives its limit: those at which it goes off if its enable pin hangs at its
+ * input, for down to there it is on. But a chip that says it works at half of NH_IQ_VOLTS does not begin at once. */
+static inline double waking(double enable) {
+    double off = 0.9 * (enable > 0 ? enable : NH_IQ_VOLTS);
+    return off < 0.55 * NH_IQ_VOLTS ? 0.55 * NH_IQ_VOLTS : off > NH_IQ_VOLTS ? NH_IQ_VOLTS : off;
+}
+
 static nh_junction junction(double is, double n, double rs) {
     if (!(is > 0))
         return (nh_junction){.shift = -1000};
@@ -45,6 +52,19 @@ static nh_junction junction(double is, double n, double rs) {
     double volts = at_least(n, 1e-3) * NH_VT, u = is * rs / volts;
     return (nh_junction){
         .is = is, .per_volt = 1 / volts, .per_rs = 1 / rs, .scale = volts / rs, .shift = nh_log(u) + u};
+}
+
+/* What a diode with these parameters leaks when it is so many K warmer than 25 C. */
+static double warm_leak(const double *p, double warmer) {
+    return p[0] * nh_exp(-p[6] * warmer / (at_least(p[1], 1e-3) * NH_VT));
+}
+
+/* A diode of which `tc_v` takes away more than drops across it blocks nothing any more, and its current is the
+ * difference of two numbers that no double holds. That happens to one that is as good as ideal: `n` 0.02 leaves 4 mV,
+ * and 2 mV for each kelvin are gone after two. No diode leaks that many A. */
+#define NH_BLOCKS_NOTHING 1e3
+static bool nh_leads_both_ways(nh_element_kind kind, const double *p, double warmer) {
+    return kind == NH_DIODE && p[0] < NH_BLOCKS_NOTHING && warm_leak(p, warmer) > NH_BLOCKS_NOTHING;
 }
 
 static void find_blocking(nh_diode *d) {
@@ -93,7 +113,7 @@ static void nh_make_card(nh_element_kind kind, const double *p, const nh_about *
         *(nh_sink *)card = (nh_sink){open ? 0 : p[0], 1 / at_least(p[1], 1e-3)};
         break;
     case NH_DIODE: {
-        double is = p[0] > 0 && !open ? p[0] * nh_exp(-p[6] * warmer / (at_least(p[1], 1e-3) * NH_VT)) : 0;
+        double is = p[0] > 0 && !open ? warm_leak(p, warmer) : 0;
         *(nh_diode *)card = (nh_diode){.forward = junction(is, p[1], p[2]),
                                        .cj = open ? 0 : at_least(p[3], 0),
                                        .bv = p[4] > 0 && !open ? p[4] : 1e30,
@@ -124,6 +144,7 @@ static void nh_make_card(nh_element_kind kind, const double *p, const nh_about *
                                    .per_volts = p[4] > 0 && p[0] > 0 ? 1 / p[0] : 0,
                                    /* One without an enable fades away below 1 V: nh_fade. */
                                    .iq = open || (p[6] > 0 && !how->on) ? 0 : at_least(p[5], 0),
+                                   .per_waking = 1 / (waking(p[6]) - NH_IQ_VOLTS / 2),
                                    .ramp = how->ramp};
         break;
     case NH_PMSM:

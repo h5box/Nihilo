@@ -449,6 +449,9 @@ impl<'d> Netlist<'d> {
         };
         let rises = format!("(({target}) - {vout}) / {:e}", p("out_ohms").max(LEAST_OHMS));
         let drops = format!("({vin} - {:e} - {vout}) / {:e}", p("dropout_volts"), p("dropout_ohms").max(LEAST_OHMS));
+        let wakes = (0.9 * if p("en_volts") > 0.0 { p("en_volts") } else { 1.0 }).clamp(0.55, 1.0);
+        let faint = format!("{:e} * ({vin} - 0.5)", p("limit") / (wakes - 0.5));
+        let most = if p("iq") > 0.0 { format!("min({most}, {faint})") } else { most };
         let io = self.value(&format!("max(0, min(min({rises}, {drops}), {most}))"));
         self.current(&at[0], &at[1], &io);
         self.current(&at[0], &at[2], &format!("{:e} * min(max(2 * {vin} - 1, 0), 1)", p("iq")));

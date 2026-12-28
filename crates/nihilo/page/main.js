@@ -62,7 +62,9 @@ const doubts = derived(() => {
     out.push(t(left.taken ? "left_amps" : "left_volts", { net: left.net, number: shown(left.number, unit), low: shown(known.low, "V"), high: shown(left.taken ? known.amps : known.high, unit) }));
   }
   if (tried === null) out.push(t("never"));
-  if (stories?.find((s) => s.name === now.scenario())?.differs) out.push(t("differs"));
+  const story = stories?.find((s) => s.name === now.scenario());
+  if (story?.differs) out.push(t("differs"));
+  if (story?.open && tried !== null) out.push(t("open_story"));
   now.marks()?.beyond.forEach((b, i) => b && out.push(t("beyond", { joint: titled(joints()[i].id) })));
   return out;
 });

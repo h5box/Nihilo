@@ -2,7 +2,7 @@
 //! place. The page only turns, lights and opens it.
 
 use super::pack::Numbers;
-use super::shapes::{Palette, Shape, Stuff, shape};
+use super::shapes::{Palette, Shape, Stuff, rgb, shape};
 use crate::board_picture;
 use nihilo_geom::exact::{Area, circle, polygon, rounded_rect};
 use nihilo_geom::{contains, copper};
@@ -86,6 +86,8 @@ pub enum Kind {
 pub struct Around {
     pub mesh: Mesh,
     pub metal: bool,
+    /// `#rrggbb`, if its source says one.
+    pub colour: Option<String>,
     /// Its name, if it has more triangles than these.
     pub coarse: Option<String>,
     /// How far it goes when a picture takes the device apart, see src/apart.rs. None: nobody knows.
@@ -169,10 +171,8 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around]) -
     }
 
     for a in around {
-        let stuff = stuffs.add(match a.metal {
-            true => Stuff { rgb: [168, 171, 176], metal: 1.0, rough: 0.45, glows: false },
-            false => Stuff { rgb: [122, 132, 146], metal: 0.0, rough: 0.6, glows: false },
-        });
+        let (bare, metal, rough) = if a.metal { ([168, 171, 176], 1.0, 0.45) } else { ([122, 132, 146], 0.0, 0.6) };
+        let stuff = stuffs.add(Stuff { rgb: a.colour.as_deref().and_then(rgb).unwrap_or(bare), metal, rough, glows: false });
         let mut s = Shape::default();
         s.mesh(&a.mesh, stuff);
         items.push(Item { out: a.out.clone(), ..still(Kind::Solid, add(&s)) });

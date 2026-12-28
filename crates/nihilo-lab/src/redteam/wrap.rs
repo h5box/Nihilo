@@ -35,10 +35,11 @@ pub fn wrapped(p: &Project, d: &Design, firmware: &[Firmware], sc: &Scenario) ->
     Ok(Some(Wrapped { firmware: made, far: from(FAR_MS)?, hash }))
 }
 
-pub fn attack() -> Attack {
+/// It takes the whole scenario, `seconds` long: only in the middle the clock begins anew.
+pub fn attack(seconds: f64) -> Attack {
     let a = Attack::new("clock", "wrap", Cause::Clock).from(Start::Starting(0.0)).owes(During::Everything);
     // The scenario runs once, and nobody comes from another one.
-    Attack { lasts: true, ..a }
+    Attack { length: seconds, lasts: true, ..a }
 }
 
 impl Wrapped {

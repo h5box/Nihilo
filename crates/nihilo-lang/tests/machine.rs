@@ -365,6 +365,8 @@ fn scenarios_that_make_no_sense() {
         ("expect rest at 1s", "E040 there is no joint `at`"),
         ("push arm 1N 0N 0N 5mm", "`push` takes no further argument here"),
         ("jump arm", "E020 `jump` means nothing in a scenario of a machine"),
+        ("air 5m/s", "E070 in a machine the air does not go everywhere alike"),
+        ("at 1s air 5m/s", "E070 in a machine the air does not go everywhere alike"),
     ];
     let shared = "before up { ambient 30C\npress hub/key for 10ms }\nscenario a for 1s { before up }\nscenario b for 2s { before up }\n";
     let m = machine(&dir.0, &whole(ARM, shared));
