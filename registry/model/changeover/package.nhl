@@ -1,0 +1,3 @@
+package "1.0.0"
+brief "Behavior of contacts that change over between two others, slid or pressed"
+use model/contact

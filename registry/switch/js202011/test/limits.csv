@@ -1,0 +1,8 @@
+# C&K, 01/14/26
+part,what,pin,low,high,page
+JS202011CQN,volts,,,6V,1
+JS202011CQN,amps,,,0.3A,1
+JS202011CQN,ambient,,-40C,85C,1
+JS202011SCQN,volts,,,6V,1
+JS202011SCQN,amps,,,0.3A,1
+JS202011SCQN,ambient,,-40C,85C,1

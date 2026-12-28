@@ -1084,7 +1084,7 @@ letters `A`, `B` for the two sides of a button, `COM`, `NO`, `NC` for change-ove
 | positions | x | | |
 | momentary | word: yes no | | returns by itself |
 | joined | text | | pads that are one piece inside, also while nobody touches it, from the circuit in the drawing, the lower number first: `1-2/3-4` for a button with four legs; `-` if there are none |
-| closes | text | | which pads it connects, of joined ones the lowest: `1-3` for that button; of a change-over or slide switch one pair for each position, the one that is drawn first: `2-1/2-3`; of an encoder without its button `A-C/B-C`, by the pads of `pins.csv` |
+| closes | text | | which pads it connects, of joined ones the lowest: `1-3` for that button; of a change-over or slide switch one pair for each position, the one that is drawn first: `2-1/2-3`; of an encoder without its button `A-C/B-C`, by the pads of `pins.csv`; with two poles the pairs of the first, then those of the second: `1-2/2-3/4-5/5-6`; of a limit switch first the pair that is joined at rest |
 | force | N | | operating force |
 | travel | mm | | until it switches |
 | bounce | s | | contact bounce |
@@ -1094,6 +1094,9 @@ letters `A`, `B` for the two sides of a button, `COM`, `NO`, `NC` for change-ove
 | cycles | x | | with the rated load |
 | pulses | x | | encoders: pulses in a turn |
 | detents | x | | encoders: detents in a turn |
+
+In `case.csv` also: `lever_along` and `lever_across`, the thickness of the lever of a slide switch along its way and across it; `bush`, the outer
+diameter of the bush of an encoder. `height` of a limit switch is that of its lever at rest, of an encoder that of its body without the bush.
 
 ### relay
 

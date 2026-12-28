@@ -1,0 +1,5 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Example Works,-,-,-,-,1
+all,document,X-60,-,-,-,-,1
+all,address,https://example.com/slide2.pdf,-,-,-,-,-
+all,number,SLIDE2-T,SL-6,-20C..70C,-,-,1
