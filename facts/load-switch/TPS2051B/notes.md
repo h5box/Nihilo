@@ -1,0 +1,10 @@
+- Page 1 headline lists `70mΩ` RDS(on) and `-40°C to 85°C` ambient; for `DBV` (SOT-23-5) §6.5 (p8) gives `95 typ / 140 max mohm` (`VIN=5V or 3.3V`, `-40..125C`, no separate 25C line), and p43–44 Addendum gives `Op temp: -40 to 125C`.
+- Page 8 §6.5 `rDS(on)` at `2.7V` (`75/150 mohm`) applies only to `D` and `DGN` packages, not `DBV`.
+- Page 8 §6.5 `shutdown_current` mixes `0.5 uA` typ (25C) with `5 uA` max (`-40..125C`; 25C max is `1 uA`); `short_current` mixes `1 A` typ (25C) with `0.7/1.3 A` min/max (`-40..125C`; 25C is `0.75/1.25 A`).
+- Page 9 footnote 2 states `TPS20x1B`/`TPS20x2B` in D/DGN/DBV packages have no overcurrent trip threshold (`IOC`); current is limited to `IOS` (`short_current` recorded, `limit_current` left `-`).
+- Page 8 `rise_time` prints `0.6/1.5 ms` at `5.5V` (recorded) and `0.4/1 ms` at `2.7V` (`CL=1uF, RL=10ohm`). `on_delay` (`3 ms`) and `off_delay` (`10 ms`) are tested at `CL=100uF, RL=10ohm`.
+- Page 9 `nOC deglitch` table gives `4/8/15 ms` (recorded) while p23/p25 text mentions `10ms`; `Thermal shutdown` table gives `135 C` / `125 C` recovery / `10 C` hysteresis (p23 text says ~`140 C`).
+- Page 9 `UVLO` prints `Low-level input voltage` `2..2.6 V` (recorded as `lockout_fall`) and `75 mV` typ hysteresis; no separate rising threshold is printed.
+- Page 21 §8.3.1 confirms reverse current is blocked when disabled (p8 reverse leakage `0 uA` typ at `25C`).
+- Page 25 recommends `0.01 uF to 0.1 uF` input bypass capacitor (p1 schematic and p37 layout show `0.1 uF`/`100 nF`).
+- Two SOT-23-5 drawings appear: `DBV0005A-C02` (p40, titled `TPS2XXX/XXXX`, `0.90..1.25 mm` height, recorded first; matches p47 tape `K0=1.4 mm`) and `DBV0005A` (p52, `0.90..1.45 mm` height). Land patterns (p41, p53) are identical.

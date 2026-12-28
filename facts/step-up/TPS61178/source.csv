@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS61178x 20-V, 10-A Fully-Integrated Synchronous Boost with Load Disconnect Control",,,,,1
+document,SLVSDA7,,,,,1
+revision,E,,,,,1
+date,AUGUST 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps61178.pdf,,,,,-
+sha256,0613b2c59bab6374654c736e21b90021506a04d4f83183c887bd38376cf527a3,,,,,-
+pages,40,,,,,-
+number,TPS61178RNWR,VQFN-HR-13,-40C..125C,reel 3000,-,33
+number,TPS61178RNWT,VQFN-HR-13,-40C..125C,reel 250,-,33
+number,TPS611781RNWR,VQFN-HR-13,-40C..125C,reel 3000,light_load=fixed,33
+number,TPS611781RNWT,VQFN-HR-13,-40C..125C,reel 250,light_load=fixed,33

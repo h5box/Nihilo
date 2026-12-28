@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,BST,-0.3V,-,4
+all,over-supply,BST,-,7V,4
+all,absolute,VIN SW VOUT DISDRV EN,-0.3V,23V,4
+all,absolute,VCC FB COMP FREQ/SYNC ILIMIT,-0.3V,7V,4
+all,operating,VIN,2.7V,20V,4
+all,operating,VOUT,4.5V,20V,4
+all,max,DISDRV,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,60.2C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,125C,33
+all,esd-hbm,,-,2000V,4

@@ -1,0 +1,10 @@
+- Misprint on p. 10 (section 9.2.2.1): defines `ILIM(min)` as "minimum switch current limit = 3.2 A"; Electrical Characteristics (p. 4) give MIN 2.0 A, TYP 2.6 A, MAX 3.2 A.
+- Misprint/draft artifact on p. 4: `SW leakage current` test condition reads `EN = GND, VSW = 6V TBD`. Also p. 13 text mistakenly refers to `TPS61087` instead of `TPS61085` when discussing compensation adjustments.
+- Op temp contradiction: Package Option Addendum (p. 21) lists `-40 to 125` C for DGKR/DGKT/PW/PWR (and `-40 to 85` C for excluded `G4` variants), while Recommended Operating Conditions (p. 4) lists `TA = -40°C to 85°C` and `TJ = -40°C to 125°C`.
+- `output_range` minimum is printed as `VIN + 0.5` V (p. 4), left as `-` per rule against formula ends; MAX is `18.5` V.
+- `frequency`: `FREQ = GND` gives 480/650/820 kHz (selected per rule); `FREQ = VIN` gives 0.9/1.2/1.5 MHz (p. 4).
+- `low_ohms` at `VIN = 5 V` is 0.13 typ / 0.20 max ohm (selected as highest voltage); at `VIN = 3.3 V` it is 0.15 typ / 0.24 max ohm (p. 4).
+- `output_capacitor` is `2* 10 uF` (20 uF total) on pp. 1, 9, 13 (p. 13 text also notes "or one 22 uF"); `1 uF` is a separate `IN` bypass capacitor (`CBY`).
+- `overvoltage_rise` is described only as typically `3 %` above nominal FB (`1.238 V`) on p. 8 (not given in volts), so left as `-`.
+- `enable_current`: p. 4 prints `Ilkg = 0.1 uA max` at `EN = FREQ = GND` (part off), not while on, so `enable_current` is `-`.
+- No internal load disconnect (external BC857C switch shown in Figure 17, p. 16); `RθJC(top)` is 57.1 C/W (DGK) and 66.7 C/W (PW) on p. 4, with no bottom exposed pad.

@@ -1,0 +1,10 @@
+- `source.csv` `ambient` comes from p. 22 Package Option Addendum (`Op temp`: `-40 to 125` for `TPS61040DBVR`, `-40 to 85` for `TPS61041DBVR`), while p. 4 Recommended Operating Conditions list `TA = -40°C..85°C` (`limits.csv` `ambient`) and `TJ = -40°C..125°C` (`limits.csv` `junction`).
+- `TPS61041DBVR` shares the `DBV` (`SOT-23-5`) case and differs primarily by `switch_limit=250mA` (and consequently higher `RDS(on)` = 750 mΩ typ / 1250 mΩ max vs 600 mΩ / 1000 mΩ); `.B` plating variants and `DDC`/`DRV` packages are excluded per `forms.md`.
+- `limits.csv` `absolute` for `EN` and `FB` lists `VIN + 0.3 V`, split into `absolute` (`low=-0.3V`, `high=-`) and `over-supply` (`high=0.3V`, `counts_from=VIN`).
+- `values.csv` `output_range` prints `MIN = VIN` and `MAX = 28 V` on p. 5; `MIN` is left `-` (depends on `VIN`), `MAX = 28 V` taken from p. 4 Recommended Operating Conditions.
+- `values.csv` `on_time_least` is `-`; p. 5 gives only **maximum** on-time `ton` = 4 µs min / 6 µs typ / 7.5 µs max.
+- `softstart_time` is `-`: p. 10 describes digital two-step soft-start (`ILIM/4` for 256 cycles, `ILIM/2` for 256 cycles, then full limit) with no fixed duration in seconds.
+- `lockout_fall` uses the single `VUVLO` threshold on p. 5 (1.5 V typ / 1.7 V max); p. 10 says the switch turns off below ~1.5 V, with no separate rising threshold or hysteresis given.
+- `enable_open` is `-`: p. 3 says `EN` must not be left floating and needs to be terminated.
+- `inductor` (2.2 µH min, 10 µH nom), `input_capacitor` (4.7 µF nom), and `output_capacitor` (1 µF min) come from p. 4 Recommended Operating Conditions (matching typical app Fig. 7-1: 10 µH, 4.7 µF, 1 µF); optional `CFF` is not part of `compensation` (internal PFM control).
+- Package outline `DBV0005A` (p. 29) and land pattern (p. 30) are used (`DDC0005A` on pp. 26-27 is the thinner 1.1 mm max package); `RθJC(bot)` is not printed for `DBV` (no exposed pad).

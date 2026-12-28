@@ -1,0 +1,11 @@
+part,pad,name,kind
+TPS2051BDBVR,1,OUT,power-out
+TPS2051BDBVR,2,GND,ground
+TPS2051BDBVR,3,nOC,open-drain
+TPS2051BDBVR,4,EN,input
+TPS2051BDBVR,5,IN,power-in
+TPS2041BDBVR,1,OUT,power-out
+TPS2041BDBVR,2,GND,ground
+TPS2041BDBVR,3,nOC,open-drain
+TPS2041BDBVR,4,nEN,input
+TPS2041BDBVR,5,IN,power-in
