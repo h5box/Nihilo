@@ -139,15 +139,99 @@ def charge(p, part, f):
     return cbe, cbc
 
 
+def pair(ic, start, gain, r1, r2, leak=0.0, n=1.0, vce=4.0):
+    """(current into the base, voltages of both junctions, collector current of the first) of two transistors behind each other that carry `ic` together, with the
+    gain of each."""
+    low, high = 0.0, ic
+    for _ in range(50):
+        second = (low + high) / 2
+        ahead = max(WARM * math.log(max(second, 1e-15) / start), 0.0)
+        # What the collector's voltage adds by `vaf`.
+        grown = 1 + max(vce - 1.4, 0) / 100
+        first = (second / gain[1] / grown + leak * (second / start) ** (1 / n) + ahead / r2) * gain[0] / (gain[0] + 1)
+        low, high = (second, high) if first + second < ic else (low, second)
+    front = max(WARM * math.log(max(first, 1e-15) / start), 0.0)
+    return first / gain[0] / grown + front / r1, front, ahead, first
+
+
+def halved(good, low, high):
+    """Where `good` ends to hold between these two exponents of ten."""
+    for _ in range(40):
+        middle = (low + high) / 2
+        low, high = (middle, high) if good(middle) else (low, middle)
+    return low
+
+
+def darlington(p, part, names):
+    """Two transistors, the emitter of the first at the base of the second, with a resistor across each junction as the documents draw it."""
+    r1, r2 = p.need("inner_ohms"), p.need("shunt_ohms")
+    table = [one for one in gains(p) if one[3]]
+    front = sorted((number(one.condition["ic"]), number(one.typical)) for one in p.lines("base_voltage") if one.typical and one.condition.get("ic", "-") != "-")
+    left = [one for one in saturations(p, "saturation") if one[2]]
+    if len(table) < 3 or len(front) < 2 or not left:
+        raise Missing("typical numbers of a Darlington: gain at three currents, base_voltage at two, saturation")
+    amps, volts = front[0]
+    start = 10 ** halved(lambda e: sum(pair(amps, 10 ** e, (80, 80), r1, r2)[1:3]) > volts, -16, -6)
+    ic, vce, _, last, _ = table[-1]
+    best = None
+    for n in (0.2, 0.3, 0.4):
+        for bf in ((one, two) for one in range(20, 110, 10) for two in range(40, 220, 20)):
+            for gain in (0.9 * last, last, 1.1 * last):
+                if ic / pair(ic, start, bf, r1, r2, vce=vce)[0] < gain:
+                    continue
+                leak = 10 ** halved(lambda e: ic / pair(ic, start, bf, r1, r2, 10 ** e, n, vce)[0] > gain, -100, -3)
+                # What the current of the table into the base brings, as the bench asks: the resistors take the same share of it at any gain.
+                miss = max(abs(one[0] - 10 ** halved(lambda e: pair(10 ** e, start, bf, r1, r2, leak, n, one[1])[0] < one[0] / one[3], -3, 2)) / one[0] for one in table)
+                if best is None or miss < best[0] - 1e-9:
+                    best = (miss, n, bf, leak)
+    if best is None or best[0] > NEAR:
+        raise Missing("gain: no two transistors have as much at all of these currents")
+    _, n, bf, leak = best
+    drops = [(i, v - sum(pair(i, start, bf, r1, r2, leak, n)[1:3])) for i, v in front]
+    emitter = max(sum(i * v for i, v in drops) / sum(i * i for i, _ in drops), 1e-4)
+    rest = []
+    for i, ib, typical, _ in left:
+        _, ahead, behind, first = pair(i, start, bf, r1, r2, leak, n)
+        forced = first / max(ib - ahead / r1, 1e-9)
+        if forced < 0.9 * bf[0]:
+            rest.append((i, typical - behind - emitter * i - WARM * math.log((1 + (1 + forced) / REVERSE) / (1 - forced / bf[0]))))
+    collector = max(sum(i * v for i, v in rest) / sum(i * i for i, _ in rest), 1e-4) if rest else 1e-4
+    back = p.lines("output_capacitance")
+    if not back:
+        raise Missing("output_capacitance")
+    cbc = number(back[0].typical or back[0].most)
+    c, b, e = names
+    kind = p.text("polarity")
+    way = lambda one, two: (one, two) if kind == "npn" else (two, one)
+    s, cb = part.atom("start", plain(start, 3) + "A"), part.atom("cbc", si(cbc, "F"))
+    for tag, base, emits, one in (("a", b, "m", part.atom("gain", plain(bf[0]))), ("z", "m", "e1", part.atom("gain_2", plain(bf[1])))):
+        part.model.append("%s %s c1 %s %s is %s bf %s br %s vaf 100V cbe %s cbc %s" % (kind, tag, base, emits, s, one, plain(REVERSE), part.atom("cbe", si(3 * cbc, "F")), cb))
+    part.model += [
+        "diode crowd %s %s is %s n %s" % (*way("m", "e1"), part.atom("leak", plain(leak, 3) + "A"), part.atom("crowd", plain(n))),
+        "resistor first %s m ohms %s" % (b, part.atom("inner", si(r1, "ohm"))),
+        "resistor second m e1 ohms %s" % part.atom("shunt", si(r2, "ohm")),
+        "resistor re e1 %s ohms %s" % (e, part.atom("re", si(emitter, "ohm"))),
+        "resistor rc %s c1 ohms %s" % (c, part.atom("rc", si(collector, "ohm"))),
+        "diode back %s %s is 1e-12A rs 50mohm" % way(e, c)]
+    top = 1.05 * number(p.limit("volts")[1])
+    part.model.append("diode breaks %s %s is 1e-20A bv %s" % (*way(b, "c1"), part.atom("breaks", si(top, "V", 4))))
+    part.notes.append("Two transistors with the resistors that its document draws. Their numbers go through its typical curves at the currents of test/main.nhl.")
+    part.notes.append("The charge that it has to get rid of before it switches off is left out: a real one lets go some microseconds later.")
+    part.estimate("The diode from its emitter to its collector is drawn without numbers: how much it lets through is an estimate, as is that its collector breaks "
+                  "down a twentieth above what it may have, and that the capacitance of each base is three times that of its collector.")
+    main = max(table, key=lambda one: one[3])
+    return dict(pair=True, kind=kind, at=1, names=names, p=p, r1=None, r2=r2, bf=0.0, main=main, table=gains(p))
+
+
 def channel(p, part, tag, at, joined):
     kind = p.text("polarity") or ""
     if kind not in ("npn", "pnp"):
         raise Missing("polarity")
-    if p.text("darlington") == "yes":
-        raise Missing("a model for a Darlington")
     names = [joined.get(end + str(at)) or joined.get(end) for end in "CBE"]
     if None in names:
         raise Missing("pins.csv: base, emitter and collector of transistor %d" % at)
+    if p.text("darlington") == "yes":
+        return darlington(p, part, names)
     r1, r2 = p.value("base_ohms"), p.value("shunt_ohms")
     f = fit(p, part, r1, r2)
     cbe, cbc = charge(p, part, f)
@@ -214,7 +298,9 @@ def build(sheet, row):
         ends = t["main"][2:]
         said.append("%s, %s, %s, hFE %s" % (t["kind"].upper(), words(p.limit("volts")[1] or "-"), words(p.limit("amps")[1] or "-"),
                                             "%s to %s" % (plain(ends[0]), plain(ends[2])) if ends[0] and ends[2] else plain(ends[0] or ends[1] or ends[2])))
-        if t["r1"] or t["r2"]:
+        if "pair" in t:
+            said[-1] = "%s Darlington, %s, %s, hFE typically %s" % (t["kind"].upper(), words(p.limit("volts")[1] or "-"), words(p.limit("amps")[1] or "-"), plain(ends[1]))
+        elif t["r1"] or t["r2"]:
             said[-1] += ", resistors " + " and ".join(words(si(r, "ohm")) for r in (t["r1"], t["r2"]) if r)
     part.brief = "%s, %s, %s" % (first.number, "; ".join(said if mixed else said[:1]) if many == 1 or mixed else "two " + said[0], case_name(first))
     part.estimate("That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates.")

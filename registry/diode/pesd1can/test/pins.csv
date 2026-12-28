@@ -1,0 +1,4 @@
+part,pad,name,kind
+Pesd1can,1,K1,passive
+Pesd1can,2,K2,passive
+Pesd1can,3,K,passive
