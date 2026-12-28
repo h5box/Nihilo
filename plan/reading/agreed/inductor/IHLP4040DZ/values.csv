@@ -1,0 +1,10 @@
+part,item,least,typical,most,condition,page
+IHLP4040DZER100M01,inductance,-,10uH,-,-,1
+all,tolerance,-20%,-,20%,-,1
+IHLP4040DZER100M01,resistance,-,33.20mohm,36.50mohm,-,1
+all,saturation_drop,-,20%,-,-,1
+all,heating_rise,-,40C,-,-,1
+all,resonance,-,-,-,-,-
+all,shield,-,yes,-,-,1
+IHLP4040DZER4R7M01,inductance,-,4.7uH,-,-,1
+IHLP4040DZER4R7M01,resistance,-,15.00mohm,16.50mohm,-,1

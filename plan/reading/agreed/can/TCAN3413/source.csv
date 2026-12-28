@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TCAN341x 3.3-V CAN FD Transceivers With Standby Mode and ±58 V Bus Standoff,-,-,-,-,1
+all,document,SLLSFS8A,-,-,-,-,1
+all,revision,A,-,-,-,-,1
+all,date,MARCH 2023 - REVISED NOVEMBER 2023,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tcan3413.pdf,-,-,-,-,-
+all,sha256,554e4c266106bd71a11fcc46166aa48e1b516f2c1a756fbefb463371fda09021,-,-,-,-,-
+all,pages,45,-,-,-,-,-
+all,number,TCAN3413DR,SOIC-8,-40C..125C,reel 2500,-,31
+all,number,TCAN3414DR,SOIC-8,-40C..125C,reel 2500,modes=shutdown; standby and shutdown modes (pin 5 is SHDN instead of VIO),31

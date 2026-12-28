@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,NDK,-,-,-,-,1
+all,title,NX3215SA Data Sheet (for Mobile Communications and OA / AV),-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.ndk.com/en/products/upload/lineup/pdf/NDKX01-00001_en.pdf,-,-,-,-,-
+all,sha256,46d2a0d7ee8014229c11c5a0ca475039954c94f45f1bf4c18540eb809c6c8c3c,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,NX3215SA-32.768K-STD-MUA-8,SMD-3215,-40C..85C,?,-,2
+all,number,NX3215SA-32.768K-STD-MUA-9,3215,-40C..85C,-,load=9.0pF,1

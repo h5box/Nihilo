@@ -2,7 +2,7 @@ part,item,least,typical,most,condition,page
 all,amplifiers,-,1x,-,-,1
 all,output_kind,-,voltage,-,-,1
 INA213AIDCKR,gain,-,50V/V,-,-,6
-all,gain_error,-1%,?,1%,-,6
+all,gain_error,-1%,-,1%,-,6
 all,gain_drift,-,3ppm/C,10ppm/C,-,6
 all,common_low,-0.3V,-,-,-,6
 all,common_high,-,-,26V,-,6

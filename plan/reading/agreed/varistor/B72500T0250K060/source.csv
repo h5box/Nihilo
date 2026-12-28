@@ -1,0 +1,21 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,TDK,-,-,-,-,1
+all,title,Multilayer varistors (MLVs) - Standard series,-,-,-,-,3
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,November 2025,-,-,-,-,1
+all,address,https://evelta.com/content/datasheets/133-B72520T0300K062.pdf,-,-,-,-,-
+all,sha256,0372fd39c98234ca3007136de5d7b2a2ad593214831a3e2369a03b3d38737cd9,-,-,-,-,-
+all,pages,80,-,-,-,-,-
+all,number,B72500T0250K060,0603,-55C..125C,reel 4000,-,9
+all,number,B72500T0040M060,0603,-55C..125C,reel 4000,standoff=5.5V clamp=19V,7
+all,number,B72500T7050S160,0603,-55C..125C,reel 4000,standoff=5.5V,7
+all,number,B72500T0060M060,0603,-55C..125C,reel 4000,standoff=8V clamp=27V,7
+all,number,B72500T0070K060,0603,-55C..125C,reel 4000,standoff=9V clamp=27V,7
+all,number,B72500T0070M060,0603,-55C..125C,reel 4000,standoff=9V clamp=30V,7
+all,number,B72500T0080L060,0603,-55C..125C,reel 4000,standoff=11V clamp=33V,7
+all,number,B72500T0110K060,0603,-55C..125C,reel 4000,standoff=14V clamp=35V,7
+all,number,B72500T0140K060,0603,-55C..125C,reel 4000,standoff=18V clamp=40V,9
+all,number,B72500T8140S160,0603,-55C..125C,reel 4000,standoff=16V clamp=66V,9
+all,number,B72500T7151V060,0603,-55C..125C,reel 4000,standoff=16V clamp=290V,9
+all,number,B72500T8250L060,0603,-55C..125C,reel 4000,standoff=32V clamp=120V,9

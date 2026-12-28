@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Diodes Incorporated,-,-,-,-,1
+all,title,B270 - B2100 2.0A HIGH VOLTAGE SCHOTTKY BARRIER RECTIFIER,-,-,-,-,1
+all,document,DS30021,-,-,-,-,1
+all,revision,12 - 2,-,-,-,-,1
+all,date,January 2018,-,-,-,-,1
+all,address,https://static.chipdip.ru/lib/818/DOC011818176.pdf,-,-,-,-,-
+all,sha256,f363a69a9b4b5824a98e549e4f80c6d0b4c884d724aa678d0d8c3f44e6c48167,-,-,-,-,-
+all,pages,7,-,-,-,-,-
+all,number,B2100-13-F,SMB,-,reel 3000,-,1

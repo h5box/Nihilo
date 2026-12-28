@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,LSF0108 Channel Auto-Bidirectional Multi-Voltage Level Translator for Open-Drain and Push-Pull Applications,-,-,-,-,1
+all,document,SDLS966,-,-,-,-,1
+all,revision,M,-,-,-,-,1
+all,date,DECEMBER 2013 - REVISED MAY 2023,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lsf0108.pdf,-,-,-,-,-
+all,sha256,9ebaeb18807278a16b8764acca4aa0280a015ab887d051b345e01ba3f113757b,-,-,-,-,-
+all,pages,36,-,-,-,-,-
+all,number,LSF0108PWR,TSSOP-20,-40C..125C,reel 2000,-,22

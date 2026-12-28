@@ -11,8 +11,8 @@ all,height,-,1.0mm,-,1
 all,leads_down,-,-,-,-
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-
-all,tab_width,-,?,-,3
-all,tab_length,-,?,-,3
+all,tab_width,-,-,-,-
+all,tab_length,-,-,-,-
 all,land_pitch,-,-,-,-
 all,land_centres,-,-,-,-
 all,land_outer,-,-,-,-

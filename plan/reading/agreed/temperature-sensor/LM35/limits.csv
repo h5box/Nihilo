@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,amps,,-,1mA,8
+all,absolute,+VS,-0.2V,35V,4
+all,absolute,VOUT,-1V,6V,4
+all,operating,+VS,4V,30V,4
+all,watts,,-,-,-
+LM35DZ/NOPB,theta-ja,,-,180C/W,4
+all,junction,,-,150C,4
+all,ambient,,0C,100C,4
+all,esd-hbm,,-,2500V,4
+LM35DMX/NOPB,theta-ja,,-,220C/W,4

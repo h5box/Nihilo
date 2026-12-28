@@ -1,0 +1,49 @@
+part,item,least,typical,most,condition,page
+all,outputs,-,2x,-,-,1
+all,arrangement,-,low-side,-,-,1
+all,control,-,two,-,-,8
+all,inverted,-,none,-,-,2
+all,interlock,-,no,-,-,-
+all,dead_time,-,-,-,-,-
+all,source_current,-,1.5A,-,-,3
+all,sink_current,-,1.5A,-,-,3
+TC4427ACOA713,pullup_ohms,-,7ohm,?,-,3
+TC4427ACOA713,pulldown_ohms,-,7ohm,?,-,3
+all,rise_time,-,25ns,40ns,cl=1000pF,3
+all,fall_time,-,25ns,40ns,cl=1000pF,3
+TC4427ACOA713,delay_on,-,30ns,?,-,4
+TC4427ACOA713,delay_off,-,30ns,?,-,4
+all,delay_match,-,-,-,-,-
+all,boot_lockout_rise,-,-,-,-,-
+all,boot_lockout_fall,-,-,-,-,-
+all,boot_lockout_hysteresis,-,-,-,-,-
+all,boot_operating,-,-,-,-,-
+all,supply_current,-,1.0mA,2.0mA,-,4
+all,boot_current,-,-,-,-,-
+all,boot_diode,-,no,-,-,-
+all,boot_diode_voltage,-,-,-,-,-
+all,input_high,2.4V,-,-,pin=INA vcc=4.5V..18V,3
+all,input_high,2.4V,-,-,pin=INB vcc=4.5V..18V,3
+all,input_low,-,-,0.8V,pin=INA vcc=4.5V..18V,3
+all,input_low,-,-,0.8V,pin=INB vcc=4.5V..18V,3
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,-,10uA,pin=INA,3
+all,input_current,-,-,10uA,pin=INB,3
+all,lockout_rise,-,-,-,-,-
+all,lockout_fall,-,-,-,-,-
+all,lockout_hysteresis,-,-,-,-,-
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD,-,pin=INA,3
+all,counts_from,-,VDD,-,pin=INB,3
+TC4427AEOA713,pullup_ohms,-,7ohm,11ohm,-,3
+TC4427AEOA713,pulldown_ohms,-,7ohm,11ohm,-,3
+TC4427AEOA713,delay_on,-,30ns,45ns,-,4
+TC4427AEOA713,delay_off,-,30ns,45ns,-,4

@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+MF-FSMF050X-2,amps,,-,0.50A,1
+all,peak-amps,,-,40A,1
+all,volts,,-,6V,1
+all,ambient,,-40C,85C,1
+MF-FSMF035X-2,amps,,-,0.35A,1

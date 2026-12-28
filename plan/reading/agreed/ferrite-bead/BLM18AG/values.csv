@@ -1,0 +1,9 @@
+part,item,least,typical,most,condition,page
+BLM18AG601SN1D,impedance,-,600ohm,-,-,2
+all,tolerance,-25%,-,25%,-,2
+all,impedance_ghz,-,-,-,-,-
+BLM18AG601SN1D,resistance,-,-,0.38ohm,-,2
+BLM18AG601SN1D,amps_hot,-,500mA,-,ta=125C,2
+BLM18AG102SN1D,impedance,-,1000ohm,-,-,2
+BLM18AG102SN1D,resistance,-,-,0.50ohm,-,2
+BLM18AG102SN1D,amps_hot,-,450mA,-,ta=125C,2

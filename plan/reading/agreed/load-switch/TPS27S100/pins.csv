@@ -1,0 +1,16 @@
+part,pad,name,kind
+all,1,NC,no-connect
+all,2,GND,ground
+all,3,EN,input
+all,4,NC,no-connect
+all,5,OUT,power-out
+all,6,OUT,power-out
+all,7,OUT,power-out
+all,8,IN,power-in
+all,9,IN,power-in
+all,10,IN,power-in
+all,11,NC,no-connect
+all,12,DIAG_EN,input
+all,13,ILIM,analog
+all,14,nFLT,open-drain
+all,EP,EP,ground

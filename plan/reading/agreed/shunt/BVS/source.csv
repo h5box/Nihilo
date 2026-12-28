@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Isabellenhütte,-,-,-,-,1
+all,title,BVS (3920) ISA-WELD® PRECISION RESISTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,24-January-2025,-,-,-,-,1
+all,address,https://www.isabellenhuette.com/hubfs/Files/Data-sheets/BVS.pdf,-,-,-,-,-
+all,sha256,4588da2106174a6225f84f572fb322f8d5d0c305e23e279382ba5bc2ea77ad5c,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,BVS-M-R001-1.0,3920,-65C..170C,reel 3000,-,3
+all,number,BVS-M-R0005-1.0,3920,-65C..170C,reel 3000,resistance=0.5mohm,3

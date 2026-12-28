@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,HYCON Technology Corp.,-,-,-,-,1
+all,title,HY2213 1 Cell Li-ion/Polymer Battery Charge Balance IC,-,-,-,-,1
+all,document,DS-HY2213-V05_EN,-,-,-,-,1
+all,revision,05,-,-,-,-,14
+all,date,-,-,-,-,-,-
+all,address,https://www.sis.com/dl/Products/BMS/files/resources/DS-HY2213_EN.pdf,-,-,-,-,-
+all,sha256,c5ea01635c4386de2d0e245e7bca38cceac81cf660ae76c62b6da39f3463fcb1,-,-,-,-,-
+all,pages,14,-,-,-,-,-
+all,number,HY2213-BB3A,SOT-23-6,-40C..85C,-,-,6
+all,number,HY2213-AB3B,SOT-23-6,-40C..85C,-,full_release=4.200V,6
+all,number,HY2213-CB3A,SOT-23-6,-40C..85C,-,full=4.180V full_release=4.180V,6

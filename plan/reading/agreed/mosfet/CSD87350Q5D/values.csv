@@ -1,0 +1,33 @@
+part,item,least,typical,most,condition,page
+all,channel,-,n,-,-,4
+all,transistors,-,?,-,-,4
+CSD87350Q5D:1,gate_threshold,1V,-,2.1V,id=250uA,4
+CSD87350Q5D:1,on_ohms,-,5mohm,6.8mohm,vgs=4.5V id=-,12
+all,on_ohms_hot,-,-,-,-,-
+CSD87350Q5D:1,transconductance,-,97S,-,vds=15V id=20A,4
+CSD87350Q5D:1,input_capacitance,-,1360pF,1770pF,vds=15V,4
+CSD87350Q5D:1,output_capacitance,-,565pF,735pF,vds=15V,4
+CSD87350Q5D:1,reverse_capacitance,-,19pF,25pF,vds=15V,4
+CSD87350Q5D:1,gate_ohms,-,1.3ohm,3ohm,-,4
+CSD87350Q5D:1,gate_charge,-,8.4nC,10.9nC,vgs=4.5V vds=15V id=20A,4
+CSD87350Q5D:1,gate_source_charge,-,2.6nC,-,vds=15V id=20A,4
+CSD87350Q5D:1,gate_drain_charge,-,1.6nC,-,vds=15V id=20A,4
+all,plateau,-,-,-,-,-
+CSD87350Q5D:1,diode_voltage,-,0.85V,1V,is=20A,4
+all,diode_current,-,-,-,-,-
+all,case_amps,-,-,-,-,-
+all,case_amps_package,-,-,-,-,-
+all,theta_jc,-,-,2C/W,-,3
+all,theta_jl,-,-,-,-,-
+all,gate_diode,-,no,-,-,17
+CSD87350Q5D:2,gate_threshold,?,-,?,id=250uA,4
+CSD87350Q5D:2,on_ohms,-,?,?,vgs=4.5V id=-,12
+CSD87350Q5D:2,transconductance,-,?,-,vds=15V id=20A,4
+CSD87350Q5D:2,input_capacitance,-,?,?,vds=15V,4
+CSD87350Q5D:2,output_capacitance,-,?,?,vds=15V,4
+CSD87350Q5D:2,reverse_capacitance,-,?,?,vds=15V,4
+CSD87350Q5D:2,gate_ohms,-,?,?,-,4
+CSD87350Q5D:2,gate_charge,-,?,?,vgs=4.5V vds=15V id=20A,4
+CSD87350Q5D:2,gate_source_charge,-,?,-,vds=15V id=20A,4
+CSD87350Q5D:2,gate_drain_charge,-,?,-,vds=15V id=20A,4
+CSD87350Q5D:2,diode_voltage,-,?,1V,is=20A,4

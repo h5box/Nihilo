@@ -1,0 +1,20 @@
+part,item,least,typical,most,condition,page
+all,chemistry,-,lithium-primary,-,-,1
+all,nominal_voltage,-,1.5V,-,-,1
+all,capacity,-,-,-,-,-
+all,charge_voltage,-,-,-,-,-
+all,charge_current,-,-,-,-,-
+all,cutoff_voltage,-,0.8V,-,-,1
+all,ac_ohms,-,-,-,-,-
+all,dc_ohms,-,-,-,-,-
+all,discharge_curve,-,1.70V,-,used=0% rate=1mA,1
+all,discharge_curve,-,1.68V,-,used=20% rate=1mA,1
+all,discharge_curve,-,1.65V,-,used=40% rate=1mA,1
+all,discharge_curve,-,1.56V,-,used=60% rate=1mA,1
+all,discharge_curve,-,1.49V,-,used=80% rate=1mA,1
+all,discharge_curve,-,0.80V,-,used=100% rate=1mA,1
+all,charge_ambient,-,-,-,-,-
+all,cycles,-,-,-,-,-
+all,mass,-,7.6g,-,-,1
+all,protection,-,no,-,-,-
+all,plug,-,-,-,-,-

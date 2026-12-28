@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+all,amps,,-,100mA,3
+all,peak-amps,,-,1.0A,3
+all,volts,,-,5V,3
+all,watts,,-,150mW,3
+IR333-A,ambient,,-40C,85C,3
+all,junction,,-,-,-
+all,esd-hbm,,-,-,-
+IR333C-A,ambient,,-25C,85C,B2
