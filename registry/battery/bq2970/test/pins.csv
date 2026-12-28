@@ -1,0 +1,7 @@
+part,pad,name,kind
+Bq2970,1,NC,no-connect
+Bq2970,2,COUT,output
+Bq2970,3,DOUT,output
+Bq2970,4,VSS,ground
+Bq2970,5,BAT,power-in
+Bq2970,6,VN,analog

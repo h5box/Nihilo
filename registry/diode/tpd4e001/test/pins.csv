@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tpd4e001,1,IO1,passive
+Tpd4e001,2,GND,ground
+Tpd4e001,3,IO2,passive
+Tpd4e001,4,IO3,passive
+Tpd4e001,5,VCC,passive
+Tpd4e001,6,IO4,passive

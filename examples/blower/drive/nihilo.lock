@@ -6,7 +6,7 @@ sha256 = "ba77f893aaaf45d0ddb32b4af334be5cea6711a92e069dd24e65a91d55059822"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "b97231c0c682f177f71d88299187dfef3d8be6c75d024f41fe5a255f2d69c344"
+sha256 = "38b2a5936f8504a63726a459b3ea0b2803fea0ce4de7146430884502777f5e64"
 
 [packages."led/indicator"]
 version = "1.0.0"

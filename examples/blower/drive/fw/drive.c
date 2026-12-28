@@ -454,9 +454,15 @@ bool drive_step(drive *d, const drive_sample *now, float duty[3]) {
     const foc_ab before = d->amps;
     d->amps = weighed(d, now->amps);
     /* What flows into the motor comes back out of it. Where the bridge rests, or the third current was seen too late,
-     * the sum says nothing, neither good nor bad. */
-    if (d->on && d->duty[2] <= d->third_most)
-        d->astray += (now->amps[0] + now->amps[1] + now->amps[2] - d->astray) * d->creeps;
+     * the sum says nothing, neither good nor bad. At full voltage that is a third of the time, some periods at a time,
+     * and the next sum counts for them as well: a broken transistor must not get more time there. */
+    if (d->on) {
+        d->due += d->creeps;
+        if (d->duty[2] <= d->third_most) {
+            d->astray += (now->amps[0] + now->amps[1] + now->amps[2] - d->astray) * d->due;
+            d->due = 0;
+        }
+    }
     d->bus = bus;
     d->per_volt = 1 / bus;
     if (!(d->supply > 0))
@@ -535,7 +541,7 @@ bool drive_think(drive *d) {
         d->forgive = false;
         d->stumbles = 0;
         d->empty = 0;
-        d->astray = 0;
+        d->astray = d->due = 0;
         d->error = DRIVE_GOOD;
         if (d->state == FAILED)
             go(d, OFF);

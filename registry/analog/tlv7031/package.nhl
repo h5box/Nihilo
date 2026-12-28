@@ -1,0 +1,85 @@
+package "1.0.0"
+brief "One comparator, push-pull, 1.6 V to 6.5 V, SOT-23-5; and 1 more"
+
+use model/comparator
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSE13J, revision J,
+// SEPTEMBER 2017–REVISED NOVEMBER 2024.
+part Tlv7031dbvr {
+    class other
+    brief "TLV7031DBVR, one comparator, push-pull, 1.6 V to 6.5 V, SOT-23-5"
+    pin 1 OUT1 output drive 83.3ohm supply VCC absolute ..7V over-supply 0.3V
+    pin 2 GND ground
+    pin 3 IN1P analog absolute ..7V leakage 2pA
+    pin 4 IN1N analog absolute ..7V leakage 2pA
+    pin 5 VCC power-in draws 900nA operating 1.6V..6.5V absolute -0.3V..7V
+    param slow time 3us
+    param fast time 3us
+    param plenty voltage 50mV
+    param headroom voltage -100mV
+    param inside voltage 7mV
+    param quiet current 335nA
+    stimulus offset 0V -8mV..8mV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    assumes "All comparators of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C."
+    assumes "The delay is the longer one of both edges. A jump at an input that has been at rest may be seen up to 5 us later than that where the circuit cannot tell when a voltage moves."
+    assumes "The document has its delay with 100 mV; with less it takes longer, here it does not."
+    assumes "Its lower supply is at ground here, where the document allows it to be below."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: supply current of (page 8)."
+    behavior "model/comparator/comparator.c" { symbol comparator_model; supply VCC on 1.52V off 1.44V }
+    rating { watts 0.42W; theta-ja 297.2C/W; theta-jb 200.1C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TLV7031DBVR"; lcsc "C2869832"
+        cpl 180deg guessed
+        price 0.3862USD; price 0.3066USD from 50; price 0.2725USD from 150
+        price 0.2299USD from 500; price 0.2108USD from 3000; price 0.1995USD from 6000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv7031.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
+
+part Tlv7041dbvr {
+    class other
+    brief "TLV7041DBVR, one comparator, open drain, 1.6 V to 6.5 V, SOT-23-5"
+    pin 2 GND ground
+    pin 3 IN1P analog absolute ..7V leakage 2pA
+    pin 4 IN1N analog absolute ..7V leakage 2pA
+    pin 5 VCC power-in draws 900nA operating 1.6V..6.5V absolute -0.3V..7V
+    pin 1 OUT1 open-drain drive 83.3ohm absolute ..7V max 3mA
+    param slow time 3us
+    param fast time 3us
+    param plenty voltage 50mV
+    param headroom voltage -100mV
+    param inside voltage 7mV
+    param quiet current 335nA
+    stimulus offset 0V -8mV..8mV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    assumes "All comparators of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C."
+    assumes "The delay is the longer one of both edges. A jump at an input that has been at rest may be seen up to 5 us later than that where the circuit cannot tell when a voltage moves."
+    assumes "The document has its delay with 100 mV; with less it takes longer, here it does not."
+    assumes "Its lower supply is at ground here, where the document allows it to be below."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: supply current of (page 8)."
+    behavior "model/comparator/comparator.c" { symbol comparator_model; supply VCC on 1.52V off 1.44V }
+    rating { watts 0.42W; theta-ja 297.2C/W; theta-jb 200.1C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TLV7041DBVR"; lcsc "C702122"
+        cpl 180deg guessed
+        price 0.6213USD; price 0.5262USD from 10; price 0.4574USD from 30
+        price 0.4016USD from 100; price 0.3852USD from 500; price 0.3738USD from 1000
+        as-of "2026-10-21"; datasheet "https://www.ti.com/lit/ds/symlink/tlv7031.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

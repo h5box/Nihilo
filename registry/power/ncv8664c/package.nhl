@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "5.0 V, 150 mA, SOT-223"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, NCV8664C/D, revision 4, August, 2024.
+part Ncv8664c {
+    class regulator
+    brief "NCV8664CST50T3G, 5.0 V, 150 mA, SOT-223"
+    pin 1 VIN power-in operating 4.5V..45V absolute -42V..45V
+    pin 2 4 GND ground
+    pin 3 VOUT power-out operating 4.9V..5.1V absolute -0.3V..32V
+    need decoupling VIN 100nF within 4mm
+    need decoupling VOUT 10uF within 4mm
+    assumes "Left out: that it takes 3.1 mA itself at full load."
+    assumes "Left out: that it switches off at 200 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: loaded current (page 3)."
+    model {
+        ldo reg VIN VOUT GND VIN volts 5V dropout_ohms 1.8ohm limit 153mA iq 21uA out_ohms 3.36mohm line 3.18e-05
+        diode back VOUT VIN is 1e-12A rs 1.3ohm
+    }
+    rating { watts 1.1W; amps 150mA; theta-ja 109C/W; junction -40C..150C; esd-hbm 4kV }
+    source {
+        maker "onsemi"; mpn "NCV8664CST50T3G"; lcsc "C556405"
+        cpl 180deg guessed
+        price 1.19USD; price 1.0819USD from 10; price 1.0245USD from 30
+        price 0.7622USD from 100; price 0.7327USD from 500; price 0.718USD from 1000
+        as-of "2026-10-19"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/ncv8664c-d.pdf"
+    }
+    footprint "SOT-223" {
+        sot 4 pitch 2.3mm span 6.3mm pad 2mm x 1.5mm rect tab 3.8mm
+        pin1 -4.65mm 2.3mm
+    }
+    body 3.5mm x 6.5mm x 1.75mm color "#202020"
+}

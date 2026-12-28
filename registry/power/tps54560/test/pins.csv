@@ -1,0 +1,10 @@
+part,pad,name,kind
+Tps54560,1,BOOT,analog
+Tps54560,2,VIN,power-in
+Tps54560,3,EN,input
+Tps54560,4,RT_CLK,analog
+Tps54560,5,FB,analog
+Tps54560,6,COMP,analog
+Tps54560,7,GND,ground
+Tps54560,8,SW,power-out
+Tps54560,EP,EP,ground

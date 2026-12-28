@@ -1,0 +1,19 @@
+# Texas Instruments, SLVSA86D, revision D, OCTOBER 2018
+part,what,pin,low,high,page
+Tps54260,absolute,BOOT,,,-
+Tps54260,over-supply,BOOT,,8V,4
+Tps54260,absolute,VIN,-0.3V,65V,4
+Tps54260,operating,VIN,3.5V,60V,4
+Tps54260,absolute,EN,-0.3V,5V,4
+Tps54260,absolute,SS_TR,-0.3V,3V,4
+Tps54260,absolute,RT_CLK,-0.3V,3.6V,4
+Tps54260,absolute,PWRGD,-0.3V,6V,4
+Tps54260,absolute,VSENSE,-0.3V,3V,4
+Tps54260,absolute,COMP,-0.3V,3V,4
+Tps54260,absolute,PH,,65V,4
+Tps54260,amps,,,2.5A,4
+Tps54260,theta-ja,,,62.5C/W,5
+Tps54260,junction,,-40C,150C,4
+Tps54260,ambient,,-40C,125C,44
+Tps54260,esd-hbm,,,2000V,4
+Tps54260,watts,,,,-

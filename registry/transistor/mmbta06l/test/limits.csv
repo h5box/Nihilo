@@ -1,0 +1,9 @@
+# onsemi, MMBTA05LT1/D, revision 12, September, 2026
+part,what,pin,low,high,page
+Mmbta06l,volts,,,80V,1
+Mmbta06l,amps,,,500mA,1
+Mmbta06l,gate,,,4.0V,1
+Mmbta06l,junction,,-55C,150C,1
+Mmbta06l,ambient,,,,-
+Mmbta06l,theta-ja,,,556C/W,1
+Mmbta06l,watts,,,225mW,1

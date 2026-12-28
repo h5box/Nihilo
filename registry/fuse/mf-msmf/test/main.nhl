@@ -1,0 +1,56 @@
+// What it loses at half of its rating.
+use world/bench-supply
+use world/bench-load
+use fuse/mf-msmf
+
+device Test {
+    net GND ground
+    net V11 15V
+    net O11 15V
+    f11: MfMsmf(mpn: "MF-MSMF050-2")
+    f11.A -- V11
+    f11.B -- O11
+    net V12 6V
+    net O12 6V
+    f12: MfMsmf(mpn: "MF-MSMF110-2")
+    f12.A -- V12
+    f12.B -- O12
+    net V13 8V
+    net O13 8V
+    f13: MfMsmf(mpn: "MF-MSMF200-2")
+    f13.A -- V13
+    f13.B -- O13
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        a12: BenchLoad
+        a12.P -- O12
+        a12.N -- GND
+        s13: BenchSupply
+        s13.P -- V13
+        s13.N -- GND
+        a13: BenchLoad
+        a13.P -- O13
+        a13.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 10ms {
+    set s11.volts 15V
+    at 1ms set a11.amps 250mA over 1ms
+    expect volts O11 14.7349V..14.7401V from 5ms
+    set s12.volts 6V
+    at 1ms set a12.amps 550mA over 1ms
+    expect volts O12 5.85575V..5.85825V from 5ms
+    set s13.volts 8V
+    at 1ms set a13.amps 1A over 1ms
+    expect volts O13 7.8691V..7.8709V from 5ms
+}

@@ -1,0 +1,37 @@
+// Every address, with inputs 10 mV beyond their levels.
+use passive
+use world/bench-supply
+use analog/sn74lvc1g66
+
+device Test {
+    net GND ground
+    net V11 4.5V
+    u11: Sn74lvc1g66
+    u11.VCC -- V11
+    u11.GND -- GND
+    net C_11
+    u11.C -- C_11
+    net O11_1
+    u11.B -- O11_1 -- l11_1: Res(330ohm) -- GND
+    V11 -- r11_01: Res(680ohm) -- u11.A
+    harness {
+        v11: BenchSupply
+        v11.P -- V11
+        v11.N -- GND
+        cC_11: BenchSupply
+        cC_11.P -- C_11
+        cC_11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario chooses for 4ms {
+    set v11.volts 4.5V
+    set cC_11.volts 0V
+    at 1ms set cC_11.volts 1.34V
+    expect volts O11_1 ..4.64mV from 1.1ms to 1.9ms
+    at 2ms set cC_11.volts 3.16V
+    expect volts O11_1 1.4523V..1.4666V from 2.1ms to 2.9ms
+    at 3ms set cC_11.volts 1.34V
+    expect volts O11_1 ..4.64mV from 3.1ms to 3.9ms
+}

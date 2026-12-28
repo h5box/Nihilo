@@ -1,0 +1,4 @@
+[device]
+name = "sf-1206f-test"
+version = "0.1.0"
+hardware = "main.nhl"

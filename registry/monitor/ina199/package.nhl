@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "50 V/V, 80 kHz, both ways, common mode -300 mV to 26 V, SC70-6"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBOS469H, revision H, October
+// 2023.
+part Ina199 {
+    class sensor
+    brief "INA199A1DCKR, 50 V/V, 80 kHz, both ways, common mode -300 mV to 26 V, SC70-6"
+    param gain number 50
+    pin 1 REF analog supply VP absolute -0.3V.. over-supply 0.3V required
+    pin 2 GND ground
+    pin 3 VP power-in draws 115uA operating 2.7V..26V absolute ..26V
+    pin 4 INP analog operating -300mV..26V absolute -0.3V..26V required
+    pin 5 INN analog operating -300mV..26V absolute -0.3V..26V required
+    pin 6 OUT analog supply VP absolute -0.3V.. over-supply 0.3V required
+    stimulus error 0V -150uV..150uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
+    need decoupling VP 100nF within 4mm
+    assumes "At its output it bears no more than 1 nF."
+    assumes "Left out: noise; that its gain is off by up to 1.5 %; what an edge at both inputs leaves at the output, 120 dB less."
+    assumes "Where a short circuit of the load draws a large current, some ohms in series with each input save it from the edge."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That its output carries up to 5 mA is an estimate."
+    assumes "That its inputs take their current from 1 V on is an estimate."
+    model {
+        sense amplifier INP INN OUT REF VP GND gain 50 gbw 4MHz slew 400000 vos error low 5mV high 50mV amps 5mA iq 65uA
+        load bias_p INP GND amps 28uA volts_min 1V
+        load bias_n INN GND amps 28uA volts_min 1V
+    }
+    rating { watts 0.54W; theta-ja 227.3C/W; theta-jb 72.1C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "INA199A1DCKR"; lcsc "C59135"
+        cpl 180deg guessed
+        price 0.4065USD; price 0.3197USD from 10; price 0.2787USD from 30
+        price 0.241USD from 100; price 0.2295USD from 500; price 0.2246USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/ina199.pdf"
+    }
+    // No opening: it measures voltages at its pins.
+    footprint "SC70-6" {
+        dual 6 pitch 0.65mm span 2.2mm pad 0.9mm x 0.4mm rect
+        pin1 -2.05mm 0.65mm
+    }
+    body 1.25mm x 2mm x 1.1mm color "#202020"
+}

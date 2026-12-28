@@ -1,0 +1,9 @@
+part,pad,name,kind
+Sn65hvd230,1,D,input
+Sn65hvd230,2,GND,ground
+Sn65hvd230,3,VCC,power-in
+Sn65hvd230,4,R,output
+Sn65hvd230,5,Vref,analog
+Sn65hvd230,6,CANL,analog
+Sn65hvd230,7,CANH,analog
+Sn65hvd230,8,RS,input

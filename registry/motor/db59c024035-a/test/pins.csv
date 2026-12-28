@@ -1,0 +1,10 @@
+part,pad,name,kind
+Db59c024035A,1,U,passive
+Db59c024035A,2,V,passive
+Db59c024035A,3,W,passive
+Db59c024035A,4,VHALL,power-in
+Db59c024035A,5,H1,open-drain
+Db59c024035A,6,H2,open-drain
+Db59c024035A,7,H3,open-drain
+Db59c024035A,8,GND,ground
+Db59c024035A,9,SHAFT,passive

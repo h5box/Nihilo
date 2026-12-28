@@ -1,0 +1,39 @@
+// At rest, at full load and back to what the maker allows at both.
+use passive
+use world/bench-supply
+use world/bench-load
+use power/ncv8664c
+
+device Test {
+    net GND ground
+    net IN_U11 6V
+    net OUT_U11 5V
+    u11: Ncv8664c
+    u11.VIN -- IN_U11
+    u11.VOUT -- OUT_U11
+    u11.GND -- GND
+    harness {
+        s_u11: BenchSupply
+        s_u11.P -- IN_U11
+        s_u11.N -- GND
+        l_u11: BenchLoad
+        l_u11.P -- OUT_U11
+        l_u11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario loaded for 30ms {
+    set s_u11.volts 6V
+    at 20ms set l_u11.amps 150mA
+    expect volts OUT_U11 4.9V..5.1V from 12ms to 19ms
+    expect volts OUT_U11 4.9V..5.1V from 19ms
+    expect current s_u11 18.9uA..23.11uA from 15ms to 19ms
+}
+
+// Too little at the input: the output follows it, less the dropout. Then off.
+scenario dropout-and-off for 40ms {
+    at 5ms set l_u11.amps 150mA
+    set s_u11.volts 4.85V
+    expect volts OUT_U11 4.5455V..4.5995V from 12ms to 14ms
+}

@@ -627,8 +627,10 @@ checks.hands = async (browser) => {
   await page.evaluate(() => nihilo.run(false));
   await page.locator(".sheet .tree button").first().click();
   if (!near(await at(), job.second.at, 1e-9)) wrong("the event leads to", await at(), "not", job.second.at);
+  // The slider follows a beat later. A key that comes before finds it where it was, and at its end already it would not move.
+  await until(page, "the slider at the event", () => Math.abs(document.querySelector(".bar input[type=range]").value / 1000 - nihilo.now.row.at / nihilo.history.recording.seconds) < 0.001);
   await page.locator(".bar input[type=range]").press("End");
-  await until(page, "the End of the slider", () => Math.abs(nihilo.now.row.at - nihilo.history.recording.seconds) < 1e-6);
+  if (!near(await at(), await page.evaluate(() => nihilo.history.recording.seconds), 1e-6)) wrong("the End of the slider is", await at());
 
   // Another size, a lost graphics card, light instead of dark.
   await page.evaluate(() => (nihilo.view.tab.set("run"), nihilo.stage().look({ turn: -0.6, tilt: 0.5, near: 1, shift: [0, 0], aim: [0, 0, 0] })));

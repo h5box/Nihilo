@@ -474,7 +474,11 @@ static void store(nh_part *p, chip *c, unsigned at, uint8_t v) {
         c->regs[at] &= (uint8_t)~v;
         show_alert(p, c);
     } else if (at <= CELLBAL3) {
-        c->regs[at] = at - CELLBAL1 < SETS ? v & 31 : 0;
+        int set = (int)(at - CELLBAL1);
+        c->regs[at] = set < SETS ? v & 31 : 0;
+        /* A cell whose bit goes is let go of at once; one whose bit comes waits for the next 250 ms. */
+        if (set < SETS && c->drained[set] & ~v)
+            shunt_cells(p, set, c->drained[set] &= v);
     } else if (at == SYS_CTRL1) {
         unsigned shut = v & (SHUT_A | SHUT_B);
         bool second = c->shutting == 1 && shut == SHUT_A;

@@ -1,0 +1,8 @@
+# Bourns, revision 01/20, 01/20
+part,what,pin,low,high,page
+SRN6045-100M,amps,,,2.5A,1
+SRN6045-100M,peak-amps,,,3.0A,1
+SRN6045-100M,ambient,,-40C,125C,1
+SRN6045-220M,amps,,,1.5A,1
+SRN6045-220M,peak-amps,,,1.9A,1
+SRN6045-220M,ambient,,-40C,125C,1
