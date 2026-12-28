@@ -519,3 +519,4 @@ gate-driver/FAN7388,limits,what=absolute pin=VS1,low=-25.3V,5,once
 gate-driver/FAN7388,limits,what=absolute pin=VS2,low=-25.3V,5,once
 gate-driver/FAN7388,limits,what=absolute pin=VS3,low=-25.3V,5,once
 tvs/SM8S,values,+ item=theta_jc_bottom,typical=0.35C/W,2,once
+led/TSAL6200,case,item=leads_down,typical=25.6mm,4,once
