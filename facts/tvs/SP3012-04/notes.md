@@ -1,0 +1,8 @@
+- Source is official Littelfuse datasheet (Revised 02/01/13) mirrored by RS Components; littelfuse.com and mouser.com blocked automated downloads. A later rev (09/22/21) exists and PCN ESU270-68 (Jun 2021) obsoleted SP3012-04UTG.
+- Contradiction on p.2: `VRWM` (5.0V max) specifies test condition `IR <= 1uA`, while the next row `ILEAK` specifies 1.5uA max at `VR = 5V`.
+- `VESD` on p.2 prints `±12kV` (contact) and `±25kV` (air) in the Min column; entered `esd-contact` as `12kV` in `high` per rule.
+- No pin table is printed; block diagram (p.1) labels `Pin 1`, `Pin 2`, `Pin 4`, `Pin 5` (named `IO1`–`IO4` here) and `GND (Pins 3,8)`. Pins 6, 7, 9, 10 are not internally connected (flow-through trace pads) -> `NC`/`no-connect`.
+- Clamp voltage test conditions say `Fwd` (positive surge, rail-to-rail diode + zener path). No `VBR`, `VF`, `pulse_power`, `watts`, `theta-ja`, `TJ`, or `esd-hbm` are printed; only `TOP` (`-40..125C`) and ambient derating curve (`TA`) appear.
+- `CI/O-I/O` is also printed as `0.3pF` typ (`0V, 1MHz`); Capacitance vs. Bias curve (p.2) shows ~`0.54pF` at `5V` (`capacitance_curve` left `-` since table prints `0.5pF` at `0V`).
+- `uDFN-10` center GND leads are wider (`b1=0.35..0.45mm` vs `b=0.15..0.25mm`). `lands.csv` records the "Recomended" (sic) layout where pads 3 and 8 merge into one `0.40x1.55mm` copper pad (listed as pad `3`); the Alternative layout splits them into two `0.40x0.675mm` pads with `0.20mm` gap.
+- Page 1 pinout shows bottom view (pins 1–5 right-to-left); page 5 Top View shows pin 1 index area bottom-left, so `lands.csv` uses top view (pin 1 bottom-left, CCW). `SP3012-06UTG` (`uDFN-14`) is omitted from `source.csv` (different case).

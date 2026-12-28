@@ -1,0 +1,10 @@
+- Package is `SOD-123` (onsemi `CASE 425`, Issue H, dated `29 FEB 2024`, drawing `98ASB42927B`, Style 1: pin 1 cathode with band, pin 2 anode).
+- Rounding discrepancy on forward voltage: p1 Features states `0.38 V Max @ 0.5 A, 25°C`, whereas the p2 Electrical Characteristics table gives `0.385 V` (table wins).
+- `SBR8*` parts (`SBR80520LT1G`, `SBR80520LT3G`) are automotive / unique site & control-change equivalents with identical ratings (p1).
+- `IFSM` (5.5 A) test condition says `Halfwave, Single Phase, 60 Hz` without printing the pulse length in ms (~8.3 ms); `surge_time` is left `-`.
+- `ESD HBM` is printed as `> 8000 V` (Class 3B) and Machine Model as `> 400 V` (Class C) on p2; `esd-hbm` records `8000V`.
+- `RθJA` (`206 °C/W`) assumes a `1 inch square pad size (1 x 0.5 inch for each lead)` on FR4 (p2 note 1). `dv/dt` max is `1000 V/us` at rated `VR`.
+- `forward_curve` at `0.005 A` (1/100 of `amps`) is below the Figure 1 axis minimum (`0.01 A`, p3), so only `0.05 A` (`0.255 V`) and `0.5 A` (`0.354 V`) are entered.
+- `reverse_curve` at `VR = 4 V` (1/5 of `volts`) is read from Figure 4 (`TJ = +25°C`: `5.8 uA`) and Figure 2 (`TJ = 100°C`: `1150 uA`).
+- Junction capacitance is only shown as a curve (Figure 3, p3: ~185 pF at 0 V, ~45 pF at 10 V, ~33 pF at 20 V), not in a table, so `capacitance` is `-`.
+- Electrical Characteristics `IR` header prints unit `mA`, while the `TJ = 25°C` cells explicitly state `75 uA` and `250 uA` (p2).

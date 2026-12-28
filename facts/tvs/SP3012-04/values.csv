@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+direction,-,one,-,-,-,1
+lines,-,4,-,x,-,1
+breakdown,-,-,-,V,it=-,-
+clamp,-,6.6,-,V,ipp=1A pulse=8/20us; Fwd,2
+clamp,-,7.0,-,V,ipp=2A pulse=8/20us; Fwd,2
+pulse_power,-,-,-,W,pulse=8/20us,-
+reverse,-,-,1.5,uA,vr=5V,2
+capacitance,-,0.5,-,pF,vr=0V; f=1MHz I/O-GND,2
+capacitance_curve,-,-,-,pF,vr=-,-
+forward,-,-,-,V,if=-,-
+dynamic_ohms,-,0.4,-,ohm,-,2

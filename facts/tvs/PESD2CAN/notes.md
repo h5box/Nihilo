@@ -1,0 +1,9 @@
+- Downloaded Nexperia `PESD2CAN` Rev. 2 (27 September 2012, 13 pp., Doc ID `PESD2CAN v.2`, no separate DS number) from LCSC CDN because `assets.nexperia.com` returned HTTP 403. Copyright line reads `© Nexperia B.V. 2017`.
+- Table 3 (p.2) lists `PESD2CAN`; Table 9 (p.8) maps 12NC suffixes `-215` (reel 3000) and `-235` (reel 10000). Only `PESD2CAN,215` is listed in `source.csv`.
+- Pinning Table 2 (p.1) names pins `cathode 1`, `cathode 2`, `common cathode` (entered as `K1`, `K2`, `K`, all `passive`), with two bidirectional back-to-back diodes (1–3 and 2–3). Fig. 10 (p.7) ties pin 3 to ground.
+- `reverse` (Table 8, p.4): Typ prints `< 1 nA` and Max prints `10 nA` at `VRWM = 24 V`; only Max `10 nA` is entered numerically.
+- `capacitance_curve` is `-` because Table 8 gives `Cd` at `VR = 0 V` (typ 25, max 30 pF); Fig. 5 (p.5) shows ~10.9 pF at `VR = 24 V, 25 °C, 1 MHz`.
+- Table 6 (p.2) also lists ESD machine model max `400 V`. Table 7 (p.3) gives standards compliance `> 15 kV` (air), `> 8 kV` (contact), `> 8 kV` (HBM class 3B).
+- Table 10 revision history (p.10) says "Table 6 'ESD maximum ratings': corrected Tamb minimum value", but `Tamb` (-55 to +150 °C) is in Table 5 (p.2).
+- `case.csv`: Fig. 11 (p.8) and Fig. 12 (p.9) print only `1.9` mm pitch (no `0.95` mm half-pitch shown); unmapped lead thickness is 0.09–0.15 mm.
+- Fig. 12 reflow footprint (p.9) solder lands (hatched) are `0.6 × 0.7` mm (solder paste cross-hatched is `0.5 × 0.6` mm). Wave soldering footprint (Fig. 13, p.9) has larger pads (`1.2×1.4` and `2.8×1.4` mm).

@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,1
+title,SP3012 Series 0.5pF Diode Array,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,02/01/13,,,,,1
+address,https://docs.rs-online.com/4de3/0900766b8127811e.pdf,,,,,-
+sha256,516e851a6549263ba0a934e45b451410d7060a7326fb02ed646194155315907a,,,,,-
+pages,6,,,,,-
+number,SP3012-04UTG,uDFN-10,-40C..125C,reel 3000,-,3

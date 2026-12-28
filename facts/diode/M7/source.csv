@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,MDD(Microdiode Semiconductor),,,,,1
+title,M1 THRU M7 SURFACE MOUNT GENERAL RECTIFIER,,,,,1
+document,-,,,,,-
+revision,2024A4,,,,,1
+date,-,,,,,-
+address,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/mdd/E4/E3/M2.pdf,,,,,-
+sha256,1994e6e0685b4b59f5daceacf9999736f2a918a16602fb3cf35413cae63fc48b,,,,,-
+pages,4,,,,,-
+number,M7,SMA,-,-,-,1
+number,M1,SMA,-,-,volts=50V,1
+number,M2,SMA,-,-,volts=100V,1
+number,M3,SMA,-,-,volts=200V,1
+number,M4,SMA,-,-,volts=400V,1
+number,M5,SMA,-,-,volts=600V,1
+number,M6,SMA,-,-,volts=800V,1

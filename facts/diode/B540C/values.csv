@@ -1,0 +1,16 @@
+item,least,typical,most,unit,condition,page
+diodes,-,1,-,x,-,1
+arrangement,-,single,-,-,-,1
+amps_temperature,-,-,110,C,where=lead; Fig 7 DC forward current derating vs terminal temperature TT,3
+surge_time,-,8.3,-,ms,-,2
+forward,-,0.475,0.55,V,if=5.0A,2
+forward_curve,-,0.26,-,V,if=0.05A,2
+forward_curve,-,0.33,-,V,if=0.5A,2
+forward_curve,-,0.47,-,V,if=5.0A,2
+reverse,-,-,0.5,mA,vr=40V tj=25C; table gives TA=+25C short pulse test,2
+reverse,-,-,20,mA,vr=40V tj=100C; table gives TA=+100C short pulse test,2
+reverse_curve,-,0.0087,-,mA,tj=25C vr=8V; Fig 2 x-axis labeled V but is % of rated VR,2
+reverse_curve,-,1.6,-,mA,tj=100C vr=8V; Fig 2 x-axis labeled V but is % of rated VR,2
+capacitance,-,-,300,pF,vr=4V; f=1MHz,2
+recovery,-,-,-,-,-,-
+theta_jl,-,10,-,C/W,-; RthetaJT junction to terminal,2

@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+direction,-,both,-,-,-,1
+lines,-,2,-,x,-,1
+breakdown,26.2,28,30.3,V,it=1mA,4
+clamp,-,-,34,V,ipp=1A pulse=8/20us,4
+clamp,-,-,41,V,ipp=5A pulse=8/20us,4
+pulse_power,-,-,230,W,pulse=8/20us,2
+reverse,-,-,10,nA,vr=24V; table prints typ <1 nA,4
+capacitance,-,25,30,pF,vr=0V; f=1MHz,4
+capacitance_curve,-,-,-,-,vr=-,-
+forward,-,-,-,-,if=-,-
+dynamic_ohms,-,-,300,ohm,-; rdif at IR=1mA,4

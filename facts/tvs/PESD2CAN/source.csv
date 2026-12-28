@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Nexperia,,,,,1
+title,PESD2CAN CAN bus ESD protection diode,,,,,1
+document,-,,,,,-
+revision,2,,,,,1
+date,27 September 2012,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/39914f3cc8c81f380fe40ca04a32bae2.pdf,,,,,-
+sha256,5ef9add81450bd4ec67aff0bc4bc3d55ed232a06708066e51c0578d5ca563c67,,,,,-
+pages,13,,,,,-
+number,"PESD2CAN,215",SOT23,-55C..150C,reel 3000,-,2
