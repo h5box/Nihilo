@@ -2383,7 +2383,7 @@ fn what_stays_on_the_disk_is_told() {
     nihilo(&dir.0, &["init", "--name", "thing"]);
     let sim = |cache: Option<&std::path::Path>| {
         let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
-        command.current_dir(&dir.0).arg("sim").env_remove("NIHILO_CACHE");
+        command.current_dir(&dir.0).arg("sim").env_remove("NIHILO_CACHE").env_remove("NIHILO_CACHE_MB");
         if let Some(cache) = cache {
             command.env("NIHILO_CACHE", cache);
         }
