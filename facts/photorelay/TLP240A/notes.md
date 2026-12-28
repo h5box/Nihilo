@@ -1,0 +1,8 @@
+- Mouser returned a JS challenge page (not bypassed); used official LCSC mirror (`datasheet.lcsc.com`, Toshiba Rev. 9.0, 2020-02-17, 19 pp.).
+- `TLP240A(TP1,F` is Toshiba's exact printed spelling on p.13 (no closing parenthesis); package is LF1 gull-wing SMD (`11-5B201S`, 7.62 mm lead pitch, p.15).
+- Same-case orderables included in `source.csv`: `TLP240A(LF1,F` (tube 100), `TLP240A(D4,LF1,F` (VDE EN 60747-5-5, tube 100), `TLP240A(D4,TP1,F` (VDE, reel 1500); TH (`11-5B2S`), LF5/TP5 (`11-5B205S`), and wide-form `TLP240AF` variants (p.14, 16-18) excluded.
+- `limits.csv` uses Sec. 8-9 p.3 (not UL 508 Sec. 10-11 p.4, which limits `Tj=105 C`, `IF=19.5 mA`, `ION=325 mA` at `Ta=60 C`). Abs max `Topr` is `-40..85 C`; recommended `Topr` is `-20..65 C`.
+- `derating` is entered as `5 mA/C` (printed `-5 mA/C` for `Ta >= 25 C`, confirmed by p.6 Fig. 16.2: 500 mA at 25 C to 200 mA at 85 C).
+- `peak-amps` `1.5 A` is for `t = 100 ms, Duty = 1/10`; `on_ohms` Note 1 is thermally saturated state.
+- `creepage` `7.0 mm` min (also `clearance` `7.0 mm` min, internal isolation thickness `0.4 mm` min on p.1; matches EN 60747-5-5 D4 table on p.11).
+- `case.csv` p.15 `height` is `4.0 +0.25/-0.20` (body thickness alone is `3.65 +0.15/-0.25`); p.9 land pattern is `1.6 mm` across (`land_length`) × `1.5 mm` along (`land_width`).

@@ -1,0 +1,8 @@
+- Official Toshiba site returned HTTP 403 on robots.txt; used Toshiba Rev.6.0 (2017-12-19, 14 pp) from datasheet.lcsc.com (C150122). Newer revisions (up to 2026) exist on Toshiba's site but could not be fetched here.
+- Order number in p9/p12 uses Toshiba's unmatched parenthesis notation `TLP152(TPL,E(T` (TPL = L-dir 3000/reel, E = RoHS, `(T` = Thailand); `TLP152(TPL,E` omits `(T`. `TPR` is R-dir 3000/reel (not printed in full); VDE option `(V4)` is mentioned on p1.
+- Output `VO` has no continuous DC current rating printed: abs max `IOPH`/`IOPL` = ±2.5 A (pulsed, PW ≤ 0.2 µs, f ≤ 15 kHz) and rec ±2.0 A peak (p3); `VOH`/`VOL` test current is ±100 mA (p4). Rec LED `IF(ON)` = 10..15 mA (p3).
+- Power dissipation is split into `PD` = 40 mW (LED) and `PO` = 260 mW (detector, -2.0 mW/°C at Ta ≥ 85 °C); no combined total is printed, so `watts` is `-`.
+- `peak_current`: first `IOPH` row (`V6-5` = 4 V, `VCC` = 15 V) is 1.0 A min / 2.2 A typ; second row (`V6-5` = 10 V) is 2.0 A min / 3.4 A typ. `IOPL` (`V5-4` = 2 V / 10 V) is 1.0 / 2.0 A min.
+- `supply_current`: `ICCH` = 1.9 typ / 3.0 max mA; `ICCL` = 1.8 typ / 3.0 max mA (p4). `UVLO+` = 7.8/8.7/9.7 V, `UVLO-` = 7.5/8.4/9.4 V, `UVLO_HYS` = 0.3 V typ. A 0.1 µF bypass cap is required between pins 6 and 4 within 1 cm (p2, p3).
+- `common_mode` (`CMH`/`CML`) is ±20 kV/µs min at 25 °C (p5). Clearance 5.0 mm min, internal isolation thickness 0.4 mm min (p2). No VDE/working voltage table, characteristic curves, `Tj`, or HBM ESD rating printed (p4 notes higher ESD sensitivity).
+- Package `11-4L1S` (SO6-5) omits pin 2 (pins 1-3 spacing 2.54 mm, pins 4-5-6 pitch 1.27 mm). `height` 2.1±0.1 mm is body thickness; standoff 0.1 mm below body is drawn separately (p13).

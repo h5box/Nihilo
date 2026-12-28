@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Toshiba Electronic Devices & Storage Corporation,,,,,1
+title,Photocouplers InGaAs Infrared LED & Photo Transistor,,,,,1
+document,-,,,,,-
+revision,4.0,,,,,1
+date,2017-07-26,,,,,1
+address,https://web-static.partgenie.ai/component/docs/50fc21b55a28ea372acbaf98f106513d_1810010136_TOSHIBA-TLP293-Y-TPL-E_C194122.pdf,,,,,-
+sha256,9bb3c298534c5cfe618d45c37c31d9ee85fb5c5a81dfe0441160af9f3db50cab,,,,,-
+pages,19,,,,,-
+number,"TLP293(GB-TPL,E",SO4,-55C..125C,reel 2500,-,3
+number,"TLP293(GB,E",SO4,-55C..125C,-,-,3
+number,"TLP293(GR-TPL,E(T",SO4,-55C..125C,reel 2500,transfer=100%..300%,13
+number,"TLP293(V4GR-TL,E(T",SO4,-55C..125C,reel 2500,transfer=100%..300%,10

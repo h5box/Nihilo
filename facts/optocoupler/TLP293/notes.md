@@ -1,0 +1,9 @@
+- `toshiba.semicon-storage.com` (incl. `robots.txt`), Mouser, and Farnell returned 403/Akamai blocks; used LCSC's mirror of the official Toshiba Rev.4.0 PDF (`1810010136_TOSHIBA-TLP293-Y-TPL-E_C194122.pdf`, 19 pages).
+- Order number `TLP293(GB-TPL,E` omits the closing parenthesis intentionally per Toshiba convention (cf. p13 `TLP293(GR-TPL,E(T`, p10 `TLP293(V4GR-TL,E(T`, p3 `TLP293(GB,E`); p3/p10/p13 are naming examples rather than a full orderable table.
+- `working_voltage` is `-` for non-V4 `TLP293(GB-TPL,E`; EN60747-5-5 Option (V4) on p10 rates `VIORM = 707 Vpeak` (mains ≤ 150 Vrms I-IV, ≤ 300 Vrms I-III, `VTR = 6000 Vpeak`).
+- `transfer` (CTR) for Rank GB is `100%..600%` at both `IF = 5 mA` and `0.5 mA` (`VCE = 5 V`); saturated CTR `IC/IF(sat)` at `IF = 1 mA, VCE = 0.4 V` is `30%` min for Rank GB (p3).
+- `saturation` lists `0.3 V max` at `IF = 8 mA, IC = 2.4 mA` (first line); Rank GB also lists `0.3 V max` at `IF = 1 mA, IC = 0.2 mA` (general line `0.2 V typ`).
+- `dark_current` is `0.01 uA typ / 0.08 uA max` at 25 °C and `2 uA typ / 50 uA max` at 85 °C (`VCE = 48 V`); `PD = 100 mW`, `PC = 150 mW`, `PT = 200 mW` (`IF` derates above 90 °C, `PT` above 25 °C).
+- `transfer_over_current` (Fig. 11.12, `VCE = 5 V`) stops around 18 mA, so 20 mA and 50 mA are omitted; ratios are relative to `IF = 5 mA` (~351%). `transfer_over_temperature` (Fig. 11.13, `IF = 5 mA`) is relative to 25 °C (~9.15 mA).
+- `fall_time_weak` is `-`: Fig. 11.14 (`IF = 16 mA, VCC = 5 V`) plots `ton`, `ts`, and `toff` (~95-100 us at `RL = 10 kohm`), not `tf`. Section 10 also lists `ton/ts/toff` at `RL = 1.9 kohm` and `4.7 kohm`.
+- Package is Toshiba `11-3C1` (`SO4`); mechanical `clearance = 5.0 mm min`, `internal isolation thickness = 0.4 mm min` (p2); `TPL` reel = 2500 pcs (p14).

@@ -1,0 +1,6 @@
+pad,name,kind
+1,A,passive
+3,K,passive
+4,GND,ground
+5,VO,open-drain
+6,VCC,power-in

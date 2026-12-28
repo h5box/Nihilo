@@ -1,0 +1,7 @@
+- Toshiba `toshiba.semicon-storage.com` returned HTTP 403 (AkamaiGHost); used genuine Toshiba 2019-10-10 datasheet mirrored from Mouser at `static.chipdip.ru` (p.9 Mouser cover lists `TLP109(E)`, `TLP109(TPL,E`, `TLP109(V4-TPL,E` — closing paren omitted in Toshiba reel part number).
+- Photo-IC open-collector output in 5-pin SO6 (Toshiba `11-4L1`, no pin 2). `VCC` AMR is `-0.5..30V`; `VO` AMR is `-0.5..20V` (peak `IOP` = `16mA`, LED `IFP` = `40mA`, `IFPT` = `1A`).
+- No total power dissipation is printed; `watts` is `-`. LED `PD` = `40mW` (derate `0.72mW/C` >95C) and detector `PO` = `100mW` (derate `1.8mW/C` >95C).
+- `dark_current` (`IOH`) lists 3 rows: `500nA` max (`3nA` typ) at `VCC=VO=5.5V` 25C; `5uA` max at `VCC=30V VO=20V` 25C; `50uA` max at `VCC=30V VO=20V` 100C (used widest temp).
+- `delay_on`/`delay_off` are `tpHL`/`tpLH` (`0.8us` max, `RL=1.9kohm`, `IF=16mA`, `VCC=5V`); `tr`/`tf` and `fall_time_weak` are not printed. `CML` is `-5000V/us` min / `-10000V/us` typ (magnitude matches `CMH`).
+- `transfer_over_current` (p.5 `IO/IF-IF`, `VCC=5V VO=0.4V`, `Ta=25C`) ends at `20mA` (no `50mA`), normalized to `41.4%` at `IF=16mA`. `transfer_over_temperature` (p.5 `IO/IF-Ta`) uses dashed `IF=16mA` curve (already normalized at 25C).
+- `height` `2.1±0.1mm` is body thickness above `0.1mm` standoff (p.1). Clearance ≥`5.0mm`, internal insulation ≥`0.4mm`. No recommended land pattern printed.

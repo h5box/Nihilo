@@ -1,0 +1,24 @@
+item,least,typical,most,unit,condition,page
+channels,-,1,-,x,-,1
+output,-,push-pull,-,-,-,1
+transfer,-,-,-,%,if=- vce=-,-
+transfer_over_current,-,-,-,x,if=-,-
+transfer_over_temperature,-,-,-,x,t=-,-
+light_voltage,1.40,1.57,1.80,V,if=10mA,4
+light_curve,-,-,-,V,if=-,-
+light_reverse,-,-,5,V,-,3
+light_threshold,-,1.5,7.5,mA,-; vcc=15V vo>1V,4
+saturation,-,-,-,V,if=- ic=-,-
+dark_current,-,-,-,A,vce=-,-
+rise_time,-,18,-,ns,rl=20ohm; vcc=30V cg=10nF if=0..10mA,5
+fall_time,-,22,-,ns,rl=20ohm; vcc=30V cg=10nF if=10..0mA,5
+fall_time_weak,-,-,-,s,-,-
+delay_on,50,95,170,ns,-; tpLH if=0..10mA vcc=30V rg=20ohm cg=10nF,5
+delay_off,50,110,190,ns,-; tpHL if=10..0mA vcc=30V rg=20ohm cg=10nF,5
+peak_current,1.0,2.2,-,A,-; IOPH vcc=15V v6-5=4V,4
+supply_voltage,10,-,30,V,-,4
+supply_current,-,1.9,3.0,mA,-; ICCH if=10mA vcc=10V..30V,4
+common_mode,20,-,-,kV/us,-; CMH/CML vcm=1000Vp-p vcc=30V,5
+isolation,3750,-,-,V,-,4
+working_voltage,-,-,-,V,-,-
+creepage,5.0,-,-,mm,-,2

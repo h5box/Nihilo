@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Toshiba,,,,,-
+title,Photocouplers Photorelay,,,,,1
+document,-,,,,,-
+revision,9.0,,,,,1
+date,2020-02-17,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/3e7dc57203e33086479dedd3e93e4aa7.pdf?productCode=C1560440,,,,,-
+sha256,4a3da4a015aefeb3bc15ecd87bd3e4750ae4f10b15a0f6b1fc672cf2734be636,,,,,-
+pages,19,,,,,-
+number,"TLP240A(TP1,F",DIP-4-LF1,-20C..65C,reel 1500,-,13
+number,"TLP240A(LF1,F",DIP-4-LF1,-20C..65C,tube 100,-,13
+number,"TLP240A(D4,LF1,F",DIP-4-LF1,-20C..65C,tube 100,-,13
+number,"TLP240A(D4,TP1,F",DIP-4-LF1,-20C..65C,reel 1500,-,13
