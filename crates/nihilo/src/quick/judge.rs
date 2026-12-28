@@ -3,10 +3,11 @@
 
 use crate::sim::Sim;
 use crate::watch::Set;
+use crate::weighed::compile_machine;
 use crate::{Context, play};
 use nihilo_ir::machine::{Drive, Machine, Safe};
 use nihilo_ir::{Diag, Diags};
-use nihilo_lang::{CompiledMachine, Found, MachineProject, Used, compile_machine};
+use nihilo_lang::{CompiledMachine, Found, MachineProject, Used};
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_motion::servo::Servo;
 use nihilo_motion::watch::{Alone, Course, Seen, Sort, Stiffness};
@@ -336,6 +337,10 @@ pub fn judge(
             }
             if let Sort::Drive(_) = j.numbers.sort {
                 defines = &unit.defines;
+            }
+            if !unit.given.is_empty() {
+                let given: Vec<&str> = unit.given.iter().map(|g| g.said.as_str()).collect();
+                told.push(format!("in the machine alone: {}", given.join("; ")));
             }
             let others = defines.iter().filter(|(name, value)| !alone.carries.contains(name) && same.defines.get(*name) != Some(value));
             let others: Vec<String> =
