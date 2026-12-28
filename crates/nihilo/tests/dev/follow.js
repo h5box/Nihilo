@@ -76,6 +76,8 @@ const edit = (file, old, now) => {
   await fresh();
   check("what was chosen stays", (await page.evaluate(() => self.nihilo.chosen()?.id)) === "rtx");
 
+  // The page has more than one connection, and what runs may be told on another one a moment earlier: looks in a row, 20 ms apart or more.
+  const lasts = (all, wrong) => all.reduce(([now, most], n) => (wrong(n) ? [now + 1, Math.max(most, now + 1)] : [0, most]), [0, 0])[1];
   // Another program: the device is another one, and stands as the last one did.
   began = edit("fw/main.c", "touched", "poked");
   const another = async () => { await there("it is older than the source", () => self.nihilo.now.stale()), await fresh(); };
@@ -83,8 +85,8 @@ const edit = (file, old, now) => {
   const firmware = Date.now() - began;
   // The new program runs, and only the rest of the page is still on its way: that is told apart, and goes with the page.
   const seen = (await page.evaluate(() => self.notices)).filter((n) => n.changed);
-  check("the program is told to be old until the new one runs", !seen.some((n) => n.runs >= n.changed && n.stale), seen);
-  check("the page is told to be on its way after that", seen.some((n) => n.runs >= n.changed && n.page < n.changed && n.behind), seen);
+  check("the program is told to be old until the new one runs", lasts(seen, (n) => n.runs >= n.changed && n.stale) < 25, seen.filter((n) => n.runs >= n.changed && n.stale).slice(0, 5));
+  check("the page is told to be on its way after that", seen.some((n) => n.runs >= n.changed && n.page < n.changed && n.behind), seen.slice(-5));
   await press();
   await says("poked");
 
@@ -168,7 +170,7 @@ const edit = (file, old, now) => {
   await there("not old at once", () => !self.nihilo.now.stale() && !self.nihilo.now.behind());
   await there("it has been looked at", () => self.running === self.told.changed);
   const back = (await page.evaluate(() => self.notices)).filter((n) => n.changed > wrong);
-  check("before it was checked", back.some((n) => n.runs < n.changed) && !back.some((n) => n.stale), back.slice(0, 5));
+  check("before it was checked", back.some((n) => n.runs < n.changed) && lasts(back, (n) => n.stale) < 25, back.slice(0, 5));
 
   // A part more
   edit("hw/main.nhl", "plug.P4 -- GND\n", "plug.P4 -- GND\n    V3V3 -- cmore: Cap(100nF) -- GND\n");
