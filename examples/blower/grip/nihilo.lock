@@ -58,7 +58,7 @@ sha256 = "6e42c62908f2bc4715d70ea7335d349ebff52639622f4288e3c542680c9ce87d"
 
 [packages."my/leads"]
 version = "0.1.0"
-sha256 = "04d238639b7c42e95a60f44127bc229ca9f317f0b435a4f184bda569aa3d8909"
+sha256 = "413f7540e0e342ea4cd60deac6bea4a8ee36e3e78215d8b6ae15a39bc33255ba"
 
 [packages."my/pack-ntc"]
 version = "0.1.0"

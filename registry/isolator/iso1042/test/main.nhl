@@ -1,0 +1,122 @@
+// Two joints on one bus, each behind a barrier, with controllers at 3.3 V and 5 V. A scenario lifts the bus by 25 V: the controllers of
+// the test stand on the ground of the circuit.
+use passive
+use isolator/iso1042
+use world/bench-supply
+use world/can-node
+use world/bench-touch
+
+device Iso1042Test {
+    net V3V3 3.3V
+    net GND ground
+    net FAR5 5V
+    net BUS5 5V
+    net BUSGND
+    net CANH
+    net CANL
+    net TX1
+    net RX1
+    net TX2
+    net RX2
+    CANH -- end1: Res(120) -- CANL
+    CANH -- end2: Res(120) -- CANL
+
+    one: Iso1042bdwv
+    one.VCC1 -- V3V3 -- c1: Cap(100nF) -- GND
+    one.GND1 -- GND
+    one.VCC2 -- BUS5 -- c2: Cap(100nF) -- BUSGND
+    one.GND2 -- BUSGND
+    one.CANH -- CANH
+    one.CANL -- CANL
+    one.TXD -- TX1
+    one.RXD -- RX1
+
+    two: Iso1042dw
+    two.VCC1 -- FAR5 -- c3: Cap(100nF) -- GND
+    two.GND1 -- GND
+    two.VCC2 -- BUS5 -- c4: Cap(100nF) -- BUSGND
+    two.GND2 -- BUSGND
+    two.CANH -- CANH
+    two.CANL -- CANL
+    two.TXD -- TX2
+    two.RXD -- RX2
+
+    harness {
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+        lift: BenchSupply
+        lift.P -- BUSGND
+        lift.N -- GND
+        bus: BenchSupply
+        bus.P -- BUS5
+        bus.N -- BUSGND
+        far: BenchSupply
+        far.P -- FAR5
+        far.N -- GND
+        n1: CanController(1MHz)
+        n1.GND -- GND
+        n1.TX -- TX1
+        n1.RX -- RX1
+        n2: CanController(1MHz, volts: 5V)
+        n2.GND -- GND
+        n2.TX -- TX2
+        n2.RX -- RX2
+        crash: Touch
+        crash.P -- TX2
+        crash.N -- GND
+    }
+}
+
+// Each hears the other one, and itself: the way there and back takes 122 ns.
+scenario both-ways for 6ms {
+    at 0s { set logic.volts 3.3V; set far.volts 5V; set bus.volts 5V; set lift.volts 0V }
+    at 1ms send n1 "101#41\n"
+    at 3ms send n2 "102#42\n"
+    expect n2 "101#41" by 2ms
+    expect n1 "102#42" by 4ms
+    expect n1 never "error"
+    expect n2 never "error"
+    // A bus at rest stands at half of its 5 V.
+    expect volts CANH 2.4V..2.6V from 0.3ms to 1ms
+    expect volts CANL 2.4V..2.6V from 0.3ms to 1ms
+    expect current one ..5mA from 0.3ms to 1ms
+}
+
+// The bus stands 25 V above both controllers.
+scenario grounds-apart for 6ms {
+    at 0s { set logic.volts 3.3V; set far.volts 5V; set bus.volts 5V; set lift.volts 25V }
+    at 1ms send n1 "101#41\n"
+    at 3ms send n2 "102#42\n"
+    expect n2 "101#41" by 2ms
+    expect n1 "102#42" by 4ms
+    expect n1 never "error"
+    expect n2 never "error"
+    expect volts CANH 27.4V..27.6V from 0.3ms to 1ms
+}
+
+// The bus loses its supply: nobody hears anybody, and the controllers read a high level.
+scenario bus-without-supply for 8ms {
+    at 0s { set logic.volts 3.3V; set far.volts 5V; set bus.volts 5V; set lift.volts 0V }
+    at 1ms set bus.volts 0V
+    at 3ms send n1 "101#41\n"
+    expect n2 never "101#41"
+    expect volts RX1 3.2V..3.35V from 2ms to 5ms
+    expect volts RX2 4.9V..5.05V from 2ms to 5ms
+}
+
+// The program of a joint crashes with TXD low: after 2.5 ms the chip lets go of the bus and the other one has it again.
+scenario stuck for 12ms {
+    at 0s { set logic.volts 3.3V; set far.volts 5V; set bus.volts 5V; set lift.volts 0V }
+    at 0s set crash.volts 0V
+    at 1ms set crash.touching 1
+    expect volts CANH 3.3V..3.9V from 1.1ms to 3ms
+    expect volts CANL 1.1V..1.7V from 1.1ms to 3ms
+    // 38 mA into the bus and 2.8 mA for itself.
+    expect current two 38mA..46mA from 1.1ms to 3ms
+    expect fault two "TXD has been low"
+    expect volts CANH 2.4V..2.6V from 4ms to 6ms
+    at 7ms send n1 "101#41\n"
+    expect n1 never "101#41"
+    expect volts CANH 2.4V..2.6V from 9ms
+}
