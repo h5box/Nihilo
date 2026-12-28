@@ -15,7 +15,7 @@ are needed and a formula is not enough. Read from a figure with two logarithmic 
 The diagram begins with a case or a pad at 25 °C. At T it counts for (Tj max - T) / (Tj max - 25 °C) of its amperes.
 
 **From the run**, for each transistor with such points: the heat of the worst window of 0.1, 0.2, 0.4 ... 102.4 ms, and the volts in that window, averaged by the heat. That is one sum
-that grows, and its value at the edges of 64 slices for each width: some 5 kB and a few additions in a step. The circuit has both numbers in each of its steps already.
+that grows, and its value at the edges of 64 slices for each width: some 11 kB and a few additions in a step. The circuit has both numbers in each of its steps already.
 
 ## How it is judged
 
