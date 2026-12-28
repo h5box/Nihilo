@@ -74,17 +74,17 @@ def box(x, y, z):
 
 
 def is_solid(pixels, x, y):
-    """Behind everything is a grey that is the same all along a row; the left edge of these pictures is empty."""
-    at = lambda x: pixels[3 * (y * WIDE + x) : 3 * (y * WIDE + x) + 3]
-    return max(abs(a - b) for a, b in zip(at(x), at(0))) > 12
+    """Behind everything is a grey that is the same all along a row, and in every picture; at the left edge of the first one nothing hides it, above its middle."""
+    at, sky = 3 * (y * WIDE + x), 3 * y * WIDE
+    return max(abs(a - b) for a, b in zip(pixels[at : at + 3], first[0][-1][sky : sky + 3])) > 12
 
 
 def compared(pixels, bodies, leans, others=()):
-    """Every fifth pixel above the horizon against the outlines of bodies; `others` hide some of it. How many lie on a body. `leans`: the camera, to its
+    """Every fifth pixel of the upper half above the horizon against the outlines of bodies; `others` hide some of it. How many lie on a body. `leans`: the camera, to its
     right."""
     hulls, hidden = [hull([on_picture(p) for p in b]) for b in bodies], [hull([on_picture(p) for p in b]) for b in others]
     count = 0
-    for y in range(0, HIGH, 5):
+    for y in range(0, HIGH // 2 - 5, 5):
         for x in range(0, WIDE, 5):
             p = (x + 0.5, y + 0.5)
             if (HIGH / 2 - p[1]) * math.cos(leans) - (p[0] - WIDE / 2) * math.sin(leans) < 5 or any(inside(h, p) > -2 for h in hidden):
@@ -103,6 +103,8 @@ if len(sys.argv) > 2:
 angles = {round(t, 3): v[0] for _, t, v in brain.rows}
 # Behind the lever: the board at its tip, and the other camera, whose size nobody has told.
 REST = [box((-10, 10), (6, 24), (155, 205)), box((-30, 30), (6, 16), (70, 130))]
+# It hangs in the world and is no link of the machine.
+SHELF = box((-400, -200), (485, 515), (300, 320))
 counts = []
 for which, i, seconds, _, _, _, pixels in first[2:]:
     angle = angles[round(seconds, 3)]
@@ -112,7 +114,8 @@ for which, i, seconds, _, _, _, pixels in first[2:]:
         arm = [ahead(turned(p, angle)) for p in box((-10, 10), (-6, 6), (0, 200))]
         rest = [[ahead(turned(p, angle)) for p in b] for b in REST]
         post = [ahead((x, y, z - 60)) for x, y, z in box((280, 320), (480, 520), (0, 800))]
-        counts.append(compared(pixels, [arm, post], 0, rest))
+        shelf = [ahead((x, y, z - 60)) for x, y, z in SHELF]
+        counts.append(compared(pixels, [arm, post, shelf], 0, rest))
     else:
         # It rides on the lever, 100 mm up, and looks along +y at the post, which leans as much as the lever does.
         def ahead(p):
@@ -120,7 +123,8 @@ for which, i, seconds, _, _, _, pixels in first[2:]:
             return x, z - (100 - GLASS[1]), y - 6 - GLASS[0]
 
         post = [ahead((x, y, z - 60)) for x, y, z in box((280, 320), (480, 520), (0, 800))]
-        counts.append(compared(pixels, [post], angle))
+        shelf = [ahead((x, y, z - 60)) for x, y, z in SHELF]
+        counts.append(compared(pixels, [post, shelf], angle))
 print(counts)
 assert all(n > 100 for n in counts[::2]) and sum(n > 100 for n in counts[1::2]) >= 3, counts
 assert angles[1.0] - angles[0.1] > math.radians(20), "it has not moved"
@@ -145,7 +149,7 @@ ahead = lambda p: (p[0] - 40, p[2] + 60 - (160 - GLASS[1]), p[1] + 500 - GLASS[0
 arm = [ahead(turned(p, angles[1.0])) for p in box((-10, 10), (-6, 6), (0, 200))]
 rest = [[ahead(turned(p, angles[1.0])) for p in b] for b in REST]
 post = [ahead((x, y, z - 60)) for x, y, z in box((280, 320), (480, 520), (0, 800))]
-assert compared(pixels, [arm, post], 0, rest) > 100
+assert compared(pixels, [arm, post, [ahead((x, y, z - 60)) for x, y, z in SHELF]], 0, rest) > 100
 
 began = time.monotonic()
 brain.ask(do="step", seconds=1)

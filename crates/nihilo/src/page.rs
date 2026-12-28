@@ -355,7 +355,7 @@ pub(crate) fn machine(project: &MachineProject, words: &Words, ctx: &mut Context
     let data = json!({
         "about": { "kind": "machine", "name": m.name, "brief": m.brief },
         "words": spoken(words, &said),
-        "scene": { "links": links, "shapes": film.shapes, "models": used, "boards": boards },
+        "scene": { "links": links, "around": film.around, "shapes": film.shapes, "models": used, "boards": boards },
         "what": what,
         "own": own,
         "found": [],

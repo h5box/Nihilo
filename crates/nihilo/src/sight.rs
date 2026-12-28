@@ -122,7 +122,9 @@ pub fn cameras(m: &Machine) -> Vec<Camera<'_>> {
     for u in &m.units {
         let Some((link, mount)) = &u.mount else { continue };
         let found = eyes(&m.designs[u.design], &u.name, mount);
-        let alone = found.len() == 1;
+        // As `expect eye sees ..` has it.
+        let d = &m.designs[u.design];
+        let alone = (0..d.parts.len()).filter(|p| d.def(*p).lens.is_some()).count() == 1;
         all.extend(found.into_iter().map(|e| Camera {
             name: if alone { u.name.clone() } else { e.name },
             link: *link,

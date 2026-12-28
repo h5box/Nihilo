@@ -26,6 +26,9 @@ const RINGS: usize = 12;
 #[derive(Deserialize)]
 struct Told {
     links: Vec<Link>,
+    /// What stands in the world by itself.
+    #[serde(default)]
+    around: Vec<Solid>,
     shapes: Vec<Skin>,
     models: Vec<Model>,
     boards: Vec<Board>,
@@ -358,6 +361,12 @@ impl Brush {
                 let out = facing(&mesh.0, &mesh.1);
                 bodies.push(Body { link: Some(i), pose: big(s.pose), triangles: plain(&mesh, &out, tone) });
             }
+        }
+        for s in &told.around {
+            let mesh = simple(s.shape);
+            let out = facing(&mesh.0, &mesh.1);
+            // As in the film of a scenario.
+            bodies.push(Body { link: None, pose: big(s.pose), triangles: plain(&mesh, &out, painted([0x9e, 0x9e, 0xa3])) });
         }
         let mut plates = Vec::new();
         let mut boards = Vec::new();
