@@ -5,11 +5,10 @@
 use passive
 use mcu/at32m41x
 use gate-driver/drv8323
-use power/tps563201
 use passive/ntc
 use led/indicator
 use firmware/foc
-use my/small, my/bulk, my/coil, my/shunt, my/wires, my/fet
+use my/small, my/bulk, my/coil, my/shunt, my/wires, my/fet, my/buck
 use my/motor, my/fan, my/bench
 
 device BlowerDrive {
@@ -47,7 +46,7 @@ device BlowerDrive {
 
     // 0.768 V x (1 + 33 / 10) = 3.30 V. The controller alone may take 48 mA (its data sheet, table 22): more than the 30 mA that DVDD of the
     // gate driver has to give, and 0.45 W of heat in a linear regulator at 12.6 V.
-    buck: Tps563201
+    buck: SmallBuck
     buck.VIN -- VBAT
     buck.EN -- VBAT
     buck.GND -- GND

@@ -48,10 +48,10 @@ minute, amperes out of the pack, volts, degrees at the transistors, error.
 
 - **AON6512**, 30 V, 1.9 mohm: the smallest loss for the money in a case of 5 x 6 mm. At 12 V of supply 30 V are enough because nothing brakes.
 - **DRV8323H**: drives the gates, looks at each transistor, amplifies the three shunts and needs four resistors less than its relatives
-  that are set by resistors, for its inputs are tied to ground or left open. Its slowest usual gate current (0.12 A) rings least and costs some 0.6 W
-  more than twice of it would.
-- **AT32M412**: a Cortex-M4 with a unit for numbers with a point, two converters that look at two currents at once, and three times as fast as needed for a
-  period of 25 us, of which half goes.
+  that are set by resistors, for its inputs are tied to ground or left open. Its gate current of 0.12 A costs 0.3 W more than the
+  next step would, which needs one resistor more (75 kohm from IDRIVE to DVDD).
+- **AT32M412**: a Cortex-M4 with a unit for numbers with a point, two converters that look at two currents at once. It is busy for some
+  40 % of the time.
 - **No electrolytic capacitor**: six of 22 uF beside the transistors do without one. There is no room for it in the hub, and the scenarios show how
   far the supply rings with 150 mm of wire.
 - **No crystal**: the oscillator inside is good to 2 % and the speeds need no more.
@@ -64,9 +64,25 @@ minute, amperes out of the pack, volts, degrees at the transistors, error.
 |---|---|---|
 | torque of the fan | 3.06e-9 Nm for each (rad/s)^2 | arithmetic: 55 W at 25 000 turns from the area of the tube, a flow coefficient of 0.45 and 50 % |
 | a hand on the inlet | 35 % more torque | an axial fan stalls; tables show a fifth to a half |
-| inertia of the wheel | 1.78e-6 kg m2 | the drawings, as full plastic; nobody has weighed it |
+| inertia of the wheel | 1.64e-6 kg m2 | the drawings, as full plastic; nobody has weighed it |
 | the motor | 5 uH a phase, 2.5e-6 kg m2, friction, cogging, heat | no page has them. Its 2555 turns a volt, 50 mohm and 14 poles are the maker's |
 | way of the current from the cells | 71 mohm, 0.3 uH | 45 mohm of the cells, 7 of the wires, 19 of switch, shunt and contacts |
 
 The program does not rely on them: it measures resistance and inductance before each start, and starts, runs and stops with half and with
 twice of what is assumed.
+
+## Heat
+
+By hand from the data sheets, 11.1 V, as fast as it may: 1.9 W on the board, of that 0.55 W for switching, 0.4 W in the copper, 0.25 W in
+the channels of the transistors, 0.15 W in the shunts, 0.5 W for driver, controller and converter. 12 A out of the pack for good would make
+3.4 W, but only a fan that needs 1.8 times the torque assumed here takes that.
+
+**The board needs the air of the fan.** In still air of 25 C its warmest copper would end at 120 C and the transistors at 117 C, and nihilo
+computes nothing but still air. With the nine jets of the tail cone it is some 20 K above the air, by hand. Whatever the air does, the program
+takes less from 90 C at the thermistor on and stops at 105 C; the warmest place of the board is up to 12 K above the thermistor then.
+
+## Speed
+
+26 400 turns a minute are the most, because the stress in the printed wheel grows with the square of the speed. Cells of 12 V get there; 11.1 V
+give 25 200, 9 V give 18 300. All speeds are as good as the clock of the chip, -2 to 1.5 %, and when all of the air is gone at once the wheel runs
+0.8 % too fast for a moment: 26 980 at the worst.

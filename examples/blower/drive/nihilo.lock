@@ -48,6 +48,10 @@ sha256 = "fc31459038a376c6fbbe29440d278bdd92bc0c30ca7ee216eb5c352262e11c33"
 version = "0.1.0"
 sha256 = "46540aebe243f81fb69d88695989780da3c542b619b59bf0cc2b98df5e9c07a4"
 
+[packages."my/buck"]
+version = "0.1.0"
+sha256 = "8f660425e43a03c2fdf2f751d53edc86777c9d1cf28269d4f1bb222895bc25f8"
+
 [packages."my/bulk"]
 version = "0.1.0"
 sha256 = "d5fe05d03115d5603263c14263b82337b322ca4a33224f95ae6375fe2aabc117"
