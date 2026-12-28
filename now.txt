@@ -1,6 +1,6 @@
 pp-b-lab: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 attacks and production test
-    an_attack_by_its_name_watches_its_own_scenario
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.10s
-     Running tests/evolve.rs (/opt/nihilo-worker/target/debug/build/nihilo-lab/8d1b8e421173b205/out/evolve-8d1b8e421173b205)
-running 18 tests
-test a_filter_as_small_as_allowed ... ok
+test a_capacitor_that_empties_slowly ... ok
+test a_net_that_keeps_its_charge ... ok
+test a_pin_that_only_listens ... ok
+test a_supply_that_gives_a_tenth_more ... ok
+test a_pump_past_the_button ... ok
