@@ -20,6 +20,7 @@ const Orders = () => h(Section, { title: T("cable_orders") },
   h(Actions, {}, h(Hold, { keys: true, of: () => now.real().held, on: (yes) => button.peek()?.hold(yes) }, T("cable_hold"))),
   () => now.real().takes && h(Note, {}, t("cable_takes", now.real().takes)),
   h(Prompt, { on: (text) => button.peek()?.order(`${text}\n`), label: T("write") }),
+  () => now.real().stopped && h("p", { class: "small", role: "alert", "data-stopped": "" }, T("cable_stopped")),
   () => now.resting() && h(Note, {}, T("cable_resting")),
   () => now.unsent() !== "" && h(Note, {}, now.unsent()), h(Note, {}, T("cable_how")));
 

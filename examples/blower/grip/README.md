@@ -73,8 +73,7 @@ The charger takes less when its input sinks to 4.25 V, so a weak port or a long 
     nihilo -C examples/blower/grip sim levels
 
 The program that goes into the chip, the circuit with the inductance of its wires, the cells, the ports and a stand-in for the motor board
-(`packages/my/drive`), in 53 scenarios of `hw/main.nhl`: all of them passed with the program before its last change,
-which holds the two wires to the monitor low until that one is awake. Twelve were played again since, and passed. The pack is two thirds full unless something else is said. Temperatures are those
+(`packages/my/drive`), in 53 scenarios of `hw/main.nhl`: all of them pass with the program in `fw/`. The pack is two thirds full unless something else is said. Temperatures are those
 that a part gets if it goes on for good, on this board in still air of 25 °C, without what the cells and the handle add.
 
 | How somebody uses it | What came out |
@@ -144,8 +143,8 @@ only the program lifts it, with 5 mA, before each run.
 
 Not played: a short circuit on this board itself, before the wires; one with a full or a nearly empty pack; a warm or a cold transistor; the monitor at the longest delay of its sheet, 0.105 ms
 instead of 0.07, which by hand costs a tenth of the 2.0; a strand that touches more often; and a second fault, such as a transistor of the switch that is broken already. The cells bear 30 A
-for good; what they bear for 0.1 ms their sheet does not say. The currents in this table are from runs with the program before its last change. That one acts after a second only, and these
-are over after 0.2 ms.
+for good; what they bear for 0.1 ms their sheet does not say. The currents in this table are from runs with an earlier program. What was changed since acts before the switch closes or a second after it,
+and these are over after 0.2 ms.
 
 **A transistor of the motor board that breaks only half** leaks while its partner conducts, about half of the time, and the monitor, which waits for 22 A, does not see that. The motor board alone, in a
 simulation of its own with every pulse, at 11.1 V, 16000 turns a minute and 1 ohm left:
@@ -185,7 +184,21 @@ From `BAT+` through the two transistors to `MOT+`, and back from `MOT-` through 
 - `BAT-` and `MOT-` have a shoulder of bare copper towards the shunt, 2.2 mm wide.
 - Ground says that it carries 12 A between `MOT-` and the shunt, so `MOT-` stands in full copper and not on four spokes. That joint takes a stronger iron, or a longer moment.
 
-The table of the narrowest places follows with the layout of the whole `nihilo fab`.
+The table is of the layout of 28 December 2026, made with the currents and voltages of the scenarios. The narrowest place is the shortest cut that parts one end from the other. The kelvin are those of
+IPC-2221 for a strip as narrow as that all along, by hand; the necks are 0.3 to 3 mm long and lie between large pads, and solved on the board all five together get 3 K warmer than the room at 12 A.
+
+| | from | to | component side | other side | at 12 and 18 A | IPC-2221 | resistance | heat at 12 and 18 A |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `BP` | `BAT+` | first transistor | 3.3 mm | - | 3.6, 5.4 A/mm | 17, 43 K | 0.13 mohm | 19, 42 mW |
+| `MID` | its sources | those of the second | 3.5 mm | - | 3.4, 5.2 A/mm | 16, 40 K | 0.02 mohm | 4, 8 mW |
+| `OUT` | second transistor | `MOT+` | 2.7 mm | 2.7 mm | 2.2, 3.3 A/mm | 5, 12 K | 0.12 mohm | 18, 40 mW |
+| `GND` | `MOT-` | shunt | 3.3 mm | - | 3.6, 5.4 A/mm | 17, 43 K | 0.03 mohm | 4, 8 mW |
+| `BM` | shunt | `BAT-` | 4.4 mm | - | 2.7, 4.1 A/mm | 11, 27 K | 0.03 mohm | 4, 8 mW |
+
+No hole between the two sides carries more than 0.6 A at 12 A.
+
+`nihilo fab --draft` does not know between which parts ground carries its 12 A, so it also looks at what would be if they came in at the USB socket or the clamp, warns of that (`F029`) and tries other places
+for a quarter of an hour and more. The whole `nihilo fab` lays the tracks by what the scenarios show: at most 8.7 A on average from `MOT-` to the shunt, 0.02 A at the socket.
 
 **What no copper of this board carries.** `nihilo fab` warns (`P013`) that nobody tells what flows in `C1M`, `C1P`, `C2P` and `C3P`, though they are made for 12 A. They are the ends of
 the cells: the strips and wires within the pack. None of them has a pad on this board. What comes from them arrives through `BAT-` and `BAT+`, which are judged, and through `T1` and `T2`, 1.5 mA
@@ -213,13 +226,16 @@ Gold (`finish enig`) and 1 mm are what the slim board with its bare rings asks f
   one hole, and bare pads of `MID`, `gate.GATE` and `PUMP` stood 0.27 mm apart, where 0.65 are asked for. Two more findings were not true: 53 A in a neck of ground
   that nothing flows through, and half of the 12 A in a leg of the thermistor. The judge of copper takes the current of a shunt into ground for one that comes from outside. A few lines of the source
   tell it better, and each says so. The whole has not been run on this layout yet.
+- **Ground is one point in the simulation, and is not one on the board.** Between `MOT-` and the clamp `tvs`, the controller and the charger ground is narrow, 0.3 mm in places and 34 mohm by the layout. The 0.7 A of the charger lose 17 mV there. But when
+  the switch opens a short circuit the wires to the motor still carry 148 A, and what the two transistors do not take of it while they open goes on through the clamp and that ground, for some 10 us. By hand the ground of the
+  controller then moves by a few volts against that of the motor board, 5 at the worst, and that copper gets a few kelvin warmer. The clamp cannot stand beside the holes, for there the shell has no room for it. Nobody has played this.
 - **The two boards have never run together.** Here a stand-in answers for the motor board, and a broken transistor is a resistor that lies across its supply all the time. Error 7 of the motor board was not
   played here; the program treats it like its other errors, and of those the blocked fan was played.
 - **The short circuits that were not played**, and that the safe area was judged by hand: above.
 - **Inputs between their two levels.** Eight times `nihilo sim` warns (`S006`) that an input was for a moment where its sheet promises neither high nor low, and another piece might see it otherwise. Six times it is a
   pin of the controller in the moment in which the program lets go of it, and the program does not read it then. Once it is `TELL`, when the motor board loses its supply in a short circuit: a wrong letter there spoils a line, and the program drops
   lines that it does not understand. Once it is the input that lets the driver of the switch work, in the short circuit while it closes: another piece may let go a little earlier or later. That is an argument and no test.
-- **The board in its jig**: there is no room for contacts on `T2`, `HOLD` and `TELL`, so the test of a finished board does not reach them (`Q008`).
+- **The board in its jig**: there is no room for contacts on `T2`, `TELL` and, depending on the layout, `HOLD` or the 3.3 V beside it, so the test of a finished board does not reach them (`Q008`).
 
 ## What nobody has measured
 
