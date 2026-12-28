@@ -930,5 +930,45 @@ class Tables(unittest.TestCase):
             self.assertEqual(os.listdir(path), ["package.nhl"])
 
 
+    def test_a_deviation_in_percent_is_told_in_ppm(self):
+        text = " ".join(written(os.path.join(EXAMPLES, "crystal/CERAM8"))["package.nhl"].split())
+        self.assertIn("It may be off by 5000 ppm at 25 C, 3000 ppm more over its range of temperature.", text)
+
+    def test_a_resonator_brings_its_capacitors(self):
+        files = written(os.path.join(EXAMPLES, "crystal/CERAM8"))
+        self.assertIn("capacitor at_x1 X1 GND farads 33pF", files["package.nhl"])
+        self.assertNotIn("Cap(", files["test/main.nhl"])
+        self.assertNotIn("need load", files["package.nhl"])
+        with Changed("crystal/CERAM8", "pins.csv", "GND,ground", "NC,no-connect") as home:
+            self.assertRaises(Missing, written, home)
+
+    def test_a_darlington_needs_what_its_curves_show(self):
+        text = written(os.path.join(EXAMPLES, "bipolar/DARL60"))["package.nhl"]
+        for line in ("Darlington", "resistor first B m ohms 10kohm", "resistor second m e1 ohms 500ohm", "diode back E C"):
+            self.assertIn(line, text)
+        with Changed("bipolar/DARL60", "values.csv", "all,polarity,-,npn", "all,polarity,-,pnp") as home:
+            self.assertIn("diode back C E", written(home)["package.nhl"])
+        for old, new in (("all,gain,-,950x", "all,gain,500x,-"), ("0.95V,1.3V", "-,1.3V"), ("all,inner_ohms,-,10kohm,-,-,1\n", "")):
+            with Changed("bipolar/DARL60", "values.csv", old, new) as home:
+                self.assertRaises(Missing, written, home)
+
+    def test_a_choke_tells_which_ends_are_one_wire(self):
+        text = written(os.path.join(EXAMPLES, "choke/PAIRED4"))["package.nhl"]
+        self.assertIn('resistor wire1 "1A" "1B" ohms 0.4ohm', text)
+        self.assertIn('resistor wire2 "2A" "2B" ohms 0.4ohm', text)
+        with Changed("choke/PAIRED4", "pins.csv", "1,1A", "1,A") as home:
+            self.assertRaises(Missing, written, home)
+
+    def test_a_clamp_whose_ends_have_one_name_has_two_pins(self):
+        with Changed("tvs/SURGE", "pins.csv") as home:
+            with open(os.path.join(home, "pins.csv"), "w", encoding="utf-8") as one:
+                one.write("part,pad,name,kind\nall,1,IO,passive\nall,2,IO,passive\n")
+            values = os.path.join(home, "values.csv")
+            with open(values, encoding="utf-8") as one:
+                text = one.read()
+            with open(values, "w", encoding="utf-8") as one:
+                one.write(text.replace("direction,-,one", "direction,-,both"))
+            self.assertIn("through IO1 IO2", written(home)["package.nhl"])
+
 if __name__ == "__main__":
     unittest.main()

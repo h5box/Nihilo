@@ -101,7 +101,7 @@ assembler on 21 December 2026.
 | kind | missing | instead |
 |---|---|---|
 | resistors, capacitors | sizes 0402 and 0805 of resistors, 0402 and 1210 of capacitors, all of tantalum | 0603, 0805, 1206; `capacitor/`, `passive/electrolytic`, `passive/hybrid` |
-| inductors | signal inductors, SWPA4030, SWPA6045, SWPA252012, the choke DLW21SN for USB | `inductor/fnr`, `inductor/fxl0630`, `inductor/act45b` |
+| inductors | signal inductors, SWPA4030, SWPA6045, SWPA252012, the choke DLW21SN for USB | `inductor/fnr`, `inductor/fxl0630`, `inductor/act45b`, `inductor/dlw21sn` |
 | protection | SMCJ58A, PRTR5V0U2X, a 1206 fuse for 1.1 A | `diode/tvs`, `diode/usblc6-2sc6`, `fuse/ptc-1210`, `fuse/ptc-1206` |
 | light, trimmers | SK6812MINI-E, a green lamp in 0805, trimmer 3362P | `led/ws2812b`, `led/indicator`; none for the trimmer |
 | isolation | 6N137S, ISO7741, ISO1050 (rare), ISO1042 | `isolator/ltv817s` for slow signals, `isolator/6n137m` for a fast one, `isolator/adum1201` for one each way, `isolator/iso1540` for I2C; none for CAN |

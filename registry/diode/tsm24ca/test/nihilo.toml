@@ -1,0 +1,4 @@
+[device]
+name = "tsm24ca-test"
+version = "0.1.0"
+hardware = "main.nhl"

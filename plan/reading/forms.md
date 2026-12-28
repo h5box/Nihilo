@@ -572,7 +572,8 @@ Pins: `B`, `E`, `C`, all `passive`; with two transistors `B1 E1 C1 B2 E2 C2`. Th
 | transistors | x | | how many of this kind are in the case |
 | darlington | word: yes no | | |
 | base_ohms | ohm | | resistor in front of the base (R1); `-` without one |
-| shunt_ohms | ohm | | resistor between base and emitter (R2); `-` without one |
+| shunt_ohms | ohm | | resistor between base and emitter (R2); `-` without one. Of a Darlington that of the second transistor |
+| inner_ohms | ohm | | Darlington: resistor between base and emitter of the first transistor |
 | collector_base | V | | VCBO |
 | gain | x | each ic; vce | hFE, for each collector current of the table, for your rank |
 | saturation | V | each ic ib | VCE(sat) |

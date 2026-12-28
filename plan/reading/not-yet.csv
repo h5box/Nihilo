@@ -9,7 +9,7 @@ connector,number,2,50,70,5033981892 MSTB-2.5,lands.csv
 optocoupler,model,1,10,21,MOC3063M,a triac behind the light; a transistor can be written now (tools/parts/optocoupler.py)
 cell-protector,model,1,5,10,BQ29209,a chip that balances two cells and looks at too much voltage
 cell-protector,model,1,5,10,XB5353A,its two transistors are inside; with them outside it can be written now (tools/parts/cell_protector.py)
-choke,writer and numbers,1,3,7,ACM2012,"pitch of the pads, and the stray inductance that the model of inductor/act45b needs"
+choke,number,2,3,7,ACM2012 ACM7060,"how far apart the pads of the two wires are, and how wide"
 step-down,number,1,52,69,LMR38010,quiescent current while it switches
 step-up,number,1,17,25,TPS61099,frequency: both readers found none
 h-bridge,number,1,20,20,A4953,how well its metal pad takes the heat; both readers found theta-ja alone
@@ -17,7 +17,6 @@ rs485,model,1,10,14,THVD1406,a driver that switches itself on
 hall-switch,number,1,3,15,A1120,"the lowest operate and the highest release point: the document has two numbers of each, the model wants three"
 hall-linear,model,1,2,7,TMAG5253,an enable
 tvs,number,1,21,32,TPD2E007,"clamping voltage with its current, and the highest current"
-tvs,model,1,21,32,TSM24CA,"it clamps between two lines, without a ground"
 gate-driver,number,1,23,31,IRS21867,voltage of VB above VS
 op-amp,number,1,21,37,LM2904B,"how near to ground it comes is told for a load to ground, not to the middle"
 load-switch,model,1,15,28,LM66100,"in the registry since long, by hand; the generator does not know an enable that compares two supplies"

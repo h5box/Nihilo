@@ -1,0 +1,4 @@
+# Murata Manufacturing Co.,Ltd., JGC42-8827A, April 23, 2019
+part,what,pin,low,high,page
+CSTNE8M00G550000R0,ambient,,-40C,85C,1
+CSTNE12M0G550000R0,ambient,,-40C,85C,1

@@ -89,6 +89,10 @@ def build_zener(sheet, row):
 def build_tvs(sheet, row):
     p, pins, ends = common(sheet, row)
     way = p.text("direction")
+    if way == "both" and len(ends) == 1 and len(pins[0][2]) == 2:
+        # Both ends have one name in the document, for it is all the same which is which.
+        pins = [line for i, pad in enumerate(pins[0][2]) for line in [("%s%d" % (ends[0], i + 1), pins[0][1], [pad])]] + pins[1:]
+        ends = [name for name, kind, _ in pins if kind != "no-connect"]
     if way not in ("one", "both"):
         raise Missing("direction")
     standoff = p.limit("standoff")
@@ -115,11 +119,14 @@ def build_tvs(sheet, row):
     single = len(ends) == 2 and not ground
     many = int(p.value("lines", default=1))
     if single:
-        if set(ends) not in ({"A", "K"}, {"P", "N"}):
+        if set(ends) not in ({"A", "K"}, {"P", "N"}) and way != "both":
             raise Missing("a model for a clamp with the pins " + " ".join(ends))
-        plus, minus = ("K", "A") if "K" in ends else ("P", "N")
+        plus, minus = ("K", "A") if set(ends) == {"A", "K"} else ("P", "N") if set(ends) == {"P", "N"} else ends
         lines = [plus]
     else:
+        if not ground and way == "both" and sorted(ends) == ["K", "K1", "K2"]:
+            # What the clamps of both lines have in common.
+            ground = ["K"]
         if len(ground) != 1:
             raise Missing("a model for an array without one ground")
         minus = ground[0]
