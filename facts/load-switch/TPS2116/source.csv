@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS2116 1.6 V to 5.5 V, 2.5-A Low IQ Power Mux with Manual and Priority Switchover",,,,,1
+document,SLVSFG1A,,,,,1
+revision,A,,,,,1
+date,May 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps2116.pdf,,,,,-
+sha256,5babd88afb84e2e65c9c0da23b75f85758c0c730e34102a0fb746ac9573ed1d5,,,,,-
+pages,25,,,,,-
+number,TPS2116DRLR,SOT-5X3-8,-40C..125C,reel 4000,-,19

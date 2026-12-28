@@ -1,0 +1,42 @@
+item,least,typical,most,unit,condition,page
+switches,-,2,-,x,-,1
+on_ohms,-,37,60,mohm,vin=5V,6
+on_ohms,-,40,59,mohm,vin=3.3V,6
+on_ohms,-,41,66,mohm,vin=1.8V,6
+on_ohms,-,42,74,mohm,vin=1.6V,6
+quiescent_current,-,1.32,4.4,uA,vin=1.6V..5.5V; IQ_VIN1 active,5
+shutdown_current,-,0.1,2.9,uA,vin=1.6V..5.5V; ISD_VIN1 VIN1>VIN2,5
+leakage,-,-,-,-,vin=-,-
+limit_current,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+limit_set,-,-,-,-,rset=-,-
+short_current,-,-,-,-,-,-
+limit_delay,-,-,-,-,-,-
+on_delay,-,1,-,ms,vin=5V,7
+rise_time,-,1.7,-,ms,vin=5V ct=0F,7
+off_delay,-,-,-,-,vin=-,-
+slope_formula,-,no,-,-,-,-
+discharge_ohms,-,-,-,-,-,-
+reverse,-,blocked,-,-,-,6
+reverse_threshold,-,42,70,mV,-,6
+status_low,-,-,0.1,V,isink=1mA,6
+status_delay,-,5,-,us,-,6
+input_capacitor,-,1,-,uF,-,16
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,35.8,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,170,-,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,7
+counts_from,-,-,-,-,pin=-,-

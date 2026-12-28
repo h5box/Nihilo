@@ -1,0 +1,9 @@
+- `on_ohms` max values use the widest printed temperature row (`-40C to +105C`: 120/140/175/300/375 mohm at 5/3.6/1.8/1.2/1 V, p. 5), even though operating TA (p. 4) and orderable Op Temp (p. 27) are `-40C to 85C` (where max is 100/120/150/250/325 mohm).
+- `peak-amps` = 2.5 A is for pulse < 300 us, 2% duty cycle (p. 4). `limits.csv` `operating` for `ON` uses `VIL` min (0 V) to `VIH` max (5.5 V) from Table 6.3.
+- `TPS22916CNYFPR` and `TPS22916BYFPR` differ in timing and QOD: CN is slow (`tON` 1400 us, `tRISE` 800 us at 5 V, p. 7) with no QOD; B is fast (`tON` 115 us, `tRISE` 70 us at 5 V, p. 6) with 150 ohm QOD (p. 5).
+- `on_delay` reports `tON` (total time from `ON` crossing `VIH` to `VOUT = 90%`, Fig. 7-2 p. 15); `tDELAY` alone is not tabulated.
+- Reverse current blocking is always-on and triggers on current (`I_RCB = -500 mA` typ, `t_RCB = 10 us` typ at `VOUT > VIN + 200 mV`), releasing at `V_RCB = 25 mV` typ (p. 5); no activation voltage threshold is given, so `reverse_threshold` is `-`.
+- `I_IN,RCB = -300 nA` (min column, p. 5) is reverse leakage from VOUT to VIN, not forward off-state leakage, so `leakage` is `-`.
+- `enable_open=off` reflects the 750 kohm smart pulldown active while disabled (p. 1, 5, 17); once driven >= `VIH` the pulldown disconnects and `I_ON` is -10..10 nA (p. 5).
+- Package doc typo: p. 3 titles the YFP package "4-Pin WSON" (it is 4-ball WCSP/DSBGA, YFP0004 on p. 24-25). `lead_length`/`lead_width` record solder ball diameter 0.21..0.25 mm (ball height 0.13..0.19 mm, p. 24); land pad is 0.23 mm diameter circle (NSMD preferred, p. 25).
+- `theta_jc_top` is 2.3 C/W (p. 4); no bottom thermal pad or `theta_jc_bottom`.

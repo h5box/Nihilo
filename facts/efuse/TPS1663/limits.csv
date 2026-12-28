@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,amps,,-,6A,1
+all,absolute,IN P_IN OUT UVLO nFLT PGOOD,-0.3V,67V,7
+all,absolute,OVP dVdT IMON MODE nSHDN ILIM,-0.3V,5.5V,7
+all,operating,IN P_IN,4.5V,60V,7
+all,operating,OUT UVLO PGOOD nFLT,0V,60V,7
+all,operating,OVP dVdT IMON MODE,0V,4V,7
+all,operating,nSHDN,0V,5V,7
+all,max,nFLT PGOOD,-,10mA,7
+all,watts,,-,-,-
+TPS16630PWPR,theta-ja,,-,32.2C/W,7
+TPS16630RGER,theta-ja,,-,31.4C/W,7
+all,junction,,-40C,125C,7
+all,ambient,,-40C,125C,7
+all,esd-hbm,,-,2000V,7

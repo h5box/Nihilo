@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS22916xx 1-V–5.5-V, 2-A, 60-mΩ Ultra-Low Leakage Load Switch",,,,,1
+document,SLVSDO5F,,,,,1
+revision,F,,,,,1
+date,December 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps22916.pdf,,,,,-
+sha256,a4d81b70556d5564aaee9baf455b7651375a94c629448f3f7e7ced2f5c41b33f,,,,,-
+pages,29,,,,,-
+number,TPS22916CNYFPR,DSBGA-4,-40C..85C,reel 3000,-,27
+number,TPS22916BYFPR,DSBGA-4,-40C..85C,reel 3000,discharge_ohms=150ohm rise_time=70us,27
+number,TPS22916BLYFPR,DSBGA-4,-40C..85C,reel 3000,discharge_ohms=150ohm rise_time=70us enable_active=low,27
+number,TPS22916BYFPT,DSBGA-4,-40C..85C,reel 250,discharge_ohms=150ohm rise_time=70us,27
+number,TPS22916CLYFPR,DSBGA-4,-40C..85C,reel 3000,discharge_ohms=150ohm enable_active=low,27
+number,TPS22916CLYFPT,DSBGA-4,-40C..85C,reel 250,discharge_ohms=150ohm enable_active=low,27
+number,TPS22916CNLYFPR,DSBGA-4,-40C..85C,reel 3000,enable_active=low,27
+number,TPS22916CNYFPT,DSBGA-4,-40C..85C,reel 250,-,27
+number,TPS22916CYFPR,DSBGA-4,-40C..85C,reel 3000,discharge_ohms=150ohm,27
+number,TPS22916CYFPT,DSBGA-4,-40C..85C,reel 250,discharge_ohms=150ohm,27

@@ -1,0 +1,46 @@
+part,item,least,typical,most,unit,condition,page
+all,switches,-,1,-,x,-,1
+all,on_ohms,-,60,120,mohm,vin=5V; iout=200mA typ 25C max -40..105C,5
+all,on_ohms,-,70,140,mohm,vin=3.6V; iout=200mA typ 25C max -40..105C,5
+all,on_ohms,-,100,175,mohm,vin=1.8V; iout=200mA typ 25C max -40..105C,5
+all,on_ohms,-,150,300,mohm,vin=1.2V; iout=200mA typ 25C max -40..105C,5
+all,on_ohms,-,200,375,mohm,vin=1V; iout=200mA typ 25C max -40..105C,5
+all,quiescent_current,-,0.5,1.0,uA,vin=1V..5.5V; VOUT=open -40..85C,5
+all,shutdown_current,-,10,100,nA,vin=1V..5.5V; VOUT=GND -40..85C,5
+all,leakage,-,-,-,-,vin=-,-
+all,limit_current,-,-,-,-,-,-
+all,limit_constant,-,-,-,-,-,-
+all,limit_set,-,-,-,-,rset=,-
+all,short_current,-,-,-,-,-,-
+all,limit_delay,-,-,-,-,-,-
+TPS22916CNYFPR,on_delay,-,1400,-,us,vin=5V; CL=0.1uF RL=10ohm 25C tON,7
+TPS22916BYFPR,on_delay,-,115,-,us,vin=5V; CL=0.1uF RL=10ohm 25C tON,6
+TPS22916CNYFPR,rise_time,-,800,-,us,vin=5V ct=0F; CL=0.1uF RL=10ohm 25C,7
+TPS22916BYFPR,rise_time,-,70,-,us,vin=5V ct=0F; CL=0.1uF RL=10ohm 25C,6
+all,off_delay,-,5,-,us,vin=5V; CL=0.1uF RL=10ohm 25C,6
+all,slope_formula,-,no,-,-,-,17
+TPS22916CNYFPR,discharge_ohms,-,-,-,-,-,-
+TPS22916BYFPR,discharge_ohms,-,150,-,ohm,-; -40..85C,5
+all,reverse,-,blocked,-,-,-,5
+all,reverse_threshold,-,-,-,-,-,-
+all,status_low,-,-,-,-,isink=,-
+all,status_delay,-,-,-,-,-,-
+all,input_capacitor,-,1,-,uF,-,19
+all,enable_high,1,-,-,V,-,4
+all,enable_low,-,-,0.35,V,-,4
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,high,-,-,-,17
+all,enable_open,-,off,-,-,-; smart pulldown,1
+all,enable_ohms,-,750,-,kohm,-; disabled,5
+all,enable_current,-,-,10,nA,-; enabled -10..10nA,5
+all,lockout_rise,-,-,-,-,-,-
+all,lockout_fall,-,-,-,-,-,-
+all,lockout_hysteresis,-,-,-,-,-,-
+all,theta_jb,-,36,-,C/W,-,4
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,125,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=,-

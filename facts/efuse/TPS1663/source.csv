@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,"TPS1663x 60V, 6A eFuse with Adjustable Output Power Limiting",,,,,-
+document,SLVSET9,,,,,-
+revision,G,,,,,-
+date,April 2026,,,,,-
+address,https://www.ti.com/lit/ds/symlink/tps1663.pdf,,,,,-
+sha256,8f91a0db2daf2da35abd335420ff9f8b4ac9a99c93dac93e215e0a75e9a866fe,,,,,-
+pages,48,,,,,-
+number,TPS16630PWPR,PWP,-40C..125C,reel 2000,-,36
+number,TPS16630RGER,RGE,-40C..125C,reel 3000,-,36
+number,TPS16630PWPT,PWP,-40C..125C,reel 250,-,36
+number,TPS16630RGET,RGE,-40C..125C,reel 250,-,36

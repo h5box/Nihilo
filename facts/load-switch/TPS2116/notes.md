@@ -1,0 +1,9 @@
+- `source.csv`: SLVSFG1A (Rev A, May 2021) addendum (31-Oct-2025, p19) lists `TPS2116DRLR` (`-40 to 125 °C`) and plating variant `TPS2116DRLR.A` (`-40 to 105 °C`, omitted per TI convention). Body §6.3 and §6.5 specify `TA = -40 °C to 105 °C`; `source.csv` uses the addendum Op Temp for `TPS2116DRLR` while `limits.csv` `ambient` uses §6.3 (`-40C..105C`).
+- `limits.csv`: `junction` and `junction_most` are `-` because p4 §6.1 prints "Internally Limited". `peak-amps` 4 A is for 1 ms max, 2% duty cycle. `max` for `ST` is taken from `V_OL,ST` test condition `I_ST = 1 mA` (p6). `watts` is not printed.
+- `values.csv`: `on_ohms` uses 25 °C TYP and -40..105 °C MAX (`I_OUT = 200 mA`, p6); note `vin=5V` max (60 mΩ) is 1 mΩ higher than `vin=3.3V` max (59 mΩ).
+- `values.csv`: `quiescent_current` uses first active line `I_Q,VIN1` (1.32/4.4 µA; `I_Q,VIN2` active is 1.35/4.5 µA, p5); TYP in §6.5 is at 3.3 V/25 °C. `shutdown_current` uses first line `I_SD,VIN1` `VIN1>VIN2` (0.1/2.9 µA; `I_SD,VIN2` `VIN2>VIN1` is 0.05/2.9 µA, p5–6).
+- `values.csv`: `leakage` is `-` because p6 §6.5 only prints reverse leakage (`I_REV` at `VOUT=5.5 V, VINx=0 V`: 0.001/0.15 µA out of `VINx`, 0.01/0.25 µA into `VOUT`), not forward input-to-output off-state leakage.
+- `values.csv`: `on_delay` and `rise_time` use highest `vin` printed (5 V: `t_D` 1 ms, `t_SS` 1.7 ms; 3.3 V: 1.2/1.3 ms; 1.8 V: 1.4/0.9 ms, p7). `off_delay` is `-` (switchover time `t_SW` is 8 µs at 5 V, 6.2 µs at 3.3 V, 17.7 µs at 1.8 V).
+- `values.csv`: `reverse_threshold` uses rising `V_RCB,R` (42/70 mV; falling `V_RCB,F` is 17/40 mV, `t_RCB` 2 µs, `I_RCB` 1.4/4 A, p6).
+- `values.csv`: `enable_*` are all `-` (no dedicated EN pin; shutdown requires `MODE` low and `PR1` high). p6 prints `V_REF` on `PR1` = 0.92/1/1.08 V, `MODE` `V_IH` = 1..5.5 V, `V_IL` = 0..0.35 V.
+- `values.csv`: `theta_jc_bottom` is `-` (p5 §6.4 prints `N/A`).

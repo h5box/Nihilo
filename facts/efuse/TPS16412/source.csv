@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS1641x 40V, 1.8A Power and Current Limiting eFuse With IN to OUT Short Detection",,,,,1
+document,SLVSGF4C,,,,,1
+revision,C,,,,,1
+date,JUNE 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps1641.pdf,,,,,-
+sha256,3791e8cc9ee557bbd76ab543a30c4fa602237d1deeef0f443d35764c9f55560c,,,,,-
+pages,39,,,,,-
+number,TPS16412DRCR,VSON-10,-40C..125C,reel 3000,-,31
+number,TPS16410DRCR,VSON-10,-40C..125C,reel 3000,-,31
+number,TPS16411DRCR,VSON-10,-40C..125C,reel 3000,after_fault=latch,31
+number,TPS16413DRCR,VSON-10,-40C..125C,reel 3000,after_fault=latch,31
+number,TPS16414DRCR,VSON-10,-40C..125C,reel 3000,-,31
+number,TPS16415DRCR,VSON-10,-40C..125C,reel 3000,after_fault=latch,31
+number,TPS16416DRCR,VSON-10,-40C..125C,reel 3000,-,31
+number,TPS16417DRCR,VSON-10,-40C..125C,reel 3000,after_fault=latch,31

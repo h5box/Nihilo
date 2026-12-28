@@ -1,0 +1,9 @@
+- Package Option Addendum (p36) also lists `.A`, `G4`, `G4.A` lead-finish variants of `TPS16630PWPR`/`PWPT`/`RGER`/`RGET`, omitted per `forms.md` §2.
+- `PWPR` is 20-pin HTSSOP (`PWP0020T`) + PowerPAD (`EP`, drawing pad 21); `RGER` is 24-pin VQFN (`RGE0024H`) + PowerPAD (`EP`, drawing pad 25). `pins.csv` uses `part,pad,name,kind`; PowerPAD must connect to GND for heat sinking (not as the sole GND connection, p6).
+- `PWP0020T` land pattern (p42): copper metal pad covered by solder mask is `(3.4) x (6.5)` mm (recorded in `case.csv`); the solder-mask-defined opening / exposed metal is `(2.96) x (2.96)` mm.
+- `TPS16630` has adjustable `OVP` cutoff (no clamp); `V(OVC) = 35.7..39 V` is `TPS16632` only (`clamp_voltage=-`). `PLIM` applies only to `TPS16632`/`TPS16637`.
+- `limits.csv` `absolute` also lists 10 ms transient `-0.3..75 V` on `IN`/`P_IN` (p7); `TJ` operating is `-40..125 C` in §6.3 (p7), abs max is `-40..150 C` in §6.1 (`junction_most=150 C`).
+- `limit_constant` is `18000 V` from Eq. 6 `I_OL = 18 / R(ILIM)` with `R(ILIM)` in kohm (p20); open or shorted `ILIM` turns the FET off (no numeric current printed, `limit_open=-`, p21).
+- `fast_delay` is 1 us typ for hot-short (`IOUT > ISCP = 45 A`, p10); soft-short (`IFASTTRIP < IOUT < ISCP`) is `2.2/3.2/4.5 us`. `monitor_gain` is `25.66/27.9/30.14 uA/A` for `0.6..2 A` (`26.22/27.9/29.58 uA/A` for `2..6 A`, p9).
+- `enable_fall` (`V(SHUTF)` = `0.8 V`) is in MIN and `enable_rise` (`V(SHUTR)` = `2 V`) is in MAX on p9, so entered as thresholds per `forms.md` §9 (though §8.3.11 p25 describes them as below 0.8 V / at least 2 V). `enable_ohms` is `1 Mohm` (1000 kohm to 2.7 V, Fig 8-2 p16); `enable_current` only prints `-10 uA` at `VSHDN=0V` (off state, p9).
+- `reverse` is `diode` (OUT->IN body diode shown in Fig 8-2 p16; no reverse blocking).

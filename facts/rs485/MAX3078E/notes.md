@@ -1,0 +1,10 @@
+- `source.csv`: Main datasheet is Maxim `19-2668 Rev 4` (1/16, 23 pp.); package outline is second document `21-0041 Rev B` (`B1`, 1 p.) from RS Online (`docs.rs-online.com`). Land pattern `90-0096` (p. 22) is not included.
+- `source.csv` misprint: `MAX3077EESA/V+` appears twice on p. 22, once under `MAX3075E` (likely meant `MAX3075EESA/V+`) and once under `MAX3077E`; listed once here. `MAX3078EESA+` is treated as `MAX3078EESA+T` without `T` suffix.
+- `limits.csv` `absolute`: `RO` max is `VCC + 0.3V` (`over-supply` + `counts_from`). `operating` `VCC` (`2.97V..3.63V`) comes from `3.3V ±10%` (p. 2).
+- `limits.csv` `watts`: `-` because p. 2 prints `471mW` at `TA = +70°C` (derate `5.88mW/°C` above `+70°C`), not at `25°C`. `theta-ja` is not printed.
+- `limits.csv` `esd-bus` vs `esd-hbm`: `esd-bus` is IEC 1000-4-2 contact discharge `±6kV` (p. 16); `esd-hbm` is `±15kV` HBM (p. 3).
+- `values.csv` `data_rate`: p. 6 prints `16 Mbps` under MIN (p. 1 says "up to 16Mbps"); placed in `least` per Rule 4.
+- `values.csv` `driver_difference`/`driver_common`: Max of `VOD` (`VCC`) and typ of `VOC` (`VCC/2`) are formulas, so `-`.
+- `values.csv` `driver_short`: Peak `IOSD` = `40..250 mA` (p. 3); foldback `IOSDF` = `20 mA` min (`-20 mA` max). `driver_enable` uses `tDZH`/`tDZL` (150 ns max), not from shutdown (`1800 ns` max).
+- `values.csv` `receiver_rise`/`receiver_fall`: p. 3 prints a single `VTH` row (`-200/-125/-50 mV`), placed on `receiver_rise`.
+- `values.csv` `input_ohms`/`input_pull`: Hot-swap power-up only (p. 2, p. 15: `DE` pulled low via `5kΩ` / `1..10kΩ`, `nRE` pulled high); reverts to high-Z CMOS input after startup.
