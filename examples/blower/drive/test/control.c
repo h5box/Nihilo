@@ -1,8 +1,9 @@
 /* control.c - fw/drive.c against a motor, a fan and a supply of a few equations, some hundred times as fast as `nihilo
  * sim`:
  *
- *     clang -O2 -Wall -Wextra -Wno-initializer-overrides -I../fw -I../../../../registry/firmware/foc control.c ../fw/drive.c \
- *         ../../../../registry/firmware/foc/foc.c -lm -o control && ./control
+ *     FOC=../../../../registry/firmware/foc
+ *     clang -O2 -Wall -Wextra -Wno-initializer-overrides -I../fw -I$FOC \
+ *         control.c ../fw/drive.c $FOC/foc.c -lm -o control && ./control
  *
  * It averages the pulses over a period and knows neither edges nor heat: what it finds good has to hold in the
  * scenarios of hw/main.nhl, too. It is here for the many motors that nobody has time to play there, and for a fault
@@ -199,10 +200,7 @@ int main(void) {
     static const double speeds[4][2] = {{5000, 11.1}, {12000, 9.6}, {20000, 11.1}, {30000, 12.6}};
     for (int s = 0; s < 4; s++) {
         const double rpm = speeds[s][0], cells = speeds[s][1], gets = rpm > 26400 ? 26400 : rpm;
-#define WITH(...)                                                                                                      \
-    (world) {                                                                                                          \
-        USUAL, .rpm = rpm, .cells = cells, __VA_ARGS__                                                                 \
-    }
+#define WITH(...) ((world){USUAL, .rpm = rpm, .cells = cells, __VA_ARGS__})
         holds("as assumed", WITH(.turns = 0), gets);
         for (int k = 0; k < 5; k++) {
             static const double cools[5] = {0.5, 0.7, 0.85, 1.3, 1.6};
