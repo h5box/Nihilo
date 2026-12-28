@@ -25,6 +25,8 @@ async function open(browser, path, colorScheme = "light") {
     const s = nihilo.stage(), { gl, canvas } = s;
     self.look = {
       dots() {
+        // However slow this computer is: with all its pixels.
+        Object.assign(s, { scale: 1, pace: 16, judged: performance.now() });
         s.unlit(), s.fit(true, performance.now()), s.draw(0, true);
         const px = new Uint8Array(canvas.width * canvas.height * 4);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -63,12 +65,12 @@ const around = (page) => page.evaluate(() => {
   return seen.sort((a, b) => b[0] - a[0])[0];
 });
 
-// As a driver that does not throw away what it is told to: the test has to see that.
-const page = readFileSync(file, "utf8"), good = "if (!within && dot(n, toEye) < -.1) discard;";
-if (page.split(good).length !== 2) wrong("the walls that look away are left out in another way now: spoil that one");
+// As a driver that throws away neither what looks away nor what it is told to: the test has to see that.
+const page = readFileSync(file, "utf8"), good = "if (!within && dot(n, toEye) < -.1) discard;", culls = "else gl.enable(gl.CULL_FACE);";
+if ([good, culls].some((text) => page.split(text).length !== 2)) wrong("the walls that look away are left out in another way now: spoil that one");
 const spoilt = file.replace(/\.html$/, "-spoilt.html");
 const bad = "gl_FragDepth = gl_FragCoord.z; if (!within && dot(n, toEye) < -.1) { gl_FragDepth = 0.; result = vec4(0., 0., 0., 1.); return; }";
-writeFileSync(spoilt, page.replace(/<meta http-equiv="Content-Security[^>]*>/, "").replace(good, bad));
+writeFileSync(spoilt, page.replace(/<meta http-equiv="Content-Security[^>]*>/, "").replace(good, bad).replace(culls, "else gl.disable(gl.CULL_FACE);"));
 
 for (const [make, how] of Object.entries(MAKES)) {
   const browser = await chromium.launch({ ...how, args: [...how.args, "--ignore-gpu-blocklist"] });

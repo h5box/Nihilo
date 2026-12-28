@@ -234,7 +234,7 @@ fn what_is_no_board_is_not_drawn_as_one() {
     let scene = serde_json::from_str::<Value>(data).unwrap()["scene"].take();
     assert_eq!(
         (scene["boards"].as_array().unwrap().len(), scene["around"][0]["name"].as_str()),
-        (2, Some("shelf")),
+        (2, Some("shelf/0")),
         "{:#}",
         scene["around"]
     );

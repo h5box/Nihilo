@@ -149,7 +149,7 @@ select.look { max-width: 190px; background-color: var(--fill) }
 .lines small { display: block; color: var(--soft); font-size: 13px; line-height: 1.4 }
 .lines .num { text-align: right }
 .lines li > .num { flex: none }
-p code, .found code { font: 0.92em/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
+p code, .found code { font: 1em/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
 .lines code { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
 .warm li { padding: 0 }
 .warm button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; padding: 9px 8px; border-radius: 9px; text-align: left }

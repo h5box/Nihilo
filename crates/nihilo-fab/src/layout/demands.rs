@@ -130,13 +130,12 @@ fn rated_amps(d: &Design, part: PartId, net: NetId) -> Option<f64> {
     amps.filter(|_| pins().any(passes))
 }
 
-/// The most that goes from a net through a part: what its pins are made for (`max`), or the part
-/// if its pads are small, and what the runs have shown if they tell of this net.
+/// The most that goes from a net through a part: what it takes there while it works (`current`), or what its pins (`max`) or it as a whole are made
+/// for, and what the runs have shown if they tell of this net.
 pub fn takes(d: &Design, most: &[Most], net: NetId, part: PartId) -> f64 {
     let pins = d.def(part).pins.iter().zip(&d.parts[part].pins).filter(|(_, n)| **n == Some(net));
-    let made_for = pins.map(|(pin, _)| pin.max_amps.unwrap_or(f64::INFINITY)).sum::<f64>();
-    let small = contact_mm2(d, part, net).filter(|mm2| *mm2 < CONTACT_MM2);
-    let made_for = small.and_then(|_| rated_amps(d, part, net)).map_or(made_for, |amps| amps.min(made_for));
+    let made_for = pins.map(|(pin, _)| pin.draws_amps.or(pin.max_amps).unwrap_or(f64::INFINITY)).sum::<f64>();
+    let made_for = rated_amps(d, part, net).map_or(made_for, |amps| amps.min(made_for));
     let shown = || most.iter().find(|m| (m.net, m.part) == (net, part)).map_or(0.0, |m| m.amps);
     if most.iter().any(|m| m.net == net) { made_for.min(shown()) } else { made_for }
 }
@@ -237,6 +236,20 @@ mod tests {
         let def = d.parts[a].def;
         d.defs[def].pins.iter_mut().for_each(|p| p.max_amps = Some(3.0));
         assert_eq!(takes(&d, &[], net, a), 3.0);
+        // What it takes there while it works is less than what its pin survives.
+        d.defs[def].pins.iter_mut().for_each(|p| p.draws_amps = Some(0.5));
+        assert_eq!(takes(&d, &[], net, a), 0.5);
+        d.defs[def].pins.iter_mut().for_each(|p| p.draws_amps = None);
+        // A chip with large pads that says as a whole what it can pass, as a converter does.
+        let max: Vec<_> = d.defs[def].pins.iter_mut().map(|p| p.max_amps.take()).collect();
+        for p in &mut d.defs[def].footprints.iter_mut().flat_map(|f| &mut f.pads) {
+            (p.w, p.h) = (2.0, 2.0);
+        }
+        d.defs[def].ratings.amps = Some(2.0);
+        assert!(contact_mm2(&d, a, net).unwrap() > CONTACT_MM2);
+        assert_eq!(takes(&d, &[], net, a), 2.0);
+        d.defs[def].ratings.amps = None;
+        d.defs[def].pins.iter_mut().zip(max).for_each(|(p, max)| p.max_amps = max);
         // Of what the runs tell of this net, a part that they do not name takes nothing.
         let most = |amps| [Most { net, part: a, amps }];
         assert_eq!([2.0, 5.0].map(|x| takes(&d, &most(x), net, a)), [2.0, 3.0]);

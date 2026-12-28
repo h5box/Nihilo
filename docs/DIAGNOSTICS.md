@@ -2164,6 +2164,15 @@ diode from ground to the output, and the copper between the two kicks as the cab
 itself, and few of them bear more than 0.3 V. Makers ask for the diode close to the pin and give no number: 10 mm are an estimate. Where an area
 leads there, the straight line counts. Diodes that nobody has put there are not asked for.
 
+### F034 - Fewer vias than the source asks for
+
+`vias 6 near r1.2` in `board` asks for six vias on the net of that pin within 3 mm of its pads. They come last, when everything else has its place:
+nothing moves for them, so a board stays the same when one asks for more, and where there is no room they are left out. The message says how many are
+there. Leave more room around the part, or ask for fewer: `docs/FAB.md` has how much one via carries.
+
+A part through which the current of a net with `amps` flows on into ground gets as many ground vias as that current needs without being asked, as
+far as there is room.
+
 ### F040 - The package is not what was verified
 
 `nihilo deploy` found no package, a file that differs from the manifest, a source that was
