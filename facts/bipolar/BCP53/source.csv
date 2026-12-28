@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,ON Semiconductor,,,,,1
+title,BCP53 Series PNP Silicon Epitaxial Transistors,,,,,1
+document,BCP53T1/D,,,,,1
+revision,13,,,,,1
+date,"June, 2018",,,,,1
+address,https://docs.rs-online.com/8416/0900766b816decb2.pdf,,,,,-
+sha256,fe0cd7340b0ed048e67bf7bd3531173a97fe51d9151281c2eb3276c0dd186e50,,,,,-
+pages,5,,,,,-
+number,BCP53-16T1G,SOT-223,-,reel 1000,-,1
+number,BCP53T1G,SOT-223,-,reel 1000,gain=40..250,1
+number,SBCP53-10T1G,SOT-223,-,reel 1000,gain=63..160,1
+number,BCP53-10T1G,SOT-223,-,reel 1000,gain=63..160,1
+number,SBCP53-16T1G,SOT-223,-,reel 1000,-,1
+number,BCP53-16T3G,SOT-223,-,reel 4000,-,1
+number,NSVBCP53-16T3G,SOT-223,-,reel 4000,-,1

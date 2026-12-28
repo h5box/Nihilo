@@ -1,0 +1,8 @@
+- Shared datasheet covers BC846BDW1, BC847BDW1/CDW1, and BC848CDW1 (p10 also lists BC847/BC848 orderables, omitted from `source.csv` as separate base parts). `SBC846BDW1T1G` is the AEC-Q101 automotive variant of `BC846BDW1T1G` with identical electrical ratings.
+- p1 states "See detailed ordering and shipping information in the package dimensions section on page 6", which is stale; the table is on p10.
+- `watts` uses Total Device Dissipation `380 mW` (FR-5 board 1.0 x 0.75 x 0.062 in, TA=25°C, derate 3.0 mW/°C, RθJA=328°C/W); Per Device (per transistor) is `250 mW` (p1). No ambient operating temp range is printed separately from `TJ, Tstg = -55..150°C`.
+- Dual NPN pinout (STYLE 1, p1 & p12) is non-obvious: 1=E2, 2=B2, 3=C1, 4=E1, 5=B1, 6=C2.
+- `base_voltage` takes the first printed line (`IC=2.0 mA, VCE=5.0 V`: 580/660/700 mV); second line (`IC=10 mA, VCE=5.0 V`) is max 770 mV (p2).
+- `collector_base` uses MAX rating `VCBO = 80 V` (p1); `V(BR)CBO` on p2 is min `80 V` at `IC = 10 uA`.
+- `input_capacitance` (`Cib`) appears only on curve Figure 9 (p4), not in a table, so left `-`.
+- `land_outer = 2.50 mm` (p11) is outer-edge to outer-edge (verified by zoom); `land_centres` and `land_inner` are not printed.

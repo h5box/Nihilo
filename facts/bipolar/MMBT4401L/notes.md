@@ -1,0 +1,10 @@
+- Datasheet: onsemi `MMBT4401LT1/D`, Rev. 12 (October, 2024), 9 pages, via `evelta.com` mirror (`cdn.promelec.ru` only had Rev. 11, Oct 2016).
+- `SMMBT4401LT1G` is the S-prefix AEC-Q101 automotive variant (3000/reel); `MMBT4401LT3G` is 10000/reel.
+- `watts` (225 mW) and `theta-ja` (556 °C/W) use the FR-5 board (Note 1: 1.0×0.75×0.062 in., derate 1.8 mW/°C), the standard PCB / lower rating listed first; the 99.5% alumina substrate (Note 2: 0.4×0.3×0.024 in.) is physically smaller in area and rated 300 mW / 417 °C/W (derate 2.4 mW/°C).
+- `ambient` is not listed separately; `TJ, Tstg` is -55 to +150°C (used as `ambient` in `source.csv`).
+- `collector_base` uses p1 Maximum Ratings `VCBO` = 60 V (`most`); p2 `V(BR)CBO` is 60 V MIN (at IC=0.1 mA, IE=0).
+- `base_voltage` (`VBE(on)`) is only shown as curves (Figure 18, p6), not tabulated.
+- `transition` (`fT`) is 250 MHz MIN at IC=20 mA, VCE=10 V, f=100 MHz (p2).
+- Case is SOT-23 (TO-236) CASE 318 Issue AU (14 Aug 2024, doc `98ASB42226B`), Style 6 (1=B, 2=E, 3=C).
+- Outline table prints pin 1–2 spacing `e` = 1.78/1.90/2.04 mm and lead projection `L1` = 0.35/0.54/0.69 mm; `pitch` = 0.95 mm matches footprint `0.95 PITCH` and the SOT-23 form rule.
+- Footprint (p7) prints `2.90` outer, `0.95` pitch, `3X 0.95` length, `3X 0.56` width; `land_centres` and `land_inner` are not printed.

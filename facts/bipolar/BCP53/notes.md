@@ -1,0 +1,10 @@
+- Source is ON Semiconductor BCP53T1/D Rev. 13 (Jun 2018) from RS Online mirror; newer Rev. 14/15 indexed on Mouser/onsemi (Mouser timed out, onsemi skipped).
+- ORDERING INFORMATION p.1 prints `SBCP53-10T1G` twice (row 2 and row 4); row 2 is likely a misprint for `SBCP53T1G` and was not invented or duplicated in `source.csv`.
+- PNP voltages are printed negative and recorded unsigned per forms.md 1.9; `IC = 1.5 Adc` is already printed unsigned on p.1.
+- `MAXIMUM RATINGS` header on p.1 says `TC = 25°C unless otherwise noted`, while `PD = 1.5 W` specifies `@ TA = 25°C (Note 1)` (glass epoxy 1.575x1.575x0.059 in., min. 0.93 sq. in. collector pad).
+- `S` and `NSV` prefixes are AEC-Q101 automotive; no `bipolar` item captures that, so `differs` is `-` for `-16` variants and `gain=...` for unranked/`-10`.
+- `gain` uses target rank `-16` (`100..250` at `ic=150mA vce=2.0V`); `base_saturation`, `output_capacitance`, and `input_capacitance` appear only as curves (Figs. 5-6, 10-11), not tables, so `-`.
+- Misprint on p.4: Fig. 8 title says "Base Emitter Turn-On Voltage" while its y-axis label prints `Vbe(sat)`.
+- Misprint on p.5 (CASE 318E-04 Issue N): angle row `theta` (`0° / 10°`) overprints lead-length row `L` (`0.20 / --- / --- mm`, `0.008 in` min); PDF text layer confirms `L` min is `0.20 mm` with NOM/MAX blank.
+- `L1` (1.50/1.75/2.00 mm) is body-to-tip protrusion; `tab_length` is not printed separately from `L`, so `-`. Controlling dimension note says INCH, millimetres recorded per forms.md 6.
+- Footprint p.5 prints `2.3` pitch, `6.3` centres, `2.0x1.5` leads, and `2.0x3.8` tab; `land_outer` and `land_inner` are unprinted (`-`).

@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Switching Transistor NPN Silicon MMBT4401L, SMMBT4401L",,,,,1
+document,MMBT4401LT1/D,,,,,1
+revision,12,,,,,1
+date,"October, 2024",,,,,1
+address,https://evelta.com/content/datasheets/042-MMBT4401LT1G.pdf,,,,,-
+sha256,8f70003c6fef8c168a4337e07197824b682b8018aaf999aab0b380667a5db1cb,,,,,-
+pages,9,,,,,-
+number,MMBT4401LT1G,SOT-23,-55C..150C,reel 3000,-,1
+number,SMMBT4401LT1G,SOT-23,-55C..150C,reel 3000,-,1
+number,MMBT4401LT3G,SOT-23,-55C..150C,reel 10000,-,1

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,ON Semiconductor,,,,,1
+title,Dual General Purpose Transistors NPN Duals,,,,,1
+document,BC846BDW1T1/D,,,,,1
+revision,12,,,,,1
+date,"May, 2021",,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/60dcfc5767a6cc40190ecc868ce86608.pdf?productCode=C890250,,,,,-
+sha256,0887a1ed0ae9789a65a6de01d966299d51d3f9335e0bdef29156b9c3ae73e949,,,,,-
+pages,13,,,,,-
+number,BC846BDW1T1G,SOT-363,-,reel 3000,-,10
+number,SBC846BDW1T1G,SOT-363,-,reel 3000,-,10

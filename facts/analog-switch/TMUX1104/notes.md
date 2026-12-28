@@ -1,0 +1,10 @@
+- Orderables: `TMUX1104DGSR.A` omitted (plating-only `.A` suffix); `TMUX1104DQAR*` omitted (`USON (DQA)` case not in list).
+- `amps`: Abs Max (p. 4) prints `IDC ± 10 %` pointing to Rec Op `IDC` (NOM column): 150 mA (Tj=25°C), 120 mA (85°C), 60 mA (125°C), 50 mA (130°C); recorded 150 mA (first/25°C row). Peak `Ipeak` is 300/300/180/160 mA (1 ms, 10% duty).
+- Stale text: §8.2.2 (p. 24) still mentions "max continuous current can be 30mA", predating the Rev C (Feb 2024) update of `IDC`/`Ipeak` on p. 4.
+- `watts`: `Ptot` = 500 mW (p. 4); for DGS (VSSOP), derates linearly above TA = 53°C by 5.16 mW/°C.
+- `off_leakage`: recorded first-printed `IS(OFF)` (0.005 nA typ, ±0.9 nA max over -40..125°C at 5 V); `ID(OFF)` is higher (±0.01 nA typ, ±3.5 nA max). Headline "3pA" is `ID(ON)/IS(ON)` at VD=VS=2.5 V, 25°C.
+- `off_capacitance`: `CSOFF` = 6 pF (5 V, 1 MHz); `CDOFF` is 28 pF. `tTRAN` (transition between channels) is 14 ns typ / 19 ns max at 5 V.
+- `common`: pin table (p. 3) and truth table (p. 22) name it `D`; block diagrams (pp. 1, 20) label it `D1`.
+- Fail-safe logic allows EN, A0, A1 up to 5.5 V regardless of VDD (even VDD = 0 V). External pull-down suggested on EN if disabled at power-up (p. 24); no internal pull resistor.
+- `case`: Package Information (p. 1) lists `3mm × 4.9mm` (includes leads); DGS0010A outline (p. 31) gives body 2.9–3.1 × 2.9–3.1 mm, span 4.75–5.05 mm. Stencil (p. 33) matches land pattern (p. 32).
+- `source.csv`: fetched from ti.com/lit/ds/symlink/tmux1104.pdf after sleeping 240 s and checking robots.txt (allowed, Crawl-delay: 1).
