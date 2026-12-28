@@ -22,6 +22,9 @@
  * last sign of that live_ordered() is false, or after `silence_ms` if the machine needs another time. This is no
  * emergency stop, which has a wire of its own.
  *
+ * Through a network instead of a cable: `look_only` = true. Whoever is in the network can read then what the device
+ * says, but nobody moves it. radio/esp-at/test/live is such a program.
+ *
  * Nothing here waits, if `at_once` is right. What finds no room is left out and counted. Not for interrupts: all of it
  * from the main loop.
  */
@@ -58,6 +61,7 @@ typedef struct {
     uint8_t says; /* what is told next of who this is: 0 all, then the channels; more than `count` is nothing */
     uint8_t length, left, order_length, order_read, last;
     bool fresh, damaged, zero, alive, has_last, answers, taken;
+    bool look_only; /* set it after live_begin(): no order is ever taken, whoever holds what */
     uint8_t in[LIVE_ORDER + 5];
     uint8_t order[LIVE_ORDER];
 } live;

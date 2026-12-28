@@ -125,7 +125,7 @@ impl What {
     /// Orders are kept with what was ordered, and that the board does not say.
     pub fn of(news: &News) -> Option<What> {
         Some(match news {
-            News::Here { channels, program, right, starts } => What::Here {
+            News::Here { channels, program, right, starts, .. } => What::Here {
                 program: *program,
                 right: *right,
                 starts: *starts,

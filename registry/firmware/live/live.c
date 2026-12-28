@@ -6,7 +6,7 @@
  * src/dev/port.rs of nihilo has the other end. */
 enum {
     VERSION = 1,
-    IS = 'H',      /* version, fresh, channels, sum of the program */
+    IS = 'H',      /* version, how it is, channels, sum of the program */
     CHANNEL = 'N', /* which, per unit, name, 0, unit */
     ROW = 'R',     /* number, us, values */
     TEXT = 'T',
@@ -15,7 +15,9 @@ enum {
     ALIVE = 'A',
     LETS_GO = 'X',
     ORDER = 'O', /* number, bytes */
-    AROUND = 4,  /* bytes of a frame beside its content: one of the stuffing, the sum and the end */
+    FRESH = 1,   /* of how it is: it has not said so since it began */
+    LOOK_ONLY = 2,
+    AROUND = 4, /* bytes of a frame beside its content: one of the stuffing, the sum and the end */
 };
 
 /* The sum over the program that it is in, written there when it has been linked. */
@@ -100,7 +102,7 @@ static void introduces(live *l) {
             return;
         frame f = begins(l, IS);
         add(&f, VERSION);
-        add(&f, l->fresh);
+        add(&f, (uint8_t)((l->fresh ? FRESH : 0) | (l->look_only ? LOOK_ONLY : 0)));
         add(&f, l->count);
         add_word(&f, nh_program);
         ends(&f);
@@ -232,7 +234,7 @@ static void hears(live *l, uint8_t length) {
         l->alive = l->has_last = false;
         forgets_order(l);
     } else if (in[0] == ALIVE && length == 1) {
-        l->alive = true;
+        l->alive = !l->look_only;
         l->alive_ms = hal_millis();
     } else if (in[0] == LETS_GO && length == 1) {
         l->alive = false;

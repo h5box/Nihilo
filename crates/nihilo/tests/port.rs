@@ -159,6 +159,20 @@ impl Table {
             .filter_map(|n| if let News::Row { seconds, values } = n { Some((*seconds, values.clone())) } else { None })
             .collect()
     }
+
+    /// For so long nothing gets to the board. Then all of it comes at once, as over a connection that loses nothing.
+    fn holds_up(&mut self, seconds: f64) {
+        let mut late = Vec::new();
+        for _ in 0..(seconds / LOOK).round() as usize {
+            self.board.passes(self.now);
+            late.extend(self.board.says());
+            let heard = self.step(LOOK, &[], &json!({}));
+            self.board.hears(self.now, &heard);
+        }
+        let heard = self.step(LOOK, &late, &json!({}));
+        self.board.hears(self.now, &heard);
+        self.goes(0.1);
+    }
 }
 
 /// zlib and binascii of Python find the same sums, and what Python has framed is understood.
@@ -363,4 +377,85 @@ fn a_light_obeys_over_usb() {
     t.cable = (false, false);
     t.goes(0.4);
     assert_eq!(light(&mut t), [0, 0, 0], "0.3 s without a sign");
+}
+
+/// What a radio does to somebody who holds the button: a hold-up of 0.2 s stops nothing, one of 0.3 s always, and what is between them depends on when it
+/// begins. plan/wlan.md has these numbers.
+#[test]
+fn how_long_a_sign_may_be_late() {
+    let mut t = Table::ready();
+    let mut stops = |hold: f64| {
+        let mut count = 0;
+        for after in [0.01, 0.03, 0.05, 0.07, 0.09] {
+            t.lights();
+            // The signs come every 0.1 s from the press on.
+            t.goes(0.05 + after);
+            t.holds_up(hold);
+            count += usize::from(!t.is_lit());
+            t.board.lets_go();
+            t.goes(0.2);
+        }
+        count
+    };
+    let (short, between, long) = (stops(0.2), stops(0.25), stops(0.3));
+    println!("of 5 hold-ups each: 0.2 s stops {short}, 0.25 s {between}, 0.3 s {long}");
+    assert!(short == 0 && (1..5).contains(&between) && long == 5, "{short} {between} {long}");
+}
+
+/// The same library behind a radio module: whoever is in the network is told how it is, and nobody moves it.
+#[test]
+fn through_a_network() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/radio/esp-at/test/live");
+    let (program, _) = built(&dir);
+    let mut t = Table::of(dir, program, "pc", &["V3V3", "VSENSE"]);
+    t.board = Board::new(vec![program]).is_far();
+    t.step(LOOK, &[], &json!({ "supply.volts": 3.3, "knob.volts": 1.2, "pc.called": 1 }));
+    t.goes(5.0);
+    // By itself when somebody comes, and once more because it was asked in the meantime.
+    let is_here = |t: &Table| t.news.iter().any(|n| matches!(n, News::Here { right: true, look_only: true, .. }));
+    assert!(matches!(t.news[0], News::Here { starts: true, .. }) && is_here(&t), "{:?}", t.news);
+    let (_, said) = t.rows().last().unwrap().clone();
+    let [sense, supply] = ["VSENSE", "V3V3"].map(|n| t.volts[n].as_f64().unwrap());
+    assert!((said[0] - sense).abs() < 0.01 * sense && (said[1] - supply).abs() < 0.01 * supply && said[2] == 1.0, "{said:?} {}", t.volts);
+
+    // This end sends no orders, and the board would not take any: another program sends what moves the one on the cable.
+    assert!(t.board.presses(t.now).unwrap_err().message.contains("through a network"));
+    let mut wired = Table::ready();
+    wired.board.presses(wired.now).unwrap();
+    wired.board.orders(wired.now, b"1").unwrap();
+    let mut heard = t.step(LOOK, &wired.board.says(), &json!({}));
+    for _ in 0..40 {
+        heard.extend(t.step(LOOK, &[], &json!({})));
+    }
+    wired.board.hears(wired.now, &heard);
+    assert!(wired.board.news().contains(&News::Order { number: 1, taken: false }));
+    t.board.hears(t.now, &heard);
+
+    // Held up on the way: late, and nothing is lost.
+    t.news.clear();
+    for hold in [0.2, 0.25, 0.3] {
+        let before = t.now;
+        t.step(LOOK, &[], &json!({ "pc.held": 1 }));
+        t.goes(hold - LOOK);
+        t.step(LOOK, &[], &json!({ "pc.held": 0 }));
+        t.goes(1.0 - (t.now - before));
+    }
+    let rows = t.rows();
+    let steps: Vec<f64> = rows.windows(2).map(|r| r[1].0 - r[0].0).collect();
+    assert!(rows.len() > 50 && steps.iter().all(|s| (0.02..0.09).contains(s)), "{steps:?}");
+    // For longer than a second: gone, and there again.
+    t.news.clear();
+    t.step(LOOK, &[], &json!({ "pc.held": 1 }));
+    t.goes(1.5);
+    assert!(t.news.contains(&News::Gone));
+    t.step(LOOK, &[], &json!({ "pc.held": 0 }));
+    t.goes(1.0);
+    assert!(is_here(&t), "{:?}", t.news);
+
+    // A computer that is switched off without a farewell loses its place after 3 s, and the next one gets it.
+    t.step(3.5, &[], &json!({}));
+    t.news.clear();
+    t.board = Board::new(vec![program]).is_far();
+    t.goes(2.0);
+    assert_eq!(t.rows().last().unwrap().1[2], 2.0, "it has had two callers");
 }

@@ -3,6 +3,7 @@
 use super::{May, Rule, TOLERANCES, fits, rules};
 use crate::dev::port::{Board, News};
 use crate::dev::record::{Line, Name, What};
+use crate::live;
 use crate::step::{Server, unhex};
 use crate::{Context, Done, Outcome};
 use nihilo_ir::*;
@@ -114,9 +115,16 @@ struct Twin {
     /// Seconds of its own clock.
     rows: Vec<(f64, Vec<f64>)>,
     restarted: bool,
+    /// It had to get into a network first, which takes another time each time.
+    joins: bool,
 }
 
 impl Twin {
+    /// From when on it can be held against the real one.
+    fn from(&self) -> f64 {
+        self.rows.first().filter(|_| self.joins).map_or(0.0, |r| r.0 - APART)
+    }
+
     /// The least and the most that it has said at about that time.
     fn about(&self, which: usize, seconds: f64) -> Option<(f64, f64)> {
         let (from, to) = (seconds - APART, seconds + APART);
@@ -226,7 +234,8 @@ impl Real<'_> {
                 one.unit.clone_from(&name.unit);
                 one.holds(run, i, &twin, may(&rules, &name.name));
             }
-            told.push(json!({ "from": run.rows[0].1, "to": run.last(), "from_start": run.from_start, "program": run.program, "orders": run.orders }));
+            let before = run.rows.iter().filter(|r| r.1 < twin.from()).count();
+            told.push(json!({ "not_compared": before, "from": run.rows[0].1, "to": run.last(), "from_start": run.from_start, "program": run.program, "orders": run.orders }));
         }
         let rule = |name: &str| rules.iter().rev().find(|r| fits(&r.name, name));
         let all: Vec<Judged> = held.iter().map(|(name, held)| Judged { name, held, rule: rule(name) }).collect();
@@ -234,7 +243,11 @@ impl Real<'_> {
         let ignored = all.iter().filter(|j| j.is_ignored()).count();
         let shown: Vec<&Judged> = all.iter().filter(|j| self.all || !j.agrees()).collect();
         let mut text = if shown.is_empty() { String::new() } else { table(&shown) + "\n" };
-        for run in &runs {
+        for (run, told) in runs.iter().zip(&told) {
+            if told["not_compared"] != 0 {
+                let what = "numbers from before the simulated board was in its network are not compared";
+                let _ = writeln!(text, "{} rows with {what}", told["not_compared"]);
+            }
             let since = if run.from_start { "from its start" } else { "not from its start" };
             let _ =
                 writeln!(text, "the board from {:.3} s to {:.3} s of its clock, {since}, {} orders", run.rows[0].1, run.last(), run.orders);
@@ -282,7 +295,7 @@ fn said_of(run: &Run, server: &Server, twin: &Twin, found: &mut Diags) {
 impl Held {
     fn holds(&mut self, run: &Run, i: usize, twin: &Twin, may: May) {
         let which = twin.names.iter().position(|n| *n == run.names[i].name);
-        for (_, seconds, values) in &run.rows {
+        for (_, seconds, values) in run.rows.iter().filter(|r| r.1 >= twin.from()) {
             let Some(real) = values[i] else { continue };
             self.rows += 1;
             let Some((low, high)) = which.and_then(|w| twin.about(w, *seconds)) else {
@@ -339,6 +352,12 @@ fn begins(server: &mut Server, scenario: Option<&str>) -> Result<(), Diag> {
     if let Some(name) = scenario {
         server.plays(name)?;
     }
+    // Whoever has written the record was connected.
+    for part in server.session.terminals() {
+        if live::is_called(&server.design, part) {
+            live::call(&mut server.session, part, true)?;
+        }
+    }
     Ok(())
 }
 
@@ -347,7 +366,7 @@ fn twin(ctx: &mut Context, server: &mut Server, run: &Run, scenario: Option<&str
     let part = terminal(server, run.program, scenario)?;
     begins(server, scenario)?;
     let mut board = Board::new(Vec::new());
-    let mut twin = Twin::default();
+    let mut twin = Twin { joins: live::is_called(&server.design, part), ..Twin::default() };
     let mut sent = run.sent.iter().map(|(at, bytes)| (run.clock(*at), bytes)).peekable();
     // By so much the time of the simulation is ahead of the clock of its board.
     let mut ahead = f64::INFINITY;
@@ -450,7 +469,12 @@ mod tests {
 
     #[test]
     fn what_was_said_at_about_that_time() {
-        let twin = Twin { names: vec!["a".into()], rows: vec![(1.0, vec![0.0]), (2.0, vec![10.0]), (2.02, vec![-1.0])], restarted: false };
+        let twin = Twin {
+            names: vec!["a".into()],
+            rows: vec![(1.0, vec![0.0]), (2.0, vec![10.0]), (2.02, vec![-1.0])],
+            restarted: false,
+            joins: false,
+        };
         let near = |at: f64, low: f64, high: f64| {
             let (l, h) = twin.about(0, at).unwrap();
             assert!((l - low).abs() < 1e-9 && (h - high).abs() < 1e-9, "{at}: {l} {h}");

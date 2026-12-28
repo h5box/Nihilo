@@ -8,14 +8,14 @@ import { button } from "../follow.js";
 import { live, now, panels, reading, valueOf } from "../store.js";
 
 /** How it is, in the words of the page; what is wrong with a port `nihilo dev` says itself. */
-const state = () => { const { is, right } = now.real(); return is === "here" ? (right ? "cable_right" : "cable_other") : `cable_${is}`; };
+const state = () => { const { is, right, far } = now.real(); return far && is === "closed" ? "cable_absent" : is === "here" ? (right ? "cable_right" : "cable_other") : `cable_${is}`; };
 /** What the board says, and beneath it what the simulation has for the same. */
 const Told = ({ of: { name, unit }, at }) => h("li", {},
   h("span", {}, name, () => reading().has(name) && h("small", {}, live(() => t("cable_simulated", { value: shown(valueOf(name), unit) })))),
   h("span", { class: "num" }, () => shown(now.measured()?.[at] ?? NaN, unit)));
 
 /** What stands here while somebody presses it must not be drawn anew. */
-const may = derived(() => !!button() && now.real()?.is === "here" && now.real().right);
+const may = derived(() => !!button() && now.real()?.is === "here" && now.real().right && !now.real().look_only);
 const Orders = () => h(Section, { title: T("cable_orders") },
   h(Actions, {}, h(Hold, { of: () => now.real().held, on: (yes) => button.peek()?.hold(yes) }, T("cable_hold"))),
   h(Prompt, { on: (text) => button.peek()?.order(`${text}\n`), label: T("write") }),
@@ -29,6 +29,7 @@ panels.add({
     () => now.real().channels.length > 0 && h("ul", { class: "lines" }, now.real().channels.map((c, i) => h(Told, { of: c, at: i }))),
     // Above whatever may come: nothing pushes the button away from the finger.
     () => may() && h(Orders),
+    () => (now.real().far || now.real().look_only) && h(Note, {}, T(now.real().far ? "cable_watched" : "cable_deaf")),
     () => now.said() !== "" && h(Section, { title: T("cable_said") }, h(Log, { of: now.said })),
     h(Note, {}, T("cable_only")),
     () => now.real().record && h(Note, {}, t("cable_record", { path: now.real().record })),

@@ -98,7 +98,7 @@ and there are no names.
 | `old` | whether what `runs` and whether the `page` is of other files than those that are there now. Who takes a change back has the ones from before it again, and neither is old |
 | `check` | what the last check said, as below, or `null` |
 | `page` | the round that the page is of, or `null` |
-| `real` | the board on the cable, see "A real board", or `null` |
+| `real` | the board on the cable or in the network, see "A real board", or `null` |
 
 All requests of `nihilo step` are understood. An `id` of any kind in a request stands in its answer. What cannot be done is answered with `{"error": [..]}`,
 nothing has changed then, and the next request is welcome.
@@ -248,6 +248,29 @@ starts a simulated board, sends it the same bytes when its own clock is where th
 - Text for people is written down, and not compared.
 - Each line of the record is one of JSON with `at`, seconds of this computer, and one of `here` (`program`, the sum that the board says over itself, `right`, `starts` and the names and units of its numbers),
   `row` (`seconds` of the clock of the board, `values`), `sent`, `order`, `text` (bytes in hexadecimal), `restarted` and `gone`. The first line says what it is. After 512 MiB no more is written, and that is said.
+
+**Without a cable.** `nihilo dev --device 192.168.3.112:3333` looks at a board that waits in the same network for a connection of TCP. The frames are those of the cable, and so are the numbers on the page, the
+record and `nihilo compare`. Three things are different:
+
+- **It is only looked at.** There is no button, and an order is answered with `T019`. The board refuses too: its program sets `look_only` of `firmware/live`, whoever may be at the other end.
+- **Everybody in the network can read what it says**, for nothing is encrypted, and everybody can connect. One computer at a time: a second one is turned away, and `error` of `real` says so. A computer that
+  says nothing for 3 s loses its place; `nihilo dev` says a byte every second.
+- The connection is opened anew when nothing has come for 5 s, and tried again each second when it is gone. `far` in `real` is `true`, and `look_only`.
+
+[radio/esp-at/test/live](../registry/radio/esp-at/test/live/main.c) is such a program: a controller, and beside it a module with Espressif's AT firmware. To try it without a board:
+
+    cd registry/radio/esp-at/test/live
+    nihilo sim alone --live                     # says: `pc` is a computer in the network of the device .. --device socket://127.0.0.1:40123
+    nihilo dev --device socket://127.0.0.1:40123    # in another terminal, with that number
+
+`pc` is a `WlanDoor` of `world/wlan`, a computer in the simulated network that calls the device. Its port is one of 127.0.0.1, which no other computer reaches. `set pc.delay 0.1` at the terminal `control` makes the
+network slow, and `set pc.held 1` holds everything up until `set pc.held 0`. That is what a radio does to numbers; how often a real one does it nobody knows from here. The model of the AT firmware follows its guide
+and has never been compared with a module, and no real board has been reached through any network ([LIMITS.md](LIMITS.md)).
+
+*A bare ESP32-C3 with ESP-IDF*: described only, **neither built nor tried**, and the simulation has no radio to try it with. `live.c` and `live.h` are plain C and need of `hal.h` only `hal_millis()` and `hal_micros()`, which
+a header of that name can take from `esp_timer_get_time()`. The program joins the network, switches the saving of power off with `esp_wifi_set_ps(WIFI_PS_NONE)`, or numbers wait for the next beacon, listens on a port, and
+accepts one connection. What `recv` brings goes to `live_byte()`, `put` hands to `send`, and `look_only` is set after `live_begin()`. Such a program has no sum of a source of Nihilo: `nihilo dev` says that it runs another
+program, and shows its numbers all the same.
 
 ## What a listener is told
 

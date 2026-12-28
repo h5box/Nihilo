@@ -96,7 +96,7 @@ back as a small model of a few numbers, which the simulator plays. What two chip
    the TO-252 of `transistor/mosfet`, `power/l78m05` and `power/lm317` should (0.33 g, "TO252 (DPAK) Package Information" of Diodes Inc.) when these packages
    change the next time, for it touches the locks of some forty projects; so should large coils and capacitors, where a document says it.
 7. **Noise** of amplifiers and references, as one pass over the same circuit beside its run in time.
-8. **Talk.** USB Power Delivery above 20 V, a way from `world/wlan` to a real network, sleep of the ESP32-C3 deeper than Light-sleep.
+8. **Talk.** USB Power Delivery above 20 V, a way from `world/wlan` to a real network (a port of this computer is there, `WlanDoor`), sleep of the ESP32-C3 deeper than Light-sleep.
 9. **Whoever puts it together**, as a package that says what it can: the shape of its jaws, what it lifts, where it reaches, how exact it is. A hand, one arm and two arms
    are the same question then. M009 looks at the way of a part and M010 at the key of a screw; nobody looks at the hand that holds the part. First what
    helps everybody: parts that come from above, with chamfers, one kind of screw, two faces to hold them by.
