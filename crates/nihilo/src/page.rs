@@ -15,6 +15,7 @@
 //! The module of the simulation is no block of the data, for it is megabytes: `module` with its `blank`.
 
 use crate::bundle::{File, bundle};
+use crate::hits::solids_and_skins;
 use crate::known::Known;
 use crate::setup::{self, Setup};
 use crate::sim::{has_board, simply};
@@ -27,6 +28,7 @@ use crate::words::Words;
 use crate::{Context, Done, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::machine::{JointKind, Machine, Unit};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_lang::{Found, MachineProject};
 use nihilo_motion::model::Solid;
@@ -410,7 +412,8 @@ pub(crate) fn machine(
     let models = models(&ready, &m, ctx);
     // What `fab` or a page of the board itself has found out. Whoever looks at a machine does not wait for it.
     let reports: Vec<Option<Value>> = ready.c.devices.iter().map(|u| report_of(&u.project)).collect();
-    let (boards, plain) = boards(&m, &ready, &models.0);
+    let (mut boards, plain) = boards(&m, &ready, &models.0);
+    real_for_stand_ins(&m, &mut ready, &mut boards);
     ready.diags.extend(models.1);
     for (link, solid) in plain {
         ready.film.links[link].solids.push(solid);
@@ -438,7 +441,7 @@ pub(crate) fn machine(
     let data = json!({
         "about": { "kind": "machine", "name": m.name, "brief": m.brief, "version": m.version, "package": ran.package, "doubts": ran.doubts },
         "words": spoken(words, &said),
-        "scene": { "links": links, "around": film.around, "shapes": film.shapes, "models": used, "boards": boards },
+        "scene": { "links": links, "whole": film.whole, "around": film.around, "shapes": film.shapes, "models": used, "boards": boards },
         "what": what,
         "own": own,
         "found": [],
@@ -495,6 +498,33 @@ fn boards(m: &Machine, ready: &machine_page::Ready, models: &[Option<Value>]) ->
         }
     }
     (out, plain)
+}
+
+/// A solid that only stands for a board is not there where the board itself is drawn, and the board comes apart as it would have.
+fn real_for_stand_ins(m: &Machine, ready: &mut machine_page::Ready, boards: &mut [Value]) {
+    let Some(bodies) = &ready.c.bodies else { return };
+    let mut gone: Vec<(usize, usize)> = Vec::new();
+    for board in boards.iter_mut() {
+        let Some(u) = board["unit"].as_u64().map(|u| &m.units[u as usize]) else { continue };
+        let (Some(name), Some((link, at))) = (&u.stand_in, &u.mount) else { continue };
+        let Some(body) = &m.links[*link].body else { continue };
+        let (link, pieces) = (ready.moving.links[*link], solids_and_skins(body, &bodies.assemblies));
+        let worn = &ready.film.links[link].skins;
+        // A link that is drawn as something else wears none of them.
+        if worn.len() != pieces.len() {
+            continue;
+        }
+        let far = |i: usize| (0..3).map(|k| (pieces[i].pose.at_mm[k] - at.at_mm[k]).powi_(2)).sum::<f64>();
+        let own = (0..pieces.len()).filter(|i| pieces[*i].name == *name && !gone.contains(&(link, *i)));
+        if let Some(i) = own.min_by(|a, b| far(*a).total_cmp(&far(*b))) {
+            board["out"] = json!(worn[i].out);
+            gone.push((link, i));
+        }
+    }
+    gone.sort_unstable();
+    for (link, i) in gone.into_iter().rev() {
+        ready.film.links[link].skins.remove(i);
+    }
 }
 
 /// As [`what_device`], for a machine whose joints are a few numbers each, or nothing but places. A link and its joint often have one name,
