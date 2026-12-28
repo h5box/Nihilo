@@ -1,0 +1,10 @@
+- Package mismatch/misprint: p1 Device Information prints "DRL (SOT-236, 6)", whereas Description, p4 Fig 5-1, p6 Table 6.4, p29 Package Option Addendum (28-Mar-2024), and p33 drawing DDC0006A (4214841/E 08/2024) all identify DDC (6-pin SOT-23-THIN, JEDEC MO-193). Tape & reel (p31, 25-Sep-2024): DDCR reel 3000, DDCT reel 250.
+- Ambient temperature mismatch: p1 Description and p5 Table 6.3 give TA -40C to 85C; p29 Package Option Addendum prints Op Temp -40 to 125 C.
+- Hiccup off time mismatch: p7 Table 6.5 prints tHiccupOff 7 ms typ (and tHiccupOn 1 ms typ), whereas p14 section 7.3.4 text says hiccup time typically 12 ms (with UVP delay typically 14 us). Table 6.5 value used.
+- Current limit Iocl (p7: 3.5/4.2/5.3 A) is cycle-by-cycle valley detect on the low-side FET (p13 section 7.3.4), entered as low_limit. Note misprint in Table 6.5 test condition: "LOUT = 1.5 uF" (means uH).
+- Feedback voltage has a separate Eco-mode line (p7: 772 mV typ at IO = 10 mA); continuous mode row (758/765/772 mV) used. Table 6.5 subheading mentions "DISCHARGE RESISTANCE", but no discharge resistance parameter is listed.
+- Adaptive on-time tON is 150 ns typ at VIN = 12 V, VO = 1.05 V (p7 Table 6.6); no minimum on-time is specified.
+- 10-ns transient limits (p5): VBST absolute -0.3 to 27.5 V (operating -0.1 to 26 V); SW absolute -3.5 to 21 V (operating -3.5 to 20 V). Recommended VBST vs SW is -0.1 to 6 V. CDM ESD is +/-500 V (p5). RthetaJC(top) is 42.2 C/W (p6); no RthetaJC(bot).
+- EN has internal pull-down REN to GND (225/450/900 kohm at VEN = 12 V) and p4 states "must be pulled up to enable", but open-pin behavior is not explicitly stated as "off".
+- Input capacitor: p18 text recommends ceramic capacitor over 10 uF (least), plus optional 0.1 uF (C3); p22 Fig 8-16 uses C1+C2 = 2x10 uF (20 uF). Output capacitor p22 Table 8-4 gives 20-68 uF (note p23 text misprints "TPS563209").
+- TPS562200 is the 2-A sibling in the same datasheet with 122 mohm / 72 mohm FETs, 230/330 uA non-switching current, and 2.5/3.2/4.3 A valley limit.

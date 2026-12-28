@@ -1,0 +1,7 @@
+- One-page catalog sheet P18-NT-Thermistor.pdf (page number "18" at bottom-left); no document number, revision, or date printed (PDF metadata CreationDate 2017-03-27).
+- Glass encapsulated bead tip is phi1.25 +/- 0.30 mm by 2.5 +/- 0.4 mm with two phi0.2 mm Dumet wires. Overall length from bead tip to wire ends is 70.0 +/- 2.0 mm; wire length past the bead is not printed separately, so leads_down is "-". Lead pitch is not specified.
+- Caution notes: solder and fix/bend lead wires at least 5 mm from the glass encapsulated sensor head.
+- Dissipation factor is printed with lowercase "mw" ("0.8 mw / C") meaning mW/C. Thermal time constant (approx. 6 s) is 63.2% response measured suspended in mid-air.
+- Maximum continuous current and voltage ratings are not printed; reliability table lists dielectric voltage proof 500 V AC for 1 min (< 1 mA) and damp-heat test load 0.1 mA DC (85 C, 85% RH, 1000 h).
+- R-T table prints -50, -30, -10, 0, 10, 25, 40, 50, 60, 80, 85, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300 C in kohm; ratio rows include only the printed form temperatures (0, 25, 50, 100, 200, 300 C).
+- Sibling NT-4 parts in source.csv include 852NT-4-R050H34G (R50, B0/100), 493NT-4-R100H40G (R100, B0/100), and 234NT-4-R200H42G (R200, B100/200) whose rated resistance and B-value temperatures differ from 25 C and 25/85 C.

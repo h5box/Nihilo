@@ -1,0 +1,8 @@
+- No document number, revision, or date is printed on the PDF; PDF metadata CreationDate is 2016-09-26 (ModDate 2016-09-30). Cross-checked against the 2022 bilingual mirror (`rubycon_px_xon.pdf`): all ratings and dimensions match.
+- `EFC` in all three part numbers selects PET sleeve (p. 1).
+- `ESR` / `esr_cold` and `surge` voltage are not printed; low-temperature impedance ratios (120 Hz, max) for both 35 V and 50 V are `Z(-25C)/Z(20C) = 2` and `Z(-40C)/Z(20C) = 3` (p. 1).
+- The standard-size table lists ripple current only at `120 Hz`, `105 °C`, so both `ripple` and `ripple_low` carry that value; `10k≤` in the multiplier table is recorded as `f=10kHz` (p. 1).
+- `leakage` is computed from `I = 0.01CV` (or `3 µA`, whichever is greater) after 2 min at rated voltage (p. 1).
+- Longer (`+`) lead is `15 mm` min, `4 mm` min longer than the `-` lead (p. 1); body length max includes `α = 1.5 mm` (for `Vdc ≤ 100`).
+- No safety vent is shown or mentioned in the datasheet (`vent=no` per forms.md §1 rule 5); the product photo shows side views only.
+- Endurance criteria after `2000 h` at `105 °C` with rated voltage and ripple: capacitance within `±25%`, `tanδ` ≤ `200%` of spec, leakage ≤ spec (p. 1).

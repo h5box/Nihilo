@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+35PX470MEFC10X12.5,volts,,-,35V,2
+50PX220MEFC10X12.5,volts,,-,50V,2
+50PX470MEFC10X20,volts,,-,50V,2
+all,ambient,,-55C,105C,1

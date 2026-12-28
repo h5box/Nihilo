@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+all,watts,,-,100mW,11
+SDNT1608X103F3950FTF,amps,,-,0.33mA,11
+SDNT1608X103F3450FTF,amps,,-,0.31mA,11
+all,volts,,-,-,-
+all,ambient,,-40C,125C,4

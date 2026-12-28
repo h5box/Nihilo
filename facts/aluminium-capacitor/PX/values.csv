@@ -1,0 +1,30 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,electrolyte,-,-,-,1
+35PX470MEFC10X12.5,capacitance,-,470,-,uF,-,2
+50PX220MEFC10X12.5,capacitance,-,220,-,uF,-,2
+50PX470MEFC10X20,capacitance,-,470,-,uF,-,2
+all,tolerance,-20,-,20,%,-,1
+all,esr,-,-,-,-,f=- t=-,-
+all,esr_cold,-,-,-,-,f=- t=-,-
+35PX470MEFC10X12.5,loss,-,-,0.14,x,f=120Hz,1
+50PX220MEFC10X12.5,loss,-,-,0.12,x,f=120Hz,1
+50PX470MEFC10X20,loss,-,-,0.12,x,f=120Hz,1
+35PX470MEFC10X12.5,ripple,-,525,-,mA,f=120Hz t=105C,2
+50PX220MEFC10X12.5,ripple,-,360,-,mA,f=120Hz t=105C,2
+50PX470MEFC10X20,ripple,-,600,-,mA,f=120Hz t=105C,2
+35PX470MEFC10X12.5,ripple_low,-,525,-,mA,f=120Hz t=105C,2
+50PX220MEFC10X12.5,ripple_low,-,360,-,mA,f=120Hz t=105C,2
+50PX470MEFC10X20,ripple_low,-,600,-,mA,f=120Hz t=105C,2
+all,ripple_factor,-,0.80,-,x,f=50Hz,1
+all,ripple_factor,-,0.80,-,x,f=60Hz,1
+all,ripple_factor,-,1.00,-,x,f=120Hz,1
+all,ripple_factor,-,1.10,-,x,f=500Hz,1
+all,ripple_factor,-,1.15,-,x,f=1kHz,1
+all,ripple_factor,-,1.20,-,x,f=10kHz,1
+35PX470MEFC10X12.5,leakage,-,-,164.5,uA,after=2min,1
+50PX220MEFC10X12.5,leakage,-,-,110,uA,after=2min,1
+50PX470MEFC10X20,leakage,-,-,235,uA,after=2min,1
+all,surge,-,-,-,-,-,-
+all,life,-,2000,-,h,t=105C,1
+all,diameter,-,10,10.5,mm,-,1
+all,vent,-,no,-,-,-,1
