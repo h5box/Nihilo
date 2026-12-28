@@ -23,10 +23,11 @@
 #define LIMIT 1.1
 #define PATIENT (7500 * NH_US)
 #define SAMPLES_APART (7300 * NH_NS)
-/* No short circuit has to wait for all of it: with so many times the offer on
- * the mean it is off after a millisecond. */
+/* What a capacitor takes that is being charged is over by then: too much for a shorter time and then calm is forgiven,
+ * as those switches do. A short circuit is not over: with so many times the offer on the mean it need not wait for the
+ * rest. */
 #define SHORTED 3
-#define SHORT_PATIENT NH_MS
+#define RUSH (5 * NH_MS)
 /* While it is on no two looks in a row are equally far apart, or a load that
  * pulses in step with them would never be seen. */
 #define EARLIER (137 * NH_US)
@@ -51,8 +52,8 @@
 typedef struct source {
     bool plugged, flipped, marked;
     bool on;
-    bool measures; /* a look has seen too much */
-    nh_time began;
+    bool measures;          /* a look has seen too much */
+    nh_time began, latest;  /* `latest`: the last look above the limit */
     double sum, most;       /* amps of the looks since then */
     int looks, above, turn; /* `above`: how often it rose above the limit */
     bool high;
@@ -178,12 +179,14 @@ static void measure(nh_part *p, source *s) {
     s->most = fmax(s->most, amps);
     s->above += amps > offered * LIMIT && !s->high;
     s->high = amps > offered * LIMIT;
+    if (s->high)
+        s->latest = nh_now(p);
     mean = s->sum / ++s->looks;
-    if (since >= SHORT_PATIENT && mean > SHORTED * offered) {
+    if (since > RUSH && s->high && mean > SHORTED * offered) {
         overloaded(p, s, mean);
     } else if (since >= PATIENT) {
         s->measures = false;
-        if (mean > offered * LIMIT) {
+        if (mean > offered * LIMIT && nh_now(p) - s->latest < PATIENT - RUSH) {
             overloaded(p, s, mean);
         } else if (!s->told && s->above > 1) {
             nh_note(p,
@@ -204,7 +207,7 @@ static void watch_current(nh_part *p, source *s) {
     if (amps <= nh_param(p, PARAM_OFFERS) * LIMIT)
         return;
     s->measures = true;
-    s->began = nh_now(p);
+    s->began = s->latest = nh_now(p);
     s->sum = s->most = amps;
     s->looks = s->above = 1;
     s->high = true;

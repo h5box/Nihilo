@@ -34,7 +34,7 @@ sha256 = "ca0b369914fadd75841bb40f4a55433842007b55d59c38236d74fa1575a0b8ec"
 
 [packages."world/usb-host"]
 version = "1.0.0"
-sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
+sha256 = "d8c4762c5ac00fa71312d0d557f70bc38549345f074c4e71aff180ee3ae7c7b3"
 
 [packages."world/wlan"]
 version = "1.0.0"
