@@ -1,0 +1,114 @@
+part,file,item,said
+gate-driver/LM5106,values.csv,boot_diode,corrected
+gate-driver/DRV8320,pins.csv,pad 2,confirmed
+mosfet/CSD19535KTT,case.csv,tab_width,confirmed
+shunt/WSLP1206,case.csv,lead_width,confirmed
+brushless/DB42M01,values.csv,diameter,confirmed
+brushless/DB28M01,case.csv,body_along,confirmed
+brushless/DB28M01,case.csv,height,confirmed
+brushless/DB43M048030-A,values.csv,diameter,corrected
+brushless/DB43M048030-A,values.csv,shaft_diameter,confirmed
+brushless/DB80S048030-A,pins.csv,pad 4,confirmed
+current-sense-amplifier/INA199,source.csv,INA199C1DCKR,confirmed
+current-sense-amplifier/INA199,source.csv,INA199C1DCKT,confirmed
+current-sense-amplifier/INA199,source.csv,INA199C2DCKR,confirmed
+current-sense-amplifier/INA199,source.csv,INA199C2DCKT,confirmed
+current-sense-amplifier/INA199,source.csv,INA199C3DCKR,confirmed
+current-sense-amplifier/INA199,source.csv,INA199C3DCKT,confirmed
+current-sense-amplifier/INA199,limits.csv,operating,confirmed
+current-sense-amplifier/INA213,source.csv,INA210BIDCKR,corrected
+current-sense-amplifier/INA213,source.csv,INA210BIDCKT,corrected
+current-sense-amplifier/INA213,source.csv,INA211BIDCKR,corrected
+current-sense-amplifier/INA213,source.csv,INA212BIDCKR,corrected
+current-sense-amplifier/INA213,source.csv,INA212BIDCKT,corrected
+current-sense-amplifier/INA213,source.csv,INA213BIDCKR,corrected
+current-sense-amplifier/INA213,source.csv,INA213BIDCKT,corrected
+current-sense-amplifier/INA213,source.csv,INA213CIDCKR,corrected
+current-sense-amplifier/INA213,source.csv,INA213CIDCKT,corrected
+current-sense-amplifier/INA213,source.csv,INA214BIDCKR,corrected
+current-sense-amplifier/INA213,source.csv,INA215BIDCKR,corrected
+current-sense-amplifier/INA213,limits.csv,operating,corrected
+current-sense-amplifier/INA213,values.csv,gain_error,confirmed
+current-sense-amplifier/INA193,limits.csv,operating,confirmed
+current-sense-amplifier/INA193,values.csv,gain_error,corrected
+connector/FH34SRJ,source.csv,FH34SRJ-10S-0.5SH(50),confirmed
+connector/FH34SRJ,source.csv,FH34SRJ-8S-0.5SH(50),confirmed
+connector/FH34SRJ,source.csv,FH34SRJ-24S-0.5SH(50),confirmed
+connector/FH34SRJ,limits.csv,ambient,confirmed
+connector/FH34SRJ,case.csv,span,confirmed
+connector/FH34SRJ,case.csv,tab_width,confirmed
+connector/FH34SRJ,case.csv,tab_length,confirmed
+connector/5051100692,source.csv,document,confirmed
+connector/5051100692,values.csv,mates,confirmed
+connector/5051100692,values.csv,contact_ohms,confirmed
+connector/5051100692,values.csv,withstand,confirmed
+connector/5051100692,values.csv,cycles,confirmed
+connector/5051100692,case.csv,body_across,confirmed
+connector/5051100692,case.csv,tab_width,confirmed
+connector/5051100692,case.csv,tab_length,confirmed
+connector/DF40C-80,source.csv,revision,corrected
+connector/DF40C-80,source.csv,DF40C-80DP-0.4V(51),confirmed
+connector/DF40C-80,case.csv,lead_length,confirmed
+connector/DF40HC-3.0,source.csv,revision,confirmed
+step-down/TPS54560,source.csv,TPS54560DDA,confirmed
+step-down/TPS54560,limits.csv,over-supply,corrected
+step-down/TPS54560,values.csv,duty_most,confirmed
+step-down/TPS54560,values.csv,counts_from,corrected
+step-down/TPS54331,values.csv,shutdown_release,confirmed
+step-down/TPS54360,values.csv,shutdown_release,confirmed
+step-down/LM5017,limits.csv,over-supply,confirmed
+step-down/LM5017,values.csv,on_time_least,corrected
+step-down/LM5017,values.csv,input_capacitor,confirmed
+step-down/LM5017,values.csv,enable_rise,confirmed
+step-down/LM5017,values.csv,lockout_rise,confirmed
+step-down/LM5017,values.csv,lockout_hysteresis,confirmed
+step-down/LM5017,values.csv,counts_from,confirmed
+step-down/LM5166,values.csv,frequency_range,confirmed
+step-down/LM5166,values.csv,light_load,corrected
+step-down/TPS54202,values.csv,enable_current,confirmed
+step-down/LMR23630,limits.csv,over-supply,confirmed
+step-down/LMR23630,values.csv,on_time_least,confirmed
+step-down/LMR23630,values.csv,lockout_hysteresis,confirmed
+step-down/LMR23630,values.csv,counts_from,confirmed
+aluminium-capacitor/EEE-FT,values.csv,EEEFT1H221AP: ripple,corrected
+aluminium-capacitor/EEE-FT,values.csv,EEEFT1H221AP: diameter,confirmed
+aluminium-capacitor/EEE-FT,values.csv,EEEFT1H331AP: ripple,corrected
+aluminium-capacitor/EEE-FT,values.csv,EEEFT1H331AP: diameter,confirmed
+aluminium-capacitor/EEE-FT,values.csv,EEEFT1V101AP: ripple,corrected
+aluminium-capacitor/EEE-FT,values.csv,EEEFT1V101AP: diameter,confirmed
+aluminium-capacitor/EEE-FT,values.csv,EEEFT1C101AR: ripple,corrected
+aluminium-capacitor/EEE-FT,values.csv,EEEFT1C101AR: diameter,confirmed
+aluminium-capacitor/EEE-FK,values.csv,EEEFK1V470P: ripple,confirmed
+aluminium-capacitor/EEE-FK,values.csv,ripple_factor,confirmed
+aluminium-capacitor/EEE-FK,values.csv,EEEFK1V221P: ripple,confirmed
+aluminium-capacitor/EEE-FK,values.csv,EEEFK1E101XP: ripple,confirmed
+aluminium-capacitor/EEE-FK,values.csv,EEEFK1H101P: ripple,confirmed
+aluminium-capacitor/EEE-FK-100V,values.csv,EEEFK1J101P: ripple,confirmed
+aluminium-capacitor/EEE-FK-100V,values.csv,ripple_factor,corrected
+aluminium-capacitor/EEE-FK-100V,values.csv,EEVFK2A101M: ripple,confirmed
+aluminium-capacitor/UWT,values.csv,UWT1H221MNL1GS: diameter,corrected
+aluminium-capacitor/UWT,values.csv,UWT1H101MNL1GS: diameter,corrected
+aluminium-capacitor/UWT,values.csv,UWT1V101MCL1GS: diameter,corrected
+aluminium-capacitor/TZV,values.csv,ripple_factor,confirmed
+aluminium-capacitor/TZV,values.csv,35TZV100M6.3X8: vent,confirmed
+aluminium-capacitor/TZV,values.csv,50TZV100M8X10.5: vent,confirmed
+aluminium-capacitor/TZV,case.csv,35TZV100M6.3X8: span,corrected
+aluminium-capacitor/TZV,case.csv,50TZV100M8X10.5: span,corrected
+aluminium-capacitor/YXJ,values.csv,35YXJ470M10x16: ripple,confirmed
+aluminium-capacitor/YXJ,values.csv,35YXJ470M10x16: leakage,confirmed
+aluminium-capacitor/YXJ,values.csv,35YXJ470M10x16: life,confirmed
+aluminium-capacitor/YXJ,values.csv,35YXJ1000M12.5X20: ripple,confirmed
+aluminium-capacitor/YXJ,values.csv,35YXJ1000M12.5X20: leakage,confirmed
+aluminium-capacitor/YXJ,values.csv,25YXJ100M5X11: ripple,confirmed
+aluminium-capacitor/YXJ,values.csv,25YXJ100M5X11: leakage,confirmed
+aluminium-capacitor/YXJ,values.csv,25YXJ100M5X11: life,confirmed
+aluminium-capacitor/YXJ,values.csv,100YXJ22M6.3X11: ripple,confirmed
+aluminium-capacitor/YXJ,values.csv,100YXJ22M6.3X11: leakage,confirmed
+aluminium-capacitor/YXJ,values.csv,100YXJ22M6.3X11: life,confirmed
+h-bridge/DRV8411A,case.csv,DRV8411APWPR: land_below_across,confirmed
+h-bridge/DRV8411A,case.csv,DRV8411APWPR: land_below_along,confirmed
+h-bridge/DRV8412,values.csv,supply_current,corrected
+h-bridge/TB9051FTG,limits.csv,amps,confirmed
+h-bridge/TB9051FTG,values.csv,dead_time,corrected
+h-bridge/AT8236,source.csv,document,confirmed
+ntc/NCP15WF104,source.csv,revision,confirmed

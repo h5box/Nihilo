@@ -14,10 +14,10 @@ EEEFT1H221AP,loss,-,-,0.10,x,f=120Hz; +20C,4
 EEEFT1H331AP,loss,-,-,0.10,x,f=120Hz; +20C,4
 EEEFT1V101AP,loss,-,-,0.12,x,f=120Hz; +20C,4
 EEEFT1C101AR,loss,-,-,0.16,x,f=120Hz; +20C,3
-EEEFT1H221AP,ripple,-,-,670,mA,f=100kHz t=105C,4
-EEEFT1H331AP,ripple,-,-,900,mA,f=100kHz t=105C,4
-EEEFT1V101AP,ripple,-,-,300,mA,f=100kHz t=105C,4
-EEEFT1C101AR,ripple,-,-,240,mA,f=100kHz t=105C,3
+EEEFT1H221AP,ripple,-,670,-,mA,f=100kHz t=105C,4
+EEEFT1H331AP,ripple,-,900,-,mA,f=100kHz t=105C,4
+EEEFT1V101AP,ripple,-,300,-,mA,f=100kHz t=105C,4
+EEEFT1C101AR,ripple,-,240,-,mA,f=100kHz t=105C,3
 all,ripple_low,-,-,-,-,-,-
 all,ripple_factor,-,0.65,-,x,f=120Hz; 10 to 470uF,1
 all,ripple_factor,-,0.85,-,x,f=1kHz; 10 to 470uF,1

@@ -16,7 +16,7 @@ all,ripple_factor,-,0.70,-,x,f=60Hz,1
 all,ripple_factor,-,0.75,-,x,f=120Hz,1
 all,ripple_factor,-,0.90,-,x,f=1kHz,1
 all,ripple_factor,-,0.95,-,x,f=10kHz,1
-all,ripple_factor,-,1.00,-,x,f=100kHz..,1
+all,ripple_factor,-,1.00,-,x,f=100kHz,1
 EEEFK1J101P,leakage,-,-,63,uA,after=2min,1
 EEVFK2A101M,leakage,-,-,100,uA,after=2min,1
 all,surge,-,-,-,V,-,-

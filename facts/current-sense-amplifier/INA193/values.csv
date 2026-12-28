@@ -4,7 +4,7 @@ all,output_kind,-,voltage,-,-,-,1
 INA193AIDBVR,gain,-,20,-,V/V,-,5
 INA194AIDBVR,gain,-,50,-,V/V,-,5
 INA195AIDBVR,gain,-,100,-,V/V,-,5
-all,gain_error,-1,-,1,%,-,5
+all,gain_error,-1,0.2,1,%,-,5
 all,gain_drift,-,-,-,ppm/C,-,-
 all,common_low,-16,-,-,V,-,5
 all,common_high,-,-,80,V,-,5

@@ -1,7 +1,7 @@
 case,item,least,typical,most,unit,page
 6.3X8,pads,-,2,-,x,2
 6.3X8,pitch,-,-,-,mm,-
-6.3X8,span,-,7.2,-,mm,2
+6.3X8,span,-,-,-,mm,-
 6.3X8,span_along,-,-,-,mm,-
 6.3X8,lead_length,-,2.7,-,mm,2
 6.3X8,lead_width,0.5,-,0.8,mm,2
@@ -25,7 +25,7 @@ case,item,least,typical,most,unit,page
 6.3X8,land_tab_length,-,-,-,mm,-
 8X10.5,pads,-,2,-,x,2
 8X10.5,pitch,-,-,-,mm,-
-8X10.5,span,-,8.9,-,mm,2
+8X10.5,span,-,-,-,mm,-
 8X10.5,span_along,-,-,-,mm,-
 8X10.5,lead_length,-,2.9,-,mm,2
 8X10.5,lead_width,0.8,-,1.1,mm,2

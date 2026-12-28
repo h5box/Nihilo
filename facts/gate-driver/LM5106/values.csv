@@ -20,7 +20,7 @@ boot_lockout_hysteresis,-,0.4,-,V,-,5
 boot_operating,8,-,14,V,-,4
 supply_current,-,0.34,0.6,mA,; IN=EN=0V RDT=100kohm,5
 boot_current,-,0.06,0.2,mA,; IN=EN=0V RDT=100kohm,5
-boot_diode,-,yes,-,-,-,11
+boot_diode,-,no,-,-,-,11
 boot_diode_voltage,-,-,-,-,-,-
 input_high,-,-,-,-,-,-
 input_low,-,-,-,-,-,-

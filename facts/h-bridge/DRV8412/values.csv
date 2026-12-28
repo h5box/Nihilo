@@ -17,7 +17,7 @@ input_delay,-,38,-,ns,; resistive load IO=5A tPD_ON=tPD_OFF,7
 sleep_delay,-,-,-,-,-,-
 wake_time,-,-,-,-,-,-
 pwm_most,-,-,500,kHz,-,5
-supply_current,-,0.7,1,mA,; per half-bridge reset mode,7
+supply_current,-,-,-,-,-,-
 sleep_current,-,-,-,-,-,-
 diode_voltage,-,1,-,V,if=5A; TJ=25C..125C,7
 fault_low,-,0.2,0.4,V,isink=4mA,7

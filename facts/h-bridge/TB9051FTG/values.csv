@@ -12,7 +12,7 @@ trip_delay,-,1,-,us,-,25
 retry_time,330,500,860,ms,; OCC=H,41
 off_time,15,20.5,32,us,-,40
 blank_time,7.5,11.5,17.5,us,-,40
-dead_time,-,-,-,-,-,-
+dead_time,-,4,-,us,-,7
 input_delay,-,8.0,13,us,; PWM1/2 RL=3ohm VBAT=14V,39
 sleep_delay,-,-,-,-,-,-
 wake_time,-,-,-,-,-,-

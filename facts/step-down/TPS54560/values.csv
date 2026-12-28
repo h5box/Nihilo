@@ -48,4 +48,4 @@ junction_most,-,-,150,C,-,5
 shutdown_temperature,-,176,-,C,-,6
 shutdown_release,-,164,-,C,-,19
 shutdown_hysteresis,-,12,-,C,-,6
-counts_from,-,-,-,-,pin=-,-
+counts_from,-,SW,-,-,pin=BOOT,5
