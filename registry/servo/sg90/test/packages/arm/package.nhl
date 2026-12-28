@@ -1,0 +1,28 @@
+package "1.0.0"
+brief "Pulses for a servo, and an arm that tells where it stands"
+
+part Pulses {
+    class harness
+    brief "A pulse every 20 ms, as a receiver of a remote control gives it"
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 OUT output supply VCC drive 50ohm
+    stimulus width 1500 0..3000 "of the pulse, in us; 0 for none"
+    behavior "pulses.c" { symbol pulses; supply VCC on 2.5V off 2V }
+}
+
+part Arm {
+    class harness
+    brief "Angle, speed and time of a shaft as voltages, and a weight on it"
+    pin 1 OUT passive
+    pin 2 GND ground
+    pin 3 ANGLE passive   // 1 V for 10 degrees from where it stood at the start
+    pin 4 SPEED passive   // 1 V for 100 degrees in a second
+    port out SHAFT { shaft OUT }
+    stimulus torque 0 -1..1 "Nm, up where it is positive"
+    model {
+        supply angle ANGLE GND volts 0V ohms 1ohm
+        supply speed SPEED GND volts 0V ohms 1ohm
+    }
+    behavior "arm.c" { symbol arm }
+}

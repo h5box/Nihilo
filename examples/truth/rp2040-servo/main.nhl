@@ -5,20 +5,9 @@ use led/ws2812b
 use mcu/rp2040
 use passive
 use power/usb-c-3v3
+use servo/sg90
 use world/computer
 use world/usb-host
-
-// Stands here until servo/sg90 is in the registry: it takes what a servo takes that moves, and turns nothing.
-part Sg90 {
-    class servo
-    off-board
-    brief "Place holder of a servo"
-    pin 1 GND ground
-    pin 2 VCC power-in operating 4.8V..6V draws 360mA
-    pin 3 SIGNAL input vih 2V vil 0.8V
-    model { resistor load VCC GND ohms 500ohm }
-    source { maker "none"; mpn "none"; supplier "none"; price 2USD; as-of "2026-12-28" }
-}
 
 // A ring that is bought ready made: eight lights in a row behind three wires.
 module Ring {
@@ -66,10 +55,10 @@ device Rp2040Servo {
     brain.mcu.pwm(ring, out: GPIO29) -- ring.in
     // At the 5 V of the socket, as on the RP2040-Zero, whose pad 23 is the contact of the socket itself, without a diode
     // or a fuse (its schematic, U1 and P1).
-    servo: Sg90
+    servo: Sg90Tiankongrc
     servo.VCC -- VBUS
     servo.GND -- GND
-    brain.mcu.out(servo, pin: GPIO0) -- servo.SIGNAL
+    brain.mcu.out(servo, pin: GPIO0) -- servo.SIG
     // DS 5.5.3.4 wants 27 ohm in each wire: the next that the registry has.
     brain.mcu.usbfs(host).dp -- rdp: Res(22ohm) -- DP
     brain.mcu.usbfs(host).dm -- rdm: Res(22ohm) -- DM
@@ -97,7 +86,7 @@ device Rp2040Servo {
 scenario alone for 1s {
     expect pc "target" by 500ms
     at 600ms send pc "1500"
-    expect pulses servo.SIGNAL 0
+    expect pulses servo.SIG 0
     expect color lamp "#000000" from 100ms to 1s
     expect color ring.l0 "#000000" from 100ms to 1s
     expect color ring.l7 "#000000" from 100ms to 1s

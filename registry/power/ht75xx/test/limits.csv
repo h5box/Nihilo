@@ -24,3 +24,4 @@ Ht7550,operating,VOUT,4.85V,5.15V,10
 # +-3 % at 25 C, VIN = VOUT+2 V, 10 mA
 Ht7550,watts,,,,-
 # depends on the case, at Ta = 25 C: SOT89 0.50 W, SOT23-5 0.20 W
+# The model, held against the document again on 28 December 2026: the HT7533 alone: 25 mV from 1 mA to 50 mA, 2.5 uA, 0.2 %/V, and 25 mV of dropout at 1 mA, page 7.

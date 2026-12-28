@@ -18,3 +18,4 @@ KT-0603W,peak-amps,,,60mA,3
 KT-0603W,volts,,,5V,3
 KT-0603W,watts,,,100mW,3
 KT-0603W,ambient,,-40C,85C,3
+# The model, held against the document again on 28 December 2026: 2.66 V (green) and 2.85 V (white) at 5 mA, 2.09 V (red) at 20 mA, all within the tables of pages 3 and 4.

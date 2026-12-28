@@ -46,3 +46,5 @@ B5819W SL,junction,,,125C,1
 B5819W SL,ambient,,,,-
 B5819W SL,esd-contact,,,,-
 B5819W SL,esd-hbm,,,,-
+# The model, held against the document again on 28 December 2026: highest forward voltage at the rated current and capacitance at 4 V, page 1, all six rows. The B5819W has 0.84 V at 3 A where page 1 allows 0.9 V, which the
+# comment of the package says it has.

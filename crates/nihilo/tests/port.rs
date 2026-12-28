@@ -391,14 +391,14 @@ fn a_light_obeys_over_usb() {
 fn a_servo_hears_pulses_while_somebody_holds() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/rp2040-servo");
     let (program, _) = built(&dir);
-    let mut t = Table::of(dir, program, "pc", &["servo.SIGNAL"]);
+    let mut t = Table::of(dir, program, "pc", &["servo.SIG"]);
     // us of the pulses that begin within so many seconds, and us between their beginnings: to 10 us.
     let pulses = |t: &mut Table, seconds: f64| {
         const FINE: f64 = 10e-6;
         let (mut out, mut high, mut last): (Vec<f64>, _, Option<f64>) = (Vec::new(), None, None);
         let mut apart = Vec::new();
         // One that is on its way is none of these.
-        while t.volts["servo.SIGNAL"].as_f64().unwrap() > 1.65 {
+        while t.volts["servo.SIG"].as_f64().unwrap() > 1.65 {
             t.goes(LOOK);
         }
         // The last one is waited for, but not 2.5 ms.
@@ -415,7 +415,7 @@ fn a_servo_hears_pulses_while_somebody_holds() {
             let heard = t.step(FINE, &said, &json!({}));
             t.board.hears(t.now, &heard);
             t.news.extend(t.board.news());
-            let is_high = t.volts["servo.SIGNAL"].as_f64().unwrap() > 1.65;
+            let is_high = t.volts["servo.SIG"].as_f64().unwrap() > 1.65;
             match (high, is_high) {
                 (None, true) => {
                     apart.extend(last.map(|l| (t.now - l) * 1e6));
@@ -492,7 +492,7 @@ fn a_servo_hears_pulses_while_somebody_holds() {
     t.goes(0.31);
     for _ in 0..5000 {
         t.step(10e-6, &[], &json!({}));
-        assert!(t.volts["servo.SIGNAL"].as_f64().unwrap() < 0.4, "0.3 s without a sign");
+        assert!(t.volts["servo.SIG"].as_f64().unwrap() < 0.4, "0.3 s without a sign");
     }
     t.cable = (true, true);
     t.goes(1.5);

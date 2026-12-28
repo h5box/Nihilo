@@ -7,3 +7,4 @@ RVT1H101M0607,volts,,,50V,2
 # 130 mA stands there for the same size as well.
 RVT1H101M0607,amps,,,114mA,2
 RVT1H101M0607,ambient,,-55C,105C,1
+# The model, held against the document again on 28 December 2026: 0.16 and 0.14 at 120 Hz (page 1) make 2.12 and 1.86 ohm.

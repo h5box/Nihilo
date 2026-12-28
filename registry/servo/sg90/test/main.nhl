@@ -1,0 +1,183 @@
+// Both servos and one that turns further, each with pulses of its own and an arm that tells its angle: 1 V for 10 degrees and,
+// for its speed, 1 V for 100 degrees in a second. No firmware is needed: `Pulses` does what a receiver of a remote control does.
+use servo/sg90
+use world/bench-supply
+use arm
+
+device Sg90Test {
+    net V 5V
+    net GND ground
+    net LOGIC 5V
+    net TOWER
+    net TOWER_SPEED
+    net TINY
+    net TINY_SPEED
+    net WIDE
+    net WIDE_SPEED
+
+    tower: Sg90
+    tower.VCC -- V
+    tower.GND -- GND
+    tiny: Sg90Tiankongrc
+    tiny.VCC -- V
+    tiny.GND -- GND
+    wide: Sg90Tiankongrc(low: 500us, high: 2500us, travel: 180, stops: 190, angle: -60)
+    wide.VCC -- V
+    wide.GND -- GND
+
+    harness {
+        main: BenchSupply
+        main.P -- V
+        main.N -- GND
+        logic: BenchSupply
+        logic.P -- LOGIC
+        logic.N -- GND
+        p1: Pulses
+        p1.VCC -- LOGIC
+        p1.GND -- GND
+        p1.OUT -- tower.SIG
+        p2: Pulses
+        p2.VCC -- LOGIC
+        p2.GND -- GND
+        p2.OUT -- tiny.SIG
+        p3: Pulses
+        p3.VCC -- LOGIC
+        p3.GND -- GND
+        p3.OUT -- wide.SIG
+        a1: Arm
+        a1.ANGLE -- TOWER
+        a1.SPEED -- TOWER_SPEED
+        a1.GND -- GND
+        a1.out -- tower.out
+        a2: Arm
+        a2.ANGLE -- TINY
+        a2.SPEED -- TINY_SPEED
+        a2.GND -- GND
+        a2.out -- tiny.out
+        a3: Arm
+        a3.ANGLE -- WIDE
+        a3.SPEED -- WIDE_SPEED
+        a3.GND -- GND
+        a3.out -- wide.out
+    }
+}
+
+// 0.12 s for 60 degrees on all three pages: 500 degrees in a second, once it has got there. 1000 to 2000 us are 90 degrees.
+scenario turns-as-fast-as-it-says for 1.2s {
+    set main.volts 4.8V
+    set logic.volts 5V
+    set p1.width 1000
+    set p2.width 1000
+    set p3.width 833
+    expect volts TOWER -4.6V..-4.3V from 300ms to 400ms
+    expect volts TINY -4.6V..-4.3V from 300ms to 400ms
+    at 400ms set p1.width 2000
+    at 400ms set p2.width 2000
+    at 400ms set p3.width 2167
+    expect volts TOWER_SPEED 4.8V..5.1V from 460ms to 540ms
+    expect volts TINY_SPEED 4.8V..5.1V from 460ms to 540ms
+    expect volts WIDE_SPEED 4.8V..5.1V from 460ms to 600ms
+    expect volts TOWER 4.3V..4.6V from 700ms
+    expect volts TINY 4.3V..4.6V from 700ms
+    // 120 degrees from where it began.
+    expect volts WIDE 11.8V..12.1V from 800ms
+    // It stands: only the electronics.
+    expect current tiny ..20mA from 900ms
+}
+
+// The maker of the small one: 0.09 s at 6 V, 667 degrees in a second.
+scenario faster-at-6V for 1s {
+    set main.volts 6V
+    set logic.volts 5V
+    set p3.width 833
+    at 300ms set p3.width 2167
+    expect volts WIDE_SPEED 6.4V..6.8V from 370ms to 460ms
+}
+
+// 1.8 kgf cm are 0.177 Nm, 1.2 and 1.4 kgf cm 0.118 and 0.137 Nm.
+scenario lifts-what-it-says for 1.5s {
+    set main.volts 4.8V
+    set logic.volts 5V
+    set p1.width 1500
+    set p2.width 1500
+    set a1.torque -0.167
+    set a2.torque -0.118
+    at 200ms set p1.width 2000
+    at 200ms set p2.width 2000
+    expect volts TOWER 1V..4.5V from 1.4s
+    expect volts TINY 1V..4.5V from 1.4s
+}
+
+scenario and-no-more for 1.5s {
+    set main.volts 4.8V
+    set logic.volts 5V
+    set p1.width 1500
+    set p2.width 1500
+    set a1.torque -0.186
+    set a2.torque -0.137
+    at 200ms set p1.width 2000
+    at 200ms set p2.width 2000
+    expect volts TOWER ..0.1V from 200ms
+    expect volts TINY ..0.1V from 200ms
+}
+
+// 1.8 kgf cm at 6 V, says the maker of the small one.
+scenario lifts-more-at-6V for 1.5s {
+    set main.volts 6V
+    set logic.volts 5V
+    set p2.width 1500
+    set a2.torque -0.167
+    at 200ms set p2.width 2000
+    expect volts TINY 1V..4.5V from 1.4s
+}
+
+// Sent further than it can go it stands against the stop inside and takes all it can, until it is sent back.
+scenario against-its-stop for 2.5s {
+    set main.volts 5V
+    set logic.volts 5V
+    set p2.width 1500
+    at 200ms set p2.width 2500
+    expect volts TINY 4.9V..5.05V from 500ms to 1.5s
+    // 5 V behind 7.07 ohm, and the electronics.
+    expect current tiny 0.68A..0.74A from 600ms to 1.5s
+    at 1.5s set p2.width 1500
+    expect volts TINY -0.3V..0.3V from 2s
+    expect current tiny ..20mA from 2.2s
+}
+
+// Without a pulse it does nothing, holds with no more than its gears and goes where a weight pulls it.
+scenario without-a-pulse for 1.5s {
+    set main.volts 5V
+    set logic.volts 5V
+    set p2.width 0
+    expect current tiny ..10mA
+    expect volts TINY -0.01V..0.01V to 500ms
+    at 500ms set a2.torque 0.05
+    expect volts TINY -0.01V..0.1V from 500ms to 700ms
+    at 700ms set a2.torque 0.1
+    expect volts TINY 4.9V..5.05V from 1.2s
+}
+
+// The pulses stop on the way: it lets go within a tenth of a second.
+scenario pulses-stop for 1.5s {
+    set main.volts 5V
+    set logic.volts 5V
+    set p2.width 1000
+    at 500ms set p2.width 0
+    at 800ms set a2.torque 0.1
+    expect volts TINY -4.6V..-4.3V from 400ms to 800ms
+    expect volts TINY 4.9V..5.05V from 1.3s
+}
+
+// The supply sags below what its electronics want, and it goes on afterwards where the pulse says.
+scenario supply-goes for 1.5s {
+    set main.volts 5V
+    set logic.volts 5V
+    set p2.width 1000
+    at 500ms set main.volts 2.5V
+    at 520ms set p2.width 2000
+    expect volts TINY -4.6V..-4.3V from 400ms to 900ms
+    expect current tiny ..1mA from 520ms to 880ms
+    at 900ms set main.volts 5V
+    expect volts TINY 4.3V..4.6V from 1.3s
+}

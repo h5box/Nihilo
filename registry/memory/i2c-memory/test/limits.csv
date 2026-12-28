@@ -54,3 +54,4 @@ Fm24cl64b,max,SDA,,3mA,9
 Fm24cl64b,ambient,,-40C,85C,9
 Fm24cl64b,theta-ja,,,147C/W,10
 Fm24cl64b,esd-hbm,,,2kV,9
+# The model, held against the document again on 28 December 2026: the M24C02 alone: 5 ms, 0.5 mA while it writes, 1.2 million cycles at 85 C, pages 21 and 22.

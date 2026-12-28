@@ -37,3 +37,4 @@ Mmsz4689,junction,,-55C,150C,1
 Mmsz4689,ambient,,,,-
 Mmsz4689,esd-contact,,,,-
 Mmsz4689,esd-hbm,,,16kV,1
+# The model, held against the document again on 28 December 2026: 3.3 V, 5.1 V and 12 V at 5 mA, page 2. The MMSZ4689 was not read again.
