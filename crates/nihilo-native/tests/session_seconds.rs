@@ -3,7 +3,7 @@
 mod fake;
 
 use nihilo_ir::NodeReport;
-use nihilo_native::{RunOptions, findings, run_scenario};
+use nihilo_native::{Image, RunOptions, findings, run_scenario};
 
 const DEVICE: &str = r#"
 use passive
@@ -277,4 +277,26 @@ fn every_stretch_of_air_has_its_own_load() {
     let hot = |name: &str| findings(&d, &[run(name)]).0.iter().any(|x| x.code == "S003" && x.message.contains("hottest day"));
     assert_eq!(["still", "windy", "stops", "notices"].map(hot), [true, false, true, false]);
     assert!(run("still").nodes[0].airs.is_empty());
+}
+
+/// A look at a hundredth of a second is for the heat of the few parts that a surge may break. A device of three hundred parts that is
+/// attacked for twenty minutes keeps 750 MB of answers otherwise.
+#[test]
+fn looks_for_bursts_are_small() {
+    let p = fake::project(PLUG);
+    let d = fake::compile(&p);
+    let dir = fake::own_file("bursts");
+    let _ = std::fs::remove_dir_all(&dir);
+    let answers = Some(nihilo_native::session::Keeping { dir: dir.clone(), check: None });
+    let image = Image { answers, ..nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default()))) };
+    let mut s = fake::start(&image, &d, &d.scenarios[0]);
+    let r = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap();
+    drop(s);
+    let own = std::fs::read_dir(&dir).unwrap().next().unwrap().unwrap().path();
+    let size: u64 = std::fs::read_dir(&own).unwrap().map(|f| f.unwrap().metadata().unwrap().len()).sum();
+    println!("{size} bytes for 100 looks");
+    assert!(size < 100 * 100, "{size} bytes for 100 looks");
+    let looked = |path: &str| r.nodes[0].parts[d.part_by_path(path).unwrap()].burst_joules > 0.0;
+    assert_eq!((looked("d"), looked("rcc")), (true, false));
+    let _ = std::fs::remove_dir_all(&dir);
 }

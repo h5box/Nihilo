@@ -2,6 +2,7 @@
 
 use crate::beds::{self, Bed};
 use crate::check::checked;
+use crate::made_by::SOLIDS;
 use crate::stages::{currents_of, laid_out, unplayed};
 use crate::steps::{self, Drawn};
 use crate::weighed::compile_machine;
@@ -81,7 +82,7 @@ fn strength(spec: &SolidSpec, solid: &Solid, kept: &Kept) -> (Vec<Holds>, Diags)
 
 /// All solids that there can be, and what is wrong with the others or keeps somebody from making them.
 pub fn made(specs: &[SolidSpec], project: &Project) -> (Vec<Made>, Diags) {
-    let kept = Kept::new(project, "strength");
+    let kept = Kept::made_by(project.build_dir(), "strength", SOLIDS);
     let one = |spec: &SolidSpec| {
         let solid = nihilo_solid::build(spec)?;
         let mut found = nihilo_solid::judge(spec, &solid)?;

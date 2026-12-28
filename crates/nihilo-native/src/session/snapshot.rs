@@ -1,5 +1,6 @@
 //! Snapshots, in memory and in files.
 
+use super::talk::Shot;
 use super::wire::{Reader, Writer};
 use super::{Story, wrong};
 use nihilo_ir::{Diag, Fidelity, PartId};
@@ -23,8 +24,7 @@ pub struct Snapshot {
     pub(super) now: u64,
     pub(super) story: Option<Arc<Story>>,
     pub(super) spent: Duration,
-    /// As the runtime wrote it.
-    pub(super) bytes: Arc<Vec<u8>>,
+    pub(super) shot: Arc<Shot>,
 }
 
 /// First bytes of a file; the last two are the version of the format.
@@ -46,8 +46,8 @@ struct Head {
 impl Snapshot {
     /// The state of the devices and what they have recorded.
     #[doc(hidden)]
-    pub fn bytes(&self) -> &[u8] {
-        &self.bytes
+    pub fn bytes(&self) -> Result<Arc<Vec<u8>>, Diag> {
+        self.shot.bytes()
     }
 
     /// The file is there at once: whoever reads meanwhile finds the one before.
@@ -64,7 +64,7 @@ impl Snapshot {
         };
         let mut w = Writer(MAGIC.to_vec());
         w.text(json!(head).to_string().as_bytes());
-        w.0.extend(self.bytes.iter());
+        w.0.extend(self.bytes()?.iter());
         let sum = Sha256::digest(&w.0);
         w.0.extend(sum);
         static COUNT: AtomicU64 = AtomicU64::new(0);
@@ -100,7 +100,7 @@ impl Snapshot {
             None => None,
         };
         let Head { image, nodes, fidelity, chain, now, spent, .. } = head;
-        Some(Snapshot { image, nodes, fidelity, chain, now, story, spent, bytes: Arc::new(r.0.to_vec()) })
+        Some(Snapshot { image, nodes, fidelity, chain, now, story, spent, shot: Arc::new(Shot::given(now, r.0.to_vec())) })
     }
 }
 

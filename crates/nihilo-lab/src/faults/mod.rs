@@ -19,7 +19,7 @@ use list::{Case, Fault};
 use moments::{Moment, moments};
 use nihilo_ir::*;
 use nihilo_lang::Project;
-use nihilo_native::{Firmware, Snapshot, build_firmware, build_with, text_of_models};
+use nihilo_native::{Firmware, Image, Snapshot, build_firmware, build_with, text_of_models};
 use play::{Beyond, Creeps, NOT_NOW, NOT_PLAYED, Player, Script, Seen, Sound, Story};
 pub use report::{FaultsReport, Row, Verdict};
 use std::collections::{BTreeMap, BTreeSet};
@@ -152,7 +152,8 @@ impl Known {
 
 /// The report of an earlier run about the same source, if there is one.
 pub fn known(p: &Project, d: &Design, o: &FaultsOptions, store: &Kept) -> Result<Option<FaultsReport>, Diags> {
-    Ok(store.get(&whole(p, d, &build_firmware(p, d)?, o)))
+    let safety = d.safety.clone().unwrap_or_default();
+    Ok(FaultsReport::kept(store, &whole(p, d, &build_firmware(p, d)?, o), &safety))
 }
 
 /// Of a whole report: with the places in the source, to which its findings point.
@@ -182,7 +183,7 @@ pub fn faults(p: &Project, d: &Design, o: &FaultsOptions, store: &Kept, w: &mut 
     w.say("building the device");
     let firmware = build_firmware(p, d)?;
     let name = whole(p, d, &firmware, o);
-    if let Some(r) = store.get(&name) {
+    if let Some(r) = FaultsReport::kept(store, &name, safety) {
         w.say("nothing has changed since an earlier run, so it was not repeated");
         return Ok(r);
     }
@@ -214,7 +215,7 @@ pub fn faults(p: &Project, d: &Design, o: &FaultsOptions, store: &Kept, w: &mut 
         crew.rounds(&last, &first, o.rounds, &excluded, &mut known, w)?;
     }
     let report = crew.report(o, &known, &excluded);
-    store.put(&name, &report);
+    report.keep(store, &name);
     Ok(report)
 }
 
@@ -233,7 +234,8 @@ impl<'a> Crew<'a> {
     }
 
     fn bench(&self, design: Design) -> Result<Bench<'a>, Diags> {
-        let image = build_with(self.p, &design, &self.firmware)?;
+        // Every look at a fault is a whole report, a thousand times for each second of a device: what is kept is what comes of a fault.
+        let image = Image { answers: None, ..build_with(self.p, &design, &self.firmware)? };
         Ok(Bench::new(design, image, 1, None, self.cancel))
     }
 

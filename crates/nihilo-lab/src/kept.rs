@@ -25,10 +25,15 @@ const STEP: Duration = Duration::from_secs(1);
 /// each would have to look at all others.
 const LARGE_BYTES: usize = 1 << 20;
 
+mod made_by {
+    include!(concat!(env!("OUT_DIR"), "/made_by.rs"));
+}
+use made_by::LAB;
+
 /// Results of one kind, each under a name from [`name`].
 pub struct Kept {
-    /// Named after this program, because another version may come to other results. `None`
-    /// when nothing can be kept.
+    /// Named after the part of the text of this program that the results come from, or after the whole program, because
+    /// another version may come to others. `None` when nothing can be kept.
     dir: Option<PathBuf>,
     /// Of the results of all kinds.
     root: PathBuf,
@@ -107,16 +112,27 @@ impl Kept {
         Kept::within(&p.build_dir(), kind)
     }
 
-    /// Beside what else is built, unless `NIHILO_CACHE` names another place.
+    /// Results that hold for every program in which `text`, a sum over the source that they come from, is the same. `at` is as in
+    /// [`Kept::within`].
+    pub fn made_by(at: impl AsRef<Path>, kind: &str, text: &str) -> Kept {
+        let root = root(at.as_ref());
+        let kept = Kept { dir: Some(root.join(kind).join(name(&[text]))), root };
+        kept.make_room();
+        kept
+    }
+
+    /// Beside what else is built, unless `NIHILO_CACHE` names another place. These are results of this crate: a program that differs
+    /// elsewhere comes to the same. What it reads of the registry has to be in their names.
     pub fn within(build: &Path, kind: &str) -> Kept {
-        let root = root(build);
-        let (all, Some(program)) = (root.join(kind), program(&root)) else { return Kept::nowhere() };
-        // What other versions left behind is of no use to anybody.
-        for old in fs::read_dir(&all).into_iter().flatten().flatten().filter(|e| e.file_name() != **program) {
-            let _ = fs::remove_dir_all(old.path()).or_else(|_| fs::remove_file(old.path()));
-        }
-        let dir = all.join(program);
-        let kept = Kept { dir: Some(dir), root };
+        Kept::made_by(build, kind, LAB)
+    }
+
+    /// Results in which any part of the program may have had a hand.
+    pub fn of_this_program(p: &Project, kind: &str) -> Kept {
+        let root = root(&p.build_dir());
+        let Some(program) = program(&root) else { return Kept::nowhere() };
+        // What other versions left behind goes when there is no more room: whoever goes back to one finds it.
+        let kept = Kept { dir: Some(root.join(kind).join(program)), root };
         kept.make_room();
         kept
     }

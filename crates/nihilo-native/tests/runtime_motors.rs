@@ -176,7 +176,7 @@ fn where_a_run_is_cut_changes_nothing() {
             s.begin(&d, &d.scenarios[0], &RunOptions::default()).unwrap();
             s
         };
-        let outcome = |s: &mut Session| (s.report().unwrap(), s.snapshot().unwrap().bytes().to_vec());
+        let outcome = |s: &mut Session| (s.report().unwrap(), s.snapshot().unwrap().bytes().unwrap().to_vec());
         let mut whole = begun();
         whole.run_until(5e-3).unwrap();
         let mut pieces = begun();

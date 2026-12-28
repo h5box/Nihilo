@@ -1944,3 +1944,12 @@ fn stories_that_do_not_fit() {
     let named = a.findings.iter().find(|f| f.code == "R026").unwrap_or_else(|| panic!("{}", tell(&[a])));
     assert_eq!(named.data["scenarios"], serde_json::json!(["last"]));
 }
+
+/// It says now and then that all is well, and a scenario that begins without charge promises that it does not in its first seconds. At work that hangs on
+/// the moment at which the scenario begins, and no attack is to blame.
+#[test]
+fn a_silence_that_holds_by_chance() {
+    const WAITS: (&str, &str) = ("scenario work for 700ms {", "scenario work for 11s {\n    expect term never \"well\" to 3s");
+    let r = Case { changes: &[WAITS], defines: &["SAYS_THAT_ALL_IS_WELL"], ..Case::healthy() }.attacked(&["esd", "power-loss"]);
+    assert!(r.attacks.len() > 50 && bad(&r).is_empty(), "{}", tell(&bad(&r)));
+}
