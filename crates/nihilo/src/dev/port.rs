@@ -1,0 +1,443 @@
+//! The other end of registry/firmware/live: what a board on a cable says, and what it may be told. It knows neither the port nor the clock, but gets
+//! both, so that it is the same before a real board and a simulated one.
+
+use nihilo_ir::Diag;
+
+const VERSION: u8 = 1;
+/// Of a frame without its sum: with that no piece without zeros is longer than its length can say.
+const LONGEST: usize = 251;
+/// Whoever has said nothing for so long is gone: a board says something four times a second.
+const GONE: f64 = 1.0;
+/// Between two questions who is there.
+const ASKS: f64 = 0.5;
+/// Between two signs that the button is still held. The board waits for three of them.
+const HOLDS: f64 = 0.1;
+/// So long an order may be without an answer.
+const ANSWERS: f64 = 0.25;
+/// Bytes of an order, `LIVE_ORDER`.
+pub const ORDER: usize = 64;
+
+/// What one number of a row is about.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Channel {
+    pub name: String,
+    pub unit: String,
+    per_unit: i32,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum News {
+    /// A board is there, and it is known what it says. `right`: it has the program of this source.
+    Here {
+        channels: Vec<Channel>,
+        right: bool,
+    },
+    /// One that speaks another version of all this.
+    Stranger(u8),
+    /// Seconds of its own clock, and a number for each channel.
+    Row {
+        seconds: f64,
+        values: Vec<f64>,
+    },
+    Text(Vec<u8>),
+    /// What has become of an order: `false`, the board did not take it.
+    Order {
+        number: u8,
+        taken: bool,
+    },
+    /// The board begins anew: whoever held the button has to press it once more.
+    Restarted,
+    /// It is not there any more, the same.
+    Gone,
+}
+
+#[derive(Default)]
+struct Ears {
+    frame: Vec<u8>,
+    left: u8,
+    zero: bool,
+    too_long: bool,
+}
+
+/// Who it says it is, as far as that has come.
+struct Known {
+    program: u32,
+    channels: Vec<Option<Channel>>,
+    told: bool,
+}
+
+pub struct Board {
+    /// The sum of the program that this source makes.
+    program: Option<u32>,
+    ears: Ears,
+    known: Option<Known>,
+    heard: Option<f64>,
+    asked: Option<f64>,
+    /// Somebody holds the button, and when the board was told so last.
+    held: Option<f64>,
+    waits: Option<(u8, f64)>,
+    number: u8,
+    /// Its clock: the last number of a row, and the seconds since its start.
+    clock: Option<(u32, f64)>,
+    out: Vec<u8>,
+    news: Vec<News>,
+    /// Frames whose sum was wrong.
+    pub damaged: u64,
+}
+
+/// CRC-16 with the polynomial 0x1021 that begins with 0xffff.
+fn crc16(bytes: &[u8]) -> u16 {
+    bytes
+        .iter()
+        .fold(0xffff, |sum, b| (0..8).fold(sum ^ u16::from(*b) << 8, |sum, _| if sum & 0x8000 == 0 { sum << 1 } else { sum << 1 ^ 0x1021 }))
+}
+
+/// Without zeros, by S. Cheshire and M. Baker, "Consistent Overhead Byte Stuffing", 1999; and a zero behind it.
+fn framed(content: &[u8]) -> Vec<u8> {
+    let sum = crc16(content).to_le_bytes();
+    let mut out = Vec::with_capacity(content.len() + 4);
+    for piece in content.iter().chain(&sum).copied().collect::<Vec<_>>().split(|b| *b == 0) {
+        out.push(piece.len() as u8 + 1);
+        out.extend(piece);
+    }
+    out.push(0);
+    out
+}
+
+impl Ears {
+    /// `Some` at the end of each frame; `Err`: something was there, but not whole.
+    fn hears(&mut self, byte: u8) -> Option<Result<Vec<u8>, ()>> {
+        if byte == 0 {
+            let ears = std::mem::take(self);
+            let mut frame = ears.frame;
+            if frame.is_empty() && !ears.too_long && ears.left == 0 {
+                return None;
+            }
+            let sum = frame.split_off(frame.len().saturating_sub(2));
+            let sound = !ears.too_long && ears.left == 0 && !frame.is_empty() && sum == crc16(&frame).to_le_bytes();
+            return Some(if sound { Ok(frame) } else { Err(()) });
+        }
+        if self.left > 0 {
+            self.left -= 1;
+            self.keeps(byte);
+        } else {
+            if self.zero {
+                self.keeps(0);
+            }
+            self.zero = byte != 0xff;
+            self.left = byte - 1;
+        }
+        None
+    }
+
+    fn keeps(&mut self, byte: u8) {
+        if self.frame.len() < LONGEST + 2 {
+            self.frame.push(byte);
+        } else {
+            self.too_long = true;
+        }
+    }
+}
+
+fn refused(why: &str, help: &str) -> Diag {
+    Diag::error("T019", format!("the board is not moved: {why}")).help(help)
+}
+
+impl Board {
+    /// `program`: of the firmware that this source makes; without one it is never the right one.
+    pub fn new(program: Option<u32>) -> Board {
+        Board {
+            program,
+            ears: Ears::default(),
+            known: None,
+            heard: None,
+            asked: None,
+            held: None,
+            waits: None,
+            number: 0,
+            clock: None,
+            out: Vec::new(),
+            news: Vec::new(),
+            damaged: 0,
+        }
+    }
+
+    /// What has come over the cable at `now`, seconds of any clock that goes on evenly.
+    pub fn hears(&mut self, now: f64, bytes: &[u8]) {
+        for byte in bytes {
+            match self.ears.hears(*byte) {
+                None => {}
+                Some(Err(())) => self.damaged += 1,
+                Some(Ok(frame)) => self.means(now, &frame),
+            }
+        }
+    }
+
+    /// Time goes by. To be called more often than every 50 ms.
+    pub fn passes(&mut self, now: f64) {
+        if self.heard.is_some_and(|at| now - at > GONE) {
+            self.lets_go();
+            (self.known, self.heard, self.clock, self.waits) = (None, None, None, None);
+            self.news.push(News::Gone);
+        }
+        if !self.is_known() && self.asked.is_none_or(|at| now - at >= ASKS) {
+            self.asks(now);
+        }
+        if self.held.is_some_and(|at| now - at >= HOLDS) {
+            self.held = Some(now);
+            self.out.extend(framed(b"A"));
+        }
+        if let Some((number, _)) = self.waits.filter(|(_, at)| now - at > ANSWERS) {
+            self.waits = None;
+            self.news.push(News::Order { number, taken: false });
+        }
+    }
+
+    /// What is to go over the cable.
+    pub fn says(&mut self) -> Vec<u8> {
+        std::mem::take(&mut self.out)
+    }
+
+    pub fn news(&mut self) -> Vec<News> {
+        std::mem::take(&mut self.news)
+    }
+
+    /// Somebody presses the button.
+    pub fn presses(&mut self, now: f64) -> Result<(), Diag> {
+        self.is_right()?;
+        self.held = Some(now);
+        // Whatever stands on the line before it ends with this zero, or it would take the first sign with it.
+        self.out.push(0);
+        self.out.extend(framed(b"A"));
+        Ok(())
+    }
+
+    /// And lets go of it.
+    pub fn lets_go(&mut self) {
+        if self.held.take().is_some() {
+            self.out.extend(framed(b"X"));
+        }
+    }
+
+    pub fn is_held(&self) -> bool {
+        self.held.is_some()
+    }
+
+    /// An order, if there may be one now. Its number comes back in [`News::Order`].
+    pub fn orders(&mut self, now: f64, bytes: &[u8]) -> Result<u8, Diag> {
+        self.is_right()?;
+        if self.held.is_none() {
+            return Err(refused("nobody holds the button", "a person presses it on the page and holds it: a program cannot do that"));
+        }
+        if self.waits.is_some() {
+            return Err(refused("it has not answered the order before", "wait for its answer: orders are not kept for later"));
+        }
+        if bytes.is_empty() || bytes.len() > ORDER {
+            return Err(refused(&format!("an order has 1 to {ORDER} bytes, and this one has {}", bytes.len()), "send it in pieces"));
+        }
+        self.number = self.number.wrapping_add(1);
+        self.waits = Some((self.number, now));
+        self.out.extend(framed(&[b"O", &[self.number][..], bytes].concat()));
+        Ok(self.number)
+    }
+
+    fn is_known(&self) -> bool {
+        self.known.as_ref().is_some_and(|k| k.told)
+    }
+
+    fn is_right(&self) -> Result<(), Diag> {
+        match self.known.as_ref().filter(|k| k.told) {
+            None => Err(refused("none is there that says who it is", "look at its cable and its supply")),
+            Some(k) if Some(k.program) != self.program => {
+                Err(refused("it runs another program than this source makes", "flash this one: `nihilo firmware` says how"))
+            }
+            Some(_) => Ok(()),
+        }
+    }
+
+    fn asks(&mut self, now: f64) {
+        self.asked = Some(now);
+        // The board takes every question for somebody new.
+        (self.held, self.waits) = (None, None);
+        // As when the button is pressed.
+        self.out.push(0);
+        self.out.extend(framed(b"?"));
+    }
+
+    fn starts_anew(&mut self) {
+        self.lets_go();
+        (self.waits, self.clock) = (None, None);
+        self.news.push(News::Restarted);
+    }
+
+    fn means(&mut self, now: f64, frame: &[u8]) {
+        self.heard = Some(now);
+        match frame {
+            [b'H', VERSION, fresh, count, a, b, c, d] => {
+                if *fresh != 0 && self.is_known() {
+                    self.starts_anew();
+                }
+                let program = u32::from_le_bytes([*a, *b, *c, *d]);
+                self.known = Some(Known { program, channels: vec![None; usize::from(*count)], told: false });
+                self.completes();
+            }
+            [b'H', version, ..] => {
+                self.known = None;
+                self.news.push(News::Stranger(*version));
+            }
+            [b'N', which, a, b, c, d, text @ ..] => {
+                let mut words = text.splitn(2, |x| *x == 0).map(|w| String::from_utf8_lossy(w).into_owned());
+                let (name, unit) = (words.next().unwrap_or_default(), words.next().unwrap_or_default());
+                let channel = Channel { name, unit, per_unit: i32::from_le_bytes([*a, *b, *c, *d]) };
+                let place = self.known.as_mut().and_then(|k| k.channels.get_mut(usize::from(*which)));
+                if let Some(place) = place {
+                    *place = Some(channel);
+                    self.completes();
+                }
+            }
+            [b'R', _, rest @ ..] => self.row(rest),
+            [b'T', text @ ..] if !text.is_empty() => self.news.push(News::Text(text.to_vec())),
+            [b'K', number, taken] => {
+                let mine = self.waits.take_if(|(n, _)| n == number);
+                self.news.extend(mine.map(|_| News::Order { number: *number, taken: *taken != 0 }));
+            }
+            _ => {}
+        }
+    }
+
+    /// Once everything has come that it says of itself.
+    fn completes(&mut self) {
+        let Some(k) = self.known.as_mut().filter(|k| !k.told) else { return };
+        let Some(channels) = k.channels.iter().cloned().collect::<Option<Vec<_>>>() else { return };
+        k.told = true;
+        self.news.push(News::Here { channels, right: Some(k.program) == self.program });
+    }
+
+    fn row(&mut self, rest: &[u8]) {
+        let Some(k) = self.known.as_ref().filter(|k| k.told) else { return };
+        let (words, []) = rest.as_chunks::<4>() else { return };
+        let Some((us, values)) = words.split_first().filter(|(_, v)| v.len() == k.channels.len()) else { return };
+        let of = |(v, c): (&[u8; 4], &Option<Channel>)| {
+            c.as_ref().map(|c| f64::from(i32::from_le_bytes(*v)) / f64::from(c.per_unit)).unwrap_or(f64::NAN)
+        };
+        let values = values.iter().zip(&k.channels).map(of).collect();
+        let us = u32::from_le_bytes(*us);
+        let later = self.clock.map(|(last, seconds)| (us.wrapping_sub(last), seconds));
+        // Its clock begins anew every 72 minutes, and with a small step only then. Any other step back is a new start.
+        if later.is_some_and(|(step, _)| step > u32::MAX / 2) {
+            self.starts_anew();
+            self.known = None;
+            return;
+        }
+        let seconds = later.map_or(f64::from(us) * 1e-6, |(step, seconds)| seconds + f64::from(step) * 1e-6);
+        self.clock = Some((us, seconds));
+        self.news.push(News::Row { seconds, values });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The value that every catalogue of checksums gives for this one, CRC-16/IBM-3740.
+    #[test]
+    fn the_known_sum() {
+        assert_eq!(crc16(b"123456789"), 0x29b1);
+    }
+
+    fn heard(bytes: &[u8]) -> Vec<Result<Vec<u8>, ()>> {
+        let mut ears = Ears::default();
+        bytes.iter().filter_map(|b| ears.hears(*b)).collect()
+    }
+
+    #[test]
+    fn what_is_framed_comes_back() {
+        // Zeros at the beginning, at the end, several in a row, none; and as long as it may be.
+        let longest: Vec<u8> = (0..LONGEST).map(|i| (i % 7) as u8 * 41).collect();
+        let full: Vec<u8> = (0..251).map(|i| i as u8 + 1).collect();
+        for content in [&b"\0"[..], b"\0\0\0", b"R\0a\0\0b", b"abc", b"abc\0", &longest, &full] {
+            let bytes = framed(content);
+            assert!(bytes.len() == content.len() + 4 && bytes[..bytes.len() - 1].iter().all(|b| *b != 0), "{bytes:?}");
+            assert_eq!(heard(&bytes), [Ok(content.to_vec())]);
+        }
+    }
+
+    #[test]
+    fn what_is_not_whole_is_nothing() {
+        let bytes = framed(b"R\0a\0\0b");
+        for i in 0..bytes.len() - 1 {
+            for bit in 0..8 {
+                let mut wrong = bytes.clone();
+                wrong[i] ^= 1 << bit;
+                assert!(heard(&wrong).iter().all(Result::is_err), "{i} {bit}");
+            }
+            // The cable is pulled there, and plugged in again.
+            let cut = [&bytes[..i], &[0][..], &framed(b"T")].concat();
+            assert_eq!(heard(&cut).into_iter().flatten().collect::<Vec<_>>(), [b"T"], "{i}");
+        }
+        assert_eq!(heard(&[&[7; 5000][..], &[0], &framed(b"T")].concat()), [Err(()), Ok(b"T".to_vec())]);
+    }
+
+    fn board() -> Board {
+        let mut b = Board::new(Some(7));
+        b.passes(0.0);
+        assert_eq!(b.says(), [&[0][..], &framed(b"?")].concat());
+        b.hears(0.1, &[framed(b"H\x01\0\x01\x07\0\0\0"), framed(b"N\0\x0a\0\0\0angle pivot\0rad")].concat());
+        let channels = vec![Channel { name: "angle pivot".into(), unit: "rad".into(), per_unit: 10 }];
+        assert_eq!(b.news(), [News::Here { channels, right: true }]);
+        b
+    }
+
+    fn row(us: u32, value: i32) -> Vec<u8> {
+        framed(&[b"R\0", &us.to_le_bytes()[..], &value.to_le_bytes()].concat())
+    }
+
+    #[test]
+    fn its_clock_goes_on() {
+        let mut b = board();
+        b.hears(0.2, &[row(u32::MAX - 999_999, -15), row(1_000_000, 15)].concat());
+        let News::Row { seconds, values } = &b.news()[1] else { panic!() };
+        assert!((seconds - 4_295.967_296).abs() < 1e-9 && *values == [1.5], "{seconds} {values:?}");
+        // A step back is a start that nobody has told of.
+        b.presses(0.3).unwrap();
+        b.hears(0.3, &row(5000, 0));
+        assert_eq!(b.news(), [News::Restarted]);
+        assert!(!b.is_held() && b.orders(0.3, b"1").is_err());
+        b.passes(0.7);
+        assert!(b.says().ends_with(&framed(b"?")));
+    }
+
+    #[test]
+    fn who_may_not_is_told_why() {
+        let mut b = board();
+        assert!(b.orders(0.2, b"1").unwrap_err().message.contains("nobody holds the button"));
+        b.presses(0.2).unwrap();
+        assert_eq!(b.orders(0.2, b"1").unwrap(), 1);
+        assert_eq!(b.says(), [&[0][..], &framed(b"A"), &framed(b"O\x011")].concat());
+        assert!(b.orders(0.21, b"0").unwrap_err().message.contains("has not answered"));
+        // The answer to another one is none.
+        b.hears(0.22, &framed(b"K\x02\x01"));
+        assert_eq!(b.news(), []);
+        b.hears(0.23, &framed(b"K\x01\x01"));
+        assert_eq!(b.news(), [News::Order { number: 1, taken: true }]);
+        assert!(b.orders(0.3, &[b'x'; ORDER + 1]).is_err() && b.orders(0.3, b"").is_err());
+        b.orders(0.3, b"0").unwrap();
+        b.passes(0.6);
+        assert_eq!(b.news(), [News::Order { number: 2, taken: false }]);
+        b.says();
+        b.lets_go();
+        b.lets_go();
+        assert_eq!(b.says(), framed(b"X"));
+        // Silent for more than a second.
+        b.presses(0.7).unwrap();
+        b.passes(1.3);
+        assert_eq!(b.news(), [News::Gone]);
+        assert!(!b.is_held() && b.orders(1.3, b"1").unwrap_err().message.contains("none is there"));
+        // Another program: it is seen, and not moved.
+        b.hears(1.4, &framed(b"H\x01\0\0\x08\0\0\0"));
+        assert_eq!(b.news(), [News::Here { channels: Vec::new(), right: false }]);
+        assert!(b.presses(1.4).unwrap_err().message.contains("another program"));
+        b.hears(1.5, &framed(b"H\x02what"));
+        assert_eq!(b.news(), [News::Stranger(2)]);
+    }
+}

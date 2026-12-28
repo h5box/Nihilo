@@ -3718,3 +3718,9 @@ the system chooses one that is free. Something may forbid programs to listen, su
 
 `nihilo dev` runs in this directory already, and a second one only asks it. That one did not answer within ten seconds, or it ended while it was asked. Look for it
 among the programs that run, end it, and begin anew.
+
+### T019 - A real board is not moved
+
+An order for a board on a cable was not sent, and nothing keeps it for later. A board that says how it is with `firmware/live` is only looked at until three things
+hold together: it answers, it runs the program that this source makes, and a person holds the button. Only one order is on its way at a time. Whoever lets go of the button, pulls the cable or
+resets the board has to press it once more. None of this is an emergency stop: that has a wire of its own.

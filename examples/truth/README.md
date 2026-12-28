@@ -26,7 +26,7 @@ is what counts.
 
 | Program | What it asks | Record |
 |---|---|---|
-| `measure` | cycles of instructions from RAM and through the cache, way into an interrupt, delays, converter, UART, SPI, PWM, sleep, watchdog | `esp32c3-*` |
+| `measure` | cycles of instructions from RAM and through the cache, way into an interrupt, delays, converter, UART, SPI, PWM, sleep, watchdog. `analog` switches both pulls of a pin on to compare them, and **the simulation reports that** as S002 for each of the four pins | `esp32c3-*` |
 | `more` | which line the cache gives up, what a division takes, how even a beat of 20 kHz is, I2C with nobody there, data across words | `more-*` |
 | `third` | a CAN controller alone on its bus, the signal for lamps | `third-*` |
 | `fourth` | jumps by where they lead, levels of pins against their pulls, serial line, SPI, I2C and PWM heard by the chip itself, settings | `fourth-*` |
