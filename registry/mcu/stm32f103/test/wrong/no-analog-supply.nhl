@@ -1,5 +1,6 @@
 // C001
 use mcu/stm32f103
+use world/bench-supply
 
 // The supply of the analog part has been forgotten.
 device NoAnalogSupply {
@@ -14,4 +15,10 @@ device NoAnalogSupply {
     mcu.VSS_35 -- GND
     mcu.VSS_47 -- GND
     mcu.VSSA -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+    }
 }

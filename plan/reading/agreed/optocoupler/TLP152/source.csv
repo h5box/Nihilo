@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Toshiba,-,-,-,-,1
+all,title,Photocouplers GaAlAs Infrared LED & Photo IC TLP152,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,6.0,-,-,-,-,1
+all,date,2017-12-19,-,-,-,-,1
+all,address,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2025/06/C150122.pdf,-,-,-,-,-
+all,sha256,0e76dbdf997b0fbaf6cdd3e29ebbc3bc76153c0894d0655097cb971f2d95a5b4,-,-,-,-,-
+all,pages,14,-,-,-,-,-
+all,number,"TLP152(TPL,E",SO6,-40C..100C,reel 3000,-,9
+all,number,"TLP152(TPL,E(T",SO6-5,-40C..100C,reel 3000,-,9

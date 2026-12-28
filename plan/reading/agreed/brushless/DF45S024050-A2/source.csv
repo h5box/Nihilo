@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nanotec,-,-,-,-,1
+all,title,DF45S024050-A2,-,-,-,-,1
+all,document,03000191,-,-,-,-,1
+all,revision,02,-,-,-,-,1
+all,date,10.06.2020,-,-,-,-,1
+all,address,https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DF45/DF45S024050-A2.pdf,-,-,-,-,-
+all,sha256,047c73703b3496b45c026acf065d00f50de2ba5e987f8393611d1cfed5d82f1a,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,DF45S024050-A2,DF45S,-20C..50C,-,-,1

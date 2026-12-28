@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+all,volts,,-,-,-
+NMP015KPDC-M_12V,amps,,-,0.19A,1
+all,ambient,,5C,40C,1
+NMP015KPDC-B_12V,amps,,-,0.15A,1

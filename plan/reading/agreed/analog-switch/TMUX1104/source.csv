@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TMUX1104 5V, Low-Leakage-Current, 4:1 Precision Multiplexer",-,-,-,-,1
+all,document,SCDS392C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,FEBRUARY 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tmux1104.pdf,-,-,-,-,-
+all,sha256,0a887745385256447265676b3058e5d4b2f6ad1d16ebf16839b1a54adee84471,-,-,-,-,-
+all,pages,38,-,-,-,-,-
+all,number,TMUX1104DGSR,VSSOP-10,-40C..125C,reel 2500,-,28

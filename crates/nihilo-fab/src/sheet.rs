@@ -36,6 +36,8 @@ pub struct Beside {
     pub untested: bool,
     /// What the test does not find, the most of it first, and what a person can do about it.
     pub unfound: Vec<String>,
+    /// What the heat was judged by besides the board itself: air that somebody has to make.
+    pub air: Vec<String>,
     /// Faults of single parts of which nobody can say what they do.
     pub untried: Vec<String>,
 }
@@ -68,6 +70,10 @@ pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -
     let s = Sheet { d, l, o: Order::new(d, l, devices), file: crate::file_name(d), beside: beside.clone() };
     let mut p = Page::default();
     s.head(&mut p);
+    if !beside.air.is_empty() {
+        p.title(2, "It needs its wind");
+        p.list(beside.air.iter().cloned());
+    }
     if !d.says.is_empty() {
         p.title(2, NOTES);
         p.list(d.says.iter().cloned());

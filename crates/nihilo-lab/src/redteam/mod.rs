@@ -154,7 +154,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     // A name that is wrong is told before anything long is played. Loads of other scenarios are not known yet.
     let names: Vec<String> = o.only.iter().filter(|o| !o.contains(" while ")).cloned().collect();
     let mut known = crew.facts.attacks();
-    known.push(wrap::attack());
+    known.push(wrap::attack(crew.scenario.duration));
     select(known, &names)?;
     if crew.is_asked_for_more(&o.only) {
         let whole = makes_devices(&o.only);
@@ -167,7 +167,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     }
     let mut attacks = crew.facts.attacks();
     let late = if crew.mute.is_none() { wrapped(p, d, &firmware, &crew.scenario)? } else { None };
-    attacks.extend(late.iter().map(|_| wrap::attack()));
+    attacks.extend(late.iter().map(|_| wrap::attack(crew.scenario.duration)));
     let attacks = select(attacks, &o.only)?;
     let late = late.filter(|_| attacks.iter().any(|a| a.cause == Cause::Clock));
     let judges = |name: &Option<String>| crew.plugged.iter().map(|(_, s)| &s.proof.scenario).find(|sc| name.as_ref() == Some(&sc.name));
@@ -950,6 +950,7 @@ fn silent(d: &Design) -> Scenario {
         chain: None,
         judge: false,
         seldom: None,
+        air: Vec::new(),
         steps: Vec::new(),
         expects: Vec::new(),
         origin: None,

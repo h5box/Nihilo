@@ -1,0 +1,5 @@
+part,pad,name,kind
+all,A1,VOUT,power-out
+all,A2,VIN,power-in
+all,B1,GND,ground
+all,B2,ON,input

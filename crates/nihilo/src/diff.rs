@@ -310,6 +310,8 @@ fn stories(d: &Design) -> Vec<Story> {
         if s.nodes > 1 {
             events.push(format!("{} devices in a row", s.nodes));
         }
+        let air = |a: &Air| format!("at {} the air goes along the board with {}", seconds(a.at), format_si(a.speed, Unit::MetrePerSecond));
+        events.extend(s.air.iter().map(air));
         events.extend(s.steps.iter().map(|x| {
             let node = x.node.map(|n| format!("node {n} ")).unwrap_or_default();
             format!("at {} {node}{}", seconds(x.at), action(d, &x.action))

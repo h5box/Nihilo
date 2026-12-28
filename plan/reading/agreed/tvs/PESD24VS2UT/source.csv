@@ -1,0 +1,14 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nexperia,-,-,-,-,1
+all,title,PESDxS2UT series Double ESD protection diodes in SOT23 package,-,-,-,-,2
+all,document,?,-,-,-,-,14
+all,revision,-,-,-,-,-,-
+all,date,2004 Apr 15,-,-,-,-,2
+all,address,https://docs.rs-online.com/c1a0/0900766b8161ed7c.pdf,-,-,-,-,-
+all,sha256,23d4c5ad0fcc512c4b9a1178a02b0c92e48fc740fd635ab08b19ce2e924be4c5,-,-,-,-,-
+all,pages,14,-,-,-,-,-
+all,number,"PESD24VS2UT,215",SOT23,-65C..150C,-,-,4
+all,number,PESD3V3S2UT,SOT23,-65C..150C,-,standoff=3.3V breakdown=5.2V..6.0V clamp=20V peak-amps=18A,4
+all,number,PESD5V2S2UT,SOT23,-65C..150C,-,standoff=5.2V breakdown=6.4V..7.2V clamp=20V peak-amps=15A,4
+all,number,PESD12VS2UT,SOT23,-65C..150C,-,standoff=12V breakdown=14.7V..15.3V clamp=35V peak-amps=5A,4
+all,number,PESD15VS2UT,SOT23,-65C..150C,-,standoff=15V breakdown=17.6V..18.4V clamp=40V peak-amps=5A,4

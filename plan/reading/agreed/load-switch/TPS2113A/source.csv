@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,AUTOSWITCHING POWER MUX,-,-,-,-,1
+all,document,SBVS045C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,MARCH 2004 - REVISED MAY 2012,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps2113a.pdf,-,-,-,-,-
+all,sha256,a29cac2ebea4a1042942d89b6c2735f950cbe9372c4253a76154caecc469f7b2,-,-,-,-,-
+all,pages,31,-,-,-,-,-
+all,number,TPS2113APWR,TSSOP-8,-40C..85C,reel 2000,-,19
+all,number,TPS2113ADRBR,VSON-8,-40C..85C,reel 3000,amps=2A,19
+all,number,TPS2113APW,TSSOP-8,-40C..85C,tube 150,-,19
+all,number,TPS2113ADRBT,VSON-8,-40C..85C,reel 250,amps=2A,19
+all,number,TPS2112APW,TSSOP-8,-40C..85C,tube 150,amps=0.75A; 120 mohm typ,19
+all,number,TPS2112APWR,TSSOP-8,-40C..85C,reel 2000,amps=0.75A; 120 mohm typ,19

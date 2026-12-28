@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,NC,no-connect
+all,2,VIN,power-in
+all,3,NC,no-connect
+all,4,GND,ground
+all,5,NC,no-connect
+all,6,VOUT,power-out
+all,7,NC,no-connect
+all,8,TP,no-connect

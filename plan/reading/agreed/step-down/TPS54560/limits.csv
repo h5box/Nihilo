@@ -1,7 +1,7 @@
 part,what,pin,low,high,page
 all,amps,,-,5A,5
 all,absolute,BOOT,-,73V,5
-all,over-supply,BOOT,-,?,5
+all,over-supply,BOOT,-,8V,5
 all,absolute,VIN,-0.3V,65V,5
 all,absolute,EN,-0.3V,8.4V,5
 all,absolute,RT/CLK,-0.3V,3.6V,5

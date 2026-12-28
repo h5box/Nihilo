@@ -282,10 +282,21 @@ would pass from 40 C to the 70 C at which the firmware begins to take the curren
 warm the spot below one transistor gets in that time nobody has calculated. For good the thermistor would come to 49 K above the room,
 so 20 A do not last. The motor turns 27 W into heat meanwhile, and its winding has a limit of its own.
 
-Of 277 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, 240 leave the joint as it was
-and after 34 it works again, some of them after its supply was off and on. None does damage, and 3, about the angle of the encoder, no scenario
-can judge. A motor that somebody turns at 120 turns a second, 8 behind a gear of 15:1, sends 25 A through the closed contacts of the relays and up to
-76 A when they open; their datasheet allows 25 A, so nobody can promise that they still open afterwards. One is called harmless only because it is short: a supply with 2.4 V of ripple at 10 kHz drives some 3.9 A through each of the three
+Of 278 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, firmware gone mad, 240 leave the
+joint as it was and after 35 it works again, some of them after its supply was off and on. None does damage, and 3, about the angle of the encoder, no scenario
+can judge. A motor that somebody turns at 120 turns a second, 8 behind a gear of 15:1, sends more through the closed contacts of the
+relays than they are made for. By flux, resistance and inductance of the motor the shorted wires carry 86 A at the peaks, 61 A effective, where the sheet allows 25 A to switch and
+30 A for good. 25 A effective are there from 17 turns a second on, 7 rad/s of the joint, and 30 A from 21, 9 rad/s. At 120 the winding turns some 540 W into heat and warms by some 13 K in
+each second, and a closed contact of 3.6 mohm, as the model of the relay reckons, 13 W: seconds, not minutes, and no document says how many. The run of that attack only reports when its mean passes 25 A. **Do not
+turn the joint from outside for good, not faster than 7 rad/s**; it takes 13 Nm to do so. The contacts do not open under that current: the joint waits until it is slower. Until 28 December 2026 they did,
+under 80 A, because the firmware took a shaft that turned faster than some 118 times a second for one at rest; `spun-fast` keeps it from coming back.
+What no datasheet promises, and what comes of it: at 14.4 V of supply, or 5 V by mistake, one piece of the transistor `enough` conducts and another does not, so the relays may still hold or
+have let go; the bridge is off by then, and either is a joint that is off. With the minus of its own plug open the ground of the board climbs by volts against pin 4, and with it goes the line of the stop:
+the bridge lets go within 5 ms and the hub reads fault 10. Which level `edge`, `falls`, `PC13` and the enable of `let_in` see later is up to the piece, but not whether
+the joint moves: it stays off. Firmware gone mad that drives the pins on which the transceiver and the encoder
+answer pushes 22 mA against outputs that their sheets rate for 2, until the watchdog or the supply ends it. Nobody promises that they bear it. To hold that down to 2 mA takes
+1.8 kohm in each of these lines, which makes them some 20 ns slower by estimate. That is not done: look at both chips when a joint has run firmware that you do not trust.
+One is called harmless only because it is short: a supply with 2.4 V of ripple at 10 kHz drives some 3.9 A through each of the three
 capacitors at the supply, by hand from the voltage of a run, where they bear 2.6 A for good. The program does not know that they bear less there
 than at 100 kHz.
 
@@ -407,7 +418,9 @@ just before the stop of a joint that is turned; what makes no difference to the 
 All rows but the last two were counted in three scenarios. `nihilo faults` of the example now hits the stop and turns the joint at the end of each of its 23.
 The relays, their diodes and transistors, `halt` and `falls` were counted there again: of 56 circuits the same ten take all of the brake or half of it.
 The table is that of the board with both transistors below the coils. With one at each end, `COIL_END` or `COIL_MIDDLE` joined with ground leaves the whole brake, as two
-scenarios in `crates/nihilo/tests/joint.rs` show; everything else has yet to be counted again.
+scenarios in `crates/nihilo/tests/joint.rs` show. The board as it is now, with 24 stories, is being counted again. The 153 circuits of the coils and relays
+are done, each fault alone, and so are 218 of the 965 of the whole board: none takes the brake away. Of the 218, 116 are noticed, 87 do no harm, 10 no story shows, 3 took too long
+and 2 cannot be played. That was the program before it learnt to find a shaft that spins when it wakes up.
 
 | parts | the brake is there | half of it | none |
 |---|---|---|---|

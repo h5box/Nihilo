@@ -19,8 +19,8 @@ all,land_outer,-,-,-,-
 all,land_inner,-,-,-,-
 DRV8411APWPR,land_length,-,1.5mm,-,41
 DRV8411APWPR,land_width,-,0.45mm,-,41
-DRV8411APWPR,land_below_across,-,?,-,41
-DRV8411APWPR,land_below_along,-,?,-,41
+DRV8411APWPR,land_below_across,-,3.4mm,-,41
+DRV8411APWPR,land_below_along,-,5mm,-,41
 all,land_tab_width,-,-,-,-
 all,land_tab_length,-,-,-,-
 DRV8411ARTER,pitch,-,0.5mm,-,47

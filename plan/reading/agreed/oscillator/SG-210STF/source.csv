@@ -1,0 +1,74 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Seiko Epson Corporation,-,-,-,-,1
+all,title,Crystal Oscillator (SPXO),-,-,-,-,1
+all,document,SGxxxxCAN_E,-,-,-,-,2
+all,revision,3.0,-,-,-,-,2
+all,date,2025/6/18,-,-,-,-,1
+all,address,https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8913/SG-210STF_X1G0041710031_en.pdf,-,-,-,-,-
+all,sha256,7325590134e19e719405b5cb6ca4e19e895217a7557d746af4448585009b301a,-,-,-,-,-
+all,pages,35,-,-,-,-,-
+all,number,X1G0041710033,SMD2520-4P,-40C..85C,?,-,4
+all,number,X1G0041710031,SMD2520-4P,-40C..85C,?,frequency=24MHz,4
+all,number,X1G004171039800,SMD2520-4P,-40C..85C,reel 3000,frequency=4MHz stability=25ppm,4
+all,number,X1G004171000900,SMD2520-4P,-40C..85C,reel 3000,frequency=4MHz,4
+all,number,X1G004171029900,SMD2520-4P,-40C..105C,reel 3000,frequency=4MHz,4
+all,number,X1G004171039900,SMD2520-4P,-40C..85C,reel 3000,frequency=8MHz stability=25ppm,4
+all,number,X1G004171001500,SMD2520-4P,-40C..85C,reel 3000,frequency=8MHz,4
+all,number,X1G004171006900,SMD2520-4P,-40C..105C,reel 3000,frequency=8MHz,4
+all,number,X1G004171040000,SMD2520-4P,-40C..85C,reel 3000,frequency=10MHz stability=25ppm,4
+all,number,X1G004171001600,SMD2520-4P,-40C..85C,reel 3000,frequency=10MHz,4
+all,number,X1G004171036500,SMD2520-4P,-40C..105C,reel 3000,frequency=10MHz,4
+all,number,X1G004171016300,SMD2520-4P,-20C..70C,reel 3000,frequency=12MHz stability=25ppm,4
+all,number,X1G004171041400,SMD2520-4P,-40C..85C,reel 3000,frequency=12MHz stability=25ppm,4
+all,number,X1G004171001800,SMD2520-4P,-40C..85C,reel 3000,frequency=12MHz,4
+all,number,X1G004171028000,SMD2520-4P,-40C..105C,reel 3000,frequency=12MHz,4
+all,number,X1G004171006100,SMD2520-4P,-20C..70C,reel 3000,frequency=12.288MHz stability=25ppm,4
+all,number,X1G004171040100,SMD2520-4P,-40C..85C,reel 3000,frequency=12.288MHz stability=25ppm,4
+all,number,X1G004171001900,SMD2520-4P,-40C..85C,reel 3000,frequency=12.288MHz,4
+all,number,X1G004171036600,SMD2520-4P,-40C..105C,reel 3000,frequency=12.288MHz,4
+all,number,X1G004171040200,SMD2520-4P,-40C..85C,reel 3000,frequency=14.7456MHz stability=25ppm,4
+all,number,X1G004171002500,SMD2520-4P,-40C..85C,reel 3000,frequency=14.7456MHz,4
+all,number,X1G004171036700,SMD2520-4P,-40C..105C,reel 3000,frequency=14.7456MHz,4
+all,number,X1G004171040300,SMD2520-4P,-40C..85C,reel 3000,frequency=16MHz stability=25ppm,4
+all,number,X1G004171002700,SMD2520-4P,-40C..85C,reel 3000,frequency=16MHz,4
+all,number,X1G004171015400,SMD2520-4P,-40C..105C,reel 3000,frequency=16MHz,4
+all,number,X1G004171021800,SMD2520-4P,-20C..70C,reel 3000,frequency=20MHz stability=25ppm,4
+all,number,X1G004171040400,SMD2520-4P,-40C..85C,reel 3000,frequency=20MHz stability=25ppm,4
+all,number,X1G004171002900,SMD2520-4P,-40C..85C,reel 3000,frequency=20MHz,4
+all,number,X1G004171023800,SMD2520-4P,-40C..105C,reel 3000,frequency=20MHz,4
+all,number,X1G004171015600,SMD2520-4P,-20C..70C,reel 3000,frequency=24MHz stability=25ppm,4
+all,number,X1G004171040500,SMD2520-4P,-40C..85C,reel 3000,frequency=24MHz stability=25ppm,4
+all,number,X1G004171019700,SMD2520-4P,-40C..105C,reel 3000,frequency=24MHz,4
+all,number,X1G004171040600,SMD2520-4P,-40C..85C,reel 3000,frequency=24.576MHz stability=25ppm,4
+all,number,X1G004171003200,SMD2520-4P,-40C..85C,reel 3000,frequency=24.576MHz,4
+all,number,X1G004171036800,SMD2520-4P,-40C..105C,reel 3000,frequency=24.576MHz,4
+all,number,X1G004171007700,SMD2520-4P,-20C..70C,reel 3000,stability=25ppm,4
+all,number,X1G004171040700,SMD2520-4P,-40C..85C,reel 3000,stability=25ppm,4
+all,number,X1G004171005900,SMD2520-4P,-40C..105C,reel 3000,-,4
+all,number,X1G004171040800,SMD2520-4P,-40C..85C,reel 3000,frequency=26MHz stability=25ppm,4
+all,number,X1G004171003400,SMD2520-4P,-40C..85C,reel 3000,frequency=26MHz,4
+all,number,X1G004171024400,SMD2520-4P,-40C..105C,reel 3000,frequency=26MHz,4
+all,number,X1G004171040900,SMD2520-4P,-40C..85C,reel 3000,frequency=27MHz stability=25ppm,4
+all,number,X1G004171003500,SMD2520-4P,-40C..85C,reel 3000,frequency=27MHz,4
+all,number,X1G004171025000,SMD2520-4P,-40C..105C,reel 3000,frequency=27MHz,4
+all,number,X1G004171041000,SMD2520-4P,-40C..85C,reel 3000,frequency=32MHz stability=25ppm,4
+all,number,X1G004171004000,SMD2520-4P,-40C..85C,reel 3000,frequency=32MHz,4
+all,number,X1G004171012700,SMD2520-4P,-40C..105C,reel 3000,frequency=32MHz,4
+all,number,X1G004171011900,SMD2520-4P,-40C..85C,reel 3000,frequency=33.33MHz,4
+all,number,X1G004171030000,SMD2520-4P,-40C..105C,reel 3000,frequency=33.33MHz,4
+all,number,X1G004171012000,SMD2520-4P,-40C..85C,reel 3000,frequency=33.3333MHz,4
+all,number,X1G004171007500,SMD2520-4P,-40C..105C,reel 3000,frequency=33.3333MHz,4
+all,number,X1G004171041100,SMD2520-4P,-40C..85C,reel 3000,frequency=40MHz stability=25ppm,4
+all,number,X1G004171004500,SMD2520-4P,-40C..85C,reel 3000,frequency=40MHz,4
+all,number,X1G004171020600,SMD2520-4P,-40C..105C,reel 3000,frequency=40MHz,4
+all,number,X1G004171007800,SMD2520-4P,-20C..70C,reel 3000,frequency=48MHz stability=25ppm,4
+all,number,X1G004171041200,SMD2520-4P,-40C..85C,reel 3000,frequency=48MHz stability=25ppm,4
+all,number,X1G004171004600,SMD2520-4P,-40C..85C,reel 3000,frequency=48MHz,4
+all,number,X1G004171036900,SMD2520-4P,-40C..105C,reel 3000,frequency=48MHz,4
+all,number,X1G004171007900,SMD2520-4P,-20C..70C,reel 3000,frequency=50MHz stability=25ppm,4
+all,number,X1G004171041300,SMD2520-4P,-40C..85C,reel 3000,frequency=50MHz stability=25ppm,4
+all,number,X1G004171004700,SMD2520-4P,-40C..85C,reel 3000,frequency=50MHz,4
+all,number,X1G004171012600,SMD2520-4P,-40C..105C,reel 3000,frequency=50MHz,4
+all,number,X1G004171037000,SMD2520-4P,-20C..70C,reel 3000,frequency=72MHz stability=25ppm,4
+all,number,X1G004171012400,SMD2520-4P,-40C..85C,reel 3000,frequency=72MHz,4
+all,number,X1G004171037100,SMD2520-4P,-40C..105C,reel 3000,frequency=72MHz,4

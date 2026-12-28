@@ -44,7 +44,7 @@ panels.add({
           WARM.forEach((colour, i) => ramp.addColorStop(i / (WARM.length - 1), colour));
           c.fillStyle = ramp, c.fillRect(0, 0, 256, 1);
         } }), h("span", { class: "num" }, C(w.low)), h("span", { class: "num" }, C(w.high))),
-        h(Facts, { of: [[T("ambient"), C(r.heat.ambient_c)], r.facts.size.enclosed && [T("inside_air"), C(r.heat.inside_c)], [T("board_hottest"), r.heat.limit_c != null ? `${C(r.heat.board_c)} / ${C(r.heat.limit_c)}` : C(r.heat.board_c)]].filter(Boolean) }),
+        h(Facts, { of: [[T("ambient"), C(r.heat.ambient_c)], r.heat.air != null && [T("air_along"), shown(r.heat.air, "m/s")], r.facts.size.enclosed && [T("inside_air"), C(r.heat.inside_c)], [T("board_hottest"), r.heat.limit_c != null ? `${C(r.heat.board_c)} / ${C(r.heat.limit_c)}` : C(r.heat.board_c)]].filter(Boolean) }),
         h(Section, { title: T("junctions") }, r.heat.parts.length ? h("ul", { class: "lines warm" }, r.heat.parts.map((id) => h(Part, { id }))) : h(Note, {}, T("no_losses"))),
         h(Note, {}, T("heat_note")),
       ];

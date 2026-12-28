@@ -77,10 +77,11 @@ scenario talks for 300ms {
 // The converter and the timers, which main() asks about while they run
 scenario measures for 200ms {
     at 0s set supply.volts 3.3V
-    at 0s set hand.volts 2V
+    // In the middle of the step 2482 of the converter, 3.3 V / 4096, and half of it in that of 1241: 2 V is at the edge of one.
+    at 0s set hand.volts 1.9997V
     expect term "memory good\r\n" by 25ms
     at 100ms send term "?\r"
-    // 3.3 V, 2 V and half of it, each to a step of the converter, 0.8 mV
+    // 3.3 V, 2 V and half of it, each to such a step, 0.8 mV
     expect term "supply 3298 level 2000 half 999 wheel good bus good" from 100ms to 115ms
     expect frequency tone 999Hz..1001Hz from 30ms
     expect frequency other 999Hz..1001Hz from 30ms

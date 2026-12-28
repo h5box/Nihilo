@@ -1,0 +1,26 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TLV840 Nano-Power Ultra-Low Voltage Supervisor with Adjustable Reset Time Delay,-,-,-,-,1
+all,document,SNVSBC3C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,SEPTEMBER 2020,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tlv840.pdf,-,-,-,-,-
+all,sha256,c2c2c298c89cec03196e605ccf16c281c6db49f09116e945260882ee070420b1,-,-,-,-,-
+all,pages,33,-,-,-,-,-
+all,number,TLV840CADL29DBVR,SOT-23-5,-40C..125C,reel 3000,-,22
+all,number,TLV840CADL11DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=1.1V,22
+all,number,TLV840CADL14DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=1.4V,22
+all,number,TLV840CADL28DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=2.8V,22
+all,number,TLV840CADL40DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=4.0V,22
+all,number,TLV840MADL08DBVR,SOT-23-5,-40C..125C,reel 3000,manual_reset=yes threshold=0.8V,22
+all,number,TLV840MADL10DBVR,SOT-23-5,-40C..125C,reel 3000,manual_reset=yes threshold=1.0V,22
+all,number,TLV840MADL13DBVR,SOT-23-5,-40C..125C,reel 3000,manual_reset=yes threshold=1.3V,22
+all,number,TLV840MADL29DBVR,SOT-23-5,-40C..125C,reel 3000,manual_reset=yes,22
+all,number,TLV840MADL30DBVR,SOT-23-5,-40C..125C,reel 3000,manual_reset=yes threshold=3.0V,22
+all,number,TLV840MADL52DBVR,SOT-23-5,-40C..125C,reel 3000,manual_reset=yes threshold=5.2V,22
+all,number,TLV840NADH29DBVR,SOT-23-5,-40C..125C,reel 3000,active=high; no CT pin,22
+all,number,TLV840NADL20DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=2.0V; no CT pin,22
+all,number,TLV840NADL33DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=3.3V; no CT pin,23
+all,number,TLV840NADL35DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=3.5V; no CT pin,23
+all,number,TLV840NADL46DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=4.6V; no CT pin,23
+all,number,TLV840NAPL50DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=5.0V; no CT pin,23

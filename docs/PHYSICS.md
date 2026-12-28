@@ -107,6 +107,32 @@ an exposed pad it is 0.2 to 0.3, and `R` two to three times too large.
   the length in `Ra` if the lower side is the warmer one, else 1. Radiation across it: `sigma/(2/0.9 - 1)` in place of
   `0.9*sigma`.
 
+### Moving air
+
+`air 5m/s` in a scenario says that air of the room goes along both faces of the board from then on. The simulation knows nothing of it. **The speed is
+the word of the author**: no fan, duct or inlet is computed, and nobody has measured it.
+
+- `h_convection` is the larger one of that above and the mean of a plate of one temperature [42], `Re = speed*L/nu`:
+
+      Nu = 0.664*Re^(1/2)*Pr^(1/3)                up to Re = 5e5
+      Nu = (0.037*Re^(4/5) - 871)*Pr^(1/3)        above
+
+  Nobody says from where the air comes, so `L` is the side of the board, or of a raised body, that gives less. Where both kinds
+  are about as strong they add up to at most 1.22 times the stronger one, `(1 + 1)^(2/7)` across a level plate [42], and air that goes down
+  hinders the other kind: neither is counted. Radiation goes on as in still air.
+- Every point gets the mean. A laminar layer takes twice as much at a sixteenth of the way, and half of the mean where it leaves the
+  board: what is hottest should not lie there. Parts that stand in the way whirl the air up, which helps, and leave a lee behind them.
+- Heat sinks keep the resistance that the source states, gaps behind them their still air, and the current that a track may carry (P003) is that in still air.
+- **Each load has its own air.** A scenario is cut where its air changes, and each stretch counts with its own watts and amperes. Those with
+  the same speed belong together like scenarios without any, and get everything of "Which load counts": the scenario that heats a part most, for good, and the worst second as a warning.
+- **Before the air comes** a load lasts as long as it does in the scenario, on a board at rest under the loads in still air.
+- **After it has stopped** the board starts as hot as the wind and its load kept it. It gets the watts of the worst second of the stretch, until all heat of
+  the stretch is spent: in no other order would the same heat make it hotter. That must not break a limit. If the scenario
+  ends so, what its last second takes, or its second half if that is shorter, goes on for good in still air.
+- **Without the air** the load of each speed is computed once more, from the same rest: how hot it would get, and when the first limit is passed. The report and
+  `order.md` say it, and P016 warns if no scenario ends with still air behind a load that needs the wind.
+- Attacks and faults (`redteam`, `faults`) are judged in still air.
+
 ### In an enclosure
 
 Three nodes are added: the air inside, the inner and the outer face of lid and sides.
@@ -146,7 +172,7 @@ where there is no board.
 ### Left out
 
 - **Too hot without** heat through cables, floor, and screws without a `heatsink .. gap`, heat from the body of a part straight into the air or the
-  board below it, and a fan.
+  board below it, and a fan of which no scenario says anything.
 - **Too cool without** the sun, neighbours, solder mask below a heat sink, some 0.1 K/W on 9 cm2, and losses of a
   `bridge` at its edges, which the simulator does not have.
 
@@ -495,6 +521,7 @@ comes in from outside, and every signal of which the runs know nothing.
 | P012 contact | above `max` over a scenario, or `peak-amps` in a second | above `max` in a second, or its contact is `assumed` |
 | P013 current that the source states | | no scenario brings half of it: all else is judged for less |
 | P015 own heat | | above `ambient` inside, where the package names no `junction` |
+| P016 moving air | | a load that needs the `air` of its scenario, and none in which it stops |
 | P014 supply of the `harness` | | touches no contact: P002 and P003 have not judged its net |
 
 - P003 takes a track so wide that all current of the net makes the density found, which errs to the warm side. Where
@@ -519,6 +546,8 @@ comes in from outside, and every signal of which the runs know nothing.
 | a bare land of 49 mm2 after 10 and 100 s: the body stores heat | 33, 98 K | 61, 122 |
 | AMS1117 with 15 K/W inside, on six boards [40] | 55, 55, 65, 80, 60, 65 K/W | 58, 59, 72, 91, 72, 74 |
 | DRV8323H, DRV8313, TPS62130, LMR16030, vias to a plane [35] | 32.1, 31.1, 45, 42.5 K/W | 29.7, 29.0, 44.4, 37.2 |
+| CDCM6208, die pad with 1.06 K/W, 36 vias to a plane, air of 0.76, 1.27 and 2.54 m/s [43] | 21.8, 19.5, 17.7 K/W | 19.7, 18.9, 18.0 |
+| the same in still air | 30.3 K/W | 23.3 |
 | tracks of 0.25, 0.5, 1 and 2 mm with the current for 20 K of IPC-2152 [21]; of IPC-2221 [17] | 20 K | 17.4, 17.3, 16.7, 16.1; 15.1, 18.5, 22.1, 26.3 |
 | tracks of 64 um, 0.69 mm with 4.75 and 6.65 A, 5.1 mm with 4.75 and 8.55 A [36] | 41, 89, 5.5, 15.5 K | 54, 120, 4.4, 14.2 |
 | their vias of 0.25 mm, above the track | -1.5, -5, 1, 4 K | 2.0, 3.9, 2.0, 6.5 |
@@ -572,3 +601,6 @@ comes in from outside, and every signal of which the runs know nothing.
 39. ROHM, 64AN140E, 2022, boards of 76 x 114 mm; 3 K/W are taken inside the part, as its curves suggest.
 40. Advanced Monolithic Systems, DS1117, table 1.
 41. Bambu Lab, filament guide, bending under 0.45 MPa; other makers differ by several degrees.
+42. Incropera, DeWitt, "Fundamentals of Heat and Mass Transfer", chapter 7, parallel flow over a flat plate, and chapter 9, combined free and
+    forced convection.
+43. Texas Instruments, SCAS931G, tables 6.4 to 6.7; the board of [35].

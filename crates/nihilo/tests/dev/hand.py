@@ -61,6 +61,17 @@ def hears(until, seconds=10):
     return time.monotonic()
 
 
+def record():
+    with open("build/dev/real/1.jsonl") as lines:
+        return lines.readlines()
+
+
+def rows_of_a_start(lines):
+    """So many rows stand behind the line in which a board says who it is."""
+    here = next((i for i, line in enumerate(lines) if '"here"' in line), len(lines))
+    return sum('"row"' in line for line in lines[here:])
+
+
 def listens(seconds):
     end = time.monotonic() + seconds
     hears(lambda: time.monotonic() > end)
@@ -218,10 +229,15 @@ assert not stopped
 # The board starts anew while the button is held.
 board.kill()
 board.wait()
+before_that = len(record())
 board = subprocess.Popen([nihilo, "sim", "alone", "--live=600"], cwd=there, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 while not other.ask(do="now")["real"]["right"]:
     time.sleep(0.2)
-time.sleep(0.5)
+# `nihilo compare` finds a second start only if this one has said something, and half a second of a crowded computer may be too short for that.
+end = time.monotonic() + 60
+while rows_of_a_start(record()[before_that:]) < 50:
+    assert time.monotonic() < end, "the record has nothing of the second start"
+    time.sleep(0.05)
 brain.ask(do="take")
 assert other.ask(do="now")["real"]["held"] is False, "the old press counts no more"
 finger.stops()

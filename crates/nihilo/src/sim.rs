@@ -5,7 +5,7 @@ use crate::dressed::Wardrobe;
 use crate::hits::Hits;
 use crate::live::{self, Lived, live};
 use crate::sees;
-use crate::stages::{Played, Sound, building, built, by_name, keep_currents, left_behind, played, running, write_all};
+use crate::stages::{Played, Sound, building, built, by_name, keep_currents, left_behind, means, played, running, write_all};
 use crate::view::runs::played_by;
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
@@ -211,6 +211,9 @@ impl Sim {
         let images = shown(&files);
         found.extend(findings(d, &runs));
         found.extend(nihilo_physics::overloaded_contacts(d, &runs));
+        if fidelity == Fidelity::Fine {
+            found.extend(means(&s, &image, &runs, &mut ctx.watch()).unwrap_or_else(|why| why));
+        }
         write_runs(&s.project.build_dir(), &runs, &files)?;
         s.answered(&runs, false);
         text += &left_behind(&s.project);

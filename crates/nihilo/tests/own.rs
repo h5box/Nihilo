@@ -155,14 +155,14 @@ fn plays(name: &str) {
     let runs: Vec<SimReport> = d.scenarios.iter().filter(|s| s.nodes == 1).map(|sc| by_hand(&image, &d, sc, &o)).collect();
 
     // What these runs do is taken for tried. One more story puts 12 V on the cable, which none of them does.
-    let mut setup = Setup::of(&d, &Tried { range: Range::of(&d, &runs), differs: Vec::new() }).unwrap();
+    let mut setup = Setup::of(&d, &Tried { range: Range::of(&d, &runs), differs: Vec::new(), open: Vec::new() }).unwrap();
     let volts = setup.knobs.iter().position(|k| k.name == "volts" && d.def(k.part).name == "UsbHost");
     if let Some(i) = volts {
         let k = &setup.knobs[i];
         let set = Action::Set { part: k.part, stimulus: k.name.clone(), value: 12.0, over: 0.0 };
         let act = nihilo_ir::base64::encode(&page::act(&d, &set).unwrap());
         let deed = Deed { at: 0.5, act, knob: None, press: false, says: None, air: None };
-        setup.stories.push(Story { name: "too much".into(), seconds: 1.0, ambient: 25.0, steps: vec![deed], differs: false });
+        setup.stories.push(Story { name: "too much".into(), seconds: 1.0, ambient: 25.0, steps: vec![deed], differs: false, open: false });
     }
     let Some((stories, reasons)) = told(&name.replace('/', "-"), &p, &d, &setup) else { return };
     assert_eq!(stories.len(), runs.len() + usize::from(volts.is_some()));

@@ -1,0 +1,15 @@
+part,pad,name,kind
+all,1,SIG_A_IN/OUT,analog
+all,2,SIG_A_OUT/IN,analog
+all,3,SIG_B_OUT/IN,analog
+all,4,SIG_B_IN/OUT,analog
+all,5,CONTROL_B,input
+all,6,CONTROL_C,input
+all,7,VSS,power-in
+all,8,SIG_C_IN/OUT,analog
+all,9,SIG_C_OUT/IN,analog
+all,10,SIG_D_OUT/IN,analog
+all,11,SIG_D_IN/OUT,analog
+all,12,CONTROL_D,input
+all,13,CONTROL_A,input
+all,14,VDD,power-in

@@ -58,6 +58,8 @@ pub struct Heats<'a> {
     pub growing: &'a [Growing],
     /// Of currents in the copper itself, as warm as the warmest room. It grows, too.
     pub copper: &'a [CopperHeat],
+    /// How fast the air goes along the board meanwhile, m/s. 0: it stands still.
+    pub air: f64,
 }
 
 /// The same with all that is known about the heat.
@@ -222,6 +224,8 @@ struct Model<'a> {
     l: &'a Layout,
     /// Kelvin.
     room: f64,
+    /// Speed of the air along a board in the open, m/s.
+    air: f64,
     lattice: Lattice,
     laminate: Sheet,
     /// Metres of laminate between a plane and the one above it.
@@ -274,6 +278,7 @@ impl<'a> Model<'a> {
             d,
             l,
             room,
+            air: 0.0,
             laminate: Sheet::cut(&board, &lattice),
             slices,
             foils,
@@ -307,6 +312,8 @@ impl<'a> Model<'a> {
             p.growing = heats.growing.get(p.part).copied().unwrap_or_default();
         }
         self.add_currents(heats.copper);
+        // Nobody computes how air goes through an enclosure, or along the outside of one.
+        self.air = if self.inside.is_none() { heats.air } else { 0.0 };
     }
 
     /// Each into the copper at its place, or into the laminate where a cell holds none of it.
@@ -691,7 +698,7 @@ impl<'a> Model<'a> {
     fn conductance(&self, e: &Exchange, film: f64) -> f64 {
         let (from, to) = (self.room + self.rise[e.from], self.room + e.to.map_or(0.0, |to| self.rise[to]));
         let coefficient = match e.law {
-            Law::Open(body) => body.coefficient(from, to) + air::glow(EMISSIVITY, from, to),
+            Law::Open(body) => body.in_wind(from, to, self.air) + air::glow(EMISSIVITY, from, to),
             Law::Gap(thickness) => air::layer(thickness, from, to) + air::glow_across(from, to),
             Law::Film => film,
             Law::Glow => air::glow_across(from, to),
@@ -813,7 +820,7 @@ impl<'a> Model<'a> {
         };
         let sinks = self.sinks.iter().map(sink).collect();
         let copper_watts = self.heated().iter().map(|c| c.1).sum();
-        ThermalReport { ambient_c, inside_c, copper_watts, cell_mm, columns, rows, board_c, parts, sinks, imbalance }
+        ThermalReport { ambient_c, inside_c, air: self.air, copper_watts, cell_mm, columns, rows, board_c, parts, sinks, imbalance }
     }
 
     /// Mean rise of one side per cell of the report, which has two by two of ours;
@@ -1027,66 +1034,28 @@ mod tests {
         assert!((lost(rise) - 1.0).abs() < 0.003 && spread < 0.02 * rise && r.imbalance < 1e-3);
     }
 
-    /// Texas Instruments: four chips with a die pad on the board of JESD51-7 with the vias of JESD51-5,
-    /// 114.3 x 76.2 x 1.6 mm, 70 um outside, two planes of 35 um inside, 0.3 mm vias 1.2 mm apart in the
-    /// pad, tracks 0.25 mm wide that go 25 mm outwards. The datasheets state junction to the bottom of
-    /// the case and junction to air. No
-    /// factory we know sells it: ours have 15.2 um inside.
-    #[test]
-    fn die_pads_over_planes() {
-        struct Chip {
-            name: &'static str,
-            pad: (f64, f64),
-            case: f64,
-            air: f64,
-            /// Leads on each side that has some, their pitch, how far out the middle of their pads lies.
-            leads: (usize, f64, f64),
-            lead: (f64, f64),
-            sides: usize,
-            vias: (usize, usize),
-        }
-        for c in [
-            Chip {
-                name: "DRV8323H, WQFN-40",
-                pad: (4.15, 4.15),
-                case: 2.1,
-                air: 32.1,
-                leads: (10, 0.5, 2.9),
-                lead: (0.6, 0.24),
-                sides: 4,
-                vias: (3, 3),
-            },
-            Chip {
-                name: "DRV8313, VQFN-36",
-                pad: (4.1, 4.1),
-                case: 1.3,
-                air: 31.1,
-                leads: (9, 0.5, 2.9),
-                lead: (0.6, 0.24),
-                sides: 4,
-                vias: (3, 3),
-            },
-            Chip {
-                name: "TPS62130, VQFN-16",
-                pad: (1.68, 1.68),
-                case: 4.5,
-                air: 45.0,
-                leads: (4, 0.5, 1.4),
-                lead: (0.6, 0.24),
-                sides: 4,
-                vias: (2, 2),
-            },
-            Chip {
-                name: "LMR16030, HSOIC-8",
-                pad: (2.71, 3.4),
-                case: 3.8,
-                air: 42.5,
-                leads: (4, 1.27, 2.7),
-                lead: (1.55, 0.6),
-                sides: 2,
-                vias: (2, 3),
-            },
-        ] {
+    /// A chip with a die pad on the board of JESD51-7 with the vias of JESD51-5: 114.3 x 76.2 x 1.6 mm, 70 um outside, two planes
+    /// of 35 um inside, vias of 0.3 mm in the pad, tracks 0.25 mm wide that go 25 mm outwards. No factory we know sells it:
+    /// ours have 15.2 um inside.
+    struct Chip {
+        name: &'static str,
+        pad: (f64, f64),
+        case: f64,
+        /// To air that goes along the board, m/s.
+        air: &'static [(f64, f64)],
+        /// Leads on each side that has some, their pitch, how far out the middle of their pads lies.
+        leads: (usize, f64, f64),
+        lead: (f64, f64),
+        sides: usize,
+        vias: (usize, usize),
+        /// Between their middles, mm.
+        pitch: f64,
+    }
+
+    impl Chip {
+        /// Kelvin per watt between junction and air.
+        fn found(&self, air: f64) -> f64 {
+            let c = self;
             let mut pads = format!("pad 1 rect {}mm x {}mm at 0mm 0mm;", c.pad.0, c.pad.1);
             let mut pins = String::from("pin 1 GND ground;");
             let mut tracks = Vec::new();
@@ -1124,7 +1093,7 @@ mod tests {
             }
             for i in 0..c.vias.0 {
                 for j in 0..c.vias.1 {
-                    let off = |i: usize, n: usize| (i as f64 - (n - 1) as f64 / 2.0) * 1.2;
+                    let off = |i: usize, n: usize| (i as f64 - (n - 1) as f64 / 2.0) * c.pitch;
                     l.vias.push(Via {
                         net: net(&d, "GND"),
                         x_mm: x + off(i, c.vias.0),
@@ -1140,11 +1109,63 @@ mod tests {
             planes[1].um = 35.0;
             planes[2].um = 35.0;
             let mut m = Model::over(&d, &l, &watts, 25.0 + KELVIN, 0.5, planes);
+            m.load(&Heats { watts: &watts, air, ..Heats::default() });
             assert!(m.settle() < 1e-3);
             let r = m.report(25.0, 1.0, 0.0);
-            let found = r.parts.iter().find(|p| p.part == part(&d, "u")).unwrap().junction_c - 25.0;
-            println!("{}: {found:.1} K/W, {} in its datasheet", c.name, c.air);
-            assert!((found / c.air - 1.0).abs() < 0.15);
+            r.parts.iter().find(|p| p.part == part(&d, "u")).unwrap().junction_c - 25.0
+        }
+    }
+
+    /// Texas Instruments: four chips, vias 1.2 mm apart. The datasheets state junction to the bottom of the case and junction to air.
+    #[test]
+    fn die_pads_over_planes() {
+        let quad = |name, side, case, air, leads| {
+            let vias = if side > 2.0 { (3, 3) } else { (2, 2) };
+            Chip { name, pad: (side, side), case, air, leads, lead: (0.6, 0.24), sides: 4, vias, pitch: 1.2 }
+        };
+        for c in [
+            quad("DRV8323H, WQFN-40", 4.15, 2.1, &[(0.0, 32.1)], (10, 0.5, 2.9)),
+            quad("DRV8313, VQFN-36", 4.1, 1.3, &[(0.0, 31.1)], (9, 0.5, 2.9)),
+            quad("TPS62130, VQFN-16", 1.68, 4.5, &[(0.0, 45.0)], (4, 0.5, 1.4)),
+            Chip {
+                name: "LMR16030, HSOIC-8",
+                pad: (2.71, 3.4),
+                case: 3.8,
+                air: &[(0.0, 42.5)],
+                leads: (4, 1.27, 2.7),
+                lead: (1.55, 0.6),
+                sides: 2,
+                vias: (2, 3),
+                pitch: 1.2,
+            },
+        ] {
+            let (found, stated) = (c.found(0.0), c.air[0].1);
+            println!("{}: {found:.1} K/W, {stated} in its datasheet", c.name);
+            assert!((found / stated - 1.0).abs() < 0.15);
+        }
+    }
+
+    /// Texas Instruments, CDCM6208, SCAS931G, tables 6.4 to 6.7: VQFN-48 of 7 x 7 mm, die pad 4.1 x 4.1 mm with 36 vias, on the same board in air of
+    /// 0, 150, 250 and 500 feet a minute.
+    #[test]
+    fn a_die_pad_in_moving_air() {
+        const FOOT_A_MINUTE: f64 = 0.3048 / 60.0;
+        let c = Chip {
+            name: "CDCM6208",
+            pad: (4.1, 4.1),
+            case: 1.06,
+            air: &[(0.0, 30.27), (150.0, 21.8), (250.0, 19.5), (500.0, 17.7)],
+            leads: (12, 0.5, 3.4),
+            lead: (0.6, 0.24),
+            sides: 4,
+            vias: (6, 6),
+            pitch: 0.65,
+        };
+        for (feet, stated) in c.air {
+            let found = c.found(feet * FOOT_A_MINUTE);
+            println!("{}, {feet} feet a minute: {found:.1} K/W, {stated} in its datasheet", c.name);
+            // In still air makers are up to a quarter apart for the same package.
+            assert!(*feet == 0.0 || (found / stated - 1.0).abs() < 0.12, "{feet}: {found}");
         }
     }
 }

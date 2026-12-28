@@ -1,0 +1,32 @@
+part,item,least,typical,most,condition,page
+TPS3702CX33DDCR,threshold,-,3.00V,-,-,21
+all,threshold_rise,-,-,-,-,-
+all,hysteresis,0.3%,0.55%,0.8%,-,5
+all,senses,-,pin,-,-,3
+all,output,-,open-drain,-,-,3
+all,active,-,low,-,-,3
+all,delay,-,35us,-,ct=-,6
+all,glitch,-,19us,-,-,6
+all,output_low,-,-,250mV,isink=0.4mA vcc=1.3V,5
+all,output_high,-,-,-,-,-
+all,valid_from,-,-,0.8V,-,5
+all,manual_reset,-,no,-,-,-
+all,manual_ohms,-,-,-,-,-
+all,watchdog_time,-,-,-,-,-
+all,watchdog_pulse,-,-,-,-,-
+all,supply_current,-,7.0uA,12uA,vcc=5V..18V,5
+all,input_high,750mV,-,-,pin=SET vcc=2V..18V,5
+all,input_low,-,-,250mV,pin=SET vcc=2V..18V,5
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,up,-,pin=SET,5
+all,input_current,-,600nA,-,pin=SET,5
+all,theta_jb,-,51.2C/W,-,-,4
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,125C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,-,-,-,-
+TPS3702CX50DDCR,threshold,-,4.55V,-,-,21

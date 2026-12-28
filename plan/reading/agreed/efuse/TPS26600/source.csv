@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS2660x 60-V, 2-A Industrial eFuse With Integrated Reverse Input Polarity Protection",-,-,-,-,1
+all,document,SLVSDG2G,-,-,-,-,1
+all,revision,G,-,-,-,-,1
+all,date,JULY 2016 - REVISED DECEMBER 2019,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps2660.pdf,-,-,-,-,-
+all,sha256,b781cbce51984715771bde540df2b36404b4fae4b41e27166c84c19b6598e1de,-,-,-,-,-
+all,pages,55,-,-,-,-,-
+all,number,TPS26600PWPR,HTSSOP-16,-40C..125C,reel 2000,-,43
+all,number,TPS26600PWPT,HTSSOP-16,-40C..125C,reel 250,-,43
+all,number,TPS26602PWPR,HTSSOP-16,-40C..125C,reel 2000,clamp_voltage=37.5V,43
+all,number,TPS26602PWPT,HTSSOP-16,-40C..125C,reel 250,clamp_voltage=37.5V,44

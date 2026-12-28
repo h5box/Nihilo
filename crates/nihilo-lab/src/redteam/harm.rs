@@ -322,6 +322,7 @@ mod tests {
         parts[part] = load;
         NodeReport {
             end: None,
+            airs: Vec::new(),
             batteries: Vec::new(),
             nowhere: Vec::new(),
             undebugged: Vec::new(),

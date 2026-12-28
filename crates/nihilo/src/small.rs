@@ -2,7 +2,7 @@
 
 use crate::stages::{Sound, building, built, by_name, played, running};
 use crate::{Context, Done, Outcome};
-use nihilo_ir::{Diag, Diags, Fidelity, Scenario, SimReport, Unit, format_si};
+use nihilo_ir::{Design, Diag, Diags, Fidelity, Scenario, SimReport, Unit, format_si};
 use nihilo_native::build::Image;
 use nihilo_native::small::{self, Numbers, Quiet, Range, Runs};
 use nihilo_native::{RunOptions, broken_promises, build_firmware, final_word, findings};
@@ -95,27 +95,55 @@ pub struct Tried {
     pub range: Option<Range>,
     /// Scenarios in which it was not the same.
     pub differs: Vec<String>,
+    /// Those that nobody has compared, for they are too long to wait for, see [`too_long`].
+    pub open: Vec<String>,
 }
 
-/// What is known about the small form of this very program. What nobody has compared yet is compared first.
+/// A page is waited for: longer scenarios are played in it, not for it. Seconds of the device.
+pub const LONGEST_S: f64 = 60.0;
+
+/// Whether a page is made without having played this scenario.
+pub fn too_long(sc: &Scenario) -> bool {
+    sc.duration > LONGEST_S
+}
+
+/// What to tell of the scenarios that a page is made without.
+pub fn left_out(d: &Design) -> Option<Diag> {
+    let long: Vec<&Scenario> = d.scenarios.iter().filter(|sc| too_long(sc)).collect();
+    if long.is_empty() {
+        return None;
+    }
+    let all: Vec<String> = long.iter().map(|sc| format!("`{}` ({} s)", sc.name, sc.duration)).collect();
+    let last = if long.len() == 1 { "lasts" } else { "last" };
+    let text =
+        format!("{} {last} longer than {LONGEST_S} s: not played for the page, which plays it live when it is chosen", all.join(", "));
+    Some(Diag::note("S050", text).help("`nihilo sim` and `nihilo fab` play all scenarios to their end and judge them"))
+}
+
+/// What is known about the small form of this very program. What nobody has compared yet is compared first, but for what is [`too_long`].
 pub fn tried(s: &Sound, image: &Image, ctx: &mut Context) -> Result<Tried, Diags> {
     let all = &s.design.scenarios;
     if all.is_empty() {
         return Ok(Tried::default());
     }
+    let compared = |f: &Form, sc: &Scenario| f.same.contains(&sc.name) || f.differs.contains(&sc.name);
+    let short: Vec<String> = all.iter().filter(|sc| !too_long(sc)).map(|sc| sc.name.clone()).collect();
     let known = || {
-        let whole = |f: &Form| f.image == image.hash && all.iter().all(|sc| f.same.contains(&sc.name) || f.differs.contains(&sc.name));
+        let whole = |f: &Form| f.image == image.hash && all.iter().all(|sc| too_long(sc) || compared(f, sc));
         Form::read(s).filter(whole)
     };
     let form = match known() {
         Some(form) => Some(form),
+        None if short.is_empty() => None,
         None => {
             ctx.watch().say("holding the small form against the device in full, once for this program");
-            Small::default().run(ctx)?;
+            Small { scenarios: short, play: false }.run(ctx)?;
             known()
         }
     };
-    Ok(form.map(|f| Tried { range: f.range, differs: f.differs }).unwrap_or_default())
+    let open = all.iter().filter(|sc| !form.as_ref().is_some_and(|f| compared(f, sc))).map(|sc| sc.name.clone()).collect();
+    let (range, differs) = form.map(|f| (f.range, f.differs)).unwrap_or_default();
+    Ok(Tried { range, differs, open })
 }
 
 impl Small {

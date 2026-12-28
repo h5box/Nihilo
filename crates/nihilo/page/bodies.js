@@ -136,6 +136,8 @@ function faced(points, index) {
 }
 
 const BYTES = 24;
+/** How much of the light the colour of a piece gives back, from 0 to 1; metal lets nothing through. */
+const pale = (stuff) => (stuff && stuff.metal < 0.5 ? stuff.rgb.reduce((sum, v, k) => sum + [0.21, 0.72, 0.07][k] * linear(v / 255), 0) : 0);
 
 /** All triangles in place, those that slide together next to each other. */
 function build(model) {
@@ -152,7 +154,7 @@ function build(model) {
     const { points, index, normals, runs } = meshes(item.mesh);
     const group = groups[GROUP[item.kind]];
     if (group.count === 0) group.first = v;
-    const body = { ...box(v), part: item.part, kind: item.kind, group: GROUP[item.kind], out: item.out };
+    const body = { ...box(v), part: item.part, kind: item.kind, group: GROUP[item.kind], out: item.out, pale: pale(model.stuffs[runs[0]?.[1]]) };
     bodies.push(body);
     const { at: o, x, y, up } = item, [ox, oy, oz] = o, [xx, xy] = x, [yx, yy] = y, { low, high } = body;
     const id = item.part === undefined ? (item.kind === "board" ? 1 : 2) : item.part + 3, kind = item.kind === "board" ? 1 : PRINTED.has(item.kind) ? 2 : 0;

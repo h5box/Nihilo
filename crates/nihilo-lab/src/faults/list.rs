@@ -154,7 +154,7 @@ impl Maker<'_> {
     fn elements(&mut self, part: PartId) {
         let (d, p) = (self.d, &self.d.parts[part]);
         let def = d.def(part);
-        for e in &p.elements {
+        for e in p.elements.iter().filter(|e| !e.is_left_out()) {
             let stated: Vec<&WayToFail> = def.fails.iter().filter(|f| f.of == e.name).collect();
             let modes: Vec<(FailureMode, Option<f64>, &str)> = if !stated.is_empty() {
                 stated.iter().map(|f| (f.mode, f.share, f.source.as_str())).collect()
