@@ -543,6 +543,11 @@ class Tables(unittest.TestCase):
             text = written(home)["package.nhl"]
             self.assertIn("body 19mm x 15.5mm x 15.5mm at 0.9mm 0mm 0mm", text)
             self.assertNotIn("taken for the middle", text)
+        # Counted along the drawing instead of along lands.csv: the case would stand beside its own pins.
+        for name, x, y in (("CLICK10", 0, 9), ("PAIR2", 5.08, 4.78)):
+            with self.subTest(name), Changed("relay/" + name, "values.csv", "all,latching", "all,case_x,-,%smm,-,-,2\nall,case_y,-,%smm,-,-,2\nall,latching" % (x, y)) as home:
+                with self.assertRaisesRegex(Missing, "beside its pads"):
+                    written(home)
         with Changed("relay/PAIR2", "values.csv", "latching,-,no", "latching,-,yes") as home:
             with self.assertRaisesRegex(Missing, "stays"):
                 written(home)
@@ -856,6 +861,43 @@ class Tables(unittest.TestCase):
             with self.subTest(told), Changed("efuse/GUARD18", "values.csv", old, new) as home:
                 with self.assertRaisesRegex(Missing, told):
                     written(home)
+
+    def test_another_rate_or_mode_needs_numbers_of_its_own(self):
+        """THVD1450 stood in the catalog of THVD1410 with the 250 ns of that one; its own are 10 ns."""
+        for name, how in (("rs485/PAIR5", "data_rate=500kbit/s"), ("can/BUS5V", "data_rate=1Mbit/s"), ("can/BUS33", "modes=sleep")):
+            number = name.split("/")[1]
+            line = "all,number,%s,SO-8,-40C..125C,reel 2500,%%s,1" % number
+            with self.subTest(how, name=name), Changed(name, "source.csv", line % "-", line % how) as home:
+                with self.assertRaisesRegex(Missing, "of its own"):
+                    written(home)
+        line = "all,number,PAIR5,SO-8,-40C..125C,reel 2500,%s,1"
+        with Changed("rs485/PAIR5", "source.csv", line % "-", line % "data_rate=500kbit/s") as home:
+            with open(os.path.join(home, "values.csv"), "a", encoding="utf-8") as file:
+                file.write("PAIR5,driver_delay,-,200ns,450ns,-,2\n")
+            self.assertIn("RS-485 up to 0.5 Mbit/s", written(home)["package.nhl"])
+
+    def test_an_electronic_fuse_that_holds_its_output(self):
+        text = written(os.path.join(EXAMPLES, "efuse/CLAMP5"))["package.nhl"]
+        self.assertIn("its output 5.45 V at the most", text)
+        self.assertIn("param over voltage 0V", text)
+        # A supply far beyond what its output is held at opens it: TPS25200, 5.4 V and 7.6 V.
+        with Changed("efuse/CLAMP5", "values.csv", "all,clamp_voltage", "all,overvoltage_rise,-,7.6V,-,-,5\nall,clamp_voltage") as home:
+            self.assertIn("param over voltage 7.6V", written(home)["package.nhl"])
+        # The voltage at which it begins to hold is no such one: TPS259531, 5.45 V and 5.7 V.
+        with Changed("efuse/CLAMP5", "values.csv", "all,clamp_voltage", "all,overvoltage_rise,-,5.7V,-,-,7\nall,clamp_voltage") as home:
+            self.assertIn("param over voltage 0V", written(home)["package.nhl"])
+        # 42000 pF V/ms, and nothing on how much flows out of the pin.
+        with Changed("efuse/CLAMP5", "values.csv", "all,slope_current,-,2uA,-,-,7\nall,slope_gain,-,20x,-,-,7", "all,slope_constant,-,42uA,-,-,20") as home:
+            text = written(home)["package.nhl"]
+            self.assertIn("param slope_gain number 21\n", text)
+            self.assertIn("2 uA of it flow out of the pin is an estimate", text)
+        # It waits for nothing but to be cool; without the number nobody knows whether it waits.
+        with Changed("efuse/CLAMP5", "values.csv", "retry_time,-,90ms", "retry_time,-,0ms") as home:
+            files = written(home)
+            self.assertIn("closes again as soon as it has cooled", files["package.nhl"])
+            self.assertIn("expect pulses F11 2..", files["test/main.nhl"])
+        with Changed("efuse/CLAMP5", "values.csv", "retry_time,-,90ms", "retry_time,-,-") as home, self.assertRaisesRegex(Missing, "retry_time"):
+            written(home)
 
     def test_an_isolated_converter_keeps_its_two_grounds_apart(self):
         text = written(os.path.join(EXAMPLES, "isolated-converter/WIDE24"))["package.nhl"]

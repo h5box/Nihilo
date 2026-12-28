@@ -22,17 +22,18 @@ use connector/usb-c
 use led/indicator
 use switch/ts1187a
 use world/usb-host, world/adapter
-use my/holes, my/leads, my/pack-ntc, my/drive, my/eye
+use my/holes, my/switch, my/leads, my/pack-ntc, my/drive, my/eye
 
 device BlowerGrip {
     brief "Handle of a hand blower: charger, protection and switch of its three cells, a button and five lights"
 
-    net GND ground
+    net GND ground amps 12A                   // between the minus of the motor board and the shunt
     net BM amps 12A volts 1V                  // minus of the cells, up to 0.5 V below GND during a short circuit
     net BP 12.5V amps 12A                     // plus of the cells: 9.0 V empty, and 12.5 V is where the charger ends
     net MID 12.5V amps 12A                    // between the two transistors of the switch
     net OUT 12.5V amps 12A                    // to the motor board
-    net SAFE 12.5V                            // plus of the cells, but never minus: what charges them, and all that lives while the blower is off
+    net SAFE 12.4V                            // plus of the cells, but never minus: what charges them, and all that lives while the blower is off. It lies behind
+                                              // `qsafe`, a little below BP: with one number for both `nihilo fab` sent the 12 A of the motor through that small one
     net CALM 12.5V                            // the same behind 22 ohm, without the peak when the wires of the pack are soldered
     net V33 3.3V
 
@@ -65,8 +66,9 @@ device BlowerGrip {
 
     // In the plus wire, so both boards keep one ground and CMD and TELL one level. Back to back: the first one stops the cells, the second one a pack
     // with its wires exchanged.
-    qa: Bsc014n04ls
-    qb: Bsc014n04ls
+    // Their package brings a strip of copper beside the sources, so that no track finds a way between the two (my/switch).
+    qa: Bsc014n04lsFacing
+    qb: Bsc014n04lsFacing
     qa.D -- BP
     qa.S -- MID
     qb.S -- MID
@@ -316,7 +318,9 @@ device BlowerGrip {
         leads.TAP1 -- pack.TAP1
         leads.MINUS -- power.BATM
         leads.MOTP -- power.MOTP
-        leads.MOTM -- power.MOTM
+        drop: SolderDrop
+        drop.A -- power.BATM
+        drop.B -- power.MOTM
         drive: Drive
         drive.BAT -- power.MOTP
         drive.GND -- power.MOTM
@@ -345,11 +349,13 @@ device BlowerGrip {
         corner 3mm
         thickness 1mm
         layers 2
-        copper 70um       // for the 12 A: with 35 um a neck between the two transistors gets 37 K warmer than the board
+        copper 70um       // for the 12 A: their way is 3 to 4 mm wide at its narrowest
         color black
         finish enig
         test-points none
-        rules { part-gap 0.25mm; track 0.16mm; clearance 0.16mm; via 0.5mm drill 0.3mm }
+        // 14 signals pass the transistors and the four thick holes, from the lights, the button and the thin wires to the controller. Both rules make them room:
+        // 0.3 mm of 70 um carry 1.6 A with 10 K more by IPC-2221, and what carries more says `amps`; and the factory asks for 0.2 mm of bare edge.
+        rules { part-gap 0.25mm; track 0.16mm; power-track 0.3mm; clearance 0.16mm; via 0.5mm drill 0.3mm; edge 0.3mm }
 
         // Where the shell wants them. Around the switch nothing else stands within 4 mm, around the lights within 2.
         place usb edge bottom at 10mm
@@ -367,24 +373,24 @@ device BlowerGrip {
         place rhold at 16.8mm 96.25mm rot 180deg
 
         // The way of 12 A stays outside and is a few millimetres long: through both transistors from the left to the right, and back through the shunt.
-        place qa at 5.4mm 66.4mm rot 180deg
-        place qb at 14.6mm 66.4mm
-        place shunt at 10mm 76.35mm
-        place tvs at 16.8mm 59.6mm rot 270deg
+        place qa at 5.4mm 66.9mm rot 180deg
+        place qb at 14.6mm 66.15mm
+        place shunt at 10mm 76.15mm
+        place tvs at 16.8mm 59.5mm rot 270deg
 
         // The driver of the two.
-        place qsafe at 2.9mm 61.9mm rot 90deg
-        place cvs at 5.2mm 61.7mm rot 90deg
-        place cpump at 6.4mm 61.7mm rot 270deg
-        place gate at 8.85mm 61.7mm rot 270deg
-        place rgate at 12.5mm 61.7mm rot 90deg
-        place cgate at 11.4mm 61.7mm rot 270deg
+        place qsafe at 2.8mm 61.75mm rot 90deg
+        place cvs at 4.95mm 61.7mm rot 90deg
+        place cpump at 6.05mm 61.7mm rot 270deg
+        place gate at 8.22mm 61.65mm rot 270deg
+        place rgate at 12.8mm 62.3mm rot 90deg
+        place cgate at 11.3mm 61.9mm rot 270deg
         place rlet at 8.15mm 42.35mm rot 270deg
         place rdsg at 9.25mm 42.35mm rot 90deg
         place dlet at 16.4mm 49.3mm rot 180deg
         place rlow at 1.6mm 58.2mm rot 90deg
-        place rtry at 13.6mm 61.7mm rot 90deg
-        place dtry at 16.44mm 76.4mm rot 180deg
+        place rtry at 13.9mm 62.3mm rot 270deg
+        place dtry at 13.65mm 58.3mm rot 90deg
 
         // The controller and its supply.
         place mcu at 10mm 52.3mm rot 180deg
@@ -393,15 +399,15 @@ device BlowerGrip {
         place ldo at 10mm 31mm rot 90deg
         place cl1 at 14.4mm 31.9mm rot 180deg
         place cl2 at 14.4mm 30.1mm
-        place rboot at 6mm 58.2mm rot 90deg
-        place rl1 at 4.9mm 58.2mm rot 90deg
-        place rl2 at 7.1mm 58.2mm rot 90deg
-        place rl3 at 9.3mm 58.2mm rot 90deg
-        place rl4 at 13.7mm 58.2mm rot 90deg
+        place rboot at 5.04mm 57.9mm rot 90deg
+        place rl1 at 3.94mm 57.9mm rot 90deg
+        place rl2 at 6.14mm 57.9mm rot 90deg
+        place rl3 at 7.24mm 57.9mm rot 90deg
+        place rl4 at 11.64mm 57.9mm rot 90deg
         place rl5 at 16.2mm 53.7mm
-        place rcmd at 11.5mm 58.2mm rot 90deg
-        place rtell at 12.6mm 58.2mm rot 270deg
-        place rquiet at 10.4mm 58.2mm rot 270deg
+        place rcmd at 9.44mm 57.9mm rot 90deg
+        place rtell at 10.54mm 57.9mm rot 270deg
+        place rquiet at 8.34mm 57.9mm rot 270deg
         place ccc at 15.1mm 14.5mm
 
         // The monitor.
@@ -478,10 +484,10 @@ device BlowerGrip {
         text "GND" at 4.6mm 55.6mm
         text "3V3" at 4.6mm 53.1mm
         text "DIO" at 4.6mm 50.6mm
-        text "BAT+" at 2.8mm 69.75mm
-        text "BAT-" at 7.4mm 69.75mm
-        text "MOT-" at 12.6mm 69.75mm
-        text "MOT+" at 17.2mm 69.75mm
+        text "BAT+" at 2.8mm 69.95mm
+        text "BAT-" at 7.4mm 69.95mm
+        text "MOT-" at 12.6mm 69.95mm
+        text "MOT+" at 17.2mm 69.95mm
         text "T1" at 2.2mm 92.52mm rot 90deg
         text "T2" at 4.1mm 92.44mm rot 90deg
         text "NTC" at 6mm 91.94mm rot 90deg
@@ -1050,7 +1056,7 @@ scenario joint-gets-bad for 5s {
 // it is found.
 scenario shunt-bridged for 5.2s {
     before ready
-    set leads.drop 1
+    set drop.there 1
     at 1.2s press sw for 4s
     expect drive "told 0" from 2.5s to 4s
     expect eye "alarm" from 2.5s to 5.2s
@@ -1060,7 +1066,7 @@ scenario shunt-bridged for 5.2s {
 scenario switch-stays-closed for 10s {
     before ready
     at 1.2s press sw for 120ms
-    at 2s set leads.drop 2
+    at 2s set leads.bridge 1
     at 4.6s press sw for 120ms
     expect drive "stands" from 4.6s to 6s
     expect drive never "dark"

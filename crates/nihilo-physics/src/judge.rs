@@ -593,6 +593,22 @@ pub fn demands(d: &Design, runs: &[SimReport]) -> Vec<Demand> {
     out
 }
 
+/// What each pin of a net puts in or takes in the flow that asks for most copper, as if it lasted: a current of a second counts as the
+/// smaller one that asks for as much. Nothing where no more flows than any track carries.
+pub fn lasting_loads(d: &Design, runs: &[SimReport], net: NetId) -> Vec<(PinRef, f64)> {
+    let r = &d.board.rules;
+    let width = |f: &crate::load::Flow| {
+        let amps = f.pins.values().filter(|a| **a > 0.0).sum::<f64>();
+        let kelvin = if f.over == Over::Scenario { WARM_K } else { HOT_K };
+        (amps, track(d, 0.0, d.board.copper_um).width_for(amps, kelvin, d.limits.ambient_c.max))
+    };
+    let flows = currents(d, runs).remove(&net).unwrap_or_default();
+    let most = flows.iter().map(|f| (width(f), f)).max_by(|a, b| a.0.1.total_cmp(&b.0.1));
+    let Some(((amps, width), flow)) = most.filter(|x| x.0.1 > r.power_track_mm.max(r.track_mm)) else { return Vec::new() };
+    let share = lasting_amps(d, width) / amps;
+    flow.pins.iter().map(|(pin, a)| (*pin, a * share)).collect()
+}
+
 /// Amperes that a track so wide on the component side carries for good without a finding: what a
 /// width of [`demands`] stands for, also where it comes from a current that lasts a second.
 pub fn lasting_amps(d: &Design, width_mm: f64) -> f64 {

@@ -415,6 +415,8 @@ device ArmDriver {
     safety {
         volts VSERVO -1V..24V
         when set estop.closed 0 { volts VSERVO ..4V within 200ms }
+        // Two things are wrong there already before a part breaks: README.md, "One part broken", says what is noticed of the first one.
+        accidents one-contact-welded, other-contact-welded, reversed
     }
 
     enclosure { material "PETG"; stands-out mcu } // its antenna

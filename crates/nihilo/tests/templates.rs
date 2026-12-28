@@ -40,3 +40,9 @@ fn sentinel() {
 fn lever() {
     gets_to_the_factory("lever");
 }
+
+/// A machine with a motor and printed parts.
+#[test]
+fn gripper() {
+    gets_to_the_factory("gripper");
+}

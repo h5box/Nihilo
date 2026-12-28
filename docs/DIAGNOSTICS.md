@@ -2199,6 +2199,13 @@ there. Leave more room around the part, or ask for fewer: `docs/FAB.md` has how 
 A part through which the current of a net with `amps` flows on into ground gets as many ground vias as that current needs without being asked, as
 far as there is room.
 
+### F035 - Ground says nothing of its current
+
+A net with `amps` hands its current on to ground through a part, such as a shunt or a transistor, and the source says no current of ground. As
+long as no scenario has run, nobody knows then that ground carries much, and a draft of the board may leave it a neck between the areas of the
+others. Write `net GND ground amps 12A`, or let `nihilo fab` or `nihilo sim --fine` play the scenarios: they measure what flows into ground at
+every part, and the board is laid out and judged by that.
+
 ### F040 - The package is not what was verified
 
 `nihilo deploy` found no package, a file that differs from the manifest, a source that was

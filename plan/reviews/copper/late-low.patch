@@ -1,0 +1,91 @@
+--- a/crates/nihilo-native/rt/circuit.c
++++ b/crates/nihilo-native/rt/circuit.c
+@@ -50,6 +50,8 @@
+ #define LOAD_VOLTS 1.0
+ /* A net that turns twice within this share of the way between the levels of an input goes on. */
+ #define SMALL_SWING 0.25
++/* A net whose voltage goes on to change as quickly as before, but for this share, was not touched. */
++#define SAME_PACE 0.5
+ /* Share of that way by which an input that has just switched may fall back, and is in no doubt. */
+ #define HAIR 0.01
+ /* The least way between the two levels of an input, V. Many datasheets give an enable one voltage for both. What its
+@@ -524,6 +526,7 @@
+     double turned, level_before, turned_before; /* V where it last turned; what held until then */
+     int8_t swing;                 /* it goes up or down as a whole, whatever small steps it takes; 0 at first */
+     double from, far;             /* V where that began, and how far it has come */
++    double pace, went;            /* V/s at the end of the last step, and when something in its cluster was changed last */
+     double level_from, level_far; /* the same, NAN where it says nothing */
+     double lowest_high, highest_low;
+     int8_t edge; /* between 30 and 70 %: 1 from below, -1 from above */
+@@ -2561,6 +2564,9 @@
+     const nh_net_def *d = &nh_design.net[net];
+     net_state *n = &net_of(c)[net];
+     n->integral += area;
++    /* Of the parabola with these ends and this mean. */
++    if (to > from)
++        n->pace = (4 * v1 + 2 * v0 - 6 * area / seconds(from, to)) / seconds(from, to);
+     hold(n, d->hold, seconds(from, to), v0, v1);
+     if (d->cell >= 0)
+         follow_edge(c, k, p, net, v0, v1);
+@@ -2600,8 +2606,9 @@
+  * hardly shows at first. If nothing was changed and it turns back soon, as a gate does while
+  * the drain moves, it never came to a new level. Neither did it if it turns or something is changed again among the
+  * voltages that no input can tell apart: the light of a slot that passes moves a net in many small steps, and all of
+- * them are one edge. */
+-static void leave_level(nh_circuit *c, int p, double v, int way, bool jumped) {
++ * them are one edge. And neither did it if what was changed at once lies elsewhere in the cluster, and the net goes on at
++ * `pace`, V/s, as before: a converter that begins a pulse while the clock of a bus rises. */
++static void leave_level(nh_circuit *c, int p, double v, int way, double pace, bool jumped) {
+     int net = nh_design.net_of[p], cell = net < 0 ? -1 : nh_design.net[net].cell;
+     if (cell < 0)
+         return;
+@@ -2609,6 +2616,7 @@
+     const watch_state *w = &watch_of(c)[cell];
+     double level = is_steady(c, cell) ? v : NAN;
+     follow_swing(n, w, v, level);
++    jumped &= n->went == 0 || fabs(pace - n->went) > SAME_PACE * fabs(n->went);
+     if (jumped && (w->high ? v >= w->up : v <= w->down))
+         n->way = 0;
+     bool turns = way != 0 && way != n->way;
+@@ -4598,8 +4606,10 @@
+     find_parts(c, k);
+     m->turn = find_turn(c, k);
+     for (int p = d->at; p < d->at + d->nodes; p++) {
+-        double v = x_of(c)[p], move = heading_of(c, k, p) - v;
+-        leave_level(c, p, v, move > NH_STILL ? 1 : move < -NH_STILL ? -1 : 0, s->jumped);
++        double v = x_of(c)[p], move = heading_of(c, k, p) - v, pace = 0;
++        for (int j = 0; j < m->states; j++)
++            pace -= m->part[p - d->at][j] * m->rate[j];
++        leave_level(c, p, v, move > NH_STILL ? 1 : move < -NH_STILL ? -1 : 0, pace, s->jumped);
+     }
+     s->jumped = false;
+     find_terms(c, k);
+@@ -5794,7 +5804,7 @@
+     for (int p = d->at; p < d->at + d->nodes; p++) {
+         double move = y[p] - x[p];
+         s->still &= fabs(move) < d->still;
+-        leave_level(c, p, x[p], move > NH_STILL ? 1 : move < -NH_STILL ? -1 : 0, s->jumped);
++        leave_level(c, p, x[p], move > NH_STILL ? 1 : move < -NH_STILL ? -1 : 0, move / seconds(s->at, s->end), s->jumped);
+     }
+     s->jumped = false;
+     for (int p = d->at + d->nodes; p < d->at + unknown; p++)
+@@ -6150,6 +6160,10 @@
+ 
+ /* Something in the cluster changes at once. */
+ static void jump(nh_circuit *c, int k) {
++    const nh_cluster_def *d = &nh_design.cluster[k];
++    for (int p = d->at; p < d->at + d->nodes; p++)
++        if (nh_design.net_of[p] >= 0)
++            net_of(c)[nh_design.net_of[p]].went = net_of(c)[nh_design.net_of[p]].pace;
+     start_anew(&cluster_of(c)[k]);
+     cluster_of(c)[k].jumped = true;
+     if (is_supply(k))
+@@ -7165,7 +7179,7 @@
+     if (s->off != f->start)
+         restart(c, k, s->off);
+     s->arrives = later_by(s->at, f->takes);
+-    leave_level(c, d->at, v, s->off > 0 ? -1 : s->off < 0, s->jumped);
++    leave_level(c, d->at, v, s->off > 0 ? -1 : s->off < 0, -s->off * s->per_tau, s->jumped);
+     s->jumped = false;
+     s->piece = NH_NEVER;
+     for (int p = d->at + 1; p < d->at + 1 + d->rails; p++)

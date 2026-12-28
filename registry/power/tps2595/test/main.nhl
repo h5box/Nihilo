@@ -1,0 +1,145 @@
+// It rises with the slope that its capacitor asks for, holds its largest limit into a short, opens when it is hot, and does
+// afterwards what its table says.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/tps2595
+
+device Test {
+    net GND ground
+    net V11 4.91V
+    net O11
+    net E11
+    net L11
+    u11: Tps259531dsgr
+    u11.IN -- V11
+    u11.OUT -- O11
+    u11.EN_UVLO -- E11
+    u11.ILM -- L11
+    O11 -- c11: Cap(1uF, volts: 50V) -- GND
+    u11.GND -- GND
+    u11.EP -- GND
+    net S11
+    u11.DVDT -- S11 -- d11: Cap(10nF) -- GND
+    net F11
+    V11 -- f11: Res(10k) -- F11 -- u11.NFLT
+    net V21 10.3V
+    net O21
+    net E21
+    net L21
+    u21: Tps259541dsgr
+    u21.IN -- V21
+    u21.OUT -- O21
+    u21.EN_UVLO -- E21
+    u21.ILM -- L21
+    O21 -- c21: Cap(1uF, volts: 50V) -- GND
+    u21.GND -- GND
+    u21.EP -- GND
+    net S21
+    u21.DVDT -- S21 -- d21: Cap(10nF) -- GND
+    net F21
+    V21 -- f21: Res(10k) -- F21 -- u21.NFLT
+    F21 -- g21: Res(4.7k) -- GND
+    net V31 10.3V
+    net O31
+    net E31
+    net L31
+    u31: Tps259571dsgr
+    u31.IN -- V31
+    u31.OUT -- O31
+    u31.EN_UVLO -- E31
+    u31.ILM -- L31
+    O31 -- c31: Cap(1uF, volts: 50V) -- GND
+    u31.GND -- GND
+    u31.EP -- GND
+    net S31
+    u31.DVDT -- S31 -- d31: Cap(10nF) -- GND
+    net F31
+    V31 -- f31: Res(10k) -- F31 -- u31.NFLT
+    F31 -- g31: Res(4.7k) -- GND
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        e11: BenchSupply
+        e11.P -- E11
+        e11.N -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+        l11: BenchOhms(487ohm)
+        l11.A -- L11
+        l11.B -- GND
+        s21: BenchSupply
+        s21.P -- V21
+        s21.N -- GND
+        e21: BenchSupply
+        e21.P -- E21
+        e21.N -- GND
+        a21: BenchLoad
+        a21.P -- O21
+        a21.N -- GND
+        l21: BenchOhms(487ohm)
+        l21.A -- L21
+        l21.B -- GND
+        s31: BenchSupply
+        s31.P -- V31
+        s31.N -- GND
+        e31: BenchSupply
+        e31.P -- E31
+        e31.N -- GND
+        a31: BenchLoad
+        a31.P -- O31
+        a31.N -- GND
+        l31: BenchOhms(487ohm)
+        l31.A -- L31
+        l31.B -- GND
+    }
+    board { test-points none }
+}
+
+scenario guards for 442ms {
+    set s11.volts 4.91V
+    set e11.volts 0V
+    at 2ms set e11.volts 1.52V
+    expect volts O11 -10mV..246mV from 1ms to 2ms
+    expect volts O11 2.062V..2.848V from 2.6904ms to 2.7104ms
+    expect volts O11 4.8855V.. from 6.2988ms to 8.2988ms
+    at 8.2988ms set a11.shorted 1
+    expect current s11 4.045A..4.297A from 9.7935ms to 14.2775ms
+    expect current s11 ..2.35mA from 19.0142ms to 24.0142ms
+    expect volts F11 4.665V.. from 7.7988ms to 13.5302ms
+    expect volts F11 ..0.2V from 19.0142ms to 24.0142ms
+    at 24.0142ms set a11.shorted 0
+    expect volts O11 ..246mV from 24.0142ms to 98.4142ms
+    expect volts O11 4.8855V.. from 436.913ms to 441.913ms
+    set s21.volts 10.3V
+    set e21.volts 0V
+    at 2ms set e21.volts 1.52V
+    expect volts O21 -10mV..515mV from 1ms to 2ms
+    expect volts O21 4.326V..5.974V from 3.3385ms to 3.3585ms
+    expect volts O21 10.248V.. from 7.7246ms to 9.7246ms
+    at 9.7246ms set a21.shorted 1
+    expect current s21 4.045A..4.297A from 9.9851ms to 10.7665ms
+    expect current s21 ..2.35mA from 12.4176ms to 17.4176ms
+    expect volts F21 3.129V.. from 9.2246ms to 10.6362ms
+    expect volts F21 ..0.2V from 12.4176ms to 17.4176ms
+    at 17.4176ms set a21.shorted 0
+    expect volts O21 ..515mV from 17.4176ms to 91.8176ms
+    expect volts O21 10.248V.. from 431.7422ms to 436.7422ms
+    set s31.volts 10.3V
+    set e31.volts 0V
+    at 2ms set e31.volts 1.52V
+    expect volts O31 -10mV..515mV from 1ms to 2ms
+    expect volts O31 4.326V..5.974V from 3.3385ms to 3.3585ms
+    expect volts O31 10.248V.. from 7.7246ms to 9.7246ms
+    at 9.7246ms set a31.shorted 1
+    expect current s31 4.045A..4.297A from 9.9851ms to 10.7665ms
+    expect current s31 ..2.35mA from 12.4176ms to 17.4176ms
+    expect volts F31 3.129V.. from 9.2246ms to 10.6362ms
+    expect volts F31 ..0.2V from 12.4176ms to 17.4176ms
+    at 17.4176ms set a31.shorted 0
+    expect volts O31 ..515mV from 17.4176ms to 91.8176ms
+    expect volts O31 10.248V.. from 431.7422ms to 436.7422ms
+}

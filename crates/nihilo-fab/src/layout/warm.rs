@@ -40,12 +40,16 @@ pub struct Warm {
 /// What P003 finds, warnings too, if all of the current of a net goes from one of its contacts to
 /// another, one finding for each such way, the warmest place first. Nobody says between which it
 /// flows, so all count but capacitors, through which none flows for good. No more goes through a
-/// contact than [`takes`] says.
+/// contact than [`takes`] says. For ground the runs tell between which it flows, and then that is the only way.
 pub fn warm_ways(d: &Design, most: &[Most], l: &Layout) -> Vec<Warm> {
-    let heavy = d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground);
+    let heavy = d.nets.iter().enumerate();
+    // Of ground the runs say how much goes where.
+    let measured: Vec<&Most> = most.iter().filter(|m| m.net == d.ground).collect();
     let mut out: Vec<Warm> = Vec::new();
     let mut warmer: Option<Warmer> = None;
-    for (net, amps) in heavy.filter_map(|(n, net)| Some((n, net.class.amps?))) {
+    let through = measured.iter().map(|m| m.amps.max(0.0)).sum::<f64>();
+    let amps_of = |n: NetId, net: &Net| if n == d.ground && through > 0.0 { Some(through) } else { net.class.amps };
+    for (net, amps) in heavy.filter_map(|(n, net)| Some((n, amps_of(n, net)?))) {
         let mut stops: Vec<Stop> = Vec::new();
         for r in &d.nets[net].pins {
             let part = &d.parts[r.part];
@@ -68,17 +72,21 @@ pub fn warm_ways(d: &Design, most: &[Most], l: &Layout) -> Vec<Warm> {
         // Each way with its heat, where the formula for a track by itself is alarmed.
         let mut ways: Vec<(RailDrop, Option<Vec<CopperHeat>>)> = Vec::new();
         let from = if stops.len() > FEW { 1 } else { stops.len() };
-        for (i, a) in stops.iter().enumerate().take(from) {
-            for b in &stops[i + 1..] {
-                let amps = amps.min(a.amps).min(b.amps);
-                if amps == 0.0 {
-                    continue;
-                }
-                let loads = [a.share(-amps), b.share(amps)].concat();
-                for r in rail_drop_at(&alone, l, &loads, RAIL_CELL_MM).into_iter().filter(|r| r.net == net) {
-                    let alarmed = warmest(&alone, &r) > ALARMING_K;
-                    ways.push((r, alarmed.then(|| copper_heat_at(&alone, l, net, &loads))));
-                }
+        let mut flows: Vec<Vec<(PinRef, f64)>> = Vec::new();
+        if net == d.ground && through > 0.0 {
+            let pins = |part: PartId| d.nets[net].pins.iter().filter(|p| p.part == part).copied().collect::<Vec<_>>();
+            let each = measured.iter().map(|m| Stop { copper: 0.0, pins: pins(m.part), amps: 0.0 }.share(m.amps));
+            flows.push(each.flatten().collect());
+        } else {
+            for (i, a) in stops.iter().enumerate().take(from) {
+                let amps = |b: &Stop| amps.min(a.amps).min(b.amps);
+                flows.extend(stops[i + 1..].iter().filter(|b| amps(b) != 0.0).map(|b| [a.share(-amps(b)), b.share(amps(b))].concat()));
+            }
+        }
+        for loads in flows {
+            for r in rail_drop_at(&alone, l, &loads, RAIL_CELL_MM).into_iter().filter(|r| r.net == net) {
+                let alarmed = warmest(&alone, &r) > ALARMING_K;
+                ways.push((r, alarmed.then(|| copper_heat_at(&alone, l, net, &loads))));
             }
         }
         // All ways at once are at least as warm as each of them: mostly that is not much, and

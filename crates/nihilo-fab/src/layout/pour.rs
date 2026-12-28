@@ -51,7 +51,7 @@ pub fn fill(d: &Design, scene: &Scene, l: &Layout) -> Vec<Fill> {
                 .fold(Vec::new(), |all, f| union(&all, &grow(&f.polygons, gap(f.net, net) + ERROR_MM)))
         };
         if let Some(net) = scene.poured.filter(|_| scene.is_poured(layer.index())) {
-            for room in &scene.rooms {
+            for room in scene.rooms.iter().filter(|room| room.net != net) {
                 let mut own: Vec<Polygon> = room.on(layer.index()).map(|s| s.polygon(ERROR_MM).into()).collect();
                 if !own.is_empty() {
                     // Between the room and tracks of the net beside it no hair of a gap is left.

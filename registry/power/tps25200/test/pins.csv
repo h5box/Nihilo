@@ -1,0 +1,8 @@
+part,pad,name,kind
+Tps25200,1,OUT,power-out
+Tps25200,2,ILIM,analog
+Tps25200,3,NFAULT,open-drain
+Tps25200,4,EN,input
+Tps25200,5,GND,ground
+Tps25200,6,IN,power-in
+Tps25200,EP,EP,ground
