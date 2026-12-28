@@ -1,6 +1,6 @@
-pp-e-pr1: part 3d3c3e4c55c4cf8c2149ce6b7ef475c2abc67f23 program 1
-test own_packages_change_without_a_word ... ok
-test screws_that_go_nowhere ... ok
-test headers_are_explained_by_name ... ok
-test solids_are_written ... ok
-test solids_are_put_together ... ok
+pp-e-lab: part 4213f9b0e48f2b884bfff9a01b661841525e4059 attacks and production test
+test one_switch_and_one_sensor ... ok
+test a_thermal_fuse has been running for over 60 seconds
+test halves_from_two_machines_are_a_whole has been running for over 60 seconds
+test two_switches has been running for over 60 seconds
+test two_that_nobody_hears_of has been running for over 60 seconds
