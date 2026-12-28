@@ -1,6 +1,6 @@
 m-drive: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blower/drive fab
-building the device
-watching the undisturbed device in scenario `comes-up`, 0.46 s long
-the undisturbed device: 1 of 5 runs
-the undisturbed device: 2 of 5 runs
-the undisturbed device: 3 of 5 runs
+what takes power: 14 of 20 runs after 8 min, waiting for `blocked-inlet` (3 min so far), `cooler-winding` (2 min so far), `hot-motor` (2 min so far) and 1 more
+what takes power: 14 of 20 runs after 8 min, waiting for `blocked-inlet` (3 min so far), `cooler-winding` (3 min so far), `hot-motor` (3 min so far) and 1 more
+what takes power: 15 of 20 runs
+what takes power: 16 of 20 runs
+what takes power: 16 of 20 runs after 10 min, waiting for `blocked-inlet` (4 min so far), `cut-off` (3 min so far), `upper-breaks` (53 s so far) and 1 more
