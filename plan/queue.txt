@@ -1,3 +1,5 @@
 2 arm-meter1 test f134ce6969bb4591b6085f20aba1ffe0c0cab7d1 -p nihilo-lab
 2 arm-m1 stop arm-meter1
 2 arm-meter2 test 7398aa7f2d375a139a32d3cbd5d269ee2a577b60 -p nihilo-lab
+2 arm-m2 stop arm-meter2
+2 arm-meter3 test 3c920977355ee90ba2a49153796b204fb3a151da -p nihilo-lab
