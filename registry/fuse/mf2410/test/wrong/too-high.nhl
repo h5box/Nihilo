@@ -19,7 +19,7 @@ device Wrong {
     net GND ground
     f: Mf2410
     f.A -- V10
-    f.B -- OUT -- r: Res(4.7M) -- GND
+    f.B -- OUT -- r: Res(2M) -- GND
     harness {
         s1: BenchSupply
         s1.P -- V1
