@@ -1,0 +1,43 @@
+// A bridge of four diodes. With one of them open every second half wave is missing: half of the mean is left, and nothing in between.
+// With both upper ones gone, or the plug, nothing is.
+
+use passive
+use diode/1n4148w
+use connector/header
+use rig
+
+device Bridge {
+    brief "Direct voltage from an alternating one"
+
+    net ONE
+    net OTHER
+    net OUT
+    net GND ground
+
+    plug: Header4
+    plug.P1 -- ONE
+    plug.P2 -- OTHER
+    ONE -- up1: Diode4148 -- OUT
+    OTHER -- up2: Diode4148 -- OUT
+    GND -- down1: Diode4148 -- ONE
+    GND -- down2: Diode4148 -- OTHER
+    OUT -- load: Res(1k) -- GND
+
+    harness {
+        turns: Turns
+        turns.A -- plug.P1
+        turns.B -- plug.P2
+    }
+
+    // 12 V less two diodes of some 0.7 V are 10.6 V, and half of that 5.3 V. 0.4 of it leave a fifth of the half as room.
+    safety {
+        when set turns.asked 1 {
+            volts OUT 4.2V.. mean of 20ms within 40ms
+        }
+    }
+}
+
+scenario turns for 150ms {
+    at 55ms set turns.asked 1
+    expect volts OUT 10V..11.2V from 61ms to 69ms
+}

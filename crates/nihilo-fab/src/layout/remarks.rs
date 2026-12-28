@@ -25,6 +25,7 @@ pub fn remarks(d: &Design, l: &Layout) -> Diags {
         let note = Diag::note("F022", text).about(name.clone()).at_opt(part.origin.as_ref()).help(help);
         out.push(note.data(json!({ "rot_deg": turn, "at": [x, y] })));
     }
+    out.extend(super::vias::missing(d, l));
     warmest(d, l).into_iter().for_each(|f| out.push(f));
     out
 }

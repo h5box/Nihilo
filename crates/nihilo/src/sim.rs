@@ -6,6 +6,7 @@ use crate::hits::Hits;
 use crate::live::{self, Lived, live};
 use crate::sees;
 use crate::stages::{Played, Sound, building, built, by_name, keep_currents, left_behind, played, running, write_all};
+use crate::view::runs::played_by;
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{CableEnd, JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep, REST_SPEED};
@@ -621,7 +622,8 @@ impl Sim {
             }
         }
         let fidelity = self.fidelity();
-        let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, Some(fidelity), false, ctx)?;
+        let played =
+            together(&project.root, &c, m, &scenarios, Seen::Named { wave: &self.wave, frames: self.frames }, Some(fidelity), false, ctx)?;
         let Together { design: d, runs, more, mut tables, films, dressed, diags, .. } = match played {
             Ok(played) => played,
             Err(diags) => {
@@ -646,7 +648,9 @@ impl Sim {
         }
         if self.frames && !m.links.is_empty() {
             for (i, (r, film)) in runs.iter().zip(films).enumerate() {
-                let page = Film { shapes: dressed.shapes.clone(), ..film }.page(&format!("{} {}", m.name, r.scenario));
+                let film = Film { shapes: dressed.shapes.clone(), ..film };
+                let played = played_by(m, &d, std::slice::from_ref(r), &more[i..=i], std::slice::from_ref(&film));
+                let page = crate::film::page(m, &film, &played, &Diags::default());
                 told[i]["film"] = json!(format!("build/sim/{}/film.html", r.scenario));
                 let _ = writeln!(out.text, "build/sim/{}/film.html shows the machine in motion", r.scenario);
                 files.push((format!("{}/film.html", r.scenario), page.into_bytes()));
@@ -667,14 +671,35 @@ impl Sim {
 /// Gives the links their real shapes and adds the bare boards of the units.
 pub fn with_boards(m: &Machine, moving: &Moving, dressed: &Wardrobe, mut film: Film) -> Film {
     dressed.dress(&mut film);
-    for u in &m.units {
-        let Some((link, at)) = u.mount else { continue };
-        let board = &m.designs[u.design].board;
-        let half = [board.width_mm, board.height_mm, board.thickness_mm].map(|x| x * 0.5e-3);
-        let pose = Pose::from(at).carry(Pose::NONE.moved([0.0, 0.0, half[2]]));
-        film.links[moving.links[link]].solids.push(Solid { name: u.name.clone(), pose, shape: Shape::Box { half }, hard: false });
+    for (u, (link, at)) in m.units.iter().filter_map(|u| Some((u, u.mount.as_ref()?))) {
+        film.links[moving.links[*link]].solids.extend(simply(&m.designs[u.design], &u.name, Pose::from(*at)));
     }
     film
+}
+
+/// What is on its board, if it has one: some devices are only what hangs on a cable, such as a camera.
+pub fn has_board(d: &Design) -> bool {
+    (0..d.parts.len()).any(|p| d.def(p).on_board()) || !(0..d.parts.len()).any(|p| d.def(p).off_board)
+}
+
+/// A device on a link as simple solids: the plate of its board, or the bodies of what has none.
+pub fn simply(d: &Design, name: &str, at: Pose) -> Vec<Solid> {
+    let one = |name: &str, size: (f64, f64, f64), middle: [f64; 3]| {
+        let half = [size.0, size.1, size.2].map(|x| x * 0.5e-3);
+        Solid { name: name.into(), pose: at.carry(Pose::NONE.moved(middle.map(|x| x * 1e-3))), shape: Shape::Box { half }, hard: false }
+    };
+    if has_board(d) {
+        let b = &d.board;
+        return vec![one(name, (b.width_mm, b.height_mm, b.thickness_mm), [0.0, 0.0, 0.5 * b.thickness_mm])];
+    }
+    let bodies = (0..d.parts.len()).filter(|p| d.def(*p).off_board).map(|p| &d.def(p).body);
+    bodies
+        .filter(|b| b.size_mm.0 * b.size_mm.1 * b.size_mm.2 > 0.0)
+        .map(|b| {
+            let (x, y, z) = b.offset_mm;
+            one(name, b.size_mm, [x, y, z + 0.5 * b.size_mm.2])
+        })
+        .collect()
 }
 
 /// What a scenario cuts until some moment: `cable lead at 100ms`, `the wire of lead from hub/out.P2 to tip/plug.P2 at 100ms`.
@@ -701,7 +726,7 @@ fn cuts(m: &Machine, sc: &MachineScenario, until: f64) -> Vec<String> {
 /// What scenarios of a machine showed.
 pub struct Together {
     /// All units as one device, with the places of the source as they are seen from the machine.
-    design: Design,
+    pub design: Design,
     pub runs: Vec<SimReport>,
     /// For each run.
     pub more: Vec<Moved>,
@@ -749,6 +774,15 @@ pub fn stand(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -
     })
 }
 
+/// What is recorded beside the reports.
+#[derive(Clone, Copy)]
+pub enum Seen<'a> {
+    /// These nets, and what the displays show.
+    Named { wave: &'a [String], frames: bool },
+    /// What a page tells of a run.
+    Told,
+}
+
 /// Plays scenarios of a machine side by side, without a fidelity with that of the final word, and with `loads` tells what that
 /// does to its boards. The inner `Err` is what is wrong with its firmware.
 #[allow(clippy::too_many_arguments)]
@@ -757,8 +791,7 @@ pub fn together(
     c: &CompiledMachine,
     m: &Machine,
     scenarios: &[&MachineScenario],
-    wave: &[String],
-    frames: bool,
+    seen: Seen,
     fidelity: Option<Fidelity>,
     loads: bool,
     ctx: &mut Context,
@@ -776,8 +809,13 @@ pub fn together(
     }
     let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
     let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
-    let waves = by_name("net", &wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
-    let options = RunOptions { waves, frames_every: frames.then_some(LOOK_EVERY), ..RunOptions::default() };
+    let options = match seen {
+        Seen::Named { wave, frames } => {
+            let waves = by_name("net", &wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
+            RunOptions { waves, frames_every: frames.then_some(LOOK_EVERY), ..RunOptions::default() }
+        }
+        Seen::Told => crate::view::recorded(&d, &scenarios.iter().filter_map(|sc| stand.whole.scenario(sc).ok()).collect::<Vec<_>>()),
+    };
     let long: Vec<_> = scenarios.iter().map(|sc| (sc.name.as_str(), sc.duration)).collect();
     let verdict = |p: &nihilo_native::Played| match p.report.passed {
         false => "failed",

@@ -20,6 +20,7 @@ const PROGRAM: &str = r#"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 /* As on Linux: Microsoft's rules would cut the first to 32 bits and give each field a place of its own. */
 enum { LONG = 20000000000 };
@@ -84,6 +85,10 @@ int main(void) {
     char month[4];
     if (sscanf("in 2026 Dec", "in %d %3s", &year, month) != 2 || year != 2026 || strcmp(month, "Dec"))
         return 11;
+    /* Later than the day on which this was written. */
+    struct timespec now = {0};
+    if (timespec_get(&now, TIME_UTC) != TIME_UTC || now.tv_sec < 1798329600 || now.tv_nsec < 0 || now.tv_nsec > 999999999)
+        return 12;
     fprintf(stderr, "said\n");
     return 0;
 }

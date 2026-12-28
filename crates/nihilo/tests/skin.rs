@@ -164,6 +164,10 @@ fn a_solid_may_stand_in_for_the_board() {
     );
     one(with("5mm", "", "stand-in Core"), "M009 no solid Core that is bought is in the body of stand, to stand in for hub");
     one(with("5mm", there, "stand-in Rom"), "E040 there is no solid `Rom`");
+    // What is said to hold it is in the same body.
+    assert_eq!(with("5mm", there, "stand-in Room; held by Left"), [""; 0]);
+    one(with("5mm", there, "stand-in Room; held by Lefd"), "E040 there is no solid `Lefd`");
+    one(with("5mm", "", "held by Room"), "M009 Room, which holds the board of hub, is not in the body of stand");
     // Its socket is higher than that.
     one(
         with("2.4mm", there, "stand-in Room"),

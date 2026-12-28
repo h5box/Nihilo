@@ -458,6 +458,12 @@ pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, 
         taken.add("boards laid out", (1, 1));
         return Ok(l);
     }
+    // More vias come last as well.
+    if let Some(bare) = nihilo_fab::unpierced(design) {
+        let l = nihilo_fab::pierced(design, shown, laid_out(p, &bare, shown, o, taken, w)?);
+        store.put(&name, &l);
+        return Ok(l);
+    }
     // Words come last: whoever moves one keeps the board. Only where one finds no room is the board laid out around them. What
     // comes out depends on the source alone, and not on what was laid out before.
     if let Some(bare) = nihilo_fab::unlettered(design) {

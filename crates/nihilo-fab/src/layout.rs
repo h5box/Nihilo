@@ -13,6 +13,7 @@ mod pour;
 mod remarks;
 mod route;
 mod spots;
+mod vias;
 mod warm;
 
 pub use arranged::arranged;
@@ -20,6 +21,7 @@ pub use demands::Shown;
 pub use remarks::remarks;
 pub use route::route;
 pub use spots::add as add_spots;
+pub use vias::{pierced, unpierced};
 
 use crate::drc::drc;
 use crew::{Crew, news};
@@ -183,8 +185,9 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, crew: &mut Crew) -> R
     let again = crew.all(PLACING, effort.saturating_sub(first.len()), |k| placer.improve(&best.found, seed(first.len() + k)));
     let last = race(d, most, crew, Some(best), &again).expect("there is one already").insisting(d, most, crew);
     let done = last.cooler(d, most, crew).layout;
-    Ok(crew.one("adding contacts for the jig", || {
+    Ok(crew.one("adding vias where much flows, and contacts for the jig", || {
         let mut done = done.clone();
+        vias::add(d, most, &mut done);
         spots::add(d, &mut done);
         done
     }))

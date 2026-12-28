@@ -7,6 +7,7 @@ use nihilo_motion::servo::Servo;
 use nihilo_motion::watch::*;
 use nihilo_motion::watched::Watched;
 use nihilo_motion::*;
+use nihilo_native::Host;
 use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -127,6 +128,25 @@ fn built(show: &Show, main: (&'static str, &str), sanitized: bool) -> Option<Pat
     assert!(warnings.is_empty(), "{warnings:#?}");
     let objects: Vec<PathBuf> = objects.into_iter().map(|b| b.path).collect();
     Some(cc.link(&objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe").unwrap())
+}
+
+/// Its C takes nothing from the system that Windows does not have. Clang and lld say so on any system.
+#[test]
+fn there_is_a_program_for_windows() {
+    let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
+    let linker = Command::new(&clang).arg("-print-prog-name=lld-link").output().unwrap();
+    if !Command::new(String::from_utf8_lossy(&linker.stdout).trim()).arg("--version").output().is_ok_and(|o| o.status.success()) {
+        eprintln!("skipped: lld-link is not installed");
+        return;
+    }
+    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
+    let files = show().files(WATCHER);
+    let at = cc.directory(files.iter().map(|(name, text)| (name, text))).unwrap();
+    let mut flags = Host::Windows.flags(&cc).unwrap();
+    flags.push(format!("-I{}", at.join("motion").display()));
+    let units: Vec<_> = files.iter().filter(|f| f.0.ends_with(".c")).map(|f| (at.join(f.0), flags.clone())).collect();
+    let objects: Vec<PathBuf> = cc.objects(&units, Key::Path).unwrap().into_iter().map(|b| b.path).collect();
+    assert_eq!(&std::fs::read(Host::Windows.link(&cc, &objects).unwrap()).unwrap()[..2], b"MZ");
 }
 
 const ROWS: (&str, &str) = ("rows.c", include_str!("common/rows.c"));

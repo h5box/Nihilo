@@ -2,9 +2,8 @@
 //! that is not in a report as such is worked out here, not in the page.
 
 use super::Scene;
-use super::model::{Model, model};
 use super::pack::Numbers;
-use super::runs::{Run, Signals, runs, signals};
+use super::runs::Promise;
 use nihilo_ir::*;
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -17,11 +16,9 @@ pub struct Data<'a> {
     pub found: Vec<Finding<'a>>,
     pub parts: Vec<PartText<'a>>,
     pub nets: Vec<NetText<'a>>,
-    pub model: Option<Model>,
-    pub runs: Vec<Run<'a>>,
+    pub runs: Vec<RunText<'a>>,
     /// Situations of the design of which no run tells.
     pub unplayed: Vec<&'a str>,
-    pub signals: Signals,
     pub heat: Option<Heat>,
     pub rails: Vec<Rail<'a>>,
     /// Those with the least reserve first.
@@ -32,6 +29,15 @@ pub struct Data<'a> {
     pub cost: Option<Cost<'a>>,
     pub test: Option<Test<'a>>,
     pub gaps: Vec<Gap<'a>>,
+}
+
+/// How a run came out.
+#[derive(Serialize)]
+pub struct RunText<'a> {
+    pub name: &'a str,
+    pub seconds: f64,
+    pub passed: bool,
+    pub promises: Vec<Promise<'a>>,
 }
 
 #[derive(Serialize)]
@@ -785,13 +791,6 @@ fn broken(f: &Facts, heat: Option<&Heat>) -> Vec<&'static str> {
     all.into_iter().filter(|x| x.1).map(|x| x.0).collect()
 }
 
-pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
-    let pixels: BTreeMap<PartId, (u32, u32)> =
-        s.runs.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.frames).map(|f| (f.part, (f.width, f.height))).collect();
-    Data { model: s.layout.map(|l| model(s.design, l, s.enclosure, s.around, &pixels)), ..told(s) }
-}
-
-/// All of it but the bodies.
 pub fn told<'a>(s: &Scene<'a>) -> Data<'a> {
     let d = s.design;
     let missing = missing(s);
@@ -802,6 +801,12 @@ pub fn told<'a>(s: &Scene<'a>) -> Data<'a> {
     let mut found: Vec<Finding> = s.found.0.iter().filter(|x| x.severity > Severity::Note).map(Finding::of).collect();
     found.sort_by_key(|x| std::cmp::Reverse(x.severity));
     let test = s.plan.map(|p| test(d, p, s.coverage));
+    let run = |r: &'a SimReport| RunText {
+        name: &r.scenario,
+        seconds: r.seconds,
+        passed: r.passed,
+        promises: r.checks.iter().map(Promise::of).collect(),
+    };
     let rail = |r: &'a RailDrop| Rail { drop: r, pin: d.pin_path(r.at), spare_volts: spare_volts(d, r.net) };
     Data {
         device: Device {
@@ -824,10 +829,8 @@ pub fn told<'a>(s: &Scene<'a>) -> Data<'a> {
         found,
         parts: parts(s),
         nets: d.nets.iter().map(|n| NetText { name: &n.name, kind: n.kind, volts: n.volts }).collect(),
-        model: None,
-        runs: runs(s),
+        runs: s.runs.iter().map(run).collect(),
         unplayed: unplayed(s),
-        signals: signals(s),
         heat,
         rails: s.physics.iter().flat_map(|p| &p.rails).map(rail).collect(),
         edges: s.physics.map(|p| least_first(&p.edges, reserve)).unwrap_or_default(),

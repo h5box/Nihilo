@@ -609,11 +609,13 @@ scenario twelve-amps for 5.7s {
 scenario eighteen-amps for 5.7s {
     before ready
     once in 1min "the current limit of the motor board lets more than 12 A pass for a second at most"
+    set drive.reckons 0.95                         // it says that it takes 0.9 A less than that
     at 1.2s press sw for 4.3s
     at 2.7s set drive.extra 12.5A
     at 3.7s set drive.extra 0A
     expect current shunt 17A..19.5A from 2.75s to 3.7s
     expect drive never "dark" to 5.5s
+    expect eye never "alarm"
 }
 
 // More for longer: the monitor opens the switch, whatever the program does, and the lights say so.
@@ -629,7 +631,7 @@ scenario too-much for 6.7s {
     expect eye never "nonsense"
 }
 
-// A transistor of the motor board breaks through while it runs.
+// Something on the motor board breaks through while it runs, and lies across its supply without a pause.
 scenario short-in-a-run for 5.7s {
     before ready
     once in 1min "somebody has to press again"
@@ -640,6 +642,62 @@ scenario short-in-a-run for 5.7s {
     expect volts BP ..18V
     expect volts V33 3.1V..3.5V from 200ms
     expect eye "alarm" from 2.7s to 4.7s
+}
+
+// What has broken through is no piece of copper: 20, 50 and 100 mohm are left of it.
+scenario short-of-20-mohm for 5.7s {
+    before ready
+    once in 1min "somebody has to press again"
+    set drive.across 20mohm
+    at 1.2s press sw for 120ms
+    at 2.7s set drive.shorted 1
+    expect volts BM -20mV..20mV from 2.7005s
+    expect volts OUT -2V..2V from 2.7025s
+    expect eye "alarm" from 2.7s to 4.7s
+}
+scenario short-of-50-mohm for 5.7s {
+    before ready
+    once in 1min "somebody has to press again"
+    set drive.across 50mohm
+    at 1.2s press sw for 120ms
+    at 2.7s set drive.shorted 1
+    expect volts BM -20mV..20mV from 2.7005s
+    expect volts OUT -2V..2V from 2.7025s
+    expect eye "alarm" from 2.7s to 4.7s
+}
+scenario short-of-100-mohm for 5.7s {
+    before ready
+    once in 1min "somebody has to press again"
+    set drive.across 100mohm
+    at 1.2s press sw for 120ms
+    at 2.7s set drive.shorted 1
+    expect volts BM -20mV..20mV from 2.7005s
+    expect volts OUT -2V..2V from 2.7025s
+    expect eye "alarm" from 2.7s to 4.7s
+}
+
+// The lower transistor of a phase has broken half and leaks while the upper one conducts: on average some 4.5 A more out of the pack, which no limit of the monitor sees. The motor
+// board does not count them, and says 5 % too much of what it does count.
+scenario half-broken-transistor for 6.7s {
+    before ready
+    once in 1min "somebody has to press again"
+    set drive.across 2.5ohm
+    set drive.reckons 1.05
+    at 1.2s press sw for 5.2s                      // as fast as it can
+    at 2.7s set drive.shorted 1
+    expect volts OUT ..4V from 5s
+    expect eye "alarm" from 2.7s to 6s
+}
+
+// So much is left that no limit of the monitor and none of the program is reached: 11 A and 115 W in the motor board. But that one counts what it takes, and the pack gives more.
+scenario short-of-1-ohm for 6.7s {
+    before ready
+    once in 1min "somebody has to press again"
+    set drive.across 1ohm
+    at 1.2s press sw for 120ms
+    at 2.7s set drive.shorted 1
+    expect volts OUT ..4V from 4.7s
+    expect eye "alarm" from 2.7s to 5.7s
 }
 
 // A loose strand: it touches for 30 us, for 50, for 100, and then stays.
@@ -799,23 +857,26 @@ scenario charges-an-empty-pack for 4.9s {
 }
 
 // The end: the current sinks, and all five shine. When the pack has lost some of it weeks later, it is filled up again.
-scenario charges-to-the-end for 10.4s {
+scenario charges-to-the-end for 10.8s {
     before ready
     set c1.charge 0.95
     set c2.charge 0.95
     set c3.charge 0.95
     at 300ms set host.connected 1
-    at 4.6s set c1.charge 0.966                    // an hour later
-    at 4.6s set c2.charge 0.966
-    at 4.6s set c3.charge 0.966
-    at 8.2s set c1.charge 0.85
-    at 8.2s set c2.charge 0.85
-    at 8.2s set c3.charge 0.85
-    expect eye "5 blinks" by 4.5s
-    expect eye "5 shine" from 6s to 8.2s
+    at 5s set c1.charge 0.966                      // an hour later
+    at 5s set c2.charge 0.966
+    at 5s set c3.charge 0.966
+    at 8.6s set c1.charge 0.85
+    at 8.6s set c2.charge 0.85
+    at 8.6s set c3.charge 0.85
+    // Charging begins at 2.1 s: the port gives its 5 V 0.15 s after the plug is in (100 to 200 ms, tCCDebounce of USB Type-C), the program waits 0.1 s for plugs that scratch, and then takes six looks of 250 ms, two until the
+    // monitor has numbers and four for the test of the wires. With that the fifth light begins to blink, and 2.5 s later the eye calls it that: it wants to have seen two half seconds
+    // of light from their beginning to their end. That makes 4.6 s, and one look more is allowed.
+    expect eye "5 blinks" by 4.9s
+    expect eye "5 shine" from 6.4s to 8.6s
     expect volts BP ..12.62V from 2.5s             // when the charger is let in its capacitors fill, and the wires swing up to 13.7 V for a moment
-    expect current c1 ..15mA from 7.5s to 8.2s
-    expect current c1 0.6A..0.82A from 10s to 10.4s
+    expect current c1 ..15mA from 7.9s to 8.6s
+    expect current c1 0.6A..0.82A from 10.4s to 10.8s
     expect eye never "alarm"
 }
 

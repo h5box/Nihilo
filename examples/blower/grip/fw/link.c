@@ -37,26 +37,34 @@ static void say(uint16_t rpm) {
     hal_uart_write(BOARD_LINK, text, n);
 }
 
-/* The number behind `name` and a blank; -1 if the line has none. */
-static int32_t number(char name) {
+/* The number behind `name` and a blank, times ten for each of `places` behind the point; -1 if the line has none. */
+static int32_t number(char name, uint8_t places) {
     for (uint8_t i = 0; i + 2 < length; i++) {
         if (line[i] != name || line[i + 1] != ' ' || (i && line[i - 1] != ' '))
             continue;
         int32_t value = -1;
-        for (uint8_t k = (uint8_t)(i + 2); k < length && line[k] >= '0' && line[k] <= '9' && value < 100000; k++)
+        uint8_t k = (uint8_t)(i + 2);
+        for (; k < length && line[k] >= '0' && line[k] <= '9' && value < 100000; k++)
             value = (value < 0 ? 0 : value * 10) + (line[k] - '0');
+        if (value < 0)
+            return value;
+        bool more = k < length && line[k] == '.';
+        for (; places; places--) {
+            more = more && ++k < length && line[k] >= '0' && line[k] <= '9';
+            value = value * 10 + (more ? line[k] - '0' : 0);
+        }
         return value;
     }
     return -1;
 }
 
 static void understand(void) {
-    int32_t rpm = number('s'), amps = number('a'), error = number('e');
+    int32_t rpm = number('s', 0), takes = number('a', 2), error = number('e', 0);
     if (length == LONGEST || line[0] != 's' || rpm < 0 || rpm > 60000 || error < 0 || error > 9)
         return;
     drive = (link_state){.any = true, .heard_at = hal_millis()};
     drive.rpm = (uint16_t)rpm;
-    drive.amps = (uint8_t)(amps < 0 ? 0 : amps);
+    drive.takes_ma = takes < 0 ? 0 : takes * 10;
     drive.error = (uint8_t)error;
 }
 

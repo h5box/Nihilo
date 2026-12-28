@@ -7,7 +7,7 @@ mod moments;
 mod play;
 pub mod report;
 mod told;
-mod watch;
+pub(crate) mod watch;
 
 use crate::Watch;
 use crate::crew::Clock;

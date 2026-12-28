@@ -3,7 +3,7 @@
 import { derived, h } from "../kit/core.js";
 import { Facts, Note, Section } from "../kit/widgets.js";
 import { shown } from "../kit/numbers.js";
-import { T } from "../kit/words.js";
+import { T, told } from "../kit/words.js";
 import { choose, chosen, panels, report, view } from "../store.js";
 import { Which, about, partName, partNodes } from "../sheet.js";
 import { WARM } from "../scene.js";
@@ -37,9 +37,9 @@ panels.add({
   view: () => [
     h(Which), () => {
       const r = about(), w = warmth();
-      if (!w) return h(Note, {}, T("no_heat"));
+      if (!w) return h(Note, {}, told("no_heat"));
       return [
-        h("div", { class: "scale" }, h("canvas", { height: 1, width: 256, role: "img", "aria-label": T("temperature"), ref: (canvas) => {
+        h("div", { class: "scale" }, h("canvas", { height: 1, width: 256, role: "img", "aria-label": T("temperature_scale"), ref: (canvas) => {
           const c = canvas.getContext("2d"), ramp = c.createLinearGradient(0, 0, 256, 0);
           WARM.forEach((colour, i) => ramp.addColorStop(i / (WARM.length - 1), colour));
           c.fillStyle = ramp, c.fillRect(0, 0, 256, 1);

@@ -158,7 +158,7 @@ fn sheet(all: &[Print], beds: &str) -> String {
         );
     }
     s += "\nThe lower side of each file lies on the bed. Those in `print/` were turned from the way they are drawn, which took fewer supports or \
-          less time; what bears a `load` in the source is not turned, for it is weaker across its layers. What rests on little needs a brim.\n\n\
+          less time, or for the side that the source wants `down`; what bears a `load` in the source is not turned, for it is weaker across its layers. What rests on little needs a brim.\n\n\
           Hours, minutes and grams are estimates, fitted to PrusaSlicer 2.7.2 with its own speeds: layers of 0.2 mm, two lines around, 15 % \
           filled, supports as a grid. For one piece the weight is off by a tenth as a rule and by a quarter at worst, the time by a sixth and \
           by half. A fast printer takes half as long or less. Elsewhere a printed solid counts as full inside, which is \

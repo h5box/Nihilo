@@ -13,6 +13,7 @@ mod read;
 pub mod reduced;
 pub mod servo;
 pub mod space;
+pub mod thin;
 pub mod touch;
 pub mod urdf;
 pub mod watch;
