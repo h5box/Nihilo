@@ -251,6 +251,10 @@ pub fn shape(d: &Design, part: PartId, stuffs: &mut Palette) -> Shape {
     let two = fp.pads.len() == 2 && fp.pads.iter().all(|p| p.kind == PadKind::Smd);
     // A shell of metal stands with tabs in the board, beside contacts that lie flat on it.
     let shell = [PadKind::Smd, PadKind::Tht].iter().all(|kind| fp.pads.iter().any(|p| p.kind == *kind));
+    // Holes for wires are copper of the board, which is drawn with it, whatever room their package keeps for the solder.
+    if def.takes_wires() && d.is_bare(part) {
+        return Shape::default();
+    }
     if body.size_mm.2 <= 0.0 {
         return s.bare(stuffs);
     }
@@ -817,6 +821,28 @@ mod tests {
             }
         }
         assert!(closed > 150, "{closed}");
+    }
+
+    /// Holes that wires are soldered into are drawn as holes, though their package keeps room for the solder; a plug as wide has a body.
+    #[test]
+    fn holes_for_wires_have_no_body() {
+        let part = |name: &str, class: &str| {
+            format!(
+                "part {name} {{ class {class}; pin 1 A passive; pin 2 B passive
+                     footprint \"F{name}\" {{ pad 1 tht circle 1.8mm x 1.8mm at 0mm 0mm drill 0.9mm; pad 2 tht circle 1.8mm x 1.8mm at 4mm 0mm drill 0.9mm }}
+                     body 6mm x 0.4mm x 0.05mm leads 2mm color \"#1c1c1f\" }}\n"
+            )
+        };
+        let text = part("Wires", "test-point")
+            + &part("Plug", "connector")
+            + "device X { net GND ground; net V 5V; a: Wires; b: Plug; a.A -- V; a.B -- GND; b.A -- V; b.B -- GND }";
+        let mut p = Project::detached();
+        p.overlay.insert("hw/main.nhl".into(), text);
+        let c = compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let count = |name: &str| pieces(&shape(&d, d.part_by_path(name).unwrap(), &mut Palette::default())).len();
+        assert_eq!(count("a"), 0);
+        assert!(count("b") > 0);
     }
 
     /// Whether every lead in a hole hangs together with the body: the band around a battery in two slots

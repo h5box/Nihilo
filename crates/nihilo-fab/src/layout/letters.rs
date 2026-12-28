@@ -5,6 +5,7 @@ mod side;
 pub(crate) mod spots;
 
 use nihilo_geom::{Point, Rect, font, place, surface};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use side::{Names, Side, Text};
 use spots::{Spot, along, beside, field, turned};
@@ -196,6 +197,24 @@ fn line_up(d: &Design, at: &Placement, layer: Face, sides: &[Side; 2], labels: &
     }
 }
 
+/// How far from holes for wires a text of the source says what goes into them.
+const BESIDE_MM: f64 = 4.0;
+
+/// Holes for wires of which the source names each one: nobody buys them or puts them on, so `TP3` beside `BAT+` says nothing to anybody.
+fn has_own_names(d: &Design, l: &Layout, p: &Placement) -> bool {
+    let def = d.def(p.part);
+    if !def.takes_wires() || !d.is_bare(p.part) {
+        return false;
+    }
+    let yard = place::rect(p, &d.footprint(p.part).courtyard).bounds();
+    let far = |v: f64, low: f64, high: f64| (low - v).max(v - high).max(0.0);
+    let says = |t: &&BoardText| match t.place {
+        TextPlace::At { x_mm, y_mm, .. } => far(x_mm, yard.min.0, yard.max.0).hypot_(far(y_mm, yard.min.1, yard.max.1)) <= BESIDE_MM,
+        TextPlace::Near { part, .. } => part == p.part,
+    };
+    d.board.texts.iter().filter(says).filter(|t| surface::text_face(d, l, t) == p.face).count() >= def.pins.len()
+}
+
 /// `first` is the number of the first of these labels.
 fn designators(d: &Design, l: &Layout, sides: &[Side; 2], first: usize) -> Vec<Label> {
     let rows = rows(d, &l.placements);
@@ -210,7 +229,7 @@ fn designators(d: &Design, l: &Layout, sides: &[Side; 2], first: usize) -> Vec<L
             false if part.pins.len() > 2 => WORTH[2],
             false => WORTH[3],
         };
-        let mut choices = choices(d, side, &print(false), around(plan));
+        let mut choices = if has_own_names(d, l, p) { Vec::new() } else { choices(d, side, &print(false), around(plan)) };
         if choices.is_empty() && part.source.by_hand {
             // Whoever solders it sees until then what is printed below its body.
             let yard = place::rect(p, &d.footprint(p.part).courtyard).bounds();

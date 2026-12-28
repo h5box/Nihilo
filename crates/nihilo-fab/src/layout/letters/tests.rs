@@ -272,3 +272,42 @@ fn names_stay_on_the_board() {
         assert!(count > 20 && near > 0, "{near} of {count} close to {board}");
     }
 }
+
+/// Holes for two wires with a word at each need no `TP1`; as long as one wire has no word, they do.
+#[test]
+fn holes_with_words_of_their_own_have_no_designator() {
+    let source = |second: &str| {
+        format!(
+            "part Wires {{
+                class test-point
+                brief \"two holes for wires\"
+                pin 1 A passive
+                pin 2 B passive
+                footprint \"HOLES-2\" {{
+                    pad 1 tht circle 1.6mm x 1.6mm at -2mm 0mm drill 0.9mm
+                    pad 2 tht circle 1.6mm x 1.6mm at 2mm 0mm drill 0.9mm
+                    courtyard 6mm x 2mm
+                }}
+                body 5mm x 0.4mm x 0.05mm leads 2mm color \"#1c1c1f\"
+            }}
+            device Two {{
+                net G ground
+                net V 5V
+                w: Wires
+                w.A -- V
+                w.B -- G
+                board {{ size 30mm x 20mm; test-points none; place w at 15mm 10mm; text \"IN\" near w.A; {second} }}
+            }}"
+        )
+    };
+    for (second, there) in
+        [("", true), ("text \"FAR\" at 5mm 3mm", true), ("text \"OUT\" near w.B", false), ("text \"OUT\" at 17mm 12mm", false)]
+    {
+        let d = design_of(&source(second));
+        let placements = vec![Placement { part: 0, x_mm: 15.0, y_mm: 10.0, rot_deg: 0.0, face: Face::Top }];
+        let found = letters(&d, &Layout { placements, ..Layout::default() });
+        let refdes = &d.parts[0].refdes;
+        assert_eq!(found.texts.iter().any(|t| t.text == *refdes), there, "{second}: {:?}", found.texts);
+        assert_eq!(found.lost, 0, "{second}");
+    }
+}
