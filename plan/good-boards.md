@@ -1,6 +1,6 @@
 # Good boards that do not all start
 
-A proposal. Nothing of it is in the code but what "Done" names.
+How it is done since 28 December, and why it may be.
 
 ## Where the time goes
 
@@ -71,7 +71,8 @@ The light bar and the board of the gripper have no firmware: nothing changes the
 
 ## The switch
 
-The full count stays in the program and is asked for by name, for the run of every night: all boards start, the present limits. It says where one of them
-lies outside of the new ones, and that is an error.
+`NIHILO_EVERY_BOARD=1` in the environment of `fab`: all boards start, and the limits are those of before. Whatever one of them reads has to
+be within the limits of the few, else the plan ends with `Q016`. Readings are compared and not the ranges of before: those are the sum of
+all effects, which no board of the matrix reaches, and with many small effects of the same size the few lie at a tenth of that.
 
-To be measured before it goes in: the opposites on the sentinel, and the duck as a whole.
+Not compared yet: the duck.

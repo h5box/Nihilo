@@ -97,17 +97,22 @@ fn unhurried(good: &Stand, all: &[Candidate], room: Room) -> Result<(Vec<Vec<Rea
 }
 
 /// Parts whose models complain on boards that differ from the usual one in nothing but their
-/// tolerances. `boards` has the run of each. A reading that all limits have room for hides that.
-fn complaints(d: &Design, factors: &[Factor], usual: &Aside, boards: &[(usize, Aside)]) -> Vec<Diag> {
+/// tolerances. `boards` has the run of each, and whether it went through all that the others did. A reading that all limits
+/// have room for hides that.
+fn complaints(d: &Design, factors: &[Factor], usual: &Aside, boards: &[(usize, bool, Aside)]) -> Vec<Diag> {
     let mut by_part: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
-    for (part, text) in boards.iter().flat_map(|(_, a)| &a.complaints) {
+    for (part, text) in boards.iter().flat_map(|(_, _, a)| &a.complaints) {
         by_part.entry(part).or_default().push(text);
     }
     let own = by_part.into_iter().filter(|(part, _)| !usual.complaints.contains_key(*part));
     let one = |(part, texts): (&str, Vec<&str>)| {
-        let who: Vec<(usize, bool)> = boards.iter().map(|(run, a)| (*run, a.complaints.contains_key(part))).collect();
+        let says = |a: &Aside| a.complaints.contains_key(part);
+        // Of what only a device at work shows, boards that did not start say nothing.
+        let asleep = boards.iter().any(|(_, whole, a)| !whole && says(a));
+        let who: Vec<(usize, bool)> = boards.iter().filter(|b| asleep || b.1).map(|(run, _, a)| (*run, says(a))).collect();
+        let of = who.len();
         let who = spread::culprit(d, factors, &who).map_or(String::new(), |who| format!(", those with {who}"));
-        let text = format!("on {} of {} good boards{who}, `{part}` says: {}", texts.len(), boards.len(), texts[0]);
+        let text = format!("on {} of {} good boards{who}, `{part}` says: {}", texts.len(), of, texts[0]);
         let help = "either the device leaves a part no room for its tolerances, or the model of the part takes its own for a fault: \
                     until that is known, the limits of the test are wider than they need be";
         Diag::note("Q013", text).help(help)
@@ -145,6 +150,13 @@ pub fn ranges(
     let climbs = climbing(good, all)?;
     let steps: Vec<TestAction> = all.iter().map(|c| c.step.action.clone()).collect();
     let quick = quick(all);
+    let every = every_board();
+    let single = single(all);
+    if every {
+        w.say("test plan: every good board starts, as NIHILO_EVERY_BOARD wants it");
+    }
+    // Where each effect is known by itself nothing is won by them.
+    let opposites = (0..runs).filter(|run| alive(all).is_some() && spread::one_of_few(*run, runs)).map(spread::opposite);
     // The slow one takes longest, so it starts first.
     let places = around.places();
     let placed = places.len();
@@ -153,7 +165,7 @@ pub fn ranges(
     let boards: Vec<Board> = std::iter::once(Board::Unhurried)
         .chain(opens.map(Board::Opened))
         .chain(places.into_iter().map(Board::Placed))
-        .chain((0..runs).map(Board::Run))
+        .chain((0..runs).chain(opposites.clone()).map(Board::Run))
         .collect();
     let one = |board: &Board| {
         let board = match board {
@@ -166,11 +178,12 @@ pub fn ranges(
             Board::Run(board) => *board,
         };
         let edge = |f: usize| if spread::at_high_edge(board, f) { 1.0 } else { 0.0 };
-        let (readings, aside) = tried(good, factors, if spread::one_of_few(board, runs) { &steps } else { &steps[..quick] }, edge)?;
+        let whole = board >= runs || spread::one_of_few(board, runs);
+        let (readings, aside) = tried(good, factors, if whole { &steps } else { &steps[..single] }, edge)?;
         Ok((readings.into_iter().map(|r| vec![r]).collect(), aside))
     };
     // Which step comes last for whom depends on the candidates.
-    let asked = plain(&(&steps, quick));
+    let asked = plain(&(&steps, single));
     let jobs: Vec<(usize, Board)> = boards.into_iter().enumerate().collect();
     let done = w.each_kept(
         &jobs,
@@ -182,7 +195,10 @@ pub fn ranges(
     )?;
     let (done, mut asides): (Vec<_>, Vec<Aside>) = done.into_iter().collect::<Result<Vec<_>, Diag>>()?.into_iter().unzip();
     let pace = asides.iter().map(|a| a.pace).fold(0.0, f64::max);
-    let of_runs: Vec<(usize, Aside)> = asides.split_off(1 + computers + placed).into_iter().enumerate().collect();
+    let names: Vec<usize> = (0..runs).chain(opposites).collect();
+    let few = |run: usize| run >= runs || spread::one_of_few(run, runs);
+    let of_runs = asides.split_off(1 + computers + placed);
+    let of_runs: Vec<(usize, bool, Aside)> = names.iter().zip(of_runs).map(|(run, a)| (*run, single >= quick || few(*run), a)).collect();
     notes.extend(complaints(&good.design, factors, &asides[0], &of_runs));
     let mut done = done.into_iter();
     let slow = done.next().unwrap_or_default();
@@ -193,14 +209,17 @@ pub fn ranges(
     let mut ranges = Vec::new();
     let mut near = Vec::new();
     let mut kept = Vec::new();
+    let mut beyond = Diags::default();
     for (i, c) in all.iter().enumerate() {
         // What comes after a step that goes, goes too.
         if c.after.is_some_and(|before| !kept.contains(&before)) {
             continue;
         }
         let action = &c.step.action;
-        let (tried, readings): (Vec<usize>, Vec<&Reading>) =
-            readings.iter().enumerate().filter_map(|(run, r)| Some((run, r.get(i)?))).unzip();
+        let boards = |of: &dyn Fn(usize) -> bool| -> (Vec<usize>, Vec<&Reading>) {
+            names.iter().zip(&readings).filter(|(run, _)| of(**run)).filter_map(|(run, r)| Some((*run, r.get(i)?))).unzip()
+        };
+        let (tried, readings) = if i < single { boards(&|run| run < runs) } else { boards(&few) };
         let mut leave_out = |why: String, help: &str| {
             if !c.reached {
                 return;
@@ -252,14 +271,25 @@ pub fn ranges(
         };
         let column = |k: usize, rows: &[Vec<f64>]| rows.iter().map(|x| x[k]).collect::<Vec<_>>();
         let factors_of_all = factors;
-        let factors = if i < quick { factors.len() } else { 0 };
+        let factors = if i < single { factors.len() } else { 0 };
         let digits = resolution(c);
         let digit = |k: usize| digits.get(k).copied().unwrap_or(0.0);
-        let one = |k: usize| {
-            let now = limits::asleep(&good.design, action, limits::spread(action, &column(k, &numbers), factors));
-            limits::at_any_moment(action, now, &column(k, &later), digit(k))
+        let spreads_of = |numbers: &[Vec<f64>], factors: usize| {
+            let one = |k: usize| {
+                let now = limits::asleep(&good.design, action, limits::spread(action, &column(k, numbers), factors));
+                limits::at_any_moment(action, now, &column(k, &later), digit(k))
+            };
+            (0..count).map(one).collect::<Vec<Spread>>()
         };
-        let mut spreads: Vec<Spread> = (0..count).map(one).collect();
+        let mut spreads = spreads_of(&numbers, factors);
+        if every && i < quick && alive(all).is_some_and(|alive| i >= alive) {
+            let said: Vec<Vec<f64>> = boards(&few).1.into_iter().filter_map(limits::numbers).collect();
+            let limited = limits::limited(action, &spreads_of(&said, 0), &digits, &[]);
+            beyond.0.extend(tried.iter().zip(&readings).filter(|(_, r)| !passes(&limited, r)).map(|(run, r)| {
+                let text = format!("good board {run} would be refused at `{}` by the limits of the few: {}", c.step.name, r.show(action));
+                Diag::error("Q016", text).help("report it with the device: the few boards that start do not speak for all")
+            }));
+        }
         if let (true, TestAction::MeasureOhms { from, to, after_seconds, held, .. }) = (climbs.contains(&i), action) {
             w.say(format!("test plan: where {} ends, which climbs for seconds, on {runs} good boards", c.step.name));
             let jobs: Vec<usize> = (0..runs).collect();
@@ -312,6 +342,9 @@ pub fn ranges(
         ranges.push(spreads);
         kept.push(i);
     }
+    if beyond.has_errors() {
+        return Err(beyond);
+    }
     *all = only(all, &kept);
     Ok(((ranges, near), pace))
 }
@@ -351,6 +384,19 @@ pub fn quick(all: &[Candidate]) -> usize {
 /// firmware.
 pub fn alive(all: &[Candidate]) -> Option<usize> {
     all.iter().rposition(|c| matches!(c.step.action, TestAction::Flash { .. })).map(|flash| flash + 1)
+}
+
+/// So many of the first steps every good board goes through, and each effect on them is known by itself. For the others a few
+/// boards and their opposites speak: from the firmware on a second takes minutes to simulate.
+fn single(all: &[Candidate]) -> usize {
+    let quick = quick(all);
+    alive(all).filter(|_| !every_board()).map_or(quick, |alive| alive.min(quick))
+}
+
+/// Somebody wants to know whether the few boards speak for all: then all start, their limits hold, and each has to
+/// lie within those of the few.
+pub fn every_board() -> bool {
+    std::env::var_os("NIHILO_EVERY_BOARD").is_some_and(|v| v == "1")
 }
 
 /// The numbers that each board reads at a step, or the reading of one that has
@@ -467,11 +513,12 @@ pub fn extremes(
         add(s);
     });
     let actions: Vec<TestAction> = chosen.iter().map(|s| all[*s].step.action.clone()).collect();
-    let quick = chosen.iter().filter(|s| **s < quick(all)).count();
+    let single = single(all);
+    let single = chosen.iter().filter(|s| **s < single).count();
     let jobs: Vec<usize> = (0..boards.len()).collect();
     let one = |board: &usize| {
         let edge = |f: usize| if boards[*board][f] { 1.0 } else { 0.0 };
-        run(good, around.factors, if *board < whole { &actions } else { &actions[..quick] }, edge)
+        run(good, around.factors, if *board < whole { &actions } else { &actions[..single] }, edge)
     };
     let mut clock = Clock::new(boards.len());
     let news = |n: usize, _: &_| clock.strikes(n, 8).then(|| format!("test plan: {n} of {} extreme boards{}", boards.len(), clock.left(n)));
@@ -519,6 +566,24 @@ pub fn extremes(
 mod tests {
     use super::*;
     use nihilo_lang::{Project, compile};
+
+    /// Only a few boards start; without firmware all go on until somebody has to do something.
+    #[test]
+    fn who_starts() {
+        let step = |action| Candidate::new(String::new(), action, 1.0);
+        let ohms = || step(TestAction::MeasureOhms { from: 1, to: 0, min: 0.0, max: 0.0, after_seconds: 0.0, held: None });
+        let volts = || step(TestAction::MeasureVolts { net: 1, min: 0.0, max: 0.0 });
+        let flash = || step(TestAction::Flash { net: 1, clock: None, image: String::new(), sha256: String::new() });
+        let act = || {
+            let press = crate::plan::words::Words { en: "Press it.".into(), zh: String::new() };
+            Candidate { acts: vec![press], ..ohms() }
+        };
+        assert_eq!(single(&[ohms(), volts(), act(), volts()]), 2);
+        assert_eq!(single(&[ohms(), flash(), volts(), act(), volts()]), 2);
+        // Each chip has to have its own.
+        assert_eq!(single(&[ohms(), flash(), flash(), volts()]), 3);
+        assert_eq!(single(&[ohms(), act(), flash(), volts()]), 1);
+    }
 
     /// A net that needs ten seconds for its voltage: a board that went through all candidates had it when it was measured, one
     /// that goes only through those that are left has not. Neither that step nor what follows it is worth anything then.
