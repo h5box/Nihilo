@@ -1,0 +1,9 @@
+- Pinout warning (p.3): IN- (pin 3) and IN+ (pin 4) are reversed relative to a similar popular SOT-23-6 comparator pinout. Diagram labels them -IN/+IN; Pin Functions table labels them IN-/IN+.
+- All abs max pin ratings (Table 6.1, p.4) hang on supply rails rather than ground: IN+/IN-/OUT are `(V-)-0.3` to `(V+)+0.3 V`; SHDN is `(V-)-0.3` to `(V-)+5.5 V` (note `SHDN` counts from `V-`, not `V+`!). Absolute `low` is `-` since `V-` can be negative; max clamp current into IN+/IN-/SHDN is +-10 mA.
+- `supply_current` combines 25 C typ (135 uA, VS=12 V) with widest temp max (400 uA, VS=12..40 V, -40..125 C); at 25 C max is 200 uA. In shutdown (`IQ-SD`, p.5) it is 9.5 typ / 13 max uA.
+- `delay_falling` (`tPHL`) and `delay_rising` (`tPLH`) enter the first `overdrive=100mV` line (`CL=15 pF`: 250 ns each). At `CL=4 nF` (p.5), `tPHL` is 450 ns and `tPLH` is 500 ns. Note `tPHL`/`tPLH` refer to input transition, matching output polarity (non-inverting, Fig. 1 p.6).
+- `SHDN` (active high, High-Z output) operating range is 0..5.5 V above `V-` (`VSD_VIH` = 2 V min / 1.35 V typ; `VSD_VIL` = 0.65 V typ / 0.4 V max, Table 6.5 p.5); `tOFF` = 1.0 us, `tON` = 2.3 us. Note Table 6.5 footnote (2) on p.5 says "VS must exceed 3.3 V for tON" while naming `tSTART` = 45 us in the table.
+- Short-circuit peak currents (p.5) are 100 mA typ (sourcing and sinking), not continuous ratings; continuous short circuit can exceed TJ max = 150 C.
+- `source.csv` omits `.A`, `G4`, and `G4.A` duplicates from Addendum p.30, leaving only `TLV1805DBVR`.
+- No Revision History section appears in `SNOSD50A` (p.29 jumps from Glossary to Mechanical); rev `A` and date `JANUARY 2020` come from the page header.
+- `DBV0006A` Note 4 (p.34): leads 1,2,3 may be wider than leads 4,5,6 for orientation. Page 1 body size (1.60x2.90 mm) matches midpoints of `body_across`/`body_along` on p.34.

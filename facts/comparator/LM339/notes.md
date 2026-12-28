@@ -1,0 +1,9 @@
+- Table 5-1 (p4) pin descriptions transpose channels 1 and 2: OUT1 says "comparator 2" and OUT2 says "comparator 1", while IN2-/IN2+ say "comparator 1" and IN1-/IN1+ say "comparator 2". Figure 5-1 shows 1IN-/1IN+/1OUT and 2IN-/2IN+/2OUT paired normally.
+- Section 6.3 ESD Ratings (p6) misprints CDM as "Human-body model (CDM), per ANSI/ESDA/JEDEC JS-002" (±1000 V); footnote (1) also has typo "Semicondctor".
+- Section 6.5 (p6) prints TJ min for LM339x as "-0" °C (0 to 70 °C) under the heading "over operating free-air temperature range"; p1, p10 footnote (2), and addendum give TA = 0 to 70 °C.
+- Section 6.2 Abs Max (p5) gives no MIN voltage for VCC or VO (only MAX 36 V). Output current max is 20 mA (non-B); IOL test current for guaranteed VOL (400 mV at 25°C, 700 mV full range) is 4 mA (entered as `max`), while guaranteed IOL min at VOL = 1.5 V is 6 mA (16 mA typ).
+- LM339 input bias current (p10) is printed negative (-25 nA typ, -250 nA max at 25°C; -400 nA max full range); magnitudes entered per rules. `common_high` is VCC - 1.5 V at 25°C (-1.5) and VCC - 2 V full range (-2).
+- Switching Characteristics (p12, Section 6.14) give a single typical response time per step (1.3 us for 100 mV step with 5 mV overdrive; 0.3 us for TTL-level input step); entered for both falling and rising.
+- Package Option Addendum (p27–30, dated 5-Dec-2026) lists 18 non-plating SOIC-14 (D) numbers (including Obsolete bare `D` rows with packing `-`); `.A`, `E4`, `G4`, and `G3` (SN plating) duplicates and non-SOIC-14 packages (N, PW, DB, NS, RTE) omitted.
+- LM2901V/AV variants have 32 V max operating supply (vs 30 V non-V); LM139/A has 100 nA bias max (vs 250 nA); B-versions have 36 V operating / 38 V abs max, 25 mA output sink, 1 us response, and -40..85/125 °C range.
+- No power dissipation (watts), internal hysteresis, internal reference, or RθJC(bot) printed for SOIC-14. D0014A (p37) labels span 5.8/6.2 with TYP.

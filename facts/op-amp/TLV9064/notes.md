@@ -1,0 +1,10 @@
+- SBOS839N covers TLV9061/TLV9061S/TLV9062/TLV9062S/TLV9064/TLV9064S; only `TLV9064IDR` uses `SOIC (D) | 14` (p37; `.A` plating duplicate omitted). Other TLV9064 packages (TSSOP-14, WQFN-16, X2QFN-14) are omitted.
+- Supply `V-` is negative/low supply (not GND/VSS), so it is `power-in`; supply voltage `[(V+) - (V-)]` (0..6 V abs max, 1.8..5.5 V operating) is recorded at `V+`.
+- Abs max input common-mode is `(V-) - 0.5 V` to `(V+) + 0.5 V` (differential `(V+)-(V-) + 0.2 V`, input current ±10 mA max); `over-supply` records `+0.5 V` from `V+`. Recommended operating input is `(V-)-0.1 V` to `(V+)+0.1 V`, output `V-` to `V+`.
+- Abs max `Output short-circuit` says `Continuous` (one amplifier per package) with no numeric current, so `amps` is `-`; EC gives `ISC = ±50 mA` typ at VS=5 V. No power dissipation rating (`watts` is `-`) or thermal shutdown is printed.
+- ESD HBM is ±4000 V for `ALL OTHER PACKAGES` (TLV9061 packages are ±2500 V). CDM is ±1500 V.
+- `gain` records the first EC line (VS=1.8 V, RL=10 kohm: 100 dB typ); the VS=5.5 V, RL=10 kohm line is 104 dB min / 130 dB typ.
+- `swing_low`/`swing_high` record EC MAX swing from supply rails at VS=5.5 V (20 mV at 10 kohm, 60 mV at 2 kohm); Section 7.3.2 (p22) mentions 15 mV typical at 10 kohm.
+- `supply_current` combines 25 C typ (538 uA) with -40..125 C max (800 uA) per rules; 25 C max is 750 uA. `offset`, `offset_hot`, `offset_drift`, and `bias_current` drop `±` per rules.
+- `load_capacitance` (100 pF) comes from Section 3 prose (p1) and matches the settling-time test condition (G=+1, CL=100 pF, p13).
+- SOIC-14 drawing `D0014A` (`4220718/A 09/2016`, pp. 53-54) gives `span` 5.8..6.2 mm labeled `TYP`; `land_outer`/`land_inner` are not printed (`-`). Addendum date is `29-Nov-2026`.

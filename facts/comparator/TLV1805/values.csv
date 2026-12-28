@@ -1,0 +1,25 @@
+item,least,typical,most,unit,condition,page
+comparators,-,1,-,x,-,1
+output,-,push-pull,-,-,-,1
+offset,-4.5,0.5,4.5,mV,-,5
+offset_hot,-6.5,-,6.5,mV,-,5
+hysteresis,-,14,-,mV,-,5
+bias_current,-,0.05,-,pA,-,5
+common_low,-0.2,-,-,V,-,5
+common_high,-,-,0.2,V,-,5
+delay_falling,-,250,-,ns,overdrive=100mV;CL=15pF,5
+delay_rising,-,250,-,ns,overdrive=100mV;CL=15pF,5
+output_low,-,-,300,mV,isink=..5mA;VS=5V overdrive=-100mV TA=-40C..125C,5
+output_high,-,-,300,mV,isource=..5mA;VS=5V overdrive=100mV TA=-40C..125C,5
+supply_current,-,135,400,uA,-;VS=12V typ 25C; VS=12V..40V max -40C..125C (200uA max at 25C),5
+supply_current_of,-,one,-,-,-,5
+reference,-,-,-,V,-,-
+theta_jb,-,46.8,-,C/W,-,4
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,V+,-,-,pin=IN-/IN+,4
+counts_from,-,V+,-,-,pin=OUT,4
+counts_from,-,V-,-,-,pin=SHDN,4

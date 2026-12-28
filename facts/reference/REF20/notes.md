@@ -1,0 +1,9 @@
+- SBOS600F (Rev. F, July 2026; original July 2018; Addendum 9-Sep-2026) covers REF2025/2030/2033/2041, all in DDC (SOT-23-THIN-5). `.B` and `G4` plating/duplicate rows omitted; REF2025AISDDCR (Matte-Sn corrosion-resistant variant, p1) kept.
+- Dual-output series reference: REF2033 outputs VREF = 3.3 V and VBIAS = VREF/2 = 1.65 V (p3); both outputs share identical specifications (p6).
+- Operating VIN min is printed as a formula (`VREF + 0.02 V`, p5), so left as `-`; max is 5.5 V. Ambient -40..125 C comes from Electrical Characteristics (p6) and Addendum; Abs Max operating temperature is -55..150 C (p5).
+- `enable_high` is printed as a formula (`VIN - 0.7 V` to `VIN`, p6), so left as `-`; `enable_low` is 0.7 V max (0 V min omitted per rules). Open-pin behavior is not stated.
+- `quiescent_current` takes 360 uA typ (25 C) and 460 uA max (-40..125 C; 25 C max is 430 uA, p6). `shutdown_current` takes 3.3 uA typ (25 C) and 9 uA max (-40..125 C; 25 C max is 5 uA, p6).
+- `drift` is ±3 typ / ±8 ppm/C max (-40..125 C; ± stripped per rule 1.4). VREF/VBIAS tracking is ±1.5/±6 ppm/C (-40..85 C) and ±2/±7 ppm/C (-40..125 C, p6). Note p1 Description says "6ppm/C (maximum) across -40C to 125C", contradicting p1 Features and p6 table (7 ppm/C).
+- `load_regulation` sourcing is measured at VREF + 0.6 V <= VIN <= 5.5 V; sinking (0 to -20 mA) is also 8 typ / 20 ppm/mA max at VREF + 0.02 V <= VIN <= 5.5 V (p6).
+- `amps` = 20 mA (sourcing/sinking per output, p6/p18). Short-circuit current `ISC` = 50 mA typ (p6). Thermal: RthetaJA = 193.6 C/W, RthetaJB = 34.5 C/W, RthetaJC(top) = 40.2 C/W, RthetaJC(bot) = N/A (p5).
+- DDC0005A drawing (p34–p35, 4220752/C 08/2024): uniform 5-pad SOT-23-THIN, no lands.csv needed. Note p35 labels the 0.95 pitch as "4X (0.95)" (typo for 2X), prints "EXPLOSED METAL" and "ARROUND".
