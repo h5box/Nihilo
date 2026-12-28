@@ -67,6 +67,10 @@ static bool looking; /* inside frame() */
 typedef enum { HERE, BEHIND, LOOKING } place;
 static place *places; /* by core */
 
+/* Cores of which the earliest turn is kept beside each one's own: sixty that wait for something at once take turns
+ * every few cycles. */
+#define SIDE_BY_SIDE 8
+
 /* ------------------------------------------------------------------ layout */
 
 static void *need(void *memory) {
@@ -146,6 +150,8 @@ void nh_lay_out(void) {
     take(&end, 1, sizeof(nh_device));
     nh_at.parts = take(&end, (size_t)nh_board.parts, sizeof(nh_part));
     nh_at.cores = take(&end, (size_t)nh_board.cores, sizeof(nh_core));
+    nh_at.turns = take(&end, (size_t)nh_board.cores, sizeof(nh_time));
+    nh_at.soonest = take(&end, (size_t)nh_board.cores / SIDE_BY_SIDE + 1, sizeof(nh_time));
     nh_at.tellings = take(&end, (size_t)nh_board.parts, sizeof(nh_telling));
     nh_at.begins = take(&end, (size_t)nh_board.parts, sizeof(nh_time));
     nh_at.debugs = take(&end, NH_DEBUG_PINS, sizeof(nh_debug));
@@ -699,6 +705,7 @@ bool nh_break(nh_device *d, int part, nh_ailment how, const char **why) {
     mend(d, part);
     if (how == NH_HANGS) {
         nh_core_at(d, core)->hung = true;
+        nh_core_turn(d, core);
     } else if (how == NH_STANDS_STILL) {
         stand_still(d, part);
         p->ails = NH_STANDS_STILL;
@@ -941,18 +948,39 @@ static bool of_others(const nh_device *d, nh_due due) {
     return core < 0 || places[core] == HERE;
 }
 
+/* When each core goes on, NH_NEVER for one that has nothing to do or is on its way. */
+static inline nh_time *turns_of(const nh_device *d) {
+    return (nh_time *)((uint8_t *)(uintptr_t)d + nh_at.turns);
+}
+static inline nh_time *soonest_of(const nh_device *d) {
+    return (nh_time *)((uint8_t *)(uintptr_t)d + nh_at.soonest);
+}
+
+void nh_core_turn(nh_device *d, int core) {
+    const nh_core *k = nh_core_at(d, core);
+    nh_time *turns = turns_of(d), *soonest = &soonest_of(d)[core / SIDE_BY_SIDE];
+    turns[core] = k->awake && !k->hung && places[core] == HERE ? k->reach : NH_NEVER;
+    *soonest = NH_NEVER;
+    for (int i = core - core % SIDE_BY_SIDE, n = 0; i < nh_board.cores && n < SIDE_BY_SIDE; i++, n++) {
+        *soonest = turns[i] < *soonest ? turns[i] : *soonest;
+    }
+}
+
 /* The core that goes on next, or -1. One on its way is not asked. */
 static inline int next_core(const nh_device *d) {
-    int first = -1;
+    const nh_time *turns = turns_of(d), *soonest = soonest_of(d);
     nh_time least = NH_NEVER;
-    for (int core = 0; core < nh_board.cores; core++) {
-        const nh_core *k = nh_core_at(d, core);
-        if (k->awake && !k->hung && places[core] == HERE && k->reach < least) {
-            first = core;
-            least = k->reach;
+    int core = -1;
+    for (int i = 0; i * SIDE_BY_SIDE < nh_board.cores; i++) {
+        if (soonest[i] < least) {
+            least = soonest[i];
+            core = i * SIDE_BY_SIDE;
         }
     }
-    return first;
+    while (core >= 0 && turns[core] != least) {
+        core++;
+    }
+    return core;
 }
 static inline nh_time reach_of(const nh_device *d, int core) {
     return core < 0 ? NH_NEVER : nh_core_at(d, core)->reach;
@@ -964,11 +992,13 @@ static inline nh_time turn_until(int core, int other, nh_time t) {
 }
 
 /* When one that is let go now has to stop for the next of the others. */
-static nh_time others_turn(const nh_device *d, int core) {
+static nh_time others_turn(nh_device *d, int core) {
     place was = places[core];
     places[core] = BEHIND;
+    nh_core_turn(d, core);
     int other = next_core(d);
     places[core] = was;
+    nh_core_turn(d, core);
     return turn_until(core, other, reach_of(d, other));
 }
 
@@ -1036,11 +1066,13 @@ void nh_core_more(nh_part *p, uint64_t quiet, bool looks) {
     if (!aside.waits || nh_time_at(c, cycle) >= stop) {
         nh_time reach = nh_time_at(c, cycle + (int64_t)quiet);
         places[core] = looks ? LOOKING : BEHIND;
+        nh_core_turn(d, core);
         if (aside.waits) {
             listen_again(d);
         }
         stop = aside.waits ? stop : meanwhile(d, sooner(reach, last), core);
         places[core] = HERE;
+        nh_core_turn(d, core);
     }
     /* A core that let the others go on for a while and is stopped for a trouble asks once more, from where it was and
      * for no time at all. */
@@ -1126,6 +1158,7 @@ void nh_start(nh_device *d, const nh_setup *s) {
     d->others = d->next_look = d->end = NH_NEVER;
     for (int core = 0; core < nh_board.cores; core++) {
         nh_core_at(d, core)->sp_min = UINT32_MAX;
+        nh_core_turn(d, core);
     }
     d->ambient.from = d->ambient.to = s->ambient;
     for (int i = 0; i < nh_board.parts; i++) {

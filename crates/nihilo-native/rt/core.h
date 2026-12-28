@@ -332,7 +332,7 @@ static inline bool nh_of_pixels(const nh_check *k) {
 typedef struct nh_layout {
     size_t size, parts, knobs, buses, alarms, values, outs, circuit;
     size_t talkers, stirs, eyed, ways, chatty, touches, trains, told, shafts, turners, bodies;
-    size_t cores, tellings, begins, debugs, levels;
+    size_t cores, turns, soonest, tellings, begins, debugs, levels;
     size_t *states; /* by part; that of a chip begins with an nh_cpu */
     size_t *cpus;   /* the same by core */
     size_t *pages;  /* of the flash, by core; see nh_flash.h */
@@ -378,6 +378,9 @@ static inline double *nh_values_at(nh_device *d) {
 static inline nh_core *nh_core_at(const nh_device *d, int core) {
     return (nh_core *)((uint8_t *)(uintptr_t)d + nh_at.cores) + core;
 }
+/* To be called after a change of `awake`, `hung` or `reach`: which core is next is asked at every step, and is known
+ * without a look at each. */
+void nh_core_turn(nh_device *d, int core);
 static inline nh_cpu *nh_cpu_at(const nh_device *d, int core) {
     return (nh_cpu *)((uint8_t *)(uintptr_t)d + nh_at.cpus[core]);
 }
