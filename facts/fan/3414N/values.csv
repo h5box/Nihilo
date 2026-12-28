@@ -1,0 +1,15 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,24.0,-,V,-,4
+voltage_range,18.0,-,28.0,V,-,4
+start_voltage,-,-,-,-,-,-
+current,-,96,-,mA,; UN=24V free air,4
+power,-,2.3,-,W,; UN=24V free air,4
+speed,-,2700,-,rpm,; UN=24V free air,4
+airflow,-,-,82.0,m3/h,; free air,6
+pressure,-,-,39,Pa,; zero flow,6
+noise,-,33.0,-,dB,; dB(A) 1m free air,7
+tach_pulses,-,-,-,-,-,-
+pwm_frequency,-,-,-,-,-,-
+life,-,70000,-,h,; L10 at TU=40C,8
+mass,-,0.106,-,kg,-,3
+hole_distance,82.3,82.5,82.7,mm,-,9

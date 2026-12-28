@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Maxim Integrated,,,,,1
+title,"Ultra-Tiny Nanopower, 1A Ideal Diodes with Ultra-Low-Voltage Drop",,,,,1
+document,19-100354,,,,,1
+revision,0,,,,,1
+date,6/18,,,,,1
+address,https://static.chipdip.ru/lib/846/DOC011846417.pdf,,,,,-
+sha256,d285a3664d2794741709b621a2990e05c5ac14a5f7bd833d094255da1f0c80c2,,,,,-
+pages,14,,,,,-
+number,MAX40203AUK+T,SOT-23-5,-40C..125C,-,-,13

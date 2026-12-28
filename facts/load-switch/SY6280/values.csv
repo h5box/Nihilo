@@ -1,0 +1,39 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,3
+on_ohms,-,63,-,mohm,vin=5V,4
+quiescent_current,-,38,50,uA,vin=5V,4
+shutdown_current,-,0.2,1,uA,vin=5V,4
+leakage,-,-,-,-,vin=-,-
+limit_current,-,-,-,-,-,-
+limit_constant,-,6800,-,V,-,2
+limit_set,0.75,1,1.25,A,rset=6.8kohm,4
+short_current,-,-,-,-,-,-
+limit_delay,-,-,-,-,-,-
+on_delay,-,130,-,us,vin=5V; TON RL=10ohm COUT=1uF,4
+rise_time,-,-,-,-,vin=- ct=-,-
+off_delay,-,20,-,us,vin=5V; TOFF RL=10ohm COUT=1uF,4
+slope_formula,-,no,-,-,-,1
+discharge_ohms,-,120,-,ohm,-,4
+reverse,-,blocked,-,-,-,1
+reverse_threshold,-,-,-,-,-,-
+status_low,-,-,-,-,isink=-,-
+status_delay,-,-,-,-,-,-
+input_capacitor,-,10,-,uF,-,7
+enable_high,2,-,-,V,-,4
+enable_low,-,-,0.8,V,-,4
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,1
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,1,uA,-; VEN=5.0V,4
+lockout_rise,-,-,2.3,V,-,4
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,0.1,-,V,-,4
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,2
+shutdown_temperature,-,130,-,C,-,4
+shutdown_release,-,110,-,C,-,7
+shutdown_hysteresis,-,20,-,C,-,4
+counts_from,-,-,-,-,pin=-,-

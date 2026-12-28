@@ -1,0 +1,10 @@
+- REC V1.9 October 2026 (no document number); SIT1044T (SOP8, pin 5 N.C., VIO=VCC internal) also in ordering table (p. 20).
+- Continuous power 400 mW (p. 3) is specified for SOP8 only, not DFN3*3-8; no theta-ja, theta-jb, or theta-jc given.
+- ESD HBM 8 kV (p. 10) is specified for CAN bus pins only (IEC 61000-4-2 contact +/-4 kV on CANH/CANL).
+- RXD max current 1 mA from guaranteed IOL min 1 mA (1..12 mA) and IOH -8..-1 mA (p. 9).
+- Misprints: p. 9 RXD table labels IOH(RXD) "HIGH-level input current" and IO(off) "current on STB pin"; p. 10 dominant ICC lists "TXD=VIO" (should be 0V) and SIT1044T standby lists "XD=VCC" (TXD=VCC).
+- Standby recessive VO(R) -0.1..0.1 V and VOD(R) -0.2..0.2 V (p. 4); normal mode STB=0V rows entered in values.csv (VO(R) typ is 0.5VCC).
+- Loop delay tloop2 (dom to rec) is typ 90 ns, max 220 ns (p. 7); tloop1 (rec to dom) entered per forms.md.
+- Under-voltage lockout on VIO is 2.1/2.5/2.7 V (p. 8); VCC lockout 3.5/3.9/4.3 V entered.
+- SIT1044T standby ICC is typ 15 uA, max 30 uA (p. 10); /3 variants are max 5 uA.
+- No PCB land pattern drawn for either package; DFN3*3-8 back pad recommended grounded (p. 2).

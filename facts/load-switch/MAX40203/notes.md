@@ -1,0 +1,10 @@
+- Source is Maxim Integrated Rev 0 (6/18) from `static.chipdip.ru`; `analog.com` and `mouser.com` refused curl (HTTP/2 INTERNAL_ERROR) and `farnell.com` stalled. A newer Rev 3 (3/21) exists on `analog.com`/`mouser.com`.
+- Only `MAX40203AUK+T` (SOT-23-5, top mark `AMJO`, tape-and-reel without reel qty) is listed; `MAX40203ANS+T` is 4-bump WLP (excluded).
+- Package outline `21-0057` and land pattern `90-0174` (code `U5+2`, p2) are separate PDFs only indexed on `analog.com` (refused), so all `case.csv` dims except `pads=5` are `-`.
+- `on_ohms` is `-` because only forward voltage drop `VFWD` is specified (SOT-23, p3: 14/35 mV at 1 mA, 28/70 mV at 100 mA, 100/200 mV at 500 mA, 230/500 mV at 1 A pulsed), not `RDS(on)`.
+- Contradiction: p11 thermal example cites `VFWD = 175mV (maximum value at 500mA)`, whereas EC table p3 prints 200 mV max at 500 mA.
+- `watts` = 312.60 mW is rated at TA = +70C (derate 3.90 mW/C above +70C, p2); p11 states "up to 70C is 312.6mW" and warns continuous 1 A in SOT-23 trips thermal shutdown.
+- `thetaJC` = 81 C/W (4-layer JEDEC JESD51-7, p2) has no side specified and SOT-23-5 has no exposed pad, so `theta_jc_bottom` is `-`. Continuous EN current abs max is 10 mA (p2).
+- `limit_current` = 2 A appears only in p1 prose ("limits its output current to 2A" on short/fast power-up), not in EC table; `short_current` is `-`.
+- Reverse-biased currents (p3–p4, VOUT = 4–5.5 V) are excluded from forward off-state `leakage`; p4 gives `IAG` "Into VDD (Reverse Biased, Disabled)" -500/+500 nA max at VOUT = 5 V (-40C..+125C).
+- `EN` weak pullup keeps part on when open only for -40C..+85C (tie to VDD for full range, p9); hysteresis 10/350 mV (p4); `VEN=5V > VDD` gives `IEG` 750 nA typ / 1300 nA max (p4); Power-Up Delay 450 us typ (p4); EC test caps `CIN = 0.1uF || 10uF`, `CL = 10uF` (stable load 0.3–100 uF, p3).

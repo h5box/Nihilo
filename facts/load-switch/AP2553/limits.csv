@@ -1,0 +1,12 @@
+part,what,pin,low,high,page
+all,amps,,-,2.1A,4
+all,peak-amps,,-,-,-
+all,absolute,IN EN nFAULT ILIM OUT,-0.3V,6.5V,4
+all,operating,IN,2.7V,5.5V,4
+all,operating,EN,0V,5.5V,4
+all,max,nFAULT,-,10mA,4
+all,watts,,-,625mW,4
+all,theta-ja,,-,160C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,85C,4
+all,esd-hbm,,-,2kV,4

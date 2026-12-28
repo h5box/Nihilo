@@ -1,0 +1,44 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,2
+on_ohms,-,70,135,mohm,vin=5V; SOT26 (95 mohm max at 25C),5
+quiescent_current,-,100,140,uA,vin=5.5V; RLIM=20k OUT=open,5
+shutdown_current,-,0.1,1,uA,vin=5.5V; OUT=open,5
+leakage,-,-,-,-,vin=-,-
+limit_current,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+limit_set,2200,2365,2542,mA,rset=10kohm; VOUT=VIN-0.5V,5
+limit_set,1540,1632,1730,mA,rset=15kohm; VOUT=VIN-0.5V,5
+limit_set,1160,1251,1340,mA,rset=20kohm; VOUT=VIN-0.5V,5
+limit_set,485,529,573,mA,rset=49.9kohm; VOUT=VIN-0.5V,5
+limit_set,121,142,162,mA,rset=210kohm; VOUT=VIN-0.5V,5
+limit_set,50,75,100,mA,rset=0ohm; ILIM shorted to IN or GND,5
+short_current,-,2620,-,mA,-; RLIM=10kohm,5
+limit_delay,-,2,-,us,-,5
+on_delay,-,-,3,ms,vin=2.7V..5.5V; CL=1uF RL=100ohm,5
+rise_time,-,1.1,1.5,ms,vin=5.5V ct=-; CL=1uF RL=100ohm,5
+off_delay,-,-,1,ms,vin=2.7V..5.5V; CL=1uF RL=100ohm,5
+slope_formula,-,no,-,-,-,-
+discharge_ohms,-,600,-,ohm,-; VIN=5V disabled IOUT=1mA,5
+reverse,-,blocked,-,-,-,1
+reverse_threshold,95,135,190,mV,-,6
+status_low,-,-,180,mV,isink=1mA,6
+status_delay,5,7.5,10,ms,-; overcurrent blanking,6
+input_capacitor,0.1,-,-,uF,-,4
+enable_high,2.0,-,-,V,-,4
+enable_low,-,-,0.8,V,-,4
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,2
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,0.5,uA,-; VIN=5V VEN=0V and 6V,5
+lockout_rise,-,2.4,2.65,V,-,5
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,25,-,mV,-,5
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,160,-,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,6
+counts_from,-,-,-,-,pin=-,-

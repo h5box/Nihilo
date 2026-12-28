@@ -1,0 +1,17 @@
+part,what,pin,low,high,page
+all,esd-bus,,-,4kV,10
+all,absolute,VCC,-0.3V,7V,2
+all,absolute,TXD RXD STB VIO,-0.3V,7V,2
+all,absolute,CANL,-40V,40V,2
+all,absolute,CANH,-40V,40V,2
+all,over-supply,CANH,-,27V,2
+all,operating,VCC,4.75V,5.25V,1
+all,operating,VIO,2.95V,5.25V,1
+all,operating,CANH CANL,-40V,40V,1
+all,max,RXD,-,1mA,9
+SIT1044TK/3,watts,,-,-,-
+SIT1044T/3,watts,,-,400mW,3
+all,theta-ja,,-,-,-
+all,junction,,-40C,150C,2
+all,ambient,,-40C,125C,2
+all,esd-hbm,,-,8kV,10

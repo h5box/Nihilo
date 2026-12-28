@@ -1,0 +1,39 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+on_ohms,-,-,-,ohm,vin=-,-
+quiescent_current,-,300,1200,nA,vin=3.6V; max 1.2uA at -40C..125C,3
+shutdown_current,-,130,2000,nA,vin=3.6V; VEN=0V VOUT=0V,3
+leakage,-,-,-,A,vin=-,-
+limit_current,-,2,-,A,-,1
+limit_constant,-,-,-,V,-,-
+limit_set,-,-,-,A,rset=-,-
+short_current,-,-,-,A,-,-
+limit_delay,-,-,-,s,-,-
+on_delay,-,320,-,us,vin=3.6V; Enable Time to 90% IFWD,4
+rise_time,-,-,-,s,vin=- ct=-,-
+off_delay,-,80,-,us,vin=3.6V; Disable Time IFWD=100mA to <1mA,4
+slope_formula,-,no,-,-,-,-
+discharge_ohms,-,-,-,ohm,-,-
+reverse,-,blocked,-,-,-,9
+reverse_threshold,-,26,-,mV,-,3
+status_low,-,-,-,V,isink=-,-
+status_delay,-,-,-,s,-,-
+input_capacitor,-,-,-,F,-,-
+enable_high,1.25,-,-,V,-,4
+enable_low,-,-,0.4,V,-,4
+enable_rise,-,-,-,V,-,-
+enable_fall,-,-,-,V,-,-
+enable_active,-,high,-,-,-,8
+enable_open,-,on,-,-,-,9
+enable_ohms,-,-,-,ohm,-,-
+enable_current,-,-,80,nA,-,4
+lockout_rise,-,-,-,V,-,-
+lockout_fall,-,-,-,V,-,-
+lockout_hysteresis,-,-,-,V,-,-
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,2
+shutdown_temperature,-,163,-,C,-,3
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,14,-,C,-,3
+counts_from,-,-,-,-,pin=-,-

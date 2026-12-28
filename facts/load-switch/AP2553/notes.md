@@ -1,0 +1,10 @@
+- DS35404 Rev. 11 - 2 (August 2019, DigiKey mirror; AERI mirror of Rev. 12 - 3 returned 403 and was skipped). Other SOT26 variants in p.12 share this sheet: AP2552W6-7 (active-low EN), AP2552AW6-7 (active-low EN + latch-off), AP2553AW6-7 (latch-off). U-DFN2020-6 parts omitted (different case).
+- Internal contradictions: discharge_ohms is 600 ohm typ in the p.5 EC table (1000 ohm latch-off for A-suffix) vs 100 ohm in p.11 prose. FAULT overcurrent deglitch is 5/7.5/10 ms in p.6 EC table (tBLANK_OC) vs 7 ms in p.1/p.11 prose and 8 ms in p.3 block diagram.
+- Current-limit programming (p.10) uses power-law equations (ILIM(TYP) mA = 19.94 / RLIM^0.925 kohm), not K/R, so limit_constant is `-`. RLIM range is 10..210 kohm (1%).
+- limit_set includes ILIM shorted to IN or GND (rset=0ohm, 50/75/100 mA); note p.11 says FAULT does not assert during current limiting when ILIM is shorted (only during short circuit).
+- short_current (p.5) varies with RLIM: 2620 mA (10k, recorded), 1820 mA (15k), 1380 mA (20k), 570 mA (49.9k), 150 mA (210k), 75 mA (shorted).
+- leakage is `-`: p.5 IREV (0.01 uA typ / 1 uA max at VIN=0V, VOUT=5.5V) is reverse (OUT-to-IN) leakage, not forward IN-to-OUT off leakage.
+- Thermal shutdown under current limit (TSHDN_OCP) is +140 C typ vs +160 C typ normal (TSHDN). Reverse-voltage FAULT blanking tBLANK_RV is 2/3.75/6 ms.
+- SOT26 has no exposed pad, so p.4 theta_JC = 55 C/W (no side specified) is excluded from theta_jc_bottom. Also AMR ILOAD is "Internal Limited"; Recommended IOUT max is 2.1 A.
+- SOT26 total package height A is not printed on p.14 (only A1 = 0.013..0.10 mm typ 0.05 mm and A2 = 1.00..1.30 mm typ 1.10 mm body height), so height is `-`.
+- Minor misprint on p.8 Fig. 10: y-axis labeled "Reverse Current Limit (mA)" with 0.71..0.73 values (actually A, matching 0.72 A on p.6). Also p.5 IQ at RLIM=210k is 80/120 uA (recorded 100/140 uA at 20k, first line).

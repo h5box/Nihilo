@@ -1,0 +1,44 @@
+item,least,typical,most,unit,condition,page
+data_rate,-,5,-,Mbit/s,-,1
+modes,-,standby,-,-,-,1
+dominant_h,2.75,3.5,4.5,V,-,4
+dominant_l,0.5,1.5,2.25,V,-,4
+dominant_difference,1.5,-,3,V,-; RL=50..65ohm,4
+recessive,2,-,3,V,-; STB=0V typ=0.5VCC,4
+recessive_difference,-0.5,-,0.05,V,-; STB=0V,4
+receiver_threshold,500,-,900,mV,-,5
+receiver_hysteresis,-,120,-,mV,-,5
+common_range,-12,-,12,V,-,6
+bus_ohms,9,15,28,kohm,-,6
+bus_leakage,-,-,5,uA,-,6
+bus_short,-,-,100,mA,-,4
+delay_dominant,-,65,-,ns,-,5
+delay_recessive,-,90,-,ns,-,5
+delay_receive_dominant,-,60,-,ns,-,7
+delay_receive_recessive,-,65,-,ns,-,7
+loop_delay,-,80,220,ns,-,7
+dominant_timeout,0.8,3,6.5,ms,-,5
+bus_capacitance,-,-,24,pF,-,6
+current_dominant,-,45,70,mA,-,10
+current_recessive,-,5,10,mA,-,10
+current_standby,-,-,5,uA,-,10
+io_current,-,180,500,uA,-,10
+lockout,3.5,3.9,4.3,V,-; VCC,8
+input_high,0.7,-,-,xVCC,pin=TXD vcc=-; xVIO,8
+input_high,0.7,-,-,xVCC,pin=STB vcc=-; xVIO,9
+input_low,-,-,0.3,xVCC,pin=TXD vcc=-; xVIO,8
+input_low,-,-,0.3,xVCC,pin=STB vcc=-; xVIO,9
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,up,-,-,pin=TXD,8
+input_pull,-,up,-,-,pin=STB,9
+input_current,-,-,260,uA,pin=TXD,8
+input_current,-,-,15,uA,pin=STB,9
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,2
+shutdown_temperature,-,190,-,C,-,8
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,CANL,-,-,pin=CANH,2
