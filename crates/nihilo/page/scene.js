@@ -840,7 +840,7 @@ export class Scene {
 
   /** The same for what is taken apart, which is long and narrow, without what stands around it: as near as all of its pieces allow, seen from where the eye is. */
   framed(aspect) {
-    const { right, up, back } = directions(this.eye.turn, this.eye.tilt), points = [];
+    const { right, up, back } = directions(this.eye.turn, this.eye.tilt, this.eye.roll), points = [];
     const boxes = this.homely(), own = boxes.filter((b) => b[2] !== "thing");
     for (const [low, high] of own.length ? own : boxes) {
       for (let i = 0; i < 8; i++) { const p = [0, 1, 2].map((k) => ((i >> k) & 1 ? high[k] : low[k])); points.push([v3.dot(p, right), v3.dot(p, up), v3.dot(p, back)]); }
@@ -862,7 +862,7 @@ export class Scene {
 
   /** From the world to the screen, as rows of a matrix, and where the eye is. `off` moves the picture by a share of its size. */
   lens(off = [0, 0]) {
-    const { turn, tilt, near, shift } = this.eye, { right, up, back } = directions(turn, tilt), { centre, far: whole } = this.frame_;
+    const { turn, tilt, near, shift } = this.eye, { right, up, back } = directions(turn, tilt, this.eye.roll), { centre, far: whole } = this.frame_;
     const far = whole * near, eye = v3.add(v3.add(v3.add(v3.add(v3.add(centre, this.walked), this.eye.aim), right, shift[0]), up, shift[1]), back, far);
     const aspect = this.canvas.clientWidth / Math.max(this.canvas.clientHeight, 1) || 1, { radius } = this.extent();
     const [zn, zf] = [Math.max(far * 0.04, 0.5), far + 6 * radius];
@@ -988,7 +988,7 @@ export class Scene {
   look(to) {
     const from = this.eye;
     this.animate("eye", (s) => {
-      this.eye = { turn: mix(from.turn, to.turn ?? from.turn, s), tilt: mix(from.tilt, to.tilt ?? from.tilt, s), near: mix(from.near, to.near ?? from.near, s), shift: from.shift.map((v, k) => mix(v, (to.shift ?? from.shift)[k], s)), aim: from.aim.map((v, k) => mix(v, (to.aim ?? from.aim)[k], s)) };
+      this.eye = { turn: mix(from.turn, to.turn ?? from.turn, s), tilt: mix(from.tilt, to.tilt ?? from.tilt, s), roll: mix(from.roll ?? 0, to.roll ?? 0, s), near: mix(from.near, to.near ?? from.near, s), shift: from.shift.map((v, k) => mix(v, (to.shift ?? from.shift)[k], s)), aim: from.aim.map((v, k) => mix(v, (to.aim ?? from.aim)[k], s)) };
     });
   }
   reset() { this.look(this.home ?? { ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] }); }
@@ -1012,9 +1012,11 @@ export class Scene {
     const lots = this.lots(), own = lots.flatMap((lot) => lot.bodies.filter((b) => b.board === board && ["board", "part"].includes(b.kind)).map((b) => [lot, b])), plate = own.find(([, b]) => b.kind === "board");
     if (!plate) return;
     const [x, z] = [0, 2].map((c) => plate[0].rows.map((r) => r[c])), lies = Math.abs(z[2]) > 0.9999, back = z.map((v) => v * side);
-    // Whatever lies has its width from left to right. For what stands there is only one way to look at it without tilting the head.
+    // Whatever lies has its width from left to right.
     const [turn, tilt] = lies ? [Math.atan2(x[1], x[0]), (Math.sign(back[2]) * Math.PI) / 2] : [Math.atan2(back[0], -back[1]), Math.asin(clamp(back[2], -1, 1))];
-    const { right, up } = directions(turn, tilt), points = [];
+    // One that hangs askew: the head leans as far as its nearest edge does, so that this one lies or stands.
+    const level = directions(turn, tilt), leans = Math.atan2(v3.dot(x, level.up), v3.dot(x, level.right)), roll = leans - (Math.round(leans / (Math.PI / 2)) * Math.PI) / 2;
+    const { right, up } = directions(turn, tilt, roll), points = [];
     for (const [lot, b] of own) {
       for (let i = 0; i < 8; i++) { const p = b.low.map((v, k) => ((i >> k) & 1 ? b.high[k] : v)), at = lot.rows.map((r, k) => lot.at[k] + v3.dot(r, p)); points.push([right, up, back].map((v) => v3.dot(at, v))); }
     }
@@ -1022,7 +1024,7 @@ export class Scene {
     const near = Math.max(...points.map((p) => p[2] - middle[2] + Math.max(Math.abs(p[0] - middle[0]) / (LENS * aspect), Math.abs(p[1] - middle[1]) / LENS))) * 1.15, { centre, far } = this.frame_;
     // The short way round.
     const round = turn + 2 * Math.PI * Math.round((this.eye.turn - turn) / (2 * Math.PI));
-    this.look({ turn: round, tilt, aim: right.map((v, k) => v * middle[0] + up[k] * middle[1] + back[k] * middle[2] - centre[k] - this.walked[k]), shift: [0, 0], near: near / far });
+    this.look({ turn: round, tilt, roll, aim: right.map((v, k) => v * middle[0] + up[k] * middle[1] + back[k] * middle[2] - centre[k] - this.walked[k]), shift: [0, 0], near: near / far });
   }
   /** Where the middle of these bodies is on the canvas, and whether that is before the eye. Null if there are none, or all of them are hidden. */
   middleOf(ids) {
@@ -1468,7 +1470,8 @@ export class Scene {
     let [moved, wait, takes, began] = [0, 0, null, 0];
     const spot = (e) => { const box = canvas.getBoundingClientRect(); return [e.clientX - box.left, e.clientY - box.top]; };
     const change = (eye) => { this.motions.delete("eye"); this.eye = { ...this.eye, ...eye }; this.redraw(); };
-    const turn = (dx, dy) => { const by = 3.4 / canvas.clientHeight; change({ turn: this.eye.turn - dx * by, tilt: clamp(this.eye.tilt + dy * by, -1.55, 1.55) }); };
+    // A hand that turns brings the head back up.
+    const turn = (dx, dy) => { const by = 3.4 / canvas.clientHeight; change({ roll: (this.eye.roll ?? 0) * Math.exp(-Math.hypot(dx, dy) * by * 4), turn: this.eye.turn - dx * by, tilt: clamp(this.eye.tilt + dy * by, -1.55, 1.55) }); };
     const slide = (dx, dy) => {
       const size = (2 * LENS * this.frame_.far * this.eye.near) / canvas.clientHeight, reach = 1.4 * this.extent().radius;
       change({ shift: [this.eye.shift[0] - dx * size, this.eye.shift[1] + dy * size].map((v) => clamp(v, -reach, reach)) });
@@ -1529,10 +1532,10 @@ export class Scene {
 
 
 /** Where right, up and the eye are, for someone who has walked around the device
- *  by `turn` and looks down by `tilt`. */
-function directions(turn, tilt) {
+ *  by `turn` and looks down by `tilt`, with the head held level or leaning by `roll`. */
+function directions(turn, tilt, roll = 0) {
   const back = [Math.sin(turn) * Math.cos(tilt), -Math.cos(turn) * Math.cos(tilt), Math.sin(tilt)];
-  const right = [Math.cos(turn), Math.sin(turn), 0];
+  const level = [Math.cos(turn), Math.sin(turn), 0], right = roll ? v3.add(level.map((v) => v * Math.cos(roll)), v3.cross(back, level), Math.sin(roll)) : level;
   return { right, back, up: v3.cross(back, right) };
 }
 
