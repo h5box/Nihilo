@@ -1,6 +1,6 @@
-one-program4: part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 4
-test no_pin_holds_the_stop has been running for over 60 seconds
-test a_servo_from_the_box_gets_its_number ... ok
-test keeps_what_it_promises ... ok
-test two_servos_with_one_number ... ok
-test the_hub_moves_six_and_stops_them has been running for over 60 seconds
+pp-b-sim1: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 simulator 1
+test every_function_has_a_case ... ok
+test a_clock_that_begins_anew_disturbs_no_driver has been running for over 60 seconds
+test a_watchdog_that_bites_again_and_again_is_told has been running for over 60 seconds
+test every_chip_does_what_hal_h_promises has been running for over 60 seconds
+test a_clock_that_begins_anew_disturbs_no_driver ... ok
