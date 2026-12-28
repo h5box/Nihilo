@@ -1,0 +1,13 @@
+part,what,pin,low,high,page
+all,absolute,nWDO,-0.3V,-,1
+all,over-supply,nWDO,-,0.3V,1
+all,absolute,nEN,-0.3V,-,1
+all,over-supply,nEN,-,0.3V,1
+all,absolute,WDI,-0.3V,-,1
+all,over-supply,WDI,-,0.3V,1
+all,absolute,VCC,-0.3V,7.0V,1
+all,operating,VCC,2.7V,5.5V,1
+all,max,nWDO,-,4mA,1
+all,watts,,-,300mW,1
+all,ambient,,-40C,125C,1
+all,esd-hbm,,-,2000V,1
