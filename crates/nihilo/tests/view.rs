@@ -516,6 +516,7 @@ fn plungers_go_with_their_half() {
         screws: Screws { count: 0, thread_mm: 2.5, length_mm: 8.0 },
         doors: vec![block("base-door", -8.0, -6.0), block("lid-door-2", 6.0, 8.0)],
         door_screws: None,
+        stand: None,
         notes: Default::default(),
     });
     let page = data(&page(&s.scene()));

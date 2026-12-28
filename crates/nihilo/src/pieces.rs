@@ -8,7 +8,7 @@ use crate::view::{self, Around, Beside};
 use nihilo_geom::place;
 use nihilo_ir::assembly::{AssemblySpec, Fast, PIECES, Put, Step};
 use nihilo_ir::solid::{Material, Pose, SolidSpec};
-use nihilo_ir::{Design, Diag, Diags, Face, Layout, NetId, PadKind, Plastic};
+use nihilo_ir::{Design, Diag, Diags, Face, Layout, NetId, PadKind, Plastic, Side};
 use nihilo_mech::{Enclosure, Solid as Printed, placed};
 use nihilo_motion::film::Skin;
 use nihilo_solid::{Assembled, First, Mesh, Piece, Solid, device};
@@ -54,6 +54,7 @@ impl Placed<'_> {
             ("lid", Some(e)) => one(&e.lid),
             ("doors", Some(e)) => e.doors.iter().map(|p| part(&p.name, p)).collect(),
             ("buttons", Some(e)) => e.plungers.iter().map(|p| part(&p.name, p)).collect(),
+            ("stand", Some(e)) => e.stand.iter().flat_map(one).collect(),
             _ => Vec::new(),
         }
     }
@@ -118,7 +119,8 @@ pub fn apart(specs: &[AssemblySpec], d: &Design) -> Option<Diag> {
 
 /// What is wrong with the pieces, whatever place the parts get.
 fn missing(specs: &[AssemblySpec], d: &Design) -> Diags {
-    let lacks = |p: &&Put| d.enclosure.is_none() && ["base", "lid", "buttons", "doors"].iter().any(|x| p.what.ends_with(&format!(".{x}")));
+    let lacks =
+        |p: &&Put| d.enclosure.is_none() && ["base", "lid", "buttons", "doors", "stand"].iter().any(|x| p.what.ends_with(&format!(".{x}")));
     let one = |p: &Put| {
         Diag::error("E030", format!("there is no {}: the device has no enclosure", p.what))
             .at_opt(p.span.as_ref())
@@ -222,31 +224,60 @@ pub fn around(together: &[Assembled], all: &[Made], specs: &[AssemblySpec], ther
 }
 
 /// The assemblies with the screws of the device, and with the device itself as one: closed it leaves in one piece as well, and comes apart outside.
-fn with_screws(specs: &[AssemblySpec], device: &str) -> Vec<AssemblySpec> {
-    let put = |piece: &str, places: Vec<Pose>, up: bool| Put {
+fn with_screws(specs: &[AssemblySpec], device: &str, stands: Option<Side>) -> Vec<AssemblySpec> {
+    // From above or below as the board lies there, a stand from the side that it is on.
+    let towards = |axis: usize, up: bool| {
+        [0, 1, 2].map(|i| {
+            if i != axis {
+                0.0
+            } else if up {
+                1.0
+            } else {
+                -1.0
+            }
+        })
+    };
+    let put_from = |piece: &str, places: Vec<Pose>, (axis, up): (usize, bool)| Put {
         name: piece.into(),
         what: format!("{device}.{piece}"),
         device: true,
-        // From above or below as the board lies there.
-        askew: Some(places[0].direction([0.0, 0.0, if up { 1.0 } else { -1.0 }])),
+        askew: Some(places[0].direction(towards(axis, up))),
         places,
-        from: (2, up),
+        from: (axis, up),
         bends: Vec::new(),
         swung: None,
         tilted: false,
         fast: Fast::Loose,
         span: None,
     };
+    let put = |piece: &str, places: Vec<Pose>, up: bool| put_from(piece, places, (2, up));
+    let stand = |places: Vec<Pose>| {
+        let from = match stands? {
+            Side::Left => (0, false),
+            Side::Right => (0, true),
+            Side::Bottom => (1, false),
+            Side::Top => (1, true),
+        };
+        Some(Step::Put(put_from("stand", places, from)))
+    };
     let here = || vec![Pose::default()];
     let closed = [put("base", here(), true), put("board", here(), true), put("lid", here(), true), put("screws", here(), false)];
-    let closed = AssemblySpec { name: device.into(), brief: String::new(), steps: closed.map(Step::Put).to_vec(), skin: None, span: None };
+    let closed = AssemblySpec {
+        name: device.into(),
+        brief: String::new(),
+        steps: closed.map(Step::Put).into_iter().chain(stand(here())).collect(),
+        skin: None,
+        span: None,
+    };
     let base = format!("{device}.base");
     let one = |a: &AssemblySpec| {
         let mut steps = a.steps.clone();
-        let at = steps.iter().rposition(|s| matches!(s, Step::Put(p) if p.device));
+        let at = steps.iter().rposition(|s| matches!(s, Step::Put(p) if p.device && !p.what.ends_with(".stand")));
+        let has = steps.iter().any(|s| matches!(s, Step::Put(p) if p.device && p.what.ends_with(".stand")));
         let places = steps.iter().find_map(|s| if let Step::Put(p) = s { (p.what == base).then(|| p.places.clone()) } else { None });
         if let Some((at, places)) = at.zip(places) {
-            steps.insert(at + 1, Step::Put(put("screws", places, false)));
+            steps.insert(at + 1, Step::Put(put("screws", places.clone(), false)));
+            steps.extend(stand(places).filter(|_| !has));
         }
         AssemblySpec { steps, ..a.clone() }
     };
@@ -266,6 +297,7 @@ fn room(there: &Placed, piece: &str, buttons_alone: bool) -> Option<crate::apart
             [&e.lid].into_iter().chain(buttons).chain(e.doors.iter().filter(|p| view::in_lid(p))).collect()
         }
         ("buttons", Some(e)) => e.plungers.iter().filter(|p| !view::below(p)).collect(),
+        ("stand", Some(e)) => e.stand.iter().collect(),
         _ => Vec::new(),
     };
     let join =
@@ -307,7 +339,12 @@ fn ways(
             Some(mesh.triangles.iter().map(|t| t.map(|i| mesh.corners[i as usize])).collect::<Vec<_>>().into())
         }
     };
-    let (solids, pieces) = crate::apart::ways_from(&|n| n.starts_with(&own), &whole.name, &with_screws(specs, name), &shape)?;
+    let (solids, pieces) = crate::apart::ways_from(
+        &|n| n.starts_with(&own),
+        &whole.name,
+        &with_screws(specs, name, there.design.enclosure.as_ref().and_then(|e| e.stands_on)),
+        &shape,
+    )?;
     let turned = |w: Way| w.into_iter().filter_map(|v| whole.way_of_device(v)).collect::<Way>();
     let pieces = pieces.into_iter().map(|(name, w)| (name[own.len()..].to_string(), turned(w))).collect();
     (solids.len() == count).then(|| (solids.into_iter().map(turned).collect(), pieces))

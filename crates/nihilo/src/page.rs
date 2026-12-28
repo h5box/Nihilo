@@ -33,6 +33,7 @@ use nihilo_ir::machine::{JointKind, Machine, Unit};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_lang::{Found, MachineProject};
+use nihilo_motion::Turn;
 use nihilo_motion::model::Solid;
 use nihilo_motion::space::Pose;
 use nihilo_native::{Image, build_firmware, page};
@@ -316,7 +317,7 @@ pub(crate) fn of_device(words: &Words, s: &Scene, shown: Shown, moves: Option<&M
         },
         "words": spoken(words, &said),
         "scene": {
-            "links": [{ "name": d.name, "parent": null, "moves": "Not", "pose": Pose::NONE, "stands": Pose::NONE }],
+            "links": [{ "name": d.name, "parent": null, "moves": "Not", "pose": Pose::NONE, "stands": standing(d) }],
             "shapes": [],
             "models": model.into_iter().collect::<Vec<_>>(),
             "boards": boards,
@@ -405,6 +406,20 @@ fn parts(d: &Design, does: &BTreeSet<PartId>, board: usize, before: &str, dir: &
         }
     }
     out
+}
+
+/// How a device stands in the picture: on the side that its case stands on, with the lid to whoever looks, or else flat.
+fn standing(d: &Design) -> Pose {
+    let half = std::f64::consts::FRAC_1_SQRT_2;
+    // About the upright axis until the side is in front, then that side goes down.
+    let (c, s) = match d.enclosure.as_ref().and_then(|e| e.stands_on) {
+        None => return Pose::NONE,
+        Some(Side::Bottom) => (1.0, 0.0),
+        Some(Side::Left) => (half, half),
+        Some(Side::Top) => (0.0, 1.0),
+        Some(Side::Right) => (half, -half),
+    };
+    Pose { turn: Turn([half * c, half * c, -half * s, half * s]), ..Pose::NONE }
 }
 
 // ---------------------------------------------------------------- a machine
@@ -615,6 +630,22 @@ fn what_machine(m: &Machine, ready: &machine_page::Ready, boards: &[Value]) -> V
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The side that is meant goes down, and the lid looks at whoever sees the page, who stands where y is least.
+    #[test]
+    fn a_device_stands_as_it_is_used() {
+        let mut d = Design::default();
+        let near = |a: [f64; 3], b: [f64; 3]| (0..3).all(|k| (a[k] - b[k]).abs() < 1e-12);
+        d.enclosure = Some(EnclosureSpec::default());
+        assert!(near(standing(&d).apply([0.0, 0.0, 1.0]), [0.0, 0.0, 1.0]));
+        for (side, out) in
+            [(Side::Left, [-1.0, 0.0, 0.0]), (Side::Right, [1.0, 0.0, 0.0]), (Side::Top, [0.0, 1.0, 0.0]), (Side::Bottom, [0.0, -1.0, 0.0])]
+        {
+            d.enclosure = Some(EnclosureSpec { stands_on: Some(side), ..EnclosureSpec::default() });
+            let stands = standing(&d);
+            assert!(near(stands.apply(out), [0.0, 0.0, -1.0]) && near(stands.apply([0.0, 0.0, 1.0]), [0.0, -1.0, 0.0]), "{side:?}");
+        }
+    }
 
     #[test]
     fn empty_flash_is_left_out() {

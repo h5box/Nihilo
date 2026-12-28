@@ -181,6 +181,17 @@ impl Design {
         let inside = e.below_mm + b.thickness_mm + self.stack().above_mm + e.above_mm;
         Some((b.width_mm + around, b.height_mm + around, inside + 2.0 * e.wall_mm))
     }
+    /// The foot of an enclosure that stands on one of its sides.
+    pub fn stand(&self) -> Option<StandSize> {
+        const PLATE_MM: f64 = 3.0;
+        // So much of the plate shows at least in front of the slot.
+        const TOE_MM: f64 = 2.0;
+        let side = self.enclosure.as_ref()?.stands_on?;
+        let (w, h, deep) = self.outer_mm()?;
+        let high = PLATE_MM + if matches!(side, Side::Left | Side::Right) { w } else { h } / 2.0;
+        let slot = deep / 2.0 + StandSize::AIR_MM + StandSize::LIP_MM + TOE_MM;
+        Some(StandSize { plate_mm: PLATE_MM, half_mm: slot.max(high * StandSize::TILT_DEG.to_radians().tan_()) })
+    }
     /// How far the highest of buttons, lamps and displays stands out of the lid.
     pub fn stands_out_mm(&self) -> f64 {
         let plunger = |deep: f64| if deep > REACHABLE_MM { PLUNGER_OUT_MM } else { -deep };
@@ -236,20 +247,27 @@ impl Design {
         let opened = |o: &Opening| matches!(o.kind, OpeningKind::Plug | OpeningKind::Button);
         self.def(part).class == PartClass::Connector || self.body(part).openings.iter().any(opened)
     }
-    /// Outside of what is delivered (x, y, z): the enclosure with its ears and what stands out of its
+    /// Outside of what is delivered (x, y, z): the enclosure with its ears, its feet and what stands out of its
     /// lid and walls, or the bare board with everything that stands on it and reaches over its edges.
     pub fn size_mm(&self) -> (f64, f64, f64) {
-        let ears = self.enclosure.as_ref().and_then(|e| e.ears.as_ref());
+        let (e, stand) = (self.enclosure.as_ref(), self.stand());
+        let ears = e.and_then(|e| e.ears.as_ref());
         let out = if self.enclosure.is_some() { self.out_of_walls_mm() } else { self.over_edges_mm() };
         let on = |side: Side| {
             let ear = ears.filter(|e| e.sides.contains(&side)).map_or(0.0, Ears::reach_mm);
             let own = out.iter().filter(|o| o.1 == side).map(|o| o.2).fold(ear, f64::max);
             // In an enclosure they lie within the walls, which `check` sees to.
             let loose = self.board.bodies.iter().filter(|_| self.enclosure.is_none());
-            loose.map(|b| b.over_edge_mm(&self.board, side)).fold(own, f64::max)
+            let foot = stand.filter(|_| e.is_some_and(|e| e.stands_on == Some(side))).map_or(0.0, |s| s.plate_mm);
+            loose.map(|b| b.over_edge_mm(&self.board, side)).fold(own, f64::max).max(foot)
         };
         let (x, y) = (on(Side::Left) + on(Side::Right), on(Side::Top) + on(Side::Bottom));
-        self.outer_mm().map(|(w, h, z)| (w + x, h + y, z + self.stands_out_mm())).unwrap_or_else(|| {
+        let deep = |z: f64| {
+            let out = self.stands_out_mm();
+            // Its foot reaches as far to the front as to the back.
+            stand.map_or(z + out + e.and_then(|e| e.feet).map_or(0.0, |f| f.out_mm()), |s| s.half_mm + s.half_mm.max(z / 2.0 + out))
+        };
+        self.outer_mm().map(|(w, h, z)| (w + x, h + y, deep(z))).unwrap_or_else(|| {
             let b = &self.board;
             let (mut above, mut below) = (0.0f64, 0.0f64);
             for (id, _) in self.real_parts() {
@@ -1375,6 +1393,45 @@ pub struct EnclosureSpec {
     #[serde(default)]
     pub magnets: Vec<Magnet>,
     pub doors: Vec<Door>,
+    #[serde(default)]
+    pub feet: Option<Feet>,
+    /// The side that is below while it is used. A printed foot holds it so.
+    #[serde(default)]
+    pub stands_on: Option<Side>,
+}
+
+/// Four round feet of rubber that stick to the floor of an enclosure, each in a seat, so that nobody measures where they go.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Feet {
+    pub across_mm: f64,
+    pub thick_mm: f64,
+}
+
+impl Feet {
+    /// Two printed layers.
+    pub const SEAT_MM: f64 = 0.4;
+    /// How far they stand out of the floor.
+    pub fn out_mm(&self) -> f64 {
+        (self.thick_mm - Feet::SEAT_MM).max(0.0)
+    }
+}
+
+/// Sizes of the foot of an enclosure that stands on one of its sides.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StandSize {
+    /// Of the plate below the case.
+    pub plate_mm: f64,
+    /// From the middle of the case to the front and to the back of the plate.
+    pub half_mm: f64,
+}
+
+impl StandSize {
+    /// Between the case and each wall of the slot.
+    pub const AIR_MM: f64 = 0.2;
+    /// Thickness of these walls: six passes of the nozzle.
+    pub const LIP_MM: f64 = 2.4;
+    /// So far it may be tilted before it falls, its weight taken to sit in the middle. IEC 62368-1 asks for 10 degrees of heavier things.
+    pub const TILT_DEG: f64 = 15.0;
 }
 
 /// Words cut into the outside of an enclosure.
@@ -1390,6 +1447,17 @@ pub struct CaseText {
     pub rot_deg: f64,
     /// Height of a capital letter.
     pub size_mm: f64,
+    /// The program finds the place, as close to what the part shows as there is room; `x_mm`, `y_mm` and `face` mean nothing then.
+    #[serde(default)]
+    pub beside: Option<BesidePart>,
+}
+
+/// What some words in an enclosure belong to.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BesidePart {
+    pub part: PartId,
+    /// None is the half of the case that the part looks at.
+    pub face: Option<Face>,
 }
 
 /// A plate that is screwed over a hole in the enclosure, so that what lies behind it can be changed.
@@ -1452,6 +1520,8 @@ impl Default for EnclosureSpec {
             texts: Vec::new(),
             magnets: Vec::new(),
             doors: Vec::new(),
+            feet: None,
+            stands_on: None,
         }
     }
 }

@@ -9,7 +9,7 @@ use crate::cost::{AS_OF, charges, holder_usd, unlike_quoted, vias_cost_more, x_r
 use crate::gerber::number;
 use crate::markdown::Page;
 use crate::order::{Assembly, Order, STANDARD_MM, Service};
-use crate::purchase::{door_screws, magnets, owner, parts, screws, shaft_magnets};
+use crate::purchase::{door_screws, feet, magnets, owner, parts, screws, shaft_magnets};
 use nihilo_geom::copper::{Origin, holes};
 use nihilo_geom::surface::{Opening, dots_over_vias, openings, text_face};
 use nihilo_geom::{Rect, Shape, place};
@@ -728,7 +728,8 @@ impl<'a> Sheet<'a> {
             ]);
         }
         let magnets = magnets(self.d, self.o.devices);
-        for b in screws.iter().chain(&doors).chain(&magnets) {
+        let feet = feet(self.d, self.o.devices);
+        for b in screws.iter().chain(&doors).chain(&magnets).chain(&feet) {
             rows.push(["enclosure".into(), format!("{}, {}", b.description, b.source.mpn), String::new(), b.buy.to_string(), price(b)]);
         }
         let turning = shaft_magnets(self.d, self.o.devices);
@@ -782,6 +783,16 @@ impl<'a> Sheet<'a> {
                     "Glue the magnets into their seats inside before the board goes in: they sit behind 0.8 mm of plastic, one layer of \
                      glue behind them. Hold each against what it shall stick to first, so that the right side looks out.",
                 );
+            }
+            if !feet.is_empty() {
+                p.say("Stick the four feet into their seats, the round hollows on the outside of the floor. The case stands on them, not on its screws.");
+            }
+            if let Some(side) = self.d.enclosure.as_ref().and_then(|e| e.stands_on) {
+                p.say(format!(
+                    "The device stands on its {} side, as one looks at the board from above. Print `stand` from `mechanics/` on its wide flat \
+                     face and push the closed case into its slot, with the lid on the side of the file.",
+                    format!("{side:?}").to_lowercase()
+                ));
             }
             let pressed = |id| self.d.body(id).openings.iter().any(|o| o.kind == OpeningKind::Button);
             let plungers = if self.d.real_parts().any(|(id, _)| pressed(id)) {
