@@ -27,6 +27,8 @@ const HOME = { turn: -0.42, tilt: 0.62 };
 /** Temperatures as colours: one hue, the hotter the darker. */
 export const WARM = ["#fdf0e6", "#fbc79b", "#f4853c", "#c2470d", "#6f2003"];
 const STILL_MS = 140;
+/** What a picture may take while things move: with less the machine gets more pixels to draw, with more fewer. */
+const AIM_MS = 24;
 /** Of the picture of the shadows on the ground. */
 const TABLE_PIXELS = 256;
 /** Lights of the device that shine on what is around them. */
@@ -1033,7 +1035,7 @@ export class Scene {
 
   redraw() {
     this.round = 0;
-    this.changed = this.asked = performance.now();
+    this.changed = performance.now(), this.asked = true;
     this.tick();
   }
 
@@ -1046,7 +1048,10 @@ export class Scene {
       this.waiting = 0;
       if (this.resting || !this.gl || this.gl.isContextLost()) return;
       for (const step of [...this.motions.values()]) step(now);
-      const moving = this.motions.size > 0 || performance.now() - this.changed < STILL_MS;
+      // Whatever has changed since the last picture moves, however long that one took: a slow machine would take each for the last one, and
+      // draw all of them with all their pixels.
+      const moving = this.motions.size > 0 || this.asked || performance.now() - this.changed < STILL_MS;
+      this.asked = false;
       // From below everything is lit from the other side, and coarse shadows are for what moves.
       const coarse = moving && !!this.busy;
       if (this.rig && (this.rig.below !== this.below() || (this.rig.coarse && !coarse))) (this.baked = false), this.leave(), (this.size = null);
@@ -1067,14 +1072,18 @@ export class Scene {
   fit(moving, now) {
     const { canvas } = this;
     if (moving) {
-      const gap = now - (this.before ?? now);
-      if (gap > 0 && gap < 400) this.pace = mix(this.pace, gap, 0.15);
-      if (now - (this.judged ?? 0) > 400) {
-        if (this.pace > 30) (this.judged = now), !this.busy && this.scale < 0.6 ? (this.busy = 1) : (this.scale = Math.max(this.scale * 0.82, 0.35));
-        else if (this.pace < 18 && this.scale < 1) (this.judged = now), (this.scale = Math.min(this.scale * 1.06, 1));
-      }
-      this.before = now;
-    } else this.before = undefined;
+      // Two in a row have to be slow: one alone is something else that the machine had to do.
+      const gap = Math.min(now - (this.before ?? now), 400), both = Math.min(gap, this.gap ?? 0);
+      if (both > 0) this.pace = mix(this.pace, both, 0.3);
+      const since = now - (this.judged ?? 0);
+      if (this.pace > 30 && since > 200) {
+        // The time goes with the number of pixels. What the next pictures take says whether it was enough.
+        if (!this.busy && this.scale < 0.6) this.busy = 1;
+        else this.scale = Math.max(this.scale * clamp(Math.sqrt(AIM_MS / this.pace), 0.5, 0.9), 0.35);
+        (this.judged = now), (this.pace = AIM_MS);
+      } else if (this.pace < 18 && this.scale < 1 && since > 400) (this.judged = now), (this.scale = Math.min(this.scale * 1.06, 1));
+      (this.before = now), (this.gap = gap);
+    } else this.before = this.gap = undefined;
     const dense = Math.min(devicePixelRatio || 1, 2), sized = (share) => [canvas.clientWidth, canvas.clientHeight].map((v) => Math.max(Math.round(v * dense * share), 1));
     const [whole, size] = [sized(1), sized(moving ? this.scale : 1)];
     if (String(whole) !== String([canvas.width, canvas.height])) [canvas.width, canvas.height] = whole;

@@ -103,6 +103,21 @@ try {
     await page.waitForTimeout(300);
     if (covered && (await hidden()) >= covered) wrong("what was taken off to see the board stays away");
   }
+  // A machine that needs 160 ms for a picture gets fewer pixels to draw within a second, one that was held up once keeps them, and as long as
+  // something moves none is drawn with all of them, however long the last one took.
+  const slow = await page.evaluate(async () => {
+    const s = nihilo.stage(), had = { scale: s.scale, busy: s.busy, pace: s.pace, judged: s.judged }, anew = () => Object.assign(s, { scale: 1, busy: 0, pace: 16, judged: 0, before: undefined, gap: undefined });
+    const after = (gaps) => { anew(); let now = 1e6; s.fit(true, now); for (const gap of gaps) s.fit(true, (now += gap)); return s.scale; };
+    const told = { slow: after(Array(6).fill(160)), once: after([16, 16, 160, 16, 16, 16, 16]) };
+    Object.assign(s, { scale: 0.5, busy: 0 });
+    s.redraw(), (s.changed -= 1000);
+    const drawn = s.frames;
+    while (s.frames === drawn) await new Promise((done) => setTimeout(done, 1));
+    told.share = s.size[0] / s.canvas.width;
+    Object.assign(s, had, { before: undefined, gap: undefined }), s.redraw();
+    return told;
+  });
+  if (slow.slow > 0.6 || slow.once !== 1 || slow.share > 0.6) wrong("a slow machine:", JSON.stringify(slow));
   // Whole and taken apart it fills the picture, and all of it is in there.
   for (const share of [1, 0]) {
     const size = await page.evaluate((share) => {
