@@ -124,7 +124,10 @@ static void say(drive *d, foc_ab volts, foc_ab amps) {
     const float middle = 0.5f - 0.5f * (high + low), room = d->c.duty_most - dead - high;
     const float shift = middle < room ? middle : room;
     /* All of the dead time from the current up that a period of the supply brings about in the winding */
-    const float lost = d->lost * per_volt;
+    /* With a rotor that stands still the three shares are nearly the same, and then the current hardly ripples: 1 A
+     * keeps its sign. Half of the dead time forgotten there made the resistance that align() measures 15 % too small.
+     */
+    const float lost = d->state == ALIGN ? dead : d->lost * per_volt;
     const float ia = amps.a * lost, ib = amps.b * lost * 0.866025404f, half = 0.5f * ia;
     const float x = a + shift + foc_clamp(ia, -dead, dead);
     const float y = v + shift + foc_clamp(ib - half, -dead, dead);
