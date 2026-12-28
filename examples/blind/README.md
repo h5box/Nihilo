@@ -91,6 +91,9 @@ Weak spots. The transistor or the transceiver that dies with the sender switched
 60 °C, bar at 130 °C) a diode leaks so much that answers of two or more registers lose their end; the temperature alone still arrives. The simulator does not see this: its diodes do not leak more when they get hot. The
 three degrees rest on how the designer read one curve of the sensor's datasheet, and nobody has held a real one before a bar of 40 mm. More than half of the price is the sensor, at the price of a broker.
 
+On 28 December the program refused the board: after a dip of its supply it stayed dead until somebody took the 24 V away. The TPS3823 latches its reset when its watchdog pin gets a pulse while the reset is active, says its
+datasheet; the model had not known that when judge and program let the board pass, and the controller goes on feeding for a moment while its supply falls. A resistor and a diode hold that pin low since, as long as the reset is.
+
 ## gripper-board: fit
 
 Measured by the judge: no movement in the first five seconds after power-on, not even with the switch of the servos' supply held on; the stop button takes the voltage from both servos in 0.3 ms at most, also while
