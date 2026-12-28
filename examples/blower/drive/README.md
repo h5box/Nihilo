@@ -47,6 +47,34 @@ that he does not know.
 | 4 | the cells are empty, 8.8 V without a load, or the supply has gone; from 9.6 V down it takes less | the same |
 | 5 | the rotor is not where it should be, over and over | three tries, then off |
 | 6 | more than 28 000 turns a minute for 20 ms | off until `v 0` |
+| 7 | the three currents of the motor do not add up to nothing, by 2.5 A for some milliseconds: an upper transistor is broken | off until `v 0` |
+
+## When a transistor breaks
+
+A transistor that dies can be left with an ohm or so between its ends, and the cells would feed that for minutes. It is lost in any case; what follows
+is there so that nothing around it burns. Who lets go first, and when:
+
+| what is left | heat in it | of an upper transistor | of a lower transistor |
+|---|---|---|---|
+| nothing, a short circuit | | the gate driver, 4 us, `e 1` | the same |
+| 0.3 ohm | 66 to 214 W | the drive, 1 ms, `e 7` or `e 1` | with cells of 9.6 V the drive, 0.1 s, `e 4`; else the handle, about 1 s |
+| 1 ohm | 39 to 76 W | the drive, 2 to 4 ms, `e 7` | the handle, about 1 s |
+| 3 ohm | 13 to 26 W | the drive, 9 to 18 ms, `e 7` | **nobody** |
+
+The watts and the times of the drive come from `test/control.c`: five speeds, each at 9.6, 11.1 and 12.6 V. The 4 us are what the gate driver is set to.
+
+- **An upper one** sends its current down through the shunt just when the drive looks, so the three currents no longer add up to nothing. The drive
+  lets go when their sum, smoothed over 10 ms, is more than 2.5 A. A sound board stays below 2.4 A, by the data sheets of amplifiers and shunts and an
+  estimate of 80 K that the board gets warmer in a run. A start with such a transistor ends within 12 ms, before the fan moves.
+- **A lower one** leads only while the drive cannot look. `a` goes on saying what the motor takes, and the handle opens its switch when the cells give 3 A
+  more than that, four times in a row, 250 ms apart. What it reads is a mean of 250 ms that may be as old again: by hand 0.8 to 1.4 s from the break on.
+- **3 ohm in a lower one** make 1.4 to 2.1 A more, too close to what a sound board may be off.
+
+**The thermistor is no net for that.** 55 W, as with 1 ohm, bring a transistor of this size past 220 C within 0.1 s. The thermistor gets to its 105 C after
+1 s if the broken one is beside it, and after 13 to 17 s if it is at the other side of the board. With 18 W, as with 3 ohm, that takes 3 s, or 25 to
+42 s, and the transistor passes 220 C after about 1 s. **So the second until the handle opens is enough for the solder under it to melt.** All of this
+is an estimate, reckoned from the finished copper in steps of 0.5 mm and not by nihilo; the same reckoning gives 15 to 17 K/W after ten seconds, and
+the data sheet of the AON6512 says 17 at the most, on a board of its own.
 
 ## The first program
 

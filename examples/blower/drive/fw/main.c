@@ -52,6 +52,12 @@ static const drive_config CONFIG = {
     .amps_most = 30,
     .amps_long = 15,
     .amps_trip = 42,
+    /* Of 3 ohm across an upper transistor the shunt sees 3.1 A with empty cells. A sound board stays below 2.4 A:
+     * amplifiers and shunts that do not agree by 4 % make 1.1 A while something holds the rotor, and the drift of the
+     * three amplifiers 1.2 A over 80 K (DRV8323, SLVSDJ3D, 7.5: 10 uV/K, typical). Only the drift within one run
+     * counts, for `period` learns the zeros anew whenever the bridge rests. */
+    .amps_astray = 2.5f,
+    .astray_s = 0.01f,
     .amps_push = 12,
     /* 10 A would bring 26 400 turns from 11.1 V instead of 25 200, and 0.6 W more into the board. */
     .amps_weak = 5,
@@ -75,8 +81,11 @@ static const drive_config CONFIG = {
     .ramp = 4000,
 };
 
-/* Periods without a pulse after which the amplifiers show their zero. The gate driver wakes up within 1 ms. */
-#define SETTLED 80
+/* Periods without a pulse after which the amplifiers show their zero: the gate driver wakes up within 1 ms. The zero is
+ * learned by this share in each period from then on, so that of the 2 A that it may be wrong (4 mV, DRV8323, SLVSDJ3D,
+ * 7.5) some 30 mA are left after the 6 ms that the drive waits before each start. */
+#define SETTLED 45
+#define LEARNS (1.0f / 32)
 
 static drive motor;
 /* Codes of the three currents without one: learned while the bridge rests. */
@@ -102,7 +111,7 @@ static void period(void *context, const hal_motor_sample *now) {
     /* From here on there is time. */
     if (!on && motor.since > SETTLED)
         for (int i = 0; i < 3; i++)
-            zero[i] += ((float)now->current[i] - zero[i]) * (1.0f / 128);
+            zero[i] += ((float)now->current[i] - zero[i]) * LEARNS;
     /* The gate driver has seen too much voltage across a transistor, or has no supply for the gates, and has let go. */
     if (on && !hal_pin_read(BOARD_FAULT))
         drive_trip(&motor);
