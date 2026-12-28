@@ -1,5 +1,4 @@
 family,wants,parts,agreed,listed,names,what
-switch,writer and a line in the form,3,10,21,PTS645 PTS810 SKQG,the form does not ask which pads of a button are joined inside; then the parts of switch/ts1187a do
 step-down,model,3,44,69,BD9G341 TPS62840 TPS82130,BD9G341 calls its input VCC; in TPS62840 a resistor at VSET chooses the output; TPS82130 has its coil inside
 cell,writer and numbers,2,8,14,E91 INR18650-M35A,"resistance inside: neither table has it, nor does E91 have a capacity; it could be read off two discharge curves"
 step-up,model,2,7,25,TPS61170 TPS61094,an enable that is CTRL and dims as well; a converter with a supercapacitor behind it
@@ -29,3 +28,5 @@ crystal,number,1,4,13,7M-TXC,"which of the four pads is beside pad 1, and their 
 optocoupler,number,2,10,21,SFH617A 4N35M,"transfer_over_current and transfer_over_temperature, for which the form did not ask when they were read; and what is still open"
 relay,number,2,8,20,HF115F JW1,"no pins agreed; the writer is there (tools/parts/relay.py), and G5LE, G5NB, G6K-2F and TQ2SA wait for a cell or two of theirs"
 efuse,number,0,8,19,,"the writer is there (tools/parts/efuse.py); TPS25200, TPS25924, TPS2595, TPS2596, TPS25982, TPS2640 and TPS2662 have open cells, and some of them pins that it does not know"
+optocoupler,number,3,10,21,6N137M HCPL-3120 TLP2361,"what is left at an output that is low, with its current: open or not asked; then one model of light to a logic level does for all three"
+linear-regulator,model,2,35,53,TPS7A49 TPS7A91,"an output that two resistors at FB set; LP2951 switches on while its pin is low, and LT3045 has a current at SET"
