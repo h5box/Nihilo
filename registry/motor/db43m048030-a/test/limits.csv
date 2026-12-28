@@ -1,0 +1,7 @@
+# Nanotec, DB43M048030-A, revision 1, 10.11.17
+part,what,pin,low,high,page
+Db43m048030A,operating,VHALL,,,-
+Db43m048030A,volts,,,48V,1
+Db43m048030A,amps,,,1.5A,1
+Db43m048030A,peak-amps,,,4.6A,1
+Db43m048030A,ambient,,-10C,50C,1

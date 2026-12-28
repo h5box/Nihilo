@@ -1,0 +1,8 @@
+# onsemi, DTC114E/D, revision 11, October, 2026
+part,what,pin,low,high,page
+Mmun2211l,volts,,,50V,1
+Mmun2211l,amps,,,100mA,1
+Mmun2211l,junction,,-55C,150C,3
+Mmun2211l,ambient,,,,-
+Mmun2211l,theta-ja,,,508C/W,3
+Mmun2211l,watts,,,246mW,3

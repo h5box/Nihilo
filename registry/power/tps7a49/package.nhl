@@ -1,0 +1,60 @@
+package "1.0.0"
+brief "1.19 V to 33 V, 150 mA, HVSSOP-8"
+
+use model/ldo
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBVS121E, revision E, MAY
+// 2015.
+part Tps7a49 {
+    class regulator
+    brief "TPS7A4901DGNR, 1.19 V to 33 V, 150 mA, HVSSOP-8"
+    pin 1 OUT power-out absolute -0.3V..33V supply IN over-supply 0.3V
+    pin 2 FB analog absolute -0.3V..2V over-supply 0.3V required
+    pin 3 NC no-connect
+    pin 4 GND ground
+    pin 5 EN input vih 2.1V vil 400mV absolute -0.3V..36V over-supply 0.3V required
+    pin 6 NR_SS analog absolute -0.3V..2V over-supply 0.3V optional
+    pin 7 DNC no-connect
+    pin 8 IN power-in operating 3V..35V absolute -0.3V..36V
+    pin EP EP ground
+    param reference voltage 1.185V
+    param rise time 1ms
+    param quiet current 49uA
+    param rest current 800nA
+    need decoupling IN 10uF within 4mm
+    need decoupling OUT 10uF within 4mm esr 0ohm..200mohm
+    assumes "The resistors at FB make its output, FB times one and their ratio; the document has it for 1.19 V to 33 V."
+    assumes "Left out: what the output loses with load and input, 0.04 % at the output and 0.086 % at the input."
+    assumes "Left out: what happens at NR_SS."
+    assumes "Left out: that it takes 800 uA itself at full load."
+    assumes "Left out: that it switches off at 170 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How it answers is an estimate: 1 mV less at FB for each ampere, and that within a microsecond."
+    assumes "The document has no time for the start: 1 ms is an estimate."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg IN MADE HELD GO volts 1mV dropout_ohms 2.22ohm limit 309mA out_ohms 10mohm line 0 en_volts 0.5V
+        resistor lead MADE OUT ohms 1mohm
+        supply ref WANTED GND volts 0V ohms 1ohm
+        sense follow WANTED FB HELD MADE IN GND gain 10 gbw 10MHz ohms 100ohm ib 3nA
+        supply go GO HELD volts 0V ohms 1kohm
+        load self IN GND amps 800nA volts_min 1V
+        diode back OUT IN is 1e-12A rs 1.6ohm
+    }
+    behavior "model/ldo/adjust.c" { symbol ldo_adjust; supply IN on 1.3V off 1.2V }
+    rating { watts 1.5W; amps 150mA; theta-ja 63.4C/W; theta-jb 13.5C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 1500V }
+    source {
+        maker "Texas Instruments"; mpn "TPS7A4901DGNR"; lcsc "C16430"
+        cpl 0deg guessed
+        price 1.4539USD; price 1.2704USD from 10; price 1.0966USD from 30
+        price 0.9606USD from 100; price 0.9081USD from 500; price 0.8819USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps7a49.pdf"
+    }
+    footprint "HVSSOP-8" {
+        dual 8 pitch 0.65mm span 4.4mm pad 1.4mm x 0.45mm rect
+        thermal EP 2mm x 3mm vias
+        pin1 -3.4mm 0.975mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

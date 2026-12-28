@@ -99,13 +99,15 @@ def too_hot(name, group):
     # Of several the one that needs the least current for it.
     part = max(group, key=lambda one: one.told["ohms"] / one.told["watts"])
     t = part.told
-    amps = math.sqrt(1.2 * t["watts"] / t["ohms"])
+    amps = math.sqrt(1.1 * t["watts"] / t["ohms"])
     each = max(1, math.ceil(amps / 90))
-    device = ["net IN 12V", "net HIGH %s" % si(math.sqrt(0.5 * t["watts"] * t["ohms"]), "V", 3), "r: " + call(name, group, part), "r.%s -- HIGH" % t["ends"][0], "r.%s -- GND" % t["ends"][1]]
+    # What the net is written down for it bears, with less to spare than `check` likes; what comes is less than a fifth more, so nobody asks after it.
+    device = ["net IN 12V", "net HIGH %s" % si(math.sqrt(0.78 * t["watts"] * t["ohms"]), "V", 3), "r: " + call(name, group, part), "r.%s -- HIGH" % t["ends"][0], "r.%s -- GND" % t["ends"][1]]
     if t["four"]:
         device += ["net SH", "net SL", "r.S1 -- SH", "r.S2 -- SL", "SH -- m: Res(10k) -- SL"]
     harness = []
     for i in range(each):
         harness += ["s%d: BenchSupply" % i, "s%d.P -- IN" % i, "s%d.N -- GND" % i, "a%d: BenchLoad" % i, "a%d.P -- IN" % i, "a%d.N -- HIGH" % i]
     steps = "".join("    set s%d.volts 12V\n    at 1ms set a%d.amps %s\n" % (i, i, si(amps / each, "A", 4)) for i in range(each))
-    return "// S003 S040\n// A fifth more power than it bears, and half as much again as its net is written down for.\n" + frame([(name, group)], device, harness, "Wrong") + "\nscenario heats for 1100ms {\n" + steps + "}\n"
+    told = "// S003 C022\n// A tenth more power than it bears.\n"
+    return told + frame([(name, group)], device, harness, "Wrong") + "\nscenario heats for 1100ms {\n" + steps + "}\n"

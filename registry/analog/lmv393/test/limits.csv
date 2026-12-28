@@ -1,0 +1,19 @@
+# Texas Instruments, SLCS136V, revision V, May 2025
+part,what,pin,low,high,page
+Lmv393,max,OUTA,,4mA,6
+Lmv393,absolute,INAN,0V,,4
+Lmv393,over-supply,INAN,,0V,4
+Lmv393,absolute,INAP,0V,,4
+Lmv393,over-supply,INAP,,0V,4
+Lmv393,absolute,INBP,0V,,4
+Lmv393,over-supply,INBP,,0V,4
+Lmv393,absolute,INBN,0V,,4
+Lmv393,over-supply,INBN,,0V,4
+Lmv393,max,OUTB,,4mA,6
+Lmv393,absolute,VCC,,5.5V,4
+Lmv393,operating,VCC,2.7V,5.5V,4
+Lmv393,theta-ja,,,168C/W,4
+Lmv393,junction,,,150C,4
+Lmv393,ambient,,-40C,125C,4
+Lmv393,esd-hbm,,,2000V,4
+Lmv393,watts,,,,-

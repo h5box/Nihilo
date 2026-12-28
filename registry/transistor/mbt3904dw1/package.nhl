@@ -1,0 +1,41 @@
+package "1.0.0"
+brief "Two NPN, 40 V, 200 mA, hFE 100 to 300, SOT-363"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MBT3904DW1T1/D, revision 12, July 2025.
+part Mbt3904dw1 {
+    class transistor
+    brief "MBT3904DW1T1G, two NPN, 40 V, 200 mA, hFE 100 to 300, SOT-363"
+    pin 1 E2 passive required
+    pin 2 B2 passive required
+    pin 3 C1 passive required
+    pin 4 E1 passive required
+    pin 5 B1 passive required
+    pin 6 C2 passive required
+    stimulus gain 173 100..300 bench 100..300 "collector over base current of this piece, below the currents at which it drops"
+    stimulus gain2 173 100..300 bench 100..300 "collector over base current of this piece, below the currents at which it drops"
+    assumes "The typical gain is an estimate: the geometric middle of its ends."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        npn q1 c1 B1 E1 is 2.51e-15A bf gain br 2 vaf 100V cbe 8pF cbc 4pF
+        resistor rc1 C1 c1 ohms 4.96ohm
+        diode crowd1 B1 E1 is 1.34e-37A n 0.4
+        diode breaks1 B1 c1 is 1e-20A bv 60V
+        npn q2 c2 B2 E2 is 2.51e-15A bf gain2 br 2 vaf 100V cbe 8pF cbc 4pF
+        resistor rc2 C2 c2 ohms 4.96ohm
+        diode crowd2 B2 E2 is 1.34e-37A n 0.4
+        diode breaks2 B2 c2 is 1e-20A bv 60V
+    }
+    rating { watts 150mW; volts 40V; amps 200mA; base 6.0V; theta-ja 833C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "MBT3904DW1T1G"; lcsc "C110150"
+        cpl 180deg guessed
+        price 0.0271USD; price 0.0225USD from 200; price 0.0199USD from 600
+        price 0.0179USD from 3000; price 0.0164USD from 9000; price 0.0158USD from 21000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mbt3904dw1t1-d.pdf"
+    }
+    footprint "SOT-363" {
+        dual 6 pitch 0.65mm span 1.84mm pad 0.66mm x 0.3mm rect
+        pin1 -1.75mm 0.65mm
+    }
+    body 1.25mm x 2mm x 1.1mm color "#202020"
+}

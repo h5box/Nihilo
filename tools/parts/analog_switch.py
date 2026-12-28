@@ -92,11 +92,16 @@ def build(sheet, row):
         raise Missing("input_high and input_low")
     vih, vil = line_through(high, True), line_through(low, False)
     ohms = supplies(p)
-    on, off = p.need("on_time", ("most", "typical")), p.need("off_time", ("most", "typical"))
+    on, gap = p.need("on_time", ("most", "typical")), p.value("break_time", ("least", "typical"))
+    # Some documents have one time for the change from one address to the next, and how long nothing conducts in between.
+    together = not p.lines("off_time") and gap is not None and gap < on
+    off = on - gap if together else p.need("off_time", ("most", "typical"))
     quiet = p.value("supply_current", ("most", "typical"))
     if quiet is None:
         raise Missing("supply_current")
 
+    # Without a ground of its own the package calls the lower supply that.
+    foot = lower if any(kind == "ground" and name == "GND" for name, kind, _ in pins) else "GND"
     part = Part(p, "logic", "%s, %s1 of %d, %s, %s to %s, %s" % (p.number, "" if many == 1 else "2 times ", ways, words(si(ohms[-1][1], "ohm")), words(least), words(top), case_name(p)) if ways > 1 else
                 "%s, %s that close, %s, %s to %s, %s" % (p.number, "one switch" if many == 1 else "two switches", words(si(ohms[-1][1], "ohm")), words(least), words(top), case_name(p)))
     part.uses = ["passive", "model/analog-switch"]
@@ -116,7 +121,7 @@ def build(sheet, row):
             part.pin(name, kind, pads)
             continue
         if kind == "ground" or name == lower:
-            part.pin("GND" if name == lower else name, "ground", pads)
+            part.pin(foot if name == lower else name, "ground", pads)
             continue
         shown = "VCC" if name == vcc else name
         text = part.absolute(name, shown).strip()
@@ -152,6 +157,8 @@ def build(sheet, row):
     part.notes.append("The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not.")
     if lower:
         part.notes.append("Its lower supply is at ground here, where the document allows it to be below.")
+    if together:
+        part.notes.append("The document has one time from address to address, %s: the old way opens %s before the new one closes." % (words(si(on, "s")), words(si(gap, "s"))))
     if on < off:
         part.notes.append("The document has it close after %s and open after %s: here the old way opens when the new one closes." % (words(si(on, "s")), words(si(off, "s"))))
     part.estimate("The voltage from which on it works, a twentieth below the lowest supply, is an estimate.")
@@ -162,7 +169,7 @@ def build(sheet, row):
     part.draw([one[0] for one in part.table])
     volts = min(ohms[-1][0], supply[1])
     part.told = dict(common=common, table=table, control=control, apart=apart, enable=enable, active=p.text("enable_active"), volts=volts, ohms=ohms[-1][1], on=on, off=off, quiet=quiet,
-                     vih=at(vih, volts), vil=at(vil, volts), leak=leak or 0.0, grounds=["GND" if name == lower else name for name, kind, _ in pins if kind == "ground" or name == lower],
+                     vih=at(vih, volts), vil=at(vil, volts), leak=leak or 0.0, grounds=[foot if name == lower else name for name, kind, _ in pins if kind == "ground" or name == lower],
                      absolute=p.limit("absolute", vcc)[1])
     return part
 
@@ -182,6 +189,9 @@ def bench(names):
                 net = "%s_%s" % (one, n)
                 device += ["net " + net, "u%s.%s -- %s" % (n, one, net)]
                 harness += ["c%s: BenchSupply" % net, "c%s.P -- %s" % (net, net), "c%s.N -- GND" % net]
+                # Nothing is above the supply before that has come up.
+                if one != t["enable"]:
+                    steps.append("set c%s.volts 0V" % net)
             if t["enable"]:
                 on_level, off_level = (high, low) if t["active"] == "high" else (low, high)
                 steps.append("set c%s_%s.volts %s" % (t["enable"], n, si(on_level, "V", 4)))

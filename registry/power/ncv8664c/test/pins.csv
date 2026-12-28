@@ -1,0 +1,5 @@
+part,pad,name,kind
+Ncv8664c,1,VIN,power-in
+Ncv8664c,2,GND,ground
+Ncv8664c,4,GND,ground
+Ncv8664c,3,VOUT,power-out

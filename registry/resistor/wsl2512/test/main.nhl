@@ -1,0 +1,29 @@
+// The voltage that half of its power makes, by Ohm's law.
+use passive
+use world/bench-supply
+use world/bench-load
+use resistor/wsl2512
+
+device Test {
+    net GND ground
+    net IN11 12V
+    net HIGH11 70.7mV
+    r11: Wsl2512
+    r11.A -- HIGH11
+    r11.B -- GND
+    harness {
+        s11: BenchSupply
+        s11.P -- IN11
+        s11.N -- GND
+        a11: BenchLoad
+        a11.P -- IN11
+        a11.N -- HIGH11
+    }
+    board { test-points none }
+}
+
+scenario measures for 10ms {
+    set s11.volts 12V
+    at 1ms set a11.amps 7.07A
+    expect volts HIGH11 69.99mV..71.41mV from 5ms
+}

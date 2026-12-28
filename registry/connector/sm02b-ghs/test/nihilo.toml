@@ -1,0 +1,4 @@
+[device]
+name = "sm02b-ghs-test"
+version = "0.1.0"
+hardware = "main.nhl"

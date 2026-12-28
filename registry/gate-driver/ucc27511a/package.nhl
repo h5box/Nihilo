@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "Gate driver for one low side, 4 A, 4.5 V to 18 V, SOT-23-6"
+
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLUSD95A, revision A, January
+// 2024.
+part Ucc27511a {
+    class other
+    brief "UCC27511ADBVR, gate driver for one low side, 4 A, 4.5 V to 18 V, SOT-23-6"
+    pin 1 VDD power-in draws 1mA operating 4.5V..18V absolute -0.3V..20V
+    pin 2 OUTH passive supply VDD absolute -0.3V.. over-supply 0.3V
+    pin 3 OUTL passive absolute -0.3V..20V
+    pin 4 GND ground
+    pin 5 INN input supply VDD vih 2.4V vil 1V pull 200kohm absolute -6V..20V
+    pin 6 INP input supply VDD vih 2.4V vil 1V pull 230kohm absolute -6V..20V
+    param on time 13ns
+    param off time 13ns
+    param standby current 1mA
+    need decoupling VDD 1uF within 5mm
+    assumes "The document has the highest current of its supply only, and so has the model: 1 mA."
+    assumes "OUTH is high while INP is high and INN is low."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The capacitor of 1 uF at its supply is an estimate: what the gate takes decides."
+    model {
+        switch up VDD OUTH ron 2.02ohm roff 100Mohm
+        switch down OUTL GND ron 1.77ohm roff 100Mohm closed 1
+    }
+    behavior "model/gate-driver/single.c" { symbol single_model; supply VDD on 4.2V off 3.9V }
+    rating { watts 0.52W; theta-ja 217.8C/W; theta-jb 72.2C/W; junction -40C..140C; ambient -40C..140C; esd-hbm 4000V }
+    source {
+        maker "Texas Instruments"; mpn "UCC27511ADBVR"; lcsc "C2676982"
+        cpl 180deg guessed
+        price 0.3898USD; price 0.3389USD from 50; price 0.3172USD from 150
+        price 0.2898USD from 500; price 0.2777USD from 3000; price 0.2705USD from 6000
+        as-of "2026-11-16"; datasheet "https://www.ti.com/lit/ds/symlink/ucc27511a.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

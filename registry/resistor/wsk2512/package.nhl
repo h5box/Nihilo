@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "10 mohm, 1 %, 1.0 W, 2512-4T-R0100"
+
+// Written by tools/parts from the tables that were read from its datasheet: Vishay, 30108, 11-Dec-2023.
+part Wsk2512 {
+    class resistor
+    brief "WSK2512R0100FEA, 10 mohm, 1 %, 1.0 W, 2512-4T-R0100"
+    pin 1 I1 passive
+    pin 2 S1 passive
+    pin 3 I2 passive
+    pin 4 S2 passive
+    assumes "Left out: that a piece is off by up to 1 % at 25 C, and by up to 35 ppm more for each degree, one way or the other."
+    assumes "`watts` holds up to 70 C around it; from there it falls to nothing at 170 C."
+    assumes "The way to the contacts that measure, 1 mohm, is an estimate: they are for a voltage and carry no current."
+    model {
+        resistor r I1 I2 ohms 10mohm
+        resistor s1 I1 S1 ohms 1mohm
+        resistor s2 I2 S2 ohms 1mohm
+    }
+    rating { watts 1.0W; ambient -65C..170C }
+    source {
+        maker "Vishay"; mpn "WSK2512R0100FEA"; lcsc "C3985410"
+        cpl 0deg guessed
+        price 0.7901USD; price 0.7098USD from 10; price 0.6655USD from 30
+        price 0.6164USD from 100; price 0.595USD from 500; price 0.5836USD from 1000
+        as-of "2026-12-03"; datasheet "https://www.vishay.com/docs/30108/wsk2512.pdf"
+    }
+    footprint "2512-4T-R0100" {
+        pad 1 rect 2.29mm x 2.03mm at -2.985mm 0.635mm
+        pad 2 rect 1.7mm x 0.76mm at -3.28mm -1.27mm
+        pad 3 rect 2.29mm x 2.03mm at 2.985mm -0.635mm
+        pad 4 rect 1.7mm x 0.76mm at 3.28mm 1.27mm
+        pin1 -4.83mm 0.635mm
+    }
+    body 6.35mm x 3.18mm x 0.889mm color "#1c1c20"
+}

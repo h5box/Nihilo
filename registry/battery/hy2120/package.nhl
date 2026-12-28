@@ -1,0 +1,63 @@
+package "1.0.0"
+brief "Protects two cells, 4.28 V and 2.9 V, SOT-23-6; and 3 more"
+
+use model/cell-protector
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: HYCON Technology Corp, DS-HY2120-V15_EN,
+// revision V15.
+part Hy2120 {
+    class other
+    brief "HY2120, protects two cells, 4.28 V and 2.9 V, SOT-23-6; and 3 more"
+    param full voltage
+    param full-over voltage
+    param empty voltage
+    param empty-over voltage
+    param current voltage
+    param short voltage
+    param charging voltage
+    param full-spread voltage
+    param empty-spread voltage
+    param current-spread voltage
+    param full-late time
+    param empty-late time
+    param current-late time
+    param short-late time
+    param charging-late time
+    param quiet current
+    param asleep current
+    catalog "hy2120.csv"
+    pin 1 OD output supply VDD absolute -0.3V.. over-supply 0.3V
+    pin 2 OC output supply VDD over-supply 0.3V absolute bears
+    pin 3 CS analog supply VDD over-supply 0.3V absolute bears required
+    pin 4 VC analog required
+    pin 5 VDD power-in draws 9uA operating 1.5V..10V absolute -0.3V..10V
+    pin 6 VSS ground
+    stimulus deviation 0 -1..1 bench -1..1 "1: opens at the highest voltages that the document allows, -1: at the lowest"
+    need decoupling VDD 100nF within 5mm
+    assumes "After too large a current it waits until CS is back below that limit, so until the load has gone. Empty, it sleeps until a charger is there and the cells have more than the voltage of its release."
+    assumes "Left out: that a load ends its overcharge sooner, and that it lets a cell of 0 V be charged."
+    assumes "How strong its outputs are is an estimate, 5 kohm upwards and 15 kohm downwards."
+    assumes "The two resistors that pull CS, 100 kohm to VSS after too large a current and 300 kohm to VDD while the cells are empty, are estimates."
+    assumes "Read by one person only so far, where all else was read by two: below supply (page 8)."
+    model {
+        switch od_up VDD OD ron 5kohm closed 1
+        switch od_down OD VSS ron 15kohm
+        switch oc_up VDD OC ron 5kohm closed 1
+        switch oc_down OC CS ron 15kohm
+        switch back CS VSS ron 100kohm
+        switch up VDD CS ron 300kohm
+        load self VDD VSS amps 5uA volts_min 1V
+    }
+    behavior "model/cell-protector/protector.c" { symbol cell_protector; supply VDD on 1V off 0.9V }
+    rating { watts 250mW; ambient -40C..85C }
+    source {
+        maker "HYCON Technology Corp"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/90ce4cf43db74515b75ff3acebde0584.pdf?productCode=C116509"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.8mm lead 0.3mm..0.6mm x 0.3mm..0.5mm
+        pin1 -2.3mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.4mm color "#202020"
+}

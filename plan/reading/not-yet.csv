@@ -1,32 +1,44 @@
 family,wants,parts,agreed,listed,names,what
-step-down,model,3,44,69,BD9G341 TPS62840 TPS82130,BD9G341 calls its input VCC; in TPS62840 a resistor at VSET chooses the output; TPS82130 has its coil inside
+step-down,model,3,52,69,BD9G341 TPS62840 TPS82130,BD9G341 calls its input VCC; in TPS62840 a resistor at VSET chooses the output; TPS82130 has its coil inside
 cell,writer and numbers,2,8,14,E91 INR18650-M35A,"resistance inside: neither table has it, nor does E91 have a capacity; it could be read off two discharge curves"
-step-up,model,2,7,25,TPS61170 TPS61094,an enable that is CTRL and dims as well; a converter with a supercapacitor behind it
-charger,model,2,10,21,BQ24072 BQ25185,"in the registry since long, by hand; the generator has no model for one that also feeds the device"
+step-up,model,2,17,25,TPS61170 TPS61094,an enable that is CTRL and dims as well; a converter with a supercapacitor behind it
+charger,model,2,13,21,BQ24072 BQ25185,"in the registry since long, by hand; the generator has no model for one that also feeds the device"
 supervisor,model,2,12,18,TPS3430 TPS3850,watchdog with a window
-h-bridge,model,2,14,20,DRV8262 DRV8874,"a bridge with charge pump, modes and a current that it tells"
-connector,number,2,45,70,5033981892 MSTB-2.5,lands.csv
+h-bridge,model,2,20,20,DRV8262 DRV8874,"a bridge with charge pump, modes and a current that it tells"
+connector,number,2,50,70,5033981892 MSTB-2.5,lands.csv
 optocoupler,model,1,10,21,MOC3063M,a triac behind the light; a transistor can be written now (tools/parts/optocoupler.py)
-cell-protector,writer and model,1,5,10,BQ29209,a chip that balances two cells and looks at too much voltage
+cell-protector,model,1,5,10,BQ29209,a chip that balances two cells and looks at too much voltage
+cell-protector,model,1,5,10,XB5353A,its two transistors are inside; with them outside it can be written now (tools/parts/cell_protector.py)
 choke,writer and numbers,1,3,7,ACM2012,"pitch of the pads, and the stray inductance that the model of inductor/act45b needs"
-step-down,number,1,44,69,LMR38010,quiescent current while it switches
-step-up,number,1,7,25,TPS61099,frequency: both readers found none
-buck-boost,model,1,8,12,RT6150B,"the coil is at LX1 and LX2, the model knows other names; it also has VINA and PS"
-h-bridge,number,1,14,20,A4953,how well its metal pad takes the heat; both readers found theta-ja alone
+step-down,number,1,52,69,LMR38010,quiescent current while it switches
+step-up,number,1,17,25,TPS61099,frequency: both readers found none
+h-bridge,number,1,20,20,A4953,how well its metal pad takes the heat; both readers found theta-ja alone
 rs485,model,1,10,14,THVD1406,a driver that switches itself on
 hall-switch,number,1,3,15,A1120,"the lowest operate and the highest release point: the document has two numbers of each, the model wants three"
 hall-linear,model,1,2,7,TMAG5253,an enable
 tvs,number,1,21,32,TPD2E007,"clamping voltage with its current, and the highest current"
 tvs,model,1,21,32,TSM24CA,"it clamps between two lines, without a ground"
-gate-driver,number,1,17,31,IRS21867,voltage of VB above VS
-op-amp,number,1,12,37,LM2904B,"how near to ground it comes is told for a load to ground, not to the middle"
+gate-driver,number,1,23,31,IRS21867,voltage of VB above VS
+op-amp,number,1,21,37,LM2904B,"how near to ground it comes is told for a load to ground, not to the middle"
 load-switch,model,1,15,28,LM66100,"in the registry since long, by hand; the generator does not know an enable that compares two supplies"
-connector,number,1,45,70,U262-161N,size of the land A1B12
-connector,factory,1,45,70,USB4085,"page 2 of the drawing: holes of 0.40 mm in pads of 0.65 mm, 0.85 mm apart. The ring is 0.125 mm where the factory needs 0.18, and 0.45 mm from hole to hole where it asks for 0.5"
-connector,factory,1,45,70,PJ-102,"page 2 of the drawing: slots of 1.0 x 1.6 mm. The factory wants a plated slot twice as long as wide; a longer slot would take the pin as well, but is not what the maker draws"
-crystal,number,1,4,13,7M-TXC,"which of the four pads is beside pad 1, and their distance along the short side"
+connector,number,1,50,70,U262-161N,size of the land A1B12
+connector,factory,1,50,70,USB4085,"page 2 of the drawing: holes of 0.40 mm in pads of 0.65 mm, 0.85 mm apart. The ring is 0.125 mm where the factory needs 0.18, and 0.45 mm from hole to hole where it asks for 0.5"
+connector,factory,1,50,70,PJ-102,"page 2 of the drawing: slots of 1.0 x 1.6 mm. The factory wants a plated slot twice as long as wide; a longer slot would take the pin as well, but is not what the maker draws"
+crystal,number,1,8,13,7M-TXC,"which of the four pads is beside pad 1, and their distance along the short side"
 optocoupler,number,2,10,21,SFH617A 4N35M,"transfer_over_current and transfer_over_temperature, for which the form did not ask when they were read; and what is still open"
 relay,number,2,8,20,HF115F JW1,"no pins agreed; the writer is there (tools/parts/relay.py), and G5LE, G5NB, G6K-2F and TQ2SA wait for a cell or two of theirs"
-efuse,number,0,8,19,,"the writer is there (tools/parts/efuse.py); TPS25200, TPS25924, TPS2595, TPS2596, TPS25982, TPS2640 and TPS2662 have open cells, and some of them pins that it does not know"
+efuse,number,0,10,19,,"the writer is there (tools/parts/efuse.py); TPS25200, TPS25924, TPS2595, TPS2596, TPS25982, TPS2640 and TPS2662 have open cells, and some of them pins that it does not know"
 optocoupler,number,3,10,21,6N137M HCPL-3120 TLP2361,"what is left at an output that is low, with its current: open or not asked; then one model of light to a logic level does for all three"
-linear-regulator,model,2,35,53,TPS7A49 TPS7A91,"an output that two resistors at FB set; LP2951 switches on while its pin is low, and LT3045 has a current at SET"
+linear-regulator,model,2,35,53,LP2951 LT3045,"an output that two resistors at FB set can be written now; LP2951 switches on while its pin is low, and LT3045 has a current at SET"
+analog-switch,model,1,11,20,TMUX6136,a lower supply that has to be below ground; here it is at ground
+analog-switch,number,1,11,20,CD74HC4051,"name of pad 3, leakage, times and supply current"
+analog-switch,model,1,11,20,CD4053B,three switches with an address each
+diode,model,1,28,47,BAS40-04,"the highest voltages at 1 mA, 10 mA and 40 mA lie on no curve with one resistance"
+mosfet,number,1,58,92,CSD25310Q2,"where its eight pads stand: lands.csv, off the drawing"
+step-down,model,1,52,69,AP63300,"its start in the bench ends above the window of the output"
+linear-regulator,number,1,35,53,UA78M,"it wants 330 nF at its input; no such capacitor for its volts is in the registry"
+efuse,model,1,10,19,TPS25924,"written, but one of two versions gets as hot as 150 C in its own test and tries again"
+connector,number,1,50,70,DM3AT,"where pin 1 is marked: beside it stands a pad of the shell"
+tvs,number,1,21,32,RCLAMP0524P,"one land holds pads 3 and 8, and the tables give it a place for pad 3 only"
+bipolar,model,1,19,30,FMMT617,"8 mV while it is saturated, below what the estimated gain backwards leaves"
+mosfet,factory,1,58,92,CSD17575Q3,"page 9: 0.15 mm between the pads of source and gate, where the factory wants 0.2"

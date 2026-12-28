@@ -1,0 +1,13 @@
+part,pad,name,kind
+Ina213aidckr,1,REF,analog
+Ina213aidckr,2,GND,ground
+Ina213aidckr,3,VP,power-in
+Ina213aidckr,4,INP,analog
+Ina213aidckr,5,INN,analog
+Ina213aidckr,6,OUT,analog
+Ina214aidckr,1,REF,analog
+Ina214aidckr,2,GND,ground
+Ina214aidckr,3,VP,power-in
+Ina214aidckr,4,INP,analog
+Ina214aidckr,5,INN,analog
+Ina214aidckr,6,OUT,analog

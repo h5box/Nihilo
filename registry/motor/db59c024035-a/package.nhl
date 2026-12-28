@@ -1,0 +1,47 @@
+package "1.0.0"
+brief "Brushless with Hall sensors, 24 V, 13.6 A, 600 mNm, 57 mm across"
+
+use model/brushless
+
+// Written by tools/parts from the tables that were read from its datasheet: Nanotec, DB59C024035-A, revision 3, 30.05.17.
+part Db59c024035A {
+    class motor
+    brief "DB59C024035-A, brushless with Hall sensors, 24 V, 13.6 A, 600 mNm, 57 mm across"
+    pin 1 U passive
+    pin 2 V passive
+    pin 3 W passive
+    pin 4 VHALL power-in draws 15mA operating 4.5V..5.5V
+    pin 5 H1 open-drain
+    pin 6 H2 open-drain
+    pin 7 H3 open-drain
+    pin 8 GND ground
+    pin 9 SHAFT passive
+    off-board
+    mass 950g
+    port phases PHASES { u U; v V; w W }
+    port shaft SHAFT { shaft SHAFT }
+    param pairs number 3
+    param inertia number 1.73e-05
+    param drag number 0.03
+    param at-1 number -60
+    param at-2 number 60
+    param at-3 number 180
+    param works voltage 3.6V
+    assumes "The torque constant of the document, 0.044 Nm/A, is taken for that of a direct current switched from wire to wire by the sensors."
+    assumes "Left out: heat, iron that saturates, teeth that hold the rotor, and which way round is positive seen from the shaft."
+    assumes "The document does not agree with itself: by its torque constant it would turn at some 5200 rpm without a load, and it says 4500."
+    assumes "Its sensors want 5 V within a tenth: the document has the 5 V alone."
+    assumes "What it takes to turn it without a load, 5 % of its rated torque, is an estimate."
+    assumes "That its sensors are switches to ground, which need a resistor to a supply each, and together draw 15 mA, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: step (page 1), free speed (page 1)."
+    model {
+        pmsm windings U V W ohms 67.5mohm henries 100uH kt 0.0399 poles 6
+    }
+    behavior "model/brushless/halls.c" { symbol brushless_model }
+    rating { volts 24V; amps 13.6A; peak-amps 40A; ambient -10C..50C }
+    source {
+        maker "Nanotec"; mpn "DB59C024035-A"; supplier "Nanotec"
+        datasheet "https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DB59/DB59C/DB59C024035-A.pdf"
+    }
+    body 57mm x 57mm x 93.6mm color "#404040"
+}

@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "3.3 V, 100 mA, HVSSOP-8-EP; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBVS171F, revision F, October
+// 2015.
+part Tps7a16 {
+    class regulator
+    brief "TPS7A16, 3.3 V, 100 mA, HVSSOP-8-EP; and 1 more"
+    param output voltage
+    catalog "tps7a16.csv"
+    pin 1 OUT power-out operating window absolute -0.3V..20V supply IN over-supply 0.3V
+    pin 2 FB_DNC no-connect
+    pin 3 PG open-drain absolute -0.3V..5.5V optional
+    pin 4 GND ground
+    pin 5 EN input vih 1.2V vil 300mV absolute -0.3V..62V over-supply 0.3V required
+    pin 6 NC no-connect
+    pin 7 DELAY analog absolute -0.3V..5.5V optional
+    pin 8 IN power-in operating 3V..60V absolute -0.3V..62V
+    pin EP EP ground
+    need decoupling IN 10uF within 4mm
+    need decoupling OUT 10uF within 4mm
+    assumes "Left out: what happens at DELAY, PG."
+    assumes "Left out: that it switches off at 170 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg IN OUT GND EN volts output dropout_ohms 2.65ohm limit 225mA iq 4.41uA en_volts 750mV out_ohms out line line
+        diode back OUT IN is 1e-12A rs 1.9ohm
+        load self IN GND amps 590nA volts_min 1V
+    }
+    rating { watts 1.5W; amps 100mA; theta-ja 66.2C/W; theta-jb 14.9C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/tps7a16.pdf"
+    }
+    footprint "HVSSOP-8-EP" {
+        dual 8 pitch 0.65mm span 4.4mm pad 1.4mm x 0.45mm rect
+        thermal EP 2mm x 3mm vias
+        pin1 -3.4mm 0.975mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

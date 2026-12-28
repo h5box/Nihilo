@@ -1,0 +1,5 @@
+# Bourns, revision 01/17, 01/17
+part,what,pin,low,high,page
+Srr1208,amps,,,1.50A,1
+Srr1208,peak-amps,,,2.10A,1
+Srr1208,ambient,,-40C,125C,1

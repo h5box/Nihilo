@@ -1,0 +1,7 @@
+# Nanotec, DB59C024035-A, revision 3, 30.05.17
+part,what,pin,low,high,page
+Db59c024035A,operating,VHALL,,,-
+Db59c024035A,volts,,,24V,1
+Db59c024035A,amps,,,13.6A,1
+Db59c024035A,peak-amps,,,40A,1
+Db59c024035A,ambient,,-10C,50C,1

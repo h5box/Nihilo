@@ -1,0 +1,94 @@
+package "1.0.0"
+brief "One amplifier, 2.7 V to 5.5 V, SOT-23-5; and 1 more"
+
+use analog/op-amp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Analog Devices, 10/2022.
+part Ad8628artzReel7 {
+    class other
+    brief "AD8628ARTZ-REEL7, one amplifier, 2.7 V to 5.5 V, SOT-23-5"
+    pin 1 OUT1 analog absolute -2.75V..
+    pin 2 VEE power-in operating -2.75V..0V
+    pin 3 IN1P analog supply VCC absolute -3.05V.. over-supply 0.3V
+    pin 4 IN1N analog supply VCC absolute -3.05V.. over-supply 0.3V
+    pin 5 VCC power-in operating 1.35V..5.5V absolute ..6V
+    param floor voltage 0V
+    param headroom voltage 0V
+    param least voltage 2.7V
+    param most voltage 5.5V
+    stimulus offset 0V -10uV..10uV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How far the output stays from the supplies is taken for a load on their middle; at which supply it was measured the document does not say: the highest, 5.5 V, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 IN1P IN1N OUT1 VCC VEE gain 1.78e+07 gbw 2.5MHz slew 1000000 vos offset ib 30pA ohms 36.5ohm low 0V high 10mV amps 50mA iq 850uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.28V off 1.22V }
+    rating { watts 0.54W; theta-ja 230C/W; junction -65C..150C; ambient -40C..125C }
+    source {
+        maker "Analog Devices"; mpn "AD8628ARTZ-REEL7"; lcsc "C29309"
+        cpl 180deg guessed
+        price 3.4733USD; price 3.0537USD from 10; price 2.8406USD from 30
+        price 2.5538USD from 100; price 2.4505USD from 500; price 2.4062USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.farnell.com/datasheets/3967647.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm..3mm lead 0.35mm..0.55mm x 0.35mm..0.5mm
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
+
+part Ad8629arzReel7 {
+    class other
+    brief "AD8629ARZ-REEL7, two amplifiers, 2.7 V to 5.5 V, SOIC-8"
+    pin 1 OUTA analog absolute -2.75V..
+    pin 2 INAN analog supply VCC absolute -3.05V.. over-supply 0.3V
+    pin 3 INAP analog supply VCC absolute -3.05V.. over-supply 0.3V
+    pin 4 VEE power-in operating -2.75V..0V
+    pin 5 INBP analog supply VCC absolute -3.05V.. over-supply 0.3V
+    pin 6 INBN analog supply VCC absolute -3.05V.. over-supply 0.3V
+    pin 7 OUTB analog absolute -2.75V..
+    pin 8 VCC power-in operating 1.35V..5.5V absolute ..6V
+    param floor voltage 0V
+    param headroom voltage 0V
+    param least voltage 2.7V
+    param most voltage 5.5V
+    stimulus offset 0V -10uV..10uV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How far the output stays from the supplies is taken for a load on their middle; at which supply it was measured the document does not say: the highest, 5.5 V, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 INAP INAN OUTA VCC VEE gain 1.78e+07 gbw 2.5MHz slew 1000000 vos offset ib 30pA ohms 36.5ohm low 0V high 10mV amps 50mA iq 850uA
+        opamp amp2 INBP INBN OUTB VCC VEE gain 1.78e+07 gbw 2.5MHz slew 1000000 vos offset ib 30pA ohms 36.5ohm low 0V high 10mV amps 50mA iq 850uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.28V off 1.22V }
+    rating { watts 0.79W; theta-ja 158C/W; junction -65C..150C; ambient -40C..125C; esd-hbm 4000V }
+    source {
+        maker "Analog Devices"; mpn "AD8629ARZ-REEL7"; lcsc "C23487"
+        cpl 270deg guessed
+        price 5.0517USD; price 4.4109USD from 10; price 4.0306USD from 30
+        price 3.647USD from 100; price 3.47USD from 500; price 3.3897USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.farnell.com/datasheets/3967647.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1.27mm x 0.31mm..0.51mm
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

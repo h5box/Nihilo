@@ -1,0 +1,41 @@
+// C004
+// A tenth more than its motor supply bears.
+use passive
+use world/bench-supply
+use world/bench-parts
+use motor-driver/drv8210
+
+device Wrong {
+    net GND ground
+    net MOTOR 13.2V
+    net V33 3.3V
+    net A
+    net B
+    A -- GND
+    B -- GND
+    u: Drv8210
+    u.VM -- MOTOR
+    u.GND -- GND
+    u.IN1 -- A
+    u.IN2 -- B
+    net uP
+    net uN
+    net uW
+    u.OUT1 -- uP
+    u.OUT2 -- uN
+    harness {
+        coil_u: BenchCoil(25mH, ohms: 1mohm)
+        coil_u.A -- uP
+        coil_u.B -- uW
+        ohms_u: BenchOhms(25ohm)
+        ohms_u.A -- uW
+        ohms_u.B -- uN
+        m: BenchSupply
+        m.P -- MOTOR
+        m.N -- GND
+        v33: BenchSupply
+        v33.P -- V33
+        v33.N -- GND
+    }
+    board { test-points none }
+}

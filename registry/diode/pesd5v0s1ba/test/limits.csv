@@ -1,0 +1,8 @@
+# Nexperia, PESD5V0S1BA, revision 6, 26 April 2024
+part,what,pin,low,high,page
+Pesd5v0s1ba,standoff,,,5V,4
+Pesd5v0s1ba,peak-amps,,,12A,3
+Pesd5v0s1ba,junction,,,150C,3
+Pesd5v0s1ba,esd-contact,,,30kV,3
+Pesd5v0s1ba,esd-hbm,,,10kV,3
+Pesd5v0s1ba,ambient,,,,-

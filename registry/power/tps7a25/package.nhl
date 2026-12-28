@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "3.3 V, 300 mA, WSON-6"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBVS372C, revision C,
+// DECEMBER 2018-REVISED DECEMBER 2022.
+part Tps7a25 {
+    class regulator
+    brief "TPS7A2533DRVR, 3.3 V, 300 mA, WSON-6"
+    pin 1 OUT power-out operating 3.267V..3.333V absolute -0.3V..5.5V
+    pin 2 NC no-connect
+    pin 3 PG open-drain absolute -0.3V..20V optional
+    pin 4 EN input vih 900mV vil 400mV absolute -0.3V..20V required
+    pin 5 GND ground
+    pin 6 IN power-in operating 2.4V..18V absolute -0.3V..20V
+    pin EP EP ground
+    need decoupling IN 1uF within 4mm
+    need decoupling OUT 2.2uF within 4mm at-most 100uF
+    assumes "Left out: what happens at PG."
+    assumes "Left out: that it takes 15 uA itself at full load."
+    assumes "Left out: that it stays off below 2.15 V."
+    assumes "Left out: that it switches off at 165 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 700mohm limit 510mA iq 1.675uA en_volts 650mV out_ohms 55.2mohm line 0.000232
+        diode back OUT IN is 1e-12A rs 490mohm
+        load self IN GND amps 325nA volts_min 1V
+    }
+    rating { watts 1.3W; amps 300mA; theta-ja 73.3C/W; theta-jb 14.3C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS7A2533DRVR"; lcsc "C2867820"
+        cpl 270deg guessed
+        price 0.7114USD; price 0.6245USD from 10; price 0.5623USD from 30
+        price 0.5114USD from 100; price 0.4951USD from 500; price 0.4852USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps7a25.pdf"
+    }
+    footprint "WSON-6" {
+        dual 6 pitch 0.65mm span 1.95mm pad 0.45mm x 0.3mm rect
+        thermal EP 1mm x 1.6mm vias 1 x 1
+        pin1 -1.7mm 0.65mm
+    }
+    body 2mm x 2mm x 0.8mm color "#202020"
+}

@@ -1,0 +1,10 @@
+# Nexperia, revision 4, 1 January 2023
+part,what,pin,low,high,page
+Pbss4350t,volts,,,50V,3
+Pbss4350t,amps,,,2A,3
+Pbss4350t,peak-amps,,,5A,3
+Pbss4350t,gate,,,5V,3
+Pbss4350t,junction,,,150C,3
+Pbss4350t,ambient,,,,-
+Pbss4350t,theta-ja,,,417K/W,4
+Pbss4350t,watts,,,300mW,3

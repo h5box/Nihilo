@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "120 ohm at 100 MHz, 3500 mA, 1206"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Murata, JENF243A-0006Z-01, 2021-02-18.
+part Blm31pg {
+    class inductor
+    brief "BLM31PG121SN1L, 120 ohm at 100 MHz, 3500 mA, 1206"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Only what it does to direct current is here, its largest resistance: neither what it holds back nor how it rings with the capacitor behind it."
+    assumes "At 125 C it bears only 2000 mA."
+    model {
+        resistor r A B ohms 0.02ohm
+    }
+    rating { amps 3500mA; ambient -55C..125C }
+    source {
+        maker "Murata"; mpn "BLM31PG121SN1L"; lcsc "C85841"
+        cpl 0deg guessed
+        price 0.1582USD; price 0.1308USD from 50; price 0.1166USD from 150
+        price 0.105USD from 500; price 0.101USD from 3000; price 0.0982USD from 6000
+        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9602cf46f7d3ae202ab3d6cf7b817d12.pdf?productCode=C710524"
+    }
+    footprint "1206" {
+        dual 2 pitch 1mm span 3.15mm pad 1.15mm x 1.8mm rect
+        pin1 -2.65mm 0mm
+    }
+    body 3.2mm x 1.6mm x 1.3mm color "#404048"
+}

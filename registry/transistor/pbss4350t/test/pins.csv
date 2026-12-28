@@ -1,0 +1,4 @@
+part,pad,name,kind
+Pbss4350t,1,B,passive
+Pbss4350t,2,E,passive
+Pbss4350t,3,C,passive
