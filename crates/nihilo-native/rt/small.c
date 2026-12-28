@@ -1569,6 +1569,8 @@ static void copy_solution(nh_circuit *c, int k, int entry, bool back) {
 
 /* So many steps at most lead to where a quick cluster rests. */
 #define CREEPS 200
+/* and the last one is no longer: what leaks through a transistor that is off takes seconds to charge its collector. */
+#define LONGEST_CREEP (100000 * NH_S)
 
 /* Where a quick cluster comes to rest, found by the way there: its capacitors hold it back in each step, less and less.
  * Newton's rounds alone go to and fro between two voltages for ever where a transistor that was off is told to carry
@@ -1581,7 +1583,7 @@ static bool creep_to_rest(nh_circuit *c, int k, nh_time t) {
     memcpy(was, x, sizeof(double) * (size_t)d->nodes);
     s->at = t;
     nh_time h = NH_NS;
-    for (int i = 0; i < CREEPS && h > 0 && h <= NH_S; i++) {
+    for (int i = 0; i < CREEPS && h > 0 && h <= LONGEST_CREEP; i++) {
         memcpy(y, x, sizeof(double) * (size_t)d->nodes);
         bool solved = solve(c, k, t + h, 1, false);
         if (solved)
