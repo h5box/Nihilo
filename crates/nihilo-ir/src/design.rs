@@ -940,20 +940,21 @@ pub struct BoardSpec {
     /// What lies over it and is no part of it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bodies: Vec<LooseBody>,
-    /// Whether nets get bare [`Spot`](crate::Spot)s for the contacts of a jig, where there is room.
-    #[serde(default = "yes", skip_serializing_if = "is_yes")]
-    pub spots: bool,
+    /// The side on which a jig touches the board: nets get bare [`Spot`](crate::Spot)s there, where there is room. None for
+    /// a board without them.
+    #[serde(default = "below", skip_serializing_if = "is_below")]
+    pub spots: Option<Face>,
     /// More vias beside some pins than the router would give them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub vias: Vec<MoreVias>,
 }
 
-fn yes() -> bool {
-    true
+fn below() -> Option<Face> {
+    Some(Face::Bottom)
 }
 
-fn is_yes(b: &bool) -> bool {
-    *b
+fn is_below(side: &Option<Face>) -> bool {
+    *side == below()
 }
 
 /// A finger reaches a button that lies no deeper than this in its hole; for others the
@@ -1001,7 +1002,7 @@ impl Default for BoardSpec {
             heatsinks: Vec::new(),
             shaft_magnets: Vec::new(),
             bodies: Vec::new(),
-            spots: true,
+            spots: below(),
             vias: Vec::new(),
         }
     }

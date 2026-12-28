@@ -147,7 +147,7 @@ fn places(d: &Design, l: &Layout, w: &Wish, count: usize) -> Vec<Place> {
         }
     }
     near.sort_by_key(|n| (n.0, n.1, n.2));
-    let mut finder = Finder::new(d, l);
+    let mut finder = Finder::new(d, l, Face::Bottom);
     let mut out = Vec::new();
     for (.., at, middle) in near {
         if out.len() == count {

@@ -247,7 +247,9 @@ instrument shows, only a look at the solder, are counted apart.
 
 - A resistance that climbs, because something behind a diode or a transistor fills, is read after the seconds that the step names.
 - Every socket gets a plug: buy the ones that `test/jig.md` names and lead each contact out on a wire. Nets without a test point or a round
-  hole get spots of bare copper, 1 mm wide, on the solder side where there is room, at the end of a track of up to 8 mm if nothing is free nearer; `test-points none` in `board` does without. `Q014` tells
+  hole get spots of bare copper, 1 mm wide, on the solder side where there is room, at the end of a track of up to 8 mm if nothing is free nearer; `test-points none` in `board` does without.
+  `test-points top` puts them, and the test points that are added, on the component side, for a board whose solder side lies against cells or a wall: the
+  contacts then stand in the clamp, between the parts. A net without room there is touched from below at a lead, if it has one (`Q009`). `Q014` tells
   of a net out of reach worth a contact.
 - The jig types a line right after the answer to the last: a slow device answers when it is ready.
 - The jig talks through a serial adapter at two contacts. If the scenarios talk to a `Computer` that opens the USB serial port of the board,
@@ -332,7 +334,7 @@ puts parts on a single board.
 
 The offers hold up to 100 x 100 mm. Beyond them area and film go by the area, within 0.10 of two quotes; between 30 and 100 pieces the rates
 are interpolated, further on they stay. The finish of smaller boards counts as for 100 x 100 mm. For other colours and thicknesses no price
-is known, nor for small vias: a hole of 0.15 mm always costs extra, one of 0.2 or 0.25 mm if its pad is smaller than 0.45 mm.
+is known, nor for thick copper: what the factory publishes says that 70 um cost more, not how much (looked at on 2026-12-28). Nor for small vias: a hole of 0.15 mm always costs extra, one of 0.2 or 0.25 mm if its pad is smaller than 0.45 mm.
 
 **Four and six layers**: nobody has asked for a quote. Published are, for 5 pieces up to 100 x 100 mm, "from" 7 and "from" 35; for 100
 pieces with four layers 106.30 (March 2024), with six 670 to 950 for 100 x 80 mm (a competitor about the factory). Everything else is an
