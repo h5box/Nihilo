@@ -91,6 +91,10 @@ right. What was wrong, or nearly:
   without a load is none at full load.
 - **A sentence that travelled** from one package to the next and is not true there.
 - **A test with less than the least load** or without the capacitors that the maker asks for.
+- 28 December 2026, whether a package lists a part that is not the first of its document and gives it the numbers of the first. Three did:
+  THVD1450 beside the THVD1410, the THVD1410 beside the THVD1450, and SN65HVD231 beside the SN65HVD230. The 418 packages that can be written
+  from the tables were written again, and nothing else of that kind was in them; of 155 catalogs no two rows have the same numbers but where
+  only the packing, the leads or the shaft differ. Not looked at: the packages written by hand of which there is no table, beyond their catalogs.
 
 ## What is not there
 

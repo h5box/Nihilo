@@ -46,7 +46,7 @@ sha256 = "3e77f29fdb1ecf2511391b10a0bb9b9d4823bc548469fe168ff644d154497c32"
 
 [packages."my/drive"]
 version = "0.1.0"
-sha256 = "d91a5fd3df7475e660ecff041fcf94ea4171bf6018e0df05b62a5e6974587178"
+sha256 = "e5c128ef723da996b0f81848dca845d0ac86f5c3872d9991fd20301c760fbe45"
 
 [packages."my/eye"]
 version = "0.1.0"
@@ -54,7 +54,7 @@ sha256 = "4e498f5dd4a9d272376d9b527610e36da54c589ad5423fc1c08661f15088438a"
 
 [packages."my/holes"]
 version = "0.2.0"
-sha256 = "c46b8ef0524d9aa4b54dbf496396e8fdc69d2129a7cd0a342bcd16b8f822d216"
+sha256 = "6e42c62908f2bc4715d70ea7335d349ebff52639622f4288e3c542680c9ce87d"
 
 [packages."my/leads"]
 version = "0.1.0"
@@ -63,6 +63,10 @@ sha256 = "04d238639b7c42e95a60f44127bc229ca9f317f0b435a4f184bda569aa3d8909"
 [packages."my/pack-ntc"]
 version = "0.1.0"
 sha256 = "ec2913b4a9fe05034220e25e6dcdde8416665d48cd74676abb12efcc01558d9c"
+
+[packages."my/switch"]
+version = "0.1.0"
+sha256 = "ce42e1834fa31a42d268aa73c64f5e1ce281ecb762a23470d9ca20611b2d7713"
 
 [packages.passive]
 version = "1.0.0"

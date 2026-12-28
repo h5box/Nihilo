@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "Relay, coil 5 V 178 ohm, two contacts that change over, 2 A at 30 V DC, SA-10; and 1 more"
+
+use model/relay
+
+// Written by tools/parts from the tables that were read from its datasheet: Panasonic, ASCTB14E, 2025.7.
+part Tq2sa {
+    class switch
+    brief "TQ2SA, relay, coil 5 V 178 ohm, two contacts that change over, 2 A at 30 V DC, SA-10; and 1 more"
+    param coil-volts voltage
+    param pull-in voltage
+    param drop-out voltage
+    param releases voltage
+    param coil-most voltage
+    param operate time
+    param release time
+    param closed-ohms resistance
+    param metal-ohms resistance
+    param breaks current
+    param breaks-volts voltage
+    catalog "tq2sa.csv"
+    pin 1 COIL1 passive
+    pin 2 NC1 passive
+    pin 3 COM1 passive
+    pin 4 NO1 passive
+    pin 5 EMPTY5 no-connect
+    pin 6 EMPTY6 no-connect
+    pin 7 NO2 passive
+    pin 8 COM2 passive
+    pin 9 NC2 passive
+    pin 10 COIL2 passive
+    param contacts text "COM1 NO1: COIL1 COIL2; COM2 NO2: COIL1 COIL2"
+    assumes "It is the worst relay of its kind: slow, hard to start and hard to stop, with the most that its contact may have. Left out: that it bounces, that a contact welds, and that a warm coil has more resistance and needs more voltage."
+    assumes "What its contacts switch is direct current with a resistive load; for alternating current the document allows other numbers, which nothing here checks, nor that some contacts want a least current, or film stays on them."
+    assumes "The document has no inductance of the coil: 3 ms of current that goes on, times its resistance, are an estimate."
+    assumes "That of the resistance of a closed contact at most 5 mohm belong to terminals and springs is an estimate. The rest gets less with the current, as the spot grows on which it touches."
+    assumes "Read by one person only so far, where all else was read by two: switch dc (page 8), switch ac (page 8), load least (page 8), case x (page 14), case y (page 14)."
+    model {
+        inductor coil COIL1 COIL2 henries henries dcr coil-ohms
+        switch no COM1 NO1 ron 75mohm roff 1Gohm arc 30V
+        switch nc COM1 NC1 ron 75mohm roff 1Gohm closed 1 arc 30V
+        switch no2 COM2 NO2 ron 75mohm roff 1Gohm arc 30V
+        switch nc2 COM2 NC2 ron 75mohm roff 1Gohm closed 1 arc 30V
+    }
+    behavior "model/relay/relay.c" { symbol relay_model }
+    rating { amps 2A; ambient -40C..85C }
+    source {
+        maker "Panasonic"; datasheet "https://industry.panasonic.com/ac/cdn/e/control/relay/signal/catalog/mech_eng_tq.pdf"
+    }
+    // No opening: its contacts are in a case of their own.
+    footprint "SA-10" {
+        pad 1 rect 2.94mm x 1mm at -4.78mm 5.08mm
+        pad 2 rect 2.94mm x 1mm at -4.78mm 2.54mm
+        pad 3 rect 2.94mm x 1mm at -4.78mm 0mm
+        pad 4 rect 2.94mm x 1mm at -4.78mm -2.54mm
+        pad 5 rect 2.94mm x 1mm at -4.78mm -5.08mm
+        pad 6 rect 2.94mm x 1mm at 4.78mm -5.08mm
+        pad 7 rect 2.94mm x 1mm at 4.78mm -2.54mm
+        pad 8 rect 2.94mm x 1mm at 4.78mm 0mm
+        pad 9 rect 2.94mm x 1mm at 4.78mm 2.54mm
+        pad 10 rect 2.94mm x 1mm at 4.78mm 5.08mm
+        pin1 -6.95mm 5.08mm
+    }
+    body 9mm x 14mm x 5.6mm at 0mm 0mm 0mm color "#3a3f45"
+}

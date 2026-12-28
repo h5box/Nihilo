@@ -1,0 +1,53 @@
+package "0.1.0"
+brief "The transistor of the switch with copper of its own beside its sources"
+
+use transistor/mosfet
+
+// Everything but the footprint is that of Bsc014n04ls in transistor/mosfet, and so is what a factory buys and places.
+//
+// The two of the switch stand with their sources to each other, 2.3 mm apart, and all of the current passes there. An area is what tracks leave over: one
+// track down between them, and 12 A go through a single hole to the other side. A pad gives way to nobody. So each of the two brings a strip of bare
+// copper as high as its three sources, up to 0.15 mm before the middle: between the strips of both, and between a strip and its sources, no track has room,
+// and the area joins them all. Solder does not get there: 0.25 mm of mask lie between a source and the strip, and no paste is printed on it.
+part Bsc014n04lsFacing {
+    class transistor
+    brief "BSC014N04LS, N-channel, 40 V, 32 A on a board, 1.1 mohm at 10 V, 5x6 mm, for two of them source to source, 9.2 mm from middle to middle"
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 EP D passive required
+    model {
+        nmos m D G S vto 1.89V kp 625 lambda 0.00419 rds 0.894mohm cgs 4630pF cgd 490pF cds 2210pF body_is 1.06e-11A body_n 1.06 body_rs 0.482mohm
+    }
+    behavior "transistor/mosfet/bsc014n04ls.c" { symbol gate_model }
+    rating { amps 32A; peak-amps 792A; volts 40V; gate 20V; hot 1.6; watts 2.5W; theta-ja 50C/W; theta-jb 1.3C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Infineon"; mpn "BSC014N04LS"; lcsc "C2760081"
+        cpl 270deg
+        price 0.309USD; price 0.3024USD from 10; price 0.2974USD from 30
+        price 0.2908USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b2263155a65f506bdfe6b589b367baa5.pdf"
+    }
+    footprint "SON-8 5x6 facing" {
+        pad 1 rect 1.1mm x 0.71mm at -2.906mm 1.905mm
+        pad 2 rect 1.1mm x 0.71mm at -2.906mm 0.635mm
+        pad 3 rect 1.1mm x 0.71mm at -2.906mm -0.635mm
+        pad 3 rect 0.744mm x 3.25mm at -4.078mm 0.635mm no-paste
+        pad 4 rect 1.1mm x 0.71mm at -2.906mm -1.905mm
+        pad 5 rect 0.61mm x 0.71mm at 3.151mm -1.905mm
+        pad 6 rect 0.61mm x 0.71mm at 3.151mm -0.635mm
+        pad 7 rect 0.61mm x 0.71mm at 3.151mm 0.635mm
+        pad 8 rect 0.61mm x 0.71mm at 3.151mm 1.905mm
+        pad EP rect 3.85mm x 4.52mm at 0.941mm 0mm no-paste
+        pad EP rect 1.55mm x 0.91mm at -0.021mm 1.695mm
+        pad EP rect 1.55mm x 0.91mm at -0.021mm 0.565mm
+        pad EP rect 1.55mm x 0.91mm at -0.021mm -0.565mm
+        pad EP rect 1.55mm x 0.91mm at -0.021mm -1.695mm
+        pad EP rect 1.55mm x 0.91mm at 1.904mm 1.695mm
+        pad EP rect 1.55mm x 0.91mm at 1.904mm 0.565mm
+        pad EP rect 1.55mm x 0.91mm at 1.904mm -0.565mm
+        pad EP rect 1.55mm x 0.91mm at 1.904mm -1.695mm
+        courtyard 8.1mm x 5.15mm at -0.4mm 0mm
+        pin1 -3mm 2.62mm
+    }
+    body 6.15mm x 5.15mm x 1mm color "#202020"
+}

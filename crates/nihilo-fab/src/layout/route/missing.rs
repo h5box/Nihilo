@@ -31,7 +31,7 @@ pub fn groups(s: &Scene, l: &Layout, net: NetId, fills: &[Fill]) -> usize {
 /// that are left with copper in one layer only once these are gone.
 pub fn short_cuts(s: &Scene, l: &Layout, fills: &[Fill]) -> Gone {
     let mut out = Gone::default();
-    for room in &s.rooms {
+    for room in s.rooms.iter().filter(|room| s.poured != Some(room.net)) {
         let of_net = Copper::of(s, l, room.net).short_cuts(fills);
         out.tracks.extend(of_net.tracks);
         out.vias.extend(of_net.vias);
