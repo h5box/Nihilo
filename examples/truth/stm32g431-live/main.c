@@ -1,5 +1,6 @@
-/* An STM32G431 that joins `nihilo dev`: it says its reference voltage, and its light shines for as long as somebody holds the button of
- * the page. It writes no flash and drives no pin but that of the light and that of the serial port. */
+/* An STM32G431 that joins `nihilo dev`: it says its reference voltage, and its light shines for as long as somebody
+ * holds the button of the page. It writes no flash and drives no pin but that of the light and that of the serial port.
+ */
 #include "board.h"
 #include "hal.h"
 #include "live.h"

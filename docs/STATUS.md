@@ -281,7 +281,7 @@ remains in its history.
 What helps most comes first.
 
 1. **Build something and measure it.**
-   - A board with an STM32G431 from its maker (NUCLEO-G431RB): `examples/truth` asks a chip about itself. The joints run on this one.
+   - A board with an STM32G431 from its maker (NUCLEO-G431RB): `examples/truth` asks a chip about itself, `stm32g431-live` there joins `nihilo dev` from the RAM. The joints run on this one.
    - A CH32V003 with its programmer, then five pieces of `sentinel`. Write down whether each part sits the right way round, whether it works at once,
      how warm it gets and what it draws.
    - One STS3215 for 12 V on a driver board from a shop: `nihilo fit` on its record, instead of our estimates.
