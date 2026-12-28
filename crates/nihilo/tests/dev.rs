@@ -516,6 +516,17 @@ fn a_board_on_the_page() {
     runs(looks.args(std::env::var_os("NIHILO_PICTURE")));
 }
 
+#[cfg(unix)]
+#[test]
+fn programs_that_know_of_ports_only() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = Dir::new("dev-ports");
+    copy(Path::new(BOARD), &dir.0);
+    let (_live, at) = start(&dir.0, &["--bare", "--ports"]);
+    runs(Command::new(python).current_dir(&dir.0).arg(script("ports.py")).args([&at, env!("CARGO_BIN_EXE_nihilo")]));
+}
+
 /// On every system, with no board: it is said once what to do, and the device runs all the same.
 #[test]
 fn a_port_that_is_not_there() {
@@ -523,12 +534,17 @@ fn a_port_that_is_not_there() {
     let dir = Dir::new("dev-port");
     copy(Path::new(BOARD), &dir.0);
     let port = if cfg!(windows) { "COM250" } else { "/dev/ttyNOBODY" };
-    let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(["dev", "--bare", "--for=20", "--device", port]).output();
+    let out = Command::new(env!("CARGO_BIN_EXE_nihilo"))
+        .current_dir(&dir.0)
+        .args(["dev", "--bare", "--ports", "--for=20", "--device", port])
+        .output();
     let out = out.unwrap();
     let said = String::from_utf8(out.stderr).unwrap();
     let line = format!("the board on {port}: the port {port} cannot be used: ");
     assert!(out.status.success() && said.matches(&line).count() == 1 && said.contains("tried again each second"), "{said}");
     assert!(said.contains("\n1  it runs, after "), "{said}");
+    // The port of the simulated one is there on every system, and its name goes with it.
+    assert!(said.matches("\n`term` is ").count() == 1 && !dir.0.join("build/live/term").exists(), "{said}");
 }
 
 /// It ends by itself, says how it went in the words of people, and leaves no address at which nobody is.

@@ -7,6 +7,7 @@ device, press its buttons, read its terminals and tell it what to do.
     nihilo dev                # time goes by the clock
     nihilo dev --steps        # time goes on when the brain has answered
     nihilo dev --bare         # no page: for brains alone, and for a small computer
+    nihilo dev --ports        # its serial cables are ports of this computer as well
     nihilo --json dev         # one JSON object on each line of standard output, for a program that has started it
 
 It prints the address, `http://127.0.0.1:PORT/WORD/`. A browser that opens it gets the page. A program takes `ws://127.0.0.1:PORT/WORD/wire`;
@@ -86,7 +87,8 @@ and there are no names.
 |---|---|
 | `clock` | `"wall"` or `"steps"` |
 | `you` | the number of this guest |
-| `commands` | the number of the guest who commands, or `null` |
+| `commands` | the number of the guest who commands, or `null`; 0 is whoever writes to one of the `ports` |
+| `ports` | with `--ports`: where the port of each terminal is, else `null` |
 | `rate` | by the clock: simulated seconds for each of its seconds, as `rate` below has set it; else `null` |
 | `can` | which of `play`, `rate` and `go` it understands; `go` only for a machine whose source has `commands` |
 | `world` | what has been done to the device and still is: the last `set`, `load`, `block` and `push` of each name. What is not in it is as at the start |
@@ -182,6 +184,18 @@ programs take without being told: `connect(at, max_size=None)` with the `websock
 
 With `--bare` there are no pictures. If the machine that runs has no page, a listener is told `ended`.
 
+## Programs that only know of ports
+
+    nihilo dev --ports
+
+A program such as LeRobot opens a serial port and knows nothing of a wire. With `--ports` each serial cable of the simulated device that ends at a computer is one, as with `nihilo sim --live`:
+`build/live/term` for the terminal `term`, a pseudo terminal on Linux and macOS; Windows has none, and the file there holds a port of TCP. People look at the page while that program moves the machine.
+
+- All that write to ports together count as one more guest, number 0, who commands from the first byte on until nothing has been written for a second. While somebody else commands, a click on the page
+  is enough for that, what is written goes nowhere, and a line `ports` with `refused` and `who` says so once. It is not kept for later.
+- The cable stays plugged in when something is saved: the new device has got all bytes that the old one got, and what is written while it takes over is lost.
+- Another rate than that of the source is told of, as nothing would be understood at a real one. By steps there are no ports, for whoever opens one goes by the clock. The names go when `nihilo dev` ends by itself.
+
 ## A real board
 
     nihilo dev --device /dev/ttyACM0       # or COM3; --baud 921600 if its firmware does not say 115200
@@ -242,6 +256,7 @@ Lines that no request belongs to; `told` says what about:
 |---|---|
 | `heard` | `heard` and `log` as in the answer to `step`, at most 20 times a second |
 | `commands` | `who` commands now, or `null`, and who did `before` |
+| `ports` | the `ports` that a device that has just taken over has, if they are others, or an `error`; or what was written to a port goes nowhere, `refused`, since guest `who` commands; or `text` about a rate |
 | `notes` | somebody has left a note or taken one away: all `notes` that there are now |
 | `pace` | by the clock, once a second: simulated seconds for each second of the clock, as many as `rate` says if it keeps up |
 | `rate` | `who` has set another one |

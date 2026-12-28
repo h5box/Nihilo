@@ -8,6 +8,7 @@ mod cable;
 mod now;
 mod past;
 pub mod port;
+mod ports;
 pub mod record;
 mod rounds;
 mod socket;
@@ -51,6 +52,9 @@ pub struct Dev {
     /// Bits a second on that port; USB does not care
     #[arg(long, value_name = "BAUD", default_value_t = 115_200, requires = "device")]
     baud: u32,
+    /// Open the serial cables of the device as ports of this computer, too, as `nihilo sim --live` does: programs that know nothing of the wire reach it at build/live/NAME
+    #[arg(long, conflicts_with = "steps")]
+    ports: bool,
     /// End after so many seconds by the clock, not when it is interrupted
     #[arg(long = "for", value_name = "SECONDS", value_parser = crate::live::length)]
     seconds: Option<f64>,
@@ -179,9 +183,17 @@ impl Dev {
             bare: self.bare,
             words: self.words.is_some(),
             port: door.port(),
+            ports: self.ports,
             device: self.device.clone(),
         };
-        let options = wire::Options { how, seconds: self.seconds, looks, real, hand: door.hand().into() };
+        let options = wire::Options {
+            how,
+            seconds: self.seconds,
+            looks,
+            real,
+            hand: door.hand().into(),
+            ports: self.ports.then(|| ports::Ports::new(ports::folder(&root))),
+        };
         let done = wire::serve(&door, page, &come, options, &folder, Terminal { json, say });
         over.store(true, Ordering::Relaxed);
         // It ends what it has begun.
@@ -226,6 +238,7 @@ impl Dev {
             ("--bare", self.bare && !how.bare),
             ("--words", self.words.is_some() && !how.words),
             ("--port", self.port != 0 && self.port != how.port),
+            ("--ports", self.ports && !how.ports),
             ("--device", self.device.is_some() && self.device != how.device),
             ("--for", self.seconds.is_some()),
         ];
