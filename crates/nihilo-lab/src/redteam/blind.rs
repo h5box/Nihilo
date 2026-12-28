@@ -63,7 +63,7 @@ pub fn look(stand: &Stand, buses: &[Wires], elsewhere: &[AtWork], w: &mut Watch)
             Ok(run.s.report()?.swap_remove(0))
         })
     };
-    let seen = w.each_of_few("a held bus", &cases, run)?.into_iter().collect::<Result<Vec<_>, _>>()?;
+    let seen = w.each_of_few("a held bus", &cases, |(sc, ..)| format!("`{}`", sc.name), run)?.into_iter().collect::<Result<Vec<_>, _>>()?;
     let mut out = Vec::new();
     for (cases, seen) in cases.chunks(buses.len() + 1).zip(seen.chunks(buses.len() + 1)) {
         let calm = &seen[0];

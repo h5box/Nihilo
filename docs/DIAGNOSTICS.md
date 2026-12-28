@@ -2902,8 +2902,8 @@ state it is: supplies that are missing, bus lines that stay low, whether the fir
 In the field somebody has to go there.
 
 A promise that holds only because the scenario begins at a certain moment is not among them. `expect term never "good" to 9s` of a device that
-says so every 30 s by itself holds after power-up, and is judged there only: what the device says while nothing happens to it is looked at once,
-for as long as the longest scenario takes.
+says so every 30 s by itself holds after power-up, and is judged there only: what the device says while nothing happens to it is listened to once,
+for as long as the scenario takes, at least a minute and at most five.
 
 A button, a text that the device understands or a sensor may put it into another mode on
 purpose: an alarm that sounds until somebody presses the button, a lamp that stays on. Redteam

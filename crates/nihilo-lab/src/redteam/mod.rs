@@ -146,7 +146,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     if early.len() > RECORDED || o.only.is_empty() && !early.is_empty() {
         crew = crew.ready(&bench, &early, w)?;
         w.say(crew.begins(&format!("{} attacks that are cheap and often deadly", early.len())));
-        let results = w.each(&early, |a| judged(&crew, None, a, false), news(early.len()))?;
+        let results = w.each_named("attacks", &early, |a| a.name.clone(), |a| judged(&crew, None, a, false), news(early.len()))?;
         for (a, r) in early.iter().zip(results) {
             done.insert(format!("{a:?}"), r?);
         }
@@ -200,7 +200,13 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
         let what = if left.len() < total { format!("{} more attacks", left.len()) } else { format!("{total} attacks") };
         w.say(crew.begins(&what));
     }
-    let results = w.each(&left, |i| judged(&crew, late.as_ref(), &attacks[*i], recorded), news(left.len()))?;
+    let results = w.each_named(
+        "attacks",
+        &left,
+        |i| attacks[*i].name.clone(),
+        |i| judged(&crew, late.as_ref(), &attacks[*i], recorded),
+        news(left.len()),
+    )?;
     let mut results: Vec<_> = left.into_iter().zip(results).collect();
     let known = attacks.iter().enumerate().filter_map(|(i, a)| Some((i, Ok(done.remove(&format!("{a:?}"))?))));
     results.extend(known);
@@ -723,7 +729,12 @@ impl<'a> Crew<'a> {
             return Ok(());
         }
         w.say("looking for the pieces that are to blame");
-        let found = w.each_of_few("the pieces to blame", &jobs, |(i, k)| self.enough(&attacks[*i], &results[*i].findings[*k]))?;
+        let found = w.each_of_few(
+            "the pieces to blame",
+            &jobs,
+            |(i, _)| attacks[*i].name.clone(),
+            |(i, k)| self.enough(&attacks[*i], &results[*i].findings[*k]),
+        )?;
         for ((i, k), moves) in jobs.into_iter().zip(found) {
             match moves {
                 Ok(Some(moves)) => explain::blamed(self.facts.d, &moves, &mut results[i].findings[k]),

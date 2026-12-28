@@ -15,6 +15,9 @@ pub const NUMBERS: f64 = 0.05;
 /// only holds when it begins at the right moment proves nothing.
 pub const OFFSETS: [f64; 4] = [0.0, 0.137, 0.529, 0.863];
 
+/// Whether a device says something by itself now and then is listened to for as long as the scenario takes, but at least and at most so long, s.
+const LISTENS: [f64; 2] = [60.0, 300.0];
+
 /// A scenario that can begin again and again.
 #[derive(Clone, Debug)]
 pub struct Proof {
@@ -237,9 +240,10 @@ impl Proof {
         })
     }
 
-    /// Which promises an undisturbed device at work keeps wherever the scenario begins, by what it said in `seconds` in which nothing
-    /// happened to it: a word that comes by itself now and then stays away for a while by chance only.
-    pub fn never_by_chance(&self, d: &Design, run: &mut Run, seconds: f64) -> Result<Vec<bool>, Diag> {
+    /// Which promises an undisturbed device at work keeps wherever the scenario begins, by what it said while nothing happened to it: a
+    /// word that comes by itself now and then stays away for a while by chance only.
+    pub fn never_by_chance(&self, d: &Design, run: &mut Run) -> Result<Vec<bool>, Diag> {
+        let seconds = self.seconds().clamp(LISTENS[0], LISTENS[1]);
         put(run, &self.rest, &[])?;
         run.s.begin(d, &self.quiet(seconds), &RunOptions::default())?;
         run.wait(seconds)?;

@@ -179,7 +179,7 @@ pub fn lookers(stand: &Stand, pieces: &[&Knob], w: &mut Watch) -> Result<Lookers
     // The longest first: whoever begins it last keeps everybody waiting.
     let play = |mut tries: Vec<Try>, w: &mut Watch| -> Result<Vec<(usize, Option<usize>)>, Diags> {
         tries.sort_by_key(|t| std::cmp::Reverse(t.at));
-        let done = w.each_of_few("how pieces differ", &tries, |t| differs(all[t.at], &t.moves))?;
+        let done = w.each_of_few("how pieces differ", &tries, |t| format!("`{}`", all[t.at].name), |t| differs(all[t.at], &t.moves))?;
         let told = tries.iter().zip(done).map(|(t, r)| Ok(r?.then_some((t.at, t.piece))));
         Ok(told.collect::<Result<Vec<_>, Diag>>()?.into_iter().flatten().collect())
     };
@@ -214,7 +214,12 @@ pub fn lookers(stand: &Stand, pieces: &[&Knob], w: &mut Watch) -> Result<Lookers
         }
         // Everybody is compared with these.
         let usual: Vec<&Scenario> = all[from..to].iter().rev().copied().collect();
-        for r in w.each_of_few("how pieces differ, the usual ones", &usual, |sc| stand.as_written(sc, &[], Fidelity::Fast, |_| ()))? {
+        for r in w.each_of_few(
+            "how pieces differ, the usual ones",
+            &usual,
+            |sc| format!("`{}`", sc.name),
+            |sc| stand.as_written(sc, &[], Fidelity::Fast, |_| ()),
+        )? {
             r?;
         }
         let mut told = play(tries, w)?;
