@@ -963,10 +963,8 @@ static void look_at_mean(nh_part *p, driver *d, int k) {
     if (still && !is_near_a_limit(d, u))
         return;
     u->not_before = nh_now(p) + MEAN_PAUSE;
-    if (u->told)
-        end_mean(p, d, k);
-    else
-        break_off(p, d, k);
+    /* Nothing is made up for: a gate that is held against its input would hide a short circuit from the chip. */
+    end_mean(p, d, k);
 }
 
 /* In the middle of a pulse the current is its mean. The transistors have to be off before the circuit takes
