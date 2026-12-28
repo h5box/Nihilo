@@ -111,6 +111,10 @@
 /* Estimates: before the middle of the low side the current has to get into an amplifier, and firmware reads it then. */
 #define BEFORE_LOW (2 * NH_US)
 #define AFTER_LOW NH_US
+/* Whoever measures three phases with fewer converters does it for so long from the middle of the low side on, and while
+ * a phase runs by its edges its current goes on changing: an amplifier is looked at so often then. */
+#define MEASURED_FOR (2 * NH_US)
+#define FOLLOWS (200 * NH_NS)
 #define LONGEST_PAUSE (50 * NH_MS)
 
 enum { PHASES = 3, GATES = 6 }; /* gate 2 k is the high side of phase k, 2 k + 1 its low side */
@@ -240,8 +244,7 @@ typedef struct driver {
     nh_time supply_low_at;   /* or NH_NEVER */
     double pump_volts;
     nh_time sense_since[PHASES];
-    nh_time settled[PHASES]; /* when an amplifier shows what the last edge of its phase has made of the current, or
-                                NH_NEVER */
+    nh_time settled[PHASES]; /* the next look at an amplifier for what an edge has made of the current, or NH_NEVER */
 
     change line[CHANGES]; /* inputs on their way through the chip */
     uint8_t first, count;
@@ -616,6 +619,18 @@ static void amplify(nh_part *p, driver *d) {
     }
 }
 
+/* When an amplifier is looked at next while the low side is on, for whoever measures around the middle of it. */
+static nh_time around_the_middle(const driver *d, int k, nh_time now) {
+    const pulses *u = &d->pulses[k];
+    if (!d->gates[2 * k + 1].on || u->period <= MEASURED_FOR)
+        return NH_NEVER;
+    nh_time middle = u->middle + u->period / 2;
+    if (now < middle)
+        return middle;
+    nh_time into = (now - middle) % u->period;
+    return now + (into < MEASURED_FOR ? FOLLOWS : u->period - into);
+}
+
 /* A pulse may be shorter than LOOK, and whoever samples in it finds what is there: an amplifier is looked at once more
  * when it has settled after an edge. While the phase has still to go where the edge sends it, or the other transistor
  * is about to be switched on, that is later. */
@@ -632,7 +647,7 @@ static nh_time after_edge(nh_part *p, driver *d, int k) {
     }
     if (!on_its_way)
         amplify_one(p, d, k);
-    return d->settled[k] = on_its_way ? now + gain(d) * SETTLES : NH_NEVER;
+    return d->settled[k] = on_its_way ? now + gain(d) * SETTLES : around_the_middle(d, k, now);
 }
 
 /* The pump gives 11 V above VM (10.5 V above VDRAIN), or twice VM less 1.5 V above ground: 8.3.1.3 and,
