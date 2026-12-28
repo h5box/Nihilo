@@ -150,13 +150,15 @@ pub fn ranges(
     let climbs = climbing(good, all)?;
     let steps: Vec<TestAction> = all.iter().map(|c| c.step.action.clone()).collect();
     let quick = quick(all);
-    let every = every_board();
-    let single = single(all);
-    if every {
-        w.say("test plan: every good board starts, as NIHILO_EVERY_BOARD wants it");
+    let who = Starts::asked();
+    let single = single(all, who);
+    match who {
+        Starts::Every => {}
+        Starts::Few => w.say("test plan: only a few good boards start, as NIHILO_FEW_BOARDS wants it: its limits are wider"),
+        Starts::Compared => w.say("test plan: every good board is held against what a few say, as NIHILO_EVERY_BOARD wants it"),
     }
-    // Where each effect is known by itself nothing is won by them.
-    let opposites = (0..runs).filter(|run| alive(all).is_some() && spread::one_of_few(*run, runs)).map(spread::opposite);
+    let opposites =
+        (0..runs).filter(|run| who != Starts::Every && alive(all).is_some() && spread::one_of_few(*run, runs)).map(spread::opposite);
     // The slow one takes longest, so it starts first.
     let places = around.places();
     let placed = places.len();
@@ -274,17 +276,17 @@ pub fn ranges(
         let factors = if i < single { factors.len() } else { 0 };
         let digits = resolution(c);
         let digit = |k: usize| digits.get(k).copied().unwrap_or(0.0);
-        let spreads_of = |numbers: &[Vec<f64>], factors: usize| {
+        let spreads_of = |numbers: &[Vec<f64>], factors: usize, few: bool| {
             let one = |k: usize| {
-                let now = limits::asleep(&good.design, action, limits::spread(action, &column(k, numbers), factors));
+                let now = limits::asleep(&good.design, action, limits::spread(action, &column(k, numbers), factors, few));
                 limits::at_any_moment(action, now, &column(k, &later), digit(k))
             };
             (0..count).map(one).collect::<Vec<Spread>>()
         };
-        let mut spreads = spreads_of(&numbers, factors);
-        if every && i < quick && alive(all).is_some_and(|alive| i >= alive) {
+        let mut spreads = spreads_of(&numbers, factors, who == Starts::Few);
+        if who == Starts::Compared && i < quick && alive(all).is_some_and(|alive| i >= alive) {
             let said: Vec<Vec<f64>> = boards(&few).1.into_iter().filter_map(limits::numbers).collect();
-            let limited = limits::limited(action, &spreads_of(&said, 0), &digits, &[]);
+            let limited = limits::limited(action, &spreads_of(&said, 0, true), &digits, &[]);
             beyond.0.extend(tried.iter().zip(&readings).filter(|(_, r)| !passes(&limited, r)).map(|(run, r)| {
                 let text = format!("good board {run} would be refused at `{}` by the limits of the few: {}", c.step.name, r.show(action));
                 Diag::error("Q016", text).help("report it with the device: the few boards that start do not speak for all")
@@ -303,7 +305,7 @@ pub fn ranges(
             };
             let (lows, highs): (Vec<f64>, Vec<f64>) =
                 w.each(&jobs, later, |_, _| None)?.into_iter().collect::<Result<Vec<_>, Diag>>()?.into_iter().unzip();
-            let (low, high) = (limits::spread(action, &lows, factors).low, limits::spread(action, &highs, factors).high);
+            let (low, high) = (limits::spread(action, &lows, factors, false).low, limits::spread(action, &highs, factors, false).high);
             spreads[0].low = spreads[0].low.min(low);
             spreads[0].high = if high >= station::LEAKY { OPEN_OHMS } else { spreads[0].high.max(high) };
         }
@@ -334,7 +336,7 @@ pub fn ranges(
             let edges = |run: &usize| around.values(|f| spread::at_high_edge(*run, f));
             let boards: Vec<(f64, Vec<f64>)> = column(k, &numbers).into_iter().zip(tried.iter().map(edges)).collect();
             let near = around.near(&column(k, elsewhere), &boards, digit(k), |v| {
-                limits::at_any_moment(action, limits::spread(action, v, factors), &column(k, &later), digit(k))
+                limits::at_any_moment(action, limits::spread(action, v, factors, who == Starts::Few), &column(k, &later), digit(k))
             })?;
             (near.spread.low.is_finite() && near.spread.high.is_finite()).then_some(near)
         };
@@ -386,17 +388,32 @@ pub fn alive(all: &[Candidate]) -> Option<usize> {
     all.iter().rposition(|c| matches!(c.step.action, TestAction::Flash { .. })).map(|flash| flash + 1)
 }
 
-/// So many of the first steps every good board goes through, and each effect on them is known by itself. For the others a few
-/// boards and their opposites speak: from the firmware on a second takes minutes to simulate.
-fn single(all: &[Candidate]) -> usize {
+/// So many of the first steps every good board goes through, and each effect on them is known by itself. For the others a few speak.
+fn single(all: &[Candidate], who: Starts) -> usize {
     let quick = quick(all);
-    alive(all).filter(|_| !every_board()).map_or(quick, |alive| alive.min(quick))
+    alive(all).filter(|_| who == Starts::Few).map_or(quick, |alive| alive.min(quick))
 }
 
-/// Somebody wants to know whether the few boards speak for all: then all start, their limits hold, and each has to
-/// lie within those of the few.
-pub fn every_board() -> bool {
-    std::env::var_os("NIHILO_EVERY_BOARD").is_some_and(|v| v == "1")
+/// Which good boards get their firmware and are listened to: a second of a device at work may take minutes to simulate.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Starts {
+    Every,
+    /// A few and their opposites: far less to simulate, and wider limits. They let pass a sensor that is 5 degrees off, and a good board
+    /// may be refused that is beyond a threshold in the firmware which none of the few gets to.
+    Few,
+    /// All, and each has to lie within the limits of the few.
+    Compared,
+}
+
+impl Starts {
+    pub fn asked() -> Starts {
+        let is_set = |name: &str| std::env::var_os(name).is_some_and(|v| v == "1");
+        match (is_set("NIHILO_EVERY_BOARD"), is_set("NIHILO_FEW_BOARDS")) {
+            (true, _) => Starts::Compared,
+            (_, true) => Starts::Few,
+            _ => Starts::Every,
+        }
+    }
 }
 
 /// The numbers that each board reads at a step, or the reading of one that has
@@ -513,7 +530,7 @@ pub fn extremes(
         add(s);
     });
     let actions: Vec<TestAction> = chosen.iter().map(|s| all[*s].step.action.clone()).collect();
-    let single = single(all);
+    let single = single(all, Starts::asked());
     let single = chosen.iter().filter(|s| **s < single).count();
     let jobs: Vec<usize> = (0..boards.len()).collect();
     let one = |board: &usize| {
@@ -567,7 +584,7 @@ mod tests {
     use super::*;
     use nihilo_lang::{Project, compile};
 
-    /// Only a few boards start; without firmware all go on until somebody has to do something.
+    /// Only a few boards start where that is wanted; without firmware all go on until somebody has to do something.
     #[test]
     fn who_starts() {
         let step = |action| Candidate::new(String::new(), action, 1.0);
@@ -578,11 +595,12 @@ mod tests {
             let press = crate::plan::words::Words { en: "Press it.".into(), zh: String::new() };
             Candidate { acts: vec![press], ..ohms() }
         };
-        assert_eq!(single(&[ohms(), volts(), act(), volts()]), 2);
-        assert_eq!(single(&[ohms(), flash(), volts(), act(), volts()]), 2);
+        assert_eq!(single(&[ohms(), volts(), act(), volts()], Starts::Few), 2);
+        assert_eq!(single(&[ohms(), flash(), volts(), act(), volts()], Starts::Few), 2);
+        assert_eq!(single(&[ohms(), flash(), volts(), act(), volts()], Starts::Every), 3);
         // Each chip has to have its own.
-        assert_eq!(single(&[ohms(), flash(), flash(), volts()]), 3);
-        assert_eq!(single(&[ohms(), act(), flash(), volts()]), 1);
+        assert_eq!(single(&[ohms(), flash(), flash(), volts()], Starts::Few), 3);
+        assert_eq!(single(&[ohms(), act(), flash(), volts()], Starts::Few), 1);
     }
 
     /// A net that needs ten seconds for its voltage: a board that went through all candidates had it when it was measured, one

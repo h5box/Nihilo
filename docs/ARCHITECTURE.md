@@ -714,9 +714,9 @@ do and judge. The numbers come from runs:
    (±2 %) and in what else the world does (`StimulusDef::bench`). A Hadamard matrix gives the effect of every value, and
    their sum the worst board. Around that come the error of a 3 1/2 digit meter and a quarter of the spread, but never
    more than half the way to the nearest board with a fault. For a number that follows the room `test.py` moves the
-   range to what the operator measured (`TestPlan::compared`). From the firmware on a second takes minutes to simulate: there a
-   few boards of the matrix and their opposites speak for all, and twice what they lie apart counts as the spread.
-   With `NIHILO_EVERY_BOARD=1` all start, have the sum of their effects as before, and must be within the limits of the few.
+   range to what the operator measured (`TestPlan::compared`). For steps after somebody
+   did something only a few boards of the matrix speak. `NIHILO_FEW_BOARDS=1` has only a few and their opposites start
+   the firmware: quicker, with wider limits ([LIMITS.md](LIMITS.md)); `NIHILO_EVERY_BOARD=1` holds all against those.
 3. **Choice.** One board with each fault goes through the candidates. One that a meter has found before the firmware is written
    goes no further, unless the chosen steps let it through, or a step would be there for its sake alone: then it goes
    through all of them, and the choice is made again. Steps are taken as they find most faults for each
