@@ -306,8 +306,13 @@ fn switch(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Diag
 /// nobody does.
 fn transistor(f: &Facts, id: PartId, e: &Element, [drain, gate, source]: [NetId; 3], out: &mut Diags) {
     floating_gate(f, id, gate, source, out);
-    // With a gate that is wired to a rail it is on by intention.
-    if !sources(f, gate, false, id, 1).iter().any(|p| p.pin.is_some()) {
+    // With a gate that is wired to a rail it is on by intention, and also behind the shunt in the minus of a battery: an output
+    // that is held there by a larger resistor does not lift it.
+    let ways = sources(f, gate, false, id, 1);
+    let ohms = |ways: &mut dyn Iterator<Item = &Path>| ways.map(|p| p.ohms).fold(f64::INFINITY, f64::min);
+    let driven = ohms(&mut ways.iter().filter(|p| p.pin.is_some()));
+    let held = ohms(&mut ways.iter().filter(|p| p.pin.is_none() && p.switch.is_none() && p.transistors == 0));
+    if driven.is_infinite() || driven > held {
         return;
     }
     let (d, s) = (&f.d.nets[drain], &f.d.nets[source]);

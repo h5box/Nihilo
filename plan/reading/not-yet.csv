@@ -1,10 +1,10 @@
 family,wants,parts,agreed,listed,names,what
-step-down,model,3,52,69,BD9G341 TPS62840 TPS82130,BD9G341 calls its input VCC; in TPS62840 a resistor at VSET chooses the output; TPS82130 has its coil inside
+step-down,model,3,52,69,BD9G341 TPS62840 TPS82130,how well the metal pad of BD9G341 takes the heat is not in its tables; in TPS62840 a resistor at VSET chooses the output; TPS82130 has its coil inside
 cell,writer and numbers,2,8,14,E91 INR18650-M35A,"resistance inside: neither table has it, nor does E91 have a capacity; it could be read off two discharge curves"
 step-up,model,2,17,25,TPS61170 TPS61094,an enable that is CTRL and dims as well; a converter with a supercapacitor behind it
 charger,model,2,13,21,BQ24072 BQ25185,"in the registry since long, by hand; the generator has no model for one that also feeds the device"
 supervisor,model,2,12,18,TPS3430 TPS3850,watchdog with a window
-h-bridge,model,2,20,20,DRV8262 DRV8874,"a bridge with charge pump, modes and a current that it tells"
+h-bridge,model,2,20,20,DRV8262 DRV8874,"DRV8874 is in the registry since long, by hand; DRV8262 has a charge pump and modes, and the generator has no model for that"
 connector,number,2,50,70,5033981892 MSTB-2.5,lands.csv
 optocoupler,model,1,10,21,MOC3063M,a triac behind the light; a transistor can be written now (tools/parts/optocoupler.py)
 cell-protector,model,1,5,10,BQ29209,a chip that balances two cells and looks at too much voltage
