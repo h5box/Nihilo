@@ -1,6 +1,6 @@
-router-nlib2: test fa08749ce889442ef2f3a4b5b2a9679ca00e6440 -p nihilo --lib
-test view::waves::tests::what_was_thinned_out_is_no_signal ... ok
-test words::tests::a_table_goes_out_and_comes_back ... ok
-test step_picture::tests::a_picture_shows_what_the_step_is_about ... ok
-test dressed::tests::the_arm_wears_its_solids ... ok
-test explain::tests::words_are_explained_by_the_passages_that_use_them has been running for over 60 seconds
+cortex-native3: test 28e3da9a77b0e419d190c3e5df2ab21cb078434e -p nihilo-native
+test dma ... ok
+test adc ... ok
+test counting ... ok
+test hal_pins ... ok
+test hal_adc ... ok
