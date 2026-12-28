@@ -563,3 +563,4 @@ level-shifter/PCA9306,values,+ item=threshold,typical=0.6V,10,once
 level-shifter/PCA9306,values,item=input_capacitance,typical=10.5pF most=12.5pF,6,once
 optocoupler/4N35M,values,item=transfer,least=100%,4,once
 optocoupler/4N35M,values,+ item=saturation condition=if=20mA|ic=5mA,typical=0.15V,5,once
+supervisor/STWD100,values,+ item=valid_from,least=1.9V typical=2.2V most=2.7V,13,once

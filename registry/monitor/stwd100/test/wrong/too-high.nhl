@@ -1,0 +1,23 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use monitor/stwd100
+use world/bench-supply
+
+device Wrong {
+    net MAIN 7.7V
+    net R
+    net GND ground
+    u: Stwd100
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.nWDO -- R
+    MAIN -- up: Res(100k) -- R
+    u.WDI -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

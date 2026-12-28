@@ -1002,6 +1002,15 @@ class Tables(unittest.TestCase):
                 one.write(text.replace("pads,-,4x", "pads,-,6x"))
             self.assertIn("load photo warm B amps 0A", written(home)["package.nhl"])
 
+    def test_a_watchdog_by_itself_is_no_supervisor(self):
+        text = written(os.path.join(EXAMPLES, "supervisor/DOG5"))["package.nhl"]
+        self.assertIn("stimulus timeout 120ms 90ms..160ms", text)
+        self.assertIn("stimulus active 50ms 30ms..70ms", text)
+        self.assertIn("supply VCC on 2.1V", text)
+        for file, old, new in (("values.csv", "90ms,120ms,160ms", "-,120ms,160ms"), ("pins.csv", "nEN,input", "MODE,input"), ("values.csv", "all,valid_from,1.8V,2.1V,2.6V,-,2\n", "")):
+            with Changed("supervisor/DOG5", file, old, new) as home:
+                self.assertRaises(Missing, written, home)
+
 
 if __name__ == "__main__":
     unittest.main()
