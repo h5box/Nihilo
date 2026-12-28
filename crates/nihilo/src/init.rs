@@ -134,12 +134,12 @@ const ARM: Files = &[
     ("board/fw/main.c", include_str!("../../../examples/arm/board/fw/main.c")),
 ];
 const WALKER: Files = &[
-    ("README.md", include_str!("../../../examples/walker/README.md")),
-    ("nihilo.toml", include_str!("../../../examples/walker/nihilo.toml")),
-    ("hw/main.nhl", include_str!("../../../examples/walker/hw/main.nhl")),
-    ("board/nihilo.toml", include_str!("../../../examples/walker/board/nihilo.toml")),
-    ("board/hw/main.nhl", include_str!("../../../examples/walker/board/hw/main.nhl")),
-    ("board/fw/main.c", include_str!("../../../examples/walker/board/fw/main.c")),
+    ("README.md", include_str!("../../../examples/two-legs/README.md")),
+    ("nihilo.toml", include_str!("../../../examples/two-legs/nihilo.toml")),
+    ("hw/main.nhl", include_str!("../../../examples/two-legs/hw/main.nhl")),
+    ("board/nihilo.toml", include_str!("../../../examples/two-legs/board/nihilo.toml")),
+    ("board/hw/main.nhl", include_str!("../../../examples/two-legs/board/hw/main.nhl")),
+    ("board/fw/main.c", include_str!("../../../examples/two-legs/board/fw/main.c")),
 ];
 
 impl Init {
