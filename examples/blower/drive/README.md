@@ -75,19 +75,29 @@ twice of what is assumed.
 
 ## Heat
 
-By hand from the data sheets, 11.1 V, as fast as it may: 1.9 W on the board, of that 0.55 W for switching, 0.4 W in the copper, 0.25 W in
-the channels of the transistors, 0.15 W in the shunts, 0.5 W for driver, controller and converter. 12 A out of the pack for good would make
-3.4 W, but only a fan that needs 1.8 times the torque assumed here takes that.
+Losses by hand from the data sheets, the copper computed on the finished tracks, 11.1 V, as fast as it may: 1.8 W on the board, of that 0.55 W for
+switching, 0.25 W in the channels of the transistors, 0.2 W in the copper, 0.15 W in the shunts, 0.6 W for driver, controller, converter and dead
+time. 12 A out of the pack for good would make 3.1 W, but only a fan that needs 1.8 times the torque assumed here takes that.
 
-**The board needs the air of the fan.** In still air of 25 C its warmest copper would end at 120 C and the transistors at 117 C, and nihilo
-computes nothing but still air. With the nine jets of the tail cone it is some 20 K above the air, by hand. Whatever the air does, the program
-takes less from 90 C at the thermistor on and stops at 105 C; the warmest place of the board is up to 12 K above the thermistor then.
+**The board needs the air of the fan.** In still air of 25 C its warmest copper would end at 114 C as fast as it may, the transistors at 112 C, and
+at 157 C with 12 A; nihilo computes nothing but still air. With the nine jets of the tail cone it is some 16 and 28 K above the air, by hand.
+Whatever the air does, the program takes less from 90 C at the thermistor on and stops at 105 C; the warmest place of the board is 6 to
+9 K above the thermistor then.
 
 **The motor** makes some 20 W at full speed inside of the wheel, and the wheel is of plastic that nobody has tested above 100 C. Nothing measures
 its warmth, so the program counts it (`fw/motor_heat.c`). From 75 K above the thermistor, or from 115 C, on the wheel gets slower by itself, without an
 error: full speed for some 38 seconds after switching on, then some 18 000 turns a minute. When the chip wakes up the resistance of the winding
 says how warm the motor may be; as that is uncertain by some 40 K a cold one counts as warm. All constants of it are estimates until somebody has
 measured the first bell.
+
+## Price
+
+28.26 USD a device at 100 pieces, as `nihilo fab --draft` counts it: 20.99 the motor, 4.22 the other parts, 1.57 the bare board of six layers, 1.48
+assembly. 7.27 without the motor. The board is an estimate in proportion, from what a competitor says about 100 boards of 100 x 80 mm with six
+layers; nobody has asked a factory. Not in it, because no page names a price: holes of 0.2 mm with rings of 0.35 mm, for which the factory asks
+something extra, and the black mask. Not in it either: the rails, for the factory brings a board as small as this one to 70 x 70 mm (in
+panels of four the bare board would come to some 2.1 USD, one by one to some 5.4, in the same proportion), spare parts for the feeders, soldering the
+motor and the wires by hand, writing the firmware, shipping, customs and taxes.
 
 ## Speed
 
