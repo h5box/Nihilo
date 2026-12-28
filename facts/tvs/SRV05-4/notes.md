@@ -1,0 +1,8 @@
+- Official Semtech datasheet mirror on RS Online (`Revision 01/18/2008`, 13 pages, no separate doc number or revision letter). PDF text extraction scrambles p.12/p.13 tables; all dimensions and ordering info verified visually on rendered PNGs.
+- p.13 also lists `SRV05-4.TC` (SnPb plating, 3000/reel), omitted from `source.csv` because it differs from `SRV05-4.TCT` (Pb-free) only in lead finish. Marking code is `V05`.
+- Rail-to-rail topology: 8 steering diodes directing 4 I/O lines to pin 2 (negative ref/GND) and pin 5 (positive ref/VCC), plus an internal unidirectional TVS diode from pin 5 to pin 2 (recorded as `direction=one`). Pin 5 may be tied to VCC, biased via 100 kohm, or left NC to use the internal TVS as reference.
+- Pin names follow p.5 schematics: `1=I/O1, 2=GND (REF1), 3=I/O3, 4=I/O4, 5=VCC (REF2), 6=I/O2` (p.1 prints numbers only and a ground symbol on pin 2).
+- `watts` is `-` because p.2 prints only `Peak Pulse Power (tp = 8/20us) = 300 W` (entered in `pulse_power`), not steady dissipation.
+- Additional p.1/p.2 ratings: IEC 61000-4-2 Air ±15 kV, IEC 61000-4-4 EFT 40 A (5/50 ns), storage `-55 to +150 C`, `Between I/O pins` capacitance 1.5 pF typ (VR=0 V, f=1 MHz).
+- p.3 normalized C(VR)/C(0) curve drops to ~0.82 at VR = 5 V; `capacitance_curve` is left `-` because `capacitance` is tabulated.
+- p.12 package table also lists `A1=0.00-0.15`, `A2=0.90/1.15/1.30`, `c=0.08-0.22`, `e1=1.90 BSC`, `L1=(0.60)` mm; land pattern `C=(2.50)` mm is a reference value.

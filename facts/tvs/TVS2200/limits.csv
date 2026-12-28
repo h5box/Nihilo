@@ -1,0 +1,8 @@
+part,what,pin,low,high,page
+all,standoff,,-,22V,4
+all,peak-amps,,-,5A,4
+all,watts,,-,-,-
+all,theta-ja,,-,70.4C/W,5
+all,junction,,-,-,-
+all,esd-contact,,-,17kV,4
+all,esd-hbm,,-,2000V,4

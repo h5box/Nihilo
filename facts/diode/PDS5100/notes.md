@@ -1,0 +1,10 @@
+- Source PDF is DS30483 Rev. 13 - 2 (Oct 2015) mirrored by infinite-electronic.pl; diodes.com returned 404 for PDS5100.pdf and DS30483.pdf.
+- Single POWERDI5 diode with no printed pin numbers: pins 1 and 2 (Left & Right, anode A) must be electrically connected on the PCB; EP is the bottom heatsink/cathode K.
+- Electrical Characteristics specify soldering-point temperature (TS) rather than TJ, with a short-duration pulse test (Note 8) so TJ approximates TS.
+- RθJA is 90 C/W typ on FR-4 PCB 2 oz copper min pad (Note 5, used in limits.csv); polyimide PCB gives 70 C/W (Note 6, min pad) and 50 C/W (Note 7, 9.4x7.2 mm cathode / 2.7x1.6 mm anode pads).
+- theta_jl is printed as RθJS (junction to soldering point), 2.6 C/W max; storage temperature is -65 to +175 C (vs operating TJ -65 to +150 C).
+- No max ambient temperature for IO = 5 A is tabulated; Fig. 6 derating curve shows 5 A holds only up to ~12 C ambient even on the large Note 7 pad (~2.7 A at 25 C on Note 5 FR-4).
+- Fig. 2 (25 C and -65 C) crosses around IF = 2.5-3.5 A; at IF = 5 A, 0.72 V is read from the curve continuing to 0.81 V at 10 A (matching the table's 0.81 V typ at 10 A, 25 C).
+- Fig. 5 (1 MHz) shows total capacitance ~315 pF at 0 V, ~164 pF at 4 V, ~108 pF at 10 V, ~77 pF at 20 V, but no capacitance table value is printed so capacitance is left `-`.
+- Package drawing notes AP02002 (outline) and AP02001 (pad layout) for latest versions; L (0.75-0.95 mm) is the bottom contact length for both anode pads and the cathode tab, while L1 (0.50-0.65 mm) is protrusion past the body.
+- Land pattern gives a single combined cathode pad (X1=3.360 mm, Y1=4.860 mm) covering both bottom heatsink and protruding tab; asymmetric pad coordinates are recorded in `lands.csv` (matching `SBR10U45SP5`) and `land_*` in `case.csv` are `-`.

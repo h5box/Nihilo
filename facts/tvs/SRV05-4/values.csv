@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+direction,-,one,-,-,-,1
+lines,-,4,-,x,-,1
+breakdown,6,-,-,V,it=1mA; pin 5 to 2,2
+clamp,-,-,12.5,V,ipp=1A pulse=8/20us; any I/O pin to ground,2
+clamp,-,-,17.5,V,ipp=5A pulse=8/20us; any I/O pin to ground,2
+pulse_power,-,-,300,W,pulse=8/20us,2
+reverse,-,-,5,uA,vr=5V; ta=25C pin 5 to 2,2
+capacitance,-,3,5,pF,vr=0V; f=1MHz any I/O pin to ground,2
+capacitance_curve,-,-,-,pF,vr=-,-
+forward,-,-,1.2,V,if=15mA,2
+dynamic_ohms,-,-,-,ohm,-,-

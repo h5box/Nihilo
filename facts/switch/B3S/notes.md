@@ -1,0 +1,9 @@
+- Datasheet is Omron Cat. No. A204-E1-05, date code 0924 (0207) (rev 05, Sep 2024; original Feb 2007), downloaded from DigiKey mirror; PDF omits soldering profile and refers to separate Tactile Switch safety precautions.
+- Variants with ground terminal (B3S-1100, B3S-1100P, B3S-1102, B3S-1102P) are excluded from `source.csv` because they have a 5th ground terminal and different 5-pad PCB layout.
+- B3S-1002 and B3S-1002P share the 4-pad case but differ in operating force (2.26 N max., RF 0.49 N min., black plunger, durability 300,000 operations min.); B3S-1000/B3S-1000P are 1.57 N max., RF 0.2 N min., ivory plunger, 500,000 operations min.
+- Resistive rating is printed as a range: `1 to 50 mA, 3 to 24 VDC`; `limits.csv` records the upper ends (`50mA`, `24V`). `Minimum applicable load (reference value)` is `10 uA at 1 VDC (resistive load)`, entered in `values.csv` `load_least` (`typical`).
+- Ambient operating temperature `-25C to +70C` is at `60%RH max. (with no icing or condensation)`; humidity line gives `35% to 85% (at +5 to +35C)`.
+- `travel` uses `Pretravel (PT)` printed as `0.25 +0.2/-0.1 mm` (`0.15` to `0.45` mm). Dielectric strength is `500 VAC, 50/60 Hz for 1 min`; protection is `IEC IP67 equivalent` (excluding terminal section).
+- Note 2 on p. 2 gives general tolerance `±0.3 mm` unless otherwise specified; only `height` (`4.3±0.2 mm`) prints an inline tolerance in `case.csv`. Standoff clearance `0.1` mm and body height without plunger `3.4` mm (and plunger dia. `3.3` mm) are drawn on p. 2.
+- `lands.csv` is from `PCB Pad (Top View)` (p. 2): outer `9.5`, inner `6.4`, pitch `4.5`, pad height `1.3`; pad width `1.55` mm is `(9.5 - 6.4)/2` and centers are `(±3.975, ±2.25)`. Terminal numbers are not marked on the switch; pad positions match p. 2 Top View and Note 1 Bottom View.
+- `pins.csv` uses `A` for joined pads `1`/`2` and `B` for joined pads `3`/`4` because the drawing prints numbers only without letters.
