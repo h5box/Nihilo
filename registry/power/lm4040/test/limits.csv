@@ -1,0 +1,14 @@
+# Texas Instruments, SLOS456Q, revision Q, APRIL 2026
+part,what,pin,low,high,page
+Lm4040c25idbzr,amps,,,15mA,5
+Lm4040c25idbzr,theta-ja,,,206C/W,5
+Lm4040c25idbzr,junction,,,150C,5
+Lm4040c25idbzr,ambient,,-40C,85C,5
+Lm4040c25idbzr,esd-hbm,,,2000V,5
+Lm4040c25idbzr,watts,,,,-
+Lm4040c30idbzr,amps,,,15mA,5
+Lm4040c30idbzr,theta-ja,,,206C/W,5
+Lm4040c30idbzr,junction,,,150C,5
+Lm4040c30idbzr,ambient,,-40C,85C,5
+Lm4040c30idbzr,esd-hbm,,,2000V,5
+Lm4040c30idbzr,watts,,,,-

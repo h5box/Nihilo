@@ -396,3 +396,69 @@ level-shifter/TXB0108,values,item=input_current condition=pin=B5,most=2uA,7,once
 level-shifter/TXB0108,values,item=input_current condition=pin=B6,most=2uA,7,once
 level-shifter/TXB0108,values,item=input_current condition=pin=B7,most=2uA,7,once
 level-shifter/TXB0108,values,item=input_current condition=pin=B8,most=2uA,7,once
+mosfet/CSD17575Q3,limits,what=theta-ja,high=55C/W,3,once
+mosfet/CSD17575Q3,values,item=case_amps,most=182A,1,once
+mosfet/CSD17575Q3,values,item=case_amps_package,most=60A,1,once
+cell/INR21700-P42A,case,item=body_across,most=70.15mm,1,once
+cell/INR21700-P42A,case,item=body_along,most=21.55mm,1,once
+cell/INR21700-P42A,case,item=height,most=21.55mm,1,once
+cell/INR18650-P28A,values,item=charge_current,most=8.4A,1,once
+bridge/DF10S,values,item=amps_temperature,typical=40C,2,once
+crystal/ECS-34B,values,item=parabola,least=-0.040ppm typical=-0.034ppm most=-0.028ppm,1,once
+diode/MURS320,values,item=surge_time,typical=8.3ms,2,once
+supervisor/MAX809,values,item=output_low part=MAX809TEUR+T,condition=isink=1.2mA|vcc=?->isink=1.2mA|vcc=2.92V,3,once
+supervisor/MAX809,values,item=output_high part=MAX809TEUR+T,condition=isource=500uA|vcc=?->isource=500uA|vcc=3.23V..,3,once
+supervisor/MAX809,values,item=supply_current part=MAX809TEUR+T,condition=vcc=?->vcc=..3.6V,2,once
+supervisor/MAX809,values,item=output_low part=MAX809SEUR+T,condition=isink=1.2mA|vcc=?->isink=1.2mA|vcc=2.78V,3,once
+supervisor/MAX809,values,item=output_high part=MAX809SEUR+T,condition=isource=500uA|vcc=?->isource=500uA|vcc=3.08V..,3,once
+supervisor/MAX809,values,item=supply_current part=MAX809SEUR+T,condition=vcc=?->vcc=..3.6V,2,once
+supervisor/MAX809,values,item=output_low part=MAX809LEUR+T,condition=isink=3.2mA|vcc=?->isink=3.2mA|vcc=4.40V,3,once
+supervisor/MAX809,values,item=supply_current part=MAX809LEUR+T,condition=vcc=?->vcc=..5.5V,2,once
+supervisor/MAX809,values,item=valid_from,typical=-,3,once
+mosfet/AOD409,pins,pad=2,name=D kind=cut,B1,once
+mosfet/AOD4185,pins,pad=2,name=D kind=cut,B1,once
+mosfet/AOD409,case,item=land_tab_width,least=- typical=6.25mm,B1,once
+mosfet/AOD409,case,item=land_tab_length,least=- typical=6.80mm,B1,once
+mosfet/AOD409,case,item=land_inner,typical=1.70mm,B1,once
+mosfet/AOD409,case,item=land_centres,typical=6.60mm->-,B1,once
+mosfet/AOD4185,case,item=land_tab_width,least=- typical=6.25mm,B1,once
+mosfet/AOD4185,case,item=land_tab_length,least=- typical=6.80mm,B1,once
+mosfet/AOD4185,case,item=land_inner,typical=1.70mm,B1,once
+mosfet/AOD4185,case,item=land_centres,typical=6.60mm->-,B1,once
+mosfet/AOD409,case,item=land_below_across,least=-,B1,once
+mosfet/AOD409,case,item=land_below_along,least=-,B1,once
+mosfet/AOD4185,case,item=land_below_across,least=6.80mm->-,B1,once
+mosfet/AOD4185,case,item=land_below_along,least=6.25mm->-,B1,once
+supervisor/MAX809,case,item=pitch,least=0.889mm most=1.016mm,8,once
+bipolar/MJD44H11,pins,pad=2,kind=passive->cut,9,once
+bipolar/MJD44H11,pins,pad=EP,kind=passive,9,once
+bipolar/MJD44H11,pins,pad=4,name=C kind=cut,1,once
+diode/MBRD835L,pins,pad=4,name=K kind=cut,1,once
+diode/MBRD835L,pins,pad=EP,kind=passive,6,once
+bipolar/MJD44H11,case,item=tab_length,least=0.89mm most=1.27mm,9,once
+step-down/TPS54360,limits,what=operating pin=VIN,low=4.5V,1,once
+step-down/TPS54360,values,item=shutdown_release,typical=164C,20,once
+step-down/LMR43610-Q1,values,item=inductor,typical=3.3uH condition=vout=?->vout=5V,40,once
+step-down/LMR43610-Q1,values,item=output_capacitor,condition=vout=?->vout=5V,40,once
+step-down/LMR43610-Q1,values,item=input_capacitor,typical=-,31,once
+zener/MM3Z,case,item=land_centres,typical=2.230mm,7,once
+zener/MM3Z,case,item=land_outer,typical=-,7,once
+zener/MM3Z,case,item=land_inner,typical=-,7,once
+linear-regulator/XC6206,values,item=line_regulation,condition=vin=?->vin=vout+1V..6V,4,once
+linear-regulator/XC6206,case,item=height,least=1.0mm typical=1.1mm most=1.2mm,13,once
+diode/RB521S30,values,item=surge_time,typical=8.3ms,1,once
+oscillator/ASE,values,item=edge,condition=cl=?->cl=15pF,1,once
+op-amp/OPA1678,values,item=swing_low condition=rl=2kohm,least=- most=0.8V,8,once
+reference/LM4040,pins,pad=3,name=NC,4,once
+reference/LM4040,values,item=startup_time,least=-,28,once
+mosfet/FQP30N06L,pins,pad=EP,kind=passive,8,once
+mosfet/FQP30N06L,case,item=pads,typical=4x,8,once
+load-switch/LM73100,pins,pad=4,kind=analog,3,once
+load-switch/LM73100,limits,what=absolute pin=IN,low=-15V,4,once
+load-switch/LM73100,values,item=limit_current,typical=21.9A,6,once
+load-switch/LM73100,values,item=limit_delay,typical=500ns,7,once
+charger/BQ25302,pins,pad=5,kind=input,4,once
+reference/LM4040,limits,what=amps,high=25mA->15mA,5,once
+reference/LTC6655,limits,what=amps,high=5mA,5,once
+reference/LTC6655,limits,what=junction,high=150C,2,once
+reference/LTC6655,values,item=output_capacitor,typical=-,13,once

@@ -173,6 +173,8 @@ class Sheet:
                 if entry.get("read") == "once":
                     item = {"lands": "the pads on the board", "pins": "a pin"}.get(entry["table"]) or re.search(r"(?:item|what)=(\S+)", entry["at"]).group(1)
                     self.once.setdefault((item, entry["page"]))
+        # A line that is no pad of its own: a lead cut short in front of a tab, or the tab once more under another name.
+        self.tables["pins"] = [row for row in self.tables["pins"] if row["kind"] != "cut"]
         for row in self.tables["values"] + self.tables["case"]:
             for end in ("least", "typical", "most"):
                 if row.get("unit", "-") not in ("-", "") and split(row[end]) and not split(row[end])[1]:
@@ -205,6 +207,19 @@ def soldered(product, pads):
     return [pad for pad in pads if pad in ("1", "2", "3")] if standing(product) else pads
 
 
+def beside_tab(product):
+    """The lands of a case whose tab has a land of its own, larger than the metal below it, from the sizes that the drawing has: two
+    leads on the left and the tab on the right. The lead between them is cut off."""
+    pads = {row["pad"]: row["page"] if "page" in row else "-" for row in product.of("pins")}
+    sizes = [product.size(item) for item in ("pitch", "land_inner", "land_length", "land_width", "land_tab_length", "land_tab_width")]
+    if set(pads) != {"1", "3", "EP"} or None in sizes:
+        return []
+    pitch, inner, length, width, deep, wide = sizes
+    out, tab = -(inner + length) / 2, (inner + deep) / 2
+    return [dict(part="all", pad=pad, x=plain(x), y=plain(y), width=plain(w), height=plain(h), drill="-", page="-") for pad, x, y, w, h in (
+        ("1", out, pitch, length, width), ("3", out, -pitch, length, width), ("EP", tab, 0.0, deep, wide))]
+
+
 class Product:
     """What the tables say of one order number; `kind` is `n` or `p` in a case with two different transistors."""
 
@@ -225,7 +240,8 @@ class Product:
         rows = self.sheet.tables[name]
         if name in ("case", "lands") and rows and "case" in rows[0]:
             return [row for row in rows if row["case"] == self.case_name]
-        return [row for row in rows if row.get("part", "all") in self.who]
+        rows = [row for row in rows if row.get("part", "all") in self.who]
+        return rows if rows or name != "lands" else beside_tab(self)
 
     @staticmethod
     def told(text, what):
@@ -279,7 +295,7 @@ class Product:
             return None, self.differs[what], self.row.get("page", "-")
         for row in self.of("limits"):
             names, raw = row["pin"].split(), self.raw.get(pin, pin)
-            if row["what"] == what and (" %s " % raw in " %s " % row["pin"] if pin else not names) or (
+            if row["what"] == what and (" %s " % raw in " %s " % row["pin"] if pin else not names or names == ["*"]) or (
                     row["what"] == what and pin and any(n[-1] == "*" and raw.startswith(n[:-1]) for n in names)):
                 where = (what + " " + pin).strip()
                 return None if top else self.told(row["low"], where), self.told(row["high"], where), row["page"]

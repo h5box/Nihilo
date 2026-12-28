@@ -87,7 +87,14 @@ def narrowest(product, pads):
     length, width, middle = size("land_length"), size("land_width"), size("land_centres")
     wide, long = (size("land_below_" + way) or size("below_" + way) for way in ("across", "along"))
     if product.of("lands"):
-        return gaps[0]
+        drawn = [[float(row[c]) for c in ("x", "y", "width", "height")] for row in product.of("lands") if row["drill"] == "-" and row["width"] not in ("-", "?") and row["pad"].lower() != "hole"]
+        for i, (x, y, w, h) in enumerate(drawn):
+            for x2, y2, w2, h2 in drawn[:i]:
+                aside, above = abs(x - x2) - (w + w2) / 2, abs(y - y2) - (h + h2) / 2
+                gap = math.hypot(max(aside, 0), max(above, 0))
+                # Two that touch are one piece of copper.
+                gaps += [gap] if gap > 1e-6 else []
+        return round(min(gaps), 4)
     if not (length and width and square(size)):
         if size("pitch") and product.reach("lead_width") and not length and not width and len(pads) > 3:
             # As crates/nihilo-lang/src/lands.rs makes them, in steps of 0.05 mm.

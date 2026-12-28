@@ -39,4 +39,6 @@ efuse,model,1,10,19,TPS25924,"written, but one of two versions gets as hot as 15
 connector,number,1,50,70,DM3AT,"where pin 1 is marked: beside it stands a pad of the shell"
 tvs,number,1,21,32,RCLAMP0524P,"one land holds pads 3 and 8, and the tables give it a place for pad 3 only"
 bipolar,model,1,19,30,FMMT617,"8 mV while it is saturated, below what the estimated gain backwards leaves"
-mosfet,factory,1,58,92,CSD17575Q3,"page 9: 0.15 mm between the pads of source and gate, where the factory wants 0.2"
+switch,number,2,7,12,PCM12 PEC12R,"PCM12: how far its tabs stand from its pins is not drawn, and the gap between them is 1.13 mm in figures and 1.4 mm in the drawing; PEC12R: which pads its contacts join, and its maker's site wants no reader like ours"
+supervisor,model,1,12,18,MAX809,"push-pull with 1.2 mA at its output: the check takes the switch to ground for closed and the output for high at once"
+bipolar,model,1,19,30,MJD44H11,"1 V at 8 A with 0.4 A into its base: the model leaves 1.17 V"

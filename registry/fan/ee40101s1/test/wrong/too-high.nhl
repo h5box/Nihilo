@@ -1,5 +1,6 @@
 // C003
 // Twice its voltage.
+use passive
 use world/bench-supply
 use fan/ee40101s1
 
