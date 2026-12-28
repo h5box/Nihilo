@@ -2,6 +2,8 @@
 that find it out by themselves."""
 
 import re
+
+import pass_gate
 from case import case_name
 from logic import at, level, line_through, points, reach as span_of
 from package import Part, call, derived_watts, words
@@ -58,6 +60,8 @@ def build(sheet, row):
     if single and (p.text("function"), p.text("output")) != ("buffer", "three-state"):
         raise Missing("a model for pins that are input and output in turn, of anything but a buffer that lets go")
     way, drives = ("pin", "strong") if single else (p.text("direction"), p.text("drives"))
+    if (way, drives) == ("auto", "pass") and p.lines("threshold"):
+        return pass_gate.build(p, pins)
     if (way, drives) not in (("pin", "strong"), ("auto", "weak")):
         raise Missing("a model for the direction `%s` with outputs that are `%s`: it knows pin with strong, and auto with weak" % (way, drives))
     strong = drives == "strong"
@@ -147,7 +151,10 @@ def build(sheet, row):
             carries, page = p.limit("max", name)[1:]
             if not carries:
                 carries, page = p.limit("amps")[1:]
-            if carries:
+            if carries and not strong:
+                # Whoever drives the line overcomes what holds it with more than that.
+                part.notes.append("Its levels hold as long as no more than %s is taken from an output." % words(carries))
+            elif carries:
                 text += " max " + carries
                 part.limits.append(("max", name, "", carries, page))
         else:

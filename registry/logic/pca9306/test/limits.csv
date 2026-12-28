@@ -1,0 +1,17 @@
+# Texas Instruments, SCPS113O, revision O, SEPTEMBER 2023
+part,what,pin,low,high,page
+Pca9306,absolute,VREF1,-0.5V,7V,5
+Pca9306,absolute,SCL1,-0.5V,7V,5
+Pca9306,max,SCL1,,64mA,5
+Pca9306,absolute,SDA1,-0.5V,7V,5
+Pca9306,max,SDA1,,64mA,5
+Pca9306,absolute,SDA2,-0.5V,7V,5
+Pca9306,max,SDA2,,64mA,5
+Pca9306,absolute,SCL2,-0.5V,7V,5
+Pca9306,max,SCL2,,64mA,5
+Pca9306,absolute,VREF2,-0.5V,7V,5
+Pca9306,absolute,EN,-0.5V,7V,5
+Pca9306,theta-ja,,,275.5C/W,6
+Pca9306,junction,,,125C,5
+Pca9306,ambient,,-40C,85C,5
+Pca9306,esd-hbm,,,2000V,5

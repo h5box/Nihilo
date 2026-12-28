@@ -1,0 +1,7 @@
+part,pad,name,kind
+N4n35m,1,A,passive
+N4n35m,2,K,passive
+N4n35m,3,NC,no-connect
+N4n35m,4,E,passive
+N4n35m,5,C,passive
+N4n35m,6,B,passive

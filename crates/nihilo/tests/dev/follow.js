@@ -35,7 +35,7 @@ const edit = (file, old, now) => {
       const m = typeof data === "string" ? JSON.parse(data) : {};
       if (m.told === "new" || m.told === "same") {
         self.running = m.round;
-        // Another connection may have told it already.
+        // The page has two connections: once it has heard that on one of them it is not old any more, and the other one tells nothing new.
         self.aged[m.round] ??= self.nihilo?.now.stale();
       }
       if (!(m.told in self.told) || m.lacks?.includes("layout")) return;

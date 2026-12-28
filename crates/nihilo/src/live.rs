@@ -69,11 +69,13 @@ impl Lived {
 }
 
 /// One end of a cable.
-struct Port {
-    part: PartId,
+pub struct Port {
+    pub part: PartId,
     /// Of the part in the device.
     path: String,
     end: End,
+    /// Its name that is the same the next time.
+    at: PathBuf,
     /// Bytes per second on the wire, and since when it is idle.
     rate: f64,
     free: f64,
@@ -83,23 +85,62 @@ struct Port {
 }
 
 impl Port {
-    fn open(d: &Design, part: PartId) -> Result<Port, Diag> {
-        let own_baud = d.parts[part].params.get("baud").map(|q| q.value.round() as u32);
+    /// `folder` gets a link to it.
+    pub fn open(d: &Design, part: PartId, folder: &Path) -> Result<Port, Diag> {
+        let own_baud = baud(d, part);
         let end = End::open(own_baud)?;
+        let at = link(folder, &d.parts[part].path, &end)?;
         Ok(Port {
             part,
             path: d.parts[part].path.clone(),
             baud: end.baud(),
             end,
+            at,
             rate: own_baud.map_or(USB, |b| f64::from(b) / 10.0),
             free: 0.0,
             own_baud,
         })
     }
 
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
+    pub fn place(&self) -> String {
+        self.at.display().to_string()
+    }
+
+    /// Whether that part of another device can be at the end of the same cable.
+    pub fn fits(&self, d: &Design, part: PartId) -> bool {
+        d.parts[part].path == self.path && baud(d, part) == self.own_baud
+    }
+
+    /// It is at the end of it now. What was on its way got lost.
+    pub fn joins(&mut self, part: PartId) -> Result<(), Diag> {
+        self.part = part;
+        self.begins_anew();
+        let mut lost = [0; 4096];
+        while self.end.read(&mut lost)? > 0 {}
+        Ok(())
+    }
+
+    /// No byte is on the wire.
+    pub fn begins_anew(&mut self) {
+        self.free = 0.0;
+    }
+
+    pub fn hears(&mut self, bytes: &[u8]) -> Result<(), Diag> {
+        self.end.write(bytes)
+    }
+
+    /// Its name is gone. If that cannot be, another one will replace it.
+    pub fn leaves(&self) {
+        let _ = std::fs::remove_file(&self.at);
+    }
+
     /// What others have written, as much of it as the wire takes until `now` and a little more;
     /// the rest waits in the port, and so does whoever writes too much.
-    fn typed(&mut self, now: f64) -> Result<Vec<u8>, Diag> {
+    pub fn typed(&mut self, now: f64) -> Result<Vec<u8>, Diag> {
         self.free = self.free.max(now);
         let room = ((now + 2.0 * STRIDE - self.free) * self.rate).ceil().clamp(0.0, 4096.0) as usize;
         let mut bytes = vec![0; room];
@@ -110,7 +151,7 @@ impl Port {
     }
 
     /// Somebody has set another rate than the one that the source gives the terminal.
-    fn complaint(&mut self) -> Option<String> {
+    pub fn complaint(&mut self) -> Option<String> {
         let baud = self.end.baud();
         let own = self.own_baud?;
         if std::mem::replace(&mut self.baud, baud) == baud || baud == Some(own) {
@@ -119,6 +160,10 @@ impl Port {
         let baud = baud?;
         Some(format!("a program has set {} to {baud} baud, but `{}` runs at {own}, as the source has it", self.end.name(), self.path))
     }
+}
+
+fn baud(d: &Design, part: PartId) -> Option<u32> {
+    d.parts[part].params.get("baud").map(|q| q.value.round() as u32)
 }
 
 /// A name that is the same the next time: `build/live/term` for the terminal `term`, and `build/live/hub/term`
@@ -186,12 +231,11 @@ pub fn live(
     look: &mut dyn FnMut(&mut Session) -> Result<(), Diag>,
     w: &mut Watch,
 ) -> Result<Lived, Diag> {
-    let mut ports = s.terminals().into_iter().map(|p| Port::open(d, p)).collect::<Result<Vec<_>, _>>()?;
+    let mut ports = s.terminals().into_iter().map(|p| Port::open(d, p, folder)).collect::<Result<Vec<_>, _>>()?;
     let mut lived = Lived { seconds: 0.0, on_the_wall: 0.0, ports: Vec::new(), control: PathBuf::new() };
     for p in &ports {
-        let at = link(folder, &p.path, &p.end)?;
-        w.say(format!("`{}` is {}, also {}", p.path, p.end.name(), at.display()));
-        lived.ports.push((p.path.clone(), at));
+        w.say(format!("`{}` is {}, also {}", p.path, p.end.name(), p.at.display()));
+        lived.ports.push((p.path.clone(), p.at.clone()));
     }
     if ports.is_empty() {
         w.say("there is no serial cable to a computer; notes come here");
@@ -238,7 +282,7 @@ pub fn live(
             }
             for (part, bytes) in heard.text {
                 match ports.iter_mut().find(|p| p.part == part) {
-                    Some(p) => p.end.write(&bytes)?,
+                    Some(p) => p.hears(&bytes)?,
                     None => control.hears(part, &bytes)?.iter().for_each(|text| w.say(text)),
                 }
             }

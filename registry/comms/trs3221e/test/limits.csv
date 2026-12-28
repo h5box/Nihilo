@@ -1,0 +1,23 @@
+# Texas Instruments, SLLS792C, revision C, DECEMBER 2024
+part,what,pin,low,high,page
+Trs3221e,absolute,nEN,-0.3V,6V,5
+Trs3221e,absolute,VP,-0.3V,7V,5
+Trs3221e,absolute,VN,-7V,0.3V,5
+Trs3221e,absolute,RIN,-25V,25V,5
+Trs3221e,absolute,ROUT,-0.3V,,5
+Trs3221e,over-supply,ROUT,,0.3V,5
+Trs3221e,max,ROUT,,1.6mA,8
+Trs3221e,absolute,nINVALID,-0.3V,,5
+Trs3221e,over-supply,nINVALID,,0.3V,5
+Trs3221e,max,nINVALID,,1.6mA,9
+Trs3221e,absolute,DIN,-0.3V,6V,5
+Trs3221e,absolute,FORCEON,-0.3V,6V,5
+Trs3221e,absolute,DOUT,-13.2V,13.2V,5
+Trs3221e,operating,VCC,3V,5.5V,6
+Trs3221e,absolute,VCC,-0.3V,6V,5
+Trs3221e,absolute,nFORCEOFF,-0.3V,6V,5
+Trs3221e,theta-ja,,,110.9C/W,6
+Trs3221e,junction,,,150C,5
+Trs3221e,ambient,,-40C,85C,6
+Trs3221e,esd-hbm,,,3000V,5
+Trs3221e,esd-bus,,,8000V,5

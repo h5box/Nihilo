@@ -1,0 +1,10 @@
+# International Rectifier, PD-94791B, revision B, 07/23/10
+part,what,pin,low,high,page
+Irf3205,volts,,,55V,2
+Irf3205,gate,,,20V,1
+Irf3205,theta-ja,,,62C/W,1
+Irf3205,junction,,-55C,175C,1
+Irf3205,ambient,,,,-
+Irf3205,watts,,,,-
+Irf3205,amps,,,,-
+Irf3205,peak-amps,,,390A,1

@@ -1,0 +1,58 @@
+package "1.0.0"
+brief "Knob to turn and to press, 24 detents and pulses, PEC11R-4xxxF-Sxxxx; and 1 more"
+
+use model/contact
+use model/encoder
+use passive
+use switch/ec11e
+use switch/ts1187a
+
+// Written by tools/parts from the tables that were read from its datasheet: Bourns, 11/23.
+part Pec11r {
+    class switch
+    brief "PEC11R, knob to turn and to press, 24 detents and pulses, PEC11R-4xxxF-Sxxxx; and 1 more"
+    param presses number
+    catalog "pec11r.csv"
+    pin A A passive
+    pin B B passive
+    pin C C passive
+    pin 1 D passive
+    pin 2 E passive
+    pin M1 M2 FRAME passive
+    stimulus turned 0 -1000..1000 "detents clockwise from where it was at first"
+    stimulus pressed 0 0..1 "a finger on the knob"
+    stimulus chatter 2ms 0ms..2ms bench 0ms..2ms "longest time A or B chatter after a change"
+    stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time the contact of the button bounces"
+    param detents number 24
+    assumes "D and E are the terminals 1 and 2 of its button, FRAME the lugs of its case."
+    assumes "In a detent A and B are both open. The driver counts the changes of A, of which there are two from one detent to the next: `encoder_turned` gives 2 for each."
+    assumes "Its body is told without the bush and the shaft above it."
+    assumes "The document gives the bouncing of A and B only: for the button 10 ms are the limit of Panasonic's EVQ5PN05K."
+    assumes "The slots of its lugs are as long as factories want them, twice as long as wide, which may be longer than in the document; the copper around them is an estimate."
+    assumes "That a quarter of a millimetre of air is around its bush is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: height (page 2), bush (page 2), pitch (page 2)."
+    model {
+        switch a A C ron 100mohm roff 100Mohm
+        switch b B C ron 100mohm roff 100Mohm
+        switch button D E ron 100mohm roff 100Mohm
+    }
+    behavior "model/encoder/encoder.c" { symbol encoder_model }
+    driver "switch/ec11e/encoder_drv.c" "switch/ec11e/encoder_drv.h" "switch/ts1187a/button.c" "switch/ts1187a/button.h"
+    rating { volts 5V; amps 10mA; ambient -30C..70C }
+    source {
+        maker "Bourns"; datasheet "https://www.farnell.com/datasheets/4376659.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "PEC11R-4xxxF-Sxxxx" {
+        pad A tht oval 1.7mm x 1.7mm at -2.5mm -7.25mm drill 1.1mm
+        pad C tht oval 1.7mm x 1.7mm at 0mm -7.25mm drill 1.1mm
+        pad B tht oval 1.7mm x 1.7mm at 2.5mm -7.25mm drill 1.1mm
+        pad 1 tht rect 1.7mm x 1.7mm at -2.5mm 7.25mm drill 1.1mm
+        pad 2 tht oval 1.7mm x 1.7mm at 2.5mm 7.25mm drill 1.1mm
+        pad M1 tht oval 2.5mm x 4.5mm at -5.7mm 0.25mm drill 1.9mm x 3.9mm
+        pad M2 tht oval 2.5mm x 4.5mm at 5.7mm 0.25mm drill 1.9mm x 3.9mm
+        pin1 -4.05mm 7.25mm
+    }
+    body 12.5mm x 13.4mm x 6.5mm at 0mm 0.25mm 0mm leads 3.7mm color "#b8bcc0"
+    opening button 7.5mm x 7.5mm at 0mm 0.25mm 6.5mm
+}

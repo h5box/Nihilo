@@ -746,6 +746,11 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
         {
             complain("E022", format!("pin {} goes off with the unknown pin {by}", p.name), None);
         }
+        if let Some(own) = &p.against
+            && !def.pins.iter().any(|q| q.name == *own && q.kind == PinKind::Ground)
+        {
+            complain("E022", format!("pin {} counts from {own}, which is no ground pin of this part", p.name), None);
+        }
         match &p.supply {
             Some(s) if !def.pins.iter().any(|q| q.name == *s) => {
                 complain("E022", format!("pin {} names the unknown supply {s}", p.name), None);
@@ -1003,6 +1008,7 @@ const CLASSES: &Words<PartClass> = &[
 pub const PIN_ATTRS: &[&str] = &[
     "cell",
     "supply",
+    "against",
     "operating",
     "absolute",
     "over-supply",
@@ -1104,6 +1110,14 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         "supply" => {
             let arg = a.next("a pin name")?;
             p.supply = Some(arg.called().ok_or_else(|| wrong(arg, "a pin name"))?.into());
+        }
+        // against GND2
+        "against" => {
+            if let (true, Some(arg)) = (p.kind == PinKind::Ground, a.peek()) {
+                return Err(wrong(arg, "`against` at a pin that is no ground"));
+            }
+            let arg = a.next("a ground pin")?;
+            p.against = Some(arg.called().ok_or_else(|| wrong(arg, "the name of a ground pin"))?.into());
         }
         "operating" => {
             p.operating = Some(a.range(Unit::Volt)?);
@@ -3035,6 +3049,25 @@ mod tests {
         assert!(m.iter().any(|m| m.contains("no pad 3 for pin B")), "{m:?}");
         assert!(m.iter().any(|m| m.contains("pad 2 of footprint f belongs to no pin")), "{m:?}");
         assert!(m.iter().any(|m| m.contains("unknown supply VX")), "{m:?}");
+    }
+
+    #[test]
+    fn a_pin_counts_from_a_ground_of_the_part() {
+        let told = |pins: &str| {
+            let (t, d) = template(
+                &format!(
+                    r#"part U {{ class other; pin 1 GND1 ground; pin 2 GND2 ground; pin 3 V power-in {pins}
+                   footprint "f" {{ pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }} }}"#
+                ),
+                &[],
+            );
+            (d.0.iter().map(|d| d.message.clone()).collect::<Vec<_>>().join("; "), t.def.pins.last().and_then(|p| p.against.clone()))
+        };
+        assert_eq!(told("against GND2"), (String::new(), Some("GND2".into())));
+        assert_eq!(told(""), (String::new(), None));
+        assert!(told("against V").0.contains("pin V counts from V, which is no ground pin of this part"));
+        assert!(told("against GND3").0.contains("which is no ground pin"));
+        assert!(told("; pin 4 GND3 ground against GND1").0.contains("`against` at a pin that is no ground"));
     }
 
     /// A motor on its bracket, a cell under its strap.

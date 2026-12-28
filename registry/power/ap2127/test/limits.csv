@@ -1,0 +1,24 @@
+# Diodes, DS36478, revision 7 - 2, December 2017
+part,what,pin,low,high,page
+AP2127K-3.3TRG1,absolute,nShutdown,-0.3V,,4
+AP2127K-3.3TRG1,over-supply,nShutdown,,0.3V,4
+AP2127K-3.3TRG1,absolute,VIN,,6.5V,4
+AP2127K-3.3TRG1,operating,VIN,2.5V,6V,4
+AP2127K-3.3TRG1,operating,VOUT,,,-
+AP2127K-3.3TRG1,amps,,,300mA,5
+AP2127K-3.3TRG1,theta-ja,,,250C/W,4
+AP2127K-3.3TRG1,junction,,,125C,13
+AP2127K-3.3TRG1,ambient,,-40C,85C,4
+AP2127K-3.3TRG1,esd-hbm,,,6000V,4
+AP2127K-3.3TRG1,watts,,,0.4W,13
+AP2127K-1.8TRG1,absolute,nShutdown,-0.3V,,4
+AP2127K-1.8TRG1,over-supply,nShutdown,,0.3V,4
+AP2127K-1.8TRG1,absolute,VIN,,6.5V,4
+AP2127K-1.8TRG1,operating,VIN,2.5V,6V,4
+AP2127K-1.8TRG1,operating,VOUT,,,-
+AP2127K-1.8TRG1,amps,,,300mA,5
+AP2127K-1.8TRG1,theta-ja,,,250C/W,4
+AP2127K-1.8TRG1,junction,,,125C,13
+AP2127K-1.8TRG1,ambient,,-40C,85C,4
+AP2127K-1.8TRG1,esd-hbm,,,6000V,4
+AP2127K-1.8TRG1,watts,,,0.4W,13

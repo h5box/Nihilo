@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "Four diodes, 1000 V, 1.5 A, PDIP-4-GW; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, DF10S/D, revision 3, March, 2025.
+part Df10s {
+    class diode
+    brief "DF10S, four diodes, 1000 V, 1.5 A, PDIP-4-GW; and 1 more"
+    param volts voltage at-least
+    catalog "df10s.csv"
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    pin 3 AC1 passive
+    pin 4 AC2 passive
+    assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "How long it conducts backwards after it has carried current the document does not say: for the mains, not for a converter."
+    assumes "Two of its diodes are always in the way, and their heat is judged together."
+    assumes "The rated current holds up to 40 C at its ambient."
+    assumes "One forward voltage says nothing of the curve: `n` and `rs` are estimates."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    assumes "Read by one person only so far, where all else was read by two: amps temperature (page 2)."
+    model {
+        diode up1 AC1 PLUS is 8.63e-10A n 1.8 rs 73.3mohm cj 25pF bv bv rbv 1ohm
+        diode up2 AC2 PLUS is 8.63e-10A n 1.8 rs 73.3mohm cj 25pF bv bv rbv 1ohm
+        diode down1 MINUS AC1 is 8.63e-10A n 1.8 rs 73.3mohm cj 25pF bv bv rbv 1ohm
+        diode down2 MINUS AC2 is 8.63e-10A n 1.8 rs 73.3mohm cj 25pF bv bv rbv 1ohm
+    }
+    rating { watts 3.1W; volts volts; amps 1.5A; peak-amps 50A; surge 8.3ms; theta-ja 62C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/df10s-d.pdf"
+    }
+    footprint "PDIP-4-GW" {
+        dual 4 pitch 5.1mm span 8.9mm pad 1.5mm x 1.3mm rect
+        pin1 -5.7mm 2.55mm
+    }
+    body 6.35mm x 8.28mm x 2.6mm color "#202020"
+}

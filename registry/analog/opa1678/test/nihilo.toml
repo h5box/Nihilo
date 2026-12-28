@@ -1,0 +1,4 @@
+[device]
+name = "opa1678-test"
+version = "0.1.0"
+hardware = "main.nhl"

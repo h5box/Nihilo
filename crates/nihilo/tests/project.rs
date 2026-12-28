@@ -2008,6 +2008,44 @@ fn a_machine_is_played_as_a_whole() {
     assert_eq!((codes(&v), v["diagnostics"][0]["span"]["file"].as_str()), (vec!["S010"], Some("tip/fw/main.c")), "{v:#}");
 }
 
+/// Whoever waits for many scenarios hears of each when it is over: whether it passed, what it broke, and how long it took. JSON has the
+/// other output for itself.
+#[test]
+fn each_scenario_is_told_when_it_is_over() {
+    let dir = Dir::new("told");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    let more = "\nscenario fine for 20ms { expect volts V3V3 0V..4V }\nscenario weak for 500ms { expect volts V3V3 5V..6V from 450ms }\n";
+    std::fs::write(&main, text + more).unwrap();
+    let heard = |at: &std::path::Path, args: &[&str]| {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(at).args(args).output().unwrap();
+        (out.stdout, String::from_utf8(out.stderr).unwrap())
+    };
+    for json in [&["sim", "fine", "weak", "--json"][..], &["sim", "fine", "weak"]] {
+        let _ = std::fs::remove_dir_all(dir.0.join("build"));
+        let (out, said) = heard(&dir.0, json);
+        let line = |name: &str| said.lines().find(|l| l.contains(&format!("/2: {name} "))).unwrap_or_else(|| panic!("{said}")).to_string();
+        let (fine, weak) = (line("fine"), line("weak"));
+        assert!(fine.contains("fine passed after ") && fine.ends_with(" s"), "{fine}");
+        assert!(weak.contains("weak failed after ") && weak.contains(" s: `expect volts V3V3 5V..6V from 450ms`, seen: 3.3"), "{weak}");
+        let whole = String::from_utf8(out).unwrap();
+        match serde_json::from_str::<Value>(&whole) {
+            Ok(v) => assert_eq!(v["result"]["runs"].as_array().unwrap().len(), 2),
+            Err(_) => assert!(json.len() == 3 && whole.contains("weak         FAILED") && !whole.contains("/2: "), "{whole}"),
+        }
+    }
+
+    // A machine tells what its joints broke, and not that all is well where something is judged later.
+    let dir = lever("machine-told");
+    let path = dir.0.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, source.replacen("55deg..60deg by 2s", "5deg..6deg by 2s", 1)).unwrap();
+    let (_, said) = heard(&dir.0, &["sim"]);
+    let falls = said.lines().find(|l| l.contains("/2: falls ")).unwrap_or_else(|| panic!("{said}"));
+    assert!(falls.contains("failed after ") && falls.contains("`expect angle pivot 5deg..6deg by 2s`, seen: "), "{said}");
+}
+
 /// It falls faster than it may as soon as somebody says how fast that is, and no attack is to blame.
 #[test]
 fn a_machine_is_attacked_as_a_whole() {
@@ -2035,6 +2073,9 @@ fn a_machine_is_attacked_as_a_whole() {
     let said = v["diagnostics"][0]["message"].as_str().unwrap();
     assert!(said.contains("without any attack, in `falls`: pivot reaches") && said.contains("it may 90 deg/s"), "{said}");
     assert_eq!(codes(&nihilo(&dir.0, &["redteam", "blok"])), ["E040"]);
+    // It has no stop, and none that was pressed proves nothing.
+    let v = nihilo(&dir.0, &["redteam", "stop"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(false), vec!["R030"]), "{v:#}");
 
     std::fs::write(&path, source.split("scenario").next().unwrap()).unwrap();
     assert_eq!(codes(&nihilo(&dir.0, &["redteam"])), ["E040"]);

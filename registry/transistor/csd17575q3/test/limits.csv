@@ -1,0 +1,10 @@
+# Texas Instruments, SLPS489A, revision A, AUGUST 2014
+part,what,pin,low,high,page
+Csd17575q3,volts,,,30V,1
+Csd17575q3,gate,,,20V,1
+Csd17575q3,theta-ja,,,55C/W,3
+Csd17575q3,junction,,-55C,150C,1
+Csd17575q3,ambient,,,,-
+Csd17575q3,watts,,,2.8W,1
+Csd17575q3,amps,,,27A,1
+Csd17575q3,peak-amps,,,240A,1

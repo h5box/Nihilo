@@ -1,0 +1,74 @@
+package "1.0.0"
+brief "Optocoupler that drives a gate, 2.0 A, 15 V to 30 V, DIP-8-GW"
+
+use model/optocoupler
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Broadcom, AV02-0161EN, August 7, 2026.
+part Hcpl3120 {
+    class other
+    brief "HCPL-3120-500E, optocoupler that drives a gate, 2.0 A, 15 V to 30 V, DIP-8-GW"
+    pin 1 NC1 no-connect
+    pin 2 A passive max 25mA required
+    pin 3 K passive required
+    pin 4 NC2 no-connect
+    pin 5 GND ground
+    pin 6 7 VO passive supply VCC
+    pin 8 VCC power-in draws 5mA operating 15V..30V absolute ..35V
+    stimulus threshold 2.3mA 2.3mA..5mA "current in the light of this very piece from which on its output goes high"
+    need decoupling VCC 100nF within 10mm
+    assumes "GND is the pin that the document calls VEE. VO is high while there is light and VCC is above its lockout, 12.3 V rising and 10.7 V falling, and low otherwise."
+    assumes "With less than 5 mA in the light it may do either: `threshold` says from where on this very piece does."
+    assumes "Both edges come over after the mean of the two typical delays, 300 ns."
+    assumes "Left out: the highest current that its output can give, and for how long, how all of it changes with the warmth, and what a steep edge between both sides does to it. Its output pulls down without a supply too."
+    assumes "It was tested with 3750 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "The document does not say how little light a piece may take: `threshold` begins with its typical one."
+    assumes "How what stays between VCC and VO grows with the current is a curve through its two typical numbers, 3 V with 100 mA and 4 V with 1.5 A; without a current nothing stays."
+    assumes "Read by one person only so far, where all else was read by two: saturation (page 14), saturation high (page 14), lit (page 2), lockout rise (page 14), lockout fall (page 14), height (page 5)."
+    model {
+        resistor light A lamp ohms 1ohm
+        diode glows lamp K is 1.99e-22A n 1.295 cj 60pF
+        supply half above GND volts 2.5V
+        supply room above under volts 1V
+        resistor asks above least ohms 10ohm
+        load needs least under amps threshold volts_min 10mV
+        load blocks least under amps 90mA volts_min 10mV
+        supply inside rail GND volts 5V
+        supply aloft VCC under_top volts 5V
+        sense sees A lamp seen least rail GND gain 10 gbw 1e11 ohms 1ohm
+        opamp dark above seen says_low rail GND gain 10000 gbw 1e13 ohms 100ohm
+        opamp lit above seen says_high VCC under_top gain 10000 gbw 1e13 ohms 100ohm
+        resistor late_low says_low gate_low ohms 1Mohm
+        capacitor waits_low gate_low GND farads 0.433pF
+        resistor late_high says_high gate_high ohms 1Mohm
+        capacitor waits_high VCC gate_high farads 0.433pF
+        pmos up tall gate_high VCC vto 2.5V kp 5 rds 409mohm
+        diode keeps tall VO is 1e-12A n 4.507
+        resistor leaks tall VO ohms 1Mohm
+        nmos down VO gate_low GND vto 2.5V kp 5 rds 920mohm
+        load quiet VCC GND amps 2.5mA volts_min 1V
+    }
+    behavior "model/optocoupler/lockout.c" { symbol lockout_model; supply VCC on 12.3V off 10.7V }
+    rating { watts 295mW; junction ..125C; ambient -40C..100C }
+    source {
+        maker "Broadcom"; mpn "HCPL-3120-500E"; lcsc "C36986"
+        cpl 0deg guessed
+        price 0.9851USD; price 0.7917USD from 10; price 0.695USD from 30
+        price 0.6USD from 100; price 0.5098USD from 500; price 0.4803USD from 1000
+        as-of "2026-10-15"; datasheet "https://docs.broadcom.com/doc/AV02-0161EN"
+    }
+    // Nothing of either side belongs between the rows of pads.
+    footprint "DIP-8-GW" {
+        pad 1 rect 2mm x 1.016mm at -4.45mm 3.81mm
+        pad 2 rect 2mm x 1.27mm at -4.45mm 1.27mm
+        pad 3 rect 2mm x 1.27mm at -4.45mm -1.27mm
+        pad 4 rect 2mm x 1.016mm at -4.45mm -3.81mm
+        pad 5 rect 2mm x 1.016mm at 4.45mm -3.81mm
+        pad 6 rect 2mm x 1.27mm at 4.45mm -1.27mm
+        pad 7 rect 2mm x 1.27mm at 4.45mm 1.27mm
+        pad 8 rect 2mm x 1.016mm at 4.45mm 3.81mm
+        pin1 -6.15mm 3.81mm
+        keepout 6.4mm x 9.65mm
+    }
+    body 6.35mm x 9.65mm x 4.46mm color "#202020"
+}

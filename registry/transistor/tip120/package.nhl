@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "NPN Darlington, 60 V, 5.0 A, hFE typically 4600, TO-220; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, TIP120/D, revision 10, June, 2024.
+part Tip120 {
+    class transistor
+    brief "TIP120, NPN Darlington, 60 V, 5.0 A, hFE typically 4600, TO-220; and 1 more"
+    catalog "tip120.csv"
+    pin 1 B passive required
+    pin 2 C passive required
+    pin 3 E passive required
+    assumes "Two transistors with the resistors that its document draws. Their numbers go through its typical curves at the currents of test/main.nhl."
+    assumes "The charge that it has to get rid of before it switches off is left out: a real one lets go some microseconds later."
+    assumes "It stands on its leads, and its tab has no heat sink: what theta-ja says is what it bears. That it stands 4 mm above the board and its leads are cut 3.5 mm below that are estimates."
+    assumes "The diode from its emitter to its collector is drawn without numbers: how much it lets through is an estimate, as is that its collector breaks down a twentieth above what it may have, and that the capacitance of each base is three times that of its collector."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    assumes "Read by one person only so far, where all else was read by two: inner ohms (page 3), shunt ohms (page 3), gain (page 6), base voltage (page 6), saturation (page 6)."
+    model {
+        npn a c1 B m is 5.34e-13A bf 50 br 2 vaf 100V cbe 600pF cbc 200pF
+        npn z c1 m e1 is 5.34e-13A bf 160 br 2 vaf 100V cbe 600pF cbc 200pF
+        diode crowd m e1 is 7.79e-67A n 0.2
+        resistor first B m ohms 8kohm
+        resistor second m e1 ohms 120ohm
+        resistor re e1 E ohms 127mohm
+        resistor rc C c1 ohms 13mohm
+        diode back E C is 1e-12A rs 50mohm
+        diode breaks B c1 is 1e-20A bv breaks
+    }
+    rating { watts 2.0W; volts volts; amps 5.0A; peak-amps 8.0A; base 5.0V; theta-ja 62.5C/W; junction -65C..150C; ambient -65C..150C }
+    source {
+        maker "onsemi"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/tip120-d.pdf"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the widest lead, and a ring around it. Seen from its front lead 1 is on
+    // the left; the tab is behind, in the air.
+    footprint "TO-220" {
+        pad 1 tht rect 1.94mm x 1.94mm at -2.54mm 0mm drill 1.3mm
+        pad 2 tht oval 1.94mm x 1.94mm at 0mm 0mm drill 1.3mm
+        pad 3 tht oval 1.94mm x 1.94mm at 2.54mm 0mm drill 1.3mm
+        pin1 -4.21mm 0mm
+    }
+    body 10.1mm x 4.45mm x 15.75mm at 0mm 0mm 4mm leads 3.5mm color "#202020"
+}

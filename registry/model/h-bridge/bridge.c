@@ -3,9 +3,11 @@
  *
  * Two inputs, IN1 and IN2: the output follows that is high, both high brake at ground, and both low let go; or a phase
  * PH and an enable EN: low brakes at ground, high drives in the direction of PH; or a pin MODE that chooses, high for
- * the phase. As the tables of TI's DRV8231 (8-2), DRV8838 (7-2) and DRV8212 (8-3 and 8-4) have it.
+ * the phase. A pin nFAULT is low from a short until the outputs are tried again. As the tables of TI's DRV8231 (8-2),
+ * DRV8838 (7-2) and DRV8212 (8-3 and 8-4) have it.
  *
- * The limit of the current: a shunt at ISEN against VREF (PARAM_SENSE_GAIN), a resistor at ILIM (PARAM_LIMIT_CONSTANT),
+ * The limit of the current: a shunt at ISEN against VREF (PARAM_SENSE_GAIN) or a voltage of its own
+ * (PARAM_LIMIT_CONSTANT), a resistor at ILIM (PARAM_LIMIT_CONSTANT),
  * a mirror at IPROPI against VREF (PARAM_MIRROR), or none.
  *
  * Not in here: the turn-off when the chip is too hot (the check of the ratings tells of that), the slopes of the
@@ -54,7 +56,11 @@ typedef struct chip {
 
 static const char *const WHY[] = {0, "it sleeps"};
 
-#if defined PARAM_LIMIT_CONSTANT
+#if defined PARAM_LIMIT_CONSTANT && defined PIN_ISEN
+static double share(nh_part *p) {
+    return nh_volts(p, PIN_ISEN) / nh_param(p, PARAM_LIMIT_CONSTANT);
+}
+#elif defined PARAM_LIMIT_CONSTANT
 /* What the pin does is not said: here it stands on 1 V behind 10 kiloohms while its resistor is measured. */
 static double share(nh_part *p) {
     double volts = nh_volts(p, PIN_ILIM), ohms = volts < 0.999 ? 10e3 * volts / (1 - volts) : 1e7;
@@ -146,6 +152,9 @@ static void go_on(nh_part *p, chip *s) {
         s->awake = false;
         s->wakes_at = 0;
         bridge_off(p, &k, &s->b);
+#ifdef PIN_NFAULT
+        nh_drive(p, PIN_NFAULT, NH_Z);
+#endif
         mirror(p, s);
         nh_load(p, PIN_VM, nh_param(p, PARAM_ASLEEP));
     } else if (wants && !s->awake && !s->wakes_at) {
@@ -167,6 +176,9 @@ static void go_on(nh_part *p, chip *s) {
     else
         bridge_ask(p, &k, &s->b, one ? HIGH : LOW, two ? HIGH : LOW);
     next = bridge_step(p, &k, &s->b);
+#ifdef PIN_NFAULT
+    nh_drive(p, PIN_NFAULT, s->b.shorted ? NH_LOW : NH_Z);
+#endif
     next = earlier(next, mirror(p, s));
 #ifndef PIN_NSLEEP
     if (s->idle_since)

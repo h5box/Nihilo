@@ -1,0 +1,12 @@
+part,item,least,typical,most,page
+all,pads,-,16x,-,7
+all,pitch,-,0.65mm,-,7
+all,span,6.2mm,6.4mm,6.6mm,7
+all,lead_width,0.2mm,0.25mm,0.3mm,7
+all,body_across,-,4.4mm,-,7
+all,body_along,-,5mm,-,7
+all,height,-,-,1.2mm,7
+all,land_pitch,-,0.65mm,-,7
+all,land_centres,-,5.8mm,-,7
+all,land_length,-,1.5mm,-,7
+all,land_width,-,0.4mm,-,7

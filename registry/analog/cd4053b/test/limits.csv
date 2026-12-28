@@ -1,0 +1,17 @@
+# Texas Instruments, SCHS047O, revision O, MAY 2026
+part,what,pin,low,high,page
+Cd4053b,absolute,INH,-0.5V,,5
+Cd4053b,over-supply,INH,,0.5V,5
+Cd4053b,absolute,C,-0.5V,,5
+Cd4053b,over-supply,C,,0.5V,5
+Cd4053b,absolute,B,-0.5V,,5
+Cd4053b,over-supply,B,,0.5V,5
+Cd4053b,absolute,A,-0.5V,,5
+Cd4053b,over-supply,A,,0.5V,5
+Cd4053b,absolute,VCC,-0.5V,20V,5
+Cd4053b,operating,VCC,3V,20V,1
+Cd4053b,theta-ja,,,73C/W,5
+Cd4053b,junction,,,150C,5
+Cd4053b,ambient,,-55C,125C,5
+Cd4053b,esd-hbm,,,3000V,5
+Cd4053b,watts,,,,-

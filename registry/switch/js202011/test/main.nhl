@@ -1,0 +1,61 @@
+// At rest, on its way, moved and at rest again, each time after it has bounced.
+use passive
+use world/bench-supply
+use switch/js202011
+
+device Test {
+    net V5 5V
+    net GND ground
+    s11: Js202011(mpn: "JS202011CQN")
+    s11.THREE_A -- V5
+    s11.ONE_A -- GND
+    net Ms11a
+    s11.COM_A -- Ms11a
+    V5 -- us11a: Res(20k) -- Ms11a -- ds11a: Res(20k) -- GND
+    s11.THREE_B -- V5
+    s11.ONE_B -- GND
+    net Ms11b
+    s11.COM_B -- Ms11b
+    V5 -- us11b: Res(20k) -- Ms11b -- ds11b: Res(20k) -- GND
+    s12: Js202011(mpn: "JS202011SCQN")
+    s12.THREE_A -- V5
+    s12.ONE_A -- GND
+    net Ms12a
+    s12.COM_A -- Ms12a
+    V5 -- us12a: Res(20k) -- Ms12a -- ds12a: Res(20k) -- GND
+    s12.THREE_B -- V5
+    s12.ONE_B -- GND
+    net Ms12b
+    s12.COM_B -- Ms12b
+    V5 -- us12b: Res(20k) -- Ms12b -- ds12b: Res(20k) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario moved for 150ms {
+    set s.volts 5V
+    at 20ms set s11.position 1
+    at 100ms set s11.position 0
+    expect volts Ms11a 4.995V.. from 1ms to 20ms
+    expect volts Ms11a 2.4V..2.6V from 21ms to 24.9ms
+    expect volts Ms11a ..5.07mV from 35.1ms to 100ms
+    expect volts Ms11a 4.995V.. from 115.1ms
+    expect volts Ms11b 4.995V.. from 1ms to 20ms
+    expect volts Ms11b 2.4V..2.6V from 21ms to 24.9ms
+    expect volts Ms11b ..5.07mV from 35.1ms to 100ms
+    expect volts Ms11b 4.995V.. from 115.1ms
+    at 20ms set s12.position 1
+    at 100ms set s12.position 0
+    expect volts Ms12a 4.995V.. from 1ms to 20ms
+    expect volts Ms12a 2.4V..2.6V from 21ms to 24.9ms
+    expect volts Ms12a ..5.07mV from 35.1ms to 100ms
+    expect volts Ms12a 4.995V.. from 115.1ms
+    expect volts Ms12b 4.995V.. from 1ms to 20ms
+    expect volts Ms12b 2.4V..2.6V from 21ms to 24.9ms
+    expect volts Ms12b ..5.07mV from 35.1ms to 100ms
+    expect volts Ms12b 4.995V.. from 115.1ms
+}
