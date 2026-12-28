@@ -2201,6 +2201,16 @@ impl PartTemplate {
         SELECTABLE.iter().copied().filter(|c| self.catalog.columns.iter().any(|x| x == c))
     }
 
+    /// These arguments, but `more` for what that names.
+    pub fn with_args(&self, args: &[Arg], more: &[Arg]) -> Vec<Arg> {
+        let named = |a: &Arg| more.iter().any(|m| m.name.as_ref().map(|n| &n.text) == a.name.as_ref().map(|n| &n.text));
+        let by_name = |(i, a): (usize, &Arg)| {
+            let name = a.name.clone().or_else(|| Some(Word { text: self.params.get(i)?.name.clone(), span: a.span.clone() }));
+            Arg { name, ..a.clone() }
+        };
+        args.iter().enumerate().map(by_name).filter(|a| a.name.is_none() || !named(a)).chain(more.iter().cloned()).collect()
+    }
+
     /// Positional arguments fill parameters in declaration order.
     pub fn bind_args(&self, args: &[Arg], at: &Span) -> Result<Row, Diag> {
         let mut given = Row::new();

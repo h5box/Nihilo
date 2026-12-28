@@ -83,6 +83,9 @@ pub struct Put {
     /// Where it comes from if that is no axis, of length 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub askew: Option<[f64; 3]>,
+    /// Corners on its way before it comes `from` there, in the order in which it comes to them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bends: Vec<Bend>,
     /// It arrives turned and is then swung into its place.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub swung: Option<Swing>,
@@ -91,6 +94,15 @@ pub struct Put {
     pub tilted: bool,
     pub fast: Fast,
     pub span: Option<Span>,
+}
+
+/// A corner on the way of a part.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Bend {
+    /// Where it comes from until there, as `Put::from`.
+    pub from: (usize, bool),
+    /// How far it goes on behind it.
+    pub mm: f64,
 }
 
 /// A part comes straight to where it stands turned about a line, and is turned back about it into its place.

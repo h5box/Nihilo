@@ -8,7 +8,7 @@
  * It averages the pulses over a period and knows neither edges nor heat: what it finds good has to hold in the
  * scenarios of hw/main.nhl, too. It is here for the many motors that nobody has time to play there, and for a fault
  * that no scenario had shown: a winding that is colder than when it was measured let the current swing up to 39 A. */
-#include "drive.h"
+#include "bridge.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -39,37 +39,6 @@ typedef struct found {
     double off;         /* share by which the speed that it tells is wrong in the end */
     int error;
 } found;
-
-/* As in fw/main.c. */
-static const drive_config CONFIG = {
-    .hertz = 30000,
-    .dead_s = 200e-9f,
-    .duty_most = 0.9475f,
-    .third_s = 1.2e-6f,
-    .poles = 7,
-    .flux = 3.083e-4f,
-    .ohms = 0.029f,
-    .henries = 5e-6f,
-    .inertia = 4.14e-6f,
-    .amps_most = 30,
-    .amps_long = 15,
-    .amps_trip = 42,
-    .amps_push = 12,
-    .amps_weak = 5,
-    .supply_long = 12,
-    .supply_most = 18,
-    .supply_s = 1,
-    .volts_full = 9.6f,
-    .volts_least = 8.8f,
-    .pack_ohms = 0.07f,
-    .volts_trip = 15,
-    .volts_jump = 2,
-    .rpm_least = 3000,
-    .rpm_most = 26400,
-    .rpm_fault = 28000,
-    .fault_s = 0.02f,
-    .ramp = 4000,
-};
 
 static double noise(void) {
     double sum = -1.5;
@@ -105,11 +74,9 @@ static found play(world w) {
             if (on) {
                 double node[3];
                 for (int x = 0; x < 3; x++) {
-                    /* While neither transistor conducts the current chooses the diode. */
-                    const double sway = phase[x] * 8 * w.henries / (volts * period), way = sway > 1    ? 1
-                                                                                           : sway < -1 ? -1
-                                                                                                       : sway;
-                    const double share = duty[x] > 0 ? duty[x] - (double)CONFIG.dead_s / period * way : 0;
+                    const double share = duty[x] > 0 ? duty[x] - (double)CONFIG.dead_s / period *
+                                                                     shorter(phase, duty, x, volts, period, w.henries)
+                                                     : 0;
                     node[x] = share * volts;
                     drawn += share * phase[x];
                 }

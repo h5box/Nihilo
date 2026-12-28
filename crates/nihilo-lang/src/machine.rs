@@ -159,6 +159,8 @@ fn compile_at(project: &MachineProject, ahead: &str, around: &mut Vec<PathBuf>) 
         Some(n) => {
             let mut b = Builder {
                 m: empty(project, &devices),
+                devices: &devices,
+                sources: &sources,
                 types: types(&devices),
                 bodies: known,
                 parts,
@@ -414,6 +416,8 @@ pub fn machine_action(text: &str, m: &Machine) -> Result<MachineAction, Diag> {
     let one = crate::scenario::alone(text)?;
     let builder = Builder {
         m: m.clone(),
+        devices: &[],
+        sources: &BTreeMap::new(),
         types: Vec::new(),
         bodies: Vec::new(),
         parts: Vec::new(),
@@ -437,6 +441,9 @@ pub fn machine_action(text: &str, m: &Machine) -> Result<MachineAction, Diag> {
 
 struct Builder<'a> {
     m: Machine,
+    /// Parallel to the designs of the machine.
+    devices: &'a [Used],
+    sources: &'a BTreeMap<String, String>,
     types: Vec<String>,
     /// Names of solids and assemblies.
     bodies: Vec<String>,
@@ -549,6 +556,65 @@ fn of_harness(d: &Design, arg: &Arg) -> Result<PartId, Diag> {
         return Err(wrong(arg, "a part of its `harness` block").help("what is soldered to the board is there in every machine"));
     }
     Ok(part)
+}
+
+/// `fan(inertia: 0)`: the part, and what it is given.
+fn with_harness(d: &Design, arg: &Arg, word: &str) -> Result<(PartId, Option<Vec<Arg>>), Diag> {
+    let mut alone = arg.clone();
+    let call = match &mut alone.value {
+        Value::Path(p) => p.segs.last_mut().and_then(|s| s.call.take()),
+        _ => None,
+    };
+    let part = of_harness(d, &alone)?;
+    let unnamed = call.iter().flatten().find(|a| a.name.is_none());
+    if let Some(a) = unnamed {
+        return Err(wrong(a, "a parameter with its value").help(format!("such as `{}(inertia: 0)`", d.parts[part].path)));
+    }
+    if let Some(a) = call.iter().flatten().next().filter(|_| word == "without") {
+        return Err(Diag::error("E031", "what is not there takes no parameters").at(&a.span).help("take them out, or write `with`"));
+    }
+    Ok((part, call.filter(|c| !c.is_empty())))
+}
+
+fn ask(asked: &mut Vec<(PartId, Vec<Arg>)>, part: PartId, args: Vec<Arg>, at: &Arg) -> Result<(), Diag> {
+    if asked.iter().any(|(p, _)| *p == part) {
+        return Err(Diag::error("E041", "this part gets its parameters twice").at(&at.span).help("write all of them in one `with`"));
+    }
+    asked.push((part, args));
+    Ok(())
+}
+
+/// The device compiled once more with these arguments for parts of its `harness`. A board is built once and for every use, so whatever
+/// is not one of these parts has to stay as it is.
+fn given(d: &Design, used: &Used, asked: &[(PartId, Vec<Arg>)], sources: &BTreeMap<String, String>) -> Result<Vec<Given>, Diags> {
+    if asked.is_empty() {
+        return Ok(Vec::new());
+    }
+    let by_path = asked.iter().map(|(part, args)| (d.parts[*part].path.clone(), args.clone())).collect();
+    let c = crate::compile_with(&used.project, by_path);
+    let Some(other) = c.design else {
+        return Err(used.told(&Diags(c.diags.0.into_iter().filter(|d| d.severity == nihilo_ir::Severity::Error).collect())));
+    };
+    let mine = |p: PartId| asked.iter().any(|(part, _)| *part == p);
+    let like = |p: PartId| {
+        let (a, b) = (&d.parts[p], other.parts.get(p)?);
+        let same = (&a.path, &a.pins) == (&b.path, &b.pins)
+            && (mine(p) || (&a.value, &a.elements, &a.params, &a.source.mpn) == (&b.value, &b.elements, &b.params, &b.source.mpn));
+        same.then_some(())
+    };
+    let changed = (0..d.parts.len()).find(|p| like(*p).is_none());
+    if changed.is_some() || d.parts.len() != other.parts.len() {
+        let what = changed.map_or("its parts".to_string(), |p| d.parts[p].path.clone());
+        let at = &asked[0].1[0].span;
+        let e = Diag::error("E031", format!("with this {} of {} would be another one", what, used.place)).at(at);
+        return Err(Diags(vec![e.help("a board is made once for every machine: say it in its own source")]));
+    }
+    let one = |(part, args): &(PartId, Vec<Arg>)| {
+        let args: Vec<String> = args.iter().map(|a| source_text(sources, &a.span)).collect();
+        let said = format!("{}({})", d.parts[*part].path, args.join(", "));
+        Given { part: *part, said, is: other.parts[*part].clone(), def: other.def(*part).clone() }
+    };
+    Ok(asked.iter().map(one).collect())
 }
 
 /// Milliseconds or none: `for 200ms`.
@@ -840,6 +906,7 @@ impl Builder<'_> {
         let block: Vec<_> = i.block.as_deref().unwrap_or(&[]).iter().map(|s| joined_in(s, &deeper)).collect();
         let mut found = Diags::default();
         let (mut on, mut set) = (None, BTreeSet::new());
+        let mut asked: BTreeMap<usize, Vec<(PartId, Vec<Arg>)>> = BTreeMap::new();
         once(&block, &["on"], &mut found);
         each_node(&block, "a machine in a machine", KNOWN, &mut found, |x, _, _| {
             let mut a = Args::new(x);
@@ -865,7 +932,11 @@ impl Builder<'_> {
                 word @ ("without" | "with") => {
                     while a.peek().is_some() {
                         let u = unit(&mut a, "a part of the harness of a unit, such as pump/bench")?;
-                        let part = of_harness(&self.m.designs[m.units[u].design], a.next("a part of its harness")?)?;
+                        let arg = a.next("a part of its harness")?;
+                        let (part, args) = with_harness(&self.m.designs[m.units[u].design], arg, word)?;
+                        if let Some(args) = args {
+                            ask(asked.entry(u).or_default(), part, args, arg)?;
+                        }
                         let u = &mut m.units[u];
                         let (these, others) = if word == "with" { (&mut u.kept, &mut u.replaced) } else { (&mut u.replaced, &mut u.kept) };
                         others.retain(|p| *p != part);
@@ -879,6 +950,17 @@ impl Builder<'_> {
             }
             a.done().map(|()| true)
         });
+        for (u, asked) in asked {
+            let u = &mut m.units[u];
+            match given(&self.m.designs[u.design], &self.devices[u.design], &asked, self.sources) {
+                // It takes the place of what the inner machine says of the same part.
+                Ok(all) => {
+                    u.given.retain(|g| all.iter().all(|new| new.part != g.part));
+                    u.given.extend(all);
+                }
+                Err(e) => found.extend(e),
+            }
+        }
         for u in &m.units {
             if let Some(s) = u.set.iter().find(|s| u.replaced.contains(&s.part)) {
                 let text = format!("`set` and `without` both name {}/{}", u.name, self.m.designs[u.design].parts[s.part].path);
@@ -1018,6 +1100,7 @@ impl Builder<'_> {
             stand_in: None,
             replaced: Vec::new(),
             kept: Vec::new(),
+            given: Vec::new(),
             set: Vec::new(),
             origin: Some(i.name.span.clone()),
         };
@@ -1026,6 +1109,7 @@ impl Builder<'_> {
         let d = &self.m.designs[design];
         let block = i.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
+        let mut asked = Vec::new();
         once(block, &["on", "mass", "stand-in"], &mut found);
         each_node(block, "a unit", KNOWN, &mut found, |x, _, _| {
             let mut a = Args::new(x);
@@ -1049,7 +1133,10 @@ impl Builder<'_> {
                 word @ ("without" | "with") => {
                     while a.peek().is_some() {
                         let arg = a.next("a part of its harness")?;
-                        let part = of_harness(d, arg)?;
+                        let (part, args) = with_harness(d, arg, word)?;
+                        if let Some(args) = args {
+                            ask(&mut asked, part, args, arg)?;
+                        }
                         let (these, others) = if word == "with" { (&mut u.kept, &u.replaced) } else { (&mut u.replaced, &u.kept) };
                         if others.contains(&part) {
                             let e = Diag::error("E031", format!("`with` and `without` both name {}", d.parts[part].path)).at(&arg.span);
@@ -1070,6 +1157,10 @@ impl Builder<'_> {
         }
         u.replaced.sort_unstable();
         u.kept.sort_unstable();
+        match given(d, &self.devices[design], &asked, self.sources) {
+            Ok(all) => u.given = all,
+            Err(e) => found.extend(e),
+        }
         self.diags.extend(found);
         self.m.units.push(u);
         Ok(())
@@ -1160,7 +1251,7 @@ impl Builder<'_> {
         let name = self.named(&mut a, "a name for the link", self.links().into_iter().map(String::from).collect())?;
         finished(&a)?;
         let (mut forms, mut made_of, mut kg, mut centre, mut inertia) = (Vec::new(), None, None, None, None);
-        let (mut body, mut pads) = (None, Vec::new());
+        let (mut body, mut pads, mut weighed) = (None, Vec::new(), None);
         let block = n.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
         once(block, &KNOWN[3..], &mut found);
@@ -1185,6 +1276,18 @@ impl Builder<'_> {
                     })?);
                 }
                 "body" => body = Some(self.body(&mut a)?),
+                // mass from body and 12g at 0mm 0mm 30mm
+                "mass" if a.eat("from") => {
+                    if !a.eat("body") {
+                        return Err(missing(&x.head.span, "from what is this mass?".into(), "`mass from body`, or a number: `mass 640g`"));
+                    }
+                    let mut more = Besides::default();
+                    if a.eat("and") {
+                        more.kg = a.positive(Measure::Gram)? * 1e-3;
+                        more.at_mm = if a.eat("at") { Some(point(&mut a)?) } else { None };
+                    }
+                    weighed = Some(more);
+                }
                 "mass" => kg = Some(a.positive(Measure::Gram)? * 1e-3),
                 "centre" => centre = Some(point(&mut a)?),
                 "inertia" => {
@@ -1210,10 +1313,26 @@ impl Builder<'_> {
         if bad {
             return Ok(());
         }
-        if forms.is_empty() && (kg.is_none() || inertia.is_none()) {
+        if weighed.is_some() {
+            if body.is_none() {
+                return Err(missing(
+                    at,
+                    format!("`{name}` has no body that its mass could be from"),
+                    "name its solid or assembly: `body Upper`",
+                ));
+            }
+            let other = [("centre", centre.is_some()), ("inertia", inertia.is_some()), ("material", made_of.is_some())];
+            let other = other.into_iter().chain([("box` or `cylinder", !forms.is_empty())]).find(|x| x.1);
+            if let Some((what, _)) = other {
+                let e = Diag::error("E031", format!("`mass from body` and `{what}` in one link")).at(at);
+                return Err(e.help("centre, inertia and shape are those of the body as well: take one of the two out"));
+            }
+        } else if forms.is_empty() && (kg.is_none() || inertia.is_none()) {
             let text = format!("nobody knows what `{name}` weighs and how hard it is to turn");
             let help = match &body {
-                Some(b) => format!("`nihilo solids` tells `mass`, `centre` and `inertia` of {b}, to be written here"),
+                Some(b) => format!(
+                    "`mass from body` takes those of {b}; or `nihilo solids` tells `mass`, `centre` and `inertia` of it, to be written here"
+                ),
                 None => "give it a `box` or `cylinder` with a `material`, or its `mass`, `centre` and `inertia`".into(),
             };
             return Err(missing(at, text, &help));
@@ -1240,6 +1359,7 @@ impl Builder<'_> {
             mass_kg: own.kg,
             centre_mm: centre.unwrap_or(own.centre_mm),
             inertia: inertia.unwrap_or(own.inertia),
+            weighed,
             body,
             pads,
             origin: Some(at.clone()),

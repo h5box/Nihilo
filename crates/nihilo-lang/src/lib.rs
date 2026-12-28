@@ -63,7 +63,13 @@ pub struct Compiled {
 
 /// Compiles a project's hardware source.
 pub fn compile(project: &Project) -> Compiled {
+    compile_with(project, BTreeMap::new())
+}
+
+/// With other arguments for parts of the `harness`, by their paths.
+pub(crate) fn compile_with(project: &Project, given: BTreeMap<String, Vec<parser::Arg>>) -> Compiled {
     let mut e = elab::Elab::new(project);
+    e.given = given;
     e.run();
     let gears = e.gears();
     let solids = e.solids(&gears);
