@@ -1,0 +1,81 @@
+part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 2
+passed, code 0, 904 s
+
+test result: ok. 3 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 79.55s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.21s
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 476.17s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.40s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 61.30s
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 37.44s
+test a_sound_device_does_the_same ... ok
+test a_real_chip_does_the_same ... ok
+test a_resistor_from_the_wrong_reel ... ok
+test a_sensor_that_never_answers ... ok
+test another_piece_of_the_same_design_is_no_fault ... ok
+test a_thin_cable ... ok
+test a_weak_supply ... ok
+test what_cannot_be_played_is_refused ... ok
+test what_was_forgotten_is_no_defect ... ok
+test surroundings_come_from_a_scenario ... ok
+test a_watchdog_is_in_the_record has been running for over 60 seconds
+test a_watchdog_is_in_the_record ... ok
+test solder_between_two_pads has been running for over 60 seconds
+test solder_between_two_pads ... ok
+successes:
+successes:
+    a_box_in_the_flash_outlasts_the_supply
+    a_capacitor_that_is_too_large
+    a_real_chip_does_the_same
+    a_record_stays_as_a_test
+    a_resistor_from_the_wrong_reel
+    a_sensor_that_never_answers
+    a_sound_device_does_the_same
+    a_thin_cable
+    a_watchdog_is_in_the_record
+    a_weak_supply
+    another_piece_of_the_same_design_is_no_fault
+    solder_between_two_pads
+    surroundings_come_from_a_scenario
+    what_cannot_be_played_is_refused
+    what_was_forgotten_is_no_defect
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 127.70s
+     Running tests/scene.rs (/opt/nihilo-worker/target/debug/build/nihilo/2b15cf65e240b32c/out/scene-2b15cf65e240b32c)
+running 6 tests
+test a_scene_says_only_what_it_can_keep ... ok
+test a_machine_that_nothing_holds_lands_on_it ... ok
+test a_unit_has_a_bench_of_its_own ... ok
+test a_camera_sees_the_scene_and_not_through_it ... ok
+test a_table_holds_up_what_has_a_pad ... ok
+test whoever_has_no_pad_goes_through_and_is_told ... ok
+successes:
+successes:
+    a_camera_sees_the_scene_and_not_through_it
+    a_machine_that_nothing_holds_lands_on_it
+    a_scene_says_only_what_it_can_keep
+    a_table_holds_up_what_has_a_pad
+    a_unit_has_a_bench_of_its_own
+    whoever_has_no_pad_goes_through_and_is_told
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+     Running tests/stands.rs (/opt/nihilo-worker/target/debug/build/nihilo/e207d9cceb61c5ea/out/stands-e207d9cceb61c5ea)
+running 3 tests
+test what_would_fall_for_ever_is_told ... ok
+test a_push_high_up_tips_it ... ok
+test what_stands_stands_and_what_is_pushed_slides ... ok
+successes:
+successes:
+    a_push_high_up_tips_it
+    what_stands_stands_and_what_is_pushed_slides
+    what_would_fall_for_ever_is_told
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+     Running tests/words.rs (/opt/nihilo-worker/target/debug/build/nihilo/d042042e9032d0db/out/words-d042042e9032d0db)
+running 2 tests
+test an_archive_has_every_first_page ... ok
+test commands_that_are_named_exist has been running for over 60 seconds
+test commands_that_are_named_exist ... ok
+successes:
+successes:
+    an_archive_has_every_first_page
+    commands_that_are_named_exist
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 80.04s
