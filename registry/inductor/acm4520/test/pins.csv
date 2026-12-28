@@ -1,0 +1,5 @@
+part,pad,name,kind
+Acm4520,1,1A,passive
+Acm4520,2,2A,passive
+Acm4520,3,2B,passive
+Acm4520,4,1B,passive

@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "Yellow, 30 mA, 0603"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Lite-On, DS22-2000-224, revision H, 09/05/2019.
+part LtstC191kskt {
+    class led
+    brief "LTST-C191KSKT, yellow, 30 mA, 0603"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "`peak-amps` holds for a duty cycle of 10%."
+    assumes "It gives 28.0 mcd at 20 mA; how bright it looks is not computed."
+    assumes "Two points leave a choice: that 30 % of the rise is resistance is an estimate."
+    model {
+        diode d A K is 3.998e-28A n 1.266 rs 2.211ohm
+    }
+    rating { watts 75mW; volts 5V; amps 30mA; peak-amps 80mA; ambient -55C..85C }
+    source {
+        maker "Lite-On"; mpn "LTST-C191KSKT"; lcsc "C125100"
+        cpl 0deg guessed
+        price 0.0196USD; price 0.0154USD from 500; price 0.0131USD from 1500
+        price 0.0117USD from 5000; price 0.0105USD from 25000; price 0.0098USD from 50000
+        as-of "2026-10-16"; datasheet "https://cdn.promelec.ru/upload/items/2020/01/14/LTST-C191KSKT.PDF"
+    }
+    footprint "0603" {
+        dual 2 pitch 1mm span 1.5mm pad 0.8mm x 0.8mm rect
+        pin1 -1.65mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.65mm color "#202020"
+    opening light 2mm x 2mm at 0mm 0mm 0.65mm
+}

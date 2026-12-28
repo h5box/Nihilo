@@ -1,0 +1,4 @@
+[device]
+name = "g3vm-61vy-test"
+version = "0.1.0"
+hardware = "main.nhl"

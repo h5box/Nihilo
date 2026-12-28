@@ -1,0 +1,6 @@
+part,pad,name,kind
+Tps783,1,IN,power-in
+Tps783,2,GND,ground
+Tps783,4,GND,ground
+Tps783,3,EN,input
+Tps783,5,OUT,power-out

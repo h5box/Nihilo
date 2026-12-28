@@ -1,0 +1,63 @@
+package "1.0.0"
+brief "CAN FD up to 8 Mbit/s, 3 V to 3.6 V, VIO, SOIC-8"
+
+use comms/can
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLLSFS8A, revision A, MARCH
+// 2023 - REVISED NOVEMBER 2023.
+part Tcan3413 {
+    class logic
+    brief "TCAN3413DR, CAN FD up to 8 Mbit/s, 3 V to 3.6 V, VIO, SOIC-8"
+    pin 1 TXD input supply VIO vih 0.7 vil 0.3 pull 9kohm absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 VCC power-in draws 55mA operating 3V..3.6V absolute -0.3V..6V
+    pin 4 RXD output supply VIO drive 100ohm max 1.5mA absolute -0.3V..6V
+    pin 5 VIO power-in draws 300uA operating 1.7V..3.6V absolute -0.3V..6V
+    pin 6 CANL analog absolute -58V..58V capacitance 40pF required
+    pin 7 CANH analog supply CANL absolute -58V..58V over-supply 58V capacitance 40pF required
+    pin 8 STB input supply VIO vih 0.7 vil 0.3 pull 90kohm absolute -0.3V..6V
+    param send time 55.5ns
+    param receive time 50ns
+    param timeout time 2.6ms
+    param turn time 10us
+    param amps_off current 1uA
+    param amps_standby current 1uA
+    param amps_silent current 7mA
+    param amps_normal current 7mA
+    param apart voltage 58V
+    param io_on voltage 1.36V
+    param io_standby current 0uA
+    param io_normal current 125uA
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    need decoupling VCC 100nF within 5mm
+    need decoupling VIO 100nF within 5mm
+    assumes "Left out: the current of the bits while frames pass, and that it is woken by the bus."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it takes 10 us to change its mode, and that it draws 1 uA while it is off, are estimates."
+    assumes "Below which VIO it stops is an estimate, a fifth under the lowest that it is made for."
+    assumes "The resistance of RXD, 100 ohm, is an estimate."
+    model {
+        switch dominant_h VCC CANH ron 14ohm
+        switch dominant_l CANL GND ron 14ohm
+        switch middle_h VCC m ron 8.48kohm
+        switch middle_l m GND ron 11.5kohm
+        resistor in_h m CANH ohms 14.1kohm
+        resistor in_l m CANL ohms 14.1kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 2.76V off 2.65V }
+    rating { watts 1W; theta-ja 114.4C/W; theta-jb 58.0C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 4000V; esd-bus 10000V }
+    source {
+        maker "Texas Instruments"; mpn "TCAN3413DR"; lcsc "C22433320"
+        cpl 270deg guessed
+        price 1.0851USD; price 0.9016USD from 10; price 0.7999USD from 30
+        price 0.6852USD from 100; price 0.6344USD from 500; price 0.6098USD from 1000
+        as-of "2026-10-09"; datasheet "https://www.ti.com/lit/ds/symlink/tcan3413.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

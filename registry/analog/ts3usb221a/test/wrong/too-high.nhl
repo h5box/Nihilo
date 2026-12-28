@@ -1,0 +1,21 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use analog/ts3usb221a
+use world/bench-supply
+
+device Wrong {
+    net MAIN 5.06V
+    net GND ground
+    u: Ts3usb221a
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.S -- GND
+    u.OE -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

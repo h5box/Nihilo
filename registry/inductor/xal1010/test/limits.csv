@@ -1,0 +1,6 @@
+# Coilcraft, 804-1, 02/25/26
+part,what,pin,low,high,page
+Xal1010,amps,,,24.0A,1
+Xal1010,peak-amps,,,25.4A,1
+Xal1010,volts,,,60V,1
+Xal1010,ambient,,-40C,125C,1

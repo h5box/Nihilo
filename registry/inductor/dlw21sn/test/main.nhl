@@ -42,9 +42,9 @@ scenario there-and-back for 10ms {
     set v11.volts 5V
     set s11.amps 165mA
     expect volts BACK11 56.02mV..59.48mV from 1ms
-    expect volts OUT11 4.93052V..4.94398V from 1ms
+    expect volts OUT11 4.93127V..4.93673V from 1ms
     set v12.volts 5V
     set s12.amps 140mA
     expect volts BACK12 61.11mV..64.89mV from 1ms
-    expect volts OUT12 4.92511V..4.93889V from 1ms
+    expect volts OUT12 4.92711V..4.93289V from 1ms
 }

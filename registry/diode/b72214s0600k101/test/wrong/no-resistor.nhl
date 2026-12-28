@@ -1,0 +1,46 @@
+// C020
+// Nothing limits the current out of the supply, which stands above its voltage.
+use diode/b72214s0600k101
+use world/bench-supply
+
+device Wrong {
+    net V1 26.812V
+    net V2 53.625V
+    net V3 80.438V
+    net V4 107.25V
+    net V5 134.06V
+    net V6 160.88V
+    net V7 187.69V
+    net V8 214.5V
+    net GND ground
+    d: B72214s0600k101
+    d.A -- V8
+    d.B -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- V2
+        s4: BenchSupply
+        s4.P -- V4
+        s4.N -- V3
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- V4
+        s6: BenchSupply
+        s6.P -- V6
+        s6.N -- V5
+        s7: BenchSupply
+        s7.P -- V7
+        s7.N -- V6
+        s8: BenchSupply
+        s8.P -- V8
+        s8.N -- V7
+    }
+    board { test-points none }
+}

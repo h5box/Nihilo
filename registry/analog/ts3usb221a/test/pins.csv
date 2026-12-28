@@ -1,0 +1,11 @@
+part,pad,name,kind
+Ts3usb221a,1,1DP,analog
+Ts3usb221a,2,1DN,analog
+Ts3usb221a,3,2DP,analog
+Ts3usb221a,4,2DN,analog
+Ts3usb221a,5,GND,ground
+Ts3usb221a,6,OE,input
+Ts3usb221a,7,DN,analog
+Ts3usb221a,8,DP,analog
+Ts3usb221a,9,S,input
+Ts3usb221a,10,VCC,power-in

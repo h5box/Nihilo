@@ -1,0 +1,52 @@
+package "1.0.0"
+brief "One amplifier, 2.7 V to 5.5 V, SOIC-8"
+
+use analog/op-amp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBOS099D, revision D,
+// December 2015.
+part Opa350 {
+    class other
+    brief "OPA350UA/2K5, one amplifier, 2.7 V to 5.5 V, SOIC-8"
+    pin 1 NC1 no-connect
+    pin 2 IN1N analog supply VCC absolute -3.05V.. over-supply 0.3V
+    pin 3 IN1P analog supply VCC absolute -3.05V.. over-supply 0.3V
+    pin 4 VEE power-in operating -2.75V..0V
+    pin 5 NC2 no-connect
+    pin 6 OUT1 analog absolute -2.75V..
+    pin 7 VCC power-in operating 1.35V..5.5V absolute ..7V
+    pin 8 NC3 no-connect
+    param floor voltage -100mV
+    param headroom voltage -100mV
+    param least voltage 2.7V
+    param most voltage 5.5V
+    stimulus offset 0V -1mV..1mV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs and inputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "How far the output stays from the supplies is taken for a load on their middle; at which supply it was measured the document does not say: the highest, 5.5 V, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 IN1P IN1N OUT1 VCC VEE gain 1258925.411794 gbw 38MHz slew 2.2e+07 vos offset ib 0.5pA ohms 6.12ohm low 8.32mV high 8.32mV amps 80mA iq 5.2mA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.28V off 1.22V }
+    rating { watts 0.89W; theta-ja 140.1C/W; theta-jb 80.6C/W; junction ..150C; ambient -40C..85C; esd-hbm 1000V }
+    source {
+        maker "Texas Instruments"; mpn "OPA350UA/2K5"; lcsc "C13388"
+        cpl 270deg guessed
+        price 2.4357USD; price 2.0883USD from 10; price 1.8703USD from 30
+        price 1.6473USD from 100; price 1.5457USD from 500; price 1.5031USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/opa350.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

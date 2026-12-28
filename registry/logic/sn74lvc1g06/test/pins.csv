@@ -1,0 +1,6 @@
+part,pad,name,kind
+Sn74lvc1g06,1,NC,no-connect
+Sn74lvc1g06,2,A,input
+Sn74lvc1g06,3,GND,ground
+Sn74lvc1g06,4,Y,open-drain
+Sn74lvc1g06,5,VCC,power-in

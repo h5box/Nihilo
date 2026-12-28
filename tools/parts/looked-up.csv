@@ -287,7 +287,7 @@ brushless/DF45M024053-A2,values,+ item=step condition=halls=110,typical=VW,1,onc
 brushless/DF45M024053-A2,values,+ item=free_speed,typical=6700rpm,1,once
 brushless/DF45M024053-A2,limits,+ what=operating pin=VHall,low=3.3V high=18V,1,once
 brushless/DB80S048030-A,limits,+ what=operating pin=VHALL,low=4.5V high=24V,1,once
-brushless/DB80S048030-A,pins,pad=4,name=VHALL,1,once
+brushless/DB80S048030-A,pins,pad=4,name=4.5~24V->VHALL,1,once
 brushless/DB42M01,values,item=diameter,least=- typical=42mm most=-,1,once
 brushless/DB43M048030-A,values,item=diameter,least=- typical=42mm most=-,1,once
 brushless/DF45M024053-A2,values,item=diameter,typical=43.2mm,1,once
