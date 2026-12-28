@@ -1,0 +1,9 @@
+- Source: Diodes DS30021 Rev. 12 - 2 (Jan 2018) fetched from static.chipdip.ru (diodes.com excluded per README). File has 7 pages: 6 datasheet pages plus page 7 Mouser Electronics distributor cover sheet.
+- Ordering Information (p.1) prints wildcards B2xx-13-F and B2xxx-13-F only; full numbers (B270/B280/B290/B2100-13-F) appear only on Mouser's appended p.7, so only listed B2100-13-F is entered in source.csv.
+- No ambient operating range is printed (only TJ, TSTG = -65 to +150 C), so source.csv ambient is `-`.
+- IO = 2.0 A is rated at terminal temperature TT = +125 C (amps_temperature uses where=lead); derate current by 20% for capacitive load.
+- PD (watts) and RthetaJA are not given in tables (only typical RthetaJT = 15 C/W junction-to-terminal, recorded as theta_jl). Fig. 6 shows Zthja curve asymptoting near ~100 C/W on 1*MRP FR-4 2oz PCB.
+- Electrical Characteristics table lists TA = +25 C / +100 C with Note 6 (short pulse test to minimize self-heating); VF at TA = +100 C (0.69 V max) is omitted per forms.md (25 C only).
+- Fig. 1 prints `Tj - 25 C` (hyphen typo for `=`) and `IF Pulse Width = 300 us`. Forward curve values (0.246/0.429/0.686 V at 0.02/0.2/2.0 A) and reverse curve values at VR = 20 V (77 nA at 25 C, 42.5 uA at 100 C) were pixel-calibrated from Fig. 1 and Fig. 2.
+- Typ. IR in Fig. 2 at 100 V is far below table max: ~0.2 uA typ vs 7.0 uA max at 25 C, and ~0.12 mA typ vs 2.0 mA max at 100 C.
+- Note 7 (`DUT mounted on 1*MRP FR-4 PC board, 2oz.`) applies to transient thermal curves Figs. 6 and 7.

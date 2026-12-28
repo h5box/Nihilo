@@ -1,0 +1,10 @@
+part,item,least,typical,most,unit,condition,page
+IHLP4040DZER100M01,inductance,-,10,-,uH,-; 100 kHz 0.25 V 0 A,1
+IHLP4040DZER4R7M01,inductance,-,4.7,-,uH,-; 100 kHz 0.25 V 0 A,1
+all,tolerance,-20,-,20,%,-; 100 kHz 0.25 V 0 A,1
+IHLP4040DZER100M01,resistance,-,33.20,36.50,mohm,-; 25 C,1
+IHLP4040DZER4R7M01,resistance,-,15.00,16.50,mohm,-; 25 C,1
+all,saturation_drop,-,20,-,%,-,1
+all,heating_rise,-,40,-,C,-,1
+all,resonance,-,-,-,Hz,-,-
+all,shield,-,yes,-,-,-,1

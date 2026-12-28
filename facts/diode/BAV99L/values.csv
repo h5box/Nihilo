@@ -1,0 +1,19 @@
+item,least,typical,most,unit,condition,page
+diodes,-,2,-,x,-,1
+arrangement,-,series,-,-,-,1
+amps_temperature,-,-,-,C,where=-,-
+surge_time,-,1.0,-,ms,-,1
+forward,-,-,715,mV,if=1.0mA,2
+forward,-,-,855,mV,if=10mA,2
+forward,-,-,1000,mV,if=50mA,2
+forward,-,-,1250,mV,if=150mA,2
+forward_curve,-,0.70,-,V,if=7.15mA; TA=25C fig 1,2
+forward_curve,-,0.86,-,V,if=71.5mA; TA=25C fig 1,2
+forward_curve,-,-,-,V,if=715mA; off scale above 200 mA,-
+reverse,-,-,1.0,uA,vr=100V tj=25C,2
+reverse,-,-,30,uA,vr=25V tj=150C,2
+reverse,-,-,50,uA,vr=70V tj=150C,2
+reverse_curve,-,-,-,A,tj=- vr=-; silicon switching diode,-
+capacitance,-,-,1.5,pF,vr=0V; f=1.0 MHz,2
+recovery,-,-,6.0,ns,-; IF=IR=10mA iR(REC)=1.0mA RL=100ohm,2
+theta_jl,-,-,-,C/W,-,-

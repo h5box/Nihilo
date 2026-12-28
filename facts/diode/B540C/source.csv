@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Diodes Incorporated,,,,,1
+title,B520C - B560C 5.0A SURFACE-MOUNT SCHOTTKY BARRIER RECTIFIER,,,,,1
+document,DS13012,,,,,1
+revision,18-2,,,,,1
+date,March 2023,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/0b35057a5705662aaaaf16ec2990df33.pdf?productCode=C72264,,,,,-
+sha256,1b1de94df0a7729f4a69a885edd54213594acdce3cd6d4fa072961431ddf71ff,,,,,-
+pages,5,,,,,-
+number,B540C-13-F,SMC,-55C..150C,reel 3000,-,1
+number,B520C-13-F,SMC,-55C..150C,reel 3000,volts=20V,1

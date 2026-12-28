@@ -1,0 +1,7 @@
+- Page 1 has two dimension/pad-layout diagrams: left applies to 1.0 uH and above (used here for both 4.7 uH and 10 uH), right applies to 0.56 uH and below (wider 4.7 mm leads and different pad layout).
+- Page 2 GLOBAL PART NUMBER example has a misprint: `6R8 = 2.0 µH` (the DESCRIPTION box directly above it reads `6.8 µH`).
+- Page 1 notes: operating temperature range is -55 °C to +125 °C, and part temperature (ambient + temp. rise) must not exceed 125 °C under worst-case conditions.
+- `amps` (Irms / heat rating current) and `peak-amps` (Isat / saturation current) are listed only as DC TYP. values on page 1 (for approximate 40 °C rise and 20 % L0 drop respectively).
+- Self-resonant frequency (`resonance`) is not specified; page 1 features mention "Frequency range up to 5.0 MHz" (operating range, not SRF).
+- Millimetres in brackets are copied as printed on page 1 (note Vishay rounds ±0.01 in to ±0.3 mm). `land_length` is omitted in the drawing so left as `-`.
+- Package code `ER` is 500 pcs/13-inch reel (page 2); optional polarity marking is only on `EP` reels. No full orderable part numbers are printed in the datasheet, only the key on page 2.

@@ -1,0 +1,8 @@
+- Datasheet is Diodes Incorporated DS13012 Rev. 18 - 2 (March 2023, 5 pages, via LCSC). `source.csv` lists B540C-13-F and B520C-13-F (the only full part number printed in Ordering Information Note `*`); other series members use wildcard `B5xxC-13-F`.
+- Misprint in Figure 2 (page 2): the x-axis is labeled `VR, INSTANTANEOUS REVERSE VOLTAGE (V)` from `20` to `100`, even though B520C–B540C are rated 20–40 V. The axis actually represents `% of rated peak reverse voltage (VRRM)` (`20%`–`100%`, matching earlier DS13012 editions). `reverse_curve` at `vr=8V` (1/5 of 40 V = 20%) is read at the `20` left-axis mark.
+- `reverse` test conditions print `TA = +25°C` and `TA = +100°C` (Note 6: short-duration pulse test to minimize self-heating), entered as `tj=25C` / `tj=100C`.
+- `amps_temperature` = `110 C` (`where=lead`) is read from the Figure 7 derating knee at `IF = 5 A` (x-axis `TT, TERMINAL TEMPERATURE (°C)`, Note 7: FR-4 1"×1", 2 oz, single-sided, 0.56"×0.73" copper pad).
+- `RθJA = 50 C/W` uses Note 5 PCB (`8.0 mm²`, `0.033 mm` thick copper pads). `RθJT = 10 C/W` is placed in `theta_jl`.
+- Maximum Ratings assume single-phase, half-wave, 60 Hz, resistive or inductive load; derate current by 20% for capacitive load. `VR(RMS)` is 28 V for B540C.
+- Package outline also gives `D` (lead thickness `0.15..0.31 mm`) and `G` (standoff `0.10..0.20 mm`), not in `case.csv`. `watts`, `esd-hbm`, and `recovery` time are not specified.
+- `forward_curve` (`TA = 25°C`, Figure 1) at `if=5A` reads `0.475 V`, matching the table `VF Typ`.

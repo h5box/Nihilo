@@ -1,0 +1,9 @@
+- Source PDF is unmodified ON Semiconductor BAV99LT1/D Rev. 11 (December 2015) hosted by RS Online (`docs.rs-online.com`) to avoid rate limits on `onsemi.com`.
+- `amps` follows forms.md (`IF(AV)` before `IF`): page 1 prints `IF(AV) = 715 mA` (averaged over any 20 ms period, Note 1) alongside continuous `IF = 215 mAdc`; 715 mA appears suspiciously high relative to `PD = 225 mW`, so it is copied verbatim.
+- `peak-amps` selects `IFSM` at `t = 1.0 ms` (`1.0 A`, nearest to 10 ms among 1.0 us / 1.0 ms / 1.0 s); page 1 also lists `IFM(surge) = 500 mAdc` (no pulse width) and `IFRM = 450 mA`.
+- `watts` (`225 mW`) and `theta-ja` (`556 C/W`) are for the FR-5 board (first printed / standard PCB); alumina substrate values are `300 mW` and `417 C/W`.
+- `junction` (`-65C..150C`) is the `TJ, Tstg` row on page 1; `ambient` is not listed separately in Maximum Ratings, and `amps_temperature` is not given for `IF(AV)` or `IF`.
+- `forward_curve` (Figure 1, `TA = 25 °C`) stops at 200 mA, so `if=7.15mA` (0.70 V) and `if=71.5mA` (0.86 V) are read off the curve while `if=715mA` is off scale (`-`).
+- `reverse` row at `VR = 100 Vdc` omits `TJ` and inherits `TA = 25 °C` from the table header. `reverse_curve` is `-` (silicon switching diode, not Schottky).
+- `case.csv` uses millimetres from CASE 318-08 Issue AP (p.3; inches are controlling dimension per Note 2). `pitch` is `0.95 mm` per forms.md SOT-23 rule (shown on footprint; package table lists `e = 1.78 / 1.90 / 2.04 mm` between pins 1 and 2). `lead_length` uses `L` (`0.10/0.20/0.30 mm`, foot from 0.25 gauge plane); `L1` (body-to-tip projection) is `0.35/0.54/0.69 mm`.
+- `SBAV99LT1G` / `SBAV99LT3G` are automotive AEC-Q101 S-prefix variants with identical ratings/package in this sheet; `differs` is `-`.

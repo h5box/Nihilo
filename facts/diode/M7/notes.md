@@ -1,0 +1,8 @@
+- Source: LCSC-hosted MDD (Microdiode Semiconductor) datasheet for C95872, Rev 2025A5 (3 pages); no separate date or document number printed.
+- Note 2 misprint (p.1): RθJA = 75 C/W states `2.0x2.0"(2.54x2.54cm) copper pad areas`; 2.0 in = 5.08 cm, whereas 2.54 cm = 1.0 in.
+- Ratings note (p.1): single phase half-wave 60 Hz, resistive or inductive load; for capacitive load derate current by 20%.
+- Reverse current (p.1): table lists TA=25 C (5 uA) and TA=125 C (50 uA) at rated DC blocking voltage (1000 V for M7); ambient temperature is entered under `tj` per forms.md rule.
+- forward_curve (Fig. 3, p.2, TJ=25 C): y-axis starts at 0.1 A so there is no 0.01 A (1/100 of amps) point; read 0.82 V at 0.1 A and 0.99 V at 1 A (middle curve label misprinted `T=10 J 0°C` for TJ=100°C).
+- reverse_curve left `-`: M7 is a general-purpose silicon rectifier, not a Schottky diode.
+- amps_temperature = 125 C max is from Fig. 1 (p.2), x-axis labeled `Case Temperature (°C)`.
+- DO-214AC/SMA outline (p.1) also shows lead thickness 0.152..0.305 mm and standoff 0.05..0.20 mm; packing (p.3) is 13" reel, 5000 pcs/reel.

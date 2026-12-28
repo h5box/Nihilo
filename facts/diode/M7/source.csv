@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Microdiode Semiconductor,,,,,1
+title,M1 THRU M7 Surface Mount General Rectifier,,,,,1
+document,-,,,,,-
+revision,2025A5,,,,,1
+date,-,,,,,-
+address,https://datasheet.lcsc.com/datasheet/pdf/bc4b96441f3f4cbdcc6cf9e3b6c93228.pdf?productCode=C95872,,,,,-
+sha256,ab203b9979af54e0a9bdd996c893841a2ca7de73eafdec1f0fd219738ef5c4ca,,,,,-
+pages,3,,,,,-
+number,M7,SMA,-55C..150C,reel 5000,-,1
+number,M1,SMA,-55C..150C,reel 5000,volts=50V,1
+number,M2,SMA,-55C..150C,reel 5000,volts=100V,1
+number,M3,SMA,-55C..150C,reel 5000,volts=200V,1
+number,M4,SMA,-55C..150C,reel 5000,volts=400V,1
+number,M5,SMA,-55C..150C,reel 5000,volts=600V,1
+number,M6,SMA,-55C..150C,reel 5000,volts=800V,1
