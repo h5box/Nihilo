@@ -38,6 +38,13 @@ static double at_least(double x, double least) {
     return x > least ? x : least;
 }
 
+/* Volts at the input from which a regulator gives its limit: those at which it goes off if its enable pin hangs at its
+ * input, for down to there it is on. But a chip that says it works at half of NH_IQ_VOLTS does not begin at once. */
+static inline double waking(double enable) {
+    double off = 0.9 * (enable > 0 ? enable : NH_IQ_VOLTS);
+    return off < 0.55 * NH_IQ_VOLTS ? 0.55 * NH_IQ_VOLTS : off > NH_IQ_VOLTS ? NH_IQ_VOLTS : off;
+}
+
 static nh_junction junction(double is, double n, double rs) {
     if (!(is > 0))
         return (nh_junction){.shift = -1000};
@@ -124,6 +131,7 @@ static void nh_make_card(nh_element_kind kind, const double *p, const nh_about *
                                    .per_volts = p[4] > 0 && p[0] > 0 ? 1 / p[0] : 0,
                                    /* One without an enable fades away below 1 V: nh_fade. */
                                    .iq = open || (p[6] > 0 && !how->on) ? 0 : at_least(p[5], 0),
+                                   .per_waking = 1 / (waking(p[6]) - NH_IQ_VOLTS / 2),
                                    .ramp = how->ramp};
         break;
     case NH_PMSM:
