@@ -14,15 +14,27 @@
 #define HALF (HERTZ % BOARD_CHIP_HSE_HERTZ != 0)
 #define TIMES (HERTZ * (1 + HALF) / BOARD_CHIP_HSE_HERTZ)
 #define PLL (PLLSRC | (HALF ? PLLXTPRE : 0) | (TIMES - 2) << 18)
-_Static_assert(HERTZ * (1 + HALF) % BOARD_CHIP_HSE_HERTZ == 0 && TIMES >= 2 && TIMES <= 16 &&
-                   BOARD_CHIP_HSE_HERTZ >= 4000000 && BOARD_CHIP_HSE_HERTZ <= 16000000,
-               "72 MHz come from a crystal of 4.5, 4.8, 6, 7.2, 8, 9, 12, 14.4 or 16 MHz: `hse: 8MHz` is the usual one");
+_Static_assert(
+    HERTZ * (1 + HALF) % BOARD_CHIP_HSE_HERTZ == 0 && TIMES >= 2 && TIMES <= 16 && BOARD_CHIP_HSE_HERTZ >= 4000000 &&
+        BOARD_CHIP_HSE_HERTZ <= 16000000,
+    "72 MHz come from a crystal of 4.5, 4.8, 6, 7.2, 8, 9, 12, 14.4 or 16 MHz: `hse: 8MHz` is the usual one");
 #else
 #define PLL (14u << 18)
 #endif
 
 /* RM 2.3.3: two wait states above 48 MHz, and the buffer that reads ahead */
 void start_clock(void) {
+    /* A program in the RAM finds the clocks as the boot loader left them, which runs at 24 MHz from the PLL (AN2606
+     * table 46), and the PLL takes other factors only while it is off. */
+    io_set(RCC_CR, BIT(0));
+    if (!turns(RCC_CR, BIT(1), BIT(1), 1000))
+        io_give_up();
+    io_put(RCC_CFGR, 0);
+    if (!turns(RCC_CFGR, SWS, 0, 1000))
+        io_give_up();
+    io_clear(RCC_CR, BIT(24));
+    if (!turns(RCC_CR, BIT(25), 0, 1000))
+        io_give_up();
     io_put(FLASH_ACR, BIT(4) | 2);
     if (!turns(FLASH_ACR, 7, 2, 1000))
         io_give_up();

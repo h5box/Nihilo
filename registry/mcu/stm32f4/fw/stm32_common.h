@@ -50,7 +50,9 @@ void pin_signal(hal_signal to, int output, int pull);
 #define NVIC_ISER(irq) (0xe000e100u + 4 * ((uint32_t)(irq) / 32))
 #define NVIC_IPR(irq) (0xe000e400u + (uint32_t)(irq))
 #define SCB_ICSR 0xe000ed04u
+#define SCB_VTOR 0xe000ed08u
 #define SCB_AIRCR 0xe000ed0cu
+#define SCB_CCR 0xe000ed14u
 #define SCB_SHPR(exception) (0xe000ed14u + (uint32_t)(exception))
 #define SCB_CPACR 0xe000ed88u
 #define DEMCR 0xe000edfcu

@@ -9,13 +9,11 @@ enum { PWR_CR = 0x00, PWR_CSR = 0x04 };
 #define RESET_PULSE (20 * NH_US)      /* RM 6.1.2 */
 /* From the end of a reset to the first instruction. Nothing at hand has a number for it; an estimate. */
 #define RESET_DELAY (10 * NH_US)
-#define SAY_BOOT0                                                                                                      \
-    "BOOT0 is high at the end of a reset: the chip starts its boot loader, or what is in the RAM, instead of the "     \
-    "firmware (RM 2.4)"
 
 static uint32_t rubbish(uint32_t n);
 
 static void ram_starts(chip *c) {
+    c->loaded = false;
     for (uint32_t i = 0; i < RAM_BYTES; i++)
         c->ram[i] = (uint8_t)rubbish(i);
 }
@@ -31,6 +29,34 @@ static void rtc_clear(nh_part *p, chip *c) {
 /* After a reset; `supply`: it had been away. */
 static void pwr_reset(chip *c, bool supply) {
     (void)c, (void)supply;
+}
+
+static void core_starts(nh_part *p, chip *c, const nh_cortex_chip *from);
+
+/* BOOT0 is high. RM 2.4: BOOT1, which is PB2, says whether the boot loader begins or what is in the RAM. A program for
+ * the RAM has come through the boot loader (AN3155): its command Go takes the stack and the first address from
+ * where the program lies, and only that is modelled of it. Where VTOR points then no document says; a program that does
+ * not set it is lost here. */
+static void boots_otherwise(nh_part *p, chip *c) {
+    const nh_firmware *f = nh_firmware_of(p);
+    if (nh_level(p, PIN_PB2)) {
+        nh_fault(p,
+                 "BOOT0 and BOOT1 (PB2) are high at the end of a reset: the chip starts what is in its RAM (RM 2.4)");
+    } else if (!f->loaded_size) {
+        nh_fault(
+            p, "BOOT0 is high at the end of a reset: the chip starts its boot loader instead of the firmware (RM 2.4)");
+    } else if (c->loaded) {
+        nh_note(p,
+                "the program that was loaded into the RAM is over with this reset: the chip is in its boot loader and "
+                "waits for another one");
+    } else {
+        nh_cortex_chip there = arm;
+        there.vectors = f->loaded_base;
+        c->loaded = true;
+        memcpy(c->ram + (f->loaded_base - RAM_BASE), f->loaded, f->loaded_size);
+        core_starts(p, c, &there);
+        c->core.vtor = 0;
+    }
 }
 
 #include "mcu/stm32f4/soc/reset.c"

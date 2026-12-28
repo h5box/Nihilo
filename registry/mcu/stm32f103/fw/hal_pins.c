@@ -1,4 +1,5 @@
-/* hal_pins.c - the pins of hal.h for the STM32F103 (RM chapter 8). RM is RM0008 Rev 9, DS the datasheet DS5319 Rev 20. */
+/* hal_pins.c - the pins of hal.h for the STM32F103 (RM chapter 8). RM is RM0008 Rev 9, DS the datasheet DS5319 Rev 20.
+ */
 #include <stm32.h>
 
 /* The fields of AFIO_MAPR as the compiler has chosen them, 0 for those that no function asks for */

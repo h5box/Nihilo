@@ -228,6 +228,8 @@ part Stm32f103c8 {
         window 64KiB at 0x0 of 0x08000000
         startup "mcu/stm32f4/fw/startup.c" "mcu/stm32f4/fw/hal_system.c" "fw/hal_pins.c" "fw/hal_clock.c" "mcu/stm32f4/fw/hal_uart.c" "mcu/stm32f4/fw/hal_pwm.c" "fw/hal_adc.c" "mcu/stm32f4/fw/hal_timer.c" "mcu/stm32f4/fw/hal_watchdog.c" "mcu/stm32f4/fw/hal_i2c.c" "mcu/stm32f4/fw/hal_spi.c"
         linker-script "fw/f103x8.ld"
+        // Which the boot loader of the chip puts there, through USART1: AN2606 chapter 21 and AN3155
+        ram-script "fw/f103x8-ram.ld"
         include "fw"
         cflags "-Os" "-DSTM32F103"
         // Its pins are SWDIO, SWCLK, GND and NRST: https://openocd.org

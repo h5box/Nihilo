@@ -67,7 +67,8 @@ enum { DMAS = 1, DMA_CHANNELS = 7, DMA_ALL = DMAS * DMA_CHANNELS };
 
 /* A pad has no number of a function: RM 8.3.3 to 8.3.10 give groups of pins to a block as a whole, by fields of
  * AFIO_MAPR. So the number in the list of functions is that of a field and the value that it has to have; and that of a
- * pad says only whether it is an input, which every block may hear that has a signal there, or the output of a block. */
+ * pad says only whether it is an input, which every block may hear that has a signal there, or the output of a block.
+ */
 #define FUNCTION_ON(c, f, number_) function_mapped(c, (f)->number)
 static bool function_mapped(const chip *c, uint32_t number);
 enum { FOR_INPUT, FOR_OUTPUT };
@@ -101,7 +102,10 @@ enum {
 #define SPI_IRQS IRQ_SPI1, IRQ_SPI2
 #define SPI_SENDS(n) (REQ_SPI1_TX + (n))
 #define SPI_RECEIVES(n) (REQ_SPI1_RX + (n))
-#define I2C_IRQS {IRQ_I2C1_EV, IRQ_I2C1_ER}, {IRQ_I2C2_EV, IRQ_I2C2_ER}
+#define I2C_IRQS                                                                                                       \
+    {IRQ_I2C1_EV, IRQ_I2C1_ER}, {                                                                                      \
+        IRQ_I2C2_EV, IRQ_I2C2_ER                                                                                       \
+    }
 
 /* RM tables 72 and 76: the timers behind ITR0 to ITR3 of each. TIM5 and TIM8 are not on this chip. */
 #define TIMER_MASTERS [0] = {5, 2, 3, 4}, [1] = {1, 8, 3, 4}, [2] = {1, 2, 5, 4}, [3] = {1, 2, 3, 8}
@@ -153,6 +157,7 @@ struct chip {
     uint8_t wired[TALKS][4]; /* what the runtime knows about the ports for messages, see talk.c */
     uint32_t reset_flags, reset_wanted;
     bool powered;          /* the core has started once since the supply came */
+    bool loaded;           /* a program for the RAM has been started since the supply came */
     bool held;             /* the chip is in reset */
     uint64_t clocked_with; /* what the core has been told: the period of HCLK and the wait states */
     uint32_t waits_with;
