@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Panasonic,,,,,1
+title,Detector Switches ESE16,,,,,1
+document,ANCTB47E,,,,,2
+revision,-,,,,,-
+date,2026.4,,,,,1
+address,https://industry.panasonic.com/ac/cdn/e/control/switch/detector/catalog/sw_de_eng_ese16.pdf,,,,,-
+sha256,0a6bb101bfc10efc1fadee4027b69b345c3f69886a30d3e55e3d6e3326f94e90,,,,,-
+pages,9,,,,,-
+number,ESE16J001,SMD-4_2.2x3.35,-40C..85C,reel 4000,-,3

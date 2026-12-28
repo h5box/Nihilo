@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Hongfa,,,,,-
+title,HF32FA Subminiature Intermediate Power Relay,,,,,-
+document,-,,,,,-
+revision,2.00,,,,,1
+date,2026,,,,,1
+address,https://www.hongfa.com/Product/PreviewPdfFile?file=%2Fmedia%2Fproducts%2F16%2Fpdf,,,,,-
+sha256,a2cd2acd8884d408c2912ab7ea21e08ac9ec2458171152f1f671aeaf4edb739b,,,,,-
+pages,4,,,,,-
+title_b,HF32FA-G Subminiature Intermediate Power Relay,,,,,-
+document_b,-,,,,,-
+revision_b,2.00,,,,,B1
+date_b,2026,,,,,B1
+address_b,https://www.hongfa.com/Product/PreviewPdfFile?file=%2Fmedia%2Fproducts%2F473%2Fpdf,,,,,-
+sha256_b,a54b7c2f598bdf488eec29e6d62ec5fb92e77dd39e908945066177bfae1662d1,,,,,-
+pages_b,3,,,,,-
+number,HF32FA/012-HSL1,HF32FA-1A-T1,-40C..85C,-,-,1
+number,HF32FA-G/012-HSL1,HF32FA-1A-T1,-40C..85C,-,switch_ac=10A coil_ohms=620ohm coil_power=230mW,B1

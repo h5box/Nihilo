@@ -1,0 +1,24 @@
+part,item,least,typical,most,unit,condition,page
+all,case_x,-,7.4,-,mm,-,2
+all,case_y,-,-3.8,-,mm,-,2
+all,contact_form,-,1a,-,-,-,1
+all,latching,-,no,-,-,-,-
+all,coil_voltage,-,12,-,V,-,1
+HF32FA/012-HSL1,coil_ohms,648,720,792,ohm,-; at 23C,1
+HF32FA-G/012-HSL1,coil_ohms,558,620,682,ohm,-; at 23C,B1
+HF32FA/012-HSL1,coil_power,-,200,-,mW,-,1
+HF32FA-G/012-HSL1,coil_power,-,230,-,mW,-,B1
+all,pull_in,-,-,9.00,V,-; at 23C,1
+all,drop_out,0.60,-,-,V,-; at 23C,1
+all,coil_most,-,-,-,V,-,-
+all,contact_ohms,-,-,70,mohm,-; initial at 1A 6VDC,1
+HF32FA/012-HSL1,switch_dc,-,5,-,A,v=30V; resistive,1
+HF32FA-G/012-HSL1,switch_dc,-,-,-,A,v=-,-
+HF32FA/012-HSL1,switch_ac,-,5,-,A,v=250V; resistive,1
+HF32FA-G/012-HSL1,switch_ac,-,10,-,A,v=250V; resistive,B1
+all,operate_time,-,-,8,ms,-; at rated volt.,1
+all,release_time,-,-,4,ms,-; at rated volt.,1
+all,load_least,-,100,-,mA,v=5V; no gold plated,1
+HF32FA/012-HSL1,cycles_loaded,-,100000,-,x,-; 5A 250VAC res room temp 1.5s/1.5s,1
+HF32FA-G/012-HSL1,cycles_loaded,-,15000,-,x,-; 10A 250VAC res 85C 1s/9s,B1
+all,cycles_free,-,1000000,-,x,-,1

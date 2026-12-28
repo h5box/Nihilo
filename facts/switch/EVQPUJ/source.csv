@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,"Panasonic Industry Co., Ltd.",,,,,1
+title,Tactile Switches Small-sized Side-operational SMD,,,,,1
+document,ANCTB23E,,,,,2
+revision,-,,,,,-
+date,2025.7,,,,,1
+address,https://industry.panasonic.com/ac/cdn/e/control/switch/light-touch/catalog/sw_lt_eng_smalls_side.pdf,,,,,-
+sha256,cbdebcddea0fc6c64a64e8e1a53f97acca292fd8e44af49af544f140fc67021a,,,,,-
+pages,11,,,,,-
+number,EVQPUL02K,EVQPU-SB,-20C..70C,reel 4000,-,3
+number,EVQPUC02K,EVQPU-SB,-20C..70C,reel 4000,force=2.2N,3

@@ -1,0 +1,8 @@
+- Orderable `EVQPUL02K` is straight-terminal with boss (`EVQPU-SB`, p3); `EVQPUC02K` shares this case (`force=2.2N`, `+0.8/-0.7N`). The other 6 EVQPU variants (`EVQPUJ/A`, `EVQPUK/B`, `EVQPUM/D`) use different cases (no boss and/or J-bent leads).
+- Internal shorts (p3 circuit diagram): `1-3` and `2-4` are joined horizontally (not `1-2`/`3-4`); pressing closes `1-2`.
+- `positions=2` represents off-(on) states of the SPST push-on switch; the datasheet states `Snap action/Push-on type SPST` (p2).
+- `EVQPUL02K` force is `1.6N +0.7/-0.4N` (`1.2-2.3N`, p2/p3); push plate black; push strength `30N` for 1 min; dielectric withstanding `250V AC` for 1 min (p2).
+- `body_along=3.5mm` excludes push plate; total depth with push plate is `4.5mm`, push plate width `2.6mm`, height `1.4±0.1mm` (p3). General drawing tolerance `±0.2mm` (un-toleranced dims stored as `typical`).
+- Bosses (p3): `Ø0.65 +0/-0.2mm` (tip `Ø0.2±0.1mm`), `0.5±0.1mm` protrusion (`0.2±0.1mm` straight shank), spaced `2.75±0.10mm`; PCB non-plated holes `Ø0.75 +0.1/-0mm` at `2.75±0.05mm` (`hole` in `lands.csv`).
+- Storage temp (p2): `-40°C..+85°C` (bulk), `-20°C..+60°C` (taping); carton 20000 pcs (4000 pcs/reel).
+- Recommended reflow (p4): peak `260°C` max, `230°C` for `40±10s`, preheat `150-180°C` for `90±30s`.

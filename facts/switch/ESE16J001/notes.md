@@ -1,0 +1,7 @@
+- `ESE16J001` is the only orderable number in `ANCTB47E` (PDF pages 1–3, 9 are `ANCTB47E 202604`; pages 4–8 are shared `ANCTB124E 202408` customer-request boilerplate).
+- Circuit diagram (p. 3) shows two options with `or`: dummy terminals 2 and 4 are either isolated or linked together; `joined` is `-` so neither assumption is forced. Note states contact/insulation specs do not apply between cover and dummy terminal.
+- PWB land pattern (p. 3, tolerance ±0.05 mm) prints outer 2.1 / inner 0.7 along x and outer 3 / inner 2 along y, giving 0.7 × 0.5 mm pads centered at (±0.7, ±1.25) mm from component side (lever on right, matching external dimensions and circuit diagram).
+- Characteristics table (p. 2) prints `Full Travel (Pushing distance): 1.5 mm (1.0 mm)`; drawing (p. 3) shows 1.5±0.1 mm is full-stroke position (body top), 2.2±0.2 mm is vertical ON-starting position, and 2.5 mm is unpressed tip height, so pushing distance `1.0 mm` is used for `travel`.
+- `height` is 2.5 mm (unpressed lever tip from board); body/mounting height is 1.5±0.1 mm (listed as `Height`/`Mounting Height` on p. 2). Actuator lever width is 0.45±0.1 mm; lead width/length are unprinted; general drawing tolerance is ±0.3 mm.
+- `load_least` is 50 µA at 3 V DC (resistive); dielectric withstanding voltage is 100 V AC (50/60 Hz) for 1 min; insulation resistance 100 MΩ min is at 100 V DC for 1 min; no bounce/chattering time is printed.
+- `positions` is 2 (OFF/ON) for this 1P1T normally open momentary detector switch; `kind` is `limit`.

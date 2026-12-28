@@ -1,0 +1,9 @@
+- Polarized coil (page 6, page 8 notice 1): pin 1 is +, pin 12 is -; reversed polarity prevents proper operation.
+- Single-side-stable coil table (page 2) labels drop-out as "Initial Reset Voltage VDC max." (0.5V / 1.2V / 2.4V), stored in `most` per printed header (means guaranteed release at/below that voltage).
+- `coil_most` (10V / 24V / 48V) carries note 5 (page 3): "maximum voltage which relay coil could endure in a short period of time", not continuous.
+- Coil resistance (page 2) is printed as `R x (1±10%)` at 23C; only nominal R is stored in `coil_ohms`.
+- Contact rating (page 1) also lists `3A 30VDC` (UL 85C, VDE 70C) and max switching current `4A`; `amps` and `switch_dc` use the first/85C rating `2A 30VDC`. Max switching AC voltage is `277VAC`.
+- High-temp `(888)` option supports `-40C..105C`; standard parts are `-40C..85C`. Packing is tube (624mm, qty not printed).
+- `HFD3/48` coil is 270mW (vs 140mW for 1.5V..24V). `-L1` 1-coil latching shares the 8-pin THT case; `-L2` (10-pin) and `-S`/`-S1` (SMT) are different cases and omitted.
+- `lands.csv` is mirrored vertically from the PCB layout bottom view (page 5) to top view so pad 1 is bottom-left (0,0), pads 1/3/4/5 along y=0, and pads 12/10/9/8 along y=5.08; body midpoint is (6.35, 2.54) from 15/2 - 1.15 and 5.08/2.
+- Outline height `9` mm is body height above `0.6` mm standoffs (`leads_down` = `3.3` mm from standoffs); remark 1 (page 6) sets unprinted tolerances (±0.2 for ≤1mm, ±0.3 for >1..5mm, ±0.4 for >5mm; PCB layout ±0.1mm).

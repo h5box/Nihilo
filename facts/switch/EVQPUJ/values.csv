@@ -1,0 +1,16 @@
+item,least,typical,most,unit,condition,page
+kind,-,button,-,-,-,2
+poles,-,1,-,x,-,2
+positions,-,2,-,x,-,2
+momentary,-,yes,-,-,-,2
+joined,-,1-3/2-4,-,-,-,3
+closes,-,1-2,-,-,-,3
+force,1.2,1.6,2.3,N,-,2
+travel,0.1,0.3,0.4,mm,-,2
+bounce,-,-,10,ms,-,2
+contact_ohms,-,-,500,mohm,-,2
+open_ohms,100,-,-,Mohm,-,2
+load_least,10,-,-,uA,v=2V,2
+cycles,100000,-,-,x,-,2
+pulses,-,-,-,-,-,-
+detents,-,-,-,-,-,-

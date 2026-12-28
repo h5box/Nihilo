@@ -1,0 +1,8 @@
+pad,name,kind
+1,1,passive
+2,2,passive
+3,3,passive
+M1,GND,ground
+M2,GND,ground
+M3,GND,ground
+M4,GND,ground

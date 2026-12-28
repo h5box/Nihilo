@@ -1,0 +1,9 @@
+- Official current series PDF (`tech.alpsalpine.com`, Update:2510, 4 pp., Drawing No. 7) omits List of Varieties; ambient (-40C..85C) and insulation resistance (100MΩ min. 100V DC) are taken from the Alps catalog extract hosted by LCSC (`document_b`, p. B4 = catalog p. 75), and confirmed on the Alps Alpine SSSS811101 product web page.
+- `SSSS811101` is the only part in Drawing No. 7 (1P2T, horizontal, 1.5 mm travel, with ground terminals); `SSSS810701` has the same 6.7×2.6×1.4 mm body without ground terminals (Drawing No. 5, 3 pads).
+- Pin 2 is marked `C` (common) above ② in the circuit diagram; the slider is drawn bridging `2-3` with the arrow pointing left toward `2-1`.
+- Ground terminals `M1`-`M4` are legs of the metal cover (0.4 mm wide, 0.5 mm overhang, 0.2 mm thick), omitted from the circuit diagram so `joined` is `-`.
+- Two non-plated locating bosses (`ø0.8 +0/-0.1`, pitch `3±0.05`, 0.5 mm down) mate with `2-ø0.9` holes at `(±1.5, 0)`.
+- Signal leads protrude `0.9` mm at `0.15` mm thick; horizontal actuator protrudes `1.5` mm (`1.3 +0.02/-0.07` wide, `1.1` mm high).
+- `lands.csv` is viewed from direction A (component side / top-down), origin midway between the two `ø0.9` holes; pads 1-3 span y = 1.0..2.5 mm (`x = -2.25, +0.75, +2.25`), ground pads span inner gaps 6.3 mm (x) and 1.4 mm (y).
+- Additional specs from B4/B5: voltage proof 100 V AC 1 min, terminal strength 3 N 1 min, actuator strength 10 N, life without load 10,000 cycles (100 mΩ max.), after load life 130 mΩ max., reflow peak 260 °C (3 s max.), hand solder 330±5 °C (3 s max.).
+- Changeover timing: "Not specified".
