@@ -1,0 +1,90 @@
+test 28e3da9a77b0e419d190c3e5df2ab21cb078434e -p nihilo --test dev --test live --test project --test brain --test firmware --test compare
+failed, code 101, 1652 s
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 301.50s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.87s
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 415.42s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 96.56s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.13s
+test a_machine_of_machines_is_checked_as_one ... FAILED
+test a_machine_is_played_as_a_whole ... ok
+test a_package_takes_a_promise ... ok
+test a_header_of_several_controllers_is_the_one_of_the_project ... ok
+test a_package_uses_the_files_of_another ... ok
+test a_draft_after_a_run_by_hand_knows_the_currents ... ok
+test a_program_for_each_controller ... ok
+test a_package_without_a_jig_says_so ... ok
+test a_program_that_goes_wrong_is_told_by_its_line ... ok
+test a_run_by_the_mean_of_pulses_says_so ... ok
+test a_run_that_breaks_down_hides_no_other ... ok
+test a_mistyped_word_leads_to_the_right_one has been running for over 60 seconds
+test add_reads_the_pins_of_a_part ... ok
+test add_selects_every_part_of_a_bus_once ... ok
+test add_takes_the_supply_that_fits_best ... ok
+test add_wires_by_type ... ok
+test add_writes_odd_names_of_pins ... ok
+test an_answer_that_gets_lost_is_a_failure ... ok
+test an_edge_is_drawn_as_one ... ok
+test currents_of_a_run_move_the_board_and_nothing_else ... ok
+test a_part_is_explained_by_its_name ... ok
+test each_scenario_is_told_when_it_is_over ... ok
+test a_word_that_moves_keeps_the_board ... ok
+test a_mistyped_word_leads_to_the_right_one ... ok
+test how_long_a_battery_lasts ... ok
+test loads_are_judged ... ok
+test metal_keeps_away_from_contacts ... ok
+test every_command_is_explained_by_its_help has been running for over 60 seconds
+test mistakes_have_codes ... ok
+test every_example_passes_its_check has been running for over 60 seconds
+test names_of_all_scripts ... ok
+test headers_are_explained_by_name has been running for over 60 seconds
+test names_without_room_are_told ... ok
+test no_package_with_an_empty_chip ... ok
+test only_files_of_the_project ... ok
+test own_packages_change_without_a_word ... ok
+test screws_that_go_nowhere ... ok
+test solids_are_put_together ... ok
+test solids_are_written ... ok
+test headers_are_explained_by_name ... ok
+test templates_keep_their_promises has been running for over 60 seconds
+test every_command_is_explained_by_its_help ... ok
+test the_first_steps_are_told_from_where_one_stands ... ok
+test the_lamp_of_the_guide_bears_a_spark ... ok
+test templates_start_clean has been running for over 60 seconds
+test the_sample_takes_another_name ... ok
+test the_size_has_what_stands_out_of_the_case ... ok
+test templates_keep_their_promises ... ok
+test templates_start_clean ... ok
+test the_size_is_that_of_the_whole ... ok
+test the_size_with_the_plug_in ... ok
+test two_adds_at_once_both_count ... ok
+test what_a_part_forgets_is_told ... ok
+test what_a_solid_holds ... ok
+test the_test_of_the_boards_can_wait has been running for over 60 seconds
+test the_weight_has_a_limit has been running for over 60 seconds
+test what_is_compiled_is_shared_and_no_result ... ok
+test the_test_of_the_boards_can_wait ... ok
+test what_is_printed_lies_on_its_best_side ... ok
+test what_stands_in_the_way_of_a_fixed_part_is_known_before_the_layout ... ok
+test what_stays_on_the_disk_is_told ... ok
+test what_the_source_makes_too_large_or_too_dear_is_said_first ... ok
+test what_updates_the_lock_file_says_so ... ok
+test who_takes_the_current ... ok
+test what_is_drawn_is_ordered ... ok
+test the_weight_has_a_limit ... ok
+test every_example_passes_its_check ... ok
+failures:
+---- a_machine_of_machines_is_checked_as_one stdout ----
+0.1 s: nihilo check
+0.1 s: nihilo check
+thread 'a_machine_of_machines_is_checked_as_one' (15185) panicked at crates/nihilo/tests/project.rs:2735:5:
+assertion `left == right` failed
+  left: (Bool(true), Array [Object {"code": String("E012"), "severity": String("note"), "message": String("row/module: package mcu/ch32v003 changed since the lock file was written"), "help": String("rerun check, sim and redteam before trusting earlier results")}, Object {"code": String("E012"), "severity": String("note"), "message": String("reader: package mcu/ch32v003 changed since the lock file was written"), "help": String("rerun check, sim and redteam before trusting earlier results")}], Array [])
+ right: (Bool(true), Array [], Array [])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+failures:
+    a_machine_of_machines_is_checked_as_one
+test result: FAILED. 84 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 641.34s
+error: test failed, to rerun pass `-p nihilo --test project`
+error: 1 target failed:
+    `-p nihilo --test project`
