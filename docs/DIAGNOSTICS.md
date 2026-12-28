@@ -1692,7 +1692,7 @@ through resistors and switches only and says nothing where a diode, a transistor
 
 ### S026 - The mean of a bridge and its pulses
 
-`fab`, `redteam` and `evolve` take the mean of a period where a converter or the bridge of a motor drives a coil: a second
+`fab`, `redteam`, `evolve` and `sim --fine` take the mean of a period where a converter or the bridge of a motor drives a coil: a second
 of a converter is half a million pulses, and to compute each would take a quarter of an hour. Whether the mean is good
 enough for this circuit is looked at in two short stretches of the scenario that takes most from the supply: the one in which the last supply
 comes up, and the one with the heaviest load. Both are computed from the same state once by the mean and once pulse by
