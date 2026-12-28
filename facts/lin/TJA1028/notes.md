@@ -1,0 +1,10 @@
+- `TJA1028T/5V0/20/1J` matches Table 2 `TJA1028T/5V0/20` (5 V, 20 kBd, SO8/SOT96-1); `/1J` packing code is not printed in this datasheet.
+- `TJA1028T/3V3/10`, `TJA1028T/3V3/20`, `TJA1028AT`, and `TJA1028BT` have a 3.3 V regulator vs 5 V; `TJA1028AT`–`DT` add ISO 17987-4:2016 compliance (not `lin` family `differs` items).
+- Table 3 (p.4) misprints `RSTN` Type as `I` ("reset output (active LOW)"). Figure 1 (p.3) and Table 6 (p.12) show an open-drain NMOS with internal pull-up `Rpu` (3–12 kΩ) to `VCC`, no `IOH`, so `RSTN` is marked `open-drain`.
+- `VBAT` operating range: §7.3.1 (p.7) says 4.5 V to 28 V, Table 6 header (p.11) says 5.5 V to 28 V (used here for 5 V variant), Table 7 header (p.14) says 5.5 V to 18 V. Only `Tvj` (-40 °C to +150 °C) is given, no `Tamb` range; `RSTN` rows in Table 6 specify `-40 °C < Tvj < 195 °C`.
+- Table 4 (p.10) transient pulses `Vtrt` (ISO 7637): pulse 1 -100 V min, 2a 75 V max, 3a -150 V min, 3b 100 V max. `esd-bus` is IEC 61000-4-2 (150 pF, 330 Ω) ±8 kV on `LIN` (and `VBAT`); `pin` left empty per `facts.py` `PIN_LIMITS`.
+- Table 5 (p.11) prints `Rth(j-a)` as 88 K/W (written 88 C/W) on JEDEC 2S2P; `Rth(j-c)` = 21 K/W is only given for HVSON8, not SO8. `Ψj-top` = 17 K/W for SO8 is not `theta_jb`.
+- `dominant` (`VO(dom)`, p.13) has two lines: max 1.4 V at `VBAT=7V` (taken, first line) and max 2.0 V at `VBAT=18V`. `threshold_dominant`/`threshold_recessive` are fractions of `VBAT`, not `VCC`.
+- `TXD` and `EN` `Vth(sw)` (p.12) are printed as single Min/Max rows (0.3–0.7 × VCC and 0.8–2 V), mapped to `input_low` (most = Min) and `input_high` (least = Max).
+- `data_rate` is 20 kBd from Table 2 (p.2); §7.4 (p.8) mentions 2.4 kBd up to 20 kBd.
+- Figure 10 (SOT96-1, p.18) excludes plastic/metal protrusions (`D`: 0.15 mm, `E`: 0.25 mm max/side); no land pattern is included in this datasheet.

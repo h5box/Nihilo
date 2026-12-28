@@ -1,0 +1,9 @@
+- Source is TI SBOS741D (April 2017, Revised March 2018; 45 pp) from LCSC mirror (newer Rev H exists on ti.com, not downloaded to avoid colliding with another helper).
+- `gain`, `bandwidth` (`CLOAD=10 pF`), and `input_ohms` (`RINT`, Table 1 p.23) differ across A2 (`50 V/V`, `210 kHz`, `10 kohm`), A1 (`20 V/V`, `350 kHz`, `25 kohm`), and A3 (`100 V/V`, `150 kHz`, `5 kohm`).
+- Abs max notes (p.6): differential `(VIN+)-(VIN-)` is `-26..26 V`, max `IOUT=8 mA`, `TA=-55..150 C`, `Tstg=-65..150 C`; input pin voltage may exceed rating if current is limited to `5 mA`; ESD `CDM ±1000 V`.
+- `offset` uses the first printed row (`VIN+=12 V`: typ `±100 uV`, max `±500 uV`); second row (`VIN+=0 V`) is typ `±25 uV`, max `±150 uV`. `bias_current` uses first row (`VIN+=0 V`, `VSENSE=0 mV`: `0.1 uA`); second row (`VIN+=12 V`) is `80 uA`.
+- `rejection` (PSRR) is printed in `uV/V` (`±8 uV/V` typ, `±40 uV/V` max at `VS=2.7..5.5 V`, `VSENSE=10 mV`, p.7), so left `-` per form rule. `input_offset_current` is `±0.05 uA` typ (`VSENSE=0 mV`, p.7); `nonlinearity_error` is `±0.01%` typ (p.7).
+- `supply_current` combines 25 C typ (`355 uA`) and `-40..125 C` max (`520 uA`); 25 C max is `500 uA`. Differential overload recovery is `~20 us` (p.19); powered-off impedance `>500 kohm` to OUT and GND (p.19).
+- Thermal table typo on p.6: lists INA180 DBV as `6 PINS` (actually 5) and INA4180 PW as `20 PINS` (actually 14); INA2180 DGK `8 PINS` is correct (`RthJC(top)=65.6`, `psiJT=10.5`, `psiJB=97.9 C/W`, `RthJC(bot)=N/A`).
+- Package drawings (pp.43-44): `DGK (S-PDSO-G8)` `4073329/E 05/06` and land pattern `4221236/A 11/13` (NSMD pad with `0.05 mm` solder mask expansion all around; stencil `8x 0.45 x 1.45 mm` at `0.127 mm` thickness).
+- Addendum (pp.32-33, dated `11-May-2018`): `INA2180A1IDGKR/T` marking `1CX6`, `A2` marking `1CZ6`, `A3` marking `1D16`, `A4` marking `1D26`; MSL `Level-2-260C-1 YEAR`.

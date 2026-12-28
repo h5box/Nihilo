@@ -1,0 +1,34 @@
+item,least,typical,most,unit,condition,page
+data_rate,-,20,-,kbit/s,-,2
+dominant,-,-,1.4,V,vbat=7V,13
+threshold_dominant,-,-,0.4,xVCC,-,13
+threshold_recessive,0.6,-,-,xVCC,-,13
+slave_ohms,20,30,60,kohm,-,13
+short_current,40,-,100,mA,-,12
+dominant_timeout,6,-,20,ms,-,15
+receiver_delay,-,-,6,us,-,15
+current_recessive,-,850,1800,uA,-,11
+current_dominant,-,2.0,4.5,mA,-,11
+current_standby,-,45,59,uA,-,11
+current_sleep,-,12,18,uA,-,11
+input_high,0.7,-,-,xVCC,pin=TXD vcc=2.97V..5.5V,12
+input_high,2,-,-,V,pin=EN vcc=-,12
+input_low,-,-,0.3,xVCC,pin=TXD vcc=2.97V..5.5V,12
+input_low,-,-,0.8,V,pin=EN vcc=-,12
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,5,12,25,kohm,pin=TXD,12
+input_ohms,50,130,400,kohm,pin=EN,12
+input_pull,-,up,-,-,pin=TXD,12
+input_pull,-,down,-,-,pin=EN,12
+input_current,-,-,-,-,pin=-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,10
+shutdown_temperature,165,180,195,C,-,13
+shutdown_release,126,138,150,C,-,13
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=EN,10
+counts_from,-,VCC,-,-,pin=TXD,10
+counts_from,-,VCC,-,-,pin=RXD,10
+counts_from,-,VCC,-,-,pin=RSTN,10

@@ -1,0 +1,8 @@
+- File has 19 pages (18-page ST DocID7454 Rev 12, dated January 2016 / 25-Jan-2016 in rev history, plus p.19 Mouser distributor cover sheet).
+- Typos/inconsistencies on p.1: title prints `400 kbs` (for kbps); description says `0.1 mF` (for `0.1 uF`) and `250 kbps` while Features and Table 8 (p.6) guarantee `300 kbps` min / `400 kbps` typ.
+- Table 3 (p.4) gives `V+` lower limit as `(VCC - 0.3)` (formula -> `-` in `limits.csv`, max `7V`) and `V+ + |V-| <= 13 V`; no ratings for `C1+`/`C1-`/`C2+`/`C2-`, no `watts`/`theta-ja`/`junction`/`esd-hbm`/`esd-bus`.
+- Table 4 (p.5) prints two `ISUPPLY` rows (first used): `0.3 typ / 1 max mA` at `VCC = 3 V ±10%`; second row is `1 typ / 2 max mA` at `VCC = 5 V ±10%`.
+- Table 7 (p.5) prints `receiver_rise`/`receiver_fall` for both `3.3 V` (first row used: `1.5/2.4 V`, `0.6/1.1 V`) and `5 V` (`1.8/2.4 V`, `0.8/1.5 V`); `R1OUT`/`R2OUT` `max` uses `VOL` test current `1.6 mA` (`VOH` test current is `1 mA`).
+- Table 9 (p.7) first row (`VCC = 3.0..3.6 V`) uses `0.1 uF` for `C1..C4`/`Cbypass`; second row (`4.5..5.5 V`) uses `C1 = 0.047 uF`, `C2..C4`/`Cbypass = 0.33 uF`.
+- Tables 4-8 header states `TA = -40 to 85 C`, while Table 1 (p.1) specifies `ST3232CDR` as `0 to 70 C` and `ST3232BDR` as `-40 to 85 C`.
+- No recommended land pattern is included in the datasheet (`land_*` left `-`).

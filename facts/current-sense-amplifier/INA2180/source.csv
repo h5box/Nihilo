@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"INAx180 Low- and High-Side Voltage Output, Current-Sense Amplifiers",,,,,1
+document,SBOS741,,,,,1
+revision,D,,,,,1
+date,APRIL 2017-REVISED MARCH 2018,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/677f1f8d058cefecb8bbd499517bf8e1.pdf?productCode=C192764,,,,,-
+sha256,c0bafee8d4b11bae3740b4563d127f6422522fdbd0c90733285d0f463faddea8,,,,,-
+pages,45,,,,,-
+number,INA2180A2IDGKR,VSSOP-8,-40C..125C,reel 2500,-,33
+number,INA2180A1IDGKR,VSSOP-8,-40C..125C,reel 2500,gain=20V/V,32
+number,INA2180A3IDGKR,VSSOP-8,-40C..125C,reel 2500,gain=100V/V,33
+number,INA2180A1IDGKT,VSSOP-8,-40C..125C,reel 250,gain=20V/V,33
+number,INA2180A2IDGKT,VSSOP-8,-40C..125C,reel 250,-,33
+number,INA2180A3IDGKT,VSSOP-8,-40C..125C,reel 250,gain=100V/V,33
+number,INA2180A4IDGKR,VSSOP-8,-40C..125C,reel 2500,gain=200V/V,33
+number,INA2180A4IDGKT,VSSOP-8,-40C..125C,reel 250,gain=200V/V,33

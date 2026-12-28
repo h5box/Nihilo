@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,NXP Semiconductors,,,,,1
+title,LIN transceiver with integrated voltage regulator,,,,,1
+document,TJA1028,,,,,25
+revision,5,,,,,1
+date,30 January 2023,,,,,1
+address,https://www.nxp.com/docs/en/data-sheet/TJA1028.pdf,,,,,-
+sha256,9a051660270817418b9c22d8bb028450b6b348f74f9ee3d57efb713a0923d62e,,,,,-
+pages,25,,,,,-
+number,TJA1028T/5V0/20/1J,SO8,-,-,-,2
+number,TJA1028T/3V3/10,SO8,-,-,data_rate=10.4kbit/s,2
+number,TJA1028T/3V3/20,SO8,-,-,-,2
+number,TJA1028T/5V0/10,SO8,-,-,data_rate=10.4kbit/s,2
+number,TJA1028AT,SO8,-,-,data_rate=10.4kbit/s,2
+number,TJA1028BT,SO8,-,-,-,2
+number,TJA1028CT,SO8,-,-,data_rate=10.4kbit/s,2
+number,TJA1028DT,SO8,-,-,-,2

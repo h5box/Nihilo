@@ -1,0 +1,10 @@
+- Source: official TI datasheet `SBOS470B` (Dec 2019, revised Aug 2022, 32 pages; package addendum dated 5-Mar-2026 / 10-Apr-2026; DBV0005A outline rev. K 08/2024).
+- **Pinout differs by variant** (p.3 Table 5-1): `INA293A1IDBVR` has `1=OUT, 2=GND, 3=IN+, 4=IN-, 5=Vs`; `INA293B2IDBVR` swaps pins 3/4/5 to `1=OUT, 2=GND, 3=Vs, 4=IN+, 5=IN-`.
+- `source.csv` lists the two targets first plus all 18 other full `DBV` orderables (`A1..A5`, `B1..B5` in `R`/`T`), skipping `.B` and `G4` suffixes. `A5T`, `B1T`, `B3T`, `B4T`, `B5T` are Obsolete (SPQ `-`).
+- Abs max differential `(VIN+) - (VIN-)` is `+/-12 V` for A1-A4/B1-B4 (`+/-6 V` for A5/B5); common-mode is `-20..120 V`; ESD CDM is `+/-1000 V` (HBM `+/-2000 V`, p.4).
+- Unidirectional only (p.15 §7.4.1); negative `VSENSE` causes overload needing recovery time (p.19 §8.2.2.1). Recommended `VSENSE` max is `VS / G` (p.5).
+- `input_ohms` uses p.14 Table 7-1 internal gain resistor `R1` (`25 kohm` for 20 V/V, `10 kohm` for 50 V/V; `RL = 500 kohm` for both). Internal bias resistor `RB = 6600 ohm +/-20%` (p.18).
+- `PSRR` is printed in `uV/V` rather than `dB` (`+/-1` typ, `+/-8` max for x1; `+/-0.3` typ, `+/-3` max for x2, p.5), noted behind `;` under `rejection`. AC CMRR is `85 dB` typ at 50 kHz (p.5).
+- `IQ` is `1.5 mA` typ / `2 mA` max at 25 C and `2.25 mA` max over `-40..125 C` (p.6). Settling time is `10 us` (0.5%), `5 us` (1%), `1 us` (5%) for a 4 V +/-0.1 V step (p.6).
+- `bias_when_off` and `startup_time` appear only as curves (p.9 Fig. 6-13/14, p.12 Fig. 6-33), so left `-`. Thermal: `RthJC(top)=105.6 C/W`, `PsiJT=21.5 C/W`, `PsiJB=46.9 C/W`, `RthJC(bot)=N/A` (p.5).
+- `DBV0005A` (p.29-30): overall height `0.90..1.45 mm` (`1.1` ref body thickness), land corner radius `(R0.05) TYP`, NSMD preferred.

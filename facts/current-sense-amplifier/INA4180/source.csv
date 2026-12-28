@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"INAx180 Low- and High-Side Voltage Output, Current-Sense Amplifiers",,,,,1
+document,SBOS741,,,,,1
+revision,G,,,,,1
+date,APRIL 2020,,,,,1
+address,https://static.chipdip.ru/lib/977/DOC031977726.pdf,,,,,-
+sha256,0c74ead5fbeef6e290e5cf0133b198ad5010743ce20089a16fc431d40fdbdc77,,,,,-
+pages,51,,,,,-
+number,INA4180A2IPWR,TSSOP-14,-40C..125C,reel 2000,-,34
+number,INA4180A1IPWR,TSSOP-14,-40C..125C,reel 2000,gain=20V/V,34
+number,INA4180A3IPWR,TSSOP-14,-40C..125C,reel 2000,gain=100V/V,34
+number,INA4180A4IPWR,TSSOP-14,-40C..125C,reel 2000,gain=200V/V,35
