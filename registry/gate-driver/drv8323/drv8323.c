@@ -105,7 +105,7 @@
 #define MEAN_PAUSE NH_MS /* after an end for that reason */
 #define SAME (2 * NH_NS)
 /* Estimates: before the middle of the low side the current has to get into an amplifier, and firmware reads it then. */
-#define BEFORE_LOW (3 * NH_US)
+#define BEFORE_LOW (2 * NH_US)
 #define AFTER_LOW NH_US
 #define LONGEST_PAUSE (50 * NH_MS)
 
@@ -1155,6 +1155,20 @@ static nh_time pulses_over(const driver *d, int k) {
     return (low_last ? u->low_fell : u->fell) + u->gap + SAME;
 }
 
+/* When it is plain without an edge that the mean gives something else than the pulse, or NH_NEVER: the high side has
+ * been on for so long behind the middle that the two halves are not alike, see follow(), or it is off for so long that
+ * even a pulse that began now would be less than what the mean has given since the middle of the low side. */
+static nh_time ends_by(const pulses *u) {
+    if (!u->mean || u->told)
+        return NH_NEVER;
+    if (u->high_on)
+        return u->middle > u->rose ? 2 * u->middle - u->rose + u->period / 16 : NH_NEVER;
+    nh_time next = u->middle + u->period; /* `middle` is that of the last pulse until this one begins */
+    if (u->risen || next <= u->began)
+        return NH_NEVER;
+    return u->began + 2 * u->period * (next - u->began) / (2 * u->period + u->shown) + SAME;
+}
+
 static nh_time run_gates(nh_part *p, driver *d) {
     nh_time now = nh_now(p), next = d->look_at;
     bool news = false;
@@ -1183,7 +1197,9 @@ static nh_time run_gates(nh_part *p, driver *d) {
         } else if (u->mean && now > u->middle + 2 * u->period) {
             u->told ? end_mean(p, d, k) : break_off(p, d, k); /* one side stays on */
         }
-        next = sooner(next, over);
+        if (now >= ends_by(u))
+            break_off(p, d, k);
+        next = sooner(next, sooner(over, ends_by(u)));
         if (u->next <= now) {
             u->next = u->told ? u->next + u->period : NH_NEVER;
             u->middle += u->told ? u->period : 0;

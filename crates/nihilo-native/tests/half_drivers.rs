@@ -167,11 +167,11 @@ fn a_width_that_jumps_loses_no_volts() {
     };
     let all: Vec<_> = (60..119).map(|n| (n, off(n, "stage.u.SOA"), off(n, "stage.u.SOB"))).collect();
     all.iter().for_each(|(n, a, b)| println!("{n}: {:.1} {:.1} mV", a * 1e3, b * 1e3));
-    // 0.1 V are an ampere. A jump is known at its edge, and firmware may read the current before it is made up for: so 0.6 A are missing at
+    // 0.1 V are an ampere. A jump is known at its edge, and firmware may read the current before it is made up for: so 0.4 A are missing at
     // the first reading behind some, and at 97 the low side is on for 2.5 us alone. From then on it is as with the pulses.
     let first = [71, 85, 97];
-    assert!(all.iter().all(|(n, a, b)| first.contains(n) || a.abs().max(b.abs()) < 0.015), "{all:?}");
-    assert!(all.iter().all(|(n, a, _)| *n != 71 || a.abs() < 0.07), "{all:?}");
+    assert!(all.iter().all(|(n, a, b)| first.contains(n) || a.abs().max(b.abs()) < 0.01), "{all:?}");
+    assert!(all.iter().all(|(n, a, b)| *n == 97 || a.abs().max(b.abs()) < 0.05), "{all:?}");
 }
 
 /// Whoever pulls ENABLE down to stop a motor may leave the pulses at the inputs as they are.
