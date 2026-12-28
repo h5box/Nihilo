@@ -58,6 +58,10 @@
 /* Time constants of the low-passes before peaks are taken, s. */
 #define LAG 1e-6
 #define SLOW_LAG 1e-3
+/* How many times that far a net goes at most. What seems to go further follows something that moves steadily. */
+#define FORESIGHT 10
+/* Nor was it on its way if what is changed at once makes it so many times as fast. */
+#define SPED_UP 10
 /* A cluster rests when it would move by less than NH_STILL within this time. */
 #define REST_SECONDS 1.0
 /* If not it is asked again after 1, 3, 7 and then every so many steps, or when the steps have
@@ -522,6 +526,7 @@ typedef struct net_state {
     double level;                               /* voltage at which it left the last level, NAN: it says nothing */
     int8_t way;                                 /* it falls, rises, or 0 */
     double turned, level_before, turned_before; /* V where it last turned; what held until then */
+    double ahead;                               /* V that it still had to go at the last point, as things were */
     int8_t swing;                 /* it goes up or down as a whole, whatever small steps it takes; 0 at first */
     double from, far;             /* V where that began, and how far it has come */
     double level_from, level_far; /* the same, NAN where it says nothing */
@@ -2599,10 +2604,10 @@ static void follow_swing(net_state *n, const watch_state *w, double v, double le
 
 /* The net starts to move. Remembers where, for the worst levels between edges. A level also
  * ends when something is changed at once and the net goes on the way it went, even if that
- * hardly shows at first. If nothing was changed and it turns back soon, as a gate does while
- * the drain moves, it never came to a new level. Neither did it if it turns or something is changed again among the
- * voltages that no input can tell apart: the light of a slot that passes moves a net in many small steps, and all of
- * them are one edge. */
+ * hardly shows at first, unless it was on its way: what switches beside an edge ends no level. If nothing was changed
+ * and it turns back soon, as a gate does while the drain moves, it never came to a new level. Neither did it if it
+ * turns or something is changed again among the voltages that no input can tell apart: the light of a slot that passes
+ * moves a net in many small steps, and all of them are one edge. */
 static void leave_level(nh_circuit *c, int p, double v, int way, bool jumped) {
     int net = nh_design.net_of[p], cell = net < 0 ? -1 : nh_design.net[net].cell;
     if (cell < 0)
@@ -2611,7 +2616,9 @@ static void leave_level(nh_circuit *c, int p, double v, int way, bool jumped) {
     const watch_state *w = &watch_of(c)[cell];
     double level = is_steady(c, cell) ? v : NAN;
     follow_swing(n, w, v, level);
-    if (jumped && (w->high ? v >= w->up : v <= w->down))
+    double ahead = n->way * n->ahead / (w->up - w->down);
+    bool going = ahead >= SMALL_SWING && ahead <= FORESIGHT;
+    if (jumped && !going && (w->high ? v >= w->up : v <= w->down))
         n->way = 0;
     bool turns = way != 0 && way != n->way;
     if ((jumped || turns) && v > w->down && v < w->up) {
@@ -2633,6 +2640,26 @@ static void leave_level(nh_circuit *c, int p, double v, int way, bool jumped) {
         n->turned = v;
     }
     n->way = (int8_t)way;
+}
+
+/* What the net at position p still has to go from the last point on, V. */
+static void set_ahead(nh_circuit *c, int p, double volts) {
+    int net = nh_design.net_of[p];
+    if (net >= 0)
+        net_of(c)[net].ahead = volts;
+}
+
+/* The same after a step of h seconds by `move`, from the one before it: a net that charges through a resistance gets
+ * slower and slower. One that does not may follow something else, so it counts as being where it belongs. */
+static double way_ahead(double move, double h, double before, double h_before) {
+    if (h <= 0 || h_before <= 0 || move * before <= 0)
+        return 0;
+    double slope = move / h;
+    double bend = (before / h_before - slope) / ((h + h_before) / 2);
+    if (bend * slope <= 0)
+        return 0;
+    double volts = (slope - bend * h / 2) * slope / bend;
+    return volts;
 }
 
 /* V by which v is beyond the level that this input would have to pass to switch, on the side where it is sure. */
@@ -4595,8 +4622,10 @@ static void bring_modes(nh_circuit *c, int k, nh_time t) {
             charge += pull_of(c)[NH_STATES * p + j] / m->rate[j] * (1 - share[j]);
         settle_rail(c, p, s->at, t, charge);
     }
-    for (int i = 0; t > s->at && i < d->nodes; i++)
+    for (int i = 0; t > s->at && i < d->nodes; i++) {
         x[d->at + i] = state_at(m, i, share);
+        set_ahead(c, d->at + i, m->goal[i] - x[d->at + i]);
+    }
     for (int i = d->stores; t > s->at && i < d->stores + d->store_count; i++) {
         const nh_element_def *e = &nh_design.element[nh_design.store[i]];
         inner[i] = x[e->at[0]] - x[e->at[1]];
@@ -5811,12 +5840,16 @@ static void accept(nh_circuit *c, int k) {
     keep_readings(c, k);
     watch_stacks(c, k, s->at, s->end);
     s->slip = 0;
-    const double *x = x_of(c), *y = y_of(c);
+    const double *x = x_of(c), *y = y_of(c), h = seconds(s->at, s->end);
     s->still = true;
     for (int p = d->at; p < d->at + d->nodes; p++) {
-        double move = y[p] - x[p];
+        double move = y[p] - x[p], before = x[p] - x1_of(c)[p];
         s->still &= fabs(move) < d->still;
+        if (s->jumped && fabs(move) * s->span1 > SPED_UP * fabs(before) * h)
+            set_ahead(c, p, 0);
         leave_level(c, p, x[p], move > NH_STILL ? 1 : move < -NH_STILL ? -1 : 0, s->jumped);
+        if (d->watch_count)
+            set_ahead(c, p, way_ahead(move, h, before, s->span1));
     }
     s->jumped = false;
     for (int p = d->at + d->nodes; p < d->at + unknown; p++)
@@ -6131,6 +6164,7 @@ static void bring(nh_circuit *c, int k, nh_time t) {
         look_back(c, gains_of(c, k, s->form), form_now(c, k)->gains);
         s->off *= s->left;
         x_of(c)[d->at] = s->goal + s->off;
+        set_ahead(c, d->at, -s->off);
         s->at = t;
         for (int p = first; p < first + d->rails; p++)
             settle_decline(c, p, from, t, piece_of(c)[p].swing * s->left);

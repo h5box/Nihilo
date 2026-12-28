@@ -322,6 +322,60 @@ fn a_slow_pass_has_no_levels_of_its_own() {
     }
 }
 
+/// A line with a resistor to its supply goes up from 10 mV, and on its way something else that hangs on it switches, which the line does not feel. The
+/// level that it left is the 10 mV, not where it was just then; likewise on its way down from 3.3 V. Where somebody holds it at 0.7 V, that is its level.
+#[test]
+fn what_switches_beside_an_edge_ends_no_level() {
+    for (way, kind) in WAYS {
+        let mut b = Bench::new();
+        b.supply("V3V3", 3.3);
+        b.source("host", "V3V3", 3.3, 0.01);
+        b.capacitor("bulk", "V3V3", "GND", 1e-6);
+        b.resistor("up", "V3V3", "IN", 10e3);
+        b.element("c", Capacitor, &["IN", "GND"], &[("farads", 1e-9), kind[0], kind[1]]);
+        b.resistor("hold", "IN", "HELD", 30.4);
+        b.element("sink", Switch, &["HELD", "GND"], &[("ron", 0.01), ("roff", 1e12), ("closed", 1.0)]);
+        b.resistor("half", "IN", "WEAK", 2692.0);
+        b.element("weak", Switch, &["WEAK", "GND"], &[("ron", 0.01), ("roff", 1e12), ("closed", 0.0)]);
+        b.resistor("slow", "IN", "SLOW", 1e3);
+        b.element("slowly", Switch, &["SLOW", "GND"], &[("ron", 0.01), ("roff", 1e12), ("closed", 0.0)]);
+        b.resistor("far", "IN", "BESIDE", 1e7);
+        b.element("beside", Switch, &["BESIDE", "GND"], &[("ron", 0.01), ("roff", 1e12), ("closed", 0.0)]);
+        let pins = [
+            (pin("VDD", PinKind::PowerIn), Some("V3V3")),
+            (pin("VSS", PinKind::Ground), Some("GND")),
+            (io("P", PinKind::Input), Some("IN")),
+        ];
+        b.chip("u", Some("VDD"), 2.3, 0.764, &pins);
+        let d = Device::of(&b);
+        let closed = |name: &str| d.param(&format!("{name}.e.closed"));
+        let (sink, weak, slowly, beside) = (closed("sink"), closed("weak"), closed("slowly"), closed("beside"));
+        let up = |volts: f64| -10e-6 * (1.0 - volts / 3.3f64).ln();
+        for fidelity in BOTH {
+            let level = |s: &Script| d.run(&measured(s, 3e-3), &[fidelity]).net(d.net("IN"));
+            for volts in [0.1, 0.3, 0.5, 0.7] {
+                let mut s = Script::default();
+                s.at(1e-3, at_once(sink, 0.0))
+                    .at(1e-3 + up(volts), at_once(beside, 1.0))
+                    .at(1e-3 + up(volts) + 0.1e-6, at_once(beside, 0.0));
+                let n = level(&s);
+                assert_eq!((n.rises, n.falls), (1.0, 0.0));
+                near(&format!("{way} {fidelity}, beside at {volts} V"), n.highest_low, 0.01, 1e-3);
+            }
+            // 1 kilohm takes it down from 3.3 V, and at 2.8 V something switches.
+            let mut s = Script::default();
+            let down = 1e-6 / 1.1 * (3.0f64 / 2.5).ln();
+            s.at(0.1e-3, at_once(sink, 0.0)).at(1e-3, at_once(slowly, 1.0)).at(1e-3 + down, at_once(beside, 1.0));
+            near(&format!("{way} {fidelity}, down"), level(&s).lowest_high, 3.3, 5e-3);
+            // Held at 0.7 V, whatever switches there, until it is let go.
+            let mut s = Script::default();
+            s.at(1e-3, at_once(weak, 1.0)).at(1e-3, at_once(sink, 0.0)).at(1.5e-3, at_once(beside, 1.0));
+            s.at(2e-3, at_once(weak, 0.0));
+            near(&format!("{way} {fidelity}, held"), level(&s).highest_low, 0.7, 2e-3);
+        }
+    }
+}
+
 /// A contact joins a charged wire with an input that lies at ground: that is high within a picosecond, and was low all the same.
 #[test]
 fn a_contact_that_closes_ends_the_level_before_it() {
