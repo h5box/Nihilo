@@ -1,0 +1,9 @@
+- PDF Cat. No. `K132-E1-10`, date code `1216(0307)(O)` (Dec 2016, 7 pp.); Ordering Information prints a space before coil voltage (`Example: G5RL-1A-LN DC5`), not a hyphen as in list name `G5RL-1A-E-HR-DC5`.
+- `G5RL-1A-E-HR` is offered with 5, 12, 24, 48 VDC coils via the key only (not printed in full), so only the two list numbers are in `source.csv`.
+- Coil polarity: none (`No coil polarity`); rated current 33.3 mA (12 VDC) / 80 mA (5 VDC), resistance tolerance ±10% at 23 °C.
+- High-capacity (`-E`) has two internal pins per contact side (`3-6` COM, `4-5` NO); p. 7 Precautions require wiring BOTH terminals of each contact on the PCB.
+- `lands.csv` is mirrored horizontally from p. 5 `(BOTTOM VIEW)` to component side (top view), origin at pad 1 `(0, 0)`: `case_x = -12.1` mm (`+2.3 - 28.8/2`), `case_y = -3.75` mm (`-7.5/2`), using average body `(28.8)* × (12.5)*` mm; holes are `1.3±0.1` dia. (no copper land size printed).
+- Mixed lead cross-sections (so `lead_width = -`): coil pins 1/8 are `□0.5` mm, COM pins 3/6 are `1 × 0.33` mm, NO pins 4/5 are `1 × 0.43` mm.
+- `load_least` (100 mA at 5 VDC) is printed as `Failure rate (P level) (reference)`.
+- `cycles_loaded` is `50,000` min. for the High-capacity (`-E`) column (vs `100,000` for Standard).
+- Other specs: 250 VAC max. switching voltage, 6,000 VAC dielectric strength / 10 kV impulse (coil-to-contact), 8 mm clearance/creepage, weight approx. 10 g, flux protection (RT II).

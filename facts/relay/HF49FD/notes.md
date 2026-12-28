@@ -1,0 +1,8 @@
+- Decoded `HF49FD/005-1H11` from p2 key: `5VDC` coil (`~120mW`), `1 Form A` (`1H`), single contact (`1`), `5.08mm` spacing (`1`), no gold plating (`AgNi`), Class A insulation. `1H□2` (`7.62mm` spacing) is a different case.
+- No pin numbers are printed on p2 drawings; numbered from top-left notch / `COM` pin in component-side view: `1=COM`, `2=NO`, `3=COIL1`, `4=COIL2`.
+- `PCB Layout` and `Wiring Diagram` (p2) are bottom view; mirrored across horizontal axis to component side (`y` flipped, `x` unchanged). Pins sit `0.9±0.2mm` from bottom (`-y`) edge and `1.25±0.2mm` from left (`-x`) edge of the `20×5mm` body (`case_x=8.75`, `case_y=1.6`).
+- Recommended PCB holes (p2, `±0.1mm` general tolerance): `Ø1.2mm` for contacts (`1, 2`), `Ø1mm` for coil (`3, 4`). Contact pins are `0.7±0.2 × 0.3±0.2mm`; coil pins are `0.5±0.2 × 0.3±0.2mm`.
+- `volts=125V` is `Max. switching voltage: 250VAC / 125VDC (at 0.3A)` (p1); rated DC load at `5A` is `30VDC` (`1250VA/150W` max power). UL/CUL derates `1H1` `AgNi` to `3A` at `85°C` (`5A` room temp); VDE `5A` at `85°C`; TÜV `5A` at `70°C`.
+- Electrical endurance (p1): `5×10^4` ops at `5A 250VAC/30VDC` (room temp, `1s on 9s off`); `1×10^5` ops at `3A 250VAC/30VDC` (`85°C`). Contact resistance measured at `1A 6VDC`.
+- `coil_most=6.0V` is short-period max voltage (p1 note 3). Coil specs tested terminals-down; other orientations add `±5%` pick-up/drop-out tolerance (p1 note 1).
+- Dielectric: `3000VAC 1min` coil-to-contact (`6kV 1.2/50µs` surge), `1000VAC 1min` open contacts; insulation `1000MΩ` at `500VDC`; plastic sealed; ~`3g`; standard tube `546mm` (qty unprinted, p2).

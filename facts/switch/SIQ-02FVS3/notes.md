@@ -1,0 +1,8 @@
+- Composite rotary encoder (`A`, `B`) plus slide switch (`S`) sharing common `C`; `SIQ-02FVS1` (THT/push) and `SIQ-02FVD1` (no knob) are different cases and omitted from `source.csv`.
+- No document number, revision, printed date, or operating temperature is given (PDF metadata CreationDate: 2007-06-19); Mitsumi order number is `R66 6557` (p2).
+- Packing contradiction: p2 `TYPE` table lists `Pcs: 500`, whereas p4 taping spec states `One reel accommodates 1000 piesces (ø380)` and applies to `SIQ-02FVS3`; used `reel 1000`.
+- `pulses` is `-` because the output waveform (`24° ±3°`, 1 pulse/detent) is drawn only in the `SIQ-02FVS1` block (p3); `SIQ-02FVS3` specifies 15 detents (p2).
+- `force` 3–6 N is for the slide switch; rotary torque is `5 mN·m (49 gf·cm) or less` (p2). Withstand voltage is `50 V AC` for 1 min (p2). Life is `50,000 cycles` for both slide and encoder.
+- `pitch` is printed as `2.95 mm` (`S–C`) with `8 mm` outer span (`A–B`), implying `2.525 mm` for `A–S` and `C–B`. Dial knob is `ø14.5 ± 0.1 mm` (black), body span is `3.85 + 7.25 = 11.1 mm`.
+- `lands.csv` origin `(0, 0)` is the dial knob axis (component side, third-angle projection: `A`, `S`, `C`, `B` left-to-right). `M5`/`M6` are `0.85 × 1.2 mm` pads rotated ±45° at radius `4.6 mm` (inner edge `4 mm`).
+- Two non-plated locating holes `2-ø1.6 +0.05/0` at `(±3, -4.5)` mate with `2-ø1.55 +0/-0.05` bosses; stencil `t = 150 µm`, aperture 100% (p3).

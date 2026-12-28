@@ -1,0 +1,21 @@
+part,item,least,typical,most,unit,condition,page
+all,case_x,-,-12.1,-,mm,-,5
+all,case_y,-,-3.75,-,mm,-,5
+all,contact_form,-,1a,-,-,-,1
+all,latching,-,no,-,-,-,1
+G5RL-1A-E-HR_DC12,coil_voltage,-,12,-,V,-,2
+G5RL-1A-E-HR-DC5,coil_voltage,-,5,-,V,-,2
+G5RL-1A-E-HR_DC12,coil_ohms,-,360,-,ohm,-; ±10% at 23C,2
+G5RL-1A-E-HR-DC5,coil_ohms,-,62.5,-,ohm,-; ±10% at 23C,2
+all,coil_power,-,400,-,mW,-,2
+all,pull_in,-,-,70,%,-,2
+all,drop_out,10,-,-,%,-,2
+all,coil_most,-,-,130,%,-,2
+all,contact_ohms,-,-,100,mohm,-; 1A 5VDC,3
+all,switch_dc,-,16,-,A,v=24V,2
+all,switch_ac,-,16,-,A,v=250V,2
+all,operate_time,-,-,15,ms,-,3
+all,release_time,-,-,5,ms,-,3
+all,load_least,100,-,-,mA,v=5V,3
+all,cycles_loaded,50000,-,-,x,-; High-capacity resistive 1800 ops/hr,3
+all,cycles_free,10000000,-,-,x,-; 18000 ops/hr,3

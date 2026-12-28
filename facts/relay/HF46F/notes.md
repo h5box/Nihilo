@@ -1,0 +1,7 @@
+- Both order numbers use the `HF46F-G` (10A) datasheet (`2026 Rev. 1.00`), NOT plain `HF46F` (5A). Ordering key (p. 2): `H`=1 Form A, `S`=plastic sealed, `1`=type 1 termination, `T`=AgSnO2 contacts, no `G`=no gold plating, Class F insulation.
+- PCB Layout and Wiring Diagram (p. 2) are **bottom view**; `lands.csv` is mirrored vertically (top↔bottom) to **component side** with pad 1 (`COIL1`) at (0,0), `COM`=2 at (11.5,0), `NO`=3 at (18.5,0), `COIL2`=4 at (0,4.7). No pin numbers are printed on the drawing (numbered CCW from COIL1).
+- `case_x=9.2` mm (`20.5/2 - 1.05`) and `case_y=2.35` mm (`4.7/2`, centered in 7.0 mm width per end view and dashed box) locate body center from pad 1. Holes are 4-Ø1.1 mm (PCB tol ±0.1 mm).
+- Pin dimensions before tinning (p. 2): coil pins Ø0.4+0.2/-0.05 mm; contact pins 0.3+0.15/-0.1 × 0.8 mm; body standoffs are 0.3 mm (included in 15.3±0.3 mm height).
+- `coil_ohms` printed as `720×(1±10%)` Ω (12V) and `2880×(1±10%)` Ω (24V) at 23 °C. Footnote 2 says `coil_most` (15.6V/31.2V) is short-term endurance, not continuous rating.
+- `AgSnO2` electrical endurance (p. 1) is 1×10⁴ ops at 10A 250VAC (85°C, 1s on/9s off) and 6×10⁴ ops at 7A 250VAC (85°C, 3s on/3s off). UL/CUL also rates 10A 277VAC/30VDC at 85°C; 105°C ratings apply only to `AgNi`, not `T` (`AgSnO2`).
+- Max switching power: 2770VA/300W; dielectric strength: 4000VAC 1min coil-contact, 1000VAC 1min open contacts; insulation resistance: 1000MΩ at 500VDC. Min load 100mA 5VDC is reference (non-gold plated; avoid below 0°C).

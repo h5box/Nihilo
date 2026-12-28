@@ -1,0 +1,8 @@
+- Only `G2RL-1-E_DC5` is in `source.csv`: p2 ordering table splits base model and coil voltage (`5, 12, 24, 48 VDC`) rather than printing full orderable codes.
+- `lands.csv` is mirrored horizontally (`x -> -x`) from p6 `(Bottom View)` to top/component side with pad `1` at `(0, 0)` (no coil polarity); contact pairs `2-7` (NC), `3-6` (COM), `4-5` (NO) are tied internally.
+- `case_x = -12.1` and `case_y = -3.75` use average body dims `(28.8)* × (12.5)*` and reference offsets `(2.3)` and `(2.5)` from p6 (`12.7 max. × 29 max. × 15.7 max.`).
+- Rectangular pins measure `0.5 × 0.8 mm` (p6); `lead_width` records `0.8 mm`, drill is `1.3 mm` (`Eight, 1.3-dia. holes`), copper pad size is not printed.
+- `coil_ohms` `62.5 Ω` (±10% at 23 °C), rated current `80.0 mA`, and `pull_in`/`drop_out` are at 23 °C; `coil_most` `130%` is at 85 °C and is NOT a continuous voltage (varying-range max per p4).
+- `max. switching voltage` is `440 VAC, 300 VDC` (p2); `volts` records the DC rating (`300V`). `cycles_loaded` is 30,000 for both 250 VAC 16 A and 24 VDC 16 A (p3, no `min.` printed; 1,800 ops/hr).
+- `load_least` is the reference P-level failure rate `40 mA at 24 VDC` (120 ops/min, p2). Insulation: 5,000 VAC coil-contact, 1,000 VAC open contacts, 8 mm creepage/clearance, flux-protected (RT II).
+- Other info: `date` prints `0621(0207)` on p8 (June 2021, orig. Feb 2007); weight approx. 12 g; sealing holes mean do not boil/soak wash (p8).

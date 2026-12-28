@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Omron,,,,,-
+title,G5RL PCB Power Relay Low-profile Relay with Various Models,,,,,-
+document,K132-E1-10,,,,,-
+revision,10,,,,,-
+date,1216,,,,,-
+address,https://omronfs.omron.com/en_US/ecb/products/pdf/en-g5rl.pdf,,,,,-
+sha256,27f89100ce31179247bfdf60fba4d9023c4801e76c6a711461b91cce88293ac5,,,,,-
+pages,7,,,,,-
+number,G5RL-1A-E-HR_DC12,G5RL-1A-E-6PIN,-40C..85C,tray 100,-,1
+number,G5RL-1A-E-HR-DC5,G5RL-1A-E-6PIN,-40C..85C,tray 100,coil_voltage=5V,1

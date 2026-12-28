@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Hongfa,,,,,1
+title,HF46F-G SUBMINIATURE INTERMEDIATE POWER RELAY,,,,,1
+document,-,,,,,-
+revision,1.00,,,,,1
+date,2026,,,,,1
+address,https://source.hongfa.com/media/products/434/pdf?download=true,,,,,-
+sha256,937683e3f4acf3bacd810903f8974bf045e5919c0797b544a63204e5ef343341,,,,,-
+pages,3,,,,,-
+number,HF46F-G/12-HS1T,HF46F-G,-40C..85C,-,-,2
+number,HF46F-G/24-HS1T,HF46F-G,-40C..85C,-,coil_voltage=24V,2
