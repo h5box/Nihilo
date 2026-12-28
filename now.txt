@@ -1,6 +1,6 @@
-one-program1: part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 1
-test templates_start_clean ... ok
-test templates_keep_their_promises ... ok
-test the_size_with_the_plug_in ... ok
-test two_adds_at_once_both_count ... ok
-test what_a_part_forgets_is_told ... ok
+one-program2: part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 2
+test what_cameras_see_by_the_clock ... ok
+test what_is_saved_is_there ... ok
+test what_is_saved_is_there_by_the_clock_and_on_the_page has been running for over 60 seconds
+test what_it_shows_is_on_the_page has been running for over 60 seconds
+test what_is_saved_is_there_by_the_clock_and_on_the_page ... ok
