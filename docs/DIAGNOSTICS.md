@@ -1950,6 +1950,12 @@ The machine was moved with joints of a few numbers each, and this is what such a
 a joint that nobody can play alone, a cable that is cut, or an expectation that holds by less than those numbers may be off, 10 mm and 2 degrees for how a machine stands and for a joint what its numbers were
 measured to be off. The scenario has not failed, and nobody says that it passes. `--whole` plays all boards in full.
 
+### S050 - A page was made without its long scenarios
+
+`view` without a package and `view --page` play the scenarios of up to 60 s before they write the page. A longer one is not played for it: the page has no record of it, lists it under
+"Not run", and on the page of `view --page` plays it live when it is chosen, with the simplified circuit, and says that nobody has compared this with the full one in that
+scenario. `nihilo sim` and `nihilo fab` play it to its end and judge it; `nihilo small` compares the two forms in all scenarios, and the page knows of that afterwards.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board
