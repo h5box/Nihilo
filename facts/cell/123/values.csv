@@ -1,0 +1,20 @@
+item,least,typical,most,unit,condition,page
+chemistry,-,lithium-primary,-,-,-,1
+nominal_voltage,-,3.0,-,V,-,1
+capacity,-,1500,-,mAh,rate=100ohm; 21C to 2.0V,1
+charge_voltage,-,-,-,-,-,-
+charge_current,-,-,-,-,-,-
+cutoff_voltage,-,2.0,-,V,-,1
+ac_ohms,-,-,-,-,-,-
+dc_ohms,-,-,-,-,-,-
+discharge_curve,-,3.0,-,V,used=0% rate=100ohm; 21C,1
+discharge_curve,-,2.83,-,V,used=20% rate=100ohm; 21C,1
+discharge_curve,-,2.82,-,V,used=40% rate=100ohm; 21C,1
+discharge_curve,-,2.77,-,V,used=60% rate=100ohm; 21C,1
+discharge_curve,-,2.63,-,V,used=80% rate=100ohm; 21C,1
+discharge_curve,-,2.00,-,V,used=100% rate=100ohm; 21C,1
+charge_ambient,-,-,-,-,-,-
+cycles,-,-,-,-,-,-
+mass,-,16.5,-,g,-,1
+protection,-,yes,-,-,-,1
+plug,-,-,-,-,-,-

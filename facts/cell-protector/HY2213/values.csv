@@ -1,0 +1,28 @@
+item,least,typical,most,unit,condition,page
+cells,-,1,-,x,-,1
+switch,-,outside,-,-,-,6
+full,4.165,4.200,4.235,V,-;Ta=-5C..55C design-guaranteed min/max and 25C typ (25C line is 4.175/4.200/4.225V),7
+full_release,4.155,4.190,4.225,V,-;HY2213-BB3A V_CR!=V_CU line,7
+full_delay,200,250,300,ms,-;VDD=3.9V->4.5V,7
+empty,-,-,-,-,-,-
+empty_release,-,-,-,-,-,-
+empty_delay,-,-,-,-,-,-
+discharge_trip,-,-,-,-,-,-
+discharge_delay,-,-,-,-,-,-
+short_trip,-,-,-,-,-,-
+short_delay,-,-,-,-,-,-
+charge_trip,-,-,-,-,-,-
+charge_delay,-,-,-,-,-,-
+on_ohms,-,-,-,-,-,-
+supply_current,-,2.0,3.5,uA,-;VDD=3.9V (Table 5),7
+empty_current,-,-,-,-,-,-
+flat_charging,-,no,-,-,-,-
+output_high_ohms,-,-,-,-,-,-
+output_low_ohms,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=OUT,7

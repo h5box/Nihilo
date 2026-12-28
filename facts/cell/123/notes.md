@@ -1,0 +1,8 @@
+- Document `Form No. 123GL1018` prints no explicit revision or publication date (`revision` and `date` set to `-`). Both `123` and `EL123AP` appear on p1.
+- Designation: ANSI-5018LC, IEC-CR17345; primary Lithium / Manganese Dioxide (Li/MnO2) cell; UL Component Recognition `MH29980`; typical Li content 0.55 g; typical volume 7.0 cm3.
+- Storage temperature is -40 C to 60 C (same as operating temperature). Primary cell, so charge parameters and cycles are `-`; datasheet lists `Max Rev Current: 2 uA`.
+- `protection` is `yes`: p1 states the battery contains an internal Positive Temperature Coefficient (PTC) safety device to limit current during short-circuit conditions.
+- `discharge_curve` is read from the Rated Capacity plot (100 ohms continuous at 21 C — no 25 C curve is printed), normalized to the 2.0 V cutoff crossing at 58.0 h (curve continues down to ~1.6 V near 60 h).
+- At `used=0%`, the curve starts near 3.0 V and immediately drops under load onto a ~2.85 V plateau (0.5 h).
+- Additional cell dimensions (p1, mm): positive button diameter 9.60 max, height 1.00 min; negative flat diameter 11.00 min, negative terminal recess 0.50–0.90.
+- Also plots Photoflash discharge curves at 21 C: 1800 mA (3 s on / 7 s off) and 1200 mA (3 s on / 7 s off); neither internal AC nor DC resistance is given.

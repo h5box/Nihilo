@@ -1,0 +1,9 @@
+- Source: TI SBVS160C (revised January 2023); addendum (p18, 14-Jun-2026) and DCY0004A drawing (p22-23, 05/2026). `.A` and `.B` lead-finish duplicate rows omitted from `source.csv`.
+- Cooling tab is labeled `Tab` in Table 5-1 (p3) and numbered `4` in the DCY0004A package and land pattern drawings (p22-23); entered as pad `4` (`OUT`, `power-out`) in `pins.csv`.
+- Misprint on p4 §6.4 Thermal Information: `Junction-to-board thermal resistance` (`12 C/W`) carries symbol `RθJC(top)` (clearly meant to be `RθJB`); entered in `theta_jb`. Top case thermal resistance is printed as `θJCtop = 47.2 C/W`.
+- `TLV1117LV12DCYR` is NRND; `TLV1117LV15DCYT`, `TLV1117LV28DCYT`, and `TLV1117LV30DCYT` are Obsolete (no packing quantity printed).
+- `dropout` footnote (1) on p5 notes `VDO` is measured for devices with `VOUT(nom) = 2.5 V` (`VIN = 2.45 V`), while the table splits rows into `VOUT < 3.3 V` and `VOUT >= 3.3 V`.
+- `input_capacitor`: p13 §8.2.2.1 says an input capacitor is not required for stability, recommending 0.1-1.0 uF (0.1 uF if source impedance > 2 ohm); p1/p13 typical circuit shows `1 uF`.
+- `output_capacitor`: p13 §8.2.2.1 requires a `1.0 uF` ceramic capacitor and states effective capacitance (after bias/temp/aging) must be greater than `0.5 uF`.
+- Reverse current (p11 §7.3.1): built-in PMOS body diode conducts when `VOUT > VIN` (not current-limited; external limiting to 5% of rated output recommended for extended reverse operation).
+- p15 thermal shutdown notes cycling behavior; p5 gives `165 C` shutdown / `145 C` reset (typ). `startup_time` (`100 us`) is at `COUT = 1.0 uF, IOUT = 1 A`.

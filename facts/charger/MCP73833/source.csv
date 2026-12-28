@@ -1,0 +1,26 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip Technology,,,,,-
+title,MCP73833/4 Stand-Alone Linear Li-Ion / Li-Polymer Charge Management Controller,,,,,1
+document,DS22005B,,,,,1
+revision,B,,,,,27
+date,May 2009,,,,,27
+address,https://static.chipdip.ru/lib/301/DOC013301919.pdf,,,,,-
+sha256,b894df477ec9b6ecced8adad1d93a6c1db5d916389c5783d3f1b6796e3ae1b80,,,,,-
+pages,33,,,,,-
+number,MCP73833T-AMI/MF,DFN-10,-40C..85C,-,-,29
+number,MCP73833T-AMI/UN,MSOP-10,-40C..85C,-,-,29
+number,MCP73833-AMI/MF,DFN-10,-40C..85C,-,-,29
+number,MCP73833-BZI/MF,DFN-10,-40C..85C,-,slow_current=100%,29
+number,MCP73833-CNI/MF,DFN-10,-40C..85C,-,end_current=20% again_threshold=94% timer=4h,29
+number,MCP73833-FCI/MF,DFN-10,-40C..85C,-,timer=6h,29
+number,MCP73833-GPI/MF,DFN-10,-40C..85C,-,slow_current=100% timer=6h,29
+number,MCP73833-NVI/MF,DFN-10,-40C..85C,-,charge_voltage=4.35V timer=6h,29
+number,MCP73833-6SI/MF,DFN-10,-40C..85C,-,charge_voltage=4.50V timer=6h,29
+number,MCP73833-AMI/UN,MSOP-10,-40C..85C,-,-,29
+number,MCP73833-FCI/UN,MSOP-10,-40C..85C,-,timer=6h,29
+number,MCP73834-BZI/MF,DFN-10,-40C..85C,-,slow_current=100%; MCP73834 nTE on pin 7,29
+number,MCP73834-CNI/MF,DFN-10,-40C..85C,-,end_current=20% again_threshold=94% timer=4h; MCP73834 nTE on pin 7,29
+number,MCP73834-FCI/MF,DFN-10,-40C..85C,-,timer=6h; MCP73834 nTE on pin 7,29
+number,MCP73834-NVI/MF,DFN-10,-40C..85C,-,charge_voltage=4.35V timer=6h; MCP73834 nTE on pin 7,29
+number,MCP73834-6SI/MF,DFN-10,-40C..85C,-,charge_voltage=4.50V timer=6h; MCP73834 nTE on pin 7,29
+number,MCP73834-FCI/UN,MSOP-10,-40C..85C,-,timer=6h; MCP73834 nTE on pin 7,29
