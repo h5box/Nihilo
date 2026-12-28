@@ -1,0 +1,151 @@
+part 4213f9b0e48f2b884bfff9a01b661841525e4059 attacks and production test
+failed, code 101, 1383 s
+
+test result: ok. 170 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.97s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s
+test result: ok. 16 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 33.15s
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 424.80s
+test a_lamp_on_a_pin_that_is_no_output ... FAILED
+successes:
+successes:
+    a_lamp_on_the_pin_of_the_debugger
+    an_eeprom_that_is_written_again_and_again
+    levels_of_a_whole_port
+    settings_that_are_kept_all_the_time
+failures:
+---- a_lamp_on_a_pin_that_is_no_output stdout ----
+thread '<unnamed>' (22954) panicked at crates/nihilo-lab/tests/habits.rs:57:5:
+stm32f103-dark: [LogLine { at: 0.006687845287, part: "mcu", text: "RCC_CFGR takes another source or factor of the PLL only while the PLL is off (RM 6.3.2)", fault: true }, LogLine { at: 0.006687845287, part: "mcu", text: "PCLK1 is 64 MHz, but 36 MHz are the limit (DS table 9)", fault: true }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+thread 'a_lamp_on_a_pin_that_is_no_output' (22947) panicked at crates/nihilo-lab/tests/habits.rs:181:5:
+a scoped thread panicked
+failures:
+    a_lamp_on_a_pin_that_is_no_output
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.05s
+error: test failed, to rerun pass `-p nihilo-lab --test habits`
+     Running tests/mad.rs (/opt/nihilo-worker/target/debug/build/nihilo-lab/680a2ebb7f9d272e/out/mad-680a2ebb7f9d272e)
+running 13 tests
+test a_gate_in_the_air ... ok
+test a_gate_that_follows_slowly ... ok
+test a_button_that_is_let_go_of ... ok
+test a_line_that_the_button_opens ... ok
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 314.71s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.24s
+test all_tolerances_to_one_side ... FAILED
+test a_chip_that_says_nothing ... ok
+test electric::a_charger_starts_with_any_cell ... ok
+test electric::a_node_of_a_bus_is_asked ... ok
+test electric::a_part_that_complains_on_good_boards_is_heard ... ok
+test a_store_that_fills_at_once ... ok
+test a_port_that_does_not_appear has been running for over 60 seconds
+test electric::a_pull_up_ends_at_the_adapter ... ok
+test electric::a_problem_at_the_end_of_the_line ... ok
+test electric::a_reading_that_stands_still_has_ended ... ok
+test electric::a_short_behind_the_button_is_an_overload ... ok
+test electric::an_adapter_ends_the_bus ... ok
+test parts_on_both_sides ... FAILED
+test electric::a_node_of_a_can_bus_is_commanded ... ok
+test robust::a_button_that_is_pressed_twice ... ok
+test robust::a_supply_behind_a_fuse ... ok
+test robust::a_step_that_a_good_board_fails_in_the_finished_plan ... ok
+test robust::a_chip_that_cannot_be_written ... ok
+test robust::a_supply_behind_a_switch ... ok
+test robust::a_text_of_several_lines ... ok
+test robust::a_supply_without_a_contact ... ok
+test robust::a_voltage_that_may_be_anything ... ok
+test robust::nothing_reaches_ground ... ok
+test robust::every_button_gets_a_finger ... ok
+thread 'all_tolerances_to_one_side' (31277) panicked at crates/nihilo-lab/tests/plan.rs:545:9:
+`says `half {}``: only `too much` in 500ms
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+---- parts_on_both_sides stdout ----
+node: plan 25.7 s, processor time 103.9 s
+    V3V3 on: 0 ms at 0.05 A, a bad board gets 0.17 W at most
+    a good board takes 3.7 mA at most, averaged over half a second
+    coverage 2.7 s, processor time 9.8 s, 29.4 faults per second
+47 s for the operator, 75.0 % of 80 faults
+  0 finds   1  plug into J1 : {"do":"operator","prompt":"Put the plug of the jig into connector J1: does it go in?","prompt_zh":"把治具的插头插入插座 J1：插得进去吗？","acts":[],"sees":[],"fitted":[9],"seconds":3.0}
+  1 finds  17  V3V3 to GND : {"do":"measure_ohms","from":0,"to":1,"min":1480.0,"max":817000.0}
+  2 finds   2  mcu.PD1 to GND : {"do":"measure_ohms","from":8,"to":1,"min":2060000.0,"max":1000000000.0}
+thread 'parts_on_both_sides' (9021) panicked at crates/nihilo-lab/tests/plan.rs:355:21:
+at [21.0] nobody notices that `temperature` is 5 off
+failures:
+    all_tolerances_to_one_side
+    parts_on_both_sides
+test result: FAILED. 42 passed; 2 failed; 5 ignored; 0 measured; 0 filtered out; finished in 272.24s
+error: test failed, to rerun pass `-p nihilo-lab --test plan`
+     Running tests/redteam.rs (/opt/nihilo-worker/target/debug/build/nihilo-lab/5b6339e16be11116/out/redteam-5b6339e16be11116)
+running 108 tests
+test odd::a_cell_on_a_pin_that_says_nothing ... ok
+test odd::a_cell_that_comes_with_the_device ... ok
+test odd::a_cell_that_is_soldered_to_the_board ... ok
+    odd::a_supply_that_nobody_can_turn
+    odd::a_supply_that_stays_down
+    odd::a_supply_that_takes_over
+    odd::a_sweep_reaches_the_end
+    odd::a_terminal_that_only_listens
+    odd::a_wrong_name_is_told_at_once
+    odd::all_that_an_attack_breaks_is_told
+    odd::an_instrument_that_shorts_the_supply
+    odd::below_zero_the_sign_counts
+    odd::cells_the_wrong_way_round
+    odd::damage_that_comes_later
+    odd::no_mode_is_an_excuse
+    odd::no_wire_fits_a_usb_socket
+    odd::one_blow_does_not_show_it
+    odd::pads_that_nobody_strikes
+    odd::pieces_that_differ
+    odd::scenarios_that_know_nothing_of_each_other
+    odd::stories_that_do_not_fit
+    odd::supplies_from_a_shop
+    odd::the_cheap_ones_that_kill
+    odd::the_command_names_the_seed
+    odd::the_judge_is_named
+    odd::the_piece_to_blame_is_named
+    odd::turned_round_without_a_word
+    odd::unknown_names_are_refused
+    odd::what_a_scenario_leaves_in_the_usual_pieces
+    odd::what_an_instrument_is_never_told
+    odd::what_cannot_be_simulated
+    odd::what_every_piece_has_for_good
+    odd::what_hangs_on_a_motor
+    odd::what_kills_most_comes_first
+    odd::what_the_world_outside_says
+    odd::who_misses_something_is_named
+    odd::with_its_own_battery
+    odd::with_several_devices_in_a_row
+    odd::with_two_supplies
+    odd::without_connector
+    odd::without_scenario
+    patients::every_weakness_is_found
+    patients::the_healthy_device_stands_it_late
+    patients::the_healthy_devices_stand_the_same
+    patients::the_lamp_survives_everything_but_a_stronger_supply
+    same::alone_or_among_others
+    same::nobody_waits_any_more
+    same::nobody_waits_for_an_attack_twice
+    same::one_processor_or_all
+    same::seeds
+    same::with_the_answers_of_before
+    truth::a_plug_on_the_next_morning
+    truth::a_plug_under_more_voltage
+    truth::a_plug_under_voltage
+    truth::a_resistor_that_nobody_has_tested
+    truth::a_reversed_supply
+    truth::a_short_circuit
+    truth::a_spark_into_a_clamp
+    truth::a_spark_into_a_gate
+    truth::a_spark_into_a_pin
+    truth::a_supply_that_falls_to_any_level
+    truth::a_voltage_at_an_input_without_supply
+    truth::advice_that_helps
+    truth::ripple_at_a_regulator
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 124.20s
+   Doc-tests nihilo_lab
+running 0 tests
+successes:
+successes:
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+error: 2 targets failed:
+    `-p nihilo-lab --test habits`
+    `-p nihilo-lab --test plan`
