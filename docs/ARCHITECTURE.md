@@ -229,8 +229,6 @@ who are cut off hear that it ends. At a pin that is alone on its net it makes
 them only if a scenario, a promise or a curve looks at that net: elsewhere the net rests at low. A gate driver tells how its two
 transistors switch with `nh_half_bridge`, and the circuit takes their mean over a period. If that would not be the same,
 the answer is false and the driver makes edges; `gate-driver/drv8323` is the example.
-A floating supply that only a diode fills belongs to the bridge: the circuit finds the diode and lets it conduct for the
-part of the period in which the lower transistor does. `gate-driver/half-bridge/mean.h` is the example for it.
 
 A packet through the air (`nh_radio`) reaches every other part of the device that listens, and none is lost. A model
 cannot know which part it is: to be told apart in the air it brings a number of its own. `rt/nh_net.h` stands for a

@@ -513,8 +513,6 @@ void nh_tune(nh_part *p, int param, double value);
 /* Moves such a parameter by so much from what it has from outside: from the design, the spread of its
  * kind or a fault in the part. With 0 it has exactly that again, which nh_tune() cannot give back. */
 void nh_lean(nh_part *p, int param, double by);
-/* What such a parameter has from outside, whatever the part has made of it. */
-double nh_given(nh_part *p, int param);
 
 /* A terminal shows one received byte to the outside world. A scenario can
  * `expect` a text from parts of the harness whose model calls this, in its own
