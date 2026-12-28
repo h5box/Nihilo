@@ -15,6 +15,8 @@ document and goes into `looked-up.csv` with its page. These are the items, and t
 | switch, `case.csv` | bush | mm | | outer diameter of the bush of an encoder |
 | switch, `case.csv` | height | mm | | a limit switch: of its lever at rest; an encoder: of its body without the bush |
 | h-bridge | limit_constant | V | | the voltage at a shunt, if nothing outside sets the limit |
+| efuse | slope_constant | A | | slope of the output times the capacitance at the slope pin, where the document has no current of that pin |
+| efuse | retry_time | s | | 0 for one that waits for nothing but its chip to cool |
 | rs232 | pump_volts | V | | what the pump makes at V+ |
 | rs232 | delay_receive | s | | from the line to the output of a receiver |
 | rs232 | driver_slew | V/s | | only if a typical one is printed |
