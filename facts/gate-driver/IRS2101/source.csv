@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Infineon,,,,,1
+title,IRS2101(S)PbF High and Low Side Driver,,,,,1
+document,PD60250,,,,,1
+revision,-,,,,,-
+date,11/27/2006,,,,,15
+address,https://www.infineon.com/assets/row/public/documents/24/49/infineon-irs2101s-datasheet-en.pdf,,,,,-
+sha256,ecd5cedb5a1a0bf5f51716184584ab03a7e2d0a9d36279efe8efd7c3b85d6ec2,,,,,-
+pages,15,,,,,-
+number,IRS2101STRPBF,SOIC-8,-40C..125C,-,-,15
+number,IRS2101SPbF,SOIC-8,-40C..125C,-,-,15

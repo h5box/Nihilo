@@ -1,0 +1,10 @@
+- Source: Infineon-hosted legacy International Rectifier datasheet `PD60250`, dated `11/27/2006` (15 pages, no revision printed). `IRS2101PbF` (PDIP-8) is omitted from `source.csv`; `IRS2101SPbF` (SOIC-8 tube) is included.
+- Orderable casing: list spells `IRS2101STRPBF`; p. 15 Order Information prints `IRS2101STRPbF`. No reel quantity is printed on p. 14–15 (`packing=-`).
+- Independent high-/low-side driver (no shoot-through interlock or dead time; `arrangement=half-bridge`, `interlock=no`). Both outputs are in phase with `HIN`/`LIN` (`inverted=none`).
+- Relative abs-max lower bounds not expressible in `over-supply`: `VS` min is `VB - 25 V`, `HO` min is `VS - 0.3 V`; `dVS/dt` max is `50 V/ns` (p. 2). Storage temp `TS` is `-55..150 °C` (p. 2).
+- `VS` recommended operating min (`Note 1`, p. 2) is `-5 V` for operational logic (logic state held down to `-VBS`); `VB` operating is `VS + 10 V` to `VS + 20 V` (entered as `boot_operating=10..20 V`).
+- No `VBS` UVLO (`boot_lockout_*=-`; p. 4 `UV DETECT` only monitors `VCC`) and no internal bootstrap diode (`boot_diode=no`).
+- `source_current` / `sink_current` are pulsed short-circuit ratings (`PW <= 10 us`, p. 3); `p. 1` summary prints `130 mA/270 mA` (matching min values).
+- `input_pull=down` is shown schematically on p. 4 (internal pulldown resistors on `HIN`/`LIN`, resistance value not printed). `input_current` takes `IIN+` at `VIN=5 V` (higher than `IIN-` 5 uA max at 0 V).
+- Dynamic table (p. 3): `ton` measured at `VS=0 V`, `toff` at `VS=600 V`, both at `VBIAS=15 V, CL=1000 pF, TA=25 °C`. Static `VOH`/`VOL` are at `IO=2 mA`.
+- No ESD HBM, `RthJC`, `RthJB`, or thermal shutdown specs printed. `SOIC-8` is JEDEC MS-012AA (`MSL2` qualified, p. 15); footprint (p. 13) omits `land_centres` and `land_inner`.

@@ -1,0 +1,10 @@
+- Official International Rectifier (now Infineon) datasheet PD60174 revG, dated 4/4/2006 (p24), mirrored from chipdip (p25 is a Mouser trailer listing `IR2184STRPBF` under Infineon).
+- p24 prints `IR2184S` and `IR2184SPBF` without the `TR` tape-and-reel code; no reel quantity is given, so `packing` is `-`.
+- Deadtime discrepancy: p1 feature table states `Internal 500ns` for IR2184, while p3 Dynamic Electrical Characteristics specifies `280/400/520 ns` at `RDT=0` (table used per rule 3).
+- `limits.csv` `absolute` for `VS` (`VB - 25` to `VB + 0.3`) and `HO` (`VS - 0.3` to `VB + 0.3`): lower bounds depend on other pins; `over-supply` captures `+0.3V` above `VB`.
+- `IN` and `nSD` (printed `SD` with overbar) are referenced to `COM` on IR2184S (no `VSS` pin); internally clamped with a 5.2V zener diode (p2 Note 2).
+- `VSD,TH+`/`VSD,TH-` are named thresholds on p3, but only MIN 2.7V / MAX 0.8V are given (no typ), so entered as `input_high`/`input_low` per forms.md.
+- p3 `IIN-` (logic 0 bias current) is `1.0 uA` max (`IN=0V, SD=5V`); `input_current` records `IIN+` (`25/60 uA`). p4 block diagram shows `IN` pulled down and `nSD` pulled up to `+5V`.
+- p3 `MToff` (turn-off delay matching) is `0 ns` typ, `40 ns` max; `delay_match` uses `MTon` (`0/90 ns`, first printed). `tsd` = `180/270 ns`.
+- p2 `VS` logic state held down to `-VBS` (operating `-5V` to `600V`, Note 1); allowable `dVS/dt` transient `50 V/ns` max; `TS` storage `-50C` to `150C`.
+- p22 SOIC-8 (01-0021 11 / MS-012AA) footprint gives `land_outer` 6.46 mm, `land_length` 1.78 mm, `land_width` 0.72 mm; no `land_centres`/`land_inner` printed.

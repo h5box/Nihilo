@@ -1,0 +1,10 @@
+- PDF is Microchip DS20002019C (Rev C, April 2016, pp. 1-30) plus a 1-page Mouser sheet as p. 31.
+- MCP1406/07 share the datasheet; MCP1407 is non-inverting, MCP1406 is inverting (`differs=inverted=all`).
+- MCP1407T-E/SN and MCP1406T-E/SN say "Tape and Reel" (p. 27) with no quantity printed, so `packing` is `-`.
+- Duplicate pins (VDD 1/8, GND 4/5, OUTPUT 6/7) must both be connected for proper operation (p. 2, 11).
+- Abs max power dissipation for SOIC is 0.83W at TA <= +70C (not 25C), so `watts` is `-`; IDC (1.3A) is TO-220/DFN-S only.
+- Abs max also lists Input Current (VIN > VDD) = 50 mA and ESD MM = 400V (HBM = 2 kV).
+- p. 6 misprints Storage Temp symbol as `TA` (-65C..+150C); JB is psi-JB (60.7 C/W), not R-theta-JB, so `theta_jb` is `-`.
+- In `values.csv`, typ ROH/ROL/tR/tF/tD1/tD2/IS are from p. 4 (25C); max values are from p. 5 (-40C..125C).
+- VIH/VIL typ (1.8V / 1.3V, p. 4) lie beyond min 2.4V / max 0.8V, so omitted; IIN tested at 0V..VDD; IPK=6A typ covers source/sink.
+- IS at VIN=0V is 35uA typ (25C) / 150uA max (over temp); brief cross-conduction exists (p. 13, interlock=no); no UVLO or thermal shutdown.

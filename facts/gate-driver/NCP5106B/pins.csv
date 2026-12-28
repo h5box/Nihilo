@@ -1,0 +1,9 @@
+pad,name,kind
+1,VCC,power-in
+2,IN_HI,input
+3,IN_LO,input
+4,GND,ground
+5,DRV_LO,passive
+6,BRIDGE,passive
+7,DRV_HI,passive
+8,VBOOT,passive

@@ -1,0 +1,45 @@
+item,least,typical,most,unit,condition,page
+outputs,-,2,-,x,-,1
+arrangement,-,half-bridge,-,-,-,1
+control,-,two,-,-,-,1
+inverted,-,none,-,-,-,1
+interlock,-,yes,-,-,-,1
+dead_time,65,100,190,ns,rdt=-,5
+source_current,-,250,-,mA,-,5
+sink_current,-,500,-,mA,-,5
+pullup_ohms,-,30,60,ohm,-,5
+pulldown_ohms,-,10,20,ohm,-,5
+rise_time,-,85,160,ns,cl=1nF; vcc=15V 10%..90%,5
+fall_time,-,35,75,ns,cl=1nF; vcc=15V 90%..10%,5
+delay_on,-,100,170,ns,-; vbridge=0V,5
+delay_off,-,100,170,ns,-; vbridge=0V or 50V,5
+delay_match,-,20,35,ns,-; ta=25C,5
+boot_lockout_rise,8.0,8.9,9.9,V,-,5
+boot_lockout_fall,7.3,8.2,9.1,V,-,5
+boot_lockout_hysteresis,0.3,0.7,-,V,-,5
+boot_operating,-,-,-,-,-,-
+supply_current,-,200,-,uA,-; inhibition mode ICC3,5
+boot_current,-,50,-,uA,-; inhibition mode ICC4,5
+boot_diode,-,no,-,-,-,3
+boot_diode_voltage,-,-,-,-,if=-,-
+input_high,2.3,-,-,V,pin=IN_HI/IN_LO vcc=-,5
+input_low,-,-,0.8,V,pin=IN_HI/IN_LO vcc=-,5
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,200,-,kohm,pin=IN_HI/IN_LO,5
+input_pull,-,down,-,-,pin=IN_HI/IN_LO,5
+input_current,-,5,25,uA,pin=IN_HI/IN_LO,5
+lockout_rise,8.0,8.9,9.9,V,-,5
+lockout_fall,7.3,8.2,9.1,V,-,5
+lockout_hysteresis,0.3,0.7,-,V,-,5
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=IN_HI,4
+counts_from,-,VCC,-,-,pin=IN_LO,4
+counts_from,-,VCC,-,-,pin=DRV_LO,4
+counts_from,-,VBOOT,-,-,pin=DRV_HI,4
+counts_from,-,BRIDGE,-,-,pin=VBOOT,4

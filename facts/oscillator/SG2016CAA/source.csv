@@ -1,0 +1,81 @@
+item,value,case,ambient,packing,differs,page
+maker,Seiko Epson,,,,,1
+title,Crystal Oscillator (SPXO) SG2016CAN 25.000000 MHz TJGA,,,,,1
+document,SGxxxxCAN_E_Ver3.0,,,,,8
+revision,3.0,,,,,8
+date,2025/6/18,,,,,1
+address,https://download.epsondevice.com/td/pdf/td_spxo_spso_mhz/SG2016CAN_X1G0048010012_en.pdf,,,,,-
+sha256,3e7743c0cfbeb210a0eda53df07d0b429b5919ffc527351e497bb387b4f3cbd4,,,,,-
+pages,35,,,,,-
+title_b,Crystal Oscillator (SPXO) SG2016CAN 27.000000 MHz TJGA,,,,,B1
+document_b,SGxxxxCAN_E_Ver3.0,,,,,B8
+revision_b,3.0,,,,,B8
+date_b,2025/6/18,,,,,B1
+address_b,https://download.epsondevice.com/td/pdf/td_spxo_spso_mhz/SG2016CAN_X1G0048010061_en.pdf,,,,,-
+sha256_b,54907579d60e9a10e34075d1bdb36546c1f62025ea701cd54398a3374e958df6,,,,,-
+pages_b,35,,,,,-
+number,X1G0048010012,SG2016CAN,-40C..85C,reel 3000,-,1
+number,X1G0048010061,SG2016CAN,-40C..85C,reel 3000,frequency=27MHz,B1
+number,X1G004801008300,SG2016CAN,-40C..85C,reel 3000,frequency=4MHz stability=-25ppm..25ppm,3
+number,X1G004801003000,SG2016CAN,-40C..85C,reel 3000,frequency=4MHz,3
+number,X1G004801004900,SG2016CAN,-40C..105C,reel 3000,frequency=4MHz,3
+number,X1G004801008400,SG2016CAN,-40C..85C,reel 3000,frequency=8MHz stability=-25ppm..25ppm,3
+number,X1G004801004500,SG2016CAN,-40C..85C,reel 3000,frequency=8MHz,3
+number,X1G004801004600,SG2016CAN,-40C..105C,reel 3000,frequency=8MHz,3
+number,X1G004801008500,SG2016CAN,-40C..85C,reel 3000,frequency=10MHz stability=-25ppm..25ppm,3
+number,X1G004801002900,SG2016CAN,-40C..85C,reel 3000,frequency=10MHz,3
+number,X1G004801002700,SG2016CAN,-40C..105C,reel 3000,frequency=10MHz,3
+number,X1G004801005000,SG2016CAN,-20C..70C,reel 3000,frequency=12MHz stability=-25ppm..25ppm,3
+number,X1G004801009600,SG2016CAN,-40C..85C,reel 3000,frequency=12MHz stability=-25ppm..25ppm,3
+number,X1G004801000700,SG2016CAN,-40C..85C,reel 3000,frequency=12MHz,3
+number,X1G004801005100,SG2016CAN,-40C..105C,reel 3000,frequency=12MHz,3
+number,X1G004801005200,SG2016CAN,-20C..70C,reel 3000,frequency=12.288MHz stability=-25ppm..25ppm,3
+number,X1G004801008600,SG2016CAN,-40C..85C,reel 3000,frequency=12.288MHz stability=-25ppm..25ppm,3
+number,X1G004801004400,SG2016CAN,-40C..85C,reel 3000,frequency=12.288MHz,3
+number,X1G004801005300,SG2016CAN,-40C..105C,reel 3000,frequency=12.288MHz,3
+number,X1G004801008700,SG2016CAN,-40C..85C,reel 3000,frequency=14.7456MHz stability=-25ppm..25ppm,3
+number,X1G004801005400,SG2016CAN,-40C..85C,reel 3000,frequency=14.7456MHz,3
+number,X1G004801005500,SG2016CAN,-40C..105C,reel 3000,frequency=14.7456MHz,3
+number,X1G004801008800,SG2016CAN,-40C..85C,reel 3000,frequency=16MHz stability=-25ppm..25ppm,3
+number,X1G004801001400,SG2016CAN,-40C..85C,reel 3000,frequency=16MHz,3
+number,X1G004801005600,SG2016CAN,-40C..105C,reel 3000,frequency=16MHz,3
+number,X1G004801005700,SG2016CAN,-20C..70C,reel 3000,frequency=20MHz stability=-25ppm..25ppm,3
+number,X1G004801008900,SG2016CAN,-40C..85C,reel 3000,frequency=20MHz stability=-25ppm..25ppm,3
+number,X1G004801005800,SG2016CAN,-40C..85C,reel 3000,frequency=20MHz,3
+number,X1G004801001800,SG2016CAN,-40C..105C,reel 3000,frequency=20MHz,3
+number,X1G004801005900,SG2016CAN,-20C..70C,reel 3000,frequency=24MHz stability=-25ppm..25ppm,3
+number,X1G004801007900,SG2016CAN,-40C..85C,reel 3000,frequency=24MHz stability=-25ppm..25ppm,3
+number,X1G004801000200,SG2016CAN,-40C..85C,reel 3000,frequency=24MHz,3
+number,X1G004801004000,SG2016CAN,-40C..105C,reel 3000,frequency=24MHz,3
+number,X1G004801009000,SG2016CAN,-40C..85C,reel 3000,frequency=24.576MHz stability=-25ppm..25ppm,3
+number,X1G004801006000,SG2016CAN,-40C..85C,reel 3000,frequency=24.576MHz,3
+number,X1G004801003100,SG2016CAN,-40C..105C,reel 3000,frequency=24.576MHz,3
+number,X1G004801002400,SG2016CAN,-20C..70C,reel 3000,stability=-25ppm..25ppm,3
+number,X1G004801008200,SG2016CAN,-40C..85C,reel 3000,stability=-25ppm..25ppm,3
+number,X1G004801003500,SG2016CAN,-40C..105C,reel 3000,-,3
+number,X1G004801009100,SG2016CAN,-40C..85C,reel 3000,frequency=26MHz stability=-25ppm..25ppm,3
+number,X1G004801000300,SG2016CAN,-40C..85C,reel 3000,frequency=26MHz,3
+number,X1G004801003900,SG2016CAN,-40C..105C,reel 3000,frequency=26MHz,3
+number,X1G004801008000,SG2016CAN,-40C..85C,reel 3000,frequency=27MHz stability=-25ppm..25ppm,3
+number,X1G004801002100,SG2016CAN,-40C..105C,reel 3000,frequency=27MHz,3
+number,X1G004801009200,SG2016CAN,-40C..85C,reel 3000,frequency=32MHz stability=-25ppm..25ppm,3
+number,X1G004801006200,SG2016CAN,-40C..85C,reel 3000,frequency=32MHz,3
+number,X1G004801006300,SG2016CAN,-40C..105C,reel 3000,frequency=32MHz,3
+number,X1G004801006400,SG2016CAN,-40C..85C,reel 3000,frequency=33.33MHz,3
+number,X1G004801006500,SG2016CAN,-40C..105C,reel 3000,frequency=33.33MHz,3
+number,X1G004801002600,SG2016CAN,-40C..85C,reel 3000,frequency=33.3333MHz,3
+number,X1G004801006600,SG2016CAN,-40C..105C,reel 3000,frequency=33.3333MHz,3
+number,X1G004801009300,SG2016CAN,-40C..85C,reel 3000,frequency=40MHz stability=-25ppm..25ppm,3
+number,X1G004801006700,SG2016CAN,-40C..85C,reel 3000,frequency=40MHz,3
+number,X1G004801003600,SG2016CAN,-40C..105C,reel 3000,frequency=40MHz,3
+number,X1G004801006800,SG2016CAN,-20C..70C,reel 3000,frequency=48MHz stability=-25ppm..25ppm,3
+number,X1G004801009400,SG2016CAN,-40C..85C,reel 3000,frequency=48MHz stability=-25ppm..25ppm,3
+number,X1G004801002000,SG2016CAN,-40C..85C,reel 3000,frequency=48MHz,3
+number,X1G004801006900,SG2016CAN,-40C..105C,reel 3000,frequency=48MHz,3
+number,X1G004801007000,SG2016CAN,-20C..70C,reel 3000,frequency=50MHz stability=-25ppm..25ppm,3
+number,X1G004801009500,SG2016CAN,-40C..85C,reel 3000,frequency=50MHz stability=-25ppm..25ppm,3
+number,X1G004801001300,SG2016CAN,-40C..85C,reel 3000,frequency=50MHz,3
+number,X1G004801002800,SG2016CAN,-40C..105C,reel 3000,frequency=50MHz,3
+number,X1G004801007100,SG2016CAN,-20C..70C,reel 3000,frequency=72MHz stability=-25ppm..25ppm,3
+number,X1G004801007200,SG2016CAN,-40C..85C,reel 3000,frequency=72MHz,3
+number,X1G004801007300,SG2016CAN,-40C..105C,reel 3000,frequency=72MHz,3

@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip Technology Inc.,,,,,1
+title,6A High-Speed Power MOSFET Drivers,,,,,1
+document,DS20002019C,,,,,1
+revision,C,,,,,25
+date,April 2016,,,,,25
+address,https://static.chipdip.ru/lib/199/DOC043199903.pdf,,,,,-
+sha256,30b6a5b7bd86ccb01372f6c0b7f258471daa8ac22866c129b662a9af0b63827a,,,,,-
+pages,31,,,,,-
+number,MCP1407T-E/SN,SOIC-8,-40C..125C,-,-,27
+number,MCP1407-E/SN,SOIC-8,-40C..125C,-,-,27
+number,MCP1406-E/SN,SOIC-8,-40C..125C,-,inverted=all,27
+number,MCP1406T-E/SN,SOIC-8,-40C..125C,-,inverted=all,27

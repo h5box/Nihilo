@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"High Voltage, High and Low Side Driver NCP5106A, NCP5106B",,,,,1
+document,NCP5106/D,,,,,1
+revision,10,,,,,1
+date,"February, 2025",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/ncp5106-d.pdf,,,,,-
+sha256,6896a5ff42f21412f2621ecfecd2cda3390b9683d37ab554c846ecaffa0a7087,,,,,-
+pages,22,,,,,-
+number,NCP5106BDR2G,SOIC-8,-,reel 2500,-,17
+number,NCP5106ADR2G,SOIC-8,-,reel 2500,interlock=no,17

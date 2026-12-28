@@ -1,0 +1,9 @@
+- Source is official onsemi datasheet `NCP5106/D` Rev. 10 (`February, 2025`), 22 pages, including `SOIC-8 NB` (`CASE 751-07` Issue AK, `98ASB42564B`, pp.20-21). Only SOIC-8 parts (`NCP5106BDR2G`, `NCP5106ADR2G`) are active; PDIP-8 (`APG`/`BPG`) and DFN10 (`AMNTWG`/`BMNTWG`) are discontinued (p.17, different cases, excluded).
+- Ambient temp is not printed; p.5 specifies operating junction temperature `TJ = -40..125 °C` (`limits.csv` `junction`), and p.4 gives `TJ_max = +150 °C` (`junction_most`), `T_ST = -55..+150 °C`.
+- `VCC` transient abs max is `23 V` (`IVCC_max = 5 mA`, `10 ms`); `BRIDGE` allows `-10 V` negative transient for `IN_LO` propagation to `DRV_LO` (p.4, p.16 SOA curves); `dVBRIDGE/dt = 50 V/ns`.
+- Floating-pin abs max (p.4): `DRV_HI` is `VBRIDGE - 0.3` to `VBOOT + 0.3 V` (upper offset `0.3V` in `over-supply`, `counts_from=VBOOT`); `VBOOT - VBRIDGE` is `-0.3` to `20 V` (`over-supply` `20V`, `counts_from=BRIDGE`). `boot_operating` is `-` (p.1 gives `10..20 V` for gate drive supply; p.5 tests at `VCC = Vboot = 15 V`).
+- ESD HBM `2 kV` (MM `200 V`) excludes pins 6-7-8 (`BRIDGE`, `DRV_HI`, `VBOOT`) on the 8-pin package (p.4).
+- Quiescent currents (p.5): `supply_current` uses `ICC3` (`200 µA` typ, VCC inhibition) and `boot_current` uses `ICC4` (`50 µA` typ, Vboot inhibition); p.5 also prints combined `ICC2` (`250/400 µA`) and active `ICC1` (`4/5 mA` at `100 kHz`, `1 nF` load).
+- `input_current` uses `IIN+` (`5/25 µA` at `5 V`, `25 °C`); `IIN-` is `2.0 µA` max at `0 V`. `ROH`/`ROL` (`30/60 Ω`, `10/20 Ω`) are labeled "Typical value @ 25°C" under the `-40..125 °C` header.
+- SOIC-8 NB footprint (p.20) prints `land_outer=7.0`, `land_inner=4.0`, `land_length=1.52` (rounded: `4.0 + 2*1.52 = 7.04`). Notes 3/4/5 exclude mold/dambar protrusions from A, B, D.
+- External bootstrap diode is required (p.2 Fig 1/2, p.3).
