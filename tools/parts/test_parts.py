@@ -543,6 +543,11 @@ class Tables(unittest.TestCase):
             text = written(home)["package.nhl"]
             self.assertIn("body 19mm x 15.5mm x 15.5mm at 0.9mm 0mm 0mm", text)
             self.assertNotIn("taken for the middle", text)
+        # Counted along the drawing instead of along lands.csv: the case would stand beside its own pins.
+        for name, x, y in (("CLICK10", 0, 9), ("PAIR2", 5.08, 4.78)):
+            with self.subTest(name), Changed("relay/" + name, "values.csv", "all,latching", "all,case_x,-,%smm,-,-,2\nall,case_y,-,%smm,-,-,2\nall,latching" % (x, y)) as home:
+                with self.assertRaisesRegex(Missing, "beside its pads"):
+                    written(home)
         with Changed("relay/PAIR2", "values.csv", "latching,-,no", "latching,-,yes") as home:
             with self.assertRaisesRegex(Missing, "stays"):
                 written(home)
