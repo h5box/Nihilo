@@ -1,0 +1,10 @@
+pad,name,kind
+1,VIN,passive
+2,VIN,passive
+3,TG,passive
+4,TGR,passive
+5,BG,passive
+6,VSW,passive
+7,VSW,passive
+8,VSW,passive
+EP,PGND,passive

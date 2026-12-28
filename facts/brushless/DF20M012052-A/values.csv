@@ -1,0 +1,22 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,12,-,V,-,1
+pole_pairs,-,4,-,x,; 8 poles,1
+slots,-,-,-,-,-,-
+winding,-,-,-,-,-,-
+resistance,-,7.2,-,ohm,between=wires; +/-10% printed,1
+inductance,-,0.62,-,mH,between=wires; 1kHz +/-20% printed,1
+speed_constant,-,-,-,-,-,-
+torque_constant,-,0.012,-,Nm/A,-,1
+free_current,-,-,-,-,v=-,-
+rated_torque,-,0.00759,-,Nm,-,1
+rated_speed,-,5170,-,rpm,; +/-10% printed,1
+rated_current,-,0.63,-,A,; rms/peak/supply not stated,1
+peak_torque,-,0.019,-,Nm,-,1
+cogging,-,-,-,-,-,-
+rotor_inertia,-,0.51e-6,-,kgm2,-,1
+hall,-,yes,-,-,-,1
+thermal,-,-,-,-,-,-
+mass,-,0.023,-,kg,; printed ~0.023kg,1
+diameter,19.95,20,20,mm,; rotor housing; flange OD 21.2 0/-0.2mm,1
+length,13.6,14,14,mm,; excl. 1mm boss and shaft,1
+shaft_diameter,1.99,2,2,mm,-,1

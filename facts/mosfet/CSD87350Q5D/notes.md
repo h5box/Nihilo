@@ -1,0 +1,9 @@
+- Dual N-ch synchronous buck half-bridge power block: Q1 Control FET (`VIN`=1,2, `TG`=3, `TGR`=4, `VSW`=6–8) and Q2 Sync FET (`VSW`=6–8, `BG`=5, `PGND`=`EP`/pin 9).
+- `values.csv` lists Q1 (first column in Sec 5.5, p.4, and Table 1, p.12); Q2 Sync FET values: `VGS(th)` 0.75..1.4 V, DC `RDS(on)` 2.1/2.8 mΩ (`VGS`=4.5 V, p.12), AC `ZDS(on)` 1.2 mΩ (`VGS`=5 V), `gfs` 157 S, `CISS` 2950/3835 pF, `COSS` 1300/1690 pF, `CRSS` 50/65 pF, `RG` 0.8/2 Ω, `Qg` 20/26 nC, `Qgs` 4.3 nC, `Qgd` 3.6 nC, `VSD` 0.77/1 V, `EAS` 551 mJ (vs Q1 180 mJ).
+- `gate` max rating is `-8..10 V` for both `TG-TGR` and `BG-PGND`; smaller magnitude `8V` taken.
+- Sec 5.1 (p.3) and p.21 addendum give `TJ` `-55..150 °C`; Sec 5.2 Recommended Operating Conditions lists `TJ` max `125 °C` (`VIN` max `27 V`, `VGS` `4.5..8 V`, `fSW` `200..1500 kHz`).
+- `RθJA` is `50 °C/W` max on 1 in² 2-oz Cu (`102 °C/W` min Cu); `RθJC` is `2 °C/W` max to PGND pin (`20 °C/W` top of package).
+- Addendum (p.21, 10-Nov-2025) omits `CSD87350Q5D.B`, `CSD87350Q5DG4`, `CSD87350Q5DG4.B` (plating-only variants).
+- `case.csv`/`lands.csv` use the newer `DQY0008A` (`4218872/B`, 11/2024) drawings on pp.24–25 (max height `1.6 mm`, thermal pad `3.156×4.319 mm`); the older `Q5D` drawing (`M0187-01`/`M0188-01`, pp.18–19) lists max height `1.5 mm` and thermal pad `3.480×4.460 mm` with tabs.
+- In `lands.csv` (p.25, top view), pads 1 and 2 share metal under solder mask with two `0.81×0.41 mm` openings; 8 optional Ø0.2 mm thermal vias lie inside `EP` (omitted from `lands.csv`).
+- Notice `p.19` (`M0188-01`) is rotated 180° relative to the p.1/p.18/p.25 top view.

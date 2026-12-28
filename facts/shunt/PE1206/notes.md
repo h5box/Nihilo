@@ -1,0 +1,7 @@
+- Used Yageo `PE` series V.2 (`Aug. 22, 2014`, default code `Z`, hosted by DigiKey) rather than the newer AEC-Q200 `PE_L` V.14 (`Feb. 23, 2026`, default code `L`): `PE1206FKE470R01Z` matches V.2 on suffix `Z`, embossed tape `K` for 1206, and TCR `E` (±50 ppm/C) at 10 mohm (V.14 restricts 5..19 mohm to ±75/±100 ppm/C, uses `R` paper/PE tape for 1206, and changes dimensions/footprint).
+- Decoded `PE1206FKE470R01Z` from the p.2 global part number key: `F`=±1%, `K`=embossed reel (4000 pcs per 7" reel, Table 3 p.6), `E`=±50 ppm/C, `47`=1 W (Table 2 p.5), `0R01`=10 mohm, `Z`=default code.
+- In `PE_L` V.14 (for reference), 1206 6..910 mohm body is `3.20±0.25 x 1.60±0.25 x 0.64±0.25 mm`, `I1=0.51±0.25 mm`, and footprint is `A=3.90, B=0.76, C=1.57, D=1.78 mm` (much smaller than V.2 `A=6.20, B=1.20, C=2.50, D=1.84 mm`).
+- Internal contradiction in V.2: p.5 specifies operating range `-55C..+170C` and Fig. 5 derates to `170C`, whereas Table 8 p.10 High Temperature Exposure tests at `155±3 C`.
+- `overload_watts` is `5 W` = `5 x 1 W` rated power for `5 s` (Table 8 p.10, Short Time Overload).
+- `amps`, `theta`, `pulse_energy`, `inductance`, and `thermal_voltage` are not printed in V.2.
+- Text layer of p.12 carries hidden off-canvas Yageo PF-series text; visually p.12 shows Revision History (V.0..V.2) only.

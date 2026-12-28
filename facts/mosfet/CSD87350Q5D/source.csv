@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,CSD87350Q5D Synchronous Buck NexFET Power Block,,,,,1
+document,SLPS288,,,,,1
+revision,E,,,,,1
+date,February 2017,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd87350q5d.pdf,,,,,-
+sha256,85aa089a7080041a9c9dd265b9fd84a758e7b7d3ee66cf085936065e7f75c4cd,,,,,-
+pages,27,,,,,-
+number,CSD87350Q5D,LSON-CLIP-8,-55C..150C,reel 2500,-,21

@@ -1,0 +1,8 @@
+- Official 1-page drawing 20001407, Rev 01 (`new pos. electr. compo.`, 17.05.2022; drawn 17.03.2022, reviewed/released 28.03.2022).
+- `pole_pairs=8` from `No. of Poles: 16`. `resistance` (0.56 ohm ±10%) and `inductance` (0.27 mH ±20%, 1 kHz) are line-to-line; no-load speed `6100 rpm` and rated speed `4840 rpm` carry ±10%. No KV printed; `rated_current`/`peak-amps` rms/peak/supply not stated.
+- General specs: max temp rise `80 C` at standstill, max humidity `85%` non-condensing, insulation class `B`, `100 Mohm`, dielectric `600 V AC` (1 min coil to case).
+- Integrated incremental encoder: `5 V DC`, `1024 cpr` (`4096 ppr` quadrature), 2 channels (`A`/`A\`, `B`/`B\` recorded as `A`/`nA`, `B`/`nB`), no index, line driver `yes`. Timing diagram (CW from shaft side) shows Hall H1-H3, phase voltage, and sinusoidal back-EMF U-V/V-W/W-U.
+- Connectors (`pins.csv`): Motor `MOLEX 2074790003` (`J1-1..J1-3`: U/V/W); Encoder/Hall `MOLEX 5023821270` (`J2-1..J2-12`: VCC, A\, A, B\, B, n.c.x2, H1-H3, Housing, GND). H1-H3 push-pull vs open-drain not stated (recorded `output`); pin 11 `Housing` recorded `passive`.
+- Bearing/shaft limits: max axial force `10 N`, max radial force `28 N` (`a1=10 mm`), axial play `0.14 mm` (`Fa=4.0 N`), radial play `0.02 mm` (`Fr=4.0 N`).
+- Geometry: `Ø45 0/-0.2 mm` flange and rear ring, rotor OD `Ø42.8 max`, pilot boss `Ø16 0/-0.05 x 3.2 ±0.1 mm`, flange thickness `4 ±0.1 mm`, shaft `Ø4 0/-0.02 x 20.6 ±0.5 mm` from flange face (runout `0.03` to A; concentricity `Ø0.08` and perp `0.08` to A).
+- Mounting & PCB: `3x M3` depth min `3 mm` on `Ø22 ±0.2 mm` at `120 deg` (pos tol `Ø0.2` to A); PCB extension `44.5 mm` wide, extends `46 mm` below motor axis; connector depth `max. 18 mm` from front face of PCB (rear of flange).

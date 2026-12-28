@@ -1,0 +1,8 @@
+- Official datasheet is 1-page drawing 03200064, Rev -.D (drawn 07.11.2018, reviewed/released 20.12.2021). Note: Nanotec web page shows 0.54 A, 6.9 ohm, 0.7 mH; PDF values (0.63 A, 7.2 ohm, 0.62 mH) are used here.
+- `pole_pairs=4` derived from `No. of Poles: 8`. `resistance` (7.2 ohm ±10%) and `inductance` (0.62 mH ±20% at 1 kHz) are line-to-line; `rated_speed` (5170 rpm) and no-load speed (9530 rpm) carry ±10%.
+- Unmapped specs: Back-EMF constant `0.89 Vrms/krpm` (no KV in rpm/V printed), no-load speed `9530 rpm` (±10%), rated power `5 W`, max temp rise `80 C` at standstill, max humidity `85%` non-condensing, insulation class `B`, insulation resistance `100 Mohm`, dielectric strength `500 V AC` (1 min coil to case).
+- Hall sensors: `24 Impl. per Rev.`, supply `+5DC - +24VDC` on pin 1; PDF does not specify push-pull vs open-drain for H1-H3 (recorded as `output`).
+- `rated_current` (0.63 A) and `peak-amps` (1.62 A): PDF does not state rms, peak, or DC supply.
+- Bearing/shaft limits: max axial force `2 N`, max radial force `5 N` (`a1=5 mm`), axial play `0.08 mm` (`Fa=0.45 N`), radial play `0.02 mm` (`Fr=0.45 N`).
+- Geometry: rotor housing `Ø20 0/-0.05 mm`, mounting flange `Ø21.2 0/-0.2 mm` (recorded rotor OD as `diameter`/`body_across`/`body_along`), pilot boss `Ø8 0/-0.05 mm` x `1 0/-0.1 mm`, shaft `Ø2 0/-0.01 mm` x `7.4 0/-0.4 mm` from flange face (runout `0.03` to A), `3x M2` depth min `1.8 mm` on `Ø13.5 ±0.1 mm` at `120 deg` (pos tol `0.2` to A).
+- FPC connector: 8 pins, cable length `179.5 ±3 mm` from motor axis to tip, end width `12.1 0/-0.15 mm`; pins 6-8 (motor U/V/W) drawn wider than pins 1-5 (Hall); pitch and pad dimensions not given.

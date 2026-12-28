@@ -1,0 +1,10 @@
+- No document number or revision letter printed; footer reads `Issue 22-May-2026`. Only `SMT-R010-1.0` is printed in full (p. 1); p. 3 lists a selection matrix of codes.
+- `watts=5W` is `P105°C` for `<1 ohm` (listed first and in Features; stability <1.0% at TK=105C). Datasheet also lists `P70°C=7W` for `<1 ohm` (3W/5W for >=1 ohm).
+- `rated_where=terminal` (derating axes on p. 4 read "Terminal temperature [°C]", `TK` on p. 1).
+- `derating_end=170C` is the black curve (stability <1.0%, both 70C and 105C plots); green curve (improved stability <0.5%, derating from 75C) ends at 140C.
+- `amps` is `-` because "up to 35 A" on p. 1 is explicitly for `4 mOhm`, not `R010` (10 mOhm).
+- `drift` is `<50 ppm/K` for >=10 mohm (`20-60C`, p. 1; no `±` printed, entered as `most=50 ppm/C`; p. 4 plots -50..+50 ppm/K).
+- `theta` is `<13 K/W` for `<1 ohm` (entered as `most=13 C/W`). Dielectric withstanding voltage is 200 V AC/DC (p. 1).
+- `pulse_energy` is `-`: p. 5 shows continuous-operation pulse curves for `SMT-R003` and `SMT-R470` only, no single-pulse number.
+- `height=0.8±0.2 mm` applies to `<1 ohm` (`>=1 ohm` is `0.7±0.2 mm`, p. 2); drawing `Z-YE-1019b` depicts un-dimensioned Kelvin-sense tap traces inside the two main pads.
+- Tape and reel (`Z-YH-113e`, p. 2): DIN EN 60286-3, 12 mm tape, 13 inch reel, 5000 pcs/reel.

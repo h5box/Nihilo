@@ -1,0 +1,16 @@
+pad,name,kind
+J1-1,U,passive
+J1-2,V,passive
+J1-3,W,passive
+J2-1,VCC,power-in
+J2-2,nA,output
+J2-3,A,output
+J2-4,nB,output
+J2-5,B,output
+J2-6,NC,no-connect
+J2-7,NC,no-connect
+J2-8,H1,output
+J2-9,H2,output
+J2-10,H3,output
+J2-11,Housing,passive
+J2-12,GND,ground
