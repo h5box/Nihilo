@@ -1,0 +1,33 @@
+// C003
+// Side 2 wants 5 V, whatever the controller has.
+use passive
+use isolator/iso1042
+use world/bench-supply
+
+device Wrong {
+    net V33 3.3V
+    net FAR33 3.3V
+    net GND ground
+    net FAR
+    net CANH
+    net CANL
+    u: Iso1042bdwv
+    u.VCC1 -- V33 -- c1: Cap(100nF) -- GND
+    u.GND1 -- GND
+    u.TXD -- r1: Res(10k) -- V33
+    u.RXD -- r3: Res(100k) -- GND
+    u.VCC2 -- FAR33 -- c2: Cap(100nF) -- FAR
+    u.GND2 -- FAR
+    u.CANH -- CANH -- r2: Res(120) -- CANL -- u.CANL
+    harness {
+        s0: BenchSupply
+        s0.P -- V33
+        s0.N -- GND
+        s1: BenchSupply
+        s1.P -- FAR33
+        s1.N -- FAR
+        s2: BenchSupply
+        s2.P -- FAR
+        s2.N -- GND
+    }
+}

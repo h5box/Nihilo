@@ -1,0 +1,127 @@
+package "1.0.0"
+brief "CAN and CAN FD transceivers whose bus has a ground of its own, for joints and modules far apart"
+use passive
+use comms/can
+
+// Texas Instruments SLLSF09F (ISO1042), August 2026, pages 2 to 11, 23 and 42 to 46.
+//
+// Side 1 belongs to the controller, side 2 to the bus. Side 2 needs 5 V that come over the barrier as well, from an isolated converter
+// or from the bus: without it nothing is sent and RXD stays high. A bus needs 120 ohm between CANH and CANL at both of its
+// ends and nowhere else.
+//
+// The model is that of `comms/can`. Delays and currents are the typical ones, but for two that have none and are the middle of their limits:
+// the time-out (1.2 to 3.8 ms) and the voltage below which side 1 stops (1 to 1.7 V). The switches in `model` are the driver while TXD stays
+// low; with 60 ohm behind them 38 mA flow, and with the 2.8 mA of the chip that is close to the 43 mA of the document.
+
+part Iso1042bdwv {
+    class other
+    brief "ISO1042BDWVR, isolated CAN FD transceiver up to 5 Mbit/s, basic insulation, SOIC-8 wide"
+    param send time 61ns
+    param receive time 63ns
+    param timeout time 2.5ms
+    param turn time 300us
+    param amps_off current 2.8mA
+    param amps_standby current 2.8mA
+    param amps_silent current 2.8mA
+    param amps_normal current 2.8mA
+    // Absolute maximum between CANH and CANL, page 5.
+    param apart voltage 70V
+    param io_on voltage 1.35V
+    param io_standby current 1.3mA
+    param io_normal current 1.3mA
+    pin 1 VCC1 power-in draws 3.5mA operating 1.71V..5.5V absolute -0.5V..6V  // draws: p9, TXD low, bus dominant
+    pin 2 TXD input supply VCC1 vih 0.7 vil 0.3 pull 500kohm absolute -0.5V..6V over-supply 0.5V capacitance 3pF
+    pin 3 RXD output supply VCC1 drive 50ohm max 4mA absolute -0.5V..6V over-supply 0.5V
+    pin 4 GND1 ground
+    pin 5 GND2 ground
+    pin 6 CANL analog against GND2 absolute -70V..70V capacitance 24pF required
+    pin 7 CANH analog against GND2 absolute -70V..70V capacitance 24pF required
+    pin 8 VCC2 power-in against GND2 draws 73.4mA operating 4.5V..5.5V absolute -0.5V..6V  // draws: p9, dominant, bus 60 ohm
+    need decoupling VCC1 100nF within 5mm
+    need decoupling VCC2 100nF within 5mm
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    assumes "It bears 5000 V between both sides for a minute and 1060 V for good; the B in its name is for basic insulation, which is no protection for people. Nothing here checks the distance between the two sides on the board: keep copper out from under it."
+    assumes "It drives RXD high while side 2 has no supply; here 100 kohm do. That it takes 0.3 ms after a supply has come is left out."
+    model {
+        switch dominant_h VCC2 CANH ron 35ohm
+        switch dominant_l CANL GND2 ron 35ohm
+        switch middle_h VCC2 m ron 10kohm
+        switch middle_l m GND2 ron 10kohm
+        resistor in_h m CANH ohms 27kohm
+        resistor in_l m CANL ohms 27kohm
+        resistor rests RXD VCC1 ohms 100kohm
+    }
+    behavior "iso1042.c" { symbol can_transceiver; supply VCC2 on 4.2V off 4V }
+    rating { theta-ja 100C/W; theta-jb 51.8C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 6kV }
+    source {
+        maker "Texas Instruments"; mpn "ISO1042BDWVR"; lcsc "C484409"
+        cpl 270deg guessed
+        price 2.5259USD; price 2.1342USD from 10; price 1.8899USD from 30
+        price 1.6391USD from 100; price 1.5244USD from 500; price 1.4752USD from 1000
+        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/iso1042.pdf"
+    }
+    // Page 42: 1.8 mm by 0.6 mm, 10.9 mm from row to row.
+    footprint "SOIC-8-DWV" {
+        dual 8 pitch 1.27mm span 10.9mm pad 1.8mm x 0.6mm
+        pin1 -6.9mm 1.9mm
+    }
+    body 7.5mm x 5.85mm x 2.8mm color "#202020"
+}
+
+part Iso1042dw {
+    class other
+    brief "ISO1042DWR, isolated CAN FD transceiver up to 5 Mbit/s, reinforced insulation, SOIC-16 wide"
+    param send time 61ns
+    param receive time 63ns
+    param timeout time 2.5ms
+    param turn time 300us
+    param amps_off current 2.8mA
+    param amps_standby current 2.8mA
+    param amps_silent current 2.8mA
+    param amps_normal current 2.8mA
+    // Absolute maximum between CANH and CANL, page 5.
+    param apart voltage 70V
+    param io_on voltage 1.35V
+    param io_standby current 1.3mA
+    param io_normal current 1.3mA
+    pin 1 VCC1 power-in draws 3.5mA operating 1.71V..5.5V absolute -0.5V..6V  // draws: p9, TXD low, bus dominant
+    pin 3 TXD input supply VCC1 vih 0.7 vil 0.3 pull 500kohm absolute -0.5V..6V over-supply 0.5V capacitance 3pF
+    pin 5 RXD output supply VCC1 drive 50ohm max 4mA absolute -0.5V..6V over-supply 0.5V
+    pin 2 8 GND1 ground
+    pin 9 10 15 GND2 ground
+    pin 12 CANL analog against GND2 absolute -70V..70V capacitance 24pF required
+    pin 13 CANH analog against GND2 absolute -70V..70V capacitance 24pF required
+    pin 11 16 VCC2 power-in against GND2 draws 73.4mA operating 4.5V..5.5V absolute -0.5V..6V  // draws: p9, dominant, bus 60 ohm
+    pin 4 6 7 14 NC no-connect
+    need decoupling VCC1 100nF within 5mm
+    need decoupling VCC2 100nF within 5mm
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    assumes "It bears 5000 V between both sides for a minute and 1060 V for good. Nothing here checks the distance between the two sides on the board: keep copper out from under it."
+    assumes "It drives RXD high while side 2 has no supply; here 100 kohm do. That it takes 0.3 ms after a supply has come is left out."
+    model {
+        switch dominant_h VCC2 CANH ron 35ohm
+        switch dominant_l CANL GND2 ron 35ohm
+        switch middle_h VCC2 m ron 10kohm
+        switch middle_l m GND2 ron 10kohm
+        resistor in_h m CANH ohms 27kohm
+        resistor in_l m CANL ohms 27kohm
+        resistor rests RXD VCC1 ohms 100kohm
+    }
+    behavior "iso1042.c" { symbol can_transceiver; supply VCC2 on 4.2V off 4V }
+    rating { theta-ja 69.9C/W; theta-jb 29C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 6kV }
+    source {
+        maker "Texas Instruments"; mpn "ISO1042DWR"; lcsc "C1848126"
+        cpl 270deg guessed
+        price 3.611USD; price 3.1045USD from 10; price 2.8013USD from 30
+        price 2.4964USD from 100; price 2.3554USD from 500; price 2.2915USD from 1000
+        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/iso1042.pdf"
+    }
+    // Page 46, the right of the two patterns: it leaves 8.1 mm between both sides, the other one 7.3.
+    footprint "SOIC-16-DW" {
+        dual 16 pitch 1.27mm span 9.75mm pad 1.65mm x 0.6mm
+        pin1 -6.2mm 4.45mm
+    }
+    body 7.5mm x 10.3mm x 2.65mm color "#202020"
+}

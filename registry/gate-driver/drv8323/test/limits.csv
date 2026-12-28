@@ -7,6 +7,8 @@
 #
 # What the words in brackets below mean:
 # ground: between the ground pins of the part
+# The model, held against the document again on 28 December 2026: the DRV8323 alone, not the DRV8353: 16 currents and 16 voltages, what they hold after it, pump, clamp, thresholds of VM, times, gains and how
+# soon the amplifiers settle, SLVSDJ3D, pages 14 to 18.
 part,what,pin,low,high,page
 Drv8323h,absolute,VM,-0.3V,65V,11
 Drv8323h,absolute,VDRAIN,-0.3V,65V,11

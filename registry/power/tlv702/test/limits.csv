@@ -1,6 +1,7 @@
 # TLV702xx, SLVSAG6B, February 2011; TLV700, SLVSA00E, April 2015
 # TLV70033 is read from ds/tlv700.pdf. The older ds/C11337.pdf (SLVSA00A, April 2010) gives for DDC 280 C/W on a low-K and 200 C/W on a high-K board.
 # Both: operating junction -40 to 125 C. The ratings of TLV700 use VIN, VEN, VOUT for the pins IN, EN, OUT.
+# The model, held against the document again on 28 December 2026: the TLV702 alone: 260 mV at 300 mA, 500 mA, 35 uA, 1 uA off, 1 mV at full load, 100 us, SLVSAG6D, page 5.
 part,what,pin,low,high,page
 Tlv70233,absolute,IN,-0.3V,6.0V,2
 Tlv70233,absolute,EN,-0.3V,6.0V,2

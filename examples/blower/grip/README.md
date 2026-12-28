@@ -73,7 +73,8 @@ The charger takes less when its input sinks to 4.25 V, so a weak port or a long 
     nihilo -C examples/blower/grip sim levels
 
 The program that goes into the chip, the circuit with the inductance of its wires, the cells, the ports and a stand-in for the motor board
-(`packages/my/drive`), in 53 scenarios of `hw/main.nhl`: all of them pass with the program in `fw/`. The pack is two thirds full unless something else is said. Temperatures are those
+(`packages/my/drive`), in 53 scenarios of `hw/main.nhl`: all of them passed. Since then only one thing in `fw/` has changed: before the
+monitor is awake its two wires are held low without ever being pushed high. Twelve were played again with that, and passed. The pack is two thirds full unless something else is said. Temperatures are those
 that a part gets if it goes on for good, on this board in still air of 25 °C, without what the cells and the handle add.
 
 | How somebody uses it | What came out |
@@ -197,8 +198,8 @@ IPC-2221 for a strip as narrow as that all along, by hand; the necks are 0.3 to 
 
 No hole between the two sides carries more than 0.6 A at 12 A.
 
-`nihilo fab --draft` does not know between which parts ground carries its 12 A, so it also looks at what would be if they came in at the USB socket or the clamp, warns of that (`F029`) and tries other places
-for a quarter of an hour and more. The whole `nihilo fab` lays the tracks by what the scenarios show: at most 8.7 A on average from `MOT-` to the shunt, 0.02 A at the socket.
+`nihilo fab` also looks at what would be if the 12 A of ground came in at the USB socket or the clamp, and warns of that (`F029`). It is a guess. The scenarios show at most 8.7 A on average from
+`MOT-` to the shunt, and 0.02 A at the socket. `nihilo fab --draft` does not know them, and tries other places because of that guess, for a quarter of an hour and more.
 
 **What no copper of this board carries.** `nihilo fab` warns (`P013`) that nobody tells what flows in `C1M`, `C1P`, `C2P` and `C3P`, though they are made for 12 A. They are the ends of
 the cells: the strips and wires within the pack. None of them has a pad on this board. What comes from them arrives through `BAT-` and `BAT+`, which are judged, and through `T1` and `T2`, 1.5 mA
@@ -222,10 +223,13 @@ Gold (`finish enig`) and 1 mm are what the slim board with its bare rings asks f
   board works again once it is turned. 8 kV into VBUS, CC1 and CC2 of the socket, and CC1 at ground for a second: nothing happens. It leaves two things open. With the first cell reversed the gates of `q1` and `q2` rest
   at -1.7 V, where one piece conducts and another does not (`R010`). And the resistors at CC1 and CC2 bear 7 kV for the moment of the spark; whether a 0603 made for 75 V survives that, nobody has told (`R020`). The contacts of
   the cells and of the motor board were not struck: they are bare copper inside the handle. The other attacks of `redteam` have not been made at all.
-- **The whole `nihilo fab` was run once, on 28 December 2026, with the layout before this one, and gave no package.** The scenarios and seven attacks had passed; the copper had not: `MID` went through
-  one hole, and bare pads of `MID`, `gate.GATE` and `PUMP` stood 0.27 mm apart, where 0.65 are asked for. Two more findings were not true: 53 A in a neck of ground
-  that nothing flows through, and half of the 12 A in a leg of the thermistor. The judge of copper takes the current of a shunt into ground for one that comes from outside. A few lines of the source
-  tell it better, and each says so. The whole has not been run on this layout yet.
+- **The whole `nihilo fab` was run twice on 28 December 2026, and gave no package.** The first layout had real faults: `MID` went through one hole, and bare pads of `MID`, `gate.GATE` and `PUMP` stood
+  0.27 mm apart, where 0.65 are asked for. In the second run all scenarios and the seven attacks passed, and two errors were left, both of the judge and not of the board. 4.6 A in the narrow ground were
+  the current of `shunt-bridged`: it goes through the drop of solder, from hole to hole, and the judge did not know the drop. Since then the drop is a part of its own. And 0.76 V as the low level of
+  `BUS_SCL` is not one: the wire rests at 10 mV, and that is where each of the 1738 rises in `charges-at-1a5` begins. The program took for a level where a rise happened to be when the charger began a pulse. This needs a repair
+  of Nihilo, and until then `nihilo fab` refuses this board (`P004`). It has not been run since.
+- **What the judge of copper does not see**, by hand and with this layout: of the current from `MOT-` a twelfth comes in by the thin ground wire beside it, 1 A at 12 A, and warms its way to the shunt by 0.1 K.
+  When it charges 0.7 A go from the shunt through the narrow ground to the charger, 0.9 K, and 1.2 A from there to the socket, 0.1 K.
 - **Ground is one point in the simulation, and is not one on the board.** Between `MOT-` and the clamp `tvs`, the controller and the charger ground is narrow, 0.3 mm in places and 34 mohm by the layout. The 0.7 A of the charger lose 17 mV there. But when
   the switch opens a short circuit the wires to the motor still carry 148 A, and what the two transistors do not take of it while they open goes on through the clamp and that ground, for some 10 us. By hand the ground of the
   controller then moves by a few volts against that of the motor board, 5 at the worst, and that copper gets a few kelvin warmer. The clamp cannot stand beside the holes, for there the shell has no room for it. Nobody has played this.
