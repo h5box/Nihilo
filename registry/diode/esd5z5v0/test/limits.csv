@@ -14,3 +14,4 @@ Esd5z5v0,ambient,,,,-
 Esd5z5v0,esd-hbm,,,16kV,2
 Esd5z5v0,esd-contact,,,30kV,2
 Esd5z5v0,standoff,,,5V,3
+# The model, held against the document again on 28 December 2026: page 3: 6.2 V at least, 18.6 V at 9.4 A, 80 pF at 0 V, below 1.1 V at 10 mA forwards.
