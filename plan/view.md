@@ -130,6 +130,58 @@ slowly. The picture goes to the brain with its time. It is for trying whether a 
 **A device joins** by a small library in its firmware that says what is there and hears what to do, over whatever carries bytes: a serial port, USB, later a WLAN socket. The same library runs in
 the simulated device, and is tested there.
 
+## A real device
+
+A proposal of 28 December for the days from 1 January. Nothing of it is written, and the numbers are aims.
+
+    use firmware/wire                      # in the source of the device
+    nh_wire_say(PIVOT_ANGLE, angle);       // in its program, as often as it likes
+    nihilo dev --device /dev/ttyACM0       # the page, the wire and a brain as before
+
+**What joins.** The board sends numbers and no names, for small chips have 2 KB of memory. The source has the names, units and ranges, and the first frame of the board has the sum of its program: if
+that is what `build` makes of the source, all names are right. If not, the page says "this board runs another program", shows its numbers without names, and gives it no orders. Frames stand between
+zero bytes, each with a checksum of 16 bits, so a plug that is pulled costs one of them. For brains and pages it is one guest more of the same wire: `hello` says `"clock": "real"`, and rows, text and
+`step` mean what they mean by the clock. What only a simulation can do is refused with a reason: `restart`, `play`, `back`, `vary`, `rate`, `touch`, `sees` and most of `set`. No refusal is an answer that looks like done.
+
+**Who may move it.** Looking on is free. For an order to go out all three have to hold at that moment, and nothing is kept for later:
+
+1. A person holds the button of the page, or its key, on the computer that has the cable. No program can press it: `nihilo dev` gives the word for it to that page alone. A guest by `--lan` only looks.
+2. One guest commands, as on the wire today, and has said something within the last second.
+3. The board runs the program of the source, and answers.
+
+A walk of an hour needs another rule than a hand on a button. It comes later, and then the owner says which.
+
+**Letting go stops it.** While all three hold the board gets `alive` ten times a second. When one ends it is told so at once, and in case that is lost too: 0.3 s without `alive` are enough. A page
+that is closed, put behind another one or no longer connected has let go. Then the *firmware* does what it does without orders, `safe damp` or `safe coast` of its joints, and the simulation can try exactly
+that before there is a board: from letting go to the last order that is obeyed 50 ms, with a dead computer 350 ms. This is not the emergency stop, which has a wire of its own and works when everything here has failed.
+
+**When the cable goes.** The board stops as above. The page keeps the last numbers in grey with their age, a guest that waits for a `step` gets an error and not old numbers, and orders are refused, not queued. When
+the board is back it begins with its first frame. What was done to it is *not* done again, as it is with a simulation after a save: everybody looks on, and the person has to let go and press anew. The
+same holds after a reset, which the count in the first frame tells, and after a save, for then the board has the program of before.
+
+**Beside the simulation.** The simulated twin runs on by the clock and gets the same orders at the same time. The page draws both, the real one in its own colour, by the same names. It judges nothing:
+the two part in time, because nobody tells the simulation who has pushed. A run is kept in `build/dev/real`, orders and rows with their times, and `nihilo compare` holds it against a new
+simulation with the same orders from the pose at the beginning, by `tolerances.txt`, as it does with other records today. What a board says is what its *program* believes; a sensor that is mounted wrong
+agrees with itself. The page says so beside the curve.
+
+**How we know that it is right, without a board.** The library runs in the simulated chip, and its serial port goes through the same reader as a real one: what comes out is held against `volts` and
+`angle` of the simulation. The cable is pulled at every byte of a frame, the computer dies, the button is let go, broken bytes and a flood come from both sides: each time the joint has to be without orders after 350 ms, measured at
+the simulated motor. On an operating system a pair of pseudo terminals stands in for the port. Until a real board has done it, docs/STATUS.md says "never seen on a real board".
+
+**What it costs**, to be measured: 1.5 KB of flash and 100 bytes of memory beside the buffer on a CH32V003. No waiting: what does not fit is left out and counted. At 115200 baud eight numbers 200 times a second.
+
+**Left out at first**: WLAN (the same frames in a WebSocket, but then anybody near may try), a new program for the board (that is `fab` and the programmer), pictures of a real camera, several boards at a time.
+
+**To be decided before anything is written**
+
+| | proposed |
+|---|---|
+| is a hand on the button needed for each order, also for a brain | yes, and no word on the command line that turns it off |
+| 0.3 s without `alive` | as `safe` of a joint is tried today; a machine that falls when it is let go may say less or more in its source |
+| the serial port | Linux and macOS first, by `rustix`, which `crates/nihilo` has already; Windows says that it is not there yet |
+
+Order: the library and the reader against the simulated port; then `--device`, for looking only; then the button and orders; then the record for `compare`.
+
 ## Who and when
 
 Until always means 17:30 UTC. The last column is as of 27 December, 21:30 UTC.

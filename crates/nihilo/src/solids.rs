@@ -4,6 +4,7 @@ use crate::beds::{self, Bed};
 use crate::check::checked;
 use crate::stages::{currents_of, laid_out, unplayed};
 use crate::steps::{self, Drawn};
+use crate::weighed::compile_machine;
 use crate::words::{Table, Words};
 use crate::{Context, Done, Outcome, bones, frame, labels, openings, pieces, prints, record, wiring};
 use nihilo_fab::{LayoutOptions, OwnSolid};
@@ -12,7 +13,7 @@ use nihilo_ir::gear::{Cycloid, GearPart};
 use nihilo_ir::solid::{Load, Made as Way, Material, Push, SolidSpec, Work};
 use nihilo_ir::{Design, Diag, Diags};
 use nihilo_lab::kept::{self, Kept};
-use nihilo_lang::{Found, MachineProject, Project, compile_machine};
+use nihilo_lang::{Found, MachineProject, Project};
 use nihilo_solid::{Assembled, Holds, Mass, Mesh, Solid, gear};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -406,11 +407,15 @@ fn blank(m: &Made) -> Option<nihilo_solid::Blank> {
 
 /// What is bought is taken as equally heavy throughout.
 pub fn mass(m: &Made) -> Option<Mass> {
-    let density = match &m.spec.stock {
-        Some(stock) => Some(stock.kg / (m.solid.volume() * 1e-6)),
-        None => Material::named(&m.spec.material).map(|of| of.density),
+    mass_of(&m.spec, &m.solid)
+}
+
+pub fn mass_of(spec: &SolidSpec, solid: &Solid) -> Option<Mass> {
+    let density = match &spec.stock {
+        Some(stock) => Some(stock.kg / (solid.volume() * 1e-6)),
+        None => Material::named(&spec.material).map(|of| of.density),
     };
-    density.map(|d| m.solid.mass(d))
+    density.map(|d| solid.mass(d))
 }
 
 pub fn numbers(all: &[Made]) -> Value {

@@ -130,3 +130,9 @@ The warnings that stand are printed at each run; the ones that matter are below.
   15 ms after power (`nihilo faults --rounds 1 qstop ears ..`): the button wins against all of them. Two faults at once were
   not tried, nor the rest of the board.
 - No joint listens to the stop of this board in a simulation: that takes the whole machine.
+
+## A brain that looks
+
+`look` is the smallest machine that looks for itself: a camera on a bus servo, a table and a cup, and `look.py`, which turns the camera to the cup. `nihilo dev` in `examples/brain/look` and
+`python look.py` beside it, on any computer; `nihilo explain dev` goes through the program. It needs no board of this directory: camera and servo hang on the computer itself, the servo on the
+supply and the wire of `examples/arm6/hub/alone/bench`. In the simulation the bytes for the servo go there as text, for that is what the node on its wire reads; a converter from USB takes them as they are.

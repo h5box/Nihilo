@@ -73,14 +73,14 @@ The charger takes less when its input sinks to 4.25 V, so a weak port or a long 
     nihilo -C examples/blower/grip sim levels
 
 The program that goes into the chip, the circuit with the inductance of its wires, the cells, the ports and a stand-in for the motor board
-(`packages/my/drive`), in 43 scenarios of `hw/main.nhl`. The pack is two thirds full unless something else is said. Temperatures are those
+(`packages/my/drive`), in 48 scenarios of `hw/main.nhl`. The pack is two thirds full unless something else is said. Temperatures are those
 that a part gets if it goes on for good, on this board in still air of 25 °C, without what the cells and the handle add.
 
 | How somebody uses it | What came out |
 | --- | --- |
 | four levels, one press after the other (`levels`, `off-and-on`, `turbo`) | the fan runs as told 0.3 s after a press |
 | full speed into an open tube (`full-speed`) | 6.2 A out of the pack: half an hour. The warmest part, the regulator for 3.3 V, gets 47 °C |
-| 12 A for good (`twelve-amps`) | the two transistors of the switch get 33 °C, and the copper between them and the holes up to 22 °C warmer than the board, by the draft of its layout |
+| 12 A for good (`twelve-amps`) | the two transistors of the switch get 33 °C, and the copper between them and the holes up to 15 °C warmer than the board, by the draft of its layout |
 | 18 A for a second (`eighteen-amps`) | nothing opens |
 | a full pack is switched onto the empty capacitors of the motor board, 160 uF (`switches-on-softly`) | 12 A at most, over after 0.34 ms |
 | 27 A too much (`too-much`) | the switch opens after 1.3 s, the lights say so |
@@ -88,7 +88,7 @@ that a part gets if it goes on for good, on this board in still air of 25 °C, w
 | cells of 56 °C and of 63 °C (`warm-pack-runs`, `hot-pack-does-not`) | runs, and does not |
 | cells of -3 °C and of 50 °C at the plug (`too-cold-to-charge`, `too-warm-to-charge`) | no charge, all lights blink three times every 10 s |
 | cells that get 47 °C while they are charged (`waits-until-it-is-cooler`) | stops, and goes on at 41 °C |
-| ports of 3 A and 1.5 A, and an old charger of 0.5 A (`charges-at-3a`, `-1a5`, `-an-old-port`) | at 3 A 0.68 A into the cells and 1.9 A out of the port; the others have to stay within 0.39 to 0.49 A and 1.5 A, and 0.08 to 0.17 A and 0.5 A |
+| ports of 3 A and 1.5 A, and an old charger of 0.5 A (`charges-at-3a`, `-1a5`, `-an-old-port`) | into the cells and out of the port 0.68 A and 1.9 A, 0.41 A and 1.1 A, 0.14 A and 0.38 A |
 | button pressed and held while it charges | nothing |
 | the plug goes in during a run (`plug-in-a-run`) | the fan stops, and it charges |
 | it is pulled, put back and pulled again (`plug-pulled-and-put-back`) | the fan stays off until a press, and goes on at its level |
@@ -102,11 +102,14 @@ that a part gets if it goes on for good, on this board in still air of 25 °C, w
 | `T1` and `T2` in each other's hole (`taps-crossed`) | alarm, no input beyond what it bears. Put right, it works |
 | the middle cell the wrong way round (`cell-turned`) | dark |
 | `T1`, `T2` or `BAT+` does not hold (`tap-1-loose`, `tap-2-loose`, `plus-loose`) | alarm within 2 s, or dark |
+| the joint of `BAT+` gets bad in a run (`joint-gets-bad`) | with 0.3 and 0.6 ohm the program goes down level by level, with 1 ohm it stops, alarm. Such a joint gets hot, and nothing notices that |
 | solder joins `BAT-` and `MOT-` (`shunt-bridged`) | alarm a second after the fan takes more than an ampere |
 
 | What breaks | What came out |
 | --- | --- |
-| a transistor of the motor board, in a run (`short-in-a-run`) | 148 A for less than 0.3 ms, then the switch is open; 12.9 V at most, and the program does not notice a dip |
+| a transistor of the motor board, in a run, also while the button is held (`short-in-a-run`, `short-with-the-button-held`) | 148 A for 0.08 ms, then the switch is open and stays open; 12.9 V at most, and the program does not notice a dip |
+| the same just before the switch closes, and while it does (`short-before-it-closes`, `short-while-it-closes`) | it does not close; 92 A for 0.15 ms, until the monitor opens it |
+| a strand touches for a moment, again and again (`short-that-comes-and-goes`) | after the second touch the switch stays open |
 | the same before the press (`short-from-the-start`) | 5 mA find it, the switch stays open |
 | the switch does not open any more (`switch-stays-closed`) | the motor board stops by itself, alarm after each run |
 | a leg of the thermistor (`thermistor-breaks`) | stops within 2.5 s, alarm |
@@ -114,9 +117,19 @@ that a part gets if it goes on for good, on this board in still air of 25 °C, w
 | the fan is blocked (`fan-blocked`) | stops, alarm; the next press tries again |
 | the program hangs (`program-hangs`) | the fan stops after 0.3 s, the watchdog brings the program back after 8 s |
 
-**What the transistor bears when it closes** Nihilo does not judge, so this is by hand. The driver gives the gates 60 uA and 47 nF hold them back; the current rises to 12 A while the
-voltage falls, 64 W at the most and 11 mJ in all, 8 K inside. The sheet (Infineon BSC014N04LS, Rev. 2.7, page 6, diagram 3) allows 1.3 times that current for 1 ms, and it is over in a third
-of that. That line is for 25 °C at the case; with a handle of 60 °C it is three quarters of it. The cells bear 30 A for good.
+**What the transistor bears** Nihilo does not judge, so this is by hand, against its sheet (Infineon BSC014N04LS, Rev. 2.7, page 6, diagram 3): for every voltage, how long more than that
+stands across it, and the largest current meanwhile. The diagram holds for 25 °C at the case; in a handle of 60 °C three quarters of it are left.
+
+| | at the tightest point | the sheet allows |
+| --- | --- | --- |
+| a full pack closes onto 160 uF | 10 A at 6.8 V for 0.13 ms | 12 times that |
+| short circuit in a run | 143 A at 1 V for 0.013 ms | 2.9 times that |
+| short circuit while the switch closes, at the worst moment that was found | 92 A at 4.2 V for 0.15 ms | 2.0 times that |
+
+The sheet of the monitor lets it take 0.035 ms longer, which costs a tenth of the last one. **The first circuit did not hold**: a short circuit pulls the pack down to 2 V, the driver of
+the switch lets go below 2.8 V, before the monitor has counted, and 1.4 ms later it closed again, slowly, into the same short circuit: 65 A, and 1.5 times more at 9 V than the sheet allows
+for 0.24 ms. Since then `dlet` holds the driver off as long as nothing stands at the output, and only the program lifts it, with 5 mA, before each run. The cells bear 30 A for good; what
+they bear for 0.1 ms their sheet does not say.
 
 **Four weeks in a drawer** take 12 mAh of 3000. The simulation finds 17.3 uA out of the cells (`drawer`), and by the data sheets that is
 
@@ -131,12 +144,12 @@ The rest are diodes, and the moments every 6 s in which the watchdog is fed. Not
 
 ## Size and price
 
-20 x 102 mm, 1 mm thick, 5.2 mm with its highest part, 104 parts on one side. For one device at 100 pieces `nihilo fab --draft` counts 28.05 USD without
-shipping and taxes: 20.97 for the three cells, 4.55 for the parts on the board, 0.35 for thermistor and sheet, both estimates, and 2.18 for the bare board, its
+20 x 102 mm, 1 mm thick, 5.2 mm with its highest part, 106 parts on one side. For one device at 100 pieces `nihilo fab --draft` counts 28.07 USD without
+shipping and taxes: 20.97 for the three cells, 4.56 for the parts on the board, 0.35 for thermistor and sheet, both estimates, and 2.19 for the bare board, its
 assembly and the soldering by hand. Not in it: the wires, the strips that join the cells and the handle.
 
 **70 um of copper** and not the usual 35, for the 12 A: with 35 um a neck between the two transistors came out 37 K warmer than the board, and `nihilo fab` takes no
-more than 30. With 70 um it is 22. Nihilo does not know what a factory asks for it, so **the price above is without that surcharge**.
+more than 30. With 70 um it is 15. Nihilo does not know what a factory asks for it, so **the price above is without that surcharge**.
 Gold (`finish enig`) and 1 mm are what the slim board with its bare rings asks for; at some factories that takes the dearer kind of assembly.
 
 ## What nobody has measured

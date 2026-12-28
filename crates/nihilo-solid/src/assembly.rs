@@ -142,6 +142,8 @@ pub struct Placed {
     pub fast: Fast,
     pub tilted: bool,
     pub swung: Option<f64>,
+    /// How far it comes behind the last corner on its way, if there is one.
+    pub last_mm: Option<f64>,
     /// The solids that it stops at. None if nothing stops it, in one of its places at least.
     pub rests: Option<Vec<String>>,
     /// Screws of this assembly hold it in the end.
@@ -665,11 +667,12 @@ impl Lines {
     }
 }
 
-/// How the moving and the standing body meet on a line. `over_mm`: how much larger it is meant to be than its seat.
-fn meet(moving: &[[f64; 2]], standing: &[[f64; 2]], over_mm: f64) -> Seen {
+/// How the moving and the standing body meet on a line. `reach_mm`: how far the moving one comes. `over_mm`: how much larger it is meant to be than its seat.
+fn meet(moving: &[[f64; 2]], standing: &[[f64; 2]], reach_mm: f64, over_mm: f64) -> Seen {
     let mut seen = Seen::default();
     let Some(first) = moving.first() else { return seen };
-    for s in standing {
+    let begins = moving.iter().fold(f64::NEG_INFINITY, |far, m| far.max(m[1])) + reach_mm;
+    for s in standing.iter().filter(|s| s[0] < begins - TOUCH_MM - over_mm) {
         if s[1] > first[0] + TOUCH_MM + over_mm {
             seen.blocks = 1;
         } else if s[1] > first[0] - TOUCH_MM {
@@ -689,8 +692,8 @@ fn meet(moving: &[[f64; 2]], standing: &[[f64; 2]], over_mm: f64) -> Seen {
     seen
 }
 
-/// Pairs of a moving and a standing body that come near one another when the first ones arrive `from` there.
-fn arrive(moving: &[Body], standing: &[&Body], from: (usize, bool), over_mm: f64) -> BTreeMap<(usize, usize), Seen> {
+/// Pairs of a moving and a standing body that come near one another when the first ones arrive `from` there, from `reach_mm` away.
+fn arrive(moving: &[Body], standing: &[&Body], from: (usize, bool), reach_mm: f64, over_mm: f64) -> BTreeMap<(usize, usize), Seen> {
     let (axis, forwards) = from;
     let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
     let mut way = [0.0; 3];
@@ -732,13 +735,13 @@ fn arrive(moving: &[Body], standing: &[&Body], from: (usize, bool), over_mm: f64
                     there.map(|(s, b)| (s, through(b, &of_standing[s], p))).filter(|(_, runs)| !runs.is_empty()).collect()
                 });
                 for (s, standing_runs) in under.iter() {
-                    let mut seen = meet(&runs, standing_runs, over_mm);
+                    let mut seen = meet(&runs, standing_runs, reach_mm, over_mm);
                     if seen.blocks + seen.inside > 0 {
                         // A wall that is a hair too far to one side is no obstacle. Only the moving part is held aside: with both
                         // of them twice as much would pass, half of it at either face.
                         let standing = &standing_runs;
                         for [du, dv] in ASIDE {
-                            let there = meet(&through(b, &of_moving[m], [p[0] + du * side, p[1] + dv * side]), standing, over_mm);
+                            let there = meet(&through(b, &of_moving[m], [p[0] + du * side, p[1] + dv * side]), standing, reach_mm, over_mm);
                             seen.blocks = seen.blocks.min(there.blocks);
                             seen.inside = seen.inside.min(there.inside);
                         }
@@ -791,7 +794,7 @@ fn swung(swing: &Swing, moving: &[Body], standing: &[&Body], from: (usize, bool)
         moving.iter().map(one).collect()
     };
     let there = turned(1.0);
-    let mut all = arrive(&there, standing, from, over_mm);
+    let mut all = arrive(&there, standing, from, f64::INFINITY, over_mm);
     // What it touches on the way holds it nowhere.
     all.values_mut().for_each(|seen| seen.touches = 0);
     let (a, b) = ((swing.about.0 + 1) % 3, (swing.about.0 + 2) % 3);
@@ -801,7 +804,7 @@ fn swung(swing: &Swing, moving: &[Body], standing: &[&Body], from: (usize, bool)
     let steps = (arc / SWING_STEP_MM).ceil().max(4.0) as usize;
     for k in (0..steps).rev() {
         let now = turned(k as f64 / steps as f64);
-        for (pair, seen) in arrive(&now, standing, from, over_mm) {
+        for (pair, seen) in arrive(&now, standing, from, f64::INFINITY, over_mm) {
             let sum = all.entry(pair).or_default();
             sum.inside = sum.inside.max(seen.inside);
             sum.deep_mm = sum.deep_mm.max(seen.deep_mm);
@@ -831,19 +834,49 @@ fn end(from: (usize, bool)) -> String {
 fn whence(p: &Put) -> String {
     match p.askew {
         Some(way) => way.map(|v| format!("{}", (v * 1000.0).round() / 1000.0)).join(" "),
-        None => end(p.from),
+        None => {
+            let mut out = String::new();
+            for (b, next) in p.bends.iter().zip(p.bends.iter().skip(1).map(|b| b.from).chain([p.from])) {
+                let start = if out.is_empty() { end(b.from) } else { std::mem::take(&mut out) };
+                out = format!("{start}, then {} mm from {}", b.mm, end(next));
+            }
+            if out.is_empty() { end(p.from) } else { out }
+        }
     }
+}
+
+/// See [`arrive`], along the axes with corners between them.
+fn round_corners(p: &Put, moving: &[Body], standing: &[&Body], over_mm: f64) -> BTreeMap<(usize, usize), Seen> {
+    let mut all = arrive(moving, standing, p.from, p.bends.last().map_or(f64::INFINITY, |b| b.mm), over_mm);
+    let (mut away, mut next) = ([0.0; 3], p.from);
+    for (i, b) in p.bends.iter().enumerate().rev() {
+        away[next.0] += if next.1 { b.mm } else { -b.mm };
+        next = b.from;
+        let one = |x: &Body| {
+            let pose = Pose { at_mm: add(x.pose.at_mm, away), ..x.pose };
+            Body { own: x.own, plate: x.plate, ..Body::new(x.path.clone(), x.solid, x.shape.clone(), pose, x.group) }
+        };
+        let there: Vec<Body> = moving.iter().map(one).collect();
+        let reach = if i > 0 { p.bends[i - 1].mm } else { f64::INFINITY };
+        for (pair, seen) in arrive(&there, standing, b.from, reach, over_mm) {
+            // Whatever it meets there is in its way, and nothing there holds it.
+            if seen.blocks + seen.inside > 0 {
+                all.entry(pair).or_default().blocks += seen.blocks + seen.inside;
+            }
+        }
+    }
+    all
 }
 
 /// See [`arrive`], along any line.
 fn comes(p: &Put, moving: &[Body], standing: &[&Body], over_mm: f64) -> BTreeMap<(usize, usize), Seen> {
-    let Some(turn) = p.askew.and_then(Pose::towards) else { return arrive(moving, standing, p.from, over_mm) };
+    let Some(turn) = p.askew.and_then(Pose::towards) else { return round_corners(p, moving, standing, over_mm) };
     // Everything is turned until it comes from above.
     let turn = turn.turned_back();
     let turned = |b: &Body| Body { own: b.own, ..Body::new(String::new(), b.solid, b.shape.clone(), b.pose.then(&turn), b.group) };
     let moving: Vec<Body> = moving.iter().map(turned).collect();
     let standing: Vec<Body> = standing.iter().map(|b| turned(b)).collect();
-    arrive(&moving, &standing.iter().collect::<Vec<_>>(), (2, true), over_mm)
+    arrive(&moving, &standing.iter().collect::<Vec<_>>(), (2, true), f64::INFINITY, over_mm)
 }
 
 /// `Cover, Housing and Motor`, each once.
@@ -897,6 +930,7 @@ impl Site<'_> {
                         fast: p.fast,
                         tilted: p.tilted,
                         swung: p.swung.map(|s| s.degrees),
+                        last_mm: p.bends.last().map(|b| b.mm),
                         rests,
                         screwed: false,
                         through: self.spec.steps[i..].iter().any(|s| {
@@ -1028,7 +1062,7 @@ impl Site<'_> {
                     standing[*s].path,
                     whence(p)
                 );
-                let help = "put it earlier, let it come from another side with `from x`, `from back z` or the like, tilt it in, `swung y 7deg over 0mm 0mm 40mm`, or say `tilted` if nobody is to follow its way";
+                let help = "put it earlier, let it come from another side with `from x`, `from back z` or the like, round a corner with `from y then z 8mm`, tilt it in, `swung y 7deg over 0mm 0mm 40mm`, or say `tilted` if nobody is to follow its way";
                 diag = Some((what, help.to_string()));
             }
             let rests: Vec<String> = found.iter().filter(|x| x.1.touches > 0).map(|((_, s), _)| standing[*s].path.clone()).collect();
@@ -1098,7 +1132,8 @@ impl Site<'_> {
                 clear = ends.fold(clear, f64::max);
             }
         }
-        Some(clear)
+        // Before its last corner it stands on another line.
+        Some(p.bends.last().map_or(clear, |b| clear.min(b.mm)))
     }
 
     /// Warns of what falls out again.
@@ -1136,6 +1171,9 @@ impl Site<'_> {
             all.push((m, b));
         }
         let kg: f64 = all.iter().map(|x| x.0.kg).sum();
+        if kg == 0.0 {
+            return Some(Mass { kg, centre_mm: [0.0; 3], inertia: [0.0; 6] });
+        }
         let at = |m: &Mass, b: &Body| b.pose.point(m.centre_mm);
         let centre_mm = all.iter().fold([0.0; 3], |sum, (m, b)| add(sum, scale(at(m, b), m.kg / kg)));
         let mut inertia = [0.0; 6];
@@ -1367,7 +1405,7 @@ impl Site<'_> {
         };
         let others: Vec<Body> = self.bodies.iter().enumerate().filter(|(i, _)| *i != owner).map(|(_, b)| turned(b, 0.0)).collect();
         let others: Vec<&Body> = others.iter().collect();
-        let found = |by: f64| arrive(&[turned(&self.bodies[owner], by)], &others, (2, true), 0.0);
+        let found = |by: f64| arrive(&[turned(&self.bodies[owner], by)], &others, (2, true), f64::INFINITY, 0.0);
         // What is pressed in is a little deep in others from the beginning. If that is so at its front it lies on them; a plug that is held
         // from its sides is as deep in them as it is long, and may still be pulled down.
         let still = found(0.0);

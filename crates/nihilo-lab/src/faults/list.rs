@@ -104,7 +104,9 @@ pub fn faults(d: &Design) -> Vec<Fault> {
         }
         m.elements(part);
         m.stuck(part);
-        let wired: Vec<usize> = (0..p.pins.len()).filter(|i| p.pins[*i].is_some()).collect();
+        let on_net: Vec<usize> = (0..p.pins.len()).filter(|i| p.pins[*i].is_some()).collect();
+        // A shaft is no contact that opens, and touching it with a wire does nothing.
+        let wired: Vec<usize> = on_net.iter().copied().filter(|i| p.pins[*i].is_some_and(|n| !d.is_shaft(n))).collect();
         if def.is_virtual() {
             m.wires(part, &wired);
             continue;
@@ -112,7 +114,7 @@ pub fn faults(d: &Design) -> Vec<Fault> {
         if matches!(def.class, PartClass::Connector | PartClass::Cable) {
             m.contacts(part, &wired);
             m.cables(part, &wired);
-        } else if wired.len() > 3 || p.elements.is_empty() {
+        } else if on_net.len() > 3 || p.elements.is_empty() {
             m.pins(part, &wired);
         }
         m.gates(part);
@@ -293,7 +295,8 @@ impl Maker<'_> {
     fn pair(&mut self, part: PartId, a: usize, b: usize) {
         let d = self.d;
         let nets = &d.parts[part].pins;
-        let Some(j) = nets[a].zip(nets[b]).and_then(|(a, b)| join(a, b)) else { return };
+        let wires = nets[a].zip(nets[b]).filter(|(a, b)| !d.is_shaft(*a) && !d.is_shaft(*b));
+        let Some(j) = wires.and_then(|(a, b)| join(a, b)) else { return };
         let [a, b] = [a, b].map(|pin| d.pin_path(PinRef { part, pin }));
         let (a, b) = if a < b { (a, b) } else { (b, a) };
         self.add(part, format!("{a} to {b}"), format!("to {b}"), vec![vec![j]]);

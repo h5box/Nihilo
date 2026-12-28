@@ -2,7 +2,7 @@ package "0.2.0"
 brief "Plated holes with gold rings, for wires that somebody solders"
 
 // The wires come from the side of the cells and are soldered outside: there only the solder stands out, 1 mm at most, and each wire reaches
-// 2 mm down before it bends. The bodies below stand for no more than that.
+// 2 mm down before it bends. The bodies below stand for no more than that; each is as wide as its row, so that a wire is drawn in its own hole.
 
 // 0.75 mm2 is 0.98 mm thick as one strand and some 1.2 mm as many. 0.5 mm of play lets the solder flow through. The rings are 0.75 mm wide,
 // and 1.4 mm of board lie between a plus and its minus. The two plus stand at the ends, so that no drop of solder joins a plus with a minus of the other pair.
@@ -20,7 +20,7 @@ part PowerWires {
         pad 4 tht circle 3.2mm x 3.2mm at 7.2mm 0mm drill 1.7mm
         courtyard 17.8mm x 3.4mm
     }
-    body 0.1mm x 0.1mm x 1mm leads 2mm color "#c87a3c"
+    body 14.8mm x 0.4mm x 1mm leads 2mm color "#c87a3c"
 }
 
 // AWG 28 to 24, or a leg of the thermistor, 0.5 mm square.
@@ -38,7 +38,7 @@ part PackWires {
         pad 4 tht circle 1.5mm x 1.5mm at 2.85mm 0mm drill 0.9mm
         courtyard 7.4mm x 1.7mm
     }
-    body 0.1mm x 0.1mm x 1mm leads 2mm color "#c87a3c"
+    body 6.1mm x 0.4mm x 1mm leads 2mm color "#c87a3c"
 }
 
 // The first hole is square.
@@ -58,5 +58,5 @@ part DriveWires {
         pad 5 tht circle 1.4mm x 1.4mm at 4mm 0mm drill 0.8mm
         courtyard 9.6mm x 1.6mm
     }
-    body 0.1mm x 0.1mm x 1mm leads 2mm color "#c87a3c"
+    body 8.4mm x 0.4mm x 1mm leads 2mm color "#c87a3c"
 }

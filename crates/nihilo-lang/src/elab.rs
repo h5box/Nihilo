@@ -152,6 +152,8 @@ pub struct Elab<'p> {
     pub locked: BTreeMap<String, LockedPackage>,
     /// Files for firmware that a package brings whatever the parts are.
     pub libraries: BTreeMap<String, Vec<String>>,
+    /// What a machine says of parts of the `harness`, by their paths.
+    pub given: BTreeMap<String, Vec<Arg>>,
     pub parts: Vec<PartBuild>,
     pub terminals: Vec<Terminal>,
     pub edges: Vec<(usize, usize, Span)>,
@@ -213,6 +215,7 @@ impl<'p> Elab<'p> {
             files: BTreeMap::new(),
             locked: BTreeMap::new(),
             libraries: BTreeMap::new(),
+            given: BTreeMap::new(),
             parts: Vec::new(),
             terminals: Vec::new(),
             edges: Vec::new(),
@@ -733,7 +736,10 @@ impl<'p> Elab<'p> {
         match self.find_type(&i.ty)? {
             TypeDef::Part(t) if t.broken => Ok(Entity::Broken),
             TypeDef::Part(t) => {
-                let given = t.bind_args(&i.args, &i.ty.span)?;
+                let given = match self.given.get(&path) {
+                    Some(more) => t.bind_args(&t.with_args(&i.args, more), &i.ty.span)?,
+                    None => t.bind_args(&i.args, &i.ty.span)?,
+                };
                 if harness != t.def.is_virtual() {
                     self.diags.push(if harness {
                         Diag::error("E044", format!("{} is a real part, so it cannot sit in `harness`", t.def.name)).at(&i.ty.span)

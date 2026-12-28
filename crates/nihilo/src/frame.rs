@@ -161,7 +161,7 @@ impl Frame {
     /// Where the solids are not what the machine is computed with.
     pub fn compared(&self, m: &Machine) -> Diags {
         let mut out = Diags::default();
-        for l in &m.links {
+        for l in m.links.iter().filter(|l| l.weighed.is_none()) {
             let Some((name, own)) = l.body.as_ref().and_then(|b| Some((b, self.mass(b)?))) else { continue };
             let far = (0..3).map(|i| (l.centre_mm[i] - own.centre_mm[i]).powi_(2)).sum::<f64>().sqrt();
             let most = own.inertia.iter().fold(0.0_f64, |a, b| a.max(b.abs()));

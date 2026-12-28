@@ -1453,6 +1453,7 @@ air. Give the inner one the range that it will meet and check it alone: its devi
 
 `sim` lets the machine go through what stands in its `scene`, but for a `pad`: a ball on a link that a `box` holds up. Without a pad on any link, or where the scene has a
 `cylinder`, the hand goes through. J026 says so for each scenario in which it happens, and cameras do not see through it either. This warning says it before.
+Where a machine has a camera, what no single joint takes it to (J028) may stand there to be seen, and gets no warning.
 
 ## Firmware and simulation
 
@@ -2449,13 +2450,13 @@ at: whether a finger or a plug gets as deep as the part lies.
 
 A note. `limits` and the report speak of the device as it is delivered. With `put Lamp`, or `put Lamp.board`, `Lamp.base` and the like in an
 `assembly`, size and weight are those of the whole. Without it the size is that of the device alone, and the weight is that of the device and of
-all assemblies: a solid that stands for the board or for a part of it, `solid Board { bought "the assembled board" 10g }`, counts twice.
+all assemblies: a solid that stands for the board or for a part of it, `solid Board { bought "the assembled board" 10g }`, counts twice; with `0g` it does not.
 If the assembly is a thing of its own, nothing has to be done.
 
 ### M020 - Words that a table does not have
 
 `nihilo solids --words words.zh.csv` writes the page of the steps in another language as well, `steps.zh.html`. The table has three fields in each line, a sentence or a name in English,
-what it is in that language, and the first step that says it, which may be left out; `build/solids/words.csv` has all that this device needs, with what is translated already. For a machine it writes the labels and the wiring of its boards as well, and `nihilo fab --words` puts all of them into the package of the machine; that of a single device has none in another language. A warning counts what has no translation and stays English on that page.
+what it is in that language, and the first step that says it, which may be left out; `build/solids/words.csv` has all that this device needs, with what is translated already. For a machine it writes the labels and the wiring of its boards as well, and `nihilo fab --words` puts all of them into the package of the machine; that of a single device has none in another language. A warning counts what has no translation and stays English on that page, names the first eight and says where each is said first.
 `nihilo view --page --words words.zh.csv` puts the same kind of table on the page that people play with, with all that it needs in `build/words.csv`: the
 names of the device, its parts and its scenarios, and what the knobs do. The page is in Chinese or English, or in the language of the table, whichever
 the browser asks for first. Where a sentence about a knob has no translation the page leaves it out and shows the general name alone; a name stays as it is in the source.
@@ -3281,6 +3282,10 @@ seconds, or after about half an hour of a processor: a scenario that begins near
 device gave up, and the message says why. With a switch where the fault is even the sound device may be too slow to be played: that of a pin at
 the bridge of a converter, for one, has each of its pulses played. Then nobody waits longer than some twenty minutes of a processor. How much there is
 to do is counted, not timed, so every machine gives up at the same point.
+
+Many faults share one circuit, with a switch where each of them is. Before any of them is put in, the sound device is played with these
+switches and has to keep every promise there as well. If it does not, none of the faults of that circuit is judged, and this is an error.
+A promise that a contact of some milliohms breaks needs more room. If it has that, please report it: the simulation is wrong.
 
 ### H009 - No story shows what a fault does
 

@@ -192,6 +192,45 @@ fn a_board_brings_its_screws() {
     }
 }
 
+/// The mass of a link is that of its solids, and what else hangs on it.
+#[test]
+fn a_link_weighs_what_its_body_does() {
+    let dir = Dir::new("weighed");
+    let foot = "mass 24.7g; centre 0mm 0mm 25.4mm; inertia 6.03e-6kgm2 6.03e-6kgm2 1.66e-6kgm2";
+    let lever = "mass 3.62g; centre 20.5mm 0mm 2.5mm; inertia 3.8e-8kgm2 1.07e-6kgm2 1.09e-6kgm2";
+    assert!(MACHINE.contains(foot) && MACHINE.contains(lever));
+    let with = |a: &str, b: &str| MACHINE.replace(foot, a).replace(lever, b);
+    let plain = with("mass from body", "mass from body");
+    assert_eq!(dir.codes(&plain), [""; 0]);
+    let grams = |source: &str| {
+        let v = dir.run(source, "check");
+        v["result"]["mass_kg"].as_f64().unwrap_or_else(|| panic!("{v:#}")) * 1e3
+    };
+    // 1.24 g/cm3 of PLA less the holes, the pin with a cone of 118 degrees at its end or none, and 0.4 g of the washer.
+    let hole = |d: f64, deep: f64| std::f64::consts::PI * 0.25 * d * d * deep;
+    let made = (20.0 * 20.0 * 50.0 - hole(3.3, 12.0) + 60.0 * 10.0 * 5.0 - hole(4.5, 5.0)) * 1.24e-3 + 0.4;
+    let all = grams(&plain);
+    assert!((all - made).abs() < 0.02, "{all} {made}");
+    let more = grams(&with("mass from body and 12g", "mass from body and 3g at 50mm 0mm 2.5mm"));
+    assert!((more - all - 15.0).abs() < 1e-6, "{more} {all}");
+    // The solids change, and the link with them.
+    let thicker = grams(&plain.replace("50mm 5mm 5mm; hole eye", "50mm 5mm 5mm; box rib from 0mm -1mm 5mm to 40mm 1mm 9mm; hole eye"));
+    assert!(thicker > all + 0.3, "{thicker} {all}");
+    for (one, code, text) in [
+        ("mass from body; centre 0mm 0mm 1mm", "E031", "`mass from body` and `centre`"),
+        ("mass from body; material PLA", "E031", "`material`"),
+        ("mass from box", "E022", "from what is this mass?"),
+        ("mass from body and -1g", "E021", "greater than zero"),
+    ] {
+        let codes = dir.codes(&with(one, "mass from body"));
+        assert!(codes.len() == 1 && codes[0].starts_with(code) && codes[0].contains(text), "{one}: {codes:#?}");
+    }
+    let bare = dir.codes(&plain.replace("body Lever; mass", "mass"));
+    assert!(bare.iter().any(|c| c.starts_with("E022") && c.contains("no body")), "{bare:#?}");
+    let light = dir.codes(&plain.replace("solid Lever { material \"PLA\"", "solid Lever { bought \"a lever\" 0g"));
+    assert!(light.iter().any(|c| c.starts_with("E022") && c.contains("link lever weighs nothing")), "{light:#?}");
+}
+
 /// Whoever orders gets the files of the links, too.
 #[test]
 fn a_package_has_the_links() {

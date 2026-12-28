@@ -281,6 +281,10 @@ fn sentence(a: &Assembled, step: &nihilo_solid::Done, first: bool, words: &Words
                 let degrees = degrees.abs().to_string();
                 out.push(words.fill("Bring it in turned by {degrees} degrees and swing it back into its place.", &[("degrees", &degrees)]));
             }
+            if let Some(mm) = p.last_mm {
+                let text = "Its way has a corner, and the picture shows only what is behind it, the last {mm} mm: bring it in from the side first.";
+                out.push(words.fill(text, &[("mm", &mm.to_string())]));
+            }
             match &p.rests {
                 Some(at) if !at.is_empty() => out.push(words.fill("It stops at: {parts}.", &[("parts", &names(a, at, words))])),
                 None if p.device => {}

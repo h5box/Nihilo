@@ -47,13 +47,21 @@ impl Part {
     }
 }
 
-/// Where it came from, of length 1.
-fn way(p: &Put) -> V3 {
-    p.askew.unwrap_or_else(|| {
-        let mut out = [0.0; 3];
-        out[p.from.0] = if p.from.1 { 1.0 } else { -1.0 };
-        out
-    })
+fn along((axis, forwards): (usize, bool)) -> V3 {
+    let mut out = [0.0; 3];
+    out[axis] = if forwards { 1.0 } else { -1.0 };
+    out
+}
+
+/// Where it came from at first, of length 1, and how it gets back there from its place: round every corner of its way, the last one first.
+fn way(p: &Put) -> (V3, Vec<V3>) {
+    let mut now = p.askew.unwrap_or_else(|| along(p.from));
+    let mut back = Vec::new();
+    for bend in p.bends.iter().rev() {
+        back.push(now.map(|x| x * bend.mm));
+        now = along(bend.from);
+    }
+    (now, back)
 }
 
 /// How far a box has to go along a way until one sees between it and another one that it would meet there; nothing if it does not.
@@ -77,7 +85,8 @@ fn parts(name: &str, all: &[AssemblySpec], ends: &dyn Fn(&str) -> Option<Ends>) 
     let mut there: Vec<Part> = Vec::new();
     for p in all[i].steps.iter().filter_map(|s| if let Step::Put(p) = s { Some(p) } else { None }) {
         let own = parts(&p.what, &all[..i], ends);
-        let way = way(p);
+        let (way, back) = way(p);
+        let corner = back.iter().copied().fold([0.0; 3], plus);
         let placed: Vec<Vec<Part>> = p
             .places
             .iter()
@@ -91,13 +100,14 @@ fn parts(name: &str, all: &[AssemblySpec], ends: &dyn Fn(&str) -> Option<Ends>) 
         // All that one step puts goes equally far.
         let mut far = 0.0f64;
         for goes in placed.iter().flatten().filter_map(Part::gone) {
+            let goes = moved(goes, corner);
             for stays in there.iter().filter_map(Part::gone) {
                 far = far.max(clear(goes, stays, way).unwrap_or(0.0));
             }
         }
         let by = way.map(|w| w * far);
         there.extend(placed.into_iter().flatten().map(|mut x| {
-            x.out.insert(0, by);
+            x.out.splice(0..0, back.iter().copied().chain([by]));
             x
         }));
     }
@@ -148,6 +158,7 @@ mod tests {
             places: vec![pose],
             from: (2, up),
             askew: None,
+            bends: Vec::new(),
             swung: None,
             tilted: false,
             fast: Fast::Loose,
@@ -201,6 +212,29 @@ mod tests {
         let out = ways("Table", &all, &ends);
         assert_eq!((&out[0], &out[2]), (&vec![], &vec![]));
         assert_eq!(out[1], [[0.0, 0.0, -(2.0 + HIDES * 10.0)]]);
+    }
+
+    /// `from y then z 8mm`: the last 8 mm go down, so it is lifted by them before it leaves along y, clear of the wall that is there.
+    #[test]
+    fn round_a_corner_it_goes_back_round_the_corner() {
+        use nihilo_ir::assembly::Bend;
+        let ends = |name: &str| match name {
+            "Tray" => Some(([0.0, 0.0, 0.0], [50.0, 50.0, 8.0])),
+            _ => Some(([0.0, 0.0, 0.0], [40.0, 40.0, 5.0])),
+        };
+        let mut last = put("Board", 1.0, true);
+        let Step::Put(p) = &mut last else { unreachable!() };
+        p.bends = vec![Bend { from: (1, true), mm: 8.0 }];
+        // Something above, which it does not go through.
+        let all = [assembly("Whole", vec![put("Tray", 0.0, true), put("Tray", 20.0, true), last])];
+        let out = ways("Whole", &all, &ends);
+        assert_eq!(out[2], [[0.0, 0.0, 8.0]], "lifted it is above the tray and below the other, and no one is in its way");
+        let Step::Put(p) = &mut all.clone()[0].steps[2] else { unreachable!() };
+        p.bends[0].mm = 4.0;
+        let low = [assembly("Whole", vec![put("Tray", 0.0, true), put("Tray", 20.0, true), Step::Put(p.clone())])];
+        let out = ways("Whole", &low, &ends);
+        assert_eq!((out[2].len(), out[2][0]), (2, [0.0, 0.0, 4.0]));
+        assert!(out[2][1][1] > 50.0 && out[2][1][0] == 0.0 && out[2][1][2] == 0.0, "{out:?}");
     }
 
     /// A board that is put into a case from above stays, and so the case goes down and its cover up.

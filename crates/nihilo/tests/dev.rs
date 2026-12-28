@@ -361,6 +361,25 @@ fn what_cameras_see_by_the_clock() {
     runs(Command::new(python).current_dir(&dir.0).arg(script("glance.py")).arg(&at));
 }
 
+/// The camera of examples/brain/look turns to the cup, and the guide shows its program as it is.
+#[test]
+fn a_brain_that_looks() {
+    let example = Path::new(MACHINE).join("../brain/look");
+    let program = std::fs::read_to_string(example.join("look.py")).unwrap();
+    assert!(
+        include_str!("../../../docs/DEV.md").contains(&format!("```python\n{program}```\n")),
+        "docs/DEV.md has another program than look.py"
+    );
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = Dir::new("dev-look");
+    copy(&example, &dir.0.join("brain/look"));
+    copy(&Path::new(MACHINE).join("../arm6/hub/alone/bench"), &dir.0.join("arm6/hub/alone/bench"));
+    let look = dir.0.join("brain/look");
+    let (_live, at) = start(&look, &["--steps"]);
+    runs(Command::new(python).current_dir(&look).arg(script("follow_cup.py")).arg(&at));
+}
+
 #[test]
 fn a_temperature() {
     let Some(python) = python() else { return };
