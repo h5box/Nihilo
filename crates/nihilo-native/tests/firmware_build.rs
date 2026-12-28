@@ -885,6 +885,7 @@ fn a_line_more_in_main_leaves_a_large_program_as_it_is() {
         ("mcu/stm32", simple("Stm32g431cb", "VDD_24 VDD_36 VDD_48 VDDA VREF VBAT", "VSS_23 VSS_35 VSS_47 VSSA")),
         ("mcu/stm32f4", simple("Stm32f405rg", "VDD_19 VDD_32 VDD_48 VDD_64 VDDA VBAT", "VSS_18 VSS_63 VSSA")),
         ("mcu/at32m41x", simple("At32m412cb", "VDD", "VSS")),
+        ("mcu/stm32f103", simple("Stm32f103c8", "VDD_24 VDD_36 VDD_48 VDDA VBAT", "VSS_23 VSS_35 VSS_47 VSSA")),
         ("mcu/ch32v003", simple("Ch32v003", "VDD", "VSS")),
         ("mcu/esp32c3", simple("Esp32c3Mini1", "3V3", "GND") + "V3 -- ren: Res(10k) -- mcu.EN\nV3 -- r8: Res(10k) -- mcu.IO8\n"),
         ("mcu/rp2040", {
