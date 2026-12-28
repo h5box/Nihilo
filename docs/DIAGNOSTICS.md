@@ -2526,6 +2526,12 @@ link that carries the camera is told, with its share of the picture, the side at
 a camera on a hand is to see its fingers; a warning when more than half of the picture is closed. Other links, which move, are not judged, nor
 a link that is only a `box`, nor the boards. A camera on a cable stands where its device does, which must have nothing else in it.
 
+### M022 - An opening cannot have this size
+
+`opens rgb 8mm` in `enclosure` gives the opening above one part another size. It is refused where the package has no `opening` upwards or
+several, for the socket of a plug, whose size is that of the plug, for a round one with two numbers, and where it would be smaller than the
+package says: a display would lose its edge, a button would stick. One line for each part is enough.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in
