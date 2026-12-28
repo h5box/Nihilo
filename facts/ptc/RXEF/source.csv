@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,1
+title,RXEF Series Radial Leaded,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,07/16/21,,,,,1
+address,https://www.allelcoelec.in/datasheets.e4/RXEF010.pdf,,,,,-
+sha256,e05c9b1cfee374c0ff817eb653f0bcc5f87f5fc1d923155f17695f79bacc42ca,,,,,-
+pages,10,,,,,-
+number,RXEF050,RXEF050,-40C..85C,bag 500,-,7
+number,RXEF110,RXEF110,-40C..85C,bag 500,amps=1.10A,7
+number,RXEF185,RXEF185,-40C..85C,bag 500,amps=1.85A,8
+number,RXEF300,RXEF300,-40C..85C,bag 250,amps=3.00A,8
+number,RXEF050-2,RXEF050,-40C..85C,reel 3000,-,7
+number,RXEF050-AP,RXEF050,-40C..85C,box 2000,-,7
+number,RXEF185-2,RXEF185,-40C..85C,reel 1500,amps=1.85A,8
+number,RXEF185-AP,RXEF185,-40C..85C,box 1000,amps=1.85A,8
+number,RXEF300-2,RXEF300,-40C..85C,reel 1000,amps=3.00A,8
+number,RXEF300-AP,RXEF300,-40C..85C,box 1000,amps=3.00A,8

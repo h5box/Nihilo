@@ -1,0 +1,9 @@
+- Littelfuse RXEF Series Radial Leaded PPTC datasheet (`Revised: GD. 07/16/21`, 10 pages, no document number printed). Note: newer `09/21/22` edition exists on littelfuse.com/farnell, where Farnell timed out here; `07/16/21` is downloaded from `allelcoelec.in`.
+- Legacy TE/Raychem Ordering Part Numbers listed on p.2: RXEF050=`RF2567-000`, RXEF110=`RF2623-000`, RXEF185=`RF2635-000`, RXEF300=`RF2650-000`.
+- Packaging table (p.7-8) omits `RXEF110-2` and `RXEF110-AP` (page 7 ends at `RXEF110` bag 500, page 8 starts at `RXEF135`); `-AP` ammo packs are entered as `box` qty per `forms.md` packing words.
+- Electrical footnote (p.2): IH, IT, PD, RMIN, RMAX, R1MAX are specified at 20°C still air; `trip_current` (IT) is placed in `typical` because the column header has no Min label (footnote defines IT as minimum trip current).
+- As-supplied maximum resistance RMAX (not an item in `forms.md` `ptc`): RXEF050=`0.77 ohm`, RXEF110=`0.25 ohm`, RXEF185=`0.12 ohm`, RXEF300=`0.06 ohm` (p.2).
+- VMAX and IMAX are identical for DC and AC RMS (`72V` and `40A`) across all four parts.
+- All four parts have distinct disc dimensions (A x B), so each has its own `case` row set. RXEF050 uses kinked leads (Fig.2, ø0.51 mm / 24 AWG, pitch 4.3-5.8 mm); RXEF110/185/300 use straight leads (Fig.3, ø0.81 mm / 20 AWG); RXEF300 has wider pitch (9.4-10.9 mm vs 4.3-5.8 mm). No recommended PCB hole diameter is printed.
+- Additional Fig.4/Fig.5 typical lead-offset dimensions (not in `case.csv`): RXEF050 H=1.17, J=1.2 mm; RXEF110 H=1.37, J=1.2 mm; RXEF185 H=1.37, J=1.5 mm; RXEF300 H=1.37, J=1.7 mm.
+- Warning (p.4/p.10): devices are not designed to be placed through a reflow soldering process.

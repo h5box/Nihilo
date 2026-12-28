@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Seiko Epson Corporation,,,,,-
+title,kHz Range Crystal unit FC-12M,,,,,-
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://download.epsondevice.com/td/pdf/td_xtal_32khz/FC-12M_X1A0000610006_en.pdf,,,,,-
+sha256,e8cc8292ffdea6beeb7f62a3451a1d031e5eb6959f6a50620712e189260e8ecc,,,,,-
+pages,3,,,,,-
+title_b,kHz RANGE CRYSTAL UNIT FC-12M / FC-12M TYPE,,,,,-
+document_b,-,,,,,-
+revision_b,-,,,,,-
+date_b,-,,,,,-
+address_b,https://static.chipdip.ru/lib/608/DOC011608043.pdf,,,,,-
+sha256_b,db3e95c75f8d42a73b75f61e33317557d09faa49c098127f81fe70f8f91c9d04,,,,,-
+pages_b,2,,,,,-
+number,X1A0000610006,FC-12M,-40C..85C,-,-,1

@@ -1,0 +1,8 @@
+- No document number is printed; footer reads `Revised: GD. 09/13/24`, so `revision` is `GD` and `date` is `09/13/24`.
+- Only AC voltage rating (250 V) is printed; no DC rating appears anywhere, so `limits.csv` `volts` holds the 250 V AC rating.
+- All three listed numbers end in `0000` (Tape/Ammopack, 1,400 pcs, mapped to `box 1400`), constructed from the Part Numbering System key (p.3); `0000` uses straight 5.08 mm pitch long leads (`L=18.8mm ±0.3`), while `0440` is short leads (`L=4.3mm ±0.3`) and `0075` is formed 7.5 mm pitch.
+- Recommended PCB hole diameter is `1 +0.1` mm (`1.0` to `1.1` mm) at `5.08` mm pitch; standoff rib under the body is `0.5 min` mm high and `1.5` mm wide (`max. 8` mm height is measured from the bottom of the standoff rib / seating plane).
+- `breaking` prints two 250 Vac values for 1.0 A and 2.0 A: 35 A per EN/IEC/J/K 60127-1/-3 (Note 1, first printed and matching the IEC 60127-3 description, entered in `values.csv`) and 130 A per UL 248-1/-14 (Note 2); 5.0 A is 50 A under both standards.
+- `melting` is specified as `10×IN max. (A²s)` (not nominal/typical), so entered in `most`; note 5.0 A (`106.25 A²s`, `1000 mW`) is lower than 4.0 A (`126.4 A²s`, `1200 mW`).
+- `cold_ohms` is measured at 10% of rated current, 25 °C (Note 3 has a typo "Resistance in measured"); page 1 Agency Approvals lists VDE `0.28 A - 6.3 A*` with no `*` footnote printed.
+- Power dissipation `1.5×IN max.` is 400 mW (1.0 A), 700 mW (2.0 A), and 1000 mW (5.0 A). Temperature re-rating curve (p.2) is in addition to standard 25% derating for continuous operation; climatic category is -40 °C to +85 °C/21 days.

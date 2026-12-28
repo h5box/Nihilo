@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+39212000000,amps,,-,2A,1
+39215000000,amps,,-,5A,1
+39211000000,amps,,-,1A,1
+all,volts,,-,250V,1
+all,ambient,,-40C,125C,3
