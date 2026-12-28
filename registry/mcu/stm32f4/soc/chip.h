@@ -111,7 +111,10 @@ enum {
 #define SPI_SENDS(n) (REQ_SPI1_TX + (n))
 #define SPI_RECEIVES(n) (REQ_SPI1_RX + (n))
 
-#define I2C_IRQS {IRQ_I2C1_EV, IRQ_I2C1_ER}, {IRQ_I2C2_EV, IRQ_I2C2_ER}, {IRQ_I2C3_EV, IRQ_I2C3_ER}
+#define I2C_IRQS                                                                                                       \
+    {IRQ_I2C1_EV, IRQ_I2C1_ER}, {IRQ_I2C2_EV, IRQ_I2C2_ER}, {                                                          \
+        IRQ_I2C3_EV, IRQ_I2C3_ER                                                                                       \
+    }
 
 /* Tables 95, 99 and 102: the timers behind ITR0 to ITR3 of each */
 #define TIMER_MASTERS                                                                                                  \

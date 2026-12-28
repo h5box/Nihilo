@@ -1,5 +1,5 @@
-/* f103.c - STM32F103C8: what this chip has. Addresses from RM0008 Rev 9 table 1, interrupts from table 53, clock enables
- * from chapter 6.3. The files of soc/ hold the rest, soc/chip.h says how they hang together. */
+/* f103.c - STM32F103C8: what this chip has. Addresses from RM0008 Rev 9 table 1, interrupts from table 53, clock
+ * enables from chapter 6.3. The files of soc/ hold the rest, soc/chip.h says how they hang together. */
 #define SOC stm32f103
 /* The name itself is a macro in front of this file, but not that of its functions. */
 #define SOC_(function) stm32f103##function
@@ -20,8 +20,8 @@
 /* clang-format on */
 enum { IRQS = 43 };
 
-/* name, base, bytes, register that enables its clock, bit in it, kind, number among its kind. Of those that are `absent`
- * the model has nothing but the name, and says so to a program that uses one. */
+/* name, base, bytes, register that enables its clock, bit in it, kind, number among its kind. Of those that are
+ * `absent` the model has nothing but the name, and says so to a program that uses one. */
 #define BLOCK_LIST(B)                                                                                                  \
     B(TIM2, 0x40000000, 0x400, APB1, 0, timer_kind, 1)                                                                 \
     B(TIM3, 0x40000400, 0x400, APB1, 1, timer_kind, 2)                                                                 \
@@ -45,8 +45,8 @@ enum { IRQS = 43 };
     B(GPIOC, 0x40011000, 0x400, APB2, 4, gpio_kind, 2)                                                                 \
     B(GPIOD, 0x40011400, 0x400, APB2, 5, gpio_kind, 3)                                                                 \
     B(GPIOE, 0x40011800, 0x400, APB2, 6, gpio_kind, 4)                                                                 \
-    B(ADC1, 0x40012400, 0x400, APB2, 9, adc_kind, 0)                                                                \
-    B(ADC2, 0x40012800, 0x400, APB2, 10, adc_kind, 1)                                                               \
+    B(ADC1, 0x40012400, 0x400, APB2, 9, adc_kind, 0)                                                                   \
+    B(ADC2, 0x40012800, 0x400, APB2, 10, adc_kind, 1)                                                                  \
     B(TIM1, 0x40012c00, 0x400, APB2, 11, timer_kind, 0)                                                                \
     B(SPI1, 0x40013000, 0x400, APB2, 12, spi_kind, 0)                                                                  \
     B(USART1, 0x40013800, 0x400, APB2, 14, usart_kind, 0)                                                              \
@@ -56,8 +56,8 @@ enum { IRQS = 43 };
     B(CRC, 0x40023000, 0x400, AHB, 6, crc_kind, 0)                                                                     \
     B(DBGMCU, 0xe0042000, 0x400, FREE, 0, debug_kind, 0)
 
-/* name, channels, those with a complementary output, 32 bits, counts down and centred, can be a slave, its interrupts for
- * breaks, updates, triggers and channels, its first request for DMA */
+/* name, channels, those with a complementary output, 32 bits, counts down and centred, can be a slave, its interrupts
+ * for breaks, updates, triggers and channels, its first request for DMA */
 /* The program for layouts finds another one for such a list each time. */
 /* clang-format off */
 #define TIMER_LIST(T) \
@@ -69,8 +69,10 @@ enum { IRQS = 43 };
 
 /* The pads of the channels, the same for both converters: DS table 5 */
 #define ADC_PADS_OF_EACH                                                                                               \
-    { PA0 + 1, PA1 + 1, PA2 + 1, PA3 + 1, PA4 + 1, PA5 + 1, PA6 + 1, PA7 + 1, PB0 + 1, PB1 + 1, PC0 + 1, PC1 + 1,       \
-      PC2 + 1, PC3 + 1, PC4 + 1, PC5 + 1 }
+    {                                                                                                                  \
+        PA0 + 1, PA1 + 1, PA2 + 1, PA3 + 1, PA4 + 1, PA5 + 1, PA6 + 1, PA7 + 1, PB0 + 1, PB1 + 1, PC0 + 1, PC1 + 1,    \
+            PC2 + 1, PC3 + 1, PC4 + 1, PC5 + 1                                                                         \
+    }
 #define ADC_PADS ADC_PADS_OF_EACH, ADC_PADS_OF_EACH
 
 #include "soc.c"

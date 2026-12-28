@@ -409,7 +409,9 @@ static void usart_write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
     if (value & RWU)
         refuse(p, "the mute mode of a serial port (RWU in USART_CR1)");
     if (usart_busy(u) && ((old & ~value & (UE | TE)) || ((old ^ value) & (FRAME_BITS | OVER8))))
-        nh_fault(p, "%s_CR1 changes while a character is being sent, which spoils it (RM " SECTION("30.3.2", "25.3.2") ")", USART_NAME);
+        nh_fault(p,
+                 "%s_CR1 changes while a character is being sent, which spoils it (RM " SECTION("30.3.2", "25.3.2") ")",
+                 USART_NAME);
     if (value & CR1_MORE)
         refuse(p, SAY_CR1_MORE);
     u->cr1 = value & (0x3ffd | OVER8 | SEVEN);
@@ -430,7 +432,8 @@ static void usart_write_dr(nh_part *p, chip *c, int n, uint32_t value) {
         return;
     }
     if (u->waiting)
-        nh_fault(p, "%s_DR is written while TXE = 0: a character is lost (RM " SECTION("30.3.2", "25.3.2") ")", USART_NAME);
+        nh_fault(p, "%s_DR is written while TXE = 0: a character is lost (RM " SECTION("30.3.2", "25.3.2") ")",
+                 USART_NAME);
     u->flags &= ~(u->seen & (TC | PE));
     u->seen = 0;
     u->tx = value & 0x1ff;
@@ -496,7 +499,8 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
     }
     if (u->cr2 & LINEN) {
         if (u->cr2 & STOP_TWO || u->cr3 & HDSEL)
-            nh_fault(p, "%s has LINEN along with two stop bits or HDSEL (RM " SECTION("30.3.8", "25.3.8") ")", USART_NAME);
+            nh_fault(p, "%s has LINEN along with two stop bits or HDSEL (RM " SECTION("30.3.8", "25.3.8") ")",
+                     USART_NAME);
         u->cr1 &= ~OVER8; /* 30.6.4: held at 0 by hardware */
     }
     u->bit_fs = usart_bit(c, n);

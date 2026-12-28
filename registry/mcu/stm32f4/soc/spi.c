@@ -281,9 +281,10 @@ static void spi_clocked(nh_part *p, chip *c, int n, bool high) {
     bool leading = high != !!(s->cr1 & CPOL), reads = leading == !(s->cr1 & CPHA);
     if (s->astray)
         nh_fault(p,
-                 "%s was selected while SCK was %s, but by its CPOL the clock rests %s (RM " SECTION("28.3.1", "23.3.1") "): the other side has "
-                 "another "
-                 "mode, or the clock has no pull",
+                 "%s was selected while SCK was %s, but by its CPOL the clock rests %s (RM " SECTION(
+                     "28.3.1", "23.3.1") "): the other side has "
+                                         "another "
+                                         "mode, or the clock has no pull",
                  SPI_NAME, high ? "low" : "high", high ? "high" : "low");
     s->astray = false;
     if (leading) {
@@ -443,7 +444,8 @@ static void spi_write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
 static void spi_write_dr(nh_part *p, chip *c, int n, uint32_t value, int bytes) {
     spi *s = &c->spi[n];
     if (s->waits)
-        nh_fault(p, "%s_DR is written while TXE = 0: the frame before is lost (RM " SECTION("28.3.7", "23.3.3") ")", SPI_NAME);
+        nh_fault(p, "%s_DR is written while TXE = 0: the frame before is lost (RM " SECTION("28.3.7", "23.3.3") ")",
+                 SPI_NAME);
     if (bytes == 1 && (s->cr1 & DFF))
         nh_fault(p, "%s_DR is written 8 bits wide, but a frame has 16 (RM " SECTION("28.5", "23.5") ")", SPI_NAME);
     s->tx = (uint16_t)(s->cr1 & DFF ? value : value & 0xff);

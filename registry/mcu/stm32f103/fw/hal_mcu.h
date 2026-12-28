@@ -1,9 +1,9 @@
 /* hal_mcu.h - the handles of hal.h for the STM32F103, and what is special here.
  *
- * Clock: 72 MHz with a crystal between PD0 and PD1, which the source tells the part, `hse: 8MHz`; everything counts by it.
- * Without one it is 64 MHz from the internal oscillator, which is up to 1.8 % off at 25 C and up to 2.5 % from -40 to
- * 105 C (DS5319 table 24): hal_millis(), all delays and baud rates are as good as that. If a crystal stops, the device
- * starts anew until the crystal runs again.
+ * Clock: 72 MHz with a crystal between PD0 and PD1, which the source tells the part, `hse: 8MHz`; everything counts by
+ * it. Without one it is 64 MHz from the internal oscillator, which is up to 1.8 % off at 25 C and up to 2.5 % from -40
+ * to 105 C (DS5319 table 24): hal_millis(), all delays and baud rates are as good as that. If a crystal stops, the
+ * device starts anew until the crystal runs again.
  *
  * The core has no floating-point unit: a multiplication of two floats is a function of the compiler and takes dozens of
  * cycles.
@@ -12,8 +12,8 @@
  * longer than a millisecond make the clock lose time.
  *
  * Pins: an output has no pull-up of its own, so a line that is open at times, I2C or hal_half.h on one wire, needs a
- * resistor on the board. PC13 to PC15 sink 3 mA and must not feed a load (DS table 5, note 5): a light hangs between the
- * supply and the pin. PA15, PB3 and PB4 are pins like others; only PA13 and PA14 are kept for the debugger.
+ * resistor on the board. PC13 to PC15 sink 3 mA and must not feed a load (DS table 5, note 5): a light hangs between
+ * the supply and the pin. PA15, PB3 and PB4 are pins like others; only PA13 and PA14 are kept for the debugger.
  *
  * UART: HAL_UART_BUFFER - 1 received bytes wait for hal_uart_get(); those that come when there is no room are lost, and
  * so are bytes with a broken frame. The hardware keeps one byte, so the interrupt has to come within the length of one.
@@ -23,8 +23,8 @@
  * PWM: changes take effect when the running period ends, without a broken pulse in between. The inactive level is low,
  * also for complementary outputs. From 1 Hz to 36 MHz.
  *
- * ADC: 12 bits. The pin is connected for 2.4 us, for which it needs a source below 25 kOhm (DS table 48), or a capacitor
- * beside it. hal_adc_read() is for main(), not for callbacks.
+ * ADC: 12 bits. The pin is connected for 2.4 us, for which it needs a source below 25 kOhm (DS table 48), or a
+ * capacitor beside it. hal_adc_read() is for main(), not for callbacks.
  *
  * hal_supply_mv(): the reference inside is good to 3.4 % (DS table 12), and the maker has not measured it.
  *
@@ -69,7 +69,8 @@ enum { HAL_I2C1, HAL_I2C2, HAL_I2C_BUSES };
 enum { HAL_SPI1, HAL_SPI2, HAL_SPI_BUSES };
 enum { HAL_TIM1, HAL_TIM2, HAL_TIM3, HAL_TIM4 };
 
-/* Which block a pin belongs to is no matter of the pin here: hal_init() sets it for all, by the `remap` of the compiler. */
+/* Which block a pin belongs to is no matter of the pin here: hal_init() sets it for all, by the `remap` of the
+ * compiler. */
 typedef struct {
     hal_pin pin;
 } hal_signal;

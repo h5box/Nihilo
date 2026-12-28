@@ -62,7 +62,8 @@ typedef struct adc_trigger {
     uint8_t what;  /* what it tells, or the number of the line */
 } adc_trigger;
 /* The converters of an STM32F103 are older (ADC_OLD_CR2): the bits of ADC_CR2 stand elsewhere, its adc_own.c takes what
- * is written there; nothing tells that a result was lost, the next one takes its place; and requests for DMA never end. */
+ * is written there; nothing tells that a result was lost, the next one takes its place; and requests for DMA never end.
+ */
 #ifdef ADC_OLD_CR2
 enum { TELLS_LOSS = false, ASKS_ON = true, INJECTED_ENDS = EOC };
 static uint32_t trigger_polarity(const adc *a, int group);
@@ -471,7 +472,10 @@ static void write_adc_cr2(nh_part *p, chip *c, int n, uint32_t value) {
     if ((value & (SWSTART | JSWSTART)) && !(value & ADON))
         nh_fault(p, "ADC%d is started while ADON = 0, and does nothing (RM " SECTION("13.13.3", "11.12.3") ")", n + 1);
     if ((a->cr1 & JAUTO) && (value & (JSWSTART | 3u << 20)))
-        nh_fault(p, "the injected group of ADC%d is started or has a trigger along with JAUTO (RM " SECTION("13.3.9", "11.3.9") ")", n + 1);
+        nh_fault(p,
+                 "the injected group of ADC%d is started or has a trigger along with JAUTO (RM " SECTION("13.3.9",
+                                                                                                         "11.3.9") ")",
+                 n + 1);
     if (value & JSWSTART)
         adc_start(p, c, n, INJECTED);
     if (value & SWSTART)

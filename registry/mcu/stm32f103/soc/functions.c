@@ -19,9 +19,8 @@ enum {
 static const struct {
     uint8_t at, bits;
 } maps[MAPS] = {
-    [MAP_SPI1] = {0, 1},   [MAP_I2C1] = {1, 1}, [MAP_USART1] = {2, 1}, [MAP_USART2] = {3, 1},
-    [MAP_USART3] = {4, 2}, [MAP_TIM1] = {6, 2}, [MAP_TIM2] = {8, 2},   [MAP_TIM3] = {10, 2},
-    [MAP_TIM4] = {12, 1},  [MAP_CAN] = {13, 2},
+    [MAP_SPI1] = {0, 1}, [MAP_I2C1] = {1, 1}, [MAP_USART1] = {2, 1}, [MAP_USART2] = {3, 1}, [MAP_USART3] = {4, 2},
+    [MAP_TIM1] = {6, 2}, [MAP_TIM2] = {8, 2}, [MAP_TIM3] = {10, 2},  [MAP_TIM4] = {12, 1},  [MAP_CAN] = {13, 2},
 };
 
 static bool function_mapped(const chip *c, uint32_t number) {

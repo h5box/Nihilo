@@ -1,5 +1,5 @@
-/* buses.c - in what way SPI of an STM32F103 differs from that of an STM32F405, whose file models it, and what the shared
- * files tell to blocks that this chip does not have. */
+/* buses.c - in what way SPI of an STM32F103 differs from that of an STM32F405, whose file models it, and what the
+ * shared files tell to blocks that this chip does not have. */
 
 /* RM 23.5.1, and DS table 43: 18 MHz either way */
 #define SPI_CR2_MORE 0u

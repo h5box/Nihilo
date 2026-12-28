@@ -6,7 +6,8 @@
 
 #include "board.h"
 
-/* HCLK, and the clocks of the two buses: DS table 9. The internal oscillator gets no further than 64 MHz (RM figure 8). */
+/* HCLK, and the clocks of the two buses: DS table 9. The internal oscillator gets no further than 64 MHz (RM figure 8).
+ */
 #if BOARD_CHIP_HSE_HERTZ
 #define HERTZ 72000000u
 #else

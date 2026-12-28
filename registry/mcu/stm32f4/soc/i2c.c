@@ -300,20 +300,26 @@ static void i2c_check(nh_part *p, chip *c, int n) {
     for (int signal = SIG_SCL; signal <= SIG_SDA; signal++) {
         int pad = c->pads_of[I2C_BLOCK(n)][signal][0] - 1;
         if (pad < 0 || !(c->port[pad >> 4].otyper & BIT(pad & 15)))
-            nh_fault(p, "%s sends a START, but not both of its pins are its open-drain outputs (RM " SECTION("8.3.7", "8.1.11") ")", I2C_NAME);
+            nh_fault(p,
+                     "%s sends a START, but not both of its pins are its open-drain outputs (RM " SECTION("8.3.7",
+                                                                                                          "8.1.11") ")",
+                     I2C_NAME);
     }
     double mhz = hertz_of(c->rcc.hclk) / bus_cycles(c, I2C_BLOCK(n)) / 1e6;
     uint32_t set = b->cr2 & 63, ccr = b->ccr, least = ccr & FAST ? set * 3 / 10 + 1 : set + 1;
     if (set < 0.95 * mhz - 0.5 || set > 1.05 * mhz + 0.5)
-        nh_fault(p, "FREQ in %s_CR2 is %u, but PCLK1 is %.1f MHz (RM " SECTION("27.6.2", "24.6.2") ")", I2C_NAME, (unsigned)set, mhz);
+        nh_fault(p, "FREQ in %s_CR2 is %u, but PCLK1 is %.1f MHz (RM " SECTION("27.6.2", "24.6.2") ")", I2C_NAME,
+                 (unsigned)set, mhz);
     if ((ccr & 0xfff) < ((ccr & (FAST | DUTY)) == (FAST | DUTY) ? 1 : 4))
-        nh_fault(p, "CCR in %s_CCR is %u, which is too small (RM " SECTION("27.6.8", "24.6.8") ")", I2C_NAME, (unsigned)(ccr & 0xfff));
+        nh_fault(p, "CCR in %s_CCR is %u, which is too small (RM " SECTION("27.6.8", "24.6.8") ")", I2C_NAME,
+                 (unsigned)(ccr & 0xfff));
     else if (mhz * 1e3 * bus_cycles(c, I2C_BLOCK(n)) / (double)(low_time(c, n) + high_time(c, n)) >
              (ccr & FAST ? 408 : 102))
         nh_fault(p, "%s makes more than %d kHz (RM " SECTION("27.3", "24.3") ")", I2C_NAME, ccr & FAST ? 400 : 100);
     if (b->trise < least)
-        nh_fault(p, "%s_TRISE is %u, but a rising edge may last %u periods of PCLK1 (RM " SECTION("27.6.9", "24.6.9") ")", I2C_NAME,
-                 (unsigned)b->trise, (unsigned)least);
+        nh_fault(p,
+                 "%s_TRISE is %u, but a rising edge may last %u periods of PCLK1 (RM " SECTION("27.6.9", "24.6.9") ")",
+                 I2C_NAME, (unsigned)b->trise, (unsigned)least);
 }
 
 static void send_start(nh_part *p, chip *c, int n) {
@@ -729,7 +735,9 @@ static void write_dr(nh_part *p, chip *c, int n, uint32_t value) {
         b->txdr = value & 0xff;
         b->sr1 &= ~(TxE | BTF);
     } else if (!(b->read_flags & waits)) {
-        nh_fault(p, "an address is written to %s_DR, but %s_SR1 was not read before (RM " SECTION("27.3.3", "24.3.3") ")", I2C_NAME, I2C_NAME);
+        nh_fault(p,
+                 "an address is written to %s_DR, but %s_SR1 was not read before (RM " SECTION("27.3.3", "24.3.3") ")",
+                 I2C_NAME, I2C_NAME);
         return;
     } else {
         b->shift = value & 0xff;
@@ -800,7 +808,8 @@ static void i2c_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     case I2C_CCR:
     case I2C_TRISE:
         if (b->cr1 & I_PE) {
-            nh_fault(p, "%s_CCR or %s_TRISE is written while PE = 1 (RM " SECTION("27.6.8", "24.6.8") ")", I2C_NAME, I2C_NAME);
+            nh_fault(p, "%s_CCR or %s_TRISE is written while PE = 1 (RM " SECTION("27.6.8", "24.6.8") ")", I2C_NAME,
+                     I2C_NAME);
             break;
         }
         if (reg == I2C_CCR)

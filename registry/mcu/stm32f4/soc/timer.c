@@ -990,7 +990,8 @@ static uint32_t timer_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) 
 
 static void write_cr1(nh_part *p, timer *t, const timer_traits *has, uint32_t value) {
     if ((t->cr1 & CEN) && !(t->cr1 & CMS) && (value & CMS))
-        nh_fault(p, "%s is switched to centre-aligned mode while it runs (RM " SECTION("17.4.1", "13.4.1") ")", has->name);
+        nh_fault(p, "%s is switched to centre-aligned mode while it runs (RM " SECTION("17.4.1", "13.4.1") ")",
+                 has->name);
     if (!has->centred)
         value &= ~(CMS | DIR);
     t->cr1 = value & (has->channels ? 0x3ff : 0x8f);
@@ -1012,9 +1013,11 @@ static void write_smcr(nh_part *p, chip *c, int n, uint32_t value) {
     timer next = {.smcr = value & (traits[n].centred ? 0xfff7 : 0xf7)};
     uint32_t mode = slave_mode(&next), source = trigger_source(&next);
     if (!traits[n].centred && ((mode >= ENCODER_TI1 && mode <= ENCODER_BOTH) || source == FROM_ETR))
-        nh_fault(p, "%s has neither an encoder mode nor an external trigger (RM " SECTION("19.4.2", "14.4.3") ")", traits[n].name);
+        nh_fault(p, "%s has neither an encoder mode nor an external trigger (RM " SECTION("19.4.2", "14.4.3") ")",
+                 traits[n].name);
     if (slave_mode(t) && mode && source != trigger_source(t))
-        nh_fault(p, "TS in %s_SMCR changes while a slave mode is selected (RM " SECTION("17.4.3", "13.4.3") ")", traits[n].name);
+        nh_fault(p, "TS in %s_SMCR changes while a slave mode is selected (RM " SECTION("17.4.3", "13.4.3") ")",
+                 traits[n].name);
     t->smcr = next.smcr;
     /* The master may have run on without anybody who listened. */
     for (int m = 0; m < TIMERS; m++) {
@@ -1043,7 +1046,8 @@ static void write_ccmr(nh_part *p, timer *t, int half, uint32_t value) {
         int i = 2 * half + k;
         uint32_t now = value >> 8 * k, before = old >> 8 * k;
         if (((now ^ before) & CC_SELECT) && (t->ccer >> 4 * i & CCE))
-            nh_fault(p, "CC%dS in TIMx_CCMRx changes while the channel is on (RM " SECTION("17.4.7", "13.4.7") ")", i + 1);
+            nh_fault(p, "CC%dS in TIMx_CCMRx changes while the channel is on (RM " SECTION("17.4.7", "13.4.7") ")",
+                     i + 1);
         if ((now & CC_SELECT) == CC_SELECT)
             refuse(p, "TRC as input of a capture channel (CCxS = 11b)");
         if (now & CC_SELECT)
@@ -1083,7 +1087,8 @@ static void write_bdtr(nh_part *p, chip *c, int n, uint32_t value) {
     if (lock >= 2)
         fixed |= OSSR | OSSI;
     if ((value ^ t->bdtr) & fixed & ~(3u << 8))
-        nh_fault(p, "%s_BDTR is locked at level %u and keeps some bits (RM " SECTION("17.4.18", "13.4.18") ")", traits[n].name, (unsigned)lock);
+        nh_fault(p, "%s_BDTR is locked at level %u and keeps some bits (RM " SECTION("17.4.18", "13.4.18") ")",
+                 traits[n].name, (unsigned)lock);
     bool was_on = t->bdtr & MOE;
     t->bdtr = (value & ~fixed) | (t->bdtr & fixed);
     if (was_on && !(t->bdtr & MOE))
