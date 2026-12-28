@@ -9,3 +9,4 @@
 1 one-attacks part 2750cb6197f104734e02acf24c42551b71969217 attacks and production test
 1 one-duck test 38af6710a17d79f2aec2ec4d6cdf2ceb698e674d -p nihilo --test duck_wire
 4 two-thermometer judge d9dc706730572ff80bb6ebd912cfb317ea1e75a7 examples/blind/busbar-thermometer fab
+4 three-thermometer judge d0ded2f2603282ed2f0ee591a524acc6b7b130e1 examples/blind/busbar-thermometer fab --effort 4
