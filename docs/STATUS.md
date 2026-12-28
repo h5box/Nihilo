@@ -228,14 +228,13 @@ do no harm, 27 no instrument shows, and 15 pass.
 - `examples/brain`, a carrier for a Raspberry Pi CM5: none of 355 attacks damages a part, after 81 it works again, and 30 nobody could judge, for no
   scenario looks at what its inertial sensor says. With every part broken once, 644 ways, one defeats the stop: the two pins of its socket joined
   keep the line at 3 V, whatever the button does; four came to no verdict. No whole `fab` has ended yet, so there are no files for the factory.
-- `nihilo watch` moves `examples/arm6` along `move` some 100 times as fast as the clock on one core, and its hand is 0.6 mm at most from where the run in full had it. `examples/skeleton`, a
-  made-up body of 32 joints on two feet, goes down on its knees, gets up and waves 4 to 6 times as fast as the clock. Both only to be looked at.
+- The page of `nihilo view --page` moves `examples/arm6` along `move` many times as fast as the clock, and its hand is 0.6 mm at most from where the run in full had it. `examples/skeleton`, a
+  made-up body of 32 joints on two feet, goes down on its knees, gets up and waves some 6 times as fast as the clock. Both only to be looked at.
 - `nihilo sim squat` answers for the 32 joints of `examples/skeleton` within some three minutes on four cores: the ten seconds with joints of a few numbers each, then the hardest seconds of its legs and arms with
   `examples/joint24` in full behind their gears, which nobody has built. Each stays within 0.2° of the way that its numbers took. The verdict is `passed`. With 5 kg at the forearm of `examples/arm6`, and numbers that claim 12 N m, the full shoulder is found out: it gives 8 N m.
   Of its wrist the servo that is pressed hardest is played alone, too, and stays within 0.04° of the way that its numbers took. Its hub is played from beginning to end with joints of a few numbers in the place of the three boards: a second of that takes some 18 s of one core, and
   in `move` no joint is more than 0.15° from where the run in full has it.
-- The page of `nihilo watch` keeps pace with the clock for both examples: its machine runs some 60 times as fast for the arm and 6 times for the body of 32 joints, on a busy server without a screen. It is within
-  1e-6 rad of the one that `nihilo watch` itself computes. Nobody has measured it on a phone.
+- The page of `nihilo view --page` keeps pace with the clock for both examples on a busy server without a screen, and the joints of its machine are within 1e-5 rad of those that `nihilo sim` moves with a few numbers each. Nobody has measured it on a phone.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing
   real stands beside it.
 - `examples/duck`, a walking duck: fourteen servos in the printed frame of a public robot, in 49 printed shells and with a main board of its own. Its parts get to their places and
@@ -248,6 +247,9 @@ do no harm, 27 no instrument shows, and 15 pass.
 Of two records of the real ESP32-C3 `nihilo replay` finds one that differs in nothing, and one in which two loops take 7 % and 4 % more or less time.
 Of ten defects hidden in simulated devices it names four, and none of the five in a small one at the first try. It explains two wrongly, one of them
 without saying that something is left. `nihilo fit` met records of simulated machines only.
+
+A board on a cable is to join `nihilo dev` one day. The library for it, `firmware/live`, and the end at the computer are there and talk to each other over the simulated port, with a cable that is
+pulled at every byte and with spoilt bytes. **No real board has spoken so far, and `nihilo dev` does not open a port yet.**
 
 ### Speed
 

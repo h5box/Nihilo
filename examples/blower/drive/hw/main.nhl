@@ -420,6 +420,15 @@ scenario blown for 780ms {
     expect volts VBAT ..13.5V from 20ms
 }
 
+// The same wind from the start on: the drive catches a fan that turns already, and holds the current at nothing while the wheel gets past
+// 26 000 turns. By the mean of the pulses the supply jumps here, with every pulse computed (`--exact`) it does not.
+scenario wind for 200ms {
+    set pack.volts 12.6V
+    set handle.rpm 8000
+    set fan.blown 0.08
+    expect volts VBAT ..13.5V from 60ms
+}
+
 // The handle falls silent, and nothing takes back what the fan gives: within 300 ms nobody pushes it any more. Nothing brakes it either, for
 // at 20 000 rpm the motor gives 7.8 V between its wires, less than any pack.
 scenario falls-silent for 1250ms {

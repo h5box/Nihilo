@@ -5,7 +5,7 @@ use crate::prints::File;
 use crate::steps::escaped;
 use crate::words::Words;
 use crate::{board_picture, cables, labels};
-use nihilo_ir::machine::{CableEnd, Machine, UnitId};
+use nihilo_ir::machine::{CableEnd, Held, Machine, UnitId};
 use nihilo_ir::{Design, Face, Layout, PartId, PinRef};
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -417,7 +417,31 @@ fn board(m: &Machine, design: usize, units: &[&nihilo_ir::machine::Unit], words:
     if !set.is_empty() {
         out.push(words.fill("Set {switches} as the label says.", &[("switches", &set.join(", "))]));
     }
-    if units.iter().any(|u| u.mount.is_some()) {
+    // What each solid holds, in the order of the boards.
+    let mut held: Vec<(&Held, Vec<&str>)> = Vec::new();
+    for u in units {
+        let Some(h) = &u.held else { continue };
+        match held.iter_mut().find(|(of, _)| *of == h) {
+            Some((_, names)) => names.push(&u.name),
+            None => held.push((h, vec![&u.name])),
+        }
+    }
+    let by_all = held.len() == 1 && held[0].1.len() == units.len();
+    for (h, names) in &held {
+        let part = words.say(&h.called);
+        let mut told = if by_all {
+            words.fill("Put it in its place, where it is held by: {part}.", &[("part", &part)])
+        } else {
+            let boards = listed(names.iter().copied(), words);
+            words.fill("Put {boards} in place, where this holds it: {part}.", &[("boards", &boards), ("part", &part)])
+        };
+        if !h.how.is_empty() {
+            told += " ";
+            told += &words.tell(&h.how);
+        }
+        out.push(told);
+    }
+    if units.iter().any(|u| u.mount.is_some() && u.held.is_none()) {
         out.push(match crate::frame::holes(d).as_str() {
             "" => words.say("Fix it in its place. It has no holes for screws, and nobody has said what holds it."),
             some => words.fill("Fix it in its place with {screws}, as long as what lies below asks.", &[("screws", some)]),

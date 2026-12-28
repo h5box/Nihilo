@@ -219,33 +219,6 @@ fn circle(c: Point, radius: f64, z: f64) -> Vec<Point3> {
         .collect()
 }
 
-/// Where a display shows its picture: lower left corner, width and height.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Glass {
-    pub corner: Point3,
-    pub size: Point,
-}
-
-/// The lit area of a display of so many pixels: as large as fits into its window
-/// with the same margin on all sides.
-pub fn glass(d: &Design, part: PartId, pixels: (u32, u32)) -> Glass {
-    let b = d.body(part);
-    let window = b.openings.iter().find(|o| o.kind == OpeningKind::Window);
-    let (c, (w, h), z) = match window {
-        Some(o) => ((o.at_mm.0, o.at_mm.1), o.size_mm, o.at_mm.2),
-        None => ((b.offset_mm.0, b.offset_mm.1), (0.9 * b.size_mm.0, 0.9 * b.size_mm.1), b.top_mm()),
-    };
-    let ratio = f64::from(pixels.0.max(1)) / f64::from(pixels.1.max(1));
-    // (w - 2 m) = ratio (h - 2 m)
-    let margin = (ratio * h - w) / (2.0 * (ratio - 1.0));
-    let (w, h) = if margin.is_finite() && margin >= 0.0 && margin < 0.15 * w.min(h) {
-        (w - 2.0 * margin, h - 2.0 * margin)
-    } else {
-        (w.min(h * ratio), h.min(w / ratio))
-    };
-    Glass { corner: [c.0 - w / 2.0, c.1 - h / 2.0, z], size: (w, h) }
-}
-
 /// Everything one shape is made from.
 struct Subject<'a> {
     def: &'a PartDef,

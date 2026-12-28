@@ -93,6 +93,7 @@ and there are no names.
 | `plays` | the `scenario` that is being played, and `until` when, or `null` |
 | `seconds` | the simulated time |
 | `round`, `stale` | the round that the running device is of, and whether something newer has been saved |
+| `old` | whether what `runs` and whether the `page` is of other files than those that are there now. Who takes a change back has the ones from before it again, and neither is old |
 | `check` | what the last check said, as below, or `null` |
 | `page` | the round that the page is of, or `null` |
 
@@ -193,7 +194,7 @@ Lines that no request belongs to; `told` says what about:
 | `did` | `who` has done something to the device, `null` for a scenario: `set`, `place`, `load`, `block`, `push` as in the request, whatever there was of it. All that one has done within 50 ms, or by steps until the next answer, is in one line, and whoever did it hears it as well |
 | `played` | the `scenario` is over |
 | `back` | somebody has gone back to a snapshot or to the start; the time is an earlier one. With `world` and `plays` as in the first message, and so has `new` |
-| `changed` | something was saved: `files`. Whatever is shown is old from here on |
+| `changed` | something was saved: `files`. Whatever is shown is old from here on, as `old` says: `runs` until `new` or `same`, `page` until a `page` that lacks nothing |
 | `check` | the source is `ok` or not, with `diagnostics` as `nihilo check` has them (`subject` names parts and nets, `span` the place in the source), and `took`, in seconds |
 | `failed` | something could not be done at this `step`, `"build"`, `"run"` or `"page"`, with `diagnostics`. After `"run"` nothing runs until something else is saved |
 | `new` | another device has taken over: `hello`, its first line of `nihilo step` and what it `can`; `seconds`, and where the old one `was`; what was `left_out`; `took`, from saving to now. `heard` and `log` are what it has said since *its* start |
@@ -250,3 +251,56 @@ with connect(open("build/dev/wire").read()) as wire:
 
 `python/nihilo_gym` in the repository of Nihilo has all this as a class: `Live()` has the same calls as `Simulation`, which starts `nihilo step`. So a brain that has learnt with the one walks with the other,
 while people look on.
+
+## A program that looks
+
+`examples/brain/look` is a camera on a bus servo before a table with a cup. Start `nihilo dev` in that directory and this program, `look.py`, beside it: the camera turns until the cup is in the
+middle of its picture. Move `cup` in `hw/main.nhl` to `at 420mm -100mm 60mm` and save: it has lost the cup, turns back towards the middle, and finds it.
+
+```python
+"""Turns the camera towards whatever stands on the table: `nihilo dev` runs in this directory, and this beside it."""
+
+import json
+import math
+import struct
+
+from websockets.sync.client import connect
+
+
+def goal(angle):
+    """For a bus servo of Feetech with the number 1, from register 40 on: motor on, acceleration, and where to in 4096 steps a turn."""
+    body = struct.pack("<BBBBBBH", 1, 7, 3, 40, 1, 50, round(2048 + angle / math.tau * 4096))
+    packet = b"\xff\xff" + body + bytes([~sum(body) & 255])
+    # `hub` of the bench reads digits from its terminal and puts them on the wire of the servo, and a step wants the bytes of a terminal as digits, too.
+    return packet.hex().encode().hex()
+
+
+# A picture has megabytes, more than `websockets` takes without being told.
+with connect(open("build/dev/wire").read(), max_size=None) as wire:
+    focus = json.loads(wire.recv())["cameras"]["eye"]["modes"][1]["focus"]
+    wire.send(json.dumps({"do": "sees", "of": ["eye"], "mode": 1, "one_in": 40}))
+    wire.recv()
+    angle, picture = 0.0, None
+    while True:
+        wire.send(json.dumps({"do": "step", "seconds": 0.4, "set": {"bench/source.volts": 12}, "send": {"bench/hub": goal(angle)}}))
+        while isinstance(said := wire.recv(), bytes):
+            picture = said
+        if "error" in json.loads(said):
+            raise SystemExit(said)
+        if not picture:
+            continue
+        width, height = struct.unpack_from("<HH", picture, 16)
+        # One row of pixels, a little above the middle. Behind the table it is bright, and the first of three bytes is red.
+        row = picture[20 + 3 * width * (height // 2 - 20) :][: 3 * width : 3]
+        dark = [x for x, red in enumerate(row) if red < 190]
+        if dark:
+            # What is right of the middle is to the right, and that is less. Half of the way: the picture may be from before the last turn.
+            angle -= math.atan((sum(dark) / len(dark) - width / 2) / focus) / 2
+        else:
+            # Back towards the middle, from where one sees the whole table.
+            angle /= 2
+        print(f"{'there it is' if dark else 'nothing there'}, camera to {math.degrees(angle):.1f} degrees", flush=True)
+```
+
+It finds the cup because nothing else in this scene stands before the bright background; a real room needs a real eye, such as a network that has learnt what a cup is. All else stays: the
+time and the size of a picture, `focus` that makes degrees out of pixels, and orders that go back.

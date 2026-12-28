@@ -112,6 +112,15 @@ impl Files {
         let name = |p: &PathBuf| self.roots.iter().find_map(|r| p.strip_prefix(r).ok()).unwrap_or(p).display().to_string();
         changed.iter().map(|p| if cfg!(windows) { name(p).replace('\\', "/") } else { name(p) }).collect()
     }
+
+    /// One number for all files as they are now: the same again when somebody has taken a change back.
+    fn whole(&self) -> String {
+        let all = self.seen.iter().flat_map(|(path, seen)| {
+            let name = path.as_os_str().as_encoded_bytes();
+            [&name.len().to_le_bytes()[..], name, seen.sum.as_bytes()].concat()
+        });
+        sha256(&all.collect::<Vec<u8>>())
+    }
 }
 
 /// All files that somebody may have written: not what lies in `build` or begins with a dot, no log, and not the lock file, which
@@ -145,9 +154,14 @@ impl Rounds {
         let mut files = Files { roots: [this.root.clone()].into_iter().chain(registry).collect(), seen: BTreeMap::new(), own: own() };
         files.look(false);
         let mut changed = Vec::new();
+        // What all files together were in each round.
+        let mut wholes: Vec<String> = Vec::new();
         let (mut at, mut who) = (Instant::now(), Vec::new());
         for number in 1.. {
-            if this.events.send(Event::News(News::Changed { round: number, files: changed, at })).is_err() {
+            let whole = files.whole();
+            let like = wholes.iter().position(|w| *w == whole).map_or(number, |i| i + 1);
+            wholes.push(whole);
+            if this.events.send(Event::News(News::Changed { round: number, files: changed, at, like })).is_err() {
                 return;
             }
             this.has_looked(who);
@@ -271,7 +285,9 @@ impl Round {
                     if self.of.draws {
                         let words = &self.words()?;
                         self.stands_back();
-                        if let Ok((page, _)) = page::machine(&p, words, ctx).map_err(|diags| Stopped("page", diags))? {
+                        if let Ok((page, _)) =
+                            page::machine(&p, words, true, page::Ran::default(), ctx).map_err(|diags| Stopped("page", diags))?
+                        {
                             self.drawn(page, &[]);
                         }
                     }
@@ -296,7 +312,8 @@ impl Round {
         let mut k = Known::default();
         let routed = k.glance(&s, &LayoutOptions::default(), &mut ctx.watch());
         let draws = |k: &Known, routed: bool| -> Result<(), Stopped> {
-            if let Some(page) = page::of_device(words, &s, k, routed, None).map_err(failed)? {
+            if k.layout.is_some() {
+                let page = page::quick(words, &s, k, routed, None).map_err(failed)?;
                 self.drawn(page, if routed { &[] } else { &["layout"] });
             }
             Ok(())

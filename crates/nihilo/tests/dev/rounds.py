@@ -30,6 +30,7 @@ def edit(file, old, new):
     save(file, text.replace(old, new))
     changed = looks.wait("changed", 20)
     assert changed["files"] == [str(file)], changed
+    edit.said = changed
     return changed["round"]
 
 
@@ -86,10 +87,13 @@ number = edit(hw, "rtx: Res(2k)", "rtx: Rez(2k)")
 check = comes("check", number)
 assert not check["ok"] and any(d["span"]["file"] == "hw/main.nhl" for d in check["diagnostics"] if d["severity"] == "error"), check
 late = Guest(at)
-assert late.hello["stale"] and late.hello["check"]["ok"] is False and late.hello["name"], late.hello
+assert late.hello["stale"] and late.hello["old"]["runs"] and late.hello["check"]["ok"] is False and late.hello["name"], late.hello
 before = brain.ask(do="step", seconds=0)["seconds"]
 assert ask(do="step", seconds=0.01)["seconds"] > before
-comes("same", edit(hw, "Rez(2k)", "Res(2k)"))
+number = edit(hw, "Rez(2k)", "Res(2k)")
+# Taken back: what runs is of these very files, and nobody has to wait for that to be told.
+assert edit.said["old"]["runs"] is False, edit.said
+comes("same", number)
 assert not Guest(at).hello["stale"]
 
 # The firmware
@@ -159,9 +163,9 @@ if len(sys.argv) > 3:
     assert set(some["page"]) == {"about"}, some
     assert looks.refused(do="page", blocks=["dance"])[0] == "T016"
     drawn = looks.ask(do="page")
-    assert set(drawn["page"]) == {"about", "words", "scene", "what", "own", "found", "report"}, drawn["page"].keys()
+    assert set(drawn["page"]) == {"about", "words", "scene", "what", "own", "found", "report", "played"}, drawn["page"].keys()
     assert drawn["page"]["about"] == some["page"]["about"] and drawn["page"]["about"]["name"] == "lever-tip" and "connect-src ws://127.0.0.1:" in text
-    assert drawn["page"]["scene"]["models"][0]["routed"] and drawn["page"]["own"] is None
+    assert drawn["page"]["scene"]["models"][0]["routed"] and drawn["page"]["own"] is None and drawn["page"]["played"] is None
     try:
         urllib.request.urlopen(own + "module")
         raise AssertionError("a module of what?")

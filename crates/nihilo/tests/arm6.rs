@@ -164,9 +164,11 @@ fn moves_and_sinks_as_in_mujoco() {
     let v = nihilo(&arm, &["sim"]);
     assert_eq!(v["ok"], true, "{v:#}");
     // What people look at goes the same way: the promise is 5 mm.
-    let v = nihilo(&arm, &["watch", "move", "--against", "build/sim/move/motion.csv"]);
-    let far = v["result"]["plans"][0]["against"].clone();
-    assert!(far["metres"].as_f64().unwrap() < 0.005 && far["seconds"].as_f64().unwrap() > 1.8, "{v:#}");
+    assert_eq!(nihilo(&arm, &["view", "--page"])["ok"], true);
+    if let Some(told) = cli::driven(&arm, "move", Some(&arm.join("build/sim/move/motion.csv"))) {
+        let far = &told["against"];
+        assert!(far["metres"].as_f64().unwrap() < 0.005 && far["seconds"].as_f64().unwrap() > 1.8, "{far:#}");
+    }
     let Some(judge) = Judge::new(&arm) else { return };
     let pose = json!([0.42, [20, 25, -30, 20, 15, 30]]);
 

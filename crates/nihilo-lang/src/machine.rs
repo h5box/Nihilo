@@ -139,6 +139,11 @@ fn compile_at(project: &MachineProject, ahead: &str, around: &mut Vec<PathBuf>) 
     };
     let known: Vec<String> =
         (bodies.iter()).flat_map(|b| b.solids.iter().map(|s| &s.name).chain(b.assemblies.iter().map(|a| &a.name))).cloned().collect();
+    let briefs = (bodies.iter())
+        .flat_map(|b| b.solids.iter().map(|s| (&s.name, &s.brief)).chain(b.assemblies.iter().map(|a| (&a.name, &a.brief))))
+        .filter(|(_, brief)| !brief.is_empty())
+        .map(|(name, brief)| (name.clone(), brief.clone()))
+        .collect();
     for of in parts.iter_mut().filter_map(|p: &mut Part| p.bodies.take()) {
         match &mut bodies {
             Some(b) => b.with(of),
@@ -163,6 +168,8 @@ fn compile_at(project: &MachineProject, ahead: &str, around: &mut Vec<PathBuf>) 
                 sources: &sources,
                 types: types(&devices),
                 bodies: known,
+                briefs,
+                told_within: Vec::new(),
                 parts,
                 airs: Vec::new(),
                 prefixes: BTreeSet::new(),
@@ -170,6 +177,12 @@ fn compile_at(project: &MachineProject, ahead: &str, around: &mut Vec<PathBuf>) 
                 diags: &mut diags,
             };
             b.machine(&n);
+            for text in std::mem::take(&mut b.told_within) {
+                // Two of a kind say it once.
+                if !b.m.says.contains(&text) {
+                    b.m.says.push(text);
+                }
+            }
             let silent = std::mem::take(&mut b.without_play);
             b.diags.0.extend(gears_without_play(&silent));
             // Names that do not exist because of an earlier mistake are no mistakes.
@@ -281,7 +294,8 @@ fn use_machine(project: MachineProject, place: &str, at: &Span, around: &mut Vec
     let machine = c.machine.map(|mut m| {
         to.inner.push(Inner { place: place.into(), project, machine: m.clone() });
         m.units.iter_mut().for_each(|u| u.design = now[u.design]);
-        m.links.iter_mut().filter_map(|l| l.body.as_mut()).for_each(|b| *b = of_part(&called, b));
+        let on_boards = m.units.iter_mut().flat_map(|u| u.stand_in.iter_mut().chain(u.held.iter_mut().map(|h| &mut h.by)));
+        on_boards.chain(m.links.iter_mut().filter_map(|l| l.body.as_mut())).for_each(|b| *b = of_part(&called, b));
         m
     });
     let bodies = c.bodies.map(|b| b.of(&called));
@@ -391,6 +405,7 @@ fn empty(p: &MachineProject, devices: &[Used]) -> Machine {
         name: p.manifest.name.clone(),
         version: p.manifest.version.clone(),
         brief: String::new(),
+        says: Vec::new(),
         designs: devices.iter().filter_map(|u| u.compiled.design.clone()).collect(),
         places: devices.iter().map(|u| u.place.clone()).collect(),
         units: Vec::new(),
@@ -420,6 +435,8 @@ pub fn machine_action(text: &str, m: &Machine) -> Result<MachineAction, Diag> {
         sources: &BTreeMap::new(),
         types: Vec::new(),
         bodies: Vec::new(),
+        briefs: BTreeMap::new(),
+        told_within: Vec::new(),
         parts: Vec::new(),
         airs: Vec::new(),
         prefixes: m.parts().into_iter().map(String::from).collect(),
@@ -447,6 +464,10 @@ struct Builder<'a> {
     types: Vec<String>,
     /// Names of solids and assemblies.
     bodies: Vec<String>,
+    /// How those of them are called that have a `brief`.
+    briefs: BTreeMap<String, String>,
+    /// What the sources of the machines in this one tell those who build it.
+    told_within: Vec<String>,
     /// Machines that may stand in this one.
     parts: Vec<Part>,
     /// The air that they were made for, by the names that they have here.
@@ -462,7 +483,8 @@ struct Builder<'a> {
 /// frames that have to be repeated and for those that wait for others to end.
 const FULL: f64 = 0.8;
 
-const WORDS: &[&str] = &["brief", "body", "link", "joint", "cable", "stop", "bus", "fed", "commands", "limits", "loose", "ground", "scene"];
+const WORDS: &[&str] =
+    &["brief", "note", "body", "link", "joint", "cable", "stop", "bus", "fed", "commands", "limits", "loose", "ground", "scene"];
 
 const AXES: &Words<[f64; 3]> = &[("x", [1.0, 0.0, 0.0]), ("y", [0.0, 1.0, 0.0]), ("z", [0.0, 0.0, 1.0])];
 
@@ -721,6 +743,7 @@ impl Builder<'_> {
                     },
                     StmtKind::Node(n) if word == "rest" => match n.head.text.as_str() {
                         "brief" => self.brief(n),
+                        "note" => self.note(n),
                         "body" => self.body(&mut Args::new(n)).map(|name| self.m.body = Some(name)),
                         "limits" => self.limits(n),
                         "loose" => self.loose(n),
@@ -750,6 +773,12 @@ impl Builder<'_> {
     fn brief(&mut self, n: &Syntax) -> Result<(), Diag> {
         let mut a = Args::new(n);
         self.m.brief = a.string("a sentence in quotes")?.into();
+        a.done()
+    }
+
+    fn note(&mut self, n: &Syntax) -> Result<(), Diag> {
+        let mut a = Args::new(n);
+        self.m.says.push(a.note()?);
         a.done()
     }
 
@@ -973,6 +1002,7 @@ impl Builder<'_> {
             return Ok(());
         }
 
+        self.told_within.append(&mut m.says);
         let own = |of: &mut String| *of = format!("{name}/{of}");
         let (units, links) = (self.m.units.len(), self.m.links.len());
         if let Some((link, stands)) = on {
@@ -1098,19 +1128,20 @@ impl Builder<'_> {
             mount: None,
             mass_kg: None,
             stand_in: None,
+            held: None,
             replaced: Vec::new(),
             kept: Vec::new(),
             given: Vec::new(),
             set: Vec::new(),
             origin: Some(i.name.span.clone()),
         };
-        const KNOWN: &[&str] = &["on", "mass", "stand-in", "without", "with", "set"];
+        const KNOWN: &[&str] = &["on", "mass", "stand-in", "held", "without", "with", "set"];
         let links = self.links();
         let d = &self.m.designs[design];
         let block = i.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
         let mut asked = Vec::new();
-        once(block, &["on", "mass", "stand-in"], &mut found);
+        once(block, &["on", "mass", "stand-in", "held"], &mut found);
         each_node(block, "a unit", KNOWN, &mut found, |x, _, _| {
             let mut a = Args::new(x);
             match x.head.text.as_str() {
@@ -1119,6 +1150,14 @@ impl Builder<'_> {
                 "stand-in" => {
                     let names: Vec<&str> = self.bodies.iter().map(String::as_str).collect();
                     u.stand_in = Some(names[place(&names, a.next("a solid")?, "a solid")?].to_string());
+                }
+                // held by Cradle "Slide it into the two rails until it stops."
+                "held" => {
+                    a.expect("by")?;
+                    let names: Vec<&str> = self.bodies.iter().map(String::as_str).collect();
+                    let by = names[place(&names, a.next("a solid")?, "a solid")?].to_string();
+                    let how = if a.peek().is_some() { a.string("what is done, in quotes")?.trim().to_string() } else { String::new() };
+                    u.held = Some(Held { called: self.briefs.get(&by).unwrap_or(&by).clone(), by, how });
                 }
                 // set end.position 1
                 "set" => {

@@ -65,3 +65,15 @@ pub fn copied(dir: &Dir, project: &str) -> PathBuf {
     }
     dir.0.join(project)
 }
+
+/// A scenario played by the machine in the page that `nihilo view --page` has made, see tests/own/drive.mjs. None without Node.
+pub fn driven(at: &Path, scenario: &str, against: Option<&Path>) -> Option<Value> {
+    if Command::new("node").arg("--version").output().is_err() {
+        println!("node is not installed: nobody has played the page");
+        return None;
+    }
+    let drive = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/own/drive.mjs");
+    let out = Command::new("node").arg(drive).arg(at.join("build/page.html")).arg(scenario).args(against).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    Some(serde_json::from_slice(&out.stdout).unwrap())
+}

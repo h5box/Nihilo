@@ -41,6 +41,8 @@ enum {
     LOAD_LOOKS = 2, /* so many rounds later a load shows: the first of them began before it came */
     TRY_MS = 300,   /* 5 mA lift 132 uF to 1.5 V within 50 ms */
     TRY_STEP_MS = 5,
+    LIFT_MS = 20,  /* and on from the 0.7 V that the pin can tell to twice as much */
+    CLOSE_MS = 10, /* 40 uA at the least bring 57 nF to 2.5 V within 4 ms, and the switch is closed */
 };
 
 pack_state pack;
@@ -114,11 +116,17 @@ pack_trouble pack_look(void) {
 
 bool pack_connect(bool motor, bool charger) {
     /* What it has once found wrong keeps the ways open until it is told that somebody has read it. */
-    return bq769x0_clear(&monitor, 0x7f) == HAL_OK && bq769x0_switch(&monitor, charger, motor) == HAL_OK;
+    bool done = bq769x0_clear(&monitor, 0x7f) == HAL_OK && bq769x0_switch(&monitor, charger, motor) == HAL_OK;
+    if (motor && done)
+        hal_sleep_ms(CLOSE_MS);
+    /* From now on nothing lifts OUT but the switch itself: once it is down it stays down. */
+    hal_pin_mode(BOARD_TRY, HAL_ANALOG);
+    return done;
 }
 
 /* Over a resistor and a diode, so the pin never sees the pack. As an input its pull-up reads what stands behind the
- * diode, half a volt higher: high from 1.2 V on. */
+ * diode, half a volt higher: high from 1.2 V on. The switch closes only while OUT has 1 V, so a good one stays lifted
+ * until pack_connect() lets go of it. */
 bool pack_may_connect(void) {
     bool high = false;
     for (int ms = 0; ms < TRY_MS && !high; ms += TRY_STEP_MS) {
@@ -129,7 +137,9 @@ bool pack_may_connect(void) {
         hal_delay_us(20);
         high = hal_pin_read(BOARD_TRY);
     }
-    hal_pin_mode(BOARD_TRY, HAL_ANALOG);
+    hal_pin_mode(BOARD_TRY, high ? HAL_OUT : HAL_ANALOG);
+    if (high)
+        hal_sleep_ms(LIFT_MS);
     return high;
 }
 

@@ -4,8 +4,8 @@
 //! Requests and answers are lines of JSON, one answer for each request. docs/STEP.md has the list.
 
 use crate::Context;
-use crate::demo::Setup;
-use crate::demo::tone_pins;
+use crate::setup::Setup;
+use crate::setup::tone_pins;
 use crate::sight::{self, Camera};
 use crate::small::Tried;
 use crate::stages::{building, built, hex, sound};

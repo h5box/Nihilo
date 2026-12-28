@@ -5,7 +5,7 @@
 //! the last byte that goes into the flash, in double words. The checksum is CRC-32 of IEEE 802.3 over everything
 //! behind it, where what the linker leaves out counts as erased.
 
-use crate::elf::Elf;
+use crate::elf::{Elf, Segment};
 
 const SECTION: &str = ".sealed";
 /// The mark and the checksum itself
@@ -17,7 +17,7 @@ pub fn seal(file: &[u8]) -> Result<Option<Vec<u8>>, String> {
     let Some(head) = elf.sections.iter().find(|s| s.name == SECTION && s.size >= 16) else { return Ok(None) };
     let stored = |at: u32| elf.segments.iter().find(|s| at.wrapping_sub(s.stored) < s.bytes.len() as u32);
     let own = stored(head.address).ok_or("the section `.sealed` is not in the flash")?;
-    let ends = |s: &crate::elf::Segment| u64::from(s.stored) + s.bytes.len() as u64;
+    let ends = |s: &Segment| u64::from(s.stored) + s.bytes.len() as u64;
     let behind = elf.segments.iter().filter(|s| !s.bytes.is_empty() && ends(s) > u64::from(head.address));
     let end = behind.clone().map(ends).max().unwrap_or(0);
     let bytes = (end - u64::from(head.address)).next_multiple_of(8);
@@ -37,6 +37,41 @@ pub fn seal(file: &[u8]) -> Result<Option<Vec<u8>>, String> {
     place[4..].copy_from_slice(&length);
     // A loader reads whole double words, and what is not in the file is erased, like here.
     Ok(Some(sealed))
+}
+
+/// The word by which a program can say which one it is, see registry/firmware/live.
+const NAME: &str = "nh_program";
+
+/// Where that word is: its segment, and how far from the beginning of it.
+fn word(elf: &Elf) -> Option<(&Segment, usize)> {
+    let at = elf.symbols.iter().find(|s| s.name == NAME && s.defined && s.size == 4)?.address;
+    elf.segments.iter().find_map(|s| Some((s, at.checked_sub(s.address)? as usize)).filter(|(s, within)| within + 4 <= s.bytes.len()))
+}
+
+/// What a finished program says.
+pub fn told(elf: &Elf) -> Option<u32> {
+    let (own, within) = word(elf)?;
+    Some(u32::from_le_bytes(own.bytes[within..within + 4].try_into().ok()?))
+}
+
+/// Writes there the sum over all that goes into the chip, addresses and bytes, with this word as 0. None if the program has no such word.
+pub fn stamp(file: &[u8]) -> Result<Option<Vec<u8>>, String> {
+    let elf = Elf::parse(file)?;
+    let Some((own, within)) = word(&elf) else { return Ok(None) };
+    let mut said = Vec::new();
+    for s in elf.segments.iter().filter(|s| !s.bytes.is_empty()) {
+        said.extend(s.stored.to_le_bytes());
+        let from = said.len();
+        said.extend(&s.bytes);
+        if std::ptr::eq(s, own) {
+            said[from + within..from + within + 4].fill(0);
+        }
+    }
+    let mut stamped = file.to_vec();
+    let at = own.offset as usize + within;
+    let place = stamped.get_mut(at..at + 4).ok_or("the word `nh_program` lies outside of the file")?;
+    place.copy_from_slice(&crc32(&said).to_le_bytes());
+    Ok(Some(stamped))
 }
 
 fn crc32(bytes: &[u8]) -> u32 {

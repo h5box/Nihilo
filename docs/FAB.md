@@ -179,6 +179,8 @@ need more than one supply track gets areas on the layers outside; an area in the
 - Tracks of the net that only close a ring with its areas are taken away. Its pads with a hole are joined solidly.
 - Where the current changes the side at the tab of a transistor, vias with holes of up to 0.3 mm go into the tab, as TI does it (SLVA959B);
   Wolfspeed advises against it for D2PAK.
+- What a part passes on into ground, such as a shunt, gets as many ground vias within 3 mm of its pads as that current needs. They are added when the
+  board is laid out, where there is room, and so are those that `vias 4 near r1.2` asks for.
 - The computed temperature decides (P003), with all of `amps` going from each contact to every other, as far as they are made for it. Above
   25 K the same places are routed again, at most five times four attempts, with more room for hot nets; if that does not help, the parts get
   other places.

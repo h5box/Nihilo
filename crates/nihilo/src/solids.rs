@@ -592,7 +592,8 @@ fn of_machine(project: &MachineProject, bed: Bed, words: Option<&Words>) -> Done
         files(m)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
     }
     let order = c.machine.as_ref().map_or_else(|| frame.together.iter().collect(), |m| frame.order(m));
-    let drawn = Drawn::new(&order);
+    let beside = c.machine.as_ref().map(|m| frame.beside(m)).unwrap_or_default();
+    let drawn = Drawn::new(&[&order[..], &beside].concat());
     for a in &frame.together {
         out.put(&format!("{}.md", a.name), sheet(a, &drawn).into_bytes())?;
     }
@@ -615,12 +616,14 @@ fn of_machine(project: &MachineProject, bed: Bed, words: Option<&Words>) -> Done
         }
         if m.links.iter().any(|l| l.body.is_some()) {
             out.put("machine.md", frame.sheet(m, &drawn).into_bytes())?;
-            let pages = steps::pages(&drawn, &m.name, &frame.order(m), &english, words);
+        }
+        if !order.is_empty() || !beside.is_empty() {
+            let pages = steps::pages(&drawn, &m.name, &order, &beside, &english, words);
             pages.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
         }
         let told = !labels.is_empty();
         labels.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
-        if told || !order.is_empty() && m.links.iter().any(|l| l.body.is_some()) {
+        if told || !order.is_empty() || !beside.is_empty() {
             let (name, bytes) = list();
             out.put(&name, bytes)?;
             diags.extend(words.map(Words::missing).unwrap_or_default());

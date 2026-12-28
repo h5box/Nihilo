@@ -61,6 +61,20 @@ fn coded<'a>(v: &'a Value, code: &str) -> Vec<&'a Value> {
     v["diagnostics"].as_array().unwrap().iter().filter(|d| d["code"] == code).collect()
 }
 
+/// What a page plays, as the film that its engine takes it for.
+fn film_of(page: &str) -> nihilo_motion::film::Film {
+    let data = page.split_once("id=\"data\">").unwrap().1.split_once("</script>").unwrap().0;
+    let mut data: Value = serde_json::from_str(data).unwrap();
+    let mut film = data["played"]["runs"][0]["film"].take();
+    let links = data["scene"]["links"].take();
+    let at = |name: &Value| links.as_array().unwrap().iter().position(|l| l["name"] == *name).unwrap();
+    film["tracks"].as_array_mut().unwrap().iter_mut().for_each(|t| t["link"] = at(&t["link"]).into());
+    let seconds = data["played"]["runs"][0]["seconds"].as_f64().unwrap();
+    film["pictures"] = ((seconds / film["every"].as_f64().unwrap()).round() as u64 + 1).into();
+    (film["links"], film["around"], film["curves"]) = (links, Value::Array(Vec::new()), Value::Array(Vec::new()));
+    serde_json::from_value(film).unwrap()
+}
+
 /// The lower corner of the tip is on the table when `high = 100 sin q + 5 cos q`.
 #[test]
 fn a_forearm_hits_the_table() {
@@ -367,8 +381,7 @@ fn a_way_from_elsewhere() {
 
     // As the page works it out: half a second in, the base has turned by half a radian and gone on by 0.15 and 0.1 m.
     let page = std::fs::read_to_string(dir.0.join("build/motion/film.html")).unwrap();
-    let data = page.lines().find_map(|l| l.split_once("{\"every\"")).map(|(_, rest)| format!("{{\"every\"{rest}")).unwrap();
-    let film: nihilo_motion::film::Film = serde_json::Deserializer::from_str(&data).into_iter().next().unwrap().unwrap();
+    let film = film_of(&page);
     assert_eq!(film.pictures, 101);
     let poses = film.poses(0.5);
     let near = |a: [f64; 3], b: [f64; 3]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-3);

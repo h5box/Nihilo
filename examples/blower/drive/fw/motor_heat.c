@@ -30,8 +30,9 @@
 /* Turns a minute that the motor bears for good. */
 #define BORNE 12000.0f
 
-/* So far, as a share, the resistance can be off: 8 % of the motor's, for which the maker states no tolerance, and 4 of
- * the measurement, both estimates. That is as much as 36 K in a cold winding and 45 K in a hot one. */
+/* So far, as a share, the resistance can be off: 8 % of the motor's, an estimate, for the maker states no tolerance,
+ * and 4 of the measurement, which is what it gets too little in the scenarios. That is as much as 36 K in a cold
+ * winding and 45 K in a hot one. */
 #define DOUBT 0.12f
 
 static float within(float x, float least, float most) {

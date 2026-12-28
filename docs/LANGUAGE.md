@@ -98,6 +98,7 @@ use world/terminal
 
 device Sentinel {
     brief "Room climate monitor"
+    note "Hang it where the sun does not reach it."
 
     net V3V3 3.3V
     net GND ground
@@ -224,6 +225,9 @@ values.
 `MICROSECONDS`, `MICROMETRES`, `MILLICELSIUS` or `PPM`; a number has no unit, or `MILLI` if it is not whole. Resistors and capacitors go
 without a parameter: `BOARD_USB_RCC1_OHMS`. A microcontroller finds its own as `CHIP`, too: `mcu: Stm32g431cb(hse: 8MHz)` is `BOARD_CHIP_HSE_HERTZ 8000000`.
 
+`note "The four screws press the board onto the plate, which cools it."` in a `device` or a `machine` is what whoever orders and builds it has to know and
+no computation says. `order.md` has all of them, word for word, before its first step. As many as there is to say.
+
 ### Board
 
 ```
@@ -239,6 +243,7 @@ board {
     copper 35um                          // 35 (1 oz), 70, 87.5, 122.5 or 157.5um
     color green;  finish hasl            // or leaded-hasl, enig
     test-points auto                     // or none: no test points, no spots of bare copper for the jig
+    vias 2 near env.VSS                  // at least so many of its net beside the pads of this pin; the rest of the board stays as it is (F034)
     rules { track 0.2mm; power-track 0.4mm; clearance 0.2mm; via 0.6mm drill 0.3mm; edge 0.5mm }
 
     place usb.j edge bottom at 14mm      // or left, right, top; `at` runs along the edge
@@ -411,6 +416,7 @@ docs/PACKAGES.md, "Parameters and catalogs", has the types of a `param`.
 A bracket, link or housing is a `solid` beside `device`; `nihilo solids` writes it to `build/solids` as STEP and STL.
 What a filament printer makes and what lies better another way is there once more, in `print/`, turned as it goes onto the bed, and `print.md` says of each piece how many there
 are, how it lies, with a picture, what it and its supports weigh and how long it takes. What bears a `load` stays as it is drawn, for layers are weaker across.
+Supports leave marks. `down back z` in a solid says which side lies on the bed, here the one that looks against z, so that a side that people look at stays clean, whatever that takes.
 `print/bed-1.3mf` and so on hold all pieces for one device, put together for a bed of 220 x 220 mm, one filament each; `--bed 256x256` for another.
 
 ```
@@ -755,6 +761,7 @@ use hub boards/joint              // devices, by their directory
 
 machine Arm {
     brief "One joint of an arm"
+    note "Two people lift it onto its base."
 
     link base { box 100mm x 100mm x 60mm; material aluminium }
     link upper {
@@ -798,6 +805,8 @@ firmware: numbers, words, texts. What is in it is called `drive1/q3`, `hub/V3V3`
 
 - `on` places it on a link by the middle of the underside of its board; `mass` is its weight there. If the assembly of the link has a solid for the board, one that is `bought "main board" 90g`,
   the unit says `stand-in Board` instead: weight and step of assembly are that solid's, and what is around the board is held against the board, not against the solid.
+- `held by Cradle "Slide it into the two rails until it stops."` says what keeps the board in its place where it has no screws: a solid in the body of the link, and what is done for it. The wiring sheet
+  says so to whoever builds the machine; without it the sheet says that nobody has said what holds the board. Whether the rails hold it is not computed.
 - `without bench` leaves out a part of its `harness`. `with weight` says that it belongs to the machine as well, such as what hangs on a shaft: then J007 does not ask. `with fan(inertia: 0)` gives it other parameters in this unit alone, such as a wheel that is a link of the machine and has its inertia there. `set end.position 1` sets a switch before every scenario; a termination counts
   only if its switch is on.
 - A motor or a bought servo belongs to the device that it is wired to, `off-board` or in the `harness`, its weight to a link or unit. It
@@ -962,12 +971,10 @@ boards yet, it moves the machine with joints of a few numbers each (`joints.toml
 got closest to what its motor may give, to what its gear bears and to its highest speed (B012). The board that leads the joints it plays from beginning to end, with joints of a few numbers. The scenario passes if those pass, nothing hits anything and what it expects of angles
 and of how it stands holds with room to spare; what such a run cannot tell is named, and the verdict is `NOT JUDGED` (S049). `--whole` plays every board in full, however long that takes.
 
-`nihilo watch` moves the machine many times as fast as the clock, only to be looked at: each joint is a few numbers there, and `joints.toml` says how they are ordered about (`nihilo explain B010`).
-It proves nothing. It writes the film of each scenario that orders joints by `go`, `follow` or the line of `commands`, `motion.csv`, and for each joint that was asked for more than its numbers were made for the second around the worst moment.
-`--against build/sim/SCENARIO/motion.csv` says how far that is from a run in full.
-`build/watch/machine.html` is the machine to touch, one file that needs nothing else: it keeps pace with the clock, one pulls at it, sends joints somewhere, plays the scenarios and presses
-the emergency stop. A joint that is chosen shows its torque, speed and supply over the last seconds. `--words words.zh.csv` puts the names of the source on it in another language
-(M020). Whoever has no clang that compiles for WebAssembly gets the films without it, and a warning (T010).
+`nihilo view --page` writes `build/page.html`, the machine to touch, one file that needs nothing else: it keeps pace with the clock, one pulls at it, sends joints somewhere, plays the scenarios that order joints
+by `go`, `follow` or the line of `commands`, and presses the emergency stop. Each joint is a few numbers there, and `joints.toml` says how they are ordered about (`nihilo explain B010`), so that it proves nothing;
+a joint that is asked for more than its numbers were made for is named. Without that file one can put the joints somewhere, and nothing moves by itself. `nihilo dev` serves the same page with the machine in full behind it.
+`--words words.zh.csv` puts the names of the source on it in another language (M020). Whoever has no clang that compiles for WebAssembly gets the page without that simulation, and a warning (T010).
 
 ## What the compiler adds
 

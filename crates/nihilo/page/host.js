@@ -1,15 +1,19 @@
 
 // What the page computes itself, behind one face for a device and for a machine. In the text of
-// the worker stand demo/simulator.js and device.js or watch/engine.js and machine.js, and then this. A run has
+// the worker stand simulator.js and device.js or engine.js and machine.js, and then this. A run has
 //   now()             seconds since it began
 //   onward(seconds)   goes on by so many at the most
 //   row()             the numbers of `what.readings` in their order, and the places of the links, or null
 //   does(message)     what somebody does to it, by the ids of the description
+//   asked(on)         if it can tell where its time goes: begins to look, and ends with the names of what takes the most
 // and tells `{ is: "row" | "set" | "show" | "line" | "fault" | "marks" | "done" | "left" }`.
+
+/** Share of the pace that somebody wants below which it is slow. */
+const SLOW = 0.97;
 
 /** Keeps a run at the pace of the clock, or at a share of it, and tells the page a row for each picture. */
 class Host {
-  constructor(run, tell) { Object.assign(this, { run, tell, rate: 1, runs: false, last: null, debt: 0, told: 0, since: 0, from: 0, worked: 0 }); }
+  constructor(run, tell) { Object.assign(this, { run, tell, rate: 1, runs: false, last: null, debt: 0, told: 0, since: 0, from: 0, worked: 0, asks: false }); }
   /** `now` in milliseconds. */
   keep(now) {
     const passed = this.last === null ? 0 : (now - this.last) / 1000;
@@ -22,8 +26,15 @@ class Host {
     this.worked += performance.now() - begun;
     if (now - this.told >= 14) (this.told = now), this.row();
     if (now - this.since < 1000) return;
-    if (this.since) this.tell({ is: "pace", pace: (this.run.now() - this.from) / ((now - this.since) / 1000) / this.rate, busy: this.worked / (now - this.since), speed: (this.run.now() - this.from) / (this.worked / 1000) });
+    if (this.since) this.paced((now - this.since) / 1000);
     Object.assign(this, { since: now, from: this.run.now(), worked: 0 });
+  }
+  /** How fast it was for so many seconds. One that is slower than the clock and does nothing else is asked for a second where its time goes. */
+  paced(seconds) {
+    const { run, asks } = this, went = run.now() - this.from, pace = went / seconds / this.rate, busy = this.worked / 1000 / seconds;
+    this.tell({ is: "pace", pace, busy, speed: went / (this.worked / 1000), most: asks ? run.asked(false) : undefined });
+    this.asks = !asks && !!run.asked && pace < SLOW && busy > 0.9;
+    if (this.asks) run.asked(true);
   }
   /** All of `deeds` at their moments, and on to `until`. The page hears where each control stands then. */
   redo({ scenario, deeds, until, run }) {

@@ -45,6 +45,14 @@ No factory has made a board from these files. The ten most important things, and
 - **Transistors inside of a chip** are a resistance: in a short circuit they let through what the supply and that resistance allow, 33 A in a
   DRV8825 at 24 V, where real ones saturate at a few times their limit, until the chip ends it. The microseconds up to then are too hot and too
   strong in the simulation.
+- **A coil that swings on** after both switches of a converter have stopped pulls their node below ground for some nanoseconds, until the
+  diode of the lower switch carries it. How far and how long hangs on the capacitance and the losses of the switches, which are estimates.
+  With `battery/ip2326` that is S003 when its plug is pulled while it charges, by 0.5 V for 11 ns where its sheet allows 0.3 V without a time;
+  the sheet of a similar chip, the TPS61023, allows 0.7 V for 10 ns. A Schottky diode ends it. Converters whose coil pin is `analog` in their
+  package are not judged there at all, however long it lasts (row 317 of plan/reviews/blind).
+- **The port of a computer** (`world/usb-host`) goes off when the mean of 7.5 ms is too high, or three times too high for 5 ms; too much for less than 5 ms, and then calm,
+  is forgiven, so pulses slower than that may be, too. That it holds the current at a limit
+  meanwhile is left out, and pulses above what it offers are only told in the log, though USB 2.0 (7.2.1) counts the highest current.
 - **Limits that no run judges**: what a `passive` pin has for less than 10 ns, for the inductance of the tracks is in no model, and less than 5 us where a chip measures the current of its own transistors and ends it (`ISENA`, `LSS`), or 1 % beyond what that pin bears; how far a `passive` pin goes below ground if it bears no more than a volt there, as the low side of a gate
   driver, for the diode that it has is in no model; how far one lies above its `supply` beyond what the extremes of both nets show for
   certain; an `over-supply` of up to a volt there; what a converter that steps up, or up and down, and a charger give: their `amps` are held
@@ -61,6 +69,11 @@ No factory has made a board from these files. The ten most important things, and
   from the supply, where the supplies come up and at the heaviest load; what only another scenario overloads, such as a diode at a short
   output, it does not find. The heat of a second it takes as the least that it can be, up to a sixth less in a trial with 24 V and 2 A.
   `S026` looks at stretches of 3000 pulses, of a device alone. Of 104 test devices none gets another verdict with `--exact`.
+- **Widths that jump.** The gate drivers DRV8323 and DRV8353 take the mean of a phase while its pulses are alike. When a width jumps, or changes in the middle of a pulse, by more than the
+  rest of the period makes up for, they go back to edges, which make up for it within the next periods. Until then the current is off: on the stand of the driver by 0.5 A at the first
+  reading, by less than 0.1 A from the second on, and nothing can be said of a reading for which the low side is on for 2.5 us alone. With a load that changes its widths all the time (`examples/blower/drive`, at 200 ms) a supply stays within 0.1 V of the run with `--exact`. A peak that such a jump makes may be 5 % off, and where the firmware
+  switches off at a current that lies between, the two runs end differently: of `examples/joint24` with its firmware of 26 December, whose duties came a period late, `--fine` says in `nobody-takes-it-back` that
+  the joint lets go, and `--exact` that it brakes and lifts VBUS to 30 V. For firmware whose duties miss the period that they were meant for, only `--exact` counts.
 - **A step-down converter whose diode is a part of its own** gets hotter than plain `sim` and `fab` say: the mean gives the diode next to no heat, and
   chip and diode together 21 to 47 % less than `--exact` at full load (a TPS54331 0.53 W, not 0.91 W), 37 to 69 % less in a short circuit. Whoever
   wants their heat runs `sim --exact`.
@@ -186,7 +199,7 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 
 - **Contact.** Links pass through each other, the table and the floor. `sim` of a machine tells afterwards which links would have hit each other or what stands in the `scene`
   (J026). Only the pads of links push, against the `ground`, which is flat, and the boxes of the `scene`, and never edge against edge. A pad has one friction for all of them.
-  Nothing in a scene moves: no cup falls or is lifted. `nihilo watch` and the page of `sim` do not list it among what one can touch.
+  Nothing in a scene moves: no cup falls or is lifted. The page shows it, and in the page's own simulation links pass through it.
   How stiff a pad is, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
   stands on it: only a scenario shows that.
 - **Blows.** The end of a joint is as good as rigid and does not bounce, and the force of a blow depends on the step of time: take none for a design.
@@ -197,7 +210,7 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 - **Loads on solids** are those that you write, at rest and at room temperature. Buckling, fatigue, creep of plastics, blows, the solid's own weight
   and prints that are hollow inside are left out: a printed bracket that holds a load for months can break though `check` is content.
 - **Printing** (`print.md`): hours and grams are estimates for one slicer at its usual speeds, fitted to it and not to a printer. How a piece
-  lies is chosen by time alone, among some forty ways: which side shall look good, how strong it is across its layers without a `load`, and
+  lies is chosen by time alone, among some forty ways, unless its source says `down`: which side shall look good, how strong it is across its layers without a `load`, and
   where supports cannot be taken out again, nobody asked. For 63 pieces of `examples/duck` the slicer itself takes 142 h as they are laid and
   194 h as they are drawn; six of them would be faster as drawn, one of these by a quarter. What is of rubber (TPU) was held against nothing,
   and the sheet says so. The beds (`print/bed-1.3mf`) keep 12 mm between two pieces: PrusaSlicer 2.7.2 with supports as a grid found no paths in
@@ -367,7 +380,9 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **A machine in a machine** is checked as one whole, and scenarios of the inner one are not played. What a level takes from
   outside is the sum of the `supply-current` of its units, as if all took it at once; losses in cables are not in it. All its boards are
   played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and not simulated.
-- **`nihilo watch`** shows how a machine moves and says nothing of whether anything passes. In it no firmware runs, no message is lost, nothing gets in the way of a joint, what falls lies on two balls within each longer
+- **Shapes in the page of a machine** have at most 25,000 triangles each. A finer one, such as a skin from a scanner, is drawn with fewer, and `nihilo view` says which and by how
+  much it is beside the full shape at most; a closed shell stays closed. Only the picture is that rough: files for the factory, weights and what touches what come from the full shape.
+- **The page of a machine, `nihilo view --page`,** shows how it moves and says nothing of whether anything passes. In it no firmware runs, no message is lost, nothing gets in the way of a joint, what falls lies on two balls within each longer
   link and not on its real shape, and links go through each
   other. A drive is awake when a plan begins, and after an emergency stop its windings brake at once: how long its relays take
   is left out. In a servo without supply only its gears rub. Volts at a cable follow the currents of the
@@ -376,7 +391,7 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **What a camera sees** is where its picture would be, by the angles that its maker gives, as through a pinhole. No picture is made: whether it is sharp, bright enough or large enough to know a cup by is left
   out, and so is a thing of which only the middle is hidden or only the middle is seen. Scenarios are looked at each millisecond. `redteam` does not judge `sees`, and a machine too large to be computed in full
   leaves it open.
-- **`nihilo sim` of a machine that is too large for minutes** moves it as `nihilo watch` does, with all that is said there, and judges by the hardest seconds of a few joints. Of joints with the same numbers, gear,
+- **`nihilo sim` of a machine that is too large for minutes** moves it as that page does, with all that is said there, and judges by the hardest seconds of a few joints. Of joints with the same numbers, gear,
   limits and orders it plays the one whose motor, the one whose gear and the one whose speed came closest to the end, each for a second. Of the others it says that they were pressed less in each of the three; that none of them had less
   volts at the same moment, or a torque and a speed that are worse together, nobody has computed. Whoever leads the joints is played in full, but against joints of a few numbers, which answer no question about parameters but what was written before, cannot be calibrated and have no fault but silence, stop and lost supply. What hits what is looked at each millisecond.
   How far a link stands from where the full machine has it is taken as 10 mm and 2 degrees at most, an estimate from the hand of `examples/arm6`; a body on two feet has not been held against a run in full.
@@ -427,9 +442,9 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   That a supply gives as much charge as is taken from it is computed so in the small form, but no run checks it by itself: only tests do.
   Of the outputs of a controller the number of edges is compared (by 2 they may differ, for the last pulse), not their order. Of the frames of a bus nobody knows
   which bytes are numbers: a state that a program tells as a number may be off by 1 behind a reading that is another one, and nobody says so.
-- `nihilo demo` makes a page of whatever has a small form: no machines, one device at a time. It says when a supply, a plug, the
+- `nihilo view --page` simulates in its page whatever device has a small form, one at a time. It says when a supply, a plug, the
   air or anything that one sets leaves the range in which its simplified circuit was held against the whole one, when that differs in a scenario,
-  and when nobody has held it. Each is watched on its own: values that were all tried, but never together, are not told. The light, the table and the timbre of a
+  and when nobody has held it. Each is watched on its own: values that were all tried, but never together, are not told. The light, the ground and the timbre of a
   sounder are for show, and so is how bright a lamp looks; whether it shines, in what colour, and how high a tone is are computed. A tone is heard
   at the pins of a controller that drive the sounder; what an amplifier with a chip of its own plays is not heard yet. What a package or a design
   says about itself stands on the page in its own words, also where the page speaks Chinese. The pace is that of the machine that shows the page:

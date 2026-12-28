@@ -12,13 +12,17 @@ fn looked(made: &std::path::Path) -> Option<Value> {
 
 /// What a script of tests/page finds on the page, and nothing wrong. None without a browser.
 fn seen_by(script: &str, made: &std::path::Path) -> Option<Value> {
+    seen_on(script, &made.join("build/page.html"))
+}
+
+fn seen_on(script: &str, page: &std::path::Path) -> Option<Value> {
     let ask = "process.exit(require('fs').existsSync(require('playwright').chromium.executablePath()) ? 0 : 1)";
     if !Command::new("node").args(["-e", ask]).output().is_ok_and(|o| o.status.success()) {
         println!("node, Playwright or its Chromium is not installed: nobody has looked at the page");
         return None;
     }
     let script = format!("{}/tests/page/{script}", env!("CARGO_MANIFEST_DIR"));
-    let out = Command::new("node").arg(script).arg(made.join("build/page.html")).output().unwrap();
+    let out = Command::new("node").arg(script).arg(page).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let told: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert!(told["problems"].as_array().unwrap().is_empty(), "{:#}", told["problems"]);
@@ -29,7 +33,7 @@ fn seen_by(script: &str, made: &std::path::Path) -> Option<Value> {
 fn one_face_for_everything() {
     let dir = Dir::new("page");
     for (name, tabs) in [
-        ("sentinel", json!(["run", "plots", "explode", "parts", "board", "heat", "checks"])),
+        ("sentinel", json!(["run", "plots", "explode", "parts", "board", "heat", "signals", "checks"])),
         ("skeleton", json!(["run", "plots", "explode", "parts"])),
         // It has no joints.toml: its joints can be put somewhere, and nothing runs.
         ("lever", json!(["run", "explode", "parts", "board", "heat", "checks"])),
@@ -158,5 +162,87 @@ fn nothing_shines_through_a_closed_shell() {
     nihilo(&at, &["view", "--page"]);
     if let Some(told) = seen_by("closed.mjs", &at) {
         assert_eq!(told["seen"]["SwiftShader"], 2, "{told}");
+    }
+}
+
+/// On two makes of graphics that need no card: no large black pieces from any side, in the light and in the dark, whole and taken apart.
+#[test]
+fn no_black_pieces() {
+    let dir = Dir::new("page-makes");
+    let at = copied(&dir, "sentinel");
+    let v = nihilo(&at, &["view", "--page"]);
+    assert!(v["ok"] == true, "{v:#}");
+    if let Some(told) = seen_by("makes.mjs", &at) {
+        println!("{}", told["numbers"]);
+    }
+}
+
+/// Browsers on Windows draw on Direct3D 11, and there lines of the program that paints the bodies came out as large black triangles.
+#[test]
+fn nothing_is_drawn_as_a_line() {
+    let scene = include_str!("../page/scene.js");
+    assert!(scene.contains("gl.TRIANGLES") && !scene.contains("gl.LINES") && !scene.contains("gl.LINE_"));
+}
+
+/// A way that something else has worked out: 6 m in 4 s, with some sway, while an arm turns.
+#[test]
+fn a_machine_that_goes_away_stays_on_the_picture() {
+    let dir = Dir::new("page-film");
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    std::fs::write(dir.0.join("nihilo.toml"), "[machine]\nname = \"goer\"\n").unwrap();
+    let source = "machine Goer {
+    link crate { box 200mm x 200mm x 200mm; material PETG }
+    link arm { box 20mm x 20mm x 200mm at 0mm 0mm 100mm; material aluminium }
+    joint swing from crate to arm { hinge y; at 0mm 0mm 100mm; endless }
+    scene { friction 0.6; link shelf { box 100mm x 100mm x 300mm; at 0mm 200mm 0mm } }
+}
+";
+    std::fs::write(dir.0.join("hw/main.nhl"), source).unwrap();
+    let row = |i: i32| {
+        let t = f64::from(i) * 0.01;
+        format!("{t:.2},{:.6},{:.6},0.1,1,0,0,0,{:.6}\n", 1.5 * t, 0.02 * (12.0 * t).sin(), 0.4 * t)
+    };
+    let table: String = (0..=400).map(row).collect();
+    std::fs::write(dir.0.join("way.csv"), format!("time,base.x,base.y,base.z,base.qw,base.qx,base.qy,base.qz,swing.angle\n{table}"))
+        .unwrap();
+    let v = nihilo(&dir.0, &["motion", "--play", "way.csv"]);
+    assert_eq!(v["result"]["played"]["seconds"], 4.0, "{v:#}");
+    if let Some(told) = seen_on("film.mjs", &dir.0.join("build/motion/film.html")) {
+        println!("{told}");
+    }
+}
+
+/// A shelf that stands beside a machine is on the page, and a camera that hangs on a cable is as large as its maker says, and no board.
+#[test]
+fn what_is_no_board_is_not_drawn_as_one() {
+    let dir = Dir::new("page-eye");
+    let at = copied(&dir, "lever");
+    std::fs::create_dir_all(at.join("eye/hw")).unwrap();
+    std::fs::write(at.join("eye/nihilo.toml"), "[device]\nname = \"eye\"\nversion = \"0.1.0\"\nhardware = \"hw/main.nhl\"\n").unwrap();
+    std::fs::write(at.join("eye/hw/main.nhl"), "use sensor/camera-module-3\ndevice Eye {\n    net GND ground\n    eye: Camera3\n}\n")
+        .unwrap();
+    let main = std::fs::read_to_string(at.join("hw/main.nhl")).unwrap();
+    let more = "    aside: Eye { on stand at 0mm -500mm 160mm turn x -90deg; mass 4g }
+    scene { friction 0.6; link shelf { box 200mm x 30mm x 20mm; at -300mm 500mm 300mm } }
+    cable lead";
+    let main = main.replace("use tip\n", "use tip\nuse eye\n").replacen("    cable lead", more, 1);
+    std::fs::write(at.join("hw/main.nhl"), main).unwrap();
+    let v = nihilo(&at, &["view", "--page"]);
+    assert!(v["ok"] == true, "{v:#}");
+    let page = std::fs::read_to_string(at.join("build/page.html")).unwrap();
+    let data = page.split_once("id=\"data\">").unwrap().1.split_once("</script>").unwrap().0;
+    let scene = serde_json::from_str::<Value>(data).unwrap()["scene"].take();
+    assert_eq!(
+        (scene["boards"].as_array().unwrap().len(), scene["around"][0]["name"].as_str()),
+        (2, Some("shelf/0")),
+        "{:#}",
+        scene["around"]
+    );
+    let stand = scene["links"].as_array().unwrap().iter().find(|l| l["name"] == "stand").unwrap();
+    let eye = stand["solids"].as_array().unwrap().iter().find(|s| s["name"] == "aside").unwrap();
+    let half: Vec<f64> = eye["shape"]["Box"]["half"].as_array().unwrap().iter().map(|x| x.as_f64().unwrap() * 2e3).collect();
+    assert!(half.iter().zip([25.0, 23.862, 6.98]).all(|(a, b)| (a - b).abs() < 1e-9), "{eye:#}");
+    if let Some(told) = looked(&at) {
+        println!("{told}");
     }
 }

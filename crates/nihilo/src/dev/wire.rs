@@ -280,6 +280,8 @@ struct Wire<'a> {
     paced: (Instant, f64),
     /// The round that was begun last, and when its files were saved; and the one that everything here is of.
     saved: (usize, Instant),
+    /// By round, the first one that had the same files.
+    like: BTreeMap<usize, usize>,
     round: usize,
     check: Value,
     /// What `check` said last, for people: nobody reads the same twice.
@@ -288,6 +290,8 @@ struct Wire<'a> {
     page: Page,
     lan: bool,
     drawn: Option<(usize, Map<String, Value>)>,
+    /// Something of that is still to come.
+    lacks: bool,
     /// The scene of that page for cameras, once one looks, and the last round that got no page.
     brush: Option<(usize, Brush)>,
     undrawn: usize,
@@ -331,12 +335,14 @@ pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: &Options, folde
         apart: 0.0,
         paced: (Instant::now(), 0.0),
         saved: (0, Instant::now()),
+        like: BTreeMap::new(),
         round: 0,
         check: Value::Null,
         said: String::new(),
         page,
         lan: o.how.lan,
         drawn: None,
+        lacks: false,
         brush: None,
         undrawn: 0,
         terminal,
@@ -510,12 +516,14 @@ impl Wire<'_> {
                     self.terminal.tell(&Value::Null, &what);
                 }
             }
-            News::Changed { round, files, at } => {
+            News::Changed { round, files, at, like } => {
                 self.saved = (round, at);
+                self.like.insert(round, like);
                 self.broken = Value::Null;
                 if round > 1 {
                     let text = format!("{round}  {}", files.join(", "));
-                    self.announce(&json!({ "told": "changed", "round": round, "files": files }), &text);
+                    let old = self.is_old();
+                    self.announce(&json!({ "told": "changed", "round": round, "files": files, "old": old }), &text);
                 }
             }
             News::Checked { round, ok, diags, text, seconds } => {
@@ -561,6 +569,7 @@ impl Wire<'_> {
                 let has: Vec<&str> = has.chain(another.then_some("module")).collect();
                 let event = json!({ "told": "page", "round": round, "has": has, "lacks": lacks, "took": seconds });
                 self.drawn = Some((round, data));
+                self.lacks = !lacks.is_empty();
                 let text = match !lacks.is_empty() {
                     true => String::new(),
                     false => format!("{round}  the page is drawn, after {} s", short(seconds)),
@@ -820,6 +829,15 @@ impl Wire<'_> {
         Some(hello)
     }
 
+    /// What was made of other files than those that are there now: what runs, and the page. Who takes a change back has both at once.
+    fn is_old(&self) -> Value {
+        let like = |round: &usize| self.like.get(round).copied().unwrap_or(*round);
+        let now = like(&self.saved.0);
+        let runs = self.next.is_none() && like(&self.round) == now;
+        let page = !self.lacks && self.drawn.as_ref().is_some_and(|(round, _)| like(round) == now);
+        json!({ "runs": !runs, "page": !page })
+    }
+
     fn hello(&self) -> Value {
         let nothing =
             || json!({ "protocol": 1, "name": null, "terminals": [], "stimuli": {}, "nets": [], "values": {}, "can": [], "cameras": {} });
@@ -831,6 +849,7 @@ impl Wire<'_> {
         hello["seconds"] = json!(self.now());
         hello["round"] = json!(self.round);
         hello["stale"] = json!(self.round != self.saved.0);
+        hello["old"] = self.is_old();
         hello["check"] = self.check.clone();
         hello["page"] = json!(self.drawn.as_ref().map(|(round, _)| round));
         hello

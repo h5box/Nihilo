@@ -6,6 +6,7 @@
 
 mod now;
 mod past;
+pub mod port;
 mod rounds;
 mod socket;
 mod wire;
@@ -73,6 +74,8 @@ enum Event {
 /// What has become of something that was saved.
 enum News {
     Changed {
+        /// The first round whose files were all as they are now, or this one.
+        like: usize,
         round: usize,
         files: Vec<String>,
         at: Instant,

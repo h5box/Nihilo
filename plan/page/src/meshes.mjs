@@ -33,8 +33,8 @@ function triangles(m) {
 /** All bodies in place: kind, part, and triangles. */
 export function bodies(page) {
   const html = fs.readFileSync(page, 'utf8'), data = JSON.parse(html.match(/<script type="application\/json" id="data">(.*?)<\/script>/s)[1]);
-  const { model } = data, meshes = model.meshes.map((m) => triangles(m));
-  return { model, parts: data.parts, items: model.items.map((item) => {
+  const model = data.scene.models[0], meshes = model.meshes.map((m) => triangles(m));
+  return { model, parts: data.report[0].parts, items: model.items.map((item) => {
     const { at: o, x, y, up } = item, flip = (x[0] * y[1] - x[1] * y[0]) * up < 0;
     return { kind: item.kind, part: item.part, triangles: meshes[item.mesh].map(({ t, stuff }) => {
       const p = [0, 1, 2].map((c) => { const [a, b, z] = t.slice(3 * c, 3 * c + 3); return [o[0] + x[0] * a + y[0] * b, o[1] + x[1] * a + y[1] * b, o[2] + up * z]; });

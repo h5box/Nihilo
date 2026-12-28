@@ -10,7 +10,7 @@ sha256 = "10b64daf7eeda0ac2fe556626566a799a52c40435285fdc8e6ddeb800125245f"
 
 [packages."battery/ip2326"]
 version = "1.0.0"
-sha256 = "8bf0add4f7f6ab44a4585e8f078f42a1017b32f3b5af7a58776bcb67e8308113"
+sha256 = "f818b80ec7136418bc7a16e46fa7b355ab8a834c07e9403c76813d0a1768ccf8"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
@@ -46,7 +46,7 @@ sha256 = "3e77f29fdb1ecf2511391b10a0bb9b9d4823bc548469fe168ff644d154497c32"
 
 [packages."my/drive"]
 version = "0.1.0"
-sha256 = "edbcb9b556121f342c2fc3fe176a9e72123d2c42fbd81955782a89fc0ad90c2c"
+sha256 = "d91a5fd3df7475e660ecff041fcf94ea4171bf6018e0df05b62a5e6974587178"
 
 [packages."my/eye"]
 version = "0.1.0"
@@ -54,11 +54,11 @@ sha256 = "4e498f5dd4a9d272376d9b527610e36da54c589ad5423fc1c08661f15088438a"
 
 [packages."my/holes"]
 version = "0.2.0"
-sha256 = "683b4cc32adb500c53419dcfae283d9257726195a0dad95e3e0c3052a46ebfe8"
+sha256 = "c46b8ef0524d9aa4b54dbf496396e8fdc69d2129a7cd0a342bcd16b8f822d216"
 
 [packages."my/leads"]
 version = "0.1.0"
-sha256 = "48ec84249d1eb177a4dd1ba23c8ab775e5d810c7e29d1a989892ec33ab427fc5"
+sha256 = "04d238639b7c42e95a60f44127bc229ca9f317f0b435a4f184bda569aa3d8909"
 
 [packages."my/pack-ntc"]
 version = "0.1.0"
@@ -94,7 +94,7 @@ sha256 = "e571691a74cb0c9205ce3e701497d43e2ca2dbf698e7fa4d9de22e0eaf496897"
 
 [packages."world/usb-host"]
 version = "1.0.0"
-sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
+sha256 = "6cd9c620c4c11b01f393bd418638f9fbe4dd6946dbe8596c96f1eab6baae556a"
 
 [pins]
 "mcu.boot" = ["PC6"]

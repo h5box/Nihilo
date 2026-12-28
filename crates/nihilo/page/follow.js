@@ -1,7 +1,7 @@
 // A page that `nihilo dev` serves keeps up with the source: whatever has been built anew is fetched and put in its place, and
 // what somebody looks at and has done stays. docs/DEV.md has the messages.
 
-import { cell } from "./kit/core.js";
+import { cell, effect } from "./kit/core.js";
 import { blocks, change, found, from, now, own, served, wireAt } from "./store.js";
 
 /** The simulation comes last: it needs what the others say. */
@@ -37,14 +37,25 @@ export function follow() {
   /** One after the other, in the order in which they were told. */
   const next = (f) => (turn = turn.then(f).catch((e) => console.error(e)));
   const complains = ({ diagnostics }) => found.set(diagnostics.filter((d) => d.severity !== "note"));
+  // What of all this is of an older source. A page that computes its own simulation has nothing newer than itself; what the wire tells is
+  // of the newest source long before the board is laid out and verified.
+  const old = cell({ runs: false, page: false });
+  effect(() => { const wired = from() === "wire", { runs, page } = old(); now.stale.set(wired ? runs : page), now.behind.set(wired && page); });
+  const runs = ({ round }) => { if (round >= newest) old.set({ ...old.peek(), runs: false }); };
   const HEARS = {
     notes: ({ notes }) => now.notes.set(notes),
-    changed: ({ round }) => { newest = round, now.stale.set(true); },
+    changed: ({ round, old: is }) => { newest = round, old.set(is); },
     check: complains,
-    failed: complains,
+    // Without a new page the old one is of a source that is gone.
+    failed: (said) => { complains(said), said.round >= newest && old.set({ runs: true, page: true }); },
+    new: runs,
+    same: runs,
     // Putting one in its place takes a while. If something has been saved meanwhile, that one is old, too.
     page: ({ round, has, lacks }) =>
-      next(() => fetches(has)).then(() => round < newest || lacks.includes("layout") || (from.peek() !== "wire" && lacks.includes("own")) || now.stale.set(false)),
+      next(() => fetches(has)).then(() => {
+        const lacking = lacks.includes("layout") || (from.peek() !== "wire" && lacks.includes("own"));
+        if (round >= newest) old.set({ ...old.peek(), page: lacking });
+      }),
   };
   const notes = async (request) => { const said = await ask({ do: "notes", ...request }); said.notes && now.notes.set(said.notes); };
   wire.onopen = () => (ask({ do: "listen" }), notes({}), secretary.set(() => notes));
@@ -54,7 +65,7 @@ export function follow() {
     const said = JSON.parse(data);
     if (said.protocol) {
       if (said.check) complains(said.check);
-      now.stale.set(said.stale || (said.check && said.page !== said.check.round));
+      old.set(said.old);
       if (said.page !== null) next(() => fetches(null));
     } else if (said.told) HEARS[said.told]?.(said);
     else waiting.get(said.id)?.(said), waiting.delete(said.id);

@@ -190,7 +190,7 @@ sha256 = "233a7e1a6c61defa0328265c212df6526abf126d3c52d2b04c1462d1f22b5d96"
 
 [packages."world/usb-host"]
 version = "1.0.0"
-sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
+sha256 = "6cd9c620c4c11b01f393bd418638f9fbe4dd6946dbe8596c96f1eab6baae556a"
 
 [pins]
 "mcu.chain" = ["PC13"]
