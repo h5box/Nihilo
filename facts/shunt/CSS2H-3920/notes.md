@@ -1,0 +1,9 @@
+- Source PDF (6 pages) is Bourns REV. 06/20 (pp. 1-4), Legal Disclaimer C1753 05/17/18R (p. 5), and a Mouser distributor index page (p. 6); only pp. 1-4 were used as datasheet content. No datasheet document number is printed; `CSS2H-3920C-000` (tinned copper jumper, <0.2 mohm, 160 A, H=0.92 mm) is the only other full part number printed on pp. 1-2.
+- Dual terminal-temperature power ratings are printed: `CSS2H-3920R-L500F` is 9 W @ 70 C (used here as first printed) / 5 W @ 130 C; `CSS2H-3920R-1L00F` is 8 W @ 70 C (used here) / 5 W @ 130 C. Both derate to 0% at 170 C terminal temperature; Load Life is specified at 130 C terminal temperature (2000 h).
+- `overload_watts` uses 5x the 70 C rated power (45 W for L500F, 40 W for 1L00F) for 5 s; 5x the 130 C rating would be 25 W.
+- `drift` uses TCR including copper terminals (±100 ppm/C for both R-type parts, p. 1). Resistive alloy TCR is ±50 ppm/C (20-60 C); alloy is Cu-Mn with Copper Alloy C10200 terminals (p. 2).
+- `pulse_energy` is `-` because p. 4 shows only log-log curves for 0.2 mohm and 2 mohm, not a printed number or 0.5/1.0 mohm curves. Thermal EMF has no printed value ("Low thermal EMF" only).
+- Height `H` (±0.10 mm) and underside offset `Y` differ by resistance: L500F has H=1.27 mm, Y=0.60 mm (`3920-H1.27`); 1L00F has H=0.92 mm, Y=0.42 mm (`3920-H0.92`). Terminal thickness is 0.50±0.20 mm.
+- `body_across` equals `span` (10.00±0.30 mm) because the resistive element length alone is not dimensioned; `lead_length` is the 2.00 +0.50/-0.90 mm end terminal dimension printed on p. 2.
+- Recommended pad layout (p. 2) prints outer span 11.00 mm, pad length 2.70 mm, and pad width 6.20 mm (inner gap and center pitch omitted, not calculated). PCB Kelvin sense traces are shown un-dimensioned; Recommended Measurements (8.40/4.20/2.60/1.30 mm) are 4-wire probe points, not solder pads.
+- Packing: no `E` suffix means standard 13 in reel, 3000 pcs/reel (p. 4); `E` suffix is 7 in mini-reel, 1000 pcs/reel.

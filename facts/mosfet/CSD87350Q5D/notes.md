@@ -1,0 +1,9 @@
+- Dual N-channel synchronous buck NexFET Power Block: :1 = Q1 Control FET (HS), :2 = Q2 Sync FET (LS); pinout mapping (p. 1, p. 18): 1/2 VIN = D1, 3 TG = G1, 4 TGR = S1/D2 (HS source return tied to VSW node), 5 BG = G2, 6/7/8 VSW = S1/D2, 9/EP PGND = S2.
+- `amps=40A` is from Sec. 5.2 Recommended Operating Conditions (Operating current max, TA=25C); Sec. 5.1 Abs Max gives only pulsed IDM=120A (<=50us, D<=0.01%). Gate Abs Max is -8V..+10V for both TG-TGR and BG-PGND; smaller magnitude 8V recorded.
+- Avalanche energy EAS (p. 3): Control FET 180 mJ (ID=60A, L=0.1mH), Sync FET 551 mJ (ID=105A, L=0.1mH). Recommended TJ max is 125C (Abs Max TJ -55..150C).
+- Thermal (p. 3): RthetaJA = 50 C/W max (max Cu, 1 in^2 2-oz) / 102 C/W (min Cu); RthetaJC = 2 C/W max (PGND pin) / 20 C/W (top of package).
+- `on_ohms` uses DC measured RDS(on) at VGS=4.5V from Table 1 (p. 12: HS 5/6.8 mohm, LS 2.1/2.8 mohm; ID not stated). Sec. 5.5 (p. 4) only prints AC effective ZDS(on) at VGS=5V (HS 5 mohm, LS 1.2 mohm typ).
+- `gate_diode=no`: p. 17 only carries generic TI ESD caution boilerplate, no gate protection diode shown or specified.
+- Two drawings exist: legacy Q5D (pp. 18-19, 2017: height 1.40..1.5 mm, land outer span 6.240 mm, notched EP 3.480x4.460 mm) vs newer DQY0008A addendum (pp. 24-25, 4218872/B 11/2024: height 1.4..1.6 mm, EP 3.156+/-0.1 x 4.319+/-0.1 mm). Used DQY0008A (matches p. 21 Package Option Addendum).
+- `lands.csv` (top view, origin = EP center, p. 25): pads 3-8 copper 0.81x0.41 mm at x=+/-2.795, pitch 1.27 mm; pads 1 & 2 share one merged copper pad (recorded on pad `1`, metal under solder mask +0.05 mm SMD overlap each side over 0.81x1.68 mm C-shaped mask opening, 0.91x1.78 mm centered at (-2.795, 1.27)); optional 8x dia-0.2 mm thermal vias omitted (see p. 25).
+- Ordering addendum (p. 21, 10-Nov-2025) lists .B/G4/G4.B plating-only variants (omitted per rules).

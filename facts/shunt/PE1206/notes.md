@@ -1,0 +1,9 @@
+- Source chosen: Yageo Phycomp PE series datasheet (Aug. 22, 2014 V.2, 12 pp., DigiKey mirror), which directly defines the Z-suffix PE1206FKE470R01Z part number. The newer PE_L datasheet (Feb. 23, 2026 V.14, yageogroup.com) uses suffix L, paper tape R for 1206, and does not offer +/-50 ppm/C below 20 mOhm.
+- Part number decoding (p.2, p.5 Table 2, p.6 Table 3): PE1206 = 1206 size; F = +/-1%; K = embossed taping reel (7" 4000 pcs); E = +/-50 ppm/C (valid 4..100 mOhm in PE1206); 47 = 1 W at 70 C; 0R01 = 0.01 ohm (10 mOhm); Z = system default code.
+- p.2 ordering example is PE2512FKM070R006Z (different case size 2512), so only PE1206FKE470R01Z is listed in source.csv.
+- Derating (p.5 Fig. 5) is rated against ambient temperature (Tamb) from 70 C down to 0% at 170 C. Note internal contradiction: p.10 tests list High Temperature Exposure at 155+/-3 C and Thermal Shock at -55/+155 C, while p.5 specifies operating range -55..+170 C.
+- Short-time overload (p.10): 5 times rated power for 5 s -> 5 W for 5 s.
+- inductance and thermal_voltage are omitted (-) because Aug. 22, 2014 V.2 does not print them (an older 2011 V.2 PE1206-series sheet on RS Online printed <0.5 uH at 10 MHz and <1 uV/C, not taken here).
+- Package dimensions (p.4 Table 1, PE1206 9 mOhm <= R <= 100 mOhm): L=3.20+/-0.25 (body_across/span), W=1.60+/-0.25 (body_along), H=0.60+/-0.25, l1=0.58+/-0.25 (lead_length). No separate lead_width printed.
+- Recommended footprint (p.9 Table 7, PE1206 9 mOhm <= R <= 100 mOhm): A=6.20 (land_outer), B=1.20 (land_inner), C=2.50 (land_length), D=1.84 (land_width); land_centres is not printed so left -.
+- Minor datasheet quirk: p.12 revision history contains leftover PF-series table text instead of PE revision entries.

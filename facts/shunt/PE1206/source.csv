@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Yageo,,,,,1
+title,CURRENT SENSOR - LOW TCR PE series,,,,,1
+document,-,,,,,-
+revision,2,,,,,1
+date,"August 22, 2014",,,,,1
+address,https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/5343/PE_Series_DS.pdf,,,,,-
+sha256,a6bd9f3fb2f220fd3c231583dc12a939044f908361387e167c7e46cda8fba13a,,,,,-
+pages,12,,,,,-
+number,PE1206FKE470R01Z,1206,-55C..170C,reel 4000,-,2

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Infineon,,,,,1
+title,"HIGH AND LOW SIDE DRIVER IRS2101(S)PbF",,,,,1
+document,PD60250,,,,,1
+revision,-,,,,,-
+date,11/27/2006,,,,,15
+address,https://datasheet.lcsc.com/datasheet/pdf/c321a2c5b33ce059bf6e26db0e0d863a.pdf?productCode=C1549311,,,,,-
+sha256,44965f5ab0e14734a7a1094767f0a9e0a47ac9bd4b436b0012403e8df74933a4,,,,,-
+pages,15,,,,,-
+number,IRS2101STRPBF,SOIC-8,-40C..125C,-,-,15
+number,IRS2101SPbF,SOIC-8,-40C..125C,-,-,15

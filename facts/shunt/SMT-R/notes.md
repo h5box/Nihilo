@@ -1,0 +1,9 @@
+- Official Isabellenhütte datasheet SMT.pdf (Issue 22-May-2026, 5 pages, no document/revision number; p.2 drawings labeled Z-YE-1019b and Z-YH-113e).
+- Only `SMT-R010-1.0` is printed in full (p.1 ordering code example); p.3 lists resistance codes (`R003`..`4R70`) and tolerances (`0.5/1.0/2.0/5.0`) to be assembled from the key.
+- `watts=5W` takes P105°C (for <1 ohm), printed first and matching p.1 Features headline and p.5 curve (TK=105°C); P70°C=7W (for <1 ohm) is also listed. Both refer to terminal temperature (`rated_where=terminal`).
+- `derating_end=170C` is read from the P105°C curve on p.4 for Stability <1.0% (the green curve for improved stability <0.5% ends at 140°C).
+- `amps` is `-` because p.1 Features "Constant current up to 35 A (4 mOhm)" is for R004, not R010 (10 mOhm).
+- `drift` is `-50..50 ppm/C`: p.1 prints `<50 ppm/K for >=10 mOhm` (20-60°C), and p.4 plots TCR(20/60) curves at -50, 0, and +50 ppm/K.
+- `theta` (<13 K/W for <1 ohm) and `inductance` (<3 nH) are recorded as `most` values; `overload_watts`, `overload_time`, `pulse_energy` (p.5 shows continuous curves for R003/R470 only), and `thermal_voltage` are not printed.
+- Two-terminal 2817 chip (`pads=2`): p.2 PCB layout shows Kelvin sense trace stubs tapped from the inner corners of the two main pads (dimension `l=7.4`, `w=4.6`, `a=3.4 mm`; stub width/gap unprinted). `height=0.8±0.2 mm` (note: >=1 ohm uses 0.7±0.2 mm).
+- `limits.csv` `ambient` uses `Applicable temperature range -65 to +170 °C` (p.1). `packing` is `reel 5000` (p.2).
