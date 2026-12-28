@@ -24,3 +24,6 @@ a little under 200 g. What it can carry stretched out: `LIMIT / 1000 x 2.94 Nm`,
 is what a servo gives for good (0.9 A of 2.7 A), so do not raise `LIMIT`. The three share a contact of 3 A.
 
 The holes `tool` at the end of the forearm are for whatever you make, such as the gripper of `nihilo init --from gripper`.
+
+What `fab` cannot judge (R028, R020): a short of the servo's cable is switched off, and for a moment a servo is 1.9 V below ground; a spark may hit its
+data wire. No document of the maker says what it bears, so try it with one before you order more.

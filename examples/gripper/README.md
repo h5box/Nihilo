@@ -23,3 +23,6 @@ At the fingers there are `GRIP_LIMIT / 1000 x 2.94 Nm / distance from the shaft`
 friction of 0.3 that holds 2 x 0.3 x 11.3 N / 9.81 m/s2 = 0.7 kg. Whether a thing slips is not computed: put your own friction into
 this line. For good the servo bears 0.9 A, a third of what it takes
 when it is blocked: keep `GRIP_LIMIT` below 330.
+
+What `fab` cannot judge (R028, R020): a short of the servo's cable is switched off, and for a moment the servo is 1.6 V below ground; a spark may hit its
+data wire. No document of the maker says what it bears, so try it with one before you order more.
