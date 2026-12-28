@@ -1,6 +1,6 @@
-pp-c-pr1: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 1
-test a_draft_after_a_run_by_hand_knows_the_currents has been running for over 60 seconds
-test a_machine_in_a_machine_is_played_like_the_one_alone ... ok
-test a_machine_is_attacked_as_a_whole ... ok
-test a_machine_is_checked_as_a_whole ... ok
-test a_header_of_several_controllers_is_the_one_of_the_project has been running for over 60 seconds
+pp-c-pr2: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 2
+test a_long_line_is_drawn_short_and_told_once ... ok
+test each_board_has_a_line_to_be_signed ... ok
+test every_board_has_a_label ... ok
+test a_board_is_held_by_what_the_source_says ... ok
+test what_stands_beside_a_machine_is_put_together_too ... ok
