@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests of kept.py: python3 .github/test_kept.py"""
+import os
 import pathlib
 import tempfile
 import unittest
@@ -40,6 +41,15 @@ class Kept(unittest.TestCase):
         before = object_.stat().st_mtime
         kept.begin(self.cache)
         self.assertLess(object_.stat().st_mtime, before - 24 * 3600)
+
+    def test_what_was_computed_stays_and_what_was_used_longest_ago_goes_first(self):
+        old, new = self.write("results/runs/old"), self.write("results/runs/new")
+        os.utime(old, (old.stat().st_mtime - 60,) * 2)
+        kept.begin(self.cache)
+        self.write("results/report")
+        self.assertLess(old.stat().st_mtime, new.stat().st_mtime)
+        kept.end(self.cache)
+        self.assertTrue(old.is_file() and new.is_file())
 
 
 if __name__ == "__main__":
