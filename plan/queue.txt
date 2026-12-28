@@ -1,10 +1,5 @@
-2 m-x1 stop one-program4
-5 m-x2 stop one-packages1
-1 m-x3 stop one-program2
+4 m-reminder judge 67a904e9a470435768852cf5a2c9d86d3161eef6 examples/blind/window-reminder fab
 3 one-knob judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blocks/knob fab
 3 m-duck judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
 3 m-duck-every judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-4 m-thermometer judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/blind/busbar-thermometer fab --effort 4
-1 m-attacks part 2c7a273c79ba04a9de114234b26c226b360465e7 attacks and production test
-1 m-program1 part ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 program 1
 1 m-packages1 part ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 packages 1
