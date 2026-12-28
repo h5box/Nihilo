@@ -3,7 +3,8 @@
 A fan in a short tube on a handle: dust out of a keyboard, snow off a car, a breeze while one waits. A wheel of 52 mm on a motor 2306, three cells 18650, USB-C, one button and five lights.
 66 x 73 x 169 mm. A bill makes its air faster where dust is, and a soft cup takes the air out of a storage bag. **Nobody has built it yet**, and nobody has measured what it blows.
 
-    nihilo -C examples/blower check          # does every piece get to its place, does every screw find its thread
+    nihilo -C examples/blower check          # does every piece get to its place, does every screw find its thread, does every wire fit its hole
+    nihilo -C examples/blower sim first-press    # a press on the button, and the fan turns; both programs run in full, so it is slow
     nihilo -C examples/blower view --page    # the machine to turn and to take apart, one file for any browser
     nihilo -C examples/blower solids --words words.zh.csv    # what to print and to buy, and how it goes together, with pictures, in English and Chinese
 
@@ -15,7 +16,8 @@ print them.
 - **In the tube**, one behind the other: guard, spinner, wheel, motor, stator, the round board of the motor, cone. The stator is the tube itself with eleven vanes; it slides into the shell from
   behind, and the guard closes it with a click.
 - **In the handle** a tray holds the cells and the board of the handle. It goes in from below, and the foot closes it.
-- The wires to the motor board run through the lowest vane, which is thicker and hollow.
+- **Two boards**, each a device of its own with its own tests: [grip/](grip/README.md) in the handle charges and protects the cells, reads the button and says how fast; [drive/](drive/README.md)
+  behind the motor turns it. Two wires of 0.75 mm2 and five thin ones join them, soldered into holes at both ends. They run through the lowest vane, which is thicker and hollow.
 - **The shell is printed leaned back by 35 degrees**, on the rear edge of its foot end, 170 mm high. All supports then end where foot, guard, stator or the ring of the outlet cover them, but
   for 0.4 cm2 of skin. `build/solids/print.md` lays it flat, for it looks at time and supports only; that needs 52 g of supports, many of them on skin that everybody sees.
   [plan/blower](../../plan/blower/README.md#how-they-are-printed) has the other pieces.
@@ -66,4 +68,7 @@ Nearly all of it. [MEASURE.md](MEASURE.md) is one page with what to measure on t
 **With the cup on a bag that is already empty no air flows, and nothing cools motor and board.** At full speed the motor may get too hot within a minute. So go on at a low speed, and switch off
 when the bag stops shrinking. The motor board takes itself back when it gets warm itself; it does not feel the motor.
 
-In this source two solids still stand for the two boards.
+## What the scenarios play
+
+Both boards with their own programs, the cells, the wires and the motor with its wheel, from the button to the speed: `first-press`, `levels` (8000, 12 000, 16 000 and 20 000 turns a minute),
+`turbo` (held, as fast as it may) and `order-wire-breaks` (the motor board lets go by itself). What goes wrong on each board alone is played in `grip/` and `drive/`.

@@ -1,6 +1,10 @@
 // A hand-held blower: a wheel of 52 mm on a motor 2306 in a short tube, three cells and a slim board in the handle below it.
 // The pieces come from plan/blower/make.py; all of them are drawn where they stand in the machine: x to the right, y the way the
 // air goes, z up, 0 in the middle of the foot. The axis of the tube is at z = 137 mm.
+// The board in the handle is the device in grip/, the one behind the motor that in drive/.
+
+use grip
+use drive
 
 // ---------------------------------------------------------------------------------------------------------- what is printed
 
@@ -57,7 +61,7 @@ solid Cell { brief "cell 18650"; bought "Molicel INR-18650-P30B" 47g; cylinder c
 // The can of a cell is its minus, and the legs of the socket stand out right behind it.
 solid Sheet { brief "insulating sheet"; bought "ITW Formex GK-10BK, polypropylene, 0.25 mm, 17.6 x 69 mm" 0.3g; box sheet 17.6mm x 0.25mm x 69mm; color "#2b2b2b" }
 
-// Stand in for the two boards: as large as those, with the room that their parts take.
+// Stand for the two boards while hands put it together: as large as those, with the room that their parts take.
 solid MotorBoard {
     brief "motor board"
     bought "motor board" 4g // by the volumes of plate, copper and parts; 3.3 to 4.7 g, for nobody states what each part weighs
@@ -220,6 +224,65 @@ machine Blower {
         at 0mm 0mm 137mm
         endless
         speed 30000rpm; torque 0.1Nm
+        drive drive/motor.SHAFT ratio -1 backlash 0deg
+        safe coast
     }
+    // Instead of what stands around each board on its own bench there is now the other board. The bodies bring the inertia of the wheel.
+    grip: BlowerGrip { on handle at 0mm -16.9mm 53mm turn x 90deg; stand-in SlimBoard; without drive, eye, host, fair, old, brick; with leads }
+    drive: BlowerDrive { on handle at 0mm 15.6mm 137mm turn x 90deg turn z 180deg; stand-in MotorBoard; without pack, handle, far, eye; with fan; set fan.inertia 0 }
+    cable power from grip/power to drive/bat drive/minus {
+        length 150mm; section 0.75mm2
+        wire MOTP to bat
+        wire MOTM to minus
+    }
+    cable orders from grip/row to drive/row { length 160mm; gauge 28 }
     limits { ambient 0C..40C; quantity 1 }
+}
+
+// ------------------------------------------------------------------------------------------------------------ what it does
+
+// The cells are two thirds full, and nothing is plugged in. For a second the board in the handle tests its wires.
+before full-enough {
+    set grip/c1.charge 0.65
+    set grip/c2.charge 0.65
+    set grip/c3.charge 0.65
+}
+before first-level {
+    set grip/c1.charge 0.65
+    set grip/c2.charge 0.65
+    set grip/c3.charge 0.65
+    at 1.2s press grip/sw for 120ms
+}
+
+// The wheel turns against the clock for somebody who looks along y, so its speed is negative.
+scenario first-press for 1.9s {
+    before first-level
+    expect speed spin -1rpm..1rpm to 1.2s
+    expect speed spin -8400rpm..-7600rpm from 1.8s
+}
+
+// Each press within 3 s of the one before asks for the next level.
+scenario levels for 3.8s {
+    before first-level
+    at 1.9s press grip/sw for 120ms
+    at 2.6s press grip/sw for 120ms
+    at 3.2s press grip/sw for 120ms
+    expect speed spin -12600rpm..-11400rpm from 2.4s to 2.6s
+    expect speed spin -16800rpm..-15200rpm from 3s to 3.2s
+    expect speed spin -21000rpm..-19000rpm from 3.6s
+}
+
+// Held for longer than 0.4 s: as fast as it may, and no faster than the wheel bears.
+scenario turbo for 2.5s {
+    before full-enough
+    at 1.2s press grip/sw for 1.4s
+    expect speed spin ..-23000rpm from 2.3s
+    expect speed spin -27000rpm..
+}
+
+// The thin wire that carries the orders breaks: the motor board lets go of the fan by itself.
+scenario order-wire-breaks for 2.9s {
+    before first-level
+    at 1.9s cut orders.CMD
+    expect speed spin -4000rpm.. from 2.8s
 }
