@@ -99,7 +99,7 @@ fn what_stands_in_the_way() {
     // Its plated holes also need the other side, where the glass does not matter.
     let below = |path: &str, y| Placement { face: Face::Bottom, ..put(&d, path, 25.0, y, 0.0) };
     assert_eq!(pair(oled, below("buzzer.bz", 20.0)), None);
-    assert_eq!(pair(oled, below("buzzer.bz", 36.0)), Some(Clash::Floor));
+    assert_eq!(pair(oled, below("buzzer.bz", 36.0)), Some(Clash::Through));
     // Courtyards may touch.
     let half = |path: &str| d.footprint(d.part_by_path(path).unwrap()).courtyard.width() / 2.0;
     let side_by_side = 10.0 + half("c") + half("r");

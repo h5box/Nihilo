@@ -23,11 +23,13 @@ async function open(browser, path, colorScheme = "light") {
   await page.waitForTimeout(1500);
   await page.evaluate(() => {
     const s = nihilo.stage(), { gl, canvas } = s;
+    // Whoever walks around casts no shadow anew: the page does not either, and it takes ten times as long as the picture.
+    s.unlit();
     self.look = {
       dots() {
         // However slow this computer is: with all its pixels.
         Object.assign(s, { scale: 1, pace: 16, judged: performance.now() });
-        s.unlit(), s.fit(true, performance.now()), s.draw(0, true);
+        s.fit(true, performance.now()), s.draw(0, true);
         const px = new Uint8Array(canvas.width * canvas.height * 4);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, px);

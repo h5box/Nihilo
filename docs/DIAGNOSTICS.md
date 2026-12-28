@@ -646,7 +646,7 @@ on, less the thickness of the board.
 ### C035 - Two fixed parts are in each other's way
 
 Or one stands on a screw, or does not fit inside the edge. A part needs its courtyard on its
-own side and room around its plated holes on both. Bodies may overlap where 0.3 mm of air
+own side and room around its plated holes on both: of two that stand on two sides of the board the help names the holes that come out below the other. Bodies may overlap where 0.3 mm of air
 remains between them, as under a display on a pin header, unless the lower one needs an
 opening in the lid; beside each other they need 0.3 mm as well, because parts are not made more
 exactly. In an enclosure the plugs of two sockets, grips included, need room side by side, and
