@@ -235,6 +235,9 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   source, its life that of the bearings alone (ISO 281). Wear and the errors of a printer are left out.
 - **`gear/reducer`** begins with its input at 0, whatever `pose` says of the joint behind it. Away from 0 a scenario begins with a torque that no gear
   bears.
+- **`servo/sg90`** is made of what two makers and a seller print, and no one has measured it. Copies of it differ in travel, in the pulse for it and
+  in torque: `low`, `high`, `travel` and `stops` are to be set to what yours does. Its currents are estimates. That it burns when it stays blocked
+  is said in a note and not simulated; a servo that turns on and on is not in the registry.
 - **`servo/sts3215`** has the friction that others have measured and a part that grows with the torque, an estimate. Backlash of up to 0.5 degrees, a
   part of its position loop and its torque limit while braking are missing. At the rated load it draws 0.69 A; its datasheet says 0.9 A. While
   something holds its shaft the goal inside it runs on: told to open again, a gripper presses until that goal has come back, in one device for two
