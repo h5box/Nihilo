@@ -490,3 +490,10 @@ crystal/X3225-YXC,lands,+ part=all pad=1,x=-1.1 y=-0.85 width=1.4 height=1.2,1,o
 crystal/X3225-YXC,lands,+ part=all pad=2,x=1.1 y=-0.85 width=1.4 height=1.2,1,once
 crystal/X3225-YXC,lands,+ part=all pad=3,x=1.1 y=0.85 width=1.4 height=1.2,1,once
 crystal/X3225-YXC,lands,+ part=all pad=4,x=-1.1 y=0.85 width=1.4 height=1.2,1,once
+gate-driver/FAN7388,limits,+ what=over-supply pin=VB1,high=25V,5,once
+gate-driver/FAN7388,limits,+ what=over-supply pin=VB2,high=25V,5,once
+gate-driver/FAN7388,limits,+ what=over-supply pin=VB3,high=25V,5,once
+gate-driver/IRS2003,limits,+ what=over-supply pin=VB,high=25V,2,once
+gate-driver/IRS21867,limits,+ what=over-supply pin=VB,high=25V,4,once
+shunt/WSLF2512,case,item=height,least=0.32mm typical=0.35mm most=0.38mm,2,once
+optocoupler/SFH617A,case,item=height,least=3.25mm typical=3.85mm most=4.4mm,7,once
