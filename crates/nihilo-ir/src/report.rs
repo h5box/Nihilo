@@ -37,6 +37,32 @@ pub struct SimReport {
     pub nodes: Vec<NodeReport>,
 }
 
+impl SimReport {
+    /// Without the parts and nets behind the first so many: of a device that got some for this run, as if it had none.
+    pub fn without_what_was_added(&mut self, parts: usize, nets: usize) {
+        let end = |e: &mut End| {
+            e.amps.truncate(parts);
+            e.watts.truncate(parts);
+            e.volts.truncate(nets);
+        };
+        for n in &mut self.nodes {
+            n.parts.truncate(parts);
+            n.nets.truncate(nets);
+            n.end.iter_mut().for_each(end);
+            for a in &mut n.airs {
+                a.parts.truncate(parts);
+                end(&mut a.end);
+            }
+            n.busy.iter_mut().chain(n.airs.iter_mut().flat_map(|a| &mut a.busy)).for_each(|b| b.truncate(parts));
+            n.waves.retain(|w| w.net < nets);
+            n.laborious.take_if(|l| {
+                l.bridges.retain(|p| *p < parts);
+                l.net >= nets
+            });
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CheckResult {
     /// The expectation as written in the scenario.

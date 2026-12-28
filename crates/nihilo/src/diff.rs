@@ -316,10 +316,14 @@ fn stories(d: &Design) -> Vec<Story> {
             let node = x.node.map(|n| format!("node {n} ")).unwrap_or_default();
             format!("at {} {node}{}", seconds(x.at), action(d, &x.action))
         }));
+        events.extend(s.cuts.iter().map(|c| {
+            let node = c.node.map(|n| format!("node {n} ")).unwrap_or_default();
+            format!("at {} {node}{}", seconds(c.at), c.told(d))
+        }));
         let promises = s.expects.iter().map(|e| Promise::of_device(d, e.node, &e.check, &e.text)).collect();
         Story { name: s.name.clone(), events, promises }
     };
-    d.scenarios.iter().map(story).collect()
+    d.stories().map(story).collect()
 }
 
 fn stories_of_machine(m: &machine::Machine) -> Vec<Story> {

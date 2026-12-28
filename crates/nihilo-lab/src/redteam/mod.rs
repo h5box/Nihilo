@@ -963,6 +963,7 @@ fn silent(d: &Design) -> Scenario {
         seldom: None,
         air: Vec::new(),
         steps: Vec::new(),
+        cuts: Vec::new(),
         expects: Vec::new(),
         origin: None,
     }

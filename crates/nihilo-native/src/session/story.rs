@@ -69,6 +69,10 @@ impl Known {
 
     /// The request that begins a scenario.
     pub fn scenario(&self, sc: &Scenario, o: &RunOptions, look_every: u64, moves: &Moves) -> Result<Writer, Diag> {
+        if let Some(c) = sc.cuts.first() {
+            // Whoever plays it has to take `Design::torn_apart`.
+            return Err(wrong(format!("a pin comes off at {} s, and this program has no switch for that", c.at)));
+        }
         let mut w = Writer::default();
         w.u64(picoseconds(sc.duration).ok_or_else(|| wrong(format!("a scenario of {} s", sc.duration)))?);
         w.f64(self.celsius(sc.ambient_c)?);

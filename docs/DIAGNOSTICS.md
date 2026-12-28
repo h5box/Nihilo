@@ -1966,6 +1966,12 @@ within a millisecond. This note names a transistor that turned more than ten tim
 bears this nor that it does not. Look for the volts and for the time in the diagram; the current at so many volts is there for a case at 25 °C, and a warm one bears less. For a bridge
 that switches often the heat of its edges is missing without `--exact`.
 
+### S052 - Scenarios in which a pin comes off were left out
+
+`cut u.PIN` in a scenario needs a switch at that pin, so `sim` and `fab` compile a program of its own for such scenarios, play them and judge them. Whoever goes by all scenarios
+of the device as it is built, `redteam`, `faults`, `evolve` and `small`, leaves them out and names them here. What they promise is not judged under attack. `faults` breaks each
+pin by itself anyway.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board
