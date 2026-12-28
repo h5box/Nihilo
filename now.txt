@@ -1,6 +1,6 @@
 m-program1: part 2c7a273c79ba04a9de114234b26c226b360465e7 program 1
-test one_face_for_everything has been running for over 60 seconds
-test no_black_pieces ... ok
-test what_comes_to_rest_keeps_its_light has been running for over 60 seconds
-test what_is_no_board_is_not_drawn_as_one has been running for over 60 seconds
-test what_is_no_board_is_not_drawn_as_one ... ok
+test templates_start_clean has been running for over 60 seconds
+test every_command_is_explained_by_its_help ... ok
+test the_first_steps_are_told_from_where_one_stands ... ok
+test the_lamp_of_the_guide_bears_a_spark ... ok
+test the_sample_takes_another_name ... ok
