@@ -1,0 +1,10 @@
+- Source: RS Online mirror of ROHM PMR series Rev.014 (2023.9), 13 PDF pages (numbered 1/10-10/10 plus 3 Notice pages); no document number is printed.
+- Neither `PMR10EZPFV2L00` nor `PMR10EZPFU5L00` is printed in full; both follow from the p.1 part-number key (`EZP` = paper tape, reel 5000; `F` = +/-1%; `V` = 1-4 mohm; `U` = 5-10 mohm).
+- Quirk on p.1: the example part number header shows `PMR 10 HZP J V 2L0`, whereas the packaging table directly below assigns `EZP` (not `HZP`) to PMR10.
+- The two targets differ strongly: 2 mohm (`PMR10EZPFV2L00`) is 1 W at 130 C *terminal* temp (-65..+155 C, +/-100 ppm/C, overload 3.0x for 5 s, `b` = 0.55+/-0.25 mm), while 5 mohm (`PMR10EZPFU5L00`) is 0.5 W at 70 C *ambient* temp (-55..+155 C, +/-150 ppm/C, overload 2.5x for 2 s, `b` = 0.45+/-0.25 mm).
+- `case.csv` uses two case names (`PMR10-2m`, `PMR10-5m`) because terminal length `b` differs; all other body and land dimensions match. Terminal width `c` is `-` (electrodes visually cover full width `W`).
+- p.4 derating curves both reach 0% at 155 C, but 2 mohm uses the *Terminal Temperature Tk* axis (130 C knee) while 3-10 mohm uses *Ambient Temperature* (70 C knee).
+- p.7 Table 5 title reads `endurance(70 C, Terminal temperature)` even though 2 mohm is tested at 130 C terminal temp and 3-10 mohm at 70 C ambient temp.
+- Resistance is measured at 20 C using 4 probes under termination (p.5). TCR test conditions (Table 1): +25/-65 and +25/+155 C (2 mohm); +25/-55 and +25/+125 C (5 mohm).
+- `amps`, `theta`, `pulse_energy`, `inductance`, and `thermal_voltage` are not printed in the datasheet.
+- Both parts are AEC-Q200 available (`Yes`, p.1) and carry 4-digit top markings (`2L00` / `5L00`, p.2).

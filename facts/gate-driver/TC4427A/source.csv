@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip Technology,,,,,-
+title,TC4426A/TC4427A/TC4428A 1.5A Dual High-Speed Power MOSFET Drivers,,,,,1
+document,DS20001423,,,,,-
+revision,K,,,,,23
+date,November 2022,,,,,23
+address,https://static.chipdip.ru/lib/186/DOC027186967.pdf,,,,,-
+sha256,97f1ecb36b9440262d9eceb65da46ecd9cbe4fef0c93bcaf1ac35527b22c2670,,,,,-
+pages,28,,,,,-
+number,TC4427ACOA713,SOIC-8,0C..70C,-,-,25
+number,TC4427AEOA713,SOIC-8,-40C..85C,-,-,25
+number,TC4427AVOA-VAO,SOIC-8,-40C..125C,-,-,25

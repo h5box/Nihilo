@@ -1,0 +1,9 @@
+- No document number or revision letter is printed; dated `Issue 24-January-2025` (p. 1–6). `Z-YH-113h` (p. 2) is only the reel drawing reference.
+- Page 1 gives the ordering example `BVS - M - R0005 - 1.0` (1.0 = ±1%, M = MANGANIN®); tables on p. 2–3 list base types without the tolerance suffix, so other orderables were omitted per the ordering-key rule.
+- Page 3 lists two terminal-temperature power ratings: `P70°C*` (7 W for M-R001, 9 W for M-R0005, recorded here) and `P>100°C*` (4 W for M-R001 up to 110 °C, 5 W for M-R0005 up to 130 °C, shown on p. 4 curves; p. 1 headlines `P100°C up to 7 W` for Z-R0001).
+- All derating x-axes (p. 4–5) are **Terminal temperature** (`rated_where=terminal`). The p. 4 `P70°C` curve (stability <1.0%) derates to 0 at 170 °C; the `P>100°C` curves also plot an improved-stability (<0.5%) line reaching 0 at 140 °C (knee 80 °C for M-R001, 100 °C for M-R0005).
+- Mechanical `H = 0.5 ± 0.1 mm` (p. 2) is the standoff step from the terminal foot bottom to the alloy bottom, not overall height; total height (`H + D1`) is unprinted (`height=-`). Thicknesses differ by value: `D1 = D2 = 0.42 ± 0.05 mm` (M-R001) vs `0.84 ± 0.1 mm` (M-R0005).
+- Recommended PCB layout (p. 2) shows two Kelvin sense traces tapped off the inner edges of the two main pads; the component itself is 2-terminal (`pads=2`). `BVS-Z-R0001` uses a separate pad row (`a=3.6`, `x=3.8`).
+- `amps` is unprinted for M-R001/M-R0005 (only p. 1 `up to 245 A (0.2 mOhm)` and p. 3 `BVS-K-R000 Imax = 160 A`).
+- `pulse_energy` is given only as a log-log continuous-pulse chart at `TK = 70 °C` (p. 6: BVS-M-R001 ~1.8 J plateau up to ~10 ms; BVS-M-R0005 not plotted). Short-time overload and thermal EMF are not stated.
+- Page 1 `inductance <3 nH` applies to the series; TCR on p. 3 is for 20–60 °C per p. 1. `parts per reel = 3000` (16 mm tape, 13-inch reel, DIN EN 60286-3, p. 2).

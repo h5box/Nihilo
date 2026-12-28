@@ -1,0 +1,15 @@
+part,item,least,typical,most,unit,condition,page
+CSS2H-3920R-L500F,resistance,-,0.5,-,mohm,-,1
+CSS2H-3920R-1L00F,resistance,-,1.0,-,mohm,-,1
+all,tolerance,-1,-,1,%,-,1
+all,drift,-100,-,100,ppm/C,-,1
+all,rated_temperature,-,70,-,C,-,1
+all,rated_where,-,terminal,-,-,-,1
+all,derating_end,-,170,-,C,-,3
+all,theta,-,-,-,-,-,-
+CSS2H-3920R-L500F,overload_watts,-,45,-,W,-,1
+CSS2H-3920R-1L00F,overload_watts,-,40,-,W,-,1
+all,overload_time,-,5,-,s,-,1
+all,pulse_energy,-,-,-,-,-,-
+all,inductance,-,-,3,nH,-,1
+all,thermal_voltage,-,-,-,-,-,-

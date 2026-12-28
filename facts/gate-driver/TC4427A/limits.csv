@@ -1,0 +1,12 @@
+part,what,pin,low,high,page
+all,absolute,VDD,-,22V,3
+all,absolute,INA INB,-5V,-,3
+all,over-supply,INA INB,-,0.3V,3
+all,absolute,OUTA OUTB,-,-,-
+all,operating,VDD,4.5V,18V,3
+all,watts,,-,-,-
+all,theta-ja,,-,149.5C/W,4
+all,junction,,-,150C,4
+TC4427ACOA713,ambient,,0C,70C,4
+TC4427AEOA713,ambient,,-40C,85C,4
+all,esd-hbm,,-,-,-

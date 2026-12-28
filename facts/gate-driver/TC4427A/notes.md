@@ -1,0 +1,10 @@
+- `TC4427ACOA713` and `TC4427AEOA713` are decoded from the p.25 Product Identification System key (`713` = Tape & Reel, quantity not printed); `TC4427AVOA-VAO` (AEC-Q100, -40..125C) is the only TC4427A SOIC-8 example printed in full.
+- Pin names in Table 3-1 (p.8) contain spaces (`IN A`, `IN B`, `OUT A`, `OUT B`); spaces are omitted in `pins.csv` so `limits.csv` parses pin lists cleanly.
+- Absolute Maximum Ratings (p.3) omits a voltage rating for `OUTA`/`OUTB` and a negative limit for `VDD`; `SOIC` dissipation is `470 mW` at `TA <= +70C` (not `25C` ambient, so `watts` in `limits.csv` is `-`, matching `MCP1407` and `forms.md` §4).
+- ESD on p.1 is stated as `2 kV` (reduced from 4 kV in Rev H, p.23) without naming a test model (HBM/CDM/MM), so `esd-hbm` is left `-`.
+- `source_current` and `sink_current` share the single `IPK = 1.5 A` (typ) spec at `VDD = 18 V` (p.3); p.8 §3.3 says pull-up and pull-down devices have equal strength.
+- `pullup_ohms`/`pulldown_ohms` share the single `RO` table (p.3): `typ` is 25C (`7 ohm`), `most` is widest target range E-grade -40..85C (`11 ohm`; C-grade is 10, V-grade is 12).
+- `rise_time`/`fall_time`/`delay_on`/`delay_off` (p.3-4, test circuit Fig. 4-1 p.9: `VDD = 18 V`, `CL = 1000 pF`): `typ` is 25C (`25 ns`, `30 ns`), `most` is E-grade -40..85C (`40 ns`, `45 ns`; C-grade `tD` is 40 ns, V-grade is 50 ns).
+- `supply_current` uses the first/worst-case row (`VIN = 3 V`, both inputs: 1.0 typ / 2.0 max mA); the second row (`VIN = 0 V`, both inputs, `VDD = 18 V`) is 0.1 typ / 0.2 max mA.
+- `input_current` (p.3) prints two unlabelled rows (`±1.0 uA` and `±10 uA`) under `0V <= VIN <= VDD`; `10 uA` is recorded as the highest magnitude.
+- `p.2` block diagram shows a 500 uA pull-up current source on the internal Schmitt-trigger node (after the input NMOS gate), not on the `IN` pin; unused inputs must be grounded.

@@ -1,0 +1,8 @@
+- Source is Bourns Rev. 11/21 from Farnell; `file` reports 4 pages while pypdfium2 renders 5 pages (p5 is Legal Disclaimer Notice `C1753 05/17/18R`).
+- No document number printed on main datasheet. Both target numbers lack `E` suffix (mini 7" reel, 1000 pcs), so standard 13" reel = 3000 pcs.
+- Table on p1 prints two terminal-temperature power ratings (`@70 C / @130 C`): `L500F` is `9 W / 5 W`, `1L00F` is `8 W / 5 W`. First rating (`@70 C`) is used for `watts`, `rated_temperature`, and `overload_watts` (`5 x rated power` for `5 s`). Both derating curves on p3 hit 0% at 170 C terminal temp.
+- `drift` uses whole-part TCR including copper terminals (`±100 ppm/C` for both L500 and 1L00); alloy-only TCR is `±50 ppm/C (20..60 C)`.
+- `amps` is `-` (only jumper `CSS2H-3920C-000` `<0.2 mohm` lists `160 A`). `pulse_energy` is `-` (p4 only has curves for `0.2 mohm` and `2 mohm`). No `theta` or numeric `thermal_voltage` printed.
+- Two case entries because `H` and terminal thickness `Y` differ on p2: `L500` has `H=1.27±0.10`, `Y=0.60`; `1L00` has `H=0.92±0.10`, `Y=0.42` (both `Cu-Mn`). Element standoff/height step is `0.50±0.20 mm`.
+- Recommended pad layout (p2) draws undimensioned Kelvin sense traces off pads `IA`/`IB`; outer/length/width are `11.00 / 2.70 / 6.20 mm`.
+- Other series parts on p1 use placeholder `x` for tolerance (`F=±1%`, `J=±5%`); `CSS2H-3920C-000` is a copper jumper.

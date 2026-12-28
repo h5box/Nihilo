@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,Model CSS2H-3920 Series Current Sense Resistor,,,,,1
+document,-,,,,,-
+revision,11/21,,,,,4
+date,11/21,,,,,4
+address,https://www.farnell.com/datasheets/3759384.pdf,,,,,-
+sha256,9647388be061ffab5730c50838a86dc25327b7ad18783dddae9de5abd63ef598,,,,,-
+pages,5,,,,,-
+number,CSS2H-3920R-L500F,3920-L500,-55C..170C,reel 3000,-,1
+number,CSS2H-3920R-1L00F,3920-1L00,-55C..170C,reel 3000,resistance=1mohm,1

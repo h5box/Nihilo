@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+outputs,-,2,-,x,-,1
+arrangement,-,low-side,-,-,-,2
+control,-,two,-,-,-,8
+inverted,-,none,-,-,-,2
+interlock,-,no,-,-,-,-
+dead_time,-,-,-,s,rdt=-,-
+source_current,-,1.5,-,A,vdd=18V,3
+sink_current,-,1.5,-,A,vdd=18V,3
+pullup_ohms,-,7,11,ohm,iout=10mA vdd=18V,3
+pulldown_ohms,-,7,11,ohm,iout=10mA vdd=18V,3
+rise_time,-,25,40,ns,cl=1000pF vdd=18V,3
+fall_time,-,25,40,ns,cl=1000pF vdd=18V,3
+delay_on,-,30,45,ns,cl=1000pF vdd=18V,4
+delay_off,-,30,45,ns,cl=1000pF vdd=18V,4
+delay_match,-,-,-,ns,-,-
+boot_lockout_rise,-,-,-,V,-,-
+boot_lockout_fall,-,-,-,V,-,-
+boot_lockout_hysteresis,-,-,-,V,-,-
+boot_operating,-,-,-,V,-,-
+supply_current,-,1.0,2.0,mA,vdd=4.5V..18V vin=3V; both inputs,4
+boot_current,-,-,-,A,-,-
+boot_diode,-,no,-,-,-,-
+boot_diode_voltage,-,-,-,V,if=-,-
+input_high,2.4,-,-,V,pin=INA/INB vcc=4.5V..18V,3
+input_low,-,-,0.8,V,pin=INA/INB vcc=4.5V..18V,3
+input_rise,-,-,-,V,pin=INA/INB vcc=-,-
+input_fall,-,-,-,V,pin=INA/INB vcc=-,-
+input_ohms,-,-,-,ohm,pin=INA/INB,-
+input_pull,-,-,-,-,pin=INA/INB,-
+input_current,-,-,10,uA,pin=INA/INB vcc=4.5V..18V,3
+lockout_rise,-,-,-,V,-,-
+lockout_fall,-,-,-,V,-,-
+lockout_hysteresis,-,-,-,V,-,-
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,VDD,-,-,pin=INA/INB,3
