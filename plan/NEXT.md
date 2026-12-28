@@ -68,10 +68,9 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
    repaired. One is being written since 26 December. [OLD/exam.md]
 3. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
    of one's own blocks nothing when it is warm. 108, 151 and 178 nobody has looked at again.
-4. **Contacts on the side that one chooses.** A jig touches a board from the solder side, so `test-points auto` puts all contacts there. A board whose solder side lies against
-   cells or a wall, as `examples/blower/grip` does, wants them on the other one. That needs a jig that presses from above between the parts, with their heights in its plate.
-5. **What thick copper costs.** A board with 70 um is told to be unlike what was quoted, and has no price of its own. It needs a quotation with its date.
-6. **The page on real phones and graphics cards.** The pace is measured in a browser that draws by the processor. Nobody has held it against a phone or a card yet.
+4. **What thick copper costs.** A board with 70 um is told to be unlike what was quoted, and has no price of its own. On 28 December 2026 neither JLCPCB's guide to copper weights nor
+   JLC's price notices named one: "Always refer to the actual online order page". It needs a quotation with its date.
+5. **The page on real phones and graphics cards.** The pace is measured in a browser that draws by the processor. Nobody has held it against a phone or a card yet.
 
 ## 6. From things that work to things that are sold
 
@@ -100,8 +99,7 @@ back as a small model of a few numbers, which the simulator plays. What two chip
 9. **Whoever puts it together**, as a package that says what it can: the shape of its jaws, what it lifts, where it reaches, how exact it is. A hand, one arm and two arms
    are the same question then. M009 looks at the way of a part and M010 at the key of a screw; nobody looks at the hand that holds the part. First what
    helps everybody: parts that come from above, with chamfers, one kind of screw, two faces to hold them by.
-10. **Something to start from.** `nihilo init` has five starts: blank, battery, wifi, sentinel, lever. An arm, a gripper and something that walks are missing: each
-   as small as it can be and still pass `check` and `sim`, made of the joints and boards in `examples`, so that an agent changes what is there and begins with no empty
+10. **Something to start from.** `nihilo init` has eight starts: blank, battery, wifi, sentinel, lever, gripper, arm and walker. An agent changes what is there and begins with no empty
    file. What a library of components is to whoever writes a page the circuits in `registry/block` are here; ten of the 21 are drafts, for no device with them has been
    through a whole `fab`. With [`nihilo dev`](view.md) beside both, writing hardware is close to writing a page.
 11. **The sheets for hands in the language of whoever holds them.** `nihilo solids --words` writes the steps of assembly in any language for which there is a table. `order.md`, which

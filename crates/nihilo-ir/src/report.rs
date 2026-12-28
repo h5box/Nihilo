@@ -784,6 +784,17 @@ pub struct RailDrop {
     pub paths: Paths,
 }
 
+/// What ground carries by what the source states, where the scenarios bring less.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SaidOfGround {
+    /// All of it.
+    pub amps: f64,
+    /// Of the ways that it may take the one that warms the copper most, which may be a part of it.
+    pub rail: RailDrop,
+    /// What they bring; 0 where that is no more than any track carries.
+    pub seen_amps: f64,
+}
+
 /// What a via carries.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ViaLoad {
@@ -901,6 +912,8 @@ pub struct PhysicsReport {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub calms: Vec<Calm>,
     pub rails: Vec<RailDrop>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub said_of_ground: Option<SaidOfGround>,
     /// What flowed at most in each net for which the source states a current.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stated: Vec<StatedCurrent>,

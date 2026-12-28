@@ -387,6 +387,52 @@ fn directed(d: &Design, mut all: Vec<Between>, taken: &[f64]) -> Vec<(PinRef, Pi
     all.into_iter().map(way).collect()
 }
 
+/// Whether the current of a part goes on from this pin to the minus of a cell or of a supply with two wires, over other parts and through the
+/// wires beside the board, without touching a supply or ground on the way.
+fn leads_to_a_minus(d: &Design, from: PinRef, amps: &impl Fn(PartId) -> f64) -> bool {
+    let is_source = |part: PartId| {
+        let def = d.def(part);
+        def.pins.iter().any(|p| p.kind == PinKind::PowerOut) && (def.class == PartClass::Battery || !def.on_board() && def.pins.len() == 2)
+    };
+    let least = 0.5 * amps(from.part).abs();
+    let (mut nets, mut seen, mut next) = (Vec::new(), BTreeSet::from([from.part]), 0);
+    let open = |nets: &mut Vec<NetId>, r: PinRef| {
+        let net = d.parts[r.part].pins[r.pin].filter(|n| d.nets[*n].kind == NetKind::Signal);
+        nets.extend(net.filter(|n| !nets.contains(n)));
+    };
+    open(&mut nets, from);
+    while let Some(net) = nets.get(next).copied() {
+        next += 1;
+        for (r, pin) in d.pins_on(net) {
+            if is_source(r.part) {
+                if matches!(pin.kind, PinKind::Passive | PinKind::Ground) {
+                    return true;
+                }
+            } else if (!d.def(r.part).on_board() || amps(r.part).abs() >= least) && seen.insert(r.part) {
+                joined(&d.parts[r.part], r.pin).into_iter().for_each(|pin| open(&mut nets, PinRef { part: r.part, pin }));
+            }
+        }
+    }
+    false
+}
+
+/// The other pins to which current may go on inside a part from one of them.
+fn joined(p: &Part, pin: usize) -> Vec<usize> {
+    let ways = || p.elements.iter().flat_map(|e| e.kind.ways().iter().map(|(a, b)| [&e.nodes[*a], &e.nodes[*b]]));
+    let (start, mut nodes, mut next) = (Node::Pin(pin), vec![Node::Pin(pin)], 0);
+    while let Some(here) = nodes.get(next).cloned() {
+        next += 1;
+        for [a, b] in ways() {
+            for (from, to) in [(a, b), (b, a)] {
+                if *from == here && !nodes.contains(to) {
+                    nodes.push(to.clone());
+                }
+            }
+        }
+    }
+    nodes.into_iter().filter(|n| *n != start).filter_map(|n| if let Node::Pin(i) = n { Some(i) } else { None }).collect()
+}
+
 /// Whether nobody measured what this pin of a part off the board takes or brings: a model in C draws it, or several
 /// elements meet there, of which only the first is measured.
 fn hides(d: &Design, at: PinRef) -> bool {
@@ -419,6 +465,8 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
     // Pins through which a net without a name may feed a supply, and whether current
     // runs no other way.
     let mut inlets: Vec<(PinRef, f64, bool)> = Vec::new();
+    // Pins on ground behind which the minus of a cell lies.
+    let mut minuses: Vec<PinRef> = Vec::new();
     let feeds = |part: PartId| !d.def(part).on_board() && d.def(part).pins.iter().any(|p| p.kind == PinKind::PowerOut);
     for (part, p) in d.parts.iter().enumerate().filter(|(part, _)| !feeds(*part)) {
         let def = d.def(part);
@@ -452,7 +500,12 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
             if enters != Some(false) && def.on_board() {
                 inlets.push((at, amps(part), enters.is_some()));
             }
-            add(at, if d.nets[net].kind == NetKind::Ground { -amps(part) } else { amps(part) });
+            let is_ground = d.nets[net].kind == NetKind::Ground;
+            let far = PinRef { part, pin: if at.pin == a { b } else { a } };
+            if is_ground && def.on_board() && amps(part) != 0.0 && leads_to_a_minus(d, far, &amps) {
+                minuses.push(at);
+            }
+            add(at, if is_ground { -amps(part) } else { amps(part) });
         };
         match (rail(pin(a)), rail(pin(b))) {
             (Some(x), Some(y)) => {
@@ -512,6 +565,8 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
     // Ground comes last: what leaves by a cable comes back there.
     let (grounds, supplies): (Vec<_>, Vec<_>) = nets.into_iter().partition(|(net, _)| d.nets[*net].kind == NetKind::Ground);
     let mut returns: Currents = BTreeMap::new();
+    // What the outside world brings into the supplies through sockets with a contact on ground has to go back there.
+    let mut brought_in = 0.0;
     for (net, mut pins) in supplies.into_iter().chain(grounds) {
         for (r, amps) in returns.iter().filter(|(r, _)| d.parts[r.part].pins[r.pin] == Some(net)) {
             *pins.entry(*r).or_default() += amps;
@@ -525,6 +580,11 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
         // A feed whose contact is named comes in there and not beside it. One without a name does not come by the
         // contact of a load, if there is another.
         let fed_here = || feeders().filter(|r| d.parts[r.part].pins[r.pin] == Some(net));
+        // What feeds the board and touches no ground takes nothing back there: a cell whose minus hangs behind a shunt.
+        let is_ground = d.nets[net].kind == NetKind::Ground;
+        if is_ground && fed_here().next().is_none() {
+            doors.clear();
+        }
         let here = |r: PinRef| d.plugged(r).filter(|x| d.parts[x.part].pins[x.pin] == Some(net));
         let better: BTreeSet<PinRef> = if fed_here().all(|r| here(r).next().is_some()) {
             fed_here().flat_map(here).collect()
@@ -569,8 +629,25 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
             ways.extend(if there.is_empty() { contacts.clone() } else { there });
         }
         let guessed = ways.iter().any(|w| Some(w.part) != ways.first().map(|f| f.part));
+        // A cell with a shunt or a transistor in its minus takes back there what it gives, so that ground feeds it, or is filled, and
+        // then it is the other way round. Whichever leaves more of the sockets as they have to be is right.
+        let (minuses, others): (Currents, Currents) =
+            pins.iter().filter(|(p, _)| is_ground && !doors.contains(p)).partition(|(p, _)| minuses.contains(p));
+        let (behind, rest): (f64, f64) = (minuses.values().sum(), others.values().sum());
+        let gives = (rest - behind + brought_in).abs() < (rest + behind + brought_in).abs();
+        if gives {
+            pins.extend(minuses.iter().map(|(p, a)| (*p, -a)));
+        }
         let fed = !doors.is_empty();
-        let mut doors = if doors.is_empty() { pins.iter().filter(|(_, a)| **a < 0.0).map(|(p, _)| *p).collect() } else { doors };
+        // Where nothing else feeds the board, what is known to come into ground leaves there.
+        let is_whole = gives && doors.is_empty() && -rest >= 0.5 * -behind;
+        let mut doors = if is_whole {
+            minuses.keys().copied().collect()
+        } else if doors.is_empty() {
+            pins.iter().filter(|(_, a)| **a < 0.0).map(|(p, _)| *p).collect()
+        } else {
+            doors
+        };
         let mut brought: f64 = if fed { 0.0 } else { doors.iter().map(|p| -pins[p]).sum() };
         // Neither: it comes through a switch or a diode from a net that is no supply by
         // name. All that the others take passes there, so no pin carries more, and what was measured
@@ -600,7 +677,10 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
             all.iter().for_each(|&pin| *returns.entry(PinRef { part: w.part, pin }).or_default() -= amps / all.len() as f64);
         };
         let taken: f64 = pins.iter().filter(|(p, _)| !doors.contains(p)).map(|(_, a)| a).sum();
-        if !ways.is_empty() && brought - taken > ALIKE * brought {
+        // More than the parts here take fills a cell, if one hangs there.
+        let fills =
+            fed && fed_here().any(|r| d.def(r.part).class == PartClass::Battery && d.def(r.part).pins[r.pin].kind == PinKind::PowerOut);
+        if !ways.is_empty() && !fills && brought - taken > ALIKE * brought {
             let each = (brought - taken) / ways.len() as f64;
             for w in &ways {
                 *pins.entry(*w).or_default() += each;
@@ -608,7 +688,7 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
             }
             paths = if guessed { Paths::Assumed } else { paths };
         }
-        if doors.is_empty() || d.nets[net].kind == NetKind::Ground && !doors.iter().any(|p| socket(p.part)) {
+        if doors.is_empty() || is_ground && !is_whole && !doors.iter().any(|p| socket(p.part)) {
             continue;
         }
         let rest: f64 = pins.iter().filter(|(p, _)| !doors.contains(p)).map(|(_, a)| a).sum();
@@ -617,6 +697,10 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
         }
         for p in &doors {
             pins.insert(*p, -rest / doors.len() as f64);
+        }
+        let returns_here = |p: &&PinRef| d.parts[p.part].pins.iter().flatten().any(|n| d.nets[*n].kind == NetKind::Ground);
+        if fed && !is_ground {
+            brought_in += rest * doors.iter().filter(returns_here).count() as f64 / doors.len() as f64;
         }
         out.insert(net, (pins, paths));
     }
@@ -633,8 +717,8 @@ enum Known {
 }
 
 fn known(d: &Design, at: PinRef, amps: &[f64]) -> Known {
-    // The current of a part of the harness is known at the two pins between which it was measured.
-    let hangs: Vec<PinRef> = d.plugs.iter().filter(|(_, real)| *real == at).map(|(harness, _)| *harness).collect();
+    // The current of a part beside the board is known at the two pins between which it was measured.
+    let hangs: Vec<PinRef> = d.hanging(at).collect();
     let measured = |r: &PinRef| ends(&d.parts[r.part]).is_some_and(|(_, pins)| pins.contains(&r.pin));
     if !hangs.is_empty() && hangs.iter().all(measured) {
         return Known::Amps(hangs.iter().map(|r| amps.get(r.part).copied().unwrap_or(0.0).abs()).sum());
@@ -694,7 +778,7 @@ fn switched(d: &Design, net: NetId, amps: &[f64]) -> Option<(Currents, Paths)> {
     let contact = d.nets[net].pins.iter().any(|r| d.def(r.part).class == PartClass::Connector);
     let hole = |r: &PinRef| d.footprint(r.part).pads.iter().any(|p| p.drill.is_some());
     let wired = |r: &PinRef| {
-        let plugged = d.plugs.iter().any(|(_, real)| real == r);
+        let plugged = d.hanging(*r).next().is_some();
         d.def(r.part).class != PartClass::TestPoint || plugged || (outside && !contact && hole(r))
     };
     let real = |r: &PinRef| d.def(r.part).on_board() && wired(r);
@@ -1049,6 +1133,91 @@ mod tests {
 
     /// What was measured to come and nobody on the board takes leaves by the cables whose load was not measured: that of
     /// a servo with a model in C, that of a switch in a cable. Another box feeds this one the same way.
+    /// The leg of a thermistor hangs in a hole of the net that carries the current of a cell. Its own current is known.
+    #[test]
+    fn a_leg_in_the_minus_of_a_cell() {
+        let mut p = Project::detached();
+        p.registry.add_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry").as_ref());
+        let hole = |name: &str, pins: &str| {
+            format!(
+                "part {name} {{ class test-point\nbrief \"holes\"\npin 1 A passive\npin 2 B passive\nfootprint \"{name}\" {{ {pins} }}\nbody 9mm x 1mm x 0.1mm leads 2mm }}\n"
+            )
+        };
+        let pads = "pad 1 tht circle 3mm x 3mm at -3mm 0mm drill 1.7mm\npad 2 tht circle 3mm x 3mm at 3mm 0mm drill 1.7mm";
+        let source = format!(
+            "use passive, passive/shunt, battery/cells
+            {}{}part Ntc {{ class sensor\noff-board\nbrief \"legs\"\npin 1 A passive\npin 2 B passive\nthrough A B\nmodel {{ resistor r A B ohms 10kohm }}
+                source {{ maker \"X\"; mpn \"Y\"; supplier \"Z\"; price 0.25USD; as-of \"2026-12-27\" }}\nbody 4mm x 4mm x 2mm }}
+            device Leg {{
+                net GND ground; net BM; net BP 4V; net WARM
+                wires: Wires; wires.A -- BP; wires.B -- BM
+                legs: Legs; legs.A -- WARM; legs.B -- BM; BP -- r: Res(10k) -- WARM
+                shunt: Shunt2m; shunt.A -- BM; shunt.B -- GND
+                cell: Inr18650P30b; cell.PLUS -- wires.A; cell.MINUS -- wires.B
+                ntc: Ntc; ntc.A -- legs.A; ntc.B -- legs.B
+                board {{ size 50mm x 50mm }}
+            }}",
+            hole("Wires", pads),
+            hole("Legs", pads)
+        );
+        p.overlay.insert("hw/main.nhl".into(), source);
+        let c = compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let flows = currents(&d, &[one(&d, &[("cell", 8.0), ("shunt", 8.0), ("ntc", 3e-4), ("r", 3e-4)])]);
+        let flow = &flows[&d.net_by_name("BM").unwrap()][0];
+        let at = |path: &str, pin: usize| flow.pins.get(&PinRef { part: d.part_by_path(path).unwrap(), pin }).copied().unwrap_or(0.0).abs();
+        assert!((at("wires", 1) - 8.0).abs() < 1e-3 && at("legs", 1) < 1e-3 && flow.paths == Paths::Through, "{flow:?}");
+    }
+
+    /// Between the minus of a cell and ground lie a shunt and a transistor. A run tells no direction, only how much.
+    #[test]
+    fn a_cell_behind_a_shunt_in_its_minus() {
+        let board = |port: &str, harness: &str| {
+            let mut p = Project::detached();
+            p.registry.add_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry").as_ref());
+            let source = format!(
+                "use passive, passive/shunt, connector/usb-c, connector/screw-terminal, battery/cells, transistor/ao3400a, world/bench-load, world/bench-supply
+                device Minus {{
+                    net GND ground; net BM; net CM; net BP 4V; net VBUS 5V
+                    wires: Screw2; wires.P1 -- BP; wires.P2 -- CM
+                    out: Screw2; out.P1 -- BP; out.P2 -- GND
+                    q: Ao3400a; q.D -- CM; q.S -- BM; q.G -- BP
+                    shunt: Shunt2m; shunt.A -- BM; shunt.B -- GND
+                    {port}
+                    cell: Inr18650P30b; cell.PLUS -- wires.P1; cell.MINUS -- wires.P2
+                    harness {{
+                        load: BenchLoad; load.P -- out.P1; load.N -- out.P2
+                        {harness} }}
+                    board {{ size 50mm x 50mm }}
+                }}"
+            );
+            p.overlay.insert("hw/main.nhl".into(), source);
+            let c = compile(&p);
+            c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
+        };
+        let ground = |d: &Design, amps: &[(&str, f64)]| -> BTreeMap<String, f64> {
+            let all = balanced(d, &averages(&one(d, amps)));
+            all.get(&d.ground).into_iter().flat_map(|n| &n.0).map(|(p, a)| (d.pin_path(*p), *a)).collect()
+        };
+        let near = |all: &BTreeMap<String, f64>, pin: &str, a: f64| {
+            assert!((all.get(pin).copied().unwrap_or(0.0) - a).abs() < 1e-3, "{pin} {a}: {all:?}");
+        };
+        let d = board(
+            "usb: UsbC5V; usb.VBUS -- VBUS -- r: PowerRes(10ohm) -- BP; usb.GND -- GND; usb.SHELL -- GND
+             usb.CC1 -- r1: Res(5.1k) -- GND; usb.CC2 -- r2: Res(5.1k) -- GND",
+            "port: BenchSupply; port.P -- usb.VBUS; port.N -- usb.GND",
+        );
+        // The load takes 8 A out of the cell, and they come back through ground and the shunt: next to nothing passes the socket.
+        let away = ground(&d, &[("cell", 8.0), ("q", 8.0), ("shunt", 8.0), ("load", 8.0)]);
+        [("out.P2", -8.0), ("shunt.B", 8.0), ("usb.GND", 0.0)].iter().for_each(|(pin, a)| near(&away, pin, *a));
+        // The socket fills the cell and feeds the load beside it: what has gone through the cell comes into ground by the shunt.
+        let filled = ground(&d, &[("cell", 1.0), ("q", 1.0), ("shunt", 1.0), ("load", 0.5), ("r", 1.5), ("port", 1.5)]);
+        [("out.P2", -0.5), ("shunt.B", -1.0), ("usb.GND", 1.5)].iter().for_each(|(pin, a)| near(&filled, pin, *a));
+        // Without a socket nobody looked at this ground at all.
+        let alone = ground(&board("", ""), &[("cell", 8.0), ("q", 8.0), ("shunt", 8.0), ("load", 8.0)]);
+        [("out.P2", -8.0), ("shunt.B", 8.0)].iter().for_each(|(pin, a)| near(&alone, pin, *a));
+    }
+
     #[test]
     fn more_comes_than_the_board_takes() {
         let mut grounds = Vec::new();

@@ -12,7 +12,8 @@ enum {
     TEXT = 'T',
     TAKEN = 'K', /* number of the order, whether */
     ASKS = '?',
-    ALIVE = 'A',
+    ALIVE = 'A',   /* number of the press */
+    STOPPED = 'S', /* the same: a sign of it came too late */
     LETS_GO = 'X',
     ORDER = 'O', /* number, bytes */
     AROUND = 4,  /* bytes of a frame beside its content: one of the stuffing, the sum and the end */
@@ -150,6 +151,13 @@ void live_beat(live *l) {
         ends(&f);
         l->answers = false;
     }
+    live_ordered(l);
+    if (l->tells_late && fits(l, 2)) {
+        frame f = begins(l, STOPPED);
+        add(&f, l->press);
+        ends(&f);
+        l->tells_late = false;
+    }
     if (l->says <= l->count)
         introduces(l);
     /* Whoever is silent for a second counts as gone. */
@@ -217,8 +225,10 @@ static void forgets_order(live *l) {
 }
 
 bool live_ordered(live *l) {
-    if (l->alive && hal_millis() - l->alive_ms >= l->silence_ms)
+    if (l->alive && hal_millis() - l->alive_ms >= l->silence_ms) {
         l->alive = false;
+        l->late = l->tells_late = true;
+    }
     if (!l->alive)
         forgets_order(l);
     return l->alive;
@@ -229,9 +239,18 @@ static void hears(live *l, uint8_t length) {
     if (in[0] == ASKS && length == 1) {
         /* Somebody has just come: numbers begin anew, and nobody has held the button yet. */
         l->says = 0;
-        l->alive = l->has_last = false;
+        l->alive = l->late = l->tells_late = l->has_last = false;
         forgets_order(l);
-    } else if (in[0] == ALIVE && length == 1) {
+    } else if (in[0] == ALIVE && length == 2) {
+        live_ordered(l);
+        if (l->late && in[1] == l->press) {
+            /* A machine that has stopped by itself does not go on by itself. Said again, for the first word may be
+             * lost. */
+            l->tells_late = true;
+            return;
+        }
+        l->late = l->tells_late = false;
+        l->press = in[1];
         l->alive = true;
         l->alive_ms = hal_millis();
     } else if (in[0] == LETS_GO && length == 1) {

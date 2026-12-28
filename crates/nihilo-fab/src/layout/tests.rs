@@ -6,7 +6,7 @@ use nihilo_ir::{PlacementHint, Unrouted};
 
 fn bytes(d: &Design, seed: u64, threads: usize) -> String {
     let o = LayoutOptions { seed, effort: 3 };
-    let l = layout_on(d, &[], &o, &mut Crew::quiet(threads)).unwrap_or_else(|e| panic!("{e:?}"));
+    let l = layout_on(d, &Flows::default(), &o, &mut Crew::quiet(threads)).unwrap_or_else(|e| panic!("{e:?}"));
     serde_json::to_string(&l).unwrap()
 }
 
@@ -88,9 +88,9 @@ fn a_race_ends_as_if_all_were_finished() {
         }
         let (some, others) = marked.split_at(2);
         let mut crew = Crew::quiet(2);
-        let first = race(&d, &[], &mut crew, None, some);
-        let best = race(&d, &[], &mut crew, first, others).unwrap();
-        let all = marked.iter().map(|f| Attempt::finish(&d, &[], f));
+        let first = race(&d, &Flows::default(), &mut crew, None, some);
+        let best = race(&d, &Flows::default(), &mut crew, first, others).unwrap();
+        let all = marked.iter().map(|f| Attempt::finish(&d, &Flows::default(), f));
         let expected = all.reduce(|a, b| if b.score < a.score { b } else { a }).unwrap();
         assert_eq!((best.found.seed, best.score), (expected.found.seed, expected.score), "{case:?}");
     }

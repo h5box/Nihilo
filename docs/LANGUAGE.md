@@ -242,7 +242,7 @@ board {
     // heatsink bottom 56mm x 56mm at 38mm 38mm 4.5C/W gap 3mm on brass spacers 5.5mm with 7W    // or aluminium, steel, nylon
     copper 35um                          // 35 (1 oz), 70, 87.5, 122.5 or 157.5um
     color green;  finish hasl            // or leaded-hasl, enig
-    test-points auto                     // or none: no test points, no spots of bare copper for the jig
+    test-points auto                     // for a jig that touches the solder side; `top`: the component side; `none`: no test points, no bare copper
     vias 2 near env.VSS                  // at least so many of its net beside the pads of this pin; the rest of the board stays as it is (F034)
     rules { track 0.2mm; power-track 0.4mm; clearance 0.2mm; via 0.6mm drill 0.3mm; edge 0.5mm }
 
@@ -763,7 +763,7 @@ of a part, `--list` names them, `--rounds 1` takes the first moment. `nihilo red
 ## Machines
 
 A machine is devices on bodies that joints hold together, with cables between them. Work on each device alone with `nihilo -C hub ..`.
-`nihilo init --from lever` writes a small machine, `--from gripper` one with a motor.
+`nihilo init --from lever` writes a small machine, `--from gripper` one with a motor, `--from arm` one with three, `--from walker` one that walks on two legs.
 
 ```
 use hub boards/joint              // devices, by their directory

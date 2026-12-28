@@ -228,11 +228,12 @@ The board stands beside the simulated device, which runs on as always. **As long
 3. The board answers, and runs the program of this source.
 
 If one of them does not hold the answer is `T019` with the reason, and nothing is kept for later. Else it has the number of the `order`, and a line `real-order` tells whoever listens whether the board has `taken`
-it, or the `error`. The next order goes out only after that. `held` in `real` says whether the board counts the button as held.
+it, or the `error`. The next order goes out only after that. `held` in `real` says whether the board counts the button as held, and `stopped` that a sign of it came too late and the board has stopped by itself; it is
+`false` again once the button has been pressed anew.
 
 When one of the three ends, the board is told so at once: `live_ordered()` is false from then on, and its firmware does what it does without orders, which it has to do by itself. If the page, this program or the computer hangs, the last sign is
-missing: the page is waited for 0.25 s, this program 0.3 s by the board, unless its source says otherwise. **After that, and after a reset or a pulled cable, the button has to be let go and pressed once more.** What had been ordered before
-is not done again. The simulated device gets nothing of all this. **This is no emergency stop**: a machine that can hurt somebody has one with a wire of its own, which works when everything here has failed.
+missing: the page is waited for 0.25 s, this program 0.3 s by the board, unless its source says otherwise. **After that, and after a reset or a pulled cable, the button has to be let go and pressed once more.** That holds for a single
+late sign, too, whatever held it up: the board says that it has stopped by itself, the page shows it, and an order is refused with `T019` until then. What had been ordered before is not done again. The simulated device gets nothing of all this. **This is no emergency stop**: a machine that can hurt somebody has one with a wire of its own, which works when everything here has failed.
 
 **The record.** From the moment a board has said who it is, all that it says and all that goes to it is written to `build/dev/real/1.jsonl`, the next time to `2.jsonl`, whatever its program is. Then
 
@@ -247,7 +248,7 @@ starts a simulated board, sends it the same bytes when its own clock is where th
 - Both sides are what the *program* believes. That they agree says that the model of the device is right as far as its own sensors can see, and no more.
 - Text for people is written down, and not compared.
 - Each line of the record is one of JSON with `at`, seconds of this computer, and one of `here` (`program`, the sum that the board says over itself, `right`, `starts` and the names and units of its numbers),
-  `row` (`seconds` of the clock of the board, `values`), `sent`, `order`, `text` (bytes in hexadecimal), `restarted` and `gone`. The first line says what it is. After 512 MiB no more is written, and that is said.
+  `row` (`seconds` of the clock of the board, `values`), `sent`, `order`, `text` (bytes in hexadecimal), `stopped`, `restarted` and `gone`. The first line says what it is. After 512 MiB no more is written, and that is said.
 
 ## What a listener is told
 
