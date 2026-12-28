@@ -1,6 +1,6 @@
-m-packages1: part ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 packages 1
-test what_the_two_readers_can_differ_in ... ok
-test which_way_round_pads_run ... ok
-test tables_become_packages has been running for over 60 seconds
-test tables_become_packages ... ok
-test models_compile_for_windows ... ok
+m-drive: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blower/drive fab
+   Compiling serde_derive v1.0.230
+   Compiling num-complex v0.4.6
+   Compiling rawpointer v0.2.1
+   Compiling version_check v0.9.5
+   Compiling generic-array v0.14.7
