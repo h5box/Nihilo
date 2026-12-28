@@ -248,6 +248,10 @@ impl<'a> Stand<'a> {
                 }
             }
         }
+        for p in proofs.iter_mut().filter(|p| p.times_a_silence()) {
+            let sure = self.undisturbed(Start::Working(0.0), |run| p.never_by_chance(d, run))?;
+            p.again.iter_mut().zip(sure).filter(|(_, sure)| !sure).for_each(|(held, _)| *held = Held::No);
+        }
         Ok(proofs)
     }
 

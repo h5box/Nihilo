@@ -1983,6 +1983,13 @@ that switches often the heat of its edges is missing without `--exact`.
 of the device as it is built, `redteam`, `faults`, `evolve` and `small`, leaves them out and names them here. What they promise is not judged under attack. `faults` breaks each
 pin by itself anyway.
 
+### S053 - The same simulation gives two answers
+
+What a simulation has answered once is kept and not worked out again. With `NIHILO_ANSWERS=check` some of it is asked again all the same, and
+something came out that is not what was kept. The message names the question, the moment and the simulation. This is a fault of Nihilo and never of the
+device, or somebody has changed files below `build/cache/answers`: please report it. The new answer is kept in place of the old one, and
+`NIHILO_ANSWERS=off` uses none.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board
@@ -2922,6 +2929,10 @@ state it is: supplies that are missing, bus lines that stay low, whether the fir
 `data.power_cut_helps` tells whether it works again once its supply was gone for 2 seconds.
 In the field somebody has to go there.
 
+A promise that holds only because the scenario begins at a certain moment is not among them. `expect term never "good" to 9s` of a device that
+says so every 30 s by itself holds after power-up, and is judged there only: what the device says while nothing happens to it is listened to once,
+for as long as the scenario takes, at least a minute and at most five.
+
 A button, a text that the device understands or a sensor may put it into another mode on
 purpose: an alarm that sounds until somebody presses the button, a lamp that stays on. Redteam
 knows of a mode only from scenarios. Write one that presses the button, sends the text or moves
@@ -3852,3 +3863,8 @@ The sheets are `run`, `plots`, `explode`, `parts`, `signals`, `board`, `heat`, `
 flash, and with the supply the program is gone. It says what the boot loader has answered and what helps. A board whose BOOT0 is low, or whose reset nobody has pressed since BOOT0 is high, answers
 nothing at all.
 
+
+### T023 - What becomes of answers cannot be read
+
+`NIHILO_ANSWERS` says what becomes of what simulations answer. `keep` is the usual: whoever asks the same again hears it from
+`build/cache/answers`. `off` asks everything anew. `check` keeps them, too, but asks again in one of twenty talks with a device and compares; `check=7` in one of seven.

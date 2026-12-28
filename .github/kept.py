@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""What clang made for the tests stays from one run of CI to the next, and nothing that the run did not use.
+"""What the tests made stays from one run of CI to the next: what clang made as long as somebody uses it, what was computed as long as
+there is room.
 
     kept.py begin <cache>
     kept.py end <cache>
 
 Nearly all the time of a test that plays a device goes into compiling the simulator, which most changes leave as it is. Its objects
 lie in NIHILO_COMPILED under the hash of everything that went into them, so that one of last week is as good as one of today. Without
-`end` they would grow for ever: it throws away whatever nobody asked for since `begin`. What a program computed is not among them:
-every test computes its own.
+`end` they would grow for ever: it throws away whatever nobody asked for since `begin`.
+
+What a program computed is kept only for the tests of parts.py that take whole devices from source to factory, below `results`. A
+report that still holds is taken over whole, and nobody asks for the answers it was made from, so nothing of them is thrown away here:
+`nihilo` itself lets go what was used longest ago when NIHILO_CACHE_MB are full.
 """
 import os
 import pathlib
@@ -25,10 +29,11 @@ def inside(top):
 
 def begin(cache):
     cache.mkdir(parents=True, exist_ok=True)
-    then = time.time() - LONG_AGO
     count = 0
     for top in cache.iterdir():
         for p in inside(top):
+            # What was used longest ago stays that.
+            then = min(p.stat().st_mtime, time.time()) - LONG_AGO
             os.utime(p, (then, then))
         count += 1
     # Whatever is younger than this has been used.

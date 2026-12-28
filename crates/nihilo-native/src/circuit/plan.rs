@@ -494,9 +494,12 @@ impl<'d> Plan<'d> {
     fn fed_at(&self, part: PartId) -> Option<usize> {
         super::fed_at(self.design, part)
     }
-    /// Current into this end of an element enters its part at the supply pin.
+    fn takes_at(&self, part: PartId, pin: usize) -> bool {
+        super::takes_at(self.design, part, pin)
+    }
+    /// Current into this end of an element enters its part at a supply pin.
     pub fn is_supply_terminal(&self, e: &PlacedElement, terminal: usize) -> bool {
-        e.pair.is_none() && self.fed_at(e.part).is_some_and(|pin| self.definition(e).nodes[terminal] == Node::Pin(pin))
+        e.pair.is_none() && matches!(self.definition(e).nodes[terminal], Node::Pin(pin) if self.takes_at(e.part, pin))
     }
 
     /// The elements whose currents together are that of a part without a supply pin, see [`PlacedElement::counted`]: all
@@ -968,7 +971,7 @@ impl<'d> Plan<'d> {
                     net: self.numbers.net(r),
                     high,
                     low: ground_net(d, &self.numbers, r),
-                    enters: supply.is_some() && supply == self.fed_at(part),
+                    enters: supply.is_some_and(|s| self.takes_at(part, s)),
                     volts: nominal.unwrap_or(3.3),
                     guard: if def.is_virtual() { Guard::None } else { guard(q) },
                     lenient: lenient.contains(&r),
@@ -1952,7 +1955,7 @@ impl<'d> Plan<'d> {
             for pin in self.ties[c.ties.clone()].iter().filter(|t| t.kind == TieKind::Load).filter_map(|t| t.pin) {
                 let p = &self.pins[pin];
                 kinds.insert(MeterKind::Heat(p.r.part));
-                if self.fed_at(p.r.part) == Some(p.r.pin) {
+                if self.takes_at(p.r.part, p.r.pin) {
                     kinds.insert(MeterKind::Amps(p.r.part));
                 }
             }
@@ -1968,7 +1971,7 @@ impl<'d> Plan<'d> {
         }
         for i in 0..self.loads.len() {
             let (part, pin) = (self.loads[i].part, self.pins[self.loads[i].pin].r.pin);
-            let kinds = [(self.fed_at(part) == Some(pin)).then_some(MeterKind::Amps(part)), Some(MeterKind::Heat(part))];
+            let kinds = [self.takes_at(part, pin).then_some(MeterKind::Amps(part)), Some(MeterKind::Heat(part))];
             let tie = self.ties.iter().find(|t| t.kind == TieKind::Load && t.pin == Some(self.loads[i].pin));
             let found = match tie.map(|t| t.cluster) {
                 Some(k) => kinds.map(|kind| self.meter(k, kind?)),

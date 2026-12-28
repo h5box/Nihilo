@@ -18,13 +18,13 @@ struct Subject {
     busy: Vec<f64>,
 }
 
-/// Report and state at the end; host time is nobody's business.
-type Outcome = (SimReport, Vec<u8>);
+/// Report and state at the end, and how much work that was; host time is nobody's business.
+type Outcome = (SimReport, Vec<u8>, (f64, f64));
 
 fn outcome(s: &mut Session) -> Outcome {
     let mut r = s.finish().unwrap();
     r.host_seconds = 0.0;
-    (r, s.snapshot().unwrap().bytes().to_vec())
+    (r, s.snapshot().unwrap().bytes().unwrap().to_vec(), s.worked().unwrap())
 }
 
 fn same(a: &Outcome, b: &Outcome, what: &str) {
@@ -32,6 +32,10 @@ fn same(a: &Outcome, b: &Outcome, what: &str) {
         assert_eq!(x, y, "{what}");
     }
     assert!(a.0 == b.0, "{what}: the reports differ");
+    // Whoever is given up after so much work is given up at the same moment.
+    if a.2.1 == b.2.1 {
+        assert_eq!(a.2, b.2, "{what}: work and since when");
+    }
     let differs = a.1.iter().zip(&b.1).position(|(x, y)| x != y);
     assert!(a.1 == b.1, "{what}: the states differ, first at {differs:?} of {} and {}", a.1.len(), b.1.len());
 }
@@ -106,7 +110,11 @@ impl Subject {
                 0 => drop(s.report().unwrap()),
                 1 => drop(s.finish().unwrap()),
                 2 => drop(s.snapshot().unwrap()),
-                3..=9 => drop(s.volts(r.below(self.sc().nodes as u64) as usize, r.below(self.d.nets.len() as u64) as usize).unwrap()),
+                3 => drop(s.counts().unwrap()),
+                4 => drop(s.stimuli(r.below(self.sc().nodes as u64) as usize).unwrap()),
+                5 => drop(s.batteries(0).unwrap()),
+                6 => drop(s.worked().unwrap()),
+                7..=13 => drop(s.volts(r.below(self.sc().nodes as u64) as usize, r.below(self.d.nets.len() as u64) as usize).unwrap()),
                 _ => {}
             }
         }
@@ -192,7 +200,7 @@ fn branches(subject: Subject, rounds: u64) {
         for s in [&mut s, &mut other] {
             s.restore(&kept).unwrap();
             assert!((s.now() - t).abs() <= 1e-12, "{} s instead of {t} s", s.now());
-            assert_eq!(s.snapshot().unwrap().bytes(), kept.bytes());
+            assert_eq!(s.snapshot().unwrap().bytes().unwrap(), kept.bytes().unwrap());
         }
         subject.stroll(&mut s, subject.end(), 3, &mut r);
         same(&whole, &outcome(&mut s), &about("restored in the same process"));

@@ -17,10 +17,10 @@ pub struct Seconds {
     busy: Vec<Busy>,
     /// By device: ampere-seconds of its supply until then, and the most within a second.
     supply: Vec<[f64; 2]>,
-    /// Whether some part bears a surge or may die of one: only then the heat of short times is of interest.
-    surges: bool,
+    /// Parts that bear a surge or may die of one: only of these the heat of short times is of interest.
+    surges: Vec<PartId>,
     bursts: u64,
-    /// By device and part: joules until the last look, those since the one before, and the most in two times
+    /// By device and each of these: joules until the last look, those since the one before, and the most in two times
     /// that follow each other, for a pulse may lie in both.
     joules: Vec<Vec<[f64; 3]>>,
     windows: Windows,
@@ -235,8 +235,8 @@ impl Seconds {
 
     /// For a scenario of this length, if its end is to be told by itself.
     pub fn of(d: &Design, ends: Option<f64>) -> Self {
-        let surges =
-            d.real_parts().any(|(part, _)| d.def(part).ratings.surge_seconds.is_some() || crate::judge::lasting_watts(d, part).is_some());
+        let dies = |part: PartId| d.def(part).ratings.surge_seconds.is_some() || crate::judge::lasting_watts(d, part).is_some();
+        let surges = d.real_parts().map(|(part, _)| part).filter(|&part| dies(part)).collect();
         let windows = ends.map_or(Windows::default(), |seconds| Windows::of(d, seconds));
         Self { end: ends.map(|at| (at - END).max(at / 2.0)), surges, windows, ..Self::default() }
     }
@@ -245,7 +245,7 @@ impl Seconds {
     pub fn run_until(&mut self, s: &mut Session, start: f64, to: f64) -> Result<(), Diag> {
         loop {
             let second = (self.counted + 1) as f64;
-            let burst = if self.surges { (self.bursts + 1) as f64 / BURSTS as f64 } else { second };
+            let burst = if !self.surges.is_empty() { (self.bursts + 1) as f64 / BURSTS as f64 } else { second };
             let window = self.windows.next();
             let air = self.airs.iter().map(InAir::next).fold(f64::INFINITY, f64::min);
             let next = burst.min(second).min(window).min(air);
@@ -258,11 +258,15 @@ impl Seconds {
                 break;
             }
             s.run_until(start + next)?;
-            let nodes = s.counts()?;
-            if self.surges && next >= burst {
+            if next >= burst {
                 self.bursts += 1;
-                self.burst(&nodes, next);
+                let heat = s.heat(&self.surges)?;
+                self.burst(&heat);
             }
+            if next < second.min(window).min(air) {
+                continue;
+            }
+            let nodes = s.counts()?;
             if next >= window {
                 self.windows.count(&nodes, next);
             }
@@ -275,17 +279,13 @@ impl Seconds {
         s.run_until(start + to)
     }
 
-    /// `nodes` count from the start until `now`.
-    fn burst(&mut self, nodes: &[NodeReport], now: f64) {
-        self.joules.resize(nodes.len(), Vec::new());
-        for (n, parts) in nodes.iter().zip(&mut self.joules) {
-            parts.resize(n.parts.len(), [0.0; 3]);
-            for (p, [joules, before, most]) in n.parts.iter().zip(parts) {
-                let until_now = p.avg_watts * now;
-                let more = until_now - *joules;
-                *most = most.max(*before + more);
-                [*joules, *before] = [until_now, more];
-            }
+    /// The heat of each of `surges` since the start, by device.
+    fn burst(&mut self, heat: &[Vec<f64>]) {
+        self.joules.resize(heat.len(), vec![[0.0; 3]; self.surges.len()]);
+        for (now, [joules, before, most]) in heat.iter().zip(&mut self.joules).flat_map(|(h, parts)| h.iter().zip(parts)) {
+            let more = now - *joules;
+            *most = most.max(*before + more);
+            [*joules, *before] = [*now, more];
         }
     }
 
@@ -323,12 +323,12 @@ impl Seconds {
 
     /// Notes the worst seconds in what `finish` returned.
     pub fn note(&mut self, r: &mut SimReport) {
-        if self.surges {
-            // What came after the last look counts, too.
-            self.burst(&r.nodes, r.seconds);
-            for (p, [_, _, most]) in r.nodes.iter_mut().flat_map(|n| &mut n.parts).zip(self.joules.iter().flatten()) {
-                p.burst_joules = *most;
-            }
+        // What came after the last look counts, too.
+        let last: Vec<Vec<f64>> =
+            r.nodes.iter().map(|n| self.surges.iter().map(|&part| n.parts[part].avg_watts * r.seconds).collect()).collect();
+        self.burst(&last);
+        for (n, heat) in r.nodes.iter_mut().zip(&self.joules) {
+            self.surges.iter().zip(heat).for_each(|(&part, [_, _, most])| n.parts[part].burst_joules = *most);
         }
         if self.windows.each > 0.0 && self.windows.done >= self.windows.first + 3 {
             for (p, [.., most]) in r.nodes.iter_mut().flat_map(|n| &mut n.parts).zip(self.windows.joules.iter().flatten()) {

@@ -1,6 +1,7 @@
 //! Whether the links of a machine hit each other on the way that a scenario took. The simulator lets bodies pass through each
 //! other; this looks at the recorded motion afterwards.
 
+use crate::made_by::RANGES;
 use nihilo_ir::assembly::{AssemblySpec, Step};
 use nihilo_ir::machine::{JointKind, Machine, MachineScenario, Seen};
 use nihilo_ir::math::Exact as _;
@@ -118,7 +119,7 @@ pub fn ranges(m: &Machine, bodies: Option<&Bodies>) -> (Diags, String) {
         (hits.ranges(), text)
     };
     let Some(b) = bodies else { return look() };
-    let store = Kept::new(&b.project, "ranges");
+    let store = Kept::made_by(b.project.build_dir(), "ranges", RANGES);
     let parts = [kept::without_places(&(&m.links, &m.joints, &m.scene)), kept::without_places(&(&b.solids, &b.assemblies))];
     let name = kept::name(&parts.each_ref().map(String::as_str));
     let (mut found, text): (Diags, String) = store.get(&name).unwrap_or_else(|| {
@@ -215,7 +216,7 @@ impl<'a> Hits<'a> {
         let within = |body: &String| bodies.map(|b| solids_of(body, &b.assemblies)).unwrap_or_default();
         let wanted: BTreeSet<String> = m.links.iter().filter_map(|l| l.body.as_ref()).flat_map(within).map(|(name, _)| name).collect();
         // To build one takes up to a second, and it rarely changes.
-        let kept = bodies.map_or_else(Kept::nowhere, |b| Kept::new(&b.project, "triangles"));
+        let kept = bodies.map_or_else(Kept::nowhere, |b| Kept::made_by(b.project.build_dir(), "triangles", RANGES));
         let made: BTreeMap<&str, Mesh> = std::thread::scope(|s| {
             let specs = bodies.iter().flat_map(|b| &b.solids).filter(|s| wanted.contains(&s.name));
             let kept = &kept;
