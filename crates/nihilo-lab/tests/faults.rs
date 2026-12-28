@@ -79,6 +79,26 @@ fn a_shaft_is_no_wire() {
     }
 }
 
+/// A value that a stimulus moves belongs to the stimulus, so what breaks there is a wire.
+#[test]
+fn what_a_stimulus_moves_is_cut() {
+    let p = Project::load(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/blind/turtle-car/car")).unwrap();
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let all = list::faults(&d);
+    let ml = d.part_by_path("ml").unwrap();
+    let open = all.iter().find(|f| f.name == "ml open").unwrap();
+    assert!(matches!(open.ways[0][..], [list::Effect::Cut(r)] if r.part == ml && d.def(ml).pins[r.pin].name == "P"), "{open:?}");
+    let refused = |e: &list::Effect| match e {
+        list::Effect::Param { part, element, param, .. } => {
+            d.parts[*part].elements.iter().any(|x| x.name == *element && x.bind.contains_key(*param))
+        }
+        _ => false,
+    };
+    let names: Vec<&str> = all.iter().filter(|f| f.ways.iter().flatten().any(refused)).map(|f| f.name.as_str()).collect();
+    assert_eq!(names, [""; 0]);
+}
+
 /// A bridge of four diodes with one of them open: every second half wave is missing, and half of the mean is there.
 #[test]
 fn half_of_a_mean_is_left() {

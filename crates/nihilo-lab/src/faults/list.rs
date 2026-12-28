@@ -190,7 +190,7 @@ impl Maker<'_> {
             Node::Internal(_) => None,
         };
         let inside = |ends: [usize; 2]| ends.iter().any(|n| matches!(e.nodes.get(*n), Some(Node::Internal(_))));
-        match (mode, e.kind) {
+        let effects = match (mode, e.kind) {
             // No switch leads to a point inside of a part, but the element itself can conduct like one.
             (FailureMode::Short, Resistor) if inside([0, 1]) => Some(vec![set("ohms", TOUCH_OHMS)]),
             (FailureMode::Short, Inductor) if inside([0, 1]) => Some(vec![set("henries", 1e-12), set("dcr", TOUCH_OHMS)]),
@@ -201,7 +201,6 @@ impl Maker<'_> {
                 set("limit", 1e6),
                 set("short", 0.0),
             ]),
-            (FailureMode::Open, Resistor) if e.bind.contains_key("ohms") => first(),
             (FailureMode::Open, Resistor) => Some(vec![set("ohms", (e.params["ohms"] * TORN).max(TORN_OHMS))]),
             (FailureMode::Open, Capacitor) => Some(vec![set("farads", 1e-15)]),
             (FailureMode::Open, Inductor) => Some(vec![set("dcr", TORN_OHMS)]),
@@ -223,7 +222,10 @@ impl Maker<'_> {
             (FailureMode::StaysOpen, _) => Some(vec![set("ron", e.params["roff"])]),
             (FailureMode::StaysClosed, _) => Some(vec![set("roff", e.params["ron"].max(1e-6))]),
             _ => None,
-        }
+        };
+        // A value that a stimulus moves is not to be had: there a wire breaks instead.
+        let moved = |x: &Effect| matches!(x, Effect::Param { param, .. } if e.bind.contains_key(*param));
+        if mode == FailureMode::Open && effects.iter().flatten().any(moved) { first() } else { effects }
     }
 
     fn stuck(&mut self, part: PartId) {
