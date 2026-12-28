@@ -66,8 +66,8 @@ test jig wants needles 2.4 mm apart and cannot write the program here.
 - **DRV8323H**: drives the gates, looks at each transistor, amplifies the three shunts and needs four resistors less than its relatives
   that are set by resistors, for its inputs are tied to ground or left open. Its gate current of 0.12 A costs a quarter of a watt more than the
   next step would, which needs one resistor more (75 kohm from IDRIVE to DVDD).
-- **AT32M412**: a Cortex-M4 with a unit for numbers with a point, two converters that look at two currents at once. The control takes it a
-  quarter of the time, a third at the most.
+- **AT32M412**: a Cortex-M4 with a unit for numbers with a point, two converters that look at two currents at once. `nihilo sim falls-silent` counts
+  it busy for 40.5 % of the time.
 - **No electrolytic capacitor**: six of 22 uF beside the transistors do without one. There is no room for it in the hub, and the scenarios show how
   far the supply rings with 150 mm of wire.
 - **No crystal**: the oscillator inside is good to 2 % and the speeds need no more.
