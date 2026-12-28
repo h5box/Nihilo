@@ -363,6 +363,11 @@ impl Design {
         behind.chain([net]).flat_map(|n| self.pins_on(n)).filter_map(|(r, _)| self.supply_net(r)).collect()
     }
 
+    /// Whether nothing stands on the board where this part is. Holes for wires keep room for the solder in their package, and are holes.
+    pub fn is_flat(&self, part: PartId) -> bool {
+        self.body(part).size_mm.2 <= 0.0 || self.is_bare(part) && self.def(part).takes_wires()
+    }
+
     /// Whether a part is nothing but copper of the board: a place for a needle that nobody has to buy. One with a number or
     /// a price is bought like all others.
     pub fn is_bare(&self, part: PartId) -> bool {

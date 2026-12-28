@@ -391,6 +391,22 @@ pub fn judged(r: &SimReport, more: &Moved, more_lines: &str) -> String {
     out
 }
 
+/// What is known of a run of a machine as soon as it is over. Temperatures and what is seen of a movement are judged once all are.
+fn told_at_once(m: &Machine, moving: &Moving, p: &nihilo_native::Played) -> String {
+    let mut why = nihilo_lab::missed(&p.report);
+    let checks = p.checks.iter().flatten().filter(|c| !c.passed).map(|c| format!("`{}`, seen: {}", c.text, c.measured));
+    why.extend(checks);
+    let held = p.cut.iter().filter(|x| !x.check.passed);
+    why.extend(held.map(|x| format!("{} does not cut {}, seen: {}", m.stops[x.stop].name, m.net_name(x.unit, x.net), x.check.measured)));
+    why.extend(nihilo_lab::overdriven(m, moving, &p.motion).into_iter().filter(Diag::is_error).map(|d| d.message));
+    let word = match p.report.passed && why.is_empty() {
+        false => "failed",
+        true if p.checks.iter().any(Option::is_none) => "broke nothing so far, and the rest is judged when all are over,",
+        true => "passed",
+    };
+    nihilo_lab::word(word, p.report.host_seconds, &why)
+}
+
 /// What a run of a machine has besides the report of its devices.
 #[derive(Default)]
 pub struct Moved {
@@ -817,11 +833,7 @@ pub fn together(
         Seen::Told => crate::view::recorded(&d, &scenarios.iter().filter_map(|sc| stand.whole.scenario(sc).ok()).collect::<Vec<_>>()),
     };
     let long: Vec<_> = scenarios.iter().map(|sc| (sc.name.as_str(), sc.duration)).collect();
-    let verdict = |p: &nihilo_native::Played| match p.report.passed {
-        false => "failed",
-        true if p.checks.iter().any(Option::is_none) => "not judged",
-        true => "passed",
-    };
+    let verdict = |p: &nihilo_native::Played| told_at_once(m, &stand.moving, p);
     let fidelity = fidelity.unwrap_or_else(|| nihilo_native::final_word(&d));
     let run = |i: usize, at: At| stand.play_while(&mut stand.start(fidelity)?, scenarios[i], &options, at);
     let all = side_by_side(&long, run, verdict, &mut ctx.watch())?;

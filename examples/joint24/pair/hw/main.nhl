@@ -1,0 +1,45 @@
+use joint24
+use hub
+
+machine Pair {
+    brief "Two joints on a bus each: with their motors, circuits and programs they obey one beat"
+    link stand { box 600mm x 80mm x 60mm; mass 6kg }
+    link west { cylinder 400mm x 10mm; mass 2.5kg }
+    link east { cylinder 400mm x 10mm; mass 2.5kg }
+    joint left from stand to west {
+        hinge z; at -250mm 0mm 60mm; endless
+        drive a/m.SHAFT ratio -15 efficiency 78%
+        safe damp; speed 3.4rad/s; torque 10Nm
+    }
+    joint right from stand to east {
+        hinge z; at 250mm 0mm 60mm; endless
+        drive b/m.SHAFT ratio -15 efficiency 78%
+        safe damp; speed 3.4rad/s; torque 10Nm
+    }
+    hub: Hub { on stand at 0mm 0mm 5mm; mass 30g; with source logic pc; set source.volts 24V; set logic.volts 3.3V }
+    a: Joint24(NUMBER: 1, REVERSED: 1, SPEED_MAX: 3.4) {
+        on stand at -250mm 0mm 20mm; mass 40g; without source plug minus chain button brake bare welded hub; set end.number 15
+    }
+    b: Joint24(NUMBER: 1, REVERSED: 1, SPEED_MAX: 3.4) {
+        on stand at 250mm 0mm 20mm; mass 40g; without source plug minus chain button brake bare welded hub; set end.number 15
+    }
+
+    cable pa from hub/left.power to a/power { length 300mm; gauge 14; wire PLUS to PLUS; wire MINUS to MINUS }
+    cable pb from hub/right.power to b/power { length 330mm; gauge 14; wire PLUS to PLUS; wire MINUS to MINUS }
+    cable ca from hub/left.plug to a/in { length 400mm; gauge 26; wire P1 to P1; wire P2 to P2; wire P3 to P3; wire P4 to P4 }
+    cable cb from hub/right.plug to b/in { length 400mm; gauge 26; wire P1 to P1; wire P2 to P2; wire P3 to P3; wire P4 to P4 }
+}
+
+// They set out with one beat and arrive together. crates/nihilo/tests/joint.rs asks how far they are apart on the way.
+scenario together for 850ms {
+    set hub/source.volts 24V
+    at 90ms send hub/pc "here\n"
+    at 180ms send hub/pc "start\n"
+    at 220ms send hub/pc "go 23\n"
+    expect hub/pc "started both" by 185ms
+    expect hub/pc "go both" by 225ms
+    expect hub/pc "arrived" from 550ms to 830ms
+    expect hub/pc never "stopped"
+    expect angle left 22deg..24deg from 830ms
+    expect angle right 22deg..24deg from 830ms
+}

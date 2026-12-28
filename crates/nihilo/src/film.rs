@@ -33,9 +33,10 @@ pub(crate) fn page(m: &Machine, film: &Film, played: &Played, found: &Diags) -> 
     });
     let bad = found.0.iter().filter(|d| d.severity > Severity::Note).map(|d: &Diag| json!(d));
     let data = json!({
+        "arranged": null,
         "about": { "kind": "machine", "name": m.name, "brief": m.brief },
         "words": { "lang": "en", "table": {} },
-        "scene": { "links": links.collect::<Vec<_>>(), "around": film.around, "shapes": film.shapes, "models": [], "boards": [] },
+        "scene": { "links": links.collect::<Vec<_>>(), "whole": film.whole, "around": film.around, "shapes": film.shapes, "models": [], "boards": [] },
         "what": { "things": things, "scenarios": [], "tree": film.links.iter().enumerate().map(tree).collect::<Vec<_>>() },
         "own": null,
         "found": bad.collect::<Vec<Value>>(),
@@ -43,5 +44,5 @@ pub(crate) fn page(m: &Machine, film: &Film, played: &Played, found: &Diags) -> 
         "report": null,
     });
     let still = format!("<h1>{}</h1><p>{NO_SCRIPTS}</p>", escaped(&m.name));
-    page::document(&Page { name: m.name.clone(), data, worker: "", wasm: Vec::new(), still }, "'none'")
+    page::document(&Page { name: m.name.clone(), data, worker: "", wasm: Vec::new(), still, wrong: Diags::default() }, "'none'")
 }

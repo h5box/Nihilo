@@ -36,13 +36,13 @@ const Bill = ({ lines }) => h("ul", { class: "lines" }, lines.map((l) => h("li",
 panels.add({
   id: "board", order: 50, title: T("board"), when: () => scene().boards.length > 0,
   view() {
-    const side = (tilt) => () => stage()?.look({ turn: 0, tilt });
+    const side = (of) => () => stage()?.face(view.board(), of);
     return [
       h(Which), () => {
         const m = model(), cost = about()?.cost;
         if (!m) return h(Note, {}, told("unrouted"));
         return [
-          h(Actions, {}, h(Button, { on: side(1.35) }, T("top_side")), h(Button, { on: side(-1.35) }, T("bottom_side"))),
+          h(Actions, {}, h(Button, { on: side(1) }, T("top_side")), h(Button, { on: side(-1) }, T("bottom_side"))),
           !m.routed && h(Note, {}, told("unrouted")),
           h(Facts, { of: [[T("size"), `${mm(m.board.width)} × ${mm(m.board.height)} × ${mm(m.board.thickness)}\u00a0mm`], [T("layers"), plain(m.board.layers)], [T("components"), plain(m.items.filter((i) => i.part !== undefined && i.part !== null).length)], cost && [T("unit_cost", { n: plain(cost.quantity) }), usd(cost.each_usd)]].filter(Boolean) }),
           m.routed && h(Section, { title: T("net") },

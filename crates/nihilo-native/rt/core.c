@@ -1042,7 +1042,9 @@ void nh_core_more(nh_part *p, uint64_t quiet, bool looks) {
         stop = aside.waits ? stop : meanwhile(d, sooner(reach, last), core);
         places[core] = HERE;
     }
-    if (!aside.waits && d->now > nh_time_at(c, cycle + (int64_t)quiet)) {
+    /* A core that let the others go on for a while and is stopped for a trouble asks once more, from where it was and
+     * for no time at all. */
+    if (!aside.waits && !*trouble && d->now > nh_time_at(c, cycle + (int64_t)quiet)) {
         nh_die("the runtime went past the moment at which `%s` goes on", nh_parts[nh_chips[core]].path);
     }
     d->running = true;
@@ -1373,13 +1375,6 @@ void nh_lean(nh_part *p, int param, double by) {
         nh_talk_param(d, n);
         nh_disturbed(d);
     }
-}
-
-double nh_given(nh_part *p, int param) {
-    nh_device *d = nh_acting(p, "nh_given");
-    const nh_part_info *info = &nh_parts[p->index];
-    int n = numbered(p, "nh_given", param, info->first_param, info->params);
-    return nh_circuit_given(nh_circuit_at(d), nh_time_of(d), n);
 }
 
 bool nh_level(nh_part *p, int pin) {

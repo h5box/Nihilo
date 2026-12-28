@@ -223,12 +223,17 @@ pub fn around(together: &[Assembled], all: &[Made], specs: &[AssemblySpec]) -> V
 /// How each of the solids beside the device goes away from it, in the axes of its board. None if they are not `count`, or have no way.
 fn ways(whole: &Assembled, all: &[Made], specs: &[AssemblySpec], count: usize) -> Option<Vec<Vec<[f64; 3]>>> {
     let device: BTreeSet<&str> = of_device(specs).map(|p| p.what.as_str()).collect();
-    let ends = |name: &str| match device.contains(name) {
+    // Finer than anybody sees when it is apart.
+    const ERROR_MM: f64 = 0.2;
+    let shape = |name: &str| match device.contains(name) {
         // As far as it has solid walls, the case is around the board.
-        true => whole.device_bounds(),
-        false => all.iter().find(|m| m.spec.name == name)?.solid.bounds().ok(),
+        true => whole.device_bounds().map(crate::apart::box_of),
+        false => {
+            let mesh = all.iter().find(|m| m.spec.name == name)?.solid.mesh(ERROR_MM).ok()?;
+            Some(mesh.triangles.iter().map(|t| t.map(|i| mesh.corners[i as usize])).collect::<Vec<_>>().into())
+        }
     };
-    let found = crate::apart::ways_from(&|n| device.contains(n), &whole.name, specs, &ends).filter(|w| w.len() == count)?;
+    let found = crate::apart::ways_from(&|n| device.contains(n), &whole.name, specs, &shape).filter(|w| w.len() == count)?;
     Some(found.into_iter().map(|w| w.into_iter().filter_map(|v| whole.way_of_device(v)).collect()).collect())
 }
 

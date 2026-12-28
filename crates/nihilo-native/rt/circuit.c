@@ -8107,10 +8107,6 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
     tell_others(c, t, element);
 }
 
-double nh_circuit_given(const nh_circuit *c, nh_time t, int param) {
-    return ramp_at(&param_of(c)[param].given, t);
-}
-
 void nh_circuit_lean(nh_circuit *c, nh_time t, int param, double by) {
     nh_circuit_changed();
     if (param < 0 || param >= nh_design.params || !is_number(by)) {

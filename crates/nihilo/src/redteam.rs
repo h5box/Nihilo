@@ -69,7 +69,8 @@ impl Redteam {
             waves(&s.design, a, &mut text);
         }
         text += &left_behind(&s.project);
-        let (result, found) = (digest(&s.design, &report), findings(&report));
+        let (result, mut found) = (digest(&s.design, &report), findings(&report));
+        found.extend(not_there(&report, "device"));
         Ok(Outcome { text, result, ..s.outcome(found) })
     }
 
@@ -114,6 +115,7 @@ impl Redteam {
             Ok(report) => {
                 out.text = text(&report, !self.attacks.is_empty());
                 out.result = digest(&stand.whole.design, &report);
+                out.diags.extend(not_there(&report, "machine"));
                 let mut found = findings(&report);
                 for x in &mut found.0 {
                     told_from_here(&c, m, &stand.whole.design, x);
@@ -139,6 +141,21 @@ pub fn stops(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -
     found.0.retain(|x| x.severity > Severity::Note);
     found.0.iter_mut().for_each(|x| told_from_here(c, m, &stand.whole.design, x));
     Ok((told, found))
+}
+
+/// Whoever asks for a kind of attack wants to know what it does here. That there is none of it is no good news.
+fn not_there(r: &RedteamReport, on: &str) -> Diags {
+    let one = |kind: &String| {
+        let what = match kind.as_str() {
+            FIRST => {
+                "it stands for a spark into a contact, a wire that slips to the contact beside and a supply the wrong way round, and a board whose wires are soldered has no contact; "
+            }
+            _ => "",
+        };
+        Diag::error("R030", format!("there is no attack of the kind `{kind}` on this {on}: none was made, and nothing is proved"))
+            .help(format!("{what}`nihilo redteam --list` names those that there are"))
+    };
+    Diags(r.nothing_of.iter().map(one).collect())
 }
 
 /// The names of all attacks under their kinds.
@@ -389,6 +406,9 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
             let _ = writeln!(out, "        and {} more   nihilo redteam {kind}", shown.len() - most);
         }
     }
+    for kind in &r.nothing_of {
+        let _ = writeln!(out, "none  {kind}: there is no such attack here, so nothing is proved");
+    }
     let attacks = if r.attacks.len() == 1 { "attack" } else { "attacks" };
     let _ = writeln!(out, "{} {attacks}, {:.0} s simulated in {:.0} s", r.attacks.len(), r.seconds, r.host_seconds);
     out
@@ -473,6 +493,7 @@ mod tests {
             judged_seconds: 2.5,
             passed_over: Vec::new(),
             at_work: Vec::new(),
+            nothing_of: Vec::new(),
         }
     }
 

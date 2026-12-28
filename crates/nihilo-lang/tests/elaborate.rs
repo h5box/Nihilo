@@ -1277,6 +1277,35 @@ fn a_usb_source_offers_what_the_standard_knows() {
     assert!(wrong.help.as_ref().is_some_and(|h| h.contains("1.5A") && h.contains("3A")), "{wrong:?}");
 }
 
+/// Two cables for one socket: the one that the source names first is in, whatever it is called, and one that has a socket of its own is in too.
+#[test]
+fn a_socket_takes_one_cable() {
+    let source = "use connector/usb-c, world/usb-host
+device D {
+    net G ground
+    j: UsbC
+    k: UsbC
+    harness {
+        host: UsbHost
+        host.cable.vbus -- j.VBUS
+        host.cable.gnd -- G
+        fair: UsbHost
+        fair.cable.vbus -- j.VBUS
+        fair.cable.gnd -- G
+        other: UsbHost
+        other.cable.vbus -- k.VBUS
+        other.cable.gnd -- G
+    }
+}
+";
+    let mut p = Project::detached();
+    p.overlay.insert("hw/main.nhl".into(), source.into());
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    let is_in = |part: &str| d.def(d.part_by_path(part).unwrap()).stimuli.iter().find(|s| s.name == "connected").unwrap().default.value;
+    assert_eq!(["host", "fair", "other"].map(is_in), [1.0, 0.0, 1.0]);
+}
+
 /// Start-up code is written before anybody has named the chip.
 #[test]
 fn a_chip_finds_its_own_parameters() {
