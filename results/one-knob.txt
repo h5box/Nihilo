@@ -1,0 +1,93 @@
+judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blocks/knob fab
+passed, code 0, 8099 s
+
+warning[P002]: knob.chip.VDD5V may get 2.999V of knob.own and needs 3V: its source may make only 3V, copper loses 4.403uV on the way there and 840uV in ground
+warning[P013]: PLUG is made for 1.8A, and 249mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: V24 is made for 3A, and 244mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: V5 is made for 4A, and 1.07A is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: input.fused is made for 1.8A, and 249mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: input.damp is made for 300mA, and 130uA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: input.damp_2 is made for 300mA, and 130uA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: input.damp_3 is made for 300mA, and 130uA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: input.quiet is made for 3A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: five.b.sw is made for 4A, and 1.07A is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: rail.damp is made for 300mA, and 384uA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P002]: knob.chip.VDD5V may get 2.999V of knob.own and needs 3V: its source may make only 3V, copper loses 4.403uV on the way there and 840uV in ground
+warning[P013]: PLUG is made for 1.8A, and 249mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: V24 is made for 3A, and 244mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: V5 is made for 4A, and 1.07A is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: input.fused is made for 1.8A, and 249mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: input.damp is made for 300mA, and 130uA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: input.damp_2 is made for 300mA, and 130uA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: input.damp_3 is made for 300mA, and 130uA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: input.quiet is made for 3A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: five.b.sw is made for 4A, and 1.07A is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: rail.damp is made for 300mA, and 384uA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+note[Q003]: no scenario says what the firmware sends to a terminal: the test sees of the firmware only what a person sees
+  help: connect a `Terminal` in `harness` and `expect` a line of text from it
+note[R020]: esd +4kV on heat.P1 at rest: warmth.r_guard has 3.58kV across it while a spark strikes, and is made for 75V: whether it survives that nobody has told; the same goes for `warmth.r_pull` (also `esd +4kV on heat.P1 while the bus is busy`, `esd -4kV on heat.P1 at rest` and 5 more)
+  --> block/thermistor/package.nhl:17:14
+    |
+ 17 |     probe -- r_guard: Res(10k) -- guarded
+    |              ^^^^^^^
+  help: a clamp right at the contact takes the spark before it, or several resistors in series, or a part that its maker has tested for sparks
+note[R009]: contacts that were not struck: heat.P2, out.P2, plug.P2 (on ground)
+  help: a spark into ground lifts the whole device, which only a measurement on the finished one can judge
+note[R010]: bus BUS_SCL low for 20ns at start of 0x36 read: knob.chip: register 0x0b cannot be written
+  --> block/shaft-encoder/package.nhl:20:5
+    |
+ 20 |     chip: As5600
+    |     ^^^^
+  help: the part is used in a way its datasheet does not cover, so nobody can promise what the real one does
+note[R022]: turned from end to end, and no promise of any scenario that was tried finds anything else: knob.chip.offset, knob.chip.linearity, knob.chip.noise; not every one was tried with `hot` (1.35s), which would take long
+  help: that the device stood it says nothing about it: if it is there to notice this, write a scenario that promises what it does then; if not, all is well
+note[R023]: no scenario goes there, so nobody looked at what the device measures and tells: hot_spot.temperature below 20C, knob.chip.angle below -90deg and above 90deg, knob.chip.speed below 0Hz and above 0Hz, knob.chip.field below 60 and above 60
+  help: the attacks went to the ends and judged only that nothing breaks and that all is well afterwards; for a value that it will meet, write a scenario that promises what it says and does there. If it is no event but how one piece differs from the next, say `differs` at the stimulus: then every promise has to hold at both ends
+warning[R025]: nobody has said what this device must never do, so firmware gone mad was not tried: `knob.chip` can move or get warm
+  help: write it into the device with your own number, such as `safety { current knob.chip ..2A }`, and a scenario in which it works
+note[Q011]: the test follows scenario `works` no further than 0s: nobody at the jig can do `set knob.chip.angle 90deg`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `turned` no further than 0s: nobody at the jig can do `set knob.chip.angle -90deg`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `hot` no further than 0s: nobody at the jig can do `set knob.chip.angle 90deg`
+  help: put the commands and touches that come after it into a scenario of its own, without this
+note[Q006]: no time for `five.b.chip.BOOT to GND`, which would find 1 more
+note[Q006]: no time for `BEAT to GND`, which would find 1 more
+note[Q006]: no time for `capacitance of SEEN`, which would find 1 more
+note[Q006]: no time for `capacitance of BEAT`, which would find 1 more
+note[Q006]: no time for `diodes at five.b.chip.BOOT`, which would find 1 more
+note[Q006]: no time for `diodes at mcu.PD7`, which would find 1 more
+note[Q006]: no time for `diodes at WARMTH`, which would find 1 more
+note[Q006]: no time for `diodes at BEAT`, which would find 1 more
+note[Q006]: no time for `diodes at dog.c_pump.B`, which would find 1 more
+note[Q006]: no time for `diodes at dog.fuse.ILM`, which would find 1 more
+note[Q006]: no time for `V3V3 to knob.own`, which would find 1 more
+note[Q006]: no time for `input.fused to input.damp_2`, which would find 1 more
+note[Q006]: no time for `five.b.feedback to five.b.r_high.B`, which would find 1 more
+note[Q006]: no time for `BUS_SDA to knob.chip.SDA`, which would find 1 more
+note[Q006]: no time for `J3 P2 to GND`, which would find 1 more
+note[Q006]: no time for `five.b.chip.VCC, chip still empty`, which would find 1 more
+note[Q006]: no time for `rail.good, chip still empty`, which would find 1 more
+note[Q014]: no contact gets to dog.fuse.DVDT, where a meter would find 7 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+knob 0.1.0: 3 scenarios passed, 10 promises kept
+attacks   217 survived, 8 not judged
+          judged by scenario `works`, 0.4 s long, unless a finding names another
+            but by `turned`, which looks at what they do: `stimulus knob.chip.speed at -500Hz` and 2 more
+            and `tolerance device 2` and 3 more from the first moment of `turned`, `hot` as well
+heat      five.b.chip at 62 C inside, with 40 C around the device
+test      finds 72 % of 448 assembly mistakes in 151 s, with 24 contacts and 3 plugs
+          92 % of the 348 that an instrument can show; only looking finds 84
+          a board passes even without input.tvs_1, input.tvs_2, knob.clamp
+size      100.0 x 70.0 x 14.1 mm
+          without what is plugged into out, plug: a plug in its socket makes it larger
+weight    20 to 53 g
+cost      26.06 USD per device at 5 pieces, shipping and taxes not included
+          parts 11.78, bare boards 0.66, set-up and stencil 1.94, feeders 10.44, surface joints 0.33, joints by hand 0.81, placement check 0.09
+no room for the names of C5, U1, C8, C10, C15, R12, R17, R18, C25, R27, R28
+build/fab: 42 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+/opt/nihilo-worker/cache-5e32f9fb8226 holds 183 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
