@@ -462,3 +462,31 @@ reference/LM4040,limits,what=amps,high=25mA->15mA,5,once
 reference/LTC6655,limits,what=amps,high=5mA,5,once
 reference/LTC6655,limits,what=junction,high=150C,2,once
 reference/LTC6655,values,item=output_capacitor,typical=-,13,once
+relay/G5Q,values,item=case_x,typical=3.81mm,4,once
+relay/G5Q,values,item=case_y,typical=-8.82mm,4,once
+relay/G5LE,values,item=case_x,typical=8.70mm,2,once
+relay/G5LE,case,item=height,typical=-,2,once
+tvs/SM8S,case,item=below_along,least=9.5mm most=10.5mm,5,once
+tvs/SM8S,case,item=tab_width,least=- most=-,5,once
+tvs/SM8S,case,item=tab_length,least=- most=-,5,once
+crystal/ABM8,case,item=span,least=3.00mm typical=3.20mm most=3.40mm,2,once
+crystal/ABM8,case,item=body_across,least=3.00mm typical=3.20mm most=3.40mm,2,once
+crystal/ABM8,case,item=body_along,least=2.30mm typical=2.50mm most=2.70mm,2,once
+crystal/ABM8,case,item=lead_length,least=0.80mm typical=0.90mm most=1.00mm,2,once
+crystal/ABM8,case,item=lead_width,least=0.70mm typical=0.80mm most=0.90mm,2,once
+crystal/ABM8,case,item=land_inner,typical=1.0mm,2,once
+crystal/ABM8,case,item=land_length,typical=1.3mm,2,once
+crystal/ABM8,case,item=land_width,typical=1.05mm,2,once
+crystal/ABM8,lands,+ part=all pad=1,x=-1.15 y=-0.875 width=1.3 height=1.05,2,once
+crystal/ABM8,lands,+ part=all pad=2,x=1.15 y=-0.875 width=1.3 height=1.05,2,once
+crystal/ABM8,lands,+ part=all pad=3,x=1.15 y=0.875 width=1.3 height=1.05,2,once
+crystal/ABM8,lands,+ part=all pad=4,x=-1.15 y=0.875 width=1.3 height=1.05,2,once
+gate-driver/UCC27201A,case,item=land_centres part=UCC27201ADDAR,typical=5.75mm,36,once
+gate-driver/UCC27201A,case,item=land_length part=UCC27201ADDAR,typical=2.2mm,36,once
+gate-driver/UCC27201A,case,item=land_width part=UCC27201ADDAR,typical=0.5mm,36,once
+gate-driver/UCC27201A,case,item=land_below_across part=UCC27201ADDAR,typical=2.94mm,36,once
+gate-driver/UCC27201A,case,item=land_below_along part=UCC27201ADDAR,typical=4.89mm,36,once
+crystal/X3225-YXC,lands,+ part=all pad=1,x=-1.1 y=-0.85 width=1.4 height=1.2,1,once
+crystal/X3225-YXC,lands,+ part=all pad=2,x=1.1 y=-0.85 width=1.4 height=1.2,1,once
+crystal/X3225-YXC,lands,+ part=all pad=3,x=1.1 y=0.85 width=1.4 height=1.2,1,once
+crystal/X3225-YXC,lands,+ part=all pad=4,x=-1.1 y=0.85 width=1.4 height=1.2,1,once

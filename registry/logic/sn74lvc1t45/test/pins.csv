@@ -1,7 +1,0 @@
-part,pad,name,kind
-Sn74lvc1t45,1,VCCA,power-in
-Sn74lvc1t45,2,GND,ground
-Sn74lvc1t45,3,A,bidir
-Sn74lvc1t45,4,B,bidir
-Sn74lvc1t45,5,DIR,input
-Sn74lvc1t45,6,VCCB,power-in
