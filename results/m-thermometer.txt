@@ -1,0 +1,84 @@
+judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/blind/busbar-thermometer fab --effort 4
+passed, code 0, 1002 s
+
+warning[S006]: line.DE left the guaranteed level 1 times in `crash` without switching
+warning[P001]: fuse comes close to its limit: 83 C of 85 C in a room of 70 C
+warning[P007]: bar gets 10.9 K warmer than the room while the device works hardest, and reads as much too high
+warning[P004]: the high level of BUS_SDA is 3.33V, only 130.5mV above the 3.2V that bar.SDA asks for at least
+warning[P004]: the high level of BUS_SCL is 3.287V, only 86.65mV above the 3.2V that bar.SCL asks for at least
+warning[S006]: line.DE left the guaranteed level 1 times in `crash` without switching
+warning[P001]: fuse comes close to its limit: 83 C of 85 C in a room of 70 C
+warning[P007]: bar gets 10.9 K warmer than the room while the device works hardest, and reads as much too high
+warning[P004]: the high level of BUS_SDA is 3.33V, only 130.5mV above the 3.2V that bar.SDA asks for at least
+warning[P004]: the high level of BUS_SCL is 3.287V, only 86.65mV above the 3.2V that bar.SCL asks for at least
+warning[R010]: miswire j.A to GND for 1s: line: edges come here that somebody makes one by one; this part passes on whole characters (also `miswire j.A to GND for good`)
+note[R027]: a device that is at work already does not do as it is written in `all-at-once`, `crash`, `dead`, `no-address`, `reversed`, so nobody looked there at what the world does
+  help: an attack finds the device at work, and nobody switches it off or pulls its supply meanwhile: write a scenario that begins like that and promises the same. If it is no event but how one piece differs from the next, say `differs` at the stimulus: then every scenario is played as it is written
+note[R023]: no scenario goes there, so nobody looked at what the device measures and tells: bar.temperature below 25C and above 75C, bar.around above 0, rest.terminated below 1
+  help: the attacks went to the ends and judged only that nothing breaks and that all is well afterwards; for a value that it will meet, write a scenario that promises what it says and does there. If it is no event but how one piece differs from the next, say `differs` at the stimulus: then every promise has to hold at both ends
+note[Q011]: the test follows scenario `crash` no further than 0s: nobody at the jig can do `set dog.timeout 1.6s`
+  help: put the commands and touches that come after it into a scenario of its own, without this
+note[Q011]: the test follows scenario `lost-eye` no further than 1s: nobody at the jig can do `set bar.hung 1`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `hot` no further than 1s: nobody at the jig can do `set bar.distance 22.5`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `all-at-once` no further than 0s: nobody at the jig can do `set bar.distance 32.5`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `dead` no further than 1s: nobody at the jig can do `set psu.plugged 0`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `reversed` no further than 1s: nobody at the jig can do `set psu.volts 28V`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `contactor` no further than 1.05s: nobody at the jig can do `set psu.volts 10V for 5ms`
+  help: put the commands and touches that come after it into a scenario of its own, without this
+note[Q011]: the test follows scenario `glowing` no further than 1.2s: nobody at the jig can do `set bar.surface -40C`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q010]: the limits of the test hold only where `dog.delay` is 200ms and `dog.timeout` is 1.6s
+  help: good boards fail where it is not; `bench MIN..MAX` in the package says what there is on a test bench
+note[Q005]: good boards differ too much for `answers `01 03 04 03 5``: those that go from step to step without a pause read only `01 03 04 04 A0 00 00 FB 21` in 500ms
+  help: let the device answer only once it has settled, or `expect` something after the step before, so that the jig waits for its answer
+note[Q005]: good boards differ too much for `answers `01 04 02 03 5``: 14 of 18 that go from step to step without a pause read only `01 04 02 03 44 B9 F3` in 500ms
+  help: let the device answer only once it has settled, or `expect` something after the step before, so that the jig waits for its answer
+note[Q005]: good boards differ too much for `answers `01 03 0C 03 5``: 14 of 18 that go from step to step without a pause read only `01 03 0C 03 44 00 00 02 ED 00 05 00 01 00 01 37 52` in 500ms
+  help: let the device answer only once it has settled, or `expect` something after the step before, so that the jig waits for its answer
+note[Q005]: good boards differ too much for `answers `25 03 02 03 5``: those that go from step to step without a pause read only `01 03 02 03 44 B8 87` in 500ms
+  help: let the device answer only once it has settled, or `expect` something after the step before, so that the jig waits for its answer
+note[Q005]: good boards differ too much for `answers `15 03 02 00 00 88 47``: those that go from step to step without a pause read nothing in 500ms
+  help: let the device answer only once it has settled, or `expect` something after the step before, so that the jig waits for its answer
+note[Q005]: good boards differ too much for `answers `2A 03 02 00 00 9C 42``: those that go from step to step without a pause read nothing in 500ms
+  help: let the device answer only once it has settled, or `expect` something after the step before, so that the jig waits for its answer
+note[Q006]: no time for `MODBUS_TX to GND`, which would find 1 more
+note[Q006]: no time for `mcu.PD7 to GND`, which would find 1 more
+note[Q006]: no time for `A4 to GND`, which would find 1 more
+note[Q006]: no time for `capacitance of P24`, which would find 1 more
+note[Q006]: no time for `capacitance of A1`, which would find 1 more
+note[Q006]: no time for `capacitance of TALK`, which would find 1 more
+note[Q006]: no time for `diodes at dog.WDI`, which would find 1 more
+note[Q006]: no time for `diodes at KICK`, which would find 1 more
+note[Q006]: no time for `diodes at mcu.PD7`, which would find 1 more
+note[Q006]: no time for `diodes at A2`, which would find 1 more
+note[Q006]: no time for `diodes at A3`, which would find 1 more
+note[Q006]: no time for `diodes at A6`, which would find 1 more
+note[Q006]: no time for `diodes at A5`, which would find 1 more
+note[Q006]: no time for `diodes at A4`, which would find 1 more
+note[Q006]: no time for `J1 GND to GND`, which would find 1 more
+busbar-temp 0.1.0: 15 scenarios passed, 72 promises kept
+attacks   232 survived, 2 not judged
+          judged by scenario `address`, 1.5 s long, unless a finding names another
+            but by `all-at-once`, which looks at what they do: `stimulus bar.temperature at -40C` and 2 more
+            but by `neighbour-leg`, which looks at what they do: `stimulus rest.terminated at 0`
+            and `tolerance device 2` and 3 more from the first moment of `no-address`, `neighbour-shorted`, `neighbour-leg`, `reads` and 10 more as well
+            not by `hot`, which promises more: a dead device keeps `expect volts bad ..400mV from 950ms` as well
+heat      ldo at 111 C inside, with 70 C around the device
+          busiest second lasting: ldo at 114 C after ten minutes, 115 C for good
+test      finds 84 % of 312 assembly mistakes in 99 s, with 15 contacts and 1 plug
+          93 % of the 280 that an instrument can show; only looking finds 29
+          a board passes even without dclamp
+outside   42.8 x 38.8 x 22.3 mm, no lower because of j; addr lies 7.8 mm deep in its window; dbad and 1 more lie 9.5 mm deep in a hole of 2 mm: out of sight from 6 degrees aside
+          without what is plugged into j: a plug in its socket makes it larger
+weight    17 to 34 g
+cost      11.59 USD per device at 60 pieces, the work of printing, shipping and taxes not included
+          parts 9.13, bare boards 0.30, set-up and stencil 0.56, feeders 0.69, surface joints 0.48, printed plastic 0.40, screws 0.01
+no room for the names of R1, C6, D2, D4, C8, U4, C10, C11, R6, R8, R17
+build/fab: 46 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+/opt/nihilo-worker/cache-ecbc2d330293 holds 918 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
