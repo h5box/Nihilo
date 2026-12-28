@@ -1567,6 +1567,33 @@ static void copy_solution(nh_circuit *c, int k, int entry, bool back) {
         memcpy(back ? what[i].now : what[i].kept, back ? what[i].kept : what[i].now, what[i].size);
 }
 
+/* So many steps at most lead to where a quick cluster rests. */
+#define CREEPS 200
+
+/* Where a quick cluster comes to rest, found by the way there: its capacitors hold it back in each step, less and less.
+ * Newton's rounds alone go to and fro between two voltages for ever where a transistor that was off is told to carry
+ * all that its load gives. */
+static bool creep_to_rest(nh_circuit *c, int k, nh_time t) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    cluster_state *s = &cluster_of(c)[k];
+    double *x = x_of(c) + d->at, *y = y_of(c) + d->at, was[d->nodes + 1];
+    nh_time at = s->at;
+    memcpy(was, x, sizeof(double) * (size_t)d->nodes);
+    s->at = t;
+    nh_time h = NH_NS;
+    for (int i = 0; i < CREEPS && h > 0 && h <= NH_S; i++) {
+        memcpy(y, x, sizeof(double) * (size_t)d->nodes);
+        bool solved = solve(c, k, t + h, 1, false);
+        if (solved)
+            memcpy(x, y, sizeof(double) * (size_t)d->nodes);
+        h = solved ? 4 * h : h / 16;
+    }
+    memcpy(y, x, sizeof(double) * (size_t)d->nodes);
+    memcpy(x, was, sizeof(double) * (size_t)d->nodes);
+    s->at = at;
+    return solve(c, k, t, 0, false);
+}
+
 /* The solution of a quick cluster at t goes to `y`. */
 static bool find_rest(nh_circuit *c, int k, nh_time t) {
     const nh_cluster_def *d = &nh_design.cluster[k];
@@ -1593,7 +1620,7 @@ static bool find_rest(nh_circuit *c, int k, nh_time t) {
         /* From nothing the diodes find another way. */
         for (int p = d->at; p < d->at + d->nodes; p++)
             y[p] = 0;
-        if (!solve(c, k, t, 0, false))
+        if (!solve(c, k, t, 0, false) && !creep_to_rest(c, k, t))
             return false;
     }
     for (int p = d->at; p < d->at + d->nodes; p++)

@@ -440,6 +440,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   - `gate-driver/ucc27201a` and `gate-driver/half-bridge` in `delays`: gates that are pulled down at 0.0171 V in place of 0.0176 V on the average.
   - A step-up converter that pulses now and then under a small load: `battery/ip5306` in `counted` and `fed-back`. In the small form it is woken in the middle of a period, where the whole one waits for the
     next, so its bursts hold up to half a period more: the cell gives 72.7 mA in place of 63.3 mA, and the charge that the chip counts is 9 % to 19 % larger. What it feeds is as in full.
+  - What a transistor keeps in its base when it goes off: the couplers `isolator/ltv817s`, `isolator/el817s`, `isolator/el357n` and `model/optocoupler` take some 30 us at 10 kohm, and in the small form
+    what is over within 20 us is over at once.
   - A program that prints the microseconds of its own clock: `firmware/black-box` in `tells-what-was` says 16760 in place of 16759, and a letter that a program sends is not forgiven.
   Of `power/mt3608l` and of the test board of `gate-driver/drv8301`, whose outputs lead to no coil, it makes none (S042).
   Each of seven errors put in on purpose is refused in one scenario at least. A current that is measured 2 % too small changes no reading, because the control makes up for it; it shows in

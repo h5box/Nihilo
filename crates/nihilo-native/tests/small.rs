@@ -1123,6 +1123,52 @@ fn a_supply_that_was_let_go_gives_way() {
     }
 }
 
+const COUPLER: &str = r#"
+use isolator/ltv817s
+use passive
+use world/bench-supply
+device Trial {
+    brief "The light of a coupler comes on, and its transistor has to carry 17 mA"
+    net V5 5V
+    net GND ground
+    net OUT
+    net SLOW
+    fast: Ltv817s
+    V5 -- r1: Res(680) -- fast.A
+    fast.K -- GND
+    V5 -- r2: Res(100) -- OUT
+    fast.C -- OUT
+    fast.E -- GND
+    full: Ltv817s
+    V5 -- r3: Res(680) -- full.A
+    full.K -- GND
+    V5 -- r4: Res(10k) -- SLOW
+    full.C -- SLOW
+    full.E -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+    }
+}
+scenario lights for 3ms {
+    set supply.volts 5V
+    expect volts OUT 3.2V..3.32V from 1ms
+    expect volts SLOW 0.02V..0.2V from 1ms
+}
+"#;
+
+/// Where a transistor that was off is told to carry all that its load gives, Newton's rounds went to and fro between two voltages, from where it was and
+/// from nothing: the small form said S020, and in full nothing is wrong. Both ends lie on the curves of the maker.
+#[test]
+fn a_transistor_that_comes_on_finds_its_rest() {
+    let p = fake::project(COUPLER);
+    let d = fake::compile(&p);
+    let form = small::build(&p, &d, &[]).unwrap();
+    let r = play(&form, &d, fake::scenario(&d, "lights"));
+    assert!(r.passed, "{:?}", r.checks);
+}
+
 /// A pin that hangs on nothing but its clamp: ITERM of a charger that is left open. The current of that small junction jumped by all of its 1e-14 A
 /// at 0 V, and no voltage was found for the pin.
 #[test]
