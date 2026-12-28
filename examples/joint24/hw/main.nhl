@@ -844,6 +844,29 @@ scenario supply-gone-brakes for 420ms {
     expect volts TORQUE -3.4V..-2.8V from 350ms
 }
 
+// The supply sags as slowly as a battery that gives up, 20 V a second. The bridge lets go at some 15.4 V, and the contacts fall back 12 ms later: from
+// 15 V on, at 680 ms, the whole brake is there, and one contact alone would give half of it.
+scenario sagging-supply-brakes for 760ms {
+    set source.volts 24V
+    set plug.closed 1
+    set minus.closed 1
+    set chain.volts 3.3V
+    set end.number 15
+    set brake.drives 1
+    set brake.hertz 5.25
+    at 90ms send hub "201##1020140006f12033e\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 140ms send hub "101##10101000000000000c8002c0100000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 230ms set source.volts 13V over 550ms
+    expect volts TORQUE -3.4V..-2.8V from 680ms
+}
+
 // Let go with 2 Nm on it, the joint turns away at 7.5 rad/s, almost twice as fast as a motor that is shorted through the
 // worst contacts of the sheet: it says that its brake is weak, and does not start again. A little faster, and good contacts
 // would carry more than their 25 A.

@@ -29,6 +29,7 @@ fn drive() -> Watched {
         hot: 120.0,
         fast: 100.0,
         low: 5.0,
+        drops: 0.0,
         patience: 0.1,
         damping: 2.0,
         rest: 1.0,
@@ -252,6 +253,21 @@ fn an_emergency_stop_lets_it_down_slowly() {
     near("falls with", c.speed[240], -KG * G / (4.0 * 4.0), 1e-3);
     assert_eq!(c.amps[240], 0.0);
     assert!((c.angle[400] - c.angle[250]).abs() < 0.03 && c.speed[400].abs() < 1e-4, "{} {}", c.angle[250], c.angle[400]);
+}
+
+/// Until the contacts have fallen back nothing holds it: a weight falls as weights do.
+#[test]
+fn a_brake_that_comes_late_lets_it_fall_so_long() {
+    let mut show = show();
+    show.joints[1].stiffness = Stiffness { kp: 5000.0, kd: 100.0, most: 40.0 };
+    let Sort::Drive(d) = &mut show.joints[1].numbers.sort else { panic!() };
+    d.drops = 0.1;
+    let plan = Plan { seconds: 2.0, stops: vec![(0.5, true)], ..Plan::default() };
+    let c = &watch(&show, &plan, ALL).joints[1];
+    near("falls", c.speed[58] - c.speed[52], -G * 0.06, 0.01);
+    // Then 4 N s/m act on 2 kg: at 1 m/s a fifth of what pulls.
+    let slower = c.speed[68] - c.speed[62];
+    near("held back", slower, -(G + 4.0 / KG * c.speed[65]) * 0.06, 0.01);
 }
 
 /// The row that a page gets, by a program that asks for nothing but memory once; twice the same.

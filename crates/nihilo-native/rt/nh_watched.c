@@ -31,7 +31,8 @@ double nh_watched_step(const nh_watched *j, nh_watched_state *s, const nh_order 
 
     double torque = 0;
     int works = s->awake >= j->wakes && s->lost != 1;
-    if (s->lost == 1 || s->awake < j->parts) {
+    /* Whose brake has not let go yet need not wait for it. */
+    if (s->awake < j->parts || (s->lost == 1 && s->powerless >= j->drops)) {
         torque = -j->shorted * speed;
     } else if (works) {
         if (s->lost == 2) {
@@ -50,6 +51,8 @@ double nh_watched_step(const nh_watched *j, nh_watched_state *s, const nh_order 
     }
     if (s->kept)
         s->awake += seconds;
+    if (s->lost == 1)
+        s->powerless += seconds;
     s->torque = torque;
 
     /* What the brake takes stays in the motor. */

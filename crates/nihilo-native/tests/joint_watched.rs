@@ -182,6 +182,7 @@ fn known() -> Watched {
         hot: 80.0,
         fast: 3.4,
         low: 15.0,
+        drops: 0.01,
         patience: 0.1,
         damping: 2.0,
         rest: 0.4,

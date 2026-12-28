@@ -69,6 +69,11 @@ No factory has made a board from these files. The ten most important things, and
   from the supply, where the supplies come up and at the heaviest load; what only another scenario overloads, such as a diode at a short
   output, it does not find. The heat of a second it takes as the least that it can be, up to a sixth less in a trial with 24 V and 2 A.
   `S026` looks at stretches of 3000 pulses, of a device alone. Of 104 test devices none gets another verdict with `--exact`.
+- **Widths that jump.** The gate drivers DRV8323 and DRV8353 take the mean of a phase while its pulses are alike. When a width jumps, or changes in the middle of a pulse, by more than the
+  rest of the period makes up for, they go back to edges, which make up for it within the next periods. Until then the current is off: on the stand of the driver by 0.5 A at the first
+  reading, by less than 0.1 A from the second on, and nothing can be said of a reading for which the low side is on for 2.5 us alone. With a load that changes its widths all the time (`examples/blower/drive`, at 200 ms) a supply stays within 0.1 V of the run with `--exact`. A peak that such a jump makes may be 5 % off, and where the firmware
+  switches off at a current that lies between, the two runs end differently: of `examples/joint24` with its firmware of 26 December, whose duties came a period late, `--fine` says in `nobody-takes-it-back` that
+  the joint lets go, and `--exact` that it brakes and lifts VBUS to 30 V. For firmware whose duties miss the period that they were meant for, only `--exact` counts.
 - **A step-down converter whose diode is a part of its own** gets hotter than plain `sim` and `fab` say: the mean gives the diode next to no heat, and
   chip and diode together 21 to 47 % less than `--exact` at full load (a TPS54331 0.53 W, not 0.91 W), 37 to 69 % less in a short circuit. Whoever
   wants their heat runs `sim --exact`.
@@ -444,10 +449,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   at the pins of a controller that drive the sounder; what an amplifier with a chip of its own plays is not heard yet. What a package or a design
   says about itself stands on the page in its own words, also where the page speaks Chinese. The pace is that of the machine that shows the page:
   below that of the clock the page says so and names what takes the time.
-- `nh_watched`, a joint for watching, is a motor with its board in 19 numbers and says nothing about whether something holds. For `examples/joint24` they come from four full runs of 1.2 to 1.5 s with a lever of 1 kg.
-  In a run of 1.5 s that they were not made from, at 21 V, with other stiffness and hands that push, the angle was 0.55 degrees off at the worst moment, the torque of the gear 4 % and the current of the supply 9 % (root of the
-  mean square over 10 ms). With a gear of 0.5 degrees of play it was 0.29 degrees, 6 % and 8 %. In air of 72 °C it was 2.3 degrees, 17 % and 34 %: the firmware reads its thermometers through a filter and pushes as if it were cold for some 30 ms,
-  and this joint knows them at once. While the supply falls until the board gives up, and its brake holds the lever, it was 1.4 degrees. Left out are the ripple of the current, the cogging of the motor, the heat of the board, what a
+- `nh_watched`, a joint for watching, is a motor with its board in 20 numbers and says nothing about whether something holds. For `examples/joint24` they come from four full runs of 1.2 to 1.5 s with a lever of 1 kg.
+  In a run of 1.5 s that they were not made from, at 21 V, with other stiffness and hands that push, the angle was 0.27 degrees off at the worst moment, the torque of the gear 3 % and the current of the supply 8 % (root of the
+  mean square over 10 ms). With a gear of 0.5 degrees of play it was 0.45 degrees, 6 % and 7 %. In air of 72 °C it was 2.2 degrees, 16 % and 34 %: the firmware reads its thermometers through a filter and pushes as if it were cold for some 30 ms,
+  and this joint knows them at once. While the supply falls until the board gives up, and its brake holds the lever, it was 0.3 degrees. That brake comes 12 ms after the bridge has let go, out of the runs; the sheet of its relays says 10 ms. Left out are the ripple of the current, the cogging of the motor, the heat of the board, what a
   supply above 27 V does, calibration, limits of the angle, and every fault but silence and too little voltage. Between which volts, speeds, torques and temperatures it was that near stands in `examples/joint24/watched.json`,
   and `believable` says no while it is warm, asleep or without enough supply.
   Such numbers exist for `joint24` alone, and a test makes them, not yet a command.

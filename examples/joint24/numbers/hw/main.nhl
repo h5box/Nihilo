@@ -27,11 +27,11 @@ device Joint24 {
     end.B1 -- end.B2 -- end.B3 -- end.B4 -- rend: Res(120) -- CANL
     harness {
         m: WatchedJoint(
-            ratio: 15.0, inertia: 5.6e-05, delay: 0.00027644499570936027, parts: 0.019081249999999998,
-            wakes: 0.036000000000000004, shorted: 2.0662188177490353, most: 8.0, able: 8.190000000000001, warm: 65.0,
-            hot: 80.0, low: 15.508293457031249, patience: 0.1, damping: 2.0, rest: 1.1706746285227463,
-            idle: 3.0194842490568625, ohms: 0.6383409710094173, housing: 4.55, holds: 164.59, winding: 0.5, follows: 20.0,
-            dry: 0.1858787429659574, viscous: 0.0
+            ratio: 15.0, inertia: 5.6e-05, delay: 0.0002489263050413053, parts: 0.014767812500000001,
+            wakes: 0.036000000000000004, shorted: 1.8392334098815888, most: 8.0, able: 8.190000000000001,
+            warm: 65.0, hot: 80.0, low: 15.404136157306649, drops: 0.01241625, patience: 0.1, damping: 2.0,
+            rest: 1.1944561133086586, idle: 3.02682368861619, ohms: 0.6388792628898898, housing: 4.55,
+            holds: 164.59, winding: 0.5, follows: 20.0, dry: 0.20785125, viscous: 0.0
         )
         m.H -- CANH
         m.L -- CANL

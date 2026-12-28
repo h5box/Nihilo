@@ -54,6 +54,8 @@ pub struct Firmware {
     pub value_parts: Vec<PartId>,
     /// What clang has to say about the sources.
     pub warnings: Diags,
+    /// The sum over itself that it can say, with `firmware/live`: whoever hears it knows whether a board has just this program.
+    pub program: Option<u32>,
     /// The same sources for this computer, if the package of the chip can do that.
     pub native: Option<Native>,
 }
@@ -223,6 +225,7 @@ impl Job<'_> {
         if self.mcu.native && f.loaded.is_none() {
             let mut native = self.native(&units, &objects, &others.routines, &origins)?;
             native.flags.push(format!("-DNIHILO_FILLED_WORDS={}", f.filled_bytes.div_ceil(4)));
+            native.flags.extend(f.program.map(|sum| format!("-DNIHILO_PROGRAM={sum:#x}u")));
             native.flags.push(format!("-DNIHILO_ZEROED_WORDS={}", f.ram_bytes.saturating_sub(f.filled_bytes).div_ceil(4)));
             f.native = Some(native);
         }
@@ -312,8 +315,11 @@ impl Job<'_> {
     /// The program with its own length and checksum inside, if it has a place for them.
     fn sealed(&self, elf: &Path) -> Result<PathBuf, Diag> {
         let bytes = std::fs::read(elf).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", elf.display())))?;
-        let sealed = seal::seal(&bytes).map_err(|why| Diag::error("S010", why))?;
-        let Some(sealed) = sealed else { return Ok(elf.to_path_buf()) };
+        let wrong = |why| Diag::error("S010", why);
+        // The sum for loaders is over the other one, too.
+        let stamped = seal::stamp(&bytes).map_err(wrong)?;
+        let sealed = seal::seal(stamped.as_ref().unwrap_or(&bytes)).map_err(wrong)?;
+        let Some(sealed) = sealed.or(stamped) else { return Ok(elf.to_path_buf()) };
         Ok(self.cc.directory([("firmware.elf", sealed)])?.join("firmware.elf"))
     }
 
@@ -461,6 +467,7 @@ impl Firmware {
             image,
             loaded,
             uf2: mcu.uf2,
+            program: seal::told(&file),
             native: None,
         })
     }
