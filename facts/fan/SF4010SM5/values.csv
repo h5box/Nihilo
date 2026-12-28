@@ -1,0 +1,15 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,5.0,-,V,-,2
+voltage_range,3.6,-,6.8,V,-,2
+start_voltage,-,-,3.6,V,"-; on/off",2
+current,-,0.20,-,A,"-; at 5.0V 25C 65%RH after 5 min",2
+power,-,1.00,-,W,-,2
+speed,5850,6500,7150,rpm,"-; printed 6500 +/-10%",2
+airflow,-,-,7.63,CFM,"-; at rated voltage and current, AMCA standard",2
+pressure,-,-,2.42,mmH2O,"-; printed 2.42mmAq",2
+noise,-,-,31.00,dB,"-; dB(A) at 1m, rated voltage, 18 dB anechoic chamber",2
+tach_pulses,-,-,-,-,-,-
+pwm_frequency,-,-,-,-,-,-
+life,-,20000,-,h,"-; MTTF conf. 90% at 40C 5%-95%RH",3
+mass,-,-,-,-,-,-
+hole_distance,31.7,32,32.3,mm,-,6

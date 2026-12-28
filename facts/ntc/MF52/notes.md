@@ -1,0 +1,9 @@
+- Primary source is Nanjing Shiheng's current official approval sheet for `MF52A 103F3950(A1)` (Rev C1, 2026-11-19, `JK/JXD261119014`, 17 pp., from `www.shiheng.com.cn`).
+- `MF52A103J3950_(A1)` follows from the ordering key on p. 3 (`J-±5%`), not printed in full in this sheet; `ratio` is `-` for `J` because Attachment I (`P477-4B`, pp. 11-16) is titled for `±1%` only.
+- Note an older 2017 Nanjing Shiheng approval sheet for `MF52A 103J3950 (A1)` (8 pp., LCSC copy, dated 2017-07-20) differs substantially: `δ ≥ 2 mW/°C`, `τ ≤ 7 s` (vs. approx. `2 mW/°C`, `12 s` in Rev C1), and uses curve `P163-6` (`B25/85=4021K`) instead of `P477-4B`.
+- `watts` (`Pmax = 50 mW`) is derated linearly above `55 °C` to `0` at `Tu = 125 °C` (p. 6: `PTa = ((Tu - Ta)/(Tu - 55)) * Pmax`), and also slopes down below `0 °C` toward `TL`.
+- `amps` and `volts` are not rated in this sheet (only insulation resistance test `100V/DC 1min ≥ 100 MΩ` on p. 3, and a self-heating warning on p. 8).
+- `packing` is `-` because p. 6 checks Bulk Type (`self sealing bag`, `11 cm × 12 cm`) with the Quantity cell left blank.
+- Drawing mapping on p. 4 (no PCB hole size advised): round epoxy bead `DMax=2.5` -> `body_across` and `body_along`, `L1Max=4.0` -> `height`, `LMin=25` -> `leads_down`, `d=0.3±0.05` -> `lead_width`, `F=1.7±0.5` -> `pitch`; leads are tinned copper-weld steel wire, radial only (do not pull to 180° axial, p. 9).
+- In Attachment I (`P477-4B`), the `0 °C` row (`31.36 / 32.05 / 32.74 kΩ`) is copied verbatim as printed even though its step from `-1 °C` (`33.49 kΩ`) and to `1 °C` (`30.40 kΩ`) looks slightly uneven.
+- Handling cautions: epoxy head is not waterproof above `80% RH` (p. 9); cut leads `≥3.5 mm` from head, bend radius `>2 mm`, bend angle `<90°` (p. 8); soldering iron `≥2 mm` from head, `<360 °C`, `<3 s` (p. 9); wave profile `≤260 °C`, `<10 s` (p. 6).

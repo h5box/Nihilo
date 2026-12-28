@@ -1,0 +1,9 @@
+- PDF (pp. 1-2) prints model `SF 4010SM5V` (space + trailing `V`), whereas the assignment/LCSC listing is `SF4010SM5`. Maker header lists Shenzhen Shengfeng Electronics (`www.fancool.net`); pp. 8-9 attach NTEK CE/FCC certificates for Qingdao Shengfeng Electronics Co., Ltd. (May 11, 2012, rated `48V DC, 0.75A`, attachment omitted).
+- Contradictions: p. 2 item 2 lists `Outline Dimension` as `40*40*10`, while p. 6 drawing dimensions thickness as `11±0.5 mm` (`case.csv` follows the p. 6 drawing). p. 3 item 12 says 9 blades, while p. 6 drawing shows 7 blades.
+- Lead wire and connector (p. 3): `UL1007 #28 AWG`, `200 mm` (p. 6 wire-length arrow is blank), 2.54 mm 2-pin reverse connector; pad 1 `PLUS` = Red (`VCC`), pad 2 `MINUS` = Black (`GND`).
+- Mounting holes (p. 6): four `Ø3.35±0.1 mm` holes on a `32±0.3 mm` square pattern, with `5.5 mm` wide × `2.6 mm` (printed `2,6`) deep recesses.
+- `pressure` is printed as `2.42mmAq` (p. 2), entered as `2.42 mmH2O` (1 mmAq = 1 mmH2O).
+- Electrical/test conditions (pp. 2-4): `current` (0.20 A) at 5.0 V, 25 °C, 65% RH after 5 min; `noise` (31.00 dB(A) max) at 1 m in 18 dB(A) anechoic chamber per CNS 8753 / ISO 3744 / ISO 7779; `life` 20,000 h MTTF (90% conf.) at 40 °C, 5%-95% RH; `speed` 6500 ±10% rpm (5850..7150).
+- Construction/features (p. 3): sleeve bearing, black PBT frame, 4 poles, CCW rotation viewed from blade side; no lock protection, auto-restart, polarity protection, fixed constant speed, or FG/tach output; IP X0.
+- Insulation/storage (pp. 3-4, 7): insulation resistance 10 MΩ min at 500 VDC/min; dielectric strength 5 mA max at 500 VAC/min; storage -40..+75 °C, 5%-95% RH (avoid >6 months; power briefly every 6 months); UL Class A insulation.
+- `mass` and `packing` are not printed (`Quantity: 0PCS` on p. 1). Supply should exceed 120% of max power consumption (p. 7).

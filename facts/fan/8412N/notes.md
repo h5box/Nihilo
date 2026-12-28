@@ -1,0 +1,8 @@
+- Current and start voltage are not printed in this datasheet (only power consumption `1.7 W` at `12 VDC`, p. 1).
+- Static pressure is not printed in a table; the p. 4 air-performance curve shows roughly `39 Pa` at zero airflow (`0 m3/h`).
+- `noise` is sound pressure level `32 dB(A)`; sound power level is `4.7 B` (p. 1).
+- `life` is `L10` at `40 °C` (`70000 h`); at max ambient `70 °C` it is `35000 h` (p. 2). Ball bearing, exhaust over struts, CCW viewed toward rotor.
+- `p. 2` table gives nominal dimensions `80 x 80 x 25 mm`, while the `p. 3` drawing gives `80±0.3 mm` square and thickness `25.4 +0.3 mm` (no lower tolerance printed).
+- Mounting holes on the fan flange are `4.3±0.15 mm` diameter (`71.5±0.2 mm` square, flange thickness `4 mm`); panel cutout is `Ø90 mm` with `4.5 +0.2 mm` holes (p. 3).
+- Wire order and colors are not printed; two AWG 24 TR 64 leads, `310±10 mm` long, stripped and tin-plated `6±1 mm` (pp. 2–3). Protected against reverse polarity and blocked rotor/overload; tach and PWM are custom options only.
+- PDF footer reads `ENU (Web) · Approved 2016-06-22` (no document number or revision printed).

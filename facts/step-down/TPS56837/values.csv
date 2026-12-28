@@ -1,0 +1,51 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,0.591,0.6,0.609,V,vout=5V; continuous mode typ 25C limits -40..150C,5
+feedback_current,-,-,-,-,-,-
+output_range,0.6,-,13,V,-,1
+frequency,-,500,-,kHz,rt=10kohm; MODE 500kHz option,13
+frequency_range,500,-,1200,kHz,; 500/800/1200kHz via MODE,13
+high_ohms,-,20.4,-,mohm,; tj=25C vbst-vsw=5V,5
+low_ohms,-,9.5,-,mohm,; tj=25C,5
+rectifier,-,inside,-,-,-,5
+high_limit,12.75,15,17.25,A,-,6
+low_limit,6,7.2,8.5,A,; ILIM-1 option,5
+on_time_least,-,50,-,ns,-,6
+off_time_least,-,150,-,ns,; tj=25C,6
+duty_most,-,-,98,%,-,16
+softstart_time,-,1.8,-,ms,; internal SS pin floating,6
+softstart_current,-,6,-,uA,-,6
+quiescent_current,-,45,-,uA,; tj=25C ven=5V vfb=0.65V nonswitching,5
+shutdown_current,-,3,-,uA,; tj=25C ven=0V,5
+light_load,-,skip,-,-,-,1
+control,-,on-time,-,-,; adaptive on-time D-CAP3,12
+compensation,-,inside,-,-,-,1
+amplifier_gm,-,-,-,-,-,-
+power_gm,-,-,-,-,-,-
+overload,-,hiccup,-,-,-,15
+hiccup_wait,-,-,-,-,-; 10.5 x tSS (unit column prints s),-
+good_rise,-,90,-,%,;,6
+good_fall,-,85,-,%,;,6
+inductor,-,2.2,-,uH,vout=3.3V; fsw=500kHz Table 7-2,19
+input_capacitor,10,-,-,uF,; over 10uF decoupling + 0.1uF C3,20
+output_capacitor,22,66,220,uF,vout=3.3V; fsw=500kHz Table 7-2 (22uF x1/x3/x10),19
+boot_capacitor,-,0.1,-,uF,-,21
+discharge_ohms,-,200,-,ohm,; ven=0V vsw=0.5V tj=25C,6
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,1.18,1.26,V,-,5
+enable_fall,1,1.07,-,V,-,5
+enable_active,-,high,-,-,-,3
+enable_open,-,on,-,-,-,3
+enable_ohms,-,-,-,-,-,-
+enable_current,-,3,-,uA,; IEN_HYS at ven=1.3V,5
+lockout_rise,4.0,4.2,4.4,V,-,5
+lockout_fall,3.5,3.65,3.8,V,-,5
+lockout_hysteresis,-,550,-,mV,-,5
+theta_jb,-,17.6,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,150,165,-,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,30,-,C,-,6
+counts_from,-,SW,-,-,pin=BOOT,4

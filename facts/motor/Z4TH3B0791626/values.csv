@@ -1,0 +1,25 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,3.0,-,V,-,3
+free_speed,-,-,-,-,-,-
+free_current,-,-,-,-,-,-
+rated_torque,-,-,-,-,-,-
+rated_speed,7500,10000,12500,rpm,"-; at 3.0V DC with counterweight load",4
+rated_current,-,-,90,mA,"-; at 3.0V DC with counterweight load",4
+stall_torque,-,-,-,-,-,-
+stall_current,-,-,110,mA,"-; at 3.0V DC",4
+torque_most,-,-,-,-,-,-
+resistance,28,35,42,ohm,"-; at 20C, printed 35 ohm +/-20%",4
+inductance,-,-,-,-,-,-
+torque_constant,-,-,-,-,-,-
+speed_constant,-,-,-,-,-,-
+rotor_inertia,-,-,-,-,-,-
+gear_ratio,-,-,-,-,-,-
+gear_efficiency,-,-,-,-,-,-
+encoder_pulses,-,-,-,-,-,-
+encoder_supply,-,-,-,-,-,-
+start_voltage,-,-,2.0,V,"-; counterweight load, any rotor position",4
+mass,-,-,-,-,-,-
+diameter,-,4,-,mm,"-; inner cylindrical motor can",8
+length,8.5,8.7,8.9,mm,"-; housing without counterweight",8
+shaft_diameter,-,-,-,-,-,-
+shaft_length,-,-,-,-,-,-

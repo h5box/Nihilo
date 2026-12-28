@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,"Nanjing Shiheng Electronics Co.,Ltd.",,,,,1
+title,MF52 Series Temp Measurement NTC Thermistor,,,,,1
+document,JK/JXD261119014,,,,,1
+revision,C1,,,,,1
+date,2026-11-19,,,,,1
+address,https://www.shiheng.com.cn/resource/attachments/e593bf3879b34f19aed3709582731b00_31.pdf,,,,,-
+sha256,7410eb7d14f74154af4ae11fa28e4d024e2fe301ad7ce69d7ebdf12799c4c264,,,,,-
+pages,17,,,,,-
+number,MF52A103F3950_(A1),MF52A,-55C..125C,-,-,1
+number,MF52A103J3950_(A1),MF52A,-55C..125C,-,tolerance=-5%..5%,3

@@ -1,0 +1,20 @@
+part,what,pin,low,high,page
+all,amps,,-,8A,1
+all,absolute,VIN,-0.3V,32V,4
+all,absolute,BOOT,-0.3V,-,4
+all,over-supply,BOOT,-,6V,4
+all,absolute,EN FB MODE,-0.3V,6V,4
+all,absolute,PG SS,-0.3V,6V,4
+all,absolute,SW,-2V,32V,4
+all,operating,VIN,4.5V,28V,4
+all,operating,BOOT,-0.1V,-,4
+all,operating,EN FB SS MODE,-0.1V,5.5V,4
+all,operating,PGND AGND,-0.1V,0.1V,4
+all,operating,SW,-1V,28V,4
+all,operating,PG,-0.1V,5.5V,4
+all,max,PG,-,10mA,6
+all,watts,,-,-,-
+all,theta-ja,,-,68.1C/W,5
+all,junction,,-40C,150C,4
+all,ambient,,-40C,150C,27
+all,esd-hbm,,-,2000V,4
