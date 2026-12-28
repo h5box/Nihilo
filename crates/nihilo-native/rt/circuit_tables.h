@@ -640,6 +640,48 @@ static inline double nh_between(nh_tread *at, double goal, double amps) {
     return shut && (amps <= at->below || amps >= at->above) ? (at->below + at->above) / 2 : amps;
 }
 
+/* When the middle is so low in a period that the diode of a floating supply on it conducts, and by how much it lies
+ * below `low` then: while the lower one conducts, and while its diode has the current because neither does. Where
+ * nobody takes a mean that is always, and the middle shows it itself. */
+typedef struct nh_refill {
+    double low, dead;     /* shares of a period */
+    double drop, forward; /* V */
+} nh_refill;
+static inline nh_refill nh_refills(const nh_duo *l, double high, double amps) {
+    if (l->even == 0)
+        return (nh_refill){.low = 1};
+    nh_refill r = {.drop = l->ohms[1] * amps};
+    double half = high > 0 ? high * l->swing : 0, share = l->high;
+    if (l->hertz > 0 && high > 0) {
+        double at[2] = {amps - half, -amps - half};
+        nh_edge e[2] = {nh_hand_over(l, high, at[0], 0), nh_hand_over(l, high, at[1], 1)};
+        share += l->hertz * (l->gap + e[1].moves - e[0].moves);
+        for (int side = 0; side < 2; side++)
+            if ((at[side] > 0) == (side == 0)) {
+                r.dead += l->hertz * e[side].diode;
+                r.forward = nh_rise(&l->body[1], fabs(at[side]));
+            }
+    }
+    r.low = 1 - share - r.dead > 0 ? 1 - share - r.dead : 0;
+    return r;
+}
+/* What that diode carries on the mean, over the voltage that it would see with the middle at `low`. */
+static inline nh_line nh_filled(const nh_diode *d, const nh_refill *r, double v) {
+    nh_line low = nh_conduct(d, v + r->drop), dead = {0, 0};
+    if (r->dead > 0)
+        dead = nh_conduct(d, v + r->forward);
+    return (nh_line){r->low * low.g + r->dead * dead.g,
+                     r->low * (low.k + low.g * r->drop) + r->dead * (dead.k + dead.g * r->forward)};
+}
+
+/* and what turns into heat in it, W. */
+static inline double nh_filling(const nh_diode *d, const nh_refill *r, double v) {
+    double low = v + r->drop, dead = v + r->forward, watts = 0;
+    nh_line l = nh_conduct(d, low), f = nh_conduct(d, dead);
+    watts += r->low * low * (l.g * low + l.k);
+    return r->dead > 0 ? watts + r->dead * dead * (f.g * dead + f.k) : watts;
+}
+
 static inline nh_twin nh_pair(const nh_duo *l, double high, double middle, nh_tread *at) {
     if (l->even == 0)
         return (nh_twin){{0, 0, 0}, {0, 0, 0}};
@@ -991,6 +1033,7 @@ typedef struct nh_pair_def {
     int series[NH_CONTACTS];  /* those between the middle and its coil, of which one has to be closed, or -1 */
     int idle[2];              /* the meters NH_IDLE of the two, or -1 */
     int gauge[2];             /* and the gauges of their current, or -1 */
+    int boots;                /* the diode that charges a floating supply on their middle, or -1 */
 } nh_pair_def;
 
 /* Another transistor, diode or contact beside the first of its part, which has the same limits. */

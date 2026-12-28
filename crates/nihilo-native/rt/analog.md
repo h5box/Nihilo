@@ -153,7 +153,7 @@ What the motor induces is left out of that. All of them are taken to have the sa
 Within a round the current goes no further than to the next bend of `vm(i)`, which falls
 everywhere. Without that two rounds can send each other from one side of a steep piece to the other.
 
-**pair** Two n-channel transistors whose driver says how they switch (`nh_half_bridge()`) become such
+**pair** Two n-channel transistors whose driver says how they switch (`nh_half_bridge()`), and at whose shunt nobody else measures, become such
 a bridge as well, whose switches, edges and diodes are those of the transistors. The gates stay low
 and the capacitances at the middle are left out of the circuit; what they do is part of the edges.
 For each edge, with `I` the current at that edge out of the ripple (`i - r` or `i + r`), positive if

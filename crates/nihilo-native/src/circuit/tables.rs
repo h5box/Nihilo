@@ -263,7 +263,7 @@ impl Tables<'_, '_> {
         };
         let rows = p.pairs.iter().map(|x| {
             format!(
-                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}, {{{}}}, {{{}}}, {{{}}}, {{{}}}}}",
+                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}, {{{}}}, {{{}}}, {{{}}}, {{{}}}, {}}}",
                 x.bridge,
                 join(&x.fets),
                 join(&x.pins.map(|r| number(pin(r)))),
@@ -272,7 +272,8 @@ impl Tables<'_, '_> {
                 join(&x.contacts.map(number)),
                 join(&x.series.map(number)),
                 join(&x.fets.map(|fet| number(idle(fet)))),
-                join(&x.fets.map(|fet| number(gauge(p, MeterKind::Steep(fet)))))
+                join(&x.fets.map(|fet| number(gauge(p, MeterKind::Steep(fet))))),
+                number(p.elements.iter().position(|e| e.boots == Some(x.bridge)))
             )
         });
         let rows: Vec<String> = rows.collect();
