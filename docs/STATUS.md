@@ -35,7 +35,7 @@ finished, and pass on what concerns yours.
 - **Protect you from a project.** The models in a project's own packages are C. Whatever simulates a device compiles them and runs them with your
   rights; `check` runs nothing of them. Read the project of a stranger before you run it.
 - **Order.** `deploy` prepares an order and checks that it is what was verified. It tells no factory, and nobody has sent such an order.
-- **Other chips.** Ten controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, AT32M412, AT32M416, and one
+- **Other chips.** Eleven controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F103, STM32F405, AT32M412, AT32M416, and one
   of the two cores of the RP2040 and the RP2354A. There is no FPGA, and no radio but a module that brings its firmware along. A computer with Linux, as on `examples/brain`, is replaced by
   something that writes registers.
 - **Some kinds of parts.** The registry has 824 packages. It has no laser that measures a distance, no reader for NFC, no codec,
