@@ -5,5 +5,5 @@
 2 arm-meter3 test 3c920977355ee90ba2a49153796b204fb3a151da -p nihilo-lab
 2 arm-few test 42f477fbc59f3f72572b192113ebb422675e91bf -p nihilo-lab
 2 arm-348 test 881f16163e8477b100246079bcfd4e2ef64535ca -p nihilo
-2 arm-few stop arm-few
+2 arm-m3 stop arm-few
 2 arm-all test 3ffa3880dee01f63b151bfc8437928939900d576 -p nihilo-lab
