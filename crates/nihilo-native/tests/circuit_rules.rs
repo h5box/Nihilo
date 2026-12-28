@@ -390,7 +390,7 @@ fn what_switches_beside_an_edge_ends_no_level() {
 }
 
 /// Two inputs at one line, of which one takes 0.7 V for a low and the other does not. That is the level of the line whichever of the two comes first in
-/// the source, and so is a high of 2 V that only one of them believes.
+/// the source, and so is a high of 2 V that only one of them believes. A third input, at 6 V, never hears of the line and has no say.
 #[test]
 fn the_level_of_a_line_with_a_strict_input() {
     let strict = |name: &str| PinDef { vil: fixed(0.6), vih: fixed(2.3), ..pin(name, PinKind::Input) };
@@ -410,6 +410,14 @@ fn the_level_of_a_line_with_a_strict_input() {
             let pins = [(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND")), (input, Some("IN"))];
             b.chip(&format!("u{i}"), Some("VDD"), 2.0, 1.8, &pins);
         }
+        let far = PinDef { vil: fixed(5.9), vih: fixed(6.0), ..pin("P", PinKind::Input) };
+        b.chip(
+            "far",
+            Some("VDD"),
+            2.0,
+            1.8,
+            &[(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND")), (far, Some("IN"))],
+        );
         let d = Device::of(&b);
         let line = d.param("line.e.volts");
         for fidelity in BOTH {
@@ -419,6 +427,7 @@ fn the_level_of_a_line_with_a_strict_input() {
                 s.at(1e-4 * (n + 1) as f64, at_once(line, volts));
             }
             let n = d.run(&measured(&s, 1e-3), &[fidelity]).net(d.net("IN"));
+            assert_eq!((n.rises, n.falls), (4.0, 4.0), "{fidelity} {swap}");
             near(&format!("low, {fidelity} {swap}"), n.highest_low, 0.7, 2e-3);
             near(&format!("high, {fidelity} {swap}"), n.lowest_high, 2.0, 2e-3);
         }
