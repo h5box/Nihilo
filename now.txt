@@ -1,6 +1,6 @@
-one-program2: part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 2
-test what_cameras_see_by_the_clock ... ok
-test what_is_saved_is_there ... ok
-test what_is_saved_is_there_by_the_clock_and_on_the_page has been running for over 60 seconds
-test what_it_shows_is_on_the_page has been running for over 60 seconds
-test what_is_saved_is_there_by_the_clock_and_on_the_page ... ok
+m-attacks: part 2c7a273c79ba04a9de114234b26c226b360465e7 attacks and production test
+test a_thermal_fuse has been running for over 60 seconds
+test halves_from_two_machines_are_a_whole has been running for over 60 seconds
+test one_switch_and_one_sensor ... ok
+test two_switches has been running for over 60 seconds
+test two_that_nobody_hears_of has been running for over 60 seconds
