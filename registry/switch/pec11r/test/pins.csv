@@ -1,0 +1,8 @@
+part,pad,name,kind
+Pec11r,A,A,passive
+Pec11r,B,B,passive
+Pec11r,C,C,passive
+Pec11r,1,D,passive
+Pec11r,2,E,passive
+Pec11r,M1,FRAME,passive
+Pec11r,M2,FRAME,passive

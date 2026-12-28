@@ -367,3 +367,12 @@ fan/9GA0412P6G001,values,+ item=tach_low,most=0.6V,618,once
 fan/9GA0412P6G001,values,+ item=tach_volts,most=30V,618,once
 fan/9GA0412P6G001,values,+ item=input_high condition=pin=PWM,least=4.75V,623,once
 fan/9GA0412P6G001,values,+ item=input_low condition=pin=PWM,most=0.4V,623,once
+switch/JS202011,values,item=closes,typical=1-2/2-3/4-5/5-6,3,once
+switch/JS202011,case,item=height,typical=5.5mm,3,once
+switch/JS202011,case,+ item=lever_along,typical=1.5mm,3,once
+switch/JS202011,case,+ item=lever_across,typical=1.5mm,3,once
+switch/D2F,case,+ item=height,typical=11.5mm,4,once
+switch/PEC11R,case,item=height,typical=6.5mm,2,once
+switch/PEC11R,case,+ item=bush,typical=7mm,2,once
+switch/PEC11R,case,item=pitch,typical=2.5mm,2,once
+switch/JS202011,case,item=leads_down,typical=3.0mm,3,once

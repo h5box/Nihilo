@@ -580,6 +580,32 @@ class Tables(unittest.TestCase):
         with Changed("switch/KEY4", "values.csv", "force,-,1.6N", "force,-,160gf") as home:
             self.assertIn("push button, 1.57 N", written(home)["package.nhl"])
 
+    def test_contacts_change_over(self):
+        text = written(os.path.join(EXAMPLES, "switch/SLIDE2"))
+        for line in ("pin 2 COM_A passive", "pin 4 ONE_B passive", "switch three COM_A THREE_A ron 50mohm roff 100Mohm closed 1", "switch one_b COM_B ONE_B", "body 10mm x 4mm x 6mm leads 3.2mm",
+                     # Its lever is 2 mm wide and goes 3 mm.
+                     "opening plug 6mm x 2.8mm at 0mm 0mm 6mm"):
+            self.assertIn(line, text["package.nhl"])
+        with Changed("switch/SLIDE2", "values.csv", "1-2/2-3/4-5/5-6", "2-3/1-2/5-6/4-5") as home:
+            self.assertIn("pin 1 THREE_A passive", written(home)["package.nhl"])
+        for old, new, why in (("1-2/2-3/4-5/5-6", "?", Open), ("1-2/2-3/4-5/5-6", "1-2/2-3/4-5", Missing), ("positions,-,2x", "positions,-,3x", Missing), ("momentary,-,no", "momentary,-,yes", Missing)):
+            with self.subTest(new), Changed("switch/SLIDE2", "values.csv", old, new) as home, self.assertRaises(why):
+                written(home)
+        text = written(os.path.join(EXAMPLES, "switch/EDGE3"))
+        for line in ("pin 2 NO passive", "switch one COM NO", "switch three COM NC ron 60mohm roff 100Mohm closed 1", "stimulus pressed 0 0..1", "stimulus bounce 4ms 0ms..8ms"):
+            self.assertIn(line, text["package.nhl"])
+        with Changed("switch/EDGE3", "values.csv", "1-3/1-2", "1-2/1-3") as home, self.assertRaises(Missing):
+            written(home)
+
+    def test_a_knob_has_a_pulse_for_each_detent(self):
+        text = written(os.path.join(EXAMPLES, "switch/KNOB20"))
+        for line in ("pin 1 D passive", "pin M1 M2 FRAME passive", "param detents number 20", "stimulus chatter 3ms", "drill 1.9mm x 3.9mm", "body 12mm x 13mm x 6mm at 0mm 0.25mm 0mm leads 3.5mm"):
+            self.assertIn(line, text["package.nhl"])
+        # A detent takes 50 ms: A closes after an eighth of it.
+        self.assertIn("expect volts Ak11 ..54uV from 19.35ms to 41.15ms", text["test/main.nhl"])
+        with Changed("switch/KNOB20", "values.csv", "detents,-,20x", "detents,-,40x") as home, self.assertRaises(Missing):
+            written(home)
+
     def test_a_protector_opens_where_its_table_says(self):
         text = written(os.path.join(EXAMPLES, "cell-protector/GUARD2"))
         for line in ("param full voltage 4.3V", "param full-over voltage 4.1V", "param full-spread voltage 30mV", "param empty-late time 60ms", "param charging voltage 90mV", "param asleep current 100nA",

@@ -1,5 +1,7 @@
-"""Push buttons with two or four legs whose contact closes while a finger is on them, on the model and the driver of switch/ts1187a."""
+"""Switches that a hand moves: slides and limit switches (changeover.py), encoders (encoder.py), and here push buttons with two or four legs whose contact closes while a finger is on them, on the model and the driver of switch/ts1187a."""
 
+import changeover
+import encoder
 from case import case_name
 from package import Part, call, words
 from sheet import Missing, Open, Product, number, plain, si
@@ -9,6 +11,7 @@ TITLE = "Push button"
 BOUNCE = "10ms"  # Panasonic's EVQ5PN05K, of the same ratings
 # At the button in its test, so that a contact shows nothing of its own resistance.
 PULL, VOLTS = 1e4, 5.0
+OTHERS = {"slide": changeover, "limit": changeover, "encoder": encoder}
 
 
 def sides(p):
@@ -30,8 +33,10 @@ def sides(p):
 def build(sheet, row):
     p = Product(sheet, row)
     kind = p.text("kind")
+    if kind in OTHERS:
+        return OTHERS[kind].build(p)
     if kind != "button":
-        raise Missing("a model for the kind `%s`: it knows a button" % kind)
+        raise Missing("a model for the kind `%s`: it knows a button, a slide, a limit switch and an encoder" % kind)
     if p.text("momentary") != "yes" or p.value("poles") != 1:
         raise Missing("a model for a button that stays, or has several contacts")
     a, b = sides(p)
@@ -86,6 +91,9 @@ def build(sheet, row):
 
 def bench(names):
     """It connects while it is pressed, and has come to rest when the document says so."""
+    kind = names[0][1][0].told.get("kind")
+    if kind:
+        return OTHERS[kind].bench(names)
     device, steps = [], []
     for g, (name, group) in enumerate(names):
         for i, part in enumerate(group[:3]):
