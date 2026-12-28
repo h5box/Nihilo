@@ -1,0 +1,25 @@
+test fa08749ce889442ef2f3a4b5b2a9679ca00e6440 -p nihilo --test chain
+passed, code 0, 1088 s
+
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-geom v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-geom)
+   Compiling nihilo-motion v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-motion)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-mech v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-mech)
+   Compiling nihilo-check v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-check)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+   Compiling nihilo-physics v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-physics)
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3m 55s
+     Running tests/chain.rs (/opt/nihilo-worker/target/debug/build/nihilo/ccfdf8972eac005c/out/chain-ccfdf8972eac005c)
+running 3 tests
+test room_for_what_is_kept ... ok
+test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
+test from_nothing_to_an_order_and_back has been running for over 60 seconds
+test a_machine_is_packed_with_all_its_devices ... ok
+test from_nothing_to_an_order_and_back ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 848.16s
