@@ -23,14 +23,7 @@
 static const int address[] = {
 #if SWITCHES == 3
     PIN_A,
-#elif defined PIN_A0
-    PIN_A0,
-#ifdef PIN_A1
-    PIN_A1,
-#endif
-#ifdef PIN_A2
-    PIN_A2,
-#endif
+/* S0 first: where the address is S0 S1 S2, the ways can be A0 A1 .. */
 #elif defined PIN_S0
     PIN_S0,
 #ifdef PIN_S1
@@ -38,6 +31,14 @@ static const int address[] = {
 #endif
 #ifdef PIN_S2
     PIN_S2,
+#endif
+#elif defined PIN_A0
+    PIN_A0,
+#ifdef PIN_A1
+    PIN_A1,
+#endif
+#ifdef PIN_A2
+    PIN_A2,
 #endif
 #elif defined PIN_SEL1
     PIN_SEL1,
