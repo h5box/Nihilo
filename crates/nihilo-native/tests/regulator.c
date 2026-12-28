@@ -50,7 +50,8 @@ int main(void) {
     unsigned dice = 1;
     for (int i = 0; i < 2000; i++) {
         const nh_ldo *which = i % 2 ? &l : &folded;
-        double vin = between(&dice, 0, 30), other = between(&dice, 0, 30);
+        l.iq = folded.iq = i % 3 ? 0 : 1e-3;
+        double most = i % 4 < 2 ? 30 : 1.5, vin = between(&dice, 0, most), other = between(&dice, 0, 30);
         wrong += compare(which, vin, between(&dice, -2, 14), other, between(&dice, -2, 14));
     }
     printf("%d wrong\n", wrong);

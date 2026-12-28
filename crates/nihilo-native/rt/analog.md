@@ -59,7 +59,8 @@ body diode runs from drain to source.
 
 ```
 target = ramp · (volts + line (vin - volts))
-io     = max(0, min((target - vout)/out_ohms, (vin - dropout_volts - vout)/dropout_ohms, most))
+io     = max(0, min((target - vout)/out_ohms, (vin - dropout_volts - vout)/dropout_ohms, most,
+                    limit · (2 vin / 1 V - 1)  with iq above 0))
 iin    = io + iq · clamp(2 vin / 1 V - 1, 0, 1)
 most   = limit                                                  short = 0
        = short + (limit - short) · clamp(vout / volts, 0, 1)    otherwise
@@ -69,7 +70,8 @@ most   = limit                                                  short = 0
 
 `ramp` rises linearly from 0 to 1 in `soft_start` seconds while enabled and is 0
 otherwise. Enabled means `ven > en_volts` or, where that is 0, `vin > 1 V`, with 10 %
-hysteresis. Up to 0.5 V no chip conducts, so the 0.2 V of a meter see none.
+hysteresis. Up to 0.5 V no chip that lives on its input conducts, whatever its enable pin says, and it can give its limit
+from 1 V on: so the 0.2 V of a meter see none, and one whose lost supply is fed through the diode of its enable pin stands still.
 Corners are rounded by at most 1 mA; `io` is below 1 µA at `vout ≥ target`. The
 loop itself is ideal: no load-step undershoot beyond `out_ohms`, no thermal
 shutdown.

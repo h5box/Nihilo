@@ -685,7 +685,8 @@ impl ElementKind {
             ],
             // Regulates `out` to `volts` while in-out exceeds
             // `dropout_ohms * I + dropout_volts`, draws `iq` from `in`. Off below
-            // `en_volts` on enable or, if that is 0, below 1 V on `in`. The current limit falls from `limit` at full
+            // `en_volts` on enable or, if that is 0, below 1 V on `in`, and with `iq` up to 0.5 V on `in` whatever enable says.
+            // The current limit falls from `limit` at full
             // output to `short` at 0 V; `short` 0 means no foldback. `line` is
             // the share of input ripple that gets through.
             Self::Ldo => &[

@@ -279,7 +279,7 @@ static inline nh_plane nh_channel(const nh_fet *m, double vgs, double vds, int *
 
 /* Output current of a regulator over vin and vout. Its straight pieces are joined
  * without rounding. */
-enum { NH_REG_OFF, NH_REG_ON, NH_REG_DROPOUT, NH_REG_LIMIT, NH_REG_FOLDED, NH_REG_SHORTED };
+enum { NH_REG_OFF, NH_REG_ON, NH_REG_DROPOUT, NH_REG_LIMIT, NH_REG_FOLDED, NH_REG_SHORTED, NH_REG_FAINT };
 static inline int nh_regulator_zone(const nh_ldo *l, double vin, double vout) {
     double i = (l->ramp * (l->volts + l->line * (vin - l->volts)) - vout) * l->per_out;
     int zone = NH_REG_ON;
@@ -290,13 +290,25 @@ static inline int nh_regulator_zone(const nh_ldo *l, double vin, double vout) {
     }
     double share = vout * l->per_volts; /* of the way from `shorted` to `limit` */
     if (l->per_volts == 0 || share > 1) {
-        if (l->limit < i)
+        if (l->limit < i) {
+            i = l->limit;
             zone = NH_REG_LIMIT;
+        }
     } else if (share < 0) {
-        if (l->shorted < i)
+        if (l->shorted < i) {
+            i = l->shorted;
             zone = NH_REG_SHORTED;
+        }
     } else if (l->shorted + (l->limit - l->shorted) * share < i) {
+        i = l->shorted + (l->limit - l->shorted) * share;
         zone = NH_REG_FOLDED;
+    }
+    /* Whatever its enable pin says: no chip that lives on its input conducts with so little, see nh_fade(). One that
+     * draws nothing there has a supply of its own. */
+    double faint = l->limit * (2 * vin / NH_IQ_VOLTS - 1);
+    if (l->iq > 0 && faint < i) {
+        i = faint;
+        zone = NH_REG_FAINT;
     }
     return i > 0 ? zone : NH_REG_OFF;
 }
@@ -342,6 +354,8 @@ static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_
         return (nh_plane){0, (l->limit - l->shorted) * l->per_volts, l->shorted};
     case NH_REG_SHORTED:
         return (nh_plane){0, 0, l->shorted};
+    case NH_REG_FAINT:
+        return (nh_plane){2 * l->limit / NH_IQ_VOLTS, 0, -l->limit};
     default:
         return (nh_plane){0, 0, 0};
     }
