@@ -1,0 +1,16 @@
+item,least,typical,most,unit,condition,page
+channels,-,1,-,x,-,1
+contact,-,open,-,-,-,1
+light_voltage,1.1,1.27,1.4,V,if=10mA,5
+light_reverse,-,-,6,V,-,3
+light_on,-,1,3,mA,-; ion=500mA,5
+light_off,0.1,0.5,-,mA,-; ioff=100uA,5
+light_advised,5,7.5,25,mA,-,3
+on_ohms,-,1,2,ohm,if=5mA; ion=500mA,5
+leakage,-,0.0001,1,uA,v=60V,5
+capacitance,-,20,-,pF,-; v=0V f=1MHz,5
+on_time,-,0.6,2,ms,if=5mA; vdd=20V rl=200ohm,5
+off_time,-,0.1,0.5,ms,if=5mA; vdd=20V rl=200ohm,5
+derating,-,5.0,-,mA/C,-; Ta>=25C,3
+isolation,3750,-,-,V,-; AC 60s rms,5
+creepage,5.0,-,-,mm,-,1

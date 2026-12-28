@@ -1,0 +1,9 @@
+- Source is Panasonic ASCTB133E (2022.01, pp.1-5 & 14) bundled with general PhotoMOS Cautions for Use ASCTB65E (2022.01, pp.6-13); 14 pages total.
+- Ordering footnote *2 (p.1) allows replacing trailing X (picked from 1/2-pin side) with Z (3/4-pin side); Z variants are omitted from source.csv since they are not printed in full.
+- Recommended operating conditions (p.2) list VL max 32 V (vs AMR 40 V) and omit Topr; limits.csv uses AMR values (volts=40V, ambient=-40C..85C, junction=125C, peak-amps=4A at 100 ms 1-shot VL=DC).
+- LED dropout voltage VF (p.2) prints typ 1.32 V (with note "1.14 V at IF = 5 mA") and max 1.5 V at IF = 50 mA; values.csv records the IF=50mA row.
+- On resistance Ron (p.2) specifies "IF = 5 mA, IL = Max., Within 1 s" (standard Panasonic PhotoMOS test condition); entered as 0.1/0.15 ohm.
+- Output capacitance (across open switch) is only plotted in Curve 12 (p.4, ~165 pF at 0 V, ~55 pF at 40 V), not tabulated; table on p.2 lists I/O capacitance Ciso (0.8/1.5 pF), so capacitance is -.
+- Derating slope is not printed in any table (only plotted in Curve 1 on p.3, from 1.6 A at 25C down to ~0.82 A at 85C), so derating is -.
+- Isolation voltage Viso = 1,500 Vrms (p.1) has no test duration (e.g. 60 s) printed; creepage and clearance distances are not printed in this document.
+- Package drawing (p.4): height 2±0.2 mm is body bottom to body top with separate 0.1 mm standoff (not added); terminal thickness t=0.15 mm; General tolerance ±0.1 (external) and Tolerance ±0.1 (land pattern) apply to untoleranced dimensions.

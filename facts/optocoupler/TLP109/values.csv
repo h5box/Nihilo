@@ -1,0 +1,34 @@
+item,least,typical,most,unit,condition,page
+channels,-,1,-,x,-,1
+output,-,open-collector,-,-,-,1
+transfer,20,-,-,%,if=16mA vce=0.4V; vcc=4.5V vo=0.4V,3
+transfer_over_current,-,0.72,-,x,if=0.5mA; vcc=5V vo=0.4V ta=25C,5
+transfer_over_current,-,0.88,-,x,if=1mA; vcc=5V vo=0.4V ta=25C,5
+transfer_over_current,-,0.99,-,x,if=2mA; vcc=5V vo=0.4V ta=25C,5
+transfer_over_current,-,1.04,-,x,if=10mA; vcc=5V vo=0.4V ta=25C,5
+transfer_over_current,-,0.97,-,x,if=20mA; vcc=5V vo=0.4V ta=25C,5
+transfer_over_temperature,-,0.68,-,x,t=-40C; vcc=4.5V vo=0.4V if=16mA,5
+transfer_over_temperature,-,0.90,-,x,t=0C; vcc=4.5V vo=0.4V if=16mA,5
+transfer_over_temperature,-,1.06,-,x,t=50C; vcc=4.5V vo=0.4V if=16mA,5
+transfer_over_temperature,-,1.07,-,x,t=75C; vcc=4.5V vo=0.4V if=16mA,5
+transfer_over_temperature,-,1.06,-,x,t=100C; vcc=4.5V vo=0.4V if=16mA,5
+light_voltage,1.50,1.64,1.85,V,if=16mA,3
+light_curve,-,1.46,-,V,if=1mA; ta=25C,5
+light_curve,-,1.54,-,V,if=5mA; ta=25C,5
+light_curve,-,1.66,-,V,if=20mA; ta=25C,5
+light_reverse,-,-,5,V,-,2
+light_threshold,-,-,-,A,-,-
+saturation,-,-,0.4,V,if=16mA ic=2.4mA; vcc=4.5V,3
+dark_current,-,3,500,nA,vce=5.5V; vcc=5.5V if=0mA ta=25C,3
+rise_time,-,-,-,s,rl=-,-
+fall_time,-,-,-,s,rl=-,-
+fall_time_weak,-,-,-,s,-,-
+delay_on,-,-,0.8,us,; tphl if=0->16mA rl=1.9kohm vcc=5V,3
+delay_off,-,-,0.8,us,; tplh if=16->0mA rl=1.9kohm vcc=5V,3
+peak_current,-,-,-,A,-,-
+supply_voltage,-,-,-,V,-,-
+supply_current,-,0.01,1,uA,; icch if=0mA vcc=30V,3
+common_mode,5000,10000,-,V/us,; cmh if=0mA vcm=400Vp-p rl=4.1kohm vcc=5V,3
+isolation,3750,-,-,V,; rms ac 60s,3
+working_voltage,-,-,-,V,-,-
+creepage,5.0,-,-,mm,-,1

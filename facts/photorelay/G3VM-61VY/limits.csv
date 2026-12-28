@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+all,max,A,-,30mA,1
+all,volts,,-,60V,1
+G3VM-61VY2,amps,,-,500mA,1
+G3VM-61VY3(TR),amps,,-,700mA,1
+G3VM-61VY2,peak-amps,,-,1500mA,1
+G3VM-61VY3(TR),peak-amps,,-,2100mA,1
+all,ambient,,-20C,100C,2
+all,junction,,-,125C,1

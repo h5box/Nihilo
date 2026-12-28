@@ -1,0 +1,8 @@
+- Source is Toshiba official TLP172AM datasheet Rev.10.0 (2021-05-27, 11 pages, no document number printed).
+- Package is Toshiba 11-4M1S (4-pin SO6, leads numbered 1, 3, 4, 6; pins 2 and 5 omitted); datasheet has no recommended land pattern.
+- UL 508 ratings (p.4) are stricter than standard ratings (p.3): Tj 105C, Topr -40C..85C (AMR) / -20C..85C (ROC), and ROC IF max 19.5 mA / ION max 325 mA at Ta=60C (derated to 85C).
+- Standard AMR (p.3) gives Topr -40C..110C and VDD max 48 V in ROC vs VOFF 60 V in AMR; limits.csv uses ROC ambient (-40C..100C) and AMR VOFF (60V), Tj (125C), ION (500mA), IF (30mA), IONP (1.5A, t=100ms, duty=1/10).
+- Table 6 prints ΔION/ΔTa as -5.0 mA/°C (Ta >= 25°C); entered as positive 5.0 mA/C in values.csv per derating magnitude wording.
+- Table 3.1 (p.1) also lists clearance distance 5.0 mm (min) and internal isolation thickness 0.2 mm (min); weight is 0.1 g (typ.) on p.10.
+- Package drawing (p.10) prints body height 2.1±0.1 mm from body bottom to body top with a separate reference standoff of (0.1) mm; lead thickness is (0.15) mm ref; height records printed 2.0/2.1/2.2 mm without adding standoff.
+- Ordering table (p.9): Toshiba part numbers intentionally lack a closing parenthesis; Magazine (125 pcs) recorded as tube 125; V4 variants add VDE EN 60747-5-5 approval (not a family item, so differs is -).

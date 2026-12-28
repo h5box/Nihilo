@@ -1,0 +1,9 @@
+- PDF quirk: downloaded from static.chipdip.ru; file(1) reports 10 pages, while PDFium/viewer renders 20 pages. Pages 1-19 are Toshiba TLP240A,TLP240AF Rev.9.0 (2020-02-17, no document number printed); page 20 is an appended Mouser Electronics cover/link page.
+- Ordering/case scope: TLP240A(TP1,F uses LF1 surface-mount forming, TOSHIBA 11-5B201S (p.15). Only the four 11-5B201S (LF1) order codes from p.13 are included; "Magazine (100 pcs)" is written as `tube 100`. Excluded packages: TH 11-5B2S (p.14), LF5 11-5B205S (p.16, lower height 3.85+0.25/-0.20), and TLP240AF wide-forming 11-5B202S/11-5B204S (p.17-18).
+- Option D4 (p.10-11) denotes EN 60747-5-5 VDE qualification; `differs` is `-` because no photorelay form item changes.
+- Datasheet typos: p.4 section 11 heading says "UL-recognaized"; p.13 table omits commas in `TLP240AF(D4LF4,F` and `TLP240AF(D4TP4,F`.
+- Standard vs UL 508 ratings: limits/values use Sections 8-9 (p.3: recommended Topr -20C..65C, IF max 25mA, ION max 500mA; abs max Tj 125C, Topr -40C..85C). Section 10-11 UL 508 tables (p.4) lower Tj/Tc to 105C, IF max to 19.5mA, and ION max to 325mA (at Ta=60C; deratable up to 85C).
+- `derating` is printed as `-5 mA/°C` for Ta >= 25 °C (p.3); entered as positive `5 mA/C` ("by how much amps falls"). LED IF also derates `-0.3 mA/°C` above 25 °C (p.3); PD derates `-0.5 mW/°C`, PO derates `-5.0 mW/°C`.
+- Extra package info (11-5B201S, p.15): body thickness alone is `3.65+0.15/-0.25` mm (`height` uses board-to-top `4.0+0.25/-0.20` mm); lead-row center spacing is `7.62±0.25` mm; lead thickness `0.25+0.10/-0.05` mm; mass 0.25 g typ; clearance 7.0 mm min (p.1). `1.2±0.15` mm is the gull-wing foot width.
+- Land pattern (p.9, Fig. 18.1) is marked "for reference only" and omits outer/inner span dimensions.
+- `on_ohms` (p.5, section 13) is specified in the thermally saturated state (Continuous, IF=5mA, ION=500mA). `isolation` 5000 Vrms is from p.5 section 14 (AC, 60 s).
