@@ -26,7 +26,7 @@ crystal,number,1,13,13,7M-TXC,"which of the four pads is beside pad 1, and their
 relay,number,2,16,20,HF115F JW1,"no pins agreed; the writer is there (tools/parts/relay.py). G6K-2F has no highest voltage that its coil bears for good, only one for an instant"
 efuse,number,0,18,19,,"the writer is there (tools/parts/efuse.py); TPS25982, TPS2640 and TPS2662 have open cells, and some of them pins that it does not know; TPS2596 does not tell how well its metal pad takes the heat, nor what its OVCSEL is set to"
 linear-regulator,model,2,42,53,LP2951 LT3045,"an output that two resistors at FB set can be written now; LP2951 switches on while its pin is low, and LT3045 has a current at SET"
-analog-switch,model,1,17,20,TMUX6136,a lower supply that has to be below ground; here it is at ground
+analog-switch,model,2,17,20,TMUX6136 TMUX4051,a lower supply that has to be below ground; here it is at ground; which of its eight inputs TMUX4051 chooses stands in no table yet
 diode,model,1,35,47,BAS40-04,"the highest voltages at 1 mA, 10 mA and 40 mA lie on no curve with one resistance"
 mosfet,number,1,64,92,CSD25310Q2,"where its eight pads stand: lands.csv, off the drawing"
 step-down,model,1,52,69,AP63300,its start in the bench ends above the window of the output
@@ -41,4 +41,4 @@ connector,factory,1,50,70,B-ZR,the rings of its lands are 0.1 mm wide where the 
 mosfet,number,1,64,92,BSC010N04LS,the land below its case reaches the pads of its source in the tables
 diode,number,5,35,47,MBRS1100 MURS120 MURS320 STPS5L60 STTH1R06,"resistance from the junction to the air: the first three documents have that to the lead alone; the last two draw it over the copper, but only an older revision could be fetched"
 reference,number,1,14,15,ADR4525,its dropout is told at 0 and at 2 mA only: what 10 mA need is open
-level-shifter,model,1,13,13,SN74AXC1T45,"it works from 0.65 V on, and the model of the translators waits for 1.5 V at the second supply"
+level-shifter,model,2,13,13,SN74AXC1T45 SN74LVC4245A,"SN74AXC1T45 works from 0.65 V on, and the model of the translators waits for 1.5 V at the second supply; SN74LVC4245A wants 5 V at one side and 3.3 V at the other, and its test has one voltage"

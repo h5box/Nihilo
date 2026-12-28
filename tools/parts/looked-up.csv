@@ -620,3 +620,56 @@ efuse/TPS25200,values,item=slope_open,typical=1.95V/ms,6,once
 efuse/TPS25200,values,item=overvoltage_fall,typical=7.53V,5,once
 efuse/TPS2595,source,item=number value=TPS259541DSGR,differs=clamp_voltage=13.55V,3,once
 efuse/TPS2595,source,item=number value=TPS259571DSGR,differs=clamp_voltage=none,3,once
+analog-switch/TMUX1104,limits,what=amps,high=60mA,4,once
+analog-switch/TMUX4051,values,item=on_ohms condition=vcc=-5V..5V,typical=60ohm most=400ohm,10,once
+analog-switch/TMUX4051,values,item=on_ohms condition=vcc=-12V..12V,typical=60ohm most=240ohm,10,once
+analog-switch/TMUX6219,values,item=off_leakage,most=1nA,6,once
+buck-boost/TPS63051,values,item=output_capacitor,typical=10uF,5,once
+buck-boost/TPS63802,values,item=output_capacitor,least=7uF typical=22uF,19,once
+charger/BQ24040,values,item=slow_current,condition=rset=?->rset=1080ohm,8,once
+charger/BQ24040,values,item=end_current,condition=rset=?->rset=1kohm,8,once
+comparator/TLV3501,pins,pad=1,name=-IN,3,once
+comparator/TLV3501,pins,pad=3,name=+IN,3,once
+comparator/TLV3501,limits,what=over-supply pin=-IN,high=0.3V,4,once
+comparator/TLV3501,limits,what=over-supply pin=+IN,high=0.3V,4,once
+comparator/TLV3501,values,item=common_high,most=-0.2V,5,once
+level-shifter/SN74LVC4245A,values,item=delay,most=6.7ns,7,once
+linear-regulator/TLV1117LV,pins,pad=EP,kind=power-out,3,once
+linear-regulator/TLV1117LV,pins,pad=4,name=OUT kind=power-out,3,once
+load-switch/TPS22916,values,part=TPS22916CNYFPR item=on_delay,typical=800us,7,once
+load-switch/TPS22916,values,part=TPS22916BYFPR item=on_delay,typical=70us,6,once
+load-switch/TPS2051B,values,item=on_ohms condition=vin=5V,typical=0.095ohm most=0.14ohm,8,once
+load-switch/TPS2051B,values,item=on_ohms condition=vin=3.3V..5V,typical=0.095ohm most=0.14ohm,8,once
+logic/SN74AUP1G08,values,item=supply_current_step,typical=40uA,7,once
+logic/SN74LVC2G17,case,item=height,typical=-,25,once
+op-amp/OPA388,pins,pad=3,name=+IN,4,once
+op-amp/OPA388,pins,pad=4,name=-IN,4,once
+op-amp/OPA388,limits,what=over-supply pin=+IN,high=0.5V,6,once
+op-amp/OPA388,limits,what=over-supply pin=-IN,high=0.5V,6,once
+reference/REF33,values,item=line_regulation,condition=vin=?->vin=3.5V..5.5V,6,once
+rs485/SN65HVD11,values,part=SN65HVD11DR item=driver_disable,most=75ns,7,once
+rs485/SN65HVD11,values,part=SN65HVD12DR item=driver_disable,most=400ns,7,once
+analog-switch/TMUX6219,values,item=input_current condition=pin=SEL,most=2uA,6,once
+analog-switch/TMUX6219,values,item=input_current condition=pin=EN,most=2uA,6,once
+rs485/SN65HVD11,values,item=input_ohms condition=pin=D,typical=100kohm,16,once
+rs485/SN65HVD11,values,item=input_ohms condition=pin=nRE,typical=100kohm,16,once
+rs485/SN65HVD11,values,item=input_ohms condition=pin=DE,typical=100kohm,16,once
+level-shifter/SN74LVC4245A,values,item=supply_current_a,most=18uA,6,once
+level-shifter/SN74LVC4245A,values,item=supply_current_b,most=15uA,7,once
+load-switch/TPS2051B,values,item=limit_current,least=0.75A typical=1A most=1.25A,8,once
+load-switch/TPS2051B,values,item=leakage,typical=1uA,8,once
+load-switch/TPS2051B,values,item=input_capacitor,typical=0.1uF,25,once
+load-switch/TPS2051B,values,item=shutdown_temperature,least=135C typical=-,9,once
+load-switch/TPS2051B,values,item=shutdown_release,least=125C typical=-,9,once
+analog-switch/TMUX4051,values,item=on_capacitance,typical=13pF,11,once
+analog-switch/TMUX4051,values,item=charge,typical=6pC,11,once
+analog-switch/TMUX4051,values,item=bandwidth,typical=280MHz,11,once
+analog-switch/TMUX6219,case,item=land_length,typical=1.4mm,50,once
+level-shifter/SN74LVC4245A,case,item=land_centres,typical=5.8mm,23,once
+level-shifter/SN74LVC4245A,case,item=land_length,typical=1.5mm,23,once
+level-shifter/SN74LVC4245A,case,item=land_width,typical=0.45mm,23,once
+level-shifter/SN74LVC4245A,limits,what=theta-ja,high=100.6C/W,5,once
+charger/BQ24040,values,item=standby_current,most=125uA,7,once
+charger/BQ24040,values,item=input_capacitor,typical=1uF,4,once
+charger/BQ24040,values,item=output_capacitor,typical=1uF,4,once
+level-shifter/SN74LVC4245A,values,item=theta_jb,typical=55.8C/W,5,once
