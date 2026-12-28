@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::channel;
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const MACHINE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever");
 
@@ -540,6 +540,66 @@ fn a_board_on_the_page() {
     looks.arg(script("cable.js")).args([&at, env!("CARGO_BIN_EXE_nihilo")]).arg(&there.0);
     // For somebody who wants to see it.
     runs(looks.args(std::env::var_os("NIHILO_PICTURE")));
+}
+
+/// The first thing that moves, `examples/truth/rp2040-servo`, with one mouse and one keyboard. A simulated board that is told the same makes the same pulses.
+#[cfg(unix)]
+#[test]
+fn a_servo_on_the_page() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    let (dir, there) = (Dir::new("dev-servo"), Dir::new("dev-servo-there"));
+    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/rp2040-servo");
+    copy(&from, &dir.0);
+    copy(&from, &there.0);
+    let port = there.0.join("build/live/pc");
+    let (live, at) = start(&dir.0, &["--device", port.to_str().unwrap()]);
+    let mut moves = Command::new("node");
+    moves.arg(script("servo.js")).args([&at, env!("CARGO_BIN_EXE_nihilo")]).arg(&there.0);
+    runs(moves.args(std::env::var_os("NIHILO_PICTURE")));
+    drop(live);
+    let v = cli::nihilo(&dir.0, &["compare", "build/dev/real/1.jsonl", "alone"]);
+    let all = v["result"]["real"].as_array().unwrap_or_else(|| panic!("{v:#}"));
+    assert!(v["ok"] == true && all.len() == 5 && all.iter().all(|x| x["rows"].as_u64() > Some(20)), "{v:#}");
+}
+
+/// The same through the simulated network, and a port of TCP of this computer: on every system.
+#[test]
+fn a_board_behind_a_radio() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let (dir, there) = (Dir::new("dev-radio"), Dir::new("dev-radio-there"));
+    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/radio/esp-at/test/live");
+    copy(&from, &dir.0);
+    copy(&from, &there.0);
+    let mut plays = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    plays.current_dir(&there.0).args(["sim", "alone", "--live=600"]).stdout(Stdio::null()).stderr(Stdio::null());
+    let board = Live(plays.spawn().unwrap());
+    let file = there.0.join("build/live/pc");
+    let since = Instant::now();
+    let port = loop {
+        match std::fs::read_to_string(&file) {
+            Ok(text) if !text.is_empty() => break text,
+            _ => assert!(since.elapsed() < Duration::from_secs(300), "nobody has opened a port"),
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    assert!(port.starts_with("socket://127.0.0.1:"), "{port}");
+    let page = browser();
+    let (live, at) = start(&dir.0, &[&["--device", &port][..], if page { &[] } else { &["--bare"] }].concat());
+    runs(Command::new(&python).current_dir(&dir.0).arg(script("radio.py")).args([&at, env!("CARGO_BIN_EXE_nihilo"), &port]));
+    if page {
+        runs(Command::new("node").arg(script("radio.js")).arg(&at).args(std::env::var_os("NIHILO_PICTURE")));
+    }
+    drop((live, board));
+
+    // What it has written down: a simulated board in the same network says the same.
+    std::fs::write(dir.0.join("tolerances.txt"), "volts* 1%\n").unwrap();
+    let v = cli::nihilo(&dir.0, &["compare", "build/dev/real/1.jsonl", "alone"]);
+    let all = v["result"]["real"].as_array().unwrap_or_else(|| panic!("{v:#}"));
+    assert!(v["ok"] == true && all.len() == 3 && all.iter().all(|x| x["rows"].as_u64() > Some(20) && x["not_said"] == 0), "{v:#}");
 }
 
 #[cfg(unix)]

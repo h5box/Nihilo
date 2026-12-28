@@ -1,6 +1,6 @@
 package "1.0.0"
 brief "What a board says of itself over a cable: numbers with their names, text; and orders that count only while a person holds the button"
-// Never tried on a real board: only the simulated one of test/ has spoken so far. See docs/DEV.md, "A real board".
-// Size with clang 18 -Os: 2.4 KB of program on RV32EC and RV32IMC, 2.1 KB on a Cortex-M4, 2.0 KB on a Cortex-M0+. 200 bytes of RAM and the room for sending.
+// Never tried on a real board: only the simulated one of test/ has spoken so far. See docs/DEV.md, "A real board". Through a network, `look_only`: "Without a cable" there.
+// Size with clang 18 -Os: 2.7 KB of program on RV32EC and RV32IMC, 2.5 KB on a Cortex-M4, 2.3 KB on a Cortex-M0+. 220 bytes of RAM and the room for sending.
 // 100 rows of two numbers a second go over 115200 baud; what has no room is dropped and counted, for sending never waits.
 driver "live.h" "live.c"

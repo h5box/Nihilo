@@ -51,7 +51,9 @@ typedef struct nh_packet {
      * without an access point: every one has a number of its own. */
     uint16_t network, station;
     uint16_t port, length;
-    uint32_t address, gateway, mask; /* 192.168.3.1 is 0xc0a80301; with OPEN `gateway` is who calls, or 0 */
+    /* 192.168.3.1 is 0xc0a80301. Who has called says its own in `gateway`, or 0, and what goes to one of several callers
+     * has it in `address`. */
+    uint32_t address, gateway, mask;
     char name[65], word[65];         /* end with a 0 */
     uint8_t data[NH_NET_BYTES];
 } nh_packet;

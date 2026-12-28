@@ -1,8 +1,9 @@
 //! A record of a real board, `build/dev/real`, against a simulated one that is told the same at the same time of its own clock.
 
 use super::{May, Rule, TOLERANCES, fits, rules};
-use crate::dev::port::{Board, News};
-use crate::dev::record::{Line, Name, What};
+use crate::dev::port::{self, Board, News, SILENCE};
+use crate::dev::record::{Line, Name, What, hex};
+use crate::live;
 use crate::step::{Server, unhex};
 use crate::{Context, Done, Outcome};
 use nihilo_ir::*;
@@ -41,8 +42,16 @@ struct Run<'a> {
     /// The same clock of the computer.
     sent: Vec<(f64, Vec<u8>)>,
     orders: usize,
-    /// So often it has stopped by itself, for a sign that the button is held came too late.
-    stopped: usize,
+    /// When it has stopped by itself, for a sign that the button is held came too late.
+    stopped: Vec<Stop>,
+    /// So many of `sent` had got there when it last answered an order.
+    arrived: usize,
+}
+
+/// By what stands before and behind it in the record: so many rows, and so many of `sent` that were there for certain.
+struct Stop {
+    rows: usize,
+    arrived: usize,
 }
 
 fn runs(lines: &[Line]) -> Result<Vec<Run<'_>>, Diag> {
@@ -76,15 +85,17 @@ fn runs(lines: &[Line]) -> Result<Vec<Run<'_>>, Diag> {
                     None => early.push((*at, bytes)),
                 }
             }
-            What::Order { taken, .. } => {
+            What::Order { taken, send } => {
                 if let Some(run) = out.last_mut() {
                     run.orders += usize::from(*taken);
+                    let is_it = |(_, bytes): &(f64, Vec<u8>)| port::told(bytes).1.iter().any(|o| hex(o) == *send);
+                    run.arrived = run.sent.iter().rposition(is_it).map_or(run.arrived, |i| i + 1);
                 }
             }
             What::Restarted => (restarted, begins) = (true, true),
             What::Stopped => {
                 if let Some(run) = out.last_mut() {
-                    run.stopped += 1;
+                    run.stopped.push(Stop { rows: run.rows.len(), arrived: run.arrived });
                 }
             }
             What::Text(_) | What::Gone => {}
@@ -112,6 +123,34 @@ impl Run<'_> {
     fn last(&self) -> f64 {
         self.rows.last().map_or(0.0, |r| r.1)
     }
+
+    /// All that went to the board, and when it got there by the clock of the board. That clock tells when a sign was late, too: the last one before the board stopped came as long before as it
+    /// waits, and everything behind that one only after the stop, for a port keeps the order.
+    fn reaches(&self) -> Vec<(f64, Vec<u8>)> {
+        let mut all: Vec<_> = self.sent.iter().map(|(at, bytes)| (self.clock(*at), bytes.clone())).collect();
+        let mut added = 0;
+        for stop in &self.stopped {
+            // Behind the signs that have been put in for the stops before.
+            let arrived = if stop.arrived == 0 { 0 } else { stop.arrived + added };
+            let near = &self.rows[stop.rows.saturating_sub(1)..self.rows.len().min(stop.rows + 1)];
+            let at = near.iter().map(|r| r.1).sum::<f64>() / near.len() as f64;
+            let press = |bytes: &[u8]| port::told(bytes).0;
+            let Some(held) = all.iter().take_while(|x| x.0 <= at).filter_map(|x| press(&x.1)).last() else { continue };
+            let last = at - SILENCE;
+            let begins = all.iter().position(|x| press(&x.1) == Some(held)).map_or(0, |i| i + 1);
+            for x in &mut all[..begins] {
+                x.0 = x.0.min(last);
+            }
+            let there = all.partition_point(|x| x.0 <= last).max(arrived.min(all.len()));
+            for x in &mut all[there..] {
+                x.0 = x.0.max(at + LOOK);
+            }
+            let sign = all.partition_point(|x| x.0 <= last);
+            all.insert(sign, (last, port::sign(held)));
+            added += 1;
+        }
+        all
+    }
 }
 
 /// What the simulated board has said.
@@ -121,10 +160,17 @@ struct Twin {
     /// Seconds of its own clock.
     rows: Vec<(f64, Vec<f64>)>,
     restarted: bool,
+    /// It had to get into a network first, which takes another time each time.
+    joins: bool,
     stopped: usize,
 }
 
 impl Twin {
+    /// From when on it can be held against the real one.
+    fn from(&self) -> f64 {
+        self.rows.first().filter(|_| self.joins).map_or(0.0, |r| r.0 - APART)
+    }
+
     /// The least and the most that it has said at about that time.
     fn about(&self, which: usize, seconds: f64) -> Option<(f64, f64)> {
         let (from, to) = (seconds - APART, seconds + APART);
@@ -234,7 +280,9 @@ impl Real<'_> {
                 one.unit.clone_from(&name.unit);
                 one.holds(run, i, &twin, may(&rules, &name.name));
             }
-            told.push(json!({ "from": run.rows[0].1, "to": run.last(), "from_start": run.from_start, "program": run.program, "orders": run.orders }));
+            let before = run.rows.iter().filter(|r| r.1 < twin.from()).count();
+            told.push(json!({ "not_compared": before, "from": run.rows[0].1, "to": run.last(), "from_start": run.from_start, "program": run.program, "orders": run.orders,
+                "stopped": run.stopped.len() }));
         }
         let rule = |name: &str| rules.iter().rev().find(|r| fits(&r.name, name));
         let all: Vec<Judged> = held.iter().map(|(name, held)| Judged { name, held, rule: rule(name) }).collect();
@@ -242,7 +290,11 @@ impl Real<'_> {
         let ignored = all.iter().filter(|j| j.is_ignored()).count();
         let shown: Vec<&Judged> = all.iter().filter(|j| self.all || !j.agrees()).collect();
         let mut text = if shown.is_empty() { String::new() } else { table(&shown) + "\n" };
-        for run in &runs {
+        for (run, told) in runs.iter().zip(&told) {
+            if told["not_compared"] != 0 {
+                let what = "numbers from before the simulated board was in its network are not compared";
+                let _ = writeln!(text, "{} rows with {what}", told["not_compared"]);
+            }
             let since = if run.from_start { "from its start" } else { "not from its start" };
             let _ =
                 writeln!(text, "the board from {:.3} s to {:.3} s of its clock, {since}, {} orders", run.rows[0].1, run.last(), run.orders);
@@ -285,13 +337,13 @@ fn said_of(run: &Run, server: &Server, twin: &Twin, found: &mut Diags) {
             format!("the simulated board has started anew {at:.3} s after its start, and the real one has not"),
         ));
     }
-    if twin.stopped != run.stopped {
+    if twin.stopped != run.stopped.len() {
         let what = format!(
             "the board has stopped by itself {} times, for a sign that the button is held came too late, and the simulated one {} times",
-            run.stopped, twin.stopped
+            run.stopped.len(),
+            twin.stopped
         );
-        let help =
-            "when a sign got to the board is not known well enough to repeat that: from there until the next press the two do other things";
+        let help = "the signs of the simulated one come when the record says that those of the real one did; where that is wrong the two do other things until the next press";
         found.push(Diag::warning("T014", what).help(help));
     }
 }
@@ -299,7 +351,7 @@ fn said_of(run: &Run, server: &Server, twin: &Twin, found: &mut Diags) {
 impl Held {
     fn holds(&mut self, run: &Run, i: usize, twin: &Twin, may: May) {
         let which = twin.names.iter().position(|n| *n == run.names[i].name);
-        for (_, seconds, values) in &run.rows {
+        for (_, seconds, values) in run.rows.iter().filter(|r| r.1 >= twin.from()) {
             let Some(real) = values[i] else { continue };
             self.rows += 1;
             let Some((low, high)) = which.and_then(|w| twin.about(w, *seconds)) else {
@@ -356,6 +408,12 @@ fn begins(server: &mut Server, scenario: Option<&str>) -> Result<(), Diag> {
     if let Some(name) = scenario {
         server.plays(name)?;
     }
+    // Whoever has written the record was connected.
+    for part in server.session.terminals() {
+        if live::is_called(&server.design, part) {
+            live::call(&mut server.session, part, true)?;
+        }
+    }
     Ok(())
 }
 
@@ -364,8 +422,8 @@ fn twin(ctx: &mut Context, server: &mut Server, run: &Run, scenario: Option<&str
     let part = terminal(server, run.program, scenario)?;
     begins(server, scenario)?;
     let mut board = Board::new(Vec::new());
-    let mut twin = Twin::default();
-    let mut sent = run.sent.iter().map(|(at, bytes)| (run.clock(*at), bytes)).peekable();
+    let mut twin = Twin { joins: live::is_called(&server.design, part), ..Twin::default() };
+    let mut sent = run.reaches().into_iter().peekable();
     // By so much the time of the simulation is ahead of the clock of its board.
     let mut ahead = f64::INFINITY;
     let mut tells = TELLS;
@@ -383,7 +441,10 @@ fn twin(ctx: &mut Context, server: &mut Server, run: &Run, scenario: Option<&str
             (ctx.progress)(&format!("simulated {now:.0} s of {:.0} s", run.last() + since));
         }
         while let Some((_, bytes)) = sent.next_if(|(at, _)| server.session.has_come(at + since)) {
-            server.session.send(None, part, bytes)?;
+            server.session.send(None, part, &bytes)?;
+            if let Some(press) = port::told(&bytes).0 {
+                board.sees_held(server.session.now(), press);
+            }
         }
         let next = sent.peek().map_or(f64::INFINITY, |(at, _)| at + since).min(now + LOOK);
         server.session.run_until(next)?;

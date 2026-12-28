@@ -190,7 +190,9 @@ were written from the same documents: where both misread one, no test shows it.
 
 **Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and Espressif's firmware ESP-AT. The model follows the published guide and was
 compared neither with that firmware nor with a module. TLS, UDP, HTTP, Bluetooth and sleep are faults with their name, so what is sent goes out in the
-clear. The network, `world/wlan`, is our own: no distance, no neighbours, no losses, and no way to a real one. The module comes without that firmware,
+clear. The network, `world/wlan`, is our own: no distance, no neighbours, no losses, and no way to a real one but a port of this computer (`WlanDoor`), through which `nihilo dev --device` looks at a simulated device.
+What a radio does to it, `delay` and `held`, somebody has to say; how often a real one does nobody has measured. As a server the module lets in one computer; what the firmware itself gives a second one with
+`AT+CIPSERVERMAXCONN=1` its guide does not say, nor whether `AT+CIPRECVTYPE` holds for connections that come later, as the driver expects. The module comes without that firmware,
 and Nihilo neither brings nor writes it; the test of finished boards notices only if a scenario expects what the server hears. No
 module of the kind that is ordered, ESP32-C3-MINI-1-N4X, has been compared with it: what was measured on an ESP32-C3 was measured on revision 0.4 of the
 chip, and this one has 1.1. Espressif calls the hardware the same; the functions in the ROM have other addresses. The simulated chip says that it is

@@ -1,5 +1,5 @@
 /* Driver for a module with Espressif's ESP-AT firmware on any hal.h: joins a wireless network and has one TCP
- * connection, or one to a broker of MQTT.
+ * connection, which it opens or waits for, or one to a broker of MQTT.
  *
  * Every call but esp_at_poll() waits for the module. The module keeps what has come until esp_at_receive()
  * fetches it, up to 5760 bytes, and holds the other side off then, so a controller with little memory
@@ -28,6 +28,8 @@ typedef struct {
     bool joined; /* it is in the network and has an address */
     bool open;   /* and connected */
     bool waits;  /* something may have come */
+    bool serves; /* others open the connection, see esp_at_serve(); false again once the module has started anew */
+    char link;   /* the digit that the module has given that one */
     bool online; /* and a broker of MQTT has let it in */
     char line[24];
     uint8_t length;
@@ -58,6 +60,15 @@ int esp_at_send(esp_at *m, const void *data, size_t n);
 int esp_at_receive(esp_at *m, void *data, size_t room);
 
 int esp_at_close(esp_at *m);
+
+/* The other way round: from now on somebody in the network may open the connection, at this port. `open` says when that
+ * has happened: call esp_at_poll() to find out. One at a time; after esp_at_close() and after a loss the next may come.
+ * It is in the clear, and whoever is in the network can come. No esp_at_open() and no MQTT besides until
+ * esp_at_start().
+ *
+ * A computer that goes without a farewell keeps its place: close the connection when it has been silent for longer than
+ * it should be. */
+int esp_at_serve(esp_at *m, uint16_t port);
 
 /* ------------------------------------------------------------------- MQTT
  * The module speaks MQTT 3.1.1 itself, without encryption: whoever listens in the network can read all of it, the
