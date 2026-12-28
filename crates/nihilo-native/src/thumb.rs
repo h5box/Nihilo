@@ -65,7 +65,10 @@ pub fn decode(core: Core, code: &[u8], at: u32, state: u8) -> Option<(Insn, u32)
     } else {
         decode::short(first, at, place(state))?
     };
-    if core == Core::M0Plus && !decode::is_small(&insn, long) || core == Core::M3 && decode::is_dsp_or_float(&insn) || core != Core::M33 && decode::is_later(&insn) {
+    if core == Core::M0Plus && !decode::is_small(&insn, long)
+        || core == Core::M3 && decode::is_dsp_or_float(&insn)
+        || core != Core::M33 && decode::is_later(&insn)
+    {
         return None;
     }
     Some((insn, if long { 4 } else { 2 }))
@@ -96,10 +99,6 @@ const M4F: Costs = Costs {
     jump: 2,
 };
 
-/// 18.2 of Arm DDI 0337 (Cortex-M3, r1p1): 3 to 5 cycles for a product of 64 bits, here always 5, and 2 for one that is
-/// added to something.
-const M3: Costs = Costs { multiply_long: 5, ..M4F };
-
 /// Without a unit for floating point and without a division. Its pipeline has two stages.
 const M0_PLUS: Costs = Costs { multiply_long: 1, divide: 1, special: 3, barrier: 3, float_chain: 1, float_divide: 1, jump: 1, ..M4F };
 
@@ -114,7 +113,7 @@ impl InstructionSet for Core {
         let mut inst = lower::lower(*self, &insn, length, at, context);
         if *self != Core::M0Plus {
             let next = code.get(length as usize..).and_then(|code| decode(*self, code, at.wrapping_add(length), inst.context));
-            inst.class = timing::class(&self.costs(), &insn, &inst, next.map(|(insn, _)| insn).as_ref());
+            inst.class = timing::class(*self, &insn, &inst, next.map(|(insn, _)| insn).as_ref());
         } else {
             inst.class = timing::small_class(&self.costs(), &insn, &inst);
         }
@@ -126,8 +125,7 @@ impl InstructionSet for Core {
     fn costs(&self) -> Costs {
         match self {
             Core::M0Plus => M0_PLUS,
-            Core::M3 => M3,
-            Core::M4F => M4F,
+            Core::M3 | Core::M4F => M4F,
             Core::M33 => M33,
         }
     }
