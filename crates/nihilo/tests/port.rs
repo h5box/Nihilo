@@ -1,8 +1,11 @@
 //! A board that says how it is over a cable, `registry/firmware/live`, and the end of it at the computer: held against the simulated circuit, which knows
 //! what is true. The board is that of `registry/firmware/live/test`, on the smallest chip that can do it.
 
+mod cli;
+
 use nihilo::Context;
 use nihilo::dev::port::{Board, News};
+use nihilo::dev::record::{Record, What};
 use nihilo::step::Server;
 use nihilo_ir::{Action, Fidelity};
 use nihilo_lang::{Project, compile};
@@ -71,6 +74,8 @@ struct Table {
     news: Vec<News>,
     /// V, at the last look.
     volts: Value,
+    /// What `nihilo dev` would write down, if it is asked for.
+    record: Option<Record>,
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -91,7 +96,7 @@ impl Table {
         let mut ctx = Context { dir, progress: &mut quiet, cancel: Arc::new(AtomicBool::new(false)) };
         let server = Server::start(&mut ctx, Fidelity::Fast).unwrap_or_else(|d| panic!("{d:?}"));
         let board = Board::new(vec![program]);
-        Table { server, end, nets, board, now: 0.0, cable: (true, true), noise: None, news: Vec::new(), volts: Value::Null }
+        Table { server, end, nets, board, now: 0.0, cable: (true, true), noise: None, news: Vec::new(), volts: Value::Null, record: None }
     }
 
     /// One that has said who it is.
@@ -115,6 +120,7 @@ impl Table {
     fn look(&mut self) {
         self.board.passes(self.now);
         let mut said = self.board.says();
+        self.keeps_what_goes(&said);
         if let Some((chance, of)) = &mut self.noise {
             chance.spoils(&mut said, *of);
         }
@@ -125,7 +131,26 @@ impl Table {
         if self.cable.1 {
             self.board.hears(self.now, &heard);
         }
-        self.news.extend(self.board.news());
+        self.takes_news();
+    }
+
+    fn keeps_what_goes(&mut self, said: &[u8]) {
+        if let Some(r) = self.record.as_mut().filter(|_| !said.is_empty()) {
+            r.keeps(self.now, What::Sent(hex(said))).unwrap();
+        }
+    }
+
+    fn takes_news(&mut self) {
+        let news = self.board.news();
+        if let Some(r) = &mut self.record {
+            for n in &news {
+                // Every order here is a 1.
+                let order = |taken| What::Order { send: hex(b"1"), taken };
+                let what = if let News::Order { taken, .. } = n { Some(order(*taken)) } else { What::of(n) };
+                what.into_iter().for_each(|w| r.keeps(self.now, w).unwrap());
+            }
+        }
+        self.news.extend(news);
     }
 
     fn goes(&mut self, seconds: f64) {
@@ -172,9 +197,12 @@ impl Table {
         let mut late = Vec::new();
         for _ in 0..(seconds / LOOK).round() as usize {
             self.board.passes(self.now);
-            late.extend(self.board.says());
+            let said = self.board.says();
+            self.keeps_what_goes(&said);
+            late.extend(said);
             let heard = self.step(LOOK, &[], &json!({}));
             self.board.hears(self.now, &heard);
+            self.takes_news();
         }
         let heard = self.step(LOOK, &late, &json!({}));
         self.board.hears(self.now, &heard);
@@ -286,6 +314,42 @@ fn signs_that_are_late() {
         t.goes(0.1);
     }
     t.lights();
+}
+
+/// `nihilo compare` holds the record of that against a board which stops where the real one has stopped by itself: nothing differs, before it, after it and at the next press.
+#[test]
+fn a_record_of_signs_that_were_late() {
+    let dir = std::env::temp_dir().join(format!("nihilo-late-{}", std::process::id()));
+    std::fs::remove_dir_all(&dir).ok();
+    let mut t = Table::new(program());
+    t.record = Some(Record::begin(&dir).unwrap());
+    t.sets(&json!({ "main.volts": 3.3 }));
+    t.goes(0.5);
+    // So long after the press, after the order, and nothing gets there for so long.
+    for (press, order, hold) in [(0.0, 0.23, 0.4), (0.07, 0.02, 0.5), (0.31, 0.09, 0.32)] {
+        t.board.presses(t.now).unwrap();
+        t.goes(press);
+        t.board.orders(t.now, b"1").unwrap();
+        t.goes(order);
+        assert!(t.is_lit());
+        t.news.clear();
+        t.holds_up(hold);
+        assert!(!t.is_lit() && t.news.contains(&News::Stopped), "{:?}", t.news);
+        t.goes(0.2);
+        t.board.lets_go();
+        t.goes(0.13);
+    }
+    t.lights();
+    t.goes(0.4);
+    t.board.lets_go();
+    t.goes(0.2);
+    let mut record = t.record.take().unwrap();
+    record.flushes().unwrap();
+    let v = cli::nihilo(&device(), &["compare", record.path().to_str().unwrap(), "alone"]);
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(v["ok"] == true && v["result"]["real"].as_array().unwrap().len() == 3, "{v:#}");
+    let run = &v["result"]["runs"][0];
+    assert!(run["orders"] == 4 && run["stopped"] == 3 && v["diagnostics"].as_array().is_none_or(Vec::is_empty), "{v:#}");
 }
 
 /// The cable is pulled at each byte of what lights the lamp.
@@ -613,30 +677,37 @@ fn a_servo_hears_pulses_while_somebody_holds() {
 fn a_port_that_gives_up_frees_the_servo() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/rp2040-servo");
     let (program, _) = built(&dir);
-    let mut t = Table::of(dir, program, "pc", &["VBUS", "servo.SIG"]);
-    t.goes(1.0);
-    t.board.presses(t.now).unwrap();
-    t.board.orders(t.now, b"1550").unwrap();
-    let mut least = f64::INFINITY;
-    for _ in 0..100 {
-        t.look();
-        least = t.volts["VBUS"].as_f64().unwrap().min(least);
+    // At several places between two pulses.
+    for after in [0.0, 0.005, 0.01, 0.015, 0.02] {
+        let mut t = Table::of(dir.clone(), program, "pc", &["VBUS", "servo.SIG"]);
+        t.goes(1.0);
+        t.board.presses(t.now).unwrap();
+        t.board.orders(t.now, b"1550").unwrap();
+        let mut least = f64::INFINITY;
+        for _ in 0..100 {
+            t.look();
+            least = t.volts["VBUS"].as_f64().unwrap().min(least);
+        }
+        // Without a load the port bears it, and the servo has its 4.8 V.
+        assert!(least > 4.8 && t.rows().last().unwrap().1[0] == 1550e-6, "{least} V, {:?}", t.rows().last());
+        t.goes(after);
+        // More than the 0.13 Nm that it can hold.
+        t.news.clear();
+        t.sets(&json!({ "servo.torque": -0.2 }));
+        let since = t.now;
+        // Half of the 2.97 V from which on the chip works. How long the rest stays in the capacitors, 20 to
+        // 60 ms, depends on where the motor stood.
+        while t.volts["VBUS"].as_f64().unwrap() > 1.5 {
+            assert!(t.now - since < 0.05, "the port bears it: {:?}", t.volts);
+            t.look();
+        }
+        // It comes back. The simulated board still has its program, and does nothing by itself, though the page has not let go.
+        t.goes(1.0);
+        let told = t.news.iter().position(|n| *n == News::Restarted).unwrap_or_else(|| panic!("{:?}", t.news));
+        let rows: Vec<_> =
+            t.news[told..].iter().filter_map(|n| if let News::Row { values, .. } = n { Some(values) } else { None }).collect();
+        assert!(!t.board.is_held() && rows.len() > 20 && rows.iter().all(|v| v[..2] == [0.0, 0.0]), "{rows:?}");
     }
-    // Without a load the port bears it, and the servo has its 4.8 V.
-    assert!(least > 4.8 && t.rows().last().unwrap().1[0] == 1550e-6, "{least} V, {:?}", t.rows().last());
-    // More than the 0.13 Nm that it can hold.
-    t.news.clear();
-    t.sets(&json!({ "servo.torque": -0.2 }));
-    let since = t.now;
-    while t.volts["VBUS"].as_f64().unwrap() > 1.0 {
-        assert!(t.now - since < 0.05, "the port bears it");
-        t.look();
-    }
-    // It comes back. The simulated board still has its program, and does nothing by itself, though the page has not let go.
-    t.goes(1.0);
-    let told = t.news.iter().position(|n| *n == News::Restarted).unwrap_or_else(|| panic!("{:?}", t.news));
-    let rows: Vec<_> = t.news[told..].iter().filter_map(|n| if let News::Row { values, .. } = n { Some(values) } else { None }).collect();
-    assert!(!t.board.is_held() && rows.len() > 20 && rows.iter().all(|v| v[..2] == [0.0, 0.0]), "{rows:?}");
 }
 
 /// What a radio does to somebody who holds the button: a hold-up of 0.2 s stops nothing, one of 0.3 s always, and what is between them depends on when it
