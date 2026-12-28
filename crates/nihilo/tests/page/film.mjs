@@ -36,7 +36,10 @@ for (const locale of ["en-US", "zh-CN"]) {
     await page.waitForTimeout(150);
     await look(t);
   }
-  await page.evaluate(() => (nihilo.seek(0), nihilo.run(true)));
+  await page.evaluate(() => nihilo.seek(0)), await page.waitForTimeout(150);
+  const shelf = await page.evaluate(() => { const s = nihilo.stage(), hit = s.pick(...s.project([0, 200, 290])); return hit && hit.body.name; });
+  if (!shelf?.startsWith("shelf")) wrong("where the shelf stands there is", shelf);
+  await page.evaluate(() => nihilo.run(true));
   const begun = Date.now();
   await page.waitForTimeout(150);
   for (let last = 0; (await page.evaluate(() => nihilo.view.running())) && Date.now() - begun < 60000; await page.waitForTimeout(200)) {

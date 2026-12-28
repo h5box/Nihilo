@@ -194,6 +194,7 @@ fn a_machine_that_goes_away_stays_on_the_picture() {
     link crate { box 200mm x 200mm x 200mm; material PETG }
     link arm { box 20mm x 20mm x 200mm at 0mm 0mm 100mm; material aluminium }
     joint swing from crate to arm { hinge y; at 0mm 0mm 100mm; endless }
+    scene { friction 0.6; link shelf { box 100mm x 100mm x 300mm; at 0mm 200mm 0mm } }
 }
 ";
     std::fs::write(dir.0.join("hw/main.nhl"), source).unwrap();
@@ -207,6 +208,41 @@ fn a_machine_that_goes_away_stays_on_the_picture() {
     let v = nihilo(&dir.0, &["motion", "--play", "way.csv"]);
     assert_eq!(v["result"]["played"]["seconds"], 4.0, "{v:#}");
     if let Some(told) = seen_on("film.mjs", &dir.0.join("build/motion/film.html")) {
+        println!("{told}");
+    }
+}
+
+/// A shelf that stands beside a machine is on the page, and a camera that hangs on a cable is as large as its maker says, and no board.
+#[test]
+fn what_is_no_board_is_not_drawn_as_one() {
+    let dir = Dir::new("page-eye");
+    let at = copied(&dir, "lever");
+    std::fs::create_dir_all(at.join("eye/hw")).unwrap();
+    std::fs::write(at.join("eye/nihilo.toml"), "[device]\nname = \"eye\"\nversion = \"0.1.0\"\nhardware = \"hw/main.nhl\"\n").unwrap();
+    std::fs::write(at.join("eye/hw/main.nhl"), "use sensor/camera-module-3\ndevice Eye {\n    net GND ground\n    eye: Camera3\n}\n")
+        .unwrap();
+    let main = std::fs::read_to_string(at.join("hw/main.nhl")).unwrap();
+    let more = "    aside: Eye { on stand at 0mm -500mm 160mm turn x -90deg; mass 4g }
+    scene { friction 0.6; link shelf { box 200mm x 30mm x 20mm; at -300mm 500mm 300mm } }
+    cable lead";
+    let main = main.replace("use tip\n", "use tip\nuse eye\n").replacen("    cable lead", more, 1);
+    std::fs::write(at.join("hw/main.nhl"), main).unwrap();
+    let v = nihilo(&at, &["view", "--page"]);
+    assert!(v["ok"] == true, "{v:#}");
+    let page = std::fs::read_to_string(at.join("build/page.html")).unwrap();
+    let data = page.split_once("id=\"data\">").unwrap().1.split_once("</script>").unwrap().0;
+    let scene = serde_json::from_str::<Value>(data).unwrap()["scene"].take();
+    assert_eq!(
+        (scene["boards"].as_array().unwrap().len(), scene["around"][0]["name"].as_str()),
+        (2, Some("shelf")),
+        "{:#}",
+        scene["around"]
+    );
+    let stand = scene["links"].as_array().unwrap().iter().find(|l| l["name"] == "stand").unwrap();
+    let eye = stand["solids"].as_array().unwrap().iter().find(|s| s["name"] == "aside").unwrap();
+    let half: Vec<f64> = eye["shape"]["Box"]["half"].as_array().unwrap().iter().map(|x| x.as_f64().unwrap() * 2e3).collect();
+    assert!(half.iter().zip([25.0, 23.862, 6.98]).all(|(a, b)| (a - b).abs() < 1e-9), "{eye:#}");
+    if let Some(told) = looked(&at) {
         println!("{told}");
     }
 }

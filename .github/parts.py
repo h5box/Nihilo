@@ -43,8 +43,8 @@ SIMULATOR, PROGRAM, SHARES = 3, 4, 4
 # done at about the same time hangs on them.
 MINUTES = {
     "nihilo": {
-        "templates": 28, "chain": 19, "project": 15, "brain": 10, "duck": 7, "arm": 6, "demo": 6, "replay": 4, "duck_wire": 4, "firmware": 3,
-        "view": 3, "arm6": 2, "compare": 2, "dev": 2,
+        "templates": 28, "project": 20, "chain": 14, "dev": 10, "brain": 10, "arm": 10, "replay": 7, "duck": 7, "demo": 6, "quick": 5, "page": 5,
+        "view": 3, "duck_wire": 2, "firmware": 2, "arm6": 2,
     },
     "nihilo-native": {
         "small": 6, "esp32c3": 6, "models": 4, "session_talk": 4, "moteus": 3, "machine_bus": 3, "krc": 3, "arm_firmware": 3, "stm32_library": 3,

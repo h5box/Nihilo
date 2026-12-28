@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,amps,,-,50mA,1
+all,absolute,VCC,-0.5V,6V,1
+all,absolute,S nOE,-0.5V,6V,1
+all,absolute,D1+ D2+ D+ D- D2- D1-,-0.5V,-,1
+all,over-supply,D1+ D2+ D+ D- D2- D1-,-,0.5V,1
+all,operating,VCC,1.8V,5.5V,1
+all,theta-ja,,-,190C/W,1
+all,junction,,-,150C,1
+all,ambient,,-40C,85C,1
+all,esd-hbm,,-,2kV,1

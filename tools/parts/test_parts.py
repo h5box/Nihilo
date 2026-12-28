@@ -460,6 +460,104 @@ class Tables(unittest.TestCase):
             with self.assertRaisesRegex(Missing, "stays"):
                 written(home)
 
+    def test_a_dropout_without_a_load_says_nothing(self):
+        """REF31, SBVS046E, page 6, has it at 0 mA alone."""
+        with Changed("reference/SER25", "values.csv", "all,dropout,-,60mV,120mV,iout=10mA,2\n", "all,dropout,-,60mV,120mV,iout=0mA,2\n") as home:
+            with self.assertRaisesRegex(Missing, "dropout with its current"):
+                written(home)
+
+    def test_a_comparator_says_how_it_ends(self):
+        two = written(os.path.join(EXAMPLES, "comparator/CMP2"))["package.nhl"]
+        # The longer edge: 1.4 us with 5 mV, and 160 mV at 4 mA.
+        for text in ("pin 1 OUTA open-drain drive 40ohm", "param slow time 1.4us", "param fast time 300ns", "param quiet current 600uA", "param headroom voltage 1.5V", "param inside voltage 0V"):
+            self.assertIn(text, two)
+        one = written(os.path.join(EXAMPLES, "comparator/CMP1"))["package.nhl"]
+        for text in ("pin 1 OUT1 output drive 37.5ohm", "param inside voltage 6mV", "param headroom voltage -200mV"):
+            self.assertIn(text, one)
+        with Changed("comparator/CMP2", "values.csv", "isink=4mA", "isink=?") as home, self.assertRaises(Open):
+            written(home)
+        with Changed("comparator/CMP2", "values.csv", "supply_current_of,-,all", "supply_current_of,-,one") as home:
+            self.assertIn("param quiet current 1.2mA", written(home)["package.nhl"])
+
+    def test_a_button_knows_which_of_its_legs_are_one(self):
+        text = written(os.path.join(EXAMPLES, "switch/KEY4"))["package.nhl"]
+        for line in ("pin 1 2 A passive", "pin 3 4 B passive", "stimulus bounce 5ms 0ms..10ms", "body 3.2mm x 4.2mm x 2.5mm"):
+            self.assertIn(line, text)
+        with Changed("switch/KEY4", "values.csv", "1-2/3-4", "1-4/2-3") as home:
+            self.assertIn("pin 1 4 A passive", written(home)["package.nhl"])
+        for old, new, why in (("joined,-,1-2/3-4", "joined,-,-", Missing), ("closes,-,1-3", "closes,-,?", Open), ("kind,-,button", "kind,-,slide", Missing), ("momentary,-,yes", "momentary,-,no", Missing)):
+            with self.subTest(old), Changed("switch/KEY4", "values.csv", old, new) as home, self.assertRaises(why):
+                written(home)
+        with Changed("switch/KEY4", "values.csv", "all,force", "all,cycles,-,200000x,-,-,1\nall,force") as home:
+            self.assertIn("param presses number 200000", written(home)["package.nhl"])
+        with Changed("switch/KEY4", "values.csv", "force,-,1.6N", "force,-,160gf") as home:
+            self.assertIn("push button, 1.57 N", written(home)["package.nhl"])
+
+    def test_a_switch_chooses_what_its_truth_table_says(self):
+        text = written(os.path.join(EXAMPLES, "analog-switch/WAY4"))["package.nhl"]
+        for line in ("switch x0 S1 D ron 10ohm", "switch x3 S4 D ron 10ohm", "param enable number 1", "param ron_1 resistance 60ohm", "param on time 40ns"):
+            self.assertIn(line, text)
+        text = written(os.path.join(EXAMPLES, "analog-switch/TWIN2"))["package.nhl"]
+        for line in ("switch x1 D2P DP ron", "switch y1 D2N DN ron", "param enable number 0"):
+            self.assertIn(line, text)
+        # Normally closed and normally open are names that say it, others are not.
+        self.assertIn("switch y0 NC2 COM2 ron", written(os.path.join(EXAMPLES, "analog-switch/PAIR2"))["package.nhl"])
+        with Changed("analog-switch/WAY4", "values.csv", "S1/S2/S3/S4", "S4/S3/S2/S1") as home:
+            self.assertIn("switch x0 S4 D ron", written(home)["package.nhl"])
+        for name, old, new in (("WAY4", "chooses,-,S1/S2/S3/S4", "chooses,-,-"), ("WAY4", "S1/S2/S3/S4", "S1/S2/S3"), ("WAY4", "S1/S2/S3/S4", "S1/S2/S3/S3"), ("TWIN2", "enable_active,-,low", "enable_active,-,-")):
+            with self.subTest(new), Changed("analog-switch/" + name, "values.csv", old, new) as home, self.assertRaises(Missing):
+                written(home)
+
+    def test_a_level_shifter_is_asked_for_its_direction(self):
+        text = written(os.path.join(EXAMPLES, "level-shifter/SHIFT2"))["package.nhl"]
+        # 0.55 V at 32 mA.
+        for word in ("pin 2 A1 bidir supply VCCA vih 0.65 vil 0.35", "drive 17.2ohm", "logic/translator/transceiver.c", "param delay_4 time 4ns"):
+            self.assertIn(word, text)
+        text = written(os.path.join(EXAMPLES, "level-shifter/AUTO2"))["package.nhl"]
+        for word in ("pull 4kohm", "logic/translator/weak_buffer.c", "param delay time 4ns", "param quiet current 5uA"):
+            self.assertIn(word, text)
+        for name, old, new in (("SHIFT2", "direction_high,-,a-to-b", "direction_high,-,-"), ("SHIFT2", "direction_high,-,a-to-b", "direction_high,-,b-to-a"), ("AUTO2", "enable_active,-,high", "enable_active,-,low"),
+                               ("AUTO2", "drives,-,weak", "drives,-,pass"), ("AUTO2", "lines,-,2x", "lines,-,4x")):
+            with self.subTest(new), Changed("level-shifter/" + name, "values.csv", old, new) as home, self.assertRaises(Missing):
+                written(home)
+
+    def test_wide_leads_without_lands_need_a_narrower_clearance(self):
+        # Leads of 0.22 mm to 0.38 mm on a pitch of 0.65 mm: the copper that the language makes of them is 0.5 mm wide.
+        self.assertIn("rules { clearance 0.1495mm }", written(os.path.join(EXAMPLES, "level-shifter/SHIFT2"))["test/main.nhl"])
+
+    def test_a_cell_keeps_what_its_table_says(self):
+        text = written(os.path.join(EXAMPLES, "cell/ROUND1"))["package.nhl"]
+        # 0.2 C are 0.56 A, which lose 14 mV in 25 mohm; 2.8 Ah are 10080 C.
+        for word in ("v80 3.964V v100 4.194V ohms 25mohm coulombs 10080", "param charge_amps current 4A", "charge-ambient 0C..45C", 'supplier "Example Shop"', "body 65.2mm x 18.5mm x 18.5mm"):
+            self.assertIn(word, text)
+        self.assertNotIn("footprint", text)
+        text = written(os.path.join(EXAMPLES, "cell/ROUND2"))
+        self.assertIn("param charge_amps current 0A", text["package.nhl"])
+        self.assertIn("test/wrong/charged.nhl", text)
+        for old, new in (("dc_ohms,-,25mohm", "dc_ohms,-,-"), ("used=40%", "used=41%"), ("protection,-,no", "protection,-,yes"), ("3.75V", "3.45V"), ("charge_ambient,0C", "charge_ambient,-")):
+            with self.subTest(new), Changed("cell/ROUND1", "values.csv", old, new) as home, self.assertRaises(Missing):
+                written(home)
+        with self.assertRaisesRegex(Missing, "who sells"):
+            parts.package(os.path.join(EXAMPLES, "cell/ROUND1"), [])
+
+    def test_what_a_catalog_has_in_common_is_a_column_too(self):
+        """A parameter with a value beside a catalog is refused: E023."""
+        rows = [{"number": number} for number in ("KEY4-160", "KEY4-260")]
+        with Changed("switch/KEY4", "values.csv", "all,force", "all,cycles,-,200000x,-,-,1\nall,force") as home:
+            text = parts.package(home, rows)[1]
+        self.assertIn("mpn,newtons,presses\nKEY4-160,1.6,200000\nKEY4-260,2.6,200000", text["key4.csv"])
+        self.assertIn("param presses number\n", text["package.nhl"])
+
+    def test_an_order_number_is_written_as_its_maker_writes_it(self):
+        """The tables have `_` for a blank, and some numbers have a real one: the shop's list says which it is."""
+        with Changed("switch/KEY4", "source.csv", "KEY4-160", "KEY4_160_LFS") as home:
+            row = {"number": "KEY4_160_LFS", "mpn": "KEY4 160 LFS", "lcsc": "C1", "usd": "1:0.1", "as_of": "2026-12-27"}
+            text = parts.package(home, [row])[1]["package.nhl"]
+            self.assertIn('mpn "KEY4 160 LFS"; lcsc "C1"', text)
+            self.assertIn('brief "KEY4 160 LFS, push', text)
+            self.assertNotIn("_160", text)
+            self.assertIn('mpn "KEY4_160_LFS"', parts.package(home, [dict(row, mpn="")])[1]["package.nhl"])
+
     def test_a_varistor_goes_through_the_points_of_its_curve(self):
         """Each of its branches with both of its diodes, against the numbers of the drawing."""
         text = written(os.path.join(EXAMPLES, "varistor/DISC26"))["package.nhl"].split("\npart ")[1]

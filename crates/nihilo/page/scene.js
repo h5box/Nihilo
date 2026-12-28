@@ -415,6 +415,8 @@ void main() { result = vec4(mix(below, above, smoothstep(.1, 1., gl_FragCoord.y 
 // What there is, as triangles
 
 /** The colour of what has none of its own: every second link of a chain is darker, so that one sees where a joint is. */
+/** Of what stands around a machine, as src/brush.rs paints it. */
+const THING = "#9e9ea3";
 const TONES = { light: ["#e9ecef", "#8d97a3"], dark: ["#b4bcc6", "#5f6973"] };
 
 /** Triangles of a skin of nihilo-motion or of a simple solid, in millimetres. */
@@ -495,6 +497,8 @@ function gather(scene) {
     for (const s of l.skins ?? []) bodies.push({ ...shapes(s.shape), link, pose: big(s.pose), colour: s.colour, cover: s.cover, out: s.out?.map((v) => v.map((x) => x * 1000)), name: s.name ?? l.name, kind: "skin" });
     for (const s of l.solids ?? []) bodies.push({ ...mesh(solid(s.shape)), link, pose: big(s.pose), name: s.name || l.name, kind: "skin", colour: s.colour });
   });
+  // What stands in the scene of a machine belongs to nobody, and keeps its place.
+  for (const s of scene.around ?? []) bodies.push({ ...mesh(solid(s.shape)), pose: big(s.pose), name: s.name, kind: "thing", colour: s.colour ?? THING });
   const models = once((i) => { const shape = build(scene.models[i]); return { ...shape, first: pile(shape.bytes) }; });
   let row = null;
   scene.boards.forEach((b, board) => {
@@ -771,7 +775,7 @@ export class Scene {
         // As it was put together, backwards: first with all that it came with, then out of that.
         const steps = b.ways, s = this.apart * steps.most;
         off = v3.add(off, filmMath.apply({ at: [0, 0, 0], turn: on.turn }, steps.reduce((sum, v, i) => v3.add(sum, v, clamp(s - i, 0, 1)), [0, 0, 0])));
-      } else if (this.apart > 0.35) {
+      } else if (this.apart > 0.35 && b.kind !== "thing") {
         // The pieces of one link part a little later.
         const way = v3.add(filmMath.apply(this.poses[b.link], filmMath.apply(b.pose, b.middle)), where[b.link], -1);
         off = v3.add(off, way, 0.9 * (this.apart - 0.35));

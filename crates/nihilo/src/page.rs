@@ -17,6 +17,7 @@
 use crate::bundle::{File, bundle};
 use crate::known::Known;
 use crate::setup::{self, Setup};
+use crate::sim::{has_board, simply};
 use crate::small;
 use crate::stages::{Seen, Sound, building, keep_report, report_of, running};
 use crate::things::{self, How, Meter, control, lamps, meters, thing};
@@ -28,7 +29,7 @@ use nihilo_fab::LayoutOptions;
 use nihilo_ir::machine::{JointKind, Machine, Unit};
 use nihilo_ir::*;
 use nihilo_lang::{Found, MachineProject};
-use nihilo_motion::model::{Shape, Solid};
+use nihilo_motion::model::Solid;
 use nihilo_motion::space::Pose;
 use nihilo_native::{Image, build_firmware, page};
 use serde_json::{Value, json};
@@ -437,7 +438,7 @@ pub(crate) fn machine(
     let data = json!({
         "about": { "kind": "machine", "name": m.name, "brief": m.brief, "version": m.version, "package": ran.package, "doubts": ran.doubts },
         "words": spoken(words, &said),
-        "scene": { "links": links, "shapes": film.shapes, "models": used, "boards": boards },
+        "scene": { "links": links, "around": film.around, "shapes": film.shapes, "models": used, "boards": boards },
         "what": what,
         "own": own,
         "found": [],
@@ -454,7 +455,7 @@ pub(crate) fn machine(
 fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<Option<Value>>, Diags) {
     let mut found = Diags::default();
     let mut one = |(i, used): (usize, &nihilo_lang::Used)| {
-        let mut units = m.units.iter().filter(|u| u.design == i).peekable();
+        let mut units = m.units.iter().filter(|u| u.design == i && has_board(&m.designs[i])).peekable();
         units.peek()?;
         let alone = units.all(|u| u.mount.is_none());
         let mut progress = |line: &str| (ctx.progress)(&format!("{}: {line}", used.place));
@@ -477,7 +478,7 @@ fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<O
     (all, found)
 }
 
-/// Where the boards are, and those of which nobody knows more than their size as plates on their links. `unit` is the index of the unit.
+/// Where the boards are, and as simple solids on their links those of which nobody knows more than their size and those that have none. `unit` is the index of the unit.
 fn boards(m: &Machine, ready: &machine_page::Ready, models: &[Option<Value>]) -> (Vec<Value>, Vec<(usize, Solid)>) {
     let (mut out, mut plain) = (Vec::new(), Vec::new());
     for (i, u) in m.units.iter().enumerate() {
@@ -490,9 +491,7 @@ fn boards(m: &Machine, ready: &machine_page::Ready, models: &[Option<Value>]) ->
             let model = models[..u.design].iter().flatten().count();
             out.push(json!({ "unit": i, "link": place.map(|p| p.0), "pose": pose, "parts": d.parts.len(), "model": model }));
         } else if let Some((link, at)) = place {
-            let half = size.map(|x| x / 2.0);
-            let pose = at.carry(Pose::NONE.moved([0.0, 0.0, half[2]]));
-            plain.push((link, Solid { name: u.name.clone(), pose, shape: Shape::Box { half }, hard: false }));
+            plain.extend(simply(d, &u.name, at).into_iter().map(|s| (link, s)));
         }
     }
     (out, plain)

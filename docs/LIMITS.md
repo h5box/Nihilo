@@ -184,8 +184,9 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 
 ### Motors and mechanics
 
-- **Contact.** Links pass through each other, the table and the floor. `sim` of a machine tells afterwards which links would have hit each other
-  (J026), and a table only if it is a link. Only the pads of links push, against the `ground`, which is flat, and never edge against edge.
+- **Contact.** Links pass through each other, the table and the floor. `sim` of a machine tells afterwards which links would have hit each other or what stands in the `scene`
+  (J026). Only the pads of links push, against the `ground`, which is flat, and the boxes of the `scene`, and never edge against edge. A pad has one friction for all of them.
+  Nothing in a scene moves: no cup falls or is lifted. The page shows it, and in the page's own simulation links pass through it.
   How stiff a pad is, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
   stands on it: only a scenario shows that.
 - **Blows.** The end of a joint is as good as rigid and does not bounce, and the force of a blow depends on the step of time: take none for a design.
@@ -372,12 +373,15 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   is left out. In a servo without supply only its gears rub. Volts at a cable follow the currents of the
   step before; what a board turns into another voltage, such as the 12 V of the servos of `examples/arm6`, stays as it is. Where a cable cannot carry what its joints ask for, the volts jump about; that
   joint is then told as beyond its numbers. The air has 25 °C.
+- **What a camera sees** is where its picture would be, by the angles that its maker gives, as through a pinhole. No picture is made: whether it is sharp, bright enough or large enough to know a cup by is left
+  out, and so is a thing of which only the middle is hidden or only the middle is seen. Scenarios are looked at each millisecond. `redteam` does not judge `sees`, and a machine too large to be computed in full
+  leaves it open.
 - **`nihilo sim` of a machine that is too large for minutes** moves it as that page does, with all that is said there, and judges by the hardest seconds of a few joints. Of joints with the same numbers, gear,
   limits and orders it plays the one whose motor, the one whose gear and the one whose speed came closest to the end, each for a second. Of the others it says that they were pressed less in each of the three; that none of them had less
   volts at the same moment, or a torque and a speed that are worse together, nobody has computed. Whoever leads the joints is played in full, but against joints of a few numbers, which answer no question about parameters but what was written before, cannot be calibrated and have no fault but silence, stop and lost supply. What hits what is looked at each millisecond.
   How far a link stands from where the full machine has it is taken as 10 mm and 2 degrees at most, an estimate from the hand of `examples/arm6`; a body on two feet has not been held against a run in full.
-  Each joint begins cold, at 25 °C and at rest 0.4 s before that second: what it had warmed up by then is
-  lost, and so is an integral or a fault from before. The volts of its supply are given and do not answer to what it draws; the current of its regulator and of the other joints
+  Each joint begins at rest 0.4 s before that second. All of its motor is as warm as the few numbers had its winding by then, in air of 25 °C, so that the firmware, which begins with the thermistor, knows that;
+  the housing is some K warmer than it was. The motor of a servo, boards and transistors begin cold. An integral or a fault from before is lost. The volts of its supply are given and do not answer to what it draws; the current of its regulator and of the other joints
   is in them only as the watched machine had it. The other joints do not answer to it either: what acts at its shaft is what the watched machine had there, on a disc of 0.05 kg m² for a drive and 0.0025 for a servo, so that
   a joint that goes another way than the watched one meets the load of the old way. It hears its orders alone on the bus, with none lost. What it learned in its calibration
   is that of `examples/arm6`. `examples/joint24` and the servo STS3215 can be judged so far; the servo hears a goal in one packet of its own and not in one for three. A joint behind another gear is played as
@@ -395,6 +399,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   with `--lan`. If the program is interrupted, `build/dev/wire` stays behind with an address at which nobody is. It looks at the files ten times a second and does not see a change that
   leaves the size and the time of a file as they were. A guest that acts on the device while the new one catches up waits until that has taken over, some 4 s by the clock and longer by steps. A board that
   is being laid out for the page when something is saved is not dropped at once; except on Linux it takes processors from the new round until it is.
+- What a camera sees over the wire of `nihilo dev` is the scene of the page through a pinhole: straight lines stay straight, everything is sharp, and there is no noise, no exposure, no shutter that goes line
+  by line and no time that the picture takes to the computer. Light and colours are those of the page, one lamp and an even room, not those of a real one; displays and lamps are dark. Its pixels are square: across
+  it sees the angle that its maker says, up and down as much as its rows give, which can be a few degrees less or more than its maker says (66 x 41 degrees become 66 x 40.1). `expect eye sees ..` takes both angles of the maker. A picture of 1280 x 720 of a
+  lever with four boards takes about a seventh of a second on four cores, so a camera of 50 pictures a second is far from the pace of the clock.
 - `nihilo small` has no rule for a bridge without a coil or a motor behind it (S042), and makes no small form of a machine. `--play` plays single devices
   with it; nothing larger uses it so far. What is tried of a supply is its voltage and what is taken from it on the average of a millisecond; shorter peaks are not held against the form.
   The range is that of all scenarios together: 5 V in the cold and 4 V in the heat count as 4 V in the cold, too. Not looked at at all are the speed of what turns

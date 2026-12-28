@@ -1,0 +1,8 @@
+# OMRON, 1122 (0207)
+part,what,pin,low,high,page
+B3U-1000P,volts,,,12V,1
+B3U-1000P,amps,,,50mA,1
+B3U-1000P,ambient,,-25C,70C,1
+B3U-1000PM,volts,,,12V,1
+B3U-1000PM,amps,,,50mA,1
+B3U-1000PM,ambient,,-25C,70C,1

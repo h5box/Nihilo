@@ -4,6 +4,7 @@
 use crate::check::{self, checked, checked_machine};
 use crate::sim::Sim;
 use crate::{Command, Context, Done, Outcome};
+use nihilo_ir::solid::{Form, Pose};
 use nihilo_ir::*;
 use nihilo_lang::{Found, LOCK_FILE, MachineProject, Project};
 use serde_json::{Value, json};
@@ -219,6 +220,9 @@ impl Promise {
     fn of_machine(m: &machine::Machine, e: &machine::MachineExpect) -> Promise {
         use machine::MachineExpectation as Of;
         let joint = |j: &usize| &m.joints[*j].name;
+        let camera = |unit: usize, part: usize| format!("{}/{}", m.units[unit].name, m.design(unit).parts[part].path);
+        // There is no more and no less of seeing.
+        let all = Range::new(0.0, 0.0);
         let (subject, when, time, range) = match &e.check {
             Of::Unit { unit, check } => {
                 let p = Promise::of_device(m.design(*unit), None, check, &e.text);
@@ -233,6 +237,12 @@ impl Promise {
             Of::Temperature { unit, part, range, from, to } => {
                 let part = &m.design(*unit).parts[*part].path;
                 (format!("temperature {}/{part}", m.units[*unit].name), When::Throughout, (*from, *to), *range)
+            }
+            Of::Sees { unit, part, what, from, to } => {
+                (format!("{} sees {}", camera(*unit, *part), m.seen(*what)), When::Throughout, (*from, *to), all)
+            }
+            Of::SeesBy { unit, part, what, by } => {
+                (format!("{} sees {} by", camera(*unit, *part), m.seen(*what)), When::Sometime, (0.0, *by), all)
             }
             Of::Rest { joint: j, by } => {
                 let all = Range::new(0.0, machine::REST_SPEED);
@@ -431,6 +441,18 @@ fn built(m: &machine::Machine) -> Vec<(String, Said)> {
     for (l, link) in m.links.iter().enumerate() {
         let kg = format!("{:.3} kg", m.mass(l).kg);
         all.push((format!("link {}", link.name), said(vec![("weighs", kg), ("shapes", link.shapes.len().to_string())])));
+    }
+    for s in m.stands() {
+        let form = |(f, at): &(Form, Pose)| match f {
+            Form::Box { low, high } => format!("box {} at {}", [0, 1, 2].map(|k| format!("{} mm", high[k] - low[k])).join(" x "), pose(at)),
+            Form::Cylinder { radius, height } => format!("cylinder {} mm x {height} mm at {}", 2.0 * radius, pose(at)),
+            other => format!("{other:?} at {}", pose(at)),
+        };
+        all.push((format!("scene {}", s.name), said(vec![("is", s.forms.iter().map(form).collect::<Vec<_>>().join(", "))])));
+    }
+    if let Some(hold) = m.scene.as_ref().and_then(|s| s.hold) {
+        let stiffness = hold.stiffness.map_or("not said".into(), |s| format!("{s} N/m"));
+        all.push(("scene".into(), said(vec![("friction", hold.friction.to_string()), ("stiffness", stiffness)])));
     }
     for j in &m.joints {
         let number = |v: Option<f64>| v.map_or("no limit".into(), |v| format!("{v}"));

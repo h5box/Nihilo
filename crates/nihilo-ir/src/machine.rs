@@ -61,6 +61,33 @@ pub struct Machine {
     /// The plane z = 0 of the world.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ground: Option<Ground>,
+    /// What stands around the machine and belongs to none: not bought, not weighed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scene: Option<Scene>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Scene {
+    /// How it holds the pads of a machine that has no ground. With one that counts here, too.
+    pub hold: Option<Ground>,
+    pub stands: Vec<Still>,
+}
+
+/// Something that nothing moves.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Still {
+    pub name: String,
+    /// In the world.
+    pub forms: Vec<(Form, Pose)>,
+    pub origin: Option<Span>,
+}
+
+/// What a camera may be expected to see.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Seen {
+    Link(LinkId),
+    /// Index in [`Scene::stands`].
+    Still(usize),
 }
 
 /// What the pads of links stand on.
@@ -504,6 +531,10 @@ pub enum MachineExpectation {
     Stands { link: LinkId, what: Stance, range: Range, from: f64, to: f64 },
     /// At some moment until then.
     StandsBy { link: LinkId, what: Stance, range: Range, by: f64 },
+    /// At every moment of the window the middle of the link is in the picture of the camera, and nothing stands before it.
+    Sees { unit: UnitId, part: PartId, what: Seen, from: f64, to: f64 },
+    /// At some moment until then.
+    SeesBy { unit: UnitId, part: PartId, what: Seen, by: f64 },
     /// °C of a part.
     Temperature { unit: UnitId, part: PartId, range: Range, from: f64, to: f64 },
     /// From then until the end no joint, or not this one, is faster than [`REST_SPEED`].
@@ -528,6 +559,18 @@ impl Motion {
 }
 
 impl Machine {
+    /// What stands around it.
+    pub fn stands(&self) -> &[Still] {
+        self.scene.as_ref().map_or(&[], |s| &s.stands)
+    }
+
+    pub fn seen(&self, what: Seen) -> &str {
+        match what {
+            Seen::Link(l) => &self.links[l].name,
+            Seen::Still(i) => &self.stands()[i].name,
+        }
+    }
+
     /// Where a joint touches a thing in its way, rad or m, and from which side: 1 from above, -1 from below. It closes towards the end of its
     /// range that is nearer.
     pub fn touches(&self, joint: JointId, t: &Thing) -> (f64, f64) {
@@ -734,8 +777,12 @@ impl MachineExpectation {
             MachineExpectation::Unit { check, .. } => check.window(),
             MachineExpectation::Motion { from, to, .. }
             | MachineExpectation::Stands { from, to, .. }
+            | MachineExpectation::Sees { from, to, .. }
             | MachineExpectation::Temperature { from, to, .. } => Some((*from, *to)),
-            MachineExpectation::MotionBy { .. } | MachineExpectation::StandsBy { .. } | MachineExpectation::Rest { .. } => None,
+            MachineExpectation::MotionBy { .. }
+            | MachineExpectation::StandsBy { .. }
+            | MachineExpectation::SeesBy { .. }
+            | MachineExpectation::Rest { .. } => None,
         }
     }
 }

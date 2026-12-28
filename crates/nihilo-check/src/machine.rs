@@ -6,6 +6,7 @@
 use crate::facts::{Facts, Way};
 use crate::traffic::{Busy, busy};
 use nihilo_ir::machine::*;
+use nihilo_ir::solid::Form;
 use nihilo_ir::*;
 // The physical one, not a device of a machine.
 use nihilo_ir::Unit;
@@ -87,6 +88,7 @@ pub fn check_machine_with(m: &Machine, proof: &mut dyn FnMut(&Machine) -> Diags)
     let w = Wiring::new(m, None);
     ends(m, &mut out);
     grounds(m, &w, &mut out);
+    untouched(m, &mut out);
     levels(m, &w, &mut out);
     let low = varies(m).then(|| at_one_end(m, false));
     let m = &at_one_end(m, true);
@@ -343,6 +345,24 @@ fn is_thin_ground(m: &Machine, (unit, net): Place) -> bool {
         }
     }
     tied
+}
+
+/// What stands in the scene and holds nothing up: the simulator lets everything but pads through, and pads touch boxes only.
+fn untouched(m: &Machine, out: &mut Diags) {
+    let padded = m.links.iter().any(|l| !l.pads.is_empty());
+    for s in m.stands() {
+        let round = s.forms.iter().any(|(f, _)| !matches!(f, Form::Box { .. }));
+        let (why, help) = match (padded, round) {
+            (false, _) => (
+                "no link has a `pad`",
+                "`pad 3mm at 0mm 12mm 40mm` in the link that is to touch it; without one `sim` only tells when a link gets into it (J026)",
+            ),
+            (true, true) => ("a pad goes through a `cylinder`", "give it a `box` for what a pad is to touch"),
+            (true, false) => continue,
+        };
+        let text = format!("nothing of the machine can touch `{}`: {why}", s.name);
+        out.push(Diag::warning("J045", text).at_opt(s.origin.as_ref()).about(&s.name).help(help));
+    }
 }
 
 /// Voltages of two boards mean the same only against one ground.

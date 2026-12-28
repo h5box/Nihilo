@@ -20,7 +20,7 @@ export const shells = derived(() => {
   // Another scene has other bodies.
   scene();
   for (const b of stage()?.shape.bodies ?? []) {
-    const s = b.cover ? "cover" : { lid: "lid", plunger: "lid", base: "base", solid: "solid", screw: "screw" }[b.kind];
+    const s = b.cover ? "cover" : { lid: "lid", plunger: "lid", base: "base", solid: "solid", thing: "solid", screw: "screw" }[b.kind];
     if (s) out.set(s, [...(out.get(s) ?? []), b.id]);
   }
   return out;

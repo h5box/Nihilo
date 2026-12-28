@@ -1,6 +1,6 @@
 //! Numbers as text that is short and quick to read back: whole numbers of
 //! variable length, compressed in the block format of LZ4, in base64. The
-//! reader is `unpack` in `view/base.js`.
+//! reader is `unpack` in `page/kit/pack.js`.
 
 use nihilo_ir::base64;
 

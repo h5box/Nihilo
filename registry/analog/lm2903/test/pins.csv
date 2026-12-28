@@ -1,0 +1,9 @@
+part,pad,name,kind
+Lm2903,1,OUTA,open-drain
+Lm2903,2,INAN,analog
+Lm2903,3,INAP,analog
+Lm2903,4,GND,ground
+Lm2903,5,INBP,analog
+Lm2903,6,INBN,analog
+Lm2903,7,OUTB,open-drain
+Lm2903,8,VCC,power-in

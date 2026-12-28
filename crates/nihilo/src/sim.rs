@@ -4,6 +4,7 @@ use crate::check::checked_machine;
 use crate::dressed::Wardrobe;
 use crate::hits::Hits;
 use crate::live::{self, Lived, live};
+use crate::sees;
 use crate::stages::{Played, Sound, building, built, by_name, keep_currents, left_behind, played, running, write_all};
 use crate::view::runs::played_by;
 use crate::warmth::Boards;
@@ -670,14 +671,35 @@ impl Sim {
 /// Gives the links their real shapes and adds the bare boards of the units.
 pub fn with_boards(m: &Machine, moving: &Moving, dressed: &Wardrobe, mut film: Film) -> Film {
     dressed.dress(&mut film);
-    for u in &m.units {
-        let Some((link, at)) = u.mount else { continue };
-        let board = &m.designs[u.design].board;
-        let half = [board.width_mm, board.height_mm, board.thickness_mm].map(|x| x * 0.5e-3);
-        let pose = Pose::from(at).carry(Pose::NONE.moved([0.0, 0.0, half[2]]));
-        film.links[moving.links[link]].solids.push(Solid { name: u.name.clone(), pose, shape: Shape::Box { half }, hard: false });
+    for (u, (link, at)) in m.units.iter().filter_map(|u| Some((u, u.mount.as_ref()?))) {
+        film.links[moving.links[*link]].solids.extend(simply(&m.designs[u.design], &u.name, Pose::from(*at)));
     }
     film
+}
+
+/// What is on its board, if it has one: some devices are only what hangs on a cable, such as a camera.
+pub fn has_board(d: &Design) -> bool {
+    (0..d.parts.len()).any(|p| d.def(p).on_board()) || !(0..d.parts.len()).any(|p| d.def(p).off_board)
+}
+
+/// A device on a link as simple solids: the plate of its board, or the bodies of what has none.
+pub fn simply(d: &Design, name: &str, at: Pose) -> Vec<Solid> {
+    let one = |name: &str, size: (f64, f64, f64), middle: [f64; 3]| {
+        let half = [size.0, size.1, size.2].map(|x| x * 0.5e-3);
+        Solid { name: name.into(), pose: at.carry(Pose::NONE.moved(middle.map(|x| x * 1e-3))), shape: Shape::Box { half }, hard: false }
+    };
+    if has_board(d) {
+        let b = &d.board;
+        return vec![one(name, (b.width_mm, b.height_mm, b.thickness_mm), [0.0, 0.0, 0.5 * b.thickness_mm])];
+    }
+    let bodies = (0..d.parts.len()).filter(|p| d.def(*p).off_board).map(|p| &d.def(p).body);
+    bodies
+        .filter(|b| b.size_mm.0 * b.size_mm.1 * b.size_mm.2 > 0.0)
+        .map(|b| {
+            let (x, y, z) = b.offset_mm;
+            one(name, b.size_mm, [x, y, z + 0.5 * b.size_mm.2])
+        })
+        .collect()
 }
 
 /// What a scenario cuts until some moment: `cable lead at 100ms`, `the wire of lead from hub/out.P2 to tip/plug.P2 at 100ms`.
@@ -822,6 +844,17 @@ pub fn together(
             let help = "only parts on a board that can be laid out, and those whose model tells it, have a temperature";
             diags.push(Diag::warning("S007", text).at_opt(e.origin.as_ref()).help(help));
             open.push(e.text.clone());
+        }
+        for (i, said) in sees::judge(m, &stand.moving, &hits, sc, &p.motion) {
+            let e = &sc.expects[i];
+            match said {
+                Ok(check) => p.checks[i] = Some(check),
+                Err(why) => {
+                    let text = format!("{}: nothing judges `{}`: {why}", sc.name, e.text);
+                    diags.push(Diag::warning("S007", text).at_opt(e.origin.as_ref()));
+                    open.push(e.text.clone());
+                }
+            }
         }
         let mut cut = Vec::new();
         for x in &p.cut {
