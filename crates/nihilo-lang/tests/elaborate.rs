@@ -1739,6 +1739,11 @@ fn ears_are_left_and_right_unless_said() {
     assert_eq!((ears("4.5mm").hole_mm, ears("4.5mm").sides), (4.5, vec![Side::Left, Side::Right]));
     assert_eq!(ears("4.5mm top").sides, [Side::Top]);
     assert!(error(&device("enclosure { ears 4.5mm front }"), "E021").contains("bottom"));
+    let case = |text: &str| design(&device(&format!("enclosure {{ {text} }}"))).enclosure.unwrap();
+    assert_eq!(case("stands on left").stands_on, Some(Side::Left));
+    assert_eq!(case("feet 8mm x 2mm").feet, Some(Feet { across_mm: 8.0, thick_mm: 2.0 }));
+    assert!(error(&device("enclosure { stands on lid }"), "E021").contains("bottom"));
+    error(&device("enclosure { text \"ON\" beside nobody }"), "E040");
 }
 
 /// Its price, and the heat it stands, have to be known.

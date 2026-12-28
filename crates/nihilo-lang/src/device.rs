@@ -51,17 +51,27 @@ fn sold(n: &Syntax, value: f64, all: &[f64], unit: &str) -> Result<f64, Diag> {
 /// `on base`, and otherwise what is usual.
 const HALVES: &Words<Face> = &[("base", Face::Bottom), ("lid", Face::Top)];
 
-/// `text "plus" at 10mm 20mm rot 90deg size 6mm on base`
-fn case_text(a: &mut Args) -> Result<CaseText, Diag> {
+/// `text "plus" at 10mm 20mm rot 90deg size 6mm on base` or `text "RESET" beside sw`
+fn case_text(d: &Design, a: &mut Args) -> Result<CaseText, Diag> {
     let arg = a.next("a text in quotes")?;
     let text = arg.str().filter(|t| !t.trim().is_empty()).ok_or_else(|| wrong(arg, "a text in quotes"))?;
-    a.expect("at")?;
-    let mut t = CaseText { text: text.into(), face: Face::Top, x_mm: a.mm()?, y_mm: a.mm()?, rot_deg: 0.0, size_mm: 5.0 };
+    let mut t = CaseText { text: text.into(), face: Face::Top, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, size_mm: 5.0, beside: None };
+    if a.eat("beside") {
+        t.beside = Some(BesidePart { part: find_part(d, a.next("a part")?)?, face: None });
+    } else {
+        a.expect("at")?;
+        (t.x_mm, t.y_mm) = (a.mm()?, a.mm()?);
+    }
     while let Some(at) = a.peek() {
         match at.word() {
             _ if a.eat("rot") => t.rot_deg = a.quantity(Unit::Degree)?,
             _ if a.eat("size") => t.size_mm = a.size()?,
-            _ if a.eat("on") => t.face = a.one_of("a half of the case", HALVES)?,
+            _ if a.eat("on") => {
+                t.face = a.one_of("a half of the case", HALVES)?;
+                if let Some(b) = &mut t.beside {
+                    b.face = Some(t.face);
+                }
+            }
             _ => return Err(wrong(at, "what belongs to a text").help("known are `rot 90deg`, `size 6mm` and `on base`")),
         }
     }
@@ -522,8 +532,22 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
         match n.head.text.as_str() {
             "enclosure" => {
                 let mut s = d.enclosure.take().unwrap_or_default();
-                const WORDS: &[&str] =
-                    &["wall", "gap", "below", "above", "corner", "material", "color", "ears", "stands-out", "text", "magnet", "door"];
+                const WORDS: &[&str] = &[
+                    "wall",
+                    "gap",
+                    "below",
+                    "above",
+                    "corner",
+                    "material",
+                    "color",
+                    "ears",
+                    "stands-out",
+                    "stands",
+                    "feet",
+                    "text",
+                    "magnet",
+                    "door",
+                ];
                 each_node(&block, "`enclosure`", WORDS, &mut diags, |n, _, _| {
                     let mut a = Args::new(n);
                     match n.head.text.as_str() {
@@ -555,9 +579,17 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                             }
                             s.ears = Some(Ears { hole_mm, sides });
                         }
-                        "text" => s.texts.push(case_text(&mut a)?),
+                        "text" => s.texts.push(case_text(d, &mut a)?),
                         "magnet" => s.magnets.extend(magnets(&mut a)?),
                         "door" => s.doors.push(door(&mut a)?),
+                        "feet" => {
+                            let (across_mm, thick_mm) = a.size2()?;
+                            s.feet = Some(Feet { across_mm, thick_mm });
+                        }
+                        "stands" => {
+                            a.expect("on")?;
+                            s.stands_on = Some(a.one_of("a side of the case", SIDES)?);
+                        }
                         "stands-out" => {
                             s.stands_out.push(find_part(d, a.next("a part")?)?);
                             while a.peek().is_some() {
