@@ -16,9 +16,7 @@ static void solder(nh_part *p) {
     nh_tune(p, ELEM_T21_CLOSED, tap2 && crossed);
     nh_tune(p, ELEM_T11_CLOSED, tap1 && !crossed);
     nh_tune(p, ELEM_T12_CLOSED, tap1 && crossed);
-    int drop = (int)(nh_stimulus(p, STIM_DROP) + 0.5);
-    nh_tune(p, ELEM_MINUSES_CLOSED, drop == 1);
-    nh_tune(p, ELEM_PLUSES_CLOSED, drop == 2);
+    nh_tune(p, ELEM_PLUSES_CLOSED, is(p, STIM_BRIDGE));
 }
 
 static void power(nh_part *p, void *state, bool on) {

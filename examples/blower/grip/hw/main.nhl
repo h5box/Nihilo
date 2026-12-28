@@ -318,7 +318,9 @@ device BlowerGrip {
         leads.TAP1 -- pack.TAP1
         leads.MINUS -- power.BATM
         leads.MOTP -- power.MOTP
-        leads.MOTM -- power.MOTM
+        drop: SolderDrop
+        drop.A -- power.BATM
+        drop.B -- power.MOTM
         drive: Drive
         drive.BAT -- power.MOTP
         drive.GND -- power.MOTM
@@ -1054,7 +1056,7 @@ scenario joint-gets-bad for 5s {
 // it is found.
 scenario shunt-bridged for 5.2s {
     before ready
-    set leads.drop 1
+    set drop.there 1
     at 1.2s press sw for 4s
     expect drive "told 0" from 2.5s to 4s
     expect eye "alarm" from 2.5s to 5.2s
@@ -1064,7 +1066,7 @@ scenario shunt-bridged for 5.2s {
 scenario switch-stays-closed for 10s {
     before ready
     at 1.2s press sw for 120ms
-    at 2s set leads.drop 2
+    at 2s set leads.bridge 1
     at 4.6s press sw for 120ms
     expect drive "stands" from 4.6s to 6s
     expect drive never "dark"
