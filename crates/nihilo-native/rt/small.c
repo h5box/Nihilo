@@ -53,10 +53,13 @@
 #define OFF_READ 1e-3
 #define OFF_READ_SHARE 1e-3
 /* and where a resistor charges a capacitor until an input turns: of the enable pin of a module 5 mV are 60 us, by which
- * all comes later that the module does. And of the reset of a controller 1 mV are 4 us, and when that ends decides
+ * all comes later that the module does. */
+#define OFF_TIMED 2e-4
+#define OFF_TIMED_SHARE 2e-4
+/* and where nothing but that is in the cluster. Of the reset of a controller 1 mV are 4 us, and when that ends decides
  * which turn of its loop an event from outside meets. */
-#define OFF_TIMED 6e-5
-#define OFF_TIMED_SHARE 6e-5
+#define OFF_LONE 6e-5
+#define OFF_LONE_SHARE 6e-5
 /* As a share, and A: what the current of a coil beside a switch that has just turned may be off. */
 #define OFF_COIL 2e-2
 #define OFF_COIL_AMPS 1e-3
@@ -141,7 +144,7 @@
 enum { BELOW = 1, ABOVE = 2 };
 /* What the voltage of a node is needed for: nobody asks, an input hears it, a converter reads it or what hangs on it,
  * and it tells by itself when something begins. */
-enum { COARSE, HEARD, CLOSE, TIMED };
+enum { COARSE, HEARD, CLOSE, TIMED, LONE };
 
 typedef struct ramp {
     double from, to;
@@ -307,7 +310,7 @@ typedef struct queued {
     X(double, kept_reading, SLOTS *nh_design.meters)                                                                   \
     X(double, kept_lag, SLOTS *nh_design.positions)                                                                    \
     X(double, ended_at, nh_design.positions) /* the supplies of a cluster in the last step */                          \
-    X(uint8_t, care, nh_design.positions)    /* COARSE to TIMED */                                                     \
+    X(uint8_t, care, nh_design.positions)    /* COARSE to LONE */                                                      \
     X(double, began_at, nh_design.positions) /* V from which a node of a quick cluster went to where it rests */       \
     X(double, between, nh_design.positions)  /* V that this copy of a supply may be off, or 0 */                       \
     X(bool, heard, nh_design.positions)      /* a model reads the current of this coil */                              \
@@ -1699,7 +1702,7 @@ static void slow_down(nh_circuit *c, int k, nh_time t) {
         care_of(c)[p] = care_of(c)[p] < CLOSE ? CLOSE : care_of(c)[p];
     for (int w = d->watches; w < d->watches + d->watch_count; w++) {
         watch_of(c)[w].cross = NH_NEVER;
-        care_of(c)[nh_design.watch[w].at] = TIMED;
+        care_of(c)[nh_design.watch[w].at] = LONE;
     }
     mark(c, k);
 }
@@ -1828,10 +1831,10 @@ static void quicken(nh_circuit *c, int k, nh_time t) {
 #define SCALES 0.3
 /* V by which a node may be off, or a coil with its resistance. */
 static double allowed(const nh_circuit *c, int k, int p, double v) {
-    static const double VOLTS[] = {OFF_VOLTS, OFF_FINE, OFF_READ, OFF_TIMED},
-                        SHARE[] = {OFF_SHARE, OFF_FINE_SHARE, OFF_READ_SHARE, OFF_TIMED_SHARE};
+    static const double VOLTS[] = {OFF_VOLTS, OFF_FINE, OFF_READ, OFF_TIMED, OFF_LONE},
+                        SHARE[] = {OFF_SHARE, OFF_FINE_SHARE, OFF_READ_SHARE, OFF_TIMED_SHARE, OFF_LONE_SHARE};
     int care = cluster_of(c)[k].eyed > 0 && care_of(c)[p] == COARSE ? HEARD : care_of(c)[p];
-    care = cluster_of(c)[k].exact ? TIMED : care;
+    care = cluster_of(c)[k].exact && care < TIMED ? TIMED : care;
     double finer = nh_design.cluster[k].still / NH_STILL;
     return (VOLTS[care] + SHARE[care] * fabs(v)) * (care == COARSE ? 1 : finer < TELLS ? finer * SCALES : finer);
 }
@@ -2349,7 +2352,7 @@ static void find_care(nh_circuit *c) {
         const nh_watch_def *f = &nh_design.watch[w];
         const nh_cluster_def *q = f->cluster < 0 ? NULL : &nh_design.cluster[f->cluster];
         if (f->kind == NH_CELL && q && !cluster_of(c)[f->cluster].quick && q->taps == 0 && q->coils == 0)
-            care_of(c)[f->at] = TIMED;
+            care_of(c)[f->at] = LONE;
         /* The current of a regulator that starts grows with its voltage, so what is off at first is off 25 times as
          * much when the part behind it wakes up. */
         if (f->kind == NH_POWERED && q)
