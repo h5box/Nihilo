@@ -1,0 +1,8 @@
+- Official Omron PDF `K282-E1-06` (`0520(0216)(O)`, May 2020, 6 pages). Note `G3VM-61G2/61G3/63G` in the same PDF use standard `SOP4` (1500 Vrms, 4.0 mm creepage), so they are omitted from `source.csv`.
+- `tube 125` in `source.csv` corresponds to Omron's "Stick packaging 125 pcs." (p1); `reel 3000` is `(TR)` and `reel 500` is `(TR05)`.
+- `ambient` is `-20C..100C` from Recommended Operating Conditions (p2); Absolute Maximum Ratings (p1) give `-40C..110C` (storage `-55C..125C`).
+- `G3VM-61VY2` vs `G3VM-61VY3(TR)` differ in `amps` (500 vs 700 mA), `peak-amps` (1500 vs 2100 mA, t=100 ms duty=1/10), `derating` (5.0 vs 7.0 mA/C above 25 C), `on_ohms` typ (1 vs 0.15 ohm), `leakage` typ (0.1 vs 2 nA), `capacitance` (20 vs 100 pF), `on_time` (0.6/2 vs 2/3 ms), and `light_off` typ (0.5 vs `-` mA).
+- Watch the merged `RON` max cell on p2: `G3VM-61VY3` lists `0.15 ohm` typ yet shares the `2 ohm` max cell with `G3VM-61VY2` (tested at `IF = 5 mA, IO = 500 / 700 mA`).
+- `on_time`/`off_time` measured at `IF = 5 mA, RL = 200 ohm, VDD = 20 V` (p2); `light_on` typ is `1 mA` (`max = 3 mA`); `VDD` recommended max is `48 V` (p2).
+- `LED forward current` derates `0.3 mA/C` above 25 C; `clearance = 5.0 mm min`, `internal isolation thickness = 0.2 mm min` (p2); `CI-O = 0.8 pF typ`, `RI-O = 1000 Mohm min` (p2).
+- Special SOP 4-pin (`G3VM-61VY1/61VY2/61VY3`) has `lead_length = 0.5 max`, `body = 4.55 x 3.7`, `height = 2.1±0.2`, `span = 7.0±0.4` mm (p5) — differs from standard SOP4 (`4.4 x 3.9`, `2.1 max`, `0.6±0.3`), though mounting pads match (`land_centres = 6 to 6.3 mm`).

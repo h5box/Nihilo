@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,OMRON Corporation,,,,,6
+title,MOS FET Relays SOP 4-pin General-purpose Type G3VM-6xGx/61VYx,,,,,1
+document,K282-E1-06,,,,,6
+revision,06,,,,,6
+date,0520(0216)(O),,,,,6
+address,https://omronfs.omron.com/en_US/ecb/products/pdf/en-g3vm_61g_61vy1.pdf,,,,,-
+sha256,3bb00b7fbaf25eafe23f6b8c6089723b88586511e368b58ef944ce16c9a86463,,,,,-
+pages,6,,,,,-
+number,G3VM-61VY2,Special-SOP-4,-20C..100C,tube 125,-,1
+number,G3VM-61VY3(TR),Special-SOP-4,-20C..100C,reel 3000,amps=700mA,1
+number,G3VM-61VY1,Special-SOP-4,-20C..100C,tube 125,amps=100mA,1
+number,G3VM-61VY1(TR),Special-SOP-4,-20C..100C,reel 3000,amps=100mA,1
+number,G3VM-61VY2(TR05),Special-SOP-4,-20C..100C,reel 500,-,1
+number,G3VM-61VY2(TR),Special-SOP-4,-20C..100C,reel 3000,-,1
+number,G3VM-61VY3,Special-SOP-4,-20C..100C,tube 125,amps=700mA,1
+number,G3VM-61VY3(TR05),Special-SOP-4,-20C..100C,reel 500,amps=700mA,1

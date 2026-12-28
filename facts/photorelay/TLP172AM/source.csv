@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Toshiba,,,,,1
+title,"Photocouplers Photorelay TLP172AM",,,,,1
+document,-,,,,,1
+revision,11.0.A,,,,,1
+date,2026-04-07,,,,,1
+address,https://toshiba.semicon-storage.com/info/TLP172AM_datasheet_en_20230522.pdf?did=36714&prodName=TLP172AM,,,,,-
+sha256,e96e2358c2df75e416585e33b6de28a14cb4bcca28e6c2164fa4d077db185c05,,,,,-
+pages,11,,,,,-
+number,"TLP172AM(TPL,E",SO6-4,-40C..100C,reel 3000,-,9
+number,"TLP172AM(E",SO6-4,-40C..100C,tube 125,-,9
+number,"TLP172AM(TPR,E",SO6-4,-40C..100C,reel 3000,-,9
+number,"TLP172AM(V4,E",SO6-4,-40C..100C,tube 125,-,9
+number,"TLP172AM(V4TPL,E",SO6-4,-40C..100C,reel 3000,-,9
+number,"TLP172AM(V4TPR,E",SO6-4,-40C..100C,reel 3000,-,9

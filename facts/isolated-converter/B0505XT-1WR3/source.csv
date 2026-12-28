@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,EVISUN,,,,,-
+title,DC/DC Converter B05_XT-1WR3 Series,,,,,1
+document,-,,,,,-
+revision,1.0,,,,,1
+date,-,,,,,-
+address,https://www.es.co.th/Schemetic/PDF/EVI-B05_XT-1WR3.PDF,,,,,-
+sha256,5168a98a33cd34ed38d4cde96251e7c7118d5984e3248d4dadf1793a03dc3480,,,,,-
+pages,5,,,,,-
+number,B0505XT-1WR3,SMD-5,-40C..105C,-,-,1
+number,B0503XT-1WR3,SMD-5,-40C..105C,-,output_voltage=3.3V,1
+number,B0509XT-1WR3,SMD-5,-40C..105C,-,output_voltage=9V,1
+number,B0512XT-1WR3,SMD-5,-40C..105C,-,output_voltage=12V,1
+number,B0515XT-1WR3,SMD-5,-40C..105C,-,output_voltage=15V,1
+number,B0524XT-1WR3,SMD-5,-40C..105C,-,output_voltage=24V,1

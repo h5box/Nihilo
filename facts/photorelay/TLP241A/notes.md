@@ -1,0 +1,10 @@
+- Ordering names in section 21 (p.13) omit the closing `)` (e.g. `TLP241A(TP1,F`); the four `11-5B201S` (`DIP-4-LF1`) variants are listed, with `D4` indicating EN 60747-5-5 option.
+- Non-taped LF1 packing is printed as "Magazine (100 pcs)", entered as `tube 100`.
+- `ambient` uses Recommended Operating Conditions (`-20C..85C`, p.3); Absolute Maximum Ratings `Topr` is `-40C..85C` (p.3).
+- Tables 10-11 (p.4) give separate UL 508 ratings (`Tj` 105 C, `ION` 1.3 A max, `IF` 19.5 mA max at Ta=60 C); main Tables 8-9 are used.
+- `on_ohms` uses the continuous/thermally-saturated row (`90 mohm` typ, `150 mohm` max at `IF=5mA, ION=2.0A`); `t<1s` is `60/100 mohm`.
+- `lead_width` (`1.2+/-0.15 mm`, p.15) dimensions the wide shoulder/foot section; the narrower tip is unprinted on `11-5B201S`.
+- `body_across` is `6.4+/-0.25 mm`; lead-row spacing is `7.62+/-0.25 mm` and body-only thickness is `3.65+0.15/-0.25 mm` (p.15).
+- `creepage` is `7.0 mm` min for `TLP241A` (p.1, p.11); wide-forming `TLP241AF` is `8.0 mm` min.
+- PDF is the 20-page X-On Electronics mirror of Rev.7.0 (2020-02-17); p.20 is an appended distributor page.
+- `limits.csv` sets `pin=A` on `max` (30 mA LED forward current) because `facts.py` requires a pin name for `max`.
