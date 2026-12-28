@@ -1,6 +1,6 @@
 m-packages1: part ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 packages 1
-test the_page_shows_a_package_as_it_is ... ok
-test two_readers_agree_about_the_pins ... ok
-test what_is_counted_from_the_supply_has_a_floor ... ok
-test devices_do_what_their_datasheets_say has been running for over 60 seconds
-test what_is_rated_is_the_first_element ... ok
+test what_the_two_readers_can_differ_in ... ok
+test which_way_round_pads_run ... ok
+test tables_become_packages has been running for over 60 seconds
+test tables_become_packages ... ok
+test models_compile_for_windows ... ok
