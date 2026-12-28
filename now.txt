@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-adding vias where much flows, and contacts for the jig: 520 s so far
-checking the board
-warning[S006]: mcu.PA10 left the guaranteed level 1560 times in `attitude` without switching
-warning[S006]: mcu.PA12 left the guaranteed level 1 times in `everyday` without switching
-warning[S006]: mcu.PB4 left the guaranteed level 1607 times in `cables_left` without switching
+watching whether the device stays at work while `worn_and_heavy` moves its supplies
+watching whether the device stays at work while `speaker_wire` moves its supplies
+watching whether the device stays at work while `blocked` moves its supplies
+watching whether the device stays at work while `blocked_empty` moves its supplies
+watching whether the device stays at work while `cables_left` moves its supplies
