@@ -761,6 +761,7 @@ use hub boards/joint              // devices, by their directory
 
 machine Arm {
     brief "One joint of an arm"
+    note "Two people lift it onto its base."
 
     link base { box 100mm x 100mm x 60mm; material aluminium }
     link upper {

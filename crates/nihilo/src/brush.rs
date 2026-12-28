@@ -728,7 +728,9 @@ impl Lamp {
         let radius = (dot(size, size).sqrt() / 2.0).max(1e-3);
         let mut lamp =
             Lamp { toward, side, over: cross(toward, side), centre, radius, near: Vec::new(), least: Vec::new(), most: Vec::new() };
-        let seen: Vec<([V; 3], f64, [usize; 2], [usize; 2])> = (all.iter())
+        // Corners on that picture, how it turns there, and the pixels that it may cover.
+        type Seen = ([V; 3], f64, [usize; 2], [usize; 2]);
+        let seen: Vec<Seen> = (all.iter())
             .filter_map(|t| {
                 let [a, b, c] = t.map(|p| lamp.sees(p));
                 let turns = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
