@@ -29,7 +29,7 @@ mod whole;
 mod wrap;
 
 use crate::Watch;
-use crate::crew::Clock;
+use crate::crew::{Clock, UnderWay};
 use crate::kept::{self, Keep, Kept};
 use acts::there_and_back;
 pub(crate) use attack::TURNED;
@@ -146,7 +146,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     if early.len() > RECORDED || o.only.is_empty() && !early.is_empty() {
         crew = crew.ready(&bench, &early, w)?;
         w.say(crew.begins(&format!("{} attacks that are cheap and often deadly", early.len())));
-        let results = w.each(&early, |a| judged(&crew, None, a, false), news(early.len()))?;
+        let results = w.each_named("attacks", &early, |a| a.name.clone(), |a| judged(&crew, None, a, false), news(early.len()))?;
         for (a, r) in early.iter().zip(results) {
             done.insert(format!("{a:?}"), r?);
         }
@@ -200,7 +200,13 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
         let what = if left.len() < total { format!("{} more attacks", left.len()) } else { format!("{total} attacks") };
         w.say(crew.begins(&what));
     }
-    let results = w.each(&left, |i| judged(&crew, late.as_ref(), &attacks[*i], recorded), news(left.len()))?;
+    let results = w.each_named(
+        "attacks",
+        &left,
+        |i| attacks[*i].name.clone(),
+        |i| judged(&crew, late.as_ref(), &attacks[*i], recorded),
+        news(left.len()),
+    )?;
     let mut results: Vec<_> = left.into_iter().zip(results).collect();
     let known = attacks.iter().enumerate().filter_map(|(i, a)| Some((i, Ok(done.remove(&format!("{a:?}"))?))));
     results.extend(known);
@@ -261,16 +267,16 @@ pub struct Listed {
 }
 
 /// What is told while so many attacks are made.
-fn news(total: usize) -> impl FnMut(usize, &Result<(AttackResult, f64), Diag>) -> Option<String> {
+fn news(total: usize) -> impl FnMut(usize, &Result<(AttackResult, f64), Diag>, &UnderWay) -> Option<String> {
     let mut clock = Clock::new(total);
-    move |done, r| {
+    move |done, r, under| {
         let (r, _) = r.as_ref().ok()?;
         // Whoever has to repair it need not wait for the end.
         if r.verdict > r.tolerated {
             let why = r.findings.iter().find(|f| f.is_error()).map_or(String::new(), |f| format!(": {} {}", f.code, f.message));
-            return Some(format!("{done}/{total} attacks{}, {} has failed{why}", clock.left(done), r.name));
+            return Some(format!("{done}/{total} attacks{}, {} has failed{why}", clock.left(done, under), r.name));
         }
-        clock.strikes(done, 20).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done), r.name))
+        clock.strikes(done, 20).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done, under), r.name))
     }
 }
 
@@ -723,7 +729,12 @@ impl<'a> Crew<'a> {
             return Ok(());
         }
         w.say("looking for the pieces that are to blame");
-        let found = w.each_of_few("the pieces to blame", &jobs, |(i, k)| self.enough(&attacks[*i], &results[*i].findings[*k]))?;
+        let found = w.each_of_few(
+            "the pieces to blame",
+            &jobs,
+            |(i, _)| attacks[*i].name.clone(),
+            |(i, k)| self.enough(&attacks[*i], &results[*i].findings[*k]),
+        )?;
         for ((i, k), moves) in jobs.into_iter().zip(found) {
             match moves {
                 Ok(Some(moves)) => explain::blamed(self.facts.d, &moves, &mut results[i].findings[k]),

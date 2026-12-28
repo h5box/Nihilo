@@ -1276,6 +1276,12 @@ fn fixed_places() {
         check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ place g at 20mm 20mm; place reg at 19mm 20mm }} }}"));
     let d = &found.0[0];
     assert_eq!(d.message, "g and reg need the same place on the board");
+    // On two sides of the board it is the holes, and they are named.
+    let both = "place k edge left at 20mm; place reg at 4mm 20mm; place reg bottom";
+    let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nk: Jack\nk.P -- VIN\nk.N -- GND\nboard {{ {both} }} }}")).0;
+    let through = found.iter().find(|d| d.code == "C035").unwrap_or_else(|| panic!("{found:?}"));
+    assert!(through.message.contains("stand on two sides of the board"), "{through:?}");
+    assert!(through.help.as_deref().unwrap().contains("; k has holes there at ("), "{through:?}");
     assert_eq!(d.data["reg"]["x0"], 18.25);
     let help = d.help.as_deref().unwrap();
     assert!(help.contains("reg takes x 18.25..") && help.contains("g takes x "), "{help}");

@@ -10,7 +10,7 @@ mod told;
 pub(crate) mod watch;
 
 use crate::Watch;
-use crate::crew::Clock;
+use crate::crew::{Clock, UnderWay};
 use crate::kept::{self, Kept};
 use crate::redteam::bench::Bench;
 use crate::redteam::device::Surface;
@@ -243,13 +243,15 @@ impl<'a> Crew<'a> {
         let outputs = moments::outputs(self.d);
         let (this, stories) = (&*self, self.stories);
         w.say(format!("watching the sound device in {} stories", stories.len()));
-        let runs = w.each(
+        let runs = w.each_named(
+            "the sound device",
             stories,
+            |story| story.sc.name.clone(),
             |story| {
                 let (sound, _) = this.player.sound(&bench, story, &[], None)?;
                 Ok::<_, Diag>((sound, moments::waves(&bench, story, &outputs, surface)?))
             },
-            |_, _| None,
+            |_, _, _| None,
         )?;
         let runs = runs.into_iter().collect::<Result<Vec<_>, Diag>>().map_err(|e| Diags(vec![e]))?;
         let mut diags = Diags::default();
@@ -460,7 +462,7 @@ impl<'a> Crew<'a> {
                 .flat_map(|(p, rig)| p.cases.iter().map(move |c| (*c, rig)))
                 .collect();
             jobs.retain(|(_, case)| !lost.contains(case));
-            let done = self.each(w, round, &jobs, |job| self.once(&name(job), || self.try_at(rigs[&job.1], job.1, job.0)))?;
+            let done = self.each(w, round, &jobs, |job| job.1, |job| self.once(&name(job), || self.try_at(rigs[&job.1], job.1, job.0)))?;
             found.extend(jobs.into_iter().zip(done));
             for ((m, case), seen) in found {
                 let k = known.get_mut(&case).expect("it was asked for");
@@ -469,9 +471,13 @@ impl<'a> Crew<'a> {
                 }
             }
             let hot: Vec<usize> = wanted.iter().copied().filter(|c| self.goes_on(&known[c])).collect();
-            let chains = self.each(w, round, &hot, |c| {
-                self.once(&format!("chain {round} {c}"), || self.chain(*c, &known[c]).map_err(|e| e.0)).map_err(Diags)
-            })?;
+            let chains = self.each(
+                w,
+                round,
+                &hot,
+                |c| *c,
+                |c| self.once(&format!("chain {round} {c}"), || self.chain(*c, &known[c]).map_err(|e| e.0)).map_err(Diags),
+            )?;
             for (case, chain) in hot.iter().zip(chains) {
                 let (runs, slow) = chain?;
                 let k = known.get_mut(case).expect("it was asked for");
@@ -503,9 +509,13 @@ impl<'a> Crew<'a> {
             near.into_iter().filter(|c| !known.contains_key(c)).map(|c| (c, Known::default())).collect();
         self.moments(usual, rounds, &mut others, w)?;
         let both: BTreeMap<usize, &Known> = known.iter().chain(&others).map(|(c, k)| (*c, k)).collect();
-        let seconds = self.each(w, 3, &quiet, |c| {
-            self.once(&format!("second {c}"), || self.second(*c, &both, excluded).map_err(|e| e.0)).map_err(Diags)
-        })?;
+        let seconds = self.each(
+            w,
+            3,
+            &quiet,
+            |c| *c,
+            |c| self.once(&format!("second {c}"), || self.second(*c, &both, excluded).map_err(|e| e.0)).map_err(Diags),
+        )?;
         for (case, found) in quiet.iter().zip(seconds) {
             let found = found?;
             let k = known.get_mut(case).expect("it was asked for");
@@ -517,10 +527,22 @@ impl<'a> Crew<'a> {
         Ok(())
     }
 
-    fn each<J: Sync, R: Send>(&self, w: &mut Watch, round: usize, jobs: &[J], f: impl Fn(&J) -> R + Sync) -> Result<Vec<R>, Diags> {
+    /// `case` is what a job is about.
+    fn each<J: Sync, R: Send>(
+        &self,
+        w: &mut Watch,
+        round: usize,
+        jobs: &[J],
+        case: impl Fn(&J) -> usize,
+        f: impl Fn(&J) -> R + Sync,
+    ) -> Result<Vec<R>, Diags> {
         let mut clock = Clock::new(jobs.len());
         let total = jobs.len();
-        w.each(jobs, f, |done, _| clock.strikes(done, 50).then(|| format!("round {round}: {done}/{total}{}", clock.left(done))))
+        let name = |j: &J| self.faults[self.cases[case(j)].faults[0]].name.clone();
+        let news = |done: usize, _: &R, under: &UnderWay| {
+            clock.strikes(done, 50).then(|| format!("round {round}: {done}/{total}{}", clock.left(done, under)))
+        };
+        w.each_named(&format!("round {round}"), jobs, name, f, news)
     }
 
     /// Whether something may break next because of what broke.

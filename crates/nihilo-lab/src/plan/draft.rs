@@ -198,8 +198,10 @@ pub fn comes_up(good: &Stand, factors: &[Factor], wires: &Wires, amps: f64, w: &
             let power = |(net, volts): &(NetId, f64)| TestAction::Power { net: *net, volts: *volts, limit_amps: fitting(amps) };
             Ok::<_, Diag>(wires.feeds.iter().all(|feed| b.step(&power(feed)) == Reading::Done))
         };
-        let rise =
-            w.each_of_few("test plan: whether good boards come up", &boards, rises)?.into_iter().collect::<Result<Vec<bool>, Diag>>()?;
+        let rise = w
+            .each_of_few("test plan: whether good boards come up", &boards, |run| format!("board {}", run + 1), rises)?
+            .into_iter()
+            .collect::<Result<Vec<bool>, Diag>>()?;
         let mut rise = rise.into_iter();
         boards.retain(|_| rise.next() == Some(false));
         if boards.is_empty() {
