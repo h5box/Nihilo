@@ -1,6 +1,6 @@
 one-program3: part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 3
-    room_for_what_is_kept
-    whoever_is_killed_goes_on
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 862.67s
-     Running tests/duck.rs (/opt/nihilo-worker/target/debug/build/nihilo/16c3eb146f611c65/out/duck-16c3eb146f611c65)
-running 2 tests
+    a_soldered_cable_carries_and_can_be_cut
+    whoever_builds_it_is_told_to_solder
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.52s
+     Running tests/view.rs (/opt/nihilo-worker/target/debug/build/nihilo/c156da83b5d898b3/out/view-c156da83b5d898b3)
+running 26 tests
