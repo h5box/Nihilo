@@ -1,7 +1,7 @@
 //! A board on a serial port of this computer, or at an address in a network. A thread of its own reads what it says, and opens the port again when it is back. Unless a person holds the button it
 //! sends only the question who is there.
 
-use super::port::{Board, Channel, News, Takes, far, look_only, refused};
+use super::port::{Board, Channel, News, STOPPED, Takes, far, look_only, refused};
 use super::record::{Record, What, hex};
 use super::{Event, wire::wrong};
 use nihilo_ir::Diag;
@@ -88,6 +88,8 @@ pub struct Now {
     /// A row has come that nobody has been told of.
     untold: bool,
     held: bool,
+    /// The board has stopped by itself, and nobody has pressed the button since.
+    stopped: bool,
 }
 
 struct Row {
@@ -261,8 +263,10 @@ impl Cable {
                 now.begins_anew(Is::Closed(Box::new(d)));
                 out.push(told(now, text));
             }
+            // That it has stopped has been told already.
+            Said::Held(false) if now.stopped => now.held = false,
             Said::Held(held) => {
-                now.held = held;
+                (now.held, now.stopped) = (held, false);
                 let text = if held { "somebody holds the button: it may be ordered" } else { "nobody holds the button any more" };
                 out.push(told(now, text.into()));
             }
@@ -307,8 +311,12 @@ impl Cable {
                             now.text.drain(..old);
                             out.push((json!({ "told": "real-heard", "heard": hex(&bytes) }), String::new()));
                         }
+                        News::Stopped => {
+                            (now.held, now.stopped) = (false, true);
+                            out.push(told(now, format!("{STOPPED}: let go of the button and press it once more")));
+                        }
                         News::Restarted => {
-                            now.row = None;
+                            (now.row, now.stopped) = (None, false);
                             out.push(told(now, "it has begun anew".into()));
                         }
                         News::Gone => {
@@ -409,6 +417,7 @@ impl Now {
             "far": address(port).is_some(),
             "takes": self.takes.as_ref().map(|t| json!({ "unit": t.unit, "least": t.least, "most": t.most })),
             "held": self.held,
+            "stopped": self.stopped,
             "record": self.kept,
             "error": if let Is::Closed(d) = &self.is { json!([d]) } else { Value::Null },
             "channels": self.channels.iter().map(|c| json!({ "name": c.name, "unit": c.unit })).collect::<Vec<_>>(),

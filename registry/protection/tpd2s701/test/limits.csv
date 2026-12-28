@@ -1,4 +1,5 @@
 # TI SLLSEY0A, pages 4 and 5; theta-ja: DSK
+# The model, held against the document again on 28 December 2026: 4 ohm, 25 mV of hysteresis, 3.95 V and 2.7 V with 300 and 125 mV, 250, 110, 20 and 10 uA, 500, 150 and 5 us, pages 6 to 8.
 part,what,pin,low,high,page
 Tpd2s701,absolute,VPWR,-0.3V,7.7V,4
 Tpd2s701,absolute,VREF,-0.3V,6V,4

@@ -49,6 +49,8 @@ pub enum What {
         send: String,
         taken: bool,
     },
+    /// A sign that the button is held came too late, and it has stopped by itself.
+    Stopped,
     Restarted,
     /// It says nothing any more, or the port cannot be used.
     Gone,
@@ -135,6 +137,7 @@ impl What {
                 What::Row { seconds: *seconds, values: values.iter().map(|v| v.is_finite().then_some(*v)).collect() }
             }
             News::Text(bytes) => What::Text(hex(bytes)),
+            News::Stopped => What::Stopped,
             News::Restarted => What::Restarted,
             News::Gone | News::Stranger(_) => What::Gone,
             News::Order { .. } => return None,
@@ -183,6 +186,7 @@ mod tests {
             What::Sent("003f".into()),
             What::Order { send: "31".into(), taken: true },
             What::Text("0a".into()),
+            What::Stopped,
             What::Restarted,
             What::Gone,
         ];
@@ -199,7 +203,7 @@ mod tests {
         assert_eq!(paths, [dir.join("1.jsonl"), dir.join("2.jsonl")]);
         assert_eq!(read(&text).unwrap().unwrap(), wanted);
         // Torn off in the middle of a line, and spoilt in the middle.
-        assert_eq!(read(&text[..text.len() - 3]).unwrap().unwrap(), wanted[..6]);
+        assert_eq!(read(&text[..text.len() - 3]).unwrap().unwrap(), wanted[..wanted.len() - 1]);
         assert!(read(&text.replace("0.1,", "?")).unwrap().is_err());
         assert!(read(&text.replacen(":1,", ":2,", 1)).unwrap().is_err_and(|d| d.message.contains("version 2")));
         assert!(read("edge 157\n").is_none() && read("").is_none());

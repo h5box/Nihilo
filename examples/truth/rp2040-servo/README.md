@@ -2,7 +2,7 @@
 
 A ring of eight lights of the kind WS2812, and then a small hobby servo of the kind SG90, at an RP2040: both obey the page of `nihilo dev` for as long as a person holds the button there. **The ring comes first**: it does not move, and shows whether everything else
 works. It is written for the RP2040-Zero of Waveshare, and runs on every board with a crystal of 12 MHz
-that has 5 V, 3.3 V, GND, GPIO0 and GPIO29 at the edge; only the light of the board is at GPIO16 there. **No real board, ring or servo has run it yet**, only the simulated ones.
+that has 5 V, GND, GPIO0 and GPIO29 at the edge; only the light of the board is at GPIO16 there. **No real board, ring or servo has run it yet**, only the simulated ones.
 
 What it does not do: it never writes the flash, and it is gone when the board is unplugged. It drives three pins: the servo's signal, the ring and the light of the board.
 
@@ -20,15 +20,17 @@ shaft: it stands, and can be turned by hand. **The first pulse after that is not
 
 ## First the ring
 
+You need one diode of silicon for the ring, a 1N4007 or another of its kind, not a Schottky diode; why, and what may be tried without one, stands below.
+
 1. **The board is unplugged from USB, and stays so until all three wires are where they belong.**
 
    | Wire of the ring | goes to | |
    |---|---|---|
    | GND | GND | |
-   | 5V, VCC or `+` | **3V3**, not 5V | why stands below |
+   | 5V, VCC or `+` | the end of the diode with the stripe; its other end goes to 5V | |
    | DI, DIN or IN | 29 | GPIO29. If the ring has DO or OUT as well, nothing goes there |
 
-   The pads 5V, GND, 3V3 and 29 are neighbours: look at each wire once more. The 5 V come straight from the socket, without a fuse. Only the ring of eight: one of 24 is not for this supply, see below.
+   The pads 5V, GND, 3V3 and 29 stand in a row: look at each wire once more. The 5 V come straight from the socket, without a fuse. Only the ring of eight: one of 24 is not for this supply, see below.
 2. If there is a meter, plug it between the computer and the cable. Hold BOOT while you plug the board in, now and each time: without it the board runs whatever is in its flash, and nobody knows what that does to the pins. A drive called `RPI-RP2` appears.
 3. In this directory:
 
@@ -48,7 +50,7 @@ shaft: it stands, and can be turned by hand. **The first pulse after that is not
    | Wire of the servo | goes to | |
    |---|---|---|
    | brown | GND | the same as the ring's: a breadboard joins the two |
-   | red | 5V | never to 3V3: that is where the ring is |
+   | red | 5V | where the diode is, before it |
    | orange | 0 | GPIO0 |
 
 2. Plug the board in with BOOT held, and copy the same file as before. The servo may twitch once when it gets its supply. Then it does not move.
@@ -70,13 +72,13 @@ The 5 V pad is the contact of the USB socket itself, with neither a diode nor a 
 | What takes it | mA | from |
 |---|---|---|
 | Board, running, with USB | 25 | measured on 26 December, `../records/rp2040-current-silicon-b2.txt` |
-| Ring, dark | 8 | 1 for each light, an estimate |
-| Ring, as bright as this program makes it | 38 | the same, and 16 of 255 of 20 mA for each colour of each light, the most that is said of the older kinds; 12 mA in the [WS2812B-V6](https://www.world-semi.com/downloads/datasheets/en/ws2812b-v6-1.0.pdf) |
+| Ring, dark | 8 | 1 for each light; 0.6 in the datasheet of 2019 |
+| Ring, as bright as this program makes it | 38 | the same, and 16 of 255 of 20 mA for each colour of each light, as sellers say; 18.5 mA in the datasheet of 2012 |
 | Servo at rest | 10 | a [seller of an SG90](https://protosupplies.com/product/servo-motor-micro-sg90/), who measured |
 | Servo while it moves | 100 to 250 | the same |
 | Servo when it is blocked | 360 | the same. `servo/sg90` has 700 for this one, reckoned from its torque: an estimate, for its seller names none |
 
-At full brightness eight lights take 290 mA of the newest kind and 480 mA of the older ones, and 24 of them 0.86 to 1.44 A: that is why the program does not let them, and why the ring of 24 needs a supply of its own.
+At full brightness eight lights take 290 mA of the newest kind and 450 to 480 mA of the older ones, and 24 of them 0.86 to 1.44 A: that is why the program does not let them, and why the ring of 24 needs a supply of its own.
 
 A port of USB 2 gives a device 500 mA. Moving without a load stays below that: 313 mA with the ring. Blocked it may be 763 mA. So may the first moment of each start, because a motor that stands takes what a blocked one takes; how long that lasts nobody has measured here,
 tens of milliseconds are an estimate. Most ports bear that, and a port may also switch off. The simulated one does when something holds the servo fast: the board is gone then, and the servo free.
@@ -95,20 +97,20 @@ Then the serial port is gone, the program with it, and the servo is free. **If t
 If the board vanishes when the servo starts, the servo needs a supply of its own, 5 V and 1 A or more. With everything unplugged: **red goes to the plus of that supply and no longer to the board; brown to its minus, and from there a wire to GND of the board; orange stays.**
 Never join the plus of two supplies: the 5V pad leads straight into the computer.
 
-## Why the ring is at 3.3 V
+## Why there is a diode before the ring
 
-The chip says 3.3 V for a 1. What a light takes for a 1 is a part of its own supply:
+The chip has 3.3 V for a 1. What a light takes for a 1 is a part of its own supply, 0.7 of it in the datasheets of 2012 to 2016, and nobody can see on a ring which version it has ([led/ws2812-ring](../../../registry/led/ws2812-ring/package.nhl) names them):
 
-| Supply of the ring | WS2812B-V6, 0.55 of it | the older kinds, 0.7 of it |
+| Supply of the ring | it wants for a 1 | |
 |---|---|---|
-| 5 V | 2.75 V: enough | 3.5 V: **not enough** |
-| 3.3 V | 1.8 V | 2.3 V: enough |
-| 5 V less a diode, 4.3 V | 2.4 V | 3.0 V: enough, with little to spare |
+| 5 V | 3.5 V | **not enough**: newer lights work, older ones by luck |
+| 5 V less the diode, 4.3 V | 3.0 V | enough, up to 5.3 V at the socket |
+| 3.3 V | 2.3 V | enough, but all versions are measured from 4.5 V on, and nobody promises that they work at 3.3 V |
 
-Nobody can see on the ring which kind it is. So it hangs at 3V3, without any other part, as the light of the board itself does. What that costs: 3.3 V is less than the 4.5 to 5.5 V at which an [older datasheet](https://www.cl.cam.ac.uk/teaching/1516/ECAD+Arch/files/pcb/WS2812B.pdf) has everything measured, and the least that the V6 bears, so that no document promises that they work. Green and
-blue are weaker there, and the colours may differ from one light to the next. The regulator of the board bears it: 38 mA and the chip make 0.11 W in it, of 0.4 W.
+At 4.3 V no datasheet promises everything either, but they come through it: what destroys a light is listed from 3.5 V on, and the simulated ring works from there. What is right by every document is a chip between the two that makes 5 V of 3.3 V, a 74AHCT125 for example.
 
-If lights stay dark or show what nobody asked for: unplug, and put a diode such as a 1N4007 between 5V and the ring, its line to the ring. If that is not enough either, it takes a chip that makes 5 V of 3.3 V, a 74AHCT125 for example.
+**Without a diode** the ring may be tried at 3V3 instead of 5V, everything else the same. The light of the board itself hangs there, too. Green and blue will be weak, or the ring stays dark, as the simulated one does; nothing breaks, for the regulator bears what this
+program asks for: 38 mA and the chip make 0.11 W in it, of 0.4 W. Do not put it at 5V without the diode: a ring that misunderstands may turn all white, and that is 450 mA.
 
 ## What there is to compare
 

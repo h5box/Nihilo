@@ -1,0 +1,10 @@
+# The four wires as sellers of such rings name them. Boards differ in where they stand and whether they say DI, DIN or IN.
+part,pad,name,kind
+Ws2812Ring8,1,V5,power-in
+Ws2812Ring8,2,GND,ground
+Ws2812Ring8,3,DI,input
+Ws2812Ring8,4,DO,output
+Ws2812Ring24,1,V5,power-in
+Ws2812Ring24,2,GND,ground
+Ws2812Ring24,3,DI,input
+Ws2812Ring24,4,DO,output

@@ -1,0 +1,77 @@
+package "1.0.0"
+brief "Angle of a shaft as a sine and a cosine, with the half of the turn: for the control of a motor"
+use encoder/magnetic
+
+// Texas Instruments SLYS037A, March 2024, pages 3 to 13, 21 and 24 to 28.
+//
+// Its bridge knows a magnet from the same one turned by half a turn: sine and cosine go round twice in a turn. Two Hall
+// elements tell the half. `tmag6180_angle()` of its driver makes one angle of both.
+//
+// All outputs are shares of VCC: give the converter that reads them the same supply as its reference.
+//
+// For the levels of Q0 and Q1 over a turn the document has two drawings, figures 6-6 and 7-5, and the program on page 28.
+// They agree, and so does this. Its text on pages 8 and 13 calls the element behind Q0 that of X, one drawing that of Y: it
+// is the one that is low from 0 to 180 degrees.
+part Tmag6180 {
+    class sensor
+    brief "TMAG6180-Q1, sine and cosine twice a turn and two bits for the quadrant, 1.6 us late, 2.7 V to 5.5 V, VSSOP-8"
+    // The document says that the field has to be strong enough and nothing of what a magnet beside the axis costs: an estimate, less
+    // than of those that look at a circle around their middle.
+    param beside number 1 "degrees that it errs for each millimetre between the axes: write what your magnet costs"
+    cell out { absolute -0.3V..7V; max 1mA }
+    pin 1 COS_P analog cell out
+    pin 2 GND ground
+    pin 3 COS_N analog cell out
+    pin 4 Q0 open-drain absolute -0.3V..7V drive 400ohm max 1mA
+    pin 5 Q1 open-drain absolute -0.3V..7V drive 400ohm max 1mA
+    pin 6 SIN_N analog cell out
+    pin 7 VCC power-in draws 10mA operating 2.7V..5.5V absolute -0.3V..7V  // draws: p5, active, over temperature
+    pin 8 SIN_P analog cell out
+    pin M SHAFT analog
+    port shaft SHAFT { shaft SHAFT }
+    need decoupling VCC 100nF within 3mm
+    // Page 10: the chip lies 0.24 mm below the top.
+    need magnet 20..1000 deep 0.24mm
+    assumes "A supply that takes longer than 0.2 ms to come may start it wrongly (page 5): that is not simulated."
+    assumes "The chip may lie turned by 3 degrees in its case (page 10): set `angle` for it."
+
+    // Where 0 is: the field points from the row of pins 1 to 4 to that of 5 to 8 (page 9).
+    stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
+    stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
+    stimulus field 30 0..1000 bench 20..200 "field of the magnet at the chip in mT"
+    stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip; each millimetre costs `beside` degrees, too much at 90 degrees and too little at 270"
+    stimulus linearity 0.25 -1..1 bench -1..1 "error of this very chip that no calibration takes away; 1: all that the datasheet allows"
+    stimulus sine 0 -1..1 bench -1..1 "1: SIN_P less SIN_N is too high by all that the datasheet allows, 56 mV at 3.3 V and 90 mV at 5 V"
+    stimulus cosine 0 -1..1 bench -1..1 "1: COS_P less COS_N is too high by as much"
+    stimulus mismatch 0 -1..1 bench -1..1 "1: the cosine is larger than the sine by all that the datasheet allows, 2.4 %"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet tells; 0: none"
+
+    // Four outputs of 55 ohm. They let go of their pins while it starts and while its supply is wrong.
+    model {
+        supply cos_high CP GND volts 0V ohms 54ohm
+        supply cos_low CN GND volts 0V ohms 54ohm
+        supply sin_high SP GND volts 0V ohms 54ohm
+        supply sin_low SN GND volts 0V ohms 54ohm
+        switch cp CP COS_P ron 1ohm roff 100Mohm closed 0
+        switch cn CN COS_N ron 1ohm roff 100Mohm closed 0
+        switch sp SP SIN_P ron 1ohm roff 100Mohm closed 0
+        switch sn SN SIN_N ron 1ohm roff 100Mohm closed 0
+    }
+    behavior "tmag6180.c" { symbol tmag6180; supply VCC on 2.45V off 2.4V }
+    driver "tmag6180_drv.c" "tmag6180_drv.h"
+    rating { theta-ja 166.8C/W; theta-jb 88.7C/W; junction -40C..170C; ambient -40C..150C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TMAG6180EDGKRQ1"; lcsc "C34855456"
+        cpl 0deg guessed
+        price 3.2586USD; price 2.7947USD from 10; price 2.5046USD from 30
+        price 2.2063USD from 100; price 2.0719USD from 500; price 2.0145USD from 1000
+        as-of "2026-10-09"; datasheet "https://www.ti.com/lit/ds/symlink/tmag6180-q1.pdf"
+    }
+    // Page 35: the case DGK, 4.4 mm between the rows.
+    footprint "VSSOP-8-DGK" {
+        dual 8 pitch 0.65mm span 4.4mm pad 1.4mm x 0.45mm
+        pin1 -2.7mm 1.6mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+    // No opening: a magnetic field goes through the case.
+}

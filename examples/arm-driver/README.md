@@ -27,6 +27,16 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
   contacts at each press. If they do not agree (reason 20) it stays off until the button is pressed and both open; a dead first transistor (reason 16) ends only with
   a repair. With no servo connected, what is left in the capacitors goes in 0.15 s after a stop, but only if the second contact opens. If that has welded
   it takes some 3 s (by hand: 12.6 V, 570 uF, 4.7 kOhm); six servos that hang on it empty them within 0.2 s. A contact that welds is noticed when somebody presses: press it before each use. Nobody has judged this by a standard, so it belongs to no safety category.
+- **One part broken, and then a second one.** `nihilo faults` judges with one part broken. In three scenarios something is wrong already: a contact that has
+  welded, the other one, and a supply the wrong way round (`accidents` in `safety`). With one of these ten faults on top, the board does not keep its promise:
+  - *A welded contact, and the other one bridged as well*: `stop.P1 to stop.P2`, `stop.P2 to stop.P4`, `clean.A to V3V3`, `stop.P1 to stop.P3`,
+    `stop.P2 to stop.P3`, `stop.P3 to stop.P4`. The stop does nothing then. Each of them alone leaves the stop working. **Nobody is told before
+    somebody presses the stop**, and then the board says "the two ways to stop do not agree" and stays off; `stop.P2 to stop.P3` keeps it off from the next
+    start on. So the press before each use is what finds the first one.
+  - *A reversed supply, and the first switch cannot close itself*: `high.GATE open`, `high.GATE to GND`, `high.shut stays-open`, `high.SRC open`. The servos
+    then see up to 3.2 V the wrong way round; what they bear their maker does not say. Alone each leaves the stop working. With the gate loose or on ground the arm gets no supply, or
+    the board says that the switch does not open. **`high.SRC open` stays unnoticed in daily use**: the arm starts, moves and stops as ever, and only
+    a short in the servos' cables shows it, for the switch then opens too little. Look at the polarity of a supply before you plug it in.
 - **Before the first servo** put a loose lead into its socket and measure: black has to be ground, red 12 V, the third is the signal. The
   order of the contacts comes from drawings, and nobody has held a real plug against them.
 - What voltage destroys a servo its maker does not publish. 12 V or 24 V on its data wire, or 24 V on its supply, are judged for this board

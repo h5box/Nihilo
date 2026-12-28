@@ -10,7 +10,7 @@
 #include "hal_usb.h"
 #include "live.h"
 #include "rp2040.h"
-#include "ws2812b.h"
+#include "ws2812.h"
 
 /* us of a pulse. What no order gets past is WIDE_*: the ends of a servo's travel are not known, and beyond them it
  * works against its own stop. NARROW_* is what it takes at first, some degrees. */
@@ -89,7 +89,7 @@ typedef struct {
     int32_t at;          /* the last pulse, or the one that would come first */
     int32_t target;      /* 0: none, and the servo is free */
     int32_t orders, refused;
-    ws2812b_color colour; /* of the whole ring, if there is no pulse */
+    ws2812_color colour; /* of the whole ring, if there is no pulse */
 } motion;
 
 static void takes(motion *m, int32_t least, int32_t most) {
@@ -118,7 +118,7 @@ static int32_t number(const char *text) {
 }
 
 /* What the ring is told, in uA. */
-static uint32_t takes_ua(const ws2812b_color *ring) {
+static uint32_t takes_ua(const ws2812_color *ring) {
     uint32_t sum = 0;
     for (int i = 0; i < RING; i++)
         sum += ring[i].red + ring[i].green + ring[i].blue;
@@ -126,30 +126,30 @@ static uint32_t takes_ua(const ws2812b_color *ring) {
 }
 
 /* The one place at which something gets to the ring. */
-static void ring_shows(const ws2812b_color *wanted) {
-    static ws2812b_color shown[RING];
+static void ring_shows(const ws2812_color *wanted) {
+    static ws2812_color shown[RING];
     static bool begun;
-    ws2812b_color ring[RING];
+    ws2812_color ring[RING];
     bool same = begun;
     for (int i = 0; i < RING; i++) {
-        const ws2812b_color *w = &wanted[i];
-        ring[i] = (ws2812b_color){w->red > BRIGHTEST ? BRIGHTEST : w->red, w->green > BRIGHTEST ? BRIGHTEST : w->green,
-                                  w->blue > BRIGHTEST ? BRIGHTEST : w->blue};
+        const ws2812_color *w = &wanted[i];
+        ring[i] = (ws2812_color){w->red > BRIGHTEST ? BRIGHTEST : w->red, w->green > BRIGHTEST ? BRIGHTEST : w->green,
+                                 w->blue > BRIGHTEST ? BRIGHTEST : w->blue};
     }
     while (takes_ua(ring) > MOST_UA)
         for (int i = 0; i < RING; i++)
-            ring[i] = (ws2812b_color){ring[i].red * 7 / 8, ring[i].green * 7 / 8, ring[i].blue * 7 / 8};
+            ring[i] = (ws2812_color){ring[i].red * 7 / 8, ring[i].green * 7 / 8, ring[i].blue * 7 / 8};
     for (int i = 0; i < RING; i++) {
         same = same && ring[i].red == shown[i].red && ring[i].green == shown[i].green && ring[i].blue == shown[i].blue;
         shown[i] = ring[i];
     }
     if (!same)
-        begun = !ws2812b_show(BOARD_RING, ring, RING, 255);
+        begun = !ws2812_show(BOARD_RING, ring, RING, 255);
 }
 
 /* A hand of red: the first light at the shortest pulse, the last one at the longest, and between two lights both. */
 static void ring_points(int32_t us) {
-    ws2812b_color ring[RING] = {0};
+    ws2812_color ring[RING] = {0};
     int32_t place = (us - WIDE_LEAST) * (RING - 1) * 256 / (WIDE_MOST - WIDE_LEAST);
     for (int32_t i = 0; i < RING; i++) {
         int32_t off = place > 256 * i ? place - 256 * i : 256 * i - place;
@@ -158,15 +158,15 @@ static void ring_points(int32_t us) {
     ring_shows(ring);
 }
 
-static void ring_is(ws2812b_color c) {
-    ring_shows((ws2812b_color[RING]){c, c, c, c, c, c, c, c});
+static void ring_is(ws2812_color c) {
+    ring_shows((ws2812_color[RING]){c, c, c, c, c, c, c, c});
 }
 
-static bool is_colour(const char *order, ws2812b_color *c) {
+static bool is_colour(const char *order, ws2812_color *c) {
     enum { B = BRIGHTEST };
     static const struct {
         const char *word;
-        ws2812b_color c;
+        ws2812_color c;
     } ALL[] = {
         {"red", {B, 0, 0}}, {"green", {0, B, 0}}, {"blue", {0, 0, B}}, {"white", {B, B, B}}, {"dark", {0, 0, 0}}};
     for (size_t i = 0; i < sizeof ALL / sizeof *ALL; i++)
@@ -211,7 +211,7 @@ int main(void) {
     static motion servo = {.at = MIDDLE};
     pulses_begin();
     hal_usb_init(BOARD_HOST);
-    ws2812b_show(BOARD_LIGHT, &(ws2812b_color){0, 0, 0}, 1, 12);
+    ws2812_show(BOARD_LIGHT, &(ws2812_color){0, 0, 0}, 1, 12);
     if (!live_begin(&on_cable, SAID, CHANNELS, room, sizeof room, 0, AT_ONCE, put, 0))
         return 1;
     takes(&servo, NARROW_LEAST, NARROW_MOST);
@@ -232,7 +232,7 @@ int main(void) {
         /* Nobody holds the button any more, and whoever presses it again has to say anew where to. */
         if (!live_ordered(&on_cable)) {
             servo.target = 0;
-            servo.colour = (ws2812b_color){0, 0, 0};
+            servo.colour = (ws2812_color){0, 0, 0};
         }
         if ((int32_t)(hal_millis() - next) >= 0) {
             int32_t us = steps(&servo);
@@ -246,7 +246,7 @@ int main(void) {
             next = hal_millis() + PERIOD_MS;
             if (lit != (us != 0)) {
                 lit = us != 0;
-                ws2812b_show(BOARD_LIGHT, &(ws2812b_color){0, lit ? 255 : 0, 0}, 1, 12);
+                ws2812_show(BOARD_LIGHT, &(ws2812_color){0, lit ? 255 : 0, 0}, 1, 12);
             }
             /* What is said before a computer has found the device would be lost, and with it who this is. */
             if (hal_usb_connected(BOARD_HOST))

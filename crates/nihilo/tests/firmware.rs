@@ -7,10 +7,12 @@ use std::path::{Path, PathBuf};
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 
+/// All but what has been made from it.
 fn copy(from: &Path, to: &Path) {
     std::fs::create_dir_all(to).unwrap();
-    for e in std::fs::read_dir(from).unwrap().map(Result::unwrap).filter(|e| e.file_type().unwrap().is_file()) {
-        std::fs::copy(e.path(), to.join(e.file_name())).unwrap();
+    for e in std::fs::read_dir(from).unwrap().map(Result::unwrap).filter(|e| e.file_name() != "build") {
+        let to = to.join(e.file_name());
+        if e.file_type().unwrap().is_dir() { copy(&e.path(), &to) } else { _ = std::fs::copy(e.path(), to).unwrap() }
     }
 }
 

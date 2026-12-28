@@ -21,13 +21,28 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     await says("It runs the program of this source.");
     await says("Accepts 1450 to 1550 us.");
     // A number of a row, by its name: pulse and target in s, orders, refused, lost.
-    const is = (name, value) => page.waitForFunction(([name, value]) => {
+    const of = (name) => page.evaluate((name) => self.nihilo.now.measured()?.[self.nihilo.now.real().channels.findIndex((c) => c.name === name)], name);
+    const is = (name, value, timeout) => page.waitForFunction(([name, value]) => {
       const { real, measured } = self.nihilo.now;
       return measured()?.[real().channels.findIndex((c) => c.name === name)] === value;
-    }, [name, value]);
+    }, [name, value], { timeout });
     const hold = sheet.getByRole("button", { name: "Hold to allow commands" }), write = sheet.getByRole("textbox");
     const held = (yes) => page.waitForFunction((yes) => self.nihilo.now.real().held === yes, yes);
     await is("pulse", 0);
+    // Where a page stands still for longer than the grip lasts, the hand counts as gone and what is ordered is refused: a person sees that,
+    // lets go, presses again and orders again.
+    const orders = async (text, done) => {
+      for (let left = 20; ; left--) {
+        await page.keyboard.press("Control+A");
+        await page.keyboard.type(text);
+        await page.keyboard.press("Enter");
+        try { return await done(5000); } catch (e) { if (!left) throw e; }
+        await page.mouse.up();
+        await held(false);
+        await page.mouse.down();
+        await held(true);
+      }
+    };
     // The number is typed first, and goes with Enter while the mouse holds the button: the text field keeps the keys.
     await write.click();
     await page.keyboard.type("1530");
@@ -35,13 +50,11 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     await page.mouse.down();
     await held(true);
     await is("pulse", 0);
-    await page.keyboard.press("Enter");
-    await is("pulse", 1530e-6);
+    await orders("1530", (timeout) => is("pulse", 1530e-6, timeout));
+    const taken = await of("orders");
     if (picture) await page.screenshot({ path: picture });
-    await page.keyboard.type("1700");
-    await page.keyboard.press("Enter");
-    await says("takes 1450 to 1550 us, and this is 1700");
-    await is("orders", 1);
+    await orders("1700", (timeout) => sheet.getByText("takes 1450 to 1550 us, and this is 1700").first().waitFor({ timeout }));
+    if (await of("orders") !== taken) throw new Error("the board has got a number that it does not take");
     await is("refused", 0);
     await page.mouse.up();
     await held(false);

@@ -42,6 +42,8 @@ struct Run<'a> {
     /// The same clock of the computer.
     sent: Vec<(f64, Vec<u8>)>,
     orders: usize,
+    /// So often it has stopped by itself, for a sign that the button is held came too late.
+    stopped: usize,
 }
 
 fn runs(lines: &[Line]) -> Result<Vec<Run<'_>>, Diag> {
@@ -81,6 +83,11 @@ fn runs(lines: &[Line]) -> Result<Vec<Run<'_>>, Diag> {
                 }
             }
             What::Restarted => (restarted, begins) = (true, true),
+            What::Stopped => {
+                if let Some(run) = out.last_mut() {
+                    run.stopped += 1;
+                }
+            }
             What::Text(_) | What::Gone => {}
         }
     }
@@ -117,6 +124,7 @@ struct Twin {
     restarted: bool,
     /// It had to get into a network first, which takes another time each time.
     joins: bool,
+    stopped: usize,
 }
 
 impl Twin {
@@ -290,6 +298,15 @@ fn said_of(run: &Run, server: &Server, twin: &Twin, found: &mut Diags) {
             format!("the simulated board has started anew {at:.3} s after its start, and the real one has not"),
         ));
     }
+    if twin.stopped != run.stopped {
+        let what = format!(
+            "the board has stopped by itself {} times, for a sign that the button is held came too late, and the simulated one {} times",
+            run.stopped, twin.stopped
+        );
+        let help =
+            "when a sign got to the board is not known well enough to repeat that: from there until the next press the two do other things";
+        found.push(Diag::warning("T014", what).help(help));
+    }
 }
 
 impl Held {
@@ -399,6 +416,7 @@ fn twin(ctx: &mut Context, server: &mut Server, run: &Run, scenario: Option<&str
                     twin.rows.push((seconds, values));
                 }
                 News::Restarted => twin.restarted = true,
+                News::Stopped => twin.stopped += 1,
                 _ => {}
             }
         }
@@ -469,12 +487,7 @@ mod tests {
 
     #[test]
     fn what_was_said_at_about_that_time() {
-        let twin = Twin {
-            names: vec!["a".into()],
-            rows: vec![(1.0, vec![0.0]), (2.0, vec![10.0]), (2.02, vec![-1.0])],
-            restarted: false,
-            joins: false,
-        };
+        let twin = Twin { names: vec!["a".into()], rows: vec![(1.0, vec![0.0]), (2.0, vec![10.0]), (2.02, vec![-1.0])], ..Twin::default() };
         let near = |at: f64, low: f64, high: f64| {
             let (l, h) = twin.about(0, at).unwrap();
             assert!((l - low).abs() < 1e-9 && (h - high).abs() < 1e-9, "{at}: {l} {h}");

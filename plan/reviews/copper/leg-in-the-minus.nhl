@@ -1,0 +1,92 @@
+// The minus of a cell carries 8 A from its hole into the shunt, 3 mm away. One leg of a thermistor of 10 kohm hangs in another hole of the same net, 35 mm away,
+// and takes 0.3 mA.
+// `nihilo fab`: warning P003, "copper of BM carries 2.228A per mm of width at (16.0, 25.3)", halfway to the leg, where nothing flows; and the router lays an area 3 mm wide
+// all the way there, which on a small board is room that others need.
+// Why: crates/nihilo-physics/src/load.rs, known(). The hole is a pin of kind `passive` of a part without elements, so it is Known::Nothing, although what hangs in it (an off-board
+// part with one resistor, whose current every run has) is known. The holes of cell and leg then share the 8 A, 4 A each. And layout/route/rooms.rs takes every pad of 1.5 mm2 for a
+// contact of the whole current.
+// Round it: `max 10mA` at the pins of the legs for the router, and a capacitor of 0.3 pF between the two rings for the judge.
+use passive, passive/shunt, battery/cells, world/bench-load, world/bench-supply
+
+part Holes {
+    class test-point
+    brief "Four holes for wires"
+    pin 1 BP passive
+    pin 2 BM passive
+    pin 3 LM passive
+    pin 4 LP passive
+    footprint "HOLES" {
+        pad 1 tht circle 3.2mm x 3.2mm at -7.5mm 0mm drill 1.7mm
+        pad 2 tht circle 3.2mm x 3.2mm at -2.5mm 0mm drill 1.7mm
+        pad 3 tht circle 3.2mm x 3.2mm at 2.5mm 0mm drill 1.7mm
+        pad 4 tht circle 3.2mm x 3.2mm at 7.5mm 0mm drill 1.7mm
+    }
+    body 15mm x 0.4mm x 0.05mm leads 2mm
+}
+
+part Legs {
+    class test-point
+    brief "Two holes for the legs of a thermistor"
+    pin 1 A passive
+    pin 2 B passive
+    footprint "LEGS" {
+        pad 1 tht circle 1.5mm x 1.5mm at -0.95mm 0mm drill 0.9mm
+        pad 2 tht circle 1.5mm x 1.5mm at 0.95mm 0mm drill 0.9mm
+    }
+    body 3mm x 0.4mm x 0.05mm leads 2mm
+}
+
+part Ntc {
+    class sensor
+    off-board
+    brief "Thermistor with legs"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 10kohm }
+    source { maker "X"; mpn "Y"; supplier "Z"; price 0.25USD; as-of "2026-12-27" }
+    body 4mm x 3.7mm x 2.4mm
+}
+
+device LegInTheMinus {
+    net GND ground
+    net BM amps 8A
+    net BP 4V amps 8A
+    net WARM
+    holes: Holes
+    holes.BP -- BP
+    holes.BM -- BM
+    holes.LM -- GND
+    holes.LP -- BP
+    shunt: Shunt2m
+    shunt.A -- BM
+    shunt.B -- GND
+    legs: Legs
+    legs.A -- WARM
+    legs.B -- BM
+    BP -- r: Res(10k) -- WARM
+    cell: Inr18650P30b
+    cell.PLUS -- BP
+    cell.MINUS -- BM
+    ntc: Ntc
+    ntc.A -- legs.A
+    ntc.B -- legs.B
+    harness {
+        load: BenchLoad
+        load.P -- holes.LP
+        load.N -- holes.LM
+    }
+    board {
+        size 30mm x 50mm
+        test-points none
+        copper 70um
+        place legs at 15mm 5mm
+        place holes at 15mm 40mm
+        place shunt at 15mm 45mm
+    }
+}
+
+scenario eight-amps for 100ms {
+    at 0ms set load.amps 8A
+    expect current shunt 7.9A..8.1A from 50ms to 100ms
+}
