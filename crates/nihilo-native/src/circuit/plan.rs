@@ -4,6 +4,7 @@
 //! share no unknown. Everything that touches a supply net sees it as a fixed
 //! voltage, see `rt/analog.md`; the supply nets themselves form the first clusters.
 
+use super::solver::WRITTEN_OUT;
 use crate::number::Numbers;
 use nihilo_ir::bus::{PIN_FARADS, TRACE_FARADS_PER_PIN};
 use nihilo_ir::{Design, Element, ElementKind, Interface, NetKind, Node, PartClass, PartId, PinDef, PinKind, PinRef};
@@ -324,6 +325,9 @@ impl Groups {
 
 /// A net with so much to ground hardly moves within a step, whatever draws from it, F.
 const FIRM: f64 = 10e-6;
+
+/// So many boards on one line are solved with it, as those of any machine are.
+const FEW_BOARDS: usize = 3;
 
 /// s. What a coil with its resistance and the capacitor at its end take less than to settle is one with that end.
 const TIED: f64 = 1e-3;
@@ -1029,6 +1033,13 @@ impl<'d> Plan<'d> {
         self.clusters = all.map(|nodes| Cluster { nodes, ..Cluster::default() }).collect();
     }
 
+    /// For the small form: whether the wires of a machine lead one supply to many boards, none of which holds it at its plug.
+    fn is_long_line(&self, within: &BTreeSet<NodeId>) -> bool {
+        let wires = self.elements.iter().filter(|e| self.small && self.is_cable(e)).flat_map(|e| e.carrying());
+        let plugs = wires.filter(|n| *n < self.numbers.net_count() && within.contains(n) && self.holds_alone(*n) < LOOSE);
+        plugs.collect::<BTreeSet<_>>().len() > FEW_BOARDS
+    }
+
     /// What holds the voltage of a net against ground, F: its capacitors, and a source that no switch cuts off.
     fn holds_alone(&self, n: NodeId) -> f64 {
         let on = |e: &&PlacedElement| e.nodes.contains(&n) && e.nodes.contains(&self.ground) && !self.is_cable(e);
@@ -1078,8 +1089,12 @@ impl<'d> Plan<'d> {
         }
         let firm: BTreeSet<NodeId> = supply.iter().copied().filter(|n| self.holds_alone(*n) >= FIRM).collect();
         let mut together = Groups((0..self.names.len()).collect());
+        // The boards on a long line meet in its signals, too, and through those what each of them has behind its capacitors would be
+        // solved with the line and with all others whenever a controller wakes.
+        let long = self.is_long_line(within);
         let mut join = |nodes: Vec<NodeId>| {
-            let nodes: Vec<NodeId> = nodes.into_iter().filter(|n| *n != self.ground && !firm.contains(n)).collect();
+            let is_free = |n: &NodeId| *n != self.ground && !firm.contains(n) && (!long || within.contains(n));
+            let nodes: Vec<NodeId> = nodes.into_iter().filter(is_free).collect();
             for w in nodes.windows(2) {
                 together.join(w[0], w[1]);
             }
@@ -1602,13 +1617,18 @@ impl<'d> Plan<'d> {
         }
     }
 
-    /// Every pair of supply nodes between which current can flow through a cluster.
-    fn connected_supplies(&self, k: usize) -> Vec<(NodeId, NodeId)> {
+    /// The supply nodes that something of a cluster touches.
+    fn met_supplies(&self, k: usize) -> BTreeSet<NodeId> {
         let c = &self.clusters[k];
         let elements = self.elements[c.elements.clone()].iter().flat_map(|e| e.carrying());
         let pins = c.pins.iter().flat_map(|p| self.pins[*p].high.into_iter().chain([self.pins[*p].low]));
         let ties = self.ties.iter().filter(|t| t.cluster == k).flat_map(|t| [t.from, t.to]);
-        let met: BTreeSet<NodeId> = elements.chain(pins).chain(ties).filter(|n| self.is_supply(*n)).collect();
+        elements.chain(pins).chain(ties).filter(|n| self.is_supply(*n)).collect()
+    }
+
+    /// Every pair of supply nodes between which current can flow through a cluster.
+    fn connected_supplies(&self, k: usize) -> Vec<(NodeId, NodeId)> {
+        let met = self.met_supplies(k);
         met.iter().flat_map(|a| met.range(a + 1..).map(|b| (*a, *b))).collect()
     }
 
@@ -1644,8 +1664,16 @@ impl<'d> Plan<'d> {
             let (mut near, bent) = self.neighbours(k);
             let mut order = Vec::new();
             let mut linear = None;
+            // Many boards on one line are a chain. From its ends to its middle every node would wait for the one before it, and what a
+            // supply does would go half through the chain. Every other one first, and again of what is left, that is a few steps long.
+            let foreign = |n: &NodeId| self.home[*n].is_some_and(|(home, _)| home != k);
+            let long = self.met_supplies(k).iter().filter(|n| foreign(n)).count() > WRITTEN_OUT;
+            let mut level: BTreeMap<NodeId, usize> = BTreeMap::new();
             loop {
-                let least = |all: &mut dyn Iterator<Item = (&NodeId, &BTreeSet<NodeId>)>| all.map(|(n, s)| (s.len(), *n)).min();
+                let rank = |n: &NodeId, met: usize| if long { (met.max(CROWD), level.get(n).copied().unwrap_or(0)) } else { (0, 0) };
+                let least = |all: &mut dyn Iterator<Item = (&NodeId, &BTreeSet<NodeId>)>| {
+                    all.map(|(n, s)| (rank(n, s.len()), s.len(), *n)).min().map(|(_, met, n)| (met, n))
+                };
                 let straight = least(&mut near.iter().filter(|(n, _)| !bent.contains(n)));
                 let n = match straight.filter(|(met, _)| linear.is_none() && (*met <= CROWD || bent.is_empty())) {
                     Some((_, n)) => n,
@@ -1657,7 +1685,10 @@ impl<'d> Plan<'d> {
                 };
                 order.push(n);
                 let around = near.remove(&n).unwrap();
+                let next = level.get(&n).copied().unwrap_or(0) + 1;
                 for a in &around {
+                    let after = level.entry(*a).or_default();
+                    *after = next.max(*after);
                     let s = near.get_mut(a).unwrap();
                     s.remove(&n);
                     s.extend(around.iter().filter(|b| *b != a));

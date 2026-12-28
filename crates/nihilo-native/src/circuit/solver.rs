@@ -936,15 +936,15 @@ impl Writer<'_, '_> {
 
     /// The nodes that a supply touches, itself or through pins, and those that are eliminated after one of them and because of it.
     fn reach(&self, shape: &Shape, first: usize, rail: usize) -> BTreeSet<usize> {
-        let (c, at, n) = (self.this(), first + rail, shape.full.len());
+        let (c, at) = (self.this(), first + rail);
         let pushed = [&self.straight, &self.bent].into_iter().flat_map(|s| s.pushes.keys()).filter(|k| k.1 == at).map(|k| k.0);
         let drawn = [&self.straight, &self.bent].into_iter().flat_map(|s| s.draws.keys()).filter(|k| k.0 == at).filter_map(|k| k.1);
         let pins = c.pins.iter().map(|p| &self.plan.pins[*p]).filter(|p| p.high.into_iter().chain([p.low]).any(|to| to == c.rails[rail]));
         let place = |net| c.nodes.iter().position(|x| *x == net);
         let mut out: BTreeSet<usize> = pushed.chain(drawn).chain(pins.filter_map(|p| place(p.net))).collect();
-        for p in 0..n {
+        for (p, row) in shape.full.iter().enumerate() {
             if out.contains(&p) {
-                out.extend((p + 1..n).filter(|j| shape.full[p][*j]));
+                out.extend((p + 1..row.len()).filter(|j| row[*j]));
             }
         }
         out
@@ -1139,5 +1139,24 @@ mod tests {
         let run = std::process::Command::new(&program).output().unwrap();
         assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stdout));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Sixty boards on one line, in the small form: what each of them has behind its capacitors is solved by itself, and whenever one of
+    /// their controllers wakes six numbers are looked for. All in one were 600, and there every ground met every other one.
+    #[test]
+    fn a_board_on_a_long_line_wakes_alone() {
+        let whole = machine("busbars");
+        let plan = Plan::small(&whole.design, false);
+        let size = |n: &str| {
+            let net = whole.design.net_by_name(n).unwrap();
+            let (k, _) = plan.home(net).unwrap();
+            (k, plan.clusters[k].nodes.len())
+        };
+        let (board, few) = size("row2/bar7/VM");
+        assert_eq!(size("row2/bar7/VR"), (board, few));
+        assert!(few < 10 && size("row2/bar8/VM").0 != board, "{few}");
+        let (line, many) = size("row2/bar7/P24");
+        assert!(line != board && size("row3/bar20/VP") == (line, many) && many < 300, "{many}");
+        assert!(!super::super::tables::source(&plan).contains("nh_take_apart("));
     }
 }
