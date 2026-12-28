@@ -1,0 +1,6 @@
+one-knob: judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blocks/knob fab
+laying the tracks: 0 of 4 attempts done, 188 s so far; printing the names and checking the board
+laying the tracks: 2 of 4 attempts done, 198 s so far; 2 of 41 nets fight for room
+laying the tracks: 2 of 4 attempts done, 208 s so far; 2 of 41 nets fight for room
+laying the tracks: 3 of 4 attempts done, 218 s so far; filling the areas
+laying the tracks: 3 of 4 attempts done, 228 s so far; 2 of 41 nets fight for room
