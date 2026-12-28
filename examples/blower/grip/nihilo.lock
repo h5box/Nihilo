@@ -2,7 +2,7 @@
 
 [packages."battery/bq76920"]
 version = "1.0.0"
-sha256 = "7376b9dc6aa76f5d2c697e2585a8163d3485e018b18fc900745908ff49e3d30b"
+sha256 = "ec8eea67022aae805a6dab8328a25a0411e694cf150bab7fc6011098067078bb"
 
 [packages."battery/cells"]
 version = "1.0.0"

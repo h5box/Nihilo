@@ -1,7 +1,7 @@
-//! A board on a serial port of this computer. A thread of its own reads what it says, and opens the port again when it is back. It sends only the question who is
-//! there: nothing here moves a board.
+//! A board on a serial port of this computer. A thread of its own reads what it says, and opens the port again when it is back. Unless a person holds the button it
+//! sends only the question who is there.
 
-use super::port::{Board, Channel, News};
+use super::port::{Board, Channel, News, refused};
 use super::{Event, wire::wrong};
 use nihilo_ir::Diag;
 use serde_json::{Value, json};
@@ -9,7 +9,7 @@ use serial2::SerialPort;
 use std::io::{Error, ErrorKind, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -19,6 +19,8 @@ const WAITS: Duration = Duration::from_millis(20);
 /// Between two tries to open it, and between two looks whether it is over.
 const TRIES: Duration = Duration::from_secs(1);
 const LOOKS: Duration = Duration::from_millis(50);
+/// Whoever holds the button says so ten times a second. After so long without a sign it counts as let go, also if this program itself is what hangs.
+pub const GRIP: Duration = Duration::from_millis(250);
 /// Before the name of a number that the board says, where simulated ones have the same.
 pub const REAL: &str = "real ";
 /// Bytes of its text that are kept for who asks.
@@ -29,6 +31,23 @@ pub enum Said {
     Open,
     Closed(Diag),
     News(Vec<News>),
+    /// Whether the board has been told that somebody holds the button.
+    Held(bool),
+    /// What has become of an order, by the number that [`Cable::orders`] gave it.
+    Order(u64, Result<bool, Diag>),
+}
+
+/// The button: how often it has been pressed, and the last sign that it still is.
+#[derive(Clone, Copy, Default)]
+struct Grip {
+    press: u64,
+    at: Option<Instant>,
+}
+
+impl Grip {
+    fn is_fresh(&self) -> bool {
+        self.at.is_some_and(|at| at.elapsed() < GRIP)
+    }
 }
 
 pub struct Cable {
@@ -37,6 +56,9 @@ pub struct Cable {
     programs: Arc<Mutex<Vec<u32>>>,
     over: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
+    grip: Arc<Mutex<Grip>>,
+    orders: Sender<(u64, Vec<u8>)>,
+    given: u64,
     pub now: Now,
 }
 
@@ -51,6 +73,7 @@ pub struct Now {
     text: Vec<u8>,
     /// A row has come that nobody has been told of.
     untold: bool,
+    held: bool,
 }
 
 struct Row {
@@ -99,14 +122,44 @@ fn there() -> Vec<String> {
 impl Cable {
     pub fn plugged(port: &str, baud: u32, events: Sender<Event>) -> Cable {
         let (programs, over) = (Arc::new(Mutex::new(Vec::new())), Arc::new(AtomicBool::new(false)));
-        let holds = Holds { port: port.into(), baud, programs: programs.clone(), over: over.clone(), events };
+        let grip = Arc::new(Mutex::new(Grip::default()));
+        let (orders, ordered) = channel();
+        let holds = Holds { port: port.into(), baud, programs: programs.clone(), over: over.clone(), events, grip: grip.clone(), ordered };
         let thread = Some(std::thread::spawn(move || holds.runs()));
-        Cable { port: port.into(), programs, over, thread, now: Now::default() }
+        Cable { port: port.into(), programs, over, thread, grip, orders, given: 0, now: Now::default() }
     }
 
     /// The source makes these now.
     pub fn expects(&self, programs: Vec<u32>) {
         *self.programs.lock().expect("nobody panics with it") = programs;
+    }
+
+    /// Somebody holds the button since they have pressed it for the `press`th time. To be said again and again.
+    pub fn holds(&self, press: u64) {
+        *self.grip.lock().expect("nobody panics with it") = Grip { press, at: Some(Instant::now()) };
+    }
+
+    pub fn lets_go(&self) {
+        self.grip.lock().expect("nobody panics with it").at = None;
+    }
+
+    /// Why nobody may order anything now, whether somebody holds the button or not.
+    pub fn may_be_ordered(&self) -> Result<(), Diag> {
+        match (&self.now.is, self.now.right) {
+            (Is::Here, true) => Ok(()),
+            (Is::Here, false) => {
+                Err(refused("it runs another program than this source makes", "flash this one: `nihilo firmware` says how"))
+            }
+            _ => Err(refused("none is there that says who it is", "look at its cable and its supply")),
+        }
+    }
+
+    /// An order on its way; [`Said::Order`] tells what has become of it.
+    pub fn orders(&mut self, bytes: Vec<u8>) -> u64 {
+        self.given += 1;
+        // If the thread is gone it is over.
+        let _ = self.orders.send((self.given, bytes));
+        self.given
     }
 
     /// What to tell of it: for programs, and for people. Rows are no news.
@@ -124,6 +177,18 @@ impl Cable {
                 let text = format!("{}; {}", d.message, d.help.as_deref().unwrap_or_default());
                 *now = Now { is: Is::Closed(Box::new(d)), ..Now::default() };
                 out.push(told(now, text));
+            }
+            Said::Held(held) => {
+                now.held = held;
+                let text = if held { "somebody holds the button: it may be ordered" } else { "nobody holds the button any more" };
+                out.push(told(now, text.into()));
+            }
+            Said::Order(order, what) => {
+                let (taken, error) = match what {
+                    Ok(taken) => (taken, Value::Null),
+                    Err(d) => (false, json!([d])),
+                };
+                out.push((json!({ "told": "real-order", "order": order, "taken": taken, "error": error }), String::new()));
             }
             Said::News(all) => {
                 for n in all {
@@ -155,7 +220,7 @@ impl Cable {
                             *now = Now { is: Is::Silent, ..Now::default() };
                             out.push(told(now, "it says nothing any more".into()));
                         }
-                        // Nobody has ordered anything.
+                        // The thread tells of these by their other number.
                         News::Order { .. } => {}
                     }
                 }
@@ -237,6 +302,7 @@ impl Now {
             "is": is,
             "text": self.who(),
             "right": self.right,
+            "held": self.held,
             "error": if let Is::Closed(d) = &self.is { json!([d]) } else { Value::Null },
             "channels": self.channels.iter().map(|c| json!({ "name": c.name, "unit": c.unit })).collect::<Vec<_>>(),
             "seconds": self.row.as_ref().map(|r| r.seconds),
@@ -253,6 +319,8 @@ struct Holds {
     programs: Arc<Mutex<Vec<u32>>>,
     over: Arc<AtomicBool>,
     events: Sender<Event>,
+    grip: Arc<Mutex<Grip>>,
+    ordered: Receiver<(u64, Vec<u8>)>,
 }
 
 impl Holds {
@@ -287,6 +355,10 @@ impl Holds {
                 said = text;
             }
             let since = Instant::now();
+            // Nothing is kept for later.
+            for (order, _) in self.ordered.try_iter() {
+                self.tells(Said::Order(order, Err(refused("the cable is gone", "plug it in, and press the button once more"))));
+            }
             while since.elapsed() < TRIES && !self.is_over() {
                 std::thread::sleep(LOOKS);
             }
@@ -306,6 +378,9 @@ impl Holds {
         let begun = Instant::now();
         let mut board = Board::new(Vec::new());
         let mut bytes = [0; 4096];
+        // Whoever held the button before has to press it once more.
+        let mut press = self.grip.lock().expect("nobody panics with it").press;
+        let (mut held, mut waits) = (false, None);
         while !self.is_over() {
             let programs = self.programs.lock().expect("nobody panics with it").clone();
             board.expects(programs);
@@ -317,6 +392,20 @@ impl Holds {
                 Err(e) if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock | ErrorKind::Interrupted) => {}
                 Err(e) => return e,
             }
+            let grip = *self.grip.lock().expect("nobody panics with it");
+            if !grip.is_fresh() {
+                board.lets_go();
+            } else if grip.press != press {
+                press = grip.press;
+                // If it may not be, the orders say why.
+                let _ = board.presses(now);
+            }
+            for (order, bytes) in self.ordered.try_iter() {
+                match board.orders(now, &bytes) {
+                    Ok(number) => waits = Some((number, order)),
+                    Err(d) => self.tells(Said::Order(order, Err(d))),
+                }
+            }
             board.passes(now);
             let says = board.says();
             if !says.is_empty()
@@ -327,8 +416,19 @@ impl Holds {
                 return e;
             }
             let news = board.news();
+            for n in &news {
+                if let News::Order { number, taken } = n
+                    && let Some((_, order)) = waits.take_if(|(mine, _)| mine == number)
+                {
+                    self.tells(Said::Order(order, Ok(*taken)));
+                }
+            }
             if !news.is_empty() {
                 self.tells(Said::News(news));
+            }
+            if board.is_held() != held {
+                held = board.is_held();
+                self.tells(Said::Held(held));
             }
         }
         ErrorKind::Interrupted.into()

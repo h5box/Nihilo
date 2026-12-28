@@ -994,11 +994,14 @@ export class Scene {
     this.tick();
   }
 
+  /** Draws nothing for a while: something else must not wait for a picture. */
+  rests(resting) { this.resting = resting; if (!resting) this.redraw(); }
+
   tick() {
-    if (this.waiting || !this.gl || !this.inSight) return;
+    if (this.waiting || this.resting || !this.gl || !this.inSight) return;
     this.waiting = requestAnimationFrame((now) => {
       this.waiting = 0;
-      if (!this.gl || this.gl.isContextLost()) return;
+      if (this.resting || !this.gl || this.gl.isContextLost()) return;
       for (const step of [...this.motions.values()]) step(now);
       const moving = this.motions.size > 0 || performance.now() - this.changed < STILL_MS;
       // From below everything is lit from the other side, and coarse shadows are for what moves.

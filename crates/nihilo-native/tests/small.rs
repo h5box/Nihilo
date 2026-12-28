@@ -2,7 +2,7 @@
 
 mod fake;
 
-use nihilo_ir::{Design, EventKind, Fidelity, Frame, Scenario, SimReport};
+use nihilo_ir::{Action, Design, EventKind, Fidelity, Frame, Scenario, SimReport, Step};
 use nihilo_lang::Project;
 use nihilo_native::build::{Image, Pieces, assemble};
 use nihilo_native::small::{Apart, Quiet, Runs, apart};
@@ -196,6 +196,32 @@ fn both_inputs_of_a_comparator_see_the_same_supply() {
     });
     println!("{full} C in full, {small} C in the small form");
     assert_eq!(full, small);
+}
+
+/// Within the first nanoseconds both inputs of an LM2903 are above what its supply has reached so far. That is no mistake of the
+/// circuit; two inputs that stay there once the supply is up are one, and are told of.
+#[test]
+fn a_comparator_judges_its_inputs_once_its_supply_is_up() {
+    let p = fake::copied("../../registry/analog/lm2903/test");
+    let d = fake::compile(&p);
+    let mut sc = fake::scenario(&d, "compares").clone();
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let full = nihilo_native::build(&p, &d).unwrap();
+    let told = |image: &Image, sc: &Scenario| -> Vec<f64> {
+        let log = play(image, &d, sc).nodes[0].log.clone();
+        log.iter().filter(|l| l.text.starts_with("both inputs of channel 1 ")).map(|l| l.at).collect()
+    };
+    for image in [&full, &form] {
+        assert_eq!(told(image, &sc), Vec::<f64>::new());
+    }
+    sc.expects.clear();
+    let part = |name| d.part_by_path(name).unwrap();
+    let volts = |name, value| Action::Set { part: part(name), stimulus: "volts".into(), value, over: 0.0 };
+    sc.steps.extend([volts("p11", 4.5), volts("n11", 4.6)].map(|action| Step { at: 4.5e-3, node: None, action }));
+    for image in [&full, &form] {
+        let told = told(image, &sc);
+        assert!(told.len() == 1 && (4.5e-3..4.52e-3).contains(&told[0]), "{told:?}");
+    }
 }
 
 /// The converter of a scale tells 27 nV apart, and nobody had told the small form that a package that measures reads anything: its

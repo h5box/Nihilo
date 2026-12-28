@@ -3,13 +3,14 @@
 #pragma once
 
 #include "drive.h"
+#include "phases.h"
 
 /* As in fw/main.c. */
 static const drive_config CONFIG = {
     .hertz = 30000,
     .dead_s = 200e-9f,
     .duty_most = 0.9475f,
-    .third_s = 1.2e-6f,
+    .third_s = THIRD_SEEN_S + THIRD_ROOM_S,
     .poles = 7,
     .flux = 3.083e-4f,
     .ohms = 0.029f,

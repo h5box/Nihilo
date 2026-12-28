@@ -6,6 +6,7 @@
 #include "drive.h"
 #include "hal_motor.h"
 #include "motor_heat.h"
+#include "phases.h"
 
 /* The transistors switch so often. 40000 cost the board 0.3 W more; at 24000 the current of a rotor that is caught at
  * full speed comes close to the limit, and the field turns once in eight periods. */
@@ -40,9 +41,12 @@ static const drive_config CONFIG = {
     /* Leaves 1.75 us for the lower transistor, half of them before the sample; the amplifiers settle within 0.15 us
      * (DRV8323H, 7.5). */
     .duty_most = 0.9475f,
-    /* Two converters: 201 cycles of the core for the first two currents, then 0.1 us in which the third one is sampled.
+    /* The middle of the pulses starts both converters. Their clock is that of the core, 180 MHz, by 6: 30 MHz. After at
+     * most 3 clocks they sample for 13.5 and convert for 12.5; the second one has C first and then B. So C and A have
+     * been seen 0.55 us after the middle, and B 3 + 26 + 13.5 clocks after it: 1.42 us. The driver of the converters
+     * says so (stm32_motor.h of the AT32M412), and test/chip.c asks it. phases.h says why there is more room behind B.
      */
-    .third_s = 1.2e-6f,
+    .third_s = THIRD_SEEN_S + THIRD_ROOM_S,
     /* The motor and what turns with it: packages/my/motor and packages/my/fan say where the numbers come from. */
     .poles = 7,
     .flux = 3.083e-4f,
@@ -88,7 +92,8 @@ static const drive_config CONFIG = {
 #define LEARNS (1.0f / 32)
 
 static drive motor;
-/* Codes of the three currents without one: learned while the bridge rests. */
+/* Codes of the three currents without one, in the order of the setup: learned while the bridge rests, when it does not
+ * matter which one is seen last. */
 static float zero[3];
 static volatile uint32_t periods;
 
@@ -101,10 +106,12 @@ static void period(void *context, const hal_motor_sample *now) {
     /* The amplifier turns the voltage round: a current into the motor, up from ground through the shunt, lifts it. */
     if (on)
         for (int i = 0; i < 3; i++)
-            s.amps[i] = ((float)now->current[i] - zero[i]) * (AMPS_FULL / 65535.0f);
+            s.amps[i] = ((float)now->current[PHASE[i]] - zero[PHASE[i]]) * (AMPS_FULL / 65535.0f);
     const bool stays = drive_step(&motor, &s, duty);
-    hal_motor_duty(BOARD_DRIVE, (uint16_t)(duty[0] * 65535.0f), (uint16_t)(duty[1] * 65535.0f),
-                   (uint16_t)(duty[2] * 65535.0f));
+    uint16_t share[3];
+    for (int i = 0; i < 3; i++)
+        share[PHASE[i]] = (uint16_t)(duty[i] * 65535.0f);
+    hal_motor_duty(BOARD_DRIVE, share[0], share[1], share[2]);
     if (stays != on)
         hal_motor_on(BOARD_DRIVE, stays);
 
@@ -259,7 +266,7 @@ int main(void) {
         .dead_time_ns = DEAD_NS,
         .currents = 3,
         .inputs = 1,
-        /* The first channel of the timer drives C. */
+        /* The first channel of the timer drives C; phases.h says which phase of the drive that is. */
         .current = {BOARD_AMPS_C, BOARD_AMPS_B, BOARD_AMPS_A},
         .input = {BOARD_SUPPLY},
         /* The handle pulls this line up, and with it the gate driver's ENABLE. Low, or broken, it is a stop. */
