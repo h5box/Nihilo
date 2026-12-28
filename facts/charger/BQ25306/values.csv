@@ -1,0 +1,43 @@
+item,least,typical,most,unit,condition,page
+topology,-,switching,-,-,-,1
+cells,1,-,2,x,-,1
+charge_voltage,3.400,-,9.000,V,-,9
+current_constant,36000,40000,44000,V,-,10
+charge_current,1.55,1.72,1.89,A,rset=23.2kohm,9
+charge_current,0.90,1.00,1.10,A,rset=40.2kohm,9
+charge_current,0.40,0.500,0.60,A,rset=78.7kohm,9
+slow_threshold,68,70,72,%,; rising % of VFB_REF_VBATREG,9
+slow_current,115,172,225,mA,rset=23.2kohm,9
+end_current,138,172,206,mA,rset=23.2kohm,9
+again_threshold,95.2,96.4,97.6,%,; falling % of VFB_REF_VBATREG,9
+pass_ohms,-,-,-,-,-,-
+dropout,-,-,-,-,-,-
+regulation_temperature,111,120,133,C,-,10
+timer,54000,72000,86400,s,; 15.0/20.0/24.0 hr fast charge,11
+supply_current,-,-,-,-,-,-
+standby_current,-,-,-,-,-,-
+battery_drain,-,0.17,1.0,uA,; HiZ mode VBAT=4.5V VBUS floating,8
+cold_threshold,72.68,73.5,74.35,%,; VTS rising % of VREGN,10
+hot_threshold,46.35,47.25,48.15,%,; VTS falling % of VREGN,10
+status_low,-,-,-,-,isink=-,-
+feeds_system,-,no,-,-,-,5
+input_capacitor,-,2.2,-,uF,-,8
+output_capacitor,-,10,-,uF,-,8
+enable_high,1.3,-,-,V,-,11
+enable_low,-,-,0.40,V,-,11
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,low,-,-,-,6
+enable_open,-,on,-,-,-,6
+enable_ohms,-,-,-,-,-,-
+enable_current,-,1.0,-,uA,-,11
+lockout_rise,3.0,-,3.80,V,-,8
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,250,-,mV,-,8
+theta_jb,-,19.0,-,C/W,-,8
+theta_jc_bottom,-,7.9,-,C/W,-,8
+junction_most,-,-,150,C,-,7
+shutdown_temperature,-,150,-,C,-,10
+shutdown_release,-,125,-,C,-,10
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,SW,-,-,pin=BTST,7

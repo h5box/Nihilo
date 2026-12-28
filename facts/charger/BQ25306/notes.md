@@ -1,0 +1,10 @@
+- Switching buck charger with three internal MOSFETs (p.9): RDSON_Q1 (VBUS-PMID) 40/65 mohm, RDSON_Q2 (PMID-SW) 50/82 mohm, RDSON_Q3 (SW-GND) 45/72 mohm (VREGN=5V); pass_ohms set to `-`.
+- SW abs max (p.7) has -3 V for 10 ns transient (not entered). STAT sink abs max is 6 mA; REGN sink abs max is 20 mA.
+- Junction temperature: sec 8.5 header (p.8) gives -40 to 125 C (entered); sec 8.1 abs max (p.7) is -40 to 150 C.
+- KICHG (p.10, rule 6d first line = 36000/40000/44000 Axohm at RICHG=23.2k); also 36000/40280/44000 at 40.2k and 32000/40700/48000 at 78.7k.
+- Precharge/termination current (p.9): 10% of ICHG for RICHG<=65k (172 mA at 23.2k entered, 100 mA at 40.2k), clamped to 63 mA at 78.7k. Short-to-precharge threshold VBAT_SHORT_RISE is 2.05/2.20/2.35 V (IBAT_SHORT 35 mA typ).
+- Fast charge safety timer (p.11) printed as 15.0/20.0/24.0 hr, converted to 54000/72000/86400 s; precharge timer is 1.5/2.0/2.5 hr.
+- No active charging supply current or standby current in sec 8.5 (p.8); disable-mode VBUS current is 3.5/4.25 uA at 5 V (4.7/6 uA at 9 V). Battery drain headline (p.1) says 200 nA, sec 8.5 IQ_BAT_HIZ is 0.17/1.0 uA at 4.5 V (IQ_BAT_DIS_9V is 0.50/2 uA at 9 V).
+- EN polarity depends on POL (p.6, p.15): standalone default has POL floating, where nEN is active low and floating enables; with POL=GND, nEN is active high and floating disables.
+- Cold/hot thermistor thresholds (p.10): entered VT1 rising (72.68/73.5/74.35%, falling 70.68/71.5/72.33%) and VT3 falling (46.35/47.25/48.15%, rising 47.35/48.25/49.15%).
+- Recommended CPMID is 10 uF (p.8); addendum (p.33) skips .A, .B, G4 plating variants.

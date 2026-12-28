@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Energizer,,,,,1
+title,ENERGIZER 123 (EL123AP),,,,,1
+document,123GL1018,,,,,1
+revision,-,,,,,-
+date,-,,,,,-
+address,https://data.energizer.com/pdfs/123.pdf,,,,,-
+sha256,05e291c27abeb77f3b21324a1f9a5123b29259476dd8895325feabd862181104,,,,,-
+pages,1,,,,,-
+number,123,CR17345,-40C..60C,-,-,1
+number,EL123AP,CR17345,-40C..60C,-,-,1

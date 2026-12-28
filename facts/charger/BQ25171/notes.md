@@ -1,0 +1,10 @@
+- Supports 1- to 2-cell Li-Ion/LiFePO4 (`cells = 1..2`, `VSET` 3.5..8.4 V in discrete steps per Table 7-2, p. 18) and 1- to 6-cell NiMH; `VREG_ACC` is ±0.5% (25 C) / ±0.8% (-40..125 C).
+- `slow_threshold` (`VBAT_LOWV`) and `again_threshold` (`VRECHG`, below `VREG`) record Li-Ion first-line values per cell; for LiFePO4 they are 1.9/2.0/2.1 V and 175/200/225 mV, and NiMH `VRECHG` is 1.305/1.330/1.355 V.
+- `slow_current` (20%) and `end_current` (10%) record the first-line percentage rules (`IPRECHG`, `ITERM`); absolute accuracy rows `IPRECHG_ACC` (`375 ohm` -> 144/160/176 mA) and `ITERM_ACC` (`600 ohm` -> 45/50/55 mA) also appear on p. 7.
+- `pass_ohms` combines `RON` typ at 25 C (`845 mohm`) with max over -40..125 C (`1350 mohm`); `VDO` is also printed as 425 mV typ at `IOUT = 500 mA`, `VOUT = 4.35 V` (p. 6).
+- `timer` (`tSAFETY`, Table 6.6, p. 8) is 9.5/10/10.5 hr converted to seconds (34200/36000/37800 s) because `hr` is not a form unit; `CHM_TMR` selects 5 hr, 10 hr, or disabled for Li+ (4..22 hr for NiMH, Table 7-1, p. 17).
+- `standby_current` records `IN = 5 V` (190 uA typ; `IN = 14 V` is 230 uA typ). Shutdown input current `ISD_IN` (`nCE` high) is 2/4 uA at 5 V and 3.5/6 uA at 14 V.
+- `battery_drain` (`IQ_OUT`, `OUT = 4.2 V`) uses 25 C typ (0.350 uA) and widest-temp max `< 105 C` (0.8 uA; 25 C max is 0.6 uA; `OUT = 8.4 V` is 0.8/1.2 uA at 25 C, 0.8/1.5 uA at `< 105 C`).
+- `theta-ja` uses JEDEC `60.3 C/W` (Table 6.4, p. 5) rather than EVM `37 C/W`.
+- Package DRC0010U (pp. 38-39): `below_along` and `land_below_along` record the main thermal pad length `2.4 mm`; the land pattern extends to `3.4 mm` including tie-bar fingers.
+- `BQ25171QWDRCRQ1.A` plating variant in the Package Option Addendum (p. 34, dated 9-Nov-2025) omitted per Section 2.

@@ -1,0 +1,9 @@
+- Official Consonance Chinese datasheet (`Rev 1.0`) served by LCSC (C162329); `consonance-elec.com` reset the HTTP/2 connection so was not retried.
+- External P-ch MOSFET buck controller (fosc 260/310/360 kHz, Dmax 94% typ, p4) for single/multi-cell Li-ion, LiFePO4, or LTO. `BAT` and `CSP` are sense pins (`analog`), `DRV` is gate drive (`passive`), `VG` is internal driver reg output (`power-out`, 100 nF to `VCC`).
+- Pin 3 and pin 4 carry overlines in p3 pin table (`nCHRG`, `nDONE`), though p1 omits both bars and p2 omits bar on `DONE`.
+- `VG` abs max phrasing quirk (p3): "VG pin to VCC pin voltage: -8V to VCC+0.3V" (also listed as -0.3..33V to GND); `over-supply` records +0.3V from `VCC`.
+- `charge_voltage` is adjustable via R1/R2 divider up to 25 V max (p6); FB reference `V_REG` is 1.193/1.205/1.217 V (p4). Battery OVP: 1.07x VREG (rise) / 1.02x VREG (release).
+- `again_threshold` left `-`: CN3765 recharges on current (`V_RE` = 58.8% of `I_CC`, p4), not voltage. `slow_current` is 17.5% in text (p1/p5/p6); p4 prints `V_CS` = 10/21/36 mV at `V_BAT < V_PRE`.
+- `status_low` left `-`: p4 gives `I_CHRG`/`I_DONE` = 7/12/18 mA at `V = 1 V` (used 7 mA min for `limits.csv` `max`), not a max `VOL`.
+- `standby_current` left `-` (only `I_VCC` = 0.7/1.0/1.3 mA at `VBAT>VREG`); charge-termination `I_BAT1` is 10/15 uA (p4). Without blocking diode D1, sleep-mode battery drain is ~51 uA (p8; ~42 uA into VCC + ~10 uA into BAT/CSP at 8 V, p9).
+- Capacitors (p7): C_in = electrolytic (supply/current dependent) || 1..10 uF ceramic || 47 nF..1 uF HF ceramic; C_out = 10 uF electrolytic || 1..10 uF ceramic. No land pattern in datasheet.

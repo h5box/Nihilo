@@ -1,0 +1,10 @@
+- HY2213 is a 1-cell Li-ion/Polymer charge balance IC (drives an external balance MOSFET), not a full protector: it has no overdischarge, overcurrent, or short-circuit cutoff. `empty_current` holds Standby Current `ISB` (below `VSB` = 2.3/2.7/3.1 V, p.7/p.9).
+- Source PDF comes from SiS (`sis.com`, which hosts HYCON BMS datasheets after acquisition/integration); footer prints `© 2012-2015 HYCON Technology Corp.` and document `DS-HY2213-V05_EN`, with no issue date printed (PDF CreationDate metadata is 2016-03-14).
+- Ordering options (p.6 Table 1): `HY2213-BB3A` (code A: N-MOSFET, OUT L→H effective), `HY2213-AB3B` (code B: P-MOSFET, OUT H→L effective; `differs` cannot express gate polarity as a family item), and `HY2213-CB3A` (code A). No tape & reel quantity is printed on p.12–13.
+- Contradictions between Feature list (p.4) and Table 5 (p.7): `IDD` typ is 2.5 µA on p.4 vs 2.0 µA on p.7 (both max 3.5 µA at VDD=3.9 V); `ISB` max 0.5 µA is stated at VDD=2.7 V on p.4 vs VDD=2.0 V on p.7. Table 5 values are entered.
+- `full` (`VCU` = 4.200 V typ for BB3A): Table 5 p.7 gives `±0.025 V` at Ta=25 °C (4.175..4.225 V, also printed in Table 1 p.6) and `±0.035 V` over -5..55 °C (`*1`, design-guaranteed, not production-tested at high/low temp). Following Rule 6c, `least`/`most` take 4.165/4.235 V.
+- `full_release` (`VCR` = 4.190 V for BB3A, so `VCR≠VCU` row applies): 4.190±0.035 V = 4.155..4.225 V (note Table 1/5 list asymmetric `VCR-0.035, VCR+0.025` for `VCR=VCU` variants AB3B/CB3A).
+- `flat_charging` is `no` per Rule 5 because the datasheet never mentions 0 V battery charging.
+- SOT-23-6 (p.11): `lead_width` uses `b2` (0.30/0.40/0.50 mm, pins 1–3); `b` (pins 4–6) prints 0.30/-/0.50 mm and base metal `b1` prints 0.30/0.40/0.45 mm. No recommended land pattern, `theta-ja`, `junction`, or `esd-hbm` value is printed.
+- External `OUT` drive specs (p.7): `VOUT_H` = VDD-0.1 V min / VDD-0.02 V typ, `VOUT_L` = 0.1 V typ / 0.5 V max (no test current given, so output on-resistances are `-`).
+- Recommended external parts (p.8): `R1-5` 100 Ω typ (100–200 Ω), `C1-5` 0.1 µF typ (0.01–1.0 µF).

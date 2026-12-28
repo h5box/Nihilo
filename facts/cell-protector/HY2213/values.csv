@@ -1,0 +1,28 @@
+item,least,typical,most,unit,condition,page
+cells,-,1,-,x,-,1
+switch,-,outside,-,-,-,6
+full,4.165,4.200,4.235,V,; typ at 25C (Table 1: 4.200+-0.025V) least/most at -5C..55C (*1 design-guaranteed),7
+full_release,4.155,4.190,4.225,V,; VCR!=VCU,7
+full_delay,200,250,300,ms,; VDD=3.9V->4.5V,7
+empty,-,-,-,-,-,-
+empty_release,-,-,-,-,-,-
+empty_delay,-,-,-,-,-,-
+discharge_trip,-,-,-,-,-,-
+discharge_delay,-,-,-,-,-,-
+short_trip,-,-,-,-,-,-
+short_delay,-,-,-,-,-,-
+charge_trip,-,-,-,-,-,-
+charge_delay,-,-,-,-,-,-
+on_ohms,-,-,-,-,-,-
+supply_current,-,2.0,3.5,uA,; VDD=3.9V,7
+empty_current,-,-,0.5,uA,; standby current ISB at VDD=2.0V,7
+flat_charging,-,no,-,-,-,-
+output_high_ohms,-,-,-,-,-,-
+output_low_ohms,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=OUT,7
