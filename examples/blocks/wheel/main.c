@@ -25,13 +25,19 @@
 #define SUPPLY_MV(reading) ((int)((reading) * 3300u / 65535 * 11))
 /* Below it nothing here works; it also keeps a division from 0. */
 #define SUPPLY_LEAST_MV 8000
+/* The brake holds it below 31.5 V. Beyond this nobody burns what the motor gives back, and the converter of 5 V bears
+ * 38 V. */
+#define SUPPLY_MOST_MV 34000
 #define STEPS 4096
 /* So many readings in a row have to be missing: one alone may be a spark. */
 #define MISSES 3
 /* Steps in STEP_MS to turns a minute, times 16. */
 #define RPM16(steps) ((steps) * 16 * 60000 / STEP_MS / STEPS)
+/* The motor makes 200 turns a minute without a load at 24 V. An encoder that tells of more does not tell of this wheel.
+ */
+#define BELIEVED 300
 
-enum { LET_GO = 1, SHORTED = 2, BLIND = 4, BURNS = 8 };
+enum { LET_GO = 1, SHORTED = 2, BLIND = 4, BURNS = 8, LIFTED = 16 };
 
 typedef struct wheel {
     int asked;      /* turns a minute */
@@ -81,17 +87,19 @@ static void look(wheel *w) {
     int e = magnet < 0 ? magnet : as5600_read(BOARD_BUS, ENCODER, &place);
     if (e < 0)
         hal_i2c_init(BOARD_BUS, BOARD_BUS_HERTZ);
-    if (e < 0 || magnet == AS5600_NO_MAGNET) {
+    int steps = ((place - w->place + STEPS / 2) & (STEPS - 1)) - STEPS / 2;
+    bool wild = w->seen && (RPM16(steps) > BELIEVED * 16 || RPM16(steps) < -BELIEVED * 16);
+    if (e < 0 || magnet == AS5600_NO_MAGNET || wild) {
         w->missed++;
         if (w->missed >= MISSES)
             w->faults |= BLIND;
-        w->seen = false;
+        /* What is wild may be so once: the next is measured from there. */
+        w->seen = wild;
+        w->place = place;
         return;
     }
-    if (w->seen) {
-        int steps = (place - w->place + STEPS / 2) & (STEPS - 1);
-        w->rpm16 += (RPM16(steps - STEPS / 2) - w->rpm16) / 4;
-    }
+    if (w->seen)
+        w->rpm16 += (RPM16(steps) - w->rpm16) / 4;
     w->place = place;
     w->seen = true;
     w->missed = 0;
@@ -148,8 +156,16 @@ int main(void) {
     bool burnt = false;
     for (;;) {
         /* The brake burns for 80 us at a time: who only looks now and then does not see it. */
-        while (hal_millis() - next < STEP_MS)
+        while (hal_millis() - next < STEP_MS) {
             burnt |= !hal_pin_read(BOARD_BRAKING);
+            /* What the motor gives back lifts it by some volts in a millisecond. */
+            if (awake && SUPPLY_MV(hal_adc_read(BOARD_SUPPLY)) > SUPPLY_MOST_MV) {
+                hal_pin_write(BOARD_AWAKE, false);
+                put(0);
+                awake = false;
+                w.faults |= LIFTED;
+            }
+        }
         next += STEP_MS;
         hal_watchdog_feed();
         uint32_t now = hal_millis();
