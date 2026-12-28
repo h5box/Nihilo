@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS6122x Low Input Voltage, 0.7V Boost Converter With 5.5µA Quiescent Current",,,,,1
+document,SLVS776B,,,,,1
+revision,B,,,,,1
+date,NOVEMBER 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps61222.pdf,,,,,-
+sha256,ca17c38d6ed40a7a6903942925a246e9c93ec29acc4c81bc3693e378e1c8b525,,,,,-
+pages,28,,,,,-
+number,TPS61222DCKR,SC-70-6,-40C..125C,reel 3000,-,21
+number,TPS61220DCKR,SC-70-6,-40C..125C,reel 3000,output_voltage=adjustable,21
+number,TPS61220DCKT,SC-70-6,-40C..125C,reel 250,output_voltage=adjustable,21
+number,TPS61221DCKR,SC-70-6,-40C..125C,reel 3000,output_voltage=3.3V,21
+number,TPS61221DCKT,SC-70-6,-40C..125C,reel 250,output_voltage=3.3V,21
+number,TPS61222DCKT,SC-70-6,-40C..125C,reel 250,-,21

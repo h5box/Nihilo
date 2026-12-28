@@ -1,0 +1,10 @@
+- Page 3 Device Comparison lists TA -40 to 85 C, whereas the Package Option Addendum (p.21, 10-Nov-2025) lists Op temp -40 to 125 C; limits.csv ambient and source.csv follow Op temp per forms.md.
+- Page 1 says "2 mm x 2 mm" body size in description, contradicting Device Information table (2.00 mm x 1.25 mm) and package drawing DCK0006A on p.25 (1.85..2.15 x 1.1..1.4 mm).
+- Self-oscillating hysteretic current-mode converter (200 mA typ inductor ripple): no fixed switching frequency; frequency varies with L, VIN, and VOUT (Eq. 1, p.14). Enters DCM at light load (labeled skip).
+- TPS61222 is fixed 5.0 V (FB must be tied to VOUT); VFB (483/500/513 mV), IFB (max 0.01 uA), and VOUT range (1.8..6.0 V) on p.4 apply only to adjustable TPS61220.
+- Overvoltage protection table (p.5) gives 6.0 V min to 7.5 V max; section 10.3.6 text (p.12) adds 6.5 V typical.
+- Switch current limit (p.4) is specified only at VOUT = 3.3 V (240 mA min at 25 C, 200 mA min over full range, 400 mA typ). Section 10.3.4 (p.12) describes turning off the main switch when inductor current hits the limit (recorded as peak).
+- EN levels on p.4 split by VIN: first printed lines (VIN <= 1.5 V) are 0.8 x VIN min / 0.2 x VIN max; for 1.5 V < VIN < 5 V they are 1.2 V min / 0.4 V max.
+- During shutdown, the rectifying MOSFET body diode provides pass-through from VIN to VOUT (no load disconnect); EN must not be left floating.
+- Input capacitor is 10 uF in Table 1 (p.10) and "at least 10 uF is recommended" in section 11.2.1.2.4.1 (p.14).
+- Package Option Addendum (p.21) .A and G4 plating variants omitted; Figure 19 caption on p.9 has a typo "TPS61120" for TPS61220.

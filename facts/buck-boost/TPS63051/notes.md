@@ -1,0 +1,10 @@
+- `source.csv` includes RMW-12 variants `TPS63051RMWT`, `TPS63050RMWR`, and `TPS63050RMWT` (`TPS63050` is adjustable, `output_voltage=adjustable`); `.A`, `G4`, and DSBGA (`YFF`) parts are excluded per rules.
+- `limits.csv` `amps` is `0.5A` from Recommended Operating Conditions (p5); p1 Description states up to `1 A` in buck mode and `500 mA` in boost mode.
+- `L2` absolute max rating (p5) is `-0.3..7 V` DC (entered) and `-0.3..9.5 V` AC. `SS`, `PG`, and `ILIM0` are omitted from Absolute Maximum Ratings (entered `-,-`; p11 notes PG pullup `< 5.5 V`).
+- Recommended Operating Conditions (p5) gives `TA -40..85C` and `TJ -40..125C`, while POA p26 lists Op temp `-40 to 125C`.
+- `output_voltage` records PWM mode (`3.27/3.3/3.34 V`, p6); PFM mode is `3.27/3.3/3.39 V`. `feedback_voltage` (`0.8 V`) and `output_range` (`2.5..5.5 V`) apply to adjustable `TPS63050`, left `-` for fixed-3.3V `TPS63051`.
+- `RDS(on)` rows on p6 are ordered in-high (145), out-high (95), in-low (170), out-low (115) mohm — carefully mapped to `in_high`/`in_low`/`out_low`/`out_high`.
+- `switch_limit` (`IIN_MAX` boost mode, p6) selects the `VOUT=3.3V` row (`550..1400 mA`, `vin=2.7V..3.3V`); other rows are `480..1240 mA` (`3V`) and `630..1950 mA` (`4.5V`).
+- `softstart_time` (p7, `SS=floating`) records buck mode `280 us`; boost mode is `600 us`.
+- `input_capacitor` is `10 uF` (p15 Fig 8/9; p17 says "at least 10 uF"). `output_capacitor` is `10 uF` min from table 7.3 (p5; p15 shows `2x10 uF`).
+- `RMW0012A` (p33-34) has 12 perimeter pads (4 on left/right, 2 on top/bottom) and no exposed pad (`EP`), though TI prints `RthetaJC(bot)=2.5 C/W` (p5). On HotRod RMW, `ILIM1` is internally tied `> VIH` (p4 note 1).

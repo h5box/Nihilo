@@ -1,0 +1,10 @@
+- `source.csv` includes `TPS61085DGKT` and `TPS61085PW` from POA p21; `.B` and `G4` variants are excluded per TI suffix rule (note excluded `TPS61085DGKTG4` and `TPS61085PWG4` list Op temp `-40 to 85C` vs `-40 to 125C` on the non-G4 rows).
+- Recommended Operating Conditions (p4) gives TA `-40 to 85C` (used for `ambient`) and TJ `-40 to 125C` (used for `junction`), while POA p21 lists Op temp `-40 to 125C`.
+- `frequency` records the `FREQ=GND` (low) row: `480/650/820 kHz` (p4); with `FREQ=IN` (high) it is `0.9/1.2/1.5 MHz` (p4).
+- `low_ohms` records the highest voltage row (`VIN=VGS=5V`: `0.13/0.20 ohm`); at `3.3V` it is `0.15/0.24 ohm` (p4).
+- Misprint on p10: `ILIM(min)` text says "minimum switch current limit = 3.2 A", which is the MAX on p4 (`2.0/2.6/3.2 A`).
+- `overvoltage_rise` is left `-`: p8 states OVP trips at typically 3% above nominal `VFB` (1.238 V) and releases at nominal, without printing a voltage.
+- Typical application Fig 8 (p9, 3.3V to 12V, 1.2MHz) uses `L=3.3uH`, `CIN=10uF` (plus `CBY=1uF` bypass on IN), and `COUT=2x10uF` (`20uF`; p13 also mentions one 22uF; p10 suggests `6.8uH` at 650kHz).
+- Pin 4 is named `PGND` in the pin table/diagram (p3) and `GND` in the application schematics.
+- `disconnects=no`: nonsynchronous boost with external Schottky diode (Fig 17 p16 shows external load disconnect switch).
+- Package drawings: `TSSOP-8` is `PW0008A` (4221848/A, p26-27) and `VSSOP-8` is `DGK0008A` (4214862/A, p29-30).

@@ -1,0 +1,50 @@
+part,item,least,typical,most,unit,condition,page
+all,output_voltage,-,-,-,-,-,-
+all,feedback_voltage,1.230,1.238,1.246,V,-,4
+all,feedback_current,-,-,0.1,uA,; VFB=1.238V,4
+all,output_range,-,-,18.5,V,; min is VIN+0.5V,4
+all,start_voltage,-,-,-,-,-,-
+all,frequency,480,650,820,kHz,rt=-; FREQ=GND (low),4
+all,low_ohms,-,0.13,0.20,ohm,; VIN=VGS=5V ISW=current limit,4
+all,rectifier,-,diode,-,-,-,1
+all,high_ohms,-,-,-,-,-,-
+all,switch_limit,2.0,2.6,3.2,A,rset=-,4
+all,limit_kind,-,peak,-,-,-,7
+all,limit_by_resistor,-,no,-,-,-,-
+all,on_time_least,-,-,-,-,-,-
+all,off_time_least,-,-,-,-,-,-
+all,duty_most,-,-,-,-,-,-
+all,softstart_time,-,-,-,-,-,-
+all,softstart_current,7,10,13,uA,; VSS=1.238V,4
+all,overvoltage_rise,-,-,-,-,-,-
+all,overvoltage_hysteresis,-,-,-,-,-,-
+all,quiescent_current,-,70,100,uA,; not switching VFB=1.3V,4
+all,output_current_own,-,-,-,-,-,-
+all,shutdown_current,-,-,1,uA,; EN=GND,4
+all,disconnects,-,no,-,-,-,16
+all,light_load,-,skip,-,-,-,7
+all,compensation,-,outside,-,-,-,7
+all,amplifier_gm,-,107,-,uA/V,-,4
+all,power_gm,-,-,-,-,-,-
+all,inductor,-,3.3,-,uH,-,9
+all,input_capacitor,-,10,-,uF,-,9
+all,output_capacitor,-,20,-,uF,; 2x10uF,9
+all,enable_high,2,-,-,V,; VIN=2.3V..6V,4
+all,enable_low,-,-,0.5,V,; VIN=2.3V..6V,4
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,high,-,-,-,3
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,0.1,uA,; EN=FREQ=GND,4
+all,lockout_rise,-,-,2.3,V,-,4
+all,lockout_fall,-,-,2.2,V,-,4
+all,lockout_hysteresis,-,-,-,-,-,-
+TPS61085DGKR,theta_jb,-,109.9,-,C/W,-,4
+TPS61085PWR,theta_jb,-,112.0,-,C/W,-,4
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,3
+all,shutdown_temperature,-,150,-,C,-,4
+all,shutdown_release,-,136,-,C,-,8
+all,shutdown_hysteresis,-,14,-,C,-,4
+all,counts_from,-,-,-,-,pin=-,-

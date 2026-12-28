@@ -1,0 +1,38 @@
+item,least,typical,most,unit,condition,page
+output_voltage,3.27,3.3,3.34,V,; PWM mode (PFM mode max 3.39V),6
+feedback_voltage,-,-,-,-,-,-
+output_range,-,-,-,-,-,-
+frequency,-,2.5,-,MHz,rt=-,7
+in_high_ohms,-,145,-,mohm,; ISW=500mA,6
+in_low_ohms,-,170,-,mohm,; ISW=500mA,6
+out_low_ohms,-,115,-,mohm,; ISW=500mA,6
+out_high_ohms,-,95,-,mohm,; ISW=500mA,6
+switch_limit,550,-,1400,mA,vin=2.7V..3.3V; VOUT=3.3V ILIM0=ILIM1=VIH boost mode,6
+boost_current,-,0.5,-,A,vin=2.5V..; VOUT=3.3V,1
+softstart_time,-,280,-,us,; SS=floating buck mode VIN=3.6V,7
+quiescent_current,-,43,65,uA,; VIN no load EN=VIN=3.6V VOUT=3.3V TJ=-40C..85C,6
+output_current_own,-,-,10,uA,; VOUT no load EN=VIN=3.6V VOUT=3.3V TJ=-40C..85C,6
+shutdown_current,-,0.1,1,uA,; EN=0V TJ=-40C..85C,6
+disconnects,-,yes,-,-,-,1
+light_load,-,pin,-,-,-,4
+inductor,1,1.5,2.2,uH,-,5
+input_capacitor,-,10,-,uF,-,15
+output_capacitor,10,-,-,uF,-,5
+enable_high,1.2,-,-,V,; VIN=2.5V..5.5V,6
+enable_low,-,-,0.3,V,; VIN=2.5V..5.5V,6
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,4
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,0.01,0.1,uA,; EN=GND or VIN,6
+lockout_rise,-,-,-,-,-,-
+lockout_fall,1.6,1.7,1.8,V,; VIN falling,6
+lockout_hysteresis,-,200,-,mV,-,6
+theta_jb,-,8.0,-,C/W,-,5
+theta_jc_bottom,-,2.5,-,C/W,-,5
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,140,-,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,6
+counts_from,-,-,-,-,pin=-,-

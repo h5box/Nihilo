@@ -1,0 +1,10 @@
+- Downloaded from `https://www.ti.com/lit/gpn/TPS61175` (redirects to `https://www.ti.com/lit/ds/symlink/tps61175.pdf`). Addendum p24 excludes `.B` and `G4` plating variants.
+- Pin 11 is named `NC` but Pin Functions (p3) states "Reserved pin. Must connect this pin to ground", so kind is `ground` (wired to ground on p1/p12 schematics).
+- Addendum p24 prints Op temp `-40 to 125 °C` (matches TJ), whereas Recommended Operating Conditions (p4) prints TA `-40 to 85 °C` and TJ `-40 to 125 °C`.
+- `output_range` MIN is `VIN` (formula -> `-`).
+- `frequency` uses first Electrical Characteristics row `Rfreq = 480 kΩ` (0.16/0.21/0.26 MHz); table also lists `80 kΩ` (1.0/1.2/1.4 MHz) and `40 kΩ` (1.76/2.2/2.64 MHz). Pin must not be left open.
+- `quiescent_current` is `-` because Electrical Characteristics (p5) prints `I_Q = 3.5 mA` max only for "Device PWM switching without load", not non-switching.
+- `on_time_least` is 60 ns typ from p6 table (p11 text estimates 80 ns worst-case). `output_capacitor` MIN is 4.7 uF (p4/p15); p6/p10 test circuit uses 10 uF.
+- `power_gm` is `-` because p16 gives `R_SENSE = 40 mΩ` rather than a transconductance in A/V.
+- `lockout_fall` holds `V_UVLO` (2.5 typ / 2.7 max V, p5) because Table 6.5 omits rising/falling while p10 states it remains off below 2.5 V and protects against VIN dips.
+- `case.csv` land pattern (p31, PWP0014K 4229706/B): thermal pad copper (`METAL COVERED BY SOLDER MASK`, Note 9) is 3.4 × 5 mm; solder mask opening is 2.6 × 2.59 mm. Thermal pad p30 also has optional 0.6/0.4 mm tabs (Note 5).

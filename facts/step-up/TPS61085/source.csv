@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS61085 650-kHz,1.2-MHz, 18.5-V Step-Up DC-DC Converter",,,,,1
+document,SLVS859B,,,,,1
+revision,B,,,,,1
+date,JUNE 2008–REVISED DECEMBER 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps61085.pdf,,,,,-
+sha256,1bb954788393db7f1c4622d5ea790a942943c1ee17eae2df73425509404f33c3,,,,,-
+pages,32,,,,,-
+number,TPS61085DGKR,VSSOP-8,-40C..125C,reel 2500,-,21
+number,TPS61085PWR,TSSOP-8,-40C..125C,reel 2000,-,21
+number,TPS61085DGKT,VSSOP-8,-40C..125C,reel 250,-,21
+number,TPS61085PW,TSSOP-8,-40C..125C,tube 150,-,21
