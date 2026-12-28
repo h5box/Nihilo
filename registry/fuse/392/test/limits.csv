@@ -1,0 +1,5 @@
+# Littelfuse, revision GD, 09/13/24
+part,what,pin,low,high,page
+N392,amps,,,2A,1
+N392,volts,,,250V,1
+N392,ambient,,-40C,125C,3

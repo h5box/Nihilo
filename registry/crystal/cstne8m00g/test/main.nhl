@@ -31,8 +31,8 @@ device Test {
 scenario blocks for 2ms {
     set s11.volts 0V
     at 1ms set s11.volts 3V over 1us
-    expect volts B11 200mV..300mV from 1.1ms to 1.2ms
+    expect volts B11 180mV..270mV from 1.1ms to 1.2ms
     set s12.volts 0V
     at 1ms set s12.volts 3V over 1us
-    expect volts B12 200mV..300mV from 1.1ms to 1.2ms
+    expect volts B12 180mV..270mV from 1.1ms to 1.2ms
 }

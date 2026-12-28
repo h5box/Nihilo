@@ -1,0 +1,15 @@
+# Texas Instruments, SBOS099D, revision D, December 2015
+part,what,pin,low,high,page
+Opa350,absolute,IN1N,,,-
+Opa350,over-supply,IN1N,,0.3V,4
+Opa350,absolute,IN1P,,,-
+Opa350,over-supply,IN1P,,0.3V,4
+Opa350,operating,VEE,-2.75V,0V,4
+Opa350,absolute,OUT1,,,-
+Opa350,absolute,VCC,,7V,4
+Opa350,operating,VCC,1.35V,5.5V,4
+Opa350,theta-ja,,,140.1C/W,5
+Opa350,junction,,,150C,4
+Opa350,ambient,,-40C,85C,4
+Opa350,esd-hbm,,,1000V,4
+Opa350,watts,,,,-

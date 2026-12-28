@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "NPN, 40 V, 600 mA, hFE 100 to 300, SOT-23"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MMBT4401LT1/D, September, 2026.
+part Mmbt4401l {
+    class transistor
+    brief "MMBT4401LT1G, NPN, 40 V, 600 mA, hFE 100 to 300, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    stimulus gain 173 100..300 bench 100..300 "collector over base current of this piece, below the currents at which it drops"
+    assumes "The typical gain is an estimate: the geometric middle of its ends."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        npn q1 c1 B E is 7.86e-16A bf gain br 2 vaf 100V cbe 30pF cbc 6.5pF
+        resistor rc1 C c1 ohms 1.39ohm
+        diode crowd1 B E is 4.25e-40A n 0.4
+        diode breaks1 B c1 is 1e-20A bv 60V
+    }
+    rating { watts 225mW; volts 40V; amps 600mA; peak-amps 900mA; base 6.0V; theta-ja 556C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "MMBT4401LT1G"; lcsc "C31776"
+        cpl 180deg guessed
+        price 0.021USD; price 0.0162USD from 200; price 0.0141USD from 600
+        price 0.0106USD from 3000; price 0.0099USD from 9000; price 0.0095USD from 21000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mmbt4401lt1-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

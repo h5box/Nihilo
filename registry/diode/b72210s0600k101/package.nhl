@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "Varistor, 85 V stand-off, clamps 25 A at 165 V, S10"
+
+// Written by tools/parts from the tables that were read from its datasheet: TDK, March 2018.
+part B72210s0600k101 {
+    class diode
+    brief "B72210S0600K101, varistor, 85 V stand-off, clamps 25 A at 165 V, S10"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "It is the piece that clamps worst: the highest voltage of the table at 1 mA, and then straight lines through 165 V at 25 A and 196 V at 100 A and 291 V at 1000 A."
+    assumes "Beyond 1000 A its document has no voltage for this number; the model goes on straight, which is more than a real one would let stand."
+    assumes "Left out: what it leaks at its working voltage; that it is worn a little by each surge; the energy of a single surge, 10.0 J at the most by its document."
+    model {
+        diode up1 m1 A is 1e-12A n 1 cj 580pF bv 109.2V rbv 2.2ohm
+        diode down1 m1 B is 1e-12A n 1 cj 580pF bv 109.2V rbv 2.2ohm
+        diode up2 m2 A is 1e-12A n 1 cj 580pF bv 164.2V rbv 509mohm
+        diode down2 m2 B is 1e-12A n 1 cj 580pF bv 164.2V rbv 509mohm
+        diode up3 m3 A is 1e-12A n 1 cj 580pF bv 195.1V rbv 142mohm
+        diode down3 m3 B is 1e-12A n 1 cj 580pF bv 195.1V rbv 142mohm
+    }
+    rating { watts 0.40W; peak-amps 2500A; ambient -40C..105C; standoff 85V }
+    source {
+        maker "TDK"; mpn "B72210S0600K101"; lcsc "C210533"
+        by-hand
+        price 0.1731USD; price 0.1374USD from 50; price 0.1222USD from 150
+        price 0.103USD from 750; price 0.0946USD from 2250; price 0.0895USD from 5250
+        as-of "2026-10-16"; datasheet "https://www.es.co.th/Schemetic/PDF/B722X.PDF"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
+    footprint "S10" {
+        pad 1 tht rect 1.8mm x 1.8mm at -3.75mm 0mm drill 1.1mm
+        pad 2 tht oval 1.8mm x 1.8mm at 3.75mm 0mm drill 1.1mm
+        pin1 -5.35mm 0mm
+    }
+    body 12mm x 4mm x 14.5mm leads 3.5mm color "#2a62a8"
+}

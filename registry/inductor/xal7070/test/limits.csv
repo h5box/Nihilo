@@ -1,0 +1,6 @@
+# Coilcraft, 856-1, 02/25/26
+part,what,pin,low,high,page
+Xal7070,amps,,,13.6A,2
+Xal7070,peak-amps,,,15.2A,2
+Xal7070,volts,,,60V,1
+Xal7070,ambient,,-40C,125C,1

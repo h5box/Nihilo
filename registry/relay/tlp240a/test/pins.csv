@@ -1,0 +1,5 @@
+part,pad,name,kind
+Tlp240a,1,A,passive
+Tlp240a,2,K,passive
+Tlp240a,3,S1,passive
+Tlp240a,4,S2,passive

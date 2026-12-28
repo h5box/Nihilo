@@ -1,0 +1,6 @@
+# TDK, November 2025
+part,what,pin,low,high,page
+B72500t0250k060,standoff,,,31V,9
+B72500t0250k060,peak-amps,,,30A,9
+B72500t0250k060,watts,,,3mW,9
+B72500t0250k060,ambient,,-55C,125C,5

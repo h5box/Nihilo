@@ -1,0 +1,7 @@
+# EVISUN, revision 1.0
+part,what,pin,low,high,page
+B2405s1wr3,operating,PVin,21.6V,26.4V,2
+B2405s1wr3,absolute,PVout,,,-
+B2405s1wr3,amps,,,200mA,2
+B2405s1wr3,theta-ja,,,,-
+B2405s1wr3,ambient,,-40C,85C,3
