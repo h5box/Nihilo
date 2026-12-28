@@ -256,6 +256,8 @@ fn beyond(p: &Promise, (low, high): (f64, f64)) -> (f64, f64) {
 
 fn play(mad: &Mad, d: &Design, story: &Story, pattern: &Pattern, cancel: &AtomicBool) -> Result<Seen, Diag> {
     let mut s = mad.start(Fidelity::Fast)?;
+    // It looks at everything every millisecond. What comes of a story is kept.
+    s.keep_nothing()?;
     s.allow(AT_ONCE, PER_SECOND)?;
     s.begin(d, &story.sc, &RunOptions::default())?;
     let shortest = story.demands.iter().map(|x| x.promise.within).filter(|w| *w > 0.0).fold(f64::INFINITY, f64::min);
