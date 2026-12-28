@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+frequency,-,32.768,-,kHz,-,1
+load,-,9,-,pF,-,1
+tolerance,-10,-,10,ppm,-; tested at 0.5uW,1
+stability,-,-,-,-,-,-
+aging,-3,-,3,ppm,-; first year at 25C+/-3C,1
+esr,-,-,90,kohm,-; for -40C..85C option,1
+shunt,-,-,-,-,-,-
+drive,-,0.1,0.5,uW,-,1
+turnover,20,25,30,C,-,1
+parabola,-0.04,-0.03,-0.02,ppm,-; printed as ppm/T2,1
+capacitors,-,-,-,-,-,-

@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+0217005.MXP,amps,,-,5A,2
+0217002.MXP,amps,,-,2A,2
+0217008.MXP,amps,,-,8A,2
+all,volts,,-,250V,2
+all,ambient,,-55C,125C,3

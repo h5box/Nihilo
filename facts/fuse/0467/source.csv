@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,-,1
+title,467 Series 0603 Fast-Acting Fuse,,,,-,1
+document,-,,,,-,-
+revision,GD,,,,-,1
+date,02/27/23,,,,-,1
+address,https://www.farnell.com/datasheets/4436486.pdf,,,,-,-
+sha256,82a43b6727e54b8d7b6d54c24e4e678aebdf29d18dc122700b7aaad0f27054aa,,,,-,-
+pages,3,,,,-,-
+number,0467001.NRHF,0603,-55C..90C,reel 5000,-,3
+number,0467002.NRHF,0603,-55C..90C,reel 5000,amps=2A,3
+number,046701.5NRHF,0603,-55C..90C,reel 5000,amps=1.5A,3

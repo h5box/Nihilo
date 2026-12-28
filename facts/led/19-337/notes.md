@@ -1,0 +1,10 @@
+- Datasheet: Everlight `DSE-0019438` Rev. 3 (17-Jul-2018; footer watermark says `07/18/2018`), 14 pages, exact match for `19-337C/RSBHGHC-M03/2T`, via `static.chipdip.ru` mirror.
+- Independent 3-die RGB LED (NOT common anode): 6 pads (`1=GK, 2=GA, 3=RK, 4=RA, 5=BK, 6=BA`) per p10 Top View and Polarity schematic (Anode Mark on 2/4/6 side).
+- Contradiction p10 vs p12: p12 carrier-tape polarity schematic swaps `+`/`-` (`6/4/2` as `-`, `5/3/1` as `+`), even though the package drawing beside it keeps the black anode-side tabs on the `6/4/2` side; `pins.csv` follows p10.
+- `intensity` (180..450 mcd, bins S1–T2) is specified ONLY for all three dies operated simultaneously (`RS=4.8 mA, BH=3.0 mA, GH=2.0 mA`), not per die.
+- Dominant wavelengths (p3): RS 624 nm, BH 470 nm, GH 525 nm; peak wavelengths (p3): RS 632 nm, BH 468 nm, GH 518 nm; IR max at VR=5 V: RS 10 µA, BH/GH 50 µA.
+- `forward_curve` x-axis mislabels: RS (p7) ends at `3.0` instead of `3.2` (10 divs × 0.2 V/div); BH (p8) and GH (p9) end at `4.5` instead of `4.6` (10 divs × 0.2 V/div). BH/GH curves are linear generic lines above the p3 VF table range (2.2..3.0 V).
+- `pulse_duty`: 10% (Duty 1/10 @ 1 kHz, p2); `Tstg` is -40..+90°C; no `TJ` printed.
+- Package tolerance unless mentioned is ±0.1 mm (p10). `lead_width` in `case.csv` gives corner pads (1/2/5/6: 0.25±0.05 mm); middle pads (3/4) are 0.6 mm wide; `Solder Mask` strip is 0.6±0.1 mm wide.
+- `lands.csv` uses p10 `Recommend soldering pad` (top view, origin at centre, inner gap 0.8 mm): corner pads 0.55×0.4 mm at (±0.675, ±0.725), middle pads 0.7×0.5 mm at (±0.75, 0).
+- Packing (p12): 2000 pcs per 7-in reel, 8 mm carrier tape.

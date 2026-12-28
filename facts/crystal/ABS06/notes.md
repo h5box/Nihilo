@@ -1,0 +1,9 @@
+- No document number or revision letter is printed; only `REVISED: 11-23-20` appears in the footer.
+- `ABS06-32.768KHZ-9-1-T` is decoded from the page-1 part key (left blank if standard): CL `9` = 9 pF, temp blank = -40..+85 °C, tolerance `1` = ±10 ppm, packing `T` = tape & reel (3000 pcs/reel). No full orderable numbers are printed in the datasheet.
+- ESR is 90 kΩ max for the standard -40..+85 °C option (110 kΩ max applies only to H and W extended-temp options).
+- Shunt capacitance (C0) and a standalone frequency-stability ppm value are not printed.
+- `parabola` (Temperature Coefficient) is printed as -0.04 / -0.03 / -0.02 ppm/T²; copied as printed with unit `ppm`.
+- Storage temperature is -55..+125 °C; Q value is 9000 min; insulation resistance is 500 MΩ min at 100 Vdc ± 15 V.
+- Pads are unnumbered and symmetric on the top-view internal connection drawing; assigned 1=X1, 2=X2 (passive).
+- Package drawing notes "Chamfer not shown"; both inches and mm are printed, mm values taken.
+- Page 4 misspells JEDEC as `JDEC J-STD-020`; Pb-free peak reflow is 260 °C (<1.6 mm thick).

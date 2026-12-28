@@ -1,0 +1,9 @@
+- Source: NDK `Specification of Crystal Units` (`STD-CRS-2`, `Aug.27.2009`, 1 page) via DigiKey; cross-checked against NDK automotive summary sheet (`NX3225SA_STD-CRS-2.pdf`, RoHS `(EU)2015/863`, same specs/dimensions, notes AEC-Q200).
+- Part number spelling: Table 1 prints `NX3225SA-25.000M-STD-CRS-2` (`M` instead of `MHz`); `source.csv` keeps the list spelling `NX3225SA-25.000MHz-STD-CRS-2` and lists the other 14 Table 1 orderables (omitting duplicate `25.000M`).
+- Packing quantity (tape/reel count) is not stated in either NDK PDF (`packing=-`).
+- Pinout (Top View): `#1` (chamfered) and `#3` are crystal terminals (`X1`, `X2`); `#2` and `#4` are connected to the metal cover and instructed to connect to `GND`.
+- `case.csv` axes: `across` is the 3.2 mm long axis (between the 2-pad rows spaced 2.2 mm c/c); `along` is the 2.5 mm axis (`pitch=1.6 mm`, `lead_width=0.9 mm`, `land_width=1.2 mm`). Bottom-view pad dims `(1.0)`, `(0.9)`, `(1.6)`, `(2.2)` are reference (no tolerance) → `typical`.
+- `land_outer` and `land_inner` are not printed (`-`); bottom-view pad centre spacing `(2.2)` mm is noted here since `case.csv` only stores `land_centres`.
+- `drive`: `10 uW` nominal measurement drive level (section 5.1.3 / summary sheet) goes in `typical`, `200 uW max.` (section 4.7) goes in `most`.
+- `shunt` (C0) is explicitly printed `NA` (section 4.6) → `-`. `aging` is omitted for `STD-CRS-2` (summary sheet prints `---`; `±3 ppm/yr` applies only to Optional spec) → `-`.
+- Tolerance (`±15 ppm` at +25 °C) and stability (`±50 ppm` over -40..+125 °C ref +25 °C) are fundamental mode, `CL=8 pF` (π-network); ESR is measured at series resonance (section 5.2.2) and steps down from 120 Ω (`12 ≤ f < 20 MHz`) to 100 Ω (`20 ≤ f ≤ 50 MHz`).

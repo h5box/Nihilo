@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,-
+title,"217 Series, 5 × 20 mm, Fast-acting Fuse",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,02/23/15,,,,,1
+address,https://docs.rs-online.com/cac6/0900766b814253b1.pdf,,,,,-
+sha256,f54a58254fa4f5dfaf65a2cd6a6b0748346ee9a7c359e9cb4f05132208c6d9bb,,,,,-
+pages,4,,,,,-
+number,0217005.MXP,5x20mm,-55C..125C,-,-,2
+number,0217002.MXP,5x20mm,-55C..125C,-,amps=2A,2
+number,0217008.MXP,5x20mm,-55C..125C,-,amps=8A,2

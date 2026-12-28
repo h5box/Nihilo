@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,amps,,-,25mA,2
+19-337C/RSBHGHC-M03/2T:red,peak-amps,,-,60mA,2
+19-337C/RSBHGHC-M03/2T:green,peak-amps,,-,100mA,2
+19-337C/RSBHGHC-M03/2T:blue,peak-amps,,-,100mA,2
+all,volts,,-,5V,2
+19-337C/RSBHGHC-M03/2T:red,watts,,-,60mW,2
+19-337C/RSBHGHC-M03/2T:green,watts,,-,95mW,2
+19-337C/RSBHGHC-M03/2T:blue,watts,,-,95mW,2
+all,ambient,,-40C,85C,2
+all,junction,,-,-,-
+19-337C/RSBHGHC-M03/2T:red,esd-hbm,,-,2000V,2
+19-337C/RSBHGHC-M03/2T:green,esd-hbm,,-,150V,2
+19-337C/RSBHGHC-M03/2T:blue,esd-hbm,,-,150V,2

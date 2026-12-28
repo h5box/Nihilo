@@ -1,0 +1,10 @@
+- Official Littelfuse 217 Series datasheet mirrored by RS Online (Revised: 02/23/15); no document number or revision letter is printed.
+- Farnell mirror timed out; used RS Online mirror. Orderables `0217005.MXP`, `0217002.MXP`, and `0217008.MXP` follow from the p4 key (`0217` + Amp Code `005.`/`002.`/`008.` + `MX` bulk 1000 + blank cartridge + `P` lead-free), not printed in full; `packing` is `-` because `forms.md` omits `bulk` (p4 prints `Bulk`, 1000 pcs/pkg).
+- `limits.csv` `volts` is `250V` AC because no DC voltage rating is printed anywhere in the datasheet (p2 Interrupting Rating states `@250Vac`).
+- Opening times split across two current brackets on p1: `0217002.MXP` (2A) and `0217005.MXP` (5A) use `125mA-6.3A`; `0217008.MXP` (8A) uses `8A-15A`.
+- Maximum power dissipation at 1.5In (p2): 1.6 W (2A), 2.5 W (5A), 4 W (8A).
+- Temperature re-rating curve (p2) linearly derates from ~109% at -60C through 100% at 25C to ~91% at 125C.
+- Agency approvals on `0217008.MXP` (8A): KC, PSE, UR, CE, and VDE (cartridge only; no BSI/CCC/CSA/Semko).
+- Cartridge fuse (`0217 000P`, p4) is cylindrical: total length `20±0.5` mm, end-cap diameter `5.2+0.1/-0.2` mm, each cap width `5.1±0.6` mm; no PCB land pattern.
+- Minor typo on p1 opening time for `400% 32mA-100mA`: `0.1 sec.. Max.` (double period; outside target ratings).
+- Not recommended for IR or convection reflow (p3).
