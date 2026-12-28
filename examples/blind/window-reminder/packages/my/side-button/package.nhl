@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "Push button that lies down and is pressed through the wall of the case"
+use passive
+use switch/ts1187a
+
+part SideButton {
+    class switch
+    brief "XKB TC-1102N-C-DL-B, 6 x 6 mm in a bracket, 2.6 N, its stem 8.85 mm from the leads"
+
+    pin 1 A passive
+    pin 2 B passive
+    pin 3 FRAME passive optional        // the bracket, which holds it against the finger
+    through A B
+
+    rating { volts 12V; amps 50mA; ambient -30C..85C }
+    stimulus pressed 0 0..1 "a finger on the button"
+    stimulus bounce 10ms 0s..20ms bench 0s..20ms "longest time the contact bounces"
+    model { switch contact A B ron 0.1 }
+    behavior "switch/ts1187a/contact.c" { symbol button }
+    driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"
+    assumes "the contact bounces for up to 10 ms, as in a comparable switch of the same maker"
+
+    source {
+        maker "XKB Connection"; mpn "TC-1102N-C-DL-B"; lcsc "C406162"; cpl 0deg guessed
+        price 0.077USD; price 0.06USD from 50; price 0.052USD from 150
+        as-of "2026-12-28"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/63bf0e783d07988cb20f368f99fc1f00.pdf"
+        look-for "the stem has to point out of the board, over its upper edge"
+    }
+
+    // The maker's mounting pattern: leads 4.5 mm apart in holes of 1.2 mm, 2.7 mm behind them the bracket, 7 mm apart in holes of 1.5 mm.
+    footprint "TC-1102N" {
+        pad 1 tht circle 2mm at -2.25mm 0mm drill 1.2mm
+        pad 2 tht circle 2mm at 2.25mm 0mm drill 1.2mm
+        pad 3 tht circle 2.4mm at -3.5mm 2.7mm drill 1.5mm
+        pad 3 tht circle 2.4mm at 3.5mm 2.7mm drill 1.5mm
+        // Its stem ends 8.85 mm in front of the leads: 1.7 mm outside of a wall of 2 mm behind 0.4 mm of air.
+        edge bottom 4.75mm
+        courtyard 9.6mm x 9.3mm at 0mm 0.1mm
+        pin1 -3.9mm 0mm
+    }
+    body 7.4mm x 6.4mm x 7mm at 0mm 0.8mm 0mm leads 3.7mm color "#c8c8c8"
+    opening plug 3.8mm x 3.8mm at 0mm -4.75mm 4mm
+}
