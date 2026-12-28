@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LM35 Precision Centigrade Temperature Sensors,,,,,1
+document,SNIS159H,,,,,1
+revision,H,,,,,1
+date,December 2017,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm35.pdf,,,,,-
+sha256,889c0c94b03d4fb31ea9c6a0a9656594568d472c3f6898c31ae552118d23cbf1,,,,,-
+pages,38,,,,,-
+number,LM35DZ/NOPB,TO-92,0C..100C,bag 1800,-,23
+number,LM35DMX/NOPB,SOIC-8,0C..100C,reel 2500,-,23
+number,LM35CAZ/LFT4,TO-92,-55C..150C,reel 2000,measures=-40C..110C error_room=-0.5C..0.5C error=-1.5C..1.5C,22
+number,LM35CAZ/NOPB,TO-92,-40C..110C,bag 1800,measures=-40C..110C error_room=-0.5C..0.5C error=-1.5C..1.5C,22
+number,LM35CZ/LFT1,TO-92,-55C..150C,reel 2000,measures=-40C..110C error_room=-1C..1C,22
+number,LM35CZ/NOPB,TO-92,-40C..110C,bag 1800,measures=-40C..110C error_room=-1C..1C,22
+number,LM35DMX,SOIC-8,0C..100C,reel 2500,-,23
+number,LM35DZ/LFT1,TO-92,-55C..150C,reel 2000,-,23
+number,LM35DZ/LFT4,TO-92,-55C..150C,box 2000,-,23

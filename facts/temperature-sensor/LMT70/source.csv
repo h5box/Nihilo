@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMT70, LMT70A ±0.05°C Precision Analog Temperature Sensor, RTD and Precision NTC Thermistor IC",,,,,1
+document,SNIS187A,,,,,1
+revision,A,,,,,1
+date,MARCH 2015–REVISED JULY 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmt70.pdf,,,,,-
+sha256,4c5a10158f4ba0192953ea938939f539da50eb10e39d475b42d3c92d5bf0f331,,,,,-
+pages,28,,,,,-
+number,LMT70AYFQR,DSBGA-4,-55C..150C,reel 3000,-,24
+number,LMT70AYFQT,DSBGA-4,-55C..150C,-,-,24
+number,LMT70YFQR,DSBGA-4,-55C..150C,reel 3000,-,24

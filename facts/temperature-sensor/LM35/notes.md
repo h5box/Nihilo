@@ -1,0 +1,9 @@
+- Addendum contradiction (p.22-23, 3-Dec-2026): Op temp is listed as -55 to 150 C for LM35DZ/LFT1, LM35DZ/LFT4, LM35CAZ/LFT4, and LM35CZ/LFT1, contradicting Section 6.3 (p.4) which rates LM35D for 0 to 100 C and LM35C/CA for -40 to 110 C; source.csv copies the addendum column as printed.
+- Tables 6.7 (p.8) and 6.8 (p.9-10) duplicate LM35/LM35C/LM35D specs with minor conversion quirks: Sensor gain prints 9.8 (min) and 10.2 (max) in two separate rows (both under MAX in 6.8), and Line regulation at 25 C for LM35C/LM35D is Tested Limit ±0.1 mV/V on p.8 vs Design Limit ±0.1 mV/V on p.10; row condition prints -40°C <= TJ <= 125°C while the header says 0°C <= TJ <= 100°C for LM35D.
+- Output current: 1 mA is from Load regulation test condition 0 <= IL <= 1 mA (p.8); Absolute Maximum Rating for output current is 10 mA (p.4). The class A output stage can only source current; sinking is limited to 1 uA (p.13).
+- Output impedance: p.13 Section 7.1 text gives typical 0.5 ohm (used in values.csv per rule 1.3), whereas p.1 Features bullet says 0.1 ohm for 1-mA load.
+- Supply current at VS=30V (not chosen per rule 1.6d): 56.2 uA typ / 82 uA max at 25 C, 91.5 uA typ / 141 uA max over temp (p.8).
+- Basic single-supply circuit (Fig. 14, p.15) covers 2°C to TMAX (min temp for rate accuracy 1.5°C typ / 2°C max at IL=0, p.8); measuring below 0°C requires a resistor R1 = -VS / 50 uA to a negative supply (p.1).
+- TO-92 (LP0003A, p.31-32): bulk LM35DZ/NOPB uses straight leads (1.27 mm pitch, 0.85 mm recommended drill holes); tape/ammo LFT1/LFT4 use formed leads (2.4-2.9 mm pitch, 2.6 mm land pitch, 5.2 mm outer centres, 1.4 mm pad, 0.9 mm drill holes). Body seating plane standoff is (1.5) mm TYP.
+- startup_time (Fig. 11, p.12) and time_constant (Fig. 2-3, p.11, TO-46/TO-92 only) appear only as curves and are left as `-`.
+- Packing in source.csv maps TI addendum `BULK` to `bag 1800` and `AMMO` to `box 2000`.

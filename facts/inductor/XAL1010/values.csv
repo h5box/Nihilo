@@ -1,0 +1,11 @@
+part,item,least,typical,most,unit,condition,page
+XAL1010-472MED,inductance,-,4.7,-,uH,;1 MHz 0.1 Vrms 0 Adc,1
+XAL1010-153MED,inductance,-,15,-,uH,;1 MHz 0.1 Vrms 0 Adc,1
+all,tolerance,-20,-,20,%,-,1
+XAL1010-472MED,resistance,-,5.20,5.70,mohm,-,1
+XAL1010-153MED,resistance,-,16.90,18.60,mohm,-,1
+all,saturation_drop,-,30,-,%,-,1
+all,heating_rise,-,40,-,C,-,1
+XAL1010-472MED,resonance,-,19,-,MHz,-,1
+XAL1010-153MED,resonance,-,9,-,MHz,-,1
+all,shield,-,yes,-,-,-,1

@@ -1,0 +1,10 @@
+- `LMT70YFQR` differs from `LMT70AYFQR` only by lacking the adjacent-unit 0.1°C matching guarantee at ~30°C (p. 3, p. 5); there is no matching item in this form, so `differs` is `-`.
+- `slope` uses Sensor gain `-5.194 mV/C` (p. 5); section 8.6 LUT (p. 6) also lists point-wise local slopes from `-4.958` to `-5.538 mV/C`.
+- `at_room` and `table` entries at `25C` and `125C` come from section 10.2.3 Finer Resolution LUT (p. 20), which is labeled "for reference only and not meant to be used for calculation purposes", because section 8.6 (p. 6) uses 10°C steps.
+- Table 1 (p. 13) retains pre-Rev.-A values for 30°C/40°C (`942.547`, `943.907`, `890.423`, `891.934 mV`) that were updated in section 8.6 (p. 6: `942.547`/`943.902`, `890.500`/`891.857 mV` — note p. 6 still prints `942.547` despite Rev. A history stating `942.552`).
+- `limits.csv` `amps` uses `5 uA` from the load current test range (`±5 uA`, p. 5); abs max current at any pin is `5 mA` (p. 4). `junction` and `junction_most` follow the p. 5 header (`TA = TJ = TMIN to TMAX`) with p. 4 `TMIN/TMAX` (`-55C..150C`); section 8.1 does not list `TJ` separately (only `Tstg -65..150C`).
+- `load_regulation` is `-` because p. 5 prints voltage shift (`0..0.4 mV` for `0..5 uA`, `-0.4..0 mV` for `-5..0 uA`) rather than V/A, C/A, or ohm.
+- `line_regulation` (APSS, p. 5) has three temperature/supply bands: `-9 / -2 / 8 mC/V` (`-55..120C`, `VDD` up to 4.0 V), `-15 / - / 8 mC/V` (`120..150C`, `2.0..4.0 V`), and `-30 / -12 / 0 mC/V` (`4.0..5.5 V`, full temp); `least`/`most` use the full-temp row and `typical` the first row covering 25°C.
+- `load_capacitance` is `1100 pF` (p. 5 table, Fig. 24 `≤1.1 nF`); p. 14 text says `≤1 nF` without series resistor. `startup_time` uses `tPOWER` (`0.6/1 ms`); `tT_ON` enable time is `30/500 us` (`CL=150 pF`, p. 7).
+- `time_constant` uses still air `73 s` (p. 4); stirred oil is `1.5 s`. P. 4 also lists CDM ESD `±750 V` and `RθJC(top)=2.3 C/W`.
+- `DSBGA-4` (`YFQ0004`, p. 27) is a 2x2 bump array (`D=E=0.854..0.914 mm`); `lead_width` is bump diameter `0.25..0.28 mm`, `land_length`/`land_width` are circular pad diameter `0.21..0.24 mm`, `height` is `0.600±0.075 mm`.

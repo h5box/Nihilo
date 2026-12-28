@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Coilcraft,,,,,1
+title,Shielded Power Inductors - XAL1010,,,,,1
+document,804-1,,,,,1
+revision,-,,,,,-
+date,02/25/26,,,,,1
+address,https://www.coilcraft.com/getmedia/dd74e670-e705-456a-9a69-585fe02eaf3c/xal1010.pdf,,,,,-
+sha256,c79a8bd74ae55bc8ca60d251b926c15fdb66f02d8dd1f249846fdd4505158990,,,,,-
+pages,4,,,,,-
+number,XAL1010-472MED,XAL1010,-40C..125C,reel 300,-,1
+number,XAL1010-153MED,XAL1010,-40C..125C,reel 300,inductance=15uH,1

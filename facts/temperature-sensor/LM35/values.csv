@@ -1,0 +1,23 @@
+item,least,typical,most,unit,condition,page
+slope,9.8,10,10.2,mV/C,range=0C..100C; test condition also prints -40C<=TJ<=125C,8
+at_zero,-,0,-,mV,-,1
+at_room,-,250,-,mV,-,1
+table,-,-,-,-,t=-,-
+error_room,-1.5,-,1.5,C,-; typ +-0.6C,8
+error,-2,-,2,C,range=0C..100C; typ +-0.9C at TMIN and TMAX,8
+measures,0,-,100,C,-,4
+ground_shift,-,yes,-,-,-,1
+load_regulation,-,0.4,5,mV/mA,-; typ at 25C and max over full range for 0<=IL<=1mA,8
+line_regulation,-,0.01,0.2,mV/V,-; typ at 25C and max over 4V..30V and full range,8
+load_capacitance,-,-,50,pF,-,14
+output_ohms,-,0.5,-,ohm,f=-; 0.1 ohm for 1mA load in p.1 Features,13
+supply_current,-,56,138,uA,-; VS=5V typ at 25C and max over full range,8
+startup_time,-,-,-,-,-,-
+time_constant,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

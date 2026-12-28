@@ -1,0 +1,7 @@
+- Document header prints `Document 856-1`..`856-4` across pages 1–4 with `Revised 02/25/26` and no separate revision letter/number.
+- The p.2 table lists `XAL7070-161ME_`..`XAL7070-473ME_` with placeholder `_` for packing code; only the two list numbers plus the full example `XAL7070-473MEC` printed in note 1 are included in source.csv. Packaging `C` = 7" reel (150 pcs); `D` = 13" reel (750 pcs, factory order).
+- `amps` uses the 40°C-rise `Irms` column (13.6 A for 472, 17.8 A for 222) matching the p.1 ambient rating (−40°C to +125°C with 40°C rise, +165°C max part temp). The 20°C-rise `Irms` values are 10.5 A (472) and 13.2 A (222).
+- Inductance is tested at 1 MHz, 0.1 Vrms, 0 Adc (note 2, p.2). Operating voltage is 60 V (note 7 says capability varies by part number and may be higher).
+- Top-side bar marks the direction of terminals and the start (short) lead; connect high dv/dt there for lowest EMI (p.1).
+- In case.csv, `body_across` (7.2 ± 0.5 mm) is the terminal-to-terminal axis and `body_along` (7.5 ± 0.5 mm) is along the 6.0 mm-wide terminals. Gap between component terminals is 3.37 ± 0.25 mm (not land gap).
+- Height 7.0 mm max* applies to mounted parts; for optional tin-lead / tin-silver-copper terminations, unmounted height can be +0.13 mm (p.1 footnote `*`).
