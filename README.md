@@ -202,7 +202,7 @@ nihilo view
 |---|---|
 | `crates/` | 编译器本身，分工见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | `registry/` | 元件包：电气类型、封装、价格、仿真模型、固件驱动 |
-| `examples/` | 上面的机器；`sentinel`（上面走一遍的那台）、`wifi-lamp`（服务器开关的灯）和 `room-climate`（用 MQTT 报室温）、`lever`（两块板、一个关节）、`gripper`（一个舵机的夹爪）；`blocks`（用现成的整段电路拼成的小设备）；`truth`（在真芯片上自己测自己的程序，和真芯片的回答）；[`blind`](examples/blind)（没见过 Nihilo 的智能体照一段话做出来、再由别的智能体判过的设备） |
+| `examples/` | 上面的机器；`sentinel`（上面走一遍的那台）、`wifi-lamp`（服务器开关的灯）和 `room-climate`（用 MQTT 报室温）、`lever`（两块板、一个关节）、`gripper`（一个舵机的夹爪）、`arm`（三个舵机的小臂）；`blocks`（用现成的整段电路拼成的小设备）；`truth`（在真芯片上自己测自己的程序，和真芯片的回答）；[`blind`](examples/blind)（没见过 Nihilo 的智能体照一段话做出来、再由别的智能体判过的设备） |
 | `python/` | 给训练用的 Python 接口 |
 | `docs/` | [语言](docs/LANGUAGE.md)、[元件包](docs/PACKAGES.md)、架构、[工厂规则](docs/FAB.md)、[物理模型](docs/PHYSICS.md)、[诊断代码](docs/DIAGNOSTICS.md)、现状、没有建模的、估计的数字、真芯片的测量（英文） |
 

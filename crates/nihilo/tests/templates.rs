@@ -46,3 +46,9 @@ fn lever() {
 fn gripper() {
     gets_to_the_factory("gripper");
 }
+
+/// Three motors on one wire.
+#[test]
+fn arm() {
+    gets_to_the_factory("arm");
+}
