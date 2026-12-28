@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Omron,-,-,-,-,6
+all,title,G3VM-6[]G[]/61VY[] MOS FET Relays SOP 4-pin General-purpose Type,-,-,-,-,1
+all,document,?,-,-,-,-,6
+all,revision,?,-,-,-,-,6
+all,date,1124 (0216),-,-,-,-,6
+all,address,https://static.chipdip.ru/lib2/b/178/DOC072178979.pdf,-,-,-,-,-
+all,sha256,dda900603f71a4175b1ba5590a1c6df6f24bc785b4c4ac17bfe99d7b432c9bb3,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,G3VM-61VY2,Special-SOP4,-20C..100C,tube 125,-,1
+all,number,G3VM-61VY3(TR),Special-SOP4,-20C..100C,reel 3000,amps=700mA,1
+all,number,G3VM-61VY1,Special-SOP4,?,tube 125,amps=100mA,1
+all,number,G3VM-61VY1(TR),Special-SOP4,?,reel 3000,amps=100mA,1
+all,number,G3VM-61VY2(TR05),Special-SOP4,-20C..100C,reel 500,-,1
+all,number,G3VM-61VY2(TR),Special-SOP4,-20C..100C,reel 3000,-,1
+all,number,G3VM-61VY3,Special-SOP4,-20C..100C,tube 125,amps=700mA,1
+all,number,G3VM-61VY3(TR05),Special-SOP4,-20C..100C,reel 500,amps=700mA,1

@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"OPAx350 High-Speed, Single-Supply, Rail-to-Rail Operational Amplifiers MicroAmplifier Series",-,-,-,-,1
+all,document,SBOS099D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,December 2015,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/opa350.pdf,-,-,-,-,-
+all,sha256,ce3fb4d00bc415c2dc71dfc26bc9d060096ca1629d09634b5234135f82809023,-,-,-,-,-
+all,pages,44,-,-,-,-,-
+all,number,OPA350UA/2K5,SOIC-8,-40C..85C,reel 2500,-,27
+all,number,OPA350UA,SOIC-8,-40C..85C,tube 75,-,27
+all,number,OPA2350UA,SOIC-8,-40C..85C,tube 75,amplifiers=2,26
+all,number,OPA2350UA/2K5,SOIC-8,-40C..85C,reel 2500,amplifiers=2,26

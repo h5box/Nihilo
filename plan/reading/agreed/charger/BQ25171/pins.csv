@@ -1,0 +1,12 @@
+part,pad,name,kind
+all,1,IN,power-in
+all,2,ISET,analog
+all,3,nCE,input
+all,4,TS,analog
+all,5,GND,ground
+all,6,CHM_TMR,analog
+all,7,STAT1,open-drain
+all,8,STAT2,open-drain
+all,9,VSET,analog
+all,10,OUT,power-out
+all,EP,EP,ground

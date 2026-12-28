@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Toshiba,-,-,-,-,1
+all,title,"TLP241A,TLP241AF",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,7.0,-,-,-,-,1
+all,date,2020-02-17,-,-,-,-,1
+all,address,https://xonstorage.z8.web.core.windows.net/pdf/toshiba_tlp241ad4tp1f_apr22_xonlink.pdf,-,-,-,-,-
+all,sha256,38eff8c27595a2371e86056dda3859e7f158f63efe9c01c33cf6070a0179a0b9,-,-,-,-,-
+all,pages,20,-,-,-,-,-
+all,number,"TLP241A(TP1,F",DIP4-LF1,-20C..85C,reel 1500,-,13
+all,number,"TLP241A(LF1,F",DIP4-LF1,-20C..85C,tube 100,-,13
+all,number,"TLP241A(D4,LF1,F",DIP4-LF1,-20C..85C,tube 100,-,13
+all,number,"TLP241A(D4,TP1,F",DIP4-LF1,-20C..85C,reel 1500,-,13

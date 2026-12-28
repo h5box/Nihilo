@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,ROHM,-,-,-,-,1
+all,title,Metal Plate Shunt Resistors <Ultra Low ohmic> PMR18 EZP series,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,2026.08.05,-,-,-,-,1
+all,address,https://fscdn.rohm.com/en/products/databook/datasheet/passive/resistor/chip_resistor/pmr18-e.pdf,-,-,-,-,-
+all,sha256,4893a5a8d87826d087cced224fd398a4f6be3885b86e48de9d80e91fa460eb66,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,title_b,Metal plate shunt resistors <ultra low ohmic> PMR series,-,-,-,-,B1
+all,revision_b,014,-,-,-,-,B1
+all,date_b,2023.9,-,-,-,-,B1
+all,address_b,https://fscdn.rohm.com/en/products/databook/datasheet/passive/resistor/chip_resistor/pmr_series-e.pdf,-,-,-,-,-
+all,sha256_b,4d2f45bcff5be7c6b308934fe21267fdcb5f45280f7a201cab41f2db104763d4,-,-,-,-,-
+all,pages_b,13,-,-,-,-,-
+all,number,PMR18EZPFU10L0,PMR18-10m,-55C..155C,reel 5000,-,1
+all,number,PMR18EZPFV2L00,PMR18-2m,?,reel 5000,resistance=2mohm,1

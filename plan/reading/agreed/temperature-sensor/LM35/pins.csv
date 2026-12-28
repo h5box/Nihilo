@@ -1,0 +1,12 @@
+part,pad,name,kind
+LM35DZ/NOPB,1,+VS,power-in
+LM35DZ/NOPB,2,VOUT,analog
+LM35DZ/NOPB,3,GND,ground
+LM35DMX/NOPB,1,VOUT,analog
+LM35DMX/NOPB,2,NC,no-connect
+LM35DMX/NOPB,3,NC,no-connect
+LM35DMX/NOPB,4,GND,ground
+LM35DMX/NOPB,5,NC,no-connect
+LM35DMX/NOPB,6,NC,no-connect
+LM35DMX/NOPB,7,NC,no-connect
+LM35DMX/NOPB,8,+VS,power-in

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Lite-On,-,-,-,-,1
+all,title,SMD LED Product Data Sheet LTST-C295KGKRKT,-,-,-,-,1
+all,document,DS22-2009-0072,-,-,-,-,1
+all,revision,B,-,-,-,-,1
+all,date,02/15/2020,-,-,-,-,1
+all,address,https://static.chipdip.ru/lib/440/DOC014440157.pdf,-,-,-,-,-
+all,sha256,e2b9e50a09c488c13e5e58cd1804c9bc5a88c8023de2eb359b5a25f48591d73d,-,-,-,-,-
+all,pages,14,-,-,-,-,-
+all,number,LTST-C295KGKRKT,0603-4,-30C..85C,reel 4000,-,2

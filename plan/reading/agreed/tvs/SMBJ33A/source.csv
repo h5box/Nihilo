@@ -1,0 +1,121 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,MDD,-,-,-,-,1
+all,title,SMBJ5.0(C)A THRU SMBJ440(C)A Surface Mount Transient Voltage Suppressor,-,-,-,-,2
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,2
+all,date,-,-,-,-,-,-
+all,address,https://www.hestore.hu/prod_getfile.php?id=19276,-,-,-,-,-
+all,sha256,1fb5494fd6ae46ca4ae1f0926e014b53baf5285cbfaab8c99bee5c28e1e0c8b9,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,SMBJ33A,SMB,?,reel 3000,-,3
+all,number,SMBJ5.0A,SMB,?,reel 3000,standoff=5.0V breakdown=6.40V..7.00V clamp=9.2V peak-amps=65.3A,3
+all,number,SMBJ5.0CA,SMB,?,reel 3000,direction=both standoff=5.0V breakdown=6.40V..7.00V clamp=9.2V peak-amps=65.3A,3
+all,number,SMBJ6.0A,SMB,?,reel 3000,standoff=6.0V breakdown=6.67V..7.37V clamp=10.3V peak-amps=58.3A,3
+all,number,SMBJ6.0CA,SMB,?,reel 3000,direction=both standoff=6.0V breakdown=6.67V..7.37V clamp=10.3V peak-amps=58.3A,3
+all,number,SMBJ6.5A,SMB,?,reel 3000,standoff=6.5V breakdown=7.22V..7.98V clamp=11.2V peak-amps=53.6A,3
+all,number,SMBJ6.5CA,SMB,?,reel 3000,direction=both standoff=6.5V breakdown=7.22V..7.98V clamp=11.2V peak-amps=53.6A,3
+all,number,SMBJ7.0A,SMB,?,reel 3000,standoff=7.0V breakdown=7.78V..8.60V clamp=12.0V peak-amps=50.0A,3
+all,number,SMBJ7.0CA,SMB,?,reel 3000,direction=both standoff=7.0V breakdown=7.78V..8.60V clamp=12.0V peak-amps=50.0A,3
+all,number,SMBJ7.5A,SMB,?,reel 3000,standoff=7.5V breakdown=8.33V..9.21V clamp=12.9V peak-amps=46.6A,3
+all,number,SMBJ7.5CA,SMB,?,reel 3000,direction=both standoff=7.5V breakdown=8.33V..9.21V clamp=12.9V peak-amps=46.6A,3
+all,number,SMBJ8.0A,SMB,?,reel 3000,standoff=8.0V breakdown=8.89V..9.83V clamp=13.6V peak-amps=44.2A,3
+all,number,SMBJ8.0CA,SMB,?,reel 3000,direction=both standoff=8.0V breakdown=8.89V..9.83V clamp=13.6V peak-amps=44.2A,3
+all,number,SMBJ8.5A,SMB,?,reel 3000,standoff=8.5V breakdown=9.44V..10.40V clamp=14.4V peak-amps=41.7A,3
+all,number,SMBJ8.5CA,SMB,?,reel 3000,direction=both standoff=8.5V breakdown=9.44V..10.40V clamp=14.4V peak-amps=41.7A,3
+all,number,SMBJ9.0A,SMB,?,reel 3000,standoff=9.0V breakdown=10.00V..11.10V clamp=15.4V peak-amps=39.0A,3
+all,number,SMBJ9.0CA,SMB,?,reel 3000,direction=both standoff=9.0V breakdown=10.00V..11.10V clamp=15.4V peak-amps=39.0A,3
+all,number,SMBJ10A,SMB,?,reel 3000,standoff=10.0V breakdown=11.10V..12.30V clamp=17.0V peak-amps=35.3A,3
+all,number,SMBJ10CA,SMB,?,reel 3000,direction=both standoff=10.0V breakdown=11.10V..12.30V clamp=17.0V peak-amps=35.3A,3
+all,number,SMBJ11A,SMB,?,reel 3000,standoff=11.0V breakdown=12.20V..13.50V clamp=18.2V peak-amps=33.0A,3
+all,number,SMBJ11CA,SMB,?,reel 3000,direction=both standoff=11.0V breakdown=12.20V..13.50V clamp=18.2V peak-amps=33.0A,3
+all,number,SMBJ12A,SMB,?,reel 3000,standoff=12.0V breakdown=13.30V..14.70V clamp=19.9V peak-amps=30.2A,3
+all,number,SMBJ12CA,SMB,?,reel 3000,direction=both standoff=12.0V breakdown=13.30V..14.70V clamp=19.9V peak-amps=30.2A,3
+all,number,SMBJ13A,SMB,?,reel 3000,standoff=13.0V breakdown=14.40V..15.90V clamp=21.5V peak-amps=28.0A,3
+all,number,SMBJ13CA,SMB,?,reel 3000,direction=both standoff=13.0V breakdown=14.40V..15.90V clamp=21.5V peak-amps=28.0A,3
+all,number,SMBJ14A,SMB,?,reel 3000,standoff=14.0V breakdown=15.60V..17.20V clamp=23.2V peak-amps=25.9A,3
+all,number,SMBJ14CA,SMB,?,reel 3000,direction=both standoff=14.0V breakdown=15.60V..17.20V clamp=23.2V peak-amps=25.9A,3
+all,number,SMBJ15A,SMB,?,reel 3000,standoff=15.0V breakdown=16.70V..18.50V clamp=24.4V peak-amps=24.6A,3
+all,number,SMBJ15CA,SMB,?,reel 3000,direction=both standoff=15.0V breakdown=16.70V..18.50V clamp=24.4V peak-amps=24.6A,3
+all,number,SMBJ16A,SMB,?,reel 3000,standoff=16.0V breakdown=17.80V..19.70V clamp=26.0V peak-amps=23.1A,3
+all,number,SMBJ16CA,SMB,?,reel 3000,direction=both standoff=16.0V breakdown=17.80V..19.70V clamp=26.0V peak-amps=23.1A,3
+all,number,SMBJ17A,SMB,?,reel 3000,standoff=17.0V breakdown=18.90V..20.90V clamp=27.6V peak-amps=21.8A,3
+all,number,SMBJ17CA,SMB,?,reel 3000,direction=both standoff=17.0V breakdown=18.90V..20.90V clamp=27.6V peak-amps=21.8A,3
+all,number,SMBJ18A,SMB,?,reel 3000,standoff=18.0V breakdown=20.00V..22.10V clamp=29.2V peak-amps=20.6A,3
+all,number,SMBJ18CA,SMB,?,reel 3000,direction=both standoff=18.0V breakdown=20.00V..22.10V clamp=29.2V peak-amps=20.6A,3
+all,number,SMBJ20A,SMB,?,reel 3000,standoff=20.0V breakdown=22.20V..24.50V clamp=32.4V peak-amps=18.6A,3
+all,number,SMBJ20CA,SMB,?,reel 3000,direction=both standoff=20.0V breakdown=22.20V..24.50V clamp=32.4V peak-amps=18.6A,3
+all,number,SMBJ22A,SMB,?,reel 3000,standoff=22.0V breakdown=24.40V..26.90V clamp=35.5V peak-amps=16.9A,3
+all,number,SMBJ22CA,SMB,?,reel 3000,direction=both standoff=22.0V breakdown=24.40V..26.90V clamp=35.5V peak-amps=16.9A,3
+all,number,SMBJ24A,SMB,?,reel 3000,standoff=24.0V breakdown=26.70V..29.50V clamp=38.9V peak-amps=15.5A,3
+all,number,SMBJ24CA,SMB,?,reel 3000,direction=both standoff=24.0V breakdown=26.70V..29.50V clamp=38.9V peak-amps=15.5A,3
+all,number,SMBJ26A,SMB,?,reel 3000,standoff=26.0V breakdown=28.90V..31.90V clamp=42.1V peak-amps=14.3A,3
+all,number,SMBJ26CA,SMB,?,reel 3000,direction=both standoff=26.0V breakdown=28.90V..31.90V clamp=42.1V peak-amps=14.3A,3
+all,number,SMBJ28A,SMB,?,reel 3000,standoff=28.0V breakdown=31.10V..34.40V clamp=45.4V peak-amps=13.3A,3
+all,number,SMBJ28CA,SMB,?,reel 3000,direction=both standoff=28.0V breakdown=31.10V..34.40V clamp=45.4V peak-amps=13.3A,3
+all,number,SMBJ30A,SMB,?,reel 3000,standoff=30.0V breakdown=33.30V..36.80V clamp=48.4V peak-amps=12.4A,3
+all,number,SMBJ30CA,SMB,?,reel 3000,direction=both standoff=30.0V breakdown=33.30V..36.80V clamp=48.4V peak-amps=12.4A,3
+all,number,SMBJ33CA,SMB,?,reel 3000,direction=both standoff=33.0V breakdown=36.70V..40.60V clamp=53.3V peak-amps=11.3A,3
+all,number,SMBJ36A,SMB,?,reel 3000,standoff=36.0V breakdown=40.00V..44.20V clamp=58.1V peak-amps=10.4A,3
+all,number,SMBJ36CA,SMB,?,reel 3000,direction=both standoff=36.0V breakdown=40.00V..44.20V clamp=58.1V peak-amps=10.4A,3
+all,number,SMBJ40A,SMB,?,reel 3000,standoff=40.0V breakdown=44.40V..49.10V clamp=64.5V peak-amps=9.3A,3
+all,number,SMBJ40CA,SMB,?,reel 3000,direction=both standoff=40.0V breakdown=44.40V..49.10V clamp=64.5V peak-amps=9.3A,3
+all,number,SMBJ43A,SMB,?,reel 3000,standoff=43.0V breakdown=47.80V..52.80V clamp=69.4V peak-amps=8.7A,3
+all,number,SMBJ43CA,SMB,?,reel 3000,direction=both standoff=43.0V breakdown=47.80V..52.80V clamp=69.4V peak-amps=8.7A,3
+all,number,SMBJ45A,SMB,?,reel 3000,standoff=45.0V breakdown=50.00V..55.30V clamp=72.7V peak-amps=8.3A,3
+all,number,SMBJ45CA,SMB,?,reel 3000,direction=both standoff=45.0V breakdown=50.00V..55.30V clamp=72.7V peak-amps=8.3A,3
+all,number,SMBJ48A,SMB,?,reel 3000,standoff=48.0V breakdown=53.30V..58.90V clamp=77.4V peak-amps=7.8A,3
+all,number,SMBJ48CA,SMB,?,reel 3000,direction=both standoff=48.0V breakdown=53.30V..58.90V clamp=77.4V peak-amps=7.8A,3
+all,number,SMBJ51A,SMB,?,reel 3000,standoff=51.0V breakdown=56.70V..62.70V clamp=82.4V peak-amps=7.3A,3
+all,number,SMBJ51CA,SMB,?,reel 3000,direction=both standoff=51.0V breakdown=56.70V..62.70V clamp=82.4V peak-amps=7.3A,3
+all,number,SMBJ54A,SMB,?,reel 3000,standoff=54.0V breakdown=60.00V..66.30V clamp=87.1V peak-amps=6.9A,3
+all,number,SMBJ54CA,SMB,?,reel 3000,direction=both standoff=54.0V breakdown=60.00V..66.30V clamp=87.1V peak-amps=6.9A,3
+all,number,SMBJ58A,SMB,?,reel 3000,standoff=58.0V breakdown=64.40V..71.20V clamp=93.6V peak-amps=6.5A,3
+all,number,SMBJ58CA,SMB,?,reel 3000,direction=both standoff=58.0V breakdown=64.40V..71.20V clamp=93.6V peak-amps=6.5A,3
+all,number,SMBJ60A,SMB,?,reel 3000,standoff=60.0V breakdown=66.70V..73.70V clamp=96.8V peak-amps=6.2A,3
+all,number,SMBJ60CA,SMB,?,reel 3000,direction=both standoff=60.0V breakdown=66.70V..73.70V clamp=96.8V peak-amps=6.2A,3
+all,number,SMBJ64A,SMB,?,reel 3000,standoff=64.0V breakdown=71.10V..78.60V clamp=103.0V peak-amps=5.9A,3
+all,number,SMBJ64CA,SMB,?,reel 3000,direction=both standoff=64.0V breakdown=71.10V..78.60V clamp=103.0V peak-amps=5.9A,3
+all,number,SMBJ70A,SMB,?,reel 3000,standoff=70.0V breakdown=77.80V..86.00V clamp=113.0V peak-amps=5.3A,3
+all,number,SMBJ70CA,SMB,?,reel 3000,direction=both standoff=70.0V breakdown=77.80V..86.00V clamp=113.0V peak-amps=5.3A,3
+all,number,SMBJ75A,SMB,?,reel 3000,standoff=75.0V breakdown=83.30V..92.10V clamp=121.0V peak-amps=5.0A,3
+all,number,SMBJ75CA,SMB,?,reel 3000,direction=both standoff=75.0V breakdown=83.30V..92.10V clamp=121.0V peak-amps=5.0A,3
+all,number,SMBJ78A,SMB,?,reel 3000,standoff=78.0V breakdown=86.70V..95.80V clamp=126.0V peak-amps=4.8A,3
+all,number,SMBJ78CA,SMB,?,reel 3000,direction=both standoff=78.0V breakdown=86.70V..95.80V clamp=126.0V peak-amps=4.8A,3
+all,number,SMBJ85A,SMB,?,reel 3000,standoff=85.0V breakdown=94.40V..104.00V clamp=137.0V peak-amps=4.4A,3
+all,number,SMBJ85CA,SMB,?,reel 3000,direction=both standoff=85.0V breakdown=94.40V..104.00V clamp=137.0V peak-amps=4.4A,3
+all,number,SMBJ90A,SMB,?,reel 3000,standoff=90.0V breakdown=100.00V..111.00V clamp=146.0V peak-amps=4.1A,3
+all,number,SMBJ90CA,SMB,?,reel 3000,direction=both standoff=90.0V breakdown=100.00V..111.00V clamp=146.0V peak-amps=4.1A,3
+all,number,SMBJ100A,SMB,?,reel 3000,standoff=100.0V breakdown=111.00V..123.00V clamp=162.0V peak-amps=3.7A,3
+all,number,SMBJ100CA,SMB,?,reel 3000,direction=both standoff=100.0V breakdown=111.00V..123.00V clamp=162.0V peak-amps=3.7A,3
+all,number,SMBJ110A,SMB,?,reel 3000,standoff=110.0V breakdown=122.00V..135.00V clamp=177.0V peak-amps=3.4A,3
+all,number,SMBJ110CA,SMB,?,reel 3000,direction=both standoff=110.0V breakdown=122.00V..135.00V clamp=177.0V peak-amps=3.4A,3
+all,number,SMBJ120A,SMB,?,reel 3000,standoff=120.0V breakdown=133.00V..147.00V clamp=193.0V peak-amps=3.1A,3
+all,number,SMBJ120CA,SMB,?,reel 3000,direction=both standoff=120.0V breakdown=133.00V..147.00V clamp=193.0V peak-amps=3.1A,3
+all,number,SMBJ130A,SMB,?,reel 3000,standoff=130.0V breakdown=144.00V..159.00V clamp=209.0V peak-amps=2.9A,4
+all,number,SMBJ130CA,SMB,?,reel 3000,direction=both standoff=130.0V breakdown=144.00V..159.00V clamp=209.0V peak-amps=2.9A,4
+all,number,SMBJ150A,SMB,?,reel 3000,standoff=150.0V breakdown=167.00V..185.00V clamp=243.0V peak-amps=2.5A,4
+all,number,SMBJ150CA,SMB,?,reel 3000,direction=both standoff=150.0V breakdown=167.00V..185.00V clamp=243.0V peak-amps=2.5A,4
+all,number,SMBJ160A,SMB,?,reel 3000,standoff=160.0V breakdown=178.00V..197.00V clamp=259.0V peak-amps=2.3A,4
+all,number,SMBJ160CA,SMB,?,reel 3000,direction=both standoff=160.0V breakdown=178.00V..197.00V clamp=259.0V peak-amps=2.3A,4
+all,number,SMBJ170A,SMB,?,reel 3000,standoff=170.0V breakdown=189.00V..209.00V clamp=275.0V peak-amps=2.2A,4
+all,number,SMBJ170CA,SMB,?,reel 3000,direction=both standoff=170.0V breakdown=189.00V..209.00V clamp=275.0V peak-amps=2.2A,4
+all,number,SMBJ180A,SMB,?,reel 3000,standoff=180.0V breakdown=201.00V..222.00V clamp=292.0V peak-amps=2.1A,4
+all,number,SMBJ180CA,SMB,?,reel 3000,direction=both standoff=180.0V breakdown=201.00V..222.00V clamp=292.0V peak-amps=2.1A,4
+all,number,SMBJ190A,SMB,?,reel 3000,standoff=190.0V breakdown=211.00V..233.00V clamp=308.0V peak-amps=2.0A,4
+all,number,SMBJ190CA,SMB,?,reel 3000,direction=both standoff=190.0V breakdown=211.00V..233.00V clamp=308.0V peak-amps=2.0A,4
+all,number,SMBJ200A,SMB,?,reel 3000,standoff=200.0V breakdown=224.00V..247.00V clamp=324.0V peak-amps=1.9A,4
+all,number,SMBJ200CA,SMB,?,reel 3000,direction=both standoff=200.0V breakdown=224.00V..247.00V clamp=324.0V peak-amps=1.9A,4
+all,number,SMBJ210A,SMB,?,reel 3000,standoff=210.0V breakdown=237.00V..263.00V clamp=340.0V peak-amps=1.8A,4
+all,number,SMBJ210CA,SMB,?,reel 3000,direction=both standoff=210.0V breakdown=237.00V..263.00V clamp=340.0V peak-amps=1.8A,4
+all,number,SMBJ220A,SMB,?,reel 3000,standoff=220.0V breakdown=246.00V..272.00V clamp=356.0V peak-amps=1.7A,4
+all,number,SMBJ220CA,SMB,?,reel 3000,direction=both standoff=220.0V breakdown=246.00V..272.00V clamp=356.0V peak-amps=1.7A,4
+all,number,SMBJ250A,SMB,?,reel 3000,standoff=250.0V breakdown=279.00V..309.00V clamp=405.0V peak-amps=1.5A,4
+all,number,SMBJ250CA,SMB,?,reel 3000,direction=both standoff=250.0V breakdown=279.00V..309.00V clamp=405.0V peak-amps=1.5A,4
+all,number,SMBJ300A,SMB,?,reel 3000,standoff=300.0V breakdown=335.00V..371.00V clamp=486.0V peak-amps=1.3A,4
+all,number,SMBJ300CA,SMB,?,reel 3000,direction=both standoff=300.0V breakdown=335.00V..371.00V clamp=486.0V peak-amps=1.3A,4
+all,number,SMBJ350A,SMB,?,reel 3000,standoff=350.0V breakdown=391.00V..432.00V clamp=567.0V peak-amps=1.1A,4
+all,number,SMBJ350CA,SMB,?,reel 3000,direction=both standoff=350.0V breakdown=391.00V..432.00V clamp=567.0V peak-amps=1.1A,4
+all,number,SMBJ400A,SMB,?,reel 3000,standoff=400.0V breakdown=447.00V..494.00V clamp=648.0V peak-amps=0.9A,4
+all,number,SMBJ400CA,SMB,?,reel 3000,direction=both standoff=400.0V breakdown=447.00V..494.00V clamp=648.0V peak-amps=0.9A,4
+all,number,SMBJ440A,SMB,?,reel 3000,standoff=440.0V breakdown=492.00V..543.00V clamp=713.0V peak-amps=0.9A,4
+all,number,SMBJ440CA,SMB,?,reel 3000,direction=both standoff=440.0V breakdown=492.00V..543.00V clamp=713.0V peak-amps=0.9A,4

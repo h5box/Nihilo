@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,VCC,power-in
+all,2,IN_HI,input
+all,3,IN_LO,input
+all,4,GND,ground
+all,5,DRV_LO,passive
+all,6,BRIDGE,passive
+all,7,DRV_HI,passive
+all,8,VBOOT,passive

@@ -1,0 +1,7 @@
+part,pad,name,kind
+all,1,?,analog
+all,2,V-,power-in
+all,3,?,analog
+all,4,V+,power-in
+all,5,OUT,analog
+all,6,SHDN,input

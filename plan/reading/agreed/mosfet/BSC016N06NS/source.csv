@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Infineon,-,-,-,-,1
+all,title,"OptiMOS™ Power-MOSFET, 60 V",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,2.5,-,-,-,-,1
+all,date,2020-03-17,-,-,-,-,1
+all,address,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/infineon/0B/8B/BSC016N06NS_rev2.0.pdf,-,-,-,-,-
+all,sha256,fe90a03ea93c82780af258ddbdd298c19cfcd7f38bbce90c64564586b2e8fc4b,-,-,-,-,-
+all,pages,14,-,-,-,-,-
+all,number,BSC016N06NS,TDSON-8-FL,?,-,-,1

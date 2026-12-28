@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"LMT84 1.5-V, SC70/TO-92/TO-92S, Analog Temperature Sensors",-,-,-,-,1
+all,document,SNIS167E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,OCTOBER 2017,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lmt84.pdf,-,-,-,-,-
+all,sha256,ad87d637ced4b846be6b5a3e761463eed0bafa588762153ada45e826aaa7ed6e,-,-,-,-,-
+all,pages,30,-,-,-,-,-
+all,number,LMT84DCKR,SC70-5,-50C..150C,reel 3000,-,17
+all,number,LMT85DCKR,-,-,-,-,-
+all,number,LMT86DCKR,-,-,-,-,-
+all,number,LMT87DCKR,-,-,-,-,-
