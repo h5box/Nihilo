@@ -1,0 +1,19 @@
+item,least,typical,most,unit,condition,page
+polarity,-,npn,-,-,-,1
+transistors,-,1,-,x,-,1
+darlington,-,no,-,-,-,1
+base_ohms,-,-,-,ohm,-,-
+shunt_ohms,-,-,-,ohm,-,-
+collector_base,-,-,50,V,-,3
+gain,-,420,-,x,ic=10uA vce=5V,4
+gain,420,520,800,x,ic=2mA vce=5V,4
+saturation,-,90,200,mV,ic=10mA ib=0.5mA,4
+saturation,-,200,400,mV,ic=100mA ib=5mA; pulsed tp<=300us delta<=0.02,4
+base_saturation,-,700,-,mV,ic=10mA ib=0.5mA,4
+base_saturation,-,900,-,mV,ic=100mA ib=5mA,4
+base_voltage,580,660,700,mV,ic=2mA vce=5V,4
+transition,100,-,-,MHz,ic=10mA; vce=5V f=100MHz,4
+output_capacitance,-,-,1.5,pF,vcb=10V; ie=0A f=1MHz,4
+input_capacitance,-,11,-,pF,veb=0.5V; ic=0A f=1MHz,4
+theta_jc,-,-,-,C/W,-,-
+theta_jl,-,-,-,C/W,-,-

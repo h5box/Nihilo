@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"General Purpose Transistor PNP Silicon MMBT3906L, SMMBT3906L",,,,,1
+document,MMBT3906LT1/D,,,,,1
+revision,15,,,,,1
+date,"September, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/mmbt3906lt1-d.pdf,,,,,-
+sha256,5b6d0a75846739b89c13e89123a96234af7d16897ade19e3b124c36cf815d93a,,,,,-
+pages,11,,,,,-
+number,MMBT3906LT1G,SOT-23,-,reel 3000,-,7
+number,MMBT3906LT1G-NC,SOT-23,-,reel 3000,-,7
+number,SMMBT3906LT1G,SOT-23,-,reel 3000,-,7
+number,SMMBT3906LT1G-NC,SOT-23,-,reel 3000,-,7
+number,MMBT3906LT3G,SOT-23,-,reel 10000,-,7
+number,MMBT3906LT3G-NC,SOT-23,-,reel 10000,-,7
+number,SMMBT3906LT3G,SOT-23,-,reel 10000,-,7
+number,SMMBT3906LT3G-NC,SOT-23,-,reel 10000,-,7

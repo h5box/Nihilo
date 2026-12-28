@@ -1,0 +1,8 @@
+- P.1 thermal dissipation lists Total Device Dissipation = 380 mW and Per Device = 250 mW on FR-5 (1.0 x 0.75 x 0.062 in) at TA=25C (derating 3.0 mW/C above 25C). Recorded 380 mW in watts to match RthetaJA = 328 C/W.
+- P.1 gives TJ, Tstg = -55 to +150 C with no separate ambient operating range; source.csv ambient is left as -.
+- P.1 gives VCBO = 80 V (Max) for BC846 (used in collector_base); p.2 also gives V(BR)CBO min 80 V at IC=10 uA.
+- P.2 VBE(on) has two lines; first line (IC=2.0 mA, VCE=5.0 V: 580/660/700 mV) is recorded per forms.md. Second line is IC=10 mA, VCE=5.0 V (max 770 mV).
+- input_capacitance (Cib) is not in the p.2 electrical characteristics table; it only appears in Figure 9 (p.4 curve), so left as - per Rule 3.
+- P.9 Figure 35 (Active Region SOA) has negative signs printed on both IC and VCE axes for NPN parts (apparent copy-paste misprint from the PNP sibling sheet).
+- P.10 ordering table (Rev 16, Sep 2026) lists 21 SOT-363 orderables including -NC suffixes (added Rev 16), automotive S/NSV prefixes (* footnote omitted), BC847/BC848 variants, and discontinued NSVBC848CDW1T1G.
+- P.12 embeds CASE 419B-02 (SC-88 2.00x1.25x0.90, 0.65P, Issue Z, 18 Apr 2024, doc 98ASB42985B); D/E/E1/e are BSC so entered as typical. Footprint gives outer 2.50, pad 0.66x0.30, pitch 0.65; inner/centres not printed.

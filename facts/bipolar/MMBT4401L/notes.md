@@ -1,0 +1,8 @@
+Official onsemi datasheet MMBT4401LT1/D, Rev. 13 (September 2026; Rev History P8 dated 9/23/2026; Case 318 Issue AV, 98ASB42226B, dated 01 DEC 2026). 11 pages.
+source.csv `ambient` is `-` because neither the Ordering Information table (P7) nor a Recommended Operating Conditions table gives an ambient range (only TJ, Tstg = -55..150 C on P1).
+Ordering Information (P7) lists 6 OPNs in SOT-23 (Pb-Free): MMBT4401LT1G, -NC, SMMBT4401LT1G (S prefix = AEC-Q101/PPAP automotive), SMMBT4401LT1G-NC, MMBT4401LT3G (10k/reel), and -NC. The datasheet does not define the `-NC` suffix.
+THERMAL CHARACTERISTICS (P1) gives two ratings: FR-5 Board (1.0 x 0.75 x 0.062 in.) PD = 225 mW / RθJA = 556 C/W (derate 1.8 mW/C), and Alumina Substrate (0.4 x 0.3 x 0.024 in., 99.5% alumina) PD = 300 mW / RθJA = 417 C/W (derate 2.4 mW/C). limits.csv uses FR-5 Board (225mW, 556C/W), the standard/conservative PCB rating; note Alumina has a smaller physical area.
+`collector_base` uses VCBO = 60 V (`most`) from Maximum Ratings P1 (P2 also lists V(BR)CBO = 60 Vdc min at IC=0.1 mA, IE=0).
+`base_voltage` (VBE(on)) is `-` because P2 Electrical Characteristics has no tabular VBE(on) spec; only Figure 18 curve on P6 exists (not marked `curve` in forms.md).
+P2 also lists small-signal h-parameters at IC=1 mA, VCE=10 V, f=1 kHz (hie 1.0..15 kohm, hre 0.1..8.0e-4, hfe 40..500, hoe 1.0..30 umhos) and switching times (td 15 ns, tr 20 ns, ts 225 ns, tf 30 ns).
+Case 318 (P9): `pitch` is 0.95 mm (from footprint `0.95 PITCH` and per forms.md SOT-23 rule; outline `e` between pins 1 and 2 is 1.78/1.90/2.04 mm). `lead_length` uses `L` (0.30/0.43/0.55 mm); `L1` (full projection to body) is 0.35/0.54/0.69 mm. `land_centres` and `land_inner` are not printed.

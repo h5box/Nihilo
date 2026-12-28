@@ -1,0 +1,8 @@
+- Source: Nexperia BC847X_SER v.13 (1 July 2022, 12 pages) fetched from static.chipdip.ru mirror because assets.nexperia.com returned HTTP 403. Table 4 lists bare type numbers (BC847, BC847A, BC847B, BC847C) without packing suffix `,215` (so packing is `-`). Rev. 13 notes products changed to non-automotive qualification.
+- Table 3 (p.2) has minor header typos: "Descrition" and "Simlified outline". Marking code for BC847C is `1G%`.
+- Table 6 (p.3) Limiting values also gives `IBM = 100 mA` (single pulse, tp <= 1 ms), `Tamb = -65..150 C`, and `Tstg = -65..150 C`; `Tj` prints only max 150 C. No recommended operating temperature table exists, so `source.csv` `ambient` is `-`.
+- Table 7 (p.3) prints `Rth(j-a)` max `500 K/W` (FR4 PCB, single-sided copper, tin-plated, standard footprint); recorded as `500C/W`.
+- Table 8 (p.4) gives `V(BR)CBO` min 50 V (IC=100 uA, IE=0 A), `VBE` second line typ 770 mV (VCE=5 V, IC=10 mA; not entered since form asks first line), `ICBO` max 15 nA (25 C) / 5 uA (150 C), `IEBO` max 100 nA, and `NF` typ 2 / max 10 dB.
+- Fig. 10 (p.7) curve for BC847C at 25 C shows hFE ~590-600 at IC=1-2 mA (VCE=5 V), slightly above Table 8 typ 520 (min 420, max 800); Table 8 values are entered.
+- Fig. 14 (p.8) SOT23 (TO-236AB) prints `1.9` between pins 1 and 2; `pitch` is recorded as `0.95` mm per SOT-23 rule in forms.md.
+- Fig. 15 (p.9) reflow footprint (`sot023_fr`) is entered: copper solder lands are 0.7 x 0.6 mm (solder paste is 0.6 x 0.5 mm), centres `2` mm, printed horizontal spacing `1.9` mm (`land_pitch`); `3` and `1.7` mark the occupied courtyard, so `land_outer`/`land_inner` are `-`. Fig. 16 wave footprint (`sot023_fw`, pads 1.2x1.4 / 2.8x1.4 mm, centres 2.6 mm) is not entered.

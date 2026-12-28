@@ -1,0 +1,9 @@
+- Source: onsemi MMBT3906LT1/D Rev. 15 (cover date "September, 2026", rev history date 9/11/2026); embedded CASE 318 Issue AV (98ASB42226B) is dated 01 DEC 2026.
+- Ordering (p7): Lists MMBT3906L/SMMBT3906L (S prefix = AEC-Q101 automotive) and `-NC` (In Development, added in Rev 15) in T1G (reel 3000) and T3G (reel 10000); all SOT-23 Pb-Free, marking code 2A. No ambient temp printed in ordering or ratings.
+- PNP signs: All voltages and currents written without minus signs per forms.md rule 1.9; junction temp keeps -65C..150C.
+- Thermal board ambiguity (p1): FR-5 Board (Note 1: 1.0 x 0.75 x 0.062 in, area 0.75 in2) is PD=225 mW, RθJA=556 C/W; Alumina Substrate (Note 2: 0.4 x 0.3 x 0.024 in, area 0.12 in2) is PD=300 mW, RθJA=417 C/W. Took FR-5 Board as the only PCB board (first listed, conservative lower PD / higher RθJA). No RθJC or RθJL printed.
+- collector_base takes VCBO=40V from Maximum Ratings (p1); V(BR)CBO on p2 is min 40V (at IC=10 uA).
+- base_voltage (VBE(on)) is `-` because no table row is printed (only typical curve Fig. 17 on p6, and forms.md does not mark it `curve`).
+- Note p2 Electrical Characteristics prints `HFE` (capital H), `Cobo`, `Cibo`, and `T_A = 25 C`; note p2 footnote 4 pulse test PW <= 300 us, DC <= 2.0%.
+- Case 318 Issue AV (p9): e (pin 1 to 2) is 1.78/1.90/2.04 mm, while pitch per forms.md (and p9 footprint) is 0.95 mm. lead_length uses foot length L (0.30/0.43/0.55 mm); L1 is 0.35/0.54/0.69 mm. land_centres and land_inner are not printed so left `-`.
+- Pinout (p1, p10 Style 6): 1=B, 2=E, 3=C.
