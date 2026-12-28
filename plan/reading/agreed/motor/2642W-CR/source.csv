@@ -1,0 +1,14 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,FAULHABER,-,-,-,-,1
+all,title,DC-Micromotors Graphite Commutation Series 2642 ... CR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,2026 Jul. 28,-,-,-,-,1
+all,address,https://www.faulhaber.com/fileadmin/Import/Media/EN_2642_CR_DFF.pdf,-,-,-,-,-
+all,sha256,f00754650a4d6c001e47d3d139b7e8d4dbf39fe3769ab8c1e54ff68c12d0bd29,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,number,2642W024CR,D26x42,-30C..125C,-,-,1
+all,number,2642W012CR,D26x42,-30C..125C,-,nominal_voltage=12V,1
+all,number,2642W018CR,D26x42,-30C..125C,-,nominal_voltage=18V,1
+all,number,2642W036CR,D26x42,-30C..125C,-,nominal_voltage=36V,1
+all,number,2642W048CR,D26x42,-30C..125C,-,nominal_voltage=48V,1

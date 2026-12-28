@@ -1,0 +1,34 @@
+part,item,least,typical,most,condition,page
+all,tells,-,sine,-,-,1
+all,turn,-,180deg,-,-,5
+all,output_low,7%,-,-,-,5
+all,output_high,-,-,93%,-,5
+all,resolution,-,-,-,-,-
+all,linearity,-,0.1deg,0.4deg,-,5
+all,noise,-,-,-,-,-
+all,field,-,-,-,-,-
+all,gap,-,-,-,-,-
+all,die_depth,0.325mm,0.400mm,0.475mm,-,18
+all,delay,-,2us,-,-,5
+all,update,-,-,-,-,-
+all,supply_current,3.5mA,4.5mA,6mA,-,5
+all,startup_time,-,-,150us,-,5
+all,input_high,1.4V,-,-,pin=GC vcc=2.7V..5.5V,6
+all,input_high,1.4V,-,-,pin=PD vcc=2.7V..5.5V,6
+all,input_low,-,-,0.35V,pin=GC vcc=2.7V..5.5V,6
+all,input_low,-,-,0.35V,pin=PD vcc=2.7V..5.5V,6
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,up,-,pin=GC,16
+all,input_pull,-,down,-,pin=PD,16
+all,input_current,-,-,30uA,pin=GC,6
+all,input_current,-,-,30uA,pin=PD,6
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD,-,pin=GC,7
+all,counts_from,-,VDD,-,pin=PD,7

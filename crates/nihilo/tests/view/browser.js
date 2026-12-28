@@ -627,9 +627,8 @@ checks.hands = async (browser) => {
   await page.evaluate(() => nihilo.run(false));
   await page.locator(".sheet .tree button").first().click();
   if (!near(await at(), job.second.at, 1e-9)) wrong("the event leads to", await at(), "not", job.second.at);
-  await page.locator(".bar input[type=range]").focus();
-  await page.keyboard.press("End");
-  if (!near(await at(), await page.evaluate(() => nihilo.history.recording.seconds), 1e-6)) wrong("the End of the slider is", await at());
+  await page.locator(".bar input[type=range]").press("End");
+  await until(page, "the End of the slider", () => Math.abs(nihilo.now.row.at - nihilo.history.recording.seconds) < 1e-6);
 
   // Another size, a lost graphics card, light instead of dark.
   await page.evaluate(() => (nihilo.view.tab.set("run"), nihilo.stage().look({ turn: -0.6, tilt: 0.5, near: 1, shift: [0, 0], aim: [0, 0, 0] })));

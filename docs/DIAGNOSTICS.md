@@ -1858,10 +1858,13 @@ each line goes up and down that a controller drives; and no line may come more t
 later, or 2 ms from the first line on that has another number of characters, as `-10.0` for `-9.8`: a program that waits for its end waits for one tick
 more. The current of the supply and that of each battery may differ by 5 %, or by 1 uA, and so may a number in the message of a part, such as the volts per millisecond
 at which its supply comes: that is a word of the simulation, which no firmware reads. What an instrument beside the device shows, such as the torque of a motor
-on its bench, by 2 % of the most that it shows, on the average of the scenario.
+on its bench, by 2 % of the most that it shows, on the average of the scenario. A number in what such an instrument says itself, such as the watts that an ear beside a
+loudspeaker hears, may differ by one in its last digit: 0.0135 W is 0.013 or 0.014. That is a part of the `harness` that has pins and none that hears a bit or reads a voltage; what a
+terminal shows are the words of the firmware, and not one letter of them may be another one.
 
 What a converter tells the firmware may differ by one step, for two voltages that are as near as one likes can lie at both sides of an edge
-between two steps. If that is all, the form is the same. Of the full runs with coarse and with fine tolerances it is enough to be the same as one.
+between two steps. If that is all, the form is the same. Of the full runs with coarse and with fine tolerances it is enough to be the same as one, at this moment
+and at each of the three below.
 
 If it is not, the program asks what chance does. In which part of a turn of the firmware a key is pressed or a wire is cut is chance on the bench as well, and
 1 ms earlier or later is the same moment here. So the scenario is played four times in full and four times in the small form, with all that happens in it 0, 187.5,

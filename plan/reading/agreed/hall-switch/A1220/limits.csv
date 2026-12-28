@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,amps,,-,25mA,3
+all,absolute,VCC,-30V,26.5V,3
+all,absolute,VOUT,-,26V,3
+all,operating,VCC,3V,24V,4
+all,max,VOUT,-,20mA,4
+all,watts,,-,-,-
+A1220LLHLT-T,theta-ja,,-,228C/W,5
+A1220ELHLT-T,theta-ja,,-,228C/W,5
+all,junction,,-,165C,3
+A1220LLHLT-T,ambient,,-40C,150C,2
+A1220LUA-T,ambient,,-40C,150C,2
+all,esd-hbm,,-,-,-
+A1220LUA-T,theta-ja,,-,165C/W,5
+A1220ELHLT-T,ambient,,-40C,85C,2

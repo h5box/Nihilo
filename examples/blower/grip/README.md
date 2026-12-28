@@ -186,8 +186,10 @@ Gold (`finish enig`) and 1 mm are what the slim board with its bare rings asks f
 
 ## What is not proven
 
-- **`nihilo redteam first` is outstanding**: a spark into each contact, wires that slip to the contact beside, a supply the wrong way round. It was still running when this was written, with the program before
-  its last change. The other attacks of `redteam` have not been made at all.
+- **Of the attacks only `nihilo redteam first` was made**, with the program before its last change: 7 attacks in 57 simulated seconds, none of them did harm. Each of the three cells the wrong way round: the
+  board works again once it is turned. 8 kV into VBUS, CC1 and CC2 of the socket, and CC1 at ground for a second: nothing happens. It leaves two things open. With the first cell reversed the gates of `q1` and `q2` rest
+  at -1.7 V, where one piece conducts and another does not (`R010`). And the resistors at CC1 and CC2 bear 7 kV for the moment of the spark; whether a 0603 made for 75 V survives that, nobody has told (`R020`). The contacts of
+  the cells and of the motor board were not struck: they are bare copper inside the handle. The other attacks of `redteam` have not been made at all.
   The whole `nihilo fab` has not been run on this state either, only `fab --draft`, which finds no connection missing.
 - **The two boards have never run together.** Here a stand-in answers for the motor board, and a broken transistor is a resistor that lies across its supply all the time. Error 7 of the motor board was not
   played here; the program treats it like its other errors, and of those the blocked fan was played.

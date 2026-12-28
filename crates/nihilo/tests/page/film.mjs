@@ -31,12 +31,14 @@ for (const locale of ["en-US", "zh-CN"]) {
     farthest = Math.max(farthest, Math.abs(seen.middle[0] / seen.size[0] - 0.5)), smallest = Math.min(smallest, seen.high / seen.size[1]);
     return seen.at;
   };
+  // Until it is painted, however long that takes: the first frame after a jump begins with it, and the second comes when that one is done.
+  const painted = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   for (const t of [0, 0.1, 2, 4, 0.7, 3.3]) {
     await page.evaluate((t) => nihilo.seek(t), t);
-    await page.waitForTimeout(150);
+    await painted();
     await look(t);
   }
-  await page.evaluate(() => nihilo.seek(0)), await page.waitForTimeout(150);
+  await page.evaluate(() => nihilo.seek(0)), await painted();
   const shelf = await page.evaluate(() => { const s = nihilo.stage(), hit = s.pick(...s.project([0, 200, 290])); return hit && hit.body.name; });
   if (!shelf?.startsWith("shelf")) wrong("where the shelf stands there is", shelf);
   await page.evaluate(() => nihilo.run(true));

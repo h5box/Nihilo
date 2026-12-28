@@ -150,7 +150,6 @@ void nh_lay_out(void) {
     nh_at.begins = take(&end, (size_t)nh_board.parts, sizeof(nh_time));
     nh_at.debugs = take(&end, NH_DEBUG_PINS, sizeof(nh_debug));
     nh_at.levels = take(&end, (size_t)nh_board.pins, sizeof(nh_time));
-    nh_at.wears = take(&end, NH_WEARS, sizeof(nh_wear));
     nh_at.knobs = take(&end, (size_t)nh_board.knobs, sizeof(nh_knob));
     nh_at.buses = take(&end, (size_t)nh_board.ports, sizeof(nh_bus));
     nh_at.alarms = take(&end, (size_t)nh_at.alarm_count, sizeof(nh_time));
@@ -1540,20 +1539,17 @@ void nh_debugger_off(nh_part *p, int pin, bool off) {
 
 void nh_wears(nh_part *p, uint32_t at, uint32_t bytes, double cycles) {
     nh_device *d = nh_acting(p, "nh_wears");
-    nh_wear *place = nh_wear_at(d, 0);
-    for (int i = 0; i < NH_WEARS; i++) {
-        nh_wear *w = nh_wear_at(d, i);
-        if (w->times && w->part == p->index && w->at == at && w->bytes == bytes) {
-            place = w;
-            break;
-        }
-        if (place->times && (!w->times || w->last[NH_WEAR_TIMES - 1] < place->last[NH_WEAR_TIMES - 1])) {
-            place = w;
-        }
+    nh_tape *worn = nh_tape_at(d, NH_WORN);
+    size_t count = worn->length / sizeof(nh_wear), i = 0;
+    const nh_wear *all = (const nh_wear *)worn->bytes;
+    while (i < count && !(all[i].part == p->index && all[i].at == at && all[i].bytes == bytes)) {
+        i++;
     }
-    if (!place->times || place->part != p->index || place->at != at || place->bytes != bytes) {
-        *place = (nh_wear){.part = p->index, .at = at, .bytes = bytes};
+    if (i == count) {
+        nh_wear first = {.part = p->index, .at = at, .bytes = bytes};
+        nh_add(worn, &first, sizeof first);
     }
+    nh_wear *place = (nh_wear *)worn->bytes + i;
     place->times++;
     place->cycles = finite(p, "nh_wears", cycles);
     memmove(place->last, place->last + 1, sizeof place->last - sizeof place->last[0]);
