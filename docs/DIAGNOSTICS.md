@@ -1011,6 +1011,10 @@ the `max` of the pin in its package. Parts side by side share evenly. A regulato
 voltage takes the same power and a quarter more. What the board itself draws is not in it.
 
 Where a cell is on the net, also in the `harness` behind a lead, a fuse or a switch, the current comes from the cell, and not from the chip that charges it there.
+A switch inside such a lead counts as it stands at the beginning.
+
+A unit that hangs on a supply with nothing but resistors above 100 ohm, capacitors and inputs takes the voltage over these resistors, and not its `supply-current`, if it has a source of its own or
+another cable brings it one: a wire that only tells one board that the other is on feeds nobody. With only a plug or a hole on that net, or anything else, the whole `supply-current` counts.
 
 ### J010 - A unit without mass
 
