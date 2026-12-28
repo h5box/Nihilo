@@ -20,7 +20,7 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     const sheet = page.getByRole("tabpanel"), says = (text) => sheet.getByText(text).first().waitFor();
     await says("It runs the program of this source.");
     await says("Accepts 1450 to 1550 us.");
-    // A number of a row, by its name: pulse, target, orders, refused, lost.
+    // A number of a row, by its name: pulse and target in s, orders, refused, lost.
     const is = (name, value) => page.waitForFunction(([name, value]) => {
       const { real, measured } = self.nihilo.now;
       return measured()?.[real().channels.findIndex((c) => c.name === name)] === value;
@@ -36,7 +36,7 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     await held(true);
     await is("pulse", 0);
     await page.keyboard.press("Enter");
-    await is("pulse", 1530);
+    await is("pulse", 1530e-6);
     if (picture) await page.screenshot({ path: picture });
     await page.keyboard.type("1700");
     await page.keyboard.press("Enter");

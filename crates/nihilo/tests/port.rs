@@ -391,7 +391,7 @@ fn a_light_obeys_over_usb() {
 fn a_servo_hears_pulses_while_somebody_holds() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/rp2040-servo");
     let (program, _) = built(&dir);
-    let mut t = Table::of(dir, program, "pc", &["servo.SIG"]);
+    let mut t = Table::of(dir, program, "pc", &["servo.SIG", "HORN"]);
     // us of the pulses that begin within so many seconds, and us between their beginnings: to 10 us.
     let pulses = |t: &mut Table, seconds: f64| {
         const FINE: f64 = 10e-6;
@@ -435,6 +435,8 @@ fn a_servo_hears_pulses_while_somebody_holds() {
     let order = |t: &mut Table, what: &str| {
         t.board.orders(t.now, what.as_bytes()).unwrap_or_else(|e| panic!("{what}: {e:?}"));
     };
+    // Degrees, 90 of them from 1 to 2 ms as registry/servo/sg90 has it, and to 7 us.
+    let stands_at = |t: &Table, us: f64| (t.volts["HORN"].as_f64().unwrap() * 10.0 - (us - 1500.0) * 0.09).abs() < 1.0;
     let last = |t: &Table| t.rows().last().unwrap().1.clone();
     // Red, green and blue of each light of the ring.
     let ring = |t: &mut Table| -> Vec<[u8; 3]> {
@@ -460,7 +462,8 @@ fn a_servo_hears_pulses_while_somebody_holds() {
     for (i, us) in long.iter().enumerate() {
         assert!(near(*us, (1505.0 + 5.0 * i as f64).min(1540.0)), "{long:?}");
     }
-    assert_eq!(last(&t)[..4], [1540.0, 1540.0, 1.0, 0.0]);
+    assert_eq!(last(&t)[..4], [1540e-6, 1540e-6, 1.0, 0.0]);
+    assert!(stands_at(&t, 1540.0), "{:?}", t.volts);
     // 340 of 600 us are 3.97 of the 7 steps between the lights.
     let red = |r: u8| [r, 0, 0];
     assert_eq!(ring(&mut t), [red(0), red(0), red(0), red(0), red(15), red(0), red(0), red(0)]);
@@ -469,7 +472,7 @@ fn a_servo_hears_pulses_while_somebody_holds() {
     assert!(t.board.orders(t.now, b"1560").unwrap_err().message.contains("1450 to 1550 us"));
     order(&mut t, "1560us");
     t.goes(0.1);
-    assert_eq!(last(&t)[..4], [1540.0, 1540.0, 1.0, 1.0]);
+    assert_eq!(last(&t)[..4], [1540e-6, 1540e-6, 1.0, 1.0]);
 
     // Let go: at once nothing any more, and to press again does not bring it back.
     t.board.lets_go();
@@ -506,6 +509,7 @@ fn a_servo_hears_pulses_while_somebody_holds() {
     t.goes(1.5);
     let (long, _) = pulses(&mut t, 0.05);
     assert!(long.len() >= 2 && long.iter().all(|us| near(*us, 1800.0)), "{long:?}");
+    assert!(stands_at(&t, 1800.0), "{:?}", t.volts);
     assert_eq!(ring(&mut t)[6..], [red(0), red(16)]);
     order(&mut t, "free");
     t.goes(0.05);
@@ -520,6 +524,37 @@ fn a_servo_hears_pulses_while_somebody_holds() {
     t.goes(0.02);
     assert!(pulses(&mut t, 0.1).0.is_empty());
     assert!(t.board.is_held());
+}
+
+/// Something holds the servo fast. It takes more than a port of USB 2 gives, which switches off: the board is gone, and the servo with it is free.
+#[test]
+fn a_port_that_gives_up_frees_the_servo() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/rp2040-servo");
+    let (program, _) = built(&dir);
+    let mut t = Table::of(dir, program, "pc", &["VBUS", "servo.SIG"]);
+    t.goes(1.0);
+    t.board.presses(t.now).unwrap();
+    t.board.orders(t.now, b"1550").unwrap();
+    let mut least = f64::INFINITY;
+    for _ in 0..100 {
+        t.look();
+        least = t.volts["VBUS"].as_f64().unwrap().min(least);
+    }
+    // Without a load the port bears it, and the servo has its 4.8 V.
+    assert!(least > 4.8 && t.rows().last().unwrap().1[0] == 1550e-6, "{least} V, {:?}", t.rows().last());
+    // More than the 0.13 Nm that it can hold.
+    t.news.clear();
+    t.sets(&json!({ "servo.torque": -0.2 }));
+    let since = t.now;
+    while t.volts["VBUS"].as_f64().unwrap() > 1.0 {
+        assert!(t.now - since < 0.05, "the port bears it");
+        t.look();
+    }
+    // It comes back. The simulated board still has its program, and does nothing by itself, though the page has not let go.
+    t.goes(1.0);
+    let told = t.news.iter().position(|n| *n == News::Restarted).unwrap_or_else(|| panic!("{:?}", t.news));
+    let rows: Vec<_> = t.news[told..].iter().filter_map(|n| if let News::Row { values, .. } = n { Some(values) } else { None }).collect();
+    assert!(!t.board.is_held() && rows.len() > 20 && rows.iter().all(|v| v[..2] == [0.0, 0.0]), "{rows:?}");
 }
 
 /// What a radio does to somebody who holds the button: a hold-up of 0.2 s stops nothing, one of 0.3 s always, and what is between them depends on when it

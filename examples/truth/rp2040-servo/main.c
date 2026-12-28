@@ -40,7 +40,7 @@ enum {
 enum { FUNCTION_PIO1 = 7 };
 
 static const live_channel SAID[] = {
-    {"pulse", "us", 1}, {"target", "us", 1}, {"orders", "", 1}, {"refused", "", 1}, {"lost", "", 1}};
+    {"pulse", "s", 1000000}, {"target", "s", 1000000}, {"orders", "", 1}, {"refused", "", 1}, {"lost", "", 1}};
 enum { CHANNELS = sizeof SAID / sizeof *SAID };
 
 static const char REFUSED[] = "refused: us in my range, free, wide, narrow, or a colour\n";

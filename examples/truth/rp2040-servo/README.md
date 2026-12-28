@@ -53,7 +53,7 @@ shaft: it stands, and can be turned by hand. **The first pulse after that is not
 
 2. Plug the board in with BOOT held, and copy the same file as before. The servo may twitch once when it gets its supply. Then it does not move.
 3. Type `1500`, hold, Enter. The horn goes to the middle, at once, and holds. Let go: the ring is dark, and the servo is free.
-4. `1550`, then `1450`, then `1500`. The horn turns by some degrees each time. Which way, and by how many, nobody has written down for this servo: a photograph of each place says it.
+4. `1550`, then `1450`, then `1500`. The horn turns by some degrees each time. Which way, and by how many, no document says for certain: 5 degrees or 9 from the middle, and a photograph of each place tells.
 5. Only if all that went as it should: `wide`, then `1200` and `1800`. If it hums or stops before the end, let go: that is where its own stop is.
 6. **Unplug the board before a wire is moved.**
 
@@ -74,12 +74,12 @@ The 5 V pad is the contact of the USB socket itself, with neither a diode nor a 
 | Ring, as bright as this program makes it | 38 | the same, and 16 of 255 of 20 mA for each colour of each light, the most that is said of the older kinds; 12 mA in the [WS2812B-V6](https://www.world-semi.com/downloads/datasheets/en/ws2812b-v6-1.0.pdf) |
 | Servo at rest | 10 | a [seller of an SG90](https://protosupplies.com/product/servo-motor-micro-sg90/), who measured |
 | Servo while it moves | 100 to 250 | the same |
-| Servo when it is blocked | 360 | the same. Others name 650 for the same type: an estimate for this one, whose seller names none |
+| Servo when it is blocked | 360 | the same. `servo/sg90` has 700 for this one, reckoned from its torque: an estimate, for its seller names none |
 
 At full brightness eight lights take 290 mA of the newest kind and 480 mA of the older ones, and 24 of them 0.86 to 1.44 A: that is why the program does not let them, and why the ring of 24 needs a supply of its own.
 
-A port of USB 2 gives a device 500 mA. Moving without a load stays below that: 313 mA with the ring. Blocked it may be 713 mA. So may the first moment of each start, because a motor that stands takes what a blocked one takes; how long that lasts nobody has measured here,
-tens of milliseconds are an estimate. Most ports bear that, and a port may also switch off.
+A port of USB 2 gives a device 500 mA. Moving without a load stays below that: 313 mA with the ring. Blocked it may be 763 mA. So may the first moment of each start, because a motor that stands takes what a blocked one takes; how long that lasts nobody has measured here,
+tens of milliseconds are an estimate. Most ports bear that, and a port may also switch off. The simulated one does when something holds the servo fast: the board is gone then, and the servo free.
 
 The servo wants 4.8 V at least. At the plug of this board there were 5.035 V with 25 mA. With 0.5 ohm for a thin cable of 1 m, its contacts and the three wires, an estimate:
 
@@ -87,10 +87,10 @@ The servo wants 4.8 V at least. At the plug of this board there were 5.035 V wit
 |---|---|---|---|
 | moves | 250 | 4.91 | 4.61 |
 | blocked, small number | 360 | 4.86 | 4.56 |
-| blocked, large number | 650 | 4.71 | 4.41 |
+| blocked, large number | 700 | 4.69 | 4.39 |
 
 Below 4.8 V nobody promises anything: it is slower and weaker, which does not matter to a horn. The board itself bears far less: its regulator makes 3.3 V of 3.4 V as well, at so little current. So a sagging supply does not restart it; a port that switches off does.
-Then the serial port is gone, the program with it, and the servo is free. Take a short, thick cable, and a port of the computer itself instead of a hub without a supply of its own.
+Then the serial port is gone, the program with it, and the servo is free. **If the port comes back by itself the board runs what is in its flash**, and nobody knows what that does to the pins: unplug it. Take a short, thick cable, and a port of the computer itself instead of a hub without a supply of its own.
 
 If the board vanishes when the servo starts, the servo needs a supply of its own, 5 V and 1 A or more. With everything unplugged: **red goes to the plus of that supply and no longer to the board; brown to its minus, and from there a wire to GND of the board; orange stays.**
 Never join the plus of two supplies: the 5V pad leads straight into the computer.
@@ -116,8 +116,8 @@ The servo does not say where it is, so the numbers on the page are what the prog
 
 | It says | |
 |---|---|
-| `pulse` | us of the last pulse, 0 if there is none |
-| `target` | where it goes to, 0 if nowhere |
+| `pulse` | how long the last pulse was, 0 if there is none |
+| `target` | the pulse that it goes to, 0 if none |
 | `orders`, `refused` | what it has taken, and what not |
 | `lost` | rows for which it had no room |
 

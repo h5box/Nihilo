@@ -18,8 +18,8 @@ const Told = ({ of: { name, unit }, at }) => h("li", {},
 const may = derived(() => !!button() && now.real()?.is === "here" && now.real().right && !now.real().look_only);
 const Orders = () => h(Section, { title: T("cable_orders") },
   h(Actions, {}, h(Hold, { keys: true, of: () => now.real().held, on: (yes) => button.peek()?.hold(yes) }, T("cable_hold"))),
-  h(Prompt, { on: (text) => button.peek()?.order(`${text}\n`), label: T("write") }),
   () => now.real().takes && h(Note, {}, t("cable_takes", now.real().takes)),
+  h(Prompt, { on: (text) => button.peek()?.order(`${text}\n`), label: T("write") }),
   () => now.resting() && h(Note, {}, T("cable_resting")),
   () => now.unsent() !== "" && h(Note, {}, now.unsent()), h(Note, {}, T("cable_how")));
 
