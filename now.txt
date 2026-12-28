@@ -1,6 +1,6 @@
 cortex-program3: test 28e3da9a77b0e419d190c3e5df2ab21cb078434e -p nihilo --test dev --test live --test project --test brain --test firmware --test compare
-test a_machine_on_the_page ... ok
-test a_mistake_is_marked_where_it_is ... ok
-test a_port_that_is_not_there ... ok
-test a_scenario_is_played ... ok
-test a_second_one_asks ... ok
+test a_draft_after_a_run_by_hand_knows_the_currents ... ok
+test a_program_for_each_controller ... ok
+test a_package_without_a_jig_says_so ... ok
+test a_program_that_goes_wrong_is_told_by_its_line ... ok
+test a_run_by_the_mean_of_pulses_says_so ... ok
