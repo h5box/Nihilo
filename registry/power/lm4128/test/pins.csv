@@ -1,0 +1,6 @@
+part,pad,name,kind
+Lm4128,1,NC,no-connect
+Lm4128,2,GND,ground
+Lm4128,3,EN,input
+Lm4128,4,VIN,power-in
+Lm4128,5,VREF,power-out

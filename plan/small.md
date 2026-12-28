@@ -166,6 +166,15 @@ and a frame may differ by 1.
   played. Now the first of the four moments is played so as well. It counts before the first pulse alone, at all four moments, as with the noise on; what is counted behind the first pulse is untouched.
 - With that the form that is not spoilt passes, and the seven that are spoilt are refused. A test spoils this frame by 2 more, 2402, and that is refused.
 
+**The fine run at all four moments, and what an instrument says itself,** 27 December, asked for by who makes the small form and allowed by who judges. For boards without a motor.
+
+- What was measured: the converter of `examples/blocks/scale` has 24 bits. In `ends`, with all events 625 us later, it tells 218678 in the full run with coarse tolerances, 218740 in the exact one and
+  218738 in the small form, 15 ms after its load has changed. The small form was refused for being right. The fine run was there at the first moment only.
+- What was done: where the small form differs at one of the other three moments, the full run with fine tolerances is played there too, and it is enough to be the same as one of the two. It is the rule of 26 December
+  at three more places, one more truth and no wider step.
+- An ear beside a loudspeaker says its watts with two digits. 0.013505 and 0.013469 W, 0.3 % apart, became 0.014 and 0.013, and no converter stood before them that could have excused it. One in the last digit
+  of such a number is allowed now, for instruments of the `harness` that say words of their own; what the firmware prints is not touched. The same ear was 3 % off before its amplifier said that it tells 5 uV apart: that was repaired and not allowed.
+
 "Twice" and "one step" were written down before anybody had seen a run without noise. If one of the seven spoilt forms gets through, this comparison is void and the small form of
 `joint24` counts as not proven. It is not changed once more: what is red then is told as red.
 

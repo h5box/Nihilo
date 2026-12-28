@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,MagnTek,-,-,-,-,1
+all,title,MT6501 磁性角度位置传感器芯片,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.9,-,-,-,-,1
+all,date,2022.10,-,-,-,-,1
+all,address,https://www.novosns.com/en/datasheet/MT6501CT-PJ3-R/MT6501_Rev.1.9.pdf,-,-,-,-,-
+all,sha256,ddb1a3fb7567314bd21659155d5d5fe4e86f083535b8ab2121c6317c8939cc21,-,-,-,-,-
+all,pages,23,-,-,-,-,-
+all,number,MT6501CT-ADD,SOP-8,-40C..150C,tube 100,-,3

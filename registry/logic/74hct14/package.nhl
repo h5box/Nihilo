@@ -1,0 +1,60 @@
+package "1.0.0"
+brief "6 inverters, Schmitt inputs, 4.5 V to 5.5 V, SO14; and 1 more"
+
+use logic/gate
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Nexperia, 74HC_HCT14, revision 10, 29 February
+// 2024.
+part N74hct14 {
+    class logic
+    brief "74HCT14, 6 inverters, Schmitt inputs, 4.5 V to 5.5 V, SO14; and 1 more"
+    param version text
+    catalog "n74hct14.csv"
+    pin 1 1A input supply VCC vih 0.2 1V vil 0.1 49mV capacitance 3.5pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 2 1Y output supply VCC drive 100ohm absolute -0.5V.. over-supply 0.5V max 4.0mA
+    pin 3 2A input supply VCC vih 0.2 1V vil 0.1 49mV capacitance 3.5pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 4 2Y output supply VCC drive 100ohm absolute -0.5V.. over-supply 0.5V max 4.0mA
+    pin 5 3A input supply VCC vih 0.2 1V vil 0.1 49mV capacitance 3.5pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 6 3Y output supply VCC drive 100ohm absolute -0.5V.. over-supply 0.5V max 4.0mA
+    pin 7 GND ground
+    pin 8 4Y output supply VCC drive 100ohm absolute -0.5V.. over-supply 0.5V max 4.0mA
+    pin 9 4A input supply VCC vih 0.2 1V vil 0.1 49mV capacitance 3.5pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 10 5Y output supply VCC drive 100ohm absolute -0.5V.. over-supply 0.5V max 4.0mA
+    pin 11 5A input supply VCC vih 0.2 1V vil 0.1 49mV capacitance 3.5pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 12 6Y output supply VCC drive 100ohm absolute -0.5V.. over-supply 0.5V max 4.0mA
+    pin 13 6A input supply VCC vih 0.2 1V vil 0.1 49mV capacitance 3.5pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 14 VCC power-in draws 220uA operating 4.5V..5.5V absolute -0.5V..7V
+    param inverts text "1Y: 1A; 2Y: 2A; 3Y: 3A; 4Y: 4A; 5Y: 5A; 6Y: 6A"
+    param truth number 1
+    param delay time 17ns
+    param delay_at voltage 5V
+    param slow time 20ns
+    param slow_at voltage 4.5V
+    param quiet current 40uA
+    param uneasy current 30uA
+    param uneasy_drop voltage 600mV
+    need decoupling VCC 100nF within 5mm
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. A Schmitt input switches here where the last piece would."
+    assumes "The resistance of its outputs is the highest guaranteed voltage divided by its current, 400 mV at 4 mA."
+    assumes "That an input takes the additional current when it is 600 mV below the supply is an estimate."
+    assumes "The supply at which it begins to work is an estimate, 0.85 times the lowest."
+    behavior "logic/gate/gate.c" { symbol gate; supply VCC on 3.82V off 3.38V }
+    rating { ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Nexperia"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/14be360d5023de3678ac97c5270a2114.pdf?productCode=C5967"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SO14" {
+        dual 14 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1.27mm x 0.31mm..0.51mm
+        pin1 -4mm 3.81mm
+        body 3.9mm x 8.65mm x 1.75mm color "#202020"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "TSSOP14" {
+        dual 14 pitch 0.65mm span 6.2mm..6.6mm lead 0.45mm..0.75mm x 0.19mm..0.3mm
+        pin1 -4.2mm 1.95mm
+        body 4.4mm x 5mm x 1.2mm color "#202020"
+    }
+    body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}

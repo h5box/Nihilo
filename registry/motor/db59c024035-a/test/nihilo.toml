@@ -1,0 +1,4 @@
+[device]
+name = "db59c024035-a-test"
+version = "0.1.0"
+hardware = "main.nhl"

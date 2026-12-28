@@ -1,0 +1,10 @@
+part,pad,name,kind
+Lmr14030,1,BOOT,analog
+Lmr14030,2,VIN,power-in
+Lmr14030,3,EN,input
+Lmr14030,4,RT_SYNC,analog
+Lmr14030,5,FB,analog
+Lmr14030,6,SS,analog
+Lmr14030,7,GND,ground
+Lmr14030,8,SW,power-out
+Lmr14030,EP,EP,ground

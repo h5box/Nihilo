@@ -1,0 +1,4 @@
+# Vishay, 30108, 11-Dec-2023
+part,what,pin,low,high,page
+Wsk2512,watts,,,1.0W,1
+Wsk2512,ambient,,-65C,170C,2

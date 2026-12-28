@@ -86,6 +86,13 @@ const FINEST: f64 = 1e-9;
 /// F. An input with so much at it is meant to turn late, as the one for a reset or that of a key: 1 mV that its supply is off, with which
 /// a net may reckon otherwise, are 20 us there, half a period of a control loop. It hears of a tenth.
 const LATE_FARADS: f64 = 10e-9;
+/// F. A capacitor with less than this holds nothing that somebody would miss.
+const KEPT_FARADS: f64 = 90e-9;
+/// Ohm, and s together with what the supply has of its own: up to there a capacitor behind a resistor damps it, see `dampers`.
+const DAMPING_OHMS: f64 = 10.0;
+const DAMPING_SECONDS: f64 = 10e-6;
+/// Share of what a supply has: with less a pump does not move it, see `pumped`.
+const PUMPED_SHARE: f64 = 0.1;
 const LATE_STILL: f64 = 0.9 * STILL;
 
 impl Cluster {
@@ -921,6 +928,36 @@ impl<'d> Plan<'d> {
         found
     }
 
+    /// Free nets with a capacitor that a small resistance ties to a supply with little of its own, as what takes the ringing out of a
+    /// plug does. Solved apart, the two hear of each other too late for that: a plug with 28 V rang up to 50 V instead of 32 V.
+    fn dampers(&self, supplies: &BTreeSet<NodeId>) -> Vec<NodeId> {
+        let free = |n: NodeId| n != self.ground && !supplies.contains(&n);
+        let ohms = |e: &PlacedElement| self.design.parts[e.part].elements[e.index].params.get("ohms").copied().unwrap_or(f64::INFINITY);
+        let ways: Vec<(NodeId, NodeId, f64)> = self
+            .elements
+            .iter()
+            .filter(|e| e.kind == ElementKind::Resistor && e.nodes.iter().all(|n| *n != self.ground))
+            .flat_map(|e| [(e.nodes[0], e.nodes[1], ohms(e)), (e.nodes[1], e.nodes[0], ohms(e))])
+            .filter(|(from, to, ohms)| from != to && free(*to) && *ohms < DAMPING_OHMS)
+            .collect();
+        let mut found = Vec::new();
+        for supply in supplies {
+            let most = DAMPING_OHMS.min(DAMPING_SECONDS / self.holds_alone(*supply));
+            let mut reached = vec![(*supply, 0.0)];
+            let mut next = 0;
+            while let Some((from, so_far)) = reached.get(next).copied() {
+                next += 1;
+                for (_, to, ohms) in ways.iter().filter(|w| w.0 == from) {
+                    if so_far + ohms < most && reached.iter().all(|(n, _)| n != to) {
+                        reached.push((*to, so_far + ohms));
+                    }
+                }
+            }
+            found.extend(reached[1..].iter().map(|(n, _)| *n).filter(|n| self.holds_alone(*n) >= KEPT_FARADS));
+        }
+        found
+    }
+
     fn form_clusters(&mut self) {
         let supplies = self.supply_nets();
         let fixed = |n: NodeId| n == self.ground || supplies.contains(&n);
@@ -954,6 +991,9 @@ impl<'d> Plan<'d> {
         joined.extend(self.between_supplies(&supplies));
         joined.extend(self.join_wires(&supplies, &joined, &mut groups));
         joined.extend(self.inside_parts(&supplies, &mut groups));
+        if self.small {
+            joined.extend(self.dampers(&supplies));
+        }
         let led = self.led(&supplies);
         joined.extend(led.iter().map(|pair| pair[0]));
 
@@ -1112,12 +1152,33 @@ impl<'d> Plan<'d> {
                 homes.extend(e.nodes.iter().copied().filter(is_free).map(|n| groups.find(n)));
             }
         }
+        homes.extend(self.pumped(within).into_iter().map(|n| groups.find(n)));
         let mut ends = |g: usize| -> Vec<NodeId> {
             let beside = self.elements.iter().filter(|e| !self.is_cable(e) && e.carrying().any(|n| is_free(&n) && groups.find(n) == g));
             let found: BTreeSet<NodeId> = beside.flat_map(|e| e.nodes.iter().copied()).filter(|n| within.contains(n)).collect();
             found.into_iter().collect()
         };
         homes.into_iter().map(|g| (g, ends(g))).collect()
+    }
+
+    /// For the small form: an end of each capacitor that switches or diodes hang now on one supply and now on another that has not much
+    /// more itself. What a stroke of such a pump brings moves that supply while it flows: told of it only afterwards, the capacitor
+    /// brings too much or too little each time.
+    fn pumped(&self, within: &BTreeSet<NodeId>) -> Vec<NodeId> {
+        use ElementKind::{Capacitor, Diode, Resistor, Switch};
+        let is_free = |n: NodeId| n != self.ground && !within.contains(&n);
+        let farads = |e: &PlacedElement| self.design.parts[e.part].elements[e.index].params.get("farads").copied().unwrap_or(0.0);
+        let on = |n: NodeId| self.elements.iter().filter(move |e| e.carrying().any(|o| o == n));
+        let moves = |n: NodeId, farads: f64| {
+            let hung = on(n).filter(|e| matches!(e.kind, Switch | Diode)).flat_map(|e| e.carrying());
+            hung.filter(|o| within.contains(o)).any(|o| farads > PUMPED_SHARE * self.holds_alone(o))
+        };
+        let capacitors = self.elements.iter().filter(|e| self.small && e.kind == Capacitor && farads(e) >= KEPT_FARADS);
+        capacitors
+            .filter(|e| e.nodes.iter().all(|n| is_free(*n) && on(*n).all(|e| matches!(e.kind, Capacitor | Diode | Resistor | Switch))))
+            .filter(|e| e.nodes.iter().any(|n| moves(*n, farads(e))))
+            .map(|e| e.nodes[0])
+            .collect()
     }
 
     /// Joins each firm net to those who have most to do with it. The others draw from it, but nobody from one who
@@ -1289,6 +1350,15 @@ impl<'d> Plan<'d> {
         found
     }
 
+    /// A net with nothing on it but diodes, such as the middle of two that stand against each other for a surge of either sign. It is no more
+    /// than the inside of a part that has both: when a plug rings it clamps the supply within a fraction of a microsecond.
+    fn is_between_diodes(&self, n: NodeId) -> bool {
+        let mut on = self.elements.iter().filter(|e| e.nodes.contains(&n)).peekable();
+        on.peek().is_some()
+            && on.all(|e| e.kind == ElementKind::Diode)
+            && !self.pins.iter().any(|p| p.net == n && has_cell(self.pin_def(p.r)))
+    }
+
     /// Groups that touch a supply net and either lie inside parts entirely or hold
     /// a source: what feeds a supply net is solved with it.
     fn inside_parts(&self, supplies: &BTreeSet<NodeId>, groups: &mut Groups) -> Vec<NodeId> {
@@ -1305,7 +1375,8 @@ impl<'d> Plan<'d> {
                 feeding.insert(g);
             }
         }
-        let with_net: BTreeSet<usize> = (0..nets).map(|n| groups.find(n)).collect();
+        let alone = |n: &NodeId| self.small && self.is_between_diodes(*n);
+        let with_net: BTreeSet<usize> = (0..nets).filter(|n| !alone(n)).map(|n| groups.find(n)).collect();
         touching.into_iter().filter(|g| feeding.contains(g) || !with_net.contains(g)).collect()
     }
 

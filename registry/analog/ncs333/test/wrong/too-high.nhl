@@ -1,0 +1,23 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use analog/ncs333
+use world/bench-supply
+
+device Wrong {
+    net MAIN 7.7V
+    net IN
+    net GND ground
+    MAIN -- a: Res(100k) -- IN -- b: Res(10k) -- GND
+    u: Ncs333
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.IN1P -- IN
+    u.OUT1 -- u.IN1N
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

@@ -8,8 +8,7 @@
  * The buck converter of both is in buck.h.
  *
  * Not in here: the temperature of the
- * chip, and with it OTW and OTSD; ripple of the pump; offset of the amplifiers, and so what
- * their calibration is for. */
+ * chip, and with it OTW and OTSD; ripple of the pump; the drift of the offset of the amplifiers, 10 uV/K. */
 #include "buck.h"
 #include "model/flying/flying.h"
 #include "model/ignored/ignored.h"
@@ -289,7 +288,9 @@ static void amplify(nh_part *p, const driver *d) {
     int gain = 10 << (d->reg[CONTROL2] >> 2 & 3);
     for (int i = 0; i < 2; i++) {
         bool shorted = nh_level(p, PIN_DC_CAL) || d->reg[CONTROL2] & CAL1 << i;
-        double out = middle - (shorted ? 0 : gain * (nh_volts(p, N[i]) - nh_volts(p, P[i])));
+        double in =
+            (shorted ? 0 : nh_volts(p, N[i]) - nh_volts(p, P[i])) + nh_stimulus(p, i ? STIM_OFFSET_2 : STIM_OFFSET_1);
+        double out = middle - gain * in;
         nh_tune(p, OUT[i], out > most ? most : out < OUTPUT_LEAST ? OUTPUT_LEAST : out);
     }
 }

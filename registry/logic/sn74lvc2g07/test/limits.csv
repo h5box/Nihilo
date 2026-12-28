@@ -1,0 +1,14 @@
+# Texas Instruments, SCES308M, revision M, NOVEMBER 2026
+part,what,pin,low,high,page
+Sn74lvc2g07,absolute,1A,-0.5V,6.5V,4
+Sn74lvc2g07,absolute,2A,-0.5V,6.5V,4
+Sn74lvc2g07,absolute,2Y,-0.5V,6.5V,4
+Sn74lvc2g07,max,2Y,,24mA,4
+Sn74lvc2g07,absolute,VCC,-0.5V,6.5V,4
+Sn74lvc2g07,operating,VCC,1.65V,5.5V,4
+Sn74lvc2g07,absolute,1Y,-0.5V,6.5V,4
+Sn74lvc2g07,max,1Y,,24mA,4
+Sn74lvc2g07,theta-ja,,,225.5C/W,5
+Sn74lvc2g07,ambient,,-40C,125C,5
+Sn74lvc2g07,esd-hbm,,,2000V,4
+Sn74lvc2g07,watts,,,,-

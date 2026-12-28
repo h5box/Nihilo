@@ -265,11 +265,12 @@ impl Sheet<'_> {
     }
 
     /// Whether a line comes closer to a pad than its volts ask for only where it leaves a pin
-    /// beside it, as the raster allows it.
+    /// of its own beside it, as the raster allows it.
     fn leaves(&self, run: &Run, p: &Terminal, (a, b): (Point, Point)) -> bool {
         let s = self.scene;
         let gap = run.widths.iter().fold(0.0, |w: f64, x| w.max(*x)) / 2.0 + s.apart.between(p.net, Some(run.net), run.layer.index());
-        let beside = s.apart.neighbours(&s.pads, p, s.board.rules.track_mm);
+        let mut beside = s.apart.neighbours(&s.pads, p, s.board.rules.track_mm);
+        beside.retain(|o| o.net == Some(run.net));
         let steps = (nihilo_geom::length((b.0 - a.0, b.1 - a.1)) / LOOK_MM).ceil().max(1.0) as usize;
         (0..=steps)
             .map(|i| between(a, b, i as f64 / steps as f64))

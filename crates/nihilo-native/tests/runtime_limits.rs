@@ -171,3 +171,29 @@ fn looks_become_rarer() {
     let as_if = (0..12).map(|k| 1 << k).find(|times| frames(*times, 1) == kept);
     assert!(as_if.is_some_and(|times| times > 1), "pictures of no such run: as if {as_if:?}");
 }
+
+/// A log goes round through a hundred pages of a flash, and another one through as many. Of the sixty-four that had a place each was the one that
+/// had rested longest when it came around again: all had been erased once.
+#[test]
+fn every_page_that_wears_is_counted() {
+    let device = "use test/worn, passive, world/bench-supply
+device Logs {
+    net VDD 5V
+    net GND ground
+    one: Worn
+    one.VDD -- VDD
+    one.VSS -- GND
+    other: Worn(pages: 50)
+    other.VDD -- VDD
+    other.VSS -- GND
+    harness { power: BenchSupply; power.P -- VDD; power.N -- GND }
+}
+scenario long for 10.005ms { }";
+    let (d, image) = fake::bench(device, None);
+    let worn = run(&d, &image, &d.scenarios[0], 1, None, &[], false).worn;
+    let times: Vec<u64> = worn.iter().map(|w| w.times).collect();
+    let (one, other) = times.split_at(100);
+    // A thousand times 10 us, less the start of the supply.
+    assert!(one.iter().all(|t| (9..=10).contains(t)) && one.iter().sum::<u64>() >= 990, "{one:?}");
+    assert!(other.len() == 50 && other.iter().all(|t| (19..=20).contains(t)), "{other:?}");
+}

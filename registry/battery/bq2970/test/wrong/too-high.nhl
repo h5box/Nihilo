@@ -1,0 +1,28 @@
+// C004
+// A tenth more than its supply bears.
+use passive
+use battery/fs8205a
+use world/bench-supply
+use battery/bq2970
+
+device Wrong {
+    net GND ground
+    net B1 13.2V
+    net T1
+    net P1 13.2V
+    u1: Bq2970(mpn: "BQ29700DSER")
+    k1: Fs8205a
+    B1 -- r1: Res(100ohm) -- P1 -- u1.BAT
+    u1.VSS -- GND
+    u1.VN -- s1: Res(1kohm) -- T1
+    u1.DOUT -- k1.G1
+    u1.COUT -- k1.G2
+    k1.S1 -- GND
+    k1.S2 -- T1
+    harness {
+        a1: BenchSupply
+        a1.P -- B1
+        a1.N -- GND
+    }
+    board { test-points none }
+}

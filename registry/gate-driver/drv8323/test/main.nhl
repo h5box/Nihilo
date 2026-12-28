@@ -111,6 +111,21 @@ scenario measures for 5ms {
     expect volts stage.u.SOA 1.64V..1.66V from 4.5ms
 }
 
+// The low side of phase A is on for 1.6 us of each 50 us, less than the 2 us after which the model looks at everything again.
+// 6.6 V drive 7.8 A through the coils, 39 mV at the shunt and 0.77 V at SOA, which has settled 0.6 us after each edge: tSET in 7.5.
+scenario looks-late for 3ms {
+    set stage.bench.volts 12V
+    set stage.logic.volts 3.3V
+    set stage.cmd.enable 1
+    set stage.cmd.duty-a 95%
+    set stage.cmd.duty-b 40%
+    set stage.cmd.duty-c 40%
+    at 1.5ms set stage.cmd.run 1
+    expect volts stage.u.SOA 2.35V..2.5V from 2.9003ms to 2.9018ms
+    expect volts stage.u.SOA 1.64V..1.66V from 2.9033ms to 2.9487ms
+    expect volts stage.u.SOA 2.35V..2.5V from 2.9503ms to 2.9518ms
+}
+
 scenario short-to-ground for 12ms {
     set stage.bench.volts 24V
     set stage.logic.volts 3.3V
@@ -286,6 +301,23 @@ scenario tells-and-takes-settings for 6ms {
     expect volts open.u.SOB 0.89V..0.92V from 4.2ms to 4.4ms
     expect volts open.u.SOB 1.26V..1.29V from 5ms
     expect volts open.u.SOA 1.64V..1.66V from 5ms
+}
+
+// 4 mV at the input, which 7.5 allows, are 80 mV at SO with a gain of 20. With CSA_CAL_A and _B the inputs are shorted and the gain
+// is 40, and so whoever learns the zero there finds twice as much: 8.3.4.3.
+scenario is-off-by-some-millivolts for 3ms {
+    set stage.logic.volts 3.3V
+    set open.bench.volts 12V
+    set open.cmd.enable 1
+    set open.u.offset-a 4mV
+    set open.u.offset-b -4mV
+    at 1.5ms set open.spi.word 12955     // writes 0x29b to register 6
+    at 2.5ms set open.spi.word 12931     // and 0x283
+    expect volts open.u.SOA 1.56V..1.58V from 1.2ms to 1.4ms
+    expect volts open.u.SOB 1.72V..1.74V from 1.2ms to 1.4ms
+    expect volts open.u.SOA 1.48V..1.5V from 1.7ms to 2.4ms
+    expect volts open.u.SOB 1.8V..1.82V from 1.7ms to 2.4ms
+    expect volts open.u.SOA 1.56V..1.58V from 2.7ms
 }
 
 // OCP_MODE latched, 0.06 V: a phase to ground stops all three, register 0 says FAULT, VDS_OCP and VDS_HA, and

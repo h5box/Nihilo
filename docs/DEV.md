@@ -96,6 +96,7 @@ and there are no names.
 | `old` | whether what `runs` and whether the `page` is of other files than those that are there now. Who takes a change back has the ones from before it again, and neither is old |
 | `check` | what the last check said, as below, or `null` |
 | `page` | the round that the page is of, or `null` |
+| `real` | the board on the cable, see "A real board", or `null` |
 
 All requests of `nihilo step` are understood. An `id` of any kind in a request stands in its answer. What cannot be done is answered with `{"error": [..]}`,
 nothing has changed then, and the next request is welcome.
@@ -150,6 +151,7 @@ They stand in the order in which `of` asks for them, called as after `expect`, i
 | `sound SOUNDER` | Hz of the tone that its pins make, or 0 |
 | `angle`, `speed`, `torque JOINT` | rad, rad/s, and N m of the gear; of a slide `position`, `speed` and `force` |
 | `height`, `tilt`, `ahead`, `aside` | of the base of a machine that nothing holds |
+| `real NUMBER` | what the board on the cable has said last, by the name that its program gives it, such as `real volts V3V3`; NaN as long as nobody says it, see "A real board" |
 | `base` | seven numbers: where it is, `x`, `y`, `z`, and how it is turned as a quaternion, `w`, `x`, `y`, `z` |
 
 A picture has 2 in byte 0, the bytes of a pixel in byte 1, 1 for grey or 3 for red, green and blue, in bytes 2 and 3 which `shows` it is of, in 4 to 7 its place in `of`, in 8 to 15 the simulated seconds,
@@ -180,6 +182,42 @@ programs take without being told: `connect(at, max_size=None)` with the `websock
 
 With `--bare` there are no pictures. If the machine that runs has no page, a listener is told `ended`.
 
+## A real board
+
+    nihilo dev --device /dev/ttyACM0       # or COM3; --baud 921600 if its firmware does not say 115200
+
+The board stands beside the simulated device, which runs on as always. **As long as nobody holds the button of the page it is only looked at**: all that goes to it is the question who is there. Its firmware has to use
+[firmware/live](../registry/firmware/live/live.h), which says some numbers with the names that they have here, `volts V3V3` or `angle pivot`, and whatever else people are to read. No real board has done so yet
+(docs/STATUS.md).
+
+- `rows` has its numbers beside the simulated ones: `{"do":"rows","of":["volts V3V3","real volts V3V3"],"every":0.01}`. Each row has what the board said last. The two part in time, for nobody tells the
+  simulation what happens to the board.
+- `real` in the first message, and a line `real` for whoever listens each time something about it changes, has `is`: `closed` if the port cannot be used, with the `error`; `silent` if nobody says who is there;
+  `stranger` if it speaks another version; `here`. Then there are the `channels` with `name` and `unit`, the last `values`, the `seconds` of the board's own clock that they are of, and their `age`. The
+  line comes only when something changes, not for each number.
+- `real-says` has the last `values`, in the order of `channels`, and their `seconds`, at most 20 times a second by the clock on the wall: the board does not wait for a slow simulation, but `rows` go by simulated
+  seconds.
+- `right` is `true` if the board runs just the program that the source makes now: it says a sum over itself. Save another source, and it is `false` until the board has that one. Its numbers come all the same.
+- `real-heard` has text for people from the board, `heard`, bytes in hexadecimal.
+- `now` and a second `nihilo dev` have the same with what the simulation has for each number, `simulated`: `the board on COM3: it runs the program of this source: volts V3V3 3.29 V (simulated 3.3)`.
+- Whoever pulls the cable gets `closed`, and NaN in the rows. The port is tried again each second. **Some boards start anew whenever a program opens their port**, as with every serial monitor: mind that where something
+  can move.
+- What a board says is what its program believes. A sensor that is mounted wrong agrees with itself.
+
+**Orders.** `{"do":"order","send":"31"}` sends up to 64 bytes in hexadecimal to the board, which gets them from `live_get()`. It goes out only if three things hold at that moment:
+
+1. A person holds the button on the page, on the computer that has the cable. No program can press it: the page gets a word for it that is not in `build/dev/wire` nor in any message, and none that comes from another
+   computer gets it. That keeps mistakes away, not a program of this computer that means to deceive: it could play the page.
+2. The guest commands, see "Who commands". If it says nothing for a second it does so no longer, and the button has to be pressed once more, too.
+3. The board answers, and runs the program of this source.
+
+If one of them does not hold the answer is `T019` with the reason, and nothing is kept for later. Else it has the number of the `order`, and a line `real-order` tells whoever listens whether the board has `taken`
+it, or the `error`. The next order goes out only after that. `held` in `real` says whether the board counts the button as held.
+
+When one of the three ends, the board is told so at once: `live_ordered()` is false from then on, and its firmware does what it does without orders, which it has to do by itself. If the page, this program or the computer hangs, the last sign is
+missing: the page is waited for 0.25 s, this program 0.3 s by the board, unless its source says otherwise. **After that, and after a reset or a pulled cable, the button has to be let go and pressed once more.** What had been ordered before
+is not done again. The simulated device gets nothing of all this. **This is no emergency stop**: a machine that can hurt somebody has one with a wire of its own, which works when everything here has failed.
+
 ## What a listener is told
 
 Lines that no request belongs to; `told` says what about:
@@ -200,6 +238,7 @@ Lines that no request belongs to; `told` says what about:
 | `new` | another device has taken over: `hello`, its first line of `nihilo step` and what it `can`; `seconds`, and where the old one `was`; what was `left_out`; `took`, from saving to now. `heard` and `log` are what it has said since *its* start |
 | `redoing` | the new device is on its way there: it is at `seconds` and goes on `until`, and has `heard` this so far |
 | `same` | what was saved makes no difference to what runs, which goes on. `hello` has what is told about it now |
+| `real`, `real-says`, `real-heard`, `real-order` | something about the board on the cable, and what it says to people, see "A real board" |
 | `ended` | these `rows` come no more, for the new device has not what they were about, and `why`. The others go on |
 | `page` | the page has changed: `has`, the blocks that have something else in them than before, and `lacks`, what is still to come: `layout`, the tracks of the board. A block that is not there yet is in neither and `null`: what it held before is old, and nothing better is known. `module` in `has`, which only a machine has, says that the simulation of the page is another one: its bytes, a module of WebAssembly, are at the address of the page with `module` behind it |
 

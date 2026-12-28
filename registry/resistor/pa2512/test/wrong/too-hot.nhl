@@ -1,0 +1,29 @@
+// S003 C022
+// A tenth more power than it bears.
+use passive
+use world/bench-supply
+use world/bench-load
+use resistor/pa2512
+
+device Wrong {
+    net GND ground
+    net IN 12V
+    net HIGH 48.4mV
+    r: Pa2512
+    r.A -- HIGH
+    r.B -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- IN
+        s0.N -- GND
+        a0: BenchLoad
+        a0.P -- IN
+        a0.N -- HIGH
+    }
+    board { test-points none }
+}
+
+scenario heats for 1100ms {
+    set s0.volts 12V
+    at 1ms set a0.amps 57.45A
+}

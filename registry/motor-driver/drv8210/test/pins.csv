@@ -1,0 +1,7 @@
+part,pad,name,kind
+Drv8210,1,IN1,input
+Drv8210,2,IN2,input
+Drv8210,3,GND,ground
+Drv8210,4,OUT2,passive
+Drv8210,5,VM,power-in
+Drv8210,6,OUT1,passive

@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "10 mohm, 1 %, 1.0 W, WSL2512-0R007"
+
+// Written by tools/parts from the tables that were read from its datasheet: Vishay, 30100, 20-Nov-2026.
+part Wsl2512 {
+    class resistor
+    brief "WSL2512R0100FEA, 10 mohm, 1 %, 1.0 W, WSL2512-0R007"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Left out: that a piece is off by up to 1 % at 25 C, and by up to 75 ppm more for each degree, one way or the other."
+    assumes "`watts` holds up to 70 C around it; from there it falls to nothing at 170 C."
+    model {
+        resistor r A B ohms 10mohm
+    }
+    rating { watts 1.0W; ambient -65C..170C }
+    source {
+        maker "Vishay"; mpn "WSL2512R0100FEA"; lcsc "C844901"
+        cpl 0deg guessed
+        price 0.3633USD; price 0.2907USD from 50; price 0.2595USD from 150
+        price 0.2207USD from 500; price 0.1766USD from 2000; price 0.1662USD from 4000
+        as-of "2026-10-22"; datasheet "https://www.vishay.com/docs/30100/wsl.pdf"
+    }
+    footprint "WSL2512-0R007" {
+        dual 2 pitch 1mm span 5.71mm pad 1.65mm x 3.68mm rect
+        pin1 -4.18mm 0mm
+    }
+    body 6.35mm x 3.18mm x 0.889mm color "#1c1c20"
+}

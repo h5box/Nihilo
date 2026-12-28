@@ -1,0 +1,9 @@
+part,pad,name,kind
+Csd17571q2,1,D,passive
+Csd17571q2,2,D,passive
+Csd17571q2,5,D,passive
+Csd17571q2,6,D,passive
+Csd17571q2,EP,D,passive
+Csd17571q2,3,G,passive
+Csd17571q2,4,S,passive
+Csd17571q2,EP2,S,passive

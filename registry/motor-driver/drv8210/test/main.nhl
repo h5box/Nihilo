@@ -1,0 +1,70 @@
+// A winding between the outputs: forward, back, braking and asleep; and one whose current the limit holds.
+use passive
+use world/bench-supply
+use world/bench-parts
+use motor-driver/drv8210
+
+device Test {
+    net GND ground
+    net V33 3.3V
+    net VREF
+    net MOTOR11 5V
+    net A11
+    net B11
+    u11: Drv8210
+    u11.VM -- MOTOR11
+    u11.GND -- GND
+    u11.IN1 -- A11
+    u11.IN2 -- B11
+    net u11P
+    net u11N
+    net u11W
+    u11.OUT1 -- u11P
+    u11.OUT2 -- u11N
+    harness {
+        v33: BenchSupply
+        v33.P -- V33
+        v33.N -- GND
+        vref: BenchSupply
+        vref.P -- VREF
+        vref.N -- GND
+        coil_u11: BenchCoil(9.47mH, ohms: 1mohm)
+        coil_u11.A -- u11P
+        coil_u11.B -- u11W
+        ohms_u11: BenchOhms(9.47ohm)
+        ohms_u11.A -- u11W
+        ohms_u11.B -- u11N
+        m11: BenchSupply
+        m11.P -- MOTOR11
+        m11.N -- GND
+        a11: BenchSupply
+        a11.P -- A11
+        a11.N -- GND
+        b11: BenchSupply
+        b11.P -- B11
+        b11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario drives for 34.2ms {
+    set v33.volts 3.3V
+    set vref.volts 2V
+    set m11.volts 5V
+    at 1ms set a11.volts 3.3V
+    at 1ms set b11.volts 0V
+    expect volts u11P 4.7243V..4.7643V from 9.1ms to 9.6ms
+    expect volts u11N 215.02mV..238.63mV from 9.1ms to 9.6ms
+    expect current m11 464.7mA..493.5mA from 9.1ms to 9.6ms
+    at 10.1ms set a11.volts 0V
+    at 10.1ms set b11.volts 3.3V
+    expect volts u11N 4.7243V..4.7643V from 19.1ms to 19.6ms
+    expect volts u11P 215.02mV..238.63mV from 19.1ms to 19.6ms
+    at 20.1ms set a11.volts 3.3V
+    at 20.1ms set b11.volts 3.3V
+    expect volts u11P -5mV..5mV from 29.1ms to 29.6ms
+    expect volts u11N -5mV..5mV from 29.1ms to 29.6ms
+    at 30.1ms set a11.volts 0V
+    at 30.1ms set b11.volts 0V
+    expect current m11 800pA..256.1nA from 33.7ms to 34.2ms
+}

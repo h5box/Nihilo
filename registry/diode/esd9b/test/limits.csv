@@ -1,0 +1,16 @@
+# onsemi, ESD9B/D, revision 7, January, 2023
+part,what,pin,low,high,page
+ESD9B5.0ST5G,standoff,,,5.0V,2
+ESD9B5.0ST5G,peak-amps,,,2A,2
+ESD9B5.0ST5G,theta-ja,,,400C/W,1
+ESD9B5.0ST5G,junction,,-55C,150C,1
+ESD9B5.0ST5G,esd-contact,,,18kV,1
+ESD9B5.0ST5G,watts,,,300mW,1
+ESD9B5.0ST5G,ambient,,,,-
+ESD9B3.3ST5G,standoff,,,3.3V,1
+ESD9B3.3ST5G,peak-amps,,,2A,1
+ESD9B3.3ST5G,theta-ja,,,400C/W,1
+ESD9B3.3ST5G,junction,,-55C,150C,1
+ESD9B3.3ST5G,esd-contact,,,18kV,1
+ESD9B3.3ST5G,watts,,,300mW,1
+ESD9B3.3ST5G,ambient,,,,-

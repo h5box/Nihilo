@@ -1,0 +1,140 @@
+package "1.0.0"
+brief "Step-down, 6 V, 1.2 A, 3.3 V, WSON-8; and 1 more"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSAE8F, revision F,
+// NOVEMBER 2016.
+part Tps62082dsgr {
+    class regulator
+    brief "TPS62082DSGR, step-down, 6 V, 1.2 A, 3.3 V, WSON-8"
+    pin 1 EN input vih 1V vil 400mV supply VIN absolute -0.3V.. over-supply 0.3V required
+    pin 2 GND ground
+    pin 3 MODE input vih 1V vil 400mV supply VIN absolute -0.3V.. over-supply 0.3V required
+    pin 4 FB analog absolute -0.3V..3.6V required
+    pin 5 VOS analog absolute -0.3V..7V optional
+    pin 6 PG open-drain absolute -0.3V..7V optional
+    pin 7 SW power-out absolute ..7V required
+    pin 8 VIN power-in operating 2.3V..6V absolute -0.3V..7V
+    pin EP EP ground
+    param feedback voltage 3.3V
+    param hertz frequency 2MHz
+    param gain number 18.4
+    param lag time 17.9us
+    param coil inductance 1uH
+    param most current 2.8A
+    param most_after current 0A
+    param least current 120mA
+    param rise time 1ms
+    param patience time 0s
+    param rest time 0s
+    param shortest time 100ns
+    param widest number 1
+    param good_fall number 0.9
+    param good_rise number 0.95
+    param quiet current 30uA
+    param rest_amps current 7uA
+    param edge time 10ns
+    param charge number 4.8e-09
+    param high resistance 95mohm
+    param low resistance 70mohm
+    need decoupling VIN 10uF within 5mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Left out: what MODE changes; the levels named for it are those of EN."
+    assumes "Left out: what happens at VOS."
+    assumes "Left out: that PG also tells an output that is too high."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 18.4 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 4.8 nC), and the shortest pulse, 100 ns."
+    model {
+        bridge stage VIN HALF GND hertz 2MHz ron_high 90mohm ron_low 65mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 7uA volts_min 1V
+        switch discharge SW GND ron 1kohm roff 1Gohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 1.92V off 1.8V }
+    rating { watts 1.6W; amps 1.2A; theta-ja 59.7C/W; theta-jb 8.6C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS62082DSGR"; lcsc "C485809"
+        cpl 270deg guessed
+        price 1.8178USD; price 1.6195USD from 10; price 1.4802USD from 30
+        price 1.3523USD from 100; price 1.2933USD from 500; price 1.2687USD from 1000
+        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps62082.pdf"
+    }
+    footprint "WSON-8" {
+        dual 8 pitch 0.5mm span 1.9mm pad 0.5mm x 0.25mm rect
+        thermal EP 0.9mm x 1.6mm vias 1 x 1
+        pin1 -1.7mm 0.75mm
+    }
+    body 2mm x 2mm x 0.8mm color "#202020"
+}
+
+part Tps62080dsgr {
+    class regulator
+    brief "TPS62080DSGR, step-down, 6 V, 1.2 A, WSON-8"
+    pin 1 EN input vih 1V vil 400mV supply VIN absolute -0.3V.. over-supply 0.3V required
+    pin 2 GND ground
+    pin 3 MODE input vih 1V vil 400mV supply VIN absolute -0.3V.. over-supply 0.3V required
+    pin 4 FB analog absolute -0.3V..3.6V required
+    pin 5 VOS analog absolute -0.3V..7V optional
+    pin 6 PG open-drain absolute -0.3V..7V optional
+    pin 7 SW power-out absolute ..7V required
+    pin 8 VIN power-in operating 2.3V..6V absolute -0.3V..7V
+    pin EP EP ground
+    param feedback voltage 450mV
+    param hertz frequency 2MHz
+    param gain number 49.1
+    param lag time 17.9us
+    param coil inductance 1uH
+    param most current 2.8A
+    param most_after current 0A
+    param least current 120mA
+    param rise time 1ms
+    param patience time 0s
+    param rest time 0s
+    param shortest time 100ns
+    param widest number 1
+    param good_fall number 0.9
+    param good_rise number 0.95
+    param quiet current 30uA
+    param rest_amps current 7uA
+    param edge time 10ns
+    param charge number 4.8e-09
+    param high resistance 95mohm
+    param low resistance 70mohm
+    need decoupling VIN 10uF within 5mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Left out: what MODE changes; the levels named for it are those of EN."
+    assumes "Left out: what happens at VOS."
+    assumes "Left out: that PG also tells an output that is too high."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 49.1 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 4.8 nC), and the shortest pulse, 100 ns."
+    model {
+        bridge stage VIN HALF GND hertz 2MHz ron_high 90mohm ron_low 65mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 7uA volts_min 1V
+        switch discharge SW GND ron 1kohm roff 1Gohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 1.92V off 1.8V }
+    rating { watts 1.6W; amps 1.2A; theta-ja 59.7C/W; theta-jb 8.6C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS62080DSGR"; lcsc "C130071"
+        cpl 270deg guessed
+        price 1.8506USD; price 1.6473USD from 10; price 1.5047USD from 30
+        price 1.3736USD from 100; price 1.3146USD from 500; price 1.29USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps62082.pdf"
+    }
+    footprint "WSON-8" {
+        dual 8 pitch 0.5mm span 1.9mm pad 0.5mm x 0.25mm rect
+        thermal EP 0.9mm x 1.6mm vias 1 x 1
+        pin1 -1.7mm 0.75mm
+    }
+    body 2mm x 2mm x 0.8mm color "#202020"
+}

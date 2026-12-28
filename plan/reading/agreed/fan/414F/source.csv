@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,ebm-papst St. Georgen GmbH & Co. KG,-,-,-,-,1
+all,title,DC axial compact fan,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,2016-06-22,-,-,-,-,1
+all,address,https://img.ebmpapst.com/products/datasheets/DC-axial-fan-414F-ENU.pdf,-,-,-,-,-
+all,sha256,7e4f4b7e11ae644066e4e27b88f824e950a6486c435bf2f48e4f2f38c27a59eb,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,414_F,40x40x10,-20C..70C,-,-,1

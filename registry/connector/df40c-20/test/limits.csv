@@ -1,0 +1,25 @@
+# Hirose, Aug.1.2019
+part,what,pin,low,high,page
+Df40c20,max,P1,,0.3A,2
+Df40c20,max,P2,,0.3A,2
+Df40c20,max,P3,,0.3A,2
+Df40c20,max,P4,,0.3A,2
+Df40c20,max,P5,,0.3A,2
+Df40c20,max,P6,,0.3A,2
+Df40c20,max,P7,,0.3A,2
+Df40c20,max,P8,,0.3A,2
+Df40c20,max,P9,,0.3A,2
+Df40c20,max,P10,,0.3A,2
+Df40c20,max,P11,,0.3A,2
+Df40c20,max,P12,,0.3A,2
+Df40c20,max,P13,,0.3A,2
+Df40c20,max,P14,,0.3A,2
+Df40c20,max,P15,,0.3A,2
+Df40c20,max,P16,,0.3A,2
+Df40c20,max,P17,,0.3A,2
+Df40c20,max,P18,,0.3A,2
+Df40c20,max,P19,,0.3A,2
+Df40c20,max,P20,,0.3A,2
+Df40c20,amps,,,0.3A,2
+Df40c20,volts,,,30V,2
+Df40c20,ambient,,-35C,85C,2

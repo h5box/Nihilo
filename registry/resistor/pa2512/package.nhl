@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "1 mohm, 1 %, 3 W, 2512"
+
+// Written by tools/parts from the tables that were read from its datasheet: Yageo, revision 10, January 31, 2018.
+part Pa2512 {
+    class resistor
+    brief "PA2512FKF7T0R001E, 1 mohm, 1 %, 3 W, 2512"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Left out: that a piece is off by up to 1 % at 25 C, and by up to 100 ppm more for each degree, one way or the other."
+    assumes "`watts` holds up to 70 C around it; from there it falls to nothing at 170 C."
+    assumes "It bears 15 W for 5 s."
+    model {
+        resistor r A B ohms 1mohm
+    }
+    rating { watts 3W; ambient -55C..170C }
+    source {
+        maker "Yageo"; mpn "PA2512FKF7T0R001E"; lcsc "C723380"
+        cpl 0deg guessed
+        price 0.3769USD; price 0.2985USD from 50; price 0.2649USD from 150
+        price 0.223USD from 500; price 0.199USD from 2500; price 0.1877USD from 4000
+        as-of "2026-10-21"; datasheet "https://yageogroup.com/content/datasheet/asset/file/PYU-PA_E_51_ROHS"
+    }
+    footprint "2512" {
+        dual 2 pitch 1mm span 4.32mm pad 3.05mm x 3.68mm rect
+        pin1 -4.185mm 0mm
+    }
+    body 6.35mm x 3.18mm x 0.88mm color "#1c1c20"
+}

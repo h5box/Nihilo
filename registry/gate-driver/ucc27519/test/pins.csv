@@ -1,0 +1,6 @@
+part,pad,name,kind
+Ucc27519,1,EN,input
+Ucc27519,2,GND,ground
+Ucc27519,3,INP,input
+Ucc27519,4,OUT,passive
+Ucc27519,5,VDD,power-in

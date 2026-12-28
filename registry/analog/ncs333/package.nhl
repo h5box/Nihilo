@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "One amplifier, 1.8 V to 5.5 V, SOT-23-5"
+
+use analog/op-amp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, NCS333/D, revision 22, January, 2026.
+part Ncs333 {
+    class other
+    brief "NCS333SN2T1G, one amplifier, 1.8 V to 5.5 V, SOT-23-5"
+    pin 1 OUT1 analog
+    pin 2 GND ground
+    pin 3 IN1P analog supply VCC absolute -0.3V.. over-supply 0.3V
+    pin 4 IN1N analog supply VCC absolute -0.3V.. over-supply 0.3V
+    pin 5 VCC power-in operating 1.8V..5.5V absolute ..7V
+    param floor voltage -100mV
+    param headroom voltage -100mV
+    param least voltage 1.8V
+    param most voltage 5.5V
+    stimulus offset 0V -10uV..10uV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows at 25 C. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How far the output stays from the supplies is taken for a load on their middle; at which supply it was measured the document does not say: the highest, 5.5 V, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 IN1P IN1N OUT1 VCC GND gain 1.78e+07 gbw 350kHz slew 150000 vos offset ib 60pA ohms 36.5ohm low 0V high 0V amps 5mA iq 17uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.71V off 1.62V }
+    rating { watts 0.43W; theta-ja 290C/W; junction ..150C; ambient -40C..105C; esd-hbm 4000V }
+    source {
+        maker "onsemi"; mpn "NCS333SN2T1G"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/ncs333-d.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.4mm pad 1mm x 0.7mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.5mm x 3mm x 1.1mm color "#202020"
+}

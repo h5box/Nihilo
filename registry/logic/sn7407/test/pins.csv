@@ -1,0 +1,15 @@
+part,pad,name,kind
+Sn7407,1,1A,input
+Sn7407,2,1Y,open-drain
+Sn7407,3,2A,input
+Sn7407,4,2Y,open-drain
+Sn7407,5,3A,input
+Sn7407,6,3Y,open-drain
+Sn7407,7,GND,ground
+Sn7407,8,4Y,open-drain
+Sn7407,9,4A,input
+Sn7407,10,5Y,open-drain
+Sn7407,11,5A,input
+Sn7407,12,6Y,open-drain
+Sn7407,13,6A,input
+Sn7407,14,VCC,power-in

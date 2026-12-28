@@ -1,0 +1,4 @@
+[device]
+name = "ncp15wf104-test"
+version = "0.1.0"
+hardware = "main.nhl"
