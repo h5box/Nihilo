@@ -273,7 +273,14 @@ pub fn runs(factors: usize) -> usize {
 /// Edge at which a factor is on a board: entry of Sylvester's Hadamard matrix.
 /// Column 0 is constant and belongs to the mean.
 pub fn at_high_edge(run: usize, factor: usize) -> bool {
-    (run & (factor + 1)).count_ones() % 2 == 1
+    ((run & (factor + 1)).count_ones() % 2 == 1) != (run & OPPOSITE != 0)
+}
+
+const OPPOSITE: usize = 1 << (usize::BITS - 1);
+
+/// The board on which every factor is at the other edge.
+pub fn opposite(run: usize) -> usize {
+    run ^ OPPOSITE
 }
 
 /// A few of all `runs` that between them have every factor at both edges: all are low
@@ -349,6 +356,14 @@ pub fn worst(readings: &[f64], factors: usize) -> Spread {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_opposite_board() {
+        for (run, factor) in (0..64).flat_map(|run| (0..63).map(move |factor| (run, factor))) {
+            assert_ne!(at_high_edge(run, factor), at_high_edge(opposite(run), factor));
+            assert_eq!(opposite(opposite(run)), run);
+        }
+    }
 
     /// A sensor of air, and what happens to it.
     fn device(story: &str) -> Design {

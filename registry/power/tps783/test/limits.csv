@@ -1,0 +1,15 @@
+# Texas Instruments, SBVS133A, revision A, NOVEMBER 2014
+part,what,pin,low,high,page
+Tps783,absolute,EN,-0.3V,,4
+Tps783,over-supply,EN,,0.3V,4
+Tps783,absolute,IN,-0.3V,6.0V,4
+Tps783,operating,IN,2.2V,5.5V,4
+Tps783,absolute,OUT,-0.3V,,4
+Tps783,over-supply,OUT,,0.3V,4
+Tps783,operating,OUT,,,-
+Tps783,amps,,,150mA,4
+Tps783,theta-ja,,,193.0C/W,4
+Tps783,junction,,-40C,105C,4
+Tps783,ambient,,-40C,105C,18
+Tps783,esd-hbm,,,2000V,4
+Tps783,watts,,,,-

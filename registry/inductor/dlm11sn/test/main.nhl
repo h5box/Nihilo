@@ -1,0 +1,36 @@
+// Half of the rated current goes there in one wire and comes back in the other.
+use world/bench-load
+use world/bench-supply
+use inductor/dlm11sn
+
+device Test {
+    net GND ground
+    net IN11
+    net OUT11
+    net BACK11
+    l11: Dlm11sn
+    l11."1A" -- IN11
+    l11."1B" -- OUT11
+    l11."2B" -- BACK11
+    l11."2A" -- GND
+    harness {
+        s11: BenchLoad
+        s11.P -- OUT11
+        s11.N -- BACK11
+        v11: BenchSupply
+        v11.P -- IN11
+        v11.N -- GND
+    }
+    board {
+        test-points none
+        // The pads of the part leave no more.
+        rules { clearance 0.1mm }
+    }
+}
+
+scenario there-and-back for 10ms {
+    set v11.volts 5V
+    set s11.amps 50mA
+    expect volts BACK11 66.93mV..71.07mV from 1ms
+    expect volts OUT11 4.92543V..4.93157V from 1ms
+}

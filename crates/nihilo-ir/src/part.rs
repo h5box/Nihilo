@@ -1268,6 +1268,18 @@ pub enum Lifecycle {
     Obsolete,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Handling {
+    /// It bears the oven once, so its side of the board is the last to go through.
+    Once,
+    /// It bears more, and its maker wants it in the last pass all the same.
+    Last,
+    NoWash,
+    /// The cover or membrane over its opening stays where it is, and dry.
+    LeaveCover,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Sourcing {
     pub maker: String,
@@ -1294,6 +1306,9 @@ pub struct Sourcing {
     pub look_for: Option<String>,
     /// Takes up so much water from the air that it is dried before soldering.
     pub bake: bool,
+    /// What whoever solders and cleans the board must not do to it.
+    #[serde(default)]
+    pub handling: Vec<Handling>,
     /// What to mind when soldering it by hand.
     pub fitting: Option<String>,
     /// Whoever builds the device has it already: nobody buys it, and the assembler does not get it.

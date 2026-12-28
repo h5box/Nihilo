@@ -331,6 +331,18 @@ class Tables(unittest.TestCase):
         for line in pins:
             self.assertIn("absolute -0.5V.. over-supply 0.5V", line)
 
+    def test_an_amplifier_may_have_pads_without_a_function(self):
+        """One in a case of eight, with several that are named NC."""
+        with Changed("op-amp/AMP36", "pins.csv", "all,5,IN+ B,analog\nall,6,IN- B,analog\nall,7,OUT B,analog", "all,5,NC,no-connect\nall,6,NC,no-connect\nall,7,NC,no-connect") as home:
+            path = os.path.join(home, "values.csv")
+            with open(path, encoding="utf-8") as one:
+                values = one.read()
+            with open(path, "w", encoding="utf-8") as one:
+                one.write(values.replace("all,amplifiers,-,2x", "all,amplifiers,-,1x"))
+            text = written(home)["package.nhl"]
+        self.assertEqual(re.findall(r"pin (\d+) (NC\d) no-connect", text), [("5", "NC1"), ("6", "NC2"), ("7", "NC3")])
+        self.assertIn("one amplifier", text)
+
     def test_the_slope_of_every_amplifier_is_looked_at(self):
         """Also where the slew rate and the bandwidth have a like share in it."""
         for slew, times in (("10V/us", 1), ("4V/us", 1), ("40V/us", 1)):

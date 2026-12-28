@@ -2,7 +2,7 @@
 //! while it does. Written in source next to the hardware, run by `sim`,
 //! `evolve` and `redteam` alike.
 
-use crate::{Colors, NetId, PartId, Range, Rgb, Span};
+use crate::{Colors, Design, NetId, PartId, PinRef, Range, Rgb, Span, Unit, format_si};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -28,8 +28,28 @@ pub struct Scenario {
     pub air: Vec<Air>,
     /// Sorted by time.
     pub steps: Vec<Step>,
+    /// Pins that come off, sorted by time. A scenario with any stands in [`Design::torn`](crate::Design::torn).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cuts: Vec<Cut>,
     pub expects: Vec<Expect>,
     pub origin: Option<Span>,
+}
+
+/// `at 15s cut co2.SDA for 5ms`: from then on, or for so long, the joint of this pin is broken.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Cut {
+    pub at: f64,
+    pub node: Option<usize>,
+    pub pin: PinRef,
+    pub hold: Option<f64>,
+}
+
+impl Cut {
+    /// As a scenario says it.
+    pub fn told(&self, d: &Design) -> String {
+        let hold = self.hold.map(|s| format!(" for {}", format_si(s, Unit::Second))).unwrap_or_default();
+        format!("cut {}{hold}", d.pin_path(self.pin))
+    }
 }
 
 /// `once in 10min "why"`: what no simulation can know, so whoever designs the device answers for it.
@@ -232,6 +252,7 @@ mod tests {
                 seldom: None,
                 air,
                 steps: Vec::new(),
+                cuts: Vec::new(),
                 expects: Vec::new(),
                 origin: None,
             };

@@ -209,7 +209,13 @@ says what to change.
   sit deeper, or one diameter has to do. Standoffs and posts stay 0.2 mm inside `keepout`.
 - **`ears`** lie level with the floor, 3 mm thick or as thick as it. The hole is its own width and 0.5 mm away from the wall, with 3 mm of
   plastic around it. `limits` counts them.
-- **`text`** is cut 0.4 mm deep with strokes of 0.8 mm: a capital letter is at least 4.8 mm high.
+- **`text`** is cut 0.4 mm deep with strokes of 0.8 mm: a capital letter is at least 4.8 mm high. `beside`
+  takes the closest place within 12 mm that is closer to its own part than to any other.
+- **`feet`** have seats 0.4 mm deep and 0.2 mm wider than they are, alike in all corners where screws and openings allow it.
+- **`stands`**: a plate 3 mm thick and two walls of 2.4 mm, 0.2 mm of air around the case. The slot is 8 mm deep, or down to 5 mm where
+  openings of the case would take more than half of a wall; the walls leave openings and words free, 1 mm around them. How far the plate
+  reaches follows from 15 degrees of tilt with the weight in the middle of the case (an estimate: a battery on one side is not seen, nor
+  the push of a finger or the pull of a cable). It is printed on its wide face.
 - **`magnet`**: behind a skin of 0.8 mm, in a seat 0.2 mm wider and 0.1 mm deeper than it is, with a wall of 0.8 mm.
 - **`door`**: a plate as thick as the wall with 0.2 mm of air around and a tab at both ends of the longer side. A screw pulls each tab
   against a boss and cuts its thread into the plastic.
@@ -358,7 +364,8 @@ buys are bought once for all boards.
 `nihilo deploy` prepares the order; a person places it. `order.md` says which file goes where, what to choose in every field, what to
 compare in the viewer, the list of parts and the preview of the placement, what it will cost, what to buy and solder oneself. It lists the
 parts with a direction by how sure their angle is and ends with what nobody has verified. Copy its remarks into the order: "Solder mask
-bridge is required." when any web is narrower than 0.2 mm, and for Standard the two edges that may carry the rails.
+bridge is required." when any web is narrower than 0.2 mm, for Standard the two edges that may carry the rails, and what parts do not bear by the
+`handling` of their packages: the side that has to go through the oven last, no washing, a cover that stays on.
 
 A table of its own has what no factory of boards makes, without a price: the printed case, each `solid`, the screws of an `assembly`.
 

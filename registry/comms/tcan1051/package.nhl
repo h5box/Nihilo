@@ -1,0 +1,63 @@
+package "1.0.0"
+brief "CAN FD up to 2 Mbit/s, 4.5 V to 5.5 V, VIO, SOIC-8"
+
+use comms/can
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLLSES8E, revision E, MARCH
+// 2016 - REVISED APRIL 2021.
+part Tcan1051 {
+    class logic
+    brief "TCAN1051HVDR, CAN FD up to 2 Mbit/s, 4.5 V to 5.5 V, VIO, SOIC-8"
+    pin 1 TXD input supply VIO vih 0.7 vil 0.3 pull 27.5kohm absolute -0.3V..7V over-supply 0.3V
+    pin 2 GND ground
+    pin 3 VCC power-in draws 70mA operating 4.5V..5.5V absolute -0.3V..7V
+    pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..7V over-supply 0.3V
+    pin 5 VIO power-in draws 300uA operating 2.8V..5.5V absolute -0.3V..7V
+    pin 6 CANL analog absolute -70V..70V capacitance 24pF required
+    pin 7 CANH analog supply CANL absolute -70V..70V over-supply 70V capacitance 24pF required
+    pin 8 S input supply VIO vih 0.7 vil 0.3 pull 91.7kohm absolute -0.3V..7V over-supply 0.3V
+    param send time 65ns
+    param receive time 57.5ns
+    param timeout time 2.5ms
+    param turn time 10us
+    param amps_off current 5uA
+    param amps_standby current 1.5mA
+    param amps_silent current 1.5mA
+    param amps_normal current 1.5mA
+    param apart voltage 70V
+    param io_on voltage 2.24V
+    param io_standby current 0uA
+    param io_normal current 90uA
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    need decoupling VCC 100nF within 5mm
+    need decoupling VIO 100nF within 5mm
+    assumes "Left out: the current of the bits while frames pass, and that it is woken by the bus."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it takes 10 us to change its mode, and that it draws 5 uA while it is off, are estimates."
+    assumes "Below which VIO it stops is an estimate, a fifth under the lowest that it is made for."
+    assumes "The resistance of RXD, 100 ohm, is an estimate."
+    model {
+        switch dominant_h VCC CANH ron 36.7ohm
+        switch dominant_l CANL GND ron 36.7ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m GND ron 10kohm
+        resistor in_h m CANH ohms 22.5kohm
+        resistor in_l m CANL ohms 22.5kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 4.16V off 4V }
+    rating { watts 1.1W; theta-ja 105.8C/W; theta-jb 46.8C/W; junction -55C..150C; ambient -55C..125C; esd-hbm 6000V; esd-bus 15000V }
+    source {
+        maker "Texas Instruments"; mpn "TCAN1051HVDR"; lcsc "C130130"
+        cpl 270deg guessed
+        price 1.29USD; price 1.0786USD from 10; price 0.9638USD from 30
+        price 0.8327USD from 100; price 0.7737USD from 500; price 0.7475USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tcan1051hv.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

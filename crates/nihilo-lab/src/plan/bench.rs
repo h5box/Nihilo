@@ -7,7 +7,7 @@ use crate::crew::mistrust;
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_lang::Project;
-use nihilo_native::{Firmware, Image, Injection, RunOptions, Session, SessionOptions, Snapshot, build_with};
+use nihilo_native::{Firmware, Image, Injection, RunOptions, Session, SessionOptions, Snapshot, build_with, text_of_models};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -82,17 +82,27 @@ impl Room {
     pub const USUAL: Room = Room { celsius: 25.0, supply: 1.0, opens: station::OPENS };
 }
 
+/// What of the registry a test plan reads that is not in the device.
+pub fn text_of_jig(p: &Project) -> String {
+    let there = |d: Design| format!("{} {}", crate::kept::without_places(&d), text_of_models(p, &d));
+    jig(p, 0).map_or_else(|why| format!("{why:?}"), there)
+}
+
 /// The terminal of the jig as the registry describes it.
 pub fn terminal(p: &Project, baud: u32) -> Result<(PartDef, Part), Diags> {
+    let d = jig(p, baud)?;
+    let id = d.part_by_path("t").ok_or_else(|| Diag::error("S020", "a jig without a terminal"))?;
+    Ok((d.def(id).clone(), d.parts[id].clone()))
+}
+
+fn jig(p: &Project, baud: u32) -> Result<Design, Diags> {
     let mut jig = Project::detached();
     jig.registry = p.registry.clone();
     let source =
         format!("use world/terminal\ndevice Jig {{\n net GND ground\n harness {{\n t: Terminal({baud}baud)\n t.GND -- GND\n }}\n}}\n");
     jig.overlay.insert(jig.manifest.device.hardware.clone(), source);
     let compiled = nihilo_lang::compile(&jig);
-    let Some(d) = compiled.design else { return Err(compiled.diags) };
-    let Some(id) = d.part_by_path("t") else { return Err(compiled.diags) };
-    Ok((d.def(id).clone(), d.parts[id].clone()))
+    compiled.design.ok_or(compiled.diags)
 }
 
 /// What the station talks to the firmware through.
@@ -654,7 +664,7 @@ impl<'a> Bench<'a> {
         let vdd = loop {
             self.go(1e-3)?;
             let vdd = fed.map_or(Ok(0.0), |net| self.s.volts(0, net))?;
-            if vdd >= least || self.s.now() - start >= station::RISE {
+            if vdd >= least || self.s.now() - start >= station::CHIP {
                 break vdd;
             }
         };
@@ -818,6 +828,7 @@ impl<'a> Bench<'a> {
             seldom: None,
             air: Vec::new(),
             steps: acts.iter().map(|(at, action)| Step { at: *at, node: None, action: action.clone() }).collect(),
+            cuts: Vec::new(),
             expects: checks.map(|c| Expect { node: None, check: c.clone(), text: String::new(), origin: None }).collect(),
             origin: None,
         };

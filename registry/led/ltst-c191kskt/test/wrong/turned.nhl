@@ -1,0 +1,19 @@
+// C026
+// Turned around it stays dark.
+use passive
+use led/ltst-c191kskt
+use world/bench-supply
+
+device Wrong {
+    net VIN 5V
+    net GND ground
+    d: LtstC191kskt
+    d.K -- VIN
+    d.A -- r: Res(1k) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+    board { test-points none }
+}

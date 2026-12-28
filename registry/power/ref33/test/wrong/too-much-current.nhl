@@ -1,0 +1,30 @@
+// S003 "average current"
+// A tenth more than its rating, for as long as it takes to get hot.
+use passive
+use power/ref33
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 4V
+    net OUT 3V
+    net GND ground
+    u: Ref33
+    u.IN -- MAIN
+    u.GND -- GND
+    u.OUT -- OUT
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 1200ms {
+    set main.volts 4V
+    at 5ms set load.amps 5.5mA
+}

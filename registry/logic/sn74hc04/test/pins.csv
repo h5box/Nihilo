@@ -1,0 +1,15 @@
+part,pad,name,kind
+Sn74hc04,1,1A,input
+Sn74hc04,2,1Y,output
+Sn74hc04,3,2A,input
+Sn74hc04,4,2Y,output
+Sn74hc04,5,3A,input
+Sn74hc04,6,3Y,output
+Sn74hc04,7,GND,ground
+Sn74hc04,8,4Y,output
+Sn74hc04,9,4A,input
+Sn74hc04,10,5Y,output
+Sn74hc04,11,5A,input
+Sn74hc04,12,6Y,output
+Sn74hc04,13,6A,input
+Sn74hc04,14,VCC,power-in

@@ -100,6 +100,17 @@ fn part(s: &mut String, p: &PartInfo) {
     if let Some(what) = p.unsimulated {
         let _ = writeln!(s, "  {what}: a scenario does not show whether it works");
     }
+    if let Some(b) = &d.behavior {
+        let _ = writeln!(
+            s,
+            "  its model is `{}`{}",
+            b.file,
+            match d.drivers.join("`, `") {
+                files if files.is_empty() => String::new(),
+                files => format!(", for firmware there is `{files}`"),
+            }
+        );
+    }
     params(s, &p.params);
     if !p.values.is_empty() {
         // Nobody buys a part of the harness.

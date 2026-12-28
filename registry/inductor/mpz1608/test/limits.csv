@@ -1,0 +1,4 @@
+# TDK, beads_commercial_power_mpz1608_en, October 2016
+part,what,pin,low,high,page
+Mpz1608,amps,,,1.0A,7
+Mpz1608,ambient,,-55C,125C,3

@@ -14,7 +14,7 @@ sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "718ebe968d30d0164f219d8701c1df6e2f31d9406fd2dd33aab4c1f8c7a4646e"
+sha256 = "e3fd39ebe7093ef2c88400a4612d9f2be8165dd94628ed72d7087335c9473f88"
 
 [packages."led/ws2812b"]
 version = "1.0.0"
@@ -22,7 +22,7 @@ sha256 = "6eb5508bbe4a8ccc3fd7bdebe6ea008a2ea0a89cd986415fe37490fa9da2b667"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "78f8b8a7706e0b484cbc48ac44f1512eab661de88e22de5782d75e1d2dc27dba"
+sha256 = "62ae4c1a6bcc7e835c0c78a1c5685bbd50a0072dcbd4e43a5202bbba235b4a75"
 
 [packages."model/sensirion"]
 version = "1.0.0"
@@ -58,11 +58,11 @@ sha256 = "7cd989a2787806a7b29b383c6061e52863c9b1e4e1765567ba7022620e52549b"
 
 [packages."sensor/scd40"]
 version = "1.0.0"
-sha256 = "b459af68a62a11540675289bc95cd18651f5d5b737504ca61c6ceb54aaca13d2"
+sha256 = "cc8fae3b07bd91775cf3d37339b9bc27a8fe59e0a93ee154538a7ecad0055573"
 
 [packages."sensor/sht40"]
 version = "1.0.0"
-sha256 = "7b9c329fe2b50508e32afb3d1c1d25745bf5e679fb404e062a7a286feeb37f0c"
+sha256 = "c25795336388dd9072d1f28be89edff682e712763a37a4fdf47a81182acd35cd"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"

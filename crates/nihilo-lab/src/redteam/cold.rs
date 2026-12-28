@@ -63,7 +63,8 @@ pub fn look(stand: &Stand, facts: &Facts, asked: impl Fn(&Knob) -> bool, w: &mut
             proof.run(d, run, &set)
         })
     };
-    let seen = w.each_of_few("below zero", &cases, run)?.into_iter().collect::<Result<Vec<_>, _>>()?;
+    let seen =
+        w.each_of_few("below zero", &cases, |(k, value)| format!("{} {value}", k.name), run)?.into_iter().collect::<Result<Vec<_>, _>>()?;
     let mut out = Vec::new();
     for (k, seen) in knobs.iter().zip(seen.chunks(4)) {
         let nodes = seen.iter().map(|r| r.nodes.len()).min().unwrap_or(0);

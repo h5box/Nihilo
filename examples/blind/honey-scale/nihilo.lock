@@ -22,7 +22,7 @@ sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "718ebe968d30d0164f219d8701c1df6e2f31d9406fd2dd33aab4c1f8c7a4646e"
+sha256 = "e3fd39ebe7093ef2c88400a4612d9f2be8165dd94628ed72d7087335c9473f88"
 
 [packages."led/lamp-5mm"]
 version = "1.0.0"

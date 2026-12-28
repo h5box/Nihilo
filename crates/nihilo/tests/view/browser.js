@@ -41,15 +41,27 @@ async function open(browser, file, o = {}) {
 async function until(page, what, look, arg) {
   for (const end = Date.now() + 180000; !(await page.evaluate(look, arg)); await page.waitForTimeout(50)) if (Date.now() > end) throw new Error(`never: ${what}`);
 }
+/** What `look` tells as soon as it is as wanted, or what it still tells after a minute. */
+async function becomes(page, look, wanted) {
+  for (const end = Date.now() + 60000; ; await page.waitForTimeout(50)) {
+    const is = await look();
+    if (wanted(is) || Date.now() > end) return is;
+  }
+}
+/** Two pictures of the browser later: whatever was asked of the page is drawn. */
+const drawn = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 const settled = (page) => until(page, "a scene at rest", () => !nihilo.stage() || nihilo.stage().motions.size === 0);
 const dataOf = async (page) => JSON.parse(await page.locator("#data").evaluate((e) => e.textContent));
 const tabs = (page) => page.evaluate(() => nihilo.panels().filter((p) => p.when?.() ?? true).map((p) => p.id));
+
+/** Where only words are read nobody waits for a picture, which without a graphics card takes all processors. */
+const unseen = (page, yes) => page.evaluate((yes) => nihilo.stage()?.rests(yes), yes);
 
 /** The sheet of this name with everything unfolded: a line for each thing that it tells, `## ` before what is above several. */
 async function sheet(page, tab) {
   await page.evaluate((tab) => nihilo.view.tab.set(tab), tab);
   for (;;) {
-    await page.waitForTimeout(60);
+    await drawn(page);
     if (!(await page.evaluate(() => { const shut = [...document.querySelectorAll(".sheet details.more:not([open])")]; shut.forEach((d) => (d.open = true)); return shut.length; }))) break;
   }
   return page.evaluate(() => {
@@ -410,11 +422,13 @@ function crowded() {
 /** Every sheet with all that is folded in it, and nothing wrong with any. */
 async function sound(page, name, o) {
   const where = `${name} ${JSON.stringify(o)}`;
+  await unseen(page, true);
   for (const tab of await tabs(page)) {
     const lines = await sheet(page, tab);
     if (!lines.join("").trim() && !["run", "plots", "explode"].includes(tab)) wrong(where, tab, "is empty");
     for (const c of await page.evaluate(crowded)) wrong(where, tab, c);
   }
+  await unseen(page, false);
   if ((await page.evaluate(() => typeof hacked)) !== "undefined") wrong(where, "text of the device was run");
 }
 
@@ -440,8 +454,7 @@ checks.odd = async (browser, launch) => {
       const page = await open(b, file, o);
       await sound(page, name, o);
       await page.evaluate(() => nihilo.view.tab.set("checks"));
-      await page.waitForTimeout(100);
-      const is = await page.evaluate(() => document.querySelector(".sheet .verdict")?.className.replace("verdict", "").trim());
+      const is = await becomes(page, () => page.evaluate(() => document.querySelector(".sheet .verdict")?.className.replace("verdict", "").trim()), (is) => is === verdict);
       if (is !== verdict) wrong(name, "is", JSON.stringify(is), "instead of", JSON.stringify(verdict));
       // Without a graphics card everything but the picture is there, and somebody says why it is not.
       if (board && (await page.evaluate(() => !!nihilo.stage())) !== (b === browser)) wrong(name, "the scene:", !!o.blind);
@@ -464,12 +477,14 @@ checks.looks = async (browser) => {
       await sound(page, source, o);
       // Each part, with all that is told about it.
       if (!o.phone) continue;
+      await unseen(page, true);
       for (const id of (await page.evaluate(() => [...nihilo.tree().keys()])).slice(0, 60)) {
         await page.evaluate((id) => nihilo.choose(id), id);
-        await page.waitForTimeout(20);
+        await drawn(page);
         for (const c of await page.evaluate(crowded)) wrong(id, JSON.stringify(o), c);
       }
       await page.evaluate(() => nihilo.choose(null));
+      await unseen(page, false);
     }
     await page.context().close();
   }
@@ -592,7 +607,7 @@ checks.hands = async (browser) => {
   await page.evaluate(() => (nihilo.choose(null), nihilo.view.tab.set("board")));
   await page.evaluate(() => nihilo.stage().look({ turn: 0, tilt: 1.5, near: 1, shift: [0, 0], aim: [0, 0, 0] }));
   await settled(page);
-  await page.waitForTimeout(300);
+  await drawn(page);
   const spot = await page.evaluate((p) => nihilo.stage().project(p), job.click);
   await page.mouse.click(box.x + spot[0], box.y + spot[1]);
   if ((await chosen()) !== job.clicked) wrong("a click on", job.clicked, "finds", await chosen());
@@ -601,9 +616,9 @@ checks.hands = async (browser) => {
 
   // The temperature lies over the board, the hottest place darkest.
   await page.evaluate(() => nihilo.view.tab.set("heat"));
-  await page.waitForTimeout(400);
+  if (!(await becomes(page, () => page.locator(".scale").isVisible(), (is) => is))) wrong("no scale for the temperature");
+  await drawn(page);
   await settled(page);
-  if (!(await page.locator(".scale").isVisible())) wrong("no scale for the temperature");
   const [hot, cold] = await page.evaluate(colours, job.warm);
   if (!(bright(hot) < bright(cold) - 60 && hot[0] > hot[2] + 30)) wrong("hot and cold look like", hot, cold);
 
@@ -621,6 +636,8 @@ checks.hands = async (browser) => {
   await play.click();
   await until(page, "it plays", () => nihilo.now.row.at > 0.1);
   await play.click();
+  await until(page, "it is stopped", () => !nihilo.view.running());
+  await drawn(page);
   const stood = await at();
   await page.waitForTimeout(200);
   if ((await at()) !== stood || stood >= end) wrong("pause does not pause", stood, await at());
@@ -637,7 +654,7 @@ checks.hands = async (browser) => {
   // Another size, a lost graphics card, light instead of dark.
   await page.evaluate(() => (nihilo.view.tab.set("run"), nihilo.stage().look({ turn: -0.6, tilt: 0.5, near: 1, shift: [0, 0], aim: [0, 0, 0] })));
   await settled(page);
-  await page.waitForTimeout(300);
+  await drawn(page);
   const looksLike = () => page.evaluate(colours, [[25, 19, 8], [10, 10, 8], [40, 30, 8]]), picture = await looksLike();
   const fits = () => { const { canvas } = nihilo.stage(); return Math.abs(canvas.width - canvas.clientWidth * devicePixelRatio) < 2; };
   await page.setViewportSize({ width: 800, height: 700 });
@@ -653,10 +670,8 @@ checks.hands = async (browser) => {
     lost.restoreContext();
     await back;
   });
-  await page.waitForTimeout(1500);
-  await settled(page);
-  const again = await looksLike();
-  if (picture.some((c, i) => c.some((v, k) => !near(v, again[i][k], 12)))) wrong("after a lost card it looks like", again, "before", picture);
+  const alike = (again) => picture.every((c, i) => c.every((v, k) => near(v, again[i]?.[k], 12))), again = await becomes(page, looksLike, alike);
+  if (!alike(again)) wrong("after a lost card it looks like", again, "before", picture);
   await page.context().close();
 
   // Fingers: sideways turns, two zoom.
@@ -686,8 +701,8 @@ checks.machine = async (browser) => {
     let text = await page.locator("body").innerText();
     for (const [i, { name, says, at }] of job.runs.entries()) {
       await page.evaluate((name) => (nihilo.begin(name), nihilo.run(false), nihilo.seek(1e9)), name);
-      await page.waitForTimeout(250);
-      const told = await page.locator("body").innerText();
+      const told = await becomes(page, () => page.locator("body").innerText(), (told) => says.every((w) => told.includes(w)));
+      await drawn(page);
       text += told;
       for (const w of says) if (!told.includes(w)) wrong(locale, name, "does not say", w);
       // Where each link stands at the end is what the full machine had.
@@ -695,8 +710,8 @@ checks.machine = async (browser) => {
       if (!poses || !near(angle, at, 0.15)) wrong("run", i, "ends with the link at", angle, "degrees, not", at);
     }
     await page.evaluate(() => nihilo.view.tab.set("checks"));
-    await page.waitForTimeout(150);
-    text += await page.locator("body").innerText();
+    await drawn(page);
+    text += await becomes(page, () => page.locator("body").innerText(), (told) => (text + told).includes(words));
     if (!text.includes(words)) wrong(locale, "does not say", words);
     if (text.includes(others)) wrong(locale, "says", others);
     await sound(page, "machine", { locale });

@@ -163,6 +163,7 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, beside: &Beside) -> 
                 Kind::Plunger => way("buttons").or_else(|| way("lid")),
                 _ => way("lid"),
             };
+            let own = if solid.name == "stand" { way("stand") } else { own };
             items.push(Item { out: own, ..still(kind, add(&s)) });
         };
         printed(&e.base, Kind::Base);
@@ -173,6 +174,9 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, beside: &Beside) -> 
         }
         for p in &e.doors {
             printed(p, if in_lid(p) { Kind::Lid } else { Kind::Base });
+        }
+        if let Some(s) = &e.stand {
+            printed(s, Kind::Base);
         }
         let steel = stuffs.add(Stuff { rgb: [120, 122, 128], metal: 1.0, rough: 0.35, glows: false });
         let screws: Vec<Item> = screws(&d.board.holes, e)
@@ -386,6 +390,7 @@ mod tests {
             plungers: Vec::new(),
             doors: Vec::new(),
             door_screws: None,
+            stand: None,
             screws: screws_of,
             notes: Diags::default(),
         };

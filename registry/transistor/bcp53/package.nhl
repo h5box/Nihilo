@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "PNP, 80 V, 1.5 A, hFE 100 to 250, SOT-223"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, BCP53T1/D, November, 2025.
+part Bcp53 {
+    class transistor
+    brief "BCP53-16T1G, PNP, 80 V, 1.5 A, hFE 100 to 250, SOT-223"
+    pin 1 B passive required
+    pin 2 4 C passive required
+    pin 3 E passive required
+    stimulus gain 158 100..250 bench 100..250 "collector over base current of this piece, below the currents at which it drops"
+    assumes "The capacitance at its base is what its transition frequency comes to."
+    assumes "The document has no typical voltage of its base: nine tenths of the highest is an estimate."
+    assumes "The typical gain is an estimate: the geometric middle of its ends."
+    assumes "The document has no capacitance from the collector to the base: 45 pF is an estimate."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    assumes "Read by one person only so far, where all else was read by two: pitch (page 6), peak-amps (page 1)."
+    model {
+        pnp q1 c1 B E is 3.79e-16A bf gain br 2 vaf 100V cbe 1.19nF cbc 45pF
+        resistor rc1 C c1 ohms 884mohm
+        diode crowd1 E B is 1.5e-40A n 0.4
+        diode breaks1 c1 B is 1e-20A bv 100V
+    }
+    rating { watts 1.5W; volts 80V; amps 1.5A; peak-amps 3A; base 5.0V; theta-ja 83.3C/W; junction -65C..150C; ambient -65C..150C }
+    source {
+        maker "onsemi"; mpn "BCP53-16T1G"; lcsc "C82081"
+        cpl 180deg guessed
+        price 0.9294USD; price 0.7606USD from 10; price 0.6754USD from 30
+        price 0.5901USD from 100; price 0.541USD from 500; price 0.459USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/bcp53t1-d.pdf"
+    }
+    footprint "SOT-223" {
+        sot 4 pitch 2.3mm span 6.3mm pad 2mm x 1.5mm rect tab 3.8mm
+        pin1 -4.65mm 2.3mm
+    }
+    body 3.5mm x 6.5mm x 1.75mm color "#202020"
+}

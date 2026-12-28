@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "Resettable, 0.50 A, 72 V, RXEF050"
+
+// Written by tools/parts from the tables that were read from its datasheet: Littelfuse, 07/16/21.
+part Rxef {
+    class fuse
+    brief "RXEF050, resettable, 0.50 A, 72 V, RXEF050"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "As high as it may be an hour after soldering or tripping. The simulated one does not trip: whatever is more than it holds is told."
+    assumes "RXEF050 trips at 1 A, and lets 2.50 A pass for up to 4.0 s."
+    assumes "RXEF050 holds 0.78 A at -40 C, 0.68 A at -20 C, 0.60 A at 0 C, 0.50 A at 20 C, 0.48 A at 25 C, 0.41 A at 40 C, 0.36 A at 50 C, 0.32 A at 60 C, 0.27 A at 70 C, 0.20 A at 85 C."
+    model {
+        resistor r A B ohms 1.17ohm
+    }
+    rating { volts 72V; amps 0.50A; peak-amps 40A; ambient -40C..85C }
+    source {
+        maker "Littelfuse"; mpn "RXEF050"; lcsc "C76399"
+        by-hand
+        price 0.2258USD; price 0.1808USD from 50; price 0.1615USD from 150
+        price 0.1376USD from 500; price 0.1269USD from 2500; price 0.1204USD from 5000
+        as-of "2026-10-15"; datasheet "https://www.allelcoelec.in/datasheets.e4/RXEF010.pdf"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
+    footprint "RXEF050" {
+        pad 1 tht rect 1.5mm x 1.5mm at -2.525mm 0mm drill 0.8mm
+        pad 2 tht oval 1.5mm x 1.5mm at 2.525mm 0mm drill 0.8mm
+        pin1 -3.975mm 0mm
+    }
+    body 7.9mm x 3mm x 13.7mm leads 3.5mm color "#2f5d3a"
+}

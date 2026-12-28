@@ -1,0 +1,4 @@
+# Yageo, revision 2, August 22, 2014
+part,what,pin,low,high,page
+Pe1206,watts,,,1W,5
+Pe1206,ambient,,-55C,170C,5

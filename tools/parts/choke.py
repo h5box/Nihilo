@@ -60,9 +60,11 @@ def bench(names):
             tag = "%d%d" % (g + 1, i + 1)
             one, two, three = loop(name, group, part, tag, 0.5)
             falls = 0.5 * part.told["amps"] * part.told["worst"]
+            # The supply of the bench has 50 mohm.
+            source = 5 - 0.5 * part.told["amps"] * 0.05
             device, harness = device + one, harness + two
             steps += three + ["expect volts BACK%s %s..%s from 1ms" % (tag, si(0.97 * falls, "V", 4), si(1.03 * falls, "V", 4)),
-                              "expect volts OUT%s %s..%s from 1ms" % (tag, si(5 - 1.03 * falls - 0.01, "V", 6), si(5 - 0.97 * falls, "V", 6))]
+                              "expect volts OUT%s %s..%s from 1ms" % (tag, si(source - 1.03 * falls - 0.001, "V", 6), si(source - 0.97 * falls + 0.001, "V", 6))]
 
     def text(top, uses, title, device, harness, steps, doing, lasts):
         return "%s\nuse world/bench-load\nuse world/bench-supply\nuse %s\n\ndevice %s {\n    net GND ground\n%s    harness {\n%s    }\n    board { test-points none }\n}\n\nscenario %s for %s {\n%s}\n" % (

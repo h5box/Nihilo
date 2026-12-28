@@ -1,4 +1,5 @@
 # MDD, SMBJ series
+# Pads: page 5, held against the package in December 2026.
 part,what,pin,low,high,page
 Smbj33a,amps,,,,-
 Smbj33a,peak-amps,,,11.3A,2

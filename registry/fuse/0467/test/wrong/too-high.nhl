@@ -1,0 +1,24 @@
+// C004
+// A fifth more voltage than it breaks.
+use passive
+use fuse/0467
+use world/bench-supply
+
+device Wrong {
+    net V1 19.2V
+    net V2 38.4V
+    net OUT 38.4V
+    net GND ground
+    f: N0467
+    f.A -- V2
+    f.B -- OUT -- r: Res(1M) -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+    }
+    board { test-points none }
+}

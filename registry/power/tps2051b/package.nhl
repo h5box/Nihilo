@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "5.5 V, 500 mA, 95 mohm, SOT-23-5"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVS514Q, revision Q, APRIL
+// 2004 - REVISED OCTOBER 2026.
+part Tps2051b {
+    class other
+    brief "TPS2051BDBVR, 5.5 V, 500 mA, 95 mohm, SOT-23-5"
+    pin 1 OUT power-out operating 0V..5.5V absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 nOC open-drain absolute -0.3V..6V optional
+    pin 4 EN input vih 2V vil 800mV absolute -0.3V..6V required
+    pin 5 IN power-in operating 2.7V..5.5V absolute -0.3V..6V
+    param open-while-low text "IN OUT: EN"
+    need decoupling IN 0.1uF within 4mm
+    assumes "Left out: that it waits 3 ms before its output rises."
+    assumes "Left out: what happens at nOC."
+    assumes "Left out: that it switches off at 135 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Read by one person only so far, where all else was read by two: on ohms (page 8), limit current (page 8), leakage (page 8), input capacitor (page 25), shutdown temperature (page 9), shutdown release (page 9)."
+    model {
+        ldo pass IN OUT GND EN volts 6.6V dropout_ohms 95mohm limit 1A iq 74.5uA en_volts 1.4V out_ohms 0.1mohm line 0 soft_start 900us
+        load self IN GND amps 500nA volts_min 0.8V
+    }
+    rating { watts 0.47W; amps 500mA; theta-ja 208.6C/W; theta-jb 37.8C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS2051BDBVR"; lcsc "C24593"
+        cpl 180deg guessed
+        price 0.2061USD; price 0.162USD from 50; price 0.1431USD from 150
+        price 0.1195USD from 500; price 0.1025USD from 3000; price 0.0963USD from 6000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps2051b.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.25mm color "#202020"
+}

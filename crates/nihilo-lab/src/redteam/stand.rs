@@ -222,8 +222,13 @@ impl<'a> Stand<'a> {
             };
             self.undisturbed(*start, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
         };
+        // Of several the longest is what one waits for.
+        let name = |(_, row): &(Start, Vec<&Proof>)| {
+            let longest = row.iter().max_by(|a, b| a.scenario.duration.total_cmp(&b.scenario.duration));
+            longest.map_or(String::new(), |p| p.scenario.name.clone())
+        };
         let mut seen = Vec::new();
-        for ((start, row), runs) in rows.iter().zip(w.each_of_few("the undisturbed device", &rows, play)?) {
+        for ((start, row), runs) in rows.iter().zip(w.each_of_few("the undisturbed device", &rows, name, play)?) {
             seen.extend(row.iter().zip(runs?).map(|(p, run)| (p.scenario.name.clone(), *start, run)));
         }
         for p in &mut proofs {
@@ -276,7 +281,12 @@ impl<'a> Stand<'a> {
                 Ok(p.kept(d, &p.run(d, run, &turned)?))
             })
         };
-        let seen = w.each_of_few("what the device does by itself when the world changes", &runs, play)?;
+        let seen = w.each_of_few(
+            "what the device does by itself when the world changes",
+            &runs,
+            |(i, ..)| calm[*i].1.scenario.name.clone(),
+            play,
+        )?;
         for ((i, start, turned), kept) in runs.iter().zip(seen) {
             let p = &mut calm[*i].1;
             let mut kept = kept?;
@@ -306,7 +316,10 @@ impl<'a> Stand<'a> {
                 self.proof.run(d, run, &moves)
             })
         };
-        let seen = w.each_of_few("the device at other supplies", &runs, play)?.into_iter().collect::<Result<Vec<_>, Diag>>()?;
+        let seen = w
+            .each_of_few("the device at other supplies", &runs, |(_, f, volts)| format!("{} at {volts} V", f.name), play)?
+            .into_iter()
+            .collect::<Result<Vec<_>, Diag>>()?;
         let mut fed = self.proof.clone();
         for (run, reports) in runs.chunks(3).zip(seen.chunks(3)) {
             let ((start, f, _), [usual, high, low]) = (&run[0], reports) else { continue };

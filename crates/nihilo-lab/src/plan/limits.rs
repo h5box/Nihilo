@@ -62,7 +62,7 @@ pub fn spread(action: &TestAction, readings: &[f64], factors: usize) -> Spread {
         // How many pixels are lit depends on the digits, not on the sum of all effects.
         // The limits of what people see are wide anyway.
         TestAction::Operator { .. } => seen,
-        TestAction::Expect { .. } if factors == 0 => {
+        TestAction::Expect { .. } | TestAction::MeasureVolts { .. } | TestAction::MeasureSupplyAmps { .. } if factors == 0 => {
             let (middle, reach) = ((seen.low + seen.high) / 2.0, (seen.high - seen.low) / 2.0);
             Spread { low: middle - UNSEEN * reach, high: middle + UNSEEN * reach, top: Vec::new() }
         }

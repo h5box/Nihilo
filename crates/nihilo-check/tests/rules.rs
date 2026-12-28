@@ -916,6 +916,22 @@ fn regulator() {
     assert!(severity(&changed("V3 3.3V", "V3 3V")).contains(&"C024".to_string()));
 }
 
+/// A board with parts on both sides goes through the oven twice, and only one side can be the last.
+#[test]
+fn only_one_side_is_the_last_in_the_oven() {
+    let of = |a: &str, b: &str, below: &str| {
+        let wired = |n: &str, part: &str| format!("{n}: {part}\n{n}.VCC -- V3\n{n}.GND -- GND");
+        let extra = format!("{}\n{}\nboard {{ {below} }}", wired("x", a), wired("y", b));
+        severity(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{extra}\n}}"))
+    };
+    assert_eq!(of("Baked", "Baked", ""), [""; 0]);
+    assert_eq!(of("Baked", "Baked", "place x bottom; place y bottom"), [""; 0]);
+    assert_eq!(of("Baked", "Baked", "place y bottom"), ["C046"]);
+    assert_eq!(of("Baked", "Late", "place y bottom"), ["C046?"]);
+    assert_eq!(of("Late", "Late", "place x bottom"), ["C046?"]);
+    assert_eq!(of("Late", "Handed", "place y bottom").iter().filter(|c| c.starts_with("C046")).count(), 0);
+}
+
 #[test]
 fn commerce_and_space() {
     assert_eq!(with("x: Relic\nx.A -- V3\nx.B -- GND"), ["C040"]);
@@ -1276,6 +1292,12 @@ fn fixed_places() {
         check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ place g at 20mm 20mm; place reg at 19mm 20mm }} }}"));
     let d = &found.0[0];
     assert_eq!(d.message, "g and reg need the same place on the board");
+    // On two sides of the board it is the holes, and they are named.
+    let both = "place k edge left at 20mm; place reg at 4mm 20mm; place reg bottom";
+    let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nk: Jack\nk.P -- VIN\nk.N -- GND\nboard {{ {both} }} }}")).0;
+    let through = found.iter().find(|d| d.code == "C035").unwrap_or_else(|| panic!("{found:?}"));
+    assert!(through.message.contains("stand on two sides of the board"), "{through:?}");
+    assert!(through.help.as_deref().unwrap().contains("; k has holes there at ("), "{through:?}");
     assert_eq!(d.data["reg"]["x0"], 18.25);
     let help = d.help.as_deref().unwrap();
     assert!(help.contains("reg takes x 18.25..") && help.contains("g takes x "), "{help}");

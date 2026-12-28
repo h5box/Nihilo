@@ -1,0 +1,28 @@
+// What it loses at half of its rating.
+use world/bench-supply
+use world/bench-load
+use fuse/mf2410
+
+device Test {
+    net GND ground
+    net V11 24V
+    net O11 24V
+    f11: Mf2410
+    f11.A -- V11
+    f11.B -- O11
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 10ms {
+    set s11.volts 24V
+    at 1ms set a11.amps 1A over 1ms
+    expect volts O11 23.9115V..23.9125V from 5ms
+}

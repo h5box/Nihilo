@@ -1,0 +1,6 @@
+# Bourns, revision J, 06/21
+part,what,pin,low,high,page
+MfFsmf,amps,,,0.50A,1
+MfFsmf,peak-amps,,,40A,1
+MfFsmf,volts,,,6V,1
+MfFsmf,ambient,,-40C,85C,1

@@ -75,8 +75,8 @@ board, such as a cell, and `mpn` where a number of the tables has `_` for a blan
 
 - **Nothing is guessed.** A number that is missing, or a `?` where two readers did not agree, gives a line that says which, and no package.
   What no document tells and a model still needs is an estimate and marked in the package.
-  A cell that was looked up in the same document later stands with its page in `tools/parts/looked-up.csv`; it fills open cells only. The note beside that table
-  names the items beyond the form.
+  A cell that was looked up in the same document later stands with its page in `tools/parts/looked-up.csv`; it fills open cells only. What the
+  items beyond the form mean stands beside that list.
 - Order numbers that differ in some numbers alone are one part with a catalog. Those that `shop.csv` names are taken, else the first.
 - The model is fitted: threshold, slope and resistance of a transistor to its resistances and its transconductance, its capacitances to the charge of
   its gate; a diode to three points of its curve; a regulator to its regulation and its dropout. The bench in `test/` measures it again and
@@ -424,6 +424,9 @@ names the pin whose voltage a converter compares with (C069).
   `guessed`: nobody has looked at its drawing, and most parts in such a case have this angle.
 - `look-for "..."` tells what a mistake looks like in the preview, `bake` has the part dried before soldering, `fitting "..."` says what to mind
   when soldering by hand.
+- `handling once last no-wash leave-cover`, any of them, tells whoever solders and cleans the board what the part does not bear: more than one
+  pass through the oven; any but the last pass, if its maker only advises that; water, cleaning agents and ultrasound; that its cover or
+  membrane is taken off or gets wet. C046 watches over the first two.
 
 `accessory 2 "what it is" { .. }`, beside `source` and in its words, has to be bought along with the part.
 

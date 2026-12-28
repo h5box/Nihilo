@@ -346,7 +346,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
             }
             out.push(broken);
         }
-        let expects = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
+        let expects = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
         let by = |e: &&Expect| matches!(e.check, Expectation::Lit { by: Some(_), .. } | Expectation::Color { by: Some(_), .. });
         let texts: BTreeSet<&str> = expects.filter(by).map(|e| e.text.as_str()).collect();
         out.0.extend(r.checks.iter().filter(|c| texts.contains(c.text.as_str())).filter_map(|c| from_the_start(r, c)));
@@ -527,7 +527,7 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         Fidelity::Fine => " --fine",
     };
     let sim = format!("nihilo sim {}{finer}", r.scenario);
-    let checks = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
+    let checks = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
     let help = match checks.filter(|e| e.text == c.text).map(|e| &e.check).next() {
         Some(Expectation::Received { part, .. } | Expectation::NotReceived { part, .. }) => {
             let path = &d.parts[*part].path;
@@ -589,7 +589,7 @@ pub fn from_the_start(r: &SimReport, c: &CheckResult) -> Option<Diag> {
 
 /// The nets from which what a promise is about could be reached up to the next controller, supplies left aside.
 fn reached(d: &Design, r: &SimReport, c: &CheckResult) -> BTreeSet<NetId> {
-    let checks = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
+    let checks = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
     let Some(check) = checks.filter(|e| e.text == c.text).map(|e| &e.check).next() else { return BTreeSet::new() };
     let mut open: Vec<NetId> = match check {
         Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => vec![*net],
@@ -689,7 +689,7 @@ fn faults(d: &Design, r: &SimReport, node: usize, n: &NodeReport, out: &mut Diag
 /// The contact of a part around the device that the scenario has opened by this moment, if one of its ends leads to this part
 /// through nothing but signals: what the part then complains about is what the scenario wants to see.
 fn opened_before(d: &Design, r: &SimReport, node: usize, part: PartId, at: f64) -> Option<String> {
-    let scenario = d.scenarios.iter().find(|s| s.name == r.scenario)?;
+    let scenario = d.stories().find(|s| s.name == r.scenario)?;
     let signal = |net: &NetId| d.nets[*net].kind == NetKind::Signal;
     let own: BTreeSet<NetId> = d.parts[part].pins.iter().flatten().copied().collect();
     let ways = steady_ways(d);
@@ -873,7 +873,7 @@ fn take_nothing(d: &Design, runs: &[SimReport], out: &mut Diags) {
                 let silent = through(*part, &seen.parts);
                 (seen.amps.abs() + silent.len() as f64 * OFF_AMPS > range.max && !silent.is_empty()).then(|| (e.text.clone(), silent))
             };
-            let promises = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects).filter(kept);
+            let promises = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects).filter(kept);
             let battery = || {
                 let (wanted, _) = d.limits.lasts.iter().find(|(_, name)| *name == r.scenario)?;
                 let dead = |net: NetId| volts(net) < DEAD_VOLTS;
@@ -1279,7 +1279,7 @@ fn restless(d: &Design, runs: &[SimReport], out: &mut Diags) {
     const MANY: f64 = 10.0;
     for (chip, part) in d.parts.iter().enumerate() {
         let hangs = |s: &str| {
-            let all = d.scenarios.iter().filter(|x| x.name == s).flat_map(|x| &x.steps);
+            let all = d.stories().filter(|x| x.name == s).flat_map(|x| &x.steps);
             all.into_iter().any(|x| matches!(x.action, Action::Hang { part } if part == chip))
         };
         let late = runs.iter().filter(|r| !hangs(&r.scenario)).flat_map(|r| {
@@ -1618,7 +1618,7 @@ fn rhythm(d: &Design, r: &SimReport, node: usize, w: &Wear) -> Option<f64> {
         Action::Pulse { hold, .. } => s.at + hold,
         _ => s.at,
     };
-    let steps = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.steps);
+    let steps = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.steps);
     let touched = steps.filter(|s| s.node.is_none_or(|n| n == node)).any(|s| ends(s) > w.last[0]);
     (even && !touched).then_some((w.last[3] - w.last[0]) / 3.0)
 }

@@ -4,8 +4,6 @@ use nihilo_geom::{Shape, place};
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Two things that touch, ohm. The same as in the mistakes of an assembly line.
-pub const TOUCH_OHMS: f64 = 0.05;
 /// Solder and splinters of metal bridge so much bare board between two pads, mm.
 const REACH_MM: f64 = 1.4;
 /// A torn resistor has so many times its value, and at least so much, ohm: a gate behind it keeps its

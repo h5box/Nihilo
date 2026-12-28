@@ -1,0 +1,9 @@
+part,pad,name,kind
+Tcan1051,1,TXD,input
+Tcan1051,2,GND,ground
+Tcan1051,3,VCC,power-in
+Tcan1051,4,RXD,output
+Tcan1051,5,VIO,power-in
+Tcan1051,6,CANL,analog
+Tcan1051,7,CANH,analog
+Tcan1051,8,S,input

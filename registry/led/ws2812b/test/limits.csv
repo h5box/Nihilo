@@ -1,4 +1,5 @@
 # Worldsemi, WS2812B-V6, V1.5, 2026-07-28 (scanned pages without text)
+# Pins and pads: page 2, held against the package in December 2026.
 part,what,pin,low,high,page
 # The range given there begins at 3.3 V, below which it only does not work.
 Ws2812b,absolute,VDD,-,5.3V,3
