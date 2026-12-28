@@ -19,7 +19,7 @@ use list::{Case, Fault};
 use moments::{Moment, moments};
 use nihilo_ir::*;
 use nihilo_lang::Project;
-use nihilo_native::{Firmware, Snapshot, build_firmware, build_with, text_of_models};
+use nihilo_native::{Firmware, Image, Snapshot, build_firmware, build_with, text_of_models};
 use play::{Beyond, Creeps, NOT_NOW, NOT_PLAYED, Player, Script, Seen, Sound, Story};
 pub use report::{FaultsReport, Row, Verdict};
 use std::collections::{BTreeMap, BTreeSet};
@@ -233,7 +233,8 @@ impl<'a> Crew<'a> {
     }
 
     fn bench(&self, design: Design) -> Result<Bench<'a>, Diags> {
-        let image = build_with(self.p, &design, &self.firmware)?;
+        // Every look at a fault is a whole report, a thousand times for each second of a device: what is kept is what comes of a fault.
+        let image = Image { answers: None, ..build_with(self.p, &design, &self.firmware)? };
         Ok(Bench::new(design, image, 1, None, self.cancel))
     }
 

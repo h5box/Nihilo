@@ -95,7 +95,8 @@ before.
   that is damaged counts what is whole before the damage.
 - `NIHILO_ANSWERS=off` asks everything anew. `NIHILO_ANSWERS=check` asks again in one of twenty talks, `check=1` in all,
   and an answer that is another one than before is an error, S053. The library keeps nothing unless somebody says so
-  (`session::keep_answers`), and a run without an end keeps nothing (`Session::keep_nothing`).
+  (`session::keep_answers`), and a run without an end keeps nothing (`Session::keep_nothing`). Neither does `faults`:
+  every look there is a whole report, 180000 of them for one board, and what comes of each fault is kept as a result.
 - Answers hold on any computer, because the runtime and the models take from the C library only what has one result
   (`nh_math.h`). Those of an image with a model that asks it for a `sin` or `exp` are not kept.
 
