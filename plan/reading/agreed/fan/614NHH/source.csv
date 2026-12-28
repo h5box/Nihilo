@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,ebm-papst,-,-,-,-,1
+all,title,DC axial compact fan,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,2016-06-22,-,-,-,-,1
+all,address,https://img.ebmpapst.com/products/datasheets/DC-axial-fan-614NHH-ENU.pdf,-,-,-,-,-
+all,sha256,a9c6897e7d0e1e65e3a2f1b8e8effe72b44dc8527063f0ed926a0f598ee98ba2,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,614_NHH,60x60x25,-20C..70C,-,-,1

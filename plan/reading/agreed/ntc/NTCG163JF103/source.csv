@@ -1,0 +1,33 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,TDK Corporation,-,-,-,-,-
+all,title,Chip NTC thermistor Automotive grade: Corresponding to 125 150 175°C NTCG series,-,-,-,-,1
+all,document,?,-,-,-,-,4
+all,revision,?,-,-,-,-,2
+all,date,2023-10-10,-,-,-,-,4
+all,address,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/tdkcorporation/7F/EC/tpd_automotive_ntc-thermistor_ntcg_en.pdf,-,-,-,-,-
+all,sha256,3eb289c31ccdb3da4307aedc80a6e4329acd25d7c214fc6d35a5f9676fa74210,-,-,-,-,-
+all,pages,20,-,-,-,-,-
+all,title_b,Chip NTC thermistor Commercial grade NTCG series,-,-,-,-,B1
+all,document_b,tpd_commercial_ntc-thermistor_ntcg_en,-,-,-,-,B5
+all,date_b,2024-09-24,-,-,-,-,B5
+all,address_b,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/tdkcorporation/5B/67/tpd_commercial_ntc-thermistor_ntcg_en.pdf,-,-,-,-,-
+all,sha256_b,1fa3cefda7157afd3c28cb760a2f1cd2be372cac97dea8801f6ba66e7db49dfa,-,-,-,-,-
+all,pages_b,21,-,-,-,-,-
+all,number,NTCG163JF103FT1S,1608,-40C..150C,reel 4000,-,9
+all,number,NTCG163JF103FT1,1608,?,?,watts=100mW ambient=-40C..125C,B10
+all,number,NTCG163EH101HTDS,1608,-40C..125C,reel 4000,resistance=100ohm tolerance=3% beta=3250K beta_tolerance=3%,8
+all,number,NTCG164BH222JTDS,1608,-40C..125C,reel 4000,resistance=2200ohm tolerance=5% beta=4100K beta_tolerance=3%,8
+all,number,NTCG164BH472JTDS,1608,-40C..125C,reel 4000,resistance=4700ohm tolerance=5% beta=4100K beta_tolerance=3%,8
+all,number,NTCG163JF103FTDS,1608,-40C..125C,reel 4000,-,8
+all,number,NTCG163JF103HTDS,1608,-40C..125C,reel 4000,tolerance=3%,8
+all,number,NTCG163JH103HTDS,1608,-40C..125C,reel 4000,tolerance=3% beta_tolerance=3%,8
+all,number,NTCG163JX103DTDS,1608,-40C..125C,reel 4000,tolerance=0.5% beta_tolerance=0.7%,8
+all,number,NTCG164BH103JTDS,1608,-40C..125C,reel 4000,tolerance=5% beta=4100K beta_tolerance=3%,8
+all,number,NTCG164LH223JTDS,1608,-40C..125C,reel 4000,resistance=22000ohm tolerance=5% beta=4550K beta_tolerance=3%,8
+all,number,NTCG164LH473HTDS,1608,-40C..125C,reel 4000,resistance=47000ohm tolerance=3% beta=4550K beta_tolerance=3%,8
+all,number,NTCG164LH473JTDS,1608,-40C..125C,reel 4000,resistance=47000ohm tolerance=5% beta=4550K beta_tolerance=3%,8
+all,number,NTCG164KF104FTDS,1608,-40C..125C,reel 4000,resistance=100000ohm beta=4485K,8
+all,number,NTCG164LH104JTDS,1608,-40C..125C,reel 4000,resistance=100000ohm tolerance=5% beta=4550K beta_tolerance=3%,8
+all,number,NTCG164LH154JTDS,1608,-40C..125C,reel 4000,resistance=150000ohm tolerance=5% beta=4550K beta_tolerance=3%,8
+all,number,NTCG163JX103DT1S,1608,-40C..150C,reel 4000,tolerance=0.5% beta_tolerance=0.7%,8
+all,number,NTCG164KF104FT1S,1608,-40C..150C,reel 4000,resistance=100000ohm beta=4485K,8
