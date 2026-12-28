@@ -1,19 +1,29 @@
 /* Analog switches whose numbers stand in the package. The circuit elements `x0`, `x1` .. join the common pin of the
  * first switch with what it chooses at address 0, 1 ..; one that is missing means that it chooses nothing there. `y0`
- * .. are those of the second. A new address opens the old way before the next one closes, at the latest at the same
- * moment.
+ * .. are those of the second, `z0` and `z1` those of the third. A new address opens the old way before the next one
+ * closes, at the latest at the same moment.
  *
  * Pins: VCC; SEL, IN, S, C or the address A0 A1 A2 or S0 S1 S2, lowest first; SEL1 and SEL2, or IN1 and IN2, where each
- * switch has its own; EN, OE or E for all, at work while it has the level `enable`. Parameters: `ron_1` .. `ron_3` at
- * the supplies `volts_1` .. `volts_3`, the lowest first, between them and beyond them along 1 / volts; `on` and `off`,
- * the times until a way conducts and until it does not; `quiet`, the supply current.
+ * switch has its own, A, B and C if there are three; EN, OE, E or INH for all, at work while it has the level `enable`.
+ * Parameters: `ron_1` .. `ron_3` at the supplies `volts_1` .. `volts_3`, the lowest first, between them and beyond them
+ * along 1 / volts; `on` and `off`, the times until a way conducts and until it does not; `quiet`, the supply current.
  *
  * Left out: that the resistance goes with the signal, the charge that a switch injects, and the way from a signal
  * beyond the supply into the other switches. */
 #include "nh_model.h"
 
+#if defined ELEM_Z0_RON || defined ELEM_Z1_RON
+#define SWITCHES 3
+#elif defined ELEM_Y0_RON || defined ELEM_Y1_RON
+#define SWITCHES 2
+#else
+#define SWITCHES 1
+#endif
+
 static const int address[] = {
-#if defined PIN_A0
+#if SWITCHES == 3
+    PIN_A,
+#elif defined PIN_A0
     PIN_A0,
 #ifdef PIN_A1
     PIN_A1,
@@ -46,7 +56,9 @@ static const int address[] = {
 #define ADDRESSES ((int)(sizeof address / sizeof *address))
 
 /* The address of the second switch, if it has one of its own. */
-#if defined PIN_SEL2
+#if SWITCHES == 3
+#define SECOND PIN_B
+#elif defined PIN_SEL2
 #define SECOND PIN_SEL2
 #elif defined PIN_IN2
 #define SECOND PIN_IN2
@@ -58,12 +70,8 @@ static const int address[] = {
 #define ENABLE PIN_OE
 #elif defined PIN_E
 #define ENABLE PIN_E
-#endif
-
-#if defined ELEM_Y0_RON || defined ELEM_Y1_RON
-#define SWITCHES 2
-#else
-#define SWITCHES 1
+#elif defined PIN_INH
+#define ENABLE PIN_INH
 #endif
 
 enum { NONE = -1, WAYS = 8 };
@@ -102,7 +110,7 @@ static const way ways[SWITCHES][WAYS] = {
         [7] = WAY(X7),
 #endif
     },
-#if SWITCHES == 2
+#if SWITCHES >= 2
     {
 #ifdef ELEM_Y0_RON
         [0] = WAY(Y0),
@@ -115,6 +123,16 @@ static const way ways[SWITCHES][WAYS] = {
 #endif
 #ifdef ELEM_Y3_RON
         [3] = WAY(Y3),
+#endif
+    },
+#endif
+#if SWITCHES == 3
+    {
+#ifdef ELEM_Z0_RON
+        [0] = WAY(Z0),
+#endif
+#ifdef ELEM_Z1_RON
+        [1] = WAY(Z1),
 #endif
     },
 #endif
@@ -174,6 +192,10 @@ static int wanted(nh_part *p, int k) {
 #ifdef SECOND
     if (k == 1)
         return ways[1][nh_level(p, SECOND)].there ? nh_level(p, SECOND) : NONE;
+#endif
+#if SWITCHES == 3
+    if (k == 2)
+        return ways[2][nh_level(p, PIN_C)].there ? nh_level(p, PIN_C) : NONE;
 #endif
     for (int bit = 0; bit < ADDRESSES; bit++)
         i |= nh_level(p, address[bit]) << bit;
