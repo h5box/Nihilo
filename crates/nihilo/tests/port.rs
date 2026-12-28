@@ -4,7 +4,7 @@
 use nihilo::Context;
 use nihilo::dev::port::{Board, News};
 use nihilo::step::Server;
-use nihilo_ir::Fidelity;
+use nihilo_ir::{Action, Fidelity};
 use nihilo_lang::{Project, compile};
 use nihilo_native::build_firmware;
 use serde_json::{Value, json};
@@ -158,6 +158,13 @@ impl Table {
             .iter()
             .filter_map(|n| if let News::Row { seconds, values } = n { Some((*seconds, values.clone())) } else { None })
             .collect()
+    }
+
+    /// Something is done to the bench, and what the board says meanwhile is heard.
+    fn sets(&mut self, what: &Value) {
+        let heard = self.step(LOOK, &[], what);
+        self.board.hears(self.now, &heard);
+        self.news.extend(self.board.news());
     }
 
     /// For so long nothing gets to the board. Then all of it comes at once, as over a connection that loses nothing.
@@ -379,6 +386,142 @@ fn a_light_obeys_over_usb() {
     assert_eq!(light(&mut t), [0, 0, 0], "0.3 s without a sign");
 }
 
+/// The program for a small servo, `examples/truth/rp2040-servo`, by the length of the pulses on its wire.
+#[test]
+fn a_servo_hears_pulses_while_somebody_holds() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/rp2040-servo");
+    let (program, _) = built(&dir);
+    let mut t = Table::of(dir, program, "pc", &["servo.SIGNAL"]);
+    // us of the pulses that begin within so many seconds, and us between their beginnings: to 10 us.
+    let pulses = |t: &mut Table, seconds: f64| {
+        const FINE: f64 = 10e-6;
+        let (mut out, mut high, mut last): (Vec<f64>, _, Option<f64>) = (Vec::new(), None, None);
+        let mut apart = Vec::new();
+        // One that is on its way is none of these.
+        while t.volts["servo.SIGNAL"].as_f64().unwrap() > 1.65 {
+            t.goes(LOOK);
+        }
+        // The last one is waited for, but not 2.5 ms.
+        let whole = (seconds / FINE).round() as usize;
+        for i in 0..whole + 250 {
+            if i >= whole && high.is_none() {
+                break;
+            }
+            let mut said = Vec::new();
+            if i % 500 == 0 {
+                t.board.passes(t.now);
+                said = t.board.says();
+            }
+            let heard = t.step(FINE, &said, &json!({}));
+            t.board.hears(t.now, &heard);
+            t.news.extend(t.board.news());
+            let is_high = t.volts["servo.SIGNAL"].as_f64().unwrap() > 1.65;
+            match (high, is_high) {
+                (None, true) => {
+                    apart.extend(last.map(|l| (t.now - l) * 1e6));
+                    (high, last) = (Some(t.now), Some(t.now));
+                }
+                (Some(since), false) => {
+                    out.push((t.now - since) * 1e6);
+                    high = None;
+                }
+                _ => {}
+            }
+        }
+        assert!(high.is_none(), "a pulse has been cut or does not end");
+        (out, apart)
+    };
+    let near = |a: f64, b: f64| (a - b).abs() < 11.0;
+    let order = |t: &mut Table, what: &str| {
+        t.board.orders(t.now, what.as_bytes()).unwrap_or_else(|e| panic!("{what}: {e:?}"));
+    };
+    let last = |t: &Table| t.rows().last().unwrap().1.clone();
+    // Red, green and blue of each light of the ring.
+    let ring = |t: &mut Table| -> Vec<[u8; 3]> {
+        let all = t.server.pictures().unwrap();
+        let of = |i: usize| t.server.design.part_by_path(&format!("ring.l{i}")).unwrap();
+        (0..8).map(|i| all.iter().find(|f| f.part == of(i)).unwrap().bytes().unwrap().try_into().unwrap()).collect()
+    };
+    const DARK: [[u8; 3]; 8] = [[0; 3]; 8];
+
+    t.goes(1.0);
+    assert_eq!(ring(&mut t), DARK);
+    let Some(News::Here { right: true, takes: Some(takes), .. }) = t.news.first() else { panic!("{:?}", t.news) };
+    assert_eq!((takes.least, takes.most), (1450, 1550));
+    assert!(pulses(&mut t, 0.1).0.is_empty(), "nobody has said anything");
+    // To press the button moves nothing yet.
+    t.board.presses(t.now).unwrap();
+    assert!(pulses(&mut t, 0.1).0.is_empty());
+
+    // It begins in the middle, and goes no faster than 5 us with each pulse.
+    order(&mut t, "1540\n");
+    let (long, apart) = pulses(&mut t, 0.25);
+    assert!(long.len() >= 11 && apart.iter().all(|a| (19_900.0..21_500.0).contains(a)), "{long:?} {apart:?}");
+    for (i, us) in long.iter().enumerate() {
+        assert!(near(*us, (1505.0 + 5.0 * i as f64).min(1540.0)), "{long:?}");
+    }
+    assert_eq!(last(&t)[..4], [1540.0, 1540.0, 1.0, 0.0]);
+    // 340 of 600 us are 3.97 of the 7 steps between the lights.
+    let red = |r: u8| [r, 0, 0];
+    assert_eq!(ring(&mut t), [red(0), red(0), red(0), red(0), red(15), red(0), red(0), red(0)]);
+
+    // More than it takes does not leave the computer, and the program does not take it either, should it get there.
+    assert!(t.board.orders(t.now, b"1560").unwrap_err().message.contains("1450 to 1550 us"));
+    order(&mut t, "1560us");
+    t.goes(0.1);
+    assert_eq!(last(&t)[..4], [1540.0, 1540.0, 1.0, 1.0]);
+
+    // Let go: at once nothing any more, and to press again does not bring it back.
+    t.board.lets_go();
+    t.goes(0.03);
+    assert!(pulses(&mut t, 0.1).0.is_empty());
+    assert_eq!(ring(&mut t), DARK);
+    t.board.presses(t.now).unwrap();
+    assert!(pulses(&mut t, 0.1).0.is_empty());
+
+    // The ring alone. It is never brighter than this.
+    order(&mut t, "white");
+    t.goes(0.05);
+    assert_eq!(ring(&mut t), [[16; 3]; 8]);
+    assert!(pulses(&mut t, 0.05).0.is_empty());
+
+    // The computer dies with the finger on the button.
+    order(&mut t, "1500");
+    t.goes(0.2);
+    t.cable = (false, true);
+    t.goes(0.31);
+    for _ in 0..5000 {
+        t.step(10e-6, &[], &json!({}));
+        assert!(t.volts["servo.SIGNAL"].as_f64().unwrap() < 0.4, "0.3 s without a sign");
+    }
+    t.cable = (true, true);
+    t.goes(1.5);
+
+    // The wider piece has to be asked for, and has an end, too.
+    t.board.presses(t.now).unwrap();
+    order(&mut t, "wide");
+    t.goes(0.1);
+    assert!(t.board.orders(t.now, b"1801").is_err() && t.board.orders(t.now, b"1199").is_err());
+    order(&mut t, "1800");
+    t.goes(1.5);
+    let (long, _) = pulses(&mut t, 0.05);
+    assert!(long.len() >= 2 && long.iter().all(|us| near(*us, 1800.0)), "{long:?}");
+    assert_eq!(ring(&mut t)[6..], [red(0), red(16)]);
+    order(&mut t, "free");
+    t.goes(0.05);
+    assert!(pulses(&mut t, 0.1).0.is_empty());
+
+    // The program hangs, while the button is held and the cable is whole.
+    order(&mut t, "1500");
+    t.goes(0.1);
+    assert!(pulses(&mut t, 0.05).0.len() >= 2);
+    let part = t.server.design.part_by_path("brain.mcu").unwrap();
+    t.server.session.act(None, &Action::Hang { part }).unwrap();
+    t.goes(0.02);
+    assert!(pulses(&mut t, 0.1).0.is_empty());
+    assert!(t.board.is_held());
+}
+
 /// What a radio does to somebody who holds the button: a hold-up of 0.2 s stops nothing, one of 0.3 s always, and what is between them depends on when it
 /// begins. plan/wlan.md has these numbers.
 #[test]
@@ -409,7 +552,7 @@ fn through_a_network() {
     let (program, _) = built(&dir);
     let mut t = Table::of(dir, program, "pc", &["V3V3", "VSENSE"]);
     t.board = Board::new(vec![program]).is_far();
-    t.step(LOOK, &[], &json!({ "supply.volts": 3.3, "knob.volts": 1.2, "pc.called": 1 }));
+    t.sets(&json!({ "supply.volts": 3.3, "knob.volts": 1.2, "pc.called": 1 }));
     t.goes(5.0);
     // By itself when somebody comes, and once more because it was asked in the meantime.
     let is_here = |t: &Table| t.news.iter().any(|n| matches!(n, News::Here { right: true, look_only: true, .. }));
@@ -435,9 +578,9 @@ fn through_a_network() {
     t.news.clear();
     for hold in [0.2, 0.25, 0.3] {
         let before = t.now;
-        t.step(LOOK, &[], &json!({ "pc.held": 1 }));
+        t.sets(&json!({ "pc.held": 1 }));
         t.goes(hold - LOOK);
-        t.step(LOOK, &[], &json!({ "pc.held": 0 }));
+        t.sets(&json!({ "pc.held": 0 }));
         t.goes(1.0 - (t.now - before));
     }
     let rows = t.rows();
@@ -445,10 +588,10 @@ fn through_a_network() {
     assert!(rows.len() > 50 && steps.iter().all(|s| (0.02..0.09).contains(s)), "{steps:?}");
     // For longer than a second: gone, and there again.
     t.news.clear();
-    t.step(LOOK, &[], &json!({ "pc.held": 1 }));
+    t.sets(&json!({ "pc.held": 1 }));
     t.goes(1.5);
     assert!(t.news.contains(&News::Gone));
-    t.step(LOOK, &[], &json!({ "pc.held": 0 }));
+    t.sets(&json!({ "pc.held": 0 }));
     t.goes(1.0);
     assert!(is_here(&t), "{:?}", t.news);
 

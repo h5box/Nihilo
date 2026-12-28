@@ -17,8 +17,9 @@ const Told = ({ of: { name, unit }, at }) => h("li", {},
 /** What stands here while somebody presses it must not be drawn anew. */
 const may = derived(() => !!button() && now.real()?.is === "here" && now.real().right && !now.real().look_only);
 const Orders = () => h(Section, { title: T("cable_orders") },
-  h(Actions, {}, h(Hold, { of: () => now.real().held, on: (yes) => button.peek()?.hold(yes) }, T("cable_hold"))),
+  h(Actions, {}, h(Hold, { keys: true, of: () => now.real().held, on: (yes) => button.peek()?.hold(yes) }, T("cable_hold"))),
   h(Prompt, { on: (text) => button.peek()?.order(`${text}\n`), label: T("write") }),
+  () => now.real().takes && h(Note, {}, t("cable_takes", now.real().takes)),
   () => now.resting() && h(Note, {}, T("cable_resting")),
   () => now.unsent() !== "" && h(Note, {}, now.unsent()), h(Note, {}, T("cable_how")));
 

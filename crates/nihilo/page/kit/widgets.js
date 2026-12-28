@@ -14,11 +14,12 @@ export const Note = ({ children }) => h("p", { class: "small soft" }, children);
 export const Button = ({ on, pressed, strong, children }) =>
   h("button", { type: "button", class: strong ? "act" : "act quiet", "aria-pressed": pressed && (() => String(!!get(pressed))), onClick: on }, children);
 
-/** Does something as long as a finger is on it. */
-export function Hold({ of, on, children }) {
+/** Does something as long as a finger is on it. `keys`: a mouse that holds it leaves the keyboard to the field that has it. */
+export function Hold({ of, on, keys, children }) {
   const node = h("button", { type: "button", class: () => ({ act: true, quiet: true, on: get(of) }) }, children), off = () => on(false);
   node.addEventListener("pointerdown", (e) => { try { node.setPointerCapture(e.pointerId); } catch { /* a finger that is no more */ } on(true); });
   for (const e of ["pointerup", "pointercancel", "blur", "keyup"]) node.addEventListener(e, off);
+  if (keys) node.addEventListener("mousedown", (e) => e.preventDefault());
   node.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) e.preventDefault(), on(true); });
   return node;
 }

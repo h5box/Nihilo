@@ -1,0 +1,104 @@
+// An RP2040 as it stands on small boards from a shop, for example the RP2040-Zero of Waveshare: 2 MiB of flash, a
+// crystal of 12 MHz, a light at GPIO16. Its program is loaded into the RAM, see README.md.
+use firmware/live
+use led/ws2812b
+use mcu/rp2040
+use passive
+use power/usb-c-3v3
+use world/computer
+use world/usb-host
+
+// Stands here until servo/sg90 is in the registry: it takes what a servo takes that moves, and turns nothing.
+part Sg90 {
+    class servo
+    off-board
+    brief "Place holder of a servo"
+    pin 1 GND ground
+    pin 2 VCC power-in operating 4.8V..6V draws 360mA
+    pin 3 SIGNAL input vih 2V vil 0.8V
+    model { resistor load VCC GND ohms 500ohm }
+    source { maker "none"; mpn "none"; supplier "none"; price 2USD; as-of "2026-12-28" }
+}
+
+// A ring that is bought ready made: eight lights in a row behind three wires.
+module Ring {
+    port vdd 3.3V
+    port gnd ground
+    port in
+    l0: Ws2812b; l1: Ws2812b; l2: Ws2812b; l3: Ws2812b; l4: Ws2812b; l5: Ws2812b; l6: Ws2812b; l7: Ws2812b
+    vdd -- l0.VDD -- l1.VDD -- l2.VDD -- l3.VDD -- l4.VDD -- l5.VDD -- l6.VDD -- l7.VDD
+    gnd -- l0.VSS -- l1.VSS -- l2.VSS -- l3.VSS -- l4.VSS -- l5.VSS -- l6.VSS -- l7.VSS
+    in -- l0.DIN
+    l0.DOUT -- l1.DIN
+    l1.DOUT -- l2.DIN
+    l2.DOUT -- l3.DIN
+    l3.DOUT -- l4.DIN
+    l4.DOUT -- l5.DIN
+    l5.DOUT -- l6.DIN
+    l6.DOUT -- l7.DIN
+}
+
+device Rp2040Servo {
+    brief "An RP2040 with a ring of lights at its 3.3 V and a small servo at its 5 V, which obey while somebody holds a button"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net DP
+    net DM
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    brain: Rp2040Core
+    brain.v3v3 -- V3V3
+    brain.gnd -- GND
+    lamp: Ws2812b
+    brain.mcu.pwm(light, out: GPIO16) -- lamp.DIN
+    lamp.VDD -- V3V3
+    lamp.VSS -- GND
+    // At 3.3 V, as the light of the board itself: at 5 V the older kinds want 3.5 V on their input, more than the chip has.
+    ring: Ring
+    ring.vdd -- V3V3
+    ring.gnd -- GND
+    brain.mcu.pwm(ring, out: GPIO29) -- ring.in
+    // At the 5 V of the socket, as on the RP2040-Zero, whose pad 23 is the contact of the socket itself, without a diode
+    // or a fuse (its schematic, U1 and P1).
+    servo: Sg90
+    servo.VCC -- VBUS
+    servo.GND -- GND
+    brain.mcu.out(servo, pin: GPIO0) -- servo.SIGNAL
+    // DS 5.5.3.4 wants 27 ohm in each wire: the next that the registry has.
+    brain.mcu.usbfs(host).dp -- rdp: Res(22ohm) -- DP
+    brain.mcu.usbfs(host).dm -- rdm: Res(22ohm) -- DM
+    DP -- usb.j.DP1 -- usb.j.DP2
+    DM -- usb.j.DN1 -- usb.j.DN2
+
+    board {
+        size 45mm x 50mm
+        rules { track 0.15mm; clearance 0.15mm; edge 0.3mm; via 0.5mm drill 0.3mm }
+        place brain.mcu at 22mm 25mm
+        place usb.j edge bottom at 22mm
+    }
+
+    harness {
+        source: UsbHost
+        source.cable -- usb.cable
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- usb.j.DP1
+        pc.DM -- usb.j.DN1
+    }
+}
+
+// What is typed here are no frames, so nobody holds a button: the servo hears nothing, not when the supply comes, nor later, and the ring is dark.
+scenario alone for 1s {
+    expect pc "target" by 500ms
+    at 600ms send pc "1500"
+    expect pulses servo.SIGNAL 0
+    expect color lamp "#000000" from 100ms to 1s
+    expect color ring.l0 "#000000" from 100ms to 1s
+    expect color ring.l7 "#000000" from 100ms to 1s
+}

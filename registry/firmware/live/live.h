@@ -50,6 +50,8 @@ enum {
 
 typedef struct {
     const live_channel *channels;
+    const char *unit; /* live_takes() */
+    int32_t least, most;
     void (*put)(void *to, const uint8_t *bytes, size_t n);
     void *to;
     uint8_t *room;
@@ -58,7 +60,7 @@ typedef struct {
     uint16_t size, first, used;
     uint16_t sum; /* of the frame that goes into the room */
     uint8_t count, at_once, rows;
-    uint8_t says; /* what is told next of who this is: 0 all, then the channels; more than `count` is nothing */
+    uint8_t says; /* what is told next of who this is: 0 all, then the channels, then what it takes */
     uint8_t length, left, order_length, order_read, last;
     bool fresh, damaged, zero, alive, has_last, answers, taken;
     bool look_only; /* set it after live_begin(): no order is ever taken, whoever holds what */
@@ -86,6 +88,10 @@ bool live_text(live *l, const void *text, size_t n);
 /* Next byte of an order, or -1. The computer gets to know that it has been taken; the next one is only when all of it
  * has been read. */
 int live_get(live *l);
+/* An order is a number from `least` to `most`, in `unit`, at most 16 characters: the page says so, and the computer
+ * sends no other number. What is no number goes on as before. It may change while the program runs. The program looks
+ * all the same whether a number is one that it may do: this is the second look, not the first. */
+void live_takes(live *l, const char *unit, int32_t least, int32_t most);
 /* Whether somebody who may says what to do. */
 bool live_ordered(live *l);
 /* Rows and texts for which there was no room. */

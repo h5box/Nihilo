@@ -204,6 +204,7 @@ A program such as LeRobot opens a serial port and knows nothing of a wire. With 
 The board stands beside the simulated device, which runs on as always. **As long as nobody holds the button of the page it is only looked at**: all that goes to it is the question who is there. Its firmware has to use
 [firmware/live](../registry/firmware/live/live.h), which says some numbers with the names that they have here, `volts V3V3` or `angle pivot`, and whatever else people are to read. No real board has done so yet
 (docs/STATUS.md). [examples/truth/rp2040-live](../examples/truth/rp2040-live/README.md) is made for the first one: a small board from a shop, no soldering, and nothing that moves.
+[examples/truth/rp2040-servo](../examples/truth/rp2040-servo/README.md) is for what comes after it: a ring of lights, and then the first thing that moves, a small servo.
 
 - `rows` has its numbers beside the simulated ones: `{"do":"rows","of":["volts V3V3","real volts V3V3"],"every":0.01}`. Each row has what the board said last. The two part in time, for nobody tells the
   simulation what happens to the board.
@@ -226,6 +227,8 @@ The board stands beside the simulated device, which runs on as always. **As long
    computer gets it. That keeps mistakes away, not a program of this computer that means to deceive: it could play the page.
 2. The guest commands, see "Who commands". If it says nothing for a second it does so no longer, and the button has to be pressed once more, too.
 3. The board answers, and runs the program of this source.
+
+If its program says which numbers it takes, `live_takes()`, no other number is sent, and the page says between which they lie: `takes` in `real` has `unit`, `least` and `most`. The program looks at each of them itself all the same.
 
 If one of them does not hold the answer is `T019` with the reason, and nothing is kept for later. Else it has the number of the `order`, and a line `real-order` tells whoever listens whether the board has `taken`
 it, or the `error`. The next order goes out only after that. `held` in `real` says whether the board counts the button as held.
@@ -263,7 +266,7 @@ record and `nihilo compare`. Three things are different:
     nihilo sim alone --live                     # says: `pc` is a computer in the network of the device .. --device socket://127.0.0.1:40123
     nihilo dev --device socket://127.0.0.1:40123    # in another terminal, with that number
 
-`pc` is a `WlanDoor` of `world/wlan`, a computer in the simulated network that calls the device. Its port is one of 127.0.0.1, which no other computer reaches. `set pc.delay 0.1` at the terminal `control` makes the
+`pc` is a `WlanDoor` of `world/wlan`, a computer in the simulated network that calls the device. Its port is one of 127.0.0.1, which no other computer reaches. `set pc.delay 100ms` at the terminal `control` makes the
 network slow, and `set pc.held 1` holds everything up until `set pc.held 0`. That is what a radio does to numbers; how often a real one does it nobody knows from here. The model of the AT firmware follows its guide
 and has never been compared with a module, and no real board has been reached through any network ([LIMITS.md](LIMITS.md)).
 

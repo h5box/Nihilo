@@ -3745,6 +3745,8 @@ An order for a board on a cable was not sent, and nothing keeps it for later. A 
 hold together: it answers, it runs the program that this source makes, and a person holds the button. Only one order is on its way at a time. Whoever lets go of the button, pulls the cable or
 resets the board has to press it once more. None of this is an emergency stop: that has a wire of its own.
 
+A program that says which numbers it takes, `live_takes()`, is sent no other: order one between the two that the message names.
+
 A board that is reached through a network, `--device 192.168.3.112:3333`, is never moved, and neither is one whose program sets `look_only` of `firmware/live`: everybody in that network could be the one who
 orders, and a radio is late now and then. Whoever wants to move it plugs its cable in.
 

@@ -8,6 +8,7 @@ enum {
     VERSION = 1,
     IS = 'H',      /* version, how it is, channels, sum of the program */
     CHANNEL = 'N', /* which, per unit, name, 0, unit */
+    TAKES = 'L',   /* least, most, unit */
     ROW = 'R',     /* number, us, values */
     TEXT = 'T',
     TAKEN = 'K', /* number of the order, whether */
@@ -17,7 +18,8 @@ enum {
     ORDER = 'O', /* number, bytes */
     FRESH = 1,   /* of how it is: it has not said so since it began */
     LOOK_ONLY = 2,
-    AROUND = 4, /* bytes of a frame beside its content: one of the stuffing, the sum and the end */
+    LIMITED = 4, /* TAKES comes behind the channels */
+    AROUND = 4,  /* bytes of a frame beside its content: one of the stuffing, the sum and the end */
 };
 
 /* The sum over the program that it is in, written there when it has been linked. */
@@ -95,6 +97,10 @@ static size_t length_of(const char *text) {
     return n;
 }
 
+static bool has_said_who(const live *l) {
+    return l->says > l->count + (l->unit ? 1 : 0);
+}
+
 /* Who this is comes in pieces, for the room may be small. */
 static void introduces(live *l) {
     if (l->says == 0) {
@@ -102,11 +108,23 @@ static void introduces(live *l) {
             return;
         frame f = begins(l, IS);
         add(&f, VERSION);
-        add(&f, (uint8_t)((l->fresh ? FRESH : 0) | (l->look_only ? LOOK_ONLY : 0)));
+        add(&f, (uint8_t)((l->fresh ? FRESH : 0) | (l->look_only ? LOOK_ONLY : 0) | (l->unit ? LIMITED : 0)));
         add(&f, l->count);
         add_word(&f, nh_program);
         ends(&f);
         l->fresh = false;
+    } else if (l->says > l->count) {
+        size_t unit = length_of(l->unit);
+        if (unit > 16)
+            unit = 0;
+        if (!fits(l, 9 + unit))
+            return;
+        frame f = begins(l, TAKES);
+        add_word(&f, (uint32_t)l->least);
+        add_word(&f, (uint32_t)l->most);
+        for (size_t i = 0; i < unit; i++)
+            add(&f, (uint8_t)l->unit[i]);
+        ends(&f);
     } else {
         const live_channel *c = &l->channels[l->says - 1];
         size_t name = length_of(c->name), unit = length_of(c->unit);
@@ -152,7 +170,7 @@ void live_beat(live *l) {
         ends(&f);
         l->answers = false;
     }
-    if (l->says <= l->count)
+    if (!has_said_who(l))
         introduces(l);
     /* Whoever is silent for a second counts as gone. */
     if (!l->used && hal_millis() - l->said_ms >= 250) {
@@ -184,7 +202,7 @@ void live_beat(live *l) {
 
 /* Who this is and what became of an order go first. */
 static bool has_room(live *l, size_t content) {
-    if (l->size && !l->answers && l->says > l->count && fits(l, content))
+    if (l->size && !l->answers && has_said_who(l) && fits(l, content))
         return true;
     l->lost++;
     return false;
@@ -286,6 +304,14 @@ void live_byte(live *l, uint8_t byte) {
         l->zero = byte != 0xff;
         l->left = (uint8_t)(byte - 1);
     }
+}
+
+void live_takes(live *l, const char *unit, int32_t least, int32_t most) {
+    if (has_said_who(l))
+        l->says = (uint8_t)(l->count + 1);
+    l->unit = unit;
+    l->least = least;
+    l->most = most;
 }
 
 int live_get(live *l) {

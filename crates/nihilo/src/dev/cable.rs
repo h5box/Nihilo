@@ -1,7 +1,7 @@
 //! A board on a serial port of this computer, or at an address in a network. A thread of its own reads what it says, and opens the port again when it is back. Unless a person holds the button it
 //! sends only the question who is there.
 
-use super::port::{Board, Channel, News, far, look_only, refused};
+use super::port::{Board, Channel, News, Takes, far, look_only, refused};
 use super::record::{Record, What, hex};
 use super::{Event, wire::wrong};
 use nihilo_ir::Diag;
@@ -80,6 +80,7 @@ pub struct Now {
     program: Option<u32>,
     right: bool,
     look_only: bool,
+    takes: Option<Takes>,
     row: Option<Row>,
     text: Vec<u8>,
     /// The file for all that, beginning at the project.
@@ -276,10 +277,10 @@ impl Cable {
             Said::News(all) => {
                 for n in all {
                     match n {
-                        News::Here { channels, program, right, look_only, .. } => {
+                        News::Here { channels, program, right, look_only, takes, .. } => {
                             now.row = now.row.take().filter(|_| now.channels == channels);
                             (now.is, now.channels, now.program) = (Is::Here, channels, Some(program));
-                            (now.right, now.look_only) = (right, look_only);
+                            (now.right, now.look_only, now.takes) = (right, look_only, takes);
                             out.push(told(now, now.who()));
                         }
                         News::Stranger(version) => {
@@ -396,6 +397,7 @@ impl Now {
             "right": self.right,
             "look_only": self.look_only || address(port).is_some(),
             "far": address(port).is_some(),
+            "takes": self.takes.as_ref().map(|t| json!({ "unit": t.unit, "least": t.least, "most": t.most })),
             "held": self.held,
             "record": self.kept,
             "error": if let Is::Closed(d) = &self.is { json!([d]) } else { Value::Null },
