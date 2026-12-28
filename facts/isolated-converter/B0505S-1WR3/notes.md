@@ -1,0 +1,10 @@
+- Official EVISUN (兴宁市易成电子科技有限公司) Chinese datasheet `B_S-1WR3 系列`, V1.0 (5 pages, no document number or date printed), downloaded from LCSC (`datasheet.lcsc.com`). Printed page numbers match 1-based PDF pages.
+- `source.csv` lists only the 5 V input models (`B0503S/B0505S/B0509S/B0512S/B0515S/B0524S-1WR3`, p.1). Other input voltages (3.3/12/15/24 V) are omitted per `forms.md`. `ambient` is `-40C..105C` (p.1/3 full range); `limits.csv` `ambient` is `-40C..85C` (before derating).
+- `limits.csv` `absolute` is `-`: p.2 lists input surge voltage (`输入冲击电压`) for 5 V modules as `-0.7 Vdc` to `9 Vdc`, not a continuous absolute maximum rating.
+- `pins.csv` follows the pin definition table on p.4 (`-Vin`, `+Vin`, `-Vout`, `+Vout`); the typical application schematic on p.4/5 labels pins 1 and 3 as `GND` and `0V`.
+- `accuracy` is read from p.3 Fig.(1) right plot (`其它输出`) at 100% load: `-7.5%` / `-2.5%` / `+2.5%` (at 10% load: `0` / `+5%` / `+10%`).
+- `line_regulation` is printed `±1.2%` max (per `±1%` Vin change, non-3.3 V output, p.2); `drift` is printed `±0.02%/°C` typ (100% load, p.2); `±` dropped per `forms.md`. `ripple` is `30/75 mVp-p` at 20 MHz BW (p.2).
+- `isolation` is `1500 VDC` min for 1 min (<1 mA leakage, p.3); 1 s test voltage is `3000 VDC` min (p.3).
+- `derating_start`/`derating_end`/`derating_left` from p.4 Fig.(2): full power up to `85 C`, linear derating to `80%` at `105 C`, then vertical drop to 0%.
+- `case.csv` (`SIP-4`, p.4, single row of pins): general tolerances applied from the p.4 note (`±0.25 mm` for body/pitch/height/leads_down, `±0.10 mm` for terminal cross-section `lead_width = 0.50 mm` and thickness `0.30 mm`). Standoff rib is `0.5 mm`, pin-1-to-edge `2.03 ± 0.50 mm`, pin-1-to-edge-across `0.9 mm`, pin-1-to-pin-4 `7.62 mm`. Recommended PCB layout (p.4): `Ø1.0 mm` holes on `2.54 x 2.54 mm` grid (no pad diameters printed).
+- Typo/unit note: p.1 prints `MA`/`uF`, p.3 prints `KHz`/`Khours`, p.2 leaves `B24xxS` min input current blank instead of `---`. Recommended filter caps (p.4 Table 1) for 5 V in / 5 V out: `Cin = 4.7 uF/16V`, `Cout = 10 uF/16V`.

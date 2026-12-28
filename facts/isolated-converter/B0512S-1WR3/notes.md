@@ -1,0 +1,9 @@
+- Source: official EVISUN (兴宁市易成电子科技有限公司, http://www.evisun.cn) `B_S-1WR3` series datasheet V1.0, 5 pages, hosted by LCSC. No date is printed on the pages (`date=-`); PDF metadata Title is `B_S-1WR3 系列_V1.0_20240822.cdr` (CreationDate 2024-10-16).
+- Sibling models: p.2 lists six 5 V-input models in full (`B0512S-1WR3` plus `B0503S/0505S/0509S/0515S/0524S-1WR3`); all six are included in `source.csv`. Packing quantity is not printed (`-`).
+- `limits.csv` `absolute` for `+Vin` is `-`: p.3 prints only `输入冲击电压` (input surge voltage) `-0.7` to `9 Vdc` for 5 V-input modules, with no separate continuous absolute max rating.
+- `accuracy` (p.4 Fig.1 `其它输出`, 100% load): `-7.5%` min / `-2.5%` typ / `+2.5%` max. `load_least` is 10% (p.2: 8.4 mA vs 84 mA; p.3/4/5: 10% min load recommended, dummy load suggested if <10%).
+- `line_regulation` (p.3, other outputs, ±1% input change): printed `±1.2%` in the Max column (recorded as `most=1.2%`); `drift` (p.3, 100% load): printed `±0.02%/C` in the Typ column (recorded as `typical=0.02%/C`).
+- `isolation` (p.4): 1-minute test is `1500 VDC` min (leakage <1 mA); datasheet also lists a 1-second test of `3000 VDC` min.
+- `derating` (p.4 Fig.2): 100% power up to `85 C`, linearly derated to `80%` at `105 C`, dropping vertically to 0% above `105 C`.
+- Mechanical (p.1, SIP-4 single row): `body_across=6.00` (thickness), `body_along=11.68` (length), `height=10.20`, `leads_down=4.10`, `pitch=2.54`, lead section `0.50 x 0.30 mm` (lead tolerance `±0.10 mm`), general unmarked tolerance `±0.25 mm`. Recommended PCB layout hole: `φ1.0 mm` on a `2.54 x 2.54 mm` grid (no copper pad diameter printed).
+- EMS note (p.4): IEC/EN61000-4-2 Air `±8 kV`, Contact `±4 kV`, Criteria B.

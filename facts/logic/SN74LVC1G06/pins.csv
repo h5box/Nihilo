@@ -1,0 +1,6 @@
+pad,name,kind
+1,NC,no-connect
+2,A,input
+3,GND,ground
+4,Y,open-drain
+5,VCC,power-in

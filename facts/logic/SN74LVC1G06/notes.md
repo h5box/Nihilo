@@ -1,0 +1,9 @@
+- TI SCES295AB (June 2000 – Revised October 2025): file(1) reports 10 pages, PDFium/viewer renders 48 pages. DBV addendum p.16 (24-Oct-2026); tape/reel p.20 (10-Dec-2026); DBV0005A outline p.24 and land pattern p.25 (4214839/K 08/2024).
+- `source.csv` omits `.A`, `.B`, `E4`, `G4` plating variants of DBVR/DBVT per forms.md rule 2; only `SN74LVC1G06DBVR` (`reel 3000`) and `SN74LVC1G06DBVT` (`reel 250`) are listed.
+- Typos on p.6 Section 5.5: `VOL` is mislabeled "High-level output voltage" (should be low-level); `II` is mislabeled "Inflection-point current" (should be input leakage current).
+- Contradiction: p.1 Features claims "Schmitt trigger action on all ports", while p.9 Section 6.3.2 describes "Standard CMOS Inputs" and Section 5.3 lists VIH/VIL levels (no VT+/VT- thresholds). p.1 also mentions `±24mA` drive though output is open-drain (sink only, 32mA at VCC=4.5V).
+- `max` on pin `Y` is `24mA` (p.5 Section 5.3, largest `IOL` at `VCC=3V`); at `VCC=4.5V`, `IOL` is `32mA`, and Abs Max `IO` is `±50mA` (p.4).
+- `delay` uses Section 5.7 (`-40°C to +125°C`, widest range matching DBVR): max `7/4.5/4.5/3.5 ns` (Section 5.6 `-40°C to +85°C` is `6.5/4/4/3 ns`). Fig. 6-1 (p.8): CL/RL = 30pF/1kΩ (1.8V), 30pF/500Ω (2.5V), 50pF/500Ω (3.3V, 5V).
+- `off_current` (`±10 uA`) and `input_current` (`±1 uA`) drop `±` per rule 1.4. `watts` not printed. `RθJC(bot)` is `N/A` for DBV; `RθJC(top)` is `263.7 C/W` (p.5).
+- `above_supply` is `yes` per p.10 Section 6.3.5 (inputs accept up to 5.5 V regardless of VCC).
+- DBV0005A (p.24-25): standoff `0.00..0.15 mm`, lead thickness `0.08..0.22 mm`, body thickness `(1.1) mm`, coplanarity `0.1 mm`. Land pattern dims are in parentheses (reference); `land_outer`/`land_inner` not printed.
