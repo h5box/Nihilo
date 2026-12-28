@@ -1,6 +1,6 @@
-m-program1: part 2c7a273c79ba04a9de114234b26c226b360465e7 program 1
-test templates_start_clean has been running for over 60 seconds
-test every_command_is_explained_by_its_help ... ok
-test the_first_steps_are_told_from_where_one_stands ... ok
-test the_lamp_of_the_guide_bears_a_spark ... ok
-test the_sample_takes_another_name ... ok
+m-packages1: part ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 packages 1
+test the_page_shows_a_package_as_it_is ... ok
+test two_readers_agree_about_the_pins ... ok
+test what_is_counted_from_the_supply_has_a_floor ... ok
+test devices_do_what_their_datasheets_say has been running for over 60 seconds
+test what_is_rated_is_the_first_element ... ok
