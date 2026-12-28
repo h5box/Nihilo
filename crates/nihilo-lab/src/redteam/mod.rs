@@ -120,7 +120,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     let wired = with_plugs(d, surface.feeds.iter().map(|f| f.pin));
     let image = build_with(p, &wired, &firmware)?;
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-    let device = format!("{} {} {}", image.hash, kept::device(&kept::circuit(d)), o.seed);
+    let device = format!("{} {} {} {}", image.hash, kept::device(&kept::circuit(d)), o.seed, shelf(p, d));
     let wanted = Wanted { only: Some(&o.only), store: keep.store, device };
     let mut crew = Crew::gather(p, &wired, surface, &bench, &firmware, o.seed, w)?;
     // Whoever was interrupted goes on there, and one attack is one attack in every list.
@@ -966,6 +966,11 @@ fn silent(d: &Design) -> Scenario {
         expects: Vec::new(),
         origin: None,
     }
+}
+
+/// What of the registry a report reads that is not in the device: which parts there are to repair it with.
+pub fn shelf(p: &Project, d: &Design) -> String {
+    format!("{:?} {:?}", resistors(p, d), clamps(p))
 }
 
 /// Values of the resistors on stock, of the types the device already uses.

@@ -9,7 +9,7 @@ use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
 use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
 use nihilo_lab::kept::{self, Keep, Kept};
-use nihilo_lab::{RedteamOptions, Watch, coverage_kept, play, redteam_kept, test_plan_kept};
+use nihilo_lab::{RedteamOptions, Watch, coverage_kept, play, redteam_kept, shelf, test_plan_kept, text_of_jig};
 use nihilo_lang::{Project, closest};
 use nihilo_native::{Firmware, Image, Overload, RunOptions, Window, build_firmware, build_with, cc, final_word, name_places, windows};
 use serde_json::json;
@@ -344,7 +344,7 @@ fn circuit(d: &Design, sc: &Scenario) -> Design {
 /// What the attacks did, unless they were made before.
 pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
     let (store, d) = (Kept::new(&s.project, "redteam"), &s.design);
-    let name = kept::name(&[&image.hash, &kept::device(&kept::circuit(d)), &format!("{o:?}")]);
+    let name = kept::name(&[&image.hash, &kept::device(&kept::circuit(d)), &format!("{o:?}"), &shelf(&s.project, d)]);
     if let Some((mut r, whose)) = store.get::<(RedteamReport, Vec<Vec<Option<PartId>>>)>(&name) {
         r.attacks.iter_mut().zip(whose).for_each(|(a, whose)| kept::put_back(d, &mut a.findings, &whose));
         s.taken.add("attacks", (r.attacks.len(), r.attacks.len()));
@@ -566,7 +566,14 @@ fn tested(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], plan: &TestPlan)
     let text = |x: serde_json::Result<String>| x.expect("plain data");
     let plan = text(serde_json::to_string(&TestPlan { notes: Vec::new(), ..plan.clone() }));
     let firmware: Vec<&str> = f.iter().map(|f| &f.sha256[..]).collect();
-    kept::name(&[&image.hash, &kept::device(&s.design), &text(serde_json::to_string(l)), &firmware.join(" "), &plan])
+    kept::name(&[
+        &image.hash,
+        &kept::device(&s.design),
+        &text(serde_json::to_string(l)),
+        &firmware.join(" "),
+        &plan,
+        &text_of_jig(&s.project),
+    ])
 }
 
 pub fn hex(bytes: &[u8]) -> String {

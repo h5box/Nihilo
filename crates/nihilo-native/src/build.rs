@@ -2,7 +2,7 @@
 
 use crate::board::{self, Model};
 use crate::body::{self, Driven};
-use crate::cc::{Cc, Key};
+use crate::cc::{Cc, Key, hash};
 use crate::firmware::Firmware;
 use crate::host::{Host, NO_WEB};
 use crate::{HEADERS, aot, circuit, native};
@@ -311,6 +311,18 @@ fn program(images: &[&Code], chips: &[Option<Code>], bodies: bool) -> String {
     let bodies = if bodies { "&nh_body" } else { "NULL" };
     let programs = format!("{others}const nh_program nh_programs[] = {{\n{rows}    {{0, 0}},\n}};\n");
     format!("#include \"core.h\"\n\n{programs}const nh_mover *const nh_moves = {bodies};\n")
+}
+
+/// The sum over the text of all models of a device and of what they include. The design does not have it.
+pub fn text_of_models(p: &Project, d: &Design) -> String {
+    let models: BTreeSet<Model> = (0..d.parts.len()).filter_map(|part| Model::of(d, part)).collect();
+    let mut files: BTreeMap<(&str, String), &[u8]> = BTreeMap::new();
+    for (package, file) in models.iter().filter_map(|m| p.registry.file(&m.package, &m.file)) {
+        for (of, name) in p.registry.with_includes(package, file) {
+            files.insert((&of.path, name.clone()), of.files.get(&name).map_or(&[], |bytes| bytes));
+        }
+    }
+    hash(files.iter().flat_map(|((package, name), bytes)| [package.as_bytes(), name.as_bytes(), bytes]))
 }
 
 /// A model sees the files of the package it lies in, those of packages it includes
