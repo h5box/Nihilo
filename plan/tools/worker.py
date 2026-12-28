@@ -10,7 +10,7 @@ A list is `plan/queue.txt` on one of the BRANCHES, a line for each piece of work
 
     N ID part COMMIT NAME       a part of CI as .github/parts.py names it, such as `program 1`
     N ID test COMMIT WORDS      cargo test --locked WORDS
-    N ID judge COMMIT DEVICE WORDS     nihilo -C DEVICE WORDS, with the program of that commit
+    N ID judge COMMIT DEVICE WORDS     nihilo -C DEVICE WORDS, with the program of that commit; settings such as NIHILO_EVERY_BOARD=1 stand before the words
     N ID stop OTHER             ends OTHER, or never begins with it
 
 What came out lies on the branch claude/nihilo-worker-N: results/ID.txt, and the package of a device that has passed.
@@ -25,7 +25,7 @@ import sys
 import time
 
 BRANCHES = ["trusting-ride-beymu0", "nihilo-router", "nihilo-power-physics", "nihilo-cortex", "nihilo-parts-base", "nihilo-arm"]
-HERE = pathlib.Path(__file__).resolve().parents[2]
+HERE = pathlib.Path(os.environ.get("NIHILO_WORKER_HERE", pathlib.Path(__file__).resolve().parents[2]))
 HOME = pathlib.Path(os.environ.get("NIHILO_WORKER", "/opt/nihilo-worker"))
 TREE, OUT, JOBS = HOME / "tree", HOME / "out", HOME / "jobs"
 # A machine of which nobody has heard for long is taken away. What `serve` has begun goes on when it ends.
@@ -80,7 +80,7 @@ bash -c "$run\""""
         return f'{tree} && cargo test --locked --no-fail-fast "$@"'
     program = HOME / "bin" / f"nihilo-{commit}"
     return f"""{tree} && {{ [ -x {program} ] || {{ cargo build --release --locked -p nihilo && cp {HOME}/target/release/nihilo {program}; }}; }} &&
-device=$1 && shift && NIHILO_CACHE={HOME}/cache-{commit[:12]} {program} -C "$device" "$@\""""
+device=$1 && shift && set=() && while [[ "$1" == NIHILO_*=* ]]; do set+=("$1"); shift; done && env "${{set[@]}}" NIHILO_CACHE={HOME}/cache-{commit[:12]} {program} -C "$device" "$@\""""
 
 
 def tidy():
@@ -178,7 +178,18 @@ def finish(me, name, what):
     return told
 
 
+def renew(me):
+    """A machine knows this file as it was when its session began: the main line may have a newer one."""
+    fetch(BRANCHES[0])
+    newer = git("show", f"origin/claude/{BRANCHES[0]}:plan/tools/worker.py", check=False)
+    mine = HOME / "worker.py"
+    if newer and newer != pathlib.Path(__file__).read_text() and "NIHILO_WORKER_HERE" not in os.environ:
+        mine.write_text(newer)
+        os.execve(sys.executable, [sys.executable, "-u", str(mine), "serve", me], {**os.environ, "NIHILO_WORKER_HERE": str(HERE)})
+
+
 def serve(me):
+    renew(me)
     end = time.time() + TURN
     said, told = time.time(), []
     # A machine that took the place of another does nothing twice.

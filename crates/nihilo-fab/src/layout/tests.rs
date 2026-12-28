@@ -131,12 +131,8 @@ fn what_almost_fits_is_tried_again() {
 #[test]
 fn words_that_come_last_are_all_there_or_refused() {
     let mut taken = [0; 2];
-    // Which boards have the room changes with their parts, so more seeds are asked until both kinds were there.
-    let boards = (1..=8).flat_map(|seed| ["sentinel", "blind/busbar-thermometer"].map(|name| (name, seed)));
-    for (name, seed) in boards {
-        if !taken.contains(&0) {
-            break;
-        }
+    // Which of them has room for all its words changes with the board, and with the seed.
+    for (name, seed) in [("sentinel", 1), ("blind/busbar-thermometer", 3)] {
         let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/");
         let project = nihilo_lang::Project::load(format!("{root}{name}").as_ref()).unwrap();
         let d = nihilo_lang::compile(&project).design.unwrap();
@@ -148,11 +144,11 @@ fn words_that_come_last_are_all_there_or_refused() {
         let with = Layout { texts: letters::letters(&d, &l).texts, ..l.clone() };
         let missing = missed(&with);
         let made = lettered(&d, l.clone());
-        assert_eq!(made.is_some(), missing == 0, "{name} {seed}: {missing}");
+        assert_eq!(made.is_some(), missing == 0, "{name}: {missing}");
         if let Some(made) = made {
             assert_eq!((&made.placements, &made.tracks), (&l.placements, &l.tracks));
         }
         taken[usize::from(missing == 0)] += 1;
     }
-    assert!(!taken.contains(&0), "both kinds are wanted here: {taken:?}");
+    assert_eq!(taken, [1, 1], "one of each kind is wanted here");
 }

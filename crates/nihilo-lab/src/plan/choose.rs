@@ -96,29 +96,50 @@ pub fn choose(all: &[Candidate], finds: &[Vec<bool>], budget: f64, longest: f64)
     Choice { steps: (0..all.len()).filter(|s| chosen[*s]).collect(), dropped }
 }
 
-/// Chooses when only the first steps have been tried on every board: `known` says what
-/// each of those finds. The others take longer and are tried on boards that the choice so
-/// far lets through. They may push a quick step out of the plan, and what only that one
-/// found is tried with them next, until nothing gets through untried. `boards` has the
-/// faults of each board; `try_all` tries every step on the marked ones and tells what is
-/// known then.
+/// Chooses when not every step has been tried on every board: `known` says what each of the first steps finds on those boards
+/// where it was, and `stopped` which boards went no further than what found them. The others take longer and are tried on boards
+/// that the choice so far lets through. They may push a quick step out of the plan, and what only that one found is tried with
+/// them next, until nothing gets through untried. A step that is there for boards that were stopped has to show first that no
+/// later one finds them for nothing. `boards` has the faults of each board; `try_all` tries every step on the marked ones and
+/// tells what is known then.
 pub fn in_rounds<E>(
     all: &[Candidate],
     mut known: Vec<Vec<bool>>,
     (budget, longest): (f64, f64),
     boards: &[Vec<usize>],
+    mut stopped: Vec<bool>,
     mut try_all: impl FnMut(&[bool]) -> Result<Vec<Vec<bool>>, E>,
 ) -> Result<Choice, E> {
-    let mut tried = vec![known.len() == all.len(); boards.len()];
+    let mut tried: Vec<bool> = stopped.iter().map(|stopped| known.len() == all.len() && !stopped).collect();
     loop {
-        let choice = choose(&all[..known.len()], &known, budget, longest);
+        let some = &all[..known.len()];
+        let choice = choose(some, &known, budget, longest);
         let escapes = |fault: &usize| choice.steps.iter().all(|s| !known[*s][*fault]);
-        let next: Vec<bool> = boards.iter().zip(&tried).map(|(faults, tried)| !tried && faults.iter().any(escapes)).collect();
+        let mut next: Vec<bool> = boards.iter().zip(&tried).map(|(faults, tried)| !tried && faults.iter().any(escapes)).collect();
+        let chosen: Vec<bool> = (0..some.len()).map(|s| choice.steps.contains(&s)).collect();
+        let seconds: f64 = choice.steps.iter().map(|s| some[*s].seconds).sum();
+        for step in free(some, &chosen) {
+            // So many of its own keep it in the plan.
+            let mut wanted = if seconds > budget { (WORTH * some[step].seconds).ceil().max(1.0) as usize } else { 1 };
+            let own = |fault: &usize| known[step][*fault] && !choice.steps.iter().any(|s| *s != step && known[*s][*fault]);
+            let counts = |board: usize| boards[board].iter().filter(|fault| own(fault)).count();
+            let sure: usize = (0..boards.len()).filter(|b| !stopped[*b]).map(counts).sum();
+            wanted = wanted.saturating_sub(sure);
+            for board in (0..boards.len()).filter(|b| stopped[*b]) {
+                let count = counts(board);
+                if wanted > 0 && count > 0 {
+                    next[board] = true;
+                    wanted = wanted.saturating_sub(count);
+                }
+            }
+        }
         if !next.contains(&true) {
             return Ok(choice);
         }
         known = try_all(&next)?;
-        tried.iter_mut().zip(next).for_each(|(tried, next)| *tried |= next);
+        for (board, _) in next.iter().enumerate().filter(|(_, next)| **next) {
+            (tried[board], stopped[board]) = (true, false);
+        }
     }
 }
 
@@ -249,11 +270,46 @@ mod tests {
             let there = |fault: usize| boards.iter().zip(&tried).any(|(faults, tried)| *tried && faults.contains(&fault));
             Ok::<_, ()>((0..3).map(|s| (0..4).map(|f| finds[s][f] && (s == 0 || there(f))).collect()).collect())
         };
-        let choice = in_rounds(&all, vec![finds[0].clone()], (50.0, 50.0), &boards, try_all).unwrap();
+        let choice = in_rounds(&all, vec![finds[0].clone()], (50.0, 50.0), &boards, vec![false; 3], try_all).unwrap();
         assert_eq!((choice.steps, choice.dropped), (vec![1, 2], vec![]));
         assert_eq!(rounds, [[false, true, true], [true, false, false]]);
         // Steps that have all been tried are not tried again.
         let never = |_: &[bool]| Err("tried twice");
-        assert_eq!(in_rounds(&all, finds.to_vec(), (50.0, 50.0), &boards, never).unwrap().steps, [1, 2]);
+        assert_eq!(in_rounds(&all, finds.to_vec(), (50.0, 50.0), &boards, vec![false; 3], never).unwrap().steps, [1, 2]);
+    }
+
+    /// The first board went no further than the step that found it, which is not worth its time in the end.
+    #[test]
+    fn who_was_stopped_early_is_tried_once_nothing_chosen_finds_it() {
+        let all = [step(20.0, false, None), step(40.0, false, None), step(5.0, false, None)];
+        let whole = ["1000", "0111", "1000"].map(bits).to_vec();
+        let known = ["1000", "0111", "0000"].map(bits).to_vec();
+        let boards = [vec![0], vec![1], vec![2, 3]];
+        let mut rounds = Vec::new();
+        let try_all = |next: &[bool]| {
+            rounds.push(next.to_vec());
+            Ok::<_, ()>(whole.clone())
+        };
+        let choice = in_rounds(&all, known, (50.0, 50.0), &boards, vec![true, false, false], try_all).unwrap();
+        assert_eq!((choice.steps, rounds), (vec![1, 2], vec![vec![true, false, false]]));
+    }
+
+    /// Two readings of a meter, and what the device says once it runs, which costs nothing and finds what one of them does.
+    #[test]
+    fn nobody_measures_what_shows_by_itself() {
+        let all = [step(4.0, false, None), step(4.0, false, None), step(1.0, true, None)];
+        let whole = ["1100", "0010", "1101"].map(bits).to_vec();
+        let known = ["1100", "0010", "0001"].map(bits).to_vec();
+        let boards = [vec![0], vec![1], vec![2], vec![3]];
+        let mut told = known.clone();
+        let mut rounds = Vec::new();
+        let try_all = |next: &[bool]| {
+            rounds.push(next.to_vec());
+            next.iter().enumerate().filter(|(_, next)| **next).for_each(|(f, _)| (0..3).for_each(|s| told[s][f] = whole[s][f]));
+            Ok::<_, ()>(told.clone())
+        };
+        let choice = in_rounds(&all, known, (50.0, 50.0), &boards, vec![true, true, true, false], try_all).unwrap();
+        // One board for each step is enough as long as there is time for it.
+        assert_eq!((choice.steps, rounds), (vec![1, 2], vec![vec![true, false, true, false], vec![false, true, false, false]]));
     }
 }

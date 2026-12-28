@@ -1776,7 +1776,8 @@ an `expect speed` or `expect angle` before that moment tells. If the machine is 
 `expect angle hinge 10deg..21deg by 2.5s` asks that something comes until then, and in a scenario that begins at 20
 degrees it is there already: a device that does nothing keeps this promise too. Take a range that the start lies outside
 of, let the scenario begin somewhere else, or say `from .. to ..` if it shall stay as it is. The same holds of `by` with
-the pixels and the colours of a display, which is dark when the scenario begins.
+the pixels and the colours of a display, which is dark when the scenario begins. Of a promise in `at 3s { press sw; expect lit oled 200.. by 1s }`
+the beginning is the press: what was lit before it does not show what the press does.
 
 ### S034 - A serial input listens at another rate
 
@@ -3567,6 +3568,13 @@ is none: no contact of the jig gets to its net, so nothing can be measured while
 that is left asks for it. A board whose button is broken or not soldered passes. Give its net a test
 point (`tp: TestPoint`, `tp.P --` the net), or write a scenario that presses it, `at 1s press sw`, and then
 expects what the device says or shows.
+
+### Q016 - A few good boards do not speak for all
+
+Only where `NIHILO_EVERY_BOARD=1` is set. From the firmware on, the limits of the test come from a few good boards and their opposites, because
+a second of a device at work may take minutes to simulate. With this set all boards start, and one of them reads something that the
+limits of the few would refuse. The message names the step and the reading. Nothing is wrong with the device: the test would throw good
+boards away, and the reason is in Nihilo. Report it with the project.
 
 ## Bodies and joints
 

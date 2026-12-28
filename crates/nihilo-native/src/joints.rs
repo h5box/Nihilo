@@ -19,7 +19,7 @@ pub fn judge(m: &Machine, moving: &Moving, motion: &Motion, e: &MachineExpect) -
     };
     let (passed, measured, at) = match &e.check {
         MachineExpectation::Motion { joint, what, range, from, to } => seen(*joint, *what).throughout(range, *from, *to),
-        MachineExpectation::MotionBy { joint, what, range, by } => seen(*joint, *what).once(range, *by),
+        MachineExpectation::MotionBy { joint, what, range, from, by } => seen(*joint, *what).once(range, (*from, *by)),
         MachineExpectation::Rest { joint, by } => {
             let moves = |j: &JointId| m.joints[*j].kind != JointKind::Fixed && joint.is_none_or(|one| one == *j);
             rest(m, (0..m.joints.len()).filter(moves).map(|j| (j, seen(j, Quantity::Speed))), *by)
@@ -27,7 +27,9 @@ pub fn judge(m: &Machine, moving: &Moving, motion: &Motion, e: &MachineExpect) -
         MachineExpectation::Stands { link, what, range, from, to } => {
             Seen::standing(&motion.at, &stands(*link, *what), *what).throughout(range, *from, *to)
         }
-        MachineExpectation::StandsBy { link, what, range, by } => Seen::standing(&motion.at, &stands(*link, *what), *what).once(range, *by),
+        MachineExpectation::StandsBy { link, what, range, from, by } => {
+            Seen::standing(&motion.at, &stands(*link, *what), *what).once(range, (*from, *by))
+        }
         MachineExpectation::Unit { .. }
         | MachineExpectation::Temperature { .. }
         | MachineExpectation::Sees { .. }
@@ -106,10 +108,10 @@ impl<'a> Seen<'a> {
         }
     }
 
-    fn once(&self, range: &Range, by: f64) -> Verdict {
+    fn once(&self, range: &Range, (from, by): (f64, f64)) -> Verdict {
         let far = |v: f64| (range.min - v).max(v - range.max);
         let mut nearest: Option<(f64, f64)> = None;
-        for (t, v) in self.moments().take_while(|(t, _)| *t <= by) {
+        for (t, v) in self.moments().skip_while(|(t, _)| *t < from).take_while(|(t, _)| *t <= by) {
             if range.contains(v) {
                 return (true, format!("{} at {}", self.told(v), seconds(t)), Some(t));
             }
@@ -199,7 +201,7 @@ mod tests {
         let motion = turned();
         let angle = seen(&motion, Quantity::Angle);
         let range = Range::new(29.99f64.to_radians(), 31f64.to_radians());
-        assert_eq!(angle.once(&range, 1.0), (true, "30.06deg at 334ms".into(), Some(0.334)));
-        assert_eq!(angle.once(&range, 0.2), (false, "at the nearest 18deg at 200ms".into(), Some(0.2)));
+        assert_eq!(angle.once(&range, (0.0, 1.0)), (true, "30.06deg at 334ms".into(), Some(0.334)));
+        assert_eq!(angle.once(&range, (0.0, 0.2)), (false, "at the nearest 18deg at 200ms".into(), Some(0.2)));
     }
 }

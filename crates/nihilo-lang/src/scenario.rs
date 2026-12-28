@@ -90,6 +90,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         origin: Some(n.head.span.clone()),
     };
     once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes", "judge", "once"], diags);
+    let whole = Frame::whole(duration);
     const WORDS: &[&str] =
         &["before", "ambient", "air", "nodes", "judge", "once", "at", "set", "pulse", "press", "send", "fill", "hang", "cut", "expect"];
     each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, _| {
@@ -126,7 +127,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
             // at 1s { set env.temperature 45C; send term "x" }
             "at" => {
                 let mut a = Args::new(x);
-                let at = moment(&mut a, duration)?;
+                let at = moment(&mut a, whole)?;
                 match &x.block {
                     Some(b) => {
                         a.done()?;
@@ -134,6 +135,11 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                             let StmtKind::Node(m) = &stmt.kind else {
                                 return Err(Diag::error("E020", "expected an action").at(&stmt.span));
                             };
+                            if m.head.text == "expect" {
+                                let frame = Frame { start: at, end: duration };
+                                s.expects.extend(expects(m, d, frame, sources(&stmt.span), &stmt.span)?);
+                                continue;
+                            }
                             happens(at, m, d, &mut s)?;
                         }
                     }
@@ -144,19 +150,15 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                             span: word.span.clone(),
                         };
                         let m = Syntax { head, args: x.args[2..].to_vec(), block: None };
+                        if m.head.text == "expect" {
+                            return Err(alone_at(&m.head.span));
+                        }
                         happens(at, &m, d, &mut s)?;
                     }
                 }
             }
             "set" | "pulse" | "press" | "send" | "fill" | "hang" | "cut" => happens(0.0, x, d, &mut s)?,
-            "expect" => {
-                if let Some(all) = any_warmth(x, d, duration, &sources(span))? {
-                    s.expects.extend(all.into_iter().map(|e| Expect { origin: Some(span.clone()), ..e }));
-                    return Ok(true);
-                }
-                let (node, check) = expect(x, d, duration)?;
-                s.expects.push(Expect { node, check, text: sources(span), origin: Some(span.clone()) });
-            }
+            "expect" => s.expects.extend(expects(x, d, whole, sources(span), span)?),
             _ => return Ok(false),
         }
         Ok(true)
@@ -189,6 +191,22 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
     s.air.sort_by(|a, b| a.at.total_cmp(&b.at));
     s.cuts.sort_by(|a, b| a.at.total_cmp(&b.at));
     Some(s)
+}
+
+/// `at 3s expect ..` could mean that it holds at that moment.
+pub fn alone_at(span: &Span) -> Diag {
+    let e = Diag::error("E070", "`expect` has times of its own").at(span);
+    e.help("`expect term \"ok\" by 5s` counts from the beginning, `at 3s { press sw; expect term \"ok\" by 2s }` from the press")
+}
+
+fn expects(n: &Syntax, d: &Design, frame: Frame, text: String, span: &Span) -> Result<Vec<Expect>, Diag> {
+    let text = frame.told(text);
+    let origin = Some(span.clone());
+    if let Some(all) = any_warmth(n, d, frame, &text)? {
+        return Ok(all.into_iter().map(|e| Expect { origin: origin.clone(), ..e }).collect());
+    }
+    let (node, check) = expect(n, d, frame)?;
+    Ok(vec![Expect { node, check, text, origin }])
 }
 
 fn happens(at: f64, n: &Syntax, d: &Design, s: &mut Scenario) -> Result<(), Diag> {
@@ -351,8 +369,8 @@ pub fn device_step(at: f64, n: &Syntax, d: &Design) -> Result<Action, Diag> {
     if s.node.is_some() { Err(no_node(n)) } else { Ok(s.action) }
 }
 
-pub fn device_expects(n: &Syntax, d: &Design, duration: f64) -> Result<Expectation, Diag> {
-    let (node, check) = expect(n, d, duration)?;
+pub fn device_expects(n: &Syntax, d: &Design, frame: Frame) -> Result<Expectation, Diag> {
+    let (node, check) = expect(n, d, frame)?;
     if node.is_some() { Err(no_node(n)) } else { Ok(check) }
 }
 
@@ -458,13 +476,38 @@ fn celsius(a: &mut Args) -> Result<f64, Diag> {
 }
 
 /// A point in time within the scenario.
-pub fn moment(a: &mut Args, duration: f64) -> Result<f64, Diag> {
+pub fn moment(a: &mut Args, frame: Frame) -> Result<f64, Diag> {
     let arg = a.next("a time")?;
     let t = quantity(arg, Unit::Second)?;
-    if t < 0.0 || t > duration {
-        return Err(Diag::error("E070", format!("the scenario lasts {}", format_si(duration, Unit::Second))).at(&arg.span));
+    let left = frame.end - frame.start;
+    if t < 0.0 || t > left {
+        let left = format_si(left, Unit::Second);
+        let e = if frame.start > 0.0 {
+            Diag::error("E070", format!("the scenario ends {left} after this")).help("a time in `at .. { }` counts from there")
+        } else {
+            Diag::error("E070", format!("the scenario lasts {left}"))
+        };
+        return Err(e.at(&arg.span));
     }
-    Ok(t)
+    Ok(frame.start + t)
+}
+
+/// What times of a line count from, and the end of the scenario.
+#[derive(Clone, Copy)]
+pub struct Frame {
+    pub start: f64,
+    pub end: f64,
+}
+
+impl Frame {
+    pub fn whole(duration: f64) -> Frame {
+        Frame { start: 0.0, end: duration }
+    }
+
+    /// How a promise is told apart from the same words at another moment.
+    pub fn told(self, text: String) -> String {
+        if self.start > 0.0 { format!("{text} after {}", format_si(self.start, Unit::Second)) } else { text }
+    }
 }
 
 /// How many of something: `3..5`, `200..` or exactly `4`.
@@ -492,6 +535,11 @@ fn colors(a: &mut Args) -> Result<Colors, Diag> {
         return Err(e.help("red, green and blue go each from that of the first colour to that of the second"));
     }
     Ok(range)
+}
+
+fn shines(d: &Design, part: PartId) -> bool {
+    let def = d.def(part);
+    def.class == PartClass::Display || def.class == PartClass::Led && def.behavior.is_some()
 }
 
 /// A part that shows pixels.
@@ -612,9 +660,9 @@ enum Seen {
 }
 
 /// Begin and end of a window; what is not said is that of the scenario.
-fn window(n: &Syntax, a: &mut Args, duration: f64) -> Result<(f64, f64), Diag> {
-    let from = if a.eat("from") { moment(a, duration)? } else { 0.0 };
-    let to = if a.eat("to") { moment(a, duration)? } else { duration };
+pub fn window(n: &Syntax, a: &mut Args, frame: Frame) -> Result<(f64, f64), Diag> {
+    let from = if a.eat("from") { moment(a, frame)? } else { frame.start };
+    let to = if a.eat("to") { moment(a, frame)? } else { frame.end };
     if from >= to {
         return Err(Diag::error("E070", "this window is empty").at(&n.head.span));
     }
@@ -622,7 +670,7 @@ fn window(n: &Syntax, a: &mut Args, duration: f64) -> Result<(f64, f64), Diag> {
 }
 
 /// `expect temperature any ..80C` is one expectation for each part whose temperature somebody knows.
-fn any_warmth(n: &Syntax, d: &Design, duration: f64, text: &str) -> Result<Option<Vec<Expect>>, Diag> {
+fn any_warmth(n: &Syntax, d: &Design, frame: Frame, text: &str) -> Result<Option<Vec<Expect>>, Diag> {
     let mut a = Args::new(n);
     let node = node_prefix(&mut a)?;
     if !a.eat("temperature") {
@@ -631,7 +679,7 @@ fn any_warmth(n: &Syntax, d: &Design, duration: f64, text: &str) -> Result<Optio
     let first = a.peek();
     let Some(first) = first.filter(|_| a.eat("any")) else { return Ok(None) };
     let range = a.range(Unit::Celsius)?;
-    let (from, to) = window(n, &mut a, duration)?;
+    let (from, to) = window(n, &mut a, frame)?;
     a.done()?;
     let known = (0..d.parts.len()).filter(|part| tells_warmth(d.def(*part)));
     let one = |part: PartId| Expect {
@@ -648,22 +696,28 @@ fn any_warmth(n: &Syntax, d: &Design, duration: f64, text: &str) -> Result<Optio
     Ok(Some(all))
 }
 
-fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expectation), Diag> {
+fn expect(n: &Syntax, d: &Design, frame: Frame) -> Result<(Option<usize>, Expectation), Diag> {
     let mut a = Args::new(n);
     let node = node_prefix(&mut a)?;
     let first = a.next("what to expect")?;
-    let window = |a: &mut Args| window(n, a, duration);
+    let window = |a: &mut Args| window(n, a, frame);
     let looks = |a: &mut Args, dark: bool| -> Result<Seen, Diag> {
-        let Some(first) = a.peek() else { return Ok(Seen::Once(None)) };
+        let Some(first) = a.peek() else {
+            if frame.start == 0.0 {
+                return Ok(Seen::Once(None));
+            }
+            let e = Diag::error("E070", "without a time this means the end of the scenario, not what is said around it").at(&n.head.span);
+            return Err(e.help("say when it has to hold, counted from there: `by 2s`, or `from 1s`"));
+        };
         if !a.eat("by") {
             let (from, to) = window(a)?;
             return Ok(Seen::Always(from, to));
         }
-        if dark {
+        if dark && frame.start == 0.0 {
             let e = Diag::error("E070", "everything is dark at the start, so this holds at once").at(&first.span);
             return Err(e.help("say when it has to hold: `from 2s to 3s`"));
         }
-        Ok(Seen::Once(Some(moment(a, duration)?)))
+        Ok(Seen::Once(Some(moment(a, frame)?)))
     };
     // Edges are counted by whoever tells high from low.
     let logic = |a: &mut Args| -> Result<NetId, Diag> {
@@ -729,7 +783,14 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
             Expectation::Frequency { net, range, from, to }
         }
         "pulses" => {
-            let net = logic(&mut a)?;
+            let light = a.peek().and_then(|arg| find_part(d, arg).ok()).filter(|part| shines(d, *part));
+            let of = match light {
+                Some(part) => {
+                    a.next("a light")?;
+                    Err(part)
+                }
+                None => Ok(logic(&mut a)?),
+            };
             let arg = a.peek();
             let range = number(&mut a)?;
             let whole = |v: f64| v.is_infinite() || (v >= 0.0 && v.fract() == 0.0);
@@ -737,14 +798,17 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
                 return Err(wrong(arg, "a whole number of pulses, such as `4` or `3..5`"));
             }
             let (from, to) = window(&mut a)?;
-            Expectation::Pulses { net, range, from, to }
+            match of {
+                Ok(net) => Expectation::Pulses { net, range, from, to },
+                Err(part) => Expectation::Blinks { part, range, from, to },
+            }
         }
         // expect lit oled 200.. by 3s
         "lit" => {
             let part = shining(&mut a, d)?;
             let range = number(&mut a)?;
             match looks(&mut a, range.contains(0.0))? {
-                Seen::Once(by) => Expectation::Lit { part, range, by },
+                Seen::Once(by) => Expectation::Lit { part, range, from: frame.start, by },
                 Seen::Always(from, to) => Expectation::LitThroughout { part, range, from, to },
             }
         }
@@ -753,7 +817,7 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
             let part = shining(&mut a, d)?;
             let range = colors(&mut a)?;
             match looks(&mut a, range.contains(Rgb::BLACK))? {
-                Seen::Once(by) => Expectation::Color { part, range, by },
+                Seen::Once(by) => Expectation::Color { part, range, from: frame.start, by },
                 Seen::Always(from, to) => Expectation::ColorThroughout { part, range, from, to },
             }
         }
@@ -767,8 +831,8 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
             }
             let quoted = a.peek().is_some_and(|x| matches!(x.value, Value::Str(_)));
             let text = if quoted { a.string("a text")?.to_string() } else { String::new() };
-            let from = if a.eat("from") { moment(&mut a, duration)? } else { 0.0 };
-            let by = if a.eat("by") || a.eat("to") { moment(&mut a, duration)? } else { duration };
+            let from = if a.eat("from") { moment(&mut a, frame)? } else { frame.start };
+            let by = if a.eat("by") || a.eat("to") { moment(&mut a, frame)? } else { frame.end };
             if from >= by {
                 return Err(Diag::error("E070", "this window is empty").at(&n.head.span));
             }
@@ -778,7 +842,11 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
         _ => {
             let part = find_part(d, first)?;
             shows_text(d, part, first)?;
-            let never = a.eat("never");
+            let (never, always) = (a.eat("never"), a.peek().filter(|_| a.eat("always")));
+            if let Some(word) = always.filter(|_| d.def(part).class != PartClass::Display) {
+                let e = Diag::error("E070", "what comes to a terminal comes once and does not stay").at(&word.span);
+                return Err(e.help("`always` is for what stands on a display; a line that has to come again wants a promise each time"));
+            }
             let text = a.string("a text")?.to_string();
             if text.is_empty() {
                 return Err(Diag::error("E070", "an empty text has always arrived").at(&first.span));
@@ -786,8 +854,11 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
             if never {
                 let (from, to) = window(&mut a)?;
                 Expectation::NotReceived { part, text, from, to }
+            } else if always.is_some() {
+                let (from, to) = window(&mut a)?;
+                Expectation::Stays { part, text, from, to }
             } else if a.eat("by") {
-                Expectation::Received { part, text, from: 0.0, by: moment(&mut a, duration)? }
+                Expectation::Received { part, text, from: frame.start, by: moment(&mut a, frame)? }
             } else {
                 let (from, by) = window(&mut a)?;
                 Expectation::Received { part, text, from, by }
