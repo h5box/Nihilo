@@ -3,7 +3,10 @@ brief "Reset and watchdog for a 3.3 V supply, SOT-23-5"
 use passive
 
 // Texas Instruments SLVS165O (TPS382x), pages 3 to 8. RESET stays low until VDD has been above
-// 2.93 V for 200 ms, and goes low when MR does or when WDI has not moved for 1.6 s. A WDI that
+// 2.93 V for 200 ms, and goes low when MR does or when WDI has not gone low for 1.6 s: page 15,
+// though page 16 says of the TPS3823A that either edge will do. A pulse at WDI, up and down, while RESET is low keeps
+// RESET low, page 15: a controller that is not itself held by RESET must not feed then, or it takes the TPS3823A.
+// That this ends when VDD has been below the threshold is an estimate. A WDI that
 // nobody drives never makes it bite: an oscillator behind 40 kohm moves it.
 // How soon the oscillator turns, 440 ms and 60 ms, is an estimate: the maker states only 88 % high.
 // Left out: that a dip of VDD must last 6 us to be seen, and the undefined RESET below 1.1 V, which
