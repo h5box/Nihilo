@@ -15,8 +15,8 @@ def save(file, text):
 
 class Guest:
     def __init__(self, at):
-        self.wire = connect(at, open_timeout=60).__enter__()
-        self.rows, self.told, self.count, self.pictures = [], [], 0, []
+        self.wire = connect(at, open_timeout=60, max_size=None).__enter__()
+        self.rows, self.told, self.count, self.pictures, self.seen = [], [], 0, [], []
         self.hello = json.loads(self.wire.recv(60))
 
     def send(self, **request):
@@ -28,10 +28,10 @@ class Guest:
         """One message, put where it belongs; an answer is returned."""
         message = self.wire.recv(timeout)
         if isinstance(message, bytes):
-            if message[0] == 2:
-                _, channels, which, i, seconds, width, height = struct.unpack_from("<BBHIdHH", message)
+            if message[0] in (2, 3):
+                kind, channels, which, i, seconds, width, height = struct.unpack_from("<BBHIdHH", message)
                 assert len(message) == 20 + channels * width * height, message[:20]
-                self.pictures.append((which, i, seconds, channels, width, height, message[20:]))
+                (self.pictures if kind == 2 else self.seen).append((which, i, seconds, channels, width, height, message[20:]))
                 return None
             kind, zero, rows, count, seconds = struct.unpack_from("<BBHId", message)
             assert (kind, zero) == (1, 0) and len(message) == 16 + 4 * count, message

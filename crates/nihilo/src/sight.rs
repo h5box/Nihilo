@@ -1,4 +1,4 @@
-//! What stands in the picture of a camera of a machine: the solids of the link that carries it.
+//! The cameras of a machine: where they look from, and what stands in their pictures, the solids of the link that carries them.
 
 use crate::openings;
 use nihilo_ir::machine::{LinkId, Machine, UnitId};
@@ -103,6 +103,38 @@ fn eyes<'a>(d: &'a Design, unit: &str, mount: &Pose) -> Vec<Eye<'a>> {
         })
     };
     items.iter().filter_map(one).collect()
+}
+
+/// A camera of a machine, in the axes of its link, millimetres.
+pub struct Camera<'a> {
+    /// That of its unit, which is what a scenario calls it; of a unit with several, `UNIT/PART`.
+    pub name: String,
+    /// Which of the links of the machine.
+    pub link: usize,
+    pub lens: &'a Lens,
+    pub at: V,
+    pub out: V,
+    pub up: V,
+}
+
+pub fn cameras(m: &Machine) -> Vec<Camera<'_>> {
+    let mut all = Vec::new();
+    for u in &m.units {
+        let Some((link, mount)) = &u.mount else { continue };
+        let found = eyes(&m.designs[u.design], &u.name, mount);
+        // As `expect eye sees ..` has it.
+        let d = &m.designs[u.design];
+        let alone = (0..d.parts.len()).filter(|p| d.def(*p).lens.is_some()).count() == 1;
+        all.extend(found.into_iter().map(|e| Camera {
+            name: if alone { u.name.clone() } else { e.name },
+            link: *link,
+            lens: e.lens,
+            at: e.at,
+            out: e.out,
+            up: e.up,
+        }));
+    }
+    all
 }
 
 /// What a solid closes of a picture: how many of the lines, how far the first one goes, and the sum of where they are, -1 to 1 each way.

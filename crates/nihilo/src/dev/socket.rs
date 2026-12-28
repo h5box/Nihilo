@@ -8,8 +8,8 @@ use super::{Event, Page};
 use nihilo_ir::{Diag, base64};
 use std::io::{BufRead, BufReader, Error, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, UdpSocket};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, Sender, SyncSender, sync_channel};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::mpsc::{Receiver, Sender, SyncSender, TrySendError, sync_channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -29,17 +29,31 @@ const LEAVES: u64 = 16 << 20;
 const GOES: Duration = Duration::from_secs(5);
 /// Messages that wait for somebody slow.
 const WAITING: usize = 256;
+/// And of these so many pictures of cameras.
+const PICTURES: usize = 4;
 /// Requests at a time, of pages and wires together.
 const GUESTS: usize = 64;
 
 /// The way to somebody who has come.
 pub struct Guest {
     out: SyncSender<Message>,
+    /// Pictures of cameras on their way.
+    large: Arc<AtomicUsize>,
+}
+
+/// What has become of a picture.
+#[derive(PartialEq)]
+pub enum Sent {
+    Taken,
+    /// The ones before it have not been fetched.
+    Full,
+    Gone,
 }
 
 enum Message {
     Text(String),
     Row(Vec<u8>),
+    Picture(Vec<u8>),
 }
 
 impl Guest {
@@ -51,6 +65,22 @@ impl Guest {
     /// A row of numbers is worth nothing later: who has no room for it goes without. Whether there was room.
     pub fn show(&self, row: Vec<u8>) -> bool {
         self.out.try_send(Message::Row(row)).is_ok()
+    }
+
+    /// A picture of a camera. One has megabytes, so few are on their way at a time.
+    pub fn picture(&self, bytes: &[u8]) -> Sent {
+        if self.large.load(Ordering::Acquire) >= PICTURES {
+            // One who has gone never fetches them.
+            return if Arc::strong_count(&self.large) == 1 { Sent::Gone } else { Sent::Full };
+        }
+        self.large.fetch_add(1, Ordering::AcqRel);
+        match self.out.try_send(Message::Picture(bytes.to_vec())) {
+            Ok(()) => Sent::Taken,
+            Err(e) => {
+                self.large.fetch_sub(1, Ordering::AcqRel);
+                if matches!(e, TrySendError::Full(_)) { Sent::Full } else { Sent::Gone }
+            }
+        }
     }
 }
 
@@ -284,8 +314,10 @@ impl House {
         // Whoever is told why they have to go still reads that.
         let leaves = Arc::new(AtomicBool::new(false));
         let left = leaves.clone();
-        std::thread::spawn(move || writes(&writer, &waiting, &left));
-        if self.events.send(Event::Came(number, Guest { out })).is_err() {
+        let large = Arc::new(AtomicUsize::new(0));
+        let guest = Guest { out, large: large.clone() };
+        std::thread::spawn(move || writes(&writer, &waiting, &left, &large));
+        if self.events.send(Event::Came(number, guest)).is_err() {
             return Ok(());
         }
         let mut begun = None;
@@ -327,11 +359,16 @@ fn refuse(w: &mut impl Write, status: &str, why: &str) -> std::io::Result<bool> 
 }
 
 /// Until nobody wants to say anything any more, or the other side takes nothing. `leaves`: the other half knows that this is the end.
-fn writes(to: &Mutex<TcpStream>, waiting: &Receiver<Message>, leaves: &AtomicBool) {
+fn writes(to: &Mutex<TcpStream>, waiting: &Receiver<Message>, leaves: &AtomicBool, large: &AtomicUsize) {
     while let Ok(m) = waiting.recv() {
         let done = match m {
             Message::Text(text) => send(to, 1, text.as_bytes()),
             Message::Row(row) => send(to, 2, &row),
+            Message::Picture(bytes) => {
+                let done = send(to, 2, &bytes);
+                large.fetch_sub(1, Ordering::AcqRel);
+                done
+            }
         };
         if done.is_err() {
             break;

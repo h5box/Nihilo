@@ -6,6 +6,7 @@
 use crate::Context;
 use crate::demo::Setup;
 use crate::demo::tone_pins;
+use crate::sight::{self, Camera};
 use crate::small::Tried;
 use crate::stages::{building, built, hex, sound};
 use crate::things;
@@ -713,6 +714,29 @@ impl Server {
             }
         }
         Ok(out)
+    }
+
+    /// The cameras of a machine.
+    pub fn cameras(&self) -> Vec<Camera<'_>> {
+        self.stand.as_ref().map(|s| sight::cameras(&s.whole.machine)).unwrap_or_default()
+    }
+
+    /// The names of the links of a machine, in the order of the source.
+    pub fn links(&self) -> Vec<&str> {
+        self.stand.iter().flat_map(|s| &s.whole.machine.links).map(|l| l.name.as_str()).collect()
+    }
+
+    /// Where each link stands now, in the order of the scene of the page, and which of them carries the links of the source.
+    pub fn poses(&mut self) -> Result<(Vec<Pose>, &[usize]), Diag> {
+        self.looks()?;
+        let Some(stand) = &self.stand else { return Ok((Vec::new(), &[])) };
+        let moving = &stand.moving;
+        let mut angles = moving.bodies.at_start();
+        let moves = stand.whole.machine.joints.iter().zip(&moving.joints).filter(|(j, _)| j.kind != JointKind::Fixed);
+        for ((_, link), seen) in moves.zip(&self.joints) {
+            angles[*link] = seen[0].unwrap_or(angles[*link]);
+        }
+        Ok((moving.bodies.poses_on(&angles, self.base), &moving.links))
     }
 
     /// The joints that move, in the order of [`Server::looks`].

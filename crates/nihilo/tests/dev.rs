@@ -324,6 +324,43 @@ fn what_a_device_shows() {
     runs(Command::new(python).current_dir(&dir.0).arg(script("senses.py")).arg(&at));
 }
 
+/// A camera beside a lever and one on it.
+fn filmed(name: &str) -> Dir {
+    let dir = lever(name);
+    let write = |file: &str, bytes: &[u8]| std::fs::write(dir.0.join(file), bytes).unwrap();
+    std::fs::create_dir_all(dir.0.join("eye/hw")).unwrap();
+    write("eye/nihilo.toml", b"[device]\nname = \"eye\"\nversion = \"0.1.0\"\nhardware = \"hw/main.nhl\"\n");
+    write("eye/hw/main.nhl", b"use sensor/camera-module-3\ndevice Eye {\n    net GND ground\n    eye: Camera3\n}\n");
+    let main = std::fs::read_to_string(dir.0.join("hw/main.nhl")).unwrap();
+    let units = "    link post { box 40mm x 40mm x 800mm; material aluminium }
+    joint foot from stand to post { fixed; at 300mm 500mm 0mm }
+    aside: Eye { on stand at 0mm -500mm 160mm turn x -90deg; mass 4g }
+    aboard: Eye { on arm at 0mm 6mm 100mm turn x -90deg; mass 4g }
+    scene { friction 0.6; link shelf { box 200mm x 30mm x 20mm; at -300mm 500mm 300mm } }
+";
+    let main = main.replace("use tip\n", "use tip\nuse eye\n").replace("    cable lead", &format!("{units}    cable lead"));
+    write("hw/main.nhl", main.replace("mass 1.2kg", "mass 20kg").as_bytes());
+    dir
+}
+
+#[test]
+fn what_cameras_see() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = filmed("dev-cameras");
+    let (_live, at) = start(&dir.0, &["--steps"]);
+    runs(Command::new(python).current_dir(&dir.0).arg(script("cameras.py")).arg(&at));
+}
+
+#[test]
+fn what_cameras_see_by_the_clock() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = filmed("dev-glance");
+    let (_live, at) = start(&dir.0, &[]);
+    runs(Command::new(python).current_dir(&dir.0).arg(script("glance.py")).arg(&at));
+}
+
 #[test]
 fn a_temperature() {
     let Some(python) = python() else { return };

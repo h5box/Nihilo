@@ -149,3 +149,14 @@ fn what_comes_to_rest_keeps_its_light() {
         }
     }
 }
+
+/// A cell in the closed handle of a fan shone through its side as a thin line.
+#[test]
+fn nothing_shines_through_a_closed_shell() {
+    let dir = Dir::new("page-closed");
+    let at = copied(&dir, "lever");
+    nihilo(&at, &["view", "--page"]);
+    if let Some(told) = seen_by("closed.mjs", &at) {
+        assert_eq!(told["seen"]["SwiftShader"], 2, "{told}");
+    }
+}
