@@ -37,7 +37,8 @@ impl Chip {
     fn symbol(&self) -> &'static str {
         match self.core {
             Core::M0Plus => "-Wa,-defsym,SMALL=1",
-            Core::M3 | Core::M4F => "-Wa,-defsym,LARGE=1",
+            Core::M3 => "-Wa,-defsym,PLAIN=1",
+            Core::M4F => "-Wa,-defsym,LARGE=1",
             Core::M33 => "-Wa,-defsym,LATER=1",
         }
     }
