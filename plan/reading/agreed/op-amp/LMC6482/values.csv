@@ -1,0 +1,37 @@
+part,item,least,typical,most,condition,page
+all,amplifiers,-,2x,-,-,1
+LMC6482IMX/NOPB,offset,-,0.11mV,3mV,-,6
+LMC6482IMX/NOPB,offset_hot,-,-,3.7mV,-,6
+all,offset_drift,-,1uV/C,-,-,6
+all,bias_current,-,0.02pA,-,-,6
+all,common_low,-,-0.3V,0V,-,6
+all,common_high,0V,0.3V,-,-,6
+LMC6482IMX/NOPB,gain,72000V/V,666000V/V,-,rl=2kohm,7
+all,bandwidth,-,1.5MHz,-,-,8
+LMC6482IMX/NOPB,slew,0.63V/us,1.3V/us,-,-,8
+all,swing_low,-,0.1V,0.24V,rl=2kohm,7
+all,swing_low,-,0.3V,0.65V,rl=600ohm,7
+all,swing_high,-,0.1V,0.3V,rl=2kohm,7
+all,swing_high,-,0.3V,0.76V,rl=600ohm,7
+all,short_source,12mA,20mA,-,-,7
+all,short_sink,9.5mA,15mA,-,-,7
+all,output_ohms,-,-,-,-,-
+all,load_capacitance,-,100pF,-,-,23
+all,supply_current,-,0.5mA,0.9mA,-,8
+all,supply_current_of,-,one,-,-,8
+all,theta_jb,-,72.4C/W,-,-,5
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,V+,-,pin=OUT A,4
+all,counts_from,-,V+,-,pin=IN- A,4
+all,counts_from,-,V+,-,pin=IN+ A,4
+all,counts_from,-,V+,-,pin=IN+ B,4
+all,counts_from,-,V+,-,pin=IN- B,4
+all,counts_from,-,V+,-,pin=OUT B,4
+LMC6482AIMX/NOPB,offset,-,0.11mV,0.75mV,-,6
+LMC6482AIMX/NOPB,offset_hot,-,-,1.35mV,-,6
+LMC6482AIMX/NOPB,gain,84000V/V,666000V/V,-,rl=2kohm,7
+LMC6482AIMX/NOPB,slew,0.7V/us,1.3V/us,-,-,8

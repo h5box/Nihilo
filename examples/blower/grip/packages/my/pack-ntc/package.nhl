@@ -1,0 +1,38 @@
+package "0.1.0"
+brief "Thermistor with legs, glued to a cell"
+
+// Semitec, "AT Thermistor", pages 12 and 13: 10 kohm at 25 C, B 3435 K between 25 and 85 C, both 1 %; time constant 15 s, 2 mW/C, in air.
+// Its legs are 17 mm long. On a cell it is as warm as the skin of the cell; the core is warmer after minutes at 12 A.
+part PackNtc {
+    class sensor
+    off-board
+    mass 0.2g
+    brief "Semitec 103AT-2, 10 kohm, B 3435 K, 1 %, between the cells"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus temperature 25C -40C..110C "temperature of the cell that it touches"
+    stimulus connected 1 0..1 "0: one of its legs has come off"
+    param ohms resistance 10k
+    model {
+        resistor r A M ohms ohms
+        switch joint M B ron 1mohm roff 1Gohm closed 1
+    }
+    behavior "at103.c" { symbol at103 }
+    rating { watts 10mW; ambient -50C..110C }
+    source {
+        maker "Semitec"; mpn "103AT-2"; supplier "Semitec, or a shop for thermistors"
+        price 0.25USD // an estimate for 100 pieces
+        as-of "2026-12-27"; datasheet "https://www.semitec-global.com/uploads/2022/01/P12-13-AT-Thermistor.pdf"
+    }
+    // What has to lie between the board and the cells: the can of a cell is its minus, and its thin wrap alone keeps no leg of a socket away.
+    // ITW Formex, "Formex GK product data": flame retardant polypropylene, 0.25 mm (+0.08, -0.04), breaks down at 16 kV, UL 94 VTM-0, 115 C.
+    // 17.6 mm fit between the two grooves in which the board slides, 69 mm reach from its lower end to the holes of the thick wires.
+    accessory "insulating sheet between board and cells, 0.25 mm thick, cut to 17.6 mm x 69 mm" {
+        maker "ITW Formex"; mpn "GK-10BK"; supplier "a shop for insulating material"
+        by-hand; fitting "Fix it with two strips of thin double-sided tape on the side of the cells, over the legs of the socket. The board must not be used without it."
+        price 0.1USD // an estimate for 100 pieces
+        as-of "2026-12-27"; datasheet "https://www.espemfg.com/wp-content/uploads/formex-gk-data-sheet.pdf"
+    }
+    body 4mm x 3.7mm x 2.4mm color "#f2f2f2"
+}

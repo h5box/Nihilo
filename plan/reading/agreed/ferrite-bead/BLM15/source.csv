@@ -1,0 +1,69 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Murata,-,-,-,-,1
+all,title,CHIP FERRITE BEAD for Consumer equipment & Industrial equipment BLM15SN1 REFERENCE SPECIFICATION,-,-,-,-,1
+all,document,JENF243A_0018AQ-01,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://cdn-reichelt.de/documents/datenblatt/B300/MUR_BLM15.pdf,-,-,-,-,-
+all,sha256,4a98352b3ea3aa557684309838c91d3bdf29f4ce3cc73b6ccd885cc4339fbf33,-,-,-,-,-
+all,pages,12,-,-,-,-,-
+all,number,BLM15AG601SN1D,0402,-55C..125C,reel 10000,-,1
+all,number,BLM15AG102SN1D,0402,-55C..125C,reel 10000,?,1
+all,number,BLM15AG100SN1D,0402,-55C..125C,reel 10000,?,1
+all,number,BLM15AG700SN1D,0402,-55C..125C,reel 10000,impedance=70ohm amps=600mA,1
+all,number,BLM15AG121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm amps=550mA,1
+all,number,BLM15AG221SN1D,0402,-55C..125C,reel 10000,?,1
+all,number,BLM15AX100SN1D,0402,-55C..125C,reel 10000,impedance=10ohm amps=1740mA,1
+all,number,BLM15AX300SN1D,0402,-55C..125C,reel 10000,impedance=30ohm amps=1100mA,1
+all,number,BLM15AX700SN1D,0402,-55C..125C,reel 10000,impedance=70ohm amps=780mA,1
+all,number,BLM15AX121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm amps=700mA,1
+all,number,BLM15AX221SN1D,0402,-55C..125C,reel 10000,impedance=220ohm amps=600mA,1
+all,number,BLM15AX601SN1D,0402,-55C..125C,reel 10000,?,1
+all,number,BLM15AX102SN1D,0402,-55C..125C,reel 10000,impedance=1000ohm amps=350mA,2
+all,number,BLM15BA050SN1D,0402,-55C..125C,reel 10000,?,2
+all,number,BLM15BB050SN1D,0402,-55C..125C,reel 10000,impedance=5ohm amps=500mA,2
+all,number,BLM15BA100SN1D,0402,-55C..125C,reel 10000,?,2
+all,number,BLM15BB100SN1D,0402,-55C..125C,reel 10000,?,2
+all,number,BLM15BA220SN1D,0402,-55C..125C,reel 10000,?,2
+all,number,BLM15BB220SN1D,0402,-55C..125C,reel 10000,?,2
+all,number,BLM15BA330SN1D,0402,-55C..125C,reel 10000,?,2
+all,number,BLM15BA470SN1D,0402,-55C..125C,reel 10000,impedance=47ohm amps=200mA,2
+all,number,BLM15BB470SN1D,0402,-55C..125C,reel 10000,?,2
+all,number,BLM15BA750SN1D,0402,-55C..125C,reel 10000,impedance=75ohm amps=200mA,2
+all,number,BLM15BB750SN1D,0402,-55C..125C,reel 10000,?,2
+all,number,BLM15BD750SN1D,0402,-55C..125C,reel 10000,?,2
+all,number,BLM15BB121SN1D,0402,-55C..125C,reel 10000,?,2
+all,number,BLM15BD121SN1D,0402,-55C..125C,reel 10000,?,2
+all,number,BLM15BC121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm amps=350mA,2
+all,number,BLM15BB221SN1D,0402,-55C..125C,reel 10000,impedance=220ohm amps=200mA,2
+all,number,BLM15BD221SN1D,0402,-55C..125C,reel 10000,?,2
+all,number,BLM15BC241SN1D,0402,-55C..125C,reel 10000,impedance=240ohm amps=250mA,2
+all,number,BLM15BD471SN1D,0402,-55C..125C,reel 10000,impedance=470ohm amps=200mA,2
+all,number,BLM15BD601SN1D,0402,-55C..125C,reel 10000,?,2
+all,number,BLM15BD102SN1D,0402,-55C..125C,reel 10000,impedance=1000ohm amps=200mA,2
+all,number,BLM15BD152SN1D,0402,-55C..125C,reel 10000,impedance=1500ohm amps=190mA,2
+all,number,BLM15BD182SN1D,0402,-55C..125C,reel 10000,impedance=1800ohm amps=100mA,2
+all,number,BLM15BX750SN1D,0402,-55C..125C,reel 10000,impedance=75ohm amps=600mA,2
+all,number,BLM15BX121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm amps=600mA,2
+all,number,BLM15BX221SN1D,0402,-55C..125C,reel 10000,?,3
+all,number,BLM15BX471SN1D,0402,-55C..125C,reel 10000,impedance=470ohm amps=350mA,3
+all,number,BLM15BX601SN1D,0402,-55C..125C,reel 10000,?,3
+all,number,BLM15BX102SN1D,0402,-55C..125C,reel 10000,?,3
+all,number,BLM15BX182SN1D,0402,-55C..125C,reel 10000,impedance=1800ohm amps=250mA,3
+all,number,BLM15PG100SN1D,0402,-55C..125C,reel 10000,?,3
+all,number,BLM15PD300SN1D,0402,-55C..125C,reel 10000,impedance=30ohm amps=2200mA,3
+all,number,BLM15PD600SN1D,0402,-55C..125C,reel 10000,impedance=60ohm amps=1700mA,3
+all,number,BLM15PD800SN1D,0402,-55C..125C,reel 10000,impedance=80ohm amps=1500mA,3
+all,number,BLM15PD121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm amps=1300mA,3
+all,number,BLM15PX330SN1D,0402,-55C..125C,reel 10000,impedance=33ohm amps=3000mA,3
+all,number,BLM15PX600SN1D,0402,-55C..125C,reel 10000,impedance=60ohm amps=2500mA,3
+all,number,BLM15PX800SN1D,0402,-55C..125C,reel 10000,impedance=80ohm amps=2300mA,3
+all,number,BLM15PX121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm amps=2000mA,3
+all,number,BLM15PX181SN1D,0402,-55C..125C,reel 10000,impedance=180ohm amps=1500mA,3
+all,number,BLM15PX221SN1D,0402,-55C..125C,reel 10000,impedance=220ohm amps=1400mA,3
+all,number,BLM15PX331SN1D,0402,-55C..125C,reel 10000,impedance=330ohm amps=1200mA,3
+all,number,BLM15PX471SN1D,0402,-55C..125C,reel 10000,impedance=470ohm amps=1000mA,3
+all,number,BLM15PX601SN1D,0402,-55C..125C,reel 10000,amps=900mA,3
+all,number,BLM15KD200SN1D,0402,-55C..125C,reel 10000,impedance=20ohm amps=3800mA,3
+all,number,BLM15KD300SN1D,0402,-55C..125C,reel 10000,impedance=30ohm amps=3100mA,3
+all,number,BLM15KD121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm amps=1500mA,3

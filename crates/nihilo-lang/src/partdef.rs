@@ -83,7 +83,7 @@ pub struct ElementTemplate {
     pub kind: ElementKind,
     pub nodes: Vec<Node>,
     pub params: Vec<(String, Expr, Span)>,
-    /// The parameter without which this switch reaches no pin.
+    /// The parameter without which it is not in the circuit.
     pub only: Option<(String, Span)>,
     pub span: Span,
 }
@@ -491,12 +491,13 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     .at(&n.head.span)
                     .help("leave one of the two words out"));
                 }
-                if instrument && def.class != PartClass::Harness {
+                let aside = a.eat("aside");
+                if instrument && def.class != PartClass::Harness && !(def.off_board && aside) {
                     let text =
                         "`instrument` is for what an instrument of the harness is told: the attacks leave it as the scenarios have it";
-                    return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
+                    let help = "say `class harness` before it, or `instrument aside` of an `off-board` part that a test finds in some state, or leave the word out";
+                    return Err(Diag::error("E021", text).at(&n.head.span).help(help));
                 }
-                let aside = a.eat("aside");
                 if a.peek().is_none() {
                     return Err(lacks("words that say what it means"));
                 }
@@ -1718,7 +1719,7 @@ fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
     while a.peek().is_some() {
         let key = a.next("a parameter")?;
         let k = key.word().ok_or_else(|| wrong(key, "a parameter name"))?;
-        if k == "only" && kind == ElementKind::Switch && only.is_none() {
+        if k == "only" && only.is_none() {
             let name = a.next("a parameter of the part")?;
             only = Some((name.word().ok_or_else(|| wrong(name, "a parameter of the part"))?.to_string(), name.span.clone()));
             continue;
@@ -2200,6 +2201,16 @@ impl PartTemplate {
         SELECTABLE.iter().copied().filter(|c| self.catalog.columns.iter().any(|x| x == c))
     }
 
+    /// These arguments, but `more` for what that names.
+    pub fn with_args(&self, args: &[Arg], more: &[Arg]) -> Vec<Arg> {
+        let named = |a: &Arg| more.iter().any(|m| m.name.as_ref().map(|n| &n.text) == a.name.as_ref().map(|n| &n.text));
+        let by_name = |(i, a): (usize, &Arg)| {
+            let name = a.name.clone().or_else(|| Some(Word { text: self.params.get(i)?.name.clone(), span: a.span.clone() }));
+            Arg { name, ..a.clone() }
+        };
+        args.iter().enumerate().map(by_name).filter(|a| a.name.is_none() || !named(a)).chain(more.iter().cloned()).collect()
+    }
+
     /// Positional arguments fill parameters in declaration order.
     pub fn bind_args(&self, args: &[Arg], at: &Span) -> Result<Row, Diag> {
         let mut given = Row::new();
@@ -2527,20 +2538,15 @@ impl PartTemplate {
                 }
                 params.insert(key.clone(), v);
             }
-            let mut nodes = t.nodes.clone();
+            let mut element = Element { name: t.name.clone(), kind: t.kind, nodes: t.nodes.clone(), params, bind };
             if let Some((name, span)) = &t.only {
                 match env.get(name) {
                     Some(ParamValue::Num(q)) if q.value != 0.0 => {}
-                    // It stays in the list, for the model counts its elements, but no net gets another neighbour by it.
-                    Some(ParamValue::Num(_)) => {
-                        for n in nodes.iter_mut().filter(|n| matches!(n, Node::Pin(_))) {
-                            *n = Node::Internal(format!("{}.open", t.name));
-                        }
-                    }
+                    Some(ParamValue::Num(_)) => element.leave_out(),
                     _ => return Err(Diag::error("E040", format!("`{name}` is no parameter with a number")).at(span)),
                 }
             }
-            out.push(Element { name: t.name.clone(), kind: t.kind, nodes, params, bind });
+            out.push(element);
         }
         Ok(out)
     }
@@ -2862,9 +2868,9 @@ mod tests {
     }
 
     #[test]
-    fn a_switch_may_be_there_only_for_who_asks() {
+    fn an_element_may_be_there_only_for_who_asks() {
         let of = |only: &str| {
-            let model = format!("model {{ resistor r IN N ohms 1kohm switch s IN A closed 0 only {only} }}");
+            let model = format!("model {{ resistor r IN N ohms 1kohm only {only} switch s IN A closed 0 only {only} }}");
             let model = model.replace(" switch", "\n switch");
             template(&format!("part Amp {{ class harness; pin 1 A passive; pin 2 N ground\n param wired number 0\n {model} }}"), &[])
         };
@@ -2873,11 +2879,12 @@ mod tests {
         let ends = |given: &str| {
             let r = t.resolve(&args(given), &at(), &BTreeMap::new()).unwrap();
             assert_eq!((r.elements.len(), r.elements[1].params["roff"]), (2, 1e9));
+            assert_eq!(r.elements.iter().map(|e| e.is_left_out()).collect::<Vec<_>>(), [given == "wired: 0"; 2]);
             r.elements[1].nodes.clone()
         };
         let inside = |n: &str| Node::Internal(n.into());
         assert_eq!(ends("wired: 1"), [inside("IN"), Node::Pin(0)]);
-        assert_eq!(ends("wired: 0"), [inside("IN"), inside("s.open")]);
+        assert_eq!(ends("wired: 0"), [inside("s.open"), inside("s.open")]);
         let t = of("wird").0;
         assert_eq!(t.resolve(&args("wired: 1"), &at(), &BTreeMap::new()).err().map(|e| e.code), Some("E040".into()));
     }
@@ -2916,6 +2923,11 @@ mod tests {
         let (host, _) = template(r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing "its program runs" }"#, &[]);
         assert!(host.def.stimuli[0].passing);
         assert_eq!(read(r#"lux 0 0..1 instrument "a lamp""#).unwrap_err().code, "E021");
+        // Not for what sits on the board, whatever else it says; but a motor may be warm when a test begins.
+        assert_eq!(read(r#"lux 0 0..1 instrument aside "a lamp""#).unwrap_err().code, "E021");
+        let motor = r#"part Motor { class motor; off-board; pin 1 A passive; stimulus iron 0 0..9 instrument aside "how warm" }"#;
+        assert!(template(motor, &[]).0.def.stimuli[0].instrument);
+        assert_eq!(template(&motor.replace("aside ", ""), &[]).1.0[0].code, "E021");
         let both = r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing differs "its program runs" }"#;
         assert_eq!(template(both, &[]).1.0[0].code, "E021");
         let (load, _) =

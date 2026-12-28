@@ -1,0 +1,80 @@
+part,item,least,typical,most,condition,page
+all,lines,-,4x,-,-,1
+all,direction,-,auto,-,-,1
+all,drives,-,pass,-,-,19
+all,pull_ohms,-,10kohm,-,-,20
+all,hold_ohms,-,-,-,-,-
+all,pass_ohms,-,-,-,-,-
+all,output_low,-,-,0.4V,pin=A1 vcc=1.65V..3.6V isink=1mA,10
+all,output_low,-,-,0.4V,pin=A2 vcc=1.65V..3.6V isink=1mA,10
+all,output_low,-,-,0.4V,pin=A3 vcc=1.65V..3.6V isink=1mA,10
+all,output_low,-,-,0.4V,pin=A4 vcc=1.65V..3.6V isink=1mA,10
+all,output_low,-,-,0.4V,pin=B1 vcc=2.3V..5.5V isink=1mA,10
+all,output_low,-,-,0.4V,pin=B2 vcc=2.3V..5.5V isink=1mA,10
+all,output_low,-,-,0.4V,pin=B3 vcc=2.3V..5.5V isink=1mA,10
+all,output_low,-,-,0.4V,pin=B4 vcc=2.3V..5.5V isink=1mA,10
+all,output_high,0.8xVCC,-,-,pin=A1 vcc=1.65V..3.6V isource=20uA,10
+all,output_high,0.8xVCC,-,-,pin=A2 vcc=1.65V..3.6V isource=20uA,10
+all,output_high,0.8xVCC,-,-,pin=A3 vcc=1.65V..3.6V isource=20uA,10
+all,output_high,0.8xVCC,-,-,pin=A4 vcc=1.65V..3.6V isource=20uA,10
+all,output_high,0.8xVCC,-,-,pin=B1 vcc=2.3V..5.5V isource=20uA,10
+all,output_high,0.8xVCC,-,-,pin=B2 vcc=2.3V..5.5V isource=20uA,10
+all,output_high,0.8xVCC,-,-,pin=B3 vcc=2.3V..5.5V isource=20uA,10
+all,output_high,0.8xVCC,-,-,pin=B4 vcc=2.3V..5.5V isource=20uA,10
+all,supply_order,-,a-below-b,-,-,9
+all,data_rate,24Mbit/s,-,-,drive=push-pull,16
+all,delay,-,-,3.1ns,-,15
+all,supply_current_a,-,-,2.4uA,-,10
+all,supply_current_b,-,-,12uA,-,10
+all,input_capacitance,-,5pF,6.5pF,-,11
+all,input_high,0.65xVCC,-,-,pin=OE vcc=1.65V..3.6V,9
+all,input_low,-,-,0.15V,pin=A1 vcc=1.65V..3.6V,9
+all,input_low,-,-,0.15V,pin=A2 vcc=1.65V..3.6V,9
+all,input_low,-,-,0.15V,pin=A3 vcc=1.65V..3.6V,9
+all,input_low,-,-,0.15V,pin=A4 vcc=1.65V..3.6V,9
+all,input_low,-,-,0.15V,pin=B1 vcc=2.3V..5.5V,9
+all,input_low,-,-,0.15V,pin=B2 vcc=2.3V..5.5V,9
+all,input_low,-,-,0.15V,pin=B3 vcc=2.3V..5.5V,9
+all,input_low,-,-,0.15V,pin=B4 vcc=2.3V..5.5V,9
+all,input_low,-,-,0.35xVCC,pin=OE vcc=1.65V..3.6V,9
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,10kohm,-,pin=A1,20
+all,input_ohms,-,10kohm,-,pin=A2,20
+all,input_ohms,-,10kohm,-,pin=A3,20
+all,input_ohms,-,10kohm,-,pin=A4,20
+all,input_ohms,-,10kohm,-,pin=B1,20
+all,input_ohms,-,10kohm,-,pin=B2,20
+all,input_ohms,-,10kohm,-,pin=B3,20
+all,input_ohms,-,10kohm,-,pin=B4,20
+all,input_pull,-,up,-,pin=A1,20
+all,input_pull,-,up,-,pin=A2,20
+all,input_pull,-,up,-,pin=A3,20
+all,input_pull,-,up,-,pin=A4,20
+all,input_pull,-,up,-,pin=B1,20
+all,input_pull,-,up,-,pin=B2,20
+all,input_pull,-,up,-,pin=B3,20
+all,input_pull,-,up,-,pin=B4,20
+all,input_current,-,-,2uA,pin=A1,10
+all,input_current,-,-,2uA,pin=A2,10
+all,input_current,-,-,2uA,pin=A3,10
+all,input_current,-,-,2uA,pin=A4,10
+all,input_current,-,-,2uA,pin=B1,10
+all,input_current,-,-,2uA,pin=B2,10
+all,input_current,-,-,2uA,pin=B3,10
+all,input_current,-,-,2uA,pin=B4,10
+all,input_current,-,-,2uA,pin=OE,10
+all,theta_jb,-,61.8C/W,-,-,10
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,8
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VCCA,-,pin=A1,8
+all,counts_from,-,VCCA,-,pin=A2,8
+all,counts_from,-,VCCA,-,pin=A3,8
+all,counts_from,-,VCCA,-,pin=A4,8
+all,counts_from,-,VCCB,-,pin=B4,8
+all,counts_from,-,VCCB,-,pin=B3,8
+all,counts_from,-,VCCB,-,pin=B2,8
+all,counts_from,-,VCCB,-,pin=B1,8

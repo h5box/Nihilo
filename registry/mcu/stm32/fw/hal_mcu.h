@@ -71,6 +71,12 @@
  * that takes longer than a millisecond makes `missed` too small. hal_supply_mv() needs 9 us between
  * the conversions of two periods: up to 65 kHz it has them with any inputs. Where it does not find
  * them it returns 0 after a millisecond; call it before hal_motor_init() then.
+ *   `over`: comparators hear the pins themselves, before any gain: one PA1 or PB1, one PA3 or PA7, one PA0 or PC1 and
+ * one PB0, on the STM32G474 PB11, PB13 and PB14 as well. Two pins of the same one cannot both be watched. The threshold
+ * has steps of 0.8 mV and is rounded up. PA0, PA1, PB1 and PC1 share one, and so do PA3, PA7 and PB0, PB13 and PB14:
+ * they trip at the higher of the two, which differ by as much as the pins do at rest. A comparator is 9 mV off at the
+ * most (DS12589 table 73). It takes 0.2 us. DAC3 and on the STM32G474 DAC4 belong to it. hal_motor_init() measures the
+ * rest: the motor has to stand still.
  *
  * Encoder (hal_encoder.h): two pins on channels 1 and 2 of a timer. Edges closer together than 47 ns
  * are taken for noise. 65536 counts in a turn at the most, 4294967295 with TIM2 and TIM5.

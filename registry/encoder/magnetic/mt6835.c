@@ -56,7 +56,7 @@ static uint32_t measure(nh_part *p, mt6835 *m) {
     unsigned status = (unsigned)(fabs(magnet_speed(p, &m->magnet)) > FASTEST) |
                       (unsigned)(nh_stimulus(p, STIM_FIELD) < WEAKEST) << 1 |
                       (unsigned)(nh_volts(p, PIN_VDD) < LEAST_VOLTS) << 2;
-    return magnet_code(seen(p, m) + NOISE * magnet_noise(&m->magnet), 21) << 3 | status;
+    return magnet_code(seen(p, m) + NOISE * magnet_noise(p, &m->magnet), 21) << 3 | status;
 }
 
 /* x^8 + x^2 + x + 1 over the 24 bits, the first bit first: 7.6.8. */

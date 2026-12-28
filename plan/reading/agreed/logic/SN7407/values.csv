@@ -7,7 +7,7 @@ all,enable_level,-,none,-,-,3
 all,output_low,-,-,0.4V,vcc=4.75V isink=16mA,5
 all,output_low,-,-,0.7V,vcc=4.75V isink=40mA,5
 all,output_high,-,-,-,-,-
-all,delay,-,?,?,vcc=5V,5
+all,delay,-,6ns,10ns,vcc=5V,5
 all,supply_current,-,29mA,41mA,vcc=5.25V,5
 all,supply_current_step,-,-,-,-,-
 all,input_capacitance,-,-,-,-,-
@@ -42,15 +42,3 @@ all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,-,-,-,-
-all,input_high,-,-,-,pin=1A vcc=4.75V..5.25V,4
-all,input_high,-,-,-,pin=2A vcc=4.75V..5.25V,4
-all,input_high,-,-,-,pin=3A vcc=4.75V..5.25V,4
-all,input_high,-,-,-,pin=4A vcc=4.75V..5.25V,4
-all,input_high,-,-,-,pin=5A vcc=4.75V..5.25V,4
-all,input_high,-,-,-,pin=6A vcc=4.75V..5.25V,4
-all,input_low,-,-,-,pin=1A vcc=4.75V..5.25V,4
-all,input_low,-,-,-,pin=2A vcc=4.75V..5.25V,4
-all,input_low,-,-,-,pin=3A vcc=4.75V..5.25V,4
-all,input_low,-,-,-,pin=4A vcc=4.75V..5.25V,4
-all,input_low,-,-,-,pin=5A vcc=4.75V..5.25V,4
-all,input_low,-,-,-,pin=6A vcc=4.75V..5.25V,4

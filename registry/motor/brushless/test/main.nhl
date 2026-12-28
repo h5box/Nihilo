@@ -13,6 +13,7 @@ device Motor {
     net SPEED
     net WAVE
     net PEAK
+    net LEFT
     // Two inputs of the scope count apart only on nets of their own.
     WAVE -- apart: Res(1k) -- PEAK
     V3V3 -- top: Res(10k) -- TEMP
@@ -45,7 +46,8 @@ device Motor {
         oven: BenchSupply
         oven.P -- hot.U
         oven.N -- GND
-        hot.V -- way: BenchLoad -- GND
+        hot.V -- LEFT
+        LEFT -- way: BenchLoad -- GND
     }
 }
 
@@ -97,4 +99,17 @@ scenario ten-minutes for 6s {
     set way.amps 10A
     expect volts TEMP 1.64V..1.66V from 10us to 1ms
     expect volts TEMP 1.015V..1.035V from 5.99s
+}
+
+// The same motor as it comes after such ten minutes: the thermistor has 25 + 40 C, 10 kohm x exp(3988 (1/338.15 - 1/298.15)) = 2.06 kohm, and the
+// windings have 40 K more than when their resistance was measured, 47 mohm x 1.157. 10 A through one of them and two beside each other: 0.816 V,
+// and 0.5 V in the 0.05 ohm of the supply. Cold they would be 0.705 V.
+scenario begins-warm for 60ms {
+    set d.hold 0
+    set logic.volts 3.3V
+    set way.amps 10A
+    set hot.iron 40
+    set oven.volts 5V
+    expect volts TEMP 0.55V..0.58V from 1ms to 5ms
+    expect volts LEFT 3.67V..3.69V from 30ms
 }

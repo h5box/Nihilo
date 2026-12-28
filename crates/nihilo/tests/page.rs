@@ -1,0 +1,162 @@
+//! The one page of plan/view.md: the same face for a device, for a machine that moves and for one of which nobody knows how it moves.
+
+mod cli;
+
+use cli::{Dir, copied, nihilo};
+use serde_json::{Value, json};
+use std::process::Command;
+
+fn looked(made: &std::path::Path) -> Option<Value> {
+    seen_by("look.mjs", made)
+}
+
+/// What a script of tests/page finds on the page, and nothing wrong. None without a browser.
+fn seen_by(script: &str, made: &std::path::Path) -> Option<Value> {
+    let ask = "process.exit(require('fs').existsSync(require('playwright').chromium.executablePath()) ? 0 : 1)";
+    if !Command::new("node").args(["-e", ask]).output().is_ok_and(|o| o.status.success()) {
+        println!("node, Playwright or its Chromium is not installed: nobody has looked at the page");
+        return None;
+    }
+    let script = format!("{}/tests/page/{script}", env!("CARGO_MANIFEST_DIR"));
+    let out = Command::new("node").arg(script).arg(made.join("build/page.html")).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let told: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(told["problems"].as_array().unwrap().is_empty(), "{:#}", told["problems"]);
+    Some(told)
+}
+
+#[test]
+fn one_face_for_everything() {
+    let dir = Dir::new("page");
+    for (name, tabs) in [
+        ("sentinel", json!(["run", "plots", "explode", "parts", "board", "heat", "checks"])),
+        ("skeleton", json!(["run", "plots", "explode", "parts"])),
+        // It has no joints.toml: its joints can be put somewhere, and nothing runs.
+        ("lever", json!(["run", "explode", "parts", "board", "heat", "checks"])),
+    ] {
+        let at = copied(&dir, name);
+        let mut args = vec!["view", "--page"];
+        if at.join("words.zh.csv").exists() {
+            args.extend(["--words", "words.zh.csv"]);
+        }
+        let v = nihilo(&at, &args);
+        assert!(v["ok"] == true && !v["diagnostics"].to_string().contains("M020"), "{name}: {v:#}");
+        let page = std::fs::read_to_string(at.join("build/page.html")).unwrap();
+        assert!(page.len() < 10_000_000, "{name}: {} bytes", page.len());
+        // The same source gives the same bytes.
+        nihilo(&at, &args);
+        assert!(std::fs::read_to_string(at.join("build/page.html")).unwrap() == page, "{name}: another page");
+        if let Some(told) = looked(&at) {
+            assert_eq!(told["tabs"], tabs, "{name}");
+        }
+    }
+}
+
+/// The page of a machine has of each board what somebody has computed for that, and nothing of one that has changed since.
+#[test]
+fn a_machine_knows_what_its_boards_have_shown() {
+    let dir = Dir::new("page-reports");
+    let at = copied(&dir, "lever");
+    let reports = || {
+        let v = nihilo(&at, &["view", "--page"]);
+        assert!(v["ok"] == true, "{v:#}");
+        let page = std::fs::read_to_string(at.join("build/page.html")).unwrap();
+        let data = page.split("id=\"data\"").nth(1).and_then(|t| t.split_once('>')).and_then(|t| t.1.split_once("</script>")).unwrap().0;
+        serde_json::from_str::<Value>(data).unwrap()["report"].clone()
+    };
+    assert_eq!(reports(), json!([null, null]));
+    assert!(nihilo(&at.join("tip"), &["view", "--page"])["ok"] == true);
+    let after = reports();
+    assert!(after[0].is_null() && after[1]["device"]["name"] == "lever-tip", "{after:#}");
+    assert!(after[1]["runs"][0]["passed"] == true && after[1]["heat"]["board_c"].is_number(), "{after:#}");
+    let source = at.join("tip/fw/main.c");
+    let text = std::fs::read_to_string(&source).unwrap();
+    std::fs::write(&source, text.replace("touched", "poked")).unwrap();
+    assert_eq!(reports(), json!([null, null]));
+}
+
+/// Everything that a device can be asked or told is in the description, each once, and belongs to something of the tree.
+#[test]
+fn the_description_is_whole() {
+    let dir = Dir::new("page-what");
+    let v = nihilo(&copied(&dir, "sentinel"), &["view", "--page"]);
+    let what = &v["result"]["what"];
+    let things = what["things"].as_array().unwrap();
+    let ids = |kinds: &[&str]| -> Vec<&str> {
+        things.iter().filter(|x| kinds.contains(&x["kind"].as_str().unwrap())).map(|x| x["id"].as_str().unwrap()).collect()
+    };
+    let controls = ids(&["button", "plug", "switch", "slider"]);
+    for id in ["env.temperature", "env.humidity", "host.connected", "sw.pressed"] {
+        assert!(controls.contains(&id), "{id}: {controls:?}");
+    }
+    let curves = ids(&["curve"]);
+    assert!(curves.starts_with(&["volts VBUS", "volts V3V3", "current host.mains"]), "{curves:?}");
+    assert_eq!(ids(&["display", "lamp", "sound"]), ["dled", "oled", "buzzer.bz"]);
+    let once = |mut all: Vec<&str>| {
+        let count = all.len();
+        all.sort_unstable();
+        all.dedup();
+        assert_eq!(all.len(), count, "something is there twice");
+    };
+    once(things.iter().map(|x| x["id"].as_str().unwrap()).collect());
+    let damp = things.iter().find(|x| x["id"] == "env.humidity").unwrap();
+    assert!(damp["share"] == true && damp.get("unit").is_none() && damp["range"][1] == 1.0, "{damp}");
+    assert_eq!(things.iter().find(|x| x["id"] == "env.temperature").unwrap()["unit"], "degC");
+    fn walk<'a>(nodes: &'a Value, all: &mut Vec<&'a str>) {
+        for n in nodes.as_array().into_iter().flatten() {
+            all.push(n["id"].as_str().unwrap());
+            walk(&n["children"], all);
+        }
+    }
+    let mut tree = Vec::new();
+    walk(&what["tree"], &mut tree);
+    once(tree.clone());
+    for x in things.iter().filter(|x| !x["id"].as_str().unwrap().starts_with("volts ")) {
+        assert!(tree.contains(&x["of"].as_str().unwrap()), "nobody has {x}");
+    }
+}
+
+/// A link and its joint may have one name, and every curve of a joint says whose it is.
+#[test]
+fn a_machine_is_described_in_the_same_list() {
+    let dir = Dir::new("page-machine");
+    let v = nihilo(&copied(&dir, "skeleton"), &["view", "--page"]);
+    let things = v["result"]["what"]["things"].as_array().unwrap();
+    let mut ids: Vec<&str> = things.iter().map(|x| x["id"].as_str().unwrap()).collect();
+    let count = ids.len();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), count, "something is there twice");
+    let joints: Vec<&Value> = things.iter().filter(|x| x["kind"] == "joint").collect();
+    assert_eq!(joints.len(), 32);
+    for j in joints {
+        assert!(ids.contains(&j["of"].as_str().unwrap()) && j["unit"] == "rad" && j["max_torque"].as_f64().unwrap() > 0.0, "{j}");
+        let curves = things.iter().filter(|x| x["kind"] == "curve" && x["of"] == j["id"]).count();
+        assert_eq!(curves, 6, "{j}");
+    }
+}
+
+/// Whoever turns the view and lets go sees the same light: the shadow on the ground stays as it was, and nothing gets brighter or darker.
+#[test]
+fn what_comes_to_rest_keeps_its_light() {
+    let dir = Dir::new("page-light");
+    for name in ["sentinel", "arm6", "skeleton"] {
+        let at = copied(&dir, name);
+        let v = nihilo(&at, &["view", "--page"]);
+        assert!(v["ok"] == true, "{name}: {v:#}");
+        if let Some(told) = seen_by("light.mjs", &at) {
+            println!("{name}: {told}");
+        }
+    }
+}
+
+/// A cell in the closed handle of a fan shone through its side as a thin line.
+#[test]
+fn nothing_shines_through_a_closed_shell() {
+    let dir = Dir::new("page-closed");
+    let at = copied(&dir, "lever");
+    nihilo(&at, &["view", "--page"]);
+    if let Some(told) = seen_by("closed.mjs", &at) {
+        assert_eq!(told["seen"]["SwiftShader"], 2, "{told}");
+    }
+}

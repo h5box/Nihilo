@@ -216,6 +216,9 @@ model {
 }
 ```
 
+`only PARAM` at the end of an element: with 0 for this parameter of the part it is not in the circuit, so a board that does not ask for it does
+not pay for solving it. `Stm32g431cb(amplifiers: 1)` has its amplifiers in the circuit.
+
 Elements with their terminals and parameters; `=` gives the default:
 
 - `resistor` a b: `ohms`, `tc=0` per °C
@@ -230,8 +233,6 @@ Elements with their terminals and parameters; `=` gives the default:
   `en_volts=0` (works from 1 V on `in`), `out_ohms=0.02`, `line=0.001`, `soft_start=0`
 - `switch` a b: `ron=0.05`, `roff=1e9`, `closed=0`, `limit=0` (none), either way; `arc=0`: a contact of metal that opens with more than 0.4 A
   goes on conducting at 12 V and, as its gap grows, at up to so many volts. A relay has here the direct voltage that its sheet lets it switch
-  `only PARAM` at its end: with 0 for this parameter of the part no pin has it, so a board that does not ask for it does not pay for solving
-  its nets together. `At32m412cb(amplifiers: 1)` has its amplifiers in the circuit
 - `supply` plus minus: `volts`, `ohms=0.1`
 - `load` plus minus: `amps`, `volts_min=1`
 - `battery` plus minus: `v0 v20 v40 v60 v80 v100` without load at this charge in percent, `ohms`, `r1=0` and `c1=0` in parallel behind them,
@@ -267,11 +268,13 @@ team turns it to both ends of the range, a sensor for a while, any other part fr
 
 - `passing`: somebody in the harness does it now and then and undoes it; afterwards the device works again. So is an `off-board` battery.
 - `instrument`: set on an instrument of the harness; the red team turns it between the values that scenarios set (`R018`). A short that it
-  makes is `passing instrument`.
+  makes is `passing instrument`. An `off-board` part may say `instrument aside` of a state in which a test finds it, such as a motor that has run for minutes.
 - `differs`: what a sensor, battery or harness part was made with, `stimulus slot 0.5 0.4..0.6 differs "share of the disc that is cut out"`. All
   promises hold with each end, also mixed by `tolerance`. Not for a temperature, a load or a hand, whose change passes (`R014`); other parts
   need no such word.
 
+- One called `noise`, or whose name ends in `-noise`, is how much of the scatter that the datasheet tells there is: 0 is none. A model that throws dice for a
+  measured value needs one: `nihilo small` compares numbers with all of them at 0.
 - `aside`: neither a hand nor the weather does it to a finished device, `stimulus hours 0 0..1 aside "1: hours go by"`. The page of `nihilo demo`
   has it, like those with `instrument` or `differs`, under what else may be different, and not among what one does. Nothing else changes.
 - `bench 100..1000`: what there is where boards are tested, `stimulus lux 0 0..65535 bench 100..1000 "light on it"`; of what pieces differ in,

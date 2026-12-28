@@ -5,8 +5,9 @@ datasheets of the makers. Here seven readers copy the numbers of some 1100 datas
 
 A form is a directory with a few small tables: which document, which pad is what, which limits, which values, which case.
 [forms.md](forms.md) says for each family of parts which numbers it wants, from which column and at which condition. Every part is read by
-**two** readers, and a program compares the two number by number. What both have read alike is taken without another look. That is worth
-something only if the two do not know of each other: a mistake that was copied looks like agreement.
+**two** readers, and a program compares the two number by number. What both have read alike is taken without another look; where they differ
+both look again, and then a third one reads the part. That is worth something only if none knows of the others: a mistake that was copied
+looks like agreement.
 
 You have a number from 1 to 7 (`N` below, `0N` in the name of your branch). Nothing else in this repository is your concern: nothing has to
 be built or tested.
@@ -55,7 +56,7 @@ you; when nothing is to be done, take the second look (below).
 
 If you can send out no more than four at a time, take four and write `4`. With two helpers or one, read a part yourself as well: `next N facts/ 3` or `2`.
 
-- What a helper is told: the name of its part, and to read this page from "For each part" to "What stays closed", then forms.md, sections 1 to 9 and the section of the
+- What a helper is told: what `next` has printed about its part, all of it, and to read this page from "For each part" to "What stays closed", then forms.md, sections 1 to 9 and the section of the
   family, and to keep to it; to write below `facts/<family>/<NAME>/` and nowhere else; no git; at the end to say whether the check finds a fault, or
   which word belongs into `missing.csv`. Nothing else: not what you know or think of the part.
 - One part is read by one of you alone, from finding the document to the five numbers at the end. You do not correct a helper's number without the
@@ -107,6 +108,8 @@ More at once is the way to be faster. To look less closely is not: a wrong numbe
     git diff ORIG_HEAD HEAD -- plan/reading/forms.md        # what the merge has made clearer: read it before you go on
     python3 plan/reading/facts.py next N facts/
 
+On 27 December three items came to `analog-switch` and two to `level-shifter`: `next` leads you back to your finished forms of these families first.
+
 Commit and push after every fifth part as well, so that nothing is lost when your allowance ends, and say so if a push is refused.
 Push to `reading/0N` and nowhere else, never with force, and nothing but what is below `facts/`. If the merge has brought a new item into
 forms.md, the check asks for it in your finished parts, too. Go on with the next block, until `next` says that nothing is left. When your
@@ -120,8 +123,22 @@ read the item in forms.md again. Correct your form or leave it, and write under 
 
 The list does not say what the other one has, nor whether they have anything there at all: your number may be right or wrong, or a line may
 be missing that the document has. Do not change a number because it stands in the list; the one who confirms a right number helps as much as
-the one who corrects a wrong one. What still differs afterwards is decided by a third one with the document in hand. Lists come later than
-the blocks: when nothing is left to read, fetch, merge and ask `next` again from time to time.
+the one who corrects a wrong one. What still differs afterwards is read by a third one. Lists come later than the blocks: when nothing is
+left to read, fetch, merge and ask `next` again from time to time.
+
+## The third reading
+
+[third.csv](third.csv) names the parts in which two readers still differ after their second look, and somebody who has not read them. When
+your blocks are done `next` hands them out like any other part, and you read the whole of it as if you were the first: form, check, five
+numbers at the end. The program then takes in each cell what two of the three have. Two things are new:
+
+- **The document is given.** `next` says which edition it is and lays its address into the form. Often the two had two editions of one
+  datasheet, so take this one and no other, also if the maker has a newer one by now. If the address refuses you, look for the same edition
+  elsewhere, as told above; if you do not find it, write `refused` into `missing.csv`. A second document, for a drawing that this one lacks,
+  is allowed as in forms.md, section 2.
+- **`next` says what to look at twice**: the items in which the two differ. Read in forms.md what each of them means before you fill it in,
+  look at all lines of the document that could be meant, and take the one that the rules name. What the two have written is not told, and
+  you do not know it if you believe you can guess it. All the other numbers want the same care as ever.
 
 ## Who reads which block
 
@@ -152,13 +169,19 @@ pairs come again. The second list, from block 26 on, belongs to the readers 6 an
     python3 plan/reading/facts.py compare origin/reading/0{1..7} --to DIR
 
 writes `DIR/agreed/` (a `?` where the two differ), `DIR/differ.csv` (both values; who decides writes `A`, `B` or the right value under
-`decided`, and the next run takes it) and `DIR/again/`. `agreed/` and `again/` go to `plan/reading/` on the main line, as the program has
+`decided`, and the next run takes it; `C` is what a third reader has, `third` whom of the two that bears out, which counts unless `decided`
+says otherwise) and `DIR/again/`. `agreed/` and `again/` go to `plan/reading/` on the main line, as the program has
 written them; nothing else of a reader's branch does. `facts.py score` holds a
 reader against packages that were read before.
 
-Between two runs with the same `DIR`, `python3 plan/reading/decide.py DIR` writes under `decided` what a rule of forms.md settles by itself (the same number under
-`1.8V` and under `1.65V..1.95V`, the legs of a shell under two names, `no` against `-`), and the few that the coordinator has looked up. On 27 December, at
-14:02 UTC, 196 of the 455 parts that two readers had finished were without a question; the others wait for the second look. Each number that was looked up stands in decide.py with its page.
+Between two runs with the same `DIR`, `python3 plan/reading/decide.py DIR FORMS` writes under `decided` what a rule of forms.md settles by itself (the same number under
+`1.8V` and under `1.65V..1.95V`, the legs of a shell under two names, `no` against `-`, what one chooses with an order number and what only follows from it), and
+the few that the coordinator has looked up. Each number that was looked up stands in decide.py with its page. `python3 plan/reading/third.py DIR FORMS/0N/facts..`
+writes `third.csv` anew: a line that is there stays, so that a part keeps its reader, and which of two editions is the newer one stands there with its reason.
+
+On 27 December, at 22:17 UTC, two readers had finished 642 parts, 586 of the first list. Of the 75270 numbers 69071 were equal; of the rest rules and
+look-ups left 1955 open. 346 parts had no open cell, and 269 were ready for `tools/parts`, which asks only for the numbers that its model needs. 224 parts
+of the first list went to a third reader: 103 that stop at an open cell, and 121 that wait for a model and have open cells as well.
 
 ## Left out for now
 

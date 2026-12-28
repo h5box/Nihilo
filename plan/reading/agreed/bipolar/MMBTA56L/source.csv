@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"MMBTA55L Series, MMBTA56L Series, SMMBTA56L Series Driver Transistors PNP Silicon",-,-,-,-,1
+all,document,MMBTA55LT1/D,-,-,-,-,1
+all,revision,11,-,-,-,-,1
+all,date,"November, 2026",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/mmbta55lt1-d.pdf,-,-,-,-,-
+all,sha256,9c1eff0f497e07675fd943066dea6d7b951a9bc480d670ba94a5f46f6f320ffb,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,MMBTA56LT1G,SOT-23,-,reel 3000,-,5
+all,number,MMBTA56LT1G-NC,SOT-23,-,reel 3000,-,5
+all,number,SMMBTA56LT1G,SOT-23,-,reel 3000,-,5
+all,number,SMMBTA56LT1G-NC,SOT-23,-,reel 3000,-,5
+all,number,MMBTA56LT3G,SOT-23,-,reel 10000,-,5
+all,number,MMBTA56LT3G-NC,SOT-23,-,reel 10000,-,5
+all,number,SMMBTA56LT3G,SOT-23,-,reel 10000,-,5
+all,number,SMMBTA56LT3G-NC,SOT-23,-,reel 10000,-,5
+all,number,MMBTA55LT1G,SOT-23,-,reel 3000,volts=60V collector_base=60V,5
+all,number,MMBTA55LT1G-NC,SOT-23,-,reel 3000,volts=60V collector_base=60V,5

@@ -13,7 +13,5 @@ all,theta-ja,,-,187.5C/W,5
 all,junction,,-40C,125C,5
 all,ambient,,-40C,125C,33
 all,esd-hbm,,-,2000V,5
-all,absolute,MR,?,?,5
-all,over-supply,MR,-,?,5
 TPS3840PL30DBVR,absolute,RESET,-0.3V,-,5
 TPS3840PL30DBVR,over-supply,RESET,-,0.3V,5

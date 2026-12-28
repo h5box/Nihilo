@@ -8663,8 +8663,16 @@ double nh_circuit_amps(const nh_circuit *c, nh_time t, int param) {
     if (param < 0 || param >= nh_design.params)
         return NAN;
     int element = nh_design.param_element[param], k = nh_design.element[element].cluster;
-    if (k < 0 || !has_news(c, t, k))
-        return k < 0 ? NAN : element_amps(c, t, element);
+    if (k < 0) {
+        const nh_element_def *e = &nh_design.element[element];
+        double p[PARAMS] = {0};
+        for (int i = e->param; i < nh_design.params && nh_design.param_element[i] == element; i++)
+            p[i - e->param] = param_at(c, i, t);
+        nh_about how = {.open = disconnected(c, e), .warmer = ramp_at(&c->ambient, t) - 25};
+        return nh_flow_in_ground((nh_element_kind)e->kind, p, &how);
+    }
+    if (!has_news(c, t, k))
+        return element_amps(c, t, element);
     return element_amps(settled_copy(c, t, k), t, element);
 }
 

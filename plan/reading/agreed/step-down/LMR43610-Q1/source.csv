@@ -15,5 +15,5 @@ all,number,LMR43620MC3RPERQ1,VQFN-HR-9,-40C..150C,reel 3000,amps=2A output_volta
 all,number,LMR43620MC5RPERQ1,VQFN-HR-9,-40C..150C,reel 3000,amps=2A,48
 all,number,LMR43620MSC3RPERQ1,VQFN-HR-9,-40C..150C,reel 3000,amps=2A output_voltage=3.3V,48
 all,number,LMR43620MSC5RPERQ1,VQFN-HR-9,-40C..150C,reel 3000,amps=2A,48
-all,number,LMR43620RS3QRPERQ1,VQFN-HR-9,-40C..150C,reel 3000,?,48
+all,number,LMR43620RS3QRPERQ1,VQFN-HR-9,-40C..150C,reel 3000,amps=2A output_voltage=3.3V light_load=skip,48
 all,number,LMR43620RS5QRPERQ1,VQFN-HR-9,-40C..150C,reel 3000,?,48

@@ -499,7 +499,10 @@ impl<'d> Plan<'d> {
         let end = ends.first().map(|end| Node::Pin(*end)).filter(|_| ends.len() == 2);
         let here = |e: &nihilo_ir::Element| end.as_ref().is_some_and(|end| e.nodes.contains(end));
         if end.is_none() || elements.iter().any(|e| here(e) && e.nodes.len() != 2) {
-            out[0] = Some(false);
+            // One that was left out carries nothing.
+            if let Some(first) = elements.iter().position(|e| !e.is_left_out()) {
+                out[first] = Some(false);
+            }
             return out;
         }
         for (out, e) in out.iter_mut().zip(elements).filter(|(_, e)| here(e) && e.nodes[0] != e.nodes[1]) {
@@ -545,6 +548,8 @@ impl<'d> Plan<'d> {
                     .iter()
                     .map(|n| match n {
                         Node::Pin(pin) => self.numbers.net(PinRef { part, pin: *pin }),
+                        // Between grounded nodes it belongs to no cluster, and whatever sets its parameters changes nothing.
+                        Node::Internal(_) if e.is_left_out() => self.ground,
                         Node::Internal(name) => *inner.entry(name).or_insert_with(|| {
                             self.names.push(format!("{}.{name}", p.path));
                             self.names.len() - 1

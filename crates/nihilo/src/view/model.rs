@@ -28,6 +28,19 @@ pub struct Model {
     pub items: Vec<Item>,
     pub screens: Vec<Screen>,
     pub lights: Vec<Light>,
+    pub copper: Copper,
+}
+
+/// The copper by nets, for whoever wants to see one of them. Millimetres, to a hundredth.
+#[derive(Clone, Debug, Serialize)]
+pub struct Copper {
+    pub nets: Vec<String>,
+    /// Net, layer from the component side, width, from, to.
+    pub tracks: Vec<(NetId, usize, f64, f64, f64, f64, f64)>,
+    /// Net, place, diameter.
+    pub vias: Vec<(NetId, f64, f64, f64)>,
+    /// Net, side (0 above, 1 below, 2 both), place, size, degrees.
+    pub pads: Vec<(NetId, u8, f64, f64, f64, f64, f64)>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -35,6 +48,7 @@ pub struct Board {
     pub width: f64,
     pub height: f64,
     pub thickness: f64,
+    pub layers: u8,
     pub corner: f64,
     /// Pictures of both sides as `data:` addresses, the lower one as if the board
     /// were turned over. Both show a white margin around the board.
@@ -206,6 +220,7 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around], p
         width: d.board.width_mm,
         height: d.board.height_mm,
         thickness: d.board.thickness_mm,
+        layers: d.board.layers,
         corner: d.board.corner_mm,
         top: picture(Face::Top),
         bottom: picture(Face::Bottom),
@@ -217,7 +232,27 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around], p
     let screens =
         of(PartClass::Display).filter_map(|part| Some(Screen { part, glass: glass(d, part, *pixels.get(&part)?).into() })).collect();
     let lights = of(PartClass::Led).map(|part| light(d, part)).collect();
-    Model { board, stuffs: stuffs.0, meshes, items, screens, lights }
+    Model { board, stuffs: stuffs.0, meshes, items, screens, lights, copper: by_net(d, l) }
+}
+
+fn by_net(d: &Design, l: &Layout) -> Copper {
+    let mm = |x: f64| (x * 100.0).round() / 100.0;
+    let pads = l.placements.iter().flat_map(|p| {
+        let below = p.face == Face::Bottom;
+        p.pads(d.footprint(p.part)).filter_map(move |(pad, (x, y), turn)| {
+            let net = d.pad_net(p.part, pad)?;
+            let side = if pad.drill.is_some() { 2 } else { u8::from(below) };
+            Some((net, side, mm(x), mm(y), mm(pad.w), mm(pad.h), turn))
+        })
+    });
+    Copper {
+        nets: d.nets.iter().map(|n| n.name.clone()).collect(),
+        tracks: (l.tracks.iter())
+            .map(|t| (t.net, t.layer.index(), mm(t.width_mm), mm(t.from.0), mm(t.from.1), mm(t.to.0), mm(t.to.1)))
+            .collect(),
+        vias: l.vias.iter().map(|v| (v.net, mm(v.x_mm), mm(v.y_mm), mm(v.diameter_mm))).collect(),
+        pads: pads.collect(),
+    }
 }
 
 fn placed(d: &Design, p: &Placement, mesh: usize) -> Item {

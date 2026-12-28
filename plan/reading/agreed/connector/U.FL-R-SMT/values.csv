@@ -14,4 +14,4 @@ all,cycles,-,30x,-,-,2
 all,torque,-,-,-,-,-
 all,strip,-,-,-,-,-
 all,edge,-,-,-,-,-
-all,mated_height,-,?,?,-,4
+all,mated_height,-,2.4mm,2.5mm,-,4

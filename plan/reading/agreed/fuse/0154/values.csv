@@ -1,6 +1,6 @@
 part,item,least,typical,most,condition,page
 all,speed,-,very-fast,-,-,1
-all,volts_ac,-,?,?,-,B2
+all,volts_ac,-,-,125V,-,B2
 0154002.DR,cold_ohms,-,0.0367ohm,-,-,B2
 0154002.DR,melting,-,0.530A2s,-,-,B2
 all,breaking,-,50A,-,v=125Vac,B2

@@ -121,8 +121,9 @@ assembler on 21 December 2026.
     NIHILO_PACKAGES=power/ap2112k cargo test -p nihilo --test packages    # what is run for everybody
 
 `NIHILO_REGISTRY` makes a finished program read the packages from the directory, so nothing has to
-be built again. `NIHILO_PACKAGES` takes the packages whose path begins with one of its words,
-separated by commas; without it every package has its turn. The test
+be built again. `NIHILO_PACKAGES` takes the packages that its words name, separated by commas and
+in this order, or all whose path begins with a word that names none, such as `power/`; without it
+every package has its turn. At its end the test says which ones took longer than 20 seconds. It
 
 - compiles and checks the device in `test/` and plays all its scenarios twice, `fast` and `exact`.
   It has to be free of errors, and at least one scenario has to expect something;

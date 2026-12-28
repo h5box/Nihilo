@@ -3,6 +3,8 @@ all,kind,-,limit,-,-,1
 all,poles,-,1x,-,-,2
 all,positions,-,2x,-,-,2
 all,momentary,-,yes,-,-,3
+all,joined,-,-,-,-,-
+all,closes,-,?,-,-,2
 all,force,-,-,0.49N,-,3
 all,travel,-,-,-,-,-
 all,bounce,-,-,-,-,-

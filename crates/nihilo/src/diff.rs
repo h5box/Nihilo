@@ -4,6 +4,8 @@
 use crate::check::{self, checked, checked_machine};
 use crate::sim::Sim;
 use crate::{Command, Context, Done, Outcome};
+use nihilo_ir::machine::{CableEnd, Wire};
+use nihilo_ir::solid::{Form, Pose};
 use nihilo_ir::*;
 use nihilo_lang::{Found, LOCK_FILE, MachineProject, Project};
 use serde_json::{Value, json};
@@ -219,6 +221,9 @@ impl Promise {
     fn of_machine(m: &machine::Machine, e: &machine::MachineExpect) -> Promise {
         use machine::MachineExpectation as Of;
         let joint = |j: &usize| &m.joints[*j].name;
+        let camera = |unit: usize, part: usize| format!("{}/{}", m.units[unit].name, m.design(unit).parts[part].path);
+        // There is no more and no less of seeing.
+        let all = Range::new(0.0, 0.0);
         let (subject, when, time, range) = match &e.check {
             Of::Unit { unit, check } => {
                 let p = Promise::of_device(m.design(*unit), None, check, &e.text);
@@ -233,6 +238,12 @@ impl Promise {
             Of::Temperature { unit, part, range, from, to } => {
                 let part = &m.design(*unit).parts[*part].path;
                 (format!("temperature {}/{part}", m.units[*unit].name), When::Throughout, (*from, *to), *range)
+            }
+            Of::Sees { unit, part, what, from, to } => {
+                (format!("{} sees {}", camera(*unit, *part), m.seen(*what)), When::Throughout, (*from, *to), all)
+            }
+            Of::SeesBy { unit, part, what, by } => {
+                (format!("{} sees {} by", camera(*unit, *part), m.seen(*what)), When::Sometime, (0.0, *by), all)
             }
             Of::Rest { joint: j, by } => {
                 let all = Range::new(0.0, machine::REST_SPEED);
@@ -336,6 +347,12 @@ fn stories_of_machine(m: &machine::Machine) -> Vec<Story> {
             format!("cable {}{wire} is cut{}", m.cables[*cable].name, held(hold))
         }
         Do::Stop { stop } => format!("stop {} is pressed", m.stops[*stop].name),
+        Do::Go { to } => {
+            let all: Vec<String> = to.iter().map(|(j, x)| format!("{} to {}", m.joints[*j].name, position(&m.joints[*j], *x))).collect();
+            format!("goes {}", all.join(", "))
+        }
+        Do::Follow { file } => format!("follows {file}"),
+        Do::LetGo => "all joints lose their power".into(),
     };
     let story = |s: &machine::MachineScenario| {
         let mut events = vec![format!("lasts {}", seconds(s.duration)), format!("begins at {} C", s.ambient_c)];
@@ -419,12 +436,25 @@ fn built(m: &machine::Machine) -> Vec<(String, Said)> {
         let on = u.mount.as_ref().map_or("nothing".into(), |(l, p)| format!("{} at {}", m.links[*l].name, pose(p)));
         let mut of = said(vec![("is", m.places[u.design].clone()), ("sits on", on)]);
         of.extend(u.defines.iter().map(|(k, v)| (format!("defines {k}"), v.clone())));
+        of.extend(u.given.iter().map(|g| (format!("{} of its harness", m.designs[u.design].parts[g.part].path), g.said.clone())));
         of.extend(u.set.iter().map(|s| (format!("{}.{}", m.designs[u.design].parts[s.part].path, s.stimulus), s.value.to_string())));
         all.push((format!("unit {}", u.name), of));
     }
     for (l, link) in m.links.iter().enumerate() {
         let kg = format!("{:.3} kg", m.mass(l).kg);
         all.push((format!("link {}", link.name), said(vec![("weighs", kg), ("shapes", link.shapes.len().to_string())])));
+    }
+    for s in m.stands() {
+        let form = |(f, at): &(Form, Pose)| match f {
+            Form::Box { low, high } => format!("box {} at {}", [0, 1, 2].map(|k| format!("{} mm", high[k] - low[k])).join(" x "), pose(at)),
+            Form::Cylinder { radius, height } => format!("cylinder {} mm x {height} mm at {}", 2.0 * radius, pose(at)),
+            other => format!("{other:?} at {}", pose(at)),
+        };
+        all.push((format!("scene {}", s.name), said(vec![("is", s.forms.iter().map(form).collect::<Vec<_>>().join(", "))])));
+    }
+    if let Some(hold) = m.scene.as_ref().and_then(|s| s.hold) {
+        let stiffness = hold.stiffness.map_or("not said".into(), |s| format!("{s} N/m"));
+        all.push(("scene".into(), said(vec![("friction", hold.friction.to_string()), ("stiffness", stiffness)])));
     }
     for j in &m.joints {
         let number = |v: Option<f64>| v.map_or("no limit".into(), |v| format!("{v}"));
@@ -447,9 +477,10 @@ fn built(m: &machine::Machine) -> Vec<(String, Said)> {
         all.push((format!("joint {}", j.name), of));
     }
     for c in &m.cables {
-        let end = |(u, p): (usize, PartId)| format!("{}/{}", m.units[u].name, m.design(u).parts[p].path);
-        let wires = c.wires.iter().map(|w| format!("{}-{} {:.3} mm2", w.from + 1, w.to + 1, w.section_mm2)).collect::<Vec<_>>().join(", ");
-        let ends = format!("{} to {}", end(c.from), end(c.to));
+        let end = |e: &CableEnd| e.parts.iter().map(|p| m.part_name(e.unit, *p)).collect::<Vec<_>>().join(" and ");
+        let wire = |w: &Wire| format!("{} to {} {:.3} mm2", m.contact(&c.from, w.from), m.contact(&c.to, w.to), w.section_mm2);
+        let wires = c.wires.iter().map(wire).collect::<Vec<_>>().join(", ");
+        let ends = format!("{} to {}", end(&c.from), end(&c.to));
         all.push((
             format!("cable {}", c.name),
             said(vec![("goes from", ends), ("length", format!("{} mm", c.length_mm)), ("wires", wires)]),

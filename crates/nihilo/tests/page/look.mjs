@@ -1,0 +1,152 @@
+// The page of plan/view.md in a browser: look.mjs PAGE SCREENSHOT. What is wrong comes out as JSON, with the sheets that are there and
+// how it keeps up. It knows no device: what it does comes out of the description of the page itself.
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+
+const [, , file, shot] = process.argv, problems = [], wrong = (...words) => problems.push(words.join(" "));
+const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+async function open(options) {
+  const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, locale: "en-US", ...options })).newPage();
+  page.on("pageerror", (e) => wrong(e.message));
+  page.on("console", (m) => m.type() === "error" && wrong(m.text()));
+  page.on("request", (r) => /^(file|blob|data):/.test(r.url()) || wrong("fetches", r.url()));
+  await page.goto(`file://${file}`);
+  await until(page, "the scene", () => page.evaluate(() => !!self.nihilo?.stage()));
+  return page;
+}
+/** The rules of the page allow no text as a program, and waitForFunction is one. */
+async function until(page, what, look) {
+  for (const end = Date.now() + 60000; !(await look()); await page.waitForTimeout(50)) if (Date.now() > end) throw new Error(`never: ${what}`);
+}
+/** What nobody could read or reach at this width. */
+const seen = (page) => page.evaluate(() => {
+  const out = [], root = document.documentElement;
+  if (root.scrollWidth > innerWidth) out.push(`${root.scrollWidth - innerWidth} px wider than the screen`);
+  for (const node of document.querySelectorAll("#page *")) {
+    const text = [...node.childNodes].some((c) => c.nodeType === 3 && c.data.trim()), size = parseFloat(getComputedStyle(node).fontSize);
+    if (text && node.getClientRects().length && size < 13) out.push(`${size} px: ${node.textContent.slice(0, 30)}`);
+  }
+  for (const node of document.querySelectorAll("button, input, canvas[role=application], select")) {
+    const name = node.getAttribute("aria-label") || node.textContent.trim() || node.closest("label")?.textContent.trim();
+    if (node.getClientRects().length && !name) out.push(`nobody says what this is: ${node.outerHTML.slice(0, 80)}`);
+  }
+  return out;
+});
+
+const told = {};
+try {
+  const page = await open({});
+  Object.assign(told, await page.evaluate(() => ({ tabs: nihilo.panels().filter((p) => p.when?.() ?? true).map((p) => p.id), can: nihilo.own()?.can ?? [] })));
+  const can = (deed) => told.can.includes(deed), values = () => page.evaluate(() => [...(nihilo.now.row?.values ?? [])]), at = () => page.evaluate(() => nihilo.now.row?.at ?? 0);
+  if (can("run")) {
+    await until(page, "it runs", async () => (await at()) > 0.2);
+    // Stood still it stays, and goes on when somebody wants it.
+    await page.focus("canvas.scene");
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(300);
+    const stood = await at();
+    await page.waitForTimeout(300);
+    if ((await at()) !== stood) wrong("it does not stand still");
+    await page.keyboard.press("Space");
+    await until(page, "it goes on", async () => (await at()) > stood);
+    // A scenario runs to its end and lets go.
+    const name = await page.evaluate(() => nihilo.what().scenarios.reduce((a, b) => (b.seconds < a.seconds ? b : a)).name);
+    await page.locator(".bar select").first().selectOption(name);
+    await until(page, `the end of ${name}`, () => page.evaluate(() => nihilo.now.scenario() === null));
+    if ((await page.locator(".bar select").first().inputValue()) !== "") wrong("the scenario is over and still chosen");
+  }
+  if (can("joint")) {
+    // The slider of a joint moves that joint, and the scene goes along.
+    await page.locator("nav button").first().click();
+    const slider = page.locator('.sheet .knob input[type="range"]');
+    if (!(await slider.count())) await page.locator(".sheet details.more summary").first().click();
+    const pose = () => page.evaluate(() => JSON.stringify([...nihilo.now.row.poses])), before = await pose();
+    await slider.first().focus();
+    for (let i = 0; i < 40; i++) await page.keyboard.press("ArrowRight");
+    if (!(await slider.first().evaluate((n) => n === document.activeElement))) wrong("the slider loses the focus while it moves");
+    await page.waitForTimeout(600);
+    if ((await pose()) === before) wrong("the joint does not move");
+  }
+  // Whatever the page has to say comes and goes without moving what a finger reaches for.
+  if (await page.locator(".sheet input").count()) {
+    const at = () => page.evaluate(() => document.querySelector(".sheet input").getBoundingClientRect().y), stood = await at();
+    const says = [(n) => n.pace.set(0.5), (n) => n.broken.set("a test"), (n) => n.faults.set([{ at: 0, who: "x", text: "too hot" }]), (n) => n.pace.set(1), (n) => n.broken.set(null), (n) => n.faults.set([])];
+    for (const f of says) {
+      await page.evaluate(`(${f})(nihilo.now)`);
+      await page.waitForTimeout(50);
+      if ((await at()) !== stood) wrong(`the slider jumps by ${(await at()) - stood} px: ${f}`);
+    }
+  }
+  // Every sheet, and in each something.
+  for (const tab of await page.locator("nav button").all()) {
+    await tab.click();
+    await page.waitForTimeout(150);
+    if ((await page.locator(".sheet").innerText()).trim().length < 3) wrong("an empty sheet:", await tab.innerText());
+    (await seen(page)).forEach((x) => wrong("on a sheet:", x));
+  }
+  // The board alone, one of its nets, and its temperatures: each is another picture, and afterwards all is there again.
+  if (told.tabs.includes("board")) {
+    const shot_ = async () => { await page.waitForTimeout(1200); return (await page.locator("canvas.scene").screenshot()).toString("base64"); }, go = (tab) => page.evaluate((tab) => nihilo.view.tab.set(tab), tab);
+    const hidden = () => page.evaluate(() => nihilo.stage().shape.bodies.filter((b) => nihilo.stage().hidden.has(b.id) && b.kind !== "part" && b.kind !== "board").length);
+    await go("board");
+    const whole = await shot_(), covered = await hidden(), nets = page.locator(".sheet select").last();
+    if (await page.evaluate(() => nihilo.scene().models[0]?.routed)) {
+      await nets.selectOption({ index: 1 });
+      if ((await shot_()) === whole) wrong("nobody sees the net that is chosen");
+      await nets.selectOption({ index: 0 });
+    }
+    if (await page.evaluate(() => nihilo.report()?.[0]?.heat)) {
+      await go("heat");
+      if ((await shot_()) === whole) wrong("nobody sees the temperatures");
+    }
+    await go("parts");
+    await page.waitForTimeout(300);
+    if (covered && (await hidden()) >= covered) wrong("what was taken off to see the board stays away");
+  }
+  // Something of the tree: it is chosen, and the eye goes there.
+  await page.evaluate(() => nihilo.view.tab.set("parts"));
+  const near = () => page.evaluate(() => nihilo.stage().eye.near);
+  const far = await near();
+  await page.locator(".tree button").first().click();
+  await page.waitForTimeout(900);
+  if ((await near()) === far) wrong("the eye does not go to what is chosen");
+  if (!(await page.locator(".one h2").count())) wrong("nobody says what is chosen");
+  if (shot) await page.screenshot({ path: shot });
+
+  // Another scene and another description in the place of these: what is chosen and where one stands stays.
+  await page.evaluate(() => nihilo.view.tab.set("explode"));
+  await page.locator(".choice button").nth(1).click();
+  const kept = () => page.evaluate(() => JSON.stringify([nihilo.view.chosen(), nihilo.view.cut(), nihilo.view.tab(), nihilo.stage().eye.turn, nihilo.stage().eye.near])), was = await kept();
+  await page.evaluate(() => { nihilo.change("scene", structuredClone(nihilo.scene())); nihilo.change("what", structuredClone(nihilo.what())); nihilo.change("found", [{ place: "hw/main.nhl:3", message: "something is wrong here" }]); });
+  await page.waitForTimeout(300);
+  if ((await kept()) !== was) wrong("another scene changes where one was:", was, await kept());
+  if (!(await page.locator(".found").innerText()).includes("something is wrong here")) wrong("nobody says what is wrong with the source");
+  if (can("run")) {
+    // Another simulation goes through what was done, up to the same moment, or begins at 0 and says so where that takes long.
+    const [stood, numbers] = [await at(), (await values()).length];
+    await page.evaluate(async () => { nihilo.run(false); await nihilo.change("own", structuredClone(nihilo.own())); });
+    await until(page, "the new simulation", async () => (await page.evaluate(() => nihilo.now.anew())) ? (await at()) < 1 : (await at()) >= stood - 0.1);
+    // A slider stands where the new one has it, soon after the beginning and later.
+    const slides = await page.evaluate(() => nihilo.controls().find((c) => c.kind === "slider")?.id);
+    if (slides) for (const seconds of [0.05, 1.5]) {
+      const told = () => page.evaluate((id) => nihilo.controlValue(nihilo.controls().find((c) => c.id === id)), slides);
+      await page.evaluate((id) => { const c = nihilo.controls().find((c) => c.id === id); nihilo.begin(null), nihilo.set(c, c.range[1]); }, slides);
+      const set = await told();
+      await until(page, `${seconds} s`, async () => { const t = await at(); return t >= seconds && t < seconds + 5; });
+      await page.evaluate(async () => { nihilo.run(false); await nihilo.change("own", structuredClone(nihilo.own())); });
+      await page.waitForTimeout(500);
+      if ((await told()) !== set) wrong(`${slides} stood at ${set}, and with another simulation at ${await told()}`);
+    }
+    if ((await values()).length !== numbers) wrong("the new simulation has other numbers");
+  }
+
+  // On a phone, in the dark, in the other language.
+  const phone = await open({ viewport: { width: 360, height: 740 }, locale: "zh-CN", colorScheme: "dark", hasTouch: true, isMobile: true });
+  for (const tab of await phone.locator("nav button").all()) {
+    await tab.click();
+    await phone.waitForTimeout(150);
+    (await seen(phone)).forEach((x) => wrong("on a phone", x));
+  }
+} catch (e) { wrong(e.stack); }
+await browser.close();
+console.log(JSON.stringify({ problems, ...told }));

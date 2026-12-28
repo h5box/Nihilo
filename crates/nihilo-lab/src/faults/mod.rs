@@ -100,7 +100,7 @@ struct Known {
     later: Option<told::Told>,
     /// The second fault with which it is dangerous, and what was seen then.
     second: Option<(String, Seen)>,
-    /// Faults after it or beside it whose circuit is too slow to be played.
+    /// Faults after it or beside it whose circuit is too slow to be played, or breaks a promise by its switches alone.
     slow: BTreeSet<String>,
     count: usize,
     simulated: f64,
@@ -273,14 +273,21 @@ impl<'a> Crew<'a> {
             .help("first the device or the promise, then its faults")
     }
 
-    /// The sound device in all stories to which the moments belong, and in `more`. Or why nobody waits for it: its switches make it
-    /// slow, and it has done as much `at_once` as it may.
+    /// The sound device in all stories to which the moments belong, and in `more`. Or why no fault is judged by it: its switches make it
+    /// slow, and it has done as much `at_once` as it may, or with them it does not keep its promises.
     fn rig(&self, prepared: Prepared, moments: &[usize], more: &[usize], at_once: f64) -> Result<Result<Rig<'a>, Diag>, Diags> {
         let name = kept::name(&[&self.base, &format!("slow {:?} {:?} {moments:?} {more:?} {at_once}", prepared.cases, prepared.switches)]);
         if let Some(why) = self.store.get::<Diag>(&name) {
             return Ok(Err(why));
         }
         match self.rig_within(prepared, moments, more, at_once) {
+            Ok(rig) => match self.broken_by_switches(&rig) {
+                Some(why) => {
+                    self.store.put(&name, &why);
+                    Ok(Err(why))
+                }
+                None => Ok(Ok(rig)),
+            },
             Err(e) if e.0.iter().any(|d| d.code == TOO_LONG) => {
                 let why = e.0.into_iter().find(|d| d.code == TOO_LONG).map(|d| {
                     let text = format!("with a switch where the fault is even the sound device cannot be played: {}", d.message);
@@ -290,8 +297,15 @@ impl<'a> Crew<'a> {
                 self.store.put(&name, &why);
                 Ok(Err(why))
             }
-            r => r.map(Ok),
+            Err(e) => Err(e),
         }
+    }
+
+    /// The sound device keeps every promise by itself. Where it does not with the switches of an image, no fault there is to blame.
+    fn broken_by_switches(&self, rig: &Rig) -> Option<Diag> {
+        let (story, b) = rig.sounds.iter().find_map(|(story, s)| Some((*story, s.broken.first()?)))?;
+        let d = self.broken_when_sound(&self.stories[story], b);
+        Some(Diag { message: format!("with a switch where the fault is even {}", d.message), ..d })
     }
 
     fn rig_within(&self, prepared: Prepared, moments: &[usize], more: &[usize], at_once: f64) -> Result<Rig<'a>, Diags> {

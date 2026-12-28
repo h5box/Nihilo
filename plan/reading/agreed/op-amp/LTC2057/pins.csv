@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,nSD,input
+all,2,-IN,analog
+all,3,+IN,analog
+all,4,V-,power-in
+all,5,NC,no-connect
+all,6,OUT,analog
+all,7,V+,power-in
+all,8,SDCOM,analog

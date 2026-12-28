@@ -25,7 +25,7 @@ all,enable_low,-,-,0.8V,-,6
 all,enable_rise,-,-,-,-,-
 all,enable_fall,-,-,-,-,-
 all,enable_active,-,high,-,-,21
-all,enable_open,-,?,-,-,6
+all,enable_open,-,off,-,-,6
 all,enable_ohms,-,500kohm,-,-,6
 all,enable_current,-,-,-,-,-
 all,lockout_rise,3.5V,3.7V,4V,-,6

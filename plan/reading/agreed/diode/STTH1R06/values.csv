@@ -1,0 +1,13 @@
+part,item,least,typical,most,condition,page
+all,diodes,-,1x,-,-,1
+all,arrangement,-,single,-,-,1
+all,amps_temperature,-,-,125C,where=case,2
+all,surge_time,-,10ms,-,-,2
+all,forward,-,-,1.7V,if=1A,2
+all,forward_curve,-,-,-,-,-
+all,reverse,-,-,1uA,vr=600V tj=25C,2
+all,reverse,-,10uA,75uA,vr=600V tj=150C,2
+all,reverse_curve,-,-,-,-,-
+all,capacitance,-,-,-,-,-
+all,recovery,-,-,25ns,-,3
+all,theta_jl,-,-,30C/W,-,2

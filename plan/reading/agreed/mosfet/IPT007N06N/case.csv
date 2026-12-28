@@ -11,8 +11,8 @@ all,height,2.20mm,-,2.40mm,11
 all,leads_down,-,-,-,-
 all,below_across,6.55mm,-,6.75mm,11
 all,below_along,-,?,-,11
-all,tab_width,?,-,?,11
-all,tab_length,-,?,-,11
+all,tab_width,9.70mm,-,9.90mm,11
+all,tab_length,-,0.70mm,-,11
 all,land_pitch,-,-,-,-
 all,land_centres,-,-,-,-
 all,land_outer,-,-,-,-

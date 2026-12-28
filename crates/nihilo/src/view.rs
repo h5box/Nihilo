@@ -7,7 +7,7 @@ pub mod machine;
 mod model;
 pub use model::{Around, board, loose};
 pub use shapes::{colour_named, light_colour};
-mod pack;
+pub(crate) mod pack;
 mod runs;
 mod shapes;
 mod waves;
@@ -17,7 +17,8 @@ use crate::deploy::damaged;
 use crate::known::Known;
 use crate::package::{DIR, MANIFEST, Manifest, source_state};
 use crate::report;
-use crate::stages::{Sound, sound};
+use crate::stages::{Seen, Sound, keep_report, sound};
+use crate::words::Table;
 use crate::{Context, Done, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
@@ -110,6 +111,20 @@ pub fn bodies(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around]) 
     model::model(d, l, e, around, &std::collections::BTreeMap::new())
 }
 
+/// What the stages have found out about a board, for a page that has its bodies already: what one reads, and no recordings.
+pub fn told(s: &Scene) -> serde_json::Value {
+    let mut all = json!(data::told(s));
+    for name in ["model", "signals"] {
+        all.as_object_mut().map(|o| o.remove(name));
+    }
+    for run in all["runs"].as_array_mut().into_iter().flatten() {
+        run.as_object_mut()
+            .into_iter()
+            .for_each(|r| r.retain(|name, _| ["name", "seconds", "passed", "promises"].contains(&name.as_str())));
+    }
+    all
+}
+
 /// Puts texts in the places of `{{name}}`.
 pub fn fill(template: &str, text: impl Fn(&str) -> String) -> String {
     let mut parts = template.split("{{");
@@ -177,10 +192,24 @@ pub fn recording(d: &Design) -> RunOptions {
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct View {}
+pub struct View {
+    /// The page that will take the place of this one, of `demo` and of `watch`: build/page.html, see plan/view.md
+    #[arg(long, hide = true)]
+    #[serde(default)]
+    #[schemars(skip)]
+    page: bool,
+    /// Names and sentences of the project in another language on that page
+    #[arg(long, value_name = "CSV", hide = true, requires = "page")]
+    #[serde(default)]
+    #[schemars(skip)]
+    words: Option<Table>,
+}
 
 impl View {
     pub fn run(&self, ctx: &mut Context) -> Done {
+        if self.page {
+            return crate::page::run(self.words.as_ref(), ctx);
+        }
         if let Found::Machine(m) = Found::load(&ctx.dir)? {
             return machine::run(&m, ctx);
         }
@@ -259,6 +288,7 @@ fn draft(mut s: Sound, w: &mut Watch) -> Done {
 
 /// Writes the page of a draft. Returns what to tell people and programs.
 pub fn drawn(p: &Project, s: &Scene) -> Result<(String, serde_json::Value), Diags> {
+    keep_report(p, Seen::Draft, &told(s));
     write(p, page(s).as_bytes())?;
     let missing = data::missing(s);
     let heat = s.physics.map(|p| report::warmest(s.design, p)).unwrap_or_default();

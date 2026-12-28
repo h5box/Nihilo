@@ -1,0 +1,27 @@
+// What a servo hangs on in the arm: 12 V, and one wire with somebody who gives orders.
+use passive, servo/sts3215, world/bench-supply, world/serial-node
+device Bench {
+    brief "Supply and orders for one bus servo"
+    net V12 12V
+    net V3V3 3.3V
+    net LINE
+    net GND ground
+    one: Sts3215C018(id: 1)
+    one.VCC -- V12
+    one.GND -- GND
+    one.SIGNAL -- LINE
+    V3V3 -- rup: Res(1k) -- LINE
+    harness {
+        source: BenchSupply
+        source.P -- V12
+        source.N -- GND
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+        hub: WireNode
+        hub.DATA -- LINE
+        hub.GND -- GND
+    }
+    limits { supply-current 4A }
+    board { size 40mm x 30mm }
+}

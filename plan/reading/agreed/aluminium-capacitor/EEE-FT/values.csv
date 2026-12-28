@@ -1,0 +1,39 @@
+part,item,least,typical,most,condition,page
+all,kind,-,electrolyte,-,-,1
+EEEFT1H221AP,capacitance,-,220uF,-,-,4
+all,tolerance,-20%,-,20%,-,1
+EEEFT1H221AP,esr,-,-,0.18ohm,f=100kHz t=20C,4
+all,esr_cold,-,-,-,-,-
+EEEFT1H221AP,loss,-,-,0.10x,f=120Hz,4
+EEEFT1H331AP,loss,-,-,0.10x,f=120Hz,4
+EEEFT1H221AP,ripple,-,?,?,f=100kHz t=105C,4
+all,ripple_low,-,-,-,-,-
+all,ripple_factor,-,0.65x,-,f=120Hz,1
+all,ripple_factor,-,0.85x,-,f=1kHz,1
+all,ripple_factor,-,0.95x,-,f=10kHz,1
+all,ripple_factor,-,1.00x,-,f=100kHz..,1
+EEEFT1H221AP,leakage,-,-,110uA,after=2min,1
+all,surge,-,-,-,-,-
+all,life,-,2000h,-,t=105C,1
+EEEFT1H221AP,diameter,?,8.0mm,?,-,4
+EEEFT1H221AP,vent,-,no,-,-,1
+EEEFT1V101AP,vent,-,no,-,-,1
+EEEFT1C101AR,vent,-,no,-,-,1
+EEEFT1H331AP,capacitance,-,330uF,-,-,4
+EEEFT1H331AP,esr,-,-,0.12ohm,f=100kHz t=20C,4
+EEEFT1H331AP,ripple,-,?,?,f=100kHz t=105C,4
+EEEFT1H331AP,leakage,-,-,165uA,after=2min,1
+EEEFT1H331AP,diameter,?,10.0mm,?,-,4
+EEEFT1H331AP,vent,-,yes,-,-,1
+EEEFT1V101AP,capacitance,-,100uF,-,-,4
+EEEFT1C101AR,capacitance,-,100uF,-,-,4
+EEEFT1V101AP,esr,-,-,0.26ohm,f=100kHz t=20C,4
+EEEFT1V101AP,loss,-,-,0.12x,f=120Hz,4
+EEEFT1V101AP,ripple,-,?,?,f=100kHz t=105C,4
+EEEFT1V101AP,leakage,-,-,35uA,after=2min,1
+EEEFT1V101AP,diameter,?,6.3mm,?,-,4
+EEEFT1C101AR,esr,-,-,0.36ohm,f=100kHz t=20C,3
+EEEFT1C101AR,loss,-,-,0.16x,f=120Hz,3
+EEEFT1C101AR,ripple,-,?,?,f=100kHz t=105C,3
+EEEFT1C101AR,leakage,-,-,16uA,after=2min,1
+EEEFT1C101AR,diameter,?,5.0mm,?,-,3

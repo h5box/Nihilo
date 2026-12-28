@@ -468,6 +468,7 @@ static void power(nh_part *p, void *state, bool on) {
     if (!on) {
 #ifndef CHIP_IS_G0
         dac_power_off(p, c);
+        opamp_power_off(p, c);
 #endif
         return;
     }

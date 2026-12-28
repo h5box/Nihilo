@@ -20,7 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 const HTML: &str = include_str!("../demo/page.html");
 const STYLE: &str = include_str!("../demo/style.css");
 /// Runs beside the page, or in it where a page gets no worker.
-pub const SIMULATOR: &str = include_str!("../demo/simulator.js");
+pub const SIMULATOR: &str = concat!(include_str!("../demo/simulator.js"), include_str!("../demo/worker.js"));
 /// In the order in which they build on each other.
 const SCRIPTS: &[&str] = &[
     include_str!("../demo/texts.js"),
@@ -129,7 +129,7 @@ fn held(s: &Setup) -> String {
 }
 
 /// What of the page comes from the source as a name or a sentence for people.
-fn sentences(d: &Design, s: &Setup) -> Vec<String> {
+pub(crate) fn sentences(d: &Design, s: &Setup) -> Vec<String> {
     let parts: BTreeSet<PartId> = s.knobs.iter().map(|k| k.part).chain(s.terminals.iter().map(|t| t.part)).collect();
     let name = |p: PartId| d.parts[p].path.clone();
     let all = [d.name.clone(), d.brief.clone()].into_iter();
@@ -175,7 +175,7 @@ fn document(d: &Design, data: &serde_json::Value, wasm: &[u8]) -> String {
 }
 
 /// Without the empty flash of a chip, which is megabytes of 0xFF: what is left, and where how many bytes are missing.
-fn without_blank(wasm: &[u8]) -> (Vec<u8>, Vec<(usize, usize)>) {
+pub(crate) fn without_blank(wasm: &[u8]) -> (Vec<u8>, Vec<(usize, usize)>) {
     const SHORTEST: usize = 256;
     let (mut kept, mut blank, mut at) = (Vec::new(), Vec::new(), 0);
     for run in wasm.chunk_by(|a, b| (*a == 0xff) == (*b == 0xff)) {
@@ -336,6 +336,17 @@ pub struct Deed {
 impl Setup {
     pub fn of(d: &Design, tried: &Tried) -> Result<Setup, Diag> {
         let within = tried.range.as_ref().map(|r| r.within(d)).unwrap_or_default();
+        Ok(Setup {
+            start: base64::encode(&page::start(d)),
+            begin: base64::encode(&page::begin(d, FOREVER, within)?),
+            stories: d.scenarios.iter().filter(|s| s.nodes == 1).map(|s| story(d, s, &tried.differs)).collect::<Result<_, _>>()?,
+            ..Setup::seen(d, tried)
+        })
+    }
+
+    /// What there is to touch and to see, without what only the module of a page understands.
+    pub fn seen(d: &Design, tried: &Tried) -> Setup {
+        let within = tried.range.as_ref().map(|r| r.within(d)).unwrap_or_default();
         let net = |w: &Within| {
             let name = d.nets[w.net].name.clone();
             let span = tried.range.as_ref()?.nets.get(&name)?;
@@ -356,12 +367,12 @@ impl Setup {
                 ears <= EARS
             })
             .collect();
-        Ok(Setup {
+        Setup {
             name: d.name.clone(),
             version: d.version.clone(),
             brief: d.brief.clone(),
-            start: base64::encode(&page::start(d)),
-            begin: base64::encode(&page::begin(d, FOREVER, within)?),
+            start: String::new(),
+            begin: String::new(),
             parts: (0..d.parts.len()).map(|id| (d.parts[id].path.clone(), d.def(id).name.clone())).collect(),
             pins,
             knobs: knobs(d, &tried.differs),
@@ -369,11 +380,11 @@ impl Setup {
             lamps: d.real_parts().filter(|(id, _)| d.def(*id).class == PartClass::Led).flat_map(|(id, _)| lamps(d, id)).collect(),
             sounders,
             terminals: terminals(d),
-            stories: d.scenarios.iter().filter(|s| s.nodes == 1).map(|s| story(d, s, &tried.differs)).collect::<Result<_, _>>()?,
+            stories: Vec::new(),
             tried: nets,
             weather: tried.range.as_ref().map(|r| (r.coldest, r.warmest)),
             words: None,
-        })
+        }
     }
 }
 
@@ -521,14 +532,22 @@ fn lamps(d: &Design, part: PartId) -> Vec<Lamp> {
 /// A tone is what the pins do that drive the sounder: those that one reaches from it through whatever is no controller,
 /// without going along a supply.
 fn sounder(d: &Design, part: PartId) -> Option<Sounder> {
+    let found = tone_pins(d, part);
+    let at = opening(d, part, OpeningKind::Sound).map_or_else(|| top(d, part), |o| o.at_mm);
+    let pins: BTreeSet<usize> = found.into_iter().map(|pin| page::pin(d, pin)).collect();
+    (!pins.is_empty()).then(|| Sounder { part, at, pins: pins.into_iter().collect() })
+}
+
+/// The pins of controllers that make the tone of a sounder; none for other parts.
+pub(crate) fn tone_pins(d: &Design, part: PartId) -> Vec<PinRef> {
     if d.def(part).class != PartClass::Sounder {
-        return None;
+        return Vec::new();
     }
     let through = |id: PartId| {
         use PartClass::*;
         matches!(d.def(id).class, Resistor | Capacitor | Inductor | Diode | Transistor | Logic | Connector)
     };
-    let (mut nets, mut found) = (BTreeSet::new(), BTreeSet::new());
+    let (mut nets, mut found) = (BTreeSet::new(), Vec::new());
     let mut open: Vec<NetId> = d.parts[part].pins.iter().flatten().copied().collect();
     while let Some(net) = open.pop() {
         if d.nets[net].kind != NetKind::Signal || d.nets[net].volts.is_some() || !nets.insert(net) {
@@ -537,15 +556,14 @@ fn sounder(d: &Design, part: PartId) -> Option<Sounder> {
         for pin in &d.nets[net].pins {
             match d.def(pin.part).class {
                 PartClass::Mcu | PartClass::Module => {
-                    found.insert(page::pin(d, *pin));
+                    found.push(*pin);
                 }
                 _ if through(pin.part) => open.extend(d.parts[pin.part].pins.iter().flatten()),
                 _ => {}
             }
         }
     }
-    let at = opening(d, part, OpeningKind::Sound).map_or_else(|| top(d, part), |o| o.at_mm);
-    (!found.is_empty()).then(|| Sounder { part, at, pins: found.into_iter().collect() })
+    found
 }
 
 fn terminals(d: &Design) -> Vec<Terminal> {

@@ -10,7 +10,7 @@ all,receiver_threshold,500mV,-,900mV,-,7
 all,receiver_hysteresis,-,100mV,-,-,7
 all,common_range,-2V,-,7V,-,6
 all,bus_ohms,20kohm,35kohm,50kohm,-,7
-all,bus_leakage,?,-,350uA,-,7
+all,bus_leakage,100uA,-,350uA,-,7
 all,bus_short,-,-,250mA,-,7
 all,delay_dominant,-,35ns,85ns,-,8
 all,delay_recessive,-,70ns,120ns,-,8

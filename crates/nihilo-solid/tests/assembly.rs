@@ -52,6 +52,75 @@ fn put_together(text: &str) -> (Vec<Assembled>, Diags) {
     assemble(&c.assemblies, &parts, Vec::new())
 }
 
+/// Under a roof and over a sill: along y first, and down behind the sill. Neither way alone gets there.
+#[test]
+fn a_part_goes_in_round_a_corner() {
+    let case = |from: &str, more: &str| {
+        format!(
+            "solid Case {{ material \"PLA\"; box floor 60mm x 60mm x 4mm; box sill 60mm x 4mm x 6mm at 0mm 28mm 4mm\n\
+             box roof 60mm x 60mm x 4mm at 0mm 0mm 20mm; box back 60mm x 4mm x 16mm at 0mm -28mm 4mm }}\n\
+             solid Block {{ material \"PLA\"; box body 20mm x 20mm x 6mm }}\n\
+             solid Door {{ material \"PLA\"; box leaf 60mm x 2mm x 10mm }}\n\
+             assembly Hub {{ put Case; put Block at 0mm 0mm 4mm from {from}; {more} }}\n"
+        )
+    };
+    let codes = |text: &str| {
+        let (all, diags) = put_together(text);
+        let said: Vec<String> = diags.0.iter().filter(|d| d.code != "M006").map(|d| format!("{} {}", d.code, d.message)).collect();
+        (all[0].steps[1].text.clone(), said)
+    };
+    for (from, says) in [
+        ("z glued", "Case is in the way when it comes from +z"),
+        ("y glued", "Case is in the way when it comes from +y"),
+        // The block is 6 mm high: 4 mm do not lift it over the sill, and with 12 mm it is in the roof.
+        ("y then z 4mm glued", "Case is in the way when it comes from +y, then 4 mm from +z"),
+        ("y then z 12mm glued", "Case is in the way when it comes from +y, then 12 mm from +z"),
+        ("back y then z 8mm glued", "Case is in the way when it comes from -y, then 8 mm from +z"),
+    ] {
+        let said = codes(&case(from, "")).1;
+        assert!(said.len() == 1 && said[0].starts_with("M009") && said[0].contains(says), "{from}: {said:?}");
+    }
+    let (text, said) = codes(&case("y then z 8mm glued", ""));
+    assert_eq!((text.as_str(), said.len()), ("glue Block, from +y, then 8 mm from +z, until it meets Case", 0), "{said:?}");
+    // Two corners: along x behind the sill as well.
+    let (text, said) = codes(&case("y then x 5mm then z 8mm glued", ""));
+    assert_eq!(
+        (text.as_str(), said.len()),
+        ("glue Block, from +y, then 5 mm from +x, then 8 mm from +z, until it meets Case", 0),
+        "{said:?}"
+    );
+    // What came in this way goes out this way, until something closes it.
+    let open = codes(&case("y then z 8mm", "")).1;
+    assert!(open.len() == 1 && open[0].starts_with("M011") && open[0].contains("Block"), "{open:?}");
+    let shut = codes(&case("y then z 8mm", "put Door at 0mm 31mm 10mm from y glued")).1;
+    assert_eq!(shut, [""; 0]);
+    for (from, says) in [
+        ("y then z", "needs"),
+        ("y then z 0mm", "greater than zero"),
+        ("0.6 0.8 0 then z 8mm", "along the axes"),
+        ("y then z 8mm tilted", "along the axes"),
+    ] {
+        let wrong = read(&case(from, "")).diags.0;
+        assert!(wrong.len() == 1 && wrong[0].code == "E021" && wrong[0].message.contains(says), "{from}: {wrong:#?}");
+    }
+}
+
+/// What has its weight elsewhere, such as a board that is a unit of the machine, weighs nothing here and is bought all the same.
+#[test]
+fn what_is_weighed_elsewhere_weighs_nothing() {
+    let mass = |text: &str| put_together(text).0[0].mass.unwrap();
+    let light = GOOD.replace("20\" 100g", "20\" 0g");
+    let (with, without) = (mass(GOOD), mass(&light));
+    assert!((with.kg - without.kg - 0.1).abs() < 1e-9, "{} {}", with.kg, without.kg);
+    assert_eq!(put_together(&light).0[0].bought[0], ("a bearing 20 x 40 x 20".to_string(), 1));
+    // Nothing but such things: no weight, and still a place.
+    let alone = "solid Board { bought \"the board\" 0g; box plate 60mm x 60mm x 2mm }\nassembly Only { put Board at 10mm 0mm 0mm }\n";
+    let none = mass(alone);
+    assert!(none.kg == 0.0 && none.centre_mm.iter().chain(&none.inertia).all(|v| v.is_finite()), "{none:?}");
+    let wrong = read(&GOOD.replace("20\" 100g", "20\" -1g")).diags.0;
+    assert!(wrong.iter().any(|d| d.code == "E021"), "{wrong:#?}");
+}
+
 #[test]
 fn a_hub_goes_together() {
     // The collar sits on the ring of the bearing: 10 + 20 mm up, 60 mm above the end of the shaft.

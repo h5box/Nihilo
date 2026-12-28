@@ -334,6 +334,8 @@ struct Kept {
     apart: BTreeMap<String, [f64; 3]>,
     /// How `nihilo watch --judge` plays the full joint; nothing here makes it.
     alone: serde_json::Value,
+    /// The device that stands for it where somebody else is played; its part has these numbers once more, and `nihilo sim` refuses others.
+    stand_in: serde_json::Value,
 }
 
 /// Four runs tell the numbers. In the next ones, with another supply, stiffness and hands that push, and with play in its gear, the joint moves by itself.
@@ -409,6 +411,7 @@ fn a_joint_in_a_few_numbers() {
         tried,
         apart: far.into_iter().filter(|(n, _)| ["other", "play", "warm"].contains(&n.as_str())).collect(),
         alone: old.alone.clone(),
+        stand_in: old.stand_in.clone(),
     };
     if std::env::var_os("NIHILO_KEEP").is_some() {
         std::fs::write(&file, serde_json::to_string_pretty(&kept).unwrap() + "\n").unwrap();

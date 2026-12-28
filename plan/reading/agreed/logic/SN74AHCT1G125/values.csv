@@ -14,10 +14,6 @@ all,supply_current_step,-,-,1.5mA,vcc=5.5V,5
 all,input_capacitance,-,4pF,10pF,-,5
 all,off_current,-,-,-,-,-
 all,above_supply,-,yes,-,-,4
-all,input_high,-,-,-,pin=nOE vcc=4.5V..5.5V,4
-all,input_high,-,-,-,pin=A vcc=4.5V..5.5V,4
-all,input_low,-,-,-,pin=nOE vcc=4.5V..5.5V,4
-all,input_low,-,-,-,pin=A vcc=4.5V..5.5V,4
 all,input_rise,-,-,-,-,-
 all,input_fall,-,-,-,-,-
 all,input_ohms,-,-,-,-,-

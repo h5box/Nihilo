@@ -1,0 +1,4 @@
+part,what,pin,low,high,page
+BLM21PG221SN1D,amps,,-,2000mA,1
+all,ambient,,-55C,125C,3
+BLM21PG600SN1D,amps,,-,3500mA,1
