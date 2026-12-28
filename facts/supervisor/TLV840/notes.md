@@ -1,0 +1,9 @@
+- TLV840CADL29DBVR is the C (CT adjustable delay, no manual reset), A (40 us typ open-CT delay), DL (open-drain, active-low), 29 (2.9 V nominal threshold) variant in DBV (SOT-23-5). Pin 4 is NC (recommended connected to GND); pin 4 is nMR only on TLV840M.
+- Section 7.5 (p.6) specifies VIT- accuracy in % only: -2% to +2% (±0.5% typ) for VIT- = 1.8 V to 5.4 V (-2.5% to +2.5% for 0.8 V to 1.7 V). No volt min/max bounds are printed for 2.9 V.
+- Section 7.1 (p.5) lists no separate TJ rating; footnote (4) states "it is assumed that TJ = TA" (applied to both TA -40 to 125 C and Tstg -65 to 150 C). Thus `junction` and `junction_most` are `-`.
+- Section 7.1 (p.5) footnote (3) bounds CT to "(VDD + 0.3) V or 6.5 V, whichever is smaller", while open-drain nRESET (TLV840xxDL) is -0.3 V to 6.5 V without a VDD + 0.3 V limit.
+- Section 7.5 (p.6) has three VOL rows by VIT- range; for 2.9 V only the middle row (1.6 V <= VIT- <= 3.3 V: VDD=1.5 V, Isink=500 uA, VOL<=300 mV) applies. Section 7.5 IDD at VDD=6 V is 0.15 uA typ, 1.2 uA max (-40 to 125 C) and 0.4 uA max (-40 to 85 C).
+- Section 7.5 footnote (1) and p.1 say VIT- goes up to 5.4 V, while the IDD/VOL/VOH test conditions write 5.5 V.
+- Section 7.6 (p.7) lists tD = 40 us typ / 80 us max (CT open), 6.2 ms typ (10 nF), 619 ms typ (1 uF), and tP_HL = 30 us typ / 50 us max. Section 8.3.2 (p.12) plugs 80 us (the max) into Eq. (3): tD = 618937 * CCT + 80 us (max CCT 10 uF).
+- Package Option Addendum (p.22-23, 10-Dec-2026) lists 17 base orderable numbers after omitting `.A` and `G4` plating variants. All are active, SOT-23 (DBV), -40 to 125 C, 3000/reel; TLV840N variants have no CT pin (fixed 40 us delay).
+- DBV0005A drawing (p.30-31, 4214839/K 08/2024) has typos "Refernce" (p.30 note 3) and "ARROUND" (p.31 solder mask details); all land pattern dimensions are reference values in parentheses.

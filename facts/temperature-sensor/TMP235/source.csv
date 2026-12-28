@@ -1,0 +1,23 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TMP23x Low-Power, High-Accuracy Analog Output Temperature Sensors",,,,,1
+document,SBOS857E,,,,,1
+revision,E,,,,,1
+date,SEPTEMBER 2017–REVISED MAY 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tmp235.pdf,,,,,-
+sha256,e2b6826a5304704aec7c18b429f406209f7d5a6fa86f4fd8f9221914f6577c17,,,,,-
+pages,25,,,,,-
+number,TMP235A2DBZR,SOT-23-3,-40C..150C,reel 3000,-,14
+number,TMP235A4DBZR,SOT-23-3,-40C..150C,reel 3000,error_room=-1C..1C error=-5C..5C,14
+number,TMP235A2DCKR,SC70-5,-40C..150C,reel 3000,-,14
+number,TMP235A2DCKT,SC70-5,-40C..150C,-,-,14
+number,TMP235A4DBZT,SOT-23-3,-40C..150C,-,error_room=-1C..1C error=-5C..5C,14
+number,TMP235A4DCKR,SC70-5,-40C..150C,reel 3000,error_room=-1C..1C error=-5C..5C,14
+number,TMP236A2DBZR,SOT-23-3,-10C..125C,reel 3000,slope=19.5mV/C at_zero=400mV measures=-10C..125C,14
+number,TMP236A2DBZT,SOT-23-3,-10C..125C,-,slope=19.5mV/C at_zero=400mV measures=-10C..125C,14
+number,TMP236A2DCKR,SC70-5,-10C..125C,reel 3000,slope=19.5mV/C at_zero=400mV measures=-10C..125C,14
+number,TMP236A2DCKT,SC70-5,-10C..125C,-,slope=19.5mV/C at_zero=400mV measures=-10C..125C,14
+number,TMP236A4DBZR,SOT-23-3,-10C..125C,reel 3000,slope=19.5mV/C at_zero=400mV measures=-10C..125C error_room=-1C..1C error=-4C..4C,14
+number,TMP236A4DBZT,SOT-23-3,-10C..125C,-,slope=19.5mV/C at_zero=400mV measures=-10C..125C error_room=-1C..1C error=-4C..4C,14
+number,TMP236A4DCKR,SC70-5,-10C..125C,reel 3000,slope=19.5mV/C at_zero=400mV measures=-10C..125C error_room=-1C..1C error=-4C..4C,15
+number,TMP236A4DCKT,SC70-5,-10C..125C,-,slope=19.5mV/C at_zero=400mV measures=-10C..125C error_room=-1C..1C error=-4C..4C,15

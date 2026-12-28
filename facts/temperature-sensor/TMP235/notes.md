@@ -1,0 +1,9 @@
+- TMP235 and TMP236 share SBOS857E; TMP236 order numbers are included in `source.csv` with their differences (`slope`, `at_zero`, `measures`, `error`, `error_room`).
+- Page 1 Features states ±2.5°C (max) over -40°C to +150°C for TMP235, and section 7.1 states ±1.25°C (A2) and ±2°C (A4) for 0°C to 70°C, contradicting section 6.5 (p. 5: A2 -2/+2°C, A4 -5/+5°C over -40°C to +150°C; A2 -1/+1°C SC70 and -1.2/+1.2°C SOT-23 over 0°C to 70°C).
+- Section 6.5 prints `TACY` at 25°C (±0.5°C A2, ±1°C A4) and the typical accuracy over temperature in the TYP column only; `error_room` records them as `least`/`most`, and `error` leaves `typical` as `-`.
+- `table` uses the Piecewise Linear Values column of Table 3 (p. 9), which footnote (1) on p. 5 and section 7.3 (p. 8) identify as the accuracy reference; Ideal Linear Values differ above 100°C (1750 mV at 125°C, 2000 mV at 150°C).
+- `supply_current` `most` uses 14.5 uA (-40°C to +125°C, widest printed range); section 6.5 also lists 17 uA max at TA = 150°C.
+- Absolute max output current is ±30 mA (p. 4); `limits.csv` `amps` uses 500 uA from section 6.5 (p. 5). Page 4 also lists CDM ESD ±1000 V, latch-up ±200 mA, and storage temperature -65°C to +150°C.
+- `ambient` is -40C..150C per Recommended Operating Conditions (p. 4, updated from -50°C in Rev. E) and Package Option Addendum (p. 14); section 6.5 header (p. 5) defaults to -40°C to +125°C.
+- `time_constant` (1.3 s, 30°C Air to 125°C Fluid Bath, 63%) is specified only for SC70 (`DCK`), not SOT-23 (`DBZ`).
+- `DBZ0003A` (p. 19) and `DCK0005A` (p. 22) mark `lead_length` ranges with `TYP` (0.2..0.6 and 0.26..0.46 mm). Figure 15 (p. 12) ties both SC70 NC pins to GND; p. 3 allows floating or GND.

@@ -1,0 +1,39 @@
+item,least,typical,most,unit,condition,page
+threshold,-,1.8,2.4,V,-,2
+threshold_rise,-,-,-,-,-,-
+hysteresis,-,-,-,-,-,-
+senses,-,supply,-,-,-,2
+output,-,push-pull,-,-,-,3
+active,-,low,-,-,-,2
+delay,-,-,-,-,ct=-,-
+glitch,-,-,-,-,-,-
+output_low,-,-,0.4,V,isink=1.6mA vcc=2.7V..5.5V,2
+output_high,-1.0,-,-,V,isource=0.4mA vcc=2.7V..5.5V;below vcc,2
+valid_from,1.0,-,-,V,-,2
+manual_reset,-,yes,-,-,-,1
+manual_ohms,32,63,100,kohm,-,2
+watchdog_time,-,-,-,-,-,-
+watchdog_pulse,-,-,-,-,-,-
+supply_current,-,7,20,uA,vcc=5V,2
+input_high,2.5,-,-,V,pin=IN vcc=5V,2
+input_high,2.0,-,-,V,pin=IN vcc=2.7V,2
+input_high,2.4,-,-,V,pin=CLEAR vcc=5V,2
+input_high,2.0,-,-,V,pin=CLEAR vcc=2.7V,2
+input_low,-,-,0.65,V,pin=IN vcc=2.7V..5.5V,2
+input_low,-,-,0.7,V,pin=CLEAR vcc=2.7V..5.5V,2
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,32,63,100,kohm,pin=IN,2
+input_ohms,-,-,-,-,pin=CLEAR,-
+input_pull,-,up,-,-,pin=IN,3
+input_pull,-,-,-,-,pin=CLEAR,-
+input_current,-,-,1.5,mA,pin=IN,2
+input_current,-,-,1,uA,pin=CLEAR,2
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,2
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=nOUT,2
+counts_from,-,VCC,-,-,pin=OUT,2

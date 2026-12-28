@@ -1,0 +1,9 @@
+pad,name,kind
+1,nMR,input
+2,VCC,power-in
+3,GND,ground
+4,PFI,analog
+5,nPFO,output
+6,WDI,input
+7,nRESET,output
+8,nWDO,output

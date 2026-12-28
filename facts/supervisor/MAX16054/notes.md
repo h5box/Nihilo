@@ -1,0 +1,9 @@
+- Source PDF is Maxim Integrated Products datasheet `19-4128; Rev 0; 5/08` served by Farnell (analog.com reset HTTP/2 connection).
+- Part is a pushbutton on/off controller with switch debounce and T flip-flop latch, not a conventional reset IC; complementary push-pull outputs OUT (low in UVLO/CLEAR, active-high when latched on) and nOUT (inverted).
+- UVLO discrepancy: p.2 table gives VUVLO = 1.8V typ / 2.4V max (VCC falling), whereas p.5 text says "2.1V (typ) undervoltage threshold" and p.3 curve TOC05 is labeled "VCC RISING" (~2.1V at 25C).
+- No reset timeout delay or VCC glitch spec: switch debounce duration tDP is 20/50/80ms (TA=+25C) and 5/50/99ms (-40C..+125C); CLEAR-to-OUT delay tCO is 200ns max (RL=10kohm, CL=100pF); IN hysteresis is 420mV typ.
+- Output `VOH` on p.2 is printed as `VCC - 1.0` V min at `ISOURCE = 0.4mA` (encoded as `-1.0` V with `;below vcc` per the logic section convention); `limits.csv` `max` uses `VOL` test current `1.6mA`.
+- Power dissipation on p.2 is given at TA=+70C only: 727mW, with wording "derate 9.1mW/°C at +70°C" (likely meant "above +70°C"), JEDEC 51 multilayer board; `watts` at 25C and `theta-ja` are not printed so left `-`.
+- ESD CHARACTERISTICS table (p.2) lists ±15kV HBM, ±8kV IEC 61000-4-2 Contact, and ±15kV IEC 61000-4-2 Air Discharge specifically for pin `IN`; other pins have no tabulated HBM rating.
+- `IN` current is ±1.5mA max at VIN=±25V (p.2); p.5 text estimates ~0.5mA drawn at -25V and ~0.32mA back-fed into VCC at +25V (zener on VCC may be needed in low-current systems).
+- Package outline `21-0114` (`6 Thin SOT23`, code `Z6-1`) is referenced on p.9 but not embedded in the PDF; analog.com refused/reset connection and no distributor mirror of `21-0114` was found, so physical dimensions in `case.csv` are `-`.
