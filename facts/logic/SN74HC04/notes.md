@@ -1,0 +1,8 @@
+- Addendum (p.15-16, dated 22-Dec-2026) omits `.A` and `G4` plating duplicates per forms.md; `SN74HC04DRG3` (Sn finish), obsolete `SN74HC04D`, and obsolete `SN74HC04DT` are included.
+- Table 6.1 (p.4) gives clamp currents (`IIK`/`IOK` +/-20 mA) and output current (`IO` +/-25 mA, `VCC`/`GND` +/-50 mA) but no `VI`/`VO` voltage ratings, so pin `absolute` rows are `-`.
+- `limits.csv` `max` uses the largest guaranteed `VOL` test current at highest `VCC` (6 V): `5.2 mA` (p.5); abs max `IO` is `+/-25 mA`.
+- Table 6.3 (p.4) specifies `VI` and `VO` max as `VCC` (left `-` per forms.md); positive clamping diodes to `VCC` exist on inputs and outputs (Fig. 8-1, p.10), so `above_supply` is `no`.
+- `supply_current` (`ICC` at 6 V, p.5) is `20 uA` max over -40..85 C (`2 uA` is 25 C max, not typ).
+- `delay` (`tpd`, p.6) is measured at `CL=50 pF` (Fig. 7-1, p.8); `typical` at 25 C, `most` over -40..85 C.
+- `RthetaJC(bot)` is `N/A` in Table 6.4 (p.5; no exposed pad); `RthetaJC(top)` is `89 C/W`.
+- `D0014A` package drawing (p.22) excludes mold/interlead flash (`body_along` 8.55..8.75, `body_across` 3.8..4.0 mm); land pattern dims (p.23) are reference values in parentheses.

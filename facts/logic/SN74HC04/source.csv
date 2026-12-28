@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,SNx4HC04 Hex Inverters,,,,,1
+document,SCLS078H,,,,,1
+revision,H,,,,,1
+date,APRIL 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74hc04.pdf,,,,,-
+sha256,908351e202804be04e405d49c45501f0da9006eb5341a9bf77b2985aa1b5e061,,,,,-
+pages,38,,,,,-
+number,SN74HC04DR,SOIC-14,-40C..85C,reel 2500,-,16
+number,SN74HC04DRG3,SOIC-14,-40C..85C,reel 2500,-,16
+number,SN74HC04D,SOIC-14,-40C..85C,-,-,15
+number,SN74HC04DT,SOIC-14,-40C..85C,-,-,16

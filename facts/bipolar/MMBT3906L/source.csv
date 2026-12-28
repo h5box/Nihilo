@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,ON Semiconductor,,,,,1
+title,"MMBT3906L, SMMBT3906L General Purpose Transistor",,,,,1
+document,MMBT3906LT1/D,,,,,1
+revision,12,,,,,1
+date,"October, 2016",,,,,1
+address,https://docs.rs-online.com/0377/0900766b8121b507.pdf,,,,,-
+sha256,96bb916ccaed0615caaefffc937338e2c18cecf8460c7cf2778d222015cd56dd,,,,,-
+pages,7,,,,,-
+number,MMBT3906LT1G,SOT-23,-,reel 3000,-,1
+number,MMBT3906LT3G,SOT-23,-,reel 10000,-,1
+number,SMMBT3906LT1G,SOT-23,-,reel 3000,-,1
+number,SMMBT3906LT3G,SOT-23,-,reel 10000,-,1

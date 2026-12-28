@@ -1,0 +1,10 @@
+- SCES935A (May 2021, revised Nov 2021); addendum p28 dated 9-Nov-2025, pack materials p30 dated 19-Dec-2026, PW0014A drawing 4220202/B 12/2023.
+- Omitted TXU0304PWR.A (lead-finish variant NIPDAU only); BQA/DTR/RUT packages not in the target list.
+- 3 lines A->B (A1->B1Y, A2->B2Y, A3->B3Y) and 1 line B->A (B4->A4Y); all data pins are fixed I/O, not bidir.
+- Abs max VO: 6.5V in Hi-Z/power-off, VCCA+0.5V or VCCB+0.5V (up to 6.5V max if current observed) in high/low state.
+- Recommended VO: 0..VCCO active, 0..5.5V tri-state; recorded 0V..5.5V. Output max current 10mA at VCCO=3V (12mA at 4.5V; abs max ±25mA).
+- VOH at IOH=-0.1mA (1.1V..5.5V) is printed as formula VCCO-0.1V, omitted from values.csv; 6 concrete rows listed.
+- VT- max at 5.5V differs: 2.4V for data inputs (A1/A2/A3/B4) vs 2.46V for OE (p7).
+- OE pin accepts either VCCA or VCCB (VCC(MIN) circuitry); control input Ci is 2.75pF typ / 3.5pF max at 3.3V (p8), while input_capacitance uses line Cio 3pF typ / 4pF max (p9).
+- All inputs (including OE) have 5Mohm typ internal pull-down resistors (p21); external pull-ups must be <= 1Mohm.
+- TMAX table (p9) lists max data rate for VCCI=3.0..3.6V to VCCO=4.5..5.5V (200Mbit/s min); no 5V->5V row printed. Combined ICCA+ICCB: 2.5uA max (25C), 6uA max (-40C..125C); PW0014A body dims exclude flash (<=0.15mm/0.25mm per side).

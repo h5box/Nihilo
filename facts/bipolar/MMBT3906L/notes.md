@@ -1,0 +1,10 @@
+- Source is ON Semiconductor MMBT3906LT1/D Rev. 12 (Oct 2016) from RS Online mirror; newer Rev. 15 (Sep 2026) is listed on onsemi.com/Arrow (Arrow stream failed, onsemi skipped).
+- PNP voltages and currents are printed negative in the datasheet and recorded unsigned per forms.md section 1 rule 9.
+- `SMMBT3906LT1G`/`SMMBT3906LT3G` add the S-prefix for automotive/AEC-Q101; no separate `bipolar` item captures that, so `differs` is `-`.
+- `watts` (225 mW) and `theta-ja` (556 C/W) use the standard FR-5 board (1.0 x 0.75 x 0.062 in., printed first, lower rating); note the Alumina substrate (0.4 x 0.3 x 0.024 in., 99.5% alumina) is physically smaller but rated higher at 300 mW / 417 C/W.
+- No separate recommended operating ambient range is printed; `source.csv` `ambient` is `-`, and `limits.csv` `junction` uses TJ,Tstg (-55C..150C).
+- `collector_base` uses VCBO = 40 V (`most`) from Maximum Ratings p.1; V(BR)CBO min is also 40 V (IC = -10 uA, IE = 0) on p.2.
+- `base_voltage` (VBE(on)) is absent from the electrical table (only plotted in Fig. 17 p.6, not marked `curve`), so recorded as `-`.
+- SOT-23 (CASE 318-08, Issue AR) prints `e = 1.78 / 1.90 / 2.04 mm` between pins 1 and 2 (2x pitch); `pitch` is 0.95 mm per forms.md and footprint `0.95 PITCH`.
+- `lead_length` uses `L` (0.30/0.43/0.55 mm foot from 0.25 gauge plane); `L1` (0.35/0.54/0.69 mm) is body-to-tip protrusion.
+- Footprint prints `2.90`, `3X 0.90`, `3X 0.80`, and `0.95 PITCH`; `land_centres` and `land_inner` are unprinted (`-`).

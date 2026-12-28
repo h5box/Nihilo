@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TS3A24159 0.3-Ω 2-channel SPDT Bidirectional Analog Switch Dual-channel 2:1 Multiplexer and Demultiplexer,,,,,1
+document,SCDS238,,,,,1
+revision,F,,,,,1
+date,SEPTEMBER 2019,,,,,1
+address,https://cdn.promelec.ru/upload/items/2020/04/17/ts3a24159.pdf,,,,,-
+sha256,ac574ed2bfcaac3baa5a996a16d5a48b52db655f907ad08ad62c47e7aadde144,,,,,-
+pages,36,,,,,-
+number,TS3A24159DGSR,VSSOP-10,-40C..85C,reel 2500,-,22

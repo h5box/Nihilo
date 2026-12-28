@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TMUX405x 24V, 8:1, 1-Channel, 4:1, 2-Channel and 2:1, 3-Channel Multiplexers with 1.8V Logic",,,,,1
+document,SCDS445,,,,,1
+revision,E,,,,,1
+date,MAY 2022 – REVISED SEPTEMBER 2024,,,,,1
+address,https://static.chipdip.ru/lib/937/DOC060937862.pdf,,,,,-
+sha256,c842e17ec6ed4781317427ded5bf6e028320c40103f0d74eb3c57023ce822fcf,,,,,-
+pages,41,,,,,-
+number,TMUX4051DYYR,SOT-23-THIN-16,-55C..125C,reel 3000,-,29

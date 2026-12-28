@@ -1,0 +1,10 @@
+- Datasheet: TI SCDS238F (March 2007, revised September 2019), 36 pages, via `cdn.promelec.ru` mirror (LCSC returned 403).
+- Package addendum (p22, 6-Feb-2020) also lists `TS3A24159DGSRG4` (G4 plating, omitted), `TS3A24159DRCR`/`DRCRG4` (VSON-10 DRC), and `TS3A24159YZPR` (DSBGA-10 YZP).
+- Peak switch current (1 ms, <10% duty) is ±500 mA; ICC/IGND abs max 100 mA; clamp II/OK ±50 mA, IIK -50 mA; signal abs max is VCC+0.5 V limited to 5.5 V max (p5 note 4).
+- `on_ohms` uses `rpeak` (0..VCC, widest signal range); single-point `ron` max is 0.34 Ω (2.7 V), 0.4 Ω (2.3 V), 0.5 Ω (1.65 V).
+- `on_ohms_flat` uses 0..VCC row (0.13 Ω typ 25°C); two-point row (2 V, 0.8 V) is 0.01 Ω typ / 0.05 Ω max Full.
+- Misprint on p7/p8 ICC Full row: `1 µA` (3-V) and `700 nA` (2.5-V) sit in TYP with MAX blank, while p9 (1.8-V) puts `700 nA` in MAX and swaps 25°C TYP/MAX (`100`/`50 nA`); `supply_current` keeps p7 25°C TYP `15 nA`, MAX `100 nA`.
+- Misprints on p9–10: 1.8-V `ron(flat)` row 2 lists `ICOM=-8 mA` instead of `-2 mA`; 2.5-V `Δron` Full has `0.05` in both TYP and MAX; sec 6.10 prints `1.65 V to 1.96 V` instead of `1.95 V`.
+- `on_capacitance` is `CCOM(ON)` (250 pF); `CNC(ON)`/`CNO(ON)` is 224 pF at 3 V (250 pF at 2.5 V / 1.8 V).
+- No `TJ` max, `PD`, or `RθJC(bot)` (N/A for DGS) printed; `Tstg` is -65°C..150°C and `RθJC(top)` is 37.9°C/W.
+- DGS0010A land pattern (p27) and stencil (p28) share reference dims: 8X(0.5), (4.4) centres, 10X(1.45), 10X(0.3), R0.05; outer/inner not printed.

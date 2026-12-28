@@ -1,0 +1,44 @@
+item,least,typical,most,unit,condition,page
+switches,-,2,-,x,-,1
+ways,-,2,-,x,-,1
+common,-,COM1/COM2,-,-,-,3
+chooses,-,NC/NO,-,-,-,17
+enable_active,-,-,-,-,-,-
+on_ohms,-,0.2,0.35,ohm,vcc=2.7V; rpeak 0..VCC ICOM=-100mA,6
+on_ohms,-,-,0.45,ohm,vcc=2.3V; rpeak 0..VCC ICOM=-8mA,7
+on_ohms,-,0.4,0.8,ohm,vcc=1.65V; rpeak 0..VCC ICOM=-2mA,8
+on_ohms_flat,-,0.13,-,ohm,vcc=2.7V; 0..VCC ICOM=-100mA 25C,6
+off_leakage,-,-,50,nA,-,6
+off_capacitance,-,90,-,pF,vcc=3V; 25C,7
+on_capacitance,-,250,-,pF,vcc=3V; COM ON 25C,7
+on_time,-,20,40,ns,vcc=2.7V..3.6V; typ at 3.0V 25C CL=35pF RL=50ohm,10
+off_time,-,12,30,ns,vcc=2.7V..3.6V; typ at 3.0V 25C CL=35pF RL=50ohm,10
+break_time,0.5,10,30,ns,vcc=2.7V..3.6V; typ at 3.0V 25C CL=35pF RL=50ohm,10
+charge,-,9,-,pC,vcc=3V; CL=1nF VGEN=0 RGEN=0 25C,7
+bandwidth,-,23,-,MHz,vcc=3V; RL=50ohm 25C,7
+signal_low,0,-,-,V,-,6
+signal_high,-,-,0,V,-,6
+supply_current,-,15,100,nA,vcc=3.6V; 25C Full row prints 1uA in TYP col,7
+input_high,1.4,-,-,V,pin=IN1/IN2 vcc=2.7V..3.6V,6
+input_high,1.25,-,-,V,pin=IN1/IN2 vcc=2.3V..2.7V,8
+input_high,1,-,-,V,pin=IN1/IN2 vcc=1.65V..1.95V,9
+input_low,-,-,0.5,V,pin=IN1/IN2 vcc=2.7V..3.6V,6
+input_low,-,-,0.5,V,pin=IN1/IN2 vcc=2.3V..2.7V,8
+input_low,-,-,0.4,V,pin=IN1/IN2 vcc=1.65V..1.95V,9
+input_rise,-,-,-,-,pin=IN1/IN2 vcc=-,-
+input_fall,-,-,-,-,pin=IN1/IN2 vcc=-,-
+input_ohms,-,-,-,-,pin=IN1/IN2,-
+input_pull,-,-,-,-,pin=IN1/IN2,-
+input_current,-,5,50,nA,pin=IN1/IN2; vcc=3.6V typ 25C most Full,6
+theta_jb,-,83.6,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=NO1,5
+counts_from,-,VCC,-,-,pin=COM1,5
+counts_from,-,VCC,-,-,pin=NC1,5
+counts_from,-,VCC,-,-,pin=NC2,5
+counts_from,-,VCC,-,-,pin=COM2,5
+counts_from,-,VCC,-,-,pin=NO2,5

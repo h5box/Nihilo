@@ -1,0 +1,16 @@
+part,what,pin,low,high,page
+all,amps,,-,10mA,7
+all,absolute,VDD,-0.5V,28V,7
+all,absolute,VSS,-28V,0.5V,7
+all,absolute,nEN A2 A1 A0,-0.5V,28V,7
+all,absolute,S* D,-,-,-
+all,over-supply,S* D,-,0.5V,7
+all,operating,VDD,5V,24V,8
+all,operating,VSS,-15V,0V,8
+all,operating,nEN A2 A1 A0,0V,-,8
+all,operating,S* D,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,138.9C/W,8
+all,junction,,-,150C,7
+all,ambient,,-55C,125C,8
+all,esd-hbm,,-,2000V,7
