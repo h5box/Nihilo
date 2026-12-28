@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Toshiba Electronic Devices & Storage Corporation,,,,,1
+title,TLP385 Photocouplers Infrared LED & Photo Transistor,,,,,1
+document,-,,,,,-
+revision,6.0,,,,,1
+date,2019-12-19,,,,,1
+address,https://sy-dep-epc-lpc.web.cern.ch/components/datasheets/epc-lpc%20(converters)/TLP385-Optocoupler-Toshiba.pdf,,,,,-
+sha256,122d23c778e4caa25ed5b137a66cbd48145d28da2d1c8843c2c9ef3bc3ae8b7b,,,,,-
+pages,16,,,,,-
+number,"TLP385(GB-TPL,E",SO6L-4,-55C..110C,reel 3000,-,16
+number,"TLP385(GB,E",SO6L-4,-55C..110C,-,-,3
+number,"TLP385(GR-TPL,E",SO6L-4,-55C..110C,reel 3000,transfer=100%..300%,13
+number,"TLP385(D4GR-TL,E",SO6L-4,-55C..110C,-,transfer=100%..300%,10

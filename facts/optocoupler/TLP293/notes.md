@@ -1,0 +1,10 @@
+- Source: Toshiba TLP293 Rev.6.0 (2019-11-29) downloaded from static.chipdip.ru; pp.1-15 are the Toshiba datasheet, p.16 is an appended Mouser trailer page (`pages=16`). Newer than LCSC's Rev.4.0 (2017-07-26).
+- Ordering: datasheet pp.1-15 give only naming examples (`TLP293(GB,E`, `TLP293(V4GR-TL,E`, `TLP293(GR-TPL,E`) and a key (p.13: TPL tape, qty multiple of 2500 -> `reel 2500`), so only the list SKU `TLP293(GB-TPL,E` is entered in `source.csv`.
+- Power limits (p.2): `watts=200mW` is Total power dissipation `PT`; LED `PD=100mW` and Detector `PC=150mW` (all at Ta=25 C).
+- CTR rank `GB` (p.3, Sec. 8 & Table 8.1): 100% min to 600% max at both `IF=5mA, VCE=5V` and `IF=0.5mA, VCE=5V`. `transfer_over_current` (Fig. 11.12, p.6, VCE=5V dashed curve, Ta=25 C) is normalized to `IF=5mA` (~201.4%); curve stops around ~26 mA so 50 mA is omitted.
+- `transfer_over_temperature` (Fig. 11.13, p.7, VCE=5V, `IF=5mA` curve) is normalized to 25 C (~10.26 mA); `IF=1mA` curve gives nearly identical ratios (within 0.04).
+- `light_curve` (Fig. 11.4, p.5, Ta=25 C curve, 4th from right) reads 1.14 V @ 1 mA, 1.22 V @ 5 mA, 1.34 V @ 20 mA (cross-check: 1.26 V @ 10 mA vs Table 7 1.25 V typ.). Note 125 C curve ends near 11 mA, leaving 7 curves at 20 mA.
+- `saturation` (p.3): took first applicable line `IF=8mA, IC=2.4mA` (0.3 V max); note datasheet also lists `IF=1mA, IC=0.2mA` (0.2 V typ, GB rank 0.3 V max). `dark_current` (p.3) is the 25 C line (0.01 uA typ / 0.08 uA max); 85 C line is 2 uA typ / 50 uA max.
+- `fall_time_weak` is `-`: Figs. 11.14 and 11.16 (p.7) plot `ton`, `ts`, `toff` vs `RL`, not `tf`.
+- `working_voltage` is `-`: `TLP293(GB-TPL,E` omits EN 60747-5-5 Option `(V4)` (which specifies `VIORM=707 Vpeak` on p.10).
+- Package TOSHIBA `11-3C1` (SO4, p.14): `land_*` from Sec. 13 (p.9, reference only). Note p.14 dimensions are `4.55 +0.25/-0.15` (across) and `2.6 +0.25/-0.15` (along).

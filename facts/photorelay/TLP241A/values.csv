@@ -1,0 +1,16 @@
+item,least,typical,most,unit,condition,page
+channels,-,1,-,x,-,1
+contact,-,open,-,-,-,1
+light_voltage,1.1,1.27,1.4,V,if=10mA,5
+light_reverse,-,-,5,V,-,3
+light_on,-,0.5,3,mA,-,5
+light_off,0.1,-,-,mA,-,5
+light_advised,5,7.5,25,mA,-,3
+on_ohms,-,90,150,mohm,if=5mA; ion=2.0A continuous,5
+leakage,-,-,1000,nA,v=40V,5
+capacitance,-,300,-,pF,-,5
+on_time,-,2.8,5,ms,if=10mA,5
+off_time,-,0.3,1,ms,if=10mA,5
+derating,-,20,-,mA/C,-,3
+isolation,5000,-,-,V,-,5
+creepage,7.0,-,-,mm,-,1

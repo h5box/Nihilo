@@ -1,0 +1,19 @@
+item,least,typical,most,unit,condition,page
+case_x,-,-12.1,-,mm,-; mirrored X from bottom view,5
+case_y,-,-3.75,-,mm,-; mirrored X from bottom view,5
+contact_form,-,1c,-,-,-,1
+latching,-,no,-,-,-,3
+coil_voltage,-,5,-,V,-,3
+coil_ohms,-,62.5,-,ohm,-; 23C +-10%,3
+coil_power,-,400,-,mW,-,3
+pull_in,-,-,70,%,-,3
+drop_out,10,-,-,%,-,3
+coil_most,-,-,180,%,"-; 23C, not continuous",3
+contact_ohms,-,-,100,mohm,-; initial,2
+switch_dc,-,16,-,A,v=30V; Rated load (see notes: 24 VDC in endurance/UL/VDE),2
+switch_ac,-,16,-,A,v=250V; resistive,2
+operate_time,-,-,15,ms,-,4
+release_time,-,-,5,ms,-,4
+load_least,-,-,-,-,v=-,-
+cycles_loaded,30000,-,-,x,-; 16A 250VAC cos phi=1 or 16A 24VDC,2
+cycles_free,-,20000000,-,x,-; 18000 ops/h,2

@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Omron,,,,,-
+title,PCB Power Relay - G2RL,,,,,1
+document,J117-E2-05-X,,,,,5
+revision,-,,,,,-
+date,-,,,,,-
+address,https://docs.rs-online.com/664e/0900766b80de255f.pdf,,,,,-
+sha256,3308c17bec85b4beab3fa04f8f1209e71dee09b17390cbbba27501c3ef044eaf,,,,,-
+pages,6,,,,,-
+number,G2RL-1-E_DC5,G2RL-1-E,-40C..85C,-,-,1

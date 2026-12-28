@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Toshiba,,,,,1
+title,TLP293 Photocouplers Infrared LED & Photo Transistor,,,,,1
+document,-,,,,,-
+revision,6.0,,,,,1
+date,2019-11-29,,,,,1
+address,https://static.chipdip.ru/lib/809/DOC011809028.pdf,,,,,-
+sha256,67b6ee52abf69a7bfed4e02144270fd6b346965c979278ea88e0061f14e6dedc,,,,,-
+pages,16,,,,,-
+number,"TLP293(GB-TPL,E",SO4,-55C..125C,reel 2500,-,13

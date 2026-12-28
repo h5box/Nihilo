@@ -1,0 +1,8 @@
+- Omron Europe catalog excerpt hosted by RS Online (`CAT. No.J117-E2-05-X`, PDF pp. 1-5 = catalog pp. 134-138, plus p. 6 news note; PDF metadata CreationDate 2008-12-16, ModDate 2010-03-05). `omronfs.omron.com` returned HTTP 403 and `tme.eu` hit Cloudflare challenge, so both were skipped.
+- `source.csv` lists only `G2RL-1-E_DC5`: the Ordering Information table lists base models without coil voltage suffixes (`5, 12, 24, 48 VDC` via legend; sealed twin is `G2RL-14-E`). No packing quantity is printed (`packing=-`).
+- Internal discrepancy on p. 2 (High-capacity models): `Rated load` prints `16 A at 30 VDC`, whereas `Electrical endurance data`, `UL508/CSA` and `VDE` all print `16 A at 24 VDC`. `switch_dc` copies the first table row (`16 A` at `v=30V`).
+- Coil resistance `62.5 ohm` and rated current `80.0 mA` are at `23 C` with `+-10%` tolerance (p. 3); `Max. voltage` `180%` (at `23 C`) is explicitly not a continuous voltage (p. 3 note).
+- Internal connections (p. 5, Bottom View) tie paired pins `2-7` (`NC`), `3-6` (`COM`), `4-5` (`NO`); coil (`1-8`) has no polarity.
+- `lands.csv` mirrors the Bottom View horizontally (flip X) to Top View with pad 1 at `(0, 0)`; the `20 mm` dimension runs from coil pins `1/8` to `COM` pins `3/6`, so `NC` is at `x=-15 mm` and `NO` at `x=-25 mm`. Hole tolerance is `+-0.1 mm` (`drill=1.3`).
+- `case_x=-12.1 mm` (`2.3 - 28.8/2`) and `case_y=-3.75 mm` (`2.5 - 12.5/2`) use average body dimensions `(28.8)* x (12.5)*` and reference offsets `(2.3)` and `(2.5)` (p. 5). Pin cross-section is `0.5 x 0.8 mm` (`lead_width=0.5 mm` along the row).
+- No minimum switching load (`load_least`) is printed in this catalog excerpt.
