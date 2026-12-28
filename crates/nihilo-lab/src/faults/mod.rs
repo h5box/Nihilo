@@ -20,9 +20,10 @@ use moments::{Moment, moments};
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, Snapshot, build_firmware, build_with};
-use play::{Beyond, NOT_NOW, NOT_PLAYED, Player, Script, Seen, Sound, Story};
+use play::{Beyond, Creeps, NOT_NOW, NOT_PLAYED, Player, Script, Seen, Sound, Story};
 pub use report::{FaultsReport, Row, Verdict};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
 use told::Senses;
 use watch::lines;
 
@@ -76,6 +77,8 @@ struct Crew<'a> {
     highest: Vec<f64>,
     /// How much work a second of the sound device is where it is busiest.
     pace: f64,
+    /// How the device without any switch comes to rest behind each story, once somebody has asked.
+    creeps: Vec<OnceLock<Result<Creeps, Vec<Diag>>>>,
     work: [f64; 2],
     cancel: &'a std::sync::atomic::AtomicBool,
     store: &'a Kept,
@@ -186,6 +189,7 @@ pub fn faults(p: &Project, d: &Design, o: &FaultsOptions, store: &Kept, w: &mut 
         moments: Vec::new(),
         highest: vec![0.0; d.nets.len()],
         pace: 0.0,
+        creeps: stories.iter().map(|_| OnceLock::new()).collect(),
         work: o.work,
         cancel: w.cancel,
         store,
@@ -316,12 +320,21 @@ impl<'a> Crew<'a> {
             let mut here: Vec<usize> = moments.iter().copied().filter(|m| self.moments[*m].story == i).collect();
             here.sort_by(|a, b| self.moments[*a].at.total_cmp(&self.moments[*b].at));
             let times: Vec<f64> = here.iter().map(|m| self.moments[*m].at).collect();
-            let (sound, kept) =
+            let (mut sound, kept) =
                 self.player.sound(&bench, &self.stories[i], &times, Some((self.pace, at_once))).map_err(|e| Diags(vec![e]))?;
+            sound.creeps = self.creeps(i)?.into_iter().collect();
             sounds.insert(i, sound);
             states.extend(here.into_iter().zip(kept));
         }
         Ok(Rig { prepared, bench, sounds, states })
+    }
+
+    fn creeps(&self, story: usize) -> Result<Creeps, Diags> {
+        let play = || {
+            let bench = self.bench(self.d.clone()).map_err(|e| e.0)?;
+            self.player.creeps(&bench, &self.stories[story]).map_err(|e| vec![e])
+        };
+        self.creeps[story].get_or_init(|| self.once(&format!("creeps {story}"), play)).clone().map_err(Diags)
     }
 
     /// The moments at which a case is played. Some are only there for a controller that stands still.
