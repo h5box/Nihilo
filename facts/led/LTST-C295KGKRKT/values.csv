@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+LTST-C295KGKRKT:green,colour,-,green,-,-,-,2
+LTST-C295KGKRKT:green,wavelength,567.5,571,576.5,nm,if=20mA,6
+LTST-C295KGKRKT:green,forward,-,2.0,2.4,V,if=20mA,5
+LTST-C295KGKRKT:green,forward_curve,-,1.76,-,V,if=1mA; curve,7
+LTST-C295KGKRKT:green,forward_curve,-,1.87,-,V,if=5mA; curve,7
+LTST-C295KGKRKT:green,forward_curve,-,2.00,-,V,if=20mA; curve,7
+LTST-C295KGKRKT:green,intensity,18.0,35.0,112.0,mcd,if=20mA,6
+LTST-C295KGKRKT:green,angle,-,130,-,deg,-,5
+LTST-C295KGKRKT:green,pulse_duty,-,10,-,%,-,3
+LTST-C295KGKRKT:red,colour,-,red,-,-,-,2
+LTST-C295KGKRKT:red,wavelength,-,631,-,nm,if=20mA,5
+LTST-C295KGKRKT:red,forward,-,2.0,2.4,V,if=20mA,5
+LTST-C295KGKRKT:red,forward_curve,-,1.65,-,V,if=1mA; curve,7
+LTST-C295KGKRKT:red,forward_curve,-,1.80,-,V,if=5mA; curve,7
+LTST-C295KGKRKT:red,forward_curve,-,2.00,-,V,if=20mA; curve,7
+LTST-C295KGKRKT:red,intensity,18.0,45.0,112.0,mcd,if=20mA,6
+LTST-C295KGKRKT:red,angle,-,130,-,deg,-,5
+LTST-C295KGKRKT:red,pulse_duty,-,10,-,%,-,3

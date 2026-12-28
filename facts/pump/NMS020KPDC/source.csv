@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,KNF,,,,,1
+title,NMS020 SERIES MICRO DIAPHRAGM GAS PUMPS,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,01/2019,,,,,4
+address,https://en.symtek.com.tw/wp-content/uploads/sites/2/2019/04/DB_NMS020_EN_30012019.pdf,,,,,-
+sha256,f399570aaba3dade8f2f6d85ff03c0093d35d6e2bce1344627d896bfc753c94b,,,,,-
+pages,5,,,,,-
+number,NMS020KPDC-S_6V,NMS020KPDC-S,5C..40C,-,-,2
+number,NMS020KPDC-B_6V,NMS020KPDC-B,5C..40C,-,-,3

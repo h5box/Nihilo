@@ -1,0 +1,5 @@
+part,pad,name,kind
+NMS020KPDC-S_6V,1,PLUS,passive
+NMS020KPDC-S_6V,2,MINUS,passive
+NMS020KPDC-B_6V,1,PLUS,power-in
+NMS020KPDC-B_6V,2,MINUS,ground

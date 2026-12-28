@@ -1,0 +1,5 @@
+part,pad,name,kind
+NMP015KPDC-M_12V,1,PLUS,passive
+NMP015KPDC-M_12V,2,MINUS,passive
+NMP015KPDC-B_12V,1,PLUS,power-in
+NMP015KPDC-B_12V,2,MINUS,ground

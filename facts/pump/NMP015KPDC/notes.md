@@ -1,0 +1,10 @@
+Source is KNF original datasheet (dated `KNF 01/2019` on p. 4 margin, 5 pages incl. sales back cover) mirrored at `kiptm.ru` because `knf.com/robots.txt` disallows `/fileadmin/`. No document number or revision is printed.
+`NMP015KPDC-M` uses a brushed DC motor (`passive` pins; AWG28 leads, `150±10 mm`, stripped `5 mm`, red `+` / black `-`), while `NMP015KPDC-B` uses a brushless DC motor with internal electronics (`power-in`/`ground`; two AWG26 UL1007 leads, `300±10 mm`, stripped `5.5±0.7 mm`, colors/polarity not printed on p. 3 drawing).
+`limits.csv` `volts` is `-` because only nominal `Voltage (V) = 12` is printed (no operating range or max voltage). `ambient` is `5C..40C` standard (`-20°C..+60°C` on request).
+`suction` is left `-` rather than converting: table prints `Ultimate vacuum = 400 mbar abs.` (absolute pressure, ~0.6 bar below 1000 mbar atm), while both 12V flow curves hit `0 l/min` around `-550 mbar rel`. `pressure` `0.9 bar` is `bar rel` (gauge).
+`free_current` and `loaded_current` are `-` because `pump` items are not marked `curve`; p. 2/3 12V curves show approx. `85 mA` at 0 mbar, `~103 mA` at +900 mbar, peak `~169 mA` at +500 mbar for `-M`, and `~100 mA` at 0 mbar, `~86 mA` at +900 mbar, peak `~141 mA` at +550 mbar for `-B`.
+On the `-M` 12V curve, only `-200..+200 mbar rel` is continuous (solid line); outside that is dotted (`intermittent only`). The `-B` 12V curve is solid (continuous) across the full `-550..+900 mbar rel` span.
+Pump head is PPS (`□22 mm`), diaphragm/valves EPDM (PTFE/FFKM on request); ports spaced `8.5 mm`, OD `Ø4.8 mm` (centerline height `31.6 mm` on `-M`, `31.7 mm` on `-B`).
+Mounting: `-M` has `Ø1.7 mm` holes (see p. 2 side/bottom views); `-B` has `2x M3` bottom holes (`17 mm` across) and `2x Ø2.1 mm` side holes (`12 mm` apart, `2.5 mm` from bottom/front).
+No `lands.csv` (chassis-mounted pump with flying leads).
+`NMP015KPDC-M_6V` and `NMP015KPDC-B_6V` are also listed in `source.csv` (same cases); `-S` and `-L` variants have different body lengths (`47.5 mm`, `45.1 mm`).

@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+all,principle,-,diaphragm,-,-,-,1
+all,medium,-,air,-,-,-,1
+all,nominal_voltage,-,6,-,V,-,1
+all,free_current,-,-,-,A,-,-
+all,loaded_current,-,-,-,A,-,-
+NMS020KPDC-S_6V,flow,-,1.7,-,l/min,-,1
+NMS020KPDC-B_6V,flow,-,1.6,-,l/min,-,1
+NMS020KPDC-S_6V,pressure,-,-,0.5,bar,; rel,2
+NMS020KPDC-B_6V,pressure,-,-,0.5,bar,; rel,3
+NMS020KPDC-S_6V,suction,-,-,-,-,-,-
+NMS020KPDC-B_6V,suction,-,-,-,-,-,-
+all,start_voltage,-,-,-,V,-,-
+all,noise,-,-,-,dB,-,-
+all,life,-,-,-,h,-,-
+NMS020KPDC-S_6V,mass,-,28,-,g,-,1
+NMS020KPDC-B_6V,mass,-,25,-,g,-,1
+NMS020KPDC-S_6V,tube,-,3.4,-,mm,-,2
+NMS020KPDC-B_6V,tube,-,3.4,-,mm,-,3

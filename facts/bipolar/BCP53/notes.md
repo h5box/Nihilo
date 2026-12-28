@@ -1,0 +1,9 @@
+- Downloaded official onsemi datasheet `BCP53T1/D` Rev. 15 (`November, 2025`, 8 pages); not the legacy Fairchild `BCP53-D.pdf`.
+- PNP transistor: per `forms.md` rule 9, all voltages and currents are entered without minus signs (`VCEO=80V`, `VCBO=100V`, `VEBO=5.0V`, `VCE(sat)=0.5V`, `VBE(on)=1.0V`, `ic=5.0mA/150mA/500mA`, `ib=50mA`, `vce=2.0V/5.0V`). Temperature keeps its sign (`-65C..150C`).
+- `source.csv` lists all 8 unique orderable SOT-223 numbers from p1 (`BCP53-16T1G` first; note p1 prints `SBCP53-10T1G` twice in rows 3 and 5). `S`/`NSV` prefixes denote AEC-Q101 automotive variants; `differs` records hFE ranks (`gain=40x..250x` base, `63x..160x` for `-10`; `-16` is `100..250`).
+- Thermal/power (p1): Maximum Ratings header states `TC = 25 °C unless otherwise noted`, but `PD = 1.5 W` explicitly states `@ TA = 25 °C (Note 1)` with derating `12 mW/°C` and `RθJA = 83.3 °C/W` (surface mounted on 1.575 × 1.575 × 0.059 in. glass epoxy PCB, collector pad min 0.93 sq. in.). Only one board size is printed.
+- `gain` (p2) uses `BCP53-16` rank at `IC=150mA` (100 min, 250 max); `IC=5.0mA` and `IC=500mA` are `All Part Types` (25 min each).
+- `base_saturation` (`VBE(sat)`), `output_capacitance` (`Cob`), and `input_capacitance` (`Cib`) are not listed in the Electrical Characteristics table (curves only on p3–p4), so all three are `-`. `theta_jc` and `theta_jl` are not printed (`-`).
+- `case.csv` SOT-223 (`CASE 318E-04 ISSUE R`, p6): pin 4 is the collector tab (`pads=4`). `lead_length` uses foot dimension `L = 0.20 mm` min (total lead projection `L1` is `1.50/1.75/2.00 mm`). `tab_length` is not separately dimensioned (`-`).
+- Typo noticed in p4 Figure 8: y-axis is labeled `Vbe(sat), BASE EMITTER SATURATION VOLTAGE (V)`, though the figure title and condition (`Vce = 2 V`) are `VBE(on)` turn-on voltage.
+- Maximum base currents on p1 (for reference): `IB = 0.3 A` continuous, `IBM = 0.4 A` peak (`tp <= 1 ms`).

@@ -1,0 +1,10 @@
+- Source: original KNF datasheet DB_NMS020_EN_30012019.pdf (5 pages, printed "KNF 01/2019." on p.4; no document number or revision printed) mirrored on en.symtek.com.tw; knf.com/fileadmin/ avoided per robots.txt.
+- NMS020KPDC-L_6V (p.2) is omitted from source.csv because it uses a different motor housing/case (43.2 mm long, D16 mm, 2.8x0.4 terminals at 54+/-15 deg, 31 g).
+- Pins: -S is a brushed DC motor (passive: + red mark, - opposite; 2.0x0.2 mm terminals); -B is a 2-wire brushless DC motor with internal commutation electronics (power-in: red AWG26, ground: black AWG26).
+- Electrical limits: only nominal 6 V is printed (no max operating voltage or range, so volts is -); Imax is 0.29 A (-S) and 0.25 A (-B). Ambient -20..60 C is "on request"; standard range is +5..+40 C.
+- free_current and loaded_current are not tabulated (items not marked curve), so left -; curves show at 0 mbar rel ~169 mA (-S) / ~162 mA (-B) and at +500 mbar rel ~214 mA (-S) / ~180 mA (-B).
+- Suction vs curve discrepancy: tables print "Ultimate vacuum (mbar abs.) 500" (copied as 500 mbar, ~0.5 bar rel below 1000 mbar or ~0.513 bar below 1013 mbar), while both p.2/p.3 flow curves hit 0 l/min near -450 mbar rel.
+- Intermittent duty on -S: p.2 flow curve marks below -200 mbar rel and above +200 mbar rel as "intermittent only" (dotted); -B p.3 curve is solid across the full range.
+- Pressure wording: p.1 prints "Ultimate pressure (bar rel) 0.5", p.2/p.3 print "Max. operating pressure (bar rel) 0.5", so entered in most as 0.5 bar (rel).
+- Mechanical details not in case.csv: head length 28.5 mm, nozzle projection 6 mm (D3.4 mm, pitch 10 mm, height 28 mm; left arrow out, right arrow in), motor axis height 8.6 mm; -S motor D15.5 mm (flat width 12.1 mm, 46.5 mm includes 1.8 mm end boss, terminals extend past boss); -B motor D15 mm (leads exit at 15+/-5 deg, 150+/-15 mm from motor axis, stripped 5.5+/-0.5 mm).
+- Coordinator note (S25 check): set `suction` to `-` (matching NMP015KPDC) because the table prints `500 mbar abs.` (absolute pressure, not gauge vacuum without sign) and the flow curve reaches zero near `-450 mbar rel`.
