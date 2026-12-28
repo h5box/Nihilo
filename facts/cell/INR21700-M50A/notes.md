@@ -1,0 +1,8 @@
+- Official 1-page datasheet downloaded from `molicel.com` (`INR21700M50A-V3-80097.pdf`; PDF metadata creation date `2020-04-01`). No document number, revision, or date is visibly printed on the page, so those fields are `-`.
+- Logo reads `MOLICEL`; footer text names `E-One Moli Energy`.
+- `capacity` table omits the test discharge rate (`rate=-`); energy is also listed as `18.0 Wh` typical / `17.3 Wh` minimum (density `704 Wh/l`, `269 Wh/kg`).
+- `charge_current` prints standard `2.5 A` only (no maximum listed); standard charge time is `2.7 hr`.
+- `dc_ohms` (`25 mohm`) is measured at `10A/10s`.
+- `discharge_curve` values are measured from the `1.0A (0.2C)` red curve at `23 C` (closest printed to 25 C; CC/CP discharge to 2.5 V).
+- `cycles` is `-` (no table rating); the Cycle Characteristics plot shows ~4.0 Ah remaining after 500 cycles at 23 C (10 A discharge to 2.5 V).
+- Dimensions (`70.2 mm` length, `21.7 mm` diameter) and mass (`70 g`) are printed as `(Max)`, recorded under `most`. No `peak-amps` pulse rating is printed.

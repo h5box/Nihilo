@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,"BQ2404x 1A, Single-Input, Single Cell Li-Ion and Li-Pol Battery Charger With Auto Start",,,,,-
+document,SLUS941H,,,,,1
+revision,H,,,,,1
+date,SEPTEMBER 2009-REVISED FEBRUARY 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/bq24040.pdf,,,,,-
+sha256,5e45e8f4a15edfad9e8a8730514e40efd40155440efa08a5d7735b9995abb709,,,,,-
+pages,40,,,,,-
+number,BQ24040DSQR,WSON-10,0C..125C,reel 3000,-,33
+number,BQ24040DSQT,WSON-10,0C..125C,reel 250,-,33
+number,BQ24041DSQR,WSON-10,0C..125C,reel 3000,-,33
+number,BQ24041DSQT,WSON-10,0C..125C,reel 250,-,33
+number,BQ24045DSQR,WSON-10,0C..125C,reel 3000,charge_voltage=4.35V,33
+number,BQ24045DSQT,WSON-10,0C..125C,reel 250,charge_voltage=4.35V,33

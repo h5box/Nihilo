@@ -1,0 +1,8 @@
+- Primary Li/FeS2 cell (ANSI 24-LF, IEC-FR03, AAA); shelf life 25 years at 21 C; max reverse current 2 uA; Li content < 1 g; typical volume 3.8 cm3.
+- Form No. `L92GL0725` has no printed revision or date string (`revision`/`date` left `-`). All data tested at 21 C unless otherwise stated.
+- `capacity` is not printed as a number in Specifications (only plotted curves: ~1.29 Ah at 1 mA in Discharge Profile, ~1.26 Ah near 0 mA in mAh Capacity curve to 0.8 V), so left `-`.
+- `ac_ohms` and `dc_ohms` left `-`: p1 prints `Typical IR: 140 to 300 milliohms (depending on method)` without stating 1 kHz AC or DC; p2 plots Cell Ohmic Resistance (~0.20 ohm plateau).
+- `discharge_curve` digitized from the 1 mA solid curve on p1 (21 C, reaches 0.80 V at ~1291 mAh). Note a brief initial drop from >1.8 V over the first ~10 mAh before the 1.70 V plateau, and a step near 600 mAh.
+- `peak-amps` 2.0 A pulse condition: 2 sec on / 8 sec off (single battery only). Storage temp is also -40..60 C.
+- `cutoff_voltage` 0.8 V is taken from the test endpoint label on the p1/p2 discharge graphs (not listed in Specifications).
+- `case.csv` also omits terminal dims shown on p1: (+) pip 3.80 mm max dia x 0.80 mm min height; (-) flat 4.30 mm min dia.

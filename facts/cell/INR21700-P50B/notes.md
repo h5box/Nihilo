@@ -1,0 +1,9 @@
+- Bare cylindrical 21700 cell (no protection circuit, no plug); steel can, marking warns "NOT FOR E-CIG OR VAPE".
+- No document number or date is printed on the PDF (document/date are -); filename contains 80122 and PDF metadata creation date is 2024-09-27. Footer says "Version 1.1", recorded as 1.1.
+- charge_current (5.0 A standard, 25 A max) specifies 70 °C cut-off; amps (60 A continuous discharge) specifies 80 °C cut-off. No pulse discharge rating is printed (peak-amps is -).
+- capacity (4850 mAh min / 17.5 Wh, 5000 mAh typ / 18.0 Wh) does not print a test discharge rate in the table (rate=-).
+- ac_ohms (6.5 mΩ at 30% SOC) does not explicitly state test frequency on the sheet; dc_ohms is 12.8 mΩ at 50% SOC.
+- discharge_curve is read from the 0.2C curve of "Discharge Rate Characteristics" (ambient temperature is not printed on that chart; adjacent temperature chart uses 23 °C). The 0.2C curve hits 2.5 V at ~4923 mAh; 20–80% points are at 1000–4000 mAh and 100% at the curve end (2.50 V).
+- cycles is - because no end-of-life cycle specification is printed in a table (the Cycle Characteristics graph runs to 500 cycles with ~89% remaining at +1C/-1C).
+- case.csv maps round cell dimensions per forms.md: length (70.15 mm Max) to body_across, diameter (21.55 mm Max) to body_along and height.
+- Disclaimer states values are for reference only and do not imply a performance guarantee or product warranty.

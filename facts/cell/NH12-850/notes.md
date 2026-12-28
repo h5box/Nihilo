@@ -1,0 +1,8 @@
+- Official Energizer sheet `Form No. EBC - 7101M` (served by `envcoglobal.com`; `data.energizer.com/PDFs/nh12-850.pdf` returned 404). No revision or date is printed on the page (PDF metadata CreationDate is 2008-06-30).
+- Designation: `ANSI-1.2H1`, AAA rechargeable NiMH, typical volume 3.8 cm³, terminals "Flat Contact", jacket "Plastic".
+- No max continuous or pulse discharge current is specified, so `amps` and `peak-amps` are `-` (the discharge curves show 85 mA / 0.1C, 170 mA / 0.2C, 425 mA / 0.5C, 850 mA / 1.0C, and 1700 mA / 2.0C).
+- Discharge curve is at `21°C (70°F)` (not 25°C) and slowest rate `85 mA (0.1C)`, digitized from the plot; 850 mAh / 85 mA = 10.0 h, crossing 1.00 V at 9.95 h and 0.90 V at 10.005 h.
+- Internal resistance (DC) is `100 milliohms` charged and `120 milliohms` 1/2 discharged, tolerance ±20% (recorded charged value `100 mohm`).
+- AC impedance at 1000 Hz (charged cell, 1.0 A AC, no load) is `35 milliohms`, tolerance ±20%.
+- Storage temperature is `-20°C to 30°C (-4°F to 86°F)`, humidity `65±20%`. No charge voltage/current or cycle life is printed.
+- Additional terminal dimensions on drawing: positive button diameter `3.80 mm max`, button height `0.80 mm min`, negative contact diameter `4.30 mm min`.

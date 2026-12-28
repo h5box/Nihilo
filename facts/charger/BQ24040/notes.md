@@ -1,0 +1,10 @@
+- Section 7.3 (p.6) misprints column header `NOM` instead of `MAX` for VIN (3.5..28 V, restricted operating 4.45..6.45 V), IIN/IOUT (1 A), TJ (0..125 C), and resistor ranges.
+- Section 9.2.1.2.1 (p.23) misprints 16-pin terminal numbers (ISET=16, ITERM=15, TS=1); BQ24040 DSQ-10 pins are ISET=2, PRE-TERM=4, TS=9 (p.4).
+- `shutdown_temperature` is 155 C typ in table 7.5 (p.9); p.1 headline states 150 C. `timer` is 34000/38800/45000 s (p.10); p.1 headline states 10 hours.
+- `again_threshold` printed as VO(REG)-0.120 / -0.095 / -0.070 V (p.8); recorded as magnitude below VO(REG) (0.07/0.095/0.12 V).
+- `current_constant` (KISET) is 510/540/570 Aohm (written in V) for 50<IOUT<1000 mA (p.8); lower ranges are 480/527/600 (25-50 mA) and 350/520/680 (10-25 mA).
+- `nCHG`/`nPG` `max` sink current is 5 mA (VOL test current, p.9); abs max for nCHG is 15 mA (p.6).
+- `BQ24040` has no dedicated EN pin (`nBAT_EN` is on BQ24041 only); pulling TS low below VTS-EN-10k (80/88/96 mV, 12 mV hys, p.9) disables charging. JEITA intermediate thresholds: 10 C = 765/790/815 mV (half current), 45 C = 263/278/293 mV (VO_HT(REG) = 4.02/4.06/4.1 V).
+- `BQ24041` differs in pinout (ASI/ASO, nBAT_EN instead of TS/PRE-TERM) and OVP (7.1 V vs 6.6 V); `BQ24045` regulates at 4.35 V. `.A`, `.B`, `G4` plating variants omitted per Rule 2.
+- `standby_current` is 125 uA max (TS=LO, p.7); OUT current after termination IOUT(DONE) is 6 uA max (p.7).
+- `DSQ0010A` (WSON-10, 2x2 mm, p.37-38): thermal pad 0.9+-0.1 x 1.5+-0.1 mm, land centres 1.9 mm, pad 0.5x0.2 mm; p.4 states 1-10 uF caps (schematics show 1 uF).

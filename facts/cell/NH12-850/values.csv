@@ -1,0 +1,20 @@
+item,least,typical,most,unit,condition,page
+chemistry,-,nimh,-,-,-,1
+nominal_voltage,-,1.2,-,V,-,1
+capacity,-,850,-,mAh,rate=170mA; 0.2C to 1.0V at 21C,1
+charge_voltage,-,-,-,-,-,-
+charge_current,-,-,-,-,-,-
+cutoff_voltage,-,1.0,-,V,-,1
+ac_ohms,-,35,-,mohm,; charged cell 1kHz 1.0A AC +/-20%,1
+dc_ohms,-,100,-,mohm,; cell charged +/-20%; 1/2 discharged 120 mohm,1
+discharge_curve,-,1.40,-,V,used=0% rate=85mA; 21C 0.1C 0.0h,1
+discharge_curve,-,1.28,-,V,used=20% rate=85mA; 21C 0.1C 2.0h,1
+discharge_curve,-,1.27,-,V,used=40% rate=85mA; 21C 0.1C 4.0h,1
+discharge_curve,-,1.265,-,V,used=60% rate=85mA; 21C 0.1C 6.0h,1
+discharge_curve,-,1.23,-,V,used=80% rate=85mA; 21C 0.1C 8.0h,1
+discharge_curve,-,0.90,-,V,used=100% rate=85mA; 21C 0.1C 10.0h (1.0V at 9.95h),1
+charge_ambient,0,-,40,C,-,1
+cycles,-,-,-,-,-,-
+mass,-,13.0,-,g,-,1
+protection,-,no,-,-,-,1
+plug,-,-,-,-,-,-
