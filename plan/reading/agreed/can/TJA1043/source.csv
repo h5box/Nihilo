@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,NXP Semiconductors,-,-,-,-,-
+all,title,TJA1043 High-speed CAN transceiver,-,-,-,-,1
+all,document,TJA1043,-,-,-,-,36
+all,revision,?,-,-,-,-,1
+all,date,19 January 2015,-,-,-,-,1
+all,address,https://www.farnell.com/datasheets/1931503.pdf,-,-,-,-,-
+all,sha256,46fe35288bbc9921effc6126d9d61d78859a55065e0a23b0086fcdc6037c2668,-,-,-,-,-
+all,pages,29,-,-,-,-,-
+all,number,TJA1043T/1J,SO14,-,-,-,3
+all,number,TJA1043HT,SO14,-,-,-; 48 V systems,3

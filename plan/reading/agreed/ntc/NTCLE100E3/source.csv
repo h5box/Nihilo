@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Vishay,-,-,-,-,1
+all,title,"NTC Thermistors, Radial Leaded, Standard Precision",-,-,-,-,1
+all,document,29049,-,-,-,-,1
+all,revision,07-May-2025,-,-,-,-,1
+all,date,07-May-2025,-,-,-,-,1
+all,address,https://www.vishay.com/docs/29049/ntcle100.pdf,-,-,-,-,-
+all,sha256,f9d6153738198dc705ed681c3b55e70a6571f8fee13a4ed7b2b41e49973cb9c9,-,-,-,-,-
+all,pages,17,-,-,-,-,-
+all,number,NTCLE100E3103JB0,RADIAL-3.3-P2.54,-40C..125C,bag 500,-,2
+all,number,NTCLE100E3104JB0,RADIAL-3.3-P2.54,-40C..125C,bag 500,resistance=100kohm,2

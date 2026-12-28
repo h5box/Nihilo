@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,VCC,-0.1V,8V,2
+all,absolute,VOUT,-0.1V,15V,2
+all,operating,VCC,4.5V,5.5V,4
+all,watts,,-,-,-
+A1324LUA-T,theta-ja,,-,165C/W,3
+all,junction,,-,165C,2
+all,ambient,,-40C,150C,2
+all,esd-hbm,,-,-,-
+A1324LLHLX-T,theta-ja,,-,228C/W,3

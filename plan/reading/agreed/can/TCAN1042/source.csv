@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TCAN1042 Fault Protected CAN Transceiver with CAN FD,-,-,-,-,1
+all,document,SLLSES7D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,October 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tcan1042hv.pdf,-,-,-,-,-
+all,sha256,a42c674ec9090e728c30d2055875b42f3838361574a6071a83ba828f47cd152f,-,-,-,-,-
+all,pages,41,-,-,-,-,-
+all,number,TCAN1042HGVDR,SOIC-8,-55C..125C,reel 2500,-,33
+all,number,TCAN1042HGVD,SOIC-8,-55C..125C,tube 75,-,33
+all,number,TCAN1042HD,SOIC-8,-55C..125C,-,data_rate=2Mbit/s,33
+all,number,TCAN1042HDR,SOIC-8,-55C..125C,reel 2500,data_rate=2Mbit/s,33
+all,number,TCAN1042HGD,SOIC-8,-55C..125C,-,; no VIO,33
+all,number,TCAN1042HGDR,SOIC-8,-55C..125C,reel 2500,; no VIO,33
+all,number,TCAN1042HVD,SOIC-8,-55C..125C,-,data_rate=2Mbit/s,33
+all,number,TCAN1042HVDR,SOIC-8,-55C..125C,reel 2500,data_rate=2Mbit/s,33

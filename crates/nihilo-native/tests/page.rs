@@ -23,7 +23,7 @@ fn as_a_program(p: &Project, d: &Design, name: &str) -> Option<Image> {
     std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/page/bridge.mjs"), &exe).unwrap();
     std::fs::set_permissions(&exe, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
     std::fs::copy(&module, format!("{}.wasm", exe.display())).unwrap();
-    Some(Image { exe, hash: name.into() })
+    Some(Image { exe, hash: name.into(), programs: Vec::new() })
 }
 
 /// Without what is another number in every run.

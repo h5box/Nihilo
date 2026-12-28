@@ -1027,6 +1027,8 @@ static void begin_mean(nh_part *p, driver *d, int k) {
     }
     u->mean = true;
     u->started = nh_now(p);
+    u->low_at = u->middle + u->period / 2;
+    u->every = u->period;
     count_anew(u, nh_now(p), 2 * (u->middle - u->rose));
     for (int g = high; g <= low; g++) {
         d->gates[g].on = d->gates[g].driving = false;
