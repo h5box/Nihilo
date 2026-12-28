@@ -15,12 +15,12 @@ pub(crate) fn page(m: &Machine, film: &Film, played: &Played, found: &Diags) -> 
     let of = |link: usize| format!("link {}", film.links[link].name);
     let joint = |link: usize| m.joints.iter().find(|j| j.kind != JointKind::Fixed && m.links[j.child].name == film.links[link].name);
     let mut things = Vec::new();
-    for link in 0..film.links.len() {
+    for (link, shown) in film.links.iter().enumerate() {
         if let Some(j) = joint(link) {
             let how = How { driven: j.drive.is_some(), start: None, max_speed: j.max_speed, max_torque: j.max_torque };
             things.push(things::joint(j, &of(link), &how));
         }
-        things.push(thing(json!({ "id": of(link), "kind": "link", "of": film.links[link].parent.map(of) })));
+        things.push(thing(json!({ "id": of(link), "kind": "link", "of": shown.parent.map(of) })));
     }
     let tree = |(i, l): (usize, &Shown)| {
         let at = json!({ "link": i });
