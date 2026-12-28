@@ -395,6 +395,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   with `--lan`. If the program is interrupted, `build/dev/wire` stays behind with an address at which nobody is. It looks at the files ten times a second and does not see a change that
   leaves the size and the time of a file as they were. A guest that acts on the device while the new one catches up waits until that has taken over, some 4 s by the clock and longer by steps. A board that
   is being laid out for the page when something is saved is not dropped at once; except on Linux it takes processors from the new round until it is.
+- What a camera sees over the wire of `nihilo dev` is the scene of the page through a pinhole: straight lines stay straight, everything is sharp, and there is no noise, no exposure, no shutter that goes line
+  by line and no time that the picture takes to the computer. Light and colours are those of the page, one lamp and an even room, not those of a real one; displays and lamps are dark. Its pixels are square: across
+  it sees the angle that its maker says, up and down as much as its rows give, which can be a few degrees less or more than its maker says (66 x 41 degrees become 66 x 40.1). A picture of 1280 x 720 of a
+  lever with four boards takes about a seventh of a second on four cores, so a camera of 50 pictures a second is far from the pace of the clock.
 - `nihilo small` has no rule for a bridge without a coil or a motor behind it (S042), and makes no small form of a machine. `--play` plays single devices
   with it; nothing larger uses it so far. What is tried of a supply is its voltage and what is taken from it on the average of a millisecond; shorter peaks are not held against the form.
   The range is that of all scenarios together: 5 V in the cold and 4 V in the heat count as 4 V in the cold, too. Not looked at at all are the speed of what turns

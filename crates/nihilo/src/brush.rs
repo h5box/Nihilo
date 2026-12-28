@@ -3,9 +3,11 @@
 
 use crate::board_picture::{Rgb, encode};
 use crate::scene::{V, along, cross, dot, unit};
+use crate::sight::Camera;
 use crate::view::pack::{Reader, unpack};
 use nihilo_ir::base64;
 use nihilo_ir::math::Exact as _;
+use nihilo_ir::{Lens, PictureMode};
 use nihilo_motion::model::Shape;
 use nihilo_motion::space::{Pose, Turn};
 use serde::Deserialize;
@@ -152,6 +154,16 @@ pub struct Eye {
 }
 
 impl Eye {
+    /// Of a camera on a link that stands at `on`. Its pixels are square: the angle across says how large they are, and the picture ends above and
+    /// below where its rows do.
+    pub fn of(c: &Camera, on: &Pose, mode: &PictureMode) -> Eye {
+        let on = big(*on);
+        let turned = |v: V| on.turn.matrix().map(|row| dot(row, v));
+        let (out, up) = (turned(c.out), turned(c.up));
+        let size = [mode.pixels.0 as usize, mode.pixels.1 as usize];
+        Eye { at: on.apply(c.at), right: cross(out, up), up, back: out.map(|x| -x), focus: focus(c.lens, mode), size }
+    }
+
     /// `[x, y, distance]`: pixels from the upper left corner.
     #[cfg(test)]
     fn sees(&self, p: V) -> V {
@@ -162,6 +174,12 @@ impl Eye {
         let d = along(p, -1.0, self.at);
         [dot(d, self.right), dot(d, self.up), -dot(d, self.back)]
     }
+}
+
+/// Pixels from the middle of the picture to what is seen at 45 degrees beside it.
+pub fn focus(lens: &Lens, mode: &PictureMode) -> f64 {
+    let (wide, _) = mode.view_deg.unwrap_or(lens.view_deg);
+    f64::from(mode.pixels.0) / 2.0 / (wide.to_radians() / 2.0).tan_()
 }
 
 pub struct Brush {
@@ -406,6 +424,11 @@ impl Brush {
 
     pub fn png(&self, poses: &[Pose], eye: &Eye) -> Vec<u8> {
         encode(eye.size[0], eye.size[1], &self.draw(poses, eye, 2))
+    }
+
+    /// What a camera gives: red, green and blue of each pixel, a byte each.
+    pub fn sees(&self, poses: &[Pose], eye: &Eye) -> Vec<u8> {
+        self.draw(poses, eye, 1).iter().flatten().map(|v| (v * 255.0 + 0.5) as u8).collect()
     }
 
     /// The picture, row by row from the top. `fine`: samples per pixel, in both directions.
