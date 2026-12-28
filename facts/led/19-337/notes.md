@@ -1,0 +1,8 @@
+- Obtained official Everlight datasheet DSE-0019438 Rev.3 (17-Jul-2018; blue stamp watermark reads 07/18/2018) from distributor mirror static.chipdip.ru (everlight.com robots.txt disallows /wp-content/uploads/).
+- Polarity contradiction: p.10 Package Dimension (with explicit Anode Mark on 2/4/6 side and colour labels) shows Green 2+->1-, Red 4+->3-, Blue 6+->5-; p.12 Carrier Tape polarity inset reverses + and - (5+->6-, 3+->4-, 1+->2-). Followed p.10.
+- Separate 6-pin RGB dies (no common anode/cathode); test currents differ per colour: RS(red)=4.80 mA, BH(blue)=3.00 mA, GH(green)=2.00 mA.
+- P.3 Luminous Intensity Iv (180..450 mcd; bins S1/S2/T1/T2 on p.4) is specified only when all three dies operate simultaneously, not individually. Recorded on each die row with a semicolon note.
+- Peak wavelengths (p.3, not used): RS=632 nm, BH=468 nm, GH=518 nm; dominant wavelengths (recorded): RS=624 nm, BH=470 nm, GH=525 nm.
+- P.8 (BH) and p.9 (GH) Vf curves misprint rightmost x-axis label as 4.5 (grid spacing is 0.2 V/div -> 4.6). GH curve starts ~2.76 V at 0 mA (vs 2.2 V min in p.3 table); values measured via PIL pixel coordinates.
+- P.2 gives Tstg=-40..90 C and no Tj rating (junction=-). Peak forward current is Duty 1/10 @ 1 kHz (pulse_duty=10%).
+- P.10 pads are non-uniform (center pads 3/4 are 0.6 mm wide on body, 0.7x0.5 mm land, 2.2 outer; corner pads 1/2/5/6 are 0.25 mm wide on body, 0.55x0.4 mm land, 1.9 outer), so recommended footprint is recorded in lands.csv (case.csv land_* set to -). Body pitch is not printed (-).

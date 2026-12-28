@@ -1,0 +1,9 @@
+- Official `optoelectronics.liteon.com` returned WAF `Request Rejected` on `robots.txt`; stopped immediately. Downloaded original Lite-On PDF (`DS22-2000-224` Rev H, `09/05/2019`) from distributor CDN `cdn.promelec.ru` (`robots.txt` HTTP 200, empty).
+- `file` reports 10 pages, but PDFium renders 12 pages: unnumbered cover (PDF p.1) plus printed pages `1 of 11` through `11 of 11` (PDF p.2-12); all `page` fields use 1-based PDF viewer numbers.
+- No `junction` temperature or `esd-hbm` voltage rating is specified (p.10-11 only give handling precautions and ESD damage check `VF > 1.4 V @ 0.1 mA`).
+- `limits.csv` `peak-amps` `80mA` holds for `1/10 Duty Cycle, 0.1ms Pulse Width` (p.3); `pulse_duty` = `10%`. Linear DC forward current derating is `0.4 mA/C` from `50 C` (p.3; note Fig.3 curve on p.7 visually breaks around `25 C` at `30 mA` down to `0 mA` at `100 C`, contradicting p.3 text!).
+- `wavelength` is dominant wavelength `lambda_d` (`584.5-597.0 nm`, bins H-M, p.5-6); peak emission wavelength `lambda_P` is `588 nm` typ and spectral half-width `Delta_lambda` is `15 nm` typ (p.5). Reverse current `IR` max is `10 uA` at `VR = 5 V`; capacitance `40 pF` typ at `VF = 0, f = 1 MHz` (p.5).
+- `forward_curve` digitized at 5x from Fig.2 (p.7) using pure PIL grid detection: `1.84 V` (1 mA), `1.87 V` (5 mA), `1.98 V` (20 mA).
+- `case.csv` applies p.2 Note 2 general tolerance `+-0.10 mm` to outline dimensions (`1.60 x 0.80 x 0.55 mm`, `lead_length` `0.40 mm`, `lead_width` `0.70 mm`); molding lens length is `1.10 mm`, PCB substrate height is `0.18 mm`, end castellation width is `0.30 mm`. Cathode (`K`, pad 1) has an asymmetric T-shaped inner pad marker on the bottom view (p.2).
+- Recommended land pattern (p.8) gives `0.8 x 0.8 mm` pads with `2.3 mm` outer span and no general tolerance note, so values go in `typical`.
+- Packing (p.9): 7-inch reel, `5000` pcs/reel (`reel 5000`); moisture floor life out of original packaging is `672 hrs` (p.10).

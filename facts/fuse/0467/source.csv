@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,1
+title,467 Series 0603 Fast-Acting Fuse,,,,,1
+document,-,,,,,-
+revision,GD,,,,,1
+date,02/27/23,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/3a7f5be01ed364cde764f568fa575a2e.pdf?productCode=C3167403,,,,,-
+sha256,11a83a8028a3a7aee7d2d8e59b790b9365f2b44616afd8887f07f2ebc5feaab6,,,,,-
+pages,3,,,,,-
+number,0467001.NRHF,0603,-55C..90C,reel 5000,-,3
+number,0467002.NRHF,0603,-55C..90C,reel 5000,amps=2A,3
+number,046701.5NRHF,0603,-55C..90C,reel 5000,amps=1.5A,3

@@ -1,0 +1,6 @@
+item,least,typical,most,unit,condition,page
+impedance,-,90,-,ohm,f=100MHz; tol +-25%,3
+inductance,-,-,-,H,-,-
+resistance,-,1.1,1.38,ohm,-; tol +-25%,3
+cutoff,-,-,-,Hz,-,-
+withstand,-,12.5,-,V,-,3
