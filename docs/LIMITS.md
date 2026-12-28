@@ -74,6 +74,9 @@ No factory has made a board from these files. The ten most important things, and
   reading, by less than 0.1 A from the second on, and nothing can be said of a reading for which the low side is on for 2.5 us alone. With a load that changes its widths all the time (`examples/blower/drive`, at 200 ms) a supply stays within 0.1 V of the run with `--exact`. A peak that such a jump makes may be 5 % off, and where the firmware
   switches off at a current that lies between, the two runs end differently: of `examples/joint24` with its firmware of 26 December, whose duties came a period late, `--fine` says in `nobody-takes-it-back` that
   the joint lets go, and `--exact` that it brakes and lifts VBUS to 30 V. For firmware whose duties miss the period that they were meant for, only `--exact` counts.
+  Drivers with a bootstrap capacitor (`gate-driver/half-bridge` and the packages with a high side on `model/gate-driver`) do the same if the diode of the capacitor is all that charges it and the bridge has a coil behind it.
+  On the bench of a DRV8300D with three phases and jumps by up to 40 % of a period the current is off by up to 0.45 A at the first two readings, by 0.13 A at the third and by less than 0.1 A from the fifth on. The capacitor stands within 0.1 V, at those two within 0.25 V, of the
+  run with `--exact`; the peak of the current that charges it is not known to the mean.
 - **A step-down converter whose diode is a part of its own** gets hotter than plain `sim` and `fab` say: the mean gives the diode next to no heat, and
   chip and diode together 21 to 47 % less than `--exact` at full load (a TPS54331 0.53 W, not 0.91 W), 37 to 69 % less in a short circuit. Whoever
   wants their heat runs `sim --exact`.
@@ -435,9 +438,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   day the converters below were changed, and since then only `wakes` and `silence` have been compared again.
   Where the comparison refuses the small form it says so (S043), and what counts there is the full run: look at that. On 28 December these were known to be refused. None of them says that it is equal.
   - An edge that a millivolt decides: `power/lmr16030` in `into-load`, where the output creeps up to 1 % below the voltage at which the chip goes faster (in full it gets past, in the small form it stays there); `power/sy8089`
-    in `stepped`, 3 mV beside a promise; `power/tps61023` in `little`; `examples/blind/honey-scale` in `fill`, where one step of 24 bits lights the lamp one reading later, in `strong-bar` and in `leaning`; `block/load-cell` in `other-supply`, two steps of 24 bits.
-  - Meters that tell 1 to 3 uV of a shunt apart, beside a converter whose bursts fall at other moments: `examples/blocks/stop-valve`; `block/current-both-ways`, which reads 9 us after 19 A have jumped. The chips for cells of the bq series differ by up to 24 of
-    several thousand edges of their bus, by two steps of a converter or by 7 ms of a timer: `bq24074`, `bq27220`, `bq76930`, `bq76940`, `bq79616`.
+    in `stepped`, 3 mV beside a promise; `power/tps61023` in `little` and `fed-back`; `examples/blind/honey-scale` in `fill`, where one step of 24 bits lights the lamp one reading later, in `strong-bar` and in `leaning`; `block/load-cell` in `other-supply` and `examples/blocks/scale` in `broken`, two and three steps of 24 bits.
+  - Meters that tell 1 to 3 uV of a shunt apart, beside a converter whose bursts fall at other moments: `examples/blocks/stop-valve`; `block/current-both-ways`, which reads 9 us after 19 A have jumped. `examples/blocks/two-supplies` in `hand-over` reads the ripple of such bursts, 924 in place of 921 steps. The chips for cells of the bq series differ by up to 24 of
+    several thousand edges of their bus, by two steps of a converter or by 7 ms of a timer: `bq24074`, `bq76930`, `bq76940`, `bq79616`. `bq27220` in `counts` and `learns` looks at its shunt within microseconds of a jump by 1 A,
+    so the mean of that one second is 393 mA in place of 359 mA.
   - Nets that nothing holds, and charge in junctions that have no capacitor beside them: `display/tsc2046` and `model/spi` with their reference open, `diode/schottky` in `blocks`, `diode/smbj` in `stands`, `analog/multiplexer` in `below-ground`.
   - Differences of microvolts and nanoamperes around 0, against which 5 % is no measure: `block/thermistor` in `shorted`, `battery/bq24074` in `short`, `motor-driver/stepper` in `asleep`, `motor-driver/drv8838` in `drives`, `motor-driver/tmc2240` in `over-one-wire`, `motor-driver/tmc5160` in `stops-at-a-switch` and `encoder-runs-away`, `motor-driver/three-phase` in `three-currents`, `limits-the-current` and `regulates-and-compares`, `transistor/bipolar` in `the-least-gain`.
   - `gate-driver/ucc27201a` and `gate-driver/half-bridge` in `delays`: gates that are pulled down at 0.0171 V in place of 0.0176 V on the average.
@@ -445,8 +449,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
     next, so its bursts hold up to half a period more: the cell gives 72.7 mA in place of 63.3 mA, and the charge that the chip counts is 9 % to 19 % larger. What it feeds is as in full.
   - What a transistor keeps in its base when it goes off: the couplers `isolator/ltv817s`, `isolator/el817s`, `isolator/el357n` and `model/optocoupler` take some 30 us at 10 kohm, and in the small form
     what is over within 20 us is over at once.
-  - A program that prints the microseconds of its own clock: `firmware/black-box` in `tells-what-was` says 16760 in place of 16759, and a letter that a program sends is not forgiven.
-  Of `power/mt3608l` and of the test board of `gate-driver/drv8301`, whose outputs lead to no coil, it makes none (S042).
+  - A program that prints the microseconds of its own clock: `firmware/black-box` in `tells-what-was` says 16760 in place of 16759, and `firmware/joint-buses` in `in-step` 1340 in place of 1342; a letter that a program sends is not forgiven.
+    In its `torn-cable` and `torn-wire` a line is at 0.3 to 0.8 V on the average, in full too, as the moments fall. `world/watched-joint` in `stopped` has one byte of a frame that is 1 less.
+  - A warning that names a voltage while the supply still rises: `analog/lm2903` and `analog/tlv1701` in `compares` say -0.11 V in place of -0.10 V.
+  Of `power/mt3608l`, `power/lm27313` and of the test board of `gate-driver/drv8301`, whose outputs lead to no coil, it makes none (S042).
   Each of seven errors put in on purpose is refused in one scenario at least. A current that is measured 2 % too small changes no reading, because the control makes up for it; it shows in
   the torque.
   That a supply gives as much charge as is taken from it is computed so in the small form, but no run checks it by itself: only tests do.

@@ -249,8 +249,8 @@ Of ten defects hidden in simulated devices it names four, and none of the five i
 without saying that something is left. `nihilo fit` met records of simulated machines only.
 
 `nihilo dev --device` looks at a board on a serial port beside the simulated one, if its firmware uses `firmware/live`. The two ends talk to each other over the simulated port, with a cable that is pulled at every
-byte and with spoilt bytes, and over a pseudo terminal of Linux. **No real board has spoken so far**, and on macOS and Windows no more was tried than that a port that is not there is told of. It cannot be
-moved from here yet: the library takes orders, `nihilo dev` gives none.
+byte and with spoilt bytes, and over a pseudo terminal of Linux. **No real board has spoken so far**, and on macOS and Windows no more was tried than that a port that is not there is told of. Orders
+go to it only while a person holds a button on the page; that the lamp of the board goes out without one was tried at the simulated board, with a page that hangs and a cable that is pulled, never at a machine that moves.
 
 ### Speed
 
