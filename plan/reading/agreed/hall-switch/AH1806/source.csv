@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Diodes Incorporated,-,-,-,-,1
+all,title,HIGH SENSITIVITY MICROPOWER OMNIPOLAR HALL-EFFECT SWITCH,-,-,-,-,1
+all,document,DS36104,-,-,-,-,1
+all,revision,8 - 2,-,-,-,-,1
+all,date,February 2018,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/bb1769eb1f726f412e2f66230bf41aef.pdf,-,-,-,-,-
+all,sha256,f17c06be208d70fc67a65c097957c068b3ab42c478dd42037a7f9354e4a2bc7b,-,-,-,-,-
+all,pages,12,-,-,-,-,-
+all,number,AH1806-W-7,SC59,-40C..85C,reel 3000,-,5

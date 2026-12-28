@@ -121,6 +121,7 @@ def run(out, group):
     if group == "rest":
         first_hour(nihilo, out, failed)
         talk(nihilo, out, failed)
+        no_board(nihilo, out, failed)
     examples = sorted(p.name for p in EXAMPLES.iterdir() if (p / "nihilo.toml").is_file() and p.name not in LATER)
     if missing := (DRAFTS | set(DEVICES) | set(ALONE)) - set(examples):
         sys.exit(f"no example is called {missing}")
@@ -152,6 +153,18 @@ def talk(nihilo, out, failed):
     (out / "mcp.txt").write_bytes(done.stdout)
     if done.returncode or b'"id":2' not in done.stdout.replace(b" ", b""):
         failed.append(f"mcp ends with {done.returncode}: {done.stdout[:2000]}")
+
+
+def no_board(nihilo, out, failed):
+    """No machine here has a board on a port: that is said, with what to do, and the device is simulated all the same."""
+    port = "COM250" if sys.platform == "win32" else "/dev/ttyNOBODY"
+    words = [nihilo, "--json", "dev", "--bare", "--for", "5", "--device", port]
+    done = subprocess.run(words, cwd=out / "first", stdout=subprocess.PIPE, timeout=600)
+    told = [json.loads(line) for line in done.stdout.splitlines()]
+    closed = [t for t in told if t.get("told") == "real" and t["is"] == "closed" and t["port"] == port]
+    print(f"without a board: {closed}", flush=True)
+    if done.returncode or len(closed) != 1 or closed[0]["error"][0]["code"] != "T020" or not closed[0]["error"][0]["help"]:
+        failed.append(f"dev --device {port} ends with {done.returncode}: {told}")
 
 
 def compare(root):

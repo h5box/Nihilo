@@ -77,17 +77,17 @@ fn bytes(hex: &str) -> Vec<u8> {
 }
 
 impl Table {
-    fn new(program: Option<u32>) -> Table {
+    fn new(program: u32) -> Table {
         let mut quiet = |_: &str| {};
         let mut ctx = Context { dir: device(), progress: &mut quiet, cancel: Arc::new(AtomicBool::new(false)) };
         let server = Server::start(&mut ctx, Fidelity::Fast).unwrap_or_else(|d| panic!("{d:?}"));
-        let board = Board::new(program);
+        let board = Board::new(vec![program]);
         Table { server, board, now: 0.0, cable: (true, true), noise: None, news: Vec::new(), volts: Value::Null }
     }
 
     /// One that has said who it is.
     fn ready() -> Table {
-        let mut t = Table::new(Some(program()));
+        let mut t = Table::new(program());
         t.goes(0.5);
         assert!(t.news.iter().any(|n| matches!(n, News::Here { right: true, .. })), "{:?}", t.news);
         t.news.clear();
@@ -166,18 +166,18 @@ fn python_agrees() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let (sum, frames) = said.trim().split_once(' ').unwrap();
     assert_eq!(sum.parse::<u32>().unwrap(), program());
-    let mut board = Board::new(Some(program()));
+    let mut board = Board::new(vec![program()]);
     board.hears(0.0, &bytes(frames));
     let news = board.news();
-    assert!(matches!(&news[0], News::Here { channels, right: true } if channels[0].name == "turn" && channels[0].unit == "rad"));
+    assert!(matches!(&news[0], News::Here { channels, right: true, .. } if channels[0].name == "turn" && channels[0].unit == "rad"));
     assert_eq!(news[1..], [News::Row { seconds: 2.5, values: vec![-1.5] }]);
 }
 
 #[test]
 fn it_says_what_is_true() {
-    let mut t = Table::new(Some(program()));
+    let mut t = Table::new(program());
     t.goes(0.5);
-    let Some(News::Here { channels, right: true }) = t.news.first() else { panic!("{:?}", t.news) };
+    let Some(News::Here { channels, right: true, .. }) = t.news.first() else { panic!("{:?}", t.news) };
     let names: Vec<_> = channels.iter().map(|c| (c.name.as_str(), c.unit.as_str())).collect();
     assert_eq!(names, [("volts VSENSE", "V"), ("volts V3V3", "V")]);
     for volts in [3.3, 3.0] {
@@ -312,7 +312,7 @@ fn a_board_that_starts_again() {
 
 #[test]
 fn another_program_is_not_moved() {
-    let mut t = Table::new(Some(program() ^ 1));
+    let mut t = Table::new(program() ^ 1);
     t.goes(0.5);
     assert!(t.news.iter().any(|n| matches!(n, News::Here { right: false, .. })) && !t.rows().is_empty());
     assert!(t.board.presses(t.now).unwrap_err().message.contains("another program"));

@@ -80,7 +80,7 @@ const named = (name) => (typeof name === "string" ? word(name) : `{ ${Object.ent
 export function written({ tabs, panels: own, looks, theme, background, ground } = plan()) {
   const id = (tab) => { const p = own.find((p) => p.id === tab); return p ? (typeof p.name === "string" ? p.name : p.name.en ?? Object.values(p.name)[0]) : tab; };
   const item = (x) => (x.name || x.as ? `{ ${[`id = ${word(x.id)}`, x.as && `as = ${word(x.as)}`, x.name && `name = ${named(x.name)}`].filter(Boolean).join(", ")} }` : word(x.id));
-  const out = ["# How the page of this device is arranged: `nihilo explain T020`."];
+  const out = ["# How the page of this device is arranged: `nihilo explain T021`."];
   if (tabs.length) out.push(`tabs = [${tabs.map((t) => word(id(t))).join(", ")}]`);
   if (theme) out.push(`theme = ${word(theme)}`);
   if (background) out.push(`background = ${word(background)}`);

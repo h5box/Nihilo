@@ -140,8 +140,8 @@ Decided on 28 December. The first step, the library `firmware/live` and the read
 
 **What joins.** The board says who it is, the names and units of its numbers as `rows` has them, and the sum over its own program, which is written into it when it is linked. If that is what
 `build` makes of the source, it may be ordered. If not, the page says "this board runs another program" and only shows it. Frames stand between
-zero bytes, each with a checksum of 16 bits, so a plug that is pulled costs one of them. For brains and pages it is one guest more of the same wire: `hello` says `"clock": "real"`, and rows, text and
-`step` mean what they mean by the clock. What only a simulation can do is refused with a reason: `restart`, `play`, `back`, `vary`, `rate`, `touch`, `sees` and most of `set`. No refusal is an answer that looks like done.
+zero bytes, each with a checksum of 16 bits, so a plug that is pulled costs one of them. For brains and pages it stands beside the simulated device on the same wire: `real` in the first message, `real volts V3V3`
+beside `volts V3V3` in `rows`, see docs/DEV.md, "A real board". What is asked of the simulation, `restart`, `play` or `set`, never reaches the board.
 
 **Who may move it.** Looking on is free. For an order to go out all three have to hold at that moment, and nothing is kept for later:
 
@@ -180,7 +180,7 @@ the simulated circuit. On an operating system a pair of pseudo terminals stands 
 | 0.3 s without `alive` | yes; the source of a machine may say another number |
 | the serial port | Windows is in the first version, beside Linux and macOS: by `serial2` (BSD-2-Clause or Apache-2.0), for our own code has no `unsafe`. Where there is no port the tests at least see that it says so clearly |
 
-Order: the library and the reader against the simulated port; then `--device`, for looking only; then the button and orders; then the record for `compare`.
+Order: the library and the reader against the simulated port; then `--device`, for looking only (both done on 28 December); then the button and orders; then the record for `compare`.
 
 ## Who and when
 

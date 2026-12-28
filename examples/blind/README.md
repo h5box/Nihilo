@@ -148,6 +148,9 @@ A child puts arrows into a row and presses GO. `car/` is the device, with the on
 Its package for the factory is whole, and KiCad finds nothing on the board. The production test finds 47 % of 866 mistakes of assembly in 178 s, 66 % of those that an instrument can show; for the
 others there are eyes, and a walk on a table.
 
+**Each part broken once:** `nihilo faults` made 975 different circuits of 1141 faults on 28 December, against the one promise of `car/`, that no motor takes more than 2 A. None breaks it. Eight were not decided: six end with a regulator
+that burns open, which took too long to compute, and two are a motor whose wire is off. For 530 no scenario shows what they do, so nobody has looked whether a child would notice them.
+
 Three judges have looked at it. The first version walked 13 to 18 cm instead of 10 when the slots of a disc were cut wide. The second stopped for nothing on a slippery table. The third ran away, up to 19 cm, in one of 160 programs of cars whose parts were drawn at random: while it reckoned for 11 ms
 it did not look at its wheels, and with some discs it reckoned again and again. The fourth has a formula for that, which takes 0.5 ms, once, and the judge of the third could not make it run away: 0 of 5000 random programs, 0 of 90 cars with every part at one end of its range. 93 of their 95 steps came within half a centimetre, turns within 88.1 and 91.4 degrees. It stands
 45 mm before an edge, lets go of a wheel that a finger holds after 0.44 s at most, does not charge below 6 °C, and takes 5 uA when it has been forgotten.

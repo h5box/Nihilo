@@ -5,6 +5,7 @@ mod cli;
 use cli::{Dir, copied, nihilo};
 use serde_json::{Value, json};
 use std::process::Command;
+use std::sync::Mutex;
 
 fn looked(made: &std::path::Path) -> Option<Value> {
     seen_by("look.mjs", made)
@@ -22,7 +23,12 @@ fn seen_on(script: &str, page: &std::path::Path) -> Option<Value> {
         return None;
     }
     let script = format!("{}/tests/page/{script}", env!("CARGO_MANIFEST_DIR"));
-    let out = Command::new("node").arg(script).arg(page).output().unwrap();
+    let out = {
+        // One browser at a time: each paints with all processors where there is no graphics card, and several wait for each other's frames.
+        static BROWSER: Mutex<()> = Mutex::new(());
+        let _alone = BROWSER.lock().unwrap_or_else(|e| e.into_inner());
+        Command::new("node").arg(script).arg(page).output().unwrap()
+    };
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let told: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert!(told["problems"].as_array().unwrap().is_empty(), "{:#}", told["problems"]);

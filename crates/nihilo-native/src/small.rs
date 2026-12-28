@@ -10,7 +10,7 @@ pub use measure::{Beyond, Measured, Quiet, measuring, numbers, quiet};
 use crate::Within;
 use crate::board::gates;
 use crate::build::{Form, Image, build_small};
-use crate::circuit::{fastest_mean, lone_bridges};
+use crate::circuit::{fastest_mean, has_cell, lone_bridges};
 use crate::firmware::Firmware;
 use nihilo_ir::{
     Action, Design, Diag, Diags, EventKind, LogLine, Net, NetId, NodeReport, PinKind, PinRef, Scenario, SimReport, Unit, format_si,
@@ -262,6 +262,8 @@ pub struct Runs<'a> {
     pub fine: Option<&'a SimReport>,
     /// Of [`later`], in full and in the small form.
     pub later: &'a [(SimReport, SimReport)],
+    /// In full with fine tolerances at the same moments, each beside its pair, or none of them.
+    pub later_fine: &'a [SimReport],
     /// In full, with every reading of a converter one step higher and one lower, see [`crate::RunOptions::beside`]: how far a number in a
     /// text may go with a step. They count for those numbers and for nothing else.
     pub beside: &'a [SimReport],
@@ -321,17 +323,20 @@ fn judged_with(d: &Design, runs: &Runs, how: How) -> Apart {
     if first.wrong.is_empty() {
         return first;
     }
-    let known: Vec<&SimReport> = runs.fine.into_iter().chain(runs.later.iter().map(|(full, _)| full)).collect();
+    let known: Vec<&SimReport> = runs.fine.into_iter().chain(runs.later.iter().map(|(full, _)| full)).chain(runs.later_fine).collect();
     let near = |full: &SimReport, small: &SimReport| {
         let others: Vec<&SimReport> = known.iter().copied().chain([runs.full]).filter(|r| !std::ptr::eq(*r, full)).collect();
         against(d, full, small, &others, how)
     };
-    let mut out = near(runs.full, runs.small);
-    if let Some(fine) = runs.fine.filter(|_| !out.wrong.is_empty()) {
-        out = Some(near(fine, runs.small)).filter(|a| a.wrong.is_empty()).unwrap_or(out);
-    }
+    // Coarse and fine are both right, so it is enough to be the same as one.
+    let either = |full: &SimReport, fine: Option<&SimReport>, small: &SimReport| {
+        let coarse = near(full, small);
+        let same = |a: &Apart| a.wrong.is_empty();
+        if same(&coarse) { coarse } else { fine.map(|fine| near(fine, small)).filter(same).unwrap_or(coarse) }
+    };
+    let mut out = either(runs.full, runs.fine, runs.small);
     for (i, (full, small)) in runs.later.iter().enumerate() {
-        let more = near(full, small);
+        let more = either(full, runs.later_fine.get(i), small);
         let when = LATER.get(i).map_or(String::new(), |t| format!("with all {} later, ", format_si(*t, Unit::Second)));
         out.wrong.extend(more.wrong.into_iter().map(|w| when.clone() + &w));
         out.late = out.late.max(more.late);
@@ -602,11 +607,19 @@ fn longer(full: &NodeReport, small: &NodeReport) -> Option<f64> {
     full.consoles.iter().filter_map(of).reduce(f64::min)
 }
 
+/// Whether the words of this part are its own: an instrument beside the device that feels volts and amperes and has no pin that hears
+/// or reads anything, as a terminal has, whose words are those of the firmware.
+fn speaks_for_itself(d: &Design, part: &str) -> bool {
+    let def = d.part_by_path(part).map(|p| d.def(p));
+    def.is_some_and(|def| def.is_virtual() && !def.pins.is_empty() && !def.pins.iter().any(has_cell))
+}
+
 fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport], steps: &[&NodeReport], how: How, out: &mut Apart) {
     let first = readings(d, full, small, others, how.numbers, out);
     let pulses = pulses(full);
     let longer = longer(full, small);
     for (part, text) in &full.consoles {
+        let own = speaks_for_itself(d, part);
         let other = small.consoles.get(part).map_or("", String::as_str);
         let times = [full, small].map(|n| n.lines.get(part).cloned().unwrap_or_default());
         times[0].iter().zip(&times[1]).filter(|_| how.rest).for_each(|(a, b)| out.came(*a, *b, longer));
@@ -636,7 +649,9 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport]
             if !counts && after && (one.0 == two.0 || alike()) {
                 continue;
             }
-            if !x.zip(y).is_some_and(|(x, y)| x == y || (after && lines_agree(x, y, &more, &steps))) {
+            // An instrument that says words of its own sends no frames.
+            let said = |x: &str| own && frame(x).is_none() && one.0 == two.0 && figures_agree(&one.1, &two.1, &[]);
+            if !x.zip(y).is_some_and(|(x, y)| x == y || (after && lines_agree(x, y, &more, &steps)) || said(x)) {
                 out.wrong.push(format!("{part} reads {:?} in full and {:?} in the small form", x.unwrap_or(""), y.unwrap_or("")));
                 break;
             }
@@ -663,9 +678,10 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport]
     let (a, b) = (full.supply.avg_amps, small.supply.avg_amps);
     out.amps += a;
     out.small_amps += b;
+    let amps = |a| format_si(a, Unit::Ampere);
     let other = |a: f64, b: f64| (a - b).abs() > (AMPS * a.abs()).max(LEAST_AMPS);
     if other(a, b) {
-        out.wrong.push(format!("the supply gives {a:.4} A in full and {b:.4} A in the small form"));
+        out.wrong.push(format!("the supply gives {} in full and {} in the small form", amps(a), amps(b)));
     }
     for (net, (a, b)) in full.nets.iter().zip(&small.nets).enumerate().filter(|(net, _)| beside(d, *net)) {
         let most = a.held_min_volts.abs().max(a.held_max_volts.abs());
@@ -676,7 +692,7 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport]
     }
     // Of a device that runs on its cells the supply gives nothing, and that would always be equal.
     for (a, b) in full.batteries.iter().zip(&small.batteries).filter(|(a, b)| other(a.amps, b.amps)) {
-        out.wrong.push(format!("{} gives {:.6} A in full and {:.6} A in the small form", d.parts[a.part].path, a.amps, b.amps));
+        out.wrong.push(format!("{} gives {} in full and {} in the small form", d.parts[a.part].path, amps(a.amps), amps(b.amps)));
     }
 }
 

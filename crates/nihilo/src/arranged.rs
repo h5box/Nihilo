@@ -9,7 +9,7 @@ use std::path::Path;
 pub const FILE: &str = "view.toml";
 /// The sheets that a page may have, as it calls them.
 const SHEETS: [&str; 9] = ["run", "plots", "explode", "parts", "signals", "board", "heat", "checks", "played"];
-const HELP: &str = "`nihilo explain T020` says what such a file holds";
+const HELP: &str = "`nihilo explain T021` says what such a file holds";
 
 #[derive(Debug, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields, default)]
@@ -113,7 +113,7 @@ pub fn read(root: &Path, what: &Value, units: &[&str]) -> (Value, Diags) {
     match std::fs::read_to_string(root.join(FILE)) {
         Ok(text) => arranged(&text, what, units),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Value::Null, Diags::default()),
-        Err(e) => (Value::Null, Diags(vec![Diag::warning("T020", format!("cannot read {FILE}: {e}")).help(HELP)])),
+        Err(e) => (Value::Null, Diags(vec![Diag::warning("T021", format!("cannot read {FILE}: {e}")).help(HELP)])),
     }
 }
 
@@ -121,9 +121,9 @@ pub fn read(root: &Path, what: &Value, units: &[&str]) -> (Value, Diags) {
 pub fn parses(text: &str) -> Result<(), Diag> {
     const MOST: usize = 256 * 1024;
     if text.len() > MOST {
-        return Err(Diag::error("T020", format!("{FILE} with {} bytes: {MOST} are the most", text.len())).help(HELP));
+        return Err(Diag::error("T021", format!("{FILE} with {} bytes: {MOST} are the most", text.len())).help(HELP));
     }
-    toml::from_str::<Told>(text).map(|_| ()).map_err(|e| Diag::error("T020", format!("{FILE}: {}", e.message().trim())).help(HELP))
+    toml::from_str::<Told>(text).map(|_| ()).map_err(|e| Diag::error("T021", format!("{FILE}: {}", e.message().trim())).help(HELP))
 }
 
 fn span(text: &str, at: std::ops::Range<usize>) -> Span {
@@ -142,14 +142,14 @@ fn arranged(text: &str, what: &Value, units: &[&str]) -> (Value, Diags) {
     let told: Told = match toml::from_str(text) {
         Ok(told) => told,
         Err(e) => {
-            let wrong = Diag::warning("T020", format!("{FILE}: {}", e.message().trim())).help(HELP);
+            let wrong = Diag::warning("T021", format!("{FILE}: {}", e.message().trim())).help(HELP);
             return (Value::Null, Diags(vec![wrong.at_opt(e.span().map(|s| span(text, s)).as_ref())]));
         }
     };
     let mut complain = |name: &str, message: String, help: String| {
         // The first place where it stands as a text of the file.
         let at = [format!("\"{name}\""), format!("'{name}'")].iter().find_map(|x| text.find(x.as_str()).map(|i| i..i + x.len()));
-        found.push(Diag::warning("T020", message).help(help).at_opt(at.map(|at| span(text, at)).as_ref()));
+        found.push(Diag::warning("T021", message).help(help).at_opt(at.map(|at| span(text, at)).as_ref()));
     };
     let things: Vec<(&str, &str)> = {
         let all = what["things"].as_array().into_iter().flatten();
@@ -260,7 +260,7 @@ mod tests {
         let (got, wrong) = arranged(text, &there(), &[]);
         let said: Vec<(u32, &str)> = wrong.0.iter().map(|d| (d.span.as_ref().unwrap().line, d.help.as_deref().unwrap())).collect();
         assert_eq!(wrong.0.len(), 7, "{wrong:#?}");
-        assert!(wrong.0.iter().all(|d| d.code == "T020" && !d.is_error()));
+        assert!(wrong.0.iter().all(|d| d.code == "T021" && !d.is_error()));
         for (line, help) in [(1, "did you mean `board`?"), (2, "write it as `#20242a`"), (6, "did you mean `volts V5`?")] {
             assert!(said.contains(&(line, help)), "{said:?}");
         }

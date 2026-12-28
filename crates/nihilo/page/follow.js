@@ -7,6 +7,9 @@ import { blocks, change, found, from, now, own, served, wireAt } from "./store.j
 /** The simulation comes last: it needs what the others say. */
 const ORDER = ["about", "words", "arranged", "scene", "what", "report", "own"];
 
+/** Letters of the board on a cable that are kept. */
+const SAID = 20000;
+
 /** Whether somebody is there who writes notes down, and how he is asked to: `{ add }` or `{ drop: number }`. */
 export const secretary = cell(null);
 /** Writes `view.toml` for whoever arranges the page, and returns why it did not go, or null. */
@@ -44,7 +47,15 @@ export function follow() {
   const old = cell({ runs: false, page: false });
   effect(() => { const wired = from() === "wire", { runs, page } = old(); now.stale.set(wired ? runs : page), now.behind.set(wired && page); });
   const runs = ({ round }) => { if (round >= newest) old.set({ ...old.peek(), runs: false }); };
+  const real = (said) => {
+    // Whatever has begun anew says other things.
+    if (said.is !== "here" || now.real.peek()?.is !== "here") now.said.set("");
+    now.real.set(said), now.measured.set(said.values);
+  }, words = new TextDecoder();
   const HEARS = {
+    real,
+    "real-says": ({ values }) => now.measured.set(values),
+    "real-heard": ({ heard }) => now.said.set((now.said.peek() + words.decode(Uint8Array.from(heard.match(/../g) ?? [], (b) => parseInt(b, 16)), { stream: true })).slice(-SAID)),
     notes: ({ notes }) => now.notes.set(notes),
     changed: ({ round, old: is }) => { newest = round, old.set(is); },
     check: complains,
@@ -69,6 +80,7 @@ export function follow() {
     if (said.protocol) {
       if (said.check) complains(said.check);
       old.set(said.old);
+      if (said.real) real(said.real);
       if (said.page !== null) next(() => fetches(null));
     } else if (said.told) HEARS[said.told]?.(said);
     else waiting.get(said.id)?.(said), waiting.delete(said.id);

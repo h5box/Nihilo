@@ -30,6 +30,8 @@ pub enum News {
     /// A board is there, and it is known what it says. `right`: it has the program of this source.
     Here {
         channels: Vec<Channel>,
+        /// The sum that it says.
+        program: u32,
         right: bool,
     },
     /// One that speaks another version of all this.
@@ -67,8 +69,8 @@ struct Known {
 }
 
 pub struct Board {
-    /// The sum of the program that this source makes.
-    program: Option<u32>,
+    /// The sums of the programs that this source makes, one for each of its controllers.
+    programs: Vec<u32>,
     ears: Ears,
     known: Option<Known>,
     heard: Option<f64>,
@@ -144,10 +146,10 @@ fn refused(why: &str, help: &str) -> Diag {
 }
 
 impl Board {
-    /// `program`: of the firmware that this source makes; without one it is never the right one.
-    pub fn new(program: Option<u32>) -> Board {
+    /// `programs`: of the firmware that this source makes; without any it is never the right one.
+    pub fn new(programs: Vec<u32>) -> Board {
         Board {
-            program,
+            programs,
             ears: Ears::default(),
             known: None,
             heard: None,
@@ -159,6 +161,20 @@ impl Board {
             out: Vec::new(),
             news: Vec::new(),
             damaged: 0,
+        }
+    }
+
+    /// The source makes others now. If the one on the cable was right and is not any more, whoever holds the button has let go.
+    pub fn expects(&mut self, programs: Vec<u32>) {
+        if programs == self.programs {
+            return;
+        }
+        self.programs = programs;
+        if self.is_right().is_err() {
+            self.lets_go();
+        }
+        if self.is_known() {
+            self.tells_who();
         }
     }
 
@@ -248,7 +264,7 @@ impl Board {
     fn is_right(&self) -> Result<(), Diag> {
         match self.known.as_ref().filter(|k| k.told) {
             None => Err(refused("none is there that says who it is", "look at its cable and its supply")),
-            Some(k) if Some(k.program) != self.program => {
+            Some(k) if !self.programs.contains(&k.program) => {
                 Err(refused("it runs another program than this source makes", "flash this one: `nihilo firmware` says how"))
             }
             Some(_) => Ok(()),
@@ -308,9 +324,17 @@ impl Board {
     /// Once everything has come that it says of itself.
     fn completes(&mut self) {
         let Some(k) = self.known.as_mut().filter(|k| !k.told) else { return };
-        let Some(channels) = k.channels.iter().cloned().collect::<Option<Vec<_>>>() else { return };
+        if k.channels.iter().any(Option::is_none) {
+            return;
+        }
         k.told = true;
-        self.news.push(News::Here { channels, right: Some(k.program) == self.program });
+        self.tells_who();
+    }
+
+    fn tells_who(&mut self) {
+        let Some(k) = &self.known else { return };
+        let right = self.programs.contains(&k.program);
+        self.news.push(News::Here { channels: k.channels.iter().flatten().cloned().collect(), program: k.program, right });
     }
 
     fn row(&mut self, rest: &[u8]) {
@@ -379,12 +403,12 @@ mod tests {
     }
 
     fn board() -> Board {
-        let mut b = Board::new(Some(7));
+        let mut b = Board::new(vec![7]);
         b.passes(0.0);
         assert_eq!(b.says(), [&[0][..], &framed(b"?")].concat());
         b.hears(0.1, &[framed(b"H\x01\0\x01\x07\0\0\0"), framed(b"N\0\x0a\0\0\0angle pivot\0rad")].concat());
         let channels = vec![Channel { name: "angle pivot".into(), unit: "rad".into(), per_unit: 10 }];
-        assert_eq!(b.news(), [News::Here { channels, right: true }]);
+        assert_eq!(b.news(), [News::Here { channels, program: 7, right: true }]);
         b
     }
 
@@ -435,8 +459,15 @@ mod tests {
         assert!(!b.is_held() && b.orders(1.3, b"1").unwrap_err().message.contains("none is there"));
         // Another program: it is seen, and not moved.
         b.hears(1.4, &framed(b"H\x01\0\0\x08\0\0\0"));
-        assert_eq!(b.news(), [News::Here { channels: Vec::new(), right: false }]);
+        assert_eq!(b.news(), [News::Here { channels: Vec::new(), program: 8, right: false }]);
         assert!(b.presses(1.4).unwrap_err().message.contains("another program"));
+        // Until the source is that of the board.
+        b.expects(vec![7, 8]);
+        assert_eq!(b.news(), [News::Here { channels: Vec::new(), program: 8, right: true }]);
+        b.presses(1.4).unwrap();
+        b.expects(vec![7]);
+        assert!(!b.is_held());
+        b.news();
         b.hears(1.5, &framed(b"H\x02what"));
         assert_eq!(b.news(), [News::Stranger(2)]);
     }

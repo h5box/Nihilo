@@ -14,6 +14,7 @@ import { ARRANGE, arranging, begins, follows, looksFrom, more, nameOf, plan, she
 import "./panels/own.js";
 import { Arrange } from "./panels/arrange.js";
 import "./panels/run.js";
+import "./panels/cable.js";
 import "./panels/plots.js";
 import "./panels/explode.js";
 import "./panels/board.js";

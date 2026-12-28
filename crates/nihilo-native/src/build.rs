@@ -6,7 +6,7 @@ use crate::cc::{Cc, Key};
 use crate::firmware::Firmware;
 use crate::host::{Host, NO_WEB};
 use crate::{HEADERS, aot, circuit, native};
-use nihilo_ir::{BehaviorKind, Design, Diag, Diags};
+use nihilo_ir::{BehaviorKind, Design, Diag, Diags, PartId};
 use nihilo_lang::Project;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -60,6 +60,8 @@ pub struct Image {
     pub exe: PathBuf,
     /// Over everything that went into it.
     pub hash: String,
+    /// The sums that programs in it can say of themselves, see [`Firmware::program`], by the part that runs them.
+    pub programs: Vec<(PartId, u32)>,
 }
 
 /// Firmware and simulator in one step.
@@ -90,7 +92,8 @@ pub fn build_for(host: Host, cc: &Cc, p: &Project, d: &Design, firmware: &[Firmw
 /// With bodies that the shafts on `d` move.
 pub(crate) fn build_driven(p: &Project, d: &Design, firmware: &[Firmware], bodies: Option<&Driven>) -> Result<Image, Diags> {
     let bodies = bodies.map(|b| b.source(d));
-    assemble(p, d, &Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code: translated(d, firmware)?, bodies })
+    let pieces = Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code: translated(d, firmware)?, bodies };
+    Ok(Image { programs: firmware.iter().filter_map(|f| Some((f.chip, f.program?))).collect(), ..assemble(p, d, &pieces)? })
 }
 
 /// The small form as a module for a page, see `rt/web`.
@@ -198,7 +201,7 @@ pub fn assemble(p: &Project, d: &Design, pieces: &Pieces) -> Result<Image, Diags
     let exe = Host::here().link(&cc, &objects).map_err(|said| in_packages(d, said))?;
     cc.tidy();
     let hash = exe.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-    Ok(Image { exe, hash })
+    Ok(Image { exe, hash, programs: Vec::new() })
 }
 
 /// The linker knows the models by the names they have in the image only.
