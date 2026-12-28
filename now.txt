@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-what the world does: 28 of 102 runs
-what the world does: 29 of 102 runs
-what the world does: 30 of 102 runs
-what the world does: 30 of 102 runs after 15 min, waiting for `s3.temperature` (2 min so far), `s4.inertia` (78 s so far), `s4.high` (35 s so far) and 1 more
-what the world does: 30 of 102 runs after 16 min, waiting for `s3.temperature` (2 min so far), `s4.inertia` (2 min so far), `s4.high` (65 s so far) and 1 more
+what the world does: 55 of 102 runs
+what the world does: 56 of 102 runs
+what the world does: 57 of 102 runs
+what the world does: 57 of 102 runs after 25 min, waiting for `s9.inertia` (86 s so far), `s9.high` (66 s so far), `s9.temperature` (44 s so far) and 1 more
+what the world does: 57 of 102 runs after 26 min, waiting for `s9.inertia` (2 min so far), `s9.high` (2 min so far), `s9.temperature` (74 s so far) and 1 more
