@@ -1,0 +1,6 @@
+# Littelfuse, 12/12/18
+part,what,pin,low,high,page
+V33za,standoff,,,26V,2
+V33za,peak-amps,,,100A,2
+V33za,watts,,,0.2W,3
+V33za,ambient,,-55C,85C,1

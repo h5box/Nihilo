@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Common-mode choke, 90 ohm at 100 MHz, 100 mA, 1210"
+
+// Written by tools/parts from the tables that were read from its datasheet: Murata, 2020/03/14.
+part Dlm11sn {
+    class inductor
+    brief "DLM11SN900HZ2L, common-mode choke, 90 ohm at 100 MHz, 100 mA, 1210"
+    pin 1 1A passive
+    pin 2 1B passive
+    pin 3 2B passive
+    pin 4 2A passive
+    assumes "One wire goes from 1A to 1B, the other from 2A to 2B. Only the resistance of each is here, the largest one: neither what it does against noise on both wires at once nor the little that it does to the signal between them."
+    model {
+        resistor wire1 "1A" "1B" ohms 1.38ohm
+        resistor wire2 "2A" "2B" ohms 1.38ohm
+    }
+    rating { volts 5V; amps 100mA; ambient -55C..125C }
+    source {
+        maker "Murata"; mpn "DLM11SN900HZ2L"; lcsc "C521230"
+        cpl 0deg guessed
+        price 0.0846USD; price 0.0673USD from 100; price 0.0586USD from 300
+        price 0.052USD from 1000; price 0.0455USD from 4000; price 0.0428USD from 8000
+        as-of "2026-10-19"; datasheet "https://agelectronica.lat/pdfs/textos/D/DLM11SN900HZ2L.PDF"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "1210" {
+        dual 4 pitch 0.55mm span 1.15mm..1.35mm flat 0.05mm..0.35mm x 0.2mm..0.4mm
+        pin1 -1.575mm 0.275mm
+    }
+    body 1.25mm x 1mm x 0.6mm color "#404048"
+}

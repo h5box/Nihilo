@@ -1,0 +1,14 @@
+# Texas Instruments, SCLS315S, revision S, FEBRUARY 2024
+part,what,pin,low,high,page
+Sn74ahct1g08,absolute,A,-0.5V,7V,4
+Sn74ahct1g08,absolute,B,-0.5V,7V,4
+Sn74ahct1g08,absolute,Y,-0.5V,,4
+Sn74ahct1g08,over-supply,Y,,0.5V,4
+Sn74ahct1g08,max,Y,,8mA,4
+Sn74ahct1g08,absolute,VCC,-0.5V,7V,4
+Sn74ahct1g08,operating,VCC,4.5V,5.5V,4
+Sn74ahct1g08,theta-ja,,,278C/W,5
+Sn74ahct1g08,junction,,,150C,4
+Sn74ahct1g08,ambient,,-40C,125C,4
+Sn74ahct1g08,esd-hbm,,,2500V,4
+Sn74ahct1g08,watts,,,,-

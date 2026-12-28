@@ -11,9 +11,8 @@ fn all(d: &Design) -> Vec<(String, &'static str, &str)> {
         let every = format_si(s.seldom.as_ref()?.every, Unit::Second);
         Some(format!("`{}` happens once in {every} at most", s.name))
     };
-    let mut out: Vec<_> = (d.scenarios.iter())
-        .filter_map(|s| Some((seldom(s)?, "its heat is spread over that time", s.seldom.as_ref()?.reason.as_str())))
-        .collect();
+    let mut out: Vec<_> =
+        d.stories().filter_map(|s| Some((seldom(s)?, "its heat is spread over that time", s.seldom.as_ref()?.reason.as_str()))).collect();
     let faults = d.safety.iter().flat_map(|s| &s.exclude);
     out.extend(
         faults

@@ -29,7 +29,7 @@ fn goes_on(r: &SimReport, n: &NodeReport, part: PartId) -> f64 {
 
 /// How often the scenario of a run happens at most, where the source says so.
 pub(crate) fn often<'a>(d: &'a Design, r: &SimReport) -> Option<&'a Often> {
-    d.scenarios.iter().find(|s| s.name == r.scenario)?.seldom.as_ref()
+    d.stories().find(|s| s.name == r.scenario)?.seldom.as_ref()
 }
 
 /// The share of the time that such a scenario takes at most.

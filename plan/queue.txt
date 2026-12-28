@@ -1,14 +1,7 @@
-1 one-program1 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 1
-1 one-program2 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 2
-2 one-program3 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 3
-2 one-program4 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 4
-5 one-simulator3 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 simulator 3
-5 one-packages1 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 packages 1
+2 m-x1 stop one-program4
+5 m-x2 stop one-packages1
+1 m-x3 stop one-program2
 3 one-knob judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blocks/knob fab
-4 one-thermometer judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blind/busbar-thermometer fab
-1 one-attacks part 2750cb6197f104734e02acf24c42551b71969217 attacks and production test
-1 one-duck test 38af6710a17d79f2aec2ec4d6cdf2ceb698e674d -p nihilo --test duck_wire
-5 router-lab test c13f855961156bdf1e65babab891b748e6fc4f74 -p nihilo-lab
-5 router-fab test c13f855961156bdf1e65babab891b748e6fc4f74 -p nihilo-fab
-5 router-chain test c13f855961156bdf1e65babab891b748e6fc4f74 -p nihilo --test chain
-5 router-nlib test c13f855961156bdf1e65babab891b748e6fc4f74 -p nihilo --lib
+1 m-attacks part 2c7a273c79ba04a9de114234b26c226b360465e7 attacks and production test
+1 m-program1 part 2c7a273c79ba04a9de114234b26c226b360465e7 program 1
+1 m-packages1 part 2c7a273c79ba04a9de114234b26c226b360465e7 packages 1

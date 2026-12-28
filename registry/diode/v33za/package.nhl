@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "Varistor, 26 V stand-off, clamps 1 A at 65 V, DISC-5"
+
+// Written by tools/parts from the tables that were read from its datasheet: Littelfuse, 12/12/18.
+part V33za {
+    class diode
+    brief "V33ZA05P, varistor, 26 V stand-off, clamps 1 A at 65 V, DISC-5"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "It is the piece that clamps worst: the highest voltage of the table at 1 mA, and then straight lines through 65 V at 1 A and 94.4 V at 10 A and 178 V at 100 A."
+    assumes "Left out: what it leaks at its working voltage; that it is worn a little by each surge; the energy of a single surge, 0.3 J at the most by its document."
+    model {
+        diode up1 m1 A is 1e-12A n 1 cj 527pF bv 35.59V rbv 28.7ohm
+        diode down1 m1 B is 1e-12A n 1 cj 527pF bv 35.59V rbv 28.7ohm
+        diode up2 m2 A is 1e-12A n 1 cj 527pF bv 64.23V rbv 3.69ohm
+        diode down2 m2 B is 1e-12A n 1 cj 527pF bv 64.23V rbv 3.69ohm
+        diode up3 m3 A is 1e-12A n 1 cj 527pF bv 93.57V rbv 1.3ohm
+        diode down3 m3 B is 1e-12A n 1 cj 527pF bv 93.57V rbv 1.3ohm
+    }
+    rating { watts 0.2W; peak-amps 100A; ambient -55C..85C; standoff 26V }
+    source {
+        maker "Littelfuse"; mpn "V33ZA05P"; lcsc "C1527997"
+        by-hand
+        price 0.5541USD; price 0.4393USD from 10; price 0.3885USD from 30
+        price 0.3262USD from 100; price 0.3262USD from 500; price 0.3262USD from 1500
+        as-of "2026-10-31"; datasheet "https://www.enika.cz/data/files/produkty/komponenty/jisteni/Littelfuse_Varistor_ZA_MOV_series.pdf"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
+    footprint "DISC-5" {
+        pad 1 tht rect 1.7mm x 1.7mm at -2.5mm 0mm drill 1mm
+        pad 2 tht oval 1.7mm x 1.7mm at 2.5mm 0mm drill 1mm
+        pin1 -4.05mm 0mm
+    }
+    body 7mm x 5mm x 10mm leads 3.5mm color "#2a62a8"
+}

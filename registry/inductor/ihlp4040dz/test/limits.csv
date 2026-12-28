@@ -1,0 +1,6 @@
+# Vishay Dale, 34193, revision 02-Oct-2026, 02-Oct-2026
+part,what,pin,low,high,page
+Ihlp4040dz,amps,,,6.8A,1
+Ihlp4040dz,peak-amps,,,12.0A,1
+Ihlp4040dz,volts,,,75V,1
+Ihlp4040dz,ambient,,-55C,125C,1

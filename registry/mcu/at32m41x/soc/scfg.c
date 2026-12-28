@@ -74,7 +74,8 @@ static const block_kind syscfg_kind = {.read = syscfg_read, .write = syscfg_writ
 
 /* RM 6.3.1 and 6.3.4: all pads are analog but the three for debugging. The resistor at PB3 that the datasheet names
  * (table 8, note 8) is not in the value that the manual gives for its register: the register is taken. */
-static void port_starts(port *port, int n) {
+static void port_starts(chip *c, int n) {
+    port *port = &c->port[n];
     port->moder = n == 0 ? 0xebffffff : n == 1 ? 0xffffffbf : ~0u;
     port->pupdr = n == 0 ? 0x24000000 : 0;
 }

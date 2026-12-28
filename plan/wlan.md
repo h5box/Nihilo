@@ -42,5 +42,5 @@ says, for the model has never been compared with one; whether a motor beside the
 settings, a delay and a hold-up, so that the simulation shows what happens at 200, 250 and 300 ms, but not how often that is. With the button and the board on the cable, `crates/nihilo/tests/port.rs`: a hold-up of
 200 ms never stops it, one of 300 ms always, and 250 ms does or does not, depending on when it begins.
 
-**Order.** Looking by radio: there. Then `stm32g4-live`, the like of `rp2040-live` for a NUCLEO-G431RB: all our joints run on that chip, and no
-real one has run a line of ours. In its RAM only, so that what the board came with stays; the package has no `ram-script` yet; it waits for a board. Then a program that counts late signs on a real radio, once somebody has agreed to connect one. Then moving, if those numbers allow it.
+**Order.** Looking by radio: there. `examples/truth/stm32g431-live`, the like of `rp2040-live` for a NUCLEO-G431RB: there, in simulation; all our joints run on that chip, and no
+real one has run a line of ours. In its RAM only, so that what the board came with stays; it waits for a board. Then a program that counts late signs on a real radio, once somebody has agreed to connect one. Then moving, if those numbers allow it.

@@ -70,6 +70,7 @@ enum { IRQS = 95 };
 #include "soc/clock.c"
 #include "soc/functions.c"
 #include "mcu/stm32f4/soc/pins.c"
+#include "mcu/stm32f4/soc/gpio.c"
 #include "soc/scfg.c"
 #include "mcu/stm32f4/soc/rtc.c"
 #include "soc/power.c"

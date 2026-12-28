@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "Varistor, 85 V stand-off, clamps 50 A at 165 V, S14K60"
+
+// Written by tools/parts from the tables that were read from its datasheet: TDK, June 2017.
+part B72214s0600k101 {
+    class diode
+    brief "B72214S0600K101, varistor, 85 V stand-off, clamps 50 A at 165 V, S14K60"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "It is the piece that clamps worst: the highest voltage of the table at 1 mA, and then straight lines through 165 V at 50 A and 182 V at 100 A and 240 V at 1000 A."
+    assumes "Beyond 1000 A its document has no voltage for this number; the model goes on straight, which is more than a real one would let stand."
+    assumes "Left out: what it leaks at its working voltage; that it is worn a little by each surge; the energy of a single surge, 17.0 J at the most by its document."
+    model {
+        diode up1 m1 A is 1e-12A n 1 cj 1.1nF bv 109.2V rbv 1.1ohm
+        diode down1 m1 B is 1e-12A n 1 cj 1.1nF bv 109.2V rbv 1.1ohm
+        diode up2 m2 A is 1e-12A n 1 cj 1.1nF bv 164.2V rbv 492mohm
+        diode down2 m2 B is 1e-12A n 1 cj 1.1nF bv 164.2V rbv 492mohm
+        diode up3 m3 A is 1e-12A n 1 cj 1.1nF bv 181.1V rbv 79.5mohm
+        diode down3 m3 B is 1e-12A n 1 cj 1.1nF bv 181.1V rbv 79.5mohm
+    }
+    rating { watts 0.60W; peak-amps 4500A; ambient -40C..105C; standoff 85V }
+    source {
+        maker "TDK"; mpn "B72214S0600K101"; lcsc "C125552"
+        by-hand
+        price 0.3272USD; price 0.2623USD from 50; price 0.2344USD from 150
+        price 0.1999USD from 500; price 0.1843USD from 2500; price 0.1751USD from 5000
+        as-of "2026-10-16"; datasheet "https://www.electrokit.com/upload/quick/03/e0/4ca6_41020844_TDS.pdf"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
+    footprint "S14K60" {
+        pad 1 tht rect 1.8mm x 1.8mm at -3.75mm 0mm drill 1.1mm
+        pad 2 tht oval 1.8mm x 1.8mm at 3.75mm 0mm drill 1.1mm
+        pin1 -5.35mm 0mm
+    }
+    body 15.5mm x 4mm x 18.5mm leads 3.5mm color "#2a62a8"
+}

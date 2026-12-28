@@ -140,7 +140,8 @@ impl Sim {
         };
         let usual = self.late(&mut s)?;
         let d = &s.design;
-        let there: Vec<&str> = d.scenarios.iter().map(|s| s.name.as_str()).collect();
+        let stories: Vec<&Scenario> = d.stories().collect();
+        let there: Vec<&str> = stories.iter().map(|s| s.name.as_str()).collect();
         if there.is_empty() && self.live.is_none() {
             let help = "write a `scenario`: what happens, and what has to be true; `nihilo explain language` shows how";
             return Err(Diag::error("E040", "the device has no scenario, so there is nothing to simulate").help(help).into());
@@ -166,7 +167,11 @@ impl Sim {
             Err(diags) => return Ok(s.outcome(diags)),
         };
         if let Some(seconds) = self.live {
-            let sc = self.alone(&chosen)?.map(|i| &d.scenarios[i]);
+            let sc = self.alone(&chosen)?.map(|i| stories[i]);
+            if let Some(sc) = sc.filter(|sc| !sc.cuts.is_empty()) {
+                let e = Diag::error("T002", format!("a pin comes off in `{}`, which does not run live", sc.name));
+                return Err(e.help("play it without `--live`").into());
+            }
             let folder = s.project.build_dir().join("live");
             let mut run = || {
                 let mut session = live::device(&image, d, sc, self.fidelity())?;
@@ -179,7 +184,7 @@ impl Sim {
             let (text, result) = told(&lived);
             return Ok(crate::Outcome { text, result, ..s.outcome(found) });
         }
-        let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &d.scenarios[i]).collect();
+        let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| stories[i]).collect();
         let fidelity = self.fidelity();
         let mut options = RunOptions { waves: waves.clone(), frames_every: self.frames.then_some(LOOK_EVERY), ..RunOptions::default() };
         if fidelity != Fidelity::Fast {

@@ -1,0 +1,12 @@
+# Texas Instruments, SNIS167E, revision E, OCTOBER 2017
+part,what,pin,low,high,page
+Lmt84,absolute,OUT,-0.3V,,5
+Lmt84,over-supply,OUT,,0.5V,5
+Lmt84,max,OUT,,50uA,6
+Lmt84,absolute,VDD,-0.3V,6V,5
+Lmt84,operating,VDD,1.5V,5.5V,5
+Lmt84,theta-ja,,,275C/W,5
+Lmt84,junction,,,150C,5
+Lmt84,ambient,,-50C,150C,5
+Lmt84,esd-hbm,,,2500V,5
+Lmt84,watts,,,,-

@@ -1,0 +1,50 @@
+// The light that surely moves it, one that just holds it and one that surely lets it go; and the voltage of its light.
+use passive
+use world/bench-supply
+use world/bench-load
+use relay/g3vm-61vy
+
+device Test {
+    net V5 5V
+    net IN
+    net RAIL 12V
+    net OUT
+    net GND ground
+    k: G3vm61vy
+    V5 -- k.A
+    k.K -- IN
+    k.S1 -- RAIL
+    k.S2 -- OUT
+    OUT -- r: Res(2.7kohm) -- GND
+    idle: G3vm61vy
+    idle.A -- GND
+    idle.K -- GND
+    idle.S1 -- GND
+    idle.S2 -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        t: BenchSupply
+        t.P -- RAIL
+        t.N -- GND
+        l: BenchLoad
+        l.P -- IN
+        l.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario moves for 25.825ms {
+    set s.volts 5V
+    set t.volts 12V
+    expect volts OUT ..240mV from 1ms to 5ms
+    at 5ms set l.amps 3.06mA
+    expect volts OUT 11.87V.. from 7.3ms to 12.1ms
+    at 12.1ms set l.amps 110uA
+    expect volts OUT 11.87V.. from 12.1ms to 17.1ms
+    at 17.1ms set l.amps 90uA
+    expect volts OUT ..240mV from 17.825ms to 22.825ms
+    at 22.825ms set l.amps 10mA
+    expect volts IN 3.7V..3.76V from 22.925ms
+}

@@ -171,7 +171,7 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     uint32_t protect = TIM_OSSI | TIM_OSSR | (uint32_t)dead_code;
     if (m.trips) {
         protect |= trips[trip].enable | (setup->trip_high ? trips[trip].high : 0);
-        pin_signal(trips[trip].at, PUSH_PULL, NO_PULL);
+        pin_signal(trips[trip].at, LISTENS, NO_PULL);
     }
     if (w.over) {
         protect = also_breaks(tim, m.watching, protect);

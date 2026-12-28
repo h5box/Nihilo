@@ -1,0 +1,84 @@
+// The curve of its light and how much comes over, by light and by warmth; what stays at its transistor; how long it goes on in the dark.
+use passive
+use world/bench-supply
+use world/bench-load
+use isolator/tlp785
+
+device Test {
+    net V5 5V
+    net GND ground
+    net INA11
+    net OUTA11
+    oA11: Tlp785
+    V5 -- oA11.A
+    oA11.K -- INA11
+    V5 -- rA11: Res(560ohm) -- OUTA11
+    oA11.C -- OUTA11
+    oA11.E -- GND
+    net INB11
+    net OUTB11
+    oB11: Tlp785
+    V5 -- oB11.A
+    oB11.K -- INB11
+    V5 -- rB11: Res(1.8kohm) -- OUTB11
+    oB11.C -- OUTB11
+    oB11.E -- GND
+    net INC11
+    net OUTC11
+    oC11: Tlp785
+    V5 -- oC11.A
+    oC11.K -- INC11
+    V5 -- rC11: Res(10kohm) -- OUTC11
+    oC11.C -- OUTC11
+    oC11.E -- GND
+    net REST
+    idle: Tlp785
+    idle.A -- GND
+    idle.K -- GND
+    V5 -- rest: Res(10k) -- REST
+    idle.C -- REST
+    idle.E -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+        lA11: BenchLoad
+        lA11.P -- INA11
+        lA11.N -- GND
+        lB11: BenchLoad
+        lB11.P -- INB11
+        lB11.N -- GND
+        lC11: BenchLoad
+        lC11.P -- INC11
+        lC11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario comes-over for 12ms {
+    set supply.volts 5V
+    at 1ms set lA11.amps 1mA
+    expect volts INA11 3.94V..3.98V from 1.5ms to 2ms
+    at 2ms set lA11.amps 5mA
+    expect volts INA11 3.87V..3.91V from 2.5ms to 3ms
+    at 3ms set lA11.amps 20mA
+    expect volts INA11 3.77V..3.81V from 3.5ms to 4ms
+    at 4ms set lA11.amps 500uA
+    expect volts OUTA11 4.6581V..4.6745V from 4.5ms to 5ms
+    at 5ms set lA11.amps 1mA
+    expect volts OUTA11 3.9584V..4.0022V from 5.5ms to 6ms
+    at 6ms set lA11.amps 5mA
+    at 6ms set oA11.ratio 1
+    at 7ms set oA11.ratio 6
+    at 8ms set oA11.ratio 3.5
+    set lB11.amps 8mA
+    expect volts OUTB11 225mV..375mV from 1ms to 2ms
+    set lC11.amps 5mA
+    at 2ms set lC11.amps 0A
+    expect volts OUTC11 ..4.5V from 1ms to 2.0791ms
+    expect volts OUTC11 4.5V.. from 2.23972ms to 3.21972ms
+    expect volts REST 4.95V.. from 1ms to 2ms
+    at 9ms ambient 0C
+    at 10ms ambient 50C
+    at 11ms ambient 75C
+}

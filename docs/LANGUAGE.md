@@ -103,7 +103,7 @@ device Sentinel {
     net V3V3 3.3V
     net GND ground
     net LEVEL
-    net VRGB 4.4V                    // behind a diode
+    net VRGB 4.2V                    // behind a diode and a resistor
 
     usb: UsbPower                    // a module: socket and regulator
     usb.v3v3 -- V3V3
@@ -141,7 +141,8 @@ device Sentinel {
     mcu.i2c(bus) -- oled.i2c                        // the same function once more
 
     rgb: Ws2812b
-    usb.vbus -- drgb: M7 -- VRGB                    // the lamp bears 5.3 V, USB may bring 5.5 V
+    usb.vbus -- drgb: M7 -- rrgb: Res(10) -- VRGB   // the lamp bears 5.3 V, USB may bring 5.5 V,
+    VRGB -- crgb: Cap(4.7uF) -- GND                 // and a spark into the socket more than that
     rgb.VDD -- VRGB
     rgb.VSS -- GND
     mcu.pwm(colors) -- rgb.DIN
@@ -628,6 +629,7 @@ scenario too-hot for 4s {
     at 3s send term "status\n"
     at 3s ambient 60C over 1s
     at 3.5s hang mcu                                   // its program stands
+    at 3.8s cut env.SDA for 5ms                        // its solder joint lets go
 
     expect volts V3V3 3.2V..3.4V from 400ms to 1.9s
     expect current mcu ..10mA from 1s to 2s
@@ -678,6 +680,9 @@ A window without `from` begins with the scenario, without `to` it ends with it. 
 - `fault PART "text"`: its model reports such a fault, or any without a text, for the first time; from the window on it fails nothing
 
 `hang mcu` stops program and interrupts until a reset; timers, converters and watchdogs go on.
+`cut co2.SDA` breaks the joint of one pin for good, `cut co2.SDA for 5ms` for so long: a solder joint that lets go, a contact that comes loose. What is plugged into a contact goes with it. `volts co2.SDA` is that of the net which the pin leaves.
+`sim` and `fab` play such a scenario in a program of its own; attacks, `faults`, `evolve` and the live page go by the others (S052). At the switching pin of a converter each pulse
+has to be computed then, which takes long. When the joint closes again at another voltage, a large current may flow for a moment, as in a real one.
 
 A socket takes one cable. Where several go into one USB socket, such as those of a computer and of a charger, the first that the source names is
 in at the start and the others are not: `set host.connected 0` takes the one out, and `set charger.connected 1` puts the other one in.

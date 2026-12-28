@@ -243,7 +243,8 @@ impl Compare {
             Err(outcome) => return Ok(outcome),
         };
         let (file, text) = self.tolerated(ctx, &s.project.root)?;
-        let there: Vec<&str> = s.design.scenarios.iter().map(|s| s.name.as_str()).collect();
+        let stories: Vec<&Scenario> = s.design.stories().collect();
+        let there: Vec<&str> = stories.iter().map(|s| s.name.as_str()).collect();
         let chosen = if self.scenarios.is_empty() { (0..there.len()).collect() } else { by_name("scenario", &self.scenarios, &there)? };
         if chosen.is_empty() {
             let help = "write a `scenario` in which it is asked for what the record holds";
@@ -254,7 +255,7 @@ impl Compare {
             Ok((_, image)) => image,
             Err(diags) => return Ok(s.outcome(diags)),
         };
-        let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &s.design.scenarios[i]).collect();
+        let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| stories[i]).collect();
         let options = RunOptions::default();
         let Played { runs, .. } = played(&s, &image, &scenarios, Fidelity::Fast, &options, &mut found, &mut ctx.watch());
         if ctx.cancelled() {

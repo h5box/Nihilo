@@ -1,0 +1,25 @@
+// S002
+// Its light the wrong way round, with a third more than it bears.
+use passive
+use world/bench-supply
+use isolator/tlp785
+
+device Wrong {
+    net GND ground
+    net V1 6.5V
+    o: Tlp785
+    GND -- o.A
+    V1 -- r1: Res(10k) -- o.K
+    o.C -- r2: Res(100k) -- V1
+    o.E -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario breaks for 5ms {
+    set s1.volts 6.5V
+}

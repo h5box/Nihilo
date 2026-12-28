@@ -1,0 +1,5 @@
+# TDK, cmf_commercial_power_acm4520_en, 20240527
+part,what,pin,low,high,page
+Acm4520,amps,,,2.0A,1
+Acm4520,volts,,,50V,1
+Acm4520,ambient,,-40C,85C,3

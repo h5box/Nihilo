@@ -1,0 +1,6 @@
+# Littelfuse, 07/16/21
+part,what,pin,low,high,page
+Rxef,amps,,,0.50A,2
+Rxef,peak-amps,,,40A,2
+Rxef,volts,,,72V,2
+Rxef,ambient,,-40C,85C,4

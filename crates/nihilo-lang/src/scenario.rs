@@ -85,12 +85,13 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         seldom: None,
         air: Vec::new(),
         steps: Vec::new(),
+        cuts: Vec::new(),
         expects: Vec::new(),
         origin: Some(n.head.span.clone()),
     };
     once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes", "judge", "once"], diags);
     const WORDS: &[&str] =
-        &["before", "ambient", "air", "nodes", "judge", "once", "at", "set", "pulse", "press", "send", "fill", "hang", "expect"];
+        &["before", "ambient", "air", "nodes", "judge", "once", "at", "set", "pulse", "press", "send", "fill", "hang", "cut", "expect"];
     each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, _| {
         match x.head.text.as_str() {
             // Sets the starting temperature; later changes use `at`.
@@ -147,7 +148,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                     }
                 }
             }
-            "set" | "pulse" | "press" | "send" | "fill" | "hang" => s.steps.push(step(0.0, x, d)?),
+            "set" | "pulse" | "press" | "send" | "fill" | "hang" | "cut" => happens(0.0, x, d, &mut s)?,
             "expect" => {
                 if let Some(all) = any_warmth(x, d, duration, &sources(span))? {
                     s.expects.extend(all.into_iter().map(|e| Expect { origin: Some(span.clone()), ..e }));
@@ -161,7 +162,13 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         Ok(true)
     });
     unfinished(d, &s, diags);
-    for (node, origin) in s.steps.iter().map(|x| (x.node, None)).chain(s.expects.iter().map(|x| (x.node, x.origin.as_ref()))) {
+    for (node, origin) in s
+        .steps
+        .iter()
+        .map(|x| (x.node, None))
+        .chain(s.cuts.iter().map(|x| (x.node, None)))
+        .chain(s.expects.iter().map(|x| (x.node, x.origin.as_ref())))
+    {
         if node.is_some_and(|k| k >= s.nodes) {
             diags.push(
                 Diag::error("E070", format!("node {} does not exist; this scenario has {}", node.unwrap(), s.nodes))
@@ -180,15 +187,60 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
     }
     s.steps.sort_by(|a, b| a.at.total_cmp(&b.at));
     s.air.sort_by(|a, b| a.at.total_cmp(&b.at));
+    s.cuts.sort_by(|a, b| a.at.total_cmp(&b.at));
     Some(s)
 }
 
 fn happens(at: f64, n: &Syntax, d: &Design, s: &mut Scenario) -> Result<(), Diag> {
     match n.head.text.as_str() {
         "air" => s.air.push(air(at, n, d)?),
+        "cut" => s.cuts.push(cut(at, None, &mut Args::new(n), d)?),
+        // `node 1 cut ..` arrives with `node` as the head.
+        "node" if n.args.get(1).and_then(|x| x.word()) == Some("cut") => {
+            let mut a = Args::new(n);
+            let node = a.count("a node number")? as usize;
+            a.next("an action")?;
+            s.cuts.push(cut(at, Some(node), &mut a, d)?);
+        }
         _ => s.steps.push(step(at, n, d)?),
     }
     Ok(())
+}
+
+/// `cut co2.SDA for 5ms`
+fn cut(at: f64, node: Option<usize>, a: &mut Args, d: &Design) -> Result<Cut, Diag> {
+    const WANTED: &str = "a pin of a part, such as `sensor.SDA`";
+    let arg = a.next(WANTED)?;
+    let pin = find_pin(d, arg, WANTED)?;
+    let hold = if a.eat("for") { Some(a.positive(Unit::Second)?) } else { None };
+    a.done()?;
+    Ok(Cut { at, node, pin, hold })
+}
+
+fn find_pin(d: &Design, arg: &Arg, wanted: &str) -> Result<PinRef, Diag> {
+    let name = if let Value::Path(p) = &arg.value { p.dotted() } else { None }.ok_or_else(|| wrong(arg, wanted))?;
+    let Some((part, pin)) = name.rsplit_once('.').and_then(|(part, pin)| Some((d.part_by_path(part)?, pin))) else {
+        let e = Diag::error("E040", format!("there is no pin `{name}`")).at(&arg.span);
+        return Err(match d.part_by_path(&name) {
+            Some(part) => e.help(format!("name one of the pins of `{name}`: {}", pins_of(d, part))),
+            None => e.help(format!("expected {wanted}")),
+        });
+    };
+    let Some(pin) = d.def(part).pin(pin) else {
+        let e = Diag::error("E040", format!("there is no pin `{name}`")).at(&arg.span);
+        return Err(e.help(format!("`{}` has {}", d.parts[part].path, pins_of(d, part))));
+    };
+    match d.parts[part].pins[pin] {
+        None => Err(Diag::error("E040", format!("`{name}` is wired to nothing, so nothing can come off there")).at(&arg.span)),
+        Some(net) if d.is_shaft(net) => Err(wrong(arg, wanted).help("a shaft is turned and not wired")),
+        Some(_) => Ok(PinRef { part, pin }),
+    }
+}
+
+/// The pins that are on a net.
+fn pins_of(d: &Design, part: PartId) -> String {
+    let on = |i: &usize| d.parts[part].pins[*i].is_some_and(|n| !d.is_shaft(n));
+    (0..d.def(part).pins.len()).filter(on).map(|i| format!("`{}`", d.def(part).pins[i].name)).collect::<Vec<_>>().join(", ")
 }
 
 /// Up to about here air flows as if nothing could press it together, and the formulas for a plate hold.
@@ -382,12 +434,18 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
             }
             Action::Hang { part }
         }
+        "cut" => {
+            let e = Diag::error("E070", "a pin comes off in a `scenario` of the device only").at(&n.head.span);
+            return Err(e.help("what runs already has no switch there; write a scenario with it and play that"));
+        }
         "ambient" => {
             let celsius = celsius(&mut a)?;
             let over = if a.eat("over") { a.positive(Unit::Second)? } else { 0.0 };
             Action::Ambient { celsius, over }
         }
-        _ => return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "fill", "hang", "ambient", "air", "node"])),
+        _ => {
+            return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "fill", "hang", "cut", "ambient", "air", "node"]));
+        }
     };
     a.done()?;
     Ok(Step { at, node: None, action })

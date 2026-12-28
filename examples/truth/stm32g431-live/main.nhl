@@ -1,0 +1,85 @@
+// What a NUCLEO-G431RB has around its chip, as far as the program next to it sees it (UM2505 Rev 7): the light LD2 at PA5, the
+// serial port that leads to the debugger of the board at PA2 and PA3, and a reference of its own for the converters. The
+// board has the chip in a package of 64 pins, this has the same silicon in one of 48. Its program is loaded into the
+// RAM, see README.md.
+use connector/micro-usb
+use firmware/live
+use led/indicator
+use mcu/stm32
+use passive
+use power/me6211
+use power/tl431
+use switch/ts1088
+use world/bench-supply
+use world/terminal
+
+device Stm32g431Live {
+    brief "An STM32G431 that joins `nihilo dev` over the serial port of its board's debugger"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net VREF 3.25V
+    net DIVIDED
+    net GND ground
+    net RESET
+
+    mcu: Stm32g431cb
+    mcu.VBAT -- V3V3
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VREF -- VREF
+    mcu.VSSA -- GND
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.PG10 -- RESET -- press: SmallButton -- GND
+    // On the board a transistor stands between, and the light has another resistor.
+    mcu.out(light, pin: PA5) -- r: Res(1k) -- lamp: Led(green) -- GND
+
+    // The regulator and the socket of the board are others.
+    j: MicroUsb
+    j.VBUS -- VBUS
+    j.GND -- GND
+    j.SHELL -- GND
+    reg: Me6211c33
+    reg.VIN -- VBUS
+    reg.CE -- VBUS
+    reg.VSS -- GND
+    reg.VOUT -- V3V3
+    // The voltage of the converters, JP8 as the board is delivered: 2.5 V x (1 + 10k / 33k), UM2505 7.6.3. The board has
+    // a TL1431 there; the resistor before it is an estimate.
+    ref: Tl431ac
+    VBUS -- rv: Res(470ohm) -- VREF
+    ref.CATHODE -- VREF -- r33: Res(10k) -- DIVIDED -- r34: Res(33k) -- GND
+    ref.REF -- DIVIDED
+    ref.ANODE -- GND
+
+    // On the board the debugger gets its supply together with the chip. This terminal has its own, and is there before.
+    net HEARS
+    HEARS -- rh: Res(1k) -- mcu.uart(serial).rx
+
+    board {
+        size 50mm x 40mm
+        place j edge bottom
+    }
+
+    harness {
+        source: BenchSupply
+        source.P -- VBUS
+        source.N -- GND
+        pc: Terminal(115200baud)
+        pc.GND -- GND
+        pc.TX -- HEARS
+        pc.RX -- mcu.uart(serial, tx: PA2, rx: PA3).tx
+    }
+}
+
+// It says who it is and goes on. What is typed here are no frames, so the light stays dark.
+scenario alone for 1s {
+    at 0s set source.volts 5V
+    expect pc "volts VREF" by 500ms
+    at 600ms send pc "1"
+    expect current lamp 0mA..0.1mA from 100ms to 1s
+}

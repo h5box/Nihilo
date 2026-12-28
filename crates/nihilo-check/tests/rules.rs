@@ -916,6 +916,22 @@ fn regulator() {
     assert!(severity(&changed("V3 3.3V", "V3 3V")).contains(&"C024".to_string()));
 }
 
+/// A board with parts on both sides goes through the oven twice, and only one side can be the last.
+#[test]
+fn only_one_side_is_the_last_in_the_oven() {
+    let of = |a: &str, b: &str, below: &str| {
+        let wired = |n: &str, part: &str| format!("{n}: {part}\n{n}.VCC -- V3\n{n}.GND -- GND");
+        let extra = format!("{}\n{}\nboard {{ {below} }}", wired("x", a), wired("y", b));
+        severity(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{extra}\n}}"))
+    };
+    assert_eq!(of("Baked", "Baked", ""), [""; 0]);
+    assert_eq!(of("Baked", "Baked", "place x bottom; place y bottom"), [""; 0]);
+    assert_eq!(of("Baked", "Baked", "place y bottom"), ["C046"]);
+    assert_eq!(of("Baked", "Late", "place y bottom"), ["C046?"]);
+    assert_eq!(of("Late", "Late", "place x bottom"), ["C046?"]);
+    assert_eq!(of("Late", "Handed", "place y bottom").iter().filter(|c| c.starts_with("C046")).count(), 0);
+}
+
 #[test]
 fn commerce_and_space() {
     assert_eq!(with("x: Relic\nx.A -- V3\nx.B -- GND"), ["C040"]);

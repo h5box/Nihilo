@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "4.7 uH, 13.6 A, XAL7070"
+
+// Written by tools/parts from the tables that were read from its datasheet: Coilcraft, 856-1, 02/25/26.
+part Xal7070 {
+    class inductor
+    brief "XAL7070-472MEC, 4.7 uH, 13.6 A, XAL7070"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Its resistance is the highest that the document has, at 25 C."
+    assumes "The simulated coil keeps its inductance whatever flows; the real one has lost 30 % at `peak-amps`, which is therefore judged as a limit."
+    model {
+        inductor l A B henries 4.7uH dcr 14.26mohm
+    }
+    rating { volts 60V; amps 13.6A; peak-amps 15.2A; ambient -40C..125C }
+    source {
+        maker "Coilcraft"; mpn "XAL7070-472MEC"; lcsc "C3911513"
+        cpl 0deg guessed
+        price 12.5244USD; price 10.8607USD from 10; price 9.8461USD from 30
+        price 8.9971USD from 150; price 8.9971USD from 152; price 8.9971USD from 154
+        as-of "2026-12-01"; datasheet "https://www.coilcraft.com/getmedia/1ba55433-bcc8-4838-9b21-382f497e12e0/xal7070.pdf"
+    }
+    footprint "XAL7070" {
+        dual 2 pitch 1mm span 4.82mm pad 1.92mm x 6.5mm rect
+        pin1 -3.87mm 0mm
+    }
+    body 7.2mm x 7.5mm x 7mm color "#303034"
+}

@@ -339,7 +339,7 @@ fn volts(d: &Design, net: NetId) -> String {
 }
 
 fn run<'a>(d: &'a Design, setup: &Setup, r: &'a SimReport, index: usize, most: usize) -> Run<'a> {
-    let sc = d.scenarios.iter().find(|s| s.name == r.scenario);
+    let sc = d.stories().find(|s| s.name == r.scenario);
     let n = &r.nodes[index];
     let some = |v: f64| (v > 0.0).then_some(v);
     let path = |part: PartId| d.parts[part].path.as_str();
@@ -366,7 +366,9 @@ fn run<'a>(d: &'a Design, setup: &Setup, r: &'a SimReport, index: usize, most: u
             .air
             .iter()
             .map(|a| Event { at: a.at, does: Does::Says { text: format!("air {}", format_si(a.speed, Unit::MetrePerSecond)) } });
-        let mut all: Vec<Event> = air.chain(sc.steps.iter().filter(mine).map(event)).collect();
+        let cuts = sc.cuts.iter().filter(|c| c.node.is_none_or(|n| n == index));
+        let cuts = cuts.map(|c| Event { at: c.at, does: Does::Says { text: c.told(d) } });
+        let mut all: Vec<Event> = air.chain(cuts).chain(sc.steps.iter().filter(mine).map(event)).collect();
         all.sort_by(|a, b| a.at.total_cmp(&b.at));
         all
     };
@@ -666,7 +668,7 @@ pub fn wires(d: &Design) -> Vec<Wire<'_>> {
             p.pins.iter().for_each(|net| add(*net, Role::Other, "", None));
         }
     }
-    for e in d.scenarios.iter().flat_map(|s| &s.expects) {
+    for e in d.stories().flat_map(|s| &s.expects) {
         if let Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } = &e.check {
             add(Some(*net), Role::Other, "", None);
         }
