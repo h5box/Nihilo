@@ -862,6 +862,20 @@ class Tables(unittest.TestCase):
                 with self.assertRaisesRegex(Missing, told):
                     written(home)
 
+    def test_another_rate_or_mode_needs_numbers_of_its_own(self):
+        """THVD1450 stood in the catalog of THVD1410 with the 250 ns of that one; its own are 10 ns."""
+        for name, how in (("rs485/PAIR5", "data_rate=500kbit/s"), ("can/BUS5V", "data_rate=1Mbit/s"), ("can/BUS33", "modes=sleep")):
+            number = name.split("/")[1]
+            line = "all,number,%s,SO-8,-40C..125C,reel 2500,%%s,1" % number
+            with self.subTest(how, name=name), Changed(name, "source.csv", line % "-", line % how) as home:
+                with self.assertRaisesRegex(Missing, "of its own"):
+                    written(home)
+        line = "all,number,PAIR5,SO-8,-40C..125C,reel 2500,%s,1"
+        with Changed("rs485/PAIR5", "source.csv", line % "-", line % "data_rate=500kbit/s") as home:
+            with open(os.path.join(home, "values.csv"), "a", encoding="utf-8") as file:
+                file.write("PAIR5,driver_delay,-,200ns,450ns,-,2\n")
+            self.assertIn("RS-485 up to 0.5 Mbit/s", written(home)["package.nhl"])
+
     def test_an_electronic_fuse_that_holds_its_output(self):
         text = written(os.path.join(EXAMPLES, "efuse/CLAMP5"))["package.nhl"]
         self.assertIn("its output 5.45 V at the most", text)
