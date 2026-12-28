@@ -284,9 +284,12 @@ so 20 A do not last. The motor turns 27 W into heat meanwhile, and its winding h
 
 Of 278 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, firmware gone mad, 240 leave the
 joint as it was and after 35 it works again, some of them after its supply was off and on. None does damage, and 3, about the angle of the encoder, no scenario
-can judge. A motor that somebody turns at 120 turns a second, 8 behind a gear of 15:1, sends 25 A through the closed contacts of the relays, all that their
-datasheet allows, and they do not open before it is slower. Until 28 December 2026 they did, under 80 A: firmware that woke up while the motor turned
-faster than some 118 times a second took it for one at rest.
+can judge. A motor that somebody turns at 120 turns a second, 8 behind a gear of 15:1, sends more through the closed contacts of the
+relays than they are made for. By flux, resistance and inductance of the motor the shorted wires carry 86 A at the peaks, 61 A effective, where the sheet allows 25 A to switch and
+30 A for good. 25 A effective are there from 17 turns a second on, 7 rad/s of the joint, and 30 A from 21, 9 rad/s. At 120 the winding turns some 540 W into heat and warms by some 13 K in
+each second, and a closed contact of 3.6 mohm, as the model of the relay reckons, 13 W: seconds, not minutes, and no document says how many. The run of that attack only reports when its mean passes 25 A. **Do not
+turn the joint from outside for good, not faster than 7 rad/s**; it takes 13 Nm to do so. The contacts do not open under that current: the joint waits until it is slower. Until 28 December 2026 they did,
+under 80 A, because the firmware took a shaft that turned faster than some 118 times a second for one at rest; `spun-fast` keeps it from coming back.
 What no datasheet promises, and what comes of it: at 14.4 V of supply, or 5 V by mistake, one piece of the transistor `enough` conducts and another does not, so the relays may still hold or
 have let go; the bridge is off by then, and either is a joint that is off. With the minus of its own plug open the ground of the board climbs by volts against pin 4, and with it goes the line of the stop:
 the bridge lets go within 5 ms and the hub reads fault 10. Which level `edge`, `falls`, `PC13` and the enable of `let_in` see later is up to the piece, but not whether
