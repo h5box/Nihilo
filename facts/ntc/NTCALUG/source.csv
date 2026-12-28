@@ -1,0 +1,23 @@
+item,value,case,ambient,packing,differs,page
+maker,Vishay,,,,,-
+title,"NTC Thermistors, Low Thermal Gradient Lug Sensors",,,,,1
+document,29094,,,,,1
+revision,-,,,,,-
+date,14-Jan-2026,,,,,1
+address,https://www.vishay.com/docs/29094/ntcalug02a.pdf,,,,,-
+sha256,6668ba7f3ebac293f804a8dd50c59a8b9b9c8fe8b0421b94d59aea6da12ba4b9,,,,,-
+pages,3,,,,,-
+number,NTCALUG02A103F,lug-45,-55C..125C,box 500,-,2
+number,NTCALUG02A103FA,lug-45,-55C..125C,box 500,-,2
+number,NTCALUG02A472G,lug-45,-55C..125C,box 500,resistance=4700ohm tolerance=2%,2
+number,NTCALUG02A472GA,lug-45,-55C..125C,box 500,resistance=4700ohm tolerance=2%,2
+number,NTCALUG02A472F,lug-45,-55C..125C,box 500,resistance=4700ohm,2
+number,NTCALUG02A472FA,lug-45,-55C..125C,box 500,resistance=4700ohm,2
+number,NTCALUG02A502G,lug-45,-55C..125C,box 500,resistance=5000ohm tolerance=2%,2
+number,NTCALUG02A502GA,lug-45,-55C..125C,box 500,resistance=5000ohm tolerance=2%,2
+number,NTCALUG02A103G,lug-45,-55C..125C,box 500,tolerance=2%,2
+number,NTCALUG02A103GA,lug-45,-55C..125C,box 500,tolerance=2%,2
+number,NTCALUG02A103FL,lug-45,-55C..125C,box 500,beta=3435C beta_tolerance=1%,2
+number,NTCALUG02A103FLA,lug-45,-55C..125C,box 500,beta=3435C beta_tolerance=1%,2
+number,NTCALUG02A104H,lug-45,-55C..125C,box 500,resistance=100000ohm tolerance=3% beta=4190C beta_tolerance=1.5%,2
+number,NTCALUG02A104HA,lug-45,-55C..125C,box 500,resistance=100000ohm tolerance=3% beta=4190C beta_tolerance=1.5%,2

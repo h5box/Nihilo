@@ -1,0 +1,9 @@
+- Catalog pages 1-5 are dated 07 Mar. 2016; page 6 is a general precautions/RoHS notice dated 01-Apr-19.
+- esr and esr_cold are 100 kHz impedance values (p2, p5), not separate ESR.
+- EEUFR1V102 (1000 uF, 35 V) tan delta is 0.12 + 0.02 = 0.14 per p1 note "Add 0.02 per 1000 uF for products of 1000 uF or more."
+- Leakage current is reckoned from I <= 0.01 CV (uA) after 2 minutes (p1).
+- All four listed parts fall in the 390 to 1000 uF frequency correction factor row (p1).
+- Minus lead length is 14 min.; plus lead extends 3 min. longer (p1).
+- Min. packaging quantity is 200 pcs for straight leads (container type unspecified, so packing is `-`); taped (suffix B) is 1000 pcs for D8x20 and 500 pcs for D12.5x20/D12.5x25, pitch 5.0 mm.
+- Source table prints `( )` at the end of part numbers for optional taping suffix B/H; base straight-lead codes are listed in source.csv for all rows sharing D8x20, D12.5x20, and D12.5x25 cases.
+- No recommended PCB hole diameter or surge voltage is printed in this datasheet.

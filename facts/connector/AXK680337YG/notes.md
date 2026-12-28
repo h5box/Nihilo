@@ -1,0 +1,9 @@
+- `AXK680337YG` is not printed in full in the p. 3 table (which lists `AXK680347YG`, without positioning bosses); it follows from the p. 3 ordering key (`3` = with positioning bosses, on-demand production per Note 2).
+- No positioning-boss dimensions or PCB mounting-hole locations are printed for P5K in this catalog (the `2-0.65±0.05` holes in the older 2013 `P5K(S).pdf` apply only to discontinued 120/130/160-pin P5KS parts), so `lands.csv` omits boss holes.
+- `amps` is `0.5A` per contact, but total current across all 80 contacts is limited to max `10A` (p. 6).
+- `mates` lists `AXK580147YG` (the P5K 3.0 mm 80-pin socket printed on p. 3); the positioning-boss equivalent from the p. 3 key is `AXK580137YG`.
+- No pin numbers are printed; `pins.csv`/`lands.csv` number counter-clockwise from bottom-left (1..40 bottom L→R, 41..80 top R→L) in the p. 11 TOP VIEW (chamfered reverse-mating corners at top).
+- On p. 11 the four corner copper pads (1, 40, 41, 80) are widened outward to `0.75 mm` (`0.125 mm` inside, `0.625 mm` outside the `±B/2 = ±9.75 mm` pin centerline), so their pad centers sit at `±10.00 mm` with a `0.25 mm` gap to the adjacent `0.25 mm` pad; stencil openings (mask) stay `0.23 mm` centered on `±9.75 mm`.
+- Pad height `2.30 mm` and row centers `y = ±1.65 mm` derive from p. 11 outer `5.60±0.05 mm` and inner gap `1.00±0.05 mm`; p. 7 gives general tolerance `±0.2 mm` (not applied to untoleranced dimensions in `case.csv`).
+- Insulation resistance is min `1000 Mohm` (initial, 500 V DC, 1 min); dielectric strength detection current is `1 mA`; terminal coplanarity is `0.10 mm` (p. 6–7).
+- Do not connect multiple connectors across one pair of boards, and do not insert/remove under power (pp. 13, 16); `ACCTB48E` usage notes occupy PDF pp. 13–16.

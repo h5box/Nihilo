@@ -1,0 +1,8 @@
+item,least,typical,most,unit,condition,page
+resistance,-,10000,-,ohm,t=25C,2
+tolerance,-1,-,1,%,-,2
+beta,-,3984,-,C,between=25C/85C,2
+beta_tolerance,-0.5,-,0.5,%,-,2
+ratio,-,-,-,-,t=-,-
+dissipation,-,5,-,mW/C,"-; screw mounted on 100 cm2 1.5 mm aluminum heatsink in still air at Tamb=+25C",1
+time_constant,-,2.5,-,s,"-; screw mounted on 100 cm2 1.5 mm aluminum heatsink in still air at Tamb=+25C",1

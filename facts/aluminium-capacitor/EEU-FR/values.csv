@@ -1,0 +1,43 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,electrolyte,-,-,-,1
+EEUFR1V471L,capacitance,-,470,-,uF,-,5
+EEUFR1V102,capacitance,-,1000,-,uF,-,5
+EEUFR1J471,capacitance,-,470,-,uF,-,5
+EEUFR1H471,capacitance,-,470,-,uF,-,5
+all,tolerance,-20,-,20,%,f=120Hz t=20C,1
+EEUFR1V471L,esr,-,-,0.030,ohm,f=100kHz t=20C; impedance,5
+EEUFR1V102,esr,-,-,0.018,ohm,f=100kHz t=20C; impedance,5
+EEUFR1J471,esr,-,-,0.027,ohm,f=100kHz t=20C; impedance,5
+EEUFR1H471,esr,-,-,0.022,ohm,f=100kHz t=20C; impedance,5
+EEUFR1V471L,esr_cold,-,-,0.090,ohm,f=100kHz t=-10C; impedance,2
+EEUFR1V102,esr_cold,-,-,0.045,ohm,f=100kHz t=-10C; impedance,2
+EEUFR1J471,esr_cold,-,-,0.092,ohm,f=100kHz t=-10C; impedance,2
+EEUFR1H471,esr_cold,-,-,0.055,ohm,f=100kHz t=-10C; impedance,2
+EEUFR1V471L,loss,-,-,0.12,x,f=120Hz,1
+EEUFR1V102,loss,-,-,0.14,x,f=120Hz,1
+EEUFR1J471,loss,-,-,0.09,x,f=120Hz,1
+EEUFR1H471,loss,-,-,0.10,x,f=120Hz,1
+EEUFR1V471L,ripple,-,1560,-,mA,f=100kHz t=105C,5
+EEUFR1V102,ripple,-,2600,-,mA,f=100kHz t=105C,5
+EEUFR1J471,ripple,-,1995,-,mA,f=100kHz t=105C,5
+EEUFR1H471,ripple,-,2260,-,mA,f=100kHz t=105C,5
+all,ripple_low,-,-,-,-,f=- t=-,-
+all,ripple_factor,-,0.65,-,x,f=60Hz,1
+all,ripple_factor,-,0.75,-,x,f=120Hz,1
+all,ripple_factor,-,0.90,-,x,f=1kHz,1
+all,ripple_factor,-,0.98,-,x,f=10kHz,1
+all,ripple_factor,-,1.00,-,x,f=100kHz,1
+EEUFR1V471L,leakage,-,-,164.5,uA,after=2min,1
+EEUFR1V102,leakage,-,-,350,uA,after=2min,1
+EEUFR1J471,leakage,-,-,296.1,uA,after=2min,1
+EEUFR1H471,leakage,-,-,235,uA,after=2min,1
+all,surge,-,-,-,-,-,-
+EEUFR1V471L,life,-,9000,-,h,t=105C,5
+EEUFR1V102,life,-,10000,-,h,t=105C,5
+EEUFR1J471,life,-,10000,-,h,t=105C,5
+EEUFR1H471,life,-,10000,-,h,t=105C,5
+EEUFR1V471L,diameter,7.5,8,8.5,mm,-,1
+EEUFR1V102,diameter,12.0,12.5,13.0,mm,-,1
+EEUFR1J471,diameter,12.0,12.5,13.0,mm,-,1
+EEUFR1H471,diameter,12.0,12.5,13.0,mm,-,1
+all,vent,-,yes,-,-,-,1

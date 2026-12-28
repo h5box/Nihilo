@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Nichicon,,,,,1
+title,"Aluminum Electrolytic Capacitors, UHE Series (Miniature Sized, Low Impedance, High Reliability)",,,,,1
+document,CAT.8100M,,,,,1
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uhe.pdf,,,,,-
+sha256,fcc5554836adbf921499f2969fb661b03a22e0ee37874d7db5bd5f9ccd499267,,,,,-
+pages,6,,,,,-
+number,UHE1V471MPD1TD,D10x20,-40C..105C,-,-,4
+number,UHE1J471MHD6,D16x20,-40C..105C,-,volts=63V esr=0.091ohm ripple=1130mA life=10000h,5
+number,UHE2A101MPD,D10x25,-40C..105C,-,capacitance=100uF volts=100V esr=0.20ohm ripple=595mA,6
+number,UHE1H471MHD6CV,D12.5x20,-40C..105C,-,volts=50V esr=0.045ohm ripple=1660mA life=10000h,5

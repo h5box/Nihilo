@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Rubycon,,,,,1
+title,RADIAL LEAD ALUMINUM ELECTROLYTIC CAPACITORS ZLJ,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.farnell.com/datasheets/2321359.pdf,,,,,-
+sha256,0698b786f6f87e0362827616304a3b4c2f685029fab026804be7dc75d23759a4,,,,,-
+pages,3,,,,,-
+number,63ZLJ220M10X16,10x16,-40C..105C,-,-,3
+number,100ZLJ100M10X20,10x20,-40C..105C,-,capacitance=100uF volts=100V esr=0.084ohm ripple=1430mA,3
+number,80ZLJ100M10X16,10x16,-40C..105C,-,capacitance=100uF volts=80V esr=0.11ohm ripple=1040mA,3

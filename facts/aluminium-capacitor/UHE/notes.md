@@ -1,0 +1,9 @@
+- e-uhe.pdf (CAT.8100M) prints no revision or date (PDF metadata CreationDate 2023-08-23).
+- Tables list base part numbers only: UHE1V471MPD1TD (base UHE1V471MPD, p4) has added size code "1" + taping suffix "TD"; UHE1H471MHD6CV (base UHE1H471MHD6, p5) has suffix "CV". Pages 2-6 state cut/formed/taped codes are appended after the 12th digit (adding "1" if absent), and refer to the Guidelines for Aluminum Electrolytic Capacitors for specs and MOQ; packing left "-".
+- esr and esr_cold store maximum impedance at 100 kHz (20 C and -10 C respectively), as no separate ESR is printed.
+- Rated ripple frequency factor column "10kHz or more" is recorded as f=10kHz; UHE2A101MPD (100 uF) uses the "39 to 330 uF" row, while the three 470 uF parts use "390 to 1000 uF".
+- Stability at low temperature (120 Hz, p1) impedance ratios Z(-25C)/Z(+20C) and Z(-40C)/Z(+20C) are 2 and 3 max for 25-100 V (covers all four parts).
+- Leakage current values are printed in the tables (at 20 C after 2 minutes, matching 0.01CV); entered with after=120s.
+- Surge voltage is not specified in this catalog sheet.
+- Radial lead drawing (p1): negative lead 15 mm min, positive lead 4 mm min longer; pitch tolerance +/-0.5 mm; length tolerance alpha = 2.0 mm for L >= 20 mm (1.5 mm for L < 20 mm); diameter phiD + 0.5 mm max (no minus tolerance printed). Lead dia for phi12.5 is 0.6 mm for L <= 25 mm (0.8 mm for L > 25 mm).
+- Pressure relief vent is drawn on the radial can (p1). Recommended PCB hole size is not printed in e-uhe.pdf.
