@@ -61,8 +61,8 @@ cells are above 60 °C, a wire of the pack or of the thermistor is loose. Every 
 are below 0 °C or above 45 °C, because a wire is loose or because a cell is broken; between that the lights show how full it is. It begins by itself when the cells are
 warm enough (3 °C) or cool enough (42 °C). After every run: the switch to the motor board no longer opens. That empties the pack within days, so take it out.
 
-**Charging takes about 5 hours** at a port and a cable that give 3 A, 8 hours at one of 1.5 A, and 21 to 33 hours at an old one of 0.5 A or behind an adapter
-from USB-A, which all look alike to it. More than 0.7 A would warm the cells in a closed handle for the two hours that it saves. It ends at 4.17 V a cell, 0.03 below full, which
+**Charging takes about 5 hours** at a port and a cable that give 3 A, 8 hours at one of 1.5 A. Take one of these: at an old port of 0.5 A or
+behind an adapter from USB-A, which all look alike to it, it takes 21 to 33 hours, and more in bursts than such a port has to give. More than 0.7 A would warm the cells in a closed handle for the two hours that it saves. It ends at 4.17 V a cell, 0.03 below full, which
 costs 3 % of a charge and lets the cells live longer.
 
 The charger takes less when its input sinks to 4.25 V, so a weak port or a long thin cable charges slower and does not break down. Without the resistor at
@@ -73,15 +73,16 @@ The charger takes less when its input sinks to 4.25 V, so a weak port or a long 
     nihilo -C examples/blower/grip sim levels
 
 The program that goes into the chip, the circuit with the inductance of its wires, the cells, the ports and a stand-in for the motor board
-(`packages/my/drive`), in 42 scenarios of `hw/main.nhl`. The pack is two thirds full unless something else is said. Temperatures are those
+(`packages/my/drive`), in 43 scenarios of `hw/main.nhl`. The pack is two thirds full unless something else is said. Temperatures are those
 that a part gets if it goes on for good, on this board in still air of 25 °C, without what the cells and the handle add.
 
 | How somebody uses it | What came out |
 | --- | --- |
 | four levels, one press after the other (`levels`, `off-and-on`, `turbo`) | the fan runs as told 0.3 s after a press |
 | full speed into an open tube (`full-speed`) | 6.2 A out of the pack: half an hour. The warmest part, the regulator for 3.3 V, gets 47 °C |
-| 12 A for good (`twelve-amps`) | the two transistors of the switch get 33 °C, and the copper between them and the holes 12 °C warmer than the board, by the draft of its layout |
+| 12 A for good (`twelve-amps`) | the two transistors of the switch get 33 °C, and the copper between them and the holes up to 22 °C warmer than the board, by the draft of its layout |
 | 18 A for a second (`eighteen-amps`) | nothing opens |
+| a full pack is switched onto the empty capacitors of the motor board, 160 uF (`switches-on-softly`) | 12 A at most, over after 0.34 ms |
 | 27 A too much (`too-much`) | the switch opens after 1.3 s, the lights say so |
 | the pack gets empty in a run (`runs-empty`) | when a cell is below 3.0 V under load for a second the lowest light blinks and the fan goes a level down, at the lowest one it stops: no sudden end |
 | cells of 56 °C and of 63 °C (`warm-pack-runs`, `hot-pack-does-not`) | runs, and does not |
@@ -113,6 +114,10 @@ that a part gets if it goes on for good, on this board in still air of 25 °C, w
 | the fan is blocked (`fan-blocked`) | stops, alarm; the next press tries again |
 | the program hangs (`program-hangs`) | the fan stops after 0.3 s, the watchdog brings the program back after 8 s |
 
+**What the transistor bears when it closes** Nihilo does not judge, so this is by hand. The driver gives the gates 60 uA and 47 nF hold them back; the current rises to 12 A while the
+voltage falls, 64 W at the most and 11 mJ in all, 8 K inside. The sheet (Infineon BSC014N04LS, Rev. 2.7, page 6, diagram 3) allows 1.3 times that current for 1 ms, and it is over in a third
+of that. That line is for 25 °C at the case; with a handle of 60 °C it is three quarters of it. The cells bear 30 A for good.
+
 **Four weeks in a drawer** take 12 mAh of 3000. The simulation finds 17.3 uA out of the cells (`drawer`), and by the data sheets that is
 
 | | typical | at most | |
@@ -126,29 +131,25 @@ The rest are diodes, and the moments every 6 s in which the watchdog is fed. Not
 
 ## Size and price
 
-20 x 102 mm, 1 mm thick, 5.2 mm with its highest part, 103 parts on one side. For one device at 100 pieces `nihilo fab --draft` counts 28.01 USD without
-shipping and taxes: 20.97 for the three cells, 4.52 for the parts on the board, 0.35 for thermistor and sheet, both estimates, and 2.17 for the bare board, its
+20 x 102 mm, 1 mm thick, 5.2 mm with its highest part, 104 parts on one side. For one device at 100 pieces `nihilo fab --draft` counts 28.05 USD without
+shipping and taxes: 20.97 for the three cells, 4.55 for the parts on the board, 0.35 for thermistor and sheet, both estimates, and 2.18 for the bare board, its
 assembly and the soldering by hand. Not in it: the wires, the strips that join the cells and the handle.
 
 **70 um of copper** and not the usual 35, for the 12 A: with 35 um a neck between the two transistors came out 37 K warmer than the board, and `nihilo fab` takes no
-more than 30. With 70 um it is 12. Nihilo does not know what a factory asks for it, so **the price above is without that surcharge**.
+more than 30. With 70 um it is 22. Nihilo does not know what a factory asks for it, so **the price above is without that surcharge**.
 Gold (`finish enig`) and 1 mm are what the slim board with its bare rings asks for; at some factories that takes the dearer kind of assembly.
-
-## What does not hold
-
-**`pulled-while-charging` fails**, the plug pulled while it charges, which is what everybody does every day. The program does what it should. But in that moment the coil of the
-charger swings with the capacitance of its switches, and the model lets its pin `LX` go to 0.58 V below ground for 26 ns, until the diode of its own lower switch holds it. The data sheet
-(IP2326 V1.11, page 3) allows 0.3 V as an absolute limit and does not say for how long. Whether that limit is meant for so short a moment only the maker knows, and the capacitance in the
-model is an estimate. More capacitors at the input make it smaller, USB allows 10 uF there and they are used up. The scenario stays red until that is settled.
 
 ## What nobody has measured
 
 - **Everything**, for a start: no board exists. Whoever builds the first one connects a laboratory supply with 0.5 A in place of the cells before anything else.
 - **How warm the cells get.** The simulation leaves it out. By arithmetic with 20 to 30 mohm a cell, a run at full speed until the pack is empty makes them 30 to 45 K
   warmer if no heat leaves the handle, and 12 A for the quarter of an hour that the pack has them 60 to 90 K: the thermistor would end that run at 60 °C.
-- **A port or charger of 0.5 A.** 1 Mohm at `ISET` asks for 0.09 A, and what the pins of the controller leak adds up to 0.09 A more. The sheet of the IP2326 shows resistors
-  for 0.5 to 1.5 A only, and does not say how it steps up with less. In its model it takes bursts of 1.2 A for some microseconds: an adapter with its capacitors bears them
-  (`charges-at-an-old-port`), and `UsbHost(500mA)` of Nihilo, which looks at single moments, switches off.
+- **A port or charger of 0.5 A: slow, against the letter of the rule, and unproven.** 1 Mohm at `ISET` asks for 0.09 A, and what the pins of the controller leak adds up to 0.09 A
+  more. The sheet of the IP2326 shows resistors for 0.5 to 1.5 A only, and does not say how it steps up with less. In its model it takes 0.4 A on average, in bursts of 1.2 A
+  for some microseconds; an adapter with its capacitors bears them (`charges-at-an-old-port`), but USB 2.0, 7.2.1, calls the current of a port a limit and not an average.
+- **The plug pulled while it charges.** The coil of the charger then swings, and without `dlx` its pin `LX` goes to 0.58 V below ground for 26 ns. The sheet (IP2326 V1.11, page 3) allows
+  0.3 V and no time beyond. With `dlx`, a Schottky diode from ground to `LX`, it is 0.29 V: within the limit, but close to it, at 25 °C and with a capacitance at `LX` that
+  is an estimate. From 50 to 400 pF it came out between 0.27 and 0.30 V. The first board has to show it on an oscilloscope.
 - **How fast it charges to the end.** The hours above are the charge of the cells over the current that the resistors set, and some more for the end, where the current sinks.
 - Guesses in the simulation: 0.3 uH for the wires of the pack and as much for those of the motor, 110 uF on the motor board and that 5 mA lift them to
   1.5 V, 30 mohm by which the program judges a cell under load, and what the fan takes (k = 3.06e-9 Nm s2).

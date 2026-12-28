@@ -20,6 +20,10 @@ sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
 version = "1.0.0"
 sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
 
+[packages."diode/b5819w"]
+version = "1.0.0"
+sha256 = "ae94e9aa0e3c9b6c653109a23983629c7f81bd9bf8d7cf70da4c04aeea371d5e"
+
 [packages."diode/series-pair"]
 version = "1.0.0"
 sha256 = "2657674f90f54576b11d406320b3bc58d49ea1c60cac4a1a1de6dcc6314ec7ed"

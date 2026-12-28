@@ -17,6 +17,7 @@ use inductor/fxl0630
 use diode/tvs
 use diode/series-pair
 use diode/1n4148w
+use diode/b5819w
 use connector/usb-c
 use led/indicator
 use switch/ts1187a
@@ -189,6 +190,10 @@ device BlowerGrip {
     net VOUT 12.5V amps 1A
     VBUS -- cin: Cap(2.2uF, volts: 16V) { near coil.A within 3mm } -- GND
     VBUS -- coil: PowerInductor(2.2uH) -- LX -- chg.LX
+    // Pulling the plug while it charges lets the coil swing: LX went to -0.58 V, and the sheet of the charger allows -0.3 V, for no time beyond.
+    dlx: B5819w
+    dlx.K -- LX
+    dlx.A -- GND
     VBUS -- rvin: Res(1) -- VIN -- chg.VIN           // the maker shows 0.5 ohm against noise
     VIN -- cvin: Cap(10uF, volts: 25V) { near chg.VIN within 3mm } -- GND
     chg.BST -- cbst: Cap(100nF, volts: 50V) { near chg.BST within 3mm } -- LX
@@ -431,6 +436,7 @@ device BlowerGrip {
         place co2 at 13.9mm 24.95mm
         place cbst at 8mm 19.75mm rot 180deg
         place coil at 10mm 14.85mm rot 90deg
+        place dlx at 16.15mm 16.35mm
         place cvin at 5.4mm 21.2mm rot 180deg
         place rvin at 5.3mm 19.05mm rot 90deg
         place cin at 10mm 9.25mm rot 270deg
@@ -562,6 +568,18 @@ scenario drawer for 45s {
 }
 
 // -------------------------------------------------------------------- what it carries
+
+// A full pack closes onto the empty capacitors of the motor board: six of 22 uF hold 132 uF at no volts, a fifth more by their tolerance. 28 mV at the shunt are 14 A.
+scenario switches-on-softly for 1.7s {
+    before ready
+    set c1.charge 1
+    set c2.charge 1
+    set c3.charge 1
+    set drive.bulk 160uF
+    at 1.2s press sw for 120ms
+    expect volts BM -28mV..5mV from 1.2s to 1.6s
+    expect drive "runs 8000" by 1.7s
+}
 
 // An open tube at full speed.
 scenario full-speed for 4.7s {
@@ -799,8 +817,8 @@ scenario plug-in-a-run for 5.2s {
     expect eye never "alarm"
 }
 
-// The plug is pulled while it charges, as everybody does every day: the lights show how full the pack is, then it sleeps. This one FAILS as long as the model of the charger lets its
-// pin LX swing 0.58 V below ground for 26 ns in that moment, where its data sheet allows 0.3 V: README.md, "What does not hold".
+// The plug is pulled while it charges, as everybody does every day: the lights show how full the pack is, then it sleeps. Without dlx the pin LX of the charger goes to 0.58 V below
+// ground for 26 ns in that moment, and its data sheet allows 0.3 V: README.md, "What nobody has measured".
 scenario pulled-while-charging for 7s {
     before ready
     at 300ms set host.connected 1
