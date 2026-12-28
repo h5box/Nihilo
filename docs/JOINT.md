@@ -219,7 +219,9 @@ but have no motor. With 500 beats a second, and all crystals exactly alike:
 | the core has the commands of 16 joints after | | 0.24 ms |
 | the four buses hear the beat within | 50 us wanted | 10 us; 11 us at 700 beats a second |
 
-What a real joint adds is not in that: it looks at its commands once in each period of its current, so up to 50 us of its own come on top. Nobody has
+What a real joint adds is not in that: it looks at its commands once in each period of its current, so up to 50 us of its own come on top.
+`examples/joint24/pair` has two of them, whole boards with motors and firmware on a bus each: sent 23 degrees with one beat, they are never more than
+0.03 mrad apart on the way, which at their 1.6 rad/s are some 20 us. Alike as they are they show the time of the buses and not what motors differ in. Nobody has
 measured that on real chips. With clocks that run 100 millionths apart and main loops that ask every 1 to 10 us, the beats of both chips lie within 10 us
 (`cargo test -p nihilo-native --test group`).
 

@@ -72,3 +72,25 @@ fn a_splash_of_solder_does_not_hold_the_brake_off() {
     let brakes = |run: usize| v["result"]["runs"][run]["checks"][0]["passed"] == true;
     assert!(brakes(0) && brakes(1), "{v:#}");
 }
+
+/// Two boards with their motors on a bus each, sent somewhere with one beat. One that obeyed a beat later than the other would be 3 mrad behind it:
+/// 1.6 rad/s for 2 ms. A tenth of that is asked for.
+#[test]
+fn joints_on_two_buses_go_as_one() {
+    let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/joint24");
+    let dir = Dir::new("joint24-pair");
+    copy(&project, &dir.0);
+    let pair = dir.0.join("pair");
+    let v = nihilo(&pair, &["sim", "together"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    let table = std::fs::read_to_string(pair.join("build/sim/together/motion.csv")).unwrap();
+    let mut lines = table.lines();
+    let names: Vec<&str> = lines.next().unwrap().split(',').collect();
+    let column = |name: &str| names.iter().position(|n| *n == name).unwrap_or_else(|| panic!("{names:?}"));
+    let (left, right, speed) = (column("left.angle"), column("right.angle"), column("left.speed"));
+    let rows: Vec<Vec<f64>> = lines.map(|l| l.split(',').map(|x| x.parse().unwrap()).collect()).collect();
+    let most = |f: &dyn Fn(&Vec<f64>) -> f64| rows.iter().map(|r| f(r).abs()).fold(0.0, f64::max);
+    let (apart, fastest) = (most(&|r| r[left] - r[right]), most(&|r| r[speed]));
+    println!("{:.3} mrad apart at most, {fastest:.2} rad/s", apart * 1e3);
+    assert!(fastest > 1.4 && apart < 0.1 * fastest * 2e-3, "{apart} rad, {fastest} rad/s");
+}
