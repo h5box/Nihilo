@@ -64,6 +64,11 @@ fn start(dir: &Path, args: &[&str]) -> (Live, String) {
     (live, at)
 }
 
+/// Compiles what the device needs, however long that takes: whoever ends after some seconds would not come to run it on a slow machine.
+fn built(dir: &Path) {
+    drop(start(dir, &["--bare"]));
+}
+
 fn python() -> Option<String> {
     let python = std::env::var("NIHILO_PYTHON").unwrap_or("python3".into());
     if Command::new(&python).args(["-c", "import websockets.sync.client"]).output().is_ok_and(|o| o.status.success()) {
@@ -619,10 +624,11 @@ fn a_port_that_is_not_there() {
     let _alone = alone();
     let dir = Dir::new("dev-port");
     copy(Path::new(BOARD), &dir.0);
+    built(&dir.0);
     let port = if cfg!(windows) { "COM250" } else { "/dev/ttyNOBODY" };
     let out = Command::new(env!("CARGO_BIN_EXE_nihilo"))
         .current_dir(&dir.0)
-        .args(["dev", "--bare", "--ports", "--for=20", "--device", port])
+        .args(["dev", "--bare", "--ports", "--for=10", "--device", port])
         .output();
     let out = out.unwrap();
     let said = String::from_utf8(out.stderr).unwrap();
@@ -638,7 +644,8 @@ fn a_port_that_is_not_there() {
 fn it_ends_after_its_seconds() {
     let _alone = alone();
     let dir = lever("dev-ends");
-    let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(["dev", "--bare", "--for=60"]).output();
+    built(&dir.0);
+    let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(["dev", "--bare", "--for=10"]).output();
     let said = String::from_utf8(out.unwrap().stderr).unwrap();
     assert!(
         said.contains("open http://127.0.0.1:") && said.contains("\n1  checked in ") && said.contains("\n1  it runs, after "),

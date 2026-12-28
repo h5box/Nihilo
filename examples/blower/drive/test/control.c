@@ -33,6 +33,9 @@
 /* s for which a lower transistor has to be told to conduct after its current has been seen. Nothing here may count on
  * the way through the gate driver: 0.15 us is typical by the same table, and it names no least value. */
 #define ROOM 0.2e-6
+/* The oscillator inside of the AT32M412 from -40 to 105 C, by its datasheet 2.03, table 30 */
+#define CLOCK_SLOW (-0.02)
+#define CLOCK_FAST 0.015
 /* The board in the handle opens the switch of the pack when that has given so many amperes more than the drive says it
  * takes, in so many looks one after the other. */
 #define HANDLE_AMPS 3.0
@@ -53,6 +56,7 @@ typedef struct world {
     int leg;
     double gain;  /* by this the amplifier of phase A shows too much, and the two others too little */
     double drift; /* A, that all three show too much from 0.9 s on */
+    double clock; /* by this share the oscillator of the chip, and with it all that it counts, runs too fast */
 } world;
 
 #define USUAL                                                                                                          \
@@ -64,7 +68,7 @@ typedef struct found {
     double rpm, top;    /* at the end, and the most */
     double low, high;   /* A in the motor after 1.2 s */
     double volts, amps; /* the most there was */
-    double off;         /* share by which the speed that it tells is wrong in the end */
+    double off;         /* share by which the speed that it tells is wrong in the end, by its own clock */
     int error;
     double astray;       /* A, the sum of the three currents as the drive smooths it: the most there was */
     double fails, opens; /* s after `breaks_at`: the drive reports an error, the handle opens its switch */
@@ -83,7 +87,7 @@ static double noise(void) {
 
 static found play(world w) {
     enum { STEPS = 50 };
-    const double period = 1 / (double)CONFIG.hertz, h = period / STEPS;
+    const double period = 1 / ((double)CONFIG.hertz * (1 + w.clock)), h = period / STEPS;
     /* The pack: 71 mohm and 0.3 uH; six capacitors of 22 uF, of which some 70 uF are left at 12 V. */
     const double pack_ohms = 0.071, pack_henries = 0.3e-6, farads = 70e-6;
     double a = 0, b = 0, volts = w.cells, seen = w.cells, flows = 0, angle = 1, speed = w.turns * TURNS;
@@ -197,7 +201,7 @@ static found play(world w) {
         }
     }
     f.rpm = speed / TURNS;
-    f.off = f.rpm != 0 ? (double)drive_rpm(&d) / f.rpm - 1 : 0;
+    f.off = f.rpm != 0 ? (double)drive_rpm(&d) * (1 + w.clock) / f.rpm - 1 : 0;
     f.error = d.error;
     f.watts /= most(hurts, 1);
     f.over /= most(hurts, 1);
@@ -329,11 +333,23 @@ int main(void) {
         holds("the same the other way round, and drift", WITH(.gain = -ODD, .drift = DRIFT), gets);
         holds("a rotor that turns the other way", WITH(.turns = -3000), gets);
         holds("a rotor that turns already", WITH(.turns = 12000), gets);
+        /* The speed is as good as the clock of the chip, and the drive adds no more than the 1 % of `holds`. */
+        holds("a clock that is too slow", WITH(.clock = CLOCK_SLOW), gets * (1 + CLOCK_SLOW));
+        holds("a clock that is too fast", WITH(.clock = CLOCK_FAST), gets * (1 + CLOCK_FAST));
     }
     holds("a rotor caught at full speed", (world){USUAL, .turns = 25000, .cells = 12.6}, 20000);
 
     ends("all of the air gone at full speed", (world){USUAL, .rpm = 30000, .cells = 12.6, .calm_at = 1.2}, 0, 26640,
          13.5);
+    /* A hand before the inlet and all of the air gone at once, with a clock that is too fast: the machine promises
+     * 27 000 turns at the most. Nobody has weighed the wheel, so it may have half of what the drawings say. */
+    ends("the greatest load gone at full speed, a fast clock",
+         (world){USUAL, .rpm = 30000, .cells = 12.6, .calm_at = 1.2, .air = 4.13e-9, .clock = CLOCK_FAST}, 0, 27000,
+         13.5);
+    ends("the same with a wheel of half the weight",
+         (world){USUAL, .rpm = 30000, .cells = 12.6, .calm_at = 1.2, .air = 4.13e-9, .clock = CLOCK_FAST,
+                 .inertia = 3.32e-6},
+         0, 27000, 13.5);
     ends("no air from the start", (world){USUAL, .rpm = 30000, .cells = 12.6, .calm_at = 0}, 0, 26640, 13.5);
     ends("air from outside",
          (world){USUAL, .rpm = 8000, .cells = 12.6, .blows_at = 0.47, .blow = 0.08, .seconds = 0.65}, 6, 32000, 13.5);
@@ -341,8 +357,8 @@ int main(void) {
     ends("the pack gone at full speed", (world){USUAL, .rpm = 30000, .cells = 12.6, .gone_at = 1.4}, 4, 26640, 13.5);
     ends("something in the blades", (world){USUAL, .jams_at = 1, .seconds = 3}, 2, 20200, 13.5);
     /* The motor holds 30 A then, and letting go of them lifts the supply of full cells by 1.8 V for a moment, whatever
-     * the amplifiers say. That is above the 13.5 V that all of the board bears for good, and below the 17 V of the
-     * converter, which is the part that bears the least. */
+     * the amplifiers say. That is above the 13.5 V that all of the board bears for good, and below the 25 V of the
+     * capacitors, which are the parts that bear the least. */
     ends("something in the blades at full speed, amplifiers that do not agree, and drift",
          (world){USUAL, .rpm = 30000, .cells = 12.6, .jams_at = 1.3, .seconds = 3, .gain = ODD, .drift = DRIFT}, 2,
          26640, 14.5);
