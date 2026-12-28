@@ -96,7 +96,7 @@ jobs:
       NIHILO_CLANG: clang-18
       NIHILO_PYTHON: ${{ github.workspace }}/.venv/bin/python
       # One for all tests of a machine: with one each they compile the same simulator hundreds of times.
-      NIHILO_CACHE: /home/runner/kept
+      NIHILO_COMPILED: /home/runner/kept
     steps:
       - uses: actions/checkout@v6
       # The mirrors are slow at times, so what has come once is kept for a month.
@@ -222,7 +222,7 @@ jobs:
           path: /home/runner/kept
           key: kept-${{ matrix.kept }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: kept-${{ matrix.kept }}-
-      - run: python3 .github/kept.py begin "$NIHILO_CACHE"
+      - run: python3 .github/kept.py begin "$NIHILO_COMPILED"
       # The log keeps everything, the page what is worth reading: not what passing tests say.
       - name: Tests
         shell: bash
@@ -230,7 +230,7 @@ jobs:
           (${{ matrix.run }}) 2>&1 | tee tests.log |
             awk '/^successes:$/ { quiet = 1 } /^(failures:$|test result:)/ { quiet = 0 } !quiet { print; fflush() }'
       - if: ${{ !cancelled() }}
-        run: python3 .github/kept.py end "$NIHILO_CACHE"
+        run: python3 .github/kept.py end "$NIHILO_COMPILED"
       - uses: actions/cache/save@v5
         if: ${{ !cancelled() }}
         with:

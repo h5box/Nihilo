@@ -59,6 +59,11 @@ gets it to files that one may order. It is reached when
 - **Letters arrive at once** (rule of the owner, 27 December: one had lain for 32 minutes). Every letter to another session goes with `priority` `now`. It cuts no command off: it is read as soon as the one
   that runs has ended, after 1 to 4 s where none did, after three minutes where one took five. So no command in the foreground takes more than two minutes, and builds, whole runs and
   waiting go into the background. Say all in one letter. Whoever gets one changes what has to change and goes on where they were unless it says to stop.
+- **Five machines work down a list** (since the evening of 28 December), so that nobody's own machine is busy for an hour with a whole crate. A line in `plan/queue.txt` on your own
+  branch, pushed, is all: `N ID test COMMIT -p nihilo-lab`, `N ID part COMMIT program 1`, `N ID judge COMMIT examples/blocks/knob fab`; `plan/tools/worker.py` says the rest. ID is a word that
+  nobody has used, best with your name in front; COMMIT has its 40 digits. When it is over the machine writes you one line, and `results/ID.txt` on `claude/nihilo-worker-N` says what
+  failed. Machine 1 is the coordinator's, 2 is for simulation and robots, 5 for boards, chips and parts; 3 and 4 judge boards for hours, ask the coordinator. They have no LeRobot, no
+  firmware of others but ST's and Artery's; CI has. `plan/queue.txt` is not merged. Do not write to these sessions: they think as little as they can.
 - A red test is repaired by the owner of the code, first of all. No test, tolerance or promise is loosened to become green.
 - **No part moves on a board that has been judged.** A board of `examples` that stands or is routed differently has lost its verdict: a whole run takes up to a day, and somebody may have its order files
   already. Who changes the placer or the router keeps every one of them to the last digit, or asks the coordinator before it is pushed.

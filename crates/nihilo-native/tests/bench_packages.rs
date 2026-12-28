@@ -133,7 +133,7 @@ fn every_model_does_what_its_bench_expects() {
     all.retain(|(device, _)| is_meant(&only, device.strip_prefix(&registry).unwrap().to_str().unwrap(), exists));
     // A list that means nothing would be green without having tried anything.
     assert!(!all.is_empty(), "no package that NIHILO_PACKAGES={only} names has a program in test/bench");
-    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("bench-packages")).unwrap();
+    let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("bench-packages")).unwrap();
     let next = std::sync::atomic::AtomicUsize::new(0);
     let failed = std::sync::Mutex::new(Vec::new());
     std::thread::scope(|s| {

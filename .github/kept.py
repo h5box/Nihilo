@@ -5,9 +5,9 @@
     kept.py end <cache>
 
 Nearly all the time of a test that plays a device goes into compiling the simulator, which most changes leave as it is. Its objects
-lie in NIHILO_CACHE under the hash of everything that went into them, so that one of last week is as good as one of today. Without
-`end` they would grow for ever: it throws away whatever nobody asked for since `begin`, and what a program computed, which is named
-after that very program and of no use to the next one.
+lie in NIHILO_COMPILED under the hash of everything that went into them, so that one of last week is as good as one of today. Without
+`end` they would grow for ever: it throws away whatever nobody asked for since `begin`. What a program computed is not among them:
+every test computes its own.
 """
 import os
 import pathlib
@@ -21,11 +21,6 @@ LONG_AGO = 2 * 24 * 3600
 
 def inside(top):
     return [top, *(p for p in top.rglob("*") if not p.is_symlink())] if top.is_dir() else [top]
-
-
-def is_of_a_program(top):
-    """Results lie one directory deeper, in one that has the hash of the program for a name."""
-    return top.is_dir() and any(p.is_dir() and len(p.name) == 64 and set(p.name) <= set("0123456789abcdef") for p in top.iterdir())
 
 
 def begin(cache):
@@ -46,7 +41,7 @@ def end(cache):
     kept, gone, size = 0, 0, 0
     for top in sorted(cache.iterdir()):
         files = inside(top)
-        if top.name == "began" or is_of_a_program(top) or max(p.stat().st_mtime for p in files) < began:
+        if top.name == "began" or max(p.stat().st_mtime for p in files) < began:
             shutil.rmtree(top) if top.is_dir() else top.unlink()
             gone += 1
             continue

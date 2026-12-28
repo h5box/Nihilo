@@ -156,7 +156,7 @@ fn memories(isa: &str, flash: (u32, u32), ram: (u32, u32)) -> McuInfo {
 
 /// What clang made in earlier runs of the tests is used again.
 pub fn cc() -> Cc {
-    Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cpu-cache")).unwrap()
+    Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cpu-cache")).unwrap()
 }
 
 pub fn is_arm(isa: &str) -> bool {

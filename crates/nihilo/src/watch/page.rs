@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 
 /// Compiles the machine for a page.
 fn module(show: &Show, cache: &Path) -> Result<PathBuf, Diags> {
-    let cc = Cc::new(cache)?;
+    let cc = Cc::shared(cache)?;
     if let Err(what) = cc.wasm_linker()? {
         return Err(Diag::error("T010", format!("clang {what}, and so no page can be made")).help(NO_WEB).into());
     }

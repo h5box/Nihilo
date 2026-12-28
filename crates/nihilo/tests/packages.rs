@@ -203,7 +203,7 @@ fn models_compile_for_windows() {
     }
     let registry = registry();
     let all: Vec<Trial> = trials(&chosen(&registry)).into_iter().filter(|t| t.wrong.is_none()).collect();
-    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("windows")).unwrap();
+    let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("windows")).unwrap();
     let failures = on_all_cores(&all, |t| {
         let mut project = Project::load(&t.dir).unwrap();
         project.registry = registry.clone();

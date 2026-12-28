@@ -38,7 +38,7 @@ DRIVERS = "drivers"
 # Libraries and a firmware by others, built and played as they are. ci.yml fetches them for this part only.
 FETCHED = ["am32", "at32m41x_library", "at32m41x_motor", "esp_idf", "odrive", "pico", "tinyusb", "vesc"]
 PACKAGES = "packages"
-# Looks at what is compiled again and what is not, so it cannot share NIHILO_CACHE with anybody.
+# Looks at what is compiled again and what is not, so it cannot share NIHILO_COMPILED with anybody.
 ALONE = "firmware_build"
 # Machines for the simulator, for the program, for the packages of the registry and for the templates.
 SIMULATOR, PROGRAM, SHARES, FACTORIES = 3, 4, 2, 4
@@ -64,7 +64,7 @@ SECONDS = {
 }
 
 TEST = "cargo test --locked --no-fail-fast"
-OWN = "env -u NIHILO_CACHE"
+OWN = "env -u NIHILO_COMPILED"
 # What a test that passes has said: ci.yml looks whether it had what it compares with.
 SAY = " -- --show-output"
 

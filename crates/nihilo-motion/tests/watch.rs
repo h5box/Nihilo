@@ -107,7 +107,7 @@ fn show() -> Show {
 fn built(show: &Show, main: (&'static str, &str), sanitized: bool) -> Option<PathBuf> {
     let said = show.check();
     assert!(said.0.is_empty(), "{said:?}");
-    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
+    let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
     let files = show.files(main);
     let at = cc.directory(files.iter().map(|(name, text)| (name, text))).unwrap();
     let units: Vec<&str> = files.iter().map(|f| f.0).filter(|f| f.ends_with(".c")).collect();
@@ -140,7 +140,7 @@ fn there_is_a_program_for_windows() {
         eprintln!("skipped: lld-link is not installed");
         return;
     }
-    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
+    let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
     let files = show().files(WATCHER);
     let at = cc.directory(files.iter().map(|(name, text)| (name, text))).unwrap();
     let mut flags = Host::Windows.flags(&cc).unwrap();

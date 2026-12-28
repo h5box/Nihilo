@@ -34,13 +34,6 @@ class Kept(unittest.TestCase):
         self.assertEqual(self.left(), ["0123456789abcdef", "a.o", "new.o"])
         self.assertTrue(headers.is_file())
 
-    def test_what_a_program_computed_goes(self):
-        kept.begin(self.cache)
-        self.write(f"attacks/{'5' * 64}/{'6' * 64}")
-        self.write("c.o")
-        kept.end(self.cache)
-        self.assertEqual(self.left(), ["c.o"])
-
     def test_it_is_old_enough_to_be_touched(self):
         """`nihilo` notes a use only once a day, so whatever comes from another run has to look older than that."""
         object_ = self.write("a.o")

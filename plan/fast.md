@@ -23,7 +23,7 @@ More machines do not help for long: the work grows with the project. So the rule
 
 | What | Who | What holds |
 |---|---|---|
-| One cache for all tests of a machine, and what clang made stays from one run of CI to the next (`.github/kept.py`) | coordinator | It lies under the hash of all that went into it, so it cannot be old |
+| What clang made is shared by all tests of a machine and stays from one run of CI to the next (`NIHILO_COMPILED`, `.github/kept.py`) | coordinator | It lies under the hash of all that went into it, so it cannot be old. Results are shared by no two tests: the first try did, and one test looked at what another had computed |
 | A run on the main line is seen through; what comes meanwhile waits | coordinator | |
 | Every day `main` is tested from nothing | coordinator | Nobody has to believe in what is kept |
 | Results are named by the question: the simulator's image and all that was done to the session. What is no session, by the sources of the crates that compute it | power-physics | The same output, byte for byte, with old results and without; a share, drawn by lot, is computed again and compared, and a difference is an error that names it |
