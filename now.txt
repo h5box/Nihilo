@@ -1,6 +1,6 @@
 pp-b-lab: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 attacks and production test
-test a_capacitor_that_empties_slowly ... ok
-test a_net_that_keeps_its_charge ... ok
-test a_pin_that_only_listens ... ok
-test a_supply_that_gives_a_tenth_more ... ok
-test a_pump_past_the_button ... ok
+test robust::every_button_gets_a_finger ... ok
+test robust::nothing_reaches_ground ... ok
+test robust::the_same_on_one_processor ... ok
+test robust::scenarios_that_no_jig_can_play ... ok
+test robust::a_supply_that_the_board_makes_from_another has been running for over 60 seconds
