@@ -8,6 +8,8 @@ use super::cable::{self, Cable, GRIP, REAL};
 use super::now::{How, Senses, seen, tail};
 use super::past::{Past, World, redo, within_after};
 use super::port::refused;
+use super::ports::{self, Ports};
+use super::record::hex;
 use super::socket::{Door, Guest, Sent, same};
 use super::{Event, News, Page, Served, Terminal};
 use crate::brush::{self, Brush, Eye};
@@ -71,6 +73,8 @@ pub struct Options {
     /// A board that is there besides, and the word by which a page says that a person holds the button for it.
     pub real: Option<Cable>,
     pub hand: String,
+    /// For programs that know nothing of this.
+    pub ports: Option<Ports>,
 }
 
 /// What only a wire has.
@@ -269,6 +273,7 @@ struct Wire<'a> {
     how: How,
     real: Option<Cable>,
     hand: String,
+    ports: Option<Ports>,
     /// Who holds the button for it, since which press, and the last sign of that.
     holds: Option<(u64, u64, Instant)>,
     /// The last press, by whom, and how many there have been of all pages together.
@@ -363,6 +368,7 @@ pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: Options, folder
         lan: o.how.lan,
         real: o.real,
         hand: o.hand,
+        ports: o.ports,
         holds: None,
         pressed: (None, 0),
         lapsed: 0,
@@ -486,6 +492,7 @@ impl Wire<'_> {
                 if !self.steps {
                     self.apart += (due - self.now() - PATIENCE * self.rate.max(1.0)).max(0.0);
                 }
+                self.reads()?;
                 self.moves(due)?;
             }
             None if self.steps || self.server.is_none() || self.rate == 0.0 => {
@@ -499,6 +506,8 @@ impl Wire<'_> {
             let now = self.now();
             let pace = (now - self.paced.1) / self.paced.0.elapsed().as_secs_f64();
             self.tell(&json!({ "told": "pace", "pace": pace, "seconds": now }));
+            let complaints = self.ports.as_mut().map(Ports::complaints).unwrap_or_default();
+            complaints.iter().for_each(|text| self.terminal.tell(&json!({ "told": "ports", "text": text }), text));
             self.paced = (Instant::now(), now);
         }
         Ok(())
@@ -510,6 +519,32 @@ impl Wire<'_> {
         self.clients.get(&who)?.waits.as_ref().map(|w| w.until)
     }
 
+    /// What programs have written to the ports goes to the device while nobody else commands.
+    fn reads(&mut self) -> Result<(), Diag> {
+        let now = self.now();
+        let Some(typed) = self.ports.as_mut().filter(|_| self.server.is_some()).map(|p| p.typed(now)).transpose()? else { return Ok(()) };
+        if typed.is_empty() {
+            return Ok(());
+        }
+        let allowed = self.commanding(ports::WHO);
+        if self.ports.as_mut().is_some_and(|p| p.is_refused(allowed.is_err())) {
+            let names: Vec<&str> = typed.keys().map(String::as_str).collect();
+            let who = self.commands.map(|(who, _)| who);
+            let text = format!("what a program writes to {} goes nowhere: guest {} commands", names.join(", "), who.unwrap_or_default());
+            self.announce(&json!({ "told": "ports", "refused": names, "who": who }), &text);
+        }
+        if allowed.is_ok() {
+            let send = typed.iter().map(|(path, bytes)| (path.clone(), hex(bytes))).collect();
+            let request = Request::Step { seconds: 0.0, send, set: BTreeMap::new(), volts: Vec::new() };
+            let Request::Step { seconds, send, set, volts } = &request else { return Ok(()) };
+            let device = self.device()?;
+            let ready = device.ready(*seconds, send, set, volts)?;
+            device.does(&ready)?;
+            self.done(ports::WHO, now, &request);
+        }
+        Ok(())
+    }
+
     fn moves(&mut self, due: f64) -> Result<(), Diag> {
         let Some(server) = &mut self.server else { return Ok(()) };
         let rows = self.clients.values().flat_map(|c| c.rows.iter().map(|r| r.next));
@@ -518,6 +553,9 @@ impl Wire<'_> {
         let next = rows.chain(waits).filter(|t| !server.session.has_come(*t)).fold(server.session.now() + STRIDE, f64::min);
         server.session.run_until(next.min(due))?;
         let heard = server.hears()?;
+        if let Some(ports) = &mut self.ports {
+            ports.hears(&heard.text)?;
+        }
         for l in &heard.log {
             let sign = if l.fault { "FAULT " } else { "" };
             let event = json!({ "told": "log", "seconds": l.at, "part": l.part, "text": l.text, "fault": l.fault });
@@ -771,6 +809,7 @@ impl Wire<'_> {
         self.senses = next.senses;
         self.unasked = Unasked { heard: heard.clone(), lost: next.lost + lost, left_out: next.left_out.clone() };
         self.is_done(self.round, true);
+        self.plugs();
         let now = self.now();
         self.settles(was);
         self.binds();
@@ -794,6 +833,22 @@ impl Wire<'_> {
         self.announce(&event, &text);
     }
 
+    /// The ports go to the device that runs now.
+    fn plugs(&mut self) {
+        let (Some(ports), Some(server)) = (&mut self.ports, &self.server) else { return };
+        let (event, text) = match ports.joins(server) {
+            Ok(new) if new.is_empty() => return,
+            Ok(new) => {
+                let text = new.iter().map(|(name, at)| format!("`{name}` is {at} for programs that open a port"));
+                (json!({ "told": "ports", "ports": ports.told() }), text.collect::<Vec<_>>().join("\n"))
+            }
+            Err(d) => {
+                (json!({ "told": "ports", "ports": ports.told(), "error": [d] }), format!("no program can open a port: {}", d.message))
+            }
+        };
+        self.announce(&event, &text);
+    }
+
     fn reached(&self, seconds: f64) -> bool {
         self.server.as_ref().is_some_and(|s| s.session.has_come(seconds))
     }
@@ -804,6 +859,9 @@ impl Wire<'_> {
         let wall = Instant::now();
         self.apart = self.wall() - now;
         self.paced = (wall, now);
+        if let Some(ports) = &mut self.ports {
+            ports.begins_anew();
+        }
         // Nobody could say anything meanwhile.
         self.commands.iter_mut().for_each(|(_, at)| *at = wall);
         for c in self.clients.values_mut() {
@@ -953,6 +1011,7 @@ impl Wire<'_> {
         hello["stale"] = json!(self.round != self.saved.0);
         hello["old"] = self.is_old();
         hello["check"] = self.check.clone();
+        hello["ports"] = json!(self.ports.as_ref().map(Ports::told));
         hello["page"] = json!(self.drawn.as_ref().map(|(round, _)| round));
         hello
     }
@@ -1213,7 +1272,8 @@ impl Wire<'_> {
     fn commanding(&mut self, who: u64) -> Result<(), Diag> {
         match self.commands {
             Some((other, _)) if other != who => {
-                let text = format!("guest {other} commands, and you are guest {who}");
+                let other = if other == ports::WHO { "a program at a port".into() } else { format!("guest {other}") };
+                let text = format!("{other} commands, and you are guest {who}");
                 Err(wrong(text, "`{\"do\":\"take\"}` takes the command; what the world does, `set` and `touch`, everybody may do"))
             }
             Some(_) => {

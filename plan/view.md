@@ -180,7 +180,7 @@ the simulated circuit. On an operating system a pair of pseudo terminals stands 
 | 0.3 s without `alive` | yes; the source of a machine may say another number |
 | the serial port | Windows is in the first version, beside Linux and macOS: by `serial2` (BSD-2-Clause or Apache-2.0), for our own code has no `unsafe`. Where there is no port the tests at least see that it says so clearly |
 
-Order: the library and the reader against the simulated port; then `--device`, for looking only; then the button and orders (all three done on 28 December, before a simulated board); then the record for `compare`.
+Order: the library and the reader against the simulated port; then `--device`, for looking only; then the button and orders; then the record for `compare`. All four done on 28 December, before a simulated board. Left out: the simulated twin beside the real one does not get its orders, only the one of `compare` does.
 
 ## Who and when
 
@@ -195,7 +195,7 @@ Until always means 17:30 UTC. The last column is as of 27 December, 21:30 UTC.
 | 29 December | `nihilo dev`: the wire, a page that follows the source, complaints at their place, the full simulation behind it | chips; the page: boards | there; the page of a device is to take its numbers from the wire, then nobody waits for its own simulation any more |
 | 29 December | a second `nihilo dev` asks the first one and says how it is; `now.json` | chips | there |
 | 30 December | `now.png` and `notes.json`; `crates/nihilo/templates/blank/AGENTS.md` tells the agent to work so; a blind trial with it: is it faster, and is it better? | boards, coordinator | AGENTS.md is written and waits for the trial |
-| 30 December | a brain in Python walks a machine over the wire, by the clock and by steps; the arm of `examples/arm6` by LeRobot as before, now with the page beside it | robots, chips | a brain walks the duck over the wire, at one twentieth of the clock |
+| 30 December | a brain in Python walks a machine over the wire, by the clock and by steps; the arm of `examples/arm6` by LeRobot as before, now with the page beside it | robots, chips | a brain walks the duck over the wire, at one twentieth of the clock; LeRobot moves the arm of `examples/arm-driver` beside the page, `nihilo dev --ports`. That of `examples/arm6` speaks no language of LeRobot |
 | 31 December | `view.toml`, and the mode in which one arranges the panel; cameras in the scene, their pictures at the brain | boards, robots | begun |
 | from 1 January | the library for firmware, first over USB; then WLAN; things that are gripped | chips, simulation | |
 

@@ -2,6 +2,7 @@
 the arm on the simulated board `examples/arm-driver`, through its USB port.
 
     arm_lerobot.py goals <nihilo> <directory of the device>      its driver, as fast as it goes
+    arm_lerobot.py page <nihilo> <directory of the device>       the same at a port of `nihilo dev`, which draws its page
     arm_lerobot.py readme <nihilo> <directory of the device>     the steps of README.md there
 """
 import ast
@@ -126,6 +127,47 @@ def goals(nihilo, device):
         moves(board)
 
 
+class Looked(Board):
+    """The board of `nihilo dev`: its port, and a guest of the wire who looks on."""
+
+    def __init__(self, port, sim, wire):
+        self.port, self.process, self.wire = port, sim, wire
+
+    def now(self):
+        """A step that sends nothing takes the command from nobody."""
+        return self.wire.ask(do="step", seconds=0)["seconds"]
+
+
+def page(nihilo, device):
+    sys.path.append(str(pathlib.Path(__file__).with_name("dev")))
+    from guest import Guest
+
+    pipe = subprocess.PIPE
+    dev = subprocess.Popen([nihilo, "-C", device, "--json", "dev", "--ports"], stdout=pipe, stderr=subprocess.DEVNULL, text=True)
+    watchdog = threading.Timer(600, dev.kill)
+    watchdog.start()
+    try:
+        told = {}
+        while not {"open", "new", "page"} <= set(told):
+            line = dev.stdout.readline()
+            assert line, told
+            said = json.loads(line)
+            told[said["told"]] = said
+        threading.Thread(target=lambda: [None for _ in dev.stdout], daemon=True).start()
+        wire = Guest(told["open"]["wire"])
+        ((_, port),) = wire.hello["ports"].items()
+        wire.ask(do="play", scenario="lerobot")
+        wire.ask(do="give")
+        board = Looked(port, dev, wire)
+        board.ready()
+        moves(board)
+        assert Guest(told["open"]["wire"]).hello["commands"] == 0, "LeRobot is it who commands"
+    finally:
+        dev.terminate()
+        dev.wait()
+        watchdog.cancel()
+
+
 def moves(board):
     bus = SerialMotorsBus(board.port, {n: Motor(i + 1, "sts3215", MotorNormMode.DEGREES) for i, n in enumerate(NAMES)})
     bus.connect()
@@ -213,4 +255,4 @@ def readme(nihilo, device):
 
 
 if __name__ == "__main__":
-    {"goals": goals, "readme": readme}[sys.argv[1]](*sys.argv[2:])
+    {"goals": goals, "page": page, "readme": readme}[sys.argv[1]](*sys.argv[2:])
