@@ -1,6 +1,6 @@
 one-knob: judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blocks/knob fab
-123/219 attacks, about 12 min left, last power-loss supply 1.031ms after power-up for 500ms
-128/219 attacks, about 12 min left, last power-loss supply 7.521ms after power-up for 20ms
-134/219 attacks, about 11 min left, last power-loss supply 206.3ms after power-up for 20ms
-137/219 attacks, about 11 min left, last temperature start and work at 0C
-140/219 attacks, about 10 min left, last temperature start and work at 50C
+174/219 attacks, about 7 min left, last tolerance device 16
+178/219 attacks, about 6 min left, last tolerance device 19
+180/219 attacks, about 6 min left, last tolerance device 18
+182/219 attacks, about 5 min left, last tolerance device 22
+185/219 attacks, about 5 min left, last stimulus dog.fuse.share at 890m
