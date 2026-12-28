@@ -1,0 +1,17 @@
+part,what,pin,low,high,page
+all,amps,,-,20mA,4
+all,absolute,VDD,-0.5V,20V,4
+all,absolute,VSS,-20V,0.5V,4
+all,absolute,SIG_A_IN/OUT SIG_A_OUT/IN SIG_B_OUT/IN SIG_B_IN/OUT SIG_C_IN/OUT SIG_C_OUT/IN SIG_D_OUT/IN SIG_D_IN/OUT,-,-,-
+all,over-supply,SIG_A_IN/OUT SIG_A_OUT/IN SIG_B_OUT/IN SIG_B_IN/OUT SIG_C_IN/OUT SIG_C_OUT/IN SIG_D_OUT/IN SIG_D_IN/OUT,-,0.5V,4
+all,absolute,CONTROL_A CONTROL_B CONTROL_C CONTROL_D,-,-,-
+all,operating,VDD,3V,18V,4
+all,operating,VSS,-,-,-
+all,operating,SIG_A_IN/OUT SIG_A_OUT/IN SIG_B_OUT/IN SIG_B_IN/OUT SIG_C_IN/OUT SIG_C_OUT/IN SIG_D_OUT/IN SIG_D_IN/OUT,-,-,-
+all,operating,CONTROL_A CONTROL_B CONTROL_C CONTROL_D,0V,-,4
+all,watts,,-,-,-
+CD4066BM96,theta-ja,,-,109.7C/W,5
+CD4066BPWR,theta-ja,,-,101.8C/W,5
+all,junction,,-,150C,4
+all,ambient,,-55C,125C,4
+all,esd-hbm,,-,500V,4

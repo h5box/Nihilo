@@ -1,0 +1,8 @@
+- Rev C (SCDS392C, p.4): Abs Max IS/ID(CONT) is printed as the formula "IDC ± 10%" referencing Recommended Operating Conditions (5.3), where IDC NOM is 150 mA (Tj=25C), 120 mA (85C), 60 mA (125C), 50 mA (130C); Ipeak (1 ms, 10% duty) is 300/300/180/160 mA. Left amps as - instead of computing +10% or picking one Tj row.
+- P.4 Abs Max also lists ISEL/IEN = -30 mA to 30 mA, CDM ESD = ±750 V, and Ptot = 500 mW derating above TA=53C by 5.16 mW/C for DGS(VSSOP).
+- P.4 Recommended Operating Conditions has no TJ operating row (TJ is only a test condition up to 130C for IDC/Ipeak), so junction uses Abs Max TJ = 150C.
+- P.5/P.6 off_leakage takes the first printed line IS(OFF) at VDD=5V (0.005 nA typ, 0.9 nA max over -40C..125C) per Rule 6d; ID(OFF) at VDD=5V is 0.01 nA typ, 3.5 nA max. Drain off capacitance CDOFF (p.6) is 28 pF typ (CSOFF=6 pF recorded).
+- P.1 Block Diagram labels the common pin D1, whereas p.3 pinout and p.22 truth table call it D; used D per pins.csv.
+- P.5/P.7/P.9/P.10 input logic levels VIH/VIL all span -40C..125C and give the same IIH/IIL (±0.005 uA typ, ±0.05 uA max). No internal pull-up/pull-down resistor exists (p.24 only suggests an external pull-down on EN).
+- P.28 Package Option Addendum (9-Nov-2025) also lists TMUX1104DGSR.A (lead finish variant only, excluded) and DQA (USON-10) orderables TMUX1104DQAR/.A/G4.A (different package, excluded).
+- P.31 DGS0010A body is square (2.9..3.1 mm both ways); Note 3 (mold flash <=0.15 mm) is body_along and Note 4 (interlead flash <=0.25 mm) is body_across. All p.32 land pattern dimensions are in parentheses (reference).

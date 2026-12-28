@@ -1,0 +1,46 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+ways,-,8,-,x,-,1
+common,-,D,-,-,-,4
+chooses,-,S0/S1/S2/S3/S4/S5/S6/S7,-,-,-,23
+enable_active,-,low,-,-,-,4
+on_ohms,-,75,1300,ohm,vcc=5V; VDD=5V VSS=0V,10
+on_ohms,-,60,550,ohm,vcc=10V; VDD=10V VSS=0V,10
+on_ohms,-,60,300,ohm,vcc=24V; VDD=24V VSS=0V,10
+on_ohms,-,60,550,ohm,vcc=-5V..5V; VDD=5V VSS=-5V,10
+on_ohms,-,60,300,ohm,vcc=-12V..12V; VDD=12V VSS=-12V,10
+on_ohms_flat,-,60,150,ohm,vcc=5V..24V; All supplies,10
+off_leakage,-,0.3,1000,nA,; VDD=24V VSS=0V,10
+off_capacitance,-,3,-,pF,; CS(OFF) 5V/-5V and 24V/0V,11
+on_capacitance,-,11,-,pF,; CS(ON)/CD(ON) VDD=24V VSS=0V,11
+on_time,-,110,230,ns,vcc=24V; VDD=24V VSS=0V tON(EN) CL=50pF RL=10kohm,12
+off_time,-,85,140,ns,vcc=24V; VDD=24V VSS=0V tOFF(EN) CL=50pF RL=10kohm,12
+break_time,1,75,-,ns,; VDD=24V VSS=0V CL=15pF RL=10kohm,13
+charge,-,2,-,pC,; VDD=24V VSS=0V,11
+bandwidth,-,430,-,MHz,; VDD=24V VSS=0V RL=50ohm CL=5pF,11
+signal_low,-,0,-,V,; relative to VSS,8
+signal_high,-,0,-,V,; relative to VDD,8
+supply_current,-,21,80,uA,; IDD VDD=24V VSS=0V nEN=0V,9
+input_high,1.35,-,-,V,pin=A0/A1/A2/nEN vcc=5V..24V,10
+input_low,-,-,0.8,V,pin=A0/A1/A2/nEN vcc=5V..24V,10
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,up,-,-,pin=nEN,23
+input_pull,-,down,-,-,pin=A0/A1/A2,23
+input_current,-,0.6,1,uA,pin=A0/A1/A2/nEN,10
+theta_jb,-,69.1,-,C/W,-,8
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,7
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=S0,7
+counts_from,-,VDD,-,-,pin=S1,7
+counts_from,-,VDD,-,-,pin=S2,7
+counts_from,-,VDD,-,-,pin=S3,7
+counts_from,-,VDD,-,-,pin=S4,7
+counts_from,-,VDD,-,-,pin=S5,7
+counts_from,-,VDD,-,-,pin=S6,7
+counts_from,-,VDD,-,-,pin=S7,7
+counts_from,-,VDD,-,-,pin=D,7

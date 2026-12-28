@@ -1,0 +1,10 @@
+- `file` reports 10 pages, but PDFium renders 35 pages (body p.1-18, addendum dated 24-Sep-2026 p.19-20, materials p.21-23, outlines p.24-34, notice p.35).
+- `source.csv` covers `SOIC-14` (`D`) and `TSSOP-14` (`PW`) orderables including obsolete `CD4066BM`, `CD4066BMT`, `CD4066BPW`; omitted `.A` and `G4` variants per forms.md.
+- Section 5.3 (p.4) contradicts itself: table `VDD - VSS` max is `18 V`, while footnote 1 states `24V`. Absolute max `VS/VD` is `VSS - 0.5` to `VDD + 0.5 V` (`over-supply` = `0.5V` from `VDD`; low end `-0.5V` from `VSS` not representable in `over-supply`). Control pins have `ISEL/IEN` ±30 mA only (no voltage abs max row).
+- Section 5.2 (p.4) lists ESD HBM `±500 V` and CDM `±1500 V` (CDM higher than HBM).
+- Section 5.5 header (p.5-8) repeats leftover `VSUPPLY = ±5V, and RL = 100 Ω` text contradicting individual rows (`VDD` = 5/10/15/20 V, `RL = 10kΩ`).
+- `VILC` (`Control input, low voltage (max)`, p.8) prints `1` inside the `TYP` column; recorded as `most` `1V` per forms.md rule 1.4. `IIN` (p.8) shows garbled repeated labels and `VCC <= VDD - VSS VDD = 18V`; values span `-0.8` to `0.8 uA` at -55/-40 C, `±0.2` typ at 25 C.
+- `SCHS051J` lacks tables for `off_capacitance`, `on_capacitance`, `on_time`, `off_time`, `break_time`, `charge`, `on_ohms_flat` (`Delta RON` on p.5 is switch-to-switch mismatch, not flatness). `off_leakage` (10 pA typ, 10 V, 25 C) and `bandwidth` (40 MHz typ "Frequency response, switch On", "-3 dB" not stated) come from p.1 Features.
+- `supply_current` (`IDD`, p.7) uses highest supply `VDD = 20 V` (`6.5 uA` typ at 25 C, `11 uA` max at 125 C). Section 5.6 (p.8) gives signal `tpd` (20/10/7 ns typ) rather than control turn-on/turn-off times.
+- `input_ohms` is `-` (p.1 mentions `10^12 ohm` control input impedance, not an internal pull resistor). `theta_jc_bottom` is `-` (5.4 p.5 gives `RthetaJC(top)` only: 69.4 C/W for D, 44.3 C/W for PW).
+- `values.csv` adds leading `part` column because `theta_jb` differs (`67.9` vs `68.2 C/W`, p.5). `limits.csv` `theta-ja` differs (`109.7` vs `101.8 C/W`, p.5).
