@@ -65,7 +65,9 @@ pub fn silent_ground(d: &Design) -> Option<Diag> {
         return None;
     }
     let into = |part: PartId| {
-        if is_capacitor(d, part) || contact_mm2(d, part, d.ground).is_none() {
+        // What clamps a surge or a coil passes nothing for good.
+        let is_clamp = d.def(part).class == PartClass::Diode;
+        if is_capacitor(d, part) || is_clamp || contact_mm2(d, part, d.ground).is_none() {
             return None;
         }
         let nets: BTreeSet<NetId> = d.parts[part].pins.iter().flatten().copied().filter(|n| *n != d.ground).collect();

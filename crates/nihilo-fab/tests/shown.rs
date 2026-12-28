@@ -233,23 +233,24 @@ fn ground_gets_no_neck() {
 /// The source says what a net carries that ends in ground, and nothing of ground.
 #[test]
 fn silent_ground_is_named() {
-    let of = |ground: &str, amps: &str| {
+    let with = |ground: &str, amps: &str, r: &str| {
         let source = format!(
-            "use passive, connector/screw-terminal, registered
+            "use passive, connector/screw-terminal, diode/tvs
             part Shunt {{ class resistor\nbrief \"Shunt\"\npin 1 A passive\npin 2 B passive\nthrough A B\nmodel {{ resistor r A B ohms 2mohm }}\nfootprint \"R2512\" {{\npad 1 rect 1.6mm x 3.4mm at -2.9mm 0mm\npad 2 rect 1.6mm x 3.4mm at 2.9mm 0mm\n}}\nbody 6.3mm x 3.2mm x 0.6mm color \"#202020\" }}
             device Low {{
                 net VIN 12V
                 net LOW amps {amps}
                 net GND ground{ground}
                 in: Screw2; in.P1 -- LOW; in.P2 -- GND
-                r: Shunt; r.A -- LOW; r.B -- GND
+                {r}
                 VIN -- c: Cap(100nF) -- GND
                 VIN -- p: Res(1k) -- LOW
                 board {{ size 40mm x 30mm; test-points none }}
             }}"
         );
-        nihilo_fab::silent_ground(&boards::device(&source.replace(", registered", "")))
+        nihilo_fab::silent_ground(&boards::device(&source))
     };
+    let of = |ground: &str, amps: &str| with(ground, amps, "r: Shunt; r.A -- LOW; r.B -- GND");
     let told = of("", "12A").expect("a note");
     assert!(
         told.code == "F035" && told.message.contains("GND") && told.message.contains("through r up to 12A") && told.message.contains("LOW"),
@@ -257,6 +258,9 @@ fn silent_ground_is_named() {
     );
     assert!(told.help.as_ref().unwrap().contains("`net GND ground amps 12A`"), "{told:?}");
     assert!(of(" amps 12A", "12A").is_none() && of("", "200mA").is_none());
+    // What clamps a surge passes nothing for good: there it is the plug.
+    let told = with("", "12A", "LOW -- r: Tvs(mpn: \"SMBJ24A\") -- GND").expect("a note");
+    assert!(told.message.contains("through in up to 12A"), "{told:?}");
 }
 
 /// The larger of what the source says and of what a run shows counts.
