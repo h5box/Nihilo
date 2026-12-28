@@ -207,7 +207,7 @@ scenario opens for 2s { set bench.volts 24V }
     println!("{heat} J: {found:?}");
     let whole = 22e-6 * 100.0 * 24.0 * 24.0 / 2.0;
     assert!(heat > 0.8 * whole && heat < 1.02 * whole, "{heat} of {whole} J");
-    assert_eq!(found.iter().map(|x| x.code.as_str()).collect::<Vec<_>>(), ["S050"], "{found:?}");
+    assert_eq!(found.iter().map(|x| x.code.as_str()).collect::<Vec<_>>(), ["S051"], "{found:?}");
     assert!(found[0].message.starts_with("q turns 59"), "{found:?}");
     let (heat, found) = of(1.0);
     assert!(heat < 1.02 * whole / 100.0 && found.is_empty(), "{heat} J: {found:?}");

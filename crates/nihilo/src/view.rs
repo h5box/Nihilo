@@ -234,7 +234,7 @@ fn nothing(d: &Design) -> Scene<'_> {
 /// tolerances. A stage that fails leaves a gap, and the page says so.
 fn draft(mut s: Sound, words: &Words, ctx: &mut Context) -> Done {
     let mut k = Known::new(&s.design);
-    k.simulate(&s, Fidelity::Fast, &mut ctx.watch());
+    k.simulate_draft(&s, &mut ctx.watch());
     k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
     s.answered(&k.runs, k.physics.is_some());
     let moves = page::moving(&s, &mut k.found, ctx)?;

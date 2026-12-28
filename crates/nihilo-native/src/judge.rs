@@ -184,7 +184,7 @@ fn hot_at_once(d: &Design, runs: &[SimReport], out: &mut Diags) {
         let path = &d.parts[part].path;
         out.push(
             Diag::note(
-                "S050",
+                "S051",
                 format!(
                     "{path} turns {heat} into heat within 20 ms in `{}`, with up to {across} across it, and gets rid of {lasts} for good; \
                      nobody has judged whether it bears so much at once",

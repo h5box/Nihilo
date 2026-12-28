@@ -4,7 +4,7 @@ use crate::outside::{Outside, outside};
 use crate::pieces::{self, Placed};
 use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_before, laid_out, means, played};
 use crate::weight::{Weight, weight};
-use crate::{solids, view};
+use crate::{small, solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
 use nihilo_geom::place;
 use nihilo_ir::assembly::AssemblySpec;
@@ -71,8 +71,18 @@ impl Known {
 
     /// All scenarios, recorded for the page.
     pub fn simulate(&mut self, s: &Sound, fidelity: Fidelity, w: &mut Watch) {
+        self.simulate_those(s, &s.design.scenarios.iter().collect::<Vec<_>>(), fidelity, w);
+    }
+
+    /// The scenarios that somebody can wait for, with coarse tolerances, for a page. What is left out is told.
+    pub fn simulate_draft(&mut self, s: &Sound, w: &mut Watch) {
+        self.simulate_those(s, &s.design.scenarios.iter().filter(|sc| !small::too_long(sc)).collect::<Vec<_>>(), Fidelity::Fast, w);
+        self.found.0.extend(small::left_out(&s.design));
+    }
+
+    fn simulate_those(&mut self, s: &Sound, all: &[&Scenario], fidelity: Fidelity, w: &mut Watch) {
         let d = &s.design;
-        if d.scenarios.is_empty() {
+        if all.is_empty() {
             return;
         }
         let made = built(s, &mut self.found, w);
@@ -82,8 +92,7 @@ impl Known {
         }
         let Some((firmware, image)) = take(made, &mut self.found) else { return };
         self.firmware = firmware;
-        let all: Vec<&Scenario> = d.scenarios.iter().collect();
-        let Played { runs, kept } = played(s, &image, &all, fidelity, &view::recording(d), &mut self.found, w);
+        let Played { runs, kept } = played(s, &image, all, fidelity, &view::recording(d), &mut self.found, w);
         if !kept.is_empty() {
             w.say(format!("nothing has changed for {} since an earlier run, so it was not repeated", kept.join(", ")));
         }
