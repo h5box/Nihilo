@@ -1,0 +1,10 @@
+- Source is onsemi (then ON Semiconductor) `MBR0520LT1/D`, Rev. 6, January 2012 (4 pages), downloaded from LCSC (`C23848`). Note: a newer Rev. 7 (October 2024) exists in search results, but `onsemi.com` was avoided due to shared crawl-delay load and `static6.arrow.com` returned no response.
+- Page 1 Features states `0.38 V Max @ 0.5 A, 25°C`, rounding the table value of `0.385 V` (p. 2); table takes precedence.
+- `reverse` table on p. 2 prints `mA` in the right-hand Unit column, while the `TJ = 25°C` cells explicitly show `75 μA` and `250 μA` (and `TJ = 100°C` shows `5 mA` and `8 mA`).
+- `IFSM = 5.5 A` is specified for `Halfwave, Single Phase, 60 Hz` (8.3 ms half-cycle), recorded as `surge_time = 8.3 ms`.
+- `ESD Ratings: Human Body Model = 3B, > 8000 V` (p. 2); recorded as `8000V` in `limits.csv` (Machine Model C > 400 V also noted).
+- `forward_curve` at `0.005 A` (1/100 of 0.5 A) is below the lower axis of Fig. 1 (`0.01 A`), so recorded as `-`; `0.05 A` (`0.256 V`) and `0.5 A` (`0.356 V`) were digitized from Fig. 1 (p. 3) at `TJ = 25°C`.
+- `reverse_curve` at `VR = 4 V` (1/5 of 20 V) was digitized from Fig. 4 (`TJ = +25°C`: `5.35 uA`) and Fig. 2 (`TJ = 100°C`: `1170 uA`).
+- `capacitance` is `-` because there is no table entry (Fig. 3 curve shows ~180 pF at 0 V, ~44 pF at 10 V, ~33 pF at 20 V, but `capacitance` is not marked `curve`).
+- `SBR8` prefix (`SBR80520LT1G`, `SBR80520LT3G`) designates automotive/unique site and control change requirements (p. 1).
+- Case 425-04 Issue G (p. 4): controlling dimension is inch; printed mm values are used. Soldering footprint prints `land_outer = 4.19`, `land_inner = 2.36`, `land_length = 0.91`, `land_width = 1.22` mm (`land_centres` not printed).

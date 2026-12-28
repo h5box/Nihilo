@@ -1,0 +1,8 @@
+- Source: LCSC-hosted Littelfuse official datasheet for C151304 (`Revised: 02/23/17`, 8 pages); littelfuse.com is on the README refuse list. No document number or revision letter is printed.
+- Only SP3012-04UTG uses uDFN-10; SP3012-03UTG (uDFN-6), SP3012-06UTG (uDFN-14), and SP3012-04HTG (SOT23-6) are in different cases and excluded from source.csv.
+- Pinout note (p.1): pins 6, 7, 9, 10 are not internally connected (listed as NC) but should be connected to the PCB trace for flow-through routing.
+- Functional block diagram (p.1) shows rail-to-rail steering diodes plus a unidirectional Zener diode, so `direction` is `one`.
+- Temperature ratings (p.2): TOP Operating Temperature = -40 to 125 C (used for `ambient` in source.csv), TSTOR = -55 to 150 C; TJ is not separately printed so `junction` is `-`.
+- ESD & capacitance (p.2): IEC 61000-4-2 air discharge is ±25 kV (contact ±12 kV in limits.csv). I/O-to-I/O capacitance CI/O-/O is 0.3 pF typ / 0.4 pF max at 0 V, 1 MHz.
+- uDFN-10 (p.6, JEDEC MO-229): GND pads 3 and 8 are wider (b1 = 0.35..0.45 mm, land X1 = 0.40 mm) than I/O & NC pads (b = 0.15..0.25 mm, land X = 0.20 mm), so `lands.csv` is included.
+- `lands.csv` shows the split Alternative layout (10 separate pads, 0.40 x 0.675 mm for pads 3 & 8); the Recommended layout merges pads 3 & 8 into a single 0.40 x 1.55 mm center pad (Y1 = 1.55 mm).

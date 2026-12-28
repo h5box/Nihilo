@@ -1,0 +1,9 @@
+- `MBRS2040LT3/D` Rev. 8 (October 2025, 7 pp) includes the SMB CASE 403A-03 Issue J outline (`98ASB42669B`) on p.6; `NRVBS2040LNT3G` is the AEC-Q101 automotive version (Rev. 8 removed EOL `NRVBS2040LT3G`).
+- p.2 `IO = 2.0 A` specifies `TC = 103 C` (`where=case`); Fig. 5 (p.3) labels the derating x-axis `TL, LEAD TEMPERATURE`. `IFSM = 70 A` is single-phase halfwave 60 Hz (`8.3 ms`).
+- p.1 Features gives HBM ESD as `3B (> 16000 V)`; no `TA` ambient operating range or 25 C ambient power dissipation (`watts`) is listed.
+- p.2 `RthetaJA = 78 C/W` (1 x 0.5 in pad per lead, FR4); `RthetaJL = 22.5 C/W` (0.108 x 0.085 in min pad per lead, FR4).
+- p.2 `VF` at `TJ = 125 C` is `0.34 V` max (`2.0 A`) and `0.45 V` max (`4.0 A`).
+- Fig. 1 (p.3) y-axis starts at `0.1 A`, so `forward_curve` at `0.01 * amps` (`0.02 A`) is not shown. `0.2 A` = `0.31 V` (0.313 V) and `2.0 A` = `0.41 V` (0.406 V) at `TJ = 25 C`.
+- Fig. 3 (p.3) at `VR = 8 V` (`volts/5`): `TJ = 25 C` ≈ `4.6 uA`, `TJ = 100 C` ≈ `0.98 mA` (`125 C` ≈ `3.2 mA`).
+- `capacitance` is curve-only (Fig. 7, p.4: ~417 pF @ 1 V, ~203 pF @ 5 V, ~149 pF @ 10 V, ~110 pF @ 20 V, ~84 pF @ 40 V), so left `-`.
+- Minor drawing typos: Fig. 8 (p.4) labels the `22.5 C/W` curve `Rtja` (same value as `RthetaJL`), and Fig. 10 (p.4, junction-to-ambient) copies the formula `Rtjl(t) = Rtjl*r(t)` from Fig. 9.

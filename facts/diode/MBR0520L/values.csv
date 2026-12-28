@@ -1,0 +1,19 @@
+item,least,typical,most,unit,condition,page
+diodes,-,1,-,x,-,1
+arrangement,-,single,-,-,-,1
+amps_temperature,-,90,-,C,where=lead,2
+surge_time,-,8.3,-,ms,-; 60Hz halfwave single phase,2
+forward,-,-,0.300,V,if=0.1A; tj=25C pulse 300us duty<=2%,2
+forward,-,-,0.385,V,if=0.5A; tj=25C pulse 300us duty<=2%,2
+forward_curve,-,-,-,V,if=5mA; off-chart below 10mA,-
+forward_curve,-,0.256,-,V,if=50mA; tj=25C Fig 1,3
+forward_curve,-,0.356,-,V,if=0.5A; tj=25C Fig 1,3
+reverse,-,-,75,uA,vr=10V tj=25C; pulse 300us duty<=2%,2
+reverse,-,-,5,mA,vr=10V tj=100C; pulse 300us duty<=2%,2
+reverse,-,-,250,uA,vr=20V tj=25C; pulse 300us duty<=2%,2
+reverse,-,-,8,mA,vr=20V tj=100C; pulse 300us duty<=2%,2
+reverse_curve,-,5.35,-,uA,tj=25C vr=4V; Fig 4,3
+reverse_curve,-,1170,-,uA,tj=100C vr=4V; Fig 2,3
+capacitance,-,-,-,-,vr=-,-
+recovery,-,-,-,-,-,-
+theta_jl,-,150,-,C/W,-,2

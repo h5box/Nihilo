@@ -1,0 +1,9 @@
+- Source: TI SLVSBO7O (Dec 2012, Revised Aug 2024; 39 pages including Package Option Addendum dated 19-Nov-2026). Covers TPD1E05U06 (DPY, DYA), TPD4E05U06 (DQA), and TPD6E05U06 (RVZ); this form covers DPY (TPD1E05U06DPYR).
+- source.csv lists TPD1E05U06DPYR (reel 10000, p.37) and TPD1E05U06DPYT (reel 250, p.20-21); excludes .B/G4 plating variants (TPD1E05U06DPYR.B, TPD1E05U06DPYTG4, TPD1E05U06DPYTG4.B) and other packages (DYA, DQA, RVZ).
+- pins.csv uses 1,K,passive and 2,A,passive for a 1-line unidirectional TVS; TI Table 4-1 names pin 1 I/O (marked bar end, cathode) and pin 2 GND (anode).
+- Absolute Maximum Ratings prints TA (-40..125 C) and Tstg (-65..155 C), not TJ; limits.csv junction and watts are `-` (40 W is 8/20 us peak pulse power, recorded in pulse_power).
+- Section 6.3.2 (p.12) states IEC 61000-4-4 EFT (80 A, 5/50 ns) was validated on TPD4E05U06 only.
+- values.csv clamp keeps the two reverse-direction (I/O to GND) TLP rows (10 V @ 1 A, 14 V @ 5 A; 100 ns width, 200 ps rise); the two GND-to-I/O rows (3 V @ 1 A, 7 V @ 5 A) are omitted to avoid duplicate (ipp, pulse) keys.
+- ILEAK (0.01 nA typ, 10 nA max) and CL (0.42 pF typ at 25 C) are specified at VIO = 2.5 V, not VRWM = 5.5 V; forward (0.6 V) is taken from section 6.4 prose ("lower diodes Vf (-0.6 V)") with no IF given.
+- RthetaJA (697.3 C/W) and JEDEC ESD (HBM +/-4000 V, CDM +/-1500 V) are specifically for DPY package (not DYA: 772.1 C/W, HBM +/-2500 V).
+- DPY0002A (p.34) prints 0.65 mm basic center-to-center spacing between opposite pads 1 and 2 (across, not along a row, so pitch is `-`); leadless X1SON so span = body_across (0.9..1.1 mm). Land pattern (p.35) prints (0.7) centers, 2X (0.3) x 2X (0.5), (R0.05) TYP corners.

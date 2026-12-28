@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+direction,-,one,-,-,-,3
+lines,-,2,-,x,-,3
+breakdown,26.5,27.0,27.5,V,it=5mA,6
+clamp,-,-,36,V,ipp=1A pulse=8/20us,6
+clamp,-,-,70,V,ipp=3A pulse=8/20us,6
+pulse_power,-,-,160,W,pulse=8/20us,4
+reverse,-,0.02,1,uA,vr=24V; typ printed as <0.02 uA,6
+capacitance,-,23,50,pF,vr=0V; f=1MHz,6
+capacitance_curve,-,-,-,pF,vr=-; table line at 0V present,-
+forward,-,-,-,V,if=-,-
+dynamic_ohms,-,-,300,ohm,-; Rdiff at IR=0.5mA,7

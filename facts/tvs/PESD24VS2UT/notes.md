@@ -1,0 +1,8 @@
+- Source PDF is RS Online-hosted `PESDxS2UT series` (NXP/Philips sheet with Nexperia transition notice on PDF p.1); document order number `9397 750 12823` (p.14), released `2004 Apr 15`, no revision number printed.
+- Page numbers in CSVs are PDF viewer page numbers (1–14; printed footer page numbers are offset by −1 because PDF p.1 is the Nexperia notice).
+- Package packing qty (`,215` = 3000 reel) is not printed in this datasheet, so `packing` is `-`.
+- `FEATURES` on PDF p.3 quotes best-in-series values (`330 W`, `20 V @ 18 A`, `<700 nA`), which belong to `PESD3V3S2UT`; `PESD24VS2UT` values from the tables are `160 W`, `70 V @ 3 A`, `23 kV` IEC 61000-4-2 contact.
+- `reverse` typical value is printed as `<0.02 uA` at `VRWM = 24 V` (p.6); entered as `0.02` in `typical` with `max = 1 uA`.
+- `dynamic_ohms` (`300 ohm` max, p.7) is the small-signal differential resistance `Rdiff` measured at `IR = 0.5 mA`, not a high-current TLP dynamic resistance.
+- `capacitance_curve` is `-` because the table provides `Cd` at `VR = 0 V` (`23 pF` typ, `50 pF` max); Fig. 7 (p.8) plots `Cd` vs `VR` up to 24 V.
+- `watts` (steady-state), `theta-ja`, `forward`, and recommended PCB land pattern are not in this datasheet (`-`). SOT23 outline (p.12, issue date `06-03-16`) lists `e1 = 0.95 mm` and `e = 1.9 mm`.
