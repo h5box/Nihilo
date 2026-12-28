@@ -1,6 +1,6 @@
-arm-meter3: test 3c920977355ee90ba2a49153796b204fb3a151da -p nihilo-lab
-test neighbours::only_these_do_no_harm ... ok
-test neighbours::parts_beside_each_other ... ok
-test electric::a_reading_that_climbs ... ok
-test electric::a_node_of_a_can_bus_is_commanded ... ok
-test robust::a_button_that_is_pressed_twice ... ok
+arm-348: test 881f16163e8477b100246079bcfd4e2ef64535ca -p nihilo
+test view::waves::tests::long_waves_keep_the_moments_that_matter ... ok
+test view::waves::tests::period_of_an_uneven_clock ... ok
+test view::waves::tests::what_was_thinned_out_is_no_signal ... ok
+test words::tests::a_table_goes_out_and_comes_back ... ok
+test step_picture::tests::a_picture_shows_what_the_step_is_about ... ok
