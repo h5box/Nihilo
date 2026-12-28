@@ -16,6 +16,8 @@ const has = (text, ...words) => { for (const w of words) if (!text.includes(w)) 
   const tabs = () => page.getByRole("tab").allTextContents();
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto(at);
+  // The page that waits for the first one goes away by itself.
+  await page.locator("canvas.scene").waitFor();
   await until("the scene", () => page.evaluate(() => !!self.nihilo?.stage()));
   // The layout of the board comes later, and with it the last sheets.
   await until("the board", async () => (await tabs()).includes("Board"));
@@ -37,9 +39,10 @@ const has = (text, ...words) => { for (const w of words) if (!text.includes(w)) 
   await page.locator(".own .sorts .grip").nth(1).press("ArrowUp");
   await until("the voltage first", async () => /v3v3/i.test(await page.locator(".own .sorts li input").first().inputValue()));
   await button("Plot").click();
-  await button("Remove Heat").click();
+  await button("Remove Thermal").click();
   await button("Save current view").click();
   await button("Dark").click();
+  await page.locator(".sorts").first().scrollIntoViewIfNeeded();
   const [grip, row] = [page.locator(".sorts").first().locator(".grip").first(), page.locator(".sorts").first().locator("li").first()];
   const first = await row.textContent(), box = await grip.boundingBox(), tall = (await row.boundingBox()).height;
   await page.mouse.move(box.x + 8, box.y + 8), await page.mouse.down(), await page.mouse.move(box.x + 8, box.y + 8 + 1.1 * tall, { steps: 6 }), await page.mouse.up();
@@ -53,13 +56,13 @@ const has = (text, ...words) => { for (const w of words) if (!text.includes(w)) 
   // The program has read it, and the page is as it was arranged.
   await until("the arrangement by its file", () => page.evaluate(() => nihilo.arranged()?.panels[0]?.id === "own Cockpit" && nihilo.arranged().tabs[1] === "own Cockpit"));
   const after = await tabs();
-  if (after[1] !== "Cockpit" || !after.includes("More") || after.includes("Heat")) throw new Error(`tabs are ${after}`);
+  if (after[1] !== "Cockpit" || !after.includes("More") || after.includes("Thermal")) throw new Error(`tabs are ${after}`);
   await page.getByRole("tab", { name: "Cockpit" }).click();
   await until("both in the panel", async () => (await page.locator(".sheet .row .num, .sheet .act, .sheet .knob").count()) >= 2);
   if ((await page.evaluate(() => getComputedStyle(document.body).colorScheme)) !== "dark") throw new Error("it is not dark");
   await page.getByRole("tab", { name: "More" }).click();
-  await page.locator(".sheet").getByRole("button", { name: "Heat" }).click();
-  if (!(await tabs()).includes("Heat")) throw new Error("what stands under more does not open");
+  await page.locator(".sheet").getByRole("button", { name: "Thermal" }).click();
+  if (!(await tabs()).includes("Thermal")) throw new Error("what stands under more does not open");
 
   // A mistake in the file is said, and what is right in it holds.
   fs.writeFileSync(FILE, text.replace('"run", "Cockpit"', '"rum", "Cockpit"'));

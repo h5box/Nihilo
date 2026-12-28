@@ -1,7 +1,7 @@
 // What `check` says of the source, at the parts that it is about.
 
 import { derived, h } from "./kit/core.js";
-import { choose, found, nodeName, tree } from "./store.js";
+import { choose, found, nodeName, scene, tree } from "./store.js";
 import { bodiesOf, focus, pinned, stage } from "./stage.js";
 
 const folder = (file) => file?.replace(/:\d+$/, "").split("/").slice(0, -1).join("/") ?? "";
@@ -31,10 +31,12 @@ export const goTo = (node) => (choose(node.id), focus(node));
 /** A mark over each of them in the picture, which goes along with it. */
 export function Marks() {
   return () => {
-    if (!stage()) return null;
+    // Another scene has other bodies.
+    if (!stage() || !scene()) return null;
     return [...marked().values()].map(({ node, severity, all }) => {
       const mark = h("button", { type: "button", class: `mark ${severity}`, title: all.map((d) => d.message).join("\n"), "aria-label": `${nodeName(node)}: ${all.map((d) => d.message).join(" ")}`, onClick: () => goTo(node) }, "!");
-      pinned(mark, () => bodiesOf(node));
+      // At the part itself, and not in the middle between it and what belongs to it.
+      pinned(mark, () => { const own = bodiesOf({ at: node.at }); return own.length ? own : bodiesOf(node); });
       return mark;
     });
   };

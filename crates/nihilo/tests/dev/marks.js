@@ -13,6 +13,8 @@ const at = process.argv[2].replace(/^ws/, "http").replace(/wire$/, ""), FILE = "
   page.setDefaultTimeout(240000);
   const until = async (what, look) => { for (const end = Date.now() + 240000; !(await look()); await page.waitForTimeout(50)) if (Date.now() > end) throw new Error(`never: ${what}`); };
   await page.goto(at);
+  // The page that waits for the first one goes away by itself.
+  await page.locator("canvas.scene").waitFor();
   await until("the board", async () => page.evaluate(() => !!self.nihilo?.stage() && nihilo.tree().get("ldo")?.at?.part !== undefined));
   const marks = page.locator(".mark"), source = fs.readFileSync(FILE, "utf8");
   if (await marks.count()) throw new Error("something is marked though nothing is wrong");
