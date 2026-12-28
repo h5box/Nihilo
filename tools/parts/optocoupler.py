@@ -52,9 +52,13 @@ def lamp(p):
 def between_rows(part):
     """The room between both rows, less a quarter of a millimetre at each of them, as long as the case."""
     row = re.search(r"dual \S+ pitch \S+ span (\S+) pad (\S+) x", "\n".join(part.lands))
-    if not row:
+    single = [(number(w), number(x)) for w, x in re.findall(r"pad \S+ rect (\S+) x \S+ at (\S+) ", "\n".join(part.lands))]
+    if row:
+        across = number(row.group(1)) - number(row.group(2)) - 0.5
+    elif single and len({abs(x) for _, x in single}) == 1 and len({x for _, x in single}) == 2:
+        across = min(2 * abs(x) - w for w, x in single) - 0.5
+    else:
         raise Missing("two rows of pads, one for each side")
-    across = number(row.group(1)) - number(row.group(2)) - 0.5
     return "%smm x %smm" % (plain(across, 3), plain(part.body[1], 3))
 
 
@@ -66,6 +70,10 @@ def left(ic, ib, back):
 def build(sheet, row):
     p = Product(sheet, row)
     pins = p.pins()
+    if p.text("output") in ("open-collector", "push-pull"):
+        import light_driver
+        import logic_coupler
+        return (light_driver if p.value("peak_current", ("least", "typical")) else logic_coupler).build(sheet, row)
     if sorted(name for name, kind, _ in pins if kind != "no-connect") != ["A", "C", "E", "K"]:
         raise Missing("a model for these names of pins: it knows A, K, C and E")
     if p.text("output") != "transistor":

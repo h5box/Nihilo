@@ -443,6 +443,31 @@ class Tables(unittest.TestCase):
                 with self.assertRaisesRegex(Missing, told):
                     written(home)
 
+    def test_a_coupler_with_a_gate_turns_where_its_document_says(self):
+        text = written(os.path.join(EXAMPLES, "optocoupler/GATE8"))["package.nhl"]
+        self.assertIn("stimulus threshold 2.5mA 2.5mA..5mA", text)
+        # Half of the supply after the mean of 50 and 30 ns, through 1 Mohm.
+        self.assertAlmostEqual(number(re.search(r"waits gate GND farads (\S+)", text).group(1)) * 1e6 * math.log(2), 40e-9, delta=0.1e-9)
+        # 0.3 V with 10 mA, of which 1 ohm is behind VE.
+        self.assertIn("rds 29ohm", text)
+        text = written(os.path.join(EXAMPLES, "optocoupler/GATE6"))["package.nhl"]
+        self.assertIn("pmos up VO gate VCC vto 1V kp 5 rds 50ohm", text)
+        for old, new, told in (("lit,-,low", "lit,-,high", "lit"), ("all,saturation_high,-,0.2V,0.7V,ic=4mA,3\n", "", "saturation_high")):
+            with self.subTest(told), Changed("optocoupler/GATE6", "values.csv", old, new) as home:
+                with self.assertRaisesRegex(Missing, told):
+                    written(home)
+
+    def test_a_gate_driver_behind_a_light_keeps_what_its_document_says(self):
+        text = written(os.path.join(EXAMPLES, "optocoupler/DRIVE8"))["package.nhl"]
+        start, n = (number(re.search(what, text).group(1)) for what in (r"diode keeps tall VO is (\S+)", r"diode keeps tall VO is \S+ n (\S+)"))
+        ohms = number(re.search(r"pmos up .* rds (\S+)", text).group(1)) + 1 / (5 * 2.5)
+        for amps, volts in ((0.1, 2.0), (1.0, 3.0)):
+            self.assertAlmostEqual(n * 0.02585 * math.log(amps / start) + amps * ohms, volts, delta=0.01)
+        self.assertIn("supply VCC on 12V off 10V", text)
+        with Changed("optocoupler/DRIVE8", "values.csv", "all,saturation_high,-,3V,4V,ic=1A,3\n", "") as home:
+            with self.assertRaisesRegex(Missing, "saturation_high"):
+                written(home)
+
     def test_a_relay_has_the_volts_of_its_coil(self):
         """Its document has them as shares of the nominal voltage."""
         rows = list(csv.DictReader(io.StringIO(written(os.path.join(EXAMPLES, "relay/CLICK10"))["click10.csv"])))

@@ -1,0 +1,72 @@
+// A tenth less light than it needs and a tenth more, for a usual piece and for the worst; what stays at its output; both edges; its lockout.
+use passive
+use world/bench-supply
+use world/bench-load
+use isolator/hcpl-3120
+
+device Test {
+    net V5 5V
+    net GND ground
+    net I11
+    net O11
+    net S11 22.5V
+    u11: Hcpl3120
+    u11.VCC -- S11
+    u11.GND -- GND
+    V5 -- u11.A
+    u11.K -- I11
+    u11.VO -- O11 -- r11: Res(100k) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+        i11: BenchLoad
+        i11.P -- I11
+        i11.N -- GND
+        s11: BenchSupply
+        s11.P -- S11
+        s11.N -- GND
+        d11: BenchLoad
+        d11.P -- O11
+        d11.N -- GND
+        f11: BenchLoad
+        f11.P -- S11
+        f11.N -- O11
+    }
+    board { test-points none }
+}
+
+scenario drives for 14ms {
+    set supply.volts 5V
+    set s11.volts 22.5V
+    set i11.amps 2.07mA
+    expect volts O11 -50mV..50mV from 500us to 990us
+    at 1ms set i11.amps 2.53mA
+    expect volts O11 19.2V..22.73V from 1100us to 1990us
+    at 2ms set u11.threshold 5mA
+    expect volts O11 -50mV..50mV from 2100us to 2990us
+    at 3ms set i11.amps 5.5mA
+    expect volts O11 19.2V..22.73V from 3100us to 3990us
+    at 4ms set d11.amps 100mA
+    expect volts O11 19.41V..19.59V from 4100us to 4990us
+    at 5ms set d11.amps 0A
+    at 5ms set i11.amps 0A
+    at 5.1ms set f11.amps 100mA
+    expect volts O11 95mV..105mV from 5200us to 5900us
+    at 5.95ms set f11.amps 0A
+    at 7ms set i11.amps 10mA
+    expect volts O11 -50mV..50mV from 6500us to 7000.15us
+    expect volts O11 19.2V..22.73V from 7000.6us to 7490us
+    at 8ms set i11.amps 0A
+    expect volts O11 19.2V..22.73V from 7500us to 8000.15us
+    expect volts O11 -50mV..50mV from 8000.6us to 8490us
+    at 9ms set i11.amps 10mA
+    at 10ms set s11.volts 11V
+    expect volts O11 7.7V.. from 10200us to 10990us
+    at 11ms set s11.volts 10.4V
+    expect volts O11 -50mV..50mV from 11200us to 11990us
+    at 12ms set s11.volts 12V
+    expect volts O11 -50mV..50mV from 12200us to 12990us
+    at 13ms set s11.volts 12.6V
+    expect volts O11 9.3V.. from 13200us to 13990us
+}
