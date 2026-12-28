@@ -1,0 +1,73 @@
+part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 2
+stopped, code stopped, 604 s
+
+successes:
+---- how_hard_it_falls_is_what_the_page_says stdout ----
+not compared: `python3` has no mujoco and bam (set NIHILO_LEROBOT, see tools/lerobot.txt)
+successes:
+    how_hard_it_falls_is_what_the_page_says
+    the_bodies_carry_themselves
+    the_links_are_the_solids_of_the_package
+test result: ok. 3 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 105.06s
+     Running tests/compare.rs (/opt/nihilo-worker/target/debug/build/nihilo/76fc09b3b47cf256/out/compare-76fc09b3b47cf256)
+running 5 tests
+test the_pins_of_the_rp2040_are_like_those_of_a_real_one ... ok
+test an_rp2040_measures_itself_as_a_real_one ... ok
+test the_watchdog_of_the_rp2040_bites_like_a_real_one ... ok
+test the_drivers_of_the_rp2040_do_as_on_a_real_one ... ok
+test it_finds_what_was_bent ... ok
+successes:
+successes:
+    an_rp2040_measures_itself_as_a_real_one
+    it_finds_what_was_bent
+    the_drivers_of_the_rp2040_do_as_on_a_real_one
+    the_pins_of_the_rp2040_are_like_those_of_a_real_one
+    the_watchdog_of_the_rp2040_bites_like_a_real_one
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.33s
+     Running tests/dev.rs (/opt/nihilo-worker/target/debug/build/nihilo/26e3de18ec627eb1/out/dev-26e3de18ec627eb1)
+running 33 tests
+test a_brain_in_python ... ok
+test a_board_behind_a_radio ... ok
+test a_board_on_a_cable ... ok
+test a_board_on_the_page ... ok
+test a_brain_that_looks has been running for over 60 seconds
+test a_brain_that_looks ... ok
+test a_browser_comes ... ok
+test a_hand_on_the_button ... ok
+test a_machine_on_the_page ... ok
+test a_mistake_is_marked_where_it_is ... ok
+test a_port_that_is_not_there ... ok
+test a_scenario_is_played ... ok
+test a_second_one_asks has been running for over 60 seconds
+test a_second_one_asks ... ok
+test a_servo_on_the_page has been running for over 60 seconds
+test a_servo_on_the_page ... ok
+test a_temperature ... ok
+test by_steps_it_is_nihilo_step ... ok
+test by_the_clock ... ok
+test it_begins_with_a_mistake ... ok
+test it_does_not_listen_to_itself ... ok
+test it_ends_after_its_seconds has been running for over 60 seconds
+test it_serves_a_page has been running for over 60 seconds
+test nobody_is_there_any_more has been running for over 60 seconds
+test programs_that_know_of_ports_only has been running for over 60 seconds
+test it_ends_after_its_seconds ... ok
+test it_serves_a_page ... ok
+test nobody_is_there_any_more ... ok
+test programs_that_know_of_ports_only ... ok
+test the_door ... ok
+test the_page_follows has been running for over 60 seconds
+test the_page_is_arranged has been running for over 60 seconds
+test the_program_in_the_guide_runs has been running for over 60 seconds
+test the_page_follows ... ok
+test two_at_once has been running for over 60 seconds
+test the_page_is_arranged ... ok
+test the_program_in_the_guide_runs ... ok
+test two_at_once ... ok
+test what_a_device_shows ... ok
+test what_cameras_see ... ok
+test what_cameras_see_by_the_clock ... ok
+test what_is_saved_is_there ... ok
+test what_is_saved_is_there_by_the_clock_and_on_the_page has been running for over 60 seconds
+test what_it_shows_is_on_the_page has been running for over 60 seconds
+test what_is_saved_is_there_by_the_clock_and_on_the_page ... ok
