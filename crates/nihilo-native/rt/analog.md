@@ -352,7 +352,8 @@ stay within `2 · band` of those of the circuit solved as one system. For that t
 clusters use the step tolerances of `Exact` in both cases. Between the units of a machine that is not so while a
 cable rings: with 1 µF at both ends of 1 m, a jump of 2 A and a swing of 4 V the units are up to 66 mV (`Fast`) or
 16 mV (`Exact`) off ngspice, which is no more than when all are solved as one. A question for a voltage does not
-cause an exchange.
+cause an exchange. In the calmer three units of `machine_cable.rs` the worst supply is 7.0 mV (`Exact`) off ngspice, where 10 mV are allowed.
+It was 4.5 mV with half as many steps again, most of them of some picoseconds, in which the mean of the cable was reckoned anew each time.
 
 ## Integration
 
