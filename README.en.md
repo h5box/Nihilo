@@ -89,7 +89,7 @@ temperature that you set and the switch that you pressed are as you left them. A
 nihilo dev
 ```
 
-Other programs take the same address, such as the brain of a robot: [docs/DEV.md](docs/DEV.md). It judges nothing; `sim` and `fab` do.
+Other programs take the same address, such as the brain of a robot: [docs/DEV.md](docs/DEV.md). For those that know only serial ports, such as LeRobot, `nihilo dev --ports` opens those of the simulated device on this computer. It judges nothing; `sim` and `fab` do.
 
 Lay out the board, build the enclosure, attack the device, plan the production test. The files for the factory are written only if everything passes; an attack whose effect no scenario looks at counts as `not judged`, not as a failure. That takes minutes for a small board and hours for one of a robot:
 

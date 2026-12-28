@@ -22,12 +22,14 @@ fn device() -> PathBuf {
 /// The sum that its program says, and the file it is in.
 fn made() -> &'static (u32, PathBuf) {
     static MADE: OnceLock<(u32, PathBuf)> = OnceLock::new();
-    MADE.get_or_init(|| {
-        let project = Project::load(&device()).unwrap();
-        let design = compile(&project).design.unwrap();
-        let made = build_firmware(&project, &design).unwrap();
-        (made[0].program.expect("its program has a sum"), made[0].elf.clone())
-    })
+    MADE.get_or_init(|| built(&device()))
+}
+
+fn built(dir: &Path) -> (u32, PathBuf) {
+    let project = Project::load(dir).unwrap();
+    let design = compile(&project).design.unwrap();
+    let made = build_firmware(&project, &design).unwrap();
+    (made[0].program.expect("its program has a sum"), made[0].elf.clone())
 }
 
 fn program() -> u32 {
@@ -57,6 +59,9 @@ impl Chance {
 
 struct Table {
     server: Server,
+    /// The end of the cable, and the nets that are looked at.
+    end: &'static str,
+    nets: &'static [&'static str],
     board: Board,
     now: f64,
     /// Whether bytes get through to the board, and from it.
@@ -78,11 +83,15 @@ fn bytes(hex: &str) -> Vec<u8> {
 
 impl Table {
     fn new(program: u32) -> Table {
+        Table::of(device(), program, "term", &["LAMP", "VSENSE", "V3V3"])
+    }
+
+    fn of(dir: PathBuf, program: u32, end: &'static str, nets: &'static [&'static str]) -> Table {
         let mut quiet = |_: &str| {};
-        let mut ctx = Context { dir: device(), progress: &mut quiet, cancel: Arc::new(AtomicBool::new(false)) };
+        let mut ctx = Context { dir, progress: &mut quiet, cancel: Arc::new(AtomicBool::new(false)) };
         let server = Server::start(&mut ctx, Fidelity::Fast).unwrap_or_else(|d| panic!("{d:?}"));
         let board = Board::new(vec![program]);
-        Table { server, board, now: 0.0, cable: (true, true), noise: None, news: Vec::new(), volts: Value::Null }
+        Table { server, end, nets, board, now: 0.0, cable: (true, true), noise: None, news: Vec::new(), volts: Value::Null }
     }
 
     /// One that has said who it is.
@@ -95,12 +104,12 @@ impl Table {
     }
 
     fn step(&mut self, seconds: f64, send: &[u8], set: &Value) -> Vec<u8> {
-        let send = if send.is_empty() { json!({}) } else { json!({ "term": hex(send) }) };
-        let r = json!({ "do": "step", "seconds": seconds, "send": send, "set": set, "volts": ["LAMP", "VSENSE", "V3V3"] });
+        let send = if send.is_empty() { json!({}) } else { json!({ (self.end): hex(send) }) };
+        let r = json!({ "do": "step", "seconds": seconds, "send": send, "set": set, "volts": self.nets });
         let a = self.server.answer(serde_json::from_value(r).unwrap()).unwrap();
         self.volts = a["volts"].clone();
         self.now += seconds;
-        bytes(a["heard"]["term"].as_str().unwrap_or_default())
+        bytes(a["heard"][self.end].as_str().unwrap_or_default())
     }
 
     fn look(&mut self) {
@@ -316,4 +325,42 @@ fn another_program_is_not_moved() {
     t.goes(0.5);
     assert!(t.news.iter().any(|n| matches!(n, News::Here { right: false, .. })) && !t.rows().is_empty());
     assert!(t.board.presses(t.now).unwrap_err().message.contains("another program"));
+}
+
+/// The program that waits for the first real board, `examples/truth/rp2040-live`, over the USB of an RP2040. What its light does the lamp knows.
+#[test]
+fn a_light_obeys_over_usb() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/rp2040-live");
+    let (program, _) = built(&dir);
+    let mut t = Table::of(dir, program, "pc", &["V3V3"]);
+    // Red, green and blue of its only pixel.
+    let light = |t: &mut Table| t.server.pictures().unwrap().remove(0).bytes().unwrap();
+    t.goes(1.0);
+    let Some(News::Here { channels, right: true, starts: true, .. }) = t.news.first() else { panic!("{:?}", t.news) };
+    assert_eq!(channels.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["temperature brain.mcu", "lit", "orders", "lost"]);
+    let said = t.rows();
+    assert!(said.iter().all(|(_, v)| (15.0..35.0).contains(&v[0]) && v[1..3] == [0.0, 0.0]) && said.len() > 20, "{said:?}");
+    // While it says who it is there is no room for a row.
+    let lost = said[0].1[3];
+    assert!(lost <= 2.0);
+    assert_eq!(light(&mut t), [0, 0, 0]);
+    assert!(t.board.orders(t.now, b"g").is_err());
+
+    t.board.presses(t.now).unwrap();
+    t.board.orders(t.now, b"g\n").unwrap();
+    t.goes(0.6);
+    assert_eq!(light(&mut t), [0, 12, 0]);
+    assert_eq!(t.rows().last().unwrap().1[1..], [1.0, 1.0, lost]);
+    t.board.lets_go();
+    t.goes(0.05);
+    assert_eq!(light(&mut t), [0, 0, 0], "let go");
+
+    // The computer dies with the finger on the button.
+    t.board.presses(t.now).unwrap();
+    t.board.orders(t.now, b"w").unwrap();
+    t.goes(0.1);
+    assert_eq!(light(&mut t), [12, 12, 12]);
+    t.cable = (false, false);
+    t.goes(0.4);
+    assert_eq!(light(&mut t), [0, 0, 0], "0.3 s without a sign");
 }
