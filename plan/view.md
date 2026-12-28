@@ -102,6 +102,15 @@ hundred kilobytes to a page that has to work without a network, and no program o
 It has to hold: 60 pictures a second for a body of 32 joints with its boards on a laptop without a graphics card of its own, 30 on a phone of three years ago, first picture within two
 seconds, a page below 10 MB. Measured with a slowed processor in the test, and on a real phone as soon as somebody holds one against it.
 
+Measured on 28 December 2026 with a browser that draws without a graphics card, four cores, while somebody turns the view all the time:
+
+| page | 1280 x 800 | 360 x 740 | 360 x 740, processor slowed 4 times | first picture | with the processor slowed 4 times |
+|---|---|---|---|---|---|
+| `examples/skeleton`, 32 joints | 41 pictures a second | 60 | 58 | not measured | not measured |
+| `examples/blower`, 165,000 triangles, 3.1 MB | 6.5 | 30 | 27 | 1.6 to 2.0 s | 3.5 s |
+
+So the body of 32 joints misses its 60 on a wide window, and the blower both numbers there. Nobody has measured a real phone or a graphics card.
+
 The bodies are moved by `rt/nh_bodies.c`, ours as well, in the page as in the simulation. What it lacks for scenes, whole shapes that touch and a cup that is gripped, comes there and is held against
 MuJoCo.
 
