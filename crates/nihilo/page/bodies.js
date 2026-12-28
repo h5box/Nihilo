@@ -43,32 +43,53 @@ function corners(m) {
   return { points, index, normals: faced(points, index), runs: m.runs };
 }
 
-/** The direction in which the surface looks at each corner of each triangle, sharp edges left sharp. */
-function faced(points, index) {
-  const count = index.length / 3;
-  // Points in the same place are one point, however often they are listed.
-  const places = new Map();
-  const place = new Uint32Array(points.length / 3);
-  for (let i = 0; i < place.length; i++) {
-    const key = `${points[3 * i]},${points[3 * i + 1]},${points[3 * i + 2]}`;
-    if (!places.has(key)) places.set(key, places.size);
-    place[i] = places.get(key);
+/** Which of the points are in the same place, however often they are listed: the number of the place of each, and how many there are. */
+function placed(points) {
+  const count = points.length / 3, place = new Uint32Array(count), bits = new Uint32Array(Float32Array.from(points, (v) => v + 0).buffer);
+  // A table with room for twice as many: a string for each point took longer than all of the rest.
+  let room = 16;
+  while (room < 2 * count) room *= 2;
+  const first = new Int32Array(room).fill(-1);
+  let many = 0;
+  for (let i = 0; i < count; i++) {
+    const [a, b, c] = [bits[3 * i], bits[3 * i + 1], bits[3 * i + 2]];
+    let at = Math.imul(a ^ Math.imul(b ^ Math.imul(c, 0x9e3779b1), 0x85ebca6b), 0xc2b2ae35);
+    at = (at ^ (at >>> 15)) & (room - 1);
+    for (;; at = (at + 1) & (room - 1)) {
+      const o = first[at];
+      if (o < 0) { first[at] = i, place[i] = many++; break; }
+      if (bits[3 * o] === a && bits[3 * o + 1] === b && bits[3 * o + 2] === c) { place[i] = place[o]; break; }
+    }
   }
-  const around = Array.from({ length: places.size }, () => []);
+  return { place, many };
+}
+
+/** The direction in which the surface looks at each corner of each triangle, sharp edges left sharp. A machine has some hundred thousand of
+ *  them before the first picture: nothing here makes a list for each. */
+function faced(points, index) {
+  const count = index.length / 3, { place, many } = placed(points);
+  // The triangles around each place, one after the other: those of place `p` from `from[p]` to `from[p + 1]`.
+  const at = Uint32Array.from(index, (i) => place[i]), from = new Uint32Array(many + 1), around = new Uint32Array(index.length);
+  for (const p of at) from[p + 1]++;
+  for (let p = 0; p < many; p++) from[p + 1] += from[p];
+  const next = from.slice();
   const faces = new Float32Array(count * 4);
   for (let f = 0; f < count; f++) {
-    const [a, b, c] = [0, 1, 2].map((k) => points.subarray(3 * index[3 * f + k], 3 * index[3 * f + k] + 3));
-    const n = v3.cross(v3.add(b, a, -1), v3.add(c, a, -1));
-    faces.set([...n, Math.hypot(...n) || 1], 4 * f);
-    for (let k = 0; k < 3; k++) around[place[index[3 * f + k]]].push(f);
+    const a = 3 * index[3 * f], b = 3 * index[3 * f + 1], c = 3 * index[3 * f + 2];
+    const px = points[b] - points[a], py = points[b + 1] - points[a + 1], pz = points[b + 2] - points[a + 2];
+    const qx = points[c] - points[a], qy = points[c + 1] - points[a + 1], qz = points[c + 2] - points[a + 2];
+    const x = py * qz - pz * qy, y = pz * qx - px * qz, z = px * qy - py * qx;
+    faces[4 * f] = x, faces[4 * f + 1] = y, faces[4 * f + 2] = z, faces[4 * f + 3] = Math.hypot(x, y, z) || 1;
+    for (let k = 0; k < 3; k++) around[next[at[3 * f + k]]++] = f;
   }
+  const apart = (a, b) => Math.hypot(points[3 * a] - points[3 * b], points[3 * a + 1] - points[3 * b + 1], points[3 * a + 2] - points[3 * b + 2]);
   // A triangle without an area closes a gap and may still cover a pixel. It faces
   // where its largest neighbour does.
   for (let f = 0; f < count; f++) {
-    const own = [0, 1, 2].map((k) => place[index[3 * f + k]]);
-    const spread = Math.max(...[0, 1, 2].map((k) => Math.hypot(...[0, 1, 2].map((i) => points[3 * index[3 * f + k] + i] - points[3 * index[3 * f + ((k + 1) % 3)] + i]))));
-    if (faces[4 * f + 3] > FLAT_MM * spread) continue;
-    const shared = own.flatMap((p) => around[p]).filter((g) => own.filter((p) => around[p].includes(g)).length > 1);
+    const [a, b, c] = [index[3 * f], index[3 * f + 1], index[3 * f + 2]];
+    if (faces[4 * f + 3] > FLAT_MM * Math.max(apart(a, b), apart(b, c), apart(c, a))) continue;
+    const own = [0, 1, 2].map((k) => around.subarray(from[at[3 * f + k]], from[at[3 * f + k] + 1]));
+    const shared = own.flatMap((some) => [...some]).filter((g) => own.filter((some) => some.includes(g)).length > 1);
     const best = shared.reduce((a, b) => (faces[4 * b + 3] > faces[4 * a + 3] ? b : a), f);
     const size = faces[4 * best + 3];
     faces.set([...faces.subarray(4 * best, 4 * best + 3)].map((v) => (v / size) * 1e-6).concat(1e-6), 4 * f);
@@ -76,37 +97,39 @@ function faced(points, index) {
   // Triangles of one flat face belong together. Beside a rounding the whole face says where its corners look, not the sliver of
   // it that happens to end there, or the sliver's shade would run across all of the face.
   const flat = new Int32Array(count).fill(-1);
-  const areas = [];
+  const areas = [], open = [];
   for (let f = 0; f < count; f++) {
     if (flat[f] >= 0) continue;
-    const [group, open] = [areas.length, [f]];
-    areas.push(0);
-    flat[f] = group;
+    const group = areas.length;
+    let area = 0;
+    flat[f] = group, open.push(f);
     while (open.length) {
-      const g = open.pop();
-      const [x, y, z, size] = faces.subarray(4 * g, 4 * g + 4);
-      areas[group] += size;
+      const g = open.pop(), x = faces[4 * g], y = faces[4 * g + 1], z = faces[4 * g + 2], size = faces[4 * g + 3];
+      area += size;
       for (let k = 0; k < 3; k++) {
-        for (const h of around[place[index[3 * g + k]]]) {
-          if (flat[h] >= 0) continue;
-          const [hx, hy, hz, hs] = faces.subarray(4 * h, 4 * h + 4);
-          if (x * hx + y * hy + z * hz > LEVEL * size * hs) (flat[h] = group), open.push(h);
+        const p = at[3 * g + k];
+        for (let i = from[p]; i < from[p + 1]; i++) {
+          const h = around[i];
+          if (flat[h] < 0 && x * faces[4 * h] + y * faces[4 * h + 1] + z * faces[4 * h + 2] > LEVEL * size * faces[4 * h + 3]) (flat[h] = group), open.push(h);
         }
       }
     }
+    areas.push(area);
   }
-  const normals = new Float32Array(count * 9);
+  const normals = new Float32Array(index.length * 3);
   for (let f = 0; f < count; f++) {
-    const [x, y, z, size] = faces.subarray(4 * f, 4 * f + 4);
+    const x = faces[4 * f], y = faces[4 * f + 1], z = faces[4 * f + 2], size = faces[4 * f + 3];
     for (let k = 0; k < 3; k++) {
-      const n = [0, 0, 0];
-      for (const g of around[place[index[3 * f + k]]]) {
-        const [gx, gy, gz, gs] = faces.subarray(4 * g, 4 * g + 4);
+      const p = at[3 * f + k];
+      let nx = 0, ny = 0, nz = 0;
+      for (let i = from[p]; i < from[p + 1]; i++) {
+        const g = around[i], gx = faces[4 * g], gy = faces[4 * g + 1], gz = faces[4 * g + 2], gs = faces[4 * g + 3];
         if (x * gx + y * gy + z * gz < CREASE * size * gs) continue;
         const weight = areas[flat[g]] ** 2 / gs;
-        n[0] += gx * weight, n[1] += gy * weight, n[2] += gz * weight;
+        nx += gx * weight, ny += gy * weight, nz += gz * weight;
       }
-      normals.set(v3.unit(n), 9 * f + 3 * k);
+      const long = Math.hypot(nx, ny, nz) || 1;
+      normals[9 * f + 3 * k] = nx / long, normals[9 * f + 3 * k + 1] = ny / long, normals[9 * f + 3 * k + 2] = nz / long;
     }
   }
   return normals;
