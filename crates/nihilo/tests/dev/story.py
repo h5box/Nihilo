@@ -100,12 +100,12 @@ else:
     brain.ask(do="play", scenario="touched")
     assert other.wait("played")["seconds"] < 1.01
 
-# Something is saved after it: the new one plays it from the start.
-text = pathlib.Path("tip/fw/main.c")
-save(text, text.read_text().replace("touched", "poked"))
+# Something is saved after it: the new one plays it from the start. Not before it, for what has been compiled once is there in a moment.
 brain.ask(do="play", scenario="touched")
 brain.ask(do="step", seconds=0.6)
 other.told.clear()
+text = pathlib.Path("tip/fw/main.c")
+save(text, text.read_text().replace("touched", "poked"))
 new = other.wait("new", 120)
 assert b"tip 7 poked" in said_by(new) and new["seconds"] <= new["was"] and new["left_out"] == [], new
 assert new["world"]["set"] == {pressed: 0}, new["world"]

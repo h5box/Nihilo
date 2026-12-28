@@ -113,7 +113,7 @@ fn build_with_lines(p: &Project, d: &Design, spec: &FirmwareSpec, lines: Option<
         return Err(Diag::error("E023", why).help("it needs a section `mcu { .. }`").into());
     };
     let isa = aot::instruction_set(mcu)?;
-    let cc = Cc::new(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from));
+    let cc = Cc::shared(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from));
     let mut made = if let Some(file) = spec.image() {
         if spec.ram {
             let why = format!("`{file}` is an image of the flash, and nihilo.toml wants it in the RAM");
@@ -418,7 +418,7 @@ fn without_origin(dir: &Path) -> Result<String, Diag> {
     if dir.contains('=') {
         // clang takes the first one for the end of the path.
         let why = format!("`__FILE__` would put the directory into the image, and clang cannot leave out one with `=`: {dir}");
-        return Err(Diag::error("S010", why).help("rename it, or name another place for the cache in NIHILO_CACHE"));
+        return Err(Diag::error("S010", why).help("rename it, or name another place for what is compiled in NIHILO_COMPILED"));
     }
     Ok(format!("-fmacro-prefix-map={dir}/="))
 }

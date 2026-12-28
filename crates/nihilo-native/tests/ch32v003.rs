@@ -56,7 +56,7 @@ impl Lab {
         ];
         sources.iter().for_each(|(from, prefix)| files(&Path::new(ROOT).join(from), prefix, &mut list));
 
-        let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("ch32v003")).unwrap();
+        let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("ch32v003")).unwrap();
         let dir = cc.directory(list).unwrap();
         let mut host_flags: Vec<String> = HOST_FLAGS.iter().map(|s| s.to_string()).collect();
         host_flags.extend(["-Werror".into(), "-include".into(), dir.join("names.h").display().to_string()]);

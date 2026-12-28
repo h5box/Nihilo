@@ -32,6 +32,7 @@ use nihilo_native::Firmware;
 use std::time::Instant;
 
 pub use around::agrees;
+pub use bench::text_of_jig;
 pub use limits::passes;
 pub use sheet::{Unfelt, serial_volts, sheet, to_people, tool, unfelt};
 

@@ -231,7 +231,7 @@ int main(void) {{
 }}
 "
     );
-    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
+    let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
     let mut files: Vec<(&str, String)> = ENGINE.iter().chain(WATCHED).map(|(n, t)| (*n, t.to_string())).collect();
     files.push(("nh_math.h", include_str!("../rt/nh_math.h").into()));
     files.push(("nh_math.c", include_str!("../rt/nh_math.c").into()));
