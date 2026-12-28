@@ -1,6 +1,6 @@
 router-fab2: test fa08749ce889442ef2f3a4b5b2a9679ca00e6440 -p nihilo-fab
-test the_places_still_fit_the_boards ... ok
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.27s
-     Running tests/joint.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/ae73134e2a4a9ef9/out/joint-ae73134e2a4a9ef9)
-running 1 test
-test is_routed_and_kicad_has_nothing_against_it has been running for over 60 seconds
+test usb_on_four_layers ... ok
+test through_a_protector_that_stands_across ... ok
+test three_pairs_of_a_camera ... ok
+test what_cannot_be_a_pair ... ok
+test both_ends_face_each_other has been running for over 60 seconds
