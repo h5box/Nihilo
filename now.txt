@@ -1,6 +1,6 @@
 one-knob: judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blocks/knob fab
-test plan: 144 of 257 good boards, about 5 min left
-test plan: 156 of 257 good boards, about 4 min left
-test plan: 160 of 257 good boards, about 4 min left
-test plan: 174 of 257 good boards, about 4 min left
-test plan: 176 of 257 good boards, about 3 min left
+test plan: 100 of 251 faulty boards, about 6 min left
+test plan: 110 of 251 faulty boards, about 6 min left
+test plan: 120 of 251 faulty boards, about 5 min left
+test plan: 130 of 251 faulty boards, about 5 min left
+test plan: 140 of 251 faulty boards, about 4 min left
