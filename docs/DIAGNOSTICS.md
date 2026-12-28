@@ -951,7 +951,9 @@ connector says how thick each may be then. Or a wire is thinner or thicker than 
 against `wires` in the `rating` of the connector. Without `wires` in its package nobody compares them.
 
 Wires may be soldered instead, into the holes of a part of class `test-point` whose pads all have a `drill`. There several cables may share a part, but each hole takes one wire,
-unless `twin` in its `rating` says two. A wire whose copper, taken as one round wire, is wider than the hole is an error. A strand is about a sixth thicker than that, and nobody adds it.
+unless `twin` in its `rating` says two. A wire whose copper, taken as one round wire, is wider than the hole is an error. If only a strand
+of that copper is wider, it is a warning: layers of equal wires around one are up to 2/sqrt(3) = 1.155 times as wide as one round wire of the same copper, so 1.3 mm2 need 1.49 mm and not 1.29 mm.
+Tin on the strand, and the room that solder needs beside it, nobody adds; of two wires in one hole each is looked at alone.
 A part that a cable is said to end at, and none of its wires does, is a warning.
 
 ### J002 - A missing or wrong ground
