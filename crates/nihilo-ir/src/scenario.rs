@@ -252,6 +252,7 @@ mod tests {
                 seldom: None,
                 air,
                 steps: Vec::new(),
+                cuts: Vec::new(),
                 expects: Vec::new(),
                 origin: None,
             };
