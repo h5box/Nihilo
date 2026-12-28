@@ -226,8 +226,8 @@ Gold (`finish enig`) and 1 mm are what the slim board with its bare rings asks f
 - **The whole `nihilo fab` was run twice on 28 December 2026, and gave no package.** The first layout had real faults: `MID` went through one hole, and bare pads of `MID`, `gate.GATE` and `PUMP` stood
   0.27 mm apart, where 0.65 are asked for. In the second run all scenarios and the seven attacks passed, and two errors were left, both of the judge and not of the board. 4.6 A in the narrow ground were
   the current of `shunt-bridged`: it goes through the drop of solder, from hole to hole, and the judge did not know the drop. Since then the drop is a part of its own. And 0.76 V as the low level of
-  `BUS_SCL` is not one: the wire rests at 10 mV, and that is where each of the 1738 rises in `charges-at-1a5` begins. The program took for a level where a rise happened to be when the charger began a pulse. This needs a repair
-  of Nihilo, and until then `nihilo fab` refuses this board (`P004`). It has not been run since.
+  `BUS_SCL` is not one: the wire rests at 10 mV, and that is where each of the 1738 rises in `charges-at-1a5` begins. The program took for a level where a rise happened to be when the charger began a pulse. Nihilo has been
+  repaired since, and the scenario now says 10 mV. The whole `nihilo fab` has not been through with it yet.
 - **What the judge of copper does not see**, by hand and with this layout: of the current from `MOT-` a twelfth comes in by the thin ground wire beside it, 1 A at 12 A, and warms its way to the shunt by 0.1 K.
   When it charges 0.7 A go from the shunt through the narrow ground to the charger, 0.9 K, and 1.2 A from there to the socket, 0.1 K.
 - **Ground is one point in the simulation, and is not one on the board.** Between `MOT-` and the clamp `tvs`, the controller and the charger ground is narrow, 0.3 mm in places and 34 mohm by the layout. The 0.7 A of the charger lose 17 mV there. But when

@@ -21,8 +21,8 @@ mod taps;
 pub(crate) mod trial;
 mod zone;
 
+use super::back::Flows;
 use super::crew::news;
-use super::demands::Most;
 use super::pairs;
 use super::pour::fill;
 pub(super) use double::drawn_once;
@@ -52,8 +52,8 @@ pub struct Care {
     pub spots: Vec<Spot>,
     /// A narrow piece of an area here is taken out.
     pub cuts: Vec<Spot>,
-    /// What runs have shown to go through parts.
-    pub most: Vec<Most>,
+    /// What goes through parts, and through ground.
+    pub flows: Flows,
 }
 
 /// A layout without letters: tracks, vias, areas, and the connections that

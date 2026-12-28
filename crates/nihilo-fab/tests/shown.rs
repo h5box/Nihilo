@@ -4,7 +4,7 @@
 #[allow(dead_code)]
 mod boards;
 
-use nihilo_fab::{LayoutOptions, Shown, drc, layout_for};
+use nihilo_fab::{LayoutOptions, Most, Shown, drc, layout_for};
 use nihilo_ir::*;
 use nihilo_physics::{findings, rails, shunts, spacings, warmed};
 
@@ -230,6 +230,105 @@ fn ground_gets_no_neck() {
     assert!(blind.0 == seeing.0, "another board");
 }
 
+/// The scenarios of a board alone leave the motors off that its machine drives. What the source states of the nets beside ground flows back
+/// through it all the same.
+#[test]
+fn ground_is_held_to_what_the_nets_beside_it_state() {
+    let mut d = crossing(16.0, 5.0);
+    let mut full = run(&d, &["sa", "sb", "la", "lb"]);
+    full.nodes[0].parts.iter_mut().filter(|p| p.avg_amps > 0.0).for_each(|p| p.avg_amps = 9.0);
+    for net in ["A", "B"] {
+        let net = d.net_by_name(net).unwrap();
+        d.nets[net].class.amps = Some(9.0);
+    }
+    let mut idle = full.clone();
+    idle.nodes[0].parts.iter_mut().for_each(|p| p.avg_amps = 0.0);
+    let shown = Shown::by(&d, &[idle]);
+    assert!(shown.ground.is_empty(), "{:?}", shown.ground);
+    let mut told = Vec::new();
+    let l = layout_for(&d, &shown, &LayoutOptions { seed: 0, effort: 1 }, &mut |what| told.push(what.to_string())).unwrap();
+    assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
+    assert!(told.iter().any(|x| x.contains("GND carries 18A by what the source states of the nets beside it")), "{told:?}");
+    let full = std::slice::from_ref(&full);
+    let rails = warmed(&d, &l, full, rails(&d, &l, full));
+    let ground = rails.iter().find(|r| r.net == d.ground).unwrap();
+    assert!(ground.amps_per_mm < 5.0, "{} A/mm", ground.amps_per_mm);
+}
+
+/// Two bridges for a motor of 1.5 A each on a cell of 2 A, and a seat with pads on ground through which nothing flows.
+#[test]
+fn ground_carries_what_the_cell_can_give() {
+    let d = boards::device(
+        "use connector/screw-terminal, passive
+        part Bridge { class other\nbrief \"a bridge\"\npin 1 VM power-in\npin 2 OUT passive\npin 3 GND ground\nfootprint \"BR\" {
+            pad 1 rect 0.5mm x 0.3mm at -3mm 0mm\npad 2 rect 0.5mm x 0.3mm at 3mm 0mm\npad 3 rect 1.6mm x 1.6mm at 0mm 0mm }
+            body 8mm x 3mm x 1mm color \"#202020\" }
+        part Seat { class other\nbrief \"a seat\"\npin 1 H passive\nfootprint \"SEAT\" { pad 1 tht circle 5mm x 5mm at 0mm 0mm drill 3mm }
+            body 5mm x 5mm x 2mm leads 3mm color \"#202020\" }
+        device Car {
+            net BATT 3.7V amps 2A; net ML amps 1.5A; net MR amps 1.5A; net GND ground
+            jbat: Screw2; jbat.P1 -- BATT; jbat.P2 -- GND
+            bl: Bridge; bl.VM -- BATT; bl.GND -- GND; br: Bridge; br.VM -- BATT; br.GND -- GND
+            motors: Screw2; bl.OUT -- ML -- motors.P1; br.OUT -- MR -- motors.P2
+            BATT -- c: Cap(100nF) -- GND
+            seat: Seat; seat.H -- GND
+            board { size 50mm x 36mm; test-points none; place jbat edge left; place motors edge right }
+        }",
+    );
+    let l = layout_for(&d, &Shown::default(), &LayoutOptions { seed: 0, effort: 1 }, &mut |_| {}).unwrap();
+    let of = |shown: &Shown| nihilo_fab::said_of_ground(&d, shown, &l);
+    let said = of(&Shown::default()).expect("the source states enough");
+    assert!((said.amps, said.seen_amps) == (2.0, 0.0) && said.rail.net == d.ground && said.rail.amps_per_mm > 0.0, "{said:?}");
+    let told = nihilo_fab::silent_ground(&d, &Shown::default()).expect("a note");
+    assert!(told.help.as_ref().unwrap().starts_with("the board is held to 2A there"), "{told:?}");
+    // Runs that show more count instead, and those that show less do not.
+    let part = |path: &str| d.part_by_path(path).unwrap();
+    let ran = |amps: f64| {
+        let ground = [("jbat", -amps), ("bl", amps)].map(|(path, amps)| Most { net: d.ground, part: part(path), amps });
+        Shown { ground: ground.to_vec(), ..Shown::default() }
+    };
+    assert!(of(&ran(2.8)).is_none() && nihilo_fab::silent_ground(&d, &ran(2.8)).is_none());
+    assert!(of(&ran(0.6)).is_some_and(|r| (r.amps, r.seen_amps) == (2.0, 0.6)) && nihilo_fab::silent_ground(&d, &ran(0.6)).is_some());
+    // What the source states of ground itself counts before what follows from the others.
+    let mut own = d.clone();
+    own.nets[d.ground].class.amps = Some(3.0);
+    assert!(nihilo_fab::silent_ground(&own, &Shown::default()).is_none());
+    assert!(nihilo_fab::said_of_ground(&own, &ran(0.6), &l).is_some() && nihilo_fab::said_of_ground(&own, &ran(3.5), &l).is_none());
+}
+
+/// Two holes of one part, for the wire of a cell and for that of a load: 8 A go from the one to the other, and a track of 0.4 mm led there.
+#[test]
+fn two_holes_of_one_part_are_two_places() {
+    let source = |load: &str| {
+        format!(
+            "use passive/shunt, battery/cells, world/bench-load
+            part Holes {{ class test-point\nbrief \"holes for wires\"\npin 1 BP passive\npin 2 BM passive\npin 3 LM passive\npin 4 LP passive
+                footprint \"HOLES\" {{ pad 1 tht circle 3.2mm x 3.2mm at -7.5mm 0mm drill 1.7mm\npad 2 tht circle 3.2mm x 3.2mm at -2.5mm 0mm drill 1.7mm
+                    pad 3 tht circle 3.2mm x 3.2mm at 2.5mm 0mm drill 1.7mm\npad 4 tht circle 3.2mm x 3.2mm at 7.5mm 0mm drill 1.7mm }}
+                body 15mm x 0.4mm x 0.05mm leads 2mm color \"#a0a0a0\" }}
+            device Holed {{
+                net GND ground; net BM amps 8A; net BP 4V amps 8A
+                holes: Holes; holes.BP -- BP; holes.BM -- BM; holes.LM -- GND; holes.LP -- BP
+                shunt: Shunt2m; shunt.A -- BM; shunt.B -- GND
+                cell: Inr18650P30b; cell.PLUS -- BP; cell.MINUS -- BM
+                harness {{ load: BenchLoad; load.P -- {load}; load.N -- holes.LM }}
+                board {{ size 30mm x 50mm; test-points none; copper 70um; place holes at 15mm 40mm; place shunt at 15mm 45mm }}
+            }}"
+        )
+    };
+    let d = boards::device(&source("holes.LP"));
+    let l = layout_for(&d, &Shown::default(), &LayoutOptions { seed: 0, effort: 1 }, &mut |_| {}).unwrap();
+    assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
+    let pin =
+        |name: &str| PinRef { part: d.part_by_path("holes").unwrap(), pin: d.def(d.part_by_path("holes").unwrap()).pin(name).unwrap() };
+    let rail = nihilo_physics::rail_drop(&d, &l, &[(pin("LP"), 8.0), (pin("BP"), -8.0)])
+        .into_iter()
+        .find(|r| r.net == d.net_by_name("BP").unwrap())
+        .unwrap();
+    // 8 A over 3 mm are 2.7 A/mm; over the one track it was 23.
+    assert!(rail.amps_per_mm < 6.0, "{} A/mm", rail.amps_per_mm);
+}
+
 /// The source says what a net carries that ends in ground, and nothing of ground.
 #[test]
 fn silent_ground_is_named() {
@@ -248,7 +347,7 @@ fn silent_ground_is_named() {
                 board {{ size 40mm x 30mm; test-points none }}
             }}"
         );
-        nihilo_fab::silent_ground(&boards::device(&source))
+        nihilo_fab::silent_ground(&boards::device(&source), &Shown::default())
     };
     let of = |ground: &str, amps: &str| with(ground, amps, "r: Shunt; r.A -- LOW; r.B -- GND");
     let told = of("", "12A").expect("a note");

@@ -483,12 +483,26 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
             );
         }
     }
-    if !p.rails.is_empty() {
+    if !p.rails.is_empty() || p.said_of_ground.is_some() {
         s.push_str("\n## Supplies\n\n| net | current | lost in copper | at | densest |\n|---|---|---|---|---|\n");
-        for x in &p.rails {
+        let said = p.said_of_ground.iter().map(|x| (&x.rail, " as the source states"));
+        for (x, by) in p.rails.iter().map(|x| (x, "")).chain(said) {
             let (net, at) = (&d.nets[x.net].name, d.pin_path(x.at));
             let (amps, lost) = (si(x.amps, Unit::Ampere), si(x.worst_volts, Unit::Volt));
-            let _ = writeln!(s, "| {net} | {amps} | {lost} | {at} | {} per mm |", si(x.amps_per_mm, Unit::Ampere));
+            let _ = writeln!(s, "| {net} | {amps}{by} | {lost} | {at} | {} per mm |", si(x.amps_per_mm, Unit::Ampere));
+        }
+        if let Some(x) = &p.said_of_ground {
+            let seen = match x.seen_amps {
+                0.0 => "no more than any track carries".to_string(),
+                amps => format!("only {}", si(amps, Unit::Ampere)),
+            };
+            let _ = writeln!(
+                s,
+                "\nThe scenarios bring {seen} to {}. The board is laid out and judged for up to {}, which follow from `amps` in the source; the \
+                 table has the way that warms the copper most.",
+                d.nets[x.rail.net].name,
+                si(x.amps, Unit::Ampere)
+            );
         }
     }
     if !p.shunts.is_empty() {
@@ -776,6 +790,7 @@ mod tests {
                     second_solved_kelvin: None,
                     paths: Paths::Fed,
                 }],
+                said_of_ground: None,
                 shunts: Vec::new(),
                 stated: Vec::new(),
                 from_nowhere: Vec::new(),
@@ -943,6 +958,19 @@ mod tests {
         // What a busy second leads to is said where it is more than usual.
         assert!(!text.contains("lasting"));
         let mut r = r;
+        // Ground carries what the source states, where no scenario brings as much, and the report tells which of the two it is.
+        let rail = RailDrop { net: d.ground, amps: 2.0, amps_per_mm: 1.0, ..r.physics.rails[0] };
+        for (seen_amps, words) in [(0.0, "no more than any track carries"), (0.6, "only 600mA")] {
+            r.physics.said_of_ground = Some(SaidOfGround { amps: 3.0, rail, seen_amps });
+            let text = full(&d, &r, &Diags::default());
+            for line in [
+                "| GND | 2A as the source states | 2.1mV | mcu.PD4 | 1A per mm |",
+                &format!("\nThe scenarios bring {words} to GND. The board is laid out and judged for up to 3A, "),
+            ] {
+                assert!(text.contains(line), "{line}\n{text}");
+            }
+        }
+        r.physics.said_of_ground = None;
         let hotter = |more: [f64; 2]| {
             let mut t = r.physics.thermal.clone().unwrap();
             t.parts.iter_mut().zip(more).for_each(|(p, more)| p.junction_c += more);

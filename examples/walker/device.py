@@ -28,4 +28,6 @@ def write(where, angles):
     change(r"^        arm: So101\(.*?(?=^        // Somebody's screwdriver)", f"        limbs: Limbs({start})\n{shafts}")
     change(r"^use world/so101$", "use world/limbs")
     change(r"^// The supply comes on; the computer reads where the arm lies.*\Z", "")
+    # They were named there.
+    change(r"^        // Two things are wrong there already before a part breaks:[^\n]*\n        accidents [^\n]*\n", "")
     main.write_text(text)

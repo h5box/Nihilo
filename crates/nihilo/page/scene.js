@@ -387,7 +387,7 @@ void main() {
   result = vec4(accent, 1.) * around * (1. - texture(mask, at).r);
 }`;
 
-/** A program and the places of what one can set in it. */
+/** A program and the places of what one can set in it. The card works at it while the page goes on: whether all is well is asked when it is first used. */
 function program(gl, vertex, fragment) {
   const p = gl.createProgram();
   for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
@@ -397,10 +397,17 @@ function program(gl, vertex, fragment) {
     gl.attachShader(p, s);
   }
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) {
-    throw new Error([gl.getProgramInfoLog(p), ...gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s))].join("\n"));
-  }
-  return { p, at: once((name) => gl.getUniformLocation(p, name)) };
+  let tried = false;
+  return {
+    get p() {
+      if (!tried && !gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) {
+        throw new Error([gl.getProgramInfoLog(p), ...gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s))].join("\n"));
+      }
+      tried = true;
+      return p;
+    },
+    at: once((name) => gl.getUniformLocation(p, name)),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -535,6 +542,8 @@ export class Scene {
     Object.assign(this, { canvas, tell, poses: [], pressed: new Set(), screens: new Map(), lamps: new Map(), hidden: new Set(), apart: 0, apartTo: 0 });
     Object.assign(this, { chosen: new Set(), alone: false, marks: new Map(), held: null, heat: null, traced: null, cut: null, busy: 0 });
     Object.assign(this, { frames: 0, scale: 1, pace: 16, round: 0, motions: new Map() });
+    // First of all: while the card works at its programs the bodies are put together.
+    this.programme();
     this.take_in(scene);
     this.eye = { ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] };
     /** Where one begins, if not there; and whether there are lines on the ground. */
@@ -542,7 +551,7 @@ export class Scene {
     this.frame_ = this.framing();
     this.start();
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.gl = null; });
-    canvas.addEventListener("webglcontextrestored", () => this.start());
+    canvas.addEventListener("webglcontextrestored", () => (this.programme(), this.start()));
     new ResizeObserver(() => { this.frame_ = this.framing(); this.redraw(); }).observe(canvas);
     this.inSight = true;
     new IntersectionObserver((seen) => { this.inSight = seen.at(-1).isIntersecting; this.unhurried = 0; this.tick(); }, { rootMargin: "120px" }).observe(canvas);
@@ -579,8 +588,8 @@ export class Scene {
     if (this.gl) this.start();
   }
 
-  /** Everything the graphics card needs; again when it has lost it all. */
-  start() {
+  /** What the graphics card draws with; again when it has lost it all. */
+  programme() {
     const gl = this.canvas.getContext("webgl2", { antialias: false, depth: false, powerPreference: "high-performance" });
     if (!gl) throw new Error("no WebGL 2");
     this.gl = gl;
@@ -595,6 +604,11 @@ export class Scene {
       body: program(gl, VERTEX, BODY), shade: program(gl, SHADE_VERTEX, NOTHING), tableLight: program(gl, TABLE_VERTEX, TABLE_LIGHT), table: program(gl, TABLE_VERTEX, TABLE),
       flat: program(gl, FLAT_VERTEX, FLAT), copy: program(gl, WHOLE, COPY), smooth: program(gl, WHOLE, SMOOTH), sky: program(gl, WHOLE, SKY), mask: program(gl, VERTEX, MASK), outline: program(gl, WHOLE, OUTLINE),
     };
+  }
+
+  /** And what it draws. */
+  start() {
+    const { gl } = this;
     this.bodies = gl.createVertexArray();
     gl.bindVertexArray(this.bodies);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());

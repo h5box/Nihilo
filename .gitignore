@@ -7,6 +7,8 @@
 /registry/**/test/**/nihilo.lock
 /examples/lever/**/nihilo.lock
 /examples/gripper/**/nihilo.lock
+/examples/arm/**/nihilo.lock
+/examples/two-legs/**/nihilo.lock
 /examples/truth/**/nihilo.lock
 /examples/blocks/**/nihilo.lock
 __pycache__/

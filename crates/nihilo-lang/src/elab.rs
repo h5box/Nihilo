@@ -180,8 +180,6 @@ pub struct Elab<'p> {
     /// Where `board` and `limits` say what they say, see [`Design::stated`].
     pub stated: BTreeMap<String, Span>,
     pub board: BoardSpec,
-    /// Cleared by `test-points none` in `board`.
-    pub wants_test_points: bool,
     loading: Vec<String>,
     /// Modules being expanded, outermost first.
     expanding: Vec<String>,
@@ -235,7 +233,6 @@ impl<'p> Elab<'p> {
             device_name: None,
             stated: BTreeMap::new(),
             board: BoardSpec::default(),
-            wants_test_points: true,
             loading: Vec::new(),
             expanding: Vec::new(),
             instances: 0,
@@ -950,7 +947,7 @@ impl<'p> Elab<'p> {
                             self.vias.push((scope.prefix.clone(), b.clone()));
                             Ok(())
                         }
-                        "test-points" => test_points(b).map(|on| (self.wants_test_points, self.board.spots) = (on, on)),
+                        "test-points" => test_points(b).map(|side| self.board.spots = side),
                         _ => crate::device::board_statement(b, &s.span, &mut self.board, &mut self.stated, &mut self.diags),
                     };
                     if let Err(d) = r {
@@ -1813,15 +1810,18 @@ impl<'p> Elab<'p> {
 }
 
 const HINTS: &str = "at, edge, near, away, feels or bottom";
+const TEST_POINTS: &str = "auto, top or none";
 
-fn test_points(n: &Syntax) -> Result<bool, Diag> {
+/// The side of the board that a jig touches, if there is to be one.
+fn test_points(n: &Syntax) -> Result<Option<Face>, Diag> {
     let mut a = Args::new(n);
-    let arg = a.next("auto or none")?;
+    let arg = a.next(TEST_POINTS)?;
     a.done()?;
     match arg.word() {
-        Some("auto") => Ok(true),
-        Some("none") => Ok(false),
-        _ => Err(wrong(arg, "auto or none")),
+        Some("auto") => Ok(Some(Face::Bottom)),
+        Some("top") => Ok(Some(Face::Top)),
+        Some("none") => Ok(None),
+        _ => Err(wrong(arg, TEST_POINTS)),
     }
 }
 

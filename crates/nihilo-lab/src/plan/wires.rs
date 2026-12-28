@@ -61,7 +61,7 @@ fn joined(d: &Design, l: &Layout, f: &[Firmware], cable: Option<PartId>, notes: 
     nets.extend(&in_a_socket);
     nets.sort_by_key(|n| (d.nets[*n].kind as usize, *n));
     if nets.first() != Some(&d.ground) {
-        let help = "add a test point on the solder side: `GND -- tp: TestPoint` and `place tp bottom`";
+        let help = format!("add a test point on the {}", probes::own_point(d, "GND -- tp.P"));
         notes.push(Diag::warning("Q001", "no contact reaches ground: the jig can measure nothing and feed nothing").help(help));
         nets.clear();
     }

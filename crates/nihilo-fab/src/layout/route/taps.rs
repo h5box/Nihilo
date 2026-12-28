@@ -56,6 +56,7 @@ impl Split {
             s.pads.push(Terminal {
                 net: Some(*net),
                 part: p.part,
+                pin: None,
                 shape: Shape::stroke(way.from, way.to, width),
                 // Only its end is where the raster takes over.
                 at: way.to,

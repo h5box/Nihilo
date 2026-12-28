@@ -635,6 +635,7 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         ten_minutes: None,
         seldom: Vec::new(),
         rails: rails.collect(),
+        said_of_ground: None,
         shunts: Vec::new(),
         stated: Vec::new(),
         from_nowhere: Vec::new(),

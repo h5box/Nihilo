@@ -110,6 +110,8 @@ Measured on 28 December 2026 with a browser that draws without a graphics card, 
 | `examples/blower`, 186,000 triangles, 3.1 MB | 17 | 33 | 27 | 1.6 to 2.0 s | 3.5 s |
 
 So the body of 32 joints misses its 60 on a wide window, and the blower everything but the 30 of a narrow one. Nobody has measured a real phone or a graphics card.
+Measured again later that day with the processor slowed 4 times, seven openings each: the blower had its first picture after 3.2 s, and after 2.8 s since its bodies are put
+together without an array for each vertex while the programs of the card are compiled. Two seconds are still missed there; most of the rest is the card that is not there.
 
 The bodies are moved by `rt/nh_bodies.c`, ours as well, in the page as in the simulation. What it lacks for scenes, whole shapes that touch and a cup that is gripped, comes there and is held against
 MuJoCo.

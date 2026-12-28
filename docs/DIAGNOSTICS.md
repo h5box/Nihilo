@@ -325,7 +325,8 @@ A driver's voltage is too high or too low for the input it is wired to.
 The factory needs to touch supplies, the programming pin and the serial port. The leads of a connector
 serve as well, but two contacts of a jig stand 2.4 mm apart: of two leads that are closer it touches one,
 and the net of the other gets a test point. Say
-`test-points none` in `board` to do without, and lose the electrical test.
+`test-points none` in `board` to do without, and lose the electrical test, or `test-points top`
+to have them on the component side, where a connector covers its own leads.
 
 ### I006 - Took finer tracks, gaps and vias
 
@@ -2191,10 +2192,12 @@ far as there is room.
 
 ### F035 - Ground says nothing of its current
 
-A net with `amps` hands its current on to ground through a part, such as a shunt or a transistor, and the source says no current of ground. As
-long as no scenario has run, nobody knows then that ground carries much, and a draft of the board may leave it a neck between the areas of the
-others. Write `net GND ground amps 12A`, or let `nihilo fab` or `nihilo sim --fine` play the scenarios: they measure what flows into ground at
-every part, and the board is laid out and judged by that.
+A net with `amps` hands its current on to ground through a part, such as a shunt or a transistor, the source says no current of ground, and no
+scenario that has run brings as much: either none has, or the motors run only in the scenarios of a machine. The board is then laid out and
+judged for what follows from the nets beside ground: each part that hands current on, to each plug, as much as both bear, and all of them at
+once. `report.md` has that current in its table of supplies, with the word that it is the source's. Write `net GND ground amps 12A` if you know
+better. Where the current of a scenario is larger, that one counts and this note is gone. If the current has no way that can be told, as with
+a single plug, the message asks for `amps`: a draft may leave ground a neck between the areas of the others.
 
 ### F040 - The package is not what was verified
 
@@ -3445,7 +3448,8 @@ measured. Move the test point, or give the net another one.
 Spring contacts reach most nets from the solder side, but the one named only from the
 component side, usually because the source has a test point of its own and does not say where
 it goes. The jig then needs a second plate that comes down on the board, which costs more
-and takes the operator longer. `place NAME bottom` brings the test point to the others.
+and takes the operator longer. `place NAME bottom` brings the test point to the others. With
+`test-points top` it is the other way round: the net named is reached only from the solder side.
 
 ### Q010 - The test takes something for granted
 
@@ -3509,9 +3513,9 @@ is left out (Q005).
 ### Q014 - A test point would be worth its place
 
 No contact of the jig gets to this net: it has no test point, no round hole and no place for a spot of
-bare copper on the solder side. With one the test would find at least three mistakes more, which it
-now lets pass. Give the net a test point (`tp: TestPoint`, `tp.P --` the net, `place tp bottom`), or
-leave more room around its tracks. The test is right without it, and finds less.
+bare copper on the side that the jig touches. With one the test would find at least three mistakes more, which it
+now lets pass. Give the net a test point (`tp: TestPoint`, `tp.P --` the net, `place tp bottom` unless
+the board says `test-points top`), or leave more room around its tracks. The test is right without it, and finds less.
 
 ### Q015 - Nobody presses a button in the test
 
