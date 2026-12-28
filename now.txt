@@ -1,6 +1,6 @@
-cortex-native3: test 28e3da9a77b0e419d190c3e5df2ab21cb078434e -p nihilo-native
-test a_part_that_comes_on_does_not_look_back ... ok
-test a_pin_may_hang_on_its_clamp_alone ... ok
-test a_plug_swings_as_in_full ... ok
-test a_pump_moves_both_of_its_supplies ... ok
-test a_scale_settles_as_exactly_as_can_be ... ok
+cortex-program3: test 28e3da9a77b0e419d190c3e5df2ab21cb078434e -p nihilo --test dev --test live --test project --test brain --test firmware --test compare
+test a_machine_on_the_page ... ok
+test a_mistake_is_marked_where_it_is ... ok
+test a_port_that_is_not_there ... ok
+test a_scenario_is_played ... ok
+test a_second_one_asks ... ok
