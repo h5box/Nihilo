@@ -347,6 +347,12 @@ pub fn quick(all: &[Candidate]) -> usize {
     all.iter().position(|c| !c.acts.is_empty()).unwrap_or(all.len())
 }
 
+/// The first step after the last chip has got its firmware: from there on the device does all that it can do. None without
+/// firmware.
+pub fn alive(all: &[Candidate]) -> Option<usize> {
+    all.iter().rposition(|c| matches!(c.step.action, TestAction::Flash { .. })).map(|flash| flash + 1)
+}
+
 /// The numbers that each board reads at a step, or the reading of one that has
 /// none or others.
 fn numbers<'r>(action: &TestAction, readings: &[&'r Reading]) -> Result<Vec<Vec<f64>>, &'r Reading> {

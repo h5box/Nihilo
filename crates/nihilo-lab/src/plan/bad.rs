@@ -53,12 +53,21 @@ pub struct Shop<'a> {
     pub keep: &'a Keep<'a>,
     /// For each case what it read at the first steps.
     pub readings: Vec<Vec<Reading>>,
+    /// For each case whether all steps were tried on it, or as many as it takes to throw it away with any plan.
+    pub tried: Vec<bool>,
 }
 
 impl Shop<'_> {
-    /// The first `count` steps on the circuits that `wanted` names. A board that
-    /// fails a step which any plan has needs no others.
-    pub fn test(&mut self, count: usize, ranges: &[Vec<Spread>], wanted: &[bool], w: &mut Watch) -> Result<(), Diags> {
+    /// The first `count` steps on the circuits that `wanted` names. A board that fails a step which any plan has needs no
+    /// others, and one that has failed any step which the jig can do needs none from `enough` on.
+    pub fn test(
+        &mut self,
+        count: usize,
+        enough: Option<usize>,
+        ranges: &[Vec<Spread>],
+        wanted: &[bool],
+        w: &mut Watch,
+    ) -> Result<(), Diags> {
         // The widest limits the plan may get. What fails even these is found.
         let widest: Vec<TestAction> =
             self.all.iter().zip(ranges).map(|(c, r)| limits::limited(&c.step.action, r, &resolution(c), &[])).collect();
@@ -67,21 +76,26 @@ impl Shop<'_> {
             let mut b = Bench::new(&stand, &stand.design, Room::USUAL)?;
             b.mistrust(self.pace)?;
             let mut readings = Vec::new();
-            for (c, widest) in self.all[..count].iter().zip(&widest) {
+            let mut found = false;
+            for (i, (c, widest)) in self.all[..count].iter().zip(&widest).enumerate() {
+                if found && enough == Some(i) {
+                    return Ok((readings, false));
+                }
                 let r = b.step(&c.step.action);
-                let over = c.needed && !passes(widest, &r);
+                let fails = !passes(widest, &r);
                 readings.push(r);
-                if over {
+                found |= fails && c.reached;
+                if fails && c.needed {
                     break;
                 }
             }
-            Ok::<_, Diag>(readings)
+            Ok::<_, Diag>((readings, true))
         };
         // Without a step there is nothing to build a board for.
         let jobs: Vec<usize> = (0..self.cases.len()).filter(|c| wanted[*c] && count > 0).collect();
         // With one step more, or a limit that lies elsewhere, a board may be tried for longer.
         let steps: Vec<_> = self.all[..count].iter().zip(&widest).map(|(c, widest)| (&c.step.action, c.needed, widest)).collect();
-        let steps = plain(&(steps, self.pace));
+        let steps = plain(&(steps, enough, self.pace));
         let done = w.each_kept(
             &jobs,
             self.keep,
@@ -91,7 +105,10 @@ impl Shop<'_> {
             |n, of| format!("test plan: {n} of {of} faulty boards"),
         )?;
         for (case, r) in jobs.into_iter().zip(done) {
-            self.readings[case] = r.unwrap_or_else(|e| vec![Reading::Lost(e.message)]);
+            // What cannot be simulated is not tried again either.
+            let (readings, whole) = r.unwrap_or_else(|e| (vec![Reading::Lost(e.message)], true));
+            self.readings[case] = readings;
+            self.tried[case] = whole && count == self.all.len();
         }
         Ok(())
     }
@@ -170,4 +187,61 @@ impl Shop<'_> {
 /// Worth of the last digit of every number in the line that a step waits for.
 pub fn resolution(c: &Candidate) -> Vec<f64> {
     c.line.as_ref().map_or_else(Vec::new, Line::resolution)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::kept::Kept;
+    use nihilo_lang::compile;
+    use std::sync::atomic::AtomicBool;
+
+    /// Nobody writes firmware on a board that a meter has found, and lets it run, unless he is asked to: in the simulation that takes
+    /// longer than all else.
+    #[test]
+    fn what_a_meter_finds_does_not_run() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/plan/blink");
+        let p = Project::load(&dir).unwrap();
+        let d = compile(&p).design.unwrap();
+        let f = nihilo_native::build_firmware(&p, &d).unwrap();
+        let net = |name: &str| d.net_called(name).unwrap();
+        let step = |needed, action| Candidate { needed, ..Candidate::new(String::new(), action, 1.0) };
+        let all = [
+            step(false, TestAction::MeasureOhms { from: net("key"), to: d.ground, min: 0.0, max: 0.0, after_seconds: 0.0, held: None }),
+            step(true, TestAction::Power { net: net("VBUS"), volts: 5.0, limit_amps: 1.0 }),
+            step(
+                true,
+                TestAction::Flash { net: d.net_called("mcu.PD1").unwrap(), clock: None, image: String::new(), sha256: String::new() },
+            ),
+            step(false, TestAction::MeasureVolts { net: net("light"), min: 0.0, max: 0.0 }),
+        ];
+        let only = |low, high| vec![Spread { low, high, top: Vec::new() }];
+        let ranges = [only(1e5, OPEN_OHMS), Vec::new(), Vec::new(), only(0.0, 0.0)];
+        let (sw, dled) = (d.part_by_path("sw").unwrap(), d.part_by_path("dled").unwrap());
+        let ends: Vec<PinRef> = (0..d.parts[sw].pins.len()).map(|pin| PinRef { part: sw, pin }).collect();
+        let on = |name: &str| ends.iter().copied().find(|r| d.parts[r.part].pins[r.pin] == Some(net(name))).unwrap();
+        let faults = [Fault::Bridge { a: on("key"), b: on("GND") }, Fault::Missing { part: dled }];
+        let nowhere = Kept::nowhere();
+        let keep = Keep::new(&nowhere, String::new());
+        let cases = cases(&d, &faults);
+        let (readings, tried) = (vec![Vec::new(); 2], vec![false; 2]);
+        let mut shop = Shop {
+            p: &p,
+            f: &f,
+            leads: bench::Line::None.into(),
+            all: &all,
+            faults: &faults,
+            pace: 0.0,
+            cases,
+            keep: &keep,
+            readings,
+            tried,
+        };
+        let mut w = Watch { progress: &mut |_| {}, cancel: &AtomicBool::new(false) };
+        shop.test(4, Some(3), &ranges, &[true; 2], &mut w).unwrap();
+        assert_eq!((shop.readings.iter().map(Vec::len).collect::<Vec<_>>(), &shop.tried), (vec![3, 4], &vec![false, true]));
+        // What it was found by is not in the plan.
+        shop.test(4, None, &ranges, &[true, false], &mut w).unwrap();
+        assert_eq!((shop.readings.iter().map(Vec::len).collect::<Vec<_>>(), &shop.tried), (vec![4, 4], &vec![true, true]));
+    }
 }
