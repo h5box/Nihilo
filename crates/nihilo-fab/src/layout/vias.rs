@@ -1,6 +1,7 @@
 //! More vias beside the pads through which much flows, on a board that is laid out: nothing on it moves for them. The router gives a pad one way into
 //! the ground below it, for nobody states how much ground carries.
 
+use super::back::{Flows, Told, handed_on, is_capacitor};
 use super::demands::{Most, Shown, contact_mm2, takes};
 use super::spots::{Finder, Place, kept, with};
 use crate::drc::drc;
@@ -57,41 +58,36 @@ fn wish(d: &Design, l: &Layout, part: PartId, net: NetId, count: usize, only: Op
     (!pads.is_empty()).then(|| Wish { part, pads, layer: d.board.copper(p.face), net, count, width_mm })
 }
 
-/// Ground of which the source says no current though much flows into it: the largest that a net with `amps` hands on to it through a part. Runs
-/// tell what flows there; until they have, only the source can.
-pub fn silent_ground(d: &Design) -> Option<Diag> {
+/// Ground of which the source says no current though much flows into it: the largest that a net with `amps` hands on to it through a part. None
+/// where the runs have shown as much.
+pub fn silent_ground(d: &Design, shown: &Shown) -> Option<Diag> {
     let ground = &d.nets[d.ground];
     if ground.class.amps.is_some() {
         return None;
     }
-    let into = |part: PartId| {
-        // What clamps a surge or a coil passes nothing for good.
-        let is_clamp = d.def(part).class == PartClass::Diode;
-        if is_capacitor(d, part) || is_clamp || contact_mm2(d, part, d.ground).is_none() {
-            return None;
-        }
-        let nets: BTreeSet<NetId> = d.parts[part].pins.iter().flatten().copied().filter(|n| *n != d.ground).collect();
-        let ways = nets.into_iter().filter(|n| contact_mm2(d, part, *n).is_some());
-        let ways = ways.filter_map(|n| Some((n, d.nets[n].class.amps?.min(takes(d, &[], n, part)).min(takes(d, &[], d.ground, part)))));
-        ways.map(|(net, amps)| (part, net, amps)).reduce(|a, b| if b.2 > a.2 { b } else { a })
-    };
-    let much = |amps: f64| classes::is_solid(&d.board, &NetClass { amps: Some(amps), ..NetClass::default() });
-    let all = (0..d.parts.len()).filter_map(into).filter(|(.., amps)| much(*amps));
     // Rather one on the board than a plug, of which nobody knows whether what comes in by it goes out by it.
     let rank = |x: &(PartId, NetId, f64)| (d.def(x.0).class != PartClass::Connector, x.2);
-    let (part, net, amps) = all.reduce(|a, b| if rank(&b) > rank(&a) { b } else { a })?;
+    let (part, net, amps) = handed_on(d).into_iter().reduce(|a, b| if rank(&b) > rank(&a) { b } else { a })?;
+    let held = Flows::of(d, shown).ground;
+    if held.as_ref().is_some_and(|b| b.told == Told::Runs) {
+        return None;
+    }
     let (part, amps) = (&d.parts[part], format_si(amps, Unit::Ampere));
     let text = format!(
         "{} says nothing of its current, and through {} up to {amps} flow into it from {}",
         ground.name, part.path, d.nets[net].name
     );
-    let help =
-        format!("write `net {} ground amps {}`: then the board is held to it; or play the scenarios, which measure it", ground.name, amps);
+    let help = match held {
+        Some(b) => format!(
+            "the board is held to {} there, by the `amps` of the nets beside it; if you know better, write `net {} ground amps {amps}`",
+            format_si(b.amps(), Unit::Ampere),
+            ground.name
+        ),
+        None => {
+            format!("write `net {} ground amps {amps}`: then the board is held to it; or play a scenario in which it flows", ground.name)
+        }
+    };
     Some(Diag::note("F035", text).about(ground.name.clone()).about(part.path.clone()).at_opt(part.origin.as_ref()).help(help))
-}
-
-fn is_capacitor(d: &Design, part: PartId) -> bool {
-    d.def(part).class == PartClass::Capacitor || d.parts[part].elements.first().is_some_and(|e| e.kind == ElementKind::Capacitor)
 }
 
 /// What flows out of a net with `amps` through a part flows on into ground, where that has a pad for it.

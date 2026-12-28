@@ -2192,10 +2192,12 @@ far as there is room.
 
 ### F035 - Ground says nothing of its current
 
-A net with `amps` hands its current on to ground through a part, such as a shunt or a transistor, and the source says no current of ground. As
-long as no scenario has run, nobody knows then that ground carries much, and a draft of the board may leave it a neck between the areas of the
-others. Write `net GND ground amps 12A`, or let `nihilo fab` or `nihilo sim --fine` play the scenarios: they measure what flows into ground at
-every part, and the board is laid out and judged by that.
+A net with `amps` hands its current on to ground through a part, such as a shunt or a transistor, the source says no current of ground, and no
+scenario that has run brings as much: either none has, or the motors run only in the scenarios of a machine. The board is then laid out and
+judged for what follows from the nets beside ground: each part that hands current on, to each plug, as much as both bear, and all of them at
+once. `report.md` has that current in its table of supplies, with the word that it is the source's. Write `net GND ground amps 12A` if you know
+better. Where the current of a scenario is larger, that one counts and this note is gone. If the current has no way that can be told, as with
+a single plug, the message asks for `amps`: a draft may leave ground a neck between the areas of the others.
 
 ### F040 - The package is not what was verified
 

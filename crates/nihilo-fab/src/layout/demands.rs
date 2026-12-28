@@ -56,6 +56,11 @@ impl Shown {
         s
     }
 
+    /// All that flows into ground, or nothing where that is no more than any track carries.
+    pub fn through_ground(&self) -> f64 {
+        self.ground.iter().map(|m| m.amps.max(0.0)).sum()
+    }
+
     /// What the board is laid out for: these voltages, too. The rules do not hold it to them, for
     /// `nihilo_physics::spacings` does, and knows how far each net really goes.
     pub fn laid_for(&self, d: &Design) -> Design {
