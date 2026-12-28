@@ -748,6 +748,22 @@ impl Session {
         Ok(nodes.into_iter().map(|(n, _)| n).collect())
     }
 
+    /// The heat of these parts since the start or the last `reset_stats`, J, by device: for looks a hundred times a second, where
+    /// [`Session::counts`] is a book each time.
+    pub fn heat(&mut self, parts: &[PartId]) -> Result<Vec<Vec<f64>>, Diag> {
+        let mut w = Writer::default();
+        w.u32(parts.len());
+        for &part in parts {
+            w.u32(self.known.part(part)?);
+        }
+        let answer = self.ask(Request::Heat, &w)?;
+        if answer.len() != 8 * parts.len() * self.known.nodes {
+            return Err(self.talk.distrust());
+        }
+        let joules: Vec<f64> = answer.as_chunks().0.iter().map(|b| f64::from_ne_bytes(*b)).collect();
+        Ok((0..self.known.nodes).map(|n| joules[n * parts.len()..][..parts.len()].to_vec()).collect())
+    }
+
     /// Everything that happened since the scenario began, if [`Tweaks::witness`] was
     /// set; by device.
     #[doc(hidden)]

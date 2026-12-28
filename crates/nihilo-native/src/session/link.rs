@@ -40,6 +40,7 @@ pub enum Request {
     Params,
     Memory,
     EveryPulse,
+    Heat,
 }
 
 /// First byte of an answer.

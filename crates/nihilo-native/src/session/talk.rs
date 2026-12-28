@@ -195,7 +195,7 @@ static SALT: LazyLock<u64> = LazyLock::new(|| {
 /// Those that leave everything as it is.
 fn only_asks(what: Request) -> bool {
     use Request::*;
-    matches!(what, Finish | Volts | Snapshot | Report | Worked | Counts | Knobs | Params)
+    matches!(what, Finish | Volts | Snapshot | Report | Worked | Counts | Knobs | Params | Heat)
 }
 
 impl Talk {
