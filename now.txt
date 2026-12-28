@@ -1,6 +1,6 @@
 one-knob: judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blocks/knob fab
-174/219 attacks, about 7 min left, last tolerance device 16
-178/219 attacks, about 6 min left, last tolerance device 19
-180/219 attacks, about 6 min left, last tolerance device 18
-182/219 attacks, about 5 min left, last tolerance device 22
-185/219 attacks, about 5 min left, last stimulus dog.fuse.share at 890m
+test plan: 144 of 257 good boards, about 5 min left
+test plan: 156 of 257 good boards, about 4 min left
+test plan: 160 of 257 good boards, about 4 min left
+test plan: 174 of 257 good boards, about 4 min left
+test plan: 176 of 257 good boards, about 3 min left
