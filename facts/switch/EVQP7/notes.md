@@ -1,0 +1,8 @@
+- Panasonic `industrial.panasonic.com` (`ATK0000C378.pdf`) timed out with no response; used official Farnell mirror (`ANCTB21E 201703-Fd`, `2017.03`, 4 pp.).
+- No revision letter/number is printed (`revision` `-`); `201703-Fd` appears next to `ANCTB21E` in the footer.
+- Two straight-terminal cases: `EVQP7C01P`/`EVQP7L01P` (No. 2, with 2 plastic alignment bosses, 0.5 mm below seating plane, boss dia 0.65 +0/-0.1 mm) and `EVQP7A01P`/`EVQP7J01P` (No. 1, no boss).
+- J-bent (`EVQP7B01P/K01P/D01P/M01P`, p.3) and L-shape (`EVQP3401P`, `EVQ9P701P`, p.4) variants are in different cases and excluded from `source.csv`.
+- p.2 general dimension tolerance is `±0.2 mm` (`typical` only for untoleranced dims `4.7`, `3.5`, `2.9`, `1.35`). Body along incl. side knob is `3.55 mm` (knob width `1.7 mm`, height `1.1±0.1 mm`).
+- `lands.csv` pad dims computed from p.2 PWB land pattern (`5.0±0.1` outer, `2.2±0.1` inner -> `1.4 mm` wide; `2.5±0.1` outer, `0.4±0.1` gap -> `1.05 mm` high); boss holes `2-φ0.7 +0.2/-0` spaced `1.8±0.05 mm`.
+- `positions` entered as `1` (momentary SPST push-on, single closed position `1-2`); `force` has no printed tolerance (`1.6 N` / `2.2 N`).
+- Minor datasheet typo on p.2–4: "variwty of molding dies".

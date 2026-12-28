@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Omron,,,,,-
+title,G5V-2 Low Signal Relay,,,,,-
+document,K046-E1-06,,,,,4
+revision,06,,,,,4
+date,0316,,,,,4
+address,https://omronfs.omron.com/en_US/ecb/products/pdf/en-g5v_2.pdf,,,,,-
+sha256,7a0edd8490dca7c983db239a794a4d26223e8d95c534689de0c6068c1fc9d55a,,,,,-
+pages,4,,,,,-
+number,G5V-2-H1_DC5,G5V-2,-25C..70C,tube 25,-,1
+number,G5V-2-H1_DC12,G5V-2,-25C..70C,tube 25,coil_voltage=12V,1
+number,G5V-2_DC3,G5V-2,-25C..65C,tube 25,coil_voltage=3V coil_power=500mW switch_dc=2A,1

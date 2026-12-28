@@ -1,0 +1,9 @@
+- Pin numbers are not printed in the datasheet; numbered 1..5 in top view CCW from top-left of the 3-pin side (coil non-polarized).
+- `lands.csv` is mirrored vertically from the bottom-view hole drawing and wiring diagram (p.3): pad 1 COIL1 (2,12), pad 2 COM (0,6), pad 3 COIL2 (2,0), pad 4 NO (14.2,0), pad 5 NC (14.2,12), drill `1.3` mm (holes only, ±0.1 mm tolerance).
+- `case_x`/`case_y` relative to pad 1 (2,12): body spans x=-1.6..17.6 (19.2 max, 3.4 right overhang) and y=-1.75..13.75 (15.5 max, symmetric), so center (8,6) gives (6,-6).
+- `span` is `12.2` mm (coil-to-contact rows); COM is offset `2` mm outward (`14.2` mm from NO/NC). Pins differ (`2-Ø0.6` coil, `2-1` contacts, `0.4×1.1` COM), so `lead_width` is `-`.
+- Contact rating (p.1) prints `7A/10A/15A 250VAC/28VDC, 10A 125VAC`; `15A` is NO/Form A only (p.2 safety ratings, p.3 curve). `amps` and `switch_dc`/`switch_ac` use `10A` (Form C, matching case marking `10A 250VAC / 10A 30VDC / 10A 28VDC` on p.1 photo).
+- Max switching voltage is `277VAC/30VDC` (p.1; p.3 curve extends DC to ~100V at <0.5A); max switching power `2770VA/300W`.
+- Ambient temperature is printed `-40°C~+85°C/+105°C` (insulation B/F, no suffix key); `limits.csv` uses `-40C..85C`.
+- Electrical endurance prints `1x10^5ops / 1x10^4ops` (p.1; p.3 curve gives `1x10^5` at 10A 30VDC/250VAC, room temp, NO, 1s on 9s off).
+- No document date is printed (`Version Number: V1` on p.2–3; HTTP Last-Modified 2026-01-14). `SRD-12VDC-SL-C` is the only other full orderable printed (p.1).

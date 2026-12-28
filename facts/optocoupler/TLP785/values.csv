@@ -1,0 +1,35 @@
+item,least,typical,most,unit,condition,page
+channels,-,1,-,x,-,1
+output,-,transistor,-,-,-,1
+transfer,100,-,600,%,if=5mA vce=5V,3
+transfer_over_current,-,0.35,-,x,if=0.5mA,13
+transfer_over_current,-,0.51,-,x,if=1mA,13
+transfer_over_current,-,0.71,-,x,if=2mA,13
+transfer_over_current,-,1.16,-,x,if=10mA,13
+transfer_over_current,-,1.14,-,x,if=20mA,13
+transfer_over_current,-,0.69,-,x,if=50mA,13
+transfer_over_temperature,-,0.99,-,x,t=-40C,14
+transfer_over_temperature,-,1.04,-,x,t=0C,14
+transfer_over_temperature,-,0.89,-,x,t=50C,14
+transfer_over_temperature,-,0.76,-,x,t=75C,14
+transfer_over_temperature,-,0.64,-,x,t=100C,14
+light_voltage,1.0,1.15,1.3,V,if=10mA,3
+light_curve,-,1.04,-,V,if=1mA,12
+light_curve,-,1.11,-,V,if=5mA,12
+light_curve,-,1.21,-,V,if=20mA,12
+light_reverse,-,-,5,V,-,2
+light_threshold,-,-,-,-,-,-
+saturation,-,-,0.4,V,if=8mA ic=2.4mA,3
+dark_current,-,0.01,0.1,uA,vce=24V,3
+rise_time,-,2,-,us,rl=100ohm,4
+fall_time,-,3,-,us,rl=100ohm,4
+fall_time_weak,-,-,-,-,-,-
+delay_on,-,-,-,-,-,-
+delay_off,-,-,-,-,-,-
+peak_current,-,-,-,-,-,-
+supply_voltage,-,-,-,-,-,-
+supply_current,-,-,-,-,-,-
+common_mode,-,-,-,-,-,-
+isolation,5000,-,-,V,-,3
+working_voltage,-,-,-,-,-,-
+creepage,7.0,-,-,mm,-,1

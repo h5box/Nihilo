@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Toshiba,,,,,1
+title,"TLP785, TLP785F",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,2017-04-28,,,,,1
+address,https://docs.rs-online.com/58e7/0900766b815d53b1.pdf,,,,,-
+sha256,c7c9dc4bbb6ee375ebd025155d46e9faad10cf3c3e5192d6a3153f4e3ab6a015,,,,,-
+pages,15,,,,,-
+number,"TLP785(GB-LF6,F",DIP4LF6,-25C..85C,-,-,4

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Songle Relay,,,,,1
+title,SRD(T73) Series Subminiature High Power Relay,,,,,1
+document,-,,,,,-
+revision,1,,,,,2
+date,-,,,,,-
+address,https://ar.songlerelay.com/upload/8670/srd-t73-relay-290486.pdf,,,,,-
+sha256,239c43809674f185b9fde2786361545a37398585ec14767d8e3d5633b62ee9b0,,,,,-
+pages,3,,,,,-
+number,SRD-05VDC-SL-C,SRD-T73-5,-40C..85C,-,-,1
+number,SRD-12VDC-SL-C,SRD-T73-5,-40C..85C,-,coil_voltage=12V,1

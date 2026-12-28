@@ -1,0 +1,9 @@
+Source is the 10-page ALPS EC11 catalog excerpt (`darisus.de`, printed pp. 185–195, 236; no date/doc number), which includes both `EC11E15244B2` and `EC11E1834403` (both Drawing No. 5, 1.5 mm push-on switch, 20 mm flat D-shaft).
+Newer Alps Alpine official catalog `product-catalog-ec-01.en.pdf` (Update 2510, Oct 2025) omits non-detented `EC11E1834403`, revises ambient to `-40..+85 C`, push-on rating to `0.1 A 5 V DC` (`500 uA` min), encoder min current to `1 mA`, and tray packing to 1200 pcs.
+Minimum packing unit in `source.csv` PDF is 1200 pcs (container unprinted, so `packing` is `-`); only Drawing No. 5 parts (10 total) are listed (Drawing No. 4 omits the push-on switch and uses a dummy pin).
+`limits.csv` gives encoder ratings (`10 mA`, `5 V DC`); the SPST push-on switch (`D`–`E`, momentary) is rated `0.5 A 16 V DC` (`1 mA 16 V DC` min, `20,000` ops min) in p7.
+`values.csv`: `poles=2` counts the A/B encoder phases (plus 1 momentary SPST push-on switch `D`–`E`); `force` (`4±2 N`) and `travel` (`1.5±0.5 mm`) are for the 1.5 mm switch. `contact_ohms` (`100 mohm` max) is the push-on switch initial spec.
+Rotational/detent torque: `EC11E15244B2` is `10±7 mN·m` (30 detents, 15 pulses); `EC11E1834403` is `7 +3/-4 mN·m` (without detent, 18 pulses). Voltage proof 300 V AC for 1 min (p7).
+`case.csv`: body is `11.7` mm across A-C-B (`body_along`) and `6+6=12` mm between A-C-B and D-E sides (`body_across` left `-` per no-adding rule); `height=4.5` mm is body only (bushing 7 mm, shaft 20 mm; 24.5 mm total above PCB).
+`lands.csv` (component/mounting side, shaft center at 0,0): outer-to-outer span across the two `1.5x2.6` mounting slots is `12.5` mm, so slot centers are at `x=±5.5` mm (`12.5-1.5=11.0`); `5-ø1` signal holes lie at `y=-7.5` (`A,C,B`, 5 mm A-B span) and `y=+7` (`D,E`, 5 mm span).
+In Update 2510, PCB tolerances are explicitly printed (`12.5±0.05`, `1.5 +0.1/-0`, `2.6 +0.1/-0`, `5-ø1 +0.1/-0`, general `±0.1 mm`).

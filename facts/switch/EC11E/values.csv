@@ -1,0 +1,18 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,encoder,-,-,-,1
+all,poles,-,2,-,x,-,1
+all,positions,-,-,-,-,-,-
+all,momentary,-,no,-,-,-,1
+all,joined,-,-,-,-,-,-
+all,closes,-,A-C/B-C/D-E,-,-,-,3
+all,force,2,4,6,N,-,7
+all,travel,1.0,1.5,2.0,mm,-,7
+all,bounce,-,-,2,ms,-; chattering 3ms max at R=5kohm 360deg/s,8
+all,contact_ohms,-,-,100,mohm,-; push-on switch initial (200mohm after life),7
+all,open_ohms,100,-,-,Mohm,-; at 250V DC,7
+all,load_least,1,-,-,mA,v=16V; push-on switch min rating,7
+all,cycles,-,15000,-,x,-,7
+EC11E15244B2,pulses,-,15,-,x,-,1
+EC11E1834403,pulses,-,18,-,x,-,1
+EC11E15244B2,detents,-,30,-,x,-,1
+EC11E1834403,detents,-,0,-,x,-,1

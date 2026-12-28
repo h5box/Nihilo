@@ -1,0 +1,8 @@
+- Official Toshiba PDF (2017-04-28, RS mirror; `toshiba.semicon-storage.com` returned 403). `TLP785(GB-LF6,F` intentionally omits the closing `)` per Toshiba naming (p. 5, p. 9): `GB` CTR rank (100–600%), `LF6` standard SMT lead form (`DIP4LF6`, `11-5L106`, p. 4), `F` RoHS.
+- `limits.csv` uses Recommended Operating Conditions (p. 3) for `max` (`A=25mA`, `C=10mA`) and `ambient` (`-25C..85C`); Absolute Maximum Ratings (p. 2) are `IF=60mA`, `IC=50mA`, `Topr=-55C..110C`, `IFP=1A` (100 µs, 100 Hz), `PD=90mW`, `PC=150mW`, `PT=240mW`.
+- `transfer` is Rank GB: 100–600% at `IF=5mA, VCE=5V` (p. 2–3); Rank GB saturated CTR at `IF=1mA, VCE=0.4V` is 30% min. `saturation` is first printed line (`0.4V` max at `IF=8mA, IC=2.4mA`); Rank GB at `IF=1mA, IC=0.2mA` is also `0.4V` max.
+- `dark_current` is at 25 °C (`0.01 typ / 0.1 max uA`, `VCE=24V`); at `Ta=85 °C` it is `0.6 typ / 50 max uA` (p. 3).
+- `transfer_over_current` (p. 13, `VCE=5V`, ref `IF=5mA` ≈ 200%) and `transfer_over_temperature` (p. 14, `IC-Ta`, `IF=5mA, VCE=5V`, ref `25°C` ≈ 10.1 mA) are digitized from curves. `light_curve` (p. 12) matches table typ at 10 mA (1.15 V).
+- `fall_time_weak` is `-`: p. 14 `Switching time-RL` plots `toff`, `ts`, `ton` (not `tf`); at `RL=10 kΩ` (`IF=16mA, VCC=5V`), `toff≈146 µs`, `ts≈30 µs`, `ton≈1.5 µs`.
+- `working_voltage` is `-` because EN60747-5-5 `VIORM=890 Vpk` (p. 9) applies only to `Option (D4)`, not `TLP785(GB-LF6,F`. `DIP4LF6` `height=3.5±0.25 mm` is body thickness (standoff `0.1±0.1 mm` below body, bend span `7.62±0.3 mm`, lead thickness `0.26±0.1 mm`); no PCB land pattern is printed.
+- Clearance `7.0 mm` min, inner creepage `4.0 mm` min, insulation thickness `0.4 mm` min (p. 1, p. 10).

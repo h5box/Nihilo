@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Panasonic,,,,,-
+title,3.5 mm×2.9 mm Side-operational SMD Light Touch Switches,,,,,1
+document,ANCTB21E,,,,,1
+revision,-,,,,,-
+date,2017.03,,,,,1
+address,https://www.farnell.com/datasheets/2609099.pdf,,,,,-
+sha256,657f24a36a63d3ce1889a6bf92c284fad7da7f82ce8dd339c6339738136b057f,,,,,-
+pages,4,,,,,-
+number,EVQP7C01P,SMD-4P-BOSS,-20C..70C,reel 5000,-,2
+number,EVQP7A01P,SMD-4P,-20C..70C,reel 5000,-,2
+number,EVQP7J01P,SMD-4P,-20C..70C,reel 5000,force=1.6N,2
+number,EVQP7L01P,SMD-4P-BOSS,-20C..70C,reel 5000,force=1.6N,2
