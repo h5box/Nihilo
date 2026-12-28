@@ -1,0 +1,9 @@
+- Rev. O (`SCES195O`, revised November 2026; 36 pp. incl. Package Option Addendum pp.17–19 and DBV0006A `4214840/G 08/2024` pp.27–29).
+- Misprint on p.3 Table 4-1 (`Pin Functions`): DESCRIPTION text for pin 2 (`GND`) and pin 3 (`2A`) are swapped (`2A` says "Ground Pin", `GND` says "Input channel 2"); Figure 4-1 and the TYPE column (`I` for `2A`, `G` for `GND`) are correct and used in `pins.csv`.
+- `source.csv` lists `SN74LVC2G04DBVR` (`reel 3000`) and `SN74LVC2G04DBVT` (`reel 250`); plating variants ending in `.B`, `E4`, `G4`, `G4.B` are excluded per §2, and other packages (`DCK`, `DRL`, `YZP`) are excluded as different cases.
+- `limits.csv` `absolute` for `1Y`/`2Y` is `-0.5V..6.5V` (Hi-Z / power-off state) paired with `over-supply` `0.5V` (`VCC + 0.5V` when high/low, `counts_from=VCC`).
+- `limits.csv` `max` for `1Y`/`2Y` is `24mA` from `VCC=3V` in §5.3 (`IOH=-24mA`, `IOL=24mA`, largest at 3 V per §4); §5.1 absolute max continuous output current is `±50mA`.
+- Section 5.1 does not list `TJ(max)` (only `Tstg -65..150 C`), although p.11 CAUTION boilerplate references `TJ(max)`; `junction` and `junction_most` are `-`. Section 5.4 lists `RθJC(top)=155.0 C/W` and `RθJC(bot)=-`.
+- `delay` (`tpd`, §5.6 p.6) uses the widest temperature row `-40°C to 125°C` (`8 / 4.9 / 4.6 / 3.7 ns` max; `-40°C to 85°C` row is `8 / 4.4 / 4.1 / 3.2 ns` max, and p.1 Features cites `4.1ns at 3.3V`). Load `CL` per Fig. 6-1 (p.7): `30pF` at 1.8V/2.5V, `50pF` at 3.3V/5V.
+- `input_capacitance` (`Ci=3.5pF`, p.6) is specified at `VCC=3.3V`, `-40°C to 85°C`. `Ioff` (`±10uA`) and `II` (`±5uA`) drop `±` per §1 rule 4.
+- `case.csv` DBV0006A (p.27–28): mold flash excluded from body dims (max 0.25 mm/side, note 3); leads 1,2,3 may be wider than 4,5,6 (note 4); standoff `0.00–0.15 mm`. Land pattern dims (p.28) are parenthesized reference values (`typical`).

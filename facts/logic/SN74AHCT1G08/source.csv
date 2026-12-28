@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SN74AHCT1G08 Single 2-Input Positive-AND Gate,,,,,1
+document,SCLS315,,,,,1
+revision,S,,,,,1
+date,FEBRUARY 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74ahct1g08.pdf,,,,,-
+sha256,557340852460f440071e4ff070dba73fe2c42caa5580435994cab10fce358928,,,,,-
+pages,27,,,,,-
+number,SN74AHCT1G08DBVR,SOT-23-5,-40C..125C,reel 3000,-,13
+number,SN74AHCT1G08DBV3,SOT-23-5,-40C..125C,reel 3000,-,13
+number,SN74AHCT1G08DBVT,SOT-23-5,-40C..125C,-,-,13

@@ -1,0 +1,9 @@
+- Combined datasheet `SCLS078H` covers SN74HC04 (-40 to 85 C) and SN54HC04 (-55 to 125 C); used sections 6.5 and 6.7 (`- 74`) and 6.4 (D/SOIC-14). `file` reports 10 pages, but PDFium renders 38 pages (body p.1-14, addendum dated 22-Dec-2026 p.15-18, materials p.19-21, outlines p.22-37, notice p.38).
+- `source.csv` includes `SN74HC04DRG3` (Active, lead finish `SN`, tape pocket A0=6.6/B0=9.3 on p.19 vs 6.5/9.0 for `DR`) and obsolete `SN74HC04D`/`SN74HC04DT`; omitted `.A` and `G4` plating/suffix variants per forms.md.
+- Section 6.1 (p.4) gives no absolute maximum `VI` or `VO` voltage rows, only clamp currents (`IIK`/`IOK` +/-20 mA) and footnote 2 allowing voltage ratings to be exceeded if clamp currents are observed; `IO` abs max is +/-25 mA and `VCC`/`GND` +/-50 mA.
+- `limits.csv` `max` is `5.2mA` from the highest-VCC `VOL` test current (`6 V`, p.5) because section 6.3 (p.4) gives no recommended `IOH`/`IOL`.
+- Section 6.5 (p.5) duplicates `VI = VCC or 0` in the `ICC` test conditions instead of printing `IO = 0` (which appears in section 6.6 on p.6).
+- `CL = 50 pF` for `delay` (`tpd`, p.6) comes from Figure 7-1 (p.8); `tpd` table gives `25 C` MAX (95/19/16 ns) and `-40 to 85 C` MAX (120/24/20 ns), so `most` uses the full temperature range.
+- `above_supply` is `no`: Figure 8-1 (p.10) shows positive clamp diodes to `VCC`, and section 6.3 caps `VI` at `VCC`.
+- `theta_jc_bottom` is `-` (`RthetaJC(bot)` is `N/A` on p.5; `RthetaJC(top)` is 89 C/W). `PD` (`watts`), `Delta ICC`, `Ioff`, and CDM ESD are not specified.
+- Minor datasheet typos: p.1 "invterted" and `BODY SIZE (NOM)` 8.70 mm (vs D0014A 8.55-8.75 mm midpoint 8.65 mm on p.22); p.3 Fig 5-1 caption "ph Top View"; Fig 6-3/6-4 (p.7) omit units on `TPD` axis.

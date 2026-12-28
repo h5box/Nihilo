@@ -1,0 +1,9 @@
+Official TI datasheet SCLS315S (March 1996, revised February 2024; addendum dated 28-Sep-2026, tape/reel 15-Jul-2026). `file` reports 10 pages due to TI incremental PDF updates, while pypdfium2 renders 27 pages (addendum P13-15, tape/reel P16-17, DRL P18-20, DCK P21-23, DBV P24-26, notice P27).
+Misprint on P6 (5.6 Switching Characteristics): in tPLH, CL = 50 pF, the middle TEST CONDITIONS cell reads "Propagation delay, high to low transition" instead of "TA = -40°C to 85°C".
+Features (P1) headline says max tpd 7.1 ns at 5 V, which is for CL = 15 pF, TA = -40°C to 85°C; over -40°C to 125°C it is 7.5 ns (`delay` uses 1 / 5 / 7.5 ns; CL = 50 pF is 1 / 5.5 / 10 ns).
+5.4 Thermal Information (P5, updated Rev R->S per P12) lists RθJC(bot) as N/A; DBV RθJA = 278 C/W, RθJB = 184.4 C/W (not ψJB = 183.4). Package dissipation (`watts`) is not printed.
+5.1 Absolute Maximum Ratings (P4): IO continuous output current is ±25 mA (±50 mA through VCC/GND); `max` uses 8 mA from 5.3 Recommended Operating Conditions (IOH = -8 mA, IOL = 8 mA). VO max is VCC + 0.5 V (`over-supply` 0.5 V, `counts_from` VCC).
+No Ioff parameter is specified (`off_current` = `-`), though II covers VCC = 0 V to 5.5 V (±1 uA max, -40°C to 125°C). 8.2.2 (P9) confirms inputs are 5.5 V overvoltage tolerant (`above_supply` = yes) and outputs must not be pulled above VCC.
+Table 7-1 footnote (2) (P8) mentions "Z = High Impedance State", a generic TI template note; the device has push-pull ("balanced output drive", P9) outputs with no enable pin.
+source.csv lists DBV (SOT-23-5) variants SN74AHCT1G08DBVR (Active), SN74AHCT1G08DBV3 (LTB, SNBI finish, marking B08Y), and SN74AHCT1G08DBVT (Obsolete, packing `-`); omits .A/G4 plating variants (DBVR.A, DBV3.A, 74AHCT1G08DBVRG4, DBVRG4.A, DBVTG4.A) and DCK/DRL packages.
+case.csv uses DBV0005A (4214839/K, 08/2024) on P24-25; land_outer and land_inner are not printed, and reference land dimensions in parentheses are entered as `typical`.

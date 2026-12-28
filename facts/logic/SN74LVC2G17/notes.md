@@ -1,0 +1,8 @@
+- Source is TI SCES381O (January 2002, revised November 2026; addendum dated 22-Dec-2026); `file` reports 10 pages, PDFium renders all 41 pages.
+- Table 4-1 (p.3) has a misprint swapping descriptions of pin 3 (`2A`, "Ground Pin") and pin 2 (`GND`, "Input channel 2"); Figure 4-1 correctly shows 2=GND, 3=2A.
+- `source.csv` lists only non-plating-variant DBV (SOT-23-6) orderables (`SN74LVC2G17DBVR`, `SN74LVC2G17DBVT`); `.B`/`G4` variants and other packages (DCK/DRY/DSF/YZP) are omitted.
+- AMR (p.4) gives VO -0.5..6.5 V (high-Z/power-off) and -0.5..VCC+0.5 V (high/low state); recorded as `absolute` -0.5V..6.5V plus `over-supply` 0.5V (`counts_from=VCC`).
+- Recommended IOH/IOL at VCC=3V list both ±16 mA and ±24 mA; `max` takes the largest magnitude (24mA) per rule.
+- `delay` uses Section 5.7 (-40C..125C, widest range, p.6); Section 5.6 (-40C..85C) gives lower max delays (9.3/5.7/5.4/4.3 ns). Load params are from Figure 6-1 (p.8).
+- Schmitt-trigger inputs provide VT+/VT- thresholds (`input_rise`/`input_fall`), not VIH/VIL (`input_high`/`input_low` = -); `VOH` at 100uA prints `VCC - 0.1`, written `-0.1` with `;below vcc`.
+- `DBV0006A` drawing (p.25, 4214840/G 08/2024) shows body height 0.90..1.45 mm with `(1.1)` ref typ; `RθJC(top)=155.0 C/W` is not `RθJC(bot)` (absent, `-`), and `ψJB=137.9` is not `RθJB=138.2`.
