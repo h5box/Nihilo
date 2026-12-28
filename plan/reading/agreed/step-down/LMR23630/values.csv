@@ -41,7 +41,7 @@ all,enable_ohms,-,-,-,-,-
 all,enable_current,-,10nA,100nA,-,7
 all,lockout_rise,3.3V,3.7V,3.9V,-,7
 all,lockout_fall,2.9V,3.3V,3.5V,-,7
-all,lockout_hysteresis,-,?,-,-,16
+all,lockout_hysteresis,-,-,-,-,-
 all,theta_jb,-,23.4C/W,-,-,7
 all,theta_jc_bottom,-,3.6C/W,-,-,7
 all,junction_most,-,-,150C,-,6
@@ -49,7 +49,7 @@ all,shutdown_temperature,162C,170C,178C,-,8
 all,shutdown_release,-,155C,-,-,19
 all,shutdown_hysteresis,-,15C,-,-,8
 all,counts_from,-,VIN,-,pin=SW,6
+all,counts_from,-,SW,-,pin=BOOT,6
 all,counts_from,-,VIN,-,pin=EN/SYNC,6
-all,counts_from,-,?,-,pin=BOOT,6
 LMR23630AFDDAR,quiescent_current,-,-,-,-,-
 LMR23630AFDDAR,light_load,-,fixed,-,-,4

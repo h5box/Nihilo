@@ -1,0 +1,51 @@
+part,item,least,typical,most,condition,page
+all,switches,-,2x,-,-,1
+all,ways,-,2x,-,-,1
+all,common,-,COM1/COM2,-,-,3
+all,chooses,-,NC/NO,-,-,18
+all,enable_active,-,-,-,-,-
+all,on_ohms,-,0.2ohm,0.35ohm,vcc=2.7V,6
+all,on_ohms,-,-,0.45ohm,vcc=2.3V,7
+all,on_ohms,-,0.4ohm,0.8ohm,vcc=1.65V,9
+all,on_ohms_flat,-,0.13ohm,-,vcc=2.7V,6
+all,off_leakage,-,-,50nA,-,6
+all,off_capacitance,-,90pF,-,-,7
+all,on_capacitance,-,250pF,-,-,7
+all,on_time,-,20ns,40ns,vcc=2.7V..3.6V,10
+all,off_time,-,12ns,30ns,vcc=2.7V..3.6V,10
+all,break_time,0.5ns,10ns,30ns,-,10
+all,charge,-,9pC,-,-,7
+all,bandwidth,-,23MHz,-,-,7
+all,signal_low,0V,-,-,-,5
+all,signal_high,-,-,0V,-,5
+all,supply_current,-,15nA,100nA,-,7
+all,input_high,1.4V,-,-,pin=IN1 vcc=2.7V..3.6V,6
+all,input_high,1.4V,-,-,pin=IN2 vcc=2.7V..3.6V,6
+all,input_high,1.25V,-,-,pin=IN1 vcc=2.3V..2.7V,8
+all,input_high,1.25V,-,-,pin=IN2 vcc=2.3V..2.7V,8
+all,input_high,1V,-,-,pin=IN1 vcc=1.65V..1.95V,9
+all,input_high,1V,-,-,pin=IN2 vcc=1.65V..1.95V,9
+all,input_low,-,-,0.5V,pin=IN1 vcc=2.7V..3.6V,6
+all,input_low,-,-,0.5V,pin=IN2 vcc=2.7V..3.6V,6
+all,input_low,-,-,0.5V,pin=IN1 vcc=2.3V..2.7V,8
+all,input_low,-,-,0.5V,pin=IN2 vcc=2.3V..2.7V,8
+all,input_low,-,-,0.4V,pin=IN1 vcc=1.65V..1.95V,9
+all,input_low,-,-,0.4V,pin=IN2 vcc=1.65V..1.95V,9
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,5nA,50nA,pin=IN1,6
+all,input_current,-,5nA,50nA,pin=IN2,6
+all,theta_jb,-,83.6C/W,-,-,6
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VCC,-,pin=NO1,5
+all,counts_from,-,VCC,-,pin=NO2,5
+all,counts_from,-,VCC,-,pin=COM1,5
+all,counts_from,-,VCC,-,pin=COM2,5
+all,counts_from,-,VCC,-,pin=NC1,5
+all,counts_from,-,VCC,-,pin=NC2,5

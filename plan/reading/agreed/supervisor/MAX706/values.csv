@@ -1,0 +1,52 @@
+part,item,least,typical,most,condition,page
+MAX706SESA+T,threshold,2.85V,2.93V,3.00V,-,2
+all,threshold_rise,-,-,-,-,-
+all,hysteresis,-,20mV,-,-,2
+all,senses,-,supply,-,-,1
+all,output,-,push-pull,-,-,2
+all,active,-,low,-,-,1
+MAX706SESA+T,delay,140ms,200ms,280ms,ct=-,2
+all,glitch,-,-,-,-,-
+MAX706SESA+T,output_low,-,-,0.3V,isink=1.2mA vcc=?,2
+MAX706SESA+T,output_high,0.8xVCC,-,-,isource=500uA vcc=?,2
+all,valid_from,?,-,?,-,2
+all,manual_reset,-,yes,-,-,1
+all,manual_ohms,-,-,-,-,-
+all,watchdog_time,1.00s,1.60s,2.25s,-,3
+all,watchdog_pulse,100ns,-,-,-,3
+all,supply_current,-,135uA,500uA,vcc=..5.5V,2
+all,input_high,?,-,-,pin=WDI vcc=..3.6V,3
+all,input_high,?,-,-,pin=WDI vcc=5V,3
+all,input_high,?,-,-,pin=nMR vcc=..3.6V,4
+all,input_high,?,-,-,pin=nMR vcc=4.5V..5.5V,4
+all,input_low,-,-,?,pin=WDI vcc=..3.6V,3
+all,input_low,-,-,?,pin=WDI vcc=5V,3
+all,input_low,-,-,?,pin=nMR vcc=..3.6V,4
+all,input_low,-,-,?,pin=nMR vcc=4.5V..5.5V,4
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,up,-,pin=nMR,4
+all,input_current,-,0.02uA,1.0uA,pin=WDI,3
+all,input_current,-,-,600uA,pin=nMR,4
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,2
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VCC,-,pin=nMR,2
+all,counts_from,-,VCC,-,pin=PFI,2
+all,counts_from,-,VCC,-,pin=WDI,2
+MAX706SESA+T,input_high,?,-,-,pin=nMR vcc=3.00V..3.6V,4
+MAX706SESA+T,input_high,?,-,-,pin=WDI vcc=3.00V..3.6V,3
+MAX706SESA+T,input_low,-,-,?,pin=nMR vcc=3.00V..3.6V,4
+MAX706SESA+T,input_low,-,-,?,pin=WDI vcc=3.00V..3.6V,3
+MAX706TESA+T,threshold,3.00V,3.08V,3.15V,-,2
+MAX706TESA+T,delay,-,200ms,-,ct=-,2
+MAX706TESA+T,output_low,-,-,0.3V,isink=1.2mA vcc=?,2
+MAX706TESA+T,output_high,0.8xVCC,-,-,isource=500uA vcc=?,2
+MAX706TESA+T,input_high,?,-,-,pin=nMR vcc=3.15V..3.6V,4
+MAX706TESA+T,input_high,?,-,-,pin=WDI vcc=3.15V..3.6V,3
+MAX706TESA+T,input_low,-,-,?,pin=nMR vcc=3.15V..3.6V,4
+MAX706TESA+T,input_low,-,-,?,pin=WDI vcc=3.15V..3.6V,3

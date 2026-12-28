@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Molicel,-,-,-,-,1
+all,title,PRODUCT DATA SHEET MODEL INR-21700-M50A LITHIUM-ION RECHARGEABLE BATTERY,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.molicel.com/wp-content/uploads/INR21700M50A-V3-80097.pdf,-,-,-,-,-
+all,sha256,8fa17f8af20ef62ba232d2028043094bf3479b4b1ad86437522f4616cb12d7dd,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,INR-21700-M50A,21700,-30C..60C,-,-,1

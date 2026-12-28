@@ -5,7 +5,7 @@ all,span,2.946mm,3.20mm,3.454mm,2
 all,span_along,-,-,-,-
 WSLP1206R0100FEA,lead_length,0.254mm,0.508mm,0.762mm,2
 WSLP12066L000FEA,lead_length,0.254mm,0.508mm,0.762mm,2
-all,lead_width,?,?,?,2
+all,lead_width,1.346mm,1.60mm,1.854mm,2
 all,body_across,2.946mm,3.20mm,3.454mm,2
 all,body_along,1.346mm,1.60mm,1.854mm,2
 all,height,0.381mm,0.635mm,0.889mm,2

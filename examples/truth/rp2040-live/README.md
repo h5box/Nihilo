@@ -12,7 +12,7 @@ What it does not do: it never writes the flash, leaves the regulator alone, runs
 
    Copy that file onto the drive. The drive vanishes, and a serial port appears: `/dev/ttyACM0` on Linux, `/dev/cu.usbmodem...` on macOS, `COM3` or another number on Windows.
 3. `nihilo dev --device /dev/ttyACM0`, open the address that it prints, and choose "Real board". It says that the board runs the program of this source, and shows its numbers beside the simulated ones.
-4. Hold the button there and send `r`, `g`, `b` or `w`: the light has that colour until you let go, or send `0`. On some boards red and green are the other way round.
+4. Type `r`, `g`, `b` or `w` into the text field, then hold the button with the mouse and press Enter: the light has that colour until you let go, or send `0`. On some boards red and green are the other way round.
 5. End `nihilo dev`, and hold the simulation against what the board has said:
 
        nihilo compare build/dev/real/1.jsonl

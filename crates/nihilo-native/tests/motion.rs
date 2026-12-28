@@ -14,7 +14,7 @@ const FILES: &[(&str, &str)] = &[
 ];
 
 fn cc() -> Cc {
-    Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("motion")).unwrap()
+    Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("motion")).unwrap()
 }
 
 fn program(main: &str) -> PathBuf {

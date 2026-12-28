@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Hongfa,-,-,-,-,1
+all,title,HF46F-G SUBMINIATURE INTERMEDIATE POWER RELAY,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,2019,-,-,-,-,1
+all,address,https://www.plc-sensors.com/wp-content/uploads/2020/03/HF46F-G_en.pdf,-,-,-,-,-
+all,sha256,dff0112d9dd65ba68d9a6548bd99413d962068e21c7b1132feedc67f26728411,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,HF46F-G/12-HS1T,HF46F-G,-40C..85C,-,-,2
+all,number,HF46F-G/24-HS1T,HF46F-G,-40C..85C,-,coil_voltage=24V,2

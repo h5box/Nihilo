@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Coilcraft,-,-,-,-,1
+all,title,Shielded Power Inductors - XAL7070,-,-,-,-,1
+all,document,856-1,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,02/25/26,-,-,-,-,1
+all,address,https://www.coilcraft.com/getmedia/1ba55433-bcc8-4838-9b21-382f497e12e0/xal7070.pdf,-,-,-,-,-
+all,sha256,9bb7b523fa75218340ed3f1fa1dd34674de3d991fa90295d25b8bb2dbfe1e0c7,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,XAL7070-472MEC,XAL7070,-40C..125C,reel 150,-,2
+all,number,XAL7070-222MEC,XAL7070,-40C..125C,reel 150,inductance=2.2uH,2
+all,number,XAL7070-473MEC,XAL7070,-40C..125C,reel 150,inductance=47uH,2

@@ -1,0 +1,4 @@
+part,pad,name,kind
+all,1,FB,analog
+all,2,Cathode,analog
+all,3,Anode,analog

@@ -76,7 +76,9 @@ Two stores lie below `build/cache`, or where `NIHILO_CACHE` points.
 
 **What clang made** (`nihilo-native/src/cc.rs`). An object is kept under the hash of the version of clang, the flags and
 the text after preprocessing, or the path if the directory is itself named after its content. An edit compiles only what
-it touches. What nobody used for 30 days goes.
+it touches. What nobody used for 30 days goes. `NIHILO_COMPILED` gives this store a place of its own: the tests share one,
+for the same text always becomes the same object, and each keeps its results to itself, or it would only see what another
+has computed.
 
 **Results** (`nihilo-lab/src/kept.rs`): runs of scenarios, layouts, attacks, broken parts, test plans and their
 coverage, verdicts of `evolve`, ways past a stop, strength and shapes of solids. Each lies under the hash of everything

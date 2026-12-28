@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Vishay Dale,-,-,-,-,1
+all,title,"IHLP® Commercial Inductors, High Saturation Series",-,-,-,-,1
+all,document,34193,-,-,-,-,1
+all,revision,02-Oct-2026,-,-,-,-,1
+all,date,02-Oct-2026,-,-,-,-,1
+all,address,https://www.vishay.com/docs/34193/ihlp-4040dz-01.pdf,-,-,-,-,-
+all,sha256,5997f55552bcf4465c978207b5f5fe647d2351d31e396ffedf48196a348a1f5a,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,IHLP4040DZER100M01,IHLP-4040DZ,-55C..125C,reel 500,-,1
+all,number,IHLP4040DZER4R7M01,IHLP-4040DZ,-55C..125C,reel 500,inductance=4.7uH,1

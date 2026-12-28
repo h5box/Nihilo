@@ -1,0 +1,11 @@
+part,pad,name,kind
+all,1,U,passive
+all,2,V,passive
+all,3,W,passive
+all,4,GND,ground
+all,5,H2,output
+all,6,H1,output
+all,7,H3,output
+all,8,VHall,power-in
+all,9,NC,no-connect
+all,10,NC,no-connect

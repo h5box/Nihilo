@@ -195,7 +195,9 @@ were written from the same documents: where both misread one, no test shows it.
 
 **Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and Espressif's firmware ESP-AT. The model follows the published guide and was
 compared neither with that firmware nor with a module. TLS, UDP, HTTP, Bluetooth and sleep are faults with their name, so what is sent goes out in the
-clear. The network, `world/wlan`, is our own: no distance, no neighbours, no losses, and no way to a real one. The module comes without that firmware,
+clear. The network, `world/wlan`, is our own: no distance, no neighbours, no losses, and no way to a real one but a port of this computer (`WlanDoor`), through which `nihilo dev --device` looks at a simulated device.
+What a radio does to it, `delay` and `held`, somebody has to say; how often a real one does nobody has measured. As a server the module lets in one computer; what the firmware itself gives a second one with
+`AT+CIPSERVERMAXCONN=1` its guide does not say, nor whether `AT+CIPRECVTYPE` holds for connections that come later, as the driver expects. The module comes without that firmware,
 and Nihilo neither brings nor writes it; the test of finished boards notices only if a scenario expects what the server hears. No
 module of the kind that is ordered, ESP32-C3-MINI-1-N4X, has been compared with it: what was measured on an ESP32-C3 was measured on revision 0.4 of the
 chip, and this one has 1.1. Espressif calls the hardware the same; the functions in the ROM have other addresses. The simulated chip says that it is
@@ -250,7 +252,7 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 - **`firmware/foc`** has run on no real chip and with no motor. It has no field weakening, and an encoder that repeats one valid angle looks like a
   blocked rotor. **`firmware/motion`** plans joints, not a line in space, and knows no limit of place or torque. After a fault each joint of
   **`firmware/joint-group`** brakes for itself, so an arm leaves its way. **`firmware/joint-buses`** has moved 32 played joints, and with motors
-  only two, one on each bus of a chip on a bench (`examples/joint24/pair`). What happens there when a cable is torn off is tried with played joints alone. When the first of its two chips fails, the second says that it is alone, but nobody takes over the first one's joints. **`firmware/arm-weight`** knows links in a chain on a base that stands level, by
+  only two, one on each bus of a chip on a bench (`examples/joint24/pair`). When the first of its two chips fails, the second says that it is alone, but nobody takes over the first one's joints. **`firmware/arm-weight`** knows links in a chain on a base that stands level, by
   the numbers of a table that somebody types off the source: not what the hand carries, and nothing that speeding up takes.
 - **`nihilo fit`** finds its uncertainty too small, and the rotors of one simulated arm 14 to 20 % too light.
 - **Bodies** know no cables that pull, nothing soft and no air. The hardest pose is searched from 65 starts, and a worse one may remain.

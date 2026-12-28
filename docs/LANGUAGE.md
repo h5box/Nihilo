@@ -383,6 +383,7 @@ more is taken. `nihilo explain world` lists the others. What is in the air touch
 harness {
     air: Wlan                   // an access point
     server: WlanServer          // `expect server "hello"`, `send server "1"`
+    pc: WlanDoor                // the other way round, it calls the device: `set pc.called 1`, then as `server`
     broker: MqttBroker          // instead of it: `expect broker "room/climate 21.5"`, `send broker "topic text\n"`
 }
 ```

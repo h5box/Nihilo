@@ -43,6 +43,11 @@ impl Ports {
         Ok(new)
     }
 
+    /// Tells the device which of its computers in a network a program is connected to.
+    pub fn calls(&mut self, server: &mut Server) -> Result<(), Diag> {
+        self.all.iter_mut().try_for_each(|p| p.calls(&mut server.session))
+    }
+
     /// What programs have written until now.
     pub fn typed(&mut self, now: f64) -> Result<BTreeMap<String, Vec<u8>>, Diag> {
         let mut out = BTreeMap::new();

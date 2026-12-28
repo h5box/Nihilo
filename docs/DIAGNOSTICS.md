@@ -3778,11 +3778,19 @@ hold together: it answers, it runs the program that this source makes, and a per
 resets the board has to press it once more. So has whoever holds it when a sign of that, which goes to the board ten times a second, came more than 0.3 s behind the last one: the board has stopped by itself
 then, and a machine that has stopped does not go on by itself. None of this is an emergency stop: that has a wire of its own.
 
-### T020 - A serial port cannot be used
+A program that says which numbers it takes, `live_takes()`, is sent no other: order one between the two that the message names.
+
+A board that is reached through a network, `--device 192.168.3.112:3333`, is never moved, and neither is one whose program sets `look_only` of `firmware/live`: everybody in that network could be the one who
+orders, and a radio is late now and then. Whoever wants to move it plugs its cable in.
+
+### T020 - A real board cannot be reached
 
 `nihilo dev --device PORT` could not open the port, or it broke: a wrong name, a cable that is not plugged in, a port that another program has, such as a serial monitor, or one that you may not use.
 On Linux whoever may is in a group, mostly `dialout`. The help lists the ports that are there. The device is simulated all the same, and the port is tried again each second, so a cable may be plugged in
 later. The board has to run a firmware with `firmware/live`, or the port opens and nobody says who is there.
+
+With an address instead of a port, `192.168.3.112:3333`, nobody answered there, or the connection has ended: the board is off or in another network, its program waits at another port, or another computer
+looks at it, for it takes one at a time. This, too, is tried again each second.
 
 ### T021 - The page cannot be arranged like that
 

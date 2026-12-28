@@ -1,0 +1,97 @@
+// A module that waits to be called, and two computers that call it. Commands and answers: ESP-AT user guide, "TCP/IP AT Commands",
+// AT+CIPMUX, AT+CIPSERVERMAXCONN, AT+CIPSERVER, AT+CIPRECVTYPE, and "AT Messages".
+use radio/esp-at
+use world/bench-supply
+use world/terminal
+use world/wlan
+
+device EspAtCallsTest {
+    net V3V3 3.3V
+    net GND ground
+    radio: EspAtC3Mini1(1)
+    radio.3V3 -- V3V3
+    radio.GND -- GND
+    V3V3 -- ren: Res(10k) -- radio.EN
+    radio.EN -- cen: Cap(1uF) -- GND
+    V3V3 -- r8: Res(10k) -- radio.IO8
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        at: Terminal(115200baud)
+        at.GND -- GND
+        at.TX -- radio.IO6
+        at.RX -- radio.IO7
+        home: Wlan
+        one: WlanDoor(port: 1001)
+        two: WlanDoor(port: 1001, host: 104)
+    }
+}
+
+scenario called for 9s {
+    at 0s set supply.volts 3.3V
+    at 0s set one.called 1
+    expect at "ready" by 1s
+    // The guide: a server only with several connections.
+    at 1s send at "AT+CWMODE=1\r\nAT+CIPSERVER=1,1001\r\n"
+    expect at "AT+CIPSERVER=1,1001\r\n\r\nERROR\r\n" by 1100ms
+    at 1100ms send at "AT+CWJAP=\"espressif\",\"1234567890\"\r\n"
+    expect at "WIFI GOT IP" by 3s
+    at 3s send at "AT+CIPMUX=1\r\n"
+    expect at "AT+CIPMUX=1\r\n\r\nOK\r\n" from 3s to 3100ms
+    at 3100ms send at "AT+CIPRECVTYPE=5,1\r\n"
+    at 3200ms send at "AT+CIPSERVERMAXCONN=1\r\n"
+    at 3300ms send at "AT+CIPSERVER=1,1001\r\n"
+    expect at "AT+CIPSERVER=1,1001\r\n\r\nOK\r\n" from 3300ms to 3400ms
+    // The computer has called in vain until now, and goes on.
+    expect at "0,CONNECT\r\n" from 3300ms to 4500ms
+    at 4500ms send one "good morning"
+    expect at "+IPD,0,12\r\n" from 4500ms to 4600ms
+    at 4600ms send at "AT+CIPRECVDATA=0,100\r\n"
+    expect at "+CIPRECVDATA:12,good morning\r\nOK\r\n" from 4600ms to 4700ms
+    at 4700ms send at "AT+CIPSEND=0,4\r\n"
+    expect at "OK\r\n\r\n>" from 4700ms to 4800ms
+    at 4800ms send at "test"
+    expect one "test" from 4800ms to 4900ms
+    at 4900ms send at "AT+CIPSTATE?\r\n"
+    expect at "+CIPSTATE:0,\"TCP\",\"192.168.3.103\",49152,1001,1\r\n" from 4900ms to 5s
+    // While one is connected another one gets nothing, and disturbs nothing.
+    at 5s set two.called 1
+    at 5500ms send two "let me in"
+    at 6s send one "still here"
+    expect at "+IPD,0,10\r\n" from 6s to 6100ms
+    at 6100ms send at "AT+CIPRECVDATA=0,100\r\n"
+    expect at "+CIPRECVDATA:10,still here\r\nOK\r\n" from 6100ms to 6200ms
+    // Its turn comes when the first has gone.
+    at 6500ms set one.called 0
+    expect at "0,CLOSED\r\n" from 6500ms to 6600ms
+    expect at "0,CONNECT\r\n" from 6600ms to 7600ms
+    at 7800ms send two "now"
+    expect at "+IPD,0,3\r\n" from 7800ms to 7900ms
+    at 7900ms send at "AT+CIPCLOSE=0\r\n"
+    expect at "0,CLOSED\r\n\r\nOK\r\n" from 7900ms to 8s
+    at 8s send at "AT+CIPMUX=0\r\n"
+    expect at "AT+CIPMUX=0\r\n\r\nERROR\r\n" from 8s to 8100ms
+}
+
+// Held up for a third of a second: nothing is lost, it comes late and at once.
+scenario held-up for 5s {
+    at 0s set supply.volts 3.3V
+    at 0s set one.delay 100ms
+    at 700ms send at "AT+CWMODE=1\r\n"
+    at 800ms send at "AT+CWJAP=\"espressif\",\"1234567890\"\r\n"
+    at 2500ms send at "AT+CIPMUX=1\r\n"
+    at 2600ms send at "AT+CIPSERVERMAXCONN=1\r\n"
+    at 2700ms send at "AT+CIPSERVER=1,1001\r\n"
+    at 2800ms set one.called 1
+    expect at "0,CONNECT" from 2800ms to 2900ms
+    at 3s send one "a"
+    expect at "+IPD,0,1:a" from 3100ms to 3150ms
+    at 3500ms set one.held 1
+    at 3510ms send one "b"
+    at 3700ms send one "c"
+    at 3900ms set one.held 0
+    expect at never "+IPD,0,1:b" from 0s to 3900ms
+    expect at "+IPD,0,2:bc" from 3900ms to 3950ms
+}

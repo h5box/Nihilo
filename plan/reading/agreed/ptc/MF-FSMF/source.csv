@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Bourns,-,-,-,-,1
+all,title,MF-FSMF Series - PTC Resettable Fuses,-,-,-,-,1
+all,document,?,-,-,-,-,5
+all,revision,J,-,-,-,-,5
+all,date,06/21,-,-,-,-,5
+all,address,https://xonstorage.z8.web.core.windows.net/pdf/bourns_mffsmf025x2_apr22_xonlink.pdf,-,-,-,-,-
+all,sha256,1b717dccbb893e768c60b5fc9340ccdc0acbe09487cdb57594872acf7c5a827c,-,-,-,-,-
+all,pages,8,-,-,-,-,-
+all,number,MF-FSMF050X-2,0603-1.00,-40C..85C,reel 4000,-,3
+all,number,MF-FSMF035X-2,0603-0.65,-40C..85C,reel 6000,amps=0.35A,3

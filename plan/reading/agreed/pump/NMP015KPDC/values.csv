@@ -1,0 +1,16 @@
+part,item,least,typical,most,condition,page
+all,principle,-,diaphragm,-,-,1
+all,medium,-,air,-,-,1
+all,nominal_voltage,-,12V,-,-,1
+all,free_current,-,-,-,-,-
+all,loaded_current,-,-,-,-,-
+NMP015KPDC-M_12V,flow,-,1.6l/min,-,-,1
+all,pressure,-,-,0.9bar,-,1
+all,suction,-,-,?,-,1
+all,start_voltage,-,-,-,-,-
+all,noise,-,-,-,-,-
+all,life,-,-,-,-,-
+NMP015KPDC-M_12V,mass,-,63g,-,-,1
+all,tube,-,4.8mm,-,-,2
+NMP015KPDC-B_12V,flow,-,1.3l/min,-,-,1
+NMP015KPDC-B_12V,mass,-,55g,-,-,1

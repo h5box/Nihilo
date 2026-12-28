@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS74401 3.0A, Ultra-LDO With Programmable Soft-Start",-,-,-,-,1
+all,document,SBVS066T,-,-,-,-,1
+all,revision,T,-,-,-,-,1
+all,date,DECEMBER 2005-REVISED APRIL 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps74401.pdf,-,-,-,-,-
+all,sha256,3d24d48f2e9ffaef0fdd674a779aee5a48c85ecabf435bd5e5f81210a06d1988,-,-,-,-,-
+all,pages,49,-,-,-,-,-
+all,number,TPS74401RGWR,VQFN-20,-40C..125C,reel 3000,-,34
+all,number,TPS74401RGWRM3,VQFN-20,-40C..125C,reel 3000,output_capacitor=2.2uF,34
+all,number,TPS74401RGWT,VQFN-20,-40C..125C,reel 250,-,34

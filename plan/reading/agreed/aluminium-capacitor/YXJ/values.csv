@@ -6,7 +6,7 @@ all,tolerance,-20%,-,20%,-,4
 35YXJ470M10x16,esr_cold,-,-,0.25ohm,f=100kHz t=-10C,10
 35YXJ470M10x16,loss,-,-,0.12x,f=120Hz,4
 35YXJ1000M12.5X20,loss,-,-,0.12x,f=120Hz,4
-35YXJ470M10x16,ripple,-,?,?,f=100kHz t=105C,10
+35YXJ470M10x16,ripple,-,1210mA,-,f=100kHz t=105C,10
 all,ripple_low,-,-,-,-,-
 35YXJ470M10x16,ripple_factor,-,0.75x,-,f=120Hz,8
 35YXJ1000M12.5X20,ripple_factor,-,0.75x,-,f=120Hz,8
@@ -18,8 +18,7 @@ all,ripple_factor,-,1.00x,-,f=100kHz..,8
 35YXJ470M10x16,leakage,-,-,164.5uA,after=?,4
 35YXJ470M10x16,surge,-,44V,-,-,4
 35YXJ1000M12.5X20,surge,-,44V,-,-,4
-35YXJ470M10x16,life,?,10000h,?,t=105C,6
-35YXJ1000M12.5X20,life,?,10000h,?,t=105C,6
+35YXJ470M10x16,life,-,10000h,-,t=105C,6
 35YXJ470M10x16,diameter,-,10mm,10.5mm,-,9
 35YXJ470M10x16,vent,-,yes,-,-,3
 35YXJ1000M12.5X20,vent,-,yes,-,-,3
@@ -27,31 +26,32 @@ all,ripple_factor,-,1.00x,-,f=100kHz..,8
 35YXJ1000M12.5X20,capacitance,-,1000uF,-,-,10
 35YXJ1000M12.5X20,esr,-,-,0.041ohm,f=100kHz t=20C,10
 35YXJ1000M12.5X20,esr_cold,-,-,0.14ohm,f=100kHz t=-10C,10
-35YXJ1000M12.5X20,ripple,-,?,?,f=100kHz t=105C,10
+35YXJ1000M12.5X20,ripple,-,1900mA,-,f=100kHz t=105C,10
 35YXJ1000M12.5X20,leakage,-,-,350uA,after=?,4
+35YXJ1000M12.5X20,life,?,10000h,?,t=105C,6
 35YXJ1000M12.5X20,diameter,-,12.5mm,13.0mm,-,9
 25YXJ100M5X11,capacitance,-,100uF,-,-,10
 25YXJ100M5X11,esr,-,-,0.40ohm,f=100kHz t=20C,10
 25YXJ100M5X11,esr_cold,-,-,1.2ohm,f=100kHz t=-10C,10
 25YXJ100M5X11,loss,-,-,0.14x,f=120Hz,4
-25YXJ100M5X11,ripple,-,?,?,f=100kHz t=105C,10
+25YXJ100M5X11,ripple,-,250mA,-,f=100kHz t=105C,10
 25YXJ100M5X11,ripple_factor,-,0.70x,-,f=120Hz,8
 25YXJ100M5X11,ripple_factor,-,0.85x,-,f=1kHz,8
 25YXJ100M5X11,ripple_factor,-,0.95x,-,f=10kHz,8
 25YXJ100M5X11,leakage,-,-,25uA,after=?,4
 25YXJ100M5X11,surge,-,32V,-,-,4
-25YXJ100M5X11,life,?,5000h,?,t=105C,6
+25YXJ100M5X11,life,-,5000h,-,t=105C,6
 25YXJ100M5X11,diameter,-,5mm,5.5mm,-,9
 25YXJ100M5X11,vent,-,no,-,-,3
 100YXJ22M6.3X11,capacitance,-,22uF,-,-,11
 100YXJ22M6.3X11,esr,-,-,0.57ohm,f=100kHz t=20C,11
 100YXJ22M6.3X11,esr_cold,-,-,2.3ohm,f=100kHz t=-10C,11
 100YXJ22M6.3X11,loss,-,-,0.08x,f=120Hz,4
-100YXJ22M6.3X11,ripple,-,?,?,f=100kHz t=105C,11
+100YXJ22M6.3X11,ripple,-,267mA,-,f=100kHz t=105C,11
 100YXJ22M6.3X11,ripple_factor,-,0.42x,-,f=120Hz,8
 100YXJ22M6.3X11,ripple_factor,-,0.60x,-,f=1kHz,8
 100YXJ22M6.3X11,ripple_factor,-,0.80x,-,f=10kHz,8
 100YXJ22M6.3X11,leakage,-,-,22uA,after=?,4
 100YXJ22M6.3X11,surge,-,125V,-,-,4
-100YXJ22M6.3X11,life,?,7000h,?,t=105C,6
+100YXJ22M6.3X11,life,-,7000h,-,t=105C,6
 100YXJ22M6.3X11,diameter,-,6.3mm,6.8mm,-,9

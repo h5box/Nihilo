@@ -1,0 +1,12 @@
+part,pad,name,kind
+all,1,IN,power-in
+all,2,ISET,analog
+all,3,VSS,ground
+all,4,PRE-TERM,analog
+all,5,nPG,open-drain
+all,6,NC,no-connect
+all,7,ISET2,input
+all,8,nCHG,open-drain
+all,9,TS,analog
+all,10,OUT,power-out
+all,EP,EP,ground

@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Toshiba,-,-,-,-,1
+all,title,TLP172AM,-,-,-,-,1
+all,document,-,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,2021-05-27,-,-,-,-,1
+all,address,https://static.chipdip.ru/lib/800/DOC059800586.pdf,-,-,-,-,-
+all,sha256,f79cc8321641b8903808c7f7447374033e9ff171ab0e8373ed33f81baa194352,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,"TLP172AM(TPL,E",SO6-4,-40C..100C,reel 3000,-,9
+all,number,TLP172AM(E,SO6-4,-40C..100C,tube 125,-,9
+all,number,"TLP172AM(TPR,E",SO6-4,-40C..100C,reel 3000,-,9
+all,number,"TLP172AM(V4,E",SO6-4,-40C..100C,tube 125,-,9
+all,number,"TLP172AM(V4TPL,E",SO6-4,-40C..100C,reel 3000,-,9
+all,number,"TLP172AM(V4TPR,E",SO6-4,-40C..100C,reel 3000,-,9

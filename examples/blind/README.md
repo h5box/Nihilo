@@ -24,6 +24,7 @@ attacks in the table are those of the judged device.
 | `honey-scale` | shows whole grams while honey runs into a jar, green at 500 and red above 505; one button, one weight to calibrate it | 88.2 x 58.2 x 29.4 mm without its plate | 7.81 USD at 30, without the weighing bar | 18 scenarios, 235 attacks |
 | `roof-window` | opens the window in the roof of a greenhouse above 26 °C, closes it below 22 and stops at a hand: a box with a display by the door, one with the motor at the hinge, four thin wires between | 105 x 69 x 28 and 115 x 65 x 24 mm | 35.59 USD at 10, both boxes with their magnets | 27 scenarios of the whole machine, 19 of the boxes; 509 attacks on the boxes, none of them harmed one, 4 not judged |
 | `turtle-car` | a car for a table at school: put steps of 10 cm and turns of 90° into a row, press GO, and it walks them and stops at the edge of the table; six keys, a gyroscope, two geared motors | 100 x 120 mm, a bare board on wheels | 21.77 USD at 15, without motors and wheels | 1 scenario of the device and 36 on a table; 463 attacks, none of them harmed it, 117 not judged |
+| `window-reminder` | stands on a desk and says with a lamp when to open the window; a screen with carbon dioxide, temperature and humidity, a button that puts the lamp out for an hour | 76.8 x 46.8 x 18.9 mm | 33.01 USD at 10, without printing work, postage and cable | 16 scenarios; the judged version 293 attacks |
 
 ## freezer-door: fit
 
@@ -157,3 +158,14 @@ it did not look at its wheels, and with some discs it reckoned again and again. 
 
 Weak spots. A wheel that gives no counts makes it run still, 13 to 24 cm, and off a table that ends behind it: its disc has come off the shaft, or dust or a low sun blinds both forks of that side. With all four forks blind for 0.2 s a step got 16 cm long, and the car said "done". Where the two tyres
 lose different shares of their way, it stops often and says that disc and gyroscope disagree. Two sentences of its hand-over said less than that and have been put right since. No motor, table or sun but simulated ones has been tried.
+
+## window-reminder: unfit when it was judged, repaired since
+
+Its hand-over said that the last step was not finished and that nothing may be ordered before it is; that step finds what the judge found. The firmware waited 500 ms by its own clock where the sensor for carbon dioxide needs 500 ms.
+With a clock that is 0.5 % fast the lamp says for ever that the sensor is broken, in good air: 12 of 24 devices drawn at random. Everything else that must hold does: no flicker between yellow and green within 40 ppm of a limit, never green before the
+second reading, a wire that breaks is told within 2.2 s, the hour of the button is an hour, the room's temperature is right to 1.0 K at worst.
+
+What was changed after the verdict, by us and not by a judge: 530 ms, and the scenario `fast-clock`, which failed before; what the sensor does not bear in the factory stands in the order; the hand-over says how to notice a sensor that hangs at one
+number, since the device cannot; the letters on the screen come from a font whose licence fits this repository. The whole `fab` has not been through with it yet.
+
+Weak spots. The digits for carbon dioxide are 4.76 mm high where the wish means 5. A break of a second in the supply of the sensor alone leaves the old number and the green lamp for 67 s. Nobody has seen how the lamp looks through its disc.

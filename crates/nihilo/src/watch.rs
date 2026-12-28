@@ -326,7 +326,7 @@ fn built(show: &Show, main: (&'static str, &str), cc: &Cc, host: Host) -> Result
 
 /// The program that plays plans to a machine.
 pub fn program(show: &Show, cache: &Path) -> Result<PathBuf, Diags> {
-    built(show, WATCHER, &Cc::new(cache)?, Host::here())
+    built(show, WATCHER, &Cc::shared(cache)?, Host::here())
 }
 
 /// What happens to a machine whose joints are a few numbers each.

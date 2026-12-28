@@ -218,7 +218,7 @@ fn in_packages(d: &Design, mut said: Diags) -> Diags {
 
 #[doc(hidden)]
 pub fn compiler(p: &Project) -> Result<Cc, Diag> {
-    Cc::new(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from))
+    Cc::shared(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from))
 }
 
 /// Everything an image consists of.
