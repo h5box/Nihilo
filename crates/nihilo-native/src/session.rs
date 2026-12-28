@@ -17,7 +17,7 @@ use crate::quiet::{Probe, listen};
 use answers::Answers;
 use link::Request;
 use nihilo_ir::{
-    Action, CheckResult, Design, Diag, Expectation, Fidelity, LogLine, NetId, NodeReport, PartId, Scenario, Silence, SimReport,
+    Action, CheckResult, Design, Diag, Element, Expectation, Fidelity, LogLine, NetId, NodeReport, PartId, Scenario, Silence, SimReport,
     StimulusDef, Unit, format_si,
 };
 use report::Layout;
@@ -337,6 +337,11 @@ impl Session {
     pub fn start_with(image: &Image, d: &Design, o: &SessionOptions, tweaks: &Tweaks) -> Result<Session, Diag> {
         if !(1..=NODES).contains(&o.nodes) {
             return Err(wrong(format!("{} devices; there can be 1 to {NODES}", o.nodes)));
+        }
+        // What it is started with is part of its name, before the image has said what it was built from.
+        let whole = |e: &Element| e.kind.params().iter().all(|(name, _)| e.params.contains_key(*name));
+        if !d.parts.iter().all(|p| p.elements.iter().all(whole)) {
+            return Err(wrong("the image was built from another design"));
         }
         let first = first_request(d, o, tweaks);
         let way = Way {
