@@ -280,7 +280,8 @@ formula could get wrong, so they do not make steps shorter.
 
 What a cluster took from a net and what the net was told of it are compared whenever the two meet again. Where a net of
 1 µF or more is off by more than 0.3 V for that, at a current of more than 1 mA, the simulation ends and says so (S020).
-What stays below is made up for in the next steps. A signal cluster that slept for 0.15 s behind 62 Ω and a diode was seen
+What stays below is made up for in the next steps: what is older than the last point of the supplies over as long a time as it took to
+gather, and not within the step in which it is found. A signal cluster that slept for 0.15 s behind 62 Ω and a diode was seen
 to be off by 1.2 µC when its supply went: the last half millivolt counts for all of its sleep.
 
 What remains falls apart into **signal clusters** that share no free node. They see

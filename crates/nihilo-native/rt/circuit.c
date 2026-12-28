@@ -2924,6 +2924,19 @@ static void find_late(tap_state *q, double h) {
     q->late = late;
 }
 
+/* A cluster has taken so much more than it told between two moments. What of that is older than the last point of the
+ * supplies is late too: as if it had flowed since then, 0.8 uC that somebody was off by in 168 us were 14 A for the 56
+ * ns of a step, and who looked at the end of it saw half a volt. */
+static void make_up_for(nh_circuit *c, int tap, nh_time from, nh_time to, double charge) {
+    const cluster_state *s = &cluster_of(c)[nh_design.tap[tap].cluster];
+    if (charge == 0 || s->rest || s->stale || from >= s->at)
+        return;
+    tap_state *q = &tap_of(c)[tap];
+    double all = seconds(from, to), old = charge * seconds(from, earlier(s->at, to)) / all;
+    q->late_delay = joint_delay(q->late, larger(q->late_delay, q->gentle), old, larger(all, q->gentle));
+    q->late += old;
+}
+
 /* What was announced for the time between two moments. */
 static double told(const piece_state *q, nh_time from, nh_time to) {
     double a = seconds(q->at, from), b = seconds(q->at, to);
@@ -3015,6 +3028,8 @@ static void settle_rail(nh_circuit *c, int p, nh_time from, nh_time to, double c
     r->drawn += wrong;
     if (owes(c, q))
         r->owed += wrong; /* what has not flowed yet is not coming any more */
+    else
+        make_up_for(c, nh_design.tap_of[p], from, to, wrong);
     q->amps += q->slope * seconds(q->at, to);
     q->at = to;
     q->lump = 0;
