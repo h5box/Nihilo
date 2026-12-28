@@ -1,4 +1,4 @@
-- Source is Hirose DF40 series catalog via LCSC (hirose.com refuses programs); margin prints "Dec.1.2021", p1 foot prints "2020.2", p20 prints "current as of date of 02/2020". No document number or revision is printed.
+- Source is Hirose DF40 series catalog via LCSC (hirose.com refuses programs); margin prints "Dec.1.2021", p1 foot prints "2020.2⑥" (circled 6 recorded as revision `6`), p20 prints "current as of date of 02/2020". No document number is printed.
 - HRS No. on p10 is 684-4001-8 51. Header pages (p10, p15) do not print the reel quantity for DF40C-xxDP-0.4V(51) (receptacle p4 prints 5,000 pcs/reel for spec (51) at 1.5 mm), so packing is `-`.
 - p10 Note 3: the 4 corner pads are metal fittings and must not be used as signal or power contacts, so contacts=80, pads=84 (M1..M4 = TAB1..TAB4, no-connect).
 - p10 Note 5: connector is NOT polarized; contact numbering is omitted on the drawing and assigned counter-clockwise from bottom-left (P1..P40 bottom, P41..P80 top).

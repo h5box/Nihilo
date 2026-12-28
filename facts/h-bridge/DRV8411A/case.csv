@@ -19,8 +19,8 @@ HTSSOP-16-EP,land_outer,-,-,-,mm,-
 HTSSOP-16-EP,land_inner,-,-,-,mm,-
 HTSSOP-16-EP,land_length,-,1.5,-,mm,41
 HTSSOP-16-EP,land_width,-,0.45,-,mm,41
-HTSSOP-16-EP,land_below_across,-,2.5,-,mm,41
-HTSSOP-16-EP,land_below_along,-,2.64,-,mm,41
+HTSSOP-16-EP,land_below_across,-,3.4,-,mm,41
+HTSSOP-16-EP,land_below_along,-,5,-,mm,41
 HTSSOP-16-EP,land_tab_width,-,-,-,mm,-
 HTSSOP-16-EP,land_tab_length,-,-,-,mm,-
 WQFN-16-EP,pads,-,17,-,x,47

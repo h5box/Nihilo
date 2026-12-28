@@ -11,7 +11,7 @@ all,wire,-,-,-,-,-,-
 all,ratings,-,-,-,-,norm=- v=-,-
 all,contact_ohms,-,-,-,-,-,-
 all,withstand,-,-,-,-,-,-
-all,cycles,-,20,-,x,-,1
+all,cycles,-,-,20,x,-,1
 all,torque,-,-,-,-,-,-
 all,strip,-,-,-,-,-,-
 all,edge,-,-,-,-,-,-

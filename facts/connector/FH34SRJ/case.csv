@@ -11,8 +11,8 @@ FH34SRJ-10S,height,-,1.0,-,mm,1
 FH34SRJ-10S,leads_down,-,-,-,mm,-
 FH34SRJ-10S,below_across,-,-,-,mm,-
 FH34SRJ-10S,below_along,-,-,-,mm,-
-FH34SRJ-10S,tab_width,-,0.15,-,mm,3
-FH34SRJ-10S,tab_length,-,0.5,-,mm,3
+FH34SRJ-10S,tab_width,-,-,-,mm,-
+FH34SRJ-10S,tab_length,-,-,-,mm,-
 FH34SRJ-10S,land_pitch,-,-,-,mm,-
 FH34SRJ-10S,land_centres,-,-,-,mm,-
 FH34SRJ-10S,land_outer,-,-,-,mm,-
@@ -35,8 +35,8 @@ FH34SRJ-8S,height,-,1.0,-,mm,1
 FH34SRJ-8S,leads_down,-,-,-,mm,-
 FH34SRJ-8S,below_across,-,-,-,mm,-
 FH34SRJ-8S,below_along,-,-,-,mm,-
-FH34SRJ-8S,tab_width,-,0.15,-,mm,3
-FH34SRJ-8S,tab_length,-,0.5,-,mm,3
+FH34SRJ-8S,tab_width,-,-,-,mm,-
+FH34SRJ-8S,tab_length,-,-,-,mm,-
 FH34SRJ-8S,land_pitch,-,-,-,mm,-
 FH34SRJ-8S,land_centres,-,-,-,mm,-
 FH34SRJ-8S,land_outer,-,-,-,mm,-
@@ -59,8 +59,8 @@ FH34SRJ-24S,height,-,1.0,-,mm,1
 FH34SRJ-24S,leads_down,-,-,-,mm,-
 FH34SRJ-24S,below_across,-,-,-,mm,-
 FH34SRJ-24S,below_along,-,-,-,mm,-
-FH34SRJ-24S,tab_width,-,0.15,-,mm,3
-FH34SRJ-24S,tab_length,-,0.5,-,mm,3
+FH34SRJ-24S,tab_width,-,-,-,mm,-
+FH34SRJ-24S,tab_length,-,-,-,mm,-
 FH34SRJ-24S,land_pitch,-,-,-,mm,-
 FH34SRJ-24S,land_centres,-,-,-,mm,-
 FH34SRJ-24S,land_outer,-,-,-,mm,-

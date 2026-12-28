@@ -5,7 +5,6 @@ all,over-supply,OUT,-,0.3V,4
 all,absolute,VIN+ VIN-,-18V,18V,4
 all,absolute,V+,-,18V,4
 all,operating,V+,2.7V,18V,6
-all,operating,VIN+ VIN-,-16V,80V,5
 all,watts,,-,-,-
 all,theta-ja,,-,221.7C/W,4
 all,junction,,-,150C,4

@@ -17,10 +17,10 @@ all,tolerance,-20,-,20,%,-,4
 35YXJ1000M12.5X20,loss,-,-,0.12,x,f=120Hz,4
 25YXJ100M5X11,loss,-,-,0.14,x,f=120Hz,4
 100YXJ22M6.3X11,loss,-,-,0.08,x,f=120Hz,4
-35YXJ470M10x16,ripple,-,-,1210,mA,f=100kHz t=105C,10
-35YXJ1000M12.5X20,ripple,-,-,1900,mA,f=100kHz t=105C,10
-25YXJ100M5X11,ripple,-,-,250,mA,f=100kHz t=105C,10
-100YXJ22M6.3X11,ripple,-,-,267,mA,f=100kHz t=105C,11
+35YXJ470M10x16,ripple,-,1210,-,mA,f=100kHz t=105C,10
+35YXJ1000M12.5X20,ripple,-,1900,-,mA,f=100kHz t=105C,10
+25YXJ100M5X11,ripple,-,250,-,mA,f=100kHz t=105C,10
+100YXJ22M6.3X11,ripple,-,267,-,mA,f=100kHz t=105C,11
 all,ripple_low,-,-,-,A,f=- t=-,-
 35YXJ470M10x16,ripple_factor,-,0.75,-,x,f=120Hz,8
 35YXJ470M10x16,ripple_factor,-,0.90,-,x,f=1kHz,8
@@ -46,10 +46,10 @@ all,ripple_low,-,-,-,A,f=- t=-,-
 35YXJ1000M12.5X20,surge,-,44,-,V,-,4
 25YXJ100M5X11,surge,-,32,-,V,-,4
 100YXJ22M6.3X11,surge,-,125,-,V,-,4
-35YXJ470M10x16,life,10000,10000,10072,h,t=105C,6
+35YXJ470M10x16,life,-,10000,-,h,t=105C,6
 35YXJ1000M12.5X20,life,10000,10000,10072,h,t=105C,6
-25YXJ100M5X11,life,5000,5000,5072,h,t=105C,6
-100YXJ22M6.3X11,life,7000,7000,7072,h,t=105C,6
+25YXJ100M5X11,life,-,5000,-,h,t=105C,6
+100YXJ22M6.3X11,life,-,7000,-,h,t=105C,6
 35YXJ470M10x16,diameter,-,10,10.5,mm,-,9
 35YXJ1000M12.5X20,diameter,-,12.5,13.0,mm,-,9
 25YXJ100M5X11,diameter,-,5,5.5,mm,-,9

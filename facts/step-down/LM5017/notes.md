@@ -1,6 +1,6 @@
 - `amps` is `600mA` from page 1 title/features (Section 8.1 p.15 mentions 650 mA max available output current).
 - `BST` abs max is differential only (`BST to VCC` 100 V max, `BST to SW` 13 V max, p.4); `SW` allows -5 V for 100 ns transient.
-- `enable` maps to the dual-level `UVLO` pin shutdown threshold (`V_SD-TH` 0.32/0.66 V falling, `V_SD-HYS` 110 mV typ, `I_UVLO-HYS` 10/20/29 uA at 2.5 V, p.5); `lockout` maps to `V_CC` UVLO (4.15/4.5/4.9 V rising, 300 mV hyst, p.5). `UVLO` pin operating rising threshold is 1.19/1.225/1.26 V (p.5).
+- `enable` maps to the dual-level `UVLO` pin (`enable_rise` = `V_UVLO-TH` 1.19/1.225/1.26 V rising, `enable_fall` = `V_SD-TH` 0.32/0.66 V falling, `V_SD-HYS` 110 mV typ, `I_UVLO-HYS` 10/20/29 uA at 2.5 V, p.5); `lockout` maps to `V_CC` UVLO (4.15/4.5/4.9 V rising, 300 mV hyst, p.5).
 - `off_time_least` is 144 ns typ from Section 6.6 (p.6); design example Eq. 10 (p.16) uses 200 ns.
 - `overload` is `foldback` using a V_FB-dependent off-timer (`T_OFF(ILIM) = 0.07*VIN/(VFB+0.2) us`, p.11; e.g. 16 us at FB=0, VIN=48 V).
 - `input_capacitor` is 1.3 uF min / 2.2 uF typ (`C4`, p.17); Figure 8-1 also shows a 0.47 uF bypass cap `C5` near the IC.

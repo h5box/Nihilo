@@ -6,5 +6,5 @@
 - `sleep_delay` in Table 6.5 (p6) is `0.7..1.5 ms` (`tAUTOSLEEP`), whereas Table 8-4 (p14) mentions `1ms`.
 - Package addendum (p43) lists `.A` plating variants (`DRV8411APWPR.A`, `DRV8411ARTER.A`), omitted per section 2.
 - Date discrepancy: page headers say `REVISED JULY 2024` for `SLVSGI9B`, while Revision History (p38) lists `Revision B (July 2023)` and `Revision A (July 2023)`.
-- PWP0016-C01 (p40) gives two unmarked thermal pad options: Option 01 (`1.75..2.46` x `1.75..2.31` mm, recorded) and Option 02 (`1.8..2.5` x `1.94..2.64` mm). The land pattern (p41) uses a solder-mask-defined opening of `2.5 x 2.64` mm (matching Option 02 max) over a `3.4 x 5` mm copper pad under solder mask (Note 9).
+- PWP0016-C01 (p40) gives two unmarked thermal pad options: Option 01 (`1.75..2.46` x `1.75..2.31` mm, recorded) and Option 02 (`1.8..2.5` x `1.94..2.64` mm). The land pattern (p41) shows a `3.4 x 5` mm copper pad under solder mask (Note 9, recorded per section 6) with a `2.5 x 2.64` mm solder-mask-defined opening.
 - Pin naming discrepancy: Fig 9-23 (p37) labels `PGNDA`/`PGNDB` as `APGND`/`BPGND`, and Fig 8-3/9-8 label `PAD` as `PPAD`; pin table names (p3-4) are used.

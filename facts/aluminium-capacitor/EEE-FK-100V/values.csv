@@ -8,14 +8,15 @@ EEVFK2A101M,esr,-,-,0.17,ohm,f=100kHz t=20C; impedance,5
 all,esr_cold,-,-,-,ohm,f=- t=-,-
 EEEFK1J101P,loss,-,-,0.08,x,f=120Hz; 20C,4
 EEVFK2A101M,loss,-,-,0.07,x,f=120Hz; 20C,5
-EEEFK1J101P,ripple,-,-,400,mA,f=100kHz t=105C,4
-EEVFK2A101M,ripple,-,-,793,mA,f=100kHz t=105C,5
+EEEFK1J101P,ripple,-,400,-,mA,f=100kHz t=105C,4
+EEVFK2A101M,ripple,-,793,-,mA,f=100kHz t=105C,5
 all,ripple_low,-,-,-,A,f=- t=-,-
-all,ripple_factor,-,0.70,-,x,f=50Hz..60Hz,1
+all,ripple_factor,-,0.70,-,x,f=50Hz,1
+all,ripple_factor,-,0.70,-,x,f=60Hz,1
 all,ripple_factor,-,0.75,-,x,f=120Hz,1
 all,ripple_factor,-,0.90,-,x,f=1kHz,1
 all,ripple_factor,-,0.95,-,x,f=10kHz,1
-all,ripple_factor,-,1.00,-,x,f=100kHz..,1
+all,ripple_factor,-,1.00,-,x,f=100kHz,1
 EEEFK1J101P,leakage,-,-,63,uA,after=2min; 20C 0.01CV,1
 EEVFK2A101M,leakage,-,-,100,uA,after=2min; 20C 0.01CV,1
 all,surge,-,-,-,V,-,-

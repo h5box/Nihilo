@@ -14,16 +14,17 @@ EEEFK1V470P,loss,-,-,0.12,x,f=120Hz,4
 EEEFK1V221P,loss,-,-,0.12,x,f=120Hz,4
 EEEFK1E101XP,loss,-,-,0.14,x,f=120Hz,4
 EEEFK1H101P,loss,-,-,0.10,x,f=120Hz,4
-EEEFK1V470P,ripple,-,-,240,mA,f=100kHz t=105C,4
-EEEFK1V221P,ripple,-,-,600,mA,f=100kHz t=105C,4
-EEEFK1E101XP,ripple,-,-,280,mA,f=100kHz t=105C,4
-EEEFK1H101P,ripple,-,-,350,mA,f=100kHz t=105C,4
+EEEFK1V470P,ripple,-,240,-,mA,f=100kHz t=105C,4
+EEEFK1V221P,ripple,-,600,-,mA,f=100kHz t=105C,4
+EEEFK1E101XP,ripple,-,280,-,mA,f=100kHz t=105C,4
+EEEFK1H101P,ripple,-,350,-,mA,f=100kHz t=105C,4
 all,ripple_low,-,-,-,A,f=- t=-,-
-all,ripple_factor,-,0.70,-,x,f=50Hz..60Hz,1
+all,ripple_factor,-,0.70,-,x,f=50Hz,1
+all,ripple_factor,-,0.70,-,x,f=60Hz,1
 all,ripple_factor,-,0.75,-,x,f=120Hz,1
 all,ripple_factor,-,0.90,-,x,f=1kHz,1
 all,ripple_factor,-,0.95,-,x,f=10kHz,1
-all,ripple_factor,-,1.00,-,x,f=100kHz..,1
+all,ripple_factor,-,1.00,-,x,f=100kHz,1
 EEEFK1V470P,leakage,-,-,16.45,uA,after=2min,1
 EEEFK1V221P,leakage,-,-,77,uA,after=2min,1
 EEEFK1E101XP,leakage,-,-,25,uA,after=2min,1

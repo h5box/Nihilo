@@ -29,10 +29,10 @@ EEEFT1V101AP,leakage,-,-,35,uA,after=2min,1
 EEEFT1C101AR,leakage,-,-,16,uA,after=2min,1
 all,surge,-,-,-,-,-,-
 all,life,-,2000,-,h,t=105C,1
-EEEFT1H221AP,diameter,-,8.0,-,mm,-,4
-EEEFT1H331AP,diameter,-,10.0,-,mm,-,4
-EEEFT1V101AP,diameter,-,6.3,-,mm,-,4
-EEEFT1C101AR,diameter,-,5.0,-,mm,-,3
+EEEFT1H221AP,diameter,7.5,8.0,8.5,mm,-,1
+EEEFT1H331AP,diameter,9.5,10.0,10.5,mm,-,1
+EEEFT1V101AP,diameter,5.8,6.3,6.8,mm,-,1
+EEEFT1C101AR,diameter,4.5,5.0,5.5,mm,-,1
 EEEFT1H221AP,vent,-,no,-,-,-,1
 EEEFT1H331AP,vent,-,yes,-,-,-,1
 EEEFT1V101AP,vent,-,no,-,-,-,1

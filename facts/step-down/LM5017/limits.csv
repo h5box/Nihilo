@@ -4,6 +4,7 @@ all,absolute,VIN UVLO,-0.3V,100V,4
 all,absolute,SW,-1.5V,-,4
 all,over-supply,SW,-,0.3V,4
 all,absolute,BST,-,-,-
+all,over-supply,BST,-,13V,4
 all,absolute,RON,-0.3V,100V,4
 all,absolute,VCC,-0.3V,13V,4
 all,absolute,FB,-0.3V,5V,4

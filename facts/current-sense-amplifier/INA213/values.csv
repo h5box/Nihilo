@@ -3,7 +3,7 @@ all,amplifiers,-,1,-,x,-,1
 all,output_kind,-,voltage,-,-,-,1
 INA213AIDCKR,gain,-,50,-,V/V,-,6
 INA214AIDCKR,gain,-,100,-,V/V,-,6
-all,gain_error,-1,0.02,1,%,-; vsense=-5mV..5mV -40C..125C,6
+all,gain_error,-1,-,1,%,-; vsense=-5mV..5mV -40C..125C typ +-0.02%,6
 all,gain_drift,-,3,10,ppm/C,-; -40C..125C,6
 all,common_low,-0.3,-,-,V,-; Version A -40C..125C,6
 all,common_high,-,-,26,V,-; Version A -40C..125C,6

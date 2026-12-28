@@ -1,6 +1,6 @@
 - Covers INA193-INA198; list orders INA193-INA195 (pinout #1). INA196-INA198 share the DBV SOT-23-5 package and specs but use pinout #2 (p. 3), so they are listed in `source.csv` (`differs` omits `pinout` because `facts.py` only accepts family items).
 - Page 4 AMR lists `Analog Inputs, VIN+, VIN-` as `-18 V` to `18 V`, contradicting `Common-Mode` (`-16 V` to `80 V`, p. 4) and EC `VCM` (`-16 V` to `80 V`, p. 5); `limits.csv` copies the `Analog Inputs` line per rules 6d/11. Footnote 2 allows exceeding pin voltage if current is limited to `5 mA`.
-- Section 7.3 Recommended Operating Conditions (p. 4) gives only NOM `12 V` for `V+` and `VCM`; operating ranges `2.7 V..18 V` (p. 6) and `-16 V..80 V` (p. 5) come from Electrical Characteristics.
+- Section 7.3 Recommended Operating Conditions (p. 4) gives only NOM `12 V` for `V+` and `VCM`; `V+` operating range `2.7 V..18 V` (p. 6) comes from EC, and input common-mode range `-16 V..80 V` (p. 5) is in `common_low`/`common_high`.
 - `RθJA` is `221.7 °C/W` in Thermal Information (p. 4) vs `200 °C/W` in EC (p. 6); thermal table used per rule 3.
 - EC `VSENSE` (p. 5) lists MIN `-16 V` over temp and MAX `(VS-0.2)/Gain` (formula -> `-`) despite p. 22 calling the device unidirectional; p. 12 states max input voltage for accurate measurements is `500 mV`.
 - `Gain Error Over Temperature` (p. 5) prints `±2` without a `%` unit; room-temp `Gain Error` (`±1%`, `±0.2%` typ) is used for `gain_error`.

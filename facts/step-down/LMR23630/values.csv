@@ -43,7 +43,7 @@ all,enable_ohms,-,-,-,-,-,-
 all,enable_current,-,10,100,nA,-; VIN=4V..36V VEN=2V (1uA max at VEN=36V),7
 all,lockout_rise,3.3,3.7,3.9,V,-,7
 all,lockout_fall,2.9,3.3,3.5,V,-,7
-all,lockout_hysteresis,-,400,-,mV,-,16
+all,lockout_hysteresis,-,-,-,-,-,-
 all,theta_jb,-,23.4,-,C/W,-,7
 all,theta_jc_bottom,-,3.6,-,C/W,-,7
 all,junction_most,-,-,150,C,-,6
@@ -51,4 +51,5 @@ all,shutdown_temperature,162,170,178,C,-,8
 all,shutdown_release,-,155,-,C,-,19
 all,shutdown_hysteresis,-,15,-,C,-,8
 all,counts_from,-,VIN,-,-,pin=SW,6
+all,counts_from,-,SW,-,-,pin=BOOT,6
 all,counts_from,-,VIN,-,-,pin=EN/SYNC,6

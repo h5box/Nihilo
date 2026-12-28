@@ -18,15 +18,15 @@ all,ripple_low,-,-,-,A,f=- t=-,-
 35TZV100M6.3X8,ripple_factor,-,0.50,-,x,f=120Hz,1
 35TZV100M6.3X8,ripple_factor,-,0.80,-,x,f=1kHz,1
 35TZV100M6.3X8,ripple_factor,-,0.95,-,x,f=10kHz,1
-35TZV100M6.3X8,ripple_factor,-,1.00,-,x,f=100kHz..,1
+35TZV100M6.3X8,ripple_factor,-,1.00,-,x,f=100kHz,1
 50TZV100M8X10.5,ripple_factor,-,0.50,-,x,f=120Hz,1
 50TZV100M8X10.5,ripple_factor,-,0.80,-,x,f=1kHz,1
 50TZV100M8X10.5,ripple_factor,-,0.95,-,x,f=10kHz,1
-50TZV100M8X10.5,ripple_factor,-,1.00,-,x,f=100kHz..,1
+50TZV100M8X10.5,ripple_factor,-,1.00,-,x,f=100kHz,1
 50TZV47M6.3X8,ripple_factor,-,0.32,-,x,f=120Hz,1
 50TZV47M6.3X8,ripple_factor,-,0.75,-,x,f=1kHz,1
 50TZV47M6.3X8,ripple_factor,-,0.90,-,x,f=10kHz,1
-50TZV47M6.3X8,ripple_factor,-,1.00,-,x,f=100kHz..,1
+50TZV47M6.3X8,ripple_factor,-,1.00,-,x,f=100kHz,1
 35TZV100M6.3X8,leakage,-,-,35,uA,after=2min,1
 50TZV100M8X10.5,leakage,-,-,50,uA,after=2min,1
 50TZV47M6.3X8,leakage,-,-,23.5,uA,after=2min,1
@@ -35,4 +35,4 @@ all,life,-,2000,-,h,t=105C,1
 35TZV100M6.3X8,diameter,-,6.3,-,mm,-,2
 50TZV100M8X10.5,diameter,-,8,-,mm,-,2
 50TZV47M6.3X8,diameter,-,6.3,-,mm,-,2
-all,vent,-,-,-,-,-,-
+all,vent,-,no,-,-,-,-

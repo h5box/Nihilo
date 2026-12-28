@@ -5,6 +5,6 @@
 - Misprints: page 3 PN key lists capacitance code `471` for 560 µF and `152` for 2200–6800 µF (tables use `222`/`332`/`472`/`682`); page 5 header footnotes `*1/*2/*3` are shifted from legend `*2/*3/*4`.
 - Endurance header on pp. 3–5 says `(ø12.5 : 5000 h)`, while p. 1 Specifications clarifies `≥ ø12.5 and suffix "G" in ø8×10.2, ø10×10.2 are 5000 hours`; so J16 (`ø16.0`) parts have `life=5000h`.
 - No document number or revision is printed inside the PDF (`ABA0000C1181.pdf` is from the URL); dates are `10-Feb-26` (pp. 1–5), `10-May-24` (p. 6), `1-Sep-25` (pp. 7–12).
-- `ripple_factor` table (p. 1) lists `50, 60 Hz` as one column (`0.70`, written `f=50Hz..60Hz`) and `100 k to` Hz (`1.00`, written `f=100kHz..`).
+- `ripple_factor` table (p. 1) lists `50, 60 Hz` as one column (`0.70`, split into `f=50Hz` and `f=60Hz`) and `100 k to` Hz (`1.00`, written `f=100kHz`).
 - `leakage` is reckoned from `I ≤ 0.01 CV or 3 (µA)` at 2 min, 20 °C (p. 1): 63 µA for `EEEFK1J101P`, 100 µA for `EEVFK2A101M`.
 - Surge voltage is not specified in this datasheet.

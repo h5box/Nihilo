@@ -2,7 +2,7 @@
 - Line-to-line `resistance` is `0.28 ohm +-15%` (@25C); line-to-line `inductance` is `1.3 mH +-20%` (@1kHz).
 - `rated_current` is `6.9 A` (rms/peak/supply not stated on drawing); `free_current` is `0.5 A` at `48 V`; no-load speed is `4100 +-10% rpm`.
 - `slots`, `speed_constant` (KV), `cogging`, and `thermal` (C/W) are not printed; temperature rise max `80C`, insulation class B (`130C`).
-- `pins.csv`: motor leads UL3135 AWG14 (U=YEL, V=RED, W=BLK, L>=500mm); Hall leads AWM 2464 AWG26 shielded (24 impl./rev, `4.5~24V` named `VCC`, BLU=H1, GRN=H2, WHT=H3, BLK=GND, L>=500mm).
+- `pins.csv`: motor leads UL3135 AWG14 (U=YEL, V=RED, W=BLK, L>=500mm); Hall leads AWM 2464 AWG26 shielded (24 impl./rev, RED=`4.5~24V`, BLU=H1, GRN=H2, WHT=H3, BLK=GND, L>=500mm). No `VCC` label is printed; pad 4 keeps the exact `FUNCTION` string `4.5~24V`.
 - Hall output driver type (push-pull vs open-drain) is not specified; marked `output` in `pins.csv`.
 - Square flange `80 x 80 mm` (`diameter=80mm`), chamfered corner circle `Ø107 mm`, bolt circle `Ø90 mm` (`4-Ø6.5 mm` holes), pilot boss `Ø70 +0/-0.05 mm` x `4 mm` deep.
 - Body length is `87 +-1 mm` (excl. `37 +-1 mm` shaft); rear cable block extends `13.5 +0/-1 mm` above the `80 mm` body (box `53 x 32 mm`).

@@ -2,7 +2,7 @@ item,value,case,ambient,packing,differs,page
 maker,Hirose,,,,,1
 title,"0.4mm Pitch, 1.5 to 4.0mm Height, Board-to-Board and Board-to-FPC Connectors",,,,,1
 document,-,,,,,-
-revision,-,,,,,-
+revision,6,,,,,1
 date,Dec.1.2021,,,,,1
 address,https://datasheet.lcsc.com/datasheet/pdf/4cc3fc7a63e964d961241c921310f514.pdf?productCode=C5342614,,,,,-
 sha256,d55a1b2f705bac5981d87a7b90ae5829fcab72da4c091641fd5fce5960c99a08,,,,,-

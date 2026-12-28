@@ -38,7 +38,7 @@ enable_fall,1.1,1.19,-,V,-,5
 enable_active,-,high,-,-,-,9
 enable_open,-,on,-,-,-,3
 enable_ohms,-,-,-,-,-,-
-enable_current,-,1.55,-,uA,-; I(EN_HYS) at VEN=1.5V,5
+enable_current,-,-,-,-,-,-
 lockout_rise,3.9,4.2,4.4,V,-,5
 lockout_fall,3.4,3.7,3.9,V,-,5
 lockout_hysteresis,400,480,560,mV,-,5

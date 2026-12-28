@@ -11,8 +11,8 @@ FFC-0.5-6P,height,-,1.9,-,mm,B7
 FFC-0.5-6P,leads_down,-,-,-,mm,-
 FFC-0.5-6P,below_across,-,-,-,mm,-
 FFC-0.5-6P,below_along,-,-,-,mm,-
-FFC-0.5-6P,tab_width,1.065,1.265,1.465,mm,B7
-FFC-0.5-6P,tab_length,-,0.9,-,mm,B7
+FFC-0.5-6P,tab_width,-,-,-,mm,-
+FFC-0.5-6P,tab_length,-,-,-,mm,-
 FFC-0.5-6P,land_pitch,-,-,-,mm,-
 FFC-0.5-6P,land_centres,-,-,-,mm,-
 FFC-0.5-6P,land_outer,-,-,-,mm,-
@@ -35,8 +35,8 @@ FFC-0.5-4P,height,-,1.9,-,mm,B7
 FFC-0.5-4P,leads_down,-,-,-,mm,-
 FFC-0.5-4P,below_across,-,-,-,mm,-
 FFC-0.5-4P,below_along,-,-,-,mm,-
-FFC-0.5-4P,tab_width,1.065,1.265,1.465,mm,B7
-FFC-0.5-4P,tab_length,-,0.9,-,mm,B7
+FFC-0.5-4P,tab_width,-,-,-,mm,-
+FFC-0.5-4P,tab_length,-,-,-,mm,-
 FFC-0.5-4P,land_pitch,-,-,-,mm,-
 FFC-0.5-4P,land_centres,-,-,-,mm,-
 FFC-0.5-4P,land_outer,-,-,-,mm,-

@@ -7,4 +7,4 @@
 - Primary sheet calls 1.90 mm "Mated Height" (p.1), which is the connector height above the PCB (not board-to-board); `mated_height` is `-` and `height` is 1.9 mm (B7).
 - `span` is `(5.3)` mm tail-to-actuator (closed); top view gives `3.95` mm body depth and `(5.15)` mm over actuator, side view `(5.25)` mm (B7); open actuator height is `(3.95)` mm.
 - In `lands.csv` (B9), origin is at the signal-pad row centerline (`y=0`) and horizontal symmetry center (`x=0`); mounting pad tops lie `1.55 mm` below signal pad bottoms (`y=-2.05`, center `y=-2.7`).
-- Fitting nail dimensions on B7: `tab_width` = `1.265±0.2 mm`, `tab_length` = `0.9 mm`; drawing notes 100 um stencil, 100% open ratio (B9).
+- Fitting nail dimensions on B7 are `1.265±0.2 mm` x `0.9 mm`, but per `forms.md` connector solder tabs stand in `lands.csv` (`M1`/`M2`), so `tab_width` and `tab_length` are `-`; `cycles=20` is in `most` ("max", p.1). Stencil 100 um, 100% open ratio (B9).

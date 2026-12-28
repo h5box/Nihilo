@@ -6,8 +6,8 @@ DB28M,span_along,-,-,-,-,-
 DB28M,lead_length,-,-,-,-,-
 DB28M,lead_width,-,-,-,-,-
 DB28M,body_across,-,28,-,mm,1
-DB28M,body_along,37.5,38,38.5,mm,1
-DB28M,height,-,-,-,-,-
+DB28M,body_along,-,28,-,mm,1
+DB28M,height,37.5,38,38.5,mm,1
 DB28M,leads_down,-,-,-,-,-
 DB28M,below_across,-,-,-,-,-
 DB28M,below_along,-,-,-,-,-

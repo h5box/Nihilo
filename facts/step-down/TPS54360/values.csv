@@ -46,6 +46,6 @@ theta_jb,-,23.4,-,C/W,-,6
 theta_jc_bottom,-,3.6,-,C/W,-,5
 junction_most,-,-,150,C,-,5
 shutdown_temperature,-,176,-,C,-,7
-shutdown_release,-,-,-,-,-,-
+shutdown_release,-,164,-,C,-,20
 shutdown_hysteresis,-,12,-,C,-,7
 counts_from,-,SW,-,-,pin=BOOT,5

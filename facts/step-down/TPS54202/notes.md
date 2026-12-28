@@ -2,7 +2,7 @@
 - BOOT-SW ratings (p4): abs max -0.3..7 V (encoded via `over-supply` on BOOT counting from SW), recommended -0.1..5.5 V.
 - SW 20 ns transient abs max rating is -5..30 V (p4); steady abs max is -0.3..30 V.
 - Hiccup wait/restart are given only in cycles (p5, p11: 512 wait, 16384 restart, 32768 thermal hiccup), not seconds, so hiccup_wait is `-`.
-- enable_current records I(EN_HYS)=1.55 uA at VEN=1.5 V (p5); below threshold I(EN_INPUT)=0.7 uA at VEN=1 V (p10 Fig 6-1 shows Ip+Ih while on, sum not printed).
+- enable_current is `-`: p5 prints only I(EN_INPUT)=0.7 uA at VEN=1 V (below threshold, Ip only) and I(EN_HYS)=1.55 uA at VEN=1.5 V (hysteresis increment Ih); p9-10 Fig 6-1/Eq 2 show both Ip+Ih flow while on, sum not printed.
 - Error amplifier transconductance is 240 uA/V typ (p9), omitted from amplifier_gm because compensation is internal.
 - input_capacitor uses p14 "over 10 uF" (least) and p13 Fig 7-1 C1=10 uF (typical); optional C2=0.1 uF is also shown. Table 7-2 (p17) gives L=10 uH and COUT=44 uF for VOUT=3.3 V (at VIN=28 V).
 - Spread spectrum dithers fsw by ±6% (p12); RthetaJA on official EVM is 57.2 C/W vs JEDEC 118.6 C/W (p4).

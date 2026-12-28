@@ -33,7 +33,7 @@ boot_capacitor,-,0.01,-,uF,-,15
 discharge_ohms,-,-,-,-,-,-
 enable_high,-,-,-,-,-,-
 enable_low,-,-,-,-,-,-
-enable_rise,-,-,-,-,-,-
+enable_rise,1.19,1.225,1.26,V,tj=-40C..125C,5
 enable_fall,0.32,0.66,-,V,tj=-40C..125C,5
 enable_active,-,high,-,-,-,14
 enable_open,-,-,-,-,-,-
@@ -49,3 +49,4 @@ shutdown_temperature,-,165,-,C,-,5
 shutdown_release,-,145,-,C,-,12
 shutdown_hysteresis,-,20,-,C,-,5
 counts_from,-,VIN,-,-,pin=SW,4
+counts_from,-,SW,-,-,pin=BST,4
