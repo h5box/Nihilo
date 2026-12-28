@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LM20 2.4-V, 10-µA, SC70, DSBGA Temperature Sensor",,,,,1
+document,SNIS106Q,,,,,1
+revision,Q,,,,,1
+date,JANUARY 2015,,,,,1
+address,https://media.digikey.com/pdf/Data%20Sheets/Texas%20Instruments%20PDFs/LM20.pdf,,,,,-
+sha256,6a8f4764e720037f452e6650678439733d761e713ae263344389fb73239cc07c,,,,,-
+pages,25,,,,,-
+number,LM20CIM7X/NOPB,SC70-5,-55C..130C,reel 3000,-,18
+number,LM20BIM7X/NOPB,SC70-5,-55C..130C,reel 3000,error_room=-1.5C..1.5C,18
+number,LM20BIM7,SC70-5,-55C..130C,reel 1000,error_room=-1.5C..1.5C,18
+number,LM20BIM7/NOPB,SC70-5,-55C..130C,reel 1000,error_room=-1.5C..1.5C,18
+number,LM20BIM7X,SC70-5,-55C..130C,reel 3000,error_room=-1.5C..1.5C,18
+number,LM20CIM7/NOPB,SC70-5,-55C..130C,reel 1000,-,18
+number,LM20CIM7X,SC70-5,-55C..130C,reel 3000,-,18

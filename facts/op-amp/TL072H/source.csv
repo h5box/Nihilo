@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,TL07xx Low-Noise FET-Input Operational Amplifiers,,,,,-
+document,SLOS080S,,,,,1
+revision,S,,,,,1
+date,July 2021,,,,,1
+address,https://cdn.ozdisan.com/public/product/assets/TL07xx.pdf,,,,,-
+sha256,86a8d57048a4fc66fc09c5e09a165d8dc2ee8b1509daeb5d523c29bd15ff1047,,,,,-
+pages,90,,,,,-
+number,TL072HIDR,SOIC-8,-40C..125C,reel 3000,-,48

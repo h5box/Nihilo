@@ -1,0 +1,29 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,2,-,x,-,14
+offset,-,1,4,mV,-,17
+offset_hot,-,-,5,mV,; TA=-40C..125C,17
+offset_drift,-,2,-,uV/C,; TA=-40C..125C,17
+bias_current,-,1,120,pA,-,17
+common_low,1.5,-,-,V,-,17
+common_high,-,-,0,V,-,17
+gain,118,125,-,dB,rl=10kohm; VS=40V TA=-40C..125C,17
+bandwidth,-,5.25,-,MHz,-,17
+slew,-,20,-,V/us,; VS=40V G=1 CL=20pF,17
+swing_low,-,105,215,mV,rl=10kohm; VS=40V,18
+swing_low,-,500,1030,mV,rl=2kohm; VS=40V,18
+swing_high,-,115,210,mV,rl=10kohm; VS=40V,18
+swing_high,-,520,965,mV,rl=2kohm; VS=40V,18
+short_source,-,26,-,mA,-,18
+short_sink,-,26,-,mA,-,18
+output_ohms,-,125,-,ohm,; f=1MHz IO=0A,18
+load_capacitance,-,300,-,pF,-,18
+supply_current,-,937.5,1143,uA,; per amplifier IO=0A typ 25C max -40C..125C,18
+supply_current_of,-,one,-,-,-,18
+theta_jb,-,91.4,-,C/W,-,14
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,12
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC+,-,-,pin=1IN*,12
+counts_from,-,VCC+,-,-,pin=2IN*,12

@@ -1,0 +1,33 @@
+part,item,least,typical,most,unit,condition,page
+LM20CIM7X/NOPB,slope,-12.6,-11.77,-11.0,mV/C,range=-30C..100C,5
+LM20BIM7X/NOPB,slope,-12.2,-11.77,-11.4,mV/C,range=-30C..100C,5
+all,at_zero,-,1.8639,-,V,-,4
+all,at_room,-,1.5740,-,V,-,9
+all,table,-,2.4292,-,V,t=-50C,8
+all,table,-,2.3177,-,V,t=-40C,9
+all,table,-,1.8639,-,V,t=0C,8
+all,table,-,1.5740,-,V,t=25C,9
+all,table,-,1.2792,-,V,t=50C,9
+all,table,-,0.6751,-,V,t=100C,9
+all,table,-,0.3658,-,V,t=125C,9
+LM20CIM7X/NOPB,error_room,-4,-,5,C,; TA=25C..30C,5
+LM20BIM7X/NOPB,error_room,-1.5,-,1.5,C,; TA=25C..30C,4
+LM20CIM7X/NOPB,error,-5.0,-,5.0,C,range=-55C..130C,5
+LM20BIM7X/NOPB,error,-2.5,-,2.5,C,range=-55C..130C,4
+all,measures,-55,-,130,C,; for 2.7V<=V+<=5.5V (-30..130C for 2.4..2.7V),4
+all,ground_shift,-,no,-,-,-,-
+all,load_regulation,-,-,-,-,-,-
+LM20CIM7X/NOPB,line_regulation,-,-,3.7,mV/V,; V+=2.4V..5.0V (11mV max for 5.0..5.5V),6
+LM20BIM7X/NOPB,line_regulation,-,-,3.3,mV/V,; V+=2.4V..5.0V (11mV max for 5.0..5.5V),5
+all,load_capacitance,-,-,300,pF,-,10
+all,output_ohms,-,-,160,ohm,f=-; sourcing 0..16uA,5
+all,supply_current,-,4.5,10,uA,; typ at 25C max full range V+=2.4V..5.0V,5
+all,startup_time,-,-,-,-,-,-
+all,time_constant,-,-,-,-,-,-
+all,theta_jb,-,62,-,C/W,-,4
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,3
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,V+,-,-,pin=VO,3

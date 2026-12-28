@@ -1,0 +1,27 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,1
+offset,-,2,20,mV,-,3
+offset_hot,-,-,-,V,-,-
+offset_drift,-,10,-,uV/C,-,3
+bias_current,-,10,100,pA,-,3
+common_low,0,-,-,V,-,3
+common_high,-,-,-3,V,-,3
+gain,80,108,-,dB,rl=1kohm,3
+bandwidth,-,17,-,MHz,-,3
+slew,-,40,-,V/us,-,3
+swing_low,-,0.3,1,V,rl=-; iout=0.5A,3
+swing_high,-,0.4,1,V,rl=-; iout=0.5A,3
+short_source,0.4,-,2.0,A,-,4
+short_sink,0.4,-,2.0,A,-,4
+output_ohms,-,-,-,ohm,-,-
+load_capacitance,-,-,-,F,-,-
+supply_current,-,39,50,mA,-,5
+supply_current_of,-,one,-,-,-,5
+theta_jb,-,22,-,C/W,-,5
+theta_jc_bottom,-,1.83,-,C/W,-,5
+junction_most,-,-,150,C,-,2
+shutdown_temperature,140,-,157,C,-,4
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,15,-,19,C,-,4
+counts_from,-,V+,-,-,pin=+IN/-IN,2
+counts_from,-,V+,-,-,pin=VOUT,2

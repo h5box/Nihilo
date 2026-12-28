@@ -1,0 +1,27 @@
+item,value,case,ambient,packing,differs,page
+maker,STMicroelectronics,,,,,1
+title,Precision 500 mA regulators,,,,,1
+document,DS0425,,,,,1
+revision,24,,,,,1
+date,September 2020,,,,,1
+address,https://www.st.com/resource/en/datasheet/l78m.pdf,,,,,-
+sha256,aab13a77a9bc7601cf49028e6bcb8de15bc823fd2bef807b2df18a4cbf254ebf,,,,,-
+pages,45,,,,,-
+number,L78M05ABDT-TR,DPAK,-,reel 2500,-,40
+number,L78M05ACDT-TR,DPAK,-,reel 2500,-,40
+number,L78M05CDT-TR,DPAK,-,reel 2500,output_tolerance=4%,40
+number,L78M06ABDT-TR,DPAK,-,reel 2500,output_voltage=6V,40
+number,L78M06CDT-TR,DPAK,-,reel 2500,output_voltage=6V output_tolerance=4%,40
+number,L78M08ABDT-TR,DPAK,-,reel 2500,output_voltage=8V,40
+number,L78M08CDT-TR,DPAK,-,reel 2500,output_voltage=8V output_tolerance=4%,40
+number,L78M09ABDT-TR,DPAK,-,reel 2500,output_voltage=9V,40
+number,L78M09CDT-TR,DPAK,-,reel 2500,output_voltage=9V output_tolerance=4%,40
+number,L78M10ABDT-TR,DPAK,-,reel 2500,output_voltage=10V,40
+number,L78M12ABDT-TR,DPAK,-,reel 2500,output_voltage=12V,40
+number,L78M12ACDT-TR,DPAK,-,reel 2500,output_voltage=12V,40
+number,L78M12CDT-TR,DPAK,-,reel 2500,output_voltage=12V output_tolerance=4%,40
+number,L78M15ABDT-TR,DPAK,-,reel 2500,output_voltage=15V,40
+number,L78M15CDT-TR,DPAK,-,reel 2500,output_voltage=15V output_tolerance=4%,40
+number,L78M24ABDT-TR,DPAK,-,reel 2500,output_voltage=24V,40
+number,L78M24ACDT-TR,DPAK,-,reel 2500,output_voltage=24V,40
+number,L78M24CDT-TR,DPAK,-,reel 2500,output_voltage=24V output_tolerance=4%,40

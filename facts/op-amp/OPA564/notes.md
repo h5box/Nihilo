@@ -1,0 +1,10 @@
+- Source is TI `SBOS372E` (Oct 2008–revised Jan 2011; addendum 26-Feb-2011, pack materials 3-Jan-2013) from `datasheets.pl` (latest Rev. E; `ti.com` not touched, LCSC returned 403).
+- `OPA564AIDWPR` (reel 2000) and `OPA564AIDWP` (qty 25, container unstated) are `HSOP-20` `DWP` (PowerPAD down, tied to `V-`). `DWD` (PowerPAD up) excluded.
+- Pin 4 (`E/S` with bar on `S`, written `E/nS`) is active-high enable / active-low shutdown; `TFLAG` (pin 3, 200 uA) and `IFLAG` (pin 8, 10 uA) are push-pull outputs referenced to `V-`/`VDIG`.
+- `limits.csv` `over-supply` holds only high `(V+)+0.4 V` for `+IN`, `-IN`, `VOUT` (low `(V-)-0.4 V`, p2); `facts.py:295` `.strip("-")` breaks `counts_from pin=-IN`. Diff max 0.5 V, ESD +/-10 mA, CDM 1000 V, MM 200 V (p2).
+- `operating` `VDIG` is `(V-)+3.0 V` to `(V-)+5.5 V` (p5), left `-` in `limits.csv` numeric cells since both ends depend on `V-`.
+- `ambient` is `-40C..85C` (p3–p5 EC header `TA`, p5 `Specified Range`); `junction` is `-40C..125C` (`Operating Junction Temperature`, p2). p5 also prints `Operating Range: -40..+125 C`.
+- `swing_low`/`swing_high` (p3) use `IOUT` not `RL` (`rl=-`; `0.5 A` kept, `1.5 A`: low `1.1/2 V`, high `1.5/2 V`). `IQSD` = 5 mA max, `IDIG` = 43/100 uA (p5).
+- Current limit formula on p4 (`RSET ~= 24k/ILIM - 5k`) vs footnote 5 (`55kohm` = 400 mA, `10kohm` = 1.6 A typ) vs EC header (`RSET = 7.5 kohm`) differs; `short_source`/`short_sink` use the printed `+/-0.4..+/-2.0 A` range (p4).
+- `load_capacitance` is `-`: p4 says "See Figure 6"; p21 advises an R/C snubber for `>1000 pF` or inductive loads. Open-loop output impedance is curve-only (p4).
+- `theta_jc_bottom` uses `DWP` `thetaJP = 1.83 C/W` (PowerPAD down, p5); `thetaJC = 50 C/W` (top). No land pattern drawing is included in `SBOS372E`; p33/p34 reference `SLMA002`/`SLMA004`.

@@ -1,0 +1,10 @@
+- Official TI datasheet SNIS106Q (December 1999, revised January 2015, 25 pp; Addendum 9-Jun-2018) downloaded from media.digikey.com.
+- `LM20CIM7X/NOPB` (C-grade, marking `T2C`) and `LM20BIM7X/NOPB` (B-grade, marking `T2B`) differ in accuracy grade, slope tolerance, and line regulation; note C-grade `error_room` (25..30 °C) is asymmetric: `-4` to `+5 °C` (p.5).
+- Parabolic transfer function (p.8 Eq. 2): `VO = (-3.88e-6 * T^2) + (-1.15e-2 * T) + 1.8639 V`; linear approx near 25 °C is `-11.69 mV/°C * T + 1.8663 V` (Eq. 1); EC average slope equation over -30..100 °C is `-11.77 mV/°C * T + 1.860 V`. Table 1 stops at 130 °C (no 150 °C row).
+- Supply-dependent temp range (p.4 Section 6.3): `-55..130 °C` for `2.7 ≤ V+ ≤ 5.5 V`, `-30..130 °C` for `2.4 ≤ V+ ≤ 2.7 V`.
+- Output can source up to `16 uA` and sink at most `1 uA` (p.5 Note 5); abs max output current is `10 mA` (p.3). Load regulation is printed as `-2.5 mV max` (`0..16 uA`, not in `V/A` or `ohm`).
+- Line regulation is `3.7 mV/V max` (LM20C) / `3.3 mV/V max` (LM20B) for `2.4..5.0 V`, and `11 mV max` for `5.0..5.5 V`.
+- Quiescent current for `5.0..5.5 V` at 25 °C is `4.5 typ / 9 max uA`; shutdown current (`V+ ≤ 0.8 V`) is `0.02 uA typ`.
+- ESD ratings (p.4): HBM `±2500 V`, CDM `±250 V`. Input current at any pin exceeding rails must be limited to `5 mA` (p.3 Note 3).
+- Thermal (p.4 DCK/SC70-5): `RθJA = 282 °C/W`, `RθJC(top) = 93 °C/W`, `RθJB = 62 °C/W` (`RθJC(bot)` not given). p.16 Table 5 lists older board measurements `RθJA = 412/350/312/266 °C/W`.
+- p.24 DCK land pattern (4210356-2/C 07/11) distinguishes copper `Pad Geometry` (`0.9 x 0.4 mm`, entered in `case.csv`), `Solder Mask Opening` (`1.0 x 0.50 mm`, 0.05 mm clearance), and `Stencil Openings` (`0.85 x 0.35 mm`).

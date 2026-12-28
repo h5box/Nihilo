@@ -1,0 +1,10 @@
+- Source: TI `SNOS412Q` (rev Q, revised January 2023, addendum 30-Jul-2024, 43 pp.) downloaded from `static.chipdip.ru` to avoid `ti.com`.
+- `LM1117MPX-3.3/NOPB` and `LM1117MPX-5.0/NOPB` are fixed-output `0 °C..125 °C` SOT-223 (`DCY`) parts on `reel 2000` (pp. 24-25, 28); `LM1117MPX-3.3` (no `/NOPB`) is marked `OBSOLETE`.
+- `output_voltage` table (p. 5) gives volts, not percent (`3.267..3.333 V` / `4.95..5.05 V` at `25 °C`, `3.235..3.365 V` / `4.9..5.1 V` over `0..800 mA` and `0..125 °C`); `output_tolerance` is `-` (p. 1 headline says `±1%`).
+- `line_regulation` tests `IOUT=0 mA` over `4.75..15 V` (`3.3 V`) and `6.5..15 V` (`5.0 V`); `load_regulation` tests `VIN=4.75 V` (`3.3 V`) and `6.5 V` (`5.0 V`) over `0..800 mA`.
+- Stability requires `≥10 µF` tantalum output cap with ESR between `0.3 Ω` and `22 Ω` (p. 15); modern low-ESR ceramic caps violate the lower ESR bound unless series resistance is added.
+- Internal output-to-input diode handles `10 A..20 A` microsecond surges (p. 13); with `COUT ≥ 1000 µF` and instant input short to GND, add an external protection diode.
+- `RθJA` is `61.6 °C/W` in Thermal Information (p. 4, `DCY`); `RθJC(top)` is `42.5 °C/W` (`RθJC(bot)` is `—`). Table 9-2 (pp. 18-19) lists SOT-223 `θJA` from `136 °C/W` (0.0123 in²) to `66 °C/W` (1 in² top-side copper).
+- `shutdown_temperature` is unprinted (internal thermal shutdown exists, p. 18); `short_current` is curve-only (Fig. 7-2, p. 9).
+- SOT-223 (`DCY`, drawing `MPDS094A`, p. 32) has no recommended land pattern drawing in the PDF (Fig. 9-19, p. 21 is a dimensionless illustration), and tab foot length is not separately dimensioned.
+- `watts` is `Internally Limited` (p. 4) -> `-`; `LM1117MPX-3.3` (no `/NOPB`) is marked `OBSOLETE` (p. 24), and `lead soldering` temperature is not listed in Rev Q §7.1.
