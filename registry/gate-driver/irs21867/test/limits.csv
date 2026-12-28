@@ -8,7 +8,7 @@ Irs21867,absolute,LIN,-0.3V,,4
 Irs21867,over-supply,LIN,,0.3V,4
 Irs21867,absolute,LO,-0.3V,,4
 Irs21867,over-supply,LO,,0.3V,4
-Irs21867,absolute,VS,,,-
+Irs21867,absolute,VS,-25.3V,,4
 Irs21867,over-supply,VS,,0.3V,4
 Irs21867,operating,VS,-5V,600V,4
 Irs21867,absolute,HO,,,-

@@ -14,7 +14,7 @@ Fan7388,absolute,LIN3,-0.3V,,5
 Fan7388,over-supply,LIN3,,0.3V,5
 Fan7388,absolute,LO3,-0.3V,,5
 Fan7388,over-supply,LO3,,0.3V,5
-Fan7388,absolute,VS3,,,-
+Fan7388,absolute,VS3,-25.3V,,5
 Fan7388,over-supply,VS3,,0.3V,5
 Fan7388,absolute,HO3,,,-
 Fan7388,over-supply,HO3,,0.3V,5
@@ -24,7 +24,7 @@ Fan7388,operating,VDD,10V,20V,5
 Fan7388,absolute,VDD,-0.3V,25.0V,5
 Fan7388,absolute,LO2,-0.3V,,5
 Fan7388,over-supply,LO2,,0.3V,5
-Fan7388,absolute,VS2,,,-
+Fan7388,absolute,VS2,-25.3V,,5
 Fan7388,over-supply,VS2,,0.3V,5
 Fan7388,absolute,HO2,,,-
 Fan7388,over-supply,HO2,,0.3V,5
@@ -32,7 +32,7 @@ Fan7388,absolute,VB2,-0.3V,625.0V,5
 Fan7388,over-supply,VB2,,25V,5
 Fan7388,absolute,LO1,-0.3V,,5
 Fan7388,over-supply,LO1,,0.3V,5
-Fan7388,absolute,VS1,,,-
+Fan7388,absolute,VS1,-25.3V,,5
 Fan7388,over-supply,VS1,,0.3V,5
 Fan7388,absolute,HO1,,,-
 Fan7388,over-supply,HO1,,0.3V,5

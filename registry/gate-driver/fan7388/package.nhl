@@ -16,17 +16,17 @@ part Fan7388 {
     pin 5 HIN3 input supply VDD vih 2.5V vil 1V pull 200kohm absolute -0.3V.. over-supply 0.3V
     pin 6 LIN3 input supply VDD vih 2.5V vil 1V pull 200kohm absolute -0.3V.. over-supply 0.3V
     pin 7 LO3 passive supply VDD absolute -0.3V.. over-supply 0.3V
-    pin 8 VS3 passive absolute -0.3V.. over-supply 0.3V required
+    pin 8 VS3 passive absolute -25.3V.. over-supply 0.3V required
     pin 9 HO3 passive supply VB3 absolute -0.3V.. over-supply 0.3V
     pin 10 VB3 passive absolute -0.3V..625.0V supply VS3 over-supply 25V required
     pin 11 GND ground
     pin 12 VDD power-in draws 350uA operating 10V..20V absolute -0.3V..25.0V
     pin 13 LO2 passive supply VDD absolute -0.3V.. over-supply 0.3V
-    pin 14 VS2 passive absolute -0.3V.. over-supply 0.3V required
+    pin 14 VS2 passive absolute -25.3V.. over-supply 0.3V required
     pin 15 HO2 passive supply VB2 absolute -0.3V.. over-supply 0.3V
     pin 16 VB2 passive absolute -0.3V..625.0V supply VS2 over-supply 25V required
     pin 17 LO1 passive supply VDD absolute -0.3V.. over-supply 0.3V
-    pin 18 VS1 passive absolute -0.3V.. over-supply 0.3V required
+    pin 18 VS1 passive absolute -25.3V.. over-supply 0.3V required
     pin 19 HO1 passive supply VB1 absolute -0.3V.. over-supply 0.3V
     pin 20 VB1 passive absolute -0.3V..625.0V supply VS1 over-supply 25V required
     param on time 130ns
@@ -44,7 +44,7 @@ part Fan7388 {
     need decoupling VB3 to VS3 100nF within 5mm
     assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
     assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
-    assumes "Read by one person only so far, where all else was read by two: over-supply (page 5)."
+    assumes "Read by one person only so far, where all else was read by two: over-supply (page 5), absolute (page 5)."
     model {
         switch h1_up VB1 HO1 ron 22.8ohm roff 100Mohm
         switch h1_down HO1 VS1 ron 13.7ohm roff 100Mohm closed 1

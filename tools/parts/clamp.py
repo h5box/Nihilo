@@ -167,6 +167,7 @@ def build_tvs(sheet, row):
                     tag, i + 1 if len(lines) > 1 else "", i + 1, end, first, plain(n), part.atom("rs", si(rs, "ohm")), " cj " + part.atom("cj", si(2 * cj, "F")) if cj else "",
                     part.atom("bv", si(begins - 0.7, "V", 4)), part.atom("rbv", si(rbv, "ohm"))))
     part.rate_as_read("standoff", "peak-amps", "theta-ja", "junction", "esd-contact", "esd-hbm")
+    part.to_board("theta_jc_bottom", "theta_jb")
     if "theta-ja" in part.ratings or p.limit("watts")[1]:
         derived_watts(part)
     if "junction" in part.ratings:
