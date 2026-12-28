@@ -1,0 +1,10 @@
+- Source is Rev. 2.2 (2016-08-18) from RS Online mirror; a newer Rev. 2.3 (2021-04-16) exists on infineon.com. `file` reports 17 pages due to PDF structure, while pypdfium2 and printed numbers count 11 pages.
+- No standalone datasheet doc number; package outline Z8B00158553 Rev. 02 (27-12-2010) is embedded on p10. Marking: `070N08L`. No packing or ambient temp range printed (only `Tj, Tstg` `-55..150 C`).
+- Table 2 omits `VDS`; `volts` `80V` is from Table 4 `V(BR)DSS` min (also Table 1 `VDS=80 V` on p1).
+- Table 2 prints `Ptot=69 W` only at `TC=25 C` (no `TA=25 C` rating), so `watts` is `-`. `amps=13A` is at `TA=25 C, RthJA=60 K/W` (6 cm^2, 70 um, vertical in still air). Minimal-footprint `RthJA` is 62 K/W max.
+- Table 4 prints `on_ohms` only at 25 C; `transconductance` uses `|VDS|>2|ID|RDS(on)max`. Table 6 also prints `Qg(sync)=25 nC` typ (`VDS=0.1 V, VGS=0..10 V`), omitted from `gate_charge`.
+- Table 7 misspells "continous"; `IS=40 A` max and `IS,pulse=160 A` max are at `TC=25 C`.
+- Table 2 gives `EAS=104 mJ` max (`ID=20 A, RGS=25 ohm`).
+- Package `PG-TSDSON-8 FL` has enlarged fused source (`S1-S3`, bar width `D3=1.54..1.74 mm`, length `L2=0.50..0.70 mm`, gap `E6=0.10..0.30 mm`, notch `D4=0.21..0.41 mm`), isolated gate (`L1=0.40..0.70 mm`), and drain fused to EP (`D2 x E4`). `lead_length` uses `L=0.30..0.51 mm`.
+- Land pattern on p10 has equal `0.65 mm` finger pitch (`F3+F4=0.31+0.34`, unprinted as a single pitch); fused drain pad is `F7 x F2 = 2.51 x 2.29` (notch depth `F5=0.80`), fused source comb is `F6 x F8 = 1.00 x 1.64` (notch depth `F9=0.50`), gate is `F6 x F4 = 1.00 x 0.34`, outer span `F1=3.90`.
+- `case.csv` `pads=9` counts leads 1–8 plus EP (`N=8` in outline table).

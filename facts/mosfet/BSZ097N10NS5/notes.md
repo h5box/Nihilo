@@ -1,0 +1,10 @@
+- No document number is printed; Rev. 2.6, 2021-06-18 (p. 1, 11). PDF text layer is empty, so all values were read visually from PNG renders.
+- Package PG-TSDSON-8 FL (PG-TSDSON-8-U03 Rev. 03, p. 10) has fused leads: pins 1-3 share source bar D2xL2 (1.54..1.74 x 0.50..0.70 mm, E2=0.10..0.30 mm).
+- Pins 5-8 merge directly into the drain exposed pad D1xE1 (2.19..2.39 x 2.01..2.21 mm) with no separate EP pad (`pads=8`); gate pad 4 is b x L1 (0.24..0.44 x 0.40..0.60 mm).
+- `lead_length` uses L (0.30..0.50 mm, stepped pin 5-8 tip); no recommended land pattern is printed on p. 10, so `land_*` are `-` and there is no `lands.csv`.
+- Table 2 (p. 3) omits VDS; `volts=100V` is from Table 4 V(BR)DSS min (p. 4) and matches Table 1 VDS=100V (p. 1).
+- Table 2 ambient ratings (6 cm2 PCB, 1-layer 70 um Cu on 40x40x1.5 mm FR4, vertical still air): ID=11A, Ptot=2.1W, RthJA=60 K/W.
+- Case ratings (TC=25C): ID=62A (39A at TC=100C), Ptot=69W, ID,pulse=248A, EAS=97 mJ (ID=20A, RGS=25 ohm), IS=48A (IS,pulse=248A).
+- Thermal resistances in Table 3 are printed in K/W (entered as C/W); `on_ohms_hot` is absent from tables (only Diagram 9 curve).
+- `source.csv` `ambient` is `-` because only `Tj, Tstg = -55..150C` is printed (Table 2, p. 3).
+- No gate protection diode is shown or mentioned; Rev. 2.6 updated "Features" and IS (p. 11).

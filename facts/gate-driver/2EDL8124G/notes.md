@@ -1,0 +1,8 @@
+- Used Infineon `EiceDRIVER 2EDL8x2x` Rev. 2.3 mirrored on Farnell (`https://www.farnell.com/datasheets/3177204.pdf`, 24 pp. rendered by PDFium; `file` reports 23). Footer on pp.1–23 prints `2020-10-19`, while p.24 Revision History prints `2020-10-20`. A newer Rev. 2.9 (2025-10-22) exists on `infineon.com`.
+- `2EDL8124GXUMA1` has differential inputs with inherent shoot-through protection (`interlock=yes`, Table 2 p.6) and 4 A peak source current; `2EDL802x` has independent inputs (`interlock=no`, Table 1 p.5). Differential input `|VHI-VLI|` is 0–5 V operating (p.8), 8 V clamp max (p.6).
+- Abs max formulas omitted per forms.md: `HS` min `-(24-VDD)` V, `HO` min `VHS-0.3` V; `IOR` = 5 A is for `<500 ns` pulses only (p.8). `ESD_CDM` = 1000 V (p.8).
+- `sink_current` = 6 A typ (low side `I_PDL`); high side `I_PDH` = 5 A typ (p.10). `pulldown_ohms` = 0.5 Ω typ (high side `R_PDH`, first printed); low side `R_PDL` = 0.35 Ω typ (p.9).
+- Contradiction: `V_HBH` is `0.275 V` typ in Table 4.4 (p.9) vs `0.25 V` in Section 3.4 text (p.6) and Fig. 5 (p.11); table used. Fig. 5 also illustrates UVLO falling at 6.5 V (`VDD`) and 5.5 V (`HB`), not tabulated.
+- `boot_operating` left `-` because Table 4.3 lists `V_HB` = `-0.3..90 V` without specifying `VHS` reference (unlike `V_HBR` footnote 1 p.9). `boot_diode_voltage` values come from Section 7.2.1 text (p.17, `TJ=25°C`).
+- `R_thJA` = 42 °C/W on 40×40×1.5 mm FR4, 6 cm² 70 µm Cu, vertical still air (p.10); `R_thJC` top = 46 °C/W.
+- Package outline Fig. 12 (p.21) is Infineon `Z8B00191392` Rev. 01 (27.11.2018), `N=8` perimeter leads + 1 exposed pad (`VSS`) = 9 pads total. Table 1.1 calls it `VDSON-8`; Figs. 1/12/13 call it `PG-VDSON-8-4`.

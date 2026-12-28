@@ -1,0 +1,10 @@
+- Official Infineon Final Data Sheet Rev. 2.2 (2016-09-07), mirrored via Oneyac CDN (p13 is a Oneyac trailer page); no document number is printed.
+- Note: LCSC's `BSC070N10NS5(ES)` PDF is a different vendor datasheet and was avoided.
+- `limits.csv` `volts` = `100V` from Table 4 `V(BR)DSS` min (p4) and Table 1 `VDS` (p1); Table 2 (Maximum ratings) omits `VDS`.
+- Table 2 `ID` at `TA=25C` (`RthJA=50 K/W`, 6 cm2 PCB) is `14A` (`amps`), `Ptot` is `2.5W` (`watts`); at `TC=25C`, `ID=80A` (`case_amps`), `Ptot=83W`, `ID=51A` at `TC=100C`.
+- Table 3 prints `RthJC` bottom `0.9/1.5 K/W` (recorded as `C/W`), `RthJC` top `20 K/W` max, and `RthJA` `50 K/W` max (6 cm2 copper, vertical still air).
+- Table 4 `gfs` condition is `|VDS|>2|ID|RDS(on)max, ID=40 A` (no single `vds` value). Table 6 also lists `Qg(sync)=26 nC` (`VDS=0.1V`) and `Qoss=41/55 nC`.
+- Table 2 `EAS` single-pulse avalanche energy is `73 mJ` (`ID=50A, RGS=25 ohm`, updated in Rev. 2.2); `IDSS` at `Tj=125C` is `10/100 uA`.
+- Package `PG-TDSON-8` (`SuperSO8`, drawing `Z8B00003332 Rev 04`, p10): `pads=9` (8 leads + exposed drain pad `EP`); `body_along` uses `D` (`5.15..5.49`), `D1=4.95..5.35`, `M=0.45..0.75`, `b1=0.02..0.22`.
+- p11 `TDSON-8: Boardpads` dimensions (`4.41`, `4.55`, `1.25`, `0.85`, `0.50`, `0.77`, `0.80`, `0.67`, `0.60`, `0.05`) are drawn to the black **solder-mask-opening** borders over larger grey copper (undimensioned), so per `forms.md` §6 all `land_*` fields are `-` (and `land_pitch` `0.50+0.77=1.27` is not printed directly).
+- `packing` is `-` (not stated in this datasheet; `BSC070N10NS5ATMA1` ordering suffix does not appear here).
