@@ -3148,6 +3148,14 @@ it, and print the sign when the whole part is 0, too.
 It is a warning, for some devices do so on purpose: an alarm for too cold and too warm whose lower limit is 0 °C. A scenario that takes the sensor below
 zero and promises what is right then ends it. What a display shows is not compared, nor what a device sends by radio.
 
+### R030 - There is no attack of a kind that was asked for
+
+`nihilo redteam first` strikes contacts, and a board whose wires are all soldered has none: nothing is made, and nothing is proved. Not one
+attack that did harm among none would read like a board that bears them all, so a kind that is asked for by name and does not exist here
+is an error. Whatever else was asked for has been made and stands in the report. `nihilo redteam --list` names what there is.
+Without a name `nihilo redteam` makes whatever attacks there are and says nothing about the kinds that are missing. `nihilo fab` may
+go on without them, too, and says in its text that there were none.
+
 ## Records of real devices
 
 `nihilo replay FILE` plays what the black box of a device has written (`firmware/black-box`) to the

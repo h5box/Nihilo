@@ -723,6 +723,7 @@ pub fn attacks(d: &Design) -> RedteamReport {
         judged_seconds: 0.0,
         passed_over: Vec::new(),
         at_work: Vec::new(),
+        nothing_of: Vec::new(),
     }
 }
 
