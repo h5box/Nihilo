@@ -1,0 +1,19 @@
+item,least,typical,most,unit,condition,page
+case_x,-,6.35,-,mm,-,8
+case_y,-,3.62,-,mm,-,8
+contact_form,-,2c,-,-,-,5
+latching,-,no,-,-,-,3
+coil_voltage,-,5,-,V,-,4
+coil_ohms,-,178,-,ohm,-,4
+coil_power,-,140,-,mW,-,4
+pull_in,-,-,75,%,-,4
+drop_out,10,-,-,%,-,4
+coil_most,-,-,150,%,-,4
+contact_ohms,-,-,100,mohm,-,5
+switch_dc,-,2,-,A,v=30V,5
+switch_ac,-,0.5,-,A,v=125V; UL/C-UL 40C,9
+operate_time,-,-,4,ms,-,5
+release_time,-,-,4,ms,-,5
+load_least,-,10,-,uA,v=10mV,5
+cycles_loaded,100000,-,-,x,-,5
+cycles_free,100000000,-,-,x,-,5

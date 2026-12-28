@@ -1,0 +1,9 @@
+- Polarized coil (single side stable): pin 1 is `+` (`COIL1`) and pin 12 is `-` (`COIL2`); direction bar sits on the pin 1/12 end (PDF p.8 top view).
+- Japanese market Part Nos. (`ATX209SA`, `ATX209SAZ`, etc.) and 10-pad 2-coil latching variants (`TX2SA-LT-*`) are omitted from `source.csv`; `-1` (AgPd low-level contacts) and `-X`/`-W`/`-Y` packing variants are omitted as key-composed.
+- For `TX2SA-5V`, `coil_ohms` is 178 Ω ±10% at 20°C (nominal current 28.1 mA ±10%). `pull_in` (max 75%), `drop_out` (min 10%), and `coil_most` (150%) are printed as percentages at 20°C (square pulse drive for pull-in/drop-out); p.4 advises operating within ±5% of rated coil voltage.
+- 48 V variants (`TX2SA-48V`, `TX2SA-48V-Z`) differ from 1.5–24 V: 270 mW coil, 120% max allowable voltage, and -40 to +70°C ambient. Under standard packing condition, all variants are limited to -40 to +70°C.
+- Main Specifications table (p.5) omits AC ratings ("inquire our sales office"); `switch_ac` (0.5 A at 125 V AC resistive, 100×10³ ops, 40°C) is from the UL/C-UL table on p.9 (File E43149), which also lists 0.3 A 110 V DC resistive.
+- Electrical life at 2 A 30 V DC resistive is min 100×10³ ops (20 ops/min); at 1 A 30 V DC it is min 500×10³ ops (p.5).
+- `case.csv` `height` is 8.4 mm (seated total height on end view, p.8); side view prints body height 8.2 mm above standoffs (0.25 mm gap shown). General tolerance on p.8 outline is ±0.3 mm (not applied to untoleranced dimensions like 0.5 mm lead width); land pattern tolerance is ±0.1 mm.
+- `case_x` = 6.35 mm (`15/2 - 1.15 = 5.08 + 2.54/2`) and `case_y` = 3.62 mm (`7.24/2`) from center of pad 1 in top view (p.8).
+- PDF pages 11–14 are appended `ASCTB414E 202204` Guidelines for Signal Relays Usage; PDF p.2/p.3 footnote *2 recommends a 4.5 V relay for a 5 V transistor drive circuit.

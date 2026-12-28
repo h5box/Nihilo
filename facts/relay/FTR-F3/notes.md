@@ -1,0 +1,10 @@
+- Official FCL Components (formerly Fujitsu Components) PDF, Rev. August 3, 2026; no document number printed.
+- Listed parts FTR-F3AA005E-HA and FTR-F3AA012E-HA are the 5 A sealing-confirmed (-HA) variants (non-HA FTR-F3AA()E is 3 A, 125 VAC / 30 VDC, 200k ops).
+- UL/CSA table on p.3 prints `5A, 277VAC/277VAC (resistive)` under `-HA` (likely a misprint for 30 VDC); Specifications (p.2), VDE, and CQC give 5 A, 250 VAC / 30 VDC.
+- Coil resistance is ±10% at 20 C (not computed into min/max); operate power is 113 mW vs 200 mW rated.
+- `pull_in` (Must Operate) is placed in `most` and `drop_out` (Must Release) in `least`; no coil polarity is marked on pins 3/4.
+- `coil_most` is not tabulated; p.5 reference Operating Range curve (non-guaranteed) shows ~2.2x at 20 C and ~1.55x at 70 C for 5 A load.
+- `load_least` (10 mA, 5 VDC) is a reference value (Note *1); `contact_ohms` (100 mohm max) is initial at 1 A, 6 VDC.
+- `lands.csv` mirrors p.4 BOTTOM VIEW top-to-bottom to top view with origin at pad 1, giving `case_x=-2.67`, `case_y=2.45` (p.4 outline shows `(1.34)` vs layout `(1.32)`).
+- PCB holes are `4-φ1.1 +0.1/-0` mm (layout tolerance `±0.1`); pin sections are `φ0.45` (coil 3,4), `0.8x0.28` (COM 1), `0.8x0.35` (NO 2); `0.5 mm` standoff.
+- Reflow soldering is prohibited (p.6); flow/wave solder max 120 C preheat (90 s), 255±5 C dip within 5 s.

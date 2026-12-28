@@ -1,0 +1,36 @@
+part,item,least,typical,most,unit,condition,page
+all,channels,-,1,-,x,-,1
+all,output,-,transistor,-,-,-,1
+EL3H7(C)(TA)-G,transfer,200,-,400,%,if=5mA vce=5V,3
+EL3H7(B)(TA)-VG,transfer,130,-,260,%,if=5mA vce=5V,3
+all,transfer_over_current,-,0.33,-,x,if=0.5mA; vce=5V ta=25C norm_if=5mA,4
+all,transfer_over_current,-,0.51,-,x,if=1mA; vce=5V ta=25C norm_if=5mA,4
+all,transfer_over_current,-,0.72,-,x,if=2mA; vce=5V ta=25C norm_if=5mA,4
+all,transfer_over_current,-,1.18,-,x,if=10mA; vce=5V ta=25C norm_if=5mA,4
+all,transfer_over_current,-,1.33,-,x,if=20mA; vce=5V ta=25C norm_if=5mA,4
+all,transfer_over_current,-,1.25,-,x,if=50mA; vce=5V ta=25C norm_if=5mA,4
+all,transfer_over_temperature,-,1.06,-,x,t=-40C; if=5mA vce=5V norm_t=25C,4
+all,transfer_over_temperature,-,1.09,-,x,t=0C; if=5mA vce=5V norm_t=25C,4
+all,transfer_over_temperature,-,0.87,-,x,t=50C; if=5mA vce=5V norm_t=25C,4
+all,transfer_over_temperature,-,0.73,-,x,t=75C; if=5mA vce=5V norm_t=25C,4
+all,transfer_over_temperature,-,0.59,-,x,t=100C; if=5mA vce=5V norm_t=25C,4
+all,light_voltage,-,1.2,1.4,V,if=20mA,3
+all,light_curve,-,1.07,-,V,if=1mA; ta=25C,4
+all,light_curve,-,1.15,-,V,if=5mA; ta=25C,4
+all,light_curve,-,1.24,-,V,if=20mA; ta=25C,4
+all,light_reverse,-,-,6,V,-,2
+all,light_threshold,-,-,-,-,-,-
+all,saturation,-,0.1,0.2,V,if=10mA ic=1mA,3
+all,dark_current,-,-,100,nA,vce=20V; if=0mA,3
+all,rise_time,-,5,18,us,rl=100ohm; vce=2V ic=2mA,3
+all,fall_time,-,3,18,us,rl=100ohm; vce=2V ic=2mA,3
+all,fall_time_weak,-,23,-,us,rl=10kohm; ic=2mA vce=2V ta=25C,5
+all,delay_on,-,-,-,-,-,-
+all,delay_off,-,-,-,-,-,-
+all,peak_current,-,-,-,-,-,-
+all,supply_voltage,-,-,-,-,-,-
+all,supply_current,-,-,-,-,-,-
+all,common_mode,-,-,-,-,-,-
+all,isolation,-,3750,-,V,-; 1min rms,2
+all,working_voltage,-,-,-,-,-,-
+all,creepage,-,-,-,-,-,-

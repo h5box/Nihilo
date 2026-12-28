@@ -1,0 +1,8 @@
+- Official Everlight PDF `DPC-0000031 Rev.11` (14 pages); footer says `Release Date : 16. Nov. 2024`, faint bottom stamp says `Ver.:11 Release Date:11/22/2024`.
+- Page 6 prints only the order-code key `EL3H7(X)(Y)-VG` (no full orderable part strings); both list numbers have `(TA)` (6000/reel) and `-G` (halogen-free), and `EL3H7(B)(TA)-VG` adds `-V` (VDE option, No. 132249) plus CTR rank B (130–260%) vs rank C (200–400%) for `EL3H7(C)(TA)-G`.
+- Absolute maximums (p.2) also list peak IFP = 1 A (1 us pulse), VECO = 7 V, PD = 70 mW (derated 2.0 mW/C above Ta = 90 C), PC = 150 mW (derated 3.1 mW/C above Ta = 70 C), storage -55..125 C, soldering 260 C (10 s); junction temp and ESD HBM are not printed.
+- Page 3 notes `VR = 4 V` is an IR test condition only and the device is not designed for reverse operation; `light_reverse` records the absolute max VR = 6 V from p.2.
+- Page 3 prints `tr = 5 us` and `tf = 3 us` typ at `RL = 100 ohm, VCE = 2 V, IC = 2 mA`, while Fig. 10 (p.5) shows `TF` ≈ 4.9 us and `TR` ≈ 3.3 us at `RL = 0.1 kohm` (labels appear swapped vs table); at `RL = 10 kohm` both curves merge at ≈ 23 us.
+- Fig. 1 (p.4) gives VF ≈ 1.24 V at 20 mA (25 C) vs 1.2 V typ in the p.3 table.
+- Fig. 3 and Fig. 5 (p.4) are already normalized to `IF = 5 mA, VCE = 5 V` (and `TA = 25 C`), matching the `transfer` condition; curve readings were taken directly from those plots.
+- Working voltage and creepage distance are not printed in `DPC-0000031 Rev.11`; page 7 also shows 5.20 mm typ lead shoulder span and 0.20 mm lead thickness (and 0.67 mm pad gap along the row).

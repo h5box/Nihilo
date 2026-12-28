@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,FCL Components Limited,,,,,7
+title,"POWER RELAY 1 POLE - 3A/5A, SLIM TYPE",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,"August 3, 2026",,,,,7
+address,https://www.fcl-components.com/downloads/MICRO/fcai/relays/ftr-f3-slim.pdf,,,,,-
+sha256,85fe84ca85d59c17489b57be0b2ef43cac5eb7d9a754b355b455e41d57d6965f,,,,,-
+pages,7,,,,,-
+number,FTR-F3AA005E-HA,FTR-F3,-40C..70C,-,-,3
+number,FTR-F3AA012E-HA,FTR-F3,-40C..70C,-,coil_voltage=12V,3

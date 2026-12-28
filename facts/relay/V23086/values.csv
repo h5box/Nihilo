@@ -1,0 +1,19 @@
+item,least,typical,most,unit,condition,page
+case_x,-,3.22,-,mm,-,3
+case_y,-,-1.48,-,mm,-,3
+contact_form,-,1c,-,-,-,1
+latching,-,no,-,-,-,1
+coil_voltage,-,12,-,V,-,2
+coil_ohms,-,254,-,ohm,; +-10% at +23C,2
+coil_power,-,0.57,-,W,-,2
+pull_in,-,-,6.9,V,; at +23C,2
+drop_out,1.50,-,-,V,; at +23C,2
+coil_most,-,-,-,-,-,-
+contact_ohms,-,-,-,-,-,-
+switch_dc,-,30,-,A,v=12V; NO rated current (NC 25A),1
+switch_ac,-,-,-,-,v=-,-
+operate_time,-,3,-,ms,; without coil suppression,1
+release_time,-,1.5,-,ms,; without coil suppression,1
+load_least,-,1,-,A,v=5V,1
+cycles_loaded,100000,-,-,x,; 1 form C motor reverse blocked 25A 14VDC L=0.77mH,1
+cycles_free,5000000,-,-,x,-,1

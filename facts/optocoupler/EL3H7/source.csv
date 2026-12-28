@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Everlight,,,,,-
+title,4 PIN SSOP PHOTOTRANSISTOR PHOTOCOUPLER EL3H7-G Series,,,,,1
+document,DPC-0000031,,,,,1
+revision,11,,,,,1
+date,16. Nov. 2024,,,,,1
+address,https://www.everlighteurope.com/custom/files/datasheets/DPC-0000031.pdf,,,,,-
+sha256,cd70a6fc67be1569763a2c17171dba210f881daa2485b842b7e1578f5c574328,,,,,-
+pages,14,,,,,-
+number,EL3H7(C)(TA)-G,SSOP-4,-55C..110C,reel 6000,-,6
+number,EL3H7(B)(TA)-VG,SSOP-4,-55C..110C,reel 6000,transfer=130%..260%,6

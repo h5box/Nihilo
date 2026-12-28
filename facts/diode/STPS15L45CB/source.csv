@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,STMicroelectronics,,,,,1
+title,STPS15L45CB Low Drop Power Schottky Rectifier,,,,,1
+document,-,,,,,-
+revision,2A,,,,,1
+date,July 2003,,,,,1
+address,https://docs.rs-online.com/8237/0900766b814b78dc.pdf,,,,,-
+sha256,6484963567f33ba0363449b49cfc1b1abe36b4f97c097d148aeb75fc08f425a1,,,,,-
+pages,4,,,,,-
+number,STPS15L45CBY-TR,-,-,-,-,-
+number,STPS15L45CB-TR,DPAK,-,reel 2500,-,4
+number,STPS15L45CB,DPAK,-,tube 75,-,4

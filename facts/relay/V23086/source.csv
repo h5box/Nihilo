@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,TE Connectivity,,,,,1
+title,Micro Relay K (THT – THR),,,,,1
+document,-,,,,,-
+revision,2102,,,,,1
+date,02-2021,,,,,1
+address,https://www.farnell.com/datasheets/3449662.pdf,,,,,-
+sha256,99cd4769e344b79b592c58ac1b4dcdb925c8833d0dd68b4077c6a1a892a6526e,,,,,-
+pages,5,,,,,-
+number,V23086-C1001-A403,THT-5,-40C..105C,-,-,5
+number,V23086-C1002-A803,THT-5,-40C..105C,-,coil_power=0.8W,5

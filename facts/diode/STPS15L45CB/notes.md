@@ -1,0 +1,9 @@
+- Source is STMicroelectronics `STPS15L45CB` Ed 2A (July 2003, 4 pp, no DS number) mirrored on RS Online. Automotive `STPS15L45CBY-TR` belongs to separate ST datasheet `STPS15L45C-Y` (not downloadable here: `st.com`/`mouser.com` reset HTTP/2 and no RS/Farnell/DigiKey mirror); Farnell `2021963.pdf` also timed out.
+- Dual common-cathode diode: ratings and static tables are per diode. `amps` is `7.5A` per diode (`15A` per device, `Tc=140C`, delta=0.5); `IF(RMS)=10A`, `PARM=3700W` (`tp=1us`, `Tj=25C`), `IRRM=1A` (`tp=2us`, `1kHz`), `dV/dt=10000V/us`, `Tstg=-65..+175C` (all p1).
+- Headline `VF (max) = 0.46 V` (p1) is at `Tj=125C`, `IF=7.5A`; `forward` uses the `Tj=25C` rows (`0.52V`/`0.60V`/`0.64V` max at `7.5A`/`12A`/`15A`, pulse `tp=380us`).
+- `forward_curve` is `-`: Fig. 9 (p3) has no `Tj=25C` typical curve (only `125C` typ/max and `25C` max) and Y-axis starts at `1 A`.
+- `reverse_curve` read pixel-calibrated from Fig. 7 (p3) at `VR=9V` (`VRRM/5`): `0.016 mA` (`25C`) and `1.77 mA` (`100C`). Cross-check at `VR~44.4V, 125C`: `22.4 mA` vs table typ `23 mA`.
+- `theta-ja` is `-` (not tabulated; Fig. 2 labels a curve `Rth(j-a)=70C/W` and Fig. 10 plots vs copper area). `theta_jl` uses `Rth(j-c)=4C/W` per diode (`Total=2.4C/W`, coupling `Rth(c)=0.7C/W`, p2).
+- `pins.csv`: datasheet prints no pin numbers (`A1`, `A2`, `K`), so `A1`/`A2` are pads `1`/`2` and the cooling tab `K` (with cropped center stub) is `EP`.
+- `case.csv`: DPAK outline prints `G=4.40..4.60 mm` across the two outer leads (`pitch`); `lead_length=0.60 mm` min is the foot contact callout (`L4=0.60..1.00 mm` is the lead stem). Asymmetric footprint (`6.7x6.7` tab, gap `3`, `1.6x3` pads at `+-2.3 mm`) is recorded in `lands.csv` and `land_*` in `case.csv` are `-`.
+- p.1 lists `IF(AV)=7.5 A` at `Tc=140C` (`delta=0.5`), whereas Fig. 2 `Rth(j-a)=Rth(j-c)` curve starts derating around `~131C`.
