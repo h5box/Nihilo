@@ -179,6 +179,9 @@ need more than one supply track gets areas on the layers outside; an area in the
 - Tracks of the net that only close a ring with its areas are taken away. Its pads with a hole are joined solidly.
 - Where the current changes the side at the tab of a transistor, vias with holes of up to 0.3 mm go into the tab, as TI does it (SLVA959B);
   Wolfspeed advises against it for D2PAK.
+- Holes of one part, and contacts of one connector, into which the source plugs different things (`cell.PLUS -- holes.A`, `load.P -- holes.B`) are
+  places of their own: if the net gets too warm between them, room is set aside there as well. A hole in which only a resistor beside the board
+  hangs, such as a leg of a thermistor, is held to what that lets through.
 - Ground that states no `amps` is held to what the scenarios bring into it part by part, or to what the source states of the nets beside it,
   whichever is more: a part passes on what its largest net states and its pins bear, to each plug and all of them at once. The table of
   supplies in `report.md` says it if that is the source's. Its room is set aside only where it would get too warm in what is left.
