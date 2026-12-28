@@ -673,3 +673,60 @@ charger/BQ24040,values,item=standby_current,most=125uA,7,once
 charger/BQ24040,values,item=input_capacitor,typical=1uF,4,once
 charger/BQ24040,values,item=output_capacitor,typical=1uF,4,once
 level-shifter/SN74LVC4245A,values,item=theta_jb,typical=55.8C/W,5,once
+mosfet/BSC040N10NS5,lands,+ pad=1,x=0 y=-0 width=0.925 height=0.5,12,once
+mosfet/BSC040N10NS5,lands,+ pad=2,x=0 y=-1.27 width=0.925 height=0.5,12,once
+mosfet/BSC040N10NS5,lands,+ pad=3,x=0 y=-2.54 width=0.925 height=0.5,12,once
+mosfet/BSC040N10NS5,lands,+ pad=4,x=0 y=-3.81 width=0.925 height=0.5,12,once
+mosfet/BSC040N10NS5,lands,+ pad=5,x=5.788 y=-3.81 width=0.8 height=0.6,12,once
+mosfet/BSC040N10NS5,lands,+ pad=6,x=5.788 y=-2.54 width=0.8 height=0.6,12,once
+mosfet/BSC040N10NS5,lands,+ pad=7,x=5.788 y=-1.27 width=0.8 height=0.6,12,once
+mosfet/BSC040N10NS5,lands,+ pad=8,x=5.788 y=0 width=0.8 height=0.6,12,once
+mosfet/BSC040N10NS5,lands,+ pad=EP,x=3.5605 y=-1.905 width=3.655 height=4.41,12,once
+mosfet/BSC070N10NS5,lands,+ pad=1,x=0 y=-0 width=0.925 height=0.5,12,once
+mosfet/BSC070N10NS5,lands,+ pad=2,x=0 y=-1.27 width=0.925 height=0.5,12,once
+mosfet/BSC070N10NS5,lands,+ pad=3,x=0 y=-2.54 width=0.925 height=0.5,12,once
+mosfet/BSC070N10NS5,lands,+ pad=4,x=0 y=-3.81 width=0.925 height=0.5,12,once
+mosfet/BSC070N10NS5,lands,+ pad=5,x=5.788 y=-3.81 width=0.8 height=0.6,12,once
+mosfet/BSC070N10NS5,lands,+ pad=6,x=5.788 y=-2.54 width=0.8 height=0.6,12,once
+mosfet/BSC070N10NS5,lands,+ pad=7,x=5.788 y=-1.27 width=0.8 height=0.6,12,once
+mosfet/BSC070N10NS5,lands,+ pad=8,x=5.788 y=0 width=0.8 height=0.6,12,once
+mosfet/BSC070N10NS5,lands,+ pad=EP,x=3.5605 y=-1.905 width=3.655 height=4.41,12,once
+mosfet/BSC040N10NS5,values,item=gate_charge condition=vgs=0V..10V|vds=50V|id=50A,typical=- most=-,4,once
+mosfet/BSC040N10NS5,values,item=gate_charge condition=vgs=10V|vds=50V|id=50A,typical=58nC most=72nC,4,once
+mosfet/BSC070N10NS5,case,item=span,least=5.90mm most=6.42mm,10,once
+mosfet/BSC070N10NS5,case,item=lead_width,least=0.34mm,10,once
+mosfet/BSC070N10NS5,case,item=body_along,least=4.80mm most=5.35mm,10,once
+mosfet/BSC070N10NS5,case,item=height,most=1.20mm,10,once
+mosfet/BSC070N10NS5,case,item=below_across,least=3.88mm most=4.31mm,10,once
+mosfet/BSC070N10NS5,case,item=below_along,least=3.90mm,10,once
+diode/B540C,values,item=amps_temperature,typical=110C most=150C,3,once
+diode/M7,values,item=amps_temperature,typical=125C most=150C,2,once
+diode/MBR0520L,values,item=surge_time,typical=8.3ms,2,once
+diode/MBR0520L,case,item=lead_length,least=0.25mm,4,once
+diode/MBR0520L,case,item=land_outer,typical=4.19mm,4,once
+diode/MBR0520L,case,item=land_inner,typical=2.36mm,4,once
+inductor/NRS4018,limits,part=NRS4018T4R7MDGJ what=amps,high=1.7A,7,once
+inductor/NRS4018,limits,part=NRS4018T4R7MDGJ what=peak-amps,high=2A,7,once
+inductor/NRS4018,limits,part=NRS4018T100MDGJ what=amps,high=1.2A,7,once
+inductor/NRS4018,limits,part=NRS4018T100MDGJ what=peak-amps,high=1.3A,7,once
+isolated-converter/B0505S-1WR3,case,item=pitch,least=2.29mm most=2.79mm,4,once
+isolated-converter/B0505S-1WR3,case,item=land_pitch,typical=2.54mm,4,once
+isolated-converter/B1212S-1WR3,case,item=pitch,least=2.29mm most=2.79mm,4,once
+isolated-converter/B1212S-1WR3,case,item=land_pitch,typical=2.54mm,4,once
+isolated-converter/B1212S-1WR3,case,item=lead_width,least=0.40mm most=0.60mm,4,once
+isolated-converter/B1212S-1WR3,case,item=body_across,least=5.75mm most=6.25mm,4,once
+isolated-converter/B1212S-1WR3,case,item=body_along,least=11.43mm most=11.93mm,4,once
+isolated-converter/B1212S-1WR3,case,item=height,least=9.95mm most=10.45mm,4,once
+isolated-converter/B1212S-1WR3,case,item=leads_down,least=3.85mm most=4.35mm,4,once
+inductor/SRP1038A,limits,what=ambient,low=-40C,1,once
+mosfet/BSC040N10NS5,case,item=land_length,typical=-,12,once
+mosfet/BSC040N10NS5,case,item=land_width,typical=-,12,once
+mosfet/BSC040N10NS5,case,item=land_below_across,typical=-,12,once
+mosfet/BSC070N10NS5,case,item=land_length,typical=-,12,once
+mosfet/BSC070N10NS5,case,item=land_width,typical=-,12,once
+mosfet/BSC070N10NS5,case,item=land_below_across,typical=-,12,once
+mosfet/BSC070N10NS5,case,item=land_pitch,typical=-,12,once
+diode/MBR0520L,case,item=land_centres,typical=3.28mm,4,once
+diode/MBR0520L,case,item=lead_length,typical=-,4,once
+isolated-converter/B0505S-1WR3,values,item=load_least,least=10% typical=-,1,once
+inductor/SRP1038A,case,item=body_across,least=- typical=- most=11.5mm,1,once

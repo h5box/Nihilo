@@ -1,0 +1,10 @@
+# Infineon, 2019-11-13
+part,what,pin,low,high,page
+Bsc070n10ns5,volts,,,100V,1
+Bsc070n10ns5,gate,,,20V,3
+Bsc070n10ns5,theta-ja,,,50K/W,3
+Bsc070n10ns5,junction,,-55C,150C,3
+Bsc070n10ns5,ambient,,,,-
+Bsc070n10ns5,watts,,,2.5W,3
+Bsc070n10ns5,amps,,,14A,3
+Bsc070n10ns5,peak-amps,,,320A,3
