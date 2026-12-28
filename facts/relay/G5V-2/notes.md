@@ -1,0 +1,9 @@
+- Ordering info (p.1) lists Model + Rated coil voltage separately with example "G5V-2 3 VDC" (other H1 voltages: 24/48 VDC; standard G5V-2: 3/5/6/9/12/24/48 VDC), whereas list uses "DC5"/"DC12". Date "0812(0207)(O)" = Aug 2012 (original Feb 2007).
+- All electrical/environmental values taken from the High-sensitivity (G5V-2-H1) column, which differs from Standard G5V-2 in contact resistance (100 vs 50 mohm), DC rated load (1 A at 24 VDC vs 2 A at 30 VDC), max switching current (1 vs 2 A), ambient (-25..70 vs -25..65 C), coil power (150 vs 500 mW), and open-contact dielectric strength (500 vs 750 VAC).
+- Coil resistance tolerance is ±10% at 23 °C (note 1, p.1); rated currents are 30 mA (5 VDC) and 12.5 mA (12 VDC).
+- Max. coil voltage (180% at 23 °C) is not a continuous voltage (note on p.2 under Ambient Temperature vs. Maximum Coil Voltage); it drops with temperature above ~50 °C.
+- Electrical durability for H1 lists both AC (100,000 min.) and DC (300,000 min.) at 1,800 ops/hr; AC (first printed) is entered in `cycles_loaded`.
+- `load_least` uses the p.1 Failure rate P-level reference value (10 uA at 10 mVDC, 120 ops/min, 50 ohm criterion).
+- Approved Standards (p.3, UL E41515 / CSA LR31928, 6,000 ops at 40 °C) rate G5V-2-H1 at 2 A 24 VDC, 0.2 A 110 VDC, 0.5 A 125 VAC, which differs from the p.1 resistive-load rating.
+- p.3 PCB Mounting Holes and Internal Connections are Bottom Views, mirrored across horizontal axis for top-view `lands.csv` (coil pin 1 at (0,0), CCW 1-4-6-8-9-11-13-16; drill tol. ±0.1 mm; PCB grid 2.54 mm, smallest pin pitch 5.08 mm; no coil polarity).
+- Symmetric reference margins (1.3 mm X, 1.2 mm Y) place case center midway between holes: `case_x=8.89`, `case_y=3.81` mm. Outline note says "Each value has a tolerance of ±0.3 mm" (clearly inapplicable to 0.3 mm lead thickness); `body_*` and `height` record avg. (`typical`) and max. (`most`). Standoff is 0.5 mm; lead cross-section 0.5 x 0.3 mm.

@@ -1,0 +1,19 @@
+item,least,typical,most,unit,condition,page
+case_x,-,9.03,-,mm,-,2
+case_y,-,-1.6,-,mm,-,2
+contact_form,-,1a,-,-,-,1
+latching,-,no,-,-,-,1
+coil_voltage,-,5,-,V,-,1
+coil_ohms,-,208,-,ohm,; +-10% at 23C,1
+coil_power,-,120,-,mW,-,1
+pull_in,-,-,3.50,V,-,1
+drop_out,0.25,-,-,V,-,1
+coil_most,-,-,6.0,V,; at 85C short period per Note 3,1
+contact_ohms,-,-,100,mohm,; at 1A 6VDC no gold plated,1
+switch_dc,-,5,-,A,v=30V,1
+switch_ac,-,5,-,A,v=250V,1
+operate_time,-,-,10,ms,-,1
+release_time,-,-,5,ms,-,1
+load_least,10,-,-,mA,v=5V,1
+cycles_loaded,-,50000,-,x,; 5A 250VAC/30VDC res AgNi room temp 1s on 9s off,1
+cycles_free,-,20000000,-,x,-,1

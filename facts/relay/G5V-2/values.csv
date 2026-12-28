@@ -1,0 +1,21 @@
+part,item,least,typical,most,unit,condition,page
+all,case_x,-,8.89,-,mm,-,3
+all,case_y,-,3.81,-,mm,-,3
+all,contact_form,-,2c,-,-,-,1
+all,latching,-,no,-,-,-,1
+G5V-2-H1_DC5,coil_voltage,-,5,-,V,-,1
+G5V-2-H1_DC12,coil_voltage,-,12,-,V,-,1
+G5V-2-H1_DC5,coil_ohms,-,166.7,-,ohm,-; coil ta=23C +/-10%,1
+G5V-2-H1_DC12,coil_ohms,-,960,-,ohm,-; coil ta=23C +/-10%,1
+all,coil_power,-,150,-,mW,-,1
+all,pull_in,-,-,75,%,-; coil ta=23C,1
+all,drop_out,5,-,-,%,-; coil ta=23C,1
+all,coil_most,-,-,180,%,-; at 23C; max varying not continuous,1
+all,contact_ohms,-,-,100,mohm,-; 10mA at 1VDC,1
+all,switch_dc,-,1,-,A,v=24V; resistive load,1
+all,switch_ac,-,0.5,-,A,v=125V; resistive load,1
+all,operate_time,-,-,7,ms,-,1
+all,release_time,-,-,3,ms,-,1
+all,load_least,-,10,-,uA,v=10mV; P level reference value,1
+all,cycles_loaded,100000,-,-,x,-; AC rated load 1800 ops/hr (DC: 300000 min),1
+all,cycles_free,15000000,-,-,x,-; 36000 ops/hr,1

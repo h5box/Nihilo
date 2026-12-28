@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Hongfa,,,,,1
+title,HF49FD Miniature Power Relay,,,,,1
+document,-,,,,,-
+revision,1.00,,,,,1
+date,2018,,,,,1
+address,https://static.chipdip.ru/lib/795/DOC059795011.pdf,,,,,-
+sha256,5cda68d0be7767b950ec9170a1a74f1f56e52869b913b6e99e89c759b6bd6e10,,,,,-
+pages,3,,,,,-
+number,HF49FD/005-1H11,HF49FD-1H1,-40C..85C,-,-,2

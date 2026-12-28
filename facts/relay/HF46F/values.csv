@@ -1,0 +1,23 @@
+part,item,least,typical,most,unit,condition,page
+all,case_x,-,9.3,-,mm,-,2
+all,case_y,-,-,-,-,-,-
+all,contact_form,-,1a,-,-,-,1
+all,latching,-,no,-,-,-,1
+HF46F-G/12-HS1T,coil_voltage,-,12,-,V,-,1
+HF46F-G/24-HS1T,coil_voltage,-,24,-,V,-,1
+HF46F-G/12-HS1T,coil_ohms,648,720,792,ohm,-,1
+HF46F-G/24-HS1T,coil_ohms,2592,2880,3168,ohm,-,1
+all,coil_power,-,200,-,mW,-,1
+HF46F-G/12-HS1T,pull_in,-,-,9.00,V,-,1
+HF46F-G/24-HS1T,pull_in,-,-,18.0,V,-,1
+HF46F-G/12-HS1T,drop_out,0.60,-,-,V,-,1
+HF46F-G/24-HS1T,drop_out,1.20,-,-,V,-,1
+all,coil_most,-,-,-,-,-,-
+all,contact_ohms,-,-,100,mohm,-; at 1A 6VDC,1
+all,switch_dc,-,7,-,A,v=30Vdc,1
+all,switch_ac,-,7,-,A,v=250Vac,1
+all,operate_time,-,-,10,ms,-,1
+all,release_time,-,-,10,ms,-,1
+all,load_least,-,-,-,-,-,-
+all,cycles_loaded,-,60000,-,x,-; 7A 250VAC res AgSnO2 85C,1
+all,cycles_free,-,5000000,-,x,-,1

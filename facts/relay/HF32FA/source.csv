@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Hongfa,,,,,1
+title,HF32FA Subminiature Intermediate Power Relay,,,,,1
+document,-,,,,,-
+revision,1.00,,,,,1
+date,2026,,,,,1
+address,https://wiki.wirenboard.com/wiki/images/0/07/HF32FA.pdf,,,,,-
+sha256,947f677c777fe584483e5602cdf21e632409d09bc8e6e83044ee4e0d83071b1d,,,,,-
+pages,3,,,,,-
+title_b,HF32FA-G Subminiature Intermediate Power Relay,,,,,B1
+document_b,-,,,,,-
+revision_b,1.00,,,,,B1
+date_b,2020,,,,,B1
+address_b,https://www.maluska.de/wp-content/uploads/hf32fa-g.pdf,,,,,-
+sha256_b,597c183a8f0bf3d755133dbbc0c1c63fd6161605a2c86cec9b43dd46d783db24,,,,,-
+pages_b,3,,,,,-
+number,HF32FA/012-HSL1,THT-4,-40C..85C,-,-,2
+number,HF32FA-G/012-HSL1,THT-4,-40C..85C,-,amps=10A,B2

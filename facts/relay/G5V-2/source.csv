@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Omron,,,,,4
+title,G5V-2 Low Signal Relay,,,,,1
+document,K046-E1-04,,,,,4
+revision,04,,,,,4
+date,0812(0207)(O),,,,,4
+address,https://docs.rs-online.com/5b2c/0900766b812ce16b.pdf,,,,,-
+sha256,e50e752c41d069d00069ef0098fc147f643d5db203b32fe0966c432d90dbad67,,,,,-
+pages,4,,,,,-
+number,G5V-2-H1_DC5,DIL-16-8,-25C..70C,tube 25,-,1
+number,G5V-2-H1_DC12,DIL-16-8,-25C..70C,tube 25,coil_voltage=12V,1

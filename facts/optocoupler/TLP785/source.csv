@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Toshiba,,,,,1
+title,"TLP785, TLP785F",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,2019-03-11,,,,,1
+address,"https://datasheet.lcsc.com/datasheet/pdf/7b04a0e6b7726040d7f33be283adadb5.pdf?productCode=C2938722",,,,,-
+sha256,75e2a079a252a8eddfa0ef84d79b90933129b7be4132675fa55a703e9d939dad,,,,,-
+pages,15,,,,,-
+number,"TLP785(GB-LF6,F",DIP4LF6,-25C..85C,-,-,-
+number,"TLP785(BL-TP6,F",DIP4LF6,-25C..85C,reel 2000,transfer=200%..600%,7
+number,"TLP785(D4-GR-LF6,F",DIP4LF6,-25C..85C,-,transfer=100%..300%,9
