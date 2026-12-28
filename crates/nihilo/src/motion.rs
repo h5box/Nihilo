@@ -1,9 +1,10 @@
 //! `nihilo motion`: the bodies of a machine.
 
 use crate::play::play;
+use crate::weighed::compile_machine;
 use crate::{Context, Done, Outcome, fail};
 use nihilo_ir::{Diag, Diags, Unit, format_si};
-use nihilo_lang::{Found, compile_machine};
+use nihilo_lang::Found;
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_motion::{Joint, mjcf, urdf};
 use serde_json::json;

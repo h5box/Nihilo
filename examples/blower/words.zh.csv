@@ -1,0 +1,117 @@
+english,translation,first
+Labels for the boards of {what},{what}的电路板标签,labels
+"On {link}, at {place} mm",装在{link}上，位置 {place} 毫米,labels
+{here}: cable {cable} to {there},{here}：线缆 {cable}，接到 {there},labels
+Wiring of {what},{what}的接线,wiring
+"{cable}, {length} mm: {from} to {to}",{cable}，长 {length} 毫米：从 {from} 到 {to},wiring
+Steps,步骤,wiring
+Take the board {boards} ({device}).,取电路板 {boards}（{device}）。,wiring
+Stick its label on it. The label says where it goes.,贴上它的标签。标签上写着它装在哪里。,wiring
+Its firmware has to be in it: order.md says which file.,它的程序必须已经写进去：用哪个文件见 order.md。,wiring
+"Fix it in its place. It has no holes for screws, and nobody has said what holds it.",把它固定在自己的位置上。它没有螺丝孔，也没有写明靠什么固定。,wiring
+Solder in {n} cable of {length} mm.,焊上 {n} 根线缆，长 {length} 毫米。,wiring
+{cables}: from {from} of {a} to {to} of {b}.,{cables}：从 {a} 的 {from} 到 {b} 的 {to}。,wiring
+Each wire has its own hole: {wires}.,每根线都有自己的焊孔：{wires}。,wiring
+done,做好了,wiring
+Record of the boards of {what},{what}的电路板记录,record
+"Machine ____ of {n}. Tick what is done and good, write down what is not.",第 ____ 台，共 {n} 台。做好并且合格的打勾，不合格的写下来。,record
+Board,电路板,record
+Set to,设定为,record
+Tested alone,已单独测试,record
+Firmware in it,程序已写入,record
+Fixed,已固定,record
+Cables plugged in or soldered,线缆已插好或焊好,record
+Works in the machine,在整机中工作正常,record
+"Who, and when",谁，什么时候,record
+blower,手持风机,record
+Putting {what} together,组装{what},record
+"Orange is what the step is about, grey is what is there already.",橙色是这一步要装的，灰色是已经装好的。,record
+"Screws are blue and drawn before their holes, with a dashed line to where they go; those that come out again are red, with the line away from the hole.",蓝色是螺丝，画在孔的外面，虚线指着它拧进去的地方；红色是要拆下来的螺丝，虚线从孔里往外指。,record
+The arrow is the way by which something comes.,箭头是零件装进去的方向。,record
+What is in front of it is drawn as glass.,挡在前面的零件画成透明的。,record
+"Where a picture is drawn from near, the small one shows where that is.",大图画的是局部时，角上的小图告诉你它在整体的哪里。,record
+"for plastic, countersunk head",沉头自攻,record
+"In steps, and how many there",用在哪一步（括号里是几颗）,record
+The whole blower,整机,record
+cylinder head,杯头内六角,record
+"Stator with motor, board and wheel",装好电机、电路板和风轮的导风筒,record
+low round head,半圆头内六角,record
+All screws,全部螺丝,record
+Button in its ring,装进圈里的按钮,Button in its ring
+ring of the button,按钮圈,Button in its ring
+make,打印,Button in its ring
+button,按钮,Button in its ring
+What it takes,要用的东西,Button in its ring
+Begin with: {what}.,先拿出：{what}。,Button in its ring 1
+Press in place: {what}.,压进去：{what}。,Button in its ring 2
+"Tilt it in: how it gets there nobody has looked at, only that it fits in its place.",斜着放进去：我们只查过它到位以后放得下，怎么进去没有查过。,Button in its ring 2
+Nothing stops it: press it until it sits as the next pictures show it.,没有东西挡住它：压到和后面几张图里一样的位置。,Button in its ring 2
+"No glue on the button: it stays loose, for it has to move by half a millimetre.",按钮上不要涂胶：它要能活动半毫米，所以是松的。,Button in its ring 2
+Strip with its lights,带导光柱的灯条,Strip with its lights
+strip for the lights,灯条,Strip with its lights
+clear rods for the lights,透明导光柱,Strip with its lights
+Glue in place: {what}.,用胶粘上：{what}。,Strip with its lights 2
+Nothing stops it: put it where the picture shows it.,没有东西挡着它：照着图放到位。,Strip with its lights 2
+Guard,装好中心盖的护网,Guard
+guard of the inlet,进风口护网,Guard
+middle of the guard,护网中心盖,Guard
+"Shell with ring, button and lights",装好出风圈、按钮和灯条的外壳,"Shell with ring, button and lights"
+shell,外壳,"Shell with ring, button and lights"
+ring of the outlet,出风圈,"Shell with ring, button and lights"
+put together before,前面已经组装好,"Shell with ring, button and lights"
+", ",、,"Shell with ring, button and lights 2"
+It stops at: {parts}.,顶到这里就到位了：{parts}。,"Shell with ring, button and lights 2"
+"Glue on the outer ring only, a thin line of it. Then press the button: it has to go in and come back out by itself when you turn the shell over.",只在外圈上涂细细一圈胶。然后按一下按钮：要按得下去，把外壳翻过来时它能自己落回来。,"Shell with ring, button and lights 3"
+Drawn as glass: {parts}.,画成透明的：{parts}。,"Shell with ring, button and lights 5"
+Motor,电机,Motor
+"motor iFlight XING2 2306, 2555 rpm/V: its base",iFlight XING2 2306 电机，2555 转/伏：底座,Motor
+buy,买,Motor
+"motor iFlight XING2 2306, 2555 rpm/V: its windings",iFlight XING2 2306 电机，2555 转/伏：绕组,Motor
+"motor iFlight XING2 2306, 2555 rpm/V: its bell",iFlight XING2 2306 电机，2555 转/伏：转子,Motor
+base of the motor,电机底座,Motor 1
+windings of the motor,电机绕组,Motor 2
+bell of the motor with its shaft,电机转子（带轴）,Motor 3
+"The motor is sold in one piece, there is nothing to put together here.",电机买来就是一个整体，这里什么都不用装。,Motor 4
+"stator: tube, eleven vanes and hub",导风筒：外筒、十一片导叶和轮毂,"Stator with motor, board and wheel"
+"screw {size}, {head}",{size} 螺丝，{head},"Stator with motor, board and wheel"
+motor board,电机板,"Stator with motor, board and wheel"
+wheel with thirteen blades,十三片叶的风轮,"Stator with motor, board and wheel"
+"washer M5, DIN 125, 10 x 1 mm",M5 垫圈，DIN 125，10 x 1 毫米,"Stator with motor, board and wheel"
+"nut M5 with a ring of nylon, DIN 985",M5 尼龙自锁螺母，DIN 985,"Stator with motor, board and wheel"
+bow of the wheel,风轮前帽,"Stator with motor, board and wheel"
+Put in place: {what}.,放好：{what}。,"Stator with motor, board and wheel 2"
+"Turn in {n} screws {size}, {head}, through: {part}.",拧上 {n} 颗 {size} 螺丝（{head}），穿过：{part}。,"Stator with motor, board and wheel 3"
+Their thread holds {deep} mm deep in: {parts}.,拧进：{parts}，螺纹咬住 {deep} 毫米。,"Stator with motor, board and wheel 3"
+"Only as firmly as two fingers turn the short end of the key, and a drop of thread lock of medium strength on each: warm plastic gives way below a head that presses hard.",只用两根手指捏住内六角扳手的短端拧紧，每颗螺丝点一滴中强度螺纹胶：螺丝头压得太紧，塑料受热后会被压塌。,"Stator with motor, board and wheel 4"
+"Lead the three wires of the motor through the wide window of the hub to the other side, and cut them to {1} mm.",把电机的三根线从轮毂上的宽口穿到另一面，剪到 {1} 毫米长。,"Stator with motor, board and wheel 4"
+"The motor board gets its program and all its wires before it goes in: the three of the motor, no matter in which order, and the seven to the handle, two of {1} mm2, {2} mm long, and five thin ones of {3} mm. Lead those seven through the hollow vane, which is the thickest one, and out of the tube.",电机板装进去之前，先写好程序、焊好所有的线：电机的三根线，顺序随意；通到手柄的七根线，其中两根是 {1} 平方毫米的粗线，长 {2} 毫米，另外五根细线长 {3} 毫米。把这七根线穿过最厚的那片空心导叶，从筒外引出来。,"Stator with motor, board and wheel 6"
+"On the side of the transistors, bend all wires flat, none higher than {1} mm above the board, and cut the solder to {2} mm. The plate of the cone comes {3} mm above the board and blows air onto the transistors.",在晶体管那一面，把所有的线压平，高出电路板不超过 {1} 毫米，焊点剪到 {2} 毫米高。尾锥的前板离电路板 {3} 毫米，从那里向晶体管吹风。,"Stator with motor, board and wheel 9"
+washer M5,M5 垫圈,"Stator with motor, board and wheel 11"
+nut M5,M5 螺母,"Stator with motor, board and wheel 12"
+"Hold the bell with a cloth and turn the nut with a key of {1} mm until the washer sits, and then only as firmly as {2} kg would pull {3} mm from the shaft: more presses the wheel flat. It turns so that the nut tightens itself.",用布按住电机转子，用 {1} 毫米的扳手拧螺母，直到垫圈贴紧；然后再稍微用力，力道相当于在离轴 {3} 毫米的地方挂 {2} 公斤，不要更大，否则会把风轮压扁。风轮的转向会让螺母越转越紧。,"Stator with motor, board and wheel 12"
+Pack of three cells,三节电芯的电池组,Pack of three cells
+Molicel INR-18650-P30B,Molicel INR-18650-P30B 电芯,Pack of three cells
+cell 18650,18650 电芯,Pack of three cells 1
+"Seen from the side of the two cells that stand beside each other: the left one has its plus below, the right one its plus above, the third one its plus below. A ring of paper goes on each plus first.",从并排两节电芯的那一面看：左边一节正极朝下，右边一节正极朝上，另外一节正极朝下。先给每个正极贴一个绝缘纸圈。,Pack of three cells 4
+"Have strips of nickel welded on, {1} mm thick and {2} mm wide; nobody solders on a cell. Above, one strip joins the left cell with the right one, below, one joins the right cell with the third one. The other two ends stay apart: the third cell has the minus of the pack above, the left one its plus below.",请人点焊 {1} 毫米厚、{2} 毫米宽的镍片，千万不要用烙铁直接在电芯上焊。上端用一片镍片连接左、右两节，下端用一片连接右边一节和第三节。剩下的两头各自分开：第三节的上端是电池组的负极，左边一节的下端是电池组的正极。,Pack of three cells 4
+"Solder the wires to the strips and tape their free ends, each for itself. From below, plus and the thin wire T1 come up in the groove between the two cells; minus and the thin wire T2 are above already. The thermistor lies in the same groove, halfway up.",把线焊到镍片上，每根线的另一头单独用胶带包好。正极线和细线 T1 从下端沿着两节电芯之间的沟引上来；负极线和细线 T2 本来就在上端。热敏电阻也放在这条沟里，放在半高的位置。,Pack of three cells 6
+Board of the handle with its sheet,贴好绝缘片的手柄电路板,Board of the handle with its sheet
+board of the handle,手柄电路板,Board of the handle with its sheet
+"ITW Formex GK-10BK, polypropylene, 0.25 mm, 17.6 x 69 mm",ITW Formex GK-10BK 聚丙烯绝缘片，厚 0.25 毫米，17.6 x 69 毫米,Board of the handle with its sheet
+"Its program goes in first, while it lies alone.",趁它还单独放着，先把程序写进去。,Board of the handle with its sheet 1
+insulating sheet,绝缘片,Board of the handle with its sheet 3
+Tray with cells and board,装好电芯和电路板的内架,Tray with cells and board
+tray for cells and board,内架,Tray with cells and board
+A strip of thin foam between the upper ends of the cells and the tray keeps them from rattling.,在电芯上端和内架之间垫一条薄泡棉，电芯就不会晃动。,Tray with cells and board 3
+cone behind the hub,尾锥,The whole blower
+foot,底座,The whole blower
+"Lead the seven wires of the stator down through the neck and out of the handle, and pull them after it while the stator goes in. The notch at its outlet end takes the tooth in the shell.",把导风筒上的七根线穿过脖子，从手柄下面引出来；推进导风筒的同时把线往外拉。导风筒出风端的缺口要对准外壳里的凸齿。,The whole blower 2
+"Put it in turned by {1} degrees against the clock, then turn it with the clock until it clicks. A wire of {2} mm through the small hole in its rim lets it go again.",先逆时针偏 {1} 度放进去，再顺时针转，听到咔嗒一声就锁住了。要拆的时候，用一根 {2} 毫米的铁丝插进圈上的小孔，就能转开。,The whole blower 4
+"Now the tray lies below the open handle. All wires come to the board from the side of the cells and are soldered outside, each into the hole with its name: first the seven from the motor board, then the thermistor into NTC, BAT-, T1 and T2, and BAT+ last of all. Cut every joint to {1} mm: those at the upper end pass below the button.",把内架放在手柄下口外面。所有的线都从靠电芯的一面穿进电路板，在外面焊，每根线对准写着自己名字的孔：先焊电机板来的七根，再焊热敏电阻（NTC）、BAT-、T1 和 T2，最后才焊 BAT+。每个焊点都剪到 {1} 毫米高：上端那些要从按钮下面滑过去。,The whole blower 6
+"Press the switch on the board: it tests its wires for a second and shows how full the cells are, and then the fan starts. The air has to come out in front. If it comes out behind, take BAT+ off, take the stator out again, and let two of the three wires of the motor change places.",按一下电路板上的开关：它先用一秒钟检查各根线，亮灯显示电量，然后风扇转起来。风必须从前面吹出来。如果风从后面出来，就拆下 BAT+，再取出导风筒，把电机三根线中的任意两根对调。,The whole blower 6
+"Nothing stops it: line up the holes, and hold it until the screws are in.",没有东西挡着它：对齐螺丝孔，用手扶住，直到螺丝拧上。,The whole blower 9
+"Fold the wires above the cells while the tray goes in, none of them in front of the button.",内架推进去时，把线折好放在电芯上方，不要让线挡在按钮前面。,The whole blower 10
+"The first run at full speed: hold the head of the blower from below into a steel pot that stands upside down, so that metal is all around the wheel. Nobody stands near. Keep the button pressed for a minute. Do the same after every fall.",第一次全速运转：把一口钢锅倒扣着架起来，从下面把风机的头部伸进锅里，让风轮四周都有金属挡着。旁边不要站人。按住按钮一分钟。以后每次摔过之后，也要这样试一次。,The whole blower 13
+"With the cup for storage bags take a low speed, and switch off when the bag stops shrinking: on an empty bag no air flows, and nothing cools the motor.",装上收纳袋软罩后请用低速档，袋子不再缩小就关机：袋子抽空后没有风流过，电机得不到冷却。,The whole blower 13
+spin,旋转,
+handle,手柄,

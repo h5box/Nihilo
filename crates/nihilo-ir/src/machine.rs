@@ -7,7 +7,7 @@
 
 use crate::math::Exact as _;
 use crate::solid::{Form, Pose};
-use crate::{Action, Design, Expectation, NetId, PartId, PinRef, Range, Span};
+use crate::{Action, Design, Expectation, NetId, Part, PartDef, PartId, PinRef, Range, Span};
 use crate::{Unit as Measure, format_si};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -126,9 +126,23 @@ pub struct Unit {
     /// Parts of its `harness` that somebody says have to be there in the machine as well.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub kept: Vec<PartId>,
+    /// Parts of its `harness` that have other parameters in the machine than beside the board alone.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub given: Vec<Given>,
     /// How whoever builds the machine sets what can be set on this one, such as a switch.
     pub set: Vec<Setting>,
     pub origin: Option<Span>,
+}
+
+/// `with fan(inertia: 0)`
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Given {
+    pub part: PartId,
+    /// As it is written: `fan(inertia: 0)`.
+    pub said: String,
+    /// What it is with them. Its nets and its type are those of the design.
+    pub is: Part,
+    pub def: PartDef,
 }
 
 /// A stimulus of a part that is not at its default when the machine starts.
@@ -139,15 +153,27 @@ pub struct Setting {
     pub value: f64,
 }
 
+/// What a link weighs besides its body: screws, wires, glue.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Besides {
+    pub kg: f64,
+    /// `None`: spread as the body itself.
+    pub at_mm: Option<[f64; 3]>,
+}
+
 /// A body that does not bend.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Link {
     pub name: String,
     pub shapes: Vec<Shape>,
+    /// Mass, centre and inertia are 0 as long as [`Link::weighed`] waits for whoever builds the solids.
     pub mass_kg: f64,
     pub centre_mm: [f64; 3],
     /// xx yy zz xy xz yz about the centre, kg m2.
     pub inertia: [f64; 6],
+    /// They are those of its body and this, instead of numbers in the source.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weighed: Option<Besides>,
     /// The solid or assembly of the source that it is, in the axes of the link.
     #[serde(default)]
     pub body: Option<String>,
@@ -619,9 +645,16 @@ impl Machine {
     }
 
     /// The device as this unit is built: with its own macros, and without what the machine
-    /// has instead of its `harness`.
+    /// has instead of its `harness`, which is as the machine says.
     pub fn device(&self, unit: UnitId) -> Design {
         let mut d = self.design(unit).clone();
+        for g in &self.units[unit].given {
+            let def = d.defs.iter().position(|def| *def == g.def).unwrap_or(d.defs.len());
+            if def == d.defs.len() {
+                d.defs.push(g.def.clone());
+            }
+            d.parts[g.part] = Part { def, ..g.is.clone() };
+        }
         for f in &mut d.firmware {
             f.defines.extend(self.units[unit].defines.clone());
         }
@@ -733,6 +766,18 @@ impl Mass {
     fn point(kg: f64, away_mm: [f64; 3]) -> [f64; 6] {
         let [x, y, z] = away_mm.map(|v| v * 1e-3);
         [y * y + z * z, x * x + z * z, x * x + y * y, -x * y, -x * z, -y * z].map(|v| kg * v)
+    }
+
+    /// This body and what comes besides.
+    pub fn and(&self, more: &Besides) -> Mass {
+        match more.at_mm {
+            Some(centre_mm) => self.with(&Mass { kg: more.kg, centre_mm, inertia: [0.0; 6] }),
+            None if self.kg > 0.0 => {
+                let share = (self.kg + more.kg) / self.kg;
+                Mass { kg: self.kg * share, centre_mm: self.centre_mm, inertia: self.inertia.map(|j| j * share) }
+            }
+            None => *self,
+        }
     }
 
     /// Both together.

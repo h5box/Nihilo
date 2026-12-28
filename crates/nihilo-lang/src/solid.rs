@@ -5,7 +5,7 @@
 
 use crate::parser::{Arg, Instance, Node, Path, Stmt, StmtKind, Value, Word};
 use crate::partdef::PartTemplate;
-use crate::read::{Args, Words, each_node, once, quantity, unknown, wrong};
+use crate::read::{Args, Words, each_node, once, quantity, too_small, unknown, wrong};
 use nihilo_ir::assembly::Stock;
 use nihilo_ir::gear::{Cycloid, GearPart};
 use nihilo_ir::math::Exact as _;
@@ -136,7 +136,12 @@ impl Reader<'_> {
             "made" => self.solid.made = a.one_of("a way to make it", MADE)?,
             "bought" => {
                 let what = a.string("what to order, in quotes")?.to_string();
-                self.solid.stock = Some(Stock { what, kg: a.positive(Unit::Gram)? / 1000.0 });
+                let arg = a.next(Unit::Gram.noun())?;
+                let grams = quantity(arg, Unit::Gram)?;
+                if grams < 0.0 {
+                    return Err(too_small(arg, "a mass, or 0g if it is counted elsewhere", grams, Unit::Gram));
+                }
+                self.solid.stock = Some(Stock { what, kg: grams / 1000.0 });
             }
             "color" => self.solid.color = a.colour()?,
             "material" => {

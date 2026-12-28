@@ -652,7 +652,7 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[Image], played: &[Simulated]
 
 /// The page of a package that belongs to the present source.
 pub fn packaged_page(project: &MachineProject) -> Result<Option<Vec<u8>>, Diags> {
-    let c = nihilo_lang::compile_machine(project);
+    let c = crate::weighed::compile_machine(project);
     let build = project.root.join("build");
     // Without a package there is none of its pages, and `compared` says why.
     let good = compared(&build, || state(project, &c)).is_ok_and(|(_, diags)| diags.0.is_empty());
@@ -663,7 +663,7 @@ pub fn packaged_page(project: &MachineProject) -> Result<Option<Vec<u8>>, Diags>
 }
 
 pub fn deploy(project: &MachineProject) -> Done {
-    let c = nihilo_lang::compile_machine(project);
+    let c = crate::weighed::compile_machine(project);
     let (m, mut diags) = compared(&project.root.join("build"), || state(project, &c))?;
     let stale = |p: &Project, u: &Used| p.lock != u.compiled.lock;
     for used in c.devices.iter().filter(|u| stale(&u.project, u)) {

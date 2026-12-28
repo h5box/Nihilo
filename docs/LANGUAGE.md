@@ -498,7 +498,8 @@ nuts (`M008`). Classes: 8.8, 10.9, 12.9, A2-70. Sizes: "M2" to "M12".
 
 ### Putting it together
 
-A solid with `bought "bearing 61811-2Z" 81g` comes finished: draw it as far as others meet it. It counts as metal unless `material
+A solid with `bought "bearing 61811-2Z" 81g` comes finished: draw it as far as others meet it. `0g` is right for what has its weight elsewhere, such as a board that is
+a unit of the machine with a `mass` of its own. It counts as metal unless `material
 "PETG"` or the like stands beside it. `assembly` puts solids together, in the order in which somebody does it:
 
 ```
@@ -533,7 +534,7 @@ language too, `M020`.
 **`put`** takes a solid or an assembly that stands above. `as` names it; `at`, `along` and `turn` place it like a form; `ring 8 across 99mm
 start 11deg` puts eight; `on left.Box` measures from the axes of something that is there. It moves in from above, or `from x`, `from back
 z`, or along any other way, `from 0.67 0 -0.74`. What goes in tilted is `swung y -8deg over -30mm 0mm 25mm`: it comes straight to where it stands turned by so much about a line along y
-through that point of the assembly, and is then turned back into its place. On any other way it is `tilted`: of that only the end is looked at.
+through that point of the assembly, and is then turned back into its place. `from y then z 8mm` goes round a corner: in along y, 8 mm above its place, and then down; there may be several, `from y then x 20mm then z 8mm`. On any other way it is `tilted`: of that only the end is looked at.
 `glued` or `pressed` hold it without screws; `pressed 0.02mm` is how far each of its sides may stand in the other's.
 
 **`screws`** fills every place of a hole, the head where it begins, or with `back` behind it at the other end: `screws lid "M4" 12mm
@@ -796,7 +797,7 @@ firmware: numbers, words, texts. What is in it is called `drive1/q3`, `hub/V3V3`
 
 - `on` places it on a link by the middle of the underside of its board; `mass` is its weight there. If the assembly of the link has a solid for the board, one that is `bought "main board" 90g`,
   the unit says `stand-in Board` instead: weight and step of assembly are that solid's, and what is around the board is held against the board, not against the solid.
-- `without bench` leaves out a part of its `harness`. `with weight` says that it belongs to the machine as well, such as what hangs on a shaft: then J007 does not ask. `set end.position 1` sets a switch before every scenario; a termination counts
+- `without bench` leaves out a part of its `harness`. `with weight` says that it belongs to the machine as well, such as what hangs on a shaft: then J007 does not ask. `with fan(inertia: 0)` gives it other parameters in this unit alone, such as a wheel that is a link of the machine and has its inertia there. `set end.position 1` sets a switch before every scenario; a termination counts
   only if its switch is on.
 - A motor or a bought servo belongs to the device that it is wired to, `off-board` or in the `harness`, its weight to a link or unit. It
   turns a joint if its package has a `port` with a `shaft`.
@@ -825,7 +826,9 @@ scenarios stay where they are. `commands` is that of the outermost machine. Of i
 inertia 1.2e-3kgm2 1.2e-3kgm2 2e-4kgm2`, about the centre, xx yy zz [xy xz yz].
 
 `solid`, `gear` and `assembly` may stand beside the `machine` or come with `use link/arm-mj5208`. `body Base` in a link names the solid or
-assembly that it is, `body Arm` in the machine the assembly of the whole, with all joints at 0. `nihilo solids` then writes `machine.step`
+assembly that it is, `body Arm` in the machine the assembly of the whole, with all joints at 0. `mass from body` instead of numbers takes mass, centre and
+inertia from these solids, whatever they become; `mass from body and 12g` adds screws and wires, spread as the body is, or in one place, `and 12g at 0mm 0mm 30mm`. A board that is a unit with a
+`mass` of its own is `bought "main board" 0g` there. `nihilo solids` then writes `machine.step`
 and `machine.md`: what to make, to buy and to do; `check` compares mass and inertia (J018, J019). For whoever draws a skin around it, `bones/` has the parts
 of every link, the room that it sweeps while its joint moves, and in `bones.json` joints, boxes and openings.
 

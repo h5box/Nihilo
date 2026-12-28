@@ -60,6 +60,31 @@ apart. From the square pad on, which is the one beside the screw:
 The board needs 3.3 V for it: from the clamp, or from its own converter with 9 to 12.6 V at + and -, but not from both. `nihilo fab` says Q004: its own
 test jig wants needles 2.4 mm apart and cannot write the program here.
 
+## What has been played
+
+The scenarios stand in `hw/main.nhl`. This is what they gave so far:
+
+| | the program as it is here | |
+|---|---|---|
+| `comes-up` | holds | by the mean of the pulses, as `nihilo sim` plays |
+| `hot-motor` | holds: counts 120 C, 17 360 turns | by the mean |
+| `wind` | **fails**: the supply reaches 13.9 V, and 13.5 are promised | by the mean |
+| `wind` | holds, 13.0 V | every pulse computed, `--exact` |
+| `blown` | holds, 13.2 V | `--exact` |
+
+| | the program before its last repair, by the mean |
+|---|---|
+| `blown`, `full-cells` | **fail**: 13.9 V |
+| `turbo`, `falls-silent`, `covered`, `stuck`, `jams`, `sags`, `hot`, `let-go` | hold |
+| `cooler-winding`, `blocked-inlet`, `cut-off`, `starts`, `empty-cells` | not played |
+
+**By the mean `wind`, `blown` and `full-cells` fail because of a fault in nihilo**, not in this board: a phase whose pulse has just grown sometimes
+gets the old width for half a period, the current jumps by 10 A and more, and the supply with it. The pulses of the program come in time. It is being
+repaired; until then `nihilo sim` calls this example broken, and no promise and no scenario has been changed for that. That `full-cells` holds with
+every pulse computed is to be expected, but nobody has played it to the end.
+
+The last repair changed how each start measures the winding, so all of the second table has to be played again.
+
 ## Which parts, and why
 
 - **AON6512**, 30 V, 1.9 mohm: the smallest loss for the money in a case of 5 x 6 mm. At 12 V of supply 30 V are enough because nothing brakes.
@@ -101,7 +126,9 @@ Whatever the air does, the program takes less from 90 C at the thermistor on and
 **The motor** makes some 20 W at full speed inside of the wheel, and the wheel is of plastic that nobody has tested above 100 C. Nothing measures
 its warmth, so the program counts it (`fw/motor_heat.c`). From 75 K above the thermistor, or from 115 C, on the wheel gets slower by itself, without an
 error: full speed for some 38 seconds after switching on, then some 18 000 turns a minute. When the chip wakes up the resistance of the winding
-says how warm the motor may be; as that is uncertain by some 40 K a cold one counts as warm. All constants of it are estimates until somebody has
+says how warm the motor may be; as that is uncertain by some 40 K a cold one counts as warm. (Until 28 December the program measured that resistance
+15 % too small, took a motor of 100 C for one of 85 C and let it run at full speed. The scenario `hot-motor` found it, and `test/heat.c`, which had
+believed the same, now has the dead time of the bridge by itself.) All constants of it are estimates until somebody has
 measured the first bell.
 
 ## Price
@@ -129,7 +156,8 @@ Not in it either: spare parts for the feeders, soldering the motor and the wires
 **The last two hold only for a while until somebody has measured the bell.** One number decides it: `HEAT_K_W` in `fw/motor_heat.c`, the kelvin
 between motor and air for each watt, with a free stream at 21 000 turns and more. It stands at 7.0, an estimate on the careful side. If it is
 measured to be 6.2 or less, put it there and 20 000 turns are for good; at 7.0 only 18 200 are. But the program cannot tell a shut inlet, where
-the way of the heat is some 11 K/W: with 6.0 and a hot start the motor would reach some 125 C there, with 7.0 it stays below 120 C (`test/heat.c`).
+the way of the heat is some 11 K/W: a motor that starts at 100 C would reach 126 C there with 6.0, 124 C with 6.2 and 118 C with 7.0 (`test/heat.c`,
+with a winding that shows 12 % less than it has).
 
 26 400 turns a minute are the most, because the stress in the printed wheel grows with the square of the speed. Cells of 12 V get there; 11.1 V
 give 25 200, 9 V give 18 300. All speeds are as good as the clock of the chip, -2 to 1.5 %, and when all of the air is gone at once the wheel runs

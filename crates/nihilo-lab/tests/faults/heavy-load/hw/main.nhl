@@ -1,0 +1,37 @@
+// 11.4 A go through a plug, and the promise is within a millivolt of what that makes: 0.1 mohm more in the way breaks it.
+
+use passive
+use connector/header
+use rig
+
+device Heavy {
+    brief "Passes a supply on"
+
+    net VIN 12V
+    net GND ground
+
+    plug: Header4
+    plug.P1 -- VIN
+    plug.P2 -- GND
+    plug.P3 -- VIN
+    plug.P4 -- GND
+    VIN -- rbleed: Res(10k) -- GND
+
+    harness {
+        source: Source
+        source.P -- plug.P1
+        source.N -- plug.P2
+        stove: Stove
+        stove.A -- plug.P3
+        stove.B -- plug.P4
+    }
+
+    // 12 V x 1 / 1.05 = 11.4286 V, less 60 uV for the resistor.
+    safety {
+        volts VIN 11.428V.. within 50ms
+    }
+}
+
+scenario heats for 100ms {
+    expect volts VIN 11.4V..11.5V from 10ms
+}

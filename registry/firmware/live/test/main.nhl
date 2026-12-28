@@ -31,3 +31,14 @@ device Lively {
     }
     board { test-points none }
 }
+
+// It says who it is as soon as it runs, and goes on without anybody who listens. The lamp is dark, for nobody has ordered it: what comes on
+// the line here are no frames. What a computer hears and orders is tried in crates/nihilo/tests/port.rs.
+scenario alone for 300ms {
+    at 0s set main.volts 3.3V
+    expect term "volts VSENSE" by 100ms
+    expect term "volts V3V3" by 100ms
+    at 150ms send term "1"
+    at 200ms send term "O1111"
+    expect volts LAMP 2V..3.4V from 50ms to 300ms
+}

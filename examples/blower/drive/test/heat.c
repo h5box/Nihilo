@@ -1,10 +1,15 @@
 /* heat.c - the count of the motor's heat in fw/motor_heat.c against a motor and a board of two equations, minutes in a
  * blink:
  *
- *     clang -O2 -Wall -Wextra -I../fw heat.c ../fw/motor_heat.c -lm -o heat && ./heat
+ *     FOC=../../../../registry/firmware/foc
+ *     clang -O2 -Wall -Wextra -Wno-initializer-overrides -I../fw -I$FOC \
+ *         heat.c ../fw/motor_heat.c ../fw/drive.c $FOC/foc.c -lm -o heat && ./heat
+ *
+ * What the winding shows at a start is measured by fw/drive.c itself, at a bridge with a dead time.
  *
  * The numbers of this world are guesses like those of the program (README.md, "What is a guess"); what is shown is that
  * the count and the limits hold together, also where the world is worse than the program believes. */
+#include "bridge.h"
 #include "motor_heat.h"
 
 #include <math.h>
@@ -54,9 +59,39 @@ static void run(world *w, motor_heat *h, double rpm, double seconds, bool chip) 
     }
 }
 
-/* What the program measures at a start: `off` as a share of the resistance. */
+/* What the program measures at a start: `off` is by what share the winding has another resistance than its maker says.
+ * The rotor stands still, so three phases with nothing but ohms and henries will do. */
 static float ohms(const world *w, double off) {
-    return (float)((0.0039 + 0.025 * (1 + 0.0039 * (w->motor - 25))) * (1 + off));
+    const double r = 0.0039 + 0.025 * (1 + 0.0039 * (w->motor - 25)) * (1 + off), henries = 5e-6, volts = 11.1;
+    const double period = 1 / (double)CONFIG.hertz;
+    double amps[3] = {0, 0, 0};
+    float duty[3] = {0, 0, 0};
+    bool on = false;
+    drive d;
+    drive_init(&d, &CONFIG);
+    for (int n = 0; n < 0.5 / period && !d.felt_ohms; n++) {
+        const drive_sample now = {.volts = (float)volts, .amps = {(float)amps[0], (float)amps[1], (float)amps[2]}};
+        float next[3];
+        drive_wants(&d, n > 100 ? 12000 : 0);
+        const bool stays = drive_step(&d, &now, next);
+        on = drive_think(&d) && stays;
+        /* Half of the period to the next sample still has the old pulses. */
+        double got[3] = {0, 0, 0};
+        for (int half = 0; half < 2 && on; half++) {
+            const float *share = half ? next : duty;
+            for (int x = 0; x < 3; x++)
+                got[x] += share[x] > 0 ? volts / 2 *
+                                             (share[x] - (double)CONFIG.dead_s / period *
+                                                             shorter(amps, share, x, volts, period, henries))
+                                       : 0;
+        }
+        const double star = (got[0] + got[1] + got[2]) / 3;
+        for (int x = 0; x < 3; x++) {
+            amps[x] = on ? amps[x] + period / henries * (got[x] - star - r * amps[x]) : 0;
+            duty[x] = next[x];
+        }
+    }
+    return d.felt_ohms ? d.ohms : 0;
 }
 
 static int bad;
@@ -83,6 +118,16 @@ static world three_minutes(world w, double off, double rpm, const char *name) {
 }
 
 int main(void) {
+    printf("What the program measures, by a share too much\n");
+    for (int k = 0; k < 3; k++) {
+        const double warm[3] = {0, 25, 100};
+        world still = OPEN;
+        still.motor = warm[k];
+        char text[80];
+        snprintf(text, sizeof text, "of a winding of %.0f C, %%", warm[k]);
+        expect(text, 100 * (ohms(&still, 0) / (0.0039 + 0.025 * (1 + 0.0039 * (warm[k] - 25))) - 1), -4, 4);
+    }
+
     world w = three_minutes(OPEN, 0, 30000, "Full speed for three minutes, from cold");
     expect("warmest, C", w.hottest, 0, 115);
     expect("turns after three minutes", w.rpm, 17000, 22000);

@@ -104,8 +104,9 @@ impl Wardrobe {
 mod tests {
     use super::*;
     use crate::hits::solids_of;
+    use crate::weighed::compile_machine;
     use nihilo_ir::solid::Pose;
-    use nihilo_lang::{Found, compile_machine};
+    use nihilo_lang::Found;
     use std::path::Path;
 
     /// The largest machine here: all that its links wear fits into a page many times, each solid once, and is as large as the

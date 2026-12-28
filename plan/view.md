@@ -168,7 +168,7 @@ agrees with itself. The page says so beside the curve.
 `angle` of the simulation. The cable is pulled at every byte of a frame, the computer dies, the button is let go, broken bytes and a flood come from both sides: each time the board has to be without orders after 350 ms, measured at
 the simulated circuit. On an operating system a pair of pseudo terminals stands in for the port. Until a real board has done it, docs/STATUS.md says "never seen on a real board".
 
-**What it costs**, to be measured: 1.5 KB of flash and 100 bytes of memory beside the buffer on a CH32V003. No waiting: what does not fit is left out and counted. At 115200 baud eight numbers 200 times a second.
+**What it costs**: 2.4 KB of flash and 200 bytes of memory beside the buffer on a CH32V003. No waiting: what does not fit is left out and counted. At 115200 baud eight numbers 200 times a second.
 
 **Left out at first**: WLAN (the same frames in a WebSocket, but then anybody near may try), a new program for the board (that is `fab` and the programmer), pictures of a real camera, several boards at a time.
 
