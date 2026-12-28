@@ -1,0 +1,6 @@
+three-thermometer: judge d0ded2f2603282ed2f0ee591a524acc6b7b130e1 examples/blind/busbar-thermometer fab --effort 4
+test plan: whether good boards come up: 124 of 128 runs
+test plan: whether good boards come up: 125 of 128 runs
+test plan: whether good boards come up: 126 of 128 runs
+test plan: whether good boards come up: 127 of 128 runs
+test plan: 16 of 134 good boards, about 2 min left
