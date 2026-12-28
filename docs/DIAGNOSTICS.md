@@ -3743,7 +3743,8 @@ among the programs that run, end it, and begin anew.
 
 An order for a board on a cable was not sent, and nothing keeps it for later. A board that says how it is with `firmware/live` is only looked at until three things
 hold together: it answers, it runs the program that this source makes, and a person holds the button. Only one order is on its way at a time. Whoever lets go of the button, pulls the cable or
-resets the board has to press it once more. None of this is an emergency stop: that has a wire of its own.
+resets the board has to press it once more. So has whoever holds it when a sign of that, which goes to the board ten times a second, came more than 0.3 s behind the last one: the board has stopped by itself
+then, and a machine that has stopped does not go on by itself. None of this is an emergency stop: that has a wire of its own.
 
 ### T020 - A serial port cannot be used
 

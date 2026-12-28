@@ -233,6 +233,40 @@ fn letting_go_stops_it() {
     println!("dark {:.0} ms after letting go, {:.0} ms after the last word of a computer", 1e3 * told, 1e3 * dead);
 }
 
+/// All signs are on their way for longer than the board waits, and come then, with an order behind them; and what it says meanwhile is lost. It does not go
+/// on by itself, whoever still holds the button, and says that it has stopped.
+#[test]
+fn signs_that_are_late() {
+    let mut t = Table::ready();
+    for _ in 0..2 {
+        t.lights();
+        t.goes(0.3);
+        t.news.clear();
+        let (since, mut late) = (t.now, Vec::new());
+        while t.now - since < 0.4 {
+            t.board.passes(t.now);
+            late.extend(t.board.says());
+            t.step(LOOK, &[], &json!({}));
+        }
+        assert!(!t.is_lit() && t.board.is_held(), "it has stopped by itself, and nobody at the computer knows");
+        let number = t.board.orders(t.now, b"1").unwrap();
+        late.extend(t.board.says());
+        let heard = t.step(LOOK, &late, &json!({}));
+        t.board.hears(t.now, &heard);
+        t.goes(0.1);
+        assert!(!t.is_lit(), "{:?}", t.news);
+        assert_eq!(t.news.iter().filter(|n| **n == News::Stopped).count(), 1, "{:?}", t.news);
+        assert!(t.news.contains(&News::Order { number, taken: false }) && !t.board.is_held(), "{:?}", t.news);
+        let why = t.board.orders(t.now, b"1").unwrap_err();
+        assert!(why.message.contains("stopped by itself") && why.help.unwrap().contains("press it once more"));
+        t.goes(0.5);
+        assert!(!t.is_lit() && !t.board.is_held());
+        t.board.lets_go();
+        t.goes(0.1);
+    }
+    t.lights();
+}
+
 /// The cable is pulled at each byte of what lights the lamp.
 #[test]
 fn a_cable_that_is_pulled() {
