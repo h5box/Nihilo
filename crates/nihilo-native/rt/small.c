@@ -59,8 +59,8 @@
  * all comes later that the module does. */
 #define OFF_TIMED 2e-4
 #define OFF_TIMED_SHARE 2e-4
-/* and where nothing but that is in the cluster. Of the reset of a controller 1 mV are 4 us, and when that ends decides
- * which turn of its loop an event from outside meets. */
+/* and where nothing but that is in the cluster, or where that is on its way beside supplies. Of the reset of a
+ * controller 1 mV are 4 us, and when that ends decides which turn of its loop an event from outside meets. */
 #define OFF_LONE 6e-5
 #define OFF_LONE_SHARE 6e-5
 /* As a share, and A: what the current of a coil beside a switch that has just turned may be off. */
@@ -2355,6 +2355,22 @@ static bool stores(const nh_circuit *c, int k, double farads) {
     return false;
 }
 
+/* Whether a capacitor of the board hangs at this input, and it is no supply: then resistors charge it, and until the
+ * input turns it is on its way. */
+static bool is_slow_input(const nh_circuit *c, const nh_watch_def *f) {
+    const nh_cluster_def *d = &nh_design.cluster[f->cluster];
+    for (int i = first_tap(f->cluster); i < past_tap(f->cluster); i++)
+        if (nh_design.tap[i].at == f->at)
+            return false;
+    for (int i = d->elements; i < d->elements + d->element_count; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        if (e->kind == NH_CAPACITOR && (e->at[0] == f->at || e->at[1] == f->at) &&
+            ((const nh_store *)(card_of(c) + e->card))->farads >= QUICK_FARADS)
+            return true;
+    }
+    return false;
+}
+
 /* What each node is needed for, from the start: a filter remembers what went before the first look. */
 static void find_care(nh_circuit *c) {
     for (int w = 0; w < nh_design.watches; w++) {
@@ -2427,7 +2443,8 @@ static void find_care(nh_circuit *c) {
     for (int w = 0; w < nh_design.watches; w++) {
         const nh_watch_def *f = &nh_design.watch[w];
         const nh_cluster_def *q = f->cluster < 0 ? NULL : &nh_design.cluster[f->cluster];
-        if (f->kind == NH_CELL && q && !cluster_of(c)[f->cluster].quick && q->taps == 0 && q->coils == 0)
+        if (f->kind == NH_CELL && q && !cluster_of(c)[f->cluster].quick &&
+            ((q->taps == 0 && q->coils == 0) || is_slow_input(c, f)))
             care_of(c)[f->at] = LONE;
         /* The current of a regulator that starts grows with its voltage, so what is off at first is off 25 times as
          * much when the part behind it wakes up. */
