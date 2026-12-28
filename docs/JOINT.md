@@ -418,7 +418,9 @@ just before the stop of a joint that is turned; what makes no difference to the 
 All rows but the last two were counted in three scenarios. `nihilo faults` of the example now hits the stop and turns the joint at the end of each of its 23.
 The relays, their diodes and transistors, `halt` and `falls` were counted there again: of 56 circuits the same ten take all of the brake or half of it.
 The table is that of the board with both transistors below the coils. With one at each end, `COIL_END` or `COIL_MIDDLE` joined with ground leaves the whole brake, as two
-scenarios in `crates/nihilo/tests/joint.rs` show; everything else has yet to be counted again.
+scenarios in `crates/nihilo/tests/joint.rs` show. The board as it is now, with 24 stories, is being counted again. The 153 circuits of the coils and relays
+are done, each fault alone, and so are 320 of the 1067 of the whole board: none takes the brake away. Of the 320, 116 are noticed, 87 do no harm, 112 no story shows, 3 took too long
+and 2 cannot be played. That was the program before it learnt to find a shaft that spins when it wakes up.
 
 | parts | the brake is there | half of it | none |
 |---|---|---|---|
