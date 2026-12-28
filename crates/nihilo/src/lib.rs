@@ -5,6 +5,7 @@
 mod add;
 mod answers;
 mod apart;
+mod arranged;
 mod assumed;
 mod bare;
 mod bed_picture;

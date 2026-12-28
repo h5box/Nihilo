@@ -12,6 +12,7 @@ use super::ports::{self, Ports};
 use super::record::hex;
 use super::socket::{Door, Guest, Sent, same};
 use super::{Event, News, Page, Served, Terminal};
+use crate::arranged;
 use crate::brush::{self, Brush, Eye};
 use crate::page::{LINK, document};
 use crate::sight::Camera;
@@ -126,6 +127,10 @@ enum More {
         add: Option<Note>,
         drop: Option<u64>,
     },
+    /// How somebody has arranged the page: this text becomes `view.toml` beside `nihilo.toml`.
+    Arrange {
+        text: String,
+    },
     /// A person holds the button for the real board, since they have pressed it for the `press`th time. `hand`: the word that only the page has.
     Hold {
         hand: String,
@@ -146,8 +151,9 @@ enum More {
 }
 
 /// Names of [`More`], in its order.
-const MORE: [&str; 16] = [
-    "rows", "shows", "sees", "stop", "listen", "take", "give", "restart", "play", "rate", "notes", "hold", "let_go", "order", "now", "page",
+const MORE: [&str; 17] = [
+    "rows", "shows", "sees", "stop", "listen", "take", "give", "restart", "play", "rate", "notes", "arrange", "hold", "let_go", "order",
+    "now", "page",
 ];
 /// Of one note, in bytes, and how many there can be.
 const NOTE: usize = 4000;
@@ -665,7 +671,10 @@ impl Wire<'_> {
                 drop(served);
                 let before = self.drawn.take().map(|(_, data)| data).unwrap_or_default();
                 // What is not computed yet is no news: until then the old one can stand there, marked as old.
-                let is_new = |name: &str, block: &Value| !block.is_null() && before.get(name) != Some(block);
+                // When `view.toml` goes, the page is arranged as every other one again, and that has to be told.
+                let is_new = |name: &str, block: &Value| {
+                    (!block.is_null() || name == "arranged") && before.get(name).unwrap_or(&Value::Null) != block
+                };
                 let has = data.iter().filter(|(name, block)| is_new(name, block)).map(|(name, _)| name.as_str());
                 let has: Vec<&str> = has.chain(another.then_some("module")).collect();
                 let event = json!({ "told": "page", "round": round, "has": has, "lacks": lacks, "took": seconds });
@@ -1321,8 +1330,25 @@ impl Wire<'_> {
         Ok(json!({ "notes": all }))
     }
 
+    /// The one file of the source that the page writes, and only what can be read as such a file.
+    fn arrange(&mut self, text: &str) -> Result<Value, Diag> {
+        if self.lan {
+            return Err(wrong(
+                "the page is arranged on the computer where the source is",
+                "open it there, or start `nihilo dev` without `--lan`",
+            ));
+        }
+        arranged::parses(text)?;
+        // This one lies in `build/dev` of the project.
+        let root = self.folder.ancestors().nth(2).expect("the folder has been made below the project");
+        let at = root.join(arranged::FILE);
+        nihilo_lang::replace_file(&at, text).map_err(|e| Diag::error("T001", format!("cannot write {}: {e}", arranged::FILE)))?;
+        Ok(json!({ "written": arranged::FILE }))
+    }
+
     fn more(&mut self, who: u64, request: More) -> Result<Value, Diag> {
         match request {
+            More::Arrange { text } => return self.arrange(&text),
             More::Rows { of, every } => return self.rows(who, of, every, false),
             More::Shows { of, every } => return self.rows(who, of, every, true),
             More::Sees { of, mode, one_in } => return self.looks_through(who, of, mode, one_in.unwrap_or(1)),

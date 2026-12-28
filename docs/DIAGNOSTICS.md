@@ -3743,3 +3743,33 @@ resets the board has to press it once more. None of this is an emergency stop: t
 `nihilo dev --device PORT` could not open the port, or it broke: a wrong name, a cable that is not plugged in, a port that another program has, such as a serial monitor, or one that you may not use.
 On Linux whoever may is in a group, mostly `dialout`. The help lists the ports that are there. The device is simulated all the same, and the port is tried again each second, so a cable may be plugged in
 later. The board has to run a firmware with `firmware/live`, or the port opens and nobody says who is there.
+
+### T021 - The page cannot be arranged like that
+
+`view.toml` beside `nihilo.toml` says how the page of `nihilo view` and `nihilo dev` is arranged. It is not needed: without it the page arranges itself. The button beside the tabs of
+`nihilo dev` opens a mode in which one arranges it by hand and saves this file.
+
+```toml
+tabs = ["Cockpit", "board", "heat"]   # in this order; all others stand under "More"
+theme = "dark"                        # or "light"; without it that of the system
+background = "#20242a"
+ground = false                        # no lines and no shadow below it
+
+[[panel]]
+name = { en = "Cockpit", zh = "驾驶舱" }  # or one name for all: "Cockpit"
+show = [
+    "sw.pressed",                     # what it is the page knows: a button, a slider, a joint, a terminal
+    "volts V5",                       # a curve
+    { id = "current usb", as = "number", name = "Input" },
+]
+
+[[look]]                              # the page begins with the first one
+name = "Front"
+turn = 0                              # degrees around the vertical
+tilt = 20                             # 0 from the side, 90 straight from above
+near = 0.8                            # 1 shows all of it, 0.5 is twice as near
+apart = 0                             # 1 taken apart
+```
+
+The sheets are `run`, `plots`, `explode`, `parts`, `signals`, `board`, `heat`, `checks` and `played`; one that has nothing to show is not there. The names of things are those of the first line of
+`nihilo step`, docs/STEP.md, and the mode has them all. A mistake costs only the line that it stands in, and the message says which. If the file cannot be read at all, the page arranges itself.

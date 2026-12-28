@@ -43,6 +43,8 @@ fn one_face_for_everything() {
         ("skeleton", json!(["run", "plots", "explode", "parts"])),
         // It has no joints.toml: its joints can be put somewhere, and nothing runs.
         ("lever", json!(["run", "explode", "parts", "board", "heat", "checks"])),
+        // Its boards have bare copper that is no body.
+        ("blower", json!(["run", "explode", "parts", "board", "heat", "checks"])),
     ] {
         let at = copied(&dir, name);
         let mut args = vec!["view", "--page"];

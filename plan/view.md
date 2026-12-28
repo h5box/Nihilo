@@ -196,7 +196,7 @@ Until always means 17:30 UTC. The last column is as of 27 December, 21:30 UTC.
 | 29 December | a second `nihilo dev` asks the first one and says how it is; `now.json` | chips | there |
 | 30 December | `now.png` and `notes.json`; `crates/nihilo/templates/blank/AGENTS.md` tells the agent to work so; a blind trial with it: is it faster, and is it better? | boards, coordinator | AGENTS.md is written and waits for the trial |
 | 30 December | a brain in Python walks a machine over the wire, by the clock and by steps; the arm of `examples/arm6` by LeRobot as before, now with the page beside it | robots, chips | a brain walks the duck over the wire, at one twentieth of the clock; LeRobot moves the arm of `examples/arm-driver` beside the page, `nihilo dev --ports`. That of `examples/arm6` speaks no language of LeRobot |
-| 31 December | `view.toml`, and the mode in which one arranges the panel; cameras in the scene, their pictures at the brain | boards, robots | begun |
+| 31 December | `view.toml`, and the mode in which one arranges the panel; cameras in the scene, their pictures at the brain | boards, robots | there |
 | from 1 January | the library for firmware, first over USB; then WLAN; things that are gripped | chips, simulation | |
 
 What was promised for these days stays: boards without a motor as fast as the clock on the 28th, sixty modules on one line on the 30th; the kit of the duck, promised for the 31st, went out on the

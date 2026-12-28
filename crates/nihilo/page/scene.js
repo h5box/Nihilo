@@ -499,19 +499,22 @@ function gather(scene) {
   });
   // What stands in the scene of a machine belongs to nobody, and keeps its place.
   for (const s of scene.around ?? []) bodies.push({ ...mesh(solid(s.shape)), pose: big(s.pose), name: s.name, kind: "thing", colour: s.colour ?? THING });
-  const models = once((i) => { const shape = build(scene.models[i]); return { ...shape, first: pile(shape.bytes) }; });
+  // Bare copper is a part and no body: a box around nothing would be the largest of all.
+  const models = once((i) => { const shape = build(scene.models[i]); return { ...shape, bodies: shape.bodies.filter((b) => b.count), first: pile(shape.bytes) }; });
   let row = null;
   scene.boards.forEach((b, board) => {
     const shape = models(b.model), { first } = shape;
     for (const o of shape.bodies) bodies.push({ ...o, first: first + o.first, link: b.link ?? undefined, pose: b.pose ? big(b.pose) : b.link == null ? (row ??= beside(scene, shapes))(shape.bodies) : RIGID, board, group: o.group });
+    if (b.out?.length) for (const o of bodies.slice(-shape.bodies.length)) o.ways = b.out.map((v) => v.map((x) => x * 1000));
   });
   const bytes = new Uint8Array(total * BYTES);
   let at = 0;
   for (const p of piles) bytes.set(p, at), (at += p.length);
   // How a link comes apart is known where any of its pieces has a way; the others stay.
   scene.links.forEach((_, link) => {
-    const own = bodies.filter((b) => b.link === link && b.kind === "skin"), most = Math.max(0, ...own.map((b) => b.out?.length ?? 0));
-    if (most) for (const b of own) b.ways = Object.assign(b.out ?? [], { most });
+    const own = bodies.filter((b) => b.link === link && b.board === undefined && b.kind === "skin"), steps = (some) => Math.max(0, ...some.map((b) => (b.ways ?? b.out)?.length ?? 0));
+    const on = bodies.filter((b) => b.board !== undefined && b.ways && b.link === link), most = scene.whole ? steps(bodies.filter((b) => b.board === undefined || b.ways)) : steps([...own, ...on]);
+    if (most) for (const b of [...own, ...on]) b.ways = Object.assign(b.ways ?? b.out ?? [], { most });
   });
   bodies.forEach((b, i) => Object.assign(b, { id: i, middle: b.low.map((v, k) => (v + b.high[k]) / 2), reach: Math.hypot(...b.low.map((v, k) => b.high[k] - v)) / 2 }));
   return { bytes, floats: new Float32Array(bytes.buffer), bodies };
@@ -532,6 +535,8 @@ export class Scene {
     Object.assign(this, { frames: 0, scale: 1, pace: 16, round: 0, motions: new Map() });
     this.take_in(scene);
     this.eye = { ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] };
+    /** Where one begins, if not there; and whether there are lines on the ground. */
+    this.home = undefined, this.grid = true;
     this.frame_ = this.framing();
     this.start();
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.gl = null; });
@@ -750,7 +755,7 @@ export class Scene {
     this.middles ??= middles;
     const out = [], where = this.middles.map((m, i) => filmMath.apply(this.poses[i], m.at));
     this.scene.links.forEach((l, i) => {
-      if (l.parent == null || !this.apart) return out.push([0, 0, 0]);
+      if (l.parent == null || !this.apart || this.scene.whole) return out.push([0, 0, 0]);
       const way = v3.add(where[i], where[l.parent], -1), far = Math.hypot(...way);
       const by = this.apart * 0.8 * (this.middles[i].reach + this.middles[l.parent].reach);
       out.push(far > 1e-6 ? v3.add(out[l.parent], way, by / far) : out[l.parent]);
@@ -768,14 +773,12 @@ export class Scene {
       const own = this.chosen.has(b.id), here = some && this.alone && !own ? FADED : 1;
       const on = this.poses[b.link] ?? RIGID;
       let off = offs[b.link] ?? [0, 0, 0];
+      // As it was put together, backwards: first with all that it came with, then out of that.
+      if (b.ways) off = v3.add(off, filmMath.apply({ at: [0, 0, 0], turn: on.turn }, b.ways.reduce((sum, v, i) => v3.add(sum, v, clamp(this.apart * b.ways.most - i, 0, 1)), [0, 0, 0])));
       if (b.board !== undefined) {
         const s = this.slides(b);
         off = v3.add(off, s[0] || s[1] || s[2] ? forth(filmMath.rows(filmMath.times(on.turn, b.pose.turn)), s) : [0, 0, 0]);
-      } else if (b.ways) {
-        // As it was put together, backwards: first with all that it came with, then out of that.
-        const steps = b.ways, s = this.apart * steps.most;
-        off = v3.add(off, filmMath.apply({ at: [0, 0, 0], turn: on.turn }, steps.reduce((sum, v, i) => v3.add(sum, v, clamp(s - i, 0, 1)), [0, 0, 0])));
-      } else if (this.apart > 0.35 && b.kind !== "thing") {
+      } else if (!b.ways && this.apart > 0.35 && b.kind !== "thing") {
         // The pieces of one link part a little later.
         const way = v3.add(filmMath.apply(this.poses[b.link], filmMath.apply(b.pose, b.middle)), where[b.link], -1);
         off = v3.add(off, way, 0.9 * (this.apart - 0.35));
@@ -816,7 +819,11 @@ export class Scene {
 
   /** Where the eye has to be to see all of it from where one starts. */
   framing() {
-    const { low, high, centre } = this.extent(), aspect = this.canvas.clientWidth / Math.max(this.canvas.clientHeight, 1) || 1;
+    const aspect = this.canvas.clientWidth / Math.max(this.canvas.clientHeight, 1) || 1;
+    if (this.apart > 0) return this.framed(aspect);
+    const boxes = this.homely();
+    if (!boxes.length) return { centre: [0.5, 0.5, 0.5], far: 5 };
+    const [low, high] = [Math.min, Math.max].map((f, side) => [0, 1, 2].map((k) => f(...boxes.map((b) => b[side][k])))), centre = low.map((v, k) => (v + high[k]) / 2);
     let far = 0;
     for (const [turn, tilt] of [[HOME.turn, HOME.tilt], [HOME.turn + 1.2, 0.2]]) {
       const { right, up, back } = directions(turn, tilt);
@@ -827,6 +834,28 @@ export class Scene {
     }
     // A machine moves its arms out of the picture in which it stood.
     return { centre, far: far * (this.scene.links.length > 1 ? 1.3 : 1.12) };
+  }
+
+  /** The same for what is taken apart, which is long and narrow, without what stands around it: as near as all of its pieces allow, seen from where the eye is. */
+  framed(aspect) {
+    const { right, up, back } = directions(this.eye.turn, this.eye.tilt), points = [];
+    const boxes = this.homely(), own = boxes.filter((b) => b[2] !== "thing");
+    for (const [low, high] of own.length ? own : boxes) {
+      for (let i = 0; i < 8; i++) { const p = [0, 1, 2].map((k) => ((i >> k) & 1 ? high[k] : low[k])); points.push([v3.dot(p, right), v3.dot(p, up), v3.dot(p, back)]); }
+    }
+    if (!points.length) return this.frame_;
+    const ends = [0, 1, 2].map((k) => [Math.min(...points.map((p) => p[k])), Math.max(...points.map((p) => p[k]))]), middle = ends.map(([a, b]) => (a + b) / 2);
+    const far = Math.max(...points.map((p) => p[2] - middle[2] + Math.max(Math.abs(p[0] - middle[0]) / (LENS * aspect), Math.abs(p[1] - middle[1]) / LENS)));
+    return { centre: right.map((v, k) => v * middle[0] + up[k] * middle[1] + back[k] * middle[2]), far: far * 1.1 };
+  }
+
+  /** The boxes of all bodies, with the machine back where it began: the eye goes with one that walks, and what stands around it does not. */
+  homely() {
+    return this.lots().flatMap((lot) => lot.bodies.map((b) => {
+      const [low, high] = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]];
+      this.box(lot, b, low, high);
+      return [low, high].map((p) => (b.link == null ? p : v3.add(p, this.walked, -1))).concat(b.kind);
+    }));
   }
 
   /** From the world to the screen, as rows of a matrix, and where the eye is. `off` moves the picture by a share of its size. */
@@ -879,8 +908,7 @@ export class Scene {
     if (now) {
       this.apart = share;
       this.lots_ = this.extent_ = null;
-      const to = this.framing();
-      this.frame_ = { centre: to.centre.map((v, k) => (k === 2 ? v : before.centre[k])), far: to.far };
+      this.frame_ = this.framing();
       return this.unlit();
     }
     this.apart = share, (this.lots_ = this.extent_ = null);
@@ -961,7 +989,14 @@ export class Scene {
       this.eye = { turn: mix(from.turn, to.turn ?? from.turn, s), tilt: mix(from.tilt, to.tilt ?? from.tilt, s), near: mix(from.near, to.near ?? from.near, s), shift: from.shift.map((v, k) => mix(v, (to.shift ?? from.shift)[k], s)), aim: from.aim.map((v, k) => mix(v, (to.aim ?? from.aim)[k], s)) };
     });
   }
-  reset() { this.look({ ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] }); }
+  reset() { this.look(this.home ?? { ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] }); }
+  /** Looks from there at once. */
+  stands_at(eye) {
+    this.motions.delete("eye");
+    this.eye = { ...eye };
+    this.frame_ = this.framing();
+    this.redraw();
+  }
   /** Goes to some bodies, near enough to see them well. */
   focus(ids, from = {}) {
     const [low, high] = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]], wanted = new Set(ids);
@@ -969,6 +1004,14 @@ export class Scene {
     if (low[0] > high[0]) return;
     const { centre, far } = this.frame_, radius = Math.hypot(...low.map((v, k) => high[k] - v)) / 2;
     this.look({ ...from, aim: low.map((v, k) => (v + high[k]) / 2 - centre[k] - this.walked[k]), shift: [0, 0], near: clamp((1.9 * radius) / LENS / far, 0.02, 1) });
+  }
+  /** Where the middle of these bodies is on the canvas, and whether that is before the eye. Null if there are none, or all of them are hidden. */
+  middleOf(ids) {
+    const [low, high] = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]], wanted = new Set(ids);
+    for (const lot of this.lots()) for (const b of lot.bodies) if (wanted.has(b.id)) this.box(lot, b, low, high);
+    if (low[0] > high[0]) return null;
+    const p = low.map((v, k) => (v + high[k]) / 2), w = this.lens().rows[3];
+    return w[0] * p[0] + w[1] * p[1] + w[2] * p[2] + w[3] > 0 ? this.project(p) : null;
   }
   zoom(by) { this.motions.delete("eye"); this.eye = { ...this.eye, near: clamp(this.eye.near * by, 0.02, 2.6) }; this.redraw(); }
 
@@ -1010,6 +1053,8 @@ export class Scene {
       this.fit(moving, now);
       if (moving) this.unhurried = 0;
       else this.unhurried ||= performance.now();
+      // Finer rounds of the same picture move nothing.
+      if (!this.round) this.tell.drawn?.();
       this.draw(this.round++, coarse);
       clearTimeout(this.rest);
       if (this.motions.size) this.redraw();
@@ -1086,7 +1131,7 @@ export class Scene {
     gl.uniform1f(programs.sky.at("high"), h);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST);
-    if (!this.rig.below) {
+    if (!this.rig.below && this.grid) {
       const { p, at } = programs.table;
       gl.useProgram(p);
       gl.uniformMatrix4fv(at("lens"), false, lens.matrix);

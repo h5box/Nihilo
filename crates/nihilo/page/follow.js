@@ -5,13 +5,15 @@ import { cell, effect } from "./kit/core.js";
 import { blocks, change, found, from, now, own, served, wireAt } from "./store.js";
 
 /** The simulation comes last: it needs what the others say. */
-const ORDER = ["about", "words", "scene", "what", "report", "own"];
+const ORDER = ["about", "words", "arranged", "scene", "what", "report", "own"];
 
 /** Letters of the board on a cable that are kept. */
 const SAID = 20000;
 
 /** Whether somebody is there who writes notes down, and how he is asked to: `{ add }` or `{ drop: number }`. */
 export const secretary = cell(null);
+/** Writes `view.toml` for whoever arranges the page, and returns why it did not go, or null. */
+export const clerk = cell(null);
 
 /** The button for the board on the cable, on the computer that has it: `hold(yes)`, and `order(text)` while it is held. */
 export const button = cell(null);
@@ -34,7 +36,7 @@ export function follow() {
     if (names && !names.length && !has.includes("module")) return;
     const { page } = await ask({ do: "page", ...(names?.length ? { blocks: names } : {}) });
     if (!page) return;
-    const differs = (name) => name in page && page[name] !== null && JSON.stringify(page[name]) !== JSON.stringify(blocks[name].peek());
+    const differs = (name) => name in page && (page[name] !== null || name === "arranged") && JSON.stringify(page[name]) !== JSON.stringify(blocks[name].peek());
     // One that is as it was stays: a scene to be drawn anew takes a while without a graphics card.
     const some = ORDER.filter(differs);
     // What moves in a page is settled when it is opened. One that came before its simulation begins anew with it.
@@ -42,7 +44,7 @@ export function follow() {
     const another = has ? has.includes("module") : some.includes("own");
     if (another && !some.includes("own")) some.push("own");
     const module = another ? await fetch(served + "module").then((r) => (r.ok ? r.arrayBuffer() : null)) : null;
-    for (const name of some) await change(name, page[name] ?? blocks[name].peek(), name === "own" && module ? new Uint8Array(module) : undefined);
+    for (const name of some) await change(name, name === "arranged" ? page[name] : page[name] ?? blocks[name].peek(), name === "own" && module ? new Uint8Array(module) : undefined);
   }
   /** One after the other, in the order in which they were told. */
   const next = (f) => (turn = turn.then(f).catch((e) => console.error(e)));
@@ -95,7 +97,8 @@ export function follow() {
       }),
   };
   const notes = async (request) => { const said = await ask({ do: "notes", ...request }); said.notes && now.notes.set(said.notes); };
-  wire.onopen = () => (ask({ do: "listen" }), notes({}), secretary.set(() => notes));
+  const writes = async (text) => { const said = await ask({ do: "arrange", text }); return said.error ? said.error.map((d) => d.message).join(" ") : null; };
+  wire.onopen = () => (ask({ do: "listen" }), notes({}), secretary.set(() => notes), clerk.set(() => writes));
   wire.onmessage = ({ data }) => {
     // Rows and pictures are for whoever has asked for them.
     if (typeof data !== "string") return;
@@ -111,5 +114,5 @@ export function follow() {
     } else if (said.told) HEARS[said.told]?.(said);
     else waiting.get(said.id)?.(said), waiting.delete(said.id);
   };
-  wire.onclose = () => (button.set(null), now.gone.set(true), secretary.set(null));
+  wire.onclose = () => (button.set(null), now.gone.set(true), secretary.set(null), clerk.set(null));
 }

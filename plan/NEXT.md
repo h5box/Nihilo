@@ -68,6 +68,10 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
    repaired. One is being written since 26 December. [OLD/exam.md]
 3. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
    of one's own blocks nothing when it is warm. 108, 151 and 178 nobody has looked at again.
+4. **Contacts on the side that one chooses.** A jig touches a board from the solder side, so `test-points auto` puts all contacts there. A board whose solder side lies against
+   cells or a wall, as `examples/blower/grip` does, wants them on the other one. That needs a jig that presses from above between the parts, with their heights in its plate.
+5. **What thick copper costs.** A board with 70 um is told to be unlike what was quoted, and has no price of its own. It needs a quotation with its date.
+6. **The page on real phones and graphics cards.** The pace is measured in a browser that draws by the processor. Nobody has held it against a phone or a card yet.
 
 ## 6. From things that work to things that are sold
 

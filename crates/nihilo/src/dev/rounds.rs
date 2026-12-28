@@ -277,7 +277,7 @@ impl Round {
                         self.checked(false, diags, &c.sources);
                         return Ok(());
                     };
-                    self.checked(true, diags, &c.sources);
+                    self.checked(true, diags.clone(), &c.sources);
                     let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
                     let stand = building("building the simulator", &mut ctx.watch(), || Stand::build(machine, &p.root, &projects));
                     let stand = stand.map_err(|diags| Stopped("build", diags))?;
@@ -288,6 +288,7 @@ impl Round {
                         if let Ok((page, _)) =
                             page::machine(&p, words, true, page::Ran::default(), ctx).map_err(|diags| Stopped("page", diags))?
                         {
+                            self.arranged(diags, &page, &c.sources);
                             self.drawn(page, &[]);
                         }
                     }
@@ -314,6 +315,7 @@ impl Round {
         let draws = |k: &Known, routed: bool| -> Result<(), Stopped> {
             if k.layout.is_some() {
                 let page = page::quick(words, &s, k, routed, None).map_err(failed)?;
+                self.arranged(s.diags.clone(), &page, s.sources());
                 self.drawn(page, if routed { &[] } else { &["layout"] });
             }
             Ok(())
@@ -351,6 +353,14 @@ impl Round {
     fn checked(&self, ok: bool, diags: Diags, sources: &BTreeMap<String, String>) {
         let text = diags.render(sources);
         self.tell(News::Checked { round: self.number, ok, diags, text, seconds: self.began.elapsed().as_secs_f64() });
+    }
+
+    /// Once there is a page one knows whether `view.toml` speaks of what is there. `diags`: what has been said before.
+    fn arranged(&self, mut diags: Diags, page: &page::Page, sources: &BTreeMap<String, String>) {
+        if !page.wrong.0.is_empty() {
+            diags.extend(page.wrong.clone());
+            self.checked(true, diags, sources);
+        }
     }
 
     fn built(&self, server: Result<Server, Diag>) -> Result<(), Stopped> {

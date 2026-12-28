@@ -7,6 +7,7 @@ mod cool;
 mod crew;
 mod demands;
 mod letters;
+pub use letters::named_already;
 mod pairs;
 mod place;
 mod pour;

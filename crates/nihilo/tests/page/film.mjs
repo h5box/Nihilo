@@ -57,6 +57,16 @@ for (const [locale, slow] of [["en-US", false], ["zh-CN", true]]) {
     last = at;
   }
   if ((await page.evaluate(() => nihilo.now.row.at)) !== 4) wrong("does not get to its end");
+  // Taken apart where it has gone to it is still what one looks at, and put together again it is as it was.
+  await page.evaluate(() => nihilo.stage().take(1, true));
+  const [beside, high] = await page.evaluate(() => {
+    const s = nihilo.stage(), of = s.poses[s.scene.links.findIndex((l) => l.name === "crate")].at, end = (z) => s.project([of[0], of[1], of[2] + z]), [a, b] = [end(-100), end(100)];
+    return [Math.abs((a[0] + b[0]) / 2 / s.canvas.clientWidth - 0.5), Math.hypot(a[0] - b[0], a[1] - b[1]) / s.canvas.clientHeight];
+  });
+  if (beside > 0.35 || high < 0.1) wrong("taken apart far away it is", beside, "of the picture beside its middle and", high, "of it high");
+  await page.evaluate(() => nihilo.stage().take(0, true));
+  await page.waitForTimeout(150);
+  await look(4);
 }
 if (farthest > 0.12) wrong("the machine is", farthest, "of the picture beside its middle");
 if (smallest < 0.15) wrong("the machine is only", smallest, "of the picture high");

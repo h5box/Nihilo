@@ -189,8 +189,10 @@ impl View {
                     remove(&project)?;
                     return Ok(outcome);
                 };
-                let page = drawn(&project, &Scene { found: &outcome.diags, ..nothing(&d) }, &words, None)?;
-                Ok(Outcome { text: page.0, result: page.1, ..outcome })
+                let (text, result, wrong) = drawn(&project, &Scene { found: &outcome.diags, ..nothing(&d) }, &words, None)?;
+                let mut diags = outcome.diags;
+                diags.extend(wrong);
+                Ok(Outcome { text, result, diags, ..outcome })
             }
         }
     }
@@ -239,27 +241,30 @@ fn draft(mut s: Sound, words: &Words, ctx: &mut Context) -> Done {
     if ctx.cancelled() {
         return Err(Diag::error("T011", "interrupted").into());
     }
-    let (text, result) = drawn(&s.project, &k.scene(&s.design, &s.remarks(&k.found), false), words, moves.as_ref())?;
+    let (text, result, wrong) = drawn(&s.project, &k.scene(&s.design, &s.remarks(&k.found), false), words, moves.as_ref())?;
+    k.found.extend(wrong);
     Ok(Outcome { text, result, ..s.outcome(k.found) })
 }
 
-/// The page of a device with all its runs. `moves`: what moves in the page itself.
-pub fn page(s: &Scene, words: &Words, moves: Option<&page::Moves>) -> Result<String, Diag> {
-    let shown = Shown { report: told(s), routed: true, runs: true };
-    Ok(page::document(&page::of_device(words, s, shown, moves)?, "'none'"))
+/// The page of a device with all its runs, and what is wrong with how `p` wants it arranged. `moves`: what moves in the page itself.
+pub fn page(p: Option<&Project>, s: &Scene, words: &Words, moves: Option<&page::Moves>) -> Result<(String, Diags), Diag> {
+    let shown = Shown { root: p.map(|p| p.root.as_path()), report: told(s), routed: true, runs: true };
+    let page = page::of_device(words, s, shown, moves)?;
+    Ok((page::document(&page, "'none'"), page.wrong))
 }
 
-/// Writes the page of a draft. Returns what to tell people and programs.
-pub fn drawn(p: &Project, s: &Scene, words: &Words, moves: Option<&page::Moves>) -> Result<(String, serde_json::Value), Diags> {
+/// Writes the page of a draft. Returns what to tell people and programs, and what is wrong with its arrangement.
+pub fn drawn(p: &Project, s: &Scene, words: &Words, moves: Option<&page::Moves>) -> Result<(String, serde_json::Value, Diags), Diags> {
     keep_report(p, Seen::Draft, &told(s));
-    write(p, page(s, words, moves)?.as_bytes())?;
+    let (page, wrong) = page(Some(p), s, words, moves)?;
+    write(p, page.as_bytes())?;
     let missing = data::missing(s);
     let heat = s.physics.map(|p| report::warmest(s.design, p)).unwrap_or_default();
     let text = format!(
         "{heat}build/view.html shows a draft: nothing is verified before `nihilo fab` has made a package\nmissing in it: {}\n",
         if missing.is_empty() { "nothing".to_string() } else { missing.join(", ") }
     );
-    Ok((text, json!({ "page": "build/view.html", "package": false, "missing": missing })))
+    Ok((text, json!({ "page": "build/view.html", "package": false, "missing": missing }), wrong))
 }
 
 pub fn write(p: &Project, page: &[u8]) -> Result<(), Diags> {

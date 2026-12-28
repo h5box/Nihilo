@@ -126,6 +126,7 @@ These are only here:
 | `{"do":"play","scenario":"squat"}` | it begins anew and plays this one of `scenarios`, as `nihilo sim` does but without judging: what it expects is not looked at. Meanwhile everybody may do as always. When it is over time goes on. `null` is `restart` |
 | `{"do":"rate","rate":0.25}` | by the clock: so many simulated seconds for each of its seconds, up to 100, if this computer can. 0 halts it: what is done then is done at once, and the device notices when time goes on |
 | `{"do":"now"}` | what `build/dev/now.json` has, see "Asking it", once everything runs that was saved before this request, or cannot run |
+| `{"do":"arrange","text":"tabs = [\"run\"]"}` | writes this as `view.toml` beside `nihilo.toml`, which says how the page is arranged (`nihilo explain T021`). Not with `--lan`: only who sits at the source changes it |
 | `{"do":"notes","add":{"text":"this is too high","about":"hub/sw","from":"hub/hw/main.nhl:50"}}` | writes down what somebody says about something, see "Notes". `"drop":3` takes the note with that number away, and without both the answer just has all `notes` |
 | `{"do":"page","blocks":["scene"]}` | what the page is drawn from, the object in its `<script id="data">`: these blocks of it, or all without `blocks`. It is in `page`, and `round` says which it is of |
 
