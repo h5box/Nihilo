@@ -434,7 +434,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   - An edge that a millivolt decides: `power/lmr16030` in `into-load`, where the output creeps up to 1 % below the voltage at which the chip goes faster (in full it gets past, in the small form it stays there); `power/sy8089`
     in `stepped`, 3 mV beside a promise; `power/tps61023` in `little`; `examples/blind/honey-scale` in `fill`, where one step of 24 bits lights the lamp one reading later, in `strong-bar` and in `leaning`; `block/load-cell` in `other-supply`, two steps of 24 bits.
   - Meters that tell 1 to 3 uV of a shunt apart, beside a converter whose bursts fall at other moments: `examples/blocks/stop-valve`; `block/current-both-ways`, which reads 9 us after 19 A have jumped. The chips for cells of the bq series differ by up to 24 of
-    several thousand edges of their bus, by two steps of a converter or by 7 ms of a timer: `bq24074`, `bq27220`, `bq76930`, `bq76940`, `bq79616`.
+    several thousand edges of their bus, by two steps of a converter or by 7 ms of a timer: `bq24074`, `bq76930`, `bq76940`, `bq79616`. `bq27220` in `counts` and `learns` looks at its shunt within microseconds of a jump by 1 A,
+    so the mean of that one second is 393 mA in place of 359 mA.
   - Nets that nothing holds, and charge in junctions that have no capacitor beside them: `display/tsc2046` and `model/spi` with their reference open, `diode/schottky` in `blocks`, `diode/smbj` in `stands`, `analog/multiplexer` in `below-ground`.
   - Differences of microvolts and nanoamperes around 0, against which 5 % is no measure: `block/thermistor` in `shorted`, `battery/bq24074` in `short`, `motor-driver/stepper` in `asleep`, `motor-driver/drv8838` in `drives`, `motor-driver/tmc2240` in `over-one-wire`, `motor-driver/tmc5160` in `stops-at-a-switch` and `encoder-runs-away`, `motor-driver/three-phase` in `three-currents`, `limits-the-current` and `regulates-and-compares`, `transistor/bipolar` in `the-least-gain`.
   - `gate-driver/ucc27201a` and `gate-driver/half-bridge` in `delays`: gates that are pulled down at 0.0171 V in place of 0.0176 V on the average.
@@ -443,7 +444,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   - What a transistor keeps in its base when it goes off: the couplers `isolator/ltv817s`, `isolator/el817s`, `isolator/el357n` and `model/optocoupler` take some 30 us at 10 kohm, and in the small form
     what is over within 20 us is over at once.
   - A program that prints the microseconds of its own clock: `firmware/black-box` in `tells-what-was` says 16760 in place of 16759, and a letter that a program sends is not forgiven.
-  Of `power/mt3608l` and of the test board of `gate-driver/drv8301`, whose outputs lead to no coil, it makes none (S042).
+  - A warning that names a voltage while the supply still rises: `analog/lm2903` and `analog/tlv1701` in `compares` say -0.11 V in place of -0.10 V.
+  Of `power/mt3608l`, `power/lm27313` and of the test board of `gate-driver/drv8301`, whose outputs lead to no coil, it makes none (S042).
   Each of seven errors put in on purpose is refused in one scenario at least. A current that is measured 2 % too small changes no reading, because the control makes up for it; it shows in
   the torque.
   That a supply gives as much charge as is taken from it is computed so in the small form, but no run checks it by itself: only tests do.
