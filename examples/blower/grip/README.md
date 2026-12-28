@@ -73,14 +73,15 @@ The charger takes less when its input sinks to 4.25 V, so a weak port or a long 
     nihilo -C examples/blower/grip sim levels
 
 The program that goes into the chip, the circuit with the inductance of its wires, the cells, the ports and a stand-in for the motor board
-(`packages/my/drive`), in 53 scenarios of `hw/main.nhl`: all of them pass with the program in `fw/`. The pack is two thirds full unless something else is said. Temperatures are those
+(`packages/my/drive`), in 53 scenarios of `hw/main.nhl`: all of them passed with the program before its last change,
+which holds the two wires to the monitor low until that one is awake. Twelve were played again since, and passed. The pack is two thirds full unless something else is said. Temperatures are those
 that a part gets if it goes on for good, on this board in still air of 25 °C, without what the cells and the handle add.
 
 | How somebody uses it | What came out |
 | --- | --- |
 | four levels, one press after the other (`levels`, `off-and-on`, `turbo`) | the fan runs as told 0.25 to 0.4 s after a press |
 | full speed into an open tube (`full-speed`) | 6.2 A out of the pack: half an hour. The warmest part, the regulator for 3.3 V, gets 47 °C |
-| 12 A for good (`twelve-amps`) | the two transistors of the switch get 33 °C, and the copper between them and the holes up to 15 °C warmer than the board, by the draft of its layout |
+| 12 A for good (`twelve-amps`) | the two transistors of the switch get 33 °C. What the copper does is in "The way of 12 A" |
 | 18 A for a second (`eighteen-amps`) | nothing opens |
 | a full pack is switched onto the empty capacitors of the motor board, 160 uF (`switches-on-softly`) | 12 A at most, over after 0.34 ms |
 | 27 A too much (`too-much`) | the switch opens after 1.3 s, the lights say so |
@@ -174,23 +175,44 @@ The motor board does not measure what it takes, it reckons it, by estimate to 5 
 
 The rest are diodes, and the moments every 6 s in which the watchdog is fed. Not counted: what ceramic capacitors leak.
 
+## The way of 12 A
+
+From `BAT+` through the two transistors to `MOT+`, and back from `MOT-` through the shunt to `BAT-`: a few millimetres each, on the component side. The other side has the signals and ground.
+14 signals have to get past the four thick holes and the two transistors, and an area is what tracks leave over. So copper that no track can cut stands where the way is short:
+
+- Each transistor brings a strip of bare copper beside its three sources (`packages/my/switch`), and the two strips face each other over 0.3 mm. Before, the wire between the two gates
+  lay across that place, and all of the current went to the other side and back through one hole of 0.3 mm.
+- `BAT-` and `MOT-` have a shoulder of bare copper towards the shunt, 2.2 mm wide.
+- Ground says that it carries 12 A between `MOT-` and the shunt, so `MOT-` stands in full copper and not on four spokes. That joint takes a stronger iron, or a longer moment.
+
+The table of the narrowest places follows with the layout of the whole `nihilo fab`.
+
+**What no copper of this board carries.** `nihilo fab` warns (`P013`) that nobody tells what flows in `C1M`, `C1P`, `C2P` and `C3P`, though they are made for 12 A. They are the ends of
+the cells: the strips and wires within the pack. None of them has a pad on this board. What comes from them arrives through `BAT-` and `BAT+`, which are judged, and through `T1` and `T2`, 1.5 mA
+while the cells are evened. It says the same of `VSYS`, made for 1 A: that is the output of the converter in the charger, on which here only two capacitors and the charger itself hang, so 64 mA are the most.
+
+**27 A for a second** is what the monitor lets pass before it opens (`too-much`). The holes say 13 A for good, by estimate for wires of 0.75 mm2, so `nihilo fab` warns of them (`P012`); that
+these wires bear a second of it is arithmetic: 21 mohm a metre make 15 W a metre, which warms copper of 6.7 g by 6 K.
+
 ## Size and price
 
 20 x 102 mm, 1 mm thick, 5.2 mm with its highest part, 106 parts on one side. For one device at 100 pieces `nihilo fab --draft` counts 28.07 USD without
 shipping and taxes: 20.97 for the three cells, 4.56 for the parts on the board, 0.35 for thermistor and sheet, both estimates, and 2.19 for the bare board, its
 assembly and the soldering by hand. Not in it: the wires, the strips that join the cells and the handle.
 
-**70 um of copper** and not the usual 35, for the 12 A: with 35 um a neck between the two transistors came out 37 K warmer than the board, and `nihilo fab` takes no
-more than 30. With 70 um it is 15. Nihilo does not know what a factory asks for it, so **the price above is without that surcharge**.
+**70 um of copper** and not the usual 35, for the 12 A. Nihilo does not know what a factory asks for it, so **the price above is without that surcharge**.
 Gold (`finish enig`) and 1 mm are what the slim board with its bare rings asks for; at some factories that takes the dearer kind of assembly.
 
 ## What is not proven
 
-- **Of the attacks only `nihilo redteam first` was made**, with the program before its last change: 7 attacks in 57 simulated seconds, none of them did harm. Each of the three cells the wrong way round: the
+- **Of the attacks only `nihilo redteam first` was made**, with an earlier program: 7 attacks in 57 simulated seconds, none of them did harm. Each of the three cells the wrong way round: the
   board works again once it is turned. 8 kV into VBUS, CC1 and CC2 of the socket, and CC1 at ground for a second: nothing happens. It leaves two things open. With the first cell reversed the gates of `q1` and `q2` rest
   at -1.7 V, where one piece conducts and another does not (`R010`). And the resistors at CC1 and CC2 bear 7 kV for the moment of the spark; whether a 0603 made for 75 V survives that, nobody has told (`R020`). The contacts of
   the cells and of the motor board were not struck: they are bare copper inside the handle. The other attacks of `redteam` have not been made at all.
-  The whole `nihilo fab` has not been run on this state either, only `fab --draft`, which finds no connection missing.
+- **The whole `nihilo fab` was run once, on 28 December 2026, with the layout before this one, and gave no package.** The scenarios and seven attacks had passed; the copper had not: `MID` went through
+  one hole, and bare pads of `MID`, `gate.GATE` and `PUMP` stood 0.27 mm apart, where 0.65 are asked for. Two more findings were not true: 53 A in a neck of ground
+  that nothing flows through, and half of the 12 A in a leg of the thermistor. The judge of copper takes the current of a shunt into ground for one that comes from outside. A few lines of the source
+  tell it better, and each says so. The whole has not been run on this layout yet.
 - **The two boards have never run together.** Here a stand-in answers for the motor board, and a broken transistor is a resistor that lies across its supply all the time. Error 7 of the motor board was not
   played here; the program treats it like its other errors, and of those the blocked fan was played.
 - **The short circuits that were not played**, and that the safe area was judged by hand: above.

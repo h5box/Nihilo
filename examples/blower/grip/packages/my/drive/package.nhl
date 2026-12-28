@@ -18,8 +18,10 @@ part Drive {
     pin 3 CMD input supply V3V3 vih 2V vil 0.8V absolute -0.3V..5.5V
     pin 4 TELL output supply V3V3 drive 1kohm
     pin 5 HOLD passive
-    pin 6 V3V3 power-out operating 3.2V..3.4V
+    pin 6 V3V3 passive operating 3.2V..3.4V
     pin 7 ROW passive
+    // Not a wire: what is behind the thick one. An element between two pins says what flows through it, and `nihilo fab` then knows how many amperes the board gives and gets back.
+    pin 8 CORE passive
     port uart UART { tx CMD; rx TELL }
     stimulus air 1 0..2.5 "times the air, and so the amperes, of an open tube"
     stimulus extra 0A 0A..40A passing "what something broken on the motor board takes beside the fan"
@@ -31,18 +33,18 @@ part Drive {
     stimulus across 5mohm 1mohm..10ohm passing "what is left of its resistance"
     stimulus bulk 110uF 20uF..1000uF differs "capacitance across its supply; that of the drive is some 110 uF of ceramics"
     model {
-        inductor plus BAT B henries 0.14uH dcr 3.2mohm
+        inductor plus BAT CORE henries 0.14uH dcr 3.2mohm
         inductor minus N GND henries 0.14uH dcr 3.2mohm
-        resistor plus_skin BAT B ohms 1ohm
+        resistor plus_skin BAT CORE ohms 1ohm
         resistor minus_skin N GND ohms 1ohm
         // The thin ground wire lies beside the thick one.
         switch thin N ROW ron 34mohm roff 100Mohm closed 1
         switch hold HOLD EN ron 34mohm roff 100Mohm closed 1
         resistor enable EN N ohms 100k
-        capacitor bulk B N farads bulk esr 3mohm
-        ldo own B V3V3 N B volts 3.3V dropout_ohms 5ohm limit 0.5A iq 20mA en_volts 4V
-        load bridge B N amps 0A volts_min 4V
-        switch broken B Q ron 0.1mohm roff 100Mohm closed shorted
+        capacitor bulk CORE N farads bulk esr 3mohm
+        ldo own CORE V3V3 N CORE volts 3.3V dropout_ohms 5ohm limit 0.5A iq 20mA en_volts 4V
+        load bridge CORE N amps 0A volts_min 4V
+        switch broken CORE Q ron 0.1mohm roff 100Mohm closed shorted
         resistor left Q N ohms across
     }
     behavior "drive.c" { symbol drive }
