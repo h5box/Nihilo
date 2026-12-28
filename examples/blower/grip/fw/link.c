@@ -17,11 +17,6 @@ void link_close(void) {
     hal_pin_mode(BOARD_LINK.tx, HAL_OUT);
 }
 
-bool link_is_fed(void) {
-    hal_pin_mode(BOARD_LINK.rx, HAL_IN);
-    return hal_pin_read(BOARD_LINK.rx);
-}
-
 void link_open(void) {
     drive = (link_state){0};
     length = 0;
@@ -65,9 +60,7 @@ static void understand(void) {
     drive.error = (uint8_t)error;
 }
 
-void link_work(uint16_t rpm) {
-    if (!open)
-        return;
+void link_listen(void) {
     for (int c; (c = hal_uart_get(BOARD_LINK)) >= 0;) {
         if (c == '\n') {
             understand();
@@ -76,6 +69,12 @@ void link_work(uint16_t rpm) {
             line[length++] = (char)c;
         }
     }
+}
+
+void link_work(uint16_t rpm) {
+    if (!open)
+        return;
+    link_listen();
     if (hal_millis() - said_at >= SAY_MS) {
         said_at = hal_millis();
         say(rpm);

@@ -302,6 +302,8 @@ static void look_at_wires(void) {
 
 static void show(void) {
     run_down();
+    if (!connected && drive.any)
+        link_listen();
     if (time_to_look())
         look_at_wires();
     weak = weak || (pack.known && pack_rest() < WARN_MV);
@@ -311,8 +313,9 @@ static void show(void) {
     else if (button_pressed(&key) || (wanted && pack_is_sound()))
         start();
     else if (passed(since, SHOW_MS) && !lights_alarming()) {
-        /* A transistor that no longer opens empties the pack within days. Nobody here can stop that, so it is said. */
-        if (!told && !connected && link_is_fed())
+        /* A motor board that still speaks has a supply: a transistor no longer opens, and empties the pack within days.
+         * Nobody here can stop that, so it is said. */
+        if (!told && !connected && drive.any && !passed(drive.heard_at, DEAF_MS))
             stop(true);
         else
             enter(OFF);
@@ -456,9 +459,9 @@ int main(void) {
     hal_pin_wakes(BOARD_PLUGGED, true);
     hal_watchdog_start(WATCHDOG_MS);
 
-    /* The pack has just been soldered on: whoever did it sees at once whether its wires are right. */
-    if (hal_reset_reason() == HAL_RESET_POWER)
-        look_at_pack();
+    /* The pack has just been soldered on: whoever did it sees at once whether its wires are right. Or the watchdog has
+     * ended a run: then the monitor still feeds the motor board, and waking it opens the switch. */
+    look_at_pack();
     for (;;) {
         hal_watchdog_feed();
         switch (now_mode) {

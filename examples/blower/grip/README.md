@@ -25,7 +25,8 @@ Nobody has built it yet. What stands here comes from data sheets and from the si
 3. **The wires to the motor**, the thick ones of 0.75 mm2 (18 AWG). All wires come from the side of the cells and are soldered outside. Twist and tin the
    ends of the thick ones first: 1.4 mm of board lie between the rings of a plus and its minus, 2 mm between `BAT-` and `MOT-`, and **no strand may stand
    out**. `MOT-` and `MOT+` leave upwards, on the right.
-   Then the five thin ones: `GND`, `CMD`, `TELL`, `HOLD`, `3V3`, each to its own name on the other board.
+   Then the five thin ones: `GND`, `CMD`, `TELL`, `HOLD`, `3V3`, each to its own name on the other board. **Cut every joint of that upper row to 1 mm** above
+   the board: on its way into the handle the row passes 1.6 mm below the stem of the button, and a higher one gets stuck there.
 4. **The pack, last**, and its two thick wires leave downwards, on the left, away from those of the motor. The two legs of the thermistor to `NTC`
    and `NTC`, either way round. `BAT-`. `T1`, from between the first and the second cell, counted from the minus end. `T2`, from between the second and
    the third. **`BAT+` last of all**: until then no large current can flow.
@@ -60,9 +61,12 @@ cells are above 60 °C, a wire of the pack or of the thermistor is loose. Every 
 are below 0 °C or above 45 °C, because a wire is loose or because a cell is broken; between that the lights show how full it is. It begins by itself when the cells are
 warm enough (3 °C) or cool enough (42 °C). After every run: the switch to the motor board no longer opens. That empties the pack within days, so take it out.
 
-**Charging takes 4 to 5 hours** at a port that gives 3 A, 7 hours at one of 1.5 A, and a day at an old one of 0.5 A or behind an adapter from
-USB-A. More than 0.74 A would warm the cells in a closed handle for the two hours that it saves. It ends at 4.17 V a cell, 0.03 below full, which
+**Charging takes about 5 hours** at a port and a cable that give 3 A, 8 hours at one of 1.5 A, and 21 to 33 hours at an old one of 0.5 A or behind an adapter
+from USB-A, which all look alike to it. More than 0.7 A would warm the cells in a closed handle for the two hours that it saves. It ends at 4.17 V a cell, 0.03 below full, which
 costs 3 % of a charge and lets the cells live longer.
+
+The charger takes less when its input sinks to 4.25 V, so a weak port or a long thin cable charges slower and does not break down. Without the resistor at
+`VIN_UVSET` that border is 4.65 V: the 2 A that it takes lose 0.4 V in an ordinary cable of 0.2 ohm, and the simulation charged with 0.53 A instead of 0.72.
 
 ## What was simulated
 
@@ -76,16 +80,17 @@ that a part gets if it goes on for good, on this board in still air of 25 °C, w
 | --- | --- |
 | four levels, one press after the other (`levels`, `off-and-on`, `turbo`) | the fan runs as told 0.3 s after a press |
 | full speed into an open tube (`full-speed`) | 6.2 A out of the pack: half an hour. The warmest part, the regulator for 3.3 V, gets 47 °C |
-| 12 A for good (`twelve-amps`) | @12A@ |
-| 18 A for a second (`eighteen-amps`) | goes on |
+| 12 A for good (`twelve-amps`) | the two transistors of the switch get 33 °C, and the copper between them and the holes 13 °C warmer than the board, by the draft of its layout |
+| 18 A for a second (`eighteen-amps`) | nothing opens |
 | 27 A too much (`too-much`) | the switch opens after 1.3 s, the lights say so |
 | the pack gets empty in a run (`runs-empty`) | when a cell is below 3.0 V under load for a second the lowest light blinks and the fan goes a level down, at the lowest one it stops: no sudden end |
 | cells of 56 °C and of 63 °C (`warm-pack-runs`, `hot-pack-does-not`) | runs, and does not |
 | cells of -3 °C and of 50 °C at the plug (`too-cold-to-charge`, `too-warm-to-charge`) | no charge, all lights blink three times every 10 s |
 | cells that get 47 °C while they are charged (`waits-until-it-is-cooler`) | stops, and goes on at 41 °C |
-| three kinds of ports (`charges-at-3a`, `-1a5`, `-an-old-port`) | @ports@ |
+| ports of 3 A and 1.5 A, and an old charger of 0.5 A (`charges-at-3a`, `-1a5`, `-an-old-port`) | @ports@ |
 | button pressed and held while it charges | nothing |
-| the plug goes in during a run, is pulled and put back (`plug-in-a-run`) | the fan stops, it charges, and charges again. When the plug is out it stays off until a press |
+| the plug goes in during a run (`plug-in-a-run`) | the fan stops, and it charges |
+| it is pulled, put back and pulled again (`plug-pulled-and-put-back`) | the fan stays off until a press, and goes on at its level |
 | cells so empty that the monitor would cut them off (`charges-an-empty-pack`) | 0.1 A until they have 3 V again |
 | one cell higher than the others (`evens-the-cells`) | the monitor takes 1.5 mA from it until they are even |
 
@@ -106,9 +111,9 @@ that a part gets if it goes on for good, on this board in still air of 25 °C, w
 | a leg of the thermistor (`thermistor-breaks`) | stops within 2.5 s, alarm |
 | one of the thin wires (`thin-ground-breaks`, `order-wire-breaks`, `answer-wire-breaks`, `hold-wire-breaks`) | without `GND` it runs on; without `CMD` or `TELL` it stops within 0.5 s, without `HOLD` at once |
 | the fan is blocked (`fan-blocked`) | stops, alarm; the next press tries again |
-| the program hangs (`program-hangs`) | the fan stops after 0.3 s, the watchdog brings the program back within 8 s |
+| the program hangs (`program-hangs`) | the fan stops after 0.3 s, the watchdog brings the program back after 8 s |
 
-**Four weeks in a drawer** take 12 mAh of 3000. The simulation finds @17.6@ uA out of the cells (`drawer`), and by the data sheets that is
+**Four weeks in a drawer** take 12 mAh of 3000. The simulation finds 17.3 uA out of the cells (`drawer`), and by the data sheets that is
 
 | | typical | at most | |
 | --- | --- | --- | --- |
@@ -121,13 +126,24 @@ The rest are diodes, and the moments every 6 s in which the watchdog is fed. Not
 
 ## Size and price
 
-@size@
+20 x 102 mm, 1 mm thick, 5.2 mm with its highest part, 104 parts on one side. For one device at 100 pieces `nihilo fab --draft` counts 28.03 USD without
+shipping and taxes: 20.97 for the three cells, 4.53 for the parts on the board, 0.35 for thermistor and sheet, both estimates, and 2.16 for the bare board, its
+assembly and the soldering by hand. Not in it: the wires, the strips that join the cells and the handle.
+
+**70 um of copper** and not the usual 35, for the 12 A: with 35 um a neck between the two transistors came out 37 K warmer than the board, and `nihilo fab` takes no
+more than 30. With 70 um it is 13. Nihilo does not know what a factory asks for it, so **the price above is without that surcharge**.
+Gold (`finish enig`) and 1 mm are what the slim board with its bare rings asks for; at some factories that takes the dearer kind of assembly.
 
 ## What nobody has measured
 
 - **Everything**, for a start: no board exists. Whoever builds the first one connects a laboratory supply with 0.5 A in place of the cells before anything else.
 - **How warm the cells get.** The simulation leaves it out. By arithmetic with 20 to 30 mohm a cell, a run at full speed until the pack is empty makes them 30 to 45 K
   warmer if no heat leaves the handle, and 12 A for the quarter of an hour that the pack has them 60 to 90 K: the thermistor would end that run at 60 °C.
+- **A port or charger of 0.5 A.** 1 Mohm at `ISET` asks for 0.09 A, and what the pins of the controller leak adds up to 0.09 A more. The sheet of the IP2326 shows resistors
+  for 0.5 to 1.5 A only, and does not say how it steps up with less. In its model it takes bursts of 1.2 A for some microseconds: an adapter with its capacitors bears them
+  (`charges-at-an-old-port`), and `UsbHost(500mA)` of Nihilo, which looks at single moments, switches off.
+- **The plug pulled while it charges.** In that moment the model of the charger lets `LX` swing to 0.58 V below ground for 26 ns, through its own lower switch; its sheet allows 0.3 V and
+  does not say for how long. So no scenario of `hw/main.nhl` does it: the first board has to.
 - **How fast it charges to the end.** The hours above are the charge of the cells over the current that the resistors set, and some more for the end, where the current sinks.
 - Guesses in the simulation: 0.3 uH for the wires of the pack and as much for those of the motor, 110 uF on the motor board and that 5 mA lift them to
   1.5 V, 30 mohm by which the program judges a cell under load, and what the fan takes (k = 3.06e-9 Nm s2).

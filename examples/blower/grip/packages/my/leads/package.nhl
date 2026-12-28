@@ -46,3 +46,21 @@ part PackLeads {
     }
     behavior "leads.c" { symbol pack_leads }
 }
+
+// USB Type-C specification, release 2.0, table 4-24: a cable with a plug for USB-A has 56 kohm between VBUS and CC in the other plug, whatever it hangs on.
+// 0.1 ohm for a metre of two wires of AWG 24 and its contacts is an estimate.
+part CableAToC {
+    class harness
+    brief "Cable from USB-A to USB-C"
+    pin 1 A passive
+    pin 2 VBUS passive
+    pin 3 CC passive
+    pin 4 N ground
+    stimulus connected 1 0..1 "plugged into the device"
+    model {
+        switch plug A VBUS ron 0.1ohm roff 100Mohm closed connected
+        resistor rp A X ohms 56k
+        switch contact X CC ron 1ohm roff 1000Mohm closed connected
+        resistor off X N ohms 100Mohm
+    }
+}

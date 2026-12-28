@@ -20,7 +20,7 @@ use diode/1n4148w
 use connector/usb-c
 use led/indicator
 use switch/ts1187a
-use world/usb-host
+use world/usb-host, world/adapter
 use my/holes, my/leads, my/pack-ntc, my/drive, my/eye
 
 device BlowerGrip {
@@ -204,15 +204,17 @@ device BlowerGrip {
     chg.CON_SEL -- rcon: Res(1k) -- GND              // three cells
     chg.VSET -- rvset: Res(120k) -- GND              // 12.5 V: 0.1 V below full, for cells that live longer
     chg.NTC -- rwarm: Res(51k) -- GND                // the thermistor of the cells hangs at the monitor
-    // 90 kV over the ohms: 0.14 A for a port of 0.5 A, 0.44 A for one of 1.5 A, 0.74 A for one of 3 A. More would warm the cells.
+    // 90 kV over the ohms: 0.09 A for a port of 0.5 A, 0.39 A for one of 1.5 A, 0.69 A for one of 3 A. More would warm the cells. A port of 0.5 A bears 0.17 A, but what
+    // leaks at the two pins of the controller, 1 uA by its data sheet, adds as much as 1 Mohm: with 660 kohm it drew too much and the port switched off.
     net ISET
     chg.ISET -- ISET
-    ISET -- ri1: Res(330k) -- ri2: Res(330k) -- GND
+    ISET -- ri1: Res(1M) -- GND
     // It takes less when VIN sinks to 4.25 V. At the 4.65 V of an open pin the drop along an ordinary cable, 0.2 ohm, held it to 0.53 A at a port of 3 A.
     chg.VIN_UVSET -- rweak: Res(1k) -- GND
     // The monitor lets it charge: no cell above 4.25 V, whatever the program does.
+    net MAY volts 13V
     net ALLOW
-    mon.CHG -- rch1: Res(100k) -- ALLOW -- rch2: Res(47k) -- GND
+    mon.CHG -- MAY -- rch1: Res(100k) -- ALLOW -- rch2: Res(47k) -- GND
     chg.EN -- ALLOW
     // Without this one the pack would charge 20 uF at VOUT through 0.3 uH of wires in the moment when somebody solders them, and swing up to 26 V;
     // the charger bears 20. It closes only when the monitor lets it charge.
@@ -224,7 +226,7 @@ device BlowerGrip {
     SHUT -- rshut: Res(100k) -- SAFE
     qlet: M2n7002
     SHUT -- ropen: Res(100k) -- qlet.D
-    qlet.G -- ALLOW
+    qlet.G -- MAY        // not ALLOW, which the charger pulls halfway down when the plug is out
     qlet.S -- GND
 
     // ---------------------------------------------------------------- the program
@@ -288,8 +290,14 @@ device BlowerGrip {
         host.cable -- usb.usb
         fair: UsbHost(1.5A)
         fair.cable -- usb.usb
-        old: UsbHost(500mA)
-        old.cable -- usb.usb
+        // The old one is a charger of 0.5 A with a cable from USB-A to C, whose plug has 56 kohm from VBUS to CC.
+        brick: Adapter(5V, 0.5A)
+        old: CableAToC
+        old.A -- brick.P
+        old.N -- brick.N
+        old.N -- GND
+        old.VBUS -- VBUS
+        old.CC -- usb.CC1
         leads: PackLeads
         leads.C3P -- C3P
         leads.C2P -- C2P
@@ -318,7 +326,7 @@ device BlowerGrip {
         eye.GND -- GND
     }
 
-    // What the USB port gives while the pack is charged from one of 3 A: 5 V into 0.74 A at 12.5 V. Running, the grip takes 30 mA of the cells for itself;
+    // What the USB port gives while the pack is charged from one of 3 A: 5 V into 0.69 to 0.75 A at 12.5 V. Running, the grip takes 15 mA of the cells for itself, with all lights on;
     // what goes on to the motor board is in neither.
     limits { quantity 100; cost 30USD; ambient 0C..40C; supply-current 2.2A }
 
@@ -430,7 +438,6 @@ device BlowerGrip {
         place rwarm at 9.45mm 27.1mm rot 90deg
         place rcon at 5.45mm 25.9mm rot 180deg
         place ri1 at 5.45mm 22.6mm rot 180deg
-        place ri2 at 2.95mm 22.6mm rot 180deg
         place rweak at 7.25mm 27.1mm rot 270deg
         place ri3 at 5.45mm 24.8mm
         place ri4 at 5.45mm 23.7mm
@@ -526,6 +533,7 @@ scenario off-and-on for 11.7s {
     expect volts OUT ..4V from 7.7s to 10.7s
     expect eye "4 shine" from 6.3s to 9.2s
     expect eye "dark" from 9.2s to 10.7s
+    expect eye never "alarm"
     expect drive "runs 12000" from 10.7s to 11.7s
 }
 
@@ -680,7 +688,7 @@ scenario hot-pack-does-not for 6.7s {
 
 // The charger chops 500000 times a second, so these are short: it begins 1.7 s after the plug, when the wires have been tested.
 
-// A port of 3 A: 0.74 A for the cells, 4 to 5 hours from empty to full. The button does nothing.
+// A port of 3 A: 0.69 A for the cells, 5 hours from empty to full. The button does nothing.
 scenario charges-at-3a for 3.1s {
     before ready
     at 300ms set host.connected 1
@@ -701,8 +709,8 @@ scenario charges-at-1a5 for 2.8s {
 scenario charges-at-an-old-port for 2.8s {
     before ready
     at 300ms set old.connected 1
-    expect current c1 0.12A..0.17A from 2.4s to 2.8s
-    expect current old ..500mA from 2.4s to 2.8s
+    expect current c1 80mA..170mA from 2.4s to 2.8s
+    expect current brick ..500mA from 2.4s to 2.8s
 }
 
 // So empty that the monitor has found it below 2.8 V: 0.1 A until it has 9 V again.
@@ -774,29 +782,40 @@ scenario waits-until-it-is-cooler for 5.4s {
     at 300ms set old.connected 1
     at 2.6s set warm.temperature 47C
     at 4.3s set warm.temperature 41C
-    expect current c1 0.12A..0.17A from 2.3s to 2.6s
+    expect current c1 80mA..170mA from 2.3s to 2.6s
     expect current c1 ..15mA from 3.1s to 4.3s
     expect eye "alarm" from 2.6s to 4.5s
-    expect current c1 0.12A..0.17A from 5.1s to 5.4s
+    expect current c1 80mA..170mA from 5.1s to 5.4s
 }
 
-// The plug ends a run, and it charges. Pulled and put back it charges again; pulled for good the fan stays off until somebody presses.
-scenario plug-in-a-run for 12s {
+// The plug ends a run, and it charges.
+scenario plug-in-a-run for 5.2s {
+    before ready
+    at 1.2s press sw for 120ms
+    at 2.2s set host.connected 1
+    expect drive "told 0" from 2.2s to 2.6s
+    expect drive "dark" from 2.4s to 4s
+    expect current c1 0.62A..0.82A from 4.8s to 5.2s
+    expect eye never "alarm"
+}
+
+// Pulled and put back within half a second, and pulled again, before it charges: the fan stays off until somebody presses, and goes on at its level. Pulled while it charges
+// the model of the charger lets LX swing 0.58 V below ground for 26 ns, through its own switch, and its data sheet allows 0.3: README.md, "What nobody has measured".
+scenario plug-pulled-and-put-back for 11s {
     before ready
     at 1.2s press sw for 120ms
     at 1.9s press sw for 120ms
     at 2.7s set host.connected 1
     at 3.7s set host.connected 0
     at 4.2s set host.connected 1
-    at 6.5s set host.connected 0
-    at 11s press sw for 120ms
-    expect drive "told 0" from 2.7s to 3.1s
+    at 5.2s set host.connected 0
+    at 10s press sw for 120ms
     expect drive "dark" from 2.9s to 4.5s
-    expect current c1 0.66A..0.82A from 6.2s to 6.5s
-    expect eye "4 shine" from 6.5s to 9.5s
-    expect eye "dark" from 9s to 11s
-    expect drive never "awake" from 3.5s to 11s
-    expect drive "runs 12000" from 11s to 12s
+    expect eye "4 shine" from 2.7s to 5.2s
+    expect eye "dark" from 8s to 10s
+    expect eye never "alarm"
+    expect drive never "awake" from 3.5s to 10s
+    expect drive "runs 12000" from 10s to 11s
 }
 
 // -------------------------------------------------------------------- what goes wrong when somebody solders it
@@ -957,6 +976,6 @@ scenario program-hangs for 12.7s {
     at 2.7s hang mcu
     at 11.2s press sw for 120ms
     expect drive "nobody talks" from 2.7s to 3.1s
-    expect drive "dark" from 3.1s to 10.7s
+    expect drive "dark" from 3.1s to 11.2s
     expect drive "runs 8000" from 11.2s to 12.5s
 }

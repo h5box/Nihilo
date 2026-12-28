@@ -73,7 +73,8 @@ pack_trouble pack_wake(void) {
     hal_i2c_init(BOARD_BUS, 100000);
     for (int tries = 0; tries < 3; tries++)
         if (bq769x0_setup(&monitor, &limits) == HAL_OK) {
-            load(0); /* it may have been awake */
+            load(0);
+            (void)bq769x0_balance(&monitor, 0); /* it may have been awake, and after a reset nobody remembers a load */
             return PACK_GOOD;
         }
     return PACK_SILENT;

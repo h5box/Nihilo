@@ -54,7 +54,7 @@ sha256 = "683b4cc32adb500c53419dcfae283d9257726195a0dad95e3e0c3052a46ebfe8"
 
 [packages."my/leads"]
 version = "0.1.0"
-sha256 = "cafda4e08c2c2d44b39a4912999ad7c1f95a7856082d2864cf5ed6071f05a3d8"
+sha256 = "48ec84249d1eb177a4dd1ba23c8ab775e5d810c7e29d1a989892ec33ab427fc5"
 
 [packages."my/pack-ntc"]
 version = "0.1.0"
@@ -83,6 +83,10 @@ sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 [packages."transistor/mosfet"]
 version = "1.0.0"
 sha256 = "52f447418937dd22012c5283f14fba2877788dbff9aef45410b6c05e9e42ab8f"
+
+[packages."world/adapter"]
+version = "1.0.0"
+sha256 = "e571691a74cb0c9205ce3e701497d43e2ca2dbf698e7fa4d9de22e0eaf496897"
 
 [packages."world/usb-host"]
 version = "1.0.0"
