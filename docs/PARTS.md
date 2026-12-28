@@ -95,7 +95,7 @@ right. What was wrong, or nearly:
   THVD1450 beside the THVD1410, the THVD1410 beside the THVD1450, and SN65HVD231 beside the SN65HVD230. The 418 packages that can be written
   from the tables were written again, and nothing else of that kind was in them; of 155 catalogs no two rows have the same numbers but where
   only the packing, the leads or the shaft differ. Not looked at: the packages written by hand of which there is no table, beyond their catalogs.
-- 28 December 2026, the numbers of models that no table of limits holds, of packages written by hand, those of released boards first. Forty-four so far,
+- 28 December 2026, the numbers of models that no table of limits holds, of packages written by hand, those of released boards first. Forty-seven so far,
   each with the pages in the last lines of its `test/limits.csv` or `test/pins.csv`. Six numbers were off, none of them by enough to turn a verdict:
   the capacitance of the SMF5.0A, the current and the output resistance of the LMV331, the voltage between the wires of the THVD1450, the
   BSS138 at a gate of 2.75 V, and what the AP2112K lets into a short. Two more were right when they
