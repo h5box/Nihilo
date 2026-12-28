@@ -93,7 +93,9 @@ static void port_shape(nh_part *p, chip *c, int n, uint32_t changed) {
             continue;
         pad_refresh(p, c, pad);
         uint32_t mode = pad_mode(c, pad);
-        if (mode == MODE_OUT || (mode == MODE_ALTERNATE && !(c->port[n].listens >> bit & 1)))
+        /* The level of an input chooses its pull. */
+        if (mode == MODE_OUT || (mode == MODE_ALTERNATE && !(c->port[n].listens >> bit & 1)) ||
+            (c->pulled[n] >> bit & 1))
             nh_level_set(p, c->pin_of[pad], true);
         if (pad == PA13 || pad == PA14)
             nh_debugger_off(p, c->pin_of[pad], !pad_debugs(c, pad));

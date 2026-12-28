@@ -191,6 +191,9 @@ fn a_lamp_on_a_pin_that_is_no_output() {
                 // The first time counts: 5 ms from the main program on, and what the chip needs to get there.
                 let after = told[0].data["after"].as_f64().unwrap();
                 assert!((0.005..0.03).contains(&after), "{name}: {after}");
+                // On some chips the level of an input chooses its pull.
+                let told = run("pulled", "    hal_pin_mode(BOARD_LAMP, HAL_IN_PULLUP);");
+                assert!(told.is_empty(), "{name}: {told:?}");
                 // The right level first and then the output is good practice, and so is the other order.
                 for (how, main) in [("before", format!("{write}{out}")), ("after", format!("{out}{write}"))] {
                     let told = run(how, &main);

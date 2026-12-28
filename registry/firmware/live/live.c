@@ -102,11 +102,11 @@ static bool has_said_who(const live *l) {
     return l->says > l->count + (l->unit ? 1 : 0);
 }
 
-/* Who this is comes in pieces, for the room may be small. */
-static void introduces(live *l) {
+/* Who this is comes in pieces, for the room may be small. False: there is none for the next one. */
+static bool introduces(live *l) {
     if (l->says == 0) {
         if (!fits(l, 8))
-            return;
+            return false;
         frame f = begins(l, IS);
         add(&f, VERSION);
         add(&f, (uint8_t)((l->fresh ? FRESH : 0) | (l->look_only ? LOOK_ONLY : 0) | (l->unit ? LIMITED : 0)));
@@ -119,7 +119,7 @@ static void introduces(live *l) {
         if (unit > 16)
             unit = 0;
         if (!fits(l, 9 + unit))
-            return;
+            return false;
         frame f = begins(l, TAKES);
         add_word(&f, (uint32_t)l->least);
         add_word(&f, (uint32_t)l->most);
@@ -132,7 +132,7 @@ static void introduces(live *l) {
         if (name + unit > 56)
             name = unit = 0;
         if (!fits(l, 7 + name + unit))
-            return;
+            return false;
         frame f = begins(l, CHANNEL);
         add(&f, (uint8_t)(l->says - 1));
         add_word(&f, (uint32_t)c->per_unit);
@@ -144,6 +144,7 @@ static void introduces(live *l) {
         ends(&f);
     }
     l->says++;
+    return true;
 }
 
 bool live_begin(live *l, const live_channel *channels, uint8_t count, uint8_t *room, size_t bytes, uint32_t baud,
@@ -161,9 +162,8 @@ bool live_begin(live *l, const live_channel *channels, uint8_t count, uint8_t *r
     return true;
 }
 
-void live_beat(live *l) {
-    if (!l->size)
-        return;
+/* What became of an order and who this is stand before all else that is said, as far as there is room for them. */
+static void goes_first(live *l) {
     if (l->answers && fits(l, 3)) {
         frame f = begins(l, TAKEN);
         add(&f, l->last);
@@ -178,8 +178,14 @@ void live_beat(live *l) {
         ends(&f);
         l->tells_late = false;
     }
-    if (!has_said_who(l))
-        introduces(l);
+    while (!has_said_who(l) && introduces(l)) {
+    }
+}
+
+void live_beat(live *l) {
+    if (!l->size)
+        return;
+    goes_first(l);
     /* Whoever is silent for a second counts as gone. */
     if (!l->used && hal_millis() - l->said_ms >= 250) {
         frame f = begins(l, TEXT);
@@ -208,10 +214,12 @@ void live_beat(live *l) {
     }
 }
 
-/* Who this is and what became of an order go first. */
 static bool has_room(live *l, size_t content) {
-    if (l->size && !l->answers && has_said_who(l) && fits(l, content))
-        return true;
+    if (l->size) {
+        goes_first(l);
+        if (!l->answers && has_said_who(l) && fits(l, content))
+            return true;
+    }
     l->lost++;
     return false;
 }

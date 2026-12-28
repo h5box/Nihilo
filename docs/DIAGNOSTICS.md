@@ -1948,7 +1948,8 @@ first, `hal_pin_mode(.., HAL_OUT)`. The level may come before that, so that the 
 such write.
 
 Not noticed are a level that the register holds anyway after a reset, which is low, a write that changes several pins at once, for so do
-operating systems when they start, and on the CH32V003 a level that chooses the pull of an input or belongs to the debugger.
+operating systems when they start, on the CH32V003 and the STM32F103 a level that chooses the pull of an input,
+and on the CH32V003 one that belongs to the debugger.
 
 ### S048 - The full joint does not do what its numbers did
 
