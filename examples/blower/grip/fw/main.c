@@ -43,8 +43,16 @@ enum {
     BEGIN_MV = 3100,  /* at rest: less is not worth beginning */
     HEAVY_MA = 13000, /* 12 A are what it bears for good; one more, so that nobody steps down at 12.0 */
     HEAVY_LOOKS = 20, /* 5 s */
-    BLIND_MA = 500,   /* less than half an ampere at the shunt while the motor board counts one or more */
+    COUNTS_MA = 1000, /* the motor board counts an ampere or more */
+    BLIND_MA = 500,   /* and at the shunt is less than half of one */
     BLIND_LOOKS = 4,  /* a second: a drop of solder bridges the shunt, and nobody would notice a short circuit */
+    /* So much more out of the pack than the motor board says that it takes: a lower transistor of its bridge leaks, 4 A
+     * or more with 1 ohm left. A sound one may say 1.6 A too little at 18 A: 5 % of its reckoning, 0.1 A that it does
+     * not count, 3 % of our shunt and monitor. */
+    STRAY_MA = 3000,
+    /* A second. The monitor tells the mean of 250 ms that ended up to 250 ms ago, the motor board tells what is now:
+     * when turbo ends a sound one is apart from the pack for two looks or three. */
+    STRAY_LOOKS = 4,
 
     PLUG_MS = 100,       /* a plug that goes in or out scratches */
     AGAIN_MS = 10000,    /* so often it tells again why it does not charge */
@@ -76,7 +84,7 @@ static uint8_t bearable;  /* the highest one that the pack still bears in this r
 static bool turbo, weak;
 static bool connected;     /* the motor board has its supply */
 static uint32_t turned_at; /* when the fan was last seen turning, or began to */
-static uint8_t empty_looks, heavy_looks, blind_looks;
+static uint8_t empty_looks, heavy_looks, blind_looks, stray_looks;
 static bool told;   /* what is wrong, in the three seconds behind a run */
 static bool wanted; /* somebody has pressed while the wires of the pack were still being tested */
 
@@ -175,7 +183,7 @@ static void start(void) {
     began_at = hal_millis();
     turbo = weak = false;
     bearable = TURBO;
-    empty_looks = heavy_looks = blind_looks = 0;
+    empty_looks = heavy_looks = blind_looks = stray_looks = 0;
     lights_show(level, 0);
     lights_work();
     enter(RUNS);
@@ -253,7 +261,13 @@ static void look_while_running(void) {
     }
     empty_looks = pack.low < EMPTY_MV ? empty_looks + 1 : 0;
     heavy_looks = pack.gives_ma > HEAVY_MA ? heavy_looks + 1 : 0;
-    blind_looks = drive.amps && pack.gives_ma < BLIND_MA ? blind_looks + 1 : 0;
+    blind_looks = drive.takes_ma >= COUNTS_MA && pack.gives_ma < BLIND_MA ? blind_looks + 1 : 0;
+    stray_looks = drive.any && pack.gives_ma > drive.takes_ma + STRAY_MA ? stray_looks + 1 : 0;
+    if (stray_looks >= STRAY_LOOKS) {
+        stop(true);
+        disconnect();
+        return;
+    }
     if (blind_looks >= BLIND_LOOKS) {
         stop(true);
         return;

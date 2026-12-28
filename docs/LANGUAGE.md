@@ -724,6 +724,7 @@ has the net for itself only a cell fits: it is put in the wrong way round, where
 safety {
     volts VSERVO -1V..16V                       // always: in every scenario, from beginning to end
     volts V5 4.5V.. within 50ms                 // but for 50 ms at a stretch: every net begins at 0 V
+    volts TORQUE ..-1.2V mean of 27ms           // not each moment counts, but the mean of the last 27 ms, 1 ms to 1 s
     current motor ..2A                          // mean of 10 ms
     temperature any ..150C                      // every part whose temperature is known
     when set estop.closed 0 {                   // from this act on, until the scenario ends or undoes it
@@ -738,7 +739,7 @@ safety {
 
 A line is `volts NET`, `current PART`, `frequency NET` or `temperature PART`, measured as by `expect`. A temperature needs `rating {
 theta-ja .. }` or `tells temperature` in the package. The act of `when` is written as in a scenario; what breaks while its promise holds
-has the time after `within` again.
+has the time after `within` again. A mean is taken only of what comes after that time.
 
 `nihilo faults` breaks each part in each way at a few moments of every scenario: promises that fall (H003), faults of which nobody is
 told until a second one is dangerous (H004), all in `build/faults/faults.md`. `nihilo faults "q always-on"` plays one, `nihilo faults q` those

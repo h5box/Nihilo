@@ -79,6 +79,20 @@ fn a_shaft_is_no_wire() {
     }
 }
 
+/// A bridge of four diodes with one of them open: every second half wave is missing, and half of the mean is there.
+#[test]
+fn half_of_a_mean_is_left() {
+    // (12 V - 2 x 0.7 V) / 2 with one diode, and nothing without the plug. A diode that is shorted joins the two wires in every second half wave.
+    let rows = [("up1 open", Harmless, None), ("down2 open", Harmless, None), ("plug.P1 open", Dangerous, Some((0.0, 0.05)))];
+    let r = played("half-a-bridge", &rows.map(|r| r.0), 1);
+    for (name, verdict, seen) in rows {
+        let row = row(&r, name);
+        let dangerous = row.verdict == Dangerous;
+        assert_eq!(dangerous, verdict == Dangerous, "{row:#?}");
+        assert!(seen.is_none_or(|(v, by): (f64, f64)| row.seen.is_some_and(|s| (s - v).abs() <= by)), "{row:#?}");
+    }
+}
+
 /// The switches of an image may change what is played with them. What the sound device does not keep there no fault is blamed for.
 #[test]
 fn a_sound_device_that_its_switches_break() {

@@ -140,17 +140,6 @@ pub struct Unit {
     pub origin: Option<Span>,
 }
 
-/// `held by Cradle "Slide it into the two rails until it stops."`
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Held {
-    /// A solid or an assembly, and how its source calls it for people.
-    pub by: String,
-    pub called: String,
-    /// What is done for it. Empty if nobody has said more.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub how: String,
-}
-
 /// `with fan(inertia: 0)`
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Given {
@@ -160,6 +149,17 @@ pub struct Given {
     /// What it is with them. Its nets and its type are those of the design.
     pub is: Part,
     pub def: PartDef,
+}
+
+/// `held by Cradle "Slide it into the two rails until it stops."`
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Held {
+    /// A solid or an assembly, and how its source calls it for people.
+    pub by: String,
+    pub called: String,
+    /// What is done for it. Empty if nobody has said more.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub how: String,
 }
 
 /// A stimulus of a part that is not at its default when the machine starts.

@@ -390,17 +390,22 @@ two phases goes through contacts for good.
 through a contact that stands at the bridge: none may while the relays are at rest, both have to once they have pulled in. A joint with a
 contact that sticks on either side, or with a coil that draws no current, says fault 15 and does not start; an open and closed
 stop makes it look again. `ENABLE` hangs on the current of the coils, not on their voltage: with a coil or a wire of it broken no gate moves.
-The line of the stop opens both transistors of the coils, the first through the gate that also asks the firmware, the second by an inverter and a transistor of its own:
+The line of the stop opens both transistors of the coils, the one below them through the gate that also asks the firmware, the one above them by an inverter and a transistor of its own:
 one that has burnt through, or a gate that says yes to everything, leaves the other.
 And with one relay stuck at the bridge when the stop comes, one pair of wires is
-left: about half the brake, in pulses. `nihilo faults` therefore refuses the promise of the example for each relay whose contact at rest does not close.
-**One broken thing takes the whole brake away**: the lower end of the coils, `COIL_END`, joined with ground by a splash of solder or a wire. Then both
-relays stay pulled as long as the supply is there, and an arm that is stopped falls. The joint says fault 15 after it, and does not start with it.
+left: half the brake, in pulses. The promise of the example is about the mean of one electrical turn and allows that, but not less than 0.4 of the whole brake.
+**With one broken contact the arm sinks twice as fast**: a rod of 1 kg and 400 mm that lies level pulls with 1.96 Nm and sinks with 0.84 rad/s where all is well, and with
+1.7 rad/s then, 1.8 for moments, by the equations of the motor with contacts of 11 mohm. What the contacts carry when they close stays below their 25 A: at the same speed one pair of wires takes
+0.87 of what three take, 17 A at 3.4 rad/s, 9 A at 1.7.
+The coils have a transistor at each end. Both were below them once, and the lower end of the coils, `COIL_END`, joined with ground by a splash of solder
+went past the two: the relays stayed pulled, and an arm that was stopped fell. Now the upper one takes the supply away, and the whole brake is there.
 
 *Broken one by one*, as `nihilo faults` does it: each pin of a part open, joined with its neighbour, its supply or ground, each part shorted, burnt through or stuck, put in
 just before the stop of a joint that is turned; what makes no difference to the circuit is left out. The brake has to hold back within 40 ms.
 All rows but the last two were counted in three scenarios. `nihilo faults` of the example now hits the stop and turns the joint at the end of each of its 23.
 The relays, their diodes and transistors, `halt` and `falls` were counted there again: of 56 circuits the same ten take all of the brake or half of it.
+The table is that of the board with both transistors below the coils. With one at each end, `COIL_END` or `COIL_MIDDLE` joined with ground leaves the whole brake, as two
+scenarios in `crates/nihilo/tests/joint.rs` show; everything else has yet to be counted again.
 
 | parts | the brake is there | half of it | none |
 |---|---|---|---|

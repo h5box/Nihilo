@@ -38,6 +38,7 @@ scenario on for 10ms { expect volts V 4.5V..5.5V from 1ms; expect volts LINE 0V.
 const ROW: &str = r#"
 use tile
 machine Row {
+    note "The rail is cut last."
     link rail { box 400mm x 40mm x 5mm; mass 1kg }
     repeat n 1..3 { tile$n: Tile { on rail at $n*80mm-160mm 0mm 5mm; mass 12g; without psu } }
     repeat n 1..2 { cable c$n from tile$n/out to tile$n+1/in { length 120mm; section 0.25mm2 } }
@@ -50,6 +51,7 @@ const WALL: &str = r#"
 use row tile
 machine Wall {
     brief "Seven tiles on one line"
+    note "Two people carry it."
     link wall { box 1000mm x 200mm x 5mm; mass 3kg }
     head: Tile { on wall at -400mm 0mm 5mm; mass 12g; with psu; set addr.number 9 }
     row1: Row { on wall at 0mm -50mm 5mm; set tile1/addr.number 1; set tile2/addr.number 2; set tile3/addr.number 3 }
@@ -147,6 +149,8 @@ fn the_package_says_which_board_has_which_address() {
     assert_eq!(labels(&dir.read("fab/labels.html")).len(), 7);
     let order = dir.read("fab/order.md");
     assert!(order.contains("`labels.html`"), "{order}");
+    // What the source tells, and once what the rows in it tell.
+    assert!(order.contains("## What the designer says\n\n- Two people carry it.\n- The rail is cut last.\n\n"), "{order}");
     // Said once, not once for each board.
     assert_eq!(order.matches("sum of the levers").count(), 1, "{order}");
     assert!(order.contains("`row2/tile1` 4, `row2/tile2` 0, `row2/tile3` 6"), "{order}");
@@ -269,7 +273,7 @@ fn what_stands_beside_a_machine_is_put_together_too() {
     let source = "use tile\nsolid Panel { brief \"panel\"; material \"PLA\"; box all 90mm x 60mm x 4mm }\n\
                   assembly Frame { brief \"frame\"; put Panel as low; put Panel as high at 0mm 0mm 4mm glued }\n\
                   assembly Hood { brief \"fume hood\"; put Frame; put Panel as lid at 0mm 0mm 8mm glued }\nassembly Stand { brief \"stand\"; put Panel }\n\
-                  machine Wall {\n    note \"Two carry it.\"\n    link wall { body Stand; box 90mm x 60mm x 4mm; mass 27g }\n    tile1: Tile { on wall at 0mm 0mm 5mm; mass 12g }\n    limits { quantity 1 }\n}\n";
+                  machine Wall {\n    link wall { body Stand; box 90mm x 60mm x 4mm; mass 27g }\n    tile1: Tile { on wall at 0mm 0mm 5mm; mass 12g }\n    limits { quantity 1 }\n}\n";
     std::fs::write(dir.0.join("hw/main.nhl"), source).unwrap();
     let v = dir.run(&["solids"]);
     assert_eq!(v["ok"], true, "{v:#}");
