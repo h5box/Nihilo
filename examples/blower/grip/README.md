@@ -73,24 +73,27 @@ The charger takes less when its input sinks to 4.25 V, so a weak port or a long 
     nihilo -C examples/blower/grip sim levels
 
 The program that goes into the chip, the circuit with the inductance of its wires, the cells, the ports and a stand-in for the motor board
-(`packages/my/drive`), in 53 scenarios of `hw/main.nhl`. The pack is two thirds full unless something else is said. Temperatures are those
+(`packages/my/drive`), in 53 scenarios of `hw/main.nhl`: all of them pass with the program in `fw/`. The pack is two thirds full unless something else is said. Temperatures are those
 that a part gets if it goes on for good, on this board in still air of 25 °C, without what the cells and the handle add.
 
 | How somebody uses it | What came out |
 | --- | --- |
-| four levels, one press after the other (`levels`, `off-and-on`, `turbo`) | the fan runs as told 0.3 s after a press |
+| four levels, one press after the other (`levels`, `off-and-on`, `turbo`) | the fan runs as told 0.25 to 0.4 s after a press |
 | full speed into an open tube (`full-speed`) | 6.2 A out of the pack: half an hour. The warmest part, the regulator for 3.3 V, gets 47 °C |
 | 12 A for good (`twelve-amps`) | the two transistors of the switch get 33 °C, and the copper between them and the holes up to 15 °C warmer than the board, by the draft of its layout |
 | 18 A for a second (`eighteen-amps`) | nothing opens |
 | a full pack is switched onto the empty capacitors of the motor board, 160 uF (`switches-on-softly`) | 12 A at most, over after 0.34 ms |
 | 27 A too much (`too-much`) | the switch opens after 1.3 s, the lights say so |
 | the pack gets empty in a run (`runs-empty`) | when a cell is below 3.0 V under load for a second the lowest light blinks and the fan goes a level down, at the lowest one it stops: no sudden end |
+| a press with an almost empty cell (`too-empty-to-begin`) | the fan does not start and the lowest light blinks; out of its sleep it starts for a moment, sees that and stops |
 | cells of 56 °C and of 63 °C (`warm-pack-runs`, `hot-pack-does-not`) | runs, and does not |
 | cells of -3 °C and of 50 °C at the plug (`too-cold-to-charge`, `too-warm-to-charge`) | no charge, all lights blink three times every 10 s |
 | cells that get 47 °C while they are charged (`waits-until-it-is-cooler`) | stops, and goes on at 41 °C |
+| it is charged to the end (`charges-to-the-end`) | five lights, and less than 15 mA through the cells; when they have lost some of it, it charges again with 0.67 A |
 | ports of 3 A and 1.5 A, and an old charger of 0.5 A (`charges-at-3a`, `-1a5`, `-an-old-port`) | into the cells and out of the port 0.68 A and 1.9 A, 0.41 A and 1.1 A, 0.14 A and 0.38 A |
 | button pressed and held while it charges | nothing |
 | the plug goes in during a run (`plug-in-a-run`) | the fan stops, and it charges |
+| the plug is pulled while it charges (`pulled-while-charging`) | the lights show the charge, then it sleeps. What the charger's pin `LX` does in that moment: below |
 | it is pulled, put back and pulled again (`plug-pulled-and-put-back`) | the fan stays off until a press, and goes on at its level |
 | cells so empty that the monitor would cut them off (`charges-an-empty-pack`) | 0.1 A until they have 3 V again |
 | one cell higher than the others (`evens-the-cells`) | the monitor takes 1.5 mA from it until they are even |
@@ -101,22 +104,22 @@ that a part gets if it goes on for good, on this board in still air of 25 °C, w
 | plus and minus in each other's hole (`plus-and-minus-swapped`) | dark, -0.13 V at the motor board. Put right, it works |
 | `T1` and `T2` in each other's hole (`taps-crossed`) | alarm, no input beyond what it bears. Put right, it works |
 | the middle cell the wrong way round (`cell-turned`) | dark |
-| `T1`, `T2` or `BAT+` does not hold (`tap-1-loose`, `tap-2-loose`, `plus-loose`) | alarm within 2 s, or dark |
-| the joint of `BAT+` gets bad in a run (`joint-gets-bad`) | with 0.3 and 0.6 ohm the program goes down level by level, with 1 ohm it stops, alarm. Such a joint gets hot, and nothing notices that |
+| `T1`, `T2` or `BAT+` does not hold (`tap-1-loose`, `tap-2-loose`, `plus-loose`) | alarm after 1.5 and 2.3 s, or dark |
+| the joint of `BAT+` gets bad in a run (`joint-gets-bad`) | with 1 ohm it stops, alarm. With 0.3 and 0.6 ohm, two trials beside the 53, the program goes down level by level. Such a joint gets hot, and nothing notices that |
 | solder joins `BAT-` and `MOT-` (`shunt-bridged`) | alarm a second after the fan takes more than an ampere |
 
 | What breaks | What came out |
 | --- | --- |
 | a short circuit across the supply of the motor board, in a run, also while the button is held (`short-in-a-run`, `short-with-the-button-held`) | 148 A for 0.08 ms, then the switch is open and stays open; 12.9 V at most, and the program does not notice a dip |
-| the same with 20, 50 and 100 mohm left in it (`short-of-20-mohm`, `-50-`, `-100-`) | 125, 95 and 69 A, open after 0.2 ms |
+| the same with 20, 50 and 100 mohm left in it (`short-of-20-mohm`, `short-of-50-mohm`, `short-of-100-mohm`) | 125, 95 and 69 A, open after 0.2 ms |
 | the same with 1 ohm left in it (`short-of-1-ohm`) | 11 A and 115 W in the motor board, which no limit of the monitor sees. The pack gives 3 A more than that board says that it takes: open after a second, alarm |
-| a lower transistor of the motor board breaks half (`half-broken-transistor`, some 4.5 A more) | found the same way |
+| a lower transistor of the motor board breaks half (`half-broken-transistor`, some 4.5 A more) | found the same way, open after 1.2 s |
 | the same just before the switch closes, and while it does (`short-before-it-closes`, `short-while-it-closes`) | it does not close; 92 A for 0.15 ms, until the monitor opens it |
 | a strand touches for a moment, again and again (`short-that-comes-and-goes`) | after the second touch the switch stays open |
 | the same before the press (`short-from-the-start`) | 5 mA find it, the switch stays open |
 | the switch does not open any more (`switch-stays-closed`) | the motor board stops by itself, alarm after each run |
-| a leg of the thermistor (`thermistor-breaks`) | stops within 2.5 s, alarm |
-| one of the thin wires (`thin-ground-breaks`, `order-wire-breaks`, `answer-wire-breaks`, `hold-wire-breaks`) | without `GND` it runs on; without `CMD` or `TELL` it stops within 0.5 s, without `HOLD` at once |
+| a leg of the thermistor (`thermistor-breaks`) | stops after 1.7 s, alarm. The monitor measures it every 2 s, so it may be a little more than 2 |
+| one of the thin wires (`thin-ground-breaks`, `order-wire-breaks`, `answer-wire-breaks`, `hold-wire-breaks`) | without `GND` it runs on; without `CMD` it stops after 0.25 s, without `TELL` after 0.5 s, without `HOLD` at once |
 | the fan is blocked (`fan-blocked`) | stops, alarm; the next press tries again |
 | the program hangs (`program-hangs`) | the fan stops after 0.3 s, the watchdog brings the program back after 8 s |
 
@@ -128,7 +131,7 @@ divided by what flows, at the tightest voltage and 25 °C at the case; in a hand
 | --- | --- | --- | --- | --- |
 | a full pack closes onto 160 uF | 12 A | 10 mJ | - | 12 |
 | short circuit there before the press | 10 mA | - | - | - |
-| after the 5 mA have found nothing, before it closes | does not close | - | - | - |
+| after the 5 mA have found nothing, before it closes | it does not close | - | - | - |
 | while it closes, the worst of 13 moments | 92 A | 60 mJ | 0.15 ms | 2.0 |
 | in a run, button held or not | 148 A | 10 mJ | 0.08 ms | 2.9 |
 | in a run, with 20, 50 and 100 mohm left in it | 125, 95 and 69 A | 9, 5 and 3 mJ | 0.19 to 0.22 ms | 3.4 and more |
@@ -140,13 +143,25 @@ only the program lifts it, with 5 mA, before each run.
 
 Not played: a short circuit on this board itself, before the wires; one with a full or a nearly empty pack; a warm or a cold transistor; the monitor at the longest delay of its sheet, 0.105 ms
 instead of 0.07, which by hand costs a tenth of the 2.0; a strand that touches more often; and a second fault, such as a transistor of the switch that is broken already. The cells bear 30 A
-for good; what they bear for 0.1 ms their sheet does not say.
+for good; what they bear for 0.1 ms their sheet does not say. The currents in this table are from runs with the program before its last change. That one acts after a second only, and these
+are over after 0.2 ms.
 
-**A transistor of the motor board that breaks only half** leaks while its partner conducts, about half of the time: with 1 ohm left some 5 A, 40 to 70 W, and the monitor waits for 22 A. The program of
-this board finds a lower one: four times in a row, 250 ms apart, the pack gives 3 A more than the motor board says that it takes. More often the monitor does not measure, so it takes a second or a little
-more. That ends the current; **it saves neither the transistor nor, perhaps, the solder under it.** An upper one this board cannot find, because it lifts what the motor board says as well: that board has to
-find it itself, by three currents that do not add up. **Neither finds a lower one that leaks 3 A or less**, up to 35 W in one place, as with 3 ohm left. The motor board does not measure what it takes, it
-reckons it, by estimate to 5 %; when a first board has shown how good that is, the 3 A are the first number to lower. All this was played with a resistor and a stand-in for the motor board, not with both together.
+**A transistor of the motor board that breaks only half** leaks while its partner conducts, about half of the time, and the monitor, which waits for 22 A, does not see that. The motor board alone, in a
+simulation of its own with every pulse, at 11.1 V, 16000 turns a minute and 1 ohm left:
+
+| | out of the pack | what the motor board says that it takes | past the transistor |
+| --- | --- | --- | --- |
+| all sound | 2.16 A | 2.29 A | - |
+| a lower one broken | 7.34 A | 2.28 A | 5.11 A, 53 W |
+| an upper one broken, before that board looked for it | 7.7 to 7.8 A | 4.8 A | 5.23 A, 55 W |
+
+- **A lower one the program of this board finds**: four times in a row, 250 ms apart, the pack gives 3 A more than the motor board says. The monitor does not measure more often, so it takes about a second. That
+  ends the current; **it saves neither the transistor nor, perhaps, the solder under it.**
+- **An upper one this board cannot be trusted to find**: it lifts what the motor board says as well, and only 2.9 to 3.0 A are left between the two. The motor board has to find it by its three currents, which
+  then do not add up, and tells it as error 7.
+- **Neither finds a lower one that leaks less than 3 A**, up to some 35 W in one place, as with 3 ohm left.
+
+The motor board does not measure what it takes, it reckons it, by estimate to 5 %. When a first board has shown how good that is, the 3 A are the first number to lower.
 
 **Four weeks in a drawer** take 12 mAh of 3000. The simulation finds 17.3 uA out of the cells (`drawer`), and by the data sheets that is
 
@@ -168,6 +183,19 @@ assembly and the soldering by hand. Not in it: the wires, the strips that join t
 **70 um of copper** and not the usual 35, for the 12 A: with 35 um a neck between the two transistors came out 37 K warmer than the board, and `nihilo fab` takes no
 more than 30. With 70 um it is 15. Nihilo does not know what a factory asks for it, so **the price above is without that surcharge**.
 Gold (`finish enig`) and 1 mm are what the slim board with its bare rings asks for; at some factories that takes the dearer kind of assembly.
+
+## What is not proven
+
+- **`nihilo redteam first` is outstanding**: a spark into each contact, wires that slip to the contact beside, a supply the wrong way round. It was still running when this was written, with the program before
+  its last change. The other attacks of `redteam` have not been made at all.
+  The whole `nihilo fab` has not been run on this state either, only `fab --draft`, which finds no connection missing.
+- **The two boards have never run together.** Here a stand-in answers for the motor board, and a broken transistor is a resistor that lies across its supply all the time. Error 7 of the motor board was not
+  played here; the program treats it like its other errors, and of those the blocked fan was played.
+- **The short circuits that were not played**, and that the safe area was judged by hand: above.
+- **Inputs between their two levels.** Eight times `nihilo sim` warns (`S006`) that an input was for a moment where its sheet promises neither high nor low, and another piece might see it otherwise. Six times it is a
+  pin of the controller in the moment in which the program lets go of it, and the program does not read it then. Once it is `TELL`, when the motor board loses its supply in a short circuit: a wrong letter there spoils a line, and the program drops
+  lines that it does not understand. Once it is the input that lets the driver of the switch work, in the short circuit while it closes: another piece may let go a little earlier or later. That is an argument and no test.
+- **The board in its jig**: there is no room for contacts on `T2`, `HOLD` and `TELL`, so the test of a finished board does not reach them (`Q008`).
 
 ## What nobody has measured
 
