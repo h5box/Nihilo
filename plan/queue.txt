@@ -5,3 +5,9 @@
 1 m-attacks part 2c7a273c79ba04a9de114234b26c226b360465e7 attacks and production test
 1 m-program1 part 2c7a273c79ba04a9de114234b26c226b360465e7 program 1
 1 m-packages1 part 2c7a273c79ba04a9de114234b26c226b360465e7 packages 1
+5 router-stop1 stop router-fab
+5 router-stop2 stop router-chain
+5 router-stop3 stop router-nlib
+5 router-fab2 test fa08749ce889442ef2f3a4b5b2a9679ca00e6440 -p nihilo-fab
+5 router-chain2 test fa08749ce889442ef2f3a4b5b2a9679ca00e6440 -p nihilo --test chain
+5 router-nlib2 test fa08749ce889442ef2f3a4b5b2a9679ca00e6440 -p nihilo --lib
