@@ -358,9 +358,6 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     if let Some(why) = &unplayed {
         w.say(format!("a draft: {why}"));
     }
-    if crate::stages::currents_of(&s.project).is_none() {
-        k.found.extend(nihilo_fab::silent_ground(&s.design).map(Diags::from).unwrap_or_default());
-    }
     k.lay_out(&s, o, w);
     let (Some(l), Some(cost)) = (&k.layout, &k.cost) else { return refused(s, k.found) };
     let mut b = board(&s.design, l, k.outside.as_ref(), k.weight.as_ref());

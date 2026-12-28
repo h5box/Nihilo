@@ -155,7 +155,11 @@ impl Shop<'_> {
         let one = |(net, found): (NetId, BTreeSet<usize>)| {
             (found.len() >= MORE).then(|| {
                 let text = format!("no contact gets to {}, where a meter would find {} mistakes more", d.nets[net].name, found.len());
-                let help = "add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`";
+                let help = if d.board.spots == Some(Face::Top) {
+                    "add a test point to it: `tp: TestPoint`, `tp.P --` the net"
+                } else {
+                    "add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`"
+                };
                 Diag::note("Q014", text).help(help)
             })
         };

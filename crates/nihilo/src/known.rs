@@ -120,6 +120,7 @@ impl Known {
             false => shown_by(&s.design, &self.runs),
         };
         self.found.extend(unsaid(&s.design, &self.shown).map(Diags::from).unwrap_or_default());
+        self.found.extend(nihilo_fab::silent_ground(&s.design, &self.shown).map(Diags::from).unwrap_or_default());
         let d = &s.design;
         self.layout = take(laid_out(&s.project, d, &self.shown, o, &s.taken, w), &mut self.found);
         let layout = self.layout.as_ref();
@@ -149,7 +150,8 @@ impl Known {
         }
         // How warm it gets takes minutes on a large board, and whoever has to change it need not wait for them.
         tell(&self.found, &mut self.told, w);
-        let physics = physics(d, layout, &self.runs);
+        let mut physics = physics(d, layout, &self.runs);
+        physics.said_of_ground = layout.and_then(|l| nihilo_fab::said_of_ground(d, &self.shown, l));
         self.found.extend(nihilo_physics::findings(d, &physics));
         self.physics = Some(physics);
     }
@@ -200,6 +202,7 @@ pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> Physi
             .unwrap_or_default(),
         rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
         stated: nihilo_physics::stated(d, runs),
+        said_of_ground: None,
         from_nowhere: nihilo_physics::from_nowhere(d, runs),
         shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
         hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
