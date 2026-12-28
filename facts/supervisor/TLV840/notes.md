@@ -1,0 +1,10 @@
+- Package code is TI DBV (`DBV0005A`, drawing `4214839/K 08/2024`, SOT-23-5).
+- `TLV840CADL29DBVR` is option `C` (CT delay pin, no MR; pin 4 is NC, recommended tied to GND), `A` (40 us typ default delay), `DL` (open-drain active-low), `29` (2.9 V nominal `VIT-`).
+- `VIT-` accuracy is only printed in % on p6: -2% min, ±0.5% typ, +2% max for `VIT-` = 1.8 V to 5.4 V (so min/max voltages are not computed in `values.csv`).
+- Contradiction on minimum CT-open delay: p1/p3/p7/p20 state `40 us` typ (80 us max on p7), whereas p12 section 8.3.2 states a minimum value of `80 us` and uses `80 us` in Equations 3–4.
+- Section 7.6 (p7) also gives `tD` = `6.2 ms` typ for `CT = 10 nF` and `619 ms` typ for `CT = 1 uF` (max recommended `CCT` is 10 uF on p12), and `tP_HL` = `30 us` typ / `50 us` max (falling detect delay).
+- Section 7.5 (p6) prints `RCT` = `500 kΩ` typ on CT (analog pin), and for `TLV840M` only: `RMR` = `100 kΩ` typ, `VMR_L` = `0.3 VDD` max, `VMR_H` = `0.7 VDD` min.
+- Section 7.1 (p5) footnote (4) assumes `TJ = TA` (`-40` to `125` °C) due to low dissipated power; `junction` and `junction_most` reflect that assumption.
+- Package Option Addendum (p22–23) is dated `10-Dec-2026`; `.A` and `G4`/`G4.A` duplicate/plating rows are omitted (17 base orderable numbers kept). `TLV840N*` variants lack the CT pin (fixed 40 us delay on option A).
+- Section 7.1 abs max current for `RESET`/`nRESET` is ±20 mA (recommended operating ±5 mA on p5); `CT` abs max is `(VDD + 0.3) V` or `6.5 V` whichever is smaller (p5 footnote 3).
+- Header prints `SNVSBC3C` (DECEMBER 2019 – REVISED SEPTEMBER 2020); `date` uses the revision date, `revision` is `C` per p2 Revision History.

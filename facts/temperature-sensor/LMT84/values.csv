@@ -1,0 +1,30 @@
+item,least,typical,most,unit,condition,page
+slope,-,-5.5,-,mV/C,range=-,6
+at_zero,-,1034,-,mV,-,9
+at_room,-,898,-,mV,-,10
+table,-,1299,-,mV,t=-50C,9
+table,-,1247,-,mV,t=-40C,9
+table,-,1034,-,mV,t=0C,9
+table,-,898,-,mV,t=25C,10
+table,-,760,-,mV,t=50C,10
+table,-,476,-,mV,t=100C,10
+table,-,332,-,mV,t=125C,10
+table,-,183,-,mV,t=150C,10
+error_room,-,-,-,-,-,-
+error,-2.7,0.4,2.7,C,range=-50C..150C; MIN/MAX from sub-ranges,6
+measures,-50,-,150,C,-,5
+ground_shift,-,no,-,-, -,9
+load_regulation,-,-,-,-,-,-
+line_regulation,-,200,-,uV/V,-,6
+load_capacitance,-,1100,-,pF,-,6
+output_ohms,-,-,-,-,-,-
+supply_current,-,5.4,9,uA,-,6
+startup_time,-,0.7,1.9,ms,-,6
+time_constant,-,-,-,-,-,-
+theta_jb,-,56,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=OUT,5

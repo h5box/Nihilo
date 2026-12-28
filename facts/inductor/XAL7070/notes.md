@@ -1,0 +1,9 @@
+- Document header/footer numbers pages `Document 856-1` through `856-4` (`Revised 02/25/26`); no separate revision letter/number is printed, so `document=856`, `revision=-`, `date=02/25/26`.
+- The p. 2 table lists `ME_` placeholders; `XAL7070-473MEC` is the only other full orderable number printed verbatim (p. 2 footnote 1 part-numbering example). Termination `E` = halogen-free RoHS tin-silver (96.5/3.5) over copper; `C` = 7-inch reel (150 pcs); `D` = 13-inch reel (750 pcs, factory order).
+- `amps` uses the `40°C rise` `Irms` column (`13.6A` for `-472MEC`, `17.8A` for `-222MEC`), matching the p. 1 ambient rating (`-40°C to +125°C with (40°C rise) Irms current`; max part temp `+165°C` ambient + rise). The `20°C rise` `Irms` values are `10.5A` (`-472MEC`) and `13.2A` (`-222MEC`).
+- `Isat` (`peak-amps`) causes a `30%` (typ) inductance drop at `25°C`; inductance tested at `1 MHz, 0.1 Vrms, 0 Adc`.
+- Operating voltage `60V` carries footnote 7: capability varies by part number and may be higher than listed.
+- Package orientation: terminals lie opposite each other across the `7.2 ± 0.5 mm` side (`body_across`/`span`), while each terminal bar runs along the `7.5 ± 0.5 mm` side (`body_along`, `lead_width=6.0mm typ`, `land_width=6.50mm`). Printed gap between terminals is `3.37 ± 0.25 mm` (`1.45 + 3.37 = 4.82 mm` matches `land_centres=4.82 mm`).
+- Height `7.0 mm max*` footnote: for optional `T` (tin-silver-copper) and `S` (tin-lead) terminations, dimensions are for the mounted part; unmounted can be `+0.13 mm` (`0.005 in`).
+- Top marking bar marks the direction of terminals and start (short) lead — connect high dv/dt node to that side for lowest EMI (p. 1).
+- Composite core, AEC-Q200 qualified, weight `1.9–2.3 g`, MSL 1, storage `-55°C to +165°C` (component) / `-55°C to +80°C` (tape and reel).
