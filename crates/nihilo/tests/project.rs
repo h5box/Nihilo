@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 #[test]
 fn templates_start_clean() {
     let dir = Dir::new("templates");
-    for from in ["blank", "battery", "wifi", "sentinel", "lever", "gripper", "arm"] {
+    for from in ["blank", "battery", "wifi", "sentinel", "lever", "gripper", "arm", "walker"] {
         let made = nihilo(&dir.0, &["init", from, "--from", from]);
         assert_eq!(made["ok"], true, "{made:#}");
         let project = dir.0.join(from);
@@ -23,6 +23,8 @@ fn templates_start_clean() {
             // Where the heads of the screws are sunk, the printer needs a little support.
             "gripper" => &["M006"],
             "arm" => &["M006", "M006", "M006"],
+            // Both feet of the walker are turned together, so they pass each other; one alone would not at every angle of its ankle.
+            "walker" => &["M006", "M006", "M006", "J028"],
             _ => &[],
         };
         assert_eq!(codes(&found), told);
@@ -81,7 +83,7 @@ fn every_example_passes_its_check() {
 #[test]
 fn templates_keep_their_promises() {
     let dir = Dir::new("promises");
-    for from in ["blank", "battery", "wifi", "gripper", "arm"] {
+    for from in ["blank", "battery", "wifi", "gripper", "arm", "walker"] {
         assert_eq!(nihilo(&dir.0, &["init", "my-own", "--name", "my own", "--from", from])["ok"], true, "{from}");
         let ran = nihilo(&dir.0.join("my-own"), &["sim"]);
         assert_eq!(ran["ok"], true, "{from}: {ran:#}");

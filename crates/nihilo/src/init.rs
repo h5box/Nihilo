@@ -40,6 +40,8 @@ enum Template {
     Gripper,
     /// A machine: an arm of three bus servos and its board
     Arm,
+    /// A machine: it walks on two legs, with four bus servos and its board
+    Walker,
 }
 
 impl Template {
@@ -52,6 +54,7 @@ impl Template {
             Template::Lever => LEVER,
             Template::Gripper => GRIPPER,
             Template::Arm => ARM,
+            Template::Walker => WALKER,
         }
     }
 
@@ -63,6 +66,7 @@ impl Template {
             Template::Lever => Some(("lever", "Lever")),
             Template::Gripper => Some(("gripper", "Gripper")),
             Template::Arm => Some(("arm", "Arm")),
+            Template::Walker => Some(("walker", "Walker")),
             _ => None,
         }
     }
@@ -128,6 +132,14 @@ const ARM: Files = &[
     ("board/nihilo.toml", include_str!("../../../examples/arm/board/nihilo.toml")),
     ("board/hw/main.nhl", include_str!("../../../examples/arm/board/hw/main.nhl")),
     ("board/fw/main.c", include_str!("../../../examples/arm/board/fw/main.c")),
+];
+const WALKER: Files = &[
+    ("README.md", include_str!("../../../examples/walker/README.md")),
+    ("nihilo.toml", include_str!("../../../examples/walker/nihilo.toml")),
+    ("hw/main.nhl", include_str!("../../../examples/walker/hw/main.nhl")),
+    ("board/nihilo.toml", include_str!("../../../examples/walker/board/nihilo.toml")),
+    ("board/hw/main.nhl", include_str!("../../../examples/walker/board/hw/main.nhl")),
+    ("board/fw/main.c", include_str!("../../../examples/walker/board/fw/main.c")),
 ];
 
 impl Init {

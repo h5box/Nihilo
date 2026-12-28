@@ -52,3 +52,9 @@ fn gripper() {
 fn arm() {
     gets_to_the_factory("arm");
 }
+
+/// Nothing holds it but the ground.
+#[test]
+fn walker() {
+    gets_to_the_factory("walker");
+}

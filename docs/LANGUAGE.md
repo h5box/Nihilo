@@ -757,7 +757,7 @@ of a part, `--list` names them, `--rounds 1` takes the first moment. `nihilo red
 ## Machines
 
 A machine is devices on bodies that joints hold together, with cables between them. Work on each device alone with `nihilo -C hub ..`.
-`nihilo init --from lever` writes a small machine, `--from gripper` one with a motor, `--from arm` one with three.
+`nihilo init --from lever` writes a small machine, `--from gripper` one with a motor, `--from arm` one with three, `--from walker` one that walks on two legs.
 
 ```
 use hub boards/joint              // devices, by their directory
