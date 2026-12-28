@@ -152,7 +152,8 @@ impl Known {
 
 /// The report of an earlier run about the same source, if there is one.
 pub fn known(p: &Project, d: &Design, o: &FaultsOptions, store: &Kept) -> Result<Option<FaultsReport>, Diags> {
-    Ok(store.get(&whole(p, d, &build_firmware(p, d)?, o)))
+    let safety = d.safety.clone().unwrap_or_default();
+    Ok(FaultsReport::kept(store, &whole(p, d, &build_firmware(p, d)?, o), &safety))
 }
 
 /// Of a whole report: with the places in the source, to which its findings point.
@@ -182,7 +183,7 @@ pub fn faults(p: &Project, d: &Design, o: &FaultsOptions, store: &Kept, w: &mut 
     w.say("building the device");
     let firmware = build_firmware(p, d)?;
     let name = whole(p, d, &firmware, o);
-    if let Some(r) = store.get(&name) {
+    if let Some(r) = FaultsReport::kept(store, &name, safety) {
         w.say("nothing has changed since an earlier run, so it was not repeated");
         return Ok(r);
     }
@@ -214,7 +215,7 @@ pub fn faults(p: &Project, d: &Design, o: &FaultsOptions, store: &Kept, w: &mut 
         crew.rounds(&last, &first, o.rounds, &excluded, &mut known, w)?;
     }
     let report = crew.report(o, &known, &excluded);
-    store.put(&name, &report);
+    report.keep(store, &name);
     Ok(report)
 }
 
