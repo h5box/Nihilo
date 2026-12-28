@@ -1,0 +1,21 @@
+part,what,pin,low,high,page
+all,absolute,IN nSD,-0.3V,10V,2
+all,absolute,LO,-0.3V,-,2
+all,over-supply,LO,-,0.3V,2
+all,absolute,VCC,-0.3V,25V,2
+all,absolute,VS,-,-,-
+all,over-supply,VS,-,0.3V,2
+all,absolute,HO,-,-,-
+all,over-supply,HO,-,0.3V,2
+all,absolute,VB,-0.3V,625V,2
+all,operating,IN nSD,0V,5V,2
+all,operating,LO,0V,-,2
+all,operating,VCC,10V,20V,2
+all,operating,VS,-5V,600V,2
+all,operating,HO,-,-,-
+all,operating,VB,-,-,-
+all,watts,,-,0.625W,2
+all,theta-ja,,-,200C/W,2
+all,junction,,-,150C,2
+all,ambient,,-40C,125C,2
+all,esd-hbm,,-,-,-

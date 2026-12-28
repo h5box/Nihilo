@@ -1,0 +1,28 @@
+part,item,least,typical,most,unit,condition,page
+X1G0041710033,frequency,-,25,-,MHz,-,4
+X1G0041710031,frequency,-,24,-,MHz,-,4
+all,stability,-50,-,50,ppm,-,8
+all,aging,-3,-,3,ppm,-,8
+all,waveform,-,cmos,-,-,-,2
+all,output_low,-,-,0.1,xVCC,-,9
+all,output_high,0.9,-,-,xVCC,-,9
+all,edge,-,-,3,ns,cl=15pF; vcc=2.5V..3.3V +-10% 20%..80% VCC,9
+all,duty,45,50,55,%,-,9
+all,supply_current,-,-,1.8,mA,vcc=1.62V..1.98V; no load 20MHz<fo<=40MHz,9
+all,standby_current,-,-,2.1,uA,-; vcc=1.8V+-10% or +-5% nST=GND,9
+all,startup_time,-,-,3,ms,-,9
+all,enable_high,0.8,-,-,xVCC,-,9
+all,enable_low,-,-,0.2,xVCC,-,9
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,high,-,-,-,24
+all,enable_open,-,on,-,-,-,24
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,125,C,-,9
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VCC,-,-,pin=nST,8

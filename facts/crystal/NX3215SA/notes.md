@@ -1,0 +1,8 @@
+- Official NDK datasheet `NDKX01-00001-002` (9 pages, no printed date; PDF metadata CreationDate `2025-09-19`). `-002` is kept in `document` with `revision = -`.
+- Table 1 (p.2) lists spec codes `STD-MUA-14` (6.0 pF), `STD-MUA-9` (9.0 pF), and `STD-MUA-8` (12.5 pF) without full concatenated order strings, so only the requested `NX3215SA-32.768K-STD-MUA-8` is in `source.csv`.
+- `shunt` (C0) and `aging` are not printed in `NDKX01-00001-002`, so left `-` in `values.csv`. (For reference only, NDK's 1-page catalog sheet `1803C_NX3215SA_e` lists Shunt Capacitance Typ. 1.0 pF / Max. 1.5 pF.)
+- `parabola`: p.2 prints `-0.04` in the `max` column with unit `ppm/°C²`; entered as `most = -0.04` with form unit `ppm`.
+- `tolerance`: `-20` to `+20 ×10^-6` at `+25°C`, explicitly noted "Not include aging".
+- `turnover`: p.2 prints `min +20, max +30 °C` (equivalent to `+25°C ± 5°C` in catalog sheets).
+- `dimensions` (p.4): header states general `Tolerance : +/-0.1mm`; untoleranced terminal dimensions (`0.75`, `1.3`) are entered in `typical`, and the package-bottom pad gap is `1.7 mm` (not a `case.csv` field). `land_centres` is not printed.
+- `packing`: `reel 3000` (p.5 `MAX. 3000 pcs` and p.6 `QTY. 3,000 PCS`). Other specs on p.2: Fundamental overtone, Insulation resistance min 500 MΩ at DC 100 V ± 15 V.

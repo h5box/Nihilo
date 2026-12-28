@@ -1,0 +1,27 @@
+item,least,typical,most,unit,condition,page
+frequency,-,12,-,MHz,-,29
+stability,-25,-,25,ppm,-,3
+aging,-5,-,5,ppm,-,3
+waveform,-,cmos,-,-,-,1
+output_low,-,-,0.2,xVCC,-,3
+output_high,0.8,-,-,xVCC,-,3
+edge,-,1.4,3.0,ns,cl=15pF; vdd=1.8V 20%..80% Ta=25C,4
+duty,45,-,55,%,-,3
+supply_current,-,-,-,-,vcc=-,-
+standby_current,-,-,15,uA,-,3
+startup_time,-,1.0,1.3,ms,-,3
+enable_high,0.75,-,-,xVCC,-,3
+enable_low,-,-,0.25,xVCC,-,3
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,9
+enable_open,-,on,-,-,-,9
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,6
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=STANDBY#,3

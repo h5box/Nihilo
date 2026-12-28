@@ -1,0 +1,9 @@
+- Ordering code DSC1001DE2-012.0000 is decoded from Product Identification System (p. 29): D = 4-Lead 2.5x2.0 mm VDFN (J5A / legacy CDFN2520-4LD-PL-1), E = -20..+70C, 2 = +/-25 ppm, 012.0000 = 12 MHz, blank packing = 110/Tube.
+- DSC1001DE5-150.0000 appears in full on p. 29 (Example c) in the same D package.
+- Abs Max (p. 3) only gives Input Voltage (VIN) -0.3V to VDD+0.3V and ESD (4 kV HBM, +/-200V MM, 1.5 kV CDM); no separate abs max for VDD or OUT, and no watts or theta-ja values are given.
+- Table 1-1 gives No-Load IDD (CL=0pF, RL=inf, TA=25C) only at 1/27/70/150 MHz, not 12 MHz, so supply_current is `-`: at 1.8V 6.0/6.3 mA (1 MHz), 6.5/7.1 mA (27 MHz); at 2.5V 6.0/6.4, 6.7/7.5 mA; at 3.3V 6.0/6.5, 6.8/8.0 mA (typ/max).
+- Rise time `edge` uses the first printed DSC1001 (CL=15pF, 20%-80%, 25C) line: VDD=1.8V (1.4 typ / 3.0 max ns, p. 4). At 2.5V and 3.3V it is 1.0 typ / 2.0 max ns (pp. 4-5).
+- STANDBY# is active-low standby (Low = Hi-Z, High or Open = Output ON, p. 9), so enable_active=high and enable_open=on.
+- Aging is printed as +/-5 ppm in the MAX column (1 year @ +25C, p. 3), recorded symmetrically as -5..5 ppm.
+- VDFN-4 (C04-1004 Rev B / C04-3004 Rev B, pp. 23-25): pitch e=1.65 BSC runs along D=2.50 BSC (body_along), opposite rows span E=2.00 BSC (body_across/span). No center pad (only 7x5 mm has one). Other drawing dims: A1=0.00..0.05 (nom 0.02), A3=0.10 REF, L1=0.05..0.15, K=0.70 REF, land gap G1=0.95 min.
+- In p. 24 table image, the MIN/NOM vertical border clips the rightmost pixel of 0.80, 0.00, 0.60, 0.60, 0.05.

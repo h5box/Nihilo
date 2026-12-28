@@ -1,0 +1,10 @@
+- Branding/edition: PD60174 revG (4/4/2006) carries the International Rectifier logo; PDF metadata lists Author=Infineon (Rev. 1.1, ModDate 2019-05-20).
+- Order number: IR2184STRPBF is the tape-and-reel lead-free SOIC-8 variant; page 24 prints IR2184S and IR2184SPbF without TR or reel quantity, so packing is `-`.
+- Shared datasheet with IR21844 (14-pin): IR2184S (8-pin SOIC) omits VSS and DT pins; VSS references in p.2/p.3 tables map to COM (ground) for IR2184.
+- Absolute max VS low is VB-25V, HO low is VS-0.3V (both formula lows set to `-`); transient dVS/dt max is 50 V/ns; VS logic state held down to -VBS (p.2 Note 1).
+- Note 2 (p.2): IN and SD̄ are internally clamped with a 5.2V zener diode (unlike newer IRS2184); recommended VIN max is 5V, absolute max 10V.
+- Page 1 headline lists internal dead-time as 500ns; p.3 table lists RDT=0 dead-time as 280/400/520 ns (typ 400ns). RDT=200k row (4/5/6 us) applies only to IR21844.
+- Shutdown propagation delay (tsd) is 180ns typ / 270ns max; MToff delay matching is 0ns typ / 40ns max (delay_match uses first row MTon 0/90ns).
+- Source/sink currents (1.4A/1.8A min, 1.9A/2.3A typ) are short-circuit pulsed ratings (PW <= 10 us). No continuous output current, Ron, or ESD rating printed.
+- Input pins: VSD,TH+ (2.7V min) and VSD,TH- (0.8V max) have only MIN/MAX bounds, so placed in input_high/input_low per forms.md. IIN- max is 1.0 uA (IN=0V, SD̄=5V); p.4 block diagram shows IN pulled down to COM and SD̄ pulled up to +5V (no resistance values).
+- SOIC-8 (MS-012AA) footprint prints pitch 1.27, outer 6.46, pad 1.78 x 0.72 mm; lead thickness c=0.19..0.25mm, standoff A1=0.10..0.25mm.

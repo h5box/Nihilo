@@ -1,0 +1,9 @@
+pad,name,kind
+1,IN,input
+2,nSD,input
+3,COM,ground
+4,LO,passive
+5,VCC,power-in
+6,VS,passive
+7,HO,passive
+8,VB,passive

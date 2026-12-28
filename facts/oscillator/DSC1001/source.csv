@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip Technology,,,,,1
+title,DSC1001/3/4 1.8V-3.3V Low-Power Precision CMOS Oscillators,,,,,1
+document,DS20005529,,,,,1
+revision,D,,,,,27
+date,June 2025,,,,,27
+address,https://docs.rs-online.com/1663/A700000015119617.pdf,,,,,-
+sha256,49dfeef572e548235e2972cb753c9b20bbc13fd812b60cc567bcdbd960e9e8a8,,,,,-
+pages,31,,,,,-
+number,DSC1001DE2-012.0000,VDFN-4,-20C..70C,tube 110,-,29
+number,DSC1001DE5-150.0000,VDFN-4,-20C..70C,tube 110,stability=-10ppm..10ppm frequency=150MHz,29
