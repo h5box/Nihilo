@@ -158,8 +158,10 @@ enum {
 #define CHIP_MOTOR_TIMED(W)                                                                                            \
     W(COMP, comp_due, 0)                                                                                               \
     W(OPAMP, opamp_due, 0)                                                                                             \
-    W(LPTIM, lptim_due, 0) W(LPTIM_SYNC, lptim_synced, 0) W(SLOW_LSI, slow_due, 0) W(SLOW_LSE, slow_due, 1)            \
-        W(SLOW_HSE, slow_due, 2) W(CRYSTAL, crystal_due, 0) W(PVD, detector_due, 0)
+    W(LPTIM, lptim_due, 0)                                                                                             \
+    W(LPTIM_SYNC, lptim_synced, 0)                                                                                     \
+    W(SLOW_LSI, slow_due, 0)                                                                                           \
+    W(SLOW_LSE, slow_due, 1) W(SLOW_HSE, slow_due, 2) W(CRYSTAL, crystal_due, 0) W(PVD, detector_due, 0)
 #endif
 #define MOTOR_TIMED(W)                                                                                                 \
     W(START, start_due, 0)                                                                                             \
