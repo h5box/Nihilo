@@ -584,6 +584,16 @@ class Tables(unittest.TestCase):
         with Changed("load-switch/BIAS6", "limits.csv", "VBIAS,2.5V,5.5V", "VBIAS,-,5.5V") as home, self.assertRaises(Missing):
             written(home)
 
+    def test_two_banks_of_buffers_let_go_one_after_the_other(self):
+        files = written(os.path.join(EXAMPLES, "logic/BANK8"))
+        for word in ("2Y4 output", "off-while 2OE high", "off-while 1OE high", '"model/gate-banks/banks.c"'):
+            self.assertIn(word, files["package.nhl"])
+        # While 1OE is off and 2OE is not, the first bank is pulled up and the second still drives.
+        self.assertIn("expect volts Y11_4 4.9V..5.05V from 4.1ms to 4.9ms", files["test/main.nhl"])
+        self.assertIn("expect volts Y11_5 0V..", files["test/main.nhl"])
+        with Changed("logic/BANK8", "pins.csv", "2Y4,", "2Y5,") as home, self.assertRaises(Missing):
+            written(home)
+
     def test_an_order_number_is_written_as_its_maker_writes_it(self):
         """The tables have `_` for a blank, and some numbers have a real one: the shop's list says which it is."""
         with Changed("switch/KEY4", "source.csv", "KEY4-160", "KEY4_160_LFS") as home:

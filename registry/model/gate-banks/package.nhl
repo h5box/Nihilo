@@ -1,0 +1,4 @@
+package "1.0.0"
+brief "Eight buffers in two banks of four, each bank with its enable pin, as the 74x244 has them: the gates of logic/gate with those names"
+
+use logic/gate
