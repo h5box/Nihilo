@@ -44,9 +44,9 @@ static const drive_config CONFIG = {
     /* The middle of the pulses starts both converters. Their clock is that of the core, 180 MHz, by 6: 30 MHz. After at
      * most 3 clocks they sample for 13.5 and convert for 12.5; the second one has C first and then B. So C and A have
      * been seen 0.55 us after the middle, and B 3 + 26 + 13.5 clocks after it: 1.42 us. The driver of the converters
-     * says so (stm32_motor.h of the AT32M412), and test/chip.c asks it. That the gate driver lets go 0.15 us later than
-     * it is told is not counted here: it is all that is left for what the datasheets do not say. */
-    .third_s = THIRD_S,
+     * says so (stm32_motor.h of the AT32M412), and test/chip.c asks it. phases.h says why there is more room behind B.
+     */
+    .third_s = THIRD_SEEN_S + THIRD_ROOM_S,
     /* The motor and what turns with it: packages/my/motor and packages/my/fan say where the numbers come from. */
     .poles = 7,
     .flux = 3.083e-4f,

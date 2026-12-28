@@ -29,7 +29,7 @@ typedef struct drive_config {
     float hertz;     /* periods in a second: one look, one answer */
     float dead_s;    /* in which neither transistor of a phase conducts */
     float duty_most; /* the lower transistors conduct for the rest, so that there is a current to be seen */
-    float third_s;   /* from the middle of the pulses until the current of the third phase has been seen */
+    float third_s;   /* so long after the middle the third lower transistor has to conduct for its current to count */
 
     float poles;   /* pairs of them */
     float flux;    /* Wb, the peak of what the magnets lead through a phase */
@@ -130,7 +130,8 @@ typedef struct drive {
     float empty;  /* s for which the supply was too low, */
     float fast;   /* and the rotor too fast, */
     float astray; /* A, the sum of the three currents, smoothed: */
-    float creeps; /* by this share of what is missing in a period */
+    float creeps; /* by this share of what is missing in a period, */
+    float due;    /* and by this one at the next look, for all periods since the last */
     foc_ab felt;  /* sums and first looks of the measurements */
     float sum[4];
 } drive;

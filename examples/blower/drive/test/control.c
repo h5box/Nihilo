@@ -30,9 +30,9 @@
 #define SHOWS 140.0
 #define ODD 0.04
 #define DRIFT 0.4
-/* s that a lower transistor goes on after the timer has told it to let go: the way through the gate driver, typical, by
- * the same table */
-#define GOES_ON 150e-9
+/* s for which a lower transistor has to be told to conduct after its current has been seen. Nothing here may count on
+ * the way through the gate driver: 0.15 us is typical by the same table, and it names no least value. */
+#define ROOM 0.2e-6
 /* The board in the handle opens the switch of the pack when that has given so many amperes more than the drive says it
  * takes, in so many looks one after the other. */
 #define HANDLE_AMPS 3.0
@@ -163,12 +163,12 @@ static found play(world w) {
                 drive_sample now = {.volts = (float)seen};
                 for (int x = 0; x < 3; x++) {
                     /* The amplifier settles while the lower transistor conducts, and that has to go on until the
-                     * current has been seen. */
+                     * current has been seen, and for some time more. */
                     const double lower = (1 - duty[x]) * period / 2,
                                  settled = 1 - exp(-fmax(lower - 200e-9, 0) / 0.3e-6);
                     double shows = x == w.leg && t >= w.breaks_at ? phase[x] - volts * leak_up : phase[x];
                     shows *= settled * (x == 0 ? 1 + w.gain : 1 - w.gain);
-                    if (!on || lower + GOES_ON < seen_after[x])
+                    if (!on || lower < seen_after[x] + ROOM)
                         shows = 0;
                     shows += on && t > 0.9 ? w.drift : 0;
                     now.amps[x] = (float)(most(-SHOWS, least(SHOWS, shows)) + w.noise * noise());
@@ -289,17 +289,18 @@ static void born_broken(double ohms) {
     puts("");
 }
 
-/* The drive does not count on the third current where the lower transistor lets go before it has been seen, and always
- * on the two others. That says something only if the third one is the last, and if the drive knows when. */
+/* The drive does not count on the third current where the lower transistor lets go too soon after it has been seen, and
+ * always on the two others. That says something only if the third one is the last, and if the drive knows when. */
 static void looks_in_time(void) {
     const double shortest = (1 - (double)CONFIG.duty_most) / (double)CONFIG.hertz / 2;
-    const bool good = seen_after[0] <= shortest && seen_after[1] <= shortest && seen_after[2] <= (double)CONFIG.third_s;
+    const double left[3] = {shortest - seen_after[0], shortest - seen_after[1], (double)CONFIG.third_s - seen_after[2]};
+    const bool good = left[0] >= ROOM && left[1] >= ROOM && left[2] >= ROOM;
     all++;
     bad += !good;
-    printf("%s the currents are seen %.3f, %.3f and %.3f us after the middle: the drive counts on the first two up to "
-           "%.3f us, on the third up to %.3f us\n",
-           good ? "ok  " : "FAIL", 1e6 * seen_after[0], 1e6 * seen_after[1], 1e6 * seen_after[2], 1e6 * shortest,
-           1e6 * (double)CONFIG.third_s);
+    printf("%s the currents are seen %.3f, %.3f and %.3f us after the middle, %.3f, %.3f and %.3f us before the drive "
+           "stops to count on them\n",
+           good ? "ok  " : "FAIL", 1e6 * seen_after[0], 1e6 * seen_after[1], 1e6 * seen_after[2], 1e6 * left[0],
+           1e6 * left[1], 1e6 * left[2]);
 }
 
 int main(void) {
