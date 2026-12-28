@@ -196,7 +196,7 @@ fn a_solid_says_what_lies_down() {
     let of = |words: &str| compiled(&format!("solid A {{ box a 10mm x 10mm x 10mm; {words} }}")).solids[0].down;
     assert_eq!([of(""), of("down back z"), of("down x")], [None, Some((2, false)), Some((0, true))]);
     wrong("made milled; material \"6061\"; down z", "A is not printed", "say `made printed`");
-    wrong("hold a.bottom; load l 5N back z on a.top; down x", "layers along z", "`down back z`");
+    wrong("hold a.bottom; load l 5N along back z on a.top; down x", "layers along z", "`down back z`");
 }
 
 /// What a source says about a file, before anybody looks into it.
