@@ -1,0 +1,48 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,-
+title,SRR1280 Series - Shielded SMD Power Inductors,,,,,1
+document,-,,,,,-
+revision,03/18,,,,,2
+date,03/18,,,,,2
+address,https://static.chipdip.ru/lib/457/DOC012457365.pdf,,,,,-
+sha256,92aae6d6fc0b926c97158f5fc83556cac17fa036eba80b65727f49921a83b207,,,,,-
+pages,3,,,,,-
+number,SRR1280-220M,SRR1280,-40C..125C,reel 400,-,1
+number,SRR1280-470M,SRR1280,-40C..125C,reel 400,inductance=47uH,1
+number,SRR1280-101M,SRR1280,-40C..125C,reel 400,inductance=100uH,1
+number,SRR1280-1R1Y,SRR1280,-40C..125C,reel 400,inductance=1.1uH tolerance=-30%..30%,1
+number,SRR1280-1R2Y,SRR1280,-40C..125C,reel 400,inductance=1.2uH tolerance=-30%..30%,1
+number,SRR1280-1R4Y,SRR1280,-40C..125C,reel 400,inductance=1.4uH tolerance=-30%..30%,1
+number,SRR1280-2R4Y,SRR1280,-40C..125C,reel 400,inductance=2.4uH tolerance=-30%..30%,1
+number,SRR1280-3R3Y,SRR1280,-40C..125C,reel 400,inductance=3.3uH tolerance=-30%..30%,1
+number,SRR1280-3R5Y,SRR1280,-40C..125C,reel 400,inductance=3.5uH tolerance=-30%..30%,1
+number,SRR1280-4R5Y,SRR1280,-40C..125C,reel 400,inductance=4.5uH tolerance=-30%..30%,1
+number,SRR1280-4R7Y,SRR1280,-40C..125C,reel 400,inductance=4.7uH tolerance=-30%..30%,1
+number,SRR1280-5R6Y,SRR1280,-40C..125C,reel 400,inductance=5.6uH tolerance=-30%..30%,1
+number,SRR1280-6R1Y,SRR1280,-40C..125C,reel 400,inductance=6.1uH tolerance=-30%..30%,1
+number,SRR1280-6R8Y,SRR1280,-40C..125C,reel 400,inductance=6.8uH tolerance=-30%..30%,1
+number,SRR1280-7R5Y,SRR1280,-40C..125C,reel 400,inductance=7.5uH tolerance=-30%..30%,1
+number,SRR1280-7R6Y,SRR1280,-40C..125C,reel 400,inductance=7.6uH tolerance=-30%..30%,1
+number,SRR1280-8R2Y,SRR1280,-40C..125C,reel 400,inductance=8.2uH tolerance=-30%..30%,1
+number,SRR1280-100M,SRR1280,-40C..125C,reel 400,inductance=10uH,1
+number,SRR1280-120M,SRR1280,-40C..125C,reel 400,inductance=12uH,1
+number,SRR1280-150M,SRR1280,-40C..125C,reel 400,inductance=15uH,1
+number,SRR1280-180M,SRR1280,-40C..125C,reel 400,inductance=18uH,1
+number,SRR1280-270M,SRR1280,-40C..125C,reel 400,inductance=27uH,1
+number,SRR1280-330M,SRR1280,-40C..125C,reel 400,inductance=33uH,1
+number,SRR1280-390M,SRR1280,-40C..125C,reel 400,inductance=39uH,1
+number,SRR1280-560M,SRR1280,-40C..125C,reel 400,inductance=56uH,1
+number,SRR1280-680M,SRR1280,-40C..125C,reel 400,inductance=68uH,1
+number,SRR1280-820M,SRR1280,-40C..125C,reel 400,inductance=82uH,1
+number,SRR1280-121K,SRR1280,-40C..125C,reel 400,inductance=120uH tolerance=-10%..10%,1
+number,SRR1280-151K,SRR1280,-40C..125C,reel 400,inductance=150uH tolerance=-10%..10%,1
+number,SRR1280-181K,SRR1280,-40C..125C,reel 400,inductance=180uH tolerance=-10%..10%,1
+number,SRR1280-221K,SRR1280,-40C..125C,reel 400,inductance=220uH tolerance=-10%..10%,1
+number,SRR1280-271K,SRR1280,-40C..125C,reel 400,inductance=270uH tolerance=-10%..10%,1
+number,SRR1280-331K,SRR1280,-40C..125C,reel 400,inductance=330uH tolerance=-10%..10%,1
+number,SRR1280-391K,SRR1280,-40C..125C,reel 400,inductance=390uH tolerance=-10%..10%,1
+number,SRR1280-471K,SRR1280,-40C..125C,reel 400,inductance=470uH tolerance=-10%..10%,1
+number,SRR1280-561K,SRR1280,-40C..125C,reel 400,inductance=560uH tolerance=-10%..10%,1
+number,SRR1280-681K,SRR1280,-40C..125C,reel 400,inductance=680uH tolerance=-10%..10%,1
+number,SRR1280-821K,SRR1280,-40C..125C,reel 400,inductance=820uH tolerance=-10%..10%,1
+number,SRR1280-102K,SRR1280,-40C..125C,reel 400,inductance=1000uH tolerance=-10%..10%,1

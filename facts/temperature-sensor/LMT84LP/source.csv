@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMT85 1.8-V, SC70/TO-92/TO-92S, Analog Temperature Sensors",,,,,1
+document,SNIS168,,,,,1
+revision,E,,,,,1
+date,MARCH 2013-REVISED OCTOBER 2017,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmt85.pdf,,,,,-
+sha256,c89e9110e95bc47d3db921682bba0d8df9c06d696c0586bbf8a43e041d372f17,,,,,-
+pages,30,,,,,-
+number,LMT85LP,TO-92-3,-50C..150C,reel 1800,-,17
+number,LMT85LPM,TO-92-3,-50C..150C,reel 2000,-,17

@@ -1,0 +1,9 @@
+- Datasheet is Bourns SRP1038A Series REV. 06/15 (3 pages, via Distrelec); no separate document number is printed, so `date` uses `06/15`. Later Bourns revisions exist (e.g. REV. 05/18 in search snippets) that add SRP1038A-R20M and distinguish lead-frame vs non-lead-frame terminals, while this sheet has 21 part numbers and a single terminal drawing.
+- Misprint on page 1 Product Dimensions: the height inch conversion prints `(.150 + .008)` (missing the minus bar under `+`) alongside `3.8 ± 0.2` mm.
+- Operating Temperature is `-40 °C to +150 °C (Temperature rise included)`, distinct from Storage Temperature (`-40 °C to +125 °C`).
+- No operating voltage limit is given; `Test Voltage 1.0 V` in General Specifications is the inductance measurement voltage at `100 KHz`.
+- `Irms` and `Isat` columns have no MIN/TYP/MAX label; both are placed in `high` of `limits.csv`.
+- `Q (Min.) @100 KHz / 1 V` is 20 for both SRP1038A-100M and SRP1038A-4R7M.
+- In Product Dimensions, `11.0 ± 0.5 mm` spans the outer edges of the protruding terminals (`span`); body-only length across leads is not dimensioned.
+- Recommended Layout prints outer span (13.6 mm), inner gap (5.4 mm), and pad width (3.5 mm), but not pad length or center-to-center spacing.
+- Construction notes: shielded, carbonyl powder core, enameled copper wire, Sn terminal finish, AEC-Q200 qualified, RoHS compliant, halogen free.

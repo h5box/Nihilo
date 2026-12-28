@@ -1,0 +1,30 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,SRP1038A Series - Shielded Power Inductors,,,,,1
+document,-,,,,,-
+revision,06/15,,,,,3
+date,06/15,,,,,3
+address,https://media.distrelec.com/Web/Downloads/_t/ds/SRP1038A_eng_tds.pdf,,,,,-
+sha256,4ba832fffce5d7b80d9d43f894d27bf7f052a2579164a16419b20dcee26105f8,,,,,-
+pages,3,,,,,-
+number,SRP1038A-100M,SRP1038A,-40C..150C,reel 500,-,1
+number,SRP1038A-4R7M,SRP1038A,-40C..150C,reel 500,inductance=4.7uH,1
+number,SRP1038A-R22M,SRP1038A,-40C..150C,reel 500,inductance=0.22uH,1
+number,SRP1038A-R27M,SRP1038A,-40C..150C,reel 500,inductance=0.27uH,1
+number,SRP1038A-R33M,SRP1038A,-40C..150C,reel 500,inductance=0.33uH,1
+number,SRP1038A-R36M,SRP1038A,-40C..150C,reel 500,inductance=0.36uH,1
+number,SRP1038A-R39M,SRP1038A,-40C..150C,reel 500,inductance=0.39uH,1
+number,SRP1038A-R45M,SRP1038A,-40C..150C,reel 500,inductance=0.45uH,1
+number,SRP1038A-R56M,SRP1038A,-40C..150C,reel 500,inductance=0.56uH,1
+number,SRP1038A-1R0M,SRP1038A,-40C..150C,reel 500,inductance=1.0uH,1
+number,SRP1038A-1R2M,SRP1038A,-40C..150C,reel 500,inductance=1.2uH,1
+number,SRP1038A-1R5M,SRP1038A,-40C..150C,reel 500,inductance=1.5uH,1
+number,SRP1038A-2R2M,SRP1038A,-40C..150C,reel 500,inductance=2.2uH,1
+number,SRP1038A-3R3M,SRP1038A,-40C..150C,reel 500,inductance=3.3uH,1
+number,SRP1038A-5R6M,SRP1038A,-40C..150C,reel 500,inductance=5.6uH,1
+number,SRP1038A-6R8M,SRP1038A,-40C..150C,reel 500,inductance=6.8uH,1
+number,SRP1038A-8R2M,SRP1038A,-40C..150C,reel 500,inductance=8.2uH,1
+number,SRP1038A-150M,SRP1038A,-40C..150C,reel 500,inductance=15uH,1
+number,SRP1038A-220M,SRP1038A,-40C..150C,reel 500,inductance=22uH,1
+number,SRP1038A-330M,SRP1038A,-40C..150C,reel 500,inductance=33uH,1
+number,SRP1038A-470M,SRP1038A,-40C..150C,reel 500,inductance=47uH,1

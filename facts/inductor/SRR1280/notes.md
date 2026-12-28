@@ -1,0 +1,10 @@
+- Source: Bourns REV. 03/18 PDF fetched from static.chipdip.ru (bears Arrow.com footer; bourns.com excluded per README, Mouser timed out/reset HTTP/2). RS Components holds older REV. 03/15.
+- Document number: none printed on datasheet; page 3 is the generic Legal Disclaimer Notice bearing C1753 05/17/18R.
+- Operating temperature (-40 C to +125 C) includes self-heating (40 C max rise at rated I rms), leaving 85 C max ambient at full I rms.
+- For all three listed parts (-220M, -470M, -101M), typical I sat (25% drop) is slightly lower than max I rms (40 C rise).
+- Inductance test condition for -100M to -102K is 1 kHz/1 V (100 kHz/1 V for -1R1Y to -8R2Y); the table Test Freq. column applies to Q only.
+- REV. 03/18 adds MSL 1, ESD Classification (HBM) N/A, and K-Factor (21, 15, 10 for -220M, -470M, -101M); earlier REV. 03/15 listed Test Voltage 0.1 V at 100 kHz.
+- Product Dimensions prints 7.0 mm TYP. gap between the two bottom terminals, not individual terminal length (`lead_length` is `-`). Terminals sit underneath and flush with the 12.5 mm body (`span` = `body_across`).
+- Recommended Layout gives 2.9 REF. x 5.4 REF. pads with 6.8 REF. inner gap; outer span and center-to-center distance are not printed.
+- Non-monotonic table entries exist elsewhere in the series (e.g. -1R2Y RDC max 18.0 mohm vs -1R1Y 6.5 mohm and -1R4Y 9.8 mohm; -6R1Y I rms 6.60 A vs -6R8Y 7.60 A).
+- All 39 catalog part numbers in the same SRR1280 case are listed in source.csv; diff uses tolerance range for Y (+/-30%) and K (+/-10%) parts vs M (+/-20%).

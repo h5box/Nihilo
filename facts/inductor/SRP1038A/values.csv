@@ -1,0 +1,11 @@
+part,item,least,typical,most,unit,condition,page
+SRP1038A-100M,inductance,-,10,-,uH,-,1
+SRP1038A-4R7M,inductance,-,4.7,-,uH,-,1
+all,tolerance,-20,-,20,%,-,1
+SRP1038A-100M,resistance,-,27,30,mohm,-,1
+SRP1038A-4R7M,resistance,-,15,15.5,mohm,-,1
+all,saturation_drop,-,20,-,%,-,1
+all,heating_rise,-,40,-,C,-,1
+SRP1038A-100M,resonance,-,10,-,MHz,-,1
+SRP1038A-4R7M,resonance,-,16,-,MHz,-,1
+all,shield,-,yes,-,-,-,1

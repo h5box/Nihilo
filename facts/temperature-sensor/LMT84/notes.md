@@ -1,0 +1,8 @@
+- SNIS167E covers LMT84 only (p.17 lists LMT84DCKR in SC70-5; LP/LPG/LPGM/LPM are TO-92/TO-92S and omitted). LMT85DCKR, LMT86DCKR, and LMT87DCKR have separate TI datasheets (SNIS168/SNIS169/SNIS170) and are marked `-`.
+- Table 2 (p.3, Comparable Alternative Devices) summarizes generic gains and supply ranges: LMT84 (-5.5 mV/C, 1.5-5.5 V), LMT85 (-8.2 mV/C, 1.8-5.5 V), LMT86 (-10.9 mV/C, 2.2-5.5 V), LMT87 (-13.6 mV/C, 2.7-5.5 V).
+- Section 7.5 (p.6) has no standalone 25 C accuracy row: 0 to 70 C (VDD 1.5-5.5 V) is -2.7/2.7 C (±0.9 C typ); 70 to 150 C (VDD 1.5-5.5 V) is -2.7/2.7 C (±0.6 C typ); -50 to 0 C (VDD 1.6-5.5 V) is -2.7/2.7 C (±0.9 C typ); -50 to 150 C (VDD 2.3-5.5 V) is ±0.4 C typ only.
+- Section 7.6 (p.6) load regulation is given in mV at 50 uA (source: -1 mV min, -0.22 mV typ; sink: 0.26 mV typ, 1 mV max), not V/A, C/A, or ohm, so `load_regulation` is `-`.
+- Section 7.6 (p.6) `IS` is 5.4 uA typ / 9 uA max over -50 to 150 C (8.1 uA max over 30 to 150 C). `Output drive` is ±50 uA typ; Table 7.1 abs max output current is ±7 mA.
+- `at_zero` from Table 3 (p.9) is 1034 mV; linear approximation Eq.(6) (p.11) uses 1035 mV. Capacitive loads >1100 pF require a series resistor (Table 4, p.12: 3 kohm / 1.5 kohm / 800 ohm).
+- Thermal time constant 10 s typ (1.2 m/s airflow, p.1) applies only to LMT84LPG (TO-92S), not LMT84DCKR (SC70-5).
+- DCK0005A drawing (p.24-25, 4214834/G 11/2024) has typos "Refernce" (p.24 note 3) and "ARROUND" (p.25 solder mask details); all land pattern values are reference dimensions in parentheses.
