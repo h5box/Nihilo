@@ -221,7 +221,7 @@ pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, O
     let mut found = Diags::default();
     let moves = moving(&s, &mut found, ctx)?;
     let mut k = Known::new(&s.design);
-    k.simulate(&s, Fidelity::Fast, &mut ctx.watch());
+    k.simulate_draft(&s, &mut ctx.watch());
     k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
     s.answered(&k.runs, k.physics.is_some());
     if k.layout.is_none() {
@@ -229,8 +229,8 @@ pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, O
     }
     let page = quick(words, &s, &k, true, moves.as_ref())?;
     // What the board still lacks for the factory is no matter of the page.
-    k.found.0.retain(Diag::is_error);
-    for x in &mut k.found.0 {
+    k.found.0.retain(|x| x.is_error() || x.code == "S050");
+    for x in k.found.0.iter_mut().filter(|x| x.is_error()) {
         x.severity = Severity::Warning;
     }
     found.extend(k.found);

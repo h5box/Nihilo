@@ -213,6 +213,7 @@ pub fn around(together: &[Assembled], all: &[Made], specs: &[AssemblySpec]) -> V
         Around {
             mesh: nihilo_mech::Mesh { vertices: mesh.corners.iter().map(|c| c.map(|v| v as f32)).collect(), triangles: mesh.triangles },
             metal: solid.and_then(|i| all.get(i)).is_none_or(|m| Plastic::named(&m.spec.material).is_none()),
+            colour: solid.and_then(|i| all.get(i)).map(|m| m.spec.color.clone()).filter(|c| !c.is_empty()),
             coarse,
             out,
         }

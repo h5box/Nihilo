@@ -150,6 +150,8 @@ pub struct Story {
     pub steps: Vec<Deed>,
     /// In this one the simplified circuit does not do quite what the whole one does.
     pub differs: bool,
+    /// Nobody has compared the two in this one.
+    pub open: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -170,7 +172,7 @@ impl Setup {
         Ok(Setup {
             start: base64::encode(&page::start(d)),
             begin: base64::encode(&page::begin(d, FOREVER, within)?),
-            stories: d.scenarios.iter().filter(|s| s.nodes == 1).map(|s| story(d, s, &tried.differs)).collect::<Result<_, _>>()?,
+            stories: d.scenarios.iter().filter(|s| s.nodes == 1).map(|s| story(d, s, tried)).collect::<Result<_, _>>()?,
             ..Setup::seen(d, tried)
         })
     }
@@ -427,7 +429,7 @@ fn terminals(d: &Design) -> Vec<Terminal> {
     (0..d.parts.len()).filter(shows).map(one).collect()
 }
 
-fn story(d: &Design, s: &Scenario, differs: &[String]) -> Result<Story, Diag> {
+fn story(d: &Design, s: &Scenario, tried: &Tried) -> Result<Story, Diag> {
     let deed = |step: &Step| -> Result<Deed, Diag> {
         let act = base64::encode(&page::act(d, &step.action)?);
         let plain = Deed { at: step.at, act, knob: None, press: false, says: None, air: None };
@@ -444,7 +446,7 @@ fn story(d: &Design, s: &Scenario, differs: &[String]) -> Result<Story, Diag> {
         })
     };
     let steps = s.steps.iter().map(deed).collect::<Result<_, _>>()?;
-    Ok(Story { name: s.name.clone(), seconds: s.duration, ambient: s.ambient_c, steps, differs: differs.contains(&s.name) })
+    Ok(Story { name: s.name.clone(), seconds: s.duration, ambient: s.ambient_c, steps, differs: tried.differs.contains(&s.name), open: tried.open.contains(&s.name) })
 }
 
 #[cfg(test)]
@@ -487,7 +489,7 @@ mod tests {
         let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel");
         let d = compile(&Project::load(&dir).unwrap()).design.unwrap();
         let of = |differs: &[&str]| {
-            let tried = Tried { range: None, differs: differs.iter().map(|s| s.to_string()).collect() };
+            let tried = Tried { range: None, differs: differs.iter().map(|s| s.to_string()).collect(), open: Vec::new() };
             let s = Setup::of(&d, &tried).unwrap();
             ["temperature", "humidity", "volts"].map(|name| s.knobs.iter().find(|k| k.name == name).unwrap().tried)
         };

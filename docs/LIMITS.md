@@ -465,8 +465,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   which bytes are numbers: a state that a program tells as a number may be off by 1 behind a reading that is another one, and nobody says so.
 - `nihilo view --page` simulates in its page whatever device has a small form, one at a time. It says when a supply, a plug, the
   air or anything that one sets leaves the range in which its simplified circuit was held against the whole one, when that differs in a scenario,
-  and when nobody has held it. Each is watched on its own: values that were all tried, but never together, are not told. The light, the ground and the timbre of a
-  sounder are for show, and so is how bright a lamp looks; whether it shines, in what colour, and how high a tone is are computed. A tone is heard
+  and when nobody has held it, as in a scenario longer than 60 s. Each is watched on its own: values that were all tried, but never together, are not told. The light, the ground and the timbre of a
+  sounder are for show, and so is how bright a lamp looks, and that a pale piece up to 3 mm thick that lies before it shines in its place; whether it shines, in what colour, and how high a tone is are computed. A tone is heard
   at the pins of a controller that drive the sounder; what an amplifier with a chip of its own plays is not heard yet. What a package or a design
   says about itself stands on the page in its own words, also where the page speaks Chinese. The pace is that of the machine that shows the page:
   below that of the clock the page says so and names what takes the time.
