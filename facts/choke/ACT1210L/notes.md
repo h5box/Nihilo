@@ -1,0 +1,8 @@
+- Source: TDK Electronics AG datasheet (Nov 2020, Farnell 3972759.pdf); footer shows 11/20 and no doc ID. Internal code B82786L0204N002 is listed alongside ordering code ACT1210L-201-2P-TL00 (p4).
+- Older TDK Corp catalog sheet (Farnell 2724125.pdf, `cmf_automotive_signal_act1210l-201_en`, 20181004) agrees on core ratings/dimensions, but derates from 70 mA to ~50 mA at 125 C vs derating to 0 at 125 C on p5 of 3972759.pdf (curve IND1693-A, starting near 110 C).
+- `inductance` is common-mode `LR` = 200 uH with tolerance -10/+30% at 100 kHz, 100 mV, +20 C (min/max in uH not printed). `resistance` = 5.5 ohm max per winding at +20 C. Rated current `IR` = 70 mA is referred to 50 Hz, +20 C.
+- `impedance`, `cutoff`, and `withstand` are not tabulated (p5 IND1776-7 gives typical curve only; `impedance` is not marked `curve`). `Riso,min` = 10 Mohm is measured at 50 V DC, +20 C (not a dielectric withstand rating).
+- No polarity dot/marking (p3 IND0995-W); windings are 1-4 and 2-3. AEC-Q200 qualified, 0.075 g approx., coplanarity 0.1 mm CZ (4x).
+- `pitch`, `land_pitch`, `land_centres`, `land_length`, and `land_width` are not printed. Printed gaps/spans imply lead pitch 1.1 mm (0.6 wide, 0.5 gap) vs pad pitch 1.0 mm (1.6 outer, 0.4 gap along row), and pad length 1.05 mm (4.1 outer, 2 inner).
+- Note `body_across` (3.2+/-0.2) spans the flat bottom feet/core, while `span` (3.9 max) includes the protruding terminal ears.
+- No `lands.csv` needed: four equal pads in two symmetric rows.

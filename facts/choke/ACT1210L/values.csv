@@ -1,0 +1,6 @@
+item,least,typical,most,unit,condition,page
+impedance,-,-,-,ohm,f=-,-
+inductance,-,200,-,uH,-,4
+resistance,-,-,5.5,ohm,-,4
+cutoff,-,-,-,Hz,-,-
+withstand,-,-,-,V,-,-

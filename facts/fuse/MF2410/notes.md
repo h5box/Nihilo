@@ -1,0 +1,8 @@
+- Source is AEM "AirMatrix Surface Mount Fuses, MF Series, 2410 Size" (Revision of May 2019, 8 pages) mirrored at datasheet.lcsc.com (C83798); no document number is printed (pages 2 and 4 bear catalog numbers 67 and 69).
+- No DC voltage rating is printed anywhere; limits.csv `volts` holds the AC rating (250 VAC, p2) per the fuse form rule.
+- `speed` is left `-` because neither the title nor body names fast/very-fast/slow/very-slow (only part-number code `F` on p5, "IEC 60127-4" compliance and "excellent inrush current withstanding capability" on p1).
+- Operating temperature -55 to 125 C requires de-rating above 25 C (p6 curve: 100% at 25 C, ~75% at 125 C, ~105% at -55 C).
+- Cold resistance (0.038 ohm nom) measured at <=10% rated current and 25 C; voltage drop (123 mV max) at 100% rated current; nominal melting I2t (3.00 A2s) calculated at 0.001 s pre-arcing time (p2).
+- Clearing time at 125% is printed as "1 hour" min (recorded as 3600 s). Marking for MF2410F2.000TM is black `I`.
+- Case 2410 (6125 metric) also specifies gap P >= 3.00 mm between terminations (p1). Land pattern (p5, MF2410 column) gives L=8.60 outer, G=3.00 inner, H=2.80 pad width; pad length and centres are not printed.
+- Reel packing is 2,000 pcs on a 7-inch (178 mm) reel (p5). Approvals: UL E232989, CQC, KC, PSE, VDE 40034853 (p1).

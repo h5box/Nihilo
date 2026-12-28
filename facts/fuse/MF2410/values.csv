@@ -1,0 +1,10 @@
+item,least,typical,most,unit,condition,page
+speed,-,-,-,-,-,-
+volts_ac,-,250,-,V,-,2
+cold_ohms,-,0.038,-,ohm,-,2
+melting,-,3.00,-,A2s,-,2
+breaking,-,100,-,A,v=250Vac,2
+opening,3600,-,-,s,load=125%,1
+opening,-,-,120,s,load=200%,1
+opening,0.001,-,0.01,s,load=1000%,1
+drop,-,-,123,mV,-,2

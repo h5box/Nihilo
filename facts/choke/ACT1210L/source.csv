@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,TDK Electronics AG,,,,,1
+title,"Data and signal line chokes, ACT1210L common-mode chokes, EIA 1210",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,November 2020,,,,,1
+address,https://www.farnell.com/datasheets/3972759.pdf,,,,,-
+sha256,dea4269a69300536db74d9e183e16d23ca6ab9cf8b83564bd4feb3db75493f87,,,,,-
+pages,8,,,,,-
+number,ACT1210L-201-2P-TL00,EIA 1210,-40C..125C,reel 6000,-,4

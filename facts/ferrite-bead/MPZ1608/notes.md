@@ -1,0 +1,8 @@
+- PDF is the 11-page official TDK datasheet (`20180413 / beads_commercial_power_mpz1608_en.fm`, April 2018) with a 1-page Mouser distributor link sheet appended as page 12 (total 12 pages).
+- Two body thicknesses exist: `0.8±0.15 mm` (`A00` suffix, 4 mg; `MPZ1608S601ATA00`, `MPZ1608S221ATA00`) and `0.6±0.15 mm` (`AH0` suffix, 3 mg; `MPZ1608S101ATAH0`), modeled as `1608-0.8` and `1608-0.6`.
+- `source.csv` lists all 20 full part numbers printed in the page 7 table (target 3 first); truncated/alternate-packing Mouser codes on page 12 (`TD25`, `TDH5`, bare `A`/`B`) are omitted.
+- `MPZ1608S300ATAH0` and `MPZ1608D300BTA00` specify absolute tolerance `±10 Ω` rather than `%` (neither is a target part).
+- `impedance_ghz` and `amps_hot` are `-` per rule 1.3: neither is printed in a table and neither item is marked `curve`.
+- The page 7 derating graph shows rated current flat from -55 °C to 85 °C, then linearly derating to 125 °C (approx. 0.5 A for S601A, 1 A for S221A and S101A at 125 °C); Z/X/R frequency curves are on pages 8–10.
+- Operating and mounted storage temperatures are both -55 °C to +125 °C (page 3); unmounted storage is 5–40 °C, 10–75% RH, <12 months (page 2).
+- `lead_width` uses the `0.8±0.15 mm` dimension because the end-cap terminal wraps the full chip width; `land_centres` and `land_outer` are `-` because page 6 prints only `0.6`, `0.8`, `0.6`, and `0.8`.

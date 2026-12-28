@@ -1,0 +1,8 @@
+- Source is Seiko Epson's exact spec sheet for `X1A0000610006xx` (`©Seiko Epson Corporation 2025`, PDF metadata created `2025-06-11`, modified `2025-07-16`). No document number or revision is printed.
+- Product name printed: `FC-12M 32.768000 kHz 7.0 +20.0-20.0`. Base code `X1A0000610006` takes a 2-digit packing suffix `xx`: `01` cut tape vinyl bag, `11` any qty/reel, `12` reel 250, `14` reel 1000, `00` reel 3000, `18` reel 5000 (recommended); so `packing` is `-`.
+- Excel-to-PDF export clips several labels on page 1: body width prints `1.2±0.0` (trailing digit clipped, so `body_along` has `-` for min/max), aging unit prints `x10^-6 /yea`, footprint note stops at `in the`, and heading reads `2.Specificatoins(characteristics)`.
+- `lead_length` `0.525` mm is measured from inner pad edge to outer body edge (`1.0` mm gap between pads, no pad width printed). Epson's FC-12M family brief (`FC-12M_en.pdf`, not used for numbers) shows unclipped `1.2 ± 0.05`, pad width `1.04`, inner pad length `0.445`, and "in the shaded area."
+- `parabola` `B` is printed in the Max column as `-0.04` with unit `x 10^-6/°C^2` (recorded in `most` with unit `ppm` per the form; `stability` is not printed as a single ppm range).
+- Unlisted specs on page 1: `T_stg` `-55..125 °C` (single product), `GL` `0.5 µW` max, `C1` `6.4 fF` typ, `L1` `3.7 kH` typ, reference weight `5 mg` typ; page 3 reflow profile peak `TP` `+260 °C` over.
+- Bottom view shows an undimensioned, unconnected central circle; recommended footprint forbids circuit patterns in the hatched area between the two pads.
+- Marking on top view: `A634J`.

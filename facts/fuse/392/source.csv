@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,1
+title,392 Series TE5 Time-Lag Fuse,,,,,1
+document,-,,,,,-
+revision,GD,,,,,-
+date,09/13/24,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/907f0867526962971913087fac0ffd8e.pdf?productCode=C142697,,,,,-
+sha256,3c285c4928f61167a128c010222cafcc1aba1661814456dc3fe4863a0cff4fe9,,,,,-
+pages,3,,,,,-
+number,39212000000,TE5-LL,-40C..125C,box 1400,-,3
+number,39215000000,TE5-LL,-40C..125C,box 1400,amps=5A,3
+number,39211000000,TE5-LL,-40C..125C,box 1400,amps=1A,3

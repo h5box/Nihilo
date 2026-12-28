@@ -1,0 +1,29 @@
+item,value,case,ambient,packing,differs,page
+maker,TDK,,,,,1
+title,Chip beads For power line MPZ series MPZ1608 type,,,,,1
+document,beads_commercial_power_mpz1608_en,,,,,2
+revision,20180413,,,,,2
+date,April 2018,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/eac726095489422bc77fe47b36bc99ac.pdf?productCode=C404674,,,,,-
+sha256,92d28786e7fde0b25ece3c6c034e07a61c4d99581969cdd6a4f21be98f3e0d44,,,,,-
+pages,12,,,,,-
+number,MPZ1608S601ATA00,1608-0.8,-55C..125C,reel 4000,-,7
+number,MPZ1608S221ATA00,1608-0.8,-55C..125C,reel 4000,impedance=220ohm resistance=0.050ohm amps=2.2A,7
+number,MPZ1608S101ATAH0,1608-0.6,-55C..125C,reel 4000,impedance=100ohm resistance=0.030ohm amps=3.0A,7
+number,MPZ1608B471ATA00,1608-0.8,-55C..125C,reel 4000,impedance=470ohm,7
+number,MPZ1608S260ATAH0,1608-0.6,-55C..125C,reel 4000,impedance=26ohm resistance=0.007ohm amps=6.0A,7
+number,MPZ1608S300ATAH0,1608-0.6,-55C..125C,reel 4000,impedance=30ohm tolerance=-10ohm..10ohm resistance=0.010ohm amps=5.0A,7
+number,MPZ1608S600ATAH0,1608-0.6,-55C..125C,reel 4000,impedance=60ohm resistance=0.020ohm amps=3.5A,7
+number,MPZ1608S121ATAH0,1608-0.6,-55C..125C,reel 4000,impedance=120ohm resistance=0.045ohm amps=2.0A,7
+number,MPZ1608S181ATAH0,1608-0.6,-55C..125C,reel 4000,impedance=180ohm resistance=0.050ohm amps=2.0A,7
+number,MPZ1608S331ATA00,1608-0.8,-55C..125C,reel 4000,impedance=330ohm resistance=0.080ohm amps=1.7A,7
+number,MPZ1608S471ATA00,1608-0.8,-55C..125C,reel 4000,impedance=470ohm,7
+number,MPZ1608S102ATA00,1608-0.8,-55C..125C,reel 4000,impedance=1000ohm resistance=0.300ohm amps=0.8A,7
+number,MPZ1608R391ATA00,1608-0.8,-55C..125C,reel 4000,impedance=390ohm resistance=0.120ohm amps=1.2A,7
+number,MPZ1608Y600BTA00,1608-0.8,-55C..125C,reel 4000,impedance=60ohm resistance=0.030ohm amps=2.3A,7
+number,MPZ1608Y101BTA00,1608-0.8,-55C..125C,reel 4000,impedance=100ohm resistance=0.040ohm amps=2.0A,7
+number,MPZ1608Y151BTA00,1608-0.8,-55C..125C,reel 4000,impedance=150ohm resistance=0.050ohm amps=1.8A,7
+number,MPZ1608Y221BTA00,1608-0.8,-55C..125C,reel 4000,impedance=220ohm resistance=0.100ohm amps=1.5A,7
+number,MPZ1608D300BTA00,1608-0.8,-55C..125C,reel 4000,impedance=30ohm tolerance=-10ohm..10ohm resistance=0.060ohm amps=1.8A,7
+number,MPZ1608D600BTA00,1608-0.8,-55C..125C,reel 4000,impedance=60ohm resistance=0.100ohm amps=1.2A,7
+number,MPZ1608D101BTA00,1608-0.8,-55C..125C,reel 4000,impedance=100ohm,7

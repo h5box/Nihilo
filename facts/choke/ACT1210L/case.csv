@@ -1,0 +1,25 @@
+case,item,least,typical,most,unit,page
+EIA 1210,pads,-,4,-,x,3
+EIA 1210,pitch,-,-,-,mm,-
+EIA 1210,span,-,-,3.9,mm,3
+EIA 1210,span_along,-,-,-,mm,-
+EIA 1210,lead_length,-,0.6,-,mm,3
+EIA 1210,lead_width,-,0.6,-,mm,3
+EIA 1210,body_across,3.0,3.2,3.4,mm,3
+EIA 1210,body_along,2.3,2.5,2.7,mm,3
+EIA 1210,height,-,-,2.5,mm,3
+EIA 1210,leads_down,-,-,-,mm,-
+EIA 1210,below_across,-,-,-,mm,-
+EIA 1210,below_along,-,-,-,mm,-
+EIA 1210,tab_width,-,-,-,mm,-
+EIA 1210,tab_length,-,-,-,mm,-
+EIA 1210,land_pitch,-,-,-,mm,-
+EIA 1210,land_centres,-,-,-,mm,-
+EIA 1210,land_outer,-,4.1,-,mm,3
+EIA 1210,land_inner,-,2,-,mm,3
+EIA 1210,land_length,-,-,-,mm,-
+EIA 1210,land_width,-,0.4,-,mm,3
+EIA 1210,land_below_across,-,-,-,mm,-
+EIA 1210,land_below_along,-,-,-,mm,-
+EIA 1210,land_tab_width,-,-,-,mm,-
+EIA 1210,land_tab_length,-,-,-,mm,-

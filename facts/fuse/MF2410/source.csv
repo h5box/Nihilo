@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,AEM,,,,,1
+title,"AirMatrix Surface Mount Fuses, MF Series, 2410 Size",,,,,1
+document,-,,,,,-
+revision,May 2019,,,,,1
+date,May 2019,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/ed0beb9278b542763213c6d1581b5a87.pdf?productCode=C83798,,,,,-
+sha256,e75d250bcc49414f72f7d1e319625be19be3c171c017d68a58281914dd3d114a,,,,,-
+pages,8,,,,,-
+number,MF2410F2.000TM,2410,-55C..125C,reel 2000,-,2
+number,MF2410F0.500TM,2410,-55C..125C,reel 2000,amps=0.50A,2
+number,MF2410F0.630TM,2410,-55C..125C,reel 2000,amps=0.63A,2
+number,MF2410F0.800TM,2410,-55C..125C,reel 2000,amps=0.80A,2
+number,MF2410F1.000TM,2410,-55C..125C,reel 2000,amps=1.00A,2
+number,MF2410F1.250TM,2410,-55C..125C,reel 2000,amps=1.25A,2
+number,MF2410F1.600TM,2410,-55C..125C,reel 2000,amps=1.60A,2

@@ -1,0 +1,10 @@
+- Source: Littelfuse 392 Series TE5 Time-Lag Fuse datasheet, Revised GD 09/13/24 (LCSC mirror C142697, 3 pp). Full 11-digit part numbers follow the p3 key (`392` + amp code + `0000`); only the three listed numbers are entered in `source.csv`.
+- Packing code `0000` is Tape/Ammopack (1,400 pcs.) with long leads (`L=18.8mm +/-0.3`, 5.08 mm pitch); recorded as `box 1400`.
+- `volts` has no DC rating in the datasheet, so 250 V (AC) is placed in both `limits.csv` `volts` and `values.csv` `volts_ac`.
+- `melting` is printed as `Melting Integral 10xIN max. (A2s)` (not nominal), so placed in `most`. `drop` is printed as `1.0xIN max. (mV)`, placed in `most`.
+- `cold_ohms` is measured at 10% of rated current, 25 C. Power dissipation at 1.5xIN max.: 400 mW (1.0 A), 700 mW (2.0 A), 1000 mW (5.0 A).
+- `breaking` prints two standards for 1.0 A and 2.0 A at 250 Vac: 35 A (EN/IEC/J/K 60127, first printed -> kept in `values.csv` per rule 1.6d) and 130 A (UL 248); 5.0 A is 50 A @ 250 Vac for both.
+- `opening` limits converted where mixed units appear: 1 Hour min -> 3600 s; 400 ms min -> 0.4 s; 150 ms min -> 0.15 s.
+- Recommended PCB hole for 5.08 mm pitch (`TE5-LL`, p3): `1 +0.1 mm` diameter. Drawing also shows `0.5 min` standoff and `1.5` bottom rib width; lead diameter is `0.6 mm`.
+- Operating temperature `-40 C to +125 C` requires re-rating (p2 curve adds to the standard 25% derating for continuous operation); climatic category `-40 C to +85 C/21 days`.
+- Wave solder / hand solder only (not recommended for IR or convection reflow, p2).
