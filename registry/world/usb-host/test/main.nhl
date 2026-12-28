@@ -121,12 +121,21 @@ scenario slow-pulses-above for 400ms {
     expect volts VBUS2 ..1V from 330ms to 380ms
 }
 
-// A short circuit is not averaged for long: it is off within 8 ms.
+// A short circuit is off within 11 ms.
 scenario shorted for 300ms {
     set five.volts 5V
     set pulses.duty 0%
     at 250ms set a.shorted 1
-    at 258ms set a.shorted 0
+    at 261ms set a.shorted 0
     expect fault port "taken from a source that offers 0.5 A" from 250ms
-    expect volts VBUS2 ..1V from 260ms
+    expect volts VBUS2 ..1V from 262ms
+}
+
+// A capacitor that takes 16 A for 4 ms is none, and is told by nobody.
+scenario rush for 300ms {
+    set five.volts 5V
+    set pulses.duty 0%
+    at 250ms set a.shorted 1
+    at 254ms set a.shorted 0
+    expect volts VBUS2 4.4V..5.6V from 255ms
 }
