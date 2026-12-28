@@ -1,0 +1,64 @@
+package "1.0.0"
+brief "CAN FD up to 5 Mbit/s with a silent mode, whose two wires bear 58 V to ground and between each other"
+use passive
+use comms/can
+
+// Texas Instruments SLLSET0D (TCAN1051-Q1 and seven more), April 2021, pages 4 to 12 and the drawing D0008A.
+//
+// In the place of a TJA1051T/3 where a wire of the bus may touch a battery of 24 V: that one bears 27 V between CANH and CANL, and a full
+// battery has 29.4 V. A bus needs 120 ohm between CANH and CANL at both of its ends and nowhere else.
+//
+// The model is that of `comms/can`, with the typical delays and currents at VCC and VIO of 5 V. Estimates: the time-out (1.2 to 3.8 ms), the
+// VIO below which it stops (1.3 to 2.75 V) and the resistance of its inputs (15 to 40 kohm), each the middle of its limits; what holds S
+// low, from the largest current into it; what it draws without VIO. The switches in `model` are the driver while TXD stays low: with
+// 60 ohm behind them 38 mA flow, and with the 1.5 mA of the chip that is the 40 mA of page 9.
+part Tcan1051gvQ1 {
+    class logic
+    brief "TCAN1051GVDRQ1, CAN FD up to 5 Mbit/s, silent mode, VIO of 3 V to 5 V, 58 V between the wires, SO-8"
+    param send time 65ns
+    param receive time 57.5ns
+    param timeout time 2.5ms
+    param turn time 1us
+    param amps_off current 1.5mA
+    param amps_standby current 1.5mA
+    param amps_silent current 1.5mA
+    param amps_normal current 1.5mA
+    // Absolute maximum between CANH and CANL, page 6.
+    param apart voltage 58V
+    param io_on voltage 2V
+    param io_standby current 90uA
+    param io_normal current 90uA
+    cell in { supply VIO; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..7V }
+    pin 1 TXD input cell in pull 200kohm capacitance 5pF
+    pin 2 GND ground
+    pin 3 VCC power-in draws 80mA operating 4.5V..5.5V absolute -0.3V..7V  // draws: p9, normal mode, dominant, bus 50 ohm
+    pin 4 RXD output supply VIO drive 100ohm max 2mA over-supply 0.3V absolute -0.3V..7V
+    pin 5 VIO power-in draws 300uA operating 2.8V..5.5V absolute -0.3V..7V  // draws: p9, RXD floating
+    pin 6 CANL analog absolute -58V..58V capacitance 24pF required
+    pin 7 CANH analog supply CANL over-supply 58V absolute -58V..58V capacitance 24pF required
+    pin 8 S input cell in pull 183kohm
+    need decoupling VCC 100nF within 5mm
+    need decoupling VIO 100nF within 5mm
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    model {
+        switch dominant_h VCC CANH ron 35ohm
+        switch dominant_l CANL GND ron 35ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m GND ron 10kohm
+        resistor in_h m CANH ohms 27.5kohm
+        resistor in_l m CANL ohms 27.5kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 4.2V off 4V }
+    // Contact: IEC 61000-4-2, on CANH and CANL, while it is powered; 15 kV without a supply. Page 7.
+    rating { theta-ja 105.8C/W; theta-jb 46.8C/W; junction ..150C; ambient -55C..125C; esd-hbm 6kV; esd-bus 8kV }
+    source {
+        maker "Texas Instruments"; mpn "TCAN1051GVDRQ1"; lcsc "C190986"
+        cpl 270deg guessed
+        price 0.7753USD; price 0.6245USD from 10; price 0.5491USD from 30
+        price 0.4737USD from 100; price 0.4279USD from 500; price 0.4049USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tcan1051v-q1.pdf"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

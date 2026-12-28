@@ -1,0 +1,4 @@
+[device]
+name = "tcan1051-q1"
+version = "1.0.0"
+hardware = "main.nhl"
