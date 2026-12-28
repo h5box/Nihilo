@@ -74,6 +74,9 @@ No factory has made a board from these files. The ten most important things, and
   reading, by less than 0.1 A from the second on, and nothing can be said of a reading for which the low side is on for 2.5 us alone. With a load that changes its widths all the time (`examples/blower/drive`, at 200 ms) a supply stays within 0.1 V of the run with `--exact`. A peak that such a jump makes may be 5 % off, and where the firmware
   switches off at a current that lies between, the two runs end differently: of `examples/joint24` with its firmware of 26 December, whose duties came a period late, `--fine` says in `nobody-takes-it-back` that
   the joint lets go, and `--exact` that it brakes and lifts VBUS to 30 V. For firmware whose duties miss the period that they were meant for, only `--exact` counts.
+  Drivers with a bootstrap capacitor (`gate-driver/half-bridge` and the packages with a high side on `model/gate-driver`) do the same if the diode of the capacitor is all that charges it and the bridge has a coil behind it.
+  On the bench of a DRV8300D with three phases and jumps by up to 40 % of a period the current is off by up to 0.45 A at the first two readings, by 0.13 A at the third and by less than 0.1 A from the fifth on. The capacitor stands within 0.1 V, at those two within 0.25 V, of the
+  run with `--exact`; the peak of the current that charges it is not known to the mean.
 - **A step-down converter whose diode is a part of its own** gets hotter than plain `sim` and `fab` say: the mean gives the diode next to no heat, and
   chip and diode together 21 to 47 % less than `--exact` at full load (a TPS54331 0.53 W, not 0.91 W), 37 to 69 % less in a short circuit. Whoever
   wants their heat runs `sim --exact`.
