@@ -828,6 +828,11 @@ fn transistors_can_be_switched_off() {
     assert_eq!(high("VIN", "n: Low\nn.S -- GND\nn.G -- g.Y\nn.D -- q.G\nq.G -- p: Watt(10k) -- VIN"), [""; 0]);
     // On for good, as in a protection against a supply that is turned around.
     assert_eq!(found("q: High\nq.D -- VIN\nq.G -- GND\nq.S -- r: Watt(1k) -- GND"), [""; 0]);
+    // The same where the minus of a battery is a signal, behind the shunt that measures it: an output that is held there by
+    // 1 Mohm does not switch it, and one with 1 kohm beside 10 kohm does.
+    let minus = |held: &str| format!("q: High\nq.D -- VIN\nq.S -- r: Watt(1k) -- GND\nnet BM\nq.G -- BM\n{held}");
+    assert_eq!(found(&minus("BM -- s: Watt(0.002) -- GND\ng.Y -- h: Watt(1M) -- BM")), [""; 0]);
+    assert_eq!(found(&minus("BM -- s: Watt(10k) -- GND\ng.Y -- h: Watt(1k) -- BM")), ["C027?"]);
     // Drain and source swapped, unless a second one blocks the other direction.
     assert_eq!(found("n: Low\nn.D -- GND\nn.G -- g.Y\nn.S -- r: Watt(1k) -- VIN"), ["C027?"]);
     assert_eq!(found("q: High\nq.D -- V3\nq.G -- g.Y\nq.S -- r: Watt(1k) -- GND"), ["C027?"]);
