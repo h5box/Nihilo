@@ -1,0 +1,31 @@
+item,least,typical,most,unit,condition,page
+lines,-,8,-,x,-,1
+direction,-,auto,-,-,-,1
+direction_high,-,-,-,-,-,-
+enable_active,-,high,-,-,-,11
+drives,-,pass,-,-,-,11
+pull_ohms,-,-,-,-,-,-
+hold_ohms,-,-,-,-,-,-
+pass_ohms,-,5,-,ohm,-; vref_b=5V vref_a=1V vi=0V io=64mA,6
+output_low,-,-,-,-,pin=- vcc=- isink=-,-
+output_high,-,-,-,-,pin=- vcc=- isource=-,-
+supply_order,-,a-below-b,-,-,-,14
+data_rate,100,-,-,Mbit/s,drive=open-drain; cl=30pF rpu=250ohm,10
+delay,-,0.9,-,ns,-; tpLH vccb=3.3V cl=15pF rl=300ohm sim,7
+supply_current_a,-,-,-,-,-,-
+supply_current_b,-,-,-,-,-,-
+input_capacitance,-,4,6,pF,-; off ven=0V,6
+input_high,-,-,-,-,pin=- vcc=-,-
+input_low,-,-,-,-,pin=- vcc=-,-
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,0.001,0.5,3,uA,pin=A*/B*; ven=0V vi=5V vo=0V,6
+theta_jb,-,61.8,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

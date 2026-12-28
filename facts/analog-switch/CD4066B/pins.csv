@@ -1,0 +1,15 @@
+pad,name,kind
+1,SIG_A_IN/OUT,analog
+2,SIG_A_OUT/IN,analog
+3,SIG_B_OUT/IN,analog
+4,SIG_B_IN/OUT,analog
+5,CONTROL_B,input
+6,CONTROL_C,input
+7,VSS,power-in
+8,SIG_C_IN/OUT,analog
+9,SIG_C_OUT/IN,analog
+10,SIG_D_OUT/IN,analog
+11,SIG_D_IN/OUT,analog
+12,CONTROL_D,input
+13,CONTROL_A,input
+14,VDD,power-in

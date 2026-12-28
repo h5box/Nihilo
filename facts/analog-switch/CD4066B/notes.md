@@ -1,0 +1,10 @@
+- Source PDF: unmodified TI `SCHS051J` (Rev. J, Aug 2024; addendum 29-May-2025 / 18-Jul-2025), 35 pp, incl. D0014A and PW0014A drawings.
+- Excluded `.A` and `G4` plating/green suffixes (`CD4066BM96.A`, `CD4066BM96G4`, `CD4066BPWR.A`, `CD4066BPWRG4`) per forms.md §2.
+- `VSS` is `power-in` (not `ground`): AMR rates `VSS` `-20V..0.5V` w.r.t. ground (p.4) for dual-supply operation (e.g. ±7.5V, ±5V).
+- Signal AMR is `VSS-0.5V` to `VDD+0.5V`; `over-supply` encodes `+0.5V` above `VDD` (`counts_from=VDD`), `low` (`VSS-0.5V`) cannot be encoded.
+- Control pins have no voltage AMR (only `ISEL`/`IEN` `±30mA`); ROC is `0V..VDD`. Signal ROC is `VSS..VDD`. CDM ESD is `±1500V` (p.4).
+- ROC footnote (1) (p.4) contradicts table/AMR: states `3V ≤ (VDD - VSS) ≤ 24V` (table max `18V`, AMR max `20V`).
+- `VILC` (p.8) is labeled `(max)` but prints `1V` in the TYP column for all supplies/temps; copied as printed.
+- `IIN` (p.8) falls with temp (`±0.8uA` at `-55C/-40C`, `±0.7uA` at `25C`, `±0.55uA` at `125C`), likely a Rev. J typo.
+- `IDD` is tabulated up to `VDD=20V` (`6.5uA` typ / `11uA` max at `125C`), above `18V` ROC max (`5.5uA` typ / `10uA` max at `15V`).
+- `off_leakage` (`10pA` typ) and `bandwidth` (`40MHz` typ, `-3dB` unstated) are from p.1; `CIN` (`5/7.5pF`, p.6) unclarified, `on_time`/`off_time` not in §5.6 (`tpd`/`tplh`/`tphl` only), `RθJC(top)` `69.4` (D) / `44.3` (PW) C/W, no EP, independent active-high `CONTROL_A..D` (`chooses` uses Table 7-1 generic `-/SIG_OUT/IN`).

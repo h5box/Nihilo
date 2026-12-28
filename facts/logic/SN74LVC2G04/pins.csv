@@ -1,0 +1,7 @@
+pad,name,kind
+1,1A,input
+2,GND,ground
+3,2A,input
+4,2Y,output
+5,VCC,power-in
+6,1Y,output

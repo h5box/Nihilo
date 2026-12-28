@@ -1,0 +1,8 @@
+- Misprint in Table 4-1 Pin Functions (p3): descriptions of pin 3 (`2A`) and pin 2 (`GND`) are swapped (`2A` says "Ground Pin", `GND` says "Input channel 2"). Fig. 4-1 and 4-2 show the correct pinout.
+- Contradiction: Section 7.1 Overview (p8) calls this "two Schmitt-trigger inverters" (and p14 links a Schmitt trigger brief), yet no `VT+`/`VT-`/hysteresis values exist; Table 5.3 specifies standard `VIH`/`VIL`.
+- Output `VO` abs max is 6.5 V in high-Z or power-off state (`Ioff`), and `VCC + 0.5 V` in high/low state (p4 Table 5.1); `limits.csv` lists both `absolute` (6.5 V) and `over-supply` (0.5 V), with `counts_from = VCC`.
+- `max` output current uses 24 mA (largest `IOH`/`IOL` at `VCC = 3 V` in Rec. Op. Conds., p4–p5). At `VCC = 4.5 V`, `IOH`/`IOL` is 32 mA; abs max continuous `IO` is ±50 mA (`VCC`/`GND` ±100 mA).
+- `delay` (`tpd`) uses `-40°C to 125°C` (widest temp range, p6 Table 5.6); p1 Features quotes the `-40°C to 85°C` max (`4.1 ns` at 3.3 V vs `4.6 ns` at 125 °C). `CL` = 30 pF (`1.8/2.5 V`), 50 pF (`3.3/5 V`) (p7).
+- `theta-ja` for DBV (`SOT-23-6`) updated to `225.5 °C/W` in Rev O (was `165 °C/W`, p5/p14). `RθJC(top)` = `155.0 °C/W`, `RθJC(bot)` = `-`. No `TJ(max)` value or package `watts` rating is printed.
+- `esd-hbm` = +2000 V; CDM = +1000 V (p4 Table 5.2). `Cpd` = 14 pF typ (1.8–3.3 V), 16 pF typ (5 V) at 10 MHz (p6 Table 5.7). Data retention `VCC` min = 1.5 V (p4).
+- `source.csv` keeps only DBV base orderables (`DBVR` reel 3000, `DBVT` reel 250, p17 addendum dated 30-Nov-2026); `.B`/`E4`/`G4` plating variants and DCK/DRL/YZP packages are omitted.

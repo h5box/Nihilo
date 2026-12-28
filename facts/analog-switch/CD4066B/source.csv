@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,CD4066B CMOS Quad Bilateral Switch,,,,,1
+document,SCHS051,,,,,1
+revision,J,,,,,1
+date,AUGUST 2024,,,,,1
+address,https://5.imimg.com/data5/SELLER/Doc/2025/7/530312776/GG/SI/HY/22816846/programmable-ic.pdf,,,,,-
+sha256,cc31c86a21fd48d7d879d810c8e920e381edfee1aa2938d9191e7f2971ba2a06,,,,,-
+pages,35,,,,,-
+number,CD4066BM96,SOIC-14,-55C..125C,reel 2500,-,19
+number,CD4066BPWR,TSSOP-14,-55C..125C,reel 2000,-,19
+number,CD4066BM,SOIC-14,-55C..125C,-,-,19
+number,CD4066BMT,SOIC-14,-55C..125C,-,-,19
+number,CD4066BPW,TSSOP-14,-55C..125C,-,-,19

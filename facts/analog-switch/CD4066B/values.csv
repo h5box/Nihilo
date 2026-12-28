@@ -1,0 +1,40 @@
+part,item,least,typical,most,unit,condition,page
+all,switches,-,4,-,x,-,1
+all,ways,-,1,-,x,-,15
+all,common,-,SIG_A_IN/OUT/SIG_B_IN/OUT/SIG_C_IN/OUT/SIG_D_IN/OUT,-,-,-,3
+all,chooses,-,-/SIG_OUT/IN,-,-,-,15
+all,enable_active,-,high,-,-,-,15
+all,on_ohms,-,470,1300,ohm,vcc=5V,7
+all,on_ohms,-,180,500,ohm,vcc=10V,7
+all,on_ohms,-,125,320,ohm,vcc=15V,7
+all,on_ohms_flat,-,-,-,-,vcc=-,-
+all,off_leakage,-,10,-,pA,vcc=10V; ta=25C,1
+all,off_capacitance,-,-,-,-,-,-
+all,on_capacitance,-,-,-,-,-,-
+all,on_time,-,-,-,-,vcc=-,-
+all,off_time,-,-,-,-,vcc=-,-
+all,break_time,-,-,-,-,-,-
+all,charge,-,-,-,-,-,-
+all,bandwidth,-,40,-,MHz,-,1
+all,signal_low,0,-,-,V,-,4
+all,signal_high,-,-,0,V,-,4
+all,supply_current,-,6.5,11,uA,vcc=20V,7
+all,input_high,3.5,-,-,V,pin=CONTROL* vcc=5V,5
+all,input_high,7,-,-,V,pin=CONTROL* vcc=10V,5
+all,input_high,11,-,-,V,pin=CONTROL* vcc=15V,5
+all,input_low,-,1,-,V,pin=CONTROL* vcc=5V,8
+all,input_low,-,1,-,V,pin=CONTROL* vcc=10V,8
+all,input_low,-,1,-,V,pin=CONTROL* vcc=15V,8
+all,input_rise,-,-,-,-,pin=- vcc=-,-
+all,input_fall,-,-,-,-,pin=- vcc=-,-
+all,input_ohms,-,1e12,-,ohm,pin=CONTROL*,1
+all,input_pull,-,-,-,-,pin=-,-
+all,input_current,-,0.2,0.8,uA,pin=CONTROL*,8
+CD4066BM96,theta_jb,-,67.9,-,C/W,-,5
+CD4066BPWR,theta_jb,-,68.2,-,C/W,-,5
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VDD,-,-,pin=SIG*,4
