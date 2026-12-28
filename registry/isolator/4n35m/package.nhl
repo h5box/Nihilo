@@ -1,0 +1,64 @@
+package "1.0.0"
+brief "Optocoupler, 100 % and more at 10 mA, 30 V, PDIP6-646BY; and 1 more"
+
+use model/optocoupler
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, 4N37M/D, revision 2, September, 2021.
+part N4n35m {
+    class other
+    brief "4N35M, optocoupler, 100 % and more at 10 mA, 30 V, PDIP6-646BY; and 1 more"
+    param light-reverse voltage
+    param bears voltage
+    param gain number
+    param dark current
+    param share-500ua number
+    param share-1ma number
+    param share-2ma number
+    param share-5ma number
+    param share-10ma number
+    param share-20ma number
+    param share-50ma number
+    param share-m40c number
+    param share-0c number
+    param share-50c number
+    param share-75c number
+    param share-100c number
+    param most-light current
+    catalog "n4n35m.csv"
+    pin 1 A passive max 60mA required
+    pin 2 K passive required
+    pin 3 NC no-connect
+    pin 4 E passive required
+    pin 5 C passive required
+    pin 6 B passive
+    stimulus ratio 1.75 1..2.5 bench 1..2.5 "collector current of this very piece for each milliampere in its light, at 10 mA and 25 C"
+    assumes "It is as slow as its document says with 10 kohm at its collector."
+    assumes "B is the base of its transistor and may stay open; a resistor from there to E makes it faster and takes some of the ratio."
+    assumes "How the ratio changes with the light and with the warmth was read off curves that show a typical piece; the model multiplies the two, though with little light the warmth takes more."
+    assumes "The light is looked at every 10 us: an edge comes over up to that much later. Left out: the few percent that the current grows with the voltage at the collector, what goes from one side to the other through the capacitance between them, and that the ratio falls over the years."
+    assumes "Held against figures of the EL357N that it was not made from (registry/model/optocoupler/test), the model has up to half too much current at 0.4 V, and needs twice as long as the figure with 100 kohm, two thirds with 1 kohm."
+    assumes "It was tested with 4170 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "The document has only the lowest ratio: that a piece has up to 2.5 times as much is an estimate, and so is the middle."
+    assumes "The gain of its transistor by itself, 300, how it works backwards, its capacitance at the base and the 30 pF of its light are estimates; what comes over, how much voltage stays and how slow it is come from the document."
+    assumes "Read by one person only so far, where all else was read by two: transfer (page 4), saturation (page 5)."
+    model {
+        resistor light A lamp ohms 3.44ohm
+        diode glows lamp K is 7.45e-17A n 1.352 cj 30pF
+        supply glow warm E volts 5V ohms 1ohm
+        load photo warm B amps 0A
+        resistor series C inner ohms 4.2ohm
+        npn pass inner B E is 1e-14A bf 300 br 0.6 cbe 22.8pF cbc 4.55pF
+    }
+    behavior "model/optocoupler/optocoupler.c" { symbol optocoupler_model }
+    rating { watts 270mW; volts 30V; junction -40C..125C; ambient -40C..100C }
+    source {
+        maker "onsemi"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/4n37m-d.pdf"
+    }
+    // Nothing of either side belongs between the rows of pads.
+    footprint "PDIP6-646BY" {
+        dual 6 pitch 2.54mm span 9.02mm pad 1.52mm x 1.78mm rect
+        pin1 -5.77mm 2.54mm
+        keepout 7mm x 8.51mm
+    }
+    body 6.35mm x 8.51mm x 4.8mm color "#202020"
+}

@@ -988,6 +988,20 @@ class Tables(unittest.TestCase):
             with Changed("h-bridge/BRIDGE5", "values.csv", old, "") as home:
                 self.assertRaises(Missing, written, home)
 
+    def test_a_coupler_may_bring_out_its_base_and_promise_only_the_least(self):
+        with Changed("optocoupler/LIGHT80", "values.csv", "LIGHT80-B,transfer,130%,-,260%,if=5mA vce=5V,3", "LIGHT80-B,transfer,130%,-,-,if=5mA vce=5V,3") as home:
+            text = written(home)["package.nhl"]
+            self.assertIn("% and more", text)
+            self.assertIn("up to 2.5 times as much is an estimate", " ".join(text.split()))
+            with open(os.path.join(home, "pins.csv"), "w", encoding="utf-8") as one:
+                one.write("part,pad,name,kind\nall,1,A,passive\nall,2,K,passive\nall,3,NC,no-connect\nall,4,E,passive\nall,5,C,passive\nall,6,B,passive\n")
+            size = os.path.join(home, "case.csv")
+            with open(size, encoding="utf-8") as one:
+                text = one.read()
+            with open(size, "w", encoding="utf-8") as one:
+                one.write(text.replace("pads,-,4x", "pads,-,6x"))
+            self.assertIn("load photo warm B amps 0A", written(home)["package.nhl"])
+
 
 if __name__ == "__main__":
     unittest.main()
