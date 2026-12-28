@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS2663x 60V, 6A Power Limiting, Surge Protection Industrial eFuse",,,,,1
+document,SLVSE94,,,,,1
+revision,G,,,,,1
+date,June 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps2663.pdf,,,,,-
+sha256,bb61314ace65ed37684bd07f541fc676081d7cf81cb24020e7c5c2065bfe16b2,,,,,-
+pages,59,,,,,-
+number,TPS26636PWPR,HTSSOP-20,-40C..125C,reel 2000,-,44
+number,TPS26636PWPT,HTSSOP-20,-40C..125C,reel 250,-,45
+number,TPS26631PWPR,HTSSOP-20,-40C..125C,reel 2000,fast_trip=3x,43
+number,TPS26631PWPT,HTSSOP-20,-40C..125C,reel 250,fast_trip=3x,43
+number,TPS26633PWPR,HTSSOP-20,-40C..125C,reel 2000,clamp_voltage=35V fast_trip=3x,44
+number,TPS26633PWPT,HTSSOP-20,-40C..125C,reel 250,clamp_voltage=35V fast_trip=3x,44
+number,TPS26637PWPR,HTSSOP-20,-40C..125C,reel 2000,fast_trip=3x,45

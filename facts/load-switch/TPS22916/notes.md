@@ -1,0 +1,10 @@
+- Document SLVSDO5F (July 2017, revised Dec 2021) with Package Option Addendum dated 9-Nov-2025; `.A` orderable duplicates omitted per rules.
+- `TPS22916CNYFPR` (slow timing, no QOD, active high) and `TPS22916BYFPR` (fast timing, 150 ohm QOD, active high); L-suffix active-low variants have higher `ISD,VIN` (100 nA typ / 300 nA max).
+- `RON` max is listed for 25 C, -40..85 C (rated TA range), and -40..105 C (widest TJ range, used in `on_ohms` most per rule 6c); `junction` only gives `TJ,MAX = 125 C` in 6.1.
+- `ISD,VIN` is measured at `VOUT = GND` (not output open).
+- No forward off-state switch leakage (`leakage`) is specified; `IIN,RCB` (reverse leakage, -300 nA max, 300 nA magnitude) applies with `VOUT > VIN`.
+- `tON` (1400 us typ CN, 115 us typ B at 5 V) is turn-on time to 90% VOUT (`tDELAY + tRISE` in Fig 7-2); `tDELAY` is not printed separately, so `on_delay` is `-`.
+- `tOFF` (5 us typ at 5 V) is from VIL to 90% VOUT (turn-off delay in Fig 7-2); `tFALL` is 2.3 us typ at CL=0.1 uF, RL=10 ohm.
+- RCB activation is given as current (`IRCB = -500 mA` typ), not voltage; `VRCB = 25 mV` typ is the release voltage, so `reverse_threshold` is `-`.
+- YFP0004 (DSBGA-4) balls are 0.21-0.25 mm diameter (`lead_width`), 0.13-0.19 mm standoff height; circular NSMD land pads are 0.23 mm diameter (0.4 mm pitch and centres).
+- `enable_open` is `off` for active-high CN/B because the smart pulldown (750 kohm typ) keeps `ON` low until driven high; no UVLO or thermal shutdown.

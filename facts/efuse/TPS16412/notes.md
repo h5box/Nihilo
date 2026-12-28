@@ -1,0 +1,10 @@
+- Document `SLVSGF4C` is revised June 2026; Package Option Addendum (p.31) is dated 17-Apr-2026. `.A` and `G4` plating variants are omitted from `source.csv`.
+- Family variants (p.4): TPS16410/11/14/15 are power-limiting (4.5..40 V); TPS16412/13/16/17 are current-limiting (2.7..40 V). TPS16410-13 have IN-OUT short detection; TPS16414-17 do not. Even numbers auto-retry; odd latch off.
+- `on_ohms` headline on p.1 and p.13 says 152 mohm typ, whereas EC table (p.8) lists 153 mohm typ (96..260 mohm over -40..125 C, 160 mohm max at 25 C).
+- `operating` for `VCC` lists `-,60V` because MIN is `VIN` (p.6). Abs max `TJ` is 150 C; transient TJ max is `TTSD` (p.6). ESD CDM is +/-500 V (p.6).
+- `nFLT` `max` 3 mA is from Sec. 7.3.11 text (p.21) and Fig. 7-16 (p.22) for safe adjacent-pin short dissipation; no IOL table rating is printed.
+- `limit_constant` 9840 V comes from Eq. (3) on p.17 (`ILIM = 0.984 A * 10 kohm / RILIM`). With `ILIM` open/GND, FET turns off (p.18). `ISCP` short-circuit trip is 6.7 A typ, `tSCP_DLY` 280 ns typ (pp.8-9).
+- `retry_time` 620 ms is with `IDLY` open/GND (Table 7-4, p.22); with cap it is `8 x tIDLY` (p.9). Note IN-OUT short detection latches off even on auto-retry variants (p.21, Table 7-4).
+- `limit_set` rows for 10 kohm and 5.49 kohm are specified over -40..+85 C; 332 kohm is over full -40..+125 C (p.8). `tILIM-DUR` is 155 ms if IDLY open/GND (p.18).
+- Functional block diagram (p.13) shows a single pass NFET with body diode from OUT to IN (`reverse=diode`).
+- `VSON-10` (DRC, p.37) thermal pad length is 2.4 mm main body (3.4 mm overall incl. anchor tabs), with 4x 0.2 mm vias. No UVLO lockout or `watts` rating is printed.

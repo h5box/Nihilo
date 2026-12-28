@@ -1,0 +1,40 @@
+part,item,least,typical,most,unit,condition,page
+all,switches,-,1,-,x,-,3
+all,on_ohms,-,95,140,mohm,vin=5V; 5V or 3.3V IO=0.5A DBV package only -40C..125C,8
+all,quiescent_current,-,75,95,uA,vin=5.5V; no load on OUT,8
+all,shutdown_current,-,0.5,5,uA,vin=5.5V; typ 25C max -40C..125C,8
+all,leakage,-,-,1,uA,vin=5.5V; OUT to GND -40C..125C,8
+all,limit_current,0.7,1,1.3,A,; IOS flat current limit vin=5V min/max -40C..125C typ 25C,8
+all,limit_constant,-,-,-,-,-,-
+all,limit_set,-,-,-,-,rset=-,-
+all,short_current,0.7,1,1.3,A,; IOS vin=5V OUT to GND min/max -40C..125C typ 25C,8
+all,limit_delay,-,-,-,-,-,-
+all,on_delay,-,-,3,ms,vin=5.5V; CL=100uF RL=10ohm,8
+all,rise_time,-,0.6,1.5,ms,vin=5.5V ct=0F; CL=1uF RL=10ohm TJ=25C,8
+all,off_delay,-,-,10,ms,vin=5.5V; CL=100uF RL=10ohm,8
+all,slope_formula,-,no,-,-,-,-
+all,discharge_ohms,-,-,-,-,-,-
+all,reverse,-,blocked,-,-,-,8
+all,reverse_threshold,-,-,-,-,-,-
+all,status_low,-,-,0.4,V,isink=5mA,9
+all,status_delay,4,8,15,ms,; OCx assertion or deassertion,9
+all,input_capacitor,-,0.1,-,uF,-,35
+all,enable_high,2,-,-,V,; 2.7V..5.5V input,8
+all,enable_low,-,-,0.8,V,; 2.7V..5.5V input,8
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+TPS2051BDBVR,enable_active,-,high,-,-,-,4
+TPS2041BDBVR,enable_active,-,low,-,-,-,4
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,0.5,uA,; VI(ENx)=0V or 5.5V table prints -0.5..0.5uA,8
+all,lockout_rise,-,-,-,-,-,-
+all,lockout_fall,2,-,2.6,V,; table lists low-level input voltage IN,9
+all,lockout_hysteresis,-,75,-,mV,; TJ=25C,9
+all,theta_jb,-,37.8,-,C/W,-,7
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,125,C,-,7
+all,shutdown_temperature,-,135,-,C,-,9
+all,shutdown_release,-,125,-,C,-,9
+all,shutdown_hysteresis,-,10,-,C,-,9
+all,counts_from,-,-,-,-,pin=-,-

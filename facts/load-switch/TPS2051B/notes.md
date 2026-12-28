@@ -1,0 +1,9 @@
+- TPS2051B has active-high EN (pad 4) and TPS2041B has active-low nEN (pad 4); pins.csv and values.csv are split by part number. TPS2051BDBVT (Obsolete, carrier/qty `-` in POA p44) is included in source.csv; TPS2051BDBVR1G4.A, .A, and G4 variants are excluded per TI suffix rule.
+- Document contradicts itself on several numbers: p1 Features says ambient -40C to 85C while POA (p43-44) Op temp says -40 to 125C (and p7 lists TJ -40 to 125C); p1 says 70mohm (D/DGN typ) vs 95/140mohm for DBV on p8; p1 says 1uA max standby (25C) vs 5uA max over -40C..125C on p8; text (p23/25) says 10ms OC deglitch vs 4/8/15ms on p9; text (p23/38) says ~140C thermal shutdown vs 135C on p9.
+- Two DBV0005A package drawings appear: p40 DBV0005A-C02 (labeled TPS2XXX/XXXX, 0.90..1.25mm height, 4231207/B) is used here; p52 DBV0005A (4214839/K) is identical except height 0.90..1.45mm. T&R cavity K0 is 1.4mm (p47).
+- DBV has a flat current limit with no separate IOC trip threshold (p9 note 2, p22); IOS (0.7/1/1.3A at -40C..125C, typ 25C) is entered for both limit_current and short_current.
+- DBV RDS(on) (95/140mohm) is given for "5V or 3.3V" on one line; 2.7V RDS(on) is only listed for D and DGN. Rise time at 2.7V is 0.4/1ms (5.5V line 0.6/1.5ms recorded).
+- Reverse blocking (`blocked`) is inferred from p8 `Reverse leakage current = 0uA` (typ, VOUT=5.5V, IN=GND, TJ=25C); there is no reverse-blocking prose or threshold.
+- UVLO table (p9) gives one row ("Low-level input voltage, IN, INx": 2..2.6V) plus 75mV typ hysteresis without separating rising and falling; recorded under lockout_fall.
+- Input bypass cap recommendation is 0.01uF..0.1uF on p25 and 0.1uF or greater on p35 (100nF on p37).
+- Table header note on p8 prints `VI(/ENx)=0V`, covering both active-low and active-high parts. Note also `enable_current` table prints -0.5..0.5uA, recorded as most 0.5uA per sign rule.

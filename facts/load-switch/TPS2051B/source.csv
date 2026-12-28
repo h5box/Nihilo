@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS20xxB Current-Limited, Power-Distribution Switches",,,,,1
+document,SLVS514Q,,,,,1
+revision,Q,,,,,1
+date,APRIL 2004 – REVISED OCTOBER 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps2051b.pdf,,,,,-
+sha256,ec188337faaf7f5d0697e0471fd1f63b8985b2c8f70ba3f355fc302612a8c32e,,,,,-
+pages,73,,,,,-
+number,TPS2051BDBVR,SOT-23-5,-40C..125C,reel 3000,-,44
+number,TPS2041BDBVR,SOT-23-5,-40C..125C,reel 3000,enable_active=low,43
+number,TPS2051BDBVT,SOT-23-5,-40C..125C,-,-,44
