@@ -1,0 +1,89 @@
+part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 4
+stopped, code stopped, 1000 s
+
+thread 'bundle::tests::no_circles' (7145) panicked at crates/nihilo/src/bundle.rs:24:5:
+modules that need each other: a.js -> b.js -> a.js
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+---- bundle::tests::nothing_that_is_not_there stdout ----
+thread 'bundle::tests::nothing_that_is_not_there' (7146) panicked at crates/nihilo/src/bundle.rs:34:25:
+a.js wants `c` of b.js, which does not give it
+---- step_picture::tests::a_picture_shows_what_the_step_is_about stdout ----
+step 1: 355205 orange, 0 blue
+step 2: 39882 orange, 0 blue
+step 3: 11546 orange, 204 blue
+step 4: 150475 orange, 0 blue
+step 5: 0 orange, 8617 blue
+step 6: 40454 orange, 0 blue
+step 7: 0 orange, 0 blue
+successes:
+    apart::tests::a_case_leaves_its_board
+    view::shapes::tests::terminals_are_plastic
+    view::tests::a_package_counts_only_for_its_own_source
+    view::waves::tests::an_open_eye
+    view::waves::tests::edges_need_both_levels
+    view::waves::tests::eyes_count_every_edge_once_in_a_cell
+    view::waves::tests::fair_shares
+    view::waves::tests::long_waves_keep_the_moments_that_matter
+    view::waves::tests::period_of_an_uneven_clock
+    view::waves::tests::what_was_thinned_out_is_no_signal
+    words::tests::a_table_goes_out_and_comes_back
+test result: ok. 133 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 103.35s
+     Running unittests src/main.rs (/opt/nihilo-worker/target/debug/build/nihilo/42891a251454c054/out/nihilo-42891a251454c054)
+running 0 tests
+successes:
+successes:
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/arm.rs (/opt/nihilo-worker/target/debug/build/nihilo/df3391173657a690/out/arm-df3391173657a690)
+running 10 tests
+test lerobot_calibrates_it ... ok
+test lerobot_moves_it ... ok
+test lerobot_moves_it_beside_the_page ... ok
+test moves_as_in_mujoco ... ok
+test a_controller_from_mujoco_on_the_whole_arm has been running for over 60 seconds
+test a_servo_from_the_box_gets_its_number has been running for over 60 seconds
+test keeps_what_it_promises has been running for over 60 seconds
+test no_pin_holds_the_stop has been running for over 60 seconds
+test a_servo_from_the_box_gets_its_number ... ok
+test keeps_what_it_promises ... ok
+test two_servos_with_one_number ... ok
+test the_hub_moves_six_and_stops_them has been running for over 60 seconds
+test no_pin_holds_the_stop ... ok
+test a_controller_from_mujoco_on_the_whole_arm ... ok
+test the_hub_moves_six_and_stops_them ... ok
+successes:
+---- lerobot_calibrates_it stdout ----
+skipped: no Python with lerobot (set NIHILO_LEROBOT, see tools/lerobot.txt)
+---- lerobot_moves_it stdout ----
+skipped: no Python with lerobot (set NIHILO_LEROBOT, see tools/lerobot.txt)
+---- lerobot_moves_it_beside_the_page stdout ----
+skipped: no Python with lerobot (set NIHILO_LEROBOT, see tools/lerobot.txt)
+---- moves_as_in_mujoco stdout ----
+not compared: `python3` has no mujoco and bam (set NIHILO_LEROBOT, see tools/lerobot.txt)
+---- a_controller_from_mujoco_on_the_whole_arm stdout ----
+{"style": "seen", "gain": 0.4, "arm": "menagerie", "reached": 8, "seconds_to_goal": [0.095, 0.255, 0.23500000000000001, 0.165, 0.32, 0.225, 0.21, 0.24], "end_mm": 0.7363356167191514, "beyond_mm": 1.8345835125023064}
+{"style": "seen", "gain": 0.4, "arm": "servos", "reached": 0, "seconds_to_goal": [], "end_mm": 72.74695555636366, "beyond_mm": 16.16984651928805}
+{"style": "seen", "gain": 0.4, "arm": "whole", "reached": 0, "seconds_to_goal": [], "end_mm": 73.10718105037793, "beyond_mm": 14.505806319110365, "lost": 0, "garbled": 0, "wait_ms": 4.000000000000448, "longest_wait_ms": 6.000000000000227, "lowest_volts": 11.975509501721827, "peak_amps": 0.43404502942024914, "amps": 0.2803855734355736, "real_seconds": 77.76826214790344, "seconds": 12.24}
+{"style": "told", "gain": 0.07, "arm": "menagerie", "reached": 8, "seconds_to_goal": [0.585, 0.8250000000000001, 0.86, 0.5650000000000001, 0.93, 0.79, 0.8200000000000001, 0.875], "end_mm": 2.9339016120400268, "beyond_mm": 0.0}
+{"style": "told", "gain": 0.07, "arm": "servos", "reached": 8, "seconds_to_goal": [0.47500000000000003, 0.72, 0.71, 0.465, 0.965, 0.71, 0.66, 0.73], "end_mm": 3.398145846936226, "beyond_mm": 4.729267679609124}
+{"style": "told", "gain": 0.07, "arm": "whole", "reached": 8, "seconds_to_goal": [0.47000000000000003, 0.725, 0.735, 0.47500000000000003, 0.985, 0.71, 0.67, 0.745], "end_mm": 3.777352073926196, "beyond_mm": 6.104527701497306, "lost": 0, "garbled": 0, "wait_ms": 4.000000000001336, "longest_wait_ms": 6.000000000000227, "lowest_volts": 11.942963584160387, "peak_amps": 0.9806830466787252, "amps": 0.32640135973135975, "real_seconds": 49.07033705711365, "seconds": 12.24}
+{"style": "told", "gain": 0.2, "arm": "menagerie", "reached": 8, "seconds_to_goal": [0.165, 0.525, 0.34, 0.335, 0.41000000000000003, 0.465, 0.335, 0.34500000000000003], "end_mm": 0.41199634129529217, "beyond_mm": 20.665386189101252}
+{"style": "told", "gain": 0.2, "arm": "servos", "reached": 3, "seconds_to_goal": [0.725, 1.09, 0.855], "end_mm": 36.42298160014271, "beyond_mm": 85.84310799336876}
+{"style": "told", "gain": 0.2, "arm": "whole", "reached": 1, "seconds_to_goal": [0.725], "end_mm": 59.50997757543047, "beyond_mm": 88.15459949679568, "lost": 0, "garbled": 0, "wait_ms": 4.000000000000448, "longest_wait_ms": 6.000000000000227, "lowest_volts": 11.922862682629885, "peak_amps": 1.319983992351161, "amps": 0.4540904624361879, "real_seconds": 25.034677743911743, "seconds": 12.24}
+successes:
+    a_controller_from_mujoco_on_the_whole_arm
+    a_servo_from_the_box_gets_its_number
+    keeps_what_it_promises
+    lerobot_calibrates_it
+    lerobot_moves_it
+    lerobot_moves_it_beside_the_page
+    moves_as_in_mujoco
+    no_pin_holds_the_stop
+    the_hub_moves_six_and_stops_them
+    two_servos_with_one_number
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 185.35s
+     Running tests/brain.rs (/opt/nihilo-worker/target/debug/build/nihilo/cc0d215a36b07e34/out/brain-cc0d215a36b07e34)
+running 3 tests
+test a_crossed_bus_is_noticed ... ok
+test it_does_what_its_source_says has been running for over 60 seconds
+test the_console_bears_a_spark_and_the_supply has been running for over 60 seconds
+test the_console_bears_a_spark_and_the_supply ... ok
