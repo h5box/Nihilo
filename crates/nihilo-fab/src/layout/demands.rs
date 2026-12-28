@@ -4,6 +4,7 @@ use nihilo_geom::classes::{self, Between};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 
 /// The most that one part puts into a net or takes from it.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -145,6 +146,28 @@ pub fn contact_mm2(d: &Design, part: PartId, net: NetId) -> Option<f64> {
     Some(copper).filter(|mm2| *mm2 >= CONTACT_MM2 || *mm2 > 0.0 && rated_amps(d, part, net).is_some_and(much))
 }
 
+/// The pins of a part on a net, by the places at which current may come in and leave again: holes for wires, and contacts of a connector, are one
+/// place unless the source plugs different things into them. Of a part that does something its own currents tell.
+pub fn places(d: &Design, net: NetId, part: PartId) -> Vec<Vec<usize>> {
+    let def = d.def(part);
+    let pins: Vec<usize> = (0..def.pins.len()).filter(|i| d.parts[part].pins[*i] == Some(net)).collect();
+    if pins.len() < 2 || def.behavior.is_some() || !d.parts[part].elements.is_empty() {
+        return vec![pins];
+    }
+    let hangs = |pin: usize| d.hanging(PinRef { part, pin }).map(|x| x.part).collect::<BTreeSet<_>>();
+    // A contact of which nothing is said is one more beside another. A hole of which nothing is said is for another wire.
+    let known = pins.iter().map(|pin| hangs(*pin)).find(|x| !x.is_empty()).filter(|_| def.class == PartClass::Connector);
+    let mut out: Vec<(BTreeSet<PartId>, Vec<usize>)> = Vec::new();
+    for pin in pins {
+        let there = Some(hangs(pin)).filter(|x| !x.is_empty()).or(known.clone()).unwrap_or_default();
+        match out.iter_mut().find(|x| x.0 == there) {
+            Some(x) => x.1.push(pin),
+            None => out.push((there, vec![pin])),
+        }
+    }
+    out.into_iter().map(|x| x.1).collect()
+}
+
 /// What a part says that it can pass between a net and another one: of all its pins there, or as a
 /// whole if a current for good flows through one of them.
 fn rated_amps(d: &Design, part: PartId, net: NetId) -> Option<f64> {
@@ -163,12 +186,28 @@ fn rated_amps(d: &Design, part: PartId, net: NetId) -> Option<f64> {
     amps.filter(|_| pins().any(passes))
 }
 
+/// What goes through holes in which only resistors beside the board hang, such as the legs of a thermistor, with the most volts that any net has.
+fn legs(d: &Design, net: NetId, part: PartId) -> f64 {
+    let does_nothing = d.def(part).behavior.is_none() && d.parts[part].elements.is_empty();
+    let volts = d.nets.iter().filter_map(|n| n.reaches_volts()).fold(0.0, |a: f64, b| a.max(b.abs()));
+    let through = |beside: PinRef| match &d.parts[beside.part].elements[..] {
+        [e] if e.kind == ElementKind::Resistor && d.def(beside.part).behavior.is_none() => e.params.get("ohms").map(|ohms| volts / ohms),
+        _ => None,
+    };
+    let pins = (0..d.def(part).pins.len()).filter(|pin| d.parts[part].pins[*pin] == Some(net));
+    let at = |pin: usize| {
+        let all: Vec<PinRef> = d.hanging(PinRef { part, pin }).collect();
+        if all.is_empty() { None } else { all.into_iter().map(through).sum::<Option<f64>>() }
+    };
+    if does_nothing && volts > 0.0 { pins.map(at).sum::<Option<f64>>().unwrap_or(f64::INFINITY) } else { f64::INFINITY }
+}
+
 /// The most that goes from a net through a part: what it takes there while it works (`current`), or what its pins (`max`) or it as a whole are made
 /// for, and what the runs have shown if they tell of this net.
 pub fn takes(d: &Design, most: &[Most], net: NetId, part: PartId) -> f64 {
     let pins = d.def(part).pins.iter().zip(&d.parts[part].pins).filter(|(_, n)| **n == Some(net));
     let made_for = pins.map(|(pin, _)| pin.draws_amps.or(pin.max_amps).unwrap_or(f64::INFINITY)).sum::<f64>();
-    let made_for = rated_amps(d, part, net).map_or(made_for, |amps| amps.min(made_for));
+    let made_for = rated_amps(d, part, net).map_or(made_for, |amps| amps.min(made_for)).min(legs(d, net, part));
     let shown = || most.iter().find(|m| (m.net, m.part) == (net, part)).map_or(0.0, |m| m.amps);
     if most.iter().any(|m| m.net == net) { made_for.min(shown()) } else { made_for }
 }
@@ -229,6 +268,27 @@ mod tests {
             nodes: vec![node],
         };
         assert_eq!(high_volts(&d, &[run]), [(near, 48.0)]);
+    }
+
+    /// Holes for the legs of a thermistor on a net of 8 A take 0.4 mA of it, and those for the wire of a cell all.
+    #[test]
+    fn a_leg_takes_little() {
+        let mut p = Project::detached();
+        p.registry.add_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry").as_ref());
+        let source = "use passive, battery/cells
+            part Hole { class test-point\nbrief \"a hole\"\npin 1 A passive\nfootprint \"H\" { pad 1 tht circle 3mm x 3mm at 0mm 0mm drill 1.7mm }
+                body 3mm x 3mm x 0.1mm leads 2mm }
+            part Ntc { class sensor\noff-board\nbrief \"legs\"\npin 1 A passive\npin 2 B passive\nthrough A B\nmodel { resistor r A B ohms 10kohm }
+                source { maker \"X\"; mpn \"Y\"; supplier \"Z\"; price 0.25USD; as-of \"2026-12-27\" }\nbody 4mm x 4mm x 2mm }
+            device Leg { net GND ground; net BP 4V amps 8A; net WARM; plus: Hole; plus.A -- BP; minus: Hole; minus.A -- GND
+                one: Hole; one.A -- BP; two: Hole; two.A -- WARM; WARM -- r: Res(1k) -- GND
+                cell: Inr18650P30b; cell.PLUS -- plus.A; cell.MINUS -- minus.A; ntc: Ntc; ntc.A -- one.A; ntc.B -- two.A
+                board { size 30mm x 30mm; test-points none } }";
+        p.overlay.insert("hw/main.nhl".into(), source.into());
+        let c = compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{:?}", c.diags));
+        let of = |path: &str| takes(&d, &[], d.net_by_name("BP").unwrap(), d.part_by_path(path).unwrap());
+        assert!((of("one") - 4e-4).abs() < 1e-9 && of("plus") == f64::INFINITY, "{} {}", of("one"), of("plus"));
     }
 
     /// 29 V and -9 V: neither is much against ground, and 38 V lie between the two. One of them keeps the distance.

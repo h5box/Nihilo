@@ -296,6 +296,39 @@ fn ground_carries_what_the_cell_can_give() {
     assert!(nihilo_fab::said_of_ground(&own, &ran(0.6), &l).is_some() && nihilo_fab::said_of_ground(&own, &ran(3.5), &l).is_none());
 }
 
+/// Two holes of one part, for the wire of a cell and for that of a load: 8 A go from the one to the other, and a track of 0.4 mm led there.
+#[test]
+fn two_holes_of_one_part_are_two_places() {
+    let source = |load: &str| {
+        format!(
+            "use passive/shunt, battery/cells, world/bench-load
+            part Holes {{ class test-point\nbrief \"holes for wires\"\npin 1 BP passive\npin 2 BM passive\npin 3 LM passive\npin 4 LP passive
+                footprint \"HOLES\" {{ pad 1 tht circle 3.2mm x 3.2mm at -7.5mm 0mm drill 1.7mm\npad 2 tht circle 3.2mm x 3.2mm at -2.5mm 0mm drill 1.7mm
+                    pad 3 tht circle 3.2mm x 3.2mm at 2.5mm 0mm drill 1.7mm\npad 4 tht circle 3.2mm x 3.2mm at 7.5mm 0mm drill 1.7mm }}
+                body 15mm x 0.4mm x 0.05mm leads 2mm color \"#a0a0a0\" }}
+            device Holed {{
+                net GND ground; net BM amps 8A; net BP 4V amps 8A
+                holes: Holes; holes.BP -- BP; holes.BM -- BM; holes.LM -- GND; holes.LP -- BP
+                shunt: Shunt2m; shunt.A -- BM; shunt.B -- GND
+                cell: Inr18650P30b; cell.PLUS -- BP; cell.MINUS -- BM
+                harness {{ load: BenchLoad; load.P -- {load}; load.N -- holes.LM }}
+                board {{ size 30mm x 50mm; test-points none; copper 70um; place holes at 15mm 40mm; place shunt at 15mm 45mm }}
+            }}"
+        )
+    };
+    let d = boards::device(&source("holes.LP"));
+    let l = layout_for(&d, &Shown::default(), &LayoutOptions { seed: 0, effort: 1 }, &mut |_| {}).unwrap();
+    assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
+    let pin =
+        |name: &str| PinRef { part: d.part_by_path("holes").unwrap(), pin: d.def(d.part_by_path("holes").unwrap()).pin(name).unwrap() };
+    let rail = nihilo_physics::rail_drop(&d, &l, &[(pin("LP"), 8.0), (pin("BP"), -8.0)])
+        .into_iter()
+        .find(|r| r.net == d.net_by_name("BP").unwrap())
+        .unwrap();
+    // 8 A over 3 mm are 2.7 A/mm; over the one track it was 23.
+    assert!(rail.amps_per_mm < 6.0, "{} A/mm", rail.amps_per_mm);
+}
+
 /// The source says what a net carries that ends in ground, and nothing of ground.
 #[test]
 fn silent_ground_is_named() {

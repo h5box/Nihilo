@@ -33,6 +33,9 @@ pub struct Design {
     /// second: where a cable is plugged in. The nets only say what it is joined with.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub plugs: Vec<(PinRef, PinRef)>,
+    /// The same of real parts beside the board, such as a cell or a sensor on its leads: where they are soldered or plugged in.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub leads: Vec<(PinRef, PinRef)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pairs: Vec<NetPair>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -307,6 +310,10 @@ impl Design {
     /// Where a pin of the harness is plugged in, if the source says so.
     pub fn plugged(&self, harness: PinRef) -> impl Iterator<Item = PinRef> {
         self.plugs.iter().filter(move |(h, _)| *h == harness).map(|(_, real)| *real)
+    }
+    /// What hangs at a pin of the board by the word of the source: pins of the harness and of real parts beside the board.
+    pub fn hanging(&self, real: PinRef) -> impl Iterator<Item = PinRef> {
+        self.plugs.iter().chain(&self.leads).filter(move |(_, r)| *r == real).map(|(beside, _)| *beside)
     }
     /// The controllers, in the order of the parts.
     pub fn mcus(&self) -> impl Iterator<Item = PartId> {

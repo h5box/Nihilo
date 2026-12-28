@@ -504,16 +504,25 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         _ => None,
     };
     let harness = |r: &PinRef| defs[parts[r.part].def].is_virtual();
+    let beside = |r: &PinRef| !defs[parts[r.part].def].on_board();
     let mut plugs: Vec<(PinRef, PinRef)> = Vec::new();
+    let mut leads = Vec::new();
     for (a, b) in e.edges.iter().filter_map(|(a, b, _)| Some((pin(*a)?, pin(*b)?))) {
         match (harness(&a), harness(&b)) {
             (true, false) => plugs.push((a, b)),
             (false, true) => plugs.push((b, a)),
+            (false, false) => match (beside(&a), beside(&b)) {
+                (true, false) => leads.push((a, b)),
+                (false, true) => leads.push((b, a)),
+                _ => {}
+            },
             _ => {}
         }
     }
-    plugs.sort();
-    plugs.dedup();
+    for all in [&mut plugs, &mut leads] {
+        all.sort();
+        all.dedup();
+    }
     // A socket takes one cable: the first that the source names is in at the start, and of the others each hangs beside it.
     let mut taken: BTreeSet<PartId> = BTreeSet::new();
     for part in new_id.iter().copied() {
@@ -547,6 +556,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         parts,
         nets,
         plugs,
+        leads,
         pairs,
         taps,
         ground,

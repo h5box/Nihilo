@@ -176,6 +176,7 @@ pub fn pad(net: NetId, at: Point, size: (f64, f64)) -> Terminal {
     Terminal {
         net: Some(net),
         part: 0,
+        pin: None,
         shape,
         at,
         size,

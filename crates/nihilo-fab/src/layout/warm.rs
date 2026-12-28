@@ -1,7 +1,7 @@
 //! Whether the copper that came out carries what the source says of a net.
 
 use super::back::{Back, Flows, Told, is_capacitor};
-use super::demands::{Shown, contact_mm2, takes};
+use super::demands::{Shown, contact_mm2, places, takes};
 use nihilo_ir::*;
 use nihilo_physics::{CopperHeat, RAIL_CELL_MM, Warmer, copper_heat_at, findings, rail_drop_at, warmest_everywhere};
 
@@ -89,16 +89,20 @@ fn drops<'a>(d: &'a Design, alone: &Design, l: &'a Layout, net: NetId, flows: &F
     let back = flows.ground.as_ref().filter(|_| net == d.ground);
     let Some(amps) = back.map(Back::amps).or(d.nets[net].class.amps) else { return Vec::new() };
     let mut stops: Vec<Stop> = Vec::new();
-    for r in &d.nets[net].pins {
-        // A regulator has capacitors in its model as well, but its first element tells what it is for.
-        match stops.iter_mut().find(|s| s.pins[0].part == r.part) {
-            Some(stop) => stop.pins.push(*r),
-            None => stops.extend(contact_mm2(d, r.part, net).filter(|_| !is_capacitor(d, r.part)).map(|copper| Stop {
-                copper,
-                pins: vec![*r],
-                amps: takes(d, &flows.most, net, r.part),
-            })),
+    let mut parts: Vec<PartId> = d.nets[net].pins.iter().map(|r| r.part).collect();
+    parts.dedup();
+    for part in parts {
+        if stops.iter().any(|s| s.pins[0].part == part) {
+            continue;
         }
+        // A regulator has capacitors in its model as well, but its first element tells what it is for.
+        let Some(copper) = contact_mm2(d, part, net).filter(|_| !is_capacitor(d, part)) else { continue };
+        let place = |pins: Vec<usize>| Stop {
+            copper,
+            pins: pins.into_iter().map(|pin| PinRef { part, pin }).collect(),
+            amps: takes(d, &flows.most, net, part),
+        };
+        stops.extend(places(d, net, part).into_iter().map(place));
     }
     stops.sort_by(|a, b| b.copper.total_cmp(&a.copper).then(a.pins[0].part.cmp(&b.pins[0].part)));
     // Each way with its heat, where the formula for a track by itself is alarmed.
