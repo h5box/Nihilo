@@ -1,0 +1,6 @@
+part,pad,name,kind
+Ncs333,1,OUT1,analog
+Ncs333,2,GND,ground
+Ncs333,3,IN1P,analog
+Ncs333,4,IN1N,analog
+Ncs333,5,VCC,power-in

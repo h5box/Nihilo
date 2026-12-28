@@ -1,0 +1,5 @@
+# Littelfuse, 06/21/23
+part,what,pin,low,high,page
+N0466,amps,,,2.00A,1
+N0466,volts,,,63V,1
+N0466,ambient,,-55C,90C,3

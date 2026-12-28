@@ -1,0 +1,33 @@
+// C004
+// A tenth more than its supply bears.
+use passive
+use battery/fs8205a
+use world/bench-supply
+use battery/hy2120
+
+device Wrong {
+    net GND ground
+    net B1 11V
+    net T1
+    net P1 11V
+    u1: Hy2120(mpn: "HY2120-CB")
+    k1: Fs8205a
+    B1 -- r1: Res(100ohm) -- P1 -- u1.VDD
+    u1.VSS -- GND
+    u1.CS -- s1: Res(1kohm) -- T1
+    u1.OD -- k1.G1
+    u1.OC -- k1.G2
+    k1.S1 -- GND
+    k1.S2 -- T1
+    net M1 5.5V
+    M1 -- q1: Res(100ohm) -- u1.VC
+    harness {
+        a1: BenchSupply
+        a1.P -- M1
+        a1.N -- GND
+        b1: BenchSupply
+        b1.P -- B1
+        b1.N -- M1
+    }
+    board { test-points none }
+}

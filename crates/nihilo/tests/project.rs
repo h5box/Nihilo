@@ -1868,6 +1868,11 @@ fn a_mistyped_word_leads_to_the_right_one() {
     assert!(code == "E004" && help.contains("`nihilo sim boot`") && !help.contains("--version"), "{help}");
     let (code, help) = told(&["build"]);
     assert!(code == "E004" && help.contains("`nihilo explain workflow`"), "{help}");
+    // Words of earlier versions.
+    for old in ["demo", "watch"] {
+        let (code, help) = told(&[old]);
+        assert!(code == "E004" && help.contains("`nihilo view --page`") && !help.contains("similar"), "{old}: {help}");
+    }
     // Where clap knows better it has the word.
     assert!(told(&["cheque"]).1.contains("'check'") && told(&["check", "--netlst"]).1.contains("'--netlist'"));
 }

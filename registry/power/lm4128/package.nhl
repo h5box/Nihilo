@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "2.5 V, 20 mA, SOT-23-5; and 1 more"
+
+use model/ldo
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNVS475E, revision E, APRIL
+// 2013.
+part Lm4128 {
+    class regulator
+    brief "LM4128, 2.5 V, 20 mA, SOT-23-5; and 1 more"
+    param output voltage
+    catalog "lm4128.csv"
+    pin 1 NC no-connect
+    pin 2 GND ground
+    pin 3 EN input supply VIN vih 0.65 vil 0.35 absolute -0.3V..6V required
+    pin 4 VIN power-in operating takes absolute -0.3V..6V
+    pin 5 VREF power-out operating window
+    param on_level number 1
+    need decoupling VIN 100nF within 4mm
+    assumes "It needs no capacitor at VREF."
+    assumes "Left out: how it moves with the temperature, 75 ppm for a degree."
+    assumes "The capacitor of 100 nF at its input is an estimate."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: output capacitor (page 12)."
+    assumes "Left out: how it moves with the temperature, 100 ppm for a degree."
+    model {
+        ldo reg VIN VREF GND GO volts output dropout_ohms 17.5ohm limit 75mA iq 57uA en_volts 0.5V out_ohms out line line soft_start 33.2us
+        diode back VREF VIN is 1e-12A rs 12ohm
+        supply go GO GND volts 0V ohms 1kohm
+        load self VIN GND amps 3uA volts_min 1V
+    }
+    behavior "model/ldo/low.c" { symbol ldo_low; supply VIN on 1.3V off 1.2V }
+    rating { watts 350mW; amps 20mA; theta-ja 220C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/lm4128.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

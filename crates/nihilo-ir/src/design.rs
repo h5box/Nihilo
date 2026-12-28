@@ -17,6 +17,9 @@ pub struct Design {
     pub name: String,
     pub version: String,
     pub brief: String,
+    /// What whoever designed it says to those who order it and put it together, one sentence or more each.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub says: Vec<String>,
     /// Packages that the source of the device names with `use`: firmware may include their drivers even if no part of
     /// theirs is on the board.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -924,6 +927,9 @@ pub struct BoardSpec {
     /// Whether nets get bare [`Spot`](crate::Spot)s for the contacts of a jig, where there is room.
     #[serde(default = "yes", skip_serializing_if = "is_yes")]
     pub spots: bool,
+    /// More vias beside some pins than the router would give them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub vias: Vec<MoreVias>,
 }
 
 fn yes() -> bool {
@@ -980,6 +986,7 @@ impl Default for BoardSpec {
             shaft_magnets: Vec::new(),
             bodies: Vec::new(),
             spots: true,
+            vias: Vec::new(),
         }
     }
 }
@@ -1045,6 +1052,14 @@ impl BoardSpec {
 pub struct BoardText {
     pub text: String,
     pub place: TextPlace,
+}
+
+/// `vias 4 near r1.2`: so many on the net of this pin, beside its pads.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MoreVias {
+    pub pin: PinRef,
+    pub count: usize,
+    pub span: Option<Span>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

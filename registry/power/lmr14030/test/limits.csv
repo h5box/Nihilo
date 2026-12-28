@@ -1,0 +1,17 @@
+# Texas Instruments, SNVSA81B, revision B, DECEMBER 2024
+part,what,pin,low,high,page
+Lmr14030,absolute,BOOT,-0.3V,49V,4
+Lmr14030,over-supply,BOOT,,5.5V,4
+Lmr14030,absolute,VIN,-0.3V,44V,4
+Lmr14030,operating,VIN,4V,40V,4
+Lmr14030,absolute,EN,-0.3V,44V,4
+Lmr14030,absolute,RT_SYNC,-0.3V,3.6V,4
+Lmr14030,absolute,FB,-0.3V,5.5V,4
+Lmr14030,absolute,SS,-0.3V,5V,4
+Lmr14030,absolute,SW,,44V,4
+Lmr14030,amps,,,3.5A,1
+Lmr14030,theta-ja,,,43.2C/W,5
+Lmr14030,junction,,-40C,125C,4
+Lmr14030,ambient,,-40C,125C,25
+Lmr14030,esd-hbm,,,2kV,4
+Lmr14030,watts,,,,-

@@ -1,0 +1,9 @@
+# onsemi, MMBTA42LT1/D, revision 15, September, 2026
+part,what,pin,low,high,page
+Mmbta42l,volts,,,300V,1
+Mmbta42l,amps,,,500mA,1
+Mmbta42l,gate,,,6.0V,1
+Mmbta42l,junction,,-55C,150C,1
+Mmbta42l,ambient,,,,-
+Mmbta42l,theta-ja,,,556C/W,1
+Mmbta42l,watts,,,225mW,1

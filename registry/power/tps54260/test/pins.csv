@@ -1,0 +1,12 @@
+part,pad,name,kind
+Tps54260,1,BOOT,analog
+Tps54260,2,VIN,power-in
+Tps54260,3,EN,input
+Tps54260,4,SS_TR,analog
+Tps54260,5,RT_CLK,analog
+Tps54260,6,PWRGD,open-drain
+Tps54260,7,VSENSE,analog
+Tps54260,8,COMP,analog
+Tps54260,9,GND,ground
+Tps54260,10,PH,power-out
+Tps54260,EP,EP,ground

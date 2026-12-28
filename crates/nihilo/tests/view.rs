@@ -7,7 +7,8 @@ mod expected;
 #[path = "view/scene.rs"]
 mod scene;
 
-use nihilo::view::page;
+use nihilo::view;
+use nihilo::words::Words;
 use nihilo_geom::exact::circle;
 use nihilo_ir::*;
 use nihilo_mech::{Enclosure, Screws, Solid};
@@ -19,6 +20,11 @@ use std::process::Command;
 use std::sync::{LazyLock, PoisonError, RwLock};
 
 const ZOO: &str = include_str!("view/zoo.nhl");
+
+/// The page of a device that nothing moves in the page itself.
+fn page(s: &view::Scene) -> String {
+    view::page(s, &Words::english(), None).unwrap()
+}
 
 /// The example with everything there is to show, and its page.
 static WHOLE: LazyLock<(Show, String)> = LazyLock::new(|| {
@@ -104,24 +110,39 @@ fn whole(dir: &Dir) -> PathBuf {
     dir.write("whole.html", &WHOLE.1)
 }
 
+/// What there is to read about a device whose reports are whole: every line of it, in both languages.
 #[test]
-fn numbers_are_those_of_the_data() {
-    let dir = Dir::new("numbers");
-    browse("numbers", &dir, &json!({ "page": whole(&dir) }));
+fn sheets_are_those_of_the_reports() {
+    let dir = Dir::new("sheets");
+    let all = data(&WHOLE.1);
+    let nets = |n: &Value| all["report"][0]["nets"][n.as_u64().unwrap() as usize]["name"].as_str().unwrap().to_string();
+    let eyes: Vec<(String, u32, f64)> = (all["played"]["eyes"].as_array().unwrap().iter())
+        .map(|e| (nets(&e["net"]), e["edges"].as_u64().unwrap() as u32, e["bit_seconds"].as_f64().unwrap()))
+        .collect();
+    assert!(!eyes.is_empty());
+    let looks = json!([{ "page": whole(&dir), "wanted": expected::sheets(&WHOLE.0, &eyes) }]);
+    browse("sheets", &dir, &json!({ "looks": looks }));
 }
 
-/// The zoo has every kind of promise, too.
 #[test]
-fn numbers_of_the_zoo() {
-    let dir = Dir::new("numbers-of-the-zoo");
-    let page = dir.write("zoo.html", &page(&Show::whole(device("百宝箱", ZOO)).scene()));
-    browse("numbers", &dir, &json!({ "page": page }));
+fn it_speaks_as_the_browser_does() {
+    let dir = Dir::new("texts");
+    browse("texts", &dir, &json!({ "page": whole(&dir) }));
 }
 
+/// At any moment of any run: the clock, the requirements, what it said, what shone and what went wrong.
 #[test]
-fn tables_are_those_of_the_reports() {
-    let dir = Dir::new("tables");
-    browse("tables", &dir, &json!({ "page": whole(&dir), "wanted": expected::tables(&WHOLE.0) }));
+fn a_run_is_played_as_it_was() {
+    let dir = Dir::new("moments");
+    browse("moments", &dir, &json!({ "page": whole(&dir) }));
+}
+
+/// The zoo has every kind of requirement, too, and everything goes wrong in it.
+#[test]
+fn runs_that_went_wrong_are_played_as_they_were() {
+    let dir = Dir::new("moments-of-the-zoo");
+    let page = dir.write("zoo.html", &page(&failed().scene()));
+    browse("moments", &dir, &json!({ "page": page }));
 }
 
 /// The lever of the examples, from its source to the films of both scenarios.
@@ -152,198 +173,36 @@ fn a_machine_moves() {
     let said: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!((said["ok"].as_bool(), said["result"]["package"].as_bool()), (Some(true), Some(false)), "{said:#}");
     let page = dir.0.join("build/view.html");
-    let films = &data(&std::fs::read_to_string(&page).unwrap())["films"];
-    assert_eq!(films.as_array().unwrap().len(), 2);
+    let d = data(&std::fs::read_to_string(&page).unwrap());
+    let runs = d["played"]["runs"].as_array().unwrap();
+    assert!(runs.len() == 2 && runs.iter().all(|r| r["film"]["tracks"].as_array().is_some_and(|t| !t.is_empty())));
+    assert_eq!(d["about"]["brief"], "<b>{{data}}</b></script>");
     // Both links, and the board of its unit on each.
-    let solids: Vec<&str> = films[1]["links"].as_array().unwrap().iter().filter_map(|l| l["solids"][1]["name"].as_str()).collect();
-    assert_eq!(solids, ["hub", "tip"]);
-    let says = ["<b>{{data}}</b></script>", "tip 7 touched", "temperature hub/term 0C..90C", "NUMBER=7"];
-    browse("machine", &dir, &json!({ "page": page, "says": says, "ends": [0.0, 60.0] }));
-}
-
-/// A lamp has no case, no program, and little that one could do to it.
-#[test]
-fn sentences_fit_a_small_device() {
-    let dir = Dir::new("small");
-    let mut s = open_board();
-    s.attacks.as_mut().unwrap().attacks.truncate(1);
-    s.plan.as_mut().unwrap().probes.clear();
-    s.physics.as_mut().unwrap().emissions.clear();
-    let small = dir.write("small.html", &page(&s.scene()));
-    let mut open = open_board();
-    unplayed(&mut open, "on a hill");
-    unplayed(&mut open, "在海边");
-    let source = open.design.part_by_path("host").unwrap();
-    let glow = StimulusDef {
-        name: "glow".into(),
-        default: Quantity::new(0.0, Unit::One),
-        range: None,
-        bench: None,
-        passing: false,
-        differs: false,
-        instrument: false,
-        aside: false,
-        brief: "light on it, in lux".into(),
-        ask: None,
-        hand: None,
-    };
-    let def = open.design.parts[source].def;
-    open.design.defs[def].stimuli.push(glow);
-    let set = |stimulus: &str, value| Action::Set { part: source, stimulus: stimulus.into(), value, over: 0.0 };
-    let steps = [(0.1, "glow", 150.0), (0.2, "volts", 4.5), (0.3, "glow", 0.0)];
-    open.design.scenarios[0].steps = steps.map(|(at, name, value)| Step { at, node: None, action: set(name, value) }).into();
-    let holey = dir.write("holey.html", &page(&open.scene()));
-    s.attacks = None;
-    let spared = dir.write("spared.html", &page(&s.scene()));
-    s.runs.clear();
-    let never_tried = dir.write("never.html", &page(&s.scene()));
-    // What a plan can hold besides that of the example. Nobody has thought of the
-    // last step yet.
-    let plan = json!({
-        "steps": [
-            { "name": "short", "do": "measure_ohms", "from": 0, "to": 0, "min": 4100.0, "max": 1e9 },
-            { "name": "capacitors", "do": "measure_farads", "net": 0, "min": 11.2e-6, "max": 21.6e-6 },
-            { "name": "report", "do": "expect", "text": "T={} H={}\tV={} 5\n", "within_seconds": 1.5, "never": ["ERR", "LOW 1"],
-              "numbers": [{ "min": -3.25, "max": 35.75 }, { "min": 8, "max": null }, { "min": null, "max": 5.3 }] },
-            { "name": "braces", "do": "expect", "text": "{}", "within_seconds": 2.0 },
-            { "name": "button", "do": "operator", "prompt": "Press button SW1. Is light D2 lit?", "prompt_zh": "短按按键 SW1。指示灯 D2 是否亮着？" },
-            { "name": "smell of smoke", "do": "sniff" },
-            { "name": "exact", "do": "measure_volts", "net": 0, "min": 3.3, "max": 3.3 },
-        ],
-        "seconds": 46.8,
-        "notes": [{ "severity": "note", "code": "Q006", "message": "`light` would take 71 s", "place": null, "help": null }],
-        "missed": [
-            { "kind": "missing", "at": "C1", "and": null, "harmless": false, "why": "14.1 uF is good, too" },
-            { "kind": "bridge", "at": "u.1", "and": "u.2", "harmless": true, "why": "nothing is connected there" },
-            { "kind": "bridge", "at": "u.3", "and": "u.4", "harmless": true, "why": null },
-        ],
-    });
-    let net = s.design.nets[0].name.clone();
-    let looks = json!([
-        { "page": small, "locale": "en-US", "wanted": {
-            "does": ["Every situation was played through on a simulated copy of the device. Choose one, then move through time and watch."],
-            "physics": [
-                "Estimate for the warmest room the device is made for, 40 °C, once it has been running for a long time.",
-                "Copper is not perfect: on the way to the last chip a little voltage gets lost. \
-                 The reserve is what every part on that supply can do without.",
-                "No signal switched in any of the situations, so there was nothing to estimate.",
-            ],
-            "attacks": ["The simulated device was mistreated on purpose, the way it happens in daily life: one attack of one kind."],
-            "test": [
-                "Every finished board goes through these steps. A board that fails one of them is set aside.",
-                "Each possible mistake was built into the simulated device, one at a time, and the test was run on it.",
-            ],
-            "kinds": [
-                "sparks, on the simulated device",
-                "sparks and failing power, on the simulated device",
-                "sparks, wrong connections, extreme temperatures and more, on the simulated device",
-                "on the simulated device",
-            ],
-            "nameless": [],
-            "spaces": ["term never receives ERR", "电脑 never receives ERR"],
-            "steps": [
-                format!("Without power: measure the resistance from {net} to {net}. It must be at least 4.1 kΩ."),
-                format!("Without power: measure the capacitance from {net} to ground. It must be between 11.2 µF and 21.6 µF."),
-                "Wait until the device says “T=-3.25 … 35.75 H=≥ 8␉V=≤ 5.3 5␊”, for 1.5 s at most. \
-                 Where a range stands, any number within it is right. It must not have said “ERR”, “LOW 1” by then.",
-                "Wait until the device says “{}”, for 2 s at most.",
-                "A person does this: Press button SW1. Is light D2 lit?",
-                "smell of smoke",
-                format!("Measure the voltage of {net}. It must be exactly 3.3 V."),
-            ],
-            "slips": [
-                "Every finished board goes through these steps. A board that fails one of them is set aside. A good one takes about 47 s.",
-                "Each possible mistake was built into the simulated device, one at a time, and the test was run on it.",
-                "What the test leaves out", "Which mistakes it finds", "What would slip through",
-                "2 others would slip through, too, but do no harm",
-                "a part is missing: C1", "14.1 uF is good, too",
-                "two neighbouring joints are connected: u.1 and u.2", "nothing is connected there",
-                "two neighbouring joints are connected: u.3 and u.4",
-                "Note: `light` would take 71 s",
-            ],
-            "harmless": [
-                "two neighbouring joints are connected: u.3 and u.4",
-                "No mistake that does harm slips through.",
-                "One other would slip through, too, but does no harm",
-            ],
-            "situations": ["The device was tried in the one situation above, and in the attacks. In any other situation nobody knows what it does."],
-            "marks": ["good", "good"],
-        } },
-        { "page": small, "locale": "zh-CN", "wanted": {
-            "attacks": ["像日常生活中会发生的那样，有意粗暴对待仿真的设备：共 1 类、1 次攻击。"],
-            "kinds": [
-                "静电，施加在仿真设备上",
-                "静电和突然断电，施加在仿真设备上",
-                "静电、接错线、极端温度等，施加在仿真设备上",
-                "施加在仿真设备上",
-            ],
-            // A space beside a Latin name, none between Chinese words.
-            "spaces": ["term 始终不会收到 ERR", "电脑始终不会收到 ERR"],
-            "steps": [
-                format!("不通电，测量 {net} 到 {net} 的电阻，必须不低于 4.1 kΩ。"),
-                format!("不通电，测量 {net} 对地的电容，必须在 11.2 µF 与 21.6 µF 之间。"),
-                "等待设备发出 “T=-3.25 … 35.75 H=≥ 8␉V=≤ 5.3 5␊”，最多 1.5 s。标出范围的地方，数值落在范围之内即可。在此之前不得发出 “ERR”、“LOW 1”。",
-                "等待设备发出 “{}”，最多 2 s。",
-                "由人来做：短按按键 SW1。指示灯 D2 是否亮着？",
-                "smell of smoke",
-                format!("测量 {net} 的电压，必须正好为 3.3 V。"),
-            ],
-            "slips": [
-                "每块做好的电路板都要依次完成以下步骤。任何一步不合格，这块板就会被挑出。一块合格的板大约需要 47 s。",
-                "把每种可能的错误逐一放进仿真的设备，然后对它进行这套测试。",
-                "测试没有做的事", "能查出哪些错误", "查不出来的错误",
-                "另有 2 种也查不出，但不影响使用",
-                "漏装元件：C1", "14.1 uF is good, too",
-                "相邻焊点连在一起：u.1 与 u.2", "nothing is connected there",
-                "相邻焊点连在一起：u.3 与 u.4",
-                "说明：`light` would take 71 s",
-            ],
-            "harmless": ["相邻焊点连在一起：u.3 与 u.4", "凡是有害的错误都能查出。", "另有 1 种也查不出，但不影响使用"],
-        } },
-        { "page": spared, "locale": "en-US", "wanted": {
-            "situations": ["The device was tried in the one situation above. In any other situation nobody knows what it does."],
-        } },
-        { "page": never_tried, "locale": "en-US", "wanted": { "situations": [] } },
-        { "page": holey, "locale": "en-US", "wanted": {
-            "holes": [
-                "Not worked out yet: some of the situations.",
-                "in one simulated situation; 2 others could not be simulated",
-                "Not simulated: on a hill, 在海边",
-                "Not worked out: some of the situations",
-            ],
-            "marks": ["warning", "warning"],
-            "events": ["0.10 s", "glow of host goes to 150 light on it, in lux", "0.20 s", "The voltage from host goes to 4.5 V", "0.30 s", "glow of host goes to 0"],
-        } },
-        { "page": holey, "locale": "zh-CN", "wanted": {
-            "holes": ["尚未得出：部分情境的仿真结果。", "在 1 个仿真情境中，另有 2 个未能仿真", "未能仿真：on a hill、在海边", "尚未得出：部分情境的仿真结果"],
-            "events": ["0.10 s", "host 的 glow 变为 150light on it, in lux", "0.20 s", "host 提供的电压变为 4.5 V", "0.30 s", "host 的 glow 变为 0"],
-        } },
+    let boards: Vec<u64> = d["scene"]["boards"].as_array().unwrap().iter().filter_map(|b| b["link"].as_u64()).collect();
+    assert_eq!(boards, [0, 1]);
+    let runs = json!([
+        { "name": "touched", "says": ["tip 7 touched"], "at": 0.0 },
+        { "name": "falls", "says": ["temperature hub/term 0C..90C"], "at": 60.0 },
     ]);
-    browse("sentences", &dir, &json!({ "looks": looks, "plan": plan }));
+    browse("machine", &dir, &json!({ "page": page, "runs": runs }));
 }
 
 #[test]
 fn waves_and_pictures_are_those_that_were_recorded() {
     let dir = Dir::new("samples");
-    let runs = &WHOLE.0.runs;
-    let nodes = || runs.iter().enumerate().flat_map(|(r, run)| run.nodes.iter().enumerate().map(move |(n, node)| (r, n, node)));
-    let volts = nodes().flat_map(|(run, device, n)| {
+    let d = &WHOLE.0.design;
+    let nodes = || WHOLE.0.runs.iter().map(|r| (&r.scenario, &r.nodes[0]));
+    let volts = nodes().flat_map(|(run, n)| {
         n.waves.iter().flat_map(move |w| {
-            let all = expected::moments(&w.points);
-            all.into_iter().map(
-                move |(at, volts, steep)| json!({ "run": run, "device": device, "net": w.net, "at": at, "volts": volts, "steep": steep }),
-            )
+            let id = format!("volts {}", d.nets[w.net].name);
+            let one = move |(at, volts, steep)| json!({ "run": run, "id": id, "at": at, "volts": volts, "steep": steep });
+            expected::moments(&w.points).into_iter().map(one)
         })
     });
-    let films = nodes().flat_map(|(run, device, n)| {
-        n.frames.iter().step_by(2).map(
-            move |f| json!({ "run": run, "device": device, "part": f.part, "at": f.at, "pixels": f.pixels, "width": f.width, "height": f.height }),
-        )
+    let films = nodes().flat_map(|(run, n)| {
+        n.frames.iter().step_by(2).map(move |f| json!({ "run": run, "id": d.parts[f.part].path, "at": f.at, "pixels": f.pixels }))
     });
-    let lit = |f: &Value| base64::decode(f["pixels"].as_str().unwrap()).unwrap().iter().any(|v| *v > 0);
-    let (films, dark): (Vec<Value>, Vec<Value>) = films.partition(lit);
-    assert!(!dark.is_empty());
-    browse("samples", &dir, &json!({ "page": whole(&dir), "volts": volts.collect::<Vec<_>>(), "films": films, "dark": dark }));
+    browse("samples", &dir, &json!({ "page": whole(&dir), "volts": volts.collect::<Vec<_>>(), "films": films.collect::<Vec<_>>() }));
 }
 
 /// A device that has gone to sleep is not shown asleep.
@@ -370,7 +229,7 @@ fn a_run_opens_where_something_can_be_seen() {
 fn screens(s: &Show) -> Vec<Value> {
     let lit = |f: &&Frame| base64::decode(&f.pixels).unwrap().iter().any(|v| *v > 0);
     let last = s.runs[0].nodes[0].frames.iter().rfind(lit);
-    last.map(|f| json!({ "run": 0, "at": f.at, "part": f.part, "width": f.width, "height": f.height, "pixels": f.pixels }))
+    last.map(|f| json!({ "run": s.runs[0].scenario, "at": f.at, "part": f.part, "width": f.width, "height": f.height, "pixels": f.pixels }))
         .into_iter()
         .collect()
 }
@@ -424,9 +283,9 @@ fn copes_with_odd_devices() {
         json!({ "name": name, "file": file, "verdict": verdict, "board": show.layout.is_some() })
     };
     let pages = vec![
-        odd("bare", Show::bare(sentinel()), "warning"),
-        odd("no-layout", Show { layout: None, enclosure: None, physics: None, package: false, ..Show::whole(sentinel()) }, "warning"),
-        odd("no-runs", Show { runs: Vec::new(), attacks: None, plan: None, coverage: None, ..Show::whole(sentinel()) }, "bad"),
+        odd("bare", Show::bare(sentinel()), ""),
+        odd("no-layout", Show { layout: None, enclosure: None, physics: None, package: false, ..Show::whole(sentinel()) }, ""),
+        odd("no-runs", Show { runs: Vec::new(), attacks: None, plan: None, coverage: None, ..Show::whole(sentinel()) }, ""),
         odd("open-board", open_board(), "good"),
         odd("failed", failed(), "bad"),
         odd("large", large(), "good"),
@@ -460,7 +319,7 @@ fn only_what_holds_is_ready() {
     let told = |change: Change| {
         let mut s = open_board();
         change(&mut s);
-        let verdict = data(&page(&s.scene()))["verdict"].clone();
+        let verdict = data(&page(&s.scene()))["report"][0]["verdict"].clone();
         (verdict["ready"] == true, verdict["broken"].as_array().unwrap().iter().map(|b| b.as_str().unwrap().into()).collect())
     };
     let is = |ready: bool, broken: &[&str]| (ready, broken.iter().map(|b| b.to_string()).collect::<Vec<String>>());
@@ -504,7 +363,7 @@ fn a_reserve_may_be_negative() {
                 }
             }
         }
-        let rails = data(&page(&s.scene()))["rails"].clone();
+        let rails = data(&page(&s.scene()))["report"][0]["rails"].clone();
         rails.as_array().unwrap().iter().filter_map(|r| r["spare_volts"].as_f64()).collect::<Vec<_>>()
     };
     assert!(!spare(None).is_empty() && spare(None).iter().all(|v| *v > 0.0), "{:?}", spare(None));
@@ -592,25 +451,32 @@ fn one_small_file() {
     let page = &WHOLE.1;
     println!("{} bytes", page.len());
     assert!(page.len() < 6_000_000, "{}", page.len());
-    assert_eq!(page.matches("<script").count(), 3);
-    assert_eq!(page.matches("</script>").count(), 3);
-    assert!(page.contains("default-src 'none'"));
+    // Its data, two for a simulation, the program, and the licence of what is in it.
+    assert_eq!((page.matches("<script").count(), page.matches("</script>").count()), (SCRIPTS, SCRIPTS));
+    // A browser asks nobody for anything, whatever the program in it says; browser.js watches that.
+    let rules = page.split_once("Content-Security-Policy\" content=\"").unwrap().1.split_once('"').unwrap().0;
+    assert!(rules.contains("default-src 'none'") && rules.contains("connect-src 'none'"), "{rules}");
+    // To compile a simulation is allowed, to run a text is not.
+    let rules = rules.replace("'wasm-unsafe-eval'", "");
+    assert!(!rules.contains("unsafe") && !rules.contains('*') && !rules.contains("http"), "{rules}");
     // The only address in it names a kind of drawing and is never asked for.
     let start = page.find("id=\"data\">").unwrap();
     let end = start + page[start..].find("</script>").unwrap();
     let rest = [&page[..start], &page[end..]].concat();
-    assert_eq!(rest.matches("://").count(), rest.matches("http://www.w3.org/2000/svg").count());
-    for forbidden in ["src=\"http", "url(", "@import", "fetch(", "XMLHttpRequest", "WebSocket", "sendBeacon", "eval(", "innerHTML"] {
+    for forbidden in ["src=\"http", "url(", "@import", "XMLHttpRequest", "sendBeacon", "eval(", "innerHTML"] {
         assert!(!rest.contains(forbidden), "{forbidden}");
     }
 }
+
+/// All scripts of a page, whatever is in them.
+const SCRIPTS: usize = 5;
 
 /// Lines rise with their supply. That is no message, and not in the eye.
 #[test]
 fn eyes_wait_for_the_supply() {
     let net = |s: &Show, name: &str| s.design.net_by_name(name).unwrap();
     let seen = |s: &Show| -> Vec<(u64, u64)> {
-        let eyes = data(&page(&s.scene()))["signals"]["eyes"].clone();
+        let eyes = data(&page(&s.scene()))["played"]["eyes"].clone();
         eyes.as_array().unwrap().iter().map(|e| (e["net"].as_u64().unwrap(), e["edges"].as_u64().unwrap())).collect()
     };
     let wave = |s: &mut Show, net: NetId, change: fn(&mut Wave)| {
@@ -652,25 +518,31 @@ fn plungers_go_with_their_half() {
         notes: Default::default(),
     });
     let page = data(&page(&s.scene()));
-    let kinds: Vec<&str> = page["model"]["items"].as_array().unwrap().iter().map(|i| i["kind"].as_str().unwrap()).collect();
+    let kinds: Vec<&str> = page["scene"]["models"][0]["items"].as_array().unwrap().iter().map(|i| i["kind"].as_str().unwrap()).collect();
     assert_eq!(
         kinds.iter().filter(|k| **k != "part").collect::<Vec<_>>(),
         [&"board", &"base", &"lid", &"plunger", &"base", &"base", &"lid"]
     );
 }
 
-/// A kind of part without its words stops the page where it is named.
+/// A kind of part without its words would be told by the name that the source has for it.
 #[test]
 fn every_kind_of_part_has_its_words() {
     let source = include_str!("../../nihilo-ir/src/part.rs");
     let kinds = source.split_once("pub enum PartClass {").unwrap().1.split_once("\n}").unwrap().0;
     let kinds: Vec<String> = kinds.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("//")).map(snake).collect();
     assert!(kinds.len() > 25 && kinds.contains(&"test_point".into()), "{kinds:?}");
-    for language in include_str!("../view/texts.js").split("\n  zh: {") {
-        let without: Vec<&String> = kinds
-            .iter()
-            .filter(|k| !language.contains(&format!(" class_{k}: \"")) || !language.contains(&format!(" class_{k}_does: \"")))
-            .collect();
+    let tables: Vec<&str> = include_str!("../page/report-texts.js")
+        .match_indices(" classes: {")
+        .map(|(i, m)| i + m.len())
+        .map(|i| {
+            let rest = &include_str!("../page/report-texts.js")[i..];
+            &rest[..rest.find('}').unwrap()]
+        })
+        .collect();
+    assert_eq!(tables.len(), 2);
+    for language in tables {
+        let without: Vec<&String> = kinds.iter().filter(|k| !language.contains(&format!(" {k}: \""))).collect();
         assert!(without.is_empty(), "{without:?}");
     }
 }
@@ -681,16 +553,29 @@ fn snake(name: &str) -> String {
     parts.collect::<String>().trim_start_matches('_').into()
 }
 
-/// Of two texts with the same name one would never be seen.
+/// Of two texts with the same name one would never be seen, in whichever of the two tables they stand.
 #[test]
 fn every_text_has_a_name_of_its_own() {
-    for language in include_str!("../view/texts.js").split("\n  zh: {") {
+    let tables = [include_str!("../page/texts.js"), include_str!("../page/report-texts.js")];
+    for language in 0..2 {
         let mut seen = BTreeSet::new();
-        for (i, _) in language.match_indices(": \"") {
-            let name = language[..i].rsplit(|c: char| !c.is_alphanumeric() && c != '_').next().unwrap();
-            assert!(seen.insert(name), "{name}");
+        for table in tables {
+            let text = table.split("\n  zh: {").nth(language).unwrap();
+            // Tables within a table have names of their own.
+            let mut deep = 0;
+            for (i, c) in text.char_indices() {
+                match c {
+                    '{' if text[..i].ends_with(": ") && !text[i + 1..].starts_with(char::is_alphanumeric) => deep += 1,
+                    '}' if deep > 0 && !text[..i].ends_with(|c: char| c.is_alphanumeric()) => deep -= 1,
+                    ':' if deep == usize::from(language == 0) && text[i..].starts_with(": \"") => {
+                        let name = text[..i].rsplit(|c: char| !c.is_alphanumeric() && c != '_').next().unwrap();
+                        assert!(seen.insert(name), "{name}");
+                    }
+                    _ => {}
+                }
+            }
         }
-        assert!(seen.len() > 300);
+        assert!(seen.len() > 200, "{}", seen.len());
     }
 }
 
@@ -698,42 +583,56 @@ fn every_text_has_a_name_of_its_own() {
 fn texts_cannot_leave_their_place() {
     let show = failed();
     let text = page(&show.scene());
-    assert_eq!(text.matches("<script").count(), 3);
+    assert_eq!(text.matches("<script").count(), SCRIPTS);
     let d = data(&text);
-    assert_eq!(d["found"][0]["help"].as_str(), show.found.0.iter().find(|x| x.severity == Severity::Error).unwrap().help.as_deref());
-    assert_eq!(d["runs"][0]["devices"][0]["consoles"][0]["text"], show.runs[0].nodes[0].consoles.values().next().unwrap().as_str());
+    assert_eq!(
+        d["report"][0]["found"][0]["help"].as_str(),
+        show.found.0.iter().find(|x| x.severity == Severity::Error).unwrap().help.as_deref()
+    );
+    assert_eq!(d["played"]["runs"][0]["consoles"][0]["text"], show.runs[0].nodes[0].consoles.values().next().unwrap().as_str());
 }
 
-/// What the tables do not show: the runs.
+/// What the sheets do not show: the runs.
 #[test]
 fn runs_are_those_of_the_reports() {
     let (show, text) = &*WHOLE;
     let all = data(text);
-    for (seen, r) in all["runs"].as_array().unwrap().iter().zip(&show.runs) {
+    let runs = all["played"]["runs"].as_array().unwrap();
+    // A scenario with several devices is as many runs.
+    let nodes: Vec<(&SimReport, usize)> = show.runs.iter().flat_map(|r| (0..r.nodes.len()).map(move |i| (r, i))).collect();
+    assert!(runs.len() == nodes.len() && nodes.len() > show.runs.len());
+    for (seen, (r, index)) in runs.iter().zip(nodes) {
         let sc = show.design.scenarios.iter().find(|s| s.name == r.scenario).unwrap();
-        assert_eq!((&seen["name"], &seen["passed"], &seen["seconds"]), (&json!(r.scenario), &json!(r.passed), &json!(r.seconds)));
+        let several = r.nodes.len() > 1;
+        let name = if several { format!("{}/{}", r.scenario, index + 1) } else { r.scenario.clone() };
+        assert_eq!((&seen["name"], &seen["passed"], &seen["seconds"]), (&json!(name), &json!(r.passed), &json!(r.seconds)));
         assert_eq!(seen["ambient_c"], json!(sc.ambient_c));
         let told: Vec<&Value> = seen["events"].as_array().unwrap().iter().map(|e| &e["at"]).collect();
-        assert_eq!(json!(told), json!(sc.steps.iter().map(|s| s.at).collect::<Vec<_>>()));
-        for (p, c) in seen["promises"].as_array().unwrap().iter().zip(&r.checks) {
-            assert_eq!(p["text"], json!(c.text));
+        assert_eq!(json!(told), json!(sc.steps.iter().filter(|s| s.node.is_none_or(|n| n == index)).map(|s| s.at).collect::<Vec<_>>()));
+        let mine: Vec<&CheckResult> = r.checks.iter().filter(|c| !several || c.node == index).collect();
+        for (p, c) in seen["promises"].as_array().unwrap().iter().zip(&mine) {
+            assert_eq!((&p["text"], &p["passed"], &p["measured"]), (&json!(c.text), &json!(c.passed), &json!(c.measured)));
+            assert_eq!(p["at"].as_f64(), c.at);
+        }
+        assert_eq!(seen["promises"].as_array().unwrap().len(), mine.len());
+        let n = &r.nodes[index];
+        assert_eq!(seen["supply"], json!(n.supply));
+        for (x, f) in seen["firmware"].as_array().unwrap().iter().zip(&n.firmware) {
             assert_eq!(
-                (&p["device"], &p["passed"], &p["measured"], &p["at"]),
-                (&json!(c.node), &json!(c.passed), &json!(c.measured), &json!(c.at))
+                (&x["of"], &x["busy"], &x["flash_bytes"]),
+                (&json!(show.design.parts[f.chip].path), &json!(f.busy), &json!(f.flash_bytes))
             );
         }
-        assert_eq!(seen["promises"].as_array().unwrap().len(), r.checks.len());
-        assert_eq!(seen["devices"].as_array().unwrap().len(), r.nodes.len());
-        for (x, n) in seen["devices"].as_array().unwrap().iter().zip(&r.nodes) {
-            assert_eq!((&x["supply"], &x["firmware"], &x["log"]), (&json!(n.supply), &json!(n.firmware), &json!(n.log)));
-            let console = &x["consoles"][0];
-            assert_eq!(console["text"], json!(n.consoles["term"]));
-            // Every line has its moment, in order, within the run.
-            let at: Vec<f64> = serde_json::from_value(console["at"].clone()).unwrap();
-            assert_eq!(at.len(), n.consoles["term"].lines().count());
-            assert!(at.windows(2).all(|w| w[0] < w[1]) && at[0] > 0.0 && *at.last().unwrap() < r.seconds);
-            assert_eq!(x["waves"].as_array().unwrap().len(), n.waves.len());
-        }
+        assert_eq!(seen["firmware"].as_array().unwrap().len(), n.firmware.len());
+        let faults: Vec<&LogLine> = n.log.iter().filter(|l| l.fault).collect();
+        assert_eq!(seen["log"], json!(faults));
+        let console = &seen["consoles"][0];
+        assert_eq!(console["text"], json!(n.consoles["term"]));
+        // Every line has its moment, in order, within the run.
+        let at: Vec<f64> = serde_json::from_value(console["at"].clone()).unwrap();
+        assert_eq!(at.len(), n.consoles["term"].lines().count());
+        assert!(at.windows(2).all(|w| w[0] < w[1]) && at[0] > 0.0 && *at.last().unwrap() < r.seconds);
+        assert_eq!(seen["waves"].as_array().unwrap().len(), n.waves.len());
     }
 }
 
@@ -762,14 +661,14 @@ fn the_command_writes_a_draft() {
     let file = dir.0.join("build/view.html");
     let shown = || data(&std::fs::read_to_string(&file).unwrap());
     let d = shown();
-    assert_eq!((&d["device"]["name"], &d["device"]["version"], &d["device"]["package"]), (&json!("lamp"), &json!("0.3.0"), &json!(false)));
-    assert_eq!(d["verdict"]["ready"], json!(false));
+    assert_eq!((&d["about"]["name"], &d["about"]["version"], &d["about"]["package"]), (&json!("lamp"), &json!("0.3.0"), &json!(false)));
+    assert_eq!(d["report"][0]["verdict"]["ready"], json!(false));
     // The quick stages never try to mistreat it or to test it.
-    let missing: Vec<&str> = d["verdict"]["missing"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    let missing: Vec<&str> = d["report"][0]["verdict"]["missing"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
     assert!(["attacks", "plan", "coverage"].iter().all(|m| missing.contains(m)), "{missing:?}");
-    assert_eq!(said["result"]["missing"], d["verdict"]["missing"]);
+    assert_eq!(said["result"]["missing"], d["report"][0]["verdict"]["missing"]);
     // Whatever failed is told on the page as well.
-    let told: Vec<&str> = d["found"].as_array().unwrap().iter().filter_map(|f| f["code"].as_str()).collect();
+    let told: Vec<&str> = d["report"][0]["found"].as_array().unwrap().iter().filter_map(|f| f["code"].as_str()).collect();
     for x in said["diagnostics"].as_array().unwrap().iter().filter(|x| x["severity"] == "error") {
         assert!(told.contains(&x["code"].as_str().unwrap()), "{x}");
     }
@@ -778,7 +677,7 @@ fn the_command_writes_a_draft() {
     dir.write("hw/main.nhl", &source.replace("V3V3 -- r: Res(1k) -- d", "V3V3 -- d"));
     let said = nihilo(&dir.0, &["view"]);
     assert_eq!((&said["ok"], &said["result"]["page"]), (&json!(false), &json!("build/view.html")), "{said:#}");
-    assert_eq!(shown()["found"][0]["code"], json!("C020"));
+    assert_eq!(shown()["report"][0]["found"][0]["code"], json!("C020"));
     // Where there is none the old page would be taken for new.
     dir.write("hw/main.nhl", &source.replace("V3V3 -- r: Res(1k)", "GND -- V3V3 -- r: Res(1k)"));
     assert_eq!(nihilo(&dir.0, &["view"])["ok"], json!(false));

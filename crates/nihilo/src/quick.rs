@@ -8,6 +8,7 @@ use crate::Context;
 use crate::dressed::Wardrobe;
 use crate::hits::Hits;
 use crate::sim::{Moved, motion_table, short, travels};
+use crate::view::runs::{By, moved};
 use crate::watch::{self, Read, Set, Told, set_up};
 use judge::judge;
 use lead::{Led, Machinery, lead};
@@ -348,14 +349,8 @@ impl<'a> Quick<'a> {
             let dressed = Wardrobe::new(m, &self.moving, self.c.bodies.as_ref());
             let pictures = Samples { every: watch::EVERY, from: 0.0, to: plan.seconds };
             let pictures = watch::look(&program, &set.show, plan, pictures, ctx)?;
-            Some(watch::film(
-                m,
-                &self.moving,
-                &dressed,
-                &set,
-                &pictures,
-                &format!("{} {}, moved by a few numbers for each joint", m.name, sc.name),
-            ))
+            let film = watch::film(m, &self.moving, &dressed, &set, &pictures);
+            Some(crate::film::page(m, &film, &moved(m, By::Quick, &run, &more.open, &film), &diags))
         } else {
             None
         };

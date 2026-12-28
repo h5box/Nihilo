@@ -1,0 +1,4 @@
+[device]
+name = "ntjd4401n-test"
+version = "0.1.0"
+hardware = "main.nhl"

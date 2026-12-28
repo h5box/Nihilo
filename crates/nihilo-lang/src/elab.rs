@@ -175,6 +175,7 @@ pub struct Elab<'p> {
     gears: Vec<Syntax>,
     assemblies: Vec<Syntax>,
     pub brief: String,
+    pub says: Vec<String>,
     pub device_name: Option<Word>,
     /// Where `board` and `limits` say what they say, see [`Design::stated`].
     pub stated: BTreeMap<String, Span>,
@@ -192,13 +193,15 @@ pub struct Elab<'p> {
     values: Vec<NewValue>,
     texts: Vec<(String, Syntax)>,
     magnets: Vec<(String, Syntax)>,
+    vias: Vec<(String, Syntax)>,
 }
 
 /// Far more than fits on a board. Modules that hold each other many times over would fill
 /// the memory otherwise.
 const MOST_INSTANCES: usize = 10_000;
 
-const DEVICE_WORDS: &[&str] = &["brief", "net", "pair", "sense", "value", "harness", "board", "enclosure", "limits", "safety", "evolve"];
+const DEVICE_WORDS: &[&str] =
+    &["brief", "note", "net", "pair", "sense", "value", "harness", "board", "enclosure", "limits", "safety", "evolve"];
 const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "pair", "sense", "value", "harness", "layout"];
 
 impl<'p> Elab<'p> {
@@ -228,6 +231,7 @@ impl<'p> Elab<'p> {
             gears: Vec::new(),
             assemblies: Vec::new(),
             brief: String::new(),
+            says: Vec::new(),
             device_name: None,
             stated: BTreeMap::new(),
             board: BoardSpec::default(),
@@ -240,6 +244,7 @@ impl<'p> Elab<'p> {
             values: Vec::new(),
             texts: Vec::new(),
             magnets: Vec::new(),
+            vias: Vec::new(),
         }
     }
 
@@ -841,7 +846,10 @@ impl<'p> Elab<'p> {
         for s in n.block.iter().flatten() {
             let StmtKind::Node(x) = &s.kind else { continue };
             let word = x.head.text.as_str();
-            let many = matches!(word, "place" | "text" | "hole" | "heatsink" | "screws" | "cutout" | "rules" | "magnet" | "body" | "door");
+            let many = matches!(
+                word,
+                "place" | "text" | "hole" | "heatsink" | "screws" | "cutout" | "rules" | "magnet" | "body" | "door" | "vias"
+            );
             if !many && !self.settings.insert(format!("{} {word}", n.head.text)) {
                 let text = format!("`{word}` is given twice in `{}`", n.head.text);
                 self.diags.push(Diag::error("E041", text).at(&x.head.span).help("keep one of them"));
@@ -864,6 +872,12 @@ impl<'p> Elab<'p> {
                 if device {
                     self.brief = text.into();
                 }
+            }
+            "note" if device => {
+                let mut a = Args::new(n);
+                let text = a.note()?;
+                a.done()?;
+                self.says.push(text);
             }
             "port" if !device => {}
             "pair" => {
@@ -930,6 +944,10 @@ impl<'p> Elab<'p> {
                         }
                         "magnet" => {
                             self.magnets.push((scope.prefix.clone(), b.clone()));
+                            Ok(())
+                        }
+                        "vias" => {
+                            self.vias.push((scope.prefix.clone(), b.clone()));
                             Ok(())
                         }
                         "test-points" => test_points(b).map(|on| (self.wants_test_points, self.board.spots) = (on, on)),
@@ -1409,6 +1427,12 @@ impl<'p> Elab<'p> {
                     Err(d) => self.diags.push(d),
                 }
             }
+            for (prefix, n) in std::mem::take(&mut self.vias) {
+                match self.more_vias(&n, &prefix) {
+                    Ok(v) => self.board.vias.push(v),
+                    Err(d) => self.diags.push(d),
+                }
+            }
             for (prefix, n) in std::mem::take(&mut self.magnets) {
                 match self.shaft_magnet(&n, &prefix) {
                     Ok(m) => self.board.shaft_magnets.push(m),
@@ -1569,6 +1593,22 @@ impl<'p> Elab<'p> {
         let outside = a.eat("outside");
         a.done()?;
         Ok(ShaftMagnet { across_mm, wide_mm, thick_mm, grade, over, gap_mm, outside })
+    }
+
+    /// `vias 4 near r1.2`
+    fn more_vias(&self, n: &Syntax, prefix: &str) -> Result<MoreVias, Diag> {
+        let mut a = Args::new(n);
+        let count: u32 = a.some("a number of vias")?;
+        a.expect("near")?;
+        let at = a.peek().map(|x| x.span.clone());
+        let (part, pin) = self.target(&mut a, prefix)?;
+        a.done()?;
+        let Some(pin) = pin else {
+            let e = Diag::error("E021", format!("which pin of {} gets the vias?", self.parts[part].path))
+                .help("for example `vias 4 near r1.2`");
+            return Err(at.iter().fold(e, |e, at| e.at(at)));
+        };
+        Ok(MoreVias { pin: PinRef { part, pin }, count: count as usize, span: Some(n.head.span.clone()) })
     }
 
     fn target(&self, a: &mut Args, prefix: &str) -> Result<(usize, Option<usize>), Diag> {

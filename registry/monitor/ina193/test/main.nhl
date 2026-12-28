@@ -1,0 +1,118 @@
+// Gain times the voltage across 10 mohm above its reference; a step, its offset, and more than it can show.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use monitor/ina193
+
+device Test {
+    net GND ground
+    net V11 5V
+    net BUS11 24V
+    net LOAD11 24V
+    u11: Ina193(mpn: "INA193AIDBVR")
+    u11.VP -- V11
+    u11.GND -- GND
+    net O11_1
+    u11.VINP -- BUS11
+    u11.VINN -- LOAD11
+    u11.OUT -- O11_1 -- o11_1: Res(100k) -- GND
+    net V12 5V
+    net BUS12 24V
+    net LOAD12 24V
+    u12: Ina193(mpn: "INA194AIDBVR")
+    u12.VP -- V12
+    u12.GND -- GND
+    net O12_1
+    u12.VINP -- BUS12
+    u12.VINN -- LOAD12
+    u12.OUT -- O12_1 -- o12_1: Res(100k) -- GND
+    net V13 5V
+    net BUS13 24V
+    net LOAD13 24V
+    u13: Ina193(mpn: "INA195AIDBVR")
+    u13.VP -- V13
+    u13.GND -- GND
+    net O13_1
+    u13.VINP -- BUS13
+    u13.VINN -- LOAD13
+    u13.OUT -- O13_1 -- o13_1: Res(100k) -- GND
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        m11: BenchSupply
+        m11.P -- BUS11
+        m11.N -- GND
+        h11: BenchOhms(10mohm)
+        h11.A -- BUS11
+        h11.B -- LOAD11
+        a11: BenchLoad
+        a11.P -- LOAD11
+        a11.N -- GND
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        m12: BenchSupply
+        m12.P -- BUS12
+        m12.N -- GND
+        h12: BenchOhms(10mohm)
+        h12.A -- BUS12
+        h12.B -- LOAD12
+        a12: BenchLoad
+        a12.P -- LOAD12
+        a12.N -- GND
+        s13: BenchSupply
+        s13.P -- V13
+        s13.N -- GND
+        m13: BenchSupply
+        m13.P -- BUS13
+        m13.N -- GND
+        h13: BenchOhms(10mohm)
+        h13.A -- BUS13
+        h13.B -- LOAD13
+        a13: BenchLoad
+        a13.P -- LOAD13
+        a13.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario measures for 5ms {
+    set s11.volts 5V
+    set m11.volts 24.5V
+    expect volts O11_1 -17mV..23mV from 0.5ms to 1ms
+    at 1ms set a11.amps 10A
+    expect volts O11_1 -7mV..1.2V from 1000.0159us to 1000.1273us
+    expect volts O11_1 1.98V..2.02V from 1008.9099us to 2ms
+    at 2ms set u11.error 2mV
+    expect volts O11_1 2.01V..2.07V from 2.9ms to 3ms
+    at 3ms set u11.error 0V
+    at 3ms set a11.amps 40A
+    expect volts O11_1 4.85V..4.95V from 3.9ms to 4ms
+    at 4ms set a11.amps 0A
+    set s12.volts 5V
+    set m12.volts 24.2V
+    expect volts O12_1 -17mV..23mV from 0.5ms to 1ms
+    at 1ms set a12.amps 4A
+    expect volts O12_1 -7mV..1.2V from 1000.0265us to 1000.2122us
+    expect volts O12_1 1.98V..2.02V from 1010.1832us to 2ms
+    at 2ms set u12.error 2mV
+    expect volts O12_1 2.07V..2.13V from 2.9ms to 3ms
+    at 3ms set u12.error 0V
+    at 3ms set a12.amps 16A
+    expect volts O12_1 4.85V..4.95V from 3.9ms to 4ms
+    at 4ms set a12.amps 0A
+    set s13.volts 5V
+    set m13.volts 24.1V
+    expect volts O13_1 -17mV..23mV from 0.5ms to 1ms
+    at 1ms set a13.amps 2A
+    expect volts O13_1 -7mV..1.2V from 1000.0398us to 1000.3183us
+    expect volts O13_1 1.98V..2.02V from 1011.7748us to 2ms
+    at 2ms set u13.error 2mV
+    expect volts O13_1 2.17V..2.23V from 2.9ms to 3ms
+    at 3ms set u13.error 0V
+    at 3ms set a13.amps 8A
+    expect volts O13_1 4.85V..4.95V from 3.9ms to 4ms
+    at 4ms set a13.amps 0A
+}

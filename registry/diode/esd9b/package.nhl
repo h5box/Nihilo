@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "5.0 V stand-off, clamps 2 A at 15 V, SOD-923; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, ESD9B/D, revision 7, January, 2023.
+part Esd9b {
+    class diode
+    brief "ESD9B, 5.0 V stand-off, clamps 2 A at 15 V, SOD-923; and 1 more"
+    catalog "esd9b.csv"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 15 V at 2 A."
+    assumes "The document has no forward voltage: 0.8 V at 10 mA are an estimate."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 11.5 V at 2 A."
+    model {
+        diode up m1 P is 8.7e-14A n 1.2 rs rs cj 30pF bv bv rbv rbv
+        diode down m1 N is 8.7e-14A n 1.2 rs rs cj 30pF bv bv rbv rbv
+    }
+    rating { watts 300mW; peak-amps 2A; theta-ja 400C/W; junction -55C..150C; ambient -55C..150C; esd-contact 18kV; standoff standoff }
+    source {
+        maker "onsemi"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/esd9b-d.pdf"
+    }
+    footprint "SOD-923" {
+        dual 2 pitch 1mm span 0.84mm pad 0.36mm x 0.25mm rect
+        pin1 -1.1mm 0mm
+    }
+    body 0.8mm x 0.6mm x 0.4mm color "#202020"
+}

@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+2224U012SR,volts,,-,12V,1
+2224U012SR,amps,,-,0.485A,1
+all,peak-amps,,-,-,-
+all,ambient,,-30C,85C,1
+2224U024SR,volts,,-,24V,1
+2224U024SR,amps,,-,0.239A,1

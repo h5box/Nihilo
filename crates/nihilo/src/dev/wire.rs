@@ -4,6 +4,7 @@
 //! The simulation has this thread for itself. Each guest has two of its own, for what comes and for what goes, so nobody who
 //! is slow holds anybody up.
 
+use super::cable::{self, Cable, REAL};
 use super::now::{How, Senses, seen, tail};
 use super::past::{Past, World, redo, within_after};
 use super::socket::{Door, Guest, Sent};
@@ -66,6 +67,8 @@ pub struct Options {
     pub seconds: Option<f64>,
     /// To have the files looked at for this guest.
     pub looks: Sender<u64>,
+    /// A board that is there besides.
+    pub real: Option<Cable>,
 }
 
 /// What only a wire has.
@@ -160,6 +163,8 @@ struct Rows {
     /// As they were asked for; another device may have them elsewhere.
     of: Vec<String>,
     curves: Vec<Curve>,
+    /// For each of `of` how many numbers the simulation has for it, or none if it is one of the real board.
+    wide: Vec<Option<usize>>,
     /// If this is about displays: which they are, and what was sent of each.
     screens: Option<Vec<(PartId, Option<Frame>)>>,
     /// If it is about cameras: in which mode, and one in how many pictures.
@@ -248,6 +253,7 @@ impl Story {
 
 struct Wire<'a> {
     how: How,
+    real: Option<Cable>,
     folder: PathBuf,
     looks: Sender<u64>,
     /// The last round of which it is known whether it runs, and since when.
@@ -280,6 +286,8 @@ struct Wire<'a> {
     paced: (Instant, f64),
     /// The round that was begun last, and when its files were saved; and the one that everything here is of.
     saved: (usize, Instant),
+    /// By round, the first one that had the same files.
+    like: BTreeMap<usize, usize>,
     round: usize,
     check: Value,
     /// What `check` said last, for people: nobody reads the same twice.
@@ -288,14 +296,35 @@ struct Wire<'a> {
     page: Page,
     lan: bool,
     drawn: Option<(usize, Map<String, Value>)>,
+    /// Something of that is still to come.
+    lacks: bool,
     /// The scene of that page for cameras, once one looks, and the last round that got no page.
     brush: Option<(usize, Brush)>,
     undrawn: usize,
     terminal: Terminal<'a>,
 }
 
-fn wrong(text: impl Into<String>, help: &str) -> Diag {
+pub(super) fn wrong(text: impl Into<String>, help: &str) -> Diag {
     Diag::error("T016", text).help(help)
+}
+
+/// What the simulation has for each number that the real board says. A net of a unit in a machine has the unit before its name.
+fn simulated(server: &mut Server, real: &Cable, channels: &Value) -> Result<Vec<Option<f64>>, Diag> {
+    let mut units = server.programs().filter(|(_, sum)| real.now.program() == Some(*sum)).map(|(unit, _)| unit.to_string());
+    // Two of the same kind say the same of themselves: nobody knows which one is on the table.
+    let unit = units.next().filter(|unit| !unit.is_empty() && units.next().is_none());
+    drop(units);
+    let mut out = Vec::new();
+    for c in channels.as_array().into_iter().flatten() {
+        let name = c["name"].as_str().unwrap_or_default();
+        let within = unit.as_ref().zip(name.split_once(' ')).map(|(unit, (what, of))| format!("{what} {unit}/{of}"));
+        let curve = server.curve(name).ok().or_else(|| server.curve(&within?).ok());
+        out.push(match curve {
+            Some(curve) => server.numbers(&mut [curve])?.first().copied().filter(|x| x.is_finite()),
+            None => None,
+        });
+    }
+    Ok(out)
 }
 
 fn nothing_runs() -> Diag {
@@ -303,15 +332,17 @@ fn nothing_runs() -> Diag {
 }
 
 /// Runs until its time is over. `folder` gets a file with the address for programs.
-pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: &Options, folder: &Path, terminal: Terminal) -> Result<(), Diag> {
+pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: Options, folder: &Path, terminal: Terminal) -> Result<(), Diag> {
     let at = folder.join("wire");
     let cannot = |e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", at.display()));
     std::fs::create_dir_all(folder).map_err(cannot)?;
     leave(&at, &door.wire()).map_err(cannot)?;
     let mut wire = Wire {
-        how: o.how,
+        steps: o.how.steps,
+        lan: o.how.lan,
+        real: o.real,
         folder: folder.into(),
-        looks: o.looks.clone(),
+        looks: o.looks,
         done: None,
         broken: Value::Null,
         unwritten: false,
@@ -321,7 +352,6 @@ pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: &Options, folde
         next: None,
         past: Past::default(),
         clients: BTreeMap::new(),
-        steps: o.how.steps,
         commands: None,
         fresh: Heard::default(),
         did: BTreeMap::new(),
@@ -331,20 +361,25 @@ pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: &Options, folde
         apart: 0.0,
         paced: (Instant::now(), 0.0),
         saved: (0, Instant::now()),
+        like: BTreeMap::new(),
         round: 0,
         check: Value::Null,
         said: String::new(),
         page,
-        lan: o.how.lan,
+        how: o.how,
         drawn: None,
+        lacks: false,
         brush: None,
         undrawn: 0,
         terminal,
     };
-    let lan = if o.how.lan { "\nwhoever is in the same network and has this address can move it" } else { "" };
+    let lan = if wire.lan { "\nwhoever is in the same network and has this address can move it" } else { "" };
     let text = format!("open {}\na program takes {}, which stands in build/dev/wire too{lan}", door.page(), door.wire());
-    wire.terminal.tell(&json!({ "told": "open", "page": door.page(), "wire": door.wire(), "lan": o.how.lan }), &text);
+    wire.terminal.tell(&json!({ "told": "open", "page": door.page(), "wire": door.wire(), "lan": wire.lan }), &text);
     wire.run(come, o.seconds.unwrap_or(f64::INFINITY));
+    if let Some(real) = &mut wire.real {
+        real.ends();
+    }
     // An address at which nobody is any more.
     let _ = std::fs::remove_file(&at);
     Ok(())
@@ -380,11 +415,19 @@ impl Wire<'_> {
 
     fn run(&mut self, come: &Receiver<Event>, until: f64) {
         let mut told = Instant::now();
+        let mut looked = Instant::now();
         while self.begun.elapsed().as_secs_f64() < until {
             while let Ok(event) = come.try_recv() {
                 self.meets(event);
             }
             self.tells_how_things_are();
+            // By the clock, for that is the time of the board, however slow the simulation is.
+            if looked.elapsed() >= TELLS {
+                looked = Instant::now();
+                if let Some(row) = self.real.as_mut().and_then(Cable::says) {
+                    self.tell(&row);
+                }
+            }
             if self.next.is_some() {
                 self.redoes();
             } else {
@@ -510,12 +553,14 @@ impl Wire<'_> {
                     self.terminal.tell(&Value::Null, &what);
                 }
             }
-            News::Changed { round, files, at } => {
+            News::Changed { round, files, at, like } => {
                 self.saved = (round, at);
+                self.like.insert(round, like);
                 self.broken = Value::Null;
                 if round > 1 {
                     let text = format!("{round}  {}", files.join(", "));
-                    self.announce(&json!({ "told": "changed", "round": round, "files": files }), &text);
+                    let old = self.is_old();
+                    self.announce(&json!({ "told": "changed", "round": round, "files": files, "old": old }), &text);
                 }
             }
             News::Checked { round, ok, diags, text, seconds } => {
@@ -561,6 +606,7 @@ impl Wire<'_> {
                 let has: Vec<&str> = has.chain(another.then_some("module")).collect();
                 let event = json!({ "told": "page", "round": round, "has": has, "lacks": lacks, "took": seconds });
                 self.drawn = Some((round, data));
+                self.lacks = !lacks.is_empty();
                 let text = match !lacks.is_empty() {
                     true => String::new(),
                     false => format!("{round}  the page is drawn, after {} s", short(seconds)),
@@ -583,7 +629,17 @@ impl Wire<'_> {
         self.announce(&json!({ "told": "failed", "round": round, "step": step, "diagnostics": diags.0 }), &text);
     }
 
+    fn hears_the_board(&mut self, said: cable::Said) {
+        let news = self.real.as_mut().map(|real| real.hears(said)).unwrap_or_default();
+        for (event, text) in news {
+            self.announce(&event, &text);
+        }
+    }
+
     fn built(&mut self, round: usize, server: Box<Server>) {
+        if let Some(real) = &self.real {
+            real.expects(server.programs().map(|(_, sum)| sum).collect());
+        }
         // Where it is still on its way to replace the one that runs, it is the one to compare with.
         let plays = self.past.plays.as_deref();
         let (last, on_its_way) = match &mut self.next {
@@ -716,7 +772,7 @@ impl Wire<'_> {
     fn binds(&mut self) {
         let Some(server) = &self.server else { return };
         for c in self.clients.values_mut() {
-            c.lets_go(|r| r.bind(server).err().map(|d| d.message));
+            c.lets_go(|r| r.bind(server, self.real.as_ref()).err().map(|d| d.message));
         }
     }
 
@@ -786,7 +842,15 @@ impl Wire<'_> {
             out["picture"] = json!("build/dev/now.png");
         }
         let world = json!(self.past.world);
+        out["real"] = json!(self.real.as_ref().map(|r| {
+            let mut told = r.told();
+            told["heard"] = tail(r.text(), 0);
+            told
+        }));
         let Some(server) = self.server.as_deref_mut() else { return Ok(out) };
+        if let Some(real) = &self.real {
+            out["real"]["simulated"] = json!(simulated(server, real, &out["real"]["channels"])?);
+        }
         let heard = &self.unasked.heard;
         let most = heard.text.values().map(Vec::len).max().unwrap_or(0);
         // What had to go was of the one that had said most.
@@ -820,6 +884,15 @@ impl Wire<'_> {
         Some(hello)
     }
 
+    /// What was made of other files than those that are there now: what runs, and the page. Who takes a change back has both at once.
+    fn is_old(&self) -> Value {
+        let like = |round: &usize| self.like.get(round).copied().unwrap_or(*round);
+        let now = like(&self.saved.0);
+        let runs = self.next.is_none() && like(&self.round) == now;
+        let page = !self.lacks && self.drawn.as_ref().is_some_and(|(round, _)| like(round) == now);
+        json!({ "runs": !runs, "page": !page })
+    }
+
     fn hello(&self) -> Value {
         let nothing =
             || json!({ "protocol": 1, "name": null, "terminals": [], "stimuli": {}, "nets": [], "values": {}, "can": [], "cameras": {} });
@@ -830,7 +903,9 @@ impl Wire<'_> {
         self.stands(&mut hello);
         hello["seconds"] = json!(self.now());
         hello["round"] = json!(self.round);
+        hello["real"] = json!(self.real.as_ref().map(Cable::told));
         hello["stale"] = json!(self.round != self.saved.0);
+        hello["old"] = self.is_old();
         hello["check"] = self.check.clone();
         hello["page"] = json!(self.drawn.as_ref().map(|(round, _)| round));
         hello
@@ -846,6 +921,7 @@ impl Wire<'_> {
     fn meets(&mut self, event: Event) {
         match event {
             Event::News(news) => self.hears_of(news),
+            Event::Real(said) => self.hears_the_board(said),
             Event::Came(who, guest) => {
                 let mut hello = self.hello();
                 hello["you"] = json!(who);
@@ -1219,7 +1295,10 @@ impl Wire<'_> {
         if !(every.is_finite() && every >= least) {
             return Err(wrong(format!("a look every {every} s"), help));
         }
-        self.gets(who, Rows { number: 0, every, next: 0.0, of, curves: Vec::new(), screens: screens.then(Vec::new), sees: None })
+        self.gets(
+            who,
+            Rows { number: 0, every, next: 0.0, of, curves: Vec::new(), wide: Vec::new(), screens: screens.then(Vec::new), sees: None },
+        )
     }
 
     fn looks_through(&mut self, who: u64, of: Vec<String>, mode: usize, one_in: u32) -> Result<Value, Diag> {
@@ -1229,12 +1308,14 @@ impl Wire<'_> {
         if let Scene::Never(why) = self.scene() {
             return Err(*why);
         }
-        let rows = Rows { number: 0, every: 0.0, next: 0.0, of, curves: Vec::new(), screens: None, sees: Some((mode, one_in)) };
+        let rows =
+            Rows { number: 0, every: 0.0, next: 0.0, of, curves: Vec::new(), wide: Vec::new(), screens: None, sees: Some((mode, one_in)) };
         self.gets(who, rows)
     }
 
     fn gets(&mut self, who: u64, mut rows: Rows) -> Result<Value, Diag> {
-        let columns = rows.bind(self.device()?)?;
+        let Some(server) = self.server.as_deref() else { return Err(nothing_runs()) };
+        let columns = rows.bind(server, self.real.as_ref())?;
         if columns.is_empty() {
             return Err(wrong("rows of nothing", "name something in `of`, such as `volts V3V3`"));
         }
@@ -1273,7 +1354,14 @@ impl Wire<'_> {
                     }
                     continue;
                 }
-                let row = server.numbers(&mut r.curves)?;
+                let mut simulated = server.numbers(&mut r.curves)?.into_iter();
+                let mut row = Vec::new();
+                for (name, wide) in r.of.iter().zip(&r.wide) {
+                    match wide {
+                        Some(wide) => row.extend(simulated.by_ref().take(*wide)),
+                        None => row.push(self.real.as_ref().map_or(f64::NAN, |b| b.now.value(name.trim_start_matches(REAL)))),
+                    }
+                }
                 r.next = r.after(now);
                 let mut bytes = vec![1, 0];
                 bytes.extend(r.number.to_le_bytes());
@@ -1432,7 +1520,7 @@ impl Rows {
     }
 
     /// Finds what was asked for, and names the columns.
-    fn bind(&mut self, server: &Server) -> Result<Vec<String>, Diag> {
+    fn bind(&mut self, server: &Server, real: Option<&Cable>) -> Result<Vec<String>, Diag> {
         if let Some((mode, one_in)) = self.sees {
             let all = server.cameras();
             let mut hertz = f64::INFINITY;
@@ -1462,8 +1550,24 @@ impl Rows {
             *screens = self.of.iter().map(|name| Ok((server.display(name)?, None))).collect::<Result<_, Diag>>()?;
             return Ok(self.of.clone());
         }
-        self.curves = self.of.iter().map(|id| server.curve(id)).collect::<Result<_, _>>()?;
-        Ok(self.curves.iter().zip(&self.of).flat_map(|(c, id)| c.columns(id)).collect())
+        (self.curves, self.wide) = (Vec::new(), Vec::new());
+        let mut columns = Vec::new();
+        for id in &self.of {
+            if let Some(name) = id.strip_prefix(REAL) {
+                let real =
+                    real.ok_or_else(|| wrong(format!("there is no board to say `{name}`"), "`nihilo dev --device PORT` looks at one"))?;
+                real.has(name)?;
+                self.wide.push(None);
+                columns.push(id.clone());
+            } else {
+                let curve = server.curve(id)?;
+                let names = curve.columns(id);
+                self.wide.push(Some(names.len()));
+                self.curves.push(curve);
+                columns.extend(names);
+            }
+        }
+        Ok(columns)
     }
 }
 

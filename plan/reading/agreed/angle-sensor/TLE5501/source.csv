@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Infineon,-,-,-,-,1
+all,title,TLE5501 TMR-Based Angle Sensor,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.0,-,-,-,-,1
+all,date,2018-07-24,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/d02a92b9d67475631d7da6d7c6983178.pdf?productCode=C539967,-,-,-,-,-
+all,sha256,e202fb0acc675c52fbd8af72a700f3952352dd0ca4dd89a95150cb85ef681dd4,-,-,-,-,-
+all,pages,19,-,-,-,-,-
+all,number,TLE5501_E0002,PG-DSO-8,-40C..150C,-,-,1
+all,number,TLE5501_E0001,PG-DSO-8,-40C..150C,-,-,1

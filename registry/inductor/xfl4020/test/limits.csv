@@ -1,0 +1,10 @@
+# Coilcraft, 745-1, 03/10/26
+part,what,pin,low,high,page
+XFL4020-222MEC,amps,,,3.1A,1
+XFL4020-222MEC,peak-amps,,,3.1A,1
+XFL4020-222MEC,volts,,,20V,1
+XFL4020-222MEC,ambient,,-40C,165C,1
+XFL4020-472MEC,amps,,,2.0A,1
+XFL4020-472MEC,peak-amps,,,2.0A,1
+XFL4020-472MEC,volts,,,20V,1
+XFL4020-472MEC,ambient,,-40C,165C,1

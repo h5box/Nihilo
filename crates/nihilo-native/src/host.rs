@@ -49,6 +49,7 @@ const WINDOWS: &[(&str, &str)] = &[
     ("stdio.h", include_str!("../rt/windows/stdio.h")),
     ("stdlib.h", include_str!("../rt/windows/stdlib.h")),
     ("string.h", include_str!("../rt/windows/string.h")),
+    ("time.h", include_str!("../rt/windows/time.h")),
     ("base.c", include_str!("../rt/windows/base.c")),
     ("kernel32.def", KERNEL),
     ("ucrtbase.def", LIBRARY),
@@ -86,6 +87,7 @@ __stdio_common_vsscanf
 _hypot
 _hypotf
 _setmode
+_timespec64_get
 abort
 abs
 acos

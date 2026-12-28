@@ -1,0 +1,5 @@
+part,pad,name,kind
+Bcp56,1,B,passive
+Bcp56,2,C,passive
+Bcp56,4,C,passive
+Bcp56,3,E,passive

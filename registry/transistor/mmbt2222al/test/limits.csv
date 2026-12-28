@@ -1,0 +1,10 @@
+# onsemi, MMBT2222LT1/D, revision 13, September, 2026
+part,what,pin,low,high,page
+Mmbt2222al,volts,,,40V,1
+Mmbt2222al,amps,,,600mA,1
+Mmbt2222al,peak-amps,,,1100mA,1
+Mmbt2222al,gate,,,6.0V,1
+Mmbt2222al,junction,,-55C,150C,1
+Mmbt2222al,ambient,,,,-
+Mmbt2222al,theta-ja,,,556C/W,1
+Mmbt2222al,watts,,,225mW,1

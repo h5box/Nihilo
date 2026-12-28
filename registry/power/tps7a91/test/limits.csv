@@ -1,0 +1,18 @@
+# Texas Instruments, SBVS282A, revision A, DECEMBER 2016–REVISED SEPTEMBER 2026
+part,what,pin,low,high,page
+Tps7a91,absolute,EN,-0.3V,7.0V,4
+Tps7a91,absolute,OUT,-0.3V,,4
+Tps7a91,over-supply,OUT,,0.3V,4
+Tps7a91,absolute,FB,-0.3V,3.6V,4
+Tps7a91,absolute,PG,-0.3V,7.0V,4
+Tps7a91,absolute,SS_CTRL,-0.3V,,4
+Tps7a91,over-supply,SS_CTRL,,0.3V,4
+Tps7a91,absolute,NR_SS,-0.3V,3.6V,4
+Tps7a91,absolute,IN,-0.3V,7.0V,4
+Tps7a91,operating,IN,1.4V,6.5V,4
+Tps7a91,amps,,,1A,4
+Tps7a91,theta-ja,,,62.5C/W,4
+Tps7a91,junction,,-40C,125C,4
+Tps7a91,ambient,,-40C,125C,29
+Tps7a91,esd-hbm,,,2000V,4
+Tps7a91,watts,,,,-

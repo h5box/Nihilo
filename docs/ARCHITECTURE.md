@@ -284,7 +284,7 @@ torque of the motor, and the bodies take their step with it.
 | `machine` | `Moving::new` makes the bodies of a `Machine`. The base is the world, its z points up |
 | `reach`, `touch` | `bring`: angles at which a tool is at a place, or the nearest one, and nothing touches; `holding`, `hardest`, `reach`: torque to stay, the worst of it, how far a tool gets |
 | `reduced` | `nh_reduced` stands for a joint whose circuit and firmware are not computed. `fit` finds its values from runs of the whole joint, `apart` how far its angles are off: put that number beside every result |
-| `watched` | `nh_watched` stands for a joint that is told angle, speed, torque, limit and stiffness, as over `firmware/joint-can`: its motor, board and firmware in 19 numbers, for watching and never for judging. Rotor, gear and friction stay with the bodies, so angle and speed that it gets are those of the shaft. `Watched::fitted` finds what no document says in full runs, `Tried` holds between what they lay. `examples/joint24/watched.json` are the numbers of that board, made and held against runs that the fit did not see by `crates/nihilo-native/tests/joint_watched.rs` |
+| `watched` | `nh_watched` stands for a joint that is told angle, speed, torque, limit and stiffness, as over `firmware/joint-can`: its motor, board and firmware in 20 numbers, for watching and never for judging. Rotor, gear and friction stay with the bodies, so angle and speed that it gets are those of the shaft. `Watched::fitted` finds what no document says in full runs, `Tried` holds between what they lay. `examples/joint24/watched.json` are the numbers of that board, made and held against runs that the fit did not see by `crates/nihilo-native/tests/joint_watched.rs` |
 | `servo` | `nh_servo` stands for a bus servo that hears a place alone, for watching and never for judging: motor, position loop and protection of its package, without the wire. What rubs in its gears depends on what presses on them, so it takes the shaft from `nh_bodies_lend` and gives it back with `nh_bodies_take`. Nothing is fitted. `examples/arm6/hub/servo.json` are the numbers of the servos of that arm, held against full runs by `crates/nihilo-native/tests/servo_watched.rs` |
 | `watch` | a machine to look at: bodies, joints of a few numbers, the volts behind each cable by the currents of all joints a step earlier, the time that orders need. `c/nh_watch.h` is one block of state without pointers and needs no system, so that a page can step it. It never says that anything passes; it names the joint that leaves the range of its numbers. `nihilo sim` of a large machine finds the hardest seconds with it, and has the full joint judge them (`crates/nihilo/src/quick.rs`) |
 | `identify` | stiffness, damping, friction, rotor and delay of each joint from a record of commands and angles, each with an uncertainty. The tests find every value within four times that |
@@ -734,15 +734,18 @@ board reads and works like a good one, `unfelt` contacts of connectors that may 
 
 ## The view
 
-`view::page` makes one HTML file from a `Scene`, in which everything but the design may be missing; the page names at
-its top what is. `view::recording` says what a run has to record for it. `nihilo view` shows the page of the package
-while that is whole and belongs to the source, else a draft that says so.
+There is one page, made of blocks of data that src/page.rs lists, and of `crates/nihilo/page`, which src/bundle.rs puts together into one script.
+Whatever has to do with a picture is this page with other blocks in it: `nihilo view` has the runs that `view::runs` has recorded and the reports of
+the stages, `view --page` a simulation, `nihilo dev` a wire to one, `film.html` of `sim --frames` and `motion --play` a single way. `nihilo view`
+shows the page of the package while that is whole and belongs to the source, else a draft that says so.
 
 - The file loads nothing. Its Content-Security-Policy knows the hash of its script and forbids all others.
-- The page computes nothing about the device. What is in no report is worked out in `view/data.rs`. Every number has the
-  path of its origin in `data-from`, and the sentences in `texts.js` hold no digits: that is how tests hold the page
-  against the reports.
-- A broken limit or promise, an error or a missing stage keeps it from saying "ready".
+- `kit/` is the framework: cells, effects, elements, words. `store.js` has the state and `sources.js` where it comes from: a simulation in a worker,
+  joints that are only put somewhere, a recording, a wire. `scene.js` draws, for all of them. A sheet is a file in `panels/` that adds itself.
+- The page computes nothing about the device. What is in no report is worked out in `view/data.rs`, and the texts hold no digits: that is how tests hold
+  the page against the reports.
+- Where nothing changes nothing is done: no picture, no timer.
+- A broken limit or promise, an error or a missing stage keeps it from saying that all checks passed.
 
 ## Decompiling
 

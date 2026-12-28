@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "2 lines, 24 V stand-off, clamps 8 A at 37 V, SOT-23"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, NUP2105L/D, revision 13, December, 2026.
+part Sznup2105 {
+    class diode
+    brief "SZNUP2105LT1G, 2 lines, 24 V stand-off, clamps 8 A at 37 V, SOT-23"
+    pin 1 IO1 passive
+    pin 2 IO2 passive
+    pin 3 GND ground
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 37 V at 8 A."
+    assumes "The document has no forward voltage: 0.8 V at 10 mA are an estimate."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    assumes "Read by one person only so far, where all else was read by two: a pin (page 1)."
+    model {
+        diode up1 m1 IO1 is 8.7e-14A n 1.2 rs 208mohm cj 52pF bv 31.3V rbv 379mohm
+        diode down1 m1 GND is 8.7e-14A n 1.2 rs 208mohm cj 52pF bv 31.3V rbv 379mohm
+        diode up2 m2 IO2 is 8.7e-14A n 1.2 rs 208mohm cj 52pF bv 31.3V rbv 379mohm
+        diode down2 m2 GND is 8.7e-14A n 1.2 rs 208mohm cj 52pF bv 31.3V rbv 379mohm
+    }
+    rating { peak-amps 8.0A; junction -55C..150C; ambient -55C..150C; esd-hbm 16kV; esd-contact 30kV; standoff 24V }
+    source {
+        maker "onsemi"; mpn "SZNUP2105LT1G"; lcsc "C233494"
+        cpl 180deg guessed
+        price 0.0756USD; price 0.0597USD from 50; price 0.0517USD from 150
+        price 0.0458USD from 500; price 0.041USD from 3000; price 0.0386USD from 6000
+        as-of "2026-10-17"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/nup2105l-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

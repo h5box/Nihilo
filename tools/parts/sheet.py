@@ -10,7 +10,7 @@ import re
 
 PREFIX = {"": 1.0, "p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "k": 1e3, "M": 1e6, "G": 1e9}
 BASE = {"Ah": 1.0, "g": 1.0, "N": 1.0, "gf": 9.80665e-3, "kgf": 9.80665, "V": 1.0, "A": 1.0, "W": 1.0, "ohm": 1.0, "F": 1.0, "H": 1.0, "Hz": 1.0, "s": 1.0, "S": 1.0, "C": 1.0, "K": 1.0, "x": 1.0, "%": 0.01,
-        "Nm": 1.0, "AWG": 1.0, "A2s": 1.0, "mm2": 1.0, "xVCC": 1.0, "ppm": 1.0, "deg": 1.0, "bit": 1.0, "T": 1.0}
+        "Nm": 1.0, "AWG": 1.0, "A2s": 1.0, "mm2": 1.0, "xVCC": 1.0, "ppm": 1.0, "deg": 1.0, "bit": 1.0, "T": 1.0, "rpm": 1.0, "kgm2": 1.0, "gcm2": 1e-7}
 NUMBER = re.compile(r"([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*(.*)")
 
 
@@ -131,7 +131,7 @@ def fill(rows, entry):
     asked = [pair.replace("|", " ").split("=", 1) for pair in entry["at"].split() if pair != "+"]
     if entry["at"].startswith("+ ") and not any(all(row.get(column) == value for column, value in asked) for row in rows):
         # A line that the form did not ask for when the readers read.
-        rows.append(dict(dict.fromkeys(rows[0] if rows else LANDS, "-"), part="all", **dict(asked)))
+        rows.append({**dict.fromkeys(rows[0] if rows else LANDS, "-"), "part": "all", **dict(asked)})
     found = [row for row in rows if all(row.get(column) == value for column, value in asked)]
     if len(found) != 1:
         raise Trouble("looked-up.csv: %d rows are `%s`" % (len(found), entry["at"]))
@@ -171,7 +171,7 @@ class Sheet:
             if entry["sheet"] == self.family + "/" + self.name:
                 fill(self.tables[entry["table"]], entry)
                 if entry.get("read") == "once":
-                    item = re.search(r"(?:item|what)=(\S+)", entry["at"]).group(1)
+                    item = {"lands": "the pads on the board", "pins": "a pin"}.get(entry["table"]) or re.search(r"(?:item|what)=(\S+)", entry["at"]).group(1)
                     self.once.setdefault((item, entry["page"]))
         for row in self.tables["values"] + self.tables["case"]:
             for end in ("least", "typical", "most"):

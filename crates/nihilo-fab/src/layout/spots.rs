@@ -40,12 +40,13 @@ const BESIDE_MM: f64 = 2.0;
 /// How often threads are looked for beside a spot: the rule check tells what is left.
 const ROUNDS: usize = 4;
 
-/// A spot with what leads to it.
+/// Copper that is added to a finished board: a spot with what leads to it, or a via alone.
 #[derive(Clone)]
-struct Place {
-    spot: Spot,
-    tracks: Vec<Track>,
-    via: Option<Via>,
+pub(super) struct Place {
+    pub net: NetId,
+    pub spot: Option<Spot>,
+    pub tracks: Vec<Track>,
+    pub via: Option<Via>,
 }
 
 /// Gives every net a spot that has no place for a contact, wants one and has room for it.
@@ -79,7 +80,7 @@ pub fn add(d: &Design, l: &mut Layout) {
 
 /// Those of `all` that together break no rule which was kept before. The rules say where something is wrong: the places beside
 /// it are put aside, and of these as many come back as halving finds.
-fn kept(d: &Design, l: &Layout, known: &BTreeSet<String>, all: &[Place]) -> Vec<Place> {
+pub(super) fn kept(d: &Design, l: &Layout, known: &BTreeSet<String>, all: &[Place]) -> Vec<Place> {
     fn go(good: &mut Vec<Place>, some: &[Place], is_fine: &dyn Fn(&[Place]) -> bool) {
         if some.is_empty() {
             return;
@@ -124,11 +125,11 @@ fn spoken_of(x: &Diag) -> Vec<Point> {
 }
 
 /// The layout with these spots. Areas of other nets make room for them.
-fn with(d: &Design, l: &Layout, places: &[Place]) -> Layout {
+pub(super) fn with(d: &Design, l: &Layout, places: &[Place]) -> Layout {
     let mut l = l.clone();
     let apart = Apart::new(d);
     for p in places {
-        l.spots.push(p.spot);
+        l.spots.extend(p.spot);
         l.tracks.extend(&p.tracks);
         l.vias.extend(p.via);
     }
@@ -137,8 +138,8 @@ fn with(d: &Design, l: &Layout, places: &[Place]) -> Layout {
     for k in 0..l.pours.len() {
         let (net, layer) = (l.pours[k].net, l.pours[k].layer);
         let mut gone: Vec<Polygon> = Vec::new();
-        for p in places.iter().filter(|p| p.spot.net != net) {
-            let gap = apart.between(Some(p.spot.net), Some(net), layer.index()) + ROUND_MM;
+        for p in places.iter().filter(|p| p.net != net) {
+            let gap = apart.between(Some(p.net), Some(net), layer.index()) + ROUND_MM;
             gone.extend(p.on(d, layer).into_iter().map(|s| Polygon::from(s.grown(gap).polygon(nihilo_geom::TOLERANCE_MM))));
         }
         if !gone.is_empty() {
@@ -209,15 +210,19 @@ fn held(d: &Design, l: &Layout, net: NetId, layer: Copper, area: Vec<Polygon>) -
 impl Place {
     /// Whether what is wrong there may come from this one.
     fn reaches(&self, at: Point) -> bool {
-        let spot = (self.spot.x_mm, self.spot.y_mm);
-        self.tracks.iter().map(|t| (t.from, t.to)).chain([(spot, spot)]).any(|(a, b)| nihilo_geom::point_segment(at, a, b) < BESIDE_MM)
+        let spot = self.spot.map(|s| (s.x_mm, s.y_mm)).into_iter().chain(self.via.map(|v| (v.x_mm, v.y_mm)));
+        self.tracks
+            .iter()
+            .map(|t| (t.from, t.to))
+            .chain(spot.map(|p| (p, p)))
+            .any(|(a, b)| nihilo_geom::point_segment(at, a, b) < BESIDE_MM)
     }
 
     fn on(&self, d: &Design, layer: Copper) -> Vec<Shape> {
         let mut out: Vec<Shape> = self.via.iter().map(|v| Shape::disc((v.x_mm, v.y_mm), v.diameter_mm)).collect();
         out.extend(self.tracks.iter().filter(|t| t.layer == layer).map(|t| Shape::stroke(t.from, t.to, t.width_mm)));
-        if d.board.copper(self.spot.face) == layer {
-            out.push(Shape::disc((self.spot.x_mm, self.spot.y_mm), self.spot.diameter_mm));
+        if let Some(s) = self.spot.filter(|s| d.board.copper(s.face) == layer) {
+            out.push(Shape::disc((s.x_mm, s.y_mm), s.diameter_mm));
         }
         out
     }
@@ -287,7 +292,7 @@ enum Before {
     Copper(Point, bool),
 }
 
-struct Finder<'a> {
+pub(super) struct Finder<'a> {
     d: &'a Design,
     l: &'a Layout,
     scene: Scene<'a>,
@@ -303,7 +308,7 @@ struct Finder<'a> {
 }
 
 impl<'a> Finder<'a> {
-    fn new(d: &'a Design, l: &'a Layout) -> Finder<'a> {
+    pub fn new(d: &'a Design, l: &'a Layout) -> Finder<'a> {
         let laid = |layer: Copper| -> Vec<(NetId, Shape)> {
             let pieces = copper::pieces(d, l, layer).into_iter().filter(|p| !matches!(p.origin, copper::Origin::Pad(..)));
             pieces.filter_map(|p| p.net.map(|n| (n, p.shape))).collect()
@@ -333,15 +338,15 @@ impl<'a> Finder<'a> {
         }
     }
 
-    fn take(&mut self, p: &Place) {
+    pub fn take(&mut self, p: &Place) {
         for layer in self.d.board.coppers() {
             for shape in p.on(self.d, layer) {
                 self.near[layer.index()].insert(shape.bounds());
-                self.laid[layer.index()].push((p.spot.net, shape));
+                self.laid[layer.index()].push((p.net, shape));
             }
         }
         self.holes.extend(p.via.map(|v| Shape::disc((v.x_mm, v.y_mm), v.drill_mm)));
-        self.contacts.push((p.spot.x_mm, p.spot.y_mm));
+        self.contacts.extend(p.spot.map(|s| (s.x_mm, s.y_mm)));
     }
 
     /// The first place that is free: on a track, beside a via or a track below, and last with a via
@@ -521,11 +526,11 @@ impl<'a> Finder<'a> {
             && self.copper_fits(net, &disc, below)
             && track.is_none_or(|t| self.copper_fits(net, &Shape::stroke(t.from, t.to, t.width_mm), below))
             && obstacle(self.d, self.l, &probe(net, at)).is_none();
-        fits.then(|| Place { spot, tracks: track.into_iter().collect(), via })
+        fits.then(|| Place { net, spot: Some(spot), tracks: track.into_iter().collect(), via })
     }
 
     /// Whether this copper keeps away from that of others, from holes, the edge and closed places.
-    fn copper_fits(&self, net: NetId, shape: &Shape, layer: Copper) -> bool {
+    pub fn copper_fits(&self, net: NetId, shape: &Shape, layer: Copper) -> bool {
         let (i, r) = (layer.index(), &self.d.board.rules);
         let gap = |other: Option<NetId>| self.scene.apart.between(Some(net), other, i) + ROUND_MM;
         let inside = |b: Rect| {
@@ -544,7 +549,7 @@ impl<'a> Finder<'a> {
             && self.scene.gaps.iter().all(|(on, g)| *on != layer || g.distance(shape) > 0.0)
     }
 
-    fn via_fits(&self, v: &Via) -> bool {
+    pub fn via_fits(&self, v: &Via) -> bool {
         let r = &self.d.board.rules;
         let (disc, hole) = (Shape::disc((v.x_mm, v.y_mm), v.diameter_mm), Shape::disc((v.x_mm, v.y_mm), v.drill_mm));
         self.d.board.coppers().all(|c| self.copper_fits(v.net, &disc, c))
@@ -601,7 +606,7 @@ mod tests {
     use nihilo_ir::math::Exact as _;
 
     fn spot(net: NetId, (x_mm, y_mm): Point) -> Place {
-        Place { spot: Spot { net, face: Face::Bottom, x_mm, y_mm, diameter_mm: SPOT_MM }, tracks: Vec::new(), via: None }
+        Place { net, spot: Some(Spot { net, face: Face::Bottom, x_mm, y_mm, diameter_mm: SPOT_MM }), tracks: Vec::new(), via: None }
     }
 
     /// A board with nothing but one area on its solder side, which hangs on one via at (2, 2).
@@ -686,12 +691,12 @@ mod tests {
         let finder = Finder::new(&d, &l);
         assert!(finder.place(net).is_none(), "the test is of what is hard");
         let place = finder.lead(net).expect("there is room behind the end");
-        assert!(place.spot.x_mm > 10.0 && place.via.is_none(), "{:?}", place.spot);
+        let at = place.spot.expect("it leads to a spot");
+        assert!(at.x_mm > 10.0 && place.via.is_none(), "{at:?}");
         let long: f64 = place.tracks.iter().map(|t| far(t.from, t.to)).sum();
-        assert!(long <= LEAD_MM && long >= place.spot.x_mm - 5.41, "{long}");
+        assert!(long <= LEAD_MM && long >= at.x_mm - 5.41, "{long}");
         assert!(place.tracks.len() <= 4, "corners only where it turns: {:?}", place.tracks);
-        let (last, spot) =
-            (place.tracks.iter().map(|t| t.from).chain(place.tracks.iter().map(|t| t.to)), (place.spot.x_mm, place.spot.y_mm));
+        let (last, spot) = (place.tracks.iter().map(|t| t.from).chain(place.tracks.iter().map(|t| t.to)), (at.x_mm, at.y_mm));
         assert!(last.clone().any(|p| p == spot), "it ends in the spot");
         let known: BTreeSet<String> = drc(&d, &l).0.into_iter().map(|x| x.message).collect();
         assert_eq!(kept(&d, &l, &known, &[place]).len(), 1);

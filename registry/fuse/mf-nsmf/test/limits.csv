@@ -1,0 +1,10 @@
+# Bourns, 11/23
+part,what,pin,low,high,page
+MF-NSMF050-2,amps,,,0.50A,1
+MF-NSMF050-2,peak-amps,,,100A,1
+MF-NSMF050-2,volts,,,13.2V,1
+MF-NSMF050-2,ambient,,-40C,85C,2
+MF-NSMF110-2,amps,,,1.10A,2
+MF-NSMF110-2,peak-amps,,,100A,1
+MF-NSMF110-2,volts,,,6V,2
+MF-NSMF110-2,ambient,,-40C,85C,2

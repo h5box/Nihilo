@@ -58,6 +58,17 @@ part InLine {
     model { resistor r A B ohms ohms }
 }
 
+// What is left of a transistor that has suffered: so many ohms between its drain and its source, whatever its gate says.
+part Broken {
+    class harness
+    brief "Lets current past a transistor"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus leaks 0 0..1 passing "1: it leads"
+    model { switch sw A B ron 1ohm roff 100Mohm closed leaks }
+}
+
 // The mean of half a millisecond.
 part Eye {
     class harness

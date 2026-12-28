@@ -1,0 +1,319 @@
+//! A board that says how it is over a cable, `registry/firmware/live`, and the end of it at the computer: held against the simulated circuit, which knows
+//! what is true. The board is that of `registry/firmware/live/test`, on the smallest chip that can do it.
+
+use nihilo::Context;
+use nihilo::dev::port::{Board, News};
+use nihilo::step::Server;
+use nihilo_ir::Fidelity;
+use nihilo_lang::{Project, compile};
+use nihilo_native::build_firmware;
+use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::{Arc, OnceLock, atomic::AtomicBool};
+
+/// Seconds between two looks of the computer at its port.
+const LOOK: f64 = 0.005;
+
+fn device() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/firmware/live/test")
+}
+
+/// The sum that its program says, and the file it is in.
+fn made() -> &'static (u32, PathBuf) {
+    static MADE: OnceLock<(u32, PathBuf)> = OnceLock::new();
+    MADE.get_or_init(|| {
+        let project = Project::load(&device()).unwrap();
+        let design = compile(&project).design.unwrap();
+        let made = build_firmware(&project, &design).unwrap();
+        (made[0].program.expect("its program has a sum"), made[0].elf.clone())
+    })
+}
+
+fn program() -> u32 {
+    made().0
+}
+
+/// A repeatable stream of numbers: xorshift of G. Marsaglia, 2003.
+struct Chance(u32);
+
+impl Chance {
+    fn next(&mut self) -> u32 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 17;
+        self.0 ^= self.0 << 5;
+        self.0
+    }
+
+    /// Changes a bit of one byte in `of`.
+    fn spoils(&mut self, bytes: &mut [u8], of: u32) {
+        for b in bytes {
+            if self.next().is_multiple_of(of) {
+                *b ^= 1 << (self.next() % 8);
+            }
+        }
+    }
+}
+
+struct Table {
+    server: Server,
+    board: Board,
+    now: f64,
+    /// Whether bytes get through to the board, and from it.
+    cable: (bool, bool),
+    /// One byte in so many is spoilt, both ways.
+    noise: Option<(Chance, u32)>,
+    news: Vec<News>,
+    /// V, at the last look.
+    volts: Value,
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn bytes(hex: &str) -> Vec<u8> {
+    (0..hex.len() / 2).map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap()).collect()
+}
+
+impl Table {
+    fn new(program: u32) -> Table {
+        let mut quiet = |_: &str| {};
+        let mut ctx = Context { dir: device(), progress: &mut quiet, cancel: Arc::new(AtomicBool::new(false)) };
+        let server = Server::start(&mut ctx, Fidelity::Fast).unwrap_or_else(|d| panic!("{d:?}"));
+        let board = Board::new(vec![program]);
+        Table { server, board, now: 0.0, cable: (true, true), noise: None, news: Vec::new(), volts: Value::Null }
+    }
+
+    /// One that has said who it is.
+    fn ready() -> Table {
+        let mut t = Table::new(program());
+        t.goes(0.5);
+        assert!(t.news.iter().any(|n| matches!(n, News::Here { right: true, .. })), "{:?}", t.news);
+        t.news.clear();
+        t
+    }
+
+    fn step(&mut self, seconds: f64, send: &[u8], set: &Value) -> Vec<u8> {
+        let send = if send.is_empty() { json!({}) } else { json!({ "term": hex(send) }) };
+        let r = json!({ "do": "step", "seconds": seconds, "send": send, "set": set, "volts": ["LAMP", "VSENSE", "V3V3"] });
+        let a = self.server.answer(serde_json::from_value(r).unwrap()).unwrap();
+        self.volts = a["volts"].clone();
+        self.now += seconds;
+        bytes(a["heard"]["term"].as_str().unwrap_or_default())
+    }
+
+    fn look(&mut self) {
+        self.board.passes(self.now);
+        let mut said = self.board.says();
+        if let Some((chance, of)) = &mut self.noise {
+            chance.spoils(&mut said, *of);
+        }
+        let mut heard = self.step(LOOK, if self.cable.0 { &said } else { &[] }, &json!({}));
+        if let Some((chance, of)) = &mut self.noise {
+            chance.spoils(&mut heard, *of);
+        }
+        if self.cable.1 {
+            self.board.hears(self.now, &heard);
+        }
+        self.news.extend(self.board.news());
+    }
+
+    fn goes(&mut self, seconds: f64) {
+        (0..(seconds / LOOK).round() as usize).for_each(|_| self.look());
+    }
+
+    fn is_lit(&self) -> bool {
+        self.volts["LAMP"].as_f64().unwrap() < 1.0
+    }
+
+    /// Seconds until the lamp is dark.
+    fn dark_after(&mut self, most: f64) -> f64 {
+        let since = self.now;
+        while self.is_lit() {
+            assert!(self.now - since < most, "it still shines");
+            self.look();
+        }
+        self.now - since
+    }
+
+    fn lights(&mut self) {
+        self.board.presses(self.now).unwrap();
+        self.board.orders(self.now, b"1").unwrap();
+        self.goes(0.05);
+        assert!(self.is_lit(), "{:?}", self.news);
+    }
+
+    fn rows(&self) -> Vec<(f64, Vec<f64>)> {
+        self.news
+            .iter()
+            .filter_map(|n| if let News::Row { seconds, values } = n { Some((*seconds, values.clone())) } else { None })
+            .collect()
+    }
+}
+
+/// zlib and binascii of Python find the same sums, and what Python has framed is understood.
+#[test]
+fn python_agrees() {
+    let python = std::env::var("NIHILO_PYTHON").unwrap_or("python3".into());
+    if !Command::new(&python).arg("--version").output().is_ok_and(|o| o.status.success()) {
+        println!("skipped: no Python (set NIHILO_PYTHON)");
+        return;
+    }
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/port/referee.py");
+    let out = Command::new(&python).arg(script).arg(&made().1).output().unwrap();
+    let said = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let (sum, frames) = said.trim().split_once(' ').unwrap();
+    assert_eq!(sum.parse::<u32>().unwrap(), program());
+    let mut board = Board::new(vec![program()]);
+    board.hears(0.0, &bytes(frames));
+    let news = board.news();
+    assert!(matches!(&news[0], News::Here { channels, right: true, .. } if channels[0].name == "turn" && channels[0].unit == "rad"));
+    assert_eq!(news[1..], [News::Row { seconds: 2.5, values: vec![-1.5] }]);
+}
+
+#[test]
+fn it_says_what_is_true() {
+    let mut t = Table::new(program());
+    t.goes(0.5);
+    let Some(News::Here { channels, right: true, .. }) = t.news.first() else { panic!("{:?}", t.news) };
+    let names: Vec<_> = channels.iter().map(|c| (c.name.as_str(), c.unit.as_str())).collect();
+    assert_eq!(names, [("volts VSENSE", "V"), ("volts V3V3", "V")]);
+    for volts in [3.3, 3.0] {
+        t.step(0.05, &[], &json!({ "main.volts": volts }));
+        t.news.clear();
+        t.goes(1.0);
+        let rows = t.rows();
+        // It says 100 a second, as its program wants, and the line has room for them.
+        assert!((98..=102).contains(&rows.len()), "{} rows", rows.len());
+        assert!(rows.windows(2).all(|w| (w[1].0 - w[0].0 - 0.01).abs() < 0.002), "{rows:?}");
+        let (_, last) = rows.last().unwrap();
+        for (said, net) in last.iter().zip(["VSENSE", "V3V3"]) {
+            // The reference of the chip is good to 2 %, and its converter to a few steps of 1024.
+            let is = t.volts[net].as_f64().unwrap();
+            assert!((said - is).abs() < 0.03 * is, "{net}: {said}, is {is}");
+        }
+    }
+    assert_eq!(t.board.damaged, 0);
+    // What people are to read goes the same way, and what they say comes there only with the button.
+    t.board.presses(t.now).unwrap();
+    t.board.orders(t.now, b"1?").unwrap();
+    t.goes(0.1);
+    assert!(t.news.contains(&News::Text(b"lit\n".to_vec())) && t.is_lit(), "{:?}", t.news);
+    assert!(t.news.contains(&News::Order { number: 1, taken: true }));
+}
+
+#[test]
+fn letting_go_stops_it() {
+    let mut t = Table::ready();
+    assert!(t.board.orders(t.now, b"1").is_err() && !t.is_lit());
+    t.lights();
+    // As long as somebody holds it.
+    t.goes(2.0);
+    assert!(t.is_lit());
+    t.board.lets_go();
+    let told = t.dark_after(0.05);
+    // The computer is dead: nothing comes from it any more.
+    t.goes(0.2);
+    t.lights();
+    t.goes(0.5);
+    t.cable.0 = false;
+    let dead = t.dark_after(0.35);
+    assert!(dead > 0.15, "{dead}");
+    println!("dark {:.0} ms after letting go, {:.0} ms after the last word of a computer", 1e3 * told, 1e3 * dead);
+}
+
+/// The cable is pulled at each byte of what lights the lamp.
+#[test]
+fn a_cable_that_is_pulled() {
+    let mut t = Table::ready();
+    let mut obeyed = 0;
+    for cut in 0.. {
+        t.board.presses(t.now).unwrap();
+        t.board.orders(t.now, b"1").unwrap();
+        let said = t.board.says();
+        let whole = cut >= said.len();
+        let heard = t.step(LOOK, &said[..cut.min(said.len())], &json!({}));
+        t.board.hears(t.now, &heard);
+        t.cable = (false, false);
+        t.goes(0.05);
+        assert!(!t.is_lit() || cut + 1 >= said.len(), "with {cut} of {} bytes", said.len());
+        obeyed += usize::from(t.is_lit());
+        if t.is_lit() {
+            t.dark_after(0.35);
+        }
+        t.goes(1.1);
+        assert!(!t.is_lit() && t.news.contains(&News::Gone));
+        assert!(t.board.presses(t.now).unwrap_err().message.contains("none is there"));
+        // It is plugged in again: everybody looks on, and nothing is done once more.
+        t.news.clear();
+        t.cable = (true, true);
+        t.goes(1.0);
+        assert!(t.news.iter().any(|n| matches!(n, News::Here { right: true, .. })), "{cut}: {:?}", t.news);
+        assert!(!t.is_lit() && !t.board.is_held() && t.board.orders(t.now, b"1").is_err());
+        t.news.clear();
+        if whole {
+            break;
+        }
+    }
+    assert!(obeyed >= 1, "all of it lights the lamp");
+}
+
+#[test]
+fn what_is_spoilt_does_no_harm() {
+    let mut t = Table::ready();
+    t.noise = Some((Chance(0x2545_f491), 60));
+    let mut refused = 0;
+    for i in 0..40 {
+        // A button that is pressed again and again, for a question takes the board for somebody new.
+        if t.board.presses(t.now).is_ok() && t.board.orders(t.now, b"1").is_err() {
+            refused += 1;
+        }
+        t.goes(0.1);
+        if i % 4 == 3 {
+            t.board.lets_go();
+            t.noise.as_mut().unwrap().1 = 60;
+            t.dark_after(0.35);
+        }
+    }
+    let rows = t.rows();
+    assert!(rows.len() > 100 && t.board.damaged > 50, "{} rows, {} damaged, {refused} refused", rows.len(), t.board.damaged);
+    let is = ["VSENSE", "V3V3"].map(|net| t.volts[net].as_f64().unwrap());
+    let wrong: Vec<_> = rows.iter().filter(|(_, v)| v.iter().zip(is).any(|(said, is)| (said - is).abs() > 0.03 * is)).collect();
+    assert!(wrong.is_empty(), "{wrong:?}");
+    // And a flood of whatever: a frame that never ends, then anything.
+    t.noise = None;
+    let mut chance = Chance(1);
+    for i in 0..100 {
+        let flood: Vec<u8> = (0..50).map(|_| if i < 50 { 0x55 } else { chance.next() as u8 }).collect();
+        let heard = t.step(LOOK, &flood, &json!({}));
+        t.board.hears(t.now, &heard);
+        assert!(!t.is_lit());
+    }
+    t.news.clear();
+    t.board.news();
+    t.goes(1.0);
+    assert!(t.rows().len() > 80, "{} rows", t.rows().len());
+    t.lights();
+}
+
+#[test]
+fn a_board_that_starts_again() {
+    let mut t = Table::ready();
+    t.lights();
+    t.step(0.05, &[], &json!({ "main.volts": 0 }));
+    t.step(0.02, &[], &json!({ "main.volts": 3.3 }));
+    t.goes(0.3);
+    assert!(t.news.contains(&News::Restarted), "{:?}", t.news);
+    assert!(!t.is_lit() && !t.board.is_held() && t.board.orders(t.now, b"1").is_err());
+    t.lights();
+}
+
+#[test]
+fn another_program_is_not_moved() {
+    let mut t = Table::new(program() ^ 1);
+    t.goes(0.5);
+    assert!(t.news.iter().any(|n| matches!(n, News::Here { right: false, .. })) && !t.rows().is_empty());
+    assert!(t.board.presses(t.now).unwrap_err().message.contains("another program"));
+}

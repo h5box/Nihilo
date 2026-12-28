@@ -2180,6 +2180,15 @@ diode from ground to the output, and the copper between the two kicks as the cab
 itself, and few of them bear more than 0.3 V. Makers ask for the diode close to the pin and give no number: 10 mm are an estimate. Where an area
 leads there, the straight line counts. Diodes that nobody has put there are not asked for.
 
+### F034 - Fewer vias than the source asks for
+
+`vias 6 near r1.2` in `board` asks for six vias on the net of that pin within 3 mm of its pads. They come last, when everything else has its place:
+nothing moves for them, so a board stays the same when one asks for more, and where there is no room they are left out. The message says how many are
+there. Leave more room around the part, or ask for fewer: `docs/FAB.md` has how much one via carries.
+
+A part through which the current of a net with `amps` flows on into ground gets as many ground vias as that current needs without being asked, as
+far as there is room.
+
 ### F040 - The package is not what was verified
 
 `nihilo deploy` found no package, a file that differs from the manifest, a source that was
@@ -2301,6 +2310,7 @@ or made from a `sheet`.
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
   meant; one for all if there are more than three such solids, with the worst of them, and `nihilo solids` has the rest. It speaks of the solid
   as it is drawn; `nihilo solids` also writes `print.md`, which says how it lies better.
+- The side that `down` puts on the bed leaves no room in the printer, or the material is no filament. Said when `nihilo solids` or `fab` lays the pieces.
 
 - From a sheet, which is as thick as t: it is thinner than 0.5 mm or thicker than 6; a bend is tighter than t, or than 3 t for 6061,
   which cracks; a flange is shorter than 3 t; a hole is narrower than t, nearer than 1.5 t to an edge or than 2 t to a bend; a cut
@@ -2346,7 +2356,7 @@ parts follow with the layout. So does M010.
 
 A board on a link with a skin is held against the solids there too. If one of them only stands for the board, the unit says `stand-in Board`; that has to be `bought`, in the body of that link, and
 where the board is, up to 1 mm (an estimate). As a warning: parts of the board reach farther than that beyond the box around the solid, and whether the board gets to its place was looked at
-with the solid.
+with the solid. A solid that holds a board, `held by Cradle`, has to be in the body of that link as well.
 
 Lines about half a millimetre apart look for that, and closer ones for small parts: a corner that is thinner may slip through. Ways are straight,
 or straight and then one turn about one line: `put Lid swung y -8deg over -30mm 0mm 25mm` for a lid whose foot goes under a lip. While it turns,
@@ -2450,7 +2460,7 @@ If the assembly is a thing of its own, nothing has to be done.
 
 `nihilo solids --words words.zh.csv` writes the page of the steps in another language as well, `steps.zh.html`. The table has three fields in each line, a sentence or a name in English,
 what it is in that language, and the first step that says it, which may be left out; `build/solids/words.csv` has all that this device needs, with what is translated already. For a machine it writes the labels and the wiring of its boards as well, and `nihilo fab --words` puts all of them into the package of the machine; that of a single device has none in another language. A warning counts what has no translation and stays English on that page, names the first eight and says where each is said first.
-`nihilo demo --words words.zh.csv` puts the same kind of table on the page that people play with, with all that it needs in `build/demo/words.csv`: the
+`nihilo view --page --words words.zh.csv` puts the same kind of table on the page that people play with, with all that it needs in `build/words.csv`: the
 names of the device, its parts and its scenarios, and what the knobs do. The page is in Chinese or English, or in the language of the table, whichever
 the browser asks for first. Where a sentence about a knob has no translation the page leaves it out and shows the general name alone; a name stays as it is in the source.
 An error: a line has too few or too many fields, or a translation leaves out something in braces, such as `{n}`, where a number or a name is put.
@@ -3565,7 +3575,7 @@ hangs on the joint. Give the moment of inertia in the package of the motor, `par
 
 ### B010 - `joints.toml` does not fit the machine
 
-`nihilo watch`, and `nihilo sim` for a machine that is too large to be computed in full in minutes, move joints that are a few numbers each. What the firmware of the boards knows and the source does not, how the joints are ordered about, stands
+The page of `nihilo view --page`, and `nihilo sim` for a machine that is too large to be computed in full in minutes, move joints that are a few numbers each. What the firmware of the boards knows and the source does not, how the joints are ordered about, stands
 in `joints.toml` beside `nihilo.toml`. The message says what is missing or fits nothing. Values are SI; places are degrees, or metres of a slide.
 
     every = 0.002                 # s from one order to the next
@@ -3594,7 +3604,7 @@ Where they go stands in the scenarios of the machine: `at 400ms go elbow 30deg`,
 
 ### B011 - The numbers of a joint cannot be used
 
-A file `watched.json` beside a board, or `servo.json` beside what orders a servo about, stands for a whole joint in `nihilo watch` and the quick way of `nihilo sim`: motor, circuit and firmware. `about` says in words what it is
+A file `watched.json` beside a board, or `servo.json` beside what orders a servo about, stands for a whole joint on the page of `nihilo view --page` and in the quick way of `nihilo sim`: motor, circuit and firmware. `about` says in words what it is
 and where it comes from, and `rotor` is kg m² at the shaft. What hears place, speed, torque and stiffness in each order says with `ratio` behind which gear all else was seen, and another gear in a
 machine is worked out from it; its `numbers` are the values of `rt/nh_watched.h`. What hears a place alone has no `ratio`: its `numbers` are those of `rt/nh_servo.h`, all at its own shaft. `tried` holds the volts, speed, torque and air of the runs, beyond which the joint is named, and `apart` for each run that the
 numbers were not made from the degrees at its worst moment and the shares by which torque and current were off: an empty one says that nobody has measured it. A value may not be below 0.
@@ -3658,7 +3668,7 @@ ones do not know the smallest RISC-V cores. Install them, or let the environment
   `NIHILO_CLANG` names `clang.exe`, with `lld-link.exe`, `ld.lld.exe` and `..\lib\clang` where the archive has them.
 - macOS: `brew install llvm lld`. The clang of Xcode knows no microcontrollers.
 
-`nihilo demo` also needs the target wasm32 (`clang --print-targets` lists it) and the linker `wasm-ld`, which is a part of lld.
+`nihilo view --page` also needs the target wasm32 (`clang --print-targets` lists it) and the linker `wasm-ld`, which is a part of lld.
 The message says which of the two is missing; the packages above have both.
 
 ### T011 - Interrupted
@@ -3711,3 +3721,15 @@ the system chooses one that is free. Something may forbid programs to listen, su
 
 `nihilo dev` runs in this directory already, and a second one only asks it. That one did not answer within ten seconds, or it ended while it was asked. Look for it
 among the programs that run, end it, and begin anew.
+
+### T019 - A real board is not moved
+
+An order for a board on a cable was not sent, and nothing keeps it for later. A board that says how it is with `firmware/live` is only looked at until three things
+hold together: it answers, it runs the program that this source makes, and a person holds the button. Only one order is on its way at a time. Whoever lets go of the button, pulls the cable or
+resets the board has to press it once more. None of this is an emergency stop: that has a wire of its own.
+
+### T020 - A serial port cannot be used
+
+`nihilo dev --device PORT` could not open the port, or it broke: a wrong name, a cable that is not plugged in, a port that another program has, such as a serial monitor, or one that you may not use.
+On Linux whoever may is in a group, mostly `dialout`. The help lists the ports that are there. The device is simulated all the same, and the port is tried again each second, so a cable may be plugged in
+later. The board has to run a firmware with `firmware/live`, or the port opens and nobody says who is there.

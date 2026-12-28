@@ -1,0 +1,12 @@
+part,pad,name,kind
+Ucc27289,1,VDD,power-in
+Ucc27289,2,NC,no-connect
+Ucc27289,3,HB,passive
+Ucc27289,4,HO,passive
+Ucc27289,5,HS,passive
+Ucc27289,6,EN,input
+Ucc27289,7,HI,input
+Ucc27289,8,LI,input
+Ucc27289,9,VSS,ground
+Ucc27289,10,LO,passive
+Ucc27289,EP,EP,ground

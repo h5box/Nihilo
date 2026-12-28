@@ -1,0 +1,24 @@
+// S003
+// A tenth more than it holds, while it is off.
+use passive
+use transistor/ss8050
+use world/bench-supply
+
+device Wrong {
+    net V1 27.5V
+    net GND ground
+    q: Ss8050
+    q.C -- up: Res(1k) -- V1
+    q.B -- GND
+    q.E -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario holds for 10ms {
+    set s1.volts 27.5V
+}

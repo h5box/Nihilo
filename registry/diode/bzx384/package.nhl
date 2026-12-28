@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Zener diode, 3.3 V, SOD323; and 2 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Nexperia, BZX384_SER, revision 4, 1 January
+// 2023.
+part Bzx384 {
+    class diode
+    brief "BZX384, Zener diode, 3.3 V, SOD323; and 2 more"
+    param clamps voltage
+    catalog "bzx384.csv"
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+    assumes "A straight line through 3.3 V at 5 mA, with the highest resistance of the table: below that current a real one gives way earlier. That its voltage moves with the temperature is left out."
+    assumes "The document names no highest current: `amps` is its dissipation divided by its voltage."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    assumes "A straight line through 5.1 V at 5 mA, with the highest resistance of the table: below that current a real one gives way earlier. That its voltage moves with the temperature is left out."
+    assumes "A straight line through 12 V at 5 mA, with the highest resistance of the table: below that current a real one gives way earlier. That its voltage moves with the temperature is left out."
+    model {
+        diode d A K is 3.46e-15A n 1.2 rs 1ohm cj cj bv bv rbv rbv
+    }
+    rating { watts 300mW; amps amps; theta-ja 415K/W; junction ..150C; ambient ..150C }
+    source {
+        maker "Nexperia"; datasheet "https://static.chipdip.ru/lib/510/DOC030510314.pdf"
+    }
+    footprint "SOD323" {
+        dual 2 pitch 1mm span 2.2mm pad 0.6mm x 0.6mm rect
+        pin1 -1.9mm 0mm
+    }
+    body 1.7mm x 1.25mm x 1.1mm color "#202020"
+}

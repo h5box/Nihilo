@@ -1,0 +1,38 @@
+// Its working voltage stands; the current of the table makes no more than the voltage beside it, for 20 us.
+use world/bench-source
+use diode/pesd5v0s1ba
+
+device Test {
+    net GND ground
+    net L11
+    d11: Pesd5v0s1ba
+    d11.P -- L11
+    d11.N -- GND
+    net L11back
+    d11back: Pesd5v0s1ba
+    d11back.N -- L11back
+    d11back.P -- GND
+    harness {
+        s11: BenchSource(2.33ohm)
+        s11.P -- L11
+        s11.N -- GND
+        s11back: BenchSource(2.33ohm)
+        s11back.P -- L11back
+        s11back.N -- GND
+    }
+    board { test-points none }
+}
+
+// Heat is an average: a pulse alone in a second warms nothing.
+scenario clamps for 1000ms {
+    set s11.volts 5V
+    expect volts L11 4.975V..5.005V from 1ms to 2ms
+    at 2ms pulse s11.volts 41.96V for 20us
+    expect volts L11 5.5V..14.42V from 2.01ms to 2.019ms
+    expect volts L11 4.95V..5.005V from 3ms
+    set s11back.volts 5V
+    expect volts L11back 4.975V..5.005V from 1ms to 2ms
+    at 2ms pulse s11back.volts 41.96V for 20us
+    expect volts L11back 5.5V..14.42V from 2.01ms to 2.019ms
+    expect volts L11back 4.95V..5.005V from 3ms
+}

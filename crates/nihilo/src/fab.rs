@@ -6,7 +6,7 @@ use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Seen, Sound, attacked, broken, covered, keep_report, left_behind, planned, sound};
 use crate::steps::{self, Drawn};
 use crate::weight::Weight;
-use crate::words::Table;
+use crate::words::{Table, Words};
 use crate::{Context, Done, Outcome, beds, board_picture, jig_sheet, prints, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::math::Exact as _;
@@ -192,7 +192,7 @@ impl Fab {
         let mut result = Value::Null;
         // What ran is worth a look, unless the source is another one by now.
         if touched.is_empty() && !k.runs.is_empty() && !ctx.cancelled() {
-            let (words, page) = view::drawn(&s.project, &k.scene(&s.design, &s.remarks(&k.found), false))?;
+            let (words, page) = view::drawn(&s.project, &k.scene(&s.design, &s.remarks(&k.found), false), &Words::english(), None)?;
             text.push_str(&words);
             result = page;
             if let Some(r) = &k.first {
@@ -320,7 +320,7 @@ fn write(s: &Sound, k: &Known, source: &Source) -> Result<(Results, Vec<Artifact
     let remarks = s.remarks(&k.found);
     let scene = k.scene(d, &remarks, true);
     keep_report(&s.project, Seen::Whole, &view::told(&scene));
-    let page = view::page(&scene);
+    let page = view::page(&scene, &Words::english(), None)?;
     let r = Results::of(d, k).expect("every stage of the board has spoken");
     let mut package = package(s, &r, source, &page, &k.found)?;
     if r.test.is_none() {

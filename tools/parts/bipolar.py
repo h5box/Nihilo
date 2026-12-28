@@ -182,6 +182,11 @@ def channel(p, part, tag, at, joined):
     top = p.lines("collector_base")
     if top and (top[0].most or top[0].typical or top[0].least):
         volts = number(top[0].most or top[0].typical or top[0].least)
+        rated = p.limit("volts")[1]
+        if rated and volts < 1.05 * number(rated):
+            # Else a collector held above its rating stays at it, and nobody is told.
+            volts = 1.05 * number(rated)
+            part.estimate("That its collector breaks down a twentieth above what it may have is an estimate: the document has the same voltage for both.")
         # It lies across the junction of the collector, which conducts while it is saturated, and must not have a share of that.
         small = "1e-20" if f["start"] > 1e-19 else plain(f["start"] / 100, 1)
         rows.append("diode breaks%d %s %s is %s bv %s" % (at, *way(base, inner), put("little", small + "A") if small != "1e-20" else "1e-20A", put("breaks", si(volts, "V", 4))))
@@ -213,6 +218,9 @@ def build(sheet, row):
             said[-1] += ", resistors " + " and ".join(words(si(r, "ohm")) for r in (t["r1"], t["r2"]) if r)
     part.brief = "%s, %s, %s" % (first.number, "; ".join(said if mixed else said[:1]) if many == 1 or mixed else "two " + said[0], case_name(first))
     part.estimate("That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates.")
+    for ic, typical in dict.fromkeys(faint(t) for t in part.told):
+        if ic:
+            part.notes.append("At %s its typical gain is %s; this one keeps that of larger currents." % (words(si(ic, "A")), plain(typical)))
     ratings(part, kinds)
     part.draw([line[0] for line in part.table])
     return part
@@ -255,6 +263,14 @@ def ratings(part, kinds):
         part.rate("esd-hbm", esd[1], esd[2])
 
 
+def faint(t):
+    """A current below that of the best gain at which the typical one has fallen, which nothing in the model does."""
+    for ic, _, _, typical, _ in t["table"]:
+        if ic < t["main"][0] and typical and typical < (1 - NEAR) * t["bf"]:
+            return ic, typical
+    return None, None
+
+
 def bench(names):
     """Short pulses, each with some rest behind it: the gain at each current of the table, then the voltage while it is saturated."""
     device, harness, found = [], [], []
@@ -282,7 +298,7 @@ def bench(names):
             steps.extend("at %sms set %s.%s %s" % (plain(now + 0.3, 9), b, what, "0" if what == "held" else "0A") for what, _ in settings if what != "volts")
 
         for ic, vce, least, typical, most in t["table"]:
-            if ic > bears:
+            if ic > bears or ic == faint(t)[0]:
                 continue
             h = typical or (math.sqrt(least * most) if least and most else least or most)
             base = ic / h

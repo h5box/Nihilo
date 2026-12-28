@@ -1,0 +1,10 @@
+# Texas Instruments, SLPS486A, revision A, MAY 2014
+part,what,pin,low,high,page
+Csd19533q5a,volts,,,100V,1
+Csd19533q5a,gate,,,20V,1
+Csd19533q5a,theta-ja,,,50C/W,3
+Csd19533q5a,junction,,-55C,150C,1
+Csd19533q5a,ambient,,,,-
+Csd19533q5a,watts,,,3.2W,1
+Csd19533q5a,amps,,,13A,1
+Csd19533q5a,peak-amps,,,231A,1

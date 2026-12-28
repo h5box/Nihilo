@@ -1,0 +1,67 @@
+package "1.0.0"
+brief "Protects one cell, 4.25 V and 2.9 V, SOT-23-6"
+
+use model/cell-protector
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Fortune Semiconductor Corporation,
+// FS312F-G-DS-12_EN, revision 1.2, May 2014.
+part Fs312f {
+    class other
+    brief "FS312F-G, protects one cell, 4.25 V and 2.9 V, SOT-23-6"
+    param full voltage 4.25V
+    param full-over voltage 4.145V
+    param empty voltage 2.9V
+    param empty-over voltage 3V
+    param current voltage 150mV
+    param short voltage 1.35V
+    param charging voltage 0V
+    param full-spread voltage 25mV
+    param empty-spread voltage 80mV
+    param current-spread voltage 30mV
+    param full-late time 200ms
+    param empty-late time 40ms
+    param current-late time 10ms
+    param short-late time 5us
+    param charging-late time 0s
+    param quiet current 3uA
+    param asleep current 100nA
+    pin 1 OD output supply VCC absolute -0.3V.. over-supply 0.3V
+    pin 2 CS analog supply VCC over-supply 0.3V absolute -19.73V.. required
+    pin 3 OC output supply VCC over-supply 0.3V absolute -19.73V..
+    pin 4 TD analog optional
+    pin 5 VCC power-in draws 6uA operating 1.5V..4.49V absolute -0.3V..10V
+    pin 6 GND ground
+    stimulus deviation 0 -1..1 bench -1..1 "1: opens at the highest voltages that the document allows, -1: at the lowest"
+    need decoupling VCC 100nF within 5mm
+    assumes "Left out: TD, which shortens the delays for a test."
+    assumes "It works from 1.5 V on here."
+    assumes "After too large a current it waits until CS is back below that limit, so until the load has gone. Empty, it sleeps until a charger is there and the cells have more than the voltage of its release."
+    assumes "Left out: that a load ends its overcharge sooner, and that it does not let a cell of 0 V be charged."
+    assumes "The document names no limit for the current of a charger, and it has none here."
+    assumes "Up to which voltage it works the document does not say: a twentieth above full cells is an estimate."
+    assumes "How strong its outputs are is an estimate, 5 kohm upwards and 15 kohm downwards."
+    assumes "The two resistors that pull CS, 100 kohm to GND after too large a current and 300 kohm to VCC while the cells are empty, are estimates."
+    assumes "Read by one person only so far, where all else was read by two: below supply (page 6)."
+    model {
+        switch od_up VCC OD ron 5kohm closed 1
+        switch od_down OD GND ron 15kohm
+        switch oc_up VCC OC ron 5kohm closed 1
+        switch oc_down OC CS ron 15kohm
+        switch back CS GND ron 100kohm
+        switch up VCC CS ron 300kohm
+        load self VCC GND amps 3uA volts_min 1V
+    }
+    behavior "model/cell-protector/protector.c" { symbol cell_protector; supply VCC on 1V off 0.9V }
+    rating { ambient -40C..85C }
+    source {
+        maker "Fortune Semiconductor Corporation"; mpn "FS312F-G"
+        datasheet "https://www.ic-fortune.com/upload/Download/FS312F-G-DS-12_EN.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm..3mm lead 0.3mm..0.6mm x 0.3mm..0.5mm
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

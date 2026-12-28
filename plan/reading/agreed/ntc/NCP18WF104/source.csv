@@ -1,0 +1,21 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Murata,-,-,-,-,1
+all,title,NCP18WF104F12RB,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,2019/03/29,-,-,-,-,1
+all,address,https://file.huaqiu.com/web1/M00/8C/A2/o4YBAFydxgWADe1OAASW4dShxhI168.pdf?filename=NCP18WF104F12RB_muRata.pdf,-,-,-,-,-
+all,sha256,711cd7bcf5a6918fbdc79f7debcfd3b7c651c57d699235b8943f7c552f2d1adf,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,title_b,NTC Thermistors,-,-,-,-,-
+all,document_b,R44E.pdf,-,-,-,-,B1
+all,date_b,"Aug. 3,2018",-,-,-,-,B1
+all,address_b,https://uploadcdn.oneyac.com/attachments/files/24/3A/r44e-3685.pdf,-,-,-,-,-
+all,sha256_b,aca6b44695e19f92d518fd53a1be77a8d6ce6ce7ea8d6d068e59eecf940f2b9a,-,-,-,-,-
+all,pages_b,38,-,-,-,-,-
+all,number,NCP18WF104F12RB,0603,-40C..125C,reel 4000,-,1
+all,number,NCP18XH103D03RB,0603,-40C..125C,reel 4000,resistance=10kohm tolerance=0.5% beta=3380K beta_tolerance=0.7%,12
+all,number,NCP18XH103F03RB,0603,-40C..125C,reel 4000,resistance=10kohm beta=3380K,12
+all,number,NCP18WB473D03RB,0603,-40C..125C,reel 4000,resistance=47kohm tolerance=0.5% beta=4050K beta_tolerance=0.5%,12
+all,number,NCP18WB473F10RB,0603,-40C..125C,reel 4000,resistance=47kohm beta=4050K beta_tolerance=1.5%,12
+all,number,NCP18WF104D03RB,0603,-40C..125C,reel 4000,tolerance=0.5% beta_tolerance=0.5%,12

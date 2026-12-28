@@ -1,0 +1,18 @@
+# Texas Instruments, SLVSD04, APRIL 2015
+part,what,pin,low,high,page
+Tps22860,absolute,VOUT,-0.5V,,3
+Tps22860,over-supply,VOUT,,0.5V,3
+Tps22860,operating,VOUT,,,-
+Tps22860,absolute,VIN,-0.5V,,3
+Tps22860,over-supply,VIN,,0.5V,3
+Tps22860,operating,VIN,0V,5.5V,4
+Tps22860,absolute,VBIAS,-0.5V,6.5V,3
+Tps22860,operating,VBIAS,1.65V,5.5V,4
+Tps22860,absolute,ON,-0.5V,6.5V,3
+Tps22860,amps,,,200mA,3
+Tps22860,peak-amps,,,400mA,3
+Tps22860,theta-ja,,,235.2C/W,4
+Tps22860,junction,,,125C,3
+Tps22860,ambient,,-40C,85C,12
+Tps22860,esd-hbm,,,2000V,3
+Tps22860,watts,,,,-

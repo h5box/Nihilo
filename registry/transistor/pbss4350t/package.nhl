@@ -1,0 +1,35 @@
+package "1.0.0"
+brief "NPN, 50 V, 2 A, hFE 300, SOT23"
+
+// Written by tools/parts from the tables that were read from its datasheet: Nexperia, revision 4, 1 January 2023.
+part Pbss4350t {
+    class transistor
+    brief "PBSS4350T,215, NPN, 50 V, 2 A, hFE 300, SOT23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    assumes "The capacitance at its base is what its transition frequency comes to."
+    assumes "The document has no typical voltage of its base: nine tenths of the highest is an estimate."
+    assumes "The typical gain is an estimate: half as much again as the lowest."
+    assumes "That its collector breaks down a twentieth above what it may have is an estimate: the document has the same voltage for both."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        npn q1 c1 B E is 7.17e-19A bf 450 br 2 vaf 100V cbe 6.13nF cbc 25pF
+        resistor rc1 C c1 ohms 61.8mohm
+        diode crowd1 B E is 3.72e-49A n 0.4
+        diode breaks1 B c1 is 1e-20A bv 52.5V
+    }
+    rating { watts 300mW; volts 50V; amps 2A; peak-amps 5A; base 5V; theta-ja 417K/W; junction ..150C; ambient ..150C }
+    source {
+        maker "Nexperia"; mpn "PBSS4350T,215"; lcsc "C131672"
+        cpl 180deg guessed
+        price 0.0732USD; price 0.0576USD from 100; price 0.0497USD from 300
+        price 0.0427USD from 3000; price 0.0381USD from 6000; price 0.0358USD from 9000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/867ac456e06caa3fa7d49466975781fd.pdf?productCode=C131672"
+    }
+    footprint "SOT23" {
+        sot 3 pitch 1.9mm span 2mm pad 0.7mm x 0.6mm rect
+        pin1 -1.85mm 1.9mm
+    }
+    body 1.3mm x 2.9mm x 1.1mm color "#202020"
+}

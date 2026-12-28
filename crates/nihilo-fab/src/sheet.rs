@@ -60,11 +60,18 @@ struct Sheet<'a> {
     beside: Beside,
 }
 
+/// Over what a source tells with `note`.
+pub const NOTES: &str = "What the designer says";
+
 /// The same with what is known only where the whole package is made.
 pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -> String {
     let s = Sheet { d, l, o: Order::new(d, l, devices), file: crate::file_name(d), beside: beside.clone() };
     let mut p = Page::default();
     s.head(&mut p);
+    if !d.says.is_empty() {
+        p.title(2, NOTES);
+        p.list(d.says.iter().cloned());
+    }
     let mut count = 0;
     let mut step = |title: &str, p: &mut Page| {
         count += 1;

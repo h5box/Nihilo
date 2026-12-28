@@ -1,0 +1,33 @@
+// The test current of the table through each of them, and then the other way.
+use world/bench-source
+use diode/1smb59
+
+device Test {
+    net GND ground
+    net K11 5.1V
+    K11 -- z11: N1smb59(mpn: "1SMB5918BT3G") -- GND
+    net K12 15V
+    K12 -- z12: N1smb59(mpn: "1SMB5929BT3G") -- GND
+    harness {
+        s11: BenchSource(68ohm)
+        s11.P -- K11
+        s11.N -- GND
+        s12: BenchSource(200ohm)
+        s12.P -- K12
+        s12.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario clamps for 6ms {
+    set s11.volts 10.098V
+    expect volts K11 4.84V..5.36V from 1ms to 2ms
+    at 2ms set s11.volts -15.1V over 100us
+    expect volts K11 -1.53V..-750mV from 3ms to 4ms
+    set s12.volts 20V
+    expect volts K12 14.25V..15.75V from 1ms to 2ms
+    at 2ms set s12.volts -41.5V over 100us
+    expect volts K12 -1.53V..-750mV from 3ms to 4ms
+    at 4ms set s11.volts 0V over 100us
+    at 4ms set s12.volts 0V over 100us
+}

@@ -3,8 +3,9 @@
 use crate::dressed::Wardrobe;
 use crate::hits::Hits;
 use crate::sim::with_boards;
+use crate::view::runs::{By, moved};
 use nihilo_ir::machine::{Joint, JointKind, Machine, MachineScenario};
-use nihilo_ir::{Diag, Diags};
+use nihilo_ir::{Diag, Diags, Fidelity, SimReport};
 use nihilo_lang::Bodies;
 use nihilo_motion::film::Film;
 use nihilo_motion::machine::Moving;
@@ -186,7 +187,17 @@ pub fn play(m: &Machine, moving: &Moving, bodies: Option<&Bodies>, path: &Path) 
         .collect();
     let dressed = Wardrobe::new(m, moving, bodies);
     let film = with_boards(m, moving, &dressed, Film::new(&whole, PICTURE, &pictures));
-    let page = Film { shapes: dressed.shapes.clone(), ..film }.page(&format!("{} {file}", m.name));
+    let film = Film { shapes: dressed.shapes.clone(), ..film };
+    let run = SimReport {
+        scenario: file.clone(),
+        fidelity: Fidelity::Fast,
+        passed: !said.has_errors(),
+        seconds: last - first,
+        host_seconds: 0.0,
+        checks: Vec::new(),
+        nodes: Vec::new(),
+    };
+    let page = crate::film::page(m, &film, &moved(m, By::Path, &run, &[], &film), &said);
 
     let mut text = format!(
         "  {file}: {:.2} s, {} moments, the base {}\n",

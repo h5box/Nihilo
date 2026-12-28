@@ -3,74 +3,151 @@
 
 use super::Scene;
 use super::pack::blob;
-use super::shapes::light_colour;
 use super::waves::{self, Edge, Eye, Levels, Packed, edges, edges_of};
 use crate::picture;
+use crate::setup::Setup;
+use crate::sim::Moved;
+use crate::small::Tried;
+use crate::things::{self, How, thing};
+use nihilo_ir::machine::{JointId, JointKind, Machine, MachineAction, MachineStep};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
+use nihilo_motion::film::{Curve, Film};
 use serde::Serialize;
+use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Runs of the full simulation as a page plays them, see page/recorded.js. Everything in it has the names that the things of the page have.
+#[derive(Default, Serialize)]
+pub struct Played<'a> {
+    #[serde(skip_serializing_if = "By::is_full")]
+    pub by: By,
+    /// What a machine has besides its joints: whatever is on its boards. A page of a device knows it already.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub things: Vec<Value>,
+    /// What can be drawn over time: every run has a part of it.
+    pub curves: Vec<Value>,
+    pub runs: Vec<Run<'a>>,
+    pub eyes: Vec<Eye>,
+}
+
+/// Who has worked out what is played.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum By {
+    #[default]
+    Full,
+    /// Joints of a few numbers each, see src/quick.rs.
+    Quick,
+    /// Somebody else, and it is only shown.
+    Path,
+}
+
+impl By {
+    fn is_full(&self) -> bool {
+        *self == By::Full
+    }
+}
+
+/// What happened in one device, or in a machine.
 #[derive(Serialize)]
 pub struct Run<'a> {
-    pub name: &'a str,
+    /// That of the scenario, and behind it the number of the device where there are several.
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub of: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub device: Option<usize>,
     pub seconds: f64,
     pub passed: bool,
     pub fidelity: Fidelity,
     pub ambient_c: Option<f64>,
     pub events: Vec<Event<'a>>,
     pub promises: Vec<Promise<'a>>,
-    pub devices: Vec<DeviceRun<'a>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub supply: Option<SupplyUse>,
+    pub firmware: Vec<Core<'a>>,
+    /// What went wrong while it ran.
+    pub log: Vec<&'a LogLine>,
+    pub consoles: Vec<Console<'a>>,
+    pub shows: Vec<Shots>,
+    pub lights: Vec<Glow>,
+    pub waves: Vec<Packed>,
+    /// Where long waves are complete, seconds. Empty when all are.
+    pub windows: Vec<(f64, f64)>,
+    pub looks: Vec<Look<'a>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub film: Option<Value>,
 }
 
-/// Something the scenario does to the device.
+/// What a controller had to do.
+#[derive(Serialize)]
+pub struct Core<'a> {
+    pub of: String,
+    #[serde(flatten)]
+    pub does: &'a FirmwareUse,
+}
+
+/// Something the scenario does.
 #[derive(Serialize)]
 pub struct Event<'a> {
     pub at: f64,
-    pub device: Option<usize>,
     #[serde(flatten)]
-    pub action: &'a Action,
-    /// Of the value that is set.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub unit: Option<Unit>,
-    /// What the package says the value means, where it is set for the first time.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub brief: Option<&'a str>,
-    /// What is sent.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub text: Option<String>,
+    pub does: Does<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "does", rename_all = "snake_case")]
+pub enum Does<'a> {
+    /// `set` is the name of a control. It goes to `value` evenly within `over`, or is there for `hold`.
+    Set {
+        set: String,
+        value: f64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        unit: Option<&'static str>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        over: Option<f64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        hold: Option<f64>,
+    },
+    Send {
+        who: &'a str,
+        text: String,
+    },
+    Ambient {
+        value: f64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        over: Option<f64>,
+    },
+    /// The firmware stops where it is.
+    Hang {
+        who: &'a str,
+    },
+    /// Something else, in the words of the source.
+    Says {
+        text: String,
+    },
 }
 
 #[derive(Serialize)]
 pub struct Promise<'a> {
     /// As written in the source.
     pub text: &'a str,
-    pub device: usize,
-    pub passed: bool,
+    /// None: nothing judges it.
+    pub passed: Option<bool>,
     pub measured: &'a str,
     pub at: Option<f64>,
-    /// The same as data, for a sentence in the reader's language.
-    pub what: Option<&'a Expectation>,
 }
 
-/// What happened in one of the devices of a run.
-#[derive(Serialize)]
-pub struct DeviceRun<'a> {
-    pub supply: SupplyUse,
-    pub firmware: &'a [FirmwareUse],
-    pub log: &'a [LogLine],
-    pub consoles: Vec<Console<'a>>,
-    pub films: Vec<Film>,
-    pub lights: Vec<Glow>,
-    pub waves: Vec<Packed>,
-    /// Where long waves are complete, seconds. Empty when all are.
-    pub windows: Vec<(f64, f64)>,
-    pub looks: Vec<Look<'a>>,
+impl<'a> Promise<'a> {
+    pub fn of(c: &'a CheckResult) -> Promise<'a> {
+        Promise { text: &c.text, passed: Some(c.passed), measured: &c.measured, at: c.at }
+    }
 }
 
 #[derive(Serialize)]
 pub struct Console<'a> {
-    pub part: &'a str,
+    pub id: String,
     pub text: &'a str,
     /// When the last character of each line was complete. None when nobody
     /// recorded it.
@@ -79,8 +156,8 @@ pub struct Console<'a> {
 
 /// Pictures of one display.
 #[derive(Serialize)]
-pub struct Film {
-    pub part: PartId,
+pub struct Shots {
+    pub id: String,
     pub width: u32,
     pub height: u32,
     /// Bits a pixel takes: 1, 8 (grey) or 24.
@@ -92,12 +169,12 @@ pub struct Film {
     pub every: usize,
 }
 
-/// Colours of one light.
+/// Shares of red, green and blue light that one lamp gave, 255 for all.
 #[derive(Serialize)]
 pub struct Glow {
-    pub part: PartId,
+    pub id: String,
     pub at: Vec<f64>,
-    pub colours: Vec<String>,
+    pub colours: Vec<[u8; 3]>,
     /// Worked out from the voltage across it.
     pub derived: bool,
 }
@@ -128,72 +205,186 @@ const FILM_BYTES: usize = 24_000_000;
 /// Stretches of time to look at closely, per device and run.
 const LOOKS: usize = 10;
 
-pub fn runs<'a>(s: &Scene<'a>) -> Vec<Run<'a>> {
+/// What a device did in all its scenarios.
+pub fn played<'a>(s: &Scene<'a>) -> Played<'a> {
+    let d = s.design;
     let lengths: Vec<usize> = s.runs.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.waves).map(|w| w.points.len()).collect();
     let most = waves::share(&lengths, waves::POINTS);
-    s.runs.iter().map(|r| run(s.design, r, most)).collect()
+    let setup = Setup::seen(d, &Tried::default());
+    let runs: Vec<Run> = s.runs.iter().flat_map(|r| (0..r.nodes.len()).map(|i| run(d, &setup, r, i, most)).collect::<Vec<_>>()).collect();
+    let there: BTreeSet<&str> = runs.iter().flat_map(|r| &r.waves).map(|w| w.id.as_str()).collect();
+    let main = |n: &Net| n.kind == NetKind::Power && !n.name.contains('.');
+    let curve = |w: &Wire| {
+        let n = &d.nets[w.net];
+        let id = volts(d, w.net);
+        there
+            .contains(id.as_str())
+            .then(|| thing(json!({ "id": id, "kind": "curve", "unit": "V", "of": n.name, "main": main(n) || w.role != Role::Other })))
+    };
+    let curves = wires(d).iter().filter_map(curve).collect();
+    Played { curves, eyes: eyes(s), runs, ..Played::default() }
 }
 
-fn run<'a>(d: &'a Design, r: &'a SimReport, most: usize) -> Run<'a> {
-    let sc = d.scenarios.iter().find(|s| s.name == r.scenario);
-    let mut told = BTreeSet::new();
-    let event = |s: &'a Step| {
-        let (set, new) = match &s.action {
-            Action::Set { part, stimulus, .. } | Action::Pulse { part, stimulus, .. } => {
-                (d.def(*part).stimuli.iter().find(|x| x.name == *stimulus), told.insert((*part, stimulus)))
-            }
-            _ => (None, false),
-        };
-        let text = match &s.action {
-            Action::Send { part, bytes } if !d.def(*part).is_virtual() => Some(format!("{} bytes", bytes.len())),
-            Action::Send { bytes, .. } => Some(String::from_utf8_lossy(bytes).into_owned()),
-            _ => None,
-        };
-        Event {
-            at: s.at,
-            device: s.node,
-            action: &s.action,
-            unit: set.map(|x| x.default.unit),
-            brief: set.filter(|x| new && !x.brief.is_empty()).map(|x| x.brief.as_str()),
-            text,
+/// What a machine did: `d` is all its boards as one device, `films` are the ways of its links.
+pub fn played_by<'a>(m: &'a Machine, d: &'a Design, runs: &'a [SimReport], more: &'a [Moved], films: &[Film]) -> Played<'a> {
+    let lengths: Vec<usize> = runs.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.waves).map(|w| w.points.len()).collect();
+    let (most, setup) = (waves::share(&lengths, waves::POINTS), Setup::seen(d, &Tried::default()));
+    let cable = |path: &str| m.cables.iter().any(|c| c.name == path);
+    let mut out = Played { things: things::of_device(d, &setup, &cable), ..Played::default() };
+    for ((r, more), film) in runs.iter().zip(more).zip(films) {
+        let mut one = run(d, &setup, r, 0, most);
+        if let Some(sc) = m.scenarios.iter().find(|sc| sc.name == r.scenario) {
+            let says = |s: &MachineStep| Some(Event { at: s.at, does: Does::Says { text: done(m, &s.action)? } });
+            one.events.extend(sc.steps.iter().filter_map(says));
+            one.events.sort_by(|a, b| a.at.total_cmp(&b.at));
         }
+        one.promises.extend(more.cut.iter().map(|(good, text)| Promise { text, passed: Some(*good), measured: "", at: None }));
+        one.promises.extend(more.open.iter().map(|text| Promise { text, passed: None, measured: "", at: None }));
+        one.film = Some(way(m, film));
+        out.runs.push(one);
+    }
+    let (of, meters) = (|r: &Run, id: &str| r.waves.iter().any(|w| w.id == id), things::meters(d));
+    out.curves = (meters.iter().filter(|x| out.runs.iter().any(|r| of(r, &x.id)))).map(|x| x.thing(d)).collect();
+    out.curves.extend(films.first().into_iter().flat_map(|film| ways(m, film)));
+    out
+}
+
+/// The curves of the joints: where they are and, if that is known, what they gave.
+fn ways(m: &Machine, film: &Film) -> Vec<Value> {
+    let mut out = Vec::new();
+    for j in m.joints.iter().filter(|j| j.kind != JointKind::Fixed) {
+        let link = &m.links[j.child].name;
+        let gave = film.curves.iter().find(|c| film.links[c.link].name == *link);
+        let max_torque = gave.and_then(|c| c.limit).or(j.max_torque);
+        let [mut place, _, push] = things::curves(j, &How { driven: j.drive.is_some(), start: None, max_speed: j.max_speed, max_torque });
+        place["link"] = json!(link);
+        out.push(place);
+        out.extend(gave.map(|_| push));
+    }
+    out
+}
+
+/// A way of which nothing is known but the joints, and what was asked of it. `open`: what nothing has judged.
+pub fn moved<'a>(m: &'a Machine, by: By, r: &'a SimReport, open: &'a [String], film: &Film) -> Played<'a> {
+    let sc = m.scenarios.iter().find(|sc| sc.name == r.scenario);
+    let says = |s: &MachineStep| Some(Event { at: s.at, does: Does::Says { text: done(m, &s.action)? } });
+    let unjudged = open.iter().map(|text| Promise { text, passed: None, measured: "", at: None });
+    let run = Run {
+        name: r.scenario.clone(),
+        of: None,
+        device: None,
+        seconds: r.seconds,
+        passed: r.passed,
+        fidelity: r.fidelity,
+        ambient_c: None,
+        events: sc.map(|sc| sc.steps.iter().filter_map(says).collect()).unwrap_or_default(),
+        promises: r.checks.iter().map(Promise::of).chain(unjudged).collect(),
+        supply: None,
+        firmware: Vec::new(),
+        log: Vec::new(),
+        consoles: Vec::new(),
+        shows: Vec::new(),
+        lights: Vec::new(),
+        waves: Vec::new(),
+        windows: Vec::new(),
+        looks: Vec::new(),
+        film: Some(way(m, film)),
     };
-    // The same promise may be made to several devices.
-    let what = |text: &str| sc.and_then(|s| s.expects.iter().find(|e| e.text == text)).map(|e| &e.check);
-    let promise = |c: &'a CheckResult| Promise {
-        text: &c.text,
-        device: c.node,
-        passed: c.passed,
-        measured: &c.measured,
-        at: c.at,
-        what: what(&c.text),
+    Played { by, curves: ways(m, film), runs: vec![run], ..Played::default() }
+}
+
+/// The ways of the links and what their joints gave, by the names of the links and of the curves.
+fn way(m: &Machine, film: &Film) -> Value {
+    let name = |link: usize| &film.links[link].name;
+    let tracks: Vec<Value> =
+        film.tracks.iter().map(|t| json!({ "link": name(t.link), "value": t.value, "after": t.after, "by": t.by })).collect();
+    let curve = |c: &Curve| {
+        let j = m.joints.iter().find(|j| m.links[j.child].name == *name(c.link))?;
+        let what = if j.kind == JointKind::Slide { "force" } else { "torque" };
+        Some(json!({ "id": format!("{what} {}", j.name), "step": c.step, "after": c.after, "by": c.by }))
     };
+    json!({ "every": film.every, "tracks": tracks, "curves": film.curves.iter().filter_map(curve).collect::<Vec<_>>() })
+}
+
+/// What a scenario does to joints and links. The rest of its steps happens to a board, and stands there.
+fn done(m: &Machine, action: &MachineAction) -> Option<String> {
+    let joint = |j: JointId| &m.joints[j].name;
+    let long = |hold: &Option<f64>| hold.map(|s| format!(" for {}", format_si(s, Unit::Second))).unwrap_or_default();
+    let place = |j: JointId, at: f64| match m.joints[j].kind {
+        JointKind::Slide => format!("{} {:.1} mm", joint(j), 1e3 * at),
+        _ => format!("{} {:.1}\u{b0}", joint(j), at.to_degrees()),
+    };
+    Some(match action {
+        MachineAction::Unit { .. } | MachineAction::Ambient { .. } | MachineAction::Cut { .. } | MachineAction::Stop { .. } => return None,
+        MachineAction::Block { joint: j, hold } => format!("{} is blocked{}", joint(*j), long(hold)),
+        MachineAction::Release { joint: j } => format!("{} is free again", joint(*j)),
+        MachineAction::Load { joint: j, torque, hold } => {
+            let unit = if m.joints[*j].kind == JointKind::Slide { "N" } else { "Nm" };
+            format!("{torque} {unit} on {}{}", joint(*j), long(hold))
+        }
+        MachineAction::Push { link, newtons, hold, .. } => {
+            let much = newtons.iter().map(|n| n * n).sum::<f64>().sqrt();
+            format!("{much:.1} N on {}{}", m.links[*link].name, long(hold))
+        }
+        MachineAction::Pinch { joint: j, hold, .. } => format!("something is in the way of {}{}", joint(*j), long(hold)),
+        MachineAction::Go { to } => format!("go {}", to.iter().map(|&(j, at)| place(j, at)).collect::<Vec<_>>().join(", ")),
+        MachineAction::Follow { file } => format!("follow {file}"),
+        MachineAction::LetGo => "all joints are let go".into(),
+    })
+}
+
+/// The curve of a net.
+fn volts(d: &Design, net: NetId) -> String {
+    format!("volts {}", d.nets[net].name)
+}
+
+fn run<'a>(d: &'a Design, setup: &Setup, r: &'a SimReport, index: usize, most: usize) -> Run<'a> {
+    let sc = d.scenarios.iter().find(|s| s.name == r.scenario);
+    let n = &r.nodes[index];
+    let some = |v: f64| (v > 0.0).then_some(v);
+    let path = |part: PartId| d.parts[part].path.as_str();
+    let set = |part: PartId, stimulus: &str, value, over, hold| {
+        let unit = d.def(part).stimuli.iter().find(|x| x.name == stimulus).and_then(|x| things::unit(x.default.unit.symbol()));
+        Does::Set { set: format!("{}.{stimulus}", path(part)), value, unit, over, hold }
+    };
+    let event = |s: &'a Step| Event {
+        at: s.at,
+        does: match &s.action {
+            Action::Set { part, stimulus, value, over } => set(*part, stimulus, *value, some(*over), None),
+            Action::Pulse { part, stimulus, value, hold } => set(*part, stimulus, *value, None, Some(*hold)),
+            Action::Send { part, bytes } if !d.def(*part).is_virtual() => {
+                Does::Send { who: path(*part), text: format!("{} bytes", bytes.len()) }
+            }
+            Action::Send { part, bytes } => Does::Send { who: path(*part), text: String::from_utf8_lossy(bytes).into_owned() },
+            Action::Ambient { celsius, over } => Does::Ambient { value: *celsius, over: some(*over) },
+            Action::Hang { part } => Does::Hang { who: path(*part) },
+        },
+    };
+    let mine = |s: &&Step| s.node.is_none_or(|n| n == index);
+    let looks = looks(d, r, sc, index, n);
+    let moments: Vec<f64> = looks.iter().map(|l| l.at).collect();
+    let (waves, windows) = waves::pack(&n.waves, &moments, most, |net| volts(d, net));
+    let several = r.nodes.len() > 1;
     Run {
-        name: &r.scenario,
+        name: if several { format!("{}/{}", r.scenario, index + 1) } else { r.scenario.clone() },
+        of: several.then_some(r.scenario.as_str()),
+        device: several.then_some(index + 1),
         seconds: r.seconds,
         passed: r.passed,
         fidelity: r.fidelity,
         ambient_c: sc.map(|s| s.ambient_c),
-        events: sc.map(|s| s.steps.iter().map(event).collect()).unwrap_or_default(),
-        promises: r.checks.iter().map(promise).collect(),
-        devices: r.nodes.iter().enumerate().map(|(i, n)| device(d, r, sc, i, n, most)).collect(),
-    }
-}
-
-fn device<'a>(d: &'a Design, r: &'a SimReport, sc: Option<&'a Scenario>, index: usize, n: &'a NodeReport, most: usize) -> DeviceRun<'a> {
-    let looks = looks(d, r, sc, index, n);
-    let moments: Vec<f64> = looks.iter().map(|l| l.at).collect();
-    let (packed, windows) = waves::pack(&n.waves, &moments, most);
-    DeviceRun {
-        supply: n.supply,
-        firmware: &n.firmware,
-        log: &n.log,
+        events: sc.map(|s| s.steps.iter().filter(mine).map(event).collect()).unwrap_or_default(),
+        promises: r.checks.iter().filter(|c| !several || c.node == index).map(Promise::of).collect(),
+        supply: Some(n.supply),
+        firmware: n.firmware.iter().map(|f| Core { of: path(f.chip).into(), does: f }).collect(),
+        log: n.log.iter().filter(|l| l.fault).collect(),
         consoles: n.consoles.iter().map(|(part, text)| console(part, text, n.lines.get(part))).collect(),
-        films: films(&n.frames),
-        lights: lights(d, n),
-        waves: packed,
+        shows: shows(&n.frames, |part| path(part).into()),
+        lights: lights(d, setup, n),
+        waves,
         windows,
         looks,
+        film: None,
     }
 }
 
@@ -240,18 +431,18 @@ fn looks<'a>(d: &'a Design, r: &'a SimReport, sc: Option<&'a Scenario>, index: u
 
 fn console<'a>(part: &'a str, text: &'a str, at: Option<&'a Vec<f64>>) -> Console<'a> {
     let lines = text.split_inclusive('\n').count();
-    Console { part, text, at: at.filter(|at| at.len() == lines).map(Vec::as_slice) }
+    Console { id: part.into(), text, at: at.filter(|at| at.len() == lines).map(Vec::as_slice) }
 }
 
-fn films(frames: &[Frame]) -> Vec<Film> {
+pub fn shows(frames: &[Frame], id: impl Fn(PartId) -> String) -> Vec<Shots> {
     let mut by_part: BTreeMap<PartId, Vec<&Frame>> = BTreeMap::new();
     for f in frames.iter().filter(|f| picture::is_picture(f)) {
         by_part.entry(f.part).or_default().push(f);
     }
-    by_part.into_values().filter_map(|all| film(&all)).collect()
+    by_part.into_iter().filter_map(|(part, all)| shots(id(part), &all)).collect()
 }
 
-fn film(all: &[&Frame]) -> Option<Film> {
+fn shots(id: String, all: &[&Frame]) -> Option<Shots> {
     let first = all.first()?;
     let shape = (first.width, first.height, first.channels);
     let mut seen: Vec<(f64, Vec<u8>)> =
@@ -274,7 +465,7 @@ fn film(all: &[&Frame]) -> Option<Film> {
         before = now;
     }
     let at = seen.iter().map(|x| x.0).collect();
-    Some(Film { part: first.part, width: first.width, height: first.height, bits, at, data: blob(&data), every })
+    Some(Shots { id, width: first.width, height: first.height, bits, at, data: blob(&data), every })
 }
 
 /// Eight pixels a byte, the first in the highest bit.
@@ -284,32 +475,29 @@ fn packed(pixels: &[u8]) -> Vec<u8> {
 
 /// Lights that said what they look like, and simple ones whose voltage was
 /// recorded.
-fn lights(d: &Design, n: &NodeReport) -> Vec<Glow> {
+fn lights(d: &Design, setup: &Setup, n: &NodeReport) -> Vec<Glow> {
     let mut out: Vec<Glow> = Vec::new();
-    for (part, _) in d.real_parts().filter(|(id, _)| d.def(*id).class == PartClass::Led) {
-        let mut seen: Vec<(f64, String)> = (n.frames.iter())
+    for (lamp, id) in setup.lamps.iter().zip(things::lamps(d, setup)) {
+        // The first of its part, and so on.
+        let nth = out.iter().filter(|g: &&Glow| g.id.split('#').next() == id.split('#').next()).count();
+        let part = lamp.part;
+        let mut seen: Vec<(f64, [u8; 3])> = (n.frames.iter())
             .filter(|f| f.part == part && !picture::is_picture(f))
-            .filter_map(|f| Some((f.at, on_screen(picture::light(f)?.0.map(|v| f64::from(v) / 255.0)))))
+            .filter_map(|f| Some((f.at, picture::light(f)?.0)))
             .collect();
         seen.sort_by(|a, b| a.0.total_cmp(&b.0));
         let derived = seen.is_empty();
         if derived {
-            seen = shine(d, part, &n.waves).unwrap_or_default();
+            let colour = Rgb::parse(&lamp.colour).unwrap_or(Rgb([255; 3]));
+            seen = shine(d, part, nth, colour, &n.waves).unwrap_or_default();
         }
         seen.dedup_by(|b, a| a.1 == b.1);
         if !seen.is_empty() {
             let (at, colours) = seen.into_iter().unzip();
-            out.push(Glow { part, at, colours, derived });
+            out.push(Glow { id, at, colours, derived });
         }
     }
     out
-}
-
-/// What a screen has to show for shares of red, green and blue light: its numbers are steps
-/// that look alike, not shares. A lamp with 14 of 255 is dim, a dot with 14 of 255 is black.
-fn on_screen(light: [f64; 3]) -> String {
-    let step = |v: f64| if v <= 0.0031308 { 12.92 * v } else { 1.055 * v.powf_(1.0 / 2.4) - 0.055 };
-    Rgb(light.map(|v| (255.0 * step(v)).round() as u8)).to_string()
 }
 
 /// The share of light that a number of a screen stands for.
@@ -323,8 +511,9 @@ const LIT: Levels = Levels { low: 1.2, high: 1.5 };
 /// Faster changes than this blur.
 const BLUR_SECONDS: f64 = 0.02;
 
-fn shine(d: &Design, part: PartId, waves: &[Wave]) -> Option<Vec<(f64, String)>> {
-    let diode = d.parts[part].elements.iter().find(|e| e.kind == ElementKind::Diode)?;
+/// What the diode of this number in a part gives, with a colour that is the light of it at its best.
+fn shine(d: &Design, part: PartId, nth: usize, colour: Rgb, waves: &[Wave]) -> Option<Vec<(f64, [u8; 3])>> {
+    let diode = d.parts[part].elements.iter().filter(|e| e.kind == ElementKind::Diode).nth(nth)?;
     let net = |i: usize| if let Node::Pin(pin) = diode.nodes[i] { d.parts[part].pins[pin] } else { None };
     let volts = |i: usize| {
         let net = net(i)?;
@@ -336,7 +525,9 @@ fn shine(d: &Design, part: PartId, waves: &[Wave]) -> Option<Vec<(f64, String)>>
     // Pulses shine as long as the truth, but only whole ones.
     let step = [&plus, &minus].iter().filter_map(|w| w.pulses.as_ref()).map(|p| p.step).fold(0.0, f64::max);
     let blur = if step > 0.0 { (BLUR_SECONDS / step).ceil() * step } else { BLUR_SECONDS };
-    let colour = |share: f64| on_screen(light_colour(&d.parts[part]).0.map(|v| light_of(v) * share));
+    let light = colour.0.map(light_of);
+    let most = light.into_iter().fold(1e-6, f64::max);
+    let colour = |share: f64| light.map(|v| (255.0 * v / most * share).round() as u8);
     let seen = edges(&across, LIT);
     let starts_lit = seen.first().map_or(across[0].1 >= LIT.high, |e| !e.rising);
     let mut out = vec![(0.0, colour(f64::from(u8::from(starts_lit))))];
@@ -387,12 +578,6 @@ fn difference(a: &[(f64, f64)], b: &[(f64, f64)]) -> Vec<(f64, f64)> {
 // ---------------------------------------------------------------------------
 // Signals
 
-#[derive(Serialize)]
-pub struct Signals {
-    pub wires: Vec<WireText>,
-    pub eyes: Vec<Eye>,
-}
-
 /// A net worth looking at, most telling ones first.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Wire<'a> {
@@ -403,15 +588,7 @@ pub struct Wire<'a> {
     pub baud: Option<f64>,
 }
 
-#[derive(Serialize)]
-pub struct WireText {
-    pub net: NetId,
-    pub role: Role,
-    pub name: String,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Role {
     Supply,
     /// What the device sends.
@@ -517,7 +694,8 @@ fn edges_at_work<'a>(d: &Design, n: &'a NodeReport, net: NetId, levels: Levels) 
     Some((of, seen))
 }
 
-pub fn signals(s: &Scene) -> Signals {
+/// Of every line of a bus or a serial connection that was at work.
+fn eyes(s: &Scene) -> Vec<Eye> {
     let d = s.design;
     let wires = wires(d);
     let nodes = || s.runs.iter().flat_map(|r| &r.nodes);
@@ -538,20 +716,17 @@ pub fn signals(s: &Scene) -> Signals {
         let lines: Vec<_> = nodes().filter_map(|n| edges_at_work(d, n, w.net, levels)).collect();
         waves::eye(w.net, lines, bit, levels)
     };
-    let eyes = wires.iter().filter_map(eye).collect();
-    Signals { eyes, wires: wires.iter().map(|w| WireText { net: w.net, role: w.role, name: w.name.to_string() }).collect() }
+    wires.iter().filter_map(eye).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// Numbers of a screen are steps that look alike, not shares of light.
     #[test]
-    fn a_dim_lamp_is_no_black_dot() {
-        let of = |v: u8| on_screen([f64::from(v) / 255.0; 3]);
-        assert_eq!([of(0), of(14), of(128), of(255)], ["#000000", "#424242", "#bcbcbc", "#ffffff"]);
-        for number in 0..=255 {
-            assert_eq!(on_screen([light_of(number); 3]), Rgb([number; 3]).to_string());
-        }
+    fn half_a_number_is_a_fifth_of_the_light() {
+        assert_eq!((light_of(0), light_of(255)), (0.0, 1.0));
+        assert!((light_of(128) - 0.2159).abs() < 1e-3);
     }
 }

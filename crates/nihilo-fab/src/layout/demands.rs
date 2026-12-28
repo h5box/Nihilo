@@ -1,6 +1,6 @@
 //! Currents and voltages that a run has shown, where the source tells of none or of less.
 
-use nihilo_geom::classes;
+use nihilo_geom::classes::{self, Between};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use serde::{Deserialize, Serialize};
@@ -75,7 +75,7 @@ fn high_volts(d: &Design, runs: &[SimReport]) -> Vec<(NetId, f64)> {
     };
     // What only things beside the board share, such as the torque of a brake, has no copper on it.
     let on_board = |n: &NetId| d.nets[*n].pins.iter().any(|pin| d.def(pin.part).on_board());
-    let nets = (0..d.nets.len()).filter(|n| *n != d.ground && on_board(n)).map(|n| (n, two_digits(seen(n).abs()).copysign(seen(n))));
+    let nets = (0..d.nets.len()).filter(|n| *n != d.ground && on_board(n)).map(|n| (n, volts_up(seen(n).abs()).copysign(seen(n))));
     let said = |n: NetId| d.nets[n].reaches_volts().unwrap_or(0.0).abs();
     let mut out: Vec<(NetId, f64)> = nets.filter(|(n, volts)| volts.abs() > classes::HIGH_VOLTS && volts.abs() > said(*n)).collect();
 
@@ -88,7 +88,7 @@ fn high_volts(d: &Design, runs: &[SimReport]) -> Vec<(NetId, f64)> {
         let net = others.remove(0);
         let volts = others.iter().map(|o| nihilo_physics::volts_between(runs, net, *o).1).fold(0.0, f64::max);
         if volts > classes::HIGH_VOLTS {
-            out.push((net, two_digits(volts)));
+            out.push((net, volts_up(volts)));
         }
     }
     out.sort_by_key(|x| x.0);
@@ -130,13 +130,12 @@ fn rated_amps(d: &Design, part: PartId, net: NetId) -> Option<f64> {
     amps.filter(|_| pins().any(passes))
 }
 
-/// The most that goes from a net through a part: what its pins are made for (`max`), or the part
-/// if its pads are small, and what the runs have shown if they tell of this net.
+/// The most that goes from a net through a part: what it takes there while it works (`current`), or what its pins (`max`) or it as a whole are made
+/// for, and what the runs have shown if they tell of this net.
 pub fn takes(d: &Design, most: &[Most], net: NetId, part: PartId) -> f64 {
     let pins = d.def(part).pins.iter().zip(&d.parts[part].pins).filter(|(_, n)| **n == Some(net));
-    let made_for = pins.map(|(pin, _)| pin.max_amps.unwrap_or(f64::INFINITY)).sum::<f64>();
-    let small = contact_mm2(d, part, net).filter(|mm2| *mm2 < CONTACT_MM2);
-    let made_for = small.and_then(|_| rated_amps(d, part, net)).map_or(made_for, |amps| amps.min(made_for));
+    let made_for = pins.map(|(pin, _)| pin.draws_amps.or(pin.max_amps).unwrap_or(f64::INFINITY)).sum::<f64>();
+    let made_for = rated_amps(d, part, net).map_or(made_for, |amps| amps.min(made_for));
     let shown = || most.iter().find(|m| (m.net, m.part) == (net, part)).map_or(0.0, |m| m.amps);
     if most.iter().any(|m| m.net == net) { made_for.min(shown()) } else { made_for }
 }
@@ -145,6 +144,14 @@ pub fn takes(d: &Design, most: &[Most], net: NetId, part: PartId) -> f64 {
 /// asks for as much copper.
 fn amps(d: &Design, width_mm: f64) -> f64 {
     two_digits(nihilo_physics::lasting_amps(d, width_mm))
+}
+
+/// Rounded up, and never to a number that asks for less distance than the volts themselves: 30.0004 V are more than 30 V, and whoever looks at
+/// the finished board (P011) takes them as they are.
+fn volts_up(exact: f64) -> f64 {
+    let up = two_digits(exact);
+    let asks = |volts: f64| [Between::Inside, Between::Covered, Between::Bare].map(|at| classes::spacing_mm(volts, at));
+    if asks(exact).iter().zip(asks(up)).all(|(exact, up)| *exact <= up) { up } else { two_digits(up * 1.01) }
 }
 
 /// Rounded up. Nothing stays nothing.
@@ -219,6 +226,12 @@ mod tests {
         assert_eq!(high_volts(&d, &[run([(0.0, 29.0), (-8.7, 29.0), (0.0, 5.0)])]), [(b, 38.0)]);
         assert_eq!(high_volts(&d, &[run([(0.0, 29.0), (-0.9, 29.0), (-9.0, 5.0)])]), [(c, 38.0)]);
         assert_eq!(high_volts(&d, &[run([(0.0, 24.0), (-5.0, 24.0), (0.0, 5.0)])]), []);
+        // Little more than the limit is more than the limit.
+        for volts in [30.0004, 30.02, 30.4, 30.96] {
+            assert_eq!(high_volts(&d, &[run([(0.0, volts), (0.0, 24.0), (0.0, 5.0)])]), [(a, 31.0)], "{volts}");
+            let between = high_volts(&d, &[run([(0.0, volts - 9.0), (-9.0, 0.0), (0.0, 5.0)])]);
+            assert_eq!(between, [(b, 31.0)], "{volts}");
+        }
         // Not in one scenario together, so never between them.
         let turns = [run([(0.0, 29.0), (0.0, 1.0), (0.0, 0.0)]), run([(0.0, 1.0), (-9.0, 0.0), (0.0, 0.0)])];
         assert_eq!(high_volts(&d, &turns), []);
@@ -237,6 +250,20 @@ mod tests {
         let def = d.parts[a].def;
         d.defs[def].pins.iter_mut().for_each(|p| p.max_amps = Some(3.0));
         assert_eq!(takes(&d, &[], net, a), 3.0);
+        // What it takes there while it works is less than what its pin survives.
+        d.defs[def].pins.iter_mut().for_each(|p| p.draws_amps = Some(0.5));
+        assert_eq!(takes(&d, &[], net, a), 0.5);
+        d.defs[def].pins.iter_mut().for_each(|p| p.draws_amps = None);
+        // A chip with large pads that says as a whole what it can pass, as a converter does.
+        let max: Vec<_> = d.defs[def].pins.iter_mut().map(|p| p.max_amps.take()).collect();
+        for p in &mut d.defs[def].footprints.iter_mut().flat_map(|f| &mut f.pads) {
+            (p.w, p.h) = (2.0, 2.0);
+        }
+        d.defs[def].ratings.amps = Some(2.0);
+        assert!(contact_mm2(&d, a, net).unwrap() > CONTACT_MM2);
+        assert_eq!(takes(&d, &[], net, a), 2.0);
+        d.defs[def].ratings.amps = None;
+        d.defs[def].pins.iter_mut().zip(max).for_each(|(p, max)| p.max_amps = max);
         // Of what the runs tell of this net, a part that they do not name takes nothing.
         let most = |amps| [Most { net, part: a, amps }];
         assert_eq!([2.0, 5.0].map(|x| takes(&d, &most(x), net, a)), [2.0, 3.0]);

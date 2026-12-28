@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "What turns in a brushless motor with three Hall sensors: moment of inertia, friction, and what the sensors say"

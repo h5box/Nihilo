@@ -4,8 +4,8 @@
 //! Requests and answers are lines of JSON, one answer for each request. docs/STEP.md has the list.
 
 use crate::Context;
-use crate::demo::Setup;
-use crate::demo::tone_pins;
+use crate::setup::Setup;
+use crate::setup::tone_pins;
 use crate::sight::{self, Camera};
 use crate::small::Tried;
 use crate::stages::{building, built, hex, sound};
@@ -481,6 +481,11 @@ impl Server {
             Some(s) => s.whole.machine.scenarios.iter().map(|x| one(&x.name, x.duration)).collect(),
             None => self.design.scenarios.iter().filter(|x| x.nodes == 1).map(|x| one(&x.name, x.duration)).collect(),
         }
+    }
+
+    /// The sums that its programs say of themselves, with the unit of a machine that each is in: nothing for a device.
+    pub fn programs(&self) -> impl Iterator<Item = (&str, u32)> {
+        self.image.programs.iter().map(|(chip, sum)| (self.path(*chip).rsplit_once('/').map_or("", |(unit, _)| unit), *sum))
     }
 
     pub fn path(&self, part: PartId) -> &str {

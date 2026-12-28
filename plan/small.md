@@ -5,7 +5,7 @@ to its last capacitor. A second of `examples/arm6`, four boards, takes some 130 
 
 That it can be done was seen on 26 December. For a page on which one can press its button, the circuit of `examples/sentinel` was made simpler by hand, and its firmware
 was not touched. It runs 123 times as fast as the clock in place of 1.7 times, and its text, its pictures and its tones are the same.
-How, and how a program could have known each step by itself, stands in [page/README.md](page/README.md); the circuit that solves nothing is [page/src/plain_circuit.c](page/src/plain_circuit.c).
+How, and how a program could have known each step by itself, stands in [page/README.md](page/README.md); the circuit that solves nothing was `page/src/plain_circuit.c` (commit 0e7fe6d7b).
 
 ## What it is
 

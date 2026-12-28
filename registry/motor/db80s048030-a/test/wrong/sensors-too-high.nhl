@@ -1,0 +1,22 @@
+// C003
+// A fifth more than its sensors work at.
+use passive
+use world/bench-supply
+use motor/db80s048030-a
+
+device Wrong {
+    net GND ground
+    net LOGIC 28.8V
+    m: Db80s048030A
+    m.VHALL -- LOGIC
+    m.GND -- GND
+    LOGIC -- r1: Res(4.7k) -- m.H1
+    LOGIC -- r2: Res(4.7k) -- m.H2
+    LOGIC -- r3: Res(4.7k) -- m.H3
+    harness {
+        logic: BenchSupply
+        logic.P -- LOGIC
+        logic.N -- GND
+    }
+    board { test-points none }
+}

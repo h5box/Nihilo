@@ -1,0 +1,6 @@
+part,pad,name,kind
+Ucc27517aQ1,1,VDD,power-in
+Ucc27517aQ1,2,GND,ground
+Ucc27517aQ1,3,INP,input
+Ucc27517aQ1,4,INN,input
+Ucc27517aQ1,5,OUT,passive

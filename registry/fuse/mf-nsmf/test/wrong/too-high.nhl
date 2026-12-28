@@ -1,0 +1,20 @@
+// C004
+// A fifth more voltage than it breaks.
+use passive
+use fuse/mf-nsmf
+use world/bench-supply
+
+device Wrong {
+    net V1 15.84V
+    net OUT 15.84V
+    net GND ground
+    f: MfNsmf(mpn: "MF-NSMF050-2")
+    f.A -- V1
+    f.B -- OUT -- r: Res(1M) -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+    }
+    board { test-points none }
+}

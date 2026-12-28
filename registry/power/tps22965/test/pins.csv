@@ -1,0 +1,10 @@
+part,pad,name,kind
+Tps22965,1,VIN,power-in
+Tps22965,2,VIN,power-in
+Tps22965,3,ON,input
+Tps22965,4,VBIAS,power-in
+Tps22965,5,GND,ground
+Tps22965,EP,GND,ground
+Tps22965,6,CT,analog
+Tps22965,7,VOUT,power-out
+Tps22965,8,VOUT,power-out

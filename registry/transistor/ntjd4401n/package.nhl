@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "Two N-channel, 20 V, 0.63 A, 360 mohm at 2.5 V, SC-88"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, NTJD4401N/D, revision 8, February, 2026.
+part Ntjd4401n {
+    class transistor
+    brief "NTJD4401NT1G, two N-channel, 20 V, 0.63 A, 360 mohm at 2.5 V, SC-88"
+    pin 1 S1 passive required
+    pin 2 G1 passive required
+    pin 3 D2 passive required
+    pin 4 S2 passive required
+    pin 5 G2 passive required
+    pin 6 D1 passive required
+    param least voltage 600mV
+    param most voltage 1.5V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read."
+    model {
+        nmos n1 D1 G1 S1 vto 717.6mV kp 4.48 lambda 0.01 rds 230mohm cgs 160pF cgd 40pF cds 10.2pF body_is 2.64e-11A body_n 1.2 body_rs 217mohm
+        nmos n2 D2 G2 S2 vto 717.6mV kp 4.48 lambda 0.01 rds 230mohm cgs 160pF cgd 40pF cds 10.2pF body_is 2.64e-11A body_n 1.2 body_rs 217mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 0.27W; volts 20V; amps 0.63A; peak-amps 1.2A; gate 12V; hot 1.7; theta-ja 400C/W; theta-jb 194C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "NTJD4401NT1G"; lcsc "C236240"
+        cpl 0deg guessed
+        price 0.1251USD; price 0.0992USD from 50; price 0.0864USD from 150
+        price 0.0768USD from 500; price 0.0689USD from 3000; price 0.0651USD from 6000
+        as-of "2026-10-17"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/ntjd4401n-d.pdf"
+    }
+    footprint "SC-88" {
+        dual 6 pitch 0.65mm span 1.84mm pad 0.66mm x 0.3mm rect
+        pin1 -1.75mm 0.65mm
+    }
+    body 1.25mm x 2mm x 1.1mm color "#202020"
+}

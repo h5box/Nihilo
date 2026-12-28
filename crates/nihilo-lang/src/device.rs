@@ -30,6 +30,7 @@ const BOARD_WORDS: &[&str] = &[
     "magnet",
     "body",
     "test-points",
+    "vias",
 ];
 
 const FINISHES: &Words<Finish> = &[("hasl", Finish::Hasl), ("leaded-hasl", Finish::LeadedHasl), ("enig", Finish::Enig)];
