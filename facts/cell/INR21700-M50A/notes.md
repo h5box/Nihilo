@@ -1,0 +1,5 @@
+- Official Molicel 1-page Product Data Sheet (`INR21700M50A-V3-80097.pdf`; PDF metadata title `INR21700M50A-V3-80097.doc`, CreationDate 2020-04-01). No document number, revision, or date is printed on the page itself, so those fields are `-` in `source.csv`.
+- No pulse discharge current, maximum charge current, or numeric cycle life is printed in tables or text (Cycle Characteristics plot shows ~4.0 Ah / 80% remaining at 500 cycles at 23 C, 10 A discharge to 2.5 V; ~3.6 Ah at 45 C).
+- Capacity table lists `5000 mAh / 18.0 Wh` (typical) and `4800 mAh / 17.3 Wh` (minimum) with no test rate printed (`rate=-`). Energy density: 704 Wh/l volumetric, 269 Wh/kg gravimetric. Standard charge time: 2.7 hr (at 2.5 A).
+- `discharge_curve` digitized from the Discharge Rate Characteristics plot (`1.0A (0.2C)` red curve, charged CCCV 2.5 A / 4.2 V with 100 mA taper, discharged CC/CP to 2.5 V at **23 C** ambient, not 25 C); curve reaches 2.5 V at ~5000 mAh.
+- Cylindrical steel-can bare cell (no protection circuit, no plug): diameter 21.7 mm max (`body_along` and `height`), length/height 70.2 mm max (`body_across`), weight 70 g max.

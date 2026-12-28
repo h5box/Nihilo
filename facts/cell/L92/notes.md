@@ -1,0 +1,8 @@
+- Primary (non-rechargeable) AAA Lithium/Iron Disulfide (`Li/FeS2`) cell; ANSI 24-LF, IEC-FR03; `charge_*` and `cycles` are `-`. Max reverse current is 2 µA (p. 1).
+- Document `Form No. L92GL0725` prints no explicit revision or publication date (`0725` appears in the form code only).
+- All p. 1 tests are at 21 °C unless otherwise stated (closest printed condition to 25 °C). `peak-amps` = 2.0 A pulse is 2 s on / 8 s off, single battery only.
+- `capacity` is `-` because no numeric Ah/mAh rating is printed in text or tables; p. 1 curves show ~1260 mAh at 1 mA (`Milliamp-Hours Capacity`) and ~1290 mAh to 0.8 V at 1 mA (`Discharge Profile`).
+- `discharge_curve` is digitized from the 1 mA solid curve on p. 1 (`used=100%` ≈ 1292 mAh at 0.80 V); at `used=0%` the curve drops vertically at x=0 from ~1.80 V OCV to 1.70 V under 1 mA load (loaded value entered), with a small step around 600 mAh (1.64 V → 1.60 V).
+- `ac_ohms` and `dc_ohms` are `-` because p. 1 gives `"Typical IR: 140 to 300 milliohms (depending on method)"` without separating 1 kHz AC impedance from DC resistance (p. 2 curve shows ~0.20–0.28 Ω across discharge).
+- PDF text extraction contains old white-masked dimension text (`09.50 (0.374)`, `43.30 (1.705)`); the visibly rendered drawing on p. 1 shows `10.50 / 09.80` mm diameter and `44.50 / 43.50` mm length.
+- Additional p. 1 details: positive button `3.80 mm max` dia × `0.80 mm min` height, negative flat `4.30 mm min` dia, volume `3.8 cm³`, lithium content `< 1 g`, shelf life `25 years at 21 °C`, UL `MH29980`, ATEX `Baseefa 14ATEX0107U` (if specially marked).

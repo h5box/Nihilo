@@ -1,0 +1,8 @@
+- Official 1-page Molicel Product Data Sheet (`Version 1.1`, no date or doc number printed on the page; PDF filename contains `80122`, PDF metadata CreationDate `2024-09-27`). Manufacturer legal name on footer is E-One Moli Energy.
+- Capacity: 5000 mAh / 18.0 Wh typical, 4850 mAh / 17.5 Wh minimum; test discharge rate is not printed in the table (`rate=-`). Energy density: 714 Wh/l volumetric, 260 Wh/kg gravimetric.
+- `charge_current` (5.0 A standard, 25 A max) specifies a `70°C cut-off`; standard charge time is 1.5 hr. Continuous discharge `amps` (60 A) specifies an `80°C cut-off`. No pulse discharge current is stated.
+- `ac_ohms` (6.5 mohm) is printed as `AC (30%SOC)` without explicitly stating 1 kHz; `dc_ohms` (12.8 mohm) is printed as `DC (50%SOC)`.
+- `discharge_curve` read from the `0.2C` black curve on "Discharge Rate Characteristics" (ambient temp not labeled on chart; curve ends at ~4925 mAh at 2.5 V). Values at 0/1000/2000/3000/4000 mAh and 2.5 V cutoff: 4.20, 3.96, 3.76, 3.53, 3.20, 2.50 V.
+- Cycle life is not stated as a numeric rating; the "Cycle Characteristics" plot shows 0 to 500 cycles with ~90% remaining at +1C/-1C, ~89% at +3C/-1C, ~86% at +5C/-1C, ~84% at +1C/-100W, ~80% at +1C/-150W, and ~75% at +1C/-200W.
+- Bare cylindrical steel-can cell (no protection circuit, no leads/plug). Disclaimer states: "This product is not designed or produced for use in any vape or e-cigarette devices."
+- Dimensions (`Diameter 21.55 mm (Max)`, `Height 70.15 mm (Max)`) and weight (`71 g (Max)`) are maxima only; no typical or minimum values printed.

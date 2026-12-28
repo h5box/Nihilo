@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,MaxLinear,,,,,1
+title,"SPX3819 500mA Low-Noise LDO Voltage Regulator",,,,,1
+document,-,,,,,-
+revision,2.0.5,,,,,1
+date,December 2019,,,,,1
+address,https://www.maxlinear.com/ds/spx3819.pdf,,,,,-
+sha256,43b63129331150a20339623920ea9f7be758d93e700a3459beb190d483ad35a2,,,,,-
+pages,13,,,,,-
+number,SPX3819M5-L-3-3/TR,SOT-23-5,-40C..125C,-,-,4
+number,SPX3819M5-L/TR,SOT-23-5,-40C..125C,-,output_voltage=adjustable,4
+number,SPX3819M5-L-1-2/TR,SOT-23-5,-40C..125C,-,output_voltage=1.2V,4
+number,SPX3819M5-L-1-5/TR,SOT-23-5,-40C..125C,-,output_voltage=1.5V,4
+number,SPX3819M5-L-1-8/TR,SOT-23-5,-40C..125C,-,output_voltage=1.8V,4
+number,SPX3819M5-L-2-5/TR,SOT-23-5,-40C..125C,-,output_voltage=2.5V,4
+number,SPX3819M5-L-3-0/TR,SOT-23-5,-40C..125C,-,output_voltage=3.0V,4
+number,SPX3819M5-L-5-0/TR,SOT-23-5,-40C..125C,-,output_voltage=5.0V,4

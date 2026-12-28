@@ -1,0 +1,9 @@
+- Official MaxLinear datasheet Rev. 2.0.5 (December 2019), no document number printed.
+- Ordering table (p.4) lists Operating Temperature Range as -40C <= TJ <= +125C (junction, not ambient); no separate TA rating is printed. DFN-8 and NSOIC-8 variants omitted as different packages. No reel quantity is printed.
+- Pin 4 is labeled ADJ/BYP on p.3 diagram and BYP on Fig. 1 (p.1) / Fig. 18 (p.8); for fixed 3.3 V SPX3819M5-L-3-3/TR it is BYP (optional 10 nF noise-bypass cap).
+- Adjustable variant reference voltage is 1.235 V (p.1 and Fig. 19 formula on p.8).
+- Electrical specs (p.2) label the disabled-state current "Quiescent Current (IGND)" (0.05 uA typ at VEN <= 0.4 V, 8 uA max over temp at VEN = 0.25 V) and the operating current "Ground Pin Current (IGND)".
+- Line regulation (p.2) has three rows: 0.04 %/V typ / 0.1 %/V max (25 C, VIN=VOUT+1..16V, VEN<=6V); 0.2 %/V max (full temp, VIN=VEN=VOUT+1<=8V); 0.2 %/V max (25..85 C, VIN=VEN=VOUT+1<=16V).
+- Output noise test (p.3) uses CIN=1 uF, CL=1.0 uF, CBYP=1 uF, but no minimum/recommended CIN value is stated in Application Information (p.7).
+- Features (p.1) mention "Reverse Battery Protection" (abs max VIN/EN -20 V to +20 V), but the datasheet does not specify behavior when VOUT > VIN (reverse cell left `-`).
+- Thermal shutdown is mentioned qualitatively on p.1-2 with no trip temperature printed. Power dissipation is "Internally Limited" (p.2).

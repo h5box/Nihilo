@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,3.3,-,V,-,4
+output_tolerance,-2,-,2,%,-,2
+reference_voltage,-,-,-,-,-,-
+adjust_current,-,-,-,-,-,-
+adjust_range,-,-,-,-,-,-
+dropout,-,10,80,mV,iout=100uA,2
+dropout,-,125,250,mV,iout=50mA,2
+dropout,-,180,450,mV,iout=150mA,2
+dropout,-,340,700,mV,iout=500mA,2
+current_limit,-,800,950,mA,; vout=0V,3
+short_current,-,-,-,-,-,-
+quiescent_current,-,90,190,uA,iout=100uA,2
+loaded_current,-,6.5,30.0,mA,iout=500mA,2
+shutdown_current,-,0.05,8,uA,; ven<=0.4V (typ 25C) / ven=0.25V (max over temp),2
+line_regulation,-,0.04,0.2,%/V,vin=vout+1V..16V; ven<=6V (typ 25C) / vin=ven=vout+1V..8V (max over temp),2
+load_regulation,-,0.05,0.4,%,iout=0.1mA..500mA,2
+startup_time,-,-,-,-,-,-
+input_capacitor,-,-,-,-,-,-
+output_capacitor,1,2.2,-,uF,; 1uF tantalum / 2.2uF aluminum electrolytic,7
+output_esr,-,-,-,-,-,-
+discharge_ohms,-,-,-,-,-,-
+reverse,-,-,-,-,-,-
+enable_high,2,-,-,V,-,3
+enable_low,-,-,0.4,V,-,3
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,3
+enable_open,-,off,-,-,-,3
+enable_ohms,-,-,-,-,-,-
+enable_current,-,3,20,uA,; VIH>=2.0V,3
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,2
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-
