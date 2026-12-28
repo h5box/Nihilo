@@ -52,22 +52,29 @@ and a step that one of them fails goes, as today.
 Nothing for a limit. But a part that complains only on some good boards (`Q013`) is looked for on all boards today; on 22 a complaint that needs
 several unlucky values at once may be missed. The full count keeps it.
 
-## Tried on the sentinel
+## Tried
 
-With the few alone, without the opposites, in a copy; layout of the tests, not of `fab`:
+With the layout of the tests, not that of `fab`; before and after.
 
-| number | today | new | why |
+The sentinel, 16 of 64 boards:
+
+| number | before | now | why |
 |---|---|---|---|
 | `T=`, any room | 9.54 to 40.5 | -5.76 to 55.8 | the room itself (15 to 35 °C) is an effect that rules, and twice that is asked for |
 | `H=`, any room | -14.2 to 120 | -80.6 to 186 | the same; it said nothing before either |
 | `T=` against the measured room | 22.5 to 27.5 | 22.2 to 27.8 | this is what finds a bad sensor |
 | `H=` against the measured room | 34.1 to 55.9 | 31.4 to 58.6 | the same |
-| `V=` | 4.46 to 5.43 | 4.2 to 5.56 | supply of the jig, reference and divider rule |
-| current of D2, lowest | 4.05 uA | 4.12 uA | narrower: 8 boards show less than 64 |
-| current of BZ1 | 5.24 mA to 71.8 mA | 5.25 mA to 71.7 mA | the same |
+| `V=` | 4.46 to 5.43 | 4.06 to 5.84 | supply of the jig, reference and divider rule, and twice that is asked for |
+| current of D2, lowest | 4.05 uA | 4.09 uA | narrower: fewer boards show less |
+| current of BZ1 | 5.24 mA to 71.8 mA | 4.06 mA to 71.7 mA | one of the opposites is quieter than all before |
 
-Steps, seconds of the operator (83.1) and the 48 mistakes that nobody finds are the same.
-The light bar and the board of the gripper have no firmware: nothing changes there.
+The thermometer at the busbar: two lights, by 2 % (5.72 uA to 5.81 uA, 2.83 mA to 2.9 mA).
+Its hints where a contact more would pay off (`Q014`) count one mistake less for each net, and the net that comes to two is not named any more:
+voltages of a device at work have wider limits. No step of the plan is concerned.
+
+On both the steps, the seconds of the operator (83.1 and 61.0) and the mistakes that nobody finds (48 and 137) are the same. With
+`NIHILO_EVERY_BOARD=1` no board of the sentinel is outside of the limits of the few. The light bar and the board of the gripper have no
+firmware: nothing changes there. The time is won where a device at work is slow to simulate; on the sentinel there is hardly any to win.
 
 ## The switch
 
