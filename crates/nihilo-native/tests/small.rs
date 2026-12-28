@@ -63,9 +63,14 @@ fn sentinel_says_and_shows_the_same() {
 fn judged_whole(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> Apart {
     let (whole, small) = (play(full, d, sc), play(form, d, sc));
     let fine = play_with(full, d, sc, circuit::final_word(d));
-    let later: Vec<_> = small::later(sc).iter().map(|sc| (play(full, d, sc), play(form, d, sc))).collect();
+    let moved = small::later(sc);
+    let later: Vec<_> = moved.iter().map(|sc| (play(full, d, sc), play(form, d, sc))).collect();
+    let later_fine: Vec<_> = moved.iter().map(|sc| play_with(full, d, sc, circuit::final_word(d))).collect();
     let beside = [1, -1].map(|by| played(full, d, sc, Fidelity::Fast, by));
-    small::judged(d, &Runs { full: &whole, small: &small, fine: Some(&fine), later: &later, beside: &beside, quiet: None })
+    small::judged(
+        d,
+        &Runs { full: &whole, small: &small, fine: Some(&fine), later: &later, later_fine: &later_fine, beside: &beside, quiet: None },
+    )
 }
 
 /// Forms that are wrong on purpose: the comparison has to refuse each.
@@ -207,6 +212,43 @@ fn a_scale_weighs_as_in_full() {
     assert!(a.readings.all > 10000, "{:?}", a.readings);
 }
 
+/// What an ear beside the device says of the current that it feels may differ by the last digit, what the firmware prints may not:
+/// 0.013505 and 0.013469 W are 0.014 and 0.013. The amplifier hears 5 uV and says so, or its tone would be 3 % louder.
+#[test]
+fn an_ear_may_be_one_last_digit_off() {
+    let one = |package: &str, name: &str| {
+        let p = fake::copied(&format!("../../registry/{package}/test"));
+        let d = fake::compile(&p);
+        let [full, form] = [nihilo_native::build(&p, &d).unwrap(), small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap()];
+        let runs = [full, form].map(|i| play(&i, &d, fake::scenario(&d, name)));
+        (d, runs)
+    };
+    let (d, [full, form]) = one("amplifier/lm386", "whistles");
+    assert_eq!(apart(&d, &full, &form, &[]).wrong, Vec::<String>::new());
+    let said = |part: &str, text: &str| {
+        let mut other = full.clone();
+        *other.nodes[0].consoles.get_mut(part).unwrap() = text.to_string();
+        other
+    };
+    let heard = full.nodes[0].consoles["ls"].clone();
+    let watts = heard.split_whitespace().rev().nth(1).unwrap();
+    let by = |digits: i32| {
+        let behind = watts.len() - 2;
+        let last = 0.1f64.powi(behind as i32);
+        let (before, after) = heard.rsplit_once(watts).unwrap();
+        said("ls", &format!("{before}{:.behind$}{after}", watts.parse::<f64>().unwrap() + f64::from(digits) * last))
+    };
+    assert_eq!(apart(&d, &full, &by(1), &[]).wrong, Vec::<String>::new());
+    assert!(apart(&d, &full, &by(2), &[]).wrong[0].contains("ls reads"));
+
+    let (d, [full, _]) = one("power/ch224a", "twelve");
+    let mut other = full.clone();
+    let term = other.nodes[0].consoles.get_mut("term").unwrap();
+    assert!(term.contains("mA=3000"), "{term}");
+    *term = term.replace("mA=3000", "mA=3001");
+    assert!(apart(&d, &full, &other, &[]).wrong[0].contains("term reads"));
+}
+
 /// The converter of the hand warmer looks at two dividers of the same supply in turn, one behind a filter and one without.
 /// The one without was read 1 mV too low once the filter had heard of the supply first: one step, by which the
 /// program heated 4 ms longer, so that the next reading of the other was off by two.
@@ -303,7 +345,7 @@ fn a_converter_may_be_one_step_off_and_not_two() {
     // Two of its last digits are too many, if the full run does not say as much with one step more.
     assert!(wrong(&volts(off(1), "V=4.93"), &[])[0].starts_with("term reads "));
     let judged = |small: &SimReport, beside: &[SimReport]| {
-        let a = small::judged(&d, &Runs { full: &run, small, fine: None, later: &[], beside, quiet: None });
+        let a = small::judged(&d, &Runs { full: &run, small, fine: None, later: &[], later_fine: &[], beside, quiet: None });
         (a.wrong.is_empty(), a.by_a_step)
     };
     assert_eq!(judged(&volts(off(1), "V=4.93"), &[]), (false, false));
@@ -376,7 +418,7 @@ fn the_current_of_a_cell_is_compared() {
     assert_eq!(apart(&d, &run, &other, &[]).wrong, Vec::<String>::new());
     other.nodes[0].batteries[0].amps *= 1.04;
     let wrong = apart(&d, &run, &other, &[]).wrong;
-    assert!(wrong.len() == 1 && wrong[0].contains(" A in full and "), "{wrong:?}");
+    assert!(wrong.len() == 1 && wrong[0].contains("A in full and "), "{wrong:?}");
 }
 
 /// A form holds for what it has been tried with. Here it was tried with `boot` alone: the same again is within that, but not a buzzer,
@@ -779,6 +821,7 @@ fn a_joint_turns_as_in_full() {
                             small,
                             fine: Some(fine),
                             later,
+                            later_fine: &[],
                             beside: &[],
                             quiet: Some(Quiet { runs: quiet, measure: &measure, fine: Some(&hushed) }),
                         },
@@ -1163,7 +1206,8 @@ fn spoilt_joints_are_refused() {
             let pairs = |a: &[SimReport], b: &[SimReport]| a.iter().cloned().zip(b.iter().cloned()).collect::<Vec<_>>();
             let (loud, quiet) = (pairs(&runs[1..4], &own[1..4]), pairs(&runs[4..8], &own[4..]));
             let quiet = Some(Quiet { runs: &quiet, measure: &runs[8..12], fine: Some(&runs[12]) });
-            let a = small::judged(&d, &Runs { full: &runs[0], small: &own[0], fine: None, later: &loud, beside: &[], quiet });
+            let a =
+                small::judged(&d, &Runs { full: &runs[0], small: &own[0], fine: None, later: &loud, later_fine: &[], beside: &[], quiet });
             println!("{name}, {}: {:?}\n    {:#?}", s.name, a.measured, a.wrong);
             assert_eq!(a.wrong.iter().any(|w| w.starts_with(why)), s.name != "nothing", "{name}, {}: {:#?}", s.name, a.wrong);
         }
