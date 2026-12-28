@@ -115,9 +115,9 @@ impl Look<'_> {
         last.map(|s| (true, format!("at the end {}", s.told(name)), None))
     }
 
-    fn once(&self, by: f64, name: &str) -> Option<(bool, String, Option<f64>)> {
+    fn once(&self, (from, by): (f64, f64), name: &str) -> Option<(bool, String, Option<f64>)> {
         let mut last = None;
-        for i in self.moments(0.0, by) {
+        for i in self.moments(from, by) {
             let sight = self.at(i);
             if matches!(sight, Sight::Seen { .. }) {
                 return Some((true, format!("at {}: {}", second(self.motion.at[i]), sight.told(name)), Some(self.motion.at[i])));
@@ -148,7 +148,7 @@ pub fn judge(
     let one = |check: &MachineExpectation| {
         let said = match *check {
             MachineExpectation::Sees { unit, part, what, from, to } => look(unit, part, what).map(|l| l.throughout(from, to, m.seen(what))),
-            MachineExpectation::SeesBy { unit, part, what, by } => look(unit, part, what).map(|l| l.once(by, m.seen(what))),
+            MachineExpectation::SeesBy { unit, part, what, from, by } => look(unit, part, what).map(|l| l.once((from, by), m.seen(what))),
             _ => return None,
         };
         Some(said.and_then(|s| s.ok_or_else(|| "no moment of that was recorded".to_string())))

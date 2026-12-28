@@ -163,8 +163,8 @@ fn missing(d: &Design, r: &SimReport, sound: &SimReport) -> Option<Told> {
     let sc = d.scenarios.iter().find(|sc| sc.name == r.scenario)?;
     let felt = |net: NetId| d.pins_on(net).any(|(r, _)| !d.def(r.part).on_board());
     let perceived = |e: &Expectation| match e {
-        Expectation::Received { .. } | Expectation::NotReceived { .. } => true,
-        Expectation::Lit { .. } | Expectation::LitThroughout { .. } => true,
+        Expectation::Received { .. } | Expectation::NotReceived { .. } | Expectation::Stays { .. } => true,
+        Expectation::Lit { .. } | Expectation::LitThroughout { .. } | Expectation::Blinks { .. } => true,
         Expectation::Color { .. } | Expectation::ColorThroughout { .. } => true,
         Expectation::Amps { part, .. } => !d.def(*part).on_board(),
         Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => felt(*net),

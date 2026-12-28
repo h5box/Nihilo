@@ -143,10 +143,10 @@ impl Story {
         for e in &mut sc.expects {
             let look = (end - 0.01).max(0.0);
             let same = match &e.check {
-                Expectation::Lit { part, range, by: None } => {
+                Expectation::Lit { part, range, by: None, .. } => {
                     Expectation::LitThroughout { part: *part, range: *range, from: look, to: end }
                 }
-                Expectation::Color { part, range, by: None } => {
+                Expectation::Color { part, range, by: None, .. } => {
                     Expectation::ColorThroughout { part: *part, range: *range, from: look, to: end }
                 }
                 _ => continue,
