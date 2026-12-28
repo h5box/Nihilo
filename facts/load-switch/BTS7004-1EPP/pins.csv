@@ -1,0 +1,16 @@
+pad,name,kind
+EP,VS,power-in
+1,GND,ground
+2,IN,input
+3,DEN,input
+4,IS,analog
+5,NC,no-connect
+6,NC,no-connect
+7,NC,no-connect
+8,OUT,power-out
+9,OUT,power-out
+10,OUT,power-out
+11,NC,no-connect
+12,OUT,power-out
+13,OUT,power-out
+14,OUT,power-out

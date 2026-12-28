@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,NanJing Top Power ASIC Corp.,,,,,1
+title,TP5000 (2A开关型 4.2V锂电池/3.6V铁锂电池充电器),,,,,1
+document,-,,,,,-
+revision,3.0,,,,,1
+date,2023.02.01,,,,,14
+address,https://www.toppwr.com/uploadfile/file/20240125/65b1c302ad4b1.pdf,,,,,-
+sha256,ad083a4c7246491b30bdedf09e72cb4a89777539e0675bb5fcfffc4b9df45695,,,,,-
+pages,15,,,,,-
+number,TP5000-QFN16,QFN-16,-20C..85C,-,-,3

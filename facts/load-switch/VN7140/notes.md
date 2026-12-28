@@ -1,0 +1,10 @@
+- DS10830 Rev 4 (April 2019) on cover/footers; p. 40 revision history table lists 04-Apr-2019 as Rev 5 (misprint/mismatch). VN7140AJTR (PowerSSO-16) omitted because not in SO-8.
+- Abs max (Table 3, p. 5): IOUT is "Internally limited", reverse -IOUT = 3 A, transient VCCPK = 40 V; INPUT/SEn/MultiSense give DC current limits only (-1..10 mA, +10/-20 mA), no voltages.
+- Operating VCC is 4..28 V in Table 5 (p. 6); Table 5-7 section headers use 7..28 V and Table 8-9 use 7..18 V. No ambient Ta range printed (Tj = -40..150 C).
+- ESD HBM (JEDEC 22A-114F, p. 6): MultiSense is 2000 V (lowest, entered); INPUT, SEn, OUTPUT, VCC are 4000 V; CDM 750 V.
+- Thermal (Table 4, SO-8, p. 6): Rthj-amb is 71 C/W on 2s0p 2 cm2 PCB (first printed, entered) and 48.5 C/W on 2s2p 4-layer PCB; Rthj-board = 31 C/W.
+- Standby ISTBY at VCC=13 V is max 0.5 uA at 25/85 C and max 3 uA at 125 C (entered per widest temp rule); p. 1 headline prints 0.5 uA.
+- Switching (Table 6, p. 7): slew rates (dVOUT/dt)on = 0.1/0.27/0.7 V/us, (dVOUT/dt)off = 0.1/0.35/0.7 V/us (no rise time in s printed).
+- Protections (Table 8, p. 9): shutdown reset TR is formula TRS+1 / TRS+7 (entered as -); MultiSense is analog current mirror (no digital status pin; tDSENSE2H = 100/250 us, tDSTKON = 100/350/700 us).
+- Reverse battery requires external diode/resistor on GND (p. 1, 3); internal MOSFET body diode VF <= 0.7 V at IOUT=-1 A, Tj=150 C (p. 7).
+- No PCB land pattern drawn for SO-8 in DS10830; reel packing base quantity 2500 (Table 20, p. 36).

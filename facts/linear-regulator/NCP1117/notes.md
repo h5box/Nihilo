@@ -1,0 +1,10 @@
+- Official onsemi datasheet NCP1117/D Rev. 31 (August 2021, 20 pages, downloaded from onsemi.com); p.17 has SOT-223 (CASE 318H Issue B, 13 May 2020, 98ASH70634A).
+- p.12-13 list all SOT-223 variants (NCP1117 0..125 C, NCP1117I -40..125 C, NCV1117 -40..125 C AEC-Q100; trailing footnote `*` omitted from NCV1117 names). DPAK variants omitted.
+- p.2 Maximum Ratings table labels DPAK as "Case 369A (DPAK)" while p.1 and p.18 call it CASE 369C (does not affect SOT-223).
+- p.3 EC table misprints the Load Regulation symbol column as "Regline" instead of "Regload".
+- Output tolerance `±1.0%` is printed on p.1 only (trim at 25 C); p.3 Vout min/max over full 0..125 C and 0..800 mA are 3.235..3.365 V (3.3 V) and 4.900..5.100 V (5.0 V).
+- No Recommended Operating Conditions table: operating Vin uses p.3 Vout lines (4.75..10 V for 3.3 V, 6.5..12 V for 5.0 V); line regulation goes up to 15 V, and p.1/p.2 allow up to 20 V (Iout <= 1.0 A when Vin > 12 V per Note 3/6).
+- SOT-223 PD is "Internally Limited" (watts `-`); RthetaJA = 160 C/W (minimum size pad) and RthetaJC = 15 C/W (tab connected to Pin 2, OUT).
+- p.9 requires Cout >= 4.7 uF with ESR between 33 mohm (typ) and 2.2 ohm; Cin = 10 uF ceramic/tantalum recommended (p.2/p.3 use 10 uF for both).
+- p.10 documents internal Vout-to-Vin diode path (~15 A peak surge for 100 us at 25 C); external D1 recommended if Vin shorted and Cout > 50 uF.
+- SOT-223 footprint (p.17) omits land_centres and land_inner directly; only outer 8.30 mm, pad length 2.00 mm, pad width 1.50 mm, pitch 2.30 mm, and tab pad 3.80 x 2.00 mm are printed.

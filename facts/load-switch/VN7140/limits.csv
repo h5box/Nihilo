@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,peak-amps,,-,-,-
+all,absolute,INPUT,-,-,-
+all,absolute,SEn,-,-,-
+all,absolute,MultiSense,-,-,-
+all,absolute,VCC,-0.3V,38V,5
+all,absolute,OUTPUT,-,-,-
+all,operating,VCC,4V,28V,6
+all,watts,,-,-,-
+all,theta-ja,,-,71C/W,6
+all,junction,,-40C,150C,6
+all,ambient,,-,-,-
+all,esd-hbm,,-,2000V,6

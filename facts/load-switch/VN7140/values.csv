@@ -1,0 +1,40 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+on_ohms,-,140,280,mohm,vin=13V; IOUT=1A max at Tj=150C,6
+on_ohms,-,-,210,mohm,vin=4V; IOUT=1A Tj=25C,6
+quiescent_current,-,3,5,mA,vin=13V; VSEn=0V,7
+shutdown_current,-,-,3,uA,vin=13V; Tj=125C,7
+leakage,0,0.01,3,uA,vin=13V; typ at 25C max at 125C,7
+limit_current,8,12,16,A,-; ILIMH,9
+limit_constant,-,-,-,-,-,-
+limit_set,-,-,-,-,rset=-,-
+short_current,-,4,-,A,-; ILIML during thermal cycling,9
+limit_delay,-,-,-,-,-,-
+on_delay,10,70,120,us,vin=13V; RL=13ohm Tj=25C,7
+rise_time,-,-,-,-,vin=- ct=-,-
+off_delay,10,40,100,us,vin=13V; RL=13ohm Tj=25C,7
+slope_formula,-,no,-,-,-,-
+discharge_ohms,-,-,-,-,-,-
+reverse,-,diode,-,-,-,7
+reverse_threshold,-,-,-,-,-,-
+status_low,-,-,-,-,isink=-,-
+status_delay,-,-,-,-,-,-
+input_capacitor,-,-,-,-,-,-
+enable_high,2.1,-,-,V,-,8
+enable_low,-,-,0.9,V,-,8
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,10,uA,-,8
+lockout_rise,-,-,5,V,-,6
+lockout_fall,-,-,4,V,-,6
+lockout_hysteresis,-,0.3,-,V,-,6
+theta_jb,-,31,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,6
+shutdown_temperature,150,175,200,C,-,9
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,7,-,C,-,9
+counts_from,-,-,-,-,pin=-,-
