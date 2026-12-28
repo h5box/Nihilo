@@ -677,6 +677,68 @@ fn an_end_is_on_one_board() {
     assert_eq!(none, ["E040! bat_p and bat_m have no contact `bat_x`"]);
 }
 
+/// The lead of a cell has a switch in it, with which a scenario tears it off. Closed it is copper.
+#[test]
+fn a_closed_switch_in_a_lead_is_copper() {
+    let lead = "inductor l M B henries 100nH }";
+    let with = |switch: &str| {
+        let parts = format!("{PARTS}{MORE}{HOLES}");
+        assert!(parts.contains(lead));
+        let parts = parts.replace(lead, &format!("inductor l M K henries 100nH; switch s K B {switch} }}"));
+        let name = format!("lead-{}", switch.replace(' ', "-"));
+        let said = told(found_in(&name, &parts, &[("grip", GRIP), ("fan", FAN)], SOLDERED));
+        said.into_iter().filter(|x| x.starts_with("J008")).collect::<Vec<_>>()
+    };
+    let charger = "J008! grip/ch may have to carry 12A for the other units of the machine, and bears 1.5A";
+    assert_eq!(with("ron 0.1mohm roff 1Gohm closed 1"), [""; 0]);
+    assert_eq!(with("ron 0.1mohm roff 1Gohm closed 0"), [charger]);
+    assert_eq!(with("ron 50ohm roff 1Gohm closed 1"), [charger]);
+}
+
+/// The grip has a supply of its own, and its 2.2 A do not come through the thin wire that ends at 11 kohm.
+#[test]
+fn a_wire_to_a_resistor_feeds_nobody() {
+    let parts = format!(
+        "{PARTS}{MORE}{HOLES}part Buck {{ class regulator; pin 1 IN power-in operating 3V..30V; pin 2 OUT power-out max 1A; pin 3 G ground\n\
+        footprint \"C\" {{ pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm }} }}\n\
+        part Look {{ class other; pin 1 V power-in operating 3V..4V; pin 2 G ground; pin 3 IO input vih 1.5V vil 0.8V\n\
+        footprint \"D\" {{ pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm }} }}\n"
+    );
+    let fan =
+        FAN.replace("limits {", "net V33 3.3V\nbuck: Buck\nbuck.IN -- BAT\nbuck.OUT -- V33\nbuck.G -- GND\nv: Hole\nv.P -- V33\nlimits {");
+    let source = SOLDERED.replace("cable talk", "cable sense from grip/v to fan/v { length 80mm; section 0.08mm2 }\ncable talk");
+    let grip = |more: &str| {
+        let sense = format!("net SENSE\nv: Hole\nv.P -- SENSE\n{more}\nlimits {{ supply-current 2.2A }}\nch: Charger");
+        GRIP.replace("ch: Charger", &sense)
+    };
+    let said = |name: &str, grip: &str| {
+        let all = told(found_in(name, &parts, &[("grip", grip), ("fan", &fan)], &source));
+        all.into_iter().filter(|x| x.starts_with("J008") || x.starts_with("J004") || x.starts_with('E')).collect::<Vec<_>>()
+    };
+    let ohms = "net MID\nSENSE -- a: Fuse(10k) -- MID\nMID -- b: Fuse(1k) -- GND";
+    let resistors = grip(ohms);
+    assert_eq!(said("sense", &resistors), [""; 0]);
+    let feeds = of_machine("sense-sum", &parts, &[("grip", &resistors), ("fan", &fan)], &source, |m| nihilo_check::numbers(m).feeds);
+    // 12 A for the fan, and 3.3 V at the nearest resistor, whatever stands behind it: that much power from 3.7 V, by a converter that keeps 80 %.
+    let [cell] = &feeds[..] else { panic!("one source") };
+    let wanted = 12.0 + 3.3 / 10e3 * (3.3 / 3.7) / 0.8;
+    assert!(cell.from == "grip/BAT" && (cell.amps - wanted).abs() < 1e-9, "{} {}", cell.from, cell.amps);
+    // A pin that only looks takes nothing either.
+    assert_eq!(said("sense-pin", &grip(&format!("{ohms}\nu: Look\nu.V -- V5\nu.G -- GND\nu.IO -- SENSE"))), [""; 0]);
+    // What may take all of it counts as before: a chip, 1 ohm, or something that nobody has drawn.
+    let coil = "J008! fan/buck may have to carry 2.2A for the other units of the machine, and bears 1A";
+    let chip = grip(&format!("{ohms}\nu: Look\nu.V -- SENSE\nu.G -- GND\nu.IO -- MID"));
+    assert!(said("sense-chip", &chip).iter().any(|x| x == coil));
+    assert!(said("sense-ohm", &grip("SENSE -- a: Fuse(1ohm) -- GND")).iter().any(|x| x == coil));
+    assert!(said("sense-bare", &grip("")).iter().any(|x| x == coil));
+    // The same resistor on a board with no other supply: where its 2.2 A go nobody has drawn.
+    let poor = resistors.replace("c: Cell\nc.P -- RAW\nc.N -- GND\nk: Leads\nk.A -- RAW\nk.B -- BAT", "").replace("harness {  }\n", "");
+    let poor = poor.replace("net V5 5V\n", "").replace("ch: Charger\nch.IN -- V5\nch.OUT -- BAT\nch.G -- GND\n", "");
+    let powered = source.replace("limits { cable-drop", "fed fan/BAT\nlimits { cable-drop").replace("wire MOTP to bat_p; ", "");
+    let all = told(found_in("sense-poor", &parts, &[("grip", &poor), ("fan", &fan)], &powered));
+    assert!(all.iter().any(|x| x == coil), "{all:#?}");
+}
+
 /// 12 A for the fan come from the cell, through its lead, and not from the chip that charges it with 1.5 A.
 #[test]
 fn a_cell_feeds_what_its_charger_does_not() {

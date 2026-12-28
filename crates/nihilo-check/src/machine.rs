@@ -491,6 +491,9 @@ fn levels(m: &Machine, w: &Wiring, out: &mut Diags) {
 /// No lead has more. Our own choice, wide enough for a thin wire with its contacts.
 const LEAD_OHMS: f64 = 1.0;
 
+/// Behind more than this nothing is fed.
+const PASSED_OHMS: f64 = 100.0;
+
 /// Parts that can stand in the way of a supply without ending it, and where they lead.
 fn onward<'a>(m: &Machine, unit: UnitId, f: &Facts<'a>, net: NetId) -> Vec<Way<'a>> {
     let mut ways = f.ways(net);
@@ -503,7 +506,7 @@ fn onward<'a>(m: &Machine, unit: UnitId, f: &Facts<'a>, net: NetId) -> Vec<Way<'
     ways.retain(|w| {
         let passes = match w.element.kind {
             ElementKind::Diode => w.forward,
-            ElementKind::Resistor => w.element.params["ohms"] <= 100.0,
+            ElementKind::Resistor => w.element.params["ohms"] <= PASSED_OHMS,
             _ => true,
         };
         passes && !made(w) && f.d.nets[w.to].kind != NetKind::Ground && !m.units[unit].replaced.contains(&w.part)
@@ -523,6 +526,8 @@ fn through_harness(d: &Design, net: NetId) -> Vec<Way<'_>> {
         let begin = |n: &Node| matches!(n, Node::Pin(i) if p.pins[*i] == Some(net));
         let copper = |e: &&Element| match e.kind {
             ElementKind::Resistor => e.params["ohms"] <= LEAD_OHMS,
+            // As it stands before a scenario opens it.
+            ElementKind::Switch => e.params["closed"] >= 0.5 && e.params["ron"] <= LEAD_OHMS,
             kind => kind == ElementKind::Inductor,
         };
         let wires: Vec<&Element> = p.elements.iter().filter(copper).collect();
@@ -561,6 +566,60 @@ fn reached(m: &Machine, unit: UnitId, from: impl IntoIterator<Item = NetId>) -> 
         }
     }
     seen
+}
+
+/// The most that a unit takes of `volts` on these nets, if all that hangs on them says so: resistors, capacitors, and pins that only look.
+/// `None` as soon as something else hangs there, or nothing but plugs and holes, for then somebody left out what takes it.
+fn sip(m: &Machine, unit: UnitId, nets: impl IntoIterator<Item = NetId>, volts: f64) -> Option<f64> {
+    let d = m.design(unit);
+    let ways = reached(m, unit, nets);
+    let (mut amps, mut known) = (0.0, false);
+    for (r, pin) in ways.keys().flat_map(|net| d.pins_on(*net)).filter(|(r, _)| !m.units[unit].replaced.contains(&r.part)) {
+        let (part, class) = (&d.parts[r.part], d.def(r.part).class);
+        if pin.kind == PinKind::Input {
+            known = true;
+            continue;
+        }
+        if matches!(class, PartClass::Connector | PartClass::TestPoint) && part.elements.is_empty() {
+            continue;
+        }
+        let own = |n: &Node| *n == Node::Pin(r.pin);
+        let mut there = part.elements.iter().filter(|e| e.nodes.iter().any(own)).peekable();
+        if pin.kind != PinKind::Passive || there.peek().is_none() {
+            return None;
+        }
+        for e in there {
+            // What stays among these nets is looked at from its other end as well.
+            let stays = |n: &Node| own(n) || matches!(n, Node::Pin(i) if part.pins[*i].is_some_and(|net| ways.contains_key(&net)));
+            match e.kind {
+                _ if e.nodes.iter().all(stays) => {}
+                ElementKind::Capacitor => {}
+                ElementKind::Resistor if e.params["ohms"] > PASSED_OHMS => {
+                    amps += volts.abs() / e.params["ohms"];
+                    known = true;
+                }
+                _ => return None,
+            }
+        }
+    }
+    known.then_some(amps)
+}
+
+/// Units that hang on a supply with nothing but some thousand ohms, by group and unit, with what they take of it. What such a unit may draw
+/// comes from elsewhere, if there is such a place: a source of its own, or another cable. Else the whole of it counts, for nobody has drawn where it goes.
+fn sips(m: &Machine, w: &Wiring, wanted: &[usize], springs: &[Vec<(PinRef, NetId)>]) -> BTreeMap<(usize, UnitId), f64> {
+    let mut on: BTreeMap<UnitId, Vec<(usize, Option<f64>)>> = BTreeMap::new();
+    for &group in wanted {
+        let g = &w.groups[group];
+        let volts = g.iter().filter_map(|p| m.design(p.0).nets[p.1].most_volts()).reduce(f64::max);
+        for unit in g.iter().map(|p| p.0).collect::<BTreeSet<_>>() {
+            let nets = g.iter().filter(|p| p.0 == unit).map(|p| p.1);
+            on.entry(unit).or_default().push((group, volts.and_then(|v| sip(m, unit, nets, v))));
+        }
+    }
+    let fed = |unit: UnitId, all: &[(usize, Option<f64>)]| !springs[unit].is_empty() || all.iter().any(|x| x.1.is_none());
+    let thin = on.into_iter().filter(|(unit, all)| fed(*unit, all));
+    thin.flat_map(|(unit, all)| all.into_iter().filter_map(move |(group, amps)| Some(((group, unit), amps?)))).collect()
 }
 
 /// The way that [`reached`] took to a net, from there to its beginning.
@@ -618,6 +677,8 @@ struct Tree {
     order: Vec<(UnitId, Option<CableId>)>,
     /// The first unit is no source, but the one where the supply comes in from outside of the machine.
     outside: bool,
+    /// Those of [`sips`].
+    thin: BTreeSet<UnitId>,
     /// What flows into each of them.
     amps: Vec<f64>,
     /// What is lost up to each of them.
@@ -655,7 +716,12 @@ impl Tree {
         }
         let draw = |u: UnitId| m.design(u).limits.supply_amps.unwrap_or(0.0);
         let amps = order.iter().enumerate().map(|(i, (u, _))| if i == 0 && !outside { 0.0 } else { draw(*u) }).collect();
-        Tree { group, above, inside, lost: vec![0.0; order.len()], order, outside, amps }
+        Tree { group, above, inside, lost: vec![0.0; order.len()], order, outside, thin: BTreeSet::new(), amps }
+    }
+
+    /// Nobody says what this one takes.
+    fn is_silent(&self, m: &Machine, unit: UnitId) -> bool {
+        m.design(unit).limits.supply_amps.is_none() && !self.thin.contains(&unit)
     }
 
     /// Those that take from it.
@@ -708,6 +774,7 @@ fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) -> (Vec<Feed>, Vec<Inlet>)
     let mut trees: Vec<Tree> = Vec::new();
     let mut open = Vec::new();
     let springs: Vec<_> = (0..m.units.len()).map(|u| springs(m, u)).collect();
+    let sips = sips(m, w, &wanted, &springs);
     for group in wanted {
         let g = &w.groups[group];
         let units: BTreeSet<UnitId> = g.iter().map(|p| p.0).collect();
@@ -760,8 +827,17 @@ fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) -> (Vec<Feed>, Vec<Inlet>)
         let help = "a battery or supply is a unit too, and `without` takes away the one a device brings for its own tests; `fed pump/V24` says that it comes from outside, where this machine is a part of a larger one";
         out.push(all_of(m, g, Diag::error("J004", text)).help(help));
     }
+    for t in &mut trees {
+        for i in usize::from(!t.outside)..t.order.len() {
+            let unit = t.order[i].0;
+            if let Some(amps) = sips.get(&(t.group, unit)) {
+                t.amps[i] = *amps;
+                t.thin.insert(unit);
+            }
+        }
+    }
     for t in &trees {
-        let silent: Vec<UnitId> = t.fed().filter(|u| m.design(*u).limits.supply_amps.is_none()).collect();
+        let silent: Vec<UnitId> = t.fed().filter(|u| t.is_silent(m, *u)).collect();
         if !silent.is_empty() {
             let g = &w.groups[t.group];
             let names: Vec<&str> = silent.iter().map(|u| m.units[*u].name.as_str()).collect();
@@ -822,7 +898,7 @@ fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) -> (Vec<Feed>, Vec<Inlet>)
             let name = |u: UnitId| m.units[u].name.clone();
             let from = w.groups[t.group].iter().find(|p| p.0 == t.order[0].0).map(|p| m.net_name(p.0, p.1)).unwrap_or_default();
             let from = if t.outside { format!("what feeds {from} from outside") } else { from };
-            let quiet = |u: &UnitId| m.design(*u).limits.supply_amps.is_none();
+            let quiet = |u: &UnitId| t.is_silent(m, *u);
             let g = &w.groups[t.group];
             let ohms = |cable: CableId| lanes(m, g, &m.cables[cable]).iter().map(|l| l.ohms).sum();
             let line = |(i, (unit, cable)): (usize, &(UnitId, Option<CableId>))| Line {
@@ -870,7 +946,7 @@ fn inlets(m: &Machine, w: &Wiring, trees: &[Tree]) -> Vec<Inlet> {
             if from.is_none() {
                 crosses("", t.amps[i], None);
             }
-            if m.design(*unit).limits.supply_amps.is_none() {
+            if t.is_silent(m, *unit) {
                 // Only where the supply comes from outside of that machine, `t` begins elsewhere.
                 let begins = around(&m.units[t.order[0].0].name);
                 here.iter().filter(|of| t.outside || !begins.contains(*of)).for_each(|of| crosses(of, 0.0, Some(name)));
