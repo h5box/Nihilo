@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LM94021/LM94021Q Multi-Gain Analog Temperature Sensor,,,,,1
+document,SNIS138E,,,,,1
+revision,E,,,,,1
+date,JUNE 2013,,,,,1
+address,https://docs.rs-online.com/6fab/A700000006865592.pdf,,,,,-
+sha256,06e7ee1f382539bf0d9af4ec0db341f3424da8a7dab7b524a25106dfc1d0d7fb,,,,,-
+pages,23,,,,,-
+number,LM94021BIMGX/NOPB,SC70-5,-50C..150C,reel 3000,-,17
+number,LM94021BIMG/NOPB,SC70-5,-50C..150C,reel 1000,-,17
+number,LM94021QBIMG/NOPB,SC70-5,-50C..150C,reel 1000,-,17
+number,LM94021QBIMGX/NOPB,SC70-5,-50C..150C,reel 3000,-,17

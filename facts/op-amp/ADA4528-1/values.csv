@@ -1,0 +1,28 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,1
+offset,-,0.3,2.5,uV,vsy=2.5V vcm=0V..2.5V,3
+offset_hot,-,-,4,uV,vsy=2.5V ta=-40C..125C; MSOP package,3
+offset_drift,-,0.002,0.015,uV/C,vsy=2.5V ta=-40C..125C; MSOP package,3
+bias_current,-,220,400,pA,vsy=2.5V,3
+common_low,0,-,-,V,vsy=2.5V,3
+common_high,-,-,0,V,vsy=2.5V,3
+gain,126,140,-,dB,rl=10kohm; vsy=2.5V vo=0.1V..2.4V min at -40C..125C typ at 25C,3
+bandwidth,-,3,-,MHz,vsy=2.5V rl=10kohm cl=100pF; GBP AV=+100,3
+slew,-,0.45,-,V/us,vsy=2.5V rl=10kohm cl=100pF; AV=+1,3
+swing_low,-,5,15,mV,rl=10kohm; vsy=2.5V to VCM typ at 25C max at -40C..125C,3
+swing_low,-,20,60,mV,rl=2kohm; vsy=2.5V to VCM typ at 25C max at -40C..125C,3
+swing_high,-,0.005,0.015,V,rl=10kohm; vsy=2.5V to VCM VOH 2.495V typ 25C 2.485V min -40C..125C,3
+swing_high,-,0.02,0.06,V,rl=2kohm; vsy=2.5V to VCM VOH 2.48V typ 25C 2.44V min -40C..125C,3
+short_source,-,30,-,mA,vsy=2.5V,3
+short_sink,-,30,-,mA,vsy=2.5V,3
+output_ohms,-,-,-,-,-,-
+load_capacitance,-,-,-,-,-,-
+supply_current,-,1.4,2.1,mA,vsy=2.5V; IO=0mA typ at 25C max at -40C..125C,3
+supply_current_of,-,one,-,-,-,3
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,7
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,V+,-,-,pin=+IN/-IN,7

@@ -1,0 +1,30 @@
+item,least,typical,most,unit,condition,page
+slope,-,-5.5,-,mV/C,range=-50C..150C; GS=00 (other gains in notes.md),5
+at_zero,-,1034,-,mV,; GS=00,9
+at_room,-,898,-,mV,; GS=00,9
+table,-,1299,-,mV,t=-50C; GS=00,8
+table,-,1247,-,mV,t=-40C; GS=00,8
+table,-,1034,-,mV,t=0C; GS=00,9
+table,-,898,-,mV,t=25C; GS=00,9
+table,-,760,-,mV,t=50C; GS=00,10
+table,-,476,-,mV,t=100C; GS=00,11
+table,-,332,-,mV,t=125C; GS=00,11
+table,-,183,-,mV,t=150C; GS=00,12
+error_room,-1.5,-,1.5,C,; TA=+20C..+40C,4
+error,-2.7,-,2.7,C,range=-50C..150C; Table 1 p1,1
+measures,-50,-,150,C,-,4
+ground_shift,-,no,-,-,-,1
+load_regulation,-,-,-,-,-,-
+line_regulation,-,200,-,uV/V,; (VDD-VOUT)>=200mV,5
+load_capacitance,-,-,1100,pF,-,5
+output_ohms,-,-,-,-,f=-,-
+supply_current,-,9,13,uA,; typ 25C max -50C..150C,5
+startup_time,-,0.7,1.6,ms,; CL=0pF,5
+time_constant,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,3
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=OUT,3

@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+SPM6530T-4R7M,amps,,-,5.6A,6
+SPM6530T-4R7M,peak-amps,,-,6.2A,6
+SPM6530T-2R2M,amps,,-,8.2A,6
+SPM6530T-2R2M,peak-amps,,-,8.4A,6
+SPM6530T-100M,amps,,-,3.6A,6
+SPM6530T-100M,peak-amps,,-,3.8A,6
+all,volts,,-,-,-
+all,ambient,,-40C,125C,3

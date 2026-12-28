@@ -1,0 +1,9 @@
+- Two separate Murata Product Search Data Sheets (mirrored on Farnell): doc A is DFE322520FD-2R2M# (last updated 05/18/2021), doc B is DFE322520FD-1R0M# (last updated 02/11/2023). Neither prints a document number or revision letter.
+- Both list series DFE322520F_D, size code 1210 (3225), AEC-Q200, infotainment/comfort and consumer applications, Wound (Metal), Reflow OK, mass 0.0913 g (typ.), and =P2 as 180 mm embossed tape reel of 2000 pcs.
+- Neither datasheet prints a recommended PCB land pattern (all land_* fields left `-`) or a tabulated self-resonant frequency (resonance left `-`; not read from L/Q/Z curves).
+- Height is `2.0 max.` in the p.1/B1 outline drawing (entered as `most=2.0`), whereas the p.2/B2 Specifications table lists `T size 2.0mm` without "max.".
+- End terminations visually span the full 2.5±0.3 mm body width on the outline drawing, but no separate `lead_width` dimension arrow is printed, so `lead_width` is `-`.
+- `volts` is printed as `20Vdc` (`Absolute maximum voltage`) on p.2/B2 and entered as `20V` to match the checker unit.
+- `ambient` (-40C..125C) explicitly includes self-temperature rise; p.3/B3 derating curve holds rated current at 1.0 up to ~80-85 C and derates to 0 at 125 C.
+- `Class of magnetic shield` is `Metal Alloy` (molded metal composite wirewound), recorded as `shield=yes`.
+- Doc A p.4/5 and doc B p.B4/B5 typical curves carry the note that charts may show another part sharing characteristics, though legends match each part; `Itemp` table values (2900 mA, 4100 mA) are lower than the ~3550 mA and ~5100 mA 40 C rise points on the typical curves.

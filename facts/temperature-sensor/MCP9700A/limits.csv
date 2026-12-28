@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,amps,,-,100uA,4
+all,absolute,VDD,-,6.0V,3
+all,absolute,VOUT,-,-,-
+all,operating,VDD,2.3V,5.5V,3
+all,watts,,-,-,-
+MCP9700AT-E/TT,theta-ja,,-,308C/W,4
+MCP9700AT-E/LT,theta-ja,,-,331C/W,4
+all,junction,,-,150C,3
+all,ambient,,-40C,125C,4
+all,esd-hbm,,-,2kV,3

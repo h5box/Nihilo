@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Analog Devices,,,,,1
+title,"Precision, Ultralow Noise, RRIO, Zero-Drift Op Amp",,,,,1
+document,D09437-0-9/12(C),,,,,24
+revision,C,,,,,24
+date,9/12,,,,,24
+address,https://stock.onelec.ru/uploads/products/273624/documents/Datasheet.pdf,,,,,-
+sha256,6f9febf22ce663d8ad751f5c7eb2e6d0711bbb2ac3e72759fb6ada4b7e87b724,,,,,-
+pages,24,,,,,-
+number,ADA4528-1ARMZ-R7,MSOP-8,-40C..125C,-,-,23
+number,ADA4528-1ARMZ,MSOP-8,-40C..125C,-,-,23
+number,ADA4528-1ARMZ-RL,MSOP-8,-40C..125C,-,-,23
+number,ADA4528-2ARMZ,MSOP-8,-40C..125C,-,amplifiers=2,23
+number,ADA4528-2ARMZ-R7,MSOP-8,-40C..125C,-,amplifiers=2,23
+number,ADA4528-2ARMZ-RL,MSOP-8,-40C..125C,-,amplifiers=2,23

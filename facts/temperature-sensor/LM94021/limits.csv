@@ -1,0 +1,12 @@
+part,what,pin,low,high,page
+all,amps,,-,7mA,3
+all,absolute,GS0 GS1,-0.3V,6.0V,3
+all,absolute,OUT,-0.3V,-,3
+all,over-supply,OUT,-,0.5V,3
+all,absolute,VDD,-0.3V,6.0V,3
+all,operating,VDD,1.5V,5.5V,4
+all,watts,,-,-,-
+all,theta-ja,,-,415C/W,4
+all,junction,,-,150C,3
+all,ambient,,-50C,150C,4
+all,esd-hbm,,-,2500V,3

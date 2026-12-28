@@ -1,0 +1,9 @@
+part,pad,name,kind
+MCP9700AT-E/TT,1,VDD,power-in
+MCP9700AT-E/TT,2,VOUT,analog
+MCP9700AT-E/TT,3,GND,ground
+MCP9700AT-E/LT,1,NC,no-connect
+MCP9700AT-E/LT,2,GND,ground
+MCP9700AT-E/LT,3,VOUT,analog
+MCP9700AT-E/LT,4,VDD,power-in
+MCP9700AT-E/LT,5,NC,no-connect

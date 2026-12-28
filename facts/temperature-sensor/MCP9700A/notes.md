@@ -1,0 +1,8 @@
+- Source DS20001942L (Feb 2024) covers MCP9700/9700A/9700B/9701/9701A; only MCP9700A order numbers in SOT-23-3/SC70-5 are listed (MCP9700AT-E/TTVAO is AEC-Q100 automotive, p24; reel quantity is not printed).
+- Abs Max (p3) lists Output Current ±30 mA and no VOUT voltage limit; DC table (p4) limits operating Output Current to 100 uA max. Ambient with power applied is -40C to +150C (p3), while MCP9700A operating/specified range is -40C to +125C (p4; -H 150C option is MCP9700/9700B only).
+- `error_room` (p3) prints `±1 C` in TYP only (MIN/MAX blank), written as `-1` and `1`; `error` over -40C..125C is `-2.0` to `+4.0 C` with TYP `±1 C` (also -2.0/+2.0 C over 0C..70C).
+- `at_room` (0.75 V) is printed in the self-heating example on p11, not in a DC table. `load_regulation` is `2 ohm` typ in Rev L (changed from 1 ohm in Rev J, Nov 2022).
+- `load_capacitance` 1000 pF is titled "Typical Load Capacitance" in the MAX column (Note 4: characterized/tested at 1000 pF; p1 says no cap needed for stability).
+- `time_constant` 1.3 s is SC70-5 on 1x1 in dual-sided copper clad, 30C air to 125C fluid bath (p4); SOT-23-3 has no tabulated value (curve Fig 2-16 p8 only).
+- Package drawing quirk: SC70-5 C04-061-LT Rev E (p13) hatches the Pin 1 visual index quadrant next to pin 4 instead of pin 1 (land pattern C04-2061-LT p15 correctly places the silkscreen dot beside pin 1).
+- Package drawing quirk: SOT-23-3 C04-104 (TT) Rev C (p16-17) lists `(L1) Footprint = 0.42 REF`, shorter than `L NOM = 0.50` / `L MAX = 0.60` even though VIEW A-A draws `L1` wider than `L`.

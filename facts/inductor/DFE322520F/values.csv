@@ -1,0 +1,10 @@
+part,item,least,typical,most,unit,condition,page
+DFE322520FD-2R2M=P2,inductance,-,2.2,-,uH,-; f=1MHz,2
+DFE322520FD-1R0M=P2,inductance,-,1,-,uH,-; f=1MHz,B2
+all,tolerance,-20,-,20,%,-,2
+DFE322520FD-2R2M=P2,resistance,-,-,0.046,ohm,-,2
+DFE322520FD-1R0M=P2,resistance,-,-,0.022,ohm,-,B2
+all,saturation_drop,-,30,-,%,-,1
+all,heating_rise,-,40,-,C,-,1
+all,resonance,-,-,-,Hz,-,-
+all,shield,-,yes,-,-,-,2
