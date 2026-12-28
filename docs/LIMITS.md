@@ -436,8 +436,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   - Meters that tell 1 to 3 uV of a shunt apart, beside a converter whose bursts fall at other moments: `examples/blocks/stop-valve`; `block/current-both-ways`, which reads 9 us after 19 A have jumped. The chips for cells of the bq series differ by up to 24 of
     several thousand edges of their bus, by two steps of a converter or by 7 ms of a timer: `bq24074`, `bq27220`, `bq76930`, `bq76940`, `bq79616`.
   - Nets that nothing holds, and charge in junctions that have no capacitor beside them: `display/tsc2046` and `model/spi` with their reference open, `diode/schottky` in `blocks`, `diode/smbj` in `stands`, `analog/multiplexer` in `below-ground`.
-  - Differences of microvolts and nanoamperes around 0, against which 5 % is no measure: `block/thermistor` in `shorted`, `battery/bq24074` in `short`, `motor-driver/stepper` in `asleep`, `motor-driver/drv8838` in `drives`, `motor-driver/tmc2240` in `over-one-wire`, `transistor/bipolar` in `the-least-gain`.
+  - Differences of microvolts and nanoamperes around 0, against which 5 % is no measure: `block/thermistor` in `shorted`, `battery/bq24074` in `short`, `motor-driver/stepper` in `asleep`, `motor-driver/drv8838` in `drives`, `motor-driver/tmc2240` in `over-one-wire`, `motor-driver/tmc5160` in `stops-at-a-switch` and `encoder-runs-away`, `transistor/bipolar` in `the-least-gain`.
   - `gate-driver/ucc27201a` and `gate-driver/half-bridge` in `delays`: gates that are pulled down at 0.0171 V in place of 0.0176 V on the average.
+  - A step-up converter that pulses now and then under a small load: `battery/ip5306` in `counted` and `fed-back`. In the small form it is woken in the middle of a period, where the whole one waits for the
+    next, so its bursts hold up to half a period more: the cell gives 72.7 mA in place of 63.3 mA, and the charge that the chip counts is 9 % to 19 % larger. What it feeds is as in full.
   Of `power/mt3608l` it makes none (S042).
   Each of seven errors put in on purpose is refused in one scenario at least. A current that is measured 2 % too small changes no reading, because the control makes up for it; it shows in
   the torque.
