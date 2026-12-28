@@ -1862,6 +1862,7 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         startup: Vec::new(),
         linker_script: String::new(),
         ram_script: None,
+        rom_loader: None,
         native: false,
         uf2: None,
         include: String::new(),
@@ -1884,6 +1885,7 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         "startup",
         "linker-script",
         "ram-script",
+        "rom-loader",
         "uf2",
         "native",
         "include",
@@ -1979,6 +1981,11 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
             }
             "linker-script" => m.linker_script = file(&mut a)?,
             "ram-script" => m.ram_script = Some(file(&mut a)?),
+            "rom-loader" => {
+                let chip = a.count("the number of the chip")?;
+                a.eat("at");
+                m.rom_loader = Some(RomLoader { chip, from: a.count("the first address that it leaves free")? });
+            }
             "native" => m.native = true,
             "uf2" => m.uf2 = Some(a.count("the number of a family")?),
             "include" => {

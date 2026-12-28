@@ -2,8 +2,12 @@
 //! chapters are named below. Of its commands five are used: what it can do, which chip it is, write, read and go. Those that erase, that protect and that take a protection away are not in
 //! here, and nothing is written but to the RAM.
 
-use nihilo_ir::Diag;
+use super::cable;
+use crate::{Context, stages::sound};
+use nihilo_ir::{BehaviorKind, Diag, Diags};
+use serial2::{CharSize, FlowControl, Parity, SerialPort, StopBits};
 use std::io::{Error, ErrorKind, Read, Write};
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 const ACK: u8 = 0x79;
@@ -20,6 +24,9 @@ const PIECE: usize = 256;
 const ANSWERS: Duration = Duration::from_secs(1);
 /// Between two signs that somebody is here, while a person finds the button for the reset.
 const KNOCKS: Duration = Duration::from_millis(200);
+/// So long it waits for the reset, and with this rate it speaks: the boot loader measures the first byte with the own oscillator of the chip, and the slower that byte is the less it errs.
+const WAITS: Duration = Duration::from_secs(60);
+const BAUD: u32 = 57_600;
 /// Before this version Go does not set the stack: AN2606 Rev 71, table 47.
 const SETS_THE_STACK: u8 = 0x21;
 
@@ -257,4 +264,44 @@ impl Load<'_> {
         to.goes(self.base)?;
         Ok(version)
     }
+}
+
+/// Builds the program of the project in `dir` and hands it to the board on this port.
+pub fn by_cable(dir: &Path, port: &str, say: &mut dyn FnMut(&str)) -> Result<(), Diags> {
+    let ctx = &mut Context { dir: dir.into(), progress: say, cancel: Default::default() };
+    let s = match sound(ctx)? {
+        Ok(s) => s,
+        Err(outcome) => return Err(outcome.diags),
+    };
+    let all = nihilo_native::build_firmware(&s.project, &s.design)?;
+    let found = all.iter().find_map(|f| {
+        let Some(BehaviorKind::Mcu(mcu)) = s.design.def(f.chip).behavior.as_ref().map(|b| &b.kind) else { return None };
+        Some((mcu, mcu.rom_loader?, f.loaded.as_ref()?))
+    });
+    let Some((mcu, there, (base, program))) = found else {
+        let help = "nihilo.toml needs `memory = \"ram\"`, and the package of the chip a `rom-loader`; `nihilo firmware` says how other programs get into their chip";
+        return Err(failed("no program of this device goes into a RAM through a serial port", help).into());
+    };
+    let mut line = SerialPort::open(Path::new(port), |mut s: serial2::Settings| {
+        s.set_raw();
+        s.set_baud_rate(BAUD)?;
+        s.set_char_size(CharSize::Bits8);
+        s.set_parity(Parity::Even);
+        s.set_stop_bits(StopBits::One);
+        s.set_flow_control(FlowControl::None);
+        Ok(s)
+    })
+    .and_then(|mut p| p.set_read_timeout(Duration::from_millis(20)).and_then(|()| p.set_write_timeout(ANSWERS)).map(|()| p))
+    .map_err(|e| cable::shut(port, &e))?;
+    say(&format!("BOOT0 is high and BOOT1 low? Then press the reset of the board on {port} now"));
+    let room = (there.from, (mcu.ram_base + mcu.ram_bytes).saturating_sub(there.from));
+    let load = Load { chip: there.chip as u16, ram: room, base: *base, program };
+    let version = load.runs(&mut line, WAITS, &|| false)?;
+    say(&format!(
+        "{} bytes are in the RAM of the board and run, by its boot loader of version {}.{}; the flash is as it was",
+        program.len(),
+        version >> 4,
+        version & 15
+    ));
+    Ok(())
 }

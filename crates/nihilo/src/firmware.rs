@@ -65,6 +65,10 @@ impl Firmware {
             for (_, file) in &files {
                 let _ = writeln!(text, "  {file}");
             }
+            let by_cable = f.loaded.is_some() && mcu.is_some_and(|m| m.rom_loader.is_some());
+            if by_cable {
+                let _ = writeln!(text, "  into the chip's RAM, until its supply goes: `nihilo dev --device PORT --load`");
+            }
             let drive = files.iter().find(|(end, _)| *end == "uf2").map(|(_, file)| file);
             if let Some(file) = drive {
                 let into = if f.loaded.is_some() { "RAM, until its supply goes" } else { "flash" };
@@ -73,7 +77,7 @@ impl Firmware {
             match (&command, programmer) {
                 (Some(c), Some(p)) => _ = writeln!(text, "  into the chip, with {p}:\n    {c}"),
                 (Some(c), None) => _ = writeln!(text, "  into the chip:\n    {c}"),
-                (None, _) if drive.is_some() => {}
+                (None, _) if drive.is_some() || by_cable => {}
                 (None, _) => _ = writeln!(text, "  package `{}` names no command that writes it into the chip", chip.package),
             }
             made.push(json!({ "chip": path, "file": file, "sha256": f.sha256, "files": files.iter().map(|(_, file)| file).collect::<Vec<_>>(), "bytes": bytes, "address": base, "command": command, "programmer": programmer }));
