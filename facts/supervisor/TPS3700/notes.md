@@ -1,0 +1,7 @@
+- SBVS187G (27 pages) omits the DDC (SOT-23-THIN 6-pin, named SOT-23-6 here) package drawing and only draws DSE (WSON-6) on p.22; DDC0006A dimensions come from TI's standalone drawing 4214841/E (`mpds124i.pdf`, pages B1–B2).
+- Only DDC orderable numbers (`TPS3700DDCR`, `TPS3700DDCR2`, `TPS3700DDCT`) are listed in source.csv; `.A`/`G4` variants and DSE (WSON-6) parts are omitted. Per p.25, `TPS3700DDCR2` differs from `TPS3700DDCR` only in tape Pin 1 quadrant (Q2 vs Q3), reel diameter (179 vs 180 mm), and marking (`PB4Q` vs `PXVQ`).
+- TPS3700 is a dual window voltage detector (undervoltage on `INA+`/`OUTA`, overvoltage on `INB-`/`OUTB`); both outputs are active-low open-drain, and `INA+`/`INB-` are analog comparator sense pins (not logic inputs). Input bias currents are I(INA+) = −25..25 nA (typ 1 nA, VI=6.5 V) and I(INB-) = −15..15 nA (typ 1 nA, VI=0.1 V).
+- limits.csv `max` for `OUTA`/`OUTB` uses the VOL test current at the highest supply line (`5 mA` at VDD=5 V, p.6); AMR allows `40 mA` output terminal current (p.5).
+- On p.6, the `Vhys` row leaves its UNIT cell blank (`5.5` typ, `12` max); it is clearly mV (matches `VIT+`/`VIT-` above and p.1 `5.5 mV (Typ)`).
+- `glitch` records `tPHL` (`18 µs` typ, first line of Section 6.6 p.7 at VDD=5 V, 10 mV overdrive, RP=10 kΩ); `tPLH` is `29 µs` typ. Power-on start-up delay is `150 µs` typ / `450 µs` max (p.6) and UVLO falling is `1.3..1.7 V` (p.6).
+- `ambient` (−40..125 °C) comes from the addendum Op temp (p.23) because Sections 6.3/6.5 only specify junction temperature `TJ`.

@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS3700 High voltage (18V) window voltage detector with internal reference for over and undervoltage monitoring",,,,,1
+document,SBVS187G,,,,,1
+revision,G,,,,,1
+date,FEBRUARY 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps3700.pdf,,,,,-
+sha256,3bb7daed20b154bf22ded78e23269c6437eb587400b89bce0f543813df94ebf0,,,,,-
+pages,27,,,,,-
+title_b,DDC0006A SOT-23 - 1.1 max height,,,,,B1
+document_b,4214841/E,,,,,B1
+revision_b,E,,,,,B1
+date_b,08/2024,,,,,B1
+address_b,https://www.ti.com/lit/pdf/mpds124i,,,,,-
+sha256_b,005fbb4a48c26e6aa55b96193289b0c5fb96c443b6ad3263b70b5962edf071fb,,,,,-
+pages_b,4,,,,,-
+number,TPS3700DDCR,SOT-23-6,-40C..125C,reel 3000,-,23
+number,TPS3700DDCR2,SOT-23-6,-40C..125C,reel 3000,-,23
+number,TPS3700DDCT,SOT-23-6,-40C..125C,reel 250,-,23

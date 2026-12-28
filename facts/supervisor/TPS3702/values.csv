@@ -1,0 +1,32 @@
+part,item,least,typical,most,unit,condition,page
+TPS3702CX33DDCR,threshold,-,3.00,-,V,";SET<=VIL(SET) UV nom (OV=3.60V); SET>=VIH(SET) UV=3.17V OV=3.43V; acc -0.9%..0.9%",21
+TPS3702CX50DDCR,threshold,-,4.55,-,V,";SET<=VIL(SET) UV nom (OV=5.45V); SET>=VIH(SET) UV=4.80V OV=5.20V; acc -0.9%..0.9%",21
+all,threshold_rise,-,-,-,-,-,-
+all,hysteresis,0.3,0.55,0.8,%,-,5
+all,senses,-,pin,-,-,-,3
+all,output,-,open-drain,-,-,-,3
+all,active,-,low,-,-,-,3
+all,delay,-,35,-,us,ct=-;tpd(LH) at vdd=2V 2.5% overdrive rpu=10kohm,6
+all,glitch,-,19,-,us,;tpd(HL) at vdd=2V 2.5% overdrive rpu=10kohm,6
+all,output_low,-,-,250,mV,isink=0.4mA vcc=1.3V,5
+all,output_high,-,-,-,-,isource=- vcc=-,-
+all,valid_from,-,-,0.8,V,;V(POR) at VOL(max)=0.25V IOUT=15uA,5
+all,manual_reset,-,no,-,-,-,-
+all,manual_ohms,-,-,-,-,-,-
+all,watchdog_time,-,-,-,-,-,-
+all,watchdog_pulse,-,-,-,-,-,-
+all,supply_current,-,7.0,12,uA,vcc=5V..18V;VDD>=5V,5
+all,input_high,750,-,-,mV,pin=SET vcc=2V..18V,5
+all,input_low,-,-,250,mV,pin=SET vcc=2V..18V,5
+all,input_rise,-,-,-,-,pin=SET vcc=-,-
+all,input_fall,-,-,-,-,pin=SET vcc=-,-
+all,input_ohms,-,-,-,-,pin=SET,-
+all,input_pull,-,up,-,-,pin=SET,5
+all,input_current,-,600,-,nA,pin=SET;VDD=18V SET=GND,5
+all,theta_jb,-,51.2,-,C/W,-,4
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,125,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-

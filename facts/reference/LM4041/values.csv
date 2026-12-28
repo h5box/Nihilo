@@ -1,0 +1,33 @@
+item,least,typical,most,unit,condition,page
+kind,-,shunt,-,-,-,1
+output_voltage,-,1.233,-,V,; iz=100uA vz=5V,9
+accuracy,-,-,0.5,%,-,1
+drift,-,20,100,ppm/C,; typ at iz=10mA 25C max at iz=1mA -40C..85C,9
+adjust_range,1.225,-,10,V,-,1
+reference_current,-,60,120,nA,-,9
+sink_current,-,-,-,-,-,-
+load_regulation,-,0.7,2,mV,iout=..1mA; iz=izmin..1mA,9
+line_regulation,-,1.55,2.5,mV/V,vin=-; iz=1mA,9
+dropout,-,-,-,-,iout=-,-
+short_current,-,-,-,-,-,-
+quiescent_current,-,-,-,-,-,-
+shutdown_current,-,-,-,-,-,-
+cathode_least,-,45,80,uA,-,9
+dynamic_ohms,-,0.3,-,ohm,; iz=1mA f=120Hz vz=vref,9
+output_capacitor,-,-,-,-,-,-
+startup_time,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

@@ -1,0 +1,9 @@
+- `source.csv`: `LM4041CIDBZR` is the adjustable C-grade I-temp (`-40C..85C`) variant in `SOT-23-3 (DBZ)`. Lists all 21 active non-`.A`/non-`G4` DBZ variants from p21–p24.
+- `limits.csv` `esd-hbm`: 5.2 (p5) lists ±2000 V in table, but footnote (2) states "All pins are rated at 2kV for human-body model, but the feedback pin which is rated at 1kV" — per rule (lowest pin rating), `esd-hbm` is `1000V`.
+- `limits.csv` `amps`: 5.1 (p5) gives `-10 mA` to `25 mA` continuous cathode current; recorded without sign as `25mA` high.
+- `limits.csv` `watts`: Not printed as a standalone value (only formula `PD = (TJ(max) - TA) / θJA` in footnote 2 on p5), so `-`.
+- `values.csv` `output_voltage`/`accuracy`: Table 5.7 (p9) prints `VREF = 1.233 V` typ with tolerance `-6.2..6.2 mV` at 25 °C (`-14..14 mV` full range); p1 Features states "Maximum 0.5%, 100ppm/°C – C grade".
+- `values.csv` `drift`: Per rule 6c/d, `typical` is `20 ppm/C` from the first 25 °C row (`IZ = 10 mA`, `VZ = 5 V`); `IZ = 1 mA` and `100 µA` 25 °C rows are `15 ppm/C` typ, and `IZ = 1 mA` full range (`-40..85 °C`) is `100 ppm/C` max.
+- `values.csv` `line_regulation`: Printed with negative signs (`-1.55 mV/V` typ, `-2 mV/V` max at 25 °C, `-2.5 mV/V` max full range, p9); stored as positive magnitudes so `typical <= most` (`1.55`, `2.5`).
+- `values.csv` `load_regulation`: First row `IZ,min < IZ < 1 mA` (`0.7 mV` typ at 25 °C, `2 mV` max full range). Second row `1 mA < IZ < 12 mA` is `2 mV` typ / `6 mV` max full range.
+- `values.csv` `output_capacitor` / `startup_time`: No capacitor required (stable with all capacitive loads, p16); startup time only appears as a curve (Fig 5-3, p12).

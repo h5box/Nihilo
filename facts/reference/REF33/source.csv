@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"REF33xx 3.9μA, SC70-3, SOT-23-3, and UQFN-8, 30ppm/°C Drift Voltage Reference",,,,,1
+document,SBOS392I,,,,,1
+revision,I,,,,,1
+date,APRIL 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ref33.pdf,,,,,-
+sha256,39839abc9bf09417d0a4b446c6e922679f6dc63b19072e284169dd23007e65fe,,,,,-
+pages,36,,,,,-
+number,REF3330AIDBZR,SOT-23-3,-40C..125C,reel 3000,-,24
+number,REF3333AIDBZR,SOT-23-3,-40C..125C,reel 3000,output_voltage=3.3V,25
+number,REF3330AIDBZT,SOT-23-3,-40C..125C,reel 250,-,25
+number,REF3333AIDBZT,SOT-23-3,-40C..125C,reel 250,output_voltage=3.3V,25
+number,REF3312AIDBZR,SOT-23-3,-40C..125C,reel 3000,output_voltage=1.25V,23
+number,REF3312AIDBZT,SOT-23-3,-40C..125C,reel 250,output_voltage=1.25V,23
+number,REF3318AIDBZR,SOT-23-3,-40C..125C,reel 3000,output_voltage=1.8V,23
+number,REF3318AIDBZT,SOT-23-3,-40C..125C,reel 250,output_voltage=1.8V,23
+number,REF3320AIDBZR,SOT-23-3,-40C..125C,reel 3000,output_voltage=2.048V,24
+number,REF3320AIDBZT,SOT-23-3,-40C..125C,reel 250,output_voltage=2.048V,24
+number,REF3325AIDBZR,SOT-23-3,-40C..125C,reel 3000,output_voltage=2.5V,24
+number,REF3325AIDBZT,SOT-23-3,-40C..125C,reel 250,output_voltage=2.5V,24

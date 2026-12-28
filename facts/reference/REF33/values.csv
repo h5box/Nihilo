@@ -1,0 +1,35 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,series,-,-,-,1
+REF3330AIDBZR,output_voltage,-,3.0,-,V,-,6
+REF3333AIDBZR,output_voltage,-,3.3,-,V,-,6
+all,accuracy,-0.15,-,0.15,%,-,6
+all,drift,-,9,30,ppm/C,-,6
+all,adjust_range,-,-,-,-,-,-
+all,reference_current,-,-,-,-,-,-
+all,sink_current,-,-,5,mA,-,5
+all,load_regulation,-50,6,50,ppm/mA,iout=-; VIN=VOUT+200mV,6
+all,line_regulation,-50,6,50,ppm/V,vin=vout+200mV..5.5V,6
+all,dropout,-,110,160,mV,iout=5mA,6
+all,dropout,-,-,70,mV,iout=2mA; TA=-40C..85C,6
+all,short_current,-,35,-,mA,; sourcing and sinking,6
+all,quiescent_current,-,3.9,8.5,uA,; TA=-40C..125C for max,7
+all,shutdown_current,-,-,-,-,-,-
+all,cathode_least,-,-,-,-,-,-
+all,dynamic_ohms,-,-,-,-,-,-
+all,output_capacitor,0.1,-,10,uF,-,7
+all,startup_time,-,2,-,ms,; to 0.1% CL=1uF,7
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,theta_jb,-,109.3,-,C/W,-,5
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-
