@@ -23,6 +23,8 @@ const HERE: f64 = 1.0;
 const ANSWERS: f64 = 0.25;
 /// What people are told when it has done so.
 pub const STOPPED: &str = "a sign that the button is held came too late, and it has stopped by itself";
+/// Seconds without a sign after which the board stops by itself, `LIVE_SILENCE_MS`.
+pub(crate) const SILENCE: f64 = 0.3;
 /// Bytes of an order, `LIVE_ORDER`.
 pub const ORDER: usize = 64;
 
@@ -139,6 +141,24 @@ fn framed(content: &[u8]) -> Vec<u8> {
     }
     out.push(0);
     out
+}
+
+/// What tells the board that the button is held, for the time that it has been pressed so often.
+pub(crate) fn sign(press: u8) -> Vec<u8> {
+    framed(&[b'A', press])
+}
+
+/// Of which press there is a sign in what has gone to a board, and which orders.
+pub(crate) fn told(bytes: &[u8]) -> (Option<u8>, Vec<Vec<u8>>) {
+    let (mut ears, mut press, mut orders) = (Ears::default(), None, Vec::new());
+    for frame in bytes.iter().filter_map(|b| ears.hears(*b)).flatten() {
+        match &frame[..] {
+            [b'A', number] => press = Some(*number),
+            [b'O', _, order @ ..] => orders.push(order.to_vec()),
+            _ => {}
+        }
+    }
+    (press, orders)
 }
 
 impl Ears {
@@ -296,6 +316,13 @@ impl Board {
         self.stopped = false;
         if self.held.take().is_some() {
             self.out.extend(framed(b"X"));
+        }
+    }
+
+    /// Somebody else holds the button of this board, and has just told it so.
+    pub(crate) fn sees_held(&mut self, now: f64, press: u8) {
+        if press != self.press || !self.stopped {
+            (self.press, self.held, self.stopped) = (press, Some(now), false);
         }
     }
 

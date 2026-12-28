@@ -246,6 +246,8 @@ starts a simulated board, sends it the same bytes when its own clock is where th
 `nihilo.toml`, a line such as `volts* 1%` or `angle pivot 0.02`; without one nothing may.
 
 - When an order got to the board is known to a few hundredths of a second only. So a number counts as the same if the simulated board says it, within the tolerance, at most 0.05 s earlier or later.
+- Where the board has stopped by itself, for a sign of the button came too late, the simulated one is made to stop at the same moment: what the computer sent then gets there only afterwards. It is taken that the
+  board waits 0.3 s, as `firmware/live` does if its program says nothing else. If the two still stop a different number of times there is a warning.
 - Each start of the board in the record is compared with a start of the simulated one. If the record begins while the board has been running already, there is a warning: what had been done to it before is in no
   record. Reset it while `nihilo dev` runs, and the record has all. A machine always begins in the pose of its source, or of the scenario.
 - Both sides are what the *program* believes. That they agree says that the model of the device is right as far as its own sensors can see, and no more.
