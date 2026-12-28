@@ -1,0 +1,11 @@
+# TMAG6180-Q1, SLYS037A, March 2024 (Texas Instruments), page 3; pad M is the shaft with the magnet
+part,pad,name,kind
+Tmag6180,1,COS_P,analog
+Tmag6180,2,GND,ground
+Tmag6180,3,COS_N,analog
+Tmag6180,4,Q0,open-drain
+Tmag6180,5,Q1,open-drain
+Tmag6180,6,SIN_N,analog
+Tmag6180,7,VCC,power-in
+Tmag6180,8,SIN_P,analog
+Tmag6180,M,SHAFT,analog
