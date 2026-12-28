@@ -530,6 +530,21 @@ static void test_encoder(void) {
     }
     IS("every fourth reading is bad", J.state, JOINT_RUNNING);
     BETWEEN("position, rad", bench_position(&B), 0.49, 0.51);
+    /* The shaft turns already when the firmware wakes up, or when the encoder comes back: 200 turns in a second either
+     * way, as somebody turns it from outside, are not taken for rest. */
+    for (int k = 0; k < 4; k++) {
+        start(false);
+        B.speed = k % 2 ? -1257 : 1257;
+        bench_run(&B, &J, 0.01);
+        if (k > 1) {
+            B.encoder_gone = true;
+            bench_run(&B, &J, 0.005);
+            B.encoder_gone = false;
+            bench_run(&B, &J, 0.01);
+        }
+        BETWEEN("still turns, rad/s", fabs(B.speed), 1000, 1257);
+        BETWEEN("share of the speed that is told", J.speed / (B.speed / B.ratio), 0.99, 1.01);
+    }
 }
 
 /* The magnet has turned by half an electrical turn: every torque pushes the wrong way, and a

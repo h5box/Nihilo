@@ -282,10 +282,18 @@ would pass from 40 C to the 70 C at which the firmware begins to take the curren
 warm the spot below one transistor gets in that time nobody has calculated. For good the thermistor would come to 49 K above the room,
 so 20 A do not last. The motor turns 27 W into heat meanwhile, and its winding has a limit of its own.
 
-Of 277 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, 240 leave the joint as it was
-and after 34 it works again, some of them after its supply was off and on. None does damage, and 3, about the angle of the encoder, no scenario
-can judge. A motor that somebody turns at 120 turns a second, 8 behind a gear of 15:1, sends 25 A through the closed contacts of the relays and up to
-76 A when they open; their datasheet allows 25 A, so nobody can promise that they still open afterwards. One is called harmless only because it is short: a supply with 2.4 V of ripple at 10 kHz drives some 3.9 A through each of the three
+Of 278 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, firmware gone mad, 240 leave the
+joint as it was and after 35 it works again, some of them after its supply was off and on. None does damage, and 3, about the angle of the encoder, no scenario
+can judge. A motor that somebody turns at 120 turns a second, 8 behind a gear of 15:1, sends 25 A through the closed contacts of the relays, all that their
+datasheet allows, and they do not open before it is slower. Until 28 December 2026 they did, under 80 A: firmware that woke up while the motor turned
+faster than some 118 times a second took it for one at rest.
+What no datasheet promises, and what comes of it: at 14.4 V of supply, or 5 V by mistake, one piece of the transistor `enough` conducts and another does not, so the relays may still hold or
+have let go; the bridge is off by then, and either is a joint that is off. With the minus of its own plug open the ground of the board climbs by volts against pin 4, and with it goes the line of the stop:
+the bridge lets go within 5 ms and the hub reads fault 10. Which level `edge`, `falls`, `PC13` and the enable of `let_in` see later is up to the piece, but not whether
+the joint moves: it stays off. Firmware gone mad that drives the pins on which the transceiver and the encoder
+answer pushes 22 mA against outputs that their sheets rate for 2, until the watchdog or the supply ends it. Nobody promises that they bear it. To hold that down to 2 mA takes
+1.8 kohm in each of these lines, which makes them some 20 ns slower by estimate. That is not done: look at both chips when a joint has run firmware that you do not trust.
+One is called harmless only because it is short: a supply with 2.4 V of ripple at 10 kHz drives some 3.9 A through each of the three
 capacitors at the supply, by hand from the voltage of a run, where they bear 2.6 A for good. The program does not know that they bear less there
 than at 100 kHz.
 
