@@ -30,7 +30,7 @@ part Ir333 {
     footprint "LED-5mm" {
         pad 1 tht oval 1.5mm x 1.5mm at -1.27mm 0mm drill 0.8mm
         pad 2 tht rect 1.5mm x 1.5mm at 1.27mm 0mm drill 0.8mm
-        pin1 -2.72mm 0mm
+        pin1 2.72mm 0mm
     }
     body 5.9mm x 5.9mm x 8.9mm leads 3.5mm color "#202020"
     opening light 6.3mm x 6.3mm at 0mm 0mm 8.9mm

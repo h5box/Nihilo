@@ -1,9 +1,0 @@
-# onsemi, BC846BDW1T1/D, September, 2026
-part,what,pin,low,high,page
-Bc846bdw1,volts,,,45V,10
-Bc846bdw1,amps,,,100mA,1
-Bc846bdw1,gate,,,6.0V,1
-Bc846bdw1,junction,,-55C,150C,1
-Bc846bdw1,ambient,,,,-
-Bc846bdw1,theta-ja,,,328C/W,1
-Bc846bdw1,watts,,,380mW,1
