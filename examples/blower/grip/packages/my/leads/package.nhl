@@ -19,6 +19,7 @@ part PackLeads {
     pin 9 MOTP passive
     pin 10 MOTM passive
     stimulus plus 1 0..1 "0: the joint of the plus wire is open"
+    stimulus joint 0.1mohm 0.1mohm..2ohm passing "resistance of that joint"
     stimulus tap2 1 0..1 "0: the wire between the second and the third cell is off"
     stimulus tap1 1 0..1 "0: the wire between the first and the second cell is off"
     stimulus minus 1 0..1 "0: the joint of the minus wire is open"
@@ -31,7 +32,8 @@ part PackLeads {
         // The iron core of a wire that carries hundreds of amperes for microseconds takes some of it: skin effect, an estimate.
         resistor dp C3P LP ohms 1ohm
         resistor dm C1M LM ohms 1ohm
-        switch pp LP PLUS ron 0.1mohm roff 1Gohm closed 1 arc 30
+        resistor joint LP LJ ohms joint
+        switch pp LJ PLUS ron 0.1mohm roff 1Gohm closed 1 arc 30
         switch mm LM MINUS ron 0.1mohm roff 1Gohm closed 1 arc 30
         switch pm LP MINUS ron 0.1mohm roff 1Gohm closed 0
         switch mp LM PLUS ron 0.1mohm roff 1Gohm closed 0

@@ -91,6 +91,9 @@ device BlowerGrip {
     // The monitor opens it by itself: too much current, a short circuit, an empty cell. Its DSG hangs in the air while it sleeps.
     net LET
     gate.EN_UVLO -- LET -- rlet: Res(100k) -- GND
+    // When a short circuit pulls BP below 2.8 V, the driver lets go before the monitor has counted its 70 us, and 1.4 ms later it would close again: slowly, into
+    // the short circuit, 65 A and 100 mJ in one transistor. So LET hangs at OUT: without 1 V there nothing closes, and only the controller lifts it that far.
+    LET -- dlet: Diode4148 -- OUT
 
     power.MOTP -- OUT
     power.MOTM -- GND
@@ -107,7 +110,7 @@ device BlowerGrip {
     shunt.B -- GND
     mon: Bq76920
     mon.VSS -- BM
-    mon.DSG -- LET
+    mon.DSG -- rdsg: Res(100k) -- LET
     net VBAT 12.5V
     SAFE -- rbat: Res(100) -- VBAT -- mon.BAT
     VBAT -- cbat: Cap(4.7uF, volts: 25V) { near mon.BAT within 10mm } -- BM
@@ -377,6 +380,8 @@ device BlowerGrip {
         place rgate at 12.5mm 61.7mm rot 90deg
         place cgate at 11.4mm 61.7mm rot 270deg
         place rlet at 8.15mm 42.35mm rot 270deg
+        place rdsg at 9.25mm 42.35mm rot 90deg
+        place dlet at 16.4mm 49.3mm rot 180deg
         place rlow at 1.6mm 58.2mm rot 90deg
         place rtry at 13.6mm 61.7mm rot 90deg
         place dtry at 16.44mm 76.4mm rot 180deg
@@ -631,9 +636,57 @@ scenario short-in-a-run for 5.7s {
     at 1.2s press sw for 120ms
     at 2.7s set drive.shorted 1
     expect volts OUT -2V..2V from 2.7005s
+    expect volts BM -20mV..20mV from 2.7005s       // 10 A at the shunt: it does not close a second time
     expect volts BP ..18V
     expect volts V33 3.1V..3.5V from 200ms
     expect eye "alarm" from 2.7s to 4.7s
+}
+
+// A loose strand: it touches for 30 us, for 50, for 100, and then stays.
+scenario short-that-comes-and-goes for 5s {
+    before ready
+    once in 1min "somebody has to press again"
+    at 1.2s press sw for 120ms
+    at 2.7s set drive.shorted 1
+    at 2.70003s set drive.shorted 0
+    at 2.702s set drive.shorted 1
+    at 2.70205s set drive.shorted 0
+    at 2.704s set drive.shorted 1
+    at 2.7041s set drive.shorted 0
+    at 2.706s set drive.shorted 1
+    expect volts BM -20mV..20mV from 2.7025s
+    expect volts OUT -2V..2V from 2.7025s
+    expect eye "alarm" from 2.7s to 4.7s
+}
+
+// It comes while the button is held down, and it stays held.
+scenario short-with-the-button-held for 5.5s {
+    before ready
+    once in 1min "somebody has to press again"
+    at 1.2s press sw for 3.5s
+    at 2.7s set drive.shorted 1
+    expect volts BM -20mV..20mV from 2.7005s
+    expect eye "alarm" from 2.7s to 4.7s
+}
+
+// It comes after the 5 mA have found nothing, and before the switch closes.
+scenario short-before-it-closes for 3.5s {
+    before ready
+    once in 1min "somebody has to press again"
+    at 1.2s press sw for 120ms
+    at 1.33s set drive.shorted 1
+    expect volts BM -20mV..20mV from 1.2s
+    expect eye "alarm" from 1.4s to 3.4s
+}
+
+// It comes while the switch closes. The gates are at 2.4 V then, the worst moment: the transistor is neither shut nor open, and the monitor needs its 0.15 ms.
+scenario short-while-it-closes for 3.5s {
+    before ready
+    once in 1min "somebody has to press again"
+    at 1.2s press sw for 120ms
+    at 1.3391s set drive.shorted 1
+    expect volts BM -20mV..20mV from 1.3396s
+    expect eye "alarm" from 1.4s to 3.4s
 }
 
 // It was broken before somebody pressed: it is found with 5 mA, and the switch stays open.
@@ -746,20 +799,23 @@ scenario charges-an-empty-pack for 4.9s {
 }
 
 // The end: the current sinks, and all five shine. When the pack has lost some of it weeks later, it is filled up again.
-scenario charges-to-the-end for 9s {
+scenario charges-to-the-end for 10.4s {
     before ready
-    set c1.charge 0.9632
-    set c2.charge 0.9632
-    set c3.charge 0.9632
+    set c1.charge 0.95
+    set c2.charge 0.95
+    set c3.charge 0.95
     at 300ms set host.connected 1
-    at 6.8s set c1.charge 0.85
-    at 6.8s set c2.charge 0.85
-    at 6.8s set c3.charge 0.85
+    at 4.6s set c1.charge 0.966                    // an hour later
+    at 4.6s set c2.charge 0.966
+    at 4.6s set c3.charge 0.966
+    at 8.2s set c1.charge 0.85
+    at 8.2s set c2.charge 0.85
+    at 8.2s set c3.charge 0.85
     expect eye "5 blinks" by 4.5s
-    expect eye "5 shine" from 4s to 7s
-    expect volts BP ..12.62V
-    expect current c1 ..15mA from 6s to 6.8s
-    expect current c1 0.6A..0.82A from 8.5s to 9s
+    expect eye "5 shine" from 6s to 8.2s
+    expect volts BP ..12.62V from 2.5s             // when the charger is let in its capacitors fill, and the wires swing up to 13.7 V for a moment
+    expect current c1 ..15mA from 7.5s to 8.2s
+    expect current c1 0.6A..0.82A from 10s to 10.4s
     expect eye never "alarm"
 }
 
@@ -795,15 +851,15 @@ scenario too-warm-to-charge for 4s {
 }
 
 // They get too warm in the middle of it: it waits, and goes on when they have cooled down.
-scenario waits-until-it-is-cooler for 5.4s {
+scenario waits-until-it-is-cooler for 9.4s {
     before ready
-    at 300ms set old.connected 1
+    at 300ms set host.connected 1
     at 2.6s set warm.temperature 47C
-    at 4.3s set warm.temperature 41C
-    expect current c1 80mA..170mA from 2.3s to 2.6s
-    expect current c1 ..15mA from 3.1s to 4.3s
-    expect eye "alarm" from 2.6s to 4.5s
-    expect current c1 80mA..170mA from 5.1s to 5.4s
+    at 5.4s set warm.temperature 41C               // the monitor measures it every 2 s
+    expect current c1 0.62A..0.82A from 2.4s to 2.6s
+    expect current c1 ..15mA from 5.1s to 5.4s
+    expect eye "alarm" from 2.6s to 5.4s
+    expect current c1 0.62A..0.82A from 9s to 9.4s
 }
 
 // The plug ends a run, and it charges.
@@ -917,6 +973,16 @@ scenario plus-loose for 3s {
     at 1s press sw for 120ms
     expect volts OUT -1V..1V
     expect eye never "4 shine"
+}
+
+// That joint gets bad in a run, 1 ohm: the motor board loses its supply and comes back, and the pack is not switched on and off for ever.
+scenario joint-gets-bad for 5s {
+    before ready
+    once in 1min "somebody has to press again"
+    at 1.2s press sw for 3.5s
+    at 2.7s set leads.joint 1ohm
+    expect eye "alarm" from 2.7s to 4.7s
+    expect volts OUT ..4V from 4s
 }
 
 // A drop of solder between the two minus holes bridges the shunt: the monitor would see no short circuit any more. The motor board counts, too, and that is how

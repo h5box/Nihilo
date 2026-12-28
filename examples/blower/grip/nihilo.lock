@@ -54,11 +54,11 @@ sha256 = "4e498f5dd4a9d272376d9b527610e36da54c589ad5423fc1c08661f15088438a"
 
 [packages."my/holes"]
 version = "0.2.0"
-sha256 = "683b4cc32adb500c53419dcfae283d9257726195a0dad95e3e0c3052a46ebfe8"
+sha256 = "c1b457645af9e941a21ca45c779cae9cd46e313883ace529d9313eac73b22217"
 
 [packages."my/leads"]
 version = "0.1.0"
-sha256 = "48ec84249d1eb177a4dd1ba23c8ab775e5d810c7e29d1a989892ec33ab427fc5"
+sha256 = "04d238639b7c42e95a60f44127bc229ca9f317f0b435a4f184bda569aa3d8909"
 
 [packages."my/pack-ntc"]
 version = "0.1.0"
