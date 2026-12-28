@@ -39,7 +39,7 @@ pub use copper::{
 pub use emissions::emissions;
 pub use heat::{Heats, Warmer, endurance, heat, heat_after, heat_at, heat_with};
 pub use hotloop::hot_loops;
-pub use judge::{demands, findings, lasting_amps, overloaded_contacts};
+pub use judge::{demands, findings, lasting_amps, lasting_loads, overloaded_contacts};
 pub use load::{Growing, Once, from_nowhere, growing, lasting_watts, seldom, stated, watts};
 pub use shunt::shunts;
 pub use signal::edges;

@@ -22,7 +22,7 @@ pub use demands::Shown;
 pub use remarks::remarks;
 pub use route::route;
 pub use spots::add as add_spots;
-pub use vias::{pierced, unpierced};
+pub use vias::{pierced, silent_ground, unpierced};
 
 use crate::drc::drc;
 use crew::{Crew, news};
@@ -60,11 +60,15 @@ pub fn layout_for(d: &Design, shown: &Shown, o: &LayoutOptions, say: &mut dyn Fn
         let each = shown.nets.iter().map(|(n, amps)| format!("{} {}", d.nets[*n].name, format_si(*amps, Unit::Ampere)));
         say(&format!("room for currents that the scenarios showed: {}", each.collect::<Vec<_>>().join(", ")));
     }
+    let through = shown.ground.iter().map(|m| m.amps.max(0.0)).sum::<f64>();
+    if through > 0.0 {
+        say(&format!("{} carries {} in the scenarios, and may have no neck", d.nets[d.ground].name, format_si(through, Unit::Ampere)));
+    }
     if !shown.volts.is_empty() {
         let each = shown.volts.iter().map(|(n, volts)| format!("{} {}", d.nets[*n].name, format_si(*volts, Unit::Volt)));
         say(&format!("distance for voltages that the scenarios showed: {}", each.collect::<Vec<_>>().join(", ")));
     }
-    layout_on(&with, &shown.most, o, &mut Crew::new(threads(), say))
+    layout_on(&with, &[&shown.most[..], &shown.ground].concat(), o, &mut Crew::new(threads(), say))
 }
 
 /// The design without the words that belong to parts and pins, if it has any: they need no room of their own before all else has.
@@ -188,7 +192,8 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, crew: &mut Crew) -> R
     let done = last.cooler(d, most, crew).layout;
     Ok(crew.one("adding vias where much flows, and contacts for the jig", || {
         let mut done = done.clone();
-        vias::add(d, most, &mut done);
+        let beside: Vec<Most> = most.iter().filter(|m| m.net != d.ground).copied().collect();
+        vias::add(d, &beside, &mut done);
         spots::add(d, &mut done);
         done
     }))

@@ -84,6 +84,8 @@ pub fn cooled(d: &Design, most: &[Most], layout: &Layout, seed: u64, crew: &mut 
             0 => Care { spots: spots(), ..best.care.clone() },
             1 => Care { cuts: cuts(), ..best.care.clone() },
             2 => Care { first: first(), spots: spots(), ..best.care.clone() },
+            // The others have set their room aside before ground was poured into what was left.
+            _ if hot.iter().any(|s| s.net == d.ground) => Care { first: vec![d.ground], spots: spots(), ..best.care.clone() },
             _ => Care { spots: spots(), cuts: cuts(), seed: seed ^ (round + 1) << 32, ..best.care.clone() },
         };
         let tries = crew.all("laying the tracks so that they stay cool", TRIES, |k| {
