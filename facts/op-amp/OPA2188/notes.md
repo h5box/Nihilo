@@ -1,0 +1,10 @@
+Document SBOS525 rev C (August 2011, revised June 2016); package addendum dated 10-Nov-2025 (p. 28) and package materials 10-Aug-2026 (pp. 30-32); drawing D0008A is 4214825/C (02/2019).
+Front page (p. 1) quotes quiescent current 475 uA (Maximum), contradicting both EC tables: p. 6 (VS = ±4 V to ±18 V) gives 510 uA max at 25 C (600 uA max over -40 C to +105 C), and p. 8 (VS = ±2 V to < ±4 V) gives 485 uA max at 25 C (590 uA max over -40 C to +105 C).
+Two EC tables exist (high-voltage pp. 5-6, low-voltage pp. 7-8); values are from the first (high-voltage) table; common_low on p. 5 is at 25 C (V-), while p. 7 prints the same V- over -40 C to +105 C.
+Low-voltage EC table (p. 7) misprints common-mode input impedance as 6 || 95 (10^12 ohm || pF) instead of 6 || 9.5 as on p. 5.
+gain is taken from the first line of the high-voltage EC table (p. 5, 25 C: 130 dB min, 136 dB typ); over -40 C to +105 C AOL is 120 dB min, 126 dB typ; low-voltage table (p. 7) gives 110/120 dB at RL = 5 kohm, VS = 5 V.
+Input pins (printed -IN A, +IN A, +IN B, -IN B; written IN- A, IN+ A, IN+ B, IN- B per forms.md so facts.py strip("-") keeps the sign in counts_from) are rated (V-) - 0.5 V to (V+) + 0.5 V (p. 4; over-supply holds only +0.5V) and diode-clamped with ±10 mA max input current; output short-circuit is continuous to ground for one amplifier per package (no numeric amps rating).
+TA specified range is -40 C to +105 C (pp. 1, 4, 8, 28), while operating TA is -55 C to +125 C in Absolute Maximum Ratings (p. 4) and -40 C to +125 C in EC table (p. 8).
+swing_low and swing_high at RL = 10 kohm combine 25 C typ (220 mV) and -40 C to +105 C max (350 mV, typ 310 mV, p. 6); 25 C max is 250 mV. Over-temperature IB max is ±18 nA (p. 5).
+source.csv omits .A/.B/G4 variants and VSSOP-8 (DGK) order numbers (OPA2188AIDGKR, OPA2188AIDGKT); D0008A controlling dimensions are inches (printed mm values copied).
+Section 8.3.4 (p. 19) advises adding a series isolation resistor (e.g., 50 ohm) for heavier capacitive loads; CLOAD in the EC table (p. 6) is 1 nF typ.

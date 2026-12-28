@@ -1,0 +1,28 @@
+item,least,typical,most,unit,condition,page
+cells,-,1,-,x,-,1
+switch,-,outside,-,-,-,1
+full,-,4.300,-,V,-,3
+full_release,-,-,-,-,-,-
+full_delay,0.8,1,1.2,s,-,7
+empty,-,2.750,-,V,-,3
+empty_release,-,-,-,-,-,-
+empty_delay,115.2,144,172.8,ms,-,8
+discharge_trip,-,14,-,mV,-,3
+discharge_delay,16,20,24,ms,-,8
+short_trip,-,30,-,mV,-,3
+short_delay,125,250,375,us,-,8
+charge_trip,-,4,-,mV,-,3
+charge_delay,5.6,8,10.5,ms,-,8
+on_ohms,-,-,-,-,-,-
+supply_current,-,4,6,uA,; UVP < VDD < 3.9V,6
+empty_current,-,-,0.1,uA,; VPACK < VBAT VDD=1.5V,6
+flat_charging,-,yes,-,-,-,1
+output_high_ohms,-,-,-,-,-,-
+output_low_ohms,-,-,-,-,-,-
+theta_jb,-,94.7,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=,-

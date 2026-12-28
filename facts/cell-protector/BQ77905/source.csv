@@ -1,0 +1,33 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"BQ77904, BQ77905 3-Series to 20-Series Ultra Low-Power Voltage, Current, Temperature, and Open-Wire Stackable Lithium-Ion Battery Protector",,,,,1
+document,SLUSCM3K,,,,,1
+revision,K,,,,,1
+date,JUNE 2016 - REVISED JULY 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/bq77905.pdf,,,,,1
+sha256,14a6ee1db2faeb6cc447468ff49eef81af45db7f966fb2cd777b8ea799b83c3d,,,,,1
+pages,48,,,,,1
+number,BQ7790509PWR,TSSOP-20,-40C..85C,reel 2000,-,39
+number,BQ7790400PW,TSSOP-20,-40C..85C,tube 70,cells=3..4 full=4225mV full_delay=2s empty=2200mV empty_delay=2s discharge_trip=40mV discharge_delay=1420ms short_trip=100mV,39
+number,BQ7790400PWR,TSSOP-20,-40C..85C,reel 2000,cells=3..4 full=4225mV full_delay=2s empty=2200mV empty_delay=2s discharge_trip=40mV discharge_delay=1420ms short_trip=100mV,39
+number,BQ7790500PW,TSSOP-20,-40C..85C,tube 70,full=4200mV full_delay=0.5s empty=2600mV discharge_trip=30mV discharge_delay=1420ms short_trip=120mV,39
+number,BQ7790500PWR,TSSOP-20,-40C..85C,reel 2000,full=4200mV full_delay=0.5s empty=2600mV discharge_trip=30mV discharge_delay=1420ms short_trip=120mV,39
+number,BQ7790502PW,TSSOP-20,-40C..85C,tube 70,empty=2700mV discharge_trip=85mV short_trip=240mV,39
+number,BQ7790502PWR,TSSOP-20,-40C..85C,reel 2000,empty=2700mV discharge_trip=85mV short_trip=240mV,39
+number,BQ7790503PW,TSSOP-20,-40C..85C,tube 70,full=4200mV empty=2700mV empty_delay=2s discharge_trip=80mV discharge_delay=1420ms short_trip=320mV,39
+number,BQ7790503PWR,TSSOP-20,-40C..85C,reel 2000,full=4200mV empty=2700mV empty_delay=2s discharge_trip=80mV discharge_delay=1420ms short_trip=320mV,39
+number,BQ7790505PW,TSSOP-20,-40C..85C,tube 70,empty=2700mV discharge_trip=60mV discharge_delay=10ms short_trip=100mV,39
+number,BQ7790505PWR,TSSOP-20,-40C..85C,reel 2000,empty=2700mV discharge_trip=60mV discharge_delay=10ms short_trip=100mV,39
+number,BQ7790508PW,TSSOP-20,-40C..85C,tube 70,full=3900mV empty=2000mV,39
+number,BQ7790508PWR,TSSOP-20,-40C..85C,reel 2000,full=3900mV empty=2000mV,39
+number,BQ7790509PW,TSSOP-20,-40C..85C,tube 70,-,39
+number,BQ7790511PW,TSSOP-20,-40C..85C,tube 70,empty=2700mV discharge_delay=350ms short_trip=280mV,39
+number,BQ7790511PWR,TSSOP-20,-40C..85C,reel 2000,empty=2700mV discharge_delay=350ms short_trip=280mV,40
+number,BQ7790512PW,TSSOP-20,-40C..85C,tube 70,full=4175mV empty=2800mV discharge_trip=75mV discharge_delay=1420ms short_trip=300mV,40
+number,BQ7790512PWR,TSSOP-20,-40C..85C,reel 2000,full=4175mV empty=2800mV discharge_trip=75mV discharge_delay=1420ms short_trip=300mV,40
+number,BQ7790518PW,TSSOP-20,-40C..85C,tube 70,empty=2750mV discharge_trip=70mV discharge_delay=180ms short_trip=300mV,40
+number,BQ7790518PWR,TSSOP-20,-40C..85C,reel 2000,empty=2750mV discharge_trip=70mV discharge_delay=180ms short_trip=300mV,40
+number,BQ7790521PW,TSSOP-20,-40C..85C,tube 70,full=3700mV discharge_trip=70mV discharge_delay=180ms short_trip=320mV,40
+number,BQ7790521PWR,TSSOP-20,-40C..85C,reel 2000,full=3700mV discharge_trip=70mV discharge_delay=180ms short_trip=320mV,40
+number,BQ7790522PW,TSSOP-20,-40C..85C,tube 70,empty=2800mV discharge_trip=80mV short_trip=300mV,40
+number,BQ7790522PWR,TSSOP-20,-40C..85C,reel 2000,empty=2800mV discharge_trip=80mV short_trip=300mV,40

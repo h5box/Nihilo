@@ -1,0 +1,9 @@
+- Contradiction on ESD: page 1 Features claims 2 kV HBM / 1.5 kV CDM, whereas Section 6.2 (p.5) specifies +-1000 V HBM / +-1000 V CDM (Rev AE, p.27, explicitly lowered HBM from +-2000 V to +-1000 V); Table 6.2 governs.
+- Contradiction on IB: page 1 Features claims 50 nA max across -40 C..125 C, whereas Section 6.5 (p.7) lists -10 nA typ / -35 nA max at 25 C and -60 nA max over -40 C..85 C; magnitudes entered per Rule 9.
+- Mega-datasheet (`SLOS066AE`, 65 pp.) covers LM124/LM224/LM324/LM2902 legacy, K, and B/BA variants; `limits.csv` and `values.csv` are for `LM324BIDR` (LM324B, SOIC-14 `D0014A`). `source.csv` lists all active non-plating/non-obsolete SOIC-14 order numbers (omitting `.A`/`.B`/`E4`/`G4` and obsolete `D`/`G3` rows, plus TSSOP/WQFN/etc.); legacy non-B variants differ in supply (30 V or 26 V vs 36 V), ESD (+-500 V HBM for non-B/non-K), and other specs beyond `offset`.
+- `VCC-` (pin 11) is `power-in` because Table 5-1 names it negative supply (or ground for single-supply use); single-supply VCC (3..36 V op, 40 V abs max) is entered on `VCC+`. Differential input voltage VID abs max is +-40 V (Table 6.1, p.5).
+- `common_high` uses the widest temperature range row (`-40 C..85 C`, `VS=5..36 V`: `V+ - 2 V`); at 25 C (`VS=3..36 V`) it is `V+ - 1.5 V`.
+- `swing_high` (p.8) has three `IOUT` rows and no `RL` rows, so the first (`-50 uA`: 1.35 typ / 1.5 max V) is entered; `-1 mA` is 1.4/1.6 V and `-5 mA` is 1.5/1.75 V.
+- `swing_low` (p.8) enters `rl=..10kohm` (5/20 mV, `VS=5 V`, -40 C..85 C) and the first `rl=-` row (`50 uA`: 100/150 mV); `1 mA` is 0.75/1 V.
+- `supply_current` enters the first row (`VS=5 V`: 240 typ / 300 max uA per amp, -40 C..85 C); `VS=36 V` row is 350/750 uA per amp.
+- `D0014A` (p.49) prints `6.2 / 5.8 TYP` for overall span and omits stand-alone package watts (Table 6.4 p.6 gives `RthetaJA=99.3 C/W`, `RthetaJB=57.5 C/W`, no `RthetaJC(bot)`).

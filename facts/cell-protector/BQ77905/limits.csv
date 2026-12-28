@@ -1,0 +1,30 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,VDD,-0.3V,36V,6
+all,absolute,AVDD,-0.3V,3.6V,6
+all,absolute,VC5 VC4 VC3 VC2 VC1,-0.3V,36V,6
+all,absolute,SRP SRN,-0.3V,3.6V,6
+all,absolute,DSG CHGU,-0.3V,20V,6
+all,absolute,CHG,-30V,20V,6
+all,absolute,LD,-30V,20V,6
+all,absolute,TS,-0.3V,3.6V,6
+all,absolute,VTB,-0.3V,3.6V,6
+all,absolute,CCFG,-0.3V,3.6V,6
+all,absolute,CTRC CTRD,-0.3V,36V,6
+all,operating,VDD,3V,25V,6
+all,operating,AVDD VTB,0V,3V,6
+all,operating,VC1,0V,5V,6
+all,operating,SRN SRP,-0.2V,0.8V,6
+all,operating,LD,0V,16V,6
+all,operating,CHG CHGU DSG,0V,16V,6
+all,operating,CTRC CTRD,0V,-,6
+all,operating,CCFG,0V,-,6
+all,operating,TS,0V,-,6
+all,max,DSG,-,1mA,6
+all,max,CHGU,-,1mA,6
+all,max,CHG,-,1mA,6
+all,watts,,-,-,-
+all,theta-ja,,-,98.4C/W,7
+all,junction,,-,-,-
+all,ambient,,-40C,85C,6
+all,esd-hbm,,-,1000V,6

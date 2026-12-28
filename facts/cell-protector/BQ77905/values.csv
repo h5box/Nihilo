@@ -1,0 +1,28 @@
+item,least,typical,most,unit,condition,page
+cells,3,-,5,x,-,4
+switch,-,outside,-,-,-,1
+full,-,4250,-,mV,-,4
+full_release,-,-,-,-,-,-
+full_delay,0.8,1,1.4,s,-,10
+empty,-,2500,-,mV,-,4
+empty_release,-,-,-,-,-,-
+empty_delay,0.8,1,1.5,s,-,10
+discharge_trip,-,50,-,mV,-; OCD1,4
+discharge_delay,640,700,825,ms,-; OCD1,10
+short_trip,-,200,-,mV,-,4
+short_delay,220,400,610,us,-,10
+charge_trip,-,-,-,-,-,-
+charge_delay,-,-,-,-,-,-
+on_ohms,-,-,-,-,-,-
+supply_current,-,6,9,uA,-; VDD=20V cells=4V,7
+empty_current,-,-,0.5,uA,-; VDD<VSHUT,7
+flat_charging,-,no,-,-,-,26
+output_high_ohms,15,-,20,ohm,-; DSG target on resistance,21
+output_low_ohms,-,0.5,-,kohm,-; CHG off resistance,8
+theta_jb,-,49.3,-,C/W,-,7
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

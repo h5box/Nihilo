@@ -1,0 +1,26 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMx24, LMx24x, LMx24xx, LM2902, LM2902x, LM2902xx, LM2902xxx Quadruple Operational Amplifiers",,,,,1
+document,SLOS066AE,,,,,1
+revision,AE,,,,,27
+date,SEPTEMBER 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm324.pdf,,,,,-
+sha256,8d05ec37b90899f16c1c21e92dfeac6302c9a0f24de09858303474a98baa8610,,,,,-
+pages,65,,,,,-
+number,LM324BIDR,SOIC-14,-40C..85C,reel 3000,-,34
+number,LM324BAIDR,SOIC-14,-40C..85C,reel 3000,offset=2mV,34
+number,LM2902BIDR,SOIC-14,-40C..125C,reel 3000,-,32
+number,LM2902BAIDR,SOIC-14,-40C..125C,reel 3000,offset=2mV,32
+number,LM124DR,SOIC-14,-55C..125C,reel 2500,offset=5mV,30
+number,LM224ADR,SOIC-14,-25C..85C,reel 2500,-,31
+number,LM224DR,SOIC-14,-25C..85C,reel 2500,offset=5mV,31
+number,LM224KADR,SOIC-14,-25C..85C,reel 2500,-,32
+number,LM224KDR,SOIC-14,-25C..85C,reel 2500,offset=5mV,32
+number,LM2902DR,SOIC-14,-40C..125C,reel 2500,offset=7mV,32
+number,LM2902KAVQDR,SOIC-14,-40C..125C,reel 2500,offset=2mV,32
+number,LM2902KDR,SOIC-14,-40C..125C,reel 2500,offset=7mV,33
+number,LM2902KVQDR,SOIC-14,-40C..125C,reel 2500,offset=7mV,33
+number,LM324ADR,SOIC-14,0C..70C,reel 2500,-,34
+number,LM324DR,SOIC-14,0C..70C,reel 2500,offset=7mV,34
+number,LM324KADR,SOIC-14,0C..70C,reel 2500,-,35
+number,LM324KDR,SOIC-14,0C..70C,reel 2500,offset=7mV,35
