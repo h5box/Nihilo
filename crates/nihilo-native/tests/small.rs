@@ -212,6 +212,24 @@ fn a_scale_weighs_as_in_full() {
     assert!(a.readings.all > 10000, "{:?}", a.readings);
 }
 
+/// What a load that changes leaves behind in the filter before a converter of 24 bits it reads for some 20 ms. Held against the full run that is
+/// solved as exactly as can be, for with the usual tolerances that one is off by 62 steps itself. 16 steps of 1.5 nV are half of what the
+/// inputs of the converter say that they tell apart.
+#[test]
+fn a_scale_settles_as_exactly_as_can_be() {
+    let p = fake::copied("../../examples/blocks/scale");
+    let d = fake::compile(&p);
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let full = nihilo_native::build(&p, &d).unwrap();
+    let sc = small::later(fake::scenario(&d, "ends")).pop().unwrap();
+    let codes = |r: SimReport| r.nodes[0].readings.iter().flat_map(|r| r.codes.clone()).collect::<Vec<_>>();
+    let (exact, small) = (codes(play_with(&full, &d, &sc, Fidelity::Exact)), codes(play(&form, &d, &sc)));
+    let off: Vec<(f64, i64)> = exact.iter().zip(&small).map(|(a, b)| (a.0, i64::from(b.1) - i64::from(a.1))).collect();
+    println!("{:?}", off.iter().filter(|o| o.1 != 0).collect::<Vec<_>>());
+    assert!(exact.len() == small.len() && exact.len() > 100, "{} and {}", exact.len(), small.len());
+    assert!(off.iter().all(|o| o.1.abs() <= 16), "{off:?}");
+}
+
 /// What an ear beside the device says of the current that it feels may differ by the last digit, what the firmware prints may not:
 /// 0.013505 and 0.013469 W are 0.014 and 0.013. The amplifier hears 5 uV and says so, or its tone would be 3 % louder.
 #[test]
@@ -948,6 +966,7 @@ fn an_arc_goes_out_as_in_full() {
 /// capacitor beside the upper resistor of the divider FB falls before its share of the output does, and the network at COMP takes a
 /// hundred microseconds though it is some pF. And one that rests between two looks still sees that its input slides, takes what its
 /// load takes, and nothing at all once it is off.
+/// Another knows from the current at two moments when its pulse has to end.
 #[test]
 fn converters_are_as_in_full() {
     let cases = [
@@ -956,8 +975,26 @@ fn converters_are_as_in_full() {
         ("power/ap63205", &["efficient"]),
         ("power/mp1584", &["loads"]),
         ("power/tps61070", &["converts"]),
+        ("power/tps61040", &["heavy"]),
+        ("power/tps61023", &["stepped"]),
     ];
     packages_are_as_in_full(&cases);
+}
+
+/// Who asks to be called when an input moves hears of it although the circuit has it where it goes already, and not later because the step
+/// ahead was made while nobody listened: a comparator did not see its supply fall, and was 50 us late behind 10 kohm and 10 nF. And what only
+/// capacitors hold keeps its share of a jump.
+#[test]
+fn who_waits_at_an_input_is_called() {
+    packages_are_as_in_full(&[("analog/comparator", &["charge"][..]), ("crystal/fc-135", &["blocks"])]);
+}
+
+/// What a divider makes of a supply that drifts has gone with it all along, and is no jump at the end of each word that is told of the
+/// supply: FB of a converter then lay behind by all of the way, and its output 30 mV too high. And who turns at a voltage of such a
+/// divider does so when it is there, and not at the next word: a charger that breaks raises its 5 V by 50 mV in each microsecond.
+#[test]
+fn a_divider_goes_along_with_its_supply() {
+    packages_are_as_in_full(&[("power/tps63802", &["start", "stepped"][..]), ("block/usb-c-5v", &["broken-charger"])]);
 }
 
 /// The coil of a cable swings with the capacitors behind the plug, and a resistor with a capacitor, or two diodes that stand against each
@@ -992,6 +1029,27 @@ fn what_moves_no_volts_is_counted() {
 #[test]
 fn a_bus_beside_a_supply_keeps_its_time() {
     packages_are_as_in_full(&[("power/ch224a", &["silent"]), ("block/shaft-encoder", &["unplugged"])]);
+}
+
+/// A supply behind a switch that has just opened hangs on its capacitors alone. A bridge that takes 1 A out of 0.2 uF there switches itself off at
+/// 6.1 V within 0.2 us: taken for as stiff as before, the supply was at 5.3 V by then and 0.6 V too low from then on.
+#[test]
+fn a_supply_that_was_let_go_gives_way() {
+    let p = fake::copied("../../examples/blocks/stop-valve");
+    let d = fake::compile(&p);
+    let forms = [nihilo_native::build(&p, &d).unwrap(), small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap()];
+    let sc = Scenario { duration: 0.4015, expects: Vec::new(), ..small::later(fake::scenario(&d, "stopped")).remove(1) };
+    let how = SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None };
+    let net = d.nets.iter().position(|n| n.name == "SEEN_BY_METER").unwrap();
+    let [full, form] = forms.each_ref().map(|image| {
+        let o = RunOptions { waves: vec![net], ..RunOptions::default() };
+        let r = run_scenario(&mut Session::start(image, &d, &how).unwrap(), &d, &sc, &o).unwrap();
+        let points = &r.nodes[0].waves[0].points;
+        let k = points.partition_point(|p| p.0 < 0.4012);
+        let ([a, b], share) = ([points[k - 1], points[k]], (0.4012 - points[k - 1].0) / (points[k].0 - points[k - 1].0));
+        a.1 + share * (b.1 - a.1)
+    });
+    assert!(full > 5.0 && full < 6.1 && (full - form).abs() < 0.01, "{full} V in full, {form} V in the small form");
 }
 
 /// A surge that rises and falls again: the current of a clamp bends where it begins to conduct, and its two ends say nothing of that.
