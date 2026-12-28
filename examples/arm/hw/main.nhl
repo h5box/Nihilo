@@ -1,0 +1,145 @@
+// An arm of three joints: turn, shoulder and elbow, each a bus servo. All at 0 it stands upright.
+//
+// x looks ahead, z up. A positive angle leans shoulder and elbow ahead.
+
+use board
+use link/sts3215
+
+solid Foot {
+    brief "foot"
+    material "PETG"
+    color "#e8a33d"
+    box plate from -92mm -40mm 0mm to 40mm 40mm 5mm
+    cylinder posts 6mm x 2.4mm at -8.3mm -10.25mm 5mm, -8.3mm 10.25mm 5mm, -32.75mm -10.25mm 5mm, -32.75mm 10.25mm 5mm
+    cylinder feet 8mm x 8mm at -86mm -18mm 5mm, -86mm 18mm 5mm, -44mm -18mm 5mm, -44mm 18mm 5mm
+    hole mount 5.5mm in plate.top through at -22mm -32mm, -22mm 32mm, 32mm -32mm, 32mm 32mm // it has to be screwed down
+    hole servo 2.4mm in plate.bottom depth 7.4mm cone 4.6mm at -8.3mm -10.25mm, -8.3mm 10.25mm, -32.75mm -10.25mm, -32.75mm 10.25mm
+    thin servo 1.8mm
+    cut cylinder threads 2.5mm x 7mm at -86mm -18mm 6mm, -86mm 18mm 6mm, -44mm -18mm 6mm, -44mm 18mm 6mm
+}
+
+// It stands on the disc of the first servo and holds the second one by its back.
+solid Turret {
+    brief "turret"
+    material "PETG"
+    color "#e8a33d"
+    cylinder hub 30mm x 6mm
+    box wall from -14mm -26mm 0mm to 14mm -20mm 58mm
+    box floor from -14mm -26mm 0mm to 14mm 0mm 6mm
+    cylinder posts 6mm x 2.4mm at -10.25mm -20mm 37.7mm, 10.25mm -20mm 37.7mm, -10.25mm -20mm 13.25mm, 10.25mm -20mm 13.25mm along y
+    round root 4mm wall.back floor.top
+    hole horn 3.4mm in hub.top through ring 4 across 14mm
+    hole servo 2.4mm in wall.front depth 8.4mm cone 4.6mm at -10.25mm 37.7mm, 10.25mm 37.7mm, -10.25mm 13.25mm, 10.25mm 13.25mm
+    thin servo 1.8mm
+    hold hub.bottom
+    load carry 1Nm along y on wall.back
+}
+
+solid Upper {
+    brief "upper arm"
+    material "PETG"
+    color "#e8a33d"
+    // Drawn as it lies on the bed of the printer: x is the way to the elbow.
+    cylinder hub 28mm x 6mm
+    box bar from 0mm -14mm 0mm to 100mm 14mm 6mm
+    cylinder posts 6mm x 2.4mm at 91.7mm -10.25mm 6mm, 91.7mm 10.25mm 6mm, 67.25mm -10.25mm 6mm, 67.25mm 10.25mm 6mm
+    hole horn 3.4mm in hub.bottom through ring 4 across 14mm
+    hole servo 2.4mm in bar.bottom depth 8.4mm cone 4.6mm at 91.7mm -10.25mm, 91.7mm 10.25mm, 67.25mm -10.25mm, 67.25mm 10.25mm
+    thin servo 1.8mm
+    hold hub.top
+    load carry 5N along y on bar.right
+}
+
+solid Fore {
+    brief "forearm"
+    material "PETG"
+    color "#e8a33d"
+    cylinder hub 28mm x 6mm
+    box bar from 0mm -12mm 0mm to 96mm 12mm 6mm
+    hole horn 3.4mm in hub.bottom through ring 4 across 14mm
+    hole tool 3.4mm in bar.bottom through at 74mm -7mm, 74mm 7mm, 90mm -7mm, 90mm 7mm // for what it is to carry
+    hold hub.top
+    load carry 5N along y on bar.right
+}
+
+solid Board {
+    brief "board"
+    bought "board of the arm" 0g
+    box board 50mm x 44mm x 1.6mm
+    box jack 26mm x 10mm x 12mm at -28mm 0mm 1.6mm
+    box sockets 13mm x 66mm x 9mm at 9mm 0mm 1.6mm
+    box pins 48mm x 26mm x 4mm at 0mm 0mm -4mm
+    box more-pins 30mm x 44mm x 4mm at 0mm 0mm -4mm
+    hole screws 3.2mm in board.top through at -21mm -18mm, 21mm -18mm, -21mm 18mm, 21mm 18mm
+}
+
+assembly Still {
+    put Foot
+    put Sts3215Last as servo at 0mm 0mm 33mm turn z 180deg
+    screws under-servo "M2" 12mm tapping in Foot.servo
+    put Board at -65mm 0mm 13mm
+    screws on-board "M3" 8mm tapping in Board.screws
+}
+assembly Turning {
+    put Turret
+    put Sts3215Last as servo at 0mm 8mm 46mm turn x -90deg turn y 90deg from y
+    screws behind-servo "M2" 12mm tapping in Turret.servo
+}
+assembly Lifted {
+    put Upper at 0mm 23.6mm 0mm turn x 90deg turn y -90deg
+    put Sts3215Last as servo at 0mm -10.4mm 100mm turn x 90deg turn y 90deg from back y
+    screws behind-servo "M2" 12mm tapping in Upper.servo
+}
+assembly Bent {
+    put Fore at 0mm -26mm 0mm turn x -90deg turn y -90deg
+}
+
+// All of it upright, in the order in which hands do it: the screws below the second servo come before that servo.
+assembly Whole {
+    put Still
+    do "Give the servos the numbers 1, 2 and 3, each alone on the wire: from the factory all of them are 1." at Still.servo
+    put Turret at 0mm 0mm 42.6mm
+    screws turn-horn "M3" 8mm in Turret.horn
+    put Sts3215Last as second at 0mm 8mm 88.6mm turn x -90deg turn y 90deg from y
+    screws behind-second "M2" 12mm tapping in Turret.servo
+    put Upper at 0mm 23.6mm 88.6mm turn x 90deg turn y -90deg from y
+    screws shoulder-horn "M3" 8mm in Upper.horn
+    put Sts3215Last as third at 0mm -10.4mm 188.6mm turn x 90deg turn y 90deg from back y
+    screws behind-third "M2" 12mm tapping in Upper.servo
+    put Fore at 0mm -26mm 188.6mm turn x -90deg turn y -90deg from back y
+    screws elbow-horn "M3" 8mm in Fore.horn
+    do "Plug each servo into the one before it, and the first one into the socket SERVOS." at Still.servo second third
+}
+
+machine Arm {
+    brief "Three joints that carry something of 200 g around"
+    body Whole
+
+    link foot { body Still; mass from body }
+    link turret { body Turning; mass from body }
+    link upper { body Lifted; mass from body }
+    link fore { body Bent; mass from body }
+    link hand { cylinder 20mm x 10mm; mass 10g } // the place of the tool, and its screws
+
+    joint turn from foot to turret { hinge z; at 0mm 0mm 42.6mm; range -120deg..120deg; torque 3Nm; speed 4.9rad/s; drive board/servo1.OUT backlash 0.5deg; safe coast }
+    joint shoulder from turret to upper { hinge y; at 0mm 0mm 46mm; range -60deg..80deg; torque 3Nm; speed 4.9rad/s; drive board/servo2.OUT backlash 0.5deg; safe coast }
+    joint elbow from upper to fore { hinge y; at 0mm 0mm 100mm; range -110deg..110deg; torque 3Nm; speed 4.9rad/s; drive board/servo3.OUT ratio -1 backlash 0.5deg; safe coast }
+    joint tool from fore to hand { fixed; at 0mm -23mm 82mm }
+
+    board: ArmBoard { on foot at -65mm 0mm 13mm; stand-in Board; mass 20g; without wires } // mass: an estimate
+    commands board/term "go {turn} {shoulder} {elbow}\n"
+
+    limits { mass 1kg; ambient 5C..40C }
+}
+
+// Where the hand gets to is geometry: 88.6 mm + 100 mm cos 40 + 82 mm cos 100 = 151.0 mm high, 100 mm sin 40 + 82 mm sin 100 = 145.0 mm ahead.
+// It carries 200 g, 1.96 N.
+scenario carries for 4s {
+    pose shoulder 10deg
+    pose elbow 20deg
+    at 0s push hand 0N 0N -1.96N
+    at 300ms go turn 0deg shoulder 40deg elbow 60deg
+    expect board/term "at 0 40 60" by 3s
+    expect height hand 148mm..154mm from 3s
+    expect ahead hand 142mm..148mm from 3s
+}
