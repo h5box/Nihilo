@@ -2924,19 +2924,6 @@ static void find_late(tap_state *q, double h) {
     q->late = late;
 }
 
-/* A cluster has taken so much more than it told between two moments. What of that is older than the last point of the
- * supplies is late too: as if it had flowed since then, 0.8 uC that somebody was off by in 168 us were 14 A for the 56
- * ns of a step, and who looked at the end of it saw half a volt. */
-static void make_up_for(nh_circuit *c, int tap, nh_time from, nh_time to, double charge) {
-    const cluster_state *s = &cluster_of(c)[nh_design.tap[tap].cluster];
-    if (charge == 0 || s->rest || s->stale || from >= s->at)
-        return;
-    tap_state *q = &tap_of(c)[tap];
-    double all = seconds(from, to), old = charge * seconds(from, earlier(s->at, to)) / all;
-    q->late_delay = joint_delay(q->late, larger(q->late_delay, q->gentle), old, larger(all, q->gentle));
-    q->late += old;
-}
-
 /* What was announced for the time between two moments. */
 static double told(const piece_state *q, nh_time from, nh_time to) {
     double a = seconds(q->at, from), b = seconds(q->at, to);
@@ -3016,6 +3003,24 @@ static void check_balance(nh_circuit *c, int tap, nh_time from, nh_time to, doub
          "there. This is a mistake of the simulation and none of the device",
          net < 0 ? "a node inside of a part" : nh_design.net[net].name, fabs(wrong) * 1e6, seconds(0, from),
          seconds(0, to), fabs(wrong) / holds);
+}
+
+/* A cluster has taken so much more than it told between two moments. The supplies make up for it in the step in which
+ * they hear of it, and somebody whose step ends there takes that current for the one that flows. Where it would bring
+ * the net out of balance within a tenth of the time in which the charge gathered, what is older than the last point of
+ * the supplies is late too, as if it had flowed since then: 0.8 uC that somebody was off by in 168 us were 14 A for the
+ * 56 ns of a step, and who looked at the end of it saw half a volt. The rest is paid at once. */
+static void make_up_for(nh_circuit *c, int tap, nh_time from, nh_time to, double charge) {
+    const cluster_state *s = &cluster_of(c)[nh_design.tap[tap].cluster];
+    tap_state *q = &tap_of(c)[tap];
+    if (charge == 0 || s->rest || s->stale || from >= s->at)
+        return;
+    double all = seconds(from, to), step = to > s->at ? seconds(s->at, to) : s->span1;
+    double old = charge * seconds(from, earlier(s->at, to)) / all;
+    if (fabs(old) * all / 10 <= UNBALANCED_VOLTS * larger(q->farads, BALANCED_FARADS) * step)
+        return;
+    q->late_delay = joint_delay(q->late, larger(q->late_delay, q->gentle), old, larger(all, q->gentle));
+    q->late += old;
 }
 
 /* What really was taken up to t replaces what was announced. The cluster is about to
