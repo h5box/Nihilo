@@ -567,3 +567,30 @@ supervisor/STWD100,values,+ item=valid_from,least=1.9V typical=2.2V most=2.7V,13
 analog-switch/CD4053B,values,+ item=common,typical=AX_OR_AY_OUT_IN/BX_OR_BY_OUT_IN/CX_OR_CY_OUT_IN,17,once
 analog-switch/CD4053B,values,+ item=chooses,typical=AX_IN_OUT|BX_IN_OUT|CX_IN_OUT/AY_IN_OUT|BY_IN_OUT|CY_IN_OUT,17,once
 analog-switch/CD4053B,values,+ item=enable_active,typical=low,17,once
+analog-switch/CD74HC4051,pins,pad=3,name=A,3,once
+analog-switch/CD74HC4051,values,item=off_leakage,most=2uA,10,once
+analog-switch/CD74HC4051,values,item=on_time,most=57ns condition=vcc=?->vcc=6V,16,once
+analog-switch/CD74HC4051,values,item=off_time,most=57ns condition=vcc=?->vcc=6V,14,once
+analog-switch/CD74HC4051,values,item=supply_current,most=160uA,10,once
+analog-switch/CD74HC4051,values,+ item=common,typical=A,3,once
+analog-switch/CD74HC4051,values,+ item=chooses,typical=A0/A1/A2/A3/A4/A5/A6/A7,25,once
+analog-switch/CD74HC4051,values,+ item=enable_active,typical=low,25,once
+# "Ax" at the 30 V of page 6 are address inputs; both readers took them for the channels, which end 0.5 V beyond the supply.
+analog-switch/CD74HC4051,limits,what=absolute pin=A0,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A1,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A2,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A3,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A4,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A5,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A6,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A7,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A0,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A1,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A2,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A3,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A4,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A5,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A6,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A7,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A,low=-0.5V high=-,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A,high=0.5V,6,once

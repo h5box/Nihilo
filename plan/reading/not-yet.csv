@@ -29,7 +29,6 @@ relay,number,2,8,20,HF115F JW1,"no pins agreed; the writer is there (tools/parts
 efuse,number,0,10,19,,"the writer is there (tools/parts/efuse.py); TPS25200, TPS25924, TPS2595, TPS2596, TPS25982, TPS2640 and TPS2662 have open cells, and some of them pins that it does not know"
 linear-regulator,model,2,35,53,LP2951 LT3045,"an output that two resistors at FB set can be written now; LP2951 switches on while its pin is low, and LT3045 has a current at SET"
 analog-switch,model,1,11,20,TMUX6136,a lower supply that has to be below ground; here it is at ground
-analog-switch,number,1,11,20,CD74HC4051,"name of pad 3, leakage, times and supply current"
 diode,model,1,28,47,BAS40-04,"the highest voltages at 1 mA, 10 mA and 40 mA lie on no curve with one resistance"
 mosfet,number,1,58,92,CSD25310Q2,"where its eight pads stand: lands.csv, off the drawing"
 step-down,model,1,52,69,AP63300,"its start in the bench ends above the window of the output"
