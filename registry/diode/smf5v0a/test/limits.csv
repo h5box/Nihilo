@@ -14,3 +14,5 @@ Smf5v0a,ambient,,,,-
 Smf5v0a,esd-hbm,,,,-
 Smf5v0a,esd-contact,,,30kV,1
 Smf5v0a,standoff,,,5V,2
+# The model, held against the document again on 28 December 2026: breakdown 6.4 V to 7.0 V and 9.2 V at 21.7 A as on page 2. Figure 6 on page 4 has 800 pF at 0 V and 450 pF at half the stand-off: the package has
+# 500 pF, and 1200 pF in its comment, to be put right with its next change.
