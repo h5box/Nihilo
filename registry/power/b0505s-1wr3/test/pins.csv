@@ -1,5 +1,0 @@
-part,pad,name,kind
-B0505s1wr3,1,NVin,ground
-B0505s1wr3,2,PVin,power-in
-B0505s1wr3,3,NVout,ground
-B0505s1wr3,4,PVout,power-out

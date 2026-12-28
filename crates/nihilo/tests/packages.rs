@@ -1217,7 +1217,8 @@ fn complaints(s: &Sourcing) -> Vec<String> {
     {
         out.push(format!("{} is a number of {owner}, but {} makes it: take the original, or a number of its own", s.mpn, s.maker));
     }
-    if s.lcsc.as_deref().is_some_and(|n| n.starts_with("C9900") || !n.starts_with('C') || !n[1..].bytes().all(|b| b.is_ascii_digit())) {
+    // Made up numbers were `C99000` and more digits; C99009 is a crystal of Epson.
+    if s.lcsc.as_deref().is_some_and(|n| n.starts_with("C99000") || !n.starts_with('C') || !n[1..].bytes().all(|b| b.is_ascii_digit())) {
         out.push(format!("nobody can order {}", s.lcsc.as_deref().unwrap_or_default()));
     }
     out
