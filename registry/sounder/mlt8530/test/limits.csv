@@ -1,4 +1,5 @@
 # Jiangsu Huaneng Electronics (HNDZ), MLT-8530, 5/22/2017
+# Pads and their order: page 4, held against the package in December 2026.
 part,what,pin,low,high,page
 # "Rated Current Max. 95mA at 2700Hz 50% duty square wave 5Vo-p", i.e. of a driven coil, not DC.
 Mlt8530,amps,,,95mA,2
