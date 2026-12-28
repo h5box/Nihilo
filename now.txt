@@ -1,6 +1,6 @@
-m-thermometer: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/blind/busbar-thermometer fab --effort 4
-test plan: where VM to line.B ends, which climbs for seconds, on 128 good boards
-test plan: where VM to rtie.B ends, which climbs for seconds, on 128 good boards
-test plan: where VM to rslow.B ends, which climbs for seconds, on 128 good boards
-test plan: 10 of 196 faulty boards, about 70 s left
-test plan: 20 of 196 faulty boards, about 80 s left
+pp-c-pr1: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 1
+test nothing_is_drawn_as_a_line ... ok
+test a_lamp_below_a_cover ... ok
+test no_black_pieces has been running for over 60 seconds
+test nothing_goes_through_the_board has been running for over 60 seconds
+test nothing_shines_through_a_closed_shell has been running for over 60 seconds
