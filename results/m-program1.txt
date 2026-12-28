@@ -1,0 +1,77 @@
+part 2c7a273c79ba04a9de114234b26c226b360465e7 program 1
+passed, code 0, 1523 s
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 91.27s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 105.36s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 286.77s
+test result: ok. 85 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 714.89s
+test a_camera_sees_what_is_in_its_picture_and_has_nothing_before_it ... ok
+successes:
+---- whoever_has_no_lens_sees_nothing stdout ----
+0.0 s: nihilo sim
+0.0 s: nihilo sim
+0.0 s: nihilo sim
+---- a_camera_sees_what_is_in_its_picture_and_has_nothing_before_it stdout ----
+0.2 s: nihilo sim
+0.2 s: nihilo sim
+successes:
+    a_camera_sees_what_is_in_its_picture_and_has_nothing_before_it
+    whoever_has_no_lens_sees_nothing
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+     Running tests/step.rs (/opt/nihilo-worker/target/debug/build/nihilo/9b27bcfe3164d4f4/out/step-9b27bcfe3164d4f4)
+running 3 tests
+test nothing_to_step ... ok
+test the_program_in_the_guide_runs ... ok
+test a_machine_is_an_environment_of_gymnasium ... ok
+successes:
+---- a_machine_is_an_environment_of_gymnasium stdout ----
+153 steps of 10 ms in a second, 1.5 times real time; 20 resets among them
+successes:
+    a_machine_is_an_environment_of_gymnasium
+    nothing_to_step
+    the_program_in_the_guide_runs
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.72s
+     Running tests/words.rs (/opt/nihilo-worker/target/debug/build/nihilo/38c94804a5110f43/out/words-38c94804a5110f43)
+running 2 tests
+test an_archive_has_every_first_page ... ok
+test commands_that_are_named_exist has been running for over 60 seconds
+test commands_that_are_named_exist ... ok
+successes:
+---- commands_that_are_named_exist stdout ----
+0.0 s: nihilo explain B010
+0.0 s: nihilo explain B011
+0.0 s: nihilo explain B012
+0.0 s: nihilo explain C
+0.0 s: nihilo explain C013
+0.0 s: nihilo explain C050
+0.0 s: nihilo explain C072
+0.0 s: nihilo explain F01
+0.0 s: nihilo explain P003
+0.0 s: nihilo explain T019
+0.0 s: nihilo explain T021
+10.7 s: nihilo explain block
+10.0 s: nihilo explain board
+9.8 s: nihilo explain button
+9.8 s: nihilo explain cap
+0.0 s: nihilo explain circuit
+9.8 s: nihilo explain deploy
+0.0 s: nihilo explain dev
+0.0 s: nihilo explain diagnostics
+0.0 s: nihilo explain estimates
+0.0 s: nihilo explain fab
+0.0 s: nihilo explain hal
+0.0 s: nihilo explain language
+0.0 s: nihilo explain limits
+0.0 s: nihilo explain model
+0.0 s: nihilo explain packages
+0.0 s: nihilo explain physics
+9.7 s: nihilo explain sensor
+9.8 s: nihilo explain servo
+9.9 s: nihilo explain sht40
+0.0 s: nihilo explain step
+0.0 s: nihilo explain workflow
+9.8 s: nihilo explain world
+successes:
+    an_archive_has_every_first_page
+    commands_that_are_named_exist
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 89.68s
