@@ -561,3 +561,5 @@ level-shifter/PCA9306,values,+ item=pass_ohms condition=ven=2.3V|vi=0V|io=64mA,t
 level-shifter/PCA9306,values,+ item=pass_ohms condition=ven=1.5V|vi=0V|io=15mA,typical=25.5ohm,6,once
 level-shifter/PCA9306,values,+ item=threshold,typical=0.6V,10,once
 level-shifter/PCA9306,values,item=input_capacitance,typical=10.5pF most=12.5pF,6,once
+optocoupler/4N35M,values,item=transfer,least=100%,4,once
+optocoupler/4N35M,values,+ item=saturation condition=if=20mA|ic=5mA,typical=0.15V,5,once
