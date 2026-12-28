@@ -5,6 +5,7 @@
 //! |---|---|
 //! | `about` | name, sentence, kind |
 //! | `words` | the names of the source in another language |
+//! | `arranged` | what `view.toml` says about sheets, panels, looks and colours, or null |
 //! | `scene` | links, their shapes, boards and the models of these: millimetres in shapes, metres in poses |
 //! | `what` | the description of what there is, out of which the panel is made, see [`what_device`] |
 //! | `own` | what moves in the page: its `kind`, which is `own` for a simulation and `pose` for joints that only stand somewhere, `can`, what it hears, and `setup`, which only it understands |

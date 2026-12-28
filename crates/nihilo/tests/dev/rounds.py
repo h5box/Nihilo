@@ -163,7 +163,7 @@ if len(sys.argv) > 3:
     assert set(some["page"]) == {"about"}, some
     assert looks.refused(do="page", blocks=["dance"])[0] == "T016"
     drawn = looks.ask(do="page")
-    assert set(drawn["page"]) == {"about", "words", "scene", "what", "own", "found", "report", "played"}, drawn["page"].keys()
+    assert set(drawn["page"]) == {"about", "words", "arranged", "scene", "what", "own", "found", "report", "played"}, drawn["page"].keys()
     assert drawn["page"]["about"] == some["page"]["about"] and drawn["page"]["about"]["name"] == "lever-tip" and "connect-src ws://127.0.0.1:" in text
     assert drawn["page"]["scene"]["models"][0]["routed"] and drawn["page"]["own"] is None and drawn["page"]["played"] is None
     try:
