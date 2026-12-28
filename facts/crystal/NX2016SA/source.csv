@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,NDK,,,,,1
+title,Specification of Quartz Crystal Units,,,,,1
+document,EXS00A-CS06465,,,,,1
+revision,-,,,,,-
+date,2018/03/26,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/0f4a170f8b3efa2349190a8115e046dc.pdf?productCode=C1986260,,,,,-
+sha256,7bcdb404f3048733c7cb8438a3561d0da2d45a031a1138dbfea623bb36c081e0,,,,,-
+pages,1,,,,,-
+title_b,SPECIFICATION Crystal Unit NX2016SA 25.000 MHz,,,,,B1
+document_b,EXS10B-28737,,,,,B1
+revision_b,-,,,,,-
+date_b,28.Mar.2018,,,,,B1
+address_b,https://datasheet.lcsc.com/datasheet/pdf/570d6929e66ea6f87f94e22a265aeb42.pdf?productCode=C843258,,,,,-
+sha256_b,83ab6086e8a00df1c0d5ad611b7ecb1b192a3c2ed06d79f2f32b5e06b7df15a4,,,,,-
+pages_b,8,,,,,-
+number,NX2016SA-32M-EXS00A-CS06465,NX2016SA,-40C..85C,-,-,1
+number,NX2016SA-25MHZ-STD-CZS-2,NX2016SA,-40C..85C,reel 3000,frequency=25MHz load=8pF,B2

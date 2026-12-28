@@ -1,0 +1,25 @@
+item,value,case,ambient,packing,differs,page
+maker,NDK,,,,,1
+title,Specification of Crystal Units NX3225SA STD-CRS-2,,,,,1
+document,STD-CRS-2,,,,,1
+revision,-,,,,,-
+date,Aug.27.2009,,,,,1
+address,https://media.digikey.com/pdf/data%20sheets/ndk%20pdfs/nx3225sa%20std-crs-2.pdf,,,,,-
+sha256,56f02f679af500cccf946e2b093481b4865eeb46b0541f0a730a5745311a059a,,,,,-
+pages,1,,,,,-
+number,NX3225SA-16.000M-STD-CRS-2,NX3225-4,-40C..125C,-,-,1
+number,NX3225SA-25.000MHz-STD-CRS-2,NX3225-4,-40C..125C,-,frequency=25MHz,1
+number,NX3225SA-12.000M-STD-CRS-2,NX3225-4,-40C..125C,-,frequency=12MHz,1
+number,NX3225SA-13.560M-STD-CRS-2,NX3225-4,-40C..125C,-,frequency=13.56MHz,1
+number,NX3225SA-14.31818M-STD-CRS-2,NX3225-4,-40C..125C,-,frequency=14.31818MHz,1
+number,NX3225SA-15.000M-STD-CRS-2,NX3225-4,-40C..125C,-,frequency=15MHz,1
+number,NX3225SA-18.000M-STD-CRS-2,NX3225-4,-40C..125C,-,frequency=18MHz,1
+number,NX3225SA-20.000M-STD-CRS-2,NX3225-4,-40C..125C,-,frequency=20MHz,1
+number,NX3225SA-22.0586M-STD-CRS-2,NX3225-4,-40C..125C,-,frequency=22.0586MHz,1
+number,NX3225SA-24.000M-STD-CRS-2,NX3225-4,-40C..125C,-,frequency=24MHz,1
+number,NX3225SA-24.5454M-STD-CRS-2,NX3225-4,-40C..125C,-,frequency=24.5454MHz,1
+number,NX3225SA-26.000M-STD-CRS-2,NX3225-4,-40C..125C,-,frequency=26MHz,1
+number,NX3225SA-27.000M-STD-CRS-2,NX3225-4,-40C..125C,-,frequency=27MHz,1
+number,NX3225SA-28.63636M-STD-CRS-2,NX3225-4,-40C..125C,-,frequency=28.63636MHz,1
+number,NX3225SA-32.000M-STD-CRS-2,NX3225-4,-40C..125C,-,frequency=32MHz,1
+number,NX3225SA-40.000M-STD-CRS-2,NX3225-4,-40C..125C,-,frequency=40MHz,1

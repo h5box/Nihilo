@@ -1,0 +1,8 @@
+- Source is Murata Reference Specification `JENF243A_0003AL-01` (12 pp., PDF CreationDate 2023-03-09; no date printed on pages; revision letter `AL` taken from Spec No.).
+- Compared with older `JENF243A-0003V-01` (2015, RS Online), this newer `AL` edition prints rated current at 125 C only for `BLM18AG` (85 C column is `-`, and footnote `*1` derating applies only to `BLM18PG`/`S□`/`KG`, not `BLM18AG`).
+- `impedance_ghz` (1 GHz) is not given in this reference specification (left `-`).
+- `resistance` uses the `Initial values` max column (`0.38` ohm for 601, `0.50` ohm for 102); the `Values after testing` max column is `0.48` ohm (601) and `0.60` ohm (102).
+- `source.csv` lists the 7 `BLM18AG***SN1D` parts ("For general use") with the two requested numbers first; the combined `BLM18` spec also prints 56 other `SN1D` parts (`RK/PG/SP/KG/SD/SG/BB/BA/BD`, same 0.8 mm height) and 11 `TN1D` thin types (0.5/0.6 mm height).
+- `case.csv` uses `T = 0.8 ± 0.15 mm` for `BLM18*****SN1*` (p. 4); unit mass typical `0.005 g`. `lead_width` is not separately dimensioned (electrode wraps full width).
+- Land dimensions (p. 8, sec. 12.1, applicable to types excluding `BLM18P/S/K`) record Reflow values (`a=0.7`, `b=2.0`, `c=0.7 mm`); Flow values are `a=0.8`, `b=2.5`, `c=0.7 mm`. `land_length` and `land_centres` are not printed directly (`-`).
+- `ambient` and `storage` temperature ranges are both `-55 C to +125 C` (p. 1). Tape/reel quantity is `4000 pcs/reel` for `BLM18AG***SN1D` (p. 7, sec. 10.2).

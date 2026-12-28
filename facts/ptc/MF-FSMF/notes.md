@@ -1,0 +1,8 @@
+- PDF is Bourns `MF-FSMF SERIES, REV. J, 06/21` (pages 1–7); page 8 is a trailing link sheet added by X-ON Electronics.
+- The two listed order numbers differ in package height (`C` on p.2) and reel quantity (p.3): `MF-FSMF050X-2` is `0.65..1.00` mm (`0603-1.00`, `reel 4000`, carrier `T=0.95±0.05` mm, marking `—`), while `MF-FSMF035X-2` is `0.30..0.65` mm (`0603-0.65`, `reel 6000`, carrier `T=0.60±0.05` mm, marking `•`).
+- Per `forms.md` s.6 for a two-pad SMD chip, `body_across` and `span` take the longer end-to-end dimension `A` (`1.45..1.85` mm), `body_along` takes `B` (`0.65..1.05` mm), and `lead_length` takes bottom terminal length `D` (`0.20` mm min).
+- Recommended pad layout (p.2) prints only pad length `0.70±0.05` mm (`land_length`), gap `1.00±0.05` mm (`land_inner`), and pad width `1.00±0.05` mm (`land_width`); `land_outer`/`land_centres`/`land_pitch` are left `-` as unprinted.
+- Electrical table (p.1) gives `R_1Max.` (entered as `ohms_after`, `most`) and `R_Min.` (entered as `ohms_new`, `least`); `Vmax` (6 V), `Imax` (40 A), `tripped_power` (0.5 W typ), and `trip_time` (0.1 s max at `8.00 A`) are identical for both parts.
+- Hand soldering is not recommended (p.3); wave soldering is permissible only on top of PCB opposite the heat source. Thermal expansion clearance is required under fault conditions (p.6).
+- ESD classification is Class 6 (per AEC-Q200-2, HBM); MSL links externally ("See Note") without a printed number. Agency recognition: cUL E174545, TÜV R 50256634.
+- Test Procedures table (p.1) writes `Rmin ≤ R ≤ Rmax` while Environmental Vibration writes `Rmin < R < R1max`.

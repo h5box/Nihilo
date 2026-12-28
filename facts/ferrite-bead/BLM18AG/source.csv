@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Murata,,,,,1
+title,"CHIP FERRITE BEAD BLM18□□□□□□N1□ REFERENCE SPECIFICATION",,,,,1
+document,JENF243A_0003AL-01,,,,,1
+revision,AL,,,,,1
+date,-,,,,,-
+address,https://www.electrokit.com/upload/product/41021/41021207/41021207.pdf,,,,,-
+sha256,c64f16f8687fd711e0e89cc7df7505ca7d3bff6bc060a89a58ca14f52b6aeaf2,,,,,-
+pages,12,,,,,-
+number,BLM18AG601SN1D,0603,-55C..125C,reel 4000,-,2
+number,BLM18AG102SN1D,0603,-55C..125C,reel 4000,impedance=1000ohm,2
+number,BLM18AG121SN1D,0603,-55C..125C,reel 4000,impedance=120ohm,1
+number,BLM18AG151SN1D,0603,-55C..125C,reel 4000,impedance=150ohm,1
+number,BLM18AG221SN1D,0603,-55C..125C,reel 4000,impedance=220ohm,1
+number,BLM18AG331SN1D,0603,-55C..125C,reel 4000,impedance=330ohm,1
+number,BLM18AG471SN1D,0603,-55C..125C,reel 4000,impedance=470ohm,2

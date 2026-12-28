@@ -1,0 +1,8 @@
+- Two official NDK specs obtained via LCSC (did not need to contact `ndk.com`): doc A (`EXS00A-CS06465`, 1p, 2018/03/26) covers `NX2016SA-32M-EXS00A-CS06465` (custom spec for Semtech LoRa SX127x); doc B (`EXS10B-28737`, 8p, 28.Mar.2018, pages `B1..B8`) covers `NX2016SA-25MHZ-STD-CZS-2`.
+- Both parts share the same `NX2016SA` package (doc B drawing `EXD14B-00467` Rev. B) and pinout: `#1,#3 = X1,X2` (`passive`), `#2,#4 = GND` (`ground`, connected to metal cover, chamfer `C0.2` on `#4`).
+- Misprint in doc A row 13: insulation resistance is printed as `500 Ω` at DC100V ±15V (clearly missing `M`; doc B correctly prints `500 MΩ`).
+- `stability` for `32M-EXS00A-CS06465` prints two ranges (`±10ppm` at -20..+70°C, `±30ppm` at -40..+85°C); widest range `±30ppm` is recorded per `forms.md` §1.6c. `25MHZ-STD-CZS-2` uses `×10⁻⁶` (= `ppm`).
+- `shunt` C0 on `32M` is `0.6 pF` with `±30%` tolerance (doc A also lists C1=`1.89fF ±30%`, L1=`13.14mH ±30%`, pulling sensitivity `8.41ppm/pF ±30%`). Doc A prints `aging` `±3ppm` (1st yr), `±5ppm` (5 yr), `±10ppm` (10 yr), `±15ppm` (20 yr); 1st year recorded. Doc B omits `aging` and `shunt`.
+- Level of drive max differs: `100µW` (`32M`) vs `200µW` (`25M`); both typical `10µW`.
+- Case orientation: `across` = `2.0±0.1 mm` side, `along` = `1.6±0.1 mm` side (`land_centres=1.35`, `land_pitch=1.05`, `land_length=0.85`, `land_width=0.75`). Doc A prints pad sizes `0.65`/`0.55` without parentheses; doc B prints them in parentheses as reference `(0.65)`/`(0.55)`.
+- Doc A does not state reel quantity (so `packing` is `-` for `32M`); doc B p.B5 (`EXK17B-00200`) states `3000pcs-Product Tape` (`reel 3000`).

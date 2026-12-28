@@ -1,0 +1,14 @@
+part,item,least,typical,most,unit,condition,page
+NX3225SA-16.000M-STD-CRS-2,frequency,-,16,-,MHz,-,1
+NX3225SA-25.000MHz-STD-CRS-2,frequency,-,25,-,MHz,-,1
+all,load,-,8,-,pF,-,1
+all,tolerance,-15,-,15,ppm,; +25C,1
+all,stability,-50,-,50,ppm,; -40..+125C ref +25C,1
+all,aging,-,-,-,ppm,-,-
+NX3225SA-16.000M-STD-CRS-2,esr,-,-,120,ohm,-,1
+NX3225SA-25.000MHz-STD-CRS-2,esr,-,-,100,ohm,-,1
+all,shunt,-,-,-,pF,-,-
+all,drive,-,10,200,uW,-,1
+all,turnover,-,-,-,C,-,-
+all,parabola,-,-,-,ppm,-,-
+all,capacitors,-,-,-,pF,-,-
