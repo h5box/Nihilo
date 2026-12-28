@@ -132,4 +132,4 @@ device Wrong {
 %s    }
     board { test-points none }
 }
-""" % (part.path, device, si(1.2 * t["volts"], "V", 5), call(name, group, part), t["ends"][0], nets[-1], t["ends"][1], "1M" if t["volts"] < 200 else "4.7M", harness)
+""" % (part.path, device, si(1.2 * t["volts"], "V", 5), call(name, group, part), t["ends"][0], nets[-1], t["ends"][1], "1M" if t["volts"] < 200 else "2M", harness)
