@@ -41,6 +41,21 @@ fn every_fault_by_its_name() {
     }
 }
 
+/// A STM32G431 brings operational amplifiers that are in the circuit for those who ask for them. What is not there cannot break.
+#[test]
+fn what_is_not_in_the_circuit_does_not_break() {
+    let p = Project::load(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/joint24")).unwrap();
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let mcu = d.parts.iter().find(|x| x.path == "mcu").unwrap();
+    assert!(mcu.elements.iter().any(|e| e.name == "op1-feedback" && e.is_left_out()));
+    let all = list::faults(&d);
+    let of: Vec<&str> = all.iter().map(|f| f.name.as_str()).filter(|n| n.starts_with("mcu.op")).collect();
+    assert!(of.is_empty(), "{of:?}");
+    // The pull-up of its USB is.
+    assert!(all.iter().any(|f| f.name == "mcu.usb-pull stays-closed"));
+}
+
 /// A device whose servos and cells stand beside the board, so that no pads lie side by side.
 #[test]
 fn a_whole_robot_arm() {
