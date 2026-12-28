@@ -8,6 +8,7 @@
 /examples/lever/**/nihilo.lock
 /examples/gripper/**/nihilo.lock
 /examples/arm/**/nihilo.lock
+/examples/walker/**/nihilo.lock
 /examples/truth/**/nihilo.lock
 /examples/blocks/**/nihilo.lock
 __pycache__/
