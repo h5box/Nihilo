@@ -528,6 +528,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         solids: solids::bodies(&s.solids, &r.assembled),
         untested: r.test.is_none(),
         unfound: r.test.as_ref().map(|t| report::unfound(d, &t.coverage)).unwrap_or_default(),
+        air: report::by_air(d, &r.physics).into_iter().map(|line| format!("The heat was {line}.")).collect(),
         untried: r.faults.as_ref().map(|f| f.open()).unwrap_or_default(),
     };
     for (name, bytes) in nihilo_fab::factory_files_with(d, l, &beside).into_iter().chain(nihilo_fab::kicad_project(&r.laid, l)) {

@@ -255,6 +255,9 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   the field until somebody comes.
 - **How seldom something happens** nobody checks: `once in 10min` in a scenario is what its designer says, and `check` and the report list it. Within
   such a scenario its average heat is judged, and its worst second gives a warning only. P002, P003 and P012 take it for something that goes on.
+- **Moving air** (`air 5m/s` in a scenario) is the word of its author: no fan, inlet or duct is computed, and nobody asks whether the air gets there. It goes
+  along both faces of a bare board from an unknown side, and what parts do to it is left out. An `enclosure` and the scenario of a machine refuse it, so
+  the boards of a machine are judged in still air. So are `expect temperature`, tracks (P003), attacks and faults.
 - **What a part bears inside** is judged where its package names `junction`. With `ambient` alone only what surrounds it is, and P015 tells of it
   when its own heat goes beyond that. Of coils (`Inductor`) some makers mean the air as well, Murata does; `fab` counts their own heat, on the
   safe side.

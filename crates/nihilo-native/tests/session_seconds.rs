@@ -212,3 +212,69 @@ scenario opens for 2s { set bench.volts 24V }
     let (heat, found) = of(1.0);
     assert!(heat < 1.02 * whole / 100.0 && found.is_empty(), "{heat} J: {found:?}");
 }
+
+const BREEZE: &str = r#"
+use passive
+use world/usb-host
+part Chip {
+    class other
+    pin 1 A passive
+    pin 2 B passive
+    model { resistor inner A B ohms 1000ohm }
+    rating { theta-ja 600C/W; theta-jb 5C/W; junction ..100C }
+    footprint "F" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+    body 2mm x 2mm x 1mm
+}
+device Breeze {
+    net VBUS 5V
+    net GND ground
+    r: Chip
+    r.A -- VBUS
+    r.B -- GND
+    harness { host: UsbHost }
+    host.VBUS -- VBUS
+    host.GND -- GND
+    host.CC1 -- rcc: Res(5.1k) -- GND
+}
+scenario comes-and-goes for 4s {
+    at 1s pulse host.volts 12V for 500ms
+    at 500ms air 5m/s
+    at 3.2s air 0m/s
+}
+scenario still for 1s { set host.volts 12V }
+scenario windy for 1s { set host.volts 12V; air 5m/s }
+scenario stops for 2s { set host.volts 12V; air 5m/s; at 1s air 0m/s }
+scenario notices for 2s { set host.volts 12V; air 5m/s; at 1s air 0m/s; at 1.4s set host.volts 0V }
+"#;
+
+/// 1 kohm takes 25 mW from 5 V and 144 mW from 12 V. What it takes counts for the air in which it does.
+#[test]
+fn every_stretch_of_air_has_its_own_load() {
+    let p = fake::project(BREEZE);
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let run = |name: &str| {
+        let sc = d.scenarios.iter().find(|s| s.name == name).unwrap();
+        run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap()
+    };
+    let part = d.part_by_path("r").unwrap();
+    let r = run("comes-and-goes");
+    let airs = &r.nodes[0].airs;
+    let near =
+        |mw: f64, watts: f64| assert!((watts * 1e3 - mw).abs() < 0.01 * mw + 0.001, "{} mW, {mw} mW are right: {airs:#?}", watts * 1e3);
+    assert_eq!(airs.iter().map(|a| (a.at, a.speed)).collect::<Vec<_>>(), [(0.0, 0.0), (0.5, 5.0), (3.2, 0.0)]);
+    // A host gives nothing before it has seen the cable for a while.
+    assert!((5e-3..25e-3).contains(&airs[0].parts[part].avg_watts), "{airs:#?}");
+    near((25.0 * 2.2 + 144.0 * 0.5) / 2.7, airs[1].parts[part].avg_watts);
+    // Its first second begins with it, half a second before the load.
+    near((25.0 + 144.0) / 2.0, airs[1].parts[part].second_watts);
+    near(25.0, airs[1].end.watts[part]);
+    assert_eq!((airs[0].parts[part].second_watts, airs[2].parts[part].second_watts), (0.0, 0.0));
+    near(25.0, airs[2].end.watts[part]);
+    let whole = airs.iter().map(|a| a.seconds * a.parts[part].avg_watts).sum::<f64>() / 4.0;
+    near(whole * 1e3, r.nodes[0].parts[part].avg_watts);
+    // 144 mW and 600 K/W are 86 K, which this chip does not bear in still air. How warm it gets in a wind its data sheet does not say.
+    let hot = |name: &str| findings(&d, &[run(name)]).0.iter().any(|x| x.code == "S003" && x.message.contains("hottest day"));
+    assert_eq!(["still", "windy", "stops", "notices"].map(hot), [true, false, true, false]);
+    assert!(run("still").nodes[0].airs.is_empty());
+}

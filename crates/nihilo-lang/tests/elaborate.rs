@@ -1804,6 +1804,24 @@ fn scenarios_stay_within_their_limits() {
     }
 }
 
+#[test]
+fn air_along_the_board() {
+    let source = |line: &str, more: &str| format!("{}scenario s for 2s {{\n{line}\n}}\n", device(more));
+    let of = |line: &str| design(&source(line, "")).scenarios[0].airs();
+    assert_eq!(of(""), []);
+    assert_eq!(of("air 5m/s"), [(0.0, 2.0, 5.0)]);
+    assert_eq!(of("at 1s { ambient 30C; air 0m/s }\nair 500mm/s"), [(0.0, 1.0, 0.5), (1.0, 2.0, 0.0)]);
+    assert_eq!(design(&source("at 1s air 5m/s", "")).scenarios[0].air, [nihilo_ir::Air { at: 1.0, speed: 5.0 }]);
+    for (line, code) in
+        [("air 5V", "E021"), ("air", "E021"), ("air 1m/s over 1s", "E021"), ("air 101m/s", "E070"), ("at 3s air 1m/s", "E070")]
+    {
+        error(&source(line, ""), code);
+    }
+    let closed = "enclosure { gap 2mm; wall 2mm; above 10mm; below 3mm; material \"PETG\" }";
+    assert!(error(&source("air 5m/s", closed), "E070").starts_with("this board lies in an enclosure"));
+    assert_eq!(design(&source("air 0m/s", closed)).scenarios[0].airs(), []);
+}
+
 /// `once in` says how seldom a scenario happens, and why.
 #[test]
 fn a_scenario_that_happens_once_in_a_while() {

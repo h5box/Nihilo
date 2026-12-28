@@ -71,6 +71,9 @@ pub struct NodeReport {
     /// looked for it.
     #[serde(default)]
     pub end: Option<End>,
+    /// The stretches of a scenario that says how fast the air goes, in the order of time. Not there if it stands still.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub airs: Vec<Aired>,
     /// Of the parts that are a battery, in the order of the parts.
     #[serde(default)]
     pub batteries: Vec<BatteryUse>,
@@ -194,6 +197,31 @@ pub struct End {
     pub watts: Vec<f64>,
     /// Per net.
     pub volts: Vec<f64>,
+}
+
+/// What was taken and made while the air went along the board with one speed.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Aired {
+    /// Seconds since the scenario began, and how long it is.
+    pub at: f64,
+    pub seconds: f64,
+    /// m/s
+    pub speed: f64,
+    /// Per part. `second_amps` and `second_watts` are 0 if there is no whole second.
+    pub parts: Vec<AirLoad>,
+    /// As [`NodeReport::busy`].
+    pub busy: Vec<Vec<f64>>,
+    /// Of its last second, or of its second half if that is shorter; without the voltages.
+    pub end: End,
+}
+
+/// As the fields of the same names of [`PartStress`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct AirLoad {
+    pub avg_amps: f64,
+    pub avg_watts: f64,
+    pub second_amps: f64,
+    pub second_watts: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -566,6 +594,9 @@ pub struct ThermalReport {
     pub ambient_c: f64,
     /// Air inside the enclosure.
     pub inside_c: f64,
+    /// How fast the air goes along the board, m/s. 0: it stands still.
+    #[serde(default, skip_serializing_if = "nothing")]
+    pub air: f64,
     /// What currents turn into heat in the copper itself; not counted before there was this field.
     #[serde(default)]
     pub copper_watts: f64,
@@ -622,6 +653,41 @@ pub struct Seldom {
     pub seconds: f64,
     pub every: f64,
     /// At its end, on a board that was at rest under the usual heat.
+    pub thermal: ThermalReport,
+}
+
+/// Heat of the scenarios in which the air goes along the board with this speed, each with the air that it has itself. The
+/// speed is what the author says: nobody has computed or measured it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Wind {
+    /// m/s
+    pub air: f64,
+    pub scenarios: Vec<String>,
+    pub thermal: ThermalReport,
+    /// As those of [`PhysicsReport`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lasting: Option<ThermalReport>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub endurance: Option<Endurance>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub seldom: Vec<Seldom>,
+    /// If the air stood still and the load of `thermal` went on for good, and how soon after the air has stopped that is too hot.
+    pub without: ThermalReport,
+    pub until: Endurance,
+}
+
+/// Still air in a scenario in which it goes at other times: a load that lasts as long as it does there.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Calm {
+    pub scenario: String,
+    /// Seconds since the scenario began, and how long it is.
+    pub at: f64,
+    pub seconds: f64,
+    /// Speed of the air before it, m/s. 0: the scenario begins with it.
+    pub after: f64,
+    /// The load before it would be too hot in still air, and the scenario ends with this stretch: it shows what the device does then.
+    pub shown: bool,
+    /// The warmest that it can have got.
     pub thermal: ThermalReport,
 }
 
@@ -829,6 +895,11 @@ pub struct PhysicsReport {
     pub ten_minutes: Option<ThermalReport>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub seldom: Vec<Seldom>,
+    /// One for each speed of the air that a scenario names, the slowest first. All of the above is about still air.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub winds: Vec<Wind>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub calms: Vec<Calm>,
     pub rails: Vec<RailDrop>,
     /// What flowed at most in each net for which the source states a current.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -848,6 +919,15 @@ pub struct PhysicsReport {
     pub contacts: Vec<ContactLoad>,
     pub edges: Vec<EdgeReport>,
     pub emissions: Vec<EmissionReport>,
+}
+
+impl PhysicsReport {
+    /// The board as it is with its hottest part, in still air or in moving air.
+    pub fn warmest(&self) -> Option<&ThermalReport> {
+        let hottest = |t: &ThermalReport| t.parts.iter().map(|p| p.junction_c).fold(t.inside_c, f64::max);
+        let all = self.thermal.iter().chain(self.winds.iter().map(|w| &w.thermal));
+        all.reduce(|a, b| if hottest(b) > hottest(a) { b } else { a })
+    }
 }
 
 /// A net that is made for a current, and the runs.

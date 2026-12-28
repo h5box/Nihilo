@@ -539,6 +539,7 @@ impl Whole {
             chain: None,
             judge: false,
             seldom: None,
+            air: Vec::new(),
             steps,
             expects: expects.collect::<Result<_, _>>()?,
             origin: sc.origin.clone(),

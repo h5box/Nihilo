@@ -16,9 +16,6 @@ use nihilo_native::{Firmware, Image};
 use nihilo_solid::Assembled;
 use serde_json::json;
 
-/// Long enough for the copper of a board to get warm, and as long as devices are tried under load.
-const TEN_MINUTES: f64 = 600.0;
-
 /// Plastic is modelled in cubic millimetres and paid by weight.
 pub const MM3_PER_CM3: f64 = 1000.0;
 
@@ -178,26 +175,16 @@ impl Known {
 
 /// What the runs mean for a board: heat, copper, contacts, edges.
 pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> PhysicsReport {
-    let copper = |lasting| layout.map(|l| nihilo_physics::copper_heat(d, l, runs, lasting)).unwrap_or_default();
-    let (usual, late) = (copper(false), copper(true));
-    let all = |c: &[nihilo_physics::CopperHeat]| c.iter().map(|c| c.watts).sum::<f64>();
-    let growing = [false, true].map(|lasting| nihilo_physics::growing(d, runs, lasting));
-    let watts = nihilo_physics::watts(d, runs);
-    let before = nihilo_physics::Heats { watts: &watts, growing: &growing[0], copper: &usual };
-    let heat = |l, heats| nihilo_physics::heat_with(d, l, heats, d.limits.ambient_c.max);
-    // Copper may be the only thing that a busy second warms more.
-    let late_watts = nihilo_physics::lasting_watts(d, runs).or_else(|| (all(&late) > 1.02 * all(&usual)).then(|| watts.clone()));
-    let then = late_watts.as_ref().map(|watts| nihilo_physics::Heats { watts, growing: &growing[1], copper: &late });
-    let lasting = layout.and_then(|l| Some(heat(l, then.as_ref()?)));
+    let nihilo_physics::Warmth { thermal, lasting, endurance, ten_minutes, seldom, winds, calms } =
+        layout.map(|l| nihilo_physics::warmth(d, l, runs)).unwrap_or_default();
     PhysicsReport {
-        thermal: layout.map(|l| heat(l, &before)),
-        endurance: layout.and_then(|l| Some(nihilo_physics::endurance(d, l, &before, then.as_ref()?, lasting.as_ref()?))),
-        ten_minutes: layout
-            .and_then(|l| Some(nihilo_physics::heat_after(d, l, &before, then.as_ref()?, d.limits.ambient_c.max, TEN_MINUTES))),
+        thermal,
         lasting,
-        seldom: layout
-            .map(|l| nihilo_physics::seldom(d, runs).iter().map(|once| while_it_lasts(d, l, runs, &before, once)).collect())
-            .unwrap_or_default(),
+        endurance,
+        ten_minutes,
+        seldom,
+        winds,
+        calms,
         rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
         stated: nihilo_physics::stated(d, runs),
         from_nowhere: nihilo_physics::from_nowhere(d, runs),
@@ -208,14 +195,6 @@ pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> Physi
         edges: nihilo_physics::edges(d, runs),
         emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),
     }
-}
-
-/// What happens once in a while, to a board at rest under what is usual.
-fn while_it_lasts(d: &Design, l: &Layout, runs: &[SimReport], before: &nihilo_physics::Heats, once: &nihilo_physics::Once) -> Seldom {
-    let copper = nihilo_physics::copper_heat_once(d, l, runs, once.scenario);
-    let then = nihilo_physics::Heats { watts: &once.watts, growing: &once.growing, copper: &copper };
-    let thermal = nihilo_physics::heat_after(d, l, before, &then, d.limits.ambient_c.max, once.seconds);
-    Seldom { scenario: once.scenario.into(), seconds: once.seconds, every: once.every, thermal }
 }
 
 /// Currents that runs have shown, by the rules of the physics.

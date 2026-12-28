@@ -938,6 +938,7 @@ fn silent(d: &Design) -> Scenario {
         chain: None,
         judge: false,
         seldom: None,
+        air: Vec::new(),
         steps: Vec::new(),
         expects: Vec::new(),
         origin: None,

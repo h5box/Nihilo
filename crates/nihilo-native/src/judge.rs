@@ -219,6 +219,15 @@ fn coolest(d: &Design, r: &Ratings, theta: f64, watts: f64) -> f64 {
     d.limits.ambient_c.max + watts / (1.0 / theta + away)
 }
 
+/// The most heat of a part, `watts`, by whether it made it in still air or while the air went along the board. Still air that
+/// comes to an end lasts for some seconds, and only the board knows what these do to it: of the last stretch counts what goes on.
+fn in_airs(n: &NodeReport, id: PartId, watts: f64) -> (f64, f64) {
+    let Some(last) = n.airs.last() else { return (watts, 0.0) };
+    let still = if last.speed > 0.0 { 0.0 } else { last.end.watts[id] };
+    let windy = n.airs.iter().filter(|a| a.speed > 0.0).map(|a| a.parts[id].avg_watts.max(a.parts[id].second_watts));
+    (still, windy.fold(0.0, f64::max))
+}
+
 /// Everything beyond a rating in one device, protection of pins included. What
 /// lasts only as long as a spark is judged elsewhere.
 pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
@@ -281,10 +290,14 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
         let beside_peak = if way.is_some() { 0.0 } else { beside.peak_amps };
         above("peak current", s.peak_amps.max(beside_peak), r.peak_amps.filter(|_| !bears_surge(d, id, s)), Unit::Ampere);
         // What a chip may turn into heat without a heat sink is another way to say how warm it gets.
-        let cooled = !d.board.heatsinks.is_empty() && d.def(id).on_board() && r.theta_ja.is_some() && r.junction_c.is_some();
-        above("heat", watts, r.watts.filter(|_| !cooled), Unit::Watt);
+        let on_a_board = d.def(id).on_board() && r.theta_ja.is_some() && r.junction_c.is_some();
+        let cooled = !d.board.heatsinks.is_empty() && on_a_board;
+        // Nor is that what its sheet allows it in still air, while the air goes along the board.
+        let (still, windy) = if on_a_board { in_airs(n, id, watts) } else { (watts, 0.0) };
+        above("heat", still, r.watts.filter(|_| !cooled), Unit::Watt);
         if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
-            let hot = if cooled { coolest(d, r, theta, watts) } else { d.limits.ambient_c.max + watts * theta };
+            let hot = if cooled { coolest(d, r, theta, still) } else { d.limits.ambient_c.max + still * theta };
+            let hot = hot.max(d.limits.ambient_c.max + windy * r.theta_jb.unwrap_or(0.0));
             above("chip temperature on the hottest day", hot, Some(junction.max), Unit::Celsius);
         }
         for need in &d.def(id).needs {

@@ -2657,6 +2657,14 @@ it hotter inside than that air may be. The coil of a relay may be: that of a GRK
 it. A chip in a small case may not. Look into its datasheet for the largest temperature of the chip or the winding, or for the class of its
 insulation (B is 130 C, F is 155 C), and write `rating { junction ..150C }` into the package: P001 judges by that from then on.
 
+### P016 - Only its wind saves this board
+
+A scenario says that air goes along the board, `air 5m/s`, and with that air nothing gets too hot. Without it something would, under the same load: the message
+says what comes first, how warm it would get and how long that takes after the air has stopped. So long the program has to
+notice that the fan is stuck, the inlet is covered or a wire is off. No scenario shows that it does. Write one in which the air stops under
+the full load, `at 1s air 0m/s`, with what the board can feel of it: the thermometer that gets warmer, the current of
+the fan, its speed. If the program switches off in time this warning goes, and if it does not P001 says so.
+
 ## Reading boards back
 
 `nihilo decompile` tells with these what it could not read, what it assumed and what is left to

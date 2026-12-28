@@ -23,6 +23,9 @@ pub struct Scenario {
     /// How often it happens at most, where the designer says so. None: it may go on for good.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seldom: Option<Often>,
+    /// How fast the air goes along the board, sorted by time. Nothing: it stands still.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub air: Vec<Air>,
     /// Sorted by time.
     pub steps: Vec<Step>,
     pub expects: Vec<Expect>,
@@ -37,7 +40,40 @@ pub struct Often {
     pub reason: String,
 }
 
+/// From `at` on the air goes along the board with this speed. The simulation knows nothing of it, the heat of the board does.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Air {
+    pub at: f64,
+    /// m/s
+    pub speed: f64,
+}
+
 impl Scenario {
+    /// Begin, end and speed of the air of every stretch of the scenario; none if the air stands still all the time.
+    pub fn airs(&self) -> Vec<(f64, f64, f64)> {
+        let mut out = vec![(0.0, self.duration, 0.0)];
+        for a in self.air.iter().filter(|a| a.at < self.duration) {
+            let last = out.last_mut().expect("it begins with one");
+            if last.2 == a.speed {
+                continue;
+            }
+            if last.0 >= a.at {
+                last.2 = a.speed;
+            } else {
+                last.1 = a.at;
+                out.push((a.at, self.duration, a.speed));
+            }
+        }
+        // What is said twice for one moment may leave two of the same speed side by side.
+        out.dedup_by(|later, first| {
+            later.2 == first.2 && {
+                first.1 = later.1;
+                true
+            }
+        });
+        if out.iter().any(|a| a.2 > 0.0) { out } else { Vec::new() }
+    }
+
     /// The ambient when it is at its warmest.
     pub fn warmest_c(&self) -> f64 {
         let said = self.steps.iter().filter_map(|s| if let Action::Ambient { celsius, .. } = s.action { Some(celsius) } else { None });
@@ -181,6 +217,32 @@ impl Expectation {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn air_cuts_a_scenario_into_stretches() {
+        let airs = |air: &[(f64, f64)]| {
+            let air = air.iter().map(|&(at, speed)| Air { at, speed }).collect();
+            let sc = Scenario {
+                name: "x".into(),
+                duration: 3.0,
+                ambient_c: 25.0,
+                nodes: 1,
+                chain: None,
+                judge: false,
+                seldom: None,
+                air,
+                steps: Vec::new(),
+                expects: Vec::new(),
+                origin: None,
+            };
+            sc.airs()
+        };
+        assert_eq!(airs(&[]), []);
+        assert_eq!(airs(&[(1.0, 0.0)]), []);
+        assert_eq!(airs(&[(0.0, 5.0)]), [(0.0, 3.0, 5.0)]);
+        assert_eq!(airs(&[(1.0, 5.0), (2.0, 0.0)]), [(0.0, 1.0, 0.0), (1.0, 2.0, 5.0), (2.0, 3.0, 0.0)]);
+        assert_eq!(airs(&[(0.0, 5.0), (1.0, 2.0), (1.0, 5.0), (3.0, 0.0)]), [(0.0, 3.0, 5.0)]);
+    }
 
     #[test]
     fn serialises_with_stable_tags() {
