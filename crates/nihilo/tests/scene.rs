@@ -115,6 +115,15 @@ fn whoever_has_no_pad_goes_through_and_is_told() {
     let reaches = said(&v, "J028");
     assert!(reaches.len() == 1 && reaches[0].contains("drop from -200.1mm on (weight and table)"), "{v:#}");
 
+    // What no joint takes the machine to may stand there for the camera alone. Without one it has no use.
+    let far = "scene { link cup { cylinder 70mm x 95mm; at 500mm 0mm 270mm } }";
+    let v = run("scene-looked-at", ["", far, ""], "check");
+    assert!(said(&v, "J045").is_empty() && said(&v, "J028").is_empty(), "{v:#}");
+    let blind: String =
+        MACHINE.lines().filter(|l| !l.contains("eye: Eye")).map(|l| l.replace("use eye board", "use board") + "\n").collect();
+    let v = played("scene-blind", &blind.replace("PAD", "").replace("SCENE", far).replace("EXPECT", ""), "check");
+    assert_eq!(said(&v, "J045").len(), 1, "{v:#}");
+
     let pole = "scene { friction 0.6; link pole { cylinder 60mm x 100mm } }";
     let v = run("scene-pole", [PAD, pole, ""], "check");
     let touch = said(&v, "J045");
