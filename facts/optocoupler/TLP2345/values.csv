@@ -1,0 +1,26 @@
+item,least,typical,most,unit,condition,page
+channels,-,1,-,x,-,1
+output,-,push-pull,-,-,-,1
+transfer,-,-,-,-,if=- vce=-,-
+transfer_over_current,-,-,-,-,if=-,-
+transfer_over_temperature,-,-,-,-,t=-,-
+light_voltage,1.35,1.55,1.65,V,if=3mA; Ta=25C,4
+light_curve,-,1.48,-,V,if=1mA; Ta=25C Fig 12.2.1,8
+light_curve,-,1.60,-,V,if=5mA; Ta=25C Fig 12.2.1,8
+light_curve,-,-,-,-,if=20mA; curve stops at 15mA,-
+light_reverse,-,-,5,V,-,3
+light_threshold,-,0.35,1.6,mA,-; IFLH IO=-3.5mA VO>4.8V VCC=5V,4
+saturation,-,-,-,-,-,-
+dark_current,-,-,-,-,vce=-,-
+rise_time,-,3,30,ns,rl=-; CL<15pF IF=0->3mA,5
+fall_time,-,3,30,ns,rl=-; CL<15pF IF=3->0mA,5
+fall_time_weak,-,-,-,-,-,-
+delay_on,35,65,120,ns,-; tpLH IF=0->3mA,5
+delay_off,35,61,120,ns,-; tpHL IF=3->0mA,5
+peak_current,-,-,-,-,-,-
+supply_voltage,4.5,-,30,V,-,3
+supply_current,-,2.1,3,mA,-; ICCL/ICCH at VCC=5.5V (2.4mA typ at 30V),4
+common_mode,30,50,-,kV/us,-; VCC=30V VCM=1500Vp-p Ta=25C,5
+isolation,3750,-,-,V,-; AC 60s rms,4
+working_voltage,-,-,-,-,-,-
+creepage,5.0,-,-,mm,-,2

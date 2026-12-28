@@ -1,0 +1,10 @@
+- No document number and no printed date on the pages (footer: `第1–5页 共5页 版本:V1.0`, copyright 兴宁市易成电子科技有限公司); PDF metadata title is `B_S-1WR3 系列_V1.0_20210902.cdr`, CreationDate `2023-07-10`.
+- Misprint on p.1 table header: `输出电流(MA)` uses capital `MA` for `mA`; `B2405S-1WR3` row on p.2 is `200/20` mA (10% min load).
+- `limits.csv` `absolute` is left `-`: p.2 lists `输入冲击电压` (input surge voltage) `-0.7` to `30 Vdc` for 24V input modules with no duration stated (treated as surge per `isolated-converter` rule).
+- `limits.csv` `ambient` is `-40C..85C` (full-power range without derating); `source.csv` `ambient` is `-40C..105C` (overall operating range from p.1/p.3).
+- `accuracy` is from Fig(1) `其它输出` envelope (p.3) at 100% load (`-7.5%`, `-2.5%`, `+2.5%`); `derating_end`/`derating_left` are from Fig(2) (p.4), flat 100% to 85 C, linear to 80% at 105 C, vertical drop to 0%.
+- `frequency` is printed in Typ column as `200-340 KHz` (p.3), split to `least`/`most` per rule 14; `drift` is printed as `±0.02 %/°C` in Typ column (p.2, `±` dropped per rule 4); p.3 also lists 1 s isolation `3000 VDC` (1 min `1500 VDC` recorded).
+- P.1 feature headline states no-load current as low as `6mA` (5V module typ); p.2 table for 24V input gives `2mA` typ / `4mA` max.
+- P.4 outline drawing notes lead cross-section tolerance `±0.10 mm` and general tolerance `±0.25 mm` (not inline on dimensions); pin thickness across row is `0.3 mm`, body bottom recess `0.5 mm`, pin row offset from edge `0.9 mm`, pin-1 to body end `2.03±0.50 mm`, pin 1–4 span `7.62 mm`; recommended PCB layout specifies `Ø1.0 mm` holes on a `2.54*2.54mm` grid (no pad diameter printed).
+- P.4 pinout table uses `-Vin`, `+Vin`, `-Vout`, `+Vout` (used in `pins.csv`); Fig(3)/Fig(4) schematics label them `GND`, `+Vin`, `0V`, `+Vo`.
+- P.4/p.5 typical app for `B2405S-1WR3` recommends `Cin=1uF/50V`, `Cout=10uF/16V`; EMC circuit Fig(4)/Table(2) lists `C1/C2=4.7uF/25V` (below 26.4 V max operating input for 24V modules!), `CY=270pF/2kV`, `LDM=6.8uH`.

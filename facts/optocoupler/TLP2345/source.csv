@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Toshiba Electronic Devices & Storage Corporation,,,,,1
+title,TLP2345 Photocouplers Infrared LED & Photo IC,,,,,1
+document,-,,,,,-
+revision,5.0,,,,,1
+date,2019-11-26,,,,,1
+address,https://static.chipdip.ru/lib/643/DOC043643056.pdf,,,,,-
+sha256,395afd048d2cffe17f5a3b7085bf68e0abd697e383088d23634bdfd4f88e3b46,,,,,-
+pages,18,,,,,-
+number,"TLP2345(TPL,E",SO6-5,-40C..110C,reel 3000,-,16
+number,"TLP2345(V4-TPL,E",SO6-5,-40C..110C,reel 3000,working_voltage=707V,13

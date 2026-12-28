@@ -1,0 +1,9 @@
+- Source: official EVISUN B05_XT-1WR3 Series V1.0 (5 pages, no document number or date printed); footer prints "Xingning Yicheng Electronic Technology Co., Ltd.".
+- `absolute` input limit is `-`: p.1 only lists `Surge Voltage (1sec. max.)` `-0.7` to `9 VDC` (no continuous absolute maximum).
+- `ambient` in `limits.csv` is `-40C..100C` (excluding derating per forms.md); p.2 Operating Temperature lists `-40..105°C` with derating at `>=100°C`, and Fig. 2 (p.3) drops from 100% at 100°C to 80% at 105°C. `source.csv` `ambient` uses `-40C..105C`.
+- `accuracy` read from Fig. 1 "Others" curve (p.2, 5V output) at 100% load: `-7.5%` / `-2.5%` / `+2.5%` (left curve is 3.3V only).
+- `line_regulation`: p.1 prints `--` in Unit column for Linear Regulation (input change ±1%, max 1.2); entered as `%`.
+- `drift`: p.2 Temperature Coefficient prints `±0.02 %/°C` (Typ); `±` omitted per rule 1.4.
+- `load_least`: computed from p.1 `200/20 mA` (Max/Min) = `10%`, matching p.1 `10%-100% load` and Fig. 1.
+- Depopulated SMD-8 package (p.4): pins 1(GND), 2(Vin), 4(0V), 5(+Vo), 8(NC); pins 3, 6, 7 absent. Pin 1-2 pitch is 2.54 mm; pin 1-4 / 8-5 spacing is 7.62 mm (grid 2.54x2.54 mm). PCB layout outer span 12.20 mm, pad 1.00x2.10 mm (`land_centres` / `land_inner` not printed). General tolerance ±0.25 mm, pin tolerance ±0.10 mm; body thickness 7.00 mm (`height` 7.25 mm board-to-top); lead thickness 0.40 mm; coplanarity 0.10 mm.
+- Datasheet quirk: p.2 footnote `*` repeats IPC/JEDEC J-STD-020D.1 instead of defining Ripple & Noise (and Reflected Ripple Current `*` on p.1 has no footnote).
