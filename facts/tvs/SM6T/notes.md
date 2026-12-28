@@ -1,0 +1,9 @@
+- Source is STMicroelectronics DS0684 Rev 15 (cover date April 2026; revision history date 01-Apr-2026), 12 pages.
+- All three listed parts (`SM6T36A`, `SM6T15A`, `SM6T68A`) are unidirectional SMB (JEDEC DO-214AA); cathode bar is pad 1 (`K`), anode pad 2 (`A`). Bidirectional `CA` variants are listed in `source.csv` with `direction=both`.
+- `source.csv` leaves `ambient` as `-` because Table 1 (p. 2) prints only `Tj = -55 to +150 °C` (no ambient operating range).
+- `watts`, `theta-ja`, and `forward` are `-`: no steady dissipation is printed, and `Rth(j-a)` (Fig. 12, p. 5) and `VF` (Fig. 10, p. 5) appear only as curves (not marked `curve` in `forms.md`).
+- `esd-hbm` is `-`: p. 1 cites MIL STD 883 method 3015 without a voltage rating.
+- `peak-amps` and `pulse_power` use the longer `10/1000 µs` pulse (600 W at Tj initial = 25 °C); p. 1 also headlines 4 kW for `8/20 µs`. `dynamic_ohms` uses `10/1000 µs` `RD` Max (8/20 µs values: 0.427 Ω, 0.078 Ω, 1.503 Ω).
+- `reverse` (`IRM` max at `VRM`) records the 85 °C limit (`1 µA`, widest temperature range per `forms.md`); 25 °C max is `0.2 µA` for all three parts.
+- `capacitance_curve` is read from Fig. 7 (p. 4, 1 MHz, 30 mVrms, 25 °C) at `VRM`: `SM6T15A` at 12.8 V ≈ 510 pF, `SM6T68A` at 58.1 V ≈ 81 pF; `SM6T36A` is not plotted on Fig. 7 (`-`).
+- `height` is `A1` (1.90–2.45 mm, seating plane to body top); `A2` standoff (0.05–0.20 mm) is not summed.

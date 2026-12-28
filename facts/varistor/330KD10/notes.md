@@ -1,0 +1,8 @@
+- Brightking (now Yageo Circuit Protection). Each listed part is in a separate series PDF (Nov 08, 2024): 330KD10 = 10D_1.pdf (primary, 17 pp), 390KD14 = 14D_1.pdf (_b, 16 pp), 820KD07 = 7D_1.pdf (14 pp; pages 2/3/4 on 820KD07 rows refer to 7D_1.pdf).
+- 7D_1.pdf details (no _c slot in source.csv): https://yageogroup.com/content/datasheet/asset/file/7D_1, rev V.2 (spine) / V.0 (footer), Nov 08, 2024, 14 pp, sha256 6072bbdf1f8ad91306e33a66fb414afd16a9d5bf63e73d0c31f4cd84fdbc3a2c.
+- Spine vs footer revision mismatch: 10D_1.pdf and 14D_1.pdf show V.3 on p.1 spine and V.0 in footers; 7D_1.pdf shows V.2 on p.1 spine and V.0 in footers.
+- 7D_1.pdf omits the standard 180KD07..471KD07 V/I curve (p.6 repeats the surge derating curve under the wrong heading "Maximum Leakage Current and Maximum Clamping Voltage Curve"); curve for 820KD07 is `-`. Do not substitute 820KD07J (p.8).
+- V/I curves for 330KD10 (10D p.6) end at 500A so only 1A/10A/100A are read; 390KD14 (14D p.6) reaches 1kA (reading 77V at 10A matches table Vc=77V).
+- Lead offset e(±0.8) / K max (straight leads, no PCB hole size printed): 330KD10 e=1.7mm, 390KD14 e=1.8mm, 820KD07 e=1.6mm; K<=3.0mm for all three. High-surge J-type variants excluded from the three listed standard numbers.
+- Leakage current is specified as "@83% of V1mA": IR<=50uA for 330KD10 and 390KD14, IR<=25uA for 820KD07. Packing is bulk untrimmed bag quantities (10D p.15: 500/bag, 14D p.14: 300/bag, 7D p.12: 1000/bag).
+- Storage temp for all three: -40C to +125C (p.2). Other series part numbers (10D/14D/07D tables) are omitted to keep source.csv scoped to the three distinct series parts.

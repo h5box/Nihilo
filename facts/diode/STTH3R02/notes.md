@@ -1,0 +1,9 @@
+- Other order codes in Table 9 (p.8) are omitted as different packages: `STTH3R02`/`STTH3R02RL` (DO-201AD) and `STTH3R02Q`/`STTH3R02QRL` (DO-15). Marking for `STTH3R02S` is `3R2S`; table revision date is `17-Apr-2014` (footer prints `April 2014`).
+- `junction` has only an upper rating (`175 C`, Table 2 p.2); storage temperature is `-65 to +175 C`. Table 2 also lists `IFRM = 110 A` (`tp=5 us, 5 kHz`) and `IF(RMS) = 70 A`.
+- `theta-ja` is `-` because SMC junction-to-ambient thermal resistance is only plotted vs. copper area in Fig. 13 (p.5, ~60 to 90 C/W for FR4 35 um Cu).
+- `theta_jl` uses `Rth(j-c) = 20 C/W` (Table 3, p.2, SMC) since no `Rth(j-l)` is printed for SMC.
+- `forward` also has `IF = 3 A` at `Tj = 100 C` (`0.76 V` typ / `0.85 V` max) and `Tj = 150 C` (`0.70 V` typ / `0.80 V` max) in Table 4 (p.2).
+- `forward_curve` (Fig. 2, p.3, `Tj = 25 C`) uses a linear `0..50 A` y-axis: `if=3A` reads `0.89 V` (matches table), `if=0.3A` is coarse (~3 px above axis, `0.66 V`), and `if=0.03A` lies on the axis and is omitted.
+- `reverse_curve` is `-` because STTH3R02 is a planar Pt-doped ultrafast PN diode, not a Schottky diode; `capacitance` is `-` because it is only plotted in Fig. 7 (p.4).
+- `recovery` takes the first Table 5 line (p.3: `24 ns` typ / `30 ns` max at `dIF/dt = -50 A/us`); the second line (`-100 A/us`) gives `16 ns` typ / `20 ns` max (matching p.1 summary).
+- Table 8 (p.7) lists `E2 = 4.40..4.70 mm`, `A2 = 0.05..0.20 mm`, `c = 0.15..0.41 mm`; `A1 = 1.90..2.45 mm` is total height from seating plane.

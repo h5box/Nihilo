@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Alps Alpine,,,,,1
+title,SKRK Series (3.9x2.9mm Surface Mount TACT Switch),,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,Update:2510,,,,,1
+address,https://tech.alpsalpine.com/cms.media/product_catalog_ta_02_skrk_en_150c125452.pdf,,,,,-
+sha256,05508be380998f213728ba5b65307577e5a880a73e43a8a3185a5663b588801e,,,,,-
+pages,2,,,,,-
+title_b,PRODUCT SPECIFICATIONS SKRKAHE020,,,,,B1
+document_b,KRK-703,,,,,B1
+revision_b,-,,,,,-
+date_b,201707,,,,,B1
+address_b,https://tech.alpsalpine.com/cms.media/product_spec_skrkahe020_en_e13b08c0c5.pdf,,,,,-
+sha256_b,ae8240f79d8646c5cc7f774339acb785149efe21be507a642010f481b3ecc455,,,,,-
+pages_b,6,,,,,-
+number,SKRKAEE020,SMD-3.9x2.9x2.0,-,reel 4500,-,1
+number,SKRKAHE020,SMD-3.9x2.9x2.0,-40C..85C,reel 4500,force=0.98N contact_ohms=500mohm,1

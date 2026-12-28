@@ -1,0 +1,9 @@
+- Document is Omron `Cat. No. A070-E1-08` with date code `1014(0207)(O)` (page 9, Oct 2014 / orig Feb 2007).
+- `B3F-1000` (4.3±0.2 mm tall, ivory plunger) and `B3F-1020` (5±0.2 mm tall, black plunger) share the same 6×6 mm flat-plunger body without ground terminal and identical electrical/operating specs (0.98 N, silver-plated, 1,000,000 ops min); height splits them into `THT-6x6-H4.3` and `THT-6x6-H5.0`.
+- `source.csv` includes the other standard flat-plunger models in those exact two cases (`1002/1005/1006/1002-G` and `1022/1025/1026/1022-G`); `-G` variants have gold-plated contacts (rating `100 µA to 50 mA, 3 to 24 VDC`, durability 300,000 ops min).
+- `limits.csv` holds the upper ratings (`50 mA`, `24 VDC` resistive load); table prints the full rating range as `1 to 50 mA, 3 to 24 VDC`. Ambient `-25°C to +70°C` is at 60% RH max (no icing/condensation).
+- `load_least` uses `Minimum applicable load (reference value): 10 µA at 1 VDC (resistive load)` from page 3. Dielectric strength is `500 VAC, 50/60 Hz for 1 min`.
+- `force` (`0.98±0.29 N` = `{100±30 gf}`) and `travel` (`PT = 0.25 +0.2/-0.1 mm`) are computed from the printed tolerances; releasing force `RF = 0.2 N min`.
+- Terminal numbers are not marked on the switch body; page 4 defines them via bottom view (OMRON logo upright: `2/1` top, `4/3` bottom), corresponding to top view `4/3` top (joined) and `2/1` bottom (joined), SPST-NO bridge `1-3`.
+- In `case.csv`, `span = 6.5±0.5 mm` is the lead row-to-row pitch at the tips; the outer shoulder bend width is `7.7±0.5 mm`, body height without plunger is `3.4 mm`, plunger dia is `3.5 mm`, and lead thickness is `0.3 mm`. General tolerance on page 4 is `±0.4 mm` unless otherwise specified.
+- `lands.csv` records the reference PCB hole pattern (top view, `t = 1.6 mm`): four `1±0.1 mm` dia. holes on a `6.5±0.1 × 4.5±0.1 mm` grid; copper pad sizes are not specified (`-`).
