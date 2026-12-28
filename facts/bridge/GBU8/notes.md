@@ -1,0 +1,7 @@
+- Source: Diodes DS21227 Rev. 8 - 2 (October 2025, 5 pages), downloaded from ChipCart (diodes.com skipped). Footer prints `Rev. 8 - 2` (recorded as `8-2`).
+- `amps` and `amps_temperature` are `-`: p.2 Maximum Ratings only lists `IF(AV) = 8.0 A @ TC = +100°C` with heatsink (Note 4: 50x50x1.6 mm copper plate). Only p.3 Fig. 1 (a curve, not allowed for non-`curve` items) shows "Without heatsink" flat at ~3.5 A up to TC = 100°C.
+- `watts`, `theta-ja`, and `recovery` are absent from the datasheet; p.2 Thermal Characteristics only gives typical `RθJC = 2.2 °C/W` (Note 4, with heatsink). Other notable ratings: `I2t = 166 A2s` (t = 8.3 ms), dielectric strength 1500 VRMS, #6 screw (5.0 in-lb max torque), weight 3.7 g approx.
+- `ambient` in `source.csv` is `-`: p.1 Ordering Information gives no temperature, and p.2 gives only `TJ` / `TSTG` (-55 to +150°C).
+- p.2 table conditions note: `VF` (1.0 V max @ 4.0 A, TJ=25°C) and `CT` (130 pF typ @ 1.0 MHz, 4.0 V DC) rows do not repeat "per element", while p.3 Fig. 2 and Fig. 4 captions specify "per element".
+- Misprints in PDF: p.1 Marking Information prints `GBJ804` instead of `GBU804`; p.2 Maximum Ratings column header prints `GB810` instead of `GBU810`.
+- `case.csv` GBU (p.4, no land pattern): `height` is body height `L` (18.3..18.8 mm) and `leads_down` is total lead length `J` (17.5..18.0 mm); lead shoulder below body is `E` = 2.25..2.75 mm (width `F` = 1.95..2.35 mm), so seated height on shoulder is not added. `lead_width` uses lower pin width `G` (1.02..1.27 mm); lead thickness `N` = 0.46..0.56 mm.

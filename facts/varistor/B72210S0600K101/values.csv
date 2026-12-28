@@ -1,0 +1,11 @@
+item,least,typical,most,unit,condition,page
+standoff_ac,-,-,60,V,-,5
+varistor,90,100,110,V,it=1mA,6
+clamp,-,-,165,V,ipp=25A,6
+energy,-,-,10.0,J,pulse=2ms,5
+capacitance,-,870,-,pF,f=1kHz,6
+reverse,-,-,-,-,vr=-,-
+curve,-,-,142,V,i=1A,25
+curve,-,-,160,V,i=10A,25
+curve,-,-,196,V,i=100A,25
+curve,-,-,291,V,i=1kA,25

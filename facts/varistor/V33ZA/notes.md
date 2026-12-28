@@ -1,0 +1,9 @@
+- Source edition: Littelfuse ZA Varistor Series, `Revised: 12/12/18`, 14 pages; no document number (`document=-`) or revision letter (`revision=-`) is printed.
+- `packing=-`: page 14 defines `ZA` as standard bulk pack with straight leads, without a piece count per bulk pack (tape & reel `S`/`T`/`U` is 1000/reel for 5 mm).
+- `watts=0.2W` is from page 3 Note 1 (average transient power dissipation for 5 mm discs). Power derates above 85 C ambient (p4 Figure 1A, epoxy coated); phenolic `X1347` option is rated to 125 C (Figure 1B).
+- `source.csv` lists V33ZA05P plus the 11 other `5mm` `ZA05P` parts sharing exact `DISC-5` thickness (`E` max 5 mm, `e1` 1..3 mm): V8..V56ZA05P (I_PK=1A) and V120..V180ZA05P (I_PK=5A); omits the 16 thicker `5mm` parts (`E` max 5.6 mm, `e1` 1.5..3.5 mm: V68, V82, V100, V205..V750ZA05P).
+- `case.csv`: no PCB hole diameter is recommended by the datasheet; lead offset `e1` is 1..3 mm (p11); `ZC` crimped-and-trimmed option uses `A_TRIM` 13.0 mm max and `L_TRIM` 2.41..4.69 mm.
+- `curve`: extracted from page 5 Figure 3 (`V8ZA05(P) - V68ZA05(P)`) PDF vector path using local log-log grid interpolation (`1A`: 64.56V, `10A`: 94.40V; last vertex x=222.138 pt vs 100A grid line 222.762 pt gives 174.32V raw / 177.92V extrapolated to 100A; 1kA is beyond the curve).
+- Figure 3 grid lines deviate slightly (±1–2.4%) from ideal log spacing; the plot caption gives `TA = -55C to 85C` while p2 clamping table is at 25 C (V33ZA05P curve 64.6V vs table 65V at 1A, within 0.7%, though V18/V22 curves sit 13–15% above p2).
+- `reverse` leakage current is not printed in this datasheet. Page 5 Figure 4 heading has a typo `V82ZA05(P) - V33ZA05(P)` (actually V330ZA05P). Earlier editions (e.g. 2011) listed V33ZA05P varistor voltage as 29.5..38 V; 2015–2018 editions list 29.7..36.3 V.
+- Agency note (p1 `*`): UL1449 File E320116 covers ZA series except V8ZAxxP and V12ZAxxP.

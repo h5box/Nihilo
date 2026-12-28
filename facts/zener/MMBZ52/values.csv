@@ -1,0 +1,16 @@
+part,item,least,typical,most,unit,condition,page
+MMBZ5231BLT1G,zener,4.84,5.1,5.36,V,iz=20mA; pulse at TA=25C,2
+MMBZ5242BLT1G,zener,11.40,12,12.60,V,iz=20mA; pulse at TA=25C,3
+MMBZ5245BLT1G,zener,14.25,15,15.75,V,iz=8.5mA; pulse at TA=25C,3
+MMBZ5231BLT1G,slope,-,-,17,ohm,iz=20mA,2
+MMBZ5242BLT1G,slope,-,-,30,ohm,iz=20mA,3
+MMBZ5245BLT1G,slope,-,-,16,ohm,iz=8.5mA,3
+MMBZ5231BLT1G,knee,-,-,1600,ohm,iz=0.25mA,2
+MMBZ5242BLT1G,knee,-,-,600,ohm,iz=0.25mA,3
+MMBZ5245BLT1G,knee,-,-,600,ohm,iz=0.25mA,3
+MMBZ5231BLT1G,reverse,-,-,5,uA,vr=2V,2
+MMBZ5242BLT1G,reverse,-,-,1,uA,vr=9.1V,3
+MMBZ5245BLT1G,reverse,-,-,0.1,uA,vr=11V,3
+all,forward,-,-,0.9,V,if=10mA,2
+all,drift,-,-,-,V/C,-,-
+all,capacitance,-,-,-,pF,-,-

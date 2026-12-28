@@ -1,0 +1,43 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,Zener Voltage Regulators - 500 mW SOD-123 Surface Mount,,,,,1
+document,MMSZ2V4T1/D,,,,,1
+revision,12,,,,,1
+date,"August, 2019",,,,,1
+address,https://www.farnell.com/datasheets/4159360.pdf,,,,,-
+sha256,20b3234143dc13bac657c133efbaa6a7068667ab2b6a1648f50ecb952367c3b7,,,,,-
+pages,7,,,,,-
+number,MMSZ4V7T1G,SOD-123,-,reel 3000,-,2
+number,MMSZ12T1G,SOD-123,-,reel 3000,zener=12V,2
+number,MMSZ15T1G,SOD-123,-,reel 3000,zener=15V,2
+number,MMSZ2V4T1G,SOD-123,-,reel 3000,zener=2.4V,2
+number,MMSZ2V7T1G,SOD-123,-,reel 3000,zener=2.7V,2
+number,MMSZ3V0T1G,SOD-123,-,reel 3000,zener=3.0V,2
+number,MMSZ3V3T1G,SOD-123,-,reel 3000,zener=3.3V,2
+number,MMSZ3V6T1G,SOD-123,-,reel 3000,zener=3.6V,2
+number,MMSZ3V9T1G,SOD-123,-,reel 3000,zener=3.9V,2
+number,MMSZ4V3T1G,SOD-123,-,reel 3000,zener=4.3V,2
+number,MMSZ5V1T1G,SOD-123,-,reel 3000,zener=5.1V,2
+number,MMSZ5V6T1G,SOD-123,-,reel 3000,zener=5.6V,2
+number,MMSZ6V2T1G,SOD-123,-,reel 3000,zener=6.2V,2
+number,MMSZ6V8T1G,SOD-123,-,reel 3000,zener=6.8V,2
+number,MMSZ7V5T1G,SOD-123,-,reel 3000,zener=7.5V,2
+number,MMSZ8V2T1G,SOD-123,-,reel 3000,zener=8.2V,2
+number,MMSZ9V1T1G,SOD-123,-,reel 3000,zener=9.1V,2
+number,MMSZ10T1G,SOD-123,-,reel 3000,zener=10V,2
+number,MMSZ11T1G,SOD-123,-,reel 3000,zener=11V,2
+number,MMSZ13T1G,SOD-123,-,reel 3000,zener=13V,2
+number,MMSZ16T1G,SOD-123,-,reel 3000,zener=16V,2
+number,MMSZ18T1G,SOD-123,-,reel 3000,zener=18V,2
+number,MMSZ20T1G,SOD-123,-,reel 3000,zener=20V,2
+number,MMSZ22T1G,SOD-123,-,reel 3000,zener=22V,2
+number,MMSZ24T1G,SOD-123,-,reel 3000,zener=24V,2
+number,MMSZ27T1G,SOD-123,-,reel 3000,zener=27V,3
+number,MMSZ30T1G,SOD-123,-,reel 3000,zener=30V,3
+number,MMSZ33T1G,SOD-123,-,reel 3000,zener=33V,3
+number,MMSZ36T1G,SOD-123,-,reel 3000,zener=36V,3
+number,MMSZ39T1G,SOD-123,-,reel 3000,zener=39V,3
+number,MMSZ43T1G,SOD-123,-,reel 3000,zener=43V,3
+number,MMSZ47T1G,SOD-123,-,reel 3000,zener=47V,3
+number,MMSZ51T1G,SOD-123,-,reel 3000,zener=51V,3
+number,MMSZ56T1G,SOD-123,-,reel 3000,zener=56V,3

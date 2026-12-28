@@ -1,0 +1,8 @@
+- Datasheet MMBZ5221BLT1/D Rev. 17 (November 2026) includes CASE 318 Issue AV (01 Dec 2026, doc 98ASB42226B) on pages 7-8.
+- Forward voltage contradiction on p. 2: the Symbol table header states `VF = 0.95 V Max. @ IF = 10 mA`, whereas the main Electrical Characteristics table headers on both p. 2 and p. 3 state `VF = 0.9 V Max @ IF = 10 mA for all types.` Recorded 0.9 V from the main table.
+- Pinout is SOT-23 CASE 318 STYLE 8: pin 1 = Anode (A), pin 2 = NC, pin 3 = Cathode (K) (p. 1, p. 2, p. 8).
+- Maximum ratings (p. 1) list FR-5 board (1.0 x 0.75 x 0.62 in): PD = 225 mW (derated 1.8 mW/C above 25 C), RthetaJA = 556 C/W; and Alumina substrate (0.4 x 0.3 x 0.024 in, 99.5% alumina): PD = 300 mW (derated 2.4 mW/C), RthetaJA = 417 C/W. Recorded FR-5 (standard PCB, first printed, headline rating).
+- ESD rating on p. 1 Features is `Class 3 (> 16 kV) per Human Body Model`, recorded as 16kV.
+- No continuous Zener current IZM, no separate ambient temperature range, and no table values for temperature coefficient (`drift`) or capacitance are given (only typical curves on p. 4-5).
+- Package drawing (p. 7) lists `e = 1.78 / 1.90 / 2.04 mm` (pin 1 to pin 2), while `pitch` in case.csv is set to `0.95` mm per forms.md SOT-23 rule (and matches `0.95 PITCH` on the recommended mounting footprint). Lead foot length `L = 0.30 / 0.43 / 0.55 mm` is recorded; total projection `L1 = 0.35 / 0.54 / 0.69 mm`.
+- `source.csv` lists all 51 full `BLT1G` orderable numbers printed on p. 2-3 (including `SZMMBZ5251BLT1G` and `SZMMBZ5252BLT1G`; note `MMBZ5269BLT1G` is absent). Abbreviated `/T3G` suffixes (10,000/reel) and `-NC` template strings are omitted.

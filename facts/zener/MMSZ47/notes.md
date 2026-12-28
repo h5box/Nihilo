@@ -1,0 +1,9 @@
+- Datasheet: onsemi (ON Semiconductor) MMSZ2V4T1/D, Rev. 12, August 2019 (served by Farnell), 7 pages. Case outline on p.6 is SOD-123 (CASE 425-04, ISSUE G, 98ASB42927B, 07 OCT 2009); controlling dimension is inch, mm values copied.
+- Contradiction on p.2: the legend table heading at top-left states `VF = 0.95 V Max. @ IF = 10 mA`, whereas both ELECTRICAL CHARACTERISTICS table headings (p.2 bottom and p.3 top) state `VF = 0.9 V Max. @ IF = 10 mA`. Used `0.9 V` from the characteristics table.
+- `watts` is left `-` because p.1 MAXIMUM RATINGS specifies `PD = 500 mW` on FR-5 (3.5 x 1.5 in) at lead temperature `TL = 75 C` (derated `6.7 mW/C` above 75 C), not at `TA = 25 C` ambient. `PD vs TA` is only plotted in Fig. 3 (p.4), not tabulated. `RthetaJL = 150 C/W` (p.1).
+- `esd-hbm`: p.1 Features states `Class 3 (> 16 kV) per Human Body Model`; recorded as `high = 16kV`.
+- `knee` uses column `ZZT2` (called `ZZK` in Note 5) at `IZT2 = 1 mA` (f = 1 kHz, IZ(AC) = 0.1 IZ(DC)). Also printed at `IZT2 = 1 mA` (p.2, VZ2): MMSZ4V7T1G 3.7..4.7 V, MMSZ12T1G 11.2..12.7 V, MMSZ15T1G 13.7..15.5 V.
+- `drift` and `capacitance` are `-` because only typical curves are shown (Figs. 1-2 p.4, Fig. 7 p.5), no table values.
+- `source.csv` lists all 34 `MMSZ...T1G` full ordering codes printed in p.2-3 (3,000/reel); `/T3G` (10,000/reel) and automotive `SZ`-prefix variants mentioned in p.1/footnotes are not spelled out in full and are omitted per forms.md s.2.
+- `ambient` in `source.csv` is `-` (only `TJ, Tstg = -55 to +150 C` is given).
+- Note: `case.csv` footprint math check: `land_inner` (2.36) + 2 x `land_length` (0.91) = 4.18 vs printed `land_outer` 4.19 mm (inch rounding: 0.093 + 2x0.036 = 0.165 in = 4.191 mm).

@@ -1,0 +1,8 @@
+- TDK Electronics (EPCOS AG, a TDK Group Company) datasheet fetched from es.co.th because tdk-electronics.tdk.com returned HTTP 403; no document number or revision is printed (date: March 2018).
+- Ordering code B72210S0600K101 corresponds to untaped type SIOV-S10K60, straight leads, bulk packaging (no piece count printed, so `packing` is `-`).
+- Nominal discharge current In (8/20 us, 15 times, UL 1449 4th ed.) is 1500 A; `peak-amps` uses imax (8/20 us, 1 time) = 2500 A.
+- `varistor` bounds (90 V / 110 V) follow from printed Vv = 100 V and delta-Vv = +-10% at 1 mA (p. 6); p. 19 specifies clamping voltage vc,max is measured with an 8/20 us impulse.
+- `curve` values on p. 25 (SIOV-S10, curve 60, upper limit B, ending at 2500 A) were read from the PDF vector path and visually checked: 142 V (1 A), 160 V (10 A), 196 V (100 A), 291 V (1 kA); curve 60 passes through ~170.5 V at 25 A vs table vc,max = 165 V (~3% difference). Note curve 40 crosses above curve 60 above ~30 A.
+- `case.csv` lists dimensions for B72210S0600K101 (p. 14-15); lead offset `a` is 1.4 mm (typical) and coating meniscus extends up to 3 mm max. below body onto leads (above seating plane). No PCB hole diameter or land pattern is recommended.
+- Across other B72210S*K101 rows listed in `source.csv`, lead spacing (7.5 mm), w_max (12.0 mm), l_min (25.0 mm) and lead diameter (0.8 mm) match, while `th_max`, `h_max` (14.5 or 15.0 mm) and `a` vary with voltage rating (pp. 14-18).
+- `B72210S0140K101` (S10K14) prints VDC = 18 V with footnote 2 (jump-start strength max. 24 V, 5 min); text extraction merges the superscript as `182`.
