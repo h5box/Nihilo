@@ -8,3 +8,7 @@
 4 one-thermometer judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blind/busbar-thermometer fab
 1 one-attacks part 2750cb6197f104734e02acf24c42551b71969217 attacks and production test
 1 one-duck test 38af6710a17d79f2aec2ec4d6cdf2ceb698e674d -p nihilo --test duck_wire
+5 router-lab test c13f855961156bdf1e65babab891b748e6fc4f74 -p nihilo-lab
+5 router-fab test c13f855961156bdf1e65babab891b748e6fc4f74 -p nihilo-fab
+5 router-chain test c13f855961156bdf1e65babab891b748e6fc4f74 -p nihilo --test chain
+5 router-nlib test c13f855961156bdf1e65babab891b748e6fc4f74 -p nihilo --lib
