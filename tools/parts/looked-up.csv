@@ -376,3 +376,23 @@ switch/PEC11R,case,item=height,typical=6.5mm,2,once
 switch/PEC11R,case,+ item=bush,typical=7mm,2,once
 switch/PEC11R,case,item=pitch,typical=2.5mm,2,once
 switch/JS202011,case,item=leads_down,typical=3.0mm,3,once
+level-shifter/SN74LVC1T45,values,+ item=direction_high,typical=a-to-b,14,once
+level-shifter/SN74LVC2T45,values,+ item=direction_high,typical=a-to-b,15,once
+level-shifter/TXB0102,values,+ item=enable_active,typical=high,3,once
+level-shifter/TXB0108,values,+ item=enable_active,typical=high,4,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A1,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A2,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A3,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A4,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A5,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A6,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A7,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A8,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B1,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B2,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B3,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B4,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B5,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B6,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B7,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B8,most=2uA,7,once

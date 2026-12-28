@@ -147,7 +147,10 @@ def build(sheet, row):
             carries, page = p.limit("max", name)[1:]
             if not carries:
                 carries, page = p.limit("amps")[1:]
-            if carries:
+            if carries and not strong:
+                # Whoever drives the line overcomes what holds it with more than that.
+                part.notes.append("Its levels hold as long as no more than %s is taken from an output." % words(carries))
+            elif carries:
                 text += " max " + carries
                 part.limits.append(("max", name, "", carries, page))
         else:
