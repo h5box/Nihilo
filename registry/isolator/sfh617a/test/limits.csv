@@ -1,0 +1,6 @@
+# Vishay Semiconductors, 83740, revision 2.5, 18-Aug-2025
+part,what,pin,low,high,page
+Sfh617a,max,A,,60mA,2
+Sfh617a,max,C,,50mA,2
+Sfh617a,volts,,,70V,2
+Sfh617a,ambient,,-55C,110C,2

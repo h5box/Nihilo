@@ -529,7 +529,8 @@ static void power(nh_part *p, void *state, bool on) {
 }
 const nh_model draws = {.name = \"draws\", .state_size = 1, .power = power};
 ";
-    p.overlay.insert(p.manifest.device.hardware.with_file_name("draws.c"), draws.into());
+    let beside = std::path::Path::new(&p.manifest.device.hardware).with_file_name("draws.c");
+    p.overlay.insert(beside.to_str().unwrap().into(), draws.into());
     let mut d = fake::compile(&p);
     let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
     let mut run = |lift: f64, far: f64| {

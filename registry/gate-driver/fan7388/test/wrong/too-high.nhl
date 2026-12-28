@@ -1,0 +1,47 @@
+// C004
+// A tenth more than its supply bears.
+use passive
+use world/bench-supply
+use gate-driver/fan7388
+
+device Wrong {
+    net MAIN 27.5V
+    net V5 5V
+    net GND ground
+    u: Fan7388
+    u.VDD -- MAIN
+    u.GND -- GND
+    u.HIN1 -- GND
+    u.LIN1 -- GND
+    net B0 12V
+    u.VB1 -- B0
+    u.VS1 -- GND
+    u.HIN2 -- GND
+    u.LIN2 -- GND
+    net B1 12V
+    u.VB2 -- B1
+    u.VS2 -- GND
+    u.HIN3 -- GND
+    u.LIN3 -- GND
+    net B2 12V
+    u.VB3 -- B2
+    u.VS3 -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        b0: BenchSupply
+        b0.P -- B0
+        b0.N -- GND
+        b1: BenchSupply
+        b1.P -- B1
+        b1.N -- GND
+        b2: BenchSupply
+        b2.P -- B2
+        b2.N -- GND
+    }
+    board { test-points none }
+}
