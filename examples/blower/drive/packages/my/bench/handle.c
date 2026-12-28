@@ -71,6 +71,12 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
         nh_console(p, m->data[0]);
 }
 
+static void stimulus(nh_part *p, void *state, int index, double value) {
+    (void)state;
+    if (index == STIM_RESTS)
+        nh_drive(p, PIN_TX, value >= 0.5 ? NH_HIGH : NH_LOW);
+}
+
 static void console(nh_part *p, void *state, uint8_t byte) {
     put(p, state, (char)byte);
 }
@@ -81,4 +87,5 @@ const nh_model handle = {.name = "handle",
                          .wake = wake,
                          .sent = sent,
                          .heard = heard,
+                         .stimulus = stimulus,
                          .console = console};

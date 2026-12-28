@@ -426,7 +426,9 @@ scenario falls-silent for 1250ms {
     set pack.volts 12.6V
     set pack.takes 0
     set handle.rpm 20000
-    at 800ms set handle.talks 0
+    at 800ms { set handle.talks 0; set handle.rests 0 }
+    // By these lines the handle knows that this board still has a supply.
+    expect handle "s 0 " from 1200ms to 1250ms
     expect volts RPM 19.6V..20.4V from 750ms to 1s
     expect pulses drive.uh 0 from 1100ms
     expect volts RPM ..17V from 1200ms

@@ -46,7 +46,7 @@ sha256 = "fc31459038a376c6fbbe29440d278bdd92bc0c30ca7ee216eb5c352262e11c33"
 
 [packages."my/bench"]
 version = "0.1.0"
-sha256 = "46540aebe243f81fb69d88695989780da3c542b619b59bf0cc2b98df5e9c07a4"
+sha256 = "a86f5d442d818e3932c827c802b8455a86fe3c83f7798c1a1d5f45f6874adedf"
 
 [packages."my/buck"]
 version = "0.1.0"

@@ -37,6 +37,7 @@ part Handle {
     port uart UART { tx RX; rx TX }
     stimulus rpm 0 0..30000 "speed that it asks for"
     stimulus talks 1 0..1 passing "0: it falls silent"
+    stimulus rests 1 0..1 passing "0: the line of its commands lies on the ground"
     stimulus holds 0 0..1 passing "1: it pulls the line down that stops the fan"
     model {
         resistor quiet RX GND ohms 100kohm

@@ -276,6 +276,8 @@ int main(void) {
                 hal_watchdog_feed();
             seen = periods;
         }
+        /* Whatever happens, also without a command and with an error: by this the handle knows whether we have a
+         * supply. */
         if (now - told >= TELLS) {
             told = now;
             tell();
