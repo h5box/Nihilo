@@ -86,6 +86,9 @@ part Drv8323s {
         diode hc_clamp SHC GHC is 1e-14A rs 0.5ohm bv 16.5V
         supply so_c SOC AGND volts 0V ohms 10ohm
     }
+    stimulus offset-a 0mV -4mV..4mV differs "error at the input of the amplifier of phase A; above 0 it is as if more flowed from SPA to SNA"
+    stimulus offset-b 0mV -4mV..4mV differs "error at the input of the amplifier of phase B; above 0 it is as if more flowed from SPB to SNB"
+    stimulus offset-c 0mV -4mV..4mV differs "error at the input of the amplifier of phase C; above 0 it is as if more flowed from SPC to SNC"
     behavior "drv8323.c" { symbol drv8323; supply VM on 4V off 3.5V }
 }
 

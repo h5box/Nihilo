@@ -11,8 +11,10 @@
  * The buck converter of the DRV8323RS is in buck.h.
  *
  * Not in here: the temperature of the chip, and with it OTW and OTSD; the ripple of the
- * charge pump; the offset of the amplifiers, and so their calibration; that the DRV8353 waits another
- * 100 ns to 200 ns when current holds the phase up while the high side goes off (8.3.1.4.2). */
+ * charge pump; the trim with which the chip makes the offset of its amplifiers smaller, by itself or when CAL asks for
+ * it: how much is left the sheet does not tell but for the 4 mV of 7.5, which it measures with CAL high. So the offset
+ * stays what the package says, and a controller learns it; its drift of 10 uV/K; that the DRV8353 waits another 100 ns
+ * to 200 ns when current holds the phase up while the high side goes off (8.3.1.4.2). */
 #include "model/flying/flying.h"
 #include "model/ignored/ignored.h"
 #include "nh_model.h"
@@ -177,6 +179,7 @@ static const int UP[GATES] = {ELEM_HA_UP_AMPS, ELEM_LA_UP_AMPS, ELEM_HB_UP_AMPS,
 static const int DOWN[GATES] = {ELEM_HA_DOWN_AMPS, ELEM_LA_DOWN_AMPS, ELEM_HB_DOWN_AMPS,
                                 ELEM_LB_DOWN_AMPS, ELEM_HC_DOWN_AMPS, ELEM_LC_DOWN_AMPS};
 static const int AMPLIFIER[PHASES] = {ELEM_SO_A_VOLTS, ELEM_SO_B_VOLTS, ELEM_SO_C_VOLTS};
+static const int OFFSET[PHASES] = {STIM_OFFSET_A, STIM_OFFSET_B, STIM_OFFSET_C};
 
 typedef enum { ASLEEP, WAKING, READY, CLOSING } mode;
 
@@ -590,8 +593,11 @@ static void watch_shunts(nh_part *p, driver *d) {
  * of the pulses tells it. */
 static double amplify_one(nh_part *p, driver *d, int k) {
     double reference = nh_volts(p, PIN_VREF);
-    double middle = d->reg[CSA] & VREF_DIV ? reference / 2 : reference - 0.3;
-    bool own = (HAS_CAL && nh_level(p, PIN_CAL)) || field(d, CSA, 4 - k, 1);
+    bool all = HAS_CAL && nh_level(p, PIN_CAL), any = all || field(d, CSA, 2, 7);
+    bool own = all || field(d, CSA, 4 - k, 1);
+    /* 8.3.4.3: whoever calibrates one finds all of them about half of VREF, and that one with a gain of 40. */
+    double middle = d->reg[CSA] & VREF_DIV || (any && !HUNDRED) ? reference / 2 : reference - 0.3;
+    double times = own && !HUNDRED ? 40 : gain(d);
     bool across = d->reg[CSA] & CSA_FET;
     const pulses *u = &d->pulses[k];
     double in = own || (across && !d->gates[2 * k + 1].on)
@@ -599,8 +605,8 @@ static double amplify_one(nh_part *p, driver *d, int k) {
                     : nh_volts(p, across ? SWITCH_NODE[k] : SENSE_P[k]) - nh_volts(p, SENSE_N[k]);
     if (u->mean && !own)
         in = !u->low_on ? 0 : u->now.source + (across ? u->now.drop[1] : 0);
-    in *= gain(d);
-    double out = middle - in;
+    in *= times;
+    double out = middle - in - times * nh_stimulus(p, OFFSET[k]);
     out = out < 0 ? 0 : out > reference ? reference : out;
     /* Nobody sees less, and what the supply does by microvolts would have it settle anew each time. */
     double change = out - d->out_volts[k];

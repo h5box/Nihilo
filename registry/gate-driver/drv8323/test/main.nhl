@@ -303,6 +303,23 @@ scenario tells-and-takes-settings for 6ms {
     expect volts open.u.SOA 1.64V..1.66V from 5ms
 }
 
+// 4 mV at the input, which 7.5 allows, are 80 mV at SO with a gain of 20. With CSA_CAL_A and _B the inputs are shorted and the gain
+// is 40, and so whoever learns the zero there finds twice as much: 8.3.4.3.
+scenario is-off-by-some-millivolts for 3ms {
+    set stage.logic.volts 3.3V
+    set open.bench.volts 12V
+    set open.cmd.enable 1
+    set open.u.offset-a 4mV
+    set open.u.offset-b -4mV
+    at 1.5ms set open.spi.word 12955     // writes 0x29b to register 6
+    at 2.5ms set open.spi.word 12931     // and 0x283
+    expect volts open.u.SOA 1.56V..1.58V from 1.2ms to 1.4ms
+    expect volts open.u.SOB 1.72V..1.74V from 1.2ms to 1.4ms
+    expect volts open.u.SOA 1.48V..1.5V from 1.7ms to 2.4ms
+    expect volts open.u.SOB 1.8V..1.82V from 1.7ms to 2.4ms
+    expect volts open.u.SOA 1.56V..1.58V from 2.7ms
+}
+
 // OCP_MODE latched, 0.06 V: a phase to ground stops all three, register 0 says FAULT, VDS_OCP and VDS_HA, and
 // CLR_FLT lets them go on.
 scenario latches-a-short for 6ms {
