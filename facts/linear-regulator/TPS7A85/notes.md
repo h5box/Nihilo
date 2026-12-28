@@ -1,0 +1,9 @@
+- Misprint on p6: `VIL(EN)` (0..0.5 V) is labeled "high-level input voltage (enable device)" and `VIH(EN)` (1.1..6.5 V) is labeled "low-level input voltage (disable device)"; p3/p18 confirm EN is active-high. Also p18 prose swaps min/max wording ("1.1 V, max" / "0.5 V, min") vs table p6.
+- Abs max transient (p4): IN, BIAS, PG, EN tolerate -0.3..7.5 V at 5% duty cycle, 200 us pulse; SNS/OUT cap at min(VIN+0.3 V, 7.0 V). PG abs max sink is 5 mA (p4); `max` uses 1 mA VOL test current (p6).
+- `VIN` requires 1.4..6.5 V without BIAS, or 1.1..6.5 V with BIAS >= 3.0 V (p4, p5, p19). EN must rise after VIN exceeds VUVLO1(IN) when BIAS is used (p18, p27).
+- `dropout` (p5) has three IOUT=4 A lines; rule 6d keeps first (215/320 mV at VIN=1.4 V, no BIAS). Others: 325/500 mV (VIN=5.5 V) and 150/240 mV (VIN=1.1 V, VBIAS=5.0 V, p1 headline).
+- `load_regulation` (p5) keeps first line (0.07 mV/A, VBIAS=3.0..6.5 V, VIN=1.1 V); default-condition line is 0.08 mV/A, and VOUT=5.0 V line is 0.4 mV/A.
+- `lockout_rise`/`lockout_hysteresis` (p5) keep first VIN UVLO line (VUVLO1(IN) with VBIAS=3.0 V: 1.02/1.085 V, hyst 320 mV); without BIAS VUVLO2(IN) is 1.31/1.39 V (hyst 253 mV), and VUVLO(BIAS) is 2.83/2.9 V (hyst 290 mV).
+- `output_capacitor` (p4) prints NOM as `47 || 10 || 10` uF (for 400..700 kHz PSRR), not summed per rule 1; p20 says 22 uF min effective (p3 says 25 uF). `input_capacitor` is 10/47 uF in 6.3 (p3 says 47 uF recommended).
+- ANY-OUT pins (`50mV`..`1.6V`) are marked `analog` as taps on the internal resistor ladder (p16). `output_tolerance` with BIAS is -0.75..0.75% (p5).
+- Active discharge is "several hundred ohms" (p18, no number); reverse current must be kept <= 10% rated output current (p18).

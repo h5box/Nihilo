@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS7A4001 100-V Input Voltage, 50-mA, Very High Voltage Linear Regulator",,,,,1
+document,SBVS162B,,,,,1
+revision,B,,,,,1
+date,MARCH 2011–REVISED JULY 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps7a4001.pdf,,,,,-
+sha256,63478c047e91a341a723bf4549689fb362a0fc9bf91e249db7e931e8b219e8a6,,,,,-
+pages,24,,,,,-
+number,TPS7A4001DGNR,HVSSOP-8,-40C..125C,reel 2500,-,16
+number,TPS7A4001DGNT,HVSSOP-8,-40C..125C,reel 250,-,16

@@ -1,0 +1,10 @@
+- Addendum (p.26, dated 24-Nov-2026) lists Op temp `-40 to 125 C` (`source.csv`), while Abs Max and Recommended Operating Conditions (p.5) list `TA = -40 to 85 C` and `TJ = -40 to 125 C`.
+- Only RMW (VQFN-HR-12) orderable numbers are listed in `source.csv`; YFF (DSBGA-12) variants and `.A`/`G4`/`G4.A` plating variants are omitted. `TPS63050RMWR/T` are adjustable (`output_voltage=adjustable`); `limits.csv`/`values.csv` describe `TPS63051RMWR` (fixed 3.3 V; `FB` must connect to `VOUT`).
+- `ILIM1` is not brought out on RMW; it is internally tied > VIH (p.4 footnote 1). Pin `SS`, `PG`, `ILIM0` are absent from Abs Max (p.5); p.11 limits PG pull-up to < 5.5 V. `L2` AC rating is -0.3..9.5 V (DC rating -0.3..7 V recorded).
+- `amps` is `0.5 A` from Recommended Operating Conditions (p.5); p.1 description also notes up to 1 A in buck mode.
+- `output_voltage` uses PWM mode (`3.27..3.34 V`, p.6); PFM mode is `3.27..3.39 V`. `feedback_voltage` (`0.8 V`) and `output_range` (`2.5..5.5 V`) apply to adjustable TPS63050, so `-` here.
+- `quiescent_current` max is `65 uA` in the table (p.6, updated in Rev D; p.1 Features still prints `< 60 uA`). `IQ` and `Isd` conditions note `TJ = -40 to 85 C`.
+- `switch_limit` uses the `VOUT = 3.3 V` row (`550..1400 mA`, `vin=2.7V..3.3V`, p.6); other rows are `VOUT=3V` (480..1240 mA) and `VOUT=4.5V` (630..1950 mA).
+- `softstart_time` uses first row (Buck mode, `280 us`, p.7); Boost mode is `600 us`.
+- `output_capacitor` has min `10 uF` (p.5) and typical `20 uF` (Table 4 p.16; 2 x 10 uF in Fig. 8 p.15).
+- `RMW0012A` (p.33-34) is a 4-sided 12-pin HotRod VQFN with 4-2-4-2 pad placement (pitch 0.5 mm, land centres 2.3 mm both ways, no exposed thermal pad).

@@ -1,0 +1,13 @@
+pad,name,kind
+1,L1,analog
+2,GND,ground
+3,L2,analog
+4,VOUT,power-out
+5,FB,analog
+6,PFM/PWM,input
+7,SS,analog
+8,PG,open-drain
+9,GND,ground
+10,ILIM0,input
+11,EN,input
+12,VIN,power-in

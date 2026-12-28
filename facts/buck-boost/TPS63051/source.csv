@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS6305x Single Inductor Buck-Boost With 1-A Switches and Adjustable Soft Start,,,,,1
+document,SLVSAM8D,,,,,1
+revision,D,,,,,1
+date,AUGUST 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps63051.pdf,,,,,-
+sha256,3356d4bff802a2e9029ab09b3e78d28b994ae93b1c5c1d56a2406f4db3325642,,,,,-
+pages,36,,,,,-
+number,TPS63051RMWR,VQFN-HR-12,-40C..125C,reel 3000,-,26
+number,TPS63051RMWT,VQFN-HR-12,-40C..125C,reel 250,-,26
+number,TPS63050RMWR,VQFN-HR-12,-40C..125C,reel 3000,output_voltage=adjustable,26
+number,TPS63050RMWT,VQFN-HR-12,-40C..125C,reel 250,output_voltage=adjustable,26

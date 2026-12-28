@@ -1,0 +1,10 @@
+- Output voltage is pin-selected via `VOS_FB`: 5 V when tied to GND (`output_voltage` row uses this first line, 4.9/5/5.1 V normal mode; 4.85/5/5.15 V low-power mode) or 12 V when tied to VREG (11.76/12/12.24 V normal mode; 11.64/12/12.36 V low-power mode).
+- Operating `VIN` (Table 7.3) is 2..36 V for 5-V mode (R1.1a) and 4..36 V for 12-V mode (R1.1b); UVLO falling threshold (Table 7.9) is 1.8..2 V for 5-V mode and 3.6..4 V for 12-V mode. Page 27 text says UVLO is `< 3.6 V` for 12-V mode and TPS55162-Q1, contradicting Table 7.9 row 4.1c (1.8..2 V for TPS55162-Q1).
+- Abs Max M1.10 specifies `BST1-L1` and `BST2-L2` as -0.3 V to 5.5 V; `over-supply` stores the +5.5 V high limit only, with `counts_from` pointing to `L1`/`L2`.
+- Caution (p. 31): in 12-V mode, pull `PG` up to an external 5-V supply (not VOUT), because adjacent `VOS_FB` is tied to `VREG` (5.5 V abs max).
+- Switching frequency with spread-spectrum enabled (row 3.12) is 1800/2100/2400 kHz; row 3.11 (no SS) is recorded.
+- `switch_limit` records peak limit `ISW_limit` (2/3.5/4.5 A, row 3.7); average coil current limit `ICoilAvglimit` is 2 A typ / 2.8 A max (row 3.9).
+- `boost_current` on p. 1 also lists 0.4 A at `VIN >= 2.3 V` (Table 7.8 adds 0.2 A min for 2..2.3 V and 12-V mode currents down to 150 mA).
+- Soft-start ramp time is 0.5 ms by default (Section 8.4.4, p. 27), whereas `tstart_VOUT` (10% to 90%) is 1.5 ms typ in Table 7.14 (p. 10) and labelled 2 ms typ in Figures 8-2/8-3 (pp. 22-23).
+- `enable_current` records `I_IGN36V` (11/17/30 uA, first printed line); at `VIGN = 12 V` it is 2.3/3.7/7.1 uA, and reverse current at `-7 V` is 370/650 uA. Design example (p. 33) uses `CIN = 20 uF` (2x10 uF) vs Table 7.5 min 8.2 / typ 10 uF.
+- Land pattern thermal pad (p. 46): copper metal pad is 3.4 x 6.5 mm (Note 9: may vary due to creepage); solder-mask-defined opening is 2.79 x 3.64 mm. `Addendum` `.A` plating variants omitted per Section 2.

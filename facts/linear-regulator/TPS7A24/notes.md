@@ -1,0 +1,10 @@
+- TPS7A2433DBVR is fixed 3.3 V (pin 4 = NC, recommended tied to GND for thermal performance); TPS7A2401DBVR is adjustable (pin 4 = FB).
+- source.csv omits .A, G4, and G4.A lead-finish variants from the Package Option Addendum (p. 22).
+- TPS7A2401DBVR output_voltage copies the EC row V_OUT (V_OUT = V_FB: 1.22–1.26 V, typ 1.24 V); reference_voltage copies V_FB (typ 1.24 V). Page 1 claims 1.25% accuracy for both versions, though 1.22–1.26 V is ±1.61%.
+- adjust_range: p. 5 prints 1.24 V to 18 - V_DO; p. 1 prints 1.24 V to 17.75 V (most taken from p. 1).
+- operating OUT for TPS7A2433DBVR copies the fixed-version row (1.25–5.5 V) on p. 5; TPS7A2401DBVR has 18 - V_DO max so high is -.
+- Absolute max T_J min is -50 °C on p. 4 (vs -40 °C operating); ambient (-40 °C..125 °C) comes from Op Temp on p. 22 (p. 4–6 specify T_J only).
+- Ground current jumps from 2 µA typ (0 mA) to 15 µA typ (1 mA); Fig. 6-12 (p. 8) shows ~90 µA typ at 200 mA.
+- output_capacitor on p. 5 is 1–100 µF nominal assuming 50% derating; p. 14 recommends effective C_OUT <= 50 µF.
+- discharge_ohms is -: p. 12 describes a 100 µA / 5.5 kΩ overshoot pulldown active only when enabled and V_OUT > 102% nominal; disabled output is high-Z.
+- enable_open is - (p. 3 says do not float); lockout_hysteresis prints 70 mV typ (2.15 - 2.09 = 60 mV); startup_time, output_esr, shutdown_hysteresis, and watts are not printed.

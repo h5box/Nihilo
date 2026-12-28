@@ -1,0 +1,45 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+output_tolerance,-1.0,-,1.0,%,; 0.8V <= VOUT <= 5V 5mA <= IOUT <= 4A over VIN,5
+reference_voltage,-,0.8,-,V,-,5
+adjust_current,-,-,100,nA,; VIN=6.5V,6
+adjust_range,0.8,-,5,V,-,4
+dropout,-,215,320,mV,iout=4A; VIN=1.4V VBIAS=open VFB=0.8V-3%,5
+current_limit,4.7,5.2,5.7,A,; VOUT=0.9xVOUT(nom) VIN=VOUT(nom)+0.4V,5
+short_current,-,1.0,-,A,; RLOAD=20mohm,5
+quiescent_current,-,2.8,4.0,mA,iout=5mA; VIN=6.5V,5
+loaded_current,-,4.8,6.0,mA,iout=4A; VIN=1.4V,5
+shutdown_current,-,-,25,uA,; PG=open VIN=6.5V VEN=0.5V,5
+line_regulation,-,0.0035,-,mV/V,vin=1.4V..6.5V; IOUT=5mA,5
+load_regulation,-,0.07,-,mV/A,iout=5mA..4A; VIN=1.1V VBIAS=3.0V..6.5V,5
+startup_time,-,-,-,-,-,-
+input_capacitor,10,47,-,uF,-,4
+output_capacitor,47,-,-,uF,; NOM printed as 47 || 10 || 10 uF,4
+output_esr,-,-,-,-,-,-
+discharge_ohms,-,-,-,-,-,-
+reverse,-,diode,-,-,-,18
+enable_high,1.1,-,-,V,-,6
+enable_low,-,-,0.5,V,-,6
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,0.1,uA,; VIN=6.5V VEN=0V and 6.5V,6
+lockout_rise,-,1.02,1.085,V,; VIN rising with VBIAS=3.0V,5
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,320,-,mV,; VBIAS=3.0V,5
+theta_jb,-,12.3,-,C/W,-,5
+theta_jc_bottom,-,1.0,-,C/W,-,5
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,160,-,C,-,6
+shutdown_release,-,140,-,C,-,6
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,IN,-,-,pin=OUT,4
+counts_from,-,IN,-,-,pin=SNS,4
+counts_from,-,OUT,-,-,pin=50mV,4
+counts_from,-,OUT,-,-,pin=100mV,4
+counts_from,-,OUT,-,-,pin=200mV,4
+counts_from,-,OUT,-,-,pin=400mV,4
+counts_from,-,OUT,-,-,pin=800mV,4
+counts_from,-,OUT,-,-,pin=1.6V,4

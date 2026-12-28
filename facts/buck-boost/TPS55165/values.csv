@@ -1,0 +1,39 @@
+item,least,typical,most,unit,condition,page
+output_voltage,4.9,5,5.1,V,-; VOS_FB=GND normal mode,7
+feedback_voltage,-,-,-,-,-,-
+output_range,-,-,-,-,-,-
+frequency,1860,2000,2140,kHz,rt=-; no spread-spectrum VIN_max=27V,11
+in_high_ohms,-,150,300,mohm,-,8
+in_low_ohms,-,150,300,mohm,-,8
+out_low_ohms,-,150,300,mohm,-,8
+out_high_ohms,-,150,300,mohm,-,8
+switch_limit,2,3.5,4.5,A,vin=-; peak current limit,8
+boost_current,-,0.8,-,A,vin=3.8V..; VOUT=5V,1
+softstart_time,-,0.5,-,ms,-,27
+quiescent_current,0,-,15,uA,-; VOUT=5V VIN=12V low-power mode non-switching,7
+output_current_own,-,-,-,-,-,-
+shutdown_current,-,-,3,uA,-; VIN=12V TJ=25C,6
+disconnects,-,yes,-,-,-,16
+light_load,-,pin,-,-,-,16
+inductor,3.3,4.7,6.2,uH,-,6
+input_capacitor,8.2,10,-,uF,-,6
+output_capacitor,18,22,47,uF,-,6
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,2.5,3.1,3.7,V,-; IGN pin,9
+enable_fall,1.5,2.1,2.7,V,-; IGN pin,9
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,11,17,30,uA,-; VIGN=36V,9
+lockout_rise,5.3,-,-,V,-; TJ=25C IOUT<400mA,6
+lockout_fall,1.8,-,2,V,-; VOS_FB=GND,9
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,16.8,-,C/W,-,6
+theta_jc_bottom,-,0.9,-,C/W,-,6
+junction_most,-,-,150,C,-,5
+shutdown_temperature,175,-,210,C,-,10
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,30,-,C,-,10
+counts_from,-,L1,-,-,pin=BST1,5
+counts_from,-,L2,-,-,pin=BST2,5

@@ -1,0 +1,9 @@
+- Document SBVS162B (Rev. B) includes a 10-Nov-2025 Package Option Addendum (p16) and DGN0008B 4218837/B 03/2025 mechanical drawings (p20-23). Lead-finish variants TPS7A4001DGNR.A and TPS7A4001DGNT.A are omitted per forms.md.
+- Pin Functions (p3) lists FB I/O as `O` although the description calls it the error-amplifier input; PowerPAD is drawn as pin 9 on p21 and is internally connected to GND.
+- Current limit contradiction: p8 text (7.3.1) states 309 mA typical, whereas Electrical Characteristics (p5) gives ILIM = 51/117/200 mA (VIN=7 V, TJ<=85 C) and 51/128/200 mA (VIN=9 V, full TJ), and Fig. 11 shows ~125-135 mA. `current_limit` uses Rule 6c/d (least/most from VIN=9 V line, typical from first line 117 mA; note VIN=9 V typical is 128 mA).
+- Feedback current (p5) prints -0.1 / 0.01 / 0.1 uA (footnote 3: IFB > 0 flows out); stored unsigned per Rule 9 as -, 0.01, 0.1 uA.
+- `output_tolerance`, `line_regulation`, and `load_regulation` are printed in `%VOUT` on p5. Overall accuracy footnote (2) limits VIN to 24 V at full 50 mA load due to package power dissipation (~1.14 W), though no standalone 25 C ambient `watts` rating is given.
+- `over-supply` limits for OUT, FB, EN are printed as `-105 to 0.3 V` relative to IN (p4), paired with their GND-referenced absolute maximums.
+- p8 (7.3.3) advises triggering thermal protection 35 C above ambient, whereas p14 (10.3) says 45 C (updated in Rev. B per p2). p4 prints `HVVSOP` instead of `HVSSOP`. p8 block diagram draws a PMOS pass device while p9 text (7.4.2) mentions BJT in dropout.
+- p1 Device Information lists body size 3.00 x 5.00 mm (includes leads); p21 drawing gives 2.9-3.1 x 2.9-3.1 mm body and 4.75-5.05 mm span (printed with `TYP`).
+- p22 land pattern copper thermal pad (metal covered by solder mask, Note 9) is 2 x 3 mm (`land_below_across`/`land_below_along`); the green solder-mask opening is 1.88 x 1.98 mm (solder mask defined).
