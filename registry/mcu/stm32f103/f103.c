@@ -67,4 +67,10 @@ enum { IRQS = 43 };
     T(TIM4, 4, 0, false, true, true, TIM4, TIM4, TIM4, TIM4, REQ_TIM4_UP)
 /* clang-format on */
 
+/* The pads of the channels, the same for both converters: DS table 5 */
+#define ADC_PADS_OF_EACH                                                                                               \
+    { PA0 + 1, PA1 + 1, PA2 + 1, PA3 + 1, PA4 + 1, PA5 + 1, PA6 + 1, PA7 + 1, PB0 + 1, PB1 + 1, PC0 + 1, PC1 + 1,       \
+      PC2 + 1, PC3 + 1, PC4 + 1, PC5 + 1 }
+#define ADC_PADS ADC_PADS_OF_EACH, ADC_PADS_OF_EACH
+
 #include "soc.c"

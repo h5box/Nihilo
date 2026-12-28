@@ -34,8 +34,11 @@ static inline void io_clear(uint32_t address, uint32_t bits) {
 #define GPIO_BSRR(pin) (PORT_OF(pin) + 0x18)
 #define GPIO_AFR(pin) (PORT_OF(pin) + 0x20 + 4 * (((uint32_t)(pin) & 15) >> 3))
 
-/* A pin for a signal of a peripheral */
-enum { PUSH_PULL = 0, OPEN_DRAIN = 1 };
+/* Switches the ports on, before anything else of the chip but time. */
+void pins_on(void);
+/* A pin for a signal of a peripheral. LISTENS: the chip only hears it, which is one with PUSH_PULL here; the STM32F103
+ * makes a difference. */
+enum { PUSH_PULL, OPEN_DRAIN, LISTENS };
 enum { NO_PULL, PULL_UP, PULL_DOWN };
 void pin_signal(hal_signal to, int output, int pull);
 

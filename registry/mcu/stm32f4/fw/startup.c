@@ -50,9 +50,11 @@ __attribute__((section(".vectors"), used)) static const vector vectors[16 + INTE
 };
 
 void Reset_Handler(void) {
+#ifdef __ARM_FP
     /* The floating-point unit, before any code that might use it */
     io_set(SCB_CPACR, 0xfu << 20);
     __asm__ volatile("dsb\n isb");
+#endif
     const uint32_t *from = _sidata;
     for (uint32_t *to = _sdata; to < _edata;)
         *to++ = *from++;

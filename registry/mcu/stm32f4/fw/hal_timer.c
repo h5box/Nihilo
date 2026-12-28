@@ -3,6 +3,7 @@
 #include "hal_encoder.h"
 #include <stm32.h>
 
+#ifdef HAL_HAS_TIMER
 static struct {
     void (*tick)(void *context);
     void *context;
@@ -44,6 +45,7 @@ void BEAT_IRQHandler(void) {
         io_put(TIM_SR(BEAT), 0);
     io_barrier();
 }
+#endif
 
 int hal_encoder_init(hal_encoder encoder, uint32_t counts) {
     if (counts < 2 || (counts > 65536 && !IS_WIDE(encoder.timer)))
@@ -52,8 +54,8 @@ int hal_encoder_init(hal_encoder encoder, uint32_t counts) {
     io_put(TIM_ARR(tim), counts - 1);
     io_put(TIM_CCMR(tim, 1), 0x3131); /* a level has to stay for 8 cycles */
     io_put(TIM_SMCR(tim), 3);         /* RM 18.3.12: every edge of both */
-    pin_signal(encoder.a, PUSH_PULL, NO_PULL);
-    pin_signal(encoder.b, PUSH_PULL, NO_PULL);
+    pin_signal(encoder.a, LISTENS, NO_PULL);
+    pin_signal(encoder.b, LISTENS, NO_PULL);
     hal_delay_us(1); /* the filters see the lines as they are */
     io_put(TIM_CNT(tim), 0);
     io_put(TIM_CR1(tim), TIM_CEN);
