@@ -29,7 +29,7 @@ typedef struct drive_config {
     float hertz;     /* periods in a second: one look, one answer */
     float dead_s;    /* in which neither transistor of a phase conducts */
     float duty_most; /* the lower transistors conduct for the rest, so that there is a current to be seen */
-    float third_s;   /* so long after the first two currents the third one has been seen */
+    float third_s;   /* from the middle of the pulses until the current of the third phase has been seen */
 
     float poles;   /* pairs of them */
     float flux;    /* Wb, the peak of what the magnets lead through a phase */

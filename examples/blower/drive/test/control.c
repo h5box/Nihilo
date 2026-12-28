@@ -1,15 +1,18 @@
 /* control.c - fw/drive.c against a motor, a fan and a supply of a few equations, some hundred times as fast as `nihilo
  * sim`:
  *
- *     FOC=../../../../registry/firmware/foc
- *     clang -O2 -Wall -Wextra -Wno-initializer-overrides -I../fw -I$FOC \
- *         control.c ../fw/drive.c $FOC/foc.c -lm -o control && ./control
+ *     TOP=../../../..
+ *     FOC=$TOP/registry/firmware/foc CHIP=$TOP/registry/mcu/at32m41x/fw NATIVE=$TOP/crates/nihilo-native
+ *     clang -O2 -Wall -Wextra -Wno-initializer-overrides -I../fw -I$FOC -isystem $NATIVE/tests/stm32f4/host \
+ *         -isystem $CHIP -isystem $NATIVE/fw -isystem $TOP/registry \
+ *         control.c chip.c $CHIP/hal_adc.c ../fw/drive.c $FOC/foc.c -lm -o control && ./control
  *
  * It averages the pulses over a period and knows neither edges nor heat: what it finds good has to hold in the
  * scenarios of hw/main.nhl, too. It is here for the many motors that nobody has time to play there, for a fault that no
  * scenario had shown (a winding that is colder than when it was measured let the current swing up to 39 A), and for a
  * transistor that is half broken and conducts all the time: it says who notices that, and where nobody does. */
 #include "bridge.h"
+#include "chip.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -27,6 +30,9 @@
 #define SHOWS 140.0
 #define ODD 0.04
 #define DRIFT 0.4
+/* s that a lower transistor goes on after the timer has told it to let go: the way through the gate driver, typical, by
+ * the same table */
+#define GOES_ON 150e-9
 /* The board in the handle opens the switch of the pack when that has given so many amperes more than the drive says it
  * takes, in so many looks one after the other. */
 #define HANDLE_AMPS 3.0
@@ -64,6 +70,9 @@ typedef struct found {
     double fails, opens; /* s after `breaks_at`: the drive reports an error, the handle opens its switch */
     double watts, over;  /* W in the broken transistor, A that the pack gives more than the drive says: means */
 } found;
+
+/* s from the middle of the pulses until the current of each phase of the drive has been seen; main() asks the chip. */
+static double seen_after[3];
 
 static double noise(void) {
     double sum = -1.5;
@@ -153,12 +162,13 @@ static found play(world w) {
             if (s == STEPS / 2) {
                 drive_sample now = {.volts = (float)seen};
                 for (int x = 0; x < 3; x++) {
-                    /* The amplifier settles while the lower transistor conducts; the third reading comes last. */
+                    /* The amplifier settles while the lower transistor conducts, and that has to go on until the
+                     * current has been seen. */
                     const double lower = (1 - duty[x]) * period / 2,
                                  settled = 1 - exp(-fmax(lower - 200e-9, 0) / 0.3e-6);
                     double shows = x == w.leg && t >= w.breaks_at ? phase[x] - volts * leak_up : phase[x];
                     shows *= settled * (x == 0 ? 1 + w.gain : 1 - w.gain);
-                    if (!on || (x == 2 && lower < 1.2e-6))
+                    if (!on || lower + GOES_ON < seen_after[x])
                         shows = 0;
                     shows += on && t > 0.9 ? w.drift : 0;
                     now.amps[x] = (float)(most(-SHOWS, least(SHOWS, shows)) + w.noise * noise());
@@ -279,7 +289,25 @@ static void born_broken(double ohms) {
     puts("");
 }
 
+/* The drive does not count on the third current where the lower transistor lets go before it has been seen, and always
+ * on the two others. That says something only if the third one is the last, and if the drive knows when. */
+static void looks_in_time(void) {
+    const double shortest = (1 - (double)CONFIG.duty_most) / (double)CONFIG.hertz / 2;
+    const bool good = seen_after[0] <= shortest && seen_after[1] <= shortest && seen_after[2] <= (double)CONFIG.third_s;
+    all++;
+    bad += !good;
+    printf("%s the currents are seen %.3f, %.3f and %.3f us after the middle: the drive counts on the first two up to "
+           "%.3f us, on the third up to %.3f us\n",
+           good ? "ok  " : "FAIL", 1e6 * seen_after[0], 1e6 * seen_after[1], 1e6 * seen_after[2], 1e6 * shortest,
+           1e6 * (double)CONFIG.third_s);
+}
+
 int main(void) {
+    double until[3];
+    chip_sees(until);
+    for (int x = 0; x < 3; x++)
+        seen_after[x] = until[PHASE[x]];
+    looks_in_time();
     static const double speeds[4][2] = {{5000, 11.1}, {12000, 9.6}, {20000, 11.1}, {30000, 12.6}};
     for (int s = 0; s < 4; s++) {
         const double rpm = speeds[s][0], cells = speeds[s][1], gets = rpm > 26400 ? 26400 : rpm;
