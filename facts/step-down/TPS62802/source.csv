@@ -1,0 +1,20 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS6280x 1.75V to 5.5V, 0.6A/1A, 2.3µA IQ Step-Down Converter 6-Pin, 0.35mm Pitch WCSP Package",,,,,1
+document,SLVSDD1,,,,,1
+revision,G,,,,,1
+date,DECEMBER 2017 - REVISED JUNE 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps62802.pdf,,,,,-
+sha256,acb4fa58d3961792f59c09dfcd4fe0c29b53e4403474d8ddc53d92be86328d52,,,,,-
+pages,39,,,,,-
+number,TPS62802YKAR,DSBGA-6,-40C..125C,reel 3000,-,35
+number,TPS62800YKAR,DSBGA-6,-40C..125C,reel 3000,output_range=0.4V..0.775V,35
+number,TPS62801YKAJ,DSBGA-6,-40C..125C,reel 12000,output_range=0.8V..1.55V,35
+number,TPS62801YKAR,DSBGA-6,-40C..125C,reel 3000,output_range=0.8V..1.55V,35
+number,TPS62801YKAT,DSBGA-6,-40C..125C,reel 250,output_range=0.8V..1.55V,35
+number,TPS62802YKAT,DSBGA-6,-40C..125C,reel 250,-,35
+number,TPS62806YKAR,DSBGA-6,-40C..125C,reel 3000,output_range=0.4V..0.775V frequency=1.5MHz amps=0.6A,35
+number,TPS62806YKAT,DSBGA-6,-40C..125C,reel 250,output_range=0.4V..0.775V frequency=1.5MHz amps=0.6A,35
+number,TPS62807YKAR,DSBGA-6,-40C..125C,reel 3000,output_range=0.8V..1.55V frequency=1.5MHz amps=0.6A,35
+number,TPS62807YKAT,DSBGA-6,-40C..125C,reel 250,output_range=0.8V..1.55V frequency=1.5MHz amps=0.6A,35
+number,TPS62808YKAR,DSBGA-6,-40C..125C,reel 3000,frequency=1.5MHz amps=0.6A,35

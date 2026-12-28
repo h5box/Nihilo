@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Rubycon,,,,,1
+title,RADIAL LEAD ALUMINUM ELECTROLYTIC CAPACITORS ZLH,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.rubycon.co.jp/wp-content/uploads/catalog-aluminum/ZLH.pdf,,,,,-
+sha256,f28d0524c711cd7f04a88708bd8fa2d2fb1ef81e9cc00c5576ce03bc7e4bf1bc,,,,,-
+pages,3,,,,,-
+number,35ZLH680MEFC10X23,10x23,-40C..105C,-,-,2
+number,35ZLH220MEFC8X11.5,8x11.5,-40C..105C,-,capacitance=220uF esr=0.056ohm ripple=945mA life=8000h,2
+number,50ZLH100MEFC8X11.5,8x11.5,-40C..105C,-,capacitance=100uF volts=50V esr=0.074ohm ripple=724mA life=8000h,2

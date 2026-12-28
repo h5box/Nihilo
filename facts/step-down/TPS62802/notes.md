@@ -1,0 +1,10 @@
+- `VSEL/MODE` reads `RVSEL` (E96 1%, ≤±200 ppm/°C, ≤30 pF parasitic cap) at startup, then acts as digital MODE input (low=PFM, high=PWM); tying to GND selects fixed 1.8 V with no resistor (p.3, p.4, p.11–12).
+- `IOUT` derates to 0.7 A max for `VIN < 2.3 V` (1 A max for `VIN ≥ 2.3 V`, p.5); `TPS62808` is omitted from the p.1 Device Information table despite appearing elsewhere.
+- `SW (AC)` absolute max `< 10 ns` while switching is -2.5 V to 9 V (p.5); §7.3.1 (p.10) states `EN` voltage must stay `≤ VIN` despite the 6 V absolute max on p.5.
+- Misprint on p.7: `tSS` test condition reads "0.95% of VOUT nominal" (meaning 95%); `tStartup_delay` (500 µs typ, 1100 µs max at VSEL=16) precedes `tSS`.
+- Thermal shutdown (160 °C typ, 20 °C hyst) is NOT active in power save mode (p.12 §7.3.6).
+- `control=-`: datasheet names DCS-Control (combines hysteretic and voltage mode control; block diagram p.10 shows `TON Timer` and internal `VREF = 0.4 V`, not tabulated).
+- `L` and `COUT` limits (p.5, Table 8-3 fn.1 p.17) are effective values (0.33–0.82 µH, 2–26 µF); Table 8-3 typical `COUT` is 10 µF nominal (Fig. 8-49 p.27 shows 2×10 µF for 3.3 V; Fig. 8-50 p.28 shows 10 µF for 1.8 V).
+- `EN` 500 kΩ pulldown disconnects after startup (p.10 §7.3.1); VOS output discharge (7 Ω typ) activates only after EN has been high at least once and while `VIN > VTH_UVLO-` (p.12 §7.3.7).
+- ESD CDM is ±500 V (p.5); `RθJC(top)` = 1.7 °C/W, `ψJT` = 0.5 °C/W, `ψJB` = 47.6 °C/W (p.6); `RθJC(bot)` is not given.
+- `case.csv` uses drawing p.32 (YKA0006-C01: E=0.674–0.734, D=1.024–1.084, ball Ø=0.19–0.24, ball height=0.16–0.21 mm; p.1 lists nominal 1.05×0.70 mm); p.33 SMD (Ø0.2 opening, ≥0.0325 metal under mask) is preferred over NSMD.

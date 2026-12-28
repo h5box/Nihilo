@@ -1,0 +1,8 @@
+- Primary PDF is Amass `2025V0` (`connect-one.ru` mirror) for `XT60PB-M` (`Component Type: XT60PB-M30.G.Y`, yellow PA UL94 V-0, gold-plated brass), chosen because it is the newest official spec and includes a PCB LAYOUT.
+- Major revisions differ sharply: older Amass `V1.2` (`static.chipdip.ru`, `XT60PB-M`) lists `DC 500V`, `30A` (`MC 60A`), `CR 0.30mΩ`, `1000 TIMES`, `15.40×8.00` body, `18.90` total / `3.00` pin (`2-Ø4.25`), no PCB layout.
+- LCSC `C19268037` PDF (`XT60PB30-M.G.*`) lists `DC 500V`, `20A` (UL1977), `0.60mΩ`, `100 times`, `16.00×8.10` / `15.50` body, `2-Ø4.00` vs `2-Ø4.30` hole mismatch, and misprints "Right-angled" / "With cover" / "Pull-out Force: 5.90mm".
+- `2025V0` rates `35A` at `12AWG ∆≤85K` (not a wire-side termination; PCB solder pins), `80V DC`, `≤1.2mΩ`, `≥2000MΩ` insulation, `100 times` plug life, RoHS 2.0, salt spray 48 h.
+- No pin numbers or `+`/`-` polarity are marked on the `2025V0` drawing (`first` = `-`, pins named `P1`, `P2`).
+- In `lands.csv`, `P1` `(0,0)` is the square/flat housing end (4.15 mm from left edge, 4.05 mm from bottom edge) and `P2` `(7.2,0)` is the chamfered/D end; drawing prints holes `2-Ø4.60 +0.10/-0.00` only (no copper pad size).
+- `PCB LAYOUT` does not label top vs bottom view; both holes are collinear on `y=0`.
+- `height` and `leads_down` are `-`: `2025V0` prints `19.00±0.30 mm` overall length including solder tails (not housing height alone or tail length). `mated_height` `29.90±0.50 mm` is overall mated length incl. both pin tails.

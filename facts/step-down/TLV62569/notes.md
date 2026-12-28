@@ -1,0 +1,9 @@
+- SW transient (<10 ns while switching) abs max is -3.0 V to 9 V (p3); DC abs max is -0.3 V to VIN+0.3 V.
+- ESD CDM rating is ±500 V (p4).
+- Recommended output voltage range upper end is printed as VIN (0.6 V to VIN, p4), so output_range most is `-`.
+- Power Good (PG) is only on the TLV62569P variants (PDDC/PDRL), not TLV62569DBVR (p1, p3); good_rise/good_fall are `-`.
+- EN VIH/VIL are printed as thresholds with TYP 0.95 V / MAX 1.2 V and MIN 0.4 V / TYP 0.85 V (p4), recorded as enable_rise/enable_fall; EN must not be left floating (p3, p7).
+- Control scheme is adaptive off-time with peak current control (p6).
+- Table 4 (p9) lists both L=1 uH and 2.2 uH for VOUT >= 1.8 V with 10/22/2x22 uF; standard recommended (++) is 2.2 uH with 10 uF (p10 text notes 10 uF to 47 uF).
+- Page 1 Device Information lists body size 2.90 x 2.80 mm, where 2.80 mm matches the lead span midpoint (2.6..3.0 mm) rather than body_across (1.45..1.75 mm) on DBV0005A drawing (p20, rev 4214839/D 11/2018).
+- Package Option Addendum is dated 25-Jan-2019 (p16); 6-pin DDC/DRL orderables are excluded from source.csv as different cases.

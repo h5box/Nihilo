@@ -1,0 +1,51 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,-,-,-,-,-,-
+feedback_current,-,100,400,nA,-; vin=3.6V vout=1.2V tj=-40C..85C (typ 25C),7
+output_range,1.8,-,3.3,V,-,7
+frequency,-,4,-,MHz,rt=-; vin=3.6V vout=1.2V PWM operation,7
+frequency_range,-,-,-,-,-,-
+high_ohms,-,120,170,mohm,vin=3.6V iout=500mA,6
+low_ohms,-,80,115,mohm,vin=3.6V iout=500mA,6
+rectifier,-,inside,-,-,-,10
+high_limit,1.4,1.55,1.65,A,vin=3.6V,6
+low_limit,1.3,1.45,1.55,A,vin=3.6V,6
+on_time_least,-,-,-,-,-,-
+off_time_least,-,-,-,-,-,-
+duty_most,-,100,-,%,-,13
+softstart_time,-,400,500,us,vin=3.6V; VOUT 0V to 95% (printed 0.95%),7
+softstart_current,-,-,-,-,-,-
+quiescent_current,-,2.3,4,uA,vin=3.6V vout=1.2V iout=0uA; EN=VIN power save mode not switching tj=-40C..85C,6
+shutdown_current,-,120,250,nA,vin=3.6V; EN=GND VSEL/MODE=GND tj=-40C..85C,6
+light_load,-,pin,-,-,-,3
+control,-,-,-,-,-,-
+compensation,-,inside,-,-,-,10
+amplifier_gm,-,-,-,-,-,-
+power_gm,-,-,-,-,-,-
+overload,-,limit,-,-,-,12
+hiccup_wait,-,-,-,-,-,-
+good_rise,-,-,-,-,-,-
+good_fall,-,-,-,-,-,-
+inductor,0.33,0.47,0.82,uH,vout=-; min/max effective (p.5/17) typ nominal (Table 8-3),17
+input_capacitor,0.5,4.7,-,uF,-; min effective (p.5) typ nominal (p.5/17),5
+output_capacitor,2,10,26,uF,vout=-; min/max effective (p.5/17) typ nominal (Table 8-3),17
+boot_capacitor,-,-,-,-,-,-
+discharge_ohms,-,7,11,ohm,vin=3.6V; EN=GND IVOS=-10mA tj=-40C..85C,7
+enable_high,0.8,-,-,V,-,6
+enable_low,-,-,0.4,V,-,6
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,3
+enable_open,-,off,-,-,-,10
+enable_ohms,-,500,-,kohm,-; EN=low,6
+enable_current,-,10,25,nA,-; EN=high tj=-40C..85C,6
+lockout_rise,-,1.65,1.75,V,-,6
+lockout_fall,-,1.56,1.7,V,-,6
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,47.5,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,160,-,C,-; rising TJ PWM mode,7
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,7
+counts_from,-,VIN,-,text,pin=SW,5

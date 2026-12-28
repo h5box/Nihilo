@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Amass,,,,,1
+title,Product Specification XT60PB-M,,,,,1
+document,XT60PB-M,,,,,1
+revision,2025V0,,,,,1
+date,-,,,,,-
+address,https://connect-one.ru/uploads/amass-f55dd6afa28f3130.pdf,,,,,-
+sha256,72b0b82dc9511dffb470b9d71c340b902f9da6f8cff16a40dff4f28a2d16dba8,,,,,-
+pages,1,,,,,-
+number,XT60PB-M.G.Y,XT60PB-M,-20C..120C,-,-,1
+number,XT60PB-M30.G.Y,XT60PB-M,-20C..120C,-,-,1

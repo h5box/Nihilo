@@ -1,0 +1,10 @@
+- Official Rubycon ZLH catalog sheet (3 pages, printed catalog pp.77–79); no document number, revision, or date printed (PDF metadata CreationDate 2023-03-10); bilingual JP/EN.
+- No other full orderable numbers are printed (only the part-number key on p.1); `EFC` suffix denotes PET sleeve.
+- `esr` and `esr_cold` are **impedance** (`Ω MAX`, 100 kHz at 20 °C and -10 °C), not true ESR.
+- `leakage` is computed from the p.1 formula `I = 0.01 CV` or `3 µA` whichever is greater (after 2 min at rated voltage): 238 µA, 77 µA, 50 µA.
+- `surge` voltage is not printed in this series sheet.
+- `vent=no`: neither text nor drawing mentions or depicts a pressure-relief vent (p.1 photo shows side view only).
+- `loss` (tan δ) adds `+0.02` per additional `1000 µF` above `1000 µF` (none of these three parts exceed 1000 µF).
+- Low-temperature impedance ratios (120 Hz, p.1): `Z(-25°C)/Z(+20°C) ≤ 2`, `Z(-40°C)/Z(+20°C) ≤ 3` for all rated voltages 6.3–100 Vdc.
+- Leads (p.2): shorter minus lead is `15 mm MIN`; plus lead extends `4 mm MIN` beyond minus lead.
+- Height tolerance `L + α MAX` (p.2): `α = 1.5 mm` for `L ≤ 16 mm` (8×11.5 → 13.0 mm max), `α = 2.0 mm` for `L ≥ 20 mm` (10×23 → 25 mm max); recommended PCB hole diameter is not printed.

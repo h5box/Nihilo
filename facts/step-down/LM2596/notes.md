@@ -1,0 +1,10 @@
+- onsemi datasheet LM2596/D Rev. 2 (Nov 2026, 27 pp.); TO-220 variants (`LM2596TADJG`, `LM2596TVADJG`) omitted from `source.csv` (different case from `LM2596DSADJR4G`).
+- `EP` heatsink tab is tied to Pin 3 (`GND`): p.1 calls it "terminal 6" while Case 936A-02 bottom view (p.26) labels it `TERMINAL 4`.
+- Pin 5 (`nON/OFF`, bar over `ON`) is active low: `enable_open` = `on`, `enable_active` = `low`. EC table (p.4) gives `VIH` min 2.4 V (OFF) / `VIL` max 0.8 V (ON) over temp (2.2 V / 1.0 V @25C), plus 1.6 V typ threshold; `IIH` @5 V (OFF) is 15 typ / 30 max uA.
+- `high_ohms` is `-` because the internal switch is bipolar (Vsat 1.5 V typ, 1.8 V @25C / 2.0 V max over temp at 3 A, p.4). External catch diode required (`rectifier=diode`).
+- Boldface EC rows apply over TJ = -40C..125C; standard rows are 25C. `fosc` drops to ~30 kHz during output short/overload (p.4 Note 2).
+- No internal UVLO (`lockout_*` = `-`; p.20 shows external UVLO circuit). Thermal shutdown is present (p.1–2) but no trip temperature is printed.
+- `watts` is `Internally Limited` (p.2); `ambient` is not printed (all ratings use TJ -40C..125C).
+- `inductor`/`input_capacitor`/`output_capacitor` use Fig. 1 (p.2, 12 V->5.0 V) because Table 1 (p.11) lists only capacitors (220..1500 uF across 2..28 V) with no 3.3 V or 5 V row.
+- `case.csv` uses mm (controlling dim is inches per Note 2 on p.26). `below_across` (V=6.350 min) and `below_along` (U=5.080 min) are minimum mounting surfaces; tab overhang K=1.270 REF, S=2.946 REF.
+- `output_range` is 1.23..37 V (p.1); p.2 block diagram draws `1.235 V Band-Gap Reference` while EC table/p.1/p.9 use 1.23 V.
