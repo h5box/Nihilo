@@ -182,3 +182,19 @@ fn until_the_wind_comes() {
     let found = story(300.0);
     assert!(found.iter().any(|x| x.message.starts_with("within the 300s of `starts` before the air comes: ")), "{found:?}");
 }
+
+/// Before the wind comes a board is as warm as the scenarios without any make it. What that alone breaks is told there, and is no news
+/// of the half second before the wind.
+#[test]
+fn what_still_air_breaks_is_told_once() {
+    let (d, l) = board();
+    let still = run(&d, "still", 2.0, &[(0.0, 2.0, 0.0, [3.0; 3])]);
+    let starts = |seconds, watts: f64| run(&d, "starts", seconds + 2.0, &[(0.0, seconds, 0.0, [watts; 3]), (seconds, 2.0, 8.0, [0.5; 3])]);
+    let (r, found) = judged(&d, &l, &[still.clone(), starts(0.5, 1.0)]);
+    let alone = judged(&d, &l, &[still]).1;
+    assert!(r.calms[0].thermal.board_c.iter().any(|c| f64::from(*c) > LIMIT) && errors(&alone) > 0);
+    assert_eq!(found, alone);
+    // What it breaks beyond that is told still.
+    let mild = run(&d, "still", 2.0, &[(0.0, 2.0, 0.0, [0.5; 3])]);
+    assert!(errors(&judged(&d, &l, &[mild, starts(300.0, 6.0)]).1) > 0);
+}

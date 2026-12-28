@@ -142,12 +142,17 @@ fn too_warm(d: &Design, t: &ThermalReport) -> Vec<Diag> {
     t.parts.iter().filter_map(|p| hot_part(d, t, p)).chain(hot_board(d, t)).chain(soft_case(d, t)).collect()
 }
 
-/// What gets too hot while a scenario lasts that happens once in a while, and is not told of anyway.
-fn within(d: &Design, s: &Seldom, already: &[Diag]) -> Vec<Diag> {
+/// What gets too hot in a time that passes, and is not told of anyway.
+fn passes(d: &Design, t: &ThermalReport, already: &[Diag]) -> Vec<Diag> {
     // Several parts may have been told of in one.
     let same = |x: &Diag, y: &Diag| y.severity == Severity::Error && y.code == x.code && x.subject.iter().all(|p| y.subject.contains(p));
     let new = |x: &Diag| x.severity == Severity::Error && !already.iter().any(|y| same(x, y));
-    let mut out = told_once(d, Some(&s.thermal), None, too_warm(d, &s.thermal).into_iter().filter(new).collect());
+    told_once(d, Some(t), None, too_warm(d, t).into_iter().filter(new).collect())
+}
+
+/// What gets too hot while a scenario lasts that happens once in a while.
+fn within(d: &Design, s: &Seldom, already: &[Diag]) -> Vec<Diag> {
+    let mut out = passes(d, &s.thermal, already);
     for x in &mut out {
         x.message =
             format!("within the {} of `{}`, however seldom it happens: {}", format_si(s.seconds, Unit::Second), s.scenario, x.message);
@@ -174,11 +179,13 @@ fn in_moving_air(d: &Design, r: &PhysicsReport) -> Vec<Diag> {
         }
         out.extend(own);
     }
+    let at_rest = r.thermal.as_ref().map_or_else(Vec::new, |t| too_warm(d, t));
     for c in &r.calms {
-        let broken = too_warm(d, &c.thermal).into_iter().filter(|x| x.severity == Severity::Error).collect();
+        // The board is as warm before the air comes as still air makes it anyway.
+        let already = if c.after > 0.0 { &[][..] } else { &at_rest };
         let when = if c.after > 0.0 { "after the air has stopped" } else { "before the air comes" };
         let lasts = format_si(format!("{:.2e}", c.seconds).parse().unwrap_or(c.seconds), Unit::Second);
-        for mut x in told_once(d, Some(&c.thermal), None, broken) {
+        for mut x in passes(d, &c.thermal, already) {
             x.message = format!("within the {lasts} of `{}` {when}: {}", c.scenario, x.message);
             if let Some(numbers) = x.data.as_object_mut() {
                 numbers.insert("scenario".into(), json!(c.scenario));
