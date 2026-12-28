@@ -2863,7 +2863,7 @@ fn a_diode_that_blocks_is_a_capacitor() {
 /// Functions of nh_math.c against those of the C library, see math.c.
 #[test]
 fn own_functions() {
-    let cc = Cc::new(&std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("circuit")).unwrap();
+    let cc = Cc::shared(&std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("circuit")).unwrap();
     let files: Vec<(&str, &str)> =
         nihilo_native::circuit::FILES.iter().copied().chain([("math.c", include_str!("circuit/math.c"))]).collect();
     let dir = cc.directory(files).unwrap();

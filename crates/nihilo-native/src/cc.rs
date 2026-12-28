@@ -119,6 +119,12 @@ impl Cc {
         Ok(cc)
     }
 
+    /// Beside the results in `cache`, or in the directory of this machine that `NIHILO_COMPILED` names. What clang makes of the same text is the same,
+    /// so many may share it, each with results of its own.
+    pub fn shared(cache: &Path) -> Result<Cc, Diag> {
+        Cc::new(&env::var_os("NIHILO_COMPILED").map_or_else(|| cache.to_path_buf(), PathBuf::from))
+    }
+
     /// The version of clang, asked only once for the same program.
     fn known_version(&self) -> Result<String, Diag> {
         let Some(identity) = identity(&self.clang) else { return self.ask_version() };

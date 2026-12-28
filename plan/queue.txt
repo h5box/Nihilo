@@ -1,0 +1,8 @@
+1 one-program1 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 1
+1 one-program2 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 2
+2 one-program3 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 3
+2 one-program4 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 4
+5 one-simulator3 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 simulator 3
+5 one-packages1 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 packages 1
+3 one-knob judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blocks/knob fab
+4 one-thermometer judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blind/busbar-thermometer fab

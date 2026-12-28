@@ -298,7 +298,7 @@ pub(crate) fn taken_help(e: &io::Error, at: &Path) -> Option<String> {
     let dir = at.parent().unwrap_or(at).display();
     (cfg!(windows) && is_taken(e)).then(|| {
         format!(
-            "a scanner for viruses may hold what was just compiled: exclude {dir}, or let NIHILO_CACHE name a directory that is excluded"
+            "a scanner for viruses may hold what was just compiled: exclude {dir}, or let NIHILO_COMPILED name a directory that is excluded"
         )
     })
 }
