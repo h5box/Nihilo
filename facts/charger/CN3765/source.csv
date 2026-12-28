@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,CONSONANCE,,,,,1
+title,"4A, Multi-Chemistry Battery Charger",,,,,1
+document,-,,,,,-
+revision,1.0,,,,,1
+date,-,,,,,-
+address,https://www.consonance-elec.com/en/static/upload/file/20250910/1757507979949293.pdf,,,,,-
+sha256,7d11fea8e893f00f2f8b6820ddb0b5daa7caca234ea5aeb1d1ff1654cf1b2465,,,,,-
+pages,12,,,,,-
+number,CN3765,SSOP10,-40C..85C,reel 4000,-,2

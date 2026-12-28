@@ -1,0 +1,42 @@
+item,least,typical,most,unit,condition,page
+topology,-,switching,-,-,-,1
+cells,-,-,-,-,-,-
+charge_voltage,14.58,14.8,15.02,V,-; over-charge mode (float 13.35/13.55/13.75V),4
+current_constant,113,120,127,mV,-; VCS at VBAT>75%xVOC I=0.120V/RCS,4
+charge_current,-,-,-,-,rset=-,-
+slow_threshold,-,75,-,%,-; of VOC,4
+slow_current,-,17.5,-,%,rset=-; VCS=11/21/31mV,5
+end_current,-,38,-,%,rset=-; of constant charge current,5
+again_threshold,-,83.95,-,%,-; of VOC,4
+pass_ohms,-,-,-,-,-,-
+dropout,-,-,-,-,iout=-,-
+regulation_temperature,-,-,-,-,-,-
+timer,-,-,-,-,-,-
+supply_current,0.7,1.0,1.3,mA,-; VBAT>VOC (not in float charge),4
+standby_current,-,-,-,-,-,-
+battery_drain,5,10,15,uA,-; VBAT=12V,4
+cold_threshold,-,-,-,-,-,-
+hot_threshold,-,-,-,-,-,-
+status_low,-,-,-,-,isink=-,-
+feeds_system,-,no,-,-,-,-
+input_capacitor,1,-,10,uF,-; ceramic plus electrolytic and 47nF..1uF in parallel,8
+output_capacitor,-,10,-,uF,-; electrolytic plus 1uF..10uF ceramic in parallel,8
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+lockout_rise,-,-,-,-,-,-
+lockout_fall,4,5.2,6.5,V,-,4
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=VG,3
+counts_from,-,VCC,-,-,pin=DRV,3

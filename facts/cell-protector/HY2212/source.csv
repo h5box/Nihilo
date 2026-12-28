@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,HYCON Technology Corp.,,,,,1
+title,HY2212 Data Sheet 1 Cell Li-ion/Polymer Battery Charge Balance IC,,,,,1
+document,DS-HY2212-V04_EN,,,,,1
+revision,04,,,,,14
+date,2015,,,,,1
+address,https://pdf.voron.ua/files/pdf/Microshema/HY2212.PDF,,,,,-
+sha256,ef4d390daf4b14cb6f3e7a9a2652584741ff1cdf4bec7888fb37a3c1552830b1,,,,,-
+pages,14,,,,,-
+number,HY2212-BB3A,SOT-23-6,-40C..85C,-,-,6
+number,HY2212-AB3B,SOT-23-6,-40C..85C,-,full_release=3.600V; P-MOSFET (code B),6

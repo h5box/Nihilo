@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,amps,,-,4A,1
+all,absolute,VCC nCHRG nDONE,-0.3V,33V,3
+all,absolute,VG DRV,-,-,-
+all,over-supply,VG DRV,-,0.3V,3
+all,absolute,CSP BAT,-0.3V,28V,3
+all,absolute,COM MPPT,-,6.5V,3
+all,operating,VCC,6.6V,30V,4
+all,max,nCHRG nDONE,-,7mA,4
+all,watts,,-,-,-
+all,theta-ja,,-,-,-
+all,junction,,-,-,-
+all,ambient,,-40C,85C,3
+all,esd-hbm,,-,-,-

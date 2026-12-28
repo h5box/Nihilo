@@ -1,0 +1,10 @@
+- Package Option Addendum (p33, dated 10-Aug-2026): omitted all `.A`, `.B`, and `G4` duplicate/plating rows. Also lists BQ24041 (4.20 V, VOVP 7.1 V, ASI/ASO, nBAT_EN instead of TS, no termination/timer) and BQ24045 (4.35 V, entered `charge_voltage=4.35V`).
+- `IN` recommended operating conditions (p6): `3.5..28 V` is the first row (`IN voltage range`); second row (`Restricted by VDPM and VOVP`) is `4.45..6.45 V`.
+- `nCHG`/`nPG` max sink current: used VOL test current `5 mA` (p9); abs max p6 separately lists `CHG` output sink current `15 mA`.
+- `KISET` (p8, BQ24040): entered the first/main range `510/540/570 Aohm` (`50 < IOUT < 1000 mA`). Lower ranges are `480/527/600` (`25..50 mA`) and `350/520/680` (`10..25 mA`). No discrete `rset` table; `IOUT(RANGE)` is `10..1000 mA` for `RISET = 540..10.8kohm` (Table 6-1 p4 says `50 mA` at `10.8k`).
+- `again_threshold` (`VRCH`, p8) is printed relative to `VO(REG)` as `VO(REG)-0.120 / -0.095 / -0.070 V` (normal temp).
+- `standby_current` uses `IOUT(DONE)` (`6 uA max`, charging terminated, p7); `IIN(STDBY)` when disabled (`TS = LO`) is `125 uA max`. `tPRECHG` pre-charge timer is `1700/1940/2250 s` (p10).
+- NTC thresholds (p9): entered `VTS-0C` (`1205/1230/1255 mV`) and `VTS-60C` (`170/178/186 mV`); JEITA intermediate thresholds are `VTS-10C` (`765/790/815 mV`) and `VTS-45C` (`263/278/293 mV`). BQ24040 has no dedicated EN pin (pulling TS below `80/88/96 mV` disables IC).
+- Thermal shutdown contradiction: p1 bullet states `150 C` thermal shutdown protection, whereas table 7.5 (p9) gives `TJ(OFF) = 155 C` typ (`20 C` hysteresis).
+- Table typos in SLUS941H: p8 `VREG-BD` max prints `VO(REG)-350` (likely `0.350 V`) and `VBD-LO` min prints `VREG-BD+0.50` (likely `+0.050 V`); p23 references terminals `16`/`15`/`1` instead of DSQ pins `2`/`4`/`9`.
+- `DSQ0010A` (p37-38, 4218906/A 04/2019): 10 perimeter leads + symmetric thermal pad (11 pads total); p1/p4 call it `2x2mm2 DFN-10` or `WSON (10)`. Input/output bypass capacitors: `1..10 uF` (Table 6-1 p4); Fig 9-1 (p22) shows `1 uF`.

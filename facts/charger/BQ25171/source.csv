@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"BQ25171-Q1: Automotive, Standalone 800-mA Linear Battery Charger for 1- to 2-Cell Li-Ion, LiFePO4, and 1- to 6-Cell NiMH",,,,,1
+document,SLUSDK0A,,,,,1
+revision,A,,,,,1
+date,AUGUST 2020 – REVISED MARCH 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/bq25171-q1.pdf,,,,,-
+sha256,9a6a1ccf7780613327f92657cebc9e6c6ecca7ec9af6cca16b3081afae164a50,,,,,-
+pages,41,,,,,-
+number,BQ25171QWDRCRQ1,VSON-10,-40C..125C,reel 3000,-,34
