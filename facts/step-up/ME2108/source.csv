@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Microne,,,,,1
+title,"PFM Step-up DC/DC Converter, ME2108 Series",,,,,1
+document,-,,,,,-
+revision,14,,,,,1
+date,-,,,,,-
+address,https://datasheet.lcsc.com/datasheet/pdf/722de089dd5bbe49c6eb0ffce289535a.pdf?productCode=C236809,,,,,-
+sha256,9945b3a703ae45f0a9eccf8bafb19d976063c40cea7dba96c7fba372e9430401,,,,,-
+pages,17,,,,,-
+number,ME2108A50PG,SOT89-3,-25C..85C,-,-,3
+number,ME2108A33PG,SOT89-3,-25C..85C,-,output_voltage=3.3V,3
+number,ME2108A28PG,SOT89-3,-25C..85C,-,output_voltage=2.8V,3

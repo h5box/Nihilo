@@ -1,0 +1,10 @@
+- `amps` is 3 A from Recommended Operating Conditions (p.4, VO=3.3V VI>=3V, short duration / thermally limited per footnote 1); headline and boost rating are 2.5 A.
+- `source.csv` `ambient` uses Package Option Addendum Op temp (-40 to 125 C, p.37), matching TJ; Recommended TA is -40 to 85 C (p.4, `limits.csv` `ambient`).
+- `TPS63811YFFR` shares YFF package but starts up disabled with I2C-programmable output voltages; `.A` lead-finish variants omitted per rules.
+- `LX1`/`LX2` transient (<10 ns) abs max is -3 V to 9 V (p.4), not entered in `limits.csv`.
+- Default output voltage (RANGE=0) is 3.3 V (VSEL=low) or 3.45 V (VSEL=high); I2C-programmable 1.8-4.975 V (RANGE=0) or 2.025-5.2 V (RANGE=1). Output accuracy: ±1.5% PWM, -1.5%/+3.5% PSM (p.5).
+- Switching frequency varies by mode (p.7, no load PWM, VO=3.3V): 2.6 MHz boost (VI=2.3V), 1.6 MHz buck-boost (VI=3.3V), 2.0 MHz buck (VI=4.3V).
+- Switch current limit (p.5): 5.2-6.5 A boost (VI=2.9V), 3.8/4.3/5.2 A buck (VI=4.1V), -1.3 to -0.35 A reverse-boost (VI=5V).
+- `light_load` is `skip` (PSM default), but I2C `FPWM` bit enables forced-PWM (no mode pin).
+- On p.5, EN `VIT+` TYP (1.1 V) minus `VIT-` TYP (1 V) is 100 mV, contradicting printed EN `Vhys` TYP of 40 mV.
+- `DSBGA-15` (YFF0015, p.40-41): across=E (3 cols, 1.314-1.374 mm), along=D (5 rows, 2.225-2.285 mm), ball dia 0.2-0.3 mm (`lead_width`), standoff 0.12-0.30 mm; circular land Ø 0.23 mm; RthetaJC(top)=0.6 C/W (no bottom pad).

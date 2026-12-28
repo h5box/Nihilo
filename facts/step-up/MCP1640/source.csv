@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip Technology,,,,,1
+title,"MCP1640/B/C/D 0.65V Start-Up Synchronous Boost Regulator with True Output Disconnect or Input/Output Bypass Option",,,,,1
+document,DS20002234E,,,,,1
+revision,E,,,,,1
+date,November 2021,,,,,27
+address,https://store.comet.bg/download-file.php?id=5101,,,,,-
+sha256,15fab187ccc7397e99e0568ae5c0d11ce3a896504c03b89a8220dcc33e624a65,,,,,-
+pages,32,,,,,-
+number,MCP1640T-I/CHY,SOT-23-6,-40C..85C,-,-,29
+number,MCP1640BT-I/CHY,SOT-23-6,-40C..85C,-,light_load=fixed,29
+number,MCP1640CT-I/CHY,SOT-23-6,-40C..85C,-,disconnects=no,29
+number,MCP1640DT-I/CHY,SOT-23-6,-40C..85C,-,light_load=fixed disconnects=no,29
+number,MCP1640T-I/CHYVAO,SOT-23-6,-40C..85C,-,-,29

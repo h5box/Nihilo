@@ -1,0 +1,10 @@
+- Text on p.1 calls it "4-cycle buck-boost mode" while sections 9.1 (p.9) and 9.4.1.3 (p.14) say "3-cycle buck-boost operation"; p.3 says "1.4 mm x 2.3 mm" HotRod DFN whereas p.1 and DLA0010A drawing (p.35) are 2.0 mm x 3.0 mm (1.9..2.1 x 2.9..3.1 mm).
+- Absolute max ratings (p.5): L1, L2 AC (<10 ns) transient rating is -3 V to 9 V (not entered in limits.csv).
+- Recommended operating conditions (p.5): minimum startup voltage is VI > 1.8 V until power good (operates down to 1.3 V once started).
+- Frequency (p.7, rule 6d first line = Boost 2.1 MHz); also Buck-Boost 1.4 MHz (VIN=3.3V) and Buck 1.6 MHz (VIN=4.3V).
+- Switch current limit (p.6, rule 6d first line = Boost 4/5/5.75 A); also Buck-Boost 5 A typ, Buck 3.8 A typ, reverse -0.9 A typ at VI=5V VO=3.3V.
+- RDS(ON) table (p.6) prints two test condition subcolumns side by side (`I(L2)=0.19 A` / `IO=0.5 A` for Buck, `I(L1)=0.19 A` / `IO=0.5 A` for Boost); soft-start `Tramp` (p.6) states `IO=3.5 A`.
+- Shutdown current (p.6): VIN is 45 nA typ / 600 nA max (entered); VOUT is +/-0.5 nA typ / +/-600 nA max.
+- Enable (p.6): both precise thresholds (`VTHR;EN`, `VTHF;EN`) and generic logic levels (`VIH` 1.2 V min, `VIL` 0.4 V max) are printed; entered the EN thresholds. EN and MODE must not be left floating.
+- Capacitors: effective capacitance from sec 8.3 (p.5) entered (`output_capacitor` first row 1.8V..2.3V: 10 uF min; second row VO>2.3V: 7 uF min / 8.2 uF nom). Nominal recommended ceramic values (p.19): CIN 10 uF, COUT 22 uF (VO<=3.6V) or 2x22 uF (VO>3.6V).
+- Package DLA0010A (p.35-36) is asymmetric (lead lengths: pins 1-5 = 0.3..0.5 mm, pins 6,7,9,10 = 0.6..0.8 mm, pin 8 GND = 1..1.2 mm), so `lands.csv` is included and `land_*` in `case.csv` are `-`.

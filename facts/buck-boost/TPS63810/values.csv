@@ -1,0 +1,38 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,3.3,-,V,-; VSEL=low default,5
+feedback_voltage,-,-,-,-,-,-
+output_range,1.8,-,5.2,V,-,5
+frequency,-,2.6,-,MHz,rt=-; boost VI=2.3V VO=3.3V no load PWM,7
+in_high_ohms,-,-,-,-,-,-
+in_low_ohms,-,-,-,-,-,-
+out_low_ohms,-,-,-,-,-,-
+out_high_ohms,-,-,-,-,-,-
+switch_limit,5.2,-,6.5,A,vin=2.9V; vout=3.6V boost output sourcing,5
+boost_current,-,-,2.5,A,vin=2.5V..; vout=3.3V,1
+softstart_time,-,-,-,-,-,-
+quiescent_current,-,13,-,uA,-,5
+output_current_own,-,-,-,-,-,-
+shutdown_current,-,0.35,-,uA,-,5
+disconnects,-,yes,-,-,-,17
+light_load,-,skip,-,-,-,12
+inductor,390,470,560,nH,-,4
+input_capacitor,5,10,-,uF,-; min effective after DC bias,26
+output_capacitor,13,16,-,uF,-; effective after DC bias,4
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,1.07,1.1,1.13,V,-,5
+enable_fall,0.97,1,1.03,V,-,5
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,0.01,0.1,uA,-,5
+lockout_rise,2,2.1,2.2,V,-,5
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,200,-,mV,-,5
+theta_jb,-,20.5,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,150,-,C,-,6
+shutdown_release,-,130,-,C,-,16
+shutdown_hysteresis,-,20,-,C,-,6
+counts_from,-,-,-,-,pin=-,-

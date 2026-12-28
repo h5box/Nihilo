@@ -1,0 +1,10 @@
+- Family datasheet `SLVS776B` covers `TPS61220` (adjustable), `TPS61221` (3.3 V), and `TPS61222` (5.0 V fixed); `values.csv` reflects `TPS61222` (5.0 V fixed: `FB` connected to `VOUT`, `feedback_voltage`/`feedback_current`/`output_range` left `-`).
+- Contradiction on overvoltage protection: Electrical Characteristics (p. 5) give MIN `6.0 V`, MAX `7.5 V` (used in `values.csv`), while section 10.3.6 (p. 12) states "typically 6.5 V".
+- Temp range mismatch: Package Option Addendum (p. 21) prints `Op temp (°C) = -40 to 125` (used in `source.csv`), while Device Comparison (p. 3) prints `TA = -40°C to 85°C` (used in `limits.csv`), and Recommended Operating Conditions (p. 4) lists `TJ = -40°C to 125°C`.
+- Minor figure caption typos on p. 9: "Figure 19 (TPS61120)" and "Figure 20 (TPS61221)" vs table on p. 5 ("TPS61220" and "TPS61222"); p. 14 Table 2 spells Taiyo Yuden as "Tajo Yuden".
+- `low_ohms` (550 mohm) and `high_ohms` (700 mohm) use `VOUT = 5.0 V` (highest voltage printed and matches TPS61222); `VOUT = 3.3 V` gives 600 / 1000 mohm (p. 4).
+- `switch_limit`: `least = 200 mA` from widest temperature range line (`VOUT = 3.3 V`), `typical = 400 mA` (p. 4); `limit_kind` left `-` because p. 12 describes turning off the main switch when current rises without explicitly labeling it "peak".
+- `enable_high`/`enable_low`: first printed line (`VIN <= 1.5 V`) gives `0.8 xVCC` / `0.2 xVCC` (p. 4); for `5 V > VIN > 1.5 V`, `VIH = 1.2 V` min and `VIL = 0.4 V` max.
+- `EN` must not be left floating (p. 3). No load disconnect: input passes through rectifying MOSFET back-gate diode during shutdown (pp. 1, 12).
+- `input_capacitor` text (p. 14) says "at least 10 uF is recommended" (Table 1 p. 10 gives 10 uF). `output_capacitor` is 4.7 uF min / 10 uF recommended (p. 14).
+- `RθJCbot` is printed as `n/a` (p. 4); `RθJCtop` is `61.8 C/W`.

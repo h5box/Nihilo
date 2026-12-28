@@ -1,0 +1,10 @@
+- No date or document number is printed inside the PDF (footer shows `V14`, metadata CreationDate is 2018-11-02 with stale template title `High Speed LDO Regulators, Low ESR Cap`).
+- `ME2108A50PG` and `ME2108A33PG` follow from the ordering key and note on p. 3 (9 voltages including 3.3 V and 5.0 V); `ME2108A28PG` is the only `SOT89-3` part printed in full in the p. 3 table.
+- `SOT89-3` has an unnumbered top cooling tab/back pad physically joined to pin 2 (`Vout`), entered as `EP` (`power-in`), so `pads=4`; `lead_width` uses outer leads `b` (0.32–0.52 mm), while center lead `b1` is 0.4–0.58 mm (p. 14).
+- `Vout` pin 2 serves as both output voltage monitor and IC internal supply (no separate `VIN` pin); `output_current_own` records non-switching `IDD2=9 µA` (`Vout=Vout+0.5V`), while switching `IDD1=50 µA` (`Vout=Vout×0.95`, p. 7).
+- `ME2108Axx` has a built-in NMOS and no `CE` or `FB` pin; `output_voltage` tolerance on p. 7 is printed as formulas (`Vout×0.975`..`Vout×1.025`, matching ±2.5% on p. 1).
+- `limits.csv` `amps` is `-` (no recommended operating conditions table); p. 1 claims `IOUT=400 mA` at `VIN=3.0V, VOUT=5.0V`, and p. 6 lists `ILX=600 mA` abs max.
+- `ILX=360 mA` typ on p. 7 is measured at `VLX=0.4V` (switch drive current, not a current limit), so `switch_limit` and `limit_kind` are `-`.
+- `lockout_rise` uses `Vstart` (`0→2V`, 0.8 V typ / 0.9 V max) and `lockout_fall` uses `Vhold` (`2→0V`, 0.45 V typ), both at `IOUT=1mA` (p. 7).
+- `inductor` (33 µH) and `input_capacitor`/`output_capacitor` (47 µF/16 V tantalum) come from p. 2 Components; p. 9 text recommends ≥10 µF output capacitor (`least=10`), and p. 8 Note 3 shows 100 µF for `ME2108F33`.
+- No recommended land pattern drawing is included for `SOT89-3` (p. 14); `below_across`/`below_along` use `E2`=1.9 mm / `D2`=1.75 mm typ and `tab_width` uses `D1`=1.55 mm typ.

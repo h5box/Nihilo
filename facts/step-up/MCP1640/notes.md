@@ -1,0 +1,10 @@
+- No recommended operating conditions table: `amps` is `-` (p3 DC Characteristics lists only typ IOUT: 150 mA at 1.2V/2.0V, 150 mA at 1.5V/3.3V, 350 mA at 3.3V/5.0V; p3 AMR lists 400 mA bypass mode).
+- Contradiction on peak switch current limit: p1 Features and p13 sec 4.2.2 state 800 mA typical, while p4 DC Characteristics table gives 600 mA min and 850 mA typ (used table values).
+- Contradiction on shutdown current: p1 Features and p11 state < 1 µA, while p3 DC Characteristics table gives 0.7 µA typ and 2.3 µA max (used table values).
+- Quiescent current Note 3 (p3) states IQOUT is measured at VOUT (4.0V, non-switching, no load); VIN quiescent current scales with VOUT/VIN and has no single table value. PWM-only IQPWM is 220 µA typ (PFM 19 µA typ, 30 µA max).
+- Absolute max line 2 (p3) prints `EN, VFB .... <maximum of VOUT or VIN > (GND – 0.3V)` with two rails, so no single `counts_from` pin; `absolute` records -0.3V to 6.5V from lines 1-2.
+- Page 1 says `Maximum Input Voltage ≤ VOUT < 5.5V` (strict `<`) and `0.35V, typical` operating VIN after start-up; no min guaranteed operating VIN is printed.
+- Page 4 Temperature Specifications lists steady-state TJ -40C to +125C and transient max TJ +150C; p3 AMR lists Operating Junction Temperature -40C to +125C and ESD MM 300V.
+- Page 11 sec 4.1.2 mentions ~100 ns current-sense blanking and typical 100 ns minimum duty cycle for PWM-only MCP1640B/D (not MCP1640). Page 12 sec 4.2.1 explicitly states there is no UVLO.
+- Page 16 sec 5.5 gives inductor range 2.2-10 µH (4.7 µH recommended); Table 5-1 gives CIN min 4.7 µF (p15 recommends 10 µF for high-power/long leads) and COUT 10-100 µF.
+- `MCP1640T-I/CHYVAO` is AEC-Q100 automotive qualified. Reel quantity is not printed in the datasheet. Footers on p31-32 still read DS20002234D (p1-30 read DS20002234E).
