@@ -1,0 +1,6 @@
+one-program1: part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 1
+    Finished `test` profile [optimized + debuginfo] target(s) in 4m 47s
+     Running tests/firmware.rs (/opt/nihilo-worker/target/debug/build/nihilo/bb7678966223342f/out/firmware-bb7678966223342f)
+running 2 tests
+test a_device_without_firmware_is_told_so ... ok
+test the_programs_for_a_real_chip_become_images has been running for over 60 seconds
