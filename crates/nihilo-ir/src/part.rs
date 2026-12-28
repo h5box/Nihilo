@@ -247,6 +247,9 @@ pub struct PinDef {
     pub kind: PinKind,
     /// Name of the pin that powers this pin's I/O cell.
     pub supply: Option<String>,
+    /// Name of the ground pin that everything about this pin counts from, where that is not the first ground of the part.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub against: Option<String>,
     /// Recommended voltage at the pin. For `PowerOut` it is the output voltage.
     pub operating: Option<Range>,
     /// The parameter that `operating` is multiplied by: the cells in series of a battery.

@@ -1,0 +1,104 @@
+// A tenth less light than it needs and a tenth more, for a usual piece and for the worst; both edges; what stays at its output.
+use passive
+use world/bench-supply
+use world/bench-load
+use isolator/6n137m
+
+device Test {
+    net V5 5V
+    net GND ground
+    net I11
+    net O11
+    net L11 5V
+    u11: N6n137m(mpn: "6N137SM")
+    u11.VCC -- V5
+    u11.GND -- GND
+    V5 -- u11.A
+    u11.K -- I11
+    u11.VO -- O11 -- r11: Res(330ohm) -- L11
+    net E11
+    u11.VE -- E11
+    net I12
+    net O12
+    net L12 5V
+    u12: N6n137m(mpn: "6N137SDM")
+    u12.VCC -- V5
+    u12.GND -- GND
+    V5 -- u12.A
+    u12.K -- I12
+    u12.VO -- O12 -- r12: Res(330ohm) -- L12
+    net E12
+    u12.VE -- E12
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+        i11: BenchLoad
+        i11.P -- I11
+        i11.N -- GND
+        l11: BenchSupply
+        l11.P -- L11
+        l11.N -- GND
+        e11: BenchSupply
+        e11.P -- E11
+        e11.N -- GND
+        i12: BenchLoad
+        i12.P -- I12
+        i12.N -- GND
+        l12: BenchSupply
+        l12.P -- L12
+        l12.N -- GND
+        e12: BenchSupply
+        e12.P -- E12
+        e12.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario comes-over for 9ms {
+    set supply.volts 5V
+    set l11.volts 5V
+    set i11.amps 2.7mA
+    expect volts O11 4.95V.. from 0.5ms to 0.99ms
+    at 1ms set i11.amps 3.3mA
+    expect volts O11 405.1mV..447.8mV from 1.1ms to 1.99ms
+    at 2ms set u11.threshold 5mA
+    expect volts O11 4.95V.. from 2.1ms to 2.99ms
+    at 3ms set i11.amps 5.5mA
+    expect volts O11 405.1mV..447.8mV from 3.1ms to 3.99ms
+    at 4ms set i11.amps 0A
+    at 4.2ms set u11.threshold 3mA
+    at 5ms set i11.amps 10mA
+    at 6ms set i11.amps 0A
+    expect volts O11 4.95V.. from 4.5ms to 5000.01us
+    expect volts O11 405.1mV..447.8mV from 5000.16us to 5.49ms
+    expect volts O11 405.1mV..447.8mV from 5.5ms to 6000.01us
+    expect volts O11 4.95V.. from 6000.16us to 6.49ms
+    set e11.volts 5V
+    at 7ms set i11.amps 10mA
+    expect volts O11 405.1mV..447.8mV from 7.1ms to 7.9ms
+    at 8ms set e11.volts 500mV
+    expect volts O11 4.95V.. from 8.1ms to 8.9ms
+    set l12.volts 5V
+    set i12.amps 2.7mA
+    expect volts O12 4.95V.. from 0.5ms to 0.99ms
+    at 1ms set i12.amps 3.3mA
+    expect volts O12 405.1mV..447.8mV from 1.1ms to 1.99ms
+    at 2ms set u12.threshold 5mA
+    expect volts O12 4.95V.. from 2.1ms to 2.99ms
+    at 3ms set i12.amps 5.5mA
+    expect volts O12 405.1mV..447.8mV from 3.1ms to 3.99ms
+    at 4ms set i12.amps 0A
+    at 4.2ms set u12.threshold 3mA
+    at 5ms set i12.amps 10mA
+    at 6ms set i12.amps 0A
+    expect volts O12 4.95V.. from 4.5ms to 5000.01us
+    expect volts O12 405.1mV..447.8mV from 5000.16us to 5.49ms
+    expect volts O12 405.1mV..447.8mV from 5.5ms to 6000.01us
+    expect volts O12 4.95V.. from 6000.16us to 6.49ms
+    set e12.volts 5V
+    at 7ms set i12.amps 10mA
+    expect volts O12 405.1mV..447.8mV from 7.1ms to 7.9ms
+    at 8ms set e12.volts 500mV
+    expect volts O12 4.95V.. from 8.1ms to 8.9ms
+}

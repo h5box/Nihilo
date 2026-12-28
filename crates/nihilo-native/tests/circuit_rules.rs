@@ -791,6 +791,58 @@ fn a_regulator_that_is_off_takes_nothing_for_itself() {
     }
 }
 
+/// Its supply is torn off, its output shorted, and 5 V come through 47 kilohms to its enable pin, whose diode charges what is left of the supply. A
+/// regulator that asked for nothing but the volts at that pin was on, had pulled both down within a nanosecond, was off again, and so on for ever.
+/// With as little as that no chip conducts: it lets through what comes, some 83 uA, and stands still between half a volt and one.
+#[test]
+fn a_regulator_that_is_fed_through_its_enable_pin_stands_still() {
+    let mut b = Bench::new();
+    b.supply("V5", 5.0).supply("VIN", 5.0);
+    b.source("bus", "V5", 5.0, 0.1);
+    b.resistor("up", "V5", "EN", 47e3);
+    b.resistor("down", "EN", "GND", 100e3);
+    b.resistor("leak", "VIN", "GND", 10e6);
+    b.capacitor("stray", "VIN", "GND", 5e-12);
+    b.capacitor("pin", "EN", "GND", 5e-12);
+    b.element("clamp", Diode, &["EN", "VIN"], &[("is", 1e-14), ("n", 1.0), ("rs", 10.0)]);
+    let ldo = [("volts", 3.3), ("dropout_ohms", 1.3), ("limit", 0.6), ("iq", 40e-6), ("en_volts", 0.75)];
+    b.element("ldo", Ldo, &["VIN", "OUT", "GND", "EN"], &ldo);
+    b.resistor("short", "OUT", "GND", 10e-3);
+    let d = Device::of(&b);
+    for fidelity in BOTH {
+        let run = d.run(&measured(&Script::default(), 5e-3), &[fidelity, "time"]);
+        assert!(run.error().is_none(), "{:?}", run.error());
+        let solves = run.time().solves;
+        println!("{fidelity}: {solves} calls of a solver, VIN {:?} EN {:?}", run.net(d.net("VIN")), run.net(d.net("EN")));
+        assert!(solves < 2000.0, "{fidelity}: {solves} calls of a solver");
+        // What comes through 47 kilohms less what 100 take away goes through the diode and out at the short.
+        let (vin, en) = (run.net(d.net("VIN")).last, run.net(d.net("EN")).last);
+        let through = (5.0 - en) / 47e3 - en / 100e3;
+        near("volts of the diode", en - vin, 0.02585 * (through / 1e-14).ln() + 10.0 * through, 5e-3);
+        assert!(vin > 0.5 && vin < 0.6, "{fidelity}: {vin} V");
+    }
+}
+
+/// A switch with a supply of its own, as the VBIAS of a TPS22860 is one, lets 0.3 V through as well as 5 V: it draws nothing from its input for itself.
+#[test]
+fn a_switch_with_a_supply_of_its_own_lets_little_through() {
+    for (iq, wanted) in [(0.0, 0.3 * 100.0 / 100.92), (1e-6, 0.0)] {
+        let mut b = Bench::new();
+        b.supply("IN", 0.3).supply("BIAS", 3.3);
+        b.source("low", "IN", 0.3, 1e-3);
+        b.source("bias", "BIAS", 3.3, 0.1);
+        let pass =
+            [("volts", 6.6), ("dropout_ohms", 0.92), ("limit", 4.0), ("iq", iq), ("en_volts", 1.57), ("out_ohms", 1e-4), ("line", 0.0)];
+        b.element("pass", Ldo, &["IN", "OUT", "GND", "BIAS"], &pass);
+        b.resistor("load", "OUT", "GND", 100.0);
+        let d = Device::of(&b);
+        for fidelity in BOTH {
+            let run = d.run(&measured(&Script::default(), 1e-3), &[fidelity]);
+            near("behind the switch", run.net(d.net("OUT")).last, wanted, 1e-4);
+        }
+    }
+}
+
 /// No chip draws anything from the 0.2 V of a meter: neither a regulator, with an enable
 /// or without, nor a load, nor what a model asks for. From 0.5 V to 1 V they wake up.
 #[test]
@@ -2646,6 +2698,37 @@ fn failures_are_explained() {
     ] {
         let run = d.run(&format!("{} {command}\n{} end\n", ps(1e-3), ps(2e-3)), &["fast"]);
         assert!(run.error().is_some_and(|e| e.starts_with(says)), "{command}: {:?}", run.error());
+    }
+}
+
+/// The forward voltage of a diode falls by 2 mV for each kelvin unless its `tc_v` says otherwise. One that stands for an ideal diode has not that
+/// much: `is` grew by 10^126 at 100 C, and the run ended at "a million events" of a circuit in which nothing happened. Its name and what to
+/// write come instead, and with `tc_v 0` it drops at 100 C what it does at 25 C.
+#[test]
+fn an_ideal_diode_in_the_heat_is_named() {
+    let run = |tc: Option<f64>, celsius: f64, fidelity| {
+        let mut b = Bench::new();
+        b.source("cells", "P", 5.0, 0.071);
+        let mut values = vec![("is", 1e-3), ("n", 0.02), ("rs", 1e-3)];
+        values.extend(tc.map(|v| ("tc_v", v)));
+        b.element("one_way", Diode, &["P", "OUT"], &values);
+        b.resistor("load", "OUT", "GND", 1.0);
+        let d = Device::of(&b);
+        let mut s = Script::default();
+        s.at(1e-6, Change::Ambient { celsius, until: 1e-6 });
+        let run = d.run(&measured(&s, 1e-3), &[fidelity]);
+        match run.error() {
+            Some(e) => Err(e.to_string()),
+            None => Ok(run.net(d.net("OUT")).last),
+        }
+    };
+    for fidelity in BOTH {
+        let e = run(None, 100.0, fidelity).expect_err("nothing is left of its forward voltage");
+        assert!(e.starts_with("a diode in one_way leads in both directions at 100 C") && e.ends_with("`tc_v 0`"), "{e}");
+        let [cold, warm] = [25.0, 100.0].map(|celsius| run(Some(0.0), celsius, fidelity).unwrap());
+        // 4.67 A through 72 milliohms and n Vt ln(4.67 A / 1 mA) = 4.3 mV of the junction
+        near("behind it", cold, (5.0 - 0.02 * 0.02569 * (4.66f64 / 1e-3).ln()) / 1.072, 1e-4);
+        assert_eq!(cold, warm, "{fidelity}");
     }
 }
 

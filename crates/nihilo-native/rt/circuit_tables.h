@@ -147,7 +147,8 @@ typedef struct nh_ldo {
     double dropout_volts;
     double limit, shorted, per_volts; /* per_volts is 0 without foldback */
     double iq;
-    double ramp; /* 0..1, set for every step */
+    double per_waking; /* 1 / V from half of NH_IQ_VOLTS to where it can give all */
+    double ramp;       /* 0..1, set for every step */
 } nh_ldo;
 typedef struct nh_store {
     double farads, per_half, esr; /* per_half is 0 for a constant capacitance */
@@ -279,7 +280,7 @@ static inline nh_plane nh_channel(const nh_fet *m, double vgs, double vds, int *
 
 /* Output current of a regulator over vin and vout. Its straight pieces are joined
  * without rounding. */
-enum { NH_REG_OFF, NH_REG_ON, NH_REG_DROPOUT, NH_REG_LIMIT, NH_REG_FOLDED, NH_REG_SHORTED };
+enum { NH_REG_OFF, NH_REG_ON, NH_REG_DROPOUT, NH_REG_LIMIT, NH_REG_FOLDED, NH_REG_SHORTED, NH_REG_FAINT };
 static inline int nh_regulator_zone(const nh_ldo *l, double vin, double vout) {
     double i = (l->ramp * (l->volts + l->line * (vin - l->volts)) - vout) * l->per_out;
     int zone = NH_REG_ON;
@@ -290,13 +291,25 @@ static inline int nh_regulator_zone(const nh_ldo *l, double vin, double vout) {
     }
     double share = vout * l->per_volts; /* of the way from `shorted` to `limit` */
     if (l->per_volts == 0 || share > 1) {
-        if (l->limit < i)
+        if (l->limit < i) {
+            i = l->limit;
             zone = NH_REG_LIMIT;
+        }
     } else if (share < 0) {
-        if (l->shorted < i)
+        if (l->shorted < i) {
+            i = l->shorted;
             zone = NH_REG_SHORTED;
+        }
     } else if (l->shorted + (l->limit - l->shorted) * share < i) {
+        i = l->shorted + (l->limit - l->shorted) * share;
         zone = NH_REG_FOLDED;
+    }
+    /* Whatever its enable pin says: no chip that lives on its input conducts with so little, see nh_fade(). One that
+     * draws nothing there has a supply of its own. */
+    double faint = l->limit * (vin - NH_IQ_VOLTS / 2) * l->per_waking;
+    if (l->iq > 0 && faint < i) {
+        i = faint;
+        zone = NH_REG_FAINT;
     }
     return i > 0 ? zone : NH_REG_OFF;
 }
@@ -342,6 +355,8 @@ static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_
         return (nh_plane){0, (l->limit - l->shorted) * l->per_volts, l->shorted};
     case NH_REG_SHORTED:
         return (nh_plane){0, 0, l->shorted};
+    case NH_REG_FAINT:
+        return (nh_plane){l->limit * l->per_waking, 0, -l->limit * l->per_waking * NH_IQ_VOLTS / 2};
     default:
         return (nh_plane){0, 0, 0};
     }
@@ -865,54 +880,59 @@ typedef struct nh_sparse {
 } nh_sparse;
 /* What `nh_answer` needs of a cluster that is solved: the factors of its matrix, and for each supply what a volt there
  * pushes into each node, what a volt at each node and at each other supply draws from there, and what one at itself
- * draws at once. */
+ * draws at once. `reach` are the nodes that a supply touches, itself or through pins, and those that are eliminated
+ * after one of these and because of it: what a volt there does to one of the others nobody asks. */
 typedef struct nh_answers {
     int nodes, rails;
-    nh_sparse below, above, push, draw, direct;
+    nh_sparse below, above, push, draw, direct, reach;
     const double *own, *pivot;
 } nh_answers;
 /* What the solver of a cluster with few supplies writes out: how the current drawn from each supply answers its voltage
  * at once, at the end of the step when the nodes have followed, and how it answers that of each other supply. */
 static inline void nh_answer(const nh_step *s, const nh_answers *a) {
     int n = a->nodes, rails = a->rails;
-    double h[n], given[n];
+    double h[n];
+    for (int i = 0; i < n; i++)
+        h[i] = 0;
     for (int r = 0; r < rails; r++) {
-        for (int i = 0; i < n; i++)
-            given[i] = 0;
-        for (int e = a->push.from[r]; e < a->push.from[r + 1]; e++)
-            given[a->push.at[e]] = a->push.a[e];
-        for (int i = 0; i < n; i++) {
-            h[i] = given[i] + s->leads[i * rails + r];
-            for (int e = a->below.from[i]; e < a->below.from[i + 1]; e++)
-                h[i] -= a->below.a[e] * h[a->below.at[e]];
-        }
-        for (int p = n - 1; p >= 0; p--) {
-            for (int e = a->above.from[p]; e < a->above.from[p + 1]; e++)
-                h[p] -= a->above.a[e] * h[a->above.at[e]];
-            h[p] *= a->pivot[p];
-        }
+        const int *from = a->reach.at + a->reach.from[r], *past = a->reach.at + a->reach.from[r + 1];
         double once = a->own[r];
-        for (int i = 0; i < n; i++)
-            once += s->leads[i * rails + r];
+        for (const int *i = from; i < past; i++) {
+            h[*i] = s->leads[*i * rails + r];
+            once += h[*i];
+        }
         s->at_once[r] = once;
-        for (int i = 0, e = a->draw.from[r]; i < n; i++) {
-            bool drawn = e < a->draw.from[r + 1] && a->draw.at[e] == i;
+        for (int e = a->push.from[r]; e < a->push.from[r + 1]; e++)
+            h[a->push.at[e]] = a->push.a[e] + h[a->push.at[e]];
+        for (const int *i = from; i < past; i++)
+            for (int e = a->below.from[*i]; e < a->below.from[*i + 1]; e++)
+                h[*i] -= a->below.a[e] * h[a->below.at[e]];
+        /* The others are touched by what the other supplies draw. */
+        for (int p = s->mutual ? n - 1 : (int)(past - from) - 1; p >= 0; p--) {
+            int i = s->mutual ? p : from[p];
+            for (int e = a->above.from[i]; e < a->above.from[i + 1]; e++)
+                h[i] -= a->above.a[e] * h[a->above.at[e]];
+            h[i] *= a->pivot[i];
+        }
+        int e = a->draw.from[r];
+        for (const int *i = from; i < past; i++) {
+            bool drawn = e < a->draw.from[r + 1] && a->draw.at[e] == *i;
             double known = drawn ? a->draw.a[e] + a->draw.b[e] : 0;
             e += drawn;
-            once += (known - s->leads[i * rails + r]) * h[i];
+            once += (known - s->leads[*i * rails + r]) * h[*i];
         }
         s->after[r] = once;
-        if (!s->mutual)
-            continue;
         /* This one is the other of each of them. */
-        for (int o = 0; o < rails; o++) {
+        for (int o = 0; o < rails && s->mutual; o++) {
             if (o == r)
                 continue;
             double less = 0;
-            for (int e = a->direct.from[o]; e < a->direct.from[o + 1]; e++)
+            for (e = a->direct.from[o]; e < a->direct.from[o + 1]; e++)
                 if (a->direct.at[e] == r)
                     less = less - a->direct.a[e] - a->direct.b[e];
-            for (int i = 0, e = a->draw.from[o]; i < n; i++) {
+            e = a->draw.from[o];
+            for (int j = a->reach.from[o]; j < a->reach.from[o + 1]; j++) {
+                int i = a->reach.at[j];
                 bool drawn = e < a->draw.from[o + 1] && a->draw.at[e] == i;
                 double lead = s->leads[i * rails + o];
                 if (drawn)
@@ -923,6 +943,12 @@ static inline void nh_answer(const nh_step *s, const nh_answers *a) {
             }
             s->mutual[o * rails + r] = less;
         }
+        if (s->mutual)
+            for (int i = 0; i < n; i++)
+                h[i] = 0;
+        else
+            for (const int *i = from; i < past; i++)
+                h[*i] = 0;
     }
 }
 

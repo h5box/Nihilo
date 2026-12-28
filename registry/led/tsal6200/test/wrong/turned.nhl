@@ -1,0 +1,19 @@
+// C026
+// Turned around it stays dark.
+use passive
+use led/tsal6200
+use world/bench-supply
+
+device Wrong {
+    net VIN 5V
+    net GND ground
+    d: Tsal6200
+    d.K -- VIN
+    d.A -- r: Res(1k) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+    board { test-points none }
+}

@@ -1,0 +1,9 @@
+case,item,least,typical,most,unit,page
+TSSOP-16,pads,-,16,-,x,2
+TSSOP-16,pitch,-,0.65,-,mm,2
+TSSOP-16,span,6.2,6.4,6.6,mm,2
+TSSOP-16,lead_length,0.4,0.55,0.7,mm,2
+TSSOP-16,lead_width,0.17,0.22,0.27,mm,2
+TSSOP-16,body_across,4.3,4.4,4.5,mm,2
+TSSOP-16,body_along,4.9,5,5.1,mm,2
+TSSOP-16,height,-,-,1.1,mm,2

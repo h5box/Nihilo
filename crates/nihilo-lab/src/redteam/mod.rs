@@ -91,6 +91,9 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w:
     if o.only.is_empty() {
         report.attacks.last_mut().into_iter().for_each(|a| a.findings.extend(mad::untried(d)));
     }
+    if names.is_empty() && o.only.iter().any(|x| x == mad::CATEGORY) {
+        report.nothing_of.push(mad::CATEGORY.into());
+    }
     report.host_seconds = started.elapsed().as_secs_f64();
     Ok(report)
 }
@@ -104,6 +107,7 @@ fn nothing() -> RedteamReport {
         judged_seconds: 0.0,
         passed_over: Vec::new(),
         at_work: Vec::new(),
+        nothing_of: Vec::new(),
     }
 }
 
@@ -150,7 +154,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     // A name that is wrong is told before anything long is played. Loads of other scenarios are not known yet.
     let names: Vec<String> = o.only.iter().filter(|o| !o.contains(" while ")).cloned().collect();
     let mut known = crew.facts.attacks();
-    known.push(wrap::attack());
+    known.push(wrap::attack(crew.scenario.duration));
     select(known, &names)?;
     if crew.is_asked_for_more(&o.only) {
         let whole = makes_devices(&o.only);
@@ -163,7 +167,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     }
     let mut attacks = crew.facts.attacks();
     let late = if crew.mute.is_none() { wrapped(p, d, &firmware, &crew.scenario)? } else { None };
-    attacks.extend(late.iter().map(|_| wrap::attack()));
+    attacks.extend(late.iter().map(|_| wrap::attack(crew.scenario.duration)));
     let attacks = select(attacks, &o.only)?;
     let late = late.filter(|_| attacks.iter().any(|a| a.cause == Cause::Clock));
     let judges = |name: &Option<String>| crew.plugged.iter().map(|(_, s)| &s.proof.scenario).find(|sc| name.as_ref() == Some(&sc.name));
@@ -209,6 +213,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
         judged_seconds: if crew.mute.is_none() { crew.scenario.duration } else { 0.0 },
         passed_over: std::mem::take(&mut crew.passed_over),
         at_work: std::mem::take(&mut crew.facts.elsewhere),
+        nothing_of: nothing_of(&attacks, &o.only),
     };
     for (_, r) in results {
         let (result, seconds) = r?;
@@ -310,6 +315,13 @@ fn turns(only: &[String], k: &Knob) -> bool {
 /// Whether whole devices of other pieces are among what is asked for.
 fn makes_devices(only: &[String]) -> bool {
     only.is_empty() || only.iter().any(|o| o.starts_with("tolerance"))
+}
+
+/// The kinds among what is asked for of which these attacks have none.
+fn nothing_of(all: &[Attack], only: &[String]) -> Vec<String> {
+    let is_kind = |o: &&String| *o == FIRST || CATEGORIES.contains(&o.as_str());
+    let has = |o: &str| all.iter().any(|a| a.category == o || o == FIRST && a.first);
+    only.iter().filter(is_kind).filter(|o| !has(o)).cloned().collect()
 }
 
 fn picked(mut all: Vec<Attack>, only: &[String]) -> Vec<Attack> {
@@ -938,6 +950,7 @@ fn silent(d: &Design) -> Scenario {
         chain: None,
         judge: false,
         seldom: None,
+        air: Vec::new(),
         steps: Vec::new(),
         expects: Vec::new(),
         origin: None,

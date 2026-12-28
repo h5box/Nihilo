@@ -1,0 +1,44 @@
+// At the current of the document, at the least, near the highest, and with less than it needs.
+use passive
+use world/bench-source
+use power/lm4040
+
+device Test {
+    net GND ground
+    net K11
+    u11: Lm4040c25idbzr
+    u11.CATHODE -- K11
+    u11.ANODE -- GND
+    net K21
+    u21: Lm4040c30idbzr
+    u21.CATHODE -- K21
+    u21.ANODE -- GND
+    harness {
+        s11: BenchSource(125000ohm)
+        s11.P -- K11
+        s11.N -- GND
+        s21: BenchSource(121951ohm)
+        s21.P -- K21
+        s21.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario holds for 18ms {
+    at 1ms set s11.volts 102.5V
+    expect volts K11 2.485V..2.515V from 4ms to 5ms
+    at 5ms set s11.volts 12.7V
+    expect volts K11 2.4847V..2.515V from 8ms to 9ms
+    at 9ms set s11.volts 902.5V
+    expect volts K11 2.485V..2.5173V from 12ms to 13ms
+    at 13ms set s11.volts 4.75V
+    expect volts K11 1.75V..2.485V from 16ms to 17ms
+    at 1ms set s21.volts 103V
+    expect volts K21 2.982V..3.018V from 4ms to 5ms
+    at 5ms set s21.volts 13.2V
+    expect volts K21 2.9816V..3.018V from 8ms to 9ms
+    at 9ms set s21.volts 902.998V
+    expect volts K21 2.982V..3.0211V from 12ms to 13ms
+    at 13ms set s21.volts 5.19512V
+    expect volts K21 2.1V..2.982V from 16ms to 17ms
+}

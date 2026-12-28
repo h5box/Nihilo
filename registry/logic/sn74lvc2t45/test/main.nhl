@@ -1,0 +1,94 @@
+// One piece for each direction, with inputs 10 mV beyond their levels and outputs that something pulls the other way.
+use passive
+use world/bench-supply
+use logic/sn74lvc2t45
+
+device Test {
+    net GND ground
+    net VA11 3.3V
+    net VB11 5V
+    net IA11
+    net LA11
+    ua11: Sn74lvc2t45
+    ua11.VCCA -- VA11
+    ua11.VCCB -- VB11
+    ua11.GND -- GND
+    ua11.DIR -- VA11
+    net OA11_1
+    ua11.A1 -- IA11
+    ua11.B1 -- OA11_1 -- rOA11_1: Res(1kohm) -- LA11
+    net OA11_2
+    ua11.A2 -- IA11
+    ua11.B2 -- OA11_2 -- rOA11_2: Res(1kohm) -- LA11
+    net IB11
+    net LB11
+    ub11: Sn74lvc2t45
+    ub11.VCCA -- VA11
+    ub11.VCCB -- VB11
+    ub11.GND -- GND
+    ub11.DIR -- GND
+    net OB11_1
+    ub11.B1 -- IB11
+    ub11.A1 -- OB11_1 -- rOB11_1: Res(1kohm) -- LB11
+    net OB11_2
+    ub11.B2 -- IB11
+    ub11.A2 -- OB11_2 -- rOB11_2: Res(1kohm) -- LB11
+    harness {
+        sVA11: BenchSupply
+        sVA11.P -- VA11
+        sVA11.N -- GND
+        sVB11: BenchSupply
+        sVB11.P -- VB11
+        sVB11.N -- GND
+        sIA11: BenchSupply
+        sIA11.P -- IA11
+        sIA11.N -- GND
+        sLA11: BenchSupply
+        sLA11.P -- LA11
+        sLA11.N -- GND
+        sIB11: BenchSupply
+        sIB11.P -- IB11
+        sIB11.N -- GND
+        sLB11: BenchSupply
+        sLB11.P -- LB11
+        sLB11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario shifts for 7ms {
+    set sVA11.volts 3.3V
+    set sVB11.volts 5V
+    set sIA11.volts 2.383V
+    set sLA11.volts 0V
+    at 2ms set sIA11.volts 755.2mV
+    at 2.1ms set sLA11.volts 5V
+    at 3ms set sIA11.volts 2.383V
+    at 3.1ms set sLA11.volts 0V
+    at 4ms set sIA11.volts 755.2mV
+    at 4.1ms set sLA11.volts 5V
+    expect volts OA11_1 4.896V..4.936V from 1ms to 2ms
+    expect volts OA11_1 64.49mV..104.5mV from 2.2ms to 3ms
+    expect volts OA11_1 4.896V..4.936V from 3.2ms to 4ms
+    expect volts OA11_1 64.49mV..104.5mV from 4.2ms to 5ms
+    expect volts OA11_2 4.896V..4.936V from 1ms to 2ms
+    expect volts OA11_2 64.49mV..104.5mV from 2.2ms to 3ms
+    expect volts OA11_2 4.896V..4.936V from 3.2ms to 4ms
+    expect volts OA11_2 64.49mV..104.5mV from 4.2ms to 5ms
+    set sIB11.volts 3.525V
+    set sLB11.volts 0V
+    at 2ms set sIB11.volts 949mV
+    at 2.1ms set sLB11.volts 3.3V
+    at 3ms set sIB11.volts 3.525V
+    at 3.1ms set sLB11.volts 0V
+    at 4ms set sIB11.volts 949mV
+    at 4.1ms set sLB11.volts 3.3V
+    expect volts OB11_1 3.231V..3.257V from 1ms to 2ms
+    expect volts OB11_1 42.56mV..68.96mV from 2.2ms to 3ms
+    expect volts OB11_1 3.231V..3.257V from 3.2ms to 4ms
+    expect volts OB11_1 42.56mV..68.96mV from 4.2ms to 5ms
+    expect volts OB11_2 3.231V..3.257V from 1ms to 2ms
+    expect volts OB11_2 42.56mV..68.96mV from 2.2ms to 3ms
+    expect volts OB11_2 3.231V..3.257V from 3.2ms to 4ms
+    expect volts OB11_2 42.56mV..68.96mV from 4.2ms to 5ms
+}

@@ -7,17 +7,21 @@ brief "Plated holes with gold rings, for wires that somebody solders"
 
 // 0.75 mm2 is 0.98 mm thick as one strand and some 1.2 mm as many. 0.5 mm of play lets the solder flow through. The rings are 0.75 mm wide,
 // and 1.4 mm of board lie between a plus and its minus. The two plus stand at the ends, so that no drop of solder joins a plus with a minus of the other pair.
+// 13 A are the 12 A for which both boards are made and a little over it. That the wires bear them for good is an estimate: tables for cords of 0.75 mm2 say 12 to 15 A.
+// On the component side the two minus have a shoulder of bare copper towards the shunt, 2.2 mm wide: between it and the pad of the shunt no track finds room.
 part PowerWires {
     class test-point
     brief "Four plated holes for wires of 0.75 mm2: from the pack, and to the motor board"
-    pin 1 BATP passive
-    pin 2 BATM passive
-    pin 3 MOTM passive
-    pin 4 MOTP passive
+    pin 1 BATP passive max 13A
+    pin 2 BATM passive max 13A
+    pin 3 MOTM passive max 13A
+    pin 4 MOTP passive max 13A
     footprint "HOLES-4x1.7" {
         pad 1 tht circle 3.2mm x 3.2mm at -7.2mm 0mm drill 1.7mm
         pad 2 tht circle 3.2mm x 3.2mm at -2.6mm 0mm drill 1.7mm
+        pad 2 smd rect 2.2mm x 0.65mm at -3.1mm 1.275mm no-paste
         pad 3 tht circle 3.2mm x 3.2mm at 2.6mm 0mm drill 1.7mm
+        pad 3 smd rect 2.2mm x 0.65mm at 3.1mm 1.275mm no-paste
         pad 4 tht circle 3.2mm x 3.2mm at 7.2mm 0mm drill 1.7mm
         courtyard 17.8mm x 3.4mm
     }
@@ -28,10 +32,13 @@ part PowerWires {
 part PackWires {
     class test-point
     brief "Four plated holes in a row, 1.9 mm apart: two taps between the cells and two legs of the thermistor"
-    pin 1 TAP1 passive
-    pin 2 TAP2 passive
-    pin 3 NTC1 passive
-    pin 4 NTC2 passive
+    pin 1 TAP1 passive max 10mA
+    pin 2 TAP2 passive max 10mA
+    pin 3 NTC1 passive max 10mA
+    pin 4 NTC2 passive max 10mA
+    // Of two rings beside each other, by estimate. It also says what goes through the hole that hangs at the minus of the pack: nothing for good. Of a hole
+    // about which nothing is known `nihilo fab` takes it that half of the 12 A leave there.
+    model { capacitor rings NTC1 NTC2 farads 0.3pF }
     footprint "HOLES-4x0.9" {
         pad 1 tht circle 1.5mm x 1.5mm at -2.85mm 0mm drill 0.9mm
         pad 2 tht circle 1.5mm x 1.5mm at -0.95mm 0mm drill 0.9mm

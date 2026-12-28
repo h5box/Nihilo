@@ -562,6 +562,7 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         PartHeat { part: p.part, watts: watts(p.part), board_c, junction_c: board_c + watts(p.part) * 90.0, limit_c, without_own_c: None }
     };
     let thermal = ThermalReport {
+        air: 0.0,
         ambient_c: d.limits.ambient_c.max,
         inside_c: inside,
         copper_watts: 0.0,
@@ -629,6 +630,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         signal("VBUS").map(|n| emission(n, 30e6, -120.0)),
     ];
     PhysicsReport {
+        winds: Vec::new(),
+        calms: Vec::new(),
         thermal: Some(thermal),
         lasting: None,
         endurance: None,
@@ -723,6 +726,7 @@ pub fn attacks(d: &Design) -> RedteamReport {
         judged_seconds: 0.0,
         passed_over: Vec::new(),
         at_work: Vec::new(),
+        nothing_of: Vec::new(),
     }
 }
 

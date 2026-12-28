@@ -1,0 +1,21 @@
+# International Rectifier, PD60269, 11/27/2006
+part,what,pin,low,high,page
+Irs2003,operating,VCC,10V,20V,2
+Irs2003,absolute,VCC,-0.3V,25V,2
+Irs2003,absolute,HIN,-0.3V,,2
+Irs2003,over-supply,HIN,,0.3V,2
+Irs2003,absolute,LIN,-0.3V,,2
+Irs2003,over-supply,LIN,,0.3V,2
+Irs2003,absolute,LO,-0.3V,,2
+Irs2003,over-supply,LO,,0.3V,2
+Irs2003,absolute,VS,-25.3V,,2
+Irs2003,over-supply,VS,,0.3V,2
+Irs2003,operating,VS,-5V,200V,2
+Irs2003,absolute,HO,,,-
+Irs2003,over-supply,HO,,0.3V,2
+Irs2003,absolute,VB,-0.3V,225V,2
+Irs2003,over-supply,VB,,25V,2
+Irs2003,watts,,,0.625W,2
+Irs2003,theta-ja,,,200C/W,2
+Irs2003,junction,,,150C,2
+Irs2003,ambient,,-40C,125C,2

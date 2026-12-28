@@ -22,8 +22,8 @@ No factory has made a board from these files. The ten most important things, and
 5. **What switches fast gets hotter than the report says.** Losses at the edges are left out, and coils do not saturate. Take a coil that bears the
    peak current, stay well below the limits of heat, and measure the first piece.
 6. **A transistor that opens slowly dies.** It is judged by its highest current and the heat of its worst second, not by the volts and amps that its
-   datasheet allows at once: one in a SOT-23 that turns up to 75 W into heat for 2 ms passes. Hold soft starts and load switches against the diagram
-   "safe operating area".
+   datasheet allows at once: one in a SOT-23 that turns up to 75 W into heat for 2 ms passes. A note (S050) names those that turn ten times as much into heat
+   within 20 ms as they get rid of for good; whether they bear it nobody judges. Hold them, soft starts and load switches against the diagram "safe operating area".
 7. **The worst case was never played.** Parts, contacts and copper are judged by what the scenarios reach. State `amps` and `volts` at the nets, and
    write scenarios for the full load, a stalled motor, and an alarm that does not end.
 8. **A measured voltage is wrong.** No analog input notices that a source is too weak for its sampling time: a divider of large resistors reads right
@@ -77,12 +77,15 @@ No factory has made a board from these files. The ten most important things, and
   Drivers with a bootstrap capacitor (`gate-driver/half-bridge` and the packages with a high side on `model/gate-driver`) do the same if the diode of the capacitor is all that charges it and the bridge has a coil behind it.
   On the bench of a DRV8300D with three phases and jumps by up to 40 % of a period the current is off by up to 0.45 A at the first two readings, by 0.13 A at the third and by less than 0.1 A from the fifth on. The capacitor stands within 0.1 V, at those two within 0.25 V, of the
   run with `--exact`; the peak of the current that charges it is not known to the mean.
+  Where another part than the driver measures at the shunt below a bridge, through whatever resistors, there is no mean, and such a run is as slow as with
+  every pulse: a controller looks there while the lower transistor conducts, and the mean of the whole period has 0.29 A where 0.64 A flow.
 - **A step-down converter whose diode is a part of its own** gets hotter than plain `sim` and `fab` say: the mean gives the diode next to no heat, and
   chip and diode together 21 to 47 % less than `--exact` at full load (a TPS54331 0.53 W, not 0.91 W), 37 to 69 % less in a short circuit. Whoever
   wants their heat runs `sim --exact`.
 - **Shorts.** A dead short is where plain `sim` is least exact: up to four times the energy that `--exact` finds in the parts. No attack shorts a
   supply inside the device for good; `nihilo faults` does.
-- **One ground.** There are no isolators with two grounds, and no ground bounces between two boards. A chip whose ground pin lies elsewhere, such as
+- **Two grounds.** A part may stand on two (`against` in its package), as `isolator/iso1540` does. What a steep edge between them does, and whether
+  copper and creepage are wide enough for the voltage, nothing checks. No ground bounces between two boards. A chip whose ground pin lies elsewhere, such as
   the guard of a cell, is judged by the highest and the lowest voltage of both nets over the whole run: it can have 7 V where S003 counts 3.7 V.
 - **Tracks** are ideal while the device runs: no resistance, no inductance, nothing from one to the next. Their loss and heat are computed after the
   run (P002, P003), so a device that would stumble over the drop runs on.
@@ -237,14 +240,17 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   source, its life that of the bearings alone (ISO 281). Wear and the errors of a printer are left out.
 - **`gear/reducer`** begins with its input at 0, whatever `pose` says of the joint behind it. Away from 0 a scenario begins with a torque that no gear
   bears.
+- **`servo/sg90`** is made of what two makers and a seller print, and no one has measured it. Copies of it differ in travel, in the pulse for it and
+  in torque: `low`, `high`, `travel` and `stops` are to be set to what yours does. Its currents are estimates. That it burns when it stays blocked
+  is said in a note and not simulated; a servo that turns on and on is not in the registry.
 - **`servo/sts3215`** has the friction that others have measured and a part that grows with the torque, an estimate. Backlash of up to 0.5 degrees, a
   part of its position loop and its torque limit while braking are missing. At the rated load it draws 0.69 A; its datasheet says 0.9 A. While
   something holds its shaft the goal inside it runs on: told to open again, a gripper presses until that goal has come back, in one device for two
   seconds. Nobody knows whether a real one does so.
 - **`firmware/foc`** has run on no real chip and with no motor. It has no field weakening, and an encoder that repeats one valid angle looks like a
   blocked rotor. **`firmware/motion`** plans joints, not a line in space, and knows no limit of place or torque. After a fault each joint of
-  **`firmware/joint-group`** brakes for itself, so an arm leaves its way. **`firmware/joint-buses`** has moved played joints only, 32 of them, and none
-  with a motor on several buses at a hub of its own; when the first of its two chips fails, the second says that it is alone, but nobody takes over the first one's joints. **`firmware/arm-weight`** knows links in a chain on a base that stands level, by
+  **`firmware/joint-group`** brakes for itself, so an arm leaves its way. **`firmware/joint-buses`** has moved 32 played joints, and with motors
+  only two, one on each bus of a chip on a bench (`examples/joint24/pair`). What happens there when a cable is torn off is tried with played joints alone. When the first of its two chips fails, the second says that it is alone, but nobody takes over the first one's joints. **`firmware/arm-weight`** knows links in a chain on a base that stands level, by
   the numbers of a table that somebody types off the source: not what the hand carries, and nothing that speeding up takes.
 - **`nihilo fit`** finds its uncertainty too small, and the rotors of one simulated arm 14 to 20 % too light.
 - **Bodies** know no cables that pull, nothing soft and no air. The hardest pose is searched from 65 starts, and a worse one may remain.
@@ -255,6 +261,9 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   the field until somebody comes.
 - **How seldom something happens** nobody checks: `once in 10min` in a scenario is what its designer says, and `check` and the report list it. Within
   such a scenario its average heat is judged, and its worst second gives a warning only. P002, P003 and P012 take it for something that goes on.
+- **Moving air** (`air 5m/s` in a scenario) is the word of its author: no fan, inlet or duct is computed, and nobody asks whether the air gets there. It goes
+  along both faces of a bare board from an unknown side, and what parts do to it is left out. An `enclosure` and the scenario of a machine refuse it, so
+  the boards of a machine are judged in still air. So are `expect temperature`, tracks (P003), attacks and faults.
 - **What a part bears inside** is judged where its package names `junction`. With `ambient` alone only what surrounds it is, and P015 tells of it
   when its own heat goes beyond that. Of coils (`Inductor`) some makers mean the air as well, Murata does; `fab` counts their own heat, on the
   safe side.
@@ -299,7 +308,12 @@ How far each number can be trusted stands in [PHYSICS.md](PHYSICS.md).
 - **Somebody was told**, it says, as soon as a line, a lamp, a sound or a picture differs from those without the fault. What it means nobody checks.
 - **Pins at the bridge of a switching converter** that open after another fault or beside it are left out where the circuit with the switches of both is
   too slow, for each pulse has to be played then, and any two faults whose switches alone break a promise. H010 names them.
+  Alone such a pin is tried, but a story of more than half a second is hardly ever decided (H008): `buck.SW open` in `examples/joint24` gave up after 52 minutes of
+  a processor, at 0.56 s of `stop-brakes`. In `faults` with nothing named, this holds up all others in its row: name them, and `buck` in a run of its own.
 - **What is overloaded only on the average** of a longer time than the fault is played is neither broken nor named.
+- **A quantity counts as at rest** when it comes nearer to its limit by less than a hundredth of the way in 10 s. One that is faster counts as well if the sound device
+  creeps the same way and was watched until it came to rest, no net and no temperature on the board goes another way than there, and the limit is more than ten minutes away at that
+  speed. What such a fault does only later is not seen if nothing but a counter in a chip announces it.
 - **Not played** are shorts between tracks of different parts, what happens inside a chip, a clock that runs too slow or too fast, scenarios with
   several devices (H010 says so), a coupling or a magnet that comes loose from its shaft, wires of different things in one cable, and a wire that touches metal other than ground.
 - `world/bench-supply` gives any current, so a short across it leaves half its voltage and the rest works on. Take `world/adapter`.
@@ -382,7 +396,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   no price: `check` and `fab` add up the boards.
 - **A machine in a machine** is checked as one whole, and scenarios of the inner one are not played. What a level takes from
   outside is the sum of the `supply-current` of its units, as if all took it at once; losses in cables are not in it. All its boards are
-  played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and not simulated.
+  played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and never played in full. On 28 December its
+  scenario passed in the small form of the whole machine, which no command makes yet, 66 s for its 6: all sixty are read after 2.6 s and
+  the hottest is named. For four of the modules that form agrees with the full circuit
+  (`boards_on_one_line_answer_as_in_full` in nihilo-native).
 - **Shapes in the page of a machine** have at most 25,000 triangles each. A finer one, such as a skin from a scanner, is drawn with fewer, and `nihilo view` says which and by how
   much it is beside the full shape at most; a closed shell stays closed. Only the picture is that rough: files for the factory, weights and what touches what come from the full shape.
 - **The page of a machine, `nihilo view --page`,** shows how it moves and says nothing of whether anything passes. In it no firmware runs, no message is lost, nothing gets in the way of a joint, what falls lies on two balls within each longer

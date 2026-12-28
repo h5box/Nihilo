@@ -5,6 +5,9 @@
 # Tps563201 operating EN: -0.1V to 17V, page 4
 # Tps563201 operating VFB: -0.1V to 5.5V, page 4
 # Tps563201 operating SW: -1.8V to 17V, page 4
+# The model, held against the document again on 28 December 2026: 95 and 57 mohm with the 5 mohm of the coil's current, 768 mV, 580 kHz, 220 ns, 65 %, 1 ms and the thresholds of the input as in SLVSD90B, page 6.
+# Its first edition, which the model was made from, had other numbers for what follows, and the maker may sell either: idle 380 uA, now 120 uA; off 1 uA, now
+# 8 uA; EN 400 kohm, now 1500; a short is borne for 1.8 ms and tried again after 15 ms, now 1.2 and 10 ms.
 part,what,pin,low,high,page
 Tps563201,absolute,VIN,-0.3V,19V,3
 Tps563201,absolute,EN,-0.3V,19V,3

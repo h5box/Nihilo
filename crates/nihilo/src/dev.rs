@@ -8,9 +8,13 @@ mod cable;
 mod now;
 mod past;
 pub mod port;
+mod ports;
+pub mod record;
 mod rounds;
 mod socket;
 mod wire;
+
+pub(crate) use rounds::root;
 
 use crate::step::Server;
 use crate::words::Table;
@@ -42,12 +46,15 @@ pub struct Dev {
     /// Put the names of the source on the page in the language of this table, too, words.zh.csv
     #[arg(long, value_name = "CSV", conflicts_with = "bare")]
     words: Option<Table>,
-    /// Show what the board on this serial port says beside the simulated one, if its firmware uses `firmware/live`: /dev/ttyACM0, COM3. It is only looked at
+    /// Show what the board on this serial port says beside the simulated one, if its firmware uses `firmware/live`: /dev/ttyACM0, COM3. It gets orders only while a person holds the button of the page
     #[arg(long, value_name = "PORT")]
     device: Option<String>,
     /// Bits a second on that port; USB does not care
     #[arg(long, value_name = "BAUD", default_value_t = 115_200, requires = "device")]
     baud: u32,
+    /// Open the serial cables of the device as ports of this computer, too, as `nihilo sim --live` does: programs that know nothing of the wire reach it at build/live/NAME
+    #[arg(long, conflicts_with = "steps")]
+    ports: bool,
     /// End after so many seconds by the clock, not when it is interrupted
     #[arg(long = "for", value_name = "SECONDS", value_parser = crate::live::length)]
     seconds: Option<f64>,
@@ -164,7 +171,7 @@ impl Dev {
             Arc::new(Mutex::new(Arc::new(Served { html: if self.bare { NO_PAGE } else { WAITING }.into(), ..Served::default() })));
         let door = socket::Door::open(self.lan, self.port, page.clone(), events.clone()).map_err(Diags::from)?;
         let over = Arc::new(AtomicBool::new(false));
-        let real = self.device.as_ref().map(|port| cable::Cable::plugged(port, self.baud, events.clone()));
+        let real = self.device.as_ref().map(|port| cable::Cable::plugged(port, self.baud, root.join("build/dev/real"), events.clone()));
         let work =
             rounds::Rounds { dir, root: root.clone(), fidelity, draws: !self.bare, words: self.words.clone(), events, over: over.clone() };
         let watching = std::thread::spawn(move || work.run(&asked));
@@ -176,9 +183,17 @@ impl Dev {
             bare: self.bare,
             words: self.words.is_some(),
             port: door.port(),
+            ports: self.ports,
             device: self.device.clone(),
         };
-        let options = wire::Options { how, seconds: self.seconds, looks, real };
+        let options = wire::Options {
+            how,
+            seconds: self.seconds,
+            looks,
+            real,
+            hand: door.hand().into(),
+            ports: self.ports.then(|| ports::Ports::new(ports::folder(&root))),
+        };
         let done = wire::serve(&door, page, &come, options, &folder, Terminal { json, say });
         over.store(true, Ordering::Relaxed);
         // It ends what it has begun.
@@ -223,6 +238,7 @@ impl Dev {
             ("--bare", self.bare && !how.bare),
             ("--words", self.words.is_some() && !how.words),
             ("--port", self.port != 0 && self.port != how.port),
+            ("--ports", self.ports && !how.ports),
             ("--device", self.device.is_some() && self.device != how.device),
             ("--for", self.seconds.is_some()),
         ];

@@ -381,10 +381,11 @@ part Ucc27524 {
     brief "TI UCC27524, two fast gate drivers for low sides, WSON-8"
     cell logic { vih 2.3V; vil 1V; absolute -0.3V..20V }
     // Open enables stand at VDD by themselves.
+    // The resistors at INA and INB are those of the newer document, SLUSFA9 of June 2024, page 15: 120 kohm. That of 2013 draws 200 kohm.
     pin 1 ENA input supply VDD vih 2.3V vil 0.95V absolute -0.3V..20V pull 200k operating 0V..18V
-    pin 2 INA input cell logic pull 200k operating 0V..18V
+    pin 2 INA input cell logic pull 120k operating 0V..18V
     pin 3 GND ground
-    pin 4 INB input cell logic pull 200k operating 0V..18V
+    pin 4 INB input cell logic pull 120k operating 0V..18V
     pin 5 OUTB passive absolute -0.3V.. supply VDD over-supply 0.3V
     pin 6 VDD power-in operating 4.5V..18V absolute -0.3V..20V
     pin 7 OUTA passive absolute -0.3V.. supply VDD over-supply 0.3V

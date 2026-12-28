@@ -25,7 +25,7 @@ finished, and pass on what concerns yours.
 7. **The test of finished boards finds a part of the mistakes** that an assembly line can make: 81 % on `sentinel`, 22 % on `examples/brain`, whose
    board runs no firmware of ours. `report.md` says how many on yours, and names the others.
 8. **Mechanics are rigid bodies.** Links pass through each other, gears lose and give what the source says, and their life is a formula. Heat goes
-   through still air.
+   through still air, or along a board through air whose speed a scenario states and nobody computes.
 9. **Prices are those of one day**, which the package names. Four and six layers and assembly are estimates. Machined parts, cables, screws and your
    time are not in them.
 10. **It is slow where motors turn.** A small device runs several times faster than the clock, a machine of six motors about 100 times slower.
@@ -38,7 +38,7 @@ finished, and pass on what concerns yours.
 - **Other chips.** Ten controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, AT32M412, AT32M416, and one
   of the two cores of the RP2040 and the RP2354A. There is no FPGA, and no radio but a module that brings its firmware along. A computer with Linux, as on `examples/brain`, is replaced by
   something that writes registers.
-- **Some kinds of parts.** The registry has 753 packages. It has no laser that measures a distance, no reader for NFC, no codec,
+- **Some kinds of parts.** The registry has 829 packages. It has no laser that measures a distance, no reader for NFC, no codec,
   no cellular module and no bare radio chip for WLAN or Bluetooth. `nihilo parts` finds what there is. A part of
   your own goes into the project, see [PACKAGES.md](PACKAGES.md).
 - **Other boards** than flat, stiff ones with two, four or six layers and holes that go all the way through.
@@ -117,12 +117,13 @@ the discs: write `differs` at a stimulus if every promise is to hold at both end
 
 24 packages, drawn by lot, were read against their datasheets once more. All had the right pins and pads. Several did not ask for a part that the
 datasheet demands, or forgave what the chip does not. Their own scenarios noticed 21 of 106 small changes made to them on purpose, so a green test of
-a package says little about its numbers. Of some 625 of the 753 packages the pins and limits were read a second time.
-335 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
+a package says little about its numbers. Of some 693 of the 829 packages the pins and limits were read a second time.
+402 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
 where the two differed a third one read it, or the document was looked up (`plan/reading`); a cell that only one person has read is named in the package. Nobody has held their curves against a real part.
-173 parts of the registry have a symbol in the library of KiCad 7, 47 of them written from tables: no pin of ours stands at another pad there, only the
-count differs for the IPT015N10N5, all of whose source pads are number 2 in KiCad.
-140 of these symbols name a footprint: the pads of 127 lie on it, eleven others count the tab or joined pads in another way, and two name another
+199 parts of the registry have a symbol in the library of KiCad 7, 73 of them written from tables: no pin of ours stands at another pad there, only the
+count differs for the IPT015N10N5, all of whose source pads are number 2 in KiCad. The comparison names three pins of the CD4053B: A, B and C are
+its common pins in KiCad and its addresses here and in the datasheet, and each stands at the same pad.
+159 of these symbols name a footprint: the pads of 146 lie on it, eleven others count the tab or joined pads in another way, and two name another
 case than the maker's (TPD2E2U06, TMC2208). `plan/tools/kicad_parts.py` compares them.
 
 `nihilo add` put each of 539 types of parts once into an empty project with 5 V and 3.3 V. None broke the source or the program. 69 came out clean,
@@ -240,7 +241,9 @@ do no harm, 27 no instrument shows, and 15 pass.
 - `examples/duck`, a walking duck: fourteen servos in the printed frame of a public robot, in 49 printed shells and with a main board of its own. Its parts get to their places and
   turn through their ranges without meeting, and it walks in the simulator on the simulated board. Its screws are not modelled, and nobody has built it.
 - The network that walks the duck does so over the wire of `nihilo dev` as well: by steps the way is the same to the last digit, by the clock it keeps on its feet for the two seconds that were tried, while
-  the simulation goes at some 5 % of the clock. That a brain is fast enough for a real one is not shown by it.
+  the simulation goes at some 5 % of the clock. That a brain is fast enough for a real one is not shown by it. Of its time some 85 % go into the circuit
+  of the main board, whose converter is computed pulse by pulse, 7 % into the firmware and 8 % into bodies, servos and the rest, of 108 samples in a stand of 3.5 seconds.
+  The servos are models of a few numbers already, so no quicker joint helps: with a circuit that cost nothing at all it would still be at less than half of the clock.
 
 ### Records of real devices
 
@@ -249,8 +252,9 @@ Of ten defects hidden in simulated devices it names four, and none of the five i
 without saying that something is left. `nihilo fit` met records of simulated machines only.
 
 `nihilo dev --device` looks at a board on a serial port beside the simulated one, if its firmware uses `firmware/live`. The two ends talk to each other over the simulated port, with a cable that is pulled at every
-byte and with spoilt bytes, and over a pseudo terminal of Linux. **No real board has spoken so far**, and on macOS and Windows no more was tried than that a port that is not there is told of. It cannot be
-moved from here yet: the library takes orders, `nihilo dev` gives none.
+byte and with spoilt bytes, and over a pseudo terminal of Linux. **No real board has spoken so far**, and on macOS and Windows no more was tried than that a port that is not there is told of. Orders
+go to it only while a person holds a button on the page; that the lamp of the board goes out without one was tried at the simulated board, with a page that hangs and a cable that is pulled, never at a machine that moves.
+What such a board has said and been told is kept, and `nihilo compare` holds it against a simulated one. The records that it was tried with come from simulated boards: how far a real one is off nobody has seen.
 
 ### Speed
 

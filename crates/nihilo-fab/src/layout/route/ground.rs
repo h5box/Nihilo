@@ -46,7 +46,9 @@ pub fn bare(s: &Scene, r: &Raster) -> Vec<bool> {
     for k in s.closed.iter().filter(|k| k.pour) {
         close(&k.area, k.on, CLEAR_OF_KEEPOUT + rules.track_mm / 2.0);
     }
-    for (net, (layer, area)) in s.rooms.iter().flat_map(|room| room.areas.iter().map(|a| (&room.net, a))) {
+    for (net, (layer, area)) in
+        s.rooms.iter().filter(|room| s.poured != Some(room.net)).flat_map(|room| room.areas.iter().map(|a| (&room.net, a)))
+    {
         let gap = s.apart.between(Some(*net), s.poured, layer.index());
         close(area, Sheets::one(*layer), gap + rules.track_mm / 2.0);
     }
@@ -297,7 +299,8 @@ impl Router<'_> {
         // None of these may cut into the room for another area.
         let by = |net: NetId| self.scene.via_reach() + self.scene.apart.at_via(Some(net), self.scene.poured);
         let side = self.raster.side();
-        let rooms = self.scene.rooms.iter().flat_map(|room| room.nodes(&self.raster, by(room.net)));
+        let others = self.scene.rooms.iter().filter(|room| self.scene.poured != Some(room.net));
+        let rooms = others.flat_map(|room| room.nodes(&self.raster, by(room.net)));
         rooms.for_each(|k| s.taken[k as usize % side] = true);
         for pad in self.nets[n].pads.iter().map(|p| &self.scene.pads[*p]).filter(|p| p.hot && p.kind == Kind::Surface) {
             s.spread_heat(&pad.shape);

@@ -1,0 +1,17 @@
+part,pad,name,kind
+Cd4053b,1,BY_IN_OUT,analog
+Cd4053b,2,BX_IN_OUT,analog
+Cd4053b,3,CY_IN_OUT,analog
+Cd4053b,4,CX_OR_CY_OUT_IN,analog
+Cd4053b,5,CX_IN_OUT,analog
+Cd4053b,6,INH,input
+Cd4053b,7,GND,ground
+Cd4053b,8,VSS,ground
+Cd4053b,9,C,input
+Cd4053b,10,B,input
+Cd4053b,11,A,input
+Cd4053b,12,AX_IN_OUT,analog
+Cd4053b,13,AY_IN_OUT,analog
+Cd4053b,14,AX_OR_AY_OUT_IN,analog
+Cd4053b,15,BX_OR_BY_OUT_IN,analog
+Cd4053b,16,VCC,power-in

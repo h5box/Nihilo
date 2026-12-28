@@ -17,8 +17,11 @@ enum {
     /* the line needs 0.2 to 0.27 s for its 24 V, then the supervisor of a module keeps its controller without supply
        for up to 300 ms */
     MODULES_UP_MS = 600,
-    WAIT_MS = 40, /* a module begins 5 ms after the question and takes 9.4 */
-    PAUSE_MS = 4, /* 3.5 characters */
+    /* A module begins 5 ms after the question, and 22 ms after it at the latest: its clock 2.2 % slow, a new reading
+       due, and its sensor holds the bus, which costs two times 5 ms. A clock 2.2 % fast has 28 ms here. */
+    WAIT_MS = 30,
+    FINISH_MS = 12, /* more for one that has begun: its 9 characters take 9.6 ms with the slowest clock */
+    PAUSE_MS = 4,   /* 3.5 characters */
     NO_TEMPERATURE = 0x7fff,
     COLUMNS = 16,
 };
@@ -61,7 +64,7 @@ static verdict ask(uint8_t address) {
     size_t n = 0;
     uint32_t damaged = hal_uart_damaged(BOARD_MODBUS);
     uint32_t start = hal_millis(), last = start;
-    while (hal_millis() - start < WAIT_MS && (n == 0 || hal_millis() - last < PAUSE_MS)) {
+    while (hal_millis() - start < WAIT_MS + (n ? FINISH_MS : 0) && (n == 0 || hal_millis() - last < PAUSE_MS)) {
         int c = hal_uart_get(BOARD_MODBUS);
         if (c < 0)
             continue;

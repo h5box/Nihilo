@@ -11,11 +11,20 @@ STOCK = (10e-12, 12e-12, 15e-12, 18e-12, 20e-12, 22e-12, 33e-12, 47e-12)
 STRAY = 4.5e-12
 
 
+def off(p, item):
+    """How far it may be off, in ppm; some documents have it in percent."""
+    for line in p.lines(item)[:1]:
+        cell = line.most or line.typical
+        return number(cell) * (1e6 if cell.endswith("%") else 1) if cell else None
+    return None
+
+
 def build(sheet, row):
     p = Product(sheet, row)
     pins = p.pins()
-    if p.value("capacitors"):
-        raise Missing("a model for a resonator with its capacitors inside")
+    inside, grounds = p.value("capacitors"), [name for name, kind, _ in pins if kind == "ground"]
+    if inside and not grounds:
+        raise Missing("pins.csv: the ground of the capacitors inside")
     ends = [name for name, kind, _ in pins if kind == "passive"]
     if len(ends) != 2:
         raise Missing("pins.csv: two ends that are `passive`")
@@ -36,17 +45,21 @@ def build(sheet, row):
         part.through = " ".join(ends)
     if load:
         part.needs.append("need load %s %s %s" % (*ends, part.atom("load", si(load, "F"))))
-    else:
+    elif not inside:
         part.notes.append("Its document does not say the load of this number, so nobody looks whether the capacitors beside it fit.")
     shunt = p.value("shunt", ("typical", "most", "least"))
     if not shunt:
         shunt = 1e-12 if slow else 3e-12
         part.estimate("Its shunt capacitance is an estimate, %s." % words(si(shunt, "F")))
     part.model.append("capacitor c0 %s %s farads %s" % (*ends, part.atom("shunt", si(shunt, "F"))))
+    if inside:
+        for end in ends:
+            part.model.append("capacitor at_%s %s %s farads %s" % (end.lower(), end, grounds[0], part.atom("inside", si(inside, "F"))))
+        part.notes.append("The capacitors from both ends to ground, %s each, are inside: the board needs none." % words(si(inside, "F")))
     esr, drive = p.value("esr", ("most", "typical")), p.value("drive", ("most", "typical"))
     told = ["it has %s" % words(si(esr, "ohm")) if esr else "", "bears %s" % words(si(drive, "W")) if drive else ""]
     part.notes.append("It does not swing here, but is the capacitance between its ends. Whether a chip starts it depends on its resistance%s." % (": " + " and ".join(one for one in told if one) if any(told) else ", which its document does not tell"))
-    away = [(p.value("tolerance", ("most", "typical")), "at 25 C"), (p.value("stability", ("most", "typical")), "more over its range of temperature"), (p.value("aging", ("most", "typical")), "more in the first year")]
+    away = [(off(p, "tolerance"), "at 25 C"), (off(p, "stability"), "more over its range of temperature"), (off(p, "aging"), "more in the first year")]
     if any(one for one, _ in away):
         part.notes.append("It may be off by %s." % ", ".join("%s ppm %s" % (plain(one), when) for one, when in away if one))
     bend = p.value("parabola")
@@ -54,7 +67,7 @@ def build(sheet, row):
         part.notes.append("Away from %s C it is slower by %s ppm for each degree squared." % (plain(p.value("turnover") or 25), plain(abs(bend))))
     part.rate_as_read("ambient")
     part.draw([line[0] for line in part.table])
-    part.told = dict(ends=ends, load=load, shunt=shunt, grounds=[name for name, kind, _ in pins if kind == "ground"], idle=[name for name, kind, _ in pins if kind == "no-connect"])
+    part.told = dict(ends=ends, load=load, inside=inside, shunt=shunt, grounds=[name for name, kind, _ in pins if kind == "ground"], idle=[name for name, kind, _ in pins if kind == "no-connect"])
     return part
 
 
@@ -65,9 +78,10 @@ def bench(names):
         for i, part in enumerate(group[:4]):
             t, n = part.told, "%d%d" % (g + 1, i + 1)
             a, b = t["ends"]
-            size = min(STOCK, key=lambda one: abs(one / 2 + STRAY - (t["load"] or 12e-12)))
+            size = t["inside"] or min(STOCK, key=lambda one: abs(one / 2 + STRAY - (t["load"] or 12e-12)))
             device += ["net A%s" % n, "net B%s" % n, "y%s: %s" % (n, call(name, group, part)), "y%s.%s -- A%s" % (n, a, n), "y%s.%s -- B%s" % (n, b, n)] + ["y%s.%s -- GND" % (n, one) for one in t["grounds"]]
-            device += ["A%s -- ca%s: Cap(%s) -- GND" % (n, n, si(size, "F")), "B%s -- cb%s: Cap(%s) -- GND" % (n, n, si(size, "F"))]
+            if not t["inside"]:
+                device += ["A%s -- ca%s: Cap(%s) -- GND" % (n, n, si(size, "F")), "B%s -- cb%s: Cap(%s) -- GND" % (n, n, si(size, "F"))]
             harness += ["s%s: BenchSupply" % n, "s%s.P -- A%s" % (n, n), "s%s.N -- GND" % n]
             volts = 3 * t["shunt"] / (t["shunt"] + size)
             steps += ["set s%s.volts 0V" % n, "at 1ms set s%s.volts 3V over 1us" % n, "expect volts B%s %s..%s from 1.1ms to 1.2ms" % (n, si(0.8 * volts, "V"), si(1.2 * volts, "V"))]

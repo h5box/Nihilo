@@ -1,0 +1,17 @@
+part,pad,name,kind
+Cd74hc4051,1,A4,analog
+Cd74hc4051,2,A6,analog
+Cd74hc4051,3,A,analog
+Cd74hc4051,4,A7,analog
+Cd74hc4051,5,A5,analog
+Cd74hc4051,6,E,input
+Cd74hc4051,7,VEE,ground
+Cd74hc4051,8,GND,ground
+Cd74hc4051,9,S2,input
+Cd74hc4051,10,S1,input
+Cd74hc4051,11,S0,input
+Cd74hc4051,12,A3,analog
+Cd74hc4051,13,A0,analog
+Cd74hc4051,14,A1,analog
+Cd74hc4051,15,A2,analog
+Cd74hc4051,16,VCC,power-in

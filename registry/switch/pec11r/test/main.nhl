@@ -1,0 +1,77 @@
+// Clockwise A leads, back it is B, and in a detent both are open; then its button.
+use passive
+use world/bench-supply
+use switch/pec11r
+
+device Test {
+    net V5 5V
+    net GND ground
+    k11: Pec11r(mpn: "PEC11R-4215F-S0024")
+    k11.C -- GND
+    k11.E -- GND
+    k11.FRAME -- GND
+    net Ak11
+    V5 -- rak11: Res(10kohm) -- Ak11 -- k11.A
+    net Bk11
+    V5 -- rbk11: Res(10kohm) -- Bk11 -- k11.B
+    net Dk11
+    V5 -- rdk11: Res(10kohm) -- Dk11 -- k11.D
+    k12: Pec11r(mpn: "PEC11R-4220F-S0024")
+    k12.C -- GND
+    k12.E -- GND
+    k12.FRAME -- GND
+    net Ak12
+    V5 -- rak12: Res(10kohm) -- Ak12 -- k12.A
+    net Bk12
+    V5 -- rbk12: Res(10kohm) -- Bk12 -- k12.B
+    net Dk12
+    V5 -- rdk12: Res(10kohm) -- Dk12 -- k12.D
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario turned for 213.333ms {
+    set s.volts 5V
+    at 10ms set k11.turned 1
+    at 71.6667ms set k11.turned 0
+    expect volts Ak11 4.95V.. from 5ms to 15.1083ms
+    expect volts Ak11 ..65uV from 17.3083ms to 35.9417ms
+    expect volts Ak11 4.95V.. from 38.1417ms to 43.0417ms
+    expect volts Bk11 4.95V.. from 5ms to 25.525ms
+    expect volts Bk11 ..65uV from 27.725ms to 46.3583ms
+    expect volts Bk11 4.95V.. from 48.5583ms to 53.4583ms
+    expect volts Bk11 4.95V.. from 66.6667ms to 76.775ms
+    expect volts Bk11 ..65uV from 78.975ms to 97.6083ms
+    expect volts Bk11 4.95V.. from 99.8083ms to 104.708ms
+    expect volts Ak11 4.95V.. from 66.6667ms to 87.1917ms
+    expect volts Ak11 ..65uV from 89.3917ms to 108.025ms
+    expect volts Ak11 4.95V.. from 110.225ms to 115.125ms
+    expect volts Dk11 4.95V.. from 1ms to 133.333ms
+    at 133.333ms set k11.pressed 1
+    expect volts Dk11 ..65uV from 143.433ms to 173.333ms
+    at 173.333ms set k11.pressed 0
+    expect volts Dk11 4.95V.. from 183.433ms
+    at 10ms set k12.turned 1
+    at 71.6667ms set k12.turned 0
+    expect volts Ak12 4.95V.. from 5ms to 15.1083ms
+    expect volts Ak12 ..65uV from 17.3083ms to 35.9417ms
+    expect volts Ak12 4.95V.. from 38.1417ms to 43.0417ms
+    expect volts Bk12 4.95V.. from 5ms to 25.525ms
+    expect volts Bk12 ..65uV from 27.725ms to 46.3583ms
+    expect volts Bk12 4.95V.. from 48.5583ms to 53.4583ms
+    expect volts Bk12 4.95V.. from 66.6667ms to 76.775ms
+    expect volts Bk12 ..65uV from 78.975ms to 97.6083ms
+    expect volts Bk12 4.95V.. from 99.8083ms to 104.708ms
+    expect volts Ak12 4.95V.. from 66.6667ms to 87.1917ms
+    expect volts Ak12 ..65uV from 89.3917ms to 108.025ms
+    expect volts Ak12 4.95V.. from 110.225ms to 115.125ms
+    expect volts Dk12 4.95V.. from 1ms to 133.333ms
+    at 133.333ms set k12.pressed 1
+    expect volts Dk12 ..65uV from 143.433ms to 173.333ms
+    at 173.333ms set k12.pressed 0
+    expect volts Dk12 4.95V.. from 183.433ms
+}

@@ -91,3 +91,4 @@ Mmbt5551,theta-ja,,,416C/W,1
 # Read later, by another reader who did not see the package either.
 Ss8550,junction,,-,150C,1
 Mmbt5551,junction,,-,150C,1
+# The model, held against the document again on 28 December 2026: the MMBT3906 alone: gain 100 to 300 at 10 mA, and saturated below the 0.3 V at 50 mA of page 1.

@@ -24,7 +24,9 @@ pub fn source(plan: &Plan) -> String {
 /// `written_out`: see [`WRITTEN_OUT`].
 pub fn source_with(plan: &Plan, written_out: usize) -> String {
     let mut out = String::from("/* Tables and solvers of one circuit, made by Nihilo. */\n#include \"circuit_tables.h\"\n\n");
-    let _ = writeln!(out, "_Static_assert(NH_STATES == {STATES}, \"circuit.c counts on other tables\");\n");
+    let _ = writeln!(out, "_Static_assert(NH_STATES == {STATES}, \"circuit.c counts on other tables\");");
+    let ldo = card_size(ElementKind::Ldo);
+    let _ = writeln!(out, "_Static_assert(sizeof(nh_ldo) == {ldo} * sizeof(double), \"card_size() counts on another nh_ldo\");\n");
     let solvers = solvers(plan, written_out, &mut out);
     let strides = strides(plan, &solvers, &mut out);
     let mut t = Tables { plan, out, first: First::of(plan) };

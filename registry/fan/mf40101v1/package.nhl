@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Fan of 40 mm, 12 V, 51 mA, 7000 rpm"
+
+use model/fan
+
+// Written by tools/parts from the tables that were read from its datasheet: Sunon, D04111130G-01, revision 1, 05.07.2021.
+part Mf40101v1 {
+    class other
+    brief "MF40101V1-1000U-A99, fan of 40 mm, 12 V, 51 mA, 7000 rpm"
+    pin 1 MINUS ground
+    pin 2 PLUS power-in draws 59mA operating 4.5V..13.8V required
+    off-board
+    mass 15.6g
+    param nominal voltage 12V
+    param amps current 51mA
+    param amps_most current 59mA
+    param rpm number 7000
+    param rpm_least number 0
+    param lag time 0.5s
+    stimulus held 0 0..1 "1: something holds the blades"
+    assumes "By its document it moves at most 8.0 CFM, presses at most 0.19 inH2O, makes 27.3 dB, has its screws at a distance of 32 mm."
+    assumes "Left out: the air itself, so nothing here gets cooler by it, the ripple of its current, and what its electronics do while something holds it."
+    assumes "That its speed goes with the voltage and its power with the third power of the speed is the rule for fans, not from the document; that it needs some 0.5 s to get up to speed, and stops a fifth below the voltage it starts at, are estimates."
+    behavior "model/fan/fan.c" { symbol fan_model; supply PLUS on 4.455V off 3.6V }
+    rating { volts 13.8V; amps 59mA; ambient -10C..70C }
+    source {
+        maker "Sunon"; mpn "MF40101V1-1000U-A99"; supplier "Sunon"
+        datasheet "https://sunonusa.com/dec-2026/(D04111130G-01)-1.pdf"
+    }
+    body 40mm x 40mm x 10mm color "#202020"
+}

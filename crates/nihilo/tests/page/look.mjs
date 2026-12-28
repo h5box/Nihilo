@@ -89,6 +89,24 @@ try {
     const shot_ = async () => { await page.waitForTimeout(1200); return (await page.locator("canvas.scene").screenshot()).toString("base64"); }, go = (tab) => page.evaluate((tab) => nihilo.view.tab.set(tab), tab);
     const hidden = () => page.evaluate(() => nihilo.stage().shape.bodies.filter((b) => nihilo.stage().hidden.has(b.id) && b.kind !== "part" && b.kind !== "board").length);
     await go("board");
+    // Each board, however it stands: one looks straight at it, so its corners make a rectangle, and that is most of the picture one way or the other.
+    for (let i = await page.evaluate(() => nihilo.scene().boards.length); i-- > 0; ) {
+      await page.evaluate((i) => nihilo.view.board.set(i), i);
+      for (const side of [0, 1]) {
+        if (side) await page.locator(".sheet .do button").nth(1).click();
+        await until(page, "the eye at the board", () => page.evaluate(() => !nihilo.stage().motions.size));
+        const [a, b, c, d, wide, high, turned] = await page.evaluate((i) => {
+          const s = nihilo.stage(), lot = s.lots().find((l) => l.board === i && l.bodies.some((b) => b.kind === "board")), { low, high } = lot.bodies.find((b) => b.kind === "board");
+          const corner = (x, y) => s.project(lot.rows.map((r, k) => lot.at[k] + r[0] * x + r[1] * y + r[2] * high[2]));
+          const { eye } = s.lens(), out = lot.rows.reduce((sum, r, k) => sum + r[2] * (eye[k] - lot.at[k]), 0);
+          return [corner(low[0], low[1]), corner(high[0], low[1]), corner(high[0], high[1]), corner(low[0], high[1]), s.canvas.clientWidth, s.canvas.clientHeight, out > 0 ? 0 : 1];
+        }, i);
+        const xs = [a, b, c, d].map((p) => p[0]), ys = [a, b, c, d].map((p) => p[1]), size = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+        const square = [a, b, c, d].every((p, k, all) => { const q = all[(k + 1) % 4]; return Math.min(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])) < 0.02 * Math.max(...size); });
+        if (!square || turned !== side || Math.max(size[0] / wide, size[1] / high) < 0.6 || size[0] > wide || size[1] > high) wrong("board", i, "side", side, "is not seen from before:", JSON.stringify([a, b, c, d]), "in", wide, high);
+      }
+    }
+    await page.evaluate(() => nihilo.view.board.set(0));
     const whole = await shot_(), covered = await hidden(), nets = page.locator(".sheet select").last();
     if (await page.evaluate(() => nihilo.scene().models[0]?.routed)) {
       await nets.selectOption({ index: 1 });
@@ -103,9 +121,37 @@ try {
     await page.waitForTimeout(300);
     if (covered && (await hidden()) >= covered) wrong("what was taken off to see the board stays away");
   }
+  // A machine that needs 160 ms for a picture gets fewer pixels to draw within a second, one that was held up once keeps them, and as long as
+  // something moves none is drawn with all of them, however long the last one took.
+  const slow = await page.evaluate(async () => {
+    const s = nihilo.stage(), had = { scale: s.scale, busy: s.busy, pace: s.pace, judged: s.judged }, anew = () => Object.assign(s, { scale: 1, busy: 0, pace: 16, judged: 0, before: undefined, gap: undefined });
+    const after = (gaps) => { anew(); let now = 1e6; s.fit(true, now); for (const gap of gaps) s.fit(true, (now += gap)); return s.scale; };
+    const told = { slow: after(Array(6).fill(160)), once: after([16, 16, 160, 16, 16, 16, 16]) };
+    Object.assign(s, { scale: 0.5, busy: 0 });
+    s.redraw(), (s.changed -= 1000);
+    const drawn = s.frames;
+    while (s.frames === drawn) await new Promise((done) => setTimeout(done, 1));
+    told.share = s.size[0] / s.canvas.width;
+    Object.assign(s, had, { before: undefined, gap: undefined }), s.redraw();
+    return told;
+  });
+  if (slow.slow > 0.6 || slow.once !== 1 || slow.share > 0.6) wrong("a slow machine:", JSON.stringify(slow));
+  // Whole and taken apart it fills the picture, and all of it is in there.
+  for (const share of [1, 0]) {
+    const size = await page.evaluate((share) => {
+      const s = nihilo.stage();
+      Object.assign(s.eye, { turn: -0.42, tilt: 0.62, near: 1, shift: [0, 0], aim: [0, 0, 0] });
+      s.take(share, true);
+      const seen = s.lots().flatMap((l) => l.bodies.filter((b) => b.count && b.kind !== "thing").flatMap((b) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const p = b.low.map((v, k) => ((i >> k) & 1 ? b.high[k] : v)); return s.project(l.rows.map((r, k) => l.at[k] + r[0] * p[0] + r[1] * p[1] + r[2] * p[2])); })));
+      return [s.canvas.clientWidth, s.canvas.clientHeight].map((whole, k) => [Math.min, Math.max].map((f) => f(...seen.map((p) => p[k])) / whole));
+    }, share);
+    if (size.flat().some((x) => !(x > -0.01 && x < 1.01)) || Math.max(...size.map(([a, b]) => b - a)) < 0.25) wrong(share ? "taken apart" : "whole", "its pieces lie from", JSON.stringify(size), "of the picture");
+  }
   // Something of the tree: it is chosen, and the eye goes there.
   await page.evaluate(() => nihilo.view.tab.set("parts"));
   const near = () => page.evaluate(() => nihilo.stage().eye.near);
+  // From farther away than any of them is looked at: the first may be all there is.
+  await page.evaluate(() => nihilo.stage().zoom(1.5));
   const far = await near();
   await page.locator(".tree button").first().click();
   await page.waitForTimeout(900);

@@ -1,0 +1,4 @@
+part,pad,name,kind
+Tsm24ca,1,IO1,passive
+Tsm24ca,2,IO2,passive
+Tsm24ca,3,NC,no-connect

@@ -1,0 +1,10 @@
+# International Rectifier, PD-94812, 11/3/03
+part,what,pin,low,high,page
+Irf540n,volts,,,100V,2
+Irf540n,gate,,,20V,1
+Irf540n,theta-ja,,,62C/W,1
+Irf540n,junction,,-55C,175C,1
+Irf540n,ambient,,,,-
+Irf540n,watts,,,,-
+Irf540n,amps,,,,-
+Irf540n,peak-amps,,,110A,1

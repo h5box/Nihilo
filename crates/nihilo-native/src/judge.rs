@@ -150,6 +150,60 @@ fn bears_surge(d: &Design, part: PartId, s: &PartStress) -> bool {
     s.burst_joules > 0.0 && s.peak_amps <= highest && s.peak_amps.powi_(2) * s.burst_joules / ohms <= rated * rated * rated_squares
 }
 
+/// What a transistor gets rid of for good on the hottest day, W, as its package has it. `None` for everything else: a chip with a transistor in it
+/// switches off by itself, or says so.
+pub(crate) fn lasting_watts(d: &Design, part: PartId) -> Option<f64> {
+    use ElementKind::{Nmos, Npn, Pmos, Pnp};
+    let (def, r) = (d.def(part), &d.def(part).ratings);
+    let conducts = d.parts[part].elements.iter().any(|e| matches!(e.kind, Nmos | Pmos | Npn | Pnp));
+    if def.is_virtual() || def.class != PartClass::Transistor || !conducts {
+        return None;
+    }
+    let by_chip = r.theta_ja.zip(r.junction_c).map(|(theta, junction)| (junction.max - d.limits.ambient_c.max).max(0.0) / theta);
+    r.watts.into_iter().chain(by_chip).reduce(f64::min).filter(|w| *w > 0.0)
+}
+
+/// Transistors that turned so much into heat at once that only the diagram "safe operating area" of their datasheet says whether they bear
+/// it. No package has it, and what nobody has judged must not look as if it had been.
+fn hot_at_once(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// The worst heat is that of so long at most, s.
+    const WINDOW: f64 = 20e-3;
+    /// So many times what goes away in that time for good.
+    const FAR_MORE: f64 = 10.0;
+    let mut worst: BTreeMap<PartId, (f64, f64, &SimReport)> = BTreeMap::new();
+    for (r, n) in runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (r, n))) {
+        for (part, s) in n.parts.iter().enumerate().filter(|(_, s)| s.burst_joules > 0.0) {
+            if worst.get(&part).is_none_or(|(most, ..)| s.burst_joules > *most) {
+                worst.insert(part, (s.burst_joules, s.peak_volts, r));
+            }
+        }
+    }
+    for (part, (joules, volts, r)) in worst {
+        let Some(watts) = lasting_watts(d, part).filter(|w| joules > FAR_MORE * w * WINDOW) else { continue };
+        let [heat, across, lasts] = [(joules, Unit::Joule), (volts, Unit::Volt), (watts, Unit::Watt)].map(|(v, u)| format_si(v, u));
+        let path = &d.parts[part].path;
+        out.push(
+            Diag::note(
+                "S050",
+                format!(
+                    "{path} turns {heat} into heat within 20 ms in `{}`, with up to {across} across it, and gets rid of {lasts} for good; \
+                     nobody has judged whether it bears so much at once",
+                    r.scenario
+                ),
+            )
+            .at_opt(d.parts[part].origin.as_ref())
+            .about(path.clone())
+            .help(format!(
+                "look for these volts and for the time that it takes in the diagram \"safe operating area\" of its datasheet; `nihilo sim {} \
+                 --wave` with the nets at both its ends shows how long. A faster gate, a smaller capacitor behind it, a limit of the \
+                 current or a larger transistor helps",
+                r.scenario
+            ))
+            .data(serde_json::json!({ "joules": joules, "volts": volts, "watts": watts, "scenario": r.scenario })),
+        );
+    }
+}
+
 /// How many volts `minus` was above `plus` at some moment for certain. That is all there was where one of them stood still,
 /// as ground does; where both moved it can have been more.
 fn turned_volts(n: &NodeReport, plus: Option<NetId>, minus: Option<NetId>) -> f64 {
@@ -163,6 +217,15 @@ fn coolest(d: &Design, r: &Ratings, theta: f64, watts: f64) -> f64 {
     let below = r.theta_jb.unwrap_or(0.0);
     let away: f64 = d.board.heatsinks.iter().map(|s| 1.0 / (below + s.least_through(&d.board.holes) + s.to_air)).sum();
     d.limits.ambient_c.max + watts / (1.0 / theta + away)
+}
+
+/// The most heat of a part, `watts`, by whether it made it in still air or while the air went along the board. Still air that
+/// comes to an end lasts for some seconds, and only the board knows what these do to it: of the last stretch counts what goes on.
+fn in_airs(n: &NodeReport, id: PartId, watts: f64) -> (f64, f64) {
+    let Some(last) = n.airs.last() else { return (watts, 0.0) };
+    let still = if last.speed > 0.0 { 0.0 } else { last.end.watts[id] };
+    let windy = n.airs.iter().filter(|a| a.speed > 0.0).map(|a| a.parts[id].avg_watts.max(a.parts[id].second_watts));
+    (still, windy.fold(0.0, f64::max))
 }
 
 /// Everything beyond a rating in one device, protection of pins included. What
@@ -227,10 +290,14 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
         let beside_peak = if way.is_some() { 0.0 } else { beside.peak_amps };
         above("peak current", s.peak_amps.max(beside_peak), r.peak_amps.filter(|_| !bears_surge(d, id, s)), Unit::Ampere);
         // What a chip may turn into heat without a heat sink is another way to say how warm it gets.
-        let cooled = !d.board.heatsinks.is_empty() && d.def(id).on_board() && r.theta_ja.is_some() && r.junction_c.is_some();
-        above("heat", watts, r.watts.filter(|_| !cooled), Unit::Watt);
+        let on_a_board = d.def(id).on_board() && r.theta_ja.is_some() && r.junction_c.is_some();
+        let cooled = !d.board.heatsinks.is_empty() && on_a_board;
+        // Nor is that what its sheet allows it in still air, while the air goes along the board.
+        let (still, windy) = if on_a_board { in_airs(n, id, watts) } else { (watts, 0.0) };
+        above("heat", still, r.watts.filter(|_| !cooled), Unit::Watt);
         if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
-            let hot = if cooled { coolest(d, r, theta, watts) } else { d.limits.ambient_c.max + watts * theta };
+            let hot = if cooled { coolest(d, r, theta, still) } else { d.limits.ambient_c.max + still * theta };
+            let hot = hot.max(d.limits.ambient_c.max + windy * r.theta_jb.unwrap_or(0.0));
             above("chip temperature on the hottest day", hot, Some(junction.max), Unit::Celsius);
         }
         for need in &d.def(id).needs {
@@ -318,6 +385,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     untold(d, runs, &mut out);
     crossed(d, runs, &mut out);
     fights(d, runs, &mut out);
+    hot_at_once(d, runs, &mut out);
     loose(d, runs, &mut out);
     other_rates(d, runs, &mut out);
     held_pairs(d, runs, &mut out);
@@ -851,10 +919,7 @@ fn misnamed(d: &Design, runs: &[SimReport], out: &mut Diags) {
     /// What a battery does between full and empty is no other voltage.
     const APART: f64 = 0.2;
     let feeders = crate::circuit::feeders(d);
-    let own_ground = |r: &PinRef| {
-        let mut grounds = d.def(r.part).pins.iter().zip(&d.parts[r.part].pins).filter(|(p, _)| p.kind == PinKind::Ground);
-        grounds.find_map(|(_, net)| *net).is_some_and(|net| net != d.ground)
-    };
+    let own_ground = |r: &PinRef| d.ground_pin(*r).and_then(|pin| d.parts[r.part].pins[pin]).is_some_and(|net| net != d.ground);
     // How far a voltage lies outside of what a net is said to have, as a share of that.
     let off = |id: NetId, volts: f64| {
         let net = &d.nets[id];

@@ -1,0 +1,18 @@
+// C003
+// Two lithium cells in series give 7.4 V, and both makers end at 6 V.
+use servo/sg90
+use world/bench-supply
+
+device Wrong {
+    net PACK 7.4V
+    net GND ground
+    arm: Sg90Tiankongrc
+    arm.VCC -- PACK
+    arm.GND -- GND
+    arm.SIG -- GND
+    harness {
+        pack: BenchSupply
+        pack.P -- PACK
+        pack.N -- GND
+    }
+}

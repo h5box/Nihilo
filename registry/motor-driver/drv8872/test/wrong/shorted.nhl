@@ -1,0 +1,69 @@
+// S003
+// A short to ground takes more than the bridge may carry. It lets go, and its pin is low until it tries again.
+use passive
+use world/bench-load
+use world/bench-supply
+use world/bench-parts
+use motor-driver/drv8872
+
+device Wrong {
+    net GND ground
+    net MOTOR 12V
+    net V33 3.3V
+    net A
+    net B
+    u: Drv8872
+    u.VM -- MOTOR
+    u.GND -- GND
+    u.EP -- GND
+    u.IN1 -- A
+    u.IN2 -- B
+    net uF
+    u.nFAULT -- uF -- up_u: Res(10k) -- V33
+    net uP
+    net uN
+    net uW
+    u.OUT1 -- uP
+    u.OUT2 -- uN
+    net uR
+    u.ISEN -- uR
+    harness {
+        coil_u: BenchCoil(11.1mH, ohms: 1mohm)
+        coil_u.A -- uP
+        coil_u.B -- uW
+        ohms_u: BenchOhms(11.11ohm)
+        ohms_u.A -- uW
+        ohms_u.B -- uN
+        sense_u: BenchOhms(216mohm)
+        sense_u.A -- uR
+        sense_u.B -- GND
+        sMOTOR: BenchSupply
+        sMOTOR.P -- MOTOR
+        sMOTOR.N -- GND
+        sV33: BenchSupply
+        sV33.P -- V33
+        sV33.N -- GND
+        sA: BenchSupply
+        sA.P -- A
+        sA.N -- GND
+        sB: BenchSupply
+        sB.P -- B
+        sB.N -- GND
+        short: BenchLoad
+        short.P -- uP
+        short.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario shorted for 8.54ms {
+    set sMOTOR.volts 12V
+    set sV33.volts 3.3V
+    set sA.volts 3.3V
+    set sB.volts 0V
+    at 2.04ms set short.shorted 1
+    at 2.24ms set short.shorted 0
+    expect volts uF 3.2V.. from 1ms to 2.04ms
+    expect volts uF ..200mV from 2.09ms to 4.74ms
+    expect volts uF 3.2V.. from 5.84ms
+}

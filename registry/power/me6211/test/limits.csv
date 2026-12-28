@@ -23,3 +23,4 @@ Me6211c33,watts,,,0.3W,5
 # SOT23, taken because the selection guide lists the 3.3 V C type as ME6211C33M5G in SOT23-5 (p. 3); SOT353 0.25 W, DFN2x2 0.3 W, SOT89 0.5 W
 Me6211c33,absolute,CE,-0.3V,,5
 Me6211c33,absolute,VOUT,-0.3V,,5
+# The model, held against the document again on 28 December 2026: the ME6211C33 alone: dropout 120 mV at 100 mA and 260 mV at 200 mA, 60 uA, 150 mA into a short, pages 8 and 9.

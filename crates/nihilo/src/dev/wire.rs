@@ -4,16 +4,20 @@
 //! The simulation has this thread for itself. Each guest has two of its own, for what comes and for what goes, so nobody who
 //! is slow holds anybody up.
 
-use super::cable::{self, Cable, REAL};
+use super::cable::{self, Cable, GRIP, REAL};
 use super::now::{How, Senses, seen, tail};
 use super::past::{Past, World, redo, within_after};
-use super::socket::{Door, Guest, Sent};
+use super::port::refused;
+use super::ports::{self, Ports};
+use super::record::hex;
+use super::socket::{Door, Guest, Sent, same};
 use super::{Event, News, Page, Served, Terminal};
+use crate::arranged;
 use crate::brush::{self, Brush, Eye};
 use crate::page::{LINK, document};
 use crate::sight::Camera;
 use crate::sim::short;
-use crate::step::{Curve, Heard, Ready, Request, Server, Turn};
+use crate::step::{Curve, Heard, Ready, Request, Server, Turn, unhex};
 use nihilo_ir::{Diag, Diags, Frame, Lens, PartId, PictureMode};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -67,8 +71,11 @@ pub struct Options {
     pub seconds: Option<f64>,
     /// To have the files looked at for this guest.
     pub looks: Sender<u64>,
-    /// A board that is there besides.
+    /// A board that is there besides, and the word by which a page says that a person holds the button for it.
     pub real: Option<Cable>,
+    pub hand: String,
+    /// For programs that know nothing of this.
+    pub ports: Option<Ports>,
 }
 
 /// What only a wire has.
@@ -120,6 +127,20 @@ enum More {
         add: Option<Note>,
         drop: Option<u64>,
     },
+    /// How somebody has arranged the page: this text becomes `view.toml` beside `nihilo.toml`.
+    Arrange {
+        text: String,
+    },
+    /// A person holds the button for the real board, since they have pressed it for the `press`th time. `hand`: the word that only the page has.
+    Hold {
+        hand: String,
+        press: u64,
+    },
+    LetGo,
+    /// These bytes in hexadecimal to the real board.
+    Order {
+        send: String,
+    },
     /// What there is to say, once everything runs that has been saved until now.
     Now,
     /// What the page is drawn from, as it is now: these blocks of it, or all.
@@ -130,7 +151,10 @@ enum More {
 }
 
 /// Names of [`More`], in its order.
-const MORE: [&str; 13] = ["rows", "shows", "sees", "stop", "listen", "take", "give", "restart", "play", "rate", "notes", "now", "page"];
+const MORE: [&str; 17] = [
+    "rows", "shows", "sees", "stop", "listen", "take", "give", "restart", "play", "rate", "notes", "arrange", "hold", "let_go", "order",
+    "now", "page",
+];
 /// Of one note, in bytes, and how many there can be.
 const NOTE: usize = 4000;
 const NOTES: usize = 200;
@@ -254,6 +278,14 @@ impl Story {
 struct Wire<'a> {
     how: How,
     real: Option<Cable>,
+    hand: String,
+    ports: Option<Ports>,
+    /// Who holds the button for it, since which press, and the last sign of that.
+    holds: Option<(u64, u64, Instant)>,
+    /// The last press, by whom, and how many there have been of all pages together.
+    pressed: (Option<(u64, u64)>, u64),
+    /// Presses that count no more, for whoever commanded meanwhile does so no longer.
+    lapsed: u64,
     folder: PathBuf,
     looks: Sender<u64>,
     /// The last round of which it is known whether it runs, and since when.
@@ -341,6 +373,11 @@ pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: Options, folder
         steps: o.how.steps,
         lan: o.how.lan,
         real: o.real,
+        hand: o.hand,
+        ports: o.ports,
+        holds: None,
+        pressed: (None, 0),
+        lapsed: 0,
         folder: folder.into(),
         looks: o.looks,
         done: None,
@@ -421,6 +458,7 @@ impl Wire<'_> {
                 self.meets(event);
             }
             self.tells_how_things_are();
+            self.grips();
             // By the clock, for that is the time of the board, however slow the simulation is.
             if looked.elapsed() >= TELLS {
                 looked = Instant::now();
@@ -460,6 +498,7 @@ impl Wire<'_> {
                 if !self.steps {
                     self.apart += (due - self.now() - PATIENCE * self.rate.max(1.0)).max(0.0);
                 }
+                self.reads()?;
                 self.moves(due)?;
             }
             None if self.steps || self.server.is_none() || self.rate == 0.0 => {
@@ -473,6 +512,8 @@ impl Wire<'_> {
             let now = self.now();
             let pace = (now - self.paced.1) / self.paced.0.elapsed().as_secs_f64();
             self.tell(&json!({ "told": "pace", "pace": pace, "seconds": now }));
+            let complaints = self.ports.as_mut().map(Ports::complaints).unwrap_or_default();
+            complaints.iter().for_each(|text| self.terminal.tell(&json!({ "told": "ports", "text": text }), text));
             self.paced = (Instant::now(), now);
         }
         Ok(())
@@ -484,6 +525,32 @@ impl Wire<'_> {
         self.clients.get(&who)?.waits.as_ref().map(|w| w.until)
     }
 
+    /// What programs have written to the ports goes to the device while nobody else commands.
+    fn reads(&mut self) -> Result<(), Diag> {
+        let now = self.now();
+        let Some(typed) = self.ports.as_mut().filter(|_| self.server.is_some()).map(|p| p.typed(now)).transpose()? else { return Ok(()) };
+        if typed.is_empty() {
+            return Ok(());
+        }
+        let allowed = self.commanding(ports::WHO);
+        if self.ports.as_mut().is_some_and(|p| p.is_refused(allowed.is_err())) {
+            let names: Vec<&str> = typed.keys().map(String::as_str).collect();
+            let who = self.commands.map(|(who, _)| who);
+            let text = format!("what a program writes to {} goes nowhere: guest {} commands", names.join(", "), who.unwrap_or_default());
+            self.announce(&json!({ "told": "ports", "refused": names, "who": who }), &text);
+        }
+        if allowed.is_ok() {
+            let send = typed.iter().map(|(path, bytes)| (path.clone(), hex(bytes))).collect();
+            let request = Request::Step { seconds: 0.0, send, set: BTreeMap::new(), volts: Vec::new() };
+            let Request::Step { seconds, send, set, volts } = &request else { return Ok(()) };
+            let device = self.device()?;
+            let ready = device.ready(*seconds, send, set, volts)?;
+            device.does(&ready)?;
+            self.done(ports::WHO, now, &request);
+        }
+        Ok(())
+    }
+
     fn moves(&mut self, due: f64) -> Result<(), Diag> {
         let Some(server) = &mut self.server else { return Ok(()) };
         let rows = self.clients.values().flat_map(|c| c.rows.iter().map(|r| r.next));
@@ -492,6 +559,9 @@ impl Wire<'_> {
         let next = rows.chain(waits).filter(|t| !server.session.has_come(*t)).fold(server.session.now() + STRIDE, f64::min);
         server.session.run_until(next.min(due))?;
         let heard = server.hears()?;
+        if let Some(ports) = &mut self.ports {
+            ports.hears(&heard.text)?;
+        }
         for l in &heard.log {
             let sign = if l.fault { "FAULT " } else { "" };
             let event = json!({ "told": "log", "seconds": l.at, "part": l.part, "text": l.text, "fault": l.fault });
@@ -601,7 +671,10 @@ impl Wire<'_> {
                 drop(served);
                 let before = self.drawn.take().map(|(_, data)| data).unwrap_or_default();
                 // What is not computed yet is no news: until then the old one can stand there, marked as old.
-                let is_new = |name: &str, block: &Value| !block.is_null() && before.get(name) != Some(block);
+                // When `view.toml` goes, the page is arranged as every other one again, and that has to be told.
+                let is_new = |name: &str, block: &Value| {
+                    (!block.is_null() || name == "arranged") && before.get(name).unwrap_or(&Value::Null) != block
+                };
                 let has = data.iter().filter(|(name, block)| is_new(name, block)).map(|(name, _)| name.as_str());
                 let has: Vec<&str> = has.chain(another.then_some("module")).collect();
                 let event = json!({ "told": "page", "round": round, "has": has, "lacks": lacks, "took": seconds });
@@ -627,6 +700,26 @@ impl Wire<'_> {
         }
         let text = format!("{text}\n{round}  {what}");
         self.announce(&json!({ "told": "failed", "round": round, "step": step, "diagnostics": diags.0 }), &text);
+    }
+
+    /// The board may be ordered as long as somebody holds the button, and until whoever commands falls silent.
+    fn grips(&mut self) {
+        let Some(real) = &self.real else { return };
+        self.holds.take_if(|(_, _, at)| at.elapsed() >= GRIP);
+        match self.holds {
+            Some(_) if self.pressed.1 > self.lapsed => real.holds(self.pressed.1),
+            _ => real.lets_go(),
+        }
+    }
+
+    /// The board, if something is to be done to it.
+    fn board(&mut self) -> Result<&mut Cable, Diag> {
+        if self.steps {
+            return Err(wrong("a real board does not wait", "leave `--steps` out to order one"));
+        }
+        let real = self.real.as_mut().ok_or_else(|| wrong("there is no board", "`nihilo dev --device PORT` looks at one"))?;
+        real.may_be_ordered()?;
+        Ok(real)
     }
 
     fn hears_the_board(&mut self, said: cable::Said) {
@@ -725,6 +818,7 @@ impl Wire<'_> {
         self.senses = next.senses;
         self.unasked = Unasked { heard: heard.clone(), lost: next.lost + lost, left_out: next.left_out.clone() };
         self.is_done(self.round, true);
+        self.plugs();
         let now = self.now();
         self.settles(was);
         self.binds();
@@ -748,6 +842,22 @@ impl Wire<'_> {
         self.announce(&event, &text);
     }
 
+    /// The ports go to the device that runs now.
+    fn plugs(&mut self) {
+        let (Some(ports), Some(server)) = (&mut self.ports, &self.server) else { return };
+        let (event, text) = match ports.joins(server) {
+            Ok(new) if new.is_empty() => return,
+            Ok(new) => {
+                let text = new.iter().map(|(name, at)| format!("`{name}` is {at} for programs that open a port"));
+                (json!({ "told": "ports", "ports": ports.told() }), text.collect::<Vec<_>>().join("\n"))
+            }
+            Err(d) => {
+                (json!({ "told": "ports", "ports": ports.told(), "error": [d] }), format!("no program can open a port: {}", d.message))
+            }
+        };
+        self.announce(&event, &text);
+    }
+
     fn reached(&self, seconds: f64) -> bool {
         self.server.as_ref().is_some_and(|s| s.session.has_come(seconds))
     }
@@ -758,6 +868,9 @@ impl Wire<'_> {
         let wall = Instant::now();
         self.apart = self.wall() - now;
         self.paced = (wall, now);
+        if let Some(ports) = &mut self.ports {
+            ports.begins_anew();
+        }
         // Nobody could say anything meanwhile.
         self.commands.iter_mut().for_each(|(_, at)| *at = wall);
         for c in self.clients.values_mut() {
@@ -907,6 +1020,7 @@ impl Wire<'_> {
         hello["stale"] = json!(self.round != self.saved.0);
         hello["old"] = self.is_old();
         hello["check"] = self.check.clone();
+        hello["ports"] = json!(self.ports.as_ref().map(Ports::told));
         hello["page"] = json!(self.drawn.as_ref().map(|(round, _)| round));
         hello
     }
@@ -950,6 +1064,7 @@ impl Wire<'_> {
     }
 
     fn leaves(&mut self, who: u64) {
+        self.holds.take_if(|(other, _, _)| *other == who);
         if self.clients.remove(&who).is_some() {
             self.terminal.tell(&json!({ "told": "left", "who": who }), &format!("guest {who} has left"));
         }
@@ -961,6 +1076,9 @@ impl Wire<'_> {
     fn commander(&mut self, who: Option<u64>) {
         let before = self.commands.map(|(who, _)| who);
         self.commands = who.map(|who| (who, Instant::now()));
+        if who.is_none() && before.is_some() {
+            self.lapsed = self.pressed.1;
+        }
         if who != before {
             self.tell(&json!({ "told": "commands", "who": who, "before": before, "seconds": self.now() }));
         }
@@ -1163,7 +1281,8 @@ impl Wire<'_> {
     fn commanding(&mut self, who: u64) -> Result<(), Diag> {
         match self.commands {
             Some((other, _)) if other != who => {
-                let text = format!("guest {other} commands, and you are guest {who}");
+                let other = if other == ports::WHO { "a program at a port".into() } else { format!("guest {other}") };
+                let text = format!("{other} commands, and you are guest {who}");
                 Err(wrong(text, "`{\"do\":\"take\"}` takes the command; what the world does, `set` and `touch`, everybody may do"))
             }
             Some(_) => {
@@ -1211,8 +1330,25 @@ impl Wire<'_> {
         Ok(json!({ "notes": all }))
     }
 
+    /// The one file of the source that the page writes, and only what can be read as such a file.
+    fn arrange(&mut self, text: &str) -> Result<Value, Diag> {
+        if self.lan {
+            return Err(wrong(
+                "the page is arranged on the computer where the source is",
+                "open it there, or start `nihilo dev` without `--lan`",
+            ));
+        }
+        arranged::parses(text)?;
+        // This one lies in `build/dev` of the project.
+        let root = self.folder.ancestors().nth(2).expect("the folder has been made below the project");
+        let at = root.join(arranged::FILE);
+        nihilo_lang::replace_file(&at, text).map_err(|e| Diag::error("T001", format!("cannot write {}: {e}", arranged::FILE)))?;
+        Ok(json!({ "written": arranged::FILE }))
+    }
+
     fn more(&mut self, who: u64, request: More) -> Result<Value, Diag> {
         match request {
+            More::Arrange { text } => return self.arrange(&text),
             More::Rows { of, every } => return self.rows(who, of, every, false),
             More::Shows { of, every } => return self.rows(who, of, every, true),
             More::Sees { of, mode, one_in } => return self.looks_through(who, of, mode, one_in.unwrap_or(1)),
@@ -1233,6 +1369,36 @@ impl Wire<'_> {
                 if self.commands.is_some_and(|(c, _)| c == who) {
                     self.commander(None);
                 }
+            }
+            More::Hold { hand, press } => {
+                if !same(&hand, &self.hand) {
+                    let help = "a person holds the button of the page on the computer that has the cable: a program cannot do that";
+                    return Err(wrong("this is not the page with the button", help));
+                }
+                self.board()?;
+                if self.holds.is_some_and(|(other, _, at)| other != who && at.elapsed() < GRIP) {
+                    return Err(wrong("somebody holds the button on another page", "one is enough"));
+                }
+                if self.pressed.0 != Some((who, press)) {
+                    self.pressed = (Some((who, press)), self.pressed.1 + 1);
+                }
+                self.holds = Some((who, press, Instant::now()));
+                self.active(who);
+            }
+            More::LetGo => {
+                self.holds.take_if(|(other, _, _)| *other == who);
+                self.grips();
+            }
+            More::Order { send } => {
+                let bytes =
+                    unhex(&send).ok_or_else(|| wrong(format!("`{send}` is no row of bytes"), "two hexadecimal digits for each byte"))?;
+                self.board()?;
+                if self.holds.is_none_or(|(_, _, at)| at.elapsed() >= GRIP) {
+                    let help = "a person presses it on the page and holds it: a program cannot do that";
+                    return Err(refused("nobody holds the button", help));
+                }
+                self.commanding(who)?;
+                return Ok(json!({ "order": self.board()?.orders(bytes) }));
             }
             More::Restart => {
                 self.device()?;

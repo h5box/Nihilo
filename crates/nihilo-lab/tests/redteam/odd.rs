@@ -507,6 +507,25 @@ scenario rest for 100ms {
     assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
 }
 
+/// 27 mJ go through a small resistor once, when a large capacitor behind it gets full. While its clock began anew a device was watched for no
+/// more than its first 50 ms, and what flowed then was taken for what flows all day: 0.5 W in a resistor for 0.1 W.
+/// Damage is looked at closely where a quick look finds something near its limit, as the volts of that capacitor.
+#[test]
+fn a_clock_that_begins_anew_is_watched_for_the_whole_scenario() {
+    const LARGE: &[(&str, &str)] = &[
+        ("    // Sparks end", "    link.P4 -- rslow: Res(10) -- SLOW -- big: Tank -- GND\n    // Sparks end"),
+        ("    net GND ground\n", "    net GND ground\n    net SLOW\n"),
+        ("use passive\n", "use passive\nuse lab/contact\nuse world/bench-supply\n"),
+        (
+            "        host: UsbHost\n",
+            "        host: UsbHost\n        power: BenchSupply\n        power.P -- link.P4\n        power.N -- GND\n",
+        ),
+    ];
+    let r = Case { changes: LARGE, ..Case::healthy() }.attacked(&["clock wrap"]);
+    assert_eq!(r.attacks.len(), 1);
+    assert!(r.attacks[0].findings.iter().all(|f| f.code != "R003"), "{}", tell(&bad(&r)));
+}
+
 /// A cell says itself what becomes of it when it is put in the wrong way round: two of them in a row turn their voltage
 /// round, and a coin in its holder touches both contacts with its case and gives nothing.
 #[test]
@@ -956,6 +975,21 @@ fn the_cheap_ones_that_kill() {
     // P4 leads nowhere, P1 is ground. P3 lies beside the 5 V of P2, and not beside ground.
     let all = ["supply power reversed", "esd +8kV on plug.P2 at rest", "esd +8kV on plug.P3 at rest", "miswire plug.P3 to VIN (5V) for 1s"];
     assert_eq!(names, all);
+}
+
+/// No contact that anybody touches, and none that a plug slips off: the two wires are soldered to the board. That nothing did harm
+/// is no wonder then, and whoever asked by name has to hear it. What there is besides is made.
+#[test]
+fn a_kind_of_which_there_is_nothing() {
+    let changes = &[
+        ("    plug: Header4\n    plug.P1 -- GND\n", ""),
+        ("plug.P2 -- rin", "net IN 5V\n    IN -- rin"),
+        ("power.P -- plug.P2", "power.P -- IN"),
+    ];
+    let r = lamp(changes).attacked(&["esd", "miswire", "supply", "serial", "mad"]);
+    assert_eq!(r.nothing_of, ["esd", "miswire", "serial", "mad"]);
+    assert!(!r.attacks.is_empty() && r.attacks.iter().all(|a| a.category == "supply"), "{:?}", kinds(&r));
+    assert!(lamp(&[]).attacked(&["first"]).nothing_of.is_empty());
 }
 
 /// The transistor that keeps a reversed supply away may lie in the way back as well.

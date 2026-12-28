@@ -217,6 +217,7 @@ fn end(name: String) -> PinDef {
         kind: PinKind::Passive,
         thermistor: None,
         supply: None,
+        against: None,
         operating: None,
         per: None,
         absolute: None,
@@ -263,6 +264,13 @@ impl Prepared {
             Effect::Chip(part, how) => Act::Chip(*part, *how),
         };
         way.iter().map(one).collect()
+    }
+
+    /// The nets of which the loose ends are a part while their switches are closed, in the order of the nets that they are by themselves.
+    pub fn ends(&self) -> Vec<NetId> {
+        let mut own: Vec<(NetId, PinRef)> = self.loose.iter().map(|(r, net)| (*net, *r)).collect();
+        own.sort();
+        own.into_iter().map(|(_, r)| self.net_before(r).expect("its switch is there")).collect()
     }
 
     /// The net on which a cut pin is while its switch is closed.

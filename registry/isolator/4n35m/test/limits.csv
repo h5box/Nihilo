@@ -1,0 +1,12 @@
+# onsemi, 4N37M/D, revision 2, September, 2021
+part,what,pin,low,high,page
+4N35SM,max,A,,60mA,3
+4N35SM,volts,,,30V,3
+4N35SM,watts,,,270mW,3
+4N35SM,junction,,-40C,125C,3
+4N35SM,ambient,,-40C,100C,3
+4N35SR2M,max,A,,60mA,3
+4N35SR2M,volts,,,30V,3
+4N35SR2M,watts,,,270mW,3
+4N35SR2M,junction,,-40C,125C,3
+4N35SR2M,ambient,,-40C,100C,3

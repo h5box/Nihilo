@@ -9,6 +9,9 @@ sits behind the motor on a round board of 76 mm with four layers.
     nihilo firmware               # builds the firmware and says which command writes it
     nihilo fab                    # board, checks, files for the factory; hours
 
+[pair](pair) is a machine with two of these joints on two buses of one chip, that obey the same beat: `nihilo -C pair sim`, some minutes. Its hub is a
+bench, not a board to order: it has no emergency stop.
+
 [docs/JOINT.md](../../docs/JOINT.md) has the protocol on the bus, what the board asks of whoever builds it in, what the lamp says, and
 the first switch-on step by step. **Never on a battery without a fuse of 15 A in the cable**, and new joints get their numbers
 one at a time: every one is node 1 at first.

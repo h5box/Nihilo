@@ -26,7 +26,7 @@ const drawn = derived(() => (view.curves() ?? first()).filter((id) => reading().
 const draw = (id, yes) => view.curves.set([...drawn().filter((c) => c !== id), ...(yes ? [id] : [])]);
 
 /** What was recorded is seen from its beginning to its end, what goes on now as far as one wants to look back. */
-function span() {
+export function span() {
   const own = view.window.peek(), end = history.end();
   if (own) return own;
   if (can("seek")) return { from: 0, to: end || 1 };
@@ -72,13 +72,14 @@ function reads(i, unit) {
   return between ? `${shown(between[0], unit)} … ${shown(between[1], unit)}` : shown(v, unit);
 }
 
-const Curve = ({ of: id }) => {
-  const i = () => reading.peek().get(id), r = () => curves()[reading().get(id)], name = () => (r() ? curveName(r()) : "");
+/** `name`: what somebody has called it, who has put it into a panel of his own, where it stays. */
+export const Curve = ({ of: id, name: said, mine }) => {
+  const i = () => reading.peek().get(id), r = () => curves()[reading().get(id)], name = said ?? (() => (r() ? curveName(r()) : ""));
   // While a recorded run goes, a line goes along it.
   const pointer = () => now.pointer.peek() ?? (can("seek") ? now.row?.at : null);
   const plot = (canvas) => { const one = curves.peek()[i()]; if (one) curve(canvas, history, i(), { ...span(), limits: one.limits, least: LEAST[unitOf(one)] ?? 1e-3, unit: unitOf(one), pointer: pointer() }); };
   return h("div", { class: "curve" },
-    h("div", {}, h("span", {}, name), h("span", { class: "num" }, live(() => reads(i(), unitOf(r())))), h(Tool, { label: () => t("remove", { name: name() }), on: () => draw(id, false) }, "×")),
+    h("div", {}, h("span", {}, name), h("span", { class: "num" }, live(() => (r() ? reads(i(), unitOf(r())) : "–"))), !mine && h(Tool, { label: () => t("remove", { name: name() }), on: () => draw(id, false) }, "×")),
     h(Drawing, { draw: plot, ref: pointed, label: name }));
 };
 

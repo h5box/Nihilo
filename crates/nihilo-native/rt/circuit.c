@@ -1071,6 +1071,8 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
                     .ramp = e->kind == NH_LDO ? soft_start(c, e, t) : 0,
                     .even = e->pair >= 0 && pair_of(c)[e->pair].hertz > 0,
                     .warmer = ramp_at(&c->ambient, t) - 25};
+    if (!how.open && nh_leads_both_ways((nh_element_kind)e->kind, p, how.warmer))
+        say_leads_both_ways(c, e, how.warmer);
     nh_make_card((nh_element_kind)e->kind, p, &how, card);
     if (e->kind == NH_PMSM)
         induce(c, e, t, ((nh_star *)card)->volts);
@@ -3030,6 +3032,24 @@ static void check_balance(nh_circuit *c, int tap, nh_time from, nh_time to, doub
          seconds(0, to), fabs(wrong) / holds);
 }
 
+/* A cluster has taken so much more than it told between two moments. The supplies make up for it in the step in which
+ * they hear of it, and somebody whose step ends there takes that current for the one that flows. Where it would bring
+ * the net out of balance within a tenth of the time in which the charge gathered, what is older than the last point of
+ * the supplies is late too, as if it had flowed since then: 0.8 uC that somebody was off by in 168 us were 14 A for the
+ * 56 ns of a step, and who looked at the end of it saw half a volt. The rest is paid at once. */
+static void make_up_for(nh_circuit *c, int tap, nh_time from, nh_time to, double charge) {
+    const cluster_state *s = &cluster_of(c)[nh_design.tap[tap].cluster];
+    tap_state *q = &tap_of(c)[tap];
+    if (charge == 0 || s->rest || s->stale || from >= s->at)
+        return;
+    double all = seconds(from, to), step = to > s->at ? seconds(s->at, to) : s->span1;
+    double old = charge * seconds(from, earlier(s->at, to)) / all;
+    if (fabs(old) * all / 10 <= UNBALANCED_VOLTS * larger(q->farads, BALANCED_FARADS) * step)
+        return;
+    q->late_delay = joint_delay(q->late, larger(q->late_delay, q->gentle), old, larger(all, q->gentle));
+    q->late += old;
+}
+
 /* What really was taken up to t replaces what was announced. The cluster is about to
  * tell what comes next, and then it shows when that matters. */
 static void settle_rail(nh_circuit *c, int p, nh_time from, nh_time to, double charge) {
@@ -3040,6 +3060,8 @@ static void settle_rail(nh_circuit *c, int p, nh_time from, nh_time to, double c
     r->drawn += wrong;
     if (owes(c, q))
         r->owed += wrong; /* what has not flowed yet is not coming any more */
+    else
+        make_up_for(c, nh_design.tap_of[p], from, to, wrong);
     q->amps += q->slope * seconds(q->at, to);
     q->at = to;
     q->lump = 0;

@@ -83,13 +83,14 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         chain: None,
         judge: false,
         seldom: None,
+        air: Vec::new(),
         steps: Vec::new(),
         expects: Vec::new(),
         origin: Some(n.head.span.clone()),
     };
     once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes", "judge", "once"], diags);
     const WORDS: &[&str] =
-        &["before", "ambient", "nodes", "judge", "once", "at", "set", "pulse", "press", "send", "fill", "hang", "expect"];
+        &["before", "ambient", "air", "nodes", "judge", "once", "at", "set", "pulse", "press", "send", "fill", "hang", "expect"];
     each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, _| {
         match x.head.text.as_str() {
             // Sets the starting temperature; later changes use `at`.
@@ -98,6 +99,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                 s.ambient_c = celsius(&mut a)?;
                 a.done()?;
             }
+            "air" => s.air.push(air(0.0, x, d)?),
             // nodes 3 chain term
             "nodes" => {
                 let mut a = Args::new(x);
@@ -131,7 +133,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                             let StmtKind::Node(m) = &stmt.kind else {
                                 return Err(Diag::error("E020", "expected an action").at(&stmt.span));
                             };
-                            s.steps.push(step(at, m, d)?);
+                            happens(at, m, d, &mut s)?;
                         }
                     }
                     None => {
@@ -141,7 +143,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                             span: word.span.clone(),
                         };
                         let m = Syntax { head, args: x.args[2..].to_vec(), block: None };
-                        s.steps.push(step(at, &m, d)?);
+                        happens(at, &m, d, &mut s)?;
                     }
                 }
             }
@@ -177,7 +179,37 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         }
     }
     s.steps.sort_by(|a, b| a.at.total_cmp(&b.at));
+    s.air.sort_by(|a, b| a.at.total_cmp(&b.at));
     Some(s)
+}
+
+fn happens(at: f64, n: &Syntax, d: &Design, s: &mut Scenario) -> Result<(), Diag> {
+    match n.head.text.as_str() {
+        "air" => s.air.push(air(at, n, d)?),
+        _ => s.steps.push(step(at, n, d)?),
+    }
+    Ok(())
+}
+
+/// Up to about here air flows as if nothing could press it together, and the formulas for a plate hold.
+const FASTEST_AIR: f64 = 100.0;
+
+/// `air 5m/s`
+fn air(at: f64, n: &Syntax, d: &Design) -> Result<Air, Diag> {
+    let mut a = Args::new(n);
+    let speed = quantity(a.next("a speed")?, Unit::MetrePerSecond)?;
+    a.done()?;
+    if !(0.0..=FASTEST_AIR).contains(&speed) {
+        let e = Diag::error("E070", format!("air of {} is not what goes along a board", format_si(speed, Unit::MetrePerSecond)));
+        return Err(e.at(&n.head.span).help(format!("name a speed from 0m/s to {FASTEST_AIR}m/s; 0m/s is still air")));
+    }
+    if speed > 0.0 && d.enclosure.is_some() {
+        let e = Diag::error("E070", "this board lies in an enclosure, and nobody computes how air goes through one").at(&n.head.span);
+        return Err(e.help(
+            "take `air` out: heat is judged in the still air of the enclosure then. Or take `enclosure` out, if the board lies in the open",
+        ));
+    }
+    Ok(Air { at, speed })
 }
 
 /// `once in 10min "why"`
@@ -355,7 +387,7 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
             let over = if a.eat("over") { a.positive(Unit::Second)? } else { 0.0 };
             Action::Ambient { celsius, over }
         }
-        _ => return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "fill", "hang", "ambient", "node"])),
+        _ => return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "fill", "hang", "ambient", "air", "node"])),
     };
     a.done()?;
     Ok(Step { at, node: None, action })

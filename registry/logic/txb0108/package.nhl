@@ -1,0 +1,60 @@
+package "1.0.0"
+brief "8 lines, between outputs, it finds the direction by itself, 1.2 V to 3.6 V and 1.65 V to 5.5 V, TSSOP-20"
+
+use logic/translator
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCES643L, revision L,
+// NOVEMBER 2006 – REVISED FEBRUARY 2026.
+part Txb0108 {
+    class logic
+    brief "TXB0108PWR, 8 lines, between outputs, it finds the direction by itself, 1.2 V to 3.6 V and 1.65 V to 5.5 V, TSSOP-20"
+    pin 1 A1 bidir supply VCCA vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 2 VCCA power-in draws 5uA operating 1.2V..3.6V absolute -0.5V..4.6V
+    pin 3 A2 bidir supply VCCA vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 4 A3 bidir supply VCCA vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 5 A4 bidir supply VCCA vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 6 A5 bidir supply VCCA vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 7 A6 bidir supply VCCA vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 8 A7 bidir supply VCCA vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 9 A8 bidir supply VCCA vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 10 OE input supply VCCA vih 0.65 vil 0.35 absolute -0.5V..6.5V capacitance 5pF leakage 2uA required
+    pin 11 GND ground
+    pin 12 B8 bidir supply VCCB vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 13 B7 bidir supply VCCB vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 14 B6 bidir supply VCCB vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 15 B5 bidir supply VCCB vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 16 B4 bidir supply VCCB vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 17 B3 bidir supply VCCB vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 18 B2 bidir supply VCCB vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 19 VCCB power-in draws 5uA operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 20 B1 bidir supply VCCB vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    param delay time 4ns
+    param on time 1us
+    param off time 1us
+    param quiet current 5uA
+    need decoupling VCCA 100nF within 5mm
+    need decoupling VCCB 100nF within 5mm
+    assumes "Its outputs hold a line with 4 kohm and give way to whoever drives it: nothing for open drains, nor for pull-ups much below 50 kohm."
+    assumes "Its levels hold as long as no more than 20 uA is taken from an output."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees."
+    assumes "VCCA may not be above VCCB for longer than it takes to rise: the model says so."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The times from OE, 1 us, and the resistance of the push while a line changes, 50 ohm, are estimates: the tables do not ask for them."
+    assumes "The supply at which it begins to work is an estimate, 0.92 times the lowest at VCCA and 1.5 V at VCCB."
+    assumes "Read by one person only so far, where all else was read by two: enable active (page 4), input current (page 7)."
+    behavior "logic/translator/weak_buffer.c" { symbol weak_buffer; supply VCCA on 1.1V off 960mV }
+    rating { watts 1.2W; theta-ja 101.8C/W; theta-jb 52.8C/W; junction ..150C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TXB0108PWR"; lcsc "C53406"
+        cpl 270deg guessed
+        price 0.6524USD; price 0.5541USD from 10; price 0.4836USD from 30
+        price 0.4246USD from 100; price 0.4065USD from 500; price 0.3951USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/txb0108.pdf"
+    }
+    footprint "TSSOP-20" {
+        dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -4.15mm 2.925mm
+    }
+    body 4.4mm x 6.5mm x 1.2mm color "#202020"
+}

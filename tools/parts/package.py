@@ -4,8 +4,8 @@ import csv
 import math
 import os
 import re
-from case import behind, body, case_name, footprint, mm, narrowest
-from sheet import Missing, number, plain, si, split
+from case import CUT, STANDS, behind, body, case_name, footprint, mm, narrowest, wired
+from sheet import Missing, number, plain, si, split, standing
 
 COLOR = "#202020"
 # What the rules of a board ask for where nobody says otherwise, mm.
@@ -115,6 +115,9 @@ class Part:
 
     def to_board(self, *items):
         """`theta-jb` from the first of these items that the document has."""
+        if standing(self.product):
+            # What it has there leads to the tab, which is in the air.
+            return
         for item in items:
             line = (self.product.lines(item) or [None])[0]
             if line and (line.typical or line.most):
@@ -130,6 +133,11 @@ class Part:
         marked = next((pad for pad, name in ends if name == "K"), pads[0]) if self.cls in ("diode", "led") and len(ends) == 2 else pads[0]
         self.lands, self.land_notes = footprint(self.product, pads, marked)
         self.body = body(self.product)
+        if wired(self.product):
+            self.leads = min(self.product.size("leads_down"), CUT)
+        if standing(self.product):
+            self.at, self.leads = " at 0mm 0mm %s" % mm(STANDS), CUT
+            self.notes.append("It stands on its leads, and its tab has no heat sink: what theta-ja says is what it bears. That it stands %s mm above the board and its leads are cut %s mm below that are estimates." % (plain(STANDS), plain(CUT)))
         back = behind(self.product, pads)
         if back is not None:
             self.at = " at %s 0mm 0mm" % mm(back)

@@ -1,0 +1,15 @@
+# No ring has a datasheet. These are of the lamp on it, Worldsemi WS2812B, May 2013, as cdn-shop.adafruit.com has it. Its tables of what it
+# does begin at 4.5 V and are for -20 to 70 C; what destroys it begins at 5.3 V, although the tables go on to 5.5 V.
+#
+# The times and the current are the worst of four documents; the head of the package says which.
+part,what,pin,low,high,page
+Ws2812Ring8,absolute,V5,,5.3V,2
+Ws2812Ring8,operating,V5,4.5V,5.3V,2
+Ws2812Ring8,absolute,DI,-0.5V,,2
+Ws2812Ring8,over-supply,DI,,0.5V,2
+Ws2812Ring8,ambient,,-20C,70C,2
+Ws2812Ring24,absolute,V5,,5.3V,2
+Ws2812Ring24,operating,V5,4.5V,5.3V,2
+Ws2812Ring24,absolute,DI,-0.5V,,2
+Ws2812Ring24,over-supply,DI,,0.5V,2
+Ws2812Ring24,ambient,,-20C,70C,2

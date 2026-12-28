@@ -323,8 +323,9 @@ fn own_state(p: &MachineProject) -> Result<Source, Diags> {
         let bytes = read_file(&p.root.join(name)).map_err(|e| Diag::error("T001", format!("cannot read {name}: {e}")))?;
         out.insert(name.into(), sha256(&bytes));
     }
+    let arranged = crate::arranged::file(&p.root);
     // Its own packages may hold the solids.
-    for name in files_below(&p.root, vec!["packages".into()])? {
+    for name in files_below(&p.root, vec!["packages".into()])?.into_iter().chain(arranged) {
         let bytes = read_file(&p.root.join(&name)).map_err(|e| Diag::error("T001", format!("cannot read {name}: {e}")))?;
         out.insert(name, sha256(&bytes));
     }

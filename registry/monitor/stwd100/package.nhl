@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "Watchdog, 1.6 s without an edge, then low for 210 ms, open drain, SOT23-5"
+
+use model/watchdog
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: STMicroelectronics, DocID14134, revision 11,
+// January 2017.
+part Stwd100 {
+    class logic
+    brief "STWD100NYWY3F, watchdog, 1.6 s without an edge, then low for 210 ms, open drain, SOT23-5"
+    pin 1 nWDO open-drain supply VCC drive 250ohm max 3.2mA absolute -0.3V.. over-supply 0.3V
+    pin 2 GND ground
+    pin 3 nEN input supply VCC vih 0.7 vil 0.3 pull 63kohm absolute -0.3V.. over-supply 0.3V
+    pin 4 WDI input supply VCC vih 0.7 vil 0.3 required absolute -0.3V.. over-supply 0.3V
+    pin 5 VCC power-in draws 26uA operating 2.7V..5.5V absolute -0.3V..7.0V
+    stimulus timeout 1.6s 1.12s..2.24s bench 1.12s..2.24s "how long this piece waits for an edge at WDI"
+    stimulus active 210ms 140ms..280ms bench 140ms..280ms "how long nWDO of this piece stays low"
+    need decoupling VCC 100nF within 4mm
+    need pull-up nWDO 10k
+    assumes "The timer runs from 2.2 V at VCC on, also before a program has begun: that has to start within the shortest timeout."
+    assumes "While nWDO is low no edge at WDI counts, and afterwards it waits anew. Edges count both ways."
+    assumes "The capacitor of 100 nF beside it is an estimate."
+    assumes "That the timer stops a twentieth below the supply at which it starts is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: valid from (page 13)."
+    model {
+        switch low nWDO GND ron 250ohm roff 1Gohm closed 0
+        load self VCC GND amps 13uA volts_min 1V
+    }
+    behavior "model/watchdog/watchdog.c" { symbol watchdog_model; supply VCC on 2.2V off 2.09V }
+    rating { watts 320mW; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "STMicroelectronics"; mpn "STWD100NYWY3F"; lcsc "C46043"
+        cpl 180deg guessed
+        price 0.3918USD; price 0.3016USD from 10; price 0.2574USD from 30
+        price 0.218USD from 100; price 0.2082USD from 500; price 0.2017USD from 1000
+        as-of "2026-10-15"; datasheet "https://media.distrelec.com/Web/Downloads/_t/ds/STWD100_eng_tds.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOT23-5" {
+        sot 5 pitch 0.95mm span 2.6mm..3mm lead 0.1mm..0.6mm x 0.35mm..0.5mm
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

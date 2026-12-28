@@ -514,6 +514,24 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
     }
     plugs.sort();
     plugs.dedup();
+    // A socket takes one cable: the first that the source names is in at the start, and of the others each hangs beside it.
+    let mut taken: BTreeSet<PartId> = BTreeSet::new();
+    for part in new_id.iter().copied() {
+        let def = &defs[parts[part].def];
+        let Some(cable) = def.ports.iter().find(|x| x.interface == Interface::Usb && def.is_virtual()) else { continue };
+        let is_of_it = |r: &PinRef| r.part == part && cable.roles.iter().any(|(_, pin)| *pin == r.pin);
+        let goes_into: BTreeSet<PartId> = plugs.iter().filter(|(h, _)| is_of_it(h)).map(|(_, real)| real.part).collect();
+        if goes_into.is_disjoint(&taken) {
+            taken.extend(goes_into);
+            continue;
+        }
+        let mut own = def.clone();
+        own.stimuli.iter_mut().filter(|s| s.name == "connected").for_each(|s| s.default.value = 0.0);
+        parts[part].def = defs.iter().position(|x| *x == own).unwrap_or_else(|| {
+            defs.push(own);
+            defs.len() - 1
+        });
+    }
 
     let m = &e.project.manifest.device;
     if board.rules.part_gap_mm != DesignRules::PART_GAP_MM {

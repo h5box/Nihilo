@@ -1,0 +1,23 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use power/ua78m
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 38.5V
+    net OUT 3.3V
+    net GND ground
+    u: Ua78m(mpn: "UA78M33CDCYR")
+    u.INPUT -- MAIN
+    u.COMMON -- GND
+    u.OUTPUT -- OUT
+    OUT -- r: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

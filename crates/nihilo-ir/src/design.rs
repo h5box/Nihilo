@@ -345,11 +345,27 @@ impl Design {
         self.parts[r.part].pins[supply]
     }
 
+    /// The ground pin that what is said of a pin counts from: the one that it names, else the first of the part that is wired,
+    /// else the first.
+    pub fn ground_pin(&self, r: PinRef) -> Option<usize> {
+        let (def, nets) = (self.def(r.part), &self.parts[r.part].pins);
+        if let Some(own) = def.pins[r.pin].against.as_deref() {
+            return def.pin(own);
+        }
+        let grounds = || (0..def.pins.len()).filter(|p| def.pins[*p].kind == PinKind::Ground);
+        grounds().find(|p| nets[*p].is_some()).or_else(|| grounds().next())
+    }
+
     /// The nets that power what drives or hears a net, be it that a resistor stands between.
     pub fn supplies_of(&self, net: NetId) -> BTreeSet<NetId> {
         let resistors = self.pins_on(net).map(|(r, _)| r.part).filter(|p| self.def(*p).class == PartClass::Resistor);
         let behind = resistors.flat_map(|p| self.parts[p].pins.iter().flatten().copied()).filter(|n| self.nets[*n].kind == NetKind::Signal);
         behind.chain([net]).flat_map(|n| self.pins_on(n)).filter_map(|(r, _)| self.supply_net(r)).collect()
+    }
+
+    /// Whether nothing stands on the board where this part is. Holes for wires keep room for the solder in their package, and are holes.
+    pub fn is_flat(&self, part: PartId) -> bool {
+        self.body(part).size_mm.2 <= 0.0 || self.is_bare(part) && self.def(part).takes_wires()
     }
 
     /// Whether a part is nothing but copper of the board: a place for a needle that nobody has to buy. One with a number or
@@ -685,7 +701,8 @@ impl ElementKind {
             ],
             // Regulates `out` to `volts` while in-out exceeds
             // `dropout_ohms * I + dropout_volts`, draws `iq` from `in`. Off below
-            // `en_volts` on enable or, if that is 0, below 1 V on `in`. The current limit falls from `limit` at full
+            // `en_volts` on enable or, if that is 0, below 1 V on `in`, and with `iq` up to 0.5 V on `in` whatever enable says.
+            // The current limit falls from `limit` at full
             // output to `short` at 0 V; `short` 0 means no foldback. `line` is
             // the share of input ripple that gets through.
             Self::Ldo => &[
@@ -1574,6 +1591,7 @@ impl PinDef {
             pads: vec![pad.into()],
             kind,
             supply: None,
+            against: None,
             operating: None,
             per: None,
             absolute: None,

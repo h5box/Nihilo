@@ -89,7 +89,7 @@ too-hot      passed   5 s simulated, 5.4 times real time
 nihilo dev
 ```
 
-外面的程序走同一个地址，比如给机器人当“脑子”的那个，见 [docs/DEV.md](docs/DEV.md)。它不下判断，判断的是 `sim` 和下面的 `fab`。
+外面的程序走同一个地址，比如给机器人当“脑子”的那个，见 [docs/DEV.md](docs/DEV.md)。只认串口的程序（比如 LeRobot）用 `nihilo dev --ports`，仿真的串口就成了这台电脑上的端口。它不下判断，判断的是 `sim` 和下面的 `fab`。
 
 布局布线、外壳、攻击测试、产线测试，全部通过才会写出工厂文件；没有场景能看出结果的攻击，记作 `not judged`（未判定），不算失败。小板子要几分钟，机器人的板子要几个小时：
 
@@ -202,7 +202,7 @@ nihilo view
 |---|---|
 | `crates/` | 编译器本身，分工见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | `registry/` | 元件包：电气类型、封装、价格、仿真模型、固件驱动 |
-| `examples/` | 上面的机器；`sentinel`（上面走一遍的那台）、`wifi-lamp`（服务器开关的灯）和 `room-climate`（用 MQTT 报室温）、`lever`（两块板、一个关节）；`blocks`（用现成的整段电路拼成的小设备）；`truth`（在真芯片上自己测自己的程序，和真芯片的回答）；[`blind`](examples/blind)（没见过 Nihilo 的智能体照一段话做出来、再由别的智能体判过的设备） |
+| `examples/` | 上面的机器；`sentinel`（上面走一遍的那台）、`wifi-lamp`（服务器开关的灯）和 `room-climate`（用 MQTT 报室温）、`lever`（两块板、一个关节）、`gripper`（一个舵机的夹爪）；`blocks`（用现成的整段电路拼成的小设备）；`truth`（在真芯片上自己测自己的程序，和真芯片的回答）；[`blind`](examples/blind)（没见过 Nihilo 的智能体照一段话做出来、再由别的智能体判过的设备） |
 | `python/` | 给训练用的 Python 接口 |
 | `docs/` | [语言](docs/LANGUAGE.md)、[元件包](docs/PACKAGES.md)、架构、[工厂规则](docs/FAB.md)、[物理模型](docs/PHYSICS.md)、[诊断代码](docs/DIAGNOSTICS.md)、现状、没有建模的、估计的数字、真芯片的测量（英文） |
 

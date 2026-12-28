@@ -8,7 +8,7 @@ use super::scene::{CLEAR_OF_KEEPOUT, Kind, Role, Scene, Sheets};
 use crate::layout::demands::{contact_mm2, takes};
 use nihilo_geom::{Point, Rect, Shape, classes, contains, grow, union};
 use nihilo_ir::math::Exact as _;
-use nihilo_ir::{Copper, Design, NetId, PartId, Polygon};
+use nihilo_ir::{Copper, Design, NetClass, NetId, PartId, Polygon};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -73,14 +73,17 @@ impl Room {
     }
 }
 
-/// Rooms for all nets that need them: those of `care.first`, then those with the fewest contacts.
+/// Rooms for all nets that need them: those of `care.first`, then those with the fewest contacts. Ground is poured wherever the others leave
+/// room, and gets one only if it is among the first: then it is kept free of them, and poured like the rest.
 pub fn rooms(d: &Design, s: &Scene, care: &Care) -> Vec<Room> {
     let mut heavy: Vec<(NetId, f64, f64, Vec<Vec<usize>>)> = Vec::new();
-    for (net, n) in d.nets.iter().enumerate().filter(|(net, _)| s.poured != Some(*net)) {
-        let Some(amps) = n.class.amps else { continue };
+    let measured = |net: NetId| care.most.iter().filter(move |m| m.net == net && net == d.ground);
+    for (net, n) in d.nets.iter().enumerate().filter(|(net, _)| s.poured != Some(*net) || care.first.contains(net)) {
+        let through = measured(net).map(|m| m.amps.max(0.0)).sum::<f64>();
+        let Some(amps) = n.class.amps.filter(|_| through == 0.0).or(Some(through).filter(|a| *a > 0.0)) else { continue };
         let width = classes::width_for_mm(&d.board, Copper::TOP, amps);
         let contacts = contacts(d, s, net);
-        if classes::is_solid(&d.board, &n.class) && contacts.len() > 1 {
+        if classes::is_solid(&d.board, &NetClass { amps: Some(amps), ..n.class }) && contacts.len() > 1 {
             heavy.push((net, amps, width, contacts));
         }
     }
@@ -89,7 +92,9 @@ pub fn rooms(d: &Design, s: &Scene, care: &Care) -> Vec<Room> {
     for (net, amps, width, contacts) in heavy {
         let vias = classes::vias_for(&d.board, amps);
         let map = Map::new(s, net, (SPARE * width).min(WIDEST_MM), vias, &out);
-        let takes: Vec<f64> = contacts.iter().map(|pads| takes(d, &care.most, net, s.pads[pads[0]].part)).collect();
+        let measured_at = |part: PartId| measured(net).find(|m| m.part == part).map_or(0.0, |m| m.amps.abs());
+        let of = |part: PartId| if measured(net).next().is_some() { measured_at(part) } else { takes(d, &care.most, net, part) };
+        let takes: Vec<f64> = contacts.iter().map(|pads| of(s.pads[pads[0]].part)).collect();
         let wide = |most: f64| classes::width_for_mm(&d.board, Copper::TOP, amps.min(most)).max(d.board.rules.power_track_mm);
         let half = |most: f64| (SPARE * wide(most)).min(WIDEST_MM) / 2.0;
         let (areas, changes) = map.join(s, &contacts, &takes, half);

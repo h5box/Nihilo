@@ -9,7 +9,7 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
 
 (async () => {
   const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 }), problems = [];
+  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: picture ? 2 : 1 }), problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.setDefaultTimeout(240000);
@@ -33,7 +33,28 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     await line.getByText(/simulated: 1\.6/).waitFor();
     const text = await line.innerText(), [real, simulated] = [text.match(/([\d.]+)\sV\s*$/), text.match(/simulated: ([\d.]+)/)].map((m) => Number(m?.[1]));
     if (!(real > 1 && Math.abs(real - simulated) < 0.03 * simulated)) throw new Error(`real ${real}, simulated ${simulated}: ${text}`);
+    // A finger on the button, and an order by hand. The board says itself what its lamp does.
+    const hold = sheet.getByRole("button", { name: "Hold to allow commands" }), write = sheet.getByRole("textbox");
+    const orders = async (text) => (await write.evaluate((x, text) => (x.value = text), text), await write.evaluate((x) => x.form.requestSubmit()));
+    const held = (yes) => page.waitForFunction((yes) => self.nihilo.now.real().held === yes, yes);
+    await orders("1?");
+    await says("nobody holds the button");
+    await hold.hover();
+    await page.mouse.down();
+    await held(true);
+    await orders("1?");
+    await page.waitForFunction(() => self.nihilo.now.said().endsWith("lit\n"));
     if (picture) await page.screenshot({ path: picture });
+    await page.mouse.up();
+    await held(false);
+    await page.mouse.down();
+    await held(true);
+    await orders("?");
+    await page.waitForFunction(() => self.nihilo.now.said().endsWith("dark\n"));
+    // Another window comes before this one.
+    await page.evaluate(() => dispatchEvent(new Event("blur")));
+    await held(false);
+    await page.mouse.up();
     board.kill("SIGKILL");
     await says("Not connected.");
     await page.waitForFunction(() => self.nihilo.now.measured() === null);

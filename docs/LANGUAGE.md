@@ -644,6 +644,12 @@ scenario too-hot for 4s {
 Without `at` something happens at the beginning; `at 1s { press sw; send term "x" }` does several things. Nets are called by name, label
 (`led`, `bus.sda`) or pin (`mcu.PD4`). A stimulus called `temperature` follows the ambient until it is set.
 
+`at 3s air 5m/s` lets air go along the board from then on; `0m/s` is still air, the default. `air` is a word about the world, as `ambient` is:
+the simulation does not feel it, the heat of the board does. Each stretch of a scenario
+is judged with its own load in its own air, and what happens when the air stops wants a scenario, too (P016); docs/PHYSICS.md, "Moving air", says how.
+Nobody computes whether the air is there: that is the word of the author, and it stands in the report and in `order.md`. A device with an
+`enclosure` and the scenario of a machine cannot say it.
+
 A window without `from` begins with the scenario, without `to` it ends with it. `lit` and `color` without a time mean its end.
 
 - `volts NET 3V..4V`: against ground, all the time but for 1 ps (a supply 10 ps); 1 uV beside a limit is inside, or a thousandth of one
@@ -651,7 +657,7 @@ A window without `from` begins with the scenario, without `to` it ends with it. 
 - `current PART ..10mA`: mean of what it draws from its supply; of a part with two ends all that flows through, both ways positive; else
   what flows through the first element of its model
 - `temperature PART ..80C`, or `temperature any ..85C` for each part of which one is known: what its model tells (`tells temperature`), else
-  the warmest air of the scenario and what the mean heat of the window makes of it by `theta-ja`, if it goes on for good
+  the warmest air of the scenario and what the mean heat of the window makes of it by `theta-ja`, if it goes on for good, in still air whatever `air` says
 - `busy ..2ms`, or `busy hub.mcu ..2ms` where there are several controllers: the longest time from one `hal_idle()`, sleep or `wfi` of its
   program to the next, as far as it lies in the window. What comes before the first rest does not count; a program that never rests breaks it
 - `frequency NET 1kHz..2kHz`: half the edges divided by the window. This and `pulses` take a net with an input on it, and no `by`
@@ -666,6 +672,9 @@ A window without `from` begins with the scenario, without `to` it ends with it. 
 - `fault PART "text"`: its model reports such a fault, or any without a text, for the first time; from the window on it fails nothing
 
 `hang mcu` stops program and interrupts until a reset; timers, converters and watchdogs go on.
+
+A socket takes one cable. Where several go into one USB socket, such as those of a computer and of a charger, the first that the source names is
+in at the start and the others are not: `set host.connected 0` takes the one out, and `set charger.connected 1` puts the other one in.
 
 `at 0s fill mem "test/calibration.bin"` puts a file of the project into a memory on the board, from address 0 on, as if it had been written
 before soldering; in a machine `fill hub/mem ..` takes a file of the machine. It works with `memory/i2c-memory`, `memory/spi-flash` and any part
@@ -754,7 +763,7 @@ of a part, `--list` names them, `--rounds 1` takes the first moment. `nihilo red
 ## Machines
 
 A machine is devices on bodies that joints hold together, with cables between them. Work on each device alone with `nihilo -C hub ..`.
-`nihilo init --from lever` writes a small machine.
+`nihilo init --from lever` writes a small machine, `--from gripper` one with a motor.
 
 ```
 use hub boards/joint              // devices, by their directory

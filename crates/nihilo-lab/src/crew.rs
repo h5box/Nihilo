@@ -265,7 +265,38 @@ pub fn play(
         done(i, &r);
         Ok(r)
     };
-    side_by_side(&long, run, |r| if r.passed { "passed" } else { "failed" }, w)
+    side_by_side(&long, run, verdict, w)
+}
+
+/// What came of a run in a line: nobody has to wait for the last of forty to hear which promise the first one broke.
+fn verdict(r: &SimReport) -> String {
+    let word_for = if r.passed { "passed" } else { "failed" };
+    word(word_for, r.host_seconds, &missed(r))
+}
+
+/// The promises that a run broke, and what its parts would not have forgiven.
+pub fn missed(r: &SimReport) -> Vec<String> {
+    let broken = r.checks.iter().filter(|c| !c.passed).map(|c| format!("`{}`, seen: {}", c.text, c.measured));
+    let faults = r.nodes.iter().flat_map(|n| &n.log).filter(|l| l.fault).map(|l| format!("{}: {}", l.part, l.text));
+    broken.chain(faults).collect()
+}
+
+/// So many reasons are told at once; the report has all.
+const REASONS: usize = 4;
+
+/// `failed after 3.2 s: ` and why. A part may say the same a thousand times: it is told once.
+pub fn word(verdict: &str, host_seconds: f64, why: &[String]) -> String {
+    let mut own: Vec<&str> = Vec::new();
+    for x in why {
+        if !own.contains(&x.as_str()) {
+            own.push(x);
+        }
+    }
+    let more = own.len().saturating_sub(REASONS);
+    own.truncate(REASONS);
+    let colon = if own.is_empty() { "" } else { ": " };
+    let rest = if more > 0 { format!("; and {more} more") } else { String::new() };
+    format!("{verdict} after {host_seconds:.1} s{colon}{}{rest}", own.join("; "))
 }
 
 /// Runs scenarios, each with its name and its seconds, side by side: `run` one by its number, and tell
@@ -273,24 +304,28 @@ pub fn play(
 pub fn side_by_side<R: Send>(
     scenarios: &[(&str, f64)],
     run: impl Fn(usize, At) -> Result<R, Diag> + Sync,
-    verdict: impl Fn(&R) -> &'static str,
+    verdict: impl Fn(&R) -> String,
     w: &mut Watch,
 ) -> Result<Vec<Result<R, Diag>>, Diags> {
     // Where each one is, in simulated milliseconds.
     let reached: Vec<AtomicU64> = scenarios.iter().map(|_| AtomicU64::new(0)).collect();
     let cancel = w.cancel;
     let one = |i: &usize| {
-        run(*i, &|seconds| {
+        let r = run(*i, &|seconds| {
             reached[*i].store((seconds * 1000.0) as u64, Ordering::Relaxed);
             if cancel.load(Ordering::Relaxed) { Err(interrupted()) } else { Ok(()) }
-        })
-        .map(|r| (*i, r))
+        });
+        (*i, r)
     };
-    let news = |done, r: &Result<(usize, R), Diag>| {
-        let (i, r) = r.as_ref().ok()?;
+    let news = |done, (i, r): &(usize, Result<R, Diag>)| {
         // It is over, and no longer under way.
         reached[*i].store(0, Ordering::Relaxed);
-        Some(format!("{done}/{}: {} {}", scenarios.len(), scenarios[*i].0, verdict(r)))
+        let said = match r {
+            Ok(r) => verdict(r),
+            Err(_) if cancel.load(Ordering::Relaxed) => return None,
+            Err(e) => format!("broke down: {}", e.message),
+        };
+        Some(format!("{done}/{}: {} {said}", scenarios.len(), scenarios[*i].0))
     };
     let under_way = || {
         let all = scenarios.iter().zip(&reached).map(|(sc, at)| (sc, at.load(Ordering::Relaxed) as f64 / 1000.0));
@@ -301,7 +336,7 @@ pub fn side_by_side<R: Send>(
     if cancel.load(Ordering::Relaxed) {
         return Err(interrupted().into());
     }
-    Ok(done.into_iter().map(|r| r.map(|(_, r)| r)).collect())
+    Ok(done.into_iter().map(|(_, r)| r).collect())
 }
 
 #[cfg(test)]
@@ -322,6 +357,37 @@ mod tests {
         let done = w.each(&jobs, slow_first, |n, _| Some(format!("{n}"))).unwrap();
         assert_eq!(done, jobs.iter().map(|j| j * j).collect::<Vec<_>>());
         assert_eq!(said, (1..=40).map(|n| n.to_string()).collect::<Vec<_>>());
+    }
+
+    /// Each run is told as soon as it is over: with what it broke, also when it was the simulation that broke down.
+    #[test]
+    fn each_verdict_is_told_with_its_reasons() {
+        let mut said = Vec::new();
+        let mut progress = |s: &str| said.push(s.to_string());
+        let mut w = Watch { progress: &mut progress, cancel: &AtomicBool::new(false) };
+        // The later ones are over first.
+        let run = |i: usize, _: At| {
+            thread::sleep(Duration::from_millis([400, 0, 200][i]));
+            if i == 1 { Err(Diag::error("S020", "no solution")) } else { Ok(i) }
+        };
+        let judged = |i: &usize| match i {
+            0 => word("passed", 0.4, &[]),
+            _ => word("failed", 61.23, &["`expect volts V3V3 3V..`, seen: 2.1V", "u: too hot", "u: too hot"].map(String::from)),
+        };
+        let all = side_by_side(&[("good", 1.0), ("wild", 1.0), ("bad", 1.0)], run, judged, &mut w).unwrap();
+        assert_eq!(all.iter().map(Result::is_ok).collect::<Vec<_>>(), [true, false, true]);
+        said.sort();
+        let words = [
+            "bad failed after 61.2 s: `expect volts V3V3 3V..`, seen: 2.1V; u: too hot",
+            "good passed after 0.4 s",
+            "wild broke down: no solution",
+        ];
+        for word in words {
+            assert!(said.iter().any(|s| s.ends_with(word)), "{word}: {said:?}");
+        }
+        assert_eq!(said.len(), 3);
+        let many: Vec<String> = (0..9).map(|n| format!("reason {n}")).collect();
+        assert_eq!(word("failed", 1.0, &many), "failed after 1.0 s: reason 0; reason 1; reason 2; reason 3; and 5 more");
     }
 
     #[test]

@@ -29,3 +29,4 @@ Ref3033,operating,IN,3.35V,5.5V,4
 Ref3033,operating,OUT,3.294V,3.306V,8
 # REF3033 without E, 25 C, 0.2 %; REF3033E 3.2967..3.3033 V; drift comes on top
 Ref3033,watts,,,,-
+# The model, held against the document again on 28 December 2026: SBVS032K, pages 8 and 9: 120 and 130 uV/V, 3 ppm/mA, 45 mA into a short, 42 uA, settled after 120 us.

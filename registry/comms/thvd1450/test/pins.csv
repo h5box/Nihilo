@@ -1,9 +1,0 @@
-part,pad,name,kind
-Thvd1450,1,R,output
-Thvd1450,2,RE,input
-Thvd1450,3,DE,input
-Thvd1450,4,D,input
-Thvd1450,5,GND,ground
-Thvd1450,6,A,analog
-Thvd1450,7,B,analog
-Thvd1450,8,VCC,power-in

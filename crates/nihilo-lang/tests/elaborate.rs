@@ -1277,6 +1277,35 @@ fn a_usb_source_offers_what_the_standard_knows() {
     assert!(wrong.help.as_ref().is_some_and(|h| h.contains("1.5A") && h.contains("3A")), "{wrong:?}");
 }
 
+/// Two cables for one socket: the one that the source names first is in, whatever it is called, and one that has a socket of its own is in too.
+#[test]
+fn a_socket_takes_one_cable() {
+    let source = "use connector/usb-c, world/usb-host
+device D {
+    net G ground
+    j: UsbC
+    k: UsbC
+    harness {
+        host: UsbHost
+        host.cable.vbus -- j.VBUS
+        host.cable.gnd -- G
+        fair: UsbHost
+        fair.cable.vbus -- j.VBUS
+        fair.cable.gnd -- G
+        other: UsbHost
+        other.cable.vbus -- k.VBUS
+        other.cable.gnd -- G
+    }
+}
+";
+    let mut p = Project::detached();
+    p.overlay.insert("hw/main.nhl".into(), source.into());
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    let is_in = |part: &str| d.def(d.part_by_path(part).unwrap()).stimuli.iter().find(|s| s.name == "connected").unwrap().default.value;
+    assert_eq!(["host", "fair", "other"].map(is_in), [1.0, 0.0, 1.0]);
+}
+
 /// Start-up code is written before anybody has named the chip.
 #[test]
 fn a_chip_finds_its_own_parameters() {
@@ -1802,6 +1831,24 @@ fn scenarios_stay_within_their_limits() {
     ] {
         error(&source(line), code);
     }
+}
+
+#[test]
+fn air_along_the_board() {
+    let source = |line: &str, more: &str| format!("{}scenario s for 2s {{\n{line}\n}}\n", device(more));
+    let of = |line: &str| design(&source(line, "")).scenarios[0].airs();
+    assert_eq!(of(""), []);
+    assert_eq!(of("air 5m/s"), [(0.0, 2.0, 5.0)]);
+    assert_eq!(of("at 1s { ambient 30C; air 0m/s }\nair 500mm/s"), [(0.0, 1.0, 0.5), (1.0, 2.0, 0.0)]);
+    assert_eq!(design(&source("at 1s air 5m/s", "")).scenarios[0].air, [nihilo_ir::Air { at: 1.0, speed: 5.0 }]);
+    for (line, code) in
+        [("air 5V", "E021"), ("air", "E021"), ("air 1m/s over 1s", "E021"), ("air 101m/s", "E070"), ("at 3s air 1m/s", "E070")]
+    {
+        error(&source(line, ""), code);
+    }
+    let closed = "enclosure { gap 2mm; wall 2mm; above 10mm; below 3mm; material \"PETG\" }";
+    assert!(error(&source("air 5m/s", closed), "E070").starts_with("this board lies in an enclosure"));
+    assert_eq!(design(&source("air 0m/s", closed)).scenarios[0].airs(), []);
 }
 
 /// `once in` says how seldom a scenario happens, and why.

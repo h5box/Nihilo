@@ -1635,6 +1635,8 @@ message names some nets of the part of the circuit where that happens, and the p
 currents do not settle: look at these first. Usual causes are two ideal sources against each other, or an
 element with an absurd value. It also ends when a model tells the circuit of something later than its own
 moment and the next one is earlier: "asked to go back". That is a mistake of the model or of Nihilo.
+"A diode leads in both directions" at a temperature: it stands for an ideal one, and the 2 mV that a junction loses for each
+kelvin are more than drops across it. Write `tc_v 0` in its package.
 "The currents at ... do not add up" is always a mistake of Nihilo: parts of the circuit that are solved at their own
 pace disagree on the charge that went from one to the other, and rather than show voltages that no device has it stops.
 Below 1 uF to ground, 0.3 V at the net, or 1 mA in the mean nothing is said. The session answers nothing else from then on, but it can go
@@ -1690,7 +1692,7 @@ through resistors and switches only and says nothing where a diode, a transistor
 
 ### S026 - The mean of a bridge and its pulses
 
-`fab`, `redteam` and `evolve` take the mean of a period where a converter or the bridge of a motor drives a coil: a second
+`fab`, `redteam`, `evolve` and `sim --fine` take the mean of a period where a converter or the bridge of a motor drives a coil: a second
 of a converter is half a million pulses, and to compute each would take a quarter of an hour. Whether the mean is good
 enough for this circuit is looked at in two short stretches of the scenario that takes most from the supply: the one in which the last supply
 comes up, and the one with the heaviest load. Both are computed from the same state once by the mean and once pulse by
@@ -1949,6 +1951,14 @@ The machine was moved with joints of a few numbers each, and this is what such a
 a joint that nobody can play alone, a cable that is cut, or an expectation that holds by less than those numbers may be off, 10 mm and 2 degrees for how a machine stands and for a joint what its numbers were
 measured to be off. The scenario has not failed, and nobody says that it passes. `--whole` plays all boards in full.
 
+### S050 - Nobody has judged what a transistor bears at once
+
+A transistor that opens slowly, into a short circuit or in front of a large capacitor has volts across it and amperes through it at the same time. How many of both it bears, and for
+how long, says the diagram "safe operating area" of its datasheet and no number that a package has: its highest current, its volts and the heat of a second may each be kept while it dies
+within a millisecond. This note names a transistor that turned more than ten times as much into heat within 20 ms as it gets rid of in that time for good. It says neither that it
+bears this nor that it does not. Look for the volts and for the time in the diagram; the current at so many volts is there for a case at 25 °C, and a warm one bears less. For a bridge
+that switches often the heat of its edges is missing without `--exact`.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board
@@ -2188,6 +2198,13 @@ there. Leave more room around the part, or ask for fewer: `docs/FAB.md` has how 
 
 A part through which the current of a net with `amps` flows on into ground gets as many ground vias as that current needs without being asked, as
 far as there is room.
+
+### F035 - Ground says nothing of its current
+
+A net with `amps` hands its current on to ground through a part, such as a shunt or a transistor, and the source says no current of ground. As
+long as no scenario has run, nobody knows then that ground carries much, and a draft of the board may leave it a neck between the areas of the
+others. Write `net GND ground amps 12A`, or let `nihilo fab` or `nihilo sim --fine` play the scenarios: they measure what flows into ground at
+every part, and the board is laid out and judged by that.
 
 ### F040 - The package is not what was verified
 
@@ -2648,6 +2665,14 @@ Its package names the air that the part bears, `ambient`, and no limit for its i
 it hotter inside than that air may be. The coil of a relay may be: that of a GRK gets 140 C in air of 85 C, and its maker has counted
 it. A chip in a small case may not. Look into its datasheet for the largest temperature of the chip or the winding, or for the class of its
 insulation (B is 130 C, F is 155 C), and write `rating { junction ..150C }` into the package: P001 judges by that from then on.
+
+### P016 - Only its wind saves this board
+
+A scenario says that air goes along the board, `air 5m/s`, and with that air nothing gets too hot. Without it something would, under the same load: the message
+says what comes first, how warm it would get and how long that takes after the air has stopped. So long the program has to
+notice that the fan is stuck, the inlet is covered or a wire is off. No scenario shows that it does. Write one in which the air stops under
+the full load, `at 1s air 0m/s`, with what the board can feel of it: the thermometer that gets warmer, the current of
+the fan, its speed. If the program switches off in time this warning goes, and if it does not P001 says so.
 
 ## Reading boards back
 
@@ -3147,6 +3172,14 @@ it, and print the sign when the whole part is 0, too.
 
 It is a warning, for some devices do so on purpose: an alarm for too cold and too warm whose lower limit is 0 °C. A scenario that takes the sensor below
 zero and promises what is right then ends it. What a display shows is not compared, nor what a device sends by radio.
+
+### R030 - There is no attack of a kind that was asked for
+
+`nihilo redteam first` strikes contacts, and a board whose wires are all soldered has none: nothing is made, and nothing is proved. Not one
+attack that did harm among none would read like a board that bears them all, so a kind that is asked for by name and does not exist here
+is an error. Whatever else was asked for has been made and stands in the report. `nihilo redteam --list` names what there is.
+Without a name `nihilo redteam` makes whatever attacks there are and says nothing about the kinds that are missing. `nihilo fab` may
+go on without them, too, and says in its text that there were none.
 
 ## Records of real devices
 
@@ -3693,7 +3726,9 @@ names.
 what may differ. Of a record count the lines that are a name and one or more numbers, `loop_cycles 1042`, or with a colon behind a
 name of several words, `4 of lw and add: 12017`; there has to be one.
 The first `cycles` of the record is held against the first that the simulated device says, the second against the
-second, so the scenarios have to ask for things in the order of the record. A line of the tolerances is a name, in which `*`
+second, so the scenarios have to ask for things in the order of the record. A record that `nihilo dev --device` has written is read, too, and held against a simulated board
+that is told the same, see docs/DEV.md, "A real board": it needs numbers of the board and one scenario at most, and it is a warning if it does not begin with a start of the board, or if the board ran another program than
+the source makes. A line of the tolerances is a name, in which `*`
 stands for anything, and `1%` of what the real device says, `10` for so much more or less, or `ignore`;
 what stands behind `#` is the reason. Later lines count more than earlier ones. It is a warning if a line is for a
 name that nobody says.
@@ -3733,3 +3768,33 @@ resets the board has to press it once more. None of this is an emergency stop: t
 `nihilo dev --device PORT` could not open the port, or it broke: a wrong name, a cable that is not plugged in, a port that another program has, such as a serial monitor, or one that you may not use.
 On Linux whoever may is in a group, mostly `dialout`. The help lists the ports that are there. The device is simulated all the same, and the port is tried again each second, so a cable may be plugged in
 later. The board has to run a firmware with `firmware/live`, or the port opens and nobody says who is there.
+
+### T021 - The page cannot be arranged like that
+
+`view.toml` beside `nihilo.toml` says how the page of `nihilo view` and `nihilo dev` is arranged. It is not needed: without it the page arranges itself. The button beside the tabs of
+`nihilo dev` opens a mode in which one arranges it by hand and saves this file.
+
+```toml
+tabs = ["Cockpit", "board", "heat"]   # in this order; all others stand under "More"
+theme = "dark"                        # or "light"; without it that of the system
+background = "#20242a"
+ground = false                        # no lines and no shadow below it
+
+[[panel]]
+name = { en = "Cockpit", zh = "驾驶舱" }  # or one name for all: "Cockpit"
+show = [
+    "sw.pressed",                     # what it is the page knows: a button, a slider, a joint, a terminal
+    "volts V5",                       # a curve
+    { id = "current usb", as = "number", name = "Input" },
+]
+
+[[look]]                              # the page begins with the first one
+name = "Front"
+turn = 0                              # degrees around the vertical
+tilt = 20                             # 0 from the side, 90 straight from above
+near = 0.8                            # 1 shows all of it, 0.5 is twice as near
+apart = 0                             # 1 taken apart
+```
+
+The sheets are `run`, `plots`, `explode`, `parts`, `signals`, `board`, `heat`, `checks` and `played`; one that has nothing to show is not there. The names of things are those of the first line of
+`nihilo step`, docs/STEP.md, and the mode has them all. A mistake costs only the line that it stands in, and the message says which. If the file cannot be read at all, the page arranges itself.

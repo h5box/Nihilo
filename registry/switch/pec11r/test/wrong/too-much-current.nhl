@@ -1,0 +1,34 @@
+// S003
+// Its button carries a tenth more than it may.
+use passive
+use world/bench-supply
+use world/bench-load
+use switch/pec11r
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    net OUT 5V
+    b: Pec11r(mpn: "PEC11R-4215F-S0024")
+    b.D -- V5
+    b.E -- OUT
+    b.C -- GND
+    b.A -- ta: TestPoint
+    b.B -- tb: TestPoint
+    b.FRAME -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        l: BenchLoad
+        l.P -- OUT
+        l.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 2s {
+    set s.volts 5V
+    set b.pressed 1
+    at 100ms set l.amps 11mA
+}

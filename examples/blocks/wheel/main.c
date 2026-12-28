@@ -12,16 +12,22 @@
 #define TELL_MS 20
 #define HERTZ 20000
 /* Turns a minute. Below LEAST the pulses would be too short for the bridge. */
-#define LEAST 45
+#define LEAST 55
 #define MOST 160
 /* The bridge takes 20 to 90 % of a period. */
 #define SHORTEST 200
 #define LONGEST 900
-/* Thousandths of 24 V for a turn a minute: 1.126 V s in the motor. */
-#define VOLTS_FOR(rpm) ((rpm) * 491 / 100)
-/* So much more or less than what the motor makes itself is 1.2 A in its 7.7 ohm, which the input bears. */
-#define FREE 400
+/* What the motor makes itself, mV: 1.126 V s. */
+#define OWN_MV(rpm) ((rpm) * 118)
+/* So much more or less than that is 1.5 A in its 7.7 ohm. The input bears 1.6 A. */
+#define FREE_MV 11500
+/* The converter has 65535 for the 3.3 V it is fed with; 100k and 10k. */
+#define SUPPLY_MV(reading) ((int)((reading) * 3300u / 65535 * 11))
+/* Below it nothing here works; it also keeps a division from 0. */
+#define SUPPLY_LEAST_MV 8000
 #define STEPS 4096
+/* So many readings in a row have to be missing: one alone may be a spark. */
+#define MISSES 3
 /* Steps in STEP_MS to turns a minute, times 16. */
 #define RPM16(steps) ((steps) * 16 * 60000 / STEP_MS / STEPS)
 
@@ -31,11 +37,12 @@ typedef struct wheel {
     int asked;      /* turns a minute */
     uint32_t told;  /* when, ms */
     bool commanded; /* somebody has told it something within SILENCE_MS */
-    bool stopped;   /* told to stop since the last fault */
+    bool stopped;   /* told to stop, or told nothing any more, since the last fault */
     uint16_t place; /* steps */
     bool seen;      /* `place` holds a reading */
+    int missed;     /* readings in a row */
     int rpm16;      /* turns a minute times 16, the mean of some readings */
-    int sum;        /* of the errors, thousandths times 64 */
+    int sum;        /* of the errors, turns a minute times 16 */
     uint8_t faults;
 } wheel;
 
@@ -61,8 +68,11 @@ static void listen(wheel *w, uint32_t now) {
         if (asked == 0)
             w->stopped = true;
     }
-    if (now - w->told >= SILENCE_MS)
+    /* Whoever begins to command anew after a silence has the wheel tried anew. */
+    if (now - w->told >= SILENCE_MS) {
         w->commanded = false;
+        w->stopped = true;
+    }
 }
 
 static void look(wheel *w) {
@@ -72,7 +82,9 @@ static void look(wheel *w) {
     if (e < 0)
         hal_i2c_init(BOARD_BUS, BOARD_BUS_HERTZ);
     if (e < 0 || magnet == AS5600_NO_MAGNET) {
-        w->faults |= BLIND;
+        w->missed++;
+        if (w->missed >= MISSES)
+            w->faults |= BLIND;
         w->seen = false;
         return;
     }
@@ -82,6 +94,7 @@ static void look(wheel *w) {
     }
     w->place = place;
     w->seen = true;
+    w->missed = 0;
 }
 
 /* Thousandths of the supply, positive forward. */
@@ -90,15 +103,18 @@ static int regulate(wheel *w) {
         w->sum = 0;
         return 0;
     }
-    int error = w->asked * 16 - w->rpm16, own = VOLTS_FOR(w->rpm16) / 16;
-    int low = own - FREE, high = own + FREE;
-    int wants = VOLTS_FOR(w->asked) + error / 8 + w->sum / 64, gives = within(wants, low, high);
+    int supply = SUPPLY_MV(hal_adc_read(BOARD_SUPPLY));
+    supply = supply < SUPPLY_LEAST_MV ? SUPPLY_LEAST_MV : supply;
+    int error = w->asked * 16 - w->rpm16, own = OWN_MV(w->rpm16) / 16;
+    int most = supply / 1000 * LONGEST;
+    int low = own - FREE_MV, high = own + FREE_MV;
+    int wants = OWN_MV(w->asked) + error * 4 + w->sum / 2;
+    int gives = within(within(wants, low, high), -most, most);
     /* What cannot be given is not counted. */
     if (gives == wants)
-        w->sum = within(w->sum + error, -64 * 200, 64 * 200);
-    if (gives > -SHORTEST && gives < SHORTEST)
-        return 0;
-    return within(gives, -LONGEST, LONGEST);
+        w->sum = within(w->sum + error, -10000, 10000);
+    int duty = gives * 100 / (supply / 10);
+    return duty > -SHORTEST && duty < SHORTEST ? 0 : duty;
 }
 
 static void tell(const wheel *w, bool awake, bool burns) {

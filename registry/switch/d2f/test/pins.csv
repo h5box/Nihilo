@@ -1,0 +1,7 @@
+part,pad,name,kind
+D2f01l,1,COM,passive
+D2f01l,2,NO,passive
+D2f01l,3,NC,passive
+D2fL,1,COM,passive
+D2fL,2,NO,passive
+D2fL,3,NC,passive

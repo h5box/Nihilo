@@ -18,6 +18,9 @@ pub struct Film {
     /// What the links wear, each shape once. May stand beside several films instead.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shapes: Vec<Skin>,
+    /// What the links wear comes apart as the whole machine was put together: no link goes away from another besides.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub whole: bool,
     pub tracks: Vec<Track>,
     /// What the joints went through, see [`Film::curve`].
     pub curves: Vec<Curve>,
@@ -217,7 +220,16 @@ impl Film {
             tracks.extend(values.iter().enumerate().map(|(value, v)| track(i, value, v)));
             links.push(Shown { name: l.name.clone(), parent: l.parent, pose: l.pose, moves, solids: l.solids.clone(), skins: Vec::new() });
         }
-        Film { every, pictures: pictures.len(), links, around: b.around.clone(), shapes: Vec::new(), tracks, curves: Vec::new() }
+        Film {
+            every,
+            pictures: pictures.len(),
+            links,
+            around: b.around.clone(),
+            shapes: Vec::new(),
+            whole: false,
+            tracks,
+            curves: Vec::new(),
+        }
     }
 
     /// Adds what a joint went through: one finite value for each picture. The curve stays within 0.15 % of the

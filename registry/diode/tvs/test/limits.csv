@@ -60,3 +60,4 @@ SMBJ58A,ambient,,,,-
 SMBJ58A,esd-contact,,,30kV,1
 SMBJ58A,esd-hbm,,,,-
 SMBJ58A,standoff,,,58V,3
+# The model, held against the document again on 28 December 2026: breakdown in the middle of the table and the highest clamping voltage at the largest pulse, page 2 of both series, all eight rows.

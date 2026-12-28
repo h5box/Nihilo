@@ -16,6 +16,14 @@ CAN_NAMES = ("TXD", "RXD", "D", "R", "VCC", "VIO", "CANH", "CANL", "STB", "S", "
 PAIR_NAMES = ("DI", "RO", "D", "R", "RE", "DE", "A", "B", "VCC")
 
 
+def own_numbers(p, *items):
+    """One that is faster or slower than the first of its table, or rests in another way, has other delays or currents as well.
+    Readers who saw them wrote lines for its number; without any the numbers of the first would stand for it."""
+    for item in items:
+        if item in p.differs and not any(row["part"] == p.number and row["item"] != item for row in p.of("values")):
+            raise Missing("numbers of its own for %s, which has %s=%s" % (p.number, item, p.differs[item]))
+
+
 def middle(p, item):
     """The typical number, else half way between its ends; None if the document has one end or none."""
     line = (p.lines(item) or [None])[0]
@@ -126,6 +134,7 @@ def build_can(sheet, row):
     least, top, page, span = supply_of(p, "VCC")
     io, io_span = ("VIO", supply_of(p, "VIO")[3]) if "VIO" in names else ("VCC", span)
     volts, gnd = nominal(span), ground[0]
+    own_numbers(p, "data_rate", "modes")
     rate = p.need("data_rate")
     part = Part(p, "logic", "%s, CAN%s up to %s Mbit/s, %s to %s%s, %s" % (
         p.number, " FD" if rate > 1e6 else "", plain(rate / 1e6), words(least), words(top), ", VIO" if io == "VIO" else "", case_name(p)))
@@ -303,6 +312,7 @@ def build_pair(sheet, row):
         raise Missing("a model for these names of pins: it knows DI RO or D R, RE, DE, A, B, VCC and ground")
     least, top, page, span = supply_of(p, "VCC")
     volts, gnd = nominal(span), ground[0]
+    own_numbers(p, "data_rate")
     rate = p.need("data_rate")
     idle = p.text("idle_high")
     part = Part(p, "logic", "%s, RS-485 up to %s Mbit/s, %s to %s%s, %s" % (p.number, plain(rate / 1e6), words(least), words(top), ", sure of an idle bus" if idle == "yes" else "", case_name(p)))

@@ -15,6 +15,8 @@ GAIN = 300.0
 # F, gain times the capacitance from collector to base. Figures of three documents come to 2.8, 4.5 and 4.7 nF.
 SLOW = 4e-9
 LIGHT = (("share_500ua", 0.5e-3), ("share_1ma", 1e-3), ("share_2ma", 2e-3), ("share_5ma", 5e-3), ("share_10ma", 10e-3), ("share_20ma", 20e-3), ("share_50ma", 50e-3))
+# The highest ratio over the lowest, where the document has the lowest alone.
+ALONE = 2.5
 # V at 100 ohm of the bench: a small resistor bears no more.
 MOST_FALL = 2.4
 WARMTH = (("share_m40c", -40.0), ("share_0c", 0.0), ("share_50c", 50.0), ("share_75c", 75.0), ("share_100c", 100.0))
@@ -52,9 +54,13 @@ def lamp(p):
 def between_rows(part):
     """The room between both rows, less a quarter of a millimetre at each of them, as long as the case."""
     row = re.search(r"dual \S+ pitch \S+ span (\S+) pad (\S+) x", "\n".join(part.lands))
-    if not row:
+    single = [(number(w), number(x)) for w, x in re.findall(r"pad \S+ rect (\S+) x \S+ at (\S+) ", "\n".join(part.lands))]
+    if row:
+        across = number(row.group(1)) - number(row.group(2)) - 0.5
+    elif single and len({abs(x) for _, x in single}) == 1 and len({x for _, x in single}) == 2:
+        across = min(2 * abs(x) - w for w, x in single) - 0.5
+    else:
         raise Missing("two rows of pads, one for each side")
-    across = number(row.group(1)) - number(row.group(2)) - 0.5
     return "%smm x %smm" % (plain(across, 3), plain(part.body[1], 3))
 
 
@@ -66,14 +72,22 @@ def left(ic, ib, back):
 def build(sheet, row):
     p = Product(sheet, row)
     pins = p.pins()
-    if sorted(name for name, kind, _ in pins if kind != "no-connect") != ["A", "C", "E", "K"]:
-        raise Missing("a model for these names of pins: it knows A, K, C and E")
+    if p.text("output") in ("open-collector", "push-pull"):
+        import light_driver
+        import logic_coupler
+        return (light_driver if p.value("peak_current", ("least", "typical")) else logic_coupler).build(sheet, row)
+    ends = sorted(name for name, kind, _ in pins if kind != "no-connect")
+    if ends not in (["A", "C", "E", "K"], ["A", "B", "C", "E", "K"]):
+        raise Missing("a model for these names of pins: it knows A, K, C and E, and B for the base")
+    base_pin = "B" in ends
     if p.text("output") != "transistor":
         raise Missing("a model for the output `%s`: it knows a transistor" % p.text("output"))
-    main = next((line for line in p.lines("transfer") if line.least and line.most and line.condition.get("if", "-") != "-"), None)
+    main = next((line for line in p.lines("transfer") if line.least and line.condition.get("if", "-") != "-"), None)
     if not main:
         raise Missing("transfer, least and most, with its if")
-    rated, least, most = number(main.condition["if"]), number(main.least), number(main.most)
+    rated, least = number(main.condition["if"]), number(main.least)
+    # Makers who guarantee both ends have the highest at two to three times the lowest.
+    most = number(main.most) if main.most else ALONE * least
     ratio = number(main.typical) if main.typical else (least + most) / 2
 
     def curve_of(item, key, own):
@@ -88,11 +102,13 @@ def build(sheet, row):
     if warmth[0][0] > 0 or warmth[-1][0] < 75:
         raise Missing("transfer_over_temperature at 0 C or less and at 75 C or more: how the ratio changes with the warmth")
     start, n, ohms, curve = lamp(p)
-    kept = next((line for line in p.lines("saturation") if (line.typical or line.most) and "-" not in (line.condition.get("if", "-"), line.condition.get("ic", "-"))), None)
-    if not kept:
+    left_over = [line for line in p.lines("saturation") if (line.typical or line.most) and "-" not in (line.condition.get("if", "-"), line.condition.get("ic", "-"))]
+    if not left_over:
         raise Missing("saturation with its if and ic")
-    part = Part(p, "other", "%s, optocoupler, %s to %s %% at %s, %s, %s" % (
-        p.number, plain(100 * least), plain(100 * most), words(si(rated, "A")), words(p.limit("volts")[1]), case_name(p)))
+    # A typical number tells more than a highest one, and the resistance of the transistor shows at large currents.
+    kept = max(left_over, key=lambda line: (bool(line.typical), number(line.condition["ic"]) if line.typical else 0.0))
+    part = Part(p, "other", "%s, optocoupler, %s at %s, %s, %s" % (
+        p.number, "%s to %s %%" % (plain(100 * least), plain(100 * most)) if main.most else "%s %% and more" % plain(100 * least), words(si(rated, "A")), words(p.limit("volts")[1]), case_name(p)))
     part.uses = ["model/optocoupler"]
     part.color = "#202020"
     names = ["light_reverse", "bears", "gain", "dark"] + [name for name, _ in LIGHT + WARMTH]
@@ -119,7 +135,7 @@ def build(sheet, row):
     part.atom("dark", si(leak, "A"))
     for name, kind, pads in pins:
         top = p.limit("max", name)[1] if name in "AC" else None
-        part.pin(name, kind, pads, ("max " + part.atom("max_" + name.lower(), top) if top else "") + ("" if kind == "no-connect" else " required"))
+        part.pin(name, kind, pads, ("max " + part.atom("max_" + name.lower(), top) if top else "") + ("" if kind == "no-connect" or name == "B" else " required"))
         if top:
             part.limits.append(("max", name, "", top, p.limit("max", name)[2]))
             judged = "most_light" if name == "A" else "most_amps"
@@ -128,7 +144,9 @@ def build(sheet, row):
             part.atom(judged, top)
     part.extra.append('stimulus ratio %s %s..%s bench %s..%s "collector current of this very piece for each milliampere in its light, at %s and 25 C"' % (
         plain(ratio), plain(least), plain(most), plain(least), plain(most), words(si(rated, "A"))))
-    if not main.typical:
+    if not main.most:
+        part.estimate("The document has only the lowest ratio: that a piece has up to %s times as much is an estimate%s." % (plain(ALONE), "" if main.typical else ", and so is the middle"))
+    elif not main.typical:
         part.estimate("The document has no typical ratio: the middle of its ends is an estimate.")
     # The transistor
     if_kept, ic, volts = number(kept.condition["if"]), number(kept.condition["ic"]), number(kept.typical or kept.most)
@@ -149,13 +167,16 @@ def build(sheet, row):
     else:
         slow = SLOW
         part.estimate("The document does not say how slow it is with 10 kohm at its collector: that it needs %s from 90 to 10 %%, as others of its kind, is an estimate." % words(si(math.log(9) * SLOW * 1e4, "s", 2)))
+    if base_pin:
+        part.notes.append("B is the base of its transistor and may stay open; a resistor from there to E makes it faster and takes some of the ratio.")
+    base = "B" if base_pin else "base"
     part.model += [
         "resistor light A lamp ohms " + part.atom("lamp_ohms", si(max(ohms, 0.1), "ohm")),
         "diode glows lamp K is %s n %s cj 30pF" % (part.atom("start", "%.3gA" % start), part.atom("n", plain(n, 4))),
         "supply glow warm E volts 5V ohms 1ohm",
-        "load photo warm base amps 0A",
+        "load photo warm %s amps 0A" % base,
         "resistor series C inner ohms " + part.atom("series", si(series, "ohm")),
-        "npn pass inner base E is 1e-14A bf %s br %s cbe %s cbc %s" % (plain(GAIN), part.atom("back", plain(back)), part.atom("cbe", si(5 * slow / GAIN, "F")), part.atom("cbc", si(slow / GAIN, "F"))),
+        "npn pass inner %s E is 1e-14A bf %s br %s cbe %s cbc %s" % (base, plain(GAIN), part.atom("back", plain(back)), part.atom("cbe", si(5 * slow / GAIN, "F")), part.atom("cbc", si(slow / GAIN, "F"))),
     ]
     part.behavior = ['behavior "model/optocoupler/optocoupler.c" { symbol optocoupler_model }']
     part.estimate("The gain of its transistor by itself, %s, how it works backwards, its capacitance at the base and the 30 pF of its light are estimates; what comes over, how much voltage stays and how slow it is come from the document." % plain(GAIN))
@@ -178,8 +199,15 @@ def bench(names):
     """The curve of the light and the ratio at a small resistor; what stays at the current of the table; and how long the dark takes."""
     device, harness, steps, last = [], [], [], 1.0
     warm = []
+
+    def unlike(group):
+        """Those that differ in more than how they are packed."""
+        return list({str(sorted((key, str(value)) for key, value in part.told.items())): part for part in reversed(group)}.values())[::-1]
+
+    # The supply of the bench has 50 milliohm, and all of them hang on it.
+    sags = 0.05 * sum(t["if_kept"] + t["ic"] + 2 * t["rated"] for _, group in names for t in (part.told for part in unlike(group)[:3]))
     for g, (name, group) in enumerate(names):
-        for i, part in enumerate(group[:3]):
+        for i, part in enumerate(unlike(group)[:3]):
             t, n = part.told, "%d%d" % (g + 1, i + 1)
             held, slow = stocked((5 - t["volts"]) / t["ic"]), 10e3
             for kind, ohms in (("A", 100.0), ("B", held), ("C", slow)):
@@ -192,7 +220,7 @@ def bench(names):
             def out(share):
                 """What 100 ohm leave of 5 V, within 2 % of the current."""
                 fall = 100 * t["rated"] * share
-                return "%s..%s" % (si(5 - 1.02 * fall - 1e-3, "V", 5), si(5 - 0.98 * fall + 1e-3, "V", 5))
+                return "%s..%s" % (si(5 - 1.02 * fall - 1e-3 - sags, "V", 5), si(5 - 0.98 * fall + 1e-3, "V", 5))
 
             for amps, volts in t["curve"]:
                 steps += ["at %sms set lA%s.amps %s" % (plain(now), n, si(amps, "A", 4)), "expect volts INA%s %s..%s from %sms to %sms" % (n, si(5 - volts - 0.02, "V", 5), si(5 - volts + 0.02, "V", 5), plain(now + 0.5), plain(now + 1))]
