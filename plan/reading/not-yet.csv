@@ -17,14 +17,12 @@ rs485,model,1,10,14,THVD1406,a driver that switches itself on
 hall-switch,number,1,3,15,A1120,"the lowest operate and the highest release point: the document has two numbers of each, the model wants three"
 hall-linear,model,1,2,7,TMAG5253,an enable
 tvs,number,1,21,32,TPD2E007,"clamping voltage with its current, and the highest current"
-gate-driver,number,1,23,31,IRS21867,voltage of VB above VS
 op-amp,number,1,21,37,LM2904B,"how near to ground it comes is told for a load to ground, not to the middle"
 load-switch,model,1,15,28,LM66100,"in the registry since long, by hand; the generator does not know an enable that compares two supplies"
 connector,number,1,50,70,U262-161N,size of the land A1B12
 connector,factory,1,50,70,USB4085,"page 2 of the drawing: holes of 0.40 mm in pads of 0.65 mm, 0.85 mm apart. The ring is 0.125 mm where the factory needs 0.18, and 0.45 mm from hole to hole where it asks for 0.5"
 connector,factory,1,50,70,PJ-102,"page 2 of the drawing: slots of 1.0 x 1.6 mm. The factory wants a plated slot twice as long as wide; a longer slot would take the pin as well, but is not what the maker draws"
 crystal,number,1,8,13,7M-TXC,"which of the four pads is beside pad 1, and their distance along the short side"
-optocoupler,number,1,11,21,4N35M,"transfer_over_current and transfer_over_temperature, for which the form did not ask when they were read; and what is still open"
 relay,number,2,8,20,HF115F JW1,"no pins agreed; the writer is there (tools/parts/relay.py), and G5LE, G5NB, G6K-2F and TQ2SA wait for a cell or two of theirs"
 efuse,number,0,10,19,,"the writer is there (tools/parts/efuse.py); TPS25200, TPS25924, TPS2595, TPS2596, TPS25982, TPS2640 and TPS2662 have open cells, and some of them pins that it does not know"
 linear-regulator,model,2,35,53,LP2951 LT3045,"an output that two resistors at FB set can be written now; LP2951 switches on while its pin is low, and LT3045 has a current at SET"
@@ -41,3 +39,4 @@ supervisor,model,1,12,18,MAX809,"push-pull with 1.2 mA at its output: the check 
 bipolar,model,1,19,30,MJD44H11,"1 V at 8 A with 0.4 A into its base: the model leaves 1.17 V"
 connector,factory,1,50,70,B-ZR,"the rings of its lands are 0.1 mm wide where the factory needs 0.18"
 mosfet,number,1,58,92,BSC010N04LS,"the land below its case reaches the pads of its source in the tables"
+diode,number,5,28,47,MBRS1100 MURS120 MURS320 STPS5L60 STTH1R06,"resistance from the junction to the air: the first three documents have that to the lead alone; the last two draw it over the copper, but only an older revision could be fetched"
