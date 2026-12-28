@@ -565,30 +565,37 @@ fn a_servo_hears_pulses_while_somebody_holds() {
 fn a_port_that_gives_up_frees_the_servo() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/rp2040-servo");
     let (program, _) = built(&dir);
-    let mut t = Table::of(dir, program, "pc", &["VBUS", "servo.SIG"]);
-    t.goes(1.0);
-    t.board.presses(t.now).unwrap();
-    t.board.orders(t.now, b"1550").unwrap();
-    let mut least = f64::INFINITY;
-    for _ in 0..100 {
-        t.look();
-        least = t.volts["VBUS"].as_f64().unwrap().min(least);
+    // At several places between two pulses.
+    for after in [0.0, 0.005, 0.01, 0.015, 0.02] {
+        let mut t = Table::of(dir.clone(), program, "pc", &["VBUS", "servo.SIG"]);
+        t.goes(1.0);
+        t.board.presses(t.now).unwrap();
+        t.board.orders(t.now, b"1550").unwrap();
+        let mut least = f64::INFINITY;
+        for _ in 0..100 {
+            t.look();
+            least = t.volts["VBUS"].as_f64().unwrap().min(least);
+        }
+        // Without a load the port bears it, and the servo has its 4.8 V.
+        assert!(least > 4.8 && t.rows().last().unwrap().1[0] == 1550e-6, "{least} V, {:?}", t.rows().last());
+        t.goes(after);
+        // More than the 0.13 Nm that it can hold.
+        t.news.clear();
+        t.sets(&json!({ "servo.torque": -0.2 }));
+        let since = t.now;
+        // Half of the 2.97 V from which on the chip works. How long the rest stays in the capacitors, 20 to
+        // 60 ms, depends on where the motor stood.
+        while t.volts["VBUS"].as_f64().unwrap() > 1.5 {
+            assert!(t.now - since < 0.05, "the port bears it: {:?}", t.volts);
+            t.look();
+        }
+        // It comes back. The simulated board still has its program, and does nothing by itself, though the page has not let go.
+        t.goes(1.0);
+        let told = t.news.iter().position(|n| *n == News::Restarted).unwrap_or_else(|| panic!("{:?}", t.news));
+        let rows: Vec<_> =
+            t.news[told..].iter().filter_map(|n| if let News::Row { values, .. } = n { Some(values) } else { None }).collect();
+        assert!(!t.board.is_held() && rows.len() > 20 && rows.iter().all(|v| v[..2] == [0.0, 0.0]), "{rows:?}");
     }
-    // Without a load the port bears it, and the servo has its 4.8 V.
-    assert!(least > 4.8 && t.rows().last().unwrap().1[0] == 1550e-6, "{least} V, {:?}", t.rows().last());
-    // More than the 0.13 Nm that it can hold.
-    t.news.clear();
-    t.sets(&json!({ "servo.torque": -0.2 }));
-    let since = t.now;
-    while t.volts["VBUS"].as_f64().unwrap() > 1.0 {
-        assert!(t.now - since < 0.05, "the port bears it");
-        t.look();
-    }
-    // It comes back. The simulated board still has its program, and does nothing by itself, though the page has not let go.
-    t.goes(1.0);
-    let told = t.news.iter().position(|n| *n == News::Restarted).unwrap_or_else(|| panic!("{:?}", t.news));
-    let rows: Vec<_> = t.news[told..].iter().filter_map(|n| if let News::Row { values, .. } = n { Some(values) } else { None }).collect();
-    assert!(!t.board.is_held() && rows.len() > 20 && rows.iter().all(|v| v[..2] == [0.0, 0.0]), "{rows:?}");
 }
 
 /// What a radio does to somebody who holds the button: a hold-up of 0.2 s stops nothing, one of 0.3 s always, and what is between them depends on when it
