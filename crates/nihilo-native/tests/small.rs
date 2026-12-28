@@ -975,6 +975,19 @@ fn a_line_that_was_let_go_is_pulled_at_once() {
     packages_are_as_in_full(&[("encoder/magnetic", &["tells-the-angle"]), ("imu/six-axis", &["another-clock"])]);
 }
 
+/// A step-up converter that gets more than it shall make lets the input through as soon as its output has come down to it. In the small form it slept until
+/// 5 V were left, and went up and down between 5.0 and 5.46 V for ever.
+#[test]
+fn a_converter_that_waits_lets_its_input_through() {
+    packages_are_as_in_full(&[("power/tps61023", &["through"])]);
+}
+
+/// Only what leaks charges the collector of a transistor that is off. Where it comes to rest it is after seconds, and no solution was found before.
+#[test]
+fn a_transistor_that_leaks_finds_its_rest() {
+    packages_are_as_in_full(&[("transistor/bc807l", &["conducts"])]);
+}
+
 /// Two supplies that somebody turns on are there after some 20 ns. Steps of 1 us saw them come one after the other, and a sensor that measures how fast
 /// its supply comes told another number.
 #[test]

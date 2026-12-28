@@ -18,6 +18,8 @@ const at = process.argv[2].replace(/^ws/, "http").replace(/wire$/, "");
   await page.addInitScript(() => {
     const Usual = WebSocket;
     [self.taken, self.refused] = [new Set(), []];
+    // The last change that it was told of, and the last round that runs.
+    [self.changed, self.runs] = [0, 0];
     self.WebSocket = class extends Usual {
       constructor(...a) {
         super(...a);
@@ -25,6 +27,8 @@ const at = process.argv[2].replace(/^ws/, "http").replace(/wire$/, "");
         this.asked = new Map();
         this.addEventListener("message", ({ data }) => {
           const m = typeof data === "string" ? JSON.parse(data) : {}, was = this.asked.get(m.id);
+          if (m.told === "changed") self.changed = m.round;
+          if (m.told === "new" || m.told === "same") self.runs = m.round;
           if (!was) return;
           this.asked.delete(m.id);
           if (m.error) self.refused.push([was, m.error[0].message]);
@@ -75,9 +79,11 @@ const at = process.argv[2].replace(/^ws/, "http").replace(/wire$/, "");
     check("it was drawn all the time, and never black", watched.frames > 10 && !watched.black.length, watched);
     const main = fs.readFileSync("fw/main.c", "utf8");
     for (let round = 1; round <= 3; round++) {
+      const before = await page.evaluate(() => self.changed);
       save("fw/main.c", `${main}\nconst char round_of_the_test[] __attribute__((used)) = "${round}";\n`);
-      await there("it is older than the source", () => self.nihilo.now.stale());
-      await there("up to date", () => !self.nihilo.now.stale() && !self.nihilo.now.behind());
+      // How long the page is older than the source nobody can say: it may be over before the next frame.
+      await there("a change is told", (before) => self.changed > before, before);
+      await there("up to date", () => self.runs >= self.changed && !self.nihilo.now.stale() && !self.nihilo.now.behind());
       // Another temperature is another picture.
       await page.evaluate(() => (self.before = self.nihilo.now.shows.get("oled")));
       await page.evaluate((celsius) => self.nihilo.set(self.nihilo.controls().find((c) => c.id === "env.temperature"), celsius), 30 + round);
