@@ -143,8 +143,8 @@ static void say(nh_part *p, board *b) {
     double volts = nh_volts(p, PIN_BAT) - nh_volts(p, PIN_GND);
     if (b->out_at < b->out_length || nh_stimulus(p, STIM_MUTE) >= 0.5 || cut(p) == CUT_TELL)
         return;
-    int n = snprintf(b->out, sizeof b->out, "s %d a %.2f v %.2f t %d e %d\n", (int)(b->rpm + 0.5), b->drawn + 0.02,
-                     volts, (int)(nh_ambient(p) + 15), b->error);
+    int n = snprintf(b->out, sizeof b->out, "s %d a %.2f v %.2f t %d e %d\n", (int)(b->rpm + 0.5),
+                     b->drawn * nh_stimulus(p, STIM_RECKONS) + 0.02, volts, (int)(nh_ambient(p) + 15), b->error);
     b->out_length = (uint8_t)n;
     b->out_at = 0;
     send_next(p, b);

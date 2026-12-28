@@ -73,7 +73,7 @@ The charger takes less when its input sinks to 4.25 V, so a weak port or a long 
     nihilo -C examples/blower/grip sim levels
 
 The program that goes into the chip, the circuit with the inductance of its wires, the cells, the ports and a stand-in for the motor board
-(`packages/my/drive`), in 48 scenarios of `hw/main.nhl`. The pack is two thirds full unless something else is said. Temperatures are those
+(`packages/my/drive`), in 53 scenarios of `hw/main.nhl`. The pack is two thirds full unless something else is said. Temperatures are those
 that a part gets if it goes on for good, on this board in still air of 25 °C, without what the cells and the handle add.
 
 | How somebody uses it | What came out |
@@ -107,7 +107,10 @@ that a part gets if it goes on for good, on this board in still air of 25 °C, w
 
 | What breaks | What came out |
 | --- | --- |
-| a transistor of the motor board, in a run, also while the button is held (`short-in-a-run`, `short-with-the-button-held`) | 148 A for 0.08 ms, then the switch is open and stays open; 12.9 V at most, and the program does not notice a dip |
+| a short circuit across the supply of the motor board, in a run, also while the button is held (`short-in-a-run`, `short-with-the-button-held`) | 148 A for 0.08 ms, then the switch is open and stays open; 12.9 V at most, and the program does not notice a dip |
+| the same with 20, 50 and 100 mohm left in it (`short-of-20-mohm`, `-50-`, `-100-`) | 125, 95 and 69 A, open after 0.2 ms |
+| the same with 1 ohm left in it (`short-of-1-ohm`) | 11 A and 115 W in the motor board, which no limit of the monitor sees. The pack gives 3 A more than that board says that it takes: open after a second, alarm |
+| a lower transistor of the motor board breaks half (`half-broken-transistor`, some 4.5 A more) | found the same way |
 | the same just before the switch closes, and while it does (`short-before-it-closes`, `short-while-it-closes`) | it does not close; 92 A for 0.15 ms, until the monitor opens it |
 | a strand touches for a moment, again and again (`short-that-comes-and-goes`) | after the second touch the switch stays open |
 | the same before the press (`short-from-the-start`) | 5 mA find it, the switch stays open |
@@ -117,19 +120,33 @@ that a part gets if it goes on for good, on this board in still air of 25 °C, w
 | the fan is blocked (`fan-blocked`) | stops, alarm; the next press tries again |
 | the program hangs (`program-hangs`) | the fan stops after 0.3 s, the watchdog brings the program back after 8 s |
 
-**What the transistor bears** Nihilo does not judge, so this is by hand, against its sheet (Infineon BSC014N04LS, Rev. 2.7, page 6, diagram 3): for every voltage, how long more than that
-stands across it, and the largest current meanwhile. The diagram holds for 25 °C at the case; in a handle of 60 °C three quarters of it are left.
+**What the transistor of the switch bears.** `nihilo` does not check the safe area of a transistor; this was done by hand, against diagram 3 of its sheet (Infineon BSC014N04LS, Rev. 2.7,
+page 6). The rule: for every voltage add up the time above it, take the largest current meanwhile, and hold that against the line for that time. The last column is what the sheet allows
+divided by what flows, at the tightest voltage and 25 °C at the case; in a handle of 60 °C three quarters of it are left.
 
-| | at the tightest point | the sheet allows |
-| --- | --- | --- |
-| a full pack closes onto 160 uF | 10 A at 6.8 V for 0.13 ms | 12 times that |
-| short circuit in a run | 143 A at 1 V for 0.013 ms | 2.9 times that |
-| short circuit while the switch closes, at the worst moment that was found | 92 A at 4.2 V for 0.15 ms | 2.0 times that |
+| | current | energy | above 15 A | room |
+| --- | --- | --- | --- | --- |
+| a full pack closes onto 160 uF | 12 A | 10 mJ | - | 12 |
+| short circuit there before the press | 10 mA | - | - | - |
+| after the 5 mA have found nothing, before it closes | does not close | - | - | - |
+| while it closes, the worst of 13 moments | 92 A | 60 mJ | 0.15 ms | 2.0 |
+| in a run, button held or not | 148 A | 10 mJ | 0.08 ms | 2.9 |
+| in a run, with 20, 50 and 100 mohm left in it | 125, 95 and 69 A | 9, 5 and 3 mJ | 0.19 to 0.22 ms | 3.4 and more |
+| a strand that touches again and again | 145 A, 134 A, then open | 8 mJ | 0.05 ms | 3.1 |
 
-The sheet of the monitor lets it take 0.035 ms longer, which costs a tenth of the last one. **The first circuit did not hold**: a short circuit pulls the pack down to 2 V, the driver of
-the switch lets go below 2.8 V, before the monitor has counted, and 1.4 ms later it closed again, slowly, into the same short circuit: 65 A, and 1.5 times more at 9 V than the sheet allows
-for 0.24 ms. Since then `dlet` holds the driver off as long as nothing stands at the output, and only the program lifts it, with 5 mA, before each run. The cells bear 30 A for good; what
-they bear for 0.1 ms their sheet does not say.
+A short circuit of 5 mohm pulls the pack below 2.8 V, and the driver of the switch lets go; from 20 mohm on the monitor opens it. **The first circuit did not hold**: 1.4 ms after the driver
+had let go it closed again, slowly, into the same short circuit, with 65 A, 96 mJ and a room of 0.65. Since then `dlet` holds the driver off as long as nothing stands at the output, and
+only the program lifts it, with 5 mA, before each run.
+
+Not played: a short circuit on this board itself, before the wires; one with a full or a nearly empty pack; a warm or a cold transistor; the monitor at the longest delay of its sheet, 0.105 ms
+instead of 0.07, which by hand costs a tenth of the 2.0; a strand that touches more often; and a second fault, such as a transistor of the switch that is broken already. The cells bear 30 A
+for good; what they bear for 0.1 ms their sheet does not say.
+
+**A transistor of the motor board that breaks only half** leaks while its partner conducts, about half of the time: with 1 ohm left some 5 A, 40 to 70 W, and the monitor waits for 22 A. The program of
+this board finds a lower one: four times in a row, 250 ms apart, the pack gives 3 A more than the motor board says that it takes. More often the monitor does not measure, so it takes a second or a little
+more. That ends the current; **it saves neither the transistor nor, perhaps, the solder under it.** An upper one this board cannot find, because it lifts what the motor board says as well: that board has to
+find it itself, by three currents that do not add up. **Neither finds a lower one that leaks 3 A or less**, up to 35 W in one place, as with 3 ohm left. The motor board does not measure what it takes, it
+reckons it, by estimate to 5 %; when a first board has shown how good that is, the 3 A are the first number to lower. All this was played with a resistor and a stand-in for the motor board, not with both together.
 
 **Four weeks in a drawer** take 12 mAh of 3000. The simulation finds 17.3 uA out of the cells (`drawer`), and by the data sheets that is
 
