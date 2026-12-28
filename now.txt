@@ -1,6 +1,6 @@
 m-reminder: judge 67a904e9a470435768852cf5a2c9d86d3161eef6 examples/blind/window-reminder fab
-a held bus: 2 of 3 runs
-building firmware that has gone mad
-firmware gone mad: 33 ways to hold the pins, 528 runs
-15/528 runs, about 15 min left
-20/528 runs, about 14 min left
+firmware gone mad: 24 of 33 runs after 7 min, waiting for `stuffy` (56 s so far)
+91/528 runs, about 43 min left
+94/528 runs, about 44 min left
+firmware gone mad: 28 of 33 runs after 9 min, waiting for `stuffy` (66 s so far)
+95/528 runs, about 46 min left
