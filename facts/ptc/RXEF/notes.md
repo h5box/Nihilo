@@ -1,0 +1,8 @@
+- Revision/date printed in footer as `Revised: GD. 09/21/22`; no document number is printed. `RXEF050`/`110`/`185`/`300` are 72 V DC/AC RMS rated (40 A DC/AC RMS Imax).
+- `source.csv` lists bag (default) plus `-2` (tape and reel) and `-AP` (ammo pack, recorded as `box` since `ammo` is not a standard packing word) variants from pp. 7–8. Legacy ordering part numbers (p. 2): `RF2567-000` (050), `RF2623-000` (110), `RF2635-000` (185), `RF2650-000` (300).
+- `ohms_new` records `RMIN` only per form (`RMAX` at 20 °C is `0.77 / 0.25 / 0.12 / 0.06 ohm`). Notes (p. 2) define `IH`, `IT`, `PD`, `RMIN`, `RMAX`, `R1MAX` at 20 °C still air, though a stray line says `* Electrical characteristics determined at 25°C` (no `*` appears in the table).
+- `trip_current` (`IT`) and `tripped_power` (`PD Typ`) are placed in `typical` (note `IT` is defined as minimum trip current in Notes p. 2, while table column has no MIN header).
+- No PCB hole diameter is recommended in the datasheet. Lead diameters (p. 4, tin-plated copper): `0.51 mm` (24 AWG, `RXEF050`) and `0.81 mm` (20 AWG, `RXEF110`/`185`/`300`).
+- `RXEF050` uses kinked leads (Fig. 2; `H=1.17`, `J=1.2` mm); `RXEF110`/`185`/`300` use straight leads (Fig. 3; `H=1.37`, `J=1.2 / 1.5 / 1.7` mm). Pitch `C` jumps from `4.3–5.8 mm` (`RXEF050–185`) to `9.4–10.9 mm` (`RXEF300`).
+- Part markings (pp. 7–8): `X50`, `X110`, `X185`, `X300`. Agency approvals: UL E74889, CSA 78165, CQC 16001159722, TUV 72161785.
+- Note (p. 4): Devices are **not** designed to be placed through a reflow process. Warning (p. 10): do not constrain in rigid potting (blocks PPTC expansion).

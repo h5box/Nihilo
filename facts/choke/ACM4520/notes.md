@@ -1,0 +1,9 @@
+- Official TDK catalog PDF (August 2018; footer `20180802 / cmf_commercial_power_acm4520_en`) from Farnell; marked NRND ("not recommended to a new design").
+- Target list spells `ACM4520-901-2P-t000` (lowercase `t`); datasheet prints uppercase `ACM4520-901-2P-T000` (p6).
+- Other ACM4520 orderables on p6 differ in impedance (and resulting DCR/rated current): 231 (230ohm, 0.05ohm, 3.0A/2.6A), 421 (420ohm, 0.055ohm, 2.8A/2.4A), 142 (1400ohm, 0.08ohm, 1.7A/1.5A).
+- Rated current on p6 is 2.3A max at 60C and 2.0A max at 85C; recorded 2.0A for full -40C..85C operating range.
+- No polarity per p5 circuit diagram: winding 1 is pins 1-4, winding 2 is pins 2-3.
+- Inductance, cutoff (-3dB), and dielectric withstand voltage are not printed; insulation resistance is 10 Mohm min (p6).
+- Shape & Dimensions (p5) gives bottom view: span 4.7+-0.2mm (4.5..4.9), body_across 4.5mm, body_along 4.5+-0.2mm (4.3..4.7), height 2.0mm max.
+- Land pattern (p5): inner 3.5mm, pad length 1.25mm, width 0.95mm, pitch 2.0mm (land_centres/land_outer not printed; gap between pads along row is 1.05mm).
+- Packing: 800 pcs per 180mm reel (p3, p7).

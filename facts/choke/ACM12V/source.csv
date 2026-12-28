@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,TDK,,,,,1
+title,Common Mode Filters For automotive power line ACM-V Series ACM12V Type,,,,,1
+document,cmf_automotive_power_acm12v_en,,,,,2
+revision,-,,,,,-
+date,November 2015,,,,,1
+address,https://www.farnell.com/datasheets/2291925.pdf,,,,,-
+sha256,479d0bb0bc9f2acca464d128d9d4b353495ed4c2445fec63f83dcc8a00d56695,,,,,-
+pages,7,,,,,-
+number,ACM12V-701-2PL-TL00,ACM12V,-40C..125C,reel 500,-,6

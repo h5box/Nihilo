@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,TDK,,,,,1
+title,Common mode filters For power line ACM series ACM4520 type,,,,,1
+document,cmf_commercial_power_acm4520_en,,,,,2
+revision,-,,,,,-
+date,August 2018,,,,,1
+address,https://www.farnell.com/datasheets/2706545.pdf,,,,,-
+sha256,74f25e1c20634a2c65c31b24e55ffce458e27ae05b342e9189a8600ba2933424,,,,,-
+pages,7,,,,,-
+number,ACM4520-901-2P-t000,ACM4520,-40C..85C,reel 800,-,6
+number,ACM4520-231-2P-T000,ACM4520,-40C..85C,reel 800,impedance=230ohm,6
+number,ACM4520-421-2P-T000,ACM4520,-40C..85C,reel 800,impedance=420ohm,6
+number,ACM4520-142-2P-T000,ACM4520,-40C..85C,reel 800,impedance=1400ohm,6

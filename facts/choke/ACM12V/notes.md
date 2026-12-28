@@ -1,0 +1,7 @@
+- Used official TDK 7-page catalog mirrored on Farnell (`cmf_automotive_power_acm12v_en`, dated November 2015; footer prints `20151120 / cmf_automotive_power_acm12v_en`, embedded text adds `.fm`).
+- Only `ACM12V-701-2PL-TL00` appears in this 2015 catalog. A newer catalog revision exists on `product.tdk.com` (not downloaded here to avoid unnecessary hits); an official TDK web summary sheet on `static.chipdip.ru/lib/797/DOC059797765.pdf` (2023-03-14) also gives `7.6 uH at 1 MHz (Ref.)` common-mode inductance, absent from this 2015 PDF.
+- Electrical table (p.6) prints insulation resistance `10 Mohm min.` (not withstand voltage) and no inductance or -3 dB cutoff frequency.
+- Operating temperature `-40 to +125 C` (p.3) does not explicitly state whether self-heating is included; safety reminder (p.2) warns to allow margin for self-heating. Storage temp after mounting is `-40 to +125 C`; reel diameter 330 mm, 500 pcs/reel, weight 2.3 g.
+- AEC-Q200, RoHS compliant, lead-free solder compatible; circuit diagram (p.5) states "No polarity" with windings 1-4 and 2-3.
+- `12.0±0.3` (p.5) spans the outer faces of the wrap-around metal terminals (so recorded as `span`, with `body_across` left `-`). Side-view foot gap is `7.4typ.` and same-side terminal gap is `2.5±0.2` (pitch `5.2` is printed only in the land pattern).
+- Land pattern (p.5) prints `14.0` outer, `7.6typ.` inner, `2.7` pad width, and `5.2` pitch; pad length and pad center distance are omitted.

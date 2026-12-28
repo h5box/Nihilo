@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,-
+title,451/453 Series Fuse,,,,,1
+document,-,,,,,-
+revision,GD,,,,,1
+date,11/05/20,,,,,1
+address,https://static.chipdip.ru/lib/676/DOC011676005.pdf,,,,,-
+sha256,0097833ba1a5aa5d188b4c99c23ef96abbe3e28531fa39f01cb1c19a0c7cae6e,,,,,-
+pages,5,,,,,-
+number,0453010.MR,Nano2,-55C..125C,reel 1000,-,2
+number,0453005.MR,Nano2,-55C..125C,reel 1000,amps=5A,2

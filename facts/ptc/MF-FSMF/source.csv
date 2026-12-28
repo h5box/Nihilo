@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,MF-FSMF Series - PTC Resettable Fuses,,,,,1
+document,MF-FSMF,,,,,5
+revision,J,,,,,5
+date,06/21,,,,,5
+address,https://www.farnell.com/datasheets/3946679.pdf,,,,,-
+sha256,c8ac505829dd0221e884b502d651bf3169a4ddc64ede6f70f1795e33c9cbe7be,,,,,-
+pages,7,,,,,-
+number,MF-FSMF050X-2,0603-H100,-40C..85C,reel 4000,-,1
+number,MF-FSMF035X-2,0603-H065,-40C..85C,reel 6000,amps=0.35A,1

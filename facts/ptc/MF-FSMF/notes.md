@@ -1,0 +1,9 @@
+- Source: Bourns MF-FSMF Series PDF via Farnell (`Rev. J, 06/21` on p. 5; p. 6 is Application Notice `MFAN 12/18`, p. 7 is Legal Disclaimer `C1753 05/17/18R`).
+- Orderables: tables print bare models (`MF-FSMF050X`, `MF-FSMF035X`) without `-2` (tape and reel per How To Order key, p. 3). Other series models (`MF-FSMF010X`, `MF-FSMF020X`, `MF-FSMF025X`) are omitted from `source.csv` because full `-2` part numbers are not printed.
+- Two body heights: `MF-FSMF050X-2` (`0603-H100`) is 0.65–1.00 mm tall (4000 pcs/reel, mark `—`); `MF-FSMF035X-2` (`0603-H065`) is 0.30–0.65 mm tall (6000 pcs/reel, mark `•`).
+- `case.csv`: `A` is copied to both `span` and `body_across` (no protruding leads). Recommended pad layout (p. 2) prints gap `land_inner` (1.00±0.05 mm), `land_length` (0.70±0.05 mm), and `land_width` (1.00±0.05 mm); `land_centres` and `land_outer` are not printed.
+- `lead_length` (`D`) is printed only as Min 0.20 mm; `lead_width` is not separately dimensioned.
+- Electrical and derating specs are at 23 °C ambient (not 25 °C). `MF-FSMF050X` and `MF-FSMF035X` both trip in ≤0.1 s at 8.00 A, `Vmax=6V`, `Imax=40A`, `tripped_power=0.5W` typ.
+- Page 1 Environmental Characteristics cites ESD Class 6 (AEC-Q200-2, HBM) and MSL "See Note" (links to `msl_mf.pdf` on p. 6). Terminal finish is Ni/Au (p. 2).
+- Designer caveats: avoid hand soldering (p. 3); wave soldering only on top side opposite heat source (p. 3); leave clearance for thermal expansion under fault and avoid aggressive solvents in coatings/potting (p. 6).
+- Agency recognition: cUL (E174545) and TÜV (R 50256634) on p. 1. Note: p. 4 time-to-trip curve shows `MF-FSMF025X` and `MF-FSMF035X` sharing one curve.

@@ -1,0 +1,8 @@
+part,what,pin,low,high,page
+RXEF050,amps,,-,0.50A,2
+RXEF110,amps,,-,1.10A,2
+RXEF185,amps,,-,1.85A,2
+RXEF300,amps,,-,3.00A,2
+all,peak-amps,,-,40A,2
+all,volts,,-,72V,2
+all,ambient,,-40C,85C,4

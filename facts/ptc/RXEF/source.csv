@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,-,1
+title,RXEF Series Radial Leaded PPTC,,,,-,1
+document,-,,,,-,-
+revision,GD,,,,-,1
+date,09/21/22,,,,-,1
+address,https://docs.rs-online.com/a86f/0900766b8145c157.pdf,,,,-,-
+sha256,e98ab073d954c244bc962d2087cff1c7d54ae7da6e496ebf70f8e6a4b9a23916,,,,-,-
+pages,10,,,,-,-
+number,RXEF050,RAD-RXEF050,-40C..85C,bag 500,-,7
+number,RXEF110,RAD-RXEF110,-40C..85C,bag 500,amps=1.10A,7
+number,RXEF185,RAD-RXEF185,-40C..85C,bag 500,amps=1.85A,8
+number,RXEF300,RAD-RXEF300,-40C..85C,bag 250,amps=3.00A,8
+number,RXEF050-2,RAD-RXEF050,-40C..85C,reel 3000,-,7
+number,RXEF050-AP,RAD-RXEF050,-40C..85C,box 2000,-,7
+number,RXEF110-2,RAD-RXEF110,-40C..85C,reel 1500,amps=1.10A,7
+number,RXEF110-AP,RAD-RXEF110,-40C..85C,box 1000,amps=1.10A,7
+number,RXEF185-2,RAD-RXEF185,-40C..85C,reel 1500,amps=1.85A,8
+number,RXEF185-AP,RAD-RXEF185,-40C..85C,box 1000,amps=1.85A,8
+number,RXEF300-2,RAD-RXEF300,-40C..85C,reel 1000,amps=3.00A,8
+number,RXEF300-AP,RAD-RXEF300,-40C..85C,box 1000,amps=3.00A,8
