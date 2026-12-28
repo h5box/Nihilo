@@ -1993,6 +1993,7 @@ impl Builder<'_> {
         each_node(block, "a scenario of a machine", &known, &mut found, |x, span, _| {
             let mut a = Args::new(x);
             match x.head.text.as_str() {
+                "air" => return Err(no_wind(&x.head.span)),
                 "ambient" => {
                     s.ambient_c = a.quantity(Measure::Celsius)?;
                     a.done()?;
@@ -2066,6 +2067,7 @@ impl Builder<'_> {
             }
         };
         let action = match n.head.text.as_str() {
+            "air" => return Err(no_wind(&n.head.span)),
             "block" => MachineAction::Block { joint: joint(&mut a)?.0, hold: hold(&mut a)? },
             "release" => MachineAction::Release { joint: joint(&mut a)?.0 },
             // load elbow -2Nm for 300ms
@@ -2388,6 +2390,12 @@ impl Builder<'_> {
 const ACTIONS: &[&str] = &[
     "block", "release", "load", "push", "pinch", "cut", "stop", "ambient", "set", "pulse", "press", "send", "fill", "hang", "go", "follow",
 ];
+
+/// `air 5m/s`, which only a scenario of a device may say.
+fn no_wind(at: &Span) -> Diag {
+    let e = Diag::error("E070", "in a machine the air does not go everywhere alike: the heat of its boards is judged in still air").at(at);
+    e.help("write `air` into a scenario of the device whose board lies in the wind")
+}
 
 /// No further argument; the block is read by the caller.
 fn finished(a: &Args) -> Result<(), Diag> {

@@ -1636,6 +1636,8 @@ message names some nets of the part of the circuit where that happens, and the p
 currents do not settle: look at these first. Usual causes are two ideal sources against each other, or an
 element with an absurd value. It also ends when a model tells the circuit of something later than its own
 moment and the next one is earlier: "asked to go back". That is a mistake of the model or of Nihilo.
+"A diode leads in both directions" at a temperature: it stands for an ideal one, and the 2 mV that a junction loses for each
+kelvin are more than drops across it. Write `tc_v 0` in its package.
 "The currents at ... do not add up" is always a mistake of Nihilo: parts of the circuit that are solved at their own
 pace disagree on the charge that went from one to the other, and rather than show voltages that no device has it stops.
 Below 1 uF to ground, 0.3 V at the net, or 1 mA in the mean nothing is said. The session answers nothing else from then on, but it can go
@@ -1691,7 +1693,7 @@ through resistors and switches only and says nothing where a diode, a transistor
 
 ### S026 - The mean of a bridge and its pulses
 
-`fab`, `redteam` and `evolve` take the mean of a period where a converter or the bridge of a motor drives a coil: a second
+`fab`, `redteam`, `evolve` and `sim --fine` take the mean of a period where a converter or the bridge of a motor drives a coil: a second
 of a converter is half a million pulses, and to compute each would take a quarter of an hour. Whether the mean is good
 enough for this circuit is looked at in two short stretches of the scenario that takes most from the supply: the one in which the last supply
 comes up, and the one with the heaviest load. Both are computed from the same state once by the mean and once pulse by
@@ -1955,6 +1957,14 @@ measured to be off. The scenario has not failed, and nobody says that it passes.
 `view` without a package and `view --page` play the scenarios of up to 60 s before they write the page. A longer one is not played for it: the page has no record of it, lists it under
 "Not run", and on the page of `view --page` plays it live when it is chosen, with the simplified circuit, and says that nobody has compared this with the full one in that
 scenario. `nihilo sim` and `nihilo fab` play it to its end and judge it; `nihilo small` compares the two forms in all scenarios, and the page knows of that afterwards.
+
+### S051 - Nobody has judged what a transistor bears at once
+
+A transistor that opens slowly, into a short circuit or in front of a large capacitor has volts across it and amperes through it at the same time. How many of both it bears, and for
+how long, says the diagram "safe operating area" of its datasheet and no number that a package has: its highest current, its volts and the heat of a second may each be kept while it dies
+within a millisecond. This note names a transistor that turned more than ten times as much into heat within 20 ms as it gets rid of in that time for good. It says neither that it
+bears this nor that it does not. Look for the volts and for the time in the diagram; the current at so many volts is there for a case at 25 °C, and a warm one bears less. For a bridge
+that switches often the heat of its edges is missing without `--exact`.
 
 ## Layout, enclosure, physics
 
@@ -2664,6 +2674,14 @@ Its package names the air that the part bears, `ambient`, and no limit for its i
 it hotter inside than that air may be. The coil of a relay may be: that of a GRK gets 140 C in air of 85 C, and its maker has counted
 it. A chip in a small case may not. Look into its datasheet for the largest temperature of the chip or the winding, or for the class of its
 insulation (B is 130 C, F is 155 C), and write `rating { junction ..150C }` into the package: P001 judges by that from then on.
+
+### P016 - Only its wind saves this board
+
+A scenario says that air goes along the board, `air 5m/s`, and with that air nothing gets too hot. Without it something would, under the same load: the message
+says what comes first, how warm it would get and how long that takes after the air has stopped. So long the program has to
+notice that the fan is stuck, the inlet is covered or a wire is off. No scenario shows that it does. Write one in which the air stops under
+the full load, `at 1s air 0m/s`, with what the board can feel of it: the thermometer that gets warmer, the current of
+the fan, its speed. If the program switches off in time this warning goes, and if it does not P001 says so.
 
 ## Reading boards back
 

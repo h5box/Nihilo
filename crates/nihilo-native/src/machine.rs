@@ -358,6 +358,11 @@ impl Whole {
         Ok(Whole { machine: m.clone(), design, project, parts, nets, cables })
     }
 
+    /// All its boards with their circuits in the small form, see [`crate::small`]. Only `scenario()` can be played with it.
+    #[doc(hidden)]
+    pub fn small(&self, firmware: &[Firmware]) -> Result<Image, Diags> {
+        crate::small::build(&self.project, &self.design, firmware)
+    }
     pub fn part(&self, unit: UnitId, part: PartId) -> Option<PartId> {
         self.parts[unit][part]
     }
@@ -539,6 +544,7 @@ impl Whole {
             chain: None,
             judge: false,
             seldom: None,
+            air: Vec::new(),
             steps,
             expects: expects.collect::<Result<_, _>>()?,
             origin: sc.origin.clone(),

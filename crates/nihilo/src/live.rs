@@ -284,6 +284,7 @@ pub fn device(image: &Image, d: &Design, sc: Option<&Scenario>, fidelity: Fideli
         chain: None,
         judge: false,
         seldom: None,
+        air: Vec::new(),
         steps: Vec::new(),
         expects: Vec::new(),
         origin: None,

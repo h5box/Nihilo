@@ -47,6 +47,21 @@ part Coil {
     pin 2 B passive
     model { inductor l A m henries 10mH; resistor r m B ohms 22ohm }
 }
+part Tank {
+    class capacitor
+    brief \"2.2 mF, just good enough for 5 V\"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { capacitor c A B farads 2.2mF }
+    rating { volts 5.02V }
+    source { mpn \"any\"; by-hand; price 0.1USD; as-of \"2026-12-25\" }
+    footprint \"1206\" {
+        pad 1 rect 1.13mm x 1.75mm at -1.46mm 0mm
+        pad 2 rect 1.13mm x 1.75mm at 1.46mm 0mm
+    }
+    body 3.1mm x 1.55mm x 0.55mm
+}
 ";
 
 /// A motor whose shaft somebody may hold.

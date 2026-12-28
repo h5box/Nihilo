@@ -361,6 +361,15 @@ fn run<'a>(d: &'a Design, setup: &Setup, r: &'a SimReport, index: usize, most: u
         },
     };
     let mine = |s: &&Step| s.node.is_none_or(|n| n == index);
+    let events = |sc: &'a Scenario| {
+        let air = sc
+            .air
+            .iter()
+            .map(|a| Event { at: a.at, does: Does::Says { text: format!("air {}", format_si(a.speed, Unit::MetrePerSecond)) } });
+        let mut all: Vec<Event> = air.chain(sc.steps.iter().filter(mine).map(event)).collect();
+        all.sort_by(|a, b| a.at.total_cmp(&b.at));
+        all
+    };
     let looks = looks(d, r, sc, index, n);
     let moments: Vec<f64> = looks.iter().map(|l| l.at).collect();
     let (waves, windows) = waves::pack(&n.waves, &moments, most, |net| volts(d, net));
@@ -373,7 +382,7 @@ fn run<'a>(d: &'a Design, setup: &Setup, r: &'a SimReport, index: usize, most: u
         passed: r.passed,
         fidelity: r.fidelity,
         ambient_c: sc.map(|s| s.ambient_c),
-        events: sc.map(|s| s.steps.iter().filter(mine).map(event).collect()).unwrap_or_default(),
+        events: sc.map(events).unwrap_or_default(),
         promises: r.checks.iter().filter(|c| !several || c.node == index).map(Promise::of).collect(),
         supply: Some(n.supply),
         firmware: n.firmware.iter().map(|f| Core { of: path(f.chip).into(), does: f }).collect(),

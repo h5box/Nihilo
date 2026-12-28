@@ -230,6 +230,8 @@ pub fn report(d: &Design, l: &Layout, watts: &[f64], amps: &[(PinRef, f64)], run
         endurance: None,
         ten_minutes: None,
         seldom: Vec::new(),
+        winds: Vec::new(),
+        calms: Vec::new(),
         rails: nihilo_physics::rail_drop(d, l, amps),
         said_of_ground: None,
         shunts: Vec::new(),

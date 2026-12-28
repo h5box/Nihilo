@@ -313,6 +313,7 @@ static struct {
     double *volts[2]; /* at a mark, at a space */
     double *late[2];  /* integral of what is left of the change towards each, V s */
     double **g, *amps, *farads, *answer;
+    int *low, *high; /* columns of each row of `g` before and behind which all is 0 */
 } here;
 static int *place; /* by node: 1 + its number in `here`, or 0 */
 
@@ -331,8 +332,11 @@ static void make_room(void) {
     double *all = numbers(here.g ? here.g[0] : NULL, room * room);
     here.node = need(realloc(here.node, room * sizeof(int)));
     here.g = need(realloc(here.g, room * sizeof(double *)));
+    here.low = need(realloc(here.low, room * sizeof(int)));
+    here.high = need(realloc(here.high, room * sizeof(int)));
     for (size_t i = 0; i < room; i++) {
         here.g[i] = all + i * room;
+        here.low[i] = here.high[i] = (int)i;
     }
     for (int i = 0; i < 2; i++) {
         here.volts[i] = numbers(here.volts[i], room);
@@ -396,6 +400,12 @@ static double at_node(const nh_device *d, const double *volts, int node) {
     return node < 0 ? 0 : place[node] ? volts[place[node] - 1] : volts_of(d, node);
 }
 
+/* A number of row i in column j may be other than 0 from now on. */
+static void meet(int i, int j) {
+    here.low[i] = j < here.low[i] ? j : here.low[i];
+    here.high[i] = j > here.high[i] ? j : here.high[i];
+}
+
 /* A conductance between two nodes with a voltage in series: i = g (va - vb - volts). */
 static void connect(const nh_device *d, int a, int b, double g, double volts) {
     int i = a < 0 ? 0 : place[a], j = b < 0 ? 0 : place[b];
@@ -410,6 +420,8 @@ static void connect(const nh_device *d, int a, int b, double g, double volts) {
     if (i && j) {
         here.g[i - 1][j - 1] -= g;
         here.g[j - 1][i - 1] -= g;
+        meet(i - 1, j - 1);
+        meet(j - 1, i - 1);
     } else if (i) {
         here.amps[i - 1] += g * (b < 0 ? 0 : volts_of(d, b));
     } else if (j) {
@@ -475,15 +487,32 @@ static void add_joint(const nh_device *d, const nh_joint_info *j, const double *
     }
 }
 
-/* Whether something is passed on to a pair, so that its driver is on. */
-static bool drives_pair(const nh_device *d, int talker) {
+/* By talker, whether something is passed on to it, so that the driver of a pair is on: as find_drivers() has seen it
+ * last. */
+static bool *driven;
+/* By pin, how many ports send there. */
+static int *sends_at;
+
+static void find_drivers(const nh_device *d) {
+    driven = driven ? driven : need(calloc((size_t)nh_board.talkers + 1, sizeof(bool)));
+    sends_at = sends_at ? sends_at : need(malloc(((size_t)nh_board.pins + 1) * sizeof(int)));
+    memset(sends_at, 0, ((size_t)nh_board.pins + 1) * sizeof(int));
+    for (int i = 0; i < nh_board.talkers; i++) {
+        driven[i] = talker_at(d, i)->sending;
+    }
     for (int i = 0; i < nh_board.talkers; i++) {
         const nh_talker *t = talker_at(d, i);
-        if (t->kind && is_on(d, i) && (t->to[0] == talker || t->to[1] == talker)) {
-            return true;
+        int pin[2];
+        ends_of(t, true, pin);
+        for (int k = 0; k < 2 && t->kind && is_on(d, i); k++) {
+            if (t->to[k] >= 0) {
+                driven[t->to[k]] = true;
+            }
+            if (pin[k] >= 0) {
+                sends_at[pin[k]]++;
+            }
         }
     }
-    return talker_at(d, talker)->sending;
 }
 
 /* Whether a switch is the output stage of a transceiver which says something of its own on the pair. In the circuit
@@ -501,7 +530,7 @@ static bool is_stage(const nh_device *d, const source *s, const nh_joint_info *j
         for (int k = 0; k < 2; k++) {
             int net = t->pins[k] < 0 ? -1 : nh_pins[t->pins[k]].net;
             if (net >= 0 && (j->at[0] == net || j->at[1] == net)) {
-                return i == s->talker || (t->kind == NH_RS485 && drives_pair(d, i));
+                return i == s->talker || (t->kind == NH_RS485 && driven[i]);
             }
         }
     }
@@ -524,7 +553,7 @@ static void add_pairs(const nh_device *d, const source *s) {
                 hold(a, space ? 0 : USB_VOLTS, 1 / USB_OHMS);
                 hold(b, space ? USB_VOLTS : 0, 1 / USB_OHMS);
             }
-        } else if (i == s->talker || drives_pair(d, i)) {
+        } else if (i == s->talker || driven[i]) {
             hold(a, space ? 0 : PAIR_VOLTS, 1 / PAIR_OHMS);
             hold(b, space ? PAIR_VOLTS : 0, 1 / PAIR_OHMS);
         } else {
@@ -558,7 +587,8 @@ static void add_pins(const nh_device *d, const source *s, int net) {
 
 static void assemble(const nh_device *d, const source *s, const double *volts) {
     for (int i = 0; i < here.count; i++) {
-        memset(here.g[i], 0, (size_t)here.count * sizeof(double));
+        memset(here.g[i] + here.low[i], 0, (size_t)(here.high[i] + 1 - here.low[i]) * sizeof(double));
+        here.low[i] = here.high[i] = i;
         here.g[i][i] = LEAK;
         here.amps[i] = here.farads[i] = 0;
     }
@@ -583,12 +613,16 @@ static void assemble(const nh_device *d, const source *s, const double *volts) {
 }
 
 /* Solves g x = b; g is symmetric and positive, and its lower half is taken apart in place the first
- * time. */
+ * time. collect() goes from node to node, so on a line with many boards only those meet that it has found soon after
+ * each other. What lies further from the diagonal than anything of the rows above is 0 and stays so. */
 static void factor(void) {
-    for (int k = 0; k < here.count; k++) {
-        for (int i = k + 1; i < here.count; i++) {
+    for (int k = 0, last = 0; k < here.count; k++) {
+        last = here.high[k] > last ? here.high[k] : last;
+        here.high[k] = last;
+        for (int i = k + 1; i <= last; i++) {
+            here.low[i] = k < here.low[i] ? k : here.low[i];
             double f = here.g[i][k] / here.g[k][k];
-            for (int j = k + 1; f != 0 && j < here.count; j++) {
+            for (int j = k + 1; f != 0 && j <= last; j++) {
                 here.g[i][j] -= f * here.g[k][j];
             }
             here.g[i][k] = f;
@@ -597,12 +631,12 @@ static void factor(void) {
 }
 static void solve(double *x) {
     for (int k = 0; k < here.count; k++) {
-        for (int i = k + 1; i < here.count; i++) {
+        for (int i = k + 1; i <= here.high[k]; i++) {
             x[i] -= here.g[i][k] * x[k];
         }
     }
     for (int i = here.count - 1; i >= 0; i--) {
-        for (int j = i + 1; j < here.count; j++) {
+        for (int j = i + 1; j <= here.high[i]; j++) {
             x[i] -= here.g[i][j] * x[j];
         }
         x[i] /= here.g[i][i];
@@ -633,6 +667,7 @@ static void settle(const nh_device *d, const source *s, double *volts) {
 /* Fills `here`: the wires around an output, at a mark and at a space. */
 static void look_around(const nh_device *d, source s) {
     collect(NULL, &s);
+    find_drivers(d);
     for (int space = 0; space < 2; space++) {
         s.space = space;
         for (int i = 0; i < here.count; i++) {
@@ -676,6 +711,7 @@ bool nh_talk_hangs(const nh_device *d, int pin) {
             return false;
         }
     }
+    find_drivers(d);
     double *volts = here.volts[0], *ohms = here.answer;
     int at = place[info->net] - 1;
     memset(volts, 0, (size_t)here.count * sizeof(double));
@@ -880,6 +916,23 @@ static bool is_fought(const nh_device *d, int out) {
     return false;
 }
 
+/* Whether nobody but port `out` sends on the wires of the last look_around(). */
+static bool sends_alone(const nh_device *d, int out) {
+    int own[2];
+    ends_of(talker_at(d, out), true, own);
+    for (int i = 0; i < here.count; i++) {
+        int node = here.node[i];
+        for (int k = node < nh_board.nets ? pins_on.first[node] : 0;
+             node < nh_board.nets && k < pins_on.first[node + 1]; k++) {
+            int pin = pins_on.item[k];
+            if (sends_at[pin] > (pin == own[0] || pin == own[1])) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 /* From one that sends to all who hear it, through whoever passes it on. */
 static void find_ways(nh_device *d, int from) {
     struct {
@@ -902,6 +955,7 @@ static void find_ways(nh_device *d, int from) {
         bool serial = is_serial(talker_at(d, out)->kind), fought = is_fought(d, out);
         if (serial && (d->exact || wants_edges(d, out))) {
             way_at(d, from, out)->aloud = todo[done].way.how;
+            way_at(d, from, out)->alone = sends_alone(d, out);
         }
         for (int i = 0; i < nh_board.talkers; i++) {
             const nh_talker *t = talker_at(d, i);
@@ -939,6 +993,7 @@ static void find_ways(nh_device *d, int from) {
                     continue;
                 }
                 w.aloud = way_at(d, from, i)->aloud;
+                w.alone = way_at(d, from, i)->alone;
                 *way_at(d, from, i) = w;
             }
         }
@@ -1399,7 +1454,23 @@ static void say_aloud(nh_device *d, int from, const nh_msg *m) {
         t->says_from = t->says_next = d->now;
         t->says_ps = m->bit_ps;
         t->aloud = true;
+        t->speaker = from;
         stirs(d, i);
+    }
+}
+
+/* The next level of a character at the pin of port `out`. Where nobody else sends on its wires, they lead where they
+ * led: look_around() has seen both levels there, and for each bit on a line with 60 receivers it would look at them
+ * all. */
+static void say_level(nh_device *d, int out, int pin, nh_out level) {
+    int speaker = talker_at(d, out)->speaker;
+    nh_talker *from = talker_at(d, speaker);
+    nh_way way = *way_at(d, speaker, out);
+    bool holds = from->wiring == d->wiring && way.aloud && way.alone;
+    uint64_t after = d->wiring + chatty(d)[nh_pins[pin].net];
+    nh_put(d, pin, level);
+    if (holds && d->wiring == after) {
+        from->wiring = after;
     }
 }
 
@@ -1460,11 +1531,11 @@ static void say_bit(nh_device *d, int i) {
     }
     if (t->said == t->says) {
         t->aloud = false;
-        nh_put(d, pin[0], t->rests);
+        say_level(d, i, pin[0], (nh_out)t->rests);
         return;
     }
     bool level = t->levels >> t->said & 1;
-    nh_put(d, pin[0], level ? NH_HIGH : NH_LOW);
+    say_level(d, i, pin[0], level ? NH_HIGH : NH_LOW);
     /* On to the next turn, or the end. */
     do {
         t->said++;
