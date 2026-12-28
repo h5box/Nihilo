@@ -54,11 +54,15 @@ def lamp(p):
 def between_rows(part):
     """The room between both rows, less a quarter of a millimetre at each of them, as long as the case."""
     row = re.search(r"dual \S+ pitch \S+ span (\S+) pad (\S+) x", "\n".join(part.lands))
+    leads = re.search(r"dual \S+ pitch \S+ span ([^. ]+(?:\.\d+mm)?)\.\.\S+ lead \S+?\.\.(\S+) x", "\n".join(part.lands))
     single = [(number(w), number(x)) for w, x in re.findall(r"pad \S+ rect (\S+) x \S+ at (\S+) ", "\n".join(part.lands))]
     if row:
         across = number(row.group(1)) - number(row.group(2)) - 0.5
     elif single and len({abs(x) for _, x in single}) == 1 and len({x for _, x in single}) == 2:
         across = min(2 * abs(x) - w for w, x in single) - 0.5
+    elif leads:
+        # Its lands follow from the leads and reach at most 0.65 mm behind the heel.
+        across = number(leads.group(1)) - 2 * number(leads.group(2)) - 1.8
     else:
         raise Missing("two rows of pads, one for each side")
     return "%smm x %smm" % (plain(across, 3), plain(part.body[1], 3))
@@ -210,30 +214,32 @@ def bench(names):
         for i, part in enumerate(unlike(group)[:3]):
             t, n = part.told, "%d%d" % (g + 1, i + 1)
             held, slow = stocked((5 - t["volts"]) / t["ic"]), 10e3
-            for kind, ohms in (("A", 100.0), ("B", held), ("C", slow)):
+            # What the bench drives through a transistor it bears, also when its light is brightest.
+            load = 100.0 if 5 / 100.0 <= t["high"] else stocked(5 / (0.95 * t["high"]))
+            for kind, ohms in (("A", load), ("B", held), ("C", slow)):
                 k = kind + n
                 device += ["net IN%s" % k, "net OUT%s" % k, "o%s: %s" % (k, call(name, group, part)), "V5 -- o%s.A" % k, "o%s.K -- IN%s" % (k, k),
                            "V5 -- r%s: Res(%s) -- OUT%s" % (k, si(ohms, "ohm", 4), k), "o%s.C -- OUT%s" % (k, k), "o%s.E -- GND" % k]
                 harness += ["l%s: BenchLoad" % k, "l%s.P -- IN%s" % (k, k), "l%s.N -- GND" % k]
             now = 1.0
 
-            def out(share):
-                """What 100 ohm leave of 5 V, within 2 % of the current."""
-                fall = 100 * t["rated"] * share
+            def out(share, t=t, load=load):
+                """What its load leaves of 5 V, within 2 % of the current."""
+                fall = load * t["rated"] * share
                 return "%s..%s" % (si(5 - 1.02 * fall - 1e-3 - sags, "V", 5), si(5 - 0.98 * fall + 1e-3, "V", 5))
 
             for amps, volts in t["curve"]:
                 steps += ["at %sms set lA%s.amps %s" % (plain(now), n, si(amps, "A", 4)), "expect volts INA%s %s..%s from %sms to %sms" % (n, si(5 - volts - 0.02, "V", 5), si(5 - volts + 0.02, "V", 5), plain(now + 0.5), plain(now + 1))]
                 now += 1
             for amps, share in t["light"]:
-                if amps * share * t["ratio"] * 100 > MOST_FALL or amps * share * t["ratio"] > t["high"]:
+                if amps * share * t["ratio"] * load > MOST_FALL or amps * share * t["ratio"] > t["high"]:
                     continue
                 steps += ["at %sms set lA%s.amps %s" % (plain(now), n, si(amps, "A", 4)), "expect volts OUTA%s %s from %sms to %sms" % (n, out(share * t["ratio"] * amps / t["rated"]), plain(now + 0.5), plain(now + 1))]
                 now += 1
             steps.append("at %sms set lA%s.amps %s" % (plain(now), n, si(t["rated"], "A", 4)))
             for ratio in (t["least"], t["most"], t["ratio"]):
                 steps.append("at %sms set oA%s.ratio %s" % (plain(now), n, plain(ratio)))
-                if t["rated"] * ratio * 100 < MOST_FALL:
+                if t["rated"] * ratio * load < MOST_FALL:
                     steps.append("expect volts OUTA%s %s from %sms to %sms" % (n, out(ratio), plain(now + 0.5), plain(now + 1)))
                 now += 1
             # The table has a typical number, or only a highest one.
@@ -243,17 +249,17 @@ def bench(names):
             steps += ["set lC%s.amps %s" % (n, si(t["rated"], "A", 4)), "at 2ms set lC%s.amps 0A" % n, "expect volts OUTC%s ..4.5V from 1ms to %sms" % (n, plain(2 + 1e3 * 0.9 * edge)),
                       "expect volts OUTC%s 4.5V.. from %sms to %sms" % (n, plain(2.02 + 1e3 * 2.5 * edge), plain(3 + 1e3 * 2.5 * edge))]
             last = max(last, now, 3 + 1e3 * 2.5 * edge)
-            warm.append((n, t, out))
+            warm.append((n, t, out, load))
     # One that nobody uses: both ends of its light on ground must not end the run.
     device += ["net REST", "idle: " + call(names[0][0], names[0][1], names[0][1][0]), "idle.A -- GND", "idle.K -- GND", "V5 -- rest: Res(10k) -- REST", "idle.C -- REST", "idle.E -- GND"]
     steps.append("expect volts REST 4.95V.. from 1ms to 2ms")
     now = last
     span = [max((w[1]["span"][0] for w in warm if w[1]["span"][0] is not None), default=-40.0), min((w[1]["span"][1] for w in warm if w[1]["span"][1] is not None), default=100.0)]
-    for celsius in sorted({c for _, t, _ in warm for c, _ in t["warmth"] if c != 25.0 and span[0] <= c <= span[1]}):
+    for celsius in sorted({c for _, t, _, _ in warm for c, _ in t["warmth"] if c != 25.0 and span[0] <= c <= span[1]}):
         steps.append("at %sms ambient %sC" % (plain(now), plain(celsius)))
-        for n, t, out in warm:
+        for n, t, out, load in warm:
             share = dict(t["warmth"]).get(celsius)
-            if share and t["rated"] * t["ratio"] * share * 100 < MOST_FALL:
+            if share and t["rated"] * t["ratio"] * share * load < MOST_FALL:
                 steps.append("expect volts OUTA%s %s from %sms to %sms" % (n, out(share * t["ratio"]), plain(now + 0.5), plain(now + 1)))
         now += 1
     text = "// The curve of its light and how much comes over, by light and by warmth; what stays at its transistor; how long it goes on in the dark.\n"
