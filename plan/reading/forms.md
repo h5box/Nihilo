@@ -572,8 +572,7 @@ Pins: `B`, `E`, `C`, all `passive`; with two transistors `B1 E1 C1 B2 E2 C2`. Th
 | transistors | x | | how many of this kind are in the case |
 | darlington | word: yes no | | |
 | base_ohms | ohm | | resistor in front of the base (R1); `-` without one |
-| shunt_ohms | ohm | | resistor between base and emitter (R2); `-` without one. Of a Darlington that of the second transistor |
-| inner_ohms | ohm | | Darlington: resistor between base and emitter of the first transistor |
+| shunt_ohms | ohm | | resistor between base and emitter (R2); `-` without one |
 | collector_base | V | | VCBO |
 | gain | x | each ic; vce | hFE, for each collector current of the table, for your rank |
 | saturation | V | each ic ib | VCE(sat) |
@@ -860,8 +859,7 @@ that side.
 | drives | word: strong weak pass | | its outputs drive, hold weakly (some kΩ), or it only joins the two sides through a transistor with pull-ups |
 | pull_ohms | ohm | | pull-up resistors inside |
 | hold_ohms | ohm | | resistance behind a weak output |
-| pass_ohms | ohm | each ven; vi io | on-resistance of the transistor between the sides, for each voltage of its gate |
-| threshold | V | | how far that gate lies above the lower reference, if the text says so |
+| pass_ohms | ohm | | on-resistance of the transistor between the sides |
 | output_low | V | each pin vcc isink | VOL, `most` |
 | output_high | V, xVCC | each pin vcc isource | VOH, `least` |
 | supply_order | word: a-below-b any | | VCCA may not be above VCCB, or the document says that every order is allowed |
@@ -1086,7 +1084,7 @@ letters `A`, `B` for the two sides of a button, `COM`, `NO`, `NC` for change-ove
 | positions | x | | |
 | momentary | word: yes no | | returns by itself |
 | joined | text | | pads that are one piece inside, also while nobody touches it, from the circuit in the drawing, the lower number first: `1-2/3-4` for a button with four legs; `-` if there are none |
-| closes | text | | which pads it connects, of joined ones the lowest: `1-3` for that button; of a change-over or slide switch one pair for each position, the one that is drawn first: `2-1/2-3`; of an encoder without its button `A-C/B-C`, by the pads of `pins.csv`; with two poles the pairs of the first, then those of the second: `1-2/2-3/4-5/5-6`; of a limit switch first the pair that is joined at rest |
+| closes | text | | which pads it connects, of joined ones the lowest: `1-3` for that button; of a change-over or slide switch one pair for each position, the one that is drawn first: `2-1/2-3`; of an encoder without its button `A-C/B-C`, by the pads of `pins.csv` |
 | force | N | | operating force |
 | travel | mm | | until it switches |
 | bounce | s | | contact bounce |
@@ -1096,9 +1094,6 @@ letters `A`, `B` for the two sides of a button, `COM`, `NO`, `NC` for change-ove
 | cycles | x | | with the rated load |
 | pulses | x | | encoders: pulses in a turn |
 | detents | x | | encoders: detents in a turn |
-
-In `case.csv` also: `lever_along` and `lever_across`, the thickness of the lever of a slide switch along its way and across it; `bush`, the outer
-diameter of the bush of an encoder. `height` of a limit switch is that of its lever at rest, of an encoder that of its body without the bush.
 
 ### relay
 
@@ -1181,7 +1176,7 @@ Bridges for motors that are controlled by pins alone. Pins: motor and logic supp
 | low_ohms | ohm | | of one lower switch, same line |
 | both_ohms | ohm | | of both together, if that is what is printed |
 | phase_forward | word: low high | | with an input for the direction (PH, DIR): its level for current from the first output to the second (OUT1 to OUT2); `-` without such an input |
-| limit_constant | V | | K of I = K / R, amperes times ohms, for a limit set by a resistor to ground; the voltage at a shunt, if nothing outside sets it |
+| limit_constant | V | | K of I = K / R, amperes times ohms, for a limit set by a resistor to ground |
 | sense_gain | V/V | | for a limit by a shunt: reference voltage over shunt voltage (10 in I = VREF / (10 R)) |
 | mirror_ratio | A/A | | current out of the mirror pin (IPROPI) for one ampere of the motor, as printed: `1575 uA/A` |
 | trip_current | A | | overcurrent protection |
@@ -1356,9 +1351,6 @@ block `inputs` only the logic side.
 | pump_capacitor | F | vcc | first line of the table of capacitors |
 | supply_current | A | | on, no load |
 | shutdown_current | A | | |
-| pump_volts | V | | what the pump makes at V+ |
-| delay_receive | s | | from the line to the output of a receiver |
-| driver_slew | V/s | | only if a typical one is printed |
 
 ### lin: inputs, chip
 
@@ -1378,9 +1370,6 @@ Pins: battery `power-in`, `LIN`, `RXD` `open-drain` if the document says so, `TX
 | short_current | A | | |
 | dominant_timeout | s | | |
 | receiver_delay | s | | |
-| start_mode | word: sleep standby | | what it does with a supply before anybody wakes it |
-| normal_delay, sleep_delay | s | | from the enable to normal mode, until characters pass, and to sleep |
-| wake_dominant | s | | how long the wire has to be low to wake it |
 | current_recessive | A | | normal mode, bus recessive |
 | current_dominant | A | | normal mode, bus dominant |
 | current_standby | A | | |
@@ -1522,10 +1511,6 @@ Pins: both supplies `power-in`, both grounds `ground`, inputs `input`, outputs `
 | common_mode | V/s | | |
 | isolation | V | | withstand voltage for a minute, rms, of your case |
 | working_voltage | V | | highest lasting working voltage, rms, of your case |
-| output_low_loaded, output_high_loaded | V | isink, isource | signals only: what the output keeps, or lacks from its supply, with the highest current printed |
-| output_low_2 | V | isink | two-wire only: side 2, while `output_low` is that of side 1 |
-| delay_rise_12, delay_fall_12, delay_rise_21, delay_fall_21 | s | vcc | two-wire only: both edges from side 1 to side 2 and back, at the highest supply printed |
-| lockout_rise_1, lockout_rise_2 | V | | voltage from which on a side works |
 | creepage | mm | | of your case |
 
 ### cell
@@ -1660,9 +1645,6 @@ as `body_across` and `body_along`, thickness as `height`.
 | life | h | | |
 | mass | g | | |
 | hole_distance | mm | | between two screw holes along a side |
-| speed_least | rpm | | with PWM: the speed at no duty |
-| tach_current, tach_low, tach_volts | A, V, V | | highest current that TACH takes, the voltage it keeps then, and the highest it bears |
-| input_high, input_low | V | pin=PWM | |
 
 ### pump
 
