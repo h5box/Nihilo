@@ -1,0 +1,38 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+output_tolerance,-1,0.2,1,%,-,5
+reference_voltage,0.796,0.8,0.804,V,-,5
+adjust_current,-,95,250,nA,-,6
+adjust_range,0.8,-,3.6,V,-,4
+dropout,-,115,195,mV,iout=3A; VIN dropout VQFN legacy chip,6
+current_limit,3.8,-,6,A,-; VQFN legacy chip,6
+short_current,-,-,-,-,-,-
+quiescent_current,-,2,4,mA,iout=0mA..3A; IBIAS pin current,6
+loaded_current,-,-,-,-,iout=-,-
+shutdown_current,-,1,100,uA,-,6
+line_regulation,-,0.0005,0.05,%/V,vin=vout+0.3V..5.5V; VQFN legacy chip,5
+load_regulation,-,0.013,-,%/mA,iout=0mA..50mA; legacy chip,5
+startup_time,-,100,-,us,-; CSS=open IOUT=1.5A legacy chip,7
+input_capacitor,1,-,-,uF,-,4
+output_capacitor,0,-,-,uF,-; legacy chip,4
+output_esr,-,-,-,-,-,-
+discharge_ohms,-,0.83,-,kohm,-; new chip only,7
+reverse,-,-,-,-,-,-
+enable_high,1.1,-,-,V,-,7
+enable_low,-,-,0.4,V,-,7
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,0.1,1,uA,-,7
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,14.7,-,C/W,-; RGW legacy chip,5
+theta_jc_bottom,-,3.9,-,C/W,-; RGW legacy chip,5
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,155,-,C,-; legacy chip,7
+shutdown_release,-,140,-,C,-,7
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,IN,-,-,pin=OUT,4

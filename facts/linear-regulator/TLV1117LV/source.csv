@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV1117LV 1-A, Positive Fixed-Voltage, Low-Dropout Regulator",,,,,1
+document,SBVS160C,,,,,1
+revision,C,,,,,1
+date,JANUARY 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv1117lv.pdf,,,,,-
+sha256,84091b2a9521014cf80b72dca4cf6edf4dba2773d4aaec0d5716dbd1ff412bb8,,,,,-
+pages,25,,,,,-
+number,TLV1117LV33DCYR,SOT-223-4,-40C..125C,reel 2500,-,18
+number,TLV1117LV18DCYR,SOT-223-4,-40C..125C,reel 2500,output_voltage=1.8V,18
+number,TLV1117LV12DCYR,SOT-223-4,-40C..125C,reel 2500,output_voltage=1.2V,18
+number,TLV1117LV15DCYR,SOT-223-4,-40C..125C,reel 2500,output_voltage=1.5V,18
+number,TLV1117LV15DCYT,SOT-223-4,-40C..125C,-,output_voltage=1.5V,18
+number,TLV1117LV18DCYT,SOT-223-4,-40C..125C,reel 250,output_voltage=1.8V,18
+number,TLV1117LV25DCYR,SOT-223-4,-40C..125C,reel 2500,output_voltage=2.5V,18
+number,TLV1117LV25DCYT,SOT-223-4,-40C..125C,reel 250,output_voltage=2.5V,18
+number,TLV1117LV28DCYR,SOT-223-4,-40C..125C,reel 2500,output_voltage=2.8V,18
+number,TLV1117LV28DCYT,SOT-223-4,-40C..125C,-,output_voltage=2.8V,18
+number,TLV1117LV30DCYR,SOT-223-4,-40C..125C,reel 2500,output_voltage=3.0V,18
+number,TLV1117LV30DCYT,SOT-223-4,-40C..125C,-,output_voltage=3.0V,18

@@ -1,0 +1,10 @@
+- Datasheet SBVS066T lists both "legacy chip" and "new chip" for RGW without mapping order numbers to die revision; Rule 6d takes the first printed line (legacy chip).
+- New chip values where different: RthetaJA=34.7, RthetaJB=13.5, RthetaJC(bot)=3.6 C/W (p.5); accuracy typ +-0.3% (p.5); line reg 0.001/0.05 %/V (p.5); load reg 0.09 %/mA (0-50mA) and 0.09 %/A (50mA-3A) (p.5); dropout 120/200 mV (p.6); ICL 3.9-5.5 A (p.6); startup 250 us (p.7); COUT min 2.2 uF (p.4); TSD 165 C (p.7); RPULLDOWN 0.83 kohm (833 ohm on p.17) new chip only.
+- Legacy chip load reg for 50mA-3A is 0.03 %/A (p.5). `adjust_current` printed as -250/95/250 nA -> unsigned most 250 nA per Rule 9.
+- VBIAS dropout (p.6, max): 1.62 V (3A), 1.35 V (1A), 1.27 V (500mA), 1.16 V (100mA). Recommended VBIAS min is 2.7 V or VOUT+VDO(BIAS) (p.4 footnote 2).
+- `source.csv` lists RGW orderable numbers only (`RGWR`, `RGWRM3`, `RGWT`; `.A` and `G4` omitted per Rule 2); `M3` suffix is not explained in the datasheet.
+- `limits.csv` `ambient` (-40C..125C) comes from Package Option Addendum Op temp (p.34); Recommended Conditions (p.4) specify TJ only.
+- `PG` sink current `max` is 1 mA (VOL test current p.7, recommended p.18); abs max IPG is 1.5 mA (p.4).
+- `EN` prose (p.17) gives 0.8 V typ threshold and 50 mV typ hysteresis (p.7); `EN` must not be left floating (p.3).
+- `CIN` min is 1 uF (4.7 uF if VIN and VBIAS share one supply, p.4 footnote 3). When VBIAS and EN are present without VIN, OUT outputs ~50 uA (p.23); reverse-current behavior is not stated.
+- `RGW0020A` (VQFN-20, 5x5 mm, p.39-40): square package, thermal pad 3.15+-0.1 mm, land centres 4.65 mm, pad 0.75x0.31 mm.

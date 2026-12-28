@@ -1,0 +1,9 @@
+- Junction temperature contradiction: sec 6.3 (p.4), p.1, sec 6.1/6.5 headers, and addendum (p.18-19) specify -40 to 105 C, while the last row of sec 6.5 (p.5) lists Operating junction temperature -40 to 125 C. Entered -40C..105C.
+- Output tolerance (p.5): sec 6.5 prints MIN -3.0%, TYP +/-2.0%, MAX 3.0% over line/load/temp (and -2%/+2% at 25 C); entered -3.0/3.0 % without typical.
+- Line and load regulation (p.5) print +/-1.0% in TYP column; entered 1.0 % per forms.md rule 4 (drop +/- outside tolerance/accuracy).
+- Quiescent current headline (p.1) says 500 nA, whereas sec 6.5 table (p.5) gives IGND = 420 nA typ / 800 nA max at IOUT=0 mA (and 8 uA typ at 150 mA).
+- Shutdown current (p.5): ISHDN(GND) is 18 nA typ / 150 nA max (entered); ISHDN(OUT) reverse/output leakage (VIN=open, VEN=0.4V) is 137 nA typ / 500 nA max (p.14 sec 8.3.2 text says typically 170 nA).
+- Output capacitor: typical application (p.1, p.11 Fig 19) uses 2.2 uF, while sec 6.5 (p.5) and Fig 18 (p.10) use 1.0 uF; minimum for stability is 1.0 uF (p.11).
+- No output pulldown resistor (p.1, p.9); PMOS body diode conducts when VOUT > VIN with unlimited current (p.9 sec 7.3.1).
+- EN and OUT must not exceed VIN + 0.3 V (p.4, p.11). EN pin state when left open is not stated.
+- Addendum (p.18-19): orderable variants cover 1.8V, 1.9V, 2.6V, 3.0V, 4.2V (skipped .A and G4 plating variants).

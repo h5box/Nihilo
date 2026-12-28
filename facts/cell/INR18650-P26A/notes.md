@@ -1,0 +1,6 @@
+- Official 1-page Product Data Sheet from molicel.com (`INR18650P26A-V2-80087.pdf`; HTTP Last-Modified 2019-09-04). No document number, revision, or date is printed on the page itself (`document`, `revision`, `date` set to `-`).
+- Capacity table prints `Typical 2600 mAh` (`9.5 Wh`) without stating a discharge rate (`rate=-`).
+- Discharge Rate Characteristics graph is measured at 23 C (no 25 C curve), with slowest rate `0.52A` (red curve) reaching the 2.5 V cutoff at ~2570 mAh. `discharge_curve` values are sampled at 0/20/40/60/80/100% of that ~2570 mAh curve span (0% is ~4.17 V just inside the left frame line; caption has a typo `Cut 0ff`).
+- Table prints `Internal Resistance AC (1 KHz): 20 mΩ (Max)` and no DC resistance.
+- Cycle Characteristics plot shows 0-500 cycles at 10 A and 20 A (~90% capacity remaining at 500 cycles) with no rated cycle-life number in the table (`cycles` left `-`).
+- Bare cylindrical steel-can 18650 cell with no protection circuit mentioned (`protection=no`). Disclaimer states specifications are for reference only.

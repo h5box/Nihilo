@@ -1,0 +1,10 @@
+- No document number is printed; header/footer identify `SPX3819`, `December 2019`, `Rev. 2.0.5` (rev history p13 gives `12/05/19`). Reel quantity is not printed in Ordering Information (`packing` = `-`).
+- `Operating Temperature Range` on p4 Ordering Info is given as junction temperature (`-40°C≤TJ≤+125°C`), so `ambient` in `limits.csv` is `-`.
+- `OPERATING RATINGS` (p2) gives `EN`: `0.0V to VIN` (upper end hangs on `VIN`, recorded as `-`). `ABSOLUTE MAXIMUM RATINGS` names only `VIN, EN` (-20V to +20V), not `BYP` or `VOUT`.
+- Table labels on p2 can mislead: `Quiescent Current (IGND)` is actually shutdown current (`VENABLE ≤ 0.4V` typ 0.05 µA, `VENABLE = 0.25V` over temp max 8 µA), while `Ground Pin Current (IGND)` is the regulating current (90 µA typ / 190 µA max at 100 µA; 6.5 mA typ / 30.0 mA max at 500 mA).
+- `Line Regulation` (p2) gives typ `0.04 %/V` at `VIN = VOUT+1 to 16V, VEN ≤ 6V` (25°C), max `0.2 %/V` over full temp at `VIN = VEN = VOUT+1 ≤ 8V`, and max `0.2 %/V` (25..85°C) at `VIN = VEN = VOUT+1 ≤ 16V`.
+- Pin 4 is `BYP` on fixed versions like `SPX3819M5-L-3-3/TR` and `ADJ` on adjustable versions (p8 formula uses `1.235V`).
+- Page 7 recommends `2.2µF` aluminum electrolytic for most circuits or `1µF` tantalum for the same stability; `CIN` is not recommended in text/circuits (p3 noise test uses `CIN = 1µF, CL = 1.0µF`).
+- Page 1 lists "Reverse Battery Protection" (consistent with -20V VIN AMR), not output-to-input reverse current blocking, so `reverse` is `-`.
+- Thermal shutdown is mentioned (p1, p2 Note 1) without a trip temperature or hysteresis value.
+- Page 12 SOT-23-5 land pattern values are all in parentheses (reference dimensions -> `typical`).

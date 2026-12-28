@@ -1,0 +1,9 @@
+- Misprint in Section 6.4 Thermal Information (p. 4): row 3 symbol reads `RθJC(top)` while its description says "Junction-to-board thermal resistance" (`12 °C/W`); recorded as `theta_jb` = `12 C/W`. Row 2 is `θJCtop` = `47.2 °C/W` (no `θJC(bot)` is printed).
+- Table 6.5 (p. 5) footnote (1) states `VDO` is measured for devices with `VOUT(nom) = 2.5 V` so `VIN = 2.45 V`, while the table splits rows into `VOUT < 3.3 V` (used for `TLV1117LV18DCYR`) and `VOUT >= 3.3 V` (used for `TLV1117LV33DCYR`).
+- `output_tolerance` differs per part: `±1.5%` for `VOUT > 2 V` (`TLV1117LV33DCYR`), `±2%` for `1.5 V <= VOUT < 2 V` (`TLV1117LV18DCYR`).
+- `junction` uses Section 6.5 operating range `-40..125 C` (also p. 13); Abs Max Section 6.1 allows `-55..150 C` (`junction_most` = `150 C`).
+- `ambient` `-40..125 C` is from the Package Option Addendum `Op temp (°C)` column (p. 18; also Features p. 1).
+- `output_capacitor`: Section 8.2.2.1 (p. 13) requires a `1.0-uF` ceramic capacitor (effective capacitance > `0.5 uF` after bias/temp/aging); do not use an electrolytic output capacitor (p. 14).
+- `input_capacitor`: not required for stability (`0.1..1.0 uF` good practice; `0.1 uF` may be needed if source impedance > 2 ohm, pp. 13-14); typical circuit shows `1 uF` (pp. 1, 13).
+- `reverse`: PMOS body diode conducts when `VOUT > VIN`; external current limiting to 5% of rated output current is recommended for extended reverse voltage (Section 7.3.1, p. 11).
+- Package Option Addendum (p. 18, dated 14-Jun-2026): `TLV1117LV12DCYR` is NRND; `TLV1117LV15DCYT`, `TLV1117LV28DCYT`, `TLV1117LV30DCYT` are Obsolete with blank quantity; `.A`/`.B` plating variants omitted per Section 2.
