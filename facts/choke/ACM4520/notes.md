@@ -1,0 +1,8 @@
+- Source: original TDK catalog sheet cmf_commercial_power_acm4520_en dated 20240527 (4 pages, LCSC mirror); matches the older 20151227 RS-Online copy (7 pages) on all electrical and mechanical values.
+- Order number casing: the list writes ACM4520-901-2P-t000 (lowercase t, matching LCSC C41519), while the TDK datasheet prints uppercase ACM4520-901-2P-T000 (T = 180 mm reel, 800 pcs/reel).
+- Rated current (limits.csv amps): p.1 prints two max columns, 2.3 A at 60 C and 2.0 A at 85 C. Chose 2.0 A per Rule 6c (widest temperature range up to the 85 C operating limit).
+- Missing items: inductance, cutoff (-3 dB differential), and withstand voltage between windings are not printed in the datasheet (left -). Insulation resistance is 10 Mohm min. (p.1, Keysight 4339A) — not entered as withstand voltage.
+- Polarity / pins: p.3 circuit diagram shows winding 1 between pads 1 and 4 (1A/1B) and winding 2 between pads 2 and 3 (2A/2B), marked "No polarity".
+- Impedance curve (p.2): Impedance vs. Frequency is plotted for 1..1000 MHz (common and differential mode); 901 CM peaks just above 1000 ohm around 130-150 MHz (no numeric values read from curve).
+- Dimensions (p.3): across axis is between pad rows {1,2} and {4,3} (span 4.7+/-0.2, body_across 4.5, lead_length 0.65); along axis is along each row (body_along 4.5+/-0.2, lead_width 0.75, pitch 2.0 center-to-center).
+- Land pattern (p.3): land_length 1.25, land_inner 3.5, land_width 0.95, land_pitch 2.0 (pad gap along row 1.05 mm; land_outer and land_centres are not printed so left -). Individual weight 0.144 g; storage temp after assembly -40..85 C.

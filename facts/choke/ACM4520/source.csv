@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,TDK,,,,,1
+title,Common mode filters For power line ACM series ACM4520 type,,,,,1
+document,cmf_commercial_power_acm4520_en,,,,,-
+revision,-,,,,,-
+date,20240527,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/43d32cdc8035b7a7635019687e077879.pdf,,,,,-
+sha256,39face339e596933939d4e29c06b954236cf65d43bc06674364fc095d0271de0,,,,,-
+pages,4,,,,,-
+number,ACM4520-901-2P-t000,ACM4520,-40C..85C,reel 800,-,1
+number,ACM4520-231-2P-T000,ACM4520,-40C..85C,reel 800,impedance=230ohm,1
+number,ACM4520-421-2P-T000,ACM4520,-40C..85C,reel 800,impedance=420ohm,1
+number,ACM4520-142-2P-T000,ACM4520,-40C..85C,reel 800,impedance=1400ohm,1

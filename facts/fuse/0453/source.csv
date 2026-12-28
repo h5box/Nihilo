@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,1
+title,451/453 Series Very Fast-Acting Fuse,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,12/01/25,,,,,1
+address,https://www.gocarelectronic.es/pdf/0451750MRLLF.pdf,,,,,-
+sha256,b8dc5ed642ff14808fd76505efada7b4cf04fed318cd811d13695e4b00afa32f,,,,,-
+pages,4,,,,,-
+number,0453010.MR,NANO2,-55C..125C,reel 1000,-,2
+number,0453005.MR,NANO2,-55C..125C,reel 1000,amps=5A,2

@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,TDK,,,,,1
+title,Common Mode Filters / Chokes ACM12V-701-2PL-TL00,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,"March 14, 2023",,,,,1
+address,https://static.chipdip.ru/lib/797/DOC059797765.pdf,,,,,-
+sha256,d8d0f757782de2d1e85259e10911789d2cce53b67b6be2c215fe83afa6e680f4,,,,,-
+pages,3,,,,,-
+number,ACM12V-701-2PL-TL00,ACM12V,-40C..125C,reel 500,-,1

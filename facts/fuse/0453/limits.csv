@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+0453010.MR,amps,,-,10A,2
+0453005.MR,amps,,-,5A,2
+all,volts,,-,125V,2
+all,ambient,,-55C,125C,4

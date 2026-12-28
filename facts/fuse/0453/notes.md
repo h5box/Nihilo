@@ -1,0 +1,8 @@
+- Combined Littelfuse 451/453 Series datasheet (`Revised: GD. 12/01/25`, 4 pages, no document number printed). `GD.` stays fixed across editions, so `revision` is `-` and `date` is `12/01/25`.
+- Full `0453...` ordering numbers are not printed verbatim in the PDF; only the numbering key is shown (`453` = silver-plated caps, RoHS-only without `L` suffix; `MR` = 1000 pcs 12 mm tape and reel; `NR` = 5000 pcs).
+- Package code (`2410`/`6127`) is not printed in the datasheet; named `NANO2` from the Nano2 SMF product description.
+- `0453005.MR` prints `50A @125VAC/VDC`, split into separate `v=125Vac` and `v=125Vdc` rows in `values.csv`. Both parts include PSE (`100A @100VAC`). `0453010.MR` drops to `35A @125 VAC` while keeping `50A @125 VDC` and has no `10,000A @75VDC` rating.
+- Nominal cold resistance is measured at 10% of rated current, 25°C; nominal melting I2t is calculated at 8 ms. Voltage drop at rated current is not printed.
+- Page 3 Temperature Re-rating Curve note: curve derating (~110% at -55°C, ~101% at 25°C, ~91% at 125°C) is in addition to standard 25% derating for continuous operation.
+- Dimensions (page 4): flush square end caps (`2.69 ± 0.25 x 2.69 ± 0.25 mm`, cap length `1.45 mm` nominal) over `6.10 ± 0.20 mm` overall length. Exposed ceramic length is not printed, so both `span` and `body_across` use `6.10 ± 0.20 mm`; `lead_width` uses `2.69 ± 0.25 mm`. `land_centres` is not printed.
+- `0453010.MR` carries cURus, CSA, TUV, PSE, CE, UKCA (no cULus); `0453005.MR` carries CSA, PSE, cULus, TUV, CE, UKCA (no cURus).

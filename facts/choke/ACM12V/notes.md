@@ -1,0 +1,8 @@
+- Source is the TDK Product Center single-part PDF (`DOC059797765.pdf`, Creation Date March 14, 2023) mirrored by ChipDip (`static.chipdip.ru`). No TDK document number or revision is printed, and no other ACM12V order numbers appear in this file. `product.tdk.com`, `mouser.com`, `arrow.com`, `tme.eu`, and `marutsu.co.jp` refused/closed access; `farnell.com` timed out.
+- Winding polarity/pinout: page 3 Circuit Diagram omits pin numbers and states "No polarity"; pairing 1-4 (1A-1B) and 2-3 (2A-2B) follows the page 3 Shape & Dimensions layout (pads 1,2 on left, 4,3 on right; coil axis runs horizontally across the (7.4) mm gap).
+- Rated voltage is printed as `80VDC` (recorded as `80V`). Insulation resistance is `10MΩ` min. (not a dielectric withstand voltage, so `withstand` is `-`).
+- Inductance is printed as `Common-mode Inductance 7.6µH at 1MHz (Ref.)` (not explicitly labeled per winding).
+- DC resistance `6mΩ Max.` is listed under Electrical Characteristics without stating per-winding vs total, recorded as `resistance` per the form.
+- Part drawing prints `lead_width=2.7±0.2` and gap `2.5±0.2` between same-side pads, but does not print center-to-center `pitch` (so `pitch` is `-`); land pattern prints `land_pitch=5.2`, `land_outer=14.0`, `land_inner=7.6typ.`, `land_width=2.7` (no `land_length` or `land_centres`).
+- Terminals wrap flush at the ends, so `span` and `body_across` are both `12.0±0.3` (across the winding direction); `body_along` is `11.0±0.3` (along the two-pad rows).
+- Operating temp range `-40 to 125°C` does not note whether self-heating is included in this single-part PDF; packing is 330mm embossed plastic reel (24mm tape), 500pcs/reel; weight 2.3g; AEC-Q200 qualified.

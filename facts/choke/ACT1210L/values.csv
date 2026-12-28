@@ -1,0 +1,6 @@
+item,least,typical,most,unit,condition,page
+impedance,-,-,-,-,f=-,-
+inductance,-,200,-,uH,; f=100kHz +30/-10%,6
+resistance,-,-,5.5,ohm,-,6
+cutoff,-,-,-,-,-,-
+withstand,-,-,-,-,-,-

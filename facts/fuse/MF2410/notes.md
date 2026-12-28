@@ -1,0 +1,8 @@
+- `limits.csv` `volts` is `250V` **AC only**: the datasheet gives no DC voltage rating anywhere (only 250 V AC, interrupting rating 100 A @ 250 V AC).
+- No document number or revision letter is printed; only `Rev. December. 2025` appears at the top right of pages 1-5 (PDF metadata CreationDate 2025-12-01).
+- Ordering Information footnotes (p. 1): cold DCR is measured at <=10% rated current and 25 C ambient; voltage drop (max 123 mV) is measured at 100% rated current; nominal melting I2t (3.00 A2s) is at 0.001 s pre-arcing time; black marking code for 2.00 A is `I`.
+- Product Identification key (p. 4) shows `-7` (7000 pcs, 13-inch reel) and `B` (bulk) packaging options, but only the 7 un-suffixed `TM` numbers (2000 pcs, 7-inch reel) are listed in full in the Ordering Information table.
+- Derating curve (p. 4): 100% rated current at 25 C, tapering linearly to ~75% at 125 C (~95% at 45 C, ~90% at 65 C, ~85% at 85 C, ~80% at 105 C) and ~105% at -55 C.
+- Shape drawing (p. 1) also gives terminal-to-terminal gap `P >= 3.00 mm` (`>= 0.118 in`), which is not a separate `case.csv` field; `lead_width` is not separately dimensioned (end cap wraps across the full width `W`).
+- Recommended land pattern (p. 5) prints only outer `L = 8.60 mm`, inner gap `G = 3.00 mm`, and width `H = 2.80 mm`; `land_length` and `land_centres` are left `-` as not printed directly.
+- Agency approvals (p. 1): UL E232989, CQC 11012065956, KC SU05038-12001/12002, PSE JD 50699437 (>=1.00 A), VDE 40034853. MSL = 1 (p. 5).
