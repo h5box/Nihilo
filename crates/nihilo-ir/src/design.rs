@@ -3,8 +3,8 @@
 
 use crate::math::Exact as _;
 use crate::{
-    Body, Diag, Face, Interface, LooseBody, Opening, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, RectMm, Scenario,
-    Side, Sourcing, Span,
+    Body, Diag, Face, Handling, Interface, LooseBody, Opening, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, RectMm,
+    Scenario, Side, Sourcing, Span,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -377,6 +377,23 @@ impl Design {
             && s.lcsc.is_none()
             && s.price_usd.is_empty()
             && self.def(part).accessories.is_empty()
+    }
+
+    /// The side of the board that has to go through the oven last if both have parts, for the sake of those that bear it once or
+    /// had better be in the last pass. C046 tells where that cannot be had for all of them.
+    pub fn soldered_last(&self) -> Option<Face> {
+        let wants = |what: Handling| {
+            let count = |face| {
+                let there = |p: &PartId| self.fitted_by_factory(*p) && self.face_of(*p) == face;
+                (0..self.parts.len()).filter(there).filter(|p| self.parts[*p].source.handling.contains(&what)).count()
+            };
+            let (top, bottom) = (count(Face::Top), count(Face::Bottom));
+            (top + bottom > 0).then_some(if bottom > top { Face::Bottom } else { Face::Top })
+        };
+        wants(Handling::Once).or_else(|| wants(Handling::Last))
+    }
+    pub fn face_of(&self, part: PartId) -> Face {
+        if self.is_below(part) { Face::Bottom } else { Face::Top }
     }
 
     /// Whether the factory can solder a part: it knows it by its number, somebody told how

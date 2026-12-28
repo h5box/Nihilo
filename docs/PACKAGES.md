@@ -419,6 +419,9 @@ names the pin whose voltage a converter compares with (C069).
   `guessed`: nobody has looked at its drawing, and most parts in such a case have this angle.
 - `look-for "..."` tells what a mistake looks like in the preview, `bake` has the part dried before soldering, `fitting "..."` says what to mind
   when soldering by hand.
+- `handling once last no-wash leave-cover`, any of them, tells whoever solders and cleans the board what the part does not bear: more than one
+  pass through the oven; any but the last pass, if its maker only advises that; water, cleaning agents and ultrasound; that its cover or
+  membrane is taken off or gets wet. C046 watches over the first two.
 
 `accessory 2 "what it is" { .. }`, beside `source` and in its words, has to be bought along with the part.
 

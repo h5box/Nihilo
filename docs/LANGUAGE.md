@@ -103,7 +103,7 @@ device Sentinel {
     net V3V3 3.3V
     net GND ground
     net LEVEL
-    net VRGB 4.4V                    // behind a diode
+    net VRGB 4.2V                    // behind a diode and a resistor
 
     usb: UsbPower                    // a module: socket and regulator
     usb.v3v3 -- V3V3
@@ -141,7 +141,8 @@ device Sentinel {
     mcu.i2c(bus) -- oled.i2c                        // the same function once more
 
     rgb: Ws2812b
-    usb.vbus -- drgb: M7 -- VRGB                    // the lamp bears 5.3 V, USB may bring 5.5 V
+    usb.vbus -- drgb: M7 -- rrgb: Res(10) -- VRGB   // the lamp bears 5.3 V, USB may bring 5.5 V,
+    VRGB -- crgb: Cap(4.7uF) -- GND                 // and a spark into the socket more than that
     rgb.VDD -- VRGB
     rgb.VSS -- GND
     mcu.pwm(colors) -- rgb.DIN

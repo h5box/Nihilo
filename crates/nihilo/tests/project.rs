@@ -646,6 +646,27 @@ fn solids_are_put_together() {
     assert_eq!((wrong["ok"].as_bool(), codes(&wrong)), (Some(false), vec!["M003"]), "{wrong:#}");
 }
 
+/// The lamp of the first device in the guide, at its USB socket: whoever copies it gets one that bears a spark into that.
+#[test]
+fn the_lamp_of_the_guide_bears_a_spark() {
+    let dir = Dir::new("lamp");
+    let guide = include_str!("../../../docs/LANGUAGE.md");
+    let device = &guide[guide.find("device Sentinel {").unwrap()..];
+    let line = |of: &str| device.lines().find(|l| l.trim_start().starts_with(of)).unwrap_or_else(|| panic!("no line with {of}"));
+    let lines = ["net VRGB", "rgb: Ws2812b", "usb.vbus -- drgb", "VRGB -- crgb", "rgb.VDD", "rgb.VSS"].map(line).join("\n");
+    std::fs::write(dir.0.join("nihilo.toml"), "[device]\nname = \"lamp\"\nversion = \"0.1.0\"\nhardware = \"main.nhl\"\n").unwrap();
+    let source = format!(
+        "use passive\nuse diode/m7\nuse led/ws2812b\nuse power/usb-c-3v3\nuse world/usb-host\ndevice Lamp {{\nnet V3V3 3.3V\nnet GND ground\n\
+         usb: UsbPower\nusb.v3v3 -- V3V3\nusb.gnd -- GND\n{lines}\nrgb.DIN -- low: Res(10k) -- GND\n\
+         harness {{ host: UsbHost\nhost.cable -- usb.cable }}\nboard {{ size 50mm x 38mm; place usb.j edge bottom }}\n}}\n\
+         scenario on for 1s {{ expect volts V3V3 3.2V..3.4V from 500ms }}\n"
+    );
+    std::fs::write(dir.0.join("main.nhl"), source).unwrap();
+    let found = nihilo(&dir.0, &["redteam", "esd"]);
+    let broken = codes(&found).into_iter().filter(|c| ["R002", "R003"].contains(c)).count();
+    assert!(!found["result"].is_null() && broken == 0, "{found:#}");
+}
+
 /// What the gear of the guide does, and one that is asked for too much.
 #[test]
 fn a_gear_is_judged() {

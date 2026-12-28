@@ -158,6 +158,8 @@ resistance, so `safety` refuses a promise about its temperature and `redteam` do
 
 Catalogs are CSV with a header line; models and drivers lie in the package directory, or in
 that of a package it uses: `use switch/ts1187a` and `driver "switch/ts1187a/button.c"`.
+`behavior` names a model, which defines a `const nh_model`; a driver, which includes `hal.h`, stands
+behind `driver`. `nihilo explain` of a package names the model and the drivers of each part.
 A catalog needs a line below its header, and every column has to be of use: as a `param`, for a
 number of the definition, in `model`, as `PARAM_NAME` in the C file of `behavior`, or to order by, such as `mpn` and `usd`.
 
@@ -849,6 +851,13 @@ The pads of the part look the same when it is turned, and its pins do not: one s
 round fits perfectly. `pin1 -2.5mm 1.9mm` in its `footprint` prints a dot there, and the order sheet
 names the pin beside it. A part that fits one way only, or whose pads are all the same to the circuit,
 gets no word.
+
+### C046 - Two sides want to be the last in the oven
+
+A board with parts on both sides goes through the oven once for each. `handling once` in the `source` of a part says that it
+bears that a single time, `handling last` that its maker wants it in the last pass, for what the solder gives off settles in it. Only one
+side can be the last: place such parts on the same one. It is an error where one of them would go through twice that bears it once, and a warning
+otherwise. The order sheet says which side has to be the last.
 
 ### C070 - The cell is charged where it must not be
 
