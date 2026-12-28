@@ -1,0 +1,10 @@
+- Two separate official Everlight PDFs: `DIR-0000930` Rev. 5 for `IR333-A` (blue lens; footer prints Release Date `Dec.13.2016`, watermark `12/19/2016`), and `DIR-0000404` Rev. 3 (`2010/10/23`, Evelta) for `IR333C-A` (water clear lens).
+- Operating temperature differs: `IR333-A` is `-40C..85C` (p.3); `IR333C-A` is `-25C..85C` (p.B2). Storage is `-40C..100C` for both.
+- Packing: `IR333-A` p.6 says `200~500PCS/1Bag` (range, so `-` in `source.csv`); `IR333C-A` p.B7 says `500PCS/1Bag` (`bag 500`).
+- At `IF=20mA`, both parts share identical ratings: `Ie = 7.8 / 20 / 48 mW/sr` (bins M..R: 7.8..48.0), `VF = 1.2 typ / 1.5 max V`, `lambda_p = 940 nm`, `2theta1/2 = 20 deg`.
+- Pulsed specs differ slightly (not in `values.csv`): at `100mA`/`1A` (pw<=100us, duty<=1%), `IR333-A` has `Ie` 85/750 mW/sr typ and `VF` max 1.8/4.0 V; `IR333C-A` has `Ie` 100/1000 mW/sr typ and `VF` max 1.7/4.0 V.
+- `forward_curve` Fig. 4 (p.5 / p.B4, `tp=100us`, `tp/T=0.01`) starts at 10 mA, so 1 mA and 5 mA are off-scale (`-`); `20mA` reads ~1.11 V (`100mA` ~1.53 V, `1A` ~2.6 V).
+- Pin 1 (`A`) is the longer lead; pin 2 (`K`) is on the flat side of the 5.9 mm flange (1.0 mm min lead length difference).
+- `case.csv` uses flange diameter `5.9±0.3 mm` for `body_across`/`body_along` (flat-side width unprinted); dome/barrel diameter is `5.0±0.2 mm`, flange height `1.0±0.2 mm`, leads square `0.5 mm`, general tolerance Note 2 `±0.25 mm`.
+- No recommended PCB hole diameter or land pattern is printed in either PDF; `leads_down` is `25.4 mm` min (shorter cathode lead).
+- Unrelated typo in `IR333-A` p.4 Fig. 1 title ("mbient Temperature") and `IR333C-A` p.B6 row 5 ("TEMP.:40°C" missing minus sign for Low Temp Storage).

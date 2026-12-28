@@ -1,0 +1,10 @@
+- Source PDF: unmodified TI `SCDS420D` (Rev. D, Aug 2022; addendum 11-Nov-2022), 46 pp, incl. DGK (4073329/E, 4221236/A) vector drawings. Note PCN#20240822003.1 later updated SCDS420D.
+- Only `TMUX6219DGKR` is in VSSOP-8 (DGK); `TMUX6219RQXR` / `PTMUX6219RQXR` (WSON-8 RQX) excluded per forms.md §2.
+- `amps` is `330mA` from §6.5 DGK `IDC` at ±15V/25C (120mA at 125C; 300mA/110mA at +36V); AMR prints formula `IDC + 10%` (not computed).
+- Signal AMR is `VSS-0.5V..VDD+0.5V`; `over-supply` encodes `+0.5V` above `VDD` (`counts_from=VDD`), `low` (`VSS-0.5V`) cannot be encoded.
+- `watts` `460mW` (DGK derates linearly above 70C by 6.7mW/C); AMR `TA` is `-55C..150C`, ROC `TA` is `-40C..125C`; CDM ESD is `±500V` (p.4).
+- `VSS` is `power-in` (`-38V..0.5V` AMR w.r.t. ground); ROC specifies `VDD-VSS` `4.5V..36V` (no standalone `VSS` ROC).
+- `off_leakage` uses worst-case `ID(OFF)` at 36V (`0.05nA` typ / `80nA` max; `IS(OFF)` is `60nA` max, ±15V `ID(OFF)` is `60nA` max).
+- First-printed ±15V table (p.7) used for `off_capacitance` (`CS(OFF)=33pF`, `CD(OFF)=48pF`; 36V: `35/49pF`), `on_capacitance` (`148pF`; 36V: `146pF`), `break_time` (`1/50ns`; 36V: `1/44ns`), `charge` (`-10pC`; 36V: `-13pC`), `bandwidth` (`40MHz`; 36V: `38MHz`).
+- §6.12 (+5V/-8V, p.12) prints `VIH` max `44V` (typo; all other tables and ROC print `36V`, AMR `38V`).
+- `EN` has internal `4Mohm` pull-up; `SEL` has internal `4Mohm` pull-down (p.31). `DGK` has no thermal pad (`RθJC(bot)` = N/A, p.4).

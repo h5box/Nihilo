@@ -1,0 +1,8 @@
+- Source is the 4-page Murata Product Search Data Sheet for DLM11SN900HZ2# (Last updated 2020/03/14, mirrored via agelectronica.lat from Arrow.com); no Murata document number or revision is printed. Mouser copy of Reference Spec JEFL243C-9116F-01 and Arrow/Farnell mirrors failed to download (HTTP/2 reset / timeout), and pim.murata.com robots.txt returned 403.
+- Case code is 1210 metric / 0504 inch (1.25 x 1.0 x 0.5 mm, all +/-0.1 mm). No recommended land pattern is printed in this sheet, so all land_* fields are `-`.
+- Pinout per p1 outline and p4 equivalent circuit: winding 1 connects pad 1 (dot) to pad 2; winding 2 connects pad 4 (dot) to pad 3. Mapped dot ends to A (1A=1, 1B=2, 2A=4, 2B=3); diagram states "No Polarity."
+- Impedance tolerance is printed as ±25% at 90 ohm (100 MHz) without min/max ohm values; DC resistance prints both 1.1 ohm ±25% and 1.38 ohm max (least left `-` rather than computed).
+- Differential -3 dB cutoff frequency and inductance are not printed in the specifications table (p4 plots differential insertion loss curve only).
+- Operating temperature -55 to 125 C does NOT include self-temperature rise (noted explicitly on p3). AEC-Q200 qualified; automotive infotainment usage.
+- Insulation resistance is 100 Mohm min (p3); withstanding voltage is 12.5 Vdc; mass is 0.004 g typ.
+- Packaging codes: L = 180 mm embossed tape (reel 4000), B = bulk bag (bag 500).

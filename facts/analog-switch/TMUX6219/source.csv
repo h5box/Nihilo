@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,"TMUX6219 36-V, Low Ron, 2:1 (SPDT) Switch with 1.8-V Logic",,,,,1
+document,SCDS420,,,,,1
+revision,D,,,,,1
+date,AUGUST 2022,,,,,1
+address,https://fa.ariat-tech.com/datasheet/b1/TMUX6219RQXR.pdf,,,,,-
+sha256,e925ba21d6a2a343142e8cf218682034ad67d0b3c196dada6f147aa56253dab2,,,,,-
+pages,46,,,,,-
+number,TMUX6219DGKR,VSSOP-8,-40C..125C,reel 2500,-,37

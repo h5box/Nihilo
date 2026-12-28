@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,ON Semiconductor,,,,,1
+title,High Voltage Transistors,,,,,1
+document,MMBT5550LT1/D,,,,,1
+revision,12,,,,,1
+date,"October, 2016",,,,,1
+address,https://static.chipdip.ru/lib/486/DOC011486790.pdf,,,,,-
+sha256,e514fbcfc4a6acfb836f4633dd9d47135168628455189ec1ec0011fe46393af3,,,,,-
+pages,7,,,,,-
+number,MMBT5551LT1G,SOT-23,-,reel 3000,-,1
+number,MMBT5551LT3G,SOT-23,-,reel 10000,-,1
+number,SMMBT5551LT1G,SOT-23,-,reel 3000,-,1
+number,SMMBT5551LT3G,SOT-23,-,reel 10000,-,1
+number,MMBT5550LT1G,SOT-23,-,reel 3000,volts=140V collector_base=160V,1
+number,MMBT5550LT3G,SOT-23,-,reel 10000,volts=140V collector_base=160V,1

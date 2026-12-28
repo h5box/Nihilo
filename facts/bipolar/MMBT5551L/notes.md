@@ -1,0 +1,9 @@
+- Source is ON Semiconductor MMBT5550LT1/D Rev. 12 (October, 2016) mirrored at static.chipdip.ru; file has 7 pages because page 7 is a Mouser Electronics trailer sheet. A newer onsemi Rev. 15 (Sept 2026) exists on onsemi.com; used this mirror to avoid throttling.
+- Thermal ratings list two boards on page 1: FR-5 (1.0 x 0.75 x 0.062 in., 225 mW, 556 C/W) and 99.5% alumina (0.4 x 0.3 x 0.024 in., 300 mW, 417 C/W). Recorded the conservative FR-5 PCB rating (225 mW, 556 C/W) as standard board.
+- ESD ratings are printed on page 1 (HBM > 8000 V, MM > 400 V) but omitted from limits.csv as bipolar section does not include esd-hbm.
+- No operating ambient temperature range is printed (only TJ, Tstg = -55 to +150 C).
+- S-prefix parts (SMMBT5551LT1G/T3G) are AEC-Q101 qualified automotive versions with identical ratings in this datasheet.
+- Small-signal/dynamic specs (VBE(on), fT, Cobo, Cibo) appear only as typical curves (Figs. 6, 8, 10, 12; Figs. 8 and 12 duplicate the same capacitance plot), with no table values.
+- MMBT5550 differs from MMBT5551 in VCEO (140 vs 160 V), VCBO (160 vs 180 V), ICBO (100 nA/uA at 100 V vs 50 nA/uA at 120 V), hFE (60 min / 60-250 / 20 min vs 80 min / 80-250 / 30 min), and saturation at 50 mA (VCE(sat) 0.25 vs 0.20 V, VBE(sat) 1.2 vs 1.0 V).
+- SOT-23 Case 318-08 Issue AR drawing prints e = 1.78/1.90/2.04 mm (pin 1 to pin 2 = 2x pitch); pitch = 0.95 mm is taken from the recommended soldering footprint on page 6.
+- Land pattern prints outer 2.90, pad 0.90 x 0.80, pitch 0.95; centres and inner gap are not printed.

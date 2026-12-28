@@ -1,0 +1,6 @@
+item,least,typical,most,unit,condition,page
+impedance,-,90,-,ohm,f=100MHz,3
+inductance,-,-,-,-,-,-
+resistance,-,1.1,1.38,ohm,-,3
+cutoff,-,-,-,-,-,-
+withstand,-,12.5,-,V,-,3

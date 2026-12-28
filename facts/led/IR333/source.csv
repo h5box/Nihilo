@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,"Everlight Electronics Co., Ltd.",,,,,1
+title,"5mm Infrared LED, T-1 3/4 IR333-A",,,,,1
+document,DIR-0000930,,,,,1
+revision,5,,,,,1
+date,Dec.13.2016,,,,,1
+address,https://everlightamericas.com/datasheets/IR333-A.pdf,,,,,-
+sha256,85c6960d2fa2efd253a36c51b6e10a9018014d63a24c4638e0c9172c2c357993,,,,,-
+pages,6,,,,,-
+title_b,"5mm Infrared LED, T-1 3/4 IR333C-A",,,,,B1
+document_b,DIR-0000404,,,,,B1
+revision_b,3,,,,,B1
+date_b,2010/10/23,,,,,B1
+address_b,https://evelta.com/content/datasheets/012-IR333C-A.PDF,,,,,-
+sha256_b,1ffb4775afe2f04a00838893f4457110b82b3825497fd08bb6133e31763924d7,,,,,-
+pages_b,7,,,,,-
+number,IR333-A,5mm-THT,-40C..85C,-,-,1
+number,IR333C-A,5mm-THT,-25C..85C,bag 500,-,B1

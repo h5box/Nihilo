@@ -1,0 +1,8 @@
+item,least,typical,most,unit,condition,page
+colour,-,infrared,-,-,-,1
+wavelength,-,940,-,nm,if=20mA,3
+forward,-,1.2,1.5,V,if=20mA,3
+forward_curve,-,1.11,-,V,if=20mA,5
+intensity,7.8,20,48,mW/sr,if=20mA,3
+angle,-,20,-,deg,-,3
+pulse_duty,-,-,1,%,-,3
