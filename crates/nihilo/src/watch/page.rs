@@ -79,6 +79,8 @@ pub(crate) struct Ready {
     pub moving: Moving,
     /// The boards are not in it.
     pub film: Film,
+    /// What the pictures show as less than it is.
+    pub told: String,
     pub stand: Vec<Pose>,
     /// What moves it, and its module. None: there is no joints.toml, and nobody knows how its joints answer.
     pub moves: Option<(Value, Vec<u8>)>,
@@ -86,15 +88,15 @@ pub(crate) struct Ready {
     pub diags: Diags,
 }
 
-/// `Err` with the sources is what is wrong with these.
-pub(crate) fn ready(project: &MachineProject, cache: &Path) -> Result<Result<Ready, super::Refused>, Diags> {
+/// `Err` with the sources is what is wrong with these. `cache`: where the module is kept that moves the machine; without it nothing does.
+pub(crate) fn ready(project: &MachineProject, cache: Option<&Path>) -> Result<Result<Ready, super::Refused>, Diags> {
     let bare = |bodies: &Bodies, stand: &[Pose], dressed: &Wardrobe| {
         let mut film = Film::new(bodies, 1.0, &[stand.to_vec()]);
         dressed.dress(&mut film);
-        Film { shapes: dressed.shapes.clone(), ..film }
+        (Film { shapes: dressed.shapes.clone(), ..film }, dressed.told())
     };
     // The name that the file had before is for `load` to complain of.
-    if ![super::FILE, "watch.toml"].iter().any(|f| project.root.join(f).exists()) {
+    let Some(cache) = cache.filter(|_| [super::FILE, "watch.toml"].iter().any(|f| project.root.join(f).exists())) else {
         let (c, moving, diags) = match super::compiled(project) {
             Ok(all) => all,
             Err(refused) => return Ok(Err(refused)),
@@ -103,10 +105,10 @@ pub(crate) fn ready(project: &MachineProject, cache: &Path) -> Result<Result<Rea
         let (bodies, _) = moving.alone(m);
         let root = bodies.links.first().map_or(Pose::NONE, |l| l.pose);
         let stand = if bodies.links.is_empty() { Vec::new() } else { poses(&bodies, &bodies.at_start(), root) };
-        let film = bare(&bodies, &stand, &Wardrobe::new(m, &moving, c.bodies.as_ref()));
+        let (film, drawn) = bare(&bodies, &stand, &Wardrobe::new(m, &moving, c.bodies.as_ref()));
         let names = [m.name.clone()].into_iter().chain(m.joints.iter().map(|j| j.name.clone())).collect();
-        return Ok(Ok(Ready { film, stand, moves: None, names, diags, moving, c }));
-    }
+        return Ok(Ok(Ready { film, told: drawn, stand, moves: None, names, diags, moving, c }));
+    };
     let told = Told::load(&project.root)?;
     let (loaded, mut diags) = match super::load(&project.root, project, &told, &[]) {
         Ok(all) => all,
@@ -114,7 +116,7 @@ pub(crate) fn ready(project: &MachineProject, cache: &Path) -> Result<Result<Rea
     };
     let (m, set) = (loaded.machine(), &loaded.set);
     let stand = stand(set);
-    let film = bare(&set.show.bodies, &stand, &Wardrobe::new(m, &loaded.moving, loaded.c.bodies.as_ref()));
+    let (film, drawn) = bare(&set.show.bodies, &stand, &Wardrobe::new(m, &loaded.moving, loaded.c.bodies.as_ref()));
     let moves = match wasm(&set.show, cache) {
         Ok(module) => Some((setup(m, set), module)),
         // Without a clang for it one can still look at the machine, and put its joints somewhere.
@@ -125,7 +127,7 @@ pub(crate) fn ready(project: &MachineProject, cache: &Path) -> Result<Result<Rea
         Err(e) => return Err(e),
     };
     let names = names(m, set);
-    Ok(Ok(Ready { film, stand, moves, names, diags, moving: loaded.moving, c: loaded.c }))
+    Ok(Ok(Ready { film, told: drawn, stand, moves, names, diags, moving: loaded.moving, c: loaded.c }))
 }
 
 fn starts(show: &Show) -> Vec<f64> {

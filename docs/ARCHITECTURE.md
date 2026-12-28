@@ -732,15 +732,18 @@ board reads and works like a good one, `unfelt` contacts of connectors that may 
 
 ## The view
 
-`view::page` makes one HTML file from a `Scene`, in which everything but the design may be missing; the page names at
-its top what is. `view::recording` says what a run has to record for it. `nihilo view` shows the page of the package
-while that is whole and belongs to the source, else a draft that says so.
+There is one page, made of blocks of data that src/page.rs lists, and of `crates/nihilo/page`, which src/bundle.rs puts together into one script.
+Whatever has to do with a picture is this page with other blocks in it: `nihilo view` has the runs that `view::runs` has recorded and the reports of
+the stages, `view --page` a simulation, `nihilo dev` a wire to one, `film.html` of `sim --frames` and `motion --play` a single way. `nihilo view`
+shows the page of the package while that is whole and belongs to the source, else a draft that says so.
 
 - The file loads nothing. Its Content-Security-Policy knows the hash of its script and forbids all others.
-- The page computes nothing about the device. What is in no report is worked out in `view/data.rs`. Every number has the
-  path of its origin in `data-from`, and the sentences in `texts.js` hold no digits: that is how tests hold the page
-  against the reports.
-- A broken limit or promise, an error or a missing stage keeps it from saying "ready".
+- `kit/` is the framework: cells, effects, elements, words. `store.js` has the state and `sources.js` where it comes from: a simulation in a worker,
+  joints that are only put somewhere, a recording, a wire. `scene.js` draws, for all of them. A sheet is a file in `panels/` that adds itself.
+- The page computes nothing about the device. What is in no report is worked out in `view/data.rs`, and the texts hold no digits: that is how tests hold
+  the page against the reports.
+- Where nothing changes nothing is done: no picture, no timer.
+- A broken limit or promise, an error or a missing stage keeps it from saying that all checks passed.
 
 ## Decompiling
 

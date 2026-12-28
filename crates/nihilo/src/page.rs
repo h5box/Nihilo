@@ -10,6 +10,7 @@
 //! | `own` | what moves in the page: its `kind`, which is `own` for a simulation and `pose` for joints that only stand somewhere, `can`, what it hears, and `setup`, which only it understands |
 //! | `found` | what is wrong with the source |
 //! | `report` | what the stages have found out about each board of the scene, or null |
+//! | `played` | what the full simulation has recorded, see src/view/runs.rs, or null |
 //!
 //! The module of the simulation is no block of the data, for it is megabytes: `module` with its `blank`.
 
@@ -19,9 +20,9 @@ use crate::setup::{self, Setup};
 use crate::small;
 use crate::stages::{Seen, Sound, building, keep_report, report_of, running};
 use crate::things::{self, How, Meter, control, lamps, meters, thing};
-use crate::view::{self, escaped, fill};
+use crate::view::{self, Scene, escaped, fill};
 use crate::watch::page as machine_page;
-use crate::words::{Table, Words};
+use crate::words::Words;
 use crate::{Context, Done, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::machine::{JointKind, Machine, Unit};
@@ -51,6 +52,8 @@ const FILES: &[File] = &[
     ("page/pieces.js", include_str!("../page/pieces.js")),
     ("page/stage.js", include_str!("../page/stage.js")),
     ("page/scene.js", include_str!("../page/scene.js")),
+    ("page/recording.js", include_str!("../page/recording.js")),
+    ("page/recorded.js", include_str!("../page/recorded.js")),
     ("page/curves.js", include_str!("../page/curves.js")),
     ("page/follow.js", include_str!("../page/follow.js")),
     ("page/panels/run.js", include_str!("../page/panels/run.js")),
@@ -60,6 +63,8 @@ const FILES: &[File] = &[
     ("page/panels/board.js", include_str!("../page/panels/board.js")),
     ("page/panels/heat.js", include_str!("../page/panels/heat.js")),
     ("page/panels/checks.js", include_str!("../page/panels/checks.js")),
+    ("page/panels/played.js", include_str!("../page/panels/played.js")),
+    ("page/panels/signals.js", include_str!("../page/panels/signals.js")),
     ("page/sheet.js", include_str!("../page/sheet.js")),
     ("page/report-texts.js", include_str!("../page/report-texts.js")),
     ("page/kit/core.js", include_str!("../page/kit/core.js")),
@@ -68,15 +73,8 @@ const FILES: &[File] = &[
     ("page/kit/numbers.js", include_str!("../page/kit/numbers.js")),
     ("page/kit/style.js", include_str!("../page/kit/style.js")),
     ("page/kit/pack.js", include_str!("../page/kit/pack.js")),
-    (
-        "view/bodies.js",
-        concat!(
-            "import { Numbers, once, unpack } from \"../page/kit/pack.js\";\n",
-            include_str!("../view/bodies.js"),
-            "\nexport { BYTES, build, channels, faced, linear, mix, smooth, v3 };\n"
-        ),
-    ),
-    ("solids.js", concat!(include_str!("../../nihilo-motion/page/solids.js"), "\nexport { filmMath, filmSolid };\n")),
+    ("page/bodies.js", include_str!("../page/bodies.js")),
+    ("page/solids.js", include_str!("../page/solids.js")),
     ("page/sound.js", include_str!("../page/sound.js")),
 ];
 /// Where a page may look for the program that serves it: on this computer alone. Whoever serves it to others takes another one.
@@ -85,6 +83,19 @@ pub(crate) const LINK: &str = "ws://127.0.0.1:* ws://localhost:* http://127.0.0.
 const DEVICE: &str = concat!(include_str!("../page/simulator.js"), include_str!("../page/device.js"), include_str!("../page/host.js"));
 const MACHINE: &str = concat!(include_str!("../page/engine.js"), include_str!("../page/machine.js"), include_str!("../page/host.js"));
 const FILE: &str = "page.html";
+pub(crate) const NO_SCRIPTS: &str = "JavaScript is required. 需要启用 JavaScript。";
+
+/// What is known of a machine beside its shape.
+#[derive(Default)]
+pub(crate) struct Ran {
+    /// What the full simulation has recorded.
+    pub played: Option<Value>,
+    /// Stops of which nobody can tell whether they cut.
+    pub doubts: Vec<String>,
+    /// The page belongs to a package.
+    pub package: bool,
+    pub still: String,
+}
 
 /// Everything that is on a page.
 pub(crate) struct Page {
@@ -94,16 +105,29 @@ pub(crate) struct Page {
     pub worker: &'static str,
     /// The module of the simulation; empty where there is none.
     pub wasm: Vec<u8>,
+    /// What stands there for whoever runs no scripts.
+    pub still: String,
 }
 
-pub fn run(words: Option<&Table>, ctx: &mut Context) -> Done {
-    let words = words.map_or(Ok(Words::english()), |w| Words::read(&ctx.dir, w))?;
+/// The simulation of a device for its page, and what that has been tried with.
+pub type Moves = (Vec<u8>, small::Tried);
+
+/// What a page shows of a device beside its shape.
+pub(crate) struct Shown {
+    pub report: Value,
+    /// The board has its tracks.
+    pub routed: bool,
+    /// All that the full simulation has recorded, to be played again.
+    pub runs: bool,
+}
+
+pub fn run(words: &Words, ctx: &mut Context) -> Done {
     let (root, page, mut out) = match Found::load(&ctx.dir)? {
-        Found::Machine(m) => match machine(&m, &words, ctx)? {
+        Found::Machine(m) => match machine(&m, words, true, Ran::default(), ctx)? {
             Ok((page, out)) => (m.root.clone(), page, out),
             Err(out) => return Ok(out),
         },
-        Found::Device(p) => match device(&words, ctx)? {
+        Found::Device(p) => match device(words, ctx)? {
             Ok((page, out)) => (p.root.clone(), page, out),
             Err(out) => return Ok(out),
         },
@@ -116,7 +140,7 @@ pub fn run(words: Option<&Table>, ctx: &mut Context) -> Done {
     nihilo_lang::replace_file(&dir.join("words.csv"), words.csv().as_bytes()).map_err(failed)?;
     out.diags.extend(words.missing());
     let size = html.len() as f64 / 1e6;
-    out.text = format!("build/{FILE}: open it in a browser; it is one file of {size:.1} MB and fetches nothing\n");
+    out.text = format!("build/{FILE}: open it in a browser; it is one file of {size:.1} MB and fetches nothing\n") + &out.text;
     out.result = json!({ "page": format!("build/{FILE}"), "bytes": html.len(), "what": page.data["what"] });
     Ok(out)
 }
@@ -137,6 +161,7 @@ pub(crate) fn document(p: &Page, link: &str) -> String {
         "policy" => policy.clone(),
         "title" => escaped(&p.name),
         "style" => STYLE.into(),
+        "still" => p.still.clone(),
         "data" => safe(p.data.to_string()),
         "worker" => safe(json!(p.worker).to_string()),
         "licence" => page::LICENCE.replace('<', "&lt;"),
@@ -180,20 +205,15 @@ pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, O
         Err(outcome) => return Ok(Err(outcome)),
     };
     let mut found = Diags::default();
-    let moves = match compiled(&s, ctx) {
-        Ok((wasm, image)) => Some((wasm, small::tried(&s, &image, ctx)?)),
-        Err(e) if e.0.iter().any(|d| d.code == "T011") => return Err(e),
-        // One can look at a device whose firmware does not run yet.
-        Err(e) => {
-            found.extend(Diags(e.0.into_iter().map(|d| Diag { severity: Severity::Warning, ..d }).collect()));
-            None
-        }
-    };
+    let moves = moving(&s, &mut found, ctx)?;
     let mut k = Known::new(&s.design);
     k.simulate(&s, Fidelity::Fast, &mut ctx.watch());
     k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
     s.answered(&k.runs, k.physics.is_some());
-    let Some(page) = of_device(words, &s, &k, true, moves.as_ref())? else { return Ok(Err(s.outcome(k.found))) };
+    if k.layout.is_none() {
+        return Ok(Err(s.outcome(k.found)));
+    }
+    let page = quick(words, &s, &k, true, moves.as_ref())?;
     // What the board still lacks for the factory is no matter of the page.
     k.found.0.retain(Diag::is_error);
     for x in &mut k.found.0 {
@@ -201,6 +221,19 @@ pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, O
     }
     found.extend(k.found);
     Ok(Ok((page, s.outcome(found))))
+}
+
+/// What moves in the page of a device. None where that cannot be made, with the reason among what was found: one can look at a device whose
+/// firmware does not run yet.
+pub(crate) fn moving(s: &Sound, found: &mut Diags, ctx: &mut Context) -> Result<Option<Moves>, Diags> {
+    match compiled(s, ctx) {
+        Ok((wasm, image)) => Ok(Some((wasm, small::tried(s, &image, ctx)?))),
+        Err(e) if e.0.iter().any(|d| d.code == "T011") => Err(e),
+        Err(e) => {
+            found.extend(Diags(e.0.into_iter().map(|d| Diag { severity: Severity::Warning, ..d }).collect()));
+            Ok(None)
+        }
+    }
 }
 
 /// The simulation of a device for its page, and the same small form for this computer.
@@ -214,50 +247,71 @@ pub(crate) fn compiled(s: &Sound, ctx: &mut Context) -> Result<(Vec<u8>, Image),
     Ok((wasm, image))
 }
 
-/// From as much as is known: nothing without a board, whose parts at least have to stand somewhere. `routed`: it has its tracks.
-/// `moves`: its simulation, and what that has been tried with.
-pub(crate) fn of_device(
-    words: &Words,
-    s: &Sound,
-    k: &Known,
-    routed: bool,
-    moves: Option<&(Vec<u8>, small::Tried)>,
-) -> Result<Option<Page>, Diag> {
-    let (d, Some(layout)) = (&s.design, &k.layout) else { return Ok(None) };
-    let setup = Setup::of(d, moves.map_or(&small::Tried::default(), |m| &m.1))?;
-    let mut said = setup::sentences(d, &setup);
-    // The parts and the modules on the first level of the tree.
-    let named: BTreeSet<&str> = d.parts.iter().filter_map(|p| p.path.split('.').next()).collect();
-    said.extend(named.into_iter().filter(|n| words.knows(n)).map(String::from));
-    // Those of several devices are played by `sim` alone, and stand among what was verified.
-    said.extend(d.scenarios.iter().filter(|x| x.nodes > 1).map(|x| x.name.clone()));
-    let meters = meters(d);
-    let mut model = json!(view::bodies(d, layout, k.enclosure.as_ref(), &k.around));
-    model["routed"] = json!(routed);
-    let own = moves
-        .is_some()
-        .then(|| json!({ "kind": "own", "can": ["begin", "set", "say", "run", "rate"], "setup": told_by_name(d, &setup, &meters) }));
-    let mut report = view::told(&k.scene(d, &s.remarks(&k.found), false));
+/// The page while somebody works on the device: with what is known at the moment, and with no runs but those in the page itself.
+pub(crate) fn quick(words: &Words, s: &Sound, k: &Known, routed: bool, moves: Option<&Moves>) -> Result<Page, Diag> {
+    let (d, found) = (&s.design, s.remarks(&k.found));
+    let scene = k.scene(d, &found, false);
+    let mut report = view::told(&scene);
     if k.runs.is_empty() {
         report = report_of(&s.project).unwrap_or(report);
     } else {
         keep_report(&s.project, Seen::Draft, &report);
     }
+    of_device(words, &scene, Shown { report, routed, runs: false }, moves)
+}
+
+/// A device without a board has only its parts and what they do.
+pub(crate) fn of_device(words: &Words, s: &Scene, shown: Shown, moves: Option<&Moves>) -> Result<Page, Diag> {
+    let d = s.design;
+    let setup = moves.map_or_else(|| Ok(Setup::seen(d, &small::Tried::default())), |m| Setup::of(d, &m.1))?;
+    let mut said = setup::sentences(d, &setup);
+    // The parts and the modules on the first level of the tree.
+    let named: BTreeSet<&str> = d.parts.iter().filter_map(|p| p.path.split('.').next()).collect();
+    said.extend(named.into_iter().filter(|n| words.knows(n)).map(String::from));
+    // Those that the page cannot play itself stand among what was verified.
+    said.extend(d.scenarios.iter().map(|x| x.name.clone()).filter(|n| !setup.stories.iter().any(|s| s.name == *n)));
+    let meters = meters(d);
+    let model = s.layout.map(|l| {
+        let mut model = json!(view::bodies(d, l, s.enclosure, s.around));
+        model["routed"] = json!(shown.routed);
+        model
+    });
+    // Whoever runs no scripts sees at least the board.
+    let sides = |m: &Value| {
+        ["top", "bottom"].map(|side| format!("<img alt=\"{side}\" src=\"{}\">", m["board"][side].as_str().unwrap_or_default())).concat()
+    };
+    let still = view::still(s) + &model.as_ref().filter(|_| shown.runs).map(sides).unwrap_or_default();
+    let own = moves
+        .is_some()
+        .then(|| json!({ "kind": "own", "can": ["begin", "set", "say", "run", "rate"], "setup": told_by_name(d, &setup, &meters) }));
+    let boards: Vec<Value> = model.iter().map(|_| json!({ "link": 0, "parts": d.parts.len(), "model": 0 })).collect();
+    let mut what = what_device(d, &setup, &meters);
+    if boards.is_empty() {
+        // Nothing stands anywhere.
+        for thing in what["things"].as_array_mut().into_iter().flatten().filter_map(Value::as_object_mut) {
+            thing.remove("place");
+        }
+    }
     let data = json!({
-        "about": { "kind": "device", "name": d.name, "brief": d.brief, "from": { "board": from(d.said(&["board"]), ""), "case": from(d.said(&["enclosure"]), "") } },
+        "about": {
+            "kind": "device", "name": d.name, "brief": d.brief, "version": d.version, "package": s.package,
+            "from": { "board": from(d.said(&["board"]), ""), "case": from(d.said(&["enclosure"]), "") },
+        },
         "words": spoken(words, &said),
         "scene": {
             "links": [{ "name": d.name, "parent": null, "moves": "Not", "pose": Pose::NONE, "stands": Pose::NONE }],
             "shapes": [],
-            "models": [model],
-            "boards": [{ "link": 0, "parts": d.parts.len(), "model": 0 }],
+            "models": model.into_iter().collect::<Vec<_>>(),
+            "boards": boards,
         },
-        "what": what_device(d, &setup, &meters),
+        "what": what,
         "own": own,
         "found": [],
-        "report": [report],
+        "report": [shown.report],
+        "played": (shown.runs && !s.runs.is_empty()).then(|| view::runs::played(s)),
     });
-    Ok(Some(Page { name: d.name.clone(), data, worker: DEVICE, wasm: moves.map(|m| m.0.clone()).unwrap_or_default() }))
+    let wasm = moves.map(|m| m.0.clone()).unwrap_or_default();
+    Ok(Page { name: d.name.clone(), data, worker: DEVICE, wasm, still })
 }
 
 /// What [`Setup`] has by numbers, with the names of the description beside them.
@@ -338,9 +392,16 @@ fn parts(d: &Design, does: &BTreeSet<PartId>, board: usize, before: &str, dir: &
 
 // ---------------------------------------------------------------- a machine
 
-pub(crate) fn machine(project: &MachineProject, words: &Words, ctx: &mut Context) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
+/// `own`: with a simulation in the page, if there is a joints.toml for it.
+pub(crate) fn machine(
+    project: &MachineProject,
+    words: &Words,
+    own: bool,
+    ran: Ran,
+    ctx: &mut Context,
+) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
     let cache = std::env::var_os("NIHILO_CACHE").map_or_else(|| project.root.join("build/cache"), PathBuf::from);
-    let mut ready = match machine_page::ready(project, Path::new(&cache))? {
+    let mut ready = match machine_page::ready(project, own.then_some(Path::new(&cache)))? {
         Ok(ready) => ready,
         Err((diags, sources)) => return Ok(Err(Outcome { refused: true, diags, sources, ..Outcome::default() })),
     };
@@ -374,16 +435,18 @@ pub(crate) fn machine(project: &MachineProject, words: &Words, ctx: &mut Context
     };
     let used: Vec<&Value> = models.0.iter().flatten().collect();
     let data = json!({
-        "about": { "kind": "machine", "name": m.name, "brief": m.brief },
+        "about": { "kind": "machine", "name": m.name, "brief": m.brief, "version": m.version, "package": ran.package, "doubts": ran.doubts },
         "words": spoken(words, &said),
         "scene": { "links": links, "shapes": film.shapes, "models": used, "boards": boards },
         "what": what,
         "own": own,
         "found": [],
+        "played": ran.played,
         "report": boards.iter().map(|b| b["unit"].as_u64().and_then(|u| reports[m.units[u as usize].design].clone())).collect::<Vec<_>>(),
     });
-    let out = Outcome { diags: ready.diags, sources: ready.c.sources.clone(), ..Outcome::default() };
-    Ok(Ok((Page { name: m.name.clone(), data, worker, wasm }, out)))
+    let still = if ran.still.is_empty() { format!("<h1>{}</h1><p>{NO_SCRIPTS}</p>", escaped(&m.name)) } else { ran.still };
+    let out = Outcome { diags: ready.diags, sources: ready.c.sources.clone(), text: ready.told, ..Outcome::default() };
+    Ok(Ok((Page { name: m.name.clone(), data, worker, wasm, still }, out)))
 }
 
 /// The board of each design as it is laid out, and why some are missing. One that stands by itself has its case, one in a machine has

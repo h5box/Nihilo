@@ -6,7 +6,7 @@ use crate::fab::Fab;
 use crate::known::{Known, bodies, shown_by};
 use crate::package::{DIR, MANIFEST, Package, Source, changed, files_below, sha256, source_state};
 use crate::pieces::{self, Placed};
-use crate::sim::together;
+use crate::sim::{Seen, together};
 use crate::stages::{Taken, currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
@@ -61,10 +61,10 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     let more: Vec<MachineScenario> = (0..m.stops.len()).filter(|s| !pressed.contains(s)).filter_map(|s| m.pressing(s)).collect();
     let scenarios: Vec<&MachineScenario> = m.scenarios.iter().chain(&more).filter(|_| !options.draft).collect();
     let mut played: Vec<Simulated> = Vec::new();
-    let mut shown = String::new();
+    let mut shown = None;
     let mut stops = Vec::new();
     if !options.draft {
-        let ran = match together(&project.root, &c, m, &scenarios, &[], false, None, true, ctx)? {
+        let ran = match together(&project.root, &c, m, &scenarios, Seen::Told, None, true, ctx)? {
             Ok(ran) => ran,
             Err(diags) => {
                 out.diags.extend(diags);
@@ -82,9 +82,9 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
             played.push((r.scenario.clone(), more.open.clone(), more.cut.iter().map(|(_, text)| text.clone()).collect()));
         }
         complete &= ran.runs.len() == scenarios.len();
-        shown = page(m, &ran, &doubts, true);
         out.text += &ran.dressed.told();
-        out.diags.extend(ran.diags);
+        out.diags.extend(ran.diags.clone());
+        shown = Some(ran);
         if !m.stops.is_empty() {
             let found;
             (stops, found) = match crate::redteam::stops(&project.root, &c, m, ctx) {
@@ -186,7 +186,16 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     );
     out.diags.extend(words.map(Words::missing).unwrap_or_default());
     p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played, &doubts, &stops).into_bytes());
-    p.add(IN_PACKAGE, "the machine in motion, for the person who decides", shown.into_bytes());
+    if let Some(ran) = &shown {
+        // Behind the packages of its boards: it shows these as they were laid out and verified.
+        match page(project, m, ran, &doubts, ctx)? {
+            Ok(page) => p.add(IN_PACKAGE, "the machine in motion, for the person who decides", page.into_bytes()),
+            Err(refused) => {
+                out.diags.extend(refused.diags);
+                return Ok(out);
+            }
+        }
+    }
     let files = p.write_to(&project.root.join("build"))?;
     let _ = write!(
         out.text,

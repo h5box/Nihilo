@@ -120,7 +120,7 @@ pub(crate) fn thing(mut all: Value) -> Value {
 }
 
 /// As a description says it; a share, which is marked as one, and a bare number have none.
-fn unit(symbol: &str) -> Option<&str> {
+pub(crate) fn unit(symbol: &str) -> Option<&str> {
     match symbol {
         "" | "%" => None,
         "C" => Some("degC"),

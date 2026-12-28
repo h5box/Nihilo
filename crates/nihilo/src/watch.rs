@@ -345,7 +345,7 @@ pub struct Read<'a> {
 }
 
 /// The film of what was seen.
-pub fn film(m: &Machine, moving: &Moving, dressed: &Wardrobe, set: &Set, seen: &Seen, title: &str) -> String {
+pub fn film(m: &Machine, moving: &Moving, dressed: &Wardrobe, set: &Set, seen: &Seen) -> Film {
     let count = seen.at.len();
     let pictures: Vec<Vec<Pose>> = (0..count).map(|k| poses(&set.show.bodies, &angles(set, seen, k), seen.base[k])).collect();
     let mut film = Film::new(&set.show.bodies, EVERY as f64 * STEP, &pictures);
@@ -353,7 +353,7 @@ pub fn film(m: &Machine, moving: &Moving, dressed: &Wardrobe, set: &Set, seen: &
         film.curve(j.link, Quantity::Torque, &c.torque, Some(j.numbers.within.torque));
     }
     let film = with_boards(m, moving, dressed, film);
-    Film { shapes: dressed.shapes.clone(), ..film }.page(title)
+    Film { shapes: dressed.shapes.clone(), ..film }
 }
 
 fn angles(set: &Set, seen: &Seen, k: usize) -> Vec<f64> {

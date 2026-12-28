@@ -1,5 +1,6 @@
 //! The links of a machine as what they are made of, for its films.
 
+use crate::apart;
 use crate::hits::solids_and_skins;
 use nihilo_ir::machine::Machine;
 use nihilo_ir::solid::SolidSpec;
@@ -7,6 +8,7 @@ use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::Bodies;
 use nihilo_motion::film::{Film, Skin, Worn};
 use nihilo_motion::machine::Moving;
+use nihilo_motion::space::V3;
 use std::collections::BTreeMap;
 
 /// How far the triangles of a picture may lie from the solid: less than a pixel, where half a metre fills the page.
@@ -53,9 +55,9 @@ impl Wardrobe {
         });
         let mut place: BTreeMap<&str, usize> = BTreeMap::new();
         for (spec, skin) in wanted.iter().zip(made) {
-            if let Some((skin, cell_mm)) = skin {
-                if cell_mm > 0.0 {
-                    out.plain.push(format!("{} with fewer triangles than it has, its corners {cell_mm:.1} mm apart", spec.name));
+            if let Some((skin, far_mm)) = skin {
+                if far_mm > 0.0 {
+                    out.plain.push(format!("{} with fewer triangles than it has, up to {far_mm:.2} mm beside the full shape", spec.name));
                 }
                 place.insert(&spec.name, out.shapes.len());
                 out.shapes.push(skin);
@@ -75,11 +77,18 @@ impl Wardrobe {
                 out.plain.push(format!("{} not as its `body`, for no solid can be made of {}", l.name, lost.join(", ")));
                 continue;
             }
-            let worn = solids.iter().map(|s| Worn {
+            let ends = |name: &str| {
+                let corners = out.shapes[*place.get(name)?].corners_mm();
+                let both = |(l, h): (V3, V3), p: V3| ([0, 1, 2].map(|a| l[a].min(p[a])), [0, 1, 2].map(|a| h[a].max(p[a])));
+                Some(corners.into_iter().fold(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]), both))
+            };
+            let ways = apart::ways(body, bodies.map_or(&[][..], |b| &b.assemblies), &ends);
+            let worn = solids.iter().zip(ways).map(|(s, ways)| Worn {
                 shape: place[s.name.as_str()],
                 pose: s.pose.into(),
                 colour: Some(specs[s.name.as_str()].color.clone()).filter(|c| !c.is_empty()),
                 cover: s.skin,
+                out: ways.into_iter().map(|w| w.map(|x| x * 1e-3)).collect(),
             });
             out.links.push((link, worn.collect()));
         }

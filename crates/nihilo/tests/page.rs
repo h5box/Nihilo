@@ -12,13 +12,17 @@ fn looked(made: &std::path::Path) -> Option<Value> {
 
 /// What a script of tests/page finds on the page, and nothing wrong. None without a browser.
 fn seen_by(script: &str, made: &std::path::Path) -> Option<Value> {
+    seen_on(script, &made.join("build/page.html"))
+}
+
+fn seen_on(script: &str, page: &std::path::Path) -> Option<Value> {
     let ask = "process.exit(require('fs').existsSync(require('playwright').chromium.executablePath()) ? 0 : 1)";
     if !Command::new("node").args(["-e", ask]).output().is_ok_and(|o| o.status.success()) {
         println!("node, Playwright or its Chromium is not installed: nobody has looked at the page");
         return None;
     }
     let script = format!("{}/tests/page/{script}", env!("CARGO_MANIFEST_DIR"));
-    let out = Command::new("node").arg(script).arg(made.join("build/page.html")).output().unwrap();
+    let out = Command::new("node").arg(script).arg(page).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let told: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert!(told["problems"].as_array().unwrap().is_empty(), "{:#}", told["problems"]);
@@ -178,4 +182,31 @@ fn no_black_pieces() {
 fn nothing_is_drawn_as_a_line() {
     let scene = include_str!("../page/scene.js");
     assert!(scene.contains("gl.TRIANGLES") && !scene.contains("gl.LINES") && !scene.contains("gl.LINE_"));
+}
+
+/// A way that something else has worked out: 6 m in 4 s, with some sway, while an arm turns.
+#[test]
+fn a_machine_that_goes_away_stays_on_the_picture() {
+    let dir = Dir::new("page-film");
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    std::fs::write(dir.0.join("nihilo.toml"), "[machine]\nname = \"goer\"\n").unwrap();
+    let source = "machine Goer {
+    link crate { box 200mm x 200mm x 200mm; material PETG }
+    link arm { box 20mm x 20mm x 200mm at 0mm 0mm 100mm; material aluminium }
+    joint swing from crate to arm { hinge y; at 0mm 0mm 100mm; endless }
+}
+";
+    std::fs::write(dir.0.join("hw/main.nhl"), source).unwrap();
+    let row = |i: i32| {
+        let t = f64::from(i) * 0.01;
+        format!("{t:.2},{:.6},{:.6},0.1,1,0,0,0,{:.6}\n", 1.5 * t, 0.02 * (12.0 * t).sin(), 0.4 * t)
+    };
+    let table: String = (0..=400).map(row).collect();
+    std::fs::write(dir.0.join("way.csv"), format!("time,base.x,base.y,base.z,base.qw,base.qx,base.qy,base.qz,swing.angle\n{table}"))
+        .unwrap();
+    let v = nihilo(&dir.0, &["motion", "--play", "way.csv"]);
+    assert_eq!(v["result"]["played"]["seconds"], 4.0, "{v:#}");
+    if let Some(told) = seen_on("film.mjs", &dir.0.join("build/motion/film.html")) {
+        println!("{told}");
+    }
 }

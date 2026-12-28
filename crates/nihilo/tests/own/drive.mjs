@@ -22,7 +22,7 @@ const pace = plan.seconds / ((performance.now() - begun) / 1000);
 machine.onward(2 * setup.step);
 
 /** Where all links are, seven numbers for each, with the joints at these places. */
-const { filmMath } = new Function(`${readFileSync(new URL("../../../nihilo-motion/page/solids.js", import.meta.url), "utf8")}\nreturn { filmMath };`)();
+const { filmMath } = new Function(`${readFileSync(new URL("../../page/solids.js", import.meta.url), "utf8").replace(/^export .*$/gm, "")}\nreturn { filmMath };`)();
 const posed = new Function("filmMath", `${readFileSync(new URL("../../page/poses.js", import.meta.url), "utf8").replace(/^import .*$/gm, "").replaceAll("export ", "")}\nreturn posed;`)(filmMath);
 function against(table) {
   const [head, ...lines] = table.trim().split("\n").map((l) => l.split(",")), full = lines.map((l) => l.map(Number));

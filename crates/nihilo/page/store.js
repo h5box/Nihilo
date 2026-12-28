@@ -9,6 +9,7 @@ import { lang } from "./kit/words.js";
 import { OwnSource } from "./sources.js";
 import { PoseSource } from "./poses.js";
 import { WireSource } from "./wire.js";
+import { RecordedSource } from "./recorded.js";
 import { History } from "./curves.js";
 import { Sound } from "./sound.js";
 
@@ -17,9 +18,11 @@ export const blocks = Object.fromEntries(Object.entries(told).map(([name, value]
 export const { about, words, scene, what, own, found } = blocks;
 /** What the stages have found out about each board, or null: `report` came after the other blocks. */
 export const report = (blocks.report ??= cell(null));
+/** What the full simulation has recorded: `runs`, and the `curves` that all of them have; or null. */
+export const played = (blocks.played ??= cell(null));
 
 export const view = {
-  tab: cell("run"), chosen: cell(null), /** The place that was clicked at. */ spot: cell(null), alone: cell(true), apart: cell(0), cut: cell({ axis: null, share: 0.5 }), off: cell(new Set()), curves: cell(null), span: cell(10), rate: cell(1), running: cell(true), open: cell(new Set()), board: cell(0), net: cell(null),
+  tab: cell("run"), chosen: cell(null), /** The place that was clicked at. */ spot: cell(null), alone: cell(true), apart: cell(0), cut: cell({ axis: null, share: 0.5 }), off: cell(new Set()), curves: cell(null), span: cell(10), /** The seconds that the curves show, or null for the last ones. */ window: cell(null), rate: cell(1), running: cell(true), open: cell(new Set()), board: cell(0), net: cell(null),
 };
 export const now = {
   /** Where whatever has been moved stands now; all else stands where the description says. */
@@ -30,7 +33,7 @@ export const now = {
   /** Of a page that follows the source: the source is newer than what is seen, and nobody tells it any more. */
   stale: cell(false), gone: cell(false),
   /** The last row, and a cell that is touched when it is time to read it again. */
-  row: null, beat: cell(0),
+  row: null, beat: cell(0), /** Touched with every row. */ fresh: cell(0),
 };
 export const history = new History();
 export const sound = new Sound();
@@ -40,11 +43,12 @@ export const panels = registry();
 // ------------------------------------------------------------------- what there is
 
 /** What there is, as `what` tells it. The full simulation of a machine has other things than the one of the page, the parts of its boards among
- *  them, and says so itself: see `takes`. */
+ *  them, and says so itself: see `takes`. So does a run that was recorded. */
 const full = cell(null);
-export const there = derived(() => (from() === "wire" && full() ? { ...what(), ...full() } : what()));
+export const there = derived(() => (full() ? { ...what(), ...full() } : what()));
 /** Where a part of a unit is on the page, whose boards have numbers of their own. */
 function takes({ things, scenarios }) {
+  if (about.peek().kind !== "machine") return full.set({ things, scenarios });
   const nodes = tree.peek(), here = (x) => { const at = nodes.get(x.of)?.at; return x.place && at?.part !== undefined ? { ...x, place: { ...x.place, ...at } } : x; };
   full.set({ things: things.filter((x) => x.id !== "base").map(here), scenarios });
 }
@@ -67,7 +71,7 @@ export const placeOf = (joint) => valueOf(`${joint.slides ? "position" : "angle"
 /** Something that is made of the numbers of the moment. */
 export const live = (f) => () => (now.beat(), f());
 /** The row that is looked at: the last one, or that below the pointer. */
-export const looked = () => (now.pointer.peek() === null ? now.row : history.rows[history.find(now.pointer.peek())]);
+export const looked = () => (now.pointer.peek() === null ? now.row : history.row(now.pointer.peek()));
 export const reading = derived(() => new Map(curves().map((r, i) => [r.id, i])));
 export const valueOf = (id) => now.row?.values[reading().get(id)];
 
@@ -80,12 +84,12 @@ export const tree = derived(() => {
   return all;
 });
 export const chosen = derived(() => tree().get(view.chosen()) ?? null);
-/** Where the numbers come from: `own`, `pose`, `wire` for the full simulation of `nihilo dev`, or null. */
+/** Where the numbers come from: `own`, `pose`, `recorded`, `wire` for the full simulation of `nihilo dev`, or null. */
 export const from = cell(null);
 /** What the wire takes from a device, and what besides from a machine. The joints it moves only where the source has a command for them. */
 const WIRE = { device: ["begin", "set", "say", "run", "rate"], machine: ["begin", "set", "say", "run", "rate", "hold", "stop"] };
 const more = cell([]);
-export const can = (deed) => !!(from() === "wire" ? [...WIRE[about().kind], ...more()] : own()?.can)?.includes(deed);
+export const can = (deed) => !!(from() === "wire" ? [...WIRE[about().kind], ...more()] : from() === "recorded" ? more() : own()?.can)?.includes(deed);
 
 // ------------------------------------------------------------------- names
 
@@ -111,13 +115,13 @@ const listeners = new Set();
 /** To hear what the source says, after the store has taken it in. */
 export const hear = (f) => void listeners.add(f);
 
-const KINDS = { own: OwnSource, pose: PoseSource, wire: WireSource };
+const KINDS = { own: OwnSource, pose: PoseSource, recorded: RecordedSource, wire: WireSource };
 /** The address of `nihilo dev`, which has a word that nobody can guess, if this page comes from there. */
 const here = location.href.replace(/[?#].*$/, "");
 export const served = /^https?:\/\/[^/]+\/[0-9a-f]{32}\/$/.test(here) ? here : null;
 export const wireAt = () => served.replace(/^http/, "ws") + "wire";
 let source = { do() {} };
-const wired = () => from.peek() === "wire";
+const wired = () => from.peek() === "wire", taped = () => from.peek() === "recorded";
 
 export function tell(message) {
   source.do(message);
@@ -133,11 +137,21 @@ function clear(scenario) {
   now.scenario.set(scenario);
 }
 export function begin(scenario) {
+  // What was recorded says itself which run it is, and whether it goes.
+  if (taped()) return source.do({ do: "begin", scenario });
   clear(scenario);
   tell({ do: "begin", scenario, run: ++runs });
   run(true);
 }
+/** The same once more, from its beginning. */
+export const again = () => (taped() ? (seek(0), run(true)) : begin(now.scenario.peek()));
+/** Another moment of a run that was recorded. */
+export function seek(at) {
+  now.pointer.set(null);
+  source.do({ do: "seek", at });
+}
 export function run(on) {
+  if (taped()) return now.pointer.set(null), source.do({ do: "run", on });
   view.running.set(on);
   now.pointer.set(null);
   source.do(wired() ? { do: "rate", rate: on ? view.rate.peek() : 0 } : { do: "run", on });
@@ -179,7 +193,7 @@ export const choose = (id, spot = null) => (view.spot.set(spot), view.chosen.set
 /** What the source says. */
 function take(m) {
   switch (m.is) {
-    case "row": return m.run !== undefined && m.run !== runs ? undefined : ((first = false), (now.row = m), history.add(m));
+    case "row": return m.run !== undefined && m.run !== runs ? undefined : ((first = false), (now.row = m), history.add(m), now.fresh.touch());
     case "set": return put(now.controls, m.id, m.value);
     case "show": {
       now.shows.set(m.id, m);
@@ -187,11 +201,16 @@ function take(m) {
       return;
     }
     case "line": return put(now.lines, m.id, [...(now.lines.peek().get(m.id) ?? []).slice(-199), m.line]);
+    // Whoever goes back in time tells all that stood there then.
+    case "lines": return put(now.lines, m.id, m.lines);
+    case "faults": return now.faults.set(m.all);
+    case "recording": return clear(m.scenario), (history.recording = m.recording), view.window.set(null);
+    case "goes": return view.running.set(m.on);
     case "fault": return now.faults.set((all) => (all.length < 60 ? [...all, m] : all));
     case "left": return now.left.set(m);
     case "marks": return now.marks.set(m), now.stopped.set(m.stopped);
     case "pace": return (speed = m.speed > 0 ? m.speed : speed), m.most && now.most.set(m.most), now.pace.set(m.pace);
-    case "there": return more.set(m.can), about.peek().kind === "machine" && takes(m);
+    case "there": return more.set(m.can), taped() ? takes(m) : about.peek().kind === "machine" && takes(m);
     // Of the wire, which others hold as well: it is another time, or another pace.
     case "back": return clear(m.scenario);
     case "rate": return view.running.set(m.rate > 0), m.rate > 0 && view.rate.set(m.rate);
@@ -203,24 +222,29 @@ function take(m) {
 
 // ------------------------------------------------------------------- the beginning, and another beginning
 
-export function start() {
+/** All that there is to choose from, the one that a page begins with first. */
+export const sources = derived(() => {
+  const mine = own()?.kind, all = [mine, played()?.runs.length && "recorded", served !== null && "wire"].filter(Boolean);
   // A device in full keeps up with the clock, a machine on most computers does not: that begins with the simulation of the page if it has one.
-  const kind = served && (about.peek().kind === "device" || own.peek()?.kind !== "own") ? "wire" : own.peek()?.kind;
+  // A picture whose joints one can only put somewhere tells less than anything that has happened.
+  const first = served !== null && (about().kind === "device" || mine !== "own") ? "wire" : mine === "pose" && all.includes("recorded") ? "recorded" : all[0];
+  return all.sort((a, b) => (b === first) - (a === first));
+});
+export function start() {
+  const [kind] = sources.peek();
   if (!kind) return;
   use(kind);
-  document.addEventListener("visibilitychange", () => wired() || (view.running.peek() && source.do({ do: "run", on: !document.hidden })));
+  document.addEventListener("visibilitychange", () => wired() || taped() || (view.running.peek() && source.do({ do: "run", on: !document.hidden })));
 }
-/** Whether one can choose between the simulation of the page and the full one. */
-export const choice = derived(() => served !== null && about().kind === "machine" && own()?.kind === "own");
 /** The numbers come from there now, and from nowhere else. */
 export function use(kind) {
   source.close?.();
   from.set(kind);
-  full.set(null), more.set([]);
+  full.set(null), more.set([]), (history.recording = null), view.window.set(null);
   now.row = null, now.shows.clear(), now.pace.set(null), now.most.set(null), now.broken.set(null), now.pointer.set(null);
   sound.tone(0, 0);
   clear(null);
-  const mine = (source = new KINDS[kind]((m) => { if (source === mine) take(m), listeners.forEach((f) => f(m)); }, { at: wireAt, setup: () => own.peek().setup, scene: scene.peek, what: there.peek }));
+  const mine = (source = new KINDS[kind]((m) => { if (source === mine) take(m), listeners.forEach((f) => f(m)); }, { at: wireAt, setup: () => own.peek().setup, scene: scene.peek, what: () => (kind === "recorded" ? what : there).peek(), runs: played.peek }));
   mine.open().catch((e) => source === mine && now.broken.set(e.message));
   // The device of the wire is there already, and somebody else may be at it.
   if (!wired()) begin(null);
@@ -260,7 +284,7 @@ export async function change(name, value, module) {
   blocks[name].set(() => value);
   // Those that still come from the last simulation stand in another order then.
   if (order() !== before) runs++;
-  if (wired()) return name === "what" ? source.again() : undefined;
+  if (wired() || taped()) return name === (taped() ? "played" : "what") ? source.again() : undefined;
   if (name !== "own" || !value) return;
   try { await source.again(module); } catch (e) { return now.broken.set(e.message); }
   now.broken.set(null);

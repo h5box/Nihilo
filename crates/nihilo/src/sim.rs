@@ -5,6 +5,7 @@ use crate::dressed::Wardrobe;
 use crate::hits::Hits;
 use crate::live::{self, Lived, live};
 use crate::stages::{Played, Sound, building, built, by_name, keep_currents, left_behind, played, running, write_all};
+use crate::view::runs::played_by;
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep, REST_SPEED};
@@ -620,7 +621,8 @@ impl Sim {
             }
         }
         let fidelity = self.fidelity();
-        let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, Some(fidelity), false, ctx)?;
+        let played =
+            together(&project.root, &c, m, &scenarios, Seen::Named { wave: &self.wave, frames: self.frames }, Some(fidelity), false, ctx)?;
         let Together { design: d, runs, more, mut tables, films, dressed, diags, .. } = match played {
             Ok(played) => played,
             Err(diags) => {
@@ -645,7 +647,9 @@ impl Sim {
         }
         if self.frames && !m.links.is_empty() {
             for (i, (r, film)) in runs.iter().zip(films).enumerate() {
-                let page = Film { shapes: dressed.shapes.clone(), ..film }.page(&format!("{} {}", m.name, r.scenario));
+                let film = Film { shapes: dressed.shapes.clone(), ..film };
+                let played = played_by(m, &d, std::slice::from_ref(r), &more[i..=i], std::slice::from_ref(&film));
+                let page = crate::film::page(m, &film, &played, &Diags::default());
                 told[i]["film"] = json!(format!("build/sim/{}/film.html", r.scenario));
                 let _ = writeln!(out.text, "build/sim/{}/film.html shows the machine in motion", r.scenario);
                 files.push((format!("{}/film.html", r.scenario), page.into_bytes()));
@@ -698,7 +702,7 @@ fn cuts(m: &Machine, sc: &MachineScenario, until: f64) -> Vec<String> {
 /// What scenarios of a machine showed.
 pub struct Together {
     /// All units as one device, with the places of the source as they are seen from the machine.
-    design: Design,
+    pub design: Design,
     pub runs: Vec<SimReport>,
     /// For each run.
     pub more: Vec<Moved>,
@@ -746,6 +750,15 @@ pub fn stand(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -
     })
 }
 
+/// What is recorded beside the reports.
+#[derive(Clone, Copy)]
+pub enum Seen<'a> {
+    /// These nets, and what the displays show.
+    Named { wave: &'a [String], frames: bool },
+    /// What a page tells of a run.
+    Told,
+}
+
 /// Plays scenarios of a machine side by side, without a fidelity with that of the final word, and with `loads` tells what that
 /// does to its boards. The inner `Err` is what is wrong with its firmware.
 #[allow(clippy::too_many_arguments)]
@@ -754,8 +767,7 @@ pub fn together(
     c: &CompiledMachine,
     m: &Machine,
     scenarios: &[&MachineScenario],
-    wave: &[String],
-    frames: bool,
+    seen: Seen,
     fidelity: Option<Fidelity>,
     loads: bool,
     ctx: &mut Context,
@@ -773,8 +785,13 @@ pub fn together(
     }
     let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
     let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
-    let waves = by_name("net", &wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
-    let options = RunOptions { waves, frames_every: frames.then_some(LOOK_EVERY), ..RunOptions::default() };
+    let options = match seen {
+        Seen::Named { wave, frames } => {
+            let waves = by_name("net", &wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
+            RunOptions { waves, frames_every: frames.then_some(LOOK_EVERY), ..RunOptions::default() }
+        }
+        Seen::Told => crate::view::recorded(&d, &scenarios.iter().filter_map(|sc| stand.whole.scenario(sc).ok()).collect::<Vec<_>>()),
+    };
     let long: Vec<_> = scenarios.iter().map(|sc| (sc.name.as_str(), sc.duration)).collect();
     let verdict = |p: &nihilo_native::Played| match p.report.passed {
         false => "failed",

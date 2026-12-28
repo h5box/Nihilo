@@ -192,20 +192,44 @@ pub fn enclosure(d: &Design, l: &Layout, found: &mut Diags) -> Option<Enclosure>
 }
 
 /// What the last assembly with the device in it puts beside it, for the page.
-pub fn around(together: &[Assembled], all: &[Made]) -> Vec<Around> {
+pub fn around(together: &[Assembled], all: &[Made], specs: &[AssemblySpec]) -> Vec<Around> {
+    let Some((whole, beside)) = together.iter().rev().find_map(|a| Some((a, a.around_device()?))) else { return Vec::new() };
+    let ways = ways(whole, all, specs, beside.iter().filter(|b| b.1.is_some()).count());
+    let mut ways = ways.map(|w| w.into_iter());
+    // Screws go with what was put in last before them.
+    let mut last = Vec::new();
     let one = |(name, solid, mut mesh): (&str, Option<usize>, Mesh)| {
         let coarse = (mesh.triangles.len() > dressed::MOST).then(|| name.to_string());
         if coarse.is_some() {
             let (thin, _) = Skin::thinned(&mesh.corners, &mesh.triangles, dressed::MOST);
             (mesh.corners, mesh.triangles) = (thin.corners_mm(), thin.faces());
         }
+        let out = ways.as_mut().map(|ways| {
+            if solid.is_some() {
+                last = ways.next().unwrap_or_default();
+            }
+            last.clone()
+        });
         Around {
             mesh: nihilo_mech::Mesh { vertices: mesh.corners.iter().map(|c| c.map(|v| v as f32)).collect(), triangles: mesh.triangles },
             metal: solid.and_then(|i| all.get(i)).is_none_or(|m| Plastic::named(&m.spec.material).is_none()),
             coarse,
+            out,
         }
     };
-    together.iter().rev().find_map(Assembled::around_device).unwrap_or_default().into_iter().map(one).collect()
+    beside.into_iter().map(one).collect()
+}
+
+/// How each of the solids beside the device goes away from it, in the axes of its board. None if they are not `count`, or have no way.
+fn ways(whole: &Assembled, all: &[Made], specs: &[AssemblySpec], count: usize) -> Option<Vec<Vec<[f64; 3]>>> {
+    let device: BTreeSet<&str> = of_device(specs).map(|p| p.what.as_str()).collect();
+    let ends = |name: &str| match device.contains(name) {
+        // As far as it has solid walls, the case is around the board.
+        true => whole.device_bounds(),
+        false => all.iter().find(|m| m.spec.name == name)?.solid.bounds().ok(),
+    };
+    let found = crate::apart::ways_from(&|n| device.contains(n), &whole.name, specs, &ends).filter(|w| w.len() == count)?;
+    Some(found.into_iter().map(|w| w.into_iter().filter_map(|v| whole.way_of_device(v)).collect()).collect())
 }
 
 /// The solids that this picture does not show.

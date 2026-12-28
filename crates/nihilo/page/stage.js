@@ -55,12 +55,13 @@ export function place() {
   const row = view.running.peek() ? now.row : looked(), s = stage.peek();
   if (!s || !row?.poses || row.poses.length !== 7 * s.scene.links.length || (placed && row.poses.every((v, i) => Math.abs(v - placed[i]) < SAME))) return;
   placed = row.poses;
-  s.stand(row.poses, 0);
+  s.stand(row.poses, 0, row.walk);
 }
 /** A display or a lamp as it is now. */
 function show(id) {
   const all = shows.peek(), i = all.findIndex((s) => s.id === id), s = all[i], m = now.shows.get(id), on = stage.peek();
-  if (!s || !m || !on || s.kind === "sound") return;
+  // Of a device without a board nothing stands anywhere.
+  if (!s?.place || !m || !on || s.kind === "sound") return;
   if (s.kind === "display") return void (m.pixels && on.picture(s.place.board, { ...s, ...s.place, wide: m.wide, high: m.high, colours: m.colours, pixels: m.pixels }));
   on.lamp(s.place.board, i, { ...s, ...s.place }, m.amps, m.pixels && [0, 1, 2].map((k) => m.pixels[m.colours === 3 ? k : 0] / 255));
 }

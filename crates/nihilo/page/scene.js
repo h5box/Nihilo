@@ -2,8 +2,8 @@
 // z up. A frame is drawn only when something has changed; while nothing does, the picture is drawn again and laid over itself, until
 // its edges are smooth. The light is the same in both: what comes to rest gets finer, and neither brighter nor darker.
 
-import { BYTES, build, channels, faced, linear, mix, smooth, v3 } from "../view/bodies.js";
-import { filmMath, filmSolid } from "../solids.js";
+import { BYTES, build, channels, faced, linear, mix, smooth, v3 } from "./bodies.js";
+import { filmMath, filmSolid } from "./solids.js";
 import { ink, isDark, still } from "./kit/style.js";
 import { clamp } from "./kit/numbers.js";
 import { once } from "./kit/pack.js";
@@ -492,7 +492,7 @@ function gather(scene) {
   };
   const shapes = once((i) => mesh(skinned(scene.shapes[i])));
   scene.links.forEach((l, link) => {
-    for (const s of l.skins ?? []) bodies.push({ ...shapes(s.shape), link, pose: big(s.pose), colour: s.colour, cover: s.cover, name: s.name ?? l.name, kind: "skin" });
+    for (const s of l.skins ?? []) bodies.push({ ...shapes(s.shape), link, pose: big(s.pose), colour: s.colour, cover: s.cover, out: s.out?.map((v) => v.map((x) => x * 1000)), name: s.name ?? l.name, kind: "skin" });
     for (const s of l.solids ?? []) bodies.push({ ...mesh(solid(s.shape)), link, pose: big(s.pose), name: s.name || l.name, kind: "skin", colour: s.colour });
   });
   const models = once((i) => { const shape = build(scene.models[i]); return { ...shape, first: pile(shape.bytes) }; });
@@ -504,6 +504,11 @@ function gather(scene) {
   const bytes = new Uint8Array(total * BYTES);
   let at = 0;
   for (const p of piles) bytes.set(p, at), (at += p.length);
+  // How a link comes apart is known where any of its pieces has a way; the others stay.
+  scene.links.forEach((_, link) => {
+    const own = bodies.filter((b) => b.link === link && b.kind === "skin"), most = Math.max(0, ...own.map((b) => b.out?.length ?? 0));
+    if (most) for (const b of own) b.ways = Object.assign(b.out ?? [], { most });
+  });
   bodies.forEach((b, i) => Object.assign(b, { id: i, middle: b.low.map((v, k) => (v + b.high[k]) / 2), reach: Math.hypot(...b.low.map((v, k) => b.high[k] - v)) / 2 }));
   return { bytes, floats: new Float32Array(bytes.buffer), bodies };
 }
@@ -595,7 +600,7 @@ export class Scene {
     this.boards = this.scene.boards.map((b) => ({ sides: [this.photo(b.model.board.top), this.photo(b.model.board.bottom)], states: this.texture(gl.NEAREST), warmth: this.texture(gl.LINEAR) }));
     this.blank = this.texture(gl.NEAREST);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-    for (const s of this.screens.values()) this.paint(s);
+    for (const s of this.screens.values()) (s.texture = null), this.paint(s);
     if (this.heat) this.warm(this.heat.board, this.heat);
     this.table = this.texture(gl.LINEAR);
     gl.texStorage2D(gl.TEXTURE_2D, 1, this.fine, TABLE_PIXELS, TABLE_PIXELS);
@@ -717,6 +722,10 @@ export class Scene {
       return { lift: [0, 0.42 * wide + 0.6 * height(lid), down, down - 0.24 * wide], wide, middle };
     });
     const { lift, wide, middle } = this.ways[b.board], s = this.apart;
+    if (b.group === 4 && b.out) {
+      const steps = Math.max(1, ...this.shape.bodies.filter((o) => o.board === b.board && o.group === 4).map((o) => o.out?.length ?? 0));
+      return b.out.reduce((sum, v, i) => v3.add(sum, v, clamp(s * steps - i, 0, 1)), [0, 0, 0]);
+    }
     if (b.group === 4) {
       // What stands around it goes outwards.
       const way = [b.middle[0] - middle[0], b.middle[1] - middle[1]], far = Math.hypot(...way) || 1;
@@ -732,7 +741,7 @@ export class Scene {
       const own = this.shape.bodies.filter((b) => b.link === i);
       const size = own.reduce((n, b) => n + b.reach, 0);
       const at = size ? [0, 1, 2].map((k) => own.reduce((n, b) => n + b.reach * filmMath.apply(b.pose, b.middle)[k], 0) / size) : [0, 0, 0];
-      return { at, reach: Math.max(0, ...own.map((b) => b.reach)) };
+      return { at, reach: Math.max(0, ...own.map((b) => b.reach + (b.ways ? 0.5 * Math.hypot(...b.ways.reduce((sum, v) => v3.add(sum, v), [0, 0, 0])) : 0))) };
     });
     this.middles ??= middles;
     const out = [], where = this.middles.map((m, i) => filmMath.apply(this.poses[i], m.at));
@@ -758,6 +767,10 @@ export class Scene {
       if (b.board !== undefined) {
         const s = this.slides(b);
         off = v3.add(off, s[0] || s[1] || s[2] ? forth(filmMath.rows(filmMath.times(on.turn, b.pose.turn)), s) : [0, 0, 0]);
+      } else if (b.ways) {
+        // As it was put together, backwards: first with all that it came with, then out of that.
+        const steps = b.ways, s = this.apart * steps.most;
+        off = v3.add(off, filmMath.apply({ at: [0, 0, 0], turn: on.turn }, steps.reduce((sum, v, i) => v3.add(sum, v, clamp(s - i, 0, 1)), [0, 0, 0])));
       } else if (this.apart > 0.35) {
         // The pieces of one link part a little later.
         const way = v3.add(filmMath.apply(this.poses[b.link], filmMath.apply(b.pose, b.middle)), where[b.link], -1);
@@ -843,13 +856,14 @@ export class Scene {
 
   // --- changes
 
-  /** Where the links are now: seven numbers each, metres. */
-  stand(row, from) {
+  /** Where the links are now: seven numbers each, metres. `walk`: where the machine is on its way, if somebody knows that. */
+  stand(row, from, walk = null) {
     this.poses = this.scene.links.map((_, i) => { const o = from + 7 * i; return { at: [row[o] * 1000, row[o + 1] * 1000, row[o + 2] * 1000], turn: [row[o + 3], row[o + 4], row[o + 5], row[o + 6]] }; });
     if (this.goes >= 0) {
-      // Slowly, or the picture would sway with every step.
-      const { at } = this.poses[this.goes], home = big(this.scene.links[this.goes].stands).at;
-      this.walked = this.walked.map((x, k) => (k === 2 ? 0 : x + 0.06 * (at[k] - home[k] - x)));
+      const home = big(this.scene.links[this.goes].stands).at, gone = this.poses[this.goes].at.map((x, k) => (k === 2 ? 0 : x - home[k]));
+      // Slowly, or the picture would sway with every step, but whatever runs away stays on it.
+      const left = gone.map((x, k) => 0.94 * (x - this.walked[k])), share = Math.min(1, (0.3 * this.frame_.far * LENS) / (Math.hypot(...left) || 1));
+      this.walked = walk ? [walk[0] * 1000 - home[0], walk[1] * 1000 - home[1], 0] : gone.map((x, k) => x - share * left[k]);
     }
     this.unlit();
   }
@@ -907,8 +921,7 @@ export class Scene {
   }
   paint(s) {
     const { gl } = this;
-    s.texture = s.owner === gl ? s.texture : this.texture(gl.LINEAR);
-    s.owner = gl;
+    s.texture ??= this.texture(gl.LINEAR);
     gl.bindTexture(gl.TEXTURE_2D, s.texture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, s.wide, s.high, 0, gl.RGBA, gl.UNSIGNED_BYTE, s.data);
     gl.generateMipmap(gl.TEXTURE_2D);

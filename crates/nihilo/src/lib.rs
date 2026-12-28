@@ -4,6 +4,7 @@
 
 mod add;
 mod answers;
+mod apart;
 mod assumed;
 mod bare;
 mod bed_picture;
@@ -25,6 +26,7 @@ mod evolve;
 mod explain;
 mod fab;
 mod faults;
+mod film;
 mod firmware;
 mod fit;
 mod frame;
@@ -68,7 +70,7 @@ mod watch;
 mod weight;
 mod whole;
 mod wiring;
-mod words;
+pub mod words;
 
 use nihilo_ir::{Diag, Diags, Summary};
 use nihilo_lab::Watch;

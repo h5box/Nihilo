@@ -277,15 +277,15 @@ fn a_film_shows_what_is_made() {
         serde_json::from_str(data).unwrap()
     };
     let data = read_data(&page);
-    let shapes = data["shapes"].as_array().unwrap();
+    let shapes = data["scene"]["shapes"].as_array().unwrap();
     assert_eq!(shapes.len(), 3, "a post, a washer and two levers");
     // Whoever puts one shape into the place of the others gets it back: nothing is made that is there.
     for other in &first[1..] {
         std::fs::copy(&first[0], other).unwrap();
     }
     let put = read_data(&view("one").0);
-    assert!(put["shapes"].as_array().unwrap().iter().all(|s| *s == put["shapes"][0]), "what is kept was made again");
-    let links = data["films"][0]["links"].as_array().unwrap();
+    assert!(put["scene"]["shapes"].as_array().unwrap().iter().all(|s| *s == put["scene"]["shapes"][0]), "what is kept was made again");
+    let links = data["scene"]["links"].as_array().unwrap();
     let link = |name: &str| links.iter().find(|l| l["name"] == name).unwrap();
     assert_eq!(link("lever")["skins"], link("second")["skins"]);
     assert_eq!((link("plain")["skins"].as_array().unwrap().len(), link("plain")["solids"].as_array().unwrap().len()), (0, 1));
@@ -296,9 +296,9 @@ fn a_film_shows_what_is_made() {
     let said: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(said["result"]["runs"][0]["film"], "build/sim/falls/film.html", "{said:#}");
     let film = std::fs::read_to_string(dir.0.join("build/sim/falls/film.html")).unwrap();
-    assert!(film.contains(&serde_json::to_string(&data["shapes"][0]["corners"]).unwrap()), "the film has no shapes");
-    let worn = |film: &Value| film["links"][0]["skins"].as_array().unwrap().iter().map(|s| s["cover"] == true).collect::<Vec<_>>();
-    assert_eq!((worn(&data["films"][0]), worn(&read_data(&film))), (vec![false, false], vec![false, true]));
+    assert!(film.contains(&serde_json::to_string(&data["scene"]["shapes"][0]["corners"]).unwrap()), "the film has no shapes");
+    let worn = |film: &Value| film["scene"]["links"][0]["skins"].as_array().unwrap().iter().map(|s| s["cover"] == true).collect::<Vec<_>>();
+    assert_eq!((worn(&data), worn(&read_data(&film))), (vec![false, false], vec![false, true]));
 
     dir.run(&source, "solids");
     for (name, nth, file) in [("foot", 0, "Post"), ("foot", 1, "Washer"), ("lever", 0, "Lever")] {

@@ -271,7 +271,9 @@ impl Round {
                     if self.of.draws {
                         let words = &self.words()?;
                         self.stands_back();
-                        if let Ok((page, _)) = page::machine(&p, words, ctx).map_err(|diags| Stopped("page", diags))? {
+                        if let Ok((page, _)) =
+                            page::machine(&p, words, true, page::Ran::default(), ctx).map_err(|diags| Stopped("page", diags))?
+                        {
                             self.drawn(page, &[]);
                         }
                     }
@@ -296,7 +298,8 @@ impl Round {
         let mut k = Known::default();
         let routed = k.glance(&s, &LayoutOptions::default(), &mut ctx.watch());
         let draws = |k: &Known, routed: bool| -> Result<(), Stopped> {
-            if let Some(page) = page::of_device(words, &s, k, routed, None).map_err(failed)? {
+            if k.layout.is_some() {
+                let page = page::quick(words, &s, k, routed, None).map_err(failed)?;
                 self.drawn(page, if routed { &[] } else { &["layout"] });
             }
             Ok(())

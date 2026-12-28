@@ -1,6 +1,8 @@
 // The bodies of the device as triangles for a graphics card. Millimetres, z up
 // from the component side of the board.
 
+import { Numbers, once, unpack } from "./kit/pack.js";
+
 /** What slides together: the board with its parts, the lid with its buttons, the
  *  base, the screws, what stands around the device. */
 const GROUP = { board: 0, part: 0, lid: 1, plunger: 1, base: 2, screw: 3, solid: 4 };
@@ -127,7 +129,7 @@ function build(model) {
     const { points, index, normals, runs } = meshes(item.mesh);
     const group = groups[GROUP[item.kind]];
     if (group.count === 0) group.first = v;
-    const body = { ...box(v), part: item.part, kind: item.kind, group: GROUP[item.kind] };
+    const body = { ...box(v), part: item.part, kind: item.kind, group: GROUP[item.kind], out: item.out };
     bodies.push(body);
     const { at: o, x, y, up } = item;
     const id = item.part === undefined ? (item.kind === "board" ? 1 : 2) : item.part + 3;
@@ -159,3 +161,5 @@ function build(model) {
   }
   return { bytes, floats, groups, bodies };
 }
+
+export { BYTES, build, channels, faced, linear, mix, smooth, v3 };
