@@ -1,0 +1,71 @@
+judge d9dc706730572ff80bb6ebd912cfb317ea1e75a7 examples/blind/busbar-thermometer fab
+failed, code 1, 190 s
+
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+    Finished `release` profile [optimized] target(s) in 1m 58s
+building the simulator
+playing all scenarios with the finer tolerances of `sim --exact`, except those that this has played before
+reads 1.9 of 2.0 s, crash 1.8 of 5.5 s, lost-eye 1.9 of 8.5 s, hot 2.0 of 4.0 s
+1/15: reads failed after 5.3 s: `expect volts dog.RESET 3V..3.5V from 350ms`, seen: 3.069V..3.684V
+2/15: hot passed after 9.9 s
+3/15: all-at-once passed after 6.2 s
+4/15: crash passed after 14.2 s
+5/15: address passed after 2.5 s
+6/15: frames passed after 4.4 s
+7/15: no-address passed after 2.7 s
+8/15: bench passed after 4.3 s
+9/15: dead passed after 5.6 s
+10/15: lost-eye passed after 21.0 s
+11/15: neighbour-shorted passed after 3.8 s
+12/15: neighbour-leg passed after 3.5 s
+13/15: reversed passed after 3.2 s
+14/15: glowing passed after 6.4 s
+15/15: contactor passed after 8.7 s
+placing and routing the board
+distance for voltages that the scenarios showed: P24 45V, VP 42V, fuse.B 43V, rs1.B 38V, rs2.B 35V, rs3.B 31V
+not every `text` of the source finds room on this board: it is laid out anew, around them
+placing and routing the board
+distance for voltages that the scenarios showed: P24 45V, VP 42V, fuse.B 43V, rs1.B 38V, rs2.B 35V, rs3.B 31V
+laying the tracks: 0 of 2 attempts done, 10 s so far; 5 of 40 nets fight for room
+checking the board
+error[S001]: `reads`: expected volts dog.RESET 3V..3.5V from 350ms; seen: 3.069V..3.684V
+warning[S006]: line.DE left the guaranteed level 1 times in `crash` without switching
+error[F021]: ldo at (25.75, 31.20) on the component side misses its place by 2.125 mm: away bar 8mm
+warning[P001]: dog comes close to its limit: 83 C of 85 C in a room of 70 C
+warning[P007]: bar gets 11.8 K warmer than the room while the device works hardest, and reads as much too high
+warning[P004]: the high level of BUS_SDA is 3.33V, only 130.5mV above the 3.2V that bar.SDA asks for at least
+warning[P004]: the high level of BUS_SCL is 3.287V, only 86.64mV above the 3.2V that bar.SCL asks for at least
+error[S001]: `reads`: expected volts dog.RESET 3V..3.5V from 350ms; seen: 3.069V..3.684V
+  --> hw/main.nhl:184:5
+     |
+ 184 |     expect volts dog.RESET 3V..3.5V from 350ms          // the supply is right and the program alive
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  help: `nihilo sim reads --exact --wave dog.RESET` shows what it does, and when
+warning[S006]: line.DE left the guaranteed level 1 times in `crash` without switching
+  --> hw/main.nhl:80:5
+    |
+ 80 |     line: Thvd2450
+    |     ^^^^
+  help: another chip of the same type may switch there: filter the signal or drive it harder
+error[F021]: ldo at (25.75, 31.20) on the component side misses its place by 2.125 mm: away bar 8mm
+  --> hw/main.nhl:37:5
+    |
+ 37 |     ldo: Ht7533
+    |     ^^^
+  help: move the part, or relax the wish in the source
+warning[P001]: dog comes close to its limit: 83 C of 85 C in a room of 70 C
+  help: it is heated by its surroundings: move it away from what gets hot, or let the heat out
+warning[P007]: bar gets 11.8 K warmer than the room while the device works hardest, and reads as much too high
+  help: make less heat: sounds in bursts, a dimmer display, a processor that sleeps. Keep the sensor far from what gets warm, leave no copper below it on either side, cut the board around it. What is left the firmware can take off. A thermometer that is there for the heat of a part says so: `place SENSOR feels PART`
+warning[P004]: the high level of BUS_SDA is 3.33V, only 130.5mV above the 3.2V that bar.SDA asks for at least
+  help: look for a load that is too strong for its driver, or for a driver at a lower supply; its weakest driver is bar.SDA with 100Ω
+warning[P004]: the high level of BUS_SCL is 3.287V, only 86.64mV above the 3.2V that bar.SCL asks for at least
+  help: look for a load that is too strong for its driver, or for a driver at a lower supply
+no package: a factory gets nothing that is known to fail
+heat      ldo at 110 C inside, with 70 C around the device
+          busiest second lasting: ldo at 114 C after ten minutes, 114 C for good
+build/view.html shows a draft: nothing is verified before `nihilo fab` has made a package
+missing in it: attacks, plan, coverage
+/opt/nihilo-worker/cache-d9dc70673057 holds 914 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
