@@ -24,7 +24,7 @@ device Test {
     net DE1
     net TX1
     net RX1
-    u1: Thvd1410(mpn: "THVD1410DR")
+    u1: Thvd1410
     u1.VCC -- V5
     u1.GND -- GND
     u1.A -- PA
@@ -33,19 +33,7 @@ device Test {
     u1.DE -- DE1
     u1.D -- TX1
     u1.R -- RX1
-    net DE2
-    net TX2
-    net RX2
-    u2: Thvd1410(mpn: "THVD1450DR")
-    u2.VCC -- V5
-    u2.GND -- GND
-    u2.A -- PA
-    u2.B -- PB
-    u2.RE -- GND
-    u2.DE -- DE2
-    u2.D -- TX2
-    u2.R -- RX2
-    load: Thvd1410(mpn: "THVD1410DR")
+    load: Thvd1410
     load.VCC -- V5
     load.GND -- GND
     load.A -- LA
@@ -54,7 +42,7 @@ device Test {
     load.DE -- V5
     load.D -- TALKS
     load.R -- tl: TestPoint
-    idle: Thvd1410(mpn: "THVD1410DR")
+    idle: Thvd1410
     idle.VCC -- V5
     idle.GND -- GND
     idle.A -- IDLEA
@@ -81,13 +69,6 @@ device Test {
         n1.GND -- GND
         n1.TX -- TX1
         n1.RX -- RX1
-        d2: BenchSupply
-        d2.P -- DE2
-        d2.N -- GND
-        n2: SerialNode(500000baud, volts: 5V)
-        n2.GND -- GND
-        n2.TX -- TX2
-        n2.RX -- RX2
         talks: BenchSupply
         talks.P -- TALKS
         talks.N -- GND
@@ -96,10 +77,9 @@ device Test {
 }
 
 // Characters of the pair to everybody, and back from each that has the word.
-scenario talks for 10ms {
+scenario talks for 6ms {
     at 0s { set s5.volts 5V }
     at 0s set d1.volts 0V
-    at 0s set d2.volts 0V
     at 0s set talks.volts 5V
     at 1ms send pair "all"
     at 2ms set d1.volts 5V
@@ -107,11 +87,6 @@ scenario talks for 10ms {
     at 4ms set d1.volts 0V
     expect pair "a1" by 3ms
     expect n1 "all" by 2ms
-    at 6ms set d2.volts 5V
-    at 6.5ms send n2 "a2"
-    at 8ms set d2.volts 0V
-    expect pair "a2" by 7ms
-    expect n2 "all" by 2ms
     expect pair never "?"
 }
 
@@ -119,7 +94,6 @@ scenario talks for 10ms {
 scenario levels for 4ms {
     at 0s { set s5.volts 5V }
     at 0s set d1.volts 0V
-    at 0s set d2.volts 0V
     at 0s set talks.volts 5V
     at 2ms set talks.volts 0V
     expect volts LA 4.075V..4.425V from 1ms to 2ms

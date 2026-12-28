@@ -203,7 +203,7 @@ A program such as LeRobot opens a serial port and knows nothing of a wire. With 
 
 The board stands beside the simulated device, which runs on as always. **As long as nobody holds the button of the page it is only looked at**: all that goes to it is the question who is there. Its firmware has to use
 [firmware/live](../registry/firmware/live/live.h), which says some numbers with the names that they have here, `volts V3V3` or `angle pivot`, and whatever else people are to read. No real board has done so yet
-(docs/STATUS.md).
+(docs/STATUS.md). [examples/truth/rp2040-live](../examples/truth/rp2040-live/README.md) is made for the first one: a small board from a shop, no soldering, and nothing that moves.
 
 - `rows` has its numbers beside the simulated ones: `{"do":"rows","of":["volts V3V3","real volts V3V3"],"every":0.01}`. Each row has what the board said last. The two part in time, for nobody tells the
   simulation what happens to the board.

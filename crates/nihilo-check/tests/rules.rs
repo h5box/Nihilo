@@ -828,6 +828,11 @@ fn transistors_can_be_switched_off() {
     assert_eq!(high("VIN", "n: Low\nn.S -- GND\nn.G -- g.Y\nn.D -- q.G\nq.G -- p: Watt(10k) -- VIN"), [""; 0]);
     // On for good, as in a protection against a supply that is turned around.
     assert_eq!(found("q: High\nq.D -- VIN\nq.G -- GND\nq.S -- r: Watt(1k) -- GND"), [""; 0]);
+    // The same where the minus of a battery is a signal, behind the shunt that measures it: an output that is held there by
+    // 1 Mohm does not switch it, and one with 1 kohm beside 10 kohm does.
+    let minus = |held: &str| format!("q: High\nq.D -- VIN\nq.S -- r: Watt(1k) -- GND\nnet BM\nq.G -- BM\n{held}");
+    assert_eq!(found(&minus("BM -- s: Watt(0.002) -- GND\ng.Y -- h: Watt(1M) -- BM")), [""; 0]);
+    assert_eq!(found(&minus("BM -- s: Watt(10k) -- GND\ng.Y -- h: Watt(1k) -- BM")), ["C027?"]);
     // Drain and source swapped, unless a second one blocks the other direction.
     assert_eq!(found("n: Low\nn.D -- GND\nn.G -- g.Y\nn.S -- r: Watt(1k) -- VIN"), ["C027?"]);
     assert_eq!(found("q: High\nq.D -- V3\nq.G -- g.Y\nq.S -- r: Watt(1k) -- GND"), ["C027?"]);
@@ -1528,6 +1533,12 @@ fn what_is_behind_a_regulator() {
     // 20 mA of a resistor and those of a part behind a small resistor count, too.
     let sum = device(&format!("{}\nnet VX 3.3V\nV3 -- s: Watt(10ohm) -- VX\ny: Hungry\ny.VCC -- VX\ny.GND -- GND", taker("Hungry")));
     assert!(sum.iter().any(|d| d.code == "C024" && d.message.contains("800mA")), "{sum:?}");
+    // A resistor with a capacitor behind it, which damps, takes nothing for long: what is said of its net is for the copper.
+    let damped = "net FAR amps 0.9A\nnet DAMP amps 0.9A\nV3 -- s: Watt(1ohm) -- FAR -- t: Watt(1ohm) -- DAMP\nDAMP -- c: Bulk(10uF) -- GND";
+    let regulators =
+        |found: Vec<nihilo_ir::Diag>| found.into_iter().map(|d| d.code).filter(|c| c == "C024" || c == "C025").collect::<Vec<_>>();
+    assert_eq!(regulators(device(&format!("{}\n{damped}", taker("Thrifty")))), [""; 0]);
+    assert_eq!(regulators(device(&format!("{damped}\nx: Hungry\nx.VCC -- DAMP\nx.GND -- GND"))), ["C024", "C025"]);
 }
 
 /// The first Raspberry Pi 4 had one resistor for both contacts, and no power from a cable with a chip in it.

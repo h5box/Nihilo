@@ -46,6 +46,7 @@ is what counts.
 | `speed` | every way to read the flash, and how fast it is. **The simulation refuses most of them**: it knows those that our own start-up code uses | `flash-reading-*` |
 | `stm32g4` | **an STM32G431**: cycles of instructions, the flash with and without its caches, a step of motor control from flash and from RAM, into an interrupt, the converter's scatter, the slow oscillator | none yet |
 | `rp2040` | **an RP2040**, with nothing to install: a file is copied onto the board, and its answers come back as a file. Cycles of a Cortex-M0+ by instruction and bus, interrupts, clocks, and the units that an RP2350 has as well; its own README says how | none yet |
+| `rp2040-live` | **an RP2040** that joins `nihilo dev --device` over its USB: it says how warm it is, and its light obeys while somebody holds the button. In its RAM only; its own README says how | none yet |
 | `soak` | hours of work: clock, beat, flash, settings, port; `PYTHONPATH=.. python soak.py LOG HOURS` listens | - |
 | `loader` | not a device: `watch.py` shows how long a chip stays in its loader over USB, `calm.py` stops its watchdogs in time (`PYTHONPATH=..`) | - |
 | `stairs` | what the chip draws in ten kinds of work, three seconds each, with a meter in the cable; `steps.py` averages the meter's file | `current-*` |

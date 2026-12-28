@@ -9,7 +9,7 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
 
 (async () => {
   const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 }), problems = [];
+  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: picture ? 2 : 1 }), problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.setDefaultTimeout(240000);
