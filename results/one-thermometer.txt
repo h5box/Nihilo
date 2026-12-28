@@ -1,0 +1,78 @@
+judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blind/busbar-thermometer fab
+failed, code 1, 580 s
+
+warning[S006]: line.DE left the guaranteed level 1 times in `crash` without switching
+warning[P001]: fuse comes close to its limit: 83 C of 85 C in a room of 70 C
+warning[P007]: bar gets 11.0 K warmer than the room while the device works hardest, and reads as much too high
+warning[P004]: the high level of BUS_SDA is 3.331V, only 130.5mV above the 3.2V that bar.SDA asks for at least
+warning[P004]: the high level of BUS_SCL is 3.287V, only 86.61mV above the 3.2V that bar.SCL asks for at least
+105/229 attacks, about 50 s left, power-loss psu while the bus is busy until VM is at 2.62V has failed: R004 the device does not find back to work within 10 s: `address` misses expect tap "25 03 02 03 5" from 1.25s to 1.3s (seen: not received) (played from 12.05s on); VR is at 23.4V instead of 20.3V, VM is at 291uV instead of 3.34V, BUS_SDA stays low, BUS_SCL stays low, the firmware does not run, without the supply V3V3 stays at 3.31V, because something else feeds it; not even without the supply for 2 s
+106/229 attacks, about 50 s left, power-loss psu while the bus is busy until VM is at 2.84V has failed: R004 the device does not find back to work within 10 s: `address` misses expect tap "25 03 02 03 5" from 1.25s to 1.3s (seen: not received) (played from 12.05s on); VR is at 23.4V instead of 20.3V, VM is at 291uV instead of 3.34V, BUS_SDA stays low, BUS_SCL stays low, the firmware does not run, without the supply V3V3 stays at 3.31V, because something else feeds it; not even without the supply for 2 s
+120/229 attacks, about 40 s left, last power-loss psu 414.5us after power-up for 5ms
+140/229 attacks, about 30 s left, last temperature jump from -10C to 70C
+160/229 attacks, about 30 s left, last tolerance resistors high capacitors high chips high supply low
+180/229 attacks, about 20 s left, last tolerance device 15
+200/229 attacks, about 10 s left, last stimulus bar.around from end to end
+220/229 attacks, last stimulus mcu.slow-clock at 150kHz
+229/229 attacks, last stimulus rest.leg at 1
+looking at what goes on while a bus is held
+a held bus: 1 of 2 runs
+looking at what the device does below zero
+below zero: 1 of 4 runs
+below zero: 2 of 4 runs
+below zero: 3 of 4 runs
+warning[S006]: line.DE left the guaranteed level 1 times in `crash` without switching
+  --> hw/main.nhl:77:5
+    |
+ 77 |     line: Thvd2450
+    |     ^^^^
+  help: another chip of the same type may switch there: filter the signal or drive it harder
+warning[P001]: fuse comes close to its limit: 83 C of 85 C in a room of 70 C
+  help: it is heated by its surroundings: move it away from what gets hot, or let the heat out
+warning[P007]: bar gets 11.0 K warmer than the room while the device works hardest, and reads as much too high
+  help: make less heat: sounds in bursts, a dimmer display, a processor that sleeps. Keep the sensor far from what gets warm, leave no copper below it on either side, cut the board around it. What is left the firmware can take off. A thermometer that is there for the heat of a part says so: `place SENSOR feels PART`
+warning[P004]: the high level of BUS_SDA is 3.331V, only 130.5mV above the 3.2V that bar.SDA asks for at least
+  help: look for a load that is too strong for its driver, or for a driver at a lower supply; its weakest driver is bar.SDA with 100Ω
+warning[P004]: the high level of BUS_SCL is 3.287V, only 86.61mV above the 3.2V that bar.SCL asks for at least
+  help: look for a load that is too strong for its driver, or for a driver at a lower supply
+error[R004]: supply psu sags to 14.4V: the device does not find back to work within 10 s: `address` misses expect tap "25 03 02 03 5" from 1.25s to 1.3s (seen: not received) (played from 105.7s on); VR is at 23.3V instead of 20.3V, VM is at 206mV instead of 3.34V, BUS_SDA stays low, BUS_SCL stays low, the firmware does not run, without the supply V3V3 stays at 3.31V, because something else feeds it; not even without the supply for 2 s (also `supply psu sags to 12V`, `supply psu sags to 9.6V` and 2 more)
+  help: after every start assume nothing about parts that kept their supply: reset or set them up again; let a watchdog restart what hangs
+note[R009]: contacts that were not struck: j.GND (on ground)
+  help: a spark into ground lifts the whole device, which only a measurement on the finished one can judge
+note[R020]: esd +4kV on j.A at rest: ra has 1.39kV across it while a spark strikes, and is made for 75V: whether it survives that nobody has told; the same goes for `rb` (also `esd +4kV on j.A while the bus is busy`, `esd -4kV on j.A at rest` and 13 more)
+  --> hw/main.nhl:82:15
+    |
+ 82 |     line.A -- ra: Res(47) -- j.A
+    |               ^^
+  help: a clamp right at the contact takes the spark before it, or several resistors in series, or a part that its maker has tested for sparks
+error[R004]: miswire j.A to GND for 1s: the device does not find back to work within 10 s: `address` misses expect tap "25 03 02 03 5" from 1.25s to 1.3s (seen: not received) (played from 105.7s on); VR is at 23.3V instead of 20.3V, VM is at 206mV instead of 3.34V, BUS_SDA stays low, BUS_SCL stays low, the firmware does not run, without the supply V3V3 stays at 3.31V, because something else feeds it; not even without the supply for 2 s (also `miswire j.A to GND for good`)
+  help: let a watchdog restart the firmware when it does not get through its main loop, and set up all parts again
+note[R010]: bus BUS_SCL low for 20ns at start of 0x5a read: bar: written to cell 0x07: this device never writes to its sensor
+  --> hw/main.nhl:69:5
+    |
+ 69 |     bar: Mlx90614Bcc
+    |     ^^^
+  help: the part is used in a way its datasheet does not cover, so nobody can promise what the real one does
+error[R004]: power-loss psu at rest until VM is at 2.38V: the device does not find back to work within 10 s: `address` misses expect tap "25 03 02 03 5" from 1.25s to 1.3s (seen: not received) (played from 106.3s on); VR is at 23.3V instead of 20.3V, VM is at 206mV instead of 3.34V, BUS_SDA stays low, BUS_SCL stays low, the firmware does not run, without the supply V3V3 stays at 3.31V, because something else feeds it; not even without the supply for 2 s (also `power-loss psu while the bus is busy until VM is at 2.84V`, `power-loss psu while the bus is busy until VM is at 2.62V`)
+  help: after every start assume nothing about parts that kept their supply: reset or set them up again; let a watchdog restart what hangs
+note[R014]: stimulus bar.surface from end to end: `address` misses expect tap "25 03 02 03 5" from 1.25s to 1.3s, and the device says `25 03 02 07 D1 0A 2F`: nobody has told whether that is right
+  help: write a scenario that sets `bar.surface` so far and promises what the device does then
+note[R014]: stimulus bar.hung from end to end: `address` misses expect tap "25 03 02 03 5" from 1.25s to 1.3s, and the device says `25 03 02 7F FF A8 33`: nobody has told whether that is right
+  help: write a scenario that sets `bar.hung` so far and promises what the device does then
+note[R022]: turned from end to end, and no promise of any scenario that was tried finds anything else: rest.shorted, rest.leg; not every one was tried with `bench` (2.8s), `contactor` (3s), `hot` (4s), `lost-eye` (8.5s), which would take long
+  help: that the device stood it says nothing about it: if it is there to notice this, write a scenario that promises what it does then; if not, all is well
+note[R027]: a device that is at work already does not do as it is written in `all-at-once`, `crash`, `dead`, `no-address`, `reversed`, so nobody looked there at what the world does
+  help: an attack finds the device at work, and nobody switches it off or pulls its supply meanwhile: write a scenario that begins like that and promises the same. If it is no event but how one piece differs from the next, say `differs` at the stimulus: then every scenario is played as it is written
+note[R023]: no scenario goes there, so nobody looked at what the device measures and tells: bar.temperature below 25C and above 75C, bar.around above 0, rest.terminated below 1
+  help: the attacks went to the ends and judged only that nothing breaks and that all is well afterwards; for a value that it will meet, write a scenario that promises what it says and does there. If it is no event but how one piece differs from the next, say `differs` at the stimulus: then every promise has to hold at both ends
+no package: a factory gets nothing that is known to fail
+judged by scenario `address`, 1.5 s long, unless a finding names another
+  but by `all-at-once`, which looks at what they do: `stimulus bar.temperature at -40C` and 2 more
+  but by `neighbour-leg`, which looks at what they do: `stimulus rest.terminated at 0`
+  and `tolerance device 2` and 3 more from the first moment of `no-address`, `neighbour-shorted`, `neighbour-leg`, `reads` and 10 more as well
+  not by `hot`, which promises more: a dead device keeps `expect volts bad ..400mV from 950ms` as well
+heat      ldo at 110 C inside, with 70 C around the device
+          busiest second lasting: ldo at 114 C after ten minutes, 114 C for good
+build/view.html shows a draft: nothing is verified before `nihilo fab` has made a package
+missing in it: plan, coverage
+/opt/nihilo-worker/cache-5e32f9fb8226 holds 838 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
