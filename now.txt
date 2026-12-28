@@ -1,6 +1,6 @@
 m-reminder: judge 67a904e9a470435768852cf5a2c9d86d3161eef6 examples/blind/window-reminder fab
-to come: the attacks, then build/fab is written; then its test, 64 good boards and 139 with a mistake each, those twice, roughly 20 s
-building the device
-watching the undisturbed device in scenario `day`, 24 s long
-the undisturbed device: 1 of 5 runs
-the undisturbed device: 2 of 5 runs
+the device at other supplies: 2 of 6 runs
+the device at other supplies: 3 of 6 runs
+the device at other supplies: 4 of 6 runs
+the device at other supplies: 5 of 6 runs
+bringing the device to the moments at which the attacks begin
