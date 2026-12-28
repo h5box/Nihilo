@@ -1,0 +1,13 @@
+part,item,least,typical,most,condition,page
+all,polarity,-,npn,-,-,1
+all,transistors,-,1x,-,-,1
+all,darlington,-,yes,-,-,1
+all,inner_ohms,-,10kohm,-,-,1
+all,shunt_ohms,-,500ohm,-,-,1
+all,gain,-,950x,-,ic=100mA vce=5V,2
+all,gain,1000x,2800x,-,ic=500mA vce=5V,2
+all,gain,-,3900x,-,ic=2A vce=5V,2
+all,saturation,-,0.95V,1.3V,ic=500mA ib=2mA,2
+all,base_voltage,-,1.28V,-,ic=50mA vce=5V,2
+all,base_voltage,-,1.55V,2V,ic=1A vce=5V,2
+all,output_capacitance,-,20pF,-,vcb=10V,2

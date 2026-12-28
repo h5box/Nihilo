@@ -1,0 +1,64 @@
+package "1.0.0"
+brief "LIN up to 20 kbit/s, 5 V to 18 V, SO8"
+
+use model/lin
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: NXP Semiconductors, revision 3, 18 December
+// 2018. The case is drawn in plastic, small outline package; 8 leads; 1.27 mm pitch; 4.9 mm x 3.9 mm x 1.75 mm body.
+part Tja1027 {
+    class logic
+    brief "TJA1027T/20, LIN up to 20 kbit/s, 5 V to 18 V, SO8"
+    pin 1 RXD open-drain vih 2V vil 0.8V drive 200ohm max 2mA absolute -0.3V..7V
+    pin 2 SLP_N input vih 2V vil 800mV pull 250kohm absolute -0.3V..7V
+    pin 3 NC1 no-connect
+    pin 4 TXD input vih 2V vil 800mV pull 125kohm absolute -0.3V..7V
+    pin 5 GND ground
+    pin 6 LIN open-drain supply VBAT vih 0.6 vil 0.4 drive 62.5ohm max 40mA capacitance 30pF absolute -42V..42V
+    pin 7 VBAT power-in draws 4mA operating 5V..18V absolute -0.3V..42V
+    pin 8 NC2 no-connect
+    param send time 4us
+    param receive time 4us
+    param timeout time 0s
+    param normal_after time 18us
+    param sleep_after time 6us
+    param remote time 80us
+    param slave_awake resistance 30kohm
+    param slave_asleep resistance 1Mohm
+    param waits number 0
+    param amps_recessive current 800uA
+    param amps_dominant current 2mA
+    param amps_standby current 7uA
+    param amps_sleep current 7uA
+    port line uart { tx TXD; rx RXD }
+    port bus half { data LIN }
+    port tells half { data RXD }
+    need decoupling VBAT 100nF within 10mm
+    assumes "The document promises no time after which it lets go of a wire that TXD holds."
+    assumes "With a supply it is asleep until SLP_N is high and a wire that was low for 80 us and rises wakes it to standby, where RXD is low."
+    assumes "One node of a wire, the master, has 1 kohm in series with a diode from LIN to the battery and 1 nF to ground. RXD needs a resistor to the supply of the controller. `comms/lin` has the frames in C."
+    assumes "Left out: the slopes on the wire, and that it switches off when it gets too hot."
+    assumes "The document has the longest delay of the receiver only: two thirds of it, both ways, are an estimate."
+    assumes "Its transistor at LIN, 62.5 ohm, is an estimate: half of what the highest voltage of the table asks for with 500 ohm at 7 V."
+    assumes "The 30 pF of LIN, the 0.4 V that RXD keeps with its highest current, and the 1 Mohm at LIN while it sleeps are estimates."
+    assumes "The document names no ambient temperature: that of the usual grade for cars is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: start mode (page 6), normal delay (page 13), sleep delay (page 13), wake dominant (page 13), lockout (page 11), lockout rise (page 11), land pitch (page B3), land outer (page B3), land inner (page B3), land length (page B3), land width (page B3)."
+    model {
+        diode serial VBAT pulled is 1pA
+        resistor slave pulled LIN ohms 30kohm
+    }
+    behavior "model/lin/lin.c" { symbol lin_model; supply VBAT on 3.4V off 3.1V }
+    rating { theta-ja 145K/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV; esd-bus 8kV }
+    source {
+        maker "NXP Semiconductors"; mpn "TJA1027T/20"; lcsc "C194371"
+        cpl 0deg guessed
+        price 0.6475USD; price 0.5213USD from 10; price 0.4574USD from 30
+        price 0.3934USD from 100; price 0.3508USD from 500; price 0.3311USD from 1000
+        as-of "2026-10-17"; datasheet "https://static.chipdip.ru/lib/784/DOC050784748.pdf"
+    }
+    footprint "SO8" {
+        dual 8 pitch 1.27mm span 5.3mm pad 1.3mm x 0.6mm rect
+        pin1 -3.8mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

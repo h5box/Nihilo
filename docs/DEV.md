@@ -7,6 +7,7 @@ device, press its buttons, read its terminals and tell it what to do.
     nihilo dev                # time goes by the clock
     nihilo dev --steps        # time goes on when the brain has answered
     nihilo dev --bare         # no page: for brains alone, and for a small computer
+    nihilo dev --ports        # its serial cables are ports of this computer as well
     nihilo --json dev         # one JSON object on each line of standard output, for a program that has started it
 
 It prints the address, `http://127.0.0.1:PORT/WORD/`. A browser that opens it gets the page. A program takes `ws://127.0.0.1:PORT/WORD/wire`;
@@ -86,7 +87,8 @@ and there are no names.
 |---|---|
 | `clock` | `"wall"` or `"steps"` |
 | `you` | the number of this guest |
-| `commands` | the number of the guest who commands, or `null` |
+| `commands` | the number of the guest who commands, or `null`; 0 is whoever writes to one of the `ports` |
+| `ports` | with `--ports`: where the port of each terminal is, else `null` |
 | `rate` | by the clock: simulated seconds for each of its seconds, as `rate` below has set it; else `null` |
 | `can` | which of `play`, `rate` and `go` it understands; `go` only for a machine whose source has `commands` |
 | `world` | what has been done to the device and still is: the last `set`, `load`, `block` and `push` of each name. What is not in it is as at the start |
@@ -124,6 +126,7 @@ These are only here:
 | `{"do":"play","scenario":"squat"}` | it begins anew and plays this one of `scenarios`, as `nihilo sim` does but without judging: what it expects is not looked at. Meanwhile everybody may do as always. When it is over time goes on. `null` is `restart` |
 | `{"do":"rate","rate":0.25}` | by the clock: so many simulated seconds for each of its seconds, up to 100, if this computer can. 0 halts it: what is done then is done at once, and the device notices when time goes on |
 | `{"do":"now"}` | what `build/dev/now.json` has, see "Asking it", once everything runs that was saved before this request, or cannot run |
+| `{"do":"arrange","text":"tabs = [\"run\"]"}` | writes this as `view.toml` beside `nihilo.toml`, which says how the page is arranged (`nihilo explain T021`). Not with `--lan`: only who sits at the source changes it |
 | `{"do":"notes","add":{"text":"this is too high","about":"hub/sw","from":"hub/hw/main.nhl:50"}}` | writes down what somebody says about something, see "Notes". `"drop":3` takes the note with that number away, and without both the answer just has all `notes` |
 | `{"do":"page","blocks":["scene"]}` | what the page is drawn from, the object in its `<script id="data">`: these blocks of it, or all without `blocks`. It is in `page`, and `round` says which it is of |
 
@@ -182,6 +185,18 @@ programs take without being told: `connect(at, max_size=None)` with the `websock
 
 With `--bare` there are no pictures. If the machine that runs has no page, a listener is told `ended`.
 
+## Programs that only know of ports
+
+    nihilo dev --ports
+
+A program such as LeRobot opens a serial port and knows nothing of a wire. With `--ports` each serial cable of the simulated device that ends at a computer is one, as with `nihilo sim --live`:
+`build/live/term` for the terminal `term`, a pseudo terminal on Linux and macOS; Windows has none, and the file there holds a port of TCP. People look at the page while that program moves the machine.
+
+- All that write to ports together count as one more guest, number 0, who commands from the first byte on until nothing has been written for a second. While somebody else commands, a click on the page
+  is enough for that, what is written goes nowhere, and a line `ports` with `refused` and `who` says so once. It is not kept for later.
+- The cable stays plugged in when something is saved: the new device has got all bytes that the old one got, and what is written while it takes over is lost.
+- Another rate than that of the source is told of, as nothing would be understood at a real one. By steps there are no ports, for whoever opens one goes by the clock. The names go when `nihilo dev` ends by itself.
+
 ## A real board
 
     nihilo dev --device /dev/ttyACM0       # or COM3; --baud 921600 if its firmware does not say 115200
@@ -202,7 +217,8 @@ The board stands beside the simulated device, which runs on as always. **As long
 - `now` and a second `nihilo dev` have the same with what the simulation has for each number, `simulated`: `the board on COM3: it runs the program of this source: volts V3V3 3.29 V (simulated 3.3)`.
 - Whoever pulls the cable gets `closed`, and NaN in the rows. The port is tried again each second. **Some boards start anew whenever a program opens their port**, as with every serial monitor: mind that where something
   can move.
-- What a board says is what its program believes. A sensor that is mounted wrong agrees with itself.
+- What a board says is what its program believes; nobody has measured it. A sensor that is mounted wrong agrees with itself.
+- `record` is the file into which all of it goes, see below.
 
 **Orders.** `{"do":"order","send":"31"}` sends up to 64 bytes in hexadecimal to the board, which gets them from `live_get()`. It goes out only if three things hold at that moment:
 
@@ -218,6 +234,21 @@ When one of the three ends, the board is told so at once: `live_ordered()` is fa
 missing: the page is waited for 0.25 s, this program 0.3 s by the board, unless its source says otherwise. **After that, and after a reset or a pulled cable, the button has to be let go and pressed once more.** What had been ordered before
 is not done again. The simulated device gets nothing of all this. **This is no emergency stop**: a machine that can hurt somebody has one with a wire of its own, which works when everything here has failed.
 
+**The record.** From the moment a board has said who it is, all that it says and all that goes to it is written to `build/dev/real/1.jsonl`, the next time to `2.jsonl`, whatever its program is. Then
+
+    nihilo compare build/dev/real/1.jsonl            # and the name of a scenario, if the bench has to do something
+
+starts a simulated board, sends it the same bytes when its own clock is where that of the real one was, and compares every number by its name. How much each may differ says `tolerances.txt` beside
+`nihilo.toml`, a line such as `volts* 1%` or `angle pivot 0.02`; without one nothing may.
+
+- When an order got to the board is known to a few hundredths of a second only. So a number counts as the same if the simulated board says it, within the tolerance, at most 0.05 s earlier or later.
+- Each start of the board in the record is compared with a start of the simulated one. If the record begins while the board has been running already, there is a warning: what had been done to it before is in no
+  record. Reset it while `nihilo dev` runs, and the record has all. A machine always begins in the pose of its source, or of the scenario.
+- Both sides are what the *program* believes. That they agree says that the model of the device is right as far as its own sensors can see, and no more.
+- Text for people is written down, and not compared.
+- Each line of the record is one of JSON with `at`, seconds of this computer, and one of `here` (`program`, the sum that the board says over itself, `right`, `starts` and the names and units of its numbers),
+  `row` (`seconds` of the clock of the board, `values`), `sent`, `order`, `text` (bytes in hexadecimal), `restarted` and `gone`. The first line says what it is. After 512 MiB no more is written, and that is said.
+
 ## What a listener is told
 
 Lines that no request belongs to; `told` says what about:
@@ -226,6 +257,7 @@ Lines that no request belongs to; `told` says what about:
 |---|---|
 | `heard` | `heard` and `log` as in the answer to `step`, at most 20 times a second |
 | `commands` | `who` commands now, or `null`, and who did `before` |
+| `ports` | the `ports` that a device that has just taken over has, if they are others, or an `error`; or what was written to a port goes nowhere, `refused`, since guest `who` commands; or `text` about a rate |
 | `notes` | somebody has left a note or taken one away: all `notes` that there are now |
 | `pace` | by the clock, once a second: simulated seconds for each second of the clock, as many as `rate` says if it keeps up |
 | `rate` | `who` has set another one |

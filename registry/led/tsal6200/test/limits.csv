@@ -1,0 +1,8 @@
+# Vishay Semiconductors, 81010, revision 2.4, 13-Mar-14
+part,what,pin,low,high,page
+Tsal6200,amps,,,100mA,1
+Tsal6200,volts,,,5V,1
+Tsal6200,peak-amps,,,200mA,1
+Tsal6200,junction,,,100C,1
+Tsal6200,ambient,,-40C,85C,1
+Tsal6200,watts,,,160mW,1

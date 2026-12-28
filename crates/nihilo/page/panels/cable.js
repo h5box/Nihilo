@@ -31,5 +31,6 @@ panels.add({
     () => may() && h(Orders),
     () => now.said() !== "" && h(Section, { title: T("cable_said") }, h(Log, { of: now.said })),
     h(Note, {}, T("cable_only")),
+    () => now.real().record && h(Note, {}, t("cable_record", { path: now.real().record })),
   ],
 });

@@ -1,0 +1,9 @@
+part,pad,name,kind
+Irs21867,1,VCC,power-in
+Irs21867,2,HIN,input
+Irs21867,3,LIN,input
+Irs21867,4,COM,ground
+Irs21867,5,LO,passive
+Irs21867,6,VS,passive
+Irs21867,7,HO,passive
+Irs21867,8,VB,passive

@@ -1,0 +1,35 @@
+// S002
+// A tenth more at its transistor than it bears.
+use passive
+use world/bench-supply
+use isolator/sfh617a
+
+device Wrong {
+    net GND ground
+    net V1 25.667V
+    net V2 51.333V
+    net V3 77V
+    o: Sfh617a
+    o.A -- GND
+    o.K -- GND
+    o.C -- V3
+    o.E -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- V2
+    }
+    board { test-points none }
+}
+
+scenario breaks for 5ms {
+    set s1.volts 25.667V
+    set s2.volts 25.667V
+    set s3.volts 25.667V
+}

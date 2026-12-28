@@ -1,0 +1,115 @@
+// Two nodes and the resistor of a master: characters both ways, and who sends hears himself; a third alone, asleep and called.
+use passive
+use diode/1n4148w
+use world/bench-supply
+use world/bench-load
+use world/serial-node
+use comms/tja1027
+
+device Test {
+    net BATTERY 12V
+    net V3 3.3V
+    net GND ground
+    net WIRE
+    BATTERY -- dm: Diode4148 -- rm: Res(1k) -- WIRE
+    net LONE
+    net TX3
+    net RX3
+    net ON3
+    BATTERY -- dl: Diode4148 -- rl: Res(1k) -- LONE
+    u3: Tja1027
+    u3.VBAT -- BATTERY
+    u3.GND -- GND
+    u3.SLP_N -- ON3
+    u3.LIN -- LONE
+    u3.TXD -- TX3
+    u3.RXD -- RX3 -- r3: Res(4.7k) -- V3
+    net TX1
+    net RX1
+    u1: Tja1027
+    u1.VBAT -- BATTERY
+    u1.GND -- GND
+    u1.SLP_N -- V3
+    u1.LIN -- WIRE
+    u1.TXD -- TX1
+    u1.RXD -- RX1 -- r1: Res(4.7k) -- V3
+    net TX2
+    net RX2
+    u2: Tja1027
+    u2.VBAT -- BATTERY
+    u2.GND -- GND
+    u2.SLP_N -- V3
+    u2.LIN -- WIRE
+    u2.TXD -- TX2
+    u2.RXD -- RX2 -- r2: Res(4.7k) -- V3
+    harness {
+        battery: BenchSupply
+        battery.P -- BATTERY
+        battery.N -- GND
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        hold: BenchLoad
+        hold.P -- LONE
+        hold.N -- GND
+        tx3: BenchSupply
+        tx3.P -- TX3
+        tx3.N -- GND
+        on3: BenchSupply
+        on3.P -- ON3
+        on3.N -- GND
+        n1: SerialNode(baud: 19200baud)
+        n1.GND -- GND
+        n1.TX -- TX1
+        n1.RX -- RX1
+        n2: SerialNode(baud: 19200baud)
+        n2.GND -- GND
+        n2.TX -- TX2
+        n2.RX -- RX2
+    }
+    board { test-points none }
+}
+
+scenario talks for 13ms {
+    at 0s { set battery.volts 12V; set s.volts 3.3V }
+    expect volts WIRE 11V..12.1V from 1ms to 1.9ms
+    at 2ms send n1 "there"
+    expect n2 "there" by 6ms
+    expect n1 "there" by 6ms
+    at 8ms send n2 "back"
+    expect n1 "back" by 12ms
+    expect n1 never "?"
+    expect n2 never "?"
+}
+
+// Asleep, and called by the wire.
+scenario sleeps for 12ms {
+    at 0s { set battery.volts 12V; set s.volts 3.3V }
+    set tx3.volts 3.3V
+    set on3.volts 3.3V
+    at 1ms set tx3.volts 0V
+    expect volts LONE 675mV..825mV from 1.1ms to 2.9ms
+    expect volts RX3 ..0.4V from 1.1ms to 2.9ms
+    at 3ms set tx3.volts 3.3V
+    expect volts RX3 3.2V.. from 3.1ms to 8.4ms
+    at 4ms set on3.volts 0V
+    // Asleep it sends nothing. A wire that was low is a call when it rises.
+    at 5ms set tx3.volts 0V
+    at 6.5ms set tx3.volts 3.3V
+    expect volts LONE 11V.. from 5.1ms to 6.9ms
+    at 7ms set hold.shorted 1
+    at 8.5ms set hold.shorted 0
+    expect volts RX3 ..0.4V from 8.6ms to 9.9ms
+    at 10ms set on3.volts 3.3V
+    expect volts RX3 3.2V.. from 10.2ms to 12ms
+}
+
+// What it does with a supply until it is told to wake.
+scenario begins for 3ms {
+    at 0s { set battery.volts 12V; set s.volts 3.3V }
+    set tx3.volts 3.3V
+    set on3.volts 0V
+    expect volts RX3 3.2V.. from 1ms to 2ms
+    at 2ms set on3.volts 3.3V
+    expect volts RX3 3.2V.. from 2.2ms to 3ms
+}

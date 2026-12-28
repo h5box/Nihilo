@@ -1,0 +1,11 @@
+part,item,least,typical,most,condition,page
+all,nominal_voltage,-,12V,-,-,1
+all,voltage_range,6V,-,13.8V,-,1
+all,start_voltage,-,5V,-,-,1
+all,current,-,80mA,100mA,-,1
+all,speed,-,6000rpm,-,-,1
+all,tach_pulses,-,2x,-,-,1
+all,tach_current,-,-,5mA,-,1
+all,tach_low,-,-,0.5V,-,1
+all,tach_volts,-,-,20V,-,1
+all,mass,-,8g,-,-,1

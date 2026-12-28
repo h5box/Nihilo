@@ -977,6 +977,21 @@ fn the_cheap_ones_that_kill() {
     assert_eq!(names, all);
 }
 
+/// No contact that anybody touches, and none that a plug slips off: the two wires are soldered to the board. That nothing did harm
+/// is no wonder then, and whoever asked by name has to hear it. What there is besides is made.
+#[test]
+fn a_kind_of_which_there_is_nothing() {
+    let changes = &[
+        ("    plug: Header4\n    plug.P1 -- GND\n", ""),
+        ("plug.P2 -- rin", "net IN 5V\n    IN -- rin"),
+        ("power.P -- plug.P2", "power.P -- IN"),
+    ];
+    let r = lamp(changes).attacked(&["esd", "miswire", "supply", "serial", "mad"]);
+    assert_eq!(r.nothing_of, ["esd", "miswire", "serial", "mad"]);
+    assert!(!r.attacks.is_empty() && r.attacks.iter().all(|a| a.category == "supply"), "{:?}", kinds(&r));
+    assert!(lamp(&[]).attacked(&["first"]).nothing_of.is_empty());
+}
+
 /// The transistor that keeps a reversed supply away may lie in the way back as well.
 #[test]
 fn a_guard_in_the_way_back() {

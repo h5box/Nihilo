@@ -214,12 +214,13 @@ impl<'d> Netlist<'d> {
         let net = self.numbers.net(r);
         if net == self.design.ground { "0".into() } else { node(&net.to_string()) }
     }
-    /// Net of the first ground pin that is wired, or of the first at all.
-    fn ground_of(&self, part: PartId) -> String {
-        let def = self.design.def(part);
+    /// Net of the ground that a pin counts from: the one that it names, or the first that is wired, or the first at all.
+    fn ground_of(&self, r: PinRef) -> String {
+        let def = self.design.def(r.part);
         let grounds = || (0..def.pins.len()).filter(|p| def.pins[*p].kind == PinKind::Ground);
-        let wired = grounds().find(|p| self.design.parts[part].pins[*p].is_some());
-        wired.or(grounds().next()).map_or("0".into(), |pin| self.net(PinRef { part, pin }))
+        let named = def.pins[r.pin].against.as_ref().and_then(|own| grounds().find(|p| def.pins[*p].name == *own));
+        let wired = grounds().find(|p| self.design.parts[r.part].pins[*p].is_some());
+        named.or(wired).or(grounds().next()).map_or("0".into(), |pin| self.net(PinRef { part: r.part, pin }))
     }
 
     fn write(&mut self) {
@@ -461,7 +462,7 @@ impl<'d> Netlist<'d> {
         let q = &def.pins[r.pin];
         let (net, number) = (self.net(r), self.numbers.pin(r));
         let cell = q.kind.is_digital() || q.kind == PinKind::Analog;
-        let ground = self.ground_of(r.part);
+        let ground = self.ground_of(r);
         if self.pins.contains_key(&(number, "load")) {
             let amps = self.over_time(&self.pins[&(number, "load")].clone());
             self.current(&net, &ground, &format!("{amps} * min(max(2 * (V({net}) - V({ground})) - 1, 0), 1)"));

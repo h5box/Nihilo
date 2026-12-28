@@ -102,6 +102,15 @@ hundred kilobytes to a page that has to work without a network, and no program o
 It has to hold: 60 pictures a second for a body of 32 joints with its boards on a laptop without a graphics card of its own, 30 on a phone of three years ago, first picture within two
 seconds, a page below 10 MB. Measured with a slowed processor in the test, and on a real phone as soon as somebody holds one against it.
 
+Measured on 28 December 2026 with a browser that draws without a graphics card, four cores, while somebody turns the view all the time:
+
+| page | 1280 x 800 | 360 x 740 | 360 x 740, processor slowed 4 times | first picture | with the processor slowed 4 times |
+|---|---|---|---|---|---|
+| `examples/skeleton`, 32 joints | 41 pictures a second | 60 | 58 | not measured | not measured |
+| `examples/blower`, 186,000 triangles, 3.1 MB | 17 | 33 | 27 | 1.6 to 2.0 s | 3.5 s |
+
+So the body of 32 joints misses its 60 on a wide window, and the blower everything but the 30 of a narrow one. Nobody has measured a real phone or a graphics card.
+
 The bodies are moved by `rt/nh_bodies.c`, ours as well, in the page as in the simulation. What it lacks for scenes, whole shapes that touch and a cup that is gripped, comes there and is held against
 MuJoCo.
 
@@ -180,7 +189,7 @@ the simulated circuit. On an operating system a pair of pseudo terminals stands 
 | 0.3 s without `alive` | yes; the source of a machine may say another number |
 | the serial port | Windows is in the first version, beside Linux and macOS: by `serial2` (BSD-2-Clause or Apache-2.0), for our own code has no `unsafe`. Where there is no port the tests at least see that it says so clearly |
 
-Order: the library and the reader against the simulated port; then `--device`, for looking only; then the button and orders (all three done on 28 December, before a simulated board); then the record for `compare`.
+Order: the library and the reader against the simulated port; then `--device`, for looking only; then the button and orders; then the record for `compare`. All four done on 28 December, before a simulated board. Left out: the simulated twin beside the real one does not get its orders, only the one of `compare` does.
 
 ## Who and when
 
@@ -195,8 +204,8 @@ Until always means 17:30 UTC. The last column is as of 27 December, 21:30 UTC.
 | 29 December | `nihilo dev`: the wire, a page that follows the source, complaints at their place, the full simulation behind it | chips; the page: boards | there; the page of a device is to take its numbers from the wire, then nobody waits for its own simulation any more |
 | 29 December | a second `nihilo dev` asks the first one and says how it is; `now.json` | chips | there |
 | 30 December | `now.png` and `notes.json`; `crates/nihilo/templates/blank/AGENTS.md` tells the agent to work so; a blind trial with it: is it faster, and is it better? | boards, coordinator | AGENTS.md is written and waits for the trial |
-| 30 December | a brain in Python walks a machine over the wire, by the clock and by steps; the arm of `examples/arm6` by LeRobot as before, now with the page beside it | robots, chips | a brain walks the duck over the wire, at one twentieth of the clock |
-| 31 December | `view.toml`, and the mode in which one arranges the panel; cameras in the scene, their pictures at the brain | boards, robots | begun |
+| 30 December | a brain in Python walks a machine over the wire, by the clock and by steps; the arm of `examples/arm6` by LeRobot as before, now with the page beside it | robots, chips | a brain walks the duck over the wire, at one twentieth of the clock; LeRobot moves the arm of `examples/arm-driver` beside the page, `nihilo dev --ports`. That of `examples/arm6` speaks no language of LeRobot |
+| 31 December | `view.toml`, and the mode in which one arranges the panel; cameras in the scene, their pictures at the brain | boards, robots | there |
 | from 1 January | the library for firmware, first over USB; then WLAN; things that are gripped | chips, simulation | |
 
 What was promised for these days stays: boards without a motor as fast as the clock on the 28th, sixty modules on one line on the 30th; the kit of the duck, promised for the 31st, went out on the

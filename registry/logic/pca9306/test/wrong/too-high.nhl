@@ -1,0 +1,30 @@
+// C004
+// A tenth more than a line bears.
+use passive
+use world/bench-supply
+use logic/pca9306
+
+device Wrong {
+    net VLOW 1.8V
+    net VHIGH 7.7V
+    net GND ground
+    u: Pca9306
+    u.GND -- GND
+    u.VREF1 -- VLOW
+    net EN
+    u.VREF2 -- EN
+    u.EN -- EN -- r: Res(200k) -- VHIGH
+    u.SCL1 -- GND
+    u.SCL2 -- VHIGH
+    u.SDA1 -- GND
+    u.SDA2 -- VHIGH
+    harness {
+        low: BenchSupply
+        low.P -- VLOW
+        low.N -- GND
+        high: BenchSupply
+        high.P -- VHIGH
+        high.N -- GND
+    }
+    board { test-points none }
+}

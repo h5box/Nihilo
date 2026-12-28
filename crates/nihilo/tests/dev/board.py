@@ -43,7 +43,7 @@ assert first["is"] == "closed" and first["error"][0]["code"] == "T020" and "agai
 board = plugged()
 here = until("here")
 assert here["right"] is True and here["error"] is None, here
-assert here["channels"] == [{"name": "volts VSENSE", "unit": "V"}, {"name": "volts V3V3", "unit": "V"}], here
+assert here["channels"] == [{"name": "volts VSENSE", "unit": "V"}, {"name": "volts V3V3", "unit": "V"}, {"name": "lit", "unit": ""}], here
 
 # The supply of the simulated one stands at another voltage than that of the board on the table.
 assert "error" not in g.ask(do="step", seconds=0.1, set={"main.volts": 3.3})
@@ -55,7 +55,9 @@ assert abs(real - simulated) < 0.03 * simulated and abs(supply - simulated_suppl
 assert g.refused(do="rows", of=["real volts NOBODY"], every=0.02) == ("T016", "the board does not say `volts NOBODY`")
 
 now = g.ask(do="now")["real"]
-assert now["age"] < 1 and all(abs(a - b) < 0.03 * b for a, b in zip(now["values"], now["simulated"])), now
+assert now["age"] < 1 and all(abs(a - b) < 0.03 * b for a, b in zip(now["values"][:2], now["simulated"])), now
+# What only its program knows the simulation has nothing for.
+assert now["simulated"][2] is None and now["values"][2] == 0, now
 
 board.kill()
 board.wait()

@@ -1,0 +1,15 @@
+# STMicroelectronics, DocID14134, revision 11, January 2017
+part,what,pin,low,high,page
+Stwd100,absolute,nWDO,-0.3V,,11
+Stwd100,over-supply,nWDO,,0.3V,11
+Stwd100,max,nWDO,,3.2mA,12
+Stwd100,absolute,nEN,-0.3V,,11
+Stwd100,over-supply,nEN,,0.3V,11
+Stwd100,absolute,WDI,-0.3V,,11
+Stwd100,over-supply,WDI,,0.3V,11
+Stwd100,absolute,VCC,-0.3V,7.0V,11
+Stwd100,operating,VCC,2.7V,5.5V,12
+Stwd100,watts,,,320mW,11
+Stwd100,ambient,,-40C,125C,12
+Stwd100,esd-hbm,,,2000V,1
+Stwd100,watts,,,320mW,11

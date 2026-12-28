@@ -1,0 +1,8 @@
+part,what,pin,low,high,page
+all,max,A,-,40mA,2
+all,max,VO,-,20mA,2
+all,volts,,-,7V,2
+all,absolute,VE,-,5.5V,2
+all,over-supply,VE,-,0.5V,2
+all,ambient,,-40C,85C,2
+all,junction,,-,125C,2

@@ -1384,6 +1384,9 @@ pub struct RedteamReport {
     /// some attacks are made again there.
     #[serde(default)]
     pub at_work: Vec<AtWork>,
+    /// Kinds that were asked for by name and of which there is no attack here: about them nothing was proved.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub nothing_of: Vec<String>,
 }
 
 /// A part that takes power in one scenario and next to none in that by which attacks are judged.

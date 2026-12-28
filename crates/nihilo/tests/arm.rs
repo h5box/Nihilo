@@ -210,6 +210,12 @@ fn lerobot_moves_it() {
     lerobot("goals");
 }
 
+/// The same beside a page that people look at: `nihilo dev --ports`.
+#[test]
+fn lerobot_moves_it_beside_the_page() {
+    lerobot("page");
+}
+
 /// The steps of examples/arm-driver/README.md: `lerobot-calibrate`, then a program with LeRobot's own robot.
 #[test]
 fn lerobot_calibrates_it() {

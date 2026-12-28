@@ -225,7 +225,11 @@ def make(p, reference=False):
         if not number(found[0].typical or found[0].least):
             part.notes.append("It needs no capacitor at %s." % pin)
             continue
-        text = "decoupling %s %s within 4mm" % (pin, found[0].typical or found[0].least)
+        farads = found[0].typical or found[0].least
+        if abs(number(farads) / 330e-9 - 1) < 0.01 and not found[0].most:
+            part.notes.append("The document has %s at %s; no such capacitor is in the registry: 1 uF is the next for which there are some that bear enough volts." % (words(farads), pin))
+            farads = "1uF"
+        text = "decoupling %s %s within 4mm" % (pin, farads)
         if found[0].most and item == "output_capacitor":
             text += " at-most " + found[0].most
         esr = p.lines("output_esr")
@@ -353,7 +357,7 @@ def bench(names):
             # Its own current while nothing is taken from it.
             a, b = near(t["iq_line"], t["iq"])
             through = t["volts"] / (t["set_by"] + FOOT) if t["set_by"] else 0.0
-            first.append("expect current s_%s %s..%s from 15ms to 19ms" % (u, si(a + through, "A", 4), si(b + through + 1e-8, "A", 4)))
+            first.append("expect current s_%s %s..%s from 15ms to 19ms" % (u, si(a + through, "A", 4), si(b + through + (1e-8 if t["set_by"] else 1e-3 * b), "A", 4 if t["set_by"] else 5)))
             short = max(t["volts"] * 0.97, t["least"])
             if short < t["volts"]:
                 last += ["at 5ms set l_%s.amps %s" % (u, si(load, "A", 4)), "set s_%s.volts %s" % (u, si(short, "V", 4)),

@@ -123,8 +123,8 @@ const PART_LINE_MM: f64 = 0.12;
 /// Outlines of the bodies that stand on this side.
 fn bodies(d: &Design, l: &Layout, side: Face) -> Vec<Shape> {
     let mut lines = Vec::new();
-    for p in l.placements.iter().filter(|p| p.face == side) {
-        let b = &d.def(p.part).body;
+    for p in l.placements.iter().filter(|p| p.face == side && !d.is_flat(p.part)) {
+        let b = d.body(p.part);
         let ((w, h, _), (x, y, _)) = (b.size_mm, b.offset_mm);
         let corners = [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)].map(|(i, j)| p.apply((x + i * w, y + j * h)));
         lines.extend((0..4).filter(|_| w > 0.0 && h > 0.0).map(|i| Shape::stroke(corners[i], corners[(i + 1) % 4], PART_LINE_MM)));

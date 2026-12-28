@@ -113,6 +113,29 @@ fn half_of_a_mean_is_left() {
     }
 }
 
+/// The sound device creeps for twenty seconds before it counts as at rest. A broken one that creeps as it does is not watched for as long
+/// once more.
+#[test]
+fn what_creeps_as_ever_is_not_waited_for() {
+    let r = played("slow-drift", &["load open", "other double"], 1);
+    assert!(r.rows.iter().all(|r| ![Dangerous, Undecided].contains(&r.verdict)), "{:#?}", r.rows);
+    assert!(r.simulated / (r.runs as f64) < 2.0, "{} s in {} runs", r.simulated, r.runs);
+}
+
+/// Four that do not come to rest, though in the first second the voltage is that of the sound device or not far from it. A capacitor that nobody
+/// fills is half empty after 5 s, a brake that is not cooled lets go 3.5 s later at 60 C, one that creeps ten times as fast gets to 3 V after
+/// 71 s, and one that swings never does.
+#[test]
+fn what_only_begins_as_ever_is_watched() {
+    let rows = [("rtimer open", true), ("rcool open", true), ("raway open", true), ("rswing open", false)];
+    for (name, dangerous) in rows {
+        let r = played("slow-drift", &[name], 1);
+        let row = row(&r, name);
+        assert_eq!(row.verdict == Dangerous, dangerous, "{row:#?}");
+        assert_ne!(row.verdict, Undecided, "{row:#?}");
+    }
+}
+
 /// The switches of an image may change what is played with them. What the sound device does not keep there no fault is blamed for.
 #[test]
 fn a_sound_device_that_its_switches_break() {

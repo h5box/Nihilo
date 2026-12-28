@@ -375,6 +375,7 @@ fn pin(name: String, pad: String) -> PinDef {
         pads: vec![pad],
         kind: PinKind::Passive,
         supply: None,
+        against: None,
         operating: None,
         per: None,
         absolute: None,

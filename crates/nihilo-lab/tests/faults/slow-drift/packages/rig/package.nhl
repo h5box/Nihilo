@@ -1,0 +1,25 @@
+package "1.0.0"
+brief "What stands around the board"
+
+part Brake {
+    class harness
+    brief "What it tells creeps for minutes once somebody has asked, as with a winding that grows warm"
+    pin 1 OUT passive
+    pin 2 GND ground
+    pin 3 TIMER passive
+    pin 4 COOL passive
+    pin 5 SWING passive
+    pin 6 AWAY passive
+    pin 7 FEED passive
+    stimulus asked 0 0..1 "somebody has asked for it"
+    tells temperature
+    model {
+        supply says OUT GND volts 5V ohms 1ohm
+        supply feed FEED GND volts 5V ohms 1ohm
+        resistor r3 TIMER GND ohms 10Mohm
+        resistor r4 COOL GND ohms 10Mohm
+        resistor r5 SWING GND ohms 10Mohm
+        resistor r6 AWAY GND ohms 10Mohm
+    }
+    behavior "brake.c" { symbol brake_model }
+}

@@ -3164,6 +3164,14 @@ it, and print the sign when the whole part is 0, too.
 It is a warning, for some devices do so on purpose: an alarm for too cold and too warm whose lower limit is 0 °C. A scenario that takes the sensor below
 zero and promises what is right then ends it. What a display shows is not compared, nor what a device sends by radio.
 
+### R030 - There is no attack of a kind that was asked for
+
+`nihilo redteam first` strikes contacts, and a board whose wires are all soldered has none: nothing is made, and nothing is proved. Not one
+attack that did harm among none would read like a board that bears them all, so a kind that is asked for by name and does not exist here
+is an error. Whatever else was asked for has been made and stands in the report. `nihilo redteam --list` names what there is.
+Without a name `nihilo redteam` makes whatever attacks there are and says nothing about the kinds that are missing. `nihilo fab` may
+go on without them, too, and says in its text that there were none.
+
 ## Records of real devices
 
 `nihilo replay FILE` plays what the black box of a device has written (`firmware/black-box`) to the
@@ -3709,7 +3717,9 @@ names.
 what may differ. Of a record count the lines that are a name and one or more numbers, `loop_cycles 1042`, or with a colon behind a
 name of several words, `4 of lw and add: 12017`; there has to be one.
 The first `cycles` of the record is held against the first that the simulated device says, the second against the
-second, so the scenarios have to ask for things in the order of the record. A line of the tolerances is a name, in which `*`
+second, so the scenarios have to ask for things in the order of the record. A record that `nihilo dev --device` has written is read, too, and held against a simulated board
+that is told the same, see docs/DEV.md, "A real board": it needs numbers of the board and one scenario at most, and it is a warning if it does not begin with a start of the board, or if the board ran another program than
+the source makes. A line of the tolerances is a name, in which `*`
 stands for anything, and `1%` of what the real device says, `10` for so much more or less, or `ignore`;
 what stands behind `#` is the reason. Later lines count more than earlier ones. It is a warning if a line is for a
 name that nobody says.
@@ -3749,3 +3759,33 @@ resets the board has to press it once more. None of this is an emergency stop: t
 `nihilo dev --device PORT` could not open the port, or it broke: a wrong name, a cable that is not plugged in, a port that another program has, such as a serial monitor, or one that you may not use.
 On Linux whoever may is in a group, mostly `dialout`. The help lists the ports that are there. The device is simulated all the same, and the port is tried again each second, so a cable may be plugged in
 later. The board has to run a firmware with `firmware/live`, or the port opens and nobody says who is there.
+
+### T021 - The page cannot be arranged like that
+
+`view.toml` beside `nihilo.toml` says how the page of `nihilo view` and `nihilo dev` is arranged. It is not needed: without it the page arranges itself. The button beside the tabs of
+`nihilo dev` opens a mode in which one arranges it by hand and saves this file.
+
+```toml
+tabs = ["Cockpit", "board", "heat"]   # in this order; all others stand under "More"
+theme = "dark"                        # or "light"; without it that of the system
+background = "#20242a"
+ground = false                        # no lines and no shadow below it
+
+[[panel]]
+name = { en = "Cockpit", zh = "驾驶舱" }  # or one name for all: "Cockpit"
+show = [
+    "sw.pressed",                     # what it is the page knows: a button, a slider, a joint, a terminal
+    "volts V5",                       # a curve
+    { id = "current usb", as = "number", name = "Input" },
+]
+
+[[look]]                              # the page begins with the first one
+name = "Front"
+turn = 0                              # degrees around the vertical
+tilt = 20                             # 0 from the side, 90 straight from above
+near = 0.8                            # 1 shows all of it, 0.5 is twice as near
+apart = 0                             # 1 taken apart
+```
+
+The sheets are `run`, `plots`, `explode`, `parts`, `signals`, `board`, `heat`, `checks` and `played`; one that has nothing to show is not there. The names of things are those of the first line of
+`nihilo step`, docs/STEP.md, and the mode has them all. A mistake costs only the line that it stands in, and the message says which. If the file cannot be read at all, the page arranges itself.

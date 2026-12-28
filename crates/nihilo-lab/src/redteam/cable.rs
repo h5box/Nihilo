@@ -140,6 +140,7 @@ fn ends(leads: usize) -> Vec<PinDef> {
         pads: Vec::new(),
         kind: PinKind::Passive,
         supply: None,
+        against: None,
         operating: None,
         per: None,
         absolute: None,

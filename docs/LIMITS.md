@@ -79,7 +79,8 @@ No factory has made a board from these files. The ten most important things, and
   wants their heat runs `sim --exact`.
 - **Shorts.** A dead short is where plain `sim` is least exact: up to four times the energy that `--exact` finds in the parts. No attack shorts a
   supply inside the device for good; `nihilo faults` does.
-- **One ground.** There are no isolators with two grounds, and no ground bounces between two boards. A chip whose ground pin lies elsewhere, such as
+- **Two grounds.** A part may stand on two (`against` in its package), as `isolator/iso1540` does. What a steep edge between them does, and whether
+  copper and creepage are wide enough for the voltage, nothing checks. No ground bounces between two boards. A chip whose ground pin lies elsewhere, such as
   the guard of a cell, is judged by the highest and the lowest voltage of both nets over the whole run: it can have 7 V where S003 counts 3.7 V.
 - **Tracks** are ideal while the device runs: no resistance, no inductance, nothing from one to the next. Their loss and heat are computed after the
   run (P002, P003), so a device that would stumble over the drop runs on.
@@ -240,8 +241,8 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   seconds. Nobody knows whether a real one does so.
 - **`firmware/foc`** has run on no real chip and with no motor. It has no field weakening, and an encoder that repeats one valid angle looks like a
   blocked rotor. **`firmware/motion`** plans joints, not a line in space, and knows no limit of place or torque. After a fault each joint of
-  **`firmware/joint-group`** brakes for itself, so an arm leaves its way. **`firmware/joint-buses`** has moved played joints only, 32 of them, and none
-  with a motor on several buses at a hub of its own; when the first of its two chips fails, the second says that it is alone, but nobody takes over the first one's joints. **`firmware/arm-weight`** knows links in a chain on a base that stands level, by
+  **`firmware/joint-group`** brakes for itself, so an arm leaves its way. **`firmware/joint-buses`** has moved 32 played joints, and with motors
+  only two, one on each bus of a chip on a bench (`examples/joint24/pair`). What happens there when a cable is torn off is tried with played joints alone. When the first of its two chips fails, the second says that it is alone, but nobody takes over the first one's joints. **`firmware/arm-weight`** knows links in a chain on a base that stands level, by
   the numbers of a table that somebody types off the source: not what the hand carries, and nothing that speeding up takes.
 - **`nihilo fit`** finds its uncertainty too small, and the rotors of one simulated arm 14 to 20 % too light.
 - **Bodies** know no cables that pull, nothing soft and no air. The hardest pose is searched from 65 starts, and a worse one may remain.
@@ -300,6 +301,9 @@ How far each number can be trusted stands in [PHYSICS.md](PHYSICS.md).
 - **Pins at the bridge of a switching converter** that open after another fault or beside it are left out where the circuit with the switches of both is
   too slow, for each pulse has to be played then, and any two faults whose switches alone break a promise. H010 names them.
 - **What is overloaded only on the average** of a longer time than the fault is played is neither broken nor named.
+- **A quantity counts as at rest** when it comes nearer to its limit by less than a hundredth of the way in 10 s. One that is faster counts as well if the sound device
+  creeps the same way and was watched until it came to rest, no net and no temperature on the board goes another way than there, and the limit is more than ten minutes away at that
+  speed. What such a fault does only later is not seen if nothing but a counter in a chip announces it.
 - **Not played** are shorts between tracks of different parts, what happens inside a chip, a clock that runs too slow or too fast, scenarios with
   several devices (H010 says so), a coupling or a magnet that comes loose from its shaft, wires of different things in one cable, and a wire that touches metal other than ground.
 - `world/bench-supply` gives any current, so a short across it leaves half its voltage and the rest works on. Take `world/adapter`.

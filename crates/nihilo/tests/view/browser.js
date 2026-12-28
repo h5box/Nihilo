@@ -615,7 +615,8 @@ checks.hands = async (browser) => {
   await page.locator(".eye button").last().click();
 
   // Time: play, pause, a click on an event, the ends of the slider.
-  await page.evaluate(() => (nihilo.choose(null), nihilo.view.tab.set("run"), nihilo.seek(0)));
+  await page.evaluate(() => (nihilo.choose(null), nihilo.view.tab.set("run"), nihilo.seek(0), nihilo.pace(0.1)));
+  // At a tenth, or a recording of one second is over before a busy machine has clicked again.
   const play = page.locator(".bar button").first(), at = () => page.evaluate(() => nihilo.now.row.at), end = await page.evaluate(() => nihilo.history.recording.seconds);
   await play.click();
   await until(page, "it plays", () => nihilo.now.row.at > 0.1);
@@ -623,6 +624,7 @@ checks.hands = async (browser) => {
   const stood = await at();
   await page.waitForTimeout(200);
   if ((await at()) !== stood || stood >= end) wrong("pause does not pause", stood, await at());
+  await page.evaluate(() => nihilo.pace(1));
   await page.locator(".bar select").first().selectOption(job.second.run);
   await page.evaluate(() => nihilo.run(false));
   await page.locator(".sheet .tree button").first().click();

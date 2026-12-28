@@ -919,10 +919,7 @@ fn misnamed(d: &Design, runs: &[SimReport], out: &mut Diags) {
     /// What a battery does between full and empty is no other voltage.
     const APART: f64 = 0.2;
     let feeders = crate::circuit::feeders(d);
-    let own_ground = |r: &PinRef| {
-        let mut grounds = d.def(r.part).pins.iter().zip(&d.parts[r.part].pins).filter(|(p, _)| p.kind == PinKind::Ground);
-        grounds.find_map(|(_, net)| *net).is_some_and(|net| net != d.ground)
-    };
+    let own_ground = |r: &PinRef| d.ground_pin(*r).and_then(|pin| d.parts[r.part].pins[pin]).is_some_and(|net| net != d.ground);
     // How far a voltage lies outside of what a net is said to have, as a share of that.
     let off = |id: NetId, volts: f64| {
         let net = &d.nets[id];

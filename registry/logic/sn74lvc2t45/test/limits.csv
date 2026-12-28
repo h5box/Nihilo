@@ -1,0 +1,24 @@
+# Texas Instruments, SCES516N, revision N, JUNE 2024
+part,what,pin,low,high,page
+Sn74lvc2t45,absolute,VCCA,-0.5V,6.5V,4
+Sn74lvc2t45,operating,VCCA,1.65V,5.5V,4
+Sn74lvc2t45,absolute,A1,-0.5V,6.5V,4
+Sn74lvc2t45,over-supply,A1,,0.5V,4
+Sn74lvc2t45,max,A1,,24mA,5
+Sn74lvc2t45,absolute,A2,-0.5V,6.5V,4
+Sn74lvc2t45,over-supply,A2,,0.5V,4
+Sn74lvc2t45,max,A2,,24mA,5
+Sn74lvc2t45,absolute,DIR,-0.5V,6.5V,4
+Sn74lvc2t45,absolute,B2,-0.5V,6.5V,4
+Sn74lvc2t45,over-supply,B2,,0.5V,4
+Sn74lvc2t45,max,B2,,24mA,5
+Sn74lvc2t45,absolute,B1,-0.5V,6.5V,4
+Sn74lvc2t45,over-supply,B1,,0.5V,4
+Sn74lvc2t45,max,B1,,24mA,5
+Sn74lvc2t45,absolute,VCCB,-0.5V,6.5V,4
+Sn74lvc2t45,operating,VCCB,1.65V,5.5V,4
+Sn74lvc2t45,theta-ja,,,246.4C/W,5
+Sn74lvc2t45,junction,,,150C,4
+Sn74lvc2t45,ambient,,-40C,85C,5
+Sn74lvc2t45,esd-hbm,,,4000V,4
+Sn74lvc2t45,watts,,,,-

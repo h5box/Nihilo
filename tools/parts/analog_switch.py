@@ -1,4 +1,4 @@
-"""Analog switches and multiplexers: one or two that choose among up to eight pins, together or each with an address of its own."""
+"""Analog switches and multiplexers: one to three that choose among up to eight pins, together or each with an address of its own."""
 
 import re
 from case import case_name
@@ -8,8 +8,10 @@ from sheet import Missing, Product, number, plain, si
 
 GROUP = "analog"
 TITLE = "Analog switch"
-CONTROLS = (("A0", "A1", "A2"), ("S0", "S1", "S2"), ("SEL1", "SEL2"), ("IN1", "IN2"), ("SEL",), ("IN",), ("S",), ("C",))
-ENABLES = ("EN", "OE", "E")
+CONTROLS = (("A0", "A1", "A2"), ("S0", "S1", "S2"), ("SEL1", "SEL2"), ("IN1", "IN2"), ("A", "B", "C"), ("SEL",), ("IN",), ("S",), ("C",))
+ENABLES = ("EN", "OE", "E", "INH")
+APART = (("SEL1", "SEL2"), ("IN1", "IN2"), ("A", "B", "C"))  # one for each switch
+TIMES = ("", "", "2 times ", "3 times ")
 SPREAD = (1000, 680, 470, 330, 220, 1500, 2200, 3300)  # ohm, one before each pin that it chooses
 LOAD = 330.0  # ohm, from the common pin to ground
 
@@ -58,7 +60,7 @@ def build(sheet, row):
     p = Product(sheet, row)
     pins = p.pins(ENABLES)
     many, ways = int(p.need("switches")), int(p.need("ways"))
-    if many not in (1, 2) or ways > 8:
+    if many not in (1, 2, 3) or ways > (2 if many == 3 else 8):
         raise Missing("a model for %d switches of %d ways" % (many, ways))
     inputs = [name for name, kind, _ in pins if kind == "input"]
     enable = next((name for name in inputs if name in ENABLES), None)
@@ -67,10 +69,12 @@ def build(sheet, row):
     if not control:
         raise Missing("a model for these inputs: " + " ".join(inputs))
     control = control[:len(wanted)]
-    apart = control in (("SEL1", "SEL2"), ("IN1", "IN2"))
+    apart = control in APART
+    if (many == 3) != (control == ("A", "B", "C")):
+        raise Missing("a model for %d switches with the inputs %s" % (many, " ".join(control)))
     names = {name: kind for name, kind, _ in pins}
     common, table = chosen(p, names, many, ways)
-    if len(table[0]) != (2 if apart else 1 << len(control)) or (apart and many != 2):
+    if len(table[0]) != (2 if apart else 1 << len(control)) or (apart and many != len(control)):
         raise Missing("chooses: a pin for each address")
     power = [name for name, kind, _ in pins if kind == "power-in"]
     lower = next((name for name in power if re.search(r"-|EE|SS", p.raw[name].upper())), None)
@@ -102,8 +106,8 @@ def build(sheet, row):
 
     # Without a ground of its own the package calls the lower supply that.
     foot = lower if any(kind == "ground" and name == "GND" for name, kind, _ in pins) else "GND"
-    part = Part(p, "logic", "%s, %s1 of %d, %s, %s to %s, %s" % (p.number, "" if many == 1 else "2 times ", ways, words(si(ohms[-1][1], "ohm")), words(least), words(top), case_name(p)) if ways > 1 else
-                "%s, %s that close, %s, %s to %s, %s" % (p.number, "one switch" if many == 1 else "two switches", words(si(ohms[-1][1], "ohm")), words(least), words(top), case_name(p)))
+    part = Part(p, "logic", "%s, %s1 of %d, %s, %s to %s, %s" % (p.number, TIMES[many], ways, words(si(ohms[-1][1], "ohm")), words(least), words(top), case_name(p)) if ways > 1 else
+                "%s, %s that close, %s, %s to %s, %s" % (p.number, ("one switch", "two switches", "three switches")[many - 1], words(si(ohms[-1][1], "ohm")), words(least), words(top), case_name(p)))
     part.uses = ["passive", "model/analog-switch"]
     for i, (volts, value) in enumerate(ohms):
         part.extra += ["param volts_%d voltage %s" % (i + 1, si(volts, "V")), "param ron_%d resistance %s" % (i + 1, si(value, "ohm"))]
@@ -146,7 +150,7 @@ def build(sheet, row):
                 part.limits.append(("max", name, "", carries, at_page))
         part.pin(shown, "analog" if name in signals else kind, pads, text)
     part.needs.append("need decoupling VCC 100nF within 5mm")
-    for k, letter in zip(range(many), "xy"):
+    for k, letter in zip(range(many), "xyz"):
         part.model += ["switch %s%d %s %s ron %s roff 1Gohm" % (letter, i, way, common[k], si(ohms[1][1], "ohm")) for i, way in enumerate(table[k]) if way]
     part.behavior = ['behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on %s off %s }' % (si(0.95 * supply[0], "V"), si(0.9 * supply[0], "V"))]
     places = "; ".join("%s: %s" % (common[k], ", ".join(way or "nothing" for way in table[k])) for k in range(many))
@@ -208,12 +212,12 @@ def bench(names):
                 return "%s..%s" % (si(want - room, "V", 5), si(want + room, "V", 5))
 
             places = len(t["table"][0])
-            order = list(range(places)) + [0]
+            order = list(range(places)) + [0] * max(1, len(t["common"]) - 1 if t["apart"] else 1)
             for step, j in enumerate(order):
                 begin = step + 1
                 if t["apart"]:
-                    # Each on its own: the second is one step behind.
-                    of = [j, order[step - 1] if step else 0]
+                    # Each on its own: the second is one step behind, the third two.
+                    of = [order[step - k] if step >= k else 0 for k in range(len(t["common"]))]
                     steps += ["at %dms set c%s_%s.volts %s" % (begin, one, n, si(high if place else low, "V", 4)) for one, place in zip(t["control"], of)]
                 else:
                     of = [j] * len(t["common"])

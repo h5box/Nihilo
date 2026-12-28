@@ -1,0 +1,9 @@
+part,pad,name,kind
+Sn74lvc2t45,1,VCCA,power-in
+Sn74lvc2t45,2,A1,bidir
+Sn74lvc2t45,3,A2,bidir
+Sn74lvc2t45,4,GND,ground
+Sn74lvc2t45,5,DIR,input
+Sn74lvc2t45,6,B2,bidir
+Sn74lvc2t45,7,B1,bidir
+Sn74lvc2t45,8,VCCB,power-in

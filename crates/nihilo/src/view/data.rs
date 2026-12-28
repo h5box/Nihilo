@@ -328,7 +328,7 @@ fn price(lines: &[BomLine], refdes: &str) -> Option<f64> {
 /// The body in plan, or the pads of a part without one.
 fn outline(d: &Design, p: &Placement) -> [(f64, f64); 4] {
     let (b, fp) = (d.body(p.part), d.footprint(p.part));
-    let r = if b.size_mm.2 > 0.0 {
+    let r = if !d.is_flat(p.part) {
         let ((x, y, _), (w, h, _)) = (b.offset_mm, b.size_mm);
         RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 }
     } else {

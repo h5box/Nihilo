@@ -33,6 +33,8 @@ pub enum News {
         /// The sum that it says.
         program: u32,
         right: bool,
+        /// It says so for the first time since it runs.
+        starts: bool,
     },
     /// One that speaks another version of all this.
     Stranger(u8),
@@ -64,6 +66,7 @@ struct Ears {
 /// Who it says it is, as far as that has come.
 struct Known {
     program: u32,
+    starts: bool,
     channels: Vec<Option<Channel>>,
     told: bool,
 }
@@ -294,7 +297,7 @@ impl Board {
                     self.starts_anew();
                 }
                 let program = u32::from_le_bytes([*a, *b, *c, *d]);
-                self.known = Some(Known { program, channels: vec![None; usize::from(*count)], told: false });
+                self.known = Some(Known { program, starts: *fresh != 0, channels: vec![None; usize::from(*count)], told: false });
                 self.completes();
             }
             [b'H', version, ..] => {
@@ -332,9 +335,10 @@ impl Board {
     }
 
     fn tells_who(&mut self) {
-        let Some(k) = &self.known else { return };
+        let Some(k) = &mut self.known else { return };
         let right = self.programs.contains(&k.program);
-        self.news.push(News::Here { channels: k.channels.iter().flatten().cloned().collect(), program: k.program, right });
+        let starts = std::mem::take(&mut k.starts);
+        self.news.push(News::Here { channels: k.channels.iter().flatten().cloned().collect(), program: k.program, right, starts });
     }
 
     fn row(&mut self, rest: &[u8]) {
@@ -408,7 +412,7 @@ mod tests {
         assert_eq!(b.says(), [&[0][..], &framed(b"?")].concat());
         b.hears(0.1, &[framed(b"H\x01\0\x01\x07\0\0\0"), framed(b"N\0\x0a\0\0\0angle pivot\0rad")].concat());
         let channels = vec![Channel { name: "angle pivot".into(), unit: "rad".into(), per_unit: 10 }];
-        assert_eq!(b.news(), [News::Here { channels, program: 7, right: true }]);
+        assert_eq!(b.news(), [News::Here { channels, program: 7, right: true, starts: false }]);
         b
     }
 
@@ -459,11 +463,11 @@ mod tests {
         assert!(!b.is_held() && b.orders(1.3, b"1").unwrap_err().message.contains("none is there"));
         // Another program: it is seen, and not moved.
         b.hears(1.4, &framed(b"H\x01\0\0\x08\0\0\0"));
-        assert_eq!(b.news(), [News::Here { channels: Vec::new(), program: 8, right: false }]);
+        assert_eq!(b.news(), [News::Here { channels: Vec::new(), program: 8, right: false, starts: false }]);
         assert!(b.presses(1.4).unwrap_err().message.contains("another program"));
         // Until the source is that of the board.
         b.expects(vec![7, 8]);
-        assert_eq!(b.news(), [News::Here { channels: Vec::new(), program: 8, right: true }]);
+        assert_eq!(b.news(), [News::Here { channels: Vec::new(), program: 8, right: true, starts: false }]);
         b.presses(1.4).unwrap();
         b.expects(vec![7]);
         assert!(!b.is_held());

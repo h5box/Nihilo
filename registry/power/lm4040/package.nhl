@@ -1,0 +1,80 @@
+package "1.0.0"
+brief "2.5 V, 15 mA, shunt, SOT-23-3; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLOS456Q, revision Q, APRIL
+// 2026.
+part Lm4040c25idbzr {
+    class regulator
+    brief "LM4040C25IDBZR, 2.5 V, 15 mA, shunt, SOT-23-3"
+    pin 1 CATHODE analog required
+    pin 2 ANODE analog required
+    pin 3 NC no-connect
+    stimulus volts 2.5V 2.4875V..2.5125V "at CATHODE"
+    assumes "The resistor in front must leave it 80 uA at full load: with less it does not regulate."
+    assumes "Left out: that some capacitors beside it make it oscillate."
+    assumes "Left out: how it moves with the temperature, 100 ppm for a degree."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How it begins to draw current, from four fifths of its voltage on, and its bandwidth, 1 MHz, are estimates."
+    assumes "Read by one person only so far, where all else was read by two: a pin (page 4), startup time (page 28), amps (page 5)."
+    model {
+        npn pass CATHODE BASE FOOT is 1e-14A bf 200
+        supply reference IDEAL ANODE volts volts ohms 1ohm
+        supply shift IDEAL NEEDED volts 3.972mV ohms 1ohm
+        sense error CATHODE NEEDED BASE ANODE CATHODE ANODE gain 167 gbw 8.01kHz ohms 100ohm low 0V high 1.36V
+        resistor foot FOOT ANODE ohms 17.8ohm
+        nmos knee CATHODE CATHODE ANODE vto 2V kp 0.00036 body_is 1e-14
+        diode reverse ANODE CATHODE is 1e-14A rs 1ohm
+    }
+    rating { watts 0.6W; amps 15mA; theta-ja 206C/W; junction ..150C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "LM4040C25IDBZR"; lcsc "C44215"
+        cpl 180deg guessed
+        price 0.7196USD; price 0.5868USD from 10; price 0.5196USD from 30
+        price 0.4541USD from 100; price 0.3607USD from 500; price 0.341USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/lm4040.pdf"
+    }
+    footprint "SOT-23-3" {
+        sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}
+
+part Lm4040c30idbzr {
+    class regulator
+    brief "LM4040C30IDBZR, 3 V, 15 mA, shunt, SOT-23-3"
+    pin 1 CATHODE analog required
+    pin 2 ANODE analog required
+    pin 3 NC no-connect
+    stimulus volts 3V 2.985V..3.015V "at CATHODE"
+    assumes "The resistor in front must leave it 82 uA at full load: with less it does not regulate."
+    assumes "Left out: that some capacitors beside it make it oscillate."
+    assumes "Left out: how it moves with the temperature, 100 ppm for a degree."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How it begins to draw current, from four fifths of its voltage on, and its bandwidth, 1 MHz, are estimates."
+    assumes "Read by one person only so far, where all else was read by two: a pin (page 4), startup time (page 28), amps (page 5)."
+    model {
+        npn pass CATHODE BASE FOOT is 1e-14A bf 200
+        supply reference IDEAL ANODE volts volts ohms 1ohm
+        supply shift IDEAL NEEDED volts 5.389mV ohms 1ohm
+        sense error CATHODE NEEDED BASE ANODE CATHODE ANODE gain 123.3 gbw 8.09kHz ohms 100ohm low 0V high 1.86V
+        resistor foot FOOT ANODE ohms 17.8ohm
+        nmos knee CATHODE CATHODE ANODE vto 2.4V kp 0.00025 body_is 1e-14
+        diode reverse ANODE CATHODE is 1e-14A rs 1ohm
+    }
+    rating { watts 0.6W; amps 15mA; theta-ja 206C/W; junction ..150C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "LM4040C30IDBZR"; lcsc "C181416"
+        cpl 180deg guessed
+        price 0.9737USD; price 0.7868USD from 10; price 0.6934USD from 30
+        price 0.6USD from 100; price 0.5196USD from 500; price 0.4918USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/lm4040.pdf"
+    }
+    footprint "SOT-23-3" {
+        sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}

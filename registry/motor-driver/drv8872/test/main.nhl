@@ -1,0 +1,102 @@
+// A winding between the outputs: forward, back, braking and asleep; and one whose current the limit holds.
+use passive
+use world/bench-supply
+use world/bench-parts
+use motor-driver/drv8872
+
+device Test {
+    net GND ground
+    net V33 3.3V
+    net VREF
+    net MOTOR11 12V
+    net A11
+    net B11
+    u11: Drv8872
+    u11.VM -- MOTOR11
+    u11.GND -- GND
+    u11.EP -- GND
+    u11.IN1 -- A11
+    u11.IN2 -- B11
+    net u11F
+    u11.nFAULT -- u11F -- up_u11: Res(10k) -- V33
+    net u11P
+    net u11N
+    net u11W
+    u11.OUT1 -- u11P
+    u11.OUT2 -- u11N
+    net u11R
+    u11.ISEN -- u11R
+    x11: Drv8872
+    x11.VM -- MOTOR11
+    x11.GND -- GND
+    x11.EP -- GND
+    x11.IN1 -- A11
+    x11.IN2 -- B11
+    net x11F
+    x11.nFAULT -- x11F -- up_x11: Res(10k) -- V33
+    net x11P
+    net x11N
+    net x11W
+    x11.OUT1 -- x11P
+    x11.OUT2 -- x11N
+    net x11R
+    x11.ISEN -- x11R
+    harness {
+        v33: BenchSupply
+        v33.P -- V33
+        v33.N -- GND
+        vref: BenchSupply
+        vref.P -- VREF
+        vref.N -- GND
+        coil_u11: BenchCoil(11.1mH, ohms: 1mohm)
+        coil_u11.A -- u11P
+        coil_u11.B -- u11W
+        ohms_u11: BenchOhms(11.11ohm)
+        ohms_u11.A -- u11W
+        ohms_u11.B -- u11N
+        sense_u11: BenchOhms(216mohm)
+        sense_u11.A -- u11R
+        sense_u11.B -- GND
+        m11: BenchSupply
+        m11.P -- MOTOR11
+        m11.N -- GND
+        a11: BenchSupply
+        a11.P -- A11
+        a11.N -- GND
+        b11: BenchSupply
+        b11.P -- B11
+        b11.N -- GND
+        coil_x11: BenchCoil(11.1mH, ohms: 1mohm)
+        coil_x11.A -- x11P
+        coil_x11.B -- x11W
+        ohms_x11: BenchOhms(11.11ohm)
+        ohms_x11.A -- x11W
+        ohms_x11.B -- x11N
+        sense_x11: BenchOhms(648.1mohm)
+        sense_x11.A -- x11R
+        sense_x11.B -- GND
+    }
+    board { test-points none }
+}
+
+scenario drives for 32.54ms {
+    set v33.volts 3.3V
+    set vref.volts 2V
+    set m11.volts 12V
+    at 1ms set a11.volts 3.3V
+    at 1ms set b11.volts 0V
+    expect volts u11P 11.474V..11.628V from 9.04ms to 9.54ms
+    expect volts u11N 512.46mV..554.47mV from 9.04ms to 9.54ms
+    expect volts x11W 5.4V..6.718V from 9.04ms to 9.54ms
+    at 10.04ms set a11.volts 0V
+    at 10.04ms set b11.volts 3.3V
+    expect volts u11N 11.474V..11.628V from 19.04ms to 19.54ms
+    expect volts u11P 512.46mV..554.47mV from 19.04ms to 19.54ms
+    at 20.04ms set a11.volts 3.3V
+    at 20.04ms set b11.volts 3.3V
+    expect volts u11P -5mV..5mV from 29.04ms to 29.54ms
+    expect volts u11N -5mV..5mV from 29.04ms to 29.54ms
+    at 30.04ms set a11.volts 0V
+    at 30.04ms set b11.volts 0V
+    expect current m11 16uA..21.36uA from 32.04ms to 32.54ms
+}

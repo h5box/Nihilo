@@ -673,6 +673,9 @@ A window without `from` begins with the scenario, without `to` it ends with it. 
 
 `hang mcu` stops program and interrupts until a reset; timers, converters and watchdogs go on.
 
+A socket takes one cable. Where several go into one USB socket, such as those of a computer and of a charger, the first that the source names is
+in at the start and the others are not: `set host.connected 0` takes the one out, and `set charger.connected 1` puts the other one in.
+
 `at 0s fill mem "test/calibration.bin"` puts a file of the project into a memory on the board, from address 0 on, as if it had been written
 before soldering; in a machine `fill hub/mem ..` takes a file of the machine. It works with `memory/i2c-memory`, `memory/spi-flash` and any part
 on the board whose model has a `.console`. More than the memory holds is a fault.

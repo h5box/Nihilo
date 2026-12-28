@@ -31,6 +31,7 @@ pub struct How {
     pub bare: bool,
     pub words: bool,
     pub port: u16,
+    pub ports: bool,
     /// The port that a board is on.
     pub device: Option<String>,
 }
@@ -157,8 +158,10 @@ pub fn told(now: &Value, other: &[&str]) -> String {
         }
     });
     if !other.is_empty() {
-        let how =
-            ["steps", "lan", "exact", "fine", "bare", "words"].into_iter().filter(|x| now["how"][*x] == true).map(|x| format!("--{x}"));
+        let how = ["steps", "lan", "exact", "fine", "bare", "words", "ports"]
+            .into_iter()
+            .filter(|x| now["how"][*x] == true)
+            .map(|x| format!("--{x}"));
         let how = how.collect::<Vec<_>>().join(" ");
         let how = if how.is_empty() { "without switches".into() } else { format!("with {how}") };
         out.push(format!(

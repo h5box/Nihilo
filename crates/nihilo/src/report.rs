@@ -854,6 +854,7 @@ mod tests {
                 judged_seconds: 1.0,
                 passed_over: Vec::new(),
                 at_work: Vec::new(),
+                nothing_of: Vec::new(),
             },
             test: Some(Tested {
                 plan: TestPlan::default(),

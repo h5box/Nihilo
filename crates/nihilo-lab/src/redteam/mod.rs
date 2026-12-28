@@ -91,6 +91,9 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w:
     if o.only.is_empty() {
         report.attacks.last_mut().into_iter().for_each(|a| a.findings.extend(mad::untried(d)));
     }
+    if names.is_empty() && o.only.iter().any(|x| x == mad::CATEGORY) {
+        report.nothing_of.push(mad::CATEGORY.into());
+    }
     report.host_seconds = started.elapsed().as_secs_f64();
     Ok(report)
 }
@@ -104,6 +107,7 @@ fn nothing() -> RedteamReport {
         judged_seconds: 0.0,
         passed_over: Vec::new(),
         at_work: Vec::new(),
+        nothing_of: Vec::new(),
     }
 }
 
@@ -209,6 +213,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
         judged_seconds: if crew.mute.is_none() { crew.scenario.duration } else { 0.0 },
         passed_over: std::mem::take(&mut crew.passed_over),
         at_work: std::mem::take(&mut crew.facts.elsewhere),
+        nothing_of: nothing_of(&attacks, &o.only),
     };
     for (_, r) in results {
         let (result, seconds) = r?;
@@ -310,6 +315,13 @@ fn turns(only: &[String], k: &Knob) -> bool {
 /// Whether whole devices of other pieces are among what is asked for.
 fn makes_devices(only: &[String]) -> bool {
     only.is_empty() || only.iter().any(|o| o.starts_with("tolerance"))
+}
+
+/// The kinds among what is asked for of which these attacks have none.
+fn nothing_of(all: &[Attack], only: &[String]) -> Vec<String> {
+    let is_kind = |o: &&String| *o == FIRST || CATEGORIES.contains(&o.as_str());
+    let has = |o: &str| all.iter().any(|a| a.category == o || o == FIRST && a.first);
+    only.iter().filter(is_kind).filter(|o| !has(o)).cloned().collect()
 }
 
 fn picked(mut all: Vec<Attack>, only: &[String]) -> Vec<Attack> {

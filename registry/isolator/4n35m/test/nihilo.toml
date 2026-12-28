@@ -1,0 +1,4 @@
+[device]
+name = "4n35m-test"
+version = "0.1.0"
+hardware = "main.nhl"

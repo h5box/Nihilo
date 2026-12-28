@@ -121,6 +121,12 @@ pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<Redte
         judged_seconds: 0.0,
         passed_over: Vec::new(),
         at_work: Vec::new(),
+        nothing_of: o
+            .only
+            .iter()
+            .filter(|o| CATEGORIES.contains(&o.as_str()) && attacks.iter().all(|a| a.category != o.as_str()))
+            .cloned()
+            .collect(),
     };
     for r in results {
         let (result, seconds) = r?;

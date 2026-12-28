@@ -1,0 +1,5 @@
+part,item,least,typical,most,page
+all,pads,-,3x,-,2
+all,body_across,-,30mm,-,2
+all,body_along,-,30mm,-,2
+all,height,-,10mm,-,2
