@@ -68,11 +68,15 @@ typedef struct drive {
     /* Who changes it: main(). Each is one word, so the interrupt never sees half of one. */
     volatile float wanted; /* rad/s of the field, 0: stop */
     volatile float share;  /* of the current, as heat allows it */
+    volatile float most;   /* rad/s of the field: no faster, whatever is wanted */
     volatile int refused;  /* an error that main() has found */
     volatile bool forgive; /* v 0 was heard: errors are over */
     /* Who changes it: the interrupt. */
     volatile int error;
     volatile float told_speed, told_amps, told_volts; /* rad/s of the field, A out of the pack, V */
+    volatile float told_square;                       /* A2, of the current as the peak of a phase, smoothed */
+    volatile uint32_t starts;                         /* so often the rotor has been taken hold of */
+    volatile bool felt_ohms;                          /* `ohms` was measured for the last of them */
 
     int state;
     uint32_t since; /* periods */
@@ -132,6 +136,8 @@ void drive_wants(drive *d, float rpm);
 /* Nobody wants anything any more: all six are off, and the air stops the fan. An error stays. */
 void drive_stop(drive *d);
 float drive_rpm(const drive *d);
+/* From main(). Turns a minute that it does not exceed until this is called again. */
+void drive_no_faster(drive *d, float rpm);
 
 /* Both before drive_step(), from the interrupt. Something that watches the transistors has switched them off: an error.
  */

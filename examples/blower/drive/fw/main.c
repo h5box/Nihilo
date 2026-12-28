@@ -5,6 +5,7 @@
 #include "board.h"
 #include "drive.h"
 #include "hal_motor.h"
+#include "motor_heat.h"
 
 /* The transistors switch so often. 40000 cost the board 0.3 W more; at 24000 the current of a rotor that is caught at
  * full speed comes close to the limit, and the field turns once in eight periods. */
@@ -142,15 +143,27 @@ static float celsius(uint16_t code) {
     return 1 / (1 / NTC_KELVIN + ln(share / (1 - share)) / NTC_BETA) - 273.15f;
 }
 
-static float warmth = 25;
+static float warmth = 25; /* C, at the thermistor */
+static motor_heat bell;
 
-static void feel(void) {
-    warmth += (celsius(hal_adc_read(BOARD_WARMTH)) - warmth) * 0.1f;
+static void feel(float seconds) {
+    static bool felt;
+    static uint32_t starts;
+    const float now = celsius(hal_adc_read(BOARD_WARMTH));
+    warmth += (now - warmth) * (felt ? 0.1f : 1);
+    felt = true;
     motor.share = foc_clamp(1 - 0.8f * (warmth - WARM) / (HOT - WARM), 0.2f, 1);
     if (warmth > HOT)
         motor.refused = DRIVE_HOT;
     else if (warmth < COOLED)
         motor.refused = DRIVE_GOOD;
+
+    if (starts != motor.starts) {
+        starts = motor.starts;
+        motor_heat_starts(&bell, motor.felt_ohms ? motor.ohms : 0, warmth);
+    }
+    motor_heat_step(&bell, motor.told_square, motor.told_speed / CONFIG.poles, seconds);
+    drive_no_faster(&motor, motor_heat_allows(&bell, warmth));
 }
 
 /* -------------------------------------------------------------------- wires */
@@ -205,7 +218,7 @@ static char *cents(char *to, float x) {
     return to;
 }
 
-/* s 11987 a 2.31 v 11.42 t 41 e 0 */
+/* s 11987 a 2.31 v 11.42 t 41 e 0 m 87: `m` is how warm the motor is by counting */
 static void tell(void) {
     char line[48], *to = line;
     to = digits(words(to, "s "), (uint32_t)(drive_rpm(&motor) + 0.5f));
@@ -219,6 +232,7 @@ static void tell(void) {
     *to++ = 'e';
     *to++ = ' ';
     *to++ = (char)('0' + motor.error);
+    to = digits(words(to, " m "), (uint32_t)(foc_clamp(warmth + bell.above, 0, 999) + 0.5f));
     *to++ = '\n';
     hal_uart_write(BOARD_HANDLE, line, (size_t)(to - line));
 }
@@ -255,8 +269,8 @@ int main(void) {
         if (now - heard > PATIENCE)
             drive_stop(&motor);
         if (now - felt >= 5) {
+            feel((float)(now - felt) * 1e-3f);
             felt = now;
-            feel();
             /* Both halves have to be at work. */
             if (periods != seen)
                 hal_watchdog_feed();

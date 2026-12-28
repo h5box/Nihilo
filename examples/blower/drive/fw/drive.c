@@ -252,7 +252,8 @@ static float allowed(const drive *d, float speed) {
 /* The current for the next period. */
 static void lead(drive *d) {
     const drive_config *c = &d->c;
-    const float speed = d->speed, wanted = d->wanted, kt = 1.5f * c->flux * c->poles;
+    const float speed = d->speed, kt = 1.5f * c->flux * c->poles;
+    const float wanted = d->wanted < d->most ? d->wanted : d->most;
     /* Faster along a ramp; slower as the air wants it. */
     const float rise = c->ramp * c->poles * d->period, ahead = speed + 0.1f * wanted;
     d->aim = d->aim + rise < wanted ? d->aim + rise : wanted;
@@ -346,6 +347,8 @@ static bool catch (drive *d) {
         d->charge = d->weak = 0;
         d->steady = 0;
         d->mute = 3;
+        d->felt_ohms = false;
+        d->starts++;
         go(d, RUN);
         return false;
     }
@@ -402,9 +405,11 @@ static void align(drive *d) {
     d->want = calmed(d, longer(d, WHOLE_S) ? 0.5f * push : push, 0);
     if (longer(d, HALF_S)) {
         const float ohms = (d->sum[0] - d->sum[2]) / (d->sum[1] - d->sum[3]);
-        if (ohms > 0.4f * d->c.ohms && ohms < 2.5f * d->c.ohms)
+        d->felt_ohms = ohms > 0.4f * d->c.ohms && ohms < 2.5f * d->c.ohms;
+        if (d->felt_ohms)
             d->ohms = ohms;
         d->tuning = foc_tune(d->ohms, d->henries, d->period, 0.5f);
+        d->starts++;
         d->pace = 0;
         follow(d, 0, 0);
         go(d, PUSH);
@@ -500,7 +505,8 @@ static void account(drive *d) {
 
     const float spare = (c->supply_most - c->supply_long) * c->supply_s;
     d->extra = foc_clamp(d->extra + (c->supply_long - d->taken) * d->period, 0, spare);
-    const float heat = (d->on ? size2(d->amps) : 0) - c->amps_long * c->amps_long;
+    const float square = d->on ? size2(d->amps) : 0, heat = square - c->amps_long * c->amps_long;
+    d->told_square += (square - d->told_square) * (50 * d->period);
     d->warmth = foc_clamp(d->warmth + heat * d->period, 0, c->amps_most * c->amps_most);
     const bool low = d->supply + c->pack_ohms * d->taken < c->volts_least;
     d->empty = low ? d->empty + d->period : 0;
@@ -604,6 +610,7 @@ void drive_init(drive *d, const drive_config *c) {
     d->lost = d->dead * 8 * d->henries * c->hertz;
     d->least = 0.5f * c->rpm_least * c->poles * (FOC_TAU / 60);
     d->per_most = 60 / FOC_TAU / (c->rpm_most * c->poles);
+    drive_no_faster(d, c->rpm_most);
     d->fault = c->rpm_fault * c->poles * (FOC_TAU / 60);
     d->tuning = foc_tune(d->ohms, d->henries, d->period, 0.5f);
 }
@@ -615,6 +622,10 @@ void drive_wants(drive *d, float rpm) {
         d->wanted = 0;
         d->forgive = true;
     }
+}
+
+void drive_no_faster(drive *d, float rpm) {
+    d->most = rpm * d->c.poles * (FOC_TAU / 60);
 }
 
 void drive_stop(drive *d) {

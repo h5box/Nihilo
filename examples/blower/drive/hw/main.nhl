@@ -506,6 +506,17 @@ scenario cooler-winding for 900ms {
     expect handle never "e 1"
 }
 
+// Switched on again while the motor is still hot: its resistance tells it, and the wheel does not get to full speed. `m` is what the program counts
+// for the motor, in C. test/heat.c plays the minutes that are too long for here.
+scenario hot-motor for 850ms {
+    ambient 100C
+    set warm.temperature 45C
+    set handle.rpm 30000
+    expect volts RPM 16V..19V from 750ms
+    expect handle "m 12" by 800ms
+    expect handle never "e 1"
+}
+
 // The line HOLD goes down: all six are off, and the fan coasts. When it comes back the fan is caught while it turns.
 scenario let-go for 700ms {
     set handle.rpm 8000
