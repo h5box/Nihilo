@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "NPN, 160 V, 600 mA, hFE 80 to 250, SOT-23"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MMBT5550LT1/D, September, 2026.
+part Mmbt5551l {
+    class transistor
+    brief "MMBT5551LT1G, NPN, 160 V, 600 mA, hFE 80 to 250, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    stimulus gain 141 80..250 bench 80..250 "collector over base current of this piece, below the currents at which it drops"
+    assumes "The document has no typical voltage of its base: nine tenths of the highest is an estimate."
+    assumes "The typical gain is an estimate: the geometric middle of its ends."
+    assumes "The document has no capacitance from the collector to the base: 18 pF is an estimate."
+    assumes "The document has no capacitance of the base: three times that of the collector is an estimate."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    assumes "Read by one person only so far, where all else was read by two: land length (page 8), land width (page 8)."
+    model {
+        npn q1 c1 B E is 7.58e-18A bf gain br 2 vaf 100V cbe 54pF cbc 18pF
+        resistor rc1 C c1 ohms 2.9ohm
+        diode crowd1 B E is 1.67e-43A n 0.4
+        diode breaks1 B c1 is 1e-20A bv 180V
+    }
+    rating { watts 225mW; volts 160V; amps 600mA; base 6.0V; theta-ja 556C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "MMBT5551LT1G"; lcsc "C41095"
+        cpl 180deg guessed
+        price 0.0245USD; price 0.0194USD from 200; price 0.0173USD from 600
+        price 0.0109USD from 3000; price 0.0103USD from 9000; price 0.0098USD from 21000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mmbt5550lt1-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

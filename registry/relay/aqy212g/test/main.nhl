@@ -1,0 +1,50 @@
+// The light that surely moves it, one that just holds it and one that surely lets it go; and the voltage of its light.
+use passive
+use world/bench-supply
+use world/bench-load
+use relay/aqy212g
+
+device Test {
+    net V5 5V
+    net IN
+    net RAIL 12V
+    net OUT
+    net GND ground
+    k: Aqy212g(mpn: "AQY212GSX")
+    V5 -- k.A
+    k.K -- IN
+    k.S1 -- RAIL
+    k.S2 -- OUT
+    OUT -- r: Res(2.7kohm) -- GND
+    idle: Aqy212g(mpn: "AQY212GSX")
+    idle.A -- GND
+    idle.K -- GND
+    idle.S1 -- GND
+    idle.S2 -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        t: BenchSupply
+        t.P -- RAIL
+        t.N -- GND
+        l: BenchLoad
+        l.P -- IN
+        l.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario moves for 28.975ms {
+    set s.volts 5V
+    set t.volts 12V
+    expect volts OUT ..240mV from 1ms to 5ms
+    at 5ms set l.amps 3.06mA
+    expect volts OUT 11.88V.. from 10.45ms to 15.25ms
+    at 15.25ms set l.amps 330uA
+    expect volts OUT 11.88V.. from 15.25ms to 20.25ms
+    at 20.25ms set l.amps 270uA
+    expect volts OUT ..240mV from 20.975ms to 25.975ms
+    at 25.975ms set l.amps 50mA
+    expect volts IN 3.65V..3.71V from 26.075ms
+}

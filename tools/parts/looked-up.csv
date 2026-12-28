@@ -730,3 +730,50 @@ diode/MBR0520L,case,item=land_centres,typical=3.28mm,4,once
 diode/MBR0520L,case,item=lead_length,typical=-,4,once
 isolated-converter/B0505S-1WR3,values,item=load_least,least=10% typical=-,1,once
 inductor/SRP1038A,case,item=body_across,least=- typical=- most=11.5mm,1,once
+optocoupler/TLP785,values,item=saturation condition=if=?|ic=?,condition=if=?|ic=?->if=8mA|ic=2.4mA,3,once
+optocoupler/TLP785,case,item=height,least=3.25mm typical=3.6mm most=3.95mm,4,once
+optocoupler/TLP385,values,item=saturation condition=if=?|ic=?,condition=if=?|ic=?->if=8mA|ic=2.4mA typical=-,3,once
+photorelay/AQY211G2S,case,item=lead_length,least=0.4mm most=0.6mm,4,once
+photorelay/AQY211G2S,case,item=lead_width,least=0.3mm most=0.5mm,4,once
+photorelay/AQY211G2S,case,item=land_centres,least=5.9mm most=6.1mm,4,once
+photorelay/AQY211G2S,case,item=land_length,least=1.1mm most=1.3mm,4,once
+photorelay/AQY211G2S,case,item=land_width,least=0.7mm most=0.9mm,4,once
+photorelay/AQY212G,case,item=lead_length,least=0.4mm most=0.6mm,4,once
+photorelay/AQY212G,case,item=lead_width,least=0.3mm most=0.5mm,4,once
+photorelay/AQY212G,case,item=land_centres,least=5.9mm most=6.1mm,4,once
+photorelay/AQY212G,case,item=land_length,least=1.1mm most=1.3mm,4,once
+photorelay/AQY212G,case,item=land_width,least=0.7mm most=0.9mm,4,once
+photorelay/AQY211G2S,case,item=height,least=1.8mm typical=2mm most=2.2mm,4,once
+optocoupler/TLP385,lands,+ pad=1,x=0 y=0 width=1.3 height=0.8,9,once
+optocoupler/TLP385,lands,+ pad=3,x=0 y=-2.54 width=1.3 height=0.8,9,once
+optocoupler/TLP385,lands,+ pad=4,x=9.5 y=-2.54 width=1.3 height=0.8,9,once
+optocoupler/TLP385,lands,+ pad=6,x=9.5 y=0 width=1.3 height=0.8,9,once
+relay/G5RL,values,item=case_x,typical=3.75mm,5,once
+relay/G5RL,values,item=case_y,typical=-12.1mm,5,once
+relay/G5RL,values,item=load_least,least=- typical=100mA,3,once
+relay/G5V-2,case,item=pitch,least=4.78mm most=5.38mm,3,once
+relay/G5V-2,case,item=span,least=7.32mm most=7.92mm,3,once
+relay/G5V-2,case,item=lead_width,typical=0.5mm,3,once
+relay/G5V-2,case,item=leads_down,least=3.2mm most=3.8mm,3,once
+relay/G5V-2,values,item=coil_most,most=150%,1,once
+relay/G5V-2,values,item=coil_ohms part=G5V-2-H1|DC5,least=150ohm most=183.4ohm,1,once
+relay/G5V-2,values,part=G5V-2-H1|DC12 item=coil_ohms,least=864ohm most=1056ohm,1,once
+bipolar/BCP53,case,item=pitch,least=- most=-,6,once
+bipolar/BCP53,limits,what=peak-amps,high=3A,1,once
+bipolar/MMBT3906L,case,item=land_length,typical=0.95mm,9,once
+bipolar/MMBT3906L,case,item=land_width,typical=0.56mm,9,once
+bipolar/MMBT5551L,case,item=land_length,typical=0.95mm,8,once
+bipolar/MMBT5551L,case,item=land_width,typical=0.56mm,8,once
+bipolar/MMBT3906L,limits,what=junction,low=-65C,1,once
+linear-regulator/SPX3819,limits,what=ambient,low=- high=-,4,once
+crystal/NX3215SA,values,item=shunt,typical=- most=-,2,once
+crystal/NX3215SA,values,item=turnover,typical=-,2,once
+bipolar/BC846BDW1,case,item=span,least=- most=-,12,once
+bipolar/BC846BDW1,case,item=body_across,least=- most=-,12,once
+bipolar/BC846BDW1,case,item=body_along,least=- most=-,12,once
+led/IR333,case,item=body_along,least=5.6mm typical=5.9mm most=6.2mm,2,once
+crystal/FC-12M,case,item=body_along,least=- most=-,1,once
+fuse/MF2410,values,item=speed,typical=slow,1,once
+shunt/SMT-R,values,item=drift,least=-50ppm/C,1,once
+relay/G5V-2,values,item=case_x,typical=8.89mm->3.81mm,3,once
+relay/G5V-2,values,item=case_y,typical=3.81mm->-8.89mm,3,once

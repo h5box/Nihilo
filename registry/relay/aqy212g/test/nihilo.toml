@@ -1,0 +1,4 @@
+[device]
+name = "aqy212g-test"
+version = "0.1.0"
+hardware = "main.nhl"

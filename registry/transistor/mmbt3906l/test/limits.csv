@@ -1,0 +1,10 @@
+# onsemi, MMBT3906LT1/D, September, 2026
+part,what,pin,low,high,page
+Mmbt3906l,volts,,,40V,1
+Mmbt3906l,amps,,,200mA,1
+Mmbt3906l,peak-amps,,,800mA,1
+Mmbt3906l,gate,,,5.0V,1
+Mmbt3906l,junction,,-65C,150C,1
+Mmbt3906l,ambient,,,,-
+Mmbt3906l,theta-ja,,,556C/W,1
+Mmbt3906l,watts,,,225mW,1
