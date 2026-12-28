@@ -301,7 +301,7 @@ fn holes_with_words_of_their_own_have_no_designator() {
         )
     };
     for (second, there) in
-        [("", true), ("text \"FAR\" at 5mm 3mm", true), ("text \"OUT\" near w.B", false), ("text \"OUT\" at 17mm 12mm", false)]
+        [("", true), ("text \"FAR\" at 5mm 3mm", true), ("text \"OUT\" near w.B", false), ("text \"OUT\" at 17mm 12.2mm", false)]
     {
         let d = design_of(&source(second));
         let placements = vec![Placement { part: 0, x_mm: 15.0, y_mm: 10.0, rot_deg: 0.0, face: Face::Top }];

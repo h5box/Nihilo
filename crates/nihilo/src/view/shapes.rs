@@ -251,12 +251,9 @@ pub fn shape(d: &Design, part: PartId, stuffs: &mut Palette) -> Shape {
     let two = fp.pads.len() == 2 && fp.pads.iter().all(|p| p.kind == PadKind::Smd);
     // A shell of metal stands with tabs in the board, beside contacts that lie flat on it.
     let shell = [PadKind::Smd, PadKind::Tht].iter().all(|kind| fp.pads.iter().any(|p| p.kind == *kind));
-    // Holes for wires are copper of the board, which is drawn with it, whatever room their package keeps for the solder.
-    if def.takes_wires() && d.is_bare(part) {
-        return Shape::default();
-    }
-    if body.size_mm.2 <= 0.0 {
-        return s.bare(stuffs);
+    if d.is_flat(part) {
+        // Holes are drawn with the board.
+        return if def.takes_wires() { Shape::default() } else { s.bare(stuffs) };
     }
     match def.class {
         PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Fuse if two => s.chip(stuffs),

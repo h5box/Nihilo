@@ -197,27 +197,42 @@ fn line_up(d: &Design, at: &Placement, layer: Face, sides: &[Side; 2], labels: &
     }
 }
 
-/// How far from holes for wires a text of the source says what goes into them.
-const BESIDE_MM: f64 = 4.0;
+/// So near to bare copper a text of the source says what it is.
+const BESIDE_MM: f64 = 1.5;
 
-/// Holes for wires of which the source names each one: nobody buys them or puts them on, so `TP3` beside `BAT+` says nothing to anybody.
-fn has_own_names(d: &Design, l: &Layout, p: &Placement) -> bool {
-    let def = d.def(p.part);
-    if !def.takes_wires() || !d.is_bare(p.part) {
-        return false;
+/// For every placement whether it is bare copper of which the source names each contact: nobody buys it or puts it on, so `TP3` beside `BAT+`
+/// says nothing to anybody.
+pub fn named_already(d: &Design, l: &Layout) -> Vec<bool> {
+    let bare = |p: &Placement| d.is_bare(p.part);
+    let yards: Vec<Option<Rect>> =
+        l.placements.iter().map(|p| bare(p).then(|| place::rect(p, &d.footprint(p.part).courtyard).bounds())).collect();
+    let mut words = vec![0; yards.len()];
+    for t in &d.board.texts {
+        let face = surface::text_face(d, l, t);
+        let named = match t.place {
+            TextPlace::Near { part, .. } => l.placements.iter().position(|p| p.part == part),
+            TextPlace::At { x_mm, y_mm, rot_deg } => {
+                let text = there(d, &t.text, (x_mm, y_mm), rot_deg).bounds;
+                let far = |b: &Rect| {
+                    let gap = |a: f64, b: f64| a.max(b).max(0.0);
+                    gap(b.min.0 - text.max.0, text.min.0 - b.max.0).hypot_(gap(b.min.1 - text.max.1, text.min.1 - b.max.1))
+                };
+                let near = yards.iter().enumerate().filter(|(k, _)| l.placements[*k].face == face);
+                let near = near.filter_map(|(k, b)| Some((far(b.as_ref()?), k))).filter(|(mm, _)| *mm <= BESIDE_MM);
+                near.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, k)| k)
+            }
+        };
+        if let Some(k) = named {
+            words[k] += 1;
+        }
     }
-    let yard = place::rect(p, &d.footprint(p.part).courtyard).bounds();
-    let far = |v: f64, low: f64, high: f64| (low - v).max(v - high).max(0.0);
-    let says = |t: &&BoardText| match t.place {
-        TextPlace::At { x_mm, y_mm, .. } => far(x_mm, yard.min.0, yard.max.0).hypot_(far(y_mm, yard.min.1, yard.max.1)) <= BESIDE_MM,
-        TextPlace::Near { part, .. } => part == p.part,
-    };
-    d.board.texts.iter().filter(says).filter(|t| surface::text_face(d, l, t) == p.face).count() >= def.pins.len()
+    l.placements.iter().zip(words).map(|(p, n)| bare(p) && n >= d.def(p.part).pins.len()).collect()
 }
 
 /// `first` is the number of the first of these labels.
 fn designators(d: &Design, l: &Layout, sides: &[Side; 2], first: usize) -> Vec<Label> {
     let rows = rows(d, &l.placements);
+    let named = named_already(d, l);
     let one = |(k, p): (usize, &Placement)| {
         let part = &d.parts[p.part];
         let side = &sides[p.face.index()];
@@ -229,7 +244,7 @@ fn designators(d: &Design, l: &Layout, sides: &[Side; 2], first: usize) -> Vec<L
             false if part.pins.len() > 2 => WORTH[2],
             false => WORTH[3],
         };
-        let mut choices = if has_own_names(d, l, p) { Vec::new() } else { choices(d, side, &print(false), around(plan)) };
+        let mut choices = if named[k] { Vec::new() } else { choices(d, side, &print(false), around(plan)) };
         if choices.is_empty() && part.source.by_hand {
             // Whoever solders it sees until then what is printed below its body.
             let yard = place::rect(p, &d.footprint(p.part).courtyard).bounds();
