@@ -8,6 +8,7 @@ import { TEXTS } from "./texts.js";
 import * as store from "./store.js";
 import { Eye, Picture, place, stage, string } from "./stage.js";
 import { Chosen } from "./panels/parts.js";
+import { Marks, goTo, nodesOf } from "./faults.js";
 import { clerk, follow } from "./follow.js";
 import { ARRANGE, arranging, begins, follows, looksFrom, more, nameOf, plan, sheet, sheets } from "./arrangement.js";
 import "./panels/own.js";
@@ -89,7 +90,10 @@ function State() {
 
 /** What is wrong and what is doubtful, above the picture, where it moves nothing. */
 function Notices() {
-  const least = (d) => h("li", { class: d.severity }, [d.subject?.join(", "), d.message, d.span && `${d.span.file}:${d.span.line}`].filter(Boolean).join(" · "));
+  const least = (d) => {
+    const text = [d.subject?.join(", "), d.message, d.span && `${d.span.file}:${d.span.line}`].filter(Boolean).join(" · "), [node] = nodesOf(d);
+    return h("li", { class: d.severity }, node ? h("button", { type: "button", onClick: () => goTo(node) }, text) : text);
+  };
   const all = derived(() => [
     now.gone() ? h("li", {}, told("gone")) : now.stale() ? h("li", { class: "old" }, t("stale")) : now.behind() && h("li", { class: "note", role: "status" }, t("behind")),
     now.anew() && h("li", { class: "note", role: "status" }, t("anew")),
@@ -110,7 +114,7 @@ function Page() {
     h(Chosen), shows);
   effect(() => { sheet(); body.scrollTop = 0; });
   return [
-    h("div", { class: () => (now.stale() || now.gone() ? "room stale" : "room") }, h(Picture),
+    h("div", { class: () => (now.stale() || now.gone() ? "room stale" : "room") }, h(Picture), h(Marks),
       h("div", { class: "top" }, h("header", {}, h("h1", {}, () => titled(about().name)), h("p", {}, () => sentence(about().brief)), h(State)), h(Notices)),
       h("div", { class: "eye" }, () => plan().looks.length > 1 && h(Select, { label: T("looks"), of: () => "", on: (i) => i !== "" && looksFrom(plan().looks[i]), all: () => [["", t("looks")], ...plan().looks.map((l, i) => [String(i), nameOf(l.name)])] }), h(Eye), h(Tool, { label: T("other"), on: next }, () => ({ en: "中", zh: "EN" })[lang()])),
       h(Transport)),

@@ -29,13 +29,13 @@ const has = (text, ...words) => { for (const w of words) if (!text.includes(w)) 
   await page.locator(".own").first().getByText("Add items").click();
   const offered = page.locator(".own").first().locator(".tick");
   await offered.first().click();
-  await page.locator(".own").first().getByRole("searchbox").fill("angle");
-  await until("only angles", async () => (await offered.count()) > 0 && (await offered.allTextContents()).every((x) => /angle/i.test(x)));
+  await page.locator(".own").first().getByRole("searchbox").fill("v3v3");
+  await until("only that net", async () => (await offered.count()) > 0 && (await offered.allTextContents()).every((x) => /v3v3/i.test(x)));
   await offered.first().click();
   await until("two things in it", async () => (await page.locator(".own .sorts li").count()) === 2);
   // The keyboard moves the second one up, and the hand the first one down again.
   await page.locator(".own .sorts .grip").nth(1).press("ArrowUp");
-  await until("the angle first", async () => /angle/i.test(await page.locator(".own .sorts li input").first().inputValue()));
+  await until("the voltage first", async () => /v3v3/i.test(await page.locator(".own .sorts li input").first().inputValue()));
   await button("Plot").click();
   await button("Remove Heat").click();
   await button("Save current view").click();

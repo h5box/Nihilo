@@ -1,6 +1,6 @@
 // The scene on the page: it follows what the store says, and hands on it do something.
 
-import { cell, derived, effect, h } from "./kit/core.js";
+import { cell, derived, effect, h, leaving, unseen } from "./kit/core.js";
 import { Tool } from "./kit/widgets.js";
 import { backdrop, dark } from "./kit/style.js";
 import { T, t } from "./kit/words.js";
@@ -27,7 +27,7 @@ export const shells = derived(() => {
 });
 
 /** The bodies of the scene that a node of the tree is. */
-function bodiesOf({ at, children }) {
+export function bodiesOf({ at, children }) {
   const all = stage()?.shape.bodies ?? [];
   const own = !at ? [] : all.filter((b) => (at.link === undefined ? b.board === at.board && (at.part === undefined || b.part === at.part) : b.link === at.link && (!at.name || b.name === at.name)));
   return [...new Set([...own.map((b) => b.id), ...(children ?? []).flatMap(bodiesOf)])];
@@ -119,11 +119,25 @@ function follow() {
 
 // ------------------------------------------------------------------- hands
 
+/** What stands over the picture and goes with it: nodes of the page, and the bodies below each. */
+const pins = new Map();
+export function pinned(node, bodies) {
+  pins.set(node, unseen(bodies));
+  leaving(() => pins.delete(node));
+  queueMicrotask(() => pins.has(node) && pin(node));
+}
+function pin(node) {
+  const at = stage.peek()?.middleOf(pins.get(node));
+  node.hidden = !at;
+  if (at) node.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`;
+}
+
 /** What somebody holds: a button of the device, or a place on a link. */
 let held = null;
 const tip = cell(null), cord = cell(null), cursor = cell("");
 const reach = { metres: 0, most: 0 };
 const hands = {
+  drawn() { for (const node of pins.keys()) pin(node); },
   picked(hit) {
     const node = hit && nodeOf(hit), again = node && view.chosen.peek() === node.id;
     const { body } = hit ?? {}, link = body && scene.peek().links[body.link]?.name;

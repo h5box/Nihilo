@@ -257,6 +257,19 @@ fn the_page_is_arranged() {
     runs(Command::new("node").current_dir(&dir.0).arg(script("arrange.js")).arg(&at));
 }
 
+/// What is wrong with a part stands at the part.
+#[test]
+fn a_mistake_is_marked_where_it_is() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    let dir = Dir::new("dev-marks");
+    copy(&Path::new(MACHINE).join("tip"), &dir.0);
+    let (_live, at) = start(&dir.0, &[]);
+    runs(Command::new("node").current_dir(&dir.0).arg(script("marks.js")).arg(&at));
+}
+
 /// A machine without a simulation in its page shows the one behind the wire.
 #[test]
 fn a_machine_on_the_page() {

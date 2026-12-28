@@ -53,6 +53,7 @@ const FILES: &[File] = &[
     ("page/texts.js", include_str!("../page/texts.js")),
     ("page/names.js", include_str!("../page/names.js")),
     ("page/notes.js", include_str!("../page/notes.js")),
+    ("page/faults.js", include_str!("../page/faults.js")),
     ("page/arrangement.js", include_str!("../page/arrangement.js")),
     ("page/panels/own.js", include_str!("../page/panels/own.js")),
     ("page/panels/arrange.js", include_str!("../page/panels/arrange.js")),

@@ -42,6 +42,15 @@ h1 { font-size: 24px; line-height: 1.2; font-weight: 680; letter-spacing: -.01em
 .eye button { min-width: 38px; height: 38px; padding: 0 10px; border-radius: 9px; font-size: 14px }
 .eye button:hover, .bar button:hover { background: var(--fill) }
 .tip { position: absolute; left: 0; top: 0; max-width: 260px; padding: 5px 10px; border-radius: 8px; background: var(--ink); color: var(--page); font-size: 13px; line-height: 1.4; pointer-events: none; overflow-wrap: anywhere }
+.found button { text-align: left; pointer-events: auto }
+.found button:hover { text-decoration: underline }
+.mark { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--page); background: #b3261e; color: #fff; font-size: 13px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 1px 4px #0006 }
+.mark.warning { background: #8a5a00 }
+.mark::before { content: ""; position: absolute; inset: -13px }
+.said_ { display: grid; gap: 6px; font-size: 14px }
+.said_ li { padding: 8px 12px; border-radius: 8px; background: var(--bad-fill); color: var(--bad); overflow-wrap: anywhere }
+.said_ li.warning { background: var(--warn-fill); color: var(--warn) }
+.said_ small { display: block; margin-top: 2px; font-size: 13px; color: inherit }
 .found { display: grid; gap: 6px; justify-items: start }
 .found .warning, .found .old { background: var(--warn-fill); color: var(--warn) }
 .found .note { background: var(--glass); color: var(--ink) }
