@@ -15,8 +15,22 @@
 #define LOOK_AGAIN (5 * NH_MS)
 #define PATIENCE (500 * NH_MS) /* then the log says why there is no power */
 
-/* What the switch in the source lets through of what is offered. */
+/* What the switch in the source lets through of what is offered. It counts the
+ * mean of what is taken: switches for such ports go off when there is too much
+ * for some milliseconds, 7.5 ms in the TPS2553-1 (its datasheet, SLVS841G, page
+ * 7). So a look that sees too much is followed by many in that time. Left out:
+ * that they hold the current at their limit meanwhile, so that VBUS sinks. */
 #define LIMIT 1.1
+#define PATIENT (7500 * NH_US)
+#define SAMPLES_APART (7300 * NH_NS)
+/* No short circuit has to wait for all of it: with so many times the offer on
+ * the mean it is off after a millisecond. */
+#define SHORTED 3
+#define SHORT_PATIENT NH_MS
+/* While it is on no two looks in a row are equally far apart, or a load that
+ * pulses in step with them would never be seen. */
+#define EARLIER (137 * NH_US)
+#define TURNS 7
 /* `mains` and `gate` of the package together. */
 #define SOURCE_OHMS 0.2
 
@@ -37,7 +51,12 @@
 typedef struct source {
     bool plugged, flipped, marked;
     bool on;
-    bool overload; /* seen at the last look, too */
+    bool measures; /* a look has seen too much */
+    nh_time began;
+    double sum, most;       /* amps of the looks since then */
+    int looks, above, turn; /* `above`: how often it rose above the limit */
+    bool high;
+    bool told;     /* the log has the pulses */
     bool excused;  /* the log has the reason why there is no power */
     bool blamed;   /* the log has the overload */
     bool backward; /* current flowed into the source at the last look, too */
@@ -58,7 +77,7 @@ static void set_gate(nh_part *p, source *s, bool on) {
         s->off = nh_now(p);
     }
     s->on = on;
-    s->overload = s->backward = false;
+    s->measures = s->backward = false;
     nh_tune(p, ELEM_GATE_CLOSED, on);
     nh_tune(p, ELEM_BLEED_CLOSED, !on);
 }
@@ -68,7 +87,7 @@ static void plug(nh_part *p, source *s) {
     s->plugged = nh_stimulus(p, STIM_CONNECTED) >= 0.5;
     s->flipped = nh_stimulus(p, STIM_FLIPPED) >= 0.5;
     s->marked = nh_stimulus(p, STIM_MARKED) >= 0.5;
-    s->device = s->excused = s->blamed = false;
+    s->device = s->excused = s->blamed = s->told = false;
     s->seen = nh_now(p);
     set_gate(p, s, false);
     nh_tune(p, ELEM_SIDE1_CLOSED, s->plugged && !s->flipped);
@@ -139,22 +158,65 @@ static void explain(nh_part *p, source *s) {
             nh_param(p, PARAM_DEVICE_LEAST), nh_param(p, PARAM_DEVICE_MOST));
 }
 
-/* One look may fall into the moment when capacitors are being charged. */
-static void watch_current(nh_part *p, source *s) {
-    double amps = (nh_stimulus(p, STIM_VOLTS) - nh_volts(p, PIN_VBUS)) / SOURCE_OHMS;
-    double offered = nh_param(p, PARAM_OFFERS);
-    bool before = s->overload, backward = s->backward;
-    s->backward = amps < -BACK_AMPS && nh_stimulus(p, STIM_VOLTS) >= OWN_VOLTS;
-    if (backward && s->backward)
-        blame_the_feeder(p, s, "against what the source gives");
-    s->overload = amps > offered * LIMIT;
-    if (!before || !s->overload)
-        return;
+static double amps_taken(nh_part *p) {
+    return (nh_stimulus(p, STIM_VOLTS) - nh_volts(p, PIN_VBUS)) / SOURCE_OHMS;
+}
+
+static void overloaded(nh_part *p, source *s, double amps) {
     set_gate(p, s, false);
     s->seen = nh_now(p);
     if (!s->blamed)
-        nh_fault(p, "%.2f A taken from a source that offers %.1f A: it switches off", amps, offered);
+        nh_fault(p, "%.2f A taken from a source that offers %.1f A: it switches off", amps, nh_param(p, PARAM_OFFERS));
     s->blamed = true;
+}
+
+/* Many looks: their mean decides. */
+static void measure(nh_part *p, source *s) {
+    double amps = amps_taken(p), offered = nh_param(p, PARAM_OFFERS), mean;
+    nh_time since = nh_now(p) - s->began;
+    s->sum += amps;
+    s->most = fmax(s->most, amps);
+    s->above += amps > offered * LIMIT && !s->high;
+    s->high = amps > offered * LIMIT;
+    mean = s->sum / ++s->looks;
+    if (since >= SHORT_PATIENT && mean > SHORTED * offered) {
+        overloaded(p, s, mean);
+    } else if (since >= PATIENT) {
+        s->measures = false;
+        if (mean > offered * LIMIT) {
+            overloaded(p, s, mean);
+        } else if (!s->told && s->above > 1) {
+            nh_note(p,
+                    "pulses of %.2f A are taken from a source that offers %.1f A, %.2f A on average: it stays on, but "
+                    "USB 2.0 counts the highest current of a device and not the average (7.2.1)",
+                    s->most, offered, mean);
+            s->told = true;
+        }
+    }
+}
+
+static void watch_current(nh_part *p, source *s) {
+    double amps = amps_taken(p);
+    bool backward = s->backward;
+    s->backward = amps < -BACK_AMPS && nh_stimulus(p, STIM_VOLTS) >= OWN_VOLTS;
+    if (backward && s->backward)
+        blame_the_feeder(p, s, "against what the source gives");
+    if (amps <= nh_param(p, PARAM_OFFERS) * LIMIT)
+        return;
+    s->measures = true;
+    s->began = nh_now(p);
+    s->sum = s->most = amps;
+    s->looks = s->above = 1;
+    s->high = true;
+}
+
+static nh_time next_look(source *s) {
+    if (!s->on)
+        return LOOK_AGAIN;
+    if (s->measures)
+        return SAMPLES_APART;
+    s->turn = (s->turn + 1) % TURNS;
+    return LOOK_AGAIN - (nh_time)s->turn * EARLIER;
 }
 
 static void wake(nh_part *p, void *state) {
@@ -168,13 +230,15 @@ static void wake(nh_part *p, void *state) {
     }
     look_for_device(p, s);
     since = nh_now(p) - s->seen;
-    if (s->on)
+    if (s->on && s->measures)
+        measure(p, s);
+    else if (s->on)
         watch_current(p, s);
     else if (s->device && since >= ATTACHED)
         switch_on(p, s);
     else if (!s->device && since >= PATIENCE && !s->excused)
         explain(p, s);
-    nh_wake_at(p, nh_now(p) + LOOK_AGAIN);
+    nh_wake_at(p, nh_now(p) + next_look(s));
 }
 
 static void power(nh_part *p, void *state, bool on) {
