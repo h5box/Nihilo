@@ -21,3 +21,4 @@ Fs8205a,watts,,,1.5W,1
 # at TC = 25 C (the table heading says TA = 25 C)
 Fs8205a,over-supply,G1,,10V,1
 Fs8205a,over-supply,G2,,10V,1
+# The model, held against the document again on 28 December 2026: 19.5 and 25 mohm at 4.5 V and 2.5 V, page 2.

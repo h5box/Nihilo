@@ -216,3 +216,4 @@ Drv8871,over-supply,OUT1 OUT2,,0.7V,3
 Drv8876,over-supply,OUT1 OUT2,,0.9V,4
 Drv8876,over-supply,CPH VCP,,7V,4
 Drv8876,over-supply,CPL IPROPI,,0.3V,4
+# The model, held against the document again on 28 December 2026: the DRV8870 alone: resistances, 4.5 A and 3 ms, 25 us, 2 us, 220 ns, 700 ns, 3 mA, page 5.
