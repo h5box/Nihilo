@@ -67,6 +67,8 @@ int main(void) {
                                           [HAL_RESET_PIN] = "pin",
                                           [HAL_RESET_WATCHDOG] = "watchdog",
                                           [HAL_RESET_SOFTWARE] = "software"};
+    /* A program may call it once more, while the PLL runs. That is no other reason to have started. */
+    hal_init();
     hal_pin_mode(BOARD_BLINK, HAL_OUT);
     hal_pin_mode(BOARD_KEY, HAL_IN);
     hal_pin_mode(BOARD_TURN_A, HAL_OUT);
