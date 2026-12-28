@@ -294,18 +294,17 @@ static void put_habits(nh_device *d) {
         }
     }
     put_u32(0);
-    for (int i = 0; i < NH_WEARS; i++) {
-        const nh_wear *w = nh_wear_at(d, i);
-        if (w->times) {
-            put_u32(1);
-            put_u32((uint32_t)w->part);
-            put_u32(w->at);
-            put_u32(w->bytes);
-            put_u64(w->times);
-            put_f64(w->cycles);
-            for (int n = 0; n < NH_WEAR_TIMES; n++) {
-                put_u64(w->last[n]);
-            }
+    const nh_tape *worn = nh_tape_at(d, NH_WORN);
+    for (size_t i = 0; i < worn->length / sizeof(nh_wear); i++) {
+        const nh_wear *w = (const nh_wear *)worn->bytes + i;
+        put_u32(1);
+        put_u32((uint32_t)w->part);
+        put_u32(w->at);
+        put_u32(w->bytes);
+        put_u64(w->times);
+        put_f64(w->cycles);
+        for (int n = 0; n < NH_WEAR_TIMES; n++) {
+            put_u64(w->last[n]);
         }
     }
     put_u32(0);

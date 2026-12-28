@@ -772,7 +772,7 @@ double nh_circuit_impulse(nh_circuit *c, nh_time t, int param) {
 }
 
 /* Nobody asks this circuit for a current. */
-double nh_circuit_amps(const nh_circuit *c, nh_time t, int param) {
+double nh_circuit_amps(nh_circuit *c, nh_time t, int param) {
     (void)c, (void)t, (void)param;
     return NAN;
 }

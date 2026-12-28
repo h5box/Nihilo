@@ -423,8 +423,7 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   The range is that of all scenarios together: 5 V in the cold and 4 V in the heat count as 4 V in the cold, too. Not looked at at all are the speed of what turns
   and what a sensor feels. A form that leaves its range is not repaired, the whole scenario is played again in full.
   On 27 December the small form was equal, by the comparison at S043, in all scenarios of `examples/sentinel` (8), `room-climate` (4), `wifi-lamp` (2) and of the blind boards
-  `hand-warmer` (13), `freezer-door` (11), `busbar-thermometer` (15) and `light-bar` (10). Of `honey-scale` it was not equal in one of 18: in `cold-and-hot` the firmware decides
-  at the edge of the noise of its converter, and some lines come 0.1 to 0.3 s later.
+  `hand-warmer` (13), `freezer-door` (11), `busbar-thermometer` (15) and `light-bar` (10). Of `honey-scale` it was not, see below.
   On one core it plays `sentinel` 13 to 33 times as fast as the clock, and 122 times where nothing happens; `beep`, `hush` and `left-alone` stay at 18 to 22, because their buzzer
   gives a tone all the time. `busbar-thermometer` comes to 11 to 19, `honey-scale` to 8 to 16, `light-bar` to 5, `wifi-lamp` to 28, `hand-warmer` to 64 to 75.
   Before the comparison `nihilo small` says how many times the clock the form reaches. A step-up converter with a load of some mA, and one with a diode in place of its high side at any
@@ -433,10 +432,20 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   scenarios (`wakes`, `unplugged`, `pushed-in`, `silence`, `stall`, `stop`, `strong`, `ten-amps`, `falls`, `contact-welded`, `asked-by-a-jig`, `magnet-lost`, `magnet-slips`,
   `brakes-without-supply`, `phase-to-ground`, `too-hot`) and not in `stop-brakes`, `supply-gone-brakes`, `spun-by-hand`, `stop-pin-held`, `wrong-angle`, `nobody-takes-it-back` and `remembers`. Later that
   day the converters below were changed, and since then only `wakes` and `silence` have been compared again.
-  Of the step-down and step-up converters in `registry/power` the small form is still refused in some scenarios: `tps60403` in six, because its pump gives other currents and in `sag` takes more than twice as much, `tps61023/through`,
-  `tps61040/heavy`, `tps63020/heavy`, `tps63802/efficient` and `tps63802/fed-back`, and `lmr16030/into-load`, where the output creeps up to 1 % below the voltage at which the chip goes faster: in full it gets past, in the small form it stays there. `tps22918` ends 0.4 mV
-  above a promise that ends at 5 V, and with `ch224a` a line of its bus goes up and down 55 times in place of 49. In
-  none of them does the small form say that it is equal. Of `mt3608l` it makes none (S042).
+  Where the comparison refuses the small form it says so (S043), and what counts there is the full run: look at that. On 28 December these were known to be refused. None of them says that it is equal.
+  - An edge that a millivolt decides: `power/lmr16030` in `into-load`, where the output creeps up to 1 % below the voltage at which the chip goes faster (in full it gets past, in the small form it stays there); `power/sy8089`
+    in `stepped`, 3 mV beside a promise; `power/tps61023` in `little`; `examples/blind/honey-scale` in `fill`, where one step of 24 bits lights the lamp one reading later, in `strong-bar` and in `leaning`; `block/load-cell` in `other-supply`, two steps of 24 bits.
+  - Meters that tell 1 to 3 uV of a shunt apart, beside a converter whose bursts fall at other moments: `examples/blocks/stop-valve`; `block/current-both-ways`, which reads 9 us after 19 A have jumped. The chips for cells of the bq series differ by up to 24 of
+    several thousand edges of their bus, by two steps of a converter or by 7 ms of a timer: `bq24074`, `bq27220`, `bq76930`, `bq76940`, `bq79616`.
+  - Nets that nothing holds, and charge in junctions that have no capacitor beside them: `display/tsc2046` and `model/spi` with their reference open, `diode/schottky` in `blocks`, `diode/smbj` in `stands`, `analog/multiplexer` in `below-ground`.
+  - Differences of microvolts and nanoamperes around 0, against which 5 % is no measure: `block/thermistor` in `shorted`, `battery/bq24074` in `short`, `motor-driver/stepper` in `asleep`, `motor-driver/drv8838` in `drives`, `motor-driver/tmc2240` in `over-one-wire`, `motor-driver/tmc5160` in `stops-at-a-switch` and `encoder-runs-away`, `motor-driver/three-phase` in `three-currents`, `limits-the-current` and `regulates-and-compares`, `transistor/bipolar` in `the-least-gain`.
+  - `gate-driver/ucc27201a` and `gate-driver/half-bridge` in `delays`: gates that are pulled down at 0.0171 V in place of 0.0176 V on the average.
+  - A step-up converter that pulses now and then under a small load: `battery/ip5306` in `counted` and `fed-back`. In the small form it is woken in the middle of a period, where the whole one waits for the
+    next, so its bursts hold up to half a period more: the cell gives 72.7 mA in place of 63.3 mA, and the charge that the chip counts is 9 % to 19 % larger. What it feeds is as in full.
+  - What a transistor keeps in its base when it goes off: the couplers `isolator/ltv817s`, `isolator/el817s`, `isolator/el357n` and `model/optocoupler` take some 30 us at 10 kohm, and in the small form
+    what is over within 20 us is over at once.
+  - A program that prints the microseconds of its own clock: `firmware/black-box` in `tells-what-was` says 16760 in place of 16759, and a letter that a program sends is not forgiven.
+  Of `power/mt3608l` and of the test board of `gate-driver/drv8301`, whose outputs lead to no coil, it makes none (S042).
   Each of seven errors put in on purpose is refused in one scenario at least. A current that is measured 2 % too small changes no reading, because the control makes up for it; it shows in
   the torque.
   That a supply gives as much charge as is taken from it is computed so in the small form, but no run checks it by itself: only tests do.

@@ -217,7 +217,9 @@ typedef struct nh_star {
 /* i = is (exp((v - rs i) / (n Vt)) - 1) */
 static inline nh_line nh_forward(const nh_junction *d, double v) {
     double z = d->shift + v * d->per_volt;
-    if (z < -40)
+    /* A small junction with next to no resistance is there at 0 V already: cut off there, its current would jump by all
+     * of `is`, and a pin that hangs on nothing but a clamp would find no rest. */
+    if (z < -40 && v * d->per_volt < -20)
         return (nh_line){0, -d->is};
     double w = nh_omega(z), g = w / (1 + w) * d->per_rs;
     return (nh_line){g, w * d->scale - d->is - g * v};

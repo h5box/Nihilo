@@ -65,6 +65,7 @@ typedef struct boost_state {
     int calm;      /* periods in a row in which little has changed */
     bool slept;    /* since the last decision */
     double before; /* amperes in the coil one before */
+    double lacks;  /* and those that it had less than it was to have */
     nh_time start; /* of the stepping up */
 } boost_state;
 
@@ -208,6 +209,7 @@ static inline void boost_run(nh_part *p, const boost_numbers *k, boost_state *s,
     }
     s->pulses -= s->pulses > 0;
     asked = boost_between(asked, least, most);
+    s->lacks = asked - amps;
     double share = out > 0 ? (s->from - 0.6 * k->henries * (asked - amps) / step) / out : 1;
     /* The next pulse waits for the limit. */
     bool full = amps - ripple / 2 > k->most;
@@ -218,10 +220,13 @@ static inline void boost_run(nh_part *p, const boost_numbers *k, boost_state *s,
 /* Whether the next look can wait until FB moves. Between two bursts that is until it has fallen to `rest`, and the
  * rest is looked at now and then. */
 static inline bool boost_sleeps(nh_part *p, const boost_numbers *k, boost_state *s, double back) {
-    double change = s->amps - s->before, size = s->amps < 0 ? -s->amps : s->amps, volts = BOOST_WAKES * k->volts,
-           missing = k->volts - back, since = (double)(nh_now(p) - s->start) / (double)NH_S;
+    double change = s->amps - s->before, little = 0.02 * (s->amps < 0 ? -s->amps : s->amps) + 2e-3,
+           volts = BOOST_WAKES * k->volts, missing = k->volts - back,
+           since = (double)(nh_now(p) - s->start) / (double)NH_S;
+    /* What the coil still lacks would come at once with the next look, and lift the output by some 30 mV. */
     bool calm = s->phase == BOOST_RUNS && s->share > 0 && !s->blocked && s->pulses <= 0 && missing < volts / 2 &&
-                missing > -volts / 2 && change < 0.02 * size + 2e-3 && -change < 0.02 * size + 2e-3 && since > k->rise;
+                missing > -volts / 2 && change < little && -change < little && s->lacks < little &&
+                -s->lacks < little && since > k->rise;
     s->before = s->amps;
     s->calm = calm ? s->calm + 1 : 0;
     if (s->phase == BOOST_WAITS && !s->blocked) {
