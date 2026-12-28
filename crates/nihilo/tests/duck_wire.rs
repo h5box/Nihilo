@@ -78,3 +78,31 @@ fn a_network_walks_the_duck_over_the_wire() {
     }
     assert!(pipe.0["pace"].is_null() && (0.0..=1.05).contains(&number(&clock.0, "pace")), "{}", clock.0);
 }
+
+/// A computer that is busy hears of the clock again after 0.4 s: the button was to be held for 0.1 s from 50 ms on, and is.
+#[test]
+fn a_button_is_held_however_late_it_is() {
+    let Some(python) = python() else { return };
+    let duck = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/duck/computer");
+    let program = "
+import walk
+
+class Busy:
+    at, told = 0.0, []
+    def step(self, seconds, set=None, send=None):
+        self.told.append((self.at, set.get('board/button.pressed')))
+        self.at += 0.4
+        joints = {name: {'angle': 0.0} for name in walk.NAMES}
+        return {'seconds': self.at, 'base': {'at': [0, 0, 0], 'turn': [1, 0, 0, 0]}, 'joints': joints, 'heard': {}, 'log': []}
+    def touch(self, block):
+        pass
+
+duck = walk.Duck(Busy(), 'board/zero', dict(walk.ON), list(walk.PRESSES), True, False)
+while duck.ms < 3000:
+    duck.go(5)
+held = [(at, value) for at, value in Busy.told if value is not None]
+assert [value for _, value in held] == [1, 0] and held[1][0] - held[0][0] >= 0.1, held
+";
+    let out = Command::new(&python).current_dir(duck).env("PYTHONDONTWRITEBYTECODE", "1").args(["-c", program]).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+}
