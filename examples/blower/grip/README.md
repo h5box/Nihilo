@@ -88,7 +88,7 @@ that a part gets if it goes on for good, on this board in still air of 25 °C, w
 | cells of 56 °C and of 63 °C (`warm-pack-runs`, `hot-pack-does-not`) | runs, and does not |
 | cells of -3 °C and of 50 °C at the plug (`too-cold-to-charge`, `too-warm-to-charge`) | no charge, all lights blink three times every 10 s |
 | cells that get 47 °C while they are charged (`waits-until-it-is-cooler`) | stops, and goes on at 41 °C |
-| ports of 3 A and 1.5 A, and an old charger of 0.5 A (`charges-at-3a`, `-1a5`, `-an-old-port`) | @ports@ |
+| ports of 3 A and 1.5 A, and an old charger of 0.5 A (`charges-at-3a`, `-1a5`, `-an-old-port`) | at 3 A 0.68 A into the cells and 1.9 A out of the port; the others have to stay within 0.39 to 0.49 A and 1.5 A, and 0.08 to 0.17 A and 0.5 A |
 | button pressed and held while it charges | nothing |
 | the plug goes in during a run (`plug-in-a-run`) | the fan stops, and it charges |
 | it is pulled, put back and pulled again (`plug-pulled-and-put-back`) | the fan stays off until a press, and goes on at its level |
