@@ -341,6 +341,8 @@ fn what_switches_beside_an_edge_ends_no_level() {
         b.element("slowly", Switch, &["SLOW", "GND"], &[("ron", 0.01), ("roff", 1e12), ("closed", 0.0)]);
         b.resistor("far", "IN", "BESIDE", 1e7);
         b.element("beside", Switch, &["BESIDE", "GND"], &[("ron", 0.01), ("roff", 1e12), ("closed", 0.0)]);
+        b.resistor("burden", "V3V3", "LOAD", 330.0);
+        b.element("load", Switch, &["LOAD", "GND"], &[("ron", 0.01), ("roff", 1e12), ("closed", 0.0)]);
         let pins = [
             (pin("VDD", PinKind::PowerIn), Some("V3V3")),
             (pin("VSS", PinKind::Ground), Some("GND")),
@@ -350,6 +352,7 @@ fn what_switches_beside_an_edge_ends_no_level() {
         let d = Device::of(&b);
         let closed = |name: &str| d.param(&format!("{name}.e.closed"));
         let (sink, weak, slowly, beside) = (closed("sink"), closed("weak"), closed("slowly"), closed("beside"));
+        let load = closed("load");
         let up = |volts: f64| -10e-6 * (1.0 - volts / 3.3f64).ln();
         for fidelity in BOTH {
             let level = |s: &Script| d.run(&measured(s, 3e-3), &[fidelity]).net(d.net("IN"));
@@ -362,6 +365,10 @@ fn what_switches_beside_an_edge_ends_no_level() {
                 assert_eq!((n.rises, n.falls), (1.0, 0.0));
                 near(&format!("{way} {fidelity}, beside at {volts} V"), n.highest_low, 0.01, 1e-3);
             }
+            // 10 mA from its supply.
+            let mut s = Script::default();
+            s.at(1e-3, at_once(sink, 0.0)).at(1e-3 + up(0.7), at_once(load, 1.0));
+            near(&format!("{way} {fidelity}, a load"), level(&s).highest_low, 0.01, 1e-3);
             // 1 kilohm takes it down from 3.3 V, and at 2.8 V something switches.
             let mut s = Script::default();
             let down = 1e-6 / 1.1 * (3.0f64 / 2.5).ln();
@@ -372,6 +379,12 @@ fn what_switches_beside_an_edge_ends_no_level() {
             s.at(1e-3, at_once(weak, 1.0)).at(1e-3, at_once(sink, 0.0)).at(1.5e-3, at_once(beside, 1.0));
             s.at(2e-3, at_once(weak, 0.0));
             near(&format!("{way} {fidelity}, held"), level(&s).highest_low, 0.7, 2e-3);
+            // Somebody catches it at 0.3 V on its way up, or at 0.8 V, and holds it at 0.7 V: that is a level all the same.
+            for volts in [0.3, 0.8] {
+                let mut s = Script::default();
+                s.at(1e-3, at_once(sink, 0.0)).at(1e-3 + up(volts), at_once(weak, 1.0)).at(2e-3, at_once(weak, 0.0));
+                near(&format!("{way} {fidelity}, caught at {volts} V"), level(&s).highest_low, 0.7, 2e-3);
+            }
         }
     }
 }
