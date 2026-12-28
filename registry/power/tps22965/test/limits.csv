@@ -1,0 +1,16 @@
+# Texas Instruments, SLVSBJ0F, revision F, AUGUST 2016
+part,what,pin,low,high,page
+Tps22965,absolute,VIN,-0.3V,6V,5
+Tps22965,operating,VIN,0.8V,5.7V,5
+Tps22965,absolute,ON,-0.3V,6V,5
+Tps22965,absolute,VBIAS,-0.3V,6V,5
+Tps22965,operating,VBIAS,2.5V,5.7V,5
+Tps22965,absolute,VOUT,-0.3V,6V,5
+Tps22965,operating,VOUT,,,-
+Tps22965,amps,,,6A,5
+Tps22965,peak-amps,,,8A,5
+Tps22965,theta-ja,,,72.3C/W,6
+Tps22965,junction,,,125C,5
+Tps22965,ambient,,-40C,105C,5
+Tps22965,esd-hbm,,,2000V,5
+Tps22965,watts,,,,-

@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "NPN, 25 V, 1.5 A, hFE 120 to 400, SOT-23"
+
+// Written by tools/parts from the tables that were read from its datasheet: Jiangsu Changjing Electronics Technology Co.,
+// Ltd., revision 2.1.
+part Ss8050 {
+    class transistor
+    brief "SS8050, NPN, 25 V, 1.5 A, hFE 120 to 400, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    stimulus gain 219 120..400 bench 120..400 "collector over base current of this piece, below the currents at which it drops"
+    assumes "The capacitance at its base is what its transition frequency comes to."
+    assumes "The document has no typical voltage of its base: nine tenths of the highest is an estimate."
+    assumes "The typical gain is an estimate: the geometric middle of its ends."
+    assumes "The document has no capacitance from the collector to the base: 45 pF is an estimate."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        npn q1 c1 B E is 5.73e-19A bf gain br 2 vaf 100V cbe 3.03nF cbc 45pF
+        resistor rc1 C c1 ohms 558mohm
+        diode crowd1 B E is 3.18e-48A n 0.4
+        diode breaks1 B c1 is 1e-20A bv 40V
+    }
+    rating { watts 300mW; volts 25V; amps 1.5A; base 5V; theta-ja 417C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Jiangsu Changjing Electronics Technology Co., Ltd."; mpn "SS8050"
+        datasheet "https://www.jscj-elec.com/pdf/6f1fd25e24a0de3e7f3974cfea176994.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 2.02mm pad 0.8mm x 0.6mm rect
+        pin1 -1.91mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.15mm color "#202020"
+}

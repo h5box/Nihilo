@@ -1,0 +1,38 @@
+// Its working voltage stands; the current of the table makes no more than the voltage beside it, for 20 us.
+use world/bench-source
+use diode/sznup2105
+
+device Test {
+    net GND ground
+    net L11
+    d11: Sznup2105
+    d11.IO1 -- L11
+    d11.GND -- GND
+    net L11back
+    d11back: Sznup2105
+    d11back.GND -- L11back
+    d11back.IO1 -- GND
+    harness {
+        s11: BenchSource(9.25ohm)
+        s11.P -- L11
+        s11.N -- GND
+        s11back: BenchSource(9.25ohm)
+        s11back.P -- L11back
+        s11back.N -- GND
+    }
+    board { test-points none }
+}
+
+// Heat is an average: a pulse alone in a second warms nothing.
+scenario clamps for 1000ms {
+    set s11.volts 24V
+    expect volts L11 23.88V..24.02V from 1ms to 2ms
+    at 2ms pulse s11.volts 111V for 20us
+    expect volts L11 26.2V..38.11V from 2.01ms to 2.019ms
+    expect volts L11 23.76V..24.02V from 3ms
+    set s11back.volts 24V
+    expect volts L11back 23.88V..24.02V from 1ms to 2ms
+    at 2ms pulse s11back.volts 111V for 20us
+    expect volts L11back 26.2V..38.11V from 2.01ms to 2.019ms
+    expect volts L11back 23.76V..24.02V from 3ms
+}

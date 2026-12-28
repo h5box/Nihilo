@@ -1,0 +1,57 @@
+package "1.0.0"
+brief "2 times 1 of 2, 3.9 ohm, 2.4 V to 4.4 V, MSOP-10"
+
+use model/analog-switch
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, FSUSB42/D, revision 3, May, 2022.
+part Fsusb42 {
+    class logic
+    brief "FSUSB42MUX, 2 times 1 of 2, 3.9 ohm, 2.4 V to 4.4 V, MSOP-10"
+    pin 1 VCC power-in draws 1uA operating 2.4V..4.4V absolute -0.5V..5.6V
+    pin 2 SEL input supply VCC vih 0.211 794mV vil 500mV absolute -0.5V.. over-supply 0V leakage 1uA required
+    pin 3 DP analog absolute -0.50V..5.25V capacitance 1.7pF leakage 2uA max 100mA
+    pin 4 DN analog absolute -0.50V..5.25V capacitance 1.7pF leakage 2uA max 100mA
+    pin 5 GND ground
+    pin 6 HSD1N analog absolute -0.50V..5.25V capacitance 2pF leakage 2uA max 100mA
+    pin 7 HSD1P analog absolute -0.50V..5.25V capacitance 2pF leakage 2uA max 100mA
+    pin 8 HSD2N analog absolute -0.50V..5.25V capacitance 2pF leakage 2uA max 100mA
+    pin 9 HSD2P analog absolute -0.50V..5.25V capacitance 2pF leakage 2uA max 100mA
+    pin 10 OE input supply VCC vih 0.211 794mV vil 500mV absolute -0.5V.. over-supply 0V leakage 1uA required
+    param volts_1 voltage 2.4V
+    param ron_1 resistance 4.5ohm
+    param volts_2 voltage 3V
+    param ron_2 resistance 3.9ohm
+    param volts_3 voltage 3V
+    param ron_3 resistance 3.9ohm
+    param on time 30ns
+    param off time 25ns
+    param quiet current 1uA
+    param enable number 0
+    need decoupling VCC 100nF within 5mm
+    assumes "What it chooses at address 0, 1 and so on, DP: HSD1P, HSD2P; DN: HSD1N, HSD2N."
+    assumes "Its resistance is the typical one of the document over the whole range of the signal; between the supplies of the table it goes with 1 / V. Left out: that it goes with the signal, and the charge that it injects."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: common (page 2), chooses (page 2), enable active (page 2)."
+    model {
+        switch x0 HSD1P DP ron 3.9ohm roff 1Gohm
+        switch x1 HSD2P DP ron 3.9ohm roff 1Gohm
+        switch y0 HSD1N DN ron 3.9ohm roff 1Gohm
+        switch y1 HSD2N DN ron 3.9ohm roff 1Gohm
+    }
+    behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on 2.28V off 2.16V }
+    rating { ambient -40C..85C; esd-hbm 7kV }
+    source {
+        maker "onsemi"; mpn "FSUSB42MUX"; lcsc "C11355"
+        cpl 270deg guessed
+        price 0.3125USD; price 0.2397USD from 50; price 0.2041USD from 150
+        price 0.168USD from 500; price 0.1592USD from 2500; price 0.154USD from 4000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/fsusb42-d.pdf"
+    }
+    footprint "MSOP-10" {
+        dual 10 pitch 0.5mm span 4.4mm pad 1.4mm x 0.3mm rect
+        pin1 -3.4mm 1mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

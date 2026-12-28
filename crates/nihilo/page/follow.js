@@ -15,6 +15,13 @@ export const secretary = cell(null);
 /** Writes `view.toml` for whoever arranges the page, and returns why it did not go, or null. */
 export const clerk = cell(null);
 
+/** The button for the board on the cable, on the computer that has it: `hold(yes)`, and `order(text)` while it is held. */
+export const button = cell(null);
+/** Milliseconds between two signs that somebody holds it. After 250 without one `nihilo dev` lets go. */
+const SIGNS = 100;
+/** Milliseconds by which a sign may be late, and how long it counts that one was: a picture in space takes a quarter of a second without a graphics card. */
+const LATE = 50, COUNTS = 10000;
+
 export function follow() {
   if (!served) return;
   const wire = new WebSocket(wireAt());
@@ -52,8 +59,27 @@ export function follow() {
     if (said.is !== "here" || now.real.peek()?.is !== "here") now.said.set("");
     now.real.set(said), now.measured.set(said.values);
   }, words = new TextDecoder();
+  const unsent = ({ error }) => now.unsent.set(error?.map((e) => `${e.message}. ${e.help ?? ""}`).join(" ") ?? "");
+  function buttoned(hand) {
+    let press = 0, signs = null, last = performance.now(), late = -Infinity;
+    // Whether this page keeps time is known before somebody presses.
+    setInterval(() => {
+      const at = performance.now();
+      if (at - last > SIGNS + LATE && !document.hidden) (late = at), signs !== null && now.resting.set(true);
+      last = at;
+    }, SIGNS);
+    const lets_go = () => { if (signs !== null) clearInterval(signs), (signs = null), ask({ do: "let_go" }), now.resting.set(false); };
+    const sign = () => ask({ do: "hold", hand, press }).then((said) => said.error && (lets_go(), unsent(said)));
+    const holds = () => { if (signs === null) now.resting.set(performance.now() - late < COUNTS), (press += 1), now.unsent.set(""), (signs = setInterval(sign, SIGNS)), sign(); };
+    // Nobody looks at a page that is behind another one.
+    document.addEventListener("visibilitychange", () => document.hidden && lets_go());
+    addEventListener("pagehide", lets_go), addEventListener("blur", lets_go);
+    const hex = (text) => [...new TextEncoder().encode(text)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    button.set({ hold: (yes) => (yes ? holds() : lets_go()), order: (text) => ask({ do: "order", send: hex(text) }).then(unsent) });
+  }
   const HEARS = {
     real,
+    "real-order": unsent,
     "real-says": ({ values }) => now.measured.set(values),
     "real-heard": ({ heard }) => now.said.set((now.said.peek() + words.decode(Uint8Array.from(heard.match(/../g) ?? [], (b) => parseInt(b, 16)), { stream: true })).slice(-SAID)),
     notes: ({ notes }) => now.notes.set(notes),
@@ -80,10 +106,13 @@ export function follow() {
     if (said.protocol) {
       if (said.check) complains(said.check);
       old.set(said.old);
-      if (said.real) real(said.real);
+      if (said.real) {
+        real(said.real);
+        fetch(`${served}hand`).then((r) => (r.ok ? r.text() : null)).then((hand) => hand && buttoned(hand));
+      }
       if (said.page !== null) next(() => fetches(null));
     } else if (said.told) HEARS[said.told]?.(said);
     else waiting.get(said.id)?.(said), waiting.delete(said.id);
   };
-  wire.onclose = () => (now.gone.set(true), secretary.set(null), clerk.set(null));
+  wire.onclose = () => (button.set(null), now.gone.set(true), secretary.set(null), clerk.set(null));
 }

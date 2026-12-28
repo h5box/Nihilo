@@ -1605,6 +1605,8 @@ Motors with three wires. Pins `U`, `V`, `W` `passive`, Hall sensors with the nam
 | free_current | A | v | |
 | rated_torque | Nm | | |
 | rated_speed | rpm | | |
+| free_speed | rpm | | without a load |
+| step | word: UV UW VW VU WU WV | halls | where the plus and the minus of the supply lie for each word of the sensors, H1 first: `halls=101` |
 | rated_current | A | | |
 | peak_torque | Nm | | |
 | cogging | Nm | | |

@@ -1,0 +1,16 @@
+# Nexperia, 1 January 2023
+part,what,pin,low,high,page
+"PMEG3020ER,115",volts,,,30V,2
+"PMEG3020ER,115",amps,,,2A,2
+"PMEG3020ER,115",theta-ja,,,220C/W,3
+"PMEG3020ER,115",junction,,,150C,2
+"PMEG3020ER,115",ambient,,,,-
+"PMEG3020ER,115",peak-amps,,,50A,2
+"PMEG3020ER,115",watts,,,0.57W,2
+"PMEG2010ER,115",volts,,,20V,B2
+"PMEG2010ER,115",amps,,,1A,B2
+"PMEG2010ER,115",theta-ja,,,220C/W,3
+"PMEG2010ER,115",junction,,,150C,2
+"PMEG2010ER,115",ambient,,,,-
+"PMEG2010ER,115",peak-amps,,,50A,2
+"PMEG2010ER,115",watts,,,0.57W,2

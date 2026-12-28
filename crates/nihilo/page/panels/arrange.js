@@ -80,7 +80,7 @@ function Own({ at: i }) {
   const fits = (c) => !word() || `${callOf(c)} ${c.id}`.toLowerCase().includes(word());
   const toggle = (c, yes) => change({ show: yes ? [...shows(), { id: c.id, name: null, as: null }] : shows().filter((x) => x.id !== c.id) });
   return h("div", { class: "own" },
-    h("div", { class: "row" }, h(Name, { of: called, on: (name) => change({ name }) }), h(Remove, { name: () => nameOf(called), on: () => removes(i) })),
+    h("div", { class: "called" }, h(Name, { of: called, on: (name) => change({ name }) }), h(Remove, { name: () => nameOf(called), on: () => removes(i) })),
     h(Lines, { of: shows, on: (show) => change({ show }), line }),
     h(More, { id: `add:${i}`, open: view.open, title: T("add_things") }, search, () => groups().map(([kind, list]) => {
       const some = list.filter(fits);

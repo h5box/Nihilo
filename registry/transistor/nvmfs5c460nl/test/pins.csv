@@ -1,0 +1,6 @@
+part,pad,name,kind
+Nvmfs5c460nl,1,S,passive
+Nvmfs5c460nl,2,S,passive
+Nvmfs5c460nl,3,S,passive
+Nvmfs5c460nl,4,G,passive
+Nvmfs5c460nl,EP,D,passive

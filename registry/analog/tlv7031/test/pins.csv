@@ -1,0 +1,11 @@
+part,pad,name,kind
+Tlv7031dbvr,1,OUT1,output
+Tlv7031dbvr,2,GND,ground
+Tlv7031dbvr,3,IN1P,analog
+Tlv7031dbvr,4,IN1N,analog
+Tlv7031dbvr,5,VCC,power-in
+Tlv7041dbvr,2,GND,ground
+Tlv7041dbvr,3,IN1P,analog
+Tlv7041dbvr,4,IN1N,analog
+Tlv7041dbvr,5,VCC,power-in
+Tlv7041dbvr,1,OUT1,open-drain

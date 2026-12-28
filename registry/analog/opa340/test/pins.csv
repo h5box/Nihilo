@@ -1,0 +1,14 @@
+part,pad,name,kind
+Opa340na3k,1,OUT1,analog
+Opa340na3k,2,VEE,power-in
+Opa340na3k,3,IN1P,analog
+Opa340na3k,4,IN1N,analog
+Opa340na3k,5,VCC,power-in
+Opa2340ua2k5,1,OUTA,analog
+Opa2340ua2k5,2,INAN,analog
+Opa2340ua2k5,3,INAP,analog
+Opa2340ua2k5,4,VEE,power-in
+Opa2340ua2k5,5,INBP,analog
+Opa2340ua2k5,6,INBN,analog
+Opa2340ua2k5,7,OUTB,analog
+Opa2340ua2k5,8,VCC,power-in

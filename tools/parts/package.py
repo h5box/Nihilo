@@ -259,12 +259,17 @@ def merge(parts, name, shop):
     return block("part " + name, lines), rows
 
 
+def cell(text):
+    """One of a CSV: some order numbers have a comma."""
+    return '"%s"' % text if "," in text else text
+
+
 def number_table(names, parts):
     out = ["part,what,pin,low,high,page"]
     for name, group in names:
         for part in group:
             who = name if len(group) == 1 else part.product.number
-            out += ["%s,%s,%s,%s,%s,%s" % ((who,) + line) for line in part.limits]
+            out += ["%s,%s,%s,%s,%s,%s" % ((cell(who),) + line) for line in part.limits]
     return out
 
 
@@ -296,7 +301,7 @@ def write(parts, shop, title, bench):
         lines, rows = merge(group, name, shop)
         out += lines + [""]
         if rows:
-            files[name.lower() + ".csv"] = "\n".join(",".join('"%s"' % c if "," in c else c for c in row) for row in rows) + "\n"
+            files[name.lower() + ".csv"] = "\n".join(",".join(cell(c) for c in row) for row in rows) + "\n"
     for part in parts:
         files.update(part.files)
     files["package.nhl"] = "\n".join(out).rstrip() + "\n"

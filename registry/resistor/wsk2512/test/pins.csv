@@ -1,0 +1,5 @@
+part,pad,name,kind
+Wsk2512,1,I1,passive
+Wsk2512,2,S1,passive
+Wsk2512,3,I2,passive
+Wsk2512,4,S2,passive

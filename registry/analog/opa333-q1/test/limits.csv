@@ -1,0 +1,15 @@
+# Texas Instruments, SBOS522A, revision A, November 2019
+part,what,pin,low,high,page
+Opa333Q1,absolute,OUT1,,,-
+Opa333Q1,operating,VEE,-2.75V,0V,4
+Opa333Q1,absolute,IN1P,-3.05V,,4
+Opa333Q1,over-supply,IN1P,,0.3V,4
+Opa333Q1,absolute,IN1N,-3.05V,,4
+Opa333Q1,over-supply,IN1N,,0.3V,4
+Opa333Q1,absolute,VCC,,7V,4
+Opa333Q1,operating,VCC,900mV,5.5V,4
+Opa333Q1,theta-ja,,,220.8C/W,4
+Opa333Q1,junction,,,150C,4
+Opa333Q1,ambient,,-40C,125C,4
+Opa333Q1,esd-hbm,,,4000V,4
+Opa333Q1,watts,,,,-

@@ -229,7 +229,7 @@ machine Blower {
     }
     // Instead of what stands around each board on its own bench there is now the other board. The bodies bring the inertia of the wheel.
     grip: BlowerGrip { on handle at 0mm -16.9mm 53mm turn x 90deg; stand-in SlimBoard; without drive, eye, host, fair, old, brick; with leads }
-    drive: BlowerDrive { on handle at 0mm 15.6mm 137mm turn x 90deg turn z 180deg; stand-in MotorBoard; without pack, handle, far, eye; with fan; set fan.inertia 0 }
+    drive: BlowerDrive { on handle at 0mm 15.6mm 137mm turn x 90deg turn z 180deg; stand-in MotorBoard; without pack, handle, far, eye, upper, lower; with fan; set fan.inertia 0 }
     cable power from grip/power to drive/bat drive/minus {
         length 150mm; section 0.75mm2
         wire MOTP to bat

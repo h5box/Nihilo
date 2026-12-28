@@ -1,0 +1,6 @@
+# Murata, JENF243A-0005AA-01
+part,what,pin,low,high,page
+BLM21PG221SN1D,amps,,,2000mA,1
+BLM21PG221SN1D,ambient,,-55C,125C,3
+BLM21PG600SN1D,amps,,,3.5A,1
+BLM21PG600SN1D,ambient,,-55C,125C,3

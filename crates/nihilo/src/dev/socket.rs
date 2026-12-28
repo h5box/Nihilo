@@ -87,11 +87,14 @@ impl Guest {
 pub struct Door {
     at: SocketAddr,
     word: String,
+    hand: String,
 }
 
 struct House {
     port: u16,
     word: String,
+    /// The word by which a page says that a person holds its button.
+    hand: String,
     page: Page,
     events: Sender<Event>,
     /// How many have come so far, and how many are there.
@@ -110,8 +113,9 @@ impl Door {
         let listener = TcpListener::bind((own, port)).map_err(cannot)?;
         let bound = listener.local_addr().map_err(cannot)?;
         let at = SocketAddr::new(if lan { outward().unwrap_or(bound.ip()) } else { bound.ip() }, bound.port());
-        let word = word().map_err(|e| Diag::error("T017", format!("the system gives no random numbers for the address: {e}")))?;
-        let house = Arc::new(House { port: at.port(), word: word.clone(), page, events, count: Mutex::default() });
+        let new = || word().map_err(|e| Diag::error("T017", format!("the system gives no random numbers for the address: {e}")));
+        let (word, hand) = (new()?, new()?);
+        let house = Arc::new(House { port: at.port(), word: word.clone(), hand: hand.clone(), page, events, count: Mutex::default() });
         std::thread::spawn(move || {
             for stream in listener.incoming() {
                 let Ok(stream) = stream else { continue };
@@ -124,7 +128,7 @@ impl Door {
                 }
             }
         });
-        Ok(Door { at, word })
+        Ok(Door { at, word, hand })
     }
 
     pub fn port(&self) -> u16 {
@@ -134,6 +138,11 @@ impl Door {
     /// For a browser. A program takes [`Door::wire`].
     pub fn page(&self) -> String {
         format!("http://{}/{}/", self.at, self.word)
+    }
+
+    /// See [`House::hand`].
+    pub fn hand(&self) -> &str {
+        &self.hand
     }
 
     pub fn wire(&self) -> String {
@@ -159,7 +168,7 @@ fn word() -> std::io::Result<String> {
 }
 
 /// Takes the same time wherever the two part, so nobody finds the word letter by letter.
-fn same(a: &str, b: &str) -> bool {
+pub(super) fn same(a: &str, b: &str) -> bool {
     a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0, |all, (a, b)| all | (a ^ b)) == 0
 }
 
@@ -205,6 +214,8 @@ struct Asked {
     path: String,
     host: String,
     origin: Option<String>,
+    /// A browser says of a page of ours that it asks for something of its own place.
+    own: bool,
     upgrade: bool,
     version: String,
     key: String,
@@ -226,6 +237,7 @@ fn asked(r: &mut impl BufRead) -> Option<Asked> {
         match name.to_ascii_lowercase().as_str() {
             "host" => out.host = value.into(),
             "origin" => out.origin = Some(value.into()),
+            "sec-fetch-site" => out.own = value == "same-origin",
             "upgrade" => out.upgrade = value.eq_ignore_ascii_case("websocket"),
             "sec-websocket-version" => out.version = value.into(),
             "sec-websocket-key" => out.key = value.into(),
@@ -288,6 +300,12 @@ impl House {
                 answer(w, "200 OK", head, &page.module)?;
                 Ok(false)
             }
+            // For the page on this computer alone. A program that says it is one lies: that is no mistake that happens to somebody.
+            Some("hand") if a.own && is_here(w) => {
+                answer(w, "200 OK", "Content-Type: text/plain; charset=utf-8\r\n", self.hand.as_bytes())?;
+                Ok(false)
+            }
+            Some("hand") => refuse(w, "403 Forbidden", "only the page on the computer that has the cable may hold the button"),
             Some("wire") if a.upgrade && a.version == "13" && !a.key.is_empty() => {
                 let accept = accepts(&a.key);
                 let head = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade";
@@ -343,6 +361,12 @@ impl House {
         r.into_inner().hangs_up();
         Ok(())
     }
+}
+
+/// Whether the other side is this computer, by whichever of its numbers.
+fn is_here(stream: &TcpStream) -> bool {
+    let both = (stream.peer_addr(), stream.local_addr());
+    matches!(both, (Ok(theirs), Ok(ours)) if theirs.ip().is_loopback() || theirs.ip() == ours.ip())
 }
 
 fn answer(w: &mut impl Write, status: &str, head: &str, body: &[u8]) -> std::io::Result<()> {

@@ -1,0 +1,23 @@
+// C073
+// A fifth more between gate and source than it bears.
+use passive
+use transistor/ntjd4401n
+use world/bench-supply
+
+device Wrong {
+    net V 14.4V
+    net GND ground
+    q: Ntjd4401n
+    q.S1 -- GND
+    V -- load: Res(10k) -- q.D1
+    V -- up: Res(1k) -- q.G1
+    q.D2 -- GND
+    q.G2 -- GND
+    q.S2 -- GND
+    harness {
+        main: BenchSupply
+        main.P -- V
+        main.N -- GND
+    }
+    board { test-points none }
+}

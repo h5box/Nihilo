@@ -1,0 +1,29 @@
+// What it loses at its rated current.
+use passive
+use world/bench-supply
+use world/bench-load
+use inductor/gz1608
+
+device Test {
+    net GND ground
+    net IN11 2V
+    net OUT11 2V
+    l11: Gz1608
+    l11.A -- IN11
+    l11.B -- OUT11
+    harness {
+        s11: BenchSupply
+        s11.P -- IN11
+        s11.N -- GND
+        a11: BenchLoad
+        a11.P -- OUT11
+        a11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario loses for 12ms {
+    set s11.volts 2V
+    at 5ms set a11.amps 200mA
+    expect volts OUT11 1.89945V..1.9451V from 9ms
+}

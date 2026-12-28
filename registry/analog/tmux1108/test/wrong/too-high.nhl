@@ -1,0 +1,24 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use analog/tmux1108
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.6V
+    net GND ground
+    u: Tmux1108
+    u.VCC -- MAIN
+    u.VSS -- GND
+    u.GND -- GND
+    u.A0 -- GND
+    u.A1 -- GND
+    u.A2 -- GND
+    u.EN -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

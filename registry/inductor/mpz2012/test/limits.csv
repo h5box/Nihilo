@@ -1,0 +1,6 @@
+# TDK, beads_commercial_power_mpz2012_en, 20190424
+part,what,pin,low,high,page
+MPZ2012S221AT000,amps,,,3A,1
+MPZ2012S221AT000,ambient,,-55C,125C,1
+MPZ2012S601AT000,amps,,,2A,1
+MPZ2012S601AT000,ambient,,-55C,125C,1

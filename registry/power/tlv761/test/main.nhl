@@ -1,0 +1,59 @@
+// At rest, at full load and back to what the maker allows at both.
+use passive
+use world/bench-supply
+use world/bench-load
+use power/tlv761
+
+device Test {
+    net GND ground
+    net IN_U11 4.65V
+    net OUT_U11 3.3V
+    u11: Tlv761(mpn: "TLV76133DCYR")
+    u11.IN -- IN_U11
+    u11.OUT -- OUT_U11
+    u11.GND -- GND
+    net IN_U12 6.35V
+    net OUT_U12 5V
+    u12: Tlv761(mpn: "TLV76150DCYR")
+    u12.IN -- IN_U12
+    u12.OUT -- OUT_U12
+    u12.GND -- GND
+    harness {
+        s_u11: BenchSupply
+        s_u11.P -- IN_U11
+        s_u11.N -- GND
+        l_u11: BenchLoad
+        l_u11.P -- OUT_U11
+        l_u11.N -- GND
+        s_u12: BenchSupply
+        s_u12.P -- IN_U12
+        s_u12.N -- GND
+        l_u12: BenchLoad
+        l_u12.P -- OUT_U12
+        l_u12.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario loaded for 30ms {
+    set s_u11.volts 4.65V
+    set s_u12.volts 6.35V
+    at 20ms set l_u11.amps 1A
+    expect volts OUT_U11 3.2422V..3.3578V from 12ms to 19ms
+    expect volts OUT_U11 3.2422V..3.3578V from 19ms
+    expect current s_u11 58.5uA..71.51uA from 15ms to 19ms
+    at 20ms set l_u12.amps 1A
+    expect volts OUT_U12 4.9125V..5.0875V from 12ms to 19ms
+    expect volts OUT_U12 4.9125V..5.0875V from 19ms
+    expect current s_u12 58.5uA..71.51uA from 15ms to 19ms
+}
+
+// Too little at the input: the output follows it, less the dropout. Then off.
+scenario dropout-and-off for 40ms {
+    at 5ms set l_u11.amps 1A
+    set s_u11.volts 3.201V
+    expect volts OUT_U11 2.161V..2.341V from 12ms to 14ms
+    at 5ms set l_u12.amps 1A
+    set s_u12.volts 4.85V
+    expect volts OUT_U12 3.81V..3.99V from 12ms to 14ms
+}

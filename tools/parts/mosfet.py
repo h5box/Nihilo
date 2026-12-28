@@ -2,7 +2,7 @@
 
 import math
 from case import case_name
-from package import Part, derived_watts, words
+from package import Part, call, derived_watts, words
 from sheet import Missing, Product, number, plain, si
 
 GROUP = "transistor"
@@ -211,8 +211,7 @@ def bench(names):
     for g, (name, group) in enumerate(names):
         for i, part in enumerate(group[:2]):
             q = "q%d%d" % (g + 1, i + 1)
-            call = "%s(mpn: \"%s\")" % (name, part.product.number) if len(group) > 1 else name
-            device.append("%s: %s" % (q, call))
+            device.append("%s: %s" % (q, call(name, group, part)))
             joined = {word: line[1] for line in part.table for word in line[1].split("_")}
             for kind, at, table, (volts, amps, typical), p in part.told:
                 gate, drain, source = (joined.get(end + str(at)) or joined[end] for end in "GDS")
@@ -249,7 +248,7 @@ def bench(names):
     main += "".join("    %s\n" % line for line in device) + "    harness {\n        main: BenchSupply\n        main.P -- V24\n        main.N -- GND\n"
     main += "".join("        %s\n" % line for line in harness) + "    }\n    board { test-points none }\n}\n\n"
     main += "scenario conducts for %sms {\n    set main.volts 24V\n" % (plain(now + 2) if warm < 0.7 else "1000") + "".join("    %s\n" % line for line in steps + expects) + "}\n"
-    return {"main.nhl": main, "wrong/gate-too-high.nhl": gate_too_high(names[0][0], names[0][1][0])}
+    return {"main.nhl": main, "wrong/gate-too-high.nhl": gate_too_high(call(names[0][0], names[0][1], names[0][1][0]), names[0][1][0])}
 
 
 def gate_too_high(name, part):

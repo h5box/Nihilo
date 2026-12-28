@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "40 V, 3.0 A, SMA"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Diodes Incorporated, DS30891, revision 17 - 2,
+// September 2015.
+part B340a {
+    class diode
+    brief "B340A-13-F, 40 V, 3.0 A, SMA"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
+    assumes "The rated current holds up to 100 C at its lead."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode d A K is 4.8e-06A n 1.121 rs 23.4mohm cj 200pF bv 48V rbv 1ohm
+    }
+    rating { watts 850mW; volts 40V; amps 3.0A; peak-amps 80A; surge 8.3ms; theta-ja 140C/W; theta-jb 25C/W; junction -55C..150C; ambient -55C..150C; leaks 4.8uA..1.03mA }
+    source {
+        maker "Diodes Incorporated"; mpn "B340A-13-F"; lcsc "C85098"
+        cpl 0deg guessed
+        price 0.0836USD; price 0.0677USD from 100; price 0.0597USD from 300
+        price 0.053USD from 1000; price 0.0505USD from 5000; price 0.0491USD from 10000
+        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f107862e918a45fe8f064eda92e38c1f.pdf?productCode=C85098"
+    }
+    footprint "SMA" {
+        dual 2 pitch 1mm span 4mm pad 2.5mm x 1.7mm rect
+        pin1 -3.75mm 0mm
+    }
+    body 4.3mm x 2.605mm x 2.4mm color "#202020"
+}

@@ -1,0 +1,8 @@
+# Same Sky, revision 1.07, 04/15/2025
+part,what,pin,low,high,page
+Sj3523,max,sleeve,,1A,1
+Sj3523,max,tip,,1A,1
+Sj3523,max,ring,,1A,1
+Sj3523,amps,,,1A,1
+Sj3523,volts,,,12V,1
+Sj3523,ambient,,-25C,85C,1

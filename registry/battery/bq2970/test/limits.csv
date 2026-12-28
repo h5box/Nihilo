@@ -1,0 +1,24 @@
+# Texas Instruments, SLUSBU9I, revision I, AUGUST 2024
+part,what,pin,low,high,page
+BQ29700DSER,absolute,COUT,,,-
+BQ29700DSER,over-supply,COUT,,0.3V,4
+BQ29700DSER,absolute,DOUT,-0.3V,,4
+BQ29700DSER,over-supply,DOUT,,0.3V,4
+BQ29700DSER,operating,BAT,,,-
+BQ29700DSER,absolute,BAT,-0.3V,12V,4
+BQ29700DSER,absolute,VN,,,-
+BQ29700DSER,over-supply,VN,,0.3V,4
+BQ29700DSER,theta-ja,,,190.5C/W,5
+BQ29700DSER,ambient,,-40C,85C,5
+BQ29700DSER,esd-hbm,,,2000V,4
+BQ29707DSER,absolute,COUT,,,-
+BQ29707DSER,over-supply,COUT,,0.3V,4
+BQ29707DSER,absolute,DOUT,-0.3V,,4
+BQ29707DSER,over-supply,DOUT,,0.3V,4
+BQ29707DSER,operating,BAT,,,-
+BQ29707DSER,absolute,BAT,-0.3V,12V,4
+BQ29707DSER,absolute,VN,,,-
+BQ29707DSER,over-supply,VN,,0.3V,4
+BQ29707DSER,theta-ja,,,190.5C/W,5
+BQ29707DSER,ambient,,-40C,85C,5
+BQ29707DSER,esd-hbm,,,2000V,4

@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "10 uH, 5.50 A, SRR1260; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Bourns, revision 08/21, 08/21.
+part Srr1260 {
+    class inductor
+    brief "SRR1260, 10 uH, 5.50 A, SRR1260; and 1 more"
+    param value inductance
+    param amps current at-least 1mA
+    catalog "srr1260.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Its resistance is the highest that the document has, at 25 C."
+    assumes "The simulated coil keeps its inductance whatever flows; the real one has lost 25 % at `peak-amps`, which is therefore judged as a limit."
+    assumes "The document allows 2.60 A for its warmth; before that it saturates, and `amps` is no more than `peak-amps`."
+    model {
+        inductor l A B henries value dcr dcr
+    }
+    rating { amps amps; peak-amps peak-amps; ambient -40C..125C }
+    source {
+        maker "Bourns"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/bbcaa8361cc4639247b170ad1ecc11dc.pdf"
+    }
+    footprint "SRR1260" {
+        dual 2 pitch 1mm span 9.7mm pad 2.9mm x 5.4mm rect
+        pin1 -6.8mm 0mm
+    }
+    body 12.5mm x 12.5mm x 6.5mm color "#303034"
+}

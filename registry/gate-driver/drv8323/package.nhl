@@ -50,7 +50,7 @@ part Drv8323h {
     pin 28 VDS analog absolute -0.3V..5.75V operating 0V..5.5V
     pin 29 GAIN analog absolute -0.3V..5.75V operating 0V..5.5V
     pin 30 ENABLE input cell logic required operating 0V..5.5V
-    pin 31 CAL input cell logic operating 0V..5.5V
+    pin 31 CAL input cell logic operating 0V..5.5V  // shorts the inputs of the amplifiers, whose gain is 40 then: 8.3.4.3
     pin 32 AGND ground
     pin 33 DVDD power-out operating 3V..3.6V max 30mA absolute -0.3V..3.8V
     pin 34 INHA input cell logic operating 0V..5.5V
@@ -114,6 +114,9 @@ part Drv8323h {
         resistor vds_up DVDD VDS ohms 73k
         resistor vds_down VDS AGND ohms 73k
     }
+    stimulus offset-a 0mV -4mV..4mV differs "error at the input of the amplifier of phase A; above 0 it is as if more flowed from SPA to SNA"
+    stimulus offset-b 0mV -4mV..4mV differs "error at the input of the amplifier of phase B; above 0 it is as if more flowed from SPB to SNB"
+    stimulus offset-c 0mV -4mV..4mV differs "error at the input of the amplifier of phase C; above 0 it is as if more flowed from SPC to SNC"
     behavior "drv8323.c" { symbol drv8323; supply VM on 4V off 3.5V }
     rating { theta-ja 32.1C/W; theta-jb 2.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 3kV }
     source {
@@ -210,7 +213,7 @@ part Drv8323s {
     pin 28 SCLK input cell logic operating 0V..5.5V
     pin 29 nSCS input cell logic operating 0V..5.5V
     pin 30 ENABLE input cell logic required operating 0V..5.5V
-    pin 31 CAL input cell logic operating 0V..5.5V
+    pin 31 CAL input cell logic operating 0V..5.5V  // shorts the inputs of the amplifiers, whose gain is 40 then: 8.3.4.3
     pin 32 AGND ground
     pin 33 DVDD power-out operating 3V..3.6V max 30mA absolute -0.3V..3.8V
     pin 34 INHA input cell logic operating 0V..5.5V
@@ -268,6 +271,9 @@ part Drv8323s {
         diode hc_clamp SHC GHC is 1e-14A rs 0.5ohm bv 16.5V
         supply so_c SOC AGND volts 0V ohms 10ohm
     }
+    stimulus offset-a 0mV -4mV..4mV differs "error at the input of the amplifier of phase A; above 0 it is as if more flowed from SPA to SNA"
+    stimulus offset-b 0mV -4mV..4mV differs "error at the input of the amplifier of phase B; above 0 it is as if more flowed from SPB to SNB"
+    stimulus offset-c 0mV -4mV..4mV differs "error at the input of the amplifier of phase C; above 0 it is as if more flowed from SPC to SNC"
     behavior "drv8323.c" { symbol drv8323; supply VM on 4V off 3.5V }
     rating { theta-ja 32.1C/W; theta-jb 2.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 3kV }
     source {
@@ -367,7 +373,7 @@ part Drv8323rs {
     pin 31 SCLK input cell logic operating 0V..5.5V
     pin 32 nSCS input cell logic operating 0V..5.5V
     pin 33 ENABLE input cell logic required operating 0V..5.5V
-    pin 34 CAL input cell logic operating 0V..5.5V
+    pin 34 CAL input cell logic operating 0V..5.5V  // shorts the inputs of the amplifiers, whose gain is 40 then: 8.3.4.3
     pin 35 AGND ground
     pin 36 DVDD power-out operating 3V..3.6V max 30mA absolute -0.3V..3.8V
     pin 37 INHA input cell logic operating 0V..5.5V
@@ -443,6 +449,9 @@ part Drv8323rs {
         supply enable_pull nSHDN BGND volts 0V ohms 3.1Mohm
         resistor boot CB SW ohms 1Mohm
     }
+    stimulus offset-a 0mV -4mV..4mV differs "error at the input of the amplifier of phase A; above 0 it is as if more flowed from SPA to SNA"
+    stimulus offset-b 0mV -4mV..4mV differs "error at the input of the amplifier of phase B; above 0 it is as if more flowed from SPB to SNB"
+    stimulus offset-c 0mV -4mV..4mV differs "error at the input of the amplifier of phase C; above 0 it is as if more flowed from SPC to SNC"
     behavior "drv8323.c" { symbol drv8323; supply VM on 4V off 3.5V }
     rating { theta-ja 26.6C/W; theta-jb 2C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 3kV }
     source {
@@ -612,6 +621,9 @@ part Drv8353s {
         diode hc_clamp SHC GHC is 1e-14A rs 0.5ohm bv 13.5V
         supply so_c SOC AGND volts 0V ohms 10ohm
     }
+    stimulus offset-a 0mV -3mV..3mV differs "error at the input of the amplifier of phase A; above 0 it is as if more flowed from SPA to SNA"
+    stimulus offset-b 0mV -3mV..3mV differs "error at the input of the amplifier of phase B; above 0 it is as if more flowed from SPB to SNB"
+    stimulus offset-c 0mV -3mV..3mV differs "error at the input of the amplifier of phase C; above 0 it is as if more flowed from SPC to SNC"
     behavior "drv8323.c" { symbol drv8323; supply VM on 4V off 3.5V }
     rating { theta-ja 26.1C/W; theta-jb 1.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 1kV }
     source {

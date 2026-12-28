@@ -1,0 +1,74 @@
+// S003
+// A tenth more than it holds, while it is off.
+use passive
+use transistor/mmbta42l
+use world/bench-supply
+
+device Wrong {
+    net V1 30V
+    net V2 60V
+    net V3 90V
+    net V4 120V
+    net V5 150V
+    net V6 180V
+    net V7 210V
+    net V8 240V
+    net V9 270V
+    net V10 300V
+    net V11 330V
+    net GND ground
+    q: Mmbta42l
+    q.C -- up: Res(1k) -- V11
+    q.B -- GND
+    q.E -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- V2
+        s4: BenchSupply
+        s4.P -- V4
+        s4.N -- V3
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- V4
+        s6: BenchSupply
+        s6.P -- V6
+        s6.N -- V5
+        s7: BenchSupply
+        s7.P -- V7
+        s7.N -- V6
+        s8: BenchSupply
+        s8.P -- V8
+        s8.N -- V7
+        s9: BenchSupply
+        s9.P -- V9
+        s9.N -- V8
+        s10: BenchSupply
+        s10.P -- V10
+        s10.N -- V9
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- V10
+    }
+    board { test-points none }
+}
+
+scenario holds for 10ms {
+    set s1.volts 30V
+    set s2.volts 30V
+    set s3.volts 30V
+    set s4.volts 30V
+    set s5.volts 30V
+    set s6.volts 30V
+    set s7.volts 30V
+    set s8.volts 30V
+    set s9.volts 30V
+    set s10.volts 30V
+    set s11.volts 30V
+}

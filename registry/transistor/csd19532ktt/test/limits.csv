@@ -1,0 +1,18 @@
+# Texas Instruments, SLPS553A, revision A, JUNE 2025
+part,what,pin,low,high,page
+CSD19532KTTT,volts,,,100V,1
+CSD19532KTTT,gate,,,20V,1
+CSD19532KTTT,theta-ja,,,62C/W,3
+CSD19532KTTT,junction,,-55C,175C,1
+CSD19532KTTT,ambient,,,,-
+CSD19532KTTT,watts,,,,-
+CSD19532KTTT,amps,,,,-
+CSD19532KTTT,peak-amps,,,400A,1
+CSD19532KTT,volts,,,100V,1
+CSD19532KTT,gate,,,20V,1
+CSD19532KTT,theta-ja,,,62C/W,3
+CSD19532KTT,junction,,-55C,175C,1
+CSD19532KTT,ambient,,,,-
+CSD19532KTT,watts,,,,-
+CSD19532KTT,amps,,,,-
+CSD19532KTT,peak-amps,,,400A,1

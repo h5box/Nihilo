@@ -1,0 +1,15 @@
+part,pad,name,kind
+Tlv76733drvr,1,OUT,power-out
+Tlv76733drvr,2,SNS,analog
+Tlv76733drvr,3,GND,ground
+Tlv76733drvr,5,GND,ground
+Tlv76733drvr,4,EN,input
+Tlv76733drvr,6,IN,power-in
+Tlv76733drvr,EP,EP,ground
+Tlv76701drvr,1,OUT,power-out
+Tlv76701drvr,3,GND,ground
+Tlv76701drvr,5,GND,ground
+Tlv76701drvr,4,EN,input
+Tlv76701drvr,6,IN,power-in
+Tlv76701drvr,EP,EP,ground
+Tlv76701drvr,2,FB,analog

@@ -4,17 +4,18 @@
 //! The simulation has this thread for itself. Each guest has two of its own, for what comes and for what goes, so nobody who
 //! is slow holds anybody up.
 
-use super::cable::{self, Cable, REAL};
+use super::cable::{self, Cable, GRIP, REAL};
 use super::now::{How, Senses, seen, tail};
 use super::past::{Past, World, redo, within_after};
-use super::socket::{Door, Guest, Sent};
+use super::port::refused;
+use super::socket::{Door, Guest, Sent, same};
 use super::{Event, News, Page, Served, Terminal};
 use crate::arranged;
 use crate::brush::{self, Brush, Eye};
 use crate::page::{LINK, document};
 use crate::sight::Camera;
 use crate::sim::short;
-use crate::step::{Curve, Heard, Ready, Request, Server, Turn};
+use crate::step::{Curve, Heard, Ready, Request, Server, Turn, unhex};
 use nihilo_ir::{Diag, Diags, Frame, Lens, PartId, PictureMode};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -68,8 +69,9 @@ pub struct Options {
     pub seconds: Option<f64>,
     /// To have the files looked at for this guest.
     pub looks: Sender<u64>,
-    /// A board that is there besides.
+    /// A board that is there besides, and the word by which a page says that a person holds the button for it.
     pub real: Option<Cable>,
+    pub hand: String,
 }
 
 /// What only a wire has.
@@ -125,6 +127,16 @@ enum More {
     Arrange {
         text: String,
     },
+    /// A person holds the button for the real board, since they have pressed it for the `press`th time. `hand`: the word that only the page has.
+    Hold {
+        hand: String,
+        press: u64,
+    },
+    LetGo,
+    /// These bytes in hexadecimal to the real board.
+    Order {
+        send: String,
+    },
     /// What there is to say, once everything runs that has been saved until now.
     Now,
     /// What the page is drawn from, as it is now: these blocks of it, or all.
@@ -135,8 +147,10 @@ enum More {
 }
 
 /// Names of [`More`], in its order.
-const MORE: [&str; 14] =
-    ["rows", "shows", "sees", "stop", "listen", "take", "give", "restart", "play", "rate", "notes", "arrange", "now", "page"];
+const MORE: [&str; 17] = [
+    "rows", "shows", "sees", "stop", "listen", "take", "give", "restart", "play", "rate", "notes", "arrange", "hold", "let_go", "order",
+    "now", "page",
+];
 /// Of one note, in bytes, and how many there can be.
 const NOTE: usize = 4000;
 const NOTES: usize = 200;
@@ -260,6 +274,13 @@ impl Story {
 struct Wire<'a> {
     how: How,
     real: Option<Cable>,
+    hand: String,
+    /// Who holds the button for it, since which press, and the last sign of that.
+    holds: Option<(u64, u64, Instant)>,
+    /// The last press, by whom, and how many there have been of all pages together.
+    pressed: (Option<(u64, u64)>, u64),
+    /// Presses that count no more, for whoever commanded meanwhile does so no longer.
+    lapsed: u64,
     folder: PathBuf,
     looks: Sender<u64>,
     /// The last round of which it is known whether it runs, and since when.
@@ -347,6 +368,10 @@ pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: Options, folder
         steps: o.how.steps,
         lan: o.how.lan,
         real: o.real,
+        hand: o.hand,
+        holds: None,
+        pressed: (None, 0),
+        lapsed: 0,
         folder: folder.into(),
         looks: o.looks,
         done: None,
@@ -427,6 +452,7 @@ impl Wire<'_> {
                 self.meets(event);
             }
             self.tells_how_things_are();
+            self.grips();
             // By the clock, for that is the time of the board, however slow the simulation is.
             if looked.elapsed() >= TELLS {
                 looked = Instant::now();
@@ -633,6 +659,26 @@ impl Wire<'_> {
         }
         let text = format!("{text}\n{round}  {what}");
         self.announce(&json!({ "told": "failed", "round": round, "step": step, "diagnostics": diags.0 }), &text);
+    }
+
+    /// The board may be ordered as long as somebody holds the button, and until whoever commands falls silent.
+    fn grips(&mut self) {
+        let Some(real) = &self.real else { return };
+        self.holds.take_if(|(_, _, at)| at.elapsed() >= GRIP);
+        match self.holds {
+            Some(_) if self.pressed.1 > self.lapsed => real.holds(self.pressed.1),
+            _ => real.lets_go(),
+        }
+    }
+
+    /// The board, if something is to be done to it.
+    fn board(&mut self) -> Result<&mut Cable, Diag> {
+        if self.steps {
+            return Err(wrong("a real board does not wait", "leave `--steps` out to order one"));
+        }
+        let real = self.real.as_mut().ok_or_else(|| wrong("there is no board", "`nihilo dev --device PORT` looks at one"))?;
+        real.may_be_ordered()?;
+        Ok(real)
     }
 
     fn hears_the_board(&mut self, said: cable::Said) {
@@ -956,6 +1002,7 @@ impl Wire<'_> {
     }
 
     fn leaves(&mut self, who: u64) {
+        self.holds.take_if(|(other, _, _)| *other == who);
         if self.clients.remove(&who).is_some() {
             self.terminal.tell(&json!({ "told": "left", "who": who }), &format!("guest {who} has left"));
         }
@@ -967,6 +1014,9 @@ impl Wire<'_> {
     fn commander(&mut self, who: Option<u64>) {
         let before = self.commands.map(|(who, _)| who);
         self.commands = who.map(|who| (who, Instant::now()));
+        if who.is_none() && before.is_some() {
+            self.lapsed = self.pressed.1;
+        }
         if who != before {
             self.tell(&json!({ "told": "commands", "who": who, "before": before, "seconds": self.now() }));
         }
@@ -1256,6 +1306,36 @@ impl Wire<'_> {
                 if self.commands.is_some_and(|(c, _)| c == who) {
                     self.commander(None);
                 }
+            }
+            More::Hold { hand, press } => {
+                if !same(&hand, &self.hand) {
+                    let help = "a person holds the button of the page on the computer that has the cable: a program cannot do that";
+                    return Err(wrong("this is not the page with the button", help));
+                }
+                self.board()?;
+                if self.holds.is_some_and(|(other, _, at)| other != who && at.elapsed() < GRIP) {
+                    return Err(wrong("somebody holds the button on another page", "one is enough"));
+                }
+                if self.pressed.0 != Some((who, press)) {
+                    self.pressed = (Some((who, press)), self.pressed.1 + 1);
+                }
+                self.holds = Some((who, press, Instant::now()));
+                self.active(who);
+            }
+            More::LetGo => {
+                self.holds.take_if(|(other, _, _)| *other == who);
+                self.grips();
+            }
+            More::Order { send } => {
+                let bytes =
+                    unhex(&send).ok_or_else(|| wrong(format!("`{send}` is no row of bytes"), "two hexadecimal digits for each byte"))?;
+                self.board()?;
+                if self.holds.is_none_or(|(_, _, at)| at.elapsed() >= GRIP) {
+                    let help = "a person presses it on the page and holds it: a program cannot do that";
+                    return Err(refused("nobody holds the button", help));
+                }
+                self.commanding(who)?;
+                return Ok(json!({ "order": self.board()?.orders(bytes) }));
             }
             More::Restart => {
                 self.device()?;

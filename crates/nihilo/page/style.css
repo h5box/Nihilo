@@ -114,6 +114,8 @@ section > p.small { margin-bottom: 10px }
 .arrange input[type="text"], .arrange input[type="search"] { width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--page) }
 .arrange input[type="color"] { width: 56px; height: 44px; padding: 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--page) }
 .arrange .own { padding: 14px 16px; border-radius: 12px; background: var(--fill); margin-bottom: 12px }
+.arrange .called { display: flex; align-items: center; gap: 8px; margin-bottom: 6px }
+.arrange .called input { flex: 1; min-width: 0; font-weight: 600 }
 .arrange .own .act.quiet { background: var(--page) }
 .arrange .close { flex: none; width: 40px; height: 40px; color: var(--soft); font-size: 18px }
 .sorts li { display: flex; align-items: center; gap: 8px; min-height: 48px; border: 0; padding: 2px 0; transition: translate .12s }

@@ -1,0 +1,67 @@
+// It is held where the current from U to V pulls most, and then runs alone: its document says how much, 0.11 Nm/A, and how fast.
+use passive
+use world/bench-supply
+use world/bench-motor
+use motor/db43m048030-a
+
+device Test {
+    net GND ground
+    net LOGIC 5V
+    net TORQUE
+    net SPEED
+    net V1 24V
+    net V2 48V
+    m: Db43m048030A
+    m.VHALL -- LOGIC
+    m.GND -- GND
+    net H1
+    LOGIC -- r1: Res(4.7k) -- H1 -- m.H1
+    net H2
+    LOGIC -- r2: Res(4.7k) -- H2 -- m.H2
+    net H3
+    LOGIC -- r3: Res(4.7k) -- H3 -- m.H3
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+        logic: BenchSupply
+        logic.P -- LOGIC
+        logic.N -- GND
+        six: BenchSixStep(s1: 2, s2: 4, s3: 3, s4: 6, s5: 1, s6: 5)
+        six.P -- V2
+        six.N -- GND
+        six.U -- m.U
+        six.V -- m.V
+        six.W -- m.W
+        six.H1 -- H1
+        six.H2 -- H2
+        six.H3 -- H3
+        shaft: BenchShaft(scale: 29)
+        shaft.SHAFT -- m.SHAFT
+        shaft.GND -- GND
+        shaft.TORQUE -- TORQUE
+        shaft.SPEED -- SPEED
+    }
+    board { test-points none }
+}
+
+scenario holds for 60ms {
+    set logic.volts 5V
+    set shaft.angle -40deg
+    set s2.volts 0V
+    at 10ms set s1.volts 6.528V
+    expect volts TORQUE 4.664V..5.307V from 50ms
+}
+
+scenario runs-alone for 400ms {
+    set logic.volts 5V
+    set shaft.hold 0
+    set s1.volts 0V
+    at 1ms set s1.volts 24V over 200ms
+    set s2.volts 0V
+    at 1ms set s2.volts 24V over 200ms
+    expect volts SPEED 3.12V..4.68V from 350ms
+}

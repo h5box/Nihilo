@@ -1,0 +1,4 @@
+[device]
+name = "fs312f-test"
+version = "0.1.0"
+hardware = "main.nhl"

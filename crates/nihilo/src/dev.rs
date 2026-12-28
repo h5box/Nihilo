@@ -42,7 +42,7 @@ pub struct Dev {
     /// Put the names of the source on the page in the language of this table, too, words.zh.csv
     #[arg(long, value_name = "CSV", conflicts_with = "bare")]
     words: Option<Table>,
-    /// Show what the board on this serial port says beside the simulated one, if its firmware uses `firmware/live`: /dev/ttyACM0, COM3. It is only looked at
+    /// Show what the board on this serial port says beside the simulated one, if its firmware uses `firmware/live`: /dev/ttyACM0, COM3. It gets orders only while a person holds the button of the page
     #[arg(long, value_name = "PORT")]
     device: Option<String>,
     /// Bits a second on that port; USB does not care
@@ -178,7 +178,7 @@ impl Dev {
             port: door.port(),
             device: self.device.clone(),
         };
-        let options = wire::Options { how, seconds: self.seconds, looks, real };
+        let options = wire::Options { how, seconds: self.seconds, looks, real, hand: door.hand().into() };
         let done = wire::serve(&door, page, &come, options, &folder, Terminal { json, say });
         over.store(true, Ordering::Relaxed);
         // It ends what it has begun.

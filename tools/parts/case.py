@@ -175,7 +175,7 @@ def lines(pads, metal="EP"):
 
 def backed(product, pads):
     """The land of a tab that leaves the case behind it, where lands.csv draws the leads all on the other side."""
-    if not (product.of("lands") and product.size("tab_length") and "EP" not in pads):
+    if not (product.of("lands") and product.size("tab_length")):
         return None
     lands = turned(product, pads)
     tab = max(lands, key=lambda pad: (pad[3] or 0) * (pad[4] or 0))
@@ -189,7 +189,9 @@ def behind(product, pads):
     if not tab:
         return None
     x, w, across = tab[1], tab[3], body(product)[0]
-    return round(math.copysign(abs(x) + w / 2 - across / 2, x), 3)
+    # Of a tab that is the pad below the case what sticks out is told apart.
+    out = product.size("tab_length") if tab[0] == "EP" else 0
+    return round(math.copysign(abs(x) + w / 2 - out - across / 2, x), 3)
 
 
 def wired(product):
