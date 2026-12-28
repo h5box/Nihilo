@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "8 lines, a pin says the direction, 4.5 V to 5.5 V, TSSOP-20"
+
+use logic/translator
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCLS233S, revision S, JULY
+// 2023.
+part Sn74ahct245 {
+    class logic
+    brief "SN74AHCT245PWR, 8 lines, a pin says the direction, 4.5 V to 5.5 V, TSSOP-20"
+    pin 1 DIR input supply VCC vih 2V vil 800mV absolute -0.5V..7V capacitance 2.5pF leakage 2.5uA required
+    pin 2 A1 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 3 A2 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 4 A3 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 5 A4 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 6 A5 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 7 A6 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 8 A7 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 9 A8 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 10 GND ground
+    pin 11 B8 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 12 B7 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 13 B6 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 14 B5 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 15 B4 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 16 B3 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 17 B2 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 18 B1 bidir supply VCC vih 2V vil 800mV absolute -0.5V.. over-supply 0.5V drive 55ohm capacitance 2.5pF leakage 2.5uA max 8mA
+    pin 19 OE input supply VCC vih 2V vil 800mV absolute -0.5V..7V capacitance 2.5pF leakage 2.5uA required
+    pin 20 VCC power-in draws 15mA operating 4.5V..5.5V absolute -0.5V..7V
+    param volts_1 voltage 4.5V
+    param volts_2 voltage 5.5V
+    param volts_3 voltage 5.5V
+    param volts_4 voltage 5.5V
+    param delay_1 time 4.5ns
+    param delay_2 time 4.5ns
+    param delay_3 time 4.5ns
+    param delay_4 time 4.5ns
+    param input_slow time 0ns
+    param on number 1
+    param off number 1
+    param quiet current 40uA
+    need decoupling VCC 100nF within 5mm
+    assumes "Left out of the simulation: the current that an input takes which is high, but well below the supply. The supply is planned for 15 mA with all of them so."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it changes its direction in the time in which a signal comes through is an estimate."
+    assumes "The supply at which it begins to work is an estimate, 0.92 times the lowest."
+    assumes "Read by one person only so far, where all else was read by two: direction high (page 9)."
+    behavior "logic/translator/transceiver.c" { symbol transceiver_model; supply VCC on 4.14V off 3.6V }
+    rating { watts 1W; theta-ja 122.3C/W; theta-jb 73.3C/W; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "SN74AHCT245PWR"; lcsc "C10910"
+        cpl 270deg guessed
+        price 0.5606USD; price 0.4344USD from 10; price 0.3787USD from 30
+        price 0.3115USD from 100; price 0.282USD from 500; price 0.2623USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/sn74ahct245.pdf"
+    }
+    footprint "TSSOP-20" {
+        dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -4.15mm 2.925mm
+    }
+    body 4.4mm x 6.5mm x 1.2mm color "#202020"
+}

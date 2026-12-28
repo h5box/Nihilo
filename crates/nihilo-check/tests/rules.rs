@@ -269,6 +269,12 @@ fn an_output_to_spare() {
     let device = |more: &str| codes(&format!("use checked\n{stage}\ndevice T {{ {BASE}\n{row}\n{more}\n}}"));
     assert_eq!(device(""), [""; 0]);
     assert_eq!(device("net ready\nb.out -- ready"), ["C002"]);
+    // Nor need anybody listen to what a module could tell with its open drain. Of a net of the device that is not known.
+    let teller =
+        "module Told {\nport vcc 3.3V\nport gnd ground\nport good\nt: Teller\nt.VCC -- vcc\nt.GND -- gnd\nt.IN -- vcc\nt.GOOD -- good\n}";
+    let told = |rest: &str| codes(&format!("use checked\n{teller}\ndevice T {{ {BASE}\nx: Told\nx.vcc -- V3\nx.gnd -- GND\n{rest} }}"));
+    assert_eq!(told(""), [""; 0]);
+    assert_eq!(told("net READY\nx.good -- READY"), ["C002"]);
 }
 
 /// The compiler has added what the datasheet asks for, a search changed it.
@@ -2428,4 +2434,24 @@ fn compile_errors(source: &str) -> String {
     project.overlay.insert("hw/main.nhl".into(), source.into());
     let c = compile(&project);
     c.diags.render(&c.sources)
+}
+
+#[test]
+fn a_case_leaves_a_camera_its_picture() {
+    let eye = |part: &str, shell: &str| {
+        let board = "test-points none; screws \"M2.5\" inset 3.5mm;";
+        let device = changed("test-points none;", board);
+        codes(&format!("{} e: {part}; e.GND -- GND; {shell} }}", device.trim_end().strip_suffix('}').unwrap()))
+    };
+    // The jack is 5 mm high, so the lid ends 8 mm above the board and 4 mm in front of the glass, where 8 mm are seen.
+    let shell = "enclosure { above 1mm; wall 2mm }";
+    assert_eq!(eye("Eye", shell), [""; 0]);
+    assert_eq!(eye("Eye", "enclosure { above 1.1mm; wall 2mm }"), ["C083"]);
+    assert_eq!(eye("NarrowEye", shell), ["C083"], "a tenth of a millimetre beside the middle");
+    assert_eq!(eye("BlindEye", shell), ["C083"]);
+    assert_eq!(eye("SideEye", shell), ["C083"]);
+    assert_eq!(eye("BlindEye", ""), [""; 0], "without a case nothing is in the way");
+    // Of the third one its document says what it shows.
+    let found = check(&format!("use checked\ndevice T {{ {BASE} e: CutEye; e.GND -- GND }}"));
+    assert!(found.0.len() == 1 && found.0[0].code == "C084" && found.0[0].message.starts_with("pictures of 640 x 480 have"), "{found:#?}");
 }

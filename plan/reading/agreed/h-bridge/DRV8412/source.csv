@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,DRV84x2 Dual Full-Bridge PWM Motor Driver,-,-,-,-,1
+all,document,SLES242H,-,-,-,-,1
+all,revision,H,-,-,-,-,1
+all,date,JULY 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/drv8412.pdf,-,-,-,-,-
+all,sha256,d3a65315fc1557e178b9951761b2ba8246e65b76e532f3fd6494398cfff9c6a7,-,-,-,-,-
+all,pages,38,-,-,-,-,-
+all,number,DRV8412DDWR,HTSSOP-44-EP,-40C..85C,reel 2000,-,31
+all,number,DRV8412DDW,HTSSOP-44-EP,-40C..85C,-,-,31

@@ -1,0 +1,45 @@
+// examples/joint24 as a few numbers, on the same three plugs: `nihilo sim` puts it into a large machine in the place of the board and its motor, to see
+// what the program does that leads the joints. The numbers are those of ../watched.json, and `sim` refuses others.
+use connector/jst-gh, connector/amass, switch/dip, passive, world/watched-joint, gate
+device Joint24 {
+    brief "What stands for a joint where somebody else is looked at"
+    net VIN 24V
+    net CANH
+    net CANL
+    net STOP
+    net GND ground
+    power: Xt30Plug
+    power.PLUS -- VIN
+    power.MINUS -- GND
+    in: Gh4
+    in.P1 -- CANH
+    in.P2 -- CANL
+    in.P3 -- STOP
+    in.P4 -- GND
+    out: Gh4
+    out.P1 -- CANH
+    out.P2 -- CANL
+    out.P3 -- STOP
+    out.P4 -- GND
+    // The end of the bus, as on the board.
+    end: Dip4
+    CANH -- end.A1 -- end.A2 -- end.A3 -- end.A4
+    end.B1 -- end.B2 -- end.B3 -- end.B4 -- rend: Res(120) -- CANL
+    harness {
+        m: WatchedJoint(
+            ratio: 15.0, inertia: 5.6e-05, delay: 0.00027644499570936027, parts: 0.019081249999999998,
+            wakes: 0.036000000000000004, shorted: 2.0662188177490353, most: 8.0, able: 8.190000000000001, warm: 65.0,
+            hot: 80.0, low: 15.508293457031249, patience: 0.1, damping: 2.0, rest: 1.1706746285227463,
+            idle: 3.0194842490568625, ohms: 0.6383409710094173, housing: 4.55, holds: 164.59, winding: 0.5, follows: 20.0,
+            dry: 0.1858787429659574, viscous: 0.0
+        )
+        m.H -- CANH
+        m.L -- CANL
+        m.VM -- VIN
+        m.GND -- GND
+        m.STOP -- STOP
+        // The line of the stop is what lets the transistors switch.
+        drv: Gate
+        STOP -- drv.ENABLE
+    }
+}

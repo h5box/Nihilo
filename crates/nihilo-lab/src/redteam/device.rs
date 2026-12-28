@@ -47,7 +47,7 @@ pub struct Feed {
     /// Its voltage comes about inside a power brick, a charger or a battery, where nobody can turn it. For another voltage
     /// its plug is pulled and a laboratory supply put on the net. `volts` is unknown until the device has run.
     pub inside: bool,
-    /// The source stands between the two pins and nothing with it, so that turning it turns the feed.
+    /// Nothing but the source and the wires of its cable stand between the two pins, so that turning it turns the feed.
     pub bare: bool,
     /// How full a battery is has a stimulus of its own, and it has neither tolerance nor ripple.
     pub battery: bool,
@@ -330,7 +330,7 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
                 inside: e.is_none(),
                 bare: e.is_some_and(|e| {
                     let ground = |n: &Node| matches!(n, Node::Pin(p) if def.pins[*p].kind == PinKind::Ground);
-                    direct(&e) && e.nodes.get(1).is_some_and(ground)
+                    e.nodes.get(1).is_some_and(ground) && turns_with_its_source(p, e, pin.pin)
                 }),
                 battery: p.elements.iter().any(|e| e.kind == ElementKind::Battery),
                 goes: Vec::new(),
@@ -338,6 +338,37 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
         }
     }
     (out, fixed)
+}
+
+/// Whether a voltage of the other sign in the source does the same as both wires of the part the other way round. A resistor, a coil, a
+/// contact and two diodes that stand against each other know no direction; what else is in the part does, and has to be none.
+fn turns_with_its_source(p: &Part, source: &Element, pin: usize) -> bool {
+    use ElementKind::*;
+    let on = |n: &Node| p.elements.iter().filter(|e| e.nodes.contains(n)).collect::<Vec<_>>();
+    let alike = |a: &Element, b: &Element| a.params == b.params && a.bind == b.bind;
+    // The same diode from the other side, with nothing else between the two.
+    let opposed = |e: &Element| {
+        let meets = |end: usize| matches!(on(&e.nodes[end])[..], [a, b] if a.nodes[end] == b.nodes[end] && a.kind == b.kind && alike(a, b));
+        (0..2).any(|end| matches!(e.nodes[end], Node::Internal(_)) && meets(end))
+    };
+    let either = |e: &&Element| match e.kind {
+        Resistor | Inductor | Switch | Capacitor => true,
+        Diode => opposed(e),
+        _ => std::ptr::eq(*e, source),
+    };
+    if !p.elements.iter().all(|e| either(&e)) {
+        return false;
+    }
+    // Along what carries a current for good.
+    let mut reached = vec![&source.nodes[0]];
+    let mut next = 0;
+    while let Some(from) = reached.get(next).copied() {
+        next += 1;
+        for e in on(from).into_iter().filter(|e| matches!(e.kind, Resistor | Inductor | Switch)) {
+            reached.extend(e.nodes.iter().filter(|n| *n != &source.nodes[1] && !reached.contains(n)).collect::<Vec<_>>());
+        }
+    }
+    reached.contains(&&Node::Pin(pin))
 }
 
 /// Value of a stimulus that no scenario has touched.
@@ -547,6 +578,36 @@ mod tests {
         let c = nihilo_lang::compile(&p);
         let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
         assert_eq!(super::feeds(&d).0.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), ["t.A"]);
+    }
+
+    /// A supply behind a contact and a coil of cable is turned round in front of them, so that the cable stays between it and the device. Behind
+    /// a diode it is not: that would keep the turned voltage away.
+    #[test]
+    fn what_is_turned_round_with_its_cable() {
+        let bare = |model: &str| {
+            let mut p = nihilo_lang::Project::detached();
+            let part = format!(
+                "package \"1.0.0\"\nbrief \"Cable\"\npart Cable {{\n class harness\n brief \"Cable\"\n pin 1 P power-out\n pin 2 N ground\n \
+                 stimulus volts 24V 0V..30V \"before the plug\"\n model {{ {model} }}\n}}\n"
+            );
+            p.registry.insert(nihilo_lang::Package {
+                path: "lab/cable".into(),
+                files: [("package.nhl".to_string(), part.into_bytes().into())].into(),
+            });
+            let device = "use lab/cable\ndevice X {\n net IN 24V\n net GND ground\n harness { c: Cable; c.P -- IN; c.N -- GND }\n \
+                 IN -- r: Res(10k) -- GND\n}\nscenario on for 1ms { expect volts IN 23V..25V }\n";
+            p.overlay.insert(p.manifest.device.hardware.clone(), device.into());
+            let c = nihilo_lang::compile(&p);
+            let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+            super::feeds(&d).0[0].bare
+        };
+        let source = "supply s inner N volts volts ohms 10mohm;";
+        let spark = "diode a line m is 1e-12A bv 60V rbv 1ohm; diode b N m is 1e-12A bv 60V rbv 1ohm;";
+        let wire = "inductor l line P henries 1uH dcr 42mohm";
+        assert!(bare("supply s P N volts volts ohms 10mohm"));
+        assert!(bare(&format!("{source} resistor r inner line ohms 1mohm; {spark} {wire}")));
+        assert!(!bare(&format!("{source} diode d inner line is 1e-12A; {wire}")));
+        assert!(!bare(&format!("{source} resistor r inner line ohms 1mohm; diode a N line is 1e-12A; {wire}")));
     }
 
     /// A device for 0 to 40 C is not taken out into the frost, unless a scenario of its own does it. An instrument that stands

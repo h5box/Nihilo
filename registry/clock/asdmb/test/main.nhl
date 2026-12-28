@@ -1,0 +1,45 @@
+// Nothing before its time; then its frequency, nothing while OE holds it, and its frequency again.
+use passive
+use logic/sn74lvc1g34
+use world/bench-supply
+use clock/asdmb
+
+device Test {
+    net GND ground
+    net V 1.8V
+    net CLOCK
+    net TWICE
+    x: Asdmb
+    x.VCC -- V
+    x.GND -- GND
+    x.OUT -- CLOCK
+    // Somebody has to hear it.
+    g: Sn74lvc1g34
+    g.VCC -- V
+    g.GND -- GND
+    g.A -- CLOCK
+    g.Y -- TWICE -- t: TestPoint
+    net E
+    x.OE -- E
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+        e: BenchSupply
+        e.P -- E
+        e.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario runs for 6.6ms {
+    set s.volts 1.8V
+    expect pulses CLOCK 0 from 0ms to 2.85ms
+    expect frequency CLOCK 24.9994MHz..25.0006MHz from 3.2ms to 3.25ms
+    expect current s 4.5mA.. from 3.2ms to 3.25ms
+    set e.volts 1.364V
+    at 3.25ms set e.volts 445.5mV
+    expect pulses CLOCK 0 from 3.26ms to 6.2ms
+    at 3.35ms set e.volts 1.364V
+    expect frequency CLOCK 24.9994MHz..25.0006MHz from 6.55ms to 6.6ms
+}

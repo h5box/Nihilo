@@ -1,0 +1,64 @@
+// The six amplifiers of an STM32G474 with their outputs at pins; `main.c` sets them up by the registers.
+use mcu/stm32, passive, world/bench-supply
+device Big {
+    net V3V3 3.3V
+    net GND ground
+    net O1
+    net O2
+    net O3
+    net O4
+    net O5
+    net O6
+    mcu: Stm32g474rb(amplifiers: 1)
+    mcu.VDD_16 -- V3V3
+    mcu.VDD_32 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDD_64 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VBAT -- V3V3
+    mcu.VSS_15 -- GND
+    mcu.VSS_31 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSS_63 -- GND
+    mcu.VSSA -- GND
+    mcu.PA2 -- O1 -- t1: TestPoint
+    mcu.PA6 -- O2 -- t2: TestPoint
+    mcu.PB1 -- O3 -- t3: TestPoint
+    mcu.PB12 -- O4 -- t4: TestPoint
+    mcu.PA8 -- O5 -- t5: TestPoint
+    mcu.PB11 -- O6 -- t6: TestPoint
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        two: BenchSupply
+        two.P -- mcu.PA7
+        two.N -- GND
+        three: BenchSupply
+        three.P -- mcu.PB0
+        three.N -- GND
+        four: BenchSupply
+        four.P -- mcu.PB13
+        four.N -- GND
+        five: BenchSupply
+        five.P -- mcu.PB14
+        five.N -- GND
+    }
+}
+scenario works for 20ms {
+    at 0s set supply.volts 3.3V
+    at 0s set two.volts 0.2V
+    at 0s set three.volts 0.3V
+    at 0s set four.volts 0.4V
+    at 0s set five.volts 0.5V
+    // The first follows the first channel of DAC3, a quarter of 3.3 V, and a half when the program has run for 10 ms; the others double.
+    expect volts O1 0.820V..0.830V from 9ms to 10ms
+    expect volts O1 1.645V..1.655V from 17ms
+    expect volts O2 0.395V..0.405V from 9ms
+    expect volts O3 0.595V..0.605V from 9ms
+    expect volts O4 0.795V..0.805V from 9ms
+    expect volts O5 0.995V..1.005V from 9ms
+    // The sixth has the same input as the fourth and a gain of 4.
+    expect volts O6 1.590V..1.610V from 9ms
+}

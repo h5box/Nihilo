@@ -1,0 +1,22 @@
+// One servo of the wrist of examples/arm6 alone, in full. `nihilo sim` gives it the seconds that a joint of a large machine went through: the goals on its
+// wire, the volts of its supply, and what turned against it.
+use bench
+
+machine Alone {
+    brief "One bus servo on a bench, for the seconds that pressed it hardest"
+    link stand { box 80mm x 80mm x 60mm; mass 1kg }
+    // It turns about an upright axis, so that nothing pulls at it but what the scenario says: 0.0025 kg m2, about what a wrist has.
+    link disc { cylinder 200mm x 10mm; mass 500g }
+    joint pivot from stand to disc {
+        hinge z; at 0mm 0mm 60mm; endless
+        drive bench/one.OUT
+        safe coast; speed 5rad/s; torque 3Nm
+    }
+    bench: Bench { on stand at 0mm 0mm 5mm; mass 10g; with hub source logic; set source.volts 12V; set logic.volts 3.3V }
+}
+
+// The hub writes the fastest acceleration before its first goal, register 85, for it leads the servo along a way. The goals come behind that.
+scenario alone for 60ms {
+    set bench/source.volts 12V
+    at 50ms send bench/hub "fffffe0683550101fe23"
+}

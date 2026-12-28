@@ -39,7 +39,7 @@ all,counts_from,-,OUTPUT,-,pin=INPUT,4
 LM1085ISX-ADJ/NOPB,output_voltage,-,-,-,-,-
 LM1085ISX-ADJ/NOPB,reference_voltage,1.225V,1.250V,1.270V,-,5
 LM1085ISX-ADJ/NOPB,adjust_current,-,55uA,120uA,-,6
-LM1085ISX-ADJ/NOPB,short_current,?,?,-,-,6
+LM1085ISX-ADJ/NOPB,short_current,0.2A,0.5A,-,-,6
 LM1085ISX-ADJ/NOPB,quiescent_current,-,-,-,-,-
 LM1085ISX-ADJ/NOPB,line_regulation,-,0.015%,0.2%,vin=vout+1.5V..vout+15V,5
 LM1085ISX-ADJ/NOPB,load_regulation,-,0.1%,0.4%,iout=10mA..,5

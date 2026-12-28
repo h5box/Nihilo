@@ -1,0 +1,17 @@
+package "0.1.0"
+brief "Somebody who looks at five lights in a row and says what they show"
+
+// What it says, a line for each: `dark` and `3 shine` when nothing has moved for 0.7 s; `2 blinks` when the second one goes on and off, half a second each, while
+// those below it shine; `weak at 3` when the lowest one does that and the two above it shine; `alarm` when all have blinked three times, each for a fifth of a
+// second. A gap in the row that is none of these is `nonsense`.
+part Eye {
+    class harness
+    brief "Reads five lights, the lowest first"
+    pin 1 L1 input vih 2V vil 0.8V
+    pin 2 L2 input vih 2V vil 0.8V
+    pin 3 L3 input vih 2V vil 0.8V
+    pin 4 L4 input vih 2V vil 0.8V
+    pin 5 L5 input vih 2V vil 0.8V
+    pin 6 GND ground
+    behavior "eye.c" { symbol eye }
+}

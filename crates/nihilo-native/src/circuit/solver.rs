@@ -4,7 +4,7 @@
 
 use super::plan::{Cluster, MeterKind, NodeId, PlacedElement, Plan, STILL, TieKind, WatchKind, currents};
 use nihilo_ir::ElementKind;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write;
 
 /// Constants of an element in `nh_step.card`.
@@ -24,6 +24,10 @@ pub fn card_size(kind: ElementKind) -> usize {
         Npn | Pnp => 7,
     }
 }
+
+/// So many supplies of a cluster have what they draw written out number by number, and so many nodes that all meet each other their
+/// elimination, which is faster while they are few. Lists and loops do the rest, with the same steps in the same order.
+pub const WRITTEN_OUT: usize = 8;
 
 /// Where a voltage comes from.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -134,6 +138,7 @@ fn drop(a: End, b: End) -> String {
 struct Writer<'p, 'd> {
     plan: &'p Plan<'d>,
     cluster: usize,
+    written_out: usize,
     out: String,
     /// Does not change while Newton iterates.
     straight: System,
@@ -155,10 +160,11 @@ struct Writer<'p, 'd> {
 }
 
 /// Body of the solver of a cluster; the same for clusters that are built alike.
-pub fn body(plan: &Plan, cluster: usize) -> String {
+pub fn body(plan: &Plan, cluster: usize, written_out: usize) -> String {
     let mut w = Writer {
         plan,
         cluster,
+        written_out,
         out: String::new(),
         straight: System::default(),
         bent: System::default(),
@@ -697,8 +703,9 @@ impl Writer<'_, '_> {
             }
             let _ = writeln!(out, "double b{i} = {};", self.straight.right[&i].text());
         }
+        let shape = Shape::of(full, linear, self.written_out);
         for p in 0..linear {
-            eliminate(&mut out, &full, p, "a", |i| format!("b{i}"));
+            shape.eliminate(&mut out, p);
         }
 
         let mut names: Vec<String> = Vec::new();
@@ -709,14 +716,14 @@ impl Writer<'_, '_> {
             let _ = writeln!(out, "double {};", names.join(", "));
         }
         out += &self.declare;
-        let answers = self.answers(&full, linear);
+        let answers = self.answers(&shape);
         if linear < n {
-            self.rounds(&mut out, &full, linear, &answers);
+            self.rounds(&mut out, &shape, &answers);
         } else {
             out += &format!("const int round = 1;\n{answers}");
         }
         for p in (0..linear).rev() {
-            let terms: String = (p + 1..n).filter(|j| full[p][*j]).map(|j| format!(" - a{p}_{j} * v{j}")).collect();
+            let terms: String = (p + 1..n).filter(|j| shape.full[p][*j]).map(|j| format!(" - a{p}_{j} * v{j}")).collect();
             let _ = writeln!(out, "const double v{p} = (b{p}{terms}) * a{p};");
         }
         for i in 0..n {
@@ -734,28 +741,38 @@ impl Writer<'_, '_> {
     }
 
     /// Newton's method on the nodes that meet bent characteristics.
-    fn rounds(&mut self, out: &mut String, full: &[Vec<bool>], linear: usize, answers: &str) {
-        let n = full.len();
+    fn rounds(&mut self, out: &mut String, shape: &Shape, answers: &str) {
+        let (full, linear, late, n) = (&shape.full, shape.linear, shape.late, shape.full.len());
         *out += "int round = 1;\nfor (;; round++) {\n";
         *out += &self.evaluate;
+        if late < n {
+            let _ = writeln!(out, "double late[{0}][{0}], late_pivot[{0}], late_known[{0}], late_volts[{0}];", n - late);
+        }
         for (i, row) in full.iter().enumerate().skip(linear) {
+            let declare = |other: usize| if i.min(other) >= late { "" } else { "double " };
             for j in (linear..n).filter(|j| row[*j]) {
                 let mut sum = Sum(format!("a{i}_{j}"));
                 if let Some(s) = self.bent.matrix.remove(&(i, j)) {
                     sum.0 += &format!(" + ({})", s.text());
                 }
-                let _ = writeln!(out, "double m{i}_{j} = {};", sum.text());
+                let _ = writeln!(out, "{}{} = {};", declare(j), shape.entry("m", i, j), sum.text());
             }
             let mut sum = Sum(format!("b{i}"));
             if let Some(s) = self.bent.right.remove(&i) {
                 sum.0 += &format!(" + ({})", s.text());
             }
-            let _ = writeln!(out, "double r{i}_ = {};", sum.text());
+            let _ = writeln!(out, "{}{} = {};", declare(i), shape.known("m", i), sum.text());
         }
-        for p in linear..n {
-            eliminate(out, full, p, "m", |i| format!("r{i}_"));
+        for p in linear..late {
+            shape.eliminate(out, p);
         }
-        for p in (linear..n).rev() {
+        if late < n {
+            let _ = writeln!(out, "nh_take_apart({}, &late[0][0], late_pivot, late_known, late_volts);", n - late);
+        }
+        for p in (late..n).rev() {
+            let _ = writeln!(out, "const double w{p} = late_volts[{}];", p - late);
+        }
+        for p in (linear..late).rev() {
             let terms: String = (p + 1..n).filter(|j| full[p][*j]).map(|j| format!(" - m{p}_{j} * w{j}")).collect();
             let _ = writeln!(out, "const double w{p} = (r{p}_{terms}) * m{p};");
         }
@@ -794,9 +811,13 @@ impl Writer<'_, '_> {
 
     /// How the current drawn from each supply answers its voltage: at once, and at the
     /// end of the step, when the nodes have followed. Uses the factors of the matrix.
-    fn answers(&self, full: &[Vec<bool>], linear: usize) -> String {
+    fn answers(&self, shape: &Shape) -> String {
         let c = self.this();
+        let full = &shape.full;
         let (n, first, count) = (full.len(), full.len() + c.coils.len(), c.rails.len());
+        if count > self.written_out {
+            return self.listed_answers(shape);
+        }
         let mut out = String::new();
         for rail in 0..count {
             let at = first + rail;
@@ -811,13 +832,13 @@ impl Writer<'_, '_> {
             }
             for (i, row) in full.iter().enumerate() {
                 for p in (0..i).filter(|p| row[*p]) {
-                    let _ = writeln!(out, "t{rail}_{i} -= f{i}_{p} * t{rail}_{p};");
+                    let _ = writeln!(out, "t{rail}_{i} -= {} * t{rail}_{p};", shape.factor(i, p));
                 }
             }
             for p in (0..n).rev() {
-                let m = if p < linear { "a" } else { "m" };
-                let terms: String = (p + 1..n).filter(|j| full[p][*j]).map(|j| format!(" - {m}{p}_{j} * h{rail}_{j}")).collect();
-                let _ = writeln!(out, "const double h{rail}_{p} = (t{rail}_{p}{terms}) * {m}{p};");
+                let entry = |j: usize| shape.entry(shape.letter(p), p, j);
+                let terms: String = (p + 1..n).filter(|j| full[p][*j]).map(|j| format!(" - {} * h{rail}_{j}", entry(j))).collect();
+                let _ = writeln!(out, "const double h{rail}_{p} = (t{rail}_{p}{terms}) * {};", shape.pivot(p));
             }
             let own = sum(self.straight.draws.get(&(at, None)), self.bent.draws.get(&(at, None)), None);
             let pins: String = (0..n).map(|i| format!(" + s->leads[{}]", i * count + rail)).collect();
@@ -835,6 +856,79 @@ impl Writer<'_, '_> {
         if count > 1 {
             let _ = write!(out, "if (s->mutual) {{\n{}}}\n", self.mutual(n, first, count));
         }
+        out
+    }
+
+    /// The same numbers, bit for bit, from lists: written out they grow with the third power of the boards on one line.
+    fn listed_answers(&self, shape: &Shape) -> String {
+        let c = self.this();
+        let full = &shape.full;
+        let (n, first, count) = (full.len(), full.len() + c.coils.len(), c.rails.len());
+        let text = |s: Option<&Sum>| s.map(|s| s.text().to_string());
+        let both = |straight: Option<&Sum>, bent: Option<&Sum>| {
+            let known: Vec<String> = [straight, bent].into_iter().flatten().map(|s| format!("({})", s.text())).collect();
+            (!known.is_empty()).then(|| known.join(" + "))
+        };
+        let mut out = String::new();
+        let mut list = |name: &str, rows: Vec<Vec<(usize, Vec<String>)>>, values: &[&str]| {
+            let (mut from, mut at, mut of) = (vec![0], Vec::new(), vec![Vec::new(); values.len()]);
+            for row in rows {
+                for (place, texts) in row {
+                    at.push(place);
+                    of.iter_mut().zip(texts).for_each(|(of, text)| of.push(text));
+                }
+                from.push(at.len());
+            }
+            if at.is_empty() {
+                // C has no empty arrays.
+                at.push(0);
+                of.iter_mut().for_each(|of| of.push("0".into()));
+            }
+            let numbers = |of: &[usize]| of.iter().map(usize::to_string).collect::<Vec<_>>().join(", ");
+            let _ = writeln!(out, "static const int {name}_from[] = {{{}}}, {name}_at[] = {{{}}};", numbers(&from), numbers(&at));
+            for (value, of) in values.iter().zip(of) {
+                let _ = writeln!(out, "double {name}{value}[] = {{{}}};", of.join(", "));
+            }
+        };
+        list("below", (0..n).map(|i| (0..i).filter(|p| full[i][*p]).map(|p| (p, vec![shape.factor(i, p)])).collect()).collect(), &[""]);
+        list(
+            "above",
+            (0..n).map(|p| (p + 1..n).filter(|j| full[p][*j]).map(|j| (j, vec![shape.entry(shape.letter(p), p, j)])).collect()).collect(),
+            &[""],
+        );
+        let near = |of: &dyn Fn(usize, usize) -> Option<Vec<String>>, places: usize| -> Vec<Vec<(usize, Vec<String>)>> {
+            (0..count).map(|rail| (0..places).filter_map(|i| of(rail, i).map(|text| (i, text))).collect()).collect()
+        };
+        list(
+            "push",
+            near(
+                &|rail, i| both(self.straight.pushes.get(&(i, first + rail)), self.bent.pushes.get(&(i, first + rail))).map(|t| vec![t]),
+                n,
+            ),
+            &[""],
+        );
+        let zero = |t: Option<String>| t.unwrap_or_else(|| "0".into());
+        let two = |straight: Option<&Sum>, bent: Option<&Sum>| {
+            (straight.is_some() || bent.is_some()).then(|| vec![zero(text(straight)), zero(text(bent))])
+        };
+        let draws = |rail: usize, i: usize| {
+            let key = (first + rail, Some(i));
+            two(self.straight.draws.get(&key), self.bent.draws.get(&key))
+        };
+        list("draw", near(&draws, n), &["", "_bent"]);
+        let direct = |rail: usize, other: usize| {
+            let key = (first + rail, first + other);
+            two(self.straight.direct.get(&key), self.bent.direct.get(&key)).filter(|_| rail != other)
+        };
+        list("direct", near(&direct, count), &["", "_bent"]);
+        let own = |rail: usize| zero(both(self.straight.draws.get(&(first + rail, None)), self.bent.draws.get(&(first + rail, None))));
+        let _ = writeln!(out, "double own[] = {{{}}};", (0..count).map(own).collect::<Vec<_>>().join(", "));
+        let _ = writeln!(out, "double pivot[] = {{{}}};", (0..n).map(|p| shape.pivot(p)).collect::<Vec<_>>().join(", "));
+        let _ = writeln!(
+            out,
+            "nh_answer(s, &(nh_answers){{{n}, {count}, {{below_from, below_at, below, 0}}, {{above_from, above_at, above, 0}}, \
+             {{push_from, push_at, push, 0}}, {{draw_from, draw_at, draw, draw_bent}}, {{direct_from, direct_at, direct, direct_bent}}, own, pivot}});"
+        );
         out
     }
 
@@ -883,36 +977,149 @@ impl System {
     }
 }
 
-/// Leaves out constants that nobody uses.
-fn tidy(mut text: String) -> String {
-    loop {
-        let unused = |line: &&str| {
-            let name = line.strip_prefix("const double ").and_then(|l| l.split(' ').next());
-            name.is_some_and(|name| text.lines().filter(|l| mentions(l, name)).count() == 1)
-        };
-        let Some(line) = text.lines().find(unused) else { return text };
-        let at = line.as_ptr() as usize - text.as_ptr() as usize;
-        text.replace_range(at..at + line.len() + 1, "");
+/// Which numbers of the matrix are not 0 once it is taken apart, and what they are called.
+struct Shape {
+    full: Vec<Vec<bool>>,
+    /// The nodes before this one meet nothing that bends.
+    linear: usize,
+    /// From this node on everything is coupled with everything, as the supplies of many boards on one line are: these numbers stand in
+    /// arrays, and loops take them apart. The number of nodes if there are few of them.
+    late: usize,
+}
+
+impl Shape {
+    fn of(full: Vec<Vec<bool>>, linear: usize, written_out: usize) -> Shape {
+        let n = full.len();
+        let late = (linear..n).find(|q| (*q..n).all(|i| full[i][*q..].iter().all(|x| *x))).unwrap_or(n);
+        Shape { full, linear, late: if n - late > written_out { late } else { n } }
+    }
+    fn letter(&self, p: usize) -> &'static str {
+        if p < self.linear { "a" } else { "m" }
+    }
+    /// Of the matrix while the row before `j` is taken out of those below, or of what is left of it then.
+    fn entry(&self, m: &str, i: usize, j: usize) -> String {
+        if m == "m" && i.min(j) >= self.late { format!("late[{}][{}]", i - self.late, j - self.late) } else { format!("{m}{i}_{j}") }
+    }
+    /// How often row `p` was taken from row `i`.
+    fn factor(&self, i: usize, p: usize) -> String {
+        if p >= self.late { self.entry("m", i, p) } else { format!("f{i}_{p}") }
+    }
+    /// 1 / what stood on the diagonal.
+    fn pivot(&self, p: usize) -> String {
+        if p >= self.late { format!("late_pivot[{}]", p - self.late) } else { format!("{}{p}", self.letter(p)) }
+    }
+    fn known(&self, m: &str, i: usize) -> String {
+        match m {
+            "a" => format!("b{i}"),
+            _ if i >= self.late => format!("late_known[{}]", i - self.late),
+            _ => format!("r{i}_"),
+        }
+    }
+    fn eliminate(&self, out: &mut String, p: usize) {
+        let (n, m) = (self.full.len(), self.letter(p));
+        let _ = writeln!(out, "const double {m}{p} = 1 / {m}{p}_{p};");
+        for i in (p + 1..n).filter(|i| self.full[*i][p]) {
+            let _ = writeln!(out, "const double f{i}_{p} = {m}{i}_{p} * {m}{p};");
+            for j in (p + 1..n).filter(|j| self.full[p][*j]) {
+                let _ = writeln!(out, "{} -= f{i}_{p} * {m}{p}_{j};", self.entry(m, i, j));
+            }
+            let _ = writeln!(out, "{} -= f{i}_{p} * {};", self.known(m, i), self.known(m, p));
+        }
     }
 }
 
-/// The text uses this variable.
-fn mentions(text: &str, name: &str) -> bool {
-    text.match_indices(name).any(|(at, _)| {
-        let before = text[..at].chars().next_back();
-        let after = text[at + name.len()..].chars().next();
-        !before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_') && !after.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
-    })
+/// Leaves out constants that nobody uses, and then those that only these have used.
+fn tidy(text: String) -> String {
+    let lines: Vec<&str> = text.split_inclusive('\n').collect();
+    let named = |line: usize| lines[line].strip_prefix("const double ").and_then(|l| l.split(' ').next());
+    // In which lines a name stands. Sixty boards on one line are one text of megabytes, so it is read once.
+    let mut at: HashMap<&str, BTreeSet<usize>> = (0..lines.len()).filter_map(named).map(|name| (name, BTreeSet::new())).collect();
+    for (i, line) in lines.iter().enumerate() {
+        for name in names(line) {
+            if let Some(at) = at.get_mut(name) {
+                at.insert(i);
+            }
+        }
+    }
+    let mut left = vec![true; lines.len()];
+    let mut todo: Vec<usize> = (0..lines.len()).collect();
+    while let Some(i) = todo.pop() {
+        if !left[i] || named(i).is_none_or(|name| at[name].len() != 1) {
+            continue;
+        }
+        left[i] = false;
+        for name in names(lines[i]) {
+            if let Some(at) = at.get_mut(name) {
+                at.remove(&i);
+                todo.extend(at.first().filter(|_| at.len() == 1));
+            }
+        }
+    }
+    lines.iter().zip(left).filter(|(_, left)| *left).map(|(line, _)| *line).collect()
 }
 
-fn eliminate(out: &mut String, full: &[Vec<bool>], p: usize, m: &str, right: impl Fn(usize) -> String) {
-    let n = full.len();
-    let _ = writeln!(out, "const double {m}{p} = 1 / {m}{p}_{p};");
-    for i in (p + 1..n).filter(|i| full[*i][p]) {
-        let _ = writeln!(out, "const double f{i}_{p} = {m}{i}_{p} * {m}{p};");
-        for j in (p + 1..n).filter(|j| full[p][*j]) {
-            let _ = writeln!(out, "{m}{i}_{j} -= f{i}_{p} * {m}{p}_{j};");
+/// Names and numbers in a text.
+fn names(text: &str) -> impl Iterator<Item = &str> {
+    text.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|name| !name.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// As long as a machine of sixty boards on one line, of which every constant uses the one before it: nobody needs the second chain.
+    #[test]
+    fn a_long_text_is_tidied_in_no_time() {
+        let mut text = String::from("double v = 0;\n");
+        for chain in ["a", "b"] {
+            let _ = writeln!(text, "const double {chain}0 = s->card[0];");
+            (1..20_000).for_each(|i| writeln!(text, "const double {chain}{i} = {chain}{} * v;", i - 1).unwrap());
         }
-        let _ = writeln!(out, "{} -= f{i}_{p} * {};", right(i), right(p));
+        text += "/* a1 */\nv = a19999 + b1x;\n";
+        let begun = std::time::Instant::now();
+        let left = tidy(text.clone());
+        assert!(begun.elapsed().as_secs_f64() < 2.0, "{:?}", begun.elapsed());
+        assert_eq!(left, text.lines().filter(|l| !l.starts_with("const double b")).map(|l| format!("{l}\n")).collect::<String>());
+    }
+
+    /// All boards of a machine of the examples as one circuit.
+    fn machine(place: &str) -> crate::machine::Whole {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples").join(place);
+        let Ok(nihilo_lang::Found::Machine(p)) = nihilo_lang::Found::load(&root) else { panic!("{} is no machine", root.display()) };
+        let c = nihilo_lang::compile_machine(&p);
+        let projects: Vec<&nihilo_lang::Project> = c.devices.iter().map(|u| &u.project).collect();
+        crate::machine::Whole::of(c.machine.as_ref().unwrap(), &root, &projects).unwrap()
+    }
+
+    /// Ten times the boards on one line were 120 times the text, 72 MB, and no compiler came to an end with it.
+    #[test]
+    fn the_text_grows_with_the_boards_and_not_with_their_third_power() {
+        let [few, many] = ["busbars/four", "busbars"].map(|place| super::super::tables::source(&Plan::of(&machine(place).design)).len());
+        assert!(many < 15 * few, "{few} bytes for 6 boards, {many} for 62");
+    }
+
+    /// Every solver of six boards on one line, in both forms, with numbers of chance: they agree in every bit.
+    #[test]
+    fn lists_and_loops_give_what_is_written_out() {
+        let whole = machine("busbars/four");
+        let plan = Plan::of(&whole.design);
+
+        let dir = std::env::temp_dir().join(format!("nihilo-forms-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for (name, written_out) in [("lists", 0), ("plain", usize::MAX)] {
+            let text = super::super::tables::source_with(&plan, written_out);
+            assert_eq!(text.contains("nh_answer(") && text.contains("nh_take_apart("), name == "lists");
+            std::fs::write(dir.join(format!("{name}.c")), format!("#define nh_design {name}\n{text}")).unwrap();
+        }
+        std::fs::write(dir.join("both.c"), include_str!("../../tests/fake/forms.c")).unwrap();
+        let program = dir.join("both");
+        let mut clang = std::process::Command::new("clang");
+        clang.args(crate::cc::HOST_FLAGS).arg("-I").arg(concat!(env!("CARGO_MANIFEST_DIR"), "/rt"));
+        let math = concat!(env!("CARGO_MANIFEST_DIR"), "/rt/nh_math.c");
+        let made = clang.args(["both.c", "lists.c", "plain.c", math, "-lm", "-o"]).arg(&program).current_dir(&dir).output().unwrap();
+        assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+        let run = std::process::Command::new(&program).output().unwrap();
+        assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stdout));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

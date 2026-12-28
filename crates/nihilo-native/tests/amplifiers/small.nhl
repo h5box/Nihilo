@@ -1,0 +1,63 @@
+// Three amplifiers of an STM32G431 with their outputs at pins, each set up in another way; `main.c` does that by the registers.
+use mcu/stm32, passive, world/bench-supply
+device Small {
+    net V3V3 3.3V
+    net GND ground
+    net O1
+    net O2
+    net O3
+    mcu: Stm32g431cb(amplifiers: 1)
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VBAT -- V3V3
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSSA -- GND
+    // The first with a gain of 16 whose resistors end at PA3, as on ST's board for a motor, and 10 kohm more behind it
+    mcu.PA3 -- r1: Res(10k) -- GND
+    mcu.PA2 -- O1 -- t1: TestPoint
+    // The second with both resistors outside
+    mcu.PA6 -- r2: Res(30k) -- mcu.PA5
+    mcu.PA5 -- r3: Res(10k) -- GND
+    mcu.PA6 -- O2 -- t2: TestPoint
+    // The third with a gain of 8 and a capacitor beside its larger resistor
+    mcu.PB1 -- c1: Cap(1nF) -- mcu.PB2
+    mcu.PB1 -- O3 -- t3: TestPoint
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        one: BenchSupply
+        one.P -- mcu.PA1
+        one.N -- GND
+        two: BenchSupply
+        two.P -- mcu.PA7
+        two.N -- GND
+        three: BenchSupply
+        three.P -- mcu.PB0
+        three.N -- GND
+    }
+}
+scenario works for 12ms {
+    at 0s set supply.volts 3.3V
+    at 0s set one.volts 0.15V
+    at 0s set two.volts 0.5V
+    at 0s set three.volts 0.1V
+    // 1 + 150 / (10 + 10) times 150 mV
+    expect volts O1 1.270V..1.280V from 9ms to 10ms
+    expect volts O2 1.995V..2.005V from 9ms to 10ms
+    expect volts O3 0.795V..0.805V from 9ms to 10ms
+    // A step goes through the capacitor at once and once only, the other seven times come with 70 kohm and 1 nF: after
+    // these 70 us 0.9 V and 0.7 V less an e-th part
+    at 10ms set three.volts 0.2V
+    expect volts O3 0.92V..1.04V from 10.004ms to 10.010ms
+    expect volts O3 1.32V..1.37V from 10.069ms to 10.071ms
+    expect volts O3 1.595V..1.605V from 11ms
+    // No output comes nearer to its supplies than 100 mV.
+    at 10.5ms set two.volts 1V
+    expect volts O2 3.19V..3.21V from 11ms
+}

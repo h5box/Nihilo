@@ -1,7 +1,7 @@
 part,item,least,typical,most,condition,page
 all,lines,-,4x,-,-,1
 all,direction,-,auto,-,-,1
-all,drives,-,?,-,-,19
+all,drives,-,pass,-,-,19
 all,pull_ohms,-,10kohm,-,-,20
 all,hold_ohms,-,-,-,-,-
 all,pass_ohms,-,-,-,-,-
@@ -22,8 +22,8 @@ all,output_high,0.8xVCC,-,-,pin=B2 vcc=2.3V..5.5V isource=20uA,10
 all,output_high,0.8xVCC,-,-,pin=B3 vcc=2.3V..5.5V isource=20uA,10
 all,output_high,0.8xVCC,-,-,pin=B4 vcc=2.3V..5.5V isource=20uA,10
 all,supply_order,-,a-below-b,-,-,9
-all,data_rate,?,-,?,drive=push-pull,16
-all,delay,-,-,?,-,15
+all,data_rate,24Mbit/s,-,-,drive=push-pull,16
+all,delay,-,-,3.1ns,-,15
 all,supply_current_a,-,-,2.4uA,-,10
 all,supply_current_b,-,-,12uA,-,10
 all,input_capacitance,-,5pF,6.5pF,-,11

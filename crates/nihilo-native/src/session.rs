@@ -734,6 +734,11 @@ impl Session {
         (0..self.known.design.parts.len()).filter(|&p| self.known.consoles[p] && self.known.readers[p]).collect()
     }
 
+    /// Parts that show a picture: displays, and lamps with a chip of their own.
+    pub fn displays(&self) -> Vec<PartId> {
+        (0..self.known.design.parts.len()).filter(|&p| self.known.displays[p]).collect()
+    }
+
     pub fn reset_stats(&mut self) -> Result<(), Diag> {
         self.tell(Request::Forget, &Writer::default())
     }

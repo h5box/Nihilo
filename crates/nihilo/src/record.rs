@@ -1,9 +1,9 @@
 //! An empty table with a line for each board of a machine, to be filled in by hand while it is built: what was done and whether it passed.
 
-use crate::labels;
 use crate::prints::File;
 use crate::steps::escaped;
 use crate::words::Words;
+use crate::{cables, labels};
 use nihilo_ir::machine::{Machine, UnitId};
 use nihilo_ir::{PartId, StimulusDef};
 use std::fmt::Write as _;
@@ -28,7 +28,8 @@ fn page(m: &Machine, words: &Words) -> String {
     let title = escaped(&words.fill("Record of the boards of {what}", &[("what", &m.name)]));
     let which =
         words.fill("Machine ____ of {n}. Tick what is done and good, write down what is not.", &[("n", &m.limits.quantity.to_string())]);
-    let plugged = |id: UnitId| m.cables.iter().any(|c| c.from.0 == id || c.to.0 == id);
+    let plugged = |id: UnitId| m.cables.iter().any(|c| c.from.unit == id || c.to.unit == id);
+    let soldered = m.cables.iter().any(|c| cables::is_soldered(m, &c.from) || cables::is_soldered(m, &c.to));
     // Whether there is anything to tick for this board.
     type Asked<'a> = (&'a str, Box<dyn Fn(UnitId) -> bool + 'a>);
     let columns: Vec<Asked> = vec![
@@ -36,7 +37,7 @@ fn page(m: &Machine, words: &Words) -> String {
         ("Firmware in it", Box::new(|id| !m.design(id).firmware.is_empty())),
         ("Set as said here", Box::new(|id| !labels::settings(m, m.units[id].design).is_empty())),
         ("Fixed", Box::new(|id| m.units[id].mount.is_some())),
-        ("Cables plugged in", Box::new(plugged)),
+        (if soldered { "Cables plugged in or soldered" } else { "Cables plugged in" }, Box::new(plugged)),
         ("Works in the machine", Box::new(|_| true)),
     ];
     // Nothing is asked that no board has.

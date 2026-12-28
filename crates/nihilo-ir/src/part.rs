@@ -147,6 +147,9 @@ pub struct PartDef {
     /// Its model says how warm it is.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub tells_temperature: bool,
+    /// Of a camera: what it sees.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lens: Option<Lens>,
     #[serde(default)]
     pub span: Option<Span>,
 }
@@ -175,6 +178,16 @@ impl PartDef {
     }
     pub fn is_virtual(&self) -> bool {
         self.class == PartClass::Harness
+    }
+    /// Bare holes with copper around them, into which somebody solders wires.
+    pub fn takes_wires(&self) -> bool {
+        let drilled = |p: &PinDef| self.hole_mm(p).is_some();
+        self.class == PartClass::TestPoint && !self.pins.is_empty() && self.pins.iter().all(drilled)
+    }
+    /// How wide the hole at this pin is, of several or of a slot the most that a round wire has.
+    pub fn hole_mm(&self, pin: &PinDef) -> Option<f64> {
+        let pads = self.footprints.iter().flat_map(|f| &f.pads).filter(|p| pin.pads.contains(&p.num));
+        pads.filter_map(|p| p.drill).map(|(a, b)| a.min(b)).max_by(f64::total_cmp)
     }
     /// It has a footprint and a place in the layout.
     pub fn on_board(&self) -> bool {
@@ -1118,6 +1131,36 @@ pub enum Side {
 pub struct EdgeMount {
     pub faces: Side,
     pub offset_mm: f64,
+}
+
+/// What a camera sees, in the axes of its part: z up from the surface that it stands on.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Lens {
+    /// The glass. All that it sees is seen from here.
+    pub at_mm: (f64, f64, f64),
+    /// A unit vector into the picture.
+    pub out: (f64, f64, f64),
+    /// And one towards the upper edge of the picture.
+    pub up: (f64, f64, f64),
+    /// Angles across the whole picture and up, as its maker gives them.
+    pub view_deg: (f64, f64),
+    /// Of the whole picture, across and up.
+    pub pixels: (u32, u32),
+    /// The first is what somebody gets who does not ask.
+    pub modes: Vec<PictureMode>,
+    /// From where to where it is sharp; without an end as far as one can see.
+    pub sharp_mm: Option<(f64, Option<f64>)>,
+}
+
+/// One kind of picture that a camera gives.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PictureMode {
+    pub pixels: (u32, u32),
+    /// Pictures a second.
+    pub hertz: f64,
+    /// If the document says what is left of the whole picture.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view_deg: Option<(f64, f64)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

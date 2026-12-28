@@ -218,4 +218,30 @@ static double nh_flow(nh_element_kind kind, const double *card, const double *v)
     }
 }
 
+/* The same of one whose ends all lie on ground, as the resistor of an amplifier does when a pin beside ground touches
+ * it: no cluster solves for it, and nothing but itself says what flows. A coil has nothing that begins a current, a
+ * cell is as full as it was put in. */
+static double nh_flow_in_ground(nh_element_kind kind, const double *p, const nh_about *how) {
+    const double v[6] = {0};
+    double card[32] = {0};
+    switch (kind) {
+    case NH_INDUCTOR:
+    case NH_PMSM:
+    case NH_DCMOTOR:
+    case NH_BRIDGE:
+    case NH_OPAMP:
+    case NH_SENSE:
+        return 0;
+    case NH_BATTERY: {
+        nh_make_card(kind, p, how, card);
+        const nh_cell *b = (const nh_cell *)card;
+        double amps = -nh_hold(b, 0).k / b->ohms;
+        return b->both ? amps : smaller(amps, 0);
+    }
+    default:
+        nh_make_card(kind, p, how, card);
+        return nh_flow(kind, card, v);
+    }
+}
+
 #endif

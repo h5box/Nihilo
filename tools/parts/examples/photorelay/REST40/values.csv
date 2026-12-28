@@ -1,0 +1,8 @@
+part,item,least,typical,most,condition,page
+all,contact,-,closed,-,-,1
+all,light_voltage,-,1.2V,1.5V,if=10mA,5
+all,light_reverse,-,-,5V,-,3
+all,light_on,-,0.9mA,3mA,-,5
+all,on_ohms,-,8ohm,14ohm,if=0mA,5
+all,on_time,-,0.5ms,1ms,if=10mA,5
+all,off_time,-,0.2ms,1ms,if=10mA,5

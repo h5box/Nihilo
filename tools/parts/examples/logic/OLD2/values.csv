@@ -1,0 +1,14 @@
+part,item,least,typical,most,condition,page
+all,function,-,nand,-,-,1
+all,gates,-,4x,-,-,1
+all,gate_inputs,-,2x,-,-,1
+all,output,-,push-pull,-,-,1
+all,input_rise,2.2V,2.9V,3.6V,vcc=5V,2
+all,input_rise,6.8V,8.8V,10.8V,vcc=15V,2
+all,input_fall,0.9V,1.9V,2.8V,vcc=5V,2
+all,input_fall,4V,5.8V,7.4V,vcc=15V,2
+all,output_low,-,-,0.4V,vcc=5V isink=0.4mA,2
+all,output_low,-,-,1.5V,vcc=15V isink=2mA,2
+all,delay,-,150ns,300ns,vcc=5V,2
+all,delay,-,60ns,120ns,vcc=15V,2
+all,supply_current,-,-,4uA,vcc=15V,2

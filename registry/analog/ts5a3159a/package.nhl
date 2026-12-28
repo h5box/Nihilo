@@ -1,0 +1,51 @@
+package "1.0.0"
+brief "1 of 2, 800 mohm, 1.65 V to 5.5 V, SOT-23-6"
+
+use model/analog-switch
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCDS200F, revision F, JANUARY
+// 2018.
+part Ts5a3159a {
+    class logic
+    brief "TS5A3159ADBVR, 1 of 2, 800 mohm, 1.65 V to 5.5 V, SOT-23-6"
+    pin 1 NO analog supply VCC absolute -0.5V..5.5V over-supply 0.5V capacitance 18pF leakage 100nA max 200mA
+    pin 2 GND ground
+    pin 3 NC analog supply VCC absolute -0.5V..5.5V over-supply 0.5V capacitance 18pF leakage 100nA max 200mA
+    pin 4 COM analog supply VCC absolute -0.5V..5.5V over-supply 0.5V capacitance 37pF leakage 100nA max 200mA
+    pin 5 VCC power-in draws 500nA operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 6 IN input supply VCC vih 2.4V vil 0.071 408mV absolute -0.5V..6.5V leakage 100nA required
+    param volts_1 voltage 1.65V
+    param ron_1 resistance 5ohm
+    param volts_2 voltage 3V
+    param ron_2 resistance 1.3ohm
+    param volts_3 voltage 4.5V
+    param ron_3 resistance 800mohm
+    param on time 35ns
+    param off time 30ns
+    param quiet current 500nA
+    need decoupling VCC 100nF within 5mm
+    assumes "What it chooses at address 0, 1 and so on, COM: NC, NO."
+    assumes "Its resistance is the typical one of the document over the whole range of the signal; between the supplies of the table it goes with 1 / V. Left out: that it goes with the signal, and the charge that it injects."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        switch x0 NC COM ron 1.3ohm roff 1Gohm
+        switch x1 NO COM ron 1.3ohm roff 1Gohm
+    }
+    behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on 1.57V off 1.48V }
+    rating { watts 0.75W; theta-ja 165C/W; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TS5A3159ADBVR"; lcsc "C128405"
+        cpl 180deg guessed
+        price 0.6967USD; price 0.5688USD from 10; price 0.5033USD from 30
+        price 0.441USD from 100; price 0.3902USD from 500; price 0.3705USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/ts5a3159a.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

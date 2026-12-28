@@ -1,0 +1,62 @@
+package "0.2.0"
+brief "Plated holes with gold rings, for wires that somebody solders"
+
+// The wires come from the side of the cells and are soldered outside: there only the solder stands out, 1 mm at most, and each wire reaches
+// 2 mm down before it bends. The bodies below stand for no more than that.
+
+// 0.75 mm2 is 0.98 mm thick as one strand and some 1.2 mm as many. 0.5 mm of play lets the solder flow through. The rings are 0.75 mm wide,
+// and 1.4 mm of board lie between a plus and its minus. The two plus stand at the ends, so that no drop of solder joins a plus with a minus of the other pair.
+part PowerWires {
+    class test-point
+    brief "Four plated holes for wires of 0.75 mm2: from the pack, and to the motor board"
+    pin 1 BATP passive
+    pin 2 BATM passive
+    pin 3 MOTM passive
+    pin 4 MOTP passive
+    footprint "HOLES-4x1.7" {
+        pad 1 tht circle 3.2mm x 3.2mm at -7.2mm 0mm drill 1.7mm
+        pad 2 tht circle 3.2mm x 3.2mm at -2.6mm 0mm drill 1.7mm
+        pad 3 tht circle 3.2mm x 3.2mm at 2.6mm 0mm drill 1.7mm
+        pad 4 tht circle 3.2mm x 3.2mm at 7.2mm 0mm drill 1.7mm
+        courtyard 17.8mm x 3.4mm
+    }
+    body 0.1mm x 0.1mm x 1mm leads 2mm color "#c87a3c"
+}
+
+// AWG 28 to 24, or a leg of the thermistor, 0.5 mm square.
+part PackWires {
+    class test-point
+    brief "Four plated holes in a row, 1.9 mm apart: two taps between the cells and two legs of the thermistor"
+    pin 1 TAP1 passive
+    pin 2 TAP2 passive
+    pin 3 NTC1 passive
+    pin 4 NTC2 passive
+    footprint "HOLES-4x0.9" {
+        pad 1 tht circle 1.5mm x 1.5mm at -2.85mm 0mm drill 0.9mm
+        pad 2 tht circle 1.5mm x 1.5mm at -0.95mm 0mm drill 0.9mm
+        pad 3 tht circle 1.5mm x 1.5mm at 0.95mm 0mm drill 0.9mm
+        pad 4 tht circle 1.5mm x 1.5mm at 2.85mm 0mm drill 0.9mm
+        courtyard 7.4mm x 1.7mm
+    }
+    body 0.1mm x 0.1mm x 1mm leads 2mm color "#c87a3c"
+}
+
+// The first hole is square.
+part DriveWires {
+    class test-point
+    brief "Five plated holes in a row, 2 mm apart, for the thin wires to the motor board"
+    pin 1 GND passive
+    pin 2 CMD passive
+    pin 3 TELL passive
+    pin 4 HOLD passive
+    pin 5 V3V3 passive
+    footprint "HOLES-5x0.8" {
+        pad 1 tht rect 1.4mm x 1.4mm at -4mm 0mm drill 0.8mm
+        pad 2 tht circle 1.4mm x 1.4mm at -2mm 0mm drill 0.8mm
+        pad 3 tht circle 1.4mm x 1.4mm at 0mm 0mm drill 0.8mm
+        pad 4 tht circle 1.4mm x 1.4mm at 2mm 0mm drill 0.8mm
+        pad 5 tht circle 1.4mm x 1.4mm at 4mm 0mm drill 0.8mm
+        courtyard 9.6mm x 1.6mm
+    }
+    body 0.1mm x 0.1mm x 1mm leads 2mm color "#c87a3c"
+}

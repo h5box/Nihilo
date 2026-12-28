@@ -1,4 +1,6 @@
 part,item,least,typical,most,condition,page
+all,case_x,-,3.8mm,-,-,6
+all,case_y,-,3.5mm,-,-,6
 all,contact_form,-,2c,-,-,2
 all,latching,-,no,-,-,2
 G6K-2F-Y_DC5,coil_voltage,-,5V,-,-,3
@@ -6,7 +8,7 @@ G6K-2F-Y_DC5,coil_ohms,-,237ohm,-,-,3
 all,coil_power,-,100mW,-,-,3
 all,pull_in,-,-,80%,-,3
 all,drop_out,10%,-,-,-,3
-all,coil_most,-,-,?,-,3
+all,coil_most,-,-,-,-,-
 all,contact_ohms,-,-,100mohm,-,3
 all,switch_dc,-,1A,-,v=30V,3
 all,switch_ac,-,0.3A,-,v=125V,3

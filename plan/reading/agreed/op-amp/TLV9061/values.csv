@@ -27,5 +27,3 @@ all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,V+,-,pin=IN+,10
 all,counts_from,-,V+,-,pin=IN-,10
-all,counts_from,-,-,-,pin=INP,10
-all,counts_from,-,-,-,pin=INN,10

@@ -2,6 +2,17 @@ part,item,least,typical,most,condition,page
 all,channels,-,1x,-,-,1
 all,output,-,transistor,-,-,1
 all,transfer,200%,-,400%,if=5mA vce=5V,3
+all,transfer_over_current,-,0.27x,-,if=0.5mA,4
+all,transfer_over_current,-,0.46x,-,if=1mA,4
+all,transfer_over_current,-,0.68x,-,if=2mA,4
+all,transfer_over_current,-,1.23x,-,if=10mA,4
+all,transfer_over_current,-,1.28x,-,if=20mA,4
+all,transfer_over_current,-,0.74x,-,if=50mA,4
+all,transfer_over_temperature,-,1.02x,-,t=-40C,4
+all,transfer_over_temperature,-,1.06x,-,t=0C,4
+all,transfer_over_temperature,-,0.86x,-,t=50C,4
+all,transfer_over_temperature,-,0.74x,-,t=75C,4
+all,transfer_over_temperature,-,0.61x,-,t=100C,4
 all,light_voltage,-,1.2V,1.4V,if=20mA,3
 all,light_curve,-,1.08V,-,if=1mA,4
 all,light_curve,-,1.16V,-,if=5mA,4
@@ -12,6 +23,7 @@ all,saturation,-,0.1V,0.2V,if=20mA ic=1mA,3
 all,dark_current,-,-,100nA,vce=20V,3
 all,rise_time,-,-,18us,rl=100ohm,3
 all,fall_time,-,-,18us,rl=100ohm,3
+all,fall_time_weak,-,-,-,-,-
 all,delay_on,-,-,-,-,-
 all,delay_off,-,-,-,-,-
 all,peak_current,-,-,-,-,-

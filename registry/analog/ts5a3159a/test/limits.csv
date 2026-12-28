@@ -1,0 +1,18 @@
+# Texas Instruments, SCDS200F, revision F, JANUARY 2018
+part,what,pin,low,high,page
+Ts5a3159a,absolute,NO,-0.5V,5.5V,4
+Ts5a3159a,over-supply,NO,,0.5V,4
+Ts5a3159a,max,NO,,200mA,4
+Ts5a3159a,absolute,NC,-0.5V,5.5V,4
+Ts5a3159a,over-supply,NC,,0.5V,4
+Ts5a3159a,max,NC,,200mA,4
+Ts5a3159a,absolute,COM,-0.5V,5.5V,4
+Ts5a3159a,over-supply,COM,,0.5V,4
+Ts5a3159a,max,COM,,200mA,4
+Ts5a3159a,absolute,VCC,-0.5V,6.5V,4
+Ts5a3159a,operating,VCC,1.65V,5.5V,4
+Ts5a3159a,absolute,IN,-0.5V,6.5V,4
+Ts5a3159a,theta-ja,,,165C/W,4
+Ts5a3159a,ambient,,-40C,85C,4
+Ts5a3159a,esd-hbm,,,2000V,4
+Ts5a3159a,watts,,,,-

@@ -37,10 +37,6 @@ all,output_low,-,-,0.8V,pin=B1Y vcc=4.5V isink=12mA,9
 all,output_low,-,-,0.8V,pin=B2Y vcc=4.5V isink=12mA,9
 all,output_low,-,-,0.8V,pin=B3Y vcc=4.5V isink=12mA,9
 all,output_low,-,-,0.8V,pin=B4Y vcc=4.5V isink=12mA,9
-all,output_high,?,-,-,pin=B1Y vcc=1.1V..5.5V isource=0.1mA,9
-all,output_high,?,-,-,pin=B2Y vcc=1.1V..5.5V isource=0.1mA,9
-all,output_high,?,-,-,pin=B3Y vcc=1.1V..5.5V isource=0.1mA,9
-all,output_high,?,-,-,pin=B4Y vcc=1.1V..5.5V isource=0.1mA,9
 all,output_high,0.82V,-,-,pin=B1Y vcc=1.1V isource=0.5mA,9
 all,output_high,0.82V,-,-,pin=B2Y vcc=1.1V isource=0.5mA,9
 all,output_high,0.82V,-,-,pin=B3Y vcc=1.1V isource=0.5mA,9
@@ -70,7 +66,7 @@ all,data_rate,200Mbit/s,-,-,drive=push-pull,10
 all,delay,0.5ns,-,8ns,-,16
 all,supply_current_a,-,-,6uA,-,9
 all,supply_current_b,-,-,6uA,-,9
-all,input_capacitance,-,3pF,?,-,10
+all,input_capacitance,-,3pF,-,-,10
 all,input_high,-,-,-,-,-
 all,input_low,-,-,-,-,-
 all,input_rise,0.44V,-,0.88V,pin=A1 vcc=1.1V,8

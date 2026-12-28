@@ -56,19 +56,9 @@ all,shutdown_temperature,-,175C,-,-,6
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,5C,-,-,6
 all,counts_from,-,-,-,-,-
-TCAN330DR,input_high,-,-,-,pin=SHDN vcc=3V..3.6V,8
-TCAN334DR,input_high,-,-,-,pin=SHDN vcc=3V..3.6V,8
-TCAN330DR,input_high,-,-,-,pin=S vcc=3V..3.6V,8
-TCAN337DR,input_high,-,-,-,pin=S vcc=3V..3.6V,8
-TCAN330DR,input_low,-,-,-,pin=SHDN vcc=3V..3.6V,8
-TCAN334DR,input_low,-,-,-,pin=SHDN vcc=3V..3.6V,8
-TCAN330DR,input_low,-,-,-,pin=S vcc=3V..3.6V,8
-TCAN337DR,input_low,-,-,-,pin=S vcc=3V..3.6V,8
 TCAN334DR,modes,-,standby,-,-,3
 TCAN334DR,current_standby,-,-,20uA,-,6
 TCAN334DR,input_high,2V,-,-,pin=STB vcc=-,8
 TCAN334DR,input_low,-,-,0.8V,pin=STB vcc=-,8
 TCAN334DR,input_pull,-,down,-,pin=STB,4
 TCAN334DR,input_current,-,-,10uA,pin=STB,8
-TCAN334DR,input_high,-,-,-,pin=STB vcc=3V..3.6V,8
-TCAN334DR,input_low,-,-,-,pin=STB vcc=3V..3.6V,8

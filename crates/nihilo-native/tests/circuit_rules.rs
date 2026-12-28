@@ -867,6 +867,23 @@ fn peaks_between_two_nets() {
     }
 }
 
+/// A part without a supply pin takes what its first element takes. One that was left out (`only PARAM`) takes nothing, and is not
+/// the first.
+#[test]
+fn what_is_left_out_is_not_counted() {
+    let mut b = stiff();
+    let pins = [("A", "V5"), ("B", "GND"), ("C", "MID")].map(|(name, net)| (pin(name, PinKind::Passive), Some(net)));
+    let elements: [Inside; 3] =
+        [(Resistor, &["A", "C"], &[("ohms", 1.0)]), (Resistor, &["A", "B"], &[("ohms", 1e3)]), (Resistor, &["C", "B"], &[("ohms", 1e3)])];
+    let part = b.assembly("part", PartClass::Harness, &pins, &elements);
+    b.design.parts[part].elements[0].leave_out();
+    let d = Device::of(&b);
+    for fidelity in BOTH {
+        let run = d.run(&measured(&Script::default(), 1e-3), &[fidelity]);
+        close(fidelity, run.part(part).peak_amps, 5.0 / 1e3, 2e-3);
+    }
+}
+
 /// Something is connected to a net of an output while its current rises, so that from then
 /// on the net is solved in steps: the peaks know nothing of it, whichever way a part lies.
 #[test]

@@ -1,7 +1,7 @@
 //! The page of `nihilo watch`: the same machine as WebAssembly, to be pulled at, sent along its plans and stopped. One file that
 //! loads nothing.
 
-use super::{EVERY, STEP, Set, poses, unchanging};
+use super::{EVERY, STEP, Set, Told, poses, unchanging};
 use crate::demo::hashed;
 use crate::dressed::Wardrobe;
 use crate::sim::with_boards;
@@ -9,6 +9,8 @@ use crate::view::{escaped, fill};
 use crate::words::Words;
 use nihilo_ir::machine::Machine;
 use nihilo_ir::{Diag, Diags, base64};
+use nihilo_lang::{CompiledMachine, MachineProject};
+use nihilo_motion::Bodies;
 use nihilo_motion::film::{Film, PLAYER};
 use nihilo_motion::machine::Moving;
 use nihilo_motion::space::Pose;
@@ -22,7 +24,7 @@ use std::path::{Path, PathBuf};
 
 const HTML: &str = include_str!("../../watch/page.html");
 const STYLE: &str = include_str!("../../watch/style.css");
-const ENGINE_JS: &str = include_str!("../../watch/engine.js");
+const ENGINE_JS: &str = concat!(include_str!("../../watch/engine.js"), include_str!("../../watch/worker.js"));
 const SCRIPTS: [&str; 3] = [include_str!("../../watch/texts.js"), PLAYER, include_str!("../../watch/main.js")];
 
 /// Compiles the machine for a page.
@@ -62,20 +64,85 @@ fn names(m: &Machine, set: &Set) -> Vec<String> {
     all
 }
 
-/// The page.
-pub fn document(m: &Machine, moving: &Moving, dressed: &Wardrobe, set: &Set, words: &Words, cache: &Path) -> Result<String, Diags> {
-    let wasm = module(&set.show, cache)?;
-    let wasm = std::fs::read(&wasm).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", wasm.display())))?;
+fn wasm(show: &Show, cache: &Path) -> Result<Vec<u8>, Diags> {
+    let file = module(show, cache)?;
+    Ok(std::fs::read(&file).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", file.display())))?)
+}
+
+/// What the engine has to know.
+fn setup(m: &Machine, set: &Set) -> Value {
     let mut setup = unchanging(m, set);
     for (told, j) in setup["joints"].as_array_mut().into_iter().flatten().zip(&set.show.joints) {
         told["start"] = json!(j.start);
     }
     setup["plans"] = json!(plans(set));
+    setup
+}
+
+/// One picture: how it stands before anything moves.
+fn scene(m: &Machine, moving: &Moving, dressed: &Wardrobe, set: &Set) -> Film {
+    let film = with_boards(m, moving, dressed, Film::new(&set.show.bodies, EVERY as f64 * STEP, &[stand(set)]));
+    Film { shapes: dressed.shapes.clone(), ..film }
+}
+
+fn stand(set: &Set) -> Vec<Pose> {
+    poses(&set.show.bodies, &starts(&set.show), set.show.bodies.links.first().map_or(Pose::NONE, |l| l.pose))
+}
+
+/// All that the page of `nihilo view` needs of a machine.
+pub(crate) struct Ready {
+    pub c: CompiledMachine,
+    pub moving: Moving,
+    /// The boards are not in it.
+    pub film: Film,
+    pub stand: Vec<Pose>,
+    /// What moves it, and its module. None: there is no joints.toml, and nobody knows how its joints answer.
+    pub moves: Option<(Value, Vec<u8>)>,
+    pub names: Vec<String>,
+    pub diags: Diags,
+}
+
+/// `Err` with the sources is what is wrong with these.
+pub(crate) fn ready(project: &MachineProject, cache: &Path) -> Result<Result<Ready, super::Refused>, Diags> {
+    let bare = |bodies: &Bodies, stand: &[Pose], dressed: &Wardrobe| {
+        let mut film = Film::new(bodies, 1.0, &[stand.to_vec()]);
+        dressed.dress(&mut film);
+        Film { shapes: dressed.shapes.clone(), ..film }
+    };
+    // The name that the file had before is for `load` to complain of.
+    if ![super::FILE, "watch.toml"].iter().any(|f| project.root.join(f).exists()) {
+        let (c, moving, diags) = match super::compiled(project) {
+            Ok(all) => all,
+            Err(refused) => return Ok(Err(refused)),
+        };
+        let Some(m) = &c.machine else { return Ok(Err((diags, c.sources))) };
+        let (bodies, _) = moving.alone(m);
+        let root = bodies.links.first().map_or(Pose::NONE, |l| l.pose);
+        let stand = if bodies.links.is_empty() { Vec::new() } else { poses(&bodies, &bodies.at_start(), root) };
+        let film = bare(&bodies, &stand, &Wardrobe::new(m, &moving, c.bodies.as_ref()));
+        let names = [m.name.clone()].into_iter().chain(m.joints.iter().map(|j| j.name.clone())).collect();
+        return Ok(Ok(Ready { film, stand, moves: None, names, diags, moving, c }));
+    }
+    let told = Told::load(&project.root)?;
+    let (loaded, diags) = match super::load(&project.root, project, &told, &[]) {
+        Ok(all) => all,
+        Err(refused) => return Ok(Err(refused)),
+    };
+    let (m, set) = (loaded.machine(), &loaded.set);
+    let stand = stand(set);
+    let film = bare(&set.show.bodies, &stand, &Wardrobe::new(m, &loaded.moving, loaded.c.bodies.as_ref()));
+    let moves = Some((setup(m, set), wasm(&set.show, cache)?));
+    let names = names(m, set);
+    Ok(Ok(Ready { film, stand, moves, names, diags, moving: loaded.moving, c: loaded.c }))
+}
+
+/// The page.
+pub(super) fn document(m: &Machine, moving: &Moving, dressed: &Wardrobe, set: &Set, words: &Words, cache: &Path) -> Result<String, Diags> {
+    let wasm = wasm(&set.show, cache)?;
+    let mut setup = setup(m, set);
     let table: BTreeMap<String, String> = names(m, set).into_iter().map(|n| (n.clone(), words.say(&n))).filter(|(a, b)| a != b).collect();
     setup["words"] = json!({ "lang": words.lang, "table": table });
-    let stand: Vec<Pose> = poses(&set.show.bodies, &starts(&set.show), set.show.bodies.links.first().map_or(Pose::NONE, |l| l.pose));
-    let film = with_boards(m, moving, dressed, Film::new(&set.show.bodies, EVERY as f64 * STEP, &[stand]));
-    let film = Film { shapes: dressed.shapes.clone(), ..film };
+    let film = scene(m, moving, dressed, set);
     let script = SCRIPTS.concat();
     // Nothing is fetched. `unsafe-eval` would be more than WebAssembly needs. The worker is a piece of this page.
     let policy = format!(

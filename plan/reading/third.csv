@@ -1,0 +1,225 @@
+part,reader,address,edition,look
+bipolar/BC817L,2,https://www.onsemi.com/download/data-sheet/pdf/bc817-16lt1-d.pdf,"BC817-16LT1/D, 19, September, 2026",values.csv gain
+can/SN65HVD230,3,https://www.ti.com/lit/ds/symlink/sn65hvd230.pdf,"SLOS346O, O, MARCH 2001 - REVISED APRIL 2018",pins.csv pad 5
+charger/BQ21040,4,https://www.ti.com/lit/ds/symlink/bq21040.pdf,"SLUSCE2D, D, APRIL 2016-REVISED JANUARY 2019",values.csv charge_current
+connector/B-PH,2,https://www.jst.com/wp-content/uploads/2025/06/ePH.pdf,without a number,values.csv crimp
+connector/WAGO-236,1,https://objects.eanixter.com/PD603140.PDF,03.07.2020,values.csv facing
+diode/BAW56L,1,https://www.onsemi.com/download/data-sheet/pdf/baw56lt1-d.pdf,"BAW56LT1/D, 13, September, 2026",values.csv surge_time
+diode/RB521S30,3,https://www.onsemi.com/pdf/datasheet/rb521s30t1-d.pdf,"RB521S30T1/D, 12, October, 2024",values.csv surge_time
+led/KT-0603G,4,https://datasheet.lcsc.com/datasheet/pdf/8d9a5978c65a41f9aa8608494a1f3063.pdf,"A.0, 2022-06-06",limits.csv volts
+linear-regulator/TPS7B69-Q1,2,https://www.ti.com/lit/ds/symlink/tps7b69-q1.pdf,"SLVSCJ8B, B, JANUARY 2015",values.csv reverse
+mosfet/IPT007N06N,5,https://datasheet.lcsc.com/datasheet/pdf/1c3990d3b26e42eb85866cac6ccc9905.pdf?productCode=C122552,"2.1, 2014-02-20",case.csv below_along
+reference/LM4128,5,https://www.ti.com/lit/ds/symlink/lm4128.pdf,"SNVS475E, E, APRIL 2013",values.csv output_capacitor
+step-down/TPS54260,1,https://www.ti.com/lit/ds/symlink/tps54260.pdf,"SLVSA86D, D, OCTOBER 2018",values.csv overload
+tvs/PRTR5V0U2X,5,https://datasheet.lcsc.com/datasheet/pdf/a46d0db476ee6243f6185ddf79ff89f8.pdf,"PRTR5V0U2X, v.4, 1 April 2023",limits.csv peak-amps
+bridge/DF10S,4,https://www.onsemi.com/download/data-sheet/pdf/df10s-d.pdf,"DF10S/D, 3, March, 2025",values.csv amps_temperature
+connector/B-PH-SM4,1,https://www.jst.com/wp-content/uploads/2025/06/ePH.pdf,without a number,values.csv mated_height; case.csv lead_length
+connector/MKDS-1.5,2,https://docs.rs-online.com/ad04/A700000010893326.pdf,"Mar 21, 2025","values.csv ratings, edge"
+diode/MBRS340,3,https://www.onsemi.com/download/data-sheet/pdf/mbrs340t3-d.pdf,"MBRS340T3/D, 15, August, 2021","values.csv amps_temperature, surge_time"
+diode/MURS320,3,https://www.onsemi.com/download/data-sheet/pdf/murs320t3-d.pdf,"MURS320T3/D, 22, November, 2025",source.csv revision; values.csv surge_time
+fuse/0287,4,https://docs.rs-online.com/fe92/0900766b8128f542.pdf,12/06/2022,"case.csv span, lead_width"
+fuse/0297,5,https://static.chipdip.ru/lib/024/DOC036024307.pdf,05/26/2023,values.csv melting
+linear-regulator/NCV8664C,2,https://www.onsemi.com/download/data-sheet/pdf/ncv8664c-d.pdf,"NCV8664C/D, 4, August, 2024",values.csv loaded_current
+mosfet/NVMFS5C460NL,1,https://www.onsemi.com/pdf/datasheet/nvmfs5c460nl-d.pdf,"NVMFS5C460NL/D, 11, December, 2025",source.csv revision; values.csv reverse_capacitance
+op-amp/OPA1678,3,https://www.ti.com/lit/ds/symlink/opa1678.pdf,"SBOS855E, E, DECEMBER 2022",values.csv swing_low
+optocoupler/TLP291,5,https://toshiba.semicon-storage.com/info/TLP291(SE_datasheet_en_20260930.pdf?did=14152&prodName=TLP291(SE,"3.0, 2026-09-30",source.csv revision; values.csv fall_time_weak
+reference/LM4040,1,https://www.ti.com/lit/ds/symlink/lm4040.pdf,"SLOS456Q, Q, APRIL 2026",pins.csv pad 3; values.csv startup_time
+tvs/SZNUP2105,2,https://www.onsemi.com/download/data-sheet/pdf/nup2105l-d.pdf,"NUP2105L/D, 13, December, 2026","pins.csv pad 1, pad 2"
+zener/BZT52C,3,https://datasheet.lcsc.com/datasheet/pdf/02a7f2c734d5d8407bcaa05ee2a504ab.pdf?productCode=C19077401,2.1,source.csv revision; limits.csv amps
+buck-boost/TPS63020,5,https://www.ti.com/lit/ds/slvs916i/slvs916i.pdf,"SLVS916I, I, OCTOBER 2019",values.csv lockout_rise
+connector/FTSH-105,2,https://docs.rs-online.com/2935/A700000010489510.pdf,F-224,"source.csv document, revision; case.csv height"
+crystal/ECS-34B,4,https://www.ecsxtal.com/store/pdf/ecx-31b.pdf,Rev.2022,values.csv parabola
+diode/MBRD835L,1,https://www.onsemi.com/download/data-sheet/pdf/mbrd835l-d.pdf,"MBRD835L/D, 15, December, 2025","pins.csv pad 4, pad EP"
+inductor/MWSA0603S,4,https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_mwsa_s_series.pdf,"MWSA50230000, 01",case.csv body_across
+led/19-217-R6C,4,https://www.tme.eu/Document/f13aa1039138fd97840d388e8f2c5cc0/19-217-R6C-AL1M2VY-3T-V5.pdf,"DSE-0001442, 5, Aug.28.2020","source.csv revision; limits.csv peak-amps, volts"
+mosfet/FQP30N06L,5,https://www.onsemi.com/download/data-sheet/pdf/fqp30n06l-d.pdf,"C1, November 2013",source.csv document; pins.csv pad EP; case.csv pads
+relay/G5LE,1,https://omronfs.omron.com/ja_JP/ecb/products/pdf/g5le.pdf,CSM_G5LE_DS_J_1_10,source.csv document; values.csv case_x; case.csv height
+bridge/GBJ2510,2,https://kazus.run/nuke/objects/circuits/T/tda1521-power-amplifier-circuit-2x-12w-xtronic-51a3b4/file/ds21221.pdf,"DS21221, 11 - 2, May 2025","source.csv revision; limits.csv amps, junction; values.csv amps_temperature"
+efuse/TPS2596,4,https://www.ti.com/lit/ds/symlink/tps2596.pdf,"SLVSET8A, A, AUGUST 2019","values.csv shutdown_current, fast_trip, fast_delay"
+gate-driver/MIC4605,3,https://datasheet.lcsc.com/datasheet/pdf/0612082348cfaab3cefd48dee3f0d96b.pdf,"DS20005853E, E, December 2019","limits.csv operating VDD, absolute PWM, over-supply PWM; values.csv counts_from"
+h-bridge/TB67H450,3,https://toshiba.semicon-storage.com/info/TB67H450FNG_datasheet_en_20201126.pdf?did=65346&prodName=TB67H450FNG,"3.0, 2020-11-26",source.csv revision; pins.csv pad EP; limits.csv absolute VM; values.csv sleep_delay
+linear-regulator/AP2127,2,https://datasheet.lcsc.com/datasheet/pdf/5c914a3bb80abb16b41322afb278250e.pdf,"DS36478, 7 - 2, December 2017","pins.csv pad 4; values.csv current_limit, short_current"
+mosfet/AOD4185,1,https://www.aosmd.com/res/datasheets/AOD4185.pdf,"4.2, June 2024","pins.csv pad 2; case.csv pads, land_pitch"
+mosfet/SSM3J332R,5,https://toshiba.semicon-storage.com/info/docget.jsp?did=2620,"5.0, 2026-05-26","case.csv land_pitch, land_centres, land_length, land_width"
+relay/APAN,4,https://docs.rs-online.com/2794/0900766b8159835f.pdf,"ASCTB368E, 202305, 2023.5","source.csv revision; values.csv case_x, case_y, load_least"
+relay/G5NB,5,https://www.farnell.com/datasheets/3329634.pdf,"J143-E1-17, 17, 0521(0207)","source.csv revision; values.csv switch_dc, switch_ac, load_least"
+relay/G5Q,1,https://www.farnell.com/datasheets/4396090.pdf,"J155-E1-18, 18, 0624 (0207)","source.csv document, revision; values.csv case_x, case_y"
+relay/TQ2SA,4,https://industry.panasonic.com/ac/cdn/e/control/relay/signal/catalog/mech_eng_tq.pdf,"ASCTB14E, 2025.7","values.csv switch_dc, switch_ac, load_least"
+step-up/TLV61046A,3,https://www.ti.com/lit/ds/symlink/tlv61046a.pdf,"SLVSD82B, B, APRIL 2017 - REVISED FEBRUARY 2021","values.csv output_voltage, rectifier"
+zener/MM3Z,2,https://www.onsemi.com/download/data-sheet/pdf/mm3z2v4t1-d.pdf,"MM3Z2V4T1/D, 15, February, 2026","source.csv revision; case.csv land_centres, land_outer, land_inner"
+bipolar/MJD44H11,5,https://www.onsemi.com/download/data-sheet/pdf/mjd44h11-d.pdf,"MJD44H11/D, 22, December, 2025","pins.csv pad EP, pad 4; case.csv tab_length"
+charger/BQ25302,3,https://www.ti.com/lit/ds/symlink/bq25302.pdf,"SLUSCZ3, *, OCTOBER 2020",source.csv revision; pins.csv pad 5; values.csv slow_threshold
+connector/533980,3,https://static.chipdip.ru/lib/756/DOC042756777.pdf,"533980000-SD, D, 2023/07/24","source.csv document, revision; values.csv mates, crimp"
+connector/B-ZR,4,https://www.jst.com/wp-content/uploads/2025/06/eZR.pdf,without a number,"limits.csv amps; values.csv mates, wire"
+connector/BM-GHS,1,https://www.jst.com/wp-content/uploads/2025/06/eGH.pdf,without a number,source.csv ambient; limits.csv ambient; case.csv height
+connector/DF40C-30,5,https://www.armdesigner.com/download/DF40_datasheet.pdf,Jan. 2025,"source.csv ambient; limits.csv volts, ambient; values.csv mates, withstand"
+connector/S-PH-SM4,2,https://www.jst.com/wp-content/uploads/2025/06/ePH.pdf,without a number,values.csv crimp; case.csv body_across; lands.csv
+diode/1N4148WS,1,https://docs.rs-online.com/cd6d/0900766b80f8c950.pdf,"DS30097, 27 - 2, July 2023","source.csv revision; limits.csv peak-amps, junction; values.csv surge_time; case.csv land_inner"
+linear-regulator/XC6206,2,https://datasheet.lcsc.com/datasheet/pdf/221c990eb3a74b8a8233f22168ce0d59.pdf,ETR0305_004b,source.csv revision; values.csv line_regulation; case.csv height
+mosfet/CSD17575Q3,3,https://www.ti.com/lit/ds/symlink/csd17575q3.pdf,"SLPS489A, A, AUGUST 2014","limits.csv theta-ja; values.csv case_amps, case_amps_package"
+mosfet/CSD19532Q5B,4,https://www.ti.com/lit/gpn/CSD19532Q5B,"SLPS414B, B, May 2017","limits.csv theta-ja; values.csv case_amps, case_amps_package"
+reference/LTC6655,5,https://datasheet.lcsc.com/datasheet/pdf/3b5a5d0ebc8563411b1d989a491ba0a8.pdf,"H, 06/20","limits.csv amps, junction; values.csv dropout, output_capacitor"
+rs485/SN75176B,1,https://www.ti.com/lit/pdf/slls101,"SLLS101I, I, AUGUST 2025","values.csv current_receiver, input_pull"
+connector/B2PS-VH,2,https://www.jst.com/wp-content/uploads/2025/06/eVH.pdf,without a number,"source.csv ambient; limits.csv ambient; case.csv lead_width, body_across, leads_down"
+connector/USB4135,3,https://www1.futureelectronics.com/doc/Global%20Connector%20Technology/USB4135.pdf,"USB4135, A, 21st January 2022","case.csv span, lead_width, body_across, height"
+load-switch/LM73100,1,https://www.ti.com/lit/ds/symlink/lm7310.pdf,"SNOSDC0A, A, DECEMBER 2020","pins.csv pad 4; limits.csv absolute IN; values.csv limit_current, limit_delay; case.csv lead_width"
+tvs/SM05,5,https://www.onsemi.com/download/data-sheet/pdf/sm05t1-d.pdf,"SM05T1/D, 12, September, 2026","values.csv clamp, pulse_power"
+tvs/SM8S,2,https://www.vishay.com/docs/88387/sm8s.pdf,"88387, 06-Feb-2026, 06-Feb-2026","case.csv below_along, tab_width, tab_length"
+connector/DF40C-30P,3,https://datasheet.lcsc.com/datasheet/pdf/b0635919995a73ab0e708f3592796a37.pdf,"ELC4-311351-01, 0, 08.06.27","source.csv ambient; limits.csv volts, ambient; values.csv mates, withstand, mated_height"
+efuse/TPS2662,4,https://www.ti.com/lit/ds/symlink/tps2662.pdf,"SLVSDT4F, F, December 2021","pins.csv pad 5, pad EP; limits.csv absolute RTN; values.csv enable_open, enable_current"
+led/LTST-C191KGKT,4,https://datasheet.lcsc.com/datasheet/pdf/1767ff17728a42c5853b108db014defc.pdf?productCode=C125098,"DS22-2000-228, H, 04/20/2017","source.csv revision; values.csv wavelength, forward, intensity"
+connector/B-VH,1,https://www.jst.com/wp-content/uploads/2025/06/eVH.pdf,without a number,"source.csv ambient; limits.csv ambient; case.csv lead_width, height, leads_down"
+efuse/TPS25961,3,https://www.ti.com/lit/ds/symlink/tps25961.pdf,"SLVSGT8, *, December 2022","source.csv revision; values.csv overvoltage_rise, overvoltage_fall, slope_open"
+inductor/DFE252012F,5,https://www.murata.com/~/media/webrenewal/products/inductor/chip/tokoproducts/wirewoundmetalalloychiptype/m_dfe252012f.ashx,without a number,"source.csv document; limits.csv amps, peak-amps, volts; values.csv resistance"
+mosfet/AOD409,2,https://www.aosmd.com/res/datasheets/AOD409.pdf,"7.2, October 2026","pins.csv pad 2; case.csv pads, land_pitch, land_below_across, land_below_along, land_tab_width, land_tab_length"
+mosfet/BSC010N04LS,4,https://datasheet.lcsc.com/datasheet/pdf/63a96792a61ce3bacebec5dd85a402d0.pdf,"2.4, 2020-03-13",values.csv gate_charge
+mosfet/BSC030N08NS5,1,https://www.farnell.com/datasheets/4013649.pdf,"2.4, 2020-11-20","source.csv revision; limits.csv peak-amps; values.csv gate_charge, diode_current, case_amps"
+rs485/ST3485EB,5,https://file.aichiplink.com/r/datasheets/stmicroelectronics-st3485ebd-datasheets-1259.pdf,"DocID9102, 11, October 2017","limits.csv operating A, operating B; values.csv receiver_rise, receiver_fall"
+step-down/LMR36510,3,https://www.ti.com/lit/ds/symlink/lmr36510.pdf,"SNVSBD7B, B, OCTOBER 2019 – REVISED NOVEMBER 2025","values.csv input_capacitor; case.csv below_across, below_along, land_centres, land_length, land_width"
+connector/MSTBA-2.5,2,https://docs.rs-online.com/2482/0900766b81715664.pdf,"Mar 14, 2025",source.csv document; values.csv ratings; case.csv lead_width; lands.csv
+gate-driver/UCC27201A,4,https://www.ti.com/lit/ds/symlink/ucc27201a.pdf,"SLUSAF9C, C, FEBRUARY 2011 – REVISED JULY 2024","case.csv below_across, below_along, land_centres, land_length, land_width, land_below_across, land_below_along"
+supervisor/MAX809,5,https://docs.rs-online.com/ad13/A700000006388668.pdf,"19-0344, 11, 10/17","source.csv revision; values.csv output_low, output_high, valid_from, supply_current; case.csv pitch"
+diode/1N5819HW,1,https://datasheet.lcsc.com/datasheet/pdf/7bb9c3647fd2ddce2e8a1ad67b5fa8bc.pdf?productCode=C82544,"DS30217, 21 - 2, April 2023","source.csv revision; limits.csv watts, theta-ja, junction; values.csv amps_temperature, forward_curve, reverse_curve"
+step-down/LMR14030,3,https://www.ti.com/lit/ds/symlink/lmr14030.pdf,"SNVSA81B, B, DECEMBER 2024","values.csv enable_fall; case.csv below_across, below_along, land_centres, land_length, land_width"
+tvs/SP0503BAHT,2,https://docs.rs-online.com/800d/0900766b81278116.pdf,"March 20, 2012","pins.csv pad 2, pad 3, pad 4; values.csv dynamic_ohms; case.csv tab_width; lands.csv"
+connector/1054500101,5,https://www.farnell.com/cad/4812836.pdf,"SD-105450-001, A9, 2026/09/13","source.csv document, revision; case.csv span, lead_length, height, leads_down; lands.csv"
+linear-regulator/MCP1703,4,https://belchip.by/sitedocs/17540.pdf,"DS22049, E, November 2010","source.csv document, revision; limits.csv absolute VIN; values.csv current_limit, short_current, line_regulation; case.csv land_pitch, land_centres, land_outer, land_inner, land_length, land_width"
+efuse/TPS2640,2,https://www.ti.com/lit/ds/symlink/tps2640.pdf,"SLVSFQ6A, A, June 2021","pins.csv pad 13, pad 15, pad EP; limits.csv absolute RTN; values.csv lockout_rise, lockout_fall, lockout_hysteresis"
+inductor/DFE201612E,4,https://datasheet.lcsc.com/datasheet/pdf/2d56ed0cf233d497e12d84d1d2559000.pdf?productCode=C237443,"O05E-26, Apr.28,2017","source.csv document; limits.csv amps, peak-amps, volts; values.csv resistance; case.csv lead_width, land_outer, land_inner, land_width"
+connector/MC-1.5-G,1,https://www.amarradio.com/s/64c8db09821840e583be8160/670eda6df739ac00248d38a5/amar-radio-corporation-1803277-phoenix-contact-itm08829.pdf,"May 20, 2023","source.csv ambient, packing; limits.csv ambient; values.csv contact_ohms, withstand, cycles, ratings; case.csv lead_width"
+crystal/ABM8,3,https://abracon.com/Resonators/abm8.pdf,07-29-20,"case.csv span, lead_length, lead_width, body_across, body_along, land_inner, land_length, land_width"
+optocoupler/LTV-817S,5,https://static.chipdip.ru/lib/798/DOC015798398.pdf,"DS-70-96-0016, Q, 12/05/2018","source.csv document, revision, ambient, packing; limits.csv ambient; values.csv transfer_over_current, transfer_over_temperature, light_curve, fall_time_weak"
+charger/TP4057,2,https://www.toppwr.com/uploadfile/file/20240913/66e3cef054ad8.pdf,REV_2.2,"limits.csv absolute CHRG, max STDBY, theta-ja; values.csv charge_current, slow_threshold, pass_ohms, regulation_temperature, input_capacitor, lockout_hysteresis; case.csv body_across, body_along"
+connector/1050170001,1,https://media.distrelec.com/Web/Downloads/_t/ds/105017-0001_eng_tds.pdf,09/18/2019,lands.csv
+efuse/TPS2595,4,https://www.ti.com/lit/ds/symlink/tps2595.pdf,"SLVSE57C, C, APRIL 2018","source.csv differs; values.csv fast_delay, overvoltage_rise"
+mosfet/CSD88584Q5DC,3,https://www.ti.com/lit/ds/symlink/csd88584q5dc.pdf,"SLPS598E, E, MAY 2017 – REVISED JUNE 2024","pins.csv pad 1, pad 2, pad 3, pad 4, pad 5, pad 6, pad 7, pad 8, pad 9, pad 10, pad 11, pad 12, pad 13, pad 14, pad 15, pad 16, pad 17, pad 18, pad 19, pad 20, pad 22; limits.csv amps, watts"
+relay/HF115F,5,https://source.hongfa.com/Uploads/Product/PDF/HF115F_en.pdf,"1.00, 2025","source.csv revision; pins.csv pad 2, pad 3, pad 4, pad 6, pad 7, pad 8; values.csv case_y, coil_most, cycles_loaded; lands.csv"
+inductor/SRP1265A,1,https://www.bourns.com/docs/product-datasheets/srp1265a.pdf,"06/24, 06/24","source.csv revision, ambient; limits.csv ambient; case.csv height"
+linear-regulator/MIC5504,2,https://www.farnell.com/datasheets/4830128.pdf,"DS20006006D, D, November 2026","source.csv document, revision, ambient, packing; limits.csv ambient; case.csv span, lead_length, lead_width, body_across, body_along, land_centres, land_outer, land_inner, land_length, land_width"
+linear-regulator/ME6206,4,https://datasheet.lcsc.com/datasheet/pdf/b5269cdd00673c4c65dc8aeb31e5dad7.pdf,V22,"source.csv revision, ambient; limits.csv over-supply Vout, watts, theta-ja, junction, ambient; values.csv dropout, short_current, quiescent_current, line_regulation, load_regulation, junction_most, counts_from; case.csv pitch, span, lead_length, lead_width, body_across, body_along, height"
+mosfet/BSC028N06NS,3,https://static.chipdip.ru/lib/077/DOC030077792.pdf,"2.5, 2020-09-21","source.csv revision; limits.csv peak-amps; values.csv gate_charge, case_amps, theta_jc; case.csv span, lead_length, body_along, height, below_across, below_along, land_pitch, land_outer, land_length, land_width, land_below_across, land_below_along"
+relay/JW1,5,https://industry.panasonic.com/ac/cdn/e/control/relay/power/catalog/mech_eng_jw.pdf,"ASCTB190E, 202607, 2026.7","source.csv revision; pins.csv pad 1, pad 2, pad 3, pad 4, pad 5; values.csv case_x, case_y; case.csv pitch, span, lead_width, body_across, body_along, height, leads_down; lands.csv"
+linear-regulator/LD1117,2,https://cdn.sparkfun.com/assets/e/1/e/7/a/LD1117V33.pdf,"DocID2572, 37, February 2020","source.csv revision, ambient; pins.csv pad 1; case.csv pitch, lead_length, below_across, below_along, tab_length"
+ptc/1206L,4,https://static.chipdip.ru/lib/613/DOC055613052.pdf,"GD, 02/26/24",values.csv hold; case.csv lead_width
+led/19-237-RGB,1,https://www.everlighteurope.com/custom/files/datasheets/DSE-0001946.pdf,"DSE-0001946, 6, 29-Oct-2020","source.csv document, revision; pins.csv pad 2, pad 3, pad 4; limits.csv watts, esd-hbm; values.csv forward, forward_curve; case.csv pitch, span, lead_length, lead_width, body_across, body_along, height, land_pitch, land_centres, land_outer, land_length, land_width"
+bipolar/TIP120,5,https://www.onsemi.com/download/data-sheet/pdf/tip120-d.pdf,"TIP120/D, 10, June, 2024",values.csv shunt_ohms
+buck-boost/TPS63900,3,https://www.ti.com/lit/ds/symlink/tps63900.pdf,"SLVSET3D, D, OCTOBER 2020",values.csv boost_current
+charger/BQ25185,2,https://www.ti.com/lit/ds/symlink/bq25185.pdf,"SLUSF65B, B, 2026-08",values.csv input_capacitor
+charger/TP5100,1,https://www.toppwr.com/uploadfile/file/20260625/6a3cbb6f9d2e1.pdf,without a number,values.csv slow_current
+diode/STTH1R06,3,https://docs.rs-online.com/c5c7/0900766b80db2774.pdf,"Doc ID 10203, 5, October 2009",source.csv document
+efuse/TPS25200,4,https://www.ti.com/lit/ds/symlink/tps25200.pdf,"SLVSCJ0F, F, MARCH 2014–REVISED JULY 2025",values.csv fast_delay
+gate-driver/DRV8328,1,https://www.ti.com/lit/ds/symlink/drv8328.pdf,"SLVSFF3C, C, DECEMBER 2021–REVISED OCTOBER 2022",source.csv differs
+h-bridge/BTN8962,5,https://datasheet.lcsc.com/datasheet/pdf/0a19858916a64d7a88fe56131184e82f.pdf,"1.0, 2013-05-17",limits.csv absolute OUT
+h-bridge/VNH5019A,3,https://datasheet.lcsc.com/datasheet/pdf/7332bede8bb999db0214cef1e249f4be.pdf?productCode=C2653552,"DocID15701, 11, June 2017",values.csv both_ohms
+led/TSAL6200,2,https://www.vishay.com/docs/81010/tsal6200.pdf,"81010, 2.4, 13-Mar-14",source.csv packing
+load-switch/MAX40200,5,https://datasheet.lcsc.com/datasheet/pdf/a6ea4fb42ef6eccc526550ac52976fd2.pdf?productCode=C3227637,"19-8728, 3, 2/20",source.csv revision
+mosfet/CSD17571Q2,1,https://www.ti.com/lit/ds/symlink/csd17571q2.pdf,"SLPS393A, A, JANUARY 2015",values.csv case_amps_package
+mosfet/CSD88599Q5DC,2,https://www.ti.com/lit/ds/symlink/csd88599q5dc.pdf,"SLPS597, D, APRIL 2017 - REVISED JUNE 2024",limits.csv amps
+mosfet/IRF4905,4,https://datasheet.lcsc.com/datasheet/pdf/d425166591a04605a1c3bb16ef89697a.pdf?productCode=C2564,"PD - 94816, 11/6/03",source.csv document
+mosfet/IRLZ44N,4,https://docs.rs-online.com/de24/0900766b807913d7.pdf,"PD - 94831, 11/11/03",source.csv document
+mosfet/SSM6N7002KFU,5,https://toshiba.semicon-storage.com/info/SSM6N7002KFU_datasheet_en_20261109.pdf?did=30374&prodName=SSM6N7002KFU,"8.0, 2026-11-09",source.csv revision
+optocoupler/4N35M,3,https://www.onsemi.com/download/data-sheet/pdf/4n37m-d.pdf,"4N37M/D, 2, September, 2021",values.csv transfer
+optocoupler/HCPL-3120,1,https://docs.broadcom.com/doc/AV02-0161EN,"AV02-0161EN, August 7, 2026",limits.csv max VO
+optocoupler/SFH617A,3,https://www.vishay.com/docs/83740/sfh617a.pdf,"83740, 2.5, 18-Aug-2025",values.csv isolation
+optocoupler/TLP2361,5,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/toshiba/33/45/TLP2361TPLET.pdf,"5.0, 2015-11-02",values.csv working_voltage
+relay/G6K-2F,4,https://omronfs.omron.com/en_US/ecb/products/pdf/en-g6k.pdf,"K106-E1, 11, 0118(0207)(O)",source.csv document
+rs485/MAX485,2,https://www.radiomag.com.de/datasheets/max490-1389177.pdf,"19-0122, 10, 9/14",source.csv revision
+step-up/MT3608L,1,https://datasheet.lcsc.com/datasheet/pdf/28bde6b2f6a53c067ef18a25e9ffed22.pdf,v1.3.1,source.csv ambient
+step-up/TPS61088-Q1,3,https://www.ti.com/lit/ds/symlink/tps61088-q1.pdf,"SLVSE52A, A, NOVEMBER 2018",values.csv enable_open
+charger/BQ24072,2,https://www.ti.com/lit/ds/symlink/bq24072.pdf,"SLUS810N, N, SEPTEMBER 2008-REVISED OCTOBER 2021","values.csv input_capacitor, output_capacitor"
+connector/BU2032SM,5,https://www.memoryprotectiondevices.com/datasheets/BU2032SM-HD-G/BU2032SM-HD-G-datasheet.pdf,"BU2032SM-HD-G, M, 10/18/19","pins.csv pad 1, pad 2"
+gate-driver/IR2110,1,https://datasheet.lcsc.com/datasheet/pdf/33edbacf4a2a185dfbe1456f7ea95eb1.pdf,"PD60147, U, 3/23/2005","source.csv document, revision"
+h-bridge/DRV8848,2,https://www.ti.com/lit/ds/symlink/drv8848.pdf,"SLLSEL7B, B, OCTOBER 2014-REVISED APRIL 2024",values.csv input_ohms
+linear-regulator/TPS7A91,5,https://www.ti.com/lit/ds/symlink/tps7a91.pdf,"SBVS282A, A, DECEMBER 2016–REVISED SEPTEMBER 2026","values.csv input_capacitor, output_capacitor"
+load-switch/TPS1H100-Q1,3,https://www.ti.com/lit/ds/symlink/tps1h100-q1.pdf,"SLVSCM2D, D, DECEMBER 2019","values.csv status_delay, shutdown_release"
+load-switch/TPS22860,4,https://www.ti.com/lit/ds/symlink/tps22860.pdf,"SLVSD04, APRIL 2015","values.csv on_delay, off_delay"
+load-switch/TPS2H160-Q1,1,https://www.ti.com/lit/ds/symlink/tps2h160-q1.pdf,"SLVSD74D, D, DECEMBER 2015–REVISED DECEMBER 2019",values.csv limit_delay
+mosfet/CSD25310Q2,4,https://www.ti.com/lit/gpn/CSD25310Q2,"SLPS459C, C, February 2025",values.csv case_amps_package
+op-amp/OPA548,2,https://www.ti.com/lit/ds/symlink/opa548.pdf,"SBOS070D, D, DECEMBER 2019",case.csv below_across
+reference/LT1009,5,https://www.ti.com/lit/ds/symlink/lt1009.pdf,"SLVS013N, N, MAY 2009",values.csv cathode_least
+step-down/LMZM23601,3,https://www.ti.com/lit/ds/symlink/lmzm23601.pdf,"SNVSAQ4C, C, MARCH 2023",source.csv differs
+step-down/MP9486A,4,https://docs.rs-online.com/1f46/A700000013716981.pdf,"1.1, 6/30/2017",source.csv ambient
+step-down/XL7015,1,https://www.xlsemi.com/datasheet/XL7015-EN.pdf,1.8,"values.csv light_load, overload"
+supervisor/STWD100,3,https://media.distrelec.com/Web/Downloads/_t/ds/STWD100_eng_tds.pdf,"DocID14134, 11, January 2017",source.csv differs
+buck-boost/TPS631000,5,https://www.ti.com/lit/ds/symlink/tps631000.pdf,"SLVSFH3C, C, AUGUST 2026","values.csv in_low_ohms, out_low_ohms, out_high_ohms"
+crystal/X3225-YXC,4,https://datasheet.lcsc.com/datasheet/pdf/a84bd8d530dd46e4b0f6d0ee59d8a89c.pdf?productCode=C13738,without a number,"values.csv tolerance, aging"
+gate-driver/EG2133,3,https://www.egmicro.com/static/upload/drive/%E7%BD%91%E7%AB%99%E5%85%AC%E5%BC%80%E8%8A%AF%E7%89%87%E7%94%A8%E6%88%B7%E6%89%8B%E5%86%8C/%E5%A4%9A%E7%9B%B8%E5%8D%8A%E6%A1%A5%E9%A9%B1%E5%8A%A8/EG2133%E4%B8%AD%E5%8E%8B300V1.2A%E4%B8%89%E7%9B%B8%E5%8D%8A%E6%A1%A5%E9%A9%B1%E5%8A%A8%E8%8A%AF%E7%89%87%E6%95%B0%E6%8D%AE%E6%89%8B%E5%86%8CV1.0.pdf,"V1.0, 2017年08月16日",source.csv revision; values.csv supply_current
+hall-switch/DRV5032,2,https://www.ti.com/lit/ds/symlink/drv5032.pdf,"SLVSDC7H, H, DECEMBER 2024",source.csv differs
+load-switch/LM66200,1,https://www.ti.com/lit/ds/symlink/lm66200.pdf,"SLVSG04, *, NOVEMBER 2021",values.csv enable_fall
+optocoupler/6N137M,5,https://www.onsemi.com/pdf/datasheet/hcpl2631m-d.pdf,"HCPL2631M/D, 3, October, 2024","values.csv saturation, dark_current"
+charger/LT3652,4,https://datasheet.lcsc.com/datasheet/pdf/db42e0a241abdf8f8b0df758111b2eb2.pdf,"3652fe, E, 12/15","source.csv document, revision; values.csv charge_voltage; case.csv land_outer"
+connector/TSW-103,2,https://static.chipdip.ru/lib/444/DOC012444002.pdf,"F-219, 12NOV20, 12NOV20","case.csv body_along, height"
+crystal/CSTNE16M0V,3,https://cdn.sparkfun.com/assets/1/a/1/2/f/SPEC-CSTNE16M0V530000R0_resonator_COM-27917.pdf,"JGC42-8830C, April 22, 2019","case.csv lead_length, land_outer"
+crystal/CSTNE8M00G,4,https://datasheet.lcsc.com/datasheet/pdf/135b2fdb150d1cffd097fd12e949f711.pdf?productCode=C341522,"JGC42-8827A, April 23, 2019",source.csv revision; case.csv lead_length
+diode/STPS2L40,1,https://docs.rs-online.com/79ad/A700000006981687.pdf,"DS2146, 6, September 2019","source.csv document, revision; values.csv theta_jl"
+mosfet/CSD19536KTT,2,https://www.ti.com/lit/ds/symlink/csd19536ktt.pdf,"SLPS540C, C, MAY 2025","values.csv case_amps, case_amps_package"
+step-up/TPS61089,5,https://www.ti.com/lit/ds/symlink/tps61089.pdf,"SLVSD38C, C, NOVEMBER 2015 – REVISED AUGUST 2021","case.csv below_across, below_along"
+supervisor/NCP303,1,https://www.onsemi.com/download/data-sheet/pdf/ncp302-d.pdf,"NCP302/D, 28, June, 2024","limits.csv operating INPUT; values.csv valid_from, counts_from"
+charger/BQ24133,4,https://www.ti.com/lit/ds/symlink/bq24133.pdf,"SLUSAF7D, D, December 2010 - Revised September 2020","values.csv charge_current, standby_current, feeds_system"
+charger/CN3791,5,https://www.consonance-elec.com/en/static/upload/file/20231218/1702883378250068.pdf,1.0,"source.csv packing; values.csv charge_voltage, lockout_fall"
+op-amp/LTC2057,2,https://datasheet.lcsc.com/datasheet/pdf/51d7116d93cd34c8dff050c698bbf3b5.pdf?productCode=C679259,"2057f, LT 0513","values.csv common_low, common_high, supply_current_of"
+step-down/LM2675,3,https://www.ti.com/lit/ds/symlink/lm2675.pdf,"SNVS129G, G, JUNE 2025","limits.csv absolute VSW; values.csv inductor, output_capacitor"
+step-up/TLV61225,3,https://www.ti.com/lit/ds/symlink/tlv61225.pdf,"SLVSAF0A, A, MAY 2015","values.csv limit_kind, enable_high, enable_low, enable_rise, enable_fall"
+charger/TP4056,2,https://www.toppwr.com/uploadfile/file/20260702/6a45ff9f6dfe2.pdf,REV_2.4,"values.csv slow_current, end_current, charge_current"
+gate-driver/DRV8329,1,https://www.ti.com/lit/ds/symlink/drv8329.pdf,"SLVSGX4B, B, JUNE 2022 – REVISED DECEMBER 2024","limits.csv over-supply GLA, over-supply GLB, over-supply GLC; values.csv counts_from"
+linear-regulator/HT7333-A,4,https://static.chipdip.ru/lib/491/DOC014491752.pdf,"1.60, August 04, 2018","source.csv revision; case.csv span, lead_length, body_across, body_along, tab_width"
+op-amp/MC33172,1,https://www.onsemi.com/download/data-sheet/pdf/mc33171-d.pdf,"MC33171/D, 14, July, 2025","limits.csv absolute VCC, absolute VEE, operating VCC, operating VEE"
+step-down/XL4015,5,https://www.xlsemi.com/datasheet/XL4015-EN.pdf,2.0,"limits.csv absolute EP, over-supply EP; values.csv light_load, input_capacitor, output_capacitor, counts_from"
+step-down/LMR43610-Q1,2,https://www.ti.com/lit/ds/symlink/lmr43610-q1.pdf,"SNVSBE0H, H, OCTOBER 2020 - REVISED MARCH 2026","source.csv differs; values.csv inductor, input_capacitor, output_capacitor"
+step-down/LT8610,4,https://www.farnell.com/datasheets/4830662.pdf,"D, 08/24","source.csv document, revision; values.csv overload, lockout_rise, shutdown_temperature; case.csv land_outer"
+hall-linear/SS49E,3,https://datasheet.lcsc.com/datasheet/pdf/2163778e3c087167e9fba0a039303121.pdf?productCode=C85697,"005850-4-EN, 4, February 2015","source.csv document, revision, packing; limits.csv amps, absolute VCC; case.csv lead_width, height"
+hall-switch/US1881,5,https://media.melexis.com/-/media/files/documents/datasheets/us1881-datasheet-melexis.pdf,"3901001881, 020, MARCH 2025","values.csv operate, release"
+linear-regulator/L78,2,https://docs.rs-online.com/4488/0900766b814b241f.pdf,"DS0422, 36, September 2018","pins.csv pad 2, pad 3; case.csv land_below_across, land_below_along, land_tab_width, land_tab_length"
+mosfet/IRF7319,1,https://rocelec.widen.net/content/eje7amfu6l/original/IRSDS17715-1.pdf?u=5oefqw&download=true,"PD - 95267, 8/17/04","source.csv document, revision; case.csv lead_length, lead_width, body_across, body_along"
+charger/MCP73871,3,https://www.electrokit.com/upload/quick/b1/90/7df7_41035510-tds.pdf,"DS20002090F, F, February 2022","source.csv document, revision, differs; limits.csv theta-ja; values.csv slow_current, theta_jc_bottom; case.csv land_centres, land_length, land_below_across, land_below_along"
+connector/10118194,5,https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6257/io_usb_micro.pdf,BASICSINOMICROUSB0523EA4,"source.csv document; values.csv edge; case.csv body_across, height; lands.csv"
+efuse/NIS5420,4,https://www.onsemi.com/download/data-sheet/pdf/nis5420-d.pdf,"NIS5420/D, 3, June, 2025","limits.csv absolute EP, operating EP, absolute VCC, operating VCC; values.csv limit_set, reverse"
+efuse/TPS25982,2,https://www.ti.com/lit/ds/symlink/tps25982.pdf,"SLVSEI3D, D, OCTOBER 2018 - REVISED MAY 2026","source.csv differs; values.csv reverse, fault_low; case.csv below_across, below_along"
+connector/MC-1.5-ST,1,https://partco.fi/uploads/presta_attachments/1803581_06_en_00.pdf,"REF 1803578, 00, 2020-01-16","source.csv document, revision, packing; values.csv facing, first; case.csv pitch, body_along, height"
+connector/U.FL-R-SMT,3,https://datasheet.lcsc.com/datasheet/pdf/ed724b9ee28536c28fee4171a29923cc.pdf,2009.2,"source.csv revision; pins.csv pad 2, pad 3; lands.csv"
+step-up/XL6009,4,https://www.wiltronics.com.au/wp-content/uploads/datasheets/xl6009-datasheet.pdf,1.1,"limits.csv absolute EP; case.csv pitch, span, lead_width, body_across, body_along, height, tab_width, tab_length"
+connector/KEYSTONE-3034,5,https://www.keystone-europe.com/wp-content/uploads/2025/08/battery-clips-contacts-holders.pdf,"K75, 2025","source.csv document; pins.csv pad 2, pad 3; case.csv span, lead_length, lead_width, body_across, body_along, height; lands.csv"
+buck-boost/TPS63070,1,https://www.ti.com/lit/ds/symlink/tps63070.pdf,"SLVSC58B, B, MARCH 2019","values.csv inductor, output_capacitor; lands.csv"
+step-down/AP64350,3,https://datasheet.lcsc.com/datasheet/pdf/9bbf359b4a71c4495d0a11922acaf867.pdf?productCode=C2071691,"DS41976, 5 - 2, December 2024","source.csv revision, ambient, packing; pins.csv pad 4; limits.csv absolute SS; values.csv frequency, softstart_current; case.csv pads, pitch, span, lead_length, lead_width, body_across, body_along, height, below_across, below_along, land_pitch, land_outer, land_length, land_width, land_below_across, land_below_along"
+load-switch/TPS2121,2,https://www.ti.com/lit/ds/symlink/tps2121.pdf,"SLVSEA3F, F, AUGUST 2018 - REVISED AUGUST 2020",lands.csv
+angle-sensor/TMAG6180-Q1,5,https://www.ti.com/lit/ds/symlink/tmag6180-q1.pdf,"SLYS037A, A, MARCH 2024",values.csv turn
+angle-sensor/TMAG6181-Q1,2,https://www.ti.com/lit/ds/symlink/tmag6181-q1.pdf,"SLYS048B, B, AUGUST 2024",values.csv field
+cell/INR21700-P45B,4,https://www.molicel.com/wp-content/uploads/INR21700P45B_1.2_Product-Data-Sheet-of-INR-21700-P45B-80109.pdf,1.2,values.csv discharge_curve
+cell/LS14500,1,https://saft4u.saft.com/fr/download_file/738dfd7b-3131-4e31-8924-401cd9a36bbc/English,"31064-2-0426, April 2026",source.csv document
+comparator/LMV393,3,https://www.ti.com/lit/ds/symlink/lmv393.pdf,"SLCS136V, V, May 2025",values.csv output_low
+comparator/TLV7031,5,https://www.ti.com/lit/ds/symlink/tlv7031.pdf,"SLVSE13J, J, SEPTEMBER 2017–REVISED NOVEMBER 2024",values.csv supply_current_of
+fan/9GA0412P6G001,4,https://publish.sanyodenki.com/library/books/San_Ace_E/book/data/San_Ace_E.pdf,"C1152B001, '25.10.IT",source.csv document
+oscillator/ASE,3,https://abracon.com/Oscillators/ASEseries.pdf,02-18-22,values.csv edge
+analog-switch/TS3USB30E,2,https://www.ti.com/lit/ds/symlink/ts3usb30e.pdf,"SCDS255H, H, November 2026","limits.csv operating S, operating nOE"
+cell/INR18650-P30B,1,https://www.epectec.com/downloads/INR-18650-P30B-Product-Data-Sheet.pdf,1.1,source.csv revision; limits.csv amps
+comparator/TLV3012,5,https://www.ti.com/lit/ds/symlink/tlv3012.pdf,"SBOS300C, C, APRIL 2023","limits.csv operating IN+, operating IN-"
+step-down/LM53601-Q1,4,https://www.ti.com/lit/ds/symlink/lm53601-q1.pdf,"SNAS660D, D, MAY 2021","values.csv output_capacitor, boot_capacitor"
+analog-switch/TMUX1119,1,https://www.ti.com/lit/ds/symlink/tmux1119.pdf,"SCDS401C, C, February 2024",limits.csv amps; values.csv on_time
+cell/INR18650-P28A,4,https://www.molicel.com/wp-content/uploads/INR18650P28A_1.3_Product-Data-Sheet-of-INR-18650-P28A-80093.pdf,1.3,"source.csv revision; values.csv capacity, charge_current"
+digital-isolator/ISO1540,3,https://www.ti.com/lit/ds/symlink/iso1540.pdf,"SLLSEB6F, F, JULY 2012 - REVISED DECEMBER 2022","values.csv working_voltage, input_high, input_low"
+switch/JS202011,2,https://www.tme.eu/Document/8b4b109a9e790cdaf4935de6c10f43ad/JS-Series-Datasheet.pdf,"VL, 01/14/26",source.csv revision; values.csv closes; case.csv height
+switch/PEC11R,1,https://www.farnell.com/datasheets/4376659.pdf,"11/23, 11/23","source.csv revision; case.csv pitch, height"
+cell/INR21700-P42A,5,https://www.molicel.com/wp-content/uploads/INR21700P42A_1.7_Product-Data-Sheet-of-INR-21700-P42A-80092.pdf,1.7,"source.csv revision; case.csv body_across, body_along, height"
+charger/BQ25100,2,https://www.ti.com/lit/ds/symlink/bq25100.pdf,"SLUSBV8C, C, NOVEMBER 2014","values.csv input_capacitor, output_capacitor, charge_current"
+oscillator/SIT1552,3,https://www.sitime.com/datasheet/SiT1552,"2.1, 25 September 2026",values.csv startup_time; case.csv lead_length
+switch/SKRP,4,https://tech.alpsalpine.com/cms.media/product_spec_skrpabe010_en_c1c577738a.pdf,"KRP-701, 201707","source.csv packing; pins.csv pad 1, pad 2, pad 3, pad 4"
+brushless/DB42S03,1,https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DB42/DB42S03.pdf,"DB42S03, 4, 24.10.14","values.csv diameter, length, shaft_diameter"
+comparator/TLV3201,5,https://www.ti.com/lit/ds/symlink/tlv3202.pdf,"SBOS561C, C, MAY 2024","values.csv delay_falling, delay_rising"
+lin/TJA1027,3,https://www.nxp.com/docs/en/data-sheet/TJA1027.pdf,"TJA1027, 3, 18 December 2018","source.csv document; case.csv land_pitch, land_outer, land_inner, land_length, land_width"
+linear-regulator/LP2985,2,https://www.ti.com/lit/ds/symlink/lp2985.pdf,"SLVS522S, S, JULY 2004-REVISED MAY 2025","limits.csv absolute BYPASS; values.csv input_capacitor, output_esr, shutdown_temperature, shutdown_release"
+switch/B3U,5,https://rbtronic.com.ua/pdf/b3u1000p.pdf,"A162-E1-08, 08, 1122 (0207)","source.csv document, revision; pins.csv pad 1, pad 2; values.csv load_least"
+switch/D2F,4,https://www.tme.eu/Document/1f026fb05e68241ece18335c5eea30e3/D2F.pdf,"B036-E1-14, 14, 1122 (0207)","source.csv document, revision; values.csv load_least"
+switch/PEC12R,1,https://www.bourns.com/docs/Product-Datasheets/PEC12R.pdf,"07/21, 07/21","values.csv poles, closes, force; case.csv pitch"
+level-shifter/PCA9306,2,https://www.ti.com/lit/ds/symlink/pca9306.pdf,"SCPS113O, O, SEPTEMBER 2023","values.csv input_capacitance, input_current"
+lin/TJA1021,3,https://www.nxp.com/docs/en/data-sheet/TJA1021.pdf,"TJA1021, 9, 10 February 2023","values.csv input_current; case.csv land_pitch, land_outer, land_inner, land_length, land_width"
+switch/PCM12,4,https://datasheet.lcsc.com/datasheet/pdf/677f227074f0d201058521a10a93c772.pdf?productCode=C221841,27 Aug 19,source.csv ambient; limits.csv ambient; values.csv closes; lands.csv
+level-shifter/LSF0204,2,https://www.ti.com/lit/ds/symlink/lsf0204.pdf,"SLVSCP5H, H, APRIL 2021",values.csv input_current
+analog-switch/CD74HC4051,5,https://www.ti.com/lit/ds/symlink/cd74hc4051.pdf,"SCHS122O, O, January 2026","pins.csv pad 3; limits.csv absolute A; values.csv off_leakage, on_time, off_time, supply_current"
+brushless/DF45M024053-A2,1,https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DF45/DF45M024053-A2.pdf,"03000184, 02, 24.06.2020","values.csv diameter; case.csv body_across, body_along, height"
+comparator/MCP6541,3,https://docs.rs-online.com/9d06/A700000014206529.pdf,"DS20001696L, L, October 2022","source.csv document, revision; limits.csv ambient; case.csv span, lead_length, body_across, body_along"
+cell/L91,4,https://data.energizer.com/pdfs/L91GL0726.pdf,L91GL0726,source.csv document; values.csv discharge_curve
+switch/SS-5GL,1,https://docs.rs-online.com/3012/A700000008621029.pdf,"B032-E1-15, 0322 (0207)","source.csv document, differs; pins.csv pad 1, pad 2, pad 3, pad COM, pad NO, pad NC; limits.csv amps, volts; values.csv closes, load_least"
+motor/MICRO-HPCB-12V,3,https://www.pololu.com/file/0J1487/pololu-micro-metal-gearmotors-rev-6-2.pdf,"6.2, February 2026","pins.csv pad 2, pad 3; limits.csv amps; values.csv free_speed, free_current, rated_torque, rated_speed, rated_current, stall_torque; case.csv body_across, body_along"
+digital-isolator/ADUM1201,5,https://www.laskakit.cz/user/related_files/adum1200_1201.pdf,"D04642-0-9/16(K), K, 9/2016","source.csv differs; values.csv current_1, current_2, input_high, input_low"
+level-shifter/TXB0108,2,https://www.ti.com/lit/ds/symlink/txb0108.pdf,"SCES643L, L, NOVEMBER 2006 – REVISED FEBRUARY 2026","values.csv output_high, input_current"
+level-shifter/SN74AVC4T245,4,https://www.ti.com/lit/ds/symlink/sn74avc4t245.pdf,"SCES576I, I, February 2025","pins.csv pad 14, pad 15; limits.csv absolute 1nOE, absolute 2nOE, operating 1nOE, operating 2nOE, absolute n1OE, absolute n2OE, operating n1OE, operating n2OE; values.csv supply_order, input_high, input_low, input_current"

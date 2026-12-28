@@ -8,7 +8,7 @@ use nihilo_motion::machine::Moving;
 use nihilo_motion::space::Pose;
 
 /// `None` if the expectation is not about joints.
-pub(crate) fn judge(m: &Machine, moving: &Moving, motion: &Motion, e: &MachineExpect) -> Option<CheckResult> {
+pub fn judge(m: &Machine, moving: &Moving, motion: &Motion, e: &MachineExpect) -> Option<CheckResult> {
     let seen = |joint: JointId, what: Quantity| Seen::of(m, joint, what, motion, moving.joints[joint]);
     let stands = |link: LinkId, what: Stance| -> Vec<f64> {
         let of = |i: usize| {
@@ -28,7 +28,10 @@ pub(crate) fn judge(m: &Machine, moving: &Moving, motion: &Motion, e: &MachineEx
             Seen::standing(&motion.at, &stands(*link, *what), *what).throughout(range, *from, *to)
         }
         MachineExpectation::StandsBy { link, what, range, by } => Seen::standing(&motion.at, &stands(*link, *what), *what).once(range, *by),
-        MachineExpectation::Unit { .. } | MachineExpectation::Temperature { .. } => return None,
+        MachineExpectation::Unit { .. }
+        | MachineExpectation::Temperature { .. }
+        | MachineExpectation::Sees { .. }
+        | MachineExpectation::SeesBy { .. } => return None,
     };
     Some(CheckResult { text: e.text.clone(), node: 0, passed, measured, at, span: e.origin.clone() })
 }
@@ -119,7 +122,8 @@ impl<'a> Seen<'a> {
     }
 }
 
-fn stance(what: Stance, p: Pose) -> f64 {
+/// How a base that is there stands in the world.
+pub fn stance(what: Stance, p: Pose) -> f64 {
     match what {
         Stance::Height => p.at[2],
         Stance::Ahead => p.at[0],

@@ -1,13 +1,13 @@
 //! `machine` blocks: devices on bodies, with joints, cables and stops.
 
-use crate::parser::{Arg, Instance, Node as Syntax, Seg, StmtKind, Value, Word, parse};
+use crate::parser::{Arg, Instance, Node as Syntax, StmtKind, Value, Word, parse};
 use crate::project::{Found, MachineProject, Project};
 use crate::read::{Args, Words, closest, each_node, once, quantity, range, said_once, unknown, with_beginnings, with_files, wrong};
-use crate::scenario::{device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus};
+use crate::scenario::{device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus, takes_text};
 use crate::{Compiled, compile};
 use nihilo_ir::machine::*;
 use nihilo_ir::solid::{Form, Pose};
-use nihilo_ir::{Design, Diag, Diags, PartId, Range, Span, Unit as Measure, format_si};
+use nihilo_ir::{Action, Design, Diag, Diags, PartId, PinRef, Range, Span, Unit as Measure, format_si};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -159,6 +159,8 @@ fn compile_at(project: &MachineProject, ahead: &str, around: &mut Vec<PathBuf>) 
         Some(n) => {
             let mut b = Builder {
                 m: empty(project, &devices),
+                devices: &devices,
+                sources: &sources,
                 types: types(&devices),
                 bodies: known,
                 parts,
@@ -399,11 +401,13 @@ fn empty(p: &MachineProject, devices: &[Used]) -> Machine {
         buses: Vec::new(),
         fed: Vec::new(),
         drops: Vec::new(),
+        commands: None,
         scenarios: Vec::new(),
         limits: MachineLimits::default(),
         body: None,
         loose: None,
         ground: None,
+        scene: None,
     }
 }
 
@@ -412,6 +416,8 @@ pub fn machine_action(text: &str, m: &Machine) -> Result<MachineAction, Diag> {
     let one = crate::scenario::alone(text)?;
     let builder = Builder {
         m: m.clone(),
+        devices: &[],
+        sources: &BTreeMap::new(),
         types: Vec::new(),
         bodies: Vec::new(),
         parts: Vec::new(),
@@ -420,11 +426,24 @@ pub fn machine_action(text: &str, m: &Machine) -> Result<MachineAction, Diag> {
         without_play: Vec::new(),
         diags: &mut Diags::default(),
     };
-    Ok(builder.step(0.0, &joined(&one, &builder.prefixes))?.action)
+    let step = builder.step(0.0, &joined(&one, &builder.prefixes))?;
+    if let (MachineAction::Go { to }, Some(c)) = (&step.action, &m.commands)
+        && let Some((_, j)) = c.words.iter().find(|(_, j)| to.iter().all(|(of, _)| of != j))
+    {
+        let e = Diag::error("E022", format!("where does {} have to go? The board is told of all in one line", m.joints[*j].name));
+        return Err(e.help("name every joint"));
+    }
+    // What a board hears is what happens to a machine that runs.
+    let all = builder.ordered(vec![step], &BTreeMap::new());
+    let sent = all.iter().find(|s| matches!(s.action, MachineAction::Unit { .. })).or(all.first());
+    Ok(sent.map(|s| s.action.clone()).unwrap_or(MachineAction::LetGo))
 }
 
 struct Builder<'a> {
     m: Machine,
+    /// Parallel to the designs of the machine.
+    devices: &'a [Used],
+    sources: &'a BTreeMap<String, String>,
     types: Vec<String>,
     /// Names of solids and assemblies.
     bodies: Vec<String>,
@@ -443,7 +462,7 @@ struct Builder<'a> {
 /// frames that have to be repeated and for those that wait for others to end.
 const FULL: f64 = 0.8;
 
-const WORDS: &[&str] = &["brief", "body", "link", "joint", "cable", "stop", "bus", "fed", "limits", "loose", "ground"];
+const WORDS: &[&str] = &["brief", "body", "link", "joint", "cable", "stop", "bus", "fed", "commands", "limits", "loose", "ground", "scene"];
 
 const AXES: &Words<[f64; 3]> = &[("x", [1.0, 0.0, 0.0]), ("y", [0.0, 1.0, 0.0]), ("z", [0.0, 0.0, 1.0])];
 
@@ -478,6 +497,25 @@ fn pose(a: &mut Args) -> Result<Pose, Diag> {
         p = p.turned(axis, a.quantity(Measure::Degree)?);
     }
     Ok(p)
+}
+
+/// `box 20mm x 20mm x 100mm at 0mm 0mm 5mm` or `cylinder 30mm x 80mm`, behind the word. Both stand on their place: in the middle of x and y, and from
+/// there up along z.
+fn form(a: &mut Args, word: &str) -> Result<(Form, Pose), Diag> {
+    let (w, d) = a.size2()?;
+    if word == "cylinder" {
+        return Ok((Form::Cylinder { radius: 0.5 * w, height: d }, pose(a)?));
+    }
+    a.eat("x");
+    let h = a.size()?;
+    Ok((Form::Box { low: [-0.5 * w, -0.5 * d, 0.0], high: [0.5 * w, 0.5 * d, h] }, pose(a)?))
+}
+
+/// `0.8 stiffness 20kN/m`, behind `friction`.
+fn holds(a: &mut Args) -> Result<Ground, Diag> {
+    let friction = not_negative(a, Measure::One)?;
+    let stiffness = if a.eat("stiffness") { Some(a.positive(Measure::NewtonPerMetre)?) } else { None };
+    Ok(Ground { friction, stiffness })
 }
 
 /// A name that something in a machine is given or called by.
@@ -518,6 +556,65 @@ fn of_harness(d: &Design, arg: &Arg) -> Result<PartId, Diag> {
         return Err(wrong(arg, "a part of its `harness` block").help("what is soldered to the board is there in every machine"));
     }
     Ok(part)
+}
+
+/// `fan(inertia: 0)`: the part, and what it is given.
+fn with_harness(d: &Design, arg: &Arg, word: &str) -> Result<(PartId, Option<Vec<Arg>>), Diag> {
+    let mut alone = arg.clone();
+    let call = match &mut alone.value {
+        Value::Path(p) => p.segs.last_mut().and_then(|s| s.call.take()),
+        _ => None,
+    };
+    let part = of_harness(d, &alone)?;
+    let unnamed = call.iter().flatten().find(|a| a.name.is_none());
+    if let Some(a) = unnamed {
+        return Err(wrong(a, "a parameter with its value").help(format!("such as `{}(inertia: 0)`", d.parts[part].path)));
+    }
+    if let Some(a) = call.iter().flatten().next().filter(|_| word == "without") {
+        return Err(Diag::error("E031", "what is not there takes no parameters").at(&a.span).help("take them out, or write `with`"));
+    }
+    Ok((part, call.filter(|c| !c.is_empty())))
+}
+
+fn ask(asked: &mut Vec<(PartId, Vec<Arg>)>, part: PartId, args: Vec<Arg>, at: &Arg) -> Result<(), Diag> {
+    if asked.iter().any(|(p, _)| *p == part) {
+        return Err(Diag::error("E041", "this part gets its parameters twice").at(&at.span).help("write all of them in one `with`"));
+    }
+    asked.push((part, args));
+    Ok(())
+}
+
+/// The device compiled once more with these arguments for parts of its `harness`. A board is built once and for every use, so whatever
+/// is not one of these parts has to stay as it is.
+fn given(d: &Design, used: &Used, asked: &[(PartId, Vec<Arg>)], sources: &BTreeMap<String, String>) -> Result<Vec<Given>, Diags> {
+    if asked.is_empty() {
+        return Ok(Vec::new());
+    }
+    let by_path = asked.iter().map(|(part, args)| (d.parts[*part].path.clone(), args.clone())).collect();
+    let c = crate::compile_with(&used.project, by_path);
+    let Some(other) = c.design else {
+        return Err(used.told(&Diags(c.diags.0.into_iter().filter(|d| d.severity == nihilo_ir::Severity::Error).collect())));
+    };
+    let mine = |p: PartId| asked.iter().any(|(part, _)| *part == p);
+    let like = |p: PartId| {
+        let (a, b) = (&d.parts[p], other.parts.get(p)?);
+        let same = (&a.path, &a.pins) == (&b.path, &b.pins)
+            && (mine(p) || (&a.value, &a.elements, &a.params, &a.source.mpn) == (&b.value, &b.elements, &b.params, &b.source.mpn));
+        same.then_some(())
+    };
+    let changed = (0..d.parts.len()).find(|p| like(*p).is_none());
+    if changed.is_some() || d.parts.len() != other.parts.len() {
+        let what = changed.map_or("its parts".to_string(), |p| d.parts[p].path.clone());
+        let at = &asked[0].1[0].span;
+        let e = Diag::error("E031", format!("with this {} of {} would be another one", what, used.place)).at(at);
+        return Err(Diags(vec![e.help("a board is made once for every machine: say it in its own source")]));
+    }
+    let one = |(part, args): &(PartId, Vec<Arg>)| {
+        let args: Vec<String> = args.iter().map(|a| source_text(sources, &a.span)).collect();
+        let said = format!("{}({})", d.parts[*part].path, args.join(", "));
+        Given { part: *part, said, is: other.parts[*part].clone(), def: other.def(*part).clone() }
+    };
+    Ok(asked.iter().map(one).collect())
 }
 
 /// Milliseconds or none: `for 200ms`.
@@ -601,10 +698,10 @@ impl Builder<'_> {
             self.diags.push(e);
         }
         let block = n.block.as_deref().unwrap_or(&[]);
-        once(block, &["brief", "body", "limits", "loose", "ground"], self.diags);
+        once(block, &["brief", "body", "commands", "limits", "loose", "ground", "scene"], self.diags);
         // Things may be used before the line that brings them in.
         let mut whole = std::borrow::Cow::Borrowed(block);
-        for word in ["link", "part", "unit", "joint", "cable", "stop", "bus", "fed", "rest"] {
+        for word in ["link", "part", "unit", "joint", "cable", "stop", "bus", "fed", "commands", "rest"] {
             if word == "unit" && !self.prefixes.is_empty() {
                 whole = whole.iter().map(|s| joined_in(s, &self.prefixes)).collect::<Vec<_>>().into();
             }
@@ -619,6 +716,7 @@ impl Builder<'_> {
                         "stop" => self.stop(n),
                         "bus" => self.bus(n),
                         "fed" => self.fed(n),
+                        "commands" => self.commands(n),
                         _ => Err(unknown(&n.head, "a machine", WORDS)),
                     },
                     StmtKind::Node(n) if word == "rest" => match n.head.text.as_str() {
@@ -627,6 +725,7 @@ impl Builder<'_> {
                         "limits" => self.limits(n),
                         "loose" => self.loose(n),
                         "ground" => self.ground(n),
+                        "scene" => self.scene(n),
                         known if WORDS.contains(&known) => Ok(()),
                         _ => Err(unknown(&n.head, "a machine", WORDS)),
                     },
@@ -718,6 +817,78 @@ impl Builder<'_> {
         Ok((unit, find_part(self.m.design(unit), a.next(what)?)?))
     }
 
+    /// `commands hub/pc "go {turn} {shoulder}\n"`
+    fn commands(&mut self, n: &Syntax) -> Result<(), Diag> {
+        const WANTED: &str = "a line with the places of joints in it, such as \"go {elbow} {wrist}\\n\"";
+        let mut a = Args::new(n);
+        let (unit, part) = self.part(&mut a, "a terminal of a unit, such as hub/pc")?;
+        takes_text(self.m.design(unit), part, &n.args[n.args.len().saturating_sub(2)])?;
+        let arg = a.next(WANTED)?.clone();
+        let Value::Str(text) = &arg.value else { return Err(wrong(&arg, WANTED)) };
+        a.done()?;
+        let (mut words, mut rest) = (Vec::new(), text.as_str());
+        while let Some((word, more)) = rest.split_once('{') {
+            let (name, behind) = more.split_once('}').ok_or_else(|| wrong(&arg, WANTED))?;
+            let joint = self.m.joints.iter().position(|j| j.name == name && j.kind != JointKind::Fixed).ok_or_else(|| {
+                let e = Diag::error("E040", format!("there is no joint `{name}` that moves")).at(&arg.span);
+                e.help(format!("it has {}", self.joints().join(", ")))
+            })?;
+            if words.iter().any(|(_, j)| *j == joint) {
+                return Err(Diag::error("E041", format!("`{name}` is there twice")).at(&arg.span));
+            }
+            words.push((word.to_string(), joint));
+            rest = behind;
+        }
+        if words.is_empty() || words[1..].iter().any(|(w, _)| w.is_empty()) {
+            return Err(wrong(&arg, WANTED));
+        }
+        self.m.commands = Some(Commands { unit, part, words, end: rest.to_string() });
+        Ok(())
+    }
+
+    /// `80deg`, within the range of the joint.
+    fn place_of(&self, joint: JointId, arg: &Arg) -> Result<f64, Diag> {
+        let j = &self.m.joints[joint];
+        let v = match j.kind {
+            JointKind::Slide => quantity(arg, Measure::Metre)?,
+            _ => quantity(arg, Measure::Degree)?.to_radians(),
+        };
+        if !j.range.contains(v) || j.kind == JointKind::Fixed {
+            return Err(Diag::error("E070", format!("{} goes from {}", j.name, show_range(&j.range, j.kind))).at(&arg.span));
+        }
+        Ok(v)
+    }
+
+    /// Whoever writes `go` has the line for the board sent, and whoever sends that line has a `go`. `at`: where the joints are ordered to.
+    fn ordered(&self, steps: Vec<MachineStep>, at: &BTreeMap<JointId, f64>) -> Vec<MachineStep> {
+        let Some(c) = &self.m.commands else { return steps };
+        let mut at: Vec<f64> = c.words.iter().map(|(_, j)| at.get(j).copied().unwrap_or(0.0)).collect();
+        let mut out = Vec::new();
+        for s in steps {
+            let heard = match &s.action {
+                MachineAction::Unit { unit, action: Action::Send { part, bytes } } if (*unit, *part) == (c.unit, c.part) => {
+                    std::str::from_utf8(bytes).ok().and_then(|line| c.hear(&self.m.joints, line))
+                }
+                _ => None,
+            };
+            let to = if let MachineAction::Go { to } = &s.action { Some(to) } else { heard.as_ref() };
+            for (j, x) in to.into_iter().flatten() {
+                c.words.iter().zip(&mut at).filter(|((_, of), _)| of == j).for_each(|(_, at)| *at = *x);
+            }
+            if let Some(to) = heard {
+                out.push(MachineStep { at: s.at, action: MachineAction::Go { to } });
+            }
+            let goes = matches!(s.action, MachineAction::Go { .. });
+            let when = s.at;
+            out.push(s);
+            if goes {
+                let action = Action::Send { part: c.part, bytes: c.say(&self.m.joints, &at).into_bytes() };
+                out.push(MachineStep { at: when, action: MachineAction::Unit { unit: c.unit, action } });
+            }
+        }
+        out
+    }
+
     /// `cabinet3: Cabinet { on floor at 600mm 0mm 0mm; without feed/psu; set pump/address.number 3 }`: all that it consists of, with its name in front.
     fn within(&mut self, i: &Instance) -> Result<(), Diag> {
         let Some(part) = self.parts.iter().find(|p| p.called == i.ty.text) else { return Ok(()) };
@@ -735,6 +906,7 @@ impl Builder<'_> {
         let block: Vec<_> = i.block.as_deref().unwrap_or(&[]).iter().map(|s| joined_in(s, &deeper)).collect();
         let mut found = Diags::default();
         let (mut on, mut set) = (None, BTreeSet::new());
+        let mut asked: BTreeMap<usize, Vec<(PartId, Vec<Arg>)>> = BTreeMap::new();
         once(&block, &["on"], &mut found);
         each_node(&block, "a machine in a machine", KNOWN, &mut found, |x, _, _| {
             let mut a = Args::new(x);
@@ -760,7 +932,11 @@ impl Builder<'_> {
                 word @ ("without" | "with") => {
                     while a.peek().is_some() {
                         let u = unit(&mut a, "a part of the harness of a unit, such as pump/bench")?;
-                        let part = of_harness(&self.m.designs[m.units[u].design], a.next("a part of its harness")?)?;
+                        let arg = a.next("a part of its harness")?;
+                        let (part, args) = with_harness(&self.m.designs[m.units[u].design], arg, word)?;
+                        if let Some(args) = args {
+                            ask(asked.entry(u).or_default(), part, args, arg)?;
+                        }
                         let u = &mut m.units[u];
                         let (these, others) = if word == "with" { (&mut u.kept, &mut u.replaced) } else { (&mut u.replaced, &mut u.kept) };
                         others.retain(|p| *p != part);
@@ -774,6 +950,17 @@ impl Builder<'_> {
             }
             a.done().map(|()| true)
         });
+        for (u, asked) in asked {
+            let u = &mut m.units[u];
+            match given(&self.m.designs[u.design], &self.devices[u.design], &asked, self.sources) {
+                // It takes the place of what the inner machine says of the same part.
+                Ok(all) => {
+                    u.given.retain(|g| all.iter().all(|new| new.part != g.part));
+                    u.given.extend(all);
+                }
+                Err(e) => found.extend(e),
+            }
+        }
         for u in &m.units {
             if let Some(s) = u.set.iter().find(|s| u.replaced.contains(&s.part)) {
                 let text = format!("`set` and `without` both name {}/{}", u.name, self.m.designs[u.design].parts[s.part].path);
@@ -830,7 +1017,7 @@ impl Builder<'_> {
         }
         for mut c in m.cables {
             own(&mut c.name);
-            (c.from.0, c.to.0) = (c.from.0 + units, c.to.0 + units);
+            (c.from.unit, c.to.unit) = (c.from.unit + units, c.to.unit + units);
             c.over.iter_mut().for_each(|j| *j += joints);
             self.m.cables.push(c);
         }
@@ -913,6 +1100,7 @@ impl Builder<'_> {
             stand_in: None,
             replaced: Vec::new(),
             kept: Vec::new(),
+            given: Vec::new(),
             set: Vec::new(),
             origin: Some(i.name.span.clone()),
         };
@@ -921,6 +1109,7 @@ impl Builder<'_> {
         let d = &self.m.designs[design];
         let block = i.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
+        let mut asked = Vec::new();
         once(block, &["on", "mass", "stand-in"], &mut found);
         each_node(block, "a unit", KNOWN, &mut found, |x, _, _| {
             let mut a = Args::new(x);
@@ -944,7 +1133,10 @@ impl Builder<'_> {
                 word @ ("without" | "with") => {
                     while a.peek().is_some() {
                         let arg = a.next("a part of its harness")?;
-                        let part = of_harness(d, arg)?;
+                        let (part, args) = with_harness(d, arg, word)?;
+                        if let Some(args) = args {
+                            ask(&mut asked, part, args, arg)?;
+                        }
                         let (these, others) = if word == "with" { (&mut u.kept, &u.replaced) } else { (&mut u.replaced, &u.kept) };
                         if others.contains(&part) {
                             let e = Diag::error("E031", format!("`with` and `without` both name {}", d.parts[part].path)).at(&arg.span);
@@ -965,6 +1157,10 @@ impl Builder<'_> {
         }
         u.replaced.sort_unstable();
         u.kept.sort_unstable();
+        match given(d, &self.devices[design], &asked, self.sources) {
+            Ok(all) => u.given = all,
+            Err(e) => found.extend(e),
+        }
         self.diags.extend(found);
         self.m.units.push(u);
         Ok(())
@@ -992,10 +1188,61 @@ impl Builder<'_> {
         if !a.eat("friction") {
             return Err(missing(&n.head.span, "how well does it hold what stands on it?".into(), "`ground friction 0.8`; ice has 0.05"));
         }
-        let friction = not_negative(&mut a, Measure::One)?;
-        let stiffness = if a.eat("stiffness") { Some(a.positive(Measure::NewtonPerMetre)?) } else { None };
-        self.m.ground = Some(Ground { friction, stiffness });
+        self.m.ground = Some(holds(&mut a)?);
         finished(&a)
+    }
+
+    /// scene { friction 0.6; link table { box 600mm x 400mm x 20mm; at 300mm 0mm 190mm } }
+    fn scene(&mut self, n: &Syntax) -> Result<(), Diag> {
+        const KNOWN: &[&str] = &["link", "friction"];
+        const OF_LINK: &[&str] = &["box", "cylinder", "at"];
+        finished(&Args::new(n))?;
+        let block = n.block.as_deref().unwrap_or(&[]);
+        let mut found = Diags::default();
+        once(block, &["friction"], &mut found);
+        let mut scene = Scene::default();
+        each_node(block, "a scene", KNOWN, &mut found, |x, _, diags| {
+            let mut a = Args::new(x);
+            match x.head.text.as_str() {
+                "friction" => {
+                    scene.hold = Some(holds(&mut a)?);
+                    a.done()?;
+                }
+                "link" => {
+                    let taken = self.links().into_iter().chain(scene.stands.iter().map(|s| s.name.as_str())).map(String::from).collect();
+                    let name = self.named(&mut a, "a name for what stands there", taken)?;
+                    finished(&a)?;
+                    let block = x.block.as_deref().unwrap_or(&[]);
+                    once(block, &["at"], diags);
+                    let (mut forms, mut at) = (Vec::new(), Pose::default());
+                    each_node(block, "a link of a scene", OF_LINK, diags, |y, _, _| {
+                        let mut a = Args::new(y);
+                        match y.head.text.as_str() {
+                            "box" | "cylinder" => forms.push(form(&mut a, &y.head.text)?),
+                            "at" => at = Pose { at_mm: point(&mut a)?, ..pose(&mut a)? },
+                            "material" | "mass" | "centre" | "inertia" | "pad" | "loose" => {
+                                let text = format!("`{}` says nothing about what no force moves", y.head.text);
+                                let e = Diag::error("E020", text).at(&y.head.span);
+                                return Err(e.help("a link of a scene stands still: it has a `box` or a `cylinder`, and `at`. What falls or can be lifted cannot be told yet"));
+                            }
+                            _ => return Ok(false),
+                        }
+                        a.done().map(|()| true)
+                    });
+                    if forms.is_empty() {
+                        let text = format!("nobody knows what shape `{name}` has");
+                        return Err(missing(&x.head.span, text, "give it a `box 600mm x 400mm x 20mm` or a `cylinder`"));
+                    }
+                    let forms = forms.into_iter().map(|(f, own)| (f, own.then(&at))).collect();
+                    scene.stands.push(Still { name, forms, origin: Some(x.head.span.clone()) });
+                }
+                _ => return Ok(false),
+            }
+            Ok(true)
+        });
+        self.diags.extend(found);
+        self.m.scene = Some(scene);
+        Ok(())
     }
 
     fn link(&mut self, n: &Syntax) -> Result<(), Diag> {
@@ -1004,24 +1251,14 @@ impl Builder<'_> {
         let name = self.named(&mut a, "a name for the link", self.links().into_iter().map(String::from).collect())?;
         finished(&a)?;
         let (mut forms, mut made_of, mut kg, mut centre, mut inertia) = (Vec::new(), None, None, None, None);
-        let (mut body, mut pads) = (None, Vec::new());
+        let (mut body, mut pads, mut weighed) = (None, Vec::new(), None);
         let block = n.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
         once(block, &KNOWN[3..], &mut found);
         each_node(block, "a link", KNOWN, &mut found, |x, _, _| {
             let mut a = Args::new(x);
             match x.head.text.as_str() {
-                // Both stand on their place: in the middle of x and y, and from there up along z.
-                "box" => {
-                    let (w, d) = a.size2()?;
-                    a.eat("x");
-                    let h = a.size()?;
-                    forms.push((Form::Box { low: [-0.5 * w, -0.5 * d, 0.0], high: [0.5 * w, 0.5 * d, h] }, pose(&mut a)?));
-                }
-                "cylinder" => {
-                    let (d, h) = a.size2()?;
-                    forms.push((Form::Cylinder { radius: 0.5 * d, height: h }, pose(&mut a)?));
-                }
+                "box" | "cylinder" => forms.push(form(&mut a, &x.head.text)?),
                 // pad 5mm at 57mm 26mm -28mm: a ball by its radius and its middle
                 "pad" => {
                     let radius_mm = a.size()?;
@@ -1039,6 +1276,18 @@ impl Builder<'_> {
                     })?);
                 }
                 "body" => body = Some(self.body(&mut a)?),
+                // mass from body and 12g at 0mm 0mm 30mm
+                "mass" if a.eat("from") => {
+                    if !a.eat("body") {
+                        return Err(missing(&x.head.span, "from what is this mass?".into(), "`mass from body`, or a number: `mass 640g`"));
+                    }
+                    let mut more = Besides::default();
+                    if a.eat("and") {
+                        more.kg = a.positive(Measure::Gram)? * 1e-3;
+                        more.at_mm = if a.eat("at") { Some(point(&mut a)?) } else { None };
+                    }
+                    weighed = Some(more);
+                }
                 "mass" => kg = Some(a.positive(Measure::Gram)? * 1e-3),
                 "centre" => centre = Some(point(&mut a)?),
                 "inertia" => {
@@ -1064,10 +1313,26 @@ impl Builder<'_> {
         if bad {
             return Ok(());
         }
-        if forms.is_empty() && (kg.is_none() || inertia.is_none()) {
+        if weighed.is_some() {
+            if body.is_none() {
+                return Err(missing(
+                    at,
+                    format!("`{name}` has no body that its mass could be from"),
+                    "name its solid or assembly: `body Upper`",
+                ));
+            }
+            let other = [("centre", centre.is_some()), ("inertia", inertia.is_some()), ("material", made_of.is_some())];
+            let other = other.into_iter().chain([("box` or `cylinder", !forms.is_empty())]).find(|x| x.1);
+            if let Some((what, _)) = other {
+                let e = Diag::error("E031", format!("`mass from body` and `{what}` in one link")).at(at);
+                return Err(e.help("centre, inertia and shape are those of the body as well: take one of the two out"));
+            }
+        } else if forms.is_empty() && (kg.is_none() || inertia.is_none()) {
             let text = format!("nobody knows what `{name}` weighs and how hard it is to turn");
             let help = match &body {
-                Some(b) => format!("`nihilo solids` tells `mass`, `centre` and `inertia` of {b}, to be written here"),
+                Some(b) => format!(
+                    "`mass from body` takes those of {b}; or `nihilo solids` tells `mass`, `centre` and `inertia` of it, to be written here"
+                ),
                 None => "give it a `box` or `cylinder` with a `material`, or its `mass`, `centre` and `inertia`".into(),
             };
             return Err(missing(at, text, &help));
@@ -1094,6 +1359,7 @@ impl Builder<'_> {
             mass_kg: own.kg,
             centre_mm: centre.unwrap_or(own.centre_mm),
             inertia: inertia.unwrap_or(own.inertia),
+            weighed,
             body,
             pads,
             origin: Some(at.clone()),
@@ -1320,21 +1586,55 @@ impl Builder<'_> {
             if !a.eat(word) {
                 return Err(missing(&at, format!("`cable {name}` does not say what it joins"), EXAMPLE));
             }
-            self.part(&mut a, "a connector of a unit, such as hub/j_out")
+            let (unit, part) = self.part(&mut a, "a connector of a unit, such as hub/j_out")?;
+            let mut end = CableEnd { unit, parts: vec![part] };
+            // Wires that are soldered in may end at several parts: to drive/bat_p drive/bat_m
+            while let Some(more) = a.peek().filter(|x| x.word() != Some("to")) {
+                let (u, p) = self.part(&mut a, "one more part of the same unit, such as drive/bat_m")?;
+                if u != unit {
+                    let text = format!("one end of `cable {name}` is on {} and on {}", self.m.units[unit].name, self.m.units[u].name);
+                    let e = Diag::error("E042", text).at(&more.span);
+                    return Err(e.help("write a cable for each board; at one end stand the parts of one board that its wires go to"));
+                }
+                if end.parts.contains(&p) {
+                    let text = format!("`cable {name}` names {} twice", self.m.part_name(u, p));
+                    return Err(Diag::error("E041", text).at(&more.span));
+                }
+                end.parts.push(p);
+            }
+            Ok(end)
         };
-        let (from, to) = (end("from")?, end("to")?);
+        let ends = [end("from")?, end("to")?];
         finished(&a)?;
-        if from == to {
-            return Err(Diag::error("E042", format!("both ends of `cable {name}` are in {}", self.m.part_name(from.0, from.1))).at(&at));
+        if let Some(p) = ends[0].parts.iter().find(|p| ends[1].has(ends[0].unit, **p)) {
+            return Err(Diag::error("E042", format!("both ends of `cable {name}` are in {}", self.m.part_name(ends[0].unit, *p))).at(&at));
         }
-        let ends = [from, to].map(|(unit, part)| (self.m.design(unit), part));
+        // Every contact of an end, by what it is called there. Tabs that hold a housing take no wire.
+        let contacts = [0, 1].map(|i| {
+            let (end, d) = (&ends[i], self.m.design(ends[i].unit));
+            let all = end.parts.iter().flat_map(|&part| (0..d.def(part).pins.len()).map(move |pin| PinRef { part, pin }));
+            all.map(|p| (p, self.m.contact(end, p))).collect::<Vec<_>>()
+        });
         let contact = |a: &mut Args, end: usize| {
             let arg = a.next("a contact")?;
-            let (d, part) = ends[end];
-            let name = arg.called().ok_or_else(|| wrong(arg, "a contact"))?;
-            d.def(part).pin(name).ok_or_else(|| {
-                let has = d.def(part).pins.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");
-                Diag::error("E040", format!("{} has no contact `{name}`", d.parts[part].path)).at(&arg.span).help(format!("it has {has}"))
+            let path = if let Value::Path(p) = &arg.value { p.dotted() } else { None };
+            let name = path.or_else(|| arg.called().map(String::from)).ok_or_else(|| wrong(arg, "a contact"))?;
+            let d = self.m.design(ends[end].unit);
+            let whole = |p: PinRef| format!("{}.{}", d.parts[p.part].path, d.def(p.part).pins[p.pin].name);
+            let found = contacts[end].iter().find(|(p, own)| *own == name || whole(*p) == name).map(|x| x.0);
+            // By the number of its pad, or where only one of several parts has a contact of that name.
+            let other = || match ends[end].parts[..] {
+                [part] => d.def(part).pin(&name).map(|pin| PinRef { part, pin }),
+                _ => {
+                    let mut named = contacts[end].iter().map(|x| x.0).filter(|p| d.def(p.part).pins[p.pin].name == name);
+                    named.next().filter(|_| named.next().is_none())
+                }
+            };
+            found.or_else(other).ok_or_else(|| {
+                let has = contacts[end].iter().map(|c| c.1.as_str()).collect::<Vec<_>>().join(", ");
+                let of = ends[end].parts.iter().map(|p| d.parts[*p].path.as_str()).collect::<Vec<_>>().join(" and ");
+                let (it, verb) = if ends[end].parts.len() == 1 { ("it", "has") } else { ("they", "have") };
+                Diag::error("E040", format!("{of} {verb} no contact `{name}`")).at(&arg.span).help(format!("{it} {verb} {has}"))
             })
         };
         let joints = self.joints();
@@ -1390,12 +1690,13 @@ impl Builder<'_> {
         };
         if wires.is_empty() {
             // Contact by contact, if both ends name them alike.
-            let [a, b] = ends.map(|(d, part)| {
-                let pins = d.def(part).pins.iter().enumerate();
+            let [a, b] = [0, 1].map(|i| {
+                let d = self.m.design(ends[i].unit);
                 // Tabs that hold the housing take no wire.
-                pins.filter(|(_, p)| p.kind != nihilo_ir::PinKind::NoConnect).map(|(i, p)| (i, p.name.as_str())).collect::<Vec<_>>()
+                let takes = |p: &PinRef| d.def(p.part).pins[p.pin].kind != nihilo_ir::PinKind::NoConnect;
+                contacts[i].iter().filter(|(p, _)| takes(p)).map(|(p, n)| (*p, n.as_str())).collect::<Vec<_>>()
             });
-            let names = |of: &[(usize, &str)]| of.iter().map(|(_, n)| *n).collect::<Vec<_>>().join(", ");
+            let names = |of: &[(PinRef, &str)]| of.iter().map(|(_, n)| *n).collect::<Vec<_>>().join(", ");
             let same = a.len() == b.len() && a.iter().all(|(_, n)| b.iter().any(|(_, m)| m == n));
             if !same {
                 let text = format!("the ends of `cable {name}` do not have the same contacts");
@@ -1421,6 +1722,7 @@ impl Builder<'_> {
                 "`section 0.25mm2`, or `gauge 24` for AWG 24",
             ));
         };
+        let [from, to] = ends;
         self.m.cables.push(Cable { name, from, to, wires, length_mm, over, bought, origin: Some(at) });
         Ok(())
     }
@@ -1546,7 +1848,7 @@ impl Builder<'_> {
     /// Every link hangs on one other, and all on one that stands still.
     fn tree(&mut self, n: &Syntax) {
         // What stood on its own feet and is held now needs no ground.
-        if self.m.ground.is_none() {
+        if self.m.ground.is_none() && self.m.scene.is_none() {
             self.m.links.iter_mut().filter(|l| l.name.contains('/')).for_each(|l| l.pads.clear());
         }
         let m = &self.m;
@@ -1597,13 +1899,24 @@ impl Builder<'_> {
                 text,
                 "say `ground friction 0.8`, and `pad 5mm at 57mm 26mm -28mm` for each corner of a foot",
             ));
-        } else if let (None, Some(l)) = (&m.ground, pads) {
+        } else if let (None, Some(l), Some(_)) = (&m.ground, pads, m.scene.as_ref().filter(|s| s.hold.is_none())) {
+            let at = l.origin.as_ref().unwrap_or(&n.head.span);
+            wrong.push(missing(
+                at,
+                format!("how well does the scene hold the pads of `{}`?", l.name),
+                "say `friction 0.6` in the `scene`, or `ground friction 0.8` in the machine if there is a ground, too",
+            ));
+        } else if let (None, Some(l), None) = (&m.ground, pads, &m.scene) {
             let at = l.origin.as_ref().unwrap_or(&n.head.span);
             wrong.push(missing(
                 at,
                 format!("the pads of `{}` have nothing to stand on", l.name),
                 "say `ground friction 0.8` in the machine",
             ));
+        }
+        if m.ground.is_some() && m.scene.as_ref().is_some_and(|s| s.hold.is_some()) {
+            let e = Diag::error("E070", "`ground` and `scene` both say how well they hold a pad").at(&n.head.span);
+            wrong.push(e.help("a pad has one friction, whatever it touches: leave the `friction` of the scene out"));
         }
         if m.units.is_empty() && m.links.is_empty() {
             wrong.push(missing(&n.head.span, "the machine is empty".into(), "it has units, such as `hub: Hub`, and links"));
@@ -1648,16 +1961,7 @@ impl Builder<'_> {
                 // pose elbow 90deg
                 "pose" => {
                     let joint = place(&self.joints(), a.next("a joint")?, "a joint")?;
-                    let j = &self.m.joints[joint];
-                    let arg = a.next("where it stands")?;
-                    let v = match j.kind {
-                        JointKind::Slide => quantity(arg, Measure::Metre)?,
-                        _ => quantity(arg, Measure::Degree)?.to_radians(),
-                    };
-                    if !j.range.contains(v) || j.kind == JointKind::Fixed {
-                        return Err(Diag::error("E070", format!("{} goes from {}", j.name, show_range(&j.range, j.kind))).at(&arg.span));
-                    }
-                    s.pose.insert(joint, v);
+                    s.pose.insert(joint, self.place_of(joint, a.next("where it stands")?)?);
                     a.done()?;
                 }
                 "at" => {
@@ -1704,6 +2008,7 @@ impl Builder<'_> {
         }
         self.diags.extend(found);
         s.steps.sort_by(|a, b| a.at.total_cmp(&b.at));
+        s.steps = self.ordered(s.steps, &s.pose);
         self.m.scenarios.push(s);
     }
 
@@ -1795,6 +2100,42 @@ impl Builder<'_> {
                 let (cable, wire) = self.wire(a.next("a cable, or one wire of it")?)?;
                 MachineAction::Cut { cable, wire, hold: hold(&mut a)? }
             }
+            // go left_knee 40deg right_knee 40deg
+            "go" => {
+                let mut to: Vec<(JointId, f64)> = Vec::new();
+                while to.is_empty() || a.peek().is_some() {
+                    let named = a.peek().map_or(n.head.span.clone(), |x| x.span.clone());
+                    let (joint, _) = joint(&mut a)?;
+                    let name = &self.m.joints[joint].name;
+                    if to.iter().any(|(j, _)| *j == joint) {
+                        return Err(Diag::error("E041", format!("`{name}` is there twice")).at(&named));
+                    }
+                    let hears = self.m.commands.as_ref().map(|c| c.words.iter().any(|(_, j)| *j == joint));
+                    if hears == Some(false) || (hears.is_none() && self.m.joints[joint].drive.is_some()) {
+                        let e = Diag::error("E070", format!("no board hears where {name} has to go")).at(&named);
+                        return Err(e.help("say in the machine how one is told: `commands hub/pc \"go {elbow} {wrist}\\n\"`"));
+                    }
+                    to.push((joint, self.place_of(joint, a.next("where it goes")?)?));
+                }
+                MachineAction::Go { to }
+            }
+            "follow" => {
+                const WANTED: &str = "a file with a way, such as \"gait.csv\"";
+                let arg = a.next(WANTED)?.clone();
+                let Value::Str(file) = &arg.value else { return Err(wrong(&arg, WANTED)) };
+                if let Some(j) = self.m.joints.iter().find(|j| j.drive.is_some()) {
+                    let e = Diag::error("E070", format!("no board follows a file, and one moves {}", j.name)).at(&arg.span);
+                    return Err(e.help("order its places by `go`"));
+                }
+                MachineAction::Follow { file: file.to_string() }
+            }
+            "stop" if self.m.stops.is_empty() && a.peek().is_none() => {
+                if let Some(j) = self.m.joints.iter().find(|j| j.drive.is_some()) {
+                    let e = Diag::error("E070", format!("the machine has no `stop`, and a board moves {}", j.name)).at(&n.head.span);
+                    return Err(e.help("`stop button on hub/estop cuts elbow/VBUS ..100mV within 50ms` declares one"));
+                }
+                MachineAction::LetGo
+            }
             "stop" => MachineAction::Stop { stop: place(&self.stops(), a.next("a stop")?, "a stop")? },
             "ambient" => {
                 let celsius = a.quantity(Measure::Celsius)?;
@@ -1819,20 +2160,18 @@ impl Builder<'_> {
             Arg { value: Value::Path(crate::parser::Path { segs: vec![first.clone()], span: first.name.span.clone() }), ..arg.clone() };
         let cable = place(&self.cables(), &alone, "a cable")?;
         let c = &self.m.cables[cable];
-        let pins = |w: &Wire| {
-            let name = |(unit, part): (UnitId, PartId), pin: usize| self.m.design(unit).def(part).pins[pin].name.as_str();
-            [name(c.from, w.from), name(c.to, w.to)]
-        };
-        match rest {
-            [] => Ok((cable, None)),
-            [Seg { name, call: None }] => match c.wires.iter().position(|w| pins(w).contains(&name.text.as_str())) {
+        let pins = |w: &Wire| [self.m.contact(&c.from, w.from), self.m.contact(&c.to, w.to)];
+        let names = rest.iter().map(|s| if s.call.is_none() { Some(s.name.text.as_str()) } else { None }).collect::<Option<Vec<_>>>();
+        match names.map(|n| n.join(".")) {
+            Some(name) if name.is_empty() => Ok((cable, None)),
+            Some(name) => match c.wires.iter().position(|w| pins(w).contains(&name)) {
                 Some(w) => Ok((cable, Some(w))),
                 None => {
-                    let has = c.wires.iter().map(|w| pins(w)[0]).collect::<Vec<_>>().join(", ");
-                    Err(Diag::error("E040", format!("{} has no wire `{}`", c.name, name.text)).at(&arg.span).help(format!("it has {has}")))
+                    let has = c.wires.iter().map(|w| pins(w)[0].clone()).collect::<Vec<_>>().join(", ");
+                    Err(Diag::error("E040", format!("{} has no wire `{name}`", c.name)).at(&arg.span).help(format!("it has {has}")))
                 }
             },
-            _ => Err(wrong(arg, "a cable, or one wire of it")),
+            None => Err(wrong(arg, "a cable, or one wire of it")),
         }
     }
 
@@ -1854,6 +2193,51 @@ impl Builder<'_> {
             let to = if a.eat("to") { moment(a, duration)? } else { duration };
             if from < to { Ok((from, to)) } else { Err(Diag::error("E070", "this window is empty").at(&n.head.span)) }
         };
+        // expect eye sees cup by 2s; expect head/eye sees cup from 1s
+        let slash = n.args.get(1).is_some_and(|x| x.value == Value::Sym("/"));
+        if n.args.get(if slash { 3 } else { 1 }).and_then(Arg::word) == Some("sees") {
+            let mut a = Args::new(n);
+            let help = "name a camera, such as a device with the `Camera3` of `sensor/camera-module-3`";
+            let (unit, part) = if slash {
+                self.part(&mut a, "a camera of a unit, such as head/eye")?
+            } else {
+                let arg = a.next("a unit with a camera")?;
+                let unit = place(&self.units(), arg, "a unit")?;
+                let d = self.m.design(unit);
+                let cameras: Vec<PartId> = (0..d.parts.len()).filter(|p| d.def(*p).lens.is_some()).collect();
+                let name = &self.m.units[unit].name;
+                match cameras[..] {
+                    [one] => (unit, one),
+                    [] => {
+                        return Err(Diag::error("E070", format!("{name} sees nothing: no part of it has a `lens`"))
+                            .at(&arg.span)
+                            .help(help));
+                    }
+                    [one, ..] => {
+                        let text = format!("{name} has {} cameras", cameras.len());
+                        let help = format!("say which one: `{name}/{} sees ..`", d.parts[one].path);
+                        return Err(Diag::error("E070", text).at(&arg.span).help(help));
+                    }
+                }
+            };
+            let d = self.m.design(unit);
+            if d.def(part).lens.is_none() {
+                let text = format!("{}/{} sees nothing: its package has no `lens`", self.m.units[unit].name, d.parts[part].path);
+                return Err(Diag::error("E070", text).at(&n.args[2].span).help(help));
+            }
+            a.eat("sees");
+            let all: Vec<&str> = self.links().into_iter().chain(self.m.stands().iter().map(|s| s.name.as_str())).collect();
+            let seen = place(&all, a.next("a link that it sees")?, "a link")?;
+            let what = seen.checked_sub(self.m.links.len()).map_or(Seen::Link(seen), Seen::Still);
+            let check = if a.eat("by") {
+                MachineExpectation::SeesBy { unit, part, what, by: moment(&mut a, duration)? }
+            } else {
+                let (from, to) = window(&mut a)?;
+                MachineExpectation::Sees { unit, part, what, from, to }
+            };
+            a.done()?;
+            return Ok(check);
+        }
         let what = match first.word().unwrap_or("") {
             // expect temperature elbow/q3 ..90C
             "temperature" => {
@@ -1962,8 +2346,9 @@ impl Builder<'_> {
     }
 }
 
-const ACTIONS: &[&str] =
-    &["block", "release", "load", "push", "pinch", "cut", "stop", "ambient", "set", "pulse", "press", "send", "fill", "hang"];
+const ACTIONS: &[&str] = &[
+    "block", "release", "load", "push", "pinch", "cut", "stop", "ambient", "set", "pulse", "press", "send", "fill", "hang", "go", "follow",
+];
 
 /// No further argument; the block is read by the caller.
 fn finished(a: &Args) -> Result<(), Diag> {

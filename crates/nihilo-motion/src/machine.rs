@@ -116,7 +116,15 @@ impl Moving {
         if let (Some(at), Some(base)) = (m.loose, self.bodies.links.first_mut()) {
             (base.pose, base.joint) = (at.into(), Joint::Free);
         }
-        let Some(ground) = m.ground else { return };
+        for (i, (s, (f, at))) in m.stands().iter().flat_map(|s| s.forms.iter().map(move |f| (s, f))).enumerate() {
+            let Some((shape, pose)) = solid(f, *at) else { continue };
+            self.bodies.around.push(Solid { name: format!("{}/{i}", s.name), pose, shape, hard: true });
+            // Pads know no other shape in the world.
+            if let Shape::Box { half } = shape {
+                self.bodies.blocks.push(Block { link: None, pose, half: Some(half) });
+            }
+        }
+        let Some(ground) = m.ground.or(m.scene.as_ref().and_then(|s| s.hold)) else { return };
         let kg: f64 = self.bodies.links.iter().map(|l| l.mass.kg).sum();
         let stiffness = ground.stiffness.unwrap_or(kg * 9.81 / SINKS);
         let rubber = Rubber { friction: ground.friction, stiffness, damping: 2.0 * PAD_DAMPING * (stiffness * kg).sqrt() };
@@ -124,7 +132,9 @@ impl Moving {
             let pads = l.pads.iter().map(|p| Pad { link, at: scale(p.at_mm, 1e-3), radius: p.radius_mm * 1e-3, rubber });
             self.bodies.pads.extend(pads);
         }
-        self.bodies.blocks.push(Block { link: None, pose: Pose::NONE, half: None });
+        if m.ground.is_some() {
+            self.bodies.blocks.push(Block { link: None, pose: Pose::NONE, half: None });
+        }
     }
 
     /// Gears with a rotor behind them: what nobody has said about them follows from what they carry.
@@ -194,9 +204,13 @@ impl Moving {
                     let lever = if m.joints[*joint].kind == JointKind::Slide { 1.0 } else { thing.lever };
                     of(*joint, Deed::Pinch(Thing { angle, side: side as i32, stiffness: thing.stiffness, lever }), *hold)
                 }
-                MachineAction::Unit { .. } | MachineAction::Ambient { .. } | MachineAction::Cut { .. } | MachineAction::Stop { .. } => {
-                    continue;
-                }
+                MachineAction::Unit { .. }
+                | MachineAction::Ambient { .. }
+                | MachineAction::Cut { .. }
+                | MachineAction::Stop { .. }
+                | MachineAction::Go { .. }
+                | MachineAction::Follow { .. }
+                | MachineAction::LetGo => continue,
             };
             out.push(Act { from: step.at, until: hold.map(|h| step.at + h), link, deed });
         }
@@ -271,19 +285,22 @@ fn on_shaft(m: &Machine, d: &Drive) -> Vec<PinRef> {
     pins
 }
 
+/// A form at its place, m.
+fn solid(form: &Form, at: nihilo_ir::solid::Pose) -> Option<(Shape, Pose)> {
+    let (shape, middle) = match form {
+        Form::Box { low, high } => (Shape::Box { half: scale(sub(*high, *low), 0.5e-3) }, scale(add(*high, *low), 0.5e-3)),
+        Form::Cylinder { radius, height } => {
+            (Shape::Cylinder { radius: radius * 1e-3, half: height * 0.5e-3 }, [0.0, 0.0, height * 0.5e-3])
+        }
+        // The language has no words for these in a link.
+        Form::Prism { .. } | Form::Turned { .. } => return None,
+    };
+    Some((shape, Pose::from(at).carry(Pose::NONE.moved(middle))))
+}
+
 fn link(m: &Machine, id: LinkId, places: &[usize], rotor: &impl Fn(&Drive) -> Option<f64>, said: &mut Diags) -> Link {
     let l = &m.links[id];
-    let shapes = l.shapes.iter().filter_map(|s| {
-        let (shape, middle) = match &s.form {
-            Form::Box { low, high } => (Shape::Box { half: scale(sub(*high, *low), 0.5e-3) }, scale(add(*high, *low), 0.5e-3)),
-            Form::Cylinder { radius, height } => {
-                (Shape::Cylinder { radius: radius * 1e-3, half: height * 0.5e-3 }, [0.0, 0.0, height * 0.5e-3])
-            }
-            // The language has no words for these in a link.
-            Form::Prism { .. } | Form::Turned { .. } => return None,
-        };
-        Some((shape, Pose::from(s.at).carry(Pose::NONE.moved(middle))))
-    });
+    let shapes = l.shapes.iter().filter_map(|s| solid(&s.form, s.at));
     let solids = shapes.enumerate().map(|(i, (shape, pose))| Solid { name: format!("{}/{i}", l.name), pose, shape, hard: true });
     let mut out = Link {
         name: l.name.clone(),

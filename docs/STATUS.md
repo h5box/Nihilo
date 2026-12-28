@@ -155,8 +155,12 @@ It runs unchanged, as its makers released it:
 - VESC, an open firmware for motor controllers, built from its unchanged sources for its hardware 4.10 with an STM32F405, starts, checks itself,
   answers on its serial port and measures the motor on a board drawn after its list of pins: 55.7 mohm at 24 V and 53.8 at 12 V. What grows with
   the supply is the dead time; without it 51.9 remain, where winding, transistor and shunt make 51.7. Of the inductance it tells nine tenths of
-  what it finds, 20.1 of 22.3 uH; the motor has 20. Whether it turns the motor was not tried. The simulation names four kinds of slips in it,
-  among them a result that is written to address 0.
+  what it finds, 20.1 of 22.3 uH; the motor has 20. Its detection of a whole motor goes through: it speeds the motor up to
+  28.6 turns per second by a field of its own, lets go, finds 2.69 mWb of magnets, looks for sensors and says that there are none. The motor has 2.91.
+  What is missing would be missing on a real board as well: while nobody drives the motor its lowest phase lies a diode below ground, where a
+  converter reads zero, and ngspice has 2.71 mWb for that. The motor has no more friction than one that lies on a bench; one that is held back falls
+  out of step, and VESC takes what it then finds for the magnets. Whether it drives the motor by what it found was not tried. The simulation names
+  four kinds of slips in it, among them a result that is written to address 0.
 - Artery's library for the AT32M412, with its own setup of the clocks and its application library for I2C. Artery's program for its low-voltage
   motor board calibrates three amplifiers and turns the motor it is set for, by its Hall sensors: 995 rpm of the 1000 it is told. With a load on the
   shaft it knows its speed to 2 % and the current that makes the torque to 10 %.
@@ -224,17 +228,20 @@ do no harm, 27 no instrument shows, and 15 pass.
 - `examples/brain`, a carrier for a Raspberry Pi CM5: none of 355 attacks damages a part, after 81 it works again, and 30 nobody could judge, for no
   scenario looks at what its inertial sensor says. With every part broken once, 644 ways, one defeats the stop: the two pins of its socket joined
   keep the line at 3 V, whatever the button does; four came to no verdict. No whole `fab` has ended yet, so there are no files for the factory.
-- `nihilo watch` moves `examples/arm6` along `move` some 200 times as fast as the clock on one core, and its hand is 1.3 mm at most from where the run in full had it. `examples/skeleton`, a
+- `nihilo watch` moves `examples/arm6` along `move` some 100 times as fast as the clock on one core, and its hand is 0.6 mm at most from where the run in full had it. `examples/skeleton`, a
   made-up body of 32 joints on two feet, goes down on its knees, gets up and waves 4 to 6 times as fast as the clock. Both only to be looked at.
-- `nihilo watch PLAN --judge JOINT` gives the hardest second of a joint to `examples/joint24` alone, in full, in some 40 s and as much again for compiling. In `move` the shoulder of `examples/arm6` passes, 0.13°
-  at most from where it was watched, and the elbow, 0.17°. With the arm laid flat and 5 kg at its forearm the shoulder fails in both.
-  `examples/skeleton` goes through its ten seconds and its hardest pressed joint of 32, an ankle, is judged, in 55 s altogether on four cores.
+- `nihilo sim squat` answers for the 32 joints of `examples/skeleton` within some three minutes on four cores: the ten seconds with joints of a few numbers each, then the hardest seconds of its legs and arms with
+  `examples/joint24` in full behind their gears, which nobody has built. Each stays within 0.2° of the way that its numbers took. The verdict is `passed`. With 5 kg at the forearm of `examples/arm6`, and numbers that claim 12 N m, the full shoulder is found out: it gives 8 N m.
+  Of its wrist the servo that is pressed hardest is played alone, too, and stays within 0.04° of the way that its numbers took. Its hub is played from beginning to end with joints of a few numbers in the place of the three boards: a second of that takes some 18 s of one core, and
+  in `move` no joint is more than 0.15° from where the run in full has it.
 - The page of `nihilo watch` keeps pace with the clock for both examples: its machine runs some 60 times as fast for the arm and 6 times for the body of 32 joints, on a busy server without a screen. It is within
   1e-6 rad of the one that `nihilo watch` itself computes. Nobody has measured it on a phone.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing
   real stands beside it.
 - `examples/duck`, a walking duck: fourteen servos in the printed frame of a public robot, in 49 printed shells and with a main board of its own. Its parts get to their places and
   turn through their ranges without meeting, and it walks in the simulator on the simulated board. Its screws are not modelled, and nobody has built it.
+- The network that walks the duck does so over the wire of `nihilo dev` as well: by steps the way is the same to the last digit, by the clock it keeps on its feet for the two seconds that were tried, while
+  the simulation goes at some 5 % of the clock. That a brain is fast enough for a real one is not shown by it.
 
 ### Records of real devices
 

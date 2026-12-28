@@ -81,6 +81,17 @@ fn main() -> ExitCode {
             nihilo::mcp::serve(cli.dir);
             return ExitCode::SUCCESS;
         }
+        Top::Dev(d) => {
+            let done = d.serve(cli.dir, cli.json, &mut say);
+            return match done {
+                Ok(true) => ExitCode::SUCCESS,
+                Ok(false) => ExitCode::FAILURE,
+                Err(diags) => {
+                    say(&diags.render(&Default::default()));
+                    ExitCode::FAILURE
+                }
+            };
+        }
         Top::Step(s) => {
             let mut progress = say;
             let ctx = &mut Context { dir: cli.dir, progress: &mut progress, cancel: Default::default() };

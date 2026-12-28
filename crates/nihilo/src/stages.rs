@@ -144,6 +144,11 @@ impl Sound {
         Outcome { diags, sources, ..Outcome::default() }
     }
 
+    /// The text of every file it was compiled from.
+    pub fn sources(&self) -> &BTreeMap<String, String> {
+        &self.sources
+    }
+
     /// Files that say something else by now than what this device was compiled from.
     pub fn outdated<'a>(&self, now: &'a Source) -> Vec<&'a str> {
         // The compiler names the files of a package without the directory `packages`.
@@ -383,6 +388,28 @@ pub fn keep_currents(s: &Sound, fidelity: Fidelity, runs: &[SimReport]) {
     }
 }
 
+/// How much of a device somebody has looked at, the most first.
+#[derive(Clone, Copy, Debug)]
+pub enum Seen {
+    /// By `fab`, with everything it takes to order it.
+    Whole,
+    /// With its scenarios played fast, for a page.
+    Draft,
+}
+
+/// For a page of the same source that does not compute all of it again, such as that of a machine with several boards.
+pub fn keep_report(p: &Project, seen: Seen, report: &serde_json::Value) {
+    if let Some(source) = of_source(p) {
+        Kept::new(p, "report").put(&kept::name(&[&source, &format!("{seen:?}")]), report);
+    }
+}
+
+/// What has been found out about this very source, by whoever looked at most of it.
+pub fn report_of(p: &Project) -> Option<serde_json::Value> {
+    let (source, store) = (of_source(p)?, Kept::new(p, "report"));
+    [Seen::Whole, Seen::Draft].iter().find_map(|seen| store.get(&kept::name(&[&source, &format!("{seen:?}")])))
+}
+
 /// What to do about currents that are not known. None if there are none to be found, or they are.
 pub fn unplayed(p: &Project, d: &Design) -> Option<String> {
     if d.scenarios.is_empty() || currents_of(p).is_some() {
@@ -396,10 +423,17 @@ pub fn currents_of(p: &Project) -> Option<Shown> {
     Kept::new(p, "currents").get(&of_source(p)?)
 }
 
-/// The layout of the device with room for what the runs have shown, unless it was made before.
-pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, taken: &Taken, w: &mut Watch) -> Result<Layout, Diags> {
-    let store = Kept::new(p, "layout");
+/// What of a device decides how its board is laid out. Of an enclosure that is where its walls are, and how much room the plungers over
+/// the buttons need: one that gets higher, rounder or another colour keeps the board as long as they do.
+fn of_the_board(design: &Design) -> String {
+    use nihilo_geom::plunger::Plunger;
+    let buttons = design.real_parts().flat_map(|(part, _)| design.body(part).openings.iter().map(move |o| (part, o)));
+    let plungers = buttons.filter_map(|(part, o)| Plunger::of(design, part, o).map(|p| (part, p.room(), p.clear_below())));
+    let case = design.enclosure.as_ref().map(|e| (e.gap_mm, e.wall_mm, plungers.collect::<Vec<_>>()));
     let d = Design {
+        version: String::new(),
+        brief: String::new(),
+        enclosure: None,
         scenarios: Vec::new(),
         notes: Vec::new(),
         search: SearchSpace::default(),
@@ -409,8 +443,17 @@ pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, 
         safety: None,
         ..design.clone()
     };
-    let device = kept::device(&d);
-    let name = kept::name(&[&device, &format!("{o:?} {shown:?}")]);
+    kept::name(&[&kept::device(&d), &format!("{case:?}")])
+}
+
+fn layout_name(design: &Design, shown: &Shown, o: &LayoutOptions) -> String {
+    kept::name(&[&of_the_board(design), &format!("{o:?} {shown:?}")])
+}
+
+/// The layout of the device with room for what the runs have shown, unless it was made before.
+pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, taken: &Taken, w: &mut Watch) -> Result<Layout, Diags> {
+    let store = Kept::new(p, "layout");
+    let (device, name) = (of_the_board(design), layout_name(design, shown, o));
     if let Some(l) = store.get(&name) {
         taken.add("boards laid out", (1, 1));
         return Ok(l);
@@ -437,6 +480,11 @@ pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, 
     store.put(&name, &l);
     store.put(&last, shown);
     Ok(l)
+}
+
+/// Whether the board has been laid out already, and [`laid_out`] will take no time.
+pub fn laid_before(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions) -> bool {
+    Kept::new(p, "layout").get::<Layout>(&layout_name(design, shown, o)).is_some()
 }
 
 /// `HEAVY 4.2 A instead of 3.2 A`: what one board has to carry and the other had not, the largest first.
@@ -591,6 +639,44 @@ mod tests {
         drop(ours);
         assert!(another.try_lock().is_ok());
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// A case that changes nothing for the board keeps it. Whoever is told all of the case comes to the same board, so nothing was left
+    /// out that decides about it.
+    #[test]
+    fn a_higher_case_keeps_the_board() {
+        const CASE: &str = "enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material \"PETG\" }";
+        let of = |button: bool, case: &str| {
+            let on = if button { "sw: Button" } else { "r2: Res(1k)" };
+            let text = format!(
+                "use passive\nuse switch/ts1187a\ndevice X {{\n net VCC 5V\n net GND ground\n \
+                 VCC -- r: Res(1k) -- {on} -- GND\n VCC -- c: Cap(22uF) -- GND\n board {{ size 24mm x 20mm; layers 2 }}\n {case}\n}}\n"
+            );
+            let mut project = Project::detached();
+            project.overlay.insert("hw/main.nhl".into(), text);
+            let c = nihilo_lang::compile(&project);
+            c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
+        };
+        let laid = |d: &Design| {
+            let l = nihilo_fab::layout_for(d, &Shown::default(), &LayoutOptions::default(), &mut |_| ());
+            l.unwrap_or_else(|e| panic!("{e:?}"))
+        };
+        for button in [false, true] {
+            let (first, before) = (of(button, CASE), of_the_board(&of(button, CASE)));
+            let board = laid(&first);
+            let keeps = [("above 0.8mm", "above 8mm"), ("below 3mm", "below 4mm"), ("corner 3mm", "corner 1mm"), ("PETG", "ASA")];
+            for (from, to) in keeps {
+                let other = of(button, &CASE.replace(from, to));
+                assert!(other != first, "{to}");
+                // Under a higher lid the button gets a plunger, and that needs room.
+                let same = !button || !to.starts_with("above");
+                assert_eq!(of_the_board(&other) == before, same, "{to}");
+                assert_eq!(laid(&other) == board, same, "{to}");
+            }
+            for (from, to) in [("wall 2mm", "wall 3mm"), ("gap 0.4mm", "gap 1mm"), (CASE, "")] {
+                assert_ne!(of_the_board(&of(button, &CASE.replace(from, to))), before, "{to}");
+            }
+        }
     }
 
     /// A doubt that only a simulation can settle does not outlive it, an error does.

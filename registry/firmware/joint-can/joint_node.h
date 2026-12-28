@@ -38,6 +38,8 @@ typedef struct {
     uint32_t saved, unsaved; /* how often that went well, and how often not: main() counts */
     uint8_t counter;
     bool heard, refused, told, rested, calibrating;
+    joint_command held; /* a move that waits for the beat with the number `counter` */
+    bool holds;
     /* For a board whose joint brakes while it is off: `called` with each command to move and each wish to calibrate,
      * for the board to take back, and `moves` until the next word to let go. */
     bool called, moves;

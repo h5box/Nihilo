@@ -131,6 +131,11 @@ impl Hard {
         self.rays.nodes.first().filter(|_| !self.corners.is_empty()).map(|n| (n.low, n.high))
     }
 
+    /// How far one gets from a point until its surface, mm; `way` has the length 1.
+    pub fn first_mm(&self, from: V, way: V) -> Option<f64> {
+        self.rays.first(from, way).map(|(mm, _)| mm)
+    }
+
     fn holds(&self, p: V) -> bool {
         let Some(columns) = &self.columns else { return self.rays.inside(p, 0).iter().any(|run| p[0] > run[0] && p[0] < run[1]) };
         let from = [self.rays.nodes[0].low[0] - 1.0, p[1], p[2]];

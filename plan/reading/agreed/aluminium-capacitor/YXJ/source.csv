@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Rubycon,-,-,-,-,1
+all,title,ALUMINUM ELECTROLYTIC CAPACITORS SPECIFICATION SHEET (YXJ SERIES),-,-,-,-,1
+all,document,REE-039612,-,-,-,-,1
+all,revision,2,-,-,-,-,1
+all,date,3 DECEMBER 2012,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/c5f15b91e732ec6f07f35b8c46beabb8.pdf?productCode=C88743,-,-,-,-,-
+all,sha256,b509bf30856c24946ddcfcc36e1466c9d24d925043608b7c9307dd4d516513a8,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,35YXJ470M10x16,10X16,-40C..105C,-,-,10
+all,number,35YXJ1000M12.5X20,12.5X20,-40C..105C,-,capacitance=1000uF volts=35V esr=0.041ohm ripple=1900mA,10
+all,number,25YXJ100M5X11,5X11,-40C..105C,-,capacitance=100uF volts=25V esr=0.40ohm ripple=250mA life=5000h,10
+all,number,100YXJ22M6.3X11,6.3X11,-40C..105C,-,capacitance=22uF volts=100V esr=0.57ohm ripple=267mA life=7000h,11
+all,title_b,RADIAL LEAD ALUMINUM ELECTROLYTIC CAPACITORS YXJ series,-,-,-,-,B1
+all,address_b,https://www.es.co.th/Schemetic/PDF/RUBYCON_YXJ.PDF,-,-,-,-,-
+all,sha256_b,72fbbfb7d34b7974671edec640d8ce42c6240de3ce418660f29298accd4e4992,-,-,-,-,-
+all,pages_b,7,-,-,-,-,-

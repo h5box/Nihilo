@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"LMR23630 SIMPLE SWITCHER 36-V, 3-A Synchronous Step-Down Converter",-,-,-,-,1
+all,document,SNVSAH2E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,DECEMBER 2015–REVISED AUGUST 2020,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lmr23630.pdf,-,-,-,-,-
+all,sha256,426eb90b1fdfb0cce00d7c1516c279e94fc64916bdced63713507000b4e28aab,-,-,-,-,-
+all,pages,49,-,-,-,-,-
+all,number,LMR23630ADDAR,HSOIC-8,-40C..125C,reel 2500,-,33
+all,number,LMR23630AFDDAR,HSOIC-8,-40C..125C,reel 2500,light_load=fixed,33
+all,number,LMR23630ADDA,HSOIC-8,-40C..125C,tube 75,-,33
+all,number,LMR23630AFDDA,HSOIC-8,-40C..125C,tube 75,light_load=fixed,33

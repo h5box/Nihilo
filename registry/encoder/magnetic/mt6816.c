@@ -36,7 +36,7 @@ static uint8_t read_register(nh_part *p, mt6816 *m, unsigned reg) {
     if (nh_now(p) < m->ready_at)
         return 0;
     if (reg == 3) {
-        double turns = seen(p, m) + NOISE * magnet_noise(&m->magnet);
+        double turns = seen(p, m) + NOISE * magnet_noise(p, &m->magnet);
         m->held = (uint16_t)(magnet_code(turns, 14) << 2 | (nh_stimulus(p, STIM_FIELD) < WEAKEST) << 1);
         unsigned bits = m->held;
         bits ^= bits >> 8;

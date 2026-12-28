@@ -84,7 +84,10 @@ pub struct Row {
     pub why: Option<String>,
     pub excluded: Option<String>,
     pub runs: usize,
-    /// Faults after it or beside it whose circuit is too slow to be played.
+    /// The switches of its image alone break a promise of the sound device.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_switches: bool,
+    /// Faults after it or beside it whose circuit is too slow to be played, or breaks a promise by its switches alone.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub too_slow: Vec<String>,
     #[serde(skip)]
@@ -218,6 +221,7 @@ impl Crew<'_> {
             partner: second.map(|s| s.0.clone()),
             net: moved.map(|m| (self.d.nets[m.net].name.clone(), m.sound, m.seen)),
             why: main.and_then(|r| r.2.failed.as_ref()).map(|e| e.message.clone()),
+            by_switches: main.and_then(|r| r.2.failed.as_ref()).is_some_and(|e| e.code == "H002"),
             excluded: c.faults.iter().find_map(|f| excluded.get(f)).map(|x| x.reason.clone()),
             runs: k.count,
             too_slow: k.slow.iter().cloned().collect(),
@@ -248,7 +252,13 @@ impl Crew<'_> {
                         (None, Some(at)) => format!("{} and on its way after {}", row.numbers(), format_si(at, Unit::Second)),
                         (None, None) => String::new(),
                     };
-                    out.push(said(format!("not decided: `{}`: {why}", row.names())).help("a story that begins nearer to where it ends"));
+                    let d = said(format!("not decided: `{}`: {why}", row.names()));
+                    out.push(if row.by_switches {
+                        // Nobody knows what else is hidden there, so this is not passed over.
+                        Diag { severity: Severity::Error, ..d }.help(BY_SWITCHES)
+                    } else {
+                        d.help("a story that begins nearer to where it ends")
+                    });
                 }
                 _ => {}
             }
@@ -280,11 +290,7 @@ impl Crew<'_> {
         if !slow.is_empty() {
             let slow: Vec<&str> = slow.into_iter().collect();
             let with: Vec<&str> = r.rows.iter().filter(|r| !r.too_slow.is_empty()).map(|r| r.name.as_str()).collect();
-            left.push(format!(
-                "{} after or beside {}: with both the simulation is too slow, since each pulse of a converter has to be played",
-                super::list::some(&slow),
-                super::list::some(&with)
-            ));
+            left.push(format!("{} after or beside {}: {NOT_WITH_BOTH}", super::list::some(&slow), super::list::some(&with)));
         }
         left.extend(r.left_by_rounds());
         if !left.is_empty() {
@@ -294,6 +300,10 @@ impl Crew<'_> {
         out
     }
 }
+
+const BY_SWITCHES: &str = "a promise that a contact of some milliohms breaks needs more room; if it has that, the fault is one of Nihilo";
+const NOT_WITH_BOTH: &str = "with both the simulation is too slow, since each pulse of a converter has to be played, or its switches alone break \
+                             a promise";
 
 impl Row {
     /// `gripper.SIGNAL to VSERVO`, then `both.Y to V3V3`
@@ -379,10 +389,7 @@ impl FaultsReport {
         let mut left: Vec<String> = mine().filter(|r| r.verdict == Verdict::LeftOut).map(why).collect();
         left.extend(mine().filter(|r| !r.too_slow.is_empty()).map(|r| {
             let second = r.too_slow.join("`, `");
-            format!(
-                "`{second}` after or beside `{}`: with both the simulation is too slow, since each pulse of a converter has to be played",
-                r.name
-            )
+            format!("`{second}` after or beside `{}`: {NOT_WITH_BOTH}", r.name)
         }));
         left.extend(self.passed_over.iter().map(|s| format!("scenario `{s}`: it has several devices")));
         left.extend(self.left_by_rounds());

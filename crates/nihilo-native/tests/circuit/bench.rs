@@ -104,6 +104,7 @@ impl Bench {
             assumes: Vec::new(),
             fails: Vec::new(),
             tells_temperature: false,
+            lens: None,
             span: None,
         });
         self.design.parts.push(Part {
