@@ -1042,7 +1042,9 @@ void nh_core_more(nh_part *p, uint64_t quiet, bool looks) {
         stop = aside.waits ? stop : meanwhile(d, sooner(reach, last), core);
         places[core] = HERE;
     }
-    if (!aside.waits && d->now > nh_time_at(c, cycle + (int64_t)quiet)) {
+    /* A core that let the others go on for a while and is stopped for a trouble asks once more, from where it was and
+     * for no time at all. */
+    if (!aside.waits && !*trouble && d->now > nh_time_at(c, cycle + (int64_t)quiet)) {
         nh_die("the runtime went past the moment at which `%s` goes on", nh_parts[nh_chips[core]].path);
     }
     d->running = true;

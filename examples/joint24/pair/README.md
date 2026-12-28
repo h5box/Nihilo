@@ -10,7 +10,7 @@ Both boards are alike to the last resistor: what motors, gears and crystals diff
 no supply of its own and no emergency stop: the line of the stop is closed for good.
 
 **What happens when a cable is torn off on the way was not played here.** The simulator gives up before the end, and that is a mistake of its own: with two of these
-boards on one supply it loses count of a charge (S020), and with three chips in one device it once let time pass a chip that had something to do (S021).
+boards on one supply it loses count of a charge (S020).
 With 32 joints that are played by a model that scenario runs, see `registry/firmware/joint-buses/test`: the hub says which bus is gone, and the others arrive.
 
 Nobody has built any of it.
