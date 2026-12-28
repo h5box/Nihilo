@@ -485,14 +485,17 @@ impl Tables<'_, '_> {
             // An instrument of the bench without a supply knows nothing of the levels here, nor when they count,
             // a comparator has levels of its own, and what only pulls down has none.
             let deaf = |r: PinRef| !p.design.def(r.part).listens(r.pin);
-            let doubt = |i: &&usize| (deaf(p.pins[**i].r), compares(p.pin_def(p.pins[**i].r)), p.pins[**i].high.is_none());
-            // What the one with the least between its levels takes for no level is none for the others either.
-            let between = |i: usize| {
-                let ([up, down], volts) = (levels(p.pin_def(p.pins[i].r)), p.pins[i].volts);
-                up.at(volts) - down.at(volts)
+            let pin = |i: usize| p.pin_def(p.pins[i].r);
+            let doubt = |i: usize| (deaf(p.pins[i].r), compares(pin(i)), p.pins[i].high.is_none());
+            let first = pins.iter().copied().filter(|i| pin(*i).kind.has_input()).min_by_key(|i| doubt(*i));
+            // One whose levels lie between those of the first, at the same supply, hears all that the first one hears, and may
+            // believe a level that the first does not. Others may be at a voltage that the net never comes to.
+            let between = |i: usize, first: usize| {
+                let ([up, down], [highest, lowest]) = (at_nominal(p, i), at_nominal(p, first));
+                p.pins[i].high == p.pins[first].high && doubt(i) == doubt(first) && up <= highest && down >= lowest
             };
-            let sooner = |a: &&usize, b: &&usize| doubt(a).cmp(&doubt(b)).then(between(**a).total_cmp(&between(**b)));
-            let cell = pins.iter().filter(|i| p.pin_def(p.pins[**i].r).kind.has_input()).min_by(sooner);
+            let inside = |a: usize, b: &usize| if pin(*b).kind.has_input() && between(*b, a) { *b } else { a };
+            let cell = first.map(|first| pins.iter().fold(first, inside));
             let nominal = p.design.nets.get(n).filter(|n| n.kind == NetKind::Power).and_then(|n| n.volts).unwrap_or(0.0);
             let hold = if pins.iter().any(|i| ends_itself(p.design, p.pins[*i].r)) { REACTS } else { BRIEF };
             rows.push(format!(
@@ -500,8 +503,8 @@ impl Tables<'_, '_> {
                 quoted(&p.names[n]),
                 p.home(n).map_or(0, |(k, _)| p.position(k, n)),
                 number(p.home(n).map(|(k, _)| k)),
-                cell.map_or(-1, |i| self.watch(WatchKind::Cell(*i))),
-                cell.map_or(0.0, |i| p.pins[*i].volts),
+                cell.map_or(-1, |i| self.watch(WatchKind::Cell(i))),
+                first.map_or(0.0, |i| p.pins[i].volts),
             ));
         }
         self.table("nh_net_def", "nets", &rows);
@@ -780,6 +783,11 @@ fn controls(part: &Part, pin: usize) -> bool {
     let at = |e: &Element, n: usize| e.nodes.get(n) == Some(&Node::Pin(pin));
     let mut gates = part.elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos));
     gates.any(|e| at(e, 1) && !at(e, 0) && !at(e, 2))
+}
+
+/// The same at the nominal voltage of its supply, V.
+fn at_nominal(p: &Plan, pin: usize) -> [f64; 2] {
+    levels(p.pin_def(p.pins[pin].r)).map(|l| l.at(p.pins[pin].volts))
 }
 
 /// Where an input switches, up and down.
