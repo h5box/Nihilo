@@ -75,8 +75,6 @@ void nh_circuit_load(nh_circuit *c, nh_time t, int pin, double amps);
 void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time end, bool tuned);
 /* The part's own model adds `by` to the value given from outside; 0 uncovers that again. */
 void nh_circuit_lean(nh_circuit *c, nh_time t, int param, double by);
-/* See nh_given(). */
-double nh_circuit_given(const nh_circuit *c, nh_time t, int param);
 void nh_circuit_ambient(nh_circuit *c, nh_time t, double celsius, nh_time end);
 
 /* A motor stands at angle 0 until this says how its shaft turns from t on: at `angle` then, rad,

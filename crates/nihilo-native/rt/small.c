@@ -2655,10 +2655,6 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
     look_again(c, element);
 }
 
-double nh_circuit_given(const nh_circuit *c, nh_time t, int param) {
-    return ramp_at(&param_of(c)[param].given, t);
-}
-
 void nh_circuit_lean(nh_circuit *c, nh_time t, int param, double by) {
     if (param < 0 || param >= nh_design.params || !is_number(by)) {
         fail(c, "element parameter %d of %d cannot be moved by %g", param, nh_design.params, by);
