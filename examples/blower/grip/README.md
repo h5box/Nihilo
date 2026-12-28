@@ -149,7 +149,8 @@ Gold (`finish enig`) and 1 mm are what the slim board with its bare rings asks f
   for some microseconds; an adapter with its capacitors bears them (`charges-at-an-old-port`), but USB 2.0, 7.2.1, calls the current of a port a limit and not an average.
 - **The plug pulled while it charges.** The coil of the charger then swings, and without `dlx` its pin `LX` goes to 0.58 V below ground for 26 ns. The sheet (IP2326 V1.11, page 3) allows
   0.3 V and no time beyond. With `dlx`, a Schottky diode from ground to `LX`, it is 0.29 V: within the limit, but close to it, at 25 °C and with a capacitance at `LX` that
-  is an estimate. From 50 to 400 pF it came out between 0.27 and 0.30 V. The first board has to show it on an oscilloscope.
+  is an estimate. From 50 to 400 pF it came out between 0.27 and 0.30 V. It hangs on the forward voltage of the diode, a B5819W, which falls by about 1 mV for each degree: more room
+  when it is warm, less when it is cold. **A blower at 0 °C is not covered**: by that slope it would be 0.32 V, beyond the limit. The first board has to show it on an oscilloscope.
 - **How fast it charges to the end.** The hours above are the charge of the cells over the current that the resistors set, and some more for the end, where the current sinks.
 - Guesses in the simulation: 0.3 uH for the wires of the pack and as much for those of the motor, 110 uF on the motor board and that 5 mA lift them to
   1.5 V, 30 mohm by which the program judges a cell under load, and what the fan takes (k = 3.06e-9 Nm s2).
