@@ -1,6 +1,6 @@
 pp-c-pr1: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 1
-test nothing_is_drawn_as_a_line ... ok
-test a_lamp_below_a_cover ... ok
-test no_black_pieces has been running for over 60 seconds
-test nothing_goes_through_the_board has been running for over 60 seconds
-test nothing_shines_through_a_closed_shell has been running for over 60 seconds
+test a_draft_after_a_run_by_hand_knows_the_currents has been running for over 60 seconds
+test a_machine_in_a_machine_is_played_like_the_one_alone ... ok
+test a_machine_is_attacked_as_a_whole ... ok
+test a_machine_is_checked_as_a_whole ... ok
+test a_header_of_several_controllers_is_the_one_of_the_project has been running for over 60 seconds
