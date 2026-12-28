@@ -1,0 +1,8 @@
+- Source is `ESD5Z2.5T1/D` Rev. 16 (February, 2024), 6 pages; p.5 embeds mechanical outline `98AON11524D` (`SOD-523-2`, Case 502 Issue G, dated `18 NOV 2026`).
+- PDF text extraction drops `µ` on p.3 `IR (µA) @ VRWM` and on Fig. 5 `8 X 20 µs`; verified visually on rendered PNGs (`0.05 µA max`).
+- Contradiction on capacitance: p.2 parameter table defines `C` as `Max. Capacitance @ VR = 0 and f = 1 MHz`, while p.3 Electrical Characteristics column header marks `C (pF)` as `Typ` (entered in `typical=80`).
+- `esd-hbm`: p.1 feature bullet states `> 16 kV` (Class 3), whereas p.2 Maximum Ratings table prints `16 kV` (table value used). `esd-contact` is printed `±30 kV`.
+- `watts` (500 mW at TA = 25 C) is specified on a single-sided FR-4 board with a 1 cm2 copper mounting pad (Note 1, p.2).
+- `peak-amps` (9.4 A), `clamp` (11.6 V typ @ 5.0 A; 18.6 V max @ 9.4 A), and `pulse_power` (174 W max) are all for the 8/20 us waveform (Fig. 5). Figs. 1-2 show ESD5Z5.0T1G ±8 kV IEC 61000-4-2 clamping oscilloscope screenshots.
+- `lead_length` uses `L = 0.30 REF` (full flat foot length on p.5 Bottom View); `L2 = 0.15/0.20/0.25 mm` is the protruding portion outside the body. Lead thickness `c = 0.07/0.14/0.20 mm`.
+- p.1 ordering table lists `SZ/ESD5ZxxxT1G` (reel 3000) and `T5G` (reel 8000); `SZ` prefix is AEC-Q101 automotive. Only `T1G` numbers printed in the p.3 table are listed in `source.csv`.

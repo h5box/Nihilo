@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,V+,0V,33V,4
+all,absolute,V-,-,-,-
+all,absolute,+IN -IN,-,-,-
+all,over-supply,+IN -IN,-,0.5V,4
+all,absolute,OUT,-,-,-
+all,operating,V+,2.7V,32V,4
+all,operating,V-,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,185.4C/W,4
+all,junction,,-,150C,4
+all,ambient,,-40C,125C,4
+all,esd-hbm,,-,2000V,4

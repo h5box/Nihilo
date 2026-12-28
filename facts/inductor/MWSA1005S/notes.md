@@ -1,0 +1,9 @@
+- Source is Sunlord's MWSA-S Series catalog datasheet (Revised 2023/09/13, 31 pages, no document number or revision letter printed); mirrored PDF has rasterized pages, all read visually at 3x scale.
+- Packing code `T` is Tape & Reel (p. 1) without a reel quantity printed in this catalog, so `packing` is `-`; Sunlord's separate engineering SPEC `MWSA50230000` Rev 01 (undated, distributor mirror alfatec.de) lists 500 pcs/reel and operating temp -55°C..+125°C instead of this catalog's -40°C..+125°C (also in the 2022/10/12 catalog).
+- Footnote 7 (p. 11) gives `Absolute maximum voltage 30VDC`, recorded in `limits.csv` as `30V`.
+- `MWSA1005S-100MT` prints both Max and Typ for `Irms` (7.00 A at ΔT=20°C, 8.00 A at ΔT=40°C) and `Isat` (8.80 A and 10.0 A, both approx 30% drop in this 2023/09/13 catalog); per `forms.md`, Typ values are used (`amps=8.00A`, `peak-amps=10.0A`). Note the older 2022/10/12 catalog (promelec.ru) had a discrepancy listing ~20% drop for `Isat(Max)`.
+- Operating temperature (-40°C..+125°C) explicitly includes self-heating; all test data is referenced to 20°C ambient (footnote 1, p. 11).
+- Self-resonant frequency (SRF) is not printed anywhere in the datasheet (`resonance` is `-`). Typical characteristic curves jump from MWSA1004S to MWSA1204S with no curves for MWSA1005S.
+- Closed magnetic circuit molded alloy construction (p. 1) is recorded as `shield=yes`.
+- In the outline drawing (p. 2), dimension `B` (11.5 mm Max) spans end-to-end across the slightly protruding terminals, so it is recorded as `span` and `body_across` is `-` (not separately dimensioned).
+- Catalog footnote (p. 2) states data is for information only and advises approving the product specification before ordering.

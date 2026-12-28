@@ -1,0 +1,26 @@
+item,value,case,ambient,packing,differs,page
+maker,"Shenzhen Sunlord Electronics Co., Ltd.",,,,,1
+title,Molded SMD Power Inductors – MWSA-S Series,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,2023/09/13,,,,,1
+address,https://web-static.partgenie.ai/component/docs/a9d12a93969d888a6c3abfc3ffc40cd5_2310311742_Sunlord-MWSA0412S-2R2MT_C6807730.pdf,,,,,-
+sha256,ac99aaf872412413ea5524b442c491541db1a4bd100d3fb6f5a7c18a5d89ae18,,,,,-
+pages,31,,,,,-
+number,MWSA1005S-100MT,MWSA1005S,-40C..125C,-,-,8
+number,MWSA1005S-R22MT,MWSA1005S,-40C..125C,-,inductance=0.22uH,8
+number,MWSA1005S-R68MT,MWSA1005S,-40C..125C,-,inductance=0.68uH,8
+number,MWSA1005S-1R0MT,MWSA1005S,-40C..125C,-,inductance=1.0uH,8
+number,MWSA1005S-1R5MT,MWSA1005S,-40C..125C,-,inductance=1.5uH,8
+number,MWSA1005S-2R2MT,MWSA1005S,-40C..125C,-,inductance=2.2uH,8
+number,MWSA1005S-3R3MT,MWSA1005S,-40C..125C,-,inductance=3.3uH,8
+number,MWSA1005S-4R7MT,MWSA1005S,-40C..125C,-,inductance=4.7uH,8
+number,MWSA1005S-5R6MT,MWSA1005S,-40C..125C,-,inductance=5.6uH,8
+number,MWSA1005S-6R8MT,MWSA1005S,-40C..125C,-,inductance=6.8uH,8
+number,MWSA1005S-150MT,MWSA1005S,-40C..125C,-,inductance=15uH,8
+number,MWSA1005S-220MT,MWSA1005S,-40C..125C,-,inductance=22uH,8
+number,MWSA1005S-330MT,MWSA1005S,-40C..125C,-,inductance=33uH,8
+number,MWSA1005S-470MT,MWSA1005S,-40C..125C,-,inductance=47uH,8
+number,MWSA1005S-680MT,MWSA1005S,-40C..125C,-,inductance=68uH,8
+number,MWSA1005S-820MT,MWSA1005S,-40C..125C,-,inductance=82uH,8
+number,MWSA1005S-101MT,MWSA1005S,-40C..125C,-,inductance=100uH,8

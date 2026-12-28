@@ -1,0 +1,9 @@
+- Revision F header says "REVISED JULY 2026", while Revision History (p.26) lists "Revision F (March 2022)" with new-die specs (CSO "RFB"; old die "GF6" kept in curves only).
+- Package Option Addendum (p.28, 14-Jun-2026) lists LM7321MFX/NOPB and LM7321QMFX/NOPB as Active; LM7321MF/NOPB, LM7321QMF/NOPB, LM7321QMFE/NOPB are Obsolete; Q-suffix parts are AEC-Q100 Grade 1 (p.1). Plating variants (.A/.B) omitted.
+- Input pins (+IN, -IN) abs max common-mode range is (V-) - 0.5V to (V+) + 0.5V, differential ±10V, current ±10mA (p.4); diode-clamped, limit current to 10mA if exceeding 0.5V beyond rails or differential.
+- Output pin voltage abs max is not printed in Rev F (removed compared with Rev E); output short-circuit is rated Continuous (indefinite for VS <= 6V; excessive heating possible above 6V, p.4/p.17).
+- No short-circuit current number is printed; EC table IOUT "Output Current" gives ±40mA min / ±125mA typ at VS=32V (25°C), ±20mA min (over temp) / ±85mA typ at VS=5V, ±20mA min (over temp) / ±60mA typ at VS=2.7V (p.5).
+- IB at 25°C has two rows: -2uA min / 0.4uA typ and 0.4uA typ / 1uA max (over temp: -2.5uA min, 1.5uA max); bias_current records 0.4uA typ and 2uA most per sign/magnitude rule.
+- Bandwidth is GBW 24MHz (f=50kHz); unity-gain frequency fu is 11MHz (RL=2kohm, CL=20pF, p.6). Output impedance (Fig 5-55) is curve-only; capacitive load is "unlimited" (Fig 6-1 to 10uF).
+- No PD (watts) is printed for SOT-23-5 (DBV); p.18-19 only compute PD for VSSOP and SOIC (and p.19 Eq.9 prints 124°C instead of 133.5°C/W). ESD CDM ±1000V, MM 200V (p.4).
+- AVOL uses VS=32V row (70dB min over temp, 87dB typ); VS=5V is 70/80dB and VS=2.7V is 62/80dB (p.5).

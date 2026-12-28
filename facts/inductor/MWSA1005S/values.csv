@@ -1,0 +1,8 @@
+item,least,typical,most,unit,condition,page
+inductance,-,10,-,uH,;100kHz 1V,8
+tolerance,-20,-,20,%,;100kHz 1V,8
+resistance,-,-,28,mohm,-,8
+saturation_drop,-,30,-,%,;Isat(Typ),11
+heating_rise,-,40,-,C,;Irms(Typ) from 20C ambient,11
+resonance,-,-,-,-,-,-
+shield,-,yes,-,-,-,1

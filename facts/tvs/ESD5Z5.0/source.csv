@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"ESD5Z2.5T1G Series, SZESD5Z2.5T1G Series - ESD Protection Diode",,,,,1
+document,ESD5Z2.5T1/D,,,,,1
+revision,16,,,,,1
+date,"February, 2024",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/esd5z2.5t1-d.pdf,,,,,-
+sha256,c0f63db03e670cd53c084ac02ac1851782473fa6b23589f94b6e26e9cd4855c7,,,,,-
+pages,6,,,,,-
+number,ESD5Z5.0T1G,SOD-523,-,reel 3000,-,3
+number,ESD5Z2.5T1G,SOD-523,-,reel 3000,standoff=2.5V breakdown=4.0V.. clamp=10.9V peak-amps=11.0A,3
+number,ESD5Z3.3T1G,SOD-523,-,reel 3000,standoff=3.3V breakdown=5.0V.. clamp=14.1V peak-amps=11.2A,3
+number,ESD5Z6.0T1G,SOD-523,-,reel 3000,standoff=6.0V breakdown=6.8V.. clamp=20.5V peak-amps=8.8A,3
+number,ESD5Z7.0T1G,SOD-523,-,reel 3000,standoff=7.0V breakdown=7.5V.. clamp=22.7V peak-amps=8.8A,3
+number,ESD5Z12T1G,SOD-523,-,reel 3000,standoff=12V breakdown=14.1V.. clamp=25V peak-amps=9.6A,3

@@ -1,0 +1,9 @@
+- `V10P10HM3_A/H` and `V10P10HM3_A/I` are the AEC-Q101 automotive-qualified variants (`_X` is a revision code); `source.csv` leaves `ambient` as `-` because only operating junction temperature `TJ = -40..150 C` is printed.
+- `SMPC` (`TO-277A`) has two anode pads labeled `1` and `2` (both `A`) and one unnumbered large cathode pad labeled `K` (entered as pad `EP`, name `K`).
+- `p.1` also prints `EAS = 100 mJ` (at `IAS = 2.0 A`, `TJ = 25 C`) and `IRRM = 1.0 A` (`tp = 2 us`, `1 kHz`, `TJ = 38 C +/- 2 C`).
+- Electrical characteristics table (p.2) specifies `TA = 25 C` / `TA = 125 C` (ambient, pulse tests: 300 us / 1% duty for VF, <=40 ms for IR), mapped to `tj=` for `reverse`. At `TA = 125 C`, `VF` is `0.453 V` typ at `5 A` and `0.574 V` typ / `0.62 V` max at `10 A`; `VBR` is `100 V` min at `IR = 1 mA`.
+- `reverse_curve` uses `TJ = 125 C` (nearest curve to `100 C`) at `VR = 20%` (`20 V`); pixel check of Fig. 4 at `100%` gives ~35 uA (`25 C`) and ~10.3 mA (`125 C`) vs table `30.4 uA` / `10.4 mA`. Note Fig. 4 at `70%` (`25 C`) reads ~11 uA vs table `7.1 uA`.
+- `capacitance` is `-` because junction capacitance is only plotted in Fig. 5 (p.3), not tabulated.
+- `RθJA = 60 C/W` (p.2) is typical, mounted on recommended PCB 1 oz. pad layout.
+- `SMPC` outline (p.4): `body_along` uses plastic body width `4.25..4.35 mm` (overall width including side tie-bar tabs is `4.45..4.75 mm`). Cathode pad has a narrower top nose (`1.90..2.20 mm` wide) above the main `3.40..3.70 mm` width.
+- `lands.csv` is used for the asymmetric 3-pad Mounting Pad Layout (p.4, top view: `K`/`EP` top, `2` bottom-left, `1` bottom-right; pad sizes are printed as `MIN` dimensions; `land_*` in `case.csv` are `-`).
