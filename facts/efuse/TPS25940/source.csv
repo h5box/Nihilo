@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS25940x 2.7 – 18V eFuse with True Reverse Blocking and DevSleep Support for SSDs,,,,,1
+document,SLVSCF3A,,,,,1
+revision,A,,,,,1
+date,MARCH 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps25940.pdf,,,,,-
+sha256,9db4dc76b1040251f56d994041d2e6f02f1307d687aecbc5218f137a5c830adc,,,,,-
+pages,47,,,,,-
+number,TPS25940ARVCR,WQFN-20,-40C..85C,reel 3000,-,43
+number,TPS25940LRVCR,WQFN-20,-40C..85C,reel 3000,after_fault=latch,43
+number,TPS25940ARVCT,WQFN-20,-40C..85C,reel 250,-,43
+number,TPS25940LRVCT,WQFN-20,-40C..85C,reel 250,after_fault=latch,43

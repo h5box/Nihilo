@@ -1,0 +1,10 @@
+- Page 1 headline lists `RON = 28.3mΩ (typical)` while §6.5 (p9) prints `28.2 mΩ` at `VIN=12V, IOUT=3A, TJ=25C`.
+- Page 8 §6.4 `R_thetaJA` prints `74.5 C/W` on JEDEC 4-layer 2s2p with no thermal vias (recorded) and `41.7 C/W` on a custom 4-layer 2s2p PCB with 8 thermal vias; only `psi_JB` (`27.6`/`20 C/W`) is given, not `R_thetaJB`.
+- Page 7 §6.1 `VIN` min is `max(-15, VOUT-21)` (`-15V` recorded) and `OUT` max is `min(28, VIN+21)` (`28V` + `over-supply` `21V` from `IN`) for `-40..125C`; `-10..125C` widens relative limit to `22V`. `TJ`, `OVCSEL`, `DVDT`, `ITIMER`, `ILM`, and `IMAX` say `Internally Limited`.
+- Page 8 §6.3 `VIN` max for `TPS259472x` is limited to the selected OVC threshold (footnote 1). `ITIMER` `4V` is a capacitor voltage rating min.
+- Page 9 §6.5 `TPS259472ARPWR` OVC/clamp have 3 selectable settings: GND `3.88V`/`3.82V` (recorded first), Open `5.74V`/`5.68V`, 390kohm `13.85V`/`13.79V`; `OVCSEL` pin is typed `analog` (selectable via GND/open/resistor).
+- Page 9 `I_Q(OFF)` disabled current (`VSD(F) < VEN < VUVLO(F)`) is `73/130 uA` vs `I_SD` `4.4/28.7 uA` (`VEN < VSD(F)`, recorded).
+- Page 10 `V_REVTH` prints `VIN - VOUT = -36.45 / -29.3 / -22.3 mV`; recorded as `VOUT` above `VIN` (`22.3 / 29.3 / 36.45 mV`). `I_FT` fixed fast-trip is `22.2 A` typ (`I_SCGain` `201%` recorded first).
+- Page 11 §6.7 `SR_ON` (`C_dVdt=Open`) prints `12.14 V/ms` at `2.7V` (recorded first), `28.1 V/ms` at `12V`, and `44.78 V/ms` at `23V`.
+- Page 68 lists 6 base RPW orderables (`TPS259470/72/74` × `A`/`L`; plating suffixes `.A`/`.B` omitted). `differs` omits OVC/OVLO mode and pinout differences (no keys in `efuse`).
+- Page 72 `RPW0010A` has two lead widths (`0.2..0.3 mm` inner, `0.25..0.35 mm` corner/bars) and two pitches (`0.45 mm` center recorded, `0.475 mm` outer). Page 73 uses NSMD exposed metal pads; `lands.csv` gives bounding boxes for L-shaped corner pads `1, 4, 7, 10` (`0.6x0.65 mm`) and full-length bars `5, 6` (`0.3x2.4 mm`).
