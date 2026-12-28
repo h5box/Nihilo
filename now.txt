@@ -1,6 +1,6 @@
 arm-meter3: test 3c920977355ee90ba2a49153796b204fb3a151da -p nihilo-lab
-test a_pin_that_shorts_the_supply has been running for over 60 seconds
-test a_swing_around_zero ... ok
-test a_gate_that_fills_slowly ... ok
-test a_pin_that_shorts_the_supply ... ok
-test machines_of_another_reader has been running for over 60 seconds
+test neighbours::only_these_do_no_harm ... ok
+test neighbours::parts_beside_each_other ... ok
+test electric::a_reading_that_climbs ... ok
+test electric::a_node_of_a_can_bus_is_commanded ... ok
+test robust::a_button_that_is_pressed_twice ... ok
