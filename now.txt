@@ -1,6 +1,6 @@
-one-knob: judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blocks/knob fab
-test plan: 40 of 58 extreme boards, about 40 s left
-test plan: 48 of 58 extreme boards, about 20 s left
-test plan: 56 of 58 extreme boards
-test plan: 58 of 58 extreme boards
-test plan: 10 of 251 faulty boards, about 10 s left
+m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
+everyday 1.0 of 4.3 s, speaker_wire 1.0 of 1.4 s, blocked 1.1 of 6.9 s, blocked_empty 0.9 of 4.6 s
+everyday 1.1 of 4.3 s, speaker_wire 1.1 of 1.4 s, blocked 1.2 of 6.9 s, blocked_empty 1.0 of 4.6 s
+everyday 1.2 of 4.3 s, speaker_wire 1.1 of 1.4 s, blocked 1.4 of 6.9 s, blocked_empty 1.1 of 4.6 s
+everyday 1.3 of 4.3 s, speaker_wire 1.2 of 1.4 s, blocked 1.6 of 6.9 s, blocked_empty 1.3 of 4.6 s
+everyday 1.4 of 4.3 s, speaker_wire 1.2 of 1.4 s, blocked 1.7 of 6.9 s, blocked_empty 1.4 of 4.6 s
