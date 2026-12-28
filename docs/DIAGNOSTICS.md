@@ -3589,10 +3589,9 @@ expects what the device says or shows.
 
 ### Q016 - A few good boards do not speak for all
 
-Only where `NIHILO_EVERY_BOARD=1` is set. From the firmware on, the limits of the test come from a few good boards and their opposites, because
-a second of a device at work may take minutes to simulate. With this set all boards start, and one of them reads something that the
-limits of the few would refuse. The message names the step and the reading. Nothing is wrong with the device: the test would throw good
-boards away, and the reason is in Nihilo. Report it with the project.
+Only where `NIHILO_EVERY_BOARD=1` is set. `NIHILO_FEW_BOARDS=1` has the limits of the test come from a few good boards and their opposites from
+the firmware on. Here all boards start, and one of them reads something that the limits of the few would refuse. The message names the step
+and the reading. Nothing is wrong with the device: plan its test with all boards, as without either word.
 
 ## Bodies and joints
 
