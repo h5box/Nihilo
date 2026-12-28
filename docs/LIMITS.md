@@ -449,10 +449,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   at the pins of a controller that drive the sounder; what an amplifier with a chip of its own plays is not heard yet. What a package or a design
   says about itself stands on the page in its own words, also where the page speaks Chinese. The pace is that of the machine that shows the page:
   below that of the clock the page says so and names what takes the time.
-- `nh_watched`, a joint for watching, is a motor with its board in 19 numbers and says nothing about whether something holds. For `examples/joint24` they come from four full runs of 1.2 to 1.5 s with a lever of 1 kg.
-  In a run of 1.5 s that they were not made from, at 21 V, with other stiffness and hands that push, the angle was 0.55 degrees off at the worst moment, the torque of the gear 4 % and the current of the supply 9 % (root of the
-  mean square over 10 ms). With a gear of 0.5 degrees of play it was 0.29 degrees, 6 % and 8 %. In air of 72 °C it was 2.3 degrees, 17 % and 34 %: the firmware reads its thermometers through a filter and pushes as if it were cold for some 30 ms,
-  and this joint knows them at once. While the supply falls until the board gives up, and its brake holds the lever, it was 1.4 degrees. Left out are the ripple of the current, the cogging of the motor, the heat of the board, what a
+- `nh_watched`, a joint for watching, is a motor with its board in 20 numbers and says nothing about whether something holds. For `examples/joint24` they come from four full runs of 1.2 to 1.5 s with a lever of 1 kg.
+  In a run of 1.5 s that they were not made from, at 21 V, with other stiffness and hands that push, the angle was 0.27 degrees off at the worst moment, the torque of the gear 3 % and the current of the supply 8 % (root of the
+  mean square over 10 ms). With a gear of 0.5 degrees of play it was 0.45 degrees, 6 % and 7 %. In air of 72 °C it was 2.2 degrees, 16 % and 34 %: the firmware reads its thermometers through a filter and pushes as if it were cold for some 30 ms,
+  and this joint knows them at once. While the supply falls until the board gives up, and its brake holds the lever, it was 0.3 degrees. That brake comes 12 ms after the bridge has let go, out of the runs; the sheet of its relays says 10 ms. Left out are the ripple of the current, the cogging of the motor, the heat of the board, what a
   supply above 27 V does, calibration, limits of the angle, and every fault but silence and too little voltage. Between which volts, speeds, torques and temperatures it was that near stands in `examples/joint24/watched.json`,
   and `believable` says no while it is warm, asleep or without enough supply.
   Such numbers exist for `joint24` alone, and a test makes them, not yet a command.

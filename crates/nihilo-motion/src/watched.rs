@@ -41,6 +41,7 @@ pub struct Watched {
     pub hot: f64,
     pub fast: f64,
     pub low: f64,
+    pub drops: f64,
     pub patience: f64,
     pub damping: f64,
     pub rest: f64,
@@ -64,6 +65,7 @@ pub struct State {
     lost: u8,
     awake: f64,
     silent: f64,
+    powerless: f64,
     pub torque: f64,
     pub amps: f64,
     pub body: f64,
@@ -166,7 +168,7 @@ impl Watched {
 
         let mut torque = 0.0;
         let works = s.awake >= self.wakes && s.lost != 1;
-        if s.lost == 1 || s.awake < self.parts {
+        if s.awake < self.parts || s.lost == 1 && s.powerless >= self.drops {
             torque = -self.shorted * speed;
         } else if works {
             if s.lost == 2 {
@@ -183,6 +185,9 @@ impl Watched {
         }
         if s.kept > 0 {
             s.awake += seconds;
+        }
+        if s.lost == 1 {
+            s.powerless += seconds;
         }
         s.torque = torque;
 
@@ -211,6 +216,7 @@ impl Watched {
             ("hot", self.hot),
             ("fast", self.fast),
             ("low", self.low),
+            ("drops", self.drops),
             ("patience", self.patience),
             ("damping", self.damping),
             ("rest", self.rest),
@@ -271,7 +277,7 @@ impl Watched {
         }
     }
 
-    /// The numbers that stand in no document, beginning with those of `self`: the delay, the times until it wakes up, its brake, what rubs
+    /// The numbers that stand in no document, beginning with those of `self`: the delay, the times until it wakes up and until its brake is back, that brake, what rubs
     /// in it, the voltage at which it gives up and what it takes from the supply. All others stay as they are.
     pub fn fitted(&self, m: &Motor, runs: &[Run]) -> (Option<Watched>, Diags) {
         let mut said = Diags::default();
@@ -291,13 +297,33 @@ impl Watched {
         }
         let mut best = *self;
         // What acts on the torque, then what acts on the current alone.
-        let torque: [fn(&mut Watched) -> &mut f64; 7] =
-            [|j| &mut j.delay, |j| &mut j.parts, |j| &mut j.wakes, |j| &mut j.shorted, |j| &mut j.dry, |j| &mut j.viscous, |j| &mut j.low];
+        let torque: [fn(&mut Watched) -> &mut f64; 8] = [
+            |j| &mut j.delay,
+            |j| &mut j.parts,
+            |j| &mut j.wakes,
+            |j| &mut j.shorted,
+            |j| &mut j.dry,
+            |j| &mut j.viscous,
+            |j| &mut j.low,
+            |j| &mut j.drops,
+        ];
         let amps: [fn(&mut Watched) -> &mut f64; 3] = [|j| &mut j.rest, |j| &mut j.idle, |j| &mut j.ohms];
         // A way by small steps does not find both moments of its start: the brake may go on as long as nothing pushes.
         let moments = (0..=50).flat_map(|w| (0..=w).map(move |p| (0.002 * f64::from(p), 0.002 * f64::from(w))));
         let starts = moments.map(|(parts, wakes)| Watched { parts, wakes, ..best });
         let costs = starts.map(|j| (j.apart(m, runs).torque, j)).min_by(|a, b| a.0.total_cmp(&b.0));
+        best = costs.map_or(best, |c| c.1);
+        // Nor what happens when it gives up: a brake that comes late looks like one that comes at less volts, or like a weak one.
+        let [least, most] = Tried::of(runs).volts;
+        let first = best;
+        let falls = (0..=160).flat_map(|v| (0..=8).flat_map(move |d| [0.5, 1.0, 2.0, 4.0].map(move |b| (v, d, b))));
+        let starts = falls.map(|(v, d, b)| Watched {
+            low: least + (most - least) * f64::from(v) / 160.0,
+            drops: 0.004 * f64::from(d),
+            shorted: first.shorted * b,
+            ..first
+        });
+        let costs = std::iter::once(first).chain(starts).map(|j| (j.apart(m, runs).torque, j)).min_by(|a, b| a.0.total_cmp(&b.0));
         best = costs.map_or(best, |c| c.1);
         search(&mut best, &torque, |j| j.apart(m, runs).torque);
         if runs.iter().any(|r| !r.amps.is_empty()) {

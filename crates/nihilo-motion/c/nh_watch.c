@@ -271,7 +271,10 @@ void nh_watch_step(const nh_watch *w, nh_watch_state *s) {
             continue;
         }
         if (s->stopped && j->stops) {
-            m->torque = -j->as_drive.shorted * speed;
+            /* A brake that is open takes as long as after the loss of the supply. */
+            const bool holds = m->drive.awake < j->as_drive.parts || m->drive.powerless >= j->as_drive.drops;
+            m->torque = holds ? -j->as_drive.shorted * speed : 0;
+            m->drive.powerless += w->step;
             m->amps = 0;
         } else {
             m->torque = drive(w, j, m, angle, speed, comes);

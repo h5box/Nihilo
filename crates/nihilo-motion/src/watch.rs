@@ -297,7 +297,8 @@ impl Numbers {
         let (not_below, mut above) = match &n.sort {
             Sort::Drive(d) => {
                 let some = [
-                    d.delay, d.parts, d.wakes, d.shorted, d.low, d.patience, d.damping, d.rest, d.idle, d.ohms, d.winding, d.dry, d.viscous,
+                    d.delay, d.parts, d.wakes, d.shorted, d.low, d.drops, d.patience, d.damping, d.rest, d.idle, d.ohms, d.winding, d.dry,
+                    d.viscous,
                 ];
                 (some.to_vec(), vec![d.most, d.able, d.fast, d.housing, d.holds, d.follows, d.hot - d.warm])
             }
@@ -414,6 +415,7 @@ impl Show {
                         ("hot", d.hot),
                         ("fast", d.fast),
                         ("low", d.low),
+                        ("drops", d.drops),
                         ("patience", d.patience),
                         ("damping", d.damping),
                         ("rest", d.rest),
