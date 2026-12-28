@@ -716,7 +716,8 @@ do and judge. The numbers come from runs:
    more than half the way to the nearest board with a fault. For a number that follows the room `test.py` moves the
    range to what the operator measured (`TestPlan::compared`).
 3. **Choice.** One board with each fault goes through the candidates. One that a meter has found before the firmware is written
-   goes no further, unless the chosen steps let it through: then it goes through all of them, and the choice is made again. Steps are taken as they find most faults for each
+   goes no further, unless the chosen steps let it through, or a step would be there for its sake alone: then it goes
+   through all of them, and the choice is made again. Steps are taken as they find most faults for each
    second of the operator, up to 70 s, and up to 180 s where one finds a fault in 2 s that no other does (`Q006`).
    `Q014` names nets where a test point would pay off. Good boards at their extremes go through the finished plan; a
    step that one of them fails goes (`Q005`), except `Power` and `Flash` (`Q007`).
