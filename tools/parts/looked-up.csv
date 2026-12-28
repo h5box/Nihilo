@@ -594,3 +594,7 @@ analog-switch/CD74HC4051,limits,+ what=over-supply pin=A6,high=0.5V,6,once
 analog-switch/CD74HC4051,limits,+ what=over-supply pin=A7,high=0.5V,6,once
 analog-switch/CD74HC4051,limits,what=absolute pin=A,low=-0.5V high=-,6,once
 analog-switch/CD74HC4051,limits,+ what=over-supply pin=A,high=0.5V,6,once
+diode/STPS2L40,values,item=theta_jl,typical=- most=20C/W,2,once
+diode/STPS2L40,limits,what=theta-ja,high=100C/W,5,once
+diode/STPS2L40,case,item=height,most=2.65mm,6,once
+diode/STPS2L40,values,+ item=capacitance condition=vr=10V,typical=180pF,5,once
