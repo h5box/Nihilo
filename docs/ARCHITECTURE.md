@@ -603,6 +603,11 @@ plays every story once sound: that gives the snapshots from which faults begin a
 `watch.rs` judges the promises step by step, `told.rs` whether anybody could notice, `moments.rs` chooses when. The
 rounds: one moment, the other moments, the next start with second faults and accidents, what is excluded.
 
+What is found of a fault is kept under a name made of the circuit, the firmware and the fault, never of which others were asked for. So a row of machines can
+play some names each, and `faults` or `fab` with all their `NIHILO_CACHE/faults` in one place plays nothing again. That rests on three things: the images are dealt out of all
+faults, and only those that are needed get played; an image whose switches break a promise of the sound device is dealt out by halves; and before the third round the
+neighbours of a fault are played, too, for from them its second faults are chosen. `faults NAME` takes the longer for it if nobody is told of that fault; `--rounds 2` leaves it out.
+
 An open pin that listens is played behind 100 kΩ at ground and at its supply, a gate at ground and at the highest
 voltage that its net ever had; the worse of the two counts, and what comes after it is played for each. Leakage does not, for datasheets give only its maximum. What
 a fault overloads breaks next, three links at most (`LINKS`), and the chain is one fault (IFA Report 2/2017e, 6.2.10).
