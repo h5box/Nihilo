@@ -1,6 +1,6 @@
-pp-c-pr2: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 2
-test a_long_line_is_drawn_short_and_told_once ... ok
-test each_board_has_a_line_to_be_signed ... ok
-test every_board_has_a_label ... ok
-test a_board_is_held_by_what_the_source_says ... ok
-test what_stands_beside_a_machine_is_put_together_too ... ok
+m-reminder: judge 67a904e9a470435768852cf5a2c9d86d3161eef6 examples/blind/window-reminder fab
+on-the-edge 379.2 of 450.0 s, hour 350.4 of 3640.0 s
+on-the-edge 408.4 of 450.0 s, hour 382.2 of 3640.0 s
+on-the-edge 437.2 of 450.0 s, hour 414.1 of 3640.0 s
+15/16: on-the-edge passed after 64.5 s
+hour 463.2 of 3640.0 s
