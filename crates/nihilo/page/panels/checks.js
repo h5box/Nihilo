@@ -47,7 +47,7 @@ function Gaps() {
 }
 
 panels.add({
-  id: "checks", order: 70, title: T("checks"), when: () => !!report()?.some(Boolean),
+  id: "checks", order: 70, title: T("checks"), when: () => !!report()?.length,
   view: () => [
     h(Which), () => {
       const r = about();

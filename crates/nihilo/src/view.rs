@@ -7,7 +7,7 @@ pub mod machine;
 mod model;
 pub use model::{Around, board, loose};
 pub use shapes::{colour_named, light_colour};
-mod pack;
+pub(crate) mod pack;
 mod runs;
 mod shapes;
 mod waves;
@@ -17,7 +17,7 @@ use crate::deploy::damaged;
 use crate::known::Known;
 use crate::package::{DIR, MANIFEST, Manifest, source_state};
 use crate::report;
-use crate::stages::{Sound, sound};
+use crate::stages::{Seen, Sound, keep_report, sound};
 use crate::words::Table;
 use crate::{Context, Done, Outcome};
 use nihilo_fab::LayoutOptions;
@@ -288,6 +288,7 @@ fn draft(mut s: Sound, w: &mut Watch) -> Done {
 
 /// Writes the page of a draft. Returns what to tell people and programs.
 pub fn drawn(p: &Project, s: &Scene) -> Result<(String, serde_json::Value), Diags> {
+    keep_report(p, Seen::Draft, &told(s));
     write(p, page(s).as_bytes())?;
     let missing = data::missing(s);
     let heat = s.physics.map(|p| report::warmest(s.design, p)).unwrap_or_default();

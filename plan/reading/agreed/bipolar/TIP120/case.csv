@@ -11,7 +11,7 @@ all,height,14.48mm,15.12mm,15.75mm,8
 all,leads_down,12.70mm,13.49mm,14.27mm,8
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-
-all,tab_width,?,?,?,8
+all,tab_width,9.66mm,10.10mm,10.53mm,8
 all,tab_length,-,-,-,-
 all,land_pitch,-,-,-,-
 all,land_centres,-,-,-,-

@@ -739,3 +739,41 @@ fn a_ceramic_in_a_live_cable() {
         assert!(large < 56.31 && 56.31 < small && small < 1.35 * 56.31, "{way}: {large:.1} V in 0805, {small:.1} V in 0603");
     }
 }
+
+/// A bridge holds a motor at 24 V through 7 milliohm, and somebody takes a little more at once, and lets go again: 2.4 mA behind the
+/// bridge, where the output falls by 17 uV within picoseconds and stays there, or 5 A before it, where it follows the supply. Between
+/// the points of the solver the drop is no larger than at them, for a driver that measures there takes half a volt for a short circuit.
+#[test]
+fn an_output_that_steps_a_little() {
+    for (net, ohms) in [("OUT", 10e3), ("V24", 5.0)] {
+        let mut b = Bench::new();
+        b.supply("V24", 24.0).supply("PLUG", 24.0).source("source", "PLUG", 24.0, 1e-3);
+        b.element("cable", Inductor, &["PLUG", "V24"], &[("henries", 1e-6), ("dcr", 0.04)]);
+        b.element("bulk", Capacitor, &["V24", "GND"], &[("farads", 150e-6), ("esr", 0.01)]);
+        b.capacitor("small", "V24", "GND", 1e-7);
+        b.element("up", Diode, &["OUT", "V24"], &[("is", 1e-12), ("rs", 3e-3)]);
+        b.element("down", Diode, &["GND", "OUT"], &[("is", 1e-12), ("rs", 3e-3)]);
+        b.element("high", Switch, &["V24", "OUT"], &[("ron", 7e-3), ("roff", 1e8), ("closed", 1.0)]);
+        b.element("low", Switch, &["OUT", "GND"], &[("ron", 7e-3), ("roff", 1e8), ("closed", 0.0)]);
+        b.element("motor", Inductor, &["OUT", "M"], &[("henries", 1e-3)]);
+        b.resistor("winding", "M", "GND", 5.0);
+        b.element("look", Switch, &[net, "GND"], &[("ron", ohms), ("roff", 1e8), ("closed", 0.0)]);
+        let d = Device::of(&b);
+        let mut script = Script::default();
+        // The steps after a jump are as long as the last jumps say, and that takes some.
+        let begins = |i: usize| 2e-3 + i as f64 * 25e-6;
+        for i in 0..40 {
+            let value = ((i + 1) % 2) as f64;
+            script.at(begins(i), Change::Param { param: d.param("look.e.closed"), value, until: 0.0, tuned: false });
+        }
+        let times: Vec<f64> = (32..40).flat_map(|i| (0..500).map(move |j| begins(i) + j as f64 * 1e-9)).collect();
+        for way in BOTH {
+            let volts = volts_at(&d, &script, "OUT", &times, way);
+            let supply = volts_at(&d, &script, "V24", &times, way);
+            // The motor takes 4.8 A at most.
+            let drops = volts.iter().zip(&supply).map(|(out, v24)| v24 - out);
+            let (least, most) = drops.fold((f64::MAX, f64::MIN), |(a, b), d| (a.min(d), b.max(d)));
+            assert!(least > 0.030 && most < 0.036, "{net} {way}: {least} to {most} V across the switch");
+        }
+    }
+}

@@ -388,6 +388,28 @@ pub fn keep_currents(s: &Sound, fidelity: Fidelity, runs: &[SimReport]) {
     }
 }
 
+/// How much of a device somebody has looked at, the most first.
+#[derive(Clone, Copy, Debug)]
+pub enum Seen {
+    /// By `fab`, with everything it takes to order it.
+    Whole,
+    /// With its scenarios played fast, for a page.
+    Draft,
+}
+
+/// For a page of the same source that does not compute all of it again, such as that of a machine with several boards.
+pub fn keep_report(p: &Project, seen: Seen, report: &serde_json::Value) {
+    if let Some(source) = of_source(p) {
+        Kept::new(p, "report").put(&kept::name(&[&source, &format!("{seen:?}")]), report);
+    }
+}
+
+/// What has been found out about this very source, by whoever looked at most of it.
+pub fn report_of(p: &Project) -> Option<serde_json::Value> {
+    let (source, store) = (of_source(p)?, Kept::new(p, "report"));
+    [Seen::Whole, Seen::Draft].iter().find_map(|seen| store.get(&kept::name(&[&source, &format!("{seen:?}")])))
+}
+
 /// What to do about currents that are not known. None if there are none to be found, or they are.
 pub fn unplayed(p: &Project, d: &Design) -> Option<String> {
     if d.scenarios.is_empty() || currents_of(p).is_some() {

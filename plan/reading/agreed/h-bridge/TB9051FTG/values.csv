@@ -1,0 +1,58 @@
+part,item,least,typical,most,condition,page
+all,bridges,-,1x,-,-,1
+all,high_ohms,-,-,-,-,-
+all,low_ohms,-,-,-,-,-
+all,both_ohms,-,-,340mohm,-,39
+all,phase_forward,-,-,-,-,-
+all,limit_constant,-,-,-,-,-
+all,sense_gain,-,-,-,-,-
+all,mirror_ratio,-,0.00223A/A,-,-,16
+all,trip_current,8.5A,11.0A,14.0A,-,41
+all,trip_delay,-,1us,-,-,25
+all,retry_time,330ms,500ms,860ms,-,41
+all,off_time,15us,20.5us,32us,-,40
+all,blank_time,7.5us,11.5us,17.5us,-,40
+all,dead_time,-,?,-,-,7
+all,input_delay,-,8.0us,13us,-,39
+all,sleep_delay,-,-,-,-,-
+all,wake_time,-,-,-,-,-
+all,pwm_most,-,-,20kHz,-,37
+all,supply_current,-,1.0mA,2.0mA,-,37
+all,sleep_current,-,-,-,-,-
+all,diode_voltage,-,-,-,-,-
+all,fault_low,-,0.02V,0.4V,isink=-,41
+all,input_high,1.75V,-,-,pin=PWM1 vcc=4.5V..5.5V,37
+all,input_high,1.75V,-,-,pin=PWM2 vcc=4.5V..5.5V,37
+all,input_high,1.75V,-,-,pin=EN vcc=4.5V..5.5V,37
+all,input_high,1.75V,-,-,pin=ENB vcc=4.5V..5.5V,37
+all,input_high,1.75V,-,-,pin=OCC vcc=4.5V..5.5V,37
+all,input_low,-,-,0.75V,pin=PWM1 vcc=4.5V..5.5V,37
+all,input_low,-,-,0.75V,pin=PWM2 vcc=4.5V..5.5V,37
+all,input_low,-,-,0.75V,pin=EN vcc=4.5V..5.5V,37
+all,input_low,-,-,0.75V,pin=ENB vcc=4.5V..5.5V,37
+all,input_low,-,-,0.75V,pin=OCC vcc=4.5V..5.5V,37
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,down,-,pin=PWM1,37
+all,input_pull,-,down,-,pin=PWM2,37
+all,input_pull,-,down,-,pin=EN,37
+all,input_pull,-,down,-,pin=OCC,37
+all,input_pull,-,up,-,pin=ENB,37
+all,input_pull,-,down,-,pin=TEST1,5
+all,input_pull,-,down,-,pin=TEST2,5
+all,input_current,25uA,50uA,100uA,pin=OCC,37
+all,input_current,25uA,50uA,100uA,pin=PWM1,37
+all,input_current,25uA,50uA,100uA,pin=PWM2,37
+all,input_current,25uA,50uA,100uA,pin=EN,37
+all,input_current,20uA,42uA,88uA,pin=ENB,37
+all,lockout_rise,4.0V,4.25V,4.5V,-,38
+all,lockout_fall,3.5V,3.75V,4.0V,-,38
+all,lockout_hysteresis,0.1V,0.50V,1V,-,38
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,1C/W,-,-,35
+all,junction_most,-,-,150C,-,33
+all,shutdown_temperature,175C,-,200C,-,40
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,30C,-,-,40
+all,counts_from,-,VCC,-,pin=OCM,33

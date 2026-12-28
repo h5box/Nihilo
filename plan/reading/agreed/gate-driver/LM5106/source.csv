@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,LM5106 100-V Half-Bridge Gate Driver With Programmable Dead-Time,-,-,-,-,1
+all,document,SNVS424D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,DECEMBER 2014,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lm5106.pdf,-,-,-,-,-
+all,sha256,1e623b370d6f5134b6a8f8752f2441b3b04c4cbb2090a45353324e666faed152,-,-,-,-,-
+all,pages,28,-,-,-,-,-
+all,number,LM5106MM/NOPB,VSSOP-10,-40C..125C,reel 1000,-,18
+all,number,LM5106MMX/NOPB,VSSOP-10,-40C..125C,reel 3500,-,18

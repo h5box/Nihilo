@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,Texas Instruments,-,-,-,-,1
 all,title,BQ25302 Standalone 1-Cell 2.0-A Buck Battery Charger,-,-,-,-,1
 all,document,SLUSCZ3,-,-,-,-,1
-all,revision,?,-,-,-,-,2
+all,revision,*,-,-,-,-,2
 all,date,OCTOBER 2020,-,-,-,-,1
 all,address,https://www.ti.com/lit/ds/symlink/bq25302.pdf,-,-,-,-,-
 all,sha256,bf45f6a18b2047af7ffc94a36c38e371faf16b8c28c1584531759c1433c1275b,-,-,-,-,-

@@ -1,5 +1,5 @@
 part,item,least,typical,most,condition,page
-all,on_ohms,-,?,?,-,6
+all,on_ohms,-,132mohm,240mohm,-,6
 all,quiescent_current,-,130uA,165uA,-,6
 all,shutdown_current,-,0.6uA,1.5uA,-,6
 all,limit_constant,-,50000V,-,-,17

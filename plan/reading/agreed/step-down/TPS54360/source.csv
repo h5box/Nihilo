@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS54360 60-V Input, 3.5-A, Step-Down DC/DC Converter With Eco-Mode",-,-,-,-,1
+all,document,SLVSBB4G,-,-,-,-,1
+all,revision,G,-,-,-,-,1
+all,date,JUNE 2018,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps54360.pdf,-,-,-,-,-
+all,sha256,c2743e51e9f180e3efd7afb2ce1ac792906576207f4e318f9b6075f3ab5c56a8,-,-,-,-,-
+all,pages,50,-,-,-,-,-
+all,number,TPS54360DDAR,SO-8-EP,-40C..125C,reel 2500,-,40
+all,number,TPS54360DDA,SO-8-EP,-40C..125C,tube 75,-,40

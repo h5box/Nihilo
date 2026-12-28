@@ -125,6 +125,12 @@ fn it_does_not_listen_to_itself() {
     let mut c = Command::new(env!("CARGO_BIN_EXE_nihilo"));
     c.current_dir(&dir.0).args(["--json", "dev", "--bare"]).stderr(out.try_clone().unwrap()).stdout(out);
     let _live = Live(c.spawn().unwrap());
+    // Whoever asks before this one is there would be the first.
+    let begun = std::time::Instant::now();
+    while !dir.0.join("build/dev/wire").exists() {
+        assert!(begun.elapsed() < Duration::from_secs(60));
+        std::thread::sleep(Duration::from_millis(20));
+    }
     let asks = || {
         let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(["--json", "dev"]).output().unwrap();
         serde_json::from_slice::<Value>(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stderr)))
@@ -133,6 +139,32 @@ fn it_does_not_listen_to_itself() {
     std::thread::sleep(Duration::from_secs(1));
     assert_eq!(asks()["round"], 1);
     assert!(std::fs::metadata(dir.0.join("said.txt")).unwrap().len() > 100);
+}
+
+/// An editor and a terminal begin at the same moment: one of them runs, whichever it is, and the other asks it.
+#[test]
+fn two_at_once() {
+    let _alone = alone();
+    let dir = Dir::new("dev-two");
+    copy(&Path::new(MACHINE).join("tip"), &dir.0);
+    for _ in 0..5 {
+        let mut both = [0, 1].map(|_| {
+            let mut c = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+            c.current_dir(&dir.0).args(["--json", "dev", "--bare"]).stderr(Stdio::null()).stdout(Stdio::null());
+            Live(c.spawn().unwrap())
+        });
+        let begun = std::time::Instant::now();
+        let ended = loop {
+            let ended = both.each_mut().map(|b| b.0.try_wait().unwrap());
+            if ended.iter().any(|e| e.is_some()) {
+                break ended;
+            }
+            assert!(begun.elapsed() < Duration::from_secs(60), "both run");
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        let left: Vec<_> = ended.iter().flatten().collect();
+        assert!(left.len() == 1 && left[0].success(), "{ended:?}");
+    }
 }
 
 /// One that was killed has left its address behind, and nobody waits for it.
@@ -212,6 +244,33 @@ fn the_page_follows() {
     runs(Command::new("node").current_dir(&dir.0).arg(script("follow.js")).arg(&at));
 }
 
+/// A machine without a simulation in its page shows the one behind the wire.
+#[test]
+fn a_machine_on_the_page() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    let dir = lever("dev-machine");
+    let (_live, at) = start(&dir.0, &[]);
+    runs(Command::new("node").current_dir(&dir.0).arg(script("lever.js")).arg(&at));
+}
+
+/// A display, and lamps with a chip of their own.
+#[test]
+fn what_it_shows_is_on_the_page() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    for (device, what) in [("sentinel", "display"), ("blind/light-bar", "lamps")] {
+        let dir = Dir::new(&format!("dev-shows-{what}"));
+        copy(&Path::new(MACHINE).join("..").join(device), &dir.0);
+        let (_live, at) = start(&dir.0, &[]);
+        runs(Command::new("node").current_dir(&dir.0).arg(script("shows.js")).args([&at, what]));
+    }
+}
+
 #[test]
 fn it_serves_a_page() {
     let _alone = alone();
@@ -263,6 +322,43 @@ fn what_a_device_shows() {
     copy(&Path::new(MACHINE).join("../sentinel"), &dir.0);
     let (_live, at) = start(&dir.0, &["--steps", "--bare"]);
     runs(Command::new(python).current_dir(&dir.0).arg(script("senses.py")).arg(&at));
+}
+
+/// A camera beside a lever and one on it.
+fn filmed(name: &str) -> Dir {
+    let dir = lever(name);
+    let write = |file: &str, bytes: &[u8]| std::fs::write(dir.0.join(file), bytes).unwrap();
+    std::fs::create_dir_all(dir.0.join("eye/hw")).unwrap();
+    write("eye/nihilo.toml", b"[device]\nname = \"eye\"\nversion = \"0.1.0\"\nhardware = \"hw/main.nhl\"\n");
+    write("eye/hw/main.nhl", b"use sensor/camera-module-3\ndevice Eye {\n    net GND ground\n    eye: Camera3\n}\n");
+    let main = std::fs::read_to_string(dir.0.join("hw/main.nhl")).unwrap();
+    let units = "    link post { box 40mm x 40mm x 800mm; material aluminium }
+    joint foot from stand to post { fixed; at 300mm 500mm 0mm }
+    aside: Eye { on stand at 0mm -500mm 160mm turn x -90deg; mass 4g }
+    aboard: Eye { on arm at 0mm 6mm 100mm turn x -90deg; mass 4g }
+    scene { friction 0.6; link shelf { box 200mm x 30mm x 20mm; at -300mm 500mm 300mm } }
+";
+    let main = main.replace("use tip\n", "use tip\nuse eye\n").replace("    cable lead", &format!("{units}    cable lead"));
+    write("hw/main.nhl", main.replace("mass 1.2kg", "mass 20kg").as_bytes());
+    dir
+}
+
+#[test]
+fn what_cameras_see() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = filmed("dev-cameras");
+    let (_live, at) = start(&dir.0, &["--steps"]);
+    runs(Command::new(python).current_dir(&dir.0).arg(script("cameras.py")).arg(&at));
+}
+
+#[test]
+fn what_cameras_see_by_the_clock() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = filmed("dev-glance");
+    let (_live, at) = start(&dir.0, &[]);
+    runs(Command::new(python).current_dir(&dir.0).arg(script("glance.py")).arg(&at));
 }
 
 #[test]

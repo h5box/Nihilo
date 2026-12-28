@@ -1,0 +1,39 @@
+part,item,least,typical,most,condition,page
+all,kind,-,electrolyte,-,-,1
+35TZV100M6.3X8,capacitance,-,100uF,-,-,2
+50TZV100M8X10.5,capacitance,-,100uF,-,-,2
+all,tolerance,-20%,-,20%,-,1
+35TZV100M6.3X8,esr,-,-,0.34ohm,f=100kHz t=20C,2
+50TZV100M8X10.5,esr,-,-,0.34ohm,f=100kHz t=20C,2
+all,esr_cold,-,-,-,-,-
+35TZV100M6.3X8,loss,-,-,0.12x,f=120Hz,1
+35TZV100M6.3X8,ripple,-,300mA,-,f=100kHz t=105C,2
+all,ripple_low,-,-,-,-,-
+35TZV100M6.3X8,ripple_factor,-,0.50x,-,f=120Hz,1
+50TZV100M8X10.5,ripple_factor,-,0.50x,-,f=120Hz,1
+35TZV100M6.3X8,ripple_factor,-,0.80x,-,f=1kHz,1
+50TZV100M8X10.5,ripple_factor,-,0.80x,-,f=1kHz,1
+35TZV100M6.3X8,ripple_factor,-,0.95x,-,f=10kHz,1
+50TZV100M8X10.5,ripple_factor,-,0.95x,-,f=10kHz,1
+all,ripple_factor,-,?,-,f=100kHz..,1
+35TZV100M6.3X8,leakage,-,-,35uA,after=2min,1
+all,surge,-,-,-,-,-
+all,life,-,2000h,-,t=105C,1
+35TZV100M6.3X8,diameter,-,6.3mm,-,-,2
+50TZV47M6.3X8,diameter,-,6.3mm,-,-,2
+35TZV100M6.3X8,vent,-,?,-,-,1
+50TZV47M6.3X8,vent,-,?,-,-,1
+all,ripple_factor,-,?,-,f=100kHz,1
+50TZV100M8X10.5,loss,-,-,0.10x,f=120Hz,1
+50TZV47M6.3X8,loss,-,-,0.10x,f=120Hz,1
+50TZV100M8X10.5,ripple,-,350mA,-,f=100kHz t=105C,2
+50TZV100M8X10.5,leakage,-,-,50uA,after=2min,1
+50TZV100M8X10.5,diameter,-,8mm,-,-,2
+50TZV100M8X10.5,vent,-,?,-,-,1
+50TZV47M6.3X8,capacitance,-,47uF,-,-,2
+50TZV47M6.3X8,esr,-,-,0.68ohm,f=100kHz t=20C,2
+50TZV47M6.3X8,ripple,-,195mA,-,f=100kHz t=105C,2
+50TZV47M6.3X8,ripple_factor,-,0.32x,-,f=120Hz,1
+50TZV47M6.3X8,ripple_factor,-,0.75x,-,f=1kHz,1
+50TZV47M6.3X8,ripple_factor,-,0.90x,-,f=10kHz,1
+50TZV47M6.3X8,leakage,-,-,23.5uA,after=2min,1

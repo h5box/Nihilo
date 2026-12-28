@@ -25,8 +25,8 @@ start. If something is saved while a round goes on, that one ends where it is an
    stands meanwhile, and `redoing` tells how far it is and what it says. By the clock nobody waits longer than some 4 s for that: if it would take more, long pauses between what was done become shorter, down to 0.1 s, but none within the scenario,
    and it takes over at an earlier second. If that is not enough, only the last value of everything is set. By steps nothing is shortened, and it takes the time that it takes.
    What the new device has no place for is told, and left out. Values that were varied and snapshots are gone: the source counts.
-4. The **page** is drawn: first the parts in their places, then with a small and quick simulation of its own, then with the tracks of the board, and last with what that simulation has been held against the full
-   one with. That is done in the background, on Linux at a lower priority than the rest.
+4. The **page** is drawn: first the parts in their places, then with the tracks of the board. It moves by the wire. That of a machine has a small and quick simulation of its own as well, and one can choose.
+   All that is done in the background, on Linux at a lower priority than the rest.
 
 A device whose circuit, firmware and surroundings are as they were is not begun anew: a comment, a case, the outline of the board, a limit, a price or a sentence only change what is drawn and told.
 
@@ -50,6 +50,15 @@ is how a program without eyes works with it: start one in the background, and ty
   `running` what runs, `null` or not there if nothing does; `heard` has the `text` of each terminal and how many bytes before it were `cut`; `not_heeded` the switches that the question had and that one has not.
 - Another switch, such as `--steps`, changes nothing about the one that runs, and the answer says so. End that one first.
 - If the one before was killed nobody waits for it: this one takes its place.
+
+## Notes and a picture
+
+On the page one clicks at a part, a joint or a surface and says something about it: "this is too high". It stands in `build/dev/notes.json` for whoever works on the source, a list of notes
+with their `number`, the `text`, what it is `about` by its name in the source or a word such as `lid`, `from`, the file and line where that is said, and the place that was clicked at, `at_mm` in
+the axes of the board or link `on`. Whoever has done what a note asks for takes it out of the file, or drops it on the page. What a package has brought is named by its file in the package.
+
+`build/dev/now.png` is a picture of what the page shows at first, drawn without a browser each time the page is drawn: the same source gives the same bytes. Displays and lamps are dark on it, and
+every joint stands where it is at the start.
 
 ## Who gets in
 
@@ -79,7 +88,7 @@ and there are no names.
 | `you` | the number of this guest |
 | `commands` | the number of the guest who commands, or `null` |
 | `rate` | by the clock: simulated seconds for each of its seconds, as `rate` below has set it; else `null` |
-| `can` | which of `play` and `rate` it understands |
+| `can` | which of `play`, `rate` and `go` it understands; `go` only for a machine whose source has `commands` |
 | `world` | what has been done to the device and still is: the last `set`, `load`, `block` and `push` of each name. What is not in it is as at the start |
 | `plays` | the `scenario` that is being played, and `until` when, or `null` |
 | `seconds` | the simulated time |
@@ -106,12 +115,14 @@ These are only here:
 | `{"do":"listen"}` | from now on this guest is told without asking, see below |
 | `{"do":"rows","of":["volts hub/V5","angle pivot"],"every":0.01}` | from now on a row of numbers every 0.01 simulated seconds, at the least every 0.005. The answer has the number of these `rows` and what stands in their `columns` |
 | `{"do":"shows","of":["oled"],"every":0.05}` | from now on a picture of a display, or of a lamp with a chip of its own, whenever it shows something else, looked at every 0.05 simulated seconds at the least. The first one comes at once. The answer has a number as that of `rows` |
+| `{"do":"sees","of":["eye"],"mode":1,"one_in":5}` | from now on every fifth picture of a camera, see "Cameras". Without `mode` it is its first one, without `one_in` every picture. The answer has a number as that of `rows` |
 | `{"do":"stop","rows":1}` | no more of these rows or pictures |
 | `{"do":"take"}`, `{"do":"give"}` | take the command, and give it back |
 | `{"do":"restart"}` | the device begins anew at 0 s, and nothing has been done to it. There is one device for all: whoever looks on is back at 0 s, too, and so it is with `back` and `play` |
 | `{"do":"play","scenario":"squat"}` | it begins anew and plays this one of `scenarios`, as `nihilo sim` does but without judging: what it expects is not looked at. Meanwhile everybody may do as always. When it is over time goes on. `null` is `restart` |
 | `{"do":"rate","rate":0.25}` | by the clock: so many simulated seconds for each of its seconds, up to 100, if this computer can. 0 halts it: what is done then is done at once, and the device notices when time goes on |
 | `{"do":"now"}` | what `build/dev/now.json` has, see "Asking it", once everything runs that was saved before this request, or cannot run |
+| `{"do":"notes","add":{"text":"this is too high","about":"hub/sw","from":"hub/hw/main.nhl:50"}}` | writes down what somebody says about something, see "Notes". `"drop":3` takes the note with that number away, and without both the answer just has all `notes` |
 | `{"do":"page","blocks":["scene"]}` | what the page is drawn from, the object in its `<script id="data">`: these blocks of it, or all without `blocks`. It is in `page`, and `round` says which it is of |
 
 ## Rows
@@ -120,7 +131,7 @@ A row is a binary message, everything with the least byte first:
 
 | Byte | |
 |---|---|
-| 0 | 1: a row of numbers; 2: a picture, see below. Leave alone what begins with something else |
+| 0 | 1: a row of numbers; 2: a picture of a display, see below; 3: one of a camera, see "Cameras". Leave alone what begins with something else |
 | 1 | 0 |
 | 2, 3 | which rows, whole number |
 | 4 to 7 | how many numbers |
@@ -146,6 +157,28 @@ in 16 and 17 its width and in 18 and 19 its height; then come its rows from the 
 The bodies are at most half a millisecond older than the row. What is not known, or not yet, is no number (NaN). Whoever is too slow
 for its rows misses some of them; text never gets lost, somebody who is far behind with it is put out instead.
 
+## Cameras
+
+A camera is a part with a `lens`, see [PACKAGES.md](PACKAGES.md), in a device that sits on a link of a machine. `cameras` of the first message has them, each by the name of its device, or
+as `UNIT/PART` if that has several:
+
+    "cameras": {"eye": {"on": "head", "modes": [{"size": [1920, 1080], "rate": 50, "focus": 1478.3}]}}
+
+`on` is the link that carries it, `rate` its pictures a second, and `focus` the pixels from the middle of the picture to what is seen at 45 degrees beside it: what is `x` to the right, `y` up and `z`
+ahead of the glass is `focus * x / z` to the right of the middle and `focus * y / z` above it. The angle of the lens across the picture gives that number, and pixels are square.
+
+A picture is a binary message as those of `shows`, with 3 in byte 0: red, green and blue of each pixel, as a screen wants them. It has megabytes, more than many
+programs take without being told: `connect(at, max_size=None)` with the `websockets` of Python. The first one comes at once, the others at whole multiples of
+`one_in / rate` simulated seconds. They show the scene of the page, bodies, boards and what stands in the
+`scene` of the machine, where the bodies are then, and each is drawn on the processor of this computer:
+
+- By steps none is left out. Pictures come before the answer to the `step` in which they were taken, and time stands still while they are drawn, while somebody has not fetched them, and after something has
+  been saved until its scene is there. The same source and the same steps give the same bytes; a board whose tracks have been found in the meantime looks different from one without.
+- By the clock the machine falls behind while many are drawn, and `pace` tells how much; ask for a smaller mode or fewer of them. Who has not fetched the last four misses the next, and the time in each picture
+  tells which. After something has been saved pictures begin again when its page is drawn.
+
+With `--bare` there are no pictures. If the machine that runs has no page, a listener is told `ended`.
+
 ## What a listener is told
 
 Lines that no request belongs to; `told` says what about:
@@ -154,6 +187,7 @@ Lines that no request belongs to; `told` says what about:
 |---|---|
 | `heard` | `heard` and `log` as in the answer to `step`, at most 20 times a second |
 | `commands` | `who` commands now, or `null`, and who did `before` |
+| `notes` | somebody has left a note or taken one away: all `notes` that there are now |
 | `pace` | by the clock, once a second: simulated seconds for each second of the clock, as many as `rate` says if it keeps up |
 | `rate` | `who` has set another one |
 | `did` | `who` has done something to the device, `null` for a scenario: `set`, `place`, `load`, `block`, `push` as in the request, whatever there was of it. All that one has done within 50 ms, or by steps until the next answer, is in one line, and whoever did it hears it as well |
@@ -162,11 +196,11 @@ Lines that no request belongs to; `told` says what about:
 | `changed` | something was saved: `files`. Whatever is shown is old from here on |
 | `check` | the source is `ok` or not, with `diagnostics` as `nihilo check` has them (`subject` names parts and nets, `span` the place in the source), and `took`, in seconds |
 | `failed` | something could not be done at this `step`, `"build"`, `"run"` or `"page"`, with `diagnostics`. After `"run"` nothing runs until something else is saved |
-| `new` | another device has taken over: `hello`, its first line of `nihilo step`; `seconds`, and where the old one `was`; what was `left_out`; `took`, from saving to now. `heard` and `log` are what it has said since *its* start |
+| `new` | another device has taken over: `hello`, its first line of `nihilo step` and what it `can`; `seconds`, and where the old one `was`; what was `left_out`; `took`, from saving to now. `heard` and `log` are what it has said since *its* start |
 | `redoing` | the new device is on its way there: it is at `seconds` and goes on `until`, and has `heard` this so far |
 | `same` | what was saved makes no difference to what runs, which goes on. `hello` has what is told about it now |
 | `ended` | these `rows` come no more, for the new device has not what they were about, and `why`. The others go on |
-| `page` | the page has changed: `has`, the blocks that have something else in them than before, and `lacks`, what is still to come: `layout`, `own`, `tried`. A block that is not there yet is in neither and `null`: what it held before is old, and nothing better is known. `module` in `has` says that the simulation of the page is another one: its bytes, a module of WebAssembly, are at the address of the page with `module` behind it |
+| `page` | the page has changed: `has`, the blocks that have something else in them than before, and `lacks`, what is still to come: `layout`, the tracks of the board. A block that is not there yet is in neither and `null`: what it held before is old, and nothing better is known. `module` in `has`, which only a machine has, says that the simulation of the page is another one: its bytes, a module of WebAssembly, are at the address of the page with `module` behind it |
 
 `changed`, `check`, `failed`, `redoing`, `new`, `same` and `page` have the number of their `round`. With `--json` they stand on standard output as well.
 

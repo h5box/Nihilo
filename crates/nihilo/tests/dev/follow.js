@@ -2,12 +2,15 @@
 "use strict";
 const { chromium } = require("playwright");
 const fs = require("fs");
+const path = require("path");
 
 const at = process.argv[2].replace(/^ws/, "http").replace(/wire$/, "");
+/** All of it at once: nobody may read half of a file. */
+const save = (file, text) => { const beside = `${path.dirname(file)}/.${path.basename(file)}`; fs.writeFileSync(beside, text), fs.renameSync(beside, file); };
 const edit = (file, old, now) => {
   const text = fs.readFileSync(file, "utf8");
   if (!text.includes(old)) throw new Error(`no ${old} in ${file}`);
-  fs.writeFileSync(file, text.replaceAll(old, now));
+  save(file, text.replaceAll(old, now));
   return Date.now();
 };
 
@@ -18,31 +21,28 @@ const edit = (file, old, now) => {
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.setDefaultTimeout(240000);
-  // When the page has begun with another simulation, and whether that is the last one of its round: that one knows what it has been tried with
-  await page.addInitScript(() => {
-    const Usual = Worker;
-    self.Worker = class extends Usual {
-      constructor(...a) { super(...a), (self.began = performance.now()), (self.first = null); }
-      postMessage(m, ...a) {
-        if (m.do === "wake") this.tried = !!m.setup.tried;
-        if (m.do === "begin" || m.do === "redo") self.tried = this.tried;
-        super.postMessage(m, ...a);
-      }
-    };
-  });
-  // What the page has been told of: the last change, and the last page with a simulation and a board
+  // What the page has been told of: the last change, and the last page with a board. `holds`: what the page asks for when
+  // the next one with a board is told of is kept back until `free`.
   await page.addInitScript(() => {
     const Usual = WebSocket;
     self.told = { changed: 0, page: 0 };
     const hears = ({ data }) => {
       const m = typeof data === "string" ? JSON.parse(data) : {};
-      if (m.told in self.told && !m.lacks?.some((what) => what !== "tried")) self.told[m.told] = m.round;
+      if (!(m.told in self.told) || m.lacks?.includes("layout")) return;
+      self.told[m.told] = m.round;
+      if (m.told === "page" && self.holds) [self.holds, self.hold] = [false, true];
     };
-    self.WebSocket = class extends Usual { constructor(...a) { super(...a), this.addEventListener("message", hears); } };
+    self.WebSocket = class extends Usual {
+      constructor(...a) { super(...a), this.addEventListener("message", hears); }
+      send(data) {
+        if (self.hold && typeof data === "string" && JSON.parse(data).do === "page") return (self.hold = false), void (self.free = () => super.send(data));
+        super.send(data);
+      }
+    };
   });
   await page.goto(at);
   // The page that waits has gone by itself, and this one runs.
-  await page.waitForFunction(() => self.nihilo?.own() && self.nihilo.now.row?.at > 0.2 && !self.nihilo.now.stale());
+  await page.waitForFunction(() => self.nihilo?.from() === "wire" && self.nihilo.now.row?.at > 0.2 && !self.nihilo.now.stale());
   // The page is opened once from here on.
   await page.evaluate(() => (self.marked = "still the same page"));
   const value = (id) => page.evaluate((id) => self.nihilo.tree().get(id)?.value, id);
@@ -59,9 +59,7 @@ const edit = (file, old, now) => {
   const says = (word) => there(word, (word) => JSON.stringify([...self.nihilo.now.lines().values()]).includes(word), word);
   /** By the clock of the device, which is no faster than this computer. */
   const goes = async (seconds) => { const from = await page.evaluate(() => self.nihilo.now.row.at); await there(`${seconds} s more`, (at) => self.nihilo.now.row.at > at, from + seconds); };
-  /** Until then another simulation may take the place of this one at any moment, and whoever has a finger on something then does not get what it does. */
-  const settled = () => there("the last one of its round", () => self.tried);
-  const press = async () => { await settled(); for (const value of [1, 0]) { await goes(0.12); await page.evaluate((value) => self.nihilo.tell({ do: "set", id: "touch.pressed", value }), value); } await goes(0.05); };
+  const press = async () => { for (const value of [1, 0]) { await goes(0.12); await page.evaluate((value) => self.nihilo.tell({ do: "set", id: "touch.pressed", value }), value); } await goes(0.05); };
   await page.evaluate(() => self.nihilo.choose("rtx"));
   await press();
   await says("touched");
@@ -74,7 +72,7 @@ const edit = (file, old, now) => {
   await fresh();
   check("what was chosen stays", (await page.evaluate(() => self.nihilo.chosen()?.id)) === "rtx");
 
-  // Another program: the page's own simulation is another one, and stands as the last one did.
+  // Another program: the device is another one, and stands as the last one did.
   began = edit("fw/main.c", "touched", "poked");
   const another = async () => { await there("it is older than the source", () => self.nihilo.now.stale()), await fresh(); };
   await another();
@@ -82,62 +80,75 @@ const edit = (file, old, now) => {
   await press();
   await says("poked");
 
-  // Whatever somebody has moved stands on the page as it does in the device: after a short time all is gone through again, after a long one the
-  // new program begins at 0, and what was moved stays where it is.
-  const supply = async () => {
-    await there("the supply stays", () => Math.abs(self.nihilo.valueOf("volts V5") - 4.6) < 0.1);
-    const [control] = await page.evaluate(() => self.nihilo.controls().filter((c) => c.id === "bench.volts").map((c) => self.nihilo.controlValue(c)));
-    check("the slider tells the same", control === 4.6, control);
+  // Whatever somebody has moved stands on the page as it does in the device, whichever program that has.
+  // The device tells its voltage and what was moved one after the other, and nothing old may come behind them.
+  const supply = async (volts) => {
+    const both = () => page.evaluate(() => ({ is: self.nihilo.valueOf("volts V5"), told: self.nihilo.controlValue(self.nihilo.controls().find((c) => c.id === "bench.volts")) }));
+    await there(`${volts} V`, (volts) => Math.abs(self.nihilo.valueOf("volts V5") - volts) < 0.05 && self.nihilo.controlValue(self.nihilo.controls().find((c) => c.id === "bench.volts")) === volts, volts);
+    await goes(0.1);
+    const later = await both();
+    check(`it stays at ${volts} V`, Math.abs(later.is - volts) < 0.05 && later.told === volts, later);
   };
-  await page.evaluate(() => {
-    self.nihilo.hear((m) => { if (m.is === "row" && m.at < 0.5) self.zero = true; });
-    self.nihilo.begin(null), self.nihilo.set(self.nihilo.controls().find((c) => c.id === "bench.volts"), 4.6);
-  });
-  await there("the beginning", () => self.zero);
-  await press();
-  await says("poked");
-  await page.evaluate(() => self.nihilo.run(false));
+  const turn = (volts) => page.evaluate((volts) => self.nihilo.set(self.nihilo.controls().find((c) => c.id === "bench.volts"), volts), volts);
+  await turn(4.6);
+  await supply(4.6);
   edit("fw/main.c", "poked", "pushed");
   await another();
-  check("it was gone through again", !(await page.evaluate(() => self.nihilo.now.anew())), await page.evaluate(() => self.nihilo.now.row.at));
-  await page.evaluate(() => self.nihilo.run(true));
-  await says("pushed");
-  await supply();
-  // A minute of the device. Nobody waits until the new program has seen that, too.
-  await page.evaluate(() => self.nihilo.pace(4));
-  await there("a minute", () => self.nihilo.now.row.at > 60);
-  await page.evaluate(() => { self.nihilo.pace(1), self.nihilo.hear((m) => { if (m.is === "row" && m.at < 30) self.first ??= performance.now(); }); });
-  edit("fw/main.c", "pushed", "nudged");
-  await there("it begins anew", () => self.nihilo.now.anew() && self.first);
-  const took = await page.evaluate(() => self.first - self.began);
-  check("it begins at once", took < 2000, took);
-  await supply();
+  await supply(4.6);
   await press();
-  await says("nudged");
-  await fresh();
+  await says("pushed");
 
   // One is saved, and while it is put in its place another one: the first is old when it stands there.
-  let free;
+  await page.evaluate(() => (self.holds = true));
   const last = await page.evaluate(() => self.told.changed);
-  const held = new Promise((done) => page.route("**/module", async (route) => { await new Promise((goes) => { free = goes, done(); }), await route.continue(); }, { times: 1 }));
-  edit("fw/main.c", "nudged", "tickled");
-  await held;
-  edit("fw/main.c", "tickled", "stroked");
+  edit("hw/main.nhl", "rtx: Res(2k)", "rtx: Res(3k)");
+  await there("the first one", () => self.free);
+  edit("hw/main.nhl", "rtx: Res(3k)", "rtx: Res(4.7k)");
   await there("the second one", (last) => self.told.changed === last + 2, last);
-  free();
+  await page.evaluate(() => self.free());
   await fresh();
-  await press();
-  await says("stroked");
+  check("the second value", /^4\.7\s?k/.test(await value("rtx")), await value("rtx"));
+
+  // It stands still, and slowly it goes on.
+  const clock = () => page.evaluate(() => self.nihilo.now.row.at);
+  await page.evaluate(() => self.nihilo.run(false));
+  await there("it stands", () => !self.nihilo.view.running());
+  await page.waitForTimeout(300);
+  const stood = await clock();
+  await page.waitForTimeout(300);
+  check("it stands still", (await clock()) === stood, stood);
+  await page.evaluate(() => (self.nihilo.pace(0.25), self.nihilo.run(true)));
+  await goes(0.1);
+  await page.evaluate(() => self.nihilo.pace(1));
+
+  // A scenario begins at 0 with everything as it was at first, presses the button itself, and ends.
+  await page.evaluate(() => self.nihilo.begin("touched"));
+  await says("pushed");
+  const first = await page.evaluate(() => self.nihilo.history.rows[0].at);
+  check("the curves begin with it", first < 0.1, first);
+  await there("it is over", () => self.nihilo.now.scenario() === null);
+  await supply(5);
+  // What is moved right after a beginning is not lost with what was before.
+  await page.evaluate(() => { self.nihilo.history.rows[0].before = true, self.nihilo.begin(null), self.nihilo.set(self.nihilo.controls().find((c) => c.id === "bench.volts"), 4.7); });
+  await there("the beginning", () => { const [first] = self.nihilo.history.rows; return first && !first.before && first.at < 0.1; });
+  await supply(4.7);
+
+  // Somebody else does something: this page tells it, too.
+  const other = new WebSocket(process.argv[2]);
+  await new Promise((done) => (other.onmessage = done));
+  other.send(JSON.stringify({ do: "step", seconds: 0, set: { "bench.volts": 4.8 } }));
+  await supply(4.8);
+  other.close();
 
   // A mistake is told where it is, over the last one that worked.
-  edit("hw/main.nhl", "rtx: Res(2k)", "rtx: Rez(2k)");
+  edit("hw/main.nhl", "rtx: Res(4.7k)", "rtx: Rez(4.7k)");
   await there("a mistake", () => self.nihilo.found().some((d) => d.severity === "error"));
   await there("it is old", () => document.querySelector(".room.stale"));
   const complaint = await shown();
   check("the place", complaint.includes("hw/main.nhl:") && /version before/.test(complaint), complaint);
   await page.screenshot({ path: "seen.png" });
-  check("the last one goes on", /^2\s?k/.test(await value("rtx")), await value("rtx"));
-  edit("hw/main.nhl", "rtx: Rez(2k)", "rtx: Res(2k)");
+  check("the last one goes on", /^4\.7\s?k/.test(await value("rtx")), await value("rtx"));
+  edit("hw/main.nhl", "rtx: Rez(4.7k)", "rtx: Res(4.7k)");
   await there("repaired", () => !self.nihilo.now.stale() && !self.nihilo.found().some((d) => d.severity === "error"));
 
   // A part more

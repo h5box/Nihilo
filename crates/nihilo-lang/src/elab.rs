@@ -945,7 +945,12 @@ impl<'p> Elab<'p> {
                 return Err(e.help("write everything into the first one"));
             }
             "safety" if device => self.safety = Some(n.clone()),
-            "enclosure" | "limits" | "evolve" if device => self.deferred.push(n.clone()),
+            "enclosure" | "limits" | "evolve" if device => {
+                if n.head.text == "enclosure" {
+                    self.stated.insert("enclosure".into(), n.head.span.clone());
+                }
+                self.deferred.push(n.clone());
+            }
             _ => {
                 let (place, words) = if device { ("a device", DEVICE_WORDS) } else { ("a module", MODULE_WORDS) };
                 return Err(unknown(&n.head, place, words));

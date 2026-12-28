@@ -92,44 +92,72 @@ fn sequence(out: &mut Vec<u8>, literals: &[u8], again: Option<(usize, usize)>) {
     }
 }
 
+/// What [`blob`] was made of, or `None` if it is no such text.
+pub fn unpack(text: &str) -> Option<Vec<u8>> {
+    let all = base64::decode(text)?;
+    let mut r = Reader::new(&all);
+    let size = usize::try_from(r.next()?).ok()?;
+    let b = r.0;
+    let (mut at, mut out) = (0, Vec::new());
+    // 15 in a token means that more bytes follow, up to the first below 255.
+    let length = |at: &mut usize, short: u8| -> Option<usize> {
+        let mut n = usize::from(short);
+        while n >= 15 {
+            let more = *b.get(*at)?;
+            *at += 1;
+            n += usize::from(more);
+            if more < 255 {
+                break;
+            }
+        }
+        Some(n)
+    };
+    while at < b.len() {
+        let token = b[at];
+        at += 1;
+        let literals = length(&mut at, token >> 4)?;
+        out.extend(b.get(at..at + literals)?);
+        at += literals;
+        if at == b.len() {
+            break;
+        }
+        let back = usize::from(*b.get(at)?) | usize::from(*b.get(at + 1)?) << 8;
+        at += 2;
+        // Byte by byte: what is repeated may reach into what is being written.
+        for _ in 0..length(&mut at, token & 15)? + SHORTEST {
+            out.push(*out.get(out.len().checked_sub(back)?)?);
+        }
+    }
+    (out.len() == size).then_some(out)
+}
+
+/// Reads what [`Numbers`] has written.
+pub struct Reader<'a>(&'a [u8]);
+
+impl<'a> Reader<'a> {
+    pub fn new(bytes: &'a [u8]) -> Reader<'a> {
+        Reader(bytes)
+    }
+    fn next(&mut self) -> Option<u64> {
+        let mut v = 0;
+        for place in (0..64).step_by(7) {
+            let (byte, rest) = self.0.split_first()?;
+            self.0 = rest;
+            v |= u64::from(byte & 0x7f) << place;
+            if byte & 0x80 == 0 {
+                return Some(v);
+            }
+        }
+        None
+    }
+    pub fn signed(&mut self) -> Option<i64> {
+        self.next().map(|v| (v >> 1) as i64 ^ -((v & 1) as i64))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// 15 in a token means that more bytes follow, up to the first below 255.
-    fn length(b: &[u8], at: &mut usize, short: u8) -> usize {
-        if short < 15 {
-            return usize::from(short);
-        }
-        let full = b[*at..].iter().take_while(|x| **x == 255).count();
-        *at += full + 1;
-        15 + 255 * full + usize::from(b[*at - 1])
-    }
-
-    /// The reader, as the format describes it.
-    fn read(text: &str) -> Vec<u8> {
-        let b = base64::decode(text).unwrap();
-        let head = b.iter().position(|x| *x < 0x80).unwrap() + 1;
-        let size = b[..head].iter().rev().fold(0, |n, x| n << 7 | usize::from(x & 0x7f));
-        let (mut at, mut out) = (head, Vec::new());
-        while at < b.len() {
-            let token = b[at];
-            at += 1;
-            let literals = length(&b, &mut at, token >> 4);
-            out.extend(&b[at..at + literals]);
-            at += literals;
-            if at == b.len() {
-                break;
-            }
-            let back = usize::from(b[at]) | usize::from(b[at + 1]) << 8;
-            at += 2;
-            for _ in 0..length(&b, &mut at, token & 15) + SHORTEST {
-                out.push(out[out.len() - back]);
-            }
-        }
-        assert_eq!(out.len(), size);
-        out
-    }
 
     #[test]
     fn what_goes_in_comes_out() {
@@ -144,7 +172,7 @@ mod tests {
             let period: Vec<u8> = (0..size).map(|i| (i * i % 97) as u8).collect();
             let far: Vec<u8> = (0..size).map(|i| noise[i % size.min(66_000)]).collect();
             for bytes in [&noise, &same, &period, &far] {
-                assert_eq!(&read(&blob(bytes)), bytes, "{size}");
+                assert_eq!(&unpack(&blob(bytes)).unwrap(), bytes, "{size}");
             }
             if size == 200_000 {
                 assert!(blob(&same).len() < 1200 && blob(&period).len() < 3000 && blob(&noise).len() < size * 4 / 3 + 1200);
@@ -161,5 +189,10 @@ mod tests {
         n.put(u64::MAX);
         assert_eq!(n.0[..7], [0, 2, 1, 126, 127, 128, 1]);
         assert_eq!(n.0.len(), 7 + 3 * 10);
+        let mut r = Reader::new(&n.0);
+        for v in [0, 1, -1, 63, -64, 64, i64::MAX, i64::MIN] {
+            assert_eq!(r.signed(), Some(v));
+        }
+        assert_eq!((r.next(), r.next()), (Some(u64::MAX), None));
     }
 }

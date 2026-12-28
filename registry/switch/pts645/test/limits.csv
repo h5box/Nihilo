@@ -1,0 +1,5 @@
+# C&K, revision CM.10/23/24, 10/23/24
+part,what,pin,low,high,page
+Pts645,volts,,,12V,1
+Pts645,amps,,,50mA,1
+Pts645,ambient,,-40C,85C,1

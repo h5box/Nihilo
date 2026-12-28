@@ -1,0 +1,37 @@
+// Every address, with inputs 10 mV beyond their levels.
+use passive
+use world/bench-supply
+use analog/ts5a3159a
+
+device Test {
+    net GND ground
+    net V11 4.5V
+    u11: Ts5a3159a
+    u11.VCC -- V11
+    u11.GND -- GND
+    net IN_11
+    u11.IN -- IN_11
+    net O11_1
+    u11.COM -- O11_1 -- l11_1: Res(330ohm) -- GND
+    V11 -- r11_00: Res(1kohm) -- u11.NC
+    V11 -- r11_01: Res(680ohm) -- u11.NO
+    harness {
+        v11: BenchSupply
+        v11.P -- V11
+        v11.N -- GND
+        cIN_11: BenchSupply
+        cIN_11.P -- IN_11
+        cIN_11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario chooses for 4ms {
+    set v11.volts 4.5V
+    at 1ms set cIN_11.volts 717.5mV
+    expect volts O11_1 1.1111V..1.1206V from 1.1ms to 1.9ms
+    at 2ms set cIN_11.volts 2.41V
+    expect volts O11_1 1.4644V..1.4739V from 2.1ms to 2.9ms
+    at 3ms set cIN_11.volts 717.5mV
+    expect volts O11_1 1.1111V..1.1206V from 3.1ms to 3.9ms
+}

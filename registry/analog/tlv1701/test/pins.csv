@@ -1,0 +1,14 @@
+part,pad,name,kind
+Tlv1701aidbvr,1,IN1P,analog
+Tlv1701aidbvr,2,GND,ground
+Tlv1701aidbvr,3,IN1N,analog
+Tlv1701aidbvr,4,OUT1,open-drain
+Tlv1701aidbvr,5,VCC,power-in
+Tlv1702aidgkr,1,OUTA,open-drain
+Tlv1702aidgkr,2,INAN,analog
+Tlv1702aidgkr,3,INAP,analog
+Tlv1702aidgkr,4,GND,ground
+Tlv1702aidgkr,5,INBP,analog
+Tlv1702aidgkr,6,INBN,analog
+Tlv1702aidgkr,7,OUTB,open-drain
+Tlv1702aidgkr,8,VCC,power-in

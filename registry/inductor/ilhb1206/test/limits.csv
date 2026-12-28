@@ -1,0 +1,6 @@
+# Vishay, document 34102 of 3 March 2025.
+part,what,pin,low,high,page
+Ilhb1206,amps,,,2.5A,1
+# 125 C in the document; the current is rated at 85 C.
+Ilhb1206,ambient,,-55C,-,1
+Ilhb1206,volts,,,100V,1

@@ -269,6 +269,12 @@ fn an_output_to_spare() {
     let device = |more: &str| codes(&format!("use checked\n{stage}\ndevice T {{ {BASE}\n{row}\n{more}\n}}"));
     assert_eq!(device(""), [""; 0]);
     assert_eq!(device("net ready\nb.out -- ready"), ["C002"]);
+    // Nor need anybody listen to what a module could tell with its open drain. Of a net of the device that is not known.
+    let teller =
+        "module Told {\nport vcc 3.3V\nport gnd ground\nport good\nt: Teller\nt.VCC -- vcc\nt.GND -- gnd\nt.IN -- vcc\nt.GOOD -- good\n}";
+    let told = |rest: &str| codes(&format!("use checked\n{teller}\ndevice T {{ {BASE}\nx: Told\nx.vcc -- V3\nx.gnd -- GND\n{rest} }}"));
+    assert_eq!(told(""), [""; 0]);
+    assert_eq!(told("net READY\nx.good -- READY"), ["C002"]);
 }
 
 /// The compiler has added what the datasheet asks for, a search changed it.

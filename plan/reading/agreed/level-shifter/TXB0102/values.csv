@@ -14,7 +14,7 @@ all,output_low,-,-,0.4V,pin=B2 vcc=1.65V..5.5V isink=20uA,7
 all,output_high,-,1.1V,-,pin=A1 vcc=1.2V isource=20uA,6
 all,output_high,-,1.1V,-,pin=A2 vcc=1.2V isource=20uA,6
 all,supply_order,-,a-below-b,-,-,1
-all,data_rate,?,-,?,drive=push-pull,18
+all,data_rate,100Mbit/s,-,-,drive=push-pull,18
 all,delay,0.8ns,-,4ns,-,18
 all,supply_current_a,-,-,3uA,-,7
 all,supply_current_b,-,-,5uA,-,7

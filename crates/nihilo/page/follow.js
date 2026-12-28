@@ -1,17 +1,18 @@
 // A page that `nihilo dev` serves keeps up with the source: whatever has been built anew is fetched and put in its place, and
 // what somebody looks at and has done stays. docs/DEV.md has the messages.
 
-import { blocks, change, found, now, own } from "./store.js";
+import { cell } from "./kit/core.js";
+import { blocks, change, found, from, now, own, served, wireAt } from "./store.js";
 
 /** The simulation comes last: it needs what the others say. */
 const ORDER = ["about", "words", "scene", "what", "report", "own"];
-/** Its address: a word that nobody can guess, and nothing behind it. */
-const SERVED = /^https?:\/\/[^/]+\/[0-9a-f]{32}\/$/;
+
+/** Whether somebody is there who writes notes down, and how he is asked to: `{ add }` or `{ drop: number }`. */
+export const secretary = cell(null);
 
 export function follow() {
-  const here = location.href.replace(/[?#].*$/, "");
-  if (!SERVED.test(here)) return;
-  const wire = new WebSocket(here.replace(/^http/, "ws") + "wire");
+  if (!served) return;
+  const wire = new WebSocket(wireAt());
   /** `newest`: the last change that was told of. */
   let count = 0, newest = 0, turn = Promise.resolve();
   const waiting = new Map();
@@ -27,24 +28,26 @@ export function follow() {
     // One that is as it was stays: a scene to be drawn anew takes a while without a graphics card.
     const some = ORDER.filter(differs);
     // What moves in a page is settled when it is opened. One that came before its simulation begins anew with it.
-    if (!own.peek() && some.includes("own")) return location.reload();
+    if (from.peek() !== "wire" && !own.peek() && some.includes("own")) return location.reload();
     const another = has ? has.includes("module") : some.includes("own");
     if (another && !some.includes("own")) some.push("own");
-    const module = another ? await fetch(here + "module").then((r) => (r.ok ? r.arrayBuffer() : null)) : null;
+    const module = another ? await fetch(served + "module").then((r) => (r.ok ? r.arrayBuffer() : null)) : null;
     for (const name of some) await change(name, page[name] ?? blocks[name].peek(), name === "own" && module ? new Uint8Array(module) : undefined);
   }
   /** One after the other, in the order in which they were told. */
   const next = (f) => (turn = turn.then(f).catch((e) => console.error(e)));
   const complains = ({ diagnostics }) => found.set(diagnostics.filter((d) => d.severity !== "note"));
   const HEARS = {
+    notes: ({ notes }) => now.notes.set(notes),
     changed: ({ round }) => { newest = round, now.stale.set(true); },
     check: complains,
     failed: complains,
     // Putting one in its place takes a while. If something has been saved meanwhile, that one is old, too.
     page: ({ round, has, lacks }) =>
-      next(() => fetches(has)).then(() => round < newest || lacks.includes("layout") || lacks.includes("own") || now.stale.set(false)),
+      next(() => fetches(has)).then(() => round < newest || lacks.includes("layout") || (from.peek() !== "wire" && lacks.includes("own")) || now.stale.set(false)),
   };
-  wire.onopen = () => ask({ do: "listen" });
+  const notes = async (request) => { const said = await ask({ do: "notes", ...request }); said.notes && now.notes.set(said.notes); };
+  wire.onopen = () => (ask({ do: "listen" }), notes({}), secretary.set(() => notes));
   wire.onmessage = ({ data }) => {
     // Rows and pictures are for whoever has asked for them.
     if (typeof data !== "string") return;
@@ -56,5 +59,5 @@ export function follow() {
     } else if (said.told) HEARS[said.told]?.(said);
     else waiting.get(said.id)?.(said), waiting.delete(said.id);
   };
-  wire.onclose = () => now.gone.set(true);
+  wire.onclose = () => (now.gone.set(true), secretary.set(null));
 }

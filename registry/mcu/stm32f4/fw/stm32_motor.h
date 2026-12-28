@@ -20,8 +20,8 @@ static const uint32_t converter[] = {ADC1, ADC2, ADC3};
 static bool plan(wiring *w) {
     uint32_t time[3] = {0, 0, 0}, last = 0;
     int third = -1;
-    if (w->gain)
-        return false; /* it has no amplifiers */
+    if (w->gain || w->over)
+        return false; /* it has no amplifiers and no comparators */
     for (uint32_t i = 0; i < w->count; i++)
         if (adc_channel(w->pins[i]) < 0)
             return false;
@@ -51,6 +51,21 @@ static uint32_t channel_of(const wiring *w, uint32_t i) {
 
 static void amplifiers_on(const wiring *w) {
     (void)w;
+}
+
+static bool watch(const wiring *w, float volts, uint32_t *watching) {
+    (void)w, (void)volts, (void)watching;
+    return false;
+}
+
+static uint32_t also_breaks(uint32_t tim, uint32_t watching, uint32_t protect) {
+    (void)tim, (void)watching;
+    return protect;
+}
+
+static bool over_now(uint32_t watching) {
+    (void)watching;
+    return false;
 }
 
 #endif

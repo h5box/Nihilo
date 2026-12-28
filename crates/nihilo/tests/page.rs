@@ -32,7 +32,7 @@ fn one_face_for_everything() {
         ("sentinel", json!(["run", "plots", "explode", "parts", "board", "heat", "checks"])),
         ("skeleton", json!(["run", "plots", "explode", "parts"])),
         // It has no joints.toml: its joints can be put somewhere, and nothing runs.
-        ("lever", json!(["run", "explode", "parts", "board"])),
+        ("lever", json!(["run", "explode", "parts", "board", "heat", "checks"])),
     ] {
         let at = copied(&dir, name);
         let mut args = vec!["view", "--page"];
@@ -50,6 +50,29 @@ fn one_face_for_everything() {
             assert_eq!(told["tabs"], tabs, "{name}");
         }
     }
+}
+
+/// The page of a machine has of each board what somebody has computed for that, and nothing of one that has changed since.
+#[test]
+fn a_machine_knows_what_its_boards_have_shown() {
+    let dir = Dir::new("page-reports");
+    let at = copied(&dir, "lever");
+    let reports = || {
+        let v = nihilo(&at, &["view", "--page"]);
+        assert!(v["ok"] == true, "{v:#}");
+        let page = std::fs::read_to_string(at.join("build/page.html")).unwrap();
+        let data = page.split("id=\"data\"").nth(1).and_then(|t| t.split_once('>')).and_then(|t| t.1.split_once("</script>")).unwrap().0;
+        serde_json::from_str::<Value>(data).unwrap()["report"].clone()
+    };
+    assert_eq!(reports(), json!([null, null]));
+    assert!(nihilo(&at.join("tip"), &["view", "--page"])["ok"] == true);
+    let after = reports();
+    assert!(after[0].is_null() && after[1]["device"]["name"] == "lever-tip", "{after:#}");
+    assert!(after[1]["runs"][0]["passed"] == true && after[1]["heat"]["board_c"].is_number(), "{after:#}");
+    let source = at.join("tip/fw/main.c");
+    let text = std::fs::read_to_string(&source).unwrap();
+    std::fs::write(&source, text.replace("touched", "poked")).unwrap();
+    assert_eq!(reports(), json!([null, null]));
 }
 
 /// Everything that a device can be asked or told is in the description, each once, and belongs to something of the tree.
@@ -124,5 +147,16 @@ fn what_comes_to_rest_keeps_its_light() {
         if let Some(told) = seen_by("light.mjs", &at) {
             println!("{name}: {told}");
         }
+    }
+}
+
+/// A cell in the closed handle of a fan shone through its side as a thin line.
+#[test]
+fn nothing_shines_through_a_closed_shell() {
+    let dir = Dir::new("page-closed");
+    let at = copied(&dir, "lever");
+    nihilo(&at, &["view", "--page"]);
+    if let Some(told) = seen_by("closed.mjs", &at) {
+        assert_eq!(told["seen"]["SwiftShader"], 2, "{told}");
     }
 }

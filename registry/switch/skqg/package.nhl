@@ -1,0 +1,49 @@
+package "1.0.0"
+brief "Push button, 1.57 N, SKQG; and 3 more"
+
+use passive
+use switch/ts1187a
+
+// Written by tools/parts from the tables that were read from its datasheet: ALPSALPINE, SKQGABE010, Oct,2025. The case is
+// drawn in 5.2mm Square (Surface Mount) SKQG Series.
+part Skqg {
+    class switch
+    brief "SKQG, push button, 1.57 N, SKQG; and 3 more"
+    param newtons number
+    param presses number
+    catalog "skqg.csv"
+    pin 1 2 A passive
+    pin 3 4 B passive
+    stimulus pressed 0 0..1 "a finger on the button"
+    stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time the contact bounces"
+    through A B
+    assumes "Joined inside: 1 with 2 and 3 with 4."
+    assumes "How large the opening for its key is, is an estimate: as large as its case, for the tables do not have its key."
+    model {
+        switch contact A B ron 100mohm roff 100Mohm
+    }
+    behavior "switch/ts1187a/contact.c" { symbol button }
+    driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"
+    rating { volts 12V; amps 50mA; ambient -40C..90C }
+    source {
+        maker "ALPSALPINE"; datasheet "https://tech.alpsalpine.com/cms.media/SKQGAB_KQG_719_EN_cc4e10226e.pdf"
+    }
+    footprint "SKQG" {
+        pad 1 rect 1.1mm x 1.8mm at -1.85mm -3.1mm
+        pad 2 rect 1.1mm x 1.8mm at -1.85mm 3.1mm
+        pad 3 rect 1.1mm x 1.8mm at 1.85mm -3.1mm
+        pad 4 rect 1.1mm x 1.8mm at 1.85mm 3.1mm
+        pin1 -3.1mm -3.1mm
+        body 5.2mm x 5.2mm x 1.7mm color "#b8bcc0"
+    }
+    footprint "SMD-5.2x5.2" {
+        pad 1 rect 1.1mm x 1.8mm at -1.85mm -3.1mm
+        pad 2 rect 1.1mm x 1.8mm at -1.85mm 3.1mm
+        pad 3 rect 1.1mm x 1.8mm at 1.85mm -3.1mm
+        pad 4 rect 1.1mm x 1.8mm at 1.85mm 3.1mm
+        pin1 -3.1mm -3.1mm
+        body 5.2mm x 5.2mm x 1.7mm color "#b8bcc0"
+    }
+    body 5.2mm x 5.2mm x 1.7mm color "#b8bcc0"
+    opening button 5.2mm x 5.2mm at 0mm 0mm 1.7mm
+}

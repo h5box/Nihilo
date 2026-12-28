@@ -6,6 +6,7 @@
 use crate::Context;
 use crate::demo::Setup;
 use crate::demo::tone_pins;
+use crate::sight::{self, Camera};
 use crate::small::Tried;
 use crate::stages::{building, built, hex, sound};
 use crate::things;
@@ -306,6 +307,11 @@ impl Server {
         let (path, bytes) = ordered(&self.stand.as_ref().ok_or_else(none)?.whole.machine, to)?;
         let send = BTreeMap::from([(path, hex(&bytes))]);
         Ok(Request::Step { seconds: 0.0, send, set: BTreeMap::new(), volts: Vec::new() })
+    }
+
+    /// Whether the source says in which words, so [`Server::goes`] has some.
+    pub fn is_ordered(&self) -> bool {
+        self.stand.as_ref().is_some_and(|s| s.whole.machine.commands.is_some())
     }
 
     /// Begins anew, and plays this scenario from there on. What it expects is for `nihilo sim`. Tells what it does to stimuli.
@@ -709,6 +715,29 @@ impl Server {
             }
         }
         Ok(out)
+    }
+
+    /// The cameras of a machine.
+    pub fn cameras(&self) -> Vec<Camera<'_>> {
+        self.stand.as_ref().map(|s| sight::cameras(&s.whole.machine)).unwrap_or_default()
+    }
+
+    /// The names of the links of a machine, in the order of the source.
+    pub fn links(&self) -> Vec<&str> {
+        self.stand.iter().flat_map(|s| &s.whole.machine.links).map(|l| l.name.as_str()).collect()
+    }
+
+    /// Where each link stands now, in the order of the scene of the page, and which of them carries the links of the source.
+    pub fn poses(&mut self) -> Result<(Vec<Pose>, &[usize]), Diag> {
+        self.looks()?;
+        let Some(stand) = &self.stand else { return Ok((Vec::new(), &[])) };
+        let moving = &stand.moving;
+        let mut angles = moving.bodies.at_start();
+        let moves = stand.whole.machine.joints.iter().zip(&moving.joints).filter(|(j, _)| j.kind != JointKind::Fixed);
+        for ((_, link), seen) in moves.zip(&self.joints) {
+            angles[*link] = seen[0].unwrap_or(angles[*link]);
+        }
+        Ok((moving.bodies.poses_on(&angles, self.base), &moving.links))
     }
 
     /// The joints that move, in the order of [`Server::looks`].

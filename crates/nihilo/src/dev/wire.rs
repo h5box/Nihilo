@@ -6,13 +6,15 @@
 
 use super::now::{How, Senses, seen, tail};
 use super::past::{Past, World, redo, within_after};
-use super::socket::{Door, Guest};
+use super::socket::{Door, Guest, Sent};
 use super::{Event, News, Page, Served, Terminal};
+use crate::brush::{self, Brush, Eye};
 use crate::page::{LINK, document};
+use crate::sight::Camera;
 use crate::sim::short;
 use crate::step::{Curve, Heard, Ready, Request, Server, Turn};
-use nihilo_ir::{Diag, Diags, Frame, PartId};
-use serde::Deserialize;
+use nihilo_ir::{Diag, Diags, Frame, Lens, PartId, PictureMode};
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -82,6 +84,15 @@ enum More {
         /// Seconds between two looks.
         every: f64,
     },
+    /// The pictures of cameras.
+    Sees {
+        of: Vec<String>,
+        /// Which of the `modes` of the camera.
+        #[serde(default)]
+        mode: usize,
+        /// One in so many of its pictures; 1 if nothing is said.
+        one_in: Option<u32>,
+    },
     /// No more of them.
     Stop {
         rows: u16,
@@ -100,6 +111,12 @@ enum More {
     Rate {
         rate: f64,
     },
+    /// What people have said about things on the page, in `build/dev/notes.json`: `add` says something more, `drop` takes the one with this number
+    /// away.
+    Notes {
+        add: Option<Note>,
+        drop: Option<u64>,
+    },
     /// What there is to say, once everything runs that has been saved until now.
     Now,
     /// What the page is drawn from, as it is now: these blocks of it, or all.
@@ -110,7 +127,31 @@ enum More {
 }
 
 /// Names of [`More`], in its order.
-const MORE: [&str; 11] = ["rows", "shows", "stop", "listen", "take", "give", "restart", "play", "rate", "now", "page"];
+const MORE: [&str; 13] = ["rows", "shows", "sees", "stop", "listen", "take", "give", "restart", "play", "rate", "notes", "now", "page"];
+/// Of one note, in bytes, and how many there can be.
+const NOTE: usize = 4000;
+const NOTES: usize = 200;
+
+/// What somebody has said about something that he pointed at.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Note {
+    /// Given by whoever writes it down.
+    #[serde(default)]
+    number: u64,
+    text: String,
+    /// What it is about by its name in the source, `hub/sw`, or a word such as `lid`; nothing: all of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    about: Option<String>,
+    /// Where that stands in the source: `hw/main.nhl:50`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    from: Option<String>,
+    /// The place that was pointed at, in millimetres in the axes of the board or the link `on`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    on: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    at_mm: Option<[f64; 3]>,
+}
 
 struct Rows {
     number: u16,
@@ -121,6 +162,16 @@ struct Rows {
     curves: Vec<Curve>,
     /// If this is about displays: which they are, and what was sent of each.
     screens: Option<Vec<(PartId, Option<Frame>)>>,
+    /// If it is about cameras: in which mode, and one in how many pictures.
+    sees: Option<(usize, u32)>,
+}
+
+/// Whether there is something to draw pictures of cameras from.
+enum Scene {
+    Drawn,
+    /// Not of what runs now, but it is on its way.
+    Coming,
+    Never(Box<Diag>),
 }
 
 /// A step whose time is not over yet.
@@ -237,6 +288,9 @@ struct Wire<'a> {
     page: Page,
     lan: bool,
     drawn: Option<(usize, Map<String, Value>)>,
+    /// The scene of that page for cameras, once one looks, and the last round that got no page.
+    brush: Option<(usize, Brush)>,
+    undrawn: usize,
     terminal: Terminal<'a>,
 }
 
@@ -283,6 +337,8 @@ pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: &Options, folde
         page,
         lan: o.how.lan,
         drawn: None,
+        brush: None,
+        undrawn: 0,
         terminal,
     };
     let lan = if o.how.lan { "\nwhoever is in the same network and has this address can move it" } else { "" };
@@ -351,8 +407,10 @@ impl Wire<'_> {
         if !self.steps && self.commands.is_some_and(|(who, at)| at.elapsed() > SILENCE && !waits(&who)) {
             self.commander(None);
         }
+        // The first one for whoever has just asked.
+        self.sees()?;
         let wall = self.wall();
-        let due = if self.steps { self.commanded() } else { Some(wall - self.apart) };
+        let due = if self.steps { self.commanded().filter(|_| !self.waits_for_a_scene()) } else { Some(wall - self.apart) };
         let due = due.filter(|due| self.server.as_ref().is_some_and(|s| !s.session.has_come(*due)));
         match due {
             Some(due) => {
@@ -420,7 +478,9 @@ impl Wire<'_> {
                 &format!("{:?} is over", name.unwrap_or_default()),
             );
         }
-        self.shows()
+        self.shows()?;
+        // Before anybody is told that it is so late.
+        self.sees()
     }
 
     /// The simulator has given up. Whatever is saved next may repair that.
@@ -477,7 +537,9 @@ impl Wire<'_> {
                 }
             }
             News::Failed { round, step, diags, text } => {
-                if step != "page" {
+                if step == "page" {
+                    self.undrawn = round;
+                } else {
                     self.is_done(round, false);
                 }
                 self.failed(round, step, &diags, &text);
@@ -540,7 +602,7 @@ impl Wire<'_> {
                     self.binds();
                 }
                 let text = format!("{round}  what runs is the same as before");
-                let hello = self.server.as_ref().map(|s| s.hello());
+                let hello = self.described();
                 self.announce(&json!({ "told": "same", "round": round, "hello": hello, "seconds": self.now() }), &text);
             }
             return;
@@ -611,7 +673,7 @@ impl Wire<'_> {
         self.settles(was);
         self.binds();
         let took = self.saved.1.elapsed().as_secs_f64();
-        let hello = self.server.as_ref().map(|s| s.hello());
+        let hello = self.described();
         let mut event = json!({ "told": "new", "round": next.round, "hello": hello, "seconds": now, "was": was, "took": took });
         event["left_out"] = json!(next.left_out);
         self.stands(&mut event);
@@ -645,7 +707,8 @@ impl Wire<'_> {
         for c in self.clients.values_mut() {
             c.since = c.since.map(|t| t + (now - was)).filter(|t| *t >= 0.0);
             c.waits.iter_mut().for_each(|w| w.until += now - was);
-            c.rows.iter_mut().for_each(|r| r.next = r.after(now));
+            // Who has only what it sees to go by sees where it is now.
+            c.rows.iter_mut().for_each(|r| r.next = if r.sees.is_some() { now } else { r.after(now) });
         }
     }
 
@@ -653,15 +716,7 @@ impl Wire<'_> {
     fn binds(&mut self) {
         let Some(server) = &self.server else { return };
         for c in self.clients.values_mut() {
-            c.rows.retain_mut(|r| match r.bind(server) {
-                Ok(_) => true,
-                Err(d) => {
-                    if c.listens {
-                        c.guest.tell(json!({ "told": "ended", "rows": r.number, "why": d.message }).to_string());
-                    }
-                    false
-                }
-            });
+            c.lets_go(|r| r.bind(server).err().map(|d| d.message));
         }
     }
 
@@ -749,13 +804,29 @@ impl Wire<'_> {
     // -----------------------------------------------------------------------
     // Guests
 
+    /// The first line of `nihilo step`, and what can be asked of this one
+    fn described(&self) -> Option<Value> {
+        let server = self.server.as_ref()?;
+        let mut hello = server.hello();
+        let can = [("play", true), ("rate", !self.steps), ("go", server.is_ordered())];
+        hello["can"] = json!(can.iter().filter(|(_, can)| *can).map(|(word, _)| word).collect::<Vec<_>>());
+        let modes = |lens: &Lens| -> Vec<Value> {
+            let one = |m: &PictureMode| json!({ "size": m.pixels, "rate": m.hertz, "focus": brush::focus(lens, m) });
+            lens.modes.iter().map(one).collect()
+        };
+        let links = server.links();
+        let camera = |c: &Camera| (c.name.clone(), json!({ "on": links[c.link], "modes": modes(c.lens) }));
+        hello["cameras"] = Value::Object(server.cameras().iter().map(camera).collect());
+        Some(hello)
+    }
+
     fn hello(&self) -> Value {
-        let nothing = || json!({ "protocol": 1, "name": null, "terminals": [], "stimuli": {}, "nets": [], "values": {} });
-        let mut hello = self.server.as_ref().map_or_else(nothing, |s| s.hello());
+        let nothing =
+            || json!({ "protocol": 1, "name": null, "terminals": [], "stimuli": {}, "nets": [], "values": {}, "can": [], "cameras": {} });
+        let mut hello = self.described().unwrap_or_else(nothing);
         hello["clock"] = json!(if self.steps { "steps" } else { "wall" });
         hello["commands"] = json!(self.commands.map(|(who, _)| who));
         hello["rate"] = json!(if self.steps { None } else { Some(self.rate) });
-        hello["can"] = json!(if self.steps { &["play"][..] } else { &["play", "rate"] });
         self.stands(&mut hello);
         hello["seconds"] = json!(self.now());
         hello["round"] = json!(self.round);
@@ -1030,11 +1101,47 @@ impl Wire<'_> {
         }
     }
 
+    /// The file is the truth: whoever has done what a note asks for takes it out there.
+    fn notes(&mut self, add: Option<Note>, drop: Option<u64>) -> Result<Value, Diag> {
+        let at = self.folder.join("notes.json");
+        let mut all: Vec<Note> = match std::fs::read_to_string(&at) {
+            Ok(text) => serde_json::from_str(&text)
+                .map_err(|e| wrong(format!("{} is no list of notes: {e}", at.display()), "repair it, or delete it"))?,
+            Err(_) => Vec::new(),
+        };
+        let changes = add.is_some() || drop.is_some();
+        let mut said = String::new();
+        if let Some(note) = add {
+            if note.text.trim().is_empty() || note.text.len() > NOTE || all.len() >= NOTES {
+                return Err(wrong(
+                    format!("a note has 1 to {NOTE} bytes of text, and there are {NOTES} at the most"),
+                    "shorten it, or drop others",
+                ));
+            }
+            let place = [&note.about, &note.from].map(|x| x.as_deref().unwrap_or_default());
+            said = format!("somebody says, and it stands in build/dev/notes.json: {} {}: {}", place[0], place[1], note.text);
+            let number = all.iter().map(|n| n.number).max().unwrap_or(0) + 1;
+            all.push(Note { number, ..note });
+        }
+        all.retain(|n| Some(n.number) != drop);
+        let told = json!({ "told": "notes", "notes": all });
+        if changes {
+            let text = serde_json::to_string_pretty(&all).expect("a note is plain data");
+            nihilo_lang::replace_file(&at, format!("{text}\n"))
+                .map_err(|e| Diag::error("T001", format!("cannot write {}: {e}", at.display())))?;
+            self.unwritten = true;
+            self.announce(&told, &said);
+        }
+        Ok(json!({ "notes": all }))
+    }
+
     fn more(&mut self, who: u64, request: More) -> Result<Value, Diag> {
         match request {
             More::Rows { of, every } => return self.rows(who, of, every, false),
             More::Shows { of, every } => return self.rows(who, of, every, true),
+            More::Sees { of, mode, one_in } => return self.looks_through(who, of, mode, one_in.unwrap_or(1)),
             More::Page { blocks } => return self.data(&blocks),
+            More::Notes { add, drop } => return self.notes(add, drop),
             // It is answered when it is known.
             More::Now => {}
             More::Stop { rows } => {
@@ -1112,7 +1219,21 @@ impl Wire<'_> {
         if !(every.is_finite() && every >= least) {
             return Err(wrong(format!("a look every {every} s"), help));
         }
-        let mut rows = Rows { number: 0, every, next: 0.0, of, curves: Vec::new(), screens: screens.then(Vec::new) };
+        self.gets(who, Rows { number: 0, every, next: 0.0, of, curves: Vec::new(), screens: screens.then(Vec::new), sees: None })
+    }
+
+    fn looks_through(&mut self, who: u64, of: Vec<String>, mode: usize, one_in: u32) -> Result<Value, Diag> {
+        if one_in == 0 {
+            return Err(wrong("one in 0 pictures", "1 is every picture of the camera, 5 every fifth"));
+        }
+        if let Scene::Never(why) = self.scene() {
+            return Err(*why);
+        }
+        let rows = Rows { number: 0, every: 0.0, next: 0.0, of, curves: Vec::new(), screens: None, sees: Some((mode, one_in)) };
+        self.gets(who, rows)
+    }
+
+    fn gets(&mut self, who: u64, mut rows: Rows) -> Result<Value, Diag> {
         let columns = rows.bind(self.device()?)?;
         if columns.is_empty() {
             return Err(wrong("rows of nothing", "name something in `of`, such as `volts V3V3`"));
@@ -1125,7 +1246,7 @@ impl Wire<'_> {
         c.given = c.given.wrapping_add(1);
         rows.number = c.given;
         // A picture that never changes is seen all the same.
-        rows.next = if screens { now } else { rows.after(now) };
+        rows.next = if rows.screens.is_some() || rows.sees.is_some() { now } else { rows.after(now) };
         c.rows.push(rows);
         Ok(json!({ "rows": c.given, "columns": columns, "seconds": now }))
     }
@@ -1136,7 +1257,7 @@ impl Wire<'_> {
         let now = server.session.now();
         for c in self.clients.values_mut() {
             for r in &mut c.rows {
-                if !server.session.has_come(r.next) {
+                if r.sees.is_some() || !server.session.has_come(r.next) {
                     continue;
                 }
                 if let Some(screens) = &mut r.screens {
@@ -1163,6 +1284,80 @@ impl Wire<'_> {
                 c.guest.show(bytes);
             }
         }
+        Ok(())
+    }
+
+    // -----------------------------------------------------------------------
+    // Cameras
+
+    fn scene(&mut self) -> Scene {
+        if self.how.bare {
+            return Scene::Never(Box::new(wrong("nothing is drawn here", "leave `--bare` out: a camera sees what the page shows")));
+        }
+        let never = |text: &str| Scene::Never(Box::new(wrong(text, "`listen` tells what is wrong with it; save a source that is right")));
+        if self.undrawn == self.round && self.round > 0 {
+            return never("there is no page of the machine that runs, and so nothing that a camera sees");
+        }
+        let Some((round, data)) = self.drawn.as_ref().filter(|(round, _)| *round == self.round) else {
+            // The page of what runs was given up when something else was saved. If that has mistakes there will be none.
+            let given_up = self.saved.0 > self.round && self.done.is_some_and(|(round, runs, _)| round == self.saved.0 && !runs);
+            return if given_up { never("the machine that runs was not drawn before something else was saved") } else { Scene::Coming };
+        };
+        if self.brush.as_ref().is_none_or(|(of, _)| of != round) {
+            self.brush = Brush::of(&data["scene"]).map(|b| (*round, b));
+        }
+        if self.brush.is_some() { Scene::Drawn } else { never("this program does not understand its own scene") }
+    }
+
+    /// By steps nothing goes by unseen.
+    fn waits_for_a_scene(&mut self) -> bool {
+        self.clients.values().any(|c| c.rows.iter().any(|r| r.sees.is_some())) && matches!(self.scene(), Scene::Coming)
+    }
+
+    /// The pictures whose time is now.
+    fn sees(&mut self) -> Result<(), Diag> {
+        let Some(server) = &self.server else { return Ok(()) };
+        let is_due = |r: &Rows| r.sees.is_some() && server.session.has_come(r.next);
+        if !self.clients.values().any(|c| c.rows.iter().any(is_due)) {
+            return Ok(());
+        }
+        match self.scene() {
+            Scene::Drawn => {}
+            Scene::Coming => return Ok(()),
+            Scene::Never(why) => {
+                for c in self.clients.values_mut() {
+                    c.lets_go(|r| r.sees.map(|_| why.message.clone()));
+                }
+                return Ok(());
+            }
+        }
+        let (Some(server), Some((_, brush))) = (&mut self.server, &self.brush) else { return Ok(()) };
+        let now = server.session.now();
+        let (poses, at) = server.poses()?;
+        let at = at.to_vec();
+        let cameras = server.cameras();
+        let mut gone = Vec::new();
+        for (who, c) in &mut self.clients {
+            for r in &mut c.rows {
+                let Some((mode, _)) = r.sees.filter(|_| server.session.has_come(r.next)) else { continue };
+                r.next = r.after(now);
+                for (i, name) in r.of.iter().enumerate() {
+                    let Some(camera) = cameras.iter().find(|c| c.name == *name) else { continue };
+                    let eye = Eye::of(camera, &poses[at[camera.link]], &camera.lens.modes[mode]);
+                    let bytes = head([3, 3], r.number, i as u16, now, eye.size, brush.sees(&poses, &eye));
+                    // By the clock a picture that nobody has fetched in time is worth nothing.
+                    let mut sent = c.guest.picture(&bytes);
+                    while self.steps && sent == Sent::Full {
+                        std::thread::sleep(NAP);
+                        sent = c.guest.picture(&bytes);
+                    }
+                    if sent == Sent::Gone {
+                        gone.push(*who);
+                    }
+                }
+            }
+        }
+        gone.into_iter().for_each(|who| self.leaves(who));
         Ok(())
     }
 }
@@ -1216,13 +1411,17 @@ fn after(now: f64, every: f64) -> f64 {
 
 /// A picture on its way: its place among those that were asked for, its size, and its rows from the top down.
 fn picture(number: u16, i: u16, now: f64, f: &Frame) -> Vec<u8> {
-    let mut bytes = vec![2, f.channels];
+    head([2, f.channels], number, i, now, [f.width as usize, f.height as usize], f.bytes().unwrap_or_default())
+}
+
+fn head(kind: [u8; 2], number: u16, i: u16, now: f64, size: [usize; 2], pixels: Vec<u8>) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(20 + pixels.len());
+    bytes.extend(kind);
     bytes.extend(number.to_le_bytes());
     bytes.extend(u32::from(i).to_le_bytes());
     bytes.extend(now.to_le_bytes());
-    bytes.extend((f.width as u16).to_le_bytes());
-    bytes.extend((f.height as u16).to_le_bytes());
-    bytes.extend(f.bytes().unwrap_or_default());
+    size.into_iter().for_each(|n| bytes.extend((n as u16).to_le_bytes()));
+    bytes.extend(pixels);
     bytes
 }
 
@@ -1234,6 +1433,31 @@ impl Rows {
 
     /// Finds what was asked for, and names the columns.
     fn bind(&mut self, server: &Server) -> Result<Vec<String>, Diag> {
+        if let Some((mode, one_in)) = self.sees {
+            let all = server.cameras();
+            let mut hertz = f64::INFINITY;
+            for name in &self.of {
+                let Some(camera) = all.iter().find(|c| c.name == *name) else {
+                    let names = all.iter().map(|c| c.name.as_str()).collect::<Vec<_>>().join(", ");
+                    let help = match names.is_empty() {
+                        true => "a camera is a device with a part that has a `lens`, on a link of a machine".into(),
+                        false => format!("there are {names}"),
+                    };
+                    return Err(Diag::error("T013", format!("there is no camera `{name}`")).help(help));
+                };
+                let modes = &camera.lens.modes;
+                let Some(m) = modes.get(mode) else {
+                    let help = format!("it has {}, counted from 0; `cameras` of the first message has them", modes.len());
+                    return Err(wrong(format!("`{name}` has no mode {mode}"), &help));
+                };
+                if hertz.is_finite() && m.hertz != hertz {
+                    return Err(wrong("cameras that are not as fast as each other", "ask for each of them by a request of its own"));
+                }
+                hertz = m.hertz;
+            }
+            self.every = f64::from(one_in) / hertz;
+            return Ok(self.of.clone());
+        }
         if let Some(screens) = &mut self.screens {
             *screens = self.of.iter().map(|name| Ok((server.display(name)?, None))).collect::<Result<_, Diag>>()?;
             return Ok(self.of.clone());
@@ -1244,6 +1468,17 @@ impl Rows {
 }
 
 impl Client {
+    /// Of those rows for which there is a reason.
+    fn lets_go(&mut self, mut why: impl FnMut(&mut Rows) -> Option<String>) {
+        self.rows.retain_mut(|r| {
+            let Some(why) = why(r) else { return true };
+            if self.listens {
+                self.guest.tell(json!({ "told": "ended", "rows": r.number, "why": why }).to_string());
+            }
+            false
+        });
+    }
+
     fn hears(&mut self, heard: &Heard) {
         if let Some(own) = &mut self.heard {
             own.add(heard);

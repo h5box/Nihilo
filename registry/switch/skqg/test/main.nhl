@@ -1,0 +1,40 @@
+// Open, pressed and open again, each time after it has bounced.
+use passive
+use world/bench-supply
+use switch/skqg
+
+device Test {
+    net GND ground
+    net V5 5V
+    net K11
+    V5 -- r11: Res(10kohm) -- K11 -- b11: Skqg(mpn: "SKQGABE010") -- GND
+    net K12
+    V5 -- r12: Res(10kohm) -- K12 -- b12: Skqg(mpn: "SKQGAFE010") -- GND
+    net K13
+    V5 -- r13: Res(10kohm) -- K13 -- b13: Skqg(mpn: "SKQGADE010") -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario pressed for 150ms {
+    set s.volts 5V
+    expect volts K11 4.95V.. from 1ms to 20ms
+    at 20ms set b11.pressed 1
+    expect volts K11 ..65uV from 30.1ms to 100ms
+    at 100ms set b11.pressed 0
+    expect volts K11 4.95V.. from 110.1ms
+    expect volts K12 4.95V.. from 1ms to 20ms
+    at 20ms set b12.pressed 1
+    expect volts K12 ..65uV from 30.1ms to 100ms
+    at 100ms set b12.pressed 0
+    expect volts K12 4.95V.. from 110.1ms
+    expect volts K13 4.95V.. from 1ms to 20ms
+    at 20ms set b13.pressed 1
+    expect volts K13 ..65uV from 30.1ms to 100ms
+    at 100ms set b13.pressed 0
+    expect volts K13 4.95V.. from 110.1ms
+}

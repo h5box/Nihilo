@@ -26,15 +26,11 @@ all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,V+,-,pin=OUT A,4
-all,counts_from,-,?,-,pin=IN- A,4
-all,counts_from,-,?,-,pin=IN+ A,4
-all,counts_from,-,?,-,pin=IN+ B,4
-all,counts_from,-,?,-,pin=IN- B,4
+all,counts_from,-,V+,-,pin=IN- A,4
+all,counts_from,-,V+,-,pin=IN+ A,4
+all,counts_from,-,V+,-,pin=IN+ B,4
+all,counts_from,-,V+,-,pin=IN- B,4
 all,counts_from,-,V+,-,pin=OUT B,4
-all,counts_from,-,?,-,pin=-IN A,4
-all,counts_from,-,?,-,pin=+IN A,4
-all,counts_from,-,?,-,pin=+IN B,4
-all,counts_from,-,?,-,pin=-IN B,4
 LMC6482AIMX/NOPB,offset,-,0.11mV,0.75mV,-,6
 LMC6482AIMX/NOPB,offset_hot,-,-,1.35mV,-,6
 LMC6482AIMX/NOPB,gain,84000V/V,666000V/V,-,rl=2kohm,7

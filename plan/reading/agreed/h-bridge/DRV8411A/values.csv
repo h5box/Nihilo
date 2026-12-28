@@ -1,0 +1,58 @@
+part,item,least,typical,most,condition,page
+all,bridges,-,2x,-,-,1
+all,high_ohms,-,200mohm,-,-,6
+all,low_ohms,-,200mohm,-,-,6
+all,both_ohms,-,400mohm,-,-,3
+all,phase_forward,-,-,-,-,-
+all,limit_constant,-,-,-,-,-
+all,sense_gain,-,-,-,-,-
+all,mirror_ratio,-,200uA/A,-,-,7
+all,trip_current,4A,-,-,-,7
+all,trip_delay,-,4.2us,-,-,7
+all,retry_time,-,1.6ms,-,-,7
+all,off_time,-,20us,-,-,7
+all,blank_time,-,1.8us,-,-,7
+all,dead_time,-,400ns,-,-,6
+all,input_delay,-,600ns,-,-,6
+all,sleep_delay,0.7ms,-,1.5ms,-,6
+all,wake_time,-,-,100us,-,6
+all,pwm_most,-,-,100kHz,-,5
+all,supply_current,-,2.3mA,4mA,-,6
+all,sleep_current,-,4nA,40nA,-,6
+all,diode_voltage,-,1V,-,if=0.5A,6
+all,fault_low,-,-,0.3V,isink=5mA,6
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,100kohm,-,pin=AIN1,6
+all,input_ohms,-,100kohm,-,pin=AIN2,6
+all,input_ohms,-,100kohm,-,pin=BIN1,6
+all,input_ohms,-,100kohm,-,pin=BIN2,6
+all,input_pull,-,down,-,pin=AIN1,6
+all,input_pull,-,down,-,pin=AIN2,6
+all,input_pull,-,down,-,pin=BIN1,6
+all,input_pull,-,down,-,pin=BIN2,6
+all,input_current,-,-,70uA,pin=AIN1,6
+all,input_current,-,-,70uA,pin=AIN2,6
+all,input_current,-,-,70uA,pin=BIN1,6
+all,input_current,-,-,70uA,pin=BIN2,6
+all,lockout_rise,-,-,1.6V,-,7
+all,lockout_fall,1.3V,-,-,-,7
+all,lockout_hysteresis,-,100mV,-,-,7
+DRV8411APWPR,theta_jb,-,19.9C/W,-,-,6
+DRV8411APWPR,theta_jc_bottom,-,4.9C/W,-,-,6
+all,junction_most,-,-,150C,-,5
+all,shutdown_temperature,153C,-,193C,-,7
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,18C,-,-,7
+all,counts_from,-,VM,-,pin=AIPROPI,5
+all,counts_from,-,VM,-,pin=BIPROPI,5
+all,input_high,1.45V,-,-,pin=AIN1 vcc=-,6
+all,input_high,1.45V,-,-,pin=AIN2 vcc=-,6
+all,input_high,1.45V,-,-,pin=BIN1 vcc=-,6
+all,input_high,1.45V,-,-,pin=BIN2 vcc=-,6
+all,input_low,-,-,0.4V,pin=AIN1 vcc=-,6
+all,input_low,-,-,0.4V,pin=AIN2 vcc=-,6
+all,input_low,-,-,0.4V,pin=BIN1 vcc=-,6
+all,input_low,-,-,0.4V,pin=BIN2 vcc=-,6
+DRV8411ARTER,theta_jb,-,23.5C/W,-,-,6
+DRV8411ARTER,theta_jc_bottom,-,10.8C/W,-,-,6

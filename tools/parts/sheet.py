@@ -9,7 +9,7 @@ import os
 import re
 
 PREFIX = {"": 1.0, "p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "k": 1e3, "M": 1e6, "G": 1e9}
-BASE = {"V": 1.0, "A": 1.0, "W": 1.0, "ohm": 1.0, "F": 1.0, "H": 1.0, "Hz": 1.0, "s": 1.0, "S": 1.0, "C": 1.0, "K": 1.0, "x": 1.0, "%": 0.01,
+BASE = {"Ah": 1.0, "g": 1.0, "N": 1.0, "gf": 9.80665e-3, "kgf": 9.80665, "V": 1.0, "A": 1.0, "W": 1.0, "ohm": 1.0, "F": 1.0, "H": 1.0, "Hz": 1.0, "s": 1.0, "S": 1.0, "C": 1.0, "K": 1.0, "x": 1.0, "%": 0.01,
         "Nm": 1.0, "AWG": 1.0, "A2s": 1.0, "mm2": 1.0, "xVCC": 1.0, "ppm": 1.0, "deg": 1.0, "bit": 1.0, "T": 1.0}
 NUMBER = re.compile(r"([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*(.*)")
 
@@ -127,14 +127,15 @@ LANDS = ("part", "pad", "x", "y", "width", "height", "drill", "page")
 
 def fill(rows, entry):
     """Puts what was looked up into the one row that it is about."""
-    asked = [pair.split("=", 1) for pair in entry["at"].split() if pair != "+"]
+    # A `|` is a blank inside a cell: `condition=vcc=5V|isink=-`.
+    asked = [pair.replace("|", " ").split("=", 1) for pair in entry["at"].split() if pair != "+"]
     if entry["at"].startswith("+ ") and not any(all(row.get(column) == value for column, value in asked) for row in rows):
         # A line that the form did not ask for when the readers read.
         rows.append(dict(dict.fromkeys(rows[0] if rows else LANDS, "-"), part="all", **dict(asked)))
     found = [row for row in rows if all(row.get(column) == value for column, value in asked)]
     if len(found) != 1:
         raise Trouble("looked-up.csv: %d rows are `%s`" % (len(found), entry["at"]))
-    for column, value in (pair.split("=", 1) for pair in entry["is"].split()):
+    for column, value in (pair.replace("|", " ").split("=", 1) for pair in entry["is"].split()):
         wrong, arrow, right = value.partition("->")
         if arrow:
             # Two readers agree, and the document has it otherwise for some of the pieces.
@@ -157,6 +158,8 @@ class Sheet:
         self.home, self.name = home, os.path.basename(os.path.normpath(home))
         self.family = os.path.basename(os.path.dirname(os.path.normpath(home)))
         self.tables = {name: table(os.path.join(home, name + ".csv")) for name in "source pins limits values case lands".split()}
+        # What only one person has read so far: (item, page).
+        self.once = {}
         if self.family == "relay":
             # Omron parts the voltage of the coil by a blank, for which the tables have a stroke: `G5Q-1A DC5` is what one orders.
             for rows in self.tables.values():
@@ -167,6 +170,9 @@ class Sheet:
         for entry in LOOKED_UP:
             if entry["sheet"] == self.family + "/" + self.name:
                 fill(self.tables[entry["table"]], entry)
+                if entry.get("read") == "once":
+                    item = re.search(r"(?:item|what)=(\S+)", entry["at"]).group(1)
+                    self.once.setdefault((item, entry["page"]))
         for row in self.tables["values"] + self.tables["case"]:
             for end in ("least", "typical", "most"):
                 if row.get("unit", "-") not in ("-", "") and split(row[end]) and not split(row[end])[1]:
@@ -290,6 +296,17 @@ class Product:
         # Several pads without a function are pins of their own, and no two pins have one name.
         idle = [key for key in out if out[key][1] == "no-connect" and out[key][0] == "NC"]
         return [("NC%d" % (idle.index(k) + 1) if len(idle) > 1 and k in idle else n, kind, pads) for k, (n, kind, pads) in out.items()]
+
+    def called(self, pins, **names):
+        """The pins with the names that a model knows, where the document has another one for the same: `EN=("ON_OFF",)`. (pins, notes)"""
+        has, change = {name for name, _, _ in pins}, {}
+        for wanted, others in names.items():
+            other = next((one for one in others if one in has), None)
+            if other and wanted not in has:
+                change[other] = wanted
+                self.raw[wanted] = self.raw[other]
+        return ([(change.get(name, name), kind, pads) for name, kind, pads in pins],
+                ["%s is what the document calls %s." % (new, self.raw[old]) for old, new in change.items()])
 
     def size(self, item, order=("typical", "middle")):
         """A dimension of the case in millimetres."""
