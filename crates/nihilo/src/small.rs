@@ -115,7 +115,8 @@ pub fn left_out(d: &Design) -> Option<Diag> {
     }
     let all: Vec<String> = long.iter().map(|sc| format!("`{}` ({} s)", sc.name, sc.duration)).collect();
     let last = if long.len() == 1 { "lasts" } else { "last" };
-    let text = format!("{} {last} longer than {LONGEST_S} s: not played for the page, which plays it live when it is chosen", all.join(", "));
+    let text =
+        format!("{} {last} longer than {LONGEST_S} s: not played for the page, which plays it live when it is chosen", all.join(", "));
     Some(Diag::note("S050", text).help("`nihilo sim` and `nihilo fab` play all scenarios to their end and judge them"))
 }
 

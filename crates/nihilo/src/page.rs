@@ -491,7 +491,8 @@ fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<O
             found.push(Diag::warning("E011", text).help(format!("`nihilo fab -C {}` says why", used.place)));
             return None;
         };
-        let mut model = json!(view::bodies(&s.design, layout, k.enclosure.as_ref().filter(|_| alone), if alone { &k.around } else { &none }));
+        let mut model =
+            json!(view::bodies(&s.design, layout, k.enclosure.as_ref().filter(|_| alone), if alone { &k.around } else { &none }));
         model["routed"] = json!(routed);
         Some(model)
     };

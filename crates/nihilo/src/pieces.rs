@@ -268,7 +268,8 @@ fn room(there: &Placed, piece: &str, buttons_alone: bool) -> Option<crate::apart
         ("buttons", Some(e)) => e.plungers.iter().filter(|p| !view::below(p)).collect(),
         _ => Vec::new(),
     };
-    let join = |a: ([f64; 3], [f64; 3]), b: ([f64; 3], [f64; 3])| ([0, 1, 2].map(|i| a.0[i].min(b.0[i])), [0, 1, 2].map(|i| a.1[i].max(b.1[i])));
+    let join =
+        |a: ([f64; 3], [f64; 3]), b: ([f64; 3], [f64; 3])| ([0, 1, 2].map(|i| a.0[i].min(b.0[i])), [0, 1, 2].map(|i| a.1[i].max(b.1[i])));
     match (piece, e) {
         ("board", _) => device("board", there.piece("board")).bounds(),
         // Their heads lie in the floor or below it. As far as they are in the way of the case, they begin in its middle.
@@ -286,7 +287,13 @@ type Way = Vec<[f64; 3]>;
 
 /// How each of the solids beside the device goes away from its board, and how its own pieces do, by the order in which all of them were put
 /// together. None if the solids are not `count`, or have no way.
-fn ways(whole: &Assembled, all: &[Made], specs: &[AssemblySpec], there: &Placed, count: usize) -> Option<(Vec<Way>, BTreeMap<String, Way>)> {
+fn ways(
+    whole: &Assembled,
+    all: &[Made],
+    specs: &[AssemblySpec],
+    there: &Placed,
+    count: usize,
+) -> Option<(Vec<Way>, BTreeMap<String, Way>)> {
     // As the source calls it, which need not be the name of the project.
     let name = of_device(specs).next()?.what.split('.').next()?;
     let own = format!("{name}.");
