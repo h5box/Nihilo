@@ -297,6 +297,8 @@ How far each number can be trusted stands in [PHYSICS.md](PHYSICS.md).
 - **Somebody was told**, it says, as soon as a line, a lamp, a sound or a picture differs from those without the fault. What it means nobody checks.
 - **Pins at the bridge of a switching converter** that open after another fault or beside it are left out where the circuit with the switches of both is
   too slow, for each pulse has to be played then, and any two faults whose switches alone break a promise. H010 names them.
+  Alone such a pin is tried, but a story of more than half a second is hardly ever decided (H008): `buck.SW open` in `examples/joint24` gave up after 52 minutes of
+  a processor, at 0.56 s of `stop-brakes`. In `faults` with nothing named, this holds up all others in its row: name them, and `buck` in a run of its own.
 - **What is overloaded only on the average** of a longer time than the fault is played is neither broken nor named.
 - **A quantity counts as at rest** when it comes nearer to its limit by less than a hundredth of the way in 10 s. One that is faster counts as well if the sound device
   creeps the same way and was watched until it came to rest, no net and no temperature on the board goes another way than there, and the limit is more than ten minutes away at that
