@@ -690,6 +690,11 @@ class Tables(unittest.TestCase):
         # 0.55 V at 32 mA.
         for word in ("pin 2 A1 bidir supply VCCA vih 0.65 vil 0.35", "drive 17.2ohm", "logic/translator/transceiver.c", "param delay_4 time 4ns"):
             self.assertIn(word, text)
+        with Changed("level-shifter/AUTO2", "limits.csv", "what,pin,low,high,page\n", "what,pin,low,high,page\nall,max,A1,-,20uA,1\n") as home:
+            # Whoever drives a line takes more than what its hold bears.
+            weak = written(home)["package.nhl"]
+            self.assertIn("no more than 20 uA is taken from an output", weak)
+            self.assertNotIn("max 20uA", weak)
         text = written(os.path.join(EXAMPLES, "level-shifter/AUTO2"))["package.nhl"]
         for word in ("pull 4kohm", "logic/translator/weak_buffer.c", "param delay time 4ns", "param quiet current 5uA"):
             self.assertIn(word, text)

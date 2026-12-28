@@ -1,0 +1,18 @@
+# Texas Instruments, SCES515N, revision N, JUNE 2024
+part,what,pin,low,high,page
+Sn74lvc1t45,absolute,VCCA,-0.5V,6.5V,4
+Sn74lvc1t45,operating,VCCA,1.65V,5.5V,4
+Sn74lvc1t45,absolute,A,-0.5V,6.5V,4
+Sn74lvc1t45,over-supply,A,,0.5V,4
+Sn74lvc1t45,max,A,,24mA,5
+Sn74lvc1t45,absolute,B,-0.5V,6.5V,4
+Sn74lvc1t45,over-supply,B,,0.5V,4
+Sn74lvc1t45,max,B,,24mA,5
+Sn74lvc1t45,absolute,DIR,-0.5V,6.5V,4
+Sn74lvc1t45,absolute,VCCB,-0.5V,6.5V,4
+Sn74lvc1t45,operating,VCCB,1.65V,5.5V,4
+Sn74lvc1t45,theta-ja,,,215.1C/W,5
+Sn74lvc1t45,junction,,,150C,4
+Sn74lvc1t45,ambient,,-40C,85C,5
+Sn74lvc1t45,esd-hbm,,,2000V,4
+Sn74lvc1t45,watts,,,,-
