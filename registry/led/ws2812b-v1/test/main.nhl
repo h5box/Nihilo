@@ -1,0 +1,37 @@
+// Two lamps behind a controller on the same 5 V.
+use passive
+use mcu/ch32v003
+use led/ws2812b-v1
+use world/bench-supply
+
+device OldLamps {
+    net V5 5V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    V5 -- cm: Cap(100nF) -- GND
+    first: Ws2812bV1
+    first.VDD -- V5 -- c1: Cap(100nF) -- GND
+    first.VSS -- GND
+    second: Ws2812bV1
+    second.VDD -- V5 -- c2: Cap(100nF) -- GND
+    second.VSS -- GND
+    mcu.pwm(strip) -- first.DIN
+    first.DOUT -- second.DIN
+    harness {
+        main: BenchSupply
+        main.P -- V5
+        main.N -- GND
+    }
+}
+
+scenario shows-what-it-is-told for 60ms {
+    set main.volts 5V
+    expect color first "#804000" from 20ms to 34ms
+    expect color second "#000080" from 20ms
+    // 18.5 mA for a colour: 192 and 128 of 255, and 0.6 mA.
+    expect current first 14.4mA..14.7mA from 20ms to 34ms
+    expect current second 9.8mA..10mA from 20ms
+    expect color first "#00ff00" from 45ms
+}

@@ -5,6 +5,8 @@
 # Ina226 operating VBUS: 0V to 36V, page 5
 # No lowest absolute voltage is printed for VS: -0.3 V is the estimate of the package.
 # Theta-JA after SBOS547C, August 2026: 171.4 C/W before.
+# The model, held against the document again on 28 December 2026: steps, offsets, 0.1 %, the eight times, 830 kohm, 330 uA and 0.5 uA, SBOS547C, pages 5 and 6. The inputs took 10 uA each in the
+# edition the model was made from; since September 2024 it is 0.1 nA.
 part,what,pin,low,high,page
 Ina226,absolute,VS,-0.3V,6V,4
 Ina226,absolute,IN_P,-0.3V,40V,4

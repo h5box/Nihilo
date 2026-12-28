@@ -1,4 +1,5 @@
 # TJA1051, NXP, Rev. 8, 12 July 2016. No ambient temperature is given, only Tvj -40 C to 150 C.
+# The model, held against the document again on 28 December 2026: the TJA1051T/3 and the TCAN3414 alone: delays, currents, resistances of the driver and of the inputs, time-out, pages 8 to 10 of rev. 9, and pages 6 to 9 of SLLSFS8A.
 part,what,pin,low,high,page
 Tja1051t3,absolute,VCC,-0.3V,7V,7
 Tja1051t3,absolute,VIO,-0.3V,7V,7
