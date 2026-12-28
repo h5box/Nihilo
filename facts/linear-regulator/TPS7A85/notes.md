@@ -1,0 +1,10 @@
+- Datasheet typo on p. 6: `VIL(EN)` (0 to 0.5 V) is labeled "high-level input voltage (enable device)" and `VIH(EN)` (1.1 to 6.5 V) is labeled "low-level input voltage (disable device)"; p. 3 and section 7.3.7 (p. 18) confirm EN is active high (`enable_high=1.1V`, `enable_low=0.5V`).
+- `IN, BIAS, PG, EN` also have a pulsed abs max rating of -0.3 V to 7.5 V (5% duty cycle, 200 µs pulse, p. 4); only steady-state 7.0 V is entered in `limits.csv`.
+- `BIAS` (3.0 to 6.5 V) is required when `VIN < 1.4 V` and optional for `VIN ≥ 1.4 V` (improves performance for `VIN ≤ 2.2 V`). `VUVLO1(IN)` (with BIAS) is in `values.csv`; also on p. 5: `VUVLO2(IN)` (no BIAS) = 1.31 V typ / 1.39 V max (253 mV hys), `VUVLO(BIAS)` = 2.83 V typ / 2.9 V max (290 mV hys).
+- `output_voltage` is `-`: adjustable 0.8–5.0 V via external resistors (`adjust_range`), or 0.8–3.95 V via ANY-OUT pins (`50mV`–`1.6V`, entered as `analog` resistor-ladder taps per p. 16 block diagram).
+- `dropout` on p. 5 lists three 4 A lines: `VIN=1.4 V` (215/320 mV, entered), `VIN=5.5 V` (325/500 mV), and `VIN=1.1 V, VBIAS=5.0 V` (150/240 mV).
+- `load_regulation` on p. 5 lists three `5 mA..4 A` lines: with `BIAS` (0.07 mV/A, entered), `BIAS=open, VOUT=0.8 V` (0.08 mV/A), and `VOUT=5.0 V` (0.4 mV/A).
+- `output_capacitor` NOM is printed as `47 || 10 || 10 µF` (summed to 67 µF) for optimal PSRR at 400–700 kHz; `output_esr` is qualitative only ("low ESR ceramic").
+- Active discharge is described qualitatively as "several hundred ohms" (p. 18), so `discharge_ohms` is `-`. Reverse current flows when `VOUT > VIN + 0.3 V` (limit to 10% of rated current, p. 18, 32).
+- `startup_time` is `-` (programmable via `CNR/SS`: `tSS = (VNR/SS * CNR/SS) / INR/SS`, p. 21). `RGR-20` thermal pad (`EP`) is internally connected to `GND` and must be soldered to PCB ground.
+- Package Option Addendum (10-Nov-2025, p. 41) also lists `.A` and `G4` variants (`TPS7A8500RGRR.A`, `TPS7A8500RGRT.A`, `TPS7A8500RGRTG4`, `TPS7A8500RGRTG4.A`), omitted per `forms.md`.

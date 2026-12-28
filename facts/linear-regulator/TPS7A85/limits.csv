@@ -1,0 +1,18 @@
+part,what,pin,low,high,page
+all,amps,,-,4A,4
+all,absolute,IN BIAS PG EN,-0.3V,7.0V,4
+all,absolute,SNS OUT,-0.3V,7.0V,4
+all,over-supply,SNS OUT,-,0.3V,4
+all,absolute,NR/SS FB,-0.3V,3.6V,4
+all,absolute,50mV 100mV 200mV 400mV 800mV 1.6V,-0.3V,-,4
+all,over-supply,50mV 100mV 200mV 400mV 800mV 1.6V,-,0.3V,4
+all,operating,IN,1.1V,6.5V,4
+all,operating,BIAS,3.0V,6.5V,4
+all,operating,OUT,0.8V,5V,4
+all,operating,EN,0V,-,4
+all,max,PG,-,1mA,6
+all,watts,,-,-,-
+all,theta-ja,,-,35.4C/W,5
+all,junction,,-40C,125C,4
+all,ambient,,-40C,125C,41
+all,esd-hbm,,-,2000V,4

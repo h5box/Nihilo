@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS7A85 High-Current (4 A), High-Accuracy (1%), Low-Noise (4.4 µVRMS), LDO Voltage Regulator",,,,,1
+document,SBVS267A,,,,,1
+revision,A,,,,,1
+date,FEBRUARY 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps7a85.pdf,,,,,-
+sha256,fbb35326d60bdf524eddebb8355678a603711e8dae6cbca1878afb5a45072535,,,,,-
+pages,49,,,,,-
+number,TPS7A8500RGRR,RGR-20,-40C..125C,reel 3000,-,41
+number,TPS7A8500RGRT,RGR-20,-40C..125C,reel 250,-,41

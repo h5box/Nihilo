@@ -1,0 +1,10 @@
+- Package Option Addendum (p16, dated 10-Nov-2025) also lists TPS7A4001DGNR.A and TPS7A4001DGNT.A; omitted as `.A` duplicates per TI rule. Page 17 references TPS7A4001-EP as a separate enhanced product.
+- Current limit contradiction: section 6.5 (p5) gives ILIM = 51/128/200 mA at VIN = 9 V (full TJ = -40C to 125C) and 51/117/200 mA at VIN = 7 V (TJ <= 85C), whereas section 7.3.1 text (p8) states 309 mA typical. Used section 6.5 widest-temperature row.
+- Abs max (p4) specifies OUT, FB, and EN to IN as -105 V to 0.3 V; entered as `over-supply` 0.3 V counting from IN (the -105 V low end is omitted from `over-supply` per form rule).
+- Feedback current IFB (p5) is printed as -0.1 / 0.01 / 0.1 uA (footnote 3: IFB > 0 flows out of the device); entered unsigned as typical 0.01, most 0.1 uA.
+- Line and load regulation (p5) show symbols d%VOUT/dVIN and d%VOUT/dIOUT but unit `%VOUT`; entered as `%` over the stated ranges.
+- No standalone power dissipation rating is tabulated; p5 footnote 2 cites P ~= (24 V - VREF) x 50 mA ~= 1.14 W only as a test condition note.
+- No ambient operating temperature is in Recommended Operating Conditions (which states TJ); used Op temp -40 to 125 C from the Package Option Addendum (p16).
+- Thermal protection margin contradicts itself: p8 (7.3.3) says 35 C above max ambient, while p14 (10.3) says 45 C (matching rev history B change from 35 to 45 C on p2).
+- On p7 Figure 9 plots typical EN thresholds (~1.0 V rising, ~0.75 V falling), while p5 tabulates input levels VIH = 1.5 V min and VIL = 0.4 V max; filled `enable_high`/`enable_low`.
+- DGN0008B land pattern (p22) uses a solder-mask-defined exposed thermal pad: copper under mask is (2) x (3) mm (entered in `case.csv`, Note 9 says size may vary for creepage), exposed metal opening is (1.88) x (1.98) mm. On p21 span prints `5.05 / 4.75 TYP`.
