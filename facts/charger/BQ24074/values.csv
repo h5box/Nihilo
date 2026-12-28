@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+topology,-,linear,-,-,-,1
+cells,-,1,-,x,-,1
+charge_voltage,4.16,4.20,4.23,V,-,13
+current_constant,797,890,975,V,-,13
+charge_current,100,-,1500,mA,"rset=-; range, no resistor value printed in table",13
+slow_threshold,2.9,3,3.1,V,-,13
+slow_current,-,-,-,-,rset=-,-
+end_current,9,10,11,%,rset=open; (EN1 EN2)!=(LO LO) printed as 0.09/0.1/0.11 x ICHG,13
+again_threshold,-140,-100,-60,mV,; printed as VBAT(REG)-140mV/-100mV/-60mV,13
+pass_ohms,-,-,-,-,-,-
+dropout,-,300,475,mV,iout=1A; VDO(IN-OUT) at IIN=1A VIN=4.3V VBAT=4.2V,12
+regulation_temperature,-,125,-,C,-,13
+timer,14400,18000,21600,s,; TMR=floating,13
+supply_current,-,1.1,1.5,mA,; nCE=LO VIN=6V VBAT>VBAT(REG) no load on OUT,12
+standby_current,-,41.3,50,uA,; EN1=HI EN2=HI VIN=6V TJ=85C,12
+battery_drain,-,4.3,6.5,uA,; no input no load TJ=85C,12
+cold_threshold,2000,2100,2200,mV,-,13
+hot_threshold,270,300,330,mV,-,13
+status_low,-,-,0.4,V,isink=5mA,14
+feeds_system,-,yes,-,-,-,1
+input_capacitor,1,1,10,uF,; Table 7-1 range 1-10 uF app circuit uses 1 uF,8
+output_capacitor,4.7,4.7,47,uF,; OUT pin ceramic (BAT also 4.7-47 uF),8
+enable_high,1.4,-,-,V,; nCE VIH (active low: disables charging),14
+enable_low,-,-,0.4,V,; nCE VIL (active low: enables charging),14
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,low,-,-,-,8
+enable_open,-,-,-,-,-,-
+enable_ohms,-,285,-,kohm,; approx. internal pulldown on nCE,8
+enable_current,-,-,1,uA,; nCE IIL at VIL=0V,14
+lockout_rise,3.2,3.3,3.4,V,-,12
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,200,-,300,mV,-,12
+theta_jb,-,17.2,-,C/W,-,11
+theta_jc_bottom,-,3.8,-,C/W,-,11
+junction_most,-,-,150,C,-,10
+shutdown_temperature,-,155,-,C,-,13
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,13
+counts_from,-,-,-,-,pin=-,-

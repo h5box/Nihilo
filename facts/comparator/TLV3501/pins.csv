@@ -1,0 +1,7 @@
+pad,name,kind
+1,-IN,analog
+2,V-,power-in
+3,+IN,analog
+4,V+,power-in
+5,OUT,analog
+6,SHDN,input

@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,Dual Series Switching Diode,,,,,1
+document,BAV99LT1/D,,,,,1
+revision,14,,,,,1
+date,"September, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/bav99lt1-d.pdf,,,,,-
+sha256,c5043a82c6337b798bb62c7dc968af9904e90c0c1d1cfe9332daf5b5e6462b42,,,,,-
+pages,7,,,,,-
+number,BAV99LT1G,SOT-23,-,reel 3000,-,3
+number,BAV99LT1G-NC,SOT-23,-,reel 3000,-,3
+number,SBAV99LT1G,SOT-23,-,reel 3000,-,3
+number,SBAV99LT1G-NC,SOT-23,-,reel 3000,-,3
+number,BAV99LT3G,SOT-23,-,reel 10000,-,3
+number,BAV99LT3G-NC,SOT-23,-,reel 10000,-,3
+number,SBAV99LT3G,SOT-23,-,reel 10000,-,3
+number,SBAV99LT3G-NC,SOT-23,-,reel 10000,-,3

@@ -1,0 +1,8 @@
+- Maximum Ratings (p. 1) lists `IF(AV) = 715 mA` ("averaged over any 20 ms period", referencing Note 1 which only defines FR-5 board size). This exceeds DC `IF = 215 mAdc`, `IFRM = 450 mA`, `IFM(surge) = 500 mAdc`, and `IFSM(1.0 s) = 0.5 A` — a likely long-standing misprint copied verbatim into `amps` per rules.
+- `IFSM` on p. 1 gives `2.0 A` (1.0 us), `1.0 A` (1.0 ms), and `0.5 A` (1.0 s); `1.0 ms` is nearest to 10 ms (`peak-amps = 1.0A`, `surge_time = 1.0ms`).
+- Figure 1 (`VF` vs `IF`, p. 2) ends near 215 mA, so `forward_curve` reads 1/100 and 1/10 of `715 mA` (`7.15 mA`: 0.70 V, `71.5 mA`: 0.86 V) and leaves `715 mA` as `-`. (For reference at `IF = 215 mA`, the curve ends near 210–215 mA, ~1.01 V.)
+- Thermal Characteristics (p. 1) lists FR-5 board first (`PD = 225 mW`, `RthJA = 556 C/W`, used here) and Alumina substrate second (`PD = 300 mW`, `RthJA = 417 C/W`).
+- Only `TJ, Tstg = -65 to +150 C` is printed; no ambient operating temperature range is given (`source.csv` `ambient = -`). No temperature is given for `amps` (`amps_temperature = -`).
+- Electrical table on p. 2 is titled "OFF CHARACTERISTICS" even though it contains forward voltage, recovery time, and capacitance. Its header gives `TA = 25 C unless otherwise noted`; the `IR @ 100 V` row inherits `25 C` while the 25 V and 70 V rows specify `TJ = 150 C`.
+- Ordering table (p. 3) includes `-NC` suffixes (undefined in the datasheet) and `S` prefix (automotive, AEC-Q101 / PPAP). All 8 use marking code `A7` and SOT-23.
+- Case drawing (p. 5–6, embedded `98ASB42226B`, CASE 318 Issue AV, 01 Dec 2026) labels pin-1-to-pin-2 spacing `e = 1.78 / 1.90 / 2.04 mm` while the recommended footprint prints `0.95 PITCH`.

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,Surface Mount Schottky Power Rectifier,,,,,1
+document,MBRS2040LT3/D,,,,,1
+revision,8,,,,,1
+date,"October, 2025",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/mbrs2040lt3-d.pdf,,,,,-
+sha256,6e0caeec130173a83a38aa3466b94b42342060561a94365434a329117072d1b9,,,,,-
+pages,7,,,,,-
+number,MBRS2040LT3G,SMB,-55C..125C,reel 2500,-,1
+number,NRVBS2040LNT3G,SMB,-55C..125C,reel 2500,-,1

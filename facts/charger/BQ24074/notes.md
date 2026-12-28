@@ -1,0 +1,10 @@
+- SLUS810N covers BQ24072/73/74/75/79 in the same VQFN-16 (RGT) package; `.A`, `.B`, and `G4` addendum rows are omitted. Table 6 also lists BQ24076/78/72T/75T/79T, which are absent from the Package Option Addendum.
+- Variants differ on non-`charger` parameters: BQ24074 has VOVP=10.5 V, VOUT=4.4 V, pin 15 ITERM; BQ24072/73 have VOVP=6.6 V, pin 15 TD (BQ24072 VOUT=VBAT+225 mV); BQ24075/79 have VOVP=6.6 V, VOUT=5.5 V, VDPPM=4.3 V, pin 15 SYSOFF.
+- Temperature ranges contradict across sections: POA (p44-45) gives Op temp -40..85 C, Section 8.3 gives TJ -40..125 C, Section 8.5 specifies 0..125 C TJ, and Section 8.1 header says 0..125 C operating free-air.
+- Section 8.3 lists both IN voltage range 4.35..26 V and BQ24074 IN operating voltage range 4.35..10.2 V (Table 7-1 states 4.35..10.5 V); `operating` uses 4.35..10.2 V.
+- `max` for nCHG/nPGOOD uses VOL test current 5 mA (p14); Abs Max sink current is 15 mA (p10). Power dissipation table was removed in Rev M so `watts` is `-`.
+- `slow_current` is formula-only (`IPRECHG = KPRECHG/RISET`, KPRECHG=70/88/106 A*ohm). External BQ24074 `ITERM` is `KITERM*RITERM/RISET` (KITERM=0.0225/0.0300/0.0375 A, or 0.008/0.0100/0.012 A in USB100 mode); `end_current` records the default open-ITERM row (0.09/0.1/0.11 x ICHG).
+- `standby_current` records the first printed USB-suspend row (EN1=EN2=HI, VIN=6 V, TJ=85 C: 41.3/50 uA); the VIN=10 V row is 99.8/200 uA. `dropout` is VDO(IN-OUT); VDO(BAT-OUT) is 50/100 mV at IOUT=1 A.
+- `nCE` has an ~285 kohm internal pull-down, yet Table 7-1 warns not to leave it unconnected, so `enable_open` is `-`. `IIH` at VIH=1.4 V is 10 uA max.
+- Section 10.2.2.2.1 design example uses RISET=1.13 kohm for ~800 mA. USB-IF inrush limits IN capacitance to <=10 uF (p21). Safety timers are programmable with RTMR=18..72 kohm (`KTMR=36/48/60 s/kohm`; default precharge timer 1440/1800/2160 s).
+- Figure 7-2 (p7) captions BQ24074 as `RGT0016B`, while Table 6 (p6) and the outline/layout drawings (p52-54, `4222419/E 07/2025`) are `RGT0016C`. Addendum date is `18-Sep-2026`.

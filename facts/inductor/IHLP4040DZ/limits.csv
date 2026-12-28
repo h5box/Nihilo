@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+IHLP4040DZER100M01,amps,,-,6.8A,1
+IHLP4040DZER4R7M01,amps,,-,9.5A,1
+IHLP4040DZER100M01,peak-amps,,-,12.0A,1
+IHLP4040DZER4R7M01,peak-amps,,-,17.0A,1
+all,volts,,-,75V,1
+all,ambient,,-55C,125C,1
