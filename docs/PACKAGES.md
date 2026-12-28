@@ -228,7 +228,8 @@ Elements with their terminals and parameters; `=` gives the default:
 - `capacitor` a b: `farads`, `esr=0`; `v_half=0`: voltage that leaves half of the capacitance, 0 for constant; `floor=0`: share that stays
   at any voltage, `v_half` then halves the rest
 - `inductor` a b: `henries`, `dcr=0`
-- `diode` anode cathode: `is`, `n=1`, `rs=0`, `cj=0`, `bv=0` (none), `rbv=1`, `tc_v=-2mV`
+- `diode` anode cathode: `is`, `n=1`, `rs=0`, `cj=0`, `bv=0` (none), `rbv=1`, `tc_v=-2mV` for each kelvin; one that stands for an ideal diode, with `n`
+  far below 1, has not that much to lose and needs `tc_v 0`
 - `nmos`, `pmos` drain gate source: `vto`, `kp`, `lambda=0`, `rds=0`, `cgs=0`, `cgd=0`, `cds=0`, `body_is=1e-12`, `body_n=1`, `body_rs=0.01`
 - `npn`, `pnp` collector base emitter: `is`, `bf`, `br=1`, `vaf=0` (none), `rb=0`, `cbe=0`, `cbc=0`, `tc_v=-2mV`
 

@@ -54,6 +54,19 @@ static nh_junction junction(double is, double n, double rs) {
         .is = is, .per_volt = 1 / volts, .per_rs = 1 / rs, .scale = volts / rs, .shift = nh_log(u) + u};
 }
 
+/* What a diode with these parameters leaks when it is so many K warmer than 25 C. */
+static double warm_leak(const double *p, double warmer) {
+    return p[0] * nh_exp(-p[6] * warmer / (at_least(p[1], 1e-3) * NH_VT));
+}
+
+/* A diode of which `tc_v` takes away more than drops across it blocks nothing any more, and its current is the
+ * difference of two numbers that no double holds. That happens to one that is as good as ideal: `n` 0.02 leaves 4 mV,
+ * and 2 mV for each kelvin are gone after two. No diode leaks that many A. */
+#define NH_BLOCKS_NOTHING 1e3
+static bool nh_leads_both_ways(nh_element_kind kind, const double *p, double warmer) {
+    return kind == NH_DIODE && p[0] < NH_BLOCKS_NOTHING && warm_leak(p, warmer) > NH_BLOCKS_NOTHING;
+}
+
 static void find_blocking(nh_diode *d) {
     double is = d->forward.is;
     d->most = is > BLOCKED ? -ALWAYS : is > 0 ? nh_log(1 + BLOCKED / is) / d->forward.per_volt : ALWAYS;
@@ -100,7 +113,7 @@ static void nh_make_card(nh_element_kind kind, const double *p, const nh_about *
         *(nh_sink *)card = (nh_sink){open ? 0 : p[0], 1 / at_least(p[1], 1e-3)};
         break;
     case NH_DIODE: {
-        double is = p[0] > 0 && !open ? p[0] * nh_exp(-p[6] * warmer / (at_least(p[1], 1e-3) * NH_VT)) : 0;
+        double is = p[0] > 0 && !open ? warm_leak(p, warmer) : 0;
         *(nh_diode *)card = (nh_diode){.forward = junction(is, p[1], p[2]),
                                        .cj = open ? 0 : at_least(p[3], 0),
                                        .bv = p[4] > 0 && !open ? p[4] : 1e30,

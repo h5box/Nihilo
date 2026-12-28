@@ -2598,6 +2598,37 @@ fn failures_are_explained() {
     }
 }
 
+/// The forward voltage of a diode falls by 2 mV for each kelvin unless its `tc_v` says otherwise. One that stands for an ideal diode has not that
+/// much: `is` grew by 10^126 at 100 C, and the run ended at "a million events" of a circuit in which nothing happened. Its name and what to
+/// write come instead, and with `tc_v 0` it drops at 100 C what it does at 25 C.
+#[test]
+fn an_ideal_diode_in_the_heat_is_named() {
+    let run = |tc: Option<f64>, celsius: f64, fidelity| {
+        let mut b = Bench::new();
+        b.source("cells", "P", 5.0, 0.071);
+        let mut values = vec![("is", 1e-3), ("n", 0.02), ("rs", 1e-3)];
+        values.extend(tc.map(|v| ("tc_v", v)));
+        b.element("one_way", Diode, &["P", "OUT"], &values);
+        b.resistor("load", "OUT", "GND", 1.0);
+        let d = Device::of(&b);
+        let mut s = Script::default();
+        s.at(1e-6, Change::Ambient { celsius, until: 1e-6 });
+        let run = d.run(&measured(&s, 1e-3), &[fidelity]);
+        match run.error() {
+            Some(e) => Err(e.to_string()),
+            None => Ok(run.net(d.net("OUT")).last),
+        }
+    };
+    for fidelity in BOTH {
+        let e = run(None, 100.0, fidelity).expect_err("nothing is left of its forward voltage");
+        assert!(e.starts_with("a diode in one_way leads in both directions at 100 C") && e.ends_with("`tc_v 0`"), "{e}");
+        let [cold, warm] = [25.0, 100.0].map(|celsius| run(Some(0.0), celsius, fidelity).unwrap());
+        // 4.67 A through 72 milliohms and n Vt ln(4.67 A / 1 mA) = 4.3 mV of the junction
+        near("behind it", cold, (5.0 - 0.02 * 0.02569 * (4.66f64 / 1e-3).ln()) / 1.072, 1e-4);
+        assert_eq!(cold, warm, "{fidelity}");
+    }
+}
+
 // -------------------------------------------------------------------- text
 
 /// Topology is code, values are not: the same text for designs that differ in their

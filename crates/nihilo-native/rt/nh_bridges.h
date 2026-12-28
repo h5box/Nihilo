@@ -391,4 +391,11 @@ static void part_contacts(nh_circuit *c, const nh_element_def *e, nh_time t, dou
     q->since = seconds(0, t);
 }
 
+static void say_leads_both_ways(nh_circuit *c, const nh_element_def *e, double warmer) {
+    fail(c,
+         "a diode in %s leads in both directions at %.4g C: its `tc_v` takes away more than drops across it. Give one "
+         "that stands for an ideal diode `tc_v 0`",
+         nh_design.part[e->part].name, 25 + warmer);
+}
+
 #endif

@@ -1066,6 +1066,8 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
                     .ramp = e->kind == NH_LDO ? soft_start(c, e, t) : 0,
                     .even = e->pair >= 0 && pair_of(c)[e->pair].hertz > 0,
                     .warmer = ramp_at(&c->ambient, t) - 25};
+    if (!how.open && nh_leads_both_ways((nh_element_kind)e->kind, p, how.warmer))
+        say_leads_both_ways(c, e, how.warmer);
     nh_make_card((nh_element_kind)e->kind, p, &how, card);
     if (e->kind == NH_PMSM)
         induce(c, e, t, ((nh_star *)card)->volts);

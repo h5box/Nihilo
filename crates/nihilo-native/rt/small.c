@@ -477,6 +477,8 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
         how.on = r->on;
         how.ramp = !r->on ? 0 : since < p[9] ? since / p[9] : 1;
     }
+    if (!how.open && nh_leads_both_ways((nh_element_kind)e->kind, p, how.warmer))
+        say_leads_both_ways(c, e, how.warmer);
     nh_make_card((nh_element_kind)e->kind, p, &how, card);
     if (e->kind == NH_PMSM)
         induce(c, e, t, ((nh_star *)card)->volts);
