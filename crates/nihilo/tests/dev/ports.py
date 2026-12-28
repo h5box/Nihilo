@@ -28,12 +28,13 @@ def heard(seconds):
     return said
 
 
-def asks():
-    """Who is there? Without zeros one piece is enough. The board has to say who it is: that frame begins with H, its version, and that it has said so before."""
+def asks(before=b""):
+    """Who is there? Without zeros one piece is enough. The board has to say who it is: that frame begins with H, its version, and that it has said so before.
+    The zero in front of it ends the frame `before` it, and may have come with that one."""
     question = b"?" + binascii.crc_hqx(b"?", 0xFFFF).to_bytes(2, "little")
     assert 0 not in question
     os.write(port, b"\0" + bytes([len(question) + 1]) + question + b"\0")
-    said, end = b"", time.monotonic() + 1
+    said, end = before[-1:], time.monotonic() + 1
     while time.monotonic() < end:
         said += heard(0.1)
     assert b"\0\x03H\x01" in said, (len(said), said[:80], g.told)
@@ -42,8 +43,9 @@ def asks():
 # It says its numbers to whoever listens, and hears once its firmware runs.
 while g.ask(do="step", seconds=0.1)["seconds"] < 0.5:
     pass
-assert heard(5)
-asks()
+before = heard(5)
+assert before
+asks(before)
 assert g.wait("commands")["who"] == 0
 # After a second of silence it commands no more, and from the next byte on it does again.
 assert g.wait("commands")["who"] is None
