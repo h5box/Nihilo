@@ -112,6 +112,8 @@ something:
 
 - `kept::name` makes the name. Put everything into it that the result reads, what it reads of the registry as well. `kept::circuit` is the design without
   board, enclosure, search space and notes, for results that do not depend on them.
+- A layout follows from less than the device. `nihilo_fab::reads` takes away what it does not read, the value of a resistor for one, and the
+  layout is made of what is left. So whatever it reads is in its name, or it would not know it.
 - Results do not hold places in the source. `kept::whose` takes them out of findings, `kept::put_back` finds them again,
   so that a line added above changes nothing.
 - `Watch::each_kept` keeps each job as soon as it is done. Whoever was interrupted goes on there.

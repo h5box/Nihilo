@@ -8,44 +8,36 @@ use nihilo_lab::Watch;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::Project;
 
-/// What of a device decides how its board is laid out. Of an enclosure that is where its walls are, and how much room the plungers over
-/// the buttons need: one that gets higher, rounder or another colour keeps the board as long as they do.
-fn of_the_board(design: &Design) -> String {
+/// What a layout follows from: the device as [`nihilo_fab::reads`] shows it, which is all that the layout gets to see, and a name for it.
+/// Of an enclosure that is where its walls are, and how much room the plungers over the buttons need: one that gets higher, rounder or
+/// another colour keeps the board as long as they do. Where copper gets warm all of the case counts, for it keeps the heat inside.
+fn of_the_board(design: &Design, shown: &Shown) -> (Design, String) {
     use nihilo_geom::plunger::Plunger;
+    let (seen, warm) = nihilo_fab::reads(design, shown);
     let buttons = design.real_parts().flat_map(|(part, _)| design.body(part).openings.iter().map(move |o| (part, o)));
     let plungers = buttons.filter_map(|(part, o)| Plunger::of(design, part, o).map(|p| (part, p.room(), p.clear_below())));
-    let case = design.enclosure.as_ref().map(|e| (e.gap_mm, e.wall_mm, plungers.collect::<Vec<_>>()));
-    let d = Design {
-        version: String::new(),
-        brief: String::new(),
-        enclosure: None,
-        scenarios: Vec::new(),
-        notes: Vec::new(),
-        search: SearchSpace::default(),
-        firmware: Vec::new(),
-        libraries: Vec::new(),
-        limits: Limits::default(),
-        safety: None,
-        ..design.clone()
-    };
-    kept::name(&[&kept::device(&d), &format!("{case:?}")])
+    let walls = design.enclosure.as_ref().map(|e| (e.gap_mm, e.wall_mm, plungers.collect::<Vec<_>>()));
+    let case = if warm { format!("{:?}", design.enclosure) } else { format!("{walls:?}") };
+    let bare = Design { enclosure: None, ..seen.clone() };
+    (seen, kept::name(&[&kept::device(&bare), &case]))
 }
 
-fn layout_name(design: &Design, shown: &Shown, o: &LayoutOptions) -> String {
-    kept::name(&[&of_the_board(design), &format!("{o:?} {shown:?}")])
+fn layout_name(device: &str, shown: &Shown, o: &LayoutOptions) -> String {
+    kept::name(&[device, &format!("{o:?} {shown:?}")])
 }
 
 /// The layout of the device with room for what the runs have shown, unless it was made before.
 pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, taken: &Taken, w: &mut Watch) -> Result<Layout, Diags> {
     let store = Kept::made_by(p.build_dir(), "layout", LAYOUT);
-    let (device, name) = (of_the_board(design), layout_name(design, shown, o));
+    let (seen, device) = of_the_board(design, shown);
+    let name = layout_name(&device, shown, o);
     if let Some(l) = store.get(&name) {
         taken.add("boards laid out", (1, 1));
         return Ok(l);
     }
     // More vias come last as well.
     if let Some(bare) = nihilo_fab::unpierced(design) {
-        let l = nihilo_fab::pierced(design, shown, laid_out(p, &bare, shown, o, taken, w)?);
+        let l = nihilo_fab::pierced(&seen, shown, laid_out(p, &bare, shown, o, taken, w)?);
         store.put(&name, &l);
         return Ok(l);
     }
@@ -53,7 +45,7 @@ pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, 
     // comes out depends on the source alone, and not on what was laid out before.
     if let Some(bare) = nihilo_fab::unlettered(design) {
         let l = laid_out(p, &bare, shown, o, taken, w)?;
-        if let Some(l) = nihilo_fab::lettered(design, l) {
+        if let Some(l) = nihilo_fab::lettered(&seen, l) {
             store.put(&name, &l);
             return Ok(l);
         }
@@ -67,7 +59,9 @@ pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, 
         w.say(format!("the scenarios show other currents than for the last board, so it is laid out anew: {changed}"));
     }
     w.say("placing and routing the board");
-    let l = nihilo_fab::layout_for(design, shown, o, &mut |what| w.say(what))?;
+    // Why a board cannot be made is told with the places in the source and the names of the parts, which the layout did not get to see.
+    let l = nihilo_fab::layout_for(&seen, shown, o, &mut |what| w.say(what))
+        .or_else(|_| nihilo_fab::layout_for(design, shown, o, &mut |what| w.say(what)))?;
     store.put(&name, &l);
     store.put(&last, shown);
     Ok(l)
@@ -75,7 +69,7 @@ pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, 
 
 /// Whether the board has been laid out already, and [`laid_out`] will take no time.
 pub fn laid_before(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions) -> bool {
-    Kept::made_by(p.build_dir(), "layout", LAYOUT).get::<Layout>(&layout_name(design, shown, o)).is_some()
+    Kept::made_by(p.build_dir(), "layout", LAYOUT).get::<Layout>(&layout_name(&of_the_board(design, shown).1, shown, o)).is_some()
 }
 
 /// `HEAVY 4.2 A instead of 3.2 A`: what one board has to carry and the other had not, the largest first.
@@ -133,7 +127,7 @@ mod tests {
             l.unwrap_or_else(|e| panic!("{e:?}"))
         };
         for button in [false, true] {
-            let (first, before) = (of(button, CASE), of_the_board(&of(button, CASE)));
+            let (first, before) = (of(button, CASE), of_the_board(&of(button, CASE), &Shown::default()).1);
             let board = laid(&first);
             let keeps = [("above 0.8mm", "above 8mm"), ("below 3mm", "below 4mm"), ("corner 3mm", "corner 1mm"), ("PETG", "ASA")];
             for (from, to) in keeps {
@@ -141,12 +135,62 @@ mod tests {
                 assert!(other != first, "{to}");
                 // Under a higher lid the button gets a plunger, and that needs room.
                 let same = !button || !to.starts_with("above");
-                assert_eq!(of_the_board(&other) == before, same, "{to}");
+                assert_eq!(of_the_board(&other, &Shown::default()).1 == before, same, "{to}");
                 assert_eq!(laid(&other) == board, same, "{to}");
             }
             for (from, to) in [("wall 2mm", "wall 3mm"), ("gap 0.4mm", "gap 1mm"), (CASE, "")] {
-                assert_ne!(of_the_board(&of(button, &CASE.replace(from, to))), before, "{to}");
+                assert_ne!(of_the_board(&of(button, &CASE.replace(from, to)), &Shown::default()).1, before, "{to}");
             }
+        }
+    }
+
+    /// What the source says besides, in a device with a strong current or without one.
+    fn told(amps: &str, value: &str, more: &str, case: &str) -> Design {
+        let text = format!(
+            "use passive\ndevice X {{\n net VCC 5V {amps}\n net GND ground\n VCC -- r: Res({value}) -- GND\n VCC -- c: Cap(22uF) -- GND\n \
+             board {{ size 24mm x 20mm; layers 2 }}\n {more}\n {case}\n}}\n"
+        );
+        let mut project = Project::detached();
+        project.overlay.insert("hw/main.nhl".into(), text);
+        let c = nihilo_lang::compile(&project);
+        c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
+    }
+
+    /// Copper with a strong current is as warm as its room makes it, and the case keeps the heat inside. A board without one does not ask.
+    #[test]
+    fn a_warmer_room_lays_out_anew_where_copper_gets_warm() {
+        let name = |d: &Design| of_the_board(d, &Shown::default()).1;
+        for (amps, other) in [("amps 3A", true), ("", false)] {
+            let of = |room: &str, above: &str| name(&told(amps, "1k", room, &format!("enclosure {{ wall 2mm; above {above} }}")));
+            let before = of("limits { ambient 0C..25C }", "1mm");
+            assert_eq!(of("limits { ambient 0C..40C }", "1mm") != before, other, "{amps}: the room");
+            assert_eq!(of("limits { ambient 0C..25C }", "9mm") != before, other, "{amps}: the case");
+        }
+    }
+
+    /// Whatever the layout does not read keeps the board, and what it reads does not.
+    #[test]
+    fn another_value_keeps_the_board() {
+        let name = |d: &Design| of_the_board(d, &Shown::default()).1;
+        for amps in ["amps 3A", ""] {
+            let first = told(amps, "1k", "", "");
+            let before = name(&first);
+            assert_eq!(name(&told(amps, "2.2k", "", "")), before, "another resistor in the same case");
+            let with = |change: &dyn Fn(&mut Design)| {
+                let mut d = first.clone();
+                change(&mut d);
+                name(&d)
+            };
+            assert_eq!(with(&|d| d.parts[0].source.price_usd = vec![(1, 7.0)]), before, "a price");
+            assert_eq!(with(&|d| d.says.push("Mind the gap.".into())), before, "a sentence");
+            assert_eq!(with(&|d| d.defs[0].assumes.push("nothing".into())), before, "what a model leaves out");
+            assert_ne!(with(&|d| d.parts[0].source.by_hand = true), before, "a part whose name has to be printed");
+            let shunt = |d: &mut Design| {
+                let resistor = d.parts.iter_mut().flat_map(|p| &mut p.elements).find(|e| e.kind == ElementKind::Resistor).unwrap();
+                resistor.params.insert("ohms".into(), 0.01);
+            };
+            assert_ne!(with(&shunt), before, "a shunt");
+            assert_ne!(with(&|d| d.board.width_mm += 1.0), before, "the board");
         }
     }
 }
