@@ -1,0 +1,8 @@
+- Official Panasonic `semi_eng_gu1a_aqy21_gs.pdf` (`ASCTB133E 202610`) dropped `AQY212GS`/`AQY212GSX` (EOL); used official Panasonic `ASCTB133E 202201` (issued 2022-01-31, 14 pp) from RS Components (`docs.rs-online.com`).
+- Packing: `AQY212GSX` = reel 1000 (picked from 1/2-pin side); `AQY212GS` = tube 100 (outer carton 2000). Footnote *2 notes `Z` suffix for 3/4-pin side pick (not printed in full). Marked `212G` on body (p1).
+- Power dissipation (p1): `Pin` = 75 mW, `Pout` = 400 mW, `PT` = 450 mW. `Tstg` = -40..+100 °C. Recommended operating `VL` max = 48 V peak AC (`AQY212GS`, p2) vs 60 V abs max (p1).
+- `light_voltage` is 1.32 V typ / 1.5 V max at `IF` = 50 mA; p2 also notes 1.14 V typ at `IF` = 5 mA. `on_ohms` (0.34 typ / 0.7 max Ω) is specified "Within 1 s" at `IF` = 5 mA, `IL` = Max.
+- `capacitance` across open switch (`Cout`) is not tabulated (only curve 12 on p4: ~220 pF near 0 V, ~85 pF at 10 V, ~35 pF at 60 V). Table p2 gives I/O capacitance `Ciso` = 0.8 typ / 1.5 max pF (`Riso` = 1000 MΩ min at 500 V DC).
+- `derating` is not printed as a number; curve 1 on p3 shows `AQY212GS` derating linearly from 1.0 A at 25 °C to ~0.54 A at 85 °C (~7.7 mA/°C).
+- `isolation` `Viso` = 1500 Vrms (p1; duration not explicitly printed alongside table value; UL1577 File E191218, VDE EN62368-1 Nr. 40051981 on p5). `creepage` is not printed.
+- `case.csv`: p4 CAD gives body height `2 ± 0.2` mm with `0.1` mm standoff below body (p1 isometric icon says `2.1` mm). General tolerance `±0.1` mm applies to untoleranced external dims; land pattern has `Tolerance: ±0.1` mm (terminal thickness `t = 0.15` mm).

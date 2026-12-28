@@ -1,0 +1,35 @@
+item,least,typical,most,unit,condition,page
+channels,-,1,-,x,-,1
+output,-,transistor,-,-,-,1
+transfer,100,-,600,%,if=5mA vce=5V; GB rank,4
+transfer_over_current,-,0.39,-,x,if=0.5mA; Fig 11.12 VCE=5V vs 5mA,7
+transfer_over_current,-,0.58,-,x,if=1mA; Fig 11.12 VCE=5V vs 5mA,7
+transfer_over_current,-,0.80,-,x,if=2mA; Fig 11.12 VCE=5V vs 5mA,7
+transfer_over_current,-,1.09,-,x,if=10mA; Fig 11.12 VCE=5V vs 5mA,7
+transfer_over_current,-,1.01,-,x,if=20mA; Fig 11.12 VCE=5V vs 5mA,7
+transfer_over_current,-,0.52,-,x,if=50mA; Fig 11.12 VCE=5V vs 5mA,7
+transfer_over_temperature,-,0.88,-,x,t=-40C; Fig 11.13 IF=5mA vs 25C,8
+transfer_over_temperature,-,1.00,-,x,t=0C; Fig 11.13 IF=5mA vs 25C,8
+transfer_over_temperature,-,0.94,-,x,t=50C; Fig 11.13 IF=5mA vs 25C,8
+transfer_over_temperature,-,0.85,-,x,t=75C; Fig 11.13 IF=5mA vs 25C,8
+transfer_over_temperature,-,0.74,-,x,t=100C; Fig 11.13 IF=5mA vs 25C,8
+light_voltage,1.1,1.25,1.4,V,if=10mA,3
+light_curve,-,1.10,-,V,if=1mA; Fig 11.4 25C,6
+light_curve,-,1.18,-,V,if=5mA; Fig 11.4 25C,6
+light_curve,-,1.31,-,V,if=20mA; Fig 11.4 25C,6
+light_reverse,-,-,5,V,-,3
+light_threshold,-,-,-,-,-,-
+saturation,-,0.13,0.3,V,if=1mA ic=0.2mA; max is Rank GB,4
+dark_current,-,0.01,50,uA,vce=48V; typ 25C max 85C,3
+rise_time,-,2,-,us,rl=100ohm; VCC=10V IC=2mA,5
+fall_time,-,3,-,us,rl=100ohm; VCC=10V IC=2mA,5
+fall_time_weak,-,-,-,-,-,-
+delay_on,-,-,-,-,-,-
+delay_off,-,-,-,-,-,-
+peak_current,-,-,-,-,-,-
+supply_voltage,-,-,-,-,-,-
+supply_current,-,-,-,-,-,-
+common_mode,-,-,-,-,-,-
+isolation,5000,-,-,V,-; AC 60s rms,4
+working_voltage,-,-,1140,V,-; Vpeak EN60747-5-5 Option D4,11
+creepage,8.0,-,-,mm,-,2

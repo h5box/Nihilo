@@ -1,0 +1,9 @@
+- `toshiba.semicon-storage.com` returned HTTP 403 (Akamai); used official distributor RS Online PDF (Rev. 2.0, 2015-02-23, 19 pp.). Checked against Rev. 6.0 (2019-12-19): only notable changes are `VIORM` raised from `1140 Vpeak` to `1230 Vpeak` (Option D4) and saturated CTR test condition `VCE = 0.4 V` -> `0.3 V`.
+- Order number `TLP385(GB-TPL,E` intentionally omits a closing parenthesis per Toshiba's convention (`Example) TLP385(GR-TPL,E` on pp. 14/17, `TLP385(D4GR-TL,E` on p. 11, `TLP385(GB,E` on p. 4); TPL = L-direction embossed tape, 3000 pcs/reel, E = RoHS.
+- Package is 4-pin SO6L (Toshiba `11-4P1A`); pin numbers are `1, 3, 4, 6` (pins 2 and 5 omitted).
+- Table 8.1 defines 9 CTR ranks (Blank, Y, GR, GB, YH, GRL, GRH, BL, BLL); `GB` rank is `100..600%` at `IF=5mA, VCE=5V`.
+- `dark_current`: `typical` is `0.01 uA` at 25 °C (max `0.08 uA` at 25 °C); `most` is `50 uA` at 85 °C (widest temperature printed, rule 6c).
+- `saturation`: also prints `0.3 V max.` at `IF=8mA, IC=2.4mA`.
+- `fall_time_weak` is `-`: Fig. 11.14 plots `ton`, `ts`, `toff` (not `tf`); at `RL=10 kΩ`, `IF=16 mA`, `VCC=5 V`, `toff ≈ 110 us`, `ts ≈ 35 us`, `ton ≈ 0.5 us`.
+- Curves digitized from PDF: Fig. 11.4 (25 °C curve), Fig. 11.12 (`VCE=5V` dashed, ref `~182%` at `5 mA`), Fig. 11.13 (`IF=5mA`, ref `~8.86 mA` at `25 °C`).
+- `working_voltage` (`1140 Vpeak`) applies to EN 60747-5-5 Option (D4); standard unit is UL/cUL/CQC approved (`5000 Vrms`, 8.0 mm creepage/clearance).

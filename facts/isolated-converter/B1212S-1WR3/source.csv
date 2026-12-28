@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,EVISUN,,,,,1
+title,DC-DC 模块电源 B_S-1WR3 系列,,,,,1
+document,-,,,,,-
+revision,1.0,,,,,1
+date,-,,,,,-
+address,https://xonstorage.z8.web.core.windows.net/pdf/evisun_b1212s1wr3_apr22_xonlink.pdf,,,,,-
+sha256,6e832e43f68bbfa8a423001ee27cb9eae019cacd2b673cd55292e68aec440b95,,,,,-
+pages,6,,,,,-
+number,B1212S-1WR3,SIP-4,-40C..105C,-,-,1
+number,B1203S-1WR3,SIP-4,-40C..105C,-,output_voltage=3.3V,1
+number,B1205S-1WR3,SIP-4,-40C..105C,-,output_voltage=5V,1
+number,B1209S-1WR3,SIP-4,-40C..105C,-,output_voltage=9V,1
+number,B1215S-1WR3,SIP-4,-40C..105C,-,output_voltage=15V,1
+number,B1224S-1WR3,SIP-4,-40C..105C,-,output_voltage=24V,1
