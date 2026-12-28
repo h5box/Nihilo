@@ -66,6 +66,7 @@ mod things;
 pub mod view;
 mod warmth;
 mod watch;
+mod weighed;
 mod weight;
 mod whole;
 mod wiring;

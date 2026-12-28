@@ -1,9 +1,10 @@
 //! `nihilo check`
 
+use crate::weighed::compile_machine;
 use crate::{Context, Done, Outcome, answers, assumed, frame, hits, pieces, solids};
 use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
-use nihilo_lang::{Compiled, CompiledMachine, Found, MachineProject, Project, compile, compile_machine};
+use nihilo_lang::{Compiled, CompiledMachine, Found, MachineProject, Project, compile};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;

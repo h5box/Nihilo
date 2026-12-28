@@ -430,6 +430,40 @@ fn a_machine_is_no_device() {
     assert!(matches!(Found::load(&dir.0.join("hub")), Ok(Found::Device(_))));
 }
 
+/// What stands beside the board alone may be another thing in the machine: a wheel that is a link there has no inertia of its own here.
+#[test]
+fn a_part_of_the_harness_has_other_parameters() {
+    let dir = project("given");
+    let one = dir.0.join("drives/one");
+    let fan = "part Fan { class harness; param drag number 2; param ohms resistance; pin 1 A passive; pin 2 B passive\n\
+               stimulus slows 1 0..10 \"it slows\"; model { resistor r A B ohms ohms } }\n";
+    std::fs::write(one.join("packages/a/parts/package.nhl"), format!("{PARTS}{fan}")).unwrap();
+    std::fs::write(one.join("hw/main.nhl"), DRIVE.replace("harness {", "harness { fan: Fan(3, ohms: 100ohm)\nfan.A -- V\nfan.B -- GND\n"))
+        .unwrap();
+    let with = |said: &str| {
+        whole(&format!("{}second: Drive {{ on arm; mass 1g }}\n", ARM.replace("without b }", &format!("without b; {said} }}"))), "")
+    };
+    let m = machine(&dir.0, &with("with fan(drag: 0, ohms: 47ohm)"));
+    let fan = m.design(1).part_by_path("fan").unwrap();
+    let of = |d: &nihilo_ir::Design| (d.parts[fan].params["drag"].value, d.parts[fan].elements[0].params["ohms"]);
+    // The device itself and its other unit are as they were.
+    assert_eq!([of(&m.device(1)), of(&m.device(2)), of(m.design(1))], [(0.0, 47.0), (3.0, 100.0), (3.0, 100.0)]);
+    assert_eq!((m.units[1].given[0].said.as_str(), &m.units[1].kept[..]), ("fan(drag: 0, ohms: 47ohm)", &[fan][..]));
+    // What is not named stays.
+    assert_eq!(of(&machine(&dir.0, &with("with fan(drag: 0)")).device(1)), (0.0, 100.0));
+    assert!(machine(&dir.0, &with("with fan")).units[1].given.is_empty());
+
+    let wrong = [
+        ("with fan(drug: 0)", "E031 Fan has no parameter `drug`; did you mean `drag`?"),
+        ("with fan(0)", "E021 expected a parameter with its value"),
+        ("with fan(drag: 3V)", "E021"),
+        ("without fan(drag: 0)", "E031 what is not there takes no parameters"),
+        ("with fan(drag: 0) fan(ohms: 1ohm)", "E041 this part gets its parameters twice"),
+        ("with r(value: 1k)", "E021 expected a part of its `harness` block"),
+    ];
+    compare(&wrong.map(|(said, says)| (said.into(), error(&dir.0, &with(said)), says)));
+}
+
 const GUIDE: &str = include_str!("../../../docs/LANGUAGE.md");
 
 /// The first example of the guide that contains `mark`.
