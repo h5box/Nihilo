@@ -1,0 +1,10 @@
+- Source PDF (doc 20001407, Rev 01, 17.05.2022, State: Released) carries template text "CONFIDENTIAL" at bottom right, though publicly linked under Datasheets on nanotec.com.
+- Two onboard connectors: motor MOLEX 2074790003 (pins 1-3 mapped as MOT1-MOT3: U, V, W) and encoder/Hall MOLEX 5023821270 (pins 1-12 mapped as ENC1-ENC12; A\ and B\ written nA and nB; n.c. written NC; Housing marked passive).
+- Datasheet prints "No. of Poles: 16" (entered as pole_pairs=8); no-load speed is 6100 rpm (+-10%).
+- Resistance (0.56 ohm +-10%), inductance (0.27 mH at 1 kHz +-20%), and rated speed (4840 rpm +-10%) give tolerances in headers; exact printed nominal values are kept.
+- Rated current (3.5 A) and peak current (10 A) do not state whether rms, peak, or supply.
+- Motor has integrated 5 V DC incremental encoder (1024 cpr, 4096 ppr with quadrature, 2 channels, no index, line driver) and Hall sensors H1-H3 (output type not stated, marked output).
+- Body diameter is phi45 +0/-0.2 mm (rotor outer phi42.8 max., pilot phi16 +0/-0.05 mm, shaft phi4 +0/-0.02 mm x 20.6+-0.5 mm).
+- Length without shaft is 29+-1 mm (flange thickness 4+-0.1 mm, connector protrusion max. 18 mm behind flange).
+- PCB width is 44.5 mm (entered as body_along) and extends 46 mm below shaft centerline; mounting: 3x M3 depth 3 min. on phi22+-0.2 mm at 120 deg.
+- General specs not in form: max temp rise 80 C (standstill), max humidity 85%, insulation class B, insulation resistance 100 Mohm, dielectric 600 V AC (1 min), max axial/radial force 10 N / 28 N (a1=10 mm).

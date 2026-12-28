@@ -1,0 +1,10 @@
+- Single-page drawing 03000191 (Rev 02 dated 10.06.2020; Released 09.06.2020, Drawn 04.12.2017; title block marks "State: For Review" and "CONFIDENTIAL" on Nanotec's public download).
+- No. of Poles is printed as 16, entered as pole_pairs = 8; winding connection (star/delta), slots, cogging, thermal resistance, and speed constant (KV) are not printed. No-load speed is 6500 rpm ±10% at 24 V; rated power 30 W; max temp rise 80 °C (standstill); insulation class B, 100 MΩ, 500 VAC 1 min.
+- Currents (free <0.3 A, rated 1.58 A, peak 4.8 A) do not specify rms vs peak vs DC supply.
+- Resistance 1.47 Ω ±10%, inductance 0.61 mH ±20% (1 kHz), rated speed 5000 rpm ±10%; tolerances are noted after `;` rather than computing min/max.
+- Connector is STOCKO MKF 13270-6-0-1010 (10-pin, cable 300 ±10 mm, UL1430 AWG24). Wiring diagram defines pins 1–8 (1=GY U, 2=BN V, 3=YE W, 4=BK GND, 5=GN H2, 6=BU H1, 7=WH H3, 8=RD VHall 3.3..18VDC); pins 9–10 are unassigned (NC). Hall outputs do not state open-drain vs push-pull (`output` used; 48 pulses/rev).
+- Drawing shows 8 wire exit holes on the motor flange (width 24 mm, R25 protrusion) while the connector view draws 10 wire lines entering PIN 1–10.
+- `diameter` uses mounting flange Ø43.2 0/-0.1 mm (43.1..43.2 mm); rotor housing is Ø42.8 mm max.
+- `length` is body 18 ±0.5 mm (excludes pilot boss Ø16 0/-0.03 × 3.2 ±0.5 mm and shaft projection 20.6 ±0.5 mm from mounting face); mounting flange thickness 4 ±0.1 mm; mounting holes 3× M3 depth 3 min. on Ø22 mm at 120°.
+- `shaft_diameter` is Ø4 -0.005/-0.01 mm (3.99..3.995 mm; typical left `-` since nominal 4 lies outside the tolerance band).
+- Mass printed as 0.08 kg (same as 80 g). Bearing limits: max axial 10 N, max radial 28 N (a1 = 10 mm).

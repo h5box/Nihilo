@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+2232S024BX4,volts,,-,24V,1
+2232S012BX4,volts,,-,12V,1
+2232S024BX4,amps,,-,0.54A,1
+2232S012BX4,amps,,-,1A,1
+all,peak-amps,,-,-,-
+all,ambient,,-40C,100C,1

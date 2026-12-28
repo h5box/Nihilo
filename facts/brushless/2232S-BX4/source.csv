@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Faulhaber,,,,,-
+title,Brushless DC-Servomotors 4 Pole Technology Series 2232 ... BX4,,,,,1
+document,-,,,,,-
+revision,2026 Jul. 28,,,,,2
+date,2026 Jul. 28,,,,,1
+address,https://www.faulhaber.com/fileadmin/Import/Media/EN_2232_BX4_DFF.pdf,,,,,-
+sha256,e23de572743ae1605a88ac0e9eda1d5782840744940d6f6d4d6894c94e9e2ba3,,,,,-
+pages,2,,,,,-
+number,2232S024BX4,2232S-BX4,-40C..100C,-,-,1
+number,2232S012BX4,2232S-BX4,-40C..100C,-,nominal_voltage=12V,1

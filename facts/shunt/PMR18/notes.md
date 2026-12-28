@@ -1,0 +1,9 @@
+- Primary datasheet is ROHM's dedicated `pmr18-e.pdf` (2026.08.05, Rev. `PMR18-IA-020E`, 11 pages including 3 notice pages). It has no land pattern drawing, so ROHM's `pmr_series-e.pdf` (2023.9, Rev. `014`, 13 pages) is added as document B solely for the PMR18 land pattern on page `B3`.
+- Major 2026 update vs older `pmr_series-e.pdf` Rev. 014 (and the 2026.09 `pmr-e.pdf` lineup confirms the new values): for `1, 2 mΩ` (`PMR18EZPFV2L00`), rated power changed from `1.5W @ Tk=130C` to `3W @ Tk=110C` (overload `3.0x = 9W, 5s` vs old `4.5W`); for `3~10 mΩ` (`PMR18EZPFU10L0`), rating is `1W @ Tk=80C` (terminal temp!) vs old `1W @ Ta=70C` (ambient), overload `2.5x = 2.5W, 2s`.
+- Notice the document footer reads `2026.08.05 - Rev.PMR18-IA-020E`; `revision` records `PMR18-IA-020E` (prefix `Rev.` stripped) and `document` is `-`.
+- `amps` is `-` because page 2 only prints the formula `I=sqrt(P/R)` with no current limit number.
+- `drift` is `±100 ppm/°C` for both parts, but Table 1 (p2) and item 6.2 (p4) measure it over `+25/-55, +25/+155 °C` for `1, 2 mΩ` (even though operating temp reaches `-65 °C`) and `+25/+125 °C` for `3~10 mΩ`.
+- `pmr18-e.pdf` page 3 gives different thickness `t` and bottom terminal length `b` per resistance value: `PMR18EZPFU10L0` (10 mΩ) has `t=0.28±0.15, b=0.60±0.25`; `PMR18EZPFV2L00` (2 mΩ) has `t=0.42±0.15, b=0.85±0.25`. Separate case names (`PMR18-10m`, `PMR18-2m`) capture this.
+- Terminal width spans the full resistor width `W=1.60±0.15 mm` with no separate width dimension, so `lead_width` is `-`. Body orientation follows chip rule (`body_across=L=3.20`, `body_along=W=1.60`).
+- Page 1 gives `EZP` = `180mm (7inch) reel, paper tape (4mm pitch), 5,000 pcs/reel` -> `reel 5000`. Special part codes from Table 1 (p2): `V` covers `1~4 mΩ` (`2L00`), `U` covers `5~10 mΩ` (`10L0`).
+- Neither document specifies `theta`, `pulse_energy`, `inductance`, or `thermal_voltage` (all `-`).

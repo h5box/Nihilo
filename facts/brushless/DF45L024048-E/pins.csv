@@ -1,0 +1,16 @@
+pad,name,kind
+MOT1,U,passive
+MOT2,V,passive
+MOT3,W,passive
+ENC1,VCC,power-in
+ENC2,nA,output
+ENC3,A,output
+ENC4,nB,output
+ENC5,B,output
+ENC6,NC,no-connect
+ENC7,NC,no-connect
+ENC8,H1,output
+ENC9,H2,output
+ENC10,H3,output
+ENC11,Housing,passive
+ENC12,GND,ground
