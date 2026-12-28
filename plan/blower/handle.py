@@ -189,7 +189,7 @@ def tray():
     # The board, its parts, its wires.
     lo, hi = SLIM_AT[1] - 0.12, SLIM_AT[1] + SLIM_AT[2] + 0.1
     m -= slim(0.12, lo, hi) + slim(0.12, lo, hi).translate([0, 0, -20])
-    m -= block(-9, 9, -30, lo + 0.01, 7, 104.2) + block(-9, 9, -21.6, lo + 0.01, 0, 8) + block(-9, 9, hi - 0.01, -15.7, 0, 98.8)
+    m -= block(-9.25, 9.25, -30, lo + 0.01, 7, 104.2) + block(-9.25, 9.25, -21.6, lo + 0.01, 0, 8) + block(-9, 9, hi - 0.01, -15.7, 0, 98.8)
     m -= block(-9, 9, -20, -10.5, 70.9, 80)
     return m - bosses(0.4, 70, 76) - screw_way(3.6, 0, FOOT - 1.85) - screw_way(1.5, 0, 9)
 

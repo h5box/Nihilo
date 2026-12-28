@@ -60,15 +60,20 @@ solid Sheet { brief "insulating sheet"; bought "ITW Formex GK-10BK, polypropylen
 // Stand in for the two boards: as large as those, with the room that their parts take.
 solid MotorBoard {
     brief "motor board"
-    bought "motor board" 5g // an estimate
+    bought "motor board" 4g // by the volumes of plate, copper and parts; 3.3 to 4.7 g, for nobody states what each part weighs
     color "#1a1c1f"
     plate board 1.6mm along y { circle 4.8mm at -11.8mm 0mm; circle 4.8mm at 11.8mm 0mm; circle 4.8mm at 0mm 9.6mm; circle 4.8mm at -7mm -9.6mm; circle 4.8mm at 7mm -9.6mm }
     hole screws 2.2mm in board.top through at -11.8mm 0mm, 11.8mm 0mm, 0mm 9.6mm
     box capacitors 15.6mm x 2.5mm x 6mm at 0mm -1.25mm -9.5mm
+    box transistors 17.2mm x 1mm x 14.6mm at 0mm 2.1mm -9.5mm
+    // Wires and solder towards the cone, bent flat.
+    box phases 15mm x 3mm x 3mm at 0mm 3.1mm -3.7mm
+    box plus 3.2mm x 3mm x 3.2mm at -10.4mm 3.1mm -6.9mm
+    box minus 3.2mm x 3mm x 3.2mm at 10.4mm 3.1mm -6.9mm
 }
 solid SlimBoard {
     brief "board of the handle"
-    bought "board of the handle" 6g // an estimate
+    bought "board of the handle" 8.4g // in the same way; 7.2 to 9.9 g
     color "#1a1c1f"
     plate board 1mm along y { circle 6mm at -7mm 3mm; circle 6mm at 7mm 3mm; circle 6mm at 7mm 99mm; circle 6mm at -7mm 99mm }
     box parts 17.8mm x 1.5mm x 96.5mm at 0mm -0.75mm 1mm
@@ -192,7 +197,8 @@ assembly Turning {
 // ------------------------------------------------------------------------------------------------------- what one can put on
 
 solid Bill { brief "bill: a nozzle for dust"; file "skins/bill.stl" in mm; material "PETG"; made printed; color "#f08a1c"; thin file 0.8mm }
-solid Cup { brief "soft cup for the valve of a storage bag"; file "skins/cup.stl" in mm; material "TPU"; made printed; color "#3a3d42"; thin file 1mm }
+// Of plastic without colour: it stands in front of the five lights, and they have to shine through.
+solid Cup { brief "soft cup for the valve of a storage bag"; file "skins/cup.stl" in mm; material "TPU"; made printed; color "#e3e6e2"; thin file 1mm }
 assembly WithBill {
     brief "The blower with its bill"
     put Whole as blower
@@ -207,7 +213,7 @@ assembly WithCup {
 machine Blower {
     brief "A hand-held blower"
     body Whole
-    link handle { body Still; mass 316g; centre 0mm 0.72mm 75.99mm; inertia 0.000884kgm2 0.00087kgm2 0.00012kgm2 0kgm2 0kgm2 -0.0000558kgm2 }
+    link handle { body Still; mass 318g; centre 0mm 0.54mm 75.62mm; inertia 0.000885kgm2 0.00087kgm2 0.00012kgm2 0kgm2 0kgm2 -0.0000562kgm2 }
     link wheel { body Turning; mass 8g; centre 0mm -11.15mm 0mm; inertia 0.0000011kgm2 0.00000163kgm2 0.0000011kgm2 0kgm2 0kgm2 0kgm2 }
     joint spin from handle to wheel {
         hinge y

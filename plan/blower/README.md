@@ -39,6 +39,7 @@ its blades. Six tongues, 0.25 mm wider than the ring they go into, hold it by fr
 
 **The cup** goes on the valve of a storage bag. Once the bag is empty nothing flows any more, and what a wheel of this speed can pull then is about 1 kPa, a guess; a vacuum cleaner pulls
 fifteen times as much. So it takes the air out of a bag and does not press it flat. No air cools the motor and its board then either: see [below](#how-warm-the-motor-gets).
+It hides the five lights from the front, so it is printed without colour and they shine through; whether one can still count them nobody has tried.
 
 ## The wheel must not break
 
@@ -93,12 +94,12 @@ By a sum of heat paths with many guesses in it, once the motor is as warm as it 
 - **When no air flows, nothing cools it**: a hand over the inlet, or the cup on an empty bag. 20 W warm the 32 g of the motor by 1.5 K each second. What protects the motor board feels the board, not
   the motor, and comes too late for it.
 - **Therefore full speed has a limit** until somebody has [measured the bell](../../examples/blower/MEASURE.md): the program of the motor board counts the heat of the motor from current and speed, with
-  13 J/K and 6 K/W, the worst case above, and takes speed back from 75 K above its own thermistor on, and from 115 °C in any case. That is some 75 s from cold. At 115 °C the bell should
-  have 85 to 90 °C with a stream, and 100 °C without one in a room of 40 °C.
+  13 J/K and 7 K/W, a little worse than the worst case above, and takes speed back from 75 K above its own thermistor on, and from 115 °C in any case. By its own count that is 38 s of full speed
+  from cold, and some 18 200 turns a minute after that. At 115 °C the bell should have 85 to 90 °C with a stream, and 100 °C without one in a room of 40 °C.
 
 ## Air for the motor board
 
-The board loses 1.9 W at full speed and 3.4 W at 12 A for good, and would reach some 120 °C at full speed in still air of 25 °C, by its own model. So some air goes backwards. Between the vanes it does
+The board loses 1.9 W at full speed and 3.4 W at 12 A for good, and would reach some 114 °C at full speed in still air of 25 °C, by its own model. So some air goes backwards. Between the vanes it does
 39 m/s, at the outlet 24, so the pressure is higher outside than behind the wheel. Through nine slots of 1.5 mm near the tip of the cone, 0.6 L/s come in, 1 % of the stream. The front plate of the
 cone has nine holes of 2.5 mm, 3 mm in front of the six transistors and three shunts: jets of 14 to 15 m/s at 26 400 rpm, 11 at 20 000, 5 at 8000. The air leaves through the windows of the seat, past the
 motor, and through the gap behind the wheel. By a formula for rows of jets (Martin, 1977; the holes sit a little closer than it was made for) 1.9 W then keep the board some 15 to 30 K above the air, 3.4 W
@@ -129,10 +130,10 @@ FDM, 0.2 mm layers, except the three pieces of PA12, which come from a service i
 | `strip` | anthracite | PETG | 0.1 | its back | none |
 | `button` | orange | PETG | 0.5 | the end of its stem, in layers of 0.1 mm: its hollow face has to be on top | under its flange, 3 mm high |
 | `lights` | clear | PETG | 0.3 | its back | under the bar |
-| `tray` | anthracite | PETG | 11.4 | its lower side | under its rim, and up to the plate above the cells |
+| `tray` | anthracite | PETG | 11.3 | its lower side | under its rim, and up to the plate above the cells |
 | `foot` | orange | PETG | 6.0 | its lower side | none |
 | `bill` | orange | PETG | 35.7 | its six tongues, with a brim | none; its edge steps out by 1 mm above the ring |
-| `cup` | anthracite | TPU 95A | 19.8 | its wide rim | under the three arms |
+| `cup` | natural, without colour | TPU 95A | 19.8 | its wide rim | under the three arms |
 
 **The shell** is the only one of which everybody sees everything. Leaned back by 35 degrees it needs supports in four places: below its foot end, which the foot hides, in the seat of the guard,
 in the bore, which the stator hides, and in the seat of the ring at the outlet. Tell the slicer to support only what hangs over by more than 53 degrees from the upright: of the skin itself
