@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+all,amps,,-,4A,1
+all,absolute,VIN VOUT VBIAS ON,-0.3V,6V,1
+all,operating,VIN,0.8V,-,1
+all,operating,VBIAS,2.5V,5.5V,1
+all,theta-ja,,-,70C/W,1
+all,junction,,-,125C,1
+all,ambient,,-40C,105C,1
+all,esd-hbm,,-,2kV,1

@@ -548,6 +548,75 @@ class Tables(unittest.TestCase):
         self.assertIn("mpn,newtons,presses\nKEY4-160,1.6,200000\nKEY4-260,2.6,200000", text["key4.csv"])
         self.assertIn("param presses number\n", text["package.nhl"])
 
+    def test_a_pin_by_another_name_is_told(self):
+        name = next(one for one in sorted(os.listdir(os.path.join(EXAMPLES, "step-up"))))
+        with open(os.path.join(EXAMPLES, "step-up", name, "pins.csv"), encoding="utf-8") as one:
+            self.assertIn(",EN,", one.read())
+        with Changed("step-up/" + name) as home:
+            for file in ("pins.csv", "limits.csv", "values.csv"):
+                path = os.path.join(home, file)
+                with open(path, encoding="utf-8") as one:
+                    text = re.sub(r"(?<=[, =])EN(?=[, \n])", "nSHDN", one.read())
+                with open(path, "w", encoding="utf-8") as one:
+                    one.write(text)
+            text = written(home)["package.nhl"]
+        self.assertIn("EN input", text)
+        self.assertIn('assumes "EN is what the document calls nSHDN."', text)
+
+    def test_an_oscillator_with_and_without_its_enable(self):
+        text = written(os.path.join(EXAMPLES, "oscillator/CLOCK25"))["package.nhl"]
+        # 3 ns with 15 pF: 90.9 ohm. 50 and 5 millionths. Open, it runs, so something holds it up.
+        for word in ("drive 90.9ohm", "param hertz frequency 25MHz", "param starts time 3ms", "stimulus off 0 -55..55", "param enable number 1", "resistor hold VCC OE", "OE is what the document calls Standby."):
+            self.assertIn(word, text)
+        text = written(os.path.join(EXAMPLES, "oscillator/TICK32"))["package.nhl"]
+        self.assertIn("param hertz frequency 32.768kHz", text)
+        self.assertNotIn("param enable", text)
+        for old, new, why in (("waveform,-,cmos", "waveform,-,lvds", Missing), ("cl=15pF", "cl=?", Open), ("stability,-50ppm,-,50ppm", "stability,-,-,-", Missing), ("startup_time,-,1.5ms,3ms", "startup_time,-,1.5ms,?", Open)):
+            with self.subTest(new), Changed("oscillator/CLOCK25", "values.csv", old, new) as home, self.assertRaises(why):
+                written(home)
+
+    def test_a_switch_whose_gate_has_a_supply_of_its_own(self):
+        files = written(os.path.join(EXAMPLES, "load-switch/BIAS6"))
+        # 50 uA, less the half of 2 uA at the most that it takes while it is off; its current is judged at the supply of the model.
+        for word in ("VIN power-in operating 0.8V..5.5V", "VBIAS power-in draws 75uA operating 2.5V..5.5V", "GND RUN volts 6.6V", "en_volts 2.38V", "supply VIN on 0.5V", "ldo own VBIAS RUN"):
+            self.assertIn(word, files["package.nhl"])
+        self.assertIn("set q11.volts 0V", files["test/main.nhl"])
+        with Changed("load-switch/BIAS6", "limits.csv", "VBIAS,2.5V,5.5V", "VBIAS,-,5.5V") as home, self.assertRaises(Missing):
+            written(home)
+
+    def test_two_banks_of_buffers_let_go_one_after_the_other(self):
+        files = written(os.path.join(EXAMPLES, "logic/BANK8"))
+        for word in ("2Y4 output", "off-while 2OE high", "off-while 1OE high", '"model/gate-banks/banks.c"'):
+            self.assertIn(word, files["package.nhl"])
+        # While 1OE is off and 2OE is not, the first bank is pulled up and the second still drives.
+        self.assertIn("expect volts Y11_4 4.9V..5.05V from 4.1ms to 4.9ms", files["test/main.nhl"])
+        self.assertIn("expect volts Y11_5 0V..", files["test/main.nhl"])
+        with Changed("logic/BANK8", "pins.csv", "2Y4,", "2Y5,") as home, self.assertRaises(Missing):
+            written(home)
+
+    def test_a_transceiver_with_one_supply(self):
+        files = written(os.path.join(EXAMPLES, "logic/SWAP8"))
+        # 20 uA, and 1.5 mA for each of ten inputs that is high but not as high as the supply.
+        for word in ("VCC power-in draws 15mA", "A8 bidir supply VCC", "transceiver.c", "param volts_1 voltage 4.5V", "param volts_4 voltage 5V"):
+            self.assertIn(word, files["package.nhl"])
+        with Changed("logic/SWAP8", "values.csv", "a-to-b", "b-to-a") as home, self.assertRaises(Missing):
+            written(home)
+        with Changed("logic/SWAP8", "values.csv", "direction_high,-,a-to-b", "direction_low,-,a-to-b") as home, self.assertRaises(Missing):
+            written(home)
+
+    def test_gates_whose_pins_are_letters(self):
+        files = written(os.path.join(EXAMPLES, "logic/OLD2"))
+        # The weaker of 0.4 V at 0.4 mA and 1.5 V at 2 mA: 1 kohm, not 750 ohm.
+        for word in ("pin 1 1A input", "pin 3 1Y output", "pin 4 2Y output", "pin 8 3A input", "pin 11 4Y output", "pin 14 VCC", "drive 1kohm", "J for 1Y"):
+            self.assertIn(word, files["package.nhl"])
+        with Changed("logic/OLD2", "pins.csv", ",M,", ",Q1,") as home, self.assertRaises(Missing):
+            written(home)
+
+    def test_a_cell_that_one_person_read(self):
+        rows = [{"part": "all", "item": "output_low", "least": "-", "typical": "-", "most": "-", "condition": "vcc=5V isink=-", "page": "8"}]
+        fill(rows, {"at": "+ item=output_low condition=vcc=5V|isink=1mA", "is": "most=0.4V", "page": "3"})
+        self.assertEqual((rows[1]["condition"], rows[1]["most"], rows[1]["page"], rows[0]["most"]), ("vcc=5V isink=1mA", "0.4V", "3", "-"))
+
     def test_an_order_number_is_written_as_its_maker_writes_it(self):
         """The tables have `_` for a blank, and some numbers have a real one: the shop's list says which it is."""
         with Changed("switch/KEY4", "source.csv", "KEY4-160", "KEY4_160_LFS") as home:

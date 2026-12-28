@@ -152,7 +152,7 @@ pub fn of_unit(m: &Machine, id: usize, mount: &Pose) -> Vec<Wanted> {
 }
 
 pub fn is_cabled(m: &Machine, unit: usize, part: PartId) -> bool {
-    m.cables.iter().any(|c| [c.from, c.to].contains(&(unit, part)))
+    m.cables.iter().any(|c| [&c.from, &c.to].iter().any(|e| e.has(unit, part)))
 }
 
 /// Whether a name of the source, `hub` or `hub/usb`, means this part.

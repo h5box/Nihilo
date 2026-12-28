@@ -11,10 +11,11 @@
 #define SHORTED 1966
 #define BROKEN 63898
 
-/* Share of the supply that 4 V at the output give, out of 65536. The switch needs 0.2 s from the first pulse to there.
+/* Share of the supply that 4 V at the output give, out of 65536. The switch needs some 30 ms from the first pulse to
+ * there.
  */
 #define ARRIVED 48000
-#define PATIENCE_MS 300
+#define PATIENCE_MS 100
 #define REST_MS 1200
 
 /* Whether there may be pulses. The switch opens for good at a short, and a second without pulses closes it again; and

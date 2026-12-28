@@ -262,7 +262,7 @@ impl Lines<'_> {
         let mut reach: BTreeMap<UnitId, usize> = BTreeMap::new();
         for c in &self.m.cables {
             let carries = c.wires.iter().any(|w| matches!(ends_of(self.m, c, w), [Some(a), _] if self.of.get(&a) == Some(&pair.0)));
-            for unit in [c.from.0, c.to.0].into_iter().filter(|_| carries) {
+            for unit in [c.from.unit, c.to.unit].into_iter().filter(|_| carries) {
                 *reach.entry(unit).or_default() += 1;
             }
         }
