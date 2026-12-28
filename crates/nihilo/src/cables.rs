@@ -1,7 +1,7 @@
 //! What to make the cables of a machine from: those that are alike counted together, and what is bought for them.
 
 use nihilo_fab::Bought;
-use nihilo_ir::machine::{Cable, Machine, UnitId};
+use nihilo_ir::machine::{Cable, CableEnd, Machine, UnitId};
 use nihilo_ir::{PartDef, PartId, Sourcing};
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -17,6 +17,16 @@ type Key = ([String; 2], Vec<(String, String, String)>, u64, Option<String>);
 
 fn def(m: &Machine, (unit, part): (UnitId, PartId)) -> &PartDef {
     m.design(unit).def(part)
+}
+
+/// Whether all of an end is soldered into holes.
+pub fn is_soldered(m: &Machine, end: &CableEnd) -> bool {
+    end.parts.iter().all(|p| def(m, (end.unit, *p)).takes_wires())
+}
+
+/// Of all parts of an end.
+fn of_end(end: &CableEnd, one: impl Fn((UnitId, PartId)) -> String) -> String {
+    end.parts.iter().map(|p| one((end.unit, *p))).collect::<Vec<_>>().join(" + ")
 }
 
 fn socket(m: &Machine, (unit, part): (UnitId, PartId)) -> String {
@@ -35,12 +45,11 @@ fn short(v: f64) -> String {
 }
 
 fn key(m: &Machine, c: &Cable) -> Key {
-    let pin = |end, i: usize| def(m, end).pins[i].name.clone();
-    let mut wires: Vec<_> = c.wires.iter().map(|w| (pin(c.from, w.from), pin(c.to, w.to), short(w.section_mm2))).collect();
+    let mut wires: Vec<_> = c.wires.iter().map(|w| (m.contact(&c.from, w.from), m.contact(&c.to, w.to), short(w.section_mm2))).collect();
     let mut back: Vec<_> = wires.iter().map(|(a, b, s)| (b.clone(), a.clone(), s.clone())).collect();
     wires.sort();
     back.sort();
-    let ends = [c.from, c.to].map(|end| socket(m, end));
+    let ends = [&c.from, &c.to].map(|end| of_end(end, |p| socket(m, p)));
     let turned = [ends[1].clone(), ends[0].clone()];
     let (ends, wires) = if (&turned, &back) < (&ends, &wires) { (turned, back) } else { (ends, wires) };
     (ends, wires, (c.length_mm * 1e3).round() as u64, c.bought.as_ref().map(|b| b.what.clone()))
@@ -88,26 +97,28 @@ fn lines(m: &Machine) -> Vec<Line> {
     let one = |k: &Kind| {
         let c = k.like;
         let pieces = k.cables.len() * m.limits.quantity as usize;
-        let pin = |end, i: usize| def(m, end).pins[i].name.as_str();
         let mut sections: Vec<String> = c.wires.iter().map(|w| short(w.section_mm2)).collect();
         sections.dedup();
         let alike = sections.len() == 1;
         let wire = |w: &nihilo_ir::machine::Wire| {
             let own = if alike { String::new() } else { format!(" {} mm2", short(w.section_mm2)) };
-            format!("{} to {}{own}", pin(c.from, w.from), pin(c.to, w.to))
+            format!("{} to {}{own}", m.contact(&c.from, w.from), m.contact(&c.to, w.to))
         };
         let mut wires = c.wires.iter().map(wire).collect::<Vec<_>>().join(", ");
         if alike {
             let _ = write!(wires, ", {} mm2", sections[0]);
         }
-        let plug = |end| def(m, end).plug.clone().unwrap_or_else(|| "its package names none".into());
+        let plug = |at| match def(m, at) {
+            d if d.takes_wires() => "soldered".into(),
+            d => d.plug.clone().unwrap_or_else(|| "its package names none".into()),
+        };
         Line {
             pieces,
             length_mm: c.length_mm,
             all_m: pieces as f64 * c.length_mm * 1e-3,
             wires,
-            sockets: [c.from, c.to].map(|end| socket(m, end)),
-            plugs: [c.from, c.to].map(plug),
+            sockets: [&c.from, &c.to].map(|end| of_end(end, |p| socket(m, p))),
+            plugs: [&c.from, &c.to].map(|end| if is_soldered(m, end) { "soldered".into() } else { of_end(end, plug) }),
             bought: c.bought.as_ref().map(|b| b.what.clone()).unwrap_or_default(),
             names: k.cables.iter().map(|c| c.name.clone()).collect(),
         }
@@ -155,12 +166,13 @@ pub fn rows(m: &Machine) -> Vec<Vec<String>> {
 fn sockets(m: &Machine) -> Vec<((UnitId, PartId), BTreeSet<usize>)> {
     let mut out: Vec<((UnitId, PartId), BTreeSet<usize>)> = Vec::new();
     for c in &m.cables {
-        for (end, pins) in
-            [(c.from, c.wires.iter().map(|w| w.from).collect::<BTreeSet<_>>()), (c.to, c.wires.iter().map(|w| w.to).collect())]
-        {
-            match out.iter_mut().find(|(e, _)| *e == end) {
-                Some((_, all)) => all.extend(pins),
-                None => out.push((end, pins)),
+        for (end, side) in [(&c.from, 0), (&c.to, 1)] {
+            for at in end.parts.iter().map(|p| (end.unit, *p)).filter(|at| !def(m, *at).takes_wires()) {
+                let pins = c.wires.iter().map(|w| [w.from, w.to][side]).filter(|p| p.part == at.1).map(|p| p.pin);
+                match out.iter_mut().find(|(e, _)| *e == at) {
+                    Some((_, all)) => all.extend(pins),
+                    None => out.push((at, pins.collect())),
+                }
             }
         }
     }

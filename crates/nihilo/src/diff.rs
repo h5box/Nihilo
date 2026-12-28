@@ -4,6 +4,7 @@
 use crate::check::{self, checked, checked_machine};
 use crate::sim::Sim;
 use crate::{Command, Context, Done, Outcome};
+use nihilo_ir::machine::{CableEnd, Wire};
 use nihilo_ir::solid::{Form, Pose};
 use nihilo_ir::*;
 use nihilo_lang::{Found, LOCK_FILE, MachineProject, Project};
@@ -476,9 +477,10 @@ fn built(m: &machine::Machine) -> Vec<(String, Said)> {
         all.push((format!("joint {}", j.name), of));
     }
     for c in &m.cables {
-        let end = |(u, p): (usize, PartId)| format!("{}/{}", m.units[u].name, m.design(u).parts[p].path);
-        let wires = c.wires.iter().map(|w| format!("{}-{} {:.3} mm2", w.from + 1, w.to + 1, w.section_mm2)).collect::<Vec<_>>().join(", ");
-        let ends = format!("{} to {}", end(c.from), end(c.to));
+        let end = |e: &CableEnd| e.parts.iter().map(|p| m.part_name(e.unit, *p)).collect::<Vec<_>>().join(" and ");
+        let wire = |w: &Wire| format!("{} to {} {:.3} mm2", m.contact(&c.from, w.from), m.contact(&c.to, w.to), w.section_mm2);
+        let wires = c.wires.iter().map(wire).collect::<Vec<_>>().join(", ");
+        let ends = format!("{} to {}", end(&c.from), end(&c.to));
         all.push((
             format!("cable {}", c.name),
             said(vec![("goes from", ends), ("length", format!("{} mm", c.length_mm)), ("wires", wires)]),

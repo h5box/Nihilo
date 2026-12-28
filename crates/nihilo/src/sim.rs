@@ -9,7 +9,7 @@ use crate::stages::{Played, Sound, building, built, by_name, keep_currents, left
 use crate::view::runs::played_by;
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
-use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep, REST_SPEED};
+use nihilo_ir::machine::{CableEnd, JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep, REST_SPEED};
 use nihilo_ir::*;
 use nihilo_lab::side_by_side;
 use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
@@ -707,13 +707,15 @@ fn cuts(m: &Machine, sc: &MachineScenario, until: f64) -> Vec<String> {
     let one = |s: &MachineStep| {
         let MachineAction::Cut { cable, wire, .. } = &s.action else { return None };
         let c = &m.cables[*cable];
-        let contact =
-            |(unit, part): (usize, PartId), pin: usize| format!("{}.{}", m.part_name(unit, part), m.design(unit).def(part).pins[pin].name);
+        let contact = |e: &CableEnd, at: PinRef| {
+            let d = m.design(e.unit);
+            format!("{}.{}", m.part_name(e.unit, at.part), d.def(at.part).pins[at.pin].name)
+        };
         let what = match wire {
             None => format!("cable {}", c.name),
             Some(w) => {
                 let w = &c.wires[*w];
-                format!("the wire of {} from {} to {}", c.name, contact(c.from, w.from), contact(c.to, w.to))
+                format!("the wire of {} from {} to {}", c.name, contact(&c.from, w.from), contact(&c.to, w.to))
             }
         };
         Some(format!("{what} at {}", format_si(rounded(s.at), Unit::Second)))

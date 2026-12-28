@@ -1,0 +1,25 @@
+package "0.1.0"
+brief "The fan of the blower as a load on a shaft"
+
+// Air takes a torque that grows with the square of the speed, k w^2. k is a first guess: 55 W at the shaft at 25000 rpm, by
+// arithmetic from the area of the tube, a flow coefficient of 0.45 and 50 % efficiency. Nobody has measured it.
+part Fan {
+    class harness
+    brief "Fan on a shaft: torque k w^2, and what a hand or a thing in it does"
+    pin 1 SHAFT passive
+    port shaft SHAFT { shaft SHAFT }
+    param k number 0.00000000306 "Nm s2: torque at the shaft for each (rad/s)^2"
+    // An axial fan needs its greatest torque when nothing flows, for the blades then stall; one that throws the air outwards needs
+    // its least. How much more is a guess: for low blades at a flow coefficient of 0.45 tables show a fifth to a half.
+    param shut number 0.35 "share by which the torque grows with the inlet shut"
+    // Nm with which a thing in the blades holds them: twice what the motor can give at 30 A.
+    param hold number 0.2 "Nm that hold a jammed fan"
+    // Wheel, spinner, nut and washer of the blower by its drawings, 8.1 g, counted as full PA12 of 1.01 g/cm3. An estimate: nobody has
+    // weighed them. 0 where the bodies of a machine bring it.
+    stimulus inertia 0.00000164 0..0.0001 "kg m2 of the impeller"
+    stimulus covered 0 0..1 passing "share of the inlet that a hand covers"
+    stimulus air 1 0..1 passing "share of the torque of the air that is there; 0: a wheel in nothing, the least load there can be"
+    stimulus blown 0 0..0.1 passing "Nm with which air from outside turns it"
+    stimulus jammed 0 0..1 passing "1: something holds the blades"
+    behavior "fan.c" { symbol fan }
+}

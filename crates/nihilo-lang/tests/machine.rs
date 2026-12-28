@@ -601,7 +601,7 @@ fn a_machine_in_a_machine_is_the_same_as_written_out() {
             j.drive.iter_mut().for_each(|d| d.unit = unit(d.unit));
         }
         for c in &mut m.cables {
-            (c.from.0, c.to.0) = (unit(c.from.0), unit(c.to.0));
+            (c.from.unit, c.to.unit) = (unit(c.from.unit), unit(c.to.unit));
             c.over.iter_mut().for_each(|j| *j = joint(*j));
         }
         for s in &mut m.stops {

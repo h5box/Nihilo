@@ -1,0 +1,9 @@
+# Abracon, revision I, 1/8/2025
+part,what,pin,low,high,page
+Asdmb,absolute,OE,-0.3V,,5
+Asdmb,over-supply,OE,,0.3V,5
+Asdmb,absolute,VCC,-0.3V,4.0V,5
+Asdmb,operating,VCC,1.8V,3.3V,1
+Asdmb,junction,,,150C,5
+Asdmb,ambient,,-40C,85C,6
+Asdmb,esd-hbm,,,4000V,5

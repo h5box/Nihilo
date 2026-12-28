@@ -1,0 +1,53 @@
+package "0.1.0"
+brief "The converter for 3.3 V, with what this board takes at its input"
+use passive
+use model/converter
+use power/tps563201
+
+// All of it is `power/tps563201`, written from Texas Instruments SLVSD90 and SLVSD90B; its comments say what the model leaves out. Of our own are
+// the two `max`: VIN and EN have more than 1.5 mm2 of pads on the supply of 12 A together, and without them the layout looks for a way that
+// brings all of the 12 A there. It feeds the chip, the lamp and what the gate driver takes at 3.3 V, 0.2 A together at the most (an estimate), for which
+// some 0.1 A flow into VIN. The part itself bears more.
+part SmallBuck {
+    class regulator
+    brief "TPS563201DDCR, 3 A, SOT-23-6"
+    pin 1 GND ground
+    // For 10 ns; -2 V otherwise.
+    pin 2 SW power-out absolute -3.5V..21V required
+    pin 3 VIN power-in operating 4.5V..17V absolute -0.3V..19V max 0.4A
+    pin 4 VFB analog absolute -0.3V..6V required
+    pin 5 EN input vih 1.6V vil 0.8V absolute -0.3V..19V max 1mA
+    pin 6 VBST analog supply SW over-supply 6V absolute -0.3V..25V required
+    need decoupling VIN 10uF within 5mm
+    need decoupling VBST to SW 100nF within 5mm
+    model {
+        bridge stage VIN HALF GND hertz 580kHz ron_high 90mohm ron_low 52mohm vf 0.8V on 0
+        // Part of both switches: what flows through it is the current of the coil.
+        resistor sense HALF SW ohms 5mohm
+        // Of both switches, an estimate.
+        capacitor node SW GND farads 150pF esr 200ohm
+        load self VIN GND amps 1uA volts_min 1V
+        resistor enable_pull EN GND ohms 400kohm
+        resistor boot VBST SW ohms 1Mohm
+    }
+    behavior "power/tps563201/buck.c" { symbol buck; supply VIN on 4V off 3.6V }
+    rating { amps 3A; theta-ja 92.6C/W; junction -40C..125C; esd-hbm 3kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS563201DDCR"; lcsc "C116592"
+        cpl 180deg
+        price 0.0643USD from 10; price 0.0517USD from 100; price 0.0451USD from 300
+        price 0.0398USD from 3000; price 0.0379USD from 6000; price 0.0367USD from 9000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps563201.pdf"
+    }
+    // Six leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-6" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0mm
+        pad 6 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

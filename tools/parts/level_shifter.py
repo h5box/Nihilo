@@ -3,7 +3,7 @@ that find it out by themselves."""
 
 import re
 from case import case_name
-from logic import at, level, line_through, points
+from logic import at, level, line_through, points, reach as span_of
 from package import Part, call, derived_watts, words
 from sheet import Missing, Product, number, plain, si
 
@@ -32,31 +32,54 @@ def pairs(names):
     return [(name, "B" + name[1:]) for name in a]
 
 
+def timed(p):
+    """Four supplies, the lowest first, with the time a signal takes at each: the lines of the table, and the last one again."""
+    found = {}
+    for line in p.lines("delay"):
+        span = span_of(line.condition.get("vcc", "-"))
+        if span and (line.typical or line.most):
+            found[sum(span) / 2] = number(line.typical or line.most)
+            wide = span
+    if not found:
+        raise Missing("delay with its vcc")
+    if len(found) == 1:
+        found = dict.fromkeys(wide if wide[0] < wide[1] else (0.9 * wide[0], wide[1]), *found.values())
+    times = sorted(found.items())
+    if len(times) > 4:
+        times = times[:1] + times[-3:]
+    return times + times[-1:] * (4 - len(times))
+
+
 def build(sheet, row):
     p = Product(sheet, row)
     pins = p.pins(("OE", "DIR"))
-    way, drives = p.text("direction"), p.text("drives")
+    # A transceiver is among the gates: one supply for both sides, and what a gate is asked.
+    single = sheet.family == "logic"
+    if single and (p.text("function"), p.text("output")) != ("buffer", "three-state"):
+        raise Missing("a model for pins that are input and output in turn, of anything but a buffer that lets go")
+    way, drives = ("pin", "strong") if single else (p.text("direction"), p.text("drives"))
     if (way, drives) not in (("pin", "strong"), ("auto", "weak")):
         raise Missing("a model for the direction `%s` with outputs that are `%s`: it knows pin with strong, and auto with weak" % (way, drives))
     strong = drives == "strong"
     names = {name: kind for name, kind, _ in pins if kind != "no-connect"}
     lines = pairs([name for name, kind in names.items() if kind in ("bidir", "analog")])
     controls = [name for name, kind in names.items() if kind == "input"]
-    if set(controls) - {"DIR", "OE"} or ("DIR" in controls) != strong or len(lines) != p.need("lines"):
+    if set(controls) - {"DIR", "OE"} or ("DIR" in controls) != strong or len(lines) != p.need("gates" if single else "lines"):
         raise Missing("a model for these inputs: " + " ".join(controls))
     if len(lines) not in ((1, 2, 4, 7, 8) if strong else (1, 2, 4, 8)):
         raise Missing("a model for %d lines" % len(lines))
-    if "VCCA" not in names or "VCCB" not in names:
-        raise Missing("a model for supplies that are not VCCA and VCCB")
+    supplies = {"A": "VCC", "B": "VCC"} if single else {"A": "VCCA", "B": "VCCB"}
+    if any(name not in names for name in supplies.values()):
+        raise Missing("a model for supplies that are not " + " and ".join(sorted(set(supplies.values()))))
     if strong and p.text("direction_high") != "a-to-b":
         raise Missing("direction_high: a model for `%s`, it knows a-to-b" % p.text("direction_high"))
     active = "low" if strong else "high"
-    if "OE" in controls and p.text("enable_active") != active:
-        raise Missing("enable_active: a model for `%s`, here it knows %s" % (p.text("enable_active"), active))
+    if "OE" in controls and p.text("enable_level" if single else "enable_active") != active:
+        raise Missing("enable_active: a model for `%s`, here it knows %s" % (p.text("enable_level" if single else "enable_active"), active))
 
     reach, vih, vil, drive, cells = {}, {}, {}, {}, {}
     for side in "AB":
-        vcc = "VCC" + side
+        vcc = supplies[side]
         least, top, page = p.limit("operating", vcc)
         if not least or not top:
             raise Missing("limits operating " + vcc)
@@ -79,14 +102,21 @@ def build(sheet, row):
             drive[side] = hold
             cells[side] = " drive %s pull %s" % (si(PUSH, "ohm"), si(hold, "ohm"))
     delay = p.need("delay", ("most", "typical"))
-    draws = [p.value("supply_current_" + side, ("most", "typical")) for side in "ab"]
+    draws = [p.value("supply_current" if single else "supply_current_" + side, ("most", "typical")) for side in "ab"]
     if None in draws:
-        raise Missing("supply_current_a and supply_current_b")
+        raise Missing("supply_current" if single else "supply_current_a and supply_current_b")
+    more = (p.value("supply_current_step", ("typical", "most")) or 0.0) * (len(lines) + len(controls)) if single else 0.0
     many = len(lines)
-    span = "%s to %s and %s to %s" % tuple(words(one) for side in "AB" for one in reach[side][:2])
+    span = " and ".join("%s to %s" % tuple(words(one) for one in reach[side][:2]) for side in ("A" if single else "AB"))
     part = Part(p, "logic", "%s, %s, %s, %s, %s" % (p.number, "one line" if many == 1 else "%d lines" % many, "a pin says the direction" if strong else "between outputs, it finds the direction by itself", span, case_name(p)))
     part.uses = ["passive", "logic/translator"]
-    if strong:
+    if single:
+        times = timed(p)
+        part.extra = ["param volts_%d voltage %s" % (i + 1, si(v, "V")) for i, (v, _) in enumerate(times)] + ["param delay_%d time %s" % (i + 1, si(t, "s")) for i, (_, t) in enumerate(times)] + ["param input_slow time 0ns", "param on number 1", "param off number 1"]
+        part.estimate("That it changes its direction in the time in which a signal comes through is an estimate.")
+        if more:
+            part.notes.append("Left out of the simulation: the current that an input takes which is high, but well below the supply. The supply is planned for %s with all of them so." % words(si(draws[0] + more, "A")))
+    elif strong:
         # The model has four supplies with a time for each; the table has one time.
         low, high = min(number(reach[side][0]) for side in "AB"), max(number(reach[side][1]) for side in "AB")
         part.extra = ["param volts_%d voltage %s" % (i + 1, si(low + (high - low) * i / 3, "V")) for i in range(4)] + ["param delay_%d time %s" % (i + 1, si(delay, "s")) for i in range(4)] + ["param input_slow time 0ns", "param on number 1", "param off number 1"]
@@ -107,13 +137,13 @@ def build(sheet, row):
             continue
         text = part.absolute(name).strip()
         if kind == "power-in":
-            side = name[-1]
+            side = "A" if single else name[-1]
             least, top, page = reach[side]
-            text = "draws %s operating %s..%s %s" % (si(draws["AB".index(side)], "A"), least, top, text)
+            text = "draws %s operating %s..%s %s" % (si(draws["AB".index(side)] + more, "A"), least, top, text)
             part.limits.append(("operating", name, least, top, page))
         elif name in sides:
             side = sides[name]
-            text = "supply VCC%s %s %s %s%s%s" % (side, level("vih", vih[side]), level("vil", vil[side]), text, cells[side], tail)
+            text = "supply %s %s %s %s%s%s" % (supplies[side], level("vih", vih[side]), level("vil", vil[side]), text, cells[side], tail)
             carries, page = p.limit("max", name)[1:]
             if not carries:
                 carries, page = p.limit("amps")[1:]
@@ -126,14 +156,14 @@ def build(sheet, row):
             high, low = points(own, ["input_high"], "least", supply), points(own, ["input_low"], "most", supply)
             if not high or not low:
                 raise Missing("input_high and input_low of " + p.raw[name])
-            text = "supply VCCA %s %s %s%s required" % (level("vih", line_through(high, True)), level("vil", line_through(low, False)), text, tail)
+            text = "supply %s %s %s %s%s required" % (supplies["A"], level("vih", line_through(high, True)), level("vil", line_through(low, False)), text, tail)
         part.pin(name, kind if name not in sides else "bidir", pads, text)
-    part.needs += ["need decoupling VCCA 100nF within 5mm", "need decoupling VCCB 100nF within 5mm"]
+    part.needs += ["need decoupling %s 100nF within 5mm" % name for name in sorted(set(supplies.values()))]
     begins = number(reach["A"][0])
-    part.behavior = ['behavior "logic/translator/%s" { symbol %s; supply VCCA on %s off %s }' % (
-        *(("transceiver.c", "transceiver_model") if strong else ("weak_buffer.c", "weak_buffer")), si(0.92 * begins, "V"), si(0.8 * begins, "V"))]
+    part.behavior = ['behavior "logic/translator/%s" { symbol %s; supply %s on %s off %s }' % (
+        *(("transceiver.c", "transceiver_model") if strong else ("weak_buffer.c", "weak_buffer")), supplies["A"], si(0.92 * begins, "V"), si(0.8 * begins, "V"))]
     part.notes.append("The levels of its inputs are straight lines over the supply that lie inside what the document guarantees.")
-    part.estimate("The supply at which it begins to work is an estimate, 0.92 times the lowest at VCCA and 1.5 V at VCCB.")
+    part.estimate("The supply at which it begins to work is an estimate, 0.92 times the lowest%s." % ("" if single else " at VCCA and 1.5 V at VCCB"))
     if not strong and p.text("supply_order") == "a-below-b":
         part.notes.append("VCCA may not be above VCCB for longer than it takes to rise: the model says so.")
     part.rate_as_read("theta-ja", "junction", "ambient", "esd-hbm")
@@ -141,9 +171,11 @@ def build(sheet, row):
     if "theta-ja" in part.ratings:
         derived_watts(part)
     part.draw([one[0] for one in part.table])
-    volts = {"A": min(number(reach["A"][1]), 3.3), "B": min(number(reach["B"][1]), 5.0)}
-    part.told = dict(lines=lines, strong=strong, enable="OE" in controls, active=active, volts=volts, drive=drive, delay=delay, vih={s: at(vih[s], volts[s]) for s in "AB"}, vil={s: at(vil[s], volts[s]) for s in "AB"},
-                     grounds=[name for name, kind, _ in pins if kind == "ground"], absolute=p.limit("absolute", "VCCA")[1])
+    volts = {"A": min(number(reach["A"][1]), 5.0 if single else 3.3), "B": min(number(reach["B"][1]), 5.0)}
+    if single:
+        part.bench = bench
+    part.told = dict(supplies=supplies, lines=lines, strong=strong, enable="OE" in controls, active=active, volts=volts, drive=drive, delay=delay, vih={s: at(vih[s], volts[s]) for s in "AB"}, vil={s: at(vil[s], volts[s]) for s in "AB"},
+                     grounds=[name for name, kind, _ in pins if kind == "ground"], absolute=p.limit("absolute", supplies["A"])[1])
     return part
 
 
@@ -165,7 +197,7 @@ def bench(names):
                 b = "BA"["AB".index(a)]
                 u, i_net, l_net = "u%s%s" % (a.lower(), n), "I%s%s" % (a, n), "L%s%s" % (a, n)
                 nets += [i_net, l_net]
-                device += ["net " + i_net, "net " + l_net, "%s: %s" % (u, call(name, group, part)), "%s.VCCA -- VA%s" % (u, n), "%s.VCCB -- VB%s" % (u, n)] + ["%s.%s -- GND" % (u, one) for one in t["grounds"]]
+                device += ["net " + i_net, "net " + l_net, "%s: %s" % (u, call(name, group, part)), *("%s.%s -- V%s%s" % (u, name, side, n) for name, side in {t["supplies"][s]: s for s in "AB"}.items())] + ["%s.%s -- GND" % (u, one) for one in t["grounds"]]
                 if strong:
                     device.append("%s.DIR -- %s" % (u, "VA" + n if a == "A" else "GND"))
                 if t["enable"]:
@@ -217,13 +249,11 @@ device Wrong {
     net MAIN %s
     net GND ground
     u: %s
-    u.VCCA -- MAIN
-    u.VCCB -- MAIN
-%s    harness {
+%s%s    harness {
         main: BenchSupply
         main.P -- MAIN
         main.N -- GND
     }
     board { test-points none }
 }
-""" % (part.path, si(volts, "V", 4), call(name, group, part), "".join("    u.%s -- GND\n" % one for one in ties))
+""" % (part.path, si(volts, "V", 4), call(name, group, part), "".join("    u.%s -- MAIN\n" % one for one in sorted(set(t["supplies"].values()))), "".join("    u.%s -- GND\n" % one for one in ties))

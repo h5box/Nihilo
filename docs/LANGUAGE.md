@@ -874,6 +874,18 @@ the motor says.
 
 **Cables** join two connectors. Without any `wire` contacts of the same name are joined, except `no-connect`.
 
+Wires may also be soldered into holes: a part of class `test-point` whose pads have a `drill` each. If the holes of one end belong to several parts, all of them are named, and a contact by its part:
+
+```
+cable power from grip/wires to drive/bat_p drive/bat_m {
+    length 80mm; section 1.3mm2
+    wire MOTP to bat_p                // or bat_p.P: the part has one contact only
+    wire MOTM to bat_m
+}
+```
+
+`cut power.bat_p` cuts one of them. The pages say solder instead of plug, and which wire goes into which hole. Several cables may end at one part, but only one wire in a hole (J001).
+
 **Buses:** `check` works out how much of the time is taken.
 
 ```

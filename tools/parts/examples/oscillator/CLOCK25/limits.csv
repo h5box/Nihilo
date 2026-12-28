@@ -1,0 +1,8 @@
+part,what,pin,low,high,page
+all,absolute,Vdd,-0.3V,4V,1
+all,absolute,Standby,-0.3V,-,1
+all,over-supply,Standby,-,0.3V,1
+all,operating,Vdd,1.8V,3.3V,1
+all,junction,,-,150C,1
+all,ambient,,-40C,85C,1
+all,esd-hbm,,-,2kV,1
