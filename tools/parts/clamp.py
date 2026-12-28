@@ -183,7 +183,7 @@ def source(n, ohms):
 
 def bench_zener(names):
     """The test current of the table through each, then as much forwards as the table has there."""
-    device, harness, steps = [], [], []
+    device, harness, steps, rests, lasts = [], [], [], [], 4
     for g, (name, group) in enumerate(names):
         for i, part in enumerate(group[:4]):
             t, n = part.told, "%d%d" % (g + 1, i + 1)
@@ -195,11 +195,15 @@ def bench_zener(names):
             volts, amps, typical = t["front"]
             steps += ["set s%s.volts %s" % (n, si(t["volts"] + ohms * t["amps"], "V", 5)), "expect volts K%s %s..%s from 1ms to 2ms" % (n, si(low, "V", 4), si(high, "V", 4))]
             back = min(ohms * amps + volts, 1000)
-            steps += ["at 2ms set s%s.volts -%s over 100us" % (n, si(back, "V", 5)), "expect volts K%s -%s..-%s from 3ms" % (n, si(1.02 * volts, "V", 4), si((0.95 if typical else 0.5) * volts, "V", 4))]
+            steps += ["at 2ms set s%s.volts -%s over 100us" % (n, si(back, "V", 5)), "expect volts K%s -%s..-%s from 3ms@" % (n, si(1.02 * volts, "V", 4), si((0.95 if typical else 0.5) * volts, "V", 4))]
+            # What flows forwards for 2 ms and what it bears on average.
+            rests.append("at 4ms set s%s.volts 0V over 100us" % n)
+            lasts = max(lasts, math.ceil(2.5 * (amps + t["amps"]) / number(part.atoms["amps"])) if "amps" in part.atoms else 4)
     text = "// The test current of the table through each of them, and then the other way.\n"
     text += "use world/bench-source\nuse %s\n\ndevice Test {\n    net GND ground\n" % names[0][1][0].path
     text += "".join("    %s\n" % line for line in device) + "    harness {\n" + "".join("        %s\n" % line for line in harness)
-    text += "    }\n    board { test-points none }\n}\n\nscenario clamps for 4ms {\n" + "".join("    %s\n" % line for line in steps) + "}\n"
+    text += "    }\n    board { test-points none }\n}\n\nscenario clamps for %dms {\n" % lasts
+    text += "".join("    %s\n" % line.replace("@", " to 4ms" if lasts > 4 else "") for line in steps + (rests if lasts > 4 else [])) + "}\n"
     part = names[0][1][0]
     return {"main.nhl": text, "wrong/no-resistor.nhl": no_resistor(part, "d: %s" % call(names[0][0], names[0][1], part), "K", "A", part.told["burns"])}
 

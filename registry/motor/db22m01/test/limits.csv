@@ -1,0 +1,7 @@
+# Nanotec, DB22M01, revision 4, 08.09.17
+part,what,pin,low,high,page
+Db22m01,operating,VHALL,,,-
+Db22m01,volts,,,24V,1
+Db22m01,amps,,,0.265A,1
+Db22m01,peak-amps,,,0.795A,1
+Db22m01,ambient,,-10C,50C,1

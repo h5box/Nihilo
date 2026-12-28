@@ -1,0 +1,6 @@
+part,pad,name,kind
+Ina193,1,OUT,analog
+Ina193,2,GND,ground
+Ina193,3,VINP,analog
+Ina193,4,VINN,analog
+Ina193,5,VP,power-in

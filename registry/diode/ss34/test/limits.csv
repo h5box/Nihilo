@@ -1,0 +1,23 @@
+# Microdiode Electronics (Shenzhen), revision 2025A6
+part,what,pin,low,high,page
+SS34,volts,,,40V,1
+SS34,amps,,,3.0A,1
+SS34,theta-ja,,,70C/W,1
+SS34,junction,,-55C,125C,1
+SS34,ambient,,,,-
+SS34,peak-amps,,,80A,1
+SS34,watts,,,,-
+SS32,volts,,,20V,1
+SS32,amps,,,3.0A,1
+SS32,theta-ja,,,70C/W,1
+SS32,junction,,-55C,125C,1
+SS32,ambient,,,,-
+SS32,peak-amps,,,80A,1
+SS32,watts,,,,-
+SS36,volts,,,60V,1
+SS36,amps,,,3.0A,1
+SS36,theta-ja,,,70C/W,1
+SS36,junction,,-55C,125C,1
+SS36,ambient,,,,-
+SS36,peak-amps,,,80A,1
+SS36,watts,,,,-

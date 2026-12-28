@@ -1,0 +1,59 @@
+package "1.0.0"
+brief "Gate driver for a half bridge, 1.6 A, 5.5 V to 16 V, VSON-10"
+
+use gate-driver/half-bridge
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLUSDP6A, revision A, JULY
+// 2023.
+part Lm5108 {
+    class other
+    brief "LM5108DRCR, gate driver for a half bridge, 1.6 A, 5.5 V to 16 V, VSON-10"
+    pin 1 VDD power-in draws 290uA operating 5.5V..16V absolute -0.3V..20V
+    pin 2 NC no-connect
+    pin 3 HB passive absolute -0.3V..110V supply HS over-supply 20V required
+    pin 4 HO passive supply HB absolute -0.3V.. over-supply 0.3V
+    pin 5 HS passive absolute -5V..105V required operating -1V..100V
+    pin 6 EN input supply VDD vih 1.65V vil 1V required pull 250kohm absolute -0.3V..20V
+    pin 7 HI input supply VDD vih 2.3V vil 1V pull 250kohm absolute -0.3V..20V
+    pin 8 LI input supply VDD vih 2.3V vil 1V pull 250kohm absolute -0.3V..20V
+    pin 9 VSS ground
+    pin 10 LO passive supply VDD absolute -0.3V.. over-supply 0.3V
+    pin EP EP ground
+    param on time 20ns
+    param off time 20ns
+    param dead time 0s
+    param locks number 1
+    param boot_on voltage 3.7V
+    param boot_off voltage 3.4V
+    param boot_most voltage 20V
+    param standby current 280uA
+    param keeps-apart text "HO LO"
+    need decoupling VDD 1uF within 5mm
+    need decoupling HB to HS 100nF within 5mm
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
+    assumes "Its diode to the floating supply is an estimate; the document has 0.55 V."
+    model {
+        switch h_up HB HO ron 5.01ohm roff 100Mohm
+        switch h_down HO HS ron 3.64ohm roff 100Mohm closed 1
+        switch l_up VDD LO ron 5.01ohm roff 100Mohm
+        switch l_down LO VSS ron 3.64ohm roff 100Mohm closed 1
+        load q HB HS amps 130uA
+        diode boot VDD HB is 1e-9A rs 2ohm
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VDD on 5V off 4.5V }
+    rating { watts 2.1W; theta-ja 47.3C/W; theta-jb 4.4C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 500V }
+    source {
+        maker "Texas Instruments"; mpn "LM5108DRCR"
+        datasheet "https://www.ti.com/lit/ds/symlink/lm5108.pdf"
+    }
+    footprint "VSON-10" {
+        dual 10 pitch 0.5mm span 2.8mm pad 0.6mm x 0.24mm rect
+        thermal EP 1.65mm x 2.4mm vias
+        pin1 -2.2mm 1mm
+    }
+    body 3mm x 3mm x 1mm color "#202020"
+}

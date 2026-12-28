@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "3 contacts, from the side, 1 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: Same Sky, revision 1.07, 04/15/2025.
+part Sj3523 {
+    class connector
+    brief "SJ-3523-SMT-TR, 3 contacts, from the side, 1 A"
+    pin 1 sleeve passive max 1A
+    pin 2 tip passive max 1A
+    pin 3 ring passive max 1A
+    pin 4 NC no-connect
+    assumes "The document marks no contact 1: look at the part beside the drawing before you wire it."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 12V; amps 1A; ambient -25C..85C }
+    source {
+        maker "Same Sky"; mpn "SJ-3523-SMT-TR"; lcsc "C4991872"
+        cpl 0deg guessed
+        price 1.2179USD; price 1.0032USD from 10; price 0.8852USD from 30
+        price 0.7508USD from 100; price 0.6917USD from 500; price 0.6655USD from 1000
+        as-of "2026-12-20"; datasheet "https://www.sameskydevices.com/product/resource/sj-352x-smt.pdf"
+    }
+    footprint "SJ-3523-SMT" {
+        pad 1 rect 2.2mm x 2.8mm at -4.7mm 0mm
+        pad 2 rect 2.8mm x 2.8mm at 4.7mm 0mm
+        pad 3 rect 2.2mm x 2.8mm at -2.7mm 7.4mm
+        pad 4 rect 2.6mm x 2.8mm at 8.7mm 4.45mm
+        hole 1.7mm at -3.6mm 3.7mm
+        hole 1.7mm at 3.4mm 3.7mm
+        pin1 -6.5mm 0mm
+        edge bottom 3.5mm
+    }
+    body 14.5mm x 6mm x 5mm at 0mm -0.5mm 0mm color "#e8e4d4"
+    opening plug 15.6mm x 6.2mm at 0mm -3.5mm 2.5mm
+}

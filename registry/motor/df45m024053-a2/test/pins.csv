@@ -1,0 +1,12 @@
+part,pad,name,kind
+Df45m024053A2,1,U,passive
+Df45m024053A2,2,V,passive
+Df45m024053A2,3,W,passive
+Df45m024053A2,8,VHALL,power-in
+Df45m024053A2,6,H1,open-drain
+Df45m024053A2,5,H2,open-drain
+Df45m024053A2,7,H3,open-drain
+Df45m024053A2,4,GND,ground
+Df45m024053A2,9,NC1,no-connect
+Df45m024053A2,10,NC2,no-connect
+Df45m024053A2,11,SHAFT,passive

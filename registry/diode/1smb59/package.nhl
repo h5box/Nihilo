@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "Zener diode, 5.1 V, SMB; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, 1SMB5913BT3/D, revision 10, August,
+// 2021.
+part N1smb59 {
+    class diode
+    brief "1SMB59, Zener diode, 5.1 V, SMB; and 1 more"
+    param clamps voltage
+    catalog "n1smb59.csv"
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+    assumes "The document has no capacitance: here it has none."
+    assumes "A straight line through 5.1 V at 73.5 mA, with the highest resistance of the table: below that current a real one gives way earlier. That its voltage moves with the temperature is left out."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    assumes "A straight line through 15 V at 25 mA, with the highest resistance of the table: below that current a real one gives way earlier. That its voltage moves with the temperature is left out."
+    model {
+        diode d A K is 2.18e-16A n 1.6 rs 375mohm bv bv rbv rbv
+    }
+    rating { watts 550mW; amps amps; theta-ja 226C/W; junction -65C..150C; ambient -65C..150C; esd-hbm 16kV }
+    source {
+        maker "onsemi"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/1smb5913bt3-d.pdf"
+    }
+    footprint "SMB" {
+        dual 2 pitch 1mm span 4.42mm pad 2.159mm x 2.743mm rect
+        pin1 -3.7895mm 0mm
+    }
+    body 4.32mm x 3.56mm x 2.47mm color "#202020"
+}

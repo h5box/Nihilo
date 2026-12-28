@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "220 ohm at 100 MHz, 3 A, 2012; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: TDK, beads_commercial_power_mpz2012_en,
+// 20190424.
+part Mpz2012 {
+    class inductor
+    brief "MPZ2012, 220 ohm at 100 MHz, 3 A, 2012; and 1 more"
+    param impedance resistance
+    param amps current at-least 1mA
+    catalog "mpz2012.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Only what it does to direct current is here, its largest resistance: neither what it holds back nor how it rings with the capacitor behind it."
+    model {
+        resistor r A B ohms ohms
+    }
+    rating { amps amps; ambient -55C..125C }
+    source {
+        maker "TDK"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/faf431921010bd6151d84a7da591b5d1.pdf?productCode=C21519"
+    }
+    footprint "2012" {
+        dual 2 pitch 1mm span 1.8mm pad 0.8mm x 1.2mm rect
+        pin1 -1.8mm 0mm
+    }
+    body 2mm x 1.25mm x 1.05mm color "#404048"
+}

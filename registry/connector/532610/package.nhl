@@ -1,0 +1,62 @@
+package "1.0.0"
+brief "2 contacts, 1.25 mm, from the side, 0.8 A; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Molex, PS-51021-024, revision N, 2012/03/09. The
+// case is drawn in PICOBLADE 1.25 SMT RIGHT ANGLE TIN PLATING TYPE.
+part N532610N0532610271 {
+    class connector
+    brief "0532610271, 2 contacts, 1.25 mm, from the side, 0.8 A"
+    pin 1 P1 passive max 0.8A
+    pin 2 P2 passive max 0.8A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    plug "51021-0200"
+    assumes "Takes 51021-0200 with contacts 50079-8*00."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 125V; amps 0.8A; ambient -40C..85C; wires 0.032mm2..0.13mm2 }
+    source {
+        maker "Molex"; mpn "0532610271"
+        datasheet "https://docs.rs-online.com/e77d/0900766b81380110.pdf"
+    }
+    footprint "53261-02" {
+        pad 1 rect 0.8mm x 1.6mm at -0.625mm 0mm
+        pad 2 rect 0.8mm x 1.6mm at 0.625mm 0mm
+        pad M1 rect 2.1mm x 3mm at -3.175mm -2.9mm
+        pad M2 rect 2.1mm x 3mm at 3.175mm -2.9mm
+        pin1 -1.725mm 0mm
+        edge bottom 4.9mm
+    }
+    body 7.25mm x 4.2mm x 3.4mm at 0mm -2.8mm 0mm color "#e8e4d4"
+    opening plug 8.35mm x 4.6mm at 0mm -4.9mm 1.7mm
+}
+
+part N532610N0532610471 {
+    class connector
+    brief "0532610471, 4 contacts, 1.25 mm, from the side, 0.8 A"
+    pin 1 P1 passive max 0.8A
+    pin 2 P2 passive max 0.8A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    pin 3 P3 passive max 0.8A
+    pin 4 P4 passive max 0.8A
+    plug "51021-0400"
+    assumes "Takes 51021-0400 with contacts 50079-8*00."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 125V; amps 0.8A; ambient -40C..85C; wires 0.032mm2..0.13mm2 }
+    source {
+        maker "Molex"; mpn "0532610471"
+        datasheet "https://docs.rs-online.com/e77d/0900766b81380110.pdf"
+    }
+    footprint "53261-04" {
+        pad 1 rect 0.8mm x 1.6mm at -1.875mm 0mm
+        pad 2 rect 0.8mm x 1.6mm at -0.625mm 0mm
+        pad M1 rect 2.1mm x 3mm at -4.425mm -2.9mm
+        pad 3 rect 0.8mm x 1.6mm at 0.625mm 0mm
+        pad 4 rect 0.8mm x 1.6mm at 1.875mm 0mm
+        pad M2 rect 2.1mm x 3mm at 4.425mm -2.9mm
+        pin1 -2.975mm 0mm
+        edge bottom 4.9mm
+    }
+    body 9.75mm x 4.2mm x 3.4mm at 0mm -2.8mm 0mm color "#e8e4d4"
+    opening plug 10.85mm x 4.6mm at 0mm -4.9mm 1.7mm
+}

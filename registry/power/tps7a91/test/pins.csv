@@ -1,0 +1,12 @@
+part,pad,name,kind
+Tps7a91,1,OUT,power-out
+Tps7a91,2,OUT,power-out
+Tps7a91,3,FB,analog
+Tps7a91,4,GND,ground
+Tps7a91,5,PG,open-drain
+Tps7a91,6,SS_CTRL,analog
+Tps7a91,7,EN,input
+Tps7a91,8,NR_SS,analog
+Tps7a91,9,IN,power-in
+Tps7a91,10,IN,power-in
+Tps7a91,EP,EP,ground

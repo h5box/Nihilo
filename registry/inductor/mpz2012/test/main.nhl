@@ -1,0 +1,43 @@
+// What it loses at its rated current.
+use passive
+use world/bench-supply
+use world/bench-load
+use inductor/mpz2012
+
+device Test {
+    net GND ground
+    net IN11 2V
+    net OUT11 2V
+    l11: Mpz2012(mpn: "MPZ2012S221AT000")
+    l11.A -- IN11
+    l11.B -- OUT11
+    net IN12 2V
+    net OUT12 2V
+    l12: Mpz2012(mpn: "MPZ2012S601AT000")
+    l12.A -- IN12
+    l12.B -- OUT12
+    harness {
+        s11: BenchSupply
+        s11.P -- IN11
+        s11.N -- GND
+        a11: BenchLoad
+        a11.P -- OUT11
+        a11.N -- GND
+        s12: BenchSupply
+        s12.P -- IN12
+        s12.N -- GND
+        a12: BenchLoad
+        a12.P -- OUT12
+        a12.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario loses for 12ms {
+    set s11.volts 2V
+    set s12.volts 2V
+    at 5ms set a11.amps 3A
+    expect volts OUT11 1.7293V..1.7901V from 9ms
+    at 5ms set a12.amps 2A
+    expect volts OUT12 1.6989V..1.8001V from 9ms
+}

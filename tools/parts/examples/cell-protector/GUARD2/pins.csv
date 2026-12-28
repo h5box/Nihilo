@@ -1,0 +1,7 @@
+part,pad,name,kind
+all,1,OD,output
+all,2,OC,output
+all,3,CS,analog
+all,4,VC,analog
+all,5,VDD,power-in
+all,6,VSS,ground

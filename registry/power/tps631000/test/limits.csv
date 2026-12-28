@@ -1,0 +1,15 @@
+# Texas Instruments, SLVSFH3C, revision C, AUGUST 2026
+part,what,pin,low,high,page
+Tps631000,absolute,VOUT,-0.3V,6V,4
+Tps631000,absolute,L2,-0.3V,6V,4
+Tps631000,absolute,L1,-0.3V,6V,4
+Tps631000,absolute,VIN,-0.3V,6V,4
+Tps631000,operating,VIN,1.6V,5.5V,4
+Tps631000,absolute,EN,-0.3V,6V,4
+Tps631000,absolute,MODE,-0.3V,6V,4
+Tps631000,absolute,FB,-0.3V,6V,4
+Tps631000,theta-ja,,,132.7C/W,4
+Tps631000,junction,,-40C,125C,4
+Tps631000,ambient,,-40C,125C,22
+Tps631000,esd-hbm,,,1000V,4
+Tps631000,watts,,,,-

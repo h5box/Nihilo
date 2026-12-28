@@ -1,0 +1,15 @@
+# Texas Instruments, SBOSA29A, revision A, NOVEMBER 2023
+part,what,pin,low,high,page
+Ina281,absolute,OUT,-0.3V,,3
+Ina281,over-supply,OUT,,0.3V,3
+Ina281,absolute,Vs,-0.3V,22V,3
+Ina281,operating,Vs,2.7V,20V,4
+Ina281,absolute,INP,-20V,120V,3
+Ina281,operating,INP,-4V,110V,4
+Ina281,absolute,INN,-20V,120V,3
+Ina281,operating,INN,-4V,110V,4
+Ina281,theta-ja,,,184.7C/W,4
+Ina281,junction,,,150C,3
+Ina281,ambient,,-40C,125C,4
+Ina281,esd-hbm,,,2000V,3
+Ina281,watts,,,,-

@@ -1,0 +1,47 @@
+package "1.0.0"
+brief "Brushless with Hall sensors, 48 V, 2.12 A, 110 mNm, 42 mm across"
+
+use model/brushless
+
+// Written by tools/parts from the tables that were read from its datasheet: Nanotec, DB42M01, revision 5, 16.06.15.
+part Db42m01 {
+    class motor
+    brief "DB42M01, brushless with Hall sensors, 48 V, 2.12 A, 110 mNm, 42 mm across"
+    pin 1 U passive
+    pin 2 V passive
+    pin 3 W passive
+    pin 4 VHALL power-in draws 15mA operating 4.5V..5.5V
+    pin 5 H1 open-drain
+    pin 6 H2 open-drain
+    pin 7 H3 open-drain
+    pin 8 GND ground
+    pin 9 SHAFT passive
+    off-board
+    mass 450g
+    port phases PHASES { u U; v V; w W }
+    port shaft SHAFT { shaft SHAFT }
+    param pairs number 4
+    param inertia number 4.8e-06
+    param drag number 0.026
+    param at-1 number 120
+    param at-2 number -120
+    param at-3 number 0
+    param works voltage 3.6V
+    assumes "The torque constant of the document, 0.052 Nm/A, is taken for that of a direct current switched from wire to wire by the sensors."
+    assumes "Left out: heat, iron that saturates, teeth that hold the rotor, and which way round is positive seen from the shaft."
+    assumes "Its windings are a delta; the model has the star that behaves alike between the wires."
+    assumes "The document does not agree with itself: by its torque constant it would turn at some 8700 rpm without a load, and it says 7800."
+    assumes "Its sensors want 5 V within a tenth: the document has the 5 V alone."
+    assumes "That its sensors are switches to ground, which need a resistor to a supply each, and together draw 15 mA, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: step (page 1), free speed (page 1), diameter (page 1)."
+    model {
+        pmsm windings U V W ohms 650mohm henries 1.3mH kt 0.04716 poles 8
+    }
+    behavior "model/brushless/halls.c" { symbol brushless_model }
+    rating { volts 48V; amps 2.12A; peak-amps 5.77A; ambient -10C..50C }
+    source {
+        maker "Nanotec"; mpn "DB42M01"; supplier "Nanotec"
+        datasheet "https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DB42/DB42M01.pdf"
+    }
+    body 42mm x 42mm x 60.3mm color "#404040"
+}

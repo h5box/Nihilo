@@ -1,0 +1,10 @@
+# Coilcraft, 806, 02/25/26
+part,what,pin,low,high,page
+XAL4020-222MEC,amps,,,5.5A,1
+XAL4020-222MEC,peak-amps,,,5.6A,1
+XAL4020-222MEC,volts,,,60V,1
+XAL4020-222MEC,ambient,,-40C,125C,1
+XAL4020-102MEC,amps,,,8.7A,1
+XAL4020-102MEC,peak-amps,,,8.7A,1
+XAL4020-102MEC,volts,,,60V,1
+XAL4020-102MEC,ambient,,-40C,125C,1

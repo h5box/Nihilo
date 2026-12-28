@@ -1,0 +1,4 @@
+# Murata, JENF243A_0018AQ-01
+part,what,pin,low,high,page
+Blm15,amps,,,300mA,1
+Blm15,ambient,,-55C,125C,1

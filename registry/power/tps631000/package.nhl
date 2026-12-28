@@ -1,0 +1,67 @@
+package "1.0.0"
+brief "Buck-boost, 2 A, SOT-5X3-8"
+
+use model/buckboost
+use model/four-switch
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSFH3C, revision C, AUGUST
+// 2026.
+part Tps631000 {
+    class regulator
+    brief "TPS631000DRLR, buck-boost, 2 A, SOT-5X3-8"
+    pin 1 VOUT power-out absolute -0.3V..6V required
+    pin 2 L2 analog absolute -0.3V..6V required
+    pin 3 L1 analog absolute -0.3V..6V required
+    pin 4 VIN power-in operating 1.6V..5.5V absolute -0.3V..6V
+    pin 5 EN input vih 1.2V vil 500mV absolute -0.3V..6V required
+    pin 6 MODE input vih 1.2V vil 500mV absolute -0.3V..6V required
+    pin 7 GND ground
+    pin 8 FB analog absolute -0.3V..6V required
+    param feedback voltage 500mV
+    param hertz frequency 2MHz
+    param gain number 24.4
+    param lag time 45.6us
+    param coil inductance 1uH
+    param most current 2.87A
+    param rise time 7.55ms
+    param stop voltage 5.88V
+    param skips number 1
+    param quiet current 150nA
+    param quiet_out current 8uA
+    param rest_amps current 500nA
+    param edge time 10ns
+    param gates capacitance 540pF
+    need decoupling VIN 22uF within 5mm
+    need decoupling VOUT 10uF within 5mm
+    assumes "L1 is what the document calls LX1."
+    assumes "L2 is what the document calls LX2."
+    assumes "Left out: what MODE changes; the levels named for it are those of EN."
+    assumes "The 2 A that its document promises at the output are not watched: only the limit of its switches, 3 A in the coil, holds the current."
+    assumes "Left out: a mode for an input near the output, in which both ends of the coil switch."
+    assumes "The maker's example has 16.9 uF at its output and a coil of 1 uH."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 24.4 A, which makes the loop cross at 35 kHz with the coil and the capacitor of the maker's example), what each edge costs (10 ns times voltage and current, and 540 pF charged to the higher voltage in each period), its bursts with little load (0.2 to 1.2 % above its voltage, 0.15 of its limit), and a tenth of its limit with which it starts."
+    assumes "Read by one person only so far, where all else was read by two: in low ohms (page 5), out low ohms (page 5), out high ohms (page 5)."
+    model {
+        bridge down VIN HALF GND hertz 2MHz ron_high 44mohm ron_low 49mohm vf 0.7V on 0
+        bridge up VOUT L2 GND hertz 2MHz ron_high 85mohm ron_low 50mohm vf 0.7V on 0
+        resistor sense HALF L1 ohms 1mohm
+        capacitor node1 L1 GND farads 100pF esr 50ohm
+        capacitor node2 L2 GND farads 100pF esr 50ohm
+        load self VIN GND amps 500nA volts_min 480mV
+        load held VOUT GND amps 0A volts_min 0.5V
+    }
+    behavior "model/four-switch/four.c" { symbol four_switch_model; supply VIN on 1.55V off 1.45V }
+    rating { watts 0.75W; theta-ja 132.7C/W; theta-jb 27.3C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 1000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS631000DRLR"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps631000.pdf"
+    }
+    footprint "SOT-5X3-8" {
+        dual 8 pitch 0.5mm span 1.48mm pad 0.67mm x 0.3mm rect
+        pin1 -1.575mm 0.75mm
+    }
+    body 1.2mm x 2.1mm x 0.6mm color "#202020"
+}

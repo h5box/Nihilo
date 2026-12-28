@@ -1,0 +1,10 @@
+part,pad,name,kind
+Tps7a49,1,OUT,power-out
+Tps7a49,2,FB,analog
+Tps7a49,3,NC,no-connect
+Tps7a49,4,GND,ground
+Tps7a49,5,EN,input
+Tps7a49,6,NR_SS,analog
+Tps7a49,7,DNC,no-connect
+Tps7a49,8,IN,power-in
+Tps7a49,EP,EP,ground

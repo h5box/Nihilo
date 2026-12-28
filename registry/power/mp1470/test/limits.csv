@@ -1,0 +1,13 @@
+# Monolithic Power Systems, revision 1.02, 8/27/2013
+part,what,pin,low,high,page
+Mp1470,absolute,SW,,17V,2
+Mp1470,absolute,IN,-0.3V,17V,2
+Mp1470,operating,IN,4.7V,16V,2
+Mp1470,absolute,FB,-0.3V,6V,2
+Mp1470,absolute,EN,-0.3V,6V,2
+Mp1470,absolute,BST,,,-
+Mp1470,over-supply,BST,,6V,2
+Mp1470,amps,,,2A,1
+Mp1470,theta-ja,,,100C/W,2
+Mp1470,junction,,-40C,125C,2
+Mp1470,watts,,,1.25W,2

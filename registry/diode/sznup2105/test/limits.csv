@@ -1,0 +1,8 @@
+# onsemi, NUP2105L/D, revision 13, December, 2026
+part,what,pin,low,high,page
+Sznup2105,standoff,,,24V,2
+Sznup2105,peak-amps,,,8.0A,1
+Sznup2105,junction,,-55C,150C,1
+Sznup2105,esd-contact,,,30kV,1
+Sznup2105,esd-hbm,,,16kV,1
+Sznup2105,ambient,,,,-

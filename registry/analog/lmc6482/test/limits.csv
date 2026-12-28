@@ -1,0 +1,24 @@
+# Texas Instruments, SNOS674J, revision J, SEPTEMBER 2024
+part,what,pin,low,high,page
+Lmc6482,absolute,OUTA,,,-
+Lmc6482,over-supply,OUTA,,0.3V,4
+Lmc6482,max,OUTA,,30mA,4
+Lmc6482,absolute,INAN,,,-
+Lmc6482,over-supply,INAN,,0.3V,4
+Lmc6482,absolute,INAP,,,-
+Lmc6482,over-supply,INAP,,0.3V,4
+Lmc6482,operating,VEE,-7.75V,0V,4
+Lmc6482,absolute,INBP,,,-
+Lmc6482,over-supply,INBP,,0.3V,4
+Lmc6482,absolute,INBN,,,-
+Lmc6482,over-supply,INBN,,0.3V,4
+Lmc6482,absolute,OUTB,,,-
+Lmc6482,over-supply,OUTB,,0.3V,4
+Lmc6482,max,OUTB,,30mA,4
+Lmc6482,absolute,VCC,,16V,4
+Lmc6482,operating,VCC,1.5V,15.5V,4
+Lmc6482,theta-ja,,,128.9C/W,5
+Lmc6482,junction,,-40C,85C,4
+Lmc6482,ambient,,-40C,85C,33
+Lmc6482,esd-hbm,,,1500V,4
+Lmc6482,watts,,,,-

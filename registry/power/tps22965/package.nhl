@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "5.7 V, 6 A, 16 mohm, WSON-8"
+
+use model/ldo
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSBJ0F, revision F, AUGUST
+// 2016.
+part Tps22965 {
+    class other
+    brief "TPS22965DSGR, 5.7 V, 6 A, 16 mohm, WSON-8"
+    pin 1 2 VIN power-in operating 0.8V..5.7V absolute -0.3V..6V
+    pin 3 ON input vih 1.1V vil 500mV absolute -0.3V..6V required
+    pin 4 VBIAS power-in draws 75uA operating 2.5V..5.7V absolute -0.3V..6V
+    pin 5 EP GND ground
+    pin 6 CT analog optional
+    pin 7 8 VOUT power-out operating 0V..5.7V absolute -0.3V..6V
+    param open-while-low text "VIN VOUT: ON"
+    param on_level number 1
+    need decoupling VIN 1uF within 4mm
+    assumes "The slope of its output is that with 1000 pF at its slope pin, whatever hangs there."
+    assumes "Left out: that it waits 660 us before its output rises."
+    assumes "It has no current limit: here a short gets twenty times its rating, and S003 says so."
+    assumes "Without VBIAS it is open. Left out: that its input may not be above VBIAS for good."
+    assumes "Left out: what happens at CT."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The body diode of its transistor, from the output to the input, is an estimate."
+    assumes "The voltage at VBIAS from which on it conducts, a twentieth below the lowest, is an estimate, and so is that it does nothing with less than 0.5 V at its input."
+    model {
+        ldo pass VIN VOUT GND RUN volts 6.84V dropout_ohms 16mohm limit 120A iq 0A en_volts 2.38V out_ohms 0.1mohm line 0 soft_start 3.39ms
+        diode back VOUT VIN is 1e-9A rs 8mohm
+        switch discharge VOUT GND ron 225ohm roff 1Gohm
+        supply go GO GND volts 0V ohms 1kohm
+        ldo own VBIAS RUN GND GO volts 2.5V dropout_ohms 100ohm limit 1mA iq 48uA en_volts 0.5V out_ohms 1ohm line 0
+        capacitor run RUN GND farads 1pF esr 1kohm
+        resistor empties RUN GND ohms 1Gohm
+        load self VBIAS GND amps 2uA volts_min 0.8V
+    }
+    behavior "model/ldo/low.c" { symbol ldo_low; supply VIN on 0.5V off 0.4V }
+    rating { watts 1.3W; amps 6A; peak-amps 8A; theta-ja 72.3C/W; theta-jb 13.2C/W; junction ..125C; ambient -40C..105C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS22965DSGR"; lcsc "C122837"
+        cpl 270deg guessed
+        price 0.2489USD; price 0.1974USD from 50; price 0.1754USD from 150
+        price 0.1479USD from 500; price 0.1356USD from 3000; price 0.1282USD from 6000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps22965.pdf"
+    }
+    footprint "WSON-8" {
+        dual 8 pitch 0.5mm span 1.9mm pad 0.5mm x 0.25mm rect
+        thermal EP 0.9mm x 1.6mm vias 1 x 1
+        pin1 -1.7mm 0.75mm
+    }
+    body 2mm x 2mm x 0.8mm color "#202020"
+}

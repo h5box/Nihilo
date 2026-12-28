@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "2.2 uH, 5.5 A, XAL4020; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Coilcraft, 806, 02/25/26.
+part Xal4020 {
+    class inductor
+    brief "XAL4020, 2.2 uH, 5.5 A, XAL4020; and 1 more"
+    param value inductance
+    param amps current at-least 1mA
+    catalog "xal4020.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Its resistance is the highest that the document has, at 25 C."
+    assumes "The simulated coil keeps its inductance whatever flows; the real one has lost 30 % at `peak-amps`, which is therefore judged as a limit."
+    assumes "The document allows 9.6 A for its warmth; before that it saturates, and `amps` is no more than `peak-amps`."
+    model {
+        inductor l A B henries value dcr dcr
+    }
+    rating { volts 60V; amps amps; peak-amps peak-amps; ambient -40C..125C }
+    source {
+        maker "Coilcraft"; datasheet "https://www.coilcraft.com/getmedia/6adcb47d-8b55-416c-976e-1e22e0d2848c/xal4000.pdf"
+    }
+    footprint "XAL4020" {
+        dual 2 pitch 1mm span 2.37mm pad 0.98mm x 3.4mm rect
+        pin1 -2.175mm 0mm
+    }
+    body 4mm x 4mm x 2.1mm color "#303034"
+}

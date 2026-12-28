@@ -1,0 +1,14 @@
+# Texas Instruments, SBVS372C, revision C, DECEMBER 2018-REVISED DECEMBER 2022
+part,what,pin,low,high,page
+Tps7a25,absolute,EN,-0.3V,20V,4
+Tps7a25,absolute,OUT,-0.3V,5.5V,4
+Tps7a25,operating,OUT,,,-
+Tps7a25,absolute,PG,-0.3V,20V,4
+Tps7a25,absolute,IN,-0.3V,20V,4
+Tps7a25,operating,IN,2.4V,18V,5
+Tps7a25,amps,,,300mA,5
+Tps7a25,theta-ja,,,73.3C/W,5
+Tps7a25,junction,,-40C,125C,5
+Tps7a25,ambient,,-40C,125C,29
+Tps7a25,esd-hbm,,,2000V,4
+Tps7a25,watts,,,,-
