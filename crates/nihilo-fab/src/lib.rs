@@ -27,7 +27,7 @@ pub use layout::{
     LayoutOptions, Shown, add_spots, arranged, layout, layout_for, lettered, pierced, remarks, route, route_cool, unlettered, unpierced,
 };
 pub use several::{BoardOrder, Bought, Job, MachineCost, SharedPart, machine_cost};
-pub use sheet::{Beside, order_sheet, order_sheet_with};
+pub use sheet::{Beside, NOTES, order_sheet, order_sheet_with};
 
 use nihilo_ir::{Design, Layout};
 

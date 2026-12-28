@@ -98,6 +98,7 @@ use world/terminal
 
 device Sentinel {
     brief "Room climate monitor"
+    note "Hang it where the sun does not reach it."
 
     net V3V3 3.3V
     net GND ground
@@ -223,6 +224,9 @@ values.
 `board.h`: an integer in `OHMS` (or `MILLIOHMS`), `PICOFARADS`, `NANOHENRIES`, `MILLIVOLTS`, `MICROAMPS`, `MILLIWATTS`, `HERTZ`, `BAUD`,
 `MICROSECONDS`, `MICROMETRES`, `MILLICELSIUS` or `PPM`; a number has no unit, or `MILLI` if it is not whole. Resistors and capacitors go
 without a parameter: `BOARD_USB_RCC1_OHMS`. A microcontroller finds its own as `CHIP`, too: `mcu: Stm32g431cb(hse: 8MHz)` is `BOARD_CHIP_HSE_HERTZ 8000000`.
+
+`note "The four screws press the board onto the plate, which cools it."` in a `device` or a `machine` is what whoever orders and builds it has to know and
+no computation says. `order.md` has all of them, word for word, before its first step. As many as there is to say.
 
 ### Board
 

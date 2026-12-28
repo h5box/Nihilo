@@ -173,6 +173,7 @@ pub struct Elab<'p> {
     gears: Vec<Syntax>,
     assemblies: Vec<Syntax>,
     pub brief: String,
+    pub says: Vec<String>,
     pub device_name: Option<Word>,
     /// Where `board` and `limits` say what they say, see [`Design::stated`].
     pub stated: BTreeMap<String, Span>,
@@ -197,7 +198,8 @@ pub struct Elab<'p> {
 /// the memory otherwise.
 const MOST_INSTANCES: usize = 10_000;
 
-const DEVICE_WORDS: &[&str] = &["brief", "net", "pair", "sense", "value", "harness", "board", "enclosure", "limits", "safety", "evolve"];
+const DEVICE_WORDS: &[&str] =
+    &["brief", "note", "net", "pair", "sense", "value", "harness", "board", "enclosure", "limits", "safety", "evolve"];
 const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "pair", "sense", "value", "harness", "layout"];
 
 impl<'p> Elab<'p> {
@@ -226,6 +228,7 @@ impl<'p> Elab<'p> {
             gears: Vec::new(),
             assemblies: Vec::new(),
             brief: String::new(),
+            says: Vec::new(),
             device_name: None,
             stated: BTreeMap::new(),
             board: BoardSpec::default(),
@@ -863,6 +866,12 @@ impl<'p> Elab<'p> {
                 if device {
                     self.brief = text.into();
                 }
+            }
+            "note" if device => {
+                let mut a = Args::new(n);
+                let text = a.note()?;
+                a.done()?;
+                self.says.push(text);
             }
             "port" if !device => {}
             "pair" => {

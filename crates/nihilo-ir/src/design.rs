@@ -17,6 +17,9 @@ pub struct Design {
     pub name: String,
     pub version: String,
     pub brief: String,
+    /// What whoever designed it says to those who order it and put it together, one sentence or more each.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub says: Vec<String>,
     /// Packages that the source of the device names with `use`: firmware may include their drivers even if no part of
     /// theirs is on the board.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

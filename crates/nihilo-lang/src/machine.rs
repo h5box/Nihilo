@@ -396,6 +396,7 @@ fn empty(p: &MachineProject, devices: &[Used]) -> Machine {
         name: p.manifest.name.clone(),
         version: p.manifest.version.clone(),
         brief: String::new(),
+        says: Vec::new(),
         designs: devices.iter().filter_map(|u| u.compiled.design.clone()).collect(),
         places: devices.iter().map(|u| u.place.clone()).collect(),
         units: Vec::new(),
@@ -465,7 +466,8 @@ struct Builder<'a> {
 /// frames that have to be repeated and for those that wait for others to end.
 const FULL: f64 = 0.8;
 
-const WORDS: &[&str] = &["brief", "body", "link", "joint", "cable", "stop", "bus", "fed", "commands", "limits", "loose", "ground", "scene"];
+const WORDS: &[&str] =
+    &["brief", "note", "body", "link", "joint", "cable", "stop", "bus", "fed", "commands", "limits", "loose", "ground", "scene"];
 
 const AXES: &Words<[f64; 3]> = &[("x", [1.0, 0.0, 0.0]), ("y", [0.0, 1.0, 0.0]), ("z", [0.0, 0.0, 1.0])];
 
@@ -665,6 +667,7 @@ impl Builder<'_> {
                     },
                     StmtKind::Node(n) if word == "rest" => match n.head.text.as_str() {
                         "brief" => self.brief(n),
+                        "note" => self.note(n),
                         "body" => self.body(&mut Args::new(n)).map(|name| self.m.body = Some(name)),
                         "limits" => self.limits(n),
                         "loose" => self.loose(n),
@@ -694,6 +697,12 @@ impl Builder<'_> {
     fn brief(&mut self, n: &Syntax) -> Result<(), Diag> {
         let mut a = Args::new(n);
         self.m.brief = a.string("a sentence in quotes")?.into();
+        a.done()
+    }
+
+    fn note(&mut self, n: &Syntax) -> Result<(), Diag> {
+        let mut a = Args::new(n);
+        self.m.says.push(a.note()?);
         a.done()
     }
 

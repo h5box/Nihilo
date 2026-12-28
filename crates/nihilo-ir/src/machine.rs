@@ -28,6 +28,9 @@ pub struct Machine {
     pub name: String,
     pub version: String,
     pub brief: String,
+    /// What whoever designed it says to those who order it and put it together, one sentence or more each.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub says: Vec<String>,
     /// Each device once, however often it is used.
     pub designs: Vec<Design>,
     /// Directory of the project of each design, as the source names it.

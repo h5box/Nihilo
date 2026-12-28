@@ -269,7 +269,7 @@ fn what_stands_beside_a_machine_is_put_together_too() {
     let source = "use tile\nsolid Panel { brief \"panel\"; material \"PLA\"; box all 90mm x 60mm x 4mm }\n\
                   assembly Frame { brief \"frame\"; put Panel as low; put Panel as high at 0mm 0mm 4mm glued }\n\
                   assembly Hood { brief \"fume hood\"; put Frame; put Panel as lid at 0mm 0mm 8mm glued }\nassembly Stand { brief \"stand\"; put Panel }\n\
-                  machine Wall {\n    link wall { body Stand; box 90mm x 60mm x 4mm; mass 27g }\n    tile1: Tile { on wall at 0mm 0mm 5mm; mass 12g }\n    limits { quantity 1 }\n}\n";
+                  machine Wall {\n    note \"Two carry it.\"\n    link wall { body Stand; box 90mm x 60mm x 4mm; mass 27g }\n    tile1: Tile { on wall at 0mm 0mm 5mm; mass 12g }\n    limits { quantity 1 }\n}\n";
     std::fs::write(dir.0.join("hw/main.nhl"), source).unwrap();
     let v = dir.run(&["solids"]);
     assert_eq!(v["ok"], true, "{v:#}");
