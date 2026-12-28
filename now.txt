@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-watching whether the device stays at work while `worn_and_heavy` moves its supplies
-watching whether the device stays at work while `speaker_wire` moves its supplies
-watching whether the device stays at work while `blocked` moves its supplies
-watching whether the device stays at work while `blocked_empty` moves its supplies
-watching whether the device stays at work while `cables_left` moves its supplies
+what takes power: 4 of 18 runs
+what takes power: 5 of 18 runs
+what takes power: 6 of 18 runs
+what takes power: 7 of 18 runs
+what takes power: 8 of 18 runs
