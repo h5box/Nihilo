@@ -68,9 +68,26 @@ def at(line, volts):
     return line[0] * volts + line[1]
 
 
+def letters_only(p, pins):
+    """The CD4000 family calls its inputs A, B .. and its outputs by the letters after them, both in the order of the gates: (pins, notes)."""
+    count, inputs = int(p.need("gates")), int(p.value("gate_inputs", default=1))
+    ins, outs = (sorted(name for name, kind, _ in pins if kind == one) for one in ("input", "output"))
+    if count == 1 or ins != list("ABCDEFGHIJKL"[:count * inputs]) or len(outs) != count or any(len(name) > 1 or name <= ins[-1] for name in outs):
+        return pins, []
+    wanted = {str(i // inputs + 1) + "ABCD"[i % inputs]: (name,) for i, name in enumerate(ins)}
+    wanted.update({str(i + 1) + "Y": (name,) for i, name in enumerate(outs)})
+    pins, _ = p.called(pins, VCC=("VDD",), GND=("VSS",), **wanted)
+    return pins, ["The document has other names: %s." % ", ".join("%s for %s" % (p.raw[name], name) for name, _, _ in pins if p.raw.get(name, name) != name)]
+
+
 def build(sheet, row):
     p = Product(sheet, row)
     pins = p.pins(NAMES)
+    if any(kind == "bidir" for _, kind, _ in pins):
+        # Both ends of each line are input and output in turn: a transceiver.
+        import level_shifter
+        return level_shifter.build(sheet, row)
+    pins, renamed = letters_only(p, pins)
     function = p.text("function")
     if function not in TRUTH:
         raise Missing("a model for the function " + str(function))
@@ -109,7 +126,10 @@ def build(sheet, row):
     sinks = [(number(one.condition["isink"]), number(one.most or one.typical)) for one in p.lines("output_low") if one.condition.get("isink", "-") != "-" and (one.most or one.typical)]
     if not sinks:
         raise Missing("output_low with its isink")
-    amps, volts = max(sinks)
+    # Where the highest supply is more than five times the lowest one, as in the CD4000 family, the output is much weaker at the low end:
+    # the weakest of what is guaranteed holds everywhere.
+    wide = supply[1] > 5 * supply[0]
+    amps, volts = max(sinks, key=lambda one: one[1] / one[0]) if wide else max(sinks)
     drive = volts / amps
     delays = []
     for one in p.lines("delay"):
@@ -126,6 +146,7 @@ def build(sheet, row):
     part = Part(p, "logic", "%s, %s %s%s%s, %s to %s, %s" % (
         p.number, count, function if count == 1 else function + "s", " with %d inputs" % inputs if inputs > 1 else "", ", " + style if style else (", Schmitt inputs" if schmitt else ""),
         words(least), words(top), case_name(p)))
+    part.notes += renamed
     part.uses = ["passive", "logic/gate"] + (["model/gate-banks"] if banks else [])
     if function in ("and", "buffer") and not any(enable for _, _, enable in gates) and p.text("output") != "open-drain":
         part.extra.append('param low-while-low text "%s"' % "; ".join("%s: %s" % (out, " ".join(ins)) for ins, out, _ in gates))
