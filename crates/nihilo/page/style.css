@@ -7,7 +7,9 @@
 }
 /* What is drawn on a canvas asks for these by name and needs them plain. */
 :root { --sky: #f7f9fa; --ground: #d9dee3; --mark: #1a6fd0; --lines: #16181b }
-@media (prefers-color-scheme: dark) { :root { --sky: #2b2f34; --ground: #121416; --shadow: .85; --mark: #6fb0f7; --lines: #eceef0 } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sky: #2b2f34; --ground: #121416; --shadow: .85; --mark: #6fb0f7; --lines: #eceef0 } }
+:root[data-theme="dark"] { color-scheme: dark; --sky: #2b2f34; --ground: #121416; --shadow: .85; --mark: #6fb0f7; --lines: #eceef0 }
+:root[data-theme="light"] { color-scheme: light }
 
 * { box-sizing: border-box; min-width: 0 }
 [hidden] { display: none !important }
@@ -91,6 +93,26 @@ section > p.small { margin-bottom: 10px }
 
 .do { display: flex; flex-wrap: wrap; gap: 8px }
 .under { margin-top: 10px }
+.row .num.large { margin-left: auto; font-size: 20px; font-weight: 600 }
+.tabs { display: flex; flex: none; border-bottom: 1px solid var(--line) }
+.tabs nav { flex: 1; border: 0 }
+.tabs .fix { flex: none; width: 44px; margin-top: 12px; color: var(--soft) }
+.tabs .fix:hover { color: var(--ink) }
+.tabs .fix svg { display: block; width: 18px; height: 18px; margin: 0 auto; fill: currentColor }
+.arrange { display: grid; gap: 24px }
+.arrange .head { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+.arrange h3 { margin: 14px 0 2px; font-size: 13px; font-weight: 600; color: var(--soft) }
+.arrange input[type="text"], .arrange input[type="search"] { width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--page) }
+.arrange input[type="color"] { width: 56px; height: 44px; padding: 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--page) }
+.arrange .own { padding: 14px 16px; border-radius: 12px; background: var(--fill); margin-bottom: 12px }
+.arrange .own .act.quiet { background: var(--page) }
+.arrange .close { flex: none; width: 40px; height: 40px; color: var(--soft); font-size: 18px }
+.sorts li { display: flex; align-items: center; gap: 8px; min-height: 48px; border: 0; padding: 2px 0; transition: translate .12s }
+.sorts li > span { flex: 1 }
+.sorts li.held { position: relative; z-index: 1; background: var(--page); box-shadow: 0 2px 12px #0003; border-radius: 9px; transition: none }
+.sorts .grip { flex: none; width: 32px; height: 44px; color: var(--soft); font-size: 18px; cursor: grab; touch-action: none }
+.sorts .act { min-height: 40px; padding: 6px 12px; flex: none }
+.out { color: var(--bad) }
 .act { min-height: 44px; padding: 8px 18px; border-radius: 10px; background: var(--ink); color: var(--page); font-weight: 600; -webkit-user-select: none; user-select: none; touch-action: none }
 .act:active { background: var(--accent); color: var(--on) }
 .act.quiet { background: var(--fill); color: var(--ink); font-weight: 500 }

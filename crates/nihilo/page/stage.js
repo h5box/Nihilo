@@ -2,7 +2,7 @@
 
 import { cell, derived, effect, h } from "./kit/core.js";
 import { Tool } from "./kit/widgets.js";
-import { dark } from "./kit/style.js";
+import { backdrop, dark } from "./kit/style.js";
 import { T, t } from "./kit/words.js";
 import { Scene } from "./scene.js";
 import { alone } from "./sheet.js";
@@ -113,7 +113,7 @@ function follow() {
     const down = new Set(controls().filter((c) => c.kind === "button" && c.place && controlValue(c) > 0.5).map((c) => c.place.part)), s = stage.peek();
     for (const part of new Set([...s.pressed, ...down])) if (s.pressed.has(part) !== down.has(part)) s.press(part, down.has(part));
   });
-  effect(() => { dark(); stage.peek().unlit(); });
+  effect(() => { dark(); backdrop(); stage.peek().unlit(); });
   hear((m) => m.is === "show" && show(m.id));
 }
 

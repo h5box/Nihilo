@@ -8,6 +8,7 @@ use super::now::{How, Senses, seen, tail};
 use super::past::{Past, World, redo, within_after};
 use super::socket::{Door, Guest, Sent};
 use super::{Event, News, Page, Served, Terminal};
+use crate::arranged;
 use crate::brush::{self, Brush, Eye};
 use crate::page::{LINK, document};
 use crate::sight::Camera;
@@ -117,6 +118,10 @@ enum More {
         add: Option<Note>,
         drop: Option<u64>,
     },
+    /// How somebody has arranged the page: this text becomes `view.toml` beside `nihilo.toml`.
+    Arrange {
+        text: String,
+    },
     /// What there is to say, once everything runs that has been saved until now.
     Now,
     /// What the page is drawn from, as it is now: these blocks of it, or all.
@@ -127,7 +132,8 @@ enum More {
 }
 
 /// Names of [`More`], in its order.
-const MORE: [&str; 13] = ["rows", "shows", "sees", "stop", "listen", "take", "give", "restart", "play", "rate", "notes", "now", "page"];
+const MORE: [&str; 14] =
+    ["rows", "shows", "sees", "stop", "listen", "take", "give", "restart", "play", "rate", "notes", "arrange", "now", "page"];
 /// Of one note, in bytes, and how many there can be.
 const NOTE: usize = 4000;
 const NOTES: usize = 200;
@@ -1154,8 +1160,25 @@ impl Wire<'_> {
         Ok(json!({ "notes": all }))
     }
 
+    /// The one file of the source that the page writes, and only what can be read as such a file.
+    fn arrange(&mut self, text: &str) -> Result<Value, Diag> {
+        if self.lan {
+            return Err(wrong(
+                "the page is arranged on the computer where the source is",
+                "open it there, or start `nihilo dev` without `--lan`",
+            ));
+        }
+        arranged::parses(text)?;
+        // This one lies in `build/dev` of the project.
+        let root = self.folder.ancestors().nth(2).expect("the folder has been made below the project");
+        let at = root.join(arranged::FILE);
+        nihilo_lang::replace_file(&at, text).map_err(|e| Diag::error("T001", format!("cannot write {}: {e}", arranged::FILE)))?;
+        Ok(json!({ "written": arranged::FILE }))
+    }
+
     fn more(&mut self, who: u64, request: More) -> Result<Value, Diag> {
         match request {
+            More::Arrange { text } => return self.arrange(&text),
             More::Rows { of, every } => return self.rows(who, of, every, false),
             More::Shows { of, every } => return self.rows(who, of, every, true),
             More::Sees { of, mode, one_in } => return self.looks_through(who, of, mode, one_in.unwrap_or(1)),

@@ -2,6 +2,9 @@
 
 export const TEXTS = {
   en: {
+    arrange: "Customize page", save: "Save", leave: "Cancel", tabs: "Tabs", in_more: "Under More:", more_sheets: "More", own_panels: "Custom panels", new_panel: "New panel", panel_name: "Panel", empty_panel: "This panel is empty. Add controls and signals in Customize page.",
+    add_things: "Add items", find_thing: "Search", more_things: "{n} more. Search to narrow the list.", controls: "Controls", terminals: "Terminals", as_curve: "Plot", as_number: "Value", name: "Name", move: "Move {name}",
+    looks: "Views", look_name: "View", save_look: "Save current view", show_look: "Show", first_look: "The page opens with the first view.", colours: "Appearance", theme_system: "System", theme_light: "Light", theme_dark: "Dark", background: "Background", usual: "Default", ground: "Ground grid and shadow",
     run: "Run", numbers: "Plots", apart: "Explode", inside: "Parts", canvas: "3D view of {name}. Drag to orbit, or use the arrow keys.",
     play: "Play", pause: "Pause", again: "Restart", free: "Manual", scenario: "Scenario", rate: "Speed", stop: "E-stop", stopped: "E-stop active",
     home: "Fit view", closer: "Zoom in", farther: "Zoom out", other: "中文",
@@ -36,6 +39,9 @@ export const TEXTS = {
     names: {},
   },
   zh: {
+    arrange: "自定义页面", save: "保存", leave: "取消", tabs: "标签页", in_more: "“更多”中：", more_sheets: "更多", own_panels: "自定义面板", new_panel: "新建面板", panel_name: "面板", empty_panel: "面板为空。可在“自定义页面”中添加控件和信号。",
+    add_things: "添加内容", find_thing: "搜索", more_things: "还有 {n} 项，请输入关键词筛选。", controls: "控件", terminals: "终端", as_curve: "曲线", as_number: "数值", name: "名称", move: "移动{name}",
+    looks: "视角", look_name: "视角", save_look: "保存当前视角", show_look: "查看", first_look: "页面打开时使用第一个视角。", colours: "外观", theme_system: "跟随系统", theme_light: "浅色", theme_dark: "深色", background: "背景色", usual: "恢复默认", ground: "地面网格和阴影",
     run: "运行", numbers: "曲线", apart: "爆炸图", inside: "零件", canvas: "{name}的三维视图。拖动或用方向键旋转。",
     play: "播放", pause: "暂停", again: "重置", free: "手动", scenario: "场景", rate: "倍速", stop: "急停", stopped: "急停中",
     home: "适应窗口", closer: "放大", farther: "缩小", other: "English",

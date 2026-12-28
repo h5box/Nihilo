@@ -94,6 +94,7 @@ export function Prompt({ on, label }) {
 }
 
 const ICONS = {
+  sliders: "M2 4h8v2H2zM14 4h3v2h-3zM10 2.500h2.500v5H10zM2 13h3v2H2zM9 13h8v2H9zM5.500 11.500H8v5H5.500z",
   home: "M2 2h5v2H4v3H2zM12 2h5v5h-2V4h-3zM2 12h2v3h3v2H2zM15 12h2v5h-5v-2h3zM7 7h5v5H7z", play: "M5 3l11 6.5L5 16z", pause: "M4 3h4v13H4zM11 3h4v13h-4z",
   again: "M9.5 3a6.5 6.5 0 1 1-6.3 8h2.2a4.4 4.4 0 1 0 1.1-4.3L9 9H2V2l2.900 3.100A6.500 6.500 0 0 1 9.500 3z", more: "M8.500 4h2v4.500H15v2h-4.500V15h-2v-4.500H4v-2h4.500z", less: "M4 8.500h11v2H4z",
 };

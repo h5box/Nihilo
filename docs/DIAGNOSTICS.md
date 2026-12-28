@@ -3724,3 +3724,33 @@ among the programs that run, end it, and begin anew.
 An order for a board on a cable was not sent, and nothing keeps it for later. A board that says how it is with `firmware/live` is only looked at until three things
 hold together: it answers, it runs the program that this source makes, and a person holds the button. Only one order is on its way at a time. Whoever lets go of the button, pulls the cable or
 resets the board has to press it once more. None of this is an emergency stop: that has a wire of its own.
+
+### T020 - The page cannot be arranged like that
+
+`view.toml` beside `nihilo.toml` says how the page of `nihilo view` and `nihilo dev` is arranged. It is not needed: without it the page arranges itself. The button beside the tabs of
+`nihilo dev` opens a mode in which one arranges it by hand and saves this file.
+
+```toml
+tabs = ["Cockpit", "board", "heat"]   # in this order; all others stand under "More"
+theme = "dark"                        # or "light"; without it that of the system
+background = "#20242a"
+ground = false                        # no lines and no shadow below it
+
+[[panel]]
+name = { en = "Cockpit", zh = "驾驶舱" }  # or one name for all: "Cockpit"
+show = [
+    "sw.pressed",                     # what it is the page knows: a button, a slider, a joint, a terminal
+    "volts V5",                       # a curve
+    { id = "current usb", as = "number", name = "Input" },
+]
+
+[[look]]                              # the page begins with the first one
+name = "Front"
+turn = 0                              # degrees around the vertical
+tilt = 20                             # 0 from the side, 90 straight from above
+near = 0.8                            # 1 shows all of it, 0.5 is twice as near
+apart = 0                             # 1 taken apart
+```
+
+The sheets are `run`, `plots`, `explode`, `parts`, `signals`, `board`, `heat`, `checks` and `played`; one that has nothing to show is not there. The names of things are those of the first line of
+`nihilo step`, docs/STEP.md, and the mode has them all. A mistake costs only the line that it stands in, and the message says which. If the file cannot be read at all, the page arranges itself.

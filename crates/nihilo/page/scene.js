@@ -534,6 +534,8 @@ export class Scene {
     Object.assign(this, { frames: 0, scale: 1, pace: 16, round: 0, motions: new Map() });
     this.take_in(scene);
     this.eye = { ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] };
+    /** Where one begins, if not there; and whether there are lines on the ground. */
+    this.home = undefined, this.grid = true;
     this.frame_ = this.framing();
     this.start();
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.gl = null; });
@@ -986,7 +988,14 @@ export class Scene {
       this.eye = { turn: mix(from.turn, to.turn ?? from.turn, s), tilt: mix(from.tilt, to.tilt ?? from.tilt, s), near: mix(from.near, to.near ?? from.near, s), shift: from.shift.map((v, k) => mix(v, (to.shift ?? from.shift)[k], s)), aim: from.aim.map((v, k) => mix(v, (to.aim ?? from.aim)[k], s)) };
     });
   }
-  reset() { this.look({ ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] }); }
+  reset() { this.look(this.home ?? { ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] }); }
+  /** Looks from there at once. */
+  stands_at(eye) {
+    this.motions.delete("eye");
+    this.eye = { ...eye };
+    this.frame_ = this.framing();
+    this.redraw();
+  }
   /** Goes to some bodies, near enough to see them well. */
   focus(ids, from = {}) {
     const [low, high] = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]], wanted = new Set(ids);
@@ -1108,7 +1117,7 @@ export class Scene {
     gl.uniform1f(programs.sky.at("high"), h);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST);
-    if (!this.rig.below) {
+    if (!this.rig.below && this.grid) {
       const { p, at } = programs.table;
       gl.useProgram(p);
       gl.uniformMatrix4fv(at("lens"), false, lens.matrix);

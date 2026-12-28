@@ -14,6 +14,7 @@
 //!
 //! The module of the simulation is no block of the data, for it is megabytes: `module` with its `blank`.
 
+use crate::arranged;
 use crate::bundle::{File, bundle};
 use crate::hits::solids_and_skins;
 use crate::known::Known;
@@ -52,6 +53,9 @@ const FILES: &[File] = &[
     ("page/texts.js", include_str!("../page/texts.js")),
     ("page/names.js", include_str!("../page/names.js")),
     ("page/notes.js", include_str!("../page/notes.js")),
+    ("page/arrangement.js", include_str!("../page/arrangement.js")),
+    ("page/panels/own.js", include_str!("../page/panels/own.js")),
+    ("page/panels/arrange.js", include_str!("../page/panels/arrange.js")),
     ("page/pieces.js", include_str!("../page/pieces.js")),
     ("page/stage.js", include_str!("../page/stage.js")),
     ("page/scene.js", include_str!("../page/scene.js")),
@@ -110,13 +114,17 @@ pub(crate) struct Page {
     pub wasm: Vec<u8>,
     /// What stands there for whoever runs no scripts.
     pub still: String,
+    /// What is wrong with the way in which somebody wants it arranged.
+    pub wrong: Diags,
 }
 
 /// The simulation of a device for its page, and what that has been tried with.
 pub type Moves = (Vec<u8>, small::Tried);
 
 /// What a page shows of a device beside its shape.
-pub(crate) struct Shown {
+pub(crate) struct Shown<'a> {
+    /// The project, whose `view.toml` arranges the page.
+    pub root: Option<&'a Path>,
     pub report: Value,
     /// The board has its tracks.
     pub routed: bool,
@@ -223,6 +231,7 @@ pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, O
         x.severity = Severity::Warning;
     }
     found.extend(k.found);
+    found.extend(page.wrong.clone());
     Ok(Ok((page, s.outcome(found))))
 }
 
@@ -260,7 +269,7 @@ pub(crate) fn quick(words: &Words, s: &Sound, k: &Known, routed: bool, moves: Op
     } else {
         keep_report(&s.project, Seen::Draft, &report);
     }
-    of_device(words, &scene, Shown { report, routed, runs: false }, moves)
+    of_device(words, &scene, Shown { root: Some(&s.project.root), report, routed, runs: false }, moves)
 }
 
 /// A device without a board has only its parts and what they do.
@@ -295,7 +304,9 @@ pub(crate) fn of_device(words: &Words, s: &Scene, shown: Shown, moves: Option<&M
             thing.remove("place");
         }
     }
+    let (arranged, wrong) = shown.root.map_or_else(Default::default, |root| arranged::read(root, &what, &[]));
     let data = json!({
+        "arranged": arranged,
         "about": {
             "kind": "device", "name": d.name, "brief": d.brief, "version": d.version, "package": s.package,
             "from": { "board": from(d.said(&["board"]), ""), "case": from(d.said(&["enclosure"]), "") },
@@ -314,7 +325,7 @@ pub(crate) fn of_device(words: &Words, s: &Scene, shown: Shown, moves: Option<&M
         "played": (shown.runs && !s.runs.is_empty()).then(|| view::runs::played(s)),
     });
     let wasm = moves.map(|m| m.0.clone()).unwrap_or_default();
-    Ok(Page { name: d.name.clone(), data, worker: DEVICE, wasm, still })
+    Ok(Page { name: d.name.clone(), data, worker: DEVICE, wasm, still, wrong })
 }
 
 /// What [`Setup`] has by numbers, with the names of the description beside them.
@@ -438,7 +449,10 @@ pub(crate) fn machine(
         None => (Value::Null, "", Vec::new()),
     };
     let used: Vec<&Value> = models.0.iter().flatten().collect();
+    let units: Vec<&str> = m.units.iter().map(|u| u.name.as_str()).collect();
+    let (arranged, wrong) = arranged::read(&project.root, &what, &units);
     let data = json!({
+        "arranged": arranged,
         "about": { "kind": "machine", "name": m.name, "brief": m.brief, "version": m.version, "package": ran.package, "doubts": ran.doubts },
         "words": spoken(words, &said),
         "scene": { "links": links, "whole": film.whole, "around": film.around, "shapes": film.shapes, "models": used, "boards": boards },
@@ -449,8 +463,9 @@ pub(crate) fn machine(
         "report": boards.iter().map(|b| b["unit"].as_u64().and_then(|u| reports[m.units[u as usize].design].clone())).collect::<Vec<_>>(),
     });
     let still = if ran.still.is_empty() { format!("<h1>{}</h1><p>{NO_SCRIPTS}</p>", escaped(&m.name)) } else { ran.still };
+    ready.diags.extend(wrong.clone());
     let out = Outcome { diags: ready.diags, sources: ready.c.sources.clone(), text: ready.told, ..Outcome::default() };
-    Ok(Ok((Page { name: m.name.clone(), data, worker, wasm, still }, out)))
+    Ok(Ok((Page { name: m.name.clone(), data, worker, wasm, still, wrong }, out)))
 }
 
 /// The board of each design as it is laid out, and why some are missing. One that stands by itself has its case, one in a machine has

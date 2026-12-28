@@ -20,6 +20,8 @@ export const { about, words, scene, what, own, found } = blocks;
 export const report = (blocks.report ??= cell(null));
 /** What the full simulation has recorded: `runs`, and the `curves` that all of them have; or null. */
 export const played = (blocks.played ??= cell(null));
+/** How `view.toml` wants the page, or null. */
+export const arranged = (blocks.arranged ??= cell(null));
 
 export const view = {
   tab: cell("run"), chosen: cell(null), /** The place that was clicked at. */ spot: cell(null), alone: cell(true), apart: cell(0), cut: cell({ axis: null, share: 0.5 }), off: cell(new Set()), curves: cell(null), span: cell(10), /** The seconds that the curves show, or null for the last ones. */ window: cell(null), rate: cell(1), running: cell(true), open: cell(new Set()), board: cell(0), net: cell(null),

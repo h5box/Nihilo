@@ -1,14 +1,17 @@
 // The page: the scene on the left, the sheets on the right, and the picture for picture.
 
 import { derived, effect, h, mount, settled } from "./kit/core.js";
-import { Choice, Icon, Select, Slider, Tabs, Tool, drawings } from "./kit/widgets.js";
+import { Button, Choice, Icon, Select, Slider, Tabs, Tool, drawings } from "./kit/widgets.js";
 import { plain, seconds, shown } from "./kit/numbers.js";
 import { T, lang, languages, locale, speak, t, told } from "./kit/words.js";
 import { TEXTS } from "./texts.js";
 import * as store from "./store.js";
 import { Eye, Picture, place, stage, string } from "./stage.js";
 import { Chosen } from "./panels/parts.js";
-import { follow } from "./follow.js";
+import { clerk, follow } from "./follow.js";
+import { ARRANGE, arranging, begins, follows, looksFrom, more, nameOf, plan, sheet, sheets } from "./arrangement.js";
+import "./panels/own.js";
+import { Arrange } from "./panels/arrange.js";
 import "./panels/run.js";
 import "./panels/plots.js";
 import "./panels/explode.js";
@@ -99,17 +102,19 @@ function Notices() {
 }
 
 function Page() {
-  const there = derived(() => panels().filter((p) => p.when?.() ?? true)), sheet = derived(() => there().find((p) => p.id === view.tab()) ?? there()[0]);
+  const tabs = () => { const { front, rest } = sheets(), open = sheet(); return [...(arranging() ? [ARRANGE] : []), ...front, ...(rest.includes(open) ? [open] : []), ...(rest.length ? [more] : [])]; };
+  const rest = () => h("div", { class: "do" }, sheets().rest.map((s) => h(Button, { on: () => view.tab.set(s.id) }, s.title)));
+  const shows = () => (sheet() === ARRANGE ? h(Arrange) : sheet() === more ? rest() : sheet()?.view());
   const next = () => { const all = languages(); lang.set(all[(all.indexOf(lang()) + 1) % all.length]); };
   const body = h("div", { class: "sheet", role: "tabpanel" },
-    h(Chosen), () => sheet()?.view());
+    h(Chosen), shows);
   effect(() => { sheet(); body.scrollTop = 0; });
   return [
     h("div", { class: () => (now.stale() || now.gone() ? "room stale" : "room") }, h(Picture),
       h("div", { class: "top" }, h("header", {}, h("h1", {}, () => titled(about().name)), h("p", {}, () => sentence(about().brief)), h(State)), h(Notices)),
-      h("div", { class: "eye" }, h(Eye), h(Tool, { label: T("other"), on: next }, () => ({ en: "中", zh: "EN" })[lang()])),
+      h("div", { class: "eye" }, () => plan().looks.length > 1 && h(Select, { label: T("looks"), of: () => "", on: (i) => i !== "" && looksFrom(plan().looks[i]), all: () => [["", t("looks")], ...plan().looks.map((l, i) => [String(i), nameOf(l.name)])] }), h(Eye), h(Tool, { label: T("other"), on: next }, () => ({ en: "中", zh: "EN" })[lang()])),
       h(Transport)),
-    h("aside", {}, h(Origin), h(Tabs, { of: () => sheet()?.id, on: view.tab.set, all: there }), body),
+    h("aside", {}, h(Origin), h("div", { class: "tabs" }, h(Tabs, { of: () => sheet()?.id, on: view.tab.set, all: tabs }), () => clerk() && !arranging() && h(Tool, { class: "fix", icon: "sliders", label: T("arrange"), on: begins })), body),
   ];
 }
 
@@ -140,6 +145,7 @@ speak(TEXTS, REPORT);
 effect(() => { document.documentElement.lang = locale(); document.title = titled(about().name); });
 mount(document.getElementById("page"), () => h(Page));
 start();
+follows();
 turns();
 follow();
 document.addEventListener("keydown", (e) => {

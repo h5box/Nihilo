@@ -244,6 +244,19 @@ fn the_page_follows() {
     runs(Command::new("node").current_dir(&dir.0).arg(script("follow.js")).arg(&at));
 }
 
+/// The page is arranged by hand, and `view.toml` says how.
+#[test]
+fn the_page_is_arranged() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    let dir = Dir::new("dev-arrange");
+    copy(&Path::new(MACHINE).join("tip"), &dir.0);
+    let (_live, at) = start(&dir.0, &[]);
+    runs(Command::new("node").current_dir(&dir.0).arg(script("arrange.js")).arg(&at));
+}
+
 /// A machine without a simulation in its page shows the one behind the wire.
 #[test]
 fn a_machine_on_the_page() {
