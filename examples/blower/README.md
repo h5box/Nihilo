@@ -53,8 +53,8 @@ is arithmetic; nobody has dropped one.
 
 Nearly all of it. [MEASURE.md](MEASURE.md) is one page with what to measure on the first one built, and where each number goes.
 
-- **Weight.** `check` finds 330 g. Of that the cells are 141 g and the motor 32.5 g, by their makers. The two boards, 4 g and 8.4 g, are reckoned from their volumes, the nut is an estimate. Screws, wires
-  and strips are not counted: some 12 g, an estimate. The printed pieces are counted full; with 15 % inside the shell weighs some 14 g less. So expect 330 to 340 g.
+- **Weight.** `check` finds 338 g. Of that the cells are 141 g and the motor 32.5 g, by their makers. The two boards, 4 g and 8.4 g, are reckoned from their volumes, the nut is an estimate. Screws, wires
+  and strips are counted with 12 g, an estimate. The printed pieces are counted full; with 15 % inside the shell weighs some 14 g less. So expect 325 to 340 g.
 - **The motor.** Its maker gives diameter, height, shaft and the pattern of its screws. The diameter of its base, 26 mm, the depth of its threads, 3 mm, and where its wires come out are guesses:
   measure them before you print the stator.
 - **The air**: the blades were drawn for 55 W at the shaft at 25 000 turns a minute and 30 m/s in the tube. More than 55 W will not get into the air: at the hub the air leaves a blade with 0.66 of

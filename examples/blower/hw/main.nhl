@@ -47,11 +47,11 @@ solid Foot {
 // The motor: iFlight XING2 2306, 2555 rpm/V. The maker gives 29.97 x 18.7 mm, a shaft M5 that stands out 13.5 mm, four M3 on 16 mm and
 // 32.5 g with its wires. All else about its form is a guess. It is sold in one piece; three solids stand for it because a part of it turns.
 // What the bell weighs is counted with the base: the motor of `drive` brings the inertia of its bell, and nothing may count twice.
-solid Bell { brief "bell of the motor with its shaft"; bought "motor iFlight XING2 2306, 2555 rpm/V: its bell" 0.01g; file "skins/bell.stl" in mm; color "#8d9096" }
+solid Bell { brief "bell of the motor with its shaft"; bought "motor iFlight XING2 2306, 2555 rpm/V: its bell" 0g; file "skins/bell.stl" in mm; color "#8d9096" }
 solid Windings { brief "windings of the motor"; bought "motor iFlight XING2 2306, 2555 rpm/V: its windings" 10g; file "skins/windings.stl" in mm; color "#b5703a" }
 solid Base {
     brief "base of the motor"
-    bought "motor iFlight XING2 2306, 2555 rpm/V: its base" 22.49g
+    bought "motor iFlight XING2 2306, 2555 rpm/V: its base" 22.5g
     file "skins/base.stl" in mm; color "#4a4d52"
     hole threads 2.5mm from y at -5.657mm 8mm 131.343mm, 5.657mm 8mm 131.343mm, 5.657mm 8mm 142.657mm, -5.657mm 8mm 142.657mm depth 3mm
 }
@@ -217,8 +217,8 @@ assembly WithCup {
 machine Blower {
     brief "A hand-held blower"
     body Whole
-    link handle { body Still; mass 318g; centre 0mm 0.54mm 75.62mm; inertia 0.000885kgm2 0.00087kgm2 0.00012kgm2 0kgm2 0kgm2 -0.0000562kgm2 }
-    link wheel { body Turning; mass 8g; centre 0mm -11.15mm 0mm; inertia 0.0000011kgm2 0.00000163kgm2 0.0000011kgm2 0kgm2 0kgm2 0kgm2 }
+    link handle { body Still; mass from body and 12g } // screws, wires and strips, an estimate
+    link wheel { body Turning; mass from body }
     joint spin from handle to wheel {
         hinge y
         at 0mm 0mm 137mm
