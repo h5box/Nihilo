@@ -1,6 +1,6 @@
 m-reminder: judge 67a904e9a470435768852cf5a2c9d86d3161eef6 examples/blind/window-reminder fab
-on-the-edge 379.2 of 450.0 s, hour 350.4 of 3640.0 s
-on-the-edge 408.4 of 450.0 s, hour 382.2 of 3640.0 s
-on-the-edge 437.2 of 450.0 s, hour 414.1 of 3640.0 s
-15/16: on-the-edge passed after 64.5 s
-hour 463.2 of 3640.0 s
+to come: the attacks, then build/fab is written; then its test, 64 good boards and 139 with a mistake each, those twice, roughly 20 s
+building the device
+watching the undisturbed device in scenario `day`, 24 s long
+the undisturbed device: 1 of 5 runs
+the undisturbed device: 2 of 5 runs
