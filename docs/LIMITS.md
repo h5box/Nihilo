@@ -45,6 +45,13 @@ No factory has made a board from these files. The ten most important things, and
 - **Transistors inside of a chip** are a resistance: in a short circuit they let through what the supply and that resistance allow, 33 A in a
   DRV8825 at 24 V, where real ones saturate at a few times their limit, until the chip ends it. The microseconds up to then are too hot and too
   strong in the simulation.
+- **A coil that swings on** after both switches of a converter have stopped pulls their node below ground for some nanoseconds, until the
+  diode of the lower switch carries it. How far and how long hangs on the capacitance and the losses of the switches, which are estimates.
+  With `battery/ip2326` that is S003 when its plug is pulled while it charges, by 0.5 V for 11 ns where its sheet allows 0.3 V without a time;
+  the sheet of a similar chip, the TPS61023, allows 0.7 V for 10 ns. A Schottky diode ends it. Converters whose coil pin is `analog` in their
+  package are not judged there at all, however long it lasts: the diode of the switch has the current, and not the pin.
+- **The port of a computer** (`world/usb-host`) goes off when the mean of 7.5 ms is too high, or three times too high for 1 ms. That it holds the current at a limit
+  meanwhile is left out, and pulses above what it offers are only told in the log, though USB 2.0 (7.2.1) counts the highest current.
 - **Limits that no run judges**: what a `passive` pin has for less than 10 ns, for the inductance of the tracks is in no model, and less than 5 us where a chip measures the current of its own transistors and ends it (`ISENA`, `LSS`), or 1 % beyond what that pin bears; how far a `passive` pin goes below ground if it bears no more than a volt there, as the low side of a gate
   driver, for the diode that it has is in no model; how far one lies above its `supply` beyond what the extremes of both nets show for
   certain; an `over-supply` of up to a volt there; what a converter that steps up, or up and down, and a charger give: their `amps` are held
