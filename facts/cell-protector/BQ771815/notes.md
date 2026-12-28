@@ -1,0 +1,10 @@
+- Datasheet header prints SLUSAX1L (Rev L, June 2021); Addendum pp.18-20 dated 28-Feb-2026, Pack Materials pp.21-24 dated 18-Sep-2026, drawing DPJ0008A (4218853/A) dated 04/2019.
+- Op temp contradiction: Sections 5 and 7.3 specify -40C..110C for all parts, while Addendum pp.18-19 lists -40..85C for BQ771800-BQ771818 and BQ771825DPJR, and -40..110C for BQ771823/24DPJR and omitted BQ771825DPJRG4.
+- BQ771825DPJR is in Section 5 and Addendum but missing from Section 7.5/7.6 tables; DGK variants, BQ7718xy placeholder, and .A/G4 plating rows are omitted from source.csv.
+- BQ771815 has NCH active-low open-drain OUT (requires external pull-up, 100kOhm typ on p.12), so kind is open-drain; max is 100uA (VOUT2 test current, p.7); IOUTH2 sink current at OUT=VDD is 0.5mA min / 14mA max.
+- Section 7.3 gives differential cell input range 0..5V for V5-V4, V4-V3, V3-V2, V2-V1, and V1-VSS; only V1-VSS is pin-to-ground and entered in limits.csv.
+- Section 7.1 prints "Functional temperature" -40..110C and storage -65..150C, no TJ rating; junction and junction_most are left `-`. PTOT defers to Section 7.4 which gives no wattage rating.
+- Overvoltage release is not printed; only hysteresis VHYS is given (0mV min, 50mV typ, 100mV max for BQ771815, p.6). OV detection accuracy VOA is -10..10mV at 25C and -54..54mV at 110C (-40..44mV at -40C).
+- Overvoltage-only protector with external switch; no UV/OCD/SCD/OCC/0V-charging features. Section 8.4.2/Table 9-1 mistakenly mention an external CD delay capacitor, though BQ7718 has no CD pin (internal fixed delay).
+- Table 6-1 omits the exposed thermal pad (pin 9 on p.25, labeled PWPD unconnected in Fig.11-1 p.16); DPJ0008A Note 3 says solder it to PCB for thermal/mechanical performance. Kind is set to no-connect.
+- Land pattern p.26 shows (2.3) across thermal pad 9 without a square symbol or vertical dimension (unlike p.25 which has square 2.3 +/- 0.1), so land_below_along is `-`.

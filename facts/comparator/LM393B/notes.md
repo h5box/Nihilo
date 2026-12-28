@@ -1,0 +1,10 @@
+- Consolidated datasheet header prints SLCS005AH (Rev AH, April 2025); Addendum pp.23-28 dated 22-Dec-2026, Pack Materials pp.30-36 dated 16-Dec-2026, drawing D0008A (4214825/C) dated 02/2019.
+- Only LM393BIDR is entered in source.csv; omitted .A/.B/G4 plating variants, non-target LM393B packages (DDF, DGK, DSG, PW), and other devices in this consolidated datasheet (LM2903B, LM193, LM293/A, LM393/A, LM2903/V/AV).
+- Outputs 1OUT and 2OUT are open-collector/open-drain NPN (p.17); max=4mA uses the VOL test current (ISINK <= 4mA, p.6). IOL is 6mA min / 21mA typ at VOL=1.5V, and abs max IO is 25mA (B versions, p.4).
+- Section 5.1 abs max (B versions): VID differential input voltage is -38V..38V, input current IIK is -50mA, output short-circuit to ground is Unlimited, and no standalone wattage rating is printed.
+- Minor discrepancy on lower input common-mode bound: Section 5.2 VIVR gives -0.1V min for B versions (entered in limits.csv operating), while Section 5.5 VCM gives (V-) = 0V (entered in values.csv common_low).
+- Section 5.5 VCM upper limit is (V+)-1.5V at 25C and (V+)-2.0V over -40C..85C; common_high uses -2V per widest temperature range rule.
+- Section 5.5 output_low takes the first line (25C: 110mV typ, 400mV max at ISINK<=4mA) per comparator form; over -40C..85C VOL max is 550mV.
+- Section 5.5 supply_current (all comparators): 400uA typ / 600uA max at VS=5V (25C); 550uA typ / 800uA max at VS=36V (-40C..85C).
+- Section 5.7 gives single tresponse values (300ns for TTL Vref=1.4V, 1000ns for 5mV overdrive / 100mV step); footnote says high-to-low/low-to-high refers to input transition, so both delay_falling and delay_rising list these values.
+- D0008A controlling units are inches; bracketed mm dimensions are used in case.csv. Note 3 body_along is 4.81-5.00mm (no mold flash), Note 4 body_across is 3.81-3.98mm.

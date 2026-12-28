@@ -1,0 +1,30 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,1
+offset,-,0.25,5,uV,-,7
+offset_hot,-,-,7.5,uV,-,7
+offset_drift,-,0.005,0.05,uV/C,-,7
+bias_current,-,30,350,pA,-,8
+common_low,-0.1,-,-,V,-,8
+common_high,-,-,0.1,V,-,8
+gain,120,148,-,dB,rl=10kohm,9
+bandwidth,-,10,-,MHz,-,9
+slew,-,5,-,V/us,-,9
+swing_low,-,5,15,mV,rl=open; No load,9
+swing_low,-,10,25,mV,rl=10kohm,9
+swing_low,-,40,60,mV,rl=2kohm,9
+swing_high,-,1,15,mV,rl=open; No load,9
+swing_high,-,5,25,mV,rl=10kohm,9
+swing_high,-,20,50,mV,rl=2kohm,9
+short_source,-,60,-,mA,; VS=5.5V,9
+short_sink,-,60,-,mA,; VS=5.5V,9
+output_ohms,-,100,-,ohm,-,9
+load_capacitance,-,-,-,-,-,-
+supply_current,-,1.7,2.4,mA,; VS=2.5V,9
+supply_current_of,-,one,-,-,-,9
+theta_jb,-,43.4,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,6
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,V+,-,-,pin=+IN/-IN,6

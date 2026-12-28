@@ -1,0 +1,36 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,BQ7718 Overvoltage Protection for 2-Series to 5-Series Cell Li-Ion Batteries with Internal Delay Timer,,,,,1
+document,SLUSAX1,,,,,1
+revision,L,,,,,1
+date,DECEMBER 2012 - REVISED JUNE 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/bq7718.pdf,,,,,-
+sha256,57d15a22870fd8a510ed3e2bba72b4dc3780e9f75df4689ec30a2a6c1c153ff6,,,,,-
+pages,28,,,,,-
+number,BQ771815DPJR,WSON-8,-40C..85C,reel 3000,-,19
+number,BQ771815DPJT,WSON-8,-40C..85C,reel 250,-,19
+number,BQ771800DPJR,WSON-8,-40C..85C,reel 3000,"full=4.300V full_delay=4s; VHYS 300mV, CMOS active high",18
+number,BQ771800DPJT,WSON-8,-40C..85C,reel 250,"full=4.300V full_delay=4s; VHYS 300mV, CMOS active high",18
+number,BQ771801DPJR,WSON-8,-40C..85C,reel 3000,full=4.275V full_delay=3s,18
+number,BQ771801DPJT,WSON-8,-40C..85C,reel 250,full=4.275V full_delay=3s,18
+number,BQ771802DPJR,WSON-8,-40C..85C,reel 3000,-; VHYS 300mV,18
+number,BQ771802DPJT,WSON-8,-40C..85C,reel 250,-; VHYS 300mV,18
+number,BQ771803DPJR,WSON-8,-40C..85C,reel 3000,full=4.275V,18
+number,BQ771803DPJT,WSON-8,-40C..85C,reel 250,full=4.275V,18
+number,BQ771806DPJR,WSON-8,-40C..85C,reel 3000,"full=4.350V full_delay=3s; VHYS 300mV, CMOS active high",18
+number,BQ771806DPJT,WSON-8,-40C..85C,reel 250,"full=4.350V full_delay=3s; VHYS 300mV, CMOS active high",18
+number,BQ771807DPJR,WSON-8,-40C..85C,reel 3000,"full=4.450V full_delay=3s; VHYS 300mV, CMOS active high",18
+number,BQ771807DPJT,WSON-8,-40C..85C,reel 250,"full=4.450V full_delay=3s; VHYS 300mV, CMOS active high",18
+number,BQ771808DPJR,WSON-8,-40C..85C,reel 3000,full=4.200V,18
+number,BQ771808DPJT,WSON-8,-40C..85C,reel 250,full=4.200V,18
+number,BQ771809DPJR,WSON-8,-40C..85C,reel 3000,full=4.200V; CMOS active high,18
+number,BQ771809DPJT,WSON-8,-40C..85C,reel 250,full=4.200V; CMOS active high,19
+number,BQ771811DPJR,WSON-8,-40C..85C,reel 3000,-; CMOS active high,19
+number,BQ771811DPJT,WSON-8,-40C..85C,reel 250,-; CMOS active high,19
+number,BQ771817DPJR,WSON-8,-40C..85C,reel 3000,full=4.275V; CMOS active high,19
+number,BQ771817DPJT,WSON-8,-40C..85C,reel 250,full=4.275V; CMOS active high,19
+number,BQ771818DPJR,WSON-8,-40C..85C,reel 3000,"full=4.300V; VHYS 300mV, CMOS active high",19
+number,BQ771818DPJT,WSON-8,-40C..85C,reel 250,"full=4.300V; VHYS 300mV, CMOS active high",19
+number,BQ771823DPJR,WSON-8,-40C..110C,reel 3000,full=4.275V full_delay=3s; VHYS 300mV,19
+number,BQ771824DPJR,WSON-8,-40C..110C,reel 3000,"full=3.850V full_delay=4s; VHYS 300mV, CMOS active high",19
+number,BQ771825DPJR,WSON-8,-40C..85C,reel 3000,full=3.950V full_delay=3s,19

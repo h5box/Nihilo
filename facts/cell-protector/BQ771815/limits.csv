@@ -1,0 +1,13 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,VDD,-0.3V,30V,5
+all,absolute,V5 V4 V3 V2 V1,-0.3V,30V,5
+all,absolute,OUT,-0.3V,30V,5
+all,operating,VDD,3V,25V,5
+all,operating,V1,0V,5V,5
+all,max,OUT,-,100uA,7
+all,watts,,-,-,-
+all,theta-ja,,-,56.6C/W,5
+all,junction,,-,-,-
+all,ambient,,-40C,110C,5
+all,esd-hbm,,-,2000V,5

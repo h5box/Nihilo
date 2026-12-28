@@ -1,0 +1,28 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,1
+offset,-,150,500,uV,-; VS=5V,6
+offset_hot,-,-,1,mV,-; TA=-40C..85C,6
+offset_drift,-,4,-,uV/C,-; TA=-40C..85C,6
+bias_current,-,0.5,10,pA,-,6
+common_low,-0.1,-,-,V,-; TA=-40C..85C,6
+common_high,-,-,0.1,V,-; (V+)+0.1 TA=-40C..85C,6
+gain,100,122,-,dB,rl=10kohm,6
+bandwidth,-,38,-,MHz,-; G=1 CL=100pF,6
+slew,-,22,-,V/us,-; G=1 CL=100pF,6
+swing_low,-,10,50,mV,rl=10kohm,6
+swing_low,-,25,200,mV,rl=1kohm,6
+swing_high,-,10,50,mV,rl=10kohm,6
+swing_high,-,25,200,mV,rl=1kohm,6
+short_source,-,80,-,mA,-,6
+short_sink,-,80,-,mA,-,6
+output_ohms,-,1,-,kohm,-,16
+load_capacitance,-,-,-,-,-,-
+supply_current,-,5.2,8.5,mA,-; IO=0,7
+supply_current_of,-,one,-,-,-,7
+theta_jb,-,80.6,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,V+,-,-,pin=+In/-In,4

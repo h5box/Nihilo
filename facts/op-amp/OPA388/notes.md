@@ -1,0 +1,10 @@
+- SBOS777D (Rev. D, July 2020; original November 2016; Addendum 29-Nov-2026) covers OPA388 (single), OPA2388 (dual), and OPA4388 (quad). Only SOT-23-5 (DBV) order numbers are listed in source.csv; `.B` and `G4` plating/duplicate rows and non-target packages (SOIC-8/14, VSSOP-8, TSSOP-14) are omitted.
+- Supply ratings on p6: VS = (V+) - (V-) max 6 V single / ±3 V dual (Abs Max); recommended 2.5..5.5 V single / ±1.25..±2.75 V dual.
+- Input Abs Max on p6: common-mode (V-) - 0.5 V to (V+) + 0.5 V (captured via over-supply 0.5 V counted from V+ for the high side), differential (V+) - (V-) + 0.2 V, input current ±10 mA. Output short circuit is "Continuous" (no numeric limit, so amps = -).
+- Ambient temperature: Recommended "Specified temperature" is -40..125 C (used in limits.csv); Abs Max Operating TA is -55..150 C (p6). Thermal table 6.4 (p6) has a column-header typo calling DGK (VSSOP) "5 PINS" (it is 8 pins per p4/p7); DBV (SOT-23) is 5 pins with RthetaJA = 145.7 C/W, RthetaJB = 43.4 C/W, RthetaJC(top) = 94.8 C/W, RthetaJC(bot) = N/A.
+- `offset`, `offset_hot`, `offset_drift`, and `bias_current` are printed with ± signs (p7–p8); ± is stripped per rule 1.4. IB over -40..125 C is ±700 pA max.
+- `gain` (p9, RL=10 kohm) takes 120 dB min from -40..125 C (OPA388/OPA2388) and 148 dB typ from 25 C (25 C min is 126 dB); at RL=2 kohm, 120 dB min (-40..125 C) / 148 dB typ.
+- `swing_low`/`swing_high` at RL=10 kohm (p9) take 25 C typical (10 mV low, 5 mV high) and -40..125 C max (25 mV both rails; 25 C max is 20 mV).
+- `short_source`/`short_sink` use the first row VS=5.5 V (±60 mA); VS=2.5 V is ±30 mA (p9).
+- `supply_current` uses the first row VS=2.5 V (1.7 mA typ / 2.4 mA max); VS=5.5 V is 1.9 mA typ / 2.6 mA max (p9). `load_capacitance` is `-` (only Figure 6-26 curve on p15).
+- DBV0005A drawing (p44–p45, 4214839/K 08/2024): uniform 5-pad SOT-23-5, so case.csv carries land pattern dimensions and no lands.csv is needed; p45 spells "ARROUND" (drawing typo).

@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LM393B, LM2903B, LM193, LM293, LM393 and LM2903 Dual Comparators",,,,,1
+document,SLCS005,,,,,1
+revision,AH,,,,,1
+date,OCTOBER 1979 - REVISED APRIL 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm393.pdf,,,,,-
+sha256,2f28cd8c18e853f4cb4131ed7d635eb4d5b7705862735df353f4d76fd5c353ab,,,,,-
+pages,56,,,,,-
+number,LM393BIDR,SOIC-8,-40C..85C,reel 2500,-,26
