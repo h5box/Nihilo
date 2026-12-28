@@ -601,11 +601,11 @@ fn fed_from_outside() {
 
 /// Holes for wires as two boards have them: four in one part, and one in each of two that stand apart. A cell behind a lead, a chip that charges it.
 const HOLES: &str = "part Four { class test-point; pin 1 BATP passive; pin 2 BATM passive; pin 3 MOTM passive; pin 4 MOTP passive\n\
-    footprint \"H\" { body 2mm x 2mm x 1mm leads 3mm; pad 1 tht circle 2.4mm x 2.4mm at 0mm 0mm drill 1.4mm; pad 2 tht circle 2.4mm x 2.4mm at 4.6mm 0mm drill 1.4mm\n\
-    pad 3 tht circle 2.4mm x 2.4mm at 9.8mm 0mm drill 1.4mm; pad 4 tht circle 2.4mm x 2.4mm at 14.4mm 0mm drill 1.4mm } }\n\
-    part Hole { class test-point; pin 1 P passive; footprint \"I\" { body 2mm x 2mm x 1mm leads 3mm; pad 1 tht circle 2.4mm x 2.4mm at 0mm 0mm drill 1.4mm } }\n\
+    footprint \"H\" { body 2mm x 2mm x 1mm leads 3mm; pad 1 tht circle 2.4mm x 2.4mm at 0mm 0mm drill 1.5mm; pad 2 tht circle 2.4mm x 2.4mm at 4.6mm 0mm drill 1.5mm\n\
+    pad 3 tht circle 2.4mm x 2.4mm at 9.8mm 0mm drill 1.5mm; pad 4 tht circle 2.4mm x 2.4mm at 14.4mm 0mm drill 1.5mm } }\n\
+    part Hole { class test-point; pin 1 P passive; footprint \"I\" { body 2mm x 2mm x 1mm leads 3mm; pad 1 tht circle 2.4mm x 2.4mm at 0mm 0mm drill 1.5mm } }\n\
     part Two { class test-point; pin 1 A passive; pin 2 B passive\n\
-    footprint \"J\" { body 2mm x 2mm x 1mm leads 3mm; pad 1 tht circle 2.4mm x 2.4mm at 0mm 0mm drill 1.4mm; pad 2 tht circle 2.4mm x 2.4mm at 4mm 0mm drill 1.4mm } }\n\
+    footprint \"J\" { body 2mm x 2mm x 1mm leads 3mm; pad 1 tht circle 2.4mm x 2.4mm at 0mm 0mm drill 1.5mm; pad 2 tht circle 2.4mm x 2.4mm at 4mm 0mm drill 1.5mm } }\n\
     part Spot { class test-point; pin 1 P passive; footprint \"K\" { pad 1 smd circle 2mm x 2mm at 0mm 0mm } }\n\
     part Cell { class harness; pin 1 P power-out; pin 2 N ground; stimulus charge 1 0..1 passing \"how full\"\n\
     model { battery cell P N v0 3V v20 3.5V v40 3.6V v60 3.8V v80 4V v100 4.2V ohms 20mohm coulombs 9000 charge charge } }\n\
@@ -643,10 +643,14 @@ fn wires_are_soldered_into_holes() {
     );
     let twice = soldered("solder-twice", "wire MOTM to bat_m.P", "wire MOTM to bat_m.P; wire BATM to bat_m");
     assert_eq!(twice, ["J001! two wires, of cable power, are soldered into the one hole fan/bat_m.P"]);
-    // 1.6 mm2 in one round wire are 1.43 mm across.
-    let thick = soldered("solder-thick", "section 1.3mm2", "section 1.6mm2");
+    // 1.8 mm2 in one round wire are 1.51 mm across.
+    let thick = soldered("solder-thick", "section 1.3mm2", "section 1.8mm2");
     assert_eq!(thick.len(), 4, "{thick:?}");
-    assert_eq!(thick[0], "J001! a wire of cable power has 1.6 mm2, at least 1.43 mm across, and the hole grip/w.MOTP is 1.4 mm wide");
+    assert_eq!(thick[0], "J001! a wire of cable power has 1.8 mm2, at least 1.51 mm across, and the hole grip/w.MOTP is 1.5 mm wide");
+    // 1.4 mm2 are 1.34 mm as one wire, which goes in, and 1.54 mm as a strand, which does not.
+    let strand = soldered("solder-strand", "section 1.3mm2", "section 1.4mm2");
+    assert_eq!(strand.len(), 4, "{strand:?}");
+    assert_eq!(strand[0], "J001 a wire of cable power has 1.4 mm2, as a strand 1.54 mm across, and the hole grip/w.MOTP is 1.5 mm wide");
     let idle = soldered("solder-idle", "wire MOTM to bat_m.P", "wire MOTM to bat_p");
     assert!(idle.iter().any(|x| x == "J001 cable power is said to end at fan/bat_m, and none of its wires does"), "{idle:?}");
     // Ground counts for the whole cable, whichever part it ends at.

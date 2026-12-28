@@ -215,6 +215,12 @@ fn ends(m: &Machine, out: &mut Diags) {
     }
 }
 
+/// How wide a strand is whose copper would make one wire `round` wide. With n layers of equal wires around one it is 2n + 1 wires wide
+/// and has 3n(n + 1) + 1 of them: 3/sqrt(7) = 1.134 for seven wires, 5/sqrt(19) = 1.147 for nineteen, and never more than 2/sqrt(3).
+fn strand_of(round: f64) -> f64 {
+    round * 2.0 / 3f64.sqrt()
+}
+
 /// `wires`: what comes to each contact of this part, with its copper in mm2.
 fn one_end<'a>(
     m: &Machine,
@@ -243,16 +249,25 @@ fn one_end<'a>(
                 out.push(about(m, Diag::error("J001", text), c).help(help));
             }
             others.push(c);
-            // The least that this much copper takes: one round wire. A strand is about a sixth thicker.
-            let thick = (4.0 * mm2 / std::f64::consts::PI).sqrt();
-            if let Some(hole) = def.hole_mm(&def.pins[pin]).filter(|h| thick > h * (1.0 + 1e-9)) {
+            // The least that this much copper takes is one round wire.
+            let round = (4.0 * mm2 / std::f64::consts::PI).sqrt();
+            let strand = strand_of(round);
+            if let Some(hole) = def.hole_mm(&def.pins[pin]).filter(|h| strand > h * (1.0 + 1e-9)) {
+                let solid = round > hole * (1.0 + 1e-9);
+                let size = if solid { format!("at least {round:.2} mm across") } else { format!("as a strand {strand:.2} mm across") };
                 let text = format!(
-                    "a wire of cable {} has {} mm2, at least {thick:.2} mm across, and the hole {} is {hole} mm wide",
+                    "a wire of cable {} has {} mm2, {size}, and the hole {} is {hole} mm wide",
                     c.name,
                     (mm2 * 1000.0).round() / 1000.0,
                     contact(m, end, pin)
                 );
-                out.push(about(m, Diag::error("J001", text), c).help("it does not go in: drill the hole wider, or take a thinner wire"));
+                let (d, help) = if solid {
+                    (Diag::error("J001", text), "it does not go in: drill the hole wider, or take a thinner wire")
+                } else {
+                    let help = "only one solid wire of that copper goes in: drill the hole wider, or take a thinner wire";
+                    (Diag::warning("J001", text), help)
+                };
+                out.push(about(m, d, c).help(help));
             }
         }
     } else {
