@@ -1032,25 +1032,95 @@ fn a_bus_beside_a_supply_keeps_its_time() {
     packages_are_as_in_full(&[("power/ch224a", &["silent"]), ("block/shaft-encoder", &["unplugged"])]);
 }
 
+const LET_GO: &str = r#"
+use passive
+use block/stop-two-channels
+use block/valve
+use connector/jst-xh
+use connector/screw-terminal
+use world/bench-touch
+use world/coil
+use world/stop-button
+device Trial {
+    brief "A valve behind a stop, with 0.2 uF at its supply"
+    net VIN 24V amps 1.8A
+    net LET 24V amps 1.8A
+    net GND ground
+    net ON
+    net PLUS amps 1.5A
+    net MINUS amps 1.5A
+    net SEEN
+    plug: Screw2
+    plug.P1 -- VIN
+    plug.P2 -- GND
+    lets: StopTwoChannels
+    lets.vin -- VIN
+    lets.gnd -- GND
+    lets.vout -- LET
+    lets.run -- ON
+    ON -- r_closed: Res(10k) -- lets.closed
+    contacts: Xh4
+    contacts.P1 -- lets.a_out
+    contacts.P2 -- lets.a_in
+    contacts.P3 -- lets.b_out
+    contacts.P4 -- lets.b_in
+    LET -- c: Cap(100nF, volts: 50V) -- GND
+    x: Valve
+    x.vin -- LET
+    x.gnd -- GND
+    x.on -- ON
+    x.plus -- PLUS
+    x.minus -- MINUS
+    out: Screw2
+    out.P1 -- PLUS
+    out.P2 -- MINUS
+    harness {
+        s: Source(50mohm)
+        s.P -- plug.P1
+        s.N -- plug.P2
+        pin: Touch(50ohm)
+        pin.P -- ON
+        pin.N -- GND
+        stop: StopButton
+        stop.A1 -- contacts.P1
+        stop.A2 -- contacts.P2
+        stop.B1 -- contacts.P3
+        stop.B2 -- contacts.P4
+        valve: Coil(24ohm)
+        valve.P -- out.P1
+        valve.N -- out.P2
+        valve.SEEN -- SEEN
+        valve.GND -- GND
+    }
+    board { size 90mm x 60mm; place plug edge left; place out edge right; place contacts edge bottom }
+}
+scenario lets-go for 50.7ms {
+    at 0s set pin.volts 3.3V
+    at 1ms set pin.touching 1
+    at 50ms { set stop.a 0; set stop.b 0 }
+}
+"#;
+
 /// A supply behind a switch that has just opened hangs on its capacitors alone. A bridge that takes 1 A out of 0.2 uF there switches itself off at
-/// 6.1 V within 0.2 us: taken for as stiff as before, the supply was at 5.3 V by then and 0.6 V too low from then on.
+/// 6.1 V within 4 us. Taken for as stiff as before, the supply was 1.4 V too low by then, or 80 mV, or nothing, as the moment would have it, and
+/// stayed there.
 #[test]
 fn a_supply_that_was_let_go_gives_way() {
-    let p = fake::copied("../../examples/blocks/stop-valve");
+    let p = fake::project(LET_GO);
     let d = fake::compile(&p);
-    let forms = [nihilo_native::build(&p, &d).unwrap(), small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap()];
-    let sc = Scenario { duration: 0.4015, expects: Vec::new(), ..small::later(fake::scenario(&d, "stopped")).remove(1) };
-    let how = SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None };
-    let net = d.nets.iter().position(|n| n.name == "SEEN_BY_METER").unwrap();
-    let [full, form] = forms.each_ref().map(|image| {
-        let o = RunOptions { waves: vec![net], ..RunOptions::default() };
-        let r = run_scenario(&mut Session::start(image, &d, &how).unwrap(), &d, &sc, &o).unwrap();
-        let points = &r.nodes[0].waves[0].points;
-        let k = points.partition_point(|p| p.0 < 0.4012);
-        let ([a, b], share) = ([points[k - 1], points[k]], (0.4012 - points[k - 1].0) / (points[k].0 - points[k - 1].0));
-        a.1 + share * (b.1 - a.1)
-    });
-    assert!(full > 5.0 && full < 6.1 && (full - form).abs() < 0.01, "{full} V in full, {form} V in the small form");
+    let forms = [nihilo_native::build(&p, &d).unwrap(), small::build(&p, &d, &[]).unwrap()];
+    let net = d.nets.iter().position(|n| n.name == "LET").unwrap();
+    for by in [0.0, 7.3e-6, 21.9e-6, 51.1e-6] {
+        let mut sc = fake::scenario(&d, "lets-go").clone();
+        sc.steps.iter_mut().filter(|s| s.at > 0.04).for_each(|s| s.at += by);
+        let [full, form] = forms.each_ref().map(|image| {
+            let how = SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None };
+            let o = RunOptions { waves: vec![net], ..RunOptions::default() };
+            let r = run_scenario(&mut Session::start(image, &d, &how).unwrap(), &d, &sc, &o).unwrap();
+            r.nodes[0].waves[0].points.last().unwrap().1
+        });
+        assert!(full > 5.0 && full < 6.1 && (full - form).abs() < 0.02, "{by} s later {full} V in full, {form} V in the small form");
+    }
 }
 
 /// A pin that hangs on nothing but its clamp: ITERM of a charger that is left open. The current of that small junction jumped by all of its 1e-14 A
