@@ -164,6 +164,7 @@ assembly Whole {
     put Foot from back z
     screws foot "M2.5" 12mm tapping in Foot.screws
     do "The first run at full speed: hold the head of the blower from below into a steel pot that stands upside down, so that metal is all around the wheel. Nobody stands near. Keep the button pressed for a minute. Do the same after every fall." at guard
+    do "With the cup for storage bags take a low speed, and switch off when the bag stops shrinking: on an empty bag no air flows, and nothing cools the motor." at guard
 }
 
 // ------------------------------------------------------------------------------------------- what stands still, and what turns
@@ -201,7 +202,6 @@ assembly WithCup {
     brief "The blower with its cup for storage bags"
     put Whole as blower
     put Cup from back y pressed 0.4mm
-    do "Take a low speed with the cup, and switch off when the bag stops shrinking: on an empty bag no air flows, and nothing cools the motor." at Cup
 }
 
 machine Blower {

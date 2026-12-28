@@ -53,15 +53,19 @@ bell of the motor with its shaft,电机转子（带轴）,Motor 3
 "screw {size}, {head}",{size} 螺丝，{head},"Stator with motor, board and wheel"
 motor board,电机板,"Stator with motor, board and wheel"
 wheel with thirteen blades,十三片叶的风轮,"Stator with motor, board and wheel"
+"washer M5, DIN 125, 10 x 1 mm",M5 垫圈，DIN 125，10 x 1 毫米,"Stator with motor, board and wheel"
 "nut M5 with a ring of nylon, DIN 985",M5 尼龙自锁螺母，DIN 985,"Stator with motor, board and wheel"
 bow of the wheel,风轮前帽,"Stator with motor, board and wheel"
 Put in place: {what}.,放好：{what}。,"Stator with motor, board and wheel 2"
 "Turn in {n} screws {size}, {head}, through: {part}.",拧上 {n} 颗 {size} 螺丝（{head}），穿过：{part}。,"Stator with motor, board and wheel 3"
 Their thread holds {deep} mm deep in: {parts}.,拧进：{parts}，螺纹咬住 {deep} 毫米。,"Stator with motor, board and wheel 3"
+"Only as firmly as two fingers turn the short end of the key, and a drop of thread lock of medium strength on each: warm plastic gives way below a head that presses hard.",只用两根手指捏住内六角扳手的短端拧紧，每颗螺丝点一滴中强度螺纹胶：螺丝头压得太紧，塑料受热后会被压塌。,"Stator with motor, board and wheel 4"
 "Lead the three wires of the motor through the wide window of the hub to the other side, and cut them to {1} mm.",把电机的三根线从轮毂上的宽口穿到另一面，剪到 {1} 毫米长。,"Stator with motor, board and wheel 4"
-"The motor board gets its program and all its wires before it goes in: the three of the motor, no matter in which order, and the seven to the handle, two of {1} mm2, {2} mm long, and five thin ones of {3} mm. Lead those seven through the hollow vane, which is the thickest one, and out of the tube.",电机板装进去之前，先写好程序、焊好所有的线：电机的三根线，顺序随意；通到手柄的七根线，其中两根是 {1} 平方毫米的粗线，长 {2} 毫米，另外五根细线长 {3} 毫米。把这七根线穿过最厚的那片空心导叶，从筒外引出来。,"Stator with motor, board and wheel 5"
-nut M5,M5 螺母,"Stator with motor, board and wheel 9"
-Hold the bell with a cloth and turn the nut tight with a key of {1} mm. The wheel turns so that the nut tightens itself.,用布按住电机转子，用 {1} 毫米的扳手把螺母拧紧。风轮的转向会让螺母越转越紧。,"Stator with motor, board and wheel 9"
+"The motor board gets its program and all its wires before it goes in: the three of the motor, no matter in which order, and the seven to the handle, two of {1} mm2, {2} mm long, and five thin ones of {3} mm. Lead those seven through the hollow vane, which is the thickest one, and out of the tube.",电机板装进去之前，先写好程序、焊好所有的线：电机的三根线，顺序随意；通到手柄的七根线，其中两根是 {1} 平方毫米的粗线，长 {2} 毫米，另外五根细线长 {3} 毫米。把这七根线穿过最厚的那片空心导叶，从筒外引出来。,"Stator with motor, board and wheel 6"
+"On the side of the transistors, bend all wires flat, none higher than {1} mm above the board, and cut the solder to {2} mm. The plate of the cone comes {3} mm above the board and blows air onto the transistors.",在晶体管那一面，把所有的线压平，高出电路板不超过 {1} 毫米，焊点剪到 {2} 毫米高。尾锥的前板离电路板 {3} 毫米，从那里向晶体管吹风。,"Stator with motor, board and wheel 9"
+washer M5,M5 垫圈,"Stator with motor, board and wheel 11"
+nut M5,M5 螺母,"Stator with motor, board and wheel 12"
+"Hold the bell with a cloth and turn the nut with a key of {1} mm until the washer sits, and then only as firmly as {2} kg would pull {3} mm from the shaft: more presses the wheel flat. It turns so that the nut tightens itself.",用布按住电机转子，用 {1} 毫米的扳手拧螺母，直到垫圈贴紧；然后再稍微用力，力道相当于在离轴 {3} 毫米的地方挂 {2} 公斤，不要更大，否则会把风轮压扁。风轮的转向会让螺母越转越紧。,"Stator with motor, board and wheel 12"
 Pack of three cells,三节电芯的电池组,Pack of three cells
 Molicel INR-18650-P30B,Molicel INR-18650-P30B 电芯,Pack of three cells
 cell 18650,18650 电芯,Pack of three cells 1
@@ -84,5 +88,7 @@ foot,底座,The whole blower
 "Press the switch on the board: it tests its wires for a second and shows how full the cells are, and then the fan starts. The air has to come out in front. If it comes out behind, take BAT+ off, take the stator out again, and let two of the three wires of the motor change places.",按一下电路板上的开关：它先用一秒钟检查各根线，亮灯显示电量，然后风扇转起来。风必须从前面吹出来。如果风从后面出来，就拆下 BAT+，再取出导风筒，把电机三根线中的任意两根对调。,The whole blower 6
 "Nothing stops it: line up the holes, and hold it until the screws are in.",没有东西挡着它：对齐螺丝孔，用手扶住，直到螺丝拧上。,The whole blower 9
 "Fold the wires above the cells while the tray goes in, none of them in front of the button.",内架推进去时，把线折好放在电芯上方，不要让线挡在按钮前面。,The whole blower 10
+"The first run at full speed: hold the head of the blower from below into a steel pot that stands upside down, so that metal is all around the wheel. Nobody stands near. Keep the button pressed for a minute. Do the same after every fall.",第一次全速运转：把一口钢锅倒扣着架起来，从下面把风机的头部伸进锅里，让风轮四周都有金属挡着。旁边不要站人。按住按钮一分钟。以后每次摔过之后，也要这样试一次。,The whole blower 13
+"With the cup for storage bags take a low speed, and switch off when the bag stops shrinking: on an empty bag no air flows, and nothing cools the motor.",装上收纳袋软罩后请用低速档，袋子不再缩小就关机：袋子抽空后没有风流过，电机得不到冷却。,The whole blower 13
 spin,旋转,
 handle,手柄,

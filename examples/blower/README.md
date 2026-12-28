@@ -58,7 +58,7 @@ Nearly all of it. [MEASURE.md](MEASURE.md) is one page with what to measure on t
 - **The air**: the blades were drawn for 55 W at the shaft at 25 000 turns a minute and 30 m/s in the tube. More than 55 W will not get into the air: at the hub the air leaves a blade with 0.66 of
   the speed at which it met it, and de Haller's rule asks for 0.72. That is arithmetic, not a measurement.
 - **Inertia**: impeller, spinner, washer and nut have 1.63e-6 kg m2, by the drawings. That of the bell, 2.5e-6, stands in the package of the motor in `drive/` and is an estimate.
-- **Heat of the motor board**: by its own model it has been computed for still air only, and there it holds full speed for some 1.5 minutes from cold, then it takes itself back. With the air through the
+- **Heat of the motor board**: `nihilo` computes it in still air only, and there it would come to 120 °C at full speed in a room of 25 °C; from 90 °C on it takes itself back. With the air through the
   cone it should stay 15 to 30 K above the room, by [arithmetic](../../plan/blower/README.md#air-for-the-motor-board).
 - **Heat of the motor**: 20 W at full speed, most of it a guess. Its bell comes to 25 to 80 K above the air, [by a sum with many guesses](../../plan/blower/README.md#how-warm-the-motor-gets). Above
   100 °C nothing is known of the wheel that sits on it: measure that first.
