@@ -24,6 +24,7 @@ part WatchedJoint {
     param warm number 0           // C from which on it gives less
     param hot number 0            // C at which it gives nothing
     param low number 0            // V below which it gives up
+    param drops number 0          // s from then, or from a stop, until its brake is back
     param patience number 0       // s without a command until it only damps
     param damping number 0        // Nms/rad of that
     param rest number 0           // W of the board before it is awake
