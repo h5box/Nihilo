@@ -53,7 +53,13 @@ fn fixed(m: &Model) -> Diags {
     }
     let l = Layout { placements, ..Layout::default() };
     for (part, hint, by) in place::misses(d, &l) {
-        let text = format!("the source fixes {} where it misses its own wish `{}` by {}", d.parts[part].path, wish(d, part, hint), mm(by));
+        let text = format!(
+            "the source fixes {} where it misses its own wish `{}`{} by {}",
+            d.parts[part].path,
+            wish(d, part, hint),
+            asked(d, part, hint),
+            mm(by)
+        );
         out.push(about(d, part, None, text).data(json!({ "misses_by_mm": by })).help("change the place, or the wish"));
     }
     out
@@ -196,6 +202,14 @@ fn whose(d: &Design, part: PartId) -> String {
     d.parts[part].inferred.as_ref().map(|code| format!(" of the compiler ({code})")).unwrap_or_default()
 }
 
+/// Whether the part beside which it has to stand wants it that near: the source may allow more, and then has another number.
+fn asked(d: &Design, part: PartId, hint: usize) -> String {
+    let PlacementHint::Near { part: to, pin: Some(at), within_mm: near } = d.parts[part].hints[hint] else { return String::new() };
+    let def = d.def(to);
+    let asks = |n: &Need| matches!(n, Need::Decoupling { pin, within_mm, .. } if *pin == at && *within_mm == near);
+    if def.needs.iter().any(asks) { format!(", which {} asks for,", def.name) } else { String::new() }
+}
+
 /// Where parts stand, by their names.
 fn at(d: &Design, placed: &[Placement], parts: &[PartId]) -> serde_json::Map<String, serde_json::Value> {
     let place = |p: &PartId| placed.iter().find(|x| x.part == *p).map(|x| (d.parts[*p].path.clone(), json!([x.x_mm, x.y_mm])));
@@ -245,9 +259,10 @@ fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
         let places: Vec<String> =
             placed.map(|(p, at)| format!("{} at {}mm {}mm", d.parts[*p].path, short(at.x_mm), short(at.y_mm))).collect();
         let text = format!(
-            "no place keeps the wish{} `{}`: the best has {} and misses it by {}",
+            "no place keeps the wish{} `{}`{}: the best has {} and misses it by {}",
             whose(d, part),
             wish(d, part, hint),
+            asked(d, part, hint).trim_end_matches(','),
             places.join(", "),
             mm(by)
         );

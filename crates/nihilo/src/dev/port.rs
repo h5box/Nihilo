@@ -14,6 +14,8 @@ const ASKS: f64 = 0.5;
 const HOLDS: f64 = 0.1;
 /// So long an order may be without an answer.
 const ANSWERS: f64 = 0.25;
+/// What people are told when it has done so.
+pub const STOPPED: &str = "a sign that the button is held came too late, and it has stopped by itself";
 /// Bytes of an order, `LIVE_ORDER`.
 pub const ORDER: usize = 64;
 
@@ -49,6 +51,8 @@ pub enum News {
         number: u8,
         taken: bool,
     },
+    /// A sign that the button is held came too late, and the board has stopped by itself: it has to be pressed once more.
+    Stopped,
     /// The board begins anew: whoever held the button has to press it once more.
     Restarted,
     /// It is not there any more, the same.
@@ -80,6 +84,9 @@ pub struct Board {
     asked: Option<f64>,
     /// Somebody holds the button, and when the board was told so last.
     held: Option<f64>,
+    /// So often it has been pressed, which goes with each sign; and whether the board has stopped by itself since.
+    press: u8,
+    stopped: bool,
     waits: Option<(u8, f64)>,
     number: u8,
     /// Its clock: the last number of a row, and the seconds since its start.
@@ -158,6 +165,8 @@ impl Board {
             heard: None,
             asked: None,
             held: None,
+            press: 0,
+            stopped: false,
             waits: None,
             number: 0,
             clock: None,
@@ -204,7 +213,7 @@ impl Board {
         }
         if self.held.is_some_and(|at| now - at >= HOLDS) {
             self.held = Some(now);
-            self.out.extend(framed(b"A"));
+            self.out.extend(framed(&[b'A', self.press]));
         }
         if let Some((number, _)) = self.waits.filter(|(_, at)| now - at > ANSWERS) {
             self.waits = None;
@@ -225,14 +234,17 @@ impl Board {
     pub fn presses(&mut self, now: f64) -> Result<(), Diag> {
         self.is_right()?;
         self.held = Some(now);
+        self.press = self.press.wrapping_add(1);
+        self.stopped = false;
         // Whatever stands on the line before it ends with this zero, or it would take the first sign with it.
         self.out.push(0);
-        self.out.extend(framed(b"A"));
+        self.out.extend(framed(&[b'A', self.press]));
         Ok(())
     }
 
     /// And lets go of it.
     pub fn lets_go(&mut self) {
+        self.stopped = false;
         if self.held.take().is_some() {
             self.out.extend(framed(b"X"));
         }
@@ -246,6 +258,9 @@ impl Board {
     pub fn orders(&mut self, now: f64, bytes: &[u8]) -> Result<u8, Diag> {
         self.is_right()?;
         if self.held.is_none() {
+            if self.stopped {
+                return Err(refused(STOPPED, "let go of the button and press it once more"));
+            }
             return Err(refused("nobody holds the button", "a person presses it on the page and holds it: a program cannot do that"));
         }
         if self.waits.is_some() {
@@ -277,7 +292,7 @@ impl Board {
     fn asks(&mut self, now: f64) {
         self.asked = Some(now);
         // The board takes every question for somebody new.
-        (self.held, self.waits) = (None, None);
+        (self.held, self.stopped, self.waits) = (None, false, None);
         // As when the button is pressed.
         self.out.push(0);
         self.out.extend(framed(b"?"));
@@ -316,6 +331,11 @@ impl Board {
             }
             [b'R', _, rest @ ..] => self.row(rest),
             [b'T', text @ ..] if !text.is_empty() => self.news.push(News::Text(text.to_vec())),
+            // It says so again until it is let go, and of an older press nobody needs to know.
+            [b'S', press] if *press == self.press && self.held.take().is_some() => {
+                self.stopped = true;
+                self.news.push(News::Stopped);
+            }
             [b'K', number, taken] => {
                 let mine = self.waits.take_if(|(n, _)| n == number);
                 self.news.extend(mine.map(|_| News::Order { number: *number, taken: *taken != 0 }));
@@ -441,7 +461,7 @@ mod tests {
         assert!(b.orders(0.2, b"1").unwrap_err().message.contains("nobody holds the button"));
         b.presses(0.2).unwrap();
         assert_eq!(b.orders(0.2, b"1").unwrap(), 1);
-        assert_eq!(b.says(), [&[0][..], &framed(b"A"), &framed(b"O\x011")].concat());
+        assert_eq!(b.says(), [&[0][..], &framed(b"A\x01"), &framed(b"O\x011")].concat());
         assert!(b.orders(0.21, b"0").unwrap_err().message.contains("has not answered"));
         // The answer to another one is none.
         b.hears(0.22, &framed(b"K\x02\x01"));

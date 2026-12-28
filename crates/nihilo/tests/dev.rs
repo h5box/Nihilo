@@ -478,7 +478,7 @@ fn a_hand_on_the_button() {
     let (dir, there) = (Dir::new("dev-hand"), Dir::new("dev-hand-there"));
     copy(Path::new(BOARD), &dir.0);
     copy(Path::new(BOARD), &there.0);
-    let port = there.0.join("build/live/term");
+    let port = there.0.join("late");
     let (live, at) = start(&dir.0, &["--bare", "--device", port.to_str().unwrap()]);
     runs(Command::new(python).current_dir(&dir.0).arg(script("hand.py")).args([&at, env!("CARGO_BIN_EXE_nihilo")]).arg(&there.0));
     drop(live);
@@ -534,7 +534,7 @@ fn a_board_on_the_page() {
     let (dir, there) = (Dir::new("dev-cable"), Dir::new("dev-cable-there"));
     copy(Path::new(BOARD), &dir.0);
     copy(Path::new(BOARD), &there.0);
-    let port = there.0.join("build/live/term");
+    let port = there.0.join("late");
     let (_live, at) = start(&dir.0, &["--device", port.to_str().unwrap()]);
     let mut looks = Command::new("node");
     looks.arg(script("cable.js")).args([&at, env!("CARGO_BIN_EXE_nihilo")]).arg(&there.0);

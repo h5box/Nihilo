@@ -1,5 +1,5 @@
 package "1.0.0"
-brief "RS-485 up to 0.5 Mbit/s, 3 V to 5.5 V, sure of an idle bus, SOIC-8; and 1 more"
+brief "RS-485 up to 0.5 Mbit/s, 3 V to 5.5 V, sure of an idle bus, SOIC-8"
 
 use comms/rs485
 use passive
@@ -8,9 +8,7 @@ use passive
 // 2019.
 part Thvd1410 {
     class logic
-    brief "THVD1410, RS-485 up to 0.5 Mbit/s, 3 V to 5.5 V, sure of an idle bus, SOIC-8; and 1 more"
-    param version text
-    catalog "thvd1410.csv"
+    brief "THVD1410DR, RS-485 up to 0.5 Mbit/s, 3 V to 5.5 V, sure of an idle bus, SOIC-8"
     pin 1 R output supply VCC drive 50ohm max 8mA
     pin 2 RE input supply VCC vih 2V vil 800mV pull 2Mohm absolute -0.3V..5.7V
     pin 3 DE input supply VCC vih 2V vil 800mV pull 2Mohm absolute -0.3V..5.7V
@@ -54,7 +52,11 @@ part Thvd1410 {
     behavior "comms/rs485/rs485.c" { symbol rs485_transceiver; supply VCC on 2.65V off 2.55V }
     rating { watts 1W; theta-ja 114.3C/W; theta-jb 57.7C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 8kV; esd-bus 18kV }
     source {
-        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/thvd1410.pdf"
+        maker "Texas Instruments"; mpn "THVD1410DR"; lcsc "C2671345"
+        cpl 270deg guessed
+        price 2.8586USD; price 2.4062USD from 10; price 2.1243USD from 30
+        price 1.8358USD from 100; price 1.7047USD from 500; price 1.649USD from 1000
+        as-of "2026-11-16"; datasheet "https://www.ti.com/lit/ds/symlink/thvd1410.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

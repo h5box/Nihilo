@@ -63,10 +63,21 @@ static void load(uint8_t inputs) {
     ended_at = hal_millis();
 }
 
+/* While the monitor sleeps, the 2.5 V at which its two wires hang are not there. They stay low until it is awake: let
+ * go of, they would creep up with that supply, 160 us long, and nothing may stand against it once it is gone. Never as
+ * outputs that push: hal_i2c_init() writes a high level first, and they would lift the wires to 3.3 V for a moment. */
+static void hold_bus(void) {
+    hal_pin_write(BOARD_BUS.scl, false);
+    hal_pin_write(BOARD_BUS.sda, false);
+    hal_pin_mode(BOARD_BUS.scl, HAL_OUT_OPEN_DRAIN);
+    hal_pin_mode(BOARD_BUS.sda, HAL_OUT_OPEN_DRAIN);
+}
+
 /* The monitor sleeps until somebody lifts its TS1 above 1 V for 2 ms. */
 pack_trouble pack_wake(void) {
     pack = (pack_state){0};
     tests = 0;
+    hold_bus();
     hal_pin_write(BOARD_BOOT, true);
     hal_pin_mode(BOARD_BOOT, HAL_OUT);
     hal_sleep_ms(4);
@@ -218,9 +229,5 @@ void pack_sleep(void) {
     pack.known = false;
     load(0);
     bq769x0_ship(&monitor);
-    /* The 2.5 V at which the two wires hang are gone now; nothing may stand against that. */
-    hal_pin_write(BOARD_BUS.sda, false);
-    hal_pin_write(BOARD_BUS.scl, false);
-    hal_pin_mode(BOARD_BUS.sda, HAL_OUT);
-    hal_pin_mode(BOARD_BUS.scl, HAL_OUT);
+    hold_bus();
 }

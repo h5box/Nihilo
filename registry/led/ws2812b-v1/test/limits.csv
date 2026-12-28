@@ -1,0 +1,9 @@
+# Worldsemi WS2812B, May 2013, as cdn-shop.adafruit.com has it; the edition "V1.0" of January 2016 has the same limits on its page 4 and
+# the times that the model uses on its page 5: 0.4 us and 0.85 us, each 150 ns more or less. The table of what destroys it begins at 3.5 V.
+# Its junction works from -25 to 80 C. The tables of what it does are for 4.5 to 5.5 V.
+part,what,pin,low,high,page
+Ws2812bV1,absolute,VDD,,5.3V,2
+Ws2812bV1,operating,VDD,4.5V,5.3V,2
+Ws2812bV1,absolute,DIN,-0.5V,,2
+Ws2812bV1,over-supply,DIN,,0.5V,2
+Ws2812bV1,junction,,-25C,80C,2

@@ -87,6 +87,9 @@ device Wheel {
     mcu.pwm(backward) -- drive.backward
     mcu.out(awake) -- drive.awake
     mcu.in(ready) -- drive.ready
+    // The motor gets a share of the supply: the firmware has to know how much that is.
+    V24 -- r_volts_high: Res(100k) -- mcu.adc(supply) -- r_volts_low: Res(10k) -- GND
+    mcu.adc(supply) -- c_volts: Cap(10nF) -- GND
     V3V3 -- r_braking: Res(10k) -- mcu.in(braking) -- brake.braking
     wires: Screw2
     wires.P1 -- PLUS

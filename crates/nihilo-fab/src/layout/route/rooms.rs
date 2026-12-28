@@ -4,11 +4,12 @@
 
 use super::Care;
 use super::raster::Raster;
-use super::scene::{CLEAR_OF_KEEPOUT, Kind, Role, Scene, Sheets};
-use crate::layout::demands::{contact_mm2, takes};
+use super::scene::{CLEAR_OF_KEEPOUT, Kind, Role, Scene, Sheets, Terminal};
+use crate::layout::back::Back;
+use crate::layout::demands::{contact_mm2, places, takes};
 use nihilo_geom::{Point, Rect, Shape, classes, contains, grow, union};
 use nihilo_ir::math::Exact as _;
-use nihilo_ir::{Copper, Design, NetId, PartId, Polygon};
+use nihilo_ir::{Copper, Design, NetClass, NetId, PartId, Polygon};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -73,14 +74,17 @@ impl Room {
     }
 }
 
-/// Rooms for all nets that need them: those of `care.first`, then those with the fewest contacts.
+/// Rooms for all nets that need them: those of `care.first`, then those with the fewest contacts. Ground is poured wherever the others leave
+/// room, and gets one only if it is among the first: then it is kept free of them, and poured like the rest.
 pub fn rooms(d: &Design, s: &Scene, care: &Care) -> Vec<Room> {
     let mut heavy: Vec<(NetId, f64, f64, Vec<Vec<usize>>)> = Vec::new();
-    for (net, n) in d.nets.iter().enumerate().filter(|(net, _)| s.poured != Some(*net)) {
-        let Some(amps) = n.class.amps else { continue };
+    let told = |net: NetId| care.flows.ground.as_ref().filter(|_| net == d.ground);
+    for (net, n) in d.nets.iter().enumerate().filter(|(net, _)| s.poured != Some(*net) || care.first.contains(net)) {
+        let Some(amps) = told(net).map(Back::amps).or(n.class.amps) else { continue };
         let width = classes::width_for_mm(&d.board, Copper::TOP, amps);
-        let contacts = contacts(d, s, net);
-        if classes::is_solid(&d.board, &n.class) && contacts.len() > 1 {
+        // Only a net that got too warm has a room between the holes of one part.
+        let contacts = contacts(d, s, net, care.first.contains(&net));
+        if classes::is_solid(&d.board, &NetClass { amps: Some(amps), ..n.class }) && contacts.len() > 1 {
             heavy.push((net, amps, width, contacts));
         }
     }
@@ -89,7 +93,8 @@ pub fn rooms(d: &Design, s: &Scene, care: &Care) -> Vec<Room> {
     for (net, amps, width, contacts) in heavy {
         let vias = classes::vias_for(&d.board, amps);
         let map = Map::new(s, net, (SPARE * width).min(WIDEST_MM), vias, &out);
-        let takes: Vec<f64> = contacts.iter().map(|pads| takes(d, &care.most, net, s.pads[pads[0]].part)).collect();
+        let of = |part: PartId| told(net).map_or_else(|| takes(d, &care.flows.most, net, part), |back| back.at(part));
+        let takes: Vec<f64> = contacts.iter().map(|pads| of(s.pads[pads[0]].part)).collect();
         let wide = |most: f64| classes::width_for_mm(&d.board, Copper::TOP, amps.min(most)).max(d.board.rules.power_track_mm);
         let half = |most: f64| (SPARE * wide(most)).min(WIDEST_MM) / 2.0;
         let (areas, changes) = map.join(s, &contacts, &takes, half);
@@ -100,16 +105,19 @@ pub fn rooms(d: &Design, s: &Scene, care: &Care) -> Vec<Room> {
     out
 }
 
-/// Pads through which the current of a net gets into the board, by part.
-fn contacts(d: &Design, s: &Scene, net: NetId) -> Vec<Vec<usize>> {
-    let mut by_part: Vec<(PartId, Vec<usize>)> = Vec::new();
+/// Pads through which the current of a net gets into the board, by part, or `apart` by the places that a part has.
+fn contacts(d: &Design, s: &Scene, net: NetId, apart: bool) -> Vec<Vec<usize>> {
+    let place =
+        |p: &Terminal| p.pin.and_then(|pin| places(d, net, p.part).iter().position(|x| x.contains(&pin))).filter(|_| apart).unwrap_or(0);
+    let mut by_part: Vec<((PartId, usize), Vec<usize>)> = Vec::new();
     for (i, p) in s.pads.iter().enumerate().filter(|(_, p)| p.net == Some(net)) {
-        match by_part.iter_mut().find(|(part, _)| *part == p.part) {
+        let here = (p.part, place(p));
+        match by_part.iter_mut().find(|(x, _)| *x == here) {
             Some((_, pads)) => pads.push(i),
-            None => by_part.push((p.part, vec![i])),
+            None => by_part.push((here, vec![i])),
         }
     }
-    by_part.into_iter().filter(|(part, _)| contact_mm2(d, *part, net).is_some()).map(|(_, pads)| pads).collect()
+    by_part.into_iter().filter(|((part, _), _)| contact_mm2(d, *part, net).is_some()).map(|(_, pads)| pads).collect()
 }
 
 /// The most that can go through each way, one after the other as they were joined: what the

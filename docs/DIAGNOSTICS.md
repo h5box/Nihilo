@@ -325,7 +325,8 @@ A driver's voltage is too high or too low for the input it is wired to.
 The factory needs to touch supplies, the programming pin and the serial port. The leads of a connector
 serve as well, but two contacts of a jig stand 2.4 mm apart: of two leads that are closer it touches one,
 and the net of the other gets a test point. Say
-`test-points none` in `board` to do without, and lose the electrical test.
+`test-points none` in `board` to do without, and lose the electrical test, or `test-points top`
+to have them on the component side, where a connector covers its own leads.
 
 ### I006 - Took finer tracks, gaps and vias
 
@@ -2189,6 +2190,15 @@ there. Leave more room around the part, or ask for fewer: `docs/FAB.md` has how 
 A part through which the current of a net with `amps` flows on into ground gets as many ground vias as that current needs without being asked, as
 far as there is room.
 
+### F035 - Ground says nothing of its current
+
+A net with `amps` hands its current on to ground through a part, such as a shunt or a transistor, the source says no current of ground, and no
+scenario that has run brings as much: either none has, or the motors run only in the scenarios of a machine. The board is then laid out and
+judged for what follows from the nets beside ground: each part that hands current on, to each plug, as much as both bear, and all of them at
+once. `report.md` has that current in its table of supplies, with the word that it is the source's. Write `net GND ground amps 12A` if you know
+better. Where the current of a scenario is larger, that one counts and this note is gone. If the current has no way that can be told, as with
+a single plug, the message asks for `amps`: a draft may leave ground a neck between the areas of the others.
+
 ### F040 - The package is not what was verified
 
 `nihilo deploy` found no package, a file that differs from the manifest, a source that was
@@ -3438,7 +3448,8 @@ measured. Move the test point, or give the net another one.
 Spring contacts reach most nets from the solder side, but the one named only from the
 component side, usually because the source has a test point of its own and does not say where
 it goes. The jig then needs a second plate that comes down on the board, which costs more
-and takes the operator longer. `place NAME bottom` brings the test point to the others.
+and takes the operator longer. `place NAME bottom` brings the test point to the others. With
+`test-points top` it is the other way round: the net named is reached only from the solder side.
 
 ### Q010 - The test takes something for granted
 
@@ -3502,9 +3513,9 @@ is left out (Q005).
 ### Q014 - A test point would be worth its place
 
 No contact of the jig gets to this net: it has no test point, no round hole and no place for a spot of
-bare copper on the solder side. With one the test would find at least three mistakes more, which it
-now lets pass. Give the net a test point (`tp: TestPoint`, `tp.P --` the net, `place tp bottom`), or
-leave more room around its tracks. The test is right without it, and finds less.
+bare copper on the side that the jig touches. With one the test would find at least three mistakes more, which it
+now lets pass. Give the net a test point (`tp: TestPoint`, `tp.P --` the net, `place tp bottom` unless
+the board says `test-points top`), or leave more room around its tracks. The test is right without it, and finds less.
 
 ### Q015 - Nobody presses a button in the test
 
@@ -3736,7 +3747,8 @@ among the programs that run, end it, and begin anew.
 
 An order for a board on a cable was not sent, and nothing keeps it for later. A board that says how it is with `firmware/live` is only looked at until three things
 hold together: it answers, it runs the program that this source makes, and a person holds the button. Only one order is on its way at a time. Whoever lets go of the button, pulls the cable or
-resets the board has to press it once more. None of this is an emergency stop: that has a wire of its own.
+resets the board has to press it once more. So has whoever holds it when a sign of that, which goes to the board ten times a second, came more than 0.3 s behind the last one: the board has stopped by itself
+then, and a machine that has stopped does not go on by itself. None of this is an emergency stop: that has a wire of its own.
 
 ### T020 - A serial port cannot be used
 

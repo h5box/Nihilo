@@ -42,7 +42,7 @@ sha256 = "2657674f90f54576b11d406320b3bc58d49ea1c60cac4a1a1de6dcc6314ec7ed"
 
 [packages."diode/smbj"]
 version = "1.0.0"
-sha256 = "deda73d169af0a18e290be0251b5aa6a3908aa58b021dd7176155a9f4e58e561"
+sha256 = "aa43b228afdb22f639a3869eeb1159c30819ef60074bebe7bc316ce989920410"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
@@ -118,7 +118,7 @@ sha256 = "b90f44059e4373e168bb749a815469dac7e48920ddcd5f4c769914c244cfc2e3"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "345c749cbe72fa61219c14301ad4b8814d2b8b72e991794b45dfc363256c7e66"
+sha256 = "47c9750d7f1cae23272b70305099e7f31286442dfe8199eb95a376700fb5bdb9"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"

@@ -89,7 +89,7 @@ too-hot      passed   5 s simulated, 5.4 times real time
 nihilo dev
 ```
 
-外面的程序走同一个地址，比如给机器人当“脑子”的那个，见 [docs/DEV.md](docs/DEV.md)。它不下判断，判断的是 `sim` 和下面的 `fab`。
+外面的程序走同一个地址，比如给机器人当“脑子”的那个，见 [docs/DEV.md](docs/DEV.md)。只认串口的程序（比如 LeRobot）用 `nihilo dev --ports`，仿真的串口就成了这台电脑上的端口。它不下判断，判断的是 `sim` 和下面的 `fab`。
 
 布局布线、外壳、攻击测试、产线测试，全部通过才会写出工厂文件；没有场景能看出结果的攻击，记作 `not judged`（未判定），不算失败。小板子要几分钟，机器人的板子要几个小时：
 

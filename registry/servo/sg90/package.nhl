@@ -1,0 +1,118 @@
+package "1.0.0"
+brief "Analog servo of 9 g with plastic gears: a pulse tells it where to stand"
+
+// Bought ready made and plugged in, with three contacts 2.54 mm apart for a pin header: orange SIG, red VCC, brown GND. A header
+// has no key: the wrong way round, orange and brown change places.
+//
+// Many makers print SG90 on a blue case. They differ, and nobody has measured the ones here: two pages of makers, read on 28 December
+// 2026, and the seller's page of one of them.
+//
+// How far it turns for a pulse. One maker says 500 to 2500 us with the middle at 1500, sells the same servo for 90, 180 and 270
+// degrees and does not say which goes with which; Tower Pro says 150 degrees and nothing of the pulse. Somebody who measured one found
+// 0.50 to 2.55 ms and about 210 degrees between them (www.fadstoobsessions.com, its page on the SG90). So what stands here as a default
+// is the smaller of what may be: 90 degrees between 1 and 2 ms. Hold yours against a protractor and write what it does, as in
+// `Sg90Tiankongrc(low: 500us, high: 2500us, travel: 180, stops: 190)`.
+//
+// One that turns on and on is another part, for which the pulse is a speed: it is not in here.
+//
+// The motor. Tiankongrc gives speed and torque at 4.8 V and at 6 V: 0.12 s and 0.09 s for 60 degrees, 1.3 and 1.8 kgf cm. (Its page has the
+// two times the other way round, slower at the higher voltage, which no motor does; the seller's page has 0.12 s at 4.8 V.) A motor with
+// friction gives the four numbers with three: turning, 1.2 V of its supply go into friction, standing 1.68 V, and
+// kt = (4.8 V - 1.2 V) / 8.73 rad/s. Tower Pro's page has one voltage, and is taken to lose the same two shares.
+//
+// No page has a current but Tower Pro's, which answers a question with "about 0.5A - 2A". The resistance follows from the torque
+// and from what the gears lose, and that is an estimate: so is every current here.
+
+part Sg90 {
+    class servo
+    off-board
+    mass 9g
+    forgets "where it was sent: it holds on to nothing until the next pulse comes"
+    brief "Tower Pro SG90, the analog one: 1.8 kgf cm and 0.12 s for 60 degrees at 4.8 V, 150 degrees"
+    // www.towerpro.com.tw, page "SG90 Analog": weight, size, torque, speed, voltage, temperature, dead band. The digital one has a page of
+    // its own and is faster, 0.1 s; a distributor's sheet has 10 us for the dead band of that one.
+    param middle time 1500us       // the pulse that sends it to 0
+    param low time 1000us          // these two pulses are `travel` degrees apart
+    param high time 2000us
+    param travel number 90
+    param stops number 150         // degrees from one end to the other: the maker's answer to a question on the page of the digital one
+    param dead time 1us
+    param angle number 0           // degrees where its shaft stands when a run begins, 0 in the middle
+    // See above: these come from the numbers of the page.
+    param ohms resistance 5.1ohm
+    param kt number 0.4125         // V s/rad at the output
+    param passes number 0.7        // of the torque of the motor the gears pass on so much: an estimate
+    param friction number 0.0679   // Nm at the output while it turns
+    param still number 0.0272      // Nm on top while it stands
+    param inertia number 1e-4      // kg m2 at the output: a rotor of 0.6 g and 6 mm behind gears of 180 to 1, estimated
+    param idle current 6mA         // of its electronics, an estimate
+
+    pin 1 SIG input vih 2V vil 0.8V operating 0V..5V   // orange, or yellow. No document has its levels: estimates
+    // No page says what voltage destroys it, so no `absolute` stands here and nobody judges it. The page has 4.8 V, an answer of the
+    // maker beside it 4.8 V to 6 V.
+    pin 2 VCC power-in operating 4.8V..6V draws 1.2A      // blocked at 6 V, an estimate
+    pin 3 GND ground                                   // brown, or black
+    pin 4 OUT passive // the shaft; one turn of the arm is one turn of it
+    port out SHAFT { shaft OUT }
+
+    // On a bench, beside what is on `out`; positive where a longer pulse turns it.
+    stimulus torque 0 -1..1 bench -0.05..0.05 "torque that the load puts on the shaft, in Nm"
+
+    // Behind the plug. Not published: an estimate.
+    model { capacitor input VCC GND farads 1uF }
+    rating { ambient 0C..55C }
+    // Its maker says that he sells it himself, and that many others sell copies.
+    source {
+        maker "Tower Pro"; mpn "SG90"; supplier "Torqpro"
+        price 4.1USD // torqpro.com, which calls itself the maker's own and has the same page
+        as-of "2026-12-28"; datasheet "https://www.towerpro.com.tw/product/sg90-analog/"
+    }
+    body 23mm x 12.2mm x 29mm color "#2050c0"
+    behavior "sg90.c" { symbol sg90 }
+}
+
+part Sg90Tiankongrc {
+    class servo
+    off-board
+    mass 9g
+    forgets "where it was sent: it holds on to nothing until the next pulse comes"
+    brief "Tiankongrc SG90, analog: 1.2 to 1.4 kgf cm and 0.12 s for 60 degrees at 4.8 V, 90 to 180 degrees"
+    // Weight, size, torque, speed, dead band, voltage, temperature and colours: seller's page of this servo, read on 28 December 2026,
+    // not measured. Torque and speed at 6 V, the middle and the ends of the pulse: the page of the maker below.
+    param middle time 1500us       // the pulse that sends it to 0
+    param low time 1000us          // these two pulses are `travel` degrees apart
+    param high time 2000us
+    param travel number 90
+    param stops number 100         // degrees from one end to the other: 5 beyond each end of its travel, an estimate
+    param dead time 7us
+    param angle number 0           // degrees where its shaft stands when a run begins, 0 in the middle
+    // See above: these come from the numbers of the page.
+    param ohms resistance 7.07ohm
+    param kt number 0.4125         // V s/rad at the output
+    param passes number 0.7        // of the torque of the motor the gears pass on so much: an estimate
+    param friction number 0.049   // Nm at the output while it turns
+    param still number 0.0196      // Nm on top while it stands
+    param inertia number 1e-4      // kg m2 at the output: a rotor of 0.6 g and 6 mm behind gears of 180 to 1, estimated
+    param idle current 6mA         // of its electronics, an estimate
+
+    pin 1 SIG input vih 2V vil 0.8V operating 0V..5V   // orange, or yellow. No document has its levels: estimates
+    // No page says what voltage destroys it, so no `absolute` stands here and nobody judges it.
+    pin 2 VCC power-in operating 4.8V..6V draws 0.85A      // blocked at 6 V, an estimate
+    pin 3 GND ground                                   // brown, or black
+    pin 4 OUT passive // the shaft; one turn of the arm is one turn of it
+    port out SHAFT { shaft OUT }
+
+    // On a bench, beside what is on `out`; positive where a longer pulse turns it.
+    stimulus torque 0 -1..1 bench -0.05..0.05 "torque that the load puts on the shaft, in Nm"
+
+    // Behind the plug. Not published: an estimate.
+    model { capacitor input VCC GND farads 1uF }
+    rating { ambient -30C..60C }
+    source {
+        maker "Tiankongrc"; mpn "SG90"; supplier "Tiankongrc"
+        price 0.9USD // from its maker's page, for 90 or 180 degrees
+        as-of "2026-12-28"; datasheet "https://www.tiankongrc.com/sale-51874362-tiankongrc-sg90-9g-micro-servo-motor-for-rc-car-airplane-robot.html"
+    }
+    body 21.5mm x 11.8mm x 22.7mm color "#2050c0"
+    behavior "sg90.c" { symbol sg90 }
+}

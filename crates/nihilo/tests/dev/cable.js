@@ -1,5 +1,5 @@
-// The board on a cable is on the page beside the simulated one, and is gone from it when it is gone: cable.js WIRE NIHILO BOARD PICTURE. The port is a pseudo
-// terminal behind which `nihilo sim --live` plays the board, in the directory BOARD.
+// The board on a cable is on the page beside the simulated one, and is gone from it when it is gone: cable.js WIRE NIHILO BOARD PICTURE. The port is that of
+// relay.py, behind which `nihilo sim --live` plays the board, in the directory BOARD.
 "use strict";
 const { chromium } = require("playwright");
 const { spawn } = require("child_process");
@@ -9,11 +9,12 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
 
 (async () => {
   const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 }), problems = [];
+  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: picture ? 2 : 1 }), problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.setDefaultTimeout(240000);
   let board = null;
+  const relay = spawn(process.env.NIHILO_PYTHON ?? "python3", [`${__dirname}/relay.py`, `${there}/build/live/term`, `${there}/late`], { stdio: "inherit" });
   try {
     await page.goto(at);
     await page.waitForFunction(() => self.nihilo?.from() === "wire" && self.nihilo.now.row?.at > 0.2);
@@ -42,15 +43,35 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     await hold.hover();
     await page.mouse.down();
     await held(true);
-    await orders("1?");
-    await page.waitForFunction(() => self.nihilo.now.said().endsWith("lit\n"));
+    // On a crowded computer a sign may come too late. Only when it has been told that nobody holds the button any more, though the finger is still there, is it pressed and ordered once more.
+    const answers = async (text, wanted) => {
+      for (;;) {
+        await orders(text);
+        const what = await page.waitForFunction((wanted) => (self.nihilo.now.said().endsWith(wanted) ? "said" : !self.nihilo.now.real().held && "stopped"), wanted);
+        if (await what.jsonValue() === "said") return;
+        await page.mouse.up();
+        await page.mouse.down();
+        await held(true);
+      }
+    };
+    await answers("1?", "lit\n");
     if (picture) await page.screenshot({ path: picture });
     await page.mouse.up();
     await held(false);
     await page.mouse.down();
     await held(true);
-    await orders("?");
-    await page.waitForFunction(() => self.nihilo.now.said().endsWith("dark\n"));
+    await answers("?", "dark\n");
+    // Nothing gets to the board for a while. It stops by itself, and the page says so until the button is pressed once more.
+    const told = sheet.getByText("The board has stopped by itself");
+    relay.kill("SIGUSR1");
+    await told.waitFor();
+    relay.kill("SIGUSR2");
+    await held(false);
+    await page.mouse.up();
+    await told.waitFor();
+    await page.mouse.down();
+    await held(true);
+    await told.waitFor({ state: "detached" });
     // Another window comes before this one.
     await page.evaluate(() => dispatchEvent(new Event("blur")));
     await held(false);
@@ -61,6 +82,7 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     if (problems.length) throw new Error(problems.join("\n"));
   } finally {
     board?.kill("SIGKILL");
+    relay.kill("SIGKILL");
     await browser.close();
   }
 })().catch((e) => { console.error(e), process.exit(1); });

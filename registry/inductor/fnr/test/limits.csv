@@ -36,3 +36,4 @@ FNR6045S470MT,amps,,,1.20A,16
 FNR6045S470MT,peak-amps,,,1.40A,16
 FNR6045S470MT,ambient,,-40C,125C,1
 FNR6045S470MT,volts,,,,-
+# The model, held against the document again on 28 December 2026: largest resistance and the smaller column of both currents, pages 10 and 16, all twenty rows.

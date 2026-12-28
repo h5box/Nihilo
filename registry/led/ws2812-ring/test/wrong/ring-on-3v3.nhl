@@ -1,0 +1,18 @@
+// C003 C050
+// 3.3 V, on which the lamps of the last version still shine. The older ones want 4.5 V and more.
+use led/ws2812-ring
+use world/bench-supply
+
+device Wrong {
+    net V33 3.3V
+    net GND ground
+    ring: Ws2812Ring8
+    ring.V5 -- V33
+    ring.GND -- GND
+    ring.DI -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- V33
+        s0.N -- GND
+    }
+}

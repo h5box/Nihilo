@@ -1,0 +1,43 @@
+// S002 S003
+// 40 V on one wire and -40 V on the other: each alone bears 58 V, but 58 V is also all they bear between them.
+use passive
+use comms/tcan1051-q1
+use world/bench-supply
+use world/bench-touch
+
+device Between {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net HIGH
+    net LOW
+    x: Tcan1051gvQ1
+    x.VCC -- V5
+    x.VIO -- V3V3
+    x.GND -- GND
+    x.S -- GND
+    x.TXD -- V3V3
+    x.RXD -- xr: TestPoint
+    x.CANH -- HIGH
+    x.CANL -- LOW
+    HIGH -- end: Res(100k) -- LOW
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        up: Touch
+        up.P -- HIGH
+        up.N -- GND
+        down: Touch
+        down.P -- LOW
+        down.N -- GND
+    }
+}
+scenario touched for 30ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set up.volts 40V; set down.volts -40V }
+    at 10ms { set up.touching 1; set down.touching 1 }
+    expect volts HIGH 39V..41V from 20ms
+}
