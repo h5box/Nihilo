@@ -174,6 +174,21 @@ fn a_width_that_jumps_loses_no_volts() {
     assert!(all.iter().all(|(n, a, b)| *n == 97 || a.abs().max(b.abs()) < 0.05), "{all:?}");
 }
 
+/// A mean begins in the middle of a pulse, and just then the timer takes a longer one: the mean is over before a single edge has come. How far it is to the next
+/// middle of the low side was known from an edge only, and the simulation died of a division by zero.
+#[test]
+fn the_first_mean_may_end_before_an_edge() {
+    // The first is before any mean, and what the coil carries later is the same whenever it began.
+    let mut want = None;
+    for n in 0..12 {
+        let at = 1.525 + 0.05 * f64::from(n);
+        let (d, image) = stage(&format!("    at {at:.3}ms set stage.cmd.duty-a 90%"));
+        let r = run(&d, &image, Fidelity::Fast);
+        let amps = volts(&d, &r.nodes[0], "stage.u.SOA", 5.5e-3);
+        close(&format!("from {at:.3} ms on"), amps, *want.get_or_insert(amps), 0.01);
+    }
+}
+
 /// Whoever pulls ENABLE down to stop a motor may leave the pulses at the inputs as they are.
 #[test]
 fn a_stop_that_leaves_the_pulses_ends_the_mean() {
