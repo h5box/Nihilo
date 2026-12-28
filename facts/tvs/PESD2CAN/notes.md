@@ -1,0 +1,10 @@
+- PDF (LCSC C75176, 14 pages) has a 1-page Nexperia brand-transition cover notice (PDF p1, Feb 2017) followed by the original 13-page NXP Rev. 2 datasheet (27 September 2012, PDF p2–p14). All `page` values use 1-based PDF viewer page numbers (+1 relative to printed footers).
+- Table 9 (PDF p9) lists packing suffixes `-215` (3000/reel) and `-235` (10000/reel), without printing `PESD2CAN,235` in full; only `PESD2CAN,215` is entered in `source.csv`.
+- Table 2 (PDF p2) names pins 1/2/3 `cathode 1`, `cathode 2`, `common cathode` (two bidirectional back-to-back ESD diodes, symbol `006aaa155`), recorded as `K1`, `K2`, `K` (`passive`). Fig 10 connects pin 3 to ground in typical CAN bus use.
+- Table 5 (PDF p3) specifies `Tj` max `150 °C` only (no minimum `Tj`), while `Tamb` is `-55 °C to +150 °C` and `Tstg` is `-65 °C to +150 °C`. No steady-state `watts` or `theta-ja` is given.
+- Table 6 (PDF p3) also lists ESD machine model max `400 V` (per diode, pin 1–3 or 2–3, ten non-repetitive pulses for contact/HBM).
+- Table 8 (PDF p5) prints `IRM` `Typ < 1 nA` and `Max 10 nA` at `VRWM = 24 V`; `typical` is left `-` so `< 1` is not misrepresented as `1 nA`.
+- Table 8 `r_dif` (`300 Ω` max at `IR = 1 mA`) is the small-signal differential resistance at the breakdown knee, not a high-current TLP dynamic resistance.
+- Fig 12 (PDF p10, reflow soldering footprint): copper `solder lands` are `0.6 mm` wide (`land_width`) by `0.7 mm` long (`land_length`); the smaller `0.5 × 0.6 mm` hatched rectangle is `solder paste`, and `3 × 3.3 mm` / `1.7 mm` / `1 mm` are `occupied area` (courtyard).
+- Package outline (Fig 11, PDF p9) also prints lead thickness `0.09..0.15 mm` (not in `case.csv`). Wave soldering footprint (Fig 13) is also on PDF p10.
+- `case.csv` records `pitch = 0.95 mm` per the `forms.md` rule for every 3-lead SOT-23 (Fig 11 prints `e = 1.9 mm` between outer pins 1 and 2, while pin 3 is centered on the opposite side).

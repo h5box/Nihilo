@@ -1,0 +1,7 @@
+- Page 1 uses the legacy ON Semiconductor logo and is dated May, 2021 (Rev. 18, BAT54SLT1/D), while the embedded mechanical case outline on pages 4-5 (98ASB42226B, CASE 318, Issue AV) is dated 01 DEC 2026 under onsemi.
+- SBAT54SLT1G is the automotive AEC-Q101 / PPAP-capable S-prefix variant in the same SOT-23 package and 3000/reel packing; no separate ratings are listed.
+- Maximum ratings (p. 1) list IFSM for tp < 10 msec (600 mA, waveform not stated; entered as peak-amps with surge_time most=10 ms) and for square pulse = 1 sec (1.0 A), plus IFRM = 300 mA (1 s pulse, 66% duty) and power derating 1.8 mW/C above 25 C; RthetaJA, RthetaJL, and ESD ratings are absent.
+- amps_temperature (25 C, ambient) comes from the Maximum Ratings header (TA = 25 C unless otherwise noted); Electrical Characteristics (p. 2) are per diode at TA = 25 C rather than TJ.
+- Figure 2 (p. 3) stops at IF = 100 mA, so forward_curve at 200 mA (amps) is omitted; Figure 3 (p. 3) plots TA curves with no 100 C line, so TA = 85 C (nearest to 100 C) was read at VR = 6 V.
+- Package drawing (p. 4) labels e = 1.78/1.90/2.04 mm between pins 1 and 2 while the recommended mounting footprint prints 0.95 PITCH; case.csv uses 0.95 mm per forms.md for 3-lead SOT-23. lead_length uses L (0.30/0.43/0.55 mm); L1 is 0.35/0.54/0.69 mm.
+- source.csv ambient is `-` because neither the ordering table nor a recommended operating table specifies an ambient range (only TJ -55 to 150 C and Tstg -55 to +150 C appear in Maximum Ratings).

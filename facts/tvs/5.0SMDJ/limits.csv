@@ -1,0 +1,12 @@
+part,what,pin,low,high,page
+5.0SMDJ24A,standoff,,-,24.0V,2
+5.0SMDJ58A,standoff,,-,58.0V,2
+5.0SMDJ48A,standoff,,-,48.0V,2
+5.0SMDJ24A,peak-amps,,-,129.0A,2
+5.0SMDJ58A,peak-amps,,-,53.5A,2
+5.0SMDJ48A,peak-amps,,-,64.7A,2
+all,watts,,-,-,-
+all,theta-ja,,-,75C/W,1
+all,junction,,-65C,150C,1
+all,esd-contact,,-,30kV,1
+all,esd-hbm,,-,-,-

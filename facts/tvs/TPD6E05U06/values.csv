@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+direction,-,one,-,-,-,11
+lines,-,6,-,x,-,1
+breakdown,6.5,-,8.5,V,it=1mA,7
+clamp,-,10,-,V,ipp=1A pulse=tlp; from I/O to GND (100ns width 200ps rise),7
+clamp,-,14,-,V,ipp=5A pulse=tlp; from I/O to GND (100ns width 200ps rise),7
+pulse_power,-,-,40,W,pulse=8/20us,6
+reverse,-,0.01,10,nA,vr=2.5V,7
+capacitance,-,0.47,-,pF,vr=2.5V; f=1MHz I/O to GND at 25C,7
+capacitance_curve,-,-,-,pF,vr=-,-
+forward,-,-0.6,-,V,if=-; lower diode Vf in sec 6.4,12
+dynamic_ohms,-,0.8,-,ohm,-; TLP 10A..20A (both directions 0.8 ohm for RVZ),7

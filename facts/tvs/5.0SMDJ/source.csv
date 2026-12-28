@@ -1,0 +1,83 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,1
+title,TVS Diodes Surface Mount - 5000W > 5.0SMDJ series,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,08/26/20,,,,,1
+address,https://www.marubun.co.jp/wp-content/uploads/a7ijkd000000vd38/a7ijkd000000vdh0.pdf,,,,,-
+sha256,1408f373a1fb3d8edb853a421ccb63676e430252c35367b1a44a9ece8eafe5a4,,,,,-
+pages,6,,,,,-
+number,5.0SMDJ24A,DO-214AB,-,reel 3000,-,2
+number,5.0SMDJ58A,DO-214AB,-,reel 3000,standoff=58.0V breakdown=64.4V..71.2V clamp=93.6V peak-amps=53.5A,2
+number,5.0SMDJ48A,DO-214AB,-,reel 3000,standoff=48.0V breakdown=53.3V..58.9V clamp=77.4V peak-amps=64.7A,2
+number,5.0SMDJ12A,DO-214AB,-,reel 3000,standoff=12.0V breakdown=13.3V..14.7V clamp=19.9V peak-amps=252.0A,2
+number,5.0SMDJ12CA,DO-214AB,-,reel 3000,direction=both standoff=12.0V breakdown=13.3V..14.7V clamp=19.9V peak-amps=252.0A,2
+number,5.0SMDJ13A,DO-214AB,-,reel 3000,standoff=13.0V breakdown=14.4V..15.9V clamp=21.5V peak-amps=233.0A,2
+number,5.0SMDJ13CA,DO-214AB,-,reel 3000,direction=both standoff=13.0V breakdown=14.4V..15.9V clamp=21.5V peak-amps=233.0A,2
+number,5.0SMDJ14A,DO-214AB,-,reel 3000,standoff=14.0V breakdown=15.6V..17.2V clamp=23.2V peak-amps=216.0A,2
+number,5.0SMDJ14CA,DO-214AB,-,reel 3000,direction=both standoff=14.0V breakdown=15.6V..17.2V clamp=23.2V peak-amps=216.0A,2
+number,5.0SMDJ15A,DO-214AB,-,reel 3000,standoff=15.0V breakdown=16.7V..18.5V clamp=24.4V peak-amps=205.0A,2
+number,5.0SMDJ15CA,DO-214AB,-,reel 3000,direction=both standoff=15.0V breakdown=16.7V..18.5V clamp=24.4V peak-amps=205.0A,2
+number,5.0SMDJ16A,DO-214AB,-,reel 3000,standoff=16.0V breakdown=17.8V..19.7V clamp=26.0V peak-amps=193.0A,2
+number,5.0SMDJ16CA,DO-214AB,-,reel 3000,direction=both standoff=16.0V breakdown=17.8V..19.7V clamp=26.0V peak-amps=193.0A,2
+number,5.0SMDJ17A,DO-214AB,-,reel 3000,standoff=17.0V breakdown=18.9V..20.9V clamp=27.6V peak-amps=181.0A,2
+number,5.0SMDJ17CA,DO-214AB,-,reel 3000,direction=both standoff=17.0V breakdown=18.9V..20.9V clamp=27.6V peak-amps=181.0A,2
+number,5.0SMDJ18A,DO-214AB,-,reel 3000,standoff=18.0V breakdown=20.0V..22.1V clamp=29.2V peak-amps=172.0A,2
+number,5.0SMDJ18CA,DO-214AB,-,reel 3000,direction=both standoff=18.0V breakdown=20.0V..22.1V clamp=29.2V peak-amps=172.0A,2
+number,5.0SMDJ20A,DO-214AB,-,reel 3000,standoff=20.0V breakdown=22.2V..24.5V clamp=32.4V peak-amps=155.0A,2
+number,5.0SMDJ20CA,DO-214AB,-,reel 3000,direction=both standoff=20.0V breakdown=22.2V..24.5V clamp=32.4V peak-amps=155.0A,2
+number,5.0SMDJ22A,DO-214AB,-,reel 3000,standoff=22.0V breakdown=24.4V..26.9V clamp=35.5V peak-amps=141.0A,2
+number,5.0SMDJ22CA,DO-214AB,-,reel 3000,direction=both standoff=22.0V breakdown=24.4V..26.9V clamp=35.5V peak-amps=141.0A,2
+number,5.0SMDJ24CA,DO-214AB,-,reel 3000,direction=both standoff=24.0V breakdown=26.7V..29.5V clamp=38.9V peak-amps=129.0A,2
+number,5.0SMDJ26A,DO-214AB,-,reel 3000,standoff=26.0V breakdown=28.9V..31.9V clamp=42.1V peak-amps=119.0A,2
+number,5.0SMDJ26CA,DO-214AB,-,reel 3000,direction=both standoff=26.0V breakdown=28.9V..31.9V clamp=42.1V peak-amps=119.0A,2
+number,5.0SMDJ28A,DO-214AB,-,reel 3000,standoff=28.0V breakdown=31.1V..34.4V clamp=45.4V peak-amps=110.0A,2
+number,5.0SMDJ28CA,DO-214AB,-,reel 3000,direction=both standoff=28.0V breakdown=31.1V..34.4V clamp=45.4V peak-amps=110.0A,2
+number,5.0SMDJ30A,DO-214AB,-,reel 3000,standoff=30.0V breakdown=33.3V..36.8V clamp=48.4V peak-amps=103.0A,2
+number,5.0SMDJ30CA,DO-214AB,-,reel 3000,direction=both standoff=30.0V breakdown=33.3V..36.8V clamp=48.4V peak-amps=103.0A,2
+number,5.0SMDJ33A,DO-214AB,-,reel 3000,standoff=33.0V breakdown=36.7V..40.6V clamp=53.3V peak-amps=93.9A,2
+number,5.0SMDJ33CA,DO-214AB,-,reel 3000,direction=both standoff=33.0V breakdown=36.7V..40.6V clamp=53.3V peak-amps=93.9A,2
+number,5.0SMDJ36A,DO-214AB,-,reel 3000,standoff=36.0V breakdown=40.0V..44.2V clamp=58.1V peak-amps=86.1A,2
+number,5.0SMDJ36CA,DO-214AB,-,reel 3000,direction=both standoff=36.0V breakdown=40.0V..44.2V clamp=58.1V peak-amps=86.1A,2
+number,5.0SMDJ40A,DO-214AB,-,reel 3000,standoff=40.0V breakdown=44.4V..49.1V clamp=64.5V peak-amps=77.6A,2
+number,5.0SMDJ40CA,DO-214AB,-,reel 3000,direction=both standoff=40.0V breakdown=44.4V..49.1V clamp=64.5V peak-amps=77.6A,2
+number,5.0SMDJ43A,DO-214AB,-,reel 3000,standoff=43.0V breakdown=47.8V..52.8V clamp=69.4V peak-amps=72.1A,2
+number,5.0SMDJ43CA,DO-214AB,-,reel 3000,direction=both standoff=43.0V breakdown=47.8V..52.8V clamp=69.4V peak-amps=72.1A,2
+number,5.0SMDJ45A,DO-214AB,-,reel 3000,standoff=45.0V breakdown=50.0V..55.3V clamp=72.7V peak-amps=68.8A,2
+number,5.0SMDJ45CA,DO-214AB,-,reel 3000,direction=both standoff=45.0V breakdown=50.0V..55.3V clamp=72.7V peak-amps=68.8A,2
+number,5.0SMDJ48CA,DO-214AB,-,reel 3000,direction=both standoff=48.0V breakdown=53.3V..58.9V clamp=77.4V peak-amps=64.7A,2
+number,5.0SMDJ51A,DO-214AB,-,reel 3000,standoff=51.0V breakdown=56.7V..62.7V clamp=82.4V peak-amps=60.7A,2
+number,5.0SMDJ51CA,DO-214AB,-,reel 3000,direction=both standoff=51.0V breakdown=56.7V..62.7V clamp=82.4V peak-amps=60.7A,2
+number,5.0SMDJ54A,DO-214AB,-,reel 3000,standoff=54.0V breakdown=60.0V..66.3V clamp=87.1V peak-amps=57.5A,2
+number,5.0SMDJ54CA,DO-214AB,-,reel 3000,direction=both standoff=54.0V breakdown=60.0V..66.3V clamp=87.1V peak-amps=57.5A,2
+number,5.0SMDJ58CA,DO-214AB,-,reel 3000,direction=both standoff=58.0V breakdown=64.4V..71.2V clamp=93.6V peak-amps=53.5A,2
+number,5.0SMDJ60A,DO-214AB,-,reel 3000,standoff=60.0V breakdown=66.7V..73.7V clamp=96.8V peak-amps=51.7A,2
+number,5.0SMDJ60CA,DO-214AB,-,reel 3000,direction=both standoff=60.0V breakdown=66.7V..73.7V clamp=96.8V peak-amps=51.7A,2
+number,5.0SMDJ64A,DO-214AB,-,reel 3000,standoff=64.0V breakdown=71.1V..78.6V clamp=103.0V peak-amps=48.6A,2
+number,5.0SMDJ64CA,DO-214AB,-,reel 3000,direction=both standoff=64.0V breakdown=71.1V..78.6V clamp=103.0V peak-amps=48.6A,2
+number,5.0SMDJ70A,DO-214AB,-,reel 3000,standoff=70.0V breakdown=77.8V..86.0V clamp=113.0V peak-amps=44.3A,2
+number,5.0SMDJ70CA,DO-214AB,-,reel 3000,direction=both standoff=70.0V breakdown=77.8V..86.0V clamp=113.0V peak-amps=44.3A,2
+number,5.0SMDJ75A,DO-214AB,-,reel 3000,standoff=75.0V breakdown=83.3V..92.1V clamp=121.0V peak-amps=41.4A,2
+number,5.0SMDJ75CA,DO-214AB,-,reel 3000,direction=both standoff=75.0V breakdown=83.3V..92.1V clamp=121.0V peak-amps=41.4A,2
+number,5.0SMDJ78A,DO-214AB,-,reel 3000,standoff=78.0V breakdown=86.7V..95.8V clamp=126.0V peak-amps=39.7A,2
+number,5.0SMDJ78CA,DO-214AB,-,reel 3000,direction=both standoff=78.0V breakdown=86.7V..95.8V clamp=126.0V peak-amps=39.7A,2
+number,5.0SMDJ85A,DO-214AB,-,reel 3000,standoff=85.0V breakdown=94.4V..104.0V clamp=137.0V peak-amps=36.5A,2
+number,5.0SMDJ85CA,DO-214AB,-,reel 3000,direction=both standoff=85.0V breakdown=94.4V..104.0V clamp=137.0V peak-amps=36.5A,2
+number,5.0SMDJ90A,DO-214AB,-,reel 3000,standoff=90.0V breakdown=100.0V..111.0V clamp=146.0V peak-amps=34.3A,2
+number,5.0SMDJ90CA,DO-214AB,-,reel 3000,direction=both standoff=90.0V breakdown=100.0V..111.0V clamp=146.0V peak-amps=34.3A,2
+number,5.0SMDJ100A,DO-214AB,-,reel 3000,standoff=100.0V breakdown=111.0V..123.0V clamp=162.0V peak-amps=30.9A,2
+number,5.0SMDJ100CA,DO-214AB,-,reel 3000,direction=both standoff=100.0V breakdown=111.0V..123.0V clamp=162.0V peak-amps=30.9A,2
+number,5.0SMDJ110A,DO-214AB,-,reel 3000,standoff=110.0V breakdown=122.0V..135.0V clamp=177.0V peak-amps=28.3A,2
+number,5.0SMDJ110CA,DO-214AB,-,reel 3000,direction=both standoff=110.0V breakdown=122.0V..135.0V clamp=177.0V peak-amps=28.3A,2
+number,5.0SMDJ120A,DO-214AB,-,reel 3000,standoff=120.0V breakdown=133.0V..147.0V clamp=193.0V peak-amps=26.0A,2
+number,5.0SMDJ120CA,DO-214AB,-,reel 3000,direction=both standoff=120.0V breakdown=133.0V..147.0V clamp=193.0V peak-amps=26.0A,2
+number,5.0SMDJ130A,DO-214AB,-,reel 3000,standoff=130.0V breakdown=144.0V..159.0V clamp=209.0V peak-amps=24.0A,2
+number,5.0SMDJ130CA,DO-214AB,-,reel 3000,direction=both standoff=130.0V breakdown=144.0V..159.0V clamp=209.0V peak-amps=24.0A,2
+number,5.0SMDJ140A,DO-214AB,-,reel 3000,standoff=140.0V breakdown=156.0V..172.0V clamp=226.1V peak-amps=22.2A,2
+number,5.0SMDJ140CA,DO-214AB,-,reel 3000,direction=both standoff=140.0V breakdown=156.0V..172.0V clamp=226.1V peak-amps=22.2A,2
+number,5.0SMDJ150A,DO-214AB,-,reel 3000,standoff=150.0V breakdown=167.0V..185.0V clamp=243.0V peak-amps=20.6A,2
+number,5.0SMDJ150CA,DO-214AB,-,reel 3000,direction=both standoff=150.0V breakdown=167.0V..185.0V clamp=243.0V peak-amps=20.6A,2
+number,5.0SMDJ160A,DO-214AB,-,reel 3000,standoff=160.0V breakdown=178.0V..197.0V clamp=259.0V peak-amps=19.3A,2
+number,5.0SMDJ160CA,DO-214AB,-,reel 3000,direction=both standoff=160.0V breakdown=178.0V..197.0V clamp=259.0V peak-amps=19.3A,2
+number,5.0SMDJ170A,DO-214AB,-,reel 3000,standoff=170.0V breakdown=189.0V..209.0V clamp=275.0V peak-amps=18.2A,2
+number,5.0SMDJ170CA,DO-214AB,-,reel 3000,direction=both standoff=170.0V breakdown=189.0V..209.0V clamp=275.0V peak-amps=18.2A,2

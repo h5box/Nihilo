@@ -1,0 +1,10 @@
+- TI family datasheet SLVSBO7O (revised August 2024; Package Option Addendum on p. 37-38 dated 19-Nov-2026) covers TPD1E05U06, TPD4E05U06, and TPD6E05U06; only TPD6E05U06RVZR uses the 14-pin RVZ (USON) package (`.B` and `G4` plating variants omitted per forms.md).
+- Pages 22-23 (RVZ R-PUSON-N14 drawings 4218112/B and 4221500/A) are embedded raster images with decimal commas, while pages 24-36 are vector drawings for DYA, DQA, and DPY; all RVZ dimensions were read from rendered images.
+- Absolute maximum ratings give IEC 61000-4-4 EFT 80 A (5/50 ns) — note Sec. 6.3.2 states EFT was validated on TPD4E05U06 only — and IEC 61000-4-5 surge 2.5 A / 40 W (8/20 us) at 25 C. No steady-state power dissipation or maximum junction temperature is specified (only TA -40 to 125 C and Tstg -65 to 155 C).
+- ESD IEC 61000-4-2 air-gap rating is ±15000 V (p. 6). JEDEC CDM for RVZ is ±1500 V (p. 6); HBM for DYA is ±2500 V, while DPY/DQA/RVZ is ±4000 V.
+- VClamp (p. 7, TLP 100 ns width, 200 ps rise) lists two directions at each current: `I/O to GND` (10 V typ at 1 A, 14 V typ at 5 A) is recorded as the first printed and reverse clamping direction; `GND to I/O` is 3 V typ at 1 A and 7 V typ at 5 A.
+- Leakage current ILEAK (0.01 nA typ, 10 nA max) is specified at VIO = 2.5 V, not at VRWM = 5.5 V.
+- `forward` is taken from Sec. 6.4 prose mentioning lower diode Vf (-0.6 V) with no test current; it is not listed in the Electrical Characteristics table.
+- RDYN (p. 7, TLP 10 A to 20 A) for RVZ is 0.8 ohm typ both I/O to GND and GND to I/O.
+- NC pins (1, 2, 3, 4, 6, 7) are for optional straight-through routing and may be left floating or grounded (Table 4-3, p. 5). No exposed thermal pad is present (p. 22).
+- Minor datasheet quirks: p. 1 Features bullet mentions SOD-523 (which applies to TPD1E05U06DYA only); p. 1 Simplified Schematic and Functional Block Diagram show TPD4E05U06 rather than TPD6E05U06.
