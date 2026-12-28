@@ -1,0 +1,7 @@
+# Nanotec, DB80S048030-A, revision B, 25.07.17
+part,what,pin,low,high,page
+Db80s048030A,operating,VHALL,4.5V,24V,1
+Db80s048030A,volts,,,48V,1
+Db80s048030A,amps,,,6.9A,1
+Db80s048030A,peak-amps,,,20A,1
+Db80s048030A,ambient,,-10C,50C,1

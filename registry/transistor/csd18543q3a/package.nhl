@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "N-channel, 60 V, 12 A, 12 mohm at 4.5 V, VSONP-8"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLPS633, revision *, DECEMBER
+// 2016.
+part Csd18543q3a {
+    class transistor
+    brief "CSD18543Q3AT, N-channel, 60 V, 12 A, 12 mohm at 4.5 V, VSONP-8"
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 EP D passive required
+    param least voltage 1.5V
+    param most voltage 2.7V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read."
+    assumes "Read by one person only so far, where all else was read by two: the pads on the board (page 9)."
+    model {
+        nmos n1 D G S vto 1.9V kp 69.6 lambda 0.01 rds 6.32mohm cgs 810pF cgd 56.7pF cds 163pF body_is 3.79e-10A body_n 1.2 body_rs 4.17mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 2.8W; volts 60V; amps 12A; peak-amps 156A; gate 20V; hot 1.7; theta-ja 55C/W; theta-jb 1.9C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Texas Instruments"; mpn "CSD18543Q3AT"; lcsc "C112374"
+        cpl 270deg guessed
+        price 1.49USD; price 1.2245USD from 10; price 1.0786USD from 30
+        price 0.9147USD from 250; price 0.8409USD from 500; price 0.8081USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/csd18543q3a.pdf"
+    }
+    footprint "VSONP-8" {
+        pad 1 rect 0.6mm x 0.3mm at -1.55mm 0.975mm
+        pad 2 rect 0.6mm x 0.3mm at -1.55mm 0.325mm
+        pad 3 rect 0.6mm x 0.3mm at -1.55mm -0.325mm
+        pad 4 rect 0.6mm x 0.3mm at -1.55mm -0.975mm
+        pad 5 rect 0.635mm x 0.3mm at 1.5325mm -0.975mm
+        pad 6 rect 0.635mm x 0.3mm at 1.5325mm -0.325mm
+        pad 7 rect 0.635mm x 0.3mm at 1.5325mm 0.325mm
+        pad 8 rect 0.635mm x 0.3mm at 1.5325mm 0.975mm
+        pad EP rect 1.775mm x 2.45mm at 0.3275mm 0mm
+        pin1 -2.55mm 0.975mm
+    }
+    body 3mm x 3.15mm x 0.9mm color "#202020"
+}

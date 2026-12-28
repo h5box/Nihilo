@@ -20,7 +20,7 @@ from sheet import Missing, Open, Sheet, Trouble, table  # noqa: E402
 
 FAMILIES = {"mosfet": "mosfet", "linear-regulator": "linear_regulator", "connector": "connector", "diode": "diode", "inductor": "inductor", "bipolar": "bipolar",
             "supervisor": "supervisor", "load-switch": "load_switch",
-            "zener": "zener", "tvs": "tvs", "fuse": "fuse", "ptc": "fuse", "op-amp": "op_amp", "comparator": "comparator", "analog-switch": "analog_switch", "level-shifter": "level_shifter", "cell": "cell", "oscillator": "oscillator", "logic": "logic",
+            "zener": "zener", "tvs": "tvs", "fuse": "fuse", "ptc": "fuse", "op-amp": "op_amp", "comparator": "comparator", "analog-switch": "analog_switch", "level-shifter": "level_shifter", "cell": "cell", "cell-protector": "cell_protector", "brushless": "brushless", "oscillator": "oscillator", "logic": "logic",
             "step-down": "step_down", "step-up": "step_up", "buck-boost": "buck_boost",
             "charger": "charger", "led": "led", "bridge": "bridge", "crystal": "crystal", "ferrite-bead": "ferrite_bead", "reference": "reference", "can": "can", "rs485": "rs485", "gate-driver": "gate_driver",
             "h-bridge": "h_bridge", "hall-switch": "hall_switch", "hall-linear": "hall_linear",

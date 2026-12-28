@@ -1,0 +1,21 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use analog/fsusb42
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.16V
+    net GND ground
+    u: Fsusb42
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.SEL -- GND
+    u.OE -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

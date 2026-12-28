@@ -1,0 +1,11 @@
+part,pad,name,kind
+Fsusb42,1,VCC,power-in
+Fsusb42,2,SEL,input
+Fsusb42,3,DP,analog
+Fsusb42,4,DN,analog
+Fsusb42,5,GND,ground
+Fsusb42,6,HSD1N,analog
+Fsusb42,7,HSD1P,analog
+Fsusb42,8,HSD2N,analog
+Fsusb42,9,HSD2P,analog
+Fsusb42,10,OE,input

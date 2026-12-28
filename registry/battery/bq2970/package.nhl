@@ -1,0 +1,62 @@
+package "1.0.0"
+brief "Protects one cell, 4.28 V and 2.8 V, WSON-6; and 1 more"
+
+use model/cell-protector
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLUSBU9I, revision I, AUGUST
+// 2024.
+part Bq2970 {
+    class other
+    brief "BQ2970, protects one cell, 4.28 V and 2.8 V, WSON-6; and 1 more"
+    param full voltage
+    param full-over voltage
+    param empty voltage
+    param empty-over voltage
+    param current voltage
+    param short voltage
+    param charging voltage
+    param full-spread voltage
+    param empty-spread voltage
+    param current-spread voltage
+    param full-late time
+    param empty-late time
+    param current-late time
+    param short-late time
+    param charging-late time
+    param quiet current
+    param asleep current
+    catalog "bq2970.csv"
+    pin 1 NC no-connect
+    pin 2 COUT output supply BAT over-supply 0.3V absolute -23.71V..
+    pin 3 DOUT output supply BAT absolute -0.3V.. over-supply 0.3V
+    pin 4 VSS ground
+    pin 5 BAT power-in draws 5.5uA operating 1.5V..8V absolute -0.3V..12V
+    pin 6 VN analog supply BAT over-supply 0.3V absolute -23.71V.. required
+    stimulus deviation 0 -1..1 bench -1..1 "1: opens at the highest voltages that the document allows, -1: at the lowest"
+    need decoupling BAT 100nF within 5mm
+    assumes "It works from 1.5 V on here."
+    assumes "After too large a current it waits until VN is back below that limit, so until the load has gone. Empty, it sleeps until a charger is there and the cells have more than the voltage of its release."
+    assumes "Left out: that a load ends its overcharge sooner, and that it lets a cell of 0 V be charged."
+    assumes "The two resistors that pull VN, 100 kohm to VSS after too large a current and 300 kohm to BAT while the cells are empty, are estimates."
+    assumes "Read by one person only so far, where all else was read by two: below supply (page 4), full (page 6), full release (page 6), discharge trip (page 6), empty (page 6), empty release (page 6), output high ohms (page 5), output low ohms (page 5)."
+    model {
+        switch od_up BAT DOUT ron 3.3kohm closed 1
+        switch od_down DOUT VSS ron 13kohm
+        switch oc_up BAT COUT ron 3.3kohm closed 1
+        switch oc_down COUT VN ron 13kohm
+        switch back VN VSS ron 100kohm
+        switch up BAT VN ron 300kohm
+        load self BAT VSS amps 4uA volts_min 1V
+    }
+    behavior "model/cell-protector/protector.c" { symbol cell_protector; supply BAT on 1V off 0.9V }
+    rating { theta-ja 190.5C/W; theta-jb 149.3C/W; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/bq2970.pdf"
+    }
+    footprint "WSON-6" {
+        dual 6 pitch 0.5mm span 1.2mm pad 0.7mm x 0.25mm rect
+        pin1 -1.45mm 0.5mm
+    }
+    body 1.5mm x 1.5mm x 0.8mm color "#202020"
+}

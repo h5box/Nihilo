@@ -1,0 +1,10 @@
+# onsemi, NVMFS5C460NL/D, December, 2025
+part,what,pin,low,high,page
+Nvmfs5c460nl,volts,,,40V,1
+Nvmfs5c460nl,gate,,,20V,1
+Nvmfs5c460nl,theta-ja,,,42C/W,1
+Nvmfs5c460nl,junction,,-55C,175C,1
+Nvmfs5c460nl,ambient,,,,-
+Nvmfs5c460nl,watts,,,3.6W,1
+Nvmfs5c460nl,amps,,,21A,1
+Nvmfs5c460nl,peak-amps,,,396A,1

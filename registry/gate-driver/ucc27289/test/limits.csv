@@ -1,0 +1,20 @@
+# Texas Instruments, SLUSDU4A, revision A, May 2022
+part,what,pin,low,high,page
+Ucc27289,operating,VDD,8V,16V,4
+Ucc27289,absolute,VDD,-0.3V,20V,4
+Ucc27289,absolute,HB,-0.3V,120V,4
+Ucc27289,over-supply,HB,,20V,4
+Ucc27289,absolute,HO,,,-
+Ucc27289,over-supply,HO,,0.3V,4
+Ucc27289,absolute,HS,-10V,100V,4
+Ucc27289,operating,HS,-8V,100V,4
+Ucc27289,absolute,EN,-5V,20V,4
+Ucc27289,absolute,HI,-5V,20V,4
+Ucc27289,absolute,LI,-5V,20V,4
+Ucc27289,absolute,LO,-0.3V,,4
+Ucc27289,over-supply,LO,,0.3V,4
+Ucc27289,watts,,,,-
+Ucc27289,theta-ja,,,47.3C/W,5
+Ucc27289,junction,,-40C,140C,4
+Ucc27289,ambient,,-40C,125C,27
+Ucc27289,esd-hbm,,,500V,4

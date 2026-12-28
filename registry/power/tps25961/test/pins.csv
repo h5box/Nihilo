@@ -1,0 +1,8 @@
+part,pad,name,kind
+Tps25961,1,OUT,power-out
+Tps25961,2,OVLO,input
+Tps25961,3,ILIM,analog
+Tps25961,4,GND,ground
+Tps25961,5,EN_UVLO,input
+Tps25961,6,IN,power-in
+Tps25961,EP,EP,ground

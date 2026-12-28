@@ -1,0 +1,7 @@
+part,pad,name,kind
+Ucc27511a,1,VDD,power-in
+Ucc27511a,2,OUTH,passive
+Ucc27511a,3,OUTL,passive
+Ucc27511a,4,GND,ground
+Ucc27511a,5,INN,input
+Ucc27511a,6,INP,input

@@ -1,0 +1,10 @@
+# Texas Instruments, SLPS549B, revision B, November 2022
+part,what,pin,low,high,page
+Csd19537q3,volts,,,100V,1
+Csd19537q3,gate,,,20V,1
+Csd19537q3,theta-ja,,,55C/W,3
+Csd19537q3,junction,,-55C,150C,1
+Csd19537q3,ambient,,,,-
+Csd19537q3,watts,,,2.8W,1
+Csd19537q3,amps,,,9.7A,1
+Csd19537q3,peak-amps,,,219A,1

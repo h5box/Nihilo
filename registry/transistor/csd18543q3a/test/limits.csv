@@ -1,0 +1,10 @@
+# Texas Instruments, SLPS633, revision *, DECEMBER 2016
+part,what,pin,low,high,page
+Csd18543q3a,volts,,,60V,1
+Csd18543q3a,gate,,,20V,1
+Csd18543q3a,theta-ja,,,55C/W,3
+Csd18543q3a,junction,,-55C,150C,1
+Csd18543q3a,ambient,,,,-
+Csd18543q3a,watts,,,2.8W,1
+Csd18543q3a,amps,,,12A,1
+Csd18543q3a,peak-amps,,,156A,1

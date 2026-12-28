@@ -1,0 +1,6 @@
+part,pad,name,kind
+Ina281,1,OUT,analog
+Ina281,2,GND,ground
+Ina281,3,Vs,power-in
+Ina281,4,INP,analog
+Ina281,5,INN,analog

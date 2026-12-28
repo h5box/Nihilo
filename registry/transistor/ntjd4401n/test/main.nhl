@@ -1,0 +1,56 @@
+// Each gate voltage of the table with its current, the resistance within 8 % of the typical one and never above the highest;
+// then backwards through the body diode.
+use passive
+use transistor/ntjd4401n
+use world/bench-fet
+use world/bench-supply
+
+device Test {
+    net V24 24V
+    net GND ground
+    q11: Ntjd4401n
+    q11.S1 -- GND
+    q11.S2 -- GND
+    harness {
+        main: BenchSupply
+        main.P -- V24
+        main.N -- GND
+        q11t1: BenchNFet
+        q11t1.V -- V24
+        q11t1.GND -- GND
+        q11t1.G -- q11.G1
+        q11t1.X -- q11.D1
+        q11t2: BenchNFet
+        q11t2.V -- V24
+        q11t2.GND -- GND
+        q11t2.G -- q11.G2
+        q11t2.X -- q11.D2
+    }
+    board { test-points none }
+}
+
+scenario conducts for 5ms {
+    set main.volts 24V
+    at 1ms set q11t1.gate 2.5V
+    at 1ms set q11t1.amps 400mA
+    at 1ms set q11t2.gate 2.5V
+    at 1ms set q11t2.amps 400mA
+    at 2ms set q11t1.gate 4.5V
+    at 2ms set q11t1.amps 630mA
+    at 2ms set q11t2.gate 4.5V
+    at 2ms set q11t2.amps 630mA
+    at 3ms set q11t1.gate 0V
+    at 3ms set q11t1.amps 0A
+    at 3.1ms set q11t1.back 230mA
+    at 3ms set q11t2.gate 0V
+    at 3ms set q11t2.amps 0A
+    at 3.1ms set q11t2.back 230mA
+    at 4ms set q11t1.back 0A
+    at 4ms set q11t2.back 0A
+    expect volts q11.D1 132.5mV..155.5mV from 1.5ms to 2ms
+    expect volts q11.D2 132.5mV..155.5mV from 1.5ms to 2ms
+    expect volts q11.D1 168.1mV..197.3mV from 2.5ms to 3ms
+    expect volts q11.D2 168.1mV..197.3mV from 2.5ms to 3ms
+    expect volts q11.D1 -820.8mV..-699.2mV from 3.6ms to 4ms
+    expect volts q11.D2 -820.8mV..-699.2mV from 3.6ms to 4ms
+}

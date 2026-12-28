@@ -1,0 +1,13 @@
+# Texas Instruments, SLVSD82B, revision B, APRIL 2017 - REVISED FEBRUARY 2021
+part,what,pin,low,high,page
+Tlv61046a,absolute,SW,-0.3V,32V,4
+Tlv61046a,absolute,FB,-0.3V,6V,4
+Tlv61046a,absolute,EN,-0.3V,6V,4
+Tlv61046a,absolute,VOUT,-0.3V,32V,4
+Tlv61046a,absolute,VIN,-0.3V,6V,4
+Tlv61046a,operating,VIN,1.8V,5.5V,4
+Tlv61046a,theta-ja,,,177.7C/W,4
+Tlv61046a,junction,,-40C,125C,4
+Tlv61046a,ambient,,-40C,85C,5
+Tlv61046a,esd-hbm,,,2000V,4
+Tlv61046a,watts,,,,-

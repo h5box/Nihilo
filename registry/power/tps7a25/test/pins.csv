@@ -1,0 +1,8 @@
+part,pad,name,kind
+Tps7a25,1,OUT,power-out
+Tps7a25,2,NC,no-connect
+Tps7a25,3,PG,open-drain
+Tps7a25,4,EN,input
+Tps7a25,5,GND,ground
+Tps7a25,6,IN,power-in
+Tps7a25,EP,EP,ground

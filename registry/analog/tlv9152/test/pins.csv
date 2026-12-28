@@ -1,0 +1,14 @@
+part,pad,name,kind
+Tlv9151idbvr,1,OUT1,analog
+Tlv9151idbvr,2,VEE,power-in
+Tlv9151idbvr,3,IN1P,analog
+Tlv9151idbvr,4,IN1N,analog
+Tlv9151idbvr,5,VCC,power-in
+Tlv9152idr,1,OUTA,analog
+Tlv9152idr,2,INAN,analog
+Tlv9152idr,3,INAP,analog
+Tlv9152idr,4,VEE,power-in
+Tlv9152idr,5,INBP,analog
+Tlv9152idr,6,INBN,analog
+Tlv9152idr,7,OUTB,analog
+Tlv9152idr,8,VCC,power-in

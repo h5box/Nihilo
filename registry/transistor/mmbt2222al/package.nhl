@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "NPN, 40 V, 600 mA, hFE 100 to 300, SOT-23"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MMBT2222LT1/D, revision 13, September,
+// 2026.
+part Mmbt2222al {
+    class transistor
+    brief "MMBT2222ALT1G, NPN, 40 V, 600 mA, hFE 100 to 300, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    stimulus gain 173 100..300 bench 100..300 "collector over base current of this piece, below the currents at which it drops"
+    assumes "The typical gain is an estimate: the geometric middle of its ends."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        npn q1 c1 B E is 1.14e-16A bf gain br 2 vaf 100V cbe 25pF cbc 8pF
+        resistor rc1 C c1 ohms 1.66ohm
+        diode crowd1 B E is 3.37e-42A n 0.4
+        diode breaks1 B c1 is 1e-20A bv 75V
+    }
+    rating { watts 225mW; volts 40V; amps 600mA; peak-amps 1100mA; base 6.0V; theta-ja 556C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "MMBT2222ALT1G"; lcsc "C82460"
+        cpl 180deg guessed
+        price 0.0171USD; price 0.0129USD from 500; price 0.0111USD from 3000
+        price 0.0097USD from 6000; price 0.0091USD from 24000; price 0.0087USD from 51000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mmbt2222lt1-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

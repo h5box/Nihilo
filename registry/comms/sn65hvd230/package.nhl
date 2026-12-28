@@ -1,0 +1,59 @@
+package "1.0.0"
+brief "CAN up to 1 Mbit/s, 3 V to 3.6 V, SOIC-8; and 1 more"
+
+use comms/can
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLOS346O, revision O, MARCH
+// 2001 - REVISED APRIL 2018.
+part Sn65hvd230 {
+    class logic
+    brief "SN65HVD230, CAN up to 1 Mbit/s, 3 V to 3.6 V, SOIC-8; and 1 more"
+    param version text
+    catalog "sn65hvd230.csv"
+    pin 1 D input supply VCC vih 2V vil 800mV pull 100kohm absolute -0.5V.. over-supply 0.5V
+    pin 2 GND ground
+    pin 3 VCC power-in draws 17mA operating 3V..3.6V absolute -0.3V..6V
+    pin 4 R output supply VCC drive 100ohm max 8mA absolute -0.5V.. over-supply 0.5V
+    pin 5 Vref analog optional
+    pin 6 CANL analog absolute -4V..16V max 40mA capacitance 32pF required
+    pin 7 CANH analog absolute -4V..16V max 40mA capacitance 32pF required
+    pin 8 RS input supply VCC vih 0.75 vil 1.2V pull 4kohm
+    param send time 52.5ns
+    param receive time 35ns
+    param timeout time 0s
+    param turn time 10us
+    param amps_off current 5uA
+    param amps_standby current 370uA
+    param amps_silent current 10mA
+    param amps_normal current 10mA
+    port can can { tx D; rx R }
+    port bus canbus { h CANH; l CANL }
+    need decoupling VCC 100nF within 5mm
+    assumes "The document promises no time after which it lets go of a bus that TXD holds."
+    assumes "Left out: what happens at Vref."
+    assumes "Left out: the current of the bits while frames pass, and that it is woken by the bus."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it takes 10 us to change its mode, and that it draws 5 uA while it is off, are estimates."
+    assumes "The resistance of R, 100 ohm, is an estimate."
+    assumes "Below which supply it stops is an estimate, 15 % under the lowest that it is made for."
+    assumes "Read by one person only so far, where all else was read by two: a pin (page 5)."
+    model {
+        switch dominant_h VCC CANH ron 19.5ohm
+        switch dominant_l CANL GND ron 19.5ohm
+        switch middle_h VCC m ron 6.06kohm
+        switch middle_l m GND ron 13.9kohm
+        resistor in_h m CANH ohms 30.8kohm
+        resistor in_l m CANL ohms 30.8kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 2.65V off 2.55V }
+    rating { watts 1.6W; theta-ja 76.8C/W; theta-jb 15.3C/W; ambient -40C..85C; esd-hbm 4000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/sn65hvd230.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

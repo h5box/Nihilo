@@ -1,0 +1,114 @@
+// The gain at each current of the table and the voltage while it is saturated, in pulses of 0.3 ms: most of it is too much heat to last.
+// Within 15 % of a typical gain, and always between the ends of the table.
+use passive
+use world/bench-supply
+use world/bench-bipolar
+use transistor/mbt3904dw1
+
+device Test {
+    net V24 24V
+    net GND ground
+    q11: Mbt3904dw1
+    q11.E1 -- GND
+    q11.E2 -- GND
+    harness {
+        main: BenchSupply
+        main.P -- V24
+        main.N -- GND
+        t11_1: BenchNpn
+        t11_1.V -- V24
+        t11_1.GND -- GND
+        t11_1.B -- q11.B1
+        t11_1.C -- q11.C1
+        t11_2: BenchNpn
+        t11_2.V -- V24
+        t11_2.GND -- GND
+        t11_2.B -- q11.B2
+        t11_2.C -- q11.C2
+    }
+    board { test-points none }
+}
+
+scenario conducts for 30ms {
+    set main.volts 24V
+    at 1ms set t11_1.held 1
+    at 1ms set t11_1.volts 1V
+    at 1ms set t11_1.base 2.5uA
+    at 1.3ms set t11_1.held 0
+    at 1.3ms set t11_1.base 0A
+    at 3ms set t11_1.held 1
+    at 3ms set t11_1.volts 1V
+    at 3ms set t11_1.base 14.29uA
+    at 3.3ms set t11_1.held 0
+    at 3.3ms set t11_1.base 0A
+    at 5ms set t11_1.held 1
+    at 5ms set t11_1.volts 1V
+    at 5ms set t11_1.base 57.74uA
+    at 5.3ms set t11_1.held 0
+    at 5.3ms set t11_1.base 0A
+    at 7ms set t11_1.held 1
+    at 7ms set t11_1.volts 1V
+    at 7ms set t11_1.base 833.3uA
+    at 7.3ms set t11_1.held 0
+    at 7.3ms set t11_1.base 0A
+    at 9ms set t11_1.held 1
+    at 9ms set t11_1.volts 1V
+    at 9ms set t11_1.base 3.333mA
+    at 9.3ms set t11_1.held 0
+    at 9.3ms set t11_1.base 0A
+    at 11ms set t11_1.amps 10mA
+    at 11ms set t11_1.base 1mA
+    at 11.3ms set t11_1.amps 0A
+    at 11.3ms set t11_1.base 0A
+    at 13ms set t11_1.amps 50mA
+    at 13ms set t11_1.base 5mA
+    at 13.3ms set t11_1.amps 0A
+    at 13.3ms set t11_1.base 0A
+    at 1ms set t11_2.held 1
+    at 1ms set t11_2.volts 1V
+    at 1ms set t11_2.base 2.5uA
+    at 1.3ms set t11_2.held 0
+    at 1.3ms set t11_2.base 0A
+    at 3ms set t11_2.held 1
+    at 3ms set t11_2.volts 1V
+    at 3ms set t11_2.base 14.29uA
+    at 3.3ms set t11_2.held 0
+    at 3.3ms set t11_2.base 0A
+    at 5ms set t11_2.held 1
+    at 5ms set t11_2.volts 1V
+    at 5ms set t11_2.base 57.74uA
+    at 5.3ms set t11_2.held 0
+    at 5.3ms set t11_2.base 0A
+    at 7ms set t11_2.held 1
+    at 7ms set t11_2.volts 1V
+    at 7ms set t11_2.base 833.3uA
+    at 7.3ms set t11_2.held 0
+    at 7.3ms set t11_2.base 0A
+    at 9ms set t11_2.held 1
+    at 9ms set t11_2.volts 1V
+    at 9ms set t11_2.base 3.333mA
+    at 9.3ms set t11_2.held 0
+    at 9.3ms set t11_2.base 0A
+    at 11ms set t11_2.amps 10mA
+    at 11ms set t11_2.base 1mA
+    at 11.3ms set t11_2.amps 0A
+    at 11.3ms set t11_2.base 0A
+    at 13ms set t11_2.amps 50mA
+    at 13ms set t11_2.base 5mA
+    at 13.3ms set t11_2.amps 0A
+    at 13.3ms set t11_2.base 0A
+    expect current t11_1 99uA.. from 1.25ms to 1.29ms
+    expect current t11_1 990uA.. from 3.25ms to 3.29ms
+    expect current t11_1 5.716mA..17.49mA from 5.25ms to 5.29ms
+    expect current t11_1 49.5mA.. from 7.25ms to 7.29ms
+    expect current t11_1 99mA.. from 9.25ms to 9.29ms
+    expect volts q11.C1 10mV..202mV from 11.25ms to 11.29ms
+    expect volts q11.C1 15mV..303mV from 13.25ms to 13.29ms
+    expect current t11_2 99uA.. from 1.25ms to 1.29ms
+    expect current t11_2 990uA.. from 3.25ms to 3.29ms
+    expect current t11_2 5.716mA..17.49mA from 5.25ms to 5.29ms
+    expect current t11_2 49.5mA.. from 7.25ms to 7.29ms
+    expect current t11_2 99mA.. from 9.25ms to 9.29ms
+    expect volts q11.C2 10mV..202mV from 11.25ms to 11.29ms
+    expect volts q11.C2 15mV..303mV from 13.25ms to 13.29ms
+}

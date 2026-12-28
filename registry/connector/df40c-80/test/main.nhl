@@ -1,0 +1,106 @@
+// The current of one contact flows on the nets of all. Nothing measures what goes through a contact, so more of it would pass.
+use passive
+use world/bench-supply
+use world/bench-load
+use connector/df40c-80
+
+device Test {
+    net V1 4V
+    net GND ground
+    j11: Df40c80
+    j11.P1 -- V1
+    j11.P2 -- GND
+    j11.P3 -- V1
+    j11.P4 -- GND
+    j11.P5 -- V1
+    j11.P6 -- GND
+    j11.P7 -- V1
+    j11.P8 -- GND
+    j11.P9 -- V1
+    j11.P10 -- GND
+    j11.P11 -- V1
+    j11.P12 -- GND
+    j11.P13 -- V1
+    j11.P14 -- GND
+    j11.P15 -- V1
+    j11.P16 -- GND
+    j11.P17 -- V1
+    j11.P18 -- GND
+    j11.P19 -- V1
+    j11.P20 -- GND
+    j11.P21 -- V1
+    j11.P22 -- GND
+    j11.P23 -- V1
+    j11.P24 -- GND
+    j11.P25 -- V1
+    j11.P26 -- GND
+    j11.P27 -- V1
+    j11.P28 -- GND
+    j11.P29 -- V1
+    j11.P30 -- GND
+    j11.P31 -- V1
+    j11.P32 -- GND
+    j11.P33 -- V1
+    j11.P34 -- GND
+    j11.P35 -- V1
+    j11.P36 -- GND
+    j11.P37 -- V1
+    j11.P38 -- GND
+    j11.P39 -- V1
+    j11.P40 -- GND
+    j11.P41 -- V1
+    j11.P42 -- GND
+    j11.P43 -- V1
+    j11.P44 -- GND
+    j11.P45 -- V1
+    j11.P46 -- GND
+    j11.P47 -- V1
+    j11.P48 -- GND
+    j11.P49 -- V1
+    j11.P50 -- GND
+    j11.P51 -- V1
+    j11.P52 -- GND
+    j11.P53 -- V1
+    j11.P54 -- GND
+    j11.P55 -- V1
+    j11.P56 -- GND
+    j11.P57 -- V1
+    j11.P58 -- GND
+    j11.P59 -- V1
+    j11.P60 -- GND
+    j11.P61 -- V1
+    j11.P62 -- GND
+    j11.P63 -- V1
+    j11.P64 -- GND
+    j11.P65 -- V1
+    j11.P66 -- GND
+    j11.P67 -- V1
+    j11.P68 -- GND
+    j11.P69 -- V1
+    j11.P70 -- GND
+    j11.P71 -- V1
+    j11.P72 -- GND
+    j11.P73 -- V1
+    j11.P74 -- GND
+    j11.P75 -- V1
+    j11.P76 -- GND
+    j11.P77 -- V1
+    j11.P78 -- GND
+    j11.P79 -- V1
+    j11.P80 -- GND
+    harness {
+        main: BenchSupply
+        main.P -- V1
+        main.N -- GND
+        load: BenchLoad
+        load.P -- V1
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario loaded for 20ms {
+    set main.volts 4V
+    at 5ms set load.amps 0.3A
+    expect volts V1 3.982V..4.05V from 10ms
+}

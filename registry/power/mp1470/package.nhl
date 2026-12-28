@@ -1,0 +1,66 @@
+package "1.0.0"
+brief "Step-down, 16 V, 2 A, TSOT-23-6"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Monolithic Power Systems, revision 1.02,
+// 8/27/2013.
+part Mp1470 {
+    class regulator
+    brief "MP1470GJ-Z, step-down, 16 V, 2 A, TSOT-23-6"
+    pin 1 GND ground
+    pin 2 SW power-out absolute ..17V required
+    pin 3 IN power-in operating 4.7V..16V absolute -0.3V..17V
+    pin 4 FB analog absolute -0.3V..6V required
+    pin 5 EN input vih 1.6V vil 1.23V absolute -0.3V..6V
+    pin 6 BST analog supply SW absolute -0.3V.. over-supply 6V required
+    param feedback voltage 800mV
+    param hertz frequency 490kHz
+    param gain number 18.6
+    param lag time 73.1us
+    param coil inductance 4.7uH
+    param most current 3.7A
+    param most_after current 0A
+    param least current 200mA
+    param rise time 1ms
+    param patience time 50us
+    param rest time 10ms
+    param shortest time 90ns
+    param widest number 0.92
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 830uA
+    param rest_amps current 1uA
+    param edge time 10ns
+    param charge number 8e-09
+    param high resistance 163mohm
+    param low resistance 86mohm
+    need decoupling IN 22uF within 5mm
+    need decoupling BST to SW 1uF within 5mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "How long it rests after a short is an estimate, ten times its soft start."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 18.6 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 8 nC)."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    model {
+        bridge stage IN HALF GND hertz 490kHz ron_high 158mohm ron_low 81mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self IN GND amps 1uA volts_min 1V
+        resistor boot BST SW ohms 1Mohm
+        resistor en_pull EN GND ohms 1Mohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply IN on 4.2V off 3.85V }
+    rating { watts 1.25W; amps 2A; theta-ja 100C/W; junction -40C..125C }
+    source {
+        maker "Monolithic Power Systems"; mpn "MP1470GJ-Z"
+        datasheet "https://e-nexty.dxp.nexty-ele.com/product_files/download?lc_code=ja&maker_code=MPS&product_file_id=3998652&product_id=5728569&product_part_number=MP1470GJ-Z&search_log_id=11251653"
+    }
+    footprint "TSOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.2mm x 0.6mm rect
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1mm color "#202020"
+}

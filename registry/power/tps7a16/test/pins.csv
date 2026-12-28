@@ -1,0 +1,10 @@
+part,pad,name,kind
+Tps7a16,1,OUT,power-out
+Tps7a16,2,FB_DNC,no-connect
+Tps7a16,3,PG,open-drain
+Tps7a16,4,GND,ground
+Tps7a16,5,EN,input
+Tps7a16,6,NC,no-connect
+Tps7a16,7,DELAY,analog
+Tps7a16,8,IN,power-in
+Tps7a16,EP,EP,ground

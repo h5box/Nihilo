@@ -1,0 +1,10 @@
+# onsemi, NTJD4401N/D, revision 8, February, 2026
+part,what,pin,low,high,page
+Ntjd4401n,volts,,,20V,1
+Ntjd4401n,gate,,,12V,1
+Ntjd4401n,theta-ja,,,400C/W,1
+Ntjd4401n,junction,,-55C,150C,1
+Ntjd4401n,ambient,,,,-
+Ntjd4401n,watts,,,0.27W,1
+Ntjd4401n,amps,,,0.63A,1
+Ntjd4401n,peak-amps,,,1.2A,1

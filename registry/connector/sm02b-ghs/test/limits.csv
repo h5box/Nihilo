@@ -1,0 +1,15 @@
+# JST, a document without number or date
+part,what,pin,low,high,page
+Sm02bGhsTbLfSn,max,P1,,1.0A,1
+Sm02bGhsTbLfSn,max,P2,,1.0A,1
+Sm02bGhsTbLfSn,amps,,,1.0A,1
+Sm02bGhsTbLfSn,volts,,,50V,1
+Sm02bGhsTbLfSn,ambient,,-25C,85C,1
+Sm05bGhsTbLfSn,max,P1,,1.0A,1
+Sm05bGhsTbLfSn,max,P2,,1.0A,1
+Sm05bGhsTbLfSn,max,P3,,1.0A,1
+Sm05bGhsTbLfSn,max,P4,,1.0A,1
+Sm05bGhsTbLfSn,max,P5,,1.0A,1
+Sm05bGhsTbLfSn,amps,,,1.0A,1
+Sm05bGhsTbLfSn,volts,,,50V,1
+Sm05bGhsTbLfSn,ambient,,-25C,85C,1

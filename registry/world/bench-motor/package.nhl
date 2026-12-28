@@ -1,0 +1,58 @@
+package "1.0.0"
+brief "What stands around a brushless motor on the bench: a shaft that is held or braked, and six switches that follow its sensors"
+
+part BenchShaft {
+    class harness
+    brief "Holds a shaft at an angle and measures the torque, or brakes it and measures its speed"
+    pin 1 SHAFT passive
+    pin 2 TORQUE passive
+    pin 3 SPEED passive
+    pin 4 GND ground
+    port shaft SHAFT { shaft SHAFT }
+    param scale number 100
+    stimulus hold 1 0..1 "held at an angle; otherwise free"
+    stimulus angle 0deg -360deg..360deg "where it is held"
+    stimulus brake 0 0..100 "Nm that hold it back while it turns"
+    model {
+        supply torque TORQUE GND volts 0V ohms 1ohm
+        supply speed SPEED GND volts 0V ohms 1ohm
+    }
+    behavior "shaft.c" { symbol bench_shaft }
+}
+
+// A sector is a sixth of an electrical turn. For what the sensors say, H1 + 2 H2 + 4 H3, `s1` to `s6` have the way of the
+// current: 1 U to V, 2 U to W, 3 V to W, 4 V to U, 5 W to U, 6 W to V.
+part BenchSixStep {
+    class harness
+    brief "Six switches that follow three Hall sensors"
+    pin 1 P passive
+    pin 2 N passive
+    pin 3 U passive
+    pin 4 V passive
+    pin 5 W passive
+    pin 6 H1 input vih 2V vil 0.8V
+    pin 7 H2 input vih 2V vil 0.8V
+    pin 8 H3 input vih 2V vil 0.8V
+    param s1 number
+    param s2 number
+    param s3 number
+    param s4 number
+    param s5 number
+    param s6 number
+    stimulus on 1 0..1 "at work; otherwise all six are open"
+    model {
+        switch up_u P U ron 1mohm roff 1Mohm
+        switch up_v P V ron 1mohm roff 1Mohm
+        switch up_w P W ron 1mohm roff 1Mohm
+        switch down_u U N ron 1mohm roff 1Mohm
+        switch down_v V N ron 1mohm roff 1Mohm
+        switch down_w W N ron 1mohm roff 1Mohm
+        diode dup_u U P is 1uA rs 1mohm
+        diode dup_v V P is 1uA rs 1mohm
+        diode dup_w W P is 1uA rs 1mohm
+        diode ddown_u N U is 1uA rs 1mohm
+        diode ddown_v N V is 1uA rs 1mohm
+        diode ddown_w N W is 1uA rs 1mohm
+    }
+    behavior "six-step.c" { symbol six_step }
+}

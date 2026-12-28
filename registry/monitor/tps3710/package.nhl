@@ -1,0 +1,41 @@
+package "1.0.0"
+brief "394.5 mV, open drain, SOT-23-6"
+
+use model/reset
+use monitor/tps3823
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBVS271A, revision A,
+// FEBRUARY 2024.
+part Tps3710 {
+    class logic
+    brief "TPS3710DDCR, 394.5 mV, open drain, SOT-23-6"
+    pin 1 OUT open-drain supply VDD drive 625ohm max 5mA absolute -0.3V..20V
+    pin 2 4 6 GND ground
+    pin 3 SENSE input vih 400mV vil 394.5mV absolute -0.3V..7V required
+    pin 5 VDD power-in draws 13uA operating 1.8V..18V absolute -0.3V..20V
+    stimulus delay 29us 29us..29us bench 29us..29us "how long the reset stays once all is well"
+    need decoupling VDD 100nF within 4mm
+    need pull-up OUT 10k
+    assumes "Left out: that its output is undefined below 800 mV, where it is low here, and that a dip has to last 18 us to be seen."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Below which supply it no longer watches is an estimate, a tenth under the lowest that it is made for."
+    model {
+        switch low OUT GND ron 625ohm roff 1Gohm closed 1
+        load self VDD GND amps 7uA volts_min 1V
+    }
+    behavior "model/reset/sense.c" { symbol watcher_model; supply VDD on 1.71V off 1.62V }
+    rating { watts 0.48W; theta-ja 204.6C/W; theta-jb 54.3C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; mpn "TPS3710DDCR"; lcsc "C140262"
+        cpl 180deg guessed
+        price 1.9129USD; price 1.608USD from 10; price 1.4162USD from 30
+        price 1.2195USD from 100; price 1.131USD from 500; price 1.0933USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps3710.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.7mm pad 1.1mm x 0.6mm rect
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.1mm color "#202020"
+}

@@ -1,0 +1,51 @@
+package "1.0.0"
+brief "One switch that close, 7.5 ohm, 1.65 V to 5.5 V, SOT-23-5"
+
+use model/analog-switch
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCES323R, revision R,
+// September 2025.
+part Sn74lvc1g66 {
+    class logic
+    brief "SN74LVC1G66DBVR, one switch that close, 7.5 ohm, 1.65 V to 5.5 V, SOT-23-5"
+    pin 1 A analog supply VCC absolute -0.5V..5.5V over-supply 0.5V capacitance 6pF leakage 1uA max 50mA
+    pin 2 B analog supply VCC absolute -0.5V..5.5V over-supply 0.5V capacitance 9pF leakage 1uA max 50mA
+    pin 3 GND ground
+    pin 4 C input supply VCC vih 0.7 vil 0.3 absolute -0.5V..6V leakage 1uA required
+    pin 5 VCC power-in draws 10uA operating 1.65V..5.5V absolute -0.5V..6V
+    param volts_1 voltage 1.65V
+    param ron_1 resistance 125ohm
+    param volts_2 voltage 3V
+    param ron_2 resistance 11.5ohm
+    param volts_3 voltage 4.5V
+    param ron_3 resistance 7.5ohm
+    param on time 4.2ns
+    param off time 6ns
+    param quiet current 10uA
+    need decoupling VCC 100nF within 5mm
+    assumes "What it chooses at address 0, 1 and so on, B: nothing, A."
+    assumes "Its resistance is the typical one of the document over the whole range of the signal; between the supplies of the table it goes with 1 / V. Left out: that it goes with the signal, and the charge that it injects."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
+    assumes "The document has it close after 4.2 ns and open after 6 ns: here the old way opens when the new one closes."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: common (page 15), chooses (page 15)."
+    model {
+        switch x1 A B ron 11.5ohm roff 1Gohm
+    }
+    behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on 1.57V off 1.48V }
+    rating { watts 0.47W; theta-ja 262C/W; theta-jb 142C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "SN74LVC1G66DBVR"; lcsc "C133643"
+        cpl 180deg guessed
+        price 0.1446USD; price 0.1145USD from 50; price 0.0994USD from 150
+        price 0.0881USD from 500; price 0.0712USD from 3000; price 0.0668USD from 6000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1g66.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

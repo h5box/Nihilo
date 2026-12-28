@@ -1,0 +1,4 @@
+[device]
+name = "pmeg3020er-test"
+version = "0.1.0"
+hardware = "main.nhl"

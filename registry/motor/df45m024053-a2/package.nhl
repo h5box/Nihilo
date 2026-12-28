@@ -1,0 +1,47 @@
+package "1.0.0"
+brief "Brushless with Hall sensors, 24 V, 2.36 A, 84 mNm, 43.2 mm across"
+
+use model/brushless
+
+// Written by tools/parts from the tables that were read from its datasheet: Nanotec, 03000184, revision 02, 24.06.2020.
+part Df45m024053A2 {
+    class motor
+    brief "DF45M024053-A2, brushless with Hall sensors, 24 V, 2.36 A, 84 mNm, 43.2 mm across"
+    pin 1 U passive
+    pin 2 V passive
+    pin 3 W passive
+    pin 8 VHALL power-in draws 15mA operating 3.3V..18V
+    pin 6 H1 open-drain
+    pin 5 H2 open-drain
+    pin 7 H3 open-drain
+    pin 4 GND ground
+    pin 9 NC1 no-connect
+    pin 10 NC2 no-connect
+    pin 11 SHAFT passive
+    off-board
+    mass 120g
+    port phases PHASES { u U; v V; w W }
+    port shaft SHAFT { shaft SHAFT }
+    param pairs number 8
+    param inertia number 1.35e-05
+    param drag number 0.0134
+    param at-1 number -60
+    param at-2 number 60
+    param at-3 number 180
+    param works voltage 2.64V
+    assumes "The torque constant of the document, 0.0335 Nm/A, is taken for that of a direct current switched from wire to wire by the sensors."
+    assumes "Left out: heat, iron that saturates, teeth that hold the rotor, and which way round is positive seen from the shaft."
+    assumes "What it takes to turn it without a load is the most that the document allows."
+    assumes "That its sensors are switches to ground, which need a resistor to a supply each, and together draw 15 mA, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: step (page 1), free speed (page 1), operating (page 1), diameter (page 1)."
+    model {
+        pmsm windings U V W ohms 400mohm henries 165uH kt 0.03038 poles 16
+    }
+    behavior "model/brushless/halls.c" { symbol brushless_model }
+    rating { volts 24V; amps 2.36A; peak-amps 7.0A; ambient -20C..50C }
+    source {
+        maker "Nanotec"; mpn "DF45M024053-A2"; supplier "Nanotec"
+        datasheet "https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DF45/DF45M024053-A2.pdf"
+    }
+    body 43.2mm x 43.2mm x 21.6mm color "#404040"
+}
