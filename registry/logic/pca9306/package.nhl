@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "2 lines, a transistor in each, between two supplies up to 5.5 V, for open drains, VSSOP-8"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCPS113O, revision O,
+// SEPTEMBER 2023.
+part Pca9306 {
+    class logic
+    brief "PCA9306DCUR, 2 lines, a transistor in each, between two supplies up to 5.5 V, for open drains, VSSOP-8"
+    pin 1 GND ground
+    pin 2 VREF1 passive absolute -0.5V..7V required
+    pin 3 SCL1 passive absolute -0.5V..7V max 64mA capacitance 10.5pF
+    pin 4 SDA1 passive absolute -0.5V..7V max 64mA capacitance 10.5pF
+    pin 5 SDA2 passive absolute -0.5V..7V max 64mA capacitance 10.5pF
+    pin 6 SCL2 passive absolute -0.5V..7V max 64mA capacitance 10.5pF
+    pin 7 VREF2 passive absolute -0.5V..7V required
+    pin 8 EN passive absolute -0.5V..7V required
+    assumes "EN and VREF2 belong together, and through 200 kohm to the higher supply: then the third transistor holds them one threshold above VREF1, and no line of side 1 is pulled above that. Straight at a supply they let it feed VREF1."
+    assumes "Its resistance goes through the typical ones with 3 V and 4.5 V at EN; with 1.5 V it has here 11 ohm and in the table 25.5 ohm."
+    assumes "What its diodes do below ground is left out; neither side is pulled up inside."
+    assumes "That the threshold lies 150 mV above what EN has with some microamperes is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: pass ohms (page 6), threshold (page 10), input capacitance (page 6)."
+    model {
+        nmos hold VREF2 EN VREF1 vto 750mV kp 0.148 rds 1.7ohm body_is 1e-30A body_n 5
+        nmos pass1 SCL2 EN SCL1 vto 750mV kp 0.148 rds 1.7ohm body_is 1e-30A body_n 5
+        nmos pass2 SDA2 EN SDA1 vto 750mV kp 0.148 rds 1.7ohm body_is 1e-30A body_n 5
+    }
+    rating { theta-ja 275.5C/W; theta-jb 186.9C/W; junction ..125C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "PCA9306DCUR"; lcsc "C33196"
+        cpl 270deg guessed
+        price 0.7245USD; price 0.6131USD from 10; price 0.559USD from 30
+        price 0.5049USD from 100; price 0.4721USD from 500; price 0.4557USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/pca9306.pdf"
+    }
+    footprint "VSSOP-8" {
+        dual 8 pitch 0.5mm span 3.1mm pad 0.85mm x 0.3mm rect
+        pin1 -2.475mm 0.75mm
+    }
+    body 2.3mm x 2mm x 0.9mm color "#202020"
+}

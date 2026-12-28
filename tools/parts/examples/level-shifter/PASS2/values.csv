@@ -1,0 +1,8 @@
+part,item,least,typical,most,condition,page
+all,lines,-,2x,-,-,1
+all,direction,-,auto,-,-,1
+all,drives,-,pass,-,-,1
+all,threshold,-,0.6V,-,-,2
+all,pass_ohms,-,4ohm,-,ven=4.5V,2
+all,pass_ohms,-,5.5ohm,-,ven=3V,2
+all,pass_ohms,-,20ohm,-,ven=1.6V,2

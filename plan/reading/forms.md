@@ -860,7 +860,8 @@ that side.
 | drives | word: strong weak pass | | its outputs drive, hold weakly (some kΩ), or it only joins the two sides through a transistor with pull-ups |
 | pull_ohms | ohm | | pull-up resistors inside |
 | hold_ohms | ohm | | resistance behind a weak output |
-| pass_ohms | ohm | | on-resistance of the transistor between the sides |
+| pass_ohms | ohm | each ven; vi io | on-resistance of the transistor between the sides, for each voltage of its gate |
+| threshold | V | | how far that gate lies above the lower reference, if the text says so |
 | output_low | V | each pin vcc isink | VOL, `most` |
 | output_high | V, xVCC | each pin vcc isource | VOH, `least` |
 | supply_order | word: a-below-b any | | VCCA may not be above VCCB, or the document says that every order is allowed |

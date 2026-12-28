@@ -477,24 +477,7 @@ scenario runs for 20ms { }
 /// A chip that stands on two grounds: what is at a side counts from the ground of that side, and nothing leads from one to the other.
 #[test]
 fn a_chip_between_two_grounds() {
-    let source = "use test/chip, world/bench-supply
-part Isolates {
-    class other
-    brief \"two sides\"
-    pin 1 VCC1 power-in absolute -0.5V..6V
-    pin 2 GND1 ground
-    pin 3 VCC2 power-in against GND2 absolute -0.5V..6V
-    pin 4 OUT2 output against GND2 supply VCC2 absolute -0.5V..6V over-supply 0.5V
-    pin 5 GND2 ground
-    model { resistor up VCC2 OUT2 ohms 10kohm }
-    behavior \"draws.c\" { symbol draws; supply VCC2 on 2V off 1V }
-    rating { ambient -40C..85C }
-    footprint \"f\" {
-        pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm
-        pad 4 rect 1mm x 1mm at 6mm 0mm; pad 5 rect 1mm x 1mm at 8mm 0mm
-    }
-    body 9mm x 2mm x 1mm
-}
+    let source = "use test/two-grounds, world/bench-supply
 device Apart {
     net V 5V
     net GND ground
@@ -521,16 +504,7 @@ device Apart {
 }
 scenario runs for 20ms { }
 ";
-    let mut p = fake::project(source);
-    let draws = "#include \"nh_model.h\"
-static void power(nh_part *p, void *state, bool on) {
-    (void)state;
-    nh_load(p, PIN_VCC2, on ? 30e-3 : 0);
-}
-const nh_model draws = {.name = \"draws\", .state_size = 1, .power = power};
-";
-    let beside = std::path::Path::new(&p.manifest.device.hardware).with_file_name("draws.c");
-    p.overlay.insert(beside.to_str().unwrap().into(), draws.into());
+    let p = fake::project(source);
     let mut d = fake::compile(&p);
     let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
     let mut run = |lift: f64, far: f64| {

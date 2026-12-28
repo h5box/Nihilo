@@ -1,0 +1,20 @@
+package "1.0.0"
+brief "A chip whose second side counts from a ground of its own"
+
+part Isolates {
+    class other
+    brief "two sides"
+    pin 1 VCC1 power-in absolute -0.5V..6V
+    pin 2 GND1 ground
+    pin 3 VCC2 power-in against GND2 absolute -0.5V..6V
+    pin 4 OUT2 output against GND2 supply VCC2 absolute -0.5V..6V over-supply 0.5V
+    pin 5 GND2 ground
+    model { resistor up VCC2 OUT2 ohms 10kohm }
+    behavior "draws.c" { symbol draws; supply VCC2 on 2V off 1V }
+    rating { ambient -40C..85C }
+    footprint "f" {
+        pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm
+        pad 4 rect 1mm x 1mm at 6mm 0mm; pad 5 rect 1mm x 1mm at 8mm 0mm
+    }
+    body 9mm x 2mm x 1mm
+}
