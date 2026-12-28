@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-what takes power: 4 of 18 runs
-what takes power: 5 of 18 runs
-what takes power: 6 of 18 runs
-what takes power: 7 of 18 runs
-what takes power: 8 of 18 runs
+what the world does: 3 of 102 runs after 4 min, waiting for `button.bounce` (4 min so far), `imu.accel_x` (4 min so far), `imu.gyro_x` (4 min so far) and 1 more
+what the world does: 3 of 102 runs after 5 min, waiting for `button.bounce` (5 min so far), `imu.accel_x` (5 min so far), `imu.gyro_x` (4 min so far) and 1 more
+what the world does: 4 of 102 runs
+what the world does: 5 of 102 runs
+what the world does: 6 of 102 runs
