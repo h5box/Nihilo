@@ -224,6 +224,31 @@ impl Proof {
         }
     }
 
+    /// Whether it promises for a part of its time that a word does not come.
+    pub fn times_a_silence(&self) -> bool {
+        self.timed_silences().any(|t| t.is_some())
+    }
+
+    /// For each promise the part and the word of such a one.
+    fn timed_silences(&self) -> impl Iterator<Item = Option<(PartId, &str)>> {
+        self.promises().map(|e| match e {
+            Expectation::NotReceived { part, text, from, to } if *from > 0.0 || *to < self.seconds() => Some((*part, text.as_str())),
+            _ => None,
+        })
+    }
+
+    /// Which promises an undisturbed device at work keeps wherever the scenario begins, by what it said in `seconds` in which nothing
+    /// happened to it: a word that comes by itself now and then stays away for a while by chance only.
+    pub fn never_by_chance(&self, d: &Design, run: &mut Run, seconds: f64) -> Result<Vec<bool>, Diag> {
+        put(run, &self.rest, &[])?;
+        run.s.begin(d, &self.quiet(seconds), &RunOptions::default())?;
+        run.wait(seconds)?;
+        let r = run.s.finish()?;
+        let said =
+            |(part, text): (PartId, &str)| r.nodes.iter().any(|n| n.consoles.get(&d.parts[part].path).is_some_and(|c| c.contains(text)));
+        Ok(self.timed_silences().map(|t| !t.is_some_and(said)).collect())
+    }
+
     /// The whole scenario, with nothing but what an attack that goes on has set.
     pub fn run(&self, d: &Design, run: &mut Run, attack: &[(f64, Move)]) -> Result<SimReport, Diag> {
         self.begin(d, run, None, attack)?;
