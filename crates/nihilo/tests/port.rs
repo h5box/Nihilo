@@ -179,7 +179,7 @@ fn it_says_what_is_true() {
     t.goes(0.5);
     let Some(News::Here { channels, right: true, .. }) = t.news.first() else { panic!("{:?}", t.news) };
     let names: Vec<_> = channels.iter().map(|c| (c.name.as_str(), c.unit.as_str())).collect();
-    assert_eq!(names, [("volts VSENSE", "V"), ("volts V3V3", "V")]);
+    assert_eq!(names, [("volts VSENSE", "V"), ("volts V3V3", "V"), ("lit", "")]);
     for volts in [3.3, 3.0] {
         t.step(0.05, &[], &json!({ "main.volts": volts }));
         t.news.clear();

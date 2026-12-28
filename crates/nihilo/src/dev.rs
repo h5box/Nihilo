@@ -8,9 +8,12 @@ mod cable;
 mod now;
 mod past;
 pub mod port;
+pub mod record;
 mod rounds;
 mod socket;
 mod wire;
+
+pub(crate) use rounds::root;
 
 use crate::step::Server;
 use crate::words::Table;
@@ -164,7 +167,7 @@ impl Dev {
             Arc::new(Mutex::new(Arc::new(Served { html: if self.bare { NO_PAGE } else { WAITING }.into(), ..Served::default() })));
         let door = socket::Door::open(self.lan, self.port, page.clone(), events.clone()).map_err(Diags::from)?;
         let over = Arc::new(AtomicBool::new(false));
-        let real = self.device.as_ref().map(|port| cable::Cable::plugged(port, self.baud, events.clone()));
+        let real = self.device.as_ref().map(|port| cable::Cable::plugged(port, self.baud, root.join("build/dev/real"), events.clone()));
         let work =
             rounds::Rounds { dir, root: root.clone(), fidelity, draws: !self.bare, words: self.words.clone(), events, over: over.clone() };
         let watching = std::thread::spawn(move || work.run(&asked));

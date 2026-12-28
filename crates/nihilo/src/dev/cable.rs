@@ -2,12 +2,13 @@
 //! sends only the question who is there.
 
 use super::port::{Board, Channel, News, refused};
+use super::record::{Record, What, hex};
 use super::{Event, wire::wrong};
 use nihilo_ir::Diag;
 use serde_json::{Value, json};
 use serial2::SerialPort;
 use std::io::{Error, ErrorKind, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
@@ -33,6 +34,8 @@ pub enum Said {
     News(Vec<News>),
     /// Whether the board has been told that somebody holds the button.
     Held(bool),
+    /// What it says goes into this file, or not any more.
+    Kept(Result<PathBuf, Diag>),
     /// What has become of an order, by the number that [`Cable::orders`] gave it.
     Order(u64, Result<bool, Diag>),
 }
@@ -71,6 +74,8 @@ pub struct Now {
     right: bool,
     row: Option<Row>,
     text: Vec<u8>,
+    /// The file for all that, beginning at the project.
+    kept: Option<String>,
     /// A row has come that nobody has been told of.
     untold: bool,
     held: bool,
@@ -120,11 +125,13 @@ fn there() -> Vec<String> {
 }
 
 impl Cable {
-    pub fn plugged(port: &str, baud: u32, events: Sender<Event>) -> Cable {
+    /// `keeps`: the directory for the records.
+    pub fn plugged(port: &str, baud: u32, keeps: PathBuf, events: Sender<Event>) -> Cable {
         let (programs, over) = (Arc::new(Mutex::new(Vec::new())), Arc::new(AtomicBool::new(false)));
         let grip = Arc::new(Mutex::new(Grip::default()));
         let (orders, ordered) = channel();
-        let holds = Holds { port: port.into(), baud, programs: programs.clone(), over: over.clone(), events, grip: grip.clone(), ordered };
+        let holds =
+            Holds { port: port.into(), baud, programs: programs.clone(), over: over.clone(), events, grip: grip.clone(), ordered, keeps };
         let thread = Some(std::thread::spawn(move || holds.runs()));
         Cable { port: port.into(), programs, over, thread, grip, orders, given: 0, now: Now::default() }
     }
@@ -170,18 +177,29 @@ impl Cable {
         let now = &mut self.now;
         match said {
             Said::Open => {
-                *now = Now { is: Is::Silent, ..Now::default() };
+                now.begins_anew(Is::Silent);
                 out.push(told(now, "the port is open, and nobody has said yet who is there".into()));
             }
             Said::Closed(d) => {
                 let text = format!("{}; {}", d.message, d.help.as_deref().unwrap_or_default());
-                *now = Now { is: Is::Closed(Box::new(d)), ..Now::default() };
+                now.begins_anew(Is::Closed(Box::new(d)));
                 out.push(told(now, text));
             }
             Said::Held(held) => {
                 now.held = held;
                 let text = if held { "somebody holds the button: it may be ordered" } else { "nobody holds the button any more" };
                 out.push(told(now, text.into()));
+            }
+            Said::Kept(Ok(path)) => {
+                let names: Vec<_> = path.iter().map(|n| n.to_string_lossy()).collect();
+                let path = names[names.len().saturating_sub(4)..].join("/");
+                let text = format!("what it says goes into {path}: `nihilo compare {path}` holds the simulated device against it");
+                now.kept = Some(path);
+                out.push(told(now, text));
+            }
+            Said::Kept(Err(d)) => {
+                now.kept = None;
+                out.push(told(now, format!("what it says is not kept any more: {}", d.message)));
             }
             Said::Order(order, what) => {
                 let (taken, error) = match what {
@@ -193,13 +211,13 @@ impl Cable {
             Said::News(all) => {
                 for n in all {
                     match n {
-                        News::Here { channels, program, right } => {
+                        News::Here { channels, program, right, .. } => {
                             now.row = now.row.take().filter(|_| now.channels == channels);
                             (now.is, now.channels, now.program, now.right) = (Is::Here, channels, Some(program), right);
                             out.push(told(now, now.who()));
                         }
                         News::Stranger(version) => {
-                            *now = Now { is: Is::Stranger(version), ..Now::default() };
+                            now.begins_anew(Is::Stranger(version));
                             out.push(told(now, now.who()));
                         }
                         News::Row { seconds, values } => {
@@ -217,7 +235,7 @@ impl Cable {
                             out.push(told(now, "it has begun anew".into()));
                         }
                         News::Gone => {
-                            *now = Now { is: Is::Silent, ..Now::default() };
+                            now.begins_anew(Is::Silent);
                             out.push(told(now, "it says nothing any more".into()));
                         }
                         // The thread tells of these by their other number.
@@ -263,11 +281,12 @@ impl Cable {
     }
 }
 
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
-}
-
 impl Now {
+    /// The record goes on.
+    fn begins_anew(&mut self, is: Is) {
+        *self = Now { is, kept: self.kept.take(), ..Now::default() };
+    }
+
     pub fn program(&self) -> Option<u32> {
         self.program.filter(|_| self.right)
     }
@@ -303,6 +322,7 @@ impl Now {
             "text": self.who(),
             "right": self.right,
             "held": self.held,
+            "record": self.kept,
             "error": if let Is::Closed(d) = &self.is { json!([d]) } else { Value::Null },
             "channels": self.channels.iter().map(|c| json!({ "name": c.name, "unit": c.unit })).collect::<Vec<_>>(),
             "seconds": self.row.as_ref().map(|r| r.seconds),
@@ -321,6 +341,48 @@ struct Holds {
     events: Sender<Event>,
     grip: Arc<Mutex<Grip>>,
     ordered: Receiver<(u64, Vec<u8>)>,
+    keeps: PathBuf,
+}
+
+/// The record, as long as it can be written.
+enum Pen {
+    /// Nobody has said yet who is there.
+    Dry,
+    Writes(Record),
+    Broken,
+}
+
+impl Pen {
+    fn keeps(&mut self, holds: &Holds, at: f64, what: Option<What>) {
+        let Some(what) = what else { return };
+        if matches!((&self, &what), (Pen::Dry, What::Here { .. })) {
+            *self = match Record::begin(&holds.keeps) {
+                Ok(r) => {
+                    holds.tells(Said::Kept(Ok(r.path().into())));
+                    Pen::Writes(r)
+                }
+                Err(d) => Pen::breaks(holds, d),
+            };
+        }
+        if let Pen::Writes(r) = self
+            && let Err(d) = r.keeps(at, what)
+        {
+            *self = Pen::breaks(holds, d);
+        }
+    }
+
+    fn flushes(&mut self, holds: &Holds) {
+        if let Pen::Writes(r) = self
+            && let Err(d) = r.flushes()
+        {
+            *self = Pen::breaks(holds, d);
+        }
+    }
+
+    fn breaks(holds: &Holds, d: Diag) -> Pen {
+        holds.tells(Said::Kept(Err(d)));
+        Pen::Broken
+    }
 }
 
 impl Holds {
@@ -335,15 +397,18 @@ impl Holds {
 
     fn runs(self) {
         let mut said = String::new();
+        let (begun, mut pen) = (Instant::now(), Pen::Dry);
         while !self.is_over() {
             let e = match self.opens() {
                 Ok(port) => {
                     said.clear();
                     self.tells(Said::Open);
-                    self.listens(&port)
+                    self.listens(&port, begun, &mut pen)
                 }
                 Err(e) => e,
             };
+            pen.keeps(&self, begun.elapsed().as_secs_f64(), Some(What::Gone));
+            pen.flushes(&self);
             if self.is_over() {
                 return;
             }
@@ -374,8 +439,8 @@ impl Holds {
     }
 
     /// Until it breaks, and why it did; or until it is over.
-    fn listens(&self, port: &SerialPort) -> Error {
-        let begun = Instant::now();
+    fn listens(&self, port: &SerialPort, begun: Instant, pen: &mut Pen) -> Error {
+        let mut flushed = Instant::now();
         let mut board = Board::new(Vec::new());
         let mut bytes = [0; 4096];
         // Whoever held the button before has to press it once more.
@@ -402,29 +467,36 @@ impl Holds {
             }
             for (order, bytes) in self.ordered.try_iter() {
                 match board.orders(now, &bytes) {
-                    Ok(number) => waits = Some((number, order)),
+                    Ok(number) => waits = Some((number, order, bytes)),
                     Err(d) => self.tells(Said::Order(order, Err(d))),
                 }
             }
             board.passes(now);
             let says = board.says();
-            if !says.is_empty()
-                && let Err(e) = (&mut &*port).write_all(&says)
-                // It is asked again.
-                && !matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock)
-            {
-                return e;
+            if !says.is_empty() {
+                match (&mut &*port).write_all(&says) {
+                    Ok(()) => pen.keeps(self, now, Some(What::Sent(hex(&says)))),
+                    // It is asked again.
+                    Err(e) if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock) => {}
+                    Err(e) => return e,
+                }
             }
             let news = board.news();
             for n in &news {
+                pen.keeps(self, now, What::of(n));
                 if let News::Order { number, taken } = n
-                    && let Some((_, order)) = waits.take_if(|(mine, _)| mine == number)
+                    && let Some((_, order, bytes)) = waits.take_if(|(mine, ..)| mine == number)
                 {
+                    pen.keeps(self, now, Some(What::Order { send: hex(&bytes), taken: *taken }));
                     self.tells(Said::Order(order, Ok(*taken)));
                 }
             }
             if !news.is_empty() {
                 self.tells(Said::News(news));
+            }
+            if flushed.elapsed() >= TRIES {
+                flushed = Instant::now();
+                pen.flushes(self);
             }
             if board.is_held() != held {
                 held = board.is_held();

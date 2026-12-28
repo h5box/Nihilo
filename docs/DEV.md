@@ -202,7 +202,8 @@ The board stands beside the simulated device, which runs on as always. **As long
 - `now` and a second `nihilo dev` have the same with what the simulation has for each number, `simulated`: `the board on COM3: it runs the program of this source: volts V3V3 3.29 V (simulated 3.3)`.
 - Whoever pulls the cable gets `closed`, and NaN in the rows. The port is tried again each second. **Some boards start anew whenever a program opens their port**, as with every serial monitor: mind that where something
   can move.
-- What a board says is what its program believes. A sensor that is mounted wrong agrees with itself.
+- What a board says is what its program believes; nobody has measured it. A sensor that is mounted wrong agrees with itself.
+- `record` is the file into which all of it goes, see below.
 
 **Orders.** `{"do":"order","send":"31"}` sends up to 64 bytes in hexadecimal to the board, which gets them from `live_get()`. It goes out only if three things hold at that moment:
 
@@ -217,6 +218,21 @@ it, or the `error`. The next order goes out only after that. `held` in `real` sa
 When one of the three ends, the board is told so at once: `live_ordered()` is false from then on, and its firmware does what it does without orders, which it has to do by itself. If the page, this program or the computer hangs, the last sign is
 missing: the page is waited for 0.25 s, this program 0.3 s by the board, unless its source says otherwise. **After that, and after a reset or a pulled cable, the button has to be let go and pressed once more.** What had been ordered before
 is not done again. The simulated device gets nothing of all this. **This is no emergency stop**: a machine that can hurt somebody has one with a wire of its own, which works when everything here has failed.
+
+**The record.** From the moment a board has said who it is, all that it says and all that goes to it is written to `build/dev/real/1.jsonl`, the next time to `2.jsonl`, whatever its program is. Then
+
+    nihilo compare build/dev/real/1.jsonl            # and the name of a scenario, if the bench has to do something
+
+starts a simulated board, sends it the same bytes when its own clock is where that of the real one was, and compares every number by its name. How much each may differ says `tolerances.txt` beside
+`nihilo.toml`, a line such as `volts* 1%` or `angle pivot 0.02`; without one nothing may.
+
+- When an order got to the board is known to a few hundredths of a second only. So a number counts as the same if the simulated board says it, within the tolerance, at most 0.05 s earlier or later.
+- Each start of the board in the record is compared with a start of the simulated one. If the record begins while the board has been running already, there is a warning: what had been done to it before is in no
+  record. Reset it while `nihilo dev` runs, and the record has all. A machine always begins in the pose of its source, or of the scenario.
+- Both sides are what the *program* believes. That they agree says that the model of the device is right as far as its own sensors can see, and no more.
+- Text for people is written down, and not compared.
+- Each line of the record is one of JSON with `at`, seconds of this computer, and one of `here` (`program`, the sum that the board says over itself, `right`, `starts` and the names and units of its numbers),
+  `row` (`seconds` of the clock of the board, `values`), `sent`, `order`, `text` (bytes in hexadecimal), `restarted` and `gone`. The first line says what it is. After 512 MiB no more is written, and that is said.
 
 ## What a listener is told
 

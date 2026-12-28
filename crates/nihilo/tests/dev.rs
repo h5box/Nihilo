@@ -453,8 +453,49 @@ fn a_hand_on_the_button() {
     copy(Path::new(BOARD), &dir.0);
     copy(Path::new(BOARD), &there.0);
     let port = there.0.join("build/live/term");
-    let (_live, at) = start(&dir.0, &["--bare", "--device", port.to_str().unwrap()]);
+    let (live, at) = start(&dir.0, &["--bare", "--device", port.to_str().unwrap()]);
     runs(Command::new(python).current_dir(&dir.0).arg(script("hand.py")).args([&at, env!("CARGO_BIN_EXE_nihilo")]).arg(&there.0));
+    drop(live);
+    what_it_has_written(&dir.0);
+}
+
+/// The record of all that: a simulated board that is told the same does the same, two starts and every order; one with another resistor does not.
+#[cfg(unix)]
+fn what_it_has_written(dir: &Path) {
+    let compare = |more: &[&str]| cli::nihilo(dir, &[&["compare", "build/dev/real/1.jsonl", "alone"], more].concat());
+    std::fs::write(dir.join("tolerances.txt"), "volts* 1%\n").unwrap();
+    let v = compare(&[]);
+    let r = &v["result"];
+    let all: Vec<&str> = r["real"].as_array().unwrap_or_else(|| panic!("{v:#}")).iter().map(|x| x["name"].as_str().unwrap()).collect();
+    assert_eq!(all, ["lit", "volts V3V3", "volts VSENSE"]);
+    let runs = r["runs"].as_array().unwrap();
+    assert!(
+        v["ok"] == true && runs.len() == 2 && runs.iter().all(|r| r["from_start"] == true) && runs[0]["orders"].as_u64() > Some(8),
+        "{v:#}"
+    );
+    assert!(v["text"].as_str().is_none_or(|t| t.contains("nobody has measured it")) && r["measured"] == false, "{v:#}");
+
+    // As if one order had never got there.
+    let path = dir.join("build/dev/real/1.jsonl");
+    let text = std::fs::read_to_string(&path).unwrap();
+    let is_order = |l: &&str| l.contains("sent") && l.contains("4f");
+    let first = text.lines().find(is_order).unwrap();
+    std::fs::write(dir.join("build/dev/real/2.jsonl"), text.replacen(&format!("{first}\n"), "", 1)).unwrap();
+    let v = cli::nihilo(dir, &["compare", "build/dev/real/2.jsonl", "alone"]);
+    let wrong = |v: &serde_json::Value| -> Vec<String> {
+        let all = v["result"]["real"].as_array().unwrap_or_else(|| panic!("{v:#}"));
+        all.iter().filter(|x| x["agrees"] == false).map(|x| x["name"].as_str().unwrap().into()).collect()
+    };
+    assert_eq!(wrong(&v), ["lit"], "{v:#}");
+
+    let source = dir.join("main.nhl");
+    let bent = std::fs::read_to_string(&source).unwrap().replace("rbot: Res(10k)", "rbot: Res(9.1k)");
+    std::fs::write(&source, bent).unwrap();
+    let v = compare(&[]);
+    assert_eq!(wrong(&v), ["volts VSENSE"], "{v:#}");
+    let worst = &v["result"]["real"][2]["worst"];
+    // 9.1 k below 10 k of 3.3 V.
+    assert!((worst["simulated"].as_f64().unwrap() - 3.3 * 9.1 / 19.1).abs() < 0.02, "{v:#}");
 }
 
 #[cfg(unix)]
