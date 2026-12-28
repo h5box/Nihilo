@@ -1,0 +1,88 @@
+part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 1
+failed, code 101, 1866 s
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 153.26s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 490.97s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 106.86s
+test what_stays_on_the_disk_is_told ... FAILED
+test what_the_source_makes_too_large_or_too_dear_is_said_first ... ok
+test what_updates_the_lock_file_says_so ... ok
+test who_takes_the_current ... ok
+test what_is_drawn_is_ordered ... ok
+test the_weight_has_a_limit ... ok
+test every_example_passes_its_check ... ok
+successes:
+---- who_takes_the_current stdout ----
+[
+    Object {
+        "scenario": String("held"),
+    screws_that_go_nowhere
+    solids_are_put_together
+    solids_are_written
+    templates_keep_their_promises
+    templates_start_clean
+    the_first_steps_are_told_from_where_one_stands
+    the_sample_takes_another_name
+    the_size_has_what_stands_out_of_the_case
+    the_size_is_that_of_the_whole
+    the_size_with_the_plug_in
+    the_test_of_the_boards_can_wait
+    the_weight_has_a_limit
+    two_adds_at_once_both_count
+    what_a_part_forgets_is_told
+    what_a_solid_holds
+    what_is_compiled_is_shared_and_no_result
+    what_is_drawn_is_ordered
+    what_is_printed_lies_on_its_best_side
+    what_stands_in_the_way_of_a_fixed_part_is_known_before_the_layout
+    what_the_source_makes_too_large_or_too_dear_is_said_first
+    what_updates_the_lock_file_says_so
+    who_takes_the_current
+failures:
+---- what_stays_on_the_disk_is_told stdout ----
+thread 'what_stays_on_the_disk_is_told' (9018) panicked at crates/nihilo/tests/project.rs:2383:5:
+build/cache holds 300 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+failures:
+    what_stays_on_the_disk_is_told
+test result: FAILED. 83 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 743.54s
+error: test failed, to rerun pass `-p nihilo --test project`
+     Running tests/skin.rs (/opt/nihilo-worker/target/debug/build/nihilo/c4895b3235e158db/out/skin-c4895b3235e158db)
+running 9 tests
+test a_case_around_a_device_has_openings_too ... ok
+test a_good_skin_passes_and_comes_out_as_it_went_in ... ok
+test a_page_shows_a_large_skin_coarsely ... ok
+test a_solid_may_stand_in_for_the_board ... ok
+test a_plug_needs_an_opening ... ok
+test the_bones_are_handed_out ... ok
+test a_solid_of_its_own_link_stands_in_the_picture ... ok
+test spoilt_copies_are_refused_where_they_are_wrong ... ok
+test the_skin_of_the_next_link_covers_too ... ok
+successes:
+successes:
+    a_case_around_a_device_has_openings_too
+    a_good_skin_passes_and_comes_out_as_it_went_in
+    a_page_shows_a_large_skin_coarsely
+    a_plug_needs_an_opening
+    a_solid_may_stand_in_for_the_board
+    a_solid_of_its_own_link_stands_in_the_picture
+    spoilt_copies_are_refused_where_they_are_wrong
+    the_bones_are_handed_out
+    the_skin_of_the_next_link_covers_too
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 39.80s
+     Running tests/walker.rs (/opt/nihilo-worker/target/debug/build/nihilo/756a868d4fcf5e57/out/walker-756a868d4fcf5e57)
+running 2 tests
+test bodies_outside_move_as_those_inside ... ok
+test a_biped_walks_on_ideal_joints_and_on_servos ... ok
+successes:
+---- bodies_outside_move_as_those_inside stdout ----
+{"looks": 784, "travel": [53.294, 88.006, 83.38499999999999, 53.845, 63.471999999999994, 50.112], "most": [0.03158739291105661, 0.021938491608722188, 0.034279643452194364, 0.02766855879262181, 0.029818724902078486, 0.015602420235374836], "mean": [0.0018150458358865917, 0.0018845119135739107, 0.010610222979813283, 0.0011271888094587731, 0.0017344990047834315, 0.0010847557784107898], "shaft_from_joint": 0.005083759671392568}
+---- a_biped_walks_on_ideal_joints_and_on_servos stdout ----
+{"which": "ideal", "fell": null, "seconds": 5.0, "metres": 0.24509051843793822, "wanted": 0.27, "sideways": 0.026770406985484448, "most_tilt_deg": 3.0414964993205773, "behind_deg": {"left_hip_roll": 0.42, "left_hip_pitch": 0.59, "left_knee": 1.4, "left_ankle_pitch": 0.55, "left_ankle_roll": 0.41, "right_hip_roll": 0.42, "right_hip_pitch": 0.62, "right_knee": 1.44, "right_ankle_pitch": 0.57, "right_ankle_roll": 0.41}, "late_ms": [6, 7, 12, 7, 6, 6, 7, 13, 7, 6], "left_deg": [0.28, 0.38, 0.78, 0.35, 0.27, 0.28, 0.41, 0.81, 0.37, 0.27]}
+{"which": "whole", "fell": null, "seconds": 5.0, "metres": 0.22887905679311302, "wanted": 0.27, "sideways": 0.011165511495973623, "most_tilt_deg": 3.5078019165075376, "behind_deg": {"left_hip_roll": 4.47, "left_hip_pitch": 5.02, "left_knee": 7.73, "left_ankle_pitch": 4.33, "left_ankle_roll": 3.98, "right_hip_roll": 4.57, "right_hip_pitch": 5.24, "right_knee": 7.8, "right_ankle_pitch": 4.5, "right_ankle_roll": 4.01}, "late_ms": [100, 101, 122, 97, 94, 103, 102, 122, 97, 95], "left_deg": [0.86, 1.12, 2.22, 1.24, 0.87, 0.86, 1.15, 2.19, 1.19, 0.9], "amps": 0.5375850511490905, "peak_amps": 0.80646
+successes:
+    a_biped_walks_on_ideal_joints_and_on_servos
+    bodies_outside_move_as_those_inside
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.70s
+error: 1 target failed:
+    `-p nihilo --test project`
