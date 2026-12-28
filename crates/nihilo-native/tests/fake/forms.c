@@ -24,6 +24,20 @@ static void fill(double *to, double times) {
     for (int i = 0; i < MOST; i++)
         to[i] = times * chance();
 }
+/* Pins lead from their nets to their supplies, and from no other node. */
+static void fill_leads(int k) {
+    const nh_cluster_def *c = &plain.cluster[k];
+    memset(leads, 0, sizeof leads);
+    for (int j = c->pins; j < c->pins + c->pin_count; j++) {
+        const nh_pin_def *p = &plain.pin[plain.cluster_pins[j]];
+        const int to[] = {p->low, p->high};
+        for (int i = 0; i < 2; i++) {
+            int rail = to[i] - c->at - c->nodes - c->coils;
+            if (rail >= 0 && rail < c->rails)
+                leads[(p->at - c->at) * c->rails + rail] = 0.1 * chance();
+        }
+    }
+}
 static void run(const nh_circuit_def *d, int k, answer *to) {
     memset(to, 0, sizeof *to);
     memcpy(to->y, start, sizeof start);
@@ -50,7 +64,8 @@ int main(void) {
         if (!c->solve || !c->rails)
             continue;
         for (int i = 0; i < TRIES; i++) {
-            fill(past, 1), fill(amps, 1), fill(leads, 0.1), fill(ties, 0.1), fill(card, 0.1);
+            fill(past, 1), fill(amps, 1), fill(ties, 0.1), fill(card, 0.1);
+            fill_leads(k);
             fill(inner, 1), fill(took, 0.1), fill(start, 1), fill(siemens, 100);
             run(&lists, k, &a);
             run(&plain, k, &b);

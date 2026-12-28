@@ -922,14 +922,31 @@ impl Writer<'_, '_> {
             two(self.straight.direct.get(&key), self.bent.direct.get(&key)).filter(|_| rail != other)
         };
         list("direct", near(&direct, count), &["", "_bent"]);
+        list("reach", (0..count).map(|rail| self.reach(shape, first, rail).into_iter().map(|i| (i, Vec::new())).collect()).collect(), &[]);
         let own = |rail: usize| zero(both(self.straight.draws.get(&(first + rail, None)), self.bent.draws.get(&(first + rail, None))));
         let _ = writeln!(out, "double own[] = {{{}}};", (0..count).map(own).collect::<Vec<_>>().join(", "));
         let _ = writeln!(out, "double pivot[] = {{{}}};", (0..n).map(|p| shape.pivot(p)).collect::<Vec<_>>().join(", "));
         let _ = writeln!(
             out,
             "nh_answer(s, &(nh_answers){{{n}, {count}, {{below_from, below_at, below, 0}}, {{above_from, above_at, above, 0}}, \
-             {{push_from, push_at, push, 0}}, {{draw_from, draw_at, draw, draw_bent}}, {{direct_from, direct_at, direct, direct_bent}}, own, pivot}});"
+             {{push_from, push_at, push, 0}}, {{draw_from, draw_at, draw, draw_bent}}, {{direct_from, direct_at, direct, direct_bent}}, {{reach_from, reach_at, 0, 0}}, own, pivot}});"
         );
+        out
+    }
+
+    /// The nodes that a supply touches, itself or through pins, and those that are eliminated after one of them and because of it.
+    fn reach(&self, shape: &Shape, first: usize, rail: usize) -> BTreeSet<usize> {
+        let (c, at, n) = (self.this(), first + rail, shape.full.len());
+        let pushed = [&self.straight, &self.bent].into_iter().flat_map(|s| s.pushes.keys()).filter(|k| k.1 == at).map(|k| k.0);
+        let drawn = [&self.straight, &self.bent].into_iter().flat_map(|s| s.draws.keys()).filter(|k| k.0 == at).filter_map(|k| k.1);
+        let pins = c.pins.iter().map(|p| &self.plan.pins[*p]).filter(|p| p.high.into_iter().chain([p.low]).any(|to| to == c.rails[rail]));
+        let place = |net| c.nodes.iter().position(|x| *x == net);
+        let mut out: BTreeSet<usize> = pushed.chain(drawn).chain(pins.filter_map(|p| place(p.net))).collect();
+        for p in 0..n {
+            if out.contains(&p) {
+                out.extend((p + 1..n).filter(|j| shape.full[p][*j]));
+            }
+        }
         out
     }
 

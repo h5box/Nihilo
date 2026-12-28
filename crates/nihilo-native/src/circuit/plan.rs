@@ -1589,7 +1589,9 @@ impl<'d> Plan<'d> {
                 self.ties.push(Tie { cluster: k, kind: TieKind::Load, pin: Some(l.pin), from: l.from, to: l.to });
             }
         }
-        let joint: BTreeSet<(NodeId, NodeId)> = (self.supplies..self.clusters.len()).flat_map(|k| self.connected_supplies(k)).collect();
+        // The small form knows nothing of them, and all the grounds of many boards on one line would meet each other there.
+        let paths = if self.small { 0..0 } else { self.supplies..self.clusters.len() };
+        let joint: BTreeSet<(NodeId, NodeId)> = paths.flat_map(|k| self.connected_supplies(k)).collect();
         let home = |n: NodeId| self.home[n].map(|(k, _)| k);
         let within = joint.into_iter().filter_map(|(from, to)| Some((home(from).filter(|k| home(to) == Some(*k))?, from, to)));
         let joint: Vec<Tie> = within.map(|(cluster, from, to)| Tie { cluster, kind: TieKind::Joint, pin: None, from, to }).collect();
