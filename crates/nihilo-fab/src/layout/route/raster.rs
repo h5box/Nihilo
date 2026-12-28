@@ -63,6 +63,15 @@ pub fn owner(net: Option<NetId>) -> u16 {
 /// `None` where it does not matter.
 type Reach = [Option<f64>; 3];
 
+/// What tracks keep from a shape.
+struct Keep<'a> {
+    r: f64,
+    /// Whose shape it is.
+    who: u16,
+    /// Beside these a track of the same net may come closer, and nobody else.
+    pins: &'a [&'a Terminal],
+}
+
 impl Raster {
     pub fn new(s: &Scene) -> Raster {
         Raster::around_pads(s, |_| true)
@@ -225,7 +234,6 @@ impl Raster {
     /// tracks leave the pins beside it.
     fn high(&mut self, s: &Scene, p: &Terminal) {
         let beside = s.apart.neighbours(&s.pads, p, 2.0 * self.half[0]);
-        let spared = |q: Point| beside.iter().any(|o| o.shape.distance_to(q) < PIN_RELIEF_MM);
         for level in 0..s.apart.levels() {
             let gap = |layer: usize| {
                 let own = s.apart.between(p.net, p.net, layer);
@@ -234,7 +242,13 @@ impl Raster {
             for layer in (0..self.layers).filter(|l| p.on.has(*l) && gap(*l) > s.board.rules.clearance_mm) {
                 for wide in [false, true] {
                     let r = self.half[usize::from(wide)] + gap(layer);
-                    self.close_tracks(Raster::class(level, wide), &p.shape, Sheets(1 << layer), r, owner(p.net), spared);
+                    self.close_tracks(
+                        Raster::class(level, wide),
+                        &p.shape,
+                        Sheets(1 << layer),
+                        &Keep { r, who: owner(p.net), pins: &beside },
+                        |_| false,
+                    );
                 }
             }
             let widest = (0..self.layers).filter(|l| p.on.has(*l)).map(gap).fold(0.0, f64::max);
@@ -269,7 +283,8 @@ impl Raster {
     fn close(&mut self, shape: &Shape, on: Sheets, reach: Reach, who: u16, spared: impl Fn(Point) -> bool) {
         for (class, r) in reach.iter().take(2).enumerate() {
             if let Some(r) = r {
-                (0..self.vias.len()).for_each(|level| self.close_tracks(2 * level + class, shape, on, *r, who, &spared));
+                (0..self.vias.len())
+                    .for_each(|level| self.close_tracks(2 * level + class, shape, on, &Keep { r: *r, who, pins: &[] }, &spared));
             }
         }
         if let Some(r) = reach[2] {
@@ -285,7 +300,10 @@ impl Raster {
         }
     }
 
-    fn close_tracks(&mut self, class: usize, shape: &Shape, on: Sheets, r: f64, who: u16, spared: impl Fn(Point) -> bool) {
+    fn close_tracks(&mut self, class: usize, shape: &Shape, on: Sheets, keep: &Keep, spared: impl Fn(Point) -> bool) {
+        let Keep { r, who, pins } = *keep;
+        /// As closely the way from node to node is looked at.
+        const LOOK_MM: f64 = 0.002;
         let (pitch, side, layers) = (self.pitch, self.side(), self.layers);
         let sides = || (0..layers).filter(|l| on.has(*l)).map(|l| l * side);
         // Between two nodes that are far enough away a side of the raster can
@@ -293,12 +311,28 @@ impl Raster {
         let graze = pitch * pitch / (2.0 * r.max(pitch)) + ROUNDING;
         let near = r - ROUNDING;
         let next = |p: Point, dx: f64, dy: f64| (p.0 + dx * pitch, p.1 + dy * pitch);
+        let at_pin = |q: Point| pins.iter().filter(move |o| o.shape.distance_to(q) < PIN_RELIEF_MM);
+        let open = |q: Point| shape.distance_to(q) >= near || at_pin(q).next().is_some();
+        // Between a node at a pin and one that is far enough away a way can be neither.
+        let is_broken = |a: Point, b: Point| {
+            let steps = (nihilo_geom::length((b.0 - a.0, b.1 - a.1)) / LOOK_MM).ceil().max(1.0);
+            let on = |k: usize| (a.0 + k as f64 / steps * (b.0 - a.0), a.1 + k as f64 / steps * (b.1 - a.1));
+            shape.distance_to_segment(a, b) < near && open(a) && open(b) && !(0..=steps as usize).all(|k| open(on(k)))
+        };
         for k in self.around(shape, r + graze) {
             let p = self.point(k);
             if spared(p) {
                 continue;
             }
             let d = shape.distance_to(p);
+            if at_pin(p).next().is_some() {
+                let own = at_pin(p).filter(|_| d < near).map(|o| owner(o.net));
+                let shut = [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)].iter().any(|s| is_broken(p, next(p, s.0, s.1)));
+                for who in own.chain(shut.then_some(who)) {
+                    sides().for_each(|first| claim(&mut self.tracks[class][first + k].owner, who));
+                }
+                continue;
+            }
             let grazed = |q: Point| shape.distance_to(q) >= near && shape.distance_to_segment(p, q) < near;
             if d < near || d < near + graze && (grazed(next(p, 1.0, 0.0)) || grazed(next(p, 0.0, 1.0))) {
                 sides().for_each(|first| claim(&mut self.tracks[class][first + k].owner, who));
@@ -311,6 +345,17 @@ impl Raster {
                 continue;
             }
             let d = shape.distance_to(middle);
+            if !pins.is_empty() {
+                // One of its corners may be at a pin though the middle is not.
+                let own = at_pin(middle).filter(|_| d < near).map(|o| owner(o.net));
+                let shut = is_broken(p, next(p, 1.0, 1.0)) || is_broken(next(p, 1.0, 0.0), next(p, 0.0, 1.0));
+                for who in own.chain(shut.then_some(who)) {
+                    sides().for_each(|first| claim(&mut self.tracks[class][first + k].cell_owner, who));
+                }
+                if at_pin(middle).next().is_some() {
+                    continue;
+                }
+            }
             let crossed = |a: Point, b: Point| shape.distance_to_segment(a, b) < near;
             let either = || crossed(p, next(p, 1.0, 1.0)) || crossed(next(p, 1.0, 0.0), next(p, 0.0, 1.0));
             if d < near || d < near + graze && either() {
@@ -327,7 +372,7 @@ fn claim(owner: &mut u16, who: u16) {
 
 #[cfg(test)]
 mod tests {
-    use super::super::trial::{Random, device, high, scene, unequal};
+    use super::super::trial::{Random, device, high, protected, scene, unequal};
     use super::*;
     use nihilo_geom::Shape;
 
@@ -349,6 +394,58 @@ mod tests {
             s.gaps.iter().filter(|g| g.0.index() == side).map(|g| if g.1.distance_to_segment(a, b) == 0.0 { -1.0 } else { f64::MAX });
         let edge = if s.inside(a, half) && s.inside(b, half) { f64::MAX } else { -1.0 };
         pads.chain(holes).chain(closed).chain(gaps).fold(edge, f64::min)
+    }
+
+    /// What the rule check asks for: closer to a pad than its volts want a track is only within `PIN_RELIEF_MM` of a pin of its own net beside it.
+    fn leaves_its_pin(s: &Scene, net: NetId, side: usize, (a, b): (Point, Point), half: f64) -> usize {
+        let mut spared = 0;
+        const STEPS: usize = 40;
+        for p in s.pads.iter().filter(|p| p.on.has(side) && p.net != Some(net) && !(p.net.is_none() && p.part == nihilo_ir::PartId::MAX)) {
+            let must = half + s.apart.between(p.net, Some(net), side);
+            if p.shape.distance_to_segment(a, b) >= must - 2e-6 {
+                continue;
+            }
+            let own: Vec<&Terminal> = s.pads.iter().filter(|o| o.part == p.part && o.net == Some(net) && o.on.has(side)).collect();
+            for k in 0..=STEPS {
+                let t = k as f64 / STEPS as f64;
+                let q = (a.0 + t * (b.0 - a.0), a.1 + t * (b.1 - a.1));
+                let fine = p.shape.distance_to(q) >= must - 1e-3 || own.iter().any(|o| o.shape.distance_to(q) <= PIN_RELIEF_MM);
+                spared += usize::from(k == 0);
+                assert!(fine, "net {net} from {a:?} to {b:?} on side {side}, at {q:?}: {} of {must} mm to a pad", p.shape.distance_to(q));
+            }
+        }
+        spared
+    }
+
+    /// Every way beside the pins of a chip that has more than 30 V at one of them, wherever it stands on the raster.
+    #[test]
+    fn a_pin_beside_a_high_one_is_left_as_the_rules_have_it() {
+        let d = protected();
+        let mut rng = Random(3);
+        let mut beside = 0;
+        for _ in 0..40 {
+            let (s, r) = scene(&d, &mut rng);
+            let side = s.pads.iter().find(|p| d.def(p.part).name == "Lm74502").map(|p| usize::from(!p.on.has(0))).unwrap();
+            let pins: Vec<&Terminal> = s.pads.iter().filter(|p| d.def(p.part).name == "Lm74502").collect();
+            let near: std::collections::BTreeSet<usize> = pins.iter().flat_map(|p| r.around(&p.shape, 0.8)).collect();
+            let inside = |k: usize| (1..r.nx - 1).contains(&(k % r.nx)) && (1..r.ny - 1).contains(&(k / r.nx));
+            for (k, net, class) in
+                near.into_iter().filter(|k| inside(*k)).flat_map(|k| (0..2 * d.nets.len()).map(move |n| (k, n / 2, n % 2)))
+            {
+                for step in r.steps() {
+                    let a = side * r.side() + k;
+                    let b = a.wrapping_add_signed(step);
+                    let spots = &r.tracks[Raster::class(r.level(owner(Some(net))), class == 1)];
+                    let mine = |o: u16| o == FREE || o == owner(Some(net));
+                    let cell = super::super::zone::crossed(a, b, r.nx).is_none_or(|c| mine(spots[c].cell_owner));
+                    if mine(spots[a].owner) && mine(spots[b].owner) && cell {
+                        beside += leaves_its_pin(&s, net, side, (r.point(a), r.point(b)), r.half[class]);
+                    }
+                }
+            }
+        }
+        // Many of them need what the pins are spared.
+        assert!(beside > 1000, "{beside}");
     }
 
     #[test]
@@ -375,7 +472,7 @@ mod tests {
                 let cell = super::super::zone::crossed(a, b, r.nx).is_none_or(|c| mine(spots[c].cell_owner));
                 let may = mine(spots[a].owner) && mine(spots[b].owner) && cell;
                 let (p, q) = (r.point(a), r.point(b));
-                // At the pins of one part `clearance` is enough, which the drawing looks after.
+                // At the pins of one part `clearance` is enough: where that is denied is no matter here.
                 let pads = s.pads.iter().filter(|x| x.shape.distance_to_segment(p, q) < 2.0);
                 let mut beside = pads.flat_map(|x| s.apart.neighbours(&s.pads, x, 2.0 * r.half[0]));
                 if s.apart.levels() > 1 && beside.any(|o| o.shape.distance_to_segment(p, q) < PIN_RELIEF_MM + r.pitch) {
