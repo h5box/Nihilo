@@ -6,6 +6,7 @@ the side of the motor the gate driver, the controller, a small converter for 3.3
 
     nihilo check
     nihilo sim starts            # one scenario; they are slow, for they play every current of the motor
+    test/control.c, test/heat.c  # many motors in seconds, and minutes of heat; each says at its top how to run it
     nihilo fab --draft           # the board, with pictures
 
 ## Before anybody orders or connects anything
@@ -32,8 +33,9 @@ the side of the motor the gate driver, the controller, a small converter for 3.3
 | A, B, C | the motor |
 
 `v 12000` asks for a speed in turns a minute, at least every 250 ms; `v 0` stops and ends an error. What is asked for is brought between
-3000 and 26 400, and `v 30000` means as fast as it may. Every 50 ms the board says `s 11987 a 2.31 v 11.42 t 41 e 0`: turns a
-minute, amperes out of the pack, volts, degrees at the transistors, error.
+3000 and 26 400, and `v 30000` means as fast as it may. Every 50 ms the board says `s 11987 a 2.31 v 11.42 t 41 e 0 m 87`: turns a
+minute, amperes out of the pack, volts, degrees at the transistors, error, and degrees of the motor by counting. Whoever reads it skips letters
+that he does not know.
 
 | `e` | | what it does |
 |---|---|---|
@@ -81,8 +83,28 @@ the channels of the transistors, 0.15 W in the shunts, 0.5 W for driver, control
 computes nothing but still air. With the nine jets of the tail cone it is some 20 K above the air, by hand. Whatever the air does, the program
 takes less from 90 C at the thermistor on and stops at 105 C; the warmest place of the board is up to 12 K above the thermistor then.
 
+**The motor** makes some 20 W at full speed inside of the wheel, and the wheel is of plastic that nobody has tested above 100 C. Nothing measures
+its warmth, so the program counts it (`fw/motor_heat.c`). From 75 K above the thermistor, or from 115 C, on the wheel gets slower by itself, without an
+error: full speed for some 38 seconds after switching on, then some 18 000 turns a minute. When the chip wakes up the resistance of the winding
+says how warm the motor may be; as that is uncertain by some 40 K a cold one counts as warm. All constants of it are estimates until somebody has
+measured the first bell.
+
 ## Speed
+
+| level of the handle | out of the pack, 11.1 V | how long |
+|---|---|---|
+| 8000 | 0.4 A | for good |
+| 12 000 | 1.0 A | for good |
+| 16 000 | 2.1 A | for good |
+| 20 000 | 3.7 A | some 150 s after switching on, then 18 200 |
+| turbo, 26 400; at 11.1 V 25 200 | 7.2 A | 38 s after switching on, then 18 200 |
+
+**The last two hold only for a while until somebody has measured the bell.** One number decides it: `HEAT_K_W` in `fw/motor_heat.c`, the kelvin
+between motor and air for each watt, with a free stream at 21 000 turns and more. It stands at 7.0, an estimate on the careful side. If it is
+measured to be 6.2 or less, put it there and 20 000 turns are for good; at 7.0 only 18 200 are. But the program cannot tell a shut inlet, where
+the way of the heat is some 11 K/W: with 6.0 and a hot start the motor would reach some 125 C there, with 7.0 it stays below 120 C (`test/heat.c`).
 
 26 400 turns a minute are the most, because the stress in the printed wheel grows with the square of the speed. Cells of 12 V get there; 11.1 V
 give 25 200, 9 V give 18 300. All speeds are as good as the clock of the chip, -2 to 1.5 %, and when all of the air is gone at once the wheel runs
-0.8 % too fast for a moment: 26 980 at the worst.
+0.8 % too fast for a moment: 26 980 at the worst. The motor alone would reach 32 200 turns at 12.6 V, so the program watches: more than 28 000 for
+20 ms is an error.
