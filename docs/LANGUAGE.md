@@ -621,7 +621,6 @@ scenario too-hot for 4s {
     at 2s pulse host.volts 0V for 5ms                  // and back
     at 3s send term "status\n"
     at 3s ambient 60C over 1s
-    at 3s air 5m/s                                     // goes along the board from now on; 0m/s is still air, the default
     at 3.5s hang mcu                                   // its program stands
 
     expect volts V3V3 3.2V..3.4V from 400ms to 1.9s
@@ -645,7 +644,8 @@ scenario too-hot for 4s {
 Without `at` something happens at the beginning; `at 1s { press sw; send term "x" }` does several things. Nets are called by name, label
 (`led`, `bus.sda`) or pin (`mcu.PD4`). A stimulus called `temperature` follows the ambient until it is set.
 
-`air` is a word about the world, as `ambient` is: the simulation does not feel it, the heat of the board does. Each stretch of a scenario
+`at 3s air 5m/s` lets air go along the board from then on; `0m/s` is still air, the default. `air` is a word about the world, as `ambient` is:
+the simulation does not feel it, the heat of the board does. Each stretch of a scenario
 is judged with its own load in its own air, and what happens when the air stops wants a scenario, too (P016); docs/PHYSICS.md, "Moving air", says how.
 Nobody computes whether the air is there: that is the word of the author, and it stands in the report and in `order.md`. A device with an
 `enclosure` and the scenario of a machine cannot say it.
