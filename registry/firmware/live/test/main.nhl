@@ -1,0 +1,33 @@
+// The smallest chip that can join: it says two voltages, and turns a lamp on and off as it is told.
+use mcu/ch32v003
+use firmware/live
+use led/indicator
+use world/bench-supply
+use world/terminal
+
+device Lively {
+    net V3V3 3.3V
+    net GND ground
+    net VSENSE
+    net LAMP
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    V3V3 -- c1: Cap(100nF) -- GND
+    mcu.adc(sense) -- VSENSE
+    V3V3 -- rtop: Res(10k) -- VSENSE -- rbot: Res(10k) -- GND
+    V3V3 -- rled: Res(1k) -- dled: Led(green) -- LAMP
+    mcu.out(lamp) -- LAMP
+
+    harness {
+        main: BenchSupply
+        main.P -- V3V3
+        main.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- mcu.uart(serial).tx
+        term.TX -- mcu.uart(serial).rx
+    }
+    board { test-points none }
+}

@@ -132,14 +132,14 @@ the simulated device, and is tested there.
 
 ## A real device
 
-A proposal of 28 December for the days from 1 January. Nothing of it is written, and the numbers are aims.
+Decided on 28 December. The first step, the library `firmware/live` and the reader against the simulated port, touches no real board. **Before the first real board is connected its owner is asked.**
 
-    use firmware/wire                      # in the source of the device
-    nh_wire_say(PIVOT_ANGLE, angle);       // in its program, as often as it likes
+    use firmware/live                      # in the source of the device
+    live_row(&on_cable, values);           // in its program, as often as it likes
     nihilo dev --device /dev/ttyACM0       # the page, the wire and a brain as before
 
-**What joins.** The board sends numbers and no names, for small chips have 2 KB of memory. The source has the names, units and ranges, and the first frame of the board has the sum of its program: if
-that is what `build` makes of the source, all names are right. If not, the page says "this board runs another program", shows its numbers without names, and gives it no orders. Frames stand between
+**What joins.** The board says who it is, the names and units of its numbers as `rows` has them, and the sum over its own program, which is written into it when it is linked. If that is what
+`build` makes of the source, it may be ordered. If not, the page says "this board runs another program" and only shows it. Frames stand between
 zero bytes, each with a checksum of 16 bits, so a plug that is pulled costs one of them. For brains and pages it is one guest more of the same wire: `hello` says `"clock": "real"`, and rows, text and
 `step` mean what they mean by the clock. What only a simulation can do is refused with a reason: `restart`, `play`, `back`, `vary`, `rate`, `touch`, `sees` and most of `set`. No refusal is an answer that looks like done.
 
@@ -165,20 +165,20 @@ simulation with the same orders from the pose at the beginning, by `tolerances.t
 agrees with itself. The page says so beside the curve.
 
 **How we know that it is right, without a board.** The library runs in the simulated chip, and its serial port goes through the same reader as a real one: what comes out is held against `volts` and
-`angle` of the simulation. The cable is pulled at every byte of a frame, the computer dies, the button is let go, broken bytes and a flood come from both sides: each time the joint has to be without orders after 350 ms, measured at
-the simulated motor. On an operating system a pair of pseudo terminals stands in for the port. Until a real board has done it, docs/STATUS.md says "never seen on a real board".
+`angle` of the simulation. The cable is pulled at every byte of a frame, the computer dies, the button is let go, broken bytes and a flood come from both sides: each time the board has to be without orders after 350 ms, measured at
+the simulated circuit. On an operating system a pair of pseudo terminals stands in for the port. Until a real board has done it, docs/STATUS.md says "never seen on a real board".
 
 **What it costs**, to be measured: 1.5 KB of flash and 100 bytes of memory beside the buffer on a CH32V003. No waiting: what does not fit is left out and counted. At 115200 baud eight numbers 200 times a second.
 
 **Left out at first**: WLAN (the same frames in a WebSocket, but then anybody near may try), a new program for the board (that is `fab` and the programmer), pictures of a real camera, several boards at a time.
 
-**To be decided before anything is written**
+**Decided** (coordinator, 28 December)
 
-| | proposed |
+| | |
 |---|---|
-| is a hand on the button needed for each order, also for a brain | yes, and no word on the command line that turns it off |
-| 0.3 s without `alive` | as `safe` of a joint is tried today; a machine that falls when it is let go may say less or more in its source |
-| the serial port | Linux and macOS first, by `rustix`, which `crates/nihilo` has already; Windows says that it is not there yet |
+| a hand on the button for each order, also for a brain | yes, and no word on the command line turns it off. For a walk of an hour the owner is asked later |
+| 0.3 s without `alive` | yes; the source of a machine may say another number |
+| the serial port | Windows is in the first version, beside Linux and macOS: by `serial2` (BSD-2-Clause or Apache-2.0), for our own code has no `unsafe`. Where there is no port the tests at least see that it says so clearly |
 
 Order: the library and the reader against the simulated port; then `--device`, for looking only; then the button and orders; then the record for `compare`.
 

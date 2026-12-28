@@ -249,6 +249,9 @@ Of two records of the real ESP32-C3 `nihilo replay` finds one that differs in no
 Of ten defects hidden in simulated devices it names four, and none of the five in a small one at the first try. It explains two wrongly, one of them
 without saying that something is left. `nihilo fit` met records of simulated machines only.
 
+A board on a cable is to join `nihilo dev` one day. The library for it, `firmware/live`, and the end at the computer are there and talk to each other over the simulated port, with a cable that is
+pulled at every byte and with spoilt bytes. **No real board has spoken so far, and `nihilo dev` does not open a port yet.**
+
 ### Speed
 
 Seconds of one core of a shared server for one second of the device in plain `sim`, building not counted:
