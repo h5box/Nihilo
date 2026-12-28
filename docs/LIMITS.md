@@ -61,6 +61,9 @@ No factory has made a board from these files. The ten most important things, and
   from the supply, where the supplies come up and at the heaviest load; what only another scenario overloads, such as a diode at a short
   output, it does not find. The heat of a second it takes as the least that it can be, up to a sixth less in a trial with 24 V and 2 A.
   `S026` looks at stretches of 3000 pulses, of a device alone. Of 104 test devices none gets another verdict with `--exact`.
+- **Widths that jump.** The gate drivers DRV8323 and DRV8353 take the mean of a phase while its pulses are alike. When a width jumps, or changes in the middle of a pulse, by more than the
+  rest of the period makes up for, they go back to edges, which make up for it within the next periods. Until then the current is off: on the stand of the driver by 0.6 A at the first
+  reading, by less than 0.15 A from the second on. With a load that changes its widths all the time (`examples/blower/drive`, at 200 ms) a supply stays within 0.1 V of the run with `--exact`.
 - **A step-down converter whose diode is a part of its own** gets hotter than plain `sim` and `fab` say: the mean gives the diode next to no heat, and
   chip and diode together 21 to 47 % less than `--exact` at full load (a TPS54331 0.53 W, not 0.91 W), 37 to 69 % less in a short circuit. Whoever
   wants their heat runs `sim --exact`.

@@ -104,6 +104,10 @@
 #define FADED 1e-3       /* V there: without pulses a current falls within microseconds */
 #define MEAN_PAUSE NH_MS /* after an end for that reason */
 #define SAME (2 * NH_NS)
+/* Estimates: before the middle of the low side the current has to get into an amplifier, and firmware reads it then. */
+#define BEFORE_LOW (3 * NH_US)
+#define AFTER_LOW NH_US
+#define LONGEST_PAUSE (50 * NH_MS)
 
 enum { PHASES = 3, GATES = 6 }; /* gate 2 k is the high side of phase k, 2 k + 1 its low side */
 #if HUNDRED
@@ -201,6 +205,18 @@ typedef struct pulses {
      * in ps^2, that width, and the one of the next period. */
     nh_time began, summed, shown, width;
     double given;
+    double had;   /* ps for which the high side was wanted since then */
+    bool high_on; /* it is */
+    bool risen;   /* and has begun to be since the mean began */
+    /* ps for which the high side has still to be on when it is not wanted, or off when it is: what the coil has not
+     * had, or had too much, when a mean ended in the middle of a period. */
+    double owes;
+    nh_time paid;              /* it is right up to here */
+    bool pays;                 /* the gates are the other way round because of it */
+    bool late;                 /* and not all edges are those of the inputs until the next one */
+    nh_time low_at, every;     /* a middle of the low side, and from one to the next */
+    nh_time started;           /* the mean */
+    nh_time pause;             /* after it has ended so */
     bool told;                 /* the inputs say how wide their pulses are, and have no edges */
     nh_time low_off, low_back; /* then: when the low side goes next */
     nh_half how;
@@ -428,11 +444,37 @@ static unsigned wanted(const driver *d) {
     return out;
 }
 
+static nh_time later(nh_time a, nh_time b) {
+    return a > b ? a : b;
+}
+
 static nh_time sooner(nh_time a, nh_time b) {
     return a < b ? a : b;
 }
 
 /* Moves one gate towards what is wanted. Returns when to look again. */
+/* The same with what a phase has to make up for. Around the middle of the low side firmware measures the current, for
+ * which the low side has to be on. Sets when that changes. */
+static unsigned driven(driver *d, nh_time now, nh_time *next) {
+    unsigned want = wanted(d);
+    for (int k = 0; k < PHASES; k++) {
+        pulses *u = &d->pulses[k];
+        u->pays = false;
+        if (u->owes == 0)
+            continue;
+        unsigned own = want >> 2 * k & 3, other = u->owes > 0 ? 2 : 1;
+        nh_time into = (now + 4 * u->every + BEFORE_LOW - u->low_at) % u->every;
+        bool measured = into < BEFORE_LOW + AFTER_LOW;
+        *next = sooner(*next, now + (measured ? BEFORE_LOW + AFTER_LOW : u->every) - into);
+        if (own != other || measured)
+            continue;
+        want ^= 3u << 2 * k;
+        u->pays = u->late = true;
+        *next = sooner(*next, now + (nh_time)(u->owes > 0 ? u->owes : -u->owes) + 1);
+    }
+    return want;
+}
+
 static nh_time advance(nh_part *p, driver *d, int g, bool want) {
     gate *x = &d->gates[g], *other = &d->gates[g ^ 1];
     nh_time now = nh_now(p), next = NH_NEVER;
@@ -443,7 +485,7 @@ static nh_time advance(nh_part *p, driver *d, int g, bool want) {
     if (x->on && !want)
         turn(p, d, g, false, sink_amps(d, g));
     if (!x->on && want) {
-        bool alone = pwm_mode(d) == INDEPENDENT;
+        bool alone = pwm_mode(d) == INDEPENDENT && !d->pulses[g / 2].late;
         if (alone || (is_low(p, d, g ^ 1) && now >= other->low_since + dead_time(d))) {
             turn(p, d, g, true, source_amps(d, g));
             if (!alone) { /* what couples into the other gate while the phase moves is taken away */
@@ -849,13 +891,15 @@ static bool is_near_a_limit(const driver *d, const pulses *u) {
 
 static void sum_up(pulses *u, nh_time now) {
     u->given += (double)u->shown * (double)(now - u->summed);
+    u->had += u->high_on ? (double)(now - u->summed) : 0;
     u->summed = now;
 }
 
 /* From the middle of the low side on, or from where the mean begins. */
 static void count_anew(pulses *u, nh_time now, nh_time width) {
     u->began = u->summed = now;
-    u->given = 0;
+    u->given = u->had = 0;
+    u->risen = false;
     u->shown = width;
 }
 
@@ -875,13 +919,40 @@ static bool tell_late(nh_part *p, driver *d, int k, nh_time width) {
         double all = (double)width + owed / (double)(end - now);
         late = all > 0 ? (nh_time)all : 0;
     }
-    /* What no pulse can make up for within this period is left out. */
-    if (late != width && tell(p, d, k, late)) {
-        u->shown = late;
-        return true;
-    }
-    u->shown = width;
-    return tell(p, d, k, width);
+    u->shown = late;
+    return tell(p, d, k, late);
+}
+
+/* The mean ends while the pulses go on. Until now it held the width before, and has given another share of this period
+ * than the pulses would have; it may be more than any width of the rest makes up for. The edges do, as soon as they
+ * can: left out, it was up to 2 V over a period. */
+static void break_off(nh_part *p, driver *d, int k) {
+    pulses *u = &d->pulses[k];
+    nh_time now = nh_now(p);
+    sum_up(u, now);
+    double late = (double)(gap(d, k, 1) - u->gap);
+    double given = (u->given - late * (double)(now - u->began)) / (double)u->period;
+    double owes = u->had - (u->risen ? late : 0) - given;
+    end_mean(p, d, k);
+    if (owes < SAME && owes > -SAME)
+        return;
+    u->owes = owes;
+    u->paid = now;
+    /* Widths that jump about are not worth a mean. */
+    u->pause = u->pause && now - u->started < 10 * u->pause ? 2 * u->pause : MEAN_PAUSE;
+    u->pause = u->pause < LONGEST_PAUSE ? u->pause : LONGEST_PAUSE;
+    u->not_before = now + u->pause;
+}
+
+/* What has been made up for since the last time. */
+static void pay(driver *d, int k, nh_time now) {
+    pulses *u = &d->pulses[k];
+    double dt = (double)(now - u->paid);
+    u->paid = now;
+    if (halted(d, k) || (!(wanted(d) >> 2 * k & 3) && now > later(u->fell, u->low_fell) + u->period))
+        u->owes = 0;
+    if (u->pays)
+        u->owes = u->owes > dt ? u->owes - dt : u->owes < -dt ? u->owes + dt : 0;
 }
 
 static void look_at_mean(nh_part *p, driver *d, int k) {
@@ -892,7 +963,10 @@ static void look_at_mean(nh_part *p, driver *d, int k) {
     if (still && !is_near_a_limit(d, u))
         return;
     u->not_before = nh_now(p) + MEAN_PAUSE;
-    end_mean(p, d, k);
+    if (u->told)
+        end_mean(p, d, k);
+    else
+        break_off(p, d, k);
 }
 
 /* In the middle of a pulse the current is its mean. The transistors have to be off before the circuit takes
@@ -918,6 +992,7 @@ static void begin_mean(nh_part *p, driver *d, int k) {
         return;
     }
     u->mean = true;
+    u->started = nh_now(p);
     count_anew(u, nh_now(p), 2 * (u->middle - u->rose));
     for (int g = high; g <= low; g++) {
         d->gates[g].on = d->gates[g].driving = false;
@@ -1004,7 +1079,16 @@ static bool goes_on(driver *d, int k, nh_time now) {
 static void follow(nh_part *p, driver *d, int k, unsigned was, unsigned want) {
     pulses *u = &d->pulses[k];
     nh_time now = nh_now(p), width;
+    if (u->mean) {
+        sum_up(u, now);
+        u->low_at = u->middle + u->period / 2;
+        u->every = u->period;
+    }
+    u->risen |= want & ~was & 1;
+    u->high_on = want & 1;
     u->low_on = want & 2;
+    if (u->owes == 0)
+        u->late = false;
     if (was & ~want & 2)
         u->low_fell = now;
     if (want & ~was & 1) {
@@ -1023,8 +1107,8 @@ static void follow(nh_part *p, driver *d, int k, unsigned was, unsigned want) {
             return;
         width = u->middle > now ? 2 * (u->middle - now) : 0;
         if (u->mean && !tell_late(p, d, k, width))
-            end_mean(p, d, k);
-        else if (!u->mean && now >= u->not_before && u->took[0] && u->took[1])
+            break_off(p, d, k);
+        else if (!u->mean && u->owes == 0 && now >= u->not_before && u->took[0] && u->took[1])
             u->next = now + width / 2;
     }
     if (was & ~want & 1) {
@@ -1042,14 +1126,16 @@ static void follow(nh_part *p, driver *d, int k, unsigned was, unsigned want) {
         else
             alike = false;
         if (!alike) {
+            if (u->mean)
+                break_off(p, d, k);
             /* Whichever of the two it is that keeps its place. */
             u->period = u->turn ? apart : u->low_apart;
             u->turn = !u->turn;
             u->middle = middle;
         }
         u->steady = alike ? (uint8_t)(u->steady + (u->steady < ALIKE)) : 0;
-        if (u->mean && (!alike || !tell_late(p, d, k, now - u->rose)))
-            end_mean(p, d, k);
+        if (u->mean && !tell_late(p, d, k, now - u->rose))
+            break_off(p, d, k);
         /* What the ripple adds is zero in the middle of the low side; it is looked at just before. */
         if (u->mean) {
             u->next = look_before_low(u);
@@ -1072,6 +1158,9 @@ static nh_time pulses_over(const driver *d, int k) {
 static nh_time run_gates(nh_part *p, driver *d) {
     nh_time now = nh_now(p), next = d->look_at;
     bool news = false;
+    for (int k = 0; k < PHASES; k++)
+        if (d->pulses[k].owes != 0)
+            pay(d, k, now);
     while (d->count && d->line[d->first].at <= now) {
         unsigned was = wanted(d);
         d->inputs = d->line[d->first].inputs;
@@ -1088,9 +1177,11 @@ static nh_time run_gates(nh_part *p, driver *d) {
             hear(p, d, k), news = true;
         news |= goes_on(d, k, now);
         nh_time over = u->mean && !u->told ? pulses_over(d, k) : NH_NEVER;
-        if (now >= over || (u->mean && now > u->middle + 2 * u->period)) {
+        if (now >= over) {
             end_mean(p, d, k); /* no more pulses */
             over = NH_NEVER;
+        } else if (u->mean && now > u->middle + 2 * u->period) {
+            u->told ? end_mean(p, d, k) : break_off(p, d, k); /* one side stays on */
         }
         next = sooner(next, over);
         if (u->next <= now) {
@@ -1116,7 +1207,7 @@ static nh_time run_gates(nh_part *p, driver *d) {
         amplify(p, d);
     if (d->retry_at <= now)
         clear_faults(p, d);
-    unsigned want = wanted(d);
+    unsigned want = driven(d, now, &next);
     /* First whatever goes off. */
     for (int off = 1; off >= 0; off--)
         for (int g = 0; g < GATES; g++)
