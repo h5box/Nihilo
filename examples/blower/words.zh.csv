@@ -1,25 +1,48 @@
 english,translation,first
-blower,手持风机,
-Putting {what} together,组装{what},
-"Orange is what the step is about, grey is what is there already.",橙色是这一步要装的，灰色是已经装好的。,
-"Screws are blue and drawn before their holes, with a dashed line to where they go; those that come out again are red, with the line away from the hole.",蓝色是螺丝，画在孔的外面，虚线指着它拧进去的地方；红色是要拆下来的螺丝，虚线从孔里往外指。,
-The arrow is the way by which something comes.,箭头是零件装进去的方向。,
-What is in front of it is drawn as glass.,挡在前面的零件画成透明的。,
-"Where a picture is drawn from near, the small one shows where that is.",大图画的是局部时，角上的小图告诉你它在整体的哪里。,
-"for plastic, countersunk head",沉头自攻,
-"In steps, and how many there",用在哪一步（括号里是几颗）,
-The whole blower,整机,
-cylinder head,杯头内六角,
-"Stator with motor, board and wheel",装好电机、电路板和风轮的导风筒,
-low round head,半圆头内六角,
-All screws,全部螺丝,
+Labels for the boards of {what},{what}的电路板标签,labels
+"On {link}, at {place} mm",装在{link}上，位置 {place} 毫米,labels
+{here}: cable {cable} to {there},{here}：线缆 {cable}，接到 {there},labels
+Wiring of {what},{what}的接线,wiring
+"{cable}, {length} mm: {from} to {to}",{cable}，长 {length} 毫米：从 {from} 到 {to},wiring
+Steps,步骤,wiring
+Take the board {boards} ({device}).,取电路板 {boards}（{device}）。,wiring
+Stick its label on it. The label says where it goes.,贴上它的标签。标签上写着它装在哪里。,wiring
+Its firmware has to be in it: order.md says which file.,它的程序必须已经写进去：用哪个文件见 order.md。,wiring
+"Fix it in its place. It has no holes for screws, and nobody has said what holds it.",把它固定在自己的位置上。它没有螺丝孔，也没有写明靠什么固定。,wiring
+Solder in {n} cable of {length} mm.,焊上 {n} 根线缆，长 {length} 毫米。,wiring
+{cables}: from {from} of {a} to {to} of {b}.,{cables}：从 {a} 的 {from} 到 {b} 的 {to}。,wiring
+Each wire has its own hole: {wires}.,每根线都有自己的焊孔：{wires}。,wiring
+done,做好了,wiring
+Record of the boards of {what},{what}的电路板记录,record
+"Machine ____ of {n}. Tick what is done and good, write down what is not.",第 ____ 台，共 {n} 台。做好并且合格的打勾，不合格的写下来。,record
+Board,电路板,record
+Set to,设定为,record
+Tested alone,已单独测试,record
+Firmware in it,程序已写入,record
+Fixed,已固定,record
+Cables plugged in or soldered,线缆已插好或焊好,record
+Works in the machine,在整机中工作正常,record
+"Who, and when",谁，什么时候,record
+blower,手持风机,record
+Putting {what} together,组装{what},record
+"Orange is what the step is about, grey is what is there already.",橙色是这一步要装的，灰色是已经装好的。,record
+"Screws are blue and drawn before their holes, with a dashed line to where they go; those that come out again are red, with the line away from the hole.",蓝色是螺丝，画在孔的外面，虚线指着它拧进去的地方；红色是要拆下来的螺丝，虚线从孔里往外指。,record
+The arrow is the way by which something comes.,箭头是零件装进去的方向。,record
+What is in front of it is drawn as glass.,挡在前面的零件画成透明的。,record
+"Where a picture is drawn from near, the small one shows where that is.",大图画的是局部时，角上的小图告诉你它在整体的哪里。,record
+"for plastic, countersunk head",沉头自攻,record
+"In steps, and how many there",用在哪一步（括号里是几颗）,record
+The whole blower,整机,record
+cylinder head,杯头内六角,record
+"Stator with motor, board and wheel",装好电机、电路板和风轮的导风筒,record
+low round head,半圆头内六角,record
+All screws,全部螺丝,record
 Button in its ring,装进圈里的按钮,Button in its ring
 ring of the button,按钮圈,Button in its ring
 make,打印,Button in its ring
 button,按钮,Button in its ring
 What it takes,要用的东西,Button in its ring
 Begin with: {what}.,先拿出：{what}。,Button in its ring 1
-done,做好了,Button in its ring 1
 Press in place: {what}.,压进去：{what}。,Button in its ring 2
 "Tilt it in: how it gets there nobody has looked at, only that it fits in its place.",斜着放进去：我们只查过它到位以后放得下，怎么进去没有查过。,Button in its ring 2
 Nothing stops it: press it until it sits as the next pictures show it.,没有东西挡住它：压到和后面几张图里一样的位置。,Button in its ring 2
