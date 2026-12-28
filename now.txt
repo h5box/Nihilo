@@ -1,6 +1,6 @@
 m-attacks: part 2c7a273c79ba04a9de114234b26c226b360465e7 attacks and production test
-test a_thermal_fuse has been running for over 60 seconds
-test halves_from_two_machines_are_a_whole has been running for over 60 seconds
-test one_switch_and_one_sensor ... ok
-test two_switches has been running for over 60 seconds
-test two_that_nobody_hears_of has been running for over 60 seconds
+test a_capacitor_that_empties_slowly ... ok
+test a_pin_that_only_listens ... ok
+test a_net_that_keeps_its_charge ... ok
+test a_supply_that_gives_a_tenth_more ... ok
+test a_pump_past_the_button ... ok
