@@ -1,0 +1,8 @@
+- Combined datasheet covers TPS3831 (X2SON-4 DQN only, has MR pin) and TPS3839 (DBZ SOT-23-3 or DQN X2SON-4, no MR pin). Entered only DBZ (SOT-23-3) order numbers; omitted `.B` and `G4` plating/duplicate rows, DQN package, and TPS3831.
+- Electrical Characteristics p.7: `output_high` (`VOH`) is printed as a formula `VDD - 0.4` V across all three VDD/IOH rows (`-50 uA` at 0.9..1.2 V, `-0.5 mA` at 1.2..3.3 V, `-2 mA` at 3.3..6.5 V), so `values.csv` leaves it `-` per form rules.
+- `output_low` (`VOL`) also has three rows (all 0.4 V max): `120 uA` at 0.9..1.2 V (entered, first line), `0.5 mA` at 1.2..2.8 V, and `2 mA` at 2.8..6.5 V.
+- `glitch` enters `tPD_VDD` (power-down propagation delay, 20 us typ, p.8). Figure 11/13 transient rejection curve drops to ~12 us minimum pulse duration around 3%–5% overdrive.
+- Section 7.1 footnote (2) p.6 states junction temperature is assumed equal to ambient temperature (`-40°C..85°C`); no separate `TJ` rating is printed, so `junction` and `junction_most` are `-`.
+- Misprints in SBVS193D: on p.7, `VIL` (`0.3VDD`) is printed under MIN and `VIH` (`0.7VDD`) under MAX (swapped columns; MR pin is TPS3831 only). On p.10, Figure 8 legend lists `TA = +25°C` twice (purple curve should be `+85°C`).
+- Section 9.2.2.1 p.14: although average supply current is 150 nA typ, the sampling scheme pulls ~15 uA pulses for ~200 us; TI recommends a 0.1 uF bypass capacitor at VDD.
+- Package outline DBZ0003A (p.28, rev 4214838/F 08/2024) prints `0.6 / 0.2 TYP` for lead length, `0.20 / 0.08 TYP` for thickness, and `0.10 / 0.01 TYP` for standoff; entered `0.2` min / `0.6` max for `lead_length`. Land pattern (p.29) marks all dimensions as reference in parentheses.

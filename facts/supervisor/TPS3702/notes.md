@@ -1,0 +1,10 @@
+Window voltage detector with separate active-low open-drain `UV` and `OV` outputs; `SENSE` and `SET` are rated lower (0..6.5V rec, -0.3..7V abs max) than `VDD`/`UV`/`OV` (2..18V rec, -0.3..20V abs max).
+`SET` selects between two fixed window bands (Table 10-1/10-2, p21): `threshold` uses the first column (`SET <= VIL(SET)`, +-9% nominal): CX33 UV=3.00V / OV=3.60V, CX50 UV=4.55V / OV=5.45V; with `SET >= VIH(SET)` (+-4% nominal): CX33 UV=3.17V / OV=3.43V, CX50 UV=4.80V / OV=5.20V.
+Threshold accuracy is +-0.25% typ and -0.9%..0.9% over -40C..125C (Section 5.5, p5), not computed into volts; `threshold_rise` is `-` because release thresholds are given only as formulas (`VIT+(UV) = VIT-(UV) + VHYS`, `VIT-(OV) = VIT+(OV) - VHYS`, p11/p14).
+Section 5.5 (p5) specifies hysteresis 0.3% / 0.55% / 0.8% for `TPS3702xXx`; Table 10-2 (p21) rounds this to 0.5% under misspelled header `HYSTERESI S (%)`.
+No reset timeout / CT pin: `delay` holds `tpd(LH)` = 35 us nom and `glitch` holds `tpd(HL)` = 19 us nom (p6, VDD=2V, 2.5% overdrive, RPU=10kohm); startup delay `tSD` = 300 us nom (p6).
+`output_low` uses the first `VOL` line (VDD=1.3V, IOUT=0.4mA -> 250mV max, p5), though VDD rec min is 2V; VDD=2V/3mA and VDD=5V/5mA also give 250mV max.
+`valid_from` uses `V(POR)` = 0.8V max (outputs undetermined below `V(POR)`, p5); between `V(POR)` and `UVLO` (1.3V..1.7V, VDD falling), `UV` is driven low and `OV` is high-Z.
+`ISENSE` (analog pin, omitted from `inputs`) is 1 uA typ / 1.5 uA max at VSENSE=5V (p5); `RθJC(top)` = 47.8 C/W, `ψJT` = 0.7 C/W, `ψJB` = 50.8 C/W (p4).
+Package named `SOT (6)` (p1), `SOT-6` (p3), `SOT-23-THIN (DDC)` (p23-24), and `DDC0006A SOT-23 - 1.1 max height` (p30, entered as `TSOT-23-6`). Addendum (p23-25) dated 9-Nov-2025; `.A` and `G4` duplicate/plating rows omitted.
+Page 1 Device Information lists body size 2.90mm x 1.60mm with boilerplate footnote stating it includes pins where applicable; p30 confirms 2.90 x 1.60 is body-only nominal. Page 31 prints typo `EXPLOSED METAL SHOWN`.

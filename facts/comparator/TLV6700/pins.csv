@@ -1,0 +1,7 @@
+pad,name,kind
+1,OUTA,open-drain
+2,GND,ground
+3,INA+,analog
+4,INB-,analog
+5,VDD,power-in
+6,OUTB,open-drain

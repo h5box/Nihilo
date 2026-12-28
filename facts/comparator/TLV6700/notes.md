@@ -1,0 +1,10 @@
+- The PDF appends two Package Option Addendums and two sets of drawings: `10-Dec-2020` (pp. 21-31, `DDC0006A` Rev B `4214841/B 11/2020`, height `0.847..1.100 mm`) and `10-Nov-2025` (pp. 32-41, `DDC0006A` Rev E `4214841/E 08/2024`, height `0.7..1.1 mm`). The newer 2025/2024 pages are used.
+- `source.csv` enters `TLV6700DDCR` and `TLV6700DDCT` (`SOT-23-THIN (DDC) | 6`, p. 32); `.A` plating duplicates and `WSON (DSE) | 6` (`TLV6700DSER`) are omitted.
+- `max` for `OUTA`/`OUTB` uses the highest-supply VOL test current (`5 mA` at `VDD=5 V`, p. 5); Abs Max `Output terminal current` is `40 mA` (p. 4). No `watts` rating or thermal shutdown is printed.
+- `offset` and `offset_hot` are not printed separately from the internal 400 mV reference (`-`). `reference` records `VIT+`: `400 mV` typ at 25 C (`398..402.5 mV`, 0.5% max) and `396..404 mV` over -40..125 C (1.0% max).
+- `bias_current` records the first row `I(INA+)` (`-25/1/25 nA` at `VI=6.5 V`, sign dropped -> `1 nA` typ, `25 nA` max); `I(INB-)` is `-15/1/15 nA` at `VI=0.1 V`.
+- `common_high` is `-` because `VI` max is a fixed `6.5 V` independent of `VDD` (1.8..18 V), not referenced to the positive supply.
+- `delay_falling` (`tPHL=18 us`) and `delay_rising` (`tPLH=29 us`) come from the `NOM` column of Section 7.6 (p. 6); footnote 1 notes high-to-low / low-to-high refer to the input terminals (`INA+`, `INB-`).
+- `output_low` records the first VOL row (`250 mV` max at `0.4 mA`, `VDD=1.3 V`); the `1.8 V / 3 mA` and `5 V / 5 mA` rows are also `250 mV` max.
+- `supply_current` records the first `IDD` row (`VDD=1.8 V`, no load: `5.5/11 uA`); 5 V, 12 V, and 18 V rows are `6/13`, `6/13`, and `7/13 uA`.
+- Section 8.1 (p. 9) has a minor typo saying "Q1 has a wide-supply voltage range" in this non-Q1 datasheet.

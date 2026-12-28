@@ -1,0 +1,30 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LM4041 Precision Micropower Shunt Voltage Reference,,,,,1
+document,SLCS146H,,,,,1
+revision,H,,,,,1
+date,FEBRUARY 2005 - REVISED MARCH 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm4041a12.pdf,,,,,1
+sha256,f1ecb7870e7c7700f6169ed7b08f95726f499c7ff02ec6282b9a24ccfac001cc,,,,,1
+pages,39,,,,,1
+number,LM4041CIDBZR,SOT-23-3,-40C..85C,reel 3000,-,22
+number,LM4041A12IDBZR,SOT-23-3,-40C..85C,reel 3000,output_voltage=1.225V accuracy=0.1%,21
+number,LM4041A12IDBZT,SOT-23-3,-40C..85C,reel 250,output_voltage=1.225V accuracy=0.1%,21
+number,LM4041B12IDBZR,SOT-23-3,-40C..85C,reel 3000,output_voltage=1.225V accuracy=0.2%,21
+number,LM4041B12IDBZT,SOT-23-3,-40C..85C,reel 250,output_voltage=1.225V accuracy=0.2%,21
+number,LM4041BIDBZR,SOT-23-3,-40C..85C,reel 3000,accuracy=0.2%,21
+number,LM4041BIDBZT,SOT-23-3,-40C..85C,reel 250,accuracy=0.2%,21
+number,LM4041C12IDBZR,SOT-23-3,-40C..85C,reel 3000,output_voltage=1.225V,21
+number,LM4041C12IDBZT,SOT-23-3,-40C..85C,reel 250,output_voltage=1.225V,22
+number,LM4041C12QDBZR,SOT-23-3,-40C..125C,reel 3000,output_voltage=1.225V,22
+number,LM4041C12QDBZT,SOT-23-3,-40C..125C,reel 250,output_voltage=1.225V,22
+number,LM4041CIDBZT,SOT-23-3,-40C..85C,reel 250,-,22
+number,LM4041CQDBZR,SOT-23-3,-40C..125C,reel 3000,-,23
+number,LM4041CQDBZT,SOT-23-3,-40C..125C,reel 250,-,23
+number,LM4041D12IDBZR,SOT-23-3,-40C..85C,reel 3000,output_voltage=1.225V accuracy=1% drift=150ppm/C,23
+number,LM4041D12IDBZT,SOT-23-3,-40C..85C,reel 250,output_voltage=1.225V accuracy=1% drift=150ppm/C,23
+number,LM4041D12QDBZR,SOT-23-3,-40C..125C,reel 3000,output_voltage=1.225V accuracy=1% drift=150ppm/C,23
+number,LM4041DIDBZR,SOT-23-3,-40C..85C,reel 3000,accuracy=1% drift=150ppm/C,23
+number,LM4041DIDBZT,SOT-23-3,-40C..85C,reel 250,accuracy=1% drift=150ppm/C,23
+number,LM4041DQDBZR,SOT-23-3,-40C..125C,reel 3000,accuracy=1% drift=150ppm/C,24
+number,LM4041DQDBZT,SOT-23-3,-40C..125C,reel 250,accuracy=1% drift=150ppm/C,24

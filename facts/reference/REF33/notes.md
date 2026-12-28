@@ -1,0 +1,10 @@
+- Datasheet header prints SBOS392I (Rev I, April 2026); Addendum pp.23-26 dated 13-Apr-2026, drawing DBZ0003A (4214838/F) dated 08/2024.
+- Package Option Addendum quirk: non-.A rows print "null (null) |" under Package|Pins, while their .A duplicates print "SOT-23 (DBZ) | 3". Omitted .A, G4/1G4 rows, and non-target DCK/RSE packages.
+- Series reference (no enable pin, so all enable_* items are `-`). REF3330AIDBZR is 3.0V (marking R33E), REF3333AIDBZR is 3.3V (marking R33F); REF3312 requires VIN >= 1.7V.
+- Section 6.3 recommended VIN minimum is VOUT+0.2V (3.2V for REF3330, 3.5V for REF3333), left `-` in limits.csv operating; max is 5.5V. Section 6.5 also notes operating VIN min VOUT+0.005V at ILOAD=0mA.
+- Section 6.1 abs max lists IN max 7.5V, OUT max 5V, short-circuit ISC 180mA (no lower voltage bounds printed), operating temp -50C..150C, TJ max 150C; specified temp range (p.7/Addendum) is -40C..125C.
+- Section 6.5 drift is 9ppm/C typ / 30ppm/C max over -40C..85C and 8ppm/C typ / 30ppm/C max over -40C..125C (entered -40C..125C row).
+- Section 6.5 load_regulation first row (-50/6/50 ppm/mA at VIN=VOUT+200mV) omits ILOAD; subsequent rows list ILOAD=+-5mA (10ppm/mA typ 0..70C, 20ppm/mA typ -40..85C and -40..125C).
+- Section 6.5 dropout at ILOAD=+-5mA is 110mV typ / 160mV max at 25C (120mV typ 0..70C, 135mV typ -40..85C, 180mV typ -40..125C), and 70mV max at ILOAD=+-2mA (-40..85C).
+- Section 6.5 quiescent_current combines 25C typ (3.9uA; max 5uA) with -40C..125C max (8.5uA; typ 4.8uA). Short-circuit current ISC is 35mA typ (sourcing and sinking, p.6).
+- Recommended supply bypass capacitor is 1uF to 10uF (p.12 Fig.8-1); output capacitor CL is 0.1uF to 10uF (p.7). Header feature mentions "1.2V" for REF3312 (actual VOUT is 1.25V).

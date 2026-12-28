@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV6700 Micropower, 18-V Window Comparator With 400-mV Reference",,,,,1
+document,SNVSAV2B,,,,,1
+revision,B,,,,,1
+date,NOVEMBER 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv6700.pdf,,,,,-
+sha256,b97ac5c46caafd69bb762ee3da123e7906fb68394f552455a51b41385890c2fc,,,,,-
+pages,42,,,,,-
+number,TLV6700DDCR,SOT-23-6,-40C..125C,reel 3000,-,32
+number,TLV6700DDCT,SOT-23-6,-40C..125C,reel 250,-,32

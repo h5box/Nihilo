@@ -1,0 +1,23 @@
+item,least,typical,most,unit,condition,page
+comparators,-,2,-,x,-,1
+output,-,open-drain,-,-,-,1
+offset,-,-,-,-,-,-
+offset_hot,-,-,-,-,-,-
+hysteresis,-,5.5,12,mV,-,5
+bias_current,-,1,25,nA,; I(INA+) at VI=6.5V VDD=1.8V and 18V,5
+common_low,0,-,-,V,-,4
+common_high,-,-,-,-,-,-
+delay_falling,-,18,-,us,overdrive=10mV; tPHL VDD=5V RP=10kohm,6
+delay_rising,-,29,-,us,overdrive=10mV; tPLH VDD=5V RP=10kohm,6
+output_low,-,-,250,mV,isink=0.4mA; VDD=1.3V first line,5
+output_high,-,-,-,-,isource=-,-
+supply_current,-,5.5,11,uA,; VDD=1.8V no load first line,5
+supply_current_of,-,all,-,-,-,5
+reference,396,400,404,mV,; VIT+ typ 25C min/max -40..125C,5
+theta_jb,-,54.3,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,125,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

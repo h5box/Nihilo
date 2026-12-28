@@ -1,0 +1,7 @@
+pad,name,kind
+1,UV,open-drain
+2,GND,ground
+3,SENSE,analog
+4,SET,input
+5,VDD,power-in
+6,OV,open-drain

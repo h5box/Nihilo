@@ -1,0 +1,33 @@
+item,least,typical,most,unit,condition,page
+kind,-,shunt,-,-,-,1
+output_voltage,-,1.233,-,V,-; VREF adjustable tol +-6.2mV at 25C +-14mV full range,9
+accuracy,-0.5,-,0.5,%,-; p9 prints +-6.2mV at 25C +-14mV full range,1
+drift,-,15,100,ppm/C,-; IZ=1mA VZ=5V full range,9
+adjust_range,1.225,-,10,V,-,1
+reference_current,-,60,120,nA,-; 25C max=100nA,9
+sink_current,-,-,-,-,-,-
+load_regulation,-,-,-,-,iout=-,-
+line_regulation,-,-,-,-,vin=-,-
+dropout,-,-,-,-,iout=-,-
+short_current,-,-,-,-,-,-
+quiescent_current,-,-,-,-,-,-
+shutdown_current,-,-,-,-,-,-
+cathode_least,-,45,80,uA,-; 25C max=75uA,9
+dynamic_ohms,-,0.3,-,ohm,-; IZ=1mA f=120Hz VZ=VREF,9
+output_capacitor,0,-,-,F,-; stable with all capacitive loads,16
+startup_time,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

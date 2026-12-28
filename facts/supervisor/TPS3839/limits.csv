@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,absolute,nRESET,-0.3V,7V,6
+all,absolute,VDD,-0.3V,7V,6
+all,operating,VDD,0.9V,6.5V,6
+all,operating,nRESET,0V,6.5V,6
+all,max,nRESET,-,8mA,6
+all,watts,,-,-,-
+all,theta-ja,,-,346.6C/W,6
+all,junction,,-,-,-
+all,ambient,,-40C,85C,6
+all,esd-hbm,,-,2000V,6
