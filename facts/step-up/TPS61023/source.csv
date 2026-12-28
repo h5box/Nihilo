@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,TPS61023 3.7-A Boost Converter with 0.5-V Ultra-low Input Voltage,,,,,1
+document,SLVSF14B,,,,,1
+revision,B,,,,,1
+date,AUGUST 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps61023.pdf,,,,,-
+sha256,7709201ff750c82dc0bff6351574aed89eda20fd0a6077fd07a6e3e6f26544d2,,,,,-
+pages,28,,,,,-
+number,TPS61023DRLR,SOT563,-40C..125C,reel 4000,-,21

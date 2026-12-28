@@ -1,0 +1,44 @@
+item,least,typical,most,unit,condition,page
+on_ohms,-,97,143.4,mohm,vin=..4V iout=0.2A; 25C typ -40C..125C max,7
+quiescent_current,-,193,259,uA,vin=12V,6
+shutdown_current,-,0.4,1.132,uA,vin=4V..; VEN/UVLO<VSD,6
+limit_constant,-,-,-,V,-,-
+limit_set,0.113,0.125,0.139,A,rset=7.87kohm; VDS=0.5V TA=-40C..80C,6
+limit_set,0.224,0.247,0.269,A,rset=3.83kohm; VDS=0.5V,6
+limit_set,0.949,1.005,1.051,A,rset=909ohm; VDS=0.5V,6
+limit_set,1.83,2.004,2.147,A,rset=453ohm; VDS=0.5V,6
+limit_open,-,0,-,A,-,6
+fast_trip,-,1.5,-,x,-,23
+fast_delay,-,5,-,us,; tSC VOUT falling to IOUT<=ILIM,8
+overload,-,limit,-,-,-,22
+after_fault,-,latch,-,-,-,3
+retry_time,-,-,-,s,-,-
+overvoltage_rise,1.17,1.2,1.22,V,-,7
+overvoltage_fall,1.08,1.1,1.13,V,-,7
+clamp_voltage,-,-,-,V,-,-
+slope_current,1.89,2.11,2.33,uA,-,7
+slope_gain,20.31,20.93,21.5,x,-,7
+slope_open,-,28.9,-,V/ms,; VIN=2.7V CdVdt=Open ROUT=100ohm COUT=1uF,8
+monitor_gain,531.22,653.21,800.00,uA/A,; IOUT=0.13A,6
+reverse,-,diode,-,-,-,18
+reverse_threshold,-,-,-,V,-,-
+fault_ohms,-,11.52,-,ohm,; FLT asserted,7
+fault_low,-,-,-,V,isink=-,-
+enable_high,-,-,-,V,-,-
+enable_low,-,-,-,V,-,-
+enable_rise,1.18,1.2,1.22,V,-,7
+enable_fall,1.08,1.1,1.13,V,-,7
+enable_active,-,high,-,-,-,1
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,ohm,-,-
+enable_current,-,-,0.1,uA,-,7
+lockout_rise,2.46,2.53,2.58,V,-,6
+lockout_fall,2.36,2.42,2.46,V,-,6
+lockout_hysteresis,-,110,-,mV,-,6
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,-,C,-,-
+shutdown_temperature,-,157,-,C,-,7
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,11.5,-,C,-,7
+counts_from,-,IN,-,-,pin=OUT,5

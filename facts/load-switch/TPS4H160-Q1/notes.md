@@ -1,0 +1,10 @@
+- Version A (`TPS4H160AQPWPRQ1`) has open-drain status pins `nST1`–`nST4` on pads 7–10; Version B (`TPS4H160BQPWPRQ1`) has `SEH`, `SEL`, `nFAULT`, and analog `CS` (`K(CS)=300`). `.A` plating variants (p.34) are omitted.
+- `EP` is marked "Connect to device GND or leave floating" in Table 5-1 (p.5) and tied to GND copper in Fig. 8-7 (p.31); entered as `ground`.
+- `VS` abs max lists transient ratings only (`48 V` for `t < 400 ms`, `-36 V` reverse polarity for `t < 60 s`, p.6); no steady-state abs max for `VS` or `OUTx` is given.
+- `max` for `nST*`/`nFAULT` uses `V_OL` test current `2 mA` (p.8); abs max pin current is `-30 mA` to `10 mA` (p.6).
+- `esd-hbm` uses the lowest group `±4000 V` (all pins except `VS`, `OUTx`, `GND`, which are `±5000 V`, p.6); CDM is `±750 V`.
+- `quiescent_current` `8 mA` max (p.7) is measured with all channels on, `Iout = 0.5 A`, `DIAG_EN = 0 V`; `shutdown_current` is `0.5 uA` max at `25°C` and `5 uA` max at `125°C` (p.7).
+- `limit_constant` `2000 V` follows Eq. 4 (p.18): `I_CL = V_CL(th)*K_(CL)/R_(CL) = 0.8 V * 2500 / R_(CL)`; `I_CL(TSD)` is `6.5 A` typ (internal) or `70%` (external) during thermal shutdown (p.7).
+- `limit_delay` `1 us` is the fast-trip text figure ("less than 1 µs, typically", p.19); `status_delay` is `t_CL(deg)` `80..180 us` (p.8). No rise time is printed; slew rate `dV/dt(on)/(off)` is `0.1/0.3/0.55 V/us` (p.9).
+- `DIAG_EN` internal pulldown is `200/275/350 kohm` (vs. `100/175/250 kohm` for `INx`/`SEL`/`SEH`/`THER`, p.8).
+- `land_below_across`/`land_below_along` use the copper pad (`3.4 × 9.7 mm`, NOTE 9, dashed blue on p.39); solder mask opening is `2.94 × 5.62 mm`. Package Option Addendum is dated `7-Nov-2025`; PWP0028V drawing is rev `A` (`01/2024`).

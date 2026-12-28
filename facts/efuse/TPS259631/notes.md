@@ -1,0 +1,10 @@
+- Directory is named `TPS259631`, but `source.csv` lists `TPS259630DDAR` (adjustable OVLO, **latch-off** TSD response; p3). `TPS259631` is the auto-retry variant (`tTSD,RST = 95 ms`, p8). `.A` orderable duplicates omitted per forms.md §2.
+- `TPS259620`/`TPS259621` (OVC clamp variants, pin 8 = `OVCSEL`, pin-selectable 3.8/5.7/13.8 V clamp) are listed in `source.csv` with `clamp_voltage=3.8V` to indicate the difference from `TPS259630`.
+- `limits.csv`: `dVdt` Recommended Operating lists `4 V` min capacitor voltage rating (while Abs Max on the pin is `2.5 V`), so `operating` for `dVdt` is `-`. `ILM` lists `RILM = 453..7869 Ω` (not a voltage). `IN` Abs Max is `22 V` at `TA=25 °C`, `21 V` over temperature. `OUT` Abs Max is `min(21, VIN+0.3) V`.
+- `on_ohms`: `VIN < 4 V` row (printed first, worst-case) is recorded (`97 mΩ` typ, `143.4 mΩ` max); `VIN > 4 V` (`VIN=12 V` default header) is `89 mΩ` typ, `92.6 mΩ` max (25 °C), `131 mΩ` max (-40..125 °C). `ISD` for `VIN < 4 V` is `0.1 µA` max (p6).
+- `limit_constant` is `-`: Eq. 5 (p22) is `RILM(Ω) = 903 / (ILIM(A) - 0.0112)`, which has an offset term and is not `I = K / R`.
+- `slope_gain` (`GDVDT`): datasheet prints unit `V` (p7) for a dimensionless gain (`x` here). `slope_open` records first printed `VIN=2.7 V` (`28.9 V/ms`); at `5 V` it is `42.7 V/ms` and at `12 V` `75.1 V/ms` (p8).
+- `monitor_gain` records first printed `IOUT=0.13 A` (`531.22/653.21/800.00 µA/A`); at `IOUT=2 A` it is `635.77/657.15/684.05 µA/A` (p6).
+- `reverse` is `diode`: single pass NMOS with body diode OUT->IN drawn in block diagram (p18); reverse blocking is not claimed.
+- `theta_jb`: §7.4 (p6) prints only `ΨJB` (`27.1 °C/W` EP soldered, `68.1 °C/W` unsoldered), not `RθJB`; `theta-ja` without EP soldered is `119.8 °C/W`.
+- `case.csv` `DDA-8` (p46): copper pad geometry is `0.5 × 2.2 mm` and copper thermal pad is `2.95 × 4.90 mm` (solder mask opening `2.40 × 3.10 mm`, stencil `0.45 × 2.15 mm`).

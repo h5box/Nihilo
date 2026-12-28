@@ -1,0 +1,16 @@
+pad,name,kind
+1,SW,analog
+2,SW,analog
+3,VIN,power-in
+4,EN,input
+5,SS,analog
+6,SYNC,input
+7,AGND,ground
+8,COMP,analog
+9,FB,analog
+10,FREQ,analog
+11,NC,ground
+12,PGND,ground
+13,PGND,ground
+14,PGND,ground
+EP,EP,ground

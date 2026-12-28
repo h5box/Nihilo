@@ -1,0 +1,39 @@
+item,least,typical,most,unit,condition,page
+switches,-,4,-,x,-,1
+on_ohms,-,165,280,mohm,vin=3.5V..,7
+quiescent_current,-,-,8,mA,vin=13.5V; all ch on Iout=0.5A DIAG_EN=0V,7
+shutdown_current,-,-,5,uA,vin=13.5V; Tj=125C,7
+leakage,-,-,3,uA,vin=13.5V,7
+limit_current,8,-,14,A,-,7
+limit_constant,-,2000,-,V,; V_CL(th)*K_(CL)=0.8V*2500,18
+limit_set,-,-,-,-,rset=,-
+short_current,-,-,-,-,-,-
+limit_delay,-,1,-,us,; fast-trip <1us typ,19
+on_delay,20,50,90,us,vin=13.5V,9
+rise_time,-,-,-,-,vin= ct=,-
+off_delay,20,50,90,us,vin=13.5V,9
+slope_formula,-,no,-,-,-,-
+discharge_ohms,-,-,-,-,-,-
+reverse,-,diode,-,-,-,26
+reverse_threshold,-,-,-,-,-,-
+status_low,-,-,0.2,V,isink=2mA,8
+status_delay,80,-,180,us,; tCL(deg),8
+input_capacitor,-,-,-,-,-,-
+enable_high,2,-,-,V,-,8
+enable_low,-,-,0.8,V,-,8
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,4
+enable_open,-,off,-,-,-,4
+enable_ohms,100,175,250,kohm,; INx/SEL/SEH/THER at 5V,8
+enable_current,-,-,-,-,-,-
+lockout_rise,3.5,3.7,4,V,-,7
+lockout_fall,3,3.2,3.4,V,-,7
+lockout_hysteresis,-,0.5,-,V,-,7
+theta_jb,-,14.4,-,C/W,-,7
+theta_jc_bottom,-,2.1,-,C/W,-,7
+junction_most,-,-,150,C,-,6
+shutdown_temperature,160,175,-,C,-,8
+shutdown_release,-,155,-,C,-,8
+shutdown_hysteresis,-,10,-,C,-,8
+counts_from,-,-,-,-,pin=-,-

@@ -1,0 +1,10 @@
+- Addendum (p.24, dated 10-Nov-2025) lists Op temp `-40 to 125 C`, whereas Recommended Operating Conditions (p.4) and Electrical Characteristics (p.5) list `TA = -40 to 85 C` and `TJ = -40 to 125 C`.
+- Pin 11 is named `NC` on the pinout (p.3), but Pin Functions states "Reserved pin. Must connect this pin to ground." Marked `ground` in `pins.csv` and omitted from `absolute` in `limits.csv`.
+- `TPS61175PWP.B`, `TPS61175PWPR.B`, `TPS61175PWPRG4`, and `TPS61175PWPRG4.B` are omitted per plating/suffix rule.
+- `output_range` least is `-` because p.4 prints `VIN` (formula) as the minimum of `VO`.
+- `frequency` takes the first table line (`Rfreq = 480 kohm`, 0.16/0.21/0.26 MHz); Electrical Characteristics header defaults to `Rfreq = 80 kohm` (1.2 MHz). A resistor is required (cannot be left open).
+- `quiescent_current` (`3.5 mA` max, p.5) is specified for "Device PWM switching without load"; no non-switching IQ is printed.
+- `lockout_fall` holds `VUVLO` (2.5 V typ, 2.7 V max, p.5): the table omits rising/falling, but p.10 describes remaining off below 2.5 V and avoiding a VIN dip triggering UVLO reset.
+- `amplifier_gm` is printed in `umho` (p.5), recorded as equivalent `uA/V`. `power_gm` is `-` (p.16 gives `RSENSE = 40 mohm` instead). `on_time_least` is 60 ns typ (p.6); p.11 notes 80 ns as an estimated max.
+- `inductor` combines p.4/p.14 range (4.7..47 uH) with Table 5 first entry / p.6 typical (10 uH). `input_capacitor` has min 4.7 uF only (p.4/p.15); `output_capacitor` has min 4.7 uF (p.4/p.15) and typical 10 uF (p.6/p.10).
+- Package drawing `PWP0014K` (p.31) uses a solder-mask-defined thermal pad (pad 15): copper pad is 3.4 x 5 mm (`land_below_*`), exposed solder-mask opening is 2.6 x 2.59 mm.
