@@ -73,14 +73,14 @@ The charger takes less when its input sinks to 4.25 V, so a weak port or a long 
     nihilo -C examples/blower/grip sim levels
 
 The program that goes into the chip, the circuit with the inductance of its wires, the cells, the ports and a stand-in for the motor board
-(`packages/my/drive`), in 38 scenarios of `hw/main.nhl`. The pack is two thirds full unless something else is said. Temperatures are those
+(`packages/my/drive`), in 42 scenarios of `hw/main.nhl`. The pack is two thirds full unless something else is said. Temperatures are those
 that a part gets if it goes on for good, on this board in still air of 25 °C, without what the cells and the handle add.
 
 | How somebody uses it | What came out |
 | --- | --- |
 | four levels, one press after the other (`levels`, `off-and-on`, `turbo`) | the fan runs as told 0.3 s after a press |
 | full speed into an open tube (`full-speed`) | 6.2 A out of the pack: half an hour. The warmest part, the regulator for 3.3 V, gets 47 °C |
-| 12 A for good (`twelve-amps`) | the two transistors of the switch get 33 °C, and the copper between them and the holes 13 °C warmer than the board, by the draft of its layout |
+| 12 A for good (`twelve-amps`) | the two transistors of the switch get 33 °C, and the copper between them and the holes 12 °C warmer than the board, by the draft of its layout |
 | 18 A for a second (`eighteen-amps`) | nothing opens |
 | 27 A too much (`too-much`) | the switch opens after 1.3 s, the lights say so |
 | the pack gets empty in a run (`runs-empty`) | when a cell is below 3.0 V under load for a second the lowest light blinks and the fan goes a level down, at the lowest one it stops: no sudden end |
@@ -126,13 +126,20 @@ The rest are diodes, and the moments every 6 s in which the watchdog is fed. Not
 
 ## Size and price
 
-20 x 102 mm, 1 mm thick, 5.2 mm with its highest part, 104 parts on one side. For one device at 100 pieces `nihilo fab --draft` counts 28.03 USD without
-shipping and taxes: 20.97 for the three cells, 4.53 for the parts on the board, 0.35 for thermistor and sheet, both estimates, and 2.16 for the bare board, its
+20 x 102 mm, 1 mm thick, 5.2 mm with its highest part, 103 parts on one side. For one device at 100 pieces `nihilo fab --draft` counts 28.01 USD without
+shipping and taxes: 20.97 for the three cells, 4.52 for the parts on the board, 0.35 for thermistor and sheet, both estimates, and 2.17 for the bare board, its
 assembly and the soldering by hand. Not in it: the wires, the strips that join the cells and the handle.
 
 **70 um of copper** and not the usual 35, for the 12 A: with 35 um a neck between the two transistors came out 37 K warmer than the board, and `nihilo fab` takes no
-more than 30. With 70 um it is 13. Nihilo does not know what a factory asks for it, so **the price above is without that surcharge**.
+more than 30. With 70 um it is 12. Nihilo does not know what a factory asks for it, so **the price above is without that surcharge**.
 Gold (`finish enig`) and 1 mm are what the slim board with its bare rings asks for; at some factories that takes the dearer kind of assembly.
+
+## What does not hold
+
+**`pulled-while-charging` fails**, the plug pulled while it charges, which is what everybody does every day. The program does what it should. But in that moment the coil of the
+charger swings with the capacitance of its switches, and the model lets its pin `LX` go to 0.58 V below ground for 26 ns, until the diode of its own lower switch holds it. The data sheet
+(IP2326 V1.11, page 3) allows 0.3 V as an absolute limit and does not say for how long. Whether that limit is meant for so short a moment only the maker knows, and the capacitance in the
+model is an estimate. More capacitors at the input make it smaller, USB allows 10 uF there and they are used up. The scenario stays red until that is settled.
 
 ## What nobody has measured
 
@@ -142,8 +149,6 @@ Gold (`finish enig`) and 1 mm are what the slim board with its bare rings asks f
 - **A port or charger of 0.5 A.** 1 Mohm at `ISET` asks for 0.09 A, and what the pins of the controller leak adds up to 0.09 A more. The sheet of the IP2326 shows resistors
   for 0.5 to 1.5 A only, and does not say how it steps up with less. In its model it takes bursts of 1.2 A for some microseconds: an adapter with its capacitors bears them
   (`charges-at-an-old-port`), and `UsbHost(500mA)` of Nihilo, which looks at single moments, switches off.
-- **The plug pulled while it charges.** In that moment the model of the charger lets `LX` swing to 0.58 V below ground for 26 ns, through its own lower switch; its sheet allows 0.3 V and
-  does not say for how long. So no scenario of `hw/main.nhl` does it: the first board has to.
 - **How fast it charges to the end.** The hours above are the charge of the cells over the current that the resistors set, and some more for the end, where the current sinks.
 - Guesses in the simulation: 0.3 uH for the wires of the pack and as much for those of the motor, 110 uF on the motor board and that 5 mA lift them to
   1.5 V, 30 mohm by which the program judges a cell under load, and what the fan takes (k = 3.06e-9 Nm s2).

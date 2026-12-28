@@ -799,8 +799,20 @@ scenario plug-in-a-run for 5.2s {
     expect eye never "alarm"
 }
 
-// Pulled and put back within half a second, and pulled again, before it charges: the fan stays off until somebody presses, and goes on at its level. Pulled while it charges
-// the model of the charger lets LX swing 0.58 V below ground for 26 ns, through its own switch, and its data sheet allows 0.3: README.md, "What nobody has measured".
+// The plug is pulled while it charges, as everybody does every day: the lights show how full the pack is, then it sleeps. This one FAILS as long as the model of the charger lets its
+// pin LX swing 0.58 V below ground for 26 ns in that moment, where its data sheet allows 0.3 V: README.md, "What does not hold".
+scenario pulled-while-charging for 7s {
+    before ready
+    at 300ms set host.connected 1
+    at 2.8s set host.connected 0
+    expect current c1 0.62A..0.82A from 2.4s to 2.8s
+    expect current c1 ..15mA from 3s to 5s
+    expect eye "dark" from 5.5s to 7s
+    expect eye never "alarm"
+    expect drive never "awake"
+}
+
+// Pulled and put back within half a second, and pulled again, before it charges: the fan stays off until somebody presses, and goes on at its level.
 scenario plug-pulled-and-put-back for 11s {
     before ready
     at 1.2s press sw for 120ms
