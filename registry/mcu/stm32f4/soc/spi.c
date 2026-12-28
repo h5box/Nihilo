@@ -268,7 +268,7 @@ static void spi_frame_begins(nh_part *p, chip *c, int n) {
     else if (pad_connected(c, spi_blocks[n], SIG_MISO))
         nh_note_once(p,
                      "%s has nothing to answer: nothing was written to SPI_DR before a frame began, so the last one "
-                     "goes out again. No flag says so (RM 28.3.2)",
+                     "goes out again. No flag says so (RM " SECTION("28.3.2", "23.3.2") ")",
                      SPI_NAME);
     s->busy = true;
     s->count = 0;
@@ -281,7 +281,7 @@ static void spi_clocked(nh_part *p, chip *c, int n, bool high) {
     bool leading = high != !!(s->cr1 & CPOL), reads = leading == !(s->cr1 & CPHA);
     if (s->astray)
         nh_fault(p,
-                 "%s was selected while SCK was %s, but by its CPOL the clock rests %s (RM 28.3.1): the other side has "
+                 "%s was selected while SCK was %s, but by its CPOL the clock rests %s (RM " SECTION("28.3.1", "23.3.1") "): the other side has "
                  "another "
                  "mode, or the clock has no pull",
                  SPI_NAME, high ? "low" : "high", high ? "high" : "low");
@@ -425,9 +425,9 @@ static void spi_write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
         refuse(p, "receiving only, CRC or a single data line of SPI (SPI_CR1)");
     value &= ~SPI_CR1_REFUSED;
     if (s->busy && (changed & ~(SSI | SSM)))
-        nh_fault(p, "%s_CR1 changes while a frame is on its way (RM 28.5.1)", SPI_NAME);
+        nh_fault(p, "%s_CR1 changes while a frame is on its way (RM " SECTION("28.5.1", "23.5.1") ")", SPI_NAME);
     else if ((old & value & SPE) && (changed & (CPOL | CPHA | DFF)))
-        nh_fault(p, "CPOL, CPHA or DFF of %s changes while SPE = 1 (RM 28.3.1)", SPI_NAME);
+        nh_fault(p, "CPOL, CPHA or DFF of %s changes while SPE = 1 (RM " SECTION("28.3.1", "23.3.1") ")", SPI_NAME);
     if (s->flags & SPI_MODF) {
         value &= ~(SPE | MSTR);
         if (s->status_read)
@@ -443,9 +443,9 @@ static void spi_write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
 static void spi_write_dr(nh_part *p, chip *c, int n, uint32_t value, int bytes) {
     spi *s = &c->spi[n];
     if (s->waits)
-        nh_fault(p, "%s_DR is written while TXE = 0: the frame before is lost (RM 28.3.7)", SPI_NAME);
+        nh_fault(p, "%s_DR is written while TXE = 0: the frame before is lost (RM " SECTION("28.3.7", "23.3.3") ")", SPI_NAME);
     if (bytes == 1 && (s->cr1 & DFF))
-        nh_fault(p, "%s_DR is written 8 bits wide, but a frame has 16 (RM 28.5)", SPI_NAME);
+        nh_fault(p, "%s_DR is written 8 bits wide, but a frame has 16 (RM " SECTION("28.5", "23.5") ")", SPI_NAME);
     s->tx = (uint16_t)(s->cr1 & DFF ? value : value & 0xff);
     s->waits = true;
 }

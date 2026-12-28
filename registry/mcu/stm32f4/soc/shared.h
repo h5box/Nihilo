@@ -15,6 +15,12 @@
 #define TEXT(a) TEXT_(a)
 SOC_DECLARE();
 
+/* The chapter of the manual that a complaint names: that of the STM32F405, and that of the STM32F103, which has other
+ * numbers for the same things and takes the second. */
+#ifndef SECTION
+#define SECTION(f4, f1) f4
+#endif
+
 #define BIT(n) (1u << (n))
 #define NEVER UINT64_MAX
 
@@ -248,7 +254,7 @@ static void exti_edge(nh_part *p, chip *c, int line, bool high);
 
 /* syscfg.c: what a port holds after a reset, registers behind those that all chips have, whether a block listens to a
  * pad that has no function, which it then hears; and the interrupt of a line of EXTI */
-static void port_starts(port *port, int n);
+static void port_starts(chip *c, int n);
 static bool port_has_more(uint32_t reg);
 static uint32_t port_reads_more(const port *port, uint32_t reg);
 static void port_writes_more(nh_part *p, chip *c, port *port, uint32_t reg, uint32_t value, int bytes);

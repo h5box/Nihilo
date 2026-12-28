@@ -282,7 +282,7 @@ static void gpio_reset(nh_part *p, chip *c, int n) {
                 disconnect(p, c, 16 * n + bit, pad_function(c, 16 * n + bit));
     uint16_t idr = port->idr;
     *port = (struct port){.idr = idr};
-    port_starts(port, n);
+    port_starts(c, n);
     for (int pad = 16 * n; pad < 16 * n + 16; pad++)
         if (pad_mode(c, pad) == MODE_ALTERNATE)
             connect(p, c, pad, 0);
@@ -321,51 +321,31 @@ static void gpio_lock(port *port, uint32_t value) {
     port->lckr = value & 0xffff;
 }
 
-/* A register that says how pins work, with so many bits for each from the pin `first` on. */
-static void gpio_configure(nh_part *p, chip *c, int n, uint32_t *word, uint32_t value, int first, int bits) {
-    port *port = &c->port[n];
-    uint32_t changed = 0;
-    for (int i = 0; i < 32 / bits && first + i < 16; i++) {
-        uint32_t field = (BIT(bits) - 1) << bits * i;
-        if (!((value ^ *word) & field))
-            continue;
-        if (port->lock_step == FIXED_PINS && (port->lckr & BIT(first + i))) {
-            nh_fault(p, PAD_FORMAT " is locked by GPIOx_LCKR and keeps its settings (RM 8.3.6)",
-                     PAD_NAME(16 * n + first + i));
-            value = (value & ~field) | (*word & field);
-        } else if (bonded(c, 16 * n + first + i)) {
-            changed |= BIT(first + i);
-        }
-    }
+/* Whether a pin keeps its settings because the port is locked */
+static bool pad_locked(nh_part *p, const chip *c, int pad) {
+    const port *port = &c->port[pad >> 4];
+    if (port->lock_step != FIXED_PINS || !(port->lckr & BIT(pad & 15)))
+        return false;
+    nh_fault(p, PAD_FORMAT " is locked by GPIOx_LCKR and keeps its settings (RM " SECTION("8.3.6", "8.1.6") ")",
+             PAD_NAME(pad));
+    return true;
+}
+
+/* Before and after other settings of some pins, given as bits: peripherals let go of them, and hear them again. */
+static void pads_leave(nh_part *p, chip *c, int n, uint32_t changed) {
     uint32_t was = 0;
     for (int bit = 0; bit < 16; bit++)
         if ((changed >> bit & 1) && pad_mode(c, 16 * n + bit) == MODE_ALTERNATE)
             was |= BIT(bit);
-    bool functions_change = word == &port->moder || word == port->afr || word == port->afr + 1;
-    for (int bit = 0; functions_change && bit < 16; bit++)
+    for (int bit = 0; bit < 16; bit++)
         if (was >> bit & 1)
             disconnect(p, c, 16 * n + bit, pad_function(c, 16 * n + bit));
-    *word = value;
-    port_sort(c, n);
-    for (int bit = 0; functions_change && bit < 16; bit++)
+}
+
+static void pads_join(nh_part *p, chip *c, int n, uint32_t changed) {
+    for (int bit = 0; bit < 16; bit++)
         if ((changed >> bit & 1) && pad_mode(c, 16 * n + bit) == MODE_ALTERNATE)
             connect(p, c, 16 * n + bit, pad_function(c, 16 * n + bit));
-    for (int bit = 0; bit < 16; bit++)
-        if (changed >> bit & 1)
-            pad_refresh(p, c, 16 * n + bit);
-#ifdef PULSES
-    if (changed && (functions_change || word == &port->otyper))
-        timers_rewired(p, c);
-#endif
-    for (int bit = 0; word == &port->moder && bit < 16; bit++) {
-        uint32_t mode = pad_mode(c, 16 * n + bit);
-        if ((changed >> bit & 1) && !(port->listens >> bit & 1) && (mode == MODE_OUT || mode == MODE_ALTERNATE))
-            nh_level_set(p, c->pin_of[16 * n + bit], true);
-    }
-    /* The two wires of SWD are the function 0 of PA13 and PA14. */
-    for (int pad = 13; n == 0 && functions_change && pad <= 14; pad++)
-        if (changed >> pad & 1)
-            nh_debugger_off(p, c->pin_of[pad], pad_mode(c, pad) != MODE_ALTERNATE || pad_function(c, pad) != 0);
 }
 
 /* ------------------------------------------------------------------- EXTI */

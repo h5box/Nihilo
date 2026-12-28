@@ -40,6 +40,7 @@ enum { CRM_PICLKS = 0x68, CRM_PLLRESVD = 0x7c, CRM_MISC1 = 0xa0, CRM_MISC2 = 0xa
 
 /* Where PPRE1 and PPRE2 stand in RCC_CFGR */
 enum { PPRE1_AT = 10, PPRE2_AT = 13 };
+#define CFGR_BITS 0xfffffcf3u
 
 #include "mcu/stm32f4/soc/rcc.c"
 #include "mcu/stm32f4/soc/rcc_map.c"

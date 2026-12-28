@@ -47,8 +47,10 @@ enum {
 #define DDS BIT(9)
 #define EOCS BIT(10)
 #define ALIGN BIT(11)
+#ifndef ADC_OLD_CR2
 #define JSWSTART BIT(22)
 #define SWSTART BIT(30)
+#endif
 /* The common CCR */
 #define VBATE BIT(22)
 #define TSVREFE BIT(23)
@@ -59,6 +61,15 @@ typedef struct adc_trigger {
     uint8_t timer; /* 0 for the line of EXTI */
     uint8_t what;  /* what it tells, or the number of the line */
 } adc_trigger;
+/* The converters of an STM32F103 are older (ADC_OLD_CR2): the bits of ADC_CR2 stand elsewhere, its adc_own.c takes what
+ * is written there; nothing tells that a result was lost, the next one takes its place; and requests for DMA never end. */
+#ifdef ADC_OLD_CR2
+enum { TELLS_LOSS = false, ASKS_ON = true, INJECTED_ENDS = EOC };
+static uint32_t trigger_polarity(const adc *a, int group);
+static void write_adc_cr2(nh_part *p, chip *c, int n, uint32_t value);
+#else
+enum { TELLS_LOSS = true, ASKS_ON = false, INJECTED_ENDS = 0 };
+#endif
 /* What each chip has of its own, in a file behind this one */
 static adc_trigger trigger_of(const adc *a, int group);
 static int adc_pad(int n, int channel);    /* that of a channel, or -1 */
@@ -201,9 +212,12 @@ static void adc_start(nh_part *p, chip *c, int n, int group) {
     adc_partner(p, c, n, group);
 }
 
+/* Which edges of its trigger a group starts with */
+#ifndef ADC_OLD_CR2
 static uint32_t trigger_polarity(const adc *a, int group) {
     return a->cr2 >> (group == REGULAR ? 28 : 20) & 3;
 }
+#endif
 
 /* Whether a group hears its trigger */
 static bool awaits(const adc *a, int group) {
@@ -294,7 +308,7 @@ static void regular_over(nh_part *p, chip *c, int n, uint32_t result) {
     bool last = a->rank[REGULAR] >= group_length(a, REGULAR), dma = (a->cr2 & ADC_DMA) && !a->frozen;
     /* 13.8.1 and 13.8.2: with DMA or EOCS a result that nobody has read counts as lost. The older one
      * stays, and no conversion goes on. */
-    if (adc_loses(c, n) || (dma && a->asks) || ((a->cr2 & EOCS) && (a->sr & EOC))) {
+    if (TELLS_LOSS && (adc_loses(c, n) || (dma && a->asks) || ((a->cr2 & EOCS) && (a->sr & EOC)))) {
         a->sr |= OVR;
         a->asks = false;
         a->rank[REGULAR] = a->left[REGULAR] = 0;
@@ -333,7 +347,7 @@ static void conversion_over(nh_part *p, chip *c, int n) {
         a->jdr[rank] = result;
         if (a->rank[INJECTED] >= group_length(a, INJECTED)) {
             a->rank[INJECTED] = 0;
-            a->sr |= JEOC;
+            a->sr |= JEOC | INJECTED_ENDS;
         }
     }
     adc_next(p, c, n, false);
@@ -343,7 +357,7 @@ static void conversion_over(nh_part *p, chip *c, int n) {
 static void adc_moved(nh_part *p, chip *c, int request) {
     (void)p;
     for (int n = 0; n < ADCS; n++)
-        if (request == ADC_REQUEST(n) && !(c->adc[n].cr2 & DDS))
+        if (request == ADC_REQUEST(n) && !ASKS_ON && !(c->adc[n].cr2 & DDS))
             c->adc[n].frozen = true;
     adc_all_moved(c, request);
 }
@@ -431,12 +445,13 @@ static uint32_t adc_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
 
 static void write_adc_cr1(nh_part *p, adc *a, int n, uint32_t value) {
     if ((value & JAUTO) && (value & (DISCEN | JDISCEN)))
-        nh_fault(p, "JAUTO of ADC%d goes with no discontinuous mode (RM 13.3.10)", n + 1);
+        nh_fault(p, "JAUTO of ADC%d goes with no discontinuous mode (RM " SECTION("13.3.10", "11.3.10") ")", n + 1);
     if ((value & DISCEN) && (value & JDISCEN))
-        nh_fault(p, "ADC%d has both groups in discontinuous mode (RM 13.3.10)", n + 1);
+        nh_fault(p, "ADC%d has both groups in discontinuous mode (RM " SECTION("13.3.10", "11.3.10") ")", n + 1);
     a->cr1 = value & ADC_CR1_BITS;
 }
 
+#ifndef ADC_OLD_CR2
 static void write_adc_cr2(nh_part *p, chip *c, int n, uint32_t value) {
     adc *a = &c->adc[n];
     uint32_t old = a->cr2;
@@ -454,15 +469,16 @@ static void write_adc_cr2(nh_part *p, chip *c, int n, uint32_t value) {
     if (value & ~old & ADC_DMA)
         a->frozen = false;
     if ((value & (SWSTART | JSWSTART)) && !(value & ADON))
-        nh_fault(p, "ADC%d is started while ADON = 0, and does nothing (RM 13.13.3)", n + 1);
+        nh_fault(p, "ADC%d is started while ADON = 0, and does nothing (RM " SECTION("13.13.3", "11.12.3") ")", n + 1);
     if ((a->cr1 & JAUTO) && (value & (JSWSTART | 3u << 20)))
-        nh_fault(p, "the injected group of ADC%d is started or has a trigger along with JAUTO (RM 13.3.9)", n + 1);
+        nh_fault(p, "the injected group of ADC%d is started or has a trigger along with JAUTO (RM " SECTION("13.3.9", "11.3.9") ")", n + 1);
     if (value & JSWSTART)
         adc_start(p, c, n, INJECTED);
     if (value & SWSTART)
         adc_start(p, c, n, REGULAR);
     adc_listens_anew(p, c);
 }
+#endif
 
 static void adc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
     adc *a = &c->adc[n];

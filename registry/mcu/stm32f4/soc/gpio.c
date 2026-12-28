@@ -8,6 +8,45 @@ static void function_missing(nh_part *p, int pad, uint32_t number, bool there) {
         nh_fault(p, PAD_FORMAT " has no alternate function %u", PAD_NAME(pad), (unsigned)number);
 }
 
+/* A register that says how pins work, with so many bits for each from the pin `first` on. */
+static void gpio_configure(nh_part *p, chip *c, int n, uint32_t *word, uint32_t value, int first, int bits) {
+    port *port = &c->port[n];
+    uint32_t changed = 0;
+    for (int i = 0; i < 32 / bits && first + i < 16; i++) {
+        uint32_t field = (BIT(bits) - 1) << bits * i;
+        if (!((value ^ *word) & field))
+            continue;
+        if (pad_locked(p, c, 16 * n + first + i)) {
+            value = (value & ~field) | (*word & field);
+        } else if (bonded(c, 16 * n + first + i)) {
+            changed |= BIT(first + i);
+        }
+    }
+    bool functions_change = word == &port->moder || word == port->afr || word == port->afr + 1;
+    if (functions_change)
+        pads_leave(p, c, n, changed);
+    *word = value;
+    port_sort(c, n);
+    if (functions_change)
+        pads_join(p, c, n, changed);
+    for (int bit = 0; bit < 16; bit++)
+        if (changed >> bit & 1)
+            pad_refresh(p, c, 16 * n + bit);
+#ifdef PULSES
+    if (changed && (functions_change || word == &port->otyper))
+        timers_rewired(p, c);
+#endif
+    for (int bit = 0; word == &port->moder && bit < 16; bit++) {
+        uint32_t mode = pad_mode(c, 16 * n + bit);
+        if ((changed >> bit & 1) && !(port->listens >> bit & 1) && (mode == MODE_OUT || mode == MODE_ALTERNATE))
+            nh_level_set(p, c->pin_of[16 * n + bit], true);
+    }
+    /* The two wires of SWD are the function 0 of PA13 and PA14. */
+    for (int pad = 13; n == 0 && functions_change && pad <= 14; pad++)
+        if (changed >> pad & 1)
+            nh_debugger_off(p, c->pin_of[pad], pad_mode(c, pad) != MODE_ALTERNATE || pad_function(c, pad) != 0);
+}
+
 enum {
     GPIO_MODER = 0x00,
     GPIO_OTYPER = 0x04,

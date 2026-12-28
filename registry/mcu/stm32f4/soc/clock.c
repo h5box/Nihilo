@@ -31,8 +31,9 @@ enum { RCC_SSCGR = 0x80, RCC_PLLI2SCFGR = 0x84 };
 #define NO_RESETS (CCMDATARAMEN | BIT(18))          /* and BKPSRAM */
 #define LPEN_MEMORIES (BIT(15) | BIT(16) | BIT(17)) /* the flash and both SRAMs, which have no enable (RM 7.3.15) */
 
-/* Where PPRE1 and PPRE2 stand in RCC_CFGR */
+/* RCC_CFGR: where PPRE1 and PPRE2 stand, and the bits that it has */
 enum { PPRE1_AT = 10, PPRE2_AT = 13 };
+#define CFGR_BITS 0xfffffcf3u
 
 #include "rcc.c"
 #include "rcc_map.c"

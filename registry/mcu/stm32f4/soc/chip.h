@@ -59,6 +59,9 @@ enum { TIMERS = 14, USARTS = 6, SPIS = 3 };
 
 #include "shared.h"
 
+#include "i2c.h"
+#include "timer.h"
+
 #define RESET_BOR BIT(25) /* beside those of shared.h */
 #define DESIGNER 0x20     /* JEP106: STMicroelectronics */
 /* Pads that the chip itself pulls low while it is in reset: none */
@@ -73,9 +76,6 @@ enum { TIMERS = 14, USARTS = 6, SPIS = 3 };
 
 /* What asks for DMA, by the names of tables 43 and 44; those of a timer in the order of the bits of its
  * SR. Whether a stream hears it is a matter of dma.c. */
-#define TIMER_REQUESTS(timer)                                                                                          \
-    REQ_##timer##_UP, REQ_##timer##_CH1, REQ_##timer##_CH2, REQ_##timer##_CH3, REQ_##timer##_CH4, REQ_##timer##_COM,   \
-        REQ_##timer##_TRIG
 enum {
     REQ_NONE,
     TIMER_REQUESTS(TIM1),
@@ -101,27 +101,6 @@ enum {
     REQUESTS,
 };
 
-/* A timer: four channels, the external trigger and the break */
-enum { INPUTS = 6 };
-typedef struct timer {
-    uint32_t cr1, cr2, smcr, dier, flags, ccmr[2], ccer, bdtr, dcr;
-    uint32_t cnt, psc, arr, repeat, ccr[4];
-    uint32_t psc_now, arr_now, repeat_left, ccr_now[4], ccmr_now[2], ccer_now; /* preloaded ones in use */
-    uint32_t top;                                                              /* the highest count it can hold */
-    uint32_t divider;   /* cycles of HCLK per clock of the prescaler */
-    uint32_t tick;      /* cycles, or edges of an external clock, since the last count */
-    uint64_t base;      /* cycle */
-    uint64_t turned[4]; /* cycles in which OCxREF changed */
-    uint64_t broke;     /* cycle in which MOE went */
-    uint64_t settles[INPUTS];
-    uint8_t ref;                  /* OCxREF */
-    uint8_t oc;                   /* levels of the outputs as told to others */
-    uint8_t raw, input;           /* inputs before and after their filters */
-    uint8_t captured[4], divided; /* edges since the last that counted */
-    bool breaking;                /* the break input is active */
-    bool clocked, down, trigger, told_cen;
-} timer;
-
 /* The blocks and interrupts of the serial ports, and what they ask the DMA with */
 #define USART_BLOCKS B_USART1, B_USART2, B_USART3, B_UART4, B_UART5, B_USART6
 #define USART_IRQS IRQ_USART1, IRQ_USART2, IRQ_USART3, IRQ_UART4, IRQ_UART5, IRQ_USART6
@@ -131,6 +110,18 @@ typedef struct timer {
 #define SPI_IRQS IRQ_SPI1, IRQ_SPI2, IRQ_SPI3
 #define SPI_SENDS(n) (REQ_SPI1_TX + (n))
 #define SPI_RECEIVES(n) (REQ_SPI1_RX + (n))
+
+#define I2C_IRQS {IRQ_I2C1_EV, IRQ_I2C1_ER}, {IRQ_I2C2_EV, IRQ_I2C2_ER}, {IRQ_I2C3_EV, IRQ_I2C3_ER}
+
+/* Tables 95, 99 and 102: the timers behind ITR0 to ITR3 of each */
+#define TIMER_MASTERS                                                                                                  \
+    [0] = {5, 2, 3, 4}, [1] = {1, 8, 3, 4}, [2] = {1, 2, 5, 4}, [3] = {1, 2, 3, 8}, [4] = {2, 3, 4, 8},                \
+    [7] = {1, 2, 4, 5}, [8] = {2, 3, 10, 11}, [11] = {4, 5, 13, 14}
+#define TIMER_BOTH_EDGES true
+/* TIMx_OR, 18.4.19, 18.4.20 and 19.5.11: which timers have it, and what of it is refused */
+#define TIMER_HAS_OR(block) ((block) == B_TIM2 || (block) == B_TIM5 || (block) == B_TIM11)
+#define TIMER_OR_REFUSED(block, value)                                                                                 \
+    ((block) == B_TIM11 ? ((value) & 3) == 2 : ((value) & ((block) == B_TIM2 ? 0xc00 : 0xc0)) != 0)
 
 /* Those of the converters: requests, thresholds after a reset, the bits of their registers, and how long they take to
  * wake up (DS table 67, tSTAB) */
@@ -201,26 +192,6 @@ typedef struct can_filters {
 } can_filters;
 
 enum { I2CS = 3 };
-typedef struct i2c {
-    uint32_t cr1, cr2, oar1, oar2, sr1, sr2, ccr, trise;
-    uint32_t txdr, rxdr, shift, pec;
-    uint32_t read_flags; /* SR1 as it was last read */
-    uint8_t state, job, stage;
-    uint8_t bit;             /* rising edges of SCL in the present byte */
-    bool scl, sda;           /* levels on the wires */
-    bool pull_scl, pull_sda; /* what the block holds low */
-    bool placed;             /* SDA has its level for the present pulse */
-    bool answered;           /* the last byte sent was acknowledged */
-    bool next_ack;           /* for the byte after the present one, see POS */
-    bool loaded;             /* the shift register waits for the clock */
-    bool refused;            /* the last byte was not acknowledged, by whoever took it */
-    bool full;               /* the shift register holds a byte that DR has no room for */
-    bool selected;           /* by a 10-bit address */
-    bool late;               /* as a target that may not stretch: DR has had nothing for this byte */
-    bool calls[2];           /* its interrupts, for events and errors */
-    uint64_t since;          /* start of the present phase of SCL */
-    uint64_t free_at;        /* when the next START may come */
-} i2c;
 
 /* OTG_FS as a device: four endpoints each way, and RAM for all FIFOs */
 enum { USB_ENDS = 4, USB_WORDS = 320 };

@@ -248,7 +248,7 @@ static void write_cfgr(nh_part *p, chip *c, uint32_t value) {
         value = (value & ~SW) | (c->rcc.cfgr & SW);
     }
     bool switches = (value ^ c->rcc.cfgr) & SW;
-    c->rcc.cfgr = (value & 0xfffffcf3) | (c->rcc.cfgr & SWS);
+    c->rcc.cfgr = (value & CFGR_BITS) | (c->rcc.cfgr & SWS);
     if (switches)
         wait_cycle(c, WAIT_SWITCH, c->cycle + SWITCH_CYCLES);
     clocks_update(p, c);

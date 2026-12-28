@@ -391,11 +391,8 @@ static uint32_t master_mode(const timer *t) {
     return t->cr2 >> 4 & 7;
 }
 
-/* Tables 95, 99 and 102: the numbers of the timers that ITR0 to ITR3 of a timer lead to */
-static const uint8_t masters[TIMERS][4] = {
-    [0] = {5, 2, 3, 4}, [1] = {1, 8, 3, 4}, [2] = {1, 2, 5, 4},   [3] = {1, 2, 3, 8},
-    [4] = {2, 3, 4, 8}, [7] = {1, 2, 4, 5}, [8] = {2, 3, 10, 11}, [11] = {4, 5, 13, 14},
-};
+/* The numbers of the timers that ITR0 to ITR3 of a timer lead to */
+static const uint8_t masters[TIMERS][4] = {TIMER_MASTERS};
 
 /* TIM10, 11, 13 and 14 have no trigger output and give their output 1. */
 static int tells_others(int n) {
@@ -624,9 +621,10 @@ static uint64_t filter_time(const timer *t, uint32_t code) {
     return (uint64_t)samples[code] * spacing[code] * unit * t->divider;
 }
 
-/* 17.4.9: whether an input takes this edge. Both bits set mean both edges. */
+/* 17.4.9: the bits of CCER that say which edges an input takes. Where a timer knows both, both edges count. */
+#define EDGE_BITS (TIMER_BOTH_EDGES ? CCP | CCNP : CCP)
 static bool edge_counts(uint32_t enable, bool high) {
-    return (enable & (CCP | CCNP)) == (CCP | CCNP) || high != ((enable & CCP) != 0);
+    return (enable & EDGE_BITS) == (CCP | CCNP) || high != ((enable & CCP) != 0);
 }
 
 static void capture(nh_part *p, chip *c, int n, int channel) {
@@ -720,7 +718,7 @@ static bool trigger_level(const chip *c, int n) {
         return ((t->input & BIT(INPUT_ETR)) != 0) != ((t->smcr & ETP) != 0);
     if (source == TI1_LEVEL || source == TI2_LEVEL) {
         int input = source == TI2_LEVEL;
-        return ((t->input & BIT(input)) != 0) != ((t->ccer >> 4 * input & (CCP | CCNP)) == CCP);
+        return ((t->input & BIT(input)) != 0) != ((t->ccer >> 4 * input & EDGE_BITS) == CCP);
     }
     for (int m = 0; m < TIMERS; m++) {
         if (!follows(c, n, m))
@@ -742,7 +740,7 @@ static void slave(nh_part *p, chip *c, int n, int input, bool high) {
         timer_trigger(p, c, n, true);
         c->tim[n].trigger = false;
     } else if ((source == TI1_LEVEL && input == 0) || (source == TI2_LEVEL && input == 1)) {
-        if ((enable & (CCP | CCNP)) == (CCP | CCNP) && slave_mode(t) != GATED)
+        if ((enable & EDGE_BITS) == (CCP | CCNP) && slave_mode(t) != GATED)
             timer_trigger(p, c, n, true);
         else
             timer_trigger(p, c, n, edge_counts(enable & CCP, high));
@@ -926,7 +924,7 @@ static bool timer_has(const timer_traits *has, uint32_t reg) {
     case TIM_BDTR:
         return advanced(has);
     case TIM_OR:
-        return has->block == B_TIM2 || has->block == B_TIM5 || has->block == B_TIM11;
+        return TIMER_HAS_OR(has->block);
     }
     return false;
 }
@@ -992,7 +990,7 @@ static uint32_t timer_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) 
 
 static void write_cr1(nh_part *p, timer *t, const timer_traits *has, uint32_t value) {
     if ((t->cr1 & CEN) && !(t->cr1 & CMS) && (value & CMS))
-        nh_fault(p, "%s is switched to centre-aligned mode while it runs (RM 17.4.1)", has->name);
+        nh_fault(p, "%s is switched to centre-aligned mode while it runs (RM " SECTION("17.4.1", "13.4.1") ")", has->name);
     if (!has->centred)
         value &= ~(CMS | DIR);
     t->cr1 = value & (has->channels ? 0x3ff : 0x8f);
@@ -1005,7 +1003,7 @@ static void write_cr1(nh_part *p, timer *t, const timer_traits *has, uint32_t va
 
 static void write_cr2(nh_part *p, timer *t, const timer_traits *has, uint32_t value) {
     if (((value ^ t->cr2) & 0x7f00) && (t->bdtr >> 8 & 3))
-        nh_fault(p, "the idle levels in %s_CR2 are locked (RM 17.4.2)", has->name);
+        nh_fault(p, "the idle levels in %s_CR2 are locked (RM " SECTION("17.4.2", "13.4.2") ")", has->name);
     t->cr2 = value & (advanced(has) ? 0x7ffd : has->channels ? 0xf8 : 0x70);
 }
 
@@ -1014,9 +1012,9 @@ static void write_smcr(nh_part *p, chip *c, int n, uint32_t value) {
     timer next = {.smcr = value & (traits[n].centred ? 0xfff7 : 0xf7)};
     uint32_t mode = slave_mode(&next), source = trigger_source(&next);
     if (!traits[n].centred && ((mode >= ENCODER_TI1 && mode <= ENCODER_BOTH) || source == FROM_ETR))
-        nh_fault(p, "%s has neither an encoder mode nor an external trigger (RM 19.4.2)", traits[n].name);
+        nh_fault(p, "%s has neither an encoder mode nor an external trigger (RM " SECTION("19.4.2", "14.4.3") ")", traits[n].name);
     if (slave_mode(t) && mode && source != trigger_source(t))
-        nh_fault(p, "TS in %s_SMCR changes while a slave mode is selected (RM 17.4.3)", traits[n].name);
+        nh_fault(p, "TS in %s_SMCR changes while a slave mode is selected (RM " SECTION("17.4.3", "13.4.3") ")", traits[n].name);
     t->smcr = next.smcr;
     /* The master may have run on without anybody who listened. */
     for (int m = 0; m < TIMERS; m++) {
@@ -1045,7 +1043,7 @@ static void write_ccmr(nh_part *p, timer *t, int half, uint32_t value) {
         int i = 2 * half + k;
         uint32_t now = value >> 8 * k, before = old >> 8 * k;
         if (((now ^ before) & CC_SELECT) && (t->ccer >> 4 * i & CCE))
-            nh_fault(p, "CC%dS in TIMx_CCMRx changes while the channel is on (RM 17.4.7)", i + 1);
+            nh_fault(p, "CC%dS in TIMx_CCMRx changes while the channel is on (RM " SECTION("17.4.7", "13.4.7") ")", i + 1);
         if ((now & CC_SELECT) == CC_SELECT)
             refuse(p, "TRC as input of a capture channel (CCxS = 11b)");
         if (now & CC_SELECT)
@@ -1063,9 +1061,9 @@ static void write_ccmr(nh_part *p, timer *t, int half, uint32_t value) {
 static void write_ccer(nh_part *p, timer *t, const timer_traits *has, uint32_t value) {
     uint32_t mask = 0;
     for (int i = 0; i < has->channels; i++)
-        mask |= (i < has->complementary ? 15u : CCE | CCP | CCNP) << 4 * i;
+        mask |= (i < has->complementary ? 15u : CCE | EDGE_BITS) << 4 * i;
     if (((value ^ t->ccer) & 0xaaaa) && (t->bdtr >> 8 & 3) >= 2)
-        nh_fault(p, "the polarities in %s_CCER are locked (RM 17.4.9)", has->name);
+        nh_fault(p, "the polarities in %s_CCER are locked (RM " SECTION("17.4.9", "13.4.9") ")", has->name);
     t->ccer = value & mask;
     t->ccer_now = t->cr2 & CCPC ? (t->ccer & ~OC_ENABLES) | (t->ccer_now & OC_ENABLES) : t->ccer;
     for (int i = 0; i < 4; i++)
@@ -1085,7 +1083,7 @@ static void write_bdtr(nh_part *p, chip *c, int n, uint32_t value) {
     if (lock >= 2)
         fixed |= OSSR | OSSI;
     if ((value ^ t->bdtr) & fixed & ~(3u << 8))
-        nh_fault(p, "%s_BDTR is locked at level %u and keeps some bits (RM 17.4.18)", traits[n].name, (unsigned)lock);
+        nh_fault(p, "%s_BDTR is locked at level %u and keeps some bits (RM " SECTION("17.4.18", "13.4.18") ")", traits[n].name, (unsigned)lock);
     bool was_on = t->bdtr & MOE;
     t->bdtr = (value & ~fixed) | (t->bdtr & fixed);
     if (was_on && !(t->bdtr & MOE))
@@ -1188,7 +1186,7 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         write_bdtr(p, c, n, value);
         break;
     case TIM_OR: /* 18.4.19, 18.4.20 and 19.5.11 */
-        if (has->block == B_TIM11 ? (value & 3) == 2 : value & (has->block == B_TIM2 ? 0xc00 : 0xc0))
+        if (TIMER_OR_REFUSED(has->block, value))
             refuse(p, "another source of a trigger or an input of a timer (TIMx_OR)");
         break;
     case TIM_DCR: /* 17.4.19: what it says counts once somebody uses TIMx_DMAR */
