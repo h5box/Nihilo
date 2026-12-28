@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMx24, LMx24x, LMx24xx, LM2902, LM2902x, LM2902xx, LM2902xxx Quadruple Operational Amplifiers",,,,,1
+document,SLOS066AE,,,,,1
+revision,AE,,,,,1
+date,SEPTEMBER 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm324.pdf,,,,,-
+sha256,8d05ec37b90899f16c1c21e92dfeac6302c9a0f24de09858303474a98baa8610,,,,,-
+pages,65,,,,,-
+number,LM324BIDR,SOIC-14,-40C..85C,reel 3000,-,34
+number,LM324BAIDR,SOIC-14,-40C..85C,reel 3000,offset=2mV,34

@@ -1,0 +1,27 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,4,-,x,-,1
+offset,-,0.6,3.0,mV,-,7
+offset_hot,-,-,4.0,mV,-,7
+offset_drift,-,7,-,uV/C,-,7
+bias_current,-,10,35,nA,-,7
+common_low,0,-,-,V,-,7
+common_high,-,-,-2,V,-,7
+gain,25000,100000,-,V/V,rl=10kohm..; VS=15V VO=1V..11V connected to V-,7
+bandwidth,-,1.2,-,MHz,-,7
+slew,-,0.5,-,V/us,-,7
+swing_low,-,100,150,mV,rl=-; IOUT=50uA,8
+swing_low,-,5,20,mV,rl=..10kohm; VS=5V connected to V- TA=-40C..85C,8
+swing_high,-,1.35,1.5,V,rl=-; IOUT=50uA,8
+short_source,-,40,60,mA,-,8
+short_sink,-,40,60,mA,-,8
+output_ohms,-,300,-,ohm,; f=1MHz IO=0A,8
+load_capacitance,-,100,-,pF,-,8
+supply_current,-,240,300,uA,; VS=5V IO=0A TA=-40C..85C,8
+supply_current_of,-,one,-,-,-,8
+theta_jb,-,57.5,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

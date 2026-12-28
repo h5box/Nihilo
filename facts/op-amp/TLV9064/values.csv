@@ -1,0 +1,31 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,4,-,x,-,1
+offset,-,0.3,1.6,mV,; vs=5V,13
+offset_hot,-,-,2,mV,; vs=5V ta=-40C..125C,13
+offset_drift,-,0.53,-,uV/C,; vs=5V ta=-40C..125C,13
+bias_current,-,0.5,-,pA,-,13
+common_low,-0.1,-,-,V,; vs=1.8V..5.5V,13
+common_high,-,-,0.1,V,; vs=1.8V..5.5V,13
+gain,-,100,-,dB,rl=10kohm; vs=1.8V,13
+bandwidth,-,10,-,MHz,; vs=5V g=1,13
+slew,-,6.5,-,V/us,; vs=5V g=1,13
+swing_low,-,-,20,mV,rl=10kohm; vs=5.5V,13
+swing_low,-,-,60,mV,rl=2kohm; vs=5.5V,13
+swing_high,-,-,20,mV,rl=10kohm; vs=5.5V,13
+swing_high,-,-,60,mV,rl=2kohm; vs=5.5V,13
+short_source,-,50,-,mA,; vs=5V,14
+short_sink,-,50,-,mA,; vs=5V,14
+output_ohms,-,100,-,ohm,; vs=5V f=10MHz,14
+load_capacitance,-,100,-,pF,-,1
+supply_current,-,538,800,uA,; vs=5.5V io=0mA,14
+supply_current_of,-,one,-,-,-,14
+theta_jb,-,63,-,C/W,-,12
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,10
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,V+,-,-,pin=IN1-/IN1+,10
+counts_from,-,V+,-,-,pin=IN2-/IN2+,10
+counts_from,-,V+,-,-,pin=IN3-/IN3+,10
+counts_from,-,V+,-,-,pin=IN4-/IN4+,10

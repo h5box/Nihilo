@@ -1,0 +1,9 @@
+pad,name,kind
+1,BAT,analog
+2,VDD,power-in
+3,VSS,ground
+4,CS,analog
+5,CTR,input
+6,PACK,analog
+7,DSG,output
+8,CHG,output

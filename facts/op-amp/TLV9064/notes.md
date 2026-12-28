@@ -1,0 +1,10 @@
+- `source.csv`: `TLV9064IDR.A` (p37) is skipped as a `.A` plating/variant suffix. Other TLV9064 order numbers on p37 use PW (TSSOP-14), RTE (WQFN-16), or RUC (QFN-14), not SOIC-14.
+- `limits.csv` `amps`: Absolute Maximum Ratings (p10) lists Output short-circuit as "Continuous" (one amplifier per package) without a numeric mA limit, so `amps` is `-`; EC table (p14) gives typical `ISC` = ±50 mA at `VS = 5 V`.
+- `limits.csv` `absolute` / `over-supply`: Signal input pins have rail-relative bounds `(V-) - 0.5 V` to `(V+) + 0.5 V` (and input current limit ±10 mA for signals >0.5 V beyond rails). Differential input voltage max is `(V+) - (V-) + 0.2 V`. Outputs have no absolute voltage rating printed.
+- `limits.csv` `esd-hbm`: Section 6.2 (p10) gives ±2500 V for TLV9061 packages and ±4000 V for "ALL OTHER PACKAGES" (which includes TLV9064).
+- `values.csv` `gain`: First printed line is `VS = 1.8 V, RL = 10 kΩ`: 100 dB typ (no min). The second line (`VS = 5.5 V, RL = 10 kΩ`) has 104 dB min / 130 dB typ.
+- `values.csv` `supply_current`: Per rule 6c, `typical` is 538 µA from the 25 °C line (25 °C max is 750 µA), while `most` is 800 µA from the widest temperature line (`-40 °C to 125 °C`).
+- `values.csv` `output_ohms`: `ZO` is specified at `f = 10 MHz` (100 Ω typ, p14).
+- `values.csv` `load_capacitance`: Section 3 Description (p1) states "the capacitive load drive of the TLV906x is 100pF" without specifying gain; settling time (p13) also uses `G = +1, CL = 100 pF`.
+- PDF typo spotted on p12 (section 6.7, unrelated part TLV9062S): table header prints `TLV9002S` and `14 PINS` under `DGS (VSSOP)` 10-pin column. Does not affect TLV9064 (section 6.8).
+- `values.csv` `counts_from`: grouped per channel as `pin=INx-/INx+` because `facts.py:295` calls `.strip("-")` on `pin=`, which strips trailing `-` from standalone `pin=IN1-` (`values()` still expands each pair identically).
