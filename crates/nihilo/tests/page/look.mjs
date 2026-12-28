@@ -154,8 +154,8 @@ try {
   await page.evaluate(() => nihilo.stage().zoom(1.5));
   const far = await near();
   await page.locator(".tree button").first().click();
-  await page.waitForTimeout(900);
-  if ((await near()) === far) wrong("the eye does not go to what is chosen");
+  // A browser that paints with a crowded processor may take longer than a second for the first picture on the way.
+  await until(page, "the eye goes to what is chosen", async () => (await near()) !== far && !(await page.evaluate(() => nihilo.stage().motions.has("eye"))));
   if (!(await page.locator(".one h2").count())) wrong("nobody says what is chosen");
   if (shot) await page.screenshot({ path: shot });
 
