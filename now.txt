@@ -1,6 +1,6 @@
-pp-b-sim3: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 simulator 3
-test weak_supply_with_100_nanofarads ... ok
-test weak_supply_with_100_picofarads ... ok
-test weak_supply_with_1_nanofarad ... ok
-test random_circuits ... ok
-test sentinel_board has been running for over 60 seconds
+pp-b-lab: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 attacks and production test
+    an_attack_by_its_name_watches_its_own_scenario
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.10s
+     Running tests/evolve.rs (/opt/nihilo-worker/target/debug/build/nihilo-lab/8d1b8e421173b205/out/evolve-8d1b8e421173b205)
+running 18 tests
+test a_filter_as_small_as_allowed ... ok
