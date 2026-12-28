@@ -1,0 +1,8 @@
+- Official Nanjing Shiheng approval sheet for `MF58-103F 3950` (10 pages, Chinese, UL file `E240991`, CQC `CQC09001033986`), mirrored via LCSC (`C123393`).
+- `R25` = 10 kΩ ±1% measured at `Ta = 25 ± 0.05 °C` with test power `≤ 0.1 mW` (p.2).
+- Two B values are printed: `B25/50 = 3950 K ±1%` (p.2 item 1.2) and `B25/85 = 3986 K ±1%` (p.3 header of Appendix Table 1, marked `F4-17`).
+- `limits.csv` `volts=-`: p.2 item 1.5 gives dielectric withstand `1500 VAC` for 1 min (not working voltage); insulation resistance is `≥ 500 MΩ` at `500 VDC` for 1 min (p.2 item 1.6).
+- `ratio` values come from Appendix Table 1 (`附表:1`, pp.3–9, `-55 °C` to `250 °C` in `1 °C` steps, `kΩ`); `300 °C` is outside the table.
+- Axial glass-encapsulated body (`Ø1.8 ± 0.2 mm`, length `4.0 mm max`) with two tinned steel leads (`Ø0.5 ± 0.05 mm`, `27.0 mm min` each side, p.2); no recommended PCB hole or footprint printed.
+- Soldering & bending notes (p.2 §3.3–3.4): solder/bend `≥ 2 mm` from glass end; soldering `< 360 °C`, `< 3 s` (printed `3ses`).
+- Storage temperature (p.2 §3.5): `-10 °C..40 °C`, `≤ 75% RH`.

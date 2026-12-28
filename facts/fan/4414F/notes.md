@@ -1,0 +1,9 @@
+- Source is official ebm-papst Product Data Sheet 9293505405 (also marked VWC0119FUGAS, dated 04/06/2019, 9 pages, mirrored on RS Online); older 4-page web data sheet on Farnell gives 170 m3/h, 0.175 kg, and 5.3 B.
+- No revision number is printed; date footer is MM/DD/YYYY (`04/06/2019` = 6 April 2019, consistent with PDF CreationDate `2019-04-07`).
+- 2-wire fan only (Electronic function: None; no tach or PWM). Wires: 1 red (+UB), 2 blue (-GND), AWG 24, 310 ± 10.0 mm, stripped/tinned end 6 ± 1 mm, insulation dia. 1.55 mm.
+- At nominal 24 V (dp=0): I = 210 mA ± 12.5% (236.25 mA upper bound), P = 5 W ± 12.5%, n = 2900 rpm ± 7.5%; limits.csv amps uses the printed 575mA starting current at UN=24V (matching 8414N).
+- Other operating points (dp=0): at 12 V: 1.1 W ±17.5%, 95 mA ±17.5%, 1700 rpm ±12.5%; at 28 V: 7 W ±15%, 250 mA ±15%, 3200 rpm ±10%. Starting current 575 mA; locked rotor ~300 mA (auto restart, 5 cycles 0.6s/0.5s then 0.6s/10s).
+- Aerodynamics table (p.6) states 165 m3/h max free-air flow and 54 Pa max static pressure, whereas the p.6 curve intersects ~172 m3/h at 0 Pa and ~61 Pa at 0 m3/h (table wins over curve).
+- Sound power level is 5.4 bel(A) at optimal operating point (129 m3/h @ 19 Pa); sound pressure is 43 dB(A) at 1 m, free air flow, measured in rubber bands.
+- Life L10: 60000 h at TU=40 C (recorded), 37500 h at TU max (60 C), 102500 h per IPC 9591 at TU=40 C. Storage temp -40 C to 80 C.
+- Drawing (p.9) squares overlap the leading '1' in □104.8±0.2 and □119±0.3. Depth is printed 25.4+0.3 (interpreted as +0.3/-0 -> 25.4..25.7 mm; flange 4 mm, web 17.4 mm). Mounting holes Ø4.3±0.15 mm (ISO 4762 M4, max torque 40 Ncm wire corner / 10 Ncm others); panel cutout Ø115±0.5 mm (115 sq., Ø125 envelope), corner radius R7.

@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+LGU1J822MELC,volts,,-,63V,3
+LGU1K102MELZ,volts,,-,80V,3
+LGU2A472MELC,volts,,-,100V,3
+all,ambient,,-40C,105C,1

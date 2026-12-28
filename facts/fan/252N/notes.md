@@ -1,0 +1,10 @@
+- Web data sheet footer: ENU (Web), Approved 2016-06-22 (no document number or revision letter printed).
+- Two wire leads drawn (p. 3): AWG 28, TR 64, 160 +/-3 mm long, stripped and tin-plated 6 +/-1 mm; no wire colors or pin labels printed, so MINUS/PLUS follow forms.md order.
+- Speed signal, moisture protection, and custom designs are listed under Option (p. 2); no tach_pulses or PWM data are given.
+- Nominal current is not printed (only power consumption 0.5 W at 12 VDC nominal, p. 1).
+- Sound power level <3 B is also printed beside sound pressure level 15 dB(A) (p. 1).
+- Service life L10 at 60 C is 15000 h (first printed line L10 at 20 C = 40000 h is in values.csv, p. 2); bearing is Sintec sleeve bearing system.
+- Max static pressure is not printed in any table; curve 2 (252 N) on p. 4 shows ~25 Pa at zero airflow (not entered because pressure is not marked curve).
+- Drawing p. 3 mounting cutout: 25 mm diameter opening, 20 +/-0.15 mm square hole spacing, 2.8 mm hole diameter (same 2.8 mm on fan housing).
+- Protection against reverse polarity and blocked rotor; exhaust over struts, CCW viewed toward rotor (p. 2).
+- Approvals: VDE, CSA, UL, CE; impeller PA (GRP), housing PBT (GRP) (p. 2).

@@ -1,0 +1,19 @@
+item,least,typical,most,unit,condition,page
+resistance,-,10,-,kohm,t=25C,2
+tolerance,-1,-,1,%,-,2
+beta,-,3950,-,C,between=25C/50C,2
+beta,-,3986,-,C,between=25C/85C,3
+beta_tolerance,-1,-,1,%,-,2
+ratio,276.930,289.300,302.192,kohm,t=-40C,3
+ratio,91.038,94.042,97.135,kohm,t=-20C,3
+ratio,31.673,32.371,33.081,kohm,t=0C,4
+ratio,9.900,10.000,10.100,kohm,t=25C,4
+ratio,3.515,3.588,3.661,kohm,t=50C,5
+ratio,1.433,1.475,1.519,kohm,t=75C,6
+ratio,0.652,0.677,0.702,kohm,t=100C,6
+ratio,0.329,0.344,0.359,kohm,t=125C,7
+ratio,0.179,0.189,0.198,kohm,t=150C,7
+ratio,0.064,0.068,0.072,kohm,t=200C,8
+ratio,0.028,0.030,0.032,kohm,t=250C,9
+dissipation,2,-,-,mW/C,-; still air,2
+time_constant,-,-,20,s,-; still air,2

@@ -1,0 +1,15 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,24.0,-,V,-,4
+voltage_range,18.0,-,28.0,V,-,4
+start_voltage,-,-,-,-,-,-
+current,-,85,-,mA,-; nominal 24.0V free air +-12.5%,4
+power,-,2,-,W,-; nominal 24.0V free air +-12.5%,4
+speed,-,3100,-,rpm,-; nominal 24.0V free air +-7.5%,4
+airflow,-,-,65.0,m3/h,-; 3100 rpm free air,5
+pressure,-,-,43,Pa,-; 3100 rpm zero flow,5
+noise,-,32.0,-,dB,-; SPL dB(A) at 1m free air in rubber bands,6
+tach_pulses,-,-,-,-,-,-
+pwm_frequency,-,-,-,-,-,-
+life,-,70000,-,h,-; L10 at TU=40C,7
+mass,-,0.095,-,kg,-,3
+hole_distance,71.3,71.5,71.7,mm,-,8

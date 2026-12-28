@@ -1,0 +1,9 @@
+- No document revision or publication date is printed on CAT.8100M.
+- Recommended PCB holes (p1): 2 x dia 2 +/- 0.1 mm at 10 +/- 0.1 mm pitch; part drawing terminal spacing is (10) ref.
+- Snap-in terminal (p1): base width 1.5 +0.2/-0.1 mm (recorded as lead_width), tip width 0.8 +0.2/-0.1 mm, thickness 0.8 +0.2/-0.1 mm, length 4.0 +/- 0.5 mm (shoulder ref 2.5 mm).
+- Category temperature range is -40 to +105 C for 16-250 V (all 3 listed parts) and -25 to +105 C for 315-450 V (p1); source.csv reflects each orderable's range.
+- No ESR or absolute impedance is printed; p1 gives only 120 Hz low-temp impedance ratios for 16-100 V: Z(-25C)/Z(+20C) <= 4 and Z(-40C)/Z(+20C) <= 20.
+- Rated ripple current table is at 105 C, 120 Hz only (recorded in ripple; ripple_low is `-`); frequency coefficient table (p1) top column is "50k or more" (recorded as f=50kHz).
+- Leakage current values are copied directly from the p3 table (truncated to 2 decimals of I <= 3*sqrt(CV) uA after 5 min at 20 C).
+- No surge voltage or packaging quantity is printed in this datasheet.
+- Case diameter is printed as phi D + 1.5 max. (recorded as typical phi D, most phi D+1.5); length tolerance is +/- 2 mm.

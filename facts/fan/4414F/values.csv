@@ -1,0 +1,15 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,24,-,V,-,4
+voltage_range,12,-,28,V,-,4
+start_voltage,-,-,-,-,-,-
+current,-,210,-,mA,-; dp=0 UN=24V tol=+-12.5%,4
+power,-,5,-,W,-; dp=0 UN=24V tol=+-12.5%,4
+speed,-,2900,-,rpm,-; dp=0 UN=24V tol=+-7.5%,4
+airflow,-,-,165,m3/h,-; dp=0 2900 rpm,6
+pressure,-,-,54,Pa,-; V=0 2900 rpm,6
+noise,-,43,-,dB,-; dB(A) 1m free air flow in rubber bands,7
+tach_pulses,-,-,-,-,-,-
+pwm_frequency,-,-,-,-,-,-
+life,-,60000,-,h,-; L10 at TU=40C,8
+mass,-,0.170,-,kg,-,3
+hole_distance,104.6,104.8,105.0,mm,-,9
