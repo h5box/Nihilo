@@ -1,6 +1,6 @@
 m-thermometer: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/blind/busbar-thermometer fab --effort 4
-   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
-   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
-   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
-   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
-   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+test plan: where VM to line.B ends, which climbs for seconds, on 128 good boards
+test plan: where VM to rtie.B ends, which climbs for seconds, on 128 good boards
+test plan: where VM to rslow.B ends, which climbs for seconds, on 128 good boards
+test plan: 10 of 196 faulty boards, about 70 s left
+test plan: 20 of 196 faulty boards, about 80 s left
