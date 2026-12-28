@@ -1,0 +1,35 @@
+item,least,typical,most,unit,condition,page
+switches,-,2,-,x,-,12
+ways,-,2,-,x,-,13
+common,-,D+/D-,-,-,-,3
+chooses,-,1D+ 1D-/2D+ 2D-,-,-,-,13
+enable_active,-,low,-,-,-,13
+on_ohms,-,3,6,ohm,vcc=2.3V..3V; VI=0V IO=30mA; table prints VCC=3V 2.3V,5
+on_ohms_flat,-,1,-,ohm,vcc=3V; VI=0V IO=30mA; table prints VCC=3V 2.3V,5
+off_leakage,-,-,1,uA,; IOZ Switch OFF VCC=3.6V 2.7V,5
+off_capacitance,-,3.5,5,pF,-,5
+on_capacitance,-,6,7.5,pF,-,5
+on_time,-,-,30,ns,vcc=2.97V..3.63V; S to D nD,6
+off_time,-,-,12,ns,vcc=2.97V..3.63V; S to D nD,6
+break_time,-,-,-,-,-,-
+charge,-,-,-,-,-,-
+bandwidth,-,0.9,-,GHz,; VCC=3.3V±10% RL=50ohm,6
+signal_low,-,0,-,V,-,4
+signal_high,-,-,-,-,-,-
+supply_current,-,-,30,uA,; VCC=3.6V 2.7V Switch ON or OFF,5
+input_high,0.46,-,-,xVCC,pin=S/nOE vcc=2.3V..2.7V,4
+input_high,0.46,-,-,xVCC,pin=S/nOE vcc=2.7V..3.6V,4
+input_low,-,-,0.25,xVCC,pin=S/nOE vcc=2.3V..2.7V,4
+input_low,-,-,0.25,xVCC,pin=S/nOE vcc=2.7V..3.6V,4
+input_rise,-,-,-,-,pin=S/nOE vcc=-,-
+input_fall,-,-,-,-,pin=S/nOE vcc=-,-
+input_ohms,-,-,-,-,pin=S/nOE,-
+input_pull,-,-,-,-,pin=S/nOE,-
+input_current,-,-,1,uA,pin=S/nOE,5
+theta_jb,-,121.5,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

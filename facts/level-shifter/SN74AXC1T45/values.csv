@@ -1,0 +1,70 @@
+part,item,least,typical,most,unit,condition,page
+all,lines,-,1,-,x,-,1
+all,direction,-,pin,-,-,-,3
+all,direction_high,-,a-to-b,-,-,-,18
+all,enable_active,-,-,-,-,-,-
+all,drives,-,strong,-,-,-,6
+all,pull_ohms,-,-,-,-,-,-
+all,hold_ohms,-,-,-,-,-,-
+all,pass_ohms,-,-,-,-,-,-
+all,output_low,-,-,0.1,V,pin=A/B vcc=0.7V..3.6V isink=100uA,6
+all,output_low,-,-,0.1,V,pin=A/B vcc=0.65V isink=50uA,6
+all,output_low,-,-,0.18,V,pin=A/B vcc=0.76V isink=200uA,6
+all,output_low,-,-,0.2,V,pin=A/B vcc=0.85V isink=500uA,6
+all,output_low,-,-,0.25,V,pin=A/B vcc=1.1V isink=3mA,6
+all,output_low,-,-,0.35,V,pin=A/B vcc=1.4V isink=6mA,6
+all,output_low,-,-,0.45,V,pin=A/B vcc=1.65V isink=8mA,6
+all,output_low,-,-,0.55,V,pin=A/B vcc=2.3V isink=9mA,6
+all,output_low,-,-,0.7,V,pin=A/B vcc=3V isink=12mA,6
+all,output_high,-,-,-,-,pin=A/B vcc=0.7V..3.6V isource=100uA; VCCO - 0.1 V,-
+all,output_high,0.55,-,-,V,pin=A/B vcc=0.65V isource=50uA,6
+all,output_high,0.58,-,-,V,pin=A/B vcc=0.76V isource=200uA,6
+all,output_high,0.65,-,-,V,pin=A/B vcc=0.85V isource=500uA,6
+all,output_high,0.85,-,-,V,pin=A/B vcc=1.1V isource=3mA,6
+all,output_high,1.05,-,-,V,pin=A/B vcc=1.4V isource=6mA,6
+all,output_high,1.2,-,-,V,pin=A/B vcc=1.65V isource=8mA,6
+all,output_high,1.75,-,-,V,pin=A/B vcc=2.3V isource=9mA,6
+all,output_high,2.3,-,-,V,pin=A/B vcc=3V isource=12mA,6
+all,supply_order,-,any,-,-,-,22
+all,data_rate,-,-,500,Mbit/s,drive=push-pull; VCCA=1.8V VCCB=3.3V,17
+all,delay,0.5,-,4,ns,; VCCA=3.3V VCCB=3.3V -40C to 125C CL=15pF,10
+all,supply_current_a,-,-,12,uA,; VCCA=0.65V..3.6V VCCB=0.65V..3.6V -40C to 125C,6
+all,supply_current_b,-,-,12,uA,; VCCA=0.65V..3.6V VCCB=0.65V..3.6V -40C to 125C,6
+all,input_capacitance,-,5,-,pF,; CIO data I/O,6
+all,input_high,0.70,-,-,xVCC,pin=A/B vcc=0.65V..0.75V,5
+all,input_high,0.70,-,-,xVCC,pin=A/B vcc=0.76V..1V,5
+all,input_high,0.65,-,-,xVCC,pin=A/B vcc=1.1V..1.95V,5
+all,input_high,1.6,-,-,V,pin=A/B vcc=2.3V..2.7V,5
+all,input_high,2,-,-,V,pin=A/B vcc=3V..3.6V,5
+all,input_high,0.70,-,-,xVCC,pin=DIR vcc=0.65V..0.75V,5
+all,input_high,0.70,-,-,xVCC,pin=DIR vcc=0.76V..1V,5
+all,input_high,0.65,-,-,xVCC,pin=DIR vcc=1.1V..1.95V,5
+all,input_high,1.6,-,-,V,pin=DIR vcc=2.3V..2.7V,5
+all,input_high,2,-,-,V,pin=DIR vcc=3V..3.6V,5
+all,input_low,-,-,0.30,xVCC,pin=A/B vcc=0.65V..0.75V,5
+all,input_low,-,-,0.30,xVCC,pin=A/B vcc=0.76V..1V,5
+all,input_low,-,-,0.35,xVCC,pin=A/B vcc=1.1V..1.95V,5
+all,input_low,-,-,0.7,V,pin=A/B vcc=2.3V..2.7V,5
+all,input_low,-,-,0.8,V,pin=A/B vcc=3V..3.6V,5
+all,input_low,-,-,0.30,xVCC,pin=DIR vcc=0.65V..0.75V,5
+all,input_low,-,-,0.30,xVCC,pin=DIR vcc=0.76V..1V,5
+all,input_low,-,-,0.35,xVCC,pin=DIR vcc=1.1V..1.95V,5
+all,input_low,-,-,0.7,V,pin=DIR vcc=2.3V..2.7V,5
+all,input_low,-,-,0.8,V,pin=DIR vcc=3V..3.6V,5
+all,input_rise,-,-,-,-,pin=- vcc=-,-
+all,input_fall,-,-,-,-,pin=- vcc=-,-
+all,input_ohms,-,288,-,kohm,pin=A/B,17
+all,input_ohms,-,-,-,-,pin=DIR,-
+all,input_pull,-,down,-,-,pin=A/B,17
+all,input_pull,-,-,-,-,pin=DIR,-
+all,input_current,-,-,8,uA,pin=A/B,6
+all,input_current,-,-,1.5,uA,pin=DIR,6
+SN74AXC1T45DBVR,theta_jb,-,80.2,-,C/W,-,5
+SN74AXC1T45DCKR,theta_jb,-,76.9,-,C/W,-,5
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VCCA,-,-,pin=A,4
+all,counts_from,-,VCCB,-,-,pin=B,4

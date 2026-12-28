@@ -1,0 +1,9 @@
+Official TI datasheet SCES935A (initial May 2021, header "REVISED NOVEMBER 2021"; note P2 Rev History table dates Rev A as October 2021). Addendum dated 9-Nov-2025, tape/reel 19-Dec-2026. `file` reports 10 pages due to incremental PDF updates; pypdfium2 renders 45 pages (addendum P28-29, tape/reel P30-31, BQA/RUT/DTR/PW drawings P32-44, notice P45).
+Fixed 4-bit direction (A1/A2/A3 -> B1Y/B2Y/B3Y, B4 -> A4Y); no direction pin. `OE` is active high and referenced to either VCCA or VCCB (VCC(MIN) circuitry, P21).
+P1 says 1.1 V to 5.5 V, while 7.3 Recommended Operating Conditions (P6) specifies VCCA and VCCB from 1.08 V to 5.5 V (table used).
+7.1 Absolute Maximum Ratings (P5): VO is -0.5 to 6.5 V in Hi-Z/power-off state and -0.5 to VCCx + 0.5 V in high/low state (with note 3 allowing up to 6.5 V if clamp/output current observed), so `limits.csv` has both `absolute` 6.5V and `over-supply` 0.5V (`counts_from` VCCA for A4Y, VCCB for B1Y/B2Y/B3Y).
+7.3 Recommended Operating Conditions (P6): `VO` is 0..VCCO active, 0..5.5 V tri-state; `limits.csv` `max` uses 10 mA at VCCO=3 V per forms.md rule (12 mA at 4.5 V; abs max ±25 mA).
+7.5 Electrical Characteristics (P7): Schmitt-trigger thresholds VT+ and VT- are listed instead of VIH/VIL; note OE VT- max at 5.5 V is 2.46 V vs 2.4 V for data inputs (kept separate).
+7.5 (P8): Ioff is ±2.5 uA max (-40..125°C), Ioff-float ±2.5 uA, Ioz ±2 uA, combined ICCA+ICCB 6 uA max. `input_capacitance` uses Cio (3 pF typ at 25°C, 4 pF over temp; control input Ci is 2.75 pF typ at 25°C, 3.5 pF over temp).
+9.3.1.1 (P21) specifies 5 Mohm typical integrated static weak pull-down resistors on all inputs (data inputs and OE).
+case.csv uses PW0014A (4220202/B, 12/2023) on P42-43; land_outer/land_inner not printed, parenthesized land dimensions entered as `typical`. Only TXU0304PWR is listed in TSSOP-14 (TXU0304PWR.A omitted per rule).

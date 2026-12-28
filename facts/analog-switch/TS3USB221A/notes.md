@@ -1,0 +1,10 @@
+- Source: TI SCDS277C (Nov 2008, revised Oct 2024); Package Option Addendum (PDF p20, printed Addendum-Page 1) dated 8-Nov-2025; Pack Materials (PDF p22) dated 3-Sep-2026. Skipped .A/.B/G4 plating variants per forms.md.
+- Limits: amps is ON-state switch current (±120 mA; VCC/GND is ±100 mA). esd-hbm takes lowest HBM value (±7000 V; I/O to GND is ±12000 V; CDM ±1000 V). Junction temp is not specified (only storage Tstg -65..150 C).
+- Control operating high is printed as VCC (depends on supply), so operating high for S/nOE is `-`. signal_high is `-` because VI/O max is fixed 5.5 V independent of VCC (2.3..3.6 V); note p4 footnote 1 warns RON rises up to 100 ohm for VI/O > 3.6 V.
+- RON and RON(flat) print `VCC = 3V, 2.3V` in one cell; took first row VI=0V, IO=30mA (second row VI=2.4V, IO=-15mA is RON typ 3.4 ohm max 6 ohm; ΔRON typ 0.2 ohm; VI=1.7V RON(flat) typ 1 ohm).
+- supply_current takes active ICC max 30 uA (low-power disabled mode with nOE high is max 1 uA). off_leakage takes IOZ max 1 uA (power-off leakage I(OFF) at VCC=0V is max 2 uA at 5.25V/3.6V, 1 uA at 2.7V).
+- on_time/off_time take first row S to D, nD at VCC=3.3V±10% (nOE to D, nD is 17 ns / 10 ns max; at 2.5V±10%: S 50/23 ns, nOE 32/12 ns).
+- Typos in PDF: p5 ICC condition prints `II/O = 0V` (current in V, likely meant VI/O = 0V); p6 sec 5.7 prints `Bandwidth (3 dB)` missing the minus sign shown in sec 5.6 `(-3 dB)`.
+- Package RSE0010A (4220307/A 03/2020): p24 is bottom view (pin 1 bottom-left, CW); p25 land pattern is top view (pin 1 top-left, CCW, matches Fig 4-1 p3). No exposed pad.
+- Pads differ in size: 8 side pads have length 0.3..0.4 mm (4 outer pads 1,4,6,9 width 0.2..0.3 mm; 4 inner pads 2,3,7,8 width 0.15..0.25 mm); 2 end pads 5,10 are 0.35..0.45 x 0.25..0.35 mm. Hence lead_width is `-` in case.csv and all land pattern copper pads are in lands.csv (land_* set to `-`).
+- Thermal rev note (p18): Rev B raised RSE RθJA from 179.7 to 204.8 C/W and RθJB from 100.7 to 121.5 C/W (ψJB is 121.2 C/W, not used). RθJC(top) is 118.1 C/W; no RθJC(bot).

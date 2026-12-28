@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TS3USB221A ESD Protected, High-Speed USB 2.0 (480Mbps) 1:2 Multiplexer and Demultiplexer Switch With Single Enable",,,,,1
+document,SCDS277C,,,,,1
+revision,C,,,,,1
+date,OCTOBER 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ts3usb221a.pdf,,,,,-
+sha256,cccebf8c10df605133d24bd3ab3abeb97a19dbf539d3465b53562fc19f7a242e,,,,,-
+pages,27,,,,,-
+number,TS3USB221ARSER,UQFN-10,-40C..85C,reel 3000,-,20

@@ -1,0 +1,49 @@
+item,least,typical,most,unit,condition,page
+lines,-,8,-,x,-,1
+direction,-,pin,-,-,-,11
+direction_high,-,a-to-b,-,-,-,11
+enable_active,-,low,-,-,-,11
+drives,-,strong,-,-,-,1
+pull_ohms,-,-,-,-,-,-
+hold_ohms,-,-,-,-,-,-
+pass_ohms,-,-,-,-,-,-
+output_low,-,-,0.2,V,pin=A* vcc=4.5V isink=100uA,6
+output_low,-,-,0.2,V,pin=A* vcc=5.5V isink=100uA,6
+output_low,-,-,0.55,V,pin=A* vcc=4.5V isink=24mA,6
+output_low,-,-,0.55,V,pin=A* vcc=5.5V isink=24mA,6
+output_low,-,-,0.2,V,pin=B* vcc=2.7V..3.6V isink=100uA,7
+output_low,-,-,0.4,V,pin=B* vcc=2.7V isink=12mA,7
+output_low,-,-,0.55,V,pin=B* vcc=3V isink=24mA,7
+output_high,4.3,-,-,V,pin=A* vcc=4.5V isource=100uA,6
+output_high,5.3,-,-,V,pin=A* vcc=5.5V isource=100uA,6
+output_high,3.7,-,-,V,pin=A* vcc=4.5V isource=24mA,6
+output_high,4.7,-,-,V,pin=A* vcc=5.5V isource=24mA,6
+output_high,-,-,-,-,pin=B* vcc=2.7V..3.6V isource=100uA; VCC-0.2V,-
+output_high,2.2,-,-,V,pin=B* vcc=2.7V isource=12mA,7
+output_high,2.4,-,-,V,pin=B* vcc=3V isource=12mA,7
+output_high,2,-,-,V,pin=B* vcc=3V isource=24mA,7
+supply_order,-,any,-,-,-,11
+data_rate,-,-,-,-,drive=push-pull,-
+delay,1,-,6.3,ns,-; tPHL A to B CL=50pF,7
+supply_current_a,-,-,18,uA,-; VCCA=5.5V IO=0,6
+supply_current_b,-,-,15,uA,-; VCCB=3.6V IO=0,7
+input_capacitance,-,11,-,pF,-; Cio A port VCCA=5V,6
+input_high,2,-,-,V,pin=A*/DIR/nOE vcc=4.5V..5.5V,5
+input_high,2,-,-,V,pin=B* vcc=2.7V..3.6V,5
+input_low,-,-,0.8,V,pin=A*/DIR/nOE vcc=4.5V..5.5V,5
+input_low,-,-,0.8,V,pin=B* vcc=2.7V..3.6V,5
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,1,uA,pin=DIR/nOE,6
+input_current,-,-,5,uA,pin=A*,6
+input_current,-,-,5,uA,pin=B*,7
+theta_jb,-,55.8,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCCA,-,-,pin=A*,4
+counts_from,-,VCCB,-,-,pin=B*,4

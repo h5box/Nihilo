@@ -1,0 +1,74 @@
+item,least,typical,most,unit,condition,page
+lines,-,4,-,x,-,1
+direction,-,fixed,-,-,-,1
+direction_high,-,-,-,-,-,-
+enable_active,-,high,-,-,-,23
+drives,-,strong,-,-,-,21
+pull_ohms,-,-,-,-,-,-
+hold_ohms,-,-,-,-,-,-
+pass_ohms,-,-,-,-,-,-
+output_low,-,-,0.1,V,pin=A4Y/B1Y/B2Y/B3Y vcc=1.1V..5.5V isink=0.1mA,8
+output_low,-,-,0.27,V,pin=A4Y/B1Y/B2Y/B3Y vcc=1.1V isink=0.5mA,8
+output_low,-,-,0.35,V,pin=A4Y/B1Y/B2Y/B3Y vcc=1.4V isink=3mA,8
+output_low,-,-,0.45,V,pin=A4Y/B1Y/B2Y/B3Y vcc=1.65V isink=4.5mA,8
+output_low,-,-,0.7,V,pin=A4Y/B1Y/B2Y/B3Y vcc=2.3V isink=8mA,8
+output_low,-,-,0.8,V,pin=A4Y/B1Y/B2Y/B3Y vcc=3V isink=10mA,8
+output_low,-,-,0.55,V,pin=A4Y/B1Y/B2Y/B3Y vcc=4.5V isink=8mA,8
+output_low,-,-,0.8,V,pin=A4Y/B1Y/B2Y/B3Y vcc=4.5V isink=12mA,8
+output_high,-0.1,-,-,V,pin=A4Y/B1Y/B2Y/B3Y vcc=1.1V..5.5V isource=0.1mA;below vcc,8
+output_high,0.82,-,-,V,pin=A4Y/B1Y/B2Y/B3Y vcc=1.1V isource=0.5mA,8
+output_high,1,-,-,V,pin=A4Y/B1Y/B2Y/B3Y vcc=1.4V isource=3mA,8
+output_high,1.2,-,-,V,pin=A4Y/B1Y/B2Y/B3Y vcc=1.65V isource=4.5mA,8
+output_high,1.7,-,-,V,pin=A4Y/B1Y/B2Y/B3Y vcc=2.3V isource=8mA,8
+output_high,2.2,-,-,V,pin=A4Y/B1Y/B2Y/B3Y vcc=3V isource=10mA,8
+output_high,3.7,-,-,V,pin=A4Y/B1Y/B2Y/B3Y vcc=4.5V isource=12mA,8
+supply_order,-,any,-,-,-,22
+data_rate,200,-,-,Mbit/s,drive=push-pull;VCCI=3.0V..3.6V VCCO=4.5V..5.5V,9
+delay,0.5,-,8,ns,-;VCCA=4.5V..5.5V VCCB=4.5V..5.5V RL=10kohm CL=5pF,15
+supply_current_a,-,-,6,uA,-,8
+supply_current_b,-,-,6,uA,-,8
+input_capacitance,-,3,-,pF,-,9
+input_high,-,-,-,-,pin=A1/A2/A3/B4/OE vcc=-,-
+input_low,-,-,-,-,pin=A1/A2/A3/B4/OE vcc=-,-
+input_rise,0.44,-,0.88,V,pin=A1/A2/A3/B4 vcc=1.1V,7
+input_rise,0.60,-,0.98,V,pin=A1/A2/A3/B4 vcc=1.4V,7
+input_rise,0.76,-,1.13,V,pin=A1/A2/A3/B4 vcc=1.65V,7
+input_rise,1.08,-,1.56,V,pin=A1/A2/A3/B4 vcc=2.3V,7
+input_rise,1.48,-,1.92,V,pin=A1/A2/A3/B4 vcc=3V,7
+input_rise,2.19,-,2.74,V,pin=A1/A2/A3/B4 vcc=4.5V,7
+input_rise,2.65,-,3.33,V,pin=A1/A2/A3/B4 vcc=5.5V,7
+input_rise,0.44,-,0.88,V,pin=OE vcc=1.1V,7
+input_rise,0.60,-,0.98,V,pin=OE vcc=1.4V,7
+input_rise,0.76,-,1.13,V,pin=OE vcc=1.65V,7
+input_rise,1.08,-,1.56,V,pin=OE vcc=2.3V,7
+input_rise,1.48,-,1.92,V,pin=OE vcc=3V,7
+input_rise,2.19,-,2.74,V,pin=OE vcc=4.5V,7
+input_rise,2.65,-,3.33,V,pin=OE vcc=5.5V,7
+input_fall,0.17,-,0.48,V,pin=A1/A2/A3/B4 vcc=1.1V,7
+input_fall,0.28,-,0.59,V,pin=A1/A2/A3/B4 vcc=1.4V,7
+input_fall,0.35,-,0.69,V,pin=A1/A2/A3/B4 vcc=1.65V,7
+input_fall,0.56,-,0.97,V,pin=A1/A2/A3/B4 vcc=2.3V,7
+input_fall,0.89,-,1.5,V,pin=A1/A2/A3/B4 vcc=3V,7
+input_fall,1.51,-,1.97,V,pin=A1/A2/A3/B4 vcc=4.5V,7
+input_fall,1.88,-,2.4,V,pin=A1/A2/A3/B4 vcc=5.5V,7
+input_fall,0.17,-,0.48,V,pin=OE vcc=1.1V,7
+input_fall,0.28,-,0.59,V,pin=OE vcc=1.4V,7
+input_fall,0.35,-,0.69,V,pin=OE vcc=1.65V,7
+input_fall,0.56,-,0.97,V,pin=OE vcc=2.3V,7
+input_fall,0.89,-,1.5,V,pin=OE vcc=3V,7
+input_fall,1.51,-,1.97,V,pin=OE vcc=4.5V,7
+input_fall,1.88,-,2.46,V,pin=OE vcc=5.5V,7
+input_ohms,-,5,-,Mohm,pin=A1/A2/A3/B4,21
+input_ohms,-,5,-,Mohm,pin=OE,21
+input_pull,-,down,-,-,pin=A1/A2/A3/B4,21
+input_pull,-,down,-,-,pin=OE,21
+input_current,-,-,2,uA,pin=A1/A2/A3/B4,8
+input_current,-,-,2,uA,pin=OE,8
+theta_jb,-,78.8,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCCA,-,-,pin=A4Y,5
+counts_from,-,VCCB,-,-,pin=B1Y/B2Y/B3Y,5
