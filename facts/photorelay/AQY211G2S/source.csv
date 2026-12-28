@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,"Panasonic Industry Co., Ltd.",,,,,1
+title,"PhotoMOS GU SOP4 1 Form A ( 40 V, 60 V ) ( 1.6 to 1.8 A )",,,,,1
+document,ASCTB133E,,,,,1
+revision,-,,,,,-
+date,202610,,,,,1
+address,https://industry.panasonic.com/ac/cdn/e/control/relay/photomos/catalog/semi_eng_gu1a_aqy21_gs.pdf,,,,,-
+sha256,69c85227589716c3f2ca40b052416bf2777bffc5835a22846f8120d915adab9b,,,,,-
+pages,17,,,,,-
+number,AQY211G2SX,SOP-4,-40C..85C,reel 1000,-,1
+number,AQY211G2S,SOP-4,-40C..85C,tube 100,-,1

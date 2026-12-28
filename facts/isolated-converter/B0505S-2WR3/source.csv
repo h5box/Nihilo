@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,EVISUN,,,,,-
+title,DC-DC 模块电源 A_S-2WR3 & B_S-2WR3 系列,,,,,1
+document,-,,,,,-
+revision,1.0,,,,,1
+date,-,,,,,-
+address,https://atta.szlcsc.com/upload/public/pdf/source/20250407/3F95D0D68F8D20F7AC7D167FAD91F959.pdf,,,,,-
+sha256,fc9ba44951fa06eeb2a26526135950902d8f46db908c36aa2d4692be173f7cce,,,,,-
+pages,6,,,,,-
+number,B0505S-2WR3,SIP-4,-40C..105C,-,-,2
+number,B0503S-2WR3,SIP-4,-40C..105C,-,output_voltage=3.3V,2
+number,B0507S-2WR3,SIP-4,-40C..105C,-,output_voltage=7.2V,2
+number,B0509S-2WR3,SIP-4,-40C..105C,-,output_voltage=9V,2
+number,B0512S-2WR3,SIP-4,-40C..105C,-,output_voltage=12V,2
+number,B0515S-2WR3,SIP-4,-40C..105C,-,output_voltage=15V,2
+number,B0524S-2WR3,SIP-4,-40C..105C,-,output_voltage=24V,2

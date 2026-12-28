@@ -1,0 +1,9 @@
+- Official TI PDF `SCES295AB` (June 2000, revised October 2025, 48 pages); addendum dated `24-Oct-2026`. Only `SN74LVC1G06DBVR` (reel 3000) and `SN74LVC1G06DBVT` (reel 250) listed in `source.csv` (`.A`, `.B`, `E4`, `G4` plating variants and other packages omitted).
+- Datasheet typos on p6 (Table 5.5): `VOL` is mislabeled "High-level output voltage" and `II` is mislabeled "Inflection-point current" (test condition `VI = 5.5V or GND`, `±1 uA`).
+- Internal contradiction: p1 Features says "±24mA output drive at 3.3V for open-drain devices" and "Schmitt trigger action on all ports", whereas p9 section 6.3.2 describes "Standard CMOS Inputs" and p6 has no VT+/VT- thresholds.
+- `max` on `Y` is `24mA` at `VCC = 3V` (largest current at 3 V in Recommended Operating Conditions, p5); `VCC = 4.5V` allows `32mA` sink (abs max `IO = ±50mA`).
+- `delay` (`tpd`) uses the widest temperature range table (`5.7`, `-40C..125C`, p6); table `5.6` (`-40C..85C`) lists lower max values (`6.5/4/4/3 ns`). Load conditions in Fig. 6-1 (p8): `30 pF` at 1.8/2.5 V, `50 pF` at 3.3/5 V.
+- `CO` (off-state output capacitance) = `5 pF typ` at `VCC = 3.3V` (p6); `Cpd` = `3/3/4/6 pF` at `1.8/2.5/3.3/5V` (p6).
+- ESD (p4): HBM `2000 V`, CDM `1000 V`, MM `200 V`; `VCC` data retention min is `1.5 V` (p5).
+- Thermal (p5, DBV): `RθJA = 357.1 C/W`, `RθJB = 264.4 C/W` (`ψJB = 262.2 C/W`), `RθJC(top) = 263.7 C/W`, `RθJC(bot) = N/A`.
+- Package drawing `DBV0005A` (p24–25, rev `4214839/K 08/2024`); land pattern values are reference dimensions in parentheses (`land_centres = 2.6`, `1.1 x 0.6` mm).

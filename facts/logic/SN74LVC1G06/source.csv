@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SN74LVC1G06 Single Inverter Buffer or Driver With Open-Drain Output,,,,,1
+document,SCES295AB,,,,,1
+revision,AB,,,,,1
+date,JUNE 2000 - REVISED OCTOBER 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74lvc1g06.pdf,,,,,-
+sha256,63dac426b64ca3f6a895c12ed7a6580154ca1bc75cd880db55e4d03873e1109b,,,,,-
+pages,48,,,,,-
+number,SN74LVC1G06DBVR,SOT-23-5,-40C..125C,reel 3000,-,16
+number,SN74LVC1G06DBVT,SOT-23-5,-40C..125C,reel 250,-,16

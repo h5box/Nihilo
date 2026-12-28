@@ -1,0 +1,16 @@
+item,least,typical,most,unit,condition,page
+channels,-,1,-,x,-,1
+contact,-,open,-,-,-,1
+light_voltage,-,1.32,1.5,V,if=50mA; 1.14V typ at if=5mA,2
+light_reverse,-,-,5,V,-,2
+light_on,-,0.9,3,mA,-; il=100mA,2
+light_off,0.2,0.8,-,mA,-; il=100mA,2
+light_advised,5,-,30,mA,-,3
+on_ohms,-,0.1,0.15,ohm,if=5mA; il=1.6A within 1s,2
+leakage,-,-,1,uA,v=40V; if=0mA,2
+capacitance,-,-,-,-,-,-
+on_time,-,1.0,3.0,ms,if=5mA; il=100mA vl=10V,2
+off_time,-,0.12,0.5,ms,if=5mA; il=100mA vl=10V,2
+derating,-,-,-,-,-,-
+isolation,1500,-,-,V,-; rms,2
+creepage,-,-,-,-,-,-

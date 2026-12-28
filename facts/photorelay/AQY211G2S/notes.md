@@ -1,0 +1,8 @@
+Combined Panasonic catalog PDF: pp.1-5 ASCTB133E 202610 (product sheet), pp.6-17 ASCTB65E 202610 (general cautions); date printed as 202610 (Oct 2026).
+Order numbers: AQY211G2SX (reel 1000, picked 1/2-pin side) and AQY211G2S (tube 100); p.1 footnote notes X->Z for 3/4-pin side (not printed in full, omitted). Same doc covers AQY212G3HS/AQY212G3HSX (60 V, 1.8 A, 3750 Vrms, taller 2.2 mm body).
+Watch the two p.5 drawings: AQY211G2S is the TOP drawing (1,500 V isolation: body height 2±0.2 mm + standoff 0.1 mm; p.1 icon gives overall height 2.1 mm). General tolerance ±0.1 mm applied to lead_length/lead_width; land pattern states Tolerance ±0.1 mm.
+Absolute max ratings (p.2, 25 °C) not in limits.csv: I_FP=1 A (100 Hz, 0.1% duty), V_R=5 V, P_in=75 mW, P_out=400 mW, P_T=450 mW, T_stg=-40..100 °C. Recommended operating V_L max=32 V peak AC (p.3).
+light_voltage table (p.2) is at I_F=50 mA (1.32 typ / 1.5 max V), with inline note "1.14 V at I_F=5 mA". on_ohms is tested "Within 1 s" (0.1 typ / 0.15 max ohm at I_F=5 mA, I_L=Max.).
+capacitance is - because p.2 prints I/O isolation capacitance C_iso=0.8 typ / 1.5 max pF (1 MHz, 0 V), not output capacitance across pins 3-4; Fig. 12 (p.4) curve shows C_out ~165 pF at 1 V, ~75 pF at 10 V, ~50 pF at 40 V.
+derating is - (curve only): Fig. 1 (p.3) derates linearly from 1.6 A at 25 °C to ~0.83 A at 85 °C (~12.8 mA/°C). Max operating frequency 10 cps; initial R_iso=1000 Mohm min (500 V DC).
+isolation=1500 V rms (p.2 does not print test duration); safety approvals (p.5): UL1577 E191218 and BSI EN62368-1 CNF802387 (basic insulation), both 1.6 A / 40 V AC peak or DC. Device marking: 211G2.

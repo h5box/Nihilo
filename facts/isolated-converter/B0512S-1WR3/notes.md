@@ -1,0 +1,9 @@
+- Maker printed as EVISUN (Chinese legal name: Xingning Yicheng Electronic Technology Co., Ltd.); datasheet is Chinese original V1.0 (5 pp, no issue date printed).
+- `limits.csv` sets `pin=+Vin` on `absolute` and `operating` because `facts.py` treats both as pin limits.
+- Input surge voltage (`输入冲击电压`, 5V input) is `-0.7 to 9 Vdc` (p.2); left `-` in `absolute` per forms.md rule for surge ratings.
+- `ambient` in `limits.csv` is `-40C..85C` (un-derated); full operating range with derating is `-40C..105C` (80% left at 105 C, Fig.2 p.4).
+- `isolation` is `1500 VDC` for 1 min (leakage <1 mA, p.3); 1 s withstand rating is `3000 VDC` (p.3).
+- `drift` is printed `+/-0.02 %/C` in Typ column (100% load, p.2).
+- `accuracy` read from Fig.1 "其它输出" envelope at 100% load (`-7.5%` min, `-2.5%` typ, `+2.5%` max, p.3).
+- Recommended PCB hole (p.4): `1.0 mm` diameter on `2.54x2.54 mm` grid (copper pad diameter not printed).
+- Case general tolerances (p.4): terminal cross-section `+/-0.10 mm` (pin `0.50x0.30 mm`), unspecified `+/-0.25 mm`; pin 1 is `2.03+/-0.50 mm` from body end.
