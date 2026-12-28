@@ -52,6 +52,7 @@ device BusbarTemp {
     // A pulse there while RESET is low would keep it low until the 24 V go (TPS3823 datasheet, 7.3.4), and the program goes on
     // kicking for a moment after a dip: so RESET holds the pin at 0.7 V while it is low. WDI takes 190 uA, 0.6 V at rkick
     dog.WDI -- dkick: Bat54l -- dog.RESET
+    dog.RESET -- crst: Cap(1nF) -- GND                      // the edges of WDI come through the 8 pF of dkick, 0.4 V without this
     dog.RESET -- qinv.G
     qinv: M2n7002
     qinv.S -- GND
@@ -143,6 +144,7 @@ device BusbarTemp {
         place bar bottom                                    // looks through the floor at the bar
         place bar at 23mm 17mm
         place ldo away bar 8mm                              // its 0.2 W stay out of the sensor
+        place dkick near dog within 8mm
         place cvr near ldo.VIN within 5mm
         place cv3 near ldo.VOUT within 5mm
         rules { clearance 0.25mm }                          // a surge puts 45 V between neighbours; the controller allows no more
