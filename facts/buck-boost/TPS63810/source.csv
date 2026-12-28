@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,TPS63810 and TPS63811 - 2.5-A Buck-Boost Converters with I2C Interface,,,,,-
+document,SLVSEK4C,,,,,-
+revision,C,,,,,-
+date,February 2020,,,,,-
+address,https://www.ti.com/lit/ds/symlink/tps63810.pdf,,,,,-
+sha256,0f96fceae24087f6c6c696aeab27876c0479d3bf968b813d998d6a8ab5271559,,,,,-
+pages,43,,,,,-
+number,TPS63810YFFR,DSBGA-15,-40C..125C,reel 3000,-,37
+number,TPS63811YFFR,DSBGA-15,-40C..125C,reel 3000,output_voltage=programmable; start-up disabled (ENABLE bit=0),37

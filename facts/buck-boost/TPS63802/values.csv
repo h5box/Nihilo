@@ -1,0 +1,38 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,-,500,-,mV,-,6
+output_range,1.8,-,5.2,V,-,5
+frequency,-,2.1,-,MHz,rt=-; boost mode vin=2.3V vout=3.3V no load mode=HIGH,7
+in_high_ohms,-,47,-,mohm,-; vin=3V vout=3.3V io=0.5A,6
+in_low_ohms,-,30,-,mohm,-; vin=3V vout=3.3V io=0.5A,6
+out_low_ohms,-,18,-,mohm,-; vin=3V vout=3.3V io=0.5A,6
+out_high_ohms,-,43,-,mohm,-; vin=3V vout=3.3V io=0.5A,6
+switch_limit,4,5,5.75,A,vin=2.5V..; boost mode,6
+boost_current,-,2,-,A,vin=2.3V..; vout=3.3V,1
+softstart_time,-,224,-,us,-; vin=3.6V vout=3.3V io=3.5A,6
+quiescent_current,-,11,-,uA,-; en=vin=3.6V vout=3.3V not switching,6
+output_current_own,-,-,-,-,-,-
+shutdown_current,-,45,600,nA,-; en=low vin=3.6V vout=0V -40C..85C,6
+disconnects,-,yes,-,-,-,1
+light_load,-,pin,-,-,-,4
+inductor,0.37,0.47,0.57,uH,-,5
+input_capacitor,4,5,-,uF,-,5
+output_capacitor,7,8.2,-,uF,-; vo>2.3V,5
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,1.07,1.1,1.13,V,-,6
+enable_fall,0.97,1,1.03,V,-,6
+enable_active,-,high,-,-,-,4
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,0.01,0.2,uA,-,6
+lockout_rise,1.6,1.7,1.79,V,-,6
+lockout_fall,1.2,1.25,1.29,V,-; vout>=1.8V once started,6
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,23.4,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,150,-,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,6
+counts_from,-,-,-,-,pin=-,-

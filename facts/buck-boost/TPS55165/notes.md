@@ -1,0 +1,10 @@
+- Package Option Addendum (p40, 9-Nov-2025) lists `.A` duplicate rows for every orderable number; omitted per rules. TPS55160/TPS55162 share the datasheet (adjustable 5.7-9 V; TPS55162 lacks low-power mode and spread spectrum).
+- VREG (pin 12) is classified `power-out` as an internal gate-drive supply rail; Table 6-1 marks TYPE `A` and warns it cannot drive external loads. VREG_Q (pin 11) must be tied to VREG.
+- Abs max M1.10 rates `BST1-L1, BST2-L2` at -0.3 V to 5.5 V; `over-supply` carries only the high side (5.5V) relative to L1/L2. M1.12 rates `PGND, GND` at -0.3 V to 0.3 V.
+- TPS55165-Q1 selects fixed 5 V (`VOS_FB=GND`) or 12 V (`VOS_FB=VREG`). First-printed 5-V rows entered; 12-V mode has `VIN` 4-36 V, `VOUT` 11.76-12.24 V normal (11.64-12.36 V low-power), and `UVLO` 3.6-4 V (p9).
+- In 12-V mode (p31 caution), PG must be pulled up to an external 5-V supply (not VOUT) due to adjacency to VOS_FB (tied to 5.5-V-abs-max VREG).
+- Contradiction on UVLO: Table 7.9 (p9) lists 4.1b (TPS55165-Q1 12 V) as 3.6-4 V and 4.1c (TPS55160/2-Q1) as 1.8-2 V, while p27 text says both TPS55165-Q1 (12 V) and TPS55162-Q1 are "less than 3.6 V".
+- `boost_current`: p1 lists 0.8 A at VIN >= 3.8 V and 0.4 A at VIN >= 2.3 V (VOUT=5 V); Table 7.8 (p8) guarantees MIN 800/400/200 mA (5 V) and 800/600/300/150 mA (12 V). Peak switch limit 2/3.5/4.5 A; average inductor limit 2 typ / 2.8 max A (3.9).
+- `softstart_time` is 0.5 ms (p27 text); Table 7.14 (p10) lists `tstart_VOUT` 1.5 ms typ (10-90%) and Table 7.17 lists `IGNstartup_time` 25 ms max. With spread spectrum enabled (`SS_EN` open), `fSW_ss` is 1800/2100/2400 kHz (3.12).
+- `enable_current` entered from 5.3a (VIGN=36 V: 11/17/30 uA); 5.3b (VIGN=12 V) is 2.3/3.7/7.1 uA, and reverse current at -7 V (5.5) is 370 typ / 650 max uA. `lockout_rise` uses `VIN_startup` 5.3 V min (1.2).
+- Land pattern (p46, `4231145/A 08/2024`) thermal pad copper covered by solder mask is (3.4) x (6.5) (entered); solder-mask-defined exposed window is (2.79) x (3.64). Stencil (p47) is 2.79 x 3.64 for 0.125 mm thickness. Typical app (p32-33) uses CIN=20 uF (2x10 uF) plus 100 nF/470 nF decoupling.

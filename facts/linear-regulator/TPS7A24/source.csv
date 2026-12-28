@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS7A24 200-mA, 18-V, Ultra-Low IQ, Low-Dropout Voltage Regulator",,,,,1
+document,SBVS386,,,,,1
+revision,E,,,,,1
+date,SEPTEMBER 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps7a24.pdf,,,,,-
+sha256,b641cd52f4f5f0337e2d606fbbcc1bf4e4c36c928eb7f9abbf6f0e6a3468eb3d,,,,,-
+pages,31,,,,,-
+number,TPS7A2433DBVR,SOT-23-5,-40C..125C,reel 3000,-,22
+number,TPS7A2401DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=adjustable,22
+number,TPS7A24125DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.25V,22
+number,TPS7A2418DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,22
+number,TPS7A2425DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,22
+number,TPS7A2430DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,22
+number,TPS7A2436DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.6V,22
+number,TPS7A2450DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=5.0V,22

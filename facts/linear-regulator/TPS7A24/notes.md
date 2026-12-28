@@ -1,0 +1,10 @@
+- Document SBVS386E omits `.A` and `G4` plating/duplicate rows from Package Option Addendum p22 (18-Dec-2026); all 8 active DBVR voltage options share SOT-23-5 (DBV0005A, 4214839/K 08/2024).
+- Pin 4 is `NC` (may float or tie to GND for better thermals) on fixed `TPS7A2433DBVR` and `FB` on adjustable `TPS7A2401DBVR`; `V_FB` absolute max (-0.3 V to 5.5 V) applies only to `TPS7A2401DBVR`.
+- `OUT` absolute max is `V_IN + 0.3 V` or 20 V (whichever is smaller); `EN` must not be floated (Table 5-1 says connect to `IN` if unused).
+- `operating` `OUT` uses Recommended Operating Conditions p5 family range 1.25–5.5 V for fixed `TPS7A2433DBVR` and `1.24 V` min with `18 - V_DO` formula max (`-`) for adjustable `TPS7A2401DBVR`.
+- `reference_voltage` takes `1.22 / 1.24 / 1.26 V` from EC p6 row `V_OUT = V_FB` (TJ = -40°C to 125°C); a separate `V_FB` row on p6 prints TYP `1.24 V` only.
+- `adjust_range` upper end `17.75 V` comes from p1 (Features/Description), since p5 prints `18 - V_DO`; `output_voltage` 3.3 V for `TPS7A2433DBVR` follows Table 9-1 nomenclature (p21).
+- `discharge_ohms` is `-`: section 7.3.6 (p12) describes an active overshoot pulldown (100 µA sink in series with 5.5 kΩ) that turns on only when `V_EN >= V_EN(LOW)` and `V_OUT` > 2% above nominal; it is disabled (high-Z) when `EN` is low.
+- `current_limit` is brick-wall (p11, no foldback `short_current`); reverse current is not limited and flows through the intrinsic body diode (p14).
+- All capacitor values on p5 assume 50% derating; p14 recommends effective `C_OUT` ≤ 50 µF (consistent with 100 µF nominal max) and low-ESR ceramic capacitors without a numeric ESR limit.
+- `limits.csv` `ambient` (-40°C to 125°C) comes from Addendum `Op temp (°C)` p22, `junction` (-40°C to 125°C) from p5, and `junction_most` (150°C) from p4 abs max (abs max TJ min is -50°C).

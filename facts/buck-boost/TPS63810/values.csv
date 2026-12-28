@@ -1,0 +1,38 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,3.3,-,V,-; default VSEL=low (VSEL=high: 3.45V),5
+feedback_voltage,-,-,-,-,-,-
+output_range,1.8,-,5.2,V,-; low 1.8V..4.975V high 2.025V..5.2V,5
+frequency,-,2.6,-,MHz,rt=-; boost mode (buck-boost 1.6MHz / buck 2.0MHz),7
+in_high_ohms,-,-,-,-,-,-
+in_low_ohms,-,-,-,-,-,-
+out_low_ohms,-,-,-,-,-,-
+out_high_ohms,-,-,-,-,-,-
+switch_limit,5.2,-,6.5,A,vin=2.9V; boost vout=3.6V sourcing (buck 3.8/4.3/5.2A at vin=4.1V),5
+boost_current,-,-,2.5,A,vin=2.5V..; vout=3.3V,1
+softstart_time,-,-,-,-,-,-
+quiescent_current,-,13,-,uA,-; not switching TJ=25C,5
+output_current_own,-,-,-,-,-,-
+shutdown_current,-,0.35,-,uA,-; TJ=25C,5
+disconnects,-,yes,-,-,-,17
+light_load,-,skip,-,-,-; default automatic PSM/PFM / I2C-configurable forced-PWM,12
+inductor,390,470,560,nH,-,4
+input_capacitor,5,-,-,uF,-; effective after DC bias (10uF ceramic typ p26),4
+output_capacitor,13,16,-,uF,-; effective after DC bias (2x22uF ceramic for VO<=3.6V p27),4
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,1.07,1.1,1.13,V,-,5
+enable_fall,0.97,1,1.03,V,-,5
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,0.01,0.1,uA,-,5
+lockout_rise,2,2.1,2.2,V,-,5
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,200,-,mV,-,5
+theta_jb,-,20.5,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,150,-,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,6
+counts_from,-,-,-,-,pin=-,-

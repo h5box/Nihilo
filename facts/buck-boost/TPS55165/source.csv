@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,"TPS5516x-Q1 36-V, 1-A Output, 2-MHz, Single Inductor, Synchronous Step-Up and Step-Down Voltage Regulator",,,,,1
+document,SLVSD46A,,,,,1
+revision,A,,,,,1
+date,December 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps55165-q1.pdf,,,,,-
+sha256,fc2228e91106a13ae11131c449201943aee83a2dfd04324a8fbdb2320e992e8b,,,,,-
+pages,48,,,,,-
+number,TPS55165QPWPRQ1,HTSSOP-20,-40C..125C,reel 2000,-,40
+number,TPS55165QPWPTQ1,HTSSOP-20,-40C..125C,reel 250,-,40
+number,TPS55160QPWPRQ1,HTSSOP-20,-40C..125C,reel 2000,output_range=5.7V..9V,40
+number,TPS55160QPWPTQ1,HTSSOP-20,-40C..125C,reel 250,output_range=5.7V..9V,40
+number,TPS55162QPWPRQ1,HTSSOP-20,-40C..125C,reel 2000,output_range=5.7V..9V light_load=fixed,40
+number,TPS55162QPWPTQ1,HTSSOP-20,-40C..125C,reel 250,output_range=5.7V..9V light_load=fixed,40

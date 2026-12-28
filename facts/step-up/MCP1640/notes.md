@@ -1,0 +1,10 @@
+- Official Microchip DS20002234E (Nov 2021) fetched from distributor static.chipdip.ru because microchip.com blocks automated requests.
+- Abs max (p.3) caps EN and VFB at `<maximum of VOUT or VIN>` above GND-0.3 V; counts_from lists VOUT (first in pins.csv and higher rail in boost mode). Pin SW is called VSW in abs max.
+- No Recommended Operating Conditions table; operating VIN uses 0.35 V typ min after start-up (p.1, p.3) to 5.5 V max (p.1: VIN <= VOUT < 5.5 V).
+- Abs max TJ is -40..125 C (p.3, recorded as junction_most); p.4 Temperature Specifications also lists 150 C transient max TJ.
+- NMOS peak current limit is 600 mA min / 850 mA typ in DC Characteristics table (p.4), whereas p.1 and p.13 text say 800 mA typical; table wins per forms.md.
+- Quiescent current (p.3 Note 3) is measured at VOUT (not VIN): 19 uA typ / 30 uA max in PFM mode (220 uA typ in PWM mode).
+- Soft-start time (p.4) is printed with unit typo "µS" (recorded as us).
+- Explicitly no UVLO (p.12: "no undervoltage lockout feature").
+- Recommended inductor range is 2.2..10 uH (4.7 uH recommended, p.16); CIN is 4.7 uF typical/min (10 uF for high-power/long leads, p.15; EC test condition uses 10 uF).
+- Sibling MCP1640T-I/CHYVAO adds AEC-Q100 automotive qualification; 8LD-DFN (MC) variants omitted as different package. No reel quantity is printed (p.29).
