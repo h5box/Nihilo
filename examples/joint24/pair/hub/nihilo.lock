@@ -18,7 +18,7 @@ sha256 = "d8dbc3770dcd52ebf7e674bdee1bbca99d1e13ffc1468c3a5a8c5ad6dc57acd4"
 
 [packages."firmware/foc"]
 version = "1.0.0"
-sha256 = "ba77f893aaaf45d0ddb32b4af334be5cea6711a92e069dd24e65a91d55059822"
+sha256 = "f5fd4132ae9178187df862167018622051d77ea1b42cfd8e6fd441dc50be995d"
 
 [packages."firmware/joint-buses"]
 version = "1.0.0"
