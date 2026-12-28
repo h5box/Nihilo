@@ -7,12 +7,12 @@ use nihilo_lang::{real_path, touch};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 use std::time::Duration;
 use std::{env, fs, io, path, thread};
 
@@ -342,10 +342,20 @@ impl Cc {
 
     fn make_with(&self, goal: &Path, about: &Path, program: impl Fn(&OsStr) -> Command) -> Result<Built, Diags> {
         let log = goal.with_extension("log");
-        if let Some(warnings) = whole(goal, &log) {
+        let there = || {
+            let warnings = whole(goal, &log)?;
             used(goal);
             used(&log);
-            return Ok(Built { path: goal.to_path_buf(), warnings });
+            Some(Built { path: goal.to_path_buf(), warnings })
+        };
+        if let Some(built) = there() {
+            return Ok(built);
+        }
+        // Several devices at a time have most of their files in common. Whoever comes second waits for the first.
+        let turn = turn_of(goal);
+        let _mine = turn.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(built) = there() {
+            return Ok(built);
         }
         let new = self.scratch(&goal.file_name().unwrap_or_default().to_string_lossy());
         let out = self.output(program(new.file_name().unwrap_or_default()))?;
@@ -560,6 +570,19 @@ fn is_scratch(path: &Path) -> bool {
 fn whole(goal: &Path, log: &Path) -> Option<Diags> {
     let record: Record = serde_json::from_slice(unsealed(&fs::read(log).ok()?)?).ok()?;
     (hash([&fs::read(goal).ok()?[..]]) == record.bytes).then_some(record.said)
+}
+
+/// For whoever makes this file, one at a time in this program.
+fn turn_of(goal: &Path) -> Arc<Mutex<()>> {
+    static TURNS: Mutex<BTreeMap<PathBuf, Weak<Mutex<()>>>> = Mutex::new(BTreeMap::new());
+    let mut turns = TURNS.lock().unwrap_or_else(PoisonError::into_inner);
+    turns.retain(|_, t| t.strong_count() > 0);
+    if let Some(turn) = turns.get(goal).and_then(Weak::upgrade) {
+        return turn;
+    }
+    let turn = Arc::new(Mutex::new(()));
+    turns.insert(goal.to_path_buf(), Arc::downgrade(&turn));
+    turn
 }
 
 /// `goal` could not be written. The half of it in `new` would only take room, of which there
