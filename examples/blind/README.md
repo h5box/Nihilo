@@ -19,7 +19,7 @@ attacks in the table are those of the judged device.
 | `freezer-door` | calls when the door of a freezer cabinet stays open, a year on three AAA cells | 70 x 50 x 19.8 mm | 3.82 USD at 100 | 11 scenarios, 113 attacks |
 | `light-bar` | twelve lights on a monitor that a program on the laptop colours over USB | 119.8 x 29.2 x 12.3 mm | 8.93 USD at 40 | 10 scenarios, 170 attacks |
 | `hand-warmer` | 5 W in a glove from a cell of its own, with a second barrier against burning | 59.9 x 39.6 x 14.4 mm | 6.24 USD at 50 | 13 scenarios, 199 attacks |
-| `busbar-thermometer` | watches one joint of a busbar in a switchgear cabinet and tells a PLC over Modbus RTU; a dozen on one pair of wires | 61.5 x 38.8 x 22.3 mm with its plug | 11.51 USD at 60 | 15 scenarios, 231 attacks |
+| `busbar-thermometer` | watches one joint of a busbar in a switchgear cabinet and tells a PLC over Modbus RTU; a dozen on one pair of wires | 61.5 x 38.8 x 22.3 mm with its plug | 11.59 USD at 60 | 15 scenarios, 232 attacks |
 | `gripper-board` | five buttons and a USB console for the two bus servos of a gripper, with an emergency stop that needs no firmware | 85 x 54 mm, a bare board | 15.13 USD at 10 | 9 scenarios, 364 attacks |
 | `honey-scale` | shows whole grams while honey runs into a jar, green at 500 and red above 505; one button, one weight to calibrate it | 88.2 x 58.2 x 29.4 mm without its plate | 7.81 USD at 30, without the weighing bar | 18 scenarios, 235 attacks |
 | `roof-window` | opens the window in the roof of a greenhouse above 26 °C, closes it below 22 and stops at a hand: a box with a display by the door, one with the motor at the hinge, four thin wires between | 105 x 69 x 28 and 115 x 65 x 24 mm | 35.59 USD at 10, both boxes with their magnets | 27 scenarios of the whole machine, 19 of the boxes; 509 attacks on the boxes, none of them harmed one, 4 not judged |
@@ -92,7 +92,7 @@ Weak spots. The transistor or the transceiver that dies with the sender switched
 three degrees rest on how the designer read one curve of the sensor's datasheet, and nobody has held a real one before a bar of 40 mm. More than half of the price is the sensor, at the price of a broker.
 
 On 28 December the program refused the board: after a dip of its supply it stayed dead until somebody took the 24 V away. The TPS3823 latches its reset when its watchdog pin gets a pulse while the reset is active, says its
-datasheet; the model had not known that when judge and program let the board pass, and the controller goes on feeding for a moment while its supply falls. A resistor and a diode hold that pin low since, as long as the reset is.
+datasheet; the model had not known that when judge and program let the board pass, and the controller goes on feeding for a moment while its supply falls. A resistor and a diode hold that pin low since, as long as the reset is, and the whole `fab` lets it pass again.
 
 ## gripper-board: fit
 
@@ -169,6 +169,9 @@ With a clock that is 0.5 % fast the lamp says for ever that the sensor is broken
 second reading, a wire that breaks is told within 2.2 s, the hour of the button is an hour, the room's temperature is right to 1.0 K at worst.
 
 What was changed after the verdict, by us and not by a judge: 530 ms, and the scenario `fast-clock`, which failed before; what the sensor does not bear in the factory stands in the order; the hand-over says how to notice a sensor that hangs at one
-number, since the device cannot; the letters on the screen come from a font whose licence fits this repository. The whole `fab` has not been through with it yet.
+number, since the device cannot; the letters on the screen come from a font whose licence fits this repository.
+
+The whole `fab` refused it on 28 December for two promises that its maker had written tighter than the device can be. Five scenarios wanted the first colour after 13 s, the others after 14: a clock that is 2.8 % slow brings it after the 13th second. And with any one part
+broken the 3.3 V were never to exceed 3.6 V, which no board with a single regulator keeps: one that burns through gives 5 V. That kills the chips and hurts nobody, so what is promised now is what matters then, that no part gets hotter than 125 °C. It has not been judged again yet.
 
 Weak spots. The digits for carbon dioxide are 4.76 mm high where the wish means 5. A break of a second in the supply of the sensor alone leaves the old number and the green lamp for 67 s. Nobody has seen how the lamp looks through its disc.

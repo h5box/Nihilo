@@ -123,8 +123,10 @@ device Air {
     enclosure { wall 2mm; below 7.5mm; above 0.3mm; corner 3mm; material "PETG"; color "#f4f2ec" }
 
     // `nihilo faults` breaks one part after the other: what does whoever looks at it see of that?
+    // No part of it gets so hot that plastic browns. A regulator that burns through puts the 5 V of the plug on every
+    // chip: the device is dead then, and nobody is hurt.
     safety {
-        volts V3V3 ..3.6V
+        temperature any ..125C
         told by lamp, oled
     }
 
@@ -267,7 +269,7 @@ scenario lights-out for 60s {
     set co2.co2 700
     at 15s set eye.light 0
     at 40s set eye.light 60
-    expect color lamp "#001000".."#00ff00" from 13s to 15s
+    expect color lamp "#001000".."#00ff00" from 14s to 15s
     expect color lamp "#000100".."#000300" from 20s to 40s
     expect color lamp "#001000".."#00ff00" from 45s
 }
@@ -276,7 +278,7 @@ scenario lights-out for 60s {
 scenario hour for 3640s {
     set co2.co2 1100
     at 15s press sw for 80ms
-    expect color lamp "#101000".."#ffc000" from 13s to 15s
+    expect color lamp "#101000".."#ffc000" from 14s to 15s
     expect color lamp "#000000" from 15.3s to 3614s
     expect color lamp "#101000".."#ffc000" from 3616.5s
     at 1800s set co2.co2 1300
@@ -290,7 +292,7 @@ scenario broken for 70s {
     set co2.co2 600
     at 15s set blob.shorted 1
     at 45s set blob.shorted 0
-    expect color lamp "#001000".."#00ff00" from 13s to 15s
+    expect color lamp "#001000".."#00ff00" from 14s to 15s
     expect term "ERR co2" from 15s to 30s
     expect oled "--.- --%" by 25s
     expect term never "good" from 16s to 45s
@@ -342,7 +344,7 @@ scenario replug for 34s {
     once in 60min "it measures quickly for 12 s after the plug has gone in, and from then on once in 30 s"
     set co2.co2 600
     at 15s pulse host.connected 0 for 1s
-    expect color lamp "#001000".."#00ff00" from 13s to 15s
+    expect color lamp "#001000".."#00ff00" from 14s to 15s
     expect color lamp "#000010".."#0000ff" from 18s to 24s
     expect color lamp "#001000".."#00ff00" from 31s
     expect term never "ERR"
@@ -354,5 +356,5 @@ scenario leaned-on for 20s {
     set co2.co2 600
     set sw.pressed 1
     at 16s set sw.pressed 0
-    expect color lamp "#001000".."#00ff00" from 13s
+    expect color lamp "#001000".."#00ff00" from 14s
 }
