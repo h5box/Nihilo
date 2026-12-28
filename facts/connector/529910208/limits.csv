@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+529910208,amps,,-,0.5A,1
+529910208,volts,,-,50V,1
+529910208,ambient,,-40C,105C,1
+537480208,amps,,-,-,-
+537480208,volts,,-,-,-
+537480208,ambient,,-,-,-

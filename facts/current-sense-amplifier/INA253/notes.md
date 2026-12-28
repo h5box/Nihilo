@@ -1,0 +1,10 @@
+- Pin 15 is named `NC` but p.3 says "Reserved; connect this pin to ground" (Fig. 47 p.27 ties it to a GND via), so it is `ground`; p.4 AMR lists `NC` as GND - 0.3 V to VS + 0.3 V. Pins 8 and 12 are true `no-connect`.
+- `offset`, `offset_drift`, and `rejection` are `-` because the p.5 EC table expresses them as input-referred current (I_OS ±2.5 mA typ / ±15 mA max, dI_OS/dT 25 typ / 125 max uA/C, PSRR ±0.5 typ / ±5 max mA/V) instead of V, V/C, or dB.
+- `common_rejection` uses p.1 Features (>120 dB DC; 90 dB AC at 50 kHz); p.5 EC table lists CMR in uA/V (±125 typ, ±500 max).
+- `gain` is `-` because SLOS954A prints mV/A (200 mV/A for INA253A2, 100 mV/A for A1, 400 mV/A for A3) while forms.md/facts.py only accept V/V or A/V; differential `sense_range` is not printed.
+- `amps` is ±15 A (p.4 AMR; p.5 EC at TA=-40C..85C). p.13/p.27 state 10 A continuous at 125C with 1-oz Cu and no airflow, or 15 A up to 125C with 2-oz Cu and airflow.
+- Integrated shunt package resistance IS+ to IS- is 4.5 mΩ typ (3 nH inductance); stand-alone SH+ to SH- resistance is 1.9..2.1 mΩ (p.5). AMR differential (VIN+)-(VIN-) is -80 V to 80 V (p.4).
+- `supply_current` contradiction: p.1 Description states max 3 mA, while p.6 EC table states 2.4 mA max at 25C and 2.6 mA max over -40C..125C.
+- `input_ohms` (3000 ohm) comes from Eq. 2 `3000 / (R_S + 3000)` on p.20; the internal resistors in Fig. 39 are unlabeled.
+- `operating` ambient is -40C..125C (p.4, p.29); AMR TA is -55C..150C (p.4). Package Option Addendum (p.29) is dated 18-Jun-2026; INA253A1IPW and INA253A3IPW are Obsolete. `.A` and `G4` suffix variants omitted per §2.
+- `case.csv` `span` is printed `6.6 / 6.2 TYP` on p.33 (recorded as 6.2..6.6 mm). `startup_time` has no printed value (Fig. 26 p.11 is an unlabeled curve without a supply trace).

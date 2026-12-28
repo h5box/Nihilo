@@ -1,0 +1,44 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,1
+output_kind,-,voltage,-,-,-,1
+gain,-,-,-,-,; printed 200 mV/A (not V/V or A/V),-
+gain_error,-0.4,-,0.4,%,ta=25C; system gain error typ +-0.05%,5
+gain_drift,-,-,45,ppm/C,ta=-40C..125C; system gain error drift,5
+common_low,-4,-,-,V,ta=-40C..125C,4
+common_high,-,-,80,V,ta=-40C..125C,4
+sense_range,-,-,-,-,-,-
+both_ways,-,yes,-,-,-,1
+offset,-,-,-,-,-,-
+offset_drift,-,-,-,-,-,-
+common_rejection,120,-,-,dB,; dc p.5 EC prints CMR in uA/V,1
+bias_current,-,90,-,uA,isense=0A,5
+bias_when_off,-,-,-,-,-,-
+bandwidth,-,350,-,kHz,; -3dB all gains,6
+slew,-,2.4,-,V/us,-,6
+settling,-,10,-,us,; 0.5% of final value,6
+swing_low,-,1,10,mV,rl=10kohm; to GND isense=0A vref=0V ta=-40C..125C,5
+swing_high,-,0.05,0.2,V,rl=10kohm; to GND ta=-40C..125C (VS-0.05 typ VS-0.2 max),5
+shunt_ohms,1.998,2,2.002,mohm,; with onboard amplifier SH+ to SH-,5
+noise,-,40,-,nV,; input-referred voltage noise density (nV/sqrtHz),6
+rejection,-,-,-,-,-,-
+input_ohms,-,3000,-,ohm,; from Eq.2 3000/(Rs+3000),20
+load_capacitance,-,1,-,nF,; no sustained oscillation,5
+supply_current,-,1.8,2.6,mA,vs=5V isense=0A; typ 25C max -40C..125C,6
+startup_time,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+theta_jb,-,87.5,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VS,-,-,pin=REF1,4
+counts_from,-,VS,-,-,pin=REF2,4
+counts_from,-,VS,-,-,pin=OUT,4

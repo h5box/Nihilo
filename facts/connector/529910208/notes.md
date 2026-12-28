@@ -1,0 +1,8 @@
+molex.com dropped HTTP/2 on robots.txt so used mirrors: rs_529910208.pdf (main, 2pp) and SD-52991-004.pdf (_b, 8pp: SD-52991-004 Rev.G p.1-2 + SD-52991-005 Rev.E p.3-8, 3000pcs/reel on B3, 52991-0208 on B4).
+537480208 is NOT an orderable number in 52991's documents (it is the mating plug, series 53748, noted in Mates With), so its cells are - per forms.md s.2.
+537480208 verified separately from rs_537480208.pdf (https://docs.rs-online.com/4d2f/0900766b813c452c.pdf, sha256 45277c69351f5b744731333828c01df084a7dddc7a9e5892958e8e9a5b37cb1a, 2pp, 12/19/2014): 20 ckt, 2 rows, 0.50mm pitch, 0.5A, 50V, -40C..105C, 3.00mm mated height, mates 52991/54167, brass/gold, no vacuum tape.
+53748 catalog page MX01 A-23 (https://eshop.sectron.cz/UserFiles/File/AM-67-80CN3.pdf, 1pp): contact_ohms 50mohm max, DWV 500V AC, IR 100Mohm min, body 8.80x3.10x2.40mm (end flanges 4.30mm), span 4.10mm, PCB layout (component side) 0.50 pitch, 4.50 span, 0.25 MIN x 1.20mm pads, 2.20mm gap.
+529910208 SD-52991-004 (B1): end flanges 5.4mm wide (body_across 4.3mm); A=4.5, B=5.2, C=8.8; tail coplanarity 0.1mm max; plating Gold 0.1um min over Nickel 1.5um min (p.1 also lists 0.102um mating, 0.254um termination); housing LCP(GF) white UL94V-0.
+529910208 PCB pattern (B1, mounting side): 0.5+-0.05 pitch, A=4.5+-0.05, pads 0.25 MIN x 1.8+-0.1mm, row gap 2.2+-0.1mm (so pad centres y=+-2.0mm, no pegs/solder tabs, no pin 1 mark).
+No contact_ohms, withstand, cycles, or UL/IEC ratings printed in 52991's documents (left -); SD-52991-004 lists 52991-0308..0808 (30..80 ckt, different sizes).
+mated_height is 3.00mm with 53748 series or 4.00mm with 53916/501920 series (p.1, B2); effective mating length 0.85mm (53748/53916) or 0.75mm (501920) on B2.

@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,0.50mm Pitch SlimStack Receptacle 52991-0208,,,,,1
+document,52991-0208,,,,,-
+revision,-,,,,,-
+date,12/23/2014,,,,,1
+address,https://docs.rs-online.com/268d/0900766b813c440c.pdf,,,,,-
+sha256,de79cd6a88030a1615e5af02e7eff4db29bd633b7a33a34a50a5168fa7b421ec,,,,,-
+pages,2,,,,,-
+title_b,0.5 mm Pitch B-to-B Conn. Height = 3 & 4 Receptacle (with SD-52991-005),,,,,B1
+document_b,SD-52991-004,,,,,B1
+revision_b,G,,,,,B1
+date_b,2020/11/30,,,,,B1
+address_b,https://img.quarktwin.com/product/pdf/1aef76ca1ab221acb6f707bc792c42aa.pdf,,,,,-
+sha256_b,03b930646750abcd00d62b3b79fa50542fee5e7ef00b955c7c29b6c401e29b0d,,,,,-
+pages_b,8,,,,,-
+number,529910208,52991-RECP-20,-40C..105C,reel 3000,-,1
+number,537480208,-,-,-,-,-

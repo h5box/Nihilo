@@ -1,0 +1,55 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,-,-,-,-,-,-
+feedback_current,-,40,1010,nA,en=vin vout=2V; into VOS,5
+output_range,1.2,-,3.3,V,; 8 settings via VSEL1-3,6
+frequency,-,1.2,-,MHz,rt=-; quasi-fixed DCS-Control,8
+frequency_range,-,-,-,-,-,-
+high_ohms,-,0.45,1.12,ohm,iout=50mA vin=3.6V,5
+low_ohms,-,0.22,0.65,ohm,iout=50mA vin=3.6V,5
+rectifier,-,inside,-,-,-,5
+high_limit,480,600,720,mA,vin=3.0V..5.5V,5
+low_limit,-,600,-,mA,vin=3.6V,5
+on_time_least,-,225,-,ns,vout=2.0V iout=0mA,6
+off_time_least,-,50,-,ns,vin=2.3V,6
+duty_most,-,100,-,%,;,10
+softstart_time,-,700,1200,us,vin=2.2V..5.5V en=vin,6
+softstart_current,-,-,-,-,-,-
+quiescent_current,-,360,1800,nA,en=vin iout=0uA vout=1.8V vin=3.6V; not switching,5
+shutdown_current,-,70,1000,nA,en=gnd vin=3.6V,5
+light_load,-,skip,-,-,-,9
+control,-,-,-,-,-; DCS-Control (hysteretic + voltage mode),-
+compensation,-,inside,-,-,-,8
+amplifier_gm,-,-,-,-,-,-
+power_gm,-,-,-,-,-,-
+overload,-,limit,-,-,-,9
+hiccup_wait,-,-,-,-,-,-
+good_rise,-,-,-,-,-,-
+good_fall,-,-,-,-,-,-
+inductor,-,2.2,-,uH,vout=-; Table 9-1/9-2/9-3 for 1.2V..3.3V,12
+input_capacitor,4.7,4.7,-,uF,; Table 6-1/9-1/9-4,12
+output_capacitor,4.7,10,47,uF,vout=-; Table 9-2 for 1.2V..3.3V,12
+boot_capacitor,-,-,-,-,-,-
+discharge_ohms,-,30,65,ohm,en=gnd,5
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,1.1,V,vin=2.2V..5.5V,5
+enable_fall,0.4,-,-,V,vin=2.2V..5.5V,5
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,10,25,nA,; input bias current EN VSEL1-3,5
+lockout_rise,-,2.075,2.15,V,-,5
+lockout_fall,-,1.925,2,V,-,5
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,20,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,125,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VIN,-,-,pin=SW,4
+counts_from,-,VIN,-,-,pin=EN,4
+counts_from,-,VIN,-,-,pin=VSEL1,4
+counts_from,-,VIN,-,-,pin=VSEL2,4
+counts_from,-,VIN,-,-,pin=VSEL3,4

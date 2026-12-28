@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS62743 TPS627431 300/400 mA High Efficiency Buck Converter with Ultra-low Quiescent Current,,,,,1
+document,SLVSCQ0B,,,,,1
+revision,B,,,,,1
+date,MARCH 2021,,,,,1
+address,https://kstmicro.com/upload/wp/2025/05/TPS62743YFPR.pdf,,,,,1
+sha256,04bb87e0202d49821863cdf8730d93d08d43699b350c8cb373d0ccd7a4a1d1ba,,,,,-
+pages,28,,,,,-
+number,TPS62743YFPR,DSBGA-8,-40C..85C,reel 3000,-,24
+number,TPS62743YFPT,DSBGA-8,-40C..85C,reel 250,-,24
+number,TPS627431YFPR,DSBGA-8,-40C..85C,reel 3000,amps=400mA output_range=1.3V..3.1V,24
+number,TPS627431YFPT,DSBGA-8,-40C..85C,reel 250,amps=400mA output_range=1.3V..3.1V,24

@@ -1,0 +1,45 @@
+part,item,least,typical,most,unit,condition,page
+all,amplifiers,-,1,-,x,-,1
+all,output_kind,-,voltage,-,-,-,1
+INA186A1IDCKR,gain,-,25,-,V/V,-,5
+INA186A2IDCKR,gain,-,50,-,V/V,-,5
+all,gain_error,-1,-0.04,1,%,vout=0.1V..vs-0.1V; ta=25C vs=1.8V..5V,5
+all,gain_drift,-,2,10,ppm/C,ta=-40C..125C,5
+all,common_low,-0.2,-,-,V,-,4
+all,common_high,-,-,40,V,-,4
+all,sense_range,-,-,-,-,-,-
+all,both_ways,-,yes,-,-,-,1
+all,offset,-,-3,50,uV,vs=1.8V vsense=0mV; ta=25C,5
+all,offset_drift,-,0.05,0.5,uV/C,vsense=0mV ta=-40C..125C,5
+all,common_rejection,120,150,-,dB,vsense=0mV vin=-0.1V..40V ta=-40C..125C,5
+all,bias_current,-,0.5,3,nA,vsense=0mV,5
+all,bias_when_off,-,-,-,-,-,-
+INA186A1IDCKR,bandwidth,-,45,-,kHz,cload=10pF,5
+INA186A2IDCKR,bandwidth,-,37,-,kHz,cload=10pF,5
+all,slew,-,0.3,-,V/us,vs=5.0V vout=0.5V..4.5V,5
+all,settling,-,30,-,us,; current step to within 1%,5
+all,swing_low,-,0.05,1,mV,rl=10kohm vs=1.8V vsense=-10mV vref=0V ta=-40C..125C; VSN to GND,5
+all,swing_high,-,20,40,mV,rl=10kohm vs=1.8V ta=-40C..125C; VSP below VS,5
+all,shunt_ohms,-,-,-,-,-,-
+all,noise,-,75,-,nV,; nV/sqrt(Hz) RTI,5
+all,rejection,-,-,-,-,-; PSRR -1uV/V typ +-10uV/V max RTI at vsense=0mV vs=1.7V..5.5V,-
+all,input_ohms,-,-,-,-,-,-
+all,load_capacitance,-,1,-,nF,; no sustained oscillation,5
+all,supply_current,-,48,90,uA,vs=1.8V vsense=0mV; typ at 25C max at -40C..125C,5
+all,startup_time,-,-,-,-,-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,theta_jb,-,65.3,-,C/W,-,4
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VS,-,-,pin=REF,4
+all,counts_from,-,VS,-,-,pin=OUT,4

@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"INA253 High Voltage, Bidirectional, Zero-Drift, Current-Shunt Monitor With Integrated, 2-mΩ, Precision, Low Inductive Shunt Resistor",,,,,1
+document,SLOS954A,,,,,1
+revision,A,,,,,1
+date,JULY 2018–REVISED DECEMBER 2018,,,,,1
+address,https://www.ti.com/lit/ds/slos954a/slos954a.pdf,,,,,-
+sha256,f316d2de54cc09243a2aa9a8b19f8a5e7f872af68b27e3c715d53b8101072013,,,,,-
+pages,36,,,,,-
+number,INA253A2IPWR,TSSOP-20,-40C..125C,reel 2000,-,29
+number,INA253A1IPW,TSSOP-20,-40C..125C,-,gain=100mV/A,29
+number,INA253A1IPWR,TSSOP-20,-40C..125C,reel 2000,gain=100mV/A,29
+number,INA253A3IPW,TSSOP-20,-40C..125C,-,gain=400mV/A,29
+number,INA253A3IPWR,TSSOP-20,-40C..125C,reel 2000,gain=400mV/A,29
