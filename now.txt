@@ -1,0 +1,6 @@
+one-simulator3: part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 simulator 3
+test random_programs ... ok
+test waits_campaign ... ignored, takes a long time
+test loops_that_wait_through_a_cache ... ok
+test cycles_of_the_package ... ok
+test flash_that_is_written has been running for over 60 seconds
