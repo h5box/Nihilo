@@ -1,6 +1,6 @@
-pp-c-pk1: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 packages 1
-test what_the_two_readers_can_differ_in ... ok
-test which_way_round_pads_run ... ok
+pp-c-pk2: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 packages 2
+test devices_do_what_their_datasheets_say has been running for over 60 seconds
+test models_compile_for_windows has been running for over 60 seconds
 test tables_become_packages has been running for over 60 seconds
-test models_compile_for_windows ... ok
 test tables_become_packages ... ok
+test models_compile_for_windows ... ok
