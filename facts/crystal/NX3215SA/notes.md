@@ -1,0 +1,7 @@
+- Source: NDK catalog sheet `cu54_110916_NX3215SA_e` (RS Online mirror, 1 pp; no separate date/rev field printed, `110916` appears in footer code). Both `NX3215SA-32.768K-STD-MUA-8` (12.5 pF) and `NX3215SA-32.768K-STD-MUA-9` (9.0 pF) are printed in full.
+- Cross-checked against NDK 9-page datasheet `NDKX01-00001-002` (gocarelectronic.es mirror): agrees on all electrical/mechanical specs, adds `reel 3000` packing (p5/p6), `STD-MUA-14` (6.0 pF), DC100V+/-15V test condition for 500 Mohm insulation resistance, and reflow profile (260 C peak), but omits `shunt` capacitance and full concatenated ordering codes; kept RS sheet as primary for `shunt` (1.0 typ / 1.5 max pF) and full MPN.
+- `tolerance` is specified at `25 +/-3 C` as `+/-20 x 10^-6` (entered as -20..20 ppm).
+- `parabola` is printed as `-0.04 x 10^-6 / C^2 Max.`, entered as `-0.04` in `most` with unit `ppm`.
+- `stability` and `aging` are not printed (`-`). `Insulation resistance`: 500 Mohm min. Metal lid, ceramic base, tuning fork crystal.
+- Bottom view also shows `1.7 mm` gap between underside pads (`0.75 + 1.7 + 0.75 = 3.2`).
+- `land_centres` is not printed (`-`); printed land dimensions are outer 3.5, inner 1.5, length 1.0, width 1.8 mm.

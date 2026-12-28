@@ -1,0 +1,10 @@
+- `DSC1001DE2-012.0000` decodes on p.29 as: `D`=2.5x2.0 mm VDFN (`J5A`, legacy `CDFN2520-4LD-PL-1`), `E`=-20..+70 °C (not -40..+85 °C, which is `I`), `2`=±25 ppm, `012.0000`=12 MHz, blank=110/tube. `DSC1001DE5-150.0000` is also printed in full as example c) in the same package.
+- Pin 1 is printed as `STANDBY#` (written `nSTANDBY`): active-high enable, open = Output ON (p.9).
+- Abs Max (p.3) gives only `VIN` (-0.3 V to VDD+0.3 V) and ESD (4 kV HBM, ±200 V MM, 1.5 kV CDM); no separate VDD or OUT abs max is printed.
+- `supply_current` at 12 MHz is not tabulated (Table 1-1 at VDD=1.8 V lists 1 MHz: 6.0/6.3 mA, 27 MHz: 6.5/7.1 mA, 70 MHz: 7.2/8.5 mA, 150 MHz: 8.3/11.9 mA).
+- `edge` (tR, 20%-80%, CL=15 pF) takes the first printed line (VDD=1.8 V, p.4: 1.4/3.0 ns); at 2.5 V and 3.3 V it is 1.0/2.0 ns.
+- Table 1-1 lists `DSC1004` condition as `C2 = 40 pF` (typo for `CL = 40 pF`).
+- `junction_most` / `junction` (150 °C max) comes from the Temperature Specifications table (p.6), which omits theta-ja and watts; storage temp is -55..+150 °C.
+- Only the 7x5 mm package (Table 2-2) has a center pad; the 2.5x2.0 mm `D` package has 4 pads only (p.23–24).
+- Package tables on p.24–25 have slight image-stitching clipping on `0.80`/`0.00` (MIN) and `Contact Pad Length`.
+- Recommended land pattern (p.25, C04-3004 Rev B) also lists horizontal pad-to-pad gap G1=0.95 mm min (`land_inner` is vertical gap G2=0.30 mm min).

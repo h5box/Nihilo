@@ -1,0 +1,8 @@
+- Primary doc `EXS11B-10519` Rev `A` (no printed date; PDF created 2025-07-19; 10 PDF pages numbered `1/9`..`10/9` — typo on last page) is the official NDK spec sheet specifically for `NX2016SA-32M-EXS00A-CS06465` (NDK Parts No. `CS06465-32M`).
+- `NX2016SA-25MHZ-STD-CZS-2` is **not** in `EXS11B-10519` and is left `-`. Current NDK catalog `2008F_NX2016SA_e` (`ndk.com`, 1 p.) lists only `STD-CZS-7` (-40..85 °C, ±10/±25 ppm, 8 pF, ≤100 µW) and `STD-CZS-6` (-10..75 °C); LCSC's 2017 catalog `1703C_NX2016SA_e` lists `STD-CZS-5`/`-4` (≤200 µW). `STD-CZS-2` was an older standard code superseded by `-5` and `-7`.
+- `stability` uses the widest temperature range (`-30/+30 ppm` over `-40..+85 °C`); `EXS11B-10519` also lists `-10/+10 ppm` over `-20..+70 °C` (ref 25 °C).
+- `shunt` (`C0=0.60 pF`) prints `±30%` rather than pF limits, so `least`/`most` are `-`. Additional motional params (p. 2): `C1=1.89 fF ±30%`, `L1=13.14 mH ±30%`, pulling sensitivity `8.41 ppm/pF ±30%`.
+- Aging (p. 2): 1 yr `±3 ppm` (entered), 5 yr `±5 ppm`, 10 yr `±10 ppm`, 20 yr `±15 ppm`. Fundamental overtone; recommended oscillation margin `600 Ω` min.
+- Pinout (p. 5, top view): `#1`, `#3` = `XTAL`; `#2`, `#4` = `GND` (connected to metal cover). Package `C0.2` chamfer marks pad `#4` (bottom view) / `#1` side reference.
+- `case.csv` orients `#1/#2` and `#4/#3` as opposite rows (`body_along` 2.0±0.1, `body_across` 1.6±0.1 mm; recommended land `0.85×0.75 mm` on `1.35×1.05 mm` centers). Pad dims `(0.65)` and `(0.55)` are reference values.
+- Notes on use (p. 9): not for automotive safety-critical applications (airbag, TPMS, engine/steering/brake control); consult NDK before resin molding or ultrasonic welding.

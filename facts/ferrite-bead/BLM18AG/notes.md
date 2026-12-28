@@ -1,0 +1,7 @@
+- Used Murata Reference Specification `JENF243A-0003AD-01` (12 pp., PDF metadata 2018-05-23, no printed date) from `rcscomponents.kiev.ua`; `pim.murata.com` returned 403 on `robots.txt` earlier and `cdn.promelec.ru` timed out.
+- Older RS Online copy (`JENF243A-0003V-01`, 2015) rated `BLM18AG102SN1D` at 400 mA; this 2018 spec, Murata EMIFIL catalog `C31E.pdf` (Mar. 26, 2019, `static.chipdip.ru`), and Farnell's `BLM18AG102SN1#` sheet (Jul. 26, 2021) all agree on 450 mA.
+- `source.csv` lists all 116 full `BLM18*SN1D/B` orderables in the 0603/1608 (0.8±0.15 mm height) case; thin `TN1*` variants (0.5/0.6 mm height) are excluded. `B` bulk pack quantity is not printed in this spec (`C31E.pdf` lists 1000 pcs bulk, 10000 pcs `J` reel).
+- `resistance` uses `DC Resistance (Ω max.) Initial Values` (`0.38`, `0.50` Ω); `Values After Testing` are `0.48` and `0.60` Ω max (p.2).
+- `Rated Current` cell for `BLM18AG` spans both `at 85°C` and `at 125°C` columns (no derating ≤1 A, footnote *1 p.4). `amps` takes 85°C and `amps_hot` takes `ta=125C`.
+- `impedance_ghz` (1 GHz) is not tabulated anywhere (not a `curve` item in forms.md), so left `-`.
+- Land pattern (p.9) uses Reflow row (`a=0.7`, `b=2.0`, `c=0.7` mm); Flow row is `a=0.8`, `b=2.5`, `c=0.7` mm. Pad length is unprinted (`-`). Unit mass is 0.005 g typical (p.4); storage temp `-55°C to +125°C`.

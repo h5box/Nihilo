@@ -1,0 +1,4 @@
+part,what,pin,low,high,page
+BLM18AG601SN1D,amps,,-,500mA,2
+BLM18AG102SN1D,amps,,-,450mA,2
+all,ambient,,-55C,125C,4

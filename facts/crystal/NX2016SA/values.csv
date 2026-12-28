@@ -1,0 +1,23 @@
+part,item,least,typical,most,unit,condition,page
+NX2016SA-32M-EXS00A-CS06465,frequency,-,32.000,-,MHz,-,2
+NX2016SA-32M-EXS00A-CS06465,load,-,10,-,pF,-,2
+NX2016SA-32M-EXS00A-CS06465,tolerance,-10,-,10,ppm,-,2
+NX2016SA-32M-EXS00A-CS06465,stability,-30,-,30,ppm,-;-40C..85C ref 25C,2
+NX2016SA-32M-EXS00A-CS06465,aging,-3,-,3,ppm,-;1 year at +25C,2
+NX2016SA-32M-EXS00A-CS06465,esr,-,20,50,ohm,-,2
+NX2016SA-32M-EXS00A-CS06465,shunt,-,0.60,-,pF,-;+-30%,2
+NX2016SA-32M-EXS00A-CS06465,drive,-,10,100,uW,-,2
+NX2016SA-32M-EXS00A-CS06465,turnover,-,-,-,-,-,-
+NX2016SA-32M-EXS00A-CS06465,parabola,-,-,-,-,-,-
+NX2016SA-32M-EXS00A-CS06465,capacitors,-,-,-,-,-,-
+NX2016SA-25MHZ-STD-CZS-2,frequency,-,-,-,-,-,-
+NX2016SA-25MHZ-STD-CZS-2,load,-,-,-,-,-,-
+NX2016SA-25MHZ-STD-CZS-2,tolerance,-,-,-,-,-,-
+NX2016SA-25MHZ-STD-CZS-2,stability,-,-,-,-,-,-
+NX2016SA-25MHZ-STD-CZS-2,aging,-,-,-,-,-,-
+NX2016SA-25MHZ-STD-CZS-2,esr,-,-,-,-,-,-
+NX2016SA-25MHZ-STD-CZS-2,shunt,-,-,-,-,-,-
+NX2016SA-25MHZ-STD-CZS-2,drive,-,-,-,-,-,-
+NX2016SA-25MHZ-STD-CZS-2,turnover,-,-,-,-,-,-
+NX2016SA-25MHZ-STD-CZS-2,parabola,-,-,-,-,-,-
+NX2016SA-25MHZ-STD-CZS-2,capacitors,-,-,-,-,-,-

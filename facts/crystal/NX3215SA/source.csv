@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,NDK,,,,,1
+title,Crystal Units NX3215SA For OA / AV / Mobile Communications,,,,,1
+document,cu54_110916_NX3215SA_e,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://docs.rs-online.com/62ca/0900766b81059ab1.pdf,,,,,-
+sha256,73be39e353f3b5429cfd31e2ab47d074c28991dc973d4d51c9430ce159d206b8,,,,,-
+pages,1,,,,,-
+number,NX3215SA-32.768K-STD-MUA-8,3215,-40C..85C,-,-,1
+number,NX3215SA-32.768K-STD-MUA-9,3215,-40C..85C,-,load=9.0pF,1

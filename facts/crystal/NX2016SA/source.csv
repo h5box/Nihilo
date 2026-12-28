@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,NDK,,,,-,1
+title,NX2016SA Data Sheet (for Short-Range Wireless and OA / AV),,,,-,1
+document,EXS11B-10519,,,,-,1
+revision,A,,,,-,1
+date,-,,,,-,-
+address,https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8456/644_CS06465-32M.pdf,,,,-,-
+sha256,c30f532687f6cf7f31efad0c2f402832c95ae445d89baae1c2e18782293f8f79,,,,-,-
+pages,10,,,,-,-
+number,NX2016SA-32M-EXS00A-CS06465,SMD2016-4P,-40C..85C,reel 3000,-,2
+number,NX2016SA-25MHZ-STD-CZS-2,-,-,-,-,-
