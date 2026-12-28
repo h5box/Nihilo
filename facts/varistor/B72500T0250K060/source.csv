@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,TDK,,,,,1
+title,Chip Varistors / Ceramic Transient Voltage Suppressors,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,November 2025,,,,,1
+address,https://www.tdk-electronics.tdk.com/inf/75/db/CTVS_14/Standard_series.pdf,,,,,-
+sha256,78c9d021f1501997abe597eb731cb958f8840c3f0d829f2f0bf3ddcbe7d3fca8,,,,,-
+pages,80,,,,,-
+number,B72500T0250K060,0603,-55C..125C,reel 4000,-,9
+number,B72500T0040M060,0603,-55C..125C,reel 4000,standoff=5.5V clamp=19V,7
+number,B72500T7050S160,0603,-55C..125C,reel 4000,standoff=5.5V,7
+number,B72500T0060M060,0603,-55C..125C,reel 4000,standoff=8V clamp=27V,7
+number,B72500T0070K060,0603,-55C..125C,reel 4000,standoff=9V clamp=27V,7
+number,B72500T0070M060,0603,-55C..125C,reel 4000,standoff=9V clamp=30V,7
+number,B72500T0080L060,0603,-55C..125C,reel 4000,standoff=11V clamp=33V,7
+number,B72500T0110K060,0603,-55C..125C,reel 4000,standoff=14V clamp=35V,7
+number,B72500T0140K060,0603,-55C..125C,reel 4000,standoff=18V clamp=40V,9
+number,B72500T8140S160,0603,-55C..125C,reel 4000,standoff=16V clamp=66V,9
+number,B72500T7151V060,0603,-55C..125C,reel 4000,standoff=16V clamp=290V,9
+number,B72500T8250L060,0603,-55C..125C,reel 4000,standoff=32V clamp=120V,9

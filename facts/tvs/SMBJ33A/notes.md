@@ -1,0 +1,7 @@
+- Genuine MDD datasheet (`DN:T22b09A1`, `Rev:2022A1`, 5 pages) downloaded from `static.chipdip.ru`; `microdiode.com` and `oneyac.com` timed out. No separate issue date is printed.
+- Thermal contradiction on p.1: `PM(AV) = 5.0W` at `TA=50°C` alongside `RθJA = 100°C/W` (Note 2: `5.0x5.0mm`, `0.03mm` Cu pads) and `TJmax = 150°C` — `5W × 100°C/W` exceeds `TJmax`, so `TA=50°C` is likely a mislabeled `TL=50°C` (`RθJL = 20°C/W`); `watts` is left `-` per `forms.md` §4 (not rated at `TA=25°C`).
+- Also printed on p.1: `IFSM = 100A` (8.3ms single half-sine, uni-directional only). Only `TJ, TSTG = -65..+150°C` is given (no separate `TA` operating range), so `source.csv` `ambient` uses `-65C..150C`.
+- `PPPM` on p.1 literally reads `Minimum 600 W` (`10/1000us`), entered in `least`. `IR` column on p.2–3 lacks a MIN/TYP/MAX label (`1uA` entered as `most`; Features p.1 says typical `IR < 1uA` above 10V).
+- Fig. 4 (p.3, Typical Junction Capacitance) omits x-axis tick labels (and displays `TJ=25□` missing `°C`), so `capacitance_curve` is left `-`.
+- Typo on p.2 heading: `Electrical Characteristics (TA=25℃℃)`. No `esd-contact`, `esd-hbm`, `forward` (`VF`), or `dynamic_ohms` are printed.
+- `source.csv` lists all 112 orderables in `DO-214AA` (`56` unidirectional `A` + `56` bidirectional `CA`, p.2–3); `SMBJ33A` is first with `differs=-`. Note p.3 footnote doubles `IR` limit for bidirectional types with `VRWM <= 10V`.

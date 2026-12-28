@@ -1,0 +1,10 @@
+- No document number or revision is printed (Series/Type `B722*`, Date: November 2025, TDK Electronics).
+- Three cases reflect distinct `th_max` values (p15): `S14-4.0` (`B72214S0600K101`, `S0110K101`, `S0950K101`), `S14-4.9` (`S0400K101`), and `S14-4.4` (`S0300K101`, `S0170K101`, `S0151K101`).
+- Lead offset `a` (typical, not in `case.csv`) varies by voltage: `S0600K101`/`S0950K101` 1.5 mm, `S0110K101` 1.4 mm, `S0400K101` 1.7 mm, `S0300K101` 1.5 mm, `S0170K101` 1.7 mm, `S0151K101` 2.1 mm.
+- No PCB hole diameter or land pattern is recommended; wire diameter is `d = 0.8 ± 0.05 mm` and seating-plane kink/clearance is `3 max.` (p14–15).
+- Ordering code digit 14 = `0` denotes bulk packaging (p36, p39), but no bulk piece count is printed (`packing=-`).
+- `varistor` voltage table prints nominal `Vv (1 mA)` and `ΔVv = ±10%` (p4, p6); `least` and `most` are computed from `±10%`.
+- `curve` points are read from p26 `VAR0459-T` (`SIOV-S14`); curves `40` and `30` end at `1 kA`, while `60` continues past `1 kA`. Curve `40` crosses `50` near `1 A`, `60` near `65 A`, and `75` near `450 A`; at `10 A` curve `40` reads ~142 V vs table `vc,max` 135 V (p6).
+- Leakage current (`Ileak`) is not tabulated in this datasheet (shown only as region A on V/I curves).
+- `vc,max` waveform (8/20 µs) is stated under Reliability data (p19), not in the p4/p6 table headers.
+- Other ratings not in form: `In` (15× 8/20 µs) = 3000 A (`S0600K101`), 500 A (`S0400K101`, `S0300K101`); storage −40…+125 °C; weight 1.4…7.6 g (14 mm class).
