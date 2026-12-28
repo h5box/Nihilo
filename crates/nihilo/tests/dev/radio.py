@@ -1,5 +1,6 @@
 """A board in the simulated network beside the simulated one: radio.py WIRE NIHILO ADDRESS, in the directory of the device."""
 
+import re
 import socket
 import subprocess
 import sys
@@ -42,7 +43,8 @@ with socket.create_connection((host, int(port)), 10) as other:
     other.settimeout(10)
     assert other.recv(1) == b""
 said = subprocess.run([nihilo, "dev"], stdout=subprocess.PIPE, check=True).stdout.decode()
-assert "it runs the program of this source" in said and "volts VSENSE 1.2" in said, said
+assert "it runs the program of this source" in said, said
+assert abs(float(re.search(r"volts VSENSE ([0-9.]+) V", said)[1]) - 1.2) < 0.005, said
 
 # It goes on for a while, longer than a board waits for a computer that says nothing.
 seconds = g.ask(do="now")["real"]["seconds"]
