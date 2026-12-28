@@ -364,7 +364,8 @@ buys are bought once for all boards.
 `nihilo deploy` prepares the order; a person places it. `order.md` says which file goes where, what to choose in every field, what to
 compare in the viewer, the list of parts and the preview of the placement, what it will cost, what to buy and solder oneself. It lists the
 parts with a direction by how sure their angle is and ends with what nobody has verified. Copy its remarks into the order: "Solder mask
-bridge is required." when any web is narrower than 0.2 mm, and for Standard the two edges that may carry the rails.
+bridge is required." when any web is narrower than 0.2 mm, for Standard the two edges that may carry the rails, and what parts do not bear by the
+`handling` of their packages: the side that has to go through the oven last, no washing, a cover that stays on.
 
 A table of its own has what no factory of boards makes, without a price: the printed case, each `solid`, the screws of an `assembly`.
 
