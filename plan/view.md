@@ -180,7 +180,7 @@ the simulated circuit. On an operating system a pair of pseudo terminals stands 
 | 0.3 s without `alive` | yes; the source of a machine may say another number |
 | the serial port | Windows is in the first version, beside Linux and macOS: by `serial2` (BSD-2-Clause or Apache-2.0), for our own code has no `unsafe`. Where there is no port the tests at least see that it says so clearly |
 
-Order: the library and the reader against the simulated port; then `--device`, for looking only (both done on 28 December); then the button and orders; then the record for `compare`.
+Order: the library and the reader against the simulated port; then `--device`, for looking only; then the button and orders (all three done on 28 December, before a simulated board); then the record for `compare`.
 
 ## Who and when
 

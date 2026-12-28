@@ -443,6 +443,20 @@ fn a_board_on_a_cable() {
     runs(Command::new(python).current_dir(&dir.0).arg(script("board.py")).args([&at, env!("CARGO_BIN_EXE_nihilo")]).arg(&there.0));
 }
 
+/// Only with a hand on the button, and whatever ends that stops the board.
+#[cfg(unix)]
+#[test]
+fn a_hand_on_the_button() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let (dir, there) = (Dir::new("dev-hand"), Dir::new("dev-hand-there"));
+    copy(Path::new(BOARD), &dir.0);
+    copy(Path::new(BOARD), &there.0);
+    let port = there.0.join("build/live/term");
+    let (_live, at) = start(&dir.0, &["--bare", "--device", port.to_str().unwrap()]);
+    runs(Command::new(python).current_dir(&dir.0).arg(script("hand.py")).args([&at, env!("CARGO_BIN_EXE_nihilo")]).arg(&there.0));
+}
+
 #[cfg(unix)]
 #[test]
 fn a_board_on_the_page() {
