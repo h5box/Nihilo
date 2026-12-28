@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SN74AUP1G08 Low-Power Single 2-Input Positive-AND Gate,,,,,1
+document,SCES502,,,,,1
+revision,Q,,,,,1
+date,MARCH 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74aup1g08.pdf,,,,,-
+sha256,6d3ebde01544528256297fbf38fcbc9b0c09f1d28147a3b911a6aa684c962256,,,,,-
+pages,54,,,,,-
+number,SN74AUP1G08DBVR,SOT-23-5,-40C..85C,reel 3000,-,17
+number,SN74AUP1G08DBVT,SOT-23-5,-40C..85C,reel 250,-,17

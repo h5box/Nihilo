@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Diodes Incorporated,,,,,1
+title,BZX84C2V4 - BZX84C51 350mW SURFACE MOUNT ZENER DIODE,,,,,1
+document,DS18001,,,,,1
+revision,33 - 2,,,,,1
+date,February 2018,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/0e9070e678a9cae3b02bc454e6fc458f.pdf,,,,,-
+sha256,70c346b571aa2f8b20ed071ee48d982c223ee6a0db91a4c7054c86b853a3d996,,,,,-
+pages,5,,,,,-
+number,BZX84C5V1-7-F,SOT-23,-,reel 3000,-,2
+number,BZX84C12-7-F,SOT-23,-,reel 3000,zener=12V,2
+number,BZX84C15-7-F,SOT-23,-,reel 3000,zener=15V,2
+number,BZX84C6V2-7-F,SOT-23,-,reel 3000,zener=6.2V,1

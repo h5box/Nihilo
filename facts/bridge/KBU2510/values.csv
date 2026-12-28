@@ -1,0 +1,8 @@
+item,least,typical,most,unit,condition,page
+amps_temperature,-,-,25,C,where=ambient,1
+surge_time,-,8.3,-,ms,-,1
+forward,-,-,1.05,V,if=12.5A,2
+reverse,-,-,5,uA,vr=1000V tj=25C,2
+reverse,-,-,100,uA,vr=1000V tj=125C,2
+capacitance,-,104,-,pF,vr=4.0V; f=1MHz,2
+recovery,-,-,-,-,-,-

@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,absolute,VCC,-0.5V,7V,4
+all,absolute,A B,-0.5V,7V,4
+all,absolute,Y,-0.5V,-,4
+all,over-supply,Y,-,0.5V,4
+all,operating,VCC,4.5V,5.5V,4
+all,operating,A B,0V,5.5V,4
+all,operating,Y,0V,-,4
+all,max,Y,-,8mA,4
+all,watts,,-,-,-
+all,theta-ja,,-,278C/W,5
+all,junction,,-,150C,4
+all,ambient,,-40C,125C,4
+all,esd-hbm,,-,2500V,4

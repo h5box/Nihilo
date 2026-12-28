@@ -1,0 +1,8 @@
+- `amps` is `3.5A` without heatsink (`Ta=25°C`, p1) per `forms.md` bridge rule; with heatsink (`Tc=110°C`) `IO=25.0A`.
+- `FIG1` (`Io-Tc` curve, p2) plots both curves against `Tc` and shows without-heatsink flat at ~3.5A up to `Tc=110°C`, whereas the p1 table states `Ta=25°C` without heatsink.
+- No pin numbers are printed (p1 shows `-`, `~`, `~`, `+`; p3 shows `-`, `AC`, `+`). Chamfered corner and longer lead mark `+`; pads are numbered from the marked `+` lead (`1=PLUS`, `2=AC1`, `3=AC2`, `4=MINUS`).
+- Secondary surge ratings (p1): `IFSM=800A` (`1ms` square wave, 1 cycle, `Tj=25°C`), `I2t=664 A2s` (`1ms<=t<=8.3ms`, `Tj=25°C`).
+- With heatsink (p2): `RθJ-C=1.4°C/W` on `75mm × 45mm × 5.5mm` aluminum plate heatsink; `Tstg=-55°C..+150°C` (p1).
+- Mounting: `3.8×5.7mm` through-hole slot centered `8.2mm` from top (p3); torque `5 kg·cm` recommended, `8 kg·cm` max (p1); lead offset `F=4.6–5.0mm` from back face (p3).
+- No recommended PCB hole diameter is printed; round lead diameter `C=1.2–1.3mm` (p3). Power dissipation and `trr` are not printed.
+- Ordering table (p2) specifies package code `A1`, paper box 400 pcs (inner box / min package), outer carton 2400 pcs, weight ~7.2g; `A` excludes small un-dimensioned bottom standoffs.
