@@ -276,8 +276,7 @@ pub fn built(dir: &Path, say: &mut dyn FnMut(&str)) -> Result<Load, Diags> {
     let found = nihilo_native::build_firmware(&s.project, &s.design)?.into_iter().find_map(|f| {
         let Some(BehaviorKind::Mcu(mcu)) = s.design.def(f.chip).behavior.as_ref().map(|b| &b.kind) else { return None };
         let (there, (base, program)) = (mcu.rom_loader?, f.loaded?);
-        let ram = (there.from, (mcu.ram_base + mcu.ram_bytes).saturating_sub(there.from));
-        Some(Load { chip: there.chip, ram, base, program })
+        Some(Load { chip: there.chip, ram: (there.ram.base, there.ram.bytes), base, program })
     });
     found.ok_or_else(|| {
         let help = "nihilo.toml needs `memory = \"ram\"`, and the package of the chip a `rom-loader`; `nihilo firmware` says how other programs get into their chip";

@@ -1983,8 +1983,9 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
             "ram-script" => m.ram_script = Some(file(&mut a)?),
             "rom-loader" => {
                 let chip = a.count("the number of the chip")?;
+                let bytes = a.positive(Unit::Byte)? as u32;
                 a.eat("at");
-                m.rom_loader = Some(RomLoader { chip, from: a.count("the first address that it leaves free")? });
+                m.rom_loader = Some(RomLoader { chip, ram: MemoryRange { base: a.count("an address")?, bytes } });
             }
             "native" => m.native = true,
             "uf2" => m.uf2 = Some(a.count("the number of a family")?),

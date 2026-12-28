@@ -949,8 +949,8 @@ pub struct McuInfo {
 pub struct RomLoader {
     /// The number of the chip in its answer to Get ID.
     pub chip: u32,
-    /// The first address of the RAM that it does not need itself.
-    pub from: u32,
+    /// The RAM into which it writes.
+    pub ram: MemoryRange,
 }
 
 // ---------------------------------------------------------------------------

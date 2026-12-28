@@ -321,8 +321,9 @@ code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; bo
   moved is not translated again. `cortex.ld` does so.
 - `ram-script "fw/x-ram.ld"`: the linker script of a program that lies in the RAM alone, which `memory = "ram"` in `nihilo.toml` asks for. The
   model finds where it begins in `nh_firmware.loaded_base`.
-- `rom-loader 0x410 at 0x20000200`: the maker has put a boot loader into the chip that takes such a program through a serial port as ST's application
-  note AN3155 says. The first number is the chip in its answer to Get ID, the second where the RAM begins that it does not need itself.
+- `rom-loader 0x410 19968B at 0x20000200`: the maker has put a boot loader into the chip that takes such a program through a serial port as ST's application
+  note AN3155 says. The first number is the chip in its answer to Get ID, then comes the RAM into which it
+  writes: the rest it needs itself.
   `nihilo dev --device PORT --load` speaks to it.
 - `uf2 3834380118`: the number of the family in a UF2 file, for chips that appear as a drive. `nihilo firmware` then writes one.
 - `native`: start-up code and drivers can also be compiled for the computer that plays the device, where a call takes the time that it has on

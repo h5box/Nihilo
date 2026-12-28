@@ -230,8 +230,8 @@ part Stm32f103c8 {
         linker-script "fw/f103x8.ld"
         // Which the boot loader of the chip puts there, through USART1: AN2606 chapter 21 and AN3155
         ram-script "fw/f103x8-ram.ld"
-        // DBGMCU_IDCODE of medium density, RM0008 29.6.1; AN2606 table 46
-        rom-loader 0x410 at 0x20000200
+        // AN2606 table 239, "Medium-density": the first 512 bytes are its own.
+        rom-loader 0x410 19968B at 0x20000200
         include "fw"
         cflags "-Os" "-DSTM32F103"
         // Its pins are SWDIO, SWCLK, GND and NRST: https://openocd.org
