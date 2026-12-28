@@ -14,7 +14,7 @@ part Irs21867 {
     pin 3 LIN input supply VCC vih 2.5V vil 800mV pull 20kohm absolute -0.3V.. over-supply 0.3V
     pin 4 COM ground
     pin 5 LO passive supply VCC absolute -0.3V.. over-supply 0.3V
-    pin 6 VS passive absolute -0.3V.. over-supply 0.3V required operating -5V..600V
+    pin 6 VS passive absolute -25.3V.. over-supply 0.3V required operating -5V..600V
     pin 7 HO passive supply VB absolute -0.3V.. over-supply 0.3V
     pin 8 VB passive absolute -0.3V..625V supply VS over-supply 25V required
     param on time 170ns
@@ -30,7 +30,7 @@ part Irs21867 {
     assumes "Nothing in it keeps both outputs from being high at once."
     assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
     assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
-    assumes "Read by one person only so far, where all else was read by two: over-supply (page 4)."
+    assumes "Read by one person only so far, where all else was read by two: over-supply (page 4), absolute (page 4)."
     model {
         switch h_up VB HO ron 10ohm roff 100Mohm
         switch h_down HO VS ron 8.19ohm roff 100Mohm closed 1

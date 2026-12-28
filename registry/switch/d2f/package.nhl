@@ -35,6 +35,7 @@ part D2f01l {
         as-of "2026-10-17"; datasheet "https://www.tme.eu/Document/1f026fb05e68241ece18335c5eea30e3/D2F.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.
+    // No opening: something inside the case moves its lever.
     footprint "D2F-L-PCB" {
         pad 1 tht rect 1.9mm x 1.9mm at -5.08mm 0mm drill 1.3mm
         pad 2 tht oval 1.9mm x 1.9mm at 0mm 0mm drill 1.3mm
@@ -73,6 +74,7 @@ part D2fL {
         as-of "2026-10-17"; datasheet "https://www.tme.eu/Document/1f026fb05e68241ece18335c5eea30e3/D2F.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.
+    // No opening: something inside the case moves its lever.
     footprint "D2F-L-PCB" {
         pad 1 tht rect 1.9mm x 1.9mm at -5.08mm 0mm drill 1.3mm
         pad 2 tht oval 1.9mm x 1.9mm at 0mm 0mm drill 1.3mm

@@ -8,7 +8,7 @@ Irs2003,absolute,LIN,-0.3V,,2
 Irs2003,over-supply,LIN,,0.3V,2
 Irs2003,absolute,LO,-0.3V,,2
 Irs2003,over-supply,LO,,0.3V,2
-Irs2003,absolute,VS,,,-
+Irs2003,absolute,VS,-25.3V,,2
 Irs2003,over-supply,VS,,0.3V,2
 Irs2003,operating,VS,-5V,200V,2
 Irs2003,absolute,HO,,,-

@@ -13,12 +13,12 @@ part Sm8s {
     assumes "It begins at the highest breakdown voltage of the table, and goes through 38.9 V at 170 A."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
-    assumes "Read by one person only so far, where all else was read by two: below along (page 5), tab width (page 5), tab length (page 5)."
+    assumes "Read by one person only so far, where all else was read by two: below along (page 5), tab width (page 5), tab length (page 5), theta jc bottom (page 2)."
     assumes "It begins at the highest breakdown voltage of the table, and goes through 53.3 V at 124 A."
     model {
         diode d A K is 3.98e-07A n 1.6 rs 10mohm cj cj bv bv rbv rbv
     }
-    rating { watts 2.7W; peak-amps peak-amps; theta-ja 55C/W; junction -55C..175C; ambient -55C..175C; standoff standoff }
+    rating { watts 2.7W; peak-amps peak-amps; theta-ja 55C/W; theta-jb 0.35C/W; junction -55C..175C; ambient -55C..175C; standoff standoff }
     source {
         maker "Vishay General Semiconductor"; datasheet "https://www.vishay.com/docs/88387/sm8s.pdf"
     }

@@ -117,6 +117,7 @@ def build(p):
         part.top = ["opening plug %smm x %smm at 0mm 0mm %smm" % (plain(wide + travel + ROOM), plain(deep + ROOM), plain(part.body[2]))]
         part.estimate("That half a millimetre of air is around the way of its lever is an estimate.")
     else:
+        part.land_notes.append("No opening: something inside the case moves its lever.")
         part.notes.append("Its height is that of the lever at rest. Where the lever ends and how far it goes, the drawing of its maker tells.")
     part.told = dict(kind=kind, ohms=number(on), bounce=bounce, amps=amps, poles=[tuple(names[pad] for pad in pole) for pole in found], slides=slides)
     return part
