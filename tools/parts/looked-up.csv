@@ -598,3 +598,14 @@ diode/STPS2L40,values,item=theta_jl,typical=- most=20C/W,2,once
 diode/STPS2L40,limits,what=theta-ja,high=100C/W,5,once
 diode/STPS2L40,case,item=height,most=2.65mm,6,once
 diode/STPS2L40,values,+ item=capacitance condition=vr=10V,typical=180pF,5,once
+relay/G5NB,values,item=switch_dc,condition=v=?->v=30V,2,once
+relay/G5NB,values,item=switch_ac,condition=v=?->v=250V,2,once
+relay/G5NB,values,item=load_least,condition=v=?->v=5V,2,once
+relay/TQ2SA,values,item=switch_dc,condition=v=?->v=30V,8,once
+relay/TQ2SA,values,item=switch_ac,condition=v=?->v=125V,8,once
+relay/TQ2SA,values,item=load_least,least=?->- condition=v=?->v=10mV,8,once
+# The case counted along the drawings: G5NB is drawn from below and lying, TQ2SA lying. Here it is along the axes of lands.csv.
+relay/G5NB,values,item=case_x,typical=9.15mm->2.35mm,4,once
+relay/G5NB,values,item=case_y,typical=2.35mm->-9.15mm,4,once
+relay/TQ2SA,values,item=case_x,typical=5.08mm->4.78mm,14,once
+relay/TQ2SA,values,item=case_y,typical=4.78mm->-5.08mm,14,once
