@@ -1,0 +1,74 @@
+item,value,case,ambient,packing,differs,page
+maker,Seiko Epson Corporation,,,,,1
+title,Crystal Oscillator (SPXO) SG2016CAN,,,,,1
+document,SGxxxxCAN_E,,,,,2
+revision,3.0,,,,,2
+date,2025/6/18,,,,,1
+address,https://download.epsondevice.com/td/pdf/td_spxo_spso_mhz/SG2016CAN_X1G0048010012_en.pdf,,,,,-
+sha256,3e7743c0cfbeb210a0eda53df07d0b429b5919ffc527351e497bb387b4f3cbd4,,,,,-
+pages,35,,,,,-
+number,X1G0048010012,SMD2016-4P,-40C..85C,reel 3000,-,1
+number,X1G0048010061,SMD2016-4P,-40C..85C,reel 3000,frequency=27MHz,3
+number,X1G004801008300,SMD2016-4P,-40C..85C,reel 3000,frequency=4MHz stability=25ppm,3
+number,X1G004801003000,SMD2016-4P,-40C..85C,reel 3000,frequency=4MHz,3
+number,X1G004801004900,SMD2016-4P,-40C..105C,reel 3000,frequency=4MHz,3
+number,X1G004801008400,SMD2016-4P,-40C..85C,reel 3000,frequency=8MHz stability=25ppm,3
+number,X1G004801004500,SMD2016-4P,-40C..85C,reel 3000,frequency=8MHz,3
+number,X1G004801004600,SMD2016-4P,-40C..105C,reel 3000,frequency=8MHz,3
+number,X1G004801008500,SMD2016-4P,-40C..85C,reel 3000,frequency=10MHz stability=25ppm,3
+number,X1G004801002900,SMD2016-4P,-40C..85C,reel 3000,frequency=10MHz,3
+number,X1G004801002700,SMD2016-4P,-40C..105C,reel 3000,frequency=10MHz,3
+number,X1G004801005000,SMD2016-4P,-20C..70C,reel 3000,frequency=12MHz stability=25ppm,3
+number,X1G004801009600,SMD2016-4P,-40C..85C,reel 3000,frequency=12MHz stability=25ppm,3
+number,X1G004801000700,SMD2016-4P,-40C..85C,reel 3000,frequency=12MHz,3
+number,X1G004801005100,SMD2016-4P,-40C..105C,reel 3000,frequency=12MHz,3
+number,X1G004801005200,SMD2016-4P,-20C..70C,reel 3000,frequency=12.288MHz stability=25ppm,3
+number,X1G004801008600,SMD2016-4P,-40C..85C,reel 3000,frequency=12.288MHz stability=25ppm,3
+number,X1G004801004400,SMD2016-4P,-40C..85C,reel 3000,frequency=12.288MHz,3
+number,X1G004801005300,SMD2016-4P,-40C..105C,reel 3000,frequency=12.288MHz,3
+number,X1G004801008700,SMD2016-4P,-40C..85C,reel 3000,frequency=14.7456MHz stability=25ppm,3
+number,X1G004801005400,SMD2016-4P,-40C..85C,reel 3000,frequency=14.7456MHz,3
+number,X1G004801005500,SMD2016-4P,-40C..105C,reel 3000,frequency=14.7456MHz,3
+number,X1G004801008800,SMD2016-4P,-40C..85C,reel 3000,frequency=16MHz stability=25ppm,3
+number,X1G004801001400,SMD2016-4P,-40C..85C,reel 3000,frequency=16MHz,3
+number,X1G004801005600,SMD2016-4P,-40C..105C,reel 3000,frequency=16MHz,3
+number,X1G004801005700,SMD2016-4P,-20C..70C,reel 3000,frequency=20MHz stability=25ppm,3
+number,X1G004801008900,SMD2016-4P,-40C..85C,reel 3000,frequency=20MHz stability=25ppm,3
+number,X1G004801005800,SMD2016-4P,-40C..85C,reel 3000,frequency=20MHz,3
+number,X1G004801001800,SMD2016-4P,-40C..105C,reel 3000,frequency=20MHz,3
+number,X1G004801005900,SMD2016-4P,-20C..70C,reel 3000,frequency=24MHz stability=25ppm,3
+number,X1G004801007900,SMD2016-4P,-40C..85C,reel 3000,frequency=24MHz stability=25ppm,3
+number,X1G004801000200,SMD2016-4P,-40C..85C,reel 3000,frequency=24MHz,3
+number,X1G004801004000,SMD2016-4P,-40C..105C,reel 3000,frequency=24MHz,3
+number,X1G004801009000,SMD2016-4P,-40C..85C,reel 3000,frequency=24.576MHz stability=25ppm,3
+number,X1G004801006000,SMD2016-4P,-40C..85C,reel 3000,frequency=24.576MHz,3
+number,X1G004801003100,SMD2016-4P,-40C..105C,reel 3000,frequency=24.576MHz,3
+number,X1G004801002400,SMD2016-4P,-20C..70C,reel 3000,stability=25ppm,3
+number,X1G004801008200,SMD2016-4P,-40C..85C,reel 3000,stability=25ppm,3
+number,X1G004801003500,SMD2016-4P,-40C..105C,reel 3000,-,3
+number,X1G004801009100,SMD2016-4P,-40C..85C,reel 3000,frequency=26MHz stability=25ppm,3
+number,X1G004801000300,SMD2016-4P,-40C..85C,reel 3000,frequency=26MHz,3
+number,X1G004801003900,SMD2016-4P,-40C..105C,reel 3000,frequency=26MHz,3
+number,X1G004801008000,SMD2016-4P,-40C..85C,reel 3000,frequency=27MHz stability=25ppm,3
+number,X1G004801002100,SMD2016-4P,-40C..105C,reel 3000,frequency=27MHz,3
+number,X1G004801009200,SMD2016-4P,-40C..85C,reel 3000,frequency=32MHz stability=25ppm,3
+number,X1G004801006200,SMD2016-4P,-40C..85C,reel 3000,frequency=32MHz,3
+number,X1G004801006300,SMD2016-4P,-40C..105C,reel 3000,frequency=32MHz,3
+number,X1G004801006400,SMD2016-4P,-40C..85C,reel 3000,frequency=33.33MHz,3
+number,X1G004801006500,SMD2016-4P,-40C..105C,reel 3000,frequency=33.33MHz,3
+number,X1G004801002600,SMD2016-4P,-40C..85C,reel 3000,frequency=33.3333MHz,3
+number,X1G004801006600,SMD2016-4P,-40C..105C,reel 3000,frequency=33.3333MHz,3
+number,X1G004801009300,SMD2016-4P,-40C..85C,reel 3000,frequency=40MHz stability=25ppm,3
+number,X1G004801006700,SMD2016-4P,-40C..85C,reel 3000,frequency=40MHz,3
+number,X1G004801003600,SMD2016-4P,-40C..105C,reel 3000,frequency=40MHz,3
+number,X1G004801006800,SMD2016-4P,-20C..70C,reel 3000,frequency=48MHz stability=25ppm,3
+number,X1G004801009400,SMD2016-4P,-40C..85C,reel 3000,frequency=48MHz stability=25ppm,3
+number,X1G004801002000,SMD2016-4P,-40C..85C,reel 3000,frequency=48MHz,3
+number,X1G004801006900,SMD2016-4P,-40C..105C,reel 3000,frequency=48MHz,3
+number,X1G004801007000,SMD2016-4P,-20C..70C,reel 3000,frequency=50MHz stability=25ppm,3
+number,X1G004801009500,SMD2016-4P,-40C..85C,reel 3000,frequency=50MHz stability=25ppm,3
+number,X1G004801001300,SMD2016-4P,-40C..85C,reel 3000,frequency=50MHz,3
+number,X1G004801002800,SMD2016-4P,-40C..105C,reel 3000,frequency=50MHz,3
+number,X1G004801007100,SMD2016-4P,-20C..70C,reel 3000,frequency=72MHz stability=25ppm,3
+number,X1G004801007200,SMD2016-4P,-40C..85C,reel 3000,frequency=72MHz,3
+number,X1G004801007300,SMD2016-4P,-40C..105C,reel 3000,frequency=72MHz,3

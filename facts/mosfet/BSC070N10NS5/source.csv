@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Infineon,,,,,-
+title,"OptiMOS 5 Power-Transistor, 100 V BSC070N10NS5",,,,,1
+document,-,,,,,-
+revision,2.3,,,,,1
+date,2019-11-13,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/85672115bc80b2ab20a76143a9527c0c.pdf?productCode=C534364,,,,,-
+sha256,98b6d63eb307f89e1115fa8c14672b6031f1e9f8344397f39f075b3fa3b21512,,,,,-
+pages,13,,,,,-
+number,BSC070N10NS5,PG-TDSON-8,-,-,-,1

@@ -1,0 +1,8 @@
+- Sourced Rev. 2.3 (2017-01-26) from 4donline.ihs.com because infineon.com serves a WAF 202 challenge; `file` reports 17 pages due to PDF structure, while pypdfium2 renders 11 pages (matching the TOC/Revision History ending at p.11).
+- Table 2 omits VDS; `volts=100V` is from Table 1 (p.1) and matches V(BR)DSS min 100 V at VGS=0 V, ID=1 mA in Table 4 (p.4).
+- Table 2 lists one TC=25 C continuous drain current rating (40 A, put in `case_amps`); Diagram 2 (p.6) clamps flat at 40 A up to TC ~98 C, indicating a likely package limit, with no separate silicon value printed. `amps=11A`, `watts=2.1W`, and `theta-ja=60C/W` (printed K/W) use the 6 cm2 FR4 vertical still-air PCB footnote.
+- `on_ohms_hot` is `-` (no >100 C table line; curve only in Diagram 9, p.8). `transconductance` uses `|VDS|>2|ID|RDS(on)max`.
+- `gate_diode` is `no` (not drawn or mentioned).
+- No separate document number for the datasheet; p.10 package drawing is Z8B00158553 Rev. 02 (27-12-2010), labeled N=8 leads plus exposed drain pad (`pads=9` with EP in `pins.csv`).
+- Enlarged/fused source pins 1-3 on bottom view: `L1=0.40..0.70 mm` (pin 4 G), `L2=0.50..0.70 mm`, `D3=1.54..1.74 mm`, `D4=0.21..0.41 mm`, `E6=0.10..0.30 mm`; `lead_length` uses `L` (0.30..0.51 mm) and `lead_width` uses `b` (=b2, 0.24..0.44 mm).
+- Footprint (p.10) is rotated 90 deg vs outline view; `land_below_across` uses total drain pad F7=2.51 mm (includes fingers F5=0.80 mm), `land_below_along`=F2=2.29 mm, `land_outer`=F1=3.90 mm, `land_length`=F6=1.00 mm. Unmapped printed dims: F3=0.31 mm (G-S gap), F4=0.34 mm (drain notch), F8=1.64 mm (fused source width), F9=0.50 mm (source notch).

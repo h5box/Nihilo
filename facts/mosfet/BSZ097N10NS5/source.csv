@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Infineon Technologies,,,,,11
+title,"OptiMOS 5 Power-Transistor, 100 V",,,,,1
+document,-,,,,,-
+revision,2.3,,,,,1
+date,2017-01-26,,,,,1
+address,https://4donline.ihs.com/images/VipMasterIC/IC/INFN/INFN-S-A0002955399/INFN-S-A0002955399-1.pdf?hkey=6D3A4C79FDBF58556ACFDE234799DDF0,,,,,-
+sha256,dd2605b7094cd235215ede81250e9b61f9d871d86ebd525f587c350e33362591,,,,,-
+pages,11,,,,,-
+number,BSZ097N10NS5,PG-TSDSON-8 FL,-,-,-,1

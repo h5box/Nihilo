@@ -1,0 +1,10 @@
+- **Series mismatch**: the directory is `facts/oscillator/SG2016CAA/`, but both assigned ordering numbers `X1G0048010012` (25 MHz) and `X1G0048010061` (27 MHz) are **SG2016CAN** (`X1G004801xxxx00`, `SGxxxxCAN_E_Ver3.0`), not automotive `SG2016CAA` (`X1G005341xxxx00`).
+- Primary source is `SG2016CAN_X1G0048010012_en.pdf` (35 pp., `2025/6/18`); `SG2016CAN_X1G0048010061_en.pdf` (`sha256: 54907579d60e9a10e34075d1bdb36546c1f62025ea701cd54398a3374e958df6`) was cross-checked and is identical except `fo = 27.000000 MHz`.
+- Misprint on p.8 `[4] Frequency Characteristics`: `Output frequency` `1.2` to `75` prints unit `×10⁻⁶` instead of `MHz`.
+- `source.csv` puts `X1G0048010012` and `X1G0048010061` first (13-char form; p.3 prints full 15-char `...00` = `3 000 pcs/Reel`), followed by all 63 other full `SG2016CAN` ordering numbers from p.3 (excluding duplicates `...001200`/`...006100`).
+- `supply_current` uses p.1 (`2.2 mA` max at `Vcc=3.3 V`, no load); p.9 also lists `1.8 mA` max (`1.8 V±10%`) and `2.0 mA` max (`2.5 V±10%`) for `20–40 MHz`. `standby_current` is `2.7 µA` max (`3.3 V`), vs `2.1 µA` (`1.8 V`) and `2.5 µA` (`2.5 V`).
+- `limits.csv` `max` for `OUT` is `6 mA` from p.9 `VOL=0.4 V` row at `3.3 V±10%` (`IOL=6 mA`, `IOH=-6 mA`); p.1 shows only the `90%/10% VCC` row (`4 mA`).
+- `output_low`/`output_high` take the first printed row (`10% VCC` / `90% VCC`); `duty` takes p.9 (`45/50/55%`); `edge` is rise time `tr` (`3.0 ns` max at `3.3 V`, `CL=15 pF`, 20%–80%; p.9 gives `3.5 ns` max at `1.8 V`).
+- p.9 `[6] Thermal resistance (For reference only)` lists `θja=99.6 °C/W` typ, `Tj=125 °C` max, and `θjc=9.8 °C/W` typ (`theta_jc_bottom` left `-` because SG2016CAN has no exposed bottom pad).
+- `case.csv` takes `along` = `2.0 mm` side (`#1–#2`) and `across` = `1.6 mm` side (`#1–#4`); bottom chamfer `C0.2` marks pin `#1`, castellation height is `0.15 mm`, and `0.01–0.1 µF` bypass cap is recommended between `VCC` and `GND` (p.8, p.23).
+- Pin `#1` (`nST`, active-low standby) is `"H" or OPEN` = oscillation, `"L"` = stop/Hi-Z (`enable_open=on`); `tstp_st=100 ns` max, `tsta_st=3 ms` max; ESD rating is not quantified (p.34 notes ESD sensitivity).

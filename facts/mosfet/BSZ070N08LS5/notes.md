@@ -1,0 +1,10 @@
+- PDF metadata lists Author=Infineon Technologies Austria AG, Rev. 2.2 (2016-08-18); true page count is 11 (Unix `file` reports 17). No datasheet document number printed.
+- Order table (p.1) prints BSZ070N08LS5 without packing/ambient; packing and source.csv ambient are `-` (Table 2 p.3 gives Tj/Tstg -55..150C).
+- Maximum ratings (p.3): Ptot=69W is at TC=25C only (so ambient `watts` is `-`); ID is 40A at TC=25C/100C and 13A at TA=25C (6 cm2 PCB, RthJA=60 K/W). EAS=104mJ (ID=20A, RGS=25 ohm).
+- Thermal (p.3): RthJA is 60 K/W (6 cm2 Cu, largest area) and 62 K/W (minimal footprint); RthJC(bottom) is 1.1 typ / 1.8 max K/W (entered as C/W).
+- Static (p.4): V(BR)DSS=80V min (ID=1mA); IDSS=0.1/1uA (25C) and 10/100uA (125C); IGSS=1/100nA (20V). No tabulated hot RDS(on) (only Diagram 9 curve on p.8).
+- Dynamic/charge (p.4): td(on)=6.1, tr=4.8, td(off)=24.6, tf=5.8 ns (40V, 10V, 20A, RG,ext=3 ohm). Qsw=6.9nC, Qoss=29/39nC, Qg(sync)=25nC typ (VDS=0.1V, VGS=0..10V).
+- Reverse diode (p.5): IS,pulse=160A (TC=25C); trr=32/64ns and Qrr=27/54nC (VR=40V, IF=20A, diF/dt=100A/us).
+- PG-TSDSON-8FL (p.10, Z8B00158553 Rev 02): fused-lead package with enlarged source pad (D3=1.54..1.74, D4=0.21..0.41, E6=0.10..0.30, L1=0.40..0.70, L2=0.50..0.70 mm).
+- Footprint (p.10, F1..F9) is rotated 90 deg vs outline: Drain pad is left (F7=2.51 along across-axis, F2=2.29 along pitch-axis), F1=3.90 outer, F6=1.00 pad length.
+- Additional footprint dims not mapped: F3=0.31 (gap between gate and source pads; coordinator fix S37 cleared `land_width` from 0.31 to `-`), F4=0.34 (drain finger), F5=0.80, F8=1.64 (fused source pad width), F9=0.50 mm.
