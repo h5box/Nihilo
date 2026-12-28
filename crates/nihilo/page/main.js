@@ -10,6 +10,7 @@ import { Eye, Picture, place, stage, string } from "./stage.js";
 import { Chosen } from "./panels/parts.js";
 import { follow } from "./follow.js";
 import "./panels/run.js";
+import "./panels/cable.js";
 import "./panels/plots.js";
 import "./panels/explode.js";
 import "./panels/board.js";

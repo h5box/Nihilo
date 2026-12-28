@@ -1,0 +1,45 @@
+// The board on a cable is on the page beside the simulated one, and is gone from it when it is gone: cable.js WIRE NIHILO BOARD PICTURE. The port is a pseudo
+// terminal behind which `nihilo sim --live` plays the board, in the directory BOARD.
+"use strict";
+const { chromium } = require("playwright");
+const { spawn } = require("child_process");
+
+const [, , wire, nihilo, there, picture] = process.argv;
+const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
+
+(async () => {
+  const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 }), problems = [];
+  page.on("pageerror", (e) => problems.push(e.message));
+  page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+  page.setDefaultTimeout(240000);
+  let board = null;
+  try {
+    await page.goto(at);
+    await page.waitForFunction(() => self.nihilo?.from() === "wire" && self.nihilo.now.row?.at > 0.2);
+    await page.getByRole("tab", { name: "Real board" }).click();
+    const sheet = page.getByRole("tabpanel"), says = (text) => sheet.getByText(text).first().waitFor();
+    await says("Not connected.");
+    await says("cannot be used");
+    board = spawn(nihilo, ["sim", "alone", "--live=600"], { cwd: there, stdio: "ignore" });
+    await says("It runs the program of this source.");
+    // The supply of the simulated one stands at another voltage than that of the board on the table.
+    await page.evaluate((at) => new Promise((done) => {
+      const wire = new WebSocket(at);
+      wire.onopen = () => wire.send(JSON.stringify({ do: "step", seconds: 0.1, set: { "main.volts": 3.3 }, id: 1 }));
+      wire.onmessage = ({ data }) => JSON.parse(data).id === 1 && (wire.close(), done());
+    }), wire);
+    const line = sheet.locator("li", { hasText: "volts VSENSE" });
+    await line.getByText(/simulated: 1\.6/).waitFor();
+    const text = await line.innerText(), [real, simulated] = [text.match(/([\d.]+)\sV\s*$/), text.match(/simulated: ([\d.]+)/)].map((m) => Number(m?.[1]));
+    if (!(real > 1 && Math.abs(real - simulated) < 0.03 * simulated)) throw new Error(`real ${real}, simulated ${simulated}: ${text}`);
+    if (picture) await page.screenshot({ path: picture });
+    board.kill("SIGKILL");
+    await says("Not connected.");
+    await page.waitForFunction(() => self.nihilo.now.measured() === null);
+    if (problems.length) throw new Error(problems.join("\n"));
+  } finally {
+    board?.kill("SIGKILL");
+    await browser.close();
+  }
+})().catch((e) => { console.error(e), process.exit(1); });

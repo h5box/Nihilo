@@ -30,6 +30,8 @@ serde_json.workspace = true
 png.workspace = true
 sha2.workspace = true
 toml.workspace = true
+# A serial port on Linux, macOS and Windows; BSD-2-Clause or Apache-2.0.
+serial2 = "0.2.41"
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1", features = ["event", "pty", "termios", "fs", "process"] }
 signal-hook = { version = "0.4", default-features = false }

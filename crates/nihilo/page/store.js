@@ -30,6 +30,8 @@ export const now = {
   scenario: cell(null), marks: cell(null), stopped: cell(false), pace: cell(null), /** Where the time goes when it is slow. */ most: cell(null), anew: cell(false), left: cell(null), broken: cell(null), pointer: cell(null),
   /** What people have said about things, where `nihilo dev` writes it down. */
   notes: cell([]),
+  /** The board on a cable that `nihilo dev` looks at, as it tells of it, its last numbers, and what it has said to people. */
+  real: cell(null), measured: cell(null), said: cell(""),
   /** Of a page that follows the source: what runs is of an older one; that runs is new, and the rest of the page is still computed; nobody
       tells it any more. */
   stale: cell(false), behind: cell(false), gone: cell(false),
