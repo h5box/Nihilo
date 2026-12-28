@@ -1,0 +1,104 @@
+part 2b207a31c2bee2bd48548d02fc2530b69ccbb271 simulator 2
+passed, code 0, 437 s
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.98s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.79s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.59s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.03s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.55s
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.56s
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.73s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.03s
+skipped: the firmware of the KRC actuator is not installed, see tools/krc-firmware.sh
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.82s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.64s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 3.24s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 4.14s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.16s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.63s
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.47s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.47s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.13s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.36s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.67s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.41s
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 133.46s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.97s
+test stm32f405::rng ... ok
+test stm32f405::rtc ... ok
+test stm32f405::spi ... ok
+test stm32f405::clock ... ok
+test stm32f405::spi_target ... ok
+test stm32f405::i2c ... ok
+test stm32f405::usart ... ok
+test stm32f405::watchdog ... ok
+test stm32f405::usb ... ok
+test stm32f405::adc ... ok
+test stm32f405::timer ... ok
+successes:
+successes:
+    a_computer_finds_a_serial_port
+    stm32f405::adc
+    stm32f405::can
+    stm32f405::clock
+    stm32f405::crc
+    stm32f405::dac
+    stm32f405::dma
+    stm32f405::flash
+    stm32f405::hal
+    stm32f405::hal_buses
+    stm32f405::hal_i2c
+    stm32f405::hal_motor
+    stm32f405::hal_pulses
+    stm32f405::hal_store
+    stm32f405::hal_usb
+    stm32f405::i2c
+    stm32f405::pins
+    stm32f405::rng
+    stm32f405::rtc
+    stm32f405::spi
+    stm32f405::spi_target
+    stm32f405::timer
+    stm32f405::usart
+    stm32f405::usb
+    stm32f405::watchdog
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.74s
+     Running tests/thumb_steps.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/8fc68fad9809673d/out/thumb_steps-8fc68fad9809673d)
+running 8 tests
+test campaign ... ignored, takes minutes
+test translated::campaign_translated ... ignored, takes minutes
+test translated::large_core_translated ... ok
+test translated::later_core_translated ... ok
+test translated::small_core_translated ... ok
+test small_core ... ok
+test later_core ... ok
+test large_core ... ok
+successes:
+---- translated::large_core_translated stdout ----
+whole-m4, seed 1: 147 reports, code 42 time 644458323 retired 11710 sp 0 faults 0 ahead 1
+---- translated::later_core_translated stdout ----
+whole-m33, seed 1: 147 reports, code 42 time 640770823 retired 11731 sp 24 faults 0 ahead 1
+---- translated::small_core_translated stdout ----
+whole-m0, seed 1: 76 reports, code 42 time 297645828 retired 6821 sp 0 faults 0 ahead 1
+---- small_core stdout ----
+steps-m0: 69 kinds, 12918 steps, 12913 different instructions
+---- later_core stdout ----
+steps-m33: 468 kinds, 21154 steps, 21149 different instructions
+---- large_core stdout ----
+steps-m4: 439 kinds, 21295 steps, 21290 different instructions
+successes:
+    large_core
+    later_core
+    small_core
+    translated::large_core_translated
+    translated::later_core_translated
+    translated::small_core_translated
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 16.14s
