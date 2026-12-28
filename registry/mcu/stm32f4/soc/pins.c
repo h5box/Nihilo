@@ -298,8 +298,9 @@ static void port_puts(nh_part *p, chip *c, port *port, uint32_t levels) {
     uint32_t changed = levels ^ port->odr, pads = changed & port->plain;
     int first = 16 * (int)(port - c->port);
     if (changed & ~port->plain && nh_switches_one(changed)) {
-        int pad = first + __builtin_ctz(changed);
-        if (bonded(c, pad) && pad_mode(c, pad) != MODE_OUT && pad_mode(c, pad) != MODE_ALTERNATE)
+        int bit = __builtin_ctz(changed), pad = first + bit;
+        bool peripheral = pad_mode(c, pad) == MODE_ALTERNATE && !(port->listens >> bit & 1);
+        if (bonded(c, pad) && pad_mode(c, pad) != MODE_OUT && !peripheral)
             nh_level_set(p, c->pin_of[pad], false);
     }
     port->odr = levels;

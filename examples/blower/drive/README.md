@@ -18,7 +18,7 @@ the side of the motor the gate driver, the controller, a small converter for 3.3
   of the three change places at the holes A, B and C.
 - **It does not brake.** A stop, a fault or a handle that falls silent switches all six transistors off, and the air stops the fan: some
   seconds from full speed.
-- The supply is 9 V to 12.6 V. The converter bears 17 V, the capacitors 25 V, the transistors 30 V. **There is nothing against a supply the
+- The supply is 9 V to 12.6 V. The capacitors bear 25 V, the transistors 30 V, the converter 36 V. **There is nothing against a supply the
   wrong way round**: the diodes of the transistors then short it, and only the switch of the handle ends that.
 - Switched on again while the fan still turns at full speed, with full cells, the board lifts its own supply to some 15 V for a moment. All parts
   bear that.
@@ -95,29 +95,28 @@ All twenty scenarios of `hw/main.nhl`, with the program as it is here and the ni
 
 | | turns a minute | the supply here, V; at most 13.5 are allowed | |
 |---|---|---|---|
-| `starts` | 19 900 to 19 970 | 10.14 to 11.65 | |
-| `comes-up` | 7970 to 7980 | 10.55 to 11.64 | |
-| `empty-cells` | 7980 to 7990 | 8.36 to 9.52 | |
-| `turbo` | 25 080 to 25 090 | 10.00 to 11.65 | the pack gives 7.2 A |
-| `full-cells` | 26 260 to 26 610 | 11.42 to 13.16 | |
-| `wind` | | 12.30 to 13.03 | |
-| `blown` | | 12.04 to 13.16 | `e 6` after 0.16 s of wind |
-| `falls-silent` | 19 920 to 20 000 | 11.58 to **13.32** | the smallest room of all: 0.18 V |
-| `cut-off` | 26 370 to 26 380 | 13.16 at most | |
+| `starts` | 19 890 to 19 970 | 10.14 to 11.67 | |
+| `comes-up` | 7970 to 7980 | 10.53 to 11.67 | |
+| `empty-cells` | 7980 to 7990 | 8.35 to 9.54 | |
+| `turbo` | 25 090 to 25 100 | 9.99 to 11.67 | the pack gives 7.1 A |
+| `full-cells` | 26 260 to 26 520 | 11.41 to 13.18 | 27 000 are allowed |
+| `wind` | | 12.09 to 13.05 | |
+| `blown` | | 12.01 to 13.18 | `e 6` after 0.16 s of wind |
+| `falls-silent` | 19 920 to 20 000 | 11.55 to **13.35** | the smallest room of all: 0.15 V |
+| `cut-off` | 26 360 to 26 380 | 13.18 at most | |
 | `covered` | 11 930 to 12 040 | | |
-| `stuck` | 0 | 10.55 to 11.66 | `e 2` after 1.06 s |
-| `jams` | 7980 to 7990 | 10.55 to 11.76 | `s 0` 29 ms after something got into the blades |
+| `stuck` | 0 | 10.53 to 11.67 | `e 2` after 1.06 s |
+| `jams` | 7980 to 7990 | 10.53 to 11.78 | `s 0` 30 ms after something got into the blades |
 | `sags` | 7970 to 7980 | | `e 4` 0.16 s after the cells gave way |
-| `hot` | 7980 to 8000 | | `e 3` at 0.66 s |
-| `blocked-inlet` | | 9.90 to 11.65 | `e 3` at 1.06 s |
-| `cooler-winding` | 19 900 to 20 000 | | 2.0 A in the shunt of A, 2.5 are allowed |
-| `hot-motor` | 17 390 to 17 410 | | counts 120 C and gets slower by itself |
+| `hot` | 7980 to 8000 | | `e 3` at 0.66 s, 60 ms after the 110 C |
+| `blocked-inlet` | 25 100, then 10 080 to 14 840 | 9.99 to 11.67 | 0.35 A with 102 C at the thermistor, `e 3` 12 ms after the 108 C |
+| `cooler-winding` | 19 890 to 20 000 | | 2.0 A in the shunt of A, 2.5 are allowed |
+| `hot-motor` | 17 400 to 17 420 | | counts 120 C and gets slower by itself |
 | `let-go` | 7980 to 7990 again after it | | |
-| `upper-breaks` | 15 940 to 15 980 until it breaks | 9.87 to 11.67 | within 10 ms all six are off, with `e 7` |
-| `lower-breaks` | 15 940 to 16 000 | 9.85 to 11.65 | nothing here notices it: the pack gives 7.35 A, `a` says 1.9 |
+| `upper-breaks` | 15 940 to 15 980 until it breaks | 9.84 to 11.68 | within 10 ms all six are off, and it says `e 7` |
+| `lower-breaks` | 15 940 to 15 990 | 9.85 to 11.67 | nothing here notices it: the pack gives 7.35 A, `a` says 1.9 |
 
-With every pulse computed (`--exact`) only `comes-up` was played with this program, and it holds: 7980 turns. What
-`lower-breaks` promises was wrong and is written anew since that run: it wanted to hear `a 2`, and `a` is 1.9 on a sound board, too. It was played again.
+With every pulse computed (`--exact`) only `comes-up` was ever played, and before the converter was exchanged: 7980 turns.
 
 **`nihilo redteam first` makes no attack on this board**, and so it says nothing about it: all its wires are soldered, and there
 is no contact that one could touch, slip off or turn round. The seven attacks on contacts were made on the board in the handle.
@@ -164,8 +163,13 @@ as in turbo, and the warmth that it counts for the motor some 3 K too low, by es
   it busy for 46 % of the time.
 - **No electrolytic capacitor**: six of 22 uF beside the transistors do without one. There is no room for it in the hub, and the scenarios show how
   far the supply rings with 150 mm of wire.
-- **No crystal**: the oscillator inside is good to 2 % and the speeds need no more.
-- **A converter for 3.3 V** instead of a linear regulator, which would make 0.45 W of heat beside the transistors.
+- **A lamp for 100 C**, SML-D12M8WT86C: see "Heat".
+- **No crystal**: the oscillator inside is -2 to 1.5 % off, and a fan bears that; see "Speed".
+- **A converter for 3.3 V** instead of a linear regulator, which would make 0.45 W of heat beside the transistors. When the supply sags and comes
+  back a converter gives all that it can, and its coil has to bear that. The TPS560430 ends each pulse at 1.4 A at the most (its data sheet
+  SLVSE22B, 7.5), and the coil, an FNR4030S100MT of 4 x 4 x 3 mm, keeps its 10 uH up to 1.95 A. Until 28 December a TPS563201 stood here, which lets
+  5 A through, with a coil that bears 1.1 A: `nihilo redteam` found 1.6 A in it when the pack sags to 1.11 V. The coils of the
+  registry that bear those 5 A are 6.5 mm wide and more, and no such place is left.
 - **Six layers**, because the transistors fill one side: opposite of them no hole may stand, and so the wires of the other side need two layers more.
 
 ## What is a guess
@@ -183,15 +187,28 @@ twice of what is assumed.
 
 ## Heat
 
-Losses by hand from the data sheets, the copper computed on the finished tracks (756 mm, 159 holes), 11.1 V, as fast as it may: 1.8 W on the board, of
-that 0.55 W for switching, 0.25 W in the channels of the transistors, 0.26 W in the copper, 0.15 W in the shunts, 0.6 W for driver, controller,
-converter and dead time. 12 A out of the pack for good would make 3.2 W, 0.73 of them in the copper, but only a fan that needs 1.8 times the torque
-assumed here takes that.
+**The board needs the air of the fan**, and nobody has measured that air. The scenarios count half of what [plan/blower](../../../plan/blower/README.md#air-for-the-motor-board)
+reckons from the drawings: 0.9 m/s along the board as fast as it may, in proportion less when it turns slower, none before the fan is up to speed, with a hand on the inlet or
+with something in the blades. The nine jets of the tail cone, which strike the transistors with 14 m/s, are left out. What `nihilo` makes of it with the tracks of a trial, in a room of 40 C:
 
-**The board needs the air of the fan.** In still air of 25 C its warmest copper would end at 116 C as fast as it may, the transistors at 114 C, and
-at 161 C with 12 A; nihilo computes nothing but still air. With the nine jets of the tail cone it is some 17 and 29 K above the air, by hand.
-Whatever the air does, the program takes less from 90 C at the thermistor on and stops at 105 C; the warmest place of the board is 6 to
-8 K above the thermistor then.
+| | watts | the warmest of the board | at the thermistor |
+|---|---|---|---|
+| turbo, 11.1 V, in 0.9 m/s | 1.23 | 78 C | 73 C |
+| the same in still air for good, if the program did nothing | 1.30 | 106 C; past the 105 that it bears after 3.7 minutes | 101 C |
+| 20 000 turns in 0.7 m/s | 0.80 | 69 C | 64 C |
+| 8000 turns in still air | 0.40 | 68 C | 63 C |
+
+Until 28 December it was judged in still air alone, and there it got too warm.
+
+**With a hand on the inlet** the program takes less from 90 C at the thermistor on and stops at 105 C. By hand it settles at some 92 C then. `nihilo` does not reckon that: in `blocked-inlet`
+the warmth of the thermistor is what the scenario says, not what the board makes of it. The lamp stands where the board is as warm as at the thermistor, and a usual one bears 85 C. So it is one for 100 C.
+
+**By hand the losses are larger**, from the data sheets and with the copper of an earlier layout: 1.8 W as fast as it may, of that 0.55 W for switching, 0.25 W in the channels of the transistors,
+0.26 W in the copper, 0.15 W in the shunts, 0.6 W for driver, controller, converter and dead time. In proportion that is 96 C at the warmest place in 0.9 m/s, and some 96 C at the thermistor when the
+inlet is shut. 12 A out of the pack for good would make 3.2 W, but only a fan that needs 1.8 times the torque assumed here takes that; turbo takes 7.1 A.
+
+**What does not go on for good** the scenarios say with `once in`: a transistor that breaks, a fan that is held, compressed air in the inlet, a load that is gone at once. After the first
+three the drive or the handle is off. Counted for good and all together in still air they would bring the board to 113 C.
 
 **The motor** makes some 20 W at full speed inside of the wheel, and the wheel is of plastic that nobody has tested above 100 C. Nothing measures
 its warmth, so the program counts it (`fw/motor_heat.c`). From 75 K above the thermistor, or from 115 C, on the wheel gets slower by itself, without an
@@ -203,8 +220,8 @@ measured the first bell.
 
 ## Price
 
-28.26 USD a device at 100 pieces, as `nihilo fab --draft` counts it: 20.99 the motor, 4.22 the other parts, 1.57 the bare board of six layers, 1.48
-assembly. 7.27 without the motor. The board is an estimate in proportion, from what a competitor says about 100 boards of 100 x 80 mm with six
+28.66 USD a device at 100 pieces, as `nihilo fab --draft` counts it: 20.99 the motor, 4.59 the other parts, 1.57 the bare board of six layers, 1.50
+assembly. 7.67 without the motor. The board is an estimate in proportion, from what a competitor says about 100 boards of 100 x 80 mm with six
 layers; nobody has asked a factory.
 
 **Order it in panels of four.** The factory brings a board as small as this one to 70 x 70 mm with rails, which the 1.57 leaves out: an estimate in the
@@ -221,7 +238,7 @@ Not in it either: spare parts for the feeders, soldering the motor and the wires
 | 12 000 | 1.0 A | for good |
 | 16 000 | 2.1 A | for good |
 | 20 000 | 3.7 A | some 150 s after switching on, then 18 200 |
-| turbo, 26 400; at 11.1 V 25 100 | 7.2 A | 38 s after switching on, then 18 200 |
+| turbo, 26 400; at 11.1 V 25 100 | 7.1 A | 38 s after switching on, then 18 200 |
 
 **The last two hold only for a while until somebody has measured the bell.** One number decides it: `HEAT_K_W` in `fw/motor_heat.c`, the kelvin
 between motor and air for each watt, with a free stream at 21 000 turns and more. It stands at 7.0, an estimate on the careful side. If it is
@@ -230,6 +247,15 @@ the way of the heat is some 11 K/W: a motor that starts at 100 C would reach 126
 with a winding that shows 12 % less than it has).
 
 26 400 turns a minute are the most, because the stress in the printed wheel grows with the square of the speed. Cells of 12 V get there; 11.1 V
-give 25 100, 9 V give 18 300. All speeds are as good as the clock of the chip, -2 to 1.5 %, and when all of the air is gone at once the wheel runs
-0.8 % too fast for a moment: 26 980 at the worst. The motor alone would reach 32 200 turns at 12.6 V, so the program watches: more than 28 000 for
-20 ms is an error.
+give 25 100, 9 V give 18 300.
+
+**How exact.** The drive measures the speed with the clock of its chip, and that is -2 to 1.5 % off between -40 and 105 C (AT32M412 datasheet 2.03, table 30).
+The regulator adds 0.6 % at the most half a second after a start and nothing after a second and a half; `test/control.c` allows it 1 %. So 8000 may be 7770 to 8200,
+and the scenarios ask for no more than that.
+
+**Never more than 27 000** is what the machine promises for its wheel. That is no edge at which something breaks: by [plan/blower](../../../plan/blower/README.md) there
+are 6.5 MPa in it at 26 400 turns and 7.3 MPa at 28 000. When a hand before the inlet and all of the air are gone at once, with a clock that is 1.5 % too fast, the
+wheel gets to 26 910, by `test/control.c`; to 26 920 if it has half the weight that the drawings give it. Until 28 December it was 27 005 and 27 025: the
+current ended too late above the greatest speed, and that nothing said so was luck.
+
+The motor alone would reach 32 200 turns at 12.6 V, so the program watches: more than 28 000 for 20 ms by its own clock, which are 28 420 at the most, is an error.

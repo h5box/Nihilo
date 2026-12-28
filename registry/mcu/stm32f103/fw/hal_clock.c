@@ -24,12 +24,13 @@ _Static_assert(
 
 /* RM 2.3.3: two wait states above 48 MHz, and the buffer that reads ahead */
 void start_clock(void) {
-    /* A program in the RAM finds the clocks as the boot loader left them, which runs at 24 MHz from the PLL (AN2606
-     * table 46), and the PLL takes other factors only while it is off. */
+    /* The PLL runs already if the boot loader of the maker has started a program in the RAM, at 24 MHz (AN2606 table
+     * 46), or if a program calls hal_init() once more. It takes other factors only while it is off, and until the core
+     * has left it the buses need their dividers: so the switch goes first, and alone. */
     io_set(RCC_CR, BIT(0));
     if (!turns(RCC_CR, BIT(1), BIT(1), 1000))
         io_give_up();
-    io_put(RCC_CFGR, 0);
+    io_clear(RCC_CFGR, 3);
     if (!turns(RCC_CFGR, SWS, 0, 1000))
         io_give_up();
     io_clear(RCC_CR, BIT(24));

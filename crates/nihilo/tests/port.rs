@@ -459,9 +459,7 @@ fn a_light_obeys_over_usb() {
     assert_eq!(channels.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["temperature brain.mcu", "lit", "orders", "lost"]);
     let said = t.rows();
     assert!(said.iter().all(|(_, v)| (15.0..35.0).contains(&v[0]) && v[1..3] == [0.0, 0.0]) && said.len() > 20, "{said:?}");
-    // While it says who it is there is no room for a row.
-    let lost = said[0].1[3];
-    assert!(lost <= 2.0);
+    assert!(said.iter().all(|(_, v)| v[3] == 0.0), "{said:?}");
     assert_eq!(light(&mut t), [0, 0, 0]);
     assert!(t.board.orders(t.now, b"g").is_err());
 
@@ -469,7 +467,7 @@ fn a_light_obeys_over_usb() {
     t.board.orders(t.now, b"g\n").unwrap();
     t.goes(0.6);
     assert_eq!(light(&mut t), [0, 12, 0]);
-    assert_eq!(t.rows().last().unwrap().1[1..], [1.0, 1.0, lost]);
+    assert_eq!(t.rows().last().unwrap().1[1..], [1.0, 1.0, 0.0]);
     t.board.lets_go();
     t.goes(0.05);
     assert_eq!(light(&mut t), [0, 0, 0], "let go");
@@ -670,6 +668,35 @@ fn a_servo_hears_pulses_while_somebody_holds() {
     t.goes(0.02);
     assert!(pulses(&mut t, 0.1).0.is_empty());
     assert!(t.board.is_held());
+}
+
+/// What became of an order and the numbers that it takes next go before a row, and push none out while there is room: at whatever moment between two rows an order
+/// comes. Why it has been refused gets through each time.
+#[test]
+fn an_order_costs_no_row() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/rp2040-servo");
+    let (program, _) = built(&dir);
+    let mut t = Table::of(dir, program, "pc", &["VBUS"]);
+    t.goes(1.0);
+    t.board.presses(t.now).unwrap();
+    let before = t.rows().len();
+    // It says a row every 20 ms.
+    for ms in 0..20 {
+        for order in ["wide", "narrow", "nonsense"] {
+            t.board.orders(t.now, order.as_bytes()).unwrap();
+            t.goes(0.06);
+        }
+        let heard = t.step(0.001, &[], &json!({}));
+        t.board.hears(t.now, &heard);
+        t.takes_news();
+        assert_eq!(t.rows().last().unwrap().1[2..4], [2.0 * f64::from(ms + 1), f64::from(ms + 1)]);
+    }
+    let rows = t.rows();
+    assert!(rows.len() - before > 170, "{} rows in 3.6 s", rows.len() - before);
+    let lost: Vec<_> = rows.iter().map(|r| r.1[4]).collect();
+    assert!(lost.iter().all(|n| *n == 0.0), "{lost:?}");
+    let refused = t.news.iter().filter(|n| matches!(n, News::Text(text) if text.starts_with(b"refused: "))).count();
+    assert_eq!(refused, 20);
 }
 
 /// Something holds the servo fast. It takes more than a port of USB 2 gives, which switches off: the board is gone, and the servo with it is free.

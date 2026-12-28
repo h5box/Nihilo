@@ -1,0 +1,10 @@
+//! hal_init, hal_reset_reason, hal_sleep_ms
+// main() is entered after hal_init() ran, and a program written elsewhere calls it itself, as is the custom.
+device Twice {
+    @chip
+}
+scenario it for 100ms {
+    @on
+    expect term "again 0\n" by 50ms
+    expect term "slept ok" by 80ms
+}
