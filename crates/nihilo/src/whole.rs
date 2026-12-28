@@ -562,6 +562,11 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[Image], played: &[Simulated]
         doubts.iter().for_each(|text| s.extend(["- ", text, "\n"]));
         s += "\n";
     }
+    if !m.says.is_empty() {
+        let _ = writeln!(s, "## {}\n", nihilo_fab::NOTES);
+        m.says.iter().for_each(|text| s.extend(["- ", text, "\n"]));
+        s += "\n";
+    }
     let _ = writeln!(s, "For {n} machine{}.\n\n## 1. Order the boards\n", if n == 1 { "" } else { "s" });
     s += &bill(m, cost);
 

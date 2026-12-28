@@ -596,11 +596,13 @@ pub fn read_by_a_proof(m: &Machine, stop: &Stop) -> Machine {
         ground: d.ground,
         ..Design::default()
     };
-    let unit = |u: &machine::Unit| machine::Unit { defines: BTreeMap::new(), mount: None, mass_kg: None, origin: None, ..u.clone() };
+    let unit =
+        |u: &machine::Unit| machine::Unit { defines: BTreeMap::new(), mount: None, mass_kg: None, held: None, origin: None, ..u.clone() };
     Machine {
         name: String::new(),
         version: String::new(),
         brief: String::new(),
+        says: Vec::new(),
         designs: m.designs.iter().map(design).collect(),
         places: m.places.clone(),
         units: m.units.iter().map(unit).collect(),
