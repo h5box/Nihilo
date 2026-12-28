@@ -3272,6 +3272,10 @@ device gave up, and the message says why. With a switch where the fault is even 
 the bridge of a converter, for one, has each of its pulses played. Then nobody waits longer than some twenty minutes of a processor. How much there is
 to do is counted, not timed, so every machine gives up at the same point.
 
+Many faults share one circuit, with a switch where each of them is. Before any of them is put in, the sound device is played with these
+switches and has to keep every promise there as well. If it does not, none of the faults of that circuit is judged, and this is an error.
+A promise that a contact of some milliohms breaks needs more room. If it has that, please report it: the simulation is wrong.
+
 ### H009 - No story shows what a fault does
 
 With this fault no net was different by a millivolt and a thousandth, no text and no light. That is no
