@@ -1966,6 +1966,13 @@ within a millisecond. This note names a transistor that turned more than ten tim
 bears this nor that it does not. Look for the volts and for the time in the diagram; the current at so many volts is there for a case at 25 °C, and a warm one bears less. For a bridge
 that switches often the heat of its edges is missing without `--exact`.
 
+### S053 - The same simulation gives two answers
+
+What a simulation has answered once is kept and not worked out again. With `NIHILO_ANSWERS=check` some of it is asked again all the same, and
+something came out that is not what was kept. The message names the question, the moment and the simulation. This is a fault of Nihilo and never of the
+device, or somebody has changed files below `build/cache/answers`: please report it. The new answer is kept in place of the old one, and
+`NIHILO_ANSWERS=off` uses none.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board
@@ -3821,3 +3828,8 @@ apart = 0                             # 1 taken apart
 
 The sheets are `run`, `plots`, `explode`, `parts`, `signals`, `board`, `heat`, `checks` and `played`; one that has nothing to show is not there. The names of things are those of the first line of
 `nihilo step`, docs/STEP.md, and the mode has them all. A mistake costs only the line that it stands in, and the message says which. If the file cannot be read at all, the page arranges itself.
+
+### T022 - What becomes of answers cannot be read
+
+`NIHILO_ANSWERS` says what becomes of what simulations answer. `keep` is the usual: whoever asks the same again hears it from
+`build/cache/answers`. `off` asks everything anew. `check` keeps them, too, but asks again in one of twenty talks with a device and compares; `check=7` in one of seven.

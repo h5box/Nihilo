@@ -1,16 +1,20 @@
 //! What many commands begin with: a device without errors.
 
+mod laid;
+
 use crate::check::{checked, save_lock};
 use crate::package::{Source, sha256, source_state};
 use crate::solids::{self, Made};
 use crate::{Context, Outcome, pieces};
-use nihilo_fab::{LayoutOptions, Shown};
+pub use laid::{laid_before, laid_out};
+use nihilo_fab::Shown;
 use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
 use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
 use nihilo_lab::kept::{self, Keep, Kept};
 use nihilo_lab::{RedteamOptions, Watch, coverage_kept, play, redteam_kept, shelf, test_plan_kept, text_of_jig};
 use nihilo_lang::{Project, closest};
+use nihilo_native::session::{Tally, tally};
 use nihilo_native::{Firmware, Image, Overload, RunOptions, Window, build_firmware, build_with, cc, final_word, name_places, windows};
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -33,8 +37,13 @@ impl Taken {
     /// `taken over from earlier runs: 3 of 8 scenarios, 12 of 40 attacks`, a line, or nothing.
     pub fn told(&self) -> String {
         let all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let some: Vec<String> =
+        let mut some: Vec<String> =
             all.iter().filter(|(_, (known, _))| *known > 0).map(|(what, (known, of))| format!("{known} of {of} {what}")).collect();
+        // Of a whole number of commands in one program, such as those of an agent, the sum.
+        let Tally { asked, known, started } = tally();
+        if known > 0 {
+            some.push(format!("{known} of {asked} answers of simulations ({started} had to start)"));
+        }
         if some.is_empty() { String::new() } else { format!("taken over from earlier runs: {}\n", some.join(", ")) }
     }
 }
@@ -82,6 +91,7 @@ pub fn running(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
 
 fn looked_at(ctx: &Context, circuit_only: bool) -> Result<Result<Sound, Outcome>, Diags> {
     kept::room()?;
+    nihilo_native::session::keeping(PathBuf::new())?;
     let mut project = ctx.project()?;
     let (compiled, found) = checked(&project);
     let (mut diags, sources) = (compiled.diags, compiled.sources);
@@ -384,7 +394,7 @@ fn of_source(p: &Project) -> Option<String> {
 pub fn keep_currents(s: &Sound, fidelity: Fidelity, runs: &[SimReport]) {
     let as_fab = fidelity == final_word(&s.design) && runs.len() == s.design.scenarios.len();
     if let Some(name) = of_source(&s.project).filter(|_| as_fab && !runs.is_empty()) {
-        Kept::new(&s.project, "currents").put(&name, &Shown::by(&s.design, runs));
+        Kept::of_this_program(&s.project, "currents").put(&name, &Shown::by(&s.design, runs));
     }
 }
 
@@ -400,13 +410,13 @@ pub enum Seen {
 /// For a page of the same source that does not compute all of it again, such as that of a machine with several boards.
 pub fn keep_report(p: &Project, seen: Seen, report: &serde_json::Value) {
     if let Some(source) = of_source(p) {
-        Kept::new(p, "report").put(&kept::name(&[&source, &format!("{seen:?}")]), report);
+        Kept::of_this_program(p, "report").put(&kept::name(&[&source, &format!("{seen:?}")]), report);
     }
 }
 
 /// What has been found out about this very source, by whoever looked at most of it.
 pub fn report_of(p: &Project) -> Option<serde_json::Value> {
-    let (source, store) = (of_source(p)?, Kept::new(p, "report"));
+    let (source, store) = (of_source(p)?, Kept::of_this_program(p, "report"));
     [Seen::Whole, Seen::Draft].iter().find_map(|seen| store.get(&kept::name(&[&source, &format!("{seen:?}")])))
 }
 
@@ -420,107 +430,7 @@ pub fn unplayed(p: &Project, d: &Design) -> Option<String> {
 }
 
 pub fn currents_of(p: &Project) -> Option<Shown> {
-    Kept::new(p, "currents").get(&of_source(p)?)
-}
-
-/// What of a device decides how its board is laid out. Of an enclosure that is where its walls are, and how much room the plungers over
-/// the buttons need: one that gets higher, rounder or another colour keeps the board as long as they do.
-fn of_the_board(design: &Design) -> String {
-    use nihilo_geom::plunger::Plunger;
-    let buttons = design.real_parts().flat_map(|(part, _)| design.body(part).openings.iter().map(move |o| (part, o)));
-    let plungers = buttons.filter_map(|(part, o)| Plunger::of(design, part, o).map(|p| (part, p.room(), p.clear_below())));
-    let case = design.enclosure.as_ref().map(|e| (e.gap_mm, e.wall_mm, plungers.collect::<Vec<_>>()));
-    let d = Design {
-        version: String::new(),
-        brief: String::new(),
-        enclosure: None,
-        scenarios: Vec::new(),
-        notes: Vec::new(),
-        search: SearchSpace::default(),
-        firmware: Vec::new(),
-        libraries: Vec::new(),
-        limits: Limits::default(),
-        safety: None,
-        ..design.clone()
-    };
-    kept::name(&[&kept::device(&d), &format!("{case:?}")])
-}
-
-fn layout_name(design: &Design, shown: &Shown, o: &LayoutOptions) -> String {
-    kept::name(&[&of_the_board(design), &format!("{o:?} {shown:?}")])
-}
-
-/// The layout of the device with room for what the runs have shown, unless it was made before.
-pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, taken: &Taken, w: &mut Watch) -> Result<Layout, Diags> {
-    let store = Kept::new(p, "layout");
-    let (device, name) = (of_the_board(design), layout_name(design, shown, o));
-    if let Some(l) = store.get(&name) {
-        taken.add("boards laid out", (1, 1));
-        return Ok(l);
-    }
-    // More vias come last as well.
-    if let Some(bare) = nihilo_fab::unpierced(design) {
-        let l = nihilo_fab::pierced(design, shown, laid_out(p, &bare, shown, o, taken, w)?);
-        store.put(&name, &l);
-        return Ok(l);
-    }
-    // Words come last: whoever moves one keeps the board. Only where one finds no room is the board laid out around them. What
-    // comes out depends on the source alone, and not on what was laid out before.
-    if let Some(bare) = nihilo_fab::unlettered(design) {
-        let l = laid_out(p, &bare, shown, o, taken, w)?;
-        if let Some(l) = nihilo_fab::lettered(design, l) {
-            store.put(&name, &l);
-            return Ok(l);
-        }
-        w.say("not every `text` of the source finds room on this board: it is laid out anew, around them");
-    } else {
-        taken.add("boards laid out", (0, 1));
-    }
-    // What comes out never depends on the last board. It only says why there is another one.
-    let last = kept::name(&["last", &device, &format!("{o:?}")]);
-    if let Some(changed) = store.get(&last).and_then(|before| other_currents(design, &before, shown)) {
-        w.say(format!("the scenarios show other currents than for the last board, so it is laid out anew: {changed}"));
-    }
-    w.say("placing and routing the board");
-    let l = nihilo_fab::layout_for(design, shown, o, &mut |what| w.say(what))?;
-    store.put(&name, &l);
-    store.put(&last, shown);
-    Ok(l)
-}
-
-/// Whether the board has been laid out already, and [`laid_out`] will take no time.
-pub fn laid_before(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions) -> bool {
-    Kept::new(p, "layout").get::<Layout>(&layout_name(design, shown, o)).is_some()
-}
-
-/// `HEAVY 4.2 A instead of 3.2 A`: what one board has to carry and the other had not, the largest first.
-fn other_currents(d: &Design, before: &Shown, now: &Shown) -> Option<String> {
-    let of = |all: &[(NetId, f64)], net: NetId| all.iter().find(|x| x.0 == net).map(|x| x.1);
-    let amps_told = |v: Option<f64>| v.map_or("no more than any track carries".into(), |v| format_si(v, Unit::Ampere));
-    let volts_told = |v: Option<f64>| v.map_or("no high voltage".into(), |v| format_si(v, Unit::Volt));
-    let mut out: Vec<(f64, String)> = Vec::new();
-    for (net, n) in d.nets.iter().enumerate() {
-        let amps = (of(&before.nets, net), of(&now.nets, net));
-        if amps.0 != amps.1 {
-            let text = format!("{} {} instead of {}", n.name, amps_told(amps.1), amps_told(amps.0));
-            out.push((amps.0.unwrap_or(0.0).max(amps.1.unwrap_or(0.0)), text));
-        }
-        let volts = (of(&before.volts, net), of(&now.volts, net));
-        if volts.0 != volts.1 {
-            out.push((0.0, format!("{} {} instead of {}", n.name, volts_told(volts.1), volts_told(volts.0))));
-        }
-    }
-    if out.is_empty() && before.most != now.most {
-        out.push((0.0, "the parts of a net share its current in another way".into()));
-    }
-    out.sort_by(|a, b| b.0.total_cmp(&a.0));
-    const TOLD: usize = 4;
-    let more = out.len().saturating_sub(TOLD);
-    let mut text = out.into_iter().take(TOLD).map(|x| x.1).collect::<Vec<_>>().join(", ");
-    if more > 0 {
-        text += &format!(" and {more} more");
-    }
-    (!text.is_empty()).then_some(text)
+    Kept::of_this_program(p, "currents").get(&of_source(p)?)
 }
 
 /// The test of finished boards, unless it was planned before for this circuit on this board.
@@ -652,44 +562,6 @@ mod tests {
         drop(ours);
         assert!(another.try_lock().is_ok());
         std::fs::remove_dir_all(&root).unwrap();
-    }
-
-    /// A case that changes nothing for the board keeps it. Whoever is told all of the case comes to the same board, so nothing was left
-    /// out that decides about it.
-    #[test]
-    fn a_higher_case_keeps_the_board() {
-        const CASE: &str = "enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material \"PETG\" }";
-        let of = |button: bool, case: &str| {
-            let on = if button { "sw: Button" } else { "r2: Res(1k)" };
-            let text = format!(
-                "use passive\nuse switch/ts1187a\ndevice X {{\n net VCC 5V\n net GND ground\n \
-                 VCC -- r: Res(1k) -- {on} -- GND\n VCC -- c: Cap(22uF) -- GND\n board {{ size 24mm x 20mm; layers 2 }}\n {case}\n}}\n"
-            );
-            let mut project = Project::detached();
-            project.overlay.insert("hw/main.nhl".into(), text);
-            let c = nihilo_lang::compile(&project);
-            c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
-        };
-        let laid = |d: &Design| {
-            let l = nihilo_fab::layout_for(d, &Shown::default(), &LayoutOptions::default(), &mut |_| ());
-            l.unwrap_or_else(|e| panic!("{e:?}"))
-        };
-        for button in [false, true] {
-            let (first, before) = (of(button, CASE), of_the_board(&of(button, CASE)));
-            let board = laid(&first);
-            let keeps = [("above 0.8mm", "above 8mm"), ("below 3mm", "below 4mm"), ("corner 3mm", "corner 1mm"), ("PETG", "ASA")];
-            for (from, to) in keeps {
-                let other = of(button, &CASE.replace(from, to));
-                assert!(other != first, "{to}");
-                // Under a higher lid the button gets a plunger, and that needs room.
-                let same = !button || !to.starts_with("above");
-                assert_eq!(of_the_board(&other) == before, same, "{to}");
-                assert_eq!(laid(&other) == board, same, "{to}");
-            }
-            for (from, to) in [("wall 2mm", "wall 3mm"), ("gap 0.4mm", "gap 1mm"), (CASE, "")] {
-                assert_ne!(of_the_board(&of(button, &CASE.replace(from, to))), before, "{to}");
-            }
-        }
     }
 
     /// A doubt that only a simulation can settle does not outlive it, an error does.
