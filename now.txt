@@ -1,6 +1,6 @@
-router-chain2: test fa08749ce889442ef2f3a4b5b2a9679ca00e6440 -p nihilo --test chain
-running 3 tests
-test room_for_what_is_kept ... ok
-test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
-test from_nothing_to_an_order_and_back has been running for over 60 seconds
-test a_machine_is_packed_with_all_its_devices ... ok
+router-nlib2: test fa08749ce889442ef2f3a4b5b2a9679ca00e6440 -p nihilo --lib
+test view::waves::tests::what_was_thinned_out_is_no_signal ... ok
+test words::tests::a_table_goes_out_and_comes_back ... ok
+test step_picture::tests::a_picture_shows_what_the_step_is_about ... ok
+test dressed::tests::the_arm_wears_its_solids ... ok
+test explain::tests::words_are_explained_by_the_passages_that_use_them has been running for over 60 seconds
