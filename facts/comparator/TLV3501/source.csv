@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV350x 4.5-ns, Rail-to-Rail, High-Speed Comparator in Microsize Packages",,,,,1
+document,SBOS321E,,,,,1
+revision,E,,,,,1
+date,APRIL 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv3501.pdf,,,,,-
+sha256,fcfbeffce874629849fe7b2324fa40731a41453b587b8f50782f0ff42311b946,,,,,-
+pages,33,,,,,-
+number,TLV3501AIDBVR,SOT-23-6,-40C..125C,reel 3000,-,19
+number,TLV3501AIDBVT,SOT-23-6,-40C..125C,reel 250,-,19

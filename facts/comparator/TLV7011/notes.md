@@ -1,0 +1,9 @@
+- Single vs Dual: TLV7011 is single-channel (use 6.1, 6.4, 6.6, 6.8, 6.9). Page 1 headline lists 1.6 V to 6.5 V (which covers dual parts); single Recommended Operating Conditions (6.4, p5) is 1.6 V to 5.5 V, and abs max VS is 6 V.
+- `source.csv`: Includes `TLV7011DCKT` (SC70-5, reel 250) and `TLV7021DBVR`/`TLV7021DCKR`/`TLV7021DCKT` (same DBV/DCK cases, `differs=output=open-drain`). `.A`, `.B`, and `G4` plating suffixes skipped.
+- `limits.csv` `amps`: 6.1 (p5) gives only "Output short-circuit duration: 10 s" with no numeric mA limit, so `amps` is `-` (6.8 p7 gives typical ISC = 65 mA sourcing / 44 mA sinking at VS = 5 V).
+- `limits.csv` `OUT`: Footnote (3) on p5 states "Output maximum is (VCC + 0.3V) or 6V, whichever is less", so `absolute` high is `6V` and `over-supply` high is `0.3V` (`counts_from=VCC`).
+- `values.csv` `offset`/`offset_hot`: 6.8 header (p7) says TYP values are at 25 °C (±0.5 mV) and MIN/MAX values are at -40 °C to +125 °C (±8 mV max).
+- `values.csv` `common_low`/`common_high`: First line (`VS = 2.5 V to 5 V`) is `VEE` to `VCC + 0.1 V` (`0` to `0.1`). Second line (`VS = 1.8 V to 2.5 V`) is `VEE + 0.1` to `VCC + 0.1`.
+- `values.csv` `output_high`: Computed below supply `VS - VOH` at `VS = 5 V, IO = 3 mA` from `VOH = 4.7 V min / 4.8 V typ` (p7) -> `0.2 V typ / 0.3 V max`.
+- `case.csv` `SOT-23-5` `height`: Uses min/max `0.90..1.45 mm` (p44); `(1.1)` is a reference dimension.
+- PDF typo on p6 (section 6.5, unrelated dual part): input voltage range printed swapped as `VCC - 0.1` to `VEE + 0.2`. Single (6.4, p5) is correct.

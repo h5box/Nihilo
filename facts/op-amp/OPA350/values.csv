@@ -1,0 +1,28 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,1
+offset,-,150,500,uV,; VS=5V 25C printed +-150/+-500uV,6
+offset_hot,-,-,1,mV,; TA=-40C..85C printed +-1mV,6
+offset_drift,-,4,-,uV/C,; TA=-40C..85C printed +-4uV/C,6
+bias_current,-,0.5,10,pA,; printed +-0.5/+-10pA,6
+common_low,-0.1,-,-,V,; TA=-40C..85C relative to V-,6
+common_high,-,-,0.1,V,; TA=-40C..85C printed (V+)+0.1V,6
+gain,100,122,-,dB,rl=10kohm; min TA=-40C..85C typ 25C 50mV<VO<(V+)-50mV,6
+bandwidth,-,38,-,MHz,; G=1 CL=100pF,6
+slew,-,22,-,V/us,; G=1 CL=100pF,6
+swing_low,-,10,50,mV,rl=10kohm; AOL>=100dB max TA=-40C..85C,6
+swing_low,-,25,200,mV,rl=1kohm; AOL>=100dB,6
+swing_high,-,10,50,mV,rl=10kohm; AOL>=100dB max TA=-40C..85C,6
+swing_high,-,25,200,mV,rl=1kohm; AOL>=100dB,6
+short_source,-,80,-,mA,; printed +-80mA,6
+short_sink,-,80,-,mA,; printed +-80mA,6
+output_ohms,-,1,-,kohm,; low-frequency open-loop Section 7.3.6,16
+load_capacitance,-,-,-,-,-,-
+supply_current,-,5.2,8.5,mA,; IO=0 max TA=-40C..85C typ 25C (25C max 7.5mA),7
+supply_current_of,-,one,-,-,-,7
+theta_jb,-,80.6,-,C/W,; D (SOIC-8),5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,V+,-,-,pin=In-/In+,4

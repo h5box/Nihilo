@@ -1,0 +1,28 @@
+part,item,least,typical,most,unit,condition,page
+all,amplifiers,-,2,-,x,-,1
+LM358BIDR,offset,-,0.3,3.0,mV,-,6
+LM358BAIDR,offset,-,-,2.0,mV,-,6
+LM358BIDR,offset_hot,-,-,4,mV,-,6
+LM358BAIDR,offset_hot,-,-,2.5,mV,-,6
+all,offset_drift,-,3.5,11,uV/C,-,6
+all,bias_current,-,10,35,nA,-,6
+all,common_low,0,-,-,V,-,6
+all,common_high,-,-,-2,V,-,6
+all,gain,35000,140000,-,V/V,rl=10kohm..,6
+all,bandwidth,-,1.2,-,MHz,-,6
+all,slew,-,0.5,-,V/us,-,6
+all,swing_low,-,5,20,mV,rl=..10kohm,6
+all,swing_high,-,1.35,1.42,V,rl=-; IOUT=50uA,6
+all,short_source,-,40,60,mA,-,6
+all,short_sink,-,40,60,mA,-,6
+all,output_ohms,-,300,-,ohm,-,6
+all,load_capacitance,-,100,-,pF,-,6
+all,supply_current,-,300,460,uA,; VS=5V IO=0A,7
+all,supply_current_of,-,one,-,-,-,7
+all,theta_jb,-,67.9,-,C/W,-,5
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-

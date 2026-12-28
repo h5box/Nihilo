@@ -1,0 +1,16 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,VCC,-,6V,5
+all,absolute,VEE,-,-,-
+all,absolute,IN+ IN-,-,6V,5
+all,absolute,OUT,-,6V,5
+all,over-supply,OUT,-,0.3V,5
+all,operating,VCC,1.6V,5.5V,5
+all,operating,VEE,-,-,-
+all,operating,IN+ IN-,-,-,-
+all,watts,,-,-,-
+TLV7011DBVR,theta-ja,,-,306.3C/W,6
+TLV7011DCKR,theta-ja,,-,278.8C/W,6
+all,junction,,-,150C,5
+all,ambient,,-40C,125C,5
+all,esd-hbm,,-,2000V,5

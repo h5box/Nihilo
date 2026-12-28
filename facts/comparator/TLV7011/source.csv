@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV701x and TLV702x Small-Size, Low-Power, Low-Voltage Comparators",,,,,1
+document,SLVSDM5F,,,,,1
+revision,F,,,,,1
+date,MARCH 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv7011.pdf,,,,,-
+sha256,ec38e3bf6555ef6d090cd29619dd589d8cf208408140f6fc786f8f7df7e71754,,,,,-
+pages,54,,,,,-
+number,TLV7011DBVR,SOT-23-5,-40C..125C,reel 3000,-,26
+number,TLV7011DCKR,SC70-5,-40C..125C,reel 3000,-,26
+number,TLV7011DCKT,SC70-5,-40C..125C,reel 250,-,26
+number,TLV7021DBVR,SOT-23-5,-40C..125C,reel 3000,output=open-drain,26
+number,TLV7021DCKR,SC70-5,-40C..125C,reel 3000,output=open-drain,27
+number,TLV7021DCKT,SC70-5,-40C..125C,reel 250,output=open-drain,27

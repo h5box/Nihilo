@@ -1,0 +1,7 @@
+Misprint in Table 6.6 (p5): VCM MAX is printed as (V+) - 0.2 V (copied verbatim as common_high=-0.2 V), whereas CMRR right below uses VCM = -0.2 V to (V+) + 0.2 V and p10 states inputs extend 0.2 V beyond the supply rails.
+Misprint in Table 6.6 (p5): under POWER SUPPLY, Operating voltage range labels are swapped ("Higher end" prints 2.2 V and "Lower end" prints 5.5 V). Table 6.3 (p4) gives VS = 2.2 V to 5.5 V (used); p1 and Table 6.6 Specified voltage give 2.7 V to 5.5 V.
+Table 6.1 (p4) gives signal input terminal voltage (V-) - 0.3 V to (V+) + 0.3 V (with 10 mA diode-clamp current limit) and output short-circuit current 74 mA max (to ground, one comparator per package).
+SHDN (pin 6) has no fixed numeric limits in Table 6.1 or Table 6.3: Table 6.3 gives VIL max = (V+) - 1.7 V (enabled) and VIH min = (V+) - 0.9 V (disabled); Table 6.6 lists tOFF=30 ns, tON=100 ns, IQSD=2 uA.
+delay_falling and delay_rising (p6, Table 6.7) share single T(pd) rows: 25C max is 6.4 ns (20 mV overdrive) and 10 ns (5 mV overdrive); -40C..125C max is 7 ns and 12 ns (entered).
+source.csv lists SOT-23-6 orderables TLV3501AIDBVR (reel 3000) and TLV3501AIDBVT (reel 250), omitting .A/G4 plating variants, SOIC-8 (D) parts, and dual TLV3502 parts.
+Pin names are printed as -IN and +IN (p3), written as INN and INP because facts.py line 295 runs .strip("-") on counts_from pin=, rejecting both -IN and IN- as `IN`.

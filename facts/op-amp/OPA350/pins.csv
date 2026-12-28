@@ -1,0 +1,9 @@
+pad,name,kind
+1,NC,no-connect
+2,In-,analog
+3,In+,analog
+4,V-,power-in
+5,NC,no-connect
+6,Output,analog
+7,V+,power-in
+8,NC,no-connect

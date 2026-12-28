@@ -1,0 +1,26 @@
+item,least,typical,most,unit,condition,page
+comparators,-,1,-,x,-,1
+output,-,push-pull,-,-,-,1
+offset,-,1,6.5,mV,; VCM=0V IO=0mA,5
+offset_hot,-,-,-,-,-,-
+hysteresis,-,6,-,mV,-,5
+bias_current,-,2,10,pA,; VCM=VCC/2,5
+common_low,-0.2,-,-,V,-,5
+common_high,-,-,-0.2,V,-,5
+delay_falling,-,4.5,7,ns,overdrive=20mV; dVIN=100mV,6
+delay_falling,-,7.5,12,ns,overdrive=5mV; dVIN=100mV,6
+delay_rising,-,4.5,7,ns,overdrive=20mV; dVIN=100mV,6
+delay_rising,-,7.5,12,ns,overdrive=5mV; dVIN=100mV,6
+output_low,-,30,50,mV,isink=1mA,5
+output_high,-,30,50,mV,isource=1mA,5
+supply_current,-,3.2,5,mA,; VS=5V VO=High,5
+supply_current_of,-,one,-,-,-,5
+reference,-,-,-,-,-,-
+theta_jb,-,37.1,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,V+,-,-,pin=INN,4
+counts_from,-,V+,-,-,pin=INP,4
