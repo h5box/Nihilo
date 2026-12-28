@@ -176,6 +176,18 @@ scenario balances for 8s {
     expect term "status 0 on 3 load 0 drains 4 mA 0 mV 3950 4050 stack " from 4s to 8s
 }
 
+// Tables 8-4 to 8-6: a bit at 0 is a cell that is not balanced. The program takes it back at 5.08 s, soon after the beginning of the 175 ms
+// for which the chip drains, and the input of the cell, 2 V too low until then, is right again.
+scenario stops-balancing for 6s {
+    at 0.05s set boot.pressed 1
+    at 0.06s set boot.pressed 0
+    at 1s set cells.cell 3.95V
+    at 1s set cells.third 0.1V
+    at 5s set cells.third 0V
+    expect volts d.VC3 9.6V..10.2V from 5.055s to 5.075s
+    expect volts d.VC3 11.7V..11.9V from 5.085s
+}
+
 // 4.16 kohm are 50 C for a 103AT. The chip looks every 2 s.
 scenario warm for 8s {
     at 0.1s set boot.pressed 1
