@@ -240,7 +240,9 @@ do no harm, 27 no instrument shows, and 15 pass.
 - `examples/duck`, a walking duck: fourteen servos in the printed frame of a public robot, in 49 printed shells and with a main board of its own. Its parts get to their places and
   turn through their ranges without meeting, and it walks in the simulator on the simulated board. Its screws are not modelled, and nobody has built it.
 - The network that walks the duck does so over the wire of `nihilo dev` as well: by steps the way is the same to the last digit, by the clock it keeps on its feet for the two seconds that were tried, while
-  the simulation goes at some 5 % of the clock. That a brain is fast enough for a real one is not shown by it.
+  the simulation goes at some 5 % of the clock. That a brain is fast enough for a real one is not shown by it. Of its time some 85 % go into the circuit
+  of the main board, whose converter is computed pulse by pulse, 7 % into the firmware and 8 % into bodies, servos and the rest, of 108 samples in a stand of 3.5 seconds.
+  The servos are models of a few numbers already, so no quicker joint helps: with a circuit that cost nothing at all it would still be at less than half of the clock.
 
 ### Records of real devices
 
