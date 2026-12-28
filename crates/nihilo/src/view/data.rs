@@ -761,7 +761,7 @@ pub fn missing(s: &Scene) -> Vec<&'static str> {
 }
 
 fn unplayed<'a>(s: &Scene<'a>) -> Vec<&'a str> {
-    let all = s.design.scenarios.iter().map(|x| x.name.as_str());
+    let all = s.design.stories().map(|x| x.name.as_str());
     all.filter(|name| s.runs.iter().all(|r| r.scenario != *name)).collect()
 }
 

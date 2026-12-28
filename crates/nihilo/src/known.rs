@@ -61,8 +61,8 @@ impl Known {
     /// Nothing but whether the device promises something.
     pub fn new(d: &Design) -> Known {
         let mut k = Known::default();
-        if d.scenarios.iter().all(|s| s.expects.is_empty()) {
-            let none = if d.scenarios.is_empty() { "the device has no scenario" } else { "no scenario expects anything" };
+        if d.stories().all(|s| s.expects.is_empty()) {
+            let none = if d.stories().next().is_none() { "the device has no scenario" } else { "no scenario expects anything" };
             let help = "write down what the device must do; `nihilo explain language` shows how";
             k.found.push(Diag::error("E040", format!("{none}, so nothing shows that the device works")).help(help));
         }
@@ -71,12 +71,12 @@ impl Known {
 
     /// All scenarios, recorded for the page.
     pub fn simulate(&mut self, s: &Sound, fidelity: Fidelity, w: &mut Watch) {
-        self.simulate_those(s, &s.design.scenarios.iter().collect::<Vec<_>>(), fidelity, w);
+        self.simulate_those(s, &s.design.stories().collect::<Vec<_>>(), fidelity, w);
     }
 
     /// The scenarios that somebody can wait for, with coarse tolerances, for a page. What is left out is told.
     pub fn simulate_draft(&mut self, s: &Sound, w: &mut Watch) {
-        self.simulate_those(s, &s.design.scenarios.iter().filter(|sc| !small::too_long(sc)).collect::<Vec<_>>(), Fidelity::Fast, w);
+        self.simulate_those(s, &s.design.stories().filter(|sc| !small::too_long(sc)).collect::<Vec<_>>(), Fidelity::Fast, w);
         self.found.0.extend(small::left_out(&s.design));
     }
 

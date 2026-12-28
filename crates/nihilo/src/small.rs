@@ -1,6 +1,6 @@
 //! `nihilo small`
 
-use crate::stages::{Sound, building, built, by_name, played, running};
+use crate::stages::{Sound, building, built, by_name, played, running, torn_left_out};
 use crate::{Context, Done, Outcome};
 use nihilo_ir::{Design, Diag, Diags, Fidelity, Scenario, SimReport, Unit, format_si};
 use nihilo_native::build::Image;
@@ -109,13 +109,14 @@ pub fn too_long(sc: &Scenario) -> bool {
 
 /// What to tell of the scenarios that a page is made without.
 pub fn left_out(d: &Design) -> Option<Diag> {
-    let long: Vec<&Scenario> = d.scenarios.iter().filter(|sc| too_long(sc)).collect();
+    let long: Vec<&Scenario> = d.stories().filter(|sc| too_long(sc)).collect();
     if long.is_empty() {
         return None;
     }
     let all: Vec<String> = long.iter().map(|sc| format!("`{}` ({} s)", sc.name, sc.duration)).collect();
     let last = if long.len() == 1 { "lasts" } else { "last" };
-    let text = format!("{} {last} longer than {LONGEST_S} s: not played for the page, which plays it live when it is chosen", all.join(", "));
+    let text =
+        format!("{} {last} longer than {LONGEST_S} s: not played for the page, which plays it live when it is chosen", all.join(", "));
     Some(Diag::note("S050", text).help("`nihilo sim` and `nihilo fab` play all scenarios to their end and judge them"))
 }
 
@@ -217,7 +218,7 @@ impl Small {
         }
         let chosen = if self.scenarios.is_empty() { (0..there.len()).collect() } else { by_name("scenario", &self.scenarios, &there)? };
         let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &d.scenarios[i]).collect();
-        let mut found = Diags::default();
+        let mut found: Diags = torn_left_out(d).map(Diags::from).unwrap_or_default();
         let small = building("making the small form", &mut ctx.watch(), || small::build(&s.project, d, &build_firmware(&s.project, d)?))?;
         if self.play {
             let names: Vec<String> = scenarios.iter().map(|sc| sc.name.clone()).collect();

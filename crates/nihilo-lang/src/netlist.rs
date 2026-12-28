@@ -570,6 +570,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         firmware: Vec::new(),
         libraries: e.libraries.iter().map(|(package, drivers)| Library { package: package.clone(), drivers: drivers.clone() }).collect(),
         scenarios: Vec::new(),
+        torn: Vec::new(),
         search: SearchSpace::default(),
         safety: None,
         notes: Vec::new(),

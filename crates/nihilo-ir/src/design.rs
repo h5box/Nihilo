@@ -55,6 +55,9 @@ pub struct Design {
     /// Of the packages in use, in the order of their names.
     pub libraries: Vec<Library>,
     pub scenarios: Vec<Scenario>,
+    /// Those in which a pin comes off. Only `sim` and `fab` play them, on [a device of their own](Design::torn_apart).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub torn: Vec<Scenario>,
     pub search: SearchSpace,
     /// What holds even when a part is broken, if the source says so.
     #[serde(default, skip_serializing_if = "Option::is_none")]

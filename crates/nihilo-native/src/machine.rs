@@ -546,6 +546,7 @@ impl Whole {
             seldom: None,
             air: Vec::new(),
             steps,
+            cuts: Vec::new(),
             expects: expects.collect::<Result<_, _>>()?,
             origin: sc.origin.clone(),
         })

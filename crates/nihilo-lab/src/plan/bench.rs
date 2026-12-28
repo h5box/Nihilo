@@ -818,6 +818,7 @@ impl<'a> Bench<'a> {
             seldom: None,
             air: Vec::new(),
             steps: acts.iter().map(|(at, action)| Step { at: *at, node: None, action: action.clone() }).collect(),
+            cuts: Vec::new(),
             expects: checks.map(|c| Expect { node: None, check: c.clone(), text: String::new(), origin: None }).collect(),
             origin: None,
         };
