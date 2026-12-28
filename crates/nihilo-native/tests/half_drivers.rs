@@ -142,6 +142,38 @@ fn a_new_width_counts_from_its_period_on() {
     }
 }
 
+/// A timer may take a new width in the middle of the high side as well, so that a pulse has two unequal halves, and a current loop may ask for a
+/// twentieth of a period behind a half. What the mean gave too much or too little until the edge that says so comes back later, by the edges
+/// themselves if need be: left out, it was up to 2 V over a period, and a current of 10 A that nobody had asked for.
+#[test]
+fn a_width_that_jumps_loses_no_volts() {
+    let jumps = [
+        (3.525, "a", 85),
+        (3.575, "a", 55),
+        (4.2, "b", 5),
+        (4.25, "b", 44),
+        (4.8, "a", 90),
+        (4.85, "a", 55),
+        (5.425, "a", 15),
+        (5.475, "a", 55),
+    ];
+    let story: String = jumps.iter().map(|(at, k, duty)| format!("    at {at}ms set stage.cmd.duty-{k} {duty}%\n")).collect();
+    let (d, image) = stage(&story);
+    let [exact, fast] = [Fidelity::Exact, Fidelity::Fast].map(|f| run(&d, &image, f));
+    assert!(edges(&d, &fast.nodes[0], 2e-3, 6e-3) < 40);
+    let off = |period: i32, name: &str| {
+        let at = f64::from(period) * PERIOD;
+        volts(&d, &fast.nodes[0], name, at) - volts(&d, &exact.nodes[0], name, at)
+    };
+    let all: Vec<_> = (60..119).map(|n| (n, off(n, "stage.u.SOA"), off(n, "stage.u.SOB"))).collect();
+    all.iter().for_each(|(n, a, b)| println!("{n}: {:.1} {:.1} mV", a * 1e3, b * 1e3));
+    // 0.1 V are an ampere. A jump is known at its edge, and firmware may read the current before it is made up for: so 0.4 A are missing at
+    // the first reading behind some, and at 97 the low side is on for 2.5 us alone. From then on it is as with the pulses.
+    let first = [71, 85, 97];
+    assert!(all.iter().all(|(n, a, b)| first.contains(n) || a.abs().max(b.abs()) < 0.01), "{all:?}");
+    assert!(all.iter().all(|(n, a, b)| *n == 97 || a.abs().max(b.abs()) < 0.05), "{all:?}");
+}
+
 /// Whoever pulls ENABLE down to stop a motor may leave the pulses at the inputs as they are.
 #[test]
 fn a_stop_that_leaves_the_pulses_ends_the_mean() {
