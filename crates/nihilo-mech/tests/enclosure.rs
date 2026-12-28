@@ -411,6 +411,31 @@ fn the_size_is_that_of_the_closed_case() {
     assert_eq!(size.2 - lid.2, 1.0, "a plunger stands out");
 }
 
+/// `opens` makes the hole above one lamp larger, and that of its twin stays.
+#[test]
+fn a_larger_opening_above_one_lamp() {
+    let device = |case: &str| {
+        let mut project = nihilo_lang::Project::detached();
+        let lamps = "V -- ra: Res(1k) -- a: Led(green) -- GND\nV -- rb: Res(1k) -- b: Led(green) -- GND";
+        let board = "size 50mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place a at 15mm 15mm; place b at 35mm 15mm";
+        let source = format!(
+            "use passive\nuse led/indicator\ndevice T {{\nnet V 3.3V\nnet GND ground\n{lamps}\nboard {{ {board} }}\nenclosure {{ {case} }}\n}}\n"
+        );
+        project.overlay.insert("hw/main.nhl".into(), source);
+        common::compile(&project)
+    };
+    let volume = |case: &str| {
+        let d = device(case);
+        let l = scatter(&d, 1).unwrap();
+        enclosure(&d, &l).unwrap().unwrap().lid.volume()
+    };
+    let wall = 2.0;
+    let more = volume("above 2mm; wall 2mm") - volume("above 2mm; wall 2mm; opens a 8mm");
+    let theirs = std::f64::consts::PI / 4.0 * (8.0 * 8.0 - 2.0 * 2.0) * wall;
+    // Circles have corners.
+    assert!((more / theirs - 1.0).abs() < 0.01, "{more} mm3, by hand {theirs}");
+}
+
 /// A real module whose antenna hangs 5.4 mm over the edge: inside if the case has room, outside if somebody wants it, and in
 /// any case the size is what a caliper finds.
 #[test]

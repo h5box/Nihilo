@@ -1982,6 +1982,26 @@ fn a_text_that_stays() {
     assert!(error(&source, "E070").starts_with("what comes to a terminal comes once and does not stay; "));
 }
 
+/// `opens` changes the opening of one part, not that of others of its kind.
+#[test]
+fn a_larger_opening() {
+    let source = |line: &str| {
+        let lamp = "part Shiner {\nclass led\npin 1 A passive\npin 2 K passive\nthrough A K\nmodel { resistor r A K ohms 1000 }\n\
+                    footprint \"L\" {\npad 1 rect 0.7mm x 0.7mm at -0.7mm 0mm\npad 2 rect 0.7mm x 0.7mm at 0.7mm 0mm\n}\n\
+                    body 1.6mm x 0.8mm x 0.6mm\nopening light 2mm x 2mm at 0mm 0mm 0.6mm\nsource { maker \"x\"; mpn \"L\" }\n}\n";
+        let parts = "V3 -- r: Res(1k) -- a: Shiner -- GND\nV3 -- s: Res(1k) -- b: Shiner -- GND";
+        device(&format!("{parts}\nenclosure {{ {line} }}")).replacen("device ", &format!("{lamp}device "), 1)
+    };
+    let size = |d: &Design, name: &str| d.body(d.part_by_path(name).unwrap()).openings[0].size_mm;
+    let d = design(&source("opens a 8mm"));
+    assert_eq!((size(&d, "a"), size(&d, "b")), ((8.0, 8.0), (2.0, 2.0)));
+    let says = |line: &str| error(&source(line), "M022");
+    assert!(says("opens a 1mm").starts_with("a needs an opening of 2mm; "));
+    assert!(says("opens a 4mm x 3mm").starts_with("the opening for a is round; "));
+    assert!(says("opens r 4mm").starts_with("nothing opens the case for r; "));
+    assert!(says("opens a 4mm; opens a 5mm").starts_with("the opening for a has a size already"));
+}
+
 /// `lasts` asks for the charge of a day on which no joint breaks.
 #[test]
 fn a_day_without_accidents() {
