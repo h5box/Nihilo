@@ -26,6 +26,9 @@ pub struct Safety {
 pub struct Promise {
     pub what: Promised,
     pub range: Range,
+    /// It is about the mean of so many seconds, and not about each moment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mean_of: Option<f64>,
     pub within: f64,
     /// As written.
     pub text: String,

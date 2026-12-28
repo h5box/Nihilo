@@ -1,7 +1,7 @@
 //! Whether the promises of a safety block hold, step by step.
 
 use nihilo_ir::*;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// Heat is what a part had to bear in the last second, and a frequency what came in a tenth of one.
 const HEATS: f64 = 1.0;
@@ -27,9 +27,37 @@ pub fn lines(s: &Safety) -> Vec<Line<'_>> {
     always.chain(asked).collect()
 }
 
+/// The mean of the last seconds of a quantity, of which each step is known.
+#[derive(Clone, Debug, Default)]
+pub struct Mean {
+    steps: VecDeque<(f64, f64)>,
+}
+
+impl Mean {
+    /// `None` until there are as many seconds as it is the mean `of`. Of the oldest step only that share counts which lies in them.
+    pub fn add(&mut self, seconds: f64, value: f64, of: f64) -> Option<f64> {
+        self.steps.push_back((seconds, value));
+        let mut all: f64 = self.steps.iter().map(|s| s.0).sum();
+        while self.steps.front().is_some_and(|s| all - s.0 >= of - INSTANT) {
+            all -= self.steps.pop_front()?.0;
+        }
+        let first = self.steps.front()?;
+        let sum: f64 = self.steps.iter().map(|s| s.0 * s.1).sum();
+        (all >= of - INSTANT).then(|| (sum - (all - of) * first.1) / of)
+    }
+
+    pub fn clear(&mut self) {
+        self.steps.clear();
+    }
+}
+
+/// So many steps of the simulation at least are in a mean.
+pub const FINE: f64 = 8.0;
+
 /// Steps in which every line can be judged, seconds.
 pub fn step(lines: &[Line]) -> f64 {
     let one = |l: &Line| match (l.promise.what, l.promise.within) {
+        _ if l.promise.mean_of.is_some() => l.promise.mean_of.map_or(0.05, |of| (of / FINE).min(0.05)),
         // Of a current only the mean over a step is known.
         (Promised::Amps { .. }, _) => 0.01,
         (_, within) if within > 0.0 && l.demand.is_none() => (within / 4.0).clamp(1e-3, 0.05),
@@ -105,6 +133,8 @@ pub struct Watcher<'a> {
     past: Past,
     /// Seconds for which it has been outside at a stretch.
     outside: BTreeMap<Subject, f64>,
+    /// Of each line that is about a mean, since it holds.
+    means: BTreeMap<usize, Mean>,
     pub broken: BTreeMap<Subject, Breach>,
     /// How near each came to its limit, as a share of the way: 0 is there. And when.
     pub nearest: BTreeMap<Subject, (f64, f64)>,
@@ -116,13 +146,14 @@ pub struct Watcher<'a> {
 
 impl<'a> Watcher<'a> {
     pub fn new(d: &'a Design, lines: &'a [Line<'a>]) -> Watcher<'a> {
-        let (outside, broken, nearest, span, before) = Default::default();
-        Watcher { d, lines, past: Past::default(), outside, broken, nearest, span, before }
+        let (outside, means, broken, nearest, span, before) = Default::default();
+        Watcher { d, lines, past: Past::default(), outside, means, broken, nearest, span, before }
     }
 
     /// Another stretch begins, in which nothing has been outside yet.
     pub fn afresh(&mut self) {
         self.outside.clear();
+        self.means.clear();
     }
 
     /// Takes the numbers of the step that ended at `now`. `on`: whether a line holds during it.
@@ -130,8 +161,18 @@ impl<'a> Watcher<'a> {
         self.past.add(seconds, n);
         for (i, line) in self.lines.iter().enumerate() {
             let holds = on(line);
-            for (part, r) in self.readings(line.promise, ambient, n) {
+            for (part, mut r) in self.readings(line.promise, ambient, n) {
                 let subject = (i, part);
+                if let Some(of) = line.promise.mean_of {
+                    let mean = self.means.entry(i).or_default();
+                    r = Reading::steady(r.mean);
+                    if holds {
+                        let Some(v) = mean.add(seconds, r.mean, of) else { continue };
+                        r = Reading::steady(v);
+                    } else {
+                        mean.clear();
+                    }
+                }
                 let span = self.span.entry(subject).or_insert((r.mean, r.mean));
                 *span = (span.0.min(r.mean), span.1.max(r.mean));
                 if !holds {
@@ -219,4 +260,22 @@ pub fn scale(r: Range) -> f64 {
     let size =
         if width.is_finite() { width } else { [r.min, r.max].into_iter().filter(|v| v.is_finite()).map(f64::abs).fold(0.0, f64::max) };
     if size > 0.0 { size } else { 1.0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Mean;
+
+    #[test]
+    fn a_mean_is_of_as_many_seconds_as_it_says() {
+        let mut m = Mean::default();
+        // 1, 2, 3 .. for 3 ms each: 10 ms are the last three and a third of the one before.
+        let seen: Vec<Option<f64>> = (1..=5).map(|v| m.add(3e-3, f64::from(v), 10e-3)).collect();
+        assert_eq!(seen[..3], [None; 3]);
+        for (v, wanted) in seen[3..].iter().zip([(1.0 + 3.0 * 9.0) / 10.0, (2.0 + 3.0 * 12.0) / 10.0]) {
+            assert!((v.unwrap() - wanted).abs() < 1e-12, "{v:?} {wanted}");
+        }
+        m.clear();
+        assert_eq!(m.add(3e-3, 1.0, 10e-3), None);
+    }
 }
