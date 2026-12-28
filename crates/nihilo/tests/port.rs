@@ -440,9 +440,9 @@ fn a_servo_hears_pulses_while_somebody_holds() {
     let last = |t: &Table| t.rows().last().unwrap().1.clone();
     // Red, green and blue of each light of the ring.
     let ring = |t: &mut Table| -> Vec<[u8; 3]> {
+        let ring = t.server.design.part_by_path("ring").unwrap();
         let all = t.server.pictures().unwrap();
-        let of = |i: usize| t.server.design.part_by_path(&format!("ring.l{i}")).unwrap();
-        (0..8).map(|i| all.iter().find(|f| f.part == of(i)).unwrap().bytes().unwrap().try_into().unwrap()).collect()
+        all.iter().find(|f| f.part == ring).unwrap().bytes().unwrap().as_chunks::<3>().0.to_vec()
     };
     const DARK: [[u8; 3]; 8] = [[0; 3]; 8];
 
