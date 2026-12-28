@@ -107,9 +107,9 @@ Measured on 28 December 2026 with a browser that draws without a graphics card, 
 | page | 1280 x 800 | 360 x 740 | 360 x 740, processor slowed 4 times | first picture | with the processor slowed 4 times |
 |---|---|---|---|---|---|
 | `examples/skeleton`, 32 joints | 41 pictures a second | 60 | 58 | not measured | not measured |
-| `examples/blower`, 165,000 triangles, 3.1 MB | 6.5 | 30 | 27 | 1.6 to 2.0 s | 3.5 s |
+| `examples/blower`, 186,000 triangles, 3.1 MB | 17 | 33 | 27 | 1.6 to 2.0 s | 3.5 s |
 
-So the body of 32 joints misses its 60 on a wide window, and the blower both numbers there. Nobody has measured a real phone or a graphics card.
+So the body of 32 joints misses its 60 on a wide window, and the blower everything but the 30 of a narrow one. Nobody has measured a real phone or a graphics card.
 
 The bodies are moved by `rt/nh_bodies.c`, ours as well, in the page as in the simulation. What it lacks for scenes, whole shapes that touch and a cup that is gripped, comes there and is held against
 MuJoCo.
