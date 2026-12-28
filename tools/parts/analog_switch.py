@@ -171,7 +171,8 @@ def build(sheet, row):
     if "theta-ja" in part.ratings:
         derived_watts(part)
     part.draw([one[0] for one in part.table])
-    volts = min(ohms[-1][0], supply[1])
+    # A supply of the bench ends at 30 V.
+    volts = min(ohms[-1][0], supply[1], 30.0)
     part.told = dict(common=common, table=table, control=control, apart=apart, enable=enable, active=p.text("enable_active"), volts=volts, ohms=ohms[-1][1], on=on, off=off, quiet=quiet,
                      vih=at(vih, volts), vil=at(vil, volts), leak=leak or 0.0, grounds=[foot if name == lower else name for name, kind, _ in pins if kind == "ground" or name == lower],
                      absolute=p.limit("absolute", vcc)[1])
@@ -199,16 +200,18 @@ def bench(names):
             if t["enable"]:
                 on_level, off_level = (high, low) if t["active"] == "high" else (low, high)
                 steps.append("set c%s_%s.volts %s" % (t["enable"], n, si(on_level, "V", 4)))
+            # Above 12 V so small resistors would get too warm.
+            times = 10 if volts > 12 else 1
             for k, common in enumerate(t["common"]):
-                device += ["net O%s_%d" % (n, k + 1), "u%s.%s -- O%s_%d -- l%s_%d: Res(%s) -- GND" % (n, common, n, k + 1, n, k + 1, si(LOAD, "ohm"))]
-                device += ["V%s -- r%s_%d%d: Res(%s) -- u%s.%s" % (n, n, k, j, si(SPREAD[j], "ohm"), n, way) for j, way in enumerate(t["table"][k]) if way]
+                device += ["net O%s_%d" % (n, k + 1), "u%s.%s -- O%s_%d -- l%s_%d: Res(%s) -- GND" % (n, common, n, k + 1, n, k + 1, si(times * LOAD, "ohm"))]
+                device += ["V%s -- r%s_%d%d: Res(%s) -- u%s.%s" % (n, n, k, j, si(times * SPREAD[j], "ohm"), n, way) for j, way in enumerate(t["table"][k]) if way]
 
             def seen(k, j):
                 if j is None or not t["table"][k][j]:
                     # What leaks through all that are open.
-                    return "..%s" % si(0.002 + 8 * LOAD * t["leak"], "V")
-                want = volts * LOAD / (LOAD + SPREAD[j] + t["ohms"])
-                room = 0.001 * volts + 8 * LOAD * t["leak"]
+                    return "..%s" % si(0.002 + 8 * times * LOAD * t["leak"], "V")
+                want = volts * times * LOAD / (times * LOAD + times * SPREAD[j] + t["ohms"])
+                room = 0.001 * volts + 8 * times * LOAD * t["leak"]
                 return "%s..%s" % (si(want - room, "V", 5), si(want + room, "V", 5))
 
             places = len(t["table"][0])
