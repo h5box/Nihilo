@@ -934,8 +934,9 @@ export class Scene {
   /** How bright a lamp looks: `amps` through it, or a colour that it says itself. */
   lamp(board, i, { part, at, size, colour }, amps, own) {
     const top = own ? Math.max(...own) : 0;
-    // Eyes see a tenth of the light as a third of it. 5 mA is what most of them get here.
-    const level = own ? Math.sqrt(top) * 1.2 : Math.min((amps / 5e-3) ** 0.4, 1.5) * (amps > 2e-6);
+    // Eyes see a tenth of the light as a third of it. 5 mA is what most of them get here. One that is dark leaks a little, also backwards,
+    // of which there is no root: one light that is no number makes everything black that it shines on.
+    const level = own ? Math.sqrt(top) * 1.2 : amps > 2e-6 ? Math.min((amps / 5e-3) ** 0.4, 1.5) : 0;
     const hue = (own ? own.map((v) => linear(v / (top || 1))) : channels(colour).map(linear)).map((v) => v * level);
     this.lamps.set(`${board} ${i}`, { board, part, at, size, hue, level });
     this.states();

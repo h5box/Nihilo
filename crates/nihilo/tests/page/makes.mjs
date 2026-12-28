@@ -51,7 +51,11 @@ async function open(browser, path, colorScheme = "light") {
   });
   return page;
 }
-const apart = async (page, share) => { await page.evaluate((share) => nihilo.view.apart.set(share), share); await page.waitForTimeout(900); };
+/** As the slider does it. */
+const apart = async (page, share) => {
+  await page.evaluate((share) => (nihilo.stage().take(share, true), nihilo.view.apart.set(share)), share);
+  if ((await page.evaluate(() => nihilo.stage().apart)) !== share) wrong("it does not come apart");
+};
 
 /** The largest share of black in the device, from eight sides and two heights. */
 const around = (page) => page.evaluate(() => {
@@ -92,6 +96,17 @@ for (const [make, how] of Object.entries(MAKES)) {
       if (body < 2000) wrong(make, what, "shows no device,", where);
       if (most > 0.02) wrong(`${make}, ${what}: ${(100 * most).toFixed(1)} % of the device are black,`, where);
     }
+    // A lamp that is dark leaks a little, also backwards.
+    const leaks = await page.evaluate((amps) => {
+      const s = nihilo.stage(), all = [...s.lamps], lit = (amps) => all.forEach(([key, l]) => s.lamp(l.board, key.split(" ")[1], { ...l, colour: "#30ff50" }, amps));
+      lit(amps);
+      const [body, dark] = look.dark();
+      const numbers = [...s.lamps.values()].every((l) => [...l.hue, l.level].every(Number.isFinite));
+      lit(0);
+      return { lamps: all.length, black: dark / Math.max(body, 1), numbers };
+    }, -1e-7);
+    if (!leaks.lamps) wrong(make, colours, "the device has no lamp, so nothing was looked at");
+    if (leaks.black > 0.02 || !leaks.numbers) wrong(`${make}, ${colours}: a lamp that leaks backwards makes ${(100 * leaks.black).toFixed(1)} % of the device black`);
     await apart(page, 0);
     const off = await page.evaluate(() => { const now = look.dots(); let sum = 0; for (let i = 0; i < now.length; i++) sum += Math.abs(now[i] - kept[i]); return sum / now.length; });
     told[`${colours}, off`] = off;

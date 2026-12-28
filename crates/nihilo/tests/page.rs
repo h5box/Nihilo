@@ -33,7 +33,7 @@ fn seen_on(script: &str, page: &std::path::Path) -> Option<Value> {
 fn one_face_for_everything() {
     let dir = Dir::new("page");
     for (name, tabs) in [
-        ("sentinel", json!(["run", "plots", "explode", "parts", "board", "heat", "checks"])),
+        ("sentinel", json!(["run", "plots", "explode", "parts", "board", "heat", "signals", "checks"])),
         ("skeleton", json!(["run", "plots", "explode", "parts"])),
         // It has no joints.toml: its joints can be put somewhere, and nothing runs.
         ("lever", json!(["run", "explode", "parts", "board", "heat", "checks"])),

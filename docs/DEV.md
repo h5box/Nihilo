@@ -93,6 +93,7 @@ and there are no names.
 | `plays` | the `scenario` that is being played, and `until` when, or `null` |
 | `seconds` | the simulated time |
 | `round`, `stale` | the round that the running device is of, and whether something newer has been saved |
+| `old` | whether what `runs` and whether the `page` is of other files than those that are there now. Who takes a change back has the ones from before it again, and neither is old |
 | `check` | what the last check said, as below, or `null` |
 | `page` | the round that the page is of, or `null` |
 
@@ -193,7 +194,7 @@ Lines that no request belongs to; `told` says what about:
 | `did` | `who` has done something to the device, `null` for a scenario: `set`, `place`, `load`, `block`, `push` as in the request, whatever there was of it. All that one has done within 50 ms, or by steps until the next answer, is in one line, and whoever did it hears it as well |
 | `played` | the `scenario` is over |
 | `back` | somebody has gone back to a snapshot or to the start; the time is an earlier one. With `world` and `plays` as in the first message, and so has `new` |
-| `changed` | something was saved: `files`. Whatever is shown is old from here on |
+| `changed` | something was saved: `files`. Whatever is shown is old from here on, as `old` says: `runs` until `new` or `same`, `page` until a `page` that lacks nothing |
 | `check` | the source is `ok` or not, with `diagnostics` as `nihilo check` has them (`subject` names parts and nets, `span` the place in the source), and `took`, in seconds |
 | `failed` | something could not be done at this `step`, `"build"`, `"run"` or `"page"`, with `diagnostics`. After `"run"` nothing runs until something else is saved |
 | `new` | another device has taken over: `hello`, its first line of `nihilo step` and what it `can`; `seconds`, and where the old one `was`; what was `left_out`; `took`, from saving to now. `heard` and `log` are what it has said since *its* start |

@@ -30,8 +30,9 @@ export const now = {
   scenario: cell(null), marks: cell(null), stopped: cell(false), pace: cell(null), /** Where the time goes when it is slow. */ most: cell(null), anew: cell(false), left: cell(null), broken: cell(null), pointer: cell(null),
   /** What people have said about things, where `nihilo dev` writes it down. */
   notes: cell([]),
-  /** Of a page that follows the source: the source is newer than what is seen, and nobody tells it any more. */
-  stale: cell(false), gone: cell(false),
+  /** Of a page that follows the source: what runs is of an older one; that runs is new, and the rest of the page is still computed; nobody
+      tells it any more. */
+  stale: cell(false), behind: cell(false), gone: cell(false),
   /** The last row, and a cell that is touched when it is time to read it again. */
   row: null, beat: cell(0), /** Touched with every row. */ fresh: cell(0),
 };

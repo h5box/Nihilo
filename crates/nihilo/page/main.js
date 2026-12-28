@@ -88,7 +88,7 @@ function State() {
 function Notices() {
   const least = (d) => h("li", { class: d.severity }, [d.subject?.join(", "), d.message, d.span && `${d.span.file}:${d.span.line}`].filter(Boolean).join(" · "));
   const all = derived(() => [
-    now.gone() ? h("li", {}, told("gone")) : now.stale() && h("li", { class: "old" }, t("stale")),
+    now.gone() ? h("li", {}, told("gone")) : now.stale() ? h("li", { class: "old" }, t("stale")) : now.behind() && h("li", { class: "note", role: "status" }, t("behind")),
     now.anew() && h("li", { class: "note", role: "status" }, t("anew")),
     now.broken() && h("li", {}, t("broken", { why: now.broken() })),
     now.faults().slice(-FAULTS).map((f) => h("li", {}, `${called(f.who)}: ${f.text}`)),

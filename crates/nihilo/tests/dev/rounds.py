@@ -86,10 +86,13 @@ number = edit(hw, "rtx: Res(2k)", "rtx: Rez(2k)")
 check = comes("check", number)
 assert not check["ok"] and any(d["span"]["file"] == "hw/main.nhl" for d in check["diagnostics"] if d["severity"] == "error"), check
 late = Guest(at)
-assert late.hello["stale"] and late.hello["check"]["ok"] is False and late.hello["name"], late.hello
+assert late.hello["stale"] and late.hello["old"]["runs"] and late.hello["check"]["ok"] is False and late.hello["name"], late.hello
 before = brain.ask(do="step", seconds=0)["seconds"]
 assert ask(do="step", seconds=0.01)["seconds"] > before
-comes("same", edit(hw, "Rez(2k)", "Res(2k)"))
+number = edit(hw, "Rez(2k)", "Res(2k)")
+# Taken back: what runs is of these very files, and nobody has to wait for that to be told.
+assert comes("changed", number)["old"]["runs"] is False
+comes("same", number)
 assert not Guest(at).hello["stale"]
 
 # The firmware
