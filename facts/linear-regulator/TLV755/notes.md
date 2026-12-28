@@ -1,0 +1,8 @@
+- Source: official TI datasheet SBVS320D (Nov 2017, revised Sep 2024; Package Option Addendum dated 22-Oct-2026) downloaded from LCSC mirror. `source.csv` lists `TLV75533PDBVR` plus the 10 other `DBV` (`SOT-23-5`) orderables; `.A` and `G4` lead-finish variants omitted per rules.
+- Thermal (DBV, Table 5.4 p5): JEDEC 2s2p `RθJA` 231.1 °C/W, `RθJB` 64.4 °C/W, `RθJC(top)` 118.4 °C/W, `RθJC(bot)` N/A, `ΨJT` 28.4 °C/W, `ΨJB` 63.8 °C/W. EVM (LP087A) `RθJA` 100.8 °C/W.
+- Accuracy & dropout (DBV, 3.3 V): `output_tolerance` is ±1.5 % over -40..125 °C (±1 % over -40..85 °C). `dropout` at 500 mA is 150 mV typ / 215 mV max (-40..85 °C) and 238 mV max (-40..125 °C); `DYD` thermal-pad package is higher (238/258 mV max).
+- Ground current: `IGND` at `IOUT=0 mA` is 14/25/31 µA at 25 °C, 33 µA max (-40..85 °C), 40 µA max (-40..125 °C).
+- Capacitors: Table 5.3 specifies `CIN` ≥ 1 µF and `COUT` 1..200 µF; footnote/§7.1.1 require effective capacitance ≥ 0.47 µF after 50 % DC-bias derating.
+- Enable & UVLO: §5.5 p6 misprints `VLO` as "EN pin low voltage (enabled)" (means disabled). If `VEN > VIN`, input current into EN increases; limit EN toggle frequency to 10 kHz. No floating/open EN state specified.
+- ESD & reverse: CDM ±500 V (HBM ±1000 V). Section 7.1.4 p17 warns reverse current flows through the pass-transistor body diode when `VOUT > VIN + 0.3 V`.
+- Package (`DBV0005A`, rev K 08/2024, p37–38): p38 shows exposed-metal land pattern (all dimensions in parentheses/reference); `land_centres` 2.6, `land_pitch` 0.95, pad 1.1 × 0.6 mm. Side view body height 0.90..1.45 mm.

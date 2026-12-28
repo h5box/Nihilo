@@ -1,0 +1,10 @@
+- TMP37GRTZ-REEL7 is G grade in 5-lead SOT-23 (RJ-5, JEDEC MO-178-AA, Fig. 37 p.18); datasheet includes no land pattern/footprint and no reel counts, so packing and land_* are `-`.
+- Ordering Guide (p.19) lists all RJ-5 parts sharing the datasheet; `ADW75001Z-0REEL7` is automotive (#T6G branding matches TMP36, p.19 notes specs may differ so `differs` is `-`).
+- Shared datasheet PDF copied from `/home/antigravity/datasheets/TMP36/TMP35_36_37.pdf` (Rev. H, D00337-0-5/15(H)).
+- `ambient` in limits.csv uses Table 1 header (`-40C..125C`, p.3); Table 2 max ratings prints Operating Temperature Range `-55C..150C` (p.4), while TMP37 `measures` / linear operating range is `5C..100C` (p.1, p.3, p.19; operation to 150 C with reduced accuracy on 5 V).
+- G-grade accuracy (Table 1, p.3): `±1 C` typ / `±3 C` max at 25 C, and `±2 C` typ / `±4 C` max over rated temperature (`5C..100C`).
+- Misprint on p.3 Table 1 Load Regulation second line: prints `−105°C ≤ TA ≤ +125°C` (likely meant `+105°C..+125°C`, 25 typ / 60 max m°C/uA); recorded the first line (`-40C..105C`: 6/20 m°C/uA = 6000/20000 C/A) covering TMP37's rated range.
+- `line_regulation` uses PSRR at 25 C (`30/100 mC/V`); second line over `3.0..5.5 V` is `50 mC/V` typ.
+- `Table 4` (p.8) gives TMP37 Offset Voltage = 0 V at 0 C (`at_zero=0 V`), though TMP37 is only rated from 5 C to 100 C. No output-vs-temperature table is printed (`table` `t=-`).
+- `time_constant` is `-` because p.9 only gives an example for TMP35 SOIC on a 0.5x0.3 in PCB (<50 s still air, <3 s stirred oil bath). Table 3 (p.4) prints `θJC = 180 C/W` without a side, so `theta_jc_bottom` is `-` (no exposed pad on SOT-23-5).
+- Shutdown pin (`nSHUTDOWN`, active-low, pin 4) has an internal pull-up current source to `+VS` (p.9); `VIH=1.8 V min` (VS=2.7 V), `VIL=400 mV max` (VS=5.5 V), `ISY(OFF)=0.01/0.5 uA` (p.3).

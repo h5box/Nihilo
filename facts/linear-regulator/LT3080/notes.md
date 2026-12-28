@@ -1,0 +1,10 @@
+- Official Analog Devices / ADI Power by Linear LT3080 Rev. D (07/20, 28 pp, no doc number printed) from static.chipdip.ru; pages are rasterized so all values were read visually.
+- Floating architecture with no GND pin: all quiescent and drive current flows out of OUT (minimum load current = IQ, 300/500 uA at 10 V, 1 mA max at 25 V); for true 0 V output the 1 mA load must sink to a negative rail.
+- All Absolute Maximum Ratings voltages on p.2 are relative to VOUT (`IN` and `VCONTROL`: +40 V / -0.3 V; `SET`: ±0.3 V; `ISET` abs max ±10 mA; short-circuit indefinite), hence `over-supply` with `counts_from=OUT`.
+- Operating voltage range: p.1 specifies VIN 1.2–36 V and Note 9 allows IN and VCONTROL up to 36 V, but current limit may decrease to zero for `VIN - VOUT > 25 V` on DFN/MSOP (26 V on SOT-223/DD-Pak/TO-220).
+- Single-resistor current-reference architecture (`ISET = 10 uA`, `9.80..10.20 uA` full range, `9.90..10.10 uA` at 25 °C); `reference_voltage` records offset `VOS = VOUT - VSET` (`-3.5..3.5 mV` DFN/MSOP full range, `-2..2 mV` at 25 °C).
+- Line/load regulation also specify `ΔISET`: `0.1 typ / 0.5 max nA/V` (`VIN=1..25 V, VCONTROL=2..25 V`) and `-0.1 nA typ` (`ΔILOAD=1 mA..1.1 A`).
+- Dual-supply dropout (`VIN`) is 100/200 mV (100 mA) and 350/500 mV (1.1 A); single-supply dropout (`VCONTROL`) is 1.2 V typ (100 mA) and 1.35/1.6 V (1.1 A).
+- E-grade is 100% tested at 25 °C, guaranteed 0..125 °C, and assured -40..125 °C by design/SPC; I-grade is guaranteed -40..125 °C junction (Note 2). Note p.3 lists `-40°C to 125°C` for all DD parts.
+- p.2 gives DD `θJA = 64 °C/W` and `θJC = 3 °C/W`; p.14 Table 3 gives `θJA = 60/62/65/68 °C/W` for 2500/1000/225/100 mm² topside copper (2500 mm² 2-sided 1 oz board). Exposed pad (Pin 9) is `OUT` and must be soldered to PCB.
+- p.22 DD package (LTC DWG 05-08-1698 Rev C): standoff `0.00–0.05 mm`, leadframe thickness `0.200 mm REF`; pad corner radius `R=0.125 TYP`. Reel qty not printed for `#TRPBF` (500-unit note is only for `#TRMPBF`).

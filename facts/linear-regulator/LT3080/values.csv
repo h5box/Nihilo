@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+output_tolerance,-,-,-,-,-,-
+reference_voltage,-3.5,-,3.5,mV,; VOS = VOUT - VSET (DFN/MSOP) full range (-2..2mV at 25C),4
+adjust_current,9.80,10,10.20,uA,; ISET full range (9.90..10.10uA at 25C),4
+adjust_range,0,-,36,V,-,1
+dropout,-,1.2,-,V,iout=100mA; VCONTROL dropout single-supply (VIN dropout 100/200mV dual-supply),4
+dropout,-,1.35,1.6,V,iout=1.1A; VCONTROL dropout single-supply (VIN dropout 350/500mV dual-supply),4
+current_limit,1.1,1.4,-,A,; VIN=5V VCONTROL=5V VSET=0V VOUT=-0.1V,4
+short_current,-,-,-,-,-,-
+quiescent_current,-,300,500,uA,iout=-; min load current = IQ at VIN=VCONTROL=10V (1mA max at 25V),4
+loaded_current,-,17,30,mA,iout=1.1A; VCONTROL pin drive current (4/6mA at 100mA),4
+shutdown_current,-,-,-,-,-,-
+line_regulation,-,0.003,-,mV/V,vin=1V..25V; dVOS DFN/MSOP VCONTROL=2V..25V ILOAD=1mA,4
+load_regulation,-,0.6,1.3,mV,iout=1mA..1.1A; dVOS Kelvin sensed at package,4
+startup_time,-,-,-,-,-,-
+input_capacitor,-,1,-,uF,-,1
+output_capacitor,2.2,2.2,-,uF,-,10
+output_esr,-,-,0.5,ohm,-,10
+discharge_ohms,-,-,-,-,-,-
+reverse,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,3,-,C/W,-,2
+junction_most,-,-,125,C,-,2
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,OUT,-,-,pin=SET,2
+counts_from,-,OUT,-,-,pin=VCONTROL,2
+counts_from,-,OUT,-,-,pin=IN,2

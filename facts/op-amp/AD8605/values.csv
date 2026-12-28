@@ -1,0 +1,26 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,1
+offset,-,20,65,uV,-; VS=3.5V VCM=3V TA=25C,4
+offset_hot,-,-,750,uV,-; VS=5V VCM=0..5V TA=-40C..125C,4
+offset_drift,-,1,4.5,uV/C,-,4
+bias_current,-,0.2,1,pA,-,4
+common_low,0,-,-,V,-,4
+common_high,-,-,0,V,-,4
+gain,300000,1000000,-,V/V,rl=2kohm,4
+bandwidth,-,10,-,MHz,-,4
+slew,-,5,-,V/us,-; RL=2kohm CL=16pF,4
+swing_low,-,20,40,mV,rl=-; VS=5V IL=1mA TA=25C,4
+swing_high,-,0.02,0.04,V,rl=-; VS=5V IL=1mA TA=25C,4
+short_source,-,80,-,mA,-; VS=5V,4
+short_sink,-,80,-,mA,-; VS=5V,4
+output_ohms,-,-,-,-,-,-
+load_capacitance,-,-,1000,pF,-,17
+supply_current,-,1,1.4,mA,-; VS=5V IOUT=0mA,4
+supply_current_of,-,one,-,-,-,4
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,8
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,V+,-,-,pin=+IN/-IN,8

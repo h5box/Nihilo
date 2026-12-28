@@ -1,0 +1,26 @@
+part,item,least,typical,most,unit,condition,page
+all,slope,-,10,-,mV/C,range=-40C..125C,3
+all,at_zero,-,0.5,-,V,-,8
+all,at_room,-,750,-,mV,-,3
+all,table,-,-,-,-,t=-,-
+TMP36GRTZ-REEL7,error_room,-3,-,3,C,-,3
+TMP36FSZ-REEL,error_room,-2,-,2,C,-,3
+TMP36GRTZ-REEL7,error,-4,-,4,C,range=-40C..125C,3
+TMP36FSZ-REEL,error,-3,-,3,C,range=-40C..125C,3
+all,measures,-40,-,125,C,-,3
+all,ground_shift,-,no,-,-,-,1
+all,load_regulation,-,6,60,mC/uA,"VS=3.0V..5.5V IL=0..50uA; typ -40..105C, most 105..125C",3
+all,line_regulation,-,30,100,mC/V,"; typ and most at TA=25C",3
+all,load_capacitance,-,-,10000,pF,-,17
+all,output_ohms,-,-,-,-,f=-,-
+all,supply_current,-,-,50,uA,-,3
+all,startup_time,-,0.5,1,ms,-,3
+all,time_constant,-,-,-,-,-,-
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,175,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,+VS,-,-,pin=VOUT,4
+all,counts_from,-,+VS,-,-,pin=nSHUTDOWN,4
