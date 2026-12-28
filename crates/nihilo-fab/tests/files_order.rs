@@ -6,6 +6,7 @@ mod files;
 use files::*;
 use nihilo_fab::{Beside, Bodies, OwnSolid, cost, order_sheet, order_sheet_with};
 use nihilo_ir::*;
+use nihilo_lang::Project;
 use std::collections::BTreeMap;
 
 /// The sheet, cut into its headings and the tables below them.
@@ -154,6 +155,28 @@ fn check_placement(d: &Design, l: &Layout, sheet: &Read) {
 
 fn usd(cell: &str) -> f64 {
     cell.parse().unwrap_or_else(|_| panic!("{cell} is no price"))
+}
+
+/// What no computation knows and whoever orders and builds it has to, word for word and before anything is ordered.
+#[test]
+fn what_the_designer_says() {
+    let (d, l) = sentinel_board();
+    assert!(!order_sheet(d, l, 5).contains(nihilo_fab::NOTES));
+    let told = |words: &str| {
+        let mut project = Project::detached();
+        project.overlay.insert("hw/main.nhl".into(), format!("device Two {{\n{words}\nnet GND ground\nboard {{ size 30mm x 30mm }}\n}}"));
+        nihilo_lang::compile(&project)
+    };
+    let screws = "The four screws press the board onto the plate, which cools it.";
+    let source = format!("note \"{screws}\"\nnote \"One dead contact of the relay halves the brake.\"");
+    let c = told(&source);
+    let says = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0)).says;
+    assert_eq!(says, [screws, "One dead contact of the relay halves the brake."]);
+    let s = Read::new(order_sheet(&Design { says, ..d.clone() }, l, 5));
+    let section = s.flat(nihilo_fab::NOTES);
+    assert!(section.contains(screws) && section.contains("One dead contact of the relay halves the brake."), "{section}");
+    assert!(s.text.find(nihilo_fab::NOTES) < s.text.find("Upload the board"));
+    assert!(told("note \" \"").diags.0.iter().any(|x| x.code == "E021" && x.help.as_ref().unwrap().contains("note")));
 }
 
 #[test]

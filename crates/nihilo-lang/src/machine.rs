@@ -169,6 +169,7 @@ fn compile_at(project: &MachineProject, ahead: &str, around: &mut Vec<PathBuf>) 
                 types: types(&devices),
                 bodies: known,
                 briefs,
+                told_within: Vec::new(),
                 parts,
                 airs: Vec::new(),
                 prefixes: BTreeSet::new(),
@@ -176,6 +177,12 @@ fn compile_at(project: &MachineProject, ahead: &str, around: &mut Vec<PathBuf>) 
                 diags: &mut diags,
             };
             b.machine(&n);
+            for text in std::mem::take(&mut b.told_within) {
+                // Two of a kind say it once.
+                if !b.m.says.contains(&text) {
+                    b.m.says.push(text);
+                }
+            }
             let silent = std::mem::take(&mut b.without_play);
             b.diags.0.extend(gears_without_play(&silent));
             // Names that do not exist because of an earlier mistake are no mistakes.
@@ -398,6 +405,7 @@ fn empty(p: &MachineProject, devices: &[Used]) -> Machine {
         name: p.manifest.name.clone(),
         version: p.manifest.version.clone(),
         brief: String::new(),
+        says: Vec::new(),
         designs: devices.iter().filter_map(|u| u.compiled.design.clone()).collect(),
         places: devices.iter().map(|u| u.place.clone()).collect(),
         units: Vec::new(),
@@ -428,6 +436,7 @@ pub fn machine_action(text: &str, m: &Machine) -> Result<MachineAction, Diag> {
         types: Vec::new(),
         bodies: Vec::new(),
         briefs: BTreeMap::new(),
+        told_within: Vec::new(),
         parts: Vec::new(),
         airs: Vec::new(),
         prefixes: m.parts().into_iter().map(String::from).collect(),
@@ -457,6 +466,8 @@ struct Builder<'a> {
     bodies: Vec<String>,
     /// How those of them are called that have a `brief`.
     briefs: BTreeMap<String, String>,
+    /// What the sources of the machines in this one tell those who build it.
+    told_within: Vec<String>,
     /// Machines that may stand in this one.
     parts: Vec<Part>,
     /// The air that they were made for, by the names that they have here.
@@ -472,7 +483,8 @@ struct Builder<'a> {
 /// frames that have to be repeated and for those that wait for others to end.
 const FULL: f64 = 0.8;
 
-const WORDS: &[&str] = &["brief", "body", "link", "joint", "cable", "stop", "bus", "fed", "commands", "limits", "loose", "ground", "scene"];
+const WORDS: &[&str] =
+    &["brief", "note", "body", "link", "joint", "cable", "stop", "bus", "fed", "commands", "limits", "loose", "ground", "scene"];
 
 const AXES: &Words<[f64; 3]> = &[("x", [1.0, 0.0, 0.0]), ("y", [0.0, 1.0, 0.0]), ("z", [0.0, 0.0, 1.0])];
 
@@ -731,6 +743,7 @@ impl Builder<'_> {
                     },
                     StmtKind::Node(n) if word == "rest" => match n.head.text.as_str() {
                         "brief" => self.brief(n),
+                        "note" => self.note(n),
                         "body" => self.body(&mut Args::new(n)).map(|name| self.m.body = Some(name)),
                         "limits" => self.limits(n),
                         "loose" => self.loose(n),
@@ -760,6 +773,12 @@ impl Builder<'_> {
     fn brief(&mut self, n: &Syntax) -> Result<(), Diag> {
         let mut a = Args::new(n);
         self.m.brief = a.string("a sentence in quotes")?.into();
+        a.done()
+    }
+
+    fn note(&mut self, n: &Syntax) -> Result<(), Diag> {
+        let mut a = Args::new(n);
+        self.m.says.push(a.note()?);
         a.done()
     }
 
@@ -983,6 +1002,7 @@ impl Builder<'_> {
             return Ok(());
         }
 
+        self.told_within.append(&mut m.says);
         let own = |of: &mut String| *of = format!("{name}/{of}");
         let (units, links) = (self.m.units.len(), self.m.links.len());
         if let Some((link, stands)) = on {
