@@ -1052,6 +1052,17 @@ fn a_supply_that_was_let_go_gives_way() {
     assert!(full > 5.0 && full < 6.1 && (full - form).abs() < 0.01, "{full} V in full, {form} V in the small form");
 }
 
+/// A pin that hangs on nothing but its clamp: ITERM of a charger that is left open. The current of that small junction jumped by all of its 1e-14 A
+/// at 0 V, and no voltage was found for the pin.
+#[test]
+fn a_pin_may_hang_on_its_clamp_alone() {
+    let p = fake::copied("../../examples/blocks/cell-light");
+    let d = fake::compile(&p);
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let run = play(&form, &d, &d.scenarios[0]);
+    assert!(run.passed, "{:?}", run.checks.iter().filter(|c| !c.passed).collect::<Vec<_>>());
+}
+
 /// A surge that rises and falls again: the current of a clamp bends where it begins to conduct, and its two ends say nothing of that.
 #[test]
 fn a_surge_leaves_what_it_does_in_full() {
