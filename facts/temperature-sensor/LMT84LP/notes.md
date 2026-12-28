@@ -1,0 +1,10 @@
+- Directory is `temperature-sensor/LMT84LP`, target order number is `LMT85LP` (from `SNIS168E`, rev `E`, October 2017).
+- Package code is TI `LP` (`LP0003A`, drawing `4215214/C 04/2025`, TO-92, straight leads); recommended hole diameter is `0.85 mm` (`3X (Ø0.85) HOLE`, p28). Lead thickness is `0.35..0.43 mm` (p27).
+- `LMT85LPM` is the formed-lead variant of `TO-92 (LP)` (`2.4..2.9 mm` pitch on p27; `2.6 mm` land pitch, `0.9 mm` holes on p28); `DCK` (SC70-5), `LPG`/`LPGM` (TO-92S), and `.A`/`.B` duplicates are omitted.
+- Contradiction on packing: `LP0003A` note 5a (p27) states straight lead is bulk pack only, whereas the Package Option Addendum (p17, `10-Nov-2025`) lists `LMT85LP` as `1800 | LARGE T&R`. Also p1/p3 list body size `4.30 x 3.50 mm` vs `LP0003A` drawing `4.44..5.21 x 3.17..4.19 mm`.
+- Rev E swapped TO-92 pin numbering vs earlier revs: pin 1 is `VDD`, pin 2 is `OUT`, pin 3 is `GND` (p2, p4). Note `LPG` (TO-92S) has a different pinout (`1=OUT, 2=GND, 3=VDD`).
+- No standalone 25 °C accuracy row on p6: `20°C..150°C` (`VDD=1.8..5.5 V`) is `-2.7..+2.7 °C` (`±0.4 °C` typ); `0°C..150°C` (`VDD=2.6..5.5 V`) is `±0.3 °C` typ; `-50°C..0°C` (`VDD=2.3..5.5 V`) is `-2.7..+2.7 °C` (`±0.7 °C` typ), and `VDD=2.9..5.5 V` is `±0.25 °C` typ.
+- `load_regulation` is printed in mV, not V/A: source `≤ 50 uA` is `-1 mV` min / `-0.22 mV` typ; sink `≤ 50 uA` is `0.26 mV` typ / `1 mV` max (p6). Abs max output current is `±7 mA` and input current at any pin is `±5 mA` (p5).
+- `load_capacitance` is `1100 pF` (TYP in §7.6 p6; `≤ 1100 pF` without decoupling in §8.4.3 p12; larger loads use series `RS` of 800 Ω–3 kΩ).
+- Thermal time constant `10 s` typ (`1.2 m/s` airflow, p1/p8) is stated only for `LMT85LPG` (TO-92S), not `LMT85LP`.
+- ESD CDM is `±1000 V` (p5); `RθJC(top)` is `90 °C/W` (p5).

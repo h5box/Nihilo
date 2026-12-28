@@ -1,0 +1,49 @@
+part,item,least,typical,most,unit,condition,page
+MAX706SESA+T,threshold,2.85,2.93,3.00,V,-,2
+MAX706TESA+T,threshold,3.00,3.08,3.15,V,-,2
+all,threshold_rise,-,-,-,-,-,-
+all,hysteresis,-,20,-,mV,-,2
+all,senses,-,supply,-,-,-,7
+all,output,-,push-pull,-,-,-,2
+all,active,-,low,-,-,-,6
+MAX706SESA+T,delay,140,200,280,ms,ct=-,2
+MAX706TESA+T,delay,-,200,-,ms,ct=-;VCC=5V row,2
+all,glitch,-,-,-,-,-,-
+MAX706SESA+T,output_low,-,-,0.3,V,isink=1.2mA vcc=3.00V..3.6V,2
+MAX706TESA+T,output_low,-,-,0.3,V,isink=1.2mA vcc=3.15V..3.6V,2
+MAX706SESA+T,output_high,0.8,-,-,xVCC,isource=500uA vcc=3.00V..3.6V,2
+MAX706TESA+T,output_high,0.8,-,-,xVCC,isource=500uA vcc=3.15V..3.6V,2
+all,valid_from,-,-,1.2,V,-,2
+all,manual_reset,-,yes,-,-,-,6
+all,manual_ohms,-,-,-,-,-,-
+all,watchdog_time,1.00,1.60,2.25,s,-,3
+all,watchdog_pulse,100,-,-,ns,-,3
+all,supply_current,-,135,500,uA,vcc=..5.5V,2
+MAX706SESA+T,input_high,0.7,-,-,xVCC,pin=nMR vcc=3.00V..3.6V,4
+MAX706TESA+T,input_high,0.7,-,-,xVCC,pin=nMR vcc=3.15V..3.6V,4
+all,input_high,2.0,-,-,V,pin=nMR vcc=4.5V..5.5V,4
+MAX706SESA+T,input_high,0.7,-,-,xVCC,pin=WDI vcc=3.00V..3.6V,3
+MAX706TESA+T,input_high,0.7,-,-,xVCC,pin=WDI vcc=3.15V..3.6V,3
+all,input_high,3.5,-,-,V,pin=WDI vcc=5.0V,3
+MAX706SESA+T,input_low,-,-,0.6,V,pin=nMR vcc=3.00V..3.6V,4
+MAX706TESA+T,input_low,-,-,0.6,V,pin=nMR vcc=3.15V..3.6V,4
+all,input_low,-,-,0.8,V,pin=nMR vcc=4.5V..5.5V,4
+MAX706SESA+T,input_low,-,-,0.6,V,pin=WDI vcc=3.00V..3.6V,3
+MAX706TESA+T,input_low,-,-,0.6,V,pin=WDI vcc=3.15V..3.6V,3
+all,input_low,-,-,0.8,V,pin=WDI vcc=5.0V,3
+all,input_rise,-,-,-,-,pin=- vcc=-,-
+all,input_fall,-,-,-,-,pin=- vcc=-,-
+all,input_ohms,-,-,-,-,pin=-,-
+all,input_pull,-,up,-,-,pin=nMR,4
+all,input_pull,-,-,-,-,pin=WDI,-
+all,input_current,100,250,600,uA,pin=nMR,4
+all,input_current,-,0.02,1.0,uA,pin=WDI,3
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,2
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VCC,-,-,pin=nMR,2
+all,counts_from,-,VCC,-,-,pin=PFI,2
+all,counts_from,-,VCC,-,-,pin=WDI,2

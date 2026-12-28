@@ -1,0 +1,23 @@
+item,least,typical,most,unit,condition,page
+slope,9.8,10,10.2,mV/C,range=-,8
+at_zero,-,0,-,mV,-,1
+at_room,-,250,-,mV,-,1
+table,-,-,-,-,t=-,-
+error_room,-1.5,-,1.5,C,-;typ +-0.6C at 25C,8
+error,-2,-,2,C,range=0C..100C;typ +-0.9C at TMIN and TMAX,8
+measures,0,-,100,C,-,4
+ground_shift,-,yes,-,-,-,1
+load_regulation,-,0.4,5,mV/mA,-;0..1mA; +-0.4 typ 25C; +-0.5 typ +-5 max over temp,8
+line_regulation,-,0.01,0.2,mV/V,-;4V..30V; +-0.01 typ 25C; +-0.02 typ +-0.2 max over temp,8
+load_capacitance,-,-,50,pF,-,14
+output_ohms,-,0.5,-,ohm,f=-;Section 7.1 class A output stage; p1 lists 0.1 ohm at 1mA,13
+supply_current,-,56,138,uA,-;VS=5V (VS=30V is 56.2uA typ 141uA max),8
+startup_time,-,-,-,-,-,-
+time_constant,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

@@ -1,0 +1,10 @@
+- `SBOS857E` covers both TMP235 and TMP236; 11 `.A`/`G4`/`G4.A` plating/duplicate rows are omitted from `source.csv`. Package Option Addendum (pages 14-15) is dated 29-Nov-2026 and lists TMP235A2DCKT, TMP235A4DBZT, TMP236A2DBZT, TMP236A2DCKT, TMP236A4DBZT, TMP236A4DCKT as Obsolete with `-` packing qty.
+- Cases: `SOT-23-3` is TI drawing `DBZ0003A` (4214838/F, 08/2024); `SC70-5` is TI drawing `DCK0005A` (4214834/G, 11/2024). Note 5 on DCK0005A states lead width does not comply with JEDEC.
+- Contradiction on accuracy: page 1 Features claims `±2.5°C (maximum): -40°C to +150°C (TMP235)`, whereas Table 6.5 (page 5) gives `-2..+2°C` for A2 and `-5..+5°C` for A4 over `-40°C..+150°C` (confirmed by Figures 1-2, page 6).
+- Table 6.5 (page 5) prints only TYP `±0.5°C` (A2) and `±1°C` (A4) at 25°C with no MIN/MAX. Over `0°C..+70°C`, A2 differs by package: `±1°C` for SC70 vs `±1.2°C` for SOT-23.
+- Supply current `IDD` MAX in Table 6.5 is `14.5 uA` over `-40°C..+125°C` (widest printed range, entered in `values.csv`), rising to `17 uA` at `TA = 150°C`.
+- `slope` (Table 1, page 8) and `table` (Table 3, page 9) use the piecewise-linear values, which Section 7.3 states are used for device accuracy specifications. Table 3 starts at `-40°C`.
+- `time_constant` (`tRES`, page 5) is printed as `1.3 s` only for `SC70` (30°C air to +125°C fluid bath), not for SOT-23 (DBZ). Figure 11 (page 7) appears to misprint the x-axis unit as `Time (ms)` instead of seconds.
+- On DCK (SC70-5), NC pins 1 and 5 may be left floating or connected to GND (page 3); Figure 15 (page 12) ties them to GND.
+- Page 4 `Absolute Maximum Ratings` leaves `VDD` MIN blank; `limits.csv` records `-` for `VDD` low and `6V` high. `RθJC` is printed only for top (`84` DCK, `90` DBZ), so `theta_jc_bottom` is `-`.
+- `TMP236` variants (`slope=19.5mV/C`, `at_zero=400mV`) require `VDD = 3.1V..5.5V` and `-10°C..+125°C` ambient.

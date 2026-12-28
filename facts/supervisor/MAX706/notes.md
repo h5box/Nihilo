@@ -1,0 +1,10 @@
+- Datasheet 19-0099 Rev 5 (4/06) lists base SO-8 part numbers without `+T` packing suffix (`MAX706SESA`, `MAX706TESA`; footnote notes lead-free availability; packing qty not given). Also includes `MAX706P` (active-high RESET), `MAX706AP/AR/AS/AT` (WDI-disable when floating), and `MAX708R/S/T` (no watchdog, pin 6 N.C., pin 8 RESET).
+- `operating` for `VCC` uses EC table `Supply Voltage Range` (`1.2V..5.5V` for `MAX70_E/M`); EC header tests parametric specs at `3.0V..5.5V` (`S`) and `3.15V..5.5V` (`T`).
+- `valid_from` uses EC table `1.2V` (`MAX70_E/M` `Supply Voltage Range` and `VOL` row at `VCC=1.2V, ISINK=100uA`); p.1/p.7 prose states `1V` (`MAX70_C` is `1.0V` in table).
+- `delay` (`tRST`) p.2 prints `140/200/280 ms` for `MAX70_P/R` (`VCC=3.0V`) and `MAX70_S, MAX706AS` (`VCC=3.3V`), omitting `MAX70_T`; for `MAX706TESA+T` entered `200 ms typ` from the `VCC=5V` row. (`tWD` p.3 correctly names `MAX706S/T`.)
+- `limits.csv` `max` uses `VOL` test current at `3.3V` (`VRST(MAX)<VCC<3.6V`): `nRESET=1.2mA`, `nWDO=500uA`, `nPFO=1.2mA`. At `4.5V..5.5V`: `3.2mA`, `1.2mA`, `3.2mA`. Abs max `Output Current (all outputs)` is `20mA` (and `VCC`/`GND` input current `20mA`).
+- `watts` is `-` because 8-Pin SO continuous power dissipation is given at `TA=+70C` (`470.6mW`, derate `5.9mW/C` above `+70C`), not `+25C`. `theta-ja`, `esd-hbm`, and land pattern are not given.
+- Abs max Note 1 p.2: input-voltage limits on `PFI`, `WDI`, and `nMR` (`-0.3V` to `VCC+0.3V`) may be exceeded if input current `<10mA`. No voltage rating is given for outputs (`nPFO`, `nRESET`, `nWDO`).
+- `watchdog_pulse` enters first row (`100 ns min` at `VRST(MAX)<VCC<3.6V`); `4.5V..5.5V` row is `50 ns min`. `supply_current` enters highest `vcc` row (`<5.5V`: `135/500 uA`); `<3.6V` row is `90/300 uA`.
+- `nMR` `input_current` enters highest printed range (`100/250/600 uA` at `4.5V..5.5V`); `VRST(MAX)<VCC<3.6V` row is `25/70/250 uA`. `WDI` `input_current` (`-1.0/+0.02/+1.0 uA`) entered without sign per rules.
+- `PFI` (1.25 V comparator, `1.20/1.25/1.30V`, `±25nA`, `10mV` hyst per p.8) is `analog`, not a logic input. Note: no glitch rejection table spec is provided.
