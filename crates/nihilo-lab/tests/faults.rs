@@ -56,6 +56,43 @@ fn a_whole_robot_arm() {
     assert!(cases.len() < all.len() && cases.iter().map(|c| c.faults.len()).sum::<usize>() == all.len());
 }
 
+/// A shaft is turned and not wired: nobody cuts it with a switch, nor joins it with a supply. With a switch in it the motor would turn
+/// alone, and each fault of the same image would be blamed for a brake that is not felt.
+#[test]
+fn a_shaft_is_no_wire() {
+    let p = Project::load(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/joint24")).unwrap();
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let all = list::faults(&d);
+    let names: Vec<&str> = all.iter().map(|f| f.name.as_str()).filter(|n| n.contains("SHAFT")).collect();
+    assert_eq!(names, [""; 0]);
+    let shaft = d.part_by_path("m").and_then(|m| d.parts[m].pins[d.def(m).pin("SHAFT")?]).unwrap();
+    let touches = |e: &list::Effect| match e {
+        list::Effect::Cut(r) => d.parts[r.part].pins[r.pin] == Some(shaft),
+        list::Effect::Join(a, b) => [a, b].contains(&&shaft),
+        _ => false,
+    };
+    let by: Vec<&str> = all.iter().filter(|f| f.ways.iter().flatten().any(touches)).map(|f| f.name.as_str()).collect();
+    assert_eq!(by, [""; 0]);
+    for name in ["m.U open", "enc.CSn open", "enc.CSn to GND", "brake.B to brake.GND"] {
+        assert_eq!(list::named(&d, &all, name).unwrap().len(), 1, "{name}");
+    }
+}
+
+/// The switches of an image may change what is played with them. What the sound device does not keep there no fault is blamed for.
+#[test]
+fn a_sound_device_that_its_switches_break() {
+    let with = played("heavy-load", &["plug.P1 open", "rbleed double"], 1);
+    let said: Vec<&str> = with.diags.0.iter().filter(|d| d.code == "H008").map(|d| d.message.as_str()).collect();
+    assert!(with.rows.iter().all(|r| r.verdict == Undecided), "{:#?}", with.rows);
+    assert!(
+        !said.is_empty() && said.iter().all(|m| m.contains("even the sound device breaks `volts VIN 11.428V.. within 50ms`")),
+        "{said:?}"
+    );
+    let alone = played("heavy-load", &["rbleed double"], 1);
+    assert!(![Dangerous, Undecided].contains(&row(&alone, "rbleed double").verdict), "{:#?}", alone.rows);
+}
+
 /// Both ways round, a whole part, and what is no fault.
 #[test]
 fn a_fault_is_found_by_its_name() {

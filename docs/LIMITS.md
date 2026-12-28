@@ -282,10 +282,10 @@ How far each number can be trusted stands in [PHYSICS.md](PHYSICS.md).
   tried.
 - **Somebody was told**, it says, as soon as a line, a lamp, a sound or a picture differs from those without the fault. What it means nobody checks.
 - **Pins at the bridge of a switching converter** that open after another fault or beside it are left out where the circuit with the switches of both is
-  too slow, for each pulse has to be played then. H010 names them.
+  too slow, for each pulse has to be played then, and any two faults whose switches alone break a promise. H010 names them.
 - **What is overloaded only on the average** of a longer time than the fault is played is neither broken nor named.
 - **Not played** are shorts between tracks of different parts, what happens inside a chip, a clock that runs too slow or too fast, scenarios with
-  several devices (H010 says so), wires of different things in one cable, and a wire that touches metal other than ground.
+  several devices (H010 says so), a coupling or a magnet that comes loose from its shaft, wires of different things in one cable, and a wire that touches metal other than ground.
 - `world/bench-supply` gives any current, so a short across it leaves half its voltage and the rest works on. Take `world/adapter`.
 - It is no certificate, and knows no failure rates and no common cause.
 
