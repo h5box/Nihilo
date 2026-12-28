@@ -1,6 +1,6 @@
-router-fab2: test fa08749ce889442ef2f3a4b5b2a9679ca00e6440 -p nihilo-fab
-test usb_on_four_layers ... ok
-test through_a_protector_that_stands_across ... ok
-test three_pairs_of_a_camera ... ok
-test what_cannot_be_a_pair ... ok
-test both_ends_face_each_other has been running for over 60 seconds
+router-chain2: test fa08749ce889442ef2f3a4b5b2a9679ca00e6440 -p nihilo --test chain
+running 3 tests
+test room_for_what_is_kept ... ok
+test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
+test from_nothing_to_an_order_and_back has been running for over 60 seconds
+test a_machine_is_packed_with_all_its_devices ... ok
