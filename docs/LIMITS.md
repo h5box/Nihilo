@@ -235,6 +235,9 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   source, its life that of the bearings alone (ISO 281). Wear and the errors of a printer are left out.
 - **`gear/reducer`** begins with its input at 0, whatever `pose` says of the joint behind it. Away from 0 a scenario begins with a torque that no gear
   bears.
+- **`servo/sg90`** is made of what two makers and a seller print, and no one has measured it. Copies of it differ in travel, in the pulse for it and
+  in torque: `low`, `high`, `travel` and `stops` are to be set to what yours does. Its currents are estimates. That it burns when it stays blocked
+  is said in a note and not simulated; a servo that turns on and on is not in the registry.
 - **`servo/sts3215`** has the friction that others have measured and a part that grows with the torque, an estimate. Backlash of up to 0.5 degrees, a
   part of its position loop and its torque limit while braking are missing. At the rated load it draws 0.69 A; its datasheet says 0.9 A. While
   something holds its shaft the goal inside it runs on: told to open again, a gripper presses until that goal has come back, in one device for two
@@ -297,6 +300,8 @@ How far each number can be trusted stands in [PHYSICS.md](PHYSICS.md).
 - **Somebody was told**, it says, as soon as a line, a lamp, a sound or a picture differs from those without the fault. What it means nobody checks.
 - **Pins at the bridge of a switching converter** that open after another fault or beside it are left out where the circuit with the switches of both is
   too slow, for each pulse has to be played then, and any two faults whose switches alone break a promise. H010 names them.
+  Alone such a pin is tried, but a story of more than half a second is hardly ever decided (H008): `buck.SW open` in `examples/joint24` gave up after 52 minutes of
+  a processor, at 0.56 s of `stop-brakes`. In `faults` with nothing named, this holds up all others in its row: name them, and `buck` in a run of its own.
 - **What is overloaded only on the average** of a longer time than the fault is played is neither broken nor named.
 - **A quantity counts as at rest** when it comes nearer to its limit by less than a hundredth of the way in 10 s. One that is faster counts as well if the sound device
   creeps the same way and was watched until it came to rest, no net and no temperature on the board goes another way than there, and the limit is more than ten minutes away at that

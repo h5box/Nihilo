@@ -266,6 +266,13 @@ impl Prepared {
         way.iter().map(one).collect()
     }
 
+    /// The nets of which the loose ends are a part while their switches are closed, in the order of the nets that they are by themselves.
+    pub fn ends(&self) -> Vec<NetId> {
+        let mut own: Vec<(NetId, PinRef)> = self.loose.iter().map(|(r, net)| (*net, *r)).collect();
+        own.sort();
+        own.into_iter().map(|(_, r)| self.net_before(r).expect("its switch is there")).collect()
+    }
+
     /// The net on which a cut pin is while its switch is closed.
     fn net_before(&self, r: PinRef) -> Option<NetId> {
         let name = &self.switches[&Switch::Cut(r)];
