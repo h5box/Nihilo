@@ -311,7 +311,7 @@ says `use model/regmap`, brings `registers.csv` and has `#include "model/regmap/
 
 **`mcu { .. }`** makes the part a processor: `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c"; linker-script
 "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`, the command that flashes a finished board and what to buy for
-it. `isa` is `rv32i` or `rv32e` with extensions, `cortex-m0plus`, or `cortex-m4` or `cortex-m33` with floating point. Of these three, start-up
+it. `isa` is `rv32i` or `rv32e` with extensions, `cortex-m0plus`, `cortex-m3`, or `cortex-m4` or `cortex-m33` with floating point. Of these four, start-up
 code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; both say what to add.
 
 - `startup` may name files of a package behind `use`, for chips that share drivers: `mcu/rp2040` starts with some of `mcu/rp2350`. What such a

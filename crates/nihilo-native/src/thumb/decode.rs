@@ -661,6 +661,20 @@ pub fn is_later(insn: &Insn) -> bool {
     }
 }
 
+/// Whether Armv7-M has it only with the DSP extension or with a unit for floating point (A1.4, A5.3 and table A5-15 ff. of
+/// its manual), so that a Cortex-M3 does not.
+pub fn is_dsp_or_float(insn: &Insn) -> bool {
+    match insn {
+        Insn::Product { .. } | Insn::Parallel { .. } | Insn::Saturating { .. } | Insn::Saturate16 { .. } => true,
+        Insn::Sel { .. } | Insn::Pack { .. } => true,
+        Insn::Long { what, .. } => !matches!(what, Long::Smull | Long::Umull | Long::Smlal | Long::Umlal),
+        Insn::Extend { what, n, .. } => n.is_some() || *what == Extend::Bytes,
+        // The flags GE
+        Insn::Msr { mask, .. } => mask & 1 != 0,
+        _ => insn.is_float(),
+    }
+}
+
 /// Whether Armv6-M has it, A5.2 and A5.3 of its manual. `long`: it has four bytes.
 pub fn is_small(insn: &Insn, long: bool) -> bool {
     match insn {

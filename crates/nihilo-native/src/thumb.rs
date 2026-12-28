@@ -1,4 +1,4 @@
-//! Armv6-M (Cortex-M0+), Armv7E-M with single precision floating point (Cortex-M4F) and Armv8-M Mainline
+//! Armv6-M (Cortex-M0+), Armv7-M (Cortex-M3), Armv7E-M with single precision floating point (Cortex-M4F) and Armv8-M Mainline
 //! with the same, the DSP extension and without the Security Extension (Cortex-M33).
 
 pub mod decode;
@@ -16,6 +16,7 @@ use decode::Place;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Core {
     M0Plus,
+    M3,
     M4F,
     M33,
 }
@@ -25,6 +26,7 @@ impl Core {
     pub fn parse(name: &str) -> Option<Core> {
         match name {
             "cortex-m0plus" => Some(Core::M0Plus),
+            "cortex-m3" => Some(Core::M3),
             "cortex-m4" => Some(Core::M4F),
             "cortex-m33" => Some(Core::M33),
             _ => None,
@@ -35,6 +37,7 @@ impl Core {
     pub fn flags(self) -> &'static str {
         match self {
             Core::M0Plus => "--target=thumbv6m-none-eabi -mcpu=cortex-m0plus -mfloat-abi=soft",
+            Core::M3 => "--target=thumbv7m-none-eabi -mcpu=cortex-m3 -mfloat-abi=soft",
             // errno: nobody reads it, and a root would be a call instead of an instruction.
             Core::M4F => "--target=thumbv7em-none-eabihf -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -fno-math-errno",
             Core::M33 => "--target=thumbv8m.main-none-eabihf -mcpu=cortex-m33 -mfpu=fpv5-sp-d16 -mfloat-abi=hard -fno-math-errno",
@@ -62,7 +65,7 @@ pub fn decode(core: Core, code: &[u8], at: u32, state: u8) -> Option<(Insn, u32)
     } else {
         decode::short(first, at, place(state))?
     };
-    if core == Core::M0Plus && !decode::is_small(&insn, long) || core != Core::M33 && decode::is_later(&insn) {
+    if core == Core::M0Plus && !decode::is_small(&insn, long) || core == Core::M3 && decode::is_dsp_or_float(&insn) || core != Core::M33 && decode::is_later(&insn) {
         return None;
     }
     Some((insn, if long { 4 } else { 2 }))
@@ -93,6 +96,10 @@ const M4F: Costs = Costs {
     jump: 2,
 };
 
+/// 18.2 of Arm DDI 0337 (Cortex-M3, r1p1): 3 to 5 cycles for a product of 64 bits, here always 5, and 2 for one that is
+/// added to something.
+const M3: Costs = Costs { multiply_long: 5, ..M4F };
+
 /// Without a unit for floating point and without a division. Its pipeline has two stages.
 const M0_PLUS: Costs = Costs { multiply_long: 1, divide: 1, special: 3, barrier: 3, float_chain: 1, float_divide: 1, jump: 1, ..M4F };
 
@@ -119,13 +126,14 @@ impl InstructionSet for Core {
     fn costs(&self) -> Costs {
         match self {
             Core::M0Plus => M0_PLUS,
+            Core::M3 => M3,
             Core::M4F => M4F,
             Core::M33 => M33,
         }
     }
     fn elf(&self) -> (u32, u32) {
         // Version 5 of the interface; floating point in registers of its own.
-        (crate::elf::ARM, 0x0500_0000 | if *self != Core::M0Plus { 0x400 } else { 0x200 })
+        (crate::elf::ARM, 0x0500_0000 | if matches!(self, Core::M0Plus | Core::M3) { 0x200 } else { 0x400 })
     }
     fn alignment(&self) -> u32 {
         2
@@ -138,7 +146,7 @@ impl InstructionSet for Core {
     fn composed(&self) -> Vec<u16> {
         match self {
             Core::M0Plus | Core::M33 => [0xa100, 0x4801, 0x4780, 0xbd01].into_iter().chain(0xe000..=0xe7ff).collect(),
-            Core::M4F => Vec::new(),
+            Core::M3 | Core::M4F => Vec::new(),
         }
     }
 }
