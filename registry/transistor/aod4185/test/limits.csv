@@ -1,0 +1,10 @@
+# Alpha & Omega Semiconductor, revision 4.2, June 2024
+part,what,pin,low,high,page
+Aod4185,volts,,,40V,1
+Aod4185,gate,,,20V,1
+Aod4185,theta-ja,,,41C/W,1
+Aod4185,junction,,-55C,175C,1
+Aod4185,ambient,,,,-
+Aod4185,watts,,,2.5W,1
+Aod4185,amps,,,,-
+Aod4185,peak-amps,,,115A,1

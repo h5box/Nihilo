@@ -1,0 +1,17 @@
+# Texas Instruments, SLVSBB4G, revision G, JUNE 2018
+part,what,pin,low,high,page
+Tps54360,absolute,BOOT,,73V,5
+Tps54360,over-supply,BOOT,,8V,5
+Tps54360,absolute,VIN,-0.3V,65V,5
+Tps54360,operating,VIN,4.5V,60V,1
+Tps54360,absolute,EN,-0.3V,8.4V,5
+Tps54360,absolute,RT_CLK,-0.3V,3.6V,5
+Tps54360,absolute,FB,-0.3V,3V,5
+Tps54360,absolute,COMP,-0.3V,3V,5
+Tps54360,absolute,SW,,65V,5
+Tps54360,amps,,,3.5A,5
+Tps54360,theta-ja,,,42.0C/W,5
+Tps54360,junction,,-40C,150C,5
+Tps54360,ambient,,-40C,125C,40
+Tps54360,esd-hbm,,,2000V,5
+Tps54360,watts,,,,-

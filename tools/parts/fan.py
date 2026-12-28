@@ -112,6 +112,6 @@ def bench(names):
         if steps:
             text += "\n// %s.\nscenario %s {\n%s}\n" % (about, name, "".join("    %s\n" % one for one in steps))
     much = t["nominal"] * 2
-    wrong = "// C003\n// Twice its voltage.\nuse world/bench-supply\nuse %s\n\ndevice Wrong {\n    net MAIN %s\n    net GND ground\n    u: %s\n    u.PLUS -- MAIN\n    u.MINUS -- GND\n    harness {\n        s: BenchSupply\n        s.P -- MAIN\n        s.N -- GND\n    }\n    board { test-points none }\n}\n\nscenario on for 100ms {\n    at 0s set s.volts %s\n}\n" % (
-        first.path, si(much, "V"), call(several[0][0], several[0][1], first), si(much, "V"))
+    wrong = "// C003\n// Twice its voltage.\nuse passive\nuse world/bench-supply\nuse %s\n\ndevice Wrong {\n    net MAIN %s\n    net GND ground\n    u: %s\n    u.PLUS -- MAIN\n    u.MINUS -- GND\n%s    harness {\n        s: BenchSupply\n        s.P -- MAIN\n        s.N -- GND\n    }\n    board { test-points none }\n}\n\nscenario on for 100ms {\n    at 0s set s.volts %s\n}\n" % (
+        first.path, si(much, "V"), call(several[0][0], several[0][1], first), "    u.TACH -- t: Res(10k) -- GND\n" if "TACH" in [one[1] for one in first.table] else "", si(much, "V"))
     return {"main.nhl": text, "wrong/too-high.nhl": wrong}

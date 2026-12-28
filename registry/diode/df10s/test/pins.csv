@@ -1,0 +1,5 @@
+part,pad,name,kind
+Df10s,1,PLUS,passive
+Df10s,2,MINUS,passive
+Df10s,3,AC1,passive
+Df10s,4,AC2,passive

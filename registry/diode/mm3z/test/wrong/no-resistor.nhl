@@ -1,0 +1,18 @@
+// C020
+// Nothing limits the current out of the supply, which stands above its voltage.
+use diode/mm3z
+use world/bench-supply
+
+device Wrong {
+    net V1 28.185V
+    net GND ground
+    d: Mm3z(mpn: "MM3Z3V3T1G")
+    d.K -- V1
+    d.A -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+    }
+    board { test-points none }
+}
