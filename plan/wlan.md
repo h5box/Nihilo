@@ -1,6 +1,6 @@
-# A real device beside the simulated one, without a cable: the plan, before a line is written
+# A real device beside the simulated one, without a cable
 
-Asked for on 28 December. **Proposal: build looking now; do not build moving until a radio has been measured.**
+Asked for on 28 December. **Looking is built, see docs/DEV.md, "Without a cable"; moving waits until a radio has been measured.** No real board and no real radio was part of it.
 
 **What there is.** The simulated ESP32-C3 has no radio: what Espressif's own software sends with is a closed library on
 registers that nobody describes. What the simulation has is `radio/esp-at`, the same module with Espressif's AT firmware beside a
@@ -8,7 +8,7 @@ controller, and `world/wlan`. So the test device is a controller with `firmware/
 plain C and will also do inside a program of ESP-IDF on a bare ESP32-C3, but no simulation of ours can show that.
 
 **Looking (step 1).** The frames stay as they are, over TCP. No WebSocket: `nihilo dev` talks to the device, not the browser.
-The device listens, and `nihilo dev --device HOST:PORT` connects; whoever comes second is refused. Three things are missing:
+The device listens, and `nihilo dev --device HOST:PORT` connects; whoever comes second is refused. It took three things:
 `AT+CIPSERVER` in the model and driver of the module, a door from `world/wlan` to a port of this computer (127.0.0.1 only),
 and TCP in `port.rs`. Orders are refused at both ends: by `nihilo dev`, which says why, and by the library, which is told
 that it lies in a network. Everybody in the network can read the numbers; docs/DEV.md has to say so.
@@ -39,7 +39,8 @@ A machine that falls when it stops, like the duck, does not belong on a radio in
 
 **What only a real board tells:** how often a radio is late in a real room, with other devices in it; whether the AT firmware answers as its guide
 says, for the model has never been compared with one; whether a motor beside the antenna disturbs it. The door gets two
-settings, a delay and a hold-up, so that the simulation shows what happens at 200, 250 and 300 ms, but not how often that is.
+settings, a delay and a hold-up, so that the simulation shows what happens at 200, 250 and 300 ms, but not how often that is. With the button and the board on the cable, `crates/nihilo/tests/port.rs`: a hold-up of
+200 ms never stops it, one of 300 ms always, and 250 ms does or does not, depending on when it begins.
 
-**Order.** 1. `stm32g4-live`, the like of `rp2040-live` for a NUCLEO-G431RB: all our joints run on that chip, and no
-real one has run a line of ours. In its RAM only, so that what the board came with stays; the package has no `ram-script` yet. 2. Looking by radio. 3. A program that counts late signs on a real radio, once somebody has agreed to connect one. 4. Moving, if those numbers allow it.
+**Order.** Looking by radio: there. Then `stm32g4-live`, the like of `rp2040-live` for a NUCLEO-G431RB: all our joints run on that chip, and no
+real one has run a line of ours. In its RAM only, so that what the board came with stays; the package has no `ram-script` yet; it waits for a board. Then a program that counts late signs on a real radio, once somebody has agreed to connect one. Then moving, if those numbers allow it.

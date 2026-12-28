@@ -139,6 +139,11 @@ fn loads(d: &Design, runs: &[SimReport], lasting: bool) -> Vec<(f64, Growing)> {
     (0..d.parts.len()).map(one).collect()
 }
 
+/// All heat that every part makes in one run, and what of it grows.
+pub(crate) fn most_of_all(d: &Design, r: &SimReport) -> Vec<(f64, Growing)> {
+    (0..d.parts.len()).map(|part| most(d, r, part, Of::Whole)).collect()
+}
+
 /// Whether a part has a second in a scenario of several that is clearly worse than the whole of it.
 fn worse_for_a_while(r: &SimReport, part: PartId) -> bool {
     let worse = |s: &PartStress| s.second_watts > (1.0 + ALIKE) * s.avg_watts;

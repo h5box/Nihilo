@@ -2,11 +2,11 @@
 
 mod fake;
 
-use nihilo_ir::{Action, Design, EventKind, Fidelity, Frame, Scenario, SimReport, Step};
-use nihilo_lang::Project;
+use nihilo_ir::{Action, Design, EventKind, Expectation, Fidelity, Frame, Scenario, SimReport, Step};
+use nihilo_lang::{Found, Project, compile_machine};
 use nihilo_native::build::{Image, Pieces, assemble};
 use nihilo_native::small::{Apart, Quiet, Runs, apart};
-use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, circuit, run_scenario, small};
+use nihilo_native::{RunOptions, Session, SessionOptions, Stand, build_firmware, circuit, run_scenario, small};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -320,6 +320,36 @@ fn alike(example: &str, scenario: &str) -> Apart {
     println!("{a:?}");
     assert!(a.wrong.is_empty(), "{:?}", a.wrong);
     a
+}
+
+/// Four boards and their reader on one line: 24 V, two wires of a bus, and every board hears every byte. What stands on the display in the
+/// small form of all six is what stands there in full, at the same moment.
+#[test]
+fn boards_on_one_line_answer_as_in_full() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/busbars/four");
+    let Ok(Found::Machine(p)) = Found::load(&root) else { panic!("{} is no machine", root.display()) };
+    let c = compile_machine(&p);
+    let (m, projects) = (c.machine.as_ref().unwrap(), c.devices.iter().map(|u| &u.project).collect::<Vec<_>>());
+    let stand = Stand::build(m, &root, &projects).unwrap();
+    let whole = &stand.whole;
+    let form = whole.small(&whole.firmware(&projects).unwrap()).unwrap();
+    let mut sc = whole.scenario(m.scenarios.iter().find(|s| s.name == "all").unwrap()).unwrap();
+    // All four have answered after 0.8 s.
+    sc.duration = 1.0;
+    sc.expects.retain(|e| matches!(e.check, Expectation::Received { .. }));
+    for e in &mut sc.expects {
+        if let Expectation::Received { by, .. } = &mut e.check {
+            *by = sc.duration;
+        }
+    }
+    assert_eq!(sc.expects.len(), 2);
+    let [full, small] = [&stand.image, &form].map(|image| play(image, &whole.design, &sc));
+    assert!(full.passed && small.passed, "{:?}", small.checks);
+    let differs = apart(&whole.design, &full, &small, &[]);
+    assert!(differs.wrong.is_empty(), "{:?}", differs.wrong);
+    let [a, b] = [&full, &small].map(|r| r.nodes[0].supply.avg_amps);
+    println!("{a} A in full, {b} A in the small form");
+    assert!((b / a - 1.0).abs() < 0.01, "{a} A in full, {b} A in the small form");
 }
 
 /// The pull-ups of a bus take 0.3 us for an edge, and a controller waits for it: without that every word to the sensor ended some

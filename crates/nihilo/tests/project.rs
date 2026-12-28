@@ -1706,6 +1706,19 @@ fn a_draft_after_a_run_by_hand_knows_the_currents() {
     }
 }
 
+/// `--fine` takes the mean of the pulses of a bridge as `fab` does, and says as `fab` does by how much that is off. Who counts every pulse, or has no
+/// bridge, has nothing to say of it.
+#[test]
+fn a_run_by_the_mean_of_pulses_says_so() {
+    for (device, how, says) in [(STEP_DOWN, "--fine", true), (STEP_DOWN, "--exact", false), (STRIP, "--fine", false)] {
+        let dir = Dir::new(&format!("means{how}{says}"));
+        assert_eq!(with_hardware(&dir, device)["ok"], true);
+        let r = nihilo(&dir.0, &["sim", how]);
+        let codes: Vec<&str> = r["diagnostics"].as_array().unwrap().iter().filter_map(|d| d["code"].as_str()).collect();
+        assert_eq!(codes.contains(&"S026"), says, "{how}: {codes:?}");
+    }
+}
+
 /// 24 V to 5 V with a bridge whose pulses `fab` takes the mean of.
 const STEP_DOWN: &str = "use connector/screw-terminal
 use world/bench-supply

@@ -134,7 +134,7 @@ pub fn factors(d: &Design) -> Vec<Factor> {
     ];
     let acted = acted_on(d);
     for (part, p) in d.real_parts() {
-        for (element, e) in p.elements.iter().enumerate() {
+        for (element, e) in p.elements.iter().enumerate().filter(|(_, e)| !e.is_left_out()) {
             for (param, value) in &e.params {
                 if let Some((low, high)) = edges(d, part, e, param, *value).filter(|(low, high)| low < high) {
                     let knob = Knob::Param { part, element, param: param.clone() };
@@ -362,6 +362,23 @@ mod tests {
         p.overlay.insert(p.manifest.device.hardware.clone(), source);
         let compiled = nihilo_lang::compile(&p);
         compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags))
+    }
+
+    /// The operational amplifiers of a STM32G431 are in the circuit for those who ask for them. What is not there has no tolerance.
+    #[test]
+    fn what_is_not_in_the_circuit_does_not_vary() {
+        let source = |given: &str| format!("use mcu/stm32\ndevice X {{\n net V 3.3V\n net GND ground\n mcu: Stm32g431cb({given})\n}}\n");
+        let inner = |given: &str| {
+            let d = compiled(source(given));
+            let all = factors(&d);
+            all.iter()
+                .filter(
+                    |f| matches!(&f.knob, Knob::Param { part, element, .. } if d.parts[*part].elements[*element].name.starts_with("op")),
+                )
+                .count()
+        };
+        assert_eq!(inner(""), 0);
+        assert!(inner("amplifiers: 1") > 0);
     }
 
     /// Limits allow for what there is on a test bench. Where no package says what that

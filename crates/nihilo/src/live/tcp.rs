@@ -18,7 +18,7 @@ fn failed(what: &str, e: Error) -> Diag {
 }
 
 impl End {
-    pub fn open(_: Option<u32>) -> Result<End, Diag> {
+    pub fn open() -> Result<End, Diag> {
         let failed = |e| failed("open a port", e);
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(failed)?;
         listener.set_nonblocking(true).map_err(failed)?;
@@ -34,8 +34,9 @@ impl End {
         std::fs::write(at, self.name())
     }
 
-    pub fn baud(&self) -> Option<u32> {
-        None
+    /// Whether a program is at the other end, as far as [`End::read`] has seen.
+    pub fn is_connected(&self) -> bool {
+        self.theirs.is_some()
     }
 
     /// Whoever is connected, or is just waiting for it.
@@ -52,6 +53,11 @@ impl End {
             };
         }
         Ok(self.theirs.as_mut())
+    }
+
+    /// Whoever else comes is told so by the end of the connection, and does not wait for a turn that nobody has promised.
+    pub fn turns_away(&mut self) {
+        while self.is_connected() && self.listener.accept().is_ok() {}
     }
 
     /// 0 when nothing is there, or nobody.

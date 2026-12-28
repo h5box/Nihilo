@@ -24,7 +24,9 @@ pub fn source(plan: &Plan) -> String {
 /// `written_out`: see [`WRITTEN_OUT`].
 pub fn source_with(plan: &Plan, written_out: usize) -> String {
     let mut out = String::from("/* Tables and solvers of one circuit, made by Nihilo. */\n#include \"circuit_tables.h\"\n\n");
-    let _ = writeln!(out, "_Static_assert(NH_STATES == {STATES}, \"circuit.c counts on other tables\");\n");
+    let _ = writeln!(out, "_Static_assert(NH_STATES == {STATES}, \"circuit.c counts on other tables\");");
+    let ldo = card_size(ElementKind::Ldo);
+    let _ = writeln!(out, "_Static_assert(sizeof(nh_ldo) == {ldo} * sizeof(double), \"card_size() counts on another nh_ldo\");\n");
     let solvers = solvers(plan, written_out, &mut out);
     let strides = strides(plan, &solvers, &mut out);
     let mut t = Tables { plan, out, first: First::of(plan) };
@@ -261,7 +263,7 @@ impl Tables<'_, '_> {
         };
         let rows = p.pairs.iter().map(|x| {
             format!(
-                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}, {{{}}}, {{{}}}, {{{}}}, {{{}}}}}",
+                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}, {{{}}}, {{{}}}, {{{}}}, {{{}}}, {}}}",
                 x.bridge,
                 join(&x.fets),
                 join(&x.pins.map(|r| number(pin(r)))),
@@ -270,7 +272,8 @@ impl Tables<'_, '_> {
                 join(&x.contacts.map(number)),
                 join(&x.series.map(number)),
                 join(&x.fets.map(|fet| number(idle(fet)))),
-                join(&x.fets.map(|fet| number(gauge(p, MeterKind::Steep(fet)))))
+                join(&x.fets.map(|fet| number(gauge(p, MeterKind::Steep(fet))))),
+                number(p.elements.iter().position(|e| e.boots == Some(x.bridge)))
             )
         });
         let rows: Vec<String> = rows.collect();

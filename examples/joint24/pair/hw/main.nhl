@@ -43,3 +43,17 @@ scenario together for 850ms {
     expect angle left 22deg..24deg from 830ms
     expect angle right 22deg..24deg from 830ms
 }
+
+// The bus of the right joint tears off on the way: the hub says which one it was, that joint holds itself back, and the left one arrives.
+scenario torn for 850ms {
+    set hub/source.volts 24V
+    at 90ms send hub/pc "here\n"
+    at 180ms send hub/pc "start\n"
+    at 220ms send hub/pc "go 23\n"
+    at 380ms cut cb
+    expect hub/pc "go both" by 225ms
+    expect hub/pc "bus 2 stopped: lost" from 380ms to 400ms
+    expect hub/pc never "bus 1 stopped"
+    expect angle left 22deg..24deg from 830ms
+    expect angle right 3deg..5deg from 480ms
+}

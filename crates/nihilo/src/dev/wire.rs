@@ -529,6 +529,9 @@ impl Wire<'_> {
     fn reads(&mut self) -> Result<(), Diag> {
         let now = self.now();
         let Some(typed) = self.ports.as_mut().filter(|_| self.server.is_some()).map(|p| p.typed(now)).transpose()? else { return Ok(()) };
+        if let (Some(ports), Some(server)) = (&mut self.ports, &mut self.server) {
+            ports.calls(server)?;
+        }
         if typed.is_empty() {
             return Ok(());
         }

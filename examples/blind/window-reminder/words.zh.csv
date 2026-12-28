@@ -1,0 +1,50 @@
+english,translation
+air,开窗提醒器
+"Says with a lamp when to open the window, and shows carbon dioxide, temperature and humidity",用一盏灯提醒什么时候该开窗，并显示二氧化碳、温度和湿度
+day,白天
+plugged-in,刚插上电
+stuffy,越来越闷，然后开窗
+on-the-edge,在界线上下晃
+night,夜里
+night-yellow,夜里，有点闷
+night-red,夜里，很闷
+lights-out,关灯再开灯
+hour,按一下，熄灯一小时
+broken,传感器短路 30 秒，又好了
+never-worked,一插上电传感器就是短路的
+window-sill,冷窗台上，5 °C
+midsummer,盛夏，35 °C
+replug,拔掉一秒再插上
+leaned-on,东西一直压着按钮
+blob,焊锡珠
+climate,温湿度传感器
+co2,二氧化碳传感器
+eye,光线传感器
+host,电脑或充电头
+mcu,主控芯片
+oled,屏幕
+sw,侧面按钮
+term,串口
+1: the blob is there,1：焊锡珠在
+air temperature at the sensor,传感器处的气温
+relative humidity,相对湿度
+"1: reads high by the typical accuracy, 0.2 C and 1.8 % RH",1：读数按典型精度偏高，0.2 °C 和 1.8 % 相对湿度
+1: as much as the repeatability allows,1：抖动到重复性允许的最大
+"0: takes the typical times, 1: the longest ones",0：用典型时间，1：用最长时间
+"carbon dioxide in the air, in ppm",空气中的二氧化碳，单位 ppm
+temperature of the air,气温
+relative humidity of the air,空气的相对湿度
+1: all three read high by all the datasheet allows,1：三个读数都偏高到数据手册允许的极限
+"light on the sensor, in lux, of a white LED",照到传感器上的光，单位 lux，按白光 LED 算
+"1: 15 uA at 100 lx as a typical piece, 0.33: the least that its maker allows",1：典型件，100 lx 时 15 uA；0.33：厂家允许的最小值
+what the source puts on the cable,电源给到线上的电压
+cable plugged in,线插上了
+plug the other way round,插头反过来插
+cable with a chip in it,带芯片的线
+deviation of the internal oscillators; above 0 every clock made from them runs too fast,内部振荡器的偏差；大于 0 时所有时钟都偏快
+"low-speed oscillator, which clocks the watchdog",低速振荡器，看门狗用它计时
+internal voltage reference,内部电压基准
+1: fitted with the older controller; it counts from the next power-up,1：装的是旧款控制芯片；下次上电起算
+a finger on the button,手指按着按钮
+longest time the contact bounces,触点抖动最长时间
+fast-clock,芯片的钟走得最快

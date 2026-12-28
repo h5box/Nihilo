@@ -46,10 +46,10 @@ pub struct Dev {
     /// Put the names of the source on the page in the language of this table, too, words.zh.csv
     #[arg(long, value_name = "CSV", conflicts_with = "bare")]
     words: Option<Table>,
-    /// Show what the board on this serial port says beside the simulated one, if its firmware uses `firmware/live`: /dev/ttyACM0, COM3. It gets orders only while a person holds the button of the page
+    /// Show what the board on this serial port says beside the simulated one, if its firmware uses `firmware/live`: /dev/ttyACM0, COM3. It gets orders only while a person holds the button of the page. Through a network, 192.168.3.112:3333, it gets none
     #[arg(long, value_name = "PORT")]
     device: Option<String>,
-    /// Bits a second on that port; USB does not care
+    /// Bits a second on that port; USB and a network do not care
     #[arg(long, value_name = "BAUD", default_value_t = 115_200, requires = "device")]
     baud: u32,
     /// Open the serial cables of the device as ports of this computer, too, as `nihilo sim --live` does: programs that know nothing of the wire reach it at build/live/NAME

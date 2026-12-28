@@ -31,6 +31,15 @@ Changes:  so101.xml: meshes, materials and settings of the view taken out, the s
           arm.h: masses, centres, inertias, joints, limits and stops only, as a table in C.
 Neither of the two projects has a NOTICE file (looked at on 24 December 2026).
 
+Letters on the screen of an example
+-----------------------------------
+Files:    examples/blind/window-reminder/fw/glyphs.c and glyphs.h, made by tools/glyphs.py there
+Origin:   WenQuanYi Micro Hei 0.2.0-beta, https://sourceforge.net/projects/wqy, after Droid Sans, Droid Sans Fallback and
+          Droid Sans Mono. Copyright 2008-2009 The WenQuanYi Project Board of Trustees, Qianqian Fang and mozbug;
+          2006-2008 Google Corporation, Steve Matteson, Ascender Corp.
+Licence:  Apache License, Version 2.0, or GPL 3 with an exception for fonts; taken here under the first
+Changes:  some fifty characters drawn as dots, the large digits bolder and narrower
+
 Mathematics for a page
 ----------------------
 Files:    crates/nihilo-native/rt/web/musl/*, but for atomic.h, endian.h, features.h, fp_arch.h and own.h there
