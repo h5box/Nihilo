@@ -446,7 +446,14 @@ fn story(d: &Design, s: &Scenario, tried: &Tried) -> Result<Story, Diag> {
         })
     };
     let steps = s.steps.iter().map(deed).collect::<Result<_, _>>()?;
-    Ok(Story { name: s.name.clone(), seconds: s.duration, ambient: s.ambient_c, steps, differs: tried.differs.contains(&s.name), open: tried.open.contains(&s.name) })
+    Ok(Story {
+        name: s.name.clone(),
+        seconds: s.duration,
+        ambient: s.ambient_c,
+        steps,
+        differs: tried.differs.contains(&s.name),
+        open: tried.open.contains(&s.name),
+    })
 }
 
 #[cfg(test)]
