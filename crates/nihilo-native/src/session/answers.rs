@@ -75,8 +75,9 @@ const MAGIC: &[u8; 8] = b"NHSAID01";
 const HEAD: usize = 16 + 1 + 8 + 4 + 4 + 8;
 /// Shorter ones are not made smaller, and stay in memory.
 const SHORT: usize = 200;
-/// Curves of long runs. To make them again takes as long as to run again, but they would push out everything else.
-pub const LONGEST: usize = 64 << 20;
+/// Longer ones are curves for a picture. Nine runs of one board come to 500 MB of them, which hardly get smaller, and all else that was
+/// asked of it to a tenth. Whoever wants one again waits for that run.
+const LONGEST: usize = 1 << 20;
 /// More packs than this are put together: each has to be read to know what is in it.
 const PACKS: usize = 24;
 

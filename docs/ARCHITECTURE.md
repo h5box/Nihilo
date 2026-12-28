@@ -92,7 +92,8 @@ before.
   Runs one after the other have one name, under which it says how far somebody has come from there.
 - A snapshot is a name as well. Its bytes are made when a process needs them for the first time.
 - Answers lie in packs below `answers/` and the name of the image, one for each program that added something. Of a pack
-  that is damaged counts what is whole before the damage.
+  that is damaged counts what is whole before the damage. An answer of more than a megabyte, which is one with curves, is
+  not kept: the run is played again for it.
 - `NIHILO_ANSWERS=off` asks everything anew. `NIHILO_ANSWERS=check` asks again in one of twenty talks, `check=1` in all,
   and an answer that is another one than before is an error, S053. The library keeps nothing unless somebody says so
   (`session::keep_answers`), and a run without an end keeps nothing (`Session::keep_nothing`). Neither does `faults`:
