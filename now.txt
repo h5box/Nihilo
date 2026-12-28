@@ -1,6 +1,6 @@
 pp-b-sim2: part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 simulator 2
-test a_chip_that_starts_later_gets_a_later_scenario ... ok
-test every_function_has_a_case ... ok
-test a_watchdog_that_bites_again_and_again_is_told ... ok
-test a_clock_that_begins_anew_disturbs_no_driver ... ok
-test every_chip_does_what_hal_h_promises has been running for over 60 seconds
+test stm32f405::can ... ok
+test stm32f405::crc ... ok
+test a_computer_finds_a_serial_port ... ok
+test stm32f405::dac ... ok
+test stm32f405::dma ... ok
