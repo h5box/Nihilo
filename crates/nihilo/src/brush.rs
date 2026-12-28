@@ -13,6 +13,8 @@ use nihilo_motion::space::{Pose, Turn};
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 /// Of a skin, see [`nihilo_motion::film::Skin`].
 const SKIN_STEP_MM: f64 = 0.01;
@@ -191,6 +193,37 @@ pub struct Brush {
     plates: Vec<Plate>,
     /// Whether it has joints or stands on the ground by itself, and so gets a grid to stand on.
     machine: bool,
+    /// As it stood in the last picture: several cameras look at the same moment, and most machines stand still most of the time.
+    last: Mutex<Option<Arc<Standing>>>,
+}
+
+/// Everything at its place, and the light on it.
+struct Standing {
+    poses: Vec<Pose>,
+    world: Vec<([V; 3], [V; 3], u32)>,
+    lamp: Lamp,
+    ground: Ground,
+}
+
+/// Pictures are made of bands of so many rows, each by whichever thread is free: which one that is changes nothing in it.
+const BAND: usize = 16;
+
+/// `one(0)`, `one(1)`, .. in their order, on all processors.
+fn each<T: Send>(count: usize, one: impl Fn(usize) -> T + Sync) -> Vec<T> {
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).min(count);
+    let next = AtomicUsize::new(0);
+    let some = || {
+        let mine = std::iter::from_fn(|| Some(next.fetch_add(1, Ordering::Relaxed)).filter(|i| *i < count));
+        mine.map(|i| (i, one(i))).collect::<Vec<_>>()
+    };
+    let mut all: Vec<(usize, T)> = std::thread::scope(|s| {
+        let running: Vec<_> = (1..threads).map(|_| s.spawn(some)).collect();
+        let mut all = some();
+        all.extend(running.into_iter().flat_map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e))));
+        all
+    });
+    all.sort_by_key(|x| x.0);
+    all.into_iter().map(|x| x.1).collect()
 }
 
 fn linear(v: f64) -> f64 {
@@ -375,7 +408,13 @@ impl Brush {
             plates.push(Plate { size: [b.width, b.height, b.margin], metal: painted(b.metal), sides: [photo(&b.top)?, photo(&b.bottom)?] });
             boards.push(m.triangles(plates.len() - 1)?);
         }
-        let mut brush = Brush { bodies, stands: told.links.iter().map(|l| l.stands).collect(), plates, machine: told.links.len() > 1 };
+        let mut brush = Brush {
+            bodies,
+            stands: told.links.iter().map(|l| l.stands).collect(),
+            plates,
+            machine: told.links.len() > 1,
+            last: Mutex::new(None),
+        };
         // What stands on no link stands on the ground in a row beside the machine.
         let (mut right, front) = brush.bounds(&brush.stands).map_or((0.0, 0.0), |(low, high)| (high[0], low[1]));
         for b in &told.boards {
@@ -440,43 +479,62 @@ impl Brush {
         self.draw(poses, eye, 1).iter().flatten().map(|v| (v * 255.0 + 0.5) as u8).collect()
     }
 
-    /// The picture, row by row from the top. `fine`: samples per pixel, in both directions.
-    pub fn draw(&self, poses: &[Pose], eye: &Eye, fine: usize) -> Vec<Rgb> {
-        let (low, high) = self.bounds(poses).unwrap_or(([0.0; 3], [1.0; 3]));
-        let all: Vec<(Pose, [V; 3], &Body)> =
-            self.bodies.iter().map(|b| (self.pose(b, poses), b)).map(|(p, b)| (p, p.turn.matrix(), b)).collect();
+    fn standing(&self, poses: &[Pose]) -> Arc<Standing> {
+        let mut last = self.last.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(same) = last.as_ref().filter(|s| s.poses == poses) {
+            return same.clone();
+        }
         // Everything in its place: corners and where they look.
-        let mut world: Vec<([V; 3], [V; 3], &Triangle)> = Vec::new();
-        for (pose, rows, b) in &all {
+        let world: Vec<([V; 3], [V; 3], u32)> = each(self.bodies.len(), |i| {
+            let b = &self.bodies[i];
+            let pose = self.pose(b, poses);
+            let rows = pose.turn.matrix();
             let placed = |p: V| [0, 1, 2].map(|k| pose.at[k] + dot(rows[k], p));
             let turned = |n: V| rows.map(|r| dot(r, n));
-            world.extend(b.triangles.iter().map(|t| (t.at.map(placed), t.out.map(turned), t)));
-        }
-        let lamp = Lamp::new(low, high, world.iter().map(|w| &w.0));
+            b.triangles.iter().map(|t| (t.at.map(placed), t.out.map(turned), i as u32)).collect::<Vec<_>>()
+        })
+        .concat();
+        let (low, high) = bounds(world.iter().flat_map(|w| w.0)).unwrap_or(([0.0; 3], [1.0; 3]));
+        let corners: Vec<[V; 3]> = world.iter().map(|w| w.0).collect();
+        let lamp = Lamp::new(low, high, &corners);
         let ground = Ground {
             level: low[2] - 1e-3,
             centre: [(low[0] + high[0]) / 2.0, (low[1] + high[1]) / 2.0],
             radius: lamp.radius,
             grid: self.machine,
         };
+        let new = Arc::new(Standing { poses: poses.to_vec(), world, lamp, ground });
+        *last = Some(new.clone());
+        new
+    }
+
+    /// The picture, row by row from the top. `fine`: samples per pixel, in both directions.
+    pub fn draw(&self, poses: &[Pose], eye: &Eye, fine: usize) -> Vec<Rgb> {
+        let here = self.standing(poses);
+        let Standing { world, lamp, ground, .. } = &*here;
         let (wide, tall) = (eye.size[0] * fine, eye.size[1] * fine);
-        // Bands of rows, each by its own thread: which one draws a row changes nothing in it.
-        let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).min(tall.max(1));
-        let rows = eye.size[1].div_ceil(threads);
-        let band = |from: usize| -> Vec<Rgb> {
-            let to = (from + rows).min(eye.size[1]);
-            let (first, last) = (from * fine, to * fine);
-            let mut near = vec![(f64::INFINITY, u32::MAX, [0.0; 2]); wide * (last - first)];
-            for (i, w) in world.iter().enumerate() {
-                rasterize(eye, fine, w.0.map(|p| eye.turned(p)), [first, last], |at, far, share| {
-                    if far < near[at].0 {
-                        near[at] = (far, i as u32, share);
-                    }
-                });
+        // What of the triangles lies on the picture, in their order.
+        const SOME: usize = 4096;
+        let flat: Vec<Flat> = each(world.len().div_ceil(SOME), |n| {
+            let mut out = Vec::new();
+            for (i, w) in world.iter().enumerate().skip(n * SOME).take(SOME) {
+                flatten(eye, fine, w.0.map(|p| eye.turned(p)), i as u32, &mut out);
+            }
+            out
+        })
+        .concat();
+        // The triangles of a body in their order, for their paint.
+        let first: Vec<usize> = self.bodies.iter().scan(0, |n, b| Some(std::mem::replace(n, *n + b.triangles.len()))).collect();
+        let band = |n: usize| -> Vec<Rgb> {
+            let (from, to) = (n * BAND, ((n + 1) * BAND).min(eye.size[1]));
+            let (first_row, last_row) = (from * fine, to * fine);
+            let mut near = vec![(f64::INFINITY, u32::MAX, [0.0; 2]); wide * (last_row - first_row)];
+            for f in &flat {
+                f.cover([first_row, last_row], wide, &mut near);
             }
             let mut out = vec![[0.0f32; 3]; eye.size[0] * (to - from)];
             for (at, (_, i, share)) in near.iter().enumerate() {
-                let (x, y) = (at % wide, first + at / wide);
+                let (x, y) = (at % wide, first_row + at / wide);
                 let look = {
                     let [u, v] = [
                         (x as f64 + 0.5) / fine as f64 - eye.size[0] as f64 / 2.0,
@@ -486,25 +544,22 @@ impl Brush {
                     unit(d).unwrap_or(eye.back)
                 };
                 let colour = match world.get(*i as usize) {
-                    Some((corners, out, t)) => {
+                    Some((corners, out, body)) => {
                         let weigh =
                             |of: &[V; 3]| [0, 1, 2].map(|k| of[0][k] + share[0] * (of[1][k] - of[0][k]) + share[1] * (of[2][k] - of[0][k]));
                         let (p, n) = (weigh(corners), unit(weigh(out)).unwrap_or([0.0, 0.0, 1.0]));
+                        let t = &self.bodies[*body as usize].triangles[*i as usize - first[*body as usize]];
                         let paint = self.paint(t, *share);
-                        lit(&paint, p, n, look, &lamp)
+                        lit(&paint, p, n, look, lamp)
                     }
-                    None => ground.seen(eye, look, 1.0 - (y as f64 + 0.5) / tall as f64, &lamp, fine),
+                    None => ground.seen(eye, look, 1.0 - (y as f64 + 0.5) / tall as f64, lamp, fine),
                 };
-                let pixel = &mut out[(y - first) / fine * eye.size[0] + x / fine];
+                let pixel = &mut out[(y - first_row) / fine * eye.size[0] + x / fine];
                 (0..3).for_each(|k| pixel[k] += (toned(colour[k]) / (fine * fine) as f64) as f32);
             }
             out
         };
-        std::thread::scope(|s| {
-            let band = &band;
-            let running: Vec<_> = (0..eye.size[1]).step_by(rows).map(|from| s.spawn(move || band(from))).collect();
-            running.into_iter().flat_map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
-        })
+        each(eye.size[1].div_ceil(BAND), band).concat()
     }
 
     /// The paint of a triangle, where a board has its picture that of the place.
@@ -565,57 +620,82 @@ impl Model {
     }
 }
 
-/// Finds the samples that a triangle covers. `at`: its corners as [`Eye::turned`] gives them. `hit` gets the sample, how far it is, and the shares of
-/// the second and the third corner there.
-fn rasterize(eye: &Eye, fine: usize, at: [V; 3], rows: [usize; 2], mut hit: impl FnMut(usize, f64, [f64; 2])) {
+/// A triangle on the picture: across and down in samples and the inverse of the distance, each corner with the shares of the second and the third
+/// corner of the whole triangle.
+#[derive(Clone, Copy)]
+struct Flat {
+    at: [V; 3],
+    shares: [[f64; 2]; 3],
+    turns: f64,
+    /// Samples from and to, across and down.
+    span: [[u32; 2]; 2],
+    which: u32,
+}
+
+/// `at`: the corners of a triangle as [`Eye::turned`] gives them.
+fn flatten(eye: &Eye, fine: usize, at: [V; 3], which: u32, out: &mut Vec<Flat>) {
     /// What is nearer than this, in millimetres, is not seen.
     const NEAR: f64 = 0.5;
     // What lies partly behind the eye is cut off there; each corner keeps its shares of the whole triangle.
-    let mut corners: Vec<(V, [f64; 2])> = Vec::with_capacity(4);
+    let mut corners = [([0.0; 3], [0.0; 2]); 4];
+    let mut count = 0;
     let own = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]];
     for i in 0..3 {
         let (j, a, b) = ((i + 1) % 3, at[i], at[(i + 1) % 3]);
         if a[2] >= NEAR {
-            corners.push((a, own[i]));
+            corners[count] = (a, own[i]);
+            count += 1;
         }
         if (a[2] >= NEAR) != (b[2] >= NEAR) {
             let s = (NEAR - a[2]) / (b[2] - a[2]);
-            corners.push(([0, 1, 2].map(|k| a[k] + s * (b[k] - a[k])), [0, 1].map(|k| own[i][k] + s * (own[j][k] - own[i][k]))));
+            corners[count] = ([0, 1, 2].map(|k| a[k] + s * (b[k] - a[k])), [0, 1].map(|k| own[i][k] + s * (own[j][k] - own[i][k])));
+            count += 1;
         }
     }
-    let (wide, f) = (eye.size[0] * fine, fine as f64);
-    let flat: Vec<([f64; 3], [f64; 2])> = (corners.iter())
-        .map(|(p, s)| {
-            let by = eye.focus * f / p[2];
-            ([wide as f64 / 2.0 + by * p[0], (eye.size[1] * fine) as f64 / 2.0 - by * p[1], 1.0 / p[2]], *s)
-        })
-        .collect();
-    for k in 1..flat.len().saturating_sub(1) {
+    let (wide, tall, f) = (eye.size[0] * fine, eye.size[1] * fine, fine as f64);
+    let flat = corners.map(|(p, s)| {
+        let by = eye.focus * f / p[2];
+        ([wide as f64 / 2.0 + by * p[0], tall as f64 / 2.0 - by * p[1], 1.0 / p[2]], s)
+    });
+    for k in 1..count.saturating_sub(1) {
         let [(a, sa), (b, sb), (c, sc)] = [flat[0], flat[k], flat[k + 1]];
         let turns = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
         // Down is more on a picture, so what looks this way turns to the right.
         if turns > -1e-9 {
             continue;
         }
-        let span = |k: usize, least: usize, most: usize| {
+        let span = [wide, tall].map(|n| n as f64);
+        let span = [0, 1].map(|k| {
             let (low, high) = (a[k].min(b[k]).min(c[k]), a[k].max(b[k]).max(c[k]));
             // Beyond any picture a number of pixels is as good as its end.
-            ((low - 0.5).ceil().clamp(least as f64, most as f64) as usize)
-                ..(((high - 0.5).floor() + 1.0).clamp(least as f64, most as f64) as usize)
-        };
-        for y in span(1, rows[0], rows[1]) {
-            for x in span(0, 0, wide) {
-                let p = [x as f64 + 0.5 - a[0], y as f64 + 0.5 - a[1]];
-                let u = (p[0] * (c[1] - a[1]) - (c[0] - a[0]) * p[1]) / turns;
-                let v = ((b[0] - a[0]) * p[1] - p[0] * (b[1] - a[1])) / turns;
+            [(low - 0.5).ceil().clamp(0.0, span[k]) as u32, ((high - 0.5).floor() + 1.0).clamp(0.0, span[k]) as u32]
+        });
+        if span.iter().all(|[from, to]| from < to) {
+            out.push(Flat { at: [a, b, c], shares: [sa, sb, sc], turns, span, which });
+        }
+    }
+}
+
+impl Flat {
+    /// Puts it before what is farther away, in these rows of samples.
+    fn cover(&self, rows: [usize; 2], wide: usize, near: &mut [(f64, u32, [f64; 2])]) {
+        let Flat { at: [a, b, c], shares: [sa, sb, sc], turns, span, which } = self;
+        for y in (span[1][0] as usize).max(rows[0])..(span[1][1] as usize).min(rows[1]) {
+            let row = &mut near[(y - rows[0]) * wide..][..wide];
+            let down = y as f64 + 0.5 - a[1];
+            for (x, there) in row.iter_mut().enumerate().take(span[0][1] as usize).skip(span[0][0] as usize) {
+                let across = x as f64 + 0.5 - a[0];
+                let u = (across * (c[1] - a[1]) - (c[0] - a[0]) * down) / turns;
+                let v = ((b[0] - a[0]) * down - across * (b[1] - a[1])) / turns;
                 if u < 0.0 || v < 0.0 || u + v > 1.0 {
                     continue;
                 }
                 // Straight on the picture is the inverse of the distance.
                 let weights = [(1.0 - u - v) * a[2], u * b[2], v * c[2]];
                 let far = 1.0 / (weights[0] + weights[1] + weights[2]);
-                let share = [0, 1].map(|k| far * (weights[0] * sa[k] + weights[1] * sb[k] + weights[2] * sc[k]));
-                hit((y - rows[0]) * wide + x, far, share);
+                if far < there.0 {
+                    *there = (far, *which, [0, 1].map(|k| far * (weights[0] * sa[k] + weights[1] * sb[k] + weights[2] * sc[k])));
+                }
             }
         }
     }
@@ -630,46 +710,62 @@ struct Lamp {
     radius: f64,
     /// Along `toward` from the centre, in parts of the radius.
     near: Vec<f32>,
+    /// The ends of that in squares of [`Lamp::TILE`] pixels.
+    least: Vec<f32>,
+    most: Vec<f32>,
 }
 
 impl Lamp {
     /// Of the picture of its shadows.
     const PIXELS: usize = 1536;
+    const TILE: usize = 16;
 
-    fn new<'a>(low: V, high: V, all: impl Iterator<Item = &'a [V; 3]>) -> Lamp {
+    fn new(low: V, high: V, all: &[[V; 3]]) -> Lamp {
         let toward = unit([-0.5, -0.42, 1.0]).expect("a direction");
         let side = unit(cross([0.0, 0.0, 1.0], toward)).expect("it does not shine straight down");
         let centre = [0, 1, 2].map(|k| (low[k] + high[k]) / 2.0);
         let size = along(high, -1.0, low);
-        let mut lamp = Lamp {
-            toward,
-            side,
-            over: cross(toward, side),
-            centre,
-            radius: (dot(size, size).sqrt() / 2.0).max(1e-3),
-            near: vec![f32::NEG_INFINITY; Lamp::PIXELS * Lamp::PIXELS],
-        };
-        for t in all {
-            let [a, b, c] = t.map(|p| lamp.sees(p));
-            let turns = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
-            if turns.abs() < 1e-9 {
-                continue;
-            }
-            let span = |k: usize| {
-                let (low, high) = (a[k].min(b[k]).min(c[k]), a[k].max(b[k]).max(c[k]));
-                ((low - 0.5).ceil().max(0.0) as usize)..(((high - 0.5).floor() + 1.0).max(0.0) as usize).min(Lamp::PIXELS)
-            };
-            for y in span(1) {
-                for x in span(0) {
-                    let p = [x as f64 + 0.5 - a[0], y as f64 + 0.5 - a[1]];
-                    let u = (p[0] * (c[1] - a[1]) - (c[0] - a[0]) * p[1]) / turns;
-                    let v = ((b[0] - a[0]) * p[1] - p[0] * (b[1] - a[1])) / turns;
-                    if u >= 0.0 && v >= 0.0 && u + v <= 1.0 {
-                        let near = (a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2])) as f32;
-                        let at = &mut lamp.near[y * Lamp::PIXELS + x];
-                        *at = at.max(near);
+        let radius = (dot(size, size).sqrt() / 2.0).max(1e-3);
+        let mut lamp =
+            Lamp { toward, side, over: cross(toward, side), centre, radius, near: Vec::new(), least: Vec::new(), most: Vec::new() };
+        let seen: Vec<([V; 3], f64, [usize; 2], [usize; 2])> = (all.iter())
+            .filter_map(|t| {
+                let [a, b, c] = t.map(|p| lamp.sees(p));
+                let turns = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+                let span = |k: usize| {
+                    let (low, high) = (a[k].min(b[k]).min(c[k]), a[k].max(b[k]).max(c[k]));
+                    [(low - 0.5).ceil().max(0.0) as usize, (((high - 0.5).floor() + 1.0).max(0.0) as usize).min(Lamp::PIXELS)]
+                };
+                let (across, down) = (span(0), span(1));
+                (turns.abs() >= 1e-9 && across[0] < across[1] && down[0] < down[1]).then_some(([a, b, c], turns, across, down))
+            })
+            .collect();
+        const ROWS: usize = 6 * Lamp::TILE;
+        let band = |n: usize| {
+            let mut near = vec![f32::NEG_INFINITY; ROWS * Lamp::PIXELS];
+            for ([a, b, c], turns, across, down) in &seen {
+                for y in down[0].max(n * ROWS)..down[1].min((n + 1) * ROWS) {
+                    let row = &mut near[(y - n * ROWS) * Lamp::PIXELS..][..Lamp::PIXELS];
+                    for (x, at) in row.iter_mut().enumerate().take(across[1]).skip(across[0]) {
+                        let p = [x as f64 + 0.5 - a[0], y as f64 + 0.5 - a[1]];
+                        let u = (p[0] * (c[1] - a[1]) - (c[0] - a[0]) * p[1]) / turns;
+                        let v = ((b[0] - a[0]) * p[1] - p[0] * (b[1] - a[1])) / turns;
+                        if u >= 0.0 && v >= 0.0 && u + v <= 1.0 {
+                            *at = at.max((a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2])) as f32);
+                        }
                     }
                 }
+            }
+            near
+        };
+        lamp.near = each(Lamp::PIXELS / ROWS, band).concat();
+        let tiles = Lamp::PIXELS / Lamp::TILE;
+        (lamp.least, lamp.most) = (vec![f32::INFINITY; tiles * tiles], vec![f32::NEG_INFINITY; tiles * tiles]);
+        for (y, row) in lamp.near.chunks(Lamp::PIXELS).enumerate() {
+            for (x, some) in row.chunks(Lamp::TILE).enumerate() {
+                let i = y / Lamp::TILE * tiles + x;
+                lamp.least[i] = some.iter().fold(lamp.least[i], |a, b| a.min(*b));
+                lamp.most[i] = some.iter().fold(lamp.most[i], |a, b| a.max(*b));
             }
         }
         lamp
@@ -690,6 +786,23 @@ impl Lamp {
         let slant = dot(n, self.toward).max(0.2);
         let slope = [dot(n, self.side) / slant, dot(n, self.over) / slant];
         let half = Lamp::PIXELS as f64 / 2.0;
+        // Mostly everything around the place is in the light, or everything in the shade.
+        const FAR: f64 = 6.0;
+        if x >= FAR && y >= FAR && x < Lamp::PIXELS as f64 - FAR && y < Lamp::PIXELS as f64 - FAR {
+            let tiles = |v: f64| (v - FAR) as usize / Lamp::TILE..=(v + FAR) as usize / Lamp::TILE;
+            let (mut least, mut most) = (f32::INFINITY, f32::NEG_INFINITY);
+            for i in tiles(y).flat_map(|v| tiles(x).map(move |u| v * (Lamp::PIXELS / Lamp::TILE) + u)) {
+                (least, most) = (least.min(self.least[i]), most.max(self.most[i]));
+            }
+            // More than numbers can be rounded beside.
+            let reach = FAR * (slope[0].abs() + slope[1].abs()) / half + 1e-6;
+            if f64::from(most) <= near + 0.002 - reach {
+                return 1.0;
+            }
+            if f64::from(least) > near + 0.002 + reach {
+                return 0.0;
+            }
+        }
         let mut open = 0;
         for dy in WIDE {
             for dx in WIDE {
@@ -830,7 +943,7 @@ mod tests {
     #[test]
     fn a_shadow_ends() {
         let cube = [[[-10.0, 0.0, 0.0], [10.0, 0.0, 0.0], [10.0, 0.0, 20.0]], [[-10.0, 0.0, 0.0], [10.0, 0.0, 20.0], [-10.0, 0.0, 20.0]]];
-        let lamp = Lamp::new([-10.0, -10.0, 0.0], [10.0, 10.0, 20.0], cube.iter());
+        let lamp = Lamp::new([-10.0, -10.0, 0.0], [10.0, 10.0, 20.0], &cube);
         let light = |far: f64| lamp.shines([0.5 * far, 0.42 * far, 0.0], [0.0, 0.0, 1.0]);
         assert!(light(10.0) == 0.0 && (30..1000).all(|far| light(f64::from(far)) == 1.0));
         assert!((1..1000).all(|far| light(-f64::from(far)) == 1.0));
