@@ -21,7 +21,7 @@ const WIDTH: usize = 200;
 const MANY: usize = 8;
 
 /// How the one that runs was started.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
 pub struct How {
     pub steps: bool,
@@ -31,6 +31,8 @@ pub struct How {
     pub bare: bool,
     pub words: bool,
     pub port: u16,
+    /// The port that a board is on.
+    pub device: Option<String>,
 }
 
 /// What lamps and sounders do at the moment: a mean over a while, so it has to be looked at all the time.
@@ -198,6 +200,9 @@ pub fn told(now: &Value, other: &[&str]) -> String {
             break;
         }
     }
+    if !now["real"].is_null() {
+        out.push(real(&now["real"]));
+    }
     let log = list(&now["log"]);
     for l in &log[log.len().saturating_sub(LOG)..] {
         out.push(format!(
@@ -219,6 +224,23 @@ pub fn told(now: &Value, other: &[&str]) -> String {
     out.iter()
         .map(|l| if l.chars().count() > WIDTH { l.chars().take(WIDTH - 1).chain(['…']).collect() } else { l.clone() } + "\n")
         .collect()
+}
+
+/// The board on the cable, and beside each of its numbers what the simulation has for it.
+fn real(real: &Value) -> String {
+    let who = format!("the board on {}: {}", real["port"].as_str().unwrap_or_default(), real["text"].as_str().unwrap_or_default());
+    let (Some(channels), Some(values)) = (real["channels"].as_array(), real["values"].as_array()) else { return who };
+    let numbers: Vec<String> = channels
+        .iter()
+        .zip(values)
+        .enumerate()
+        .map(|(i, (c, v))| {
+            let simulated = real["simulated"][i].as_f64().map(|s| format!(" (simulated {})", short(s))).unwrap_or_default();
+            let unit = c["unit"].as_str().unwrap_or_default();
+            format!("{} {} {unit}{simulated}", c["name"].as_str().unwrap_or_default(), short(v.as_f64().unwrap_or(f64::NAN)))
+        })
+        .collect();
+    format!("{who}: {}", some(&numbers))
 }
 
 fn some(all: &[String]) -> String {

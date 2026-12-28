@@ -427,6 +427,55 @@ fn it_begins_with_a_mistake() {
     runs(Command::new(python).current_dir(&dir.0).arg(script("mistake.py")));
 }
 
+const BOARD: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry/firmware/live/test");
+
+/// A board that comes, is looked at, goes and comes again.
+#[cfg(unix)]
+#[test]
+fn a_board_on_a_cable() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let (dir, there) = (Dir::new("dev-board"), Dir::new("dev-board-there"));
+    copy(Path::new(BOARD), &dir.0);
+    copy(Path::new(BOARD), &there.0);
+    let port = there.0.join("build/live/term");
+    let (_live, at) = start(&dir.0, &["--bare", "--device", port.to_str().unwrap()]);
+    runs(Command::new(python).current_dir(&dir.0).arg(script("board.py")).args([&at, env!("CARGO_BIN_EXE_nihilo")]).arg(&there.0));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_board_on_the_page() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    let (dir, there) = (Dir::new("dev-cable"), Dir::new("dev-cable-there"));
+    copy(Path::new(BOARD), &dir.0);
+    copy(Path::new(BOARD), &there.0);
+    let port = there.0.join("build/live/term");
+    let (_live, at) = start(&dir.0, &["--device", port.to_str().unwrap()]);
+    let mut looks = Command::new("node");
+    looks.arg(script("cable.js")).args([&at, env!("CARGO_BIN_EXE_nihilo")]).arg(&there.0);
+    // For somebody who wants to see it.
+    runs(looks.args(std::env::var_os("NIHILO_PICTURE")));
+}
+
+/// On every system, with no board: it is said once what to do, and the device runs all the same.
+#[test]
+fn a_port_that_is_not_there() {
+    let _alone = alone();
+    let dir = Dir::new("dev-port");
+    copy(Path::new(BOARD), &dir.0);
+    let port = if cfg!(windows) { "COM250" } else { "/dev/ttyNOBODY" };
+    let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(["dev", "--bare", "--for=20", "--device", port]).output();
+    let out = out.unwrap();
+    let said = String::from_utf8(out.stderr).unwrap();
+    let line = format!("the board on {port}: the port {port} cannot be used: ");
+    assert!(out.status.success() && said.matches(&line).count() == 1 && said.contains("tried again each second"), "{said}");
+    assert!(said.contains("\n1  it runs, after "), "{said}");
+}
+
 /// It ends by itself, says how it went in the words of people, and leaves no address at which nobody is.
 #[test]
 fn it_ends_after_its_seconds() {

@@ -1,6 +1,6 @@
 /* live.h - a device on the table that says how it is, and hears what to do, over the cable to a computer.
  *
- * `nihilo dev` is to show it beside the simulated one, by the names that the program gives here.
+ * `nihilo dev --device` shows it beside the simulated one, by the names that the program gives here.
  *
  *     static const live_channel SAID[] = {{"volts VSENSE", "V", 1000}, {"angle pivot", "rad", 10000}};
  *     static uint8_t room[128];

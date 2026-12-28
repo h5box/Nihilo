@@ -483,6 +483,11 @@ impl Server {
         }
     }
 
+    /// The sums that its programs say of themselves, with the unit of a machine that each is in: nothing for a device.
+    pub fn programs(&self) -> impl Iterator<Item = (&str, u32)> {
+        self.image.programs.iter().map(|(chip, sum)| (self.path(*chip).rsplit_once('/').map_or("", |(unit, _)| unit), *sum))
+    }
+
     pub fn path(&self, part: PartId) -> &str {
         &self.design.parts[part].path
     }

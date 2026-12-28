@@ -21,6 +21,7 @@ TEXTS = {
     "Apache-2.0": "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION",
     "Apache-2.0 WITH LLVM-exception": "LLVM Exceptions to the Apache 2.0 License",
     "Zlib": "This software is provided 'as-is', without any express or implied",
+    "BSD-2-Clause": "Redistribution and use in source and binary forms, with or without modification, are permitted",
     "0BSD": "Permission to use, copy, modify, and/or distribute this software for any",
     "Unlicense": "This is free and unencumbered software released into the public domain",
     "Unicode-3.0": "UNICODE LICENSE V3",
