@@ -5,7 +5,7 @@
 mod data;
 pub mod machine;
 mod model;
-pub use model::{Around, board, loose};
+pub use model::{Around, Beside, below, board, in_lid, loose, screws};
 pub use shapes::{colour_named, light_colour};
 pub(crate) mod pack;
 pub(crate) mod runs;
@@ -54,7 +54,7 @@ pub struct Scene<'a> {
     pub layout: Option<&'a Layout>,
     pub enclosure: Option<&'a Enclosure>,
     /// What an assembly puts beside the device.
-    pub around: &'a [Around],
+    pub around: &'a Beside,
     /// Solids of the source that are not in `around`.
     pub unseen: &'a [String],
     /// Of all that, as far as it was measured.
@@ -74,7 +74,7 @@ pub struct Scene<'a> {
 }
 
 /// The bodies of a device, for a page that shows them.
-pub fn bodies(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around]) -> impl serde::Serialize {
+pub fn bodies(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &Beside) -> impl serde::Serialize {
     model::model(d, l, e, around)
 }
 
@@ -211,11 +211,12 @@ fn packaged(p: &Project) -> Result<Option<(Vec<u8>, bool)>, Diags> {
 
 fn nothing(d: &Design) -> Scene<'_> {
     const NONE: &Diags = &Diags(Vec::new());
+    const NOTHING: &Beside = &Beside { solids: Vec::new(), pieces: std::collections::BTreeMap::new() };
     Scene {
         design: d,
         layout: None,
         enclosure: None,
-        around: &[],
+        around: NOTHING,
         unseen: &[],
         size_mm: None,
         plugged: None,

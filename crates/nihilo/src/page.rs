@@ -478,7 +478,7 @@ fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<O
     let mut one = |(i, used): (usize, &nihilo_lang::Used)| {
         let mut units = m.units.iter().filter(|u| u.design == i && has_board(&m.designs[i])).peekable();
         units.peek()?;
-        let alone = units.all(|u| u.mount.is_none());
+        let (alone, none) = (units.all(|u| u.mount.is_none()), view::Beside::default());
         let mut progress = |line: &str| (ctx.progress)(&format!("{}: {line}", used.place));
         let mut inner = Context { dir: used.project.root.clone(), progress: &mut progress, cancel: ctx.cancel.clone() };
         let (mut k, mut routed) = (Known::default(), false);
@@ -491,7 +491,8 @@ fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<O
             found.push(Diag::warning("E011", text).help(format!("`nihilo fab -C {}` says why", used.place)));
             return None;
         };
-        let mut model = json!(view::bodies(&s.design, layout, k.enclosure.as_ref().filter(|_| alone), if alone { &k.around } else { &[] }));
+        let mut model =
+            json!(view::bodies(&s.design, layout, k.enclosure.as_ref().filter(|_| alone), if alone { &k.around } else { &none }));
         model["routed"] = json!(routed);
         Some(model)
     };
