@@ -507,6 +507,25 @@ scenario rest for 100ms {
     assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
 }
 
+/// 27 mJ go through a small resistor once, when a large capacitor behind it gets full. While its clock began anew a device was watched for no
+/// more than its first 50 ms, and what flowed then was taken for what flows all day: 0.5 W in a resistor for 0.1 W.
+/// Damage is looked at closely where a quick look finds something near its limit, as the volts of that capacitor.
+#[test]
+fn a_clock_that_begins_anew_is_watched_for_the_whole_scenario() {
+    const LARGE: &[(&str, &str)] = &[
+        ("    // Sparks end", "    link.P4 -- rslow: Res(10) -- SLOW -- big: Tank -- GND\n    // Sparks end"),
+        ("    net GND ground\n", "    net GND ground\n    net SLOW\n"),
+        ("use passive\n", "use passive\nuse lab/contact\nuse world/bench-supply\n"),
+        (
+            "        host: UsbHost\n",
+            "        host: UsbHost\n        power: BenchSupply\n        power.P -- link.P4\n        power.N -- GND\n",
+        ),
+    ];
+    let r = Case { changes: LARGE, ..Case::healthy() }.attacked(&["clock wrap"]);
+    assert_eq!(r.attacks.len(), 1);
+    assert!(r.attacks[0].findings.iter().all(|f| f.code != "R003"), "{}", tell(&bad(&r)));
+}
+
 /// A cell says itself what becomes of it when it is put in the wrong way round: two of them in a row turn their voltage
 /// round, and a coin in its holder touches both contacts with its case and gives nothing.
 #[test]
