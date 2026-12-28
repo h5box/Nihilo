@@ -1375,6 +1375,13 @@ void nh_lean(nh_part *p, int param, double by) {
     }
 }
 
+double nh_given(nh_part *p, int param) {
+    nh_device *d = nh_acting(p, "nh_given");
+    const nh_part_info *info = &nh_parts[p->index];
+    int n = numbered(p, "nh_given", param, info->first_param, info->params);
+    return nh_circuit_given(nh_circuit_at(d), nh_time_of(d), n);
+}
+
 bool nh_level(nh_part *p, int pin) {
     int n = pin_number(p, "nh_level", pin);
     if (!nh_pins[n].input) {
