@@ -12,6 +12,7 @@ use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
 use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
 use nihilo_lab::kept::{self, Keep, Kept};
+use nihilo_lab::plan::good::every_board;
 use nihilo_lab::{RedteamOptions, Watch, coverage_kept, play, redteam_kept, shelf, test_plan_kept, text_of_jig};
 use nihilo_lang::{Project, closest};
 use nihilo_native::session::{Tally, tally};
@@ -126,7 +127,7 @@ impl Sound {
     /// regulator. Once every scenario has passed it is known what does, and with a board how
     /// warm that makes it.
     pub fn answered(&mut self, runs: &[SimReport], on_board: bool) {
-        if runs.is_empty() || runs.len() < self.design.scenarios.len() || runs.iter().any(|r| !r.passed) {
+        if runs.is_empty() || runs.len() < self.design.stories().count() || runs.iter().any(|r| !r.passed) {
             return;
         }
         let answered = |x: &Diag| x.code == "C024" || (on_board && x.code == "C025");
@@ -209,8 +210,42 @@ pub fn played(
     found: &mut Diags,
     w: &mut Watch,
 ) -> Played {
+    if scenarios.iter().all(|sc| sc.cuts.is_empty()) {
+        return played_on(s, &s.design, image, scenarios, fidelity, o, found, w);
+    }
+    let (whole, torn): (Vec<&Scenario>, Vec<&Scenario>) = scenarios.iter().partition(|sc| sc.cuts.is_empty());
+    let mut all = played_on(s, &s.design, image, &whole, fidelity, o, found, w);
+    let d = s.design.torn_apart().expect("a scenario cuts a pin");
+    let made = building("building the simulator with pins that come off", w, || {
+        build_with(&s.project, &d, &build_firmware(&s.project, &s.design)?)
+    });
+    match made {
+        Ok(image) => {
+            let torn: Vec<&Scenario> = torn.iter().filter_map(|sc| d.scenarios.iter().find(|x| x.name == sc.name)).collect();
+            let mut more = played_on(s, &d, &image, &torn, fidelity, o, found, w);
+            more.runs.iter_mut().for_each(|r| r.without_what_was_added(s.design.parts.len(), s.design.nets.len()));
+            all.runs.extend(more.runs);
+            all.kept.extend(more.kept);
+        }
+        Err(why) => found.extend(why),
+    }
+    all
+}
+
+/// `d`: the device, or [`Design::torn_apart`] of it.
+#[expect(clippy::too_many_arguments)]
+fn played_on(
+    s: &Sound,
+    d: &Design,
+    image: &Image,
+    scenarios: &[&Scenario],
+    fidelity: Fidelity,
+    o: &RunOptions,
+    found: &mut Diags,
+    w: &mut Watch,
+) -> Played {
     let store = Kept::new(&s.project, "runs");
-    let name = |sc: &&Scenario| kept::name(&[&image.hash, &kept::device(&circuit(&s.design, sc)), &format!("{fidelity:?} {o:?}")]);
+    let name = |sc: &&Scenario| kept::name(&[&image.hash, &kept::device(&circuit(d, sc)), &format!("{fidelity:?} {o:?}")]);
     let names: Vec<String> = scenarios.iter().map(name).collect();
     let mut all: Vec<Option<SimReport>> = names.iter().map(|n| store.get_run(n)).collect();
     let mut kept = Vec::new();
@@ -228,7 +263,7 @@ pub fn played(
     let fresh = if new.is_empty() {
         Vec::new()
     } else {
-        match play(image, &s.design, &new.iter().map(|&i| scenarios[i]).collect::<Vec<_>>(), fidelity, o, keep, w) {
+        match play(image, d, &new.iter().map(|&i| scenarios[i]).collect::<Vec<_>>(), fidelity, o, keep, w) {
             Ok(fresh) => fresh,
             Err(diags) => {
                 found.extend(diags);
@@ -244,8 +279,16 @@ pub fn played(
     }
     let mut runs: Vec<SimReport> = all.into_iter().flatten().collect();
     // Not kept with them: the same program may come from sources whose lines stand elsewhere.
-    name_places(&s.project, &s.design, "", &mut runs);
+    name_places(&s.project, d, "", &mut runs);
     Played { runs, kept }
+}
+
+/// What to tell of the scenarios in which a pin comes off, wherever somebody goes by all scenarios and leaves these out.
+pub fn torn_left_out(d: &Design) -> Option<Diag> {
+    let all: Vec<String> = d.torn.iter().map(|sc| format!("`{}`", sc.name)).collect();
+    let (first, are) = (all.first()?, if all.len() == 1 { "comes" } else { "come" });
+    let text = format!("a pin {are} off in {}: not played here", all.join(", ")).replace("a pin come off", "pins come off");
+    Some(Diag::note("S052", text).about(first).help("`nihilo sim` and `nihilo fab` play them and judge them"))
 }
 
 /// By how much of its nominal voltage a supply may differ between pulses and their mean without a warning.
@@ -255,7 +298,9 @@ const ALIKE: f64 = 0.10;
 /// looked at pulse by pulse where it matters.
 pub fn means(s: &Sound, image: &Image, runs: &[SimReport], w: &mut Watch) -> Result<Diags, Diags> {
     let taken = |r: &SimReport| r.nodes.iter().map(|n| n.supply.second_amps.max(n.supply.avg_amps)).sum::<f64>();
-    let busiest = runs.iter().max_by(|a, b| taken(a).total_cmp(&taken(b)));
+    // The program with switches at its pins is another one.
+    let whole = |r: &&SimReport| s.design.torn.iter().all(|sc| sc.name != r.scenario);
+    let busiest = runs.iter().filter(whole).max_by(|a, b| taken(a).total_cmp(&taken(b)));
     let of = |r: &SimReport| s.design.scenarios.iter().find(|sc| sc.name == r.scenario);
     let Some((run, sc)) = busiest.and_then(|r| Some((r, of(r)?))) else { return Ok(Diags::default()) };
     let store = Kept::new(&s.project, "means");
@@ -392,7 +437,7 @@ fn of_source(p: &Project) -> Option<String> {
 /// For whoever lays out the same source without playing its scenarios. Only what `fab` itself would find: all scenarios,
 /// with the tolerances that it plays them with. Anything else would give another board.
 pub fn keep_currents(s: &Sound, fidelity: Fidelity, runs: &[SimReport]) {
-    let as_fab = fidelity == final_word(&s.design) && runs.len() == s.design.scenarios.len();
+    let as_fab = fidelity == final_word(&s.design) && runs.len() == s.design.stories().count();
     if let Some(name) = of_source(&s.project).filter(|_| as_fab && !runs.is_empty()) {
         Kept::of_this_program(&s.project, "currents").put(&name, &Shown::by(&s.design, runs));
     }
@@ -422,7 +467,7 @@ pub fn report_of(p: &Project) -> Option<serde_json::Value> {
 
 /// What to do about currents that are not known. None if there are none to be found, or they are.
 pub fn unplayed(p: &Project, d: &Design) -> Option<String> {
-    if d.scenarios.is_empty() || currents_of(p).is_some() {
+    if d.stories().next().is_none() || currents_of(p).is_some() {
         return None;
     }
     let how = if final_word(d) == Fidelity::Fine { "--fine" } else { "--exact" };
@@ -476,6 +521,7 @@ fn tested(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], plan: &TestPlan)
     let text = |x: serde_json::Result<String>| x.expect("plain data");
     let plan = text(serde_json::to_string(&TestPlan { notes: Vec::new(), ..plan.clone() }));
     let firmware: Vec<&str> = f.iter().map(|f| &f.sha256[..]).collect();
+    let boards = if every_board() { "every board" } else { "" };
     kept::name(&[
         &image.hash,
         &kept::device(&s.design),
@@ -483,6 +529,7 @@ fn tested(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], plan: &TestPlan)
         &firmware.join(" "),
         &plan,
         &text_of_jig(&s.project),
+        boards,
     ])
 }
 

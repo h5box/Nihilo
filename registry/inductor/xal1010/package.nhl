@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "4.7 uH, 24.0 A, XAL1010"
+
+// Written by tools/parts from the tables that were read from its datasheet: Coilcraft, 804-1, 02/25/26.
+part Xal1010 {
+    class inductor
+    brief "XAL1010-472MED, 4.7 uH, 24.0 A, XAL1010"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Its resistance is the highest that the document has, at 25 C."
+    assumes "The simulated coil keeps its inductance whatever flows; the real one has lost 30 % at `peak-amps`, which is therefore judged as a limit."
+    model {
+        inductor l A B henries 4.7uH dcr 5.70mohm
+    }
+    rating { volts 60V; amps 24.0A; peak-amps 25.4A; ambient -40C..125C }
+    source {
+        maker "Coilcraft"; mpn "XAL1010-472MED"; lcsc "C19271849"
+        cpl 0deg guessed
+        price 13.2685USD; price 11.5639USD from 10; price 10.5247USD from 30
+        price 9.6543USD from 100; price 9.6543USD from 102; price 9.6543USD from 104
+        as-of "2026-09-30"; datasheet "https://www.coilcraft.com/getmedia/dd74e670-e705-456a-9a69-585fe02eaf3c/xal1010.pdf"
+    }
+    footprint "XAL1010" {
+        dual 2 pitch 1mm span 6.65mm pad 2.38mm x 9mm rect
+        pin1 -5.015mm 0mm
+    }
+    body 10mm x 11.3mm x 10mm color "#303034"
+}

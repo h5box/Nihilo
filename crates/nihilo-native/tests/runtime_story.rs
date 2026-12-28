@@ -224,8 +224,12 @@ fn transitions() {
 #[test]
 fn pixels() {
     let (d, image) = stage("idle");
-    let lit = |name: &str, min, max, by| Expectation::Lit { part: part(&d, name), range: Range::new(min, max), by };
+    let lit = |name: &str, min, max, by| Expectation::Lit { part: part(&d, name), range: Range::new(min, max), from: 0.0, by };
     let all = |min, max, from, to| Expectation::LitThroughout { part: part(&d, "sign"), range: Range::new(min, max), from, to };
+    let since = |from, min, max| {
+        let by = Some(60.0 * MS);
+        Expectation::Lit { part: part(&d, "sign"), range: Range::new(min, max), from, by }
+    };
     let most = f64::INFINITY;
     judge(
         &d,
@@ -240,6 +244,10 @@ fn pixels() {
             // 30 lamps are on from 62 to 68 ms, when nobody looks.
             (lit("sign", 30.0, most, Some(0.1)), (false, "0..9 pixels", Some(0.1))),
             (lit("sign", 30.0, most, Some(65.0 * MS)), (true, "30 pixels at 65ms", Some(65.0 * MS))),
+            // From some moment on: what was there before does not count, what is there at once does.
+            (since(30.0 * MS, 0.0, 0.0), (false, "7..9 pixels", Some(60.0 * MS))),
+            (since(30.0 * MS, 9.0, 9.0), (true, "9 pixels at 40ms", Some(40.0 * MS))),
+            (since(20.0 * MS, 7.0, 7.0), (true, "7 pixels at 20ms", Some(20.0 * MS))),
             // Without a time: at the end.
             (lit("sign", 9.0, 9.0, None), (true, "9 pixels", Some(0.1))),
             (lit("sign", 0.0, 8.0, None), (false, "9 pixels", Some(0.1))),
@@ -287,6 +295,7 @@ fn texts_on_a_display() {
     let page = part(&d, "page");
     let shows = |text: &str, from: f64, by: f64| Expectation::Received { part: page, text: text.into(), from, by };
     let never = |text: &str, from: f64, to: f64| Expectation::NotReceived { part: page, text: text.into(), from, to };
+    let stays = |text: &str, from: f64, to: f64| Expectation::Stays { part: page, text: text.into(), from, to };
     let r = judge(
         &d,
         &image,
@@ -301,6 +310,12 @@ fn texts_on_a_display() {
             (never("To Lo", 45.0 * MS, 46.0 * MS), (true, "not received", None)),
             (shows("o", 45.0 * MS, 46.0 * MS), (true, "at 45ms", Some(45.0 * MS))),
             (shows("Li", 0.0, 0.1), (true, "at 60ms", Some(60.0 * MS))),
+            // All the time: at each look, from the first to the last.
+            (stays("o", 20.0 * MS, 50.0 * MS), (true, "always there", None)),
+            (stays("To Lo", 20.0 * MS, 40.0 * MS), (true, "always there", None)),
+            (stays("To Lo", 20.0 * MS, 45.0 * MS), (false, "not there at 45ms", Some(45.0 * MS))),
+            (stays("To Lo", 0.0, 40.0 * MS), (false, "not there at 0s", Some(0.0))),
+            (stays("Li", 60.0 * MS, 0.1), (false, "not there at 80ms", Some(80.0 * MS))),
             // Somebody who holds the display upright reads it as well.
             (shows("To", 70.0 * MS, 0.1), (true, "at 80ms", Some(80.0 * MS))),
             (never(".", 0.0, 0.1), (true, "not received", None)),
@@ -315,6 +330,29 @@ fn texts_on_a_display() {
     assert_eq!(r.nodes[0].lines["page"].len(), 6);
 }
 
+/// Lit from 15 to 35 ms and from 55 to 75 ms, looked at every 10 ms.
+#[test]
+fn a_light_that_blinks() {
+    let (page, _) = PAGE.split_once("scenario").unwrap();
+    let story = "scenario stage for 100ms {\n at 15ms set page.sheet 1\n at 35ms set page.sheet 0\n at 55ms set page.sheet 1\n at 75ms set page.sheet 0\n}\n";
+    let (d, image) = fake::bench(&format!("{page}{story}"), None);
+    let page = part(&d, "page");
+    let blinks = |low, high, from, to| Expectation::Blinks { part: page, range: Range::new(low, high), from, to };
+    judge(
+        &d,
+        &image,
+        0.1,
+        vec![
+            (blinks(2.0, 2.0, 0.0, 0.1), (true, "2", Some(0.1))),
+            (blinks(3.0, f64::INFINITY, 0.0, 0.1), (false, "2", Some(0.1))),
+            (blinks(1.0, 1.0, 0.0, 50.0 * MS), (true, "1", Some(50.0 * MS))),
+            // It shines already when somebody looks first.
+            (blinks(0.0, 0.0, 20.0 * MS, 50.0 * MS), (true, "0", Some(50.0 * MS))),
+            (blinks(1.0, 1.0, 20.0 * MS, 0.1), (true, "1", Some(0.1))),
+        ],
+    );
+}
+
 fn colors(min: &str, max: &str) -> Colors {
     let [min, max] = [min, max].map(|c| Rgb::parse(c).unwrap());
     Colors { min, max }
@@ -324,9 +362,9 @@ fn colors(min: &str, max: &str) -> Colors {
 fn colours() {
     let (d, image) = stage("idle");
     let (lamp, sign, oled) = (part(&d, "lamp"), part(&d, "sign"), part(&d, "oled"));
-    let color = |min, max, by| Expectation::Color { part: lamp, range: colors(min, max), by };
+    let color = |min, max, by| Expectation::Color { part: lamp, range: colors(min, max), from: 0.0, by };
     let all = |min, max, from, to| Expectation::ColorThroughout { part: lamp, range: colors(min, max), from, to };
-    let end = |part, min, max| Expectation::Color { part, range: colors(min, max), by: None };
+    let end = |part, min, max| Expectation::Color { part, range: colors(min, max), from: 0.0, by: None };
     judge(
         &d,
         &image,
@@ -446,9 +484,9 @@ fn before_the_end() {
     let (d, image) = stage("idle");
     let (vdd, key, term) = (net(&d, "VDD"), net(&d, "KEY"), part(&d, "term"));
     let volts = |net, from, to| Expectation::Volts { net, range: Range::new(5.0, 5.0), from, to };
-    let lit = |min, max, by| Expectation::Lit { part: part(&d, "sign"), range: Range::new(min, max), by };
+    let lit = |min, max, by| Expectation::Lit { part: part(&d, "sign"), range: Range::new(min, max), from: 0.0, by };
     let all = |min, max, from, to| Expectation::LitThroughout { part: part(&d, "sign"), range: Range::new(min, max), from, to };
-    let color = |c, by| Expectation::Color { part: part(&d, "lamp"), range: colors(c, c), by };
+    let color = |c, by| Expectation::Color { part: part(&d, "lamp"), range: colors(c, c), from: 0.0, by };
     let lasting = |from, to| Expectation::ColorThroughout { part: part(&d, "lamp"), range: colors("#000000", "#000000"), from, to };
     judge(
         &d,
@@ -674,7 +712,7 @@ fn a_picture_that_has_grown() {
     // Nobody looks at another display, whose picture would hide what is left of this one.
     let lit = |n: f64| Expect {
         node: None,
-        check: Expectation::Lit { part: sign, range: Range::new(n, n), by: Some(0.1) },
+        check: Expectation::Lit { part: sign, range: Range::new(n, n), from: 0.0, by: Some(0.1) },
         text: String::new(),
         origin: None,
     };

@@ -23,6 +23,29 @@ PARTS = {
     # A new crate comes here by itself.
     "language, heat, case and bodies": ["ir", "lang", "check", "geom", "decompile", "physics", "mech"],
 }
+# Minutes of a machine for each part, 28 December. Machines are given out in this order: when some are lent already, whatever comes last begins last,
+# and the longest part used to wait 26 minutes for its turn.
+LASTS = {
+    "hard boards, examples, whole arm": 58,
+    "templates 2": 55,
+    "templates 4": 53,
+    "templates 3": 51,
+    "packages 2": 48,
+    "board": 45,
+    "program 1": 43,
+    "program 3": 43,
+    "foreign firmware": 40,
+    "program 4": 34,
+    "packages 1": 31,
+    "language, heat, case and bodies": 29,
+    "attacks and production test": 28,
+    "program 2": 25,
+    "simulator 3": 23,
+    "simulator 2": 19,
+    "libraries by others": 16,
+    "simulator 1": 13,
+    "templates 1": 10,
+}
 # Test programs of the program that play whole devices from source to factory; whoever changes the program runs them last.
 TEMPLATES = "templates"
 CHAIN = ["chain", "import", "operator", TEMPLATES]
@@ -56,11 +79,13 @@ MINUTES = {
 }
 # Seconds of the packages whose devices take longer than others; the test names them at its end.
 SECONDS = {
-    "power/tps61040": 420, "mcu/rp2040": 420, "battery/bq25756": 420, "battery/bq24650": 420, "power/lm5146": 400, "radio/esp-at": 230,
-    "gate-driver/drv8323": 210, "comms/can-controller": 180, "mcu/stm32": 150, "display/epaper-213": 140, "power/tps55288": 130,
-    "encoder/magnetic": 130, "motor-driver/three-phase": 110, "amplifier/max98357a": 100, "power/tps54560b": 100, "world/heated-body": 90,
-    "motor-driver/stepper": 90, "battery/bq24074": 80, "battery/ip5306": 80, "motor-driver/h-bridge": 70, "motor-driver/tmc2240": 70,
-    "mcu/rp2350": 70, "motor-driver/trinamic": 70, "analog/load-cell": 70, "mcu/esp32c3": 70, "battery/bq79616": 60, "battery/bq76940": 60,
+    "battery/bq24650": 796, "gate-driver/drv8323": 539, "battery/bq25895": 520, "battery/bq25756": 488, "battery/ip5306": 354, "battery/ip2326": 270,
+    "block/buck-3a": 263, "power/tps55288": 243, "power/tps54360b": 191, "comms/can-controller": 180, "power/tps54331": 160, "power/tps54560b": 159,
+    "mcu/stm32": 150, "radio/esp-at": 147, "display/epaper-213": 140, "power/lm5146": 139, "power/lmr16030": 135, "encoder/magnetic": 130,
+    "power/lmr14050": 128, "gate-driver/drv8301": 111, "motor-driver/three-phase": 110, "motor-driver/tmc5160": 110, "amplifier/max98357a": 100,
+    "block/three-bridges": 100, "power/tps62130": 100, "motor-driver/stepper": 90, "world/heated-body": 90, "battery/bq24074": 80,
+    "analog/load-cell": 70, "mcu/esp32c3": 70, "mcu/rp2350": 70, "motor-driver/h-bridge": 70, "motor-driver/tmc2240": 70, "motor-driver/trinamic": 70,
+    "battery/bq76940": 60, "battery/bq79616": 60, "mcu/rp2040": 60, "power/tps61040": 50,
 }
 
 TEST = "cargo test --locked --no-fail-fast"
@@ -159,7 +184,8 @@ def everything():
     include.append({"part": "hard boards, examples, whole arm", "run": optimised})
     # The shortest one comes last: it waits if the machines do not suffice.
     include.append({"part": "libraries by others", "run": of_program(FETCHED, crate=native)})
-    return include
+    # Whoever adds a part and does not say how long it takes finds it in front.
+    return sorted(include, key=lambda p: -LASTS.get(p["part"], 60))
 
 
 def both(commands):

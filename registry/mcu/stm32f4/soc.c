@@ -11,6 +11,7 @@
 #include "soc/clock.c"
 #include "soc/functions.c"
 #include "soc/pins.c"
+#include "soc/gpio.c"
 #include "soc/syscfg.c"
 #include "soc/rtc.c"
 #include "soc/power.c"

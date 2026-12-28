@@ -2,7 +2,7 @@
 //! between two pads, a pin that has died.
 
 use super::suspect::Suspect;
-use crate::plan::faults::{add_part, extra_def, unwire, wire};
+use crate::plan::faults::{add_part, unwire, wire};
 use crate::redteam::device::Surface;
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};

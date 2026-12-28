@@ -1,20 +1,9 @@
-1 one-program1 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 1
-1 one-program2 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 2
-2 one-program3 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 3
-2 one-program4 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 program 4
-5 one-simulator3 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 simulator 3
-5 one-packages1 part 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 packages 1
-3 one-knob judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blocks/knob fab
-4 one-thermometer judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blind/busbar-thermometer fab
-2 pp-b-sim1 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 simulator 1
-2 pp-b-sim2 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 simulator 2
-2 pp-b-sim3 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 simulator 3
+4 m-reminder judge 67a904e9a470435768852cf5a2c9d86d3161eef6 examples/blind/window-reminder fab
+3 m-duck judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
+3 m-duck-every judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
+1 m-packages1 part ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 packages 1
 2 pp-b-lab part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 attacks and production test
-4 pp-c-pk1 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 packages 1
-4 pp-c-pk2 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 packages 2
-4 pp-c-pr1 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 1
 4 pp-c-pr2 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 2
 4 pp-c-pr3 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 3
 4 pp-c-pr4 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 4
-2 pp-stop1 stop pp-a-sim1
 2 pp-d-sim2 part 2b207a31c2bee2bd48548d02fc2530b69ccbb271 simulator 2

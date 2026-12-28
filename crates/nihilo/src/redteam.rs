@@ -2,7 +2,7 @@
 
 use crate::check::checked_machine;
 use crate::sim::{stand, told_from_here};
-use crate::stages::{attacked, built, left_behind, sound, write_all};
+use crate::stages::{attacked, built, left_behind, sound, torn_left_out, write_all};
 use crate::{Context, Done, Outcome, picture};
 use nihilo_ir::machine::Machine;
 use nihilo_ir::*;
@@ -71,6 +71,7 @@ impl Redteam {
         text += &left_behind(&s.project);
         let (result, mut found) = (digest(&s.design, &report), findings(&report));
         found.extend(not_there(&report, "device"));
+        found.0.extend(torn_left_out(&s.design));
         Ok(Outcome { text, result, ..s.outcome(found) })
     }
 

@@ -2,21 +2,17 @@
 
 use crate::kept::Keep;
 use nihilo_ir::*;
-use nihilo_native::session::give_up_with;
 use nihilo_native::{At, Image, Moves, RunOptions, Session, SessionOptions, run_while};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
-use std::sync::{Arc, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
 /// Nobody waits longer than this without a word.
 const PATIENCE: Duration = Duration::from_secs(5);
-/// So soon somebody hears that nobody waits any more.
-const LOOK: Duration = Duration::from_millis(100);
 
 /// The line to whoever waits for a long command.
 pub struct Watch<'a> {
@@ -52,9 +48,47 @@ impl Clock {
         due
     }
 
-    /// `, about 12 min left`, or nothing as long as nobody can tell.
-    pub fn left(&self, done: usize) -> String {
-        left(self.started.elapsed(), done, self.total, crowd(self.total)).map_or(String::new(), |t| format!(", about {t} left"))
+    /// `, about 12 min left`, or nothing as long as nobody can tell. If one of those `under` way takes far longer than what is done, the rest is
+    /// no guess any more: then it says which.
+    pub fn left(&self, done: usize, under: &UnderWay) -> String {
+        rest(self.started.elapsed(), done, self.total, crowd(self.total), under)
+    }
+}
+
+/// Jobs that are under way, by the names that people know, and for how long: the longest first.
+#[derive(Default)]
+pub struct UnderWay(Vec<(String, Duration)>);
+
+impl UnderWay {
+    /// So many are named.
+    const NAMED: usize = 3;
+
+    /// `` `hour` (12 min so far) and 2 more``, if there are any.
+    fn words(&self) -> Option<String> {
+        let some: Vec<String> =
+            self.0.iter().take(Self::NAMED).map(|(name, long)| format!("`{name}` ({} so far)", lasted(*long))).collect();
+        let more = self.0.len().saturating_sub(Self::NAMED);
+        let more = if more > 0 { format!(" and {more} more") } else { String::new() };
+        (!some.is_empty()).then(|| some.join(", ") + &more)
+    }
+}
+
+/// How long something has lasted, also if that is short.
+fn lasted(long: Duration) -> String {
+    let s = long.as_secs_f64();
+    said(s).filter(|_| s >= 90.0).unwrap_or_else(|| format!("{s:.0} s"))
+}
+
+/// A job is far behind when it takes so many times as long as the others did.
+const BEHIND: f64 = 3.0;
+
+fn rest(gone: Duration, done: usize, total: usize, crowd: usize, under: &UnderWay) -> String {
+    let usual = gone.as_secs_f64() * crowd as f64 / done.max(1) as f64;
+    match under.0.first() {
+        Some((name, long)) if *long >= NEWS && long.as_secs_f64() > BEHIND * usual => {
+            format!(", `{name}` is under way for {}", lasted(*long))
+        }
+        _ => left(gone, done, total, crowd).map_or(String::new(), |t| format!(", about {t} left")),
     }
 }
 
@@ -78,14 +112,6 @@ fn left(gone: Duration, done: usize, total: usize, crowd: usize) -> Option<Strin
 pub fn ahead(gone: Duration, few: usize, jobs: usize) -> f64 {
     let rounds = |n: usize| n.div_ceil(crowd(usize::MAX)) as f64;
     gone.as_secs_f64() * rounds(jobs) / rounds(few.max(1))
-}
-
-/// `, waiting for A since 12 min and 2 more` of those under way, each with the time that it has taken. The longest is named.
-fn awaited(under_way: &[(usize, Duration)], name: impl Fn(usize) -> String) -> String {
-    let Some((longest, since)) = under_way.iter().max_by_key(|(i, since)| (*since, std::cmp::Reverse(*i))) else { return String::new() };
-    let since = said(since.as_secs_f64()).map_or(String::new(), |t| format!(" since {t}"));
-    let more = if under_way.len() > 1 { format!(" and {} more", under_way.len() - 1) } else { String::new() };
-    format!(", waiting for {}{since}{more}", name(*longest))
 }
 
 /// `12 min`, and nothing for what nobody has to be told.
@@ -118,7 +144,7 @@ impl Watch<'_> {
     ) -> Result<R, Diags> {
         self.say(what);
         let started = Instant::now();
-        let meanwhile = |_: &[_]| Some(format!("{what}: {:.0} s so far{}", started.elapsed().as_secs_f64(), far()));
+        let meanwhile = || Some(format!("{what}: {:.0} s so far{}", started.elapsed().as_secs_f64(), far()));
         let mut done = self.each_meanwhile(&[()], |()| f(), |_, _| None, patience, meanwhile)?;
         Ok(done.remove(0))
     }
@@ -132,26 +158,7 @@ impl Watch<'_> {
         f: impl Fn(&J) -> R + Sync,
         news: impl FnMut(usize, &R) -> Option<String>,
     ) -> Result<Vec<R>, Diags> {
-        self.each_meanwhile(jobs, f, news, PATIENCE, |_| None)
-    }
-
-    /// The same for jobs that may take long: when nothing was done for a while it says how many are and which one is waited for.
-    pub fn each_named<J: Sync, R: Send>(
-        &mut self,
-        what: &str,
-        jobs: &[J],
-        name: impl Fn(&J) -> String,
-        f: impl Fn(&J) -> R + Sync,
-        mut news: impl FnMut(usize, &R) -> Option<String>,
-    ) -> Result<Vec<R>, Diags> {
-        let ready = Cell::new(0);
-        let counted = |done: usize, r: &R| {
-            ready.set(done);
-            news(done, r)
-        };
-        let meanwhile =
-            |on: &[(usize, Duration)]| Some(format!("{}/{} {what}{}", ready.get(), jobs.len(), awaited(on, |i| name(&jobs[i]))));
-        self.each_meanwhile(jobs, f, counted, NEWS, meanwhile)
+        self.each_meanwhile(jobs, f, news, PATIENCE, || None)
     }
 
     /// The same for jobs whose results are kept as each is done: whoever was interrupted goes on there.
@@ -172,7 +179,9 @@ impl Watch<'_> {
         let known = jobs.len() - left.len();
         keep.count(known, jobs.len());
         let mut clock = Clock::new(left.len());
-        let news = |n: usize, _: &_| clock.strikes(n, few).then(|| format!("{}{}", word(known + n, jobs.len()), clock.left(n)));
+        let news = |n: usize, _: &_| {
+            clock.strikes(n, few).then(|| format!("{}{}", word(known + n, jobs.len()), clock.left(n, &UnderWay::default())))
+        };
         let one = |i: &usize| {
             let r = f(&jobs[*i])?;
             keep.store.put(&names[*i], &r);
@@ -183,7 +192,7 @@ impl Watch<'_> {
         Ok(all.into_iter().flatten().collect())
     }
 
-    /// The same for a few long jobs: tells how far `what` is after each and while nothing is done for long.
+    /// The same for a few long jobs: tells how far `what` is after each, and what is waited for while nothing is done for long.
     pub fn each_of_few<J: Sync, R: Send>(
         &mut self,
         what: &str,
@@ -202,65 +211,103 @@ impl Watch<'_> {
         f: impl Fn(&J) -> R + Sync,
         patience: Duration,
     ) -> Result<Vec<R>, Diags> {
-        let (started, total, ready) = (Instant::now(), jobs.len(), Cell::new(0));
-        let news = |done: usize, _: &R| {
-            ready.set(done);
-            (done < total).then(|| format!("{what}: {done} of {total} runs"))
-        };
-        let meanwhile = |on: &[(usize, Duration)]| {
-            let gone = started.elapsed().as_secs_f64();
-            Some(format!("{what}: {} of {total} runs after {gone:.0} s{}", ready.get(), awaited(on, |i| name(&jobs[i]))))
-        };
-        self.each_meanwhile(jobs, f, news, patience, meanwhile)
+        let total = jobs.len();
+        let news = |done: usize, _: &R, _: &UnderWay| (done < total).then(|| format!("{what}: {done} of {total} runs"));
+        self.each_named_within(what, jobs, name, f, news, patience)
     }
 
-    /// The same; `meanwhile` is asked for a word whenever nothing was done for so long, and told which jobs are under way and since when.
+    /// As [`Watch::each`] for jobs that may take very different times, such as what is done in a scenario. `name` is what whoever waits calls a
+    /// job: when nothing was done for long it is said of `what` which are waited for. `news` gets those that are under way as well.
+    pub fn each_named<J: Sync, R: Send>(
+        &mut self,
+        what: &str,
+        jobs: &[J],
+        name: impl Fn(&J) -> String,
+        f: impl Fn(&J) -> R + Sync,
+        news: impl FnMut(usize, &R, &UnderWay) -> Option<String>,
+    ) -> Result<Vec<R>, Diags> {
+        self.each_named_within(what, jobs, name, f, news, NEWS)
+    }
+
+    fn each_named_within<J: Sync, R: Send>(
+        &mut self,
+        what: &str,
+        jobs: &[J],
+        name: impl Fn(&J) -> String,
+        f: impl Fn(&J) -> R + Sync,
+        mut news: impl FnMut(usize, &R, &UnderWay) -> Option<String>,
+        patience: Duration,
+    ) -> Result<Vec<R>, Diags> {
+        let (started, total, ready) = (Instant::now(), jobs.len(), Cell::new(0));
+        // When each began, in milliseconds and one more; 0 is what is not under way.
+        let begun: Vec<AtomicU64> = jobs.iter().map(|_| AtomicU64::new(0)).collect();
+        let now = || started.elapsed().as_millis() as u64;
+        let one = |i: &usize| {
+            begun[*i].store(now() + 1, Ordering::Relaxed);
+            let r = f(&jobs[*i]);
+            begun[*i].store(0, Ordering::Relaxed);
+            r
+        };
+        let under_way = || {
+            let mut all: Vec<(String, Duration)> = Vec::new();
+            let mut since: Vec<(u64, usize)> = begun.iter().enumerate().map(|(i, at)| (at.load(Ordering::Relaxed), i)).collect();
+            since.retain(|(at, _)| *at > 0);
+            since.sort();
+            for (at, i) in since {
+                let name = name(&jobs[i]);
+                if all.iter().all(|(n, _)| *n != name) {
+                    all.push((name, Duration::from_millis((now() + 1).saturating_sub(at))));
+                }
+            }
+            UnderWay(all)
+        };
+        let told = |done: usize, r: &R| {
+            ready.set(done);
+            news(done, r, &under_way())
+        };
+        let meanwhile = || {
+            let far = format!("{what}: {} of {total} runs after {}", ready.get(), lasted(started.elapsed()));
+            Some(under_way().words().map_or(far.clone(), |who| format!("{far}, waiting for {who}")))
+        };
+        self.each_meanwhile(&(0..total).collect::<Vec<_>>(), one, told, patience, meanwhile)
+    }
+
+    /// The same; `meanwhile` is asked for a word whenever nothing was done for so long.
     fn each_meanwhile<J: Sync, R: Send>(
         &mut self,
         jobs: &[J],
         f: impl Fn(&J) -> R + Sync,
         mut news: impl FnMut(usize, &R) -> Option<String>,
         patience: Duration,
-        mut meanwhile: impl FnMut(&[(usize, Duration)]) -> Option<String>,
+        mut meanwhile: impl FnMut() -> Option<String>,
     ) -> Result<Vec<R>, Diags> {
         let next = AtomicUsize::new(0);
-        let begun: Vec<OnceLock<Instant>> = jobs.iter().map(|_| OnceLock::new()).collect();
         let threads = crowd(jobs.len());
         let mut results: Vec<Option<R>> = jobs.iter().map(|_| None).collect();
         let (send, receive) = mpsc::channel();
-        // A session that repeats what was said to it before looks at this one.
-        let stop = Arc::new(AtomicBool::new(false));
         thread::scope(|s| {
             for _ in 0..threads {
-                let (send, next, f, cancel, begun, stop) = (send.clone(), &next, &f, self.cancel, &begun, stop.clone());
+                let (send, next, f, cancel) = (send.clone(), &next, &f, self.cancel);
                 s.spawn(move || {
-                    give_up_with(Some(stop));
                     while !cancel.load(Ordering::Relaxed) {
                         let i = next.fetch_add(1, Ordering::Relaxed);
                         let Some(job) = jobs.get(i) else { break };
-                        begun[i].get_or_init(Instant::now);
                         // The receiver outlives this scope.
                         let _ = send.send((i, f(job)));
                     }
                 });
             }
             drop(send);
-            let (mut done, mut quiet) = (0, Instant::now());
+            let mut done = 0;
             loop {
-                stop.fetch_or(self.cancel.load(Ordering::Relaxed), Ordering::Relaxed);
-                let text = match receive.recv_timeout(LOOK.min(patience)) {
+                let text = match receive.recv_timeout(patience) {
                     Ok((i, r)) => {
-                        (done, quiet) = (done + 1, Instant::now());
+                        done += 1;
                         let text = news(done, &r);
                         results[i] = Some(r);
                         text
                     }
-                    Err(RecvTimeoutError::Timeout) if quiet.elapsed() < patience => continue,
-                    Err(RecvTimeoutError::Timeout) => {
-                        quiet = Instant::now();
-                        let on = begun.iter().zip(&results).enumerate().filter(|(_, (_, r))| r.is_none());
-                        meanwhile(&on.filter_map(|(i, (since, _))| Some((i, since.get()?.elapsed()))).collect::<Vec<_>>())
-                    }
+                    Err(RecvTimeoutError::Timeout) => meanwhile(),
                     Err(RecvTimeoutError::Disconnected) => break,
                 };
                 if let Some(text) = text {
@@ -379,7 +426,7 @@ pub fn side_by_side<R: Send>(
         };
         Some(format!("{done}/{}: {} {said}", scenarios.len(), scenarios[*i].0))
     };
-    let under_way = |_: &[_]| {
+    let under_way = || {
         let all = scenarios.iter().zip(&reached).map(|(sc, at)| (sc, at.load(Ordering::Relaxed) as f64 / 1000.0));
         let words: Vec<String> = all.filter(|(_, at)| *at > 0.0).map(|((name, of), at)| format!("{name} {at:.1} of {of:.1} s")).collect();
         (!words.is_empty()).then(|| words.join(", "))
@@ -477,7 +524,7 @@ mod tests {
         let mut w = Watch { progress: &mut progress, cancel: &AtomicBool::new(false) };
         let slow = |_: &i32| thread::sleep(Duration::from_millis(200));
         let mut asked = 0;
-        let meanwhile = |_: &[_]| {
+        let meanwhile = || {
             asked += 1;
             (asked == 2).then(|| "still at it".to_string())
         };
@@ -493,22 +540,28 @@ mod tests {
         let mut progress = |s: &str| said.push(s.to_string());
         let mut w = Watch { progress: &mut progress, cancel: &AtomicBool::new(false) };
         let slow = |ms: &u64| thread::sleep(Duration::from_millis(*ms));
-        let name = |ms: &u64| if *ms == 200 { "short".into() } else { "hour".into() };
-        w.each_of_few_within("the device alone", &[200, 1500], name, slow, Duration::from_millis(400)).unwrap();
-        w.each_of_few("one", &[0], name, slow).unwrap();
+        w.each_of_few_within("the device alone", &[200, 1500], |ms| format!("for {ms}"), slow, Duration::from_millis(400)).unwrap();
+        w.each_of_few("one", &[0], |_| "it".into(), slow).unwrap();
         assert!(said.contains(&"the device alone: 1 of 2 runs".to_string()), "{said:?}");
-        let waits = |s: &String| s.starts_with("the device alone: 1 of 2 runs after ") && s.ends_with(" s, waiting for hour");
-        assert!(said.iter().any(waits), "{said:?}");
+        assert!(
+            said.iter().any(|s| s.starts_with("the device alone: 1 of 2 runs after ") && s.contains(", waiting for `for 1500` (")),
+            "{said:?}"
+        );
         assert!(!said.iter().any(|s| s.starts_with("one")), "{said:?}");
     }
 
+    /// One scenario of an hour among attacks of seconds: how long the others took says nothing of the rest.
     #[test]
-    fn who_is_waited_for_is_named() {
-        let after = |all: &[(usize, u64)]| all.iter().map(|(i, s)| (*i, Duration::from_secs(*s))).collect::<Vec<_>>();
-        let name = |i: usize| ["a spark", "ripple of 1MHz", "a cut"][i].to_string();
-        assert_eq!(awaited(&[], name), "");
-        assert_eq!(awaited(&after(&[(2, 3)]), name), ", waiting for a cut");
-        assert_eq!(awaited(&after(&[(0, 5), (1, 740), (2, 3)]), name), ", waiting for ripple of 1MHz since 12 min and 2 more");
+    fn one_that_is_far_behind_is_named_instead_of_a_guess() {
+        let since = |all: &[(&str, u64)]| UnderWay(all.iter().map(|(n, s)| (n.to_string(), Duration::from_secs(*s))).collect());
+        // Four at a time, 100 in 250 s: 10 s each.
+        let after = |under: &UnderWay| rest(Duration::from_secs(250), 100, 1000, 4, under);
+        assert_eq!(after(&since(&[("short of VDD", 29), ("cut", 3)])), ", about 37 min left");
+        assert_eq!(after(&since(&[("hour", 240), ("cut", 3)])), ", `hour` is under way for 4 min");
+        assert_eq!(after(&UnderWay::default()), ", about 37 min left");
+        let many = since(&[("a", 700), ("b", 80), ("c", 7), ("d", 1), ("e", 0)]);
+        assert_eq!(many.words().unwrap(), "`a` (12 min so far), `b` (80 s so far), `c` (7 s so far) and 2 more");
+        assert_eq!(since(&[]).words(), None);
     }
 
     #[test]

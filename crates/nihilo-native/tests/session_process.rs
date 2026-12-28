@@ -518,7 +518,7 @@ fn wrong_requests() {
     begin(&expect(Expectation::Volts { net: 0, range: any, from: 1e-3, to: 1e-3 }), plain(), "the window of `this` is empty");
     begin(&expect(Expectation::Pulses { net: 0, range: any, from: 0.0, to: 1.0 }), plain(), "1 s is not within the scenario");
     begin(&expect(Expectation::Amps { part: parts, range: any, from: 0.0, to: 1e-3 }), plain(), "there is no part");
-    begin(&expect(Expectation::Lit { part: part("chip"), range: any, by: None }), plain(), "`chip` is no display");
+    begin(&expect(Expectation::Lit { part: part("chip"), range: any, from: 0.0, by: None }), plain(), "`chip` is no display");
     begin(&expect(Expectation::Received { part: part("sign"), text: "x".into(), from: 0.0, by: 0.0 }), plain(), "`sign` is no terminal");
     begin(&expect(Expectation::NotReceived { part: part("term"), text: String::new(), from: 0.0, to: 0.0 }), plain(), "an empty text");
     let mut absent = sc.clone();

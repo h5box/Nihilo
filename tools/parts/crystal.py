@@ -9,6 +9,8 @@ TITLE = "Crystal"
 # The capacitors that `passive` has, and what pins and tracks add between the ends, as C061 counts.
 STOCK = (10e-12, 12e-12, 15e-12, 18e-12, 20e-12, 22e-12, 33e-12, 47e-12)
 STRAY = 4.5e-12
+# What the simulation has at every net for its tracks.
+TRACKS = 4e-12
 
 
 def off(p, item):
@@ -83,7 +85,7 @@ def bench(names):
             if not t["inside"]:
                 device += ["A%s -- ca%s: Cap(%s) -- GND" % (n, n, si(size, "F")), "B%s -- cb%s: Cap(%s) -- GND" % (n, n, si(size, "F"))]
             harness += ["s%s: BenchSupply" % n, "s%s.P -- A%s" % (n, n), "s%s.N -- GND" % n]
-            volts = 3 * t["shunt"] / (t["shunt"] + size)
+            volts = 3 * t["shunt"] / (t["shunt"] + size + TRACKS)
             steps += ["set s%s.volts 0V" % n, "at 1ms set s%s.volts 3V over 1us" % n, "expect volts B%s %s..%s from 1.1ms to 1.2ms" % (n, si(0.8 * volts, "V"), si(1.2 * volts, "V"))]
     text = "// With the capacitors that its load asks for. No direct current passes: of 3 V only what the capacitances divide gets through.\n"
     text += "use passive\nuse world/bench-supply\nuse %s\n\ndevice Test {\n    net GND ground\n" % names[0][1][0].path

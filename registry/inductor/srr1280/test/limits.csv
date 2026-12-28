@@ -1,0 +1,5 @@
+# Bourns, 03/18
+part,what,pin,low,high,page
+Srr1280,amps,,,4.10A,1
+Srr1280,peak-amps,,,4.10A,1
+Srr1280,ambient,,-40C,125C,1

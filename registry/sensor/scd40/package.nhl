@@ -35,7 +35,7 @@ part Scd40 {
     need decoupling VDDH 1uF within 10mm
 
     rating { ambient -10C..60C; esd-hbm 2kV }
-    stimulus co2 800 400..2000 bench 400..1500 "carbon dioxide in the air, in ppm"
+    stimulus co2 800 400..2000 bench 400..1500 "carbon dioxide in the air, in ppm; a reading has made 63 % of a change after 60 s"
     stimulus temperature 25C -10C..60C "temperature of the air" ask "temperature of the air beside the jig" "治具旁的气温" within 2C
     stimulus humidity 50% 0%..100% bench 10%..95% "relative humidity of the air" ask "humidity of the air beside the jig" "治具旁的湿度" within 8%
     // What one sensor differs from another in.
@@ -46,6 +46,7 @@ part Scd40 {
     source {
         maker "Sensirion"; mpn "SCD40-D-R2"; lcsc "C3659421"
         cpl 0deg; look-for "turned by a quarter it covers its pads as well, only the notch in the white membrane tells"
+        handling once no-wash leave-cover // page 26
         price 15.8182USD; price 15.6115USD from 10; price 15.2549USD from 30; price 14.944USD from 100
         as-of "2026-12-24"; datasheet "https://sensirion.com/media/documents/48C4B7FB/67FE0194/CD_DS_SCD4x_Datasheet_D1.pdf"
     }

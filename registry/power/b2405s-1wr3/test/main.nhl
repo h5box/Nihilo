@@ -1,0 +1,49 @@
+// Its load knows nothing of the ground at its input. A meter joins both by a megohm, or the other ground would drift.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/b2405s-1wr3
+
+device Test {
+    net GND ground
+    net V11 24V
+    net O11
+    net FAR11
+    u11: B2405s1wr3
+    u11.PVin -- V11
+    u11.NVin -- GND
+    u11.PVout -- O11
+    u11.NVout -- FAR11
+    V11 -- c11: Cap(2.2uF, volts: 50V) -- GND
+    O11 -- d11: Cap(1uF, volts: 50V) -- FAR11
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- FAR11
+        m11: BenchOhms(1Mohm)
+        m11.A -- FAR11
+        m11.B -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 50ms {
+    set s11.volts 24V
+    expect current s11 1.9mA..2.2mA from 8ms to 10ms
+    at 10ms set a11.amps 20mA
+    expect volts O11 5.1712V..5.3287V from 14ms to 16ms
+    at 16ms set a11.amps 200mA
+    expect volts O11 4.9493V..5.0493V from 20ms to 22ms
+    expect current s11 50.11mA..55.48mA from 20ms to 22ms
+    at 22ms set s11.volts 25.2V
+    expect volts O11 5.2357V..5.3629V from 26ms to 28ms
+    at 28ms set s11.volts 24V
+    at 30ms set a11.shorted 1
+    expect volts O11 ..54mV from 32ms to 35ms
+    at 35ms set a11.shorted 0
+    expect volts O11 4.9493V..5.0493V from 45ms to 50ms
+}

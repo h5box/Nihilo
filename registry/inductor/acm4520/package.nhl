@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "Common-mode choke, 900 ohm at 100 MHz, 2.0 A, ACM4520"
+
+// Written by tools/parts from the tables that were read from its datasheet: TDK, cmf_commercial_power_acm4520_en, 20240527.
+part Acm4520 {
+    class inductor
+    brief "ACM4520-901-2P-t000, common-mode choke, 900 ohm at 100 MHz, 2.0 A, ACM4520"
+    pin 1 1A passive
+    pin 2 2A passive
+    pin 3 2B passive
+    pin 4 1B passive
+    assumes "One wire goes from 1A to 1B, the other from 2A to 2B. Only the resistance of each is here, the largest one: neither what it does against noise on both wires at once nor the little that it does to the signal between them."
+    model {
+        resistor wire1 "1A" "1B" ohms 0.06ohm
+        resistor wire2 "2A" "2B" ohms 0.06ohm
+    }
+    rating { volts 50V; amps 2.0A; ambient -40C..85C }
+    source {
+        maker "TDK"; mpn "ACM4520-901-2P-t000"; lcsc "C41519"
+        cpl 0deg guessed
+        price 1.0982USD; price 0.9147USD from 10; price 0.8147USD from 30
+        price 0.7016USD from 100; price 0.5885USD from 500; price 0.5655USD from 800
+        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/43d32cdc8035b7a7635019687e077879.pdf"
+    }
+    footprint "ACM4520" {
+        dual 4 pitch 2mm span 4.75mm pad 1.25mm x 0.95mm rect
+        pin1 -3.5mm 1mm
+    }
+    body 4.5mm x 4.5mm x 2mm color "#404048"
+}

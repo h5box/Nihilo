@@ -199,7 +199,7 @@ pub fn comes_up(good: &Stand, factors: &[Factor], wires: &Wires, amps: f64, w: &
             Ok::<_, Diag>(wires.feeds.iter().all(|feed| b.step(&power(feed)) == Reading::Done))
         };
         let rise = w
-            .each_of_few("test plan: whether good boards come up", &boards, |_| "a board".into(), rises)?
+            .each_of_few("test plan: whether good boards come up", &boards, |run| format!("board {}", run + 1), rises)?
             .into_iter()
             .collect::<Result<Vec<bool>, Diag>>()?;
         let mut rise = rise.into_iter();

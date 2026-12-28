@@ -664,7 +664,7 @@ impl<'a> Bench<'a> {
         let vdd = loop {
             self.go(1e-3)?;
             let vdd = fed.map_or(Ok(0.0), |net| self.s.volts(0, net))?;
-            if vdd >= least || self.s.now() - start >= station::RISE {
+            if vdd >= least || self.s.now() - start >= station::CHIP {
                 break vdd;
             }
         };
@@ -828,6 +828,7 @@ impl<'a> Bench<'a> {
             seldom: None,
             air: Vec::new(),
             steps: acts.iter().map(|(at, action)| Step { at: *at, node: None, action: action.clone() }).collect(),
+            cuts: Vec::new(),
             expects: checks.map(|c| Expect { node: None, check: c.clone(), text: String::new(), origin: None }).collect(),
             origin: None,
         };

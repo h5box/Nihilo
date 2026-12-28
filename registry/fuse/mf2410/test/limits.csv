@@ -1,0 +1,5 @@
+# AEM Components, December. 2025
+part,what,pin,low,high,page
+Mf2410,amps,,,2.00A,1
+Mf2410,volts,,,250V,1
+Mf2410,ambient,,-55C,125C,4

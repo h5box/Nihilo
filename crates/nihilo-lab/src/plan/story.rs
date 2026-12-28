@@ -79,11 +79,17 @@ pub fn stages(d: &Design, terminal: Option<PartId>, sc: &Scenario) -> Vec<Stage>
                 stages[i].texts.push((text.clone(), to - starts[i]));
             }
             // Whoever is to read it is asked whether anything stands there.
-            Expectation::Received { part, .. } if d.def(*part).class == PartClass::Display => {
-                stages[i].sees.push(Expectation::Lit { part: *part, range: Range::new(1.0, f64::INFINITY), by: Some(to - starts[i]) });
+            Expectation::Received { part, .. } | Expectation::Stays { part, .. } if d.def(*part).class == PartClass::Display => {
+                stages[i].sees.push(Expectation::Lit {
+                    part: *part,
+                    range: Range::new(1.0, f64::INFINITY),
+                    from: 0.0,
+                    by: Some(to - starts[i]),
+                });
             }
             Expectation::Frequency { .. } => stages[i].sees.push(moved(&e.check, starts[i])),
             Expectation::Amps { part, .. }
+            | Expectation::Blinks { part, .. }
             | Expectation::Lit { part, .. }
             | Expectation::LitThroughout { part, .. }
             | Expectation::Color { part, .. }
@@ -95,7 +101,7 @@ pub fn stages(d: &Design, terminal: Option<PartId>, sc: &Scenario) -> Vec<Stage>
             // A person is asked whether a display shows anything, not whether it is dark.
             Expectation::Lit { .. } if !e.check.suits_the_dead() => stages[i].sees.push(moved(&e.check, starts[i])),
             Expectation::LitThroughout { part, range, to, .. } if !e.check.suits_the_dead() => {
-                stages[i].sees.push(Expectation::Lit { part: *part, range: *range, by: Some(to - starts[i]) });
+                stages[i].sees.push(Expectation::Lit { part: *part, range: *range, from: 0.0, by: Some(to - starts[i]) });
             }
             // Contacts measure volts, and nobody measures the current of a part.
             _ => {}
@@ -183,6 +189,7 @@ fn stage(d: &Design, terminal: Option<PartId>, action: &Action) -> Option<Stage>
 fn window(e: &Expectation, end: f64) -> (f64, f64) {
     match e {
         Expectation::Received { from, by, .. } => (if *from > 0.0 { *from } else { *by }, *by),
+        Expectation::Lit { from, by: Some(by), .. } | Expectation::Color { from, by: Some(by), .. } if *from > 0.0 => (*from, *by),
         Expectation::Lit { by, .. } | Expectation::Color { by, .. } => (by.unwrap_or(end), by.unwrap_or(end)),
         _ => e.window().unwrap_or((0.0, end)),
     }
@@ -194,8 +201,8 @@ fn moved(e: &Expectation, start: f64) -> Expectation {
     if let Some((from, to)) = e.window_mut() {
         (*from, *to) = (*from - start, *to - start);
     }
-    if let Expectation::Lit { by: Some(by), .. } = &mut e {
-        *by -= start;
+    if let Expectation::Lit { from, by: Some(by), .. } = &mut e {
+        (*from, *by) = ((*from - start).max(0.0), *by - start);
     }
     e
 }
@@ -395,7 +402,7 @@ mod tests {
             &["lit it 0 from 1.2s to 1.8s", "lit it 50.. by 3s", "lit it 100..200 from 4s to 5s", "it \"500 g\" by 6s", "it never \"ERR\""],
         );
         let sees: Vec<Vec<Expectation>> = stages.into_iter().map(|s| s.sees).collect();
-        let lit = |min: f64, max: f64, by: f64| Expectation::Lit { part, range: Range::new(min, max), by: Some(by) };
+        let lit = |min: f64, max: f64, by: f64| Expectation::Lit { part, range: Range::new(min, max), from: 0.0, by: Some(by) };
         assert_eq!(sees, [vec![], vec![], vec![lit(50.0, f64::INFINITY, 1.0), lit(100.0, 200.0, 3.0), lit(1.0, f64::INFINITY, 4.0)]]);
     }
 

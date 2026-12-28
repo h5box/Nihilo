@@ -1,0 +1,9 @@
+part,pad,name,kind
+Opa350,1,NC1,no-connect
+Opa350,2,IN1N,analog
+Opa350,3,IN1P,analog
+Opa350,4,VEE,power-in
+Opa350,5,NC2,no-connect
+Opa350,6,OUT1,analog
+Opa350,7,VCC,power-in
+Opa350,8,NC3,no-connect

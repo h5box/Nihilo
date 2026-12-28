@@ -740,8 +740,12 @@ do and judge. The numbers come from runs:
    (±2 %) and in what else the world does (`StimulusDef::bench`). A Hadamard matrix gives the effect of every value, and
    their sum the worst board. Around that come the error of a 3 1/2 digit meter and a quarter of the spread, but never
    more than half the way to the nearest board with a fault. For a number that follows the room `test.py` moves the
-   range to what the operator measured (`TestPlan::compared`).
-3. **Choice.** One board with each fault goes through the candidates. Steps are taken as they find most faults for each
+   range to what the operator measured (`TestPlan::compared`). From the firmware on a second takes minutes to simulate: there a
+   few boards of the matrix and their opposites speak for all, and twice what they lie apart counts as the spread.
+   With `NIHILO_EVERY_BOARD=1` all start, have the sum of their effects as before, and must be within the limits of the few.
+3. **Choice.** One board with each fault goes through the candidates. One that a meter has found before the firmware is written
+   goes no further, unless the chosen steps let it through, or a step would be there for its sake alone: then it goes
+   through all of them, and the choice is made again. Steps are taken as they find most faults for each
    second of the operator, up to 70 s, and up to 180 s where one finds a fault in 2 s that no other does (`Q006`).
    `Q014` names nets where a test point would pay off. Good boards at their extremes go through the finished plan; a
    step that one of them fails goes (`Q005`), except `Power` and `Flash` (`Q007`).
@@ -755,7 +759,7 @@ What `test.py` does in reality the simulation does like this:
 | `MeasureFarads` | the time to 63 % of that curve |
 | `MeasureDrop` | the net is pulled below ground through 2.2 kΩ from -2.8 V. A step only if a good board shows less than 0.8 V; limits leave 0.2 V more, an estimate |
 | `MeasurePlugs` | contacts of the plugs tied together, then as `MeasureOhms` |
-| `Flash` | the chip is blank until then; its programming pin has to follow a tool with 1 kΩ and 50 Ω |
+| `Flash` | the chip is blank until then, and must have its supply within 1 s, which a supervisor may keep back; its programming pin has to follow a tool with 1 kΩ and 50 Ω |
 
 `Coverage` counts one fault at a time: every part missing, every part that does not fit both ways turned by 180°, every
 joint open, every two neighbouring pads bridged with 50 mΩ. Pads are neighbours if at most 1.4 mm of bare board lie

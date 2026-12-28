@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "10 mohm, 1 %, 5 W, 2817"
+
+// Written by tools/parts from the tables that were read from its datasheet: Isabellenhütte, 22-May-2026.
+part SmtR {
+    class resistor
+    brief "SMT-R010-1.0, 10 mohm, 1 %, 5 W, 2817"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Left out: that a piece is off by up to 1 % at 25 C, and by up to 50 ppm more for each degree, one way or the other."
+    assumes "`watts` holds up to 105 C at its terminals; from there it falls to nothing at 170 C."
+    assumes "Read by one person only so far, where all else was read by two: drift (page 1)."
+    model {
+        resistor r A B ohms 10mohm
+    }
+    rating { watts 5W; ambient -65C..170C }
+    source {
+        maker "Isabellenhütte"; mpn "SMT-R010-1.0"; lcsc "C466589"
+        cpl 0deg guessed
+        price 0.9114USD; price 0.759USD from 10; price 0.6819USD from 30
+        price 0.6065USD from 100; price 0.4656USD from 500; price 0.4426USD from 1000
+        as-of "2026-10-18"; datasheet "https://www.isabellenhuette.com/hubfs/Files/Data-sheets/SMT.pdf"
+    }
+    footprint "2817" {
+        dual 2 pitch 1mm span 4mm pad 3.4mm x 4.6mm rect
+        pin1 -4.2mm 0mm
+    }
+    body 7.1mm x 4.2mm x 1mm color "#1c1c20"
+}

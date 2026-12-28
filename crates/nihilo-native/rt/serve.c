@@ -708,7 +708,7 @@ static bool get_steps(reader *r, nh_time origin) {
 }
 
 static bool sensible(const nh_check *k) {
-    if (k->kind < NH_RECEIVED || k->kind > NH_BUSY) {
+    if (k->kind < NH_RECEIVED || k->kind > NH_BLINKS) {
         return refuse("there is no expectation %d", k->kind);
     }
     if (k->kind == NH_VOLTS || k->kind == NH_EDGES) {
@@ -719,6 +719,9 @@ static bool sensible(const nh_check *k) {
     }
     if (nh_of_pixels(k) && !(nh_parts[k->index].model && nh_parts[k->index].model->frame)) {
         return refuse("`%s` is not a display", nh_parts[k->index].path);
+    }
+    if (k->kind == NH_STAYS && !(nh_parts[k->index].model && nh_parts[k->index].model->font)) {
+        return refuse("nothing can be read on `%s`", nh_parts[k->index].path);
     }
     if (k->kind == NH_BUSY && nh_parts[k->index].core < 0) {
         return refuse("`%s` has no program", nh_parts[k->index].path);
@@ -755,7 +758,7 @@ static bool get_checks(reader *r, nh_time origin) {
         if (!thinkable(to)) {
             return false;
         }
-        if (nh_of_pixels(&k) || k.kind == NH_WARMTH) {
+        if ((nh_of_pixels(&k) && k.kind != NH_BLINKS) || k.kind == NH_WARMTH) {
             k.a = INFINITY;
             k.b = -INFINITY;
         }

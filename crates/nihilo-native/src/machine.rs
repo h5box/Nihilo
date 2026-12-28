@@ -546,6 +546,7 @@ impl Whole {
             seldom: None,
             air: Vec::new(),
             steps,
+            cuts: Vec::new(),
             expects: expects.collect::<Result<_, _>>()?,
             origin: sc.origin.clone(),
         })
@@ -672,6 +673,8 @@ impl Whole {
         let mut check = check.clone();
         match &mut check {
             Expectation::Received { part, .. }
+            | Expectation::Stays { part, .. }
+            | Expectation::Blinks { part, .. }
             | Expectation::NotReceived { part, .. }
             | Expectation::Fault { part, .. }
             | Expectation::Amps { part, .. }

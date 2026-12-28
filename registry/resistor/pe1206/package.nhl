@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "10 mohm, 1 %, 1 W, 1206"
+
+// Written by tools/parts from the tables that were read from its datasheet: Yageo, revision 2, August 22, 2014.
+part Pe1206 {
+    class resistor
+    brief "PE1206FKE470R01Z, 10 mohm, 1 %, 1 W, 1206"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Left out: that a piece is off by up to 1 % at 25 C, and by up to 50 ppm more for each degree, one way or the other."
+    assumes "`watts` holds up to 70 C around it; from there it falls to nothing at 170 C."
+    assumes "It bears 5 W for 5 s."
+    model {
+        resistor r A B ohms 10mohm
+    }
+    rating { watts 1W; ambient -55C..170C }
+    source {
+        maker "Yageo"; mpn "PE1206FKE470R01Z"; lcsc "C364375"
+        cpl 0deg guessed
+        price 0.112USD; price 0.0941USD from 50; price 0.0853USD from 150
+        price 0.0786USD from 500; price 0.0718USD from 2500; price 0.0692USD from 4000
+        as-of "2026-10-17"; datasheet "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/5343/PE_Series_DS.pdf"
+    }
+    footprint "1206" {
+        dual 2 pitch 1mm span 3.7mm pad 2.5mm x 1.84mm rect
+        pin1 -3.6mm 0mm
+    }
+    body 3.2mm x 1.6mm x 0.85mm color "#1c1c20"
+}

@@ -206,6 +206,11 @@ The board stands beside the simulated device, which runs on as always. **As long
 (docs/STATUS.md). [examples/truth/rp2040-live](../examples/truth/rp2040-live/README.md) is made for the first one: a small board from a shop, no soldering, and nothing that moves.
 [examples/truth/rp2040-servo](../examples/truth/rp2040-servo/README.md) is for what comes after it: a ring of lights, and then the first thing that moves, a small servo.
 
+**A program for the RAM through that very cable.** `nihilo dev --device COM5 --load` first hands the program of the source to the boot loader that ST has put into its chips (application note AN3155), waits up
+to a minute for somebody to press the reset of the board, asks which chip it is, writes the program into the RAM, reads it back and starts it. Of the commands of that boot loader it knows those five things
+and none that erases, writes a flash or changes a protection. It needs `memory = "ram"` in `nihilo.toml` and a package that names the boot loader; so far that is the STM32F103, see
+[examples/truth/stm32f103-live](../examples/truth/stm32f103-live/README.md). With the supply the program is gone.
+
 - `rows` has its numbers beside the simulated ones: `{"do":"rows","of":["volts V3V3","real volts V3V3"],"every":0.01}`. Each row has what the board said last. The two part in time, for nobody tells the
   simulation what happens to the board.
 - `real` in the first message, and a line `real` for whoever listens each time something about it changes, has `is`: `closed` if the port cannot be used, with the `error`; `silent` if nobody says who is there;

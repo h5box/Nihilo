@@ -172,7 +172,7 @@ pub fn keeping(dir: PathBuf) -> Result<Option<Keeping>, Diag> {
     };
     text.to_str().and_then(read).ok_or_else(|| {
         let text = format!("{ANSWERS} is `{}`", text.to_string_lossy());
-        Diag::error("T022", text).help("`keep`, `off`, `check` or a share such as `check=7`; or leave it out")
+        Diag::error("T023", text).help("`keep`, `off`, `check` or a share such as `check=7`; or leave it out")
     })
 }
 

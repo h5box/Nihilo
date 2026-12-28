@@ -2,7 +2,6 @@
 //! unplugged, wired wrong and wired right again while it runs.
 
 use super::attack::Move;
-use crate::plan::faults::extra_def;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 

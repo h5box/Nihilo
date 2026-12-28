@@ -1,0 +1,5 @@
+# Littelfuse, 12/01/25
+part,what,pin,low,high,page
+N0453,amps,,,10A,2
+N0453,volts,,,125V,2
+N0453,ambient,,-55C,125C,4

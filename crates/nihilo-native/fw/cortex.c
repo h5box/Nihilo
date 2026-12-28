@@ -19,6 +19,11 @@ __attribute__((noreturn)) void Reset_Handler(void) {
     /* A program that starts another one leaves its vectors behind. */
     CORTEX_VTOR = (uint32_t)(uintptr_t)_vectors;
 #endif
+#ifdef __ARM_ARCH_7M__
+    /* A Cortex-M3 before r2p0 begins with this bit clear, and a handler written in C may have a stack that is no
+     * multiple of 8 then. */
+    CORTEX_REG(0xe000ed14) |= 1u << 9;
+#endif
 #ifdef __ARM_FP
     CORTEX_CPACR |= 0xfu << 20;
     cortex_sync();

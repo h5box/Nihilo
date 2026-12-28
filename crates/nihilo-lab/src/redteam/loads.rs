@@ -72,7 +72,7 @@ pub fn elsewhere(stand: &Stand, judge: &Scenario, w: &mut Watch) -> Result<Vec<A
     let all: Vec<&Scenario> = std::iter::once(judge).chain(others).collect();
     w.say("looking for loads that are not at work in every scenario");
     let courses = w
-        .each_of_few("what takes power", &all, |sc| format!("`{}`", sc.name), |sc| course(stand, sc))?
+        .each_of_few("what takes power", &all, |sc| sc.name.clone(), |sc| course(stand, sc))?
         .into_iter()
         .collect::<Result<Vec<_>, _>>()?;
     let (usual, courses) = courses.split_first().expect("one for each scenario");

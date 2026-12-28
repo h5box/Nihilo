@@ -28,8 +28,10 @@ pub fn nihilo(dir: &Path, args: &[&str]) -> Value {
 }
 
 pub fn nihilo_with(dir: &Path, args: &[&str], env: &[(&str, &str)]) -> Value {
-    let env = env.iter().copied();
+    let (env, begin) = (env.iter().copied(), std::time::Instant::now());
     let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(dir).envs(env).arg("--json").args(args).output().unwrap();
+    // `-- --nocapture` tells where the time of a test goes.
+    println!("{:.1} s: nihilo {}", begin.elapsed().as_secs_f64(), args.join(" "));
     let text = String::from_utf8(out.stdout).unwrap();
     let v: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}\n{}", String::from_utf8_lossy(&out.stderr)));
     assert_eq!(v["ok"] == true, out.status.success());

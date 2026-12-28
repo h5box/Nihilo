@@ -573,6 +573,9 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     return Err(missing_file(file, arg, pkg));
                 }
                 program = files.model_text(of, &name, arg)?;
+                if program.contains(FIRMWARE) {
+                    return Err(no_model(file, of, arg));
+                }
                 def.behavior = Some(behavior(n, file, &program, def)?);
             }
             "mcu" => mcu = Some(mcu_info(n, files, diags)),
@@ -708,6 +711,28 @@ pub fn drivers(a: &mut Args, files: &PackageFiles) -> Result<Vec<String>, Diag> 
 fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {
     let who = if pkg.path.is_empty() { "a part outside a package".into() } else { format!("package {}", pkg.path) };
     Diag::error("E023", format!("{who} has no file `{file}`")).at(&arg.span)
+}
+
+/// What drivers for firmware include, and no model does.
+const FIRMWARE: &str = "#include \"hal.h\"";
+
+/// A driver where a model belongs. Most often the model lies beside it.
+fn no_model(file: &str, of: &Package, arg: &Arg) -> Diag {
+    let model = |name: &&String| name.ends_with(".c") && of.text(name).is_some_and(|text| text.contains("nh_model"));
+    let models: Vec<String> = of
+        .files
+        .keys()
+        .filter(model)
+        .map(|name| match file.rsplit_once('/') {
+            Some((at, _)) => format!("`{at}/{}`", name.rsplit('/').next().unwrap_or(name)),
+            None => format!("`{name}`"),
+        })
+        .collect();
+    let help = match models.is_empty() {
+        true => "a model includes `nh_model.h` and defines a `const nh_model`; what firmware calls belongs behind `driver`".into(),
+        false => format!("what firmware calls belongs behind `driver`; beside it lies the model {}", models.join(" or ")),
+    };
+    Diag::error("E023", format!("`{file}` is a driver for firmware and no model of a part: it includes `hal.h`")).at(&arg.span).help(help)
 }
 
 /// Cross-field sanity: things that would otherwise surface as wrong hardware.
@@ -1312,12 +1337,14 @@ const SOURCE_WORDS: &[&str] = &[
     "basic",
     "standard-only",
     "bake",
+    "handling",
     "by-hand",
     "fitting",
 ];
 
 /// All but the price, which may fall with the quantity.
-const SOURCE_ONCE: &[&str] = &["maker", "mpn", "lcsc", "supplier", "cpl", "look-for", "lifecycle", "datasheet", "as-of", "fitting"];
+const SOURCE_ONCE: &[&str] =
+    &["maker", "mpn", "lcsc", "supplier", "cpl", "look-for", "lifecycle", "datasheet", "as-of", "fitting", "handling"];
 
 fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
     let mut a = Args::new(n);
@@ -1342,6 +1369,15 @@ fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
         "basic" => s.basic = true,
         "standard-only" => s.standard_only = true,
         "bake" => s.bake = true,
+        "handling" => loop {
+            let what = a.one_of("what must not be done to it", HANDLING)?;
+            if !s.handling.contains(&what) {
+                s.handling.push(what);
+            }
+            if a.peek().is_none() {
+                break;
+            }
+        },
         "by-hand" => s.by_hand = true,
         "fitting" => s.fitting = Some(a.string("what to mind when soldering it by hand")?.into()),
         "look-for" => s.look_for = Some(a.string("what to look for in the assembler's preview")?.into()),
@@ -1365,6 +1401,9 @@ fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
 
 const LIFECYCLES: &Words<Lifecycle> =
     &[("active", Lifecycle::Active), ("not-recommended", Lifecycle::NotRecommended), ("obsolete", Lifecycle::Obsolete)];
+
+const HANDLING: &Words<Handling> =
+    &[("once", Handling::Once), ("last", Handling::Last), ("no-wash", Handling::NoWash), ("leave-cover", Handling::LeaveCover)];
 
 // ------------------------------------------------------------------- ports, functions, needs
 
@@ -1862,12 +1901,14 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         startup: Vec::new(),
         linker_script: String::new(),
         ram_script: None,
+        rom_loader: None,
         native: false,
         uf2: None,
         include: String::new(),
         cflags: Vec::new(),
         program: None,
         programmer: None,
+        ram_program: None,
     };
     const WORDS: &[&str] = &[
         "isa",
@@ -1884,11 +1925,13 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         "startup",
         "linker-script",
         "ram-script",
+        "rom-loader",
         "uf2",
         "native",
         "include",
         "cflags",
         "program",
+        "ram-program",
     ];
     let block = n.block.as_deref().unwrap_or(&[]);
     let single: Vec<&str> = WORDS.iter().copied().filter(|w| !["window", "bus"].contains(w)).collect();
@@ -1979,6 +2022,12 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
             }
             "linker-script" => m.linker_script = file(&mut a)?,
             "ram-script" => m.ram_script = Some(file(&mut a)?),
+            "rom-loader" => {
+                let chip = a.count("the number of the chip")?;
+                let bytes = a.positive(Unit::Byte)? as u32;
+                a.eat("at");
+                m.rom_loader = Some(RomLoader { chip, ram: MemoryRange { base: a.count("an address")?, bytes } });
+            }
             "native" => m.native = true,
             "uf2" => m.uf2 = Some(a.count("the number of a family")?),
             "include" => {
@@ -1994,12 +2043,16 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
                     m.cflags.push(a.string("a compiler flag")?.into());
                 }
             }
-            "program" => {
+            word @ ("program" | "ram-program") => {
                 let arg = a.next("a command")?;
                 let command = arg.str().filter(|c| c.split_whitespace().any(|word| word.contains("{image}")));
-                m.program = Some(command.ok_or_else(|| wrong(arg, "a command in quotes with `{image}` in it"))?.into());
-                if a.peek().is_some() {
-                    m.programmer = Some(a.string("the programmer that this command needs, in quotes")?.into());
+                let command = command.ok_or_else(|| wrong(arg, "a command in quotes with `{image}` in it"))?.to_string();
+                let with = a.peek().is_some().then(|| a.string("the programmer that this command needs, in quotes").map(String::from));
+                let with = with.transpose()?;
+                if word == "program" {
+                    (m.program, m.programmer) = (Some(command), with);
+                } else {
+                    m.ram_program = Some((command, with));
                 }
             }
             _ => return Ok(false),
@@ -3005,6 +3058,7 @@ mod tests {
         let s = source(r#"cpl 90deg at 1mm 2mm seen; look-for "its ear"; bake; fitting "Not too hot.""#);
         assert_eq!(s.cpl, Some(CplFrame { x_mm: 1.0, y_mm: 2.0, rot_deg: 90.0, proof: CplProof::Seen }));
         assert_eq!((s.look_for.as_deref(), s.bake, s.fitting.as_deref()), (Some("its ear"), true, Some("Not too hot.")));
+        assert_eq!(source("cpl 0deg; handling once no-wash").handling, [Handling::Once, Handling::NoWash]);
         assert_eq!(source("cpl 90deg alike").cpl.unwrap().proof, CplProof::Alike);
         assert_eq!(source("cpl 90deg").cpl.unwrap().proof, CplProof::Compared);
     }

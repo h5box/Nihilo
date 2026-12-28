@@ -1,0 +1,6 @@
+# Omron, Cat. No. A162-E1-07, 0318(0207)
+# Read by one reader.
+part,what,pin,low,high,page
+B3u3000,volts,,,12V,1
+B3u3000,amps,,,50mA,1
+B3u3000,ambient,,-25C,70C,1

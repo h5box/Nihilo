@@ -1,0 +1,15 @@
+# Texas Instruments, SBOS777D, revision D, JULY 2020
+part,what,pin,low,high,page
+Opa388,absolute,OUT1,,,-
+Opa388,operating,VEE,-2.75V,0V,6
+Opa388,absolute,IN1P,,,-
+Opa388,over-supply,IN1P,,0.5V,6
+Opa388,absolute,IN1N,,,-
+Opa388,over-supply,IN1N,,0.5V,6
+Opa388,absolute,VCC,,6V,6
+Opa388,operating,VCC,1.25V,5.5V,6
+Opa388,theta-ja,,,145.7C/W,6
+Opa388,junction,,,150C,6
+Opa388,ambient,,-40C,125C,6
+Opa388,esd-hbm,,,4000V,6
+Opa388,watts,,,,-

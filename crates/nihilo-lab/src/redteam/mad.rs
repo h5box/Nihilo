@@ -2,7 +2,7 @@
 //! `safety` promises has to hold.
 
 use super::harm::{HEAT_SECONDS, worst};
-use crate::crew::{Clock, interrupted};
+use crate::crew::{Clock, UnderWay, interrupted};
 use crate::faults::watch;
 use crate::kept::{self, Keep};
 use crate::mad::{AT_ONCE, PER_SECOND, word};
@@ -426,11 +426,17 @@ pub fn gone(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Wa
     let (cancel, all) = (w.cancel, Vec::from_iter(0..patterns.len()));
     // One story after the other, so that each is kept as soon as it is over.
     for (before, i) in missing.into_iter().enumerate() {
-        let news = |done: usize, _: &Result<Seen, Diag>| {
+        let news = |done: usize, _: &Result<Seen, Diag>, under: &UnderWay| {
             let done = before * patterns.len() + done;
-            clock.strikes(done, 20).then(|| format!("{done}/{total} runs{}", clock.left(done)))
+            clock.strikes(done, 20).then(|| format!("{done}/{total} runs{}", clock.left(done, under)))
         };
-        let runs = w.each(&all, |k| play(&mad, d, &stories[i], &patterns[*k], cancel), news)?;
+        let runs = w.each_named(
+            "firmware gone mad",
+            &all,
+            |_| stories[i].sc.name.clone(),
+            |k| play(&mad, d, &stories[i], &patterns[*k], cancel),
+            news,
+        )?;
         if let Some(e) = runs.iter().filter_map(|r| r.as_ref().err()).find(|e| e.code == "T011") {
             return Err(e.clone().into());
         }

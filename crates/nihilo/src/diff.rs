@@ -202,6 +202,8 @@ impl Promise {
         let (what, of, when, time) = match check {
             Expectation::Received { part: p, text, from, by } => ("receives", format!("{} {text}", part(p)), Sometime, (*from, *by)),
             Expectation::NotReceived { part: p, text, from, to } => ("never", format!("{} {text}", part(p)), Throughout, (*from, *to)),
+            Expectation::Stays { part: p, text, from, to } => ("always", format!("{} {text}", part(p)), Throughout, (*from, *to)),
+            Expectation::Blinks { part: p, from, to, .. } => ("pulses", part(p), Mean, (*from, *to)),
             Expectation::Fault { part: p, text, from, by } => ("fault", format!("{} {text}", part(p)), Sometime, (*from, *by)),
             Expectation::Volts { net: n, from, to, .. } => ("volts", net(n), Throughout, (*from, *to)),
             Expectation::Amps { part: p, from, to, .. } => ("current", part(p), Mean, (*from, *to)),
@@ -209,7 +211,7 @@ impl Promise {
             Expectation::Busy { part: p, from, to, .. } => ("busy", part(p), Throughout, (*from, *to)),
             Expectation::Frequency { net: n, from, to, .. } => ("frequency", net(n), Mean, (*from, *to)),
             Expectation::Pulses { net: n, from, to, .. } => ("pulses", net(n), Mean, (*from, *to)),
-            Expectation::Lit { part: p, by: Some(by), .. } => ("lit", part(p), Sometime, (0.0, *by)),
+            Expectation::Lit { part: p, from, by: Some(by), .. } => ("lit", part(p), Sometime, (*from, *by)),
             Expectation::Lit { part: p, by: None, .. } => ("lit", part(p), Alone, (0.0, 0.0)),
             Expectation::LitThroughout { part: p, from, to, .. } => ("lit", part(p), Throughout, (*from, *to)),
             Expectation::Color { part: p, .. } | Expectation::ColorThroughout { part: p, .. } => ("color", part(p), Alone, (0.0, 0.0)),
@@ -230,11 +232,13 @@ impl Promise {
                 return Promise { subject: format!("{} {}", m.units[*unit].name, p.subject), ..p };
             }
             Of::Motion { joint: j, what, range, from, to } => (format!("{what:?} {}", joint(j)), When::Throughout, (*from, *to), *range),
-            Of::MotionBy { joint: j, what, range, by } => (format!("{what:?} {} by", joint(j)), When::Sometime, (0.0, *by), *range),
+            Of::MotionBy { joint: j, what, range, from, by } => (format!("{what:?} {} by", joint(j)), When::Sometime, (*from, *by), *range),
             Of::Stands { link, what, range, from, to } => {
                 (format!("{what:?} {}", m.links[*link].name), When::Throughout, (*from, *to), *range)
             }
-            Of::StandsBy { link, what, range, by } => (format!("{what:?} {} by", m.links[*link].name), When::Sometime, (0.0, *by), *range),
+            Of::StandsBy { link, what, range, from, by } => {
+                (format!("{what:?} {} by", m.links[*link].name), When::Sometime, (*from, *by), *range)
+            }
             Of::Temperature { unit, part, range, from, to } => {
                 let part = &m.design(*unit).parts[*part].path;
                 (format!("temperature {}/{part}", m.units[*unit].name), When::Throughout, (*from, *to), *range)
@@ -242,8 +246,8 @@ impl Promise {
             Of::Sees { unit, part, what, from, to } => {
                 (format!("{} sees {}", camera(*unit, *part), m.seen(*what)), When::Throughout, (*from, *to), all)
             }
-            Of::SeesBy { unit, part, what, by } => {
-                (format!("{} sees {} by", camera(*unit, *part), m.seen(*what)), When::Sometime, (0.0, *by), all)
+            Of::SeesBy { unit, part, what, from, by } => {
+                (format!("{} sees {} by", camera(*unit, *part), m.seen(*what)), When::Sometime, (*from, *by), all)
             }
             Of::Rest { joint: j, by } => {
                 let all = Range::new(0.0, machine::REST_SPEED);
@@ -316,10 +320,14 @@ fn stories(d: &Design) -> Vec<Story> {
             let node = x.node.map(|n| format!("node {n} ")).unwrap_or_default();
             format!("at {} {node}{}", seconds(x.at), action(d, &x.action))
         }));
+        events.extend(s.cuts.iter().map(|c| {
+            let node = c.node.map(|n| format!("node {n} ")).unwrap_or_default();
+            format!("at {} {node}{}", seconds(c.at), c.told(d))
+        }));
         let promises = s.expects.iter().map(|e| Promise::of_device(d, e.node, &e.check, &e.text)).collect();
         Story { name: s.name.clone(), events, promises }
     };
-    d.scenarios.iter().map(story).collect()
+    d.stories().map(story).collect()
 }
 
 fn stories_of_machine(m: &machine::Machine) -> Vec<Story> {

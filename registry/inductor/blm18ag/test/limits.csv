@@ -1,0 +1,4 @@
+# Murata, a document without number or date
+part,what,pin,low,high,page
+Blm18ag,amps,,,500mA,2
+Blm18ag,ambient,,-55C,125C,1

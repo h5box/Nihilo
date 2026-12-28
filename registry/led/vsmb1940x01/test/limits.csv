@@ -1,0 +1,8 @@
+# Vishay, 81933, revision 1.6, 24-Mar-2025
+part,what,pin,low,high,page
+Vsmb1940x01,amps,,,100mA,1
+Vsmb1940x01,volts,,,5V,1
+Vsmb1940x01,peak-amps,,,200mA,1
+Vsmb1940x01,junction,,,100C,1
+Vsmb1940x01,ambient,,-40C,85C,1
+Vsmb1940x01,watts,,,160mW,1

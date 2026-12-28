@@ -195,6 +195,8 @@ fn sent_back(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
     let recommended = between(printer(&spec.material).walls, sorted[0]);
     // What was made later is what left so little.
     let (mut thinnest, mut flimsy) = (None::<(f64, V, usize)>, 0.0);
+    // The thinnest wall beside each feature, for whoever has to look at all of them.
+    let mut walls: BTreeMap<usize, (f64, V)> = BTreeMap::new();
     // A sheet lies flat on the bed and may be one layer. What is thin in two directions stands somewhere.
     let mut flat = None::<V>;
     for s in &spots {
@@ -211,8 +213,12 @@ fn sent_back(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
         if is_flimsy && dot(*flat.get_or_insert(s.out), s.out).abs() < PARALLEL {
             flimsy += s.area;
         }
+        let beside = s.feature.max(other);
+        if walls.get(&beside).is_none_or(|w| thick < w.0) {
+            walls.insert(beside, (thick, s.at));
+        }
         if thinnest.is_none_or(|t| thick < t.0) {
-            thinnest = Some((thick, s.at, s.feature.max(other)));
+            thinnest = Some((thick, s.at, beside));
         }
     }
     if let Some((thick, at, feature)) = thinnest {
@@ -227,7 +233,13 @@ fn sent_back(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
                 let help = "make the form thicker or move the cut away from its edge; if it is meant, write `thin NAME 0.6mm` with the name of the feature";
                 (format!(", beside {}", name(feature)), help)
             };
-            let mut d = told(format!("has a wall of {thick:.2} mm at {}{beside}; a part of this size needs {good:.1} mm", place(at)), help);
+            // Each is a wall of its own: allowing one allows no other.
+            walls.retain(|f, (mm, _)| *f != feature && *mm < good - 2.0 * ERROR_MM);
+            let more: Vec<String> =
+                walls.iter().map(|(f, (mm, at))| format!("one of {mm:.2} mm at {}, beside {}", place(*at), name(*f))).collect();
+            let more = if more.is_empty() { String::new() } else { format!(", and {}", more.join(", ")) };
+            let what = format!("has a wall of {thick:.2} mm at {}{beside}{more}; a part of this size needs {good:.1} mm", place(at));
+            let mut d = told(what, help);
             d.subject = vec![name(feature)];
             d.span.clone_from(&spec.features[feature].span);
             if thick < least {

@@ -433,7 +433,7 @@ pub fn subject(e: &Expectation) -> Option<String> {
 /// The same, even if a dead device would do.
 pub fn about(e: &Expectation) -> Option<String> {
     Some(match e {
-        Expectation::Received { part, .. } => format!("text {part}"),
+        Expectation::Received { part, .. } | Expectation::Stays { part, .. } => format!("text {part}"),
         Expectation::NotReceived { .. } => return None,
         Expectation::Fault { part, .. } => format!("fault {part}"),
         Expectation::Volts { net, .. } => format!("volts {net}"),
@@ -441,7 +441,8 @@ pub fn about(e: &Expectation) -> Option<String> {
         Expectation::Busy { part, .. } => format!("busy {part}"),
         Expectation::Temperature { part, .. } => format!("temperature {part}"),
         Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => format!("edges {net}"),
-        Expectation::Lit { part, .. }
+        Expectation::Blinks { part, .. }
+        | Expectation::Lit { part, .. }
         | Expectation::LitThroughout { part, .. }
         | Expectation::Color { part, .. }
         | Expectation::ColorThroughout { part, .. } => format!("light {part}"),
@@ -458,7 +459,7 @@ pub fn edges(e: &Expectation) -> Option<NetId> {
 
 /// What a terminal received that is promised a text.
 fn heard<'r>(d: &Design, e: &Expectation, n: &'r NodeReport) -> Option<&'r str> {
-    let Expectation::Received { part, .. } = e else { return None };
+    let (Expectation::Received { part, .. } | Expectation::Stays { part, .. }) = e else { return None };
     n.consoles.get(&d.parts[*part].path).map(String::as_str)
 }
 
@@ -473,7 +474,7 @@ fn says_so(d: &Design, e: &Expectation, c: &CheckResult, n: &NodeReport, share: 
 fn excused(d: &Design, stay: &[NetId], e: &Expectation, c: &CheckResult, n: &NodeReport) -> bool {
     match e {
         // It says something else, and only its scenarios could tell whether that is right.
-        Expectation::Received { .. } => heard(d, e, n).is_some_and(|h| !h.trim().is_empty()),
+        Expectation::Received { .. } | Expectation::Stays { .. } => heard(d, e, n).is_some_and(|h| !h.trim().is_empty()),
         // Something that the device says when it has reason to.
         Expectation::NotReceived { text, .. } => wanted_somewhere(d, text),
         Expectation::Volts { net, .. } => !stay.contains(net),
@@ -485,6 +486,7 @@ fn excused(d: &Design, stay: &[NetId], e: &Expectation, c: &CheckResult, n: &Nod
         | Expectation::Busy { .. }
         | Expectation::Frequency { .. }
         | Expectation::Pulses { .. }
+        | Expectation::Blinks { .. }
         | Expectation::LitThroughout { .. }
         | Expectation::ColorThroughout { .. } => true,
     }

@@ -109,11 +109,6 @@ pub struct Seen {
     pub simulated: f64,
 }
 
-/// The name of the one that takes longest.
-fn longest(row: &[&Proof]) -> String {
-    row.iter().max_by(|a, b| a.seconds().total_cmp(&b.seconds())).map_or(String::new(), |p| format!("`{}`", p.scenario.name))
-}
-
 impl<'a> Stand<'a> {
     /// Starts devices and lets them come to work.
     pub fn new(bench: Bench<'a>, mut feeds: Vec<Feed>, proof: Proof, others: Vec<Proof>, moments: &[Start]) -> Result<Stand<'a>, Diag> {
@@ -227,8 +222,13 @@ impl<'a> Stand<'a> {
             };
             self.undisturbed(*start, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
         };
+        // Of several the longest is what one waits for.
+        let name = |(_, row): &(Start, Vec<&Proof>)| {
+            let longest = row.iter().max_by(|a, b| a.scenario.duration.total_cmp(&b.scenario.duration));
+            longest.map_or(String::new(), |p| p.scenario.name.clone())
+        };
         let mut seen = Vec::new();
-        for ((start, row), runs) in rows.iter().zip(w.each_of_few("the undisturbed device", &rows, |(_, row)| longest(row), play)?) {
+        for ((start, row), runs) in rows.iter().zip(w.each_of_few("the undisturbed device", &rows, name, play)?) {
             seen.extend(row.iter().zip(runs?).map(|(p, run)| (p.scenario.name.clone(), *start, run)));
         }
         for p in &mut proofs {
@@ -288,7 +288,7 @@ impl<'a> Stand<'a> {
         let seen = w.each_of_few(
             "what the device does by itself when the world changes",
             &runs,
-            |(i, ..)| format!("`{}`", calm[*i].1.scenario.name),
+            |(i, ..)| calm[*i].1.scenario.name.clone(),
             play,
         )?;
         for ((i, start, turned), kept) in runs.iter().zip(seen) {
@@ -321,7 +321,7 @@ impl<'a> Stand<'a> {
             })
         };
         let seen = w
-            .each_of_few("the device at other supplies", &runs, |(_, f, _)| f.name.clone(), play)?
+            .each_of_few("the device at other supplies", &runs, |(_, f, volts)| format!("{} at {volts} V", f.name), play)?
             .into_iter()
             .collect::<Result<Vec<_>, Diag>>()?;
         let mut fed = self.proof.clone();

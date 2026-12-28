@@ -1,0 +1,4 @@
+part,pad,name,kind
+Ref33,1,IN,power-in
+Ref33,2,OUT,power-out
+Ref33,3,GND,ground
