@@ -14,15 +14,15 @@ sha256 = "af3ebb950bf5441eda64dcafa8cb23bbc9ccd457c659390b8fe4ca06dbc00da5"
 
 [packages."mcu/at32m41x"]
 version = "0.1.0"
-sha256 = "3a9967a8930b85e7c5a10a3cd85eb4f0344beacb8fb60de35a516d190bf26b99"
+sha256 = "af76d98b6185673dec41e7c692d41175d1b618dab269655b2676626a5e39fad7"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "78f8b8a7706e0b484cbc48ac44f1512eab661de88e22de5782d75e1d2dc27dba"
+sha256 = "62ae4c1a6bcc7e835c0c78a1c5685bbd50a0072dcbd4e43a5202bbba235b4a75"
 
 [packages."mcu/stm32f4"]
 version = "0.1.0"
-sha256 = "65e1a988f4947167a53d2ae091b9ab350dd4648c3d1cfb2be48146b3f7cb1237"
+sha256 = "8df3ad24921e5c12c1c6daacc0728a8491308e877c5781686ff66e6126f3e027"
 
 [packages."model/converter"]
 version = "1.0.0"
