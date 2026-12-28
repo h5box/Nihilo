@@ -1,0 +1,9 @@
+- Source PDF: Lite-On `DS22-2009-0072` Rev. B (`02/15/2020`), 14 pp (cover p.1, datasheet pp.2–13, Mouser trailer p.14).
+- Dual-color AlInGaP LED (Water Clear lens): pins 1=`AG` (Green anode), 2=`AR` (Red anode), 3=`KG` (Green cathode), 4=`KR` (Red cathode).
+- `IR` max is `10uA` at `VR=5V` (p.5); peak wavelengths `574nm` (Green) and `639nm` (Red) (p.5).
+- p.5 `VF` test condition prints `VR=5V` under `IF=20mA` (obvious table typo; `VR=5V` belongs only to `IR`).
+- `intensity` spans bins M–Q (`18.0..112.0mcd`, ±15% bin tolerance, p.6); Green `λd` spans bins C–E (`567.5..576.5nm`, ±1nm, p.6; typ `571nm` p.5). No Red `λd` bin table.
+- `forward_curve` digitized from Fig.2 (p.7): curves cross near `20mA`/`2.00V`; at low current Red is lower (`1.65V` at 1mA, `1.79V` at 5mA) and Green higher (`1.76V`, `1.87V`), matching labels at 50mA (Green left, Red right).
+- No `Tj` or ESD HBM voltage rating printed anywhere (`-`). Peak forward current `80mA` at 1/10 duty (`10%`), 0.1ms pulse (p.3).
+- Package outline (p.2, ±0.10mm default): `1.60×0.80×0.55mm`, pads `0.40×0.30mm` (2 rows of 2; gap not directly dimensioned for `pitch`).
+- Land pattern (p.8): `land_outer=1.70mm`, `land_inner=0.70mm`, total width `1.10mm`, along-row gap `0.30mm` (implies `0.40×0.50mm` pads, not printed directly).

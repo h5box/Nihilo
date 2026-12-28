@@ -1,0 +1,10 @@
+- Source: unmodified KNF datasheet `KNF 01/2019` fetched from `kiptm.ru` mirror (robots.txt allows `/images/`) to avoid colliding on `knf.com` with H94.
+- Excluded `NMS020KPDC-L_6V` (31 g, 43.2 mm, 2.8×0.4 terminals, 0.28 A): different case/variant not in target list.
+- `pins.csv`: `NMS020KPDC-S_6V` is brushed DC (`PLUS`/`MINUS` `passive`); `NMS020KPDC-B_6V` is 2-wire brushless DC with internal drive electronics (`PLUS` `power-in`, `MINUS` `ground`).
+- Connections: `-S` has `2.0×0.2 mm` solder tabs protruding `1.8 mm` (red mark `+`); `-B` has `AWG26` flying leads (`150±15 mm`, `5.5±0.5 mm` stripped, red `+`, black `-`).
+- `suction`: table prints `Ultimate vacuum (mbar abs.) = 500`, matching flow-curve axis ending at `-500 mbar rel`; recorded `500 mbar` (= `0.5 bar` vacuum).
+- `free_current`/`loaded_current` left `-` (not tabulated; `pump` form does not mark them `curve`). Curves (pp. 2–3) show ~170 mA (`-S`) / ~165 mA (`-B`) at 0 mbar and ~210 mA (`-S`) / ~190–220 mA (`-B`) at +500 mbar.
+- Note `-S` flow curve is dotted ("intermittent only") below ~-200 mbar and above +200 mbar; `-B` curve is solid across -450..+500 mbar.
+- `ambient`: `+5 °C to +40 °C` standard; `-20 °C to +60 °C` on request.
+- `case.csv`: body length `46.5 mm` (`-S`) / `42.8 mm` (`-B`), width `16.9 mm`, height `31 mm`; motor Ø `15.5 mm` (`-S`) / `15 mm` (`-B`), head length `28.5 mm`, barbs Ø `3.4 mm` × `6 mm` long on `10 mm` pitch.
+- Noise, life, start voltage are not printed in this datasheet.

@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,KNF,,,,,-
+title,NMP015 SERIES MICRO DIAPHRAGM GAS PUMPS,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,01/2019,,,,,4
+address,https://kiptm.ru/images/Production/KNF/micro_pumps/KNF-NMP015.pdf,,,,,-
+sha256,55b81c55add96eb3e1c5d42b04f044dfa669783d89f0ef8d428339a7d6590826,,,,,-
+pages,5,,,,,-
+number,NMP015KPDC-M_12V,NMP015KPDC-M,5C..40C,-,-,2
+number,NMP015KPDC-B_12V,NMP015KPDC-B,5C..40C,-,flow=1.3l/min amps=0.15A,3
+number,NMP015KPDC-M_6V,NMP015KPDC-M,5C..40C,-,nominal_voltage=6V flow=1.5l/min amps=0.38A,2
+number,NMP015KPDC-B_6V,NMP015KPDC-B,5C..40C,-,nominal_voltage=6V flow=1.3l/min amps=0.29A,3

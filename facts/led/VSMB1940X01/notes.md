@@ -1,0 +1,8 @@
+- Single orderable `VSMB1940X01` (0805, 3000 pcs/reel, p1); AEC-Q101 qualified. No ESD rating printed.
+- `peak-amps` uses repetitive peak forward current `IFM = 200 mA` (`tp/T = 0.5` -> `pulse_duty = 50%`, `tp = 100 us`); single-pulse surge `IFSM = 1 A` (`tp = 100 us`) is also listed on p1.
+- `forward` and `intensity` take the first table row (`IF = 100 mA, tp = 20 ms`); second rows (`IF = 1 A, tp = 100 us`) are `2.2 V` typ and `60 mW/sr` typ (p2). Radiant power `φe` is `40 mW` typ at `100 mA`.
+- `forward_curve` digitized from Fig. 3 (p3, `tp = 100 us, tp/T = 0.001`): `1.11 V` (1 mA), `1.15 V` (5 mA), `1.33 V` (100 mA).
+- p2 prints half-angle `φ = ±60°`; full viewing angle `2θ½ = 120°` (confirmed on Fig. 8, p3).
+- p4 (`6.541-5064.01-4`, Issue 2) has blanket note "Not indicated tolerances ±0.1" (not printed behind individual values, so nominal dims are entered as `typical`). Wrap-around pads are full body width with side notches and a dashed diagonal chamfer mark on the anode end (die sits on cathode end).
+- `land_centres` and `land_outer` are not printed on p4 (`land_inner = 0.6`, `land_length = 1`, `land_width = 1.45` mm). `lead_width` is not separately dimensioned.
+- `RthJA = 270 K/W` (JESD 51, p1). MSL 3, 168 h floor life (p1, p4).

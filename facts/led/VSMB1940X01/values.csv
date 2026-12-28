@@ -1,0 +1,10 @@
+item,least,typical,most,unit,condition,page
+colour,-,infrared,-,-,-,1
+wavelength,-,940,-,nm,if=30mA,2
+forward,1.15,1.35,1.6,V,if=100mA; tp=20ms,2
+forward_curve,-,1.11,-,V,if=1mA; tp=100us tp/T=0.001,3
+forward_curve,-,1.15,-,V,if=5mA; tp=100us tp/T=0.001,3
+forward_curve,-,1.33,-,V,if=100mA; tp=100us tp/T=0.001,3
+intensity,3,6,12,mW/sr,if=100mA; tp=20ms,2
+angle,-,120,-,deg,-,2
+pulse_duty,-,50,-,%,-; tp=100us,1

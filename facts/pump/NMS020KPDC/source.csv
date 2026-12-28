@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,KNF,,,,,1
+title,NMS020 SERIES MICRO DIAPHRAGM GAS PUMPS,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,01/2019,,,,,4
+address,https://kiptm.ru/images/Production/KNF/micro_pumps/KNF-NMS020.pdf,,,,,-
+sha256,4935371a688e9c24c61c6b1667a3c96b821a3804d0cf42422d8c653c665b5146,,,,,-
+pages,5,,,,,-
+number,NMS020KPDC-S_6V,NMS020-S,5C..40C,-,-,1
+number,NMS020KPDC-B_6V,NMS020-B,5C..40C,-,amps=0.25A flow=1.6l/min mass=25g,1

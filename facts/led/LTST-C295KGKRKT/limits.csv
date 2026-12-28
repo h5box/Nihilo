@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+LTST-C295KGKRKT:green,amps,,-,30mA,3
+LTST-C295KGKRKT:green,peak-amps,,-,80mA,3
+LTST-C295KGKRKT:green,volts,,-,5V,3
+LTST-C295KGKRKT:green,watts,,-,75mW,3
+LTST-C295KGKRKT:green,ambient,,-30C,85C,3
+LTST-C295KGKRKT:green,junction,,-,-,-
+LTST-C295KGKRKT:green,esd-hbm,,-,-,-
+LTST-C295KGKRKT:red,amps,,-,30mA,3
+LTST-C295KGKRKT:red,peak-amps,,-,80mA,3
+LTST-C295KGKRKT:red,volts,,-,5V,3
+LTST-C295KGKRKT:red,watts,,-,75mW,3
+LTST-C295KGKRKT:red,ambient,,-30C,85C,3
+LTST-C295KGKRKT:red,junction,,-,-,-
+LTST-C295KGKRKT:red,esd-hbm,,-,-,-
