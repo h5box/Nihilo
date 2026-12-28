@@ -75,7 +75,8 @@ board, such as a cell, and `mpn` where a number of the tables has `_` for a blan
 
 - **Nothing is guessed.** A number that is missing, or a `?` where two readers did not agree, gives a line that says which, and no package.
   What no document tells and a model still needs is an estimate and marked in the package.
-  A cell that was looked up in the same document later stands with its page in `tools/parts/looked-up.csv`; it fills open cells only.
+  A cell that was looked up in the same document later stands with its page in `tools/parts/looked-up.csv`; it fills open cells only. Items beyond the form are named in
+  `tools/parts/looked-up.md`.
 - Order numbers that differ in some numbers alone are one part with a catalog. Those that `shop.csv` names are taken, else the first.
 - The model is fitted: threshold, slope and resistance of a transistor to its resistances and its transconductance, its capacitances to the charge of
   its gate; a diode to three points of its curve; a regulator to its regulation and its dropout. The bench in `test/` measures it again and

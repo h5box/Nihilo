@@ -45,7 +45,8 @@ part Pololu4843 {
     behavior "motor/brushed/encoder.c" { symbol gear_motor_model }
     source {
         maker "Pololu"; mpn "4843"; supplier "Pololu"
-        datasheet "https://www.pololu.com/file/0J1829/pololu-25d-metal-gearmotors-rev-2-0.pdf"
+        price 56.95USD; price 52.39USD from 5; price 48.20USD from 25; price 44.35USD from 100
+        as-of "2026-12-28"; datasheet "https://www.pololu.com/file/0J1829/pololu-25d-metal-gearmotors-rev-2-0.pdf"
         fitting "Its shaft is 4 mm thick. Its six wires end in a socket of 2.54 mm."
     }
 }
@@ -85,7 +86,8 @@ part Pololu4845 {
     behavior "motor/brushed/encoder.c" { symbol gear_motor_model }
     source {
         maker "Pololu"; mpn "4845"; supplier "Pololu"
-        datasheet "https://www.pololu.com/file/0J1829/pololu-25d-metal-gearmotors-rev-2-0.pdf"
+        price 56.95USD; price 52.39USD from 5
+        as-of "2026-12-28"; datasheet "https://www.pololu.com/file/0J1829/pololu-25d-metal-gearmotors-rev-2-0.pdf"
         fitting "Its shaft is 4 mm thick. Its six wires end in a socket of 2.54 mm."
     }
 }
@@ -125,7 +127,8 @@ part Pololu4847 {
     behavior "motor/brushed/encoder.c" { symbol gear_motor_model }
     source {
         maker "Pololu"; mpn "4847"; supplier "Pololu"
-        datasheet "https://www.pololu.com/file/0J1829/pololu-25d-metal-gearmotors-rev-2-0.pdf"
+        price 56.95USD; price 52.39USD from 5; price 48.20USD from 25; price 44.35USD from 100
+        as-of "2026-12-28"; datasheet "https://www.pololu.com/file/0J1829/pololu-25d-metal-gearmotors-rev-2-0.pdf"
         fitting "Its shaft is 4 mm thick. Its six wires end in a socket of 2.54 mm."
     }
 }
