@@ -6,8 +6,6 @@ step-up,model,2,7,25,TPS61170 TPS61094,an enable that is CTRL and dims as well; 
 charger,model,2,10,21,BQ24072 BQ25185,"in the registry since long, by hand; the generator has no model for one that also feeds the device"
 supervisor,model,2,12,18,TPS3430 TPS3850,watchdog with a window
 h-bridge,model,2,14,20,DRV8262 DRV8874,"a bridge with charge pump, modes and a current that it tells"
-logic,numbers,2,14,44,CD40106B CD4093B,"output_low with its isink: the lines that were read are those without a load; then the pins A to F and G to L become 1A and 1Y"
-logic,a line in the form,2,14,44,SN74AHCT245 SN74LVC245A,"the form does not ask whether DIR high goes from A to B; then the transceiver of logic/translator does"
 connector,number,2,45,70,5033981892 MSTB-2.5,lands.csv
 optocoupler,model,1,10,21,MOC3063M,a triac behind the light; a transistor can be written now (tools/parts/optocoupler.py)
 cell-protector,writer and model,1,5,10,BQ29209,a chip that balances two cells and looks at too much voltage

@@ -55,6 +55,8 @@ def package(home, shop):
                 raise Missing("a use for %s, by which %s is chosen" % (", ".join(sorted(row["unused"])), row["value"]))
             part.path = path
             part.notes += [one["text"] for one in REMARKS if one["number"] == row["value"]]
+            if sheet.once:
+                part.estimate("Read by one person only so far, where all else was read by two: %s." % ", ".join("%s (page %s)" % (item.replace("_", " "), page) for item, page in sheet.once))
             parts.append(part)
         except Trouble as why:
             if row is rows[0]:
@@ -74,7 +76,7 @@ def package(home, shop):
     if not any(row.get("usd") for row in shop if row["number"] in {r["value"] for r in rows}):
         notes.append("no price")
     title = parts[0].brief.split(", ", 1)[-1] + ("; and %d more" % (len(parts) - 1) if len(parts) > 1 else "")
-    return path, write(parts, shop, title[0].upper() + title[1:], family.bench), notes
+    return path, write(parts, shop, title[0].upper() + title[1:], getattr(parts[0], "bench", family.bench)), notes
 
 
 def by_hand(path):

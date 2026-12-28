@@ -594,6 +594,29 @@ class Tables(unittest.TestCase):
         with Changed("logic/BANK8", "pins.csv", "2Y4,", "2Y5,") as home, self.assertRaises(Missing):
             written(home)
 
+    def test_a_transceiver_with_one_supply(self):
+        files = written(os.path.join(EXAMPLES, "logic/SWAP8"))
+        # 20 uA, and 1.5 mA for each of ten inputs that is high but not as high as the supply.
+        for word in ("VCC power-in draws 15mA", "A8 bidir supply VCC", "transceiver.c", "param volts_1 voltage 4.5V", "param volts_4 voltage 5V"):
+            self.assertIn(word, files["package.nhl"])
+        with Changed("logic/SWAP8", "values.csv", "a-to-b", "b-to-a") as home, self.assertRaises(Missing):
+            written(home)
+        with Changed("logic/SWAP8", "values.csv", "direction_high,-,a-to-b", "direction_low,-,a-to-b") as home, self.assertRaises(Missing):
+            written(home)
+
+    def test_gates_whose_pins_are_letters(self):
+        files = written(os.path.join(EXAMPLES, "logic/OLD2"))
+        # The weaker of 0.4 V at 0.4 mA and 1.5 V at 2 mA: 1 kohm, not 750 ohm.
+        for word in ("pin 1 1A input", "pin 3 1Y output", "pin 4 2Y output", "pin 8 3A input", "pin 11 4Y output", "pin 14 VCC", "drive 1kohm", "J for 1Y"):
+            self.assertIn(word, files["package.nhl"])
+        with Changed("logic/OLD2", "pins.csv", ",M,", ",Q1,") as home, self.assertRaises(Missing):
+            written(home)
+
+    def test_a_cell_that_one_person_read(self):
+        rows = [{"part": "all", "item": "output_low", "least": "-", "typical": "-", "most": "-", "condition": "vcc=5V isink=-", "page": "8"}]
+        fill(rows, {"at": "+ item=output_low condition=vcc=5V|isink=1mA", "is": "most=0.4V", "page": "3"})
+        self.assertEqual((rows[1]["condition"], rows[1]["most"], rows[1]["page"], rows[0]["most"]), ("vcc=5V isink=1mA", "0.4V", "3", "-"))
+
     def test_an_order_number_is_written_as_its_maker_writes_it(self):
         """The tables have `_` for a blank, and some numbers have a real one: the shop's list says which it is."""
         with Changed("switch/KEY4", "source.csv", "KEY4-160", "KEY4_160_LFS") as home:
