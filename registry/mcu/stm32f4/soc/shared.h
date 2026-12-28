@@ -86,7 +86,8 @@ typedef struct port {
     uint16_t plain;   /* pads that put out their bit of ODR and do nothing else */
     uint16_t digital; /* pads whose Schmitt trigger is on */
     uint8_t lock_step;
-    uint16_t hdrv; /* GPIOx_HDRV of an AT32 */
+    uint16_t hdrv;    /* GPIOx_HDRV of an AT32 */
+    uint16_t listens; /* of an STM32F1: pads that are inputs and let peripherals hear them */
 } port;
 
 typedef struct usart {
@@ -227,6 +228,9 @@ static bool flash_programs(const chip *c);
 /* rtc.c: its domain is reset */
 static void rtc_clear(nh_part *p, chip *c);
 static void nrst_edge(nh_part *p, chip *c, bool high);
+
+/* gpio.c: a pin does not have the function, or `there`, it is not modelled */
+static void function_missing(nh_part *p, int pad, uint32_t number, bool there);
 
 /* pins.c */
 static void pads_refresh(nh_part *p, chip *c);
