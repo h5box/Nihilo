@@ -291,3 +291,26 @@ brushless/DB80S048030-A,pins,pad=4,name=VHALL,1,once
 brushless/DB42M01,values,item=diameter,least=- typical=42mm most=-,1,once
 brushless/DB43M048030-A,values,item=diameter,least=- typical=42mm most=-,1,once
 brushless/DF45M024053-A2,values,item=diameter,typical=43.2mm,1,once
+optocoupler/6N137M,values,item=saturation,typical=0.4V most=0.6V,5,once
+optocoupler/6N137M,values,+ item=lit,typical=low,2,once
+optocoupler/6N137M,values,+ item=enable_low,most=0.8V,4,once
+optocoupler/6N137M,values,+ item=enable_high,least=2.0V,4,once
+optocoupler/6N137M,values,+ item=enable_current,typical=0.7mA most=1.6mA,5,once
+optocoupler/6N137M,limits,+ what=over-supply pin=VE,high=0.5V,4,once
+optocoupler/6N137M,limits,+ what=absolute pin=VE,high=5.5V,4,once
+optocoupler/TLP2361,values,item=saturation,typical=0.12V most=0.4V condition=if=2mA|ic=3.2mA,4,once
+optocoupler/TLP2361,values,+ item=saturation_high,typical=0.13V most=1.0V condition=ic=3.2mA,4,once
+optocoupler/TLP2361,values,+ item=lit,typical=low,2,once
+optocoupler/TLP2361,lands,+ part=all pad=1,x=-3.15 y=1.27 width=1.2 height=0.8,11,once
+optocoupler/TLP2361,lands,+ part=all pad=3,x=-3.15 y=-1.27 width=1.2 height=0.8,11,once
+optocoupler/TLP2361,lands,+ part=all pad=4,x=3.15 y=-1.27 width=1.2 height=0.8,11,once
+optocoupler/TLP2361,lands,+ part=all pad=5,x=3.15 y=0 width=1.2 height=0.8,11,once
+optocoupler/TLP2361,lands,+ part=all pad=6,x=3.15 y=1.27 width=1.2 height=0.8,11,once
+optocoupler/TLP2361,case,item=height,least=2.0mm typical=2.1mm most=2.2mm,15,once
+optocoupler/HCPL-3120,values,item=saturation,typical=0.1V most=0.5V condition=ic=100mA,14,once
+optocoupler/HCPL-3120,values,+ item=saturation_high condition=ic=100mA,typical=3V most=4V,14,once
+optocoupler/HCPL-3120,values,+ item=saturation_high condition=ic=1.5A,typical=4V,14,once
+optocoupler/HCPL-3120,values,+ item=lit,typical=high,2,once
+optocoupler/HCPL-3120,values,+ item=lockout_rise,least=11.0V typical=12.3V most=13.5V,14,once
+optocoupler/HCPL-3120,values,+ item=lockout_fall,least=9.5V typical=10.7V most=12.0V,14,once
+optocoupler/HCPL-3120,case,item=height part=HCPL-3120-500E,most=4.46mm,5,once

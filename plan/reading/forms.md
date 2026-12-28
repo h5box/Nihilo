@@ -1477,6 +1477,10 @@ supply `power-in`, ground `ground`, output `open-drain` or `output`, the light `
 | light_reverse | V | | highest reverse voltage of the light |
 | light_threshold | A | | logic outputs: current that surely switches |
 | saturation | V | if ic | |
+| saturation_high | V | ic | logic outputs, push-pull: what the output stays below its supply while it gives this current; gate drivers: with a small and with a large one |
+| lockout_rise, lockout_fall | V | | gate drivers: supply at which it begins and ends to work |
+| lit | word: low high | | logic outputs: the output while there is light |
+| enable_low, enable_high, enable_current | V, V, A | | logic outputs with a pin `VE`: `most` for low, `least` for high, and the current out of the pin at 0.5 V |
 | dark_current | A | vce | |
 | rise_time | s | rl | |
 | fall_time | s | rl | |

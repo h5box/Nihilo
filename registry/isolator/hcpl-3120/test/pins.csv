@@ -1,0 +1,9 @@
+part,pad,name,kind
+Hcpl3120,1,NC1,no-connect
+Hcpl3120,2,A,passive
+Hcpl3120,3,K,passive
+Hcpl3120,4,NC2,no-connect
+Hcpl3120,5,GND,ground
+Hcpl3120,6,VO,passive
+Hcpl3120,7,VO,passive
+Hcpl3120,8,VCC,power-in

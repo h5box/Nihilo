@@ -1,0 +1,23 @@
+// C004
+// A tenth more than its supply bears.
+use passive
+use isolator/tlp2361
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.6V
+    net GND ground
+    net OUT
+    u: Tlp2361
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.A -- GND
+    u.K -- GND
+    u.VO -- OUT -- r: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

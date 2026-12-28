@@ -1,0 +1,54 @@
+// A tenth less light than it needs and a tenth more, for a usual piece and for the worst; both edges; what stays at its output.
+use passive
+use world/bench-supply
+use world/bench-load
+use isolator/tlp2361
+
+device Test {
+    net V5 5V
+    net GND ground
+    net I11
+    net O11
+    net L11 5V
+    u11: Tlp2361
+    u11.VCC -- V5
+    u11.GND -- GND
+    V5 -- u11.A
+    u11.K -- I11
+    u11.VO -- O11 -- r11: Res(1.5kohm) -- L11
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+        i11: BenchLoad
+        i11.P -- I11
+        i11.N -- GND
+        l11: BenchSupply
+        l11.P -- L11
+        l11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario comes-over for 8ms {
+    set supply.volts 5V
+    set l11.volts 5V
+    set i11.amps 450uA
+    expect volts O11 4.95V.. from 0.5ms to 0.99ms
+    at 1ms set i11.amps 550uA
+    expect volts O11 115.9mV..128mV from 1.1ms to 1.99ms
+    at 2ms set u11.threshold 1.6mA
+    expect volts O11 4.95V.. from 2.1ms to 2.99ms
+    at 3ms set i11.amps 1.76mA
+    expect volts O11 115.9mV..128mV from 3.1ms to 3.99ms
+    at 4ms set i11.amps 0A
+    at 4.2ms set u11.threshold 500uA
+    at 5ms set i11.amps 3.2mA
+    at 6ms set i11.amps 0A
+    expect volts O11 4.95V.. from 4.5ms to 5000.011us
+    expect volts O11 115.9mV..128mV from 5000.176us to 5.49ms
+    expect volts O11 115.9mV..128mV from 5.5ms to 6000.011us
+    expect volts O11 4.95V.. from 6000.176us to 6.49ms
+    at 7ms set l11.volts 0V
+    expect volts O11 4.8616V..4.8747V from 7.1ms to 7.9ms
+}

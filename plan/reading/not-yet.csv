@@ -28,7 +28,6 @@ crystal,number,1,8,13,7M-TXC,"which of the four pads is beside pad 1, and their 
 optocoupler,number,2,10,21,SFH617A 4N35M,"transfer_over_current and transfer_over_temperature, for which the form did not ask when they were read; and what is still open"
 relay,number,2,8,20,HF115F JW1,"no pins agreed; the writer is there (tools/parts/relay.py), and G5LE, G5NB, G6K-2F and TQ2SA wait for a cell or two of theirs"
 efuse,number,0,10,19,,"the writer is there (tools/parts/efuse.py); TPS25200, TPS25924, TPS2595, TPS2596, TPS25982, TPS2640 and TPS2662 have open cells, and some of them pins that it does not know"
-optocoupler,number,3,10,21,6N137M HCPL-3120 TLP2361,"what is left at an output that is low, with its current: open or not asked; then one model of light to a logic level does for all three"
 linear-regulator,model,2,35,53,LP2951 LT3045,"an output that two resistors at FB set can be written now; LP2951 switches on while its pin is low, and LT3045 has a current at SET"
 analog-switch,model,1,11,20,TMUX6136,a lower supply that has to be below ground; here it is at ground
 analog-switch,number,1,11,20,CD74HC4051,"name of pad 3, leakage, times and supply current"
