@@ -16,7 +16,7 @@ const at = process.argv[2].replace(/^ws/, "http").replace(/wire$/, ""), FILE = "
   // The page that waits for the first one goes away by itself.
   await page.locator("canvas.scene").waitFor();
   await until("the board", async () => page.evaluate(() => !!self.nihilo?.stage() && nihilo.tree().get("ldo")?.at?.part !== undefined));
-  const marks = page.locator(".mark"), source = fs.readFileSync(FILE, "utf8");
+  const marks = page.locator(".flag"), source = fs.readFileSync(FILE, "utf8");
   if (await marks.count()) throw new Error("something is marked though nothing is wrong");
   if (!source.includes(LINE)) throw new Error("the device has another line there now");
 
@@ -25,7 +25,7 @@ const at = process.argv[2].replace(/^ws/, "http").replace(/wire$/, ""), FILE = "
   // Its middle is where the part is drawn, also after somebody has turned the scene.
   const off = () => page.evaluate(() => {
     const s = nihilo.stage(), { board, part } = nihilo.tree().get("ldo").at, [x, y] = s.middleOf(s.shape.bodies.filter((b) => b.board === board && b.part === part).map((b) => b.id));
-    const canvas = s.canvas.getBoundingClientRect(), mark = document.querySelector(".mark").getBoundingClientRect();
+    const canvas = s.canvas.getBoundingClientRect(), mark = document.querySelector(".flag").getBoundingClientRect();
     return Math.hypot(mark.x + mark.width / 2 - canvas.x - x, mark.y + mark.height / 2 - canvas.y - y);
   });
   await until("the mark at the part", async () => (await off()) < 1.5);

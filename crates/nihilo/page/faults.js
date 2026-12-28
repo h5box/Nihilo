@@ -34,7 +34,7 @@ export function Marks() {
     // Another scene has other bodies.
     if (!stage() || !scene()) return null;
     return [...marked().values()].map(({ node, severity, all }) => {
-      const mark = h("button", { type: "button", class: `mark ${severity}`, title: all.map((d) => d.message).join("\n"), "aria-label": `${nodeName(node)}: ${all.map((d) => d.message).join(" ")}`, onClick: () => goTo(node) }, "!");
+      const mark = h("button", { type: "button", class: `flag ${severity}`, title: all.map((d) => d.message).join("\n"), "aria-label": `${nodeName(node)}: ${all.map((d) => d.message).join(" ")}`, onClick: () => goTo(node) }, "!");
       // At the part itself, and not in the middle between it and what belongs to it.
       pinned(mark, () => { const own = bodiesOf({ at: node.at }); return own.length ? own : bodiesOf(node); });
       return mark;
