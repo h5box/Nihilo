@@ -1,0 +1,34 @@
+// The smallest machine that looks for itself: a camera on a bus servo, a table, and a cup on it. No board is new: the servo hangs on the bench of
+// examples/arm6. look.py is its brain.
+use bench
+use eye
+
+machine Look {
+    brief "A camera on a servo that turns towards a cup"
+    link stand { box 80mm x 80mm x 60mm; mass 1kg }
+    link head { cylinder 60mm x 10mm; mass 100g }
+    joint pan from stand to head {
+        hinge z; at 0mm 0mm 60mm; range -120deg..120deg
+        drive bench/one.OUT
+        safe coast; speed 4.9rad/s; torque 2Nm
+    }
+    bench: Bench { on stand at 0mm 0mm 5mm; mass 10g; with hub source logic; set source.volts 12V; set logic.volts 3.3V }
+    // Upright on the head, looking along +x.
+    eye: Eye { on head at 0mm 0mm 40mm turn y 90deg turn x -90deg; mass 4g }
+
+    scene {
+        friction 0.6
+        link table { box 300mm x 800mm x 20mm; at 450mm 0mm 40mm }
+        // 25 degrees to the left. Move it while `nihilo dev` runs, and the camera follows.
+        link cup { cylinder 60mm x 90mm; at 400mm 186mm 60mm }
+    }
+    limits { mass 2kg }
+}
+
+// What look.py orders in the end, at once.
+scenario turns for 1s {
+    set bench/source.volts 12V
+    at 100ms send bench/hub "ffff0107032801321c0974"
+    expect angle pan 24deg..26deg by 900ms
+    expect eye sees cup from 0s
+}
