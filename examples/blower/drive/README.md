@@ -20,6 +20,8 @@ the side of the motor the gate driver, the controller, a small converter for 3.3
   seconds from full speed.
 - The supply is 9 V to 12.6 V. The converter bears 17 V, the capacitors 25 V, the transistors 30 V. **There is nothing against a supply the
   wrong way round**: the diodes of the transistors then short it, and only the switch of the handle ends that.
+- Switched on again while the fan still turns at full speed, with full cells, the board lifts its own supply to some 15 V for a moment. All parts
+  bear that.
 - The two thick wires and the five thin ones are soldered into holes. Pin 1 of the five has a square pad.
 
 ## Wires
@@ -50,10 +52,10 @@ that he does not know.
 
 - **AON6512**, 30 V, 1.9 mohm: the smallest loss for the money in a case of 5 x 6 mm. At 12 V of supply 30 V are enough because nothing brakes.
 - **DRV8323H**: drives the gates, looks at each transistor, amplifies the three shunts and needs four resistors less than its relatives
-  that are set by resistors, for its inputs are tied to ground or left open. Its gate current of 0.12 A costs 0.3 W more than the
+  that are set by resistors, for its inputs are tied to ground or left open. Its gate current of 0.12 A costs a quarter of a watt more than the
   next step would, which needs one resistor more (75 kohm from IDRIVE to DVDD).
-- **AT32M412**: a Cortex-M4 with a unit for numbers with a point, two converters that look at two currents at once. It is busy for some
-  40 % of the time.
+- **AT32M412**: a Cortex-M4 with a unit for numbers with a point, two converters that look at two currents at once. The control takes it a
+  quarter of the time, a third at the most.
 - **No electrolytic capacitor**: six of 22 uF beside the transistors do without one. There is no room for it in the hub, and the scenarios show how
   far the supply rings with 150 mm of wire.
 - **No crystal**: the oscillator inside is good to 2 % and the speeds need no more.
