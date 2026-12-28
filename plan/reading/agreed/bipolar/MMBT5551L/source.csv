@@ -1,0 +1,23 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"MMBT5550L, MMBT5551L High Voltage Transistors NPN Silicon",-,-,-,-,1
+all,document,MMBT5550LT1/D,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,"September, 2026",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/mmbt5550lt1-d.pdf,-,-,-,-,-
+all,sha256,709ad3b18aee9f55255a490c37384a24a736be9a5eeccb46c8ebcee0df0fd907,-,-,-,-,-
+all,pages,10,-,-,-,-,-
+all,number,MMBT5551LT1G,SOT-23,-,reel 3000,-,6
+all,number,MMBT5551LT1G-NC,SOT-23,-,reel 3000,-,6
+all,number,SMMBT5551LT1G,SOT-23,-,reel 3000,-,6
+all,number,SMMBT5551LT1G-NC,SOT-23,-,reel 3000,-,6
+all,number,MMBT5551LT3G,SOT-23,-,reel 10000,-,6
+all,number,MMBT5551LT3G-NC,SOT-23,-,reel 10000,-,6
+all,number,SMMBT5551LT3G,SOT-23,-,reel 10000,-,6
+all,number,SMMBT5551LT3G-NC,SOT-23,-,reel 10000,-,6
+all,number,MMBT5550LT1G,SOT-23,-,reel 3000,?,6
+all,number,MMBT5550LT1G-NC,SOT-23,-,reel 3000,volts=140V,6
+all,number,NSVMMBT5550LT1G,SOT-23,-,reel 3000,volts=140V,6
+all,number,NSVMMBT5550LT1G-NC,SOT-23,-,reel 3000,volts=140V,6
+all,number,MMBT5550LT3G,SOT-23,-,reel 10000,?,6
+all,number,MMBT5550LT3G-NC,SOT-23,-,reel 10000,volts=140V,6

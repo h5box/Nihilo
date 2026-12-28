@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SN74LVC2G04 Dual Inverter Gate,-,-,-,-,1
+all,document,SCES195,-,-,-,-,1
+all,revision,O,-,-,-,-,1
+all,date,November 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74lvc2g04.pdf,-,-,-,-,-
+all,sha256,6eafa90cd5ec20afcd2dd92496581da3a0b684d47814cb73934daae71f29f6e7,-,-,-,-,-
+all,pages,36,-,-,-,-,-
+all,number,SN74LVC2G04DBVR,SOT-23-6,-40C..125C,reel 3000,-,17
+all,number,SN74LVC2G04DBVT,SOT-23-6,-40C..125C,reel 250,-,17

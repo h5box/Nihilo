@@ -1,0 +1,18 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Everlight,-,-,-,-,1
+all,title,"5mm Infrared LED , T-1 3/4",-,-,-,-,1
+all,document,DIR-0000930,-,-,-,-,1
+all,revision,5,-,-,-,-,1
+all,date,Dec.13.2016,-,-,-,-,1
+all,address,https://everlightamericas.com/datasheets/IR333-A.pdf,-,-,-,-,-
+all,sha256,85c6960d2fa2efd253a36c51b6e10a9018014d63a24c4638e0c9172c2c357993,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,title_b,"5mm Infrared LED, T-1 3/4",-,-,-,-,B1
+all,document_b,DIR-0000404,-,-,-,-,B1
+all,revision_b,3,-,-,-,-,B1
+all,date_b,2010/10/23,-,-,-,-,B1
+all,address_b,https://evelta.com/content/datasheets/012-IR333C-A.PDF,-,-,-,-,-
+all,sha256_b,1ffb4775afe2f04a00838893f4457110b82b3825497fd08bb6133e31763924d7,-,-,-,-,-
+all,pages_b,7,-,-,-,-,-
+all,number,IR333-A,LED-5mm,-40C..85C,-,-,1
+all,number,IR333C-A,LED-5mm,-25C..85C,bag 500,-,B1

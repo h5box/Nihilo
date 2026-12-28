@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+all,standoff,,-,31V,9
+all,peak-amps,,-,30A,9
+all,watts,,-,3mW,9
+all,ambient,,-55C,125C,5

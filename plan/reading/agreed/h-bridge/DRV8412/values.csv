@@ -17,7 +17,7 @@ all,input_delay,-,38ns,-,-,7
 all,sleep_delay,-,-,-,-,-
 all,wake_time,-,-,-,-,-
 all,pwm_most,-,-,500kHz,-,5
-all,supply_current,-,?,?,-,7
+all,supply_current,-,-,-,-,-
 all,sleep_current,-,-,-,-,-
 all,diode_voltage,-,1V,-,if=5A,7
 all,fault_low,-,0.2V,0.4V,isink=4mA,7

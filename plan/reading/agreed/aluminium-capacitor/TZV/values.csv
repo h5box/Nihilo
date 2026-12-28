@@ -15,15 +15,14 @@ all,ripple_low,-,-,-,-,-
 50TZV100M8X10.5,ripple_factor,-,0.80x,-,f=1kHz,1
 35TZV100M6.3X8,ripple_factor,-,0.95x,-,f=10kHz,1
 50TZV100M8X10.5,ripple_factor,-,0.95x,-,f=10kHz,1
-all,ripple_factor,-,?,-,f=100kHz..,1
+all,ripple_factor,-,1.00x,-,f=100kHz,1
 35TZV100M6.3X8,leakage,-,-,35uA,after=2min,1
 all,surge,-,-,-,-,-
 all,life,-,2000h,-,t=105C,1
 35TZV100M6.3X8,diameter,-,6.3mm,-,-,2
 50TZV47M6.3X8,diameter,-,6.3mm,-,-,2
-35TZV100M6.3X8,vent,-,?,-,-,1
-50TZV47M6.3X8,vent,-,?,-,-,1
-all,ripple_factor,-,?,-,f=100kHz,1
+35TZV100M6.3X8,vent,-,no,-,-,1
+50TZV47M6.3X8,vent,-,no,-,-,1
 50TZV100M8X10.5,loss,-,-,0.10x,f=120Hz,1
 50TZV47M6.3X8,loss,-,-,0.10x,f=120Hz,1
 50TZV100M8X10.5,ripple,-,350mA,-,f=100kHz t=105C,2

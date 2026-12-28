@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,ON Semiconductor,-,-,-,-,1
+all,title,"BAV99L, SBAV99L Dual Series Switching Diode",-,-,-,-,1
+all,document,BAV99LT1/D,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,"December, 2015",-,-,-,-,1
+all,address,https://docs.rs-online.com/2364/0900766b8121b3ef.pdf,-,-,-,-,-
+all,sha256,06166b4ecdb3cd22bd1b17f556d6f3e769c425e5436f8312ef64e0313aba8705,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,BAV99LT1G,SOT-23,?,reel 3000,-,1
+all,number,SBAV99LT1G,SOT-23,?,reel 3000,-,1
+all,number,BAV99LT3G,SOT-23,?,reel 10000,-,1
+all,number,SBAV99LT3G,SOT-23,?,reel 10000,-,1
+all,number,BAV99LT1G-NC,SOT-23,-,reel 3000,-,3
+all,number,SBAV99LT1G-NC,SOT-23,-,reel 3000,-,3
+all,number,BAV99LT3G-NC,SOT-23,-,reel 10000,-,3
+all,number,SBAV99LT3G-NC,SOT-23,-,reel 10000,-,3

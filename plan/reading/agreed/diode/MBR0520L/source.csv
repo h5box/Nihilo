@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,Surface Mount Schottky Power Rectifier Plastic SOD-123 Package,-,-,-,-,1
+all,document,MBR0520LT1/D,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,"January, 2012",-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/83ea8c0d9def03218844c24f4028fe1a.pdf,-,-,-,-,-
+all,sha256,cb1acdb672352127d801a019de209b9d1a63e3fef6d7bc901c19ba695281928a,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,MBR0520LT1G,SOD-123,?,reel 3000,-,1
+all,number,SBR80520LT1G,SOD-123,?,reel 3000,-,1
+all,number,MBR0520LT3G,SOD-123,?,reel 10000,-,1
+all,number,SBR80520LT3G,SOD-123,?,reel 10000,-,1

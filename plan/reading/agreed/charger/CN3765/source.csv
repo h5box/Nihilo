@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,ShangHai Consonance,-,-,-,-,1
+all,title,4A 多类型电池充电管理集成电路 CN3765,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.0,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/13344cfe783788f0896c4f8bb4c013e1.pdf,-,-,-,-,-
+all,sha256,b90d682b07124bf42383a796e1fc2a288c9bae0e42a700ce4d74a37fb07de381,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,CN3765,SSOP-10,-40C..85C,?,-,2

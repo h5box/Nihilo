@@ -1,0 +1,18 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"REF20xx Low-Drift, Low-Power, Dual-Output, VREF and VREF / 2 Voltage References",-,-,-,-,1
+all,document,SBOS600F,-,-,-,-,1
+all,revision,F,-,-,-,-,1
+all,date,July 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/ref20.pdf,-,-,-,-,-
+all,sha256,2b21e0c5aea93ed74f4a6bd7c4c1f4f3e39ca87c338f699ef51998df424a3dff,-,-,-,-,-
+all,pages,37,-,-,-,-,-
+all,number,REF2033AIDDCR,SOT-23-5,-40C..125C,reel 3000,-,28
+all,number,REF2033AIDDCT,SOT-23-5,-40C..125C,reel 250,-,29
+all,number,REF2025AIDDCR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,28
+all,number,REF2025AIDDCT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.5V,28
+all,number,REF2025AISDDCR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,28
+all,number,REF2030AIDDCR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,28
+all,number,REF2030AIDDCT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.0V,28
+all,number,REF2041AIDDCR,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.096V,29
+all,number,REF2041AIDDCT,SOT-23-5,-40C..125C,reel 250,output_voltage=4.096V,29

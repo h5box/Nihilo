@@ -2,7 +2,7 @@ part,item,least,typical,most,condition,page
 all,amplifiers,-,1x,-,-,1
 all,output_kind,-,voltage,-,-,1
 INA193AIDBVR,gain,-,20V/V,-,-,5
-all,gain_error,-1%,?,1%,-,5
+all,gain_error,-1%,0.2%,1%,-,5
 all,gain_drift,-,-,-,-,-
 all,common_low,-16V,-,-,-,5
 all,common_high,-,-,80V,-,5

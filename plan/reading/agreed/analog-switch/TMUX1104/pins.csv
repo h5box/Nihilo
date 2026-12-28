@@ -1,0 +1,11 @@
+part,pad,name,kind
+all,1,A0,input
+all,2,S1,analog
+all,3,GND,ground
+all,4,S3,analog
+all,5,EN,input
+all,6,VDD,power-in
+all,7,S4,analog
+all,8,D,analog
+all,9,S2,analog
+all,10,A1,input

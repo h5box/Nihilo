@@ -1,0 +1,14 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Alps Alpine,-,-,-,-,1
+all,title,"SSSS8 1.4(H)mm, 1.5/2mm-travel Surface Mount Type",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,-
+all,date,2510,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/5c1791eb4becc59318b674a9db143059.pdf?productCode=C336010,-,-,-,-,-
+all,sha256,0104d18cf27a32a97fc81968e9d8a3eec2e5316337b49e41a3912c0f31385437,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,SSSS811101,SMT-7,-40C..85C,reel 4500,-,1
+all,title_b,"SSSS8 1.4(H)mm, 1.5/2mm-travel Surface Mount Type (Alps catalog pp. 75, 81-83, 113)",-,-,-,-,-
+all,address_b,https://datasheet.lcsc.com/datasheet/pdf/5c1791eb4becc59318b674a9db143059.pdf?productCode=C336010,-,-,-,-,-
+all,sha256_b,0104d18cf27a32a97fc81968e9d8a3eec2e5316337b49e41a3912c0f31385437,-,-,-,-,-
+all,pages_b,5,-,-,-,-,-

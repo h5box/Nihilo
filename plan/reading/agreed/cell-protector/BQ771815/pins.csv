@@ -1,0 +1,10 @@
+part,pad,name,kind
+all,1,VDD,power-in
+all,2,V5,analog
+all,3,V4,analog
+all,4,V3,analog
+all,5,V2,analog
+all,6,V1,analog
+all,7,VSS,ground
+all,8,OUT,open-drain
+all,EP,EP,no-connect

@@ -12,35 +12,35 @@ all,number,INA214AIDCKR,SC70-6,-40C..125C,reel 3000,gain=100V/V,32
 all,number,INA210AIDCKJ,SC70-6,-40C..125C,reel 10000,gain=200V/V,29
 all,number,INA210AIDCKR,SC70-6,-40C..125C,reel 3000,gain=200V/V,29
 all,number,INA210AIDCKT,SC70-6,-40C..125C,reel 250,gain=200V/V,29
-all,number,INA210BIDCKR,SC70-6,-40C..125C,reel 3000,?,29
-all,number,INA210BIDCKT,SC70-6,-40C..125C,reel 250,?,29
+all,number,INA210BIDCKR,SC70-6,-40C..125C,reel 3000,gain=200V/V common_low=-0.1V esd-hbm=3500V,29
+all,number,INA210BIDCKT,SC70-6,-40C..125C,reel 250,gain=200V/V common_low=-0.1V esd-hbm=3500V,29
 all,number,INA210CIDCKR,SC70-6,-40C..125C,reel 3000,gain=200V/V gain_error=-0.5%..0.5% common_low=-0.1V,30
 all,number,INA210CIDCKT,SC70-6,-40C..125C,reel 250,gain=200V/V gain_error=-0.5%..0.5% common_low=-0.1V,30
 all,number,INA211AIDCKR,SC70-6,-40C..125C,reel 3000,gain=500V/V,30
 all,number,INA211AIDCKT,SC70-6,-40C..125C,reel 250,gain=500V/V,30
-all,number,INA211BIDCKR,SC70-6,-40C..125C,reel 3000,?,30
+all,number,INA211BIDCKR,SC70-6,-40C..125C,reel 3000,gain=500V/V common_low=-0.1V esd-hbm=3500V,30
 all,number,INA211BIDCKT,SC70-6,-40C..125C,reel 250,gain=500V/V common_low=-0.1V,30
 all,number,INA211CIDCKR,SC70-6,-40C..125C,reel 3000,gain=500V/V gain_error=-0.5%..0.5% common_low=-0.1V,30
 all,number,INA211CIDCKT,SC70-6,-40C..125C,-,gain=500V/V gain_error=-0.5%..0.5% common_low=-0.1V,30
 all,number,INA212AIDCKR,SC70-6,-40C..125C,reel 3000,gain=1000V/V,31
 all,number,INA212AIDCKT,SC70-6,-40C..125C,reel 250,gain=1000V/V,31
-all,number,INA212BIDCKR,SC70-6,-40C..125C,reel 3000,?,31
-all,number,INA212BIDCKT,SC70-6,-40C..125C,-,?,31
+all,number,INA212BIDCKR,SC70-6,-40C..125C,reel 3000,gain=1000V/V common_low=-0.1V esd-hbm=3500V,31
+all,number,INA212BIDCKT,SC70-6,-40C..125C,-,gain=1000V/V common_low=-0.1V esd-hbm=3500V,31
 all,number,INA212CIDCKR,SC70-6,-40C..125C,reel 3000,gain=1000V/V gain_error=-0.5%..0.5% common_low=-0.1V,31
 all,number,INA212CIDCKT,SC70-6,-40C..125C,-,gain=1000V/V gain_error=-0.5%..0.5% common_low=-0.1V,31
 all,number,INA213AIDCKT,SC70-6,-40C..125C,reel 250,-,31
-all,number,INA213BIDCKR,SC70-6,-40C..125C,reel 3000,?,32
-all,number,INA213BIDCKT,SC70-6,-40C..125C,reel 250,?,32
-all,number,INA213CIDCKR,SC70-6,-40C..125C,reel 3000,?,32
-all,number,INA213CIDCKT,SC70-6,-40C..125C,reel 250,?,32
+all,number,INA213BIDCKR,SC70-6,-40C..125C,reel 3000,common_low=-0.1V esd-hbm=3500V,32
+all,number,INA213BIDCKT,SC70-6,-40C..125C,reel 250,common_low=-0.1V esd-hbm=3500V,32
+all,number,INA213CIDCKR,SC70-6,-40C..125C,reel 3000,gain_error=-0.5%..0.5% common_low=-0.1V esd-hbm=3500V,32
+all,number,INA213CIDCKT,SC70-6,-40C..125C,reel 250,gain_error=-0.5%..0.5% common_low=-0.1V esd-hbm=3500V,32
 all,number,INA214AIDCKT,SC70-6,-40C..125C,reel 250,gain=100V/V,32
-all,number,INA214BIDCKR,SC70-6,-40C..125C,reel 3000,?,33
+all,number,INA214BIDCKR,SC70-6,-40C..125C,reel 3000,gain=100V/V common_low=-0.1V esd-hbm=3500V,33
 all,number,INA214BIDCKT,SC70-6,-40C..125C,reel 250,gain=100V/V common_low=-0.1V,33
 all,number,INA214CIDCKR,SC70-6,-40C..125C,reel 3000,gain=100V/V gain_error=-0.5%..0.5% common_low=-0.1V,33
 all,number,INA214CIDCKT,SC70-6,-40C..125C,-,gain=100V/V gain_error=-0.5%..0.5% common_low=-0.1V,33
 all,number,INA215AIDCKR,SC70-6,-40C..125C,reel 3000,gain=75V/V,33
 all,number,INA215AIDCKT,SC70-6,-40C..125C,reel 250,gain=75V/V,33
-all,number,INA215BIDCKR,SC70-6,-40C..125C,reel 3000,?,34
+all,number,INA215BIDCKR,SC70-6,-40C..125C,reel 3000,gain=75V/V common_low=-0.1V esd-hbm=3500V,34
 all,number,INA215BIDCKT,SC70-6,-40C..125C,reel 250,gain=75V/V common_low=-0.1V,34
 all,number,INA215CIDCKR,SC70-6,-40C..125C,reel 3000,gain=75V/V gain_error=-0.5%..0.5% common_low=-0.1V,34
 all,number,INA215CIDCKT,SC70-6,-40C..125C,-,gain=75V/V gain_error=-0.5%..0.5% common_low=-0.1V,34

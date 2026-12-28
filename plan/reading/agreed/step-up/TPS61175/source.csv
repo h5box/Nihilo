@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TPS61175 3-A High-Voltage Boost Converter With Soft Start and Programmable Switching Frequency,-,-,-,-,1
+all,document,SLVS892F,-,-,-,-,1
+all,revision,F,-,-,-,-,1
+all,date,APRIL 2019,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps61175.pdf,-,-,-,-,-
+all,sha256,8a404009fdbaef5177966ef34b0f3a6b46d46cdf869718dbe582dd12d45ac7e3,-,-,-,-,-
+all,pages,33,-,-,-,-,-
+all,number,TPS61175PWPR,HTSSOP-14-EP,-40C..125C,reel 2000,-,24
+all,number,TPS61175PWP,HTSSOP-14-EP,-40C..125C,tube 90,-,24

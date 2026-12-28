@@ -1,0 +1,10 @@
+part,item,least,typical,most,condition,page
+all,colour,-,yellow,-,-,2
+all,wavelength,584.5nm,-,597.0nm,if=20mA,5
+all,forward,1.80V,-,2.40V,if=20mA,5
+all,forward_curve,-,1.84V,-,if=1mA,7
+all,forward_curve,-,1.87V,-,if=5mA,7
+all,forward_curve,-,1.98V,-,if=20mA,7
+all,intensity,28.0mcd,-,180.0mcd,if=20mA,5
+all,angle,-,130deg,-,-,5
+all,pulse_duty,-,10%,-,-,3
