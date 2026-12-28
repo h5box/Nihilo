@@ -1,6 +1,6 @@
 pp-e-pr1: part 3d3c3e4c55c4cf8c2149ce6b7ef475c2abc67f23 program 1
-test a_machine_is_described_in_the_same_list ... ok
-test a_machine_knows_what_its_boards_have_shown ... ok
-test a_machine_that_goes_away_stays_on_the_picture ... ok
-test nothing_is_drawn_as_a_line ... ok
-test a_lamp_below_a_cover ... ok
+test own_packages_change_without_a_word ... ok
+test screws_that_go_nowhere ... ok
+test headers_are_explained_by_name ... ok
+test solids_are_written ... ok
+test solids_are_put_together ... ok
