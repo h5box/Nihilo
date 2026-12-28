@@ -1,0 +1,10 @@
+- Source PDF is the official Infineon 2004-01-27 datasheet (18 pp, no doc number or revision printed) from datasheet4u.com; infineon.com's newer V1.1 2007-05-29 PDF returned a CloudFront WAF challenge (HTTP 202), sisoog.com timed out, alldatasheet.com required a security code, and datasheet.su failed TLS verification.
+- p.18 prints `Sales code BTS 4140 N` and `Ordering code, Q67060-S6084-A101`; no packing or ambient temp range is printed.
+- Pad 4 (SOT-223 wide tab) is explicitly numbered `4` in GPS05560 (p.18) and the pin table (p.2) as `Vbb`, so it is kept as `4,Vbb,power-in` rather than `EP`.
+- p.3 Maximum Ratings lists `IL = self limited`, `IIN = ±15 mA` DC (no input/output voltage abs max printed), `EAS = 1 J` (single pulse, 150 °C, 0.15 A), `VLoaddump = 93.5 V` (13.5 V) / `127 V` (27 V), and `VESD` HBM `±1 kV` (IN) / `±5 kV` (other pins); `limits.csv` takes lowest `1kV`.
+- `IL(nom)` is printed in the MIN column (`0.2 A` at Ta=85 °C, Tj≤150 °C, 6 cm² PCB); p.4 thermal data prints `Rth(JA)` at min. footprint (`typ 86, max 125 K/W`), at 6 cm² (`typ 60, max 72 K/W`), and `RthJS` (`max 17 K/W`, not RθJC(bot)).
+- Electrical characteristics default to `Vbb = 9..42 V, Tj = -40..150 °C`, while operating voltage `Vbb(on)` is `4.9..60 V` (p.5).
+- Current-controlled active-low input (`IN` grounded = ON, open = OFF); no VIH/VIL voltage thresholds or UVLO threshold are printed.
+- `limit_current` captures `IL(SCp)` (min 0.2 A at 150 °C, typ 0.9 A at 25 °C, max 1.2 A at -40 °C, tm=100 µs, Vbb=13.5 V); `short_current` captures `IL(SCr)` (typ 0.7 A at Tj=Tjt).
+- `ton` (to 90% Vout) and `toff` (to 10% Vout) include rise/fall time (`RL=270 Ω`); typ values are at `Vbb=13.5 V, Tj=25 °C` (`45`/`40 µs`, max `100`/`140 µs`) and full-range maxes (`125`/`175 µs`) are design specs. Slew rates: `dV/dton` 1.3 typ / 4 max (13.5 V, 25 °C), 6 max; `-dV/dtoff` 1.7 typ / 4 max (13.5 V, 25 °C), 8 max V/µs.
+- p.18 GPS05560 has no land pattern. `1.6±0.1 mm` is dimensioned across the plastic body with a separate `0.1 max` standoff (total seated height not printed separately); lead thickness is `0.28±0.04 mm`.

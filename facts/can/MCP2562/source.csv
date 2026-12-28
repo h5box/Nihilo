@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip Technology Inc.,,,,,1
+title,MCP2561/2FD High-Speed CAN Flexible Data Rate Transceiver,,,,,1
+document,DS20005284A_JP,,,,,1
+revision,A_JP,,,,,1
+date,2014-03,,,,,27
+address,https://akizukidenshi.com/goodsaffix/MCP2562FD.pdf,,,,,-
+sha256,75891eefaa29b9f075623436c2e41cd947184f73da7af1525ba78601b1b95e20,,,,,-
+pages,32,,,,,-
+title_b,MCP2561/2 High-Speed CAN Transceiver,,,,,B1
+document_b,DS20005167C,,,,,B1
+revision_b,C,,,,,B1
+date_b,2014-07,,,,,B25
+address_b,https://static.chipdip.ru/lib/010/DOC004010844.pdf,,,,,-
+sha256_b,611cf71729032b41e2588e18e219aca7bf45c95a57ab7664f05b4a036eed5650,,,,,-
+pages_b,31,,,,,-
+number,MCP2562FD-E/SN,SOIC-8,-40C..125C,-,-,29
+number,MCP2562FDT-E/SN,SOIC-8,-40C..125C,-,-,29
+number,MCP2562T-E/SN,SOIC-8,-40C..125C,-,data_rate=1Mbit/s,B27

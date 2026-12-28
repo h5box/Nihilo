@@ -1,0 +1,40 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,500 mA Positive Voltage Regulators,,,,,1
+document,MC78M00/D,,,,,1
+revision,29,,,,,1
+date,"November, 2021",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/mc78m00-d.pdf,,,,,-
+sha256,84fd74c301e4a2dc647d813b59208676b3d00278fece20761cf3f29a563ff1c9,,,,,-
+pages,15,,,,,-
+number,MC78M05CDTRKG,DPAK-3,0C..125C,reel 2500,-,10
+number,MC78M05CDTG,DPAK-3,0C..125C,tube 75,-,10
+number,MC78M05ACDTRKG,DPAK-3,0C..125C,reel 2500,output_tolerance=2%,10
+number,MC78M05ABDTG,DPAK-3,-40C..125C,tube 75,output_tolerance=2%,10
+number,MC78M05ABDTRKG,DPAK-3,-40C..125C,reel 2500,output_tolerance=2%,10
+number,NCV78M05ABDTRKG,DPAK-3,-40C..125C,reel 2500,output_tolerance=2%,10
+number,MC78M05BDTG,DPAK-3,-40C..125C,tube 75,-,10
+number,MC78M05BDTRKG,DPAK-3,-40C..125C,reel 2500,-,10
+number,NCV78M05BDTRKG,DPAK-3,-40C..125C,reel 2500,-,10
+number,MC78M06CDTRKG,DPAK-3,0C..125C,reel 2500,output_voltage=6V,10
+number,MC78M08CDTRKG,DPAK-3,0C..125C,reel 2500,output_voltage=8V,10
+number,MC78M08BDTRKG,DPAK-3,-40C..125C,reel 2500,output_voltage=8V,10
+number,NCV78M08BDTRKG,DPAK-3,-40C..125C,reel 2500,output_voltage=8V,10
+number,MC78M09CDTRKG,DPAK-3,0C..125C,reel 2500,output_voltage=9V,10
+number,MC78M09BDTRKG,DPAK-3,-40C..125C,reel 2500,output_voltage=9V,10
+number,NCV78M09BDTRKG,DPAK-3,-40C..125C,reel 2500,output_voltage=9V,10
+number,MC78M12CDTG,DPAK-3,0C..125C,tube 75,output_voltage=12V,10
+number,MC78M12CDTRKG,DPAK-3,0C..125C,reel 2500,output_voltage=12V,10
+number,MC78M12ACDTRKG,DPAK-3,0C..125C,reel 2500,output_voltage=12V output_tolerance=2%,10
+number,MC78M12ABDTRKG,DPAK-3,-40C..125C,reel 2500,output_voltage=12V output_tolerance=2%,11
+number,MC78M12BDTG,DPAK-3,-40C..125C,tube 75,output_voltage=12V,11
+number,MC78M12BDTRKG,DPAK-3,-40C..125C,reel 2500,output_voltage=12V,11
+number,NCV78M12BDTRKG,DPAK-3,-40C..125C,reel 2500,output_voltage=12V,11
+number,MC78M15CDTG,DPAK-3,0C..125C,tube 75,output_voltage=15V,11
+number,MC78M15CDTRKG,DPAK-3,0C..125C,reel 2500,output_voltage=15V,11
+number,MC78M15ACDTRKG,DPAK-3,0C..125C,reel 2500,output_voltage=15V output_tolerance=2%,11
+number,MC78M15ABDTRKG,DPAK-3,-40C..125C,reel 2500,output_voltage=15V output_tolerance=2%,11
+number,NCV78M15BDTG,DPAK-3,-40C..125C,tube 75,output_voltage=15V,11
+number,MC78M15BDTRKG,DPAK-3,-40C..125C,reel 2500,output_voltage=15V,11
+number,NCV78M15BDTRKG,DPAK-3,-40C..125C,reel 2500,output_voltage=15V,11
+number,MC78M18CDTRKG,DPAK-3,0C..125C,reel 2500,output_voltage=18V,11

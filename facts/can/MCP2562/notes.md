@@ -1,0 +1,10 @@
+- Two official Microchip datasheets used: primary `DS20005284A_JP` (Japanese ed. of DS20005284A, 32 pp., March 2014, from Akizuki) covers `MCP2562FD-E/SN` and `MCP2562FDT-E/SN`; secondary `_b` `DS20005167C` (31 pp., July 2014, from ChipDip) covers `MCP2562T-E/SN` (`B*` pages). `ww1.microchip.com/robots.txt` disallows `*` and Mouser closed HTTP/2 streams.
+- DC specs, pinout, abs max, ESD, thermal specs, and SOIC-8 drawing (`C04-057C` + land pattern `C04-2057A`) match across both documents; only AC characteristics and `data_rate` differ (`fBIT` max `5000 kHz` on FD vs `1000 kHz` on non-FD).
+- FD headline (p. 1) lists `2, 5 and 8 Mbps` (`tBIT(RXD), 8M` is characterized only, Note 1), while AC table row 2 `fBIT` specifies `14.4..5000 kHz` (`5 Mbit/s`).
+- For `MCP2562T-E/SN` `loop_delay` (`B13`), negative edge on TXD is `125 ns` max; positive edge on TXD is `235 ns` max. For FD (`p. 13`), row 1 (`RL=60 Ω, CL=100 pF`) is `90/120 ns`; row 2 (`RL=120 Ω, CL=200 pF`) is `120/180 ns`.
+- `esd-bus` is `±8 kV` IEC 61000-4-2 specifically for MCP2562/MCP2562FD (MCP2561/FD is `±14 kV`); HBM is `±8 kV` on CANH/CANL and `±4 kV` on all other pins (`esd-hbm` records the lower `4 kV`).
+- `max` on `RXD` is `1 mA` (`IOH = -1 mA` guaranteed for MCP2562/FD; `IOL = 4 mA`, typ `8 mA`).
+- `CANH`/`CANL` ISO-7637 transient rating is `-150 V` to `+100 V` (not in `absolute`, which is `-58 V` to `+58 V`).
+- `STBY` internal MOS pull-up to `VIO` is `660 kΩ` typ at `5 V`, `1.1 MΩ` typ at `3.3 V`, `4.4 MΩ` typ at `1.8 V` (p. 5).
+- `VIO` undervoltage detection threshold `VUVD(IO)` is `1.2 V` typ (p. 9); `VDD` POR is `VPORL = 3.4..4.0 V`, `VPORH = 3.8..4.3 V`, hysteresis `0.3..0.8 V`.
+- `T` suffix denotes Tape & Reel (quantity not printed, so `packing` is `-`). Note `DS20005284A_JP` p. 10 prints `CANH IO(SC)` typ as `85` (missing minus sign vs `-120` min; `std` p. 10 prints `-85`).

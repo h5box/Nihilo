@@ -1,0 +1,57 @@
+part,item,least,typical,most,unit,condition,page
+MCP2562FD-E/SN,data_rate,-,-,5,Mbit/s,-; fBIT max 5000 kHz,13
+MCP2562FDT-E/SN,data_rate,-,-,5,Mbit/s,-; fBIT max 5000 kHz,13
+MCP2562T-E/SN,data_rate,-,-,1,Mbit/s,-; fBIT max 1000 kHz,B13
+all,modes,-,standby,-,-,-,3
+all,dominant_h,2.75,3.50,4.50,V,-,9
+all,dominant_l,0.50,1.50,2.25,V,-,9
+all,dominant_difference,1.5,2.0,3.0,V,-,9
+all,recessive,2.0,-,3.0,V,-; typ 0.5VDD,9
+all,recessive_difference,-500,0,50,mV,-; no load,9
+all,receiver_threshold,0.5,0.7,0.9,V,-; normal mode,10
+all,receiver_hysteresis,50,-,200,mV,-; normal mode,10
+all,common_range,-12,-,12,V,-; characterized; tested -2V to 7V,10
+all,bus_ohms,10,-,30,kohm,-,10
+all,bus_leakage,-,-,5,uA,-; VDD=VIO=VTXD=VSTBY=0V VCAN=5V,10
+all,bus_short,-,85,120,mA,-; CANH shorted to 0V,10
+MCP2562FD-E/SN,delay_dominant,-,65,-,ns,-,13
+MCP2562FDT-E/SN,delay_dominant,-,65,-,ns,-,13
+MCP2562T-E/SN,delay_dominant,-,-,70,ns,-,B13
+MCP2562FD-E/SN,delay_recessive,-,90,-,ns,-,13
+MCP2562FDT-E/SN,delay_recessive,-,90,-,ns,-,13
+MCP2562T-E/SN,delay_recessive,-,-,125,ns,-,B13
+MCP2562FD-E/SN,delay_receive_dominant,-,60,-,ns,-,13
+MCP2562FDT-E/SN,delay_receive_dominant,-,60,-,ns,-,13
+MCP2562T-E/SN,delay_receive_dominant,-,-,70,ns,-,B13
+MCP2562FD-E/SN,delay_receive_recessive,-,65,-,ns,-,13
+MCP2562FDT-E/SN,delay_receive_recessive,-,65,-,ns,-,13
+MCP2562T-E/SN,delay_receive_recessive,-,-,110,ns,-,B13
+MCP2562FD-E/SN,loop_delay,-,90,120,ns,-; RL=60ohm CL=100pF,13
+MCP2562FDT-E/SN,loop_delay,-,90,120,ns,-; RL=60ohm CL=100pF,13
+MCP2562T-E/SN,loop_delay,-,-,125,ns,-; negative edge on TXD,B13
+all,dominant_timeout,-,1.25,-,ms,-,13
+all,bus_capacitance,-,-,20,pF,-,10
+all,current_dominant,-,45,70,mA,-,9
+all,current_recessive,-,5,10,mA,-,9
+all,current_standby,-,5,15,uA,-; includes IIO,9
+all,io_current,-,85,500,uA,-,9
+all,lockout,3.4,-,4.0,V,-; VPORL on VDD,9
+all,input_high,0.7,-,-,xVCC,pin=TXD/STBY vcc=1.8V..5.5V; 0.7*VIO,11
+all,input_low,-,-,0.3,xVCC,pin=TXD/STBY vcc=1.8V..5.5V; 0.3*VIO,11
+all,input_rise,-,-,-,V,pin=TXD/STBY vcc=-,-
+all,input_fall,-,-,-,V,pin=TXD/STBY vcc=-,-
+all,input_ohms,-,33,-,kohm,pin=TXD,5
+all,input_ohms,-,660,-,kohm,pin=STBY; VIO=5V,5
+all,input_pull,-,up,-,-,pin=TXD,5
+all,input_pull,-,up,-,-,pin=STBY,5
+all,input_current,-,-,270,uA,pin=TXD,11
+all,input_current,-,-,30,uA,pin=STBY,11
+all,theta_jb,-,-,-,C/W,-,-
+all,theta_jc_bottom,-,-,-,C/W,-,-
+all,junction_most,-,-,190,C,-,8
+all,shutdown_temperature,165,175,185,C,-,11
+all,shutdown_release,-,-,-,C,-,-
+all,shutdown_hysteresis,20,-,30,C,-,11
+all,counts_from,-,VIO,-,-,pin=TXD,8
+all,counts_from,-,VIO,-,-,pin=RXD,8
+all,counts_from,-,VIO,-,-,pin=STBY,8

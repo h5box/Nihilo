@@ -1,0 +1,40 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+on_ohms,-,1,3,ohm,vin=9V..52V; IL=150mA typ at Tj=25C max at Tj=150C,4
+on_ohms,-,2,5,ohm,vin=6V; IL=50mA Tj=25C,4
+quiescent_current,-,-,-,-,vin=-,-
+shutdown_current,-,2,10,uA,vin=9V..42V; Pin1=open Ibb(off),5
+leakage,-,-,-,-,vin=-,-
+limit_current,0.2,0.9,1.2,A,vin=13.5V; IL(SCp) tm=100us min 150C typ 25C max -40C,5
+limit_constant,-,-,-,-,-,-
+limit_set,-,-,-,-,rset=-,-
+short_current,-,0.7,-,A,vin=9V..42V; IL(SCr) Tj=Tjt,5
+limit_delay,-,-,-,-,-,-
+on_delay,-,-,-,-,vin=-,-
+rise_time,-,-,-,-,vin=- ct=-,-
+off_delay,-,-,-,-,vin=-,-
+slope_formula,-,no,-,-,-,-
+discharge_ohms,-,-,-,-,-,-
+reverse,-,diode,-,-,-; body inverse diode conducts when VOUT > Vbb,6
+reverse_threshold,-,-,-,-,-,-
+status_low,-,-,-,-,isink=-,-
+status_delay,-,-,-,-,-,-
+input_capacitor,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,low,-,-,-,2
+enable_open,-,off,-,-,-,5
+enable_ohms,0.5,1,2.5,kohm,-,6
+enable_current,-,0.3,1,mA,; Pin1 grounded IIN(on),6
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,3
+shutdown_temperature,150,-,-,C,; Tjt thermal overload trip,5
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,10,-,C,; printed as 10 K,5
+counts_from,-,-,-,-,pin=-,-

@@ -1,0 +1,20 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LM2940x 1-A Low Dropout Regulator,,,,,1
+document,SNVS769,,,,,1
+revision,J,,,,,1
+date,DECEMBER 2014,,,,,1
+address,https://docs.rs-online.com/b1a3/A700000006801830.pdf,,,,,-
+sha256,c422a0385c097a92a10da61424c9031136d79e35ebe0cfa00fb489e81049b668,,,,,-
+pages,37,,,,,-
+number,LM2940IMPX-5.0/NOPB,SOT-223,-40C..85C,reel 2000,-,22
+number,LM2940IMP-10/NOPB,SOT-223,-40C..85C,reel 1000,output_voltage=10V,22
+number,LM2940IMP-12/NOPB,SOT-223,-40C..85C,reel 1000,output_voltage=12V,22
+number,LM2940IMP-15,SOT-223,-40C..85C,reel 1000,output_voltage=15V,22
+number,LM2940IMP-15/NOPB,SOT-223,-40C..85C,reel 1000,output_voltage=15V,22
+number,LM2940IMP-5.0,SOT-223,-40C..85C,reel 1000,-,22
+number,LM2940IMP-5.0/NOPB,SOT-223,-40C..85C,reel 1000,-,22
+number,LM2940IMP-9.0/NOPB,SOT-223,-40C..85C,reel 1000,output_voltage=9V,22
+number,LM2940IMPX-10/NOPB,SOT-223,-40C..85C,reel 2000,output_voltage=10V,22
+number,LM2940IMPX-12/NOPB,SOT-223,-40C..85C,reel 2000,output_voltage=12V,22
+number,LM2940IMPX-8.0/NOPB,SOT-223,-40C..85C,reel 2000,output_voltage=8V,22

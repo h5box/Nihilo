@@ -1,0 +1,39 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+on_ohms,-,150,320,mohm,"vin=15V..30V; typ at Tj=25C IL=0.5A, most at Tj=125C",4
+quiescent_current,-,1,1.6,mA,vin=15V..30V,5
+shutdown_current,-,10,50,uA,"vin=15V..30V; VIN<=1.2V, typ Tj=-40..85C, most Tj=125C",5
+leakage,-,3.5,10,uA,vin=15V..30V; VIN<=1.2V,5
+limit_current,0.7,1.4,2.1,A,-,5
+limit_constant,-,-,-,-,-,-
+limit_set,-,-,-,-,rset=-,-
+short_current,-,1.1,-,A,-,5
+limit_delay,-,-,-,-,-,-
+on_delay,-,-,-,-,vin=-,-
+rise_time,-,-,-,-,vin=- ct=-,-
+off_delay,-,-,-,-,vin=-,-
+slope_formula,-,no,-,-,-,-
+discharge_ohms,-,-,-,-,-,-
+reverse,-,diode,-,-,-,6
+reverse_threshold,-,-,-,-,-,-
+status_low,-,-,-,-,isink=-,-
+status_delay,-,-,-,-,-,-
+input_capacitor,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,3.0,V,-,6
+enable_fall,1.82,-,-,V,-,6
+enable_active,-,high,-,-,-,2
+enable_open,-,-,-,-,-,-
+enable_ohms,1.5,3,5,kohm,-,6
+enable_current,-,-,110,uA,-,6
+lockout_rise,-,-,11,V,-,5
+lockout_fall,7,-,10.5,V,-,5
+lockout_hysteresis,-,0.5,-,V,-,5
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,135,-,-,C,-,5
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,10,-,C,-,5
+counts_from,-,Vbb,-,-,pin=IN,3

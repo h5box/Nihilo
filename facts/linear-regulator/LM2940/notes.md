@@ -1,0 +1,10 @@
+- Source is TI `SNVS769J` (March 2000–revised December 2014; addendum dated 6-Feb-2020) from `docs.rs-online.com`.
+- `LM2940IMPX-5.0/NOPB` is `LM2940-N`, 5 V, `SOT-223 (DCY)`, `-40C..85C`, reel 2000; 10 other `DCY` SKUs from p22 are listed in `source.csv`.
+- `absolute` IN/OUT voltages are `-`: p4 lists only a transient `LM2940-N KTT, NDE, DCY <= 100 ms: 60 V max` (no continuous rating).
+- p6 EC gives `Maximum line transient` 60 V min / 75 V typ (`ROUT=100 ohm, T<=100 ms`), `Reverse polarity DC` -15 V min / -30 V typ, and `Reverse polarity transient` -50 V min / -75 V typ (`T<=100 ms`).
+- `reverse` is `-`: p1 "Reverse Battery Protection" and "Mirror Image Insertion Protection" refer to negative VIN polarity, not VOUT > VIN.
+- `operating` IN is 6 V..26 V per `6.3` (p4); `6.5` EC 5 V table (p5) lists `Input voltage` 6.25 V min for `5 mA <= IOUT <= 1 A`.
+- `watts` is `-` (`Internally Limited`, p4). `6.1` (p4) gives `TJ max = 150 C`; `10.3` (p18) mentions `125 C for commercial grade parts` in the heatsink example.
+- `6.4` (p5) gives `RθJC(top) = 38.9 C/W` and `RθJC(bot) = n/a` for `SOT-223 (DCY)` (tab is GND).
+- `current_limit` (1.6 A min / 1.9 A typ at `TJ=25 C`, p6) is labeled "Short-circuit current" and note (1) guarantees >=1 A at max temp.
+- `output_capacitor` requires >=22 uF with ESR 100 mohm..1 ohm across the full temperature range (p15); `C1` = 0.47 uF is required only if far from supply filter (p1, p15).

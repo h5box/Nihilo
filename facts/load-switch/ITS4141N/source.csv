@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Infineon,,,,,1
+title,Smart High-Side Power Switch for Industrial Applications,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,2006-03-09,,,,,1
+address,https://static.chipdip.ru/lib/661/DOC028661475.pdf,,,,,-
+sha256,cbfc5af951bf6a2af9876a24ea6c908f6dcd3abce25957a69e2aa4eda0757a85,,,,,-
+pages,20,,,,,-
+number,ITS4141N,PG-SOT223,-30C..85C,-,-,19
