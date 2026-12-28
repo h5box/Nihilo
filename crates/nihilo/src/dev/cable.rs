@@ -162,20 +162,30 @@ fn unreached(port: &str, e: &Error) -> Diag {
     Diag::error("T020", format!("nobody can be reached at {port}: {e}")).help(format!("{help}; it is tried again each second"))
 }
 
+/// The same for who tries it only once.
+pub fn shut(port: &str, e: &Error) -> Diag {
+    let mut d = closed(port, e, &there());
+    let help = d.help.take().unwrap_or_default();
+    let help = help.strip_suffix(AGAIN).unwrap_or(&help).trim_end_matches("; ").to_string();
+    if help.is_empty() { d } else { d.help(help) }
+}
+
+const AGAIN: &str = "it is tried again each second";
+
 /// Why a port cannot be used, and what to do. `all`: the ports that are there.
 fn closed(port: &str, e: &Error, all: &[String]) -> Diag {
     let help = match e.kind() {
         ErrorKind::NotFound if all.is_empty() => {
-            "there is no serial port on this computer: plug the cable in; it is tried again each second".into()
+            format!("there is no serial port on this computer: plug the cable in; {AGAIN}")
         }
-        ErrorKind::NotFound => format!("there are {}; it is tried again each second", all.join(", ")),
+        ErrorKind::NotFound => format!("there are {}; {AGAIN}", all.join(", ")),
         ErrorKind::PermissionDenied if cfg!(windows) => "another program has it: end that one, such as a serial monitor".into(),
         ErrorKind::PermissionDenied if cfg!(target_os = "linux") => {
             "whoever may use serial ports is in a group of its own, `dialout` or `uucp`: `sudo usermod -aG dialout $USER`, and log in anew"
                 .into()
         }
         ErrorKind::ResourceBusy => "another program has it: end that one, such as a serial monitor".into(),
-        _ => "it is tried again each second".to_string(),
+        _ => AGAIN.to_string(),
     };
     Diag::error("T020", format!("the port {port} cannot be used: {e}")).help(help)
 }

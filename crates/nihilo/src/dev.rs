@@ -5,6 +5,7 @@
 //! ([`rounds`]), and one builds, until something is saved that makes its work useless.
 
 mod cable;
+pub mod load;
 mod now;
 mod past;
 pub mod port;
@@ -52,6 +53,9 @@ pub struct Dev {
     /// Bits a second on that port; USB and a network do not care
     #[arg(long, value_name = "BAUD", default_value_t = 115_200, requires = "device")]
     baud: u32,
+    /// First hand the program to the boot loader of the chip on that port, which puts it into the RAM and starts it: for `memory = "ram"` in nihilo.toml. Nothing gets into the flash. It asks for the reset of the board
+    #[arg(long, requires = "device")]
+    load: bool,
     /// Open the serial cables of the device as ports of this computer, too, as `nihilo sim --live` does: programs that know nothing of the wire reach it at build/live/NAME
     #[arg(long, conflicts_with = "steps")]
     ports: bool,
@@ -161,6 +165,9 @@ impl Dev {
         let root = rounds::root(&dir)?;
         let folder = root.join("build/dev");
         let Some(_alone) = alone(&folder)? else { return Ok(self.asks(&folder, json)?) };
+        if let Some(port) = self.device.as_deref().filter(|_| self.load) {
+            load::by_cable(&dir, port, say)?;
+        }
         let fidelity = match (self.exact, self.fine) {
             (true, _) => Fidelity::Exact,
             (_, true) => Fidelity::Fine,

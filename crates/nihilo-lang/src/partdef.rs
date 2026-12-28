@@ -1901,12 +1901,14 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         startup: Vec::new(),
         linker_script: String::new(),
         ram_script: None,
+        rom_loader: None,
         native: false,
         uf2: None,
         include: String::new(),
         cflags: Vec::new(),
         program: None,
         programmer: None,
+        ram_program: None,
     };
     const WORDS: &[&str] = &[
         "isa",
@@ -1923,11 +1925,13 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         "startup",
         "linker-script",
         "ram-script",
+        "rom-loader",
         "uf2",
         "native",
         "include",
         "cflags",
         "program",
+        "ram-program",
     ];
     let block = n.block.as_deref().unwrap_or(&[]);
     let single: Vec<&str> = WORDS.iter().copied().filter(|w| !["window", "bus"].contains(w)).collect();
@@ -2018,6 +2022,12 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
             }
             "linker-script" => m.linker_script = file(&mut a)?,
             "ram-script" => m.ram_script = Some(file(&mut a)?),
+            "rom-loader" => {
+                let chip = a.count("the number of the chip")?;
+                let bytes = a.positive(Unit::Byte)? as u32;
+                a.eat("at");
+                m.rom_loader = Some(RomLoader { chip, ram: MemoryRange { base: a.count("an address")?, bytes } });
+            }
             "native" => m.native = true,
             "uf2" => m.uf2 = Some(a.count("the number of a family")?),
             "include" => {
@@ -2033,12 +2043,16 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
                     m.cflags.push(a.string("a compiler flag")?.into());
                 }
             }
-            "program" => {
+            word @ ("program" | "ram-program") => {
                 let arg = a.next("a command")?;
                 let command = arg.str().filter(|c| c.split_whitespace().any(|word| word.contains("{image}")));
-                m.program = Some(command.ok_or_else(|| wrong(arg, "a command in quotes with `{image}` in it"))?.into());
-                if a.peek().is_some() {
-                    m.programmer = Some(a.string("the programmer that this command needs, in quotes")?.into());
+                let command = command.ok_or_else(|| wrong(arg, "a command in quotes with `{image}` in it"))?.to_string();
+                let with = a.peek().is_some().then(|| a.string("the programmer that this command needs, in quotes").map(String::from));
+                let with = with.transpose()?;
+                if word == "program" {
+                    (m.program, m.programmer) = (Some(command), with);
+                } else {
+                    m.ram_program = Some((command, with));
                 }
             }
             _ => return Ok(false),

@@ -1,0 +1,98 @@
+// An STM32F103 with a crystal of 8 MHz and its drivers: it blinks, answers at one serial port and hears itself at
+// another, with real instructions on the model of the chip.
+use mcu/stm32f103
+use crystal/yxc-3225
+use led/indicator
+use passive
+use world/bench-supply
+use world/terminal
+
+device Stm32f103Test {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Stm32f103c8(hse: 8MHz)
+    mcu.VBAT -- V3V3
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSSA -- GND
+    net XIN
+    net XOUT
+    y: Crystal3225(8MHz)
+    y.GND -- GND
+    mcu.PD0 -- XIN -- y.X1
+    mcu.PD1 -- XOUT -- y.X2
+    XIN -- c1: Cap(15pF) -- GND
+    XOUT -- c2: Cap(15pF) -- GND
+    // PC13 only sinks: the light hangs on the supply.
+    V3V3 -- r: Res(1k) -- d: Led(red) -- mcu.out(blink, pin: PC13)
+    net KEY
+    mcu.in(key) -- KEY
+    // USART3 hears what USART2 sends, and the other way round.
+    mcu.uart(near, tx: PA2, rx: PA3).tx -- mcu.uart(far, tx: PB10, rx: PB11).rx
+    mcu.uart(far).tx -- mcu.uart(near).rx
+
+    net HALF
+    KEY -- upper: Res(10k) -- HALF -- lower: Res(10k) -- GND
+    mcu.adc(level) -- KEY
+    mcu.adc(half) -- HALF
+    // Moved by AFIO_MAPR, along with SPI1
+    mcu.pwm(tone, out: PA15) -- load: Res(10k) -- GND
+    mcu.pwm(other, out: PB3) -- more: Res(10k) -- GND
+    // The encoder sees two outputs of the chip.
+    mcu.encoder(wheel).a -- mcu.out(turn_a)
+    mcu.encoder(wheel).b -- mcu.out(turn_b)
+    // Nobody is there to answer by SPI, so the line is what the resistor makes of it.
+    mcu.spi(bus).miso -- rest: Res(4.7k) -- V3V3
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        hand: BenchSupply
+        hand.P -- KEY
+        hand.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial, tx: PA9, rx: PA10)
+    }
+}
+
+scenario talks for 300ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    expect term "ready after power\r\n" by 20ms
+    expect term "memory good\r\n" by 25ms
+    at 50ms send term "abc\r"
+    expect term "heard abc" from 50ms to 60ms
+    at 80ms set hand.volts 3.3V
+    expect term "key 1" from 80ms to 85ms
+    expect frequency blink 99.9Hz..100.1Hz from 30ms
+}
+
+// The converter and the timers, which main() asks about while they run
+scenario measures for 200ms {
+    at 0s set supply.volts 3.3V
+    // In the middle of the step 2482 of the converter, 3.3 V / 4096, and half of it in that of 1241: 2 V is at the edge of one.
+    at 0s set hand.volts 1.9997V
+    expect term "memory good\r\n" by 25ms
+    at 100ms send term "?\r"
+    // 3.3 V, 2 V and half of it, each to such a step, 0.8 mV
+    expect term "supply 3298 level 2000 half 999 wheel good bus good" from 100ms to 115ms
+    expect frequency tone 999Hz..1001Hz from 30ms
+    expect frequency other 999Hz..1001Hz from 30ms
+}
+
+// A supply that breaks down for a moment
+scenario browns-out for 200ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    expect term "ready after power\r\n" by 20ms
+    at 100ms set supply.volts 0.5V over 1ms
+    at 120ms set supply.volts 3.3V over 1ms
+    expect term "ready after power\r\n" from 120ms to 150ms
+}

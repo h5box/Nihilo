@@ -14,8 +14,6 @@ enum { PWC_CTRL = 0x00, PWC_CTRLSTS = 0x04, PWC_CLR = 0x08, PWC_LDOOV = 0x10 };
 #define RESET_PULSE (20 * NH_US) /* RM figure 4-2 */
 /* RM 3.7.4: about three periods of the slow oscillator, here at 35 kHz */
 #define VOLTAGE_DELAY (86 * NH_US)
-#define SAY_BOOT0                                                                                                      \
-    "BOOT0 is high at the end of a reset: the chip starts its boot loader instead of the firmware (RM 1.1.5)"
 
 static uint32_t rubbish(uint32_t n);
 
@@ -32,6 +30,12 @@ static void pwr_reset(chip *c, bool supply) {
     (void)supply;
     c->pwr.ldoov = 0x12;
     c->pwr.low = true;
+}
+
+static void boots_otherwise(nh_part *p, chip *c) {
+    (void)c;
+    nh_fault(p,
+             "BOOT0 is high at the end of a reset: the chip starts its boot loader instead of the firmware (RM 1.1.5)");
 }
 
 #include "mcu/stm32f4/soc/reset.c"

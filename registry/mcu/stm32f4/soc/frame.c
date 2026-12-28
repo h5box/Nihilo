@@ -7,6 +7,7 @@
  *   of_debug()         which registers beside those of the core are the maker's
  *   heard(), sent()    who takes a message, and who is told that one is over
  *   power_off()        what is left to do when the supply goes
+ *   CORE_KIND          its core, if that is no Cortex-M4 with an FPU
  */
 
 static void refuse(nh_part *p, const char *what) {
@@ -153,7 +154,7 @@ static int block_of(nh_part *p, chip *c, uint32_t addr, bool write) {
     if (!b->kind->read)
         refuse(p, b->name);
     else if (!(c->rcc.on[b->bus] & clock_bits(n)))
-        nh_fault(p, "%s is used while its clock is off (RM 7.3)", b->name);
+        nh_fault(p, "%s is used while its clock is off (RM " SECTION("7.3", "6.3") ")", b->name);
     else
         nh_fault(p, "%s is used while it is held in reset", b->name);
     return -1;
@@ -218,6 +219,10 @@ static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, in
 
 /* ---------------------------------------------- the core, see nh_cortex.h */
 
+#ifndef CORE_KIND
+#define CORE_KIND NH_CORTEX_M4F
+#endif
+
 #define IRQ_NAME(name, n) [n] = #name,
 static const char *const irq_names[IRQS] = {IRQ_LIST(IRQ_NAME)};
 
@@ -240,7 +245,7 @@ static nh_time core_sleeps(nh_part *p, void *state, bool on, bool deep) {
 }
 
 const nh_cortex_chip SOC_(_arm) = {
-    .kind = NH_CORTEX_M4F,
+    .kind = CORE_KIND,
     .irqs = IRQS,
     .priority_bits = 4,
     .systick_divider = 8, /* RM 7.2, figure 21 */

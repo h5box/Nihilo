@@ -145,12 +145,14 @@ fn memories(isa: &str, flash: (u32, u32), ram: (u32, u32)) -> McuInfo {
         startup: Vec::new(),
         linker_script: String::new(),
         ram_script: None,
+        rom_loader: None,
         native: false,
         uf2: None,
         include: String::new(),
         cflags: Vec::new(),
         program: None,
         programmer: None,
+        ram_program: None,
     }
 }
 
