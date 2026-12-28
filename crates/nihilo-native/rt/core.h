@@ -156,6 +156,7 @@ typedef struct nh_way {
     /* The second port has to say it with edges, see "edges" in talk.c: as CLEAN, FLIPPED or FOUGHT. */
     uint32_t aloud;
     bool through; /* what the second port hears goes on from there, see nh_pass() */
+    bool alone;   /* no other port says anything on the wires on which it does */
 } nh_way;
 
 /* A port that carries messages. */
@@ -192,6 +193,7 @@ typedef struct nh_talker {
     uint8_t rests;
     uint32_t levels, says_ps;
     nh_time says_from, says_next;
+    int32_t speaker; /* the port whose character it is */
     /* SPI. The same for a word: `said` and `says` count edges of the clock, `samples` has the bits that MISO
      * had. `wire`: they are the answer, because no part gives one as a message. `clocked`: this controller
      * has made edges since it was attached. */
