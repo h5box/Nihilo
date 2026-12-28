@@ -14,9 +14,9 @@ part Fan {
     param shut number 0.35 "share by which the torque grows with the inlet shut"
     // Nm with which a thing in the blades holds them: twice what the motor can give at 30 A.
     param hold number 0.2 "Nm that hold a jammed fan"
-    // Impeller, spinner and nut of the blower by its drawings, 8.4 g, counted as full ASA of 1.07 g/cm3 and 1.2 g for the nut. An
-    // estimate: nobody has weighed them. 0 where the bodies of a machine bring it.
-    stimulus inertia 0.00000178 0..0.0001 "kg m2 of the impeller"
+    // Wheel, spinner, nut and washer of the blower by its drawings, 8.1 g, counted as full PA12 of 1.01 g/cm3. An estimate: nobody has
+    // weighed them. 0 where the bodies of a machine bring it.
+    stimulus inertia 0.00000164 0..0.0001 "kg m2 of the impeller"
     stimulus covered 0 0..1 passing "share of the inlet that a hand covers"
     stimulus air 1 0..1 passing "share of the torque of the air that is there; 0: a wheel in nothing, the least load there can be"
     stimulus blown 0 0..0.1 passing "Nm with which air from outside turns it"

@@ -1,12 +1,14 @@
 /* The drive of the blower: what stands between the wires of the handle and the motor.
  *
- * period() runs in the interrupt of the converters, 40000 times a second, and is the only place that touches the
+ * period() runs in the interrupt of the converters, 30000 times a second, and is the only place that touches the
  * bridge; what it does stands in drive.c. main() reads the wires and the thermistor and tells how things are. */
 #include "board.h"
 #include "drive.h"
 #include "hal_motor.h"
 
-#define HERTZ 40000
+/* The transistors switch so often. 40000 cost the board 0.3 W more; at 24000 the current of a rotor that is caught at
+ * full speed comes close to the limit, and the field turns once in eight periods. */
+#define HERTZ 30000
 /* The gate driver waits for a gate to be low and 100 ns more (DRV8323H, 8.3.1.4.3); with a pause in its inputs that is
  * as long as both together, some 200 ns, the pulses at the motor are those that were asked for. */
 #define DEAD_NS 200
@@ -36,7 +38,7 @@ static const drive_config CONFIG = {
     .dead_s = DEAD_NS * 1e-9f,
     /* Leaves 1.75 us for the lower transistor, half of them before the sample; the amplifiers settle within 0.15 us
      * (DRV8323H, 7.5). */
-    .duty_most = 0.93f,
+    .duty_most = 0.9475f,
     /* Two converters: 201 cycles of the core for the first two currents, then 0.1 us in which the third one is sampled.
      */
     .third_s = 1.2e-6f,
@@ -45,12 +47,13 @@ static const drive_config CONFIG = {
     .flux = 3.083e-4f,
     .ohms = 0.029f, /* 25 mohm of a phase, 1.9 of a transistor and 2 of a shunt */
     .henries = 5e-6f,
-    .inertia = 4.3e-6f,
+    .inertia = 4.14e-6f,
     .amps_most = 30,
     .amps_long = 15,
     .amps_trip = 42,
     .amps_push = 12,
-    .amps_weak = 10,
+    /* 10 A would bring 26 400 turns from 11.1 V instead of 25 200, and 0.6 W more into the board. */
+    .amps_weak = 5,
     /* What the cells and the switch in the handle bear: 12 A for good and 18 A for a second. */
     .supply_long = 12,
     .supply_most = 18,

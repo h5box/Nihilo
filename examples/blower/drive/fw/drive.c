@@ -19,9 +19,13 @@ enum {
 #define STILL 1.0f
 /* V for the look at the inductance: 10 A at 5 uH */
 #define FEEL_VOLTS 2.0f
-/* Of the flux that is added up, so much is brought back to its known size in each period: 100 of them, 2.5 ms, forget
- * an error, and a voltage that is 10 mV off turns the angle by 5 degrees at the lowest speed. */
+/* Of the flux that is added up, so much is brought back to its known size in each period: 100 of them forget an error,
+ * and a voltage that is 10 mV off turns the angle by 5 degrees at the lowest speed. */
 #define PULL 0.01f
+/* And so much more for each radian that the field turns in a period. Without it a winding that is a sixth colder than
+ * when it was measured makes angle and current swing at 20000 turns, up to 39 A; with it one of half the resistance
+ * does not. */
+#define PULL_TURNS 0.15f
 /* Hz of the model that follows the angle */
 #define FOLLOW 300.0f
 /* rad/s with which the speed is led, and that of its integral */
@@ -198,7 +202,8 @@ static void observe(drive *d, foc_ab before) {
     d->gained = (foc_ab){rise.a - l * (now.a - before.a), rise.b - l * (now.b - before.b)};
     /* Of the magnets, 1 long */
     const foc_ab magnets = {(d->all.a - l * now.a) * per_flux, (d->all.b - l * now.b) * per_flux};
-    const float back = PULL * d->c.flux * foc_clamp(1 - size2(magnets), -4, 1);
+    const float pull = PULL + PULL_TURNS * foc_abs(d->moves.sin);
+    const float back = pull * d->c.flux * foc_clamp(1 - size2(magnets), -4, 1);
     d->all.a += back * magnets.a;
     d->all.b += back * magnets.b;
 
@@ -309,8 +314,8 @@ static bool listen(drive *d) {
 }
 
 /* The lower transistors conduct for a period, and what flows then is what the magnets have induced meanwhile. The two
- * looks are 4 periods apart, half a turn of the field at 5000 of them in a second. */
-enum { FALLS = 20, APART = 4 };
+ * looks are 3 periods apart, at 30000 periods in a second half a turn of the field at 5000 of them. */
+enum { FALLS = 20, APART = 3 };
 static bool catch (drive *d) {
     const uint32_t k = d->since;
     short_all(d);

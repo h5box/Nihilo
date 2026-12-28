@@ -58,7 +58,7 @@ sha256 = "cd351ccf8bd259c04ce8700707fa6ed3ecf04139bec4803c4b71cb57b2351b3a"
 
 [packages."my/fan"]
 version = "0.1.0"
-sha256 = "4092a10161d34354e29270aef73271bfb14885e0f3fc74b5a5f23620745d00cb"
+sha256 = "62c7c7712150cf4ed99110ff4b0681177a0ea35d37ea9df59a9698e83cc5d087"
 
 [packages."my/fet"]
 version = "0.1.0"
