@@ -2008,6 +2008,64 @@ fn windows_of_texts() {
 }
 
 #[test]
+fn a_text_that_stays() {
+    let term = "harness { term: Terminal }";
+    let source = format!("{}scenario s for 2s {{\nexpect term always \"x\"\n}}\n", device(term));
+    assert!(error(&source, "E070").starts_with("what comes to a terminal comes once and does not stay; "));
+}
+
+/// `lasts` asks for the charge of a day on which no joint breaks.
+#[test]
+fn a_day_without_accidents() {
+    let source = |act: &str| {
+        let wires = format!("{MCU} limits {{ lasts 10h in day }}\nmcu.out(led) -- r: Res(1k) -- GND");
+        format!("{}scenario day for 2s {{\n{act}\n}}\n", device(&wires))
+    };
+    assert_eq!(design(&source("at 1s hang mcu")).scenarios.len(), 1);
+    assert!(error(&source("at 1s cut mcu.VDD for 5ms"), "E040").starts_with("`day` is no ordinary day: a pin comes off in it; "));
+}
+
+/// Times in the block of a moment count from there.
+#[test]
+fn promises_after_something() {
+    let source = |line: &str| {
+        let wires = format!("{MCU} oled: Panel\nV3 -- oled.VDD\nGND -- oled.VSS\nmcu.out(led) -- r: Res(1k) -- GND");
+        format!("{}scenario s for 5s {{\n{line}\n}}\n", device(&wires))
+    };
+    let check = |line: &str| {
+        let d = design(&source(&format!("at 3s {{ hang mcu; {line} }}")));
+        assert_eq!((d.scenarios[0].steps.len(), d.scenarios[0].steps[0].at), (1, 3.0));
+        d.scenarios[0].expects[0].clone()
+    };
+    let e = check("expect lit oled 5.. by 1.5s");
+    assert!(matches!(e.check, Expectation::Lit { from: 3.0, by: Some(4.5), .. }), "{e:?}");
+    assert_eq!(e.text, "expect lit oled 5.. by 1.5s after 3s");
+    // It was lit before: that it goes out until then says something.
+    assert!(matches!(check("expect lit oled 0 by 1s").check, Expectation::Lit { from: 3.0, by: Some(4.0), .. }));
+    assert!(matches!(check("expect color oled \"#ffffff\" by 1s").check, Expectation::Color { from: 3.0, by: Some(4.0), .. }));
+    for (line, window) in [
+        ("expect volts V3 3V..4V", (3.0, 5.0)),
+        ("expect volts V3 3V..4V to 1s", (3.0, 4.0)),
+        ("expect pulses led 2 from 500ms to 1s", (3.5, 4.0)),
+        ("expect lit oled 5.. from 1s", (4.0, 5.0)),
+        ("expect current mcu ..1mA from 1s to 2s", (4.0, 5.0)),
+    ] {
+        assert_eq!(check(line).check.window(), Some(window), "{line}");
+    }
+    // Whether it blinks is asked of the light, where a pin that listens is on the net, of that.
+    assert!(matches!(check("expect pulses oled 3..5 to 1s").check, Expectation::Blinks { from: 3.0, to: 4.0, .. }));
+    assert!(matches!(check("expect pulses led 3..5 to 1s").check, Expectation::Pulses { .. }));
+    // The same words at two moments are two promises.
+    let d = design(&source("at 1s { hang mcu; expect volts V3 3V..4V to 1s }\nat 3s { hang mcu; expect volts V3 3V..4V to 1s }"));
+    let texts: Vec<&str> = d.scenarios[0].expects.iter().map(|e| e.text.as_str()).collect();
+    assert_eq!(texts, ["expect volts V3 3V..4V to 1s after 1s", "expect volts V3 3V..4V to 1s after 3s"]);
+
+    assert!(error(&source("at 3s { hang mcu; expect volts V3 3V..4V to 3s }"), "E070").starts_with("the scenario ends 2s after this; "));
+    assert!(error(&source("at 3s { hang mcu; expect lit oled 5.. }"), "E070").starts_with("without a time this means the end"));
+    assert!(error(&source("at 3s expect lit oled 5.. by 4s"), "E070").starts_with("`expect` has times of its own; "));
+}
+
+#[test]
 fn numbers_of_pulses_and_pixels() {
     let source = |line: &str| {
         let wires = format!("{MCU} oled: Panel\nV3 -- oled.VDD\nGND -- oled.VSS\nmcu.out(led) -- r: Res(1k) -- GND");

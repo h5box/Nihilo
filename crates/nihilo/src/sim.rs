@@ -912,8 +912,13 @@ pub fn together(
             ..p.report
         };
         r.nodes.iter_mut().for_each(|n| only_changes(&mut n.frames));
-        let by = |c: &&CheckResult| sc.expects.iter().any(|e| e.text == c.text && matches!(e.check, MachineExpectation::MotionBy { .. }));
-        diags.0.extend(r.checks.iter().filter(by).filter_map(|c| from_the_start(&r, c)));
+        let since = |c: &CheckResult| {
+            sc.expects.iter().filter(|e| e.text == c.text).find_map(|e| match e.check {
+                MachineExpectation::MotionBy { from, .. } => Some(from),
+                _ => None,
+            })
+        };
+        diags.0.extend(r.checks.iter().filter_map(|c| from_the_start(&r, c, since(c)?)));
         runs.push(r);
         more.push(Moved { open, cut, joints: travels(m, &stand.moving, &p.motion) });
         tables.push(motion_table(m, &stand.moving, &p.motion));

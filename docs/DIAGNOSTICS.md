@@ -1776,7 +1776,8 @@ an `expect speed` or `expect angle` before that moment tells. If the machine is 
 `expect angle hinge 10deg..21deg by 2.5s` asks that something comes until then, and in a scenario that begins at 20
 degrees it is there already: a device that does nothing keeps this promise too. Take a range that the start lies outside
 of, let the scenario begin somewhere else, or say `from .. to ..` if it shall stay as it is. The same holds of `by` with
-the pixels and the colours of a display, which is dark when the scenario begins.
+the pixels and the colours of a display, which is dark when the scenario begins. Of a promise in `at 3s { press sw; expect lit oled 200.. by 1s }`
+the beginning is the press: what was lit before it does not show what the press does.
 
 ### S034 - A serial input listens at another rate
 

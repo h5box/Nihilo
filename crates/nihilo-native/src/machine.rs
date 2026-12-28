@@ -673,6 +673,8 @@ impl Whole {
         let mut check = check.clone();
         match &mut check {
             Expectation::Received { part, .. }
+            | Expectation::Stays { part, .. }
+            | Expectation::Blinks { part, .. }
             | Expectation::NotReceived { part, .. }
             | Expectation::Fault { part, .. }
             | Expectation::Amps { part, .. }

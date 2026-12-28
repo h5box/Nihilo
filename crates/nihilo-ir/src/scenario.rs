@@ -147,6 +147,8 @@ pub enum Expectation {
     Received { part: PartId, text: String, from: f64, by: f64 },
     /// It did not during the window.
     NotReceived { part: PartId, text: String, from: f64, to: f64 },
+    /// It stands on a display at every look during the window, every 10 ms.
+    Stays { part: PartId, text: String, from: f64, to: f64 },
     /// The part reports a fault that has this text in it, for the first time between `from` and `by`. From
     /// `from` on such a fault is no reason any more to fail the scenario.
     Fault { part: PartId, text: String, from: f64, by: f64 },
@@ -167,16 +169,36 @@ pub enum Expectation {
     Frequency { net: NetId, range: Range, from: f64, to: f64 },
     /// Number of rising edges during the window, counted likewise.
     Pulses { net: NetId, range: Range, from: f64, to: f64 },
+    /// So often a light that was dark at one look, every 10 ms, is not at the next.
+    Blinks { part: PartId, range: Range, from: f64, to: f64 },
     /// So many pixels of a display are not black at the end, or, with `by`, at
-    /// some moment until then; it is looked at every 10 ms.
-    Lit { part: PartId, range: Range, by: Option<f64> },
+    /// some moment between `from` and then; it is looked at every 10 ms.
+    Lit {
+        part: PartId,
+        range: Range,
+        #[serde(default, skip_serializing_if = "at_the_start")]
+        from: f64,
+        by: Option<f64>,
+    },
     /// So many at every look during the window.
     LitThroughout { part: PartId, range: Range, from: f64, to: f64 },
     /// All pixels of a display or of a light have such a colour at the end, or, with
-    /// `by`, at some moment until then; it is looked at as often.
-    Color { part: PartId, range: Colors, by: Option<f64> },
+    /// `by`, at some moment between `from` and then; it is looked at as often.
+    Color {
+        part: PartId,
+        range: Colors,
+        #[serde(default, skip_serializing_if = "at_the_start")]
+        from: f64,
+        by: Option<f64>,
+    },
     /// They have at every look during the window.
     ColorThroughout { part: PartId, range: Colors, from: f64, to: f64 },
+}
+
+/// Most promises count from the beginning, and do not say so in what is written down.
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn at_the_start(from: &f64) -> bool {
+    *from == 0.0
 }
 
 /// What is not switched on is as warm as its room.
@@ -188,6 +210,7 @@ impl Expectation {
         match self {
             Expectation::Received { .. }
             | Expectation::NotReceived { .. }
+            | Expectation::Stays { .. }
             | Expectation::Fault { .. }
             | Expectation::Color { .. }
             | Expectation::ColorThroughout { .. } => None,
@@ -197,6 +220,7 @@ impl Expectation {
             | Expectation::Busy { range, .. }
             | Expectation::Frequency { range, .. }
             | Expectation::Pulses { range, .. }
+            | Expectation::Blinks { range, .. }
             | Expectation::Lit { range, .. }
             | Expectation::LitThroughout { range, .. } => Some(*range),
         }
@@ -211,12 +235,14 @@ impl Expectation {
         match self {
             Expectation::Received { .. } | Expectation::Fault { .. } | Expectation::Lit { .. } | Expectation::Color { .. } => None,
             Expectation::NotReceived { from, to, .. }
+            | Expectation::Stays { from, to, .. }
             | Expectation::Volts { from, to, .. }
             | Expectation::Amps { from, to, .. }
             | Expectation::Temperature { from, to, .. }
             | Expectation::Busy { from, to, .. }
             | Expectation::Frequency { from, to, .. }
             | Expectation::Pulses { from, to, .. }
+            | Expectation::Blinks { from, to, .. }
             | Expectation::LitThroughout { from, to, .. }
             | Expectation::ColorThroughout { from, to, .. } => Some((from, to)),
         }
@@ -225,7 +251,7 @@ impl Expectation {
     /// Whether a device that does nothing keeps this promise.
     pub fn suits_the_dead(&self) -> bool {
         match self {
-            Expectation::Received { .. } | Expectation::Fault { .. } => false,
+            Expectation::Received { .. } | Expectation::Stays { .. } | Expectation::Fault { .. } => false,
             Expectation::NotReceived { .. } => true,
             Expectation::Color { range, .. } | Expectation::ColorThroughout { range, .. } => range.contains(Rgb::BLACK),
             Expectation::Temperature { range, .. } => range.contains(ROOM_C),

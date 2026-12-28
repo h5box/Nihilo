@@ -367,7 +367,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **From the firmware on the limits of the test** come from a few good boards and their opposites (22 where all would be 512), twice as wide as those
   lie apart. That refuses a good board now and then: in trials with effects that add up, at most about 4 in 100 000 for each number. Two tolerances
   that act on each other are in no such figure. A part that complains on good boards only when several values are unlucky at once (`Q013`) may
-  complain on none of the few. `NIHILO_EVERY_BOARD=1` has all of them start, and says so (`Q016`) where the few do not speak for all.
+  complain on none of the few. The hint that a test point would pay (`Q014`) counts with the wider limits,
+  and stays away where it would only just have come. `NIHILO_EVERY_BOARD=1` has all of them start, and says so (`Q016`) where the few do not speak for all.
 - **CAN FD in the production test** through an adapter that is a serial port (slcan) has 2 or 5 Mbit/s for the data and no other rate; `test.py` says
   so when it begins. An adapter that Linux shows as a network has all.
 - **Pairs** get their impedance from a computed field, within 1 % of published solutions; no test strip was measured.
