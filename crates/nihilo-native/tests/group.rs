@@ -83,6 +83,9 @@ tests! {
     a_joint_that_comes_back_does_not_jump "comes-back"
     servos_on_another_bus_are_part_of_it "with-servos"
     what_makes_no_sense_is_refused "configurations"
+    joints_of_several_buses_go_in_step "several-buses"
+    a_beat_that_is_lost_is_made_up_for "lost-beats"
+    a_held_command_waits_for_its_beat "held"
     two_chips_have_one_time "one-time"
 }
 
@@ -108,7 +111,7 @@ fn nothing_is_undefined() {
     gcc.args(flags).arg(sanitize).args(includes(&dir)).args(sources(&dir)).arg("-o").arg(&exe).arg("-lm");
     let out = gcc.output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    for test in ["in-step", "comes-back", "with-servos", "configurations", "one-time"] {
+    for test in ["in-step", "comes-back", "with-servos", "configurations", "several-buses", "lost-beats", "held", "one-time"] {
         succeed(&exe, test);
     }
 }

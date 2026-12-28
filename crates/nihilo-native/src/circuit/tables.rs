@@ -1,7 +1,7 @@
 //! The constant tables behind `nh_design`, see `rt/circuit_tables.h`.
 
 use super::plan::{BRIEF, Guard, Load, MeterKind, Plan, REACTS, STATES, TieKind, WatchKind, compares, ends_itself, has_cell};
-use super::solver::{body, card_size};
+use super::solver::{WRITTEN_OUT, body, card_size};
 use crate::number::values;
 use nihilo_ir::{Element, ElementKind, NetKind, Node, Part, PinKind, PinRef, Threshold};
 use std::collections::BTreeMap;
@@ -18,9 +18,14 @@ const LEAST_OHMS: f64 = 1e-3;
 
 /// The whole generated file.
 pub fn source(plan: &Plan) -> String {
+    source_with(plan, WRITTEN_OUT)
+}
+
+/// `written_out`: see [`WRITTEN_OUT`].
+pub fn source_with(plan: &Plan, written_out: usize) -> String {
     let mut out = String::from("/* Tables and solvers of one circuit, made by Nihilo. */\n#include \"circuit_tables.h\"\n\n");
     let _ = writeln!(out, "_Static_assert(NH_STATES == {STATES}, \"circuit.c counts on other tables\");\n");
-    let solvers = solvers(plan, &mut out);
+    let solvers = solvers(plan, written_out, &mut out);
     let strides = strides(plan, &solvers, &mut out);
     let mut t = Tables { plan, out, first: First::of(plan) };
     t.elements();
@@ -44,7 +49,7 @@ pub fn source(plan: &Plan) -> String {
 }
 
 /// Writes every solver once and returns the name of the one each cluster uses.
-fn solvers(plan: &Plan, out: &mut String) -> Vec<String> {
+fn solvers(plan: &Plan, written_out: usize, out: &mut String) -> Vec<String> {
     let mut known: BTreeMap<String, String> = BTreeMap::new();
     let mut names = Vec::new();
     for (k, c) in plan.clusters.iter().enumerate() {
@@ -52,7 +57,7 @@ fn solvers(plan: &Plan, out: &mut String) -> Vec<String> {
             names.push("0".into());
             continue;
         }
-        let body = body(plan, k);
+        let body = body(plan, k, written_out);
         let name = known.entry(body).or_insert_with_key(|body| {
             let nodes: Vec<&str> = c.nodes.iter().map(|n| plan.names[*n].as_str()).collect();
             let _ = writeln!(out, "/* {} */", comment(&nodes.join(", ")));

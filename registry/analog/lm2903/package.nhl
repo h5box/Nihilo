@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "Two comparators, open drain, 2 V to 30 V, SOIC-8"
+
+use model/comparator
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLCS005AH, revision AH, APRIL
+// 2025.
+part Lm2903 {
+    class other
+    brief "LM2903DR, two comparators, open drain, 2 V to 30 V, SOIC-8"
+    pin 1 OUTA open-drain drive 37.5ohm absolute -0.3V..36V max 4mA
+    pin 2 INAN analog absolute -0.3V..36V leakage 25nA
+    pin 3 INAP analog absolute -0.3V..36V leakage 25nA
+    pin 4 GND ground
+    pin 5 INBP analog absolute -0.3V..36V leakage 25nA
+    pin 6 INBN analog absolute -0.3V..36V leakage 25nA
+    pin 7 OUTB open-drain drive 37.5ohm absolute -0.3V..36V max 4mA
+    pin 8 VCC power-in draws 2.5mA operating 2V..30V absolute -0.3V..36V
+    param slow time 1.3us
+    param fast time 300ns
+    param plenty voltage 50mV
+    param headroom voltage 2V
+    param inside voltage 0V
+    param quiet current 800uA
+    stimulus offset 0V -15mV..15mV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    assumes "All comparators of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C."
+    assumes "The delay is the longer one of both edges. A jump at an input that has been at rest may be seen up to 5 us later than that where the circuit cannot tell when a voltage moves."
+    assumes "With both inputs less than 2 V below the supply it does not work: the model says so, and holds its output low."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has a delay with 5 mV and one with logic levels: that the second holds from 50 mV on is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    behavior "model/comparator/comparator.c" { symbol comparator_model; supply VCC on 1.9V off 1.8V }
+    rating { watts 0.84W; theta-ja 148.5C/W; theta-jb 91.8C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "LM2903DR"; lcsc "C7549"
+        cpl 270deg guessed
+        price 0.0922USD; price 0.0753USD from 50; price 0.0666USD from 150
+        price 0.0594USD from 500; price 0.0528USD from 2500; price 0.0512USD from 5000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/lm2903.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

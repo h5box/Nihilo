@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Electronic fuses: a limit set by a resistor, a slope set by a capacitor, and a chip that opens when it is too hot"

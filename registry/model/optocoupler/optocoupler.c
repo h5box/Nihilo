@@ -4,7 +4,10 @@
  *
  * `ratio`, a stimulus, is the collector current for each ampere in the light, at the light and the warmth at which the
  * document tells it. The params share-..ma and share-..c have what is left of it with other light and at other
- * temperatures, `gain` is that of the transistor, `dark` its collector current at 25 C without light. */
+ * temperatures, `gain` is that of the transistor, `dark` its collector current at 25 C without light.
+ * What a document tells besides may be params too: `most-light` and `most-amps`, amperes in the light and at the
+ * collector, `backwards`, volts from emitter to collector, and `burns`, the watts of the transistor alone. Its current
+ * shows at the element `series`. */
 #include "nh_math.h"
 #include "nh_model.h"
 #include <math.h>
@@ -13,10 +16,12 @@
 #define LOOK (10 * NH_US)
 /* Decades of the current in the dark for each degree: three makers' curves lie between 0.040 and 0.042. */
 #define DARK_SLOPE 0.041
+/* What is exactly at its limit is within it, whatever the solver leaves in the last digits. */
+#define ROUND 1.001
 
 typedef struct coupler {
     double amps;
-    bool told;
+    bool told, beyond;
 } coupler;
 
 typedef struct point {
@@ -70,7 +75,33 @@ static void wake(nh_part *p, void *state) {
         s->told = true;
         nh_fault(p, "%.1f V from collector to emitter, it bears %.3g V", across, nh_param(p, PARAM_BEARS));
     }
-    double light = nh_amps(p, ELEMENT_LIGHT), air = nh_ambient(p);
+#ifdef PARAM_BACKWARDS
+    if (!s->told && -across > nh_param(p, PARAM_BACKWARDS)) {
+        s->told = true;
+        nh_fault(p, "%.1f V from emitter to collector, it bears %.3g V", -across, nh_param(p, PARAM_BACKWARDS));
+    }
+#endif
+    double light = nh_amps(p, ELEMENT_LIGHT), air = nh_ambient(p), passes = nh_amps(p, ELEMENT_SERIES);
+    const char *what = NULL;
+    double has = 0, most = 0;
+#ifdef PARAM_MOST_LIGHT
+    if (light > ROUND * nh_param(p, PARAM_MOST_LIGHT))
+        what = "%.0f mA through the light, it bears %.0f mA", has = light, most = nh_param(p, PARAM_MOST_LIGHT);
+#endif
+#ifdef PARAM_MOST_AMPS
+    if (passes > ROUND * nh_param(p, PARAM_MOST_AMPS))
+        what = "%.0f mA through the transistor, it bears %.0f mA", has = passes, most = nh_param(p, PARAM_MOST_AMPS);
+#endif
+#ifdef PARAM_BURNS
+    if (passes * across > ROUND * nh_param(p, PARAM_BURNS))
+        what = "%.0f mW in the transistor, it bears %.0f mW", has = passes * across, most = nh_param(p, PARAM_BURNS);
+#endif
+    /* An edge is no overload: only what is still there at the next look. */
+    if (what && s->beyond && !s->told) {
+        s->told = true;
+        nh_fault(p, what, has * 1000, most * 1000);
+    }
+    s->beyond = what != NULL;
     double out = light * by_light(p, light) * nh_stimulus(p, STIM_RATIO) * by_warmth(p, air) +
                  nh_param(p, PARAM_DARK) * nh_pow(10, DARK_SLOPE * (air - 25));
     double amps = out / nh_param(p, PARAM_GAIN);

@@ -1,0 +1,71 @@
+package "0.1.0"
+brief "What the board behind the motor meets in the blower: the pack behind the switch of the handle, the board there, and an eye on the shaft"
+
+// Three cells INR-18650-P30B of 45 mohm together, as the board in the handle counts with them, 7 mohm for twice 150 mm of wire of 0.75 mm2,
+// and 19 mohm for the switch, the shunt and the contacts there: an estimate. 0.3 uH for wires and cells is one, too.
+part Pack {
+    class harness
+    brief "Three cells in a row behind the switch in the handle, with their wires"
+    pin 1 PLUS power-out
+    pin 2 MINUS ground
+    stimulus volts 11.1V 0V..12.6V "voltage of the three cells without a load"
+    // The protection of the cells may lead current one way only: then nothing takes what a braking motor gives back.
+    stimulus takes 1 0..1 "1: the pack takes back what a braking motor gives; 0: nothing does"
+    stimulus closed 1 0..1 passing "1: the switch in the handle leads"
+    param ohms resistance 71mohm
+    model {
+        supply cells CELLS MINUS volts volts ohms ohms
+        switch gate CELLS WIRE ron 1mohm roff 100Mohm closed 1
+        diode one-way CELLS WIRE is 1e-3A n 0.02 rs 1mohm
+        inductor wire WIRE LEAVES henries 0.3uH
+        switch handle LEAVES PLUS ron 1mohm roff 100Mohm closed closed
+        // Where the current of the wire goes while the switch opens.
+        capacitor spark LEAVES MINUS farads 100nF esr 1ohm
+    }
+    behavior "pack.c" { symbol pack }
+}
+
+// The board in the handle as this one sees it. It says `v rpm` every 50 ms as long as it talks and shows whatever comes back.
+part Handle {
+    class harness
+    brief "Commands a speed every 50 ms, and shows what the drive tells"
+    pin 1 TX output
+    pin 2 RX input vih 2V vil 0.8V
+    pin 3 GND ground
+    pin 4 HOLD passive
+    pin 5 AWAKE passive
+    port uart UART { tx RX; rx TX }
+    stimulus rpm 0 0..30000 "speed that it asks for"
+    stimulus talks 1 0..1 passing "0: it falls silent"
+    stimulus rests 1 0..1 passing "0: the line of its commands lies on the ground"
+    stimulus holds 0 0..1 passing "1: it pulls the line down that stops the fan"
+    model {
+        resistor quiet RX GND ohms 100kohm
+        resistor up HOLD AWAKE ohms 10kohm
+        switch low HOLD GND ron 100ohm roff 1000Mohm closed holds
+    }
+    behavior "handle.c" { symbol handle }
+}
+
+// What the board in the handle has in the line of its commands.
+part InLine {
+    class harness
+    brief "A resistor in a line of somebody else's board"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param ohms resistance 1kohm
+    model { resistor r A B ohms ohms }
+}
+
+// The mean of half a millisecond.
+part Eye {
+    class harness
+    brief "1 V at RPM for 1000 turns a minute, negative the other way round"
+    pin 1 SHAFT passive
+    pin 2 RPM passive
+    pin 3 GND ground
+    port shaft SHAFT { shaft SHAFT }
+    model { supply speed RPM GND volts 0V ohms 1ohm }
+    behavior "eye.c" { symbol eye }
+}

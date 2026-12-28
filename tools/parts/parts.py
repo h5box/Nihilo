@@ -20,11 +20,11 @@ from sheet import Missing, Open, Sheet, Trouble, table  # noqa: E402
 
 FAMILIES = {"mosfet": "mosfet", "linear-regulator": "linear_regulator", "connector": "connector", "diode": "diode", "inductor": "inductor", "bipolar": "bipolar",
             "supervisor": "supervisor", "load-switch": "load_switch",
-            "zener": "zener", "tvs": "tvs", "fuse": "fuse", "ptc": "fuse", "op-amp": "op_amp", "logic": "logic",
+            "zener": "zener", "tvs": "tvs", "fuse": "fuse", "ptc": "fuse", "op-amp": "op_amp", "comparator": "comparator", "analog-switch": "analog_switch", "level-shifter": "level_shifter", "cell": "cell", "oscillator": "oscillator", "logic": "logic",
             "step-down": "step_down", "step-up": "step_up", "buck-boost": "buck_boost",
             "charger": "charger", "led": "led", "bridge": "bridge", "crystal": "crystal", "ferrite-bead": "ferrite_bead", "reference": "reference", "can": "can", "rs485": "rs485", "gate-driver": "gate_driver",
             "h-bridge": "h_bridge", "hall-switch": "hall_switch", "hall-linear": "hall_linear",
-            "shunt": "shunt", "ntc": "ntc", "optocoupler": "optocoupler", "relay": "relay", "aluminium-capacitor": "aluminium_capacitor", "current-sense-amplifier": "current_sense_amplifier"}
+            "shunt": "shunt", "ntc": "ntc", "optocoupler": "optocoupler", "relay": "relay", "switch": "switch", "temperature-sensor": "temperature_sensor", "varistor": "varistor", "isolated-converter": "isolated_converter", "efuse": "efuse", "photorelay": "photorelay", "aluminium-capacitor": "aluminium_capacitor", "current-sense-amplifier": "current_sense_amplifier"}
 
 
 # What a limit in one cell cannot say, in our own words, for single order numbers.
@@ -55,18 +55,28 @@ def package(home, shop):
                 raise Missing("a use for %s, by which %s is chosen" % (", ".join(sorted(row["unused"])), row["value"]))
             part.path = path
             part.notes += [one["text"] for one in REMARKS if one["number"] == row["value"]]
+            if sheet.once:
+                part.estimate("Read by one person only so far, where all else was read by two: %s." % ", ".join("%s (page %s)" % (item.replace("_", " "), page) for item, page in sheet.once))
             parts.append(part)
         except Trouble as why:
             if row is rows[0]:
                 raise
             notes.append("%s is left out, %s: %s" % (row["value"], type(why).__name__.lower(), why))
+    # A table has `_` for a blank, and some numbers have a real one: only who has seen what is ordered knows.
+    exact = {row["number"]: row["mpn"] for row in shop if row.get("mpn")}
+    for part in parts:
+        number = part.product.number
+        if number in exact:
+            part.brief, part.product.number = part.brief.replace(number, exact[number]), exact[number]
+    shop = [dict(row, number=exact.get(row["number"], row["number"])) for row in shop]
+    rows = [dict(row, value=exact.get(row["value"], row["value"])) for row in rows]
     unread = sheet.open_cells()
     if unread:
         notes.append("not needed, and still open: " + ", ".join(dict.fromkeys(unread)))
     if not any(row.get("usd") for row in shop if row["number"] in {r["value"] for r in rows}):
         notes.append("no price")
     title = parts[0].brief.split(", ", 1)[-1] + ("; and %d more" % (len(parts) - 1) if len(parts) > 1 else "")
-    return path, write(parts, shop, title[0].upper() + title[1:], family.bench), notes
+    return path, write(parts, shop, title[0].upper() + title[1:], getattr(parts[0], "bench", family.bench)), notes
 
 
 def by_hand(path):

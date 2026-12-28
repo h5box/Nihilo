@@ -10,6 +10,9 @@
  * Heat goes from each winding into the iron and from there into the air. What the motor needs to
  * turn without a load is friction on its shaft; all of it heats the iron.
  *
+ * A run lasts seconds, and iron needs minutes. So a scenario may say how warm the iron is, and with it the windings; it
+ * goes on from there.
+ *
  * A resistor beside each inductor stands for the iron, which cannot follow a fast change.
  *
  * Left out: inductance that differs along and across the magnets, teeth that saturate one by one,
@@ -47,7 +50,7 @@ static double celsius(nh_part *p, const pmsm *m, int phase) {
 
 /* A hundred times a second is often for something that takes seconds. */
 static void heat(nh_part *p, pmsm *m) {
-    double seconds = (double)(nh_now(p) - m->looked) / NH_S;
+    double seconds = fmax((double)(nh_now(p) - m->looked) / NH_S, 1e-12);
     m->looked = nh_now(p);
     double winding = nh_param(p, PARAM_WINDING_K_W), fast = nh_param(p, PARAM_WINDING_S);
     double k_w = nh_param(p, PARAM_K_W), slow = k_w * nh_param(p, PARAM_J_K);
@@ -136,9 +139,20 @@ static void power(nh_part *p, void *state, bool on) {
     nh_wake_at(p, nh_now(p) + 1);
 }
 
+/* What it has warmed up by before anybody looked. */
+static void stimulus(nh_part *p, void *state, int index, double value) {
+    pmsm *m = state;
+    (void)index;
+    m->iron = value;
+    for (int k = 0; k < 3; k++)
+        m->warm[k] = 0;
+    heat(p, m);
+}
+
 const nh_model pmsm_model = {
     .name = "pmsm",
     .state_size = sizeof(pmsm),
     .power = power,
     .wake = wake,
+    .stimulus = stimulus,
 };

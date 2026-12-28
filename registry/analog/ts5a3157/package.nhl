@@ -1,0 +1,55 @@
+package "1.0.0"
+brief "1 of 2, 5.5 ohm, 1.65 V to 5.5 V, SOT-23-6; and 1 more"
+
+use model/analog-switch
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCDS219D, revision D, JULY
+// 2025.
+part Ts5a3157 {
+    class logic
+    brief "TS5A3157, 1 of 2, 5.5 ohm, 1.65 V to 5.5 V, SOT-23-6; and 1 more"
+    param version text
+    catalog "ts5a3157.csv"
+    pin 1 NO analog supply VCC absolute -0.5V..5.5V over-supply 0.5V capacitance 5.5pF leakage 200nA max 50mA
+    pin 2 GND ground
+    pin 3 NC analog supply VCC absolute -0.5V..5.5V over-supply 0.5V capacitance 5.5pF leakage 200nA max 50mA
+    pin 4 COM analog supply VCC absolute -0.5V..5.5V over-supply 0.5V capacitance 12pF leakage 200nA max 50mA
+    pin 5 VCC power-in draws 10uA operating 1.65V..5.5V absolute -0.5V..6V
+    pin 6 IN input supply VCC vih 0.7 vil 0.3 absolute -0.5V..6V leakage 1uA required
+    param volts_1 voltage 1.65V
+    param ron_1 resistance 140ohm
+    param volts_2 voltage 3V
+    param ron_2 resistance 12ohm
+    param volts_3 voltage 4.5V
+    param ron_3 resistance 5.5ohm
+    param on time 9.5ns
+    param off time 7.5ns
+    param quiet current 10uA
+    need decoupling VCC 100nF within 5mm
+    assumes "What it chooses at address 0, 1 and so on, COM: NC, NO."
+    assumes "Its resistance is the typical one of the document over the whole range of the signal; between the supplies of the table it goes with 1 / V. Left out: that it goes with the signal, and the charge that it injects."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        switch x0 NC COM ron 12ohm roff 1Gohm
+        switch x1 NO COM ron 12ohm roff 1Gohm
+    }
+    behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on 1.57V off 1.48V }
+    rating { watts watts; theta-ja theta-ja; theta-jb theta-jb; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/ts5a3157.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+        body 1.6mm x 2.9mm x 1.45mm color "#202020"
+    }
+    footprint "SC70-6" {
+        dual 6 pitch 0.65mm span 2.2mm pad 0.9mm x 0.4mm rect
+        pin1 -2.05mm 0.65mm
+        body 1.25mm x 2mm x 1.1mm color "#202020"
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

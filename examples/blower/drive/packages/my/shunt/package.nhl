@@ -1,0 +1,27 @@
+package "0.1.0"
+brief "Resistor of 2 mohm to measure the current of a phase with"
+
+// TA-I Technology, "Current Sensing Resistors, RLM Series", TRLM-120S032E of 2020-01-13: sizes on page 1, ratings on page 2, derating and
+// land pattern on page 3.
+part Shunt2m {
+    class resistor
+    brief "RLM12FTCMR002, 2 mohm, 1 %, 1 W, 50 ppm/K, 1206"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 2mohm }
+    // 1 W up to 70 C with 300 mm2 of copper, page 2. None is left at 170 C.
+    rating { watts 1W; ambient -55C..170C }
+    source {
+        maker "TA-I Technology"; mpn "RLM12FTCMR002"; lcsc "C710257"
+        cpl 0deg
+        price 0.0474USD; price 0.0388USD from 100; price 0.0345USD from 300; price 0.0313USD from 1000; price 0.0244USD from 5000
+        as-of "2026-12-27"; datasheet "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2009041237_TA-I-Tech-RLM12FTCMR002_C710257.pdf"
+    }
+    // Its land pattern from 2 mohm on: 1.6 mm apart, pads of 1.7 x 1.8 mm. The wires that measure leave at the inner edges.
+    footprint "1206-2M" {
+        pad 1 rect 1.7mm x 1.8mm at -1.65mm 0mm
+        pad 2 rect 1.7mm x 1.8mm at 1.65mm 0mm
+    }
+    body 3.2mm x 1.6mm x 0.6mm color "#1c1c20"
+}

@@ -1,0 +1,168 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#ffffff, #17181a); --ink: light-dark(#16181b, #eceef0); --soft: light-dark(#5b626a, #a2a9b1); --line: light-dark(#e2e5e8, #303338); --fill: light-dark(#f2f4f6, #222428);
+  --accent: light-dark(#1a6fd0, #6fb0f7); --on: light-dark(#ffffff, #10151b); --series: light-dark(#257de0, #4b9bf0); --limit: light-dark(#c2571a, #f0935a);
+  --warn: light-dark(#8a5a00, #f3bd4e); --warn-fill: light-dark(#fff4da, #33290f); --bad: light-dark(#b3261e, #ff8f86); --bad-fill: light-dark(#fdeceb, #381b1a); --glass: light-dark(#ffffffe0, #1c1e21e0);
+  --shadow: .5;
+}
+/* What is drawn on a canvas asks for these by name and needs them plain. */
+:root { --sky: #f7f9fa; --ground: #d9dee3; --mark: #1a6fd0; --lines: #16181b }
+@media (prefers-color-scheme: dark) { :root { --sky: #2b2f34; --ground: #121416; --shadow: .85; --mark: #6fb0f7; --lines: #eceef0 } }
+
+* { box-sizing: border-box; min-width: 0 }
+[hidden] { display: none !important }
+html, body { height: 100%; -webkit-text-size-adjust: 100% }
+body { margin: 0; background: var(--page); color: var(--ink); overflow-x: clip; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif }
+h1, h2, h3, p, ul, pre { margin: 0; padding: 0 }
+ul { list-style: none }
+button, input, select { font: inherit; color: inherit }
+button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap }
+.soft { color: var(--soft) }
+.small { font-size: 13px; line-height: 1.45 }
+
+#page { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 420px }
+.room { position: relative; overflow: hidden; background: var(--ground) }
+canvas.scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .35s; touch-action: none; cursor: grab; outline-offset: -4px; -webkit-user-select: none; user-select: none }
+canvas.scene.there { opacity: 1 }
+canvas.scene.on { cursor: pointer }
+canvas.scene.held { cursor: grabbing }
+.room header { position: absolute; left: 24px; top: 20px; right: 200px; pointer-events: none }
+h1 { font-size: 24px; line-height: 1.2; font-weight: 680; letter-spacing: -.01em; overflow-wrap: anywhere }
+.room header p { max-width: 34em; margin-top: 4px; color: var(--soft) }
+.eye { position: absolute; right: 16px; top: 16px; display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--glass) }
+.eye button { min-width: 38px; height: 38px; padding: 0 10px; border-radius: 9px; font-size: 14px }
+.eye button:hover, .bar button:hover { background: var(--fill) }
+.tip { position: absolute; left: 0; top: 0; max-width: 260px; padding: 5px 10px; border-radius: 8px; background: var(--ink); color: var(--page); font-size: 13px; line-height: 1.4; pointer-events: none; overflow-wrap: anywhere }
+.found { position: absolute; left: 24px; right: 24px; top: 92px; display: grid; gap: 6px; justify-items: start; pointer-events: none }
+.found .warning, .found .old { background: var(--warn-fill); color: var(--warn) }
+.found .note { background: var(--glass); color: var(--ink) }
+.stale canvas.scene { filter: grayscale(.85) }
+.found li { pointer-events: auto; padding: 6px 12px; border-radius: 8px; background: var(--bad-fill); color: var(--bad); font-size: 13px; overflow-wrap: anywhere }
+
+.bar { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; max-width: calc(100% - 32px); padding: 5px; border-radius: 16px; background: var(--glass); box-shadow: 0 1px 2px #0002, 0 8px 28px #0002 }
+.bar button { min-width: 44px; height: 44px; padding: 0 12px; border-radius: 12px; white-space: nowrap }
+.bar button.go { background: var(--accent); color: var(--on) }
+.bar button.go:hover { background: var(--accent) }
+.bar button.stop { color: var(--bad); font-weight: 650 }
+.bar button.stop[aria-pressed="true"] { background: var(--bad); color: var(--page) }
+.eye svg, .bar svg { display: block; width: 18px; height: 18px; fill: currentColor; margin: 0 auto }
+.bar .time { padding: 0 10px; min-width: 88px; text-align: right }
+select { height: 44px; max-width: 200px; padding: 0 28px 0 12px; border: 0; border-radius: 12px; background: transparent; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--soft) 50%), linear-gradient(135deg, var(--soft) 50%, transparent 50%); background-position: right 14px center, right 9px center; background-size: 5px 5px; background-repeat: no-repeat; text-overflow: ellipsis }
+select:hover { background-color: var(--fill) }
+option { background: var(--page); color: var(--ink) }
+
+aside { display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--page); border-left: 1px solid var(--line) }
+.source { padding: 14px 20px 0; font-size: 13px; line-height: 1.45 }
+.source summary { display: flex; align-items: baseline; gap: 8px; cursor: pointer; list-style: none }
+.source summary::-webkit-details-marker { display: none }
+.source summary::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--soft) }
+.source[data-state="runs"] summary::before { background: var(--accent) }
+.source[data-state="slow"] summary::before, .source[data-state="doubt"] summary::before { background: var(--limit) }
+.source[data-state="broken"] summary::before { background: var(--bad) }
+.source summary .num { margin-left: auto }
+.source p { margin-top: 6px; color: var(--soft) }
+nav { display: flex; flex: none; padding: 12px 12px 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none }
+nav button { position: relative; flex: none; height: 44px; padding: 0 9px; font-size: 14px; color: var(--soft); font-weight: 550; white-space: nowrap }
+nav button:hover { color: var(--ink) }
+nav button[aria-selected="true"] { color: var(--ink) }
+nav button[aria-selected="true"]::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 2px; background: var(--accent) }
+.sheet { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 20px 20px 40px; display: grid; gap: 24px; align-content: start }
+h2 { font-size: 15px; font-weight: 650; margin-bottom: 10px }
+h2 small { font-weight: 400; color: var(--soft) }
+
+.one { padding: 14px 16px 16px; border-radius: 12px; background: var(--fill); display: grid; gap: 12px }
+.one > div:first-child { display: flex; justify-content: space-between; align-items: start; gap: 8px }
+.one h2 { margin: 0; font-size: 17px; overflow-wrap: anywhere }
+.one .close { flex: none; width: 44px; height: 44px; margin: -10px -12px -6px 0; color: var(--soft); font-size: 20px }
+section > p.small { margin-bottom: 10px }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; font-size: 14px }
+.facts > :nth-child(even) { text-align: right; overflow-wrap: anywhere }
+.facts > :nth-child(odd) { color: var(--soft); overflow-wrap: anywhere }
+
+.do { display: flex; flex-wrap: wrap; gap: 8px }
+.under { margin-top: 10px }
+.act { min-height: 44px; padding: 8px 18px; border-radius: 10px; background: var(--ink); color: var(--page); font-weight: 600; -webkit-user-select: none; user-select: none; touch-action: none }
+.act:active { background: var(--accent); color: var(--on) }
+.act.quiet { background: var(--fill); color: var(--ink); font-weight: 500 }
+.one .act.quiet { background: var(--page) }
+.act.quiet[aria-pressed="true"], .act.quiet.on, .act.quiet:active { background: var(--accent); color: var(--on) }
+.knob { display: grid; gap: 0 }
+.knob + .knob { margin-top: 10px }
+.knob label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
+.knob output { font-weight: 600 }
+.knob small { color: var(--soft); font-size: 13px; line-height: 1.4 }
+.knob .out { color: var(--warn) }
+input[type="range"] { width: 100%; height: 36px; margin: 0; accent-color: var(--accent); touch-action: pan-y }
+.tick { display: flex; align-items: center; gap: 12px; min-height: 44px }
+.tick input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent) }
+.tick .num { margin-left: auto; color: var(--soft) }
+.tick small { display: block; color: var(--soft); font-size: 13px; line-height: 1.4 }
+details.more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--soft); list-style: none }
+details.more > summary::-webkit-details-marker { display: none }
+details.more > summary::before { content: ""; width: 7px; height: 7px; margin: 0 11px 2px 3px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); transition: transform .15s }
+details.more[open] > summary::before { transform: rotate(45deg) }
+.said { max-height: 220px; overflow: auto; padding: 10px 12px; border-radius: 10px; background: var(--fill); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere }
+.write { display: flex; gap: 8px; margin-top: 8px }
+.write input { flex: 1; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--page) }
+
+.curves { display: grid; gap: 14px }
+.curve > div { display: flex; align-items: baseline; gap: 8px; font-size: 14px }
+.curve .num { margin-left: auto; font-weight: 600 }
+.curve button { width: 44px; height: 30px; margin: 0 -14px 0 -4px; color: var(--soft); font-size: 17px; line-height: 1 }
+.curve canvas, .axis { display: block; width: 100%; height: 76px; touch-action: pan-y; cursor: crosshair }
+.axis { height: 20px }
+.choice { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--fill) }
+.choice button { min-height: 38px; padding: 0 14px; border-radius: 8px; color: var(--soft) }
+.choice button[aria-pressed="true"] { background: var(--page); color: var(--ink); box-shadow: 0 1px 2px #0003 }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
+
+.tree button { width: 100%; min-height: 44px; display: flex; align-items: baseline; gap: 10px; padding: 9px 10px; border-radius: 9px; text-align: left }
+.tree button:hover { background: var(--fill) }
+.tree button[aria-current="true"] { background: var(--accent); color: var(--on) }
+.tree button[aria-current="true"] .soft { color: inherit }
+.tree button .soft { margin-left: auto; font-size: 13px; text-align: right; overflow-wrap: anywhere }
+.tree ul { margin-left: 14px; padding-left: 6px; border-left: 1px solid var(--line) }
+.lines { display: grid }
+.lines li { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px }
+.lines li > span:first-child { overflow-wrap: anywhere }
+.lines small { display: block; color: var(--soft); font-size: 13px; line-height: 1.4 }
+.lines .num { text-align: right }
+.lines code { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
+.warm li { padding: 0 }
+.warm button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; padding: 9px 8px; border-radius: 9px; text-align: left }
+.warm button:hover, .warm button[aria-current="true"] { background: var(--fill) }
+.warm meter { grid-column: 1 / -1; width: 100%; height: 8px }
+.over { color: var(--bad); font-weight: 600 }
+.mark { flex: none; font-size: 13px }
+.mark.good { color: var(--soft) }
+.mark.bad { color: var(--bad); font-weight: 600 }
+.scale { display: grid; grid-template-columns: 1fr auto; font-size: 13px; color: var(--soft) }
+.scale canvas { grid-column: 1 / -1; width: 100%; height: 10px; border-radius: 5px; margin-bottom: 4px }
+.verdict { padding: 14px 16px; border-radius: 12px; background: var(--warn-fill); display: grid; gap: 6px; font-size: 14px }
+.verdict h2 { margin: 0; font-size: 17px }
+.verdict.good { background: var(--fill) }
+.verdict.bad { background: var(--bad-fill) }
+.grow { flex: 1 }
+select.whole { width: 100%; max-width: none; background-color: var(--fill); margin-bottom: 12px }
+.cord { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; fill: var(--accent) }
+.broken { margin: 16px; padding: 12px 16px; border-radius: 10px; background: var(--bad-fill); color: var(--bad); overflow-wrap: anywhere }
+
+@media (max-width: 860px) {
+  #page { height: auto; min-height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: 56vh auto; grid-template-rows: 56svh auto }
+  .room { position: sticky; top: 0; z-index: 2 }
+  .room header { left: 16px; top: 12px; right: 184px }
+  h1 { font-size: 20px }
+  .room header p { font-size: 13px; line-height: 1.35 }
+  .eye { right: 8px; top: 8px }
+  .bar { bottom: 10px }
+  .bar .time { min-width: 0; padding: 0 6px }
+  .bar select { max-width: 118px }
+  .bar select.rate { display: none }
+  aside { height: auto; overflow: visible; border-left: 0 }
+  nav { position: sticky; top: 56vh; top: 56svh; z-index: 1; background: var(--page) }
+  .sheet { overflow: visible; padding: 16px 16px 48px }
+  .source { padding: 12px 16px 0 }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }

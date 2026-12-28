@@ -1,0 +1,224 @@
+// Every row of the truth, with inputs 10 mV beyond their levels and a load at each output; then the delay.
+use passive
+use world/bench-supply
+use logic/sn74hct244
+
+device Test {
+    net GND ground
+    net V11 5.5V
+    u11: Sn74hct244(mpn: "SN74HCT244PWR")
+    u11.VCC -- V11
+    u11.GND -- GND
+    net A11
+    net E11
+    u11.1OE -- E11
+    u11.2OE -- F11
+    net F11
+    u11.1A1 -- A11
+    net Y11_1
+    u11.1Y1 -- Y11_1 -- r11_1: Res(1.2kohm) -- V11
+    u11.1A2 -- A11
+    net Y11_2
+    u11.1Y2 -- Y11_2 -- r11_2: Res(1.2kohm) -- V11
+    u11.1A3 -- A11
+    net Y11_3
+    u11.1Y3 -- Y11_3 -- r11_3: Res(1.2kohm) -- V11
+    u11.1A4 -- A11
+    net Y11_4
+    u11.1Y4 -- Y11_4 -- r11_4: Res(1.2kohm) -- V11
+    u11.2A1 -- A11
+    net Y11_5
+    u11.2Y1 -- Y11_5 -- r11_5: Res(1.2kohm) -- V11
+    u11.2A2 -- A11
+    net Y11_6
+    u11.2Y2 -- Y11_6 -- r11_6: Res(1.2kohm) -- V11
+    u11.2A3 -- A11
+    net Y11_7
+    u11.2Y3 -- Y11_7 -- r11_7: Res(1.2kohm) -- V11
+    u11.2A4 -- A11
+    net Y11_8
+    u11.2Y4 -- Y11_8 -- r11_8: Res(1.2kohm) -- V11
+    net V12 5.5V
+    u12: Sn74hct244(mpn: "SN74HCT244DWR")
+    u12.VCC -- V12
+    u12.GND -- GND
+    net A12
+    net E12
+    u12.1OE -- E12
+    u12.2OE -- F12
+    net F12
+    u12.1A1 -- A12
+    net Y12_1
+    u12.1Y1 -- Y12_1 -- r12_1: Res(1.2kohm) -- V12
+    u12.1A2 -- A12
+    net Y12_2
+    u12.1Y2 -- Y12_2 -- r12_2: Res(1.2kohm) -- V12
+    u12.1A3 -- A12
+    net Y12_3
+    u12.1Y3 -- Y12_3 -- r12_3: Res(1.2kohm) -- V12
+    u12.1A4 -- A12
+    net Y12_4
+    u12.1Y4 -- Y12_4 -- r12_4: Res(1.2kohm) -- V12
+    u12.2A1 -- A12
+    net Y12_5
+    u12.2Y1 -- Y12_5 -- r12_5: Res(1.2kohm) -- V12
+    u12.2A2 -- A12
+    net Y12_6
+    u12.2Y2 -- Y12_6 -- r12_6: Res(1.2kohm) -- V12
+    u12.2A3 -- A12
+    net Y12_7
+    u12.2Y3 -- Y12_7 -- r12_7: Res(1.2kohm) -- V12
+    u12.2A4 -- A12
+    net Y12_8
+    u12.2Y4 -- Y12_8 -- r12_8: Res(1.2kohm) -- V12
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        a11: BenchSupply
+        a11.P -- A11
+        a11.N -- GND
+        e11: BenchSupply
+        e11.P -- E11
+        e11.N -- GND
+        f11: BenchSupply
+        f11.P -- F11
+        f11.N -- GND
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        a12: BenchSupply
+        a12.P -- A12
+        a12.N -- GND
+        e12: BenchSupply
+        e12.P -- E12
+        e12.N -- GND
+        f12: BenchSupply
+        f12.P -- F12
+        f12.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario decides for 7ms {
+    set s11.volts 5.5V
+    set e11.volts 790mV
+    set f11.volts 790mV
+    at 1ms set a11.volts 790mV
+    expect volts Y11_1 0V..297.3mV from 1.1ms to 1.9ms
+    expect volts Y11_2 0V..297.3mV from 1.1ms to 1.9ms
+    expect volts Y11_3 0V..297.3mV from 1.1ms to 1.9ms
+    expect volts Y11_4 0V..297.3mV from 1.1ms to 1.9ms
+    expect volts Y11_5 0V..297.3mV from 1.1ms to 1.9ms
+    expect volts Y11_6 0V..297.3mV from 1.1ms to 1.9ms
+    expect volts Y11_7 0V..297.3mV from 1.1ms to 1.9ms
+    expect volts Y11_8 0V..297.3mV from 1.1ms to 1.9ms
+    at 2ms set a11.volts 2.01V
+    expect volts Y11_1 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y11_2 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y11_3 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y11_4 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y11_5 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y11_6 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y11_7 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y11_8 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y11_1 0V..297.3mV from 2000.0013us to 2000.00858us
+    at 3ms set a11.volts 790mV
+    expect volts Y11_1 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y11_2 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y11_3 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y11_4 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y11_5 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y11_6 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y11_7 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y11_8 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y11_1 5.39V..5.555V from 3000.0013us to 3000.00858us
+    at 4ms set a11.volts 790mV
+    at 4ms set e11.volts 2.01V
+    at 5ms set f11.volts 2.01V
+    at 6ms set e11.volts 790mV
+    expect volts Y11_1 5.39V..5.555V from 4.1ms to 4.9ms
+    expect volts Y11_2 5.39V..5.555V from 4.1ms to 4.9ms
+    expect volts Y11_3 5.39V..5.555V from 4.1ms to 4.9ms
+    expect volts Y11_4 5.39V..5.555V from 4.1ms to 4.9ms
+    expect volts Y11_5 0V..297.3mV from 4.1ms to 4.9ms
+    expect volts Y11_6 0V..297.3mV from 4.1ms to 4.9ms
+    expect volts Y11_7 0V..297.3mV from 4.1ms to 4.9ms
+    expect volts Y11_8 0V..297.3mV from 4.1ms to 4.9ms
+    expect volts Y11_1 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y11_2 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y11_3 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y11_4 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y11_5 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y11_6 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y11_7 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y11_8 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y11_1 0V..297.3mV from 6.1ms to 6.9ms
+    expect volts Y11_2 0V..297.3mV from 6.1ms to 6.9ms
+    expect volts Y11_3 0V..297.3mV from 6.1ms to 6.9ms
+    expect volts Y11_4 0V..297.3mV from 6.1ms to 6.9ms
+    expect volts Y11_5 5.39V..5.555V from 6.1ms to 6.9ms
+    expect volts Y11_6 5.39V..5.555V from 6.1ms to 6.9ms
+    expect volts Y11_7 5.39V..5.555V from 6.1ms to 6.9ms
+    expect volts Y11_8 5.39V..5.555V from 6.1ms to 6.9ms
+    set s12.volts 5.5V
+    set e12.volts 790mV
+    set f12.volts 790mV
+    at 1ms set a12.volts 790mV
+    expect volts Y12_1 0V..297.3mV from 1.1ms to 1.9ms
+    expect volts Y12_2 0V..297.3mV from 1.1ms to 1.9ms
+    expect volts Y12_3 0V..297.3mV from 1.1ms to 1.9ms
+    expect volts Y12_4 0V..297.3mV from 1.1ms to 1.9ms
+    expect volts Y12_5 0V..297.3mV from 1.1ms to 1.9ms
+    expect volts Y12_6 0V..297.3mV from 1.1ms to 1.9ms
+    expect volts Y12_7 0V..297.3mV from 1.1ms to 1.9ms
+    expect volts Y12_8 0V..297.3mV from 1.1ms to 1.9ms
+    at 2ms set a12.volts 2.01V
+    expect volts Y12_1 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y12_2 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y12_3 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y12_4 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y12_5 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y12_6 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y12_7 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y12_8 5.39V..5.555V from 2.1ms to 2.9ms
+    expect volts Y12_1 0V..297.3mV from 2000.0013us to 2000.00858us
+    at 3ms set a12.volts 790mV
+    expect volts Y12_1 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y12_2 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y12_3 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y12_4 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y12_5 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y12_6 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y12_7 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y12_8 0V..297.3mV from 3.1ms to 3.9ms
+    expect volts Y12_1 5.39V..5.555V from 3000.0013us to 3000.00858us
+    at 4ms set a12.volts 790mV
+    at 4ms set e12.volts 2.01V
+    at 5ms set f12.volts 2.01V
+    at 6ms set e12.volts 790mV
+    expect volts Y12_1 5.39V..5.555V from 4.1ms to 4.9ms
+    expect volts Y12_2 5.39V..5.555V from 4.1ms to 4.9ms
+    expect volts Y12_3 5.39V..5.555V from 4.1ms to 4.9ms
+    expect volts Y12_4 5.39V..5.555V from 4.1ms to 4.9ms
+    expect volts Y12_5 0V..297.3mV from 4.1ms to 4.9ms
+    expect volts Y12_6 0V..297.3mV from 4.1ms to 4.9ms
+    expect volts Y12_7 0V..297.3mV from 4.1ms to 4.9ms
+    expect volts Y12_8 0V..297.3mV from 4.1ms to 4.9ms
+    expect volts Y12_1 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y12_2 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y12_3 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y12_4 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y12_5 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y12_6 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y12_7 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y12_8 5.39V..5.555V from 5.1ms to 5.9ms
+    expect volts Y12_1 0V..297.3mV from 6.1ms to 6.9ms
+    expect volts Y12_2 0V..297.3mV from 6.1ms to 6.9ms
+    expect volts Y12_3 0V..297.3mV from 6.1ms to 6.9ms
+    expect volts Y12_4 0V..297.3mV from 6.1ms to 6.9ms
+    expect volts Y12_5 5.39V..5.555V from 6.1ms to 6.9ms
+    expect volts Y12_6 5.39V..5.555V from 6.1ms to 6.9ms
+    expect volts Y12_7 5.39V..5.555V from 6.1ms to 6.9ms
+    expect volts Y12_8 5.39V..5.555V from 6.1ms to 6.9ms
+}

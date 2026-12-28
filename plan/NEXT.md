@@ -43,7 +43,7 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
    learned with these legs. [examples/duck/README.md]
 2. **Speed.** A second of the arm takes some 130 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
    of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo watch` moves a machine with joints of a few numbers
-   (`nh_reduced`), only to be looked at; the worst second of a joint goes back into a full run of it alone with `--judge`. The servos have no such run yet. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
+   (`nh_reduced`), and `nihilo sim` has the hardest seconds of a large one judged by the full joint, and whoever leads them played against joints of a few numbers. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
 3. **More joints.** `joint-group` takes eight, and one bus reaches eight 700 times a second at 80 % load. A humanoid needs several buses that keep one time.
    [registry/firmware/joint-group/joint_group.h; docs/JOINT.md]
 4. **The machine as a whole**: `safety`, cost, the current of its supply, tolerances, shorts between wires, a joint that somebody throws. [docs/LIMITS.md, "Machines"]
@@ -100,5 +100,8 @@ back as a small model of a few numbers, which the simulator plays. What two chip
    as small as it can be and still pass `check` and `sim`, made of the joints and boards in `examples`, so that an agent changes what is there and begins with no empty
    file. What a library of components is to whoever writes a page the circuits in `registry/block` are here; ten of the 21 are drafts, for no device with them has been
    through a whole `fab`. With [`nihilo dev`](view.md) beside both, writing hardware is close to writing a page.
+11. **The sheets for hands in the language of whoever holds them.** `nihilo solids --words` writes the steps of assembly in any language for which there is a table. `order.md`, which
+   says what to upload, what to choose and what to look at before one pays, and the sheet of the production test are English only. They need the same table: nobody should
+   order a board from a page of which they understand half. Boards, after the page.
 
 Three devices would measure most of it: a sign of electronic paper that lives half a year on its battery, a soldering iron at a USB-C charger, and a 3D printer.

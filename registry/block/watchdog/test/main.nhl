@@ -14,7 +14,6 @@ device WatchdogTest {
     x.vin -- VIN
     x.gnd -- GND
     x.vout -- VOUT
-    VOUT -- hold: Cap(10uF, volts: 50V) -- GND
     VOUT -- drains: Res(10k) -- GND
     harness {
         s: BenchSupply

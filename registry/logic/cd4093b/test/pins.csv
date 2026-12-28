@@ -1,0 +1,15 @@
+part,pad,name,kind
+Cd4093b,1,1A,input
+Cd4093b,2,1B,input
+Cd4093b,3,1Y,output
+Cd4093b,4,2Y,output
+Cd4093b,5,2A,input
+Cd4093b,6,2B,input
+Cd4093b,7,GND,ground
+Cd4093b,8,3A,input
+Cd4093b,9,3B,input
+Cd4093b,10,3Y,output
+Cd4093b,11,4Y,output
+Cd4093b,12,4A,input
+Cd4093b,13,4B,input
+Cd4093b,14,VCC,power-in

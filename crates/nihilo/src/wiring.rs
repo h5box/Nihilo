@@ -5,8 +5,8 @@ use crate::prints::File;
 use crate::steps::escaped;
 use crate::words::Words;
 use crate::{board_picture, cables, labels};
-use nihilo_ir::machine::{Machine, UnitId};
-use nihilo_ir::{Design, Face, Layout, PartId};
+use nihilo_ir::machine::{CableEnd, Machine, UnitId};
+use nihilo_ir::{Design, Face, Layout, PartId, PinRef};
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
@@ -26,7 +26,8 @@ pub struct Side {
 /// The sides of a board on which something is plugged in or set.
 pub fn sides(m: &Machine, design: usize, d: &Design, l: &Layout) -> Vec<Side> {
     let mut wanted: BTreeSet<PartId> = labels::settings(m, design).into_iter().map(|(part, _)| part).collect();
-    wanted.extend(m.cables.iter().flat_map(|c| [c.from, c.to]).filter(|end| m.units[end.0].design == design).map(|end| end.1));
+    wanted
+        .extend(m.cables.iter().flat_map(|c| [&c.from, &c.to]).filter(|end| m.units[end.unit].design == design).flat_map(|end| &end.parts));
     let scale = board_picture::scale_for(d, PICTURE_PIXELS);
     let side = |face: Face| {
         let mut marks: Vec<(String, f64, f64)> = wanted
@@ -57,24 +58,24 @@ fn within(name: &str) -> &str {
 
 fn runs(m: &Machine) -> Vec<Run> {
     let kinds = cables::kind_of(m);
-    let ends = |c: usize| (m.cables[c].from, m.cables[c].to);
+    let ends = |c: usize| (&m.cables[c].from, &m.cables[c].to);
     let mut at: Vec<Vec<usize>> = vec![Vec::new(); m.units.len()];
     for c in 0..m.cables.len() {
         let (a, b) = ends(c);
-        at[a.0].push(c);
-        at[b.0].push(c);
+        at[a.unit].push(c);
+        at[b.unit].push(c);
     }
     // Whoever has more than two would hide the others in the middle of a run.
     let next = |from: UnitId, came: usize| {
         let c = *at[from].iter().find(|c| **c != came).filter(|_| at[from].len() == 2)?;
         Some(c)
     };
-    let other = |c: usize, from: UnitId| if ends(c).0.0 == from { ends(c).1.0 } else { ends(c).0.0 };
+    let other = |c: usize, from: UnitId| if ends(c).0.unit == from { ends(c).1.unit } else { ends(c).0.unit };
     let alike = |a: UnitId, b: UnitId| m.units[a].design == m.units[b].design && within(&m.units[a].name) == within(&m.units[b].name);
     // From one socket to another, seen from the unit that is left.
     let way = |c: usize, from: UnitId| {
         let (a, b) = ends(c);
-        if a.0 == from { (kinds[c], a.1, b.1) } else { (kinds[c], b.1, a.1) }
+        if a.unit == from { (kinds[c], &a.parts, &b.parts) } else { (kinds[c], &b.parts, &a.parts) }
     };
     let mut done = vec![false; m.units.len()];
     let mut out = Vec::new();
@@ -200,7 +201,7 @@ impl Drawing<'_> {
     /// The cable between two boards, seen from the first.
     fn cable(&self, c: usize, from: UnitId) -> String {
         let cable = &self.m.cables[c];
-        let (a, b) = if cable.from.0 == from { (cable.from, cable.to) } else { (cable.to, cable.from) };
+        let (a, b) = if cable.from.unit == from { (&cable.from, &cable.to) } else { (&cable.to, &cable.from) };
         let with = [
             ("cable", &*cable.name),
             ("length", &*millimetres(cable.length_mm)),
@@ -235,7 +236,7 @@ impl Drawing<'_> {
             let (n, k) = (inner.len().to_string(), own.len().to_string());
             let (boards, names) = (listed(inner.into_iter(), self.words), listed(own.into_iter(), self.words));
             let c = &self.m.cables[cables[0]];
-            let (a, b) = if c.from.0 == first { (c.from, c.to) } else { (c.to, c.from) };
+            let (a, b) = if c.from.unit == first { (&c.from, &c.to) } else { (&c.to, &c.from) };
             let with = [
                 ("n", &*k),
                 ("cables", &*names),
@@ -255,7 +256,7 @@ impl Drawing<'_> {
         let ends: Vec<UnitId> = if first == last { vec![last] } else { vec![first, last] };
         let mut others: Vec<(UnitId, UnitId, Vec<usize>)> = Vec::new();
         for (c, cable) in self.m.cables.iter().enumerate().filter(|(c, _)| !self.used[*c]) {
-            for (here, there) in [(cable.from.0, cable.to.0), (cable.to.0, cable.from.0)] {
+            for (here, there) in [(cable.from.unit, cable.to.unit), (cable.to.unit, cable.from.unit)] {
                 if ends.contains(&here) {
                     match others.iter_mut().find(|o| (o.0, o.1) == (here, there)) {
                         Some(o) if !o.2.contains(&c) => o.2.push(c),
@@ -312,7 +313,7 @@ fn picture(m: &Machine, words: &Words) -> Option<String> {
     // To how many others each is joined.
     let mut joined: Vec<BTreeSet<usize>> = vec![BTreeSet::new(); runs.len()];
     for c in &m.cables {
-        let (a, b) = (of[c.from.0], of[c.to.0]);
+        let (a, b) = (of[c.from.unit], of[c.to.unit]);
         if a != b {
             joined[a].insert(b);
             joined[b].insert(a);
@@ -429,7 +430,15 @@ fn board(m: &Machine, design: usize, units: &[&nihilo_ir::machine::Unit], words:
 fn plugging(m: &Machine, all: &[usize], words: &Words) -> Vec<String> {
     let c = &m.cables[all[0]];
     let with = [("n", &*all.len().to_string()), ("length", &*millimetres(c.length_mm))];
-    let first = if all.len() == 1 { "Plug in {n} cable of {length} mm." } else { "Plug in {n} cables of {length} mm." };
+    let (from, to) = (cables::is_soldered(m, &c.from), cables::is_soldered(m, &c.to));
+    let first = match (from && to, from || to, all.len()) {
+        (true, _, 1) => "Solder in {n} cable of {length} mm.",
+        (true, ..) => "Solder in {n} cables of {length} mm.",
+        (_, true, 1) => "Solder {n} cable of {length} mm at one end and plug it in at the other.",
+        (_, true, _) => "Solder {n} cables of {length} mm at one end and plug them in at the other.",
+        (.., 1) => "Plug in {n} cable of {length} mm.",
+        _ => "Plug in {n} cables of {length} mm.",
+    };
     let mut out = vec![words.fill(first, &with)];
     let mut i = 0;
     while i < all.len() {
@@ -438,21 +447,21 @@ fn plugging(m: &Machine, all: &[usize], words: &Words) -> Vec<String> {
         // Each begins where the one before ends, with the same sockets.
         while let Some(next) = all.get(last + 1).map(|c| &m.cables[*c]) {
             let here = &m.cables[all[last]];
-            if (next.from.0, next.from.1, next.to.1) != (here.to.0, first.from.1, first.to.1) {
+            if (next.from.unit, &next.from.parts, &next.to.parts) != (here.to.unit, &first.from.parts, &first.to.parts) {
                 break;
             }
             last += 1;
         }
         let names = listed(all[i..=last].iter().map(|c| m.cables[*c].name.as_str()), words);
         let unit = |u: UnitId| m.units[u].name.as_str();
-        let (from, to) = (labels::socket(m, first.from), labels::socket(m, first.to));
+        let (from, to) = (labels::socket(m, &first.from), labels::socket(m, &first.to));
         let with = [
             ("cables", &*names),
             ("from", &*from),
-            ("a", unit(first.from.0)),
+            ("a", unit(first.from.unit)),
             ("to", &*to),
-            ("b", unit(first.to.0)),
-            ("end", unit(m.cables[all[last]].to.0)),
+            ("b", unit(first.to.unit)),
+            ("end", unit(m.cables[all[last]].to.unit)),
         ];
         let text = if last == i {
             "{cables}: from {from} of {a} to {to} of {b}."
@@ -461,6 +470,15 @@ fn plugging(m: &Machine, all: &[usize], words: &Words) -> Vec<String> {
         };
         out.push(words.fill(text, &with[..if last == i { 5 } else { 6 }]));
         i = last + 1;
+    }
+    // A plug goes in one way only. Of a hole somebody has to know which wire it takes.
+    if from || to {
+        let at = |end: &CableEnd, p: PinRef| {
+            let d = m.design(end.unit);
+            format!("{}.{}", d.parts[p.part].refdes, d.def(p.part).pins[p.pin].name)
+        };
+        let wires: Vec<String> = c.wires.iter().map(|w| format!("{} - {}", at(&c.from, w.from), at(&c.to, w.to))).collect();
+        out.push(words.fill("Each wire has its own hole: {wires}.", &[("wires", &wires.join(", "))]));
     }
     out
 }

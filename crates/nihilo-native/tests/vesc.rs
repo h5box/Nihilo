@@ -122,3 +122,41 @@ fn what_it_measures_too_much_is_dead_time() {
     // 360 ns by its timer, and what the gates need.
     assert!((360e-9..460e-9).contains(&dead), "{dead} s");
 }
+
+/// N m per A over 1.5 times seven pairs of poles, mWb: what one ampere of its phases gives makes the voltage as well.
+const MAGNETS: f64 = 0.0306 / (1.5 * 7.0) * 1e3;
+/// What the body diode of a transistor takes at the 0.1 mA of the dividers, V, by ngspice for its values here.
+const DIODE: f64 = 0.473;
+
+/// It turns the motor by a field of its own, faster and faster, lets go, and finds by the voltage how strong the magnets are. Then
+/// it looks for sensors by turning it slowly, and finds none.
+///
+/// While nobody drives the motor, its lowest phase lies one diode below ground, where a converter reads zero. That third of a turn
+/// takes sqrt(3) / pi of a diode from the voltage. ngspice has 2.705 mWb for such a bridge, and 2.914 mWb for one that reads what
+/// is below ground as well.
+#[test]
+#[ignore = "takes an hour and a half"]
+fn it_finds_the_magnets_of_its_motor() {
+    let Some((d, image)) = VESC.as_ref() else { return };
+    let mut sc = fake::scenario(d, "turns").clone();
+    let (term, encoder) = (d.part_by_path("term").unwrap(), d.part_by_path("encoder").unwrap());
+    // With 20 W that the windings may turn into heat.
+    sc.steps.push(Step { at: 4.5, node: None, action: Action::Send { part: term, bytes: line("foc_detect_apply_all 20") } });
+    for n in 14..96 {
+        let look = Action::Set { part: encoder, stimulus: "look".into(), value: 1.0, over: 0.0 };
+        sc.steps.push(Step { at: f64::from(n) / 2.0, node: None, action: look });
+    }
+    let report = run_scenario(&mut fake::start(image, d, &sc), d, &sc, &RunOptions::default()).unwrap();
+    let said = &report.nodes[0].consoles;
+    println!("{said:?}");
+    let speeds = said["encoder"].lines().map(|l| l.split(' ').nth(2).unwrap().parse::<f64>().unwrap().abs());
+    // It speeds up to 12000 electrical turns a minute.
+    let electrical = 12000.0 / 60.0;
+    let fastest = speeds.fold(0.0, f64::max);
+    assert!((fastest / (electrical / 7.0) - 1.0).abs() < 0.01, "{fastest} turns/s");
+    assert_eq!(number(&said["term"], "Result: "), 0.0);
+    let found = number(&said["term"], "Motor Flux Linkage  : ");
+    let seen = MAGNETS - 1e3 * 3f64.sqrt() / std::f64::consts::PI * DIODE / (std::f64::consts::TAU * electrical);
+    assert!((found / seen - 1.0).abs() < 0.015, "{found} mWb instead of {seen}");
+    assert!(said["term"].contains("No sensors found"));
+}

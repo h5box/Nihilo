@@ -87,6 +87,12 @@ def narrowest(product, pads):
     if product.of("lands"):
         return gaps[0]
     if not (length and width and square(size)):
+        if size("pitch") and product.reach("lead_width") and not length and not width and len(pads) > 3:
+            # As crates/nihilo-lang/src/lands.rs makes them, in steps of 0.05 mm.
+            least, most = (number(end) for end in (product.reach("lead_width").split("..") * 2)[:2])
+            side = -0.04 if "EP" in pads and wide else 0.03 if size("pitch") > 0.5 else -0.02
+            drawn = least + 2 * side + math.sqrt((most - least) ** 2 + 0.1 ** 2 + 0.05 ** 2)
+            gaps.append(size("pitch") - 0.05 * math.floor(drawn / 0.05 + 0.5))
         # Leads that end with the case get no copper behind their heel.
         if "EP" in pads and wide and size("span") and size("lead_length"):
             gaps.append((size("span", ("typical", "middle")) - wide) / 2 - size("lead_length", ("most",)))

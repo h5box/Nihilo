@@ -1,0 +1,14 @@
+part,item,least,typical,most,condition,page
+all,chemistry,-,lithium-primary,-,-,1
+all,nominal_voltage,-,3.6V,-,-,1
+all,capacity,-,2600mAh,-,rate=2mA,1
+all,cutoff_voltage,-,2V,-,-,1
+all,ac_ohms,-,2ohm,-,-,1
+all,mass,-,17g,-,-,1
+all,protection,-,no,-,-,1
+all,discharge_curve,-,3.65V,-,used=0% rate=2mA,1
+all,discharge_curve,-,3.63V,-,used=20% rate=2mA,1
+all,discharge_curve,-,3.62V,-,used=40% rate=2mA,1
+all,discharge_curve,-,3.62V,-,used=60% rate=2mA,1
+all,discharge_curve,-,3.6V,-,used=80% rate=2mA,1
+all,discharge_curve,-,2V,-,used=100% rate=2mA,1

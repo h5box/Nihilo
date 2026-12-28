@@ -1,0 +1,28 @@
+// S003
+// The contact carries a tenth more than it may.
+use passive
+use world/bench-supply
+use world/bench-load
+use switch/pts810
+
+device Wrong {
+    net GND ground
+    net V5 5V
+    net OUT 5V
+    V5 -- b: Pts810(mpn: "PTS810 SJK 250 SMTR LFS") -- OUT
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        l: BenchLoad
+        l.P -- OUT
+        l.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 2s {
+    set s.volts 5V
+    set b.pressed 1
+    at 100ms set l.amps 55mA
+}

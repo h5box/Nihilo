@@ -47,6 +47,10 @@ static void step(void *context, const hal_motor_sample *now) {
         seen.act();
 }
 
+static int with(const hal_motor_setup *setup) {
+    return hal_motor_init(bridge, setup, step, NULL);
+}
+
 static void motor_starts(const hal_motor_setup *setup) {
     program_start();
     memset(&seen, 0, sizeof seen);
@@ -480,6 +484,127 @@ static void tripped_from_the_start(void) {
     CHECK(all_low() && !edges_since(PIN_PA8, 0) && !edges_since(PIN_PB13, 0));
 }
 
+/* ------------------------------------------------------------- over-current */
+
+/* The voltage at a pin climbs by `step` each 10 ns, and stays at `end`. */
+static struct {
+    int pin;
+    double volts, step, end;
+} slope;
+static void slopes(void *arg) {
+    slope.volts = fmin(slope.volts + slope.step, slope.end);
+    bench_volts(b, slope.pin, slope.volts);
+    if (slope.volts < slope.end)
+        at(bench_now(b) + 10 * NH_NS, slopes, arg);
+}
+
+/* Lets one pin rise from `from` to `end`, by `over` in 3 us, since the model finds out within 1 us that it does. Says
+ * how long after the start the bridge is off; NH_NEVER: it is not. */
+static nh_time off_after(int pin, double from, double end, double over) {
+    nh_time begun = bench_now(b);
+    slope.pin = pin, slope.volts = from, slope.end = end, slope.step = over / 300;
+    slopes(NULL);
+    program_runs(2 * NH_US + (nh_time)((end - from) / over * 3e6));
+    if (!hal_motor_tripped(bridge))
+        return NH_NEVER;
+    nh_time last = begun;
+    for (int i = 0; i < 3; i++)
+        for (int k = 0; k < 2; k++) {
+            nh_time fell = edge_after(k ? upper[i] : lower[i], false, begun);
+            last = fell != NH_NEVER && fell > last ? fell : last;
+        }
+    CHECK(all_low());
+    return last - begun;
+}
+
+typedef struct watched {
+    hal_motor_setup setup;
+    int pin[3];
+    double rest[3];
+} watched;
+
+static void watches(const watched *w) {
+    program_start();
+    memset(&seen, 0, sizeof seen);
+    quiet = true;
+    bench_wire(b, TRIP, NH_HIGH);
+    for (int i = 0; i < w->setup.currents; i++)
+        bench_volts(b, w->pin[i], w->rest[i]);
+    CHECK(with(&w->setup) == HAL_OK);
+    CHECK(!hal_motor_tripped(bridge));
+    hal_motor_duty(bridge, 0, 0, 0); /* so all lower transistors conduct */
+    double over = w->setup.over_volts;
+    for (int i = 0; i < w->setup.currents; i++) {
+        hal_motor_on(bridge, true);
+        program_runs(60 * NH_US);
+        CHECK(bench_drives(b, PIN_PB13) == NH_HIGH);
+        /* A current the other way, and one just below the limit */
+        bench_volts(b, w->pin[i], 0);
+        program_runs(5 * NH_US);
+        CHECK(off_after(w->pin[i], w->rest[i], w->rest[i] + over - 3e-3, over) == NH_NEVER);
+        nh_time took = off_after(w->pin[i], w->rest[i], w->rest[i] + 2 * over, over);
+        if (!(w->setup.over >> i & 1)) {
+            CHECK(took == NH_NEVER);
+            bench_volts(b, w->pin[i], w->rest[i]);
+            continue;
+        }
+        /* DS table 73: 16.7 ns for the comparator; 24 cycles for the filter. The slope has steps of 10 ns, the model
+         * looks every 10, and a step of the converter to analog, 0.8 mV, is up to 20. */
+        double ideal = 3000 + 16.7 + 24 / 0.17;
+        CHECK_NEAR((double)took / 1e3, ideal, 40);
+        hal_motor_clear(bridge); /* it is still there */
+        hal_motor_on(bridge, true);
+        CHECK(hal_motor_tripped(bridge) && all_low());
+        bench_volts(b, w->pin[i], w->rest[i]);
+        program_runs(2 * NH_US);
+        CHECK(hal_motor_tripped(bridge));
+        hal_motor_clear(bridge);
+        CHECK(!hal_motor_tripped(bridge));
+    }
+    /* The input for trips goes on beside them. */
+    hal_motor_on(bridge, true);
+    program_runs(60 * NH_US);
+    CHECK(!all_low());
+    if (w->setup.trip != HAL_NO_PIN) {
+        bench_wire(b, TRIP, NH_LOW);
+        run_for(NH_US);
+        CHECK(all_low() && hal_motor_tripped(bridge));
+    }
+    quiet = false;
+    rig_end();
+}
+
+static void over_current(void) {
+    watched w = {.setup = usual, .pin = {PIN_PA1, PIN_PA7, PIN_PB0}, .rest = {0.07, 0.069, 0.069}};
+    w.setup.current[0] = (hal_adc)HAL_ADC(PA1, 2);
+    w.setup.current[1] = (hal_adc)HAL_ADC(PA7, 4);
+    w.setup.current[2] = (hal_adc)HAL_ADC(PB0, 15);
+    w.setup.input[1] = (hal_adc)HAL_ADC(PA2, 3);
+    w.setup.over = 7;
+    w.setup.over_volts = 0.12f;
+    watches(&w);
+    w.setup.gain = 16; /* the comparators hear the same */
+    watches(&w);
+    w.setup.over = 5;
+    w.setup.trip = HAL_NO_PIN;
+    watches(&w);
+    w.setup.over = 2;
+    w.setup.trip = usual.trip;
+    watches(&w);
+    /* The other pins, and rests in the middle as an amplifier outside gives them */
+    w.setup.gain = 0;
+    w.setup.over = 3;
+    w.setup.currents = 2;
+    w.setup.over_volts = 1.1f;
+    w.setup.current[0] = (hal_adc)HAL_ADC(PA3, 4), w.pin[0] = PIN_PA3, w.rest[0] = 1.65;
+    w.setup.current[1] = (hal_adc)HAL_ADC(PA0, 1), w.pin[1] = PIN_PA0, w.rest[1] = 1.6;
+    watches(&w);
+#ifdef STM32G474
+    w.setup.current[0] = (hal_adc)HAL_ADC(PB11, 14), w.pin[0] = PIN_PB11;
+    watches(&w);
+#endif
+}
+
 /* ------------------------------------------------------------ late, wrong */
 
 /* A callback that takes longer than a period leaves main() nothing: it does so LATE times. */
@@ -552,10 +677,6 @@ static void late_duties(void) {
         CHECK(!seen.sample[seen.count - 1].late);
         rig_end();
     }
-}
-
-static int with(const hal_motor_setup *setup) {
-    return hal_motor_init(bridge, setup, step, NULL);
 }
 
 /* Interrupts that are off for about a period: the next samples come while the handler starts on those before. */
@@ -640,6 +761,14 @@ static void impossible(void) {
     /* Two that only have amplifiers at the same converter */
     WRONG(s.gain = 2, s.currents = 2, s.current[0] = (hal_adc)HAL_ADC(PB0, 15),
           s.current[1] = (hal_adc)HAL_ADC(PB14, 5));
+    WRONG(s.over = 4, s.over_volts = 0.1f); /* no comparator hears PA2 */
+    WRONG(s.over = 1);                      /* at how many volts? */
+    WRONG(s.over = 1, s.over_volts = -0.1f);
+    WRONG(s.over = 9, s.over_volts = 0.1f); /* there is no fourth current */
+    WRONG(s.over = 4, s.over_volts = 0.1f, s.currents = 2);
+    WRONG(s.over = 1, s.over_volts = 3.4f);
+    WRONG(s.over = 3, s.over_volts = 0.1f, s.currents = 2, s.current[0] = (hal_adc)HAL_ADC(PA3, 4),
+          s.current[1] = (hal_adc)HAL_ADC(PA7, 4)); /* one comparator hears either, not both */
     CHECK(bench_drives(b, PIN_PA8) == NH_Z);
     CHECK(with(&usual) == HAL_OK);
     hal_motor_setup other = usual; /* and once more with something else */
@@ -677,6 +806,7 @@ int main(void) {
     RUN(on_and_off);
     RUN(trip_input);
     RUN(tripped_from_the_start);
+    RUN(over_current);
     RUN(falling_supply);
     RUN(missed_periods);
     RUN(late_duties);

@@ -1,0 +1,78 @@
+package "0.1.0"
+brief "The motor of the blower: a 2306 as racing drones have it, twelve slots, fourteen poles"
+
+use motor/brushless // whose model it shares
+
+// Facts are those of the maker's shop, https://shop.iflight.com/xing2-2306-4s-6s-fpv-motor-unibell-pro1465, and of a seller's table,
+// https://www.progressiverc.com/en-au/products/iflight-xing2-2306-brushless-motor, both read on 2026-12-27: 2555 rpm/V, 12 slots
+// and 14 poles, 50 mohm, 51 A at its peak, 32.5 g with 160 mm of wires 20 AWG, 29.97 mm x 18.7 mm, 20.99 USD. Whatever else
+// stands here is an estimate and says so. Resistance and inductance are those of one phase to the star point, currents are
+// amplitudes of a phase.
+part Xing2306 {
+    class motor
+    off-board
+    mass 32.5g
+    brief "iFlight XING2 2306, 2555 rpm/V: outrunner 30 mm x 18.7 mm, 32.5 g, 14 poles"
+
+    pin 1 U passive
+    pin 2 V passive
+    pin 3 W passive
+    pin 4 SHAFT passive
+    port phases PHASES { u U; v V; w W }
+    port shaft SHAFT { shaft SHAFT }
+
+    // R. The 50 mohm are taken to be between two wires, as is usual; no page says so.
+    param ohms resistance 25mohm
+    // L. An estimate: 10 uH between two wires is a usual guess for this size; nobody states it for this motor.
+    param henries inductance 5uH
+    // Pairs of poles.
+    param poles number 7
+    // Nm per ampere, 60 / (2 pi 2555) x sqrt 3 / 2, if 2555 rpm/V count the peak between two wires. Ke is two thirds of it:
+    // 2.158 mV for each rad/s, the peak of a phase against the star point.
+    param kt number 0.0032367
+    // kg m2 of the bell with its magnets. An estimate: half of the weight, 12.5 mm from the axis.
+    param inertia number 0.0000025
+    // Nm, and Nm per rad/s. An estimate from another 2306 of 2400 rpm/V that draws 1.4 A at 10 V without a load, 5.5 mNm at
+    // 24000 rpm; that a good third of it is there at any speed is a guess.
+    param drag number 0.002
+    param drag-speed number 0.0000014
+    // Nm, waves per turn. The first is an estimate, the second follows from 12 slots and 14 poles.
+    param cogging number 0.002
+    param cogs number 84
+    // 0: the torque grows with the current all the way. No page says from where on it does not.
+    param linear-amps number 0
+    param soft-nm number 1
+    param soft-per-a number 0.01
+    // K/W and J/K. Estimates: in the stream of its own fan, and 32 g of iron, copper and magnets at 0.42 J/gK.
+    param k-w number 4
+    param j-k number 13
+    param winding-k-w number 1
+    param winding-s number 6
+    // C. No page says how hot it may get; an estimate, below the 120 C at which common magnets begin to suffer.
+    param most number 110
+    // The iron does not follow a fast change, so it damps what winding and transistors would do as a resonator: an estimate.
+    param iron-ohms resistance 60ohm
+    // The model wants a thermistor. This motor has none: what stands for it leads nothing.
+    param ntc-ohms resistance 1000M
+    param ntc-beta number 3988
+
+    assumes "Its 50 mohm are between two wires; inductance, friction, cogging, inertia and heat are estimates, no page has them."
+    model {
+        inductor lu U a henries henries
+        resistor fu U a ohms iron-ohms
+        supply eu a star volts 0V ohms ohms
+        inductor lv V b henries henries
+        resistor fv V b ohms iron-ohms
+        supply ev b star volts 0V ohms ohms
+        inductor lw W c henries henries
+        resistor fw W c ohms iron-ohms
+        supply ew c star volts 0V ohms ohms
+        resistor ntc star U ohms ntc-ohms
+    }
+    behavior "motor/brushless/pmsm.c" { symbol pmsm_model }
+    source {
+        maker "iFlight"; mpn "PRO1465"; supplier "iFlight"
+        price 20.99USD; as-of "2026-12-27"; datasheet "https://shop.iflight.com/xing2-2306-4s-6s-fpv-motor-unibell-pro1465"
+        fitting "Four screws M3 on a circle of 16 mm hold its base, 3 mm deep at most (an estimate). Cut its wires to 25 mm."
+    }
+}

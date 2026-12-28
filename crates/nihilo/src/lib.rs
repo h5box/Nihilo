@@ -10,6 +10,8 @@ mod bed_picture;
 mod beds;
 mod board_picture;
 mod bones;
+mod brush;
+mod bundle;
 mod cables;
 mod card;
 mod check;
@@ -17,6 +19,7 @@ mod compare;
 mod decompile;
 pub mod demo;
 mod deploy;
+pub mod dev;
 mod diff;
 mod dressed;
 mod evolve;
@@ -38,16 +41,20 @@ mod motion;
 mod openings;
 mod outside;
 mod package;
+mod page;
 mod parts;
 mod picture;
 mod pieces;
 mod play;
 mod prints;
+mod quick;
 mod record;
 mod redteam;
 mod replay;
 mod report;
 mod scene;
+mod sees;
+mod sight;
 mod sim;
 pub mod small;
 mod solids;
@@ -55,9 +62,11 @@ mod stages;
 pub mod step;
 mod step_picture;
 mod steps;
+mod things;
 pub mod view;
 mod warmth;
 mod watch;
+mod weighed;
 mod weight;
 mod whole;
 mod wiring;
@@ -189,6 +198,9 @@ pub enum Top {
     Mcp,
     /// Let a program move the simulation on step by step: requests and answers as lines of JSON over standard input and output
     Step(step::Step),
+    /// Work on a device while it runs: whatever is saved is checked, built and running again at once, and pages, brains and
+    /// other programs look on and join in over one address
+    Dev(dev::Dev),
 }
 
 /// Holds arguments that came as a JSON object against the rules of the command line: smallest and largest values, what

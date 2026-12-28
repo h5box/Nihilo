@@ -1,0 +1,4 @@
+value,volts,footprint,half,floor,esr,ambient,maker,mpn,lcsc,usd,basic,lifecycle,as_of,datasheet
+10nF,50V,0402,36.3V,0,388mohm,-55C..125C,Samsung Electro-Mechanics,CL05B103KB5NNNC,C15195,1:0.0029 1000:0.0022 3000:0.0018 10000:0.0016 50000:0.0014,1,active,2026-12-27,https://product.samsungsem.com/mlcc/CL05B103KB5NNN.do
+100nF,16V,0402,15.95V,0,51mohm,-55C..125C,Samsung Electro-Mechanics,CL05B104KO5NNNC,C1525,1:0.0024 1000:0.0018 3000:0.0016 10000:0.0014 50000:0.0013,1,active,2026-12-27,https://product.samsungsem.com/mlcc/CL05B104KO5NNN.do
+100nF,50V,0402,16.85V,0.04,51mohm,-55C..125C,Samsung Electro-Mechanics,CL05B104KB54PNC,C307331,1:0.0086 1000:0.0064 3000:0.0054 10000:0.0046 50000:0.0043,1,active,2026-12-27,https://product.samsungsem.com/mlcc/CL05B104KB54PN.do

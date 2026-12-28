@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "Push button, 1.5 N, B3U-1000; and 1 more"
+
+use passive
+use switch/ts1187a
+
+// Written by tools/parts from the tables that were read from its datasheet: OMRON, 1122 (0207).
+part B3u {
+    class switch
+    brief "B3U, push button, 1.5 N, B3U-1000; and 1 more"
+    param newtons number
+    param presses number
+    catalog "b3u.csv"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus pressed 0 0..1 "a finger on the button"
+    stimulus bounce 5ms 0ms..10ms bench 0ms..10ms "longest time the contact bounces"
+    through A B
+    assumes "How large the opening for its key is, is an estimate: as large as its case, for the tables do not have its key."
+    model {
+        switch contact A B ron 100mohm roff 100Mohm
+    }
+    behavior "switch/ts1187a/contact.c" { symbol button }
+    driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"
+    rating { volts 12V; amps 50mA; ambient -25C..70C }
+    source {
+        maker "OMRON"; datasheet "https://rbtronic.com.ua/pdf/b3u1000p.pdf"
+    }
+    footprint "B3U-1000" {
+        pad 1 rect 0.8mm x 1.7mm at -1.7mm 0mm
+        pad 2 rect 0.8mm x 1.7mm at 1.7mm 0mm
+        pin1 -2.8mm 0mm
+    }
+    body 3mm x 2.5mm x 1.75mm color "#b8bcc0"
+    opening button 3mm x 2.5mm at 0mm 0mm 1.75mm
+}

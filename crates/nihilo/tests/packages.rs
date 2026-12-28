@@ -2,7 +2,7 @@
 //! scenarios show what the datasheet promises, devices that are wrong, and the pin table as
 //! somebody read it who had not seen the package. docs/PARTS.md says how to write them.
 //!
-//! `NIHILO_PACKAGES=sensor/,power/ap2112k` takes only packages whose path begins so.
+//! `NIHILO_PACKAGES=sensor/,power/ap2112k` takes only this package and those whose path begins with `sensor/`.
 
 use nihilo_ir::{
     Design, DesignRules, Diag, Element, ElementKind, Face, Fidelity, Footprint, Layout, Need, Net, NetKind, Pad, PadKind, PartClass,
@@ -16,6 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Instant;
 
 #[path = "packages/limits.rs"]
 mod limits;
@@ -37,9 +38,20 @@ fn registry() -> Registry {
 fn chosen(r: &Registry) -> Vec<String> {
     let wanted = std::env::var("NIHILO_PACKAGES").unwrap_or_default();
     let wanted: Vec<&str> = wanted.split(',').map(str::trim).filter(|w| !w.is_empty()).collect();
-    let all: Vec<String> = r.paths().filter(|p| wanted.is_empty() || wanted.iter().any(|w| p.starts_with(w))).map(String::from).collect();
-    assert!(!all.is_empty(), "NIHILO_PACKAGES names no package");
-    all
+    let all: Vec<&str> = r.paths().collect();
+    if wanted.is_empty() {
+        return all.into_iter().map(String::from).collect();
+    }
+    // In the order in which they are named, so that whoever knows which one takes longest can begin with it.
+    let mut out: Vec<String> = Vec::new();
+    for w in wanted {
+        let whole = all.contains(&w);
+        out.extend(all.iter().filter(|p| if whole { **p == w } else { p.starts_with(w) }).map(|p| p.to_string()));
+    }
+    let mut seen = BTreeSet::new();
+    out.retain(|p| seen.insert(p.clone()));
+    assert!(!out.is_empty(), "NIHILO_PACKAGES names no package");
+    out
 }
 
 /// Runs `f` for every item on all cores. The answers come in the order of the items.
@@ -158,13 +170,21 @@ fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
 fn devices_do_what_their_datasheets_say() {
     let registry = registry();
     let all = trials(&chosen(&registry));
+    let took = Mutex::new(BTreeMap::new());
     let failures = on_all_cores(&all, |t| {
         let name = format!("{}/{TESTS}{}", t.package, t.wrong.as_ref().map_or(String::new(), |w| format!("/wrong/{w}")));
-        match attempt(t, &registry) {
+        let begun = Instant::now();
+        let answer = attempt(t, &registry);
+        *took.lock().unwrap().entry(t.package.clone()).or_insert(0.0) += begun.elapsed().as_secs_f64();
+        match answer {
             Ok(()) => Vec::new(),
             Err(why) => vec![format!("{name}\n    {}", why.join("\n    "))],
         }
     });
+    // `.github/parts.py` shares the packages out by this.
+    let mut took: Vec<(String, f64)> = took.into_inner().unwrap().into_iter().filter(|t| t.1 >= 20.0).collect();
+    took.sort_by(|a, b| b.1.total_cmp(&a.1));
+    took.iter().for_each(|(package, seconds)| println!("{seconds:.0} s  {package}"));
     assert!(failures.is_empty(), "{} of {} devices:\n{}", failures.len(), all.len(), failures.join("\n"));
     println!("{} devices", all.len());
 }

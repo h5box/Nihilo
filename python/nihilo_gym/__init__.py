@@ -1,16 +1,18 @@
 """Devices and machines simulated by Nihilo, for programs that learn or control.
 
 `Simulation` steps a project through `nihilo step`: bytes go in and out at the serial cables, over the
-real wires and through the real firmware of the machine. `MachineEnv` makes an environment of Gymnasium
-of it. Nothing here is compiled; the program `nihilo` has to be installed.
+real wires and through the real firmware of the machine. `Live` does the same to one that `nihilo dev` runs,
+while others look on. `MachineEnv` makes an environment of Gymnasium of it. Nothing here is compiled; the program `nihilo` has to be installed.
 """
 
 import json
+import math
+import pathlib
 import subprocess
 
 import gymnasium
 
-__all__ = ["MachineEnv", "NihiloError", "Simulation"]
+__all__ = ["Live", "MachineEnv", "NihiloError", "Simulation"]
 
 
 class NihiloError(RuntimeError):
@@ -99,6 +101,72 @@ class Simulation:
 
     def __exit__(self, *_):
         self.close()
+
+
+class Live(Simulation):
+    """A project that `nihilo dev` runs, for a brain that has a page and others beside it. The same calls as those of
+    `Simulation`. It needs the package `websockets`.
+
+    With `nihilo dev --steps` it stands still between two calls. By the clock it does not: `step(0.02)` again and again
+    answers 50 times a second, at once if the brain is late, and whoever is silent for a second commands no more.
+    `address` is what `nihilo dev` prints for programs; without it `project` says where it runs.
+    """
+
+    def __init__(self, project=".", address=None):
+        from websockets.sync.client import connect
+
+        address = address or (pathlib.Path(project) / "build/dev/wire").read_text()
+        self._wire = connect(address, max_size=None).__enter__()
+        self._wire.send('{"do":"listen","id":"listen"}')
+        self.about = json.loads(self._wire.recv())
+        self.seconds = self.about["seconds"]
+        # Simulated seconds for each of the clock, as it was told last: 1 if it keeps up.
+        self.pace = math.nan
+        self._read()
+        # It is being built.
+        while self.about["name"] is None:
+            self._hear()
+
+    def _hear(self):
+        """One message; what nobody has asked for gives nothing."""
+        message = self._wire.recv()
+        if isinstance(message, bytes):
+            return None
+        said = json.loads(message)
+        if said.get("told") == "new":
+            # It has been changed while it ran: other names, and no snapshots.
+            self.about = {**self.about, **said["hello"]}
+        elif said.get("told") == "pace":
+            self.pace = said["pace"]
+        return None if "told" in said else said
+
+    def _read(self):
+        while (answer := self._hear()) is None:
+            pass
+        if "error" in answer:
+            raise NihiloError(answer["error"])
+        return answer
+
+    def _ask(self, **request):
+        self._wire.send(json.dumps(request))
+        answer = self._read()
+        self.seconds = answer["seconds"]
+        return answer
+
+    def restart(self):
+        """The device begins anew at 0 s, and nothing has been done to it."""
+        self._ask(do="restart")
+
+    def go(self, **to):
+        """Orders joints to places, rad or m, in the words of `commands` of the source, and does not wait for them."""
+        self._ask(do="go", to=to)
+
+    def play(self, scenario):
+        """The device begins anew at 0 s and plays this scenario of its source."""
+        self._ask(do="play", scenario=scenario)
+
+    def close(self):
+        self._wire.close()
 
 
 class MachineEnv(gymnasium.Env):

@@ -1,0 +1,8 @@
+part,what,pin,low,high,page
+all,amps,,-,4A,1
+all,theta-ja,,-,60C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,85C,1
+all,absolute,IN,-0.3V,20V,3
+all,absolute,EN/UVLO,-0.3V,7V,3
+all,operating,IN,2.7V,16V,4

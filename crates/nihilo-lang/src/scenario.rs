@@ -468,7 +468,7 @@ fn unfinished(d: &Design, s: &Scenario, diags: &mut Diags) {
     }
 }
 
-fn takes_text(d: &Design, part: PartId, arg: &Arg) -> Result<(), Diag> {
+pub(crate) fn takes_text(d: &Design, part: PartId, arg: &Arg) -> Result<(), Diag> {
     match outside(d, part) {
         Some(b) if b.takes_text => Ok(()),
         Some(b) => {

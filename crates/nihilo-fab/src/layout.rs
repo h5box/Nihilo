@@ -2,6 +2,7 @@
 //! room.
 
 use nihilo_ir::math::Exact as _;
+mod arranged;
 mod cool;
 mod crew;
 mod demands;
@@ -14,6 +15,7 @@ mod route;
 mod spots;
 mod warm;
 
+pub use arranged::arranged;
 pub use demands::Shown;
 pub use remarks::remarks;
 pub use route::route;

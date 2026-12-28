@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "8 lines, a pin says the direction, 1.65 V to 3.6 V, TSSOP-20"
+
+use logic/translator
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCAS218Y, revision Y,
+// DECEMBER 2026.
+part Sn74lvc245a {
+    class logic
+    brief "SN74LVC245APWR, 8 lines, a pin says the direction, 1.65 V to 3.6 V, TSSOP-20"
+    pin 1 DIR input supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V capacitance 4pF leakage 20uA required
+    pin 2 A1 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 3 A2 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 4 A3 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 5 A4 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 6 A5 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 7 A6 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 8 A7 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 9 A8 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 10 GND ground
+    pin 11 B8 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 12 B7 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 13 B6 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 14 B5 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 15 B4 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 16 B3 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 17 B2 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 18 B1 bidir supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V over-supply 0.5V drive 31.2ohm capacitance 4pF leakage 20uA max 24mA
+    pin 19 OE input supply VCC vih 0.75 -24mV vil 0.114 389mV absolute -0.5V..6.5V capacitance 4pF leakage 20uA required
+    pin 20 VCC power-in draws 50mA operating 1.65V..3.6V absolute -0.5V..6.5V
+    param volts_1 voltage 1.8V
+    param volts_2 voltage 2.5V
+    param volts_3 voltage 2.7V
+    param volts_4 voltage 3.3V
+    param delay_1 time 6ns
+    param delay_2 time 3.9ns
+    param delay_3 time 4.2ns
+    param delay_4 time 3.8ns
+    param input_slow time 0ns
+    param on number 1
+    param off number 1
+    param quiet current 30uA
+    need decoupling VCC 100nF within 5mm
+    assumes "Left out of the simulation: the current that an input takes which is high, but well below the supply. The supply is planned for 50 mA with all of them so."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it changes its direction in the time in which a signal comes through is an estimate."
+    assumes "The supply at which it begins to work is an estimate, 0.92 times the lowest."
+    assumes "Read by one person only so far, where all else was read by two: direction high (page 11)."
+    behavior "logic/translator/transceiver.c" { symbol transceiver_model; supply VCC on 1.52V off 1.32V }
+    rating { watts 1.2W; theta-ja 104.14C/W; theta-jb 66.52C/W; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "SN74LVC245APWR"; lcsc "C7848"
+        cpl 270deg guessed
+        price 0.3472USD; price 0.2654USD from 50; price 0.2254USD from 150
+        price 0.1897USD from 500; price 0.18USD from 2000; price 0.1741USD from 4000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc245a.pdf"
+    }
+    footprint "TSSOP-20" {
+        dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -4.15mm 2.925mm
+    }
+    body 4.4mm x 6.5mm x 1.2mm color "#202020"
+}

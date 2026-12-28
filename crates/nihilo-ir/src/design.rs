@@ -318,6 +318,11 @@ impl Design {
     pub fn pins_on(&self, net: NetId) -> impl Iterator<Item = (PinRef, &PinDef)> {
         self.nets[net].pins.iter().map(|r| (*r, &self.def(r.part).pins[r.pin]))
     }
+    /// Whether parts turn together on this net instead of being wired by it. No current flows in it, so no switch between two nets
+    /// carries on what one of them does.
+    pub fn is_shaft(&self, net: NetId) -> bool {
+        self.pins_on(net).any(|(r, _)| self.def(r.part).turns(r.pin))
+    }
     /// The pin that a pad of the part's footprint belongs to.
     pub fn pad_pin(&self, part: PartId, pad: &crate::Pad) -> Option<PinRef> {
         let pin = self.def(part).pins.iter().position(|p| p.pads.contains(&pad.num))?;
@@ -500,6 +505,19 @@ pub struct Element {
     pub params: BTreeMap<String, f64>,
     /// Parameters that follow a stimulus of the same part: param -> stimulus.
     pub bind: BTreeMap<String, String>,
+}
+
+impl Element {
+    /// Takes it out of the circuit. It stays in the list, for the model of the part counts its elements.
+    pub fn leave_out(&mut self) {
+        let open = Node::Internal(format!("{}.open", self.name));
+        self.nodes.fill(open);
+    }
+
+    /// Whether [`Element::leave_out`] did.
+    pub fn is_left_out(&self) -> bool {
+        self.nodes.iter().all(|n| matches!(n, Node::Internal(x) if x.strip_suffix(".open") == Some(&self.name)))
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

@@ -1,0 +1,17 @@
+# Texas Instruments, SLCS005AH, revision AH, APRIL 2025
+part,what,pin,low,high,page
+Lm2903,absolute,OUTA,-0.3V,36V,4
+Lm2903,max,OUTA,,4mA,10
+Lm2903,absolute,INAN,-0.3V,36V,4
+Lm2903,absolute,INAP,-0.3V,36V,4
+Lm2903,absolute,INBP,-0.3V,36V,4
+Lm2903,absolute,INBN,-0.3V,36V,4
+Lm2903,absolute,OUTB,-0.3V,36V,4
+Lm2903,max,OUTB,,4mA,10
+Lm2903,absolute,VCC,-0.3V,36V,4
+Lm2903,operating,VCC,2V,30V,4
+Lm2903,theta-ja,,,148.5C/W,5
+Lm2903,junction,,,150C,4
+Lm2903,ambient,,-40C,125C,4
+Lm2903,esd-hbm,,,2000V,5
+Lm2903,watts,,,,-

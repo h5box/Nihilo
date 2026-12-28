@@ -22,7 +22,7 @@ sha256 = "25d9c1cb0a6f091de4b5e782ef679ebafaa4a5e6d442909673c1e9dc5aa1f712"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "5d12065cbfe2ea47a9c0ac337d1126bcc0f0d336e85299c1b39f28ac7c3d04fc"
+sha256 = "7b03bed2bc83207078cc7488e906d8352d63a476fbecd8a666b15a02579c0dcc"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"

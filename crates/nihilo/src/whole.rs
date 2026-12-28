@@ -401,7 +401,7 @@ fn units(m: &Machine, images: &[Image]) -> String {
 }
 
 /// `P1 CANH`: the contact, what the source calls it, and the words on the board: `J1 BUS CANH`.
-fn end(m: &Machine, (unit, part): (usize, PartId), pin: usize) -> [String; 4] {
+fn end(m: &Machine, unit: usize, PinRef { part, pin }: PinRef) -> [String; 4] {
     let d = m.design(unit);
     let net = d.parts[part].pins[pin].map(|n| d.nets[n].name.clone()).unwrap_or_default();
     let near = |of: Option<usize>| {
@@ -430,15 +430,19 @@ fn every_wire(m: &Machine) -> String {
         "Connector there",
         "Over",
     ]);
-    let plug = |(unit, part): (usize, PartId)| {
-        let p = &m.design(unit).parts[part];
+    let plug = |unit: usize, part: PartId| {
+        let d = m.design(unit);
+        if d.def(part).takes_wires() {
+            return "none: soldered".to_string();
+        }
+        let p = &d.parts[part];
         format!("{} {}", p.source.maker, p.source.mpn).trim().to_string()
     };
     let one = |c: &Cable, w: &Wire| {
         let over: Vec<&str> = c.over.iter().map(|j| m.joints[*j].name.as_str()).collect();
         let head = [c.name.clone(), m.limits.quantity.to_string(), short(c.length_mm), short(w.section_mm2)];
-        let from = end(m, c.from, w.from).into_iter().chain([plug(c.from)]);
-        let to = end(m, c.to, w.to).into_iter().chain([plug(c.to), over.join(" ")]);
+        let from = end(m, c.from.unit, w.from).into_iter().chain([plug(c.from.unit, w.from.part)]);
+        let to = end(m, c.to.unit, w.to).into_iter().chain([plug(c.to.unit, w.to.part), over.join(" ")]);
         row(head.into_iter().chain(from).chain(to))
     };
     m.cables.iter().flat_map(|c| c.wires.iter().map(move |w| (c, w))).for_each(|(c, w)| out += &one(c, w));
@@ -558,7 +562,7 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[Image], played: &[Simulated]
     } else {
         s += &cables::table(m);
         s += "\nThe lengths are those of the source, without what is lost where they are cut. `cable-kinds.csv` says which cables are of a kind,\n\
-              and `cables.csv` has a line for each wire of each: where it goes, and the connector that stands on the board there.\n";
+              and `cables.csv` has a line for each wire of each: where it goes, and the connector that stands on the board there, or that it is soldered.\n";
     }
 
     s += "\n## 3. Flash each unit\n\n";
@@ -648,7 +652,7 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[Image], played: &[Simulated]
 
 /// The page of a package that belongs to the present source.
 pub fn packaged_page(project: &MachineProject) -> Result<Option<Vec<u8>>, Diags> {
-    let c = nihilo_lang::compile_machine(project);
+    let c = crate::weighed::compile_machine(project);
     let build = project.root.join("build");
     // Without a package there is none of its pages, and `compared` says why.
     let good = compared(&build, || state(project, &c)).is_ok_and(|(_, diags)| diags.0.is_empty());
@@ -659,7 +663,7 @@ pub fn packaged_page(project: &MachineProject) -> Result<Option<Vec<u8>>, Diags>
 }
 
 pub fn deploy(project: &MachineProject) -> Done {
-    let c = nihilo_lang::compile_machine(project);
+    let c = crate::weighed::compile_machine(project);
     let (m, mut diags) = compared(&project.root.join("build"), || state(project, &c))?;
     let stale = |p: &Project, u: &Used| p.lock != u.compiled.lock;
     for used in c.devices.iter().filter(|u| stale(&u.project, u)) {
