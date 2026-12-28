@@ -3,3 +3,4 @@
 3 m-duck-every judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
 1 m-drive judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blower/drive fab
 4 m-two-supplies judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blocks/two-supplies fab
+1 m-grip judge 25bb1a0a9f51535873c21ea5056ae1ca1ae4fd25 examples/blower/grip fab
