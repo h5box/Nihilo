@@ -1,0 +1,12 @@
+package "1.0.0"
+brief "What stands around the board"
+
+part Turns {
+    class harness
+    brief "12 V that change their direction every 10 ms"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus asked 0 0..1 "somebody has switched it on"
+    model { supply source A B volts 0V ohms 0.05ohm }
+    behavior "turns.c" { symbol turns_model }
+}
