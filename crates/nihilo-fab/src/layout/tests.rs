@@ -131,23 +131,28 @@ fn what_almost_fits_is_tried_again() {
 #[test]
 fn words_that_come_last_are_all_there_or_refused() {
     let mut taken = [0; 2];
-    for name in ["sentinel", "blind/busbar-thermometer"] {
+    // Which boards have the room changes with their parts, so more seeds are asked until both kinds were there.
+    let boards = (1..=8).flat_map(|seed| ["sentinel", "blind/busbar-thermometer"].map(|name| (name, seed)));
+    for (name, seed) in boards {
+        if !taken.contains(&0) {
+            break;
+        }
         let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/");
         let project = nihilo_lang::Project::load(format!("{root}{name}").as_ref()).unwrap();
         let d = nihilo_lang::compile(&project).design.unwrap();
         let bare = unlettered(&d).expect("it has words beside its parts");
         assert!(unlettered(&bare).is_none(), "nothing is left to take off");
-        let o = LayoutOptions { seed: 1, effort: 2 };
+        let o = LayoutOptions { seed, effort: 2 };
         let l = layout(&bare, &o).unwrap();
         let missed = |l: &Layout| drc(&d, l).0.iter().filter(|x| x.code == "F021" && x.is_error()).count();
         let with = Layout { texts: letters::letters(&d, &l).texts, ..l.clone() };
         let missing = missed(&with);
         let made = lettered(&d, l.clone());
-        assert_eq!(made.is_some(), missing == 0, "{name}: {missing}");
+        assert_eq!(made.is_some(), missing == 0, "{name} {seed}: {missing}");
         if let Some(made) = made {
             assert_eq!((&made.placements, &made.tracks), (&l.placements, &l.tracks));
         }
         taken[usize::from(missing == 0)] += 1;
     }
-    assert_eq!(taken, [1, 1], "one of each kind is wanted here");
+    assert!(!taken.contains(&0), "both kinds are wanted here: {taken:?}");
 }

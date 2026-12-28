@@ -778,6 +778,11 @@ fn metric(a: &mut Args, d: &Design) -> Result<Metric, Diag> {
 pub fn lasting(d: &Design, diags: &mut Diags) {
     let there = || d.scenarios.iter().map(|s| s.name.as_str());
     for (_, name) in d.limits.lasts.iter().filter(|(_, name)| !there().any(|s| s == name)) {
+        if d.torn.iter().any(|s| s.name == *name) {
+            let e = Diag::error("E040", format!("a joint comes off in the scenario `{name}`, so it shows no ordinary day"));
+            diags.push(e.at_opt(d.stated.get("lasts")).help("name one without `cut`"));
+            continue;
+        }
         let e = Diag::error("E040", format!("there is no scenario `{name}`")).at_opt(d.stated.get("lasts"));
         diags.push(match crate::closest(name, there()) {
             Some(near) => e.help(format!("did you mean `{near}`?")),

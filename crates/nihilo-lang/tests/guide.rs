@@ -139,12 +139,13 @@ fn package(path: &str, text: &str, files: &[&str]) -> Package {
 #[test]
 fn the_device_compiles() {
     let source = format!(
-        "{}\n{}\n{}\n{}\n}}\n{}\n{}",
+        "{}\n{}\n{}\n{}\n}}\n{}\n{}\n{}",
         example("device Sentinel {").trim_end().strip_suffix('}').unwrap(),
         example("board {"),
         example("enclosure {"),
         example("harness {"),
         example("scenario too-hot"),
+        example("scenario loose-joint"),
         example("scenario relay"),
     );
     compiles(&mut Project::detached(), &source);

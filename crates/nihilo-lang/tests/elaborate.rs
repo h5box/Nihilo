@@ -1843,6 +1843,18 @@ fn scenarios_share_a_beginning() {
     }
 }
 
+/// A battery lasts through a day that somebody told, not through one on which the solder breaks.
+#[test]
+fn no_battery_is_judged_by_a_joint_that_breaks() {
+    let source = |name: &str| {
+        let device = device(&format!("{MCU} e: Probe\ne.VDD -- V3\ne.VSS -- GND\nmcu.i2c(bus) -- e.i2c\nlimits {{ lasts 10h in {name} }}"));
+        format!("{device}scenario day for 1s {{ ambient 25C }}\nscenario loose for 1s {{ at 500ms cut e.SDA for 5ms }}\n")
+    };
+    assert_eq!(design(&source("day")).limits.lasts.len(), 1);
+    assert!(error(&source("loose"), "E040").starts_with("a joint comes off in the scenario `loose`"));
+    assert!(error(&source("night"), "E040").starts_with("there is no scenario `night`"));
+}
+
 #[test]
 fn scenarios_stay_within_their_limits() {
     let source = |line: &str| {
