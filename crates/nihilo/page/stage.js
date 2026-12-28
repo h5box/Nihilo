@@ -114,6 +114,7 @@ function follow() {
     for (const part of new Set([...s.pressed, ...down])) if (s.pressed.has(part) !== down.has(part)) s.press(part, down.has(part));
   });
   effect(() => { dark(); stage.peek().unlit(); });
+  effect(() => { const { resting } = now; stage.peek().rests(resting()); });
   hear((m) => m.is === "show" && show(m.id));
 }
 

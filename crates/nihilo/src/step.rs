@@ -210,7 +210,7 @@ fn unknown(what: &str, name: &str) -> Diag {
     Diag::error("T013", format!("there is no {what} `{name}`")).help("the first line that `nihilo step` writes lists all names")
 }
 
-fn unhex(text: &str) -> Option<Vec<u8>> {
+pub(crate) fn unhex(text: &str) -> Option<Vec<u8>> {
     let digits: Vec<u8> = text.chars().map(|c| c.to_digit(16).map(|d| d as u8)).collect::<Option<_>>()?;
     let (pairs, rest) = digits.as_chunks::<2>();
     rest.is_empty().then(|| pairs.iter().map(|[a, b]| a << 4 | b).collect())

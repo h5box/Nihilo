@@ -141,7 +141,7 @@ impl Ears {
     }
 }
 
-fn refused(why: &str, help: &str) -> Diag {
+pub(super) fn refused(why: &str, help: &str) -> Diag {
     Diag::error("T019", format!("the board is not moved: {why}")).help(help)
 }
 
