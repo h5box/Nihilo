@@ -19,8 +19,8 @@ const ASKS: f64 = 0.5;
 const HOLDS: f64 = 0.1;
 /// Through a network: between two signs that the computer is still there, for a board cannot see that one has been switched off, and keeps its place.
 const HERE: f64 = 1.0;
-/// So long an order may be without an answer.
-const ANSWERS: f64 = 0.25;
+/// So long an answer to an order is waited for, as long as for any word of the board. One that comes late is as true as any other.
+const ANSWERS: f64 = GONE;
 /// What people are told when it has done so.
 pub const STOPPED: &str = "a sign that the button is held came too late, and it has stopped by itself";
 /// Seconds without a sign after which the board stops by itself, `LIVE_SILENCE_MS`.
@@ -66,10 +66,10 @@ pub enum News {
         values: Vec<f64>,
     },
     Text(Vec<u8>),
-    /// What has become of an order: `false`, the board did not take it.
+    /// What has become of an order, as the board says: `Some(false)`, it did not take it. `None`: it has not answered, and nobody knows.
     Order {
         number: u8,
-        taken: bool,
+        taken: Option<bool>,
     },
     /// A sign that the button is held came too late, and the board has stopped by itself: it has to be pressed once more.
     Stopped,
@@ -200,6 +200,11 @@ pub(super) fn refused(why: &str, help: &str) -> Diag {
     Diag::error("T019", format!("the board is not moved: {why}")).help(help)
 }
 
+pub(super) fn unanswered() -> Diag {
+    Diag::error("T019", "the board has not answered this order: whether it has taken it nobody knows")
+        .help("look at what it says and does before you order something else")
+}
+
 pub(super) fn far() -> Diag {
     refused(
         "it is reached through a network, and there it is only looked at",
@@ -269,7 +274,8 @@ impl Board {
     pub fn passes(&mut self, now: f64) {
         if self.heard.is_some_and(|at| now - at > GONE) {
             self.lets_go();
-            (self.known, self.heard, self.clock, self.waits) = (None, None, None, None);
+            self.waits_no_more();
+            (self.known, self.heard, self.clock) = (None, None, None);
             self.news.push(News::Gone);
         }
         if !self.is_known() && self.asked.is_none_or(|at| now - at >= ASKS) {
@@ -284,10 +290,14 @@ impl Board {
             self.held = Some(now);
             self.out.extend(framed(&[b'A', self.press]));
         }
-        if let Some((number, _)) = self.waits.filter(|(_, at)| now - at > ANSWERS) {
-            self.waits = None;
-            self.news.push(News::Order { number, taken: false });
+        if self.waits.is_some_and(|(_, at)| now - at > ANSWERS) {
+            self.waits_no_more();
         }
+    }
+
+    fn waits_no_more(&mut self) {
+        let order = self.waits.take();
+        self.news.extend(order.map(|(number, _)| News::Order { number, taken: None }));
     }
 
     /// What is to go over the cable.
@@ -388,7 +398,8 @@ impl Board {
     fn asks(&mut self, now: f64) {
         self.asked = Some(now);
         // The board takes every question for somebody new.
-        (self.held, self.stopped, self.waits) = (None, false, None);
+        (self.held, self.stopped) = (None, false);
+        self.waits_no_more();
         // As when the button is pressed.
         self.out.push(0);
         self.out.extend(framed(b"?"));
@@ -396,7 +407,8 @@ impl Board {
 
     fn starts_anew(&mut self) {
         self.lets_go();
-        (self.waits, self.clock) = (None, None);
+        self.waits_no_more();
+        self.clock = None;
         self.news.push(News::Restarted);
     }
 
@@ -451,7 +463,7 @@ impl Board {
             }
             [b'K', number, taken] => {
                 let mine = self.waits.take_if(|(n, _)| n == number);
-                self.news.extend(mine.map(|_| News::Order { number: *number, taken: *taken != 0 }));
+                self.news.extend(mine.map(|_| News::Order { number: *number, taken: Some(*taken != 0) }));
             }
             _ => {}
         }
@@ -569,6 +581,40 @@ mod tests {
         assert!(b.says().ends_with(&framed(b"?")));
     }
 
+    /// A crowded computer, or a slow board: what has not been answered yet has not been refused.
+    #[test]
+    fn an_answer_may_be_late() {
+        let mut b = board();
+        b.presses(0.2).unwrap();
+        let first = b.orders(0.2, b"1").unwrap();
+        for now in [0.5, 0.8, 1.1] {
+            b.hears(now, &framed(b"T"));
+            b.passes(now);
+            assert_eq!(b.news(), [], "at {now}");
+            assert!(b.orders(now, b"0").unwrap_err().message.contains("has not answered"));
+        }
+        b.hears(1.15, &framed(&[b'K', first, 1]));
+        assert_eq!(b.news(), [News::Order { number: first, taken: Some(true) }]);
+
+        // It speaks and does not answer: the order may have got there or not.
+        let second = b.orders(1.2, b"0").unwrap();
+        b.hears(2.1, &framed(b"T"));
+        b.passes(2.3);
+        assert_eq!(b.news(), [News::Order { number: second, taken: None }]);
+        // A late one is not taken for the answer to the next.
+        let third = b.orders(2.3, b"0").unwrap();
+        b.hears(2.35, &framed(&[b'K', second, 1]));
+        assert_eq!(b.news(), []);
+
+        // It starts anew instead of an answer, and the last one is gone before it says anything.
+        b.hears(2.4, &framed(b"H\x01\x01\0\x07\0\0\0"));
+        assert_eq!(b.news()[..2], [News::Order { number: third, taken: None }, News::Restarted]);
+        b.presses(2.4).unwrap();
+        let last = b.orders(2.4, b"1").unwrap();
+        b.passes(3.5);
+        assert_eq!(b.news(), [News::Order { number: last, taken: None }, News::Gone]);
+    }
+
     #[test]
     fn who_may_not_is_told_why() {
         let mut b = board();
@@ -581,11 +627,12 @@ mod tests {
         b.hears(0.22, &framed(b"K\x02\x01"));
         assert_eq!(b.news(), []);
         b.hears(0.23, &framed(b"K\x01\x01"));
-        assert_eq!(b.news(), [News::Order { number: 1, taken: true }]);
+        assert_eq!(b.news(), [News::Order { number: 1, taken: Some(true) }]);
         assert!(b.orders(0.3, &[b'x'; ORDER + 1]).is_err() && b.orders(0.3, b"").is_err());
+        // The board says that it does not take one.
         b.orders(0.3, b"0").unwrap();
-        b.passes(0.6);
-        assert_eq!(b.news(), [News::Order { number: 2, taken: false }]);
+        b.hears(0.31, &framed(b"K\x02\0"));
+        assert_eq!(b.news(), [News::Order { number: 2, taken: Some(false) }]);
         b.says();
         b.lets_go();
         b.lets_go();

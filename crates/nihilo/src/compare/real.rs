@@ -87,7 +87,11 @@ fn runs(lines: &[Line]) -> Result<Vec<Run<'_>>, Diag> {
             }
             What::Order { taken, send } => {
                 if let Some(run) = out.last_mut() {
-                    run.orders += usize::from(*taken);
+                    run.orders += usize::from(*taken == Some(true));
+                    // Without an answer it may have got there or not.
+                    if taken.is_none() {
+                        continue;
+                    }
                     let is_it = |(_, bytes): &(f64, Vec<u8>)| port::told(bytes).1.iter().any(|o| hex(o) == *send);
                     run.arrived = run.sent.iter().rposition(is_it).map_or(run.arrived, |i| i + 1);
                 }
@@ -494,8 +498,8 @@ mod tests {
             line(2.1, sent()),
             line(2.2, here(false)),
             line(2.3, row(0.1)),
-            line(2.4, What::Order { send: "31".into(), taken: true }),
-            line(2.4, What::Order { send: "31".into(), taken: false }),
+            line(2.4, What::Order { send: "31".into(), taken: Some(true) }),
+            line(2.4, What::Order { send: "31".into(), taken: Some(false) }),
             line(3.0, What::Gone),
             line(3.5, here(true)),
             line(3.6, row(0.2)),

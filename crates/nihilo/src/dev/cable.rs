@@ -1,7 +1,7 @@
 //! A board on a serial port of this computer, or at an address in a network. A thread of its own reads what it says, and opens the port again when it is back. Unless a person holds the button it
 //! sends only the question who is there.
 
-use super::port::{Board, Channel, News, STOPPED, Takes, far, look_only, refused};
+use super::port::{Board, Channel, News, STOPPED, Takes, far, look_only, refused, unanswered};
 use super::record::{Record, What, hex};
 use super::{Event, wire::wrong};
 use nihilo_ir::Diag;
@@ -43,9 +43,12 @@ pub enum Said {
     Held(bool),
     /// What it says goes into this file, or not any more.
     Kept(Result<PathBuf, Diag>),
-    /// What has become of an order, by the number that [`Cable::orders`] gave it.
-    Order(u64, Result<bool, Diag>),
+    /// What has become of an order, by the number that [`Cable::orders`] gave it. Without an answer of the board nobody knows.
+    Order(u64, Result<Option<bool>, Diag>),
 }
+
+/// The number of an order at the board, the one that [`Cable::orders`] gave it, and its bytes.
+type Unanswered = (u8, u64, Vec<u8>);
 
 /// The button: how often it has been pressed, and the last sign that it still is.
 #[derive(Clone, Copy, Default)]
@@ -283,8 +286,9 @@ impl Cable {
             }
             Said::Order(order, what) => {
                 let (taken, error) = match what {
-                    Ok(taken) => (taken, Value::Null),
-                    Err(d) => (false, json!([d])),
+                    Ok(Some(taken)) => (json!(taken), Value::Null),
+                    Ok(None) => (Value::Null, json!([unanswered()])),
+                    Err(d) => (json!(false), json!([d])),
                 };
                 out.push((json!({ "told": "real-order", "order": order, "taken": taken, "error": error }), String::new()));
             }
@@ -511,16 +515,20 @@ impl Holds {
 
     fn runs(self) {
         let mut said = String::new();
-        let (begun, mut pen) = (Instant::now(), Pen::Dry);
+        let (begun, mut pen, mut waits) = (Instant::now(), Pen::Dry, None);
         while !self.is_over() {
             let e = match self.opens() {
                 Ok(port) => {
                     said.clear();
                     self.tells(Said::Open);
-                    self.listens(&port, begun, &mut pen)
+                    self.listens(&port, begun, &mut pen, &mut waits)
                 }
                 Err(e) => e,
             };
+            if let Some((_, order, bytes)) = waits.take() {
+                pen.keeps(&self, begun.elapsed().as_secs_f64(), Some(What::Order { send: hex(&bytes), taken: None }));
+                self.tells(Said::Order(order, Ok(None)));
+            }
             pen.keeps(&self, begun.elapsed().as_secs_f64(), Some(What::Gone));
             pen.flushes(&self);
             if self.is_over() {
@@ -555,8 +563,8 @@ impl Holds {
         Ok(Way::Serial(port))
     }
 
-    /// Until it breaks, and why it did; or until it is over.
-    fn listens(&self, port: &Way, begun: Instant, pen: &mut Pen) -> Error {
+    /// Until it breaks, and why it did; or until it is over. An order that still waits for its answer is left in `waits`.
+    fn listens(&self, port: &Way, begun: Instant, pen: &mut Pen, waits: &mut Option<Unanswered>) -> Error {
         let mut flushed = Instant::now();
         let (mut heard, mut spoke) = (flushed, false);
         let mut board = Board::new(Vec::new());
@@ -566,7 +574,7 @@ impl Holds {
         let mut bytes = [0; 4096];
         // Whoever held the button before has to press it once more.
         let mut press = self.grip.lock().expect("nobody panics with it").press;
-        let (mut held, mut waits) = (false, None);
+        let mut held = false;
         while !self.is_over() {
             let programs = self.programs.lock().expect("nobody panics with it").clone();
             board.expects(programs);
@@ -591,7 +599,7 @@ impl Holds {
             }
             for (order, bytes) in self.ordered.try_iter() {
                 match board.orders(now, &bytes) {
-                    Ok(number) => waits = Some((number, order, bytes)),
+                    Ok(number) => *waits = Some((number, order, bytes)),
                     Err(d) => self.tells(Said::Order(order, Err(d))),
                 }
             }
