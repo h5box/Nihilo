@@ -1,6 +1,6 @@
 m-drive: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blower/drive fab
-blocked-inlet 1.1 of 1.6 s, cut-off 0.7 of 1.0 s, upper-breaks 0.6 of 0.8 s, lower-breaks 0.5 of 1.0 s
-blocked-inlet 1.1 of 1.6 s, cut-off 0.7 of 1.0 s, upper-breaks 0.6 of 0.8 s, lower-breaks 0.6 of 1.0 s
-blocked-inlet 1.1 of 1.6 s, cut-off 0.7 of 1.0 s, upper-breaks 0.6 of 0.8 s, lower-breaks 0.6 of 1.0 s
-blocked-inlet 1.1 of 1.6 s, cut-off 0.7 of 1.0 s, upper-breaks 0.6 of 0.8 s, lower-breaks 0.6 of 1.0 s
-blocked-inlet 1.1 of 1.6 s, cut-off 0.7 of 1.0 s, upper-breaks 0.6 of 0.8 s, lower-breaks 0.6 of 1.0 s
+building the device
+watching the undisturbed device in scenario `comes-up`, 0.46 s long
+the undisturbed device: 1 of 5 runs
+the undisturbed device: 2 of 5 runs
+the undisturbed device: 3 of 5 runs
