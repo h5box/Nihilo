@@ -62,6 +62,6 @@ def cup(body):
     out = [(side, -1.5), (side - 0.3, -5), (33.8, -11), (36.2, -16), (38, -18.6), (38.6, -19.8), (38.4, -20.6)]
     sleeve = [(30, deep), (side - 0.4, deep), (side, deep - 0.5)]
     m = tube_of([np.c_[-r * np.cos(f), INLET + u + 0 * f, AXIS + r * np.sin(f)] for r, u in [*into, *sleeve, *out]])
-    film = Manifold.extrude(arms(3, 1.6) ^ CrossSection.circle(30.5, 192), 5).translate([0, 0, -9])
+    film = Manifold.extrude(arms(3, 1.6, 33) ^ CrossSection.circle(32, 192), 5).translate([0, 0, -9])
     m = m + placed(film + pipe(6.6, 8.4, -9, -4)) - placed(rod(29.9, -0.2, 3, n=192)) - body
     return max(m.decompose(), key=lambda p: p.volume())  # crumbs stay where it touches the edge of the inlet

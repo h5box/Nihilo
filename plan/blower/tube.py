@@ -36,18 +36,19 @@ def arc(x, u, r, start, stop, n=10):
 
 # ------------------------------------------------------------------------------------------------ the guard at the inlet
 
-ARMS, STEP, BAR = 9, 5.5, 0.9  # arms, distance from arm to arm, width of one: 4.6 mm lie open
+ARMS, STEP, BAR = 9, 5.5, 0.85  # arms, distance from arm to arm, width of one: 4.65 mm lie open
 LUGS = 30.0, 150.0, 270.0  # where it is caught once it is shut
 SHUT = 30.0  # degrees that it is turned for that, with the clock for whoever looks at it: there angles grow with the clock
 LATCH = 90.0  # a tongue that clicks behind an edge of the shell; a pin through the hole above it opens it
 
 
-def arms(n=ARMS, bar=BAR):
+def arms(n=ARMS, bar=BAR, reach=TUBE):
     """Along involutes of one circle: so the gap between two arms is the same everywhere."""
     r0 = ARMS * STEP / (2 * np.pi)
-    f = np.linspace(0, 1.03 * np.sqrt((TUBE / r0) ** 2 - 1), 72)
+    f = np.linspace(0, 1.03 * np.sqrt((reach / r0) ** 2 - 1), 72)
     middle = r0 * np.c_[np.cos(f) + f * np.sin(f), np.sin(f) - f * np.cos(f)]
-    side = np.c_[-np.sin(f), np.cos(f)] * bar / 2
+    wide = bar + 0.6 * np.clip((13 - np.hypot(*middle.T)) / 4.6, 0, 1)  # near the middle a finger bends them most
+    side = np.c_[-np.sin(f), np.cos(f)] * wide[:, None] / 2
     arm = outline(np.concatenate([middle - side, (middle + side)[::-1]]))
     return sum((arm.rotate(360 * i / n) for i in range(1, n)), arm)
 
@@ -56,8 +57,12 @@ def guard():
     back = FACE + 2.4
     ring = turned([(27.55, FACE + 0.35), (27.9, FACE), (29.3, FACE), (29.7, FACE + 0.4), (29.7, back), (TUBE, back), (TUBE, 7.1), (BORE, 7.1),
                    *[(27.55 - 1.05 * np.sin(a), 0.9 + 4.6 * (1 - np.cos(a)) + 0.3) for a in np.linspace(np.pi / 2, 0, 12)]])
-    m = Manifold.extrude(arms() ^ CrossSection.circle(28.2, 192), 2.4).translate([0, 0, FACE])
-    m = m + ring + rod(8.4, FACE, back, n=128) - rod(8.15, FACE - 1, FACE + 0.8, n=128) - rod(4.0, 0, 9, n=64)
+    # Behind, the arms follow the spinner, 2 mm away: a finger must not press them against it, and what is deep is stiff.
+    m = Manifold.extrude(arms() ^ CrossSection.circle(28.2, 192), 7.1 - FACE).translate([0, 0, FACE])
+    m += rod(8.4, FACE, 7, n=128)
+    bow = [(r, u - 2) for r, u in (oval(*BOW, a) for a in np.linspace(OPEN, 0.93, 14))]
+    m -= turned([(0, 5.7), (6.2, 5.7), (6.2, bow[0][1]), *bow, (15, 9), (0, 9)])  # 2 mm from the nut, too
+    m = m + ring - rod(8.15, FACE - 1, FACE + 0.8, n=128) - rod(4.0, 0, 9, n=64)
     for a in LUGS:
         m += sector(BORE + 0.5, TUBE + 0.7, 4.3, 5.9, a, 13)
     # The tongue: free along its upper and lower edge and at one end, where its nose stands out.
@@ -82,6 +87,8 @@ def catches():
 # ------------------------------------------------------------------------------------------------------- what turns
 
 COLLAR = 14.9  # radius on which the spinner sits
+BOW = HUB, 16.1, 7.0  # the spinner: its radius and end, and where its tip would be
+OPEN = 0.56  # but in front it is open, behind the middle of the guard
 
 
 def oval(r, base, tip, a):
@@ -91,24 +98,27 @@ def oval(r, base, tip, a):
 
 def spinner():
     """The bow, open in front, so that a key reaches the nut and the motor gets air."""
-    out = [oval(HUB, 16.1, 4.45, a) for a in np.linspace(0.36, np.pi / 2, 28)]
-    inside = [oval(HUB - 1.5, 15.5, 6.0, a) for a in np.linspace(np.pi / 2, 0.47, 24)]
-    return turned(out + [(COLLAR + 0.1, 16.1), (COLLAR + 0.1, 13.6), (inside[4][0], 13.6)] + inside[5:])
+    out = [oval(*BOW, a) for a in np.linspace(OPEN, np.pi / 2, 26)]
+    inside = [p for p in (oval(HUB - 1.5, 15.5, 8.5, a) for a in np.linspace(np.pi / 2, OPEN + 0.1, 24)) if p[1] < 13.4]
+    return turned(out + [(COLLAR + 0.1, 16.1), (COLLAR + 0.1, 13.6), (inside[0][0], 13.6)] + inside)
 
 
 def impeller():
     cup = turned([(HUB - 0.35, 16.25), (HUB, 16.6), (HUB, ROTOR), (HUB - 1.15, ROTOR), (HUB - 1.15, CROWN + 0.6), (HUB - 1.85, CROWN - 0.1), (6.9, CROWN - 0.1),
                   (6.9, CROWN), (2.55, CROWN), (2.55, CROWN - 4.6), (6.9, CROWN - 4.6), (7.6, 15.9), (COLLAR - 1.3, 15.9), (COLLAR - 1.3, 13.7), (COLLAR, 13.7),
                   (COLLAR, 16.25)])
+    window = outline([(r * np.cos(a), r * np.sin(a)) for r, way in ((8.2, 1), (13.2, -1)) for a in way * np.radians(np.linspace(-23, 23, 24))])
+    window = window.offset(-2.0).offset(2.0)  # a sharp corner would double the pull at it
     for i in range(5):
-        cup -= sector(8.2, 13.2, 12, 20, 72 * i, 46)
-    return cup + air.wheel()
+        cup -= Manifold.extrude(window.rotate(72 * i), 8).translate([0, 0, 12])
+    return cup + air.wheel().trim_by_plane([0, 0, 1], 16.4)
 
 
 def nut():
-    """M5 with its ring of nylon, DIN 985."""
-    m = Manifold.cylinder(5.0, 8 / np.sqrt(3), quality=6).translate([0, 0, CROWN - 9.6])
-    return (m ^ turned([(0, CROWN - 9.6), (3.4, CROWN - 9.6), (4.0, CROWN - 8.8), (5.2, CROWN - 8.0), (5.2, CROWN - 4.9), (4.1, CROWN - 4.6), (0, CROWN - 4.6)], 96)) - rod(2.51, 0, 20)
+    """M5 with its ring of nylon, DIN 985, in front of a washer of 1 mm."""
+    u = CROWN - 10.6
+    m = Manifold.cylinder(5.0, 8 / np.sqrt(3), quality=6).translate([0, 0, u])
+    return (m ^ turned([(0, u), (3.4, u), (4.0, u + 0.8), (5.2, u + 1.6), (5.2, u + 4.7), (4.1, u + 5), (0, u + 5)], 96)) - rod(2.51, 0, 20)
 
 
 # ------------------------------------------------------------------------------------------- the motor, as others meet it
@@ -157,7 +167,9 @@ def stator():
     hollow, for the wires. A thin ring halves the way of the air, so that no finger gets through to the wheel. It is printed on
     its end: there tube, ring, hub and vanes begin together."""
     seat = turned([(4.2, BASE), (HUB - 1, BASE), (HUB - 1, SEAT), (4.2, SEAT)])
-    seat -= sector(12.0, HUB, BASE - 1, SEAT + 1, 90, 108)  # the wires of the motor leave upwards
+    # Air comes through the cone, blows onto the board and leaves in front of the vanes. The wires of the motor take the upper window.
+    for inner, outer, middle, wide in ((12.0, HUB, 90, 108), (12.0, HUB, 270, 80), (6.0, 10.6, 270, 38), (6.0, 9.2, 0, 38), (6.0, 9.2, 180, 38)):
+        seat -= sector(inner, outer, BASE - 1, SEAT + 1, middle, wide)
     m = pipe(BORE, TUBE, 7.3, END) + seat
     m += turned([(HUB - 0.8, ROTOR + 0.6), (HUB, ROTOR + 0.9), (HUB, END), (HUB - 1.5, END), (HUB - 1.5, SEAT), (HUB - 0.8, BASE)])
     for i in range(4):
@@ -169,6 +181,7 @@ def stator():
     m += turned([(21.0, END), (21.0, 47.2), (21.2, 46.3), (21.5, 46.0), (21.8, 46.3), (22.0, 47.2), (22.0, END)])
     for x, y in POSTS:
         m -= rod(0.85, BOARD - 4.4, 50, x, y, 32)
+    m -= sector(HUB - 2, HUB - 0.9, END - 2.5, END + 1, KEY, 9)
     return m - channel() - Manifold.cube([4.0, 4, 6.0], True).translate([0, TUBE, END])
 
 
@@ -191,8 +204,13 @@ def channel():
     return m.rotate([0, 0, -90])
 
 
+KEY = 45.0  # where a tooth of the cone goes into the hub: its holes have to meet the parts of the board
+JETS = 2.5, [(x, y) for x in (-5.9, 0.0, 5.9) for y in (-6.6, 2.2, 6.4)]  # the six transistors of the motor board and its three shunts
+
+
 def tail():
-    """The cone behind the hub, with nine slots that turn as the air does: the board behind it gets some of that."""
+    """The cone behind the hub. Out in the open the air is slower than between the vanes, so its pressure is higher there: some of
+    it comes back in through nine slots near the tip, and nine holes in the front plate blow it onto what gets hot on the board."""
     def bow(x, r, tip):
         return tip + (r - tip) * (1 - x**1.75) ** 1.12
 
@@ -200,15 +218,17 @@ def tail():
     long = LIP - INLET + 0.5 - END
     out = [(bow(q, HUB, 2.6), END + long * q) for q in x[:-1]] + [(2.6, END + long - 0.5), (2.1, END + long), (0, END + long)]
     inside = [(bow(q, HUB - 2.0, 0.6), END + (long - 2.2) * q) for q in x[::-1]]
-    m = turned([(HUB - 2.0, END), (HUB - 2.8, END - 2.2), (HUB - 1.62, END - 2.2), (HUB - 1.62, END), *out, *[(0, inside[0][1])], *inside])
+    m = turned([(HUB - 2.8, END), (HUB - 2.8, END - 2.2), (HUB - 1.62, END - 2.2), (HUB - 1.62, END), *out, *[(0, inside[0][1])], *inside])
+    m += rod(HUB - 2.5, END - 2.2, END - 1.2, n=128) + sector(HUB - 2.5, HUB - 1.1, END - 2.2, END + 0.5, KEY, 7)
+    m -= sum((rod(JETS[0] / 2, END - 3, END, x, y) for x, y in JETS[1]), Manifold())
     slot = Manifold()
-    at = np.linspace(0.10, 0.72, 20)
+    at = np.linspace(0.40, 0.85, 16)
     for q0, q1 in zip(at, at[1:]):
         p = []
         for q in (q0, q1):
             wide = 0.75 * np.sin(np.pi * np.clip((q - at[0] + 0.015) / (at[-1] - at[0] + 0.03), 0, 1)) ** 0.35
             r = bow(q, HUB, 2.6)
-            for rr in (r - 4.5, r + 3):
+            for rr in (max(r - 4, 1.2), r + 3):
                 for side in (-wide, wide):
                     a = -0.9 * q + side / max(rr, 1.0)
                     p.append((rr * np.cos(a), rr * np.sin(a), END + long * q))

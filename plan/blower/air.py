@@ -43,23 +43,25 @@ def bend(into, out, x):
     return np.cumsum((way + np.roll(way, 1, 1)) / 2 * np.diff(x, prepend=0), 1), a
 
 
-def blade(r, into, out, chord, thick, front, walls, form=naca, fillet=0.8, least=0.6, n=24):
+def blade(r, into, out, chord, thick, front, walls, form=naca, fillet=0.8, least=0.6, longer=0, n=24):
     """One blade from sections on cylinders of the radii r; angles from the axis, positive from x to y. Its thickness is that
-    of `form`, never below `least`; next to the walls, two radii, it grows by a fillet."""
+    of `form`, never below `least`; next to the walls, two radii, it grows by a fillet, and its two edges, too, `longer` times it."""
     x = (1 - np.cos(np.linspace(0, np.pi, n))) / 2
     ends = np.minimum(1, np.sqrt(np.minimum(x, 1 - x) * 25))
     points = []
     for i, ri in enumerate(r):
         line, a = bend(into[i], out[i], x)
-        line = line * chord[i]
         h = np.clip(min(abs(ri - w) if w is not None else fillet for w in walls), 0, fillet)
         if walls[0] is not None and ri < walls[0] or walls[1] is not None and ri > walls[1]:
             h = 0
-        half = np.maximum(form(x) * thick[i], least / 2 * ends) + (fillet - np.sqrt(fillet**2 - (fillet - h) ** 2)) * ends
+        more = fillet - np.sqrt(fillet**2 - (fillet - h) ** 2)
+        line = line * (chord[i] + 2 * longer * more)
+        half = np.maximum(form(x) * thick[i], least / 2 * ends) + more * ends
         side = np.stack([np.cos(a), -np.sin(a)]) * half
         loop = np.concatenate([(line + side).T, (line - side).T[-2:0:-1]])
         q = (loop[:, 0] - line[0, -1] / 2) / ri
-        points.append(np.c_[ri * np.cos(q), ri * np.sin(q), front[i] + loop[:, 1]])
+        first = front[i] - line[1, -1] * longer * more / (chord[i] + 2 * longer * more)
+        points.append(np.c_[ri * np.cos(q), ri * np.sin(q), first + loop[:, 1]])
     m = 2 * n - 2
     j = np.arange(m)
     k = (j + 1) % m
@@ -86,12 +88,12 @@ def near_wall(wall, way, fillet=0.8):
 
 
 def wheel():
-    r = np.concatenate([[HUB - 0.7], near_wall(HUB, 1), np.linspace(HUB + 1.8, TIP, 9)])
+    r = np.concatenate([[HUB - 0.7], near_wall(HUB, 1, 1.4), np.linspace(HUB + 2.2, TIP, 9)])
     into, out, _ = angles(r)
     chord = np.interp(r, [HUB, TIP], [12.0, 13.5])
     out = turned_further(into, out, 2 * np.pi * r / BLADES / chord)
     length = chord * (np.sin(into) - np.sin(out)) / (into - out)
-    return around(blade(r, into, out, chord, np.interp(r, [HUB, TIP], [1.6, 1.1]), 22.9 - length / 2, (HUB, None)), BLADES)
+    return around(blade(r, into, out, chord, np.interp(r, [HUB, TIP], [1.7, 0.9]), 22.9 - length / 2, (HUB, None), fillet=1.4, longer=1), BLADES)
 
 
 FRONT = 34.5  # of the vanes; they end with the stator

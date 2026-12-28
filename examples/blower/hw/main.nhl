@@ -18,13 +18,14 @@ solid Lights { brief "clear rods for the lights"; file "skins/lights.stl" in mm;
 solid Guard { brief "guard of the inlet"; file "skins/guard.stl" in mm; material "PETG"; made printed; color "#3a3d42"; thin file 0.6mm }
 solid Core { brief "middle of the guard"; file "skins/core.stl" in mm; material "PETG"; made printed; color "#f08a1c"; thin file 0.8mm }
 
-solid Spinner { brief "bow of the wheel"; file "skins/spinner.stl" in mm; material "ASA"; made printed; color "#f4efe4"; thin file 0.8mm }
-solid Impeller { brief "wheel with thirteen blades"; file "skins/impeller.stl" in mm; material "ASA"; made printed; color "#3a3d42"; thin file 0.5mm }
+solid Spinner { brief "bow of the wheel"; file "skins/spinner.stl" in mm; material "PA12"; made printed; color "#3a3d42"; thin file 0.8mm }
+// Never of filament: see "The wheel must not break" in plan/blower/README.md.
+solid Impeller { brief "wheel with thirteen blades"; file "skins/impeller.stl" in mm; material "PA12"; made printed; color "#3a3d42"; thin file 0.5mm }
 
-// What the motor blows warm is of ASA: the base of the motor may be hotter than PETG bears (nobody has measured it).
+// The motor stands on it and may get hotter than ASA bears: see "How warm the motor gets" in plan/blower/README.md.
 solid Stator {
     brief "stator: tube, eleven vanes and hub"
-    file "skins/stator.stl" in mm; material "ASA"; made printed; color "#e9e2d4"; thin file 0.7mm
+    file "skins/stator.stl" in mm; material "PA12"; made printed; color "#3a3d42"; thin file 0.7mm
     hole motor 3.3mm from y at -5.657mm 10.2mm 131.343mm, 5.657mm 10.2mm 131.343mm, 5.657mm 10.2mm 142.657mm, -5.657mm 10.2mm 142.657mm depth 2.2mm
     hole board 1.7mm from y at -11.8mm 15.6mm 137mm, 11.8mm 15.6mm 137mm, 0mm 15.6mm 146.6mm depth 4.4mm
 }
@@ -50,6 +51,7 @@ solid Base {
     file "skins/base.stl" in mm; color "#4a4d52"
     hole threads 2.5mm from y at -5.657mm 8mm 131.343mm, 5.657mm 8mm 131.343mm, 5.657mm 8mm 142.657mm, -5.657mm 8mm 142.657mm depth 3mm
 }
+solid Washer { brief "washer M5"; bought "washer M5, DIN 125, 10 x 1 mm" 0.4g; cylinder ring 10mm x 1mm along y; hole bore 5.3mm in ring.top through; color "#b8bcc0" }
 solid Nut { brief "nut M5"; bought "nut M5 with a ring of nylon, DIN 985" 1.2g; file "skins/nut.stl" in mm; color "#b8bcc0" }
 solid Cell { brief "cell 18650"; bought "Molicel INR-18650-P30B" 47g; cylinder can 18.6mm x 65.2mm; color "#2f6f4f" }
 // The can of a cell is its minus, and the legs of the socket stand out right behind it.
@@ -113,13 +115,16 @@ assembly StatorReady {
     put Stator
     put Motor as motor from back y
     screws seat "M3" 5mm button in Stator.motor
+    do "Only as firmly as two fingers turn the short end of the key, and a drop of thread lock of medium strength on each: warm plastic gives way below a head that presses hard." at motor.Base
     do "Lead the three wires of the motor through the wide window of the hub to the other side, and cut them to 25 mm." at motor.Base
     do "The motor board gets its program and all its wires before it goes in: the three of the motor, no matter in which order, and the seven to the handle, two of 0.75 mm2, 150 mm long, and five thin ones of 160 mm. Lead those seven through the hollow vane, which is the thickest one, and out of the tube." at Stator
     put MotorBoard at 0mm 15.6mm 137mm from y
     screws board "M2" 5mm in MotorBoard.screws
+    do "On the side of the transistors, bend all wires flat, none higher than 3 mm above the board, and cut the solder to 2 mm. The plate of the cone comes 4 mm above the board and blows air onto the transistors." at MotorBoard
     put Impeller from back y
+    put Washer at 0mm -16.3mm 137mm from back y
     put Nut from back y pressed
-    do "Hold the bell with a cloth and turn the nut tight with a key of 8 mm. The wheel turns so that the nut tightens itself." at Nut
+    do "Hold the bell with a cloth and turn the nut with a key of 8 mm until the washer sits, and then only as firmly as 2 kg would pull 50 mm from the shaft: more presses the wheel flat. It turns so that the nut tightens itself." at Nut
     put Spinner from back y pressed
 }
 assembly Pack {
@@ -158,6 +163,7 @@ assembly Whole {
     do "Fold the wires above the cells while the tray goes in, none of them in front of the button." at tray.Tray
     put Foot from back z
     screws foot "M2.5" 12mm tapping in Foot.screws
+    do "The first run at full speed: hold the head of the blower from below into a steel pot that stands upside down, so that metal is all around the wheel. Nobody stands near. Keep the button pressed for a minute. Do the same after every fall." at guard
 }
 
 // ------------------------------------------------------------------------------------------- what stands still, and what turns
@@ -177,6 +183,7 @@ assembly Still {
 assembly Turning {
     put Impeller at 0mm 0mm -137mm
     put Bell at 0mm 0mm -137mm from y pressed
+    put Washer at 0mm -16.3mm 0mm from back y
     put Nut at 0mm 0mm -137mm from back y pressed
     put Spinner at 0mm 0mm -137mm from back y pressed
 }
@@ -194,13 +201,14 @@ assembly WithCup {
     brief "The blower with its cup for storage bags"
     put Whole as blower
     put Cup from back y pressed 0.4mm
+    do "Take a low speed with the cup, and switch off when the bag stops shrinking: on an empty bag no air flows, and nothing cools the motor." at Cup
 }
 
 machine Blower {
     brief "A hand-held blower"
     body Whole
-    link handle { body Still; mass 315g; centre 0mm 0.91mm 75.67mm; inertia 0.000876kgm2 0.000863kgm2 0.000118kgm2 0kgm2 0kgm2 -0.0000595kgm2 }
-    link wheel { body Turning; mass 8.4g; centre 0mm -11.4mm 0mm; inertia 0.00000122kgm2 0.00000178kgm2 0.00000122kgm2 0kgm2 0kgm2 0kgm2 }
+    link handle { body Still; mass 316g; centre 0mm 0.72mm 75.99mm; inertia 0.000884kgm2 0.00087kgm2 0.00012kgm2 0kgm2 0kgm2 -0.0000558kgm2 }
+    link wheel { body Turning; mass 8g; centre 0mm -11.15mm 0mm; inertia 0.0000011kgm2 0.00000163kgm2 0.0000011kgm2 0kgm2 0kgm2 0kgm2 }
     joint spin from handle to wheel {
         hinge y
         at 0mm 0mm 137mm
