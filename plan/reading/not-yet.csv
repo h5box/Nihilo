@@ -42,3 +42,5 @@ bipolar,model,1,19,30,FMMT617,"8 mV while it is saturated, below what the estima
 switch,number,2,7,12,PCM12 PEC12R,"PCM12: how far its tabs stand from its pins is not drawn, and the gap between them is 1.13 mm in figures and 1.4 mm in the drawing; PEC12R: which pads its contacts join, and its maker's site wants no reader like ours"
 supervisor,model,1,12,18,MAX809,"push-pull with 1.2 mA at its output: the check takes the switch to ground for closed and the output for high at once"
 bipolar,model,1,19,30,MJD44H11,"1 V at 8 A with 0.4 A into its base: the model leaves 1.17 V"
+connector,factory,1,50,70,B-ZR,"the rings of its lands are 0.1 mm wide where the factory needs 0.18"
+mosfet,number,1,58,92,BSC010N04LS,"the land below its case reaches the pads of its source in the tables"

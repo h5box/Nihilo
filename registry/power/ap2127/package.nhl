@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "3.3 V, 300 mA, SOT-23-5; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Diodes, DS36478, revision 7 - 2, December 2017.
+part Ap2127 {
+    class regulator
+    brief "AP2127, 3.3 V, 300 mA, SOT-23-5; and 1 more"
+    param output voltage
+    catalog "ap2127.csv"
+    pin 1 VIN power-in operating 2.5V..6V absolute ..6.5V
+    pin 2 GND ground
+    pin 3 nShutdown input vih 1.5V vil 500mV absolute -0.3V.. over-supply 0.3V
+    pin 4 NC no-connect
+    pin 5 VOUT power-out operating window
+    need decoupling VIN 1uF within 4mm
+    need decoupling VOUT 1uF within 4mm
+    assumes "Left out: that 60 ohm take the charge from its output while it is off."
+    assumes "Left out: that it switches off at 165 C."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: a pin (page 3), current limit (page 5), short current (page 5)."
+    assumes "Its limit falls to 50 mA in a short; here only to 190 mA, for in a straight line it would not leave its rated current in dropout."
+    model {
+        ldo reg VIN VOUT GND nShutdown volts output dropout_ohms drop limit 400mA short short iq 59.9uA en_volts 1V out_ohms 13.4mohm line line soft_start 50us
+        diode back VOUT VIN is 1e-12A rs back
+        resistor en_pull nShutdown GND ohms 3Mohm
+        load self VIN GND amps 100nA volts_min 1V
+    }
+    rating { watts 0.4W; amps 300mA; theta-ja 250C/W; junction ..125C; ambient -40C..85C; esd-hbm 6000V }
+    source {
+        maker "Diodes"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/5c914a3bb80abb16b41322afb278250e.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1mm x 0.7mm rect
+        pin1 -2.3mm 0.95mm
+    }
+    body 1.6mm x 2.96mm x 1.45mm color "#202020"
+}

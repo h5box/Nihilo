@@ -1,0 +1,21 @@
+# Microchip, DS20005853E, revision E, December 2019
+part,what,pin,low,high,page
+Mic4605,operating,VDD,5.5V,16V,3
+Mic4605,absolute,VDD,-0.3V,18V,3
+Mic4605,absolute,HB,,108V,3
+Mic4605,over-supply,HB,,18V,3
+Mic4605,absolute,HO,,,-
+Mic4605,over-supply,HO,,0.3V,3
+Mic4605,absolute,HS,-0.3V,90V,3
+Mic4605,operating,HS,-0.3V,85V,3
+Mic4605,absolute,HI,-0.3V,,3
+Mic4605,over-supply,HI,,0.3V,3
+Mic4605,absolute,LI,-0.3V,,3
+Mic4605,over-supply,LI,,0.3V,3
+Mic4605,absolute,LO,-0.3V,,3
+Mic4605,over-supply,LO,,0.3V,3
+Mic4605,watts,,,,-
+Mic4605,theta-ja,,,99C/W,5
+Mic4605,junction,,-40C,125C,5
+Mic4605,ambient,,-40C,125C,31
+Mic4605,esd-hbm,,,1kV,3

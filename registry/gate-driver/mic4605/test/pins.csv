@@ -1,0 +1,9 @@
+part,pad,name,kind
+Mic4605,1,VDD,power-in
+Mic4605,2,HB,passive
+Mic4605,3,HO,passive
+Mic4605,4,HS,passive
+Mic4605,5,HI,input
+Mic4605,6,LI,input
+Mic4605,7,VSS,ground
+Mic4605,8,LO,passive
