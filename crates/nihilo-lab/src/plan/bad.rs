@@ -53,8 +53,8 @@ pub struct Shop<'a> {
     pub keep: &'a Keep<'a>,
     /// For each case what it read at the first steps.
     pub readings: Vec<Vec<Reading>>,
-    /// For each case whether all steps were tried on it, or as many as it takes to throw it away with any plan.
-    pub tried: Vec<bool>,
+    /// For each case whether it went no further than what found it, see [`Shop::test`].
+    pub stopped: Vec<bool>,
 }
 
 impl Shop<'_> {
@@ -79,7 +79,7 @@ impl Shop<'_> {
             let mut found = false;
             for (i, (c, widest)) in self.all[..count].iter().zip(&widest).enumerate() {
                 if found && enough == Some(i) {
-                    return Ok((readings, false));
+                    return Ok((readings, true));
                 }
                 let r = b.step(&c.step.action);
                 let fails = !passes(widest, &r);
@@ -89,7 +89,7 @@ impl Shop<'_> {
                     break;
                 }
             }
-            Ok::<_, Diag>((readings, true))
+            Ok::<_, Diag>((readings, false))
         };
         // Without a step there is nothing to build a board for.
         let jobs: Vec<usize> = (0..self.cases.len()).filter(|c| wanted[*c] && count > 0).collect();
@@ -106,9 +106,7 @@ impl Shop<'_> {
         )?;
         for (case, r) in jobs.into_iter().zip(done) {
             // What cannot be simulated is not tried again either.
-            let (readings, whole) = r.unwrap_or_else(|e| (vec![Reading::Lost(e.message)], true));
-            self.readings[case] = readings;
-            self.tried[case] = whole && count == self.all.len();
+            (self.readings[case], self.stopped[case]) = r.unwrap_or_else(|e| (vec![Reading::Lost(e.message)], false));
         }
         Ok(())
     }
@@ -224,7 +222,7 @@ mod tests {
         let nowhere = Kept::nowhere();
         let keep = Keep::new(&nowhere, String::new());
         let cases = cases(&d, &faults);
-        let (readings, tried) = (vec![Vec::new(); 2], vec![false; 2]);
+        let (readings, stopped) = (vec![Vec::new(); 2], vec![false; 2]);
         let mut shop = Shop {
             p: &p,
             f: &f,
@@ -235,13 +233,13 @@ mod tests {
             cases,
             keep: &keep,
             readings,
-            tried,
+            stopped,
         };
         let mut w = Watch { progress: &mut |_| {}, cancel: &AtomicBool::new(false) };
         shop.test(4, Some(3), &ranges, &[true; 2], &mut w).unwrap();
-        assert_eq!((shop.readings.iter().map(Vec::len).collect::<Vec<_>>(), &shop.tried), (vec![3, 4], &vec![false, true]));
+        assert_eq!((shop.readings.iter().map(Vec::len).collect::<Vec<_>>(), &shop.stopped), (vec![3, 4], &vec![true, false]));
         // What it was found by is not in the plan.
         shop.test(4, None, &ranges, &[true, false], &mut w).unwrap();
-        assert_eq!((shop.readings.iter().map(Vec::len).collect::<Vec<_>>(), &shop.tried), (vec![4, 4], &vec![true, true]));
+        assert_eq!((shop.readings.iter().map(Vec::len).collect::<Vec<_>>(), &shop.stopped), (vec![4, 4], &vec![false, false]));
     }
 }
