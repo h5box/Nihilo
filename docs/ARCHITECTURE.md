@@ -731,7 +731,7 @@ What `test.py` does in reality the simulation does like this:
 | `MeasureFarads` | the time to 63 % of that curve |
 | `MeasureDrop` | the net is pulled below ground through 2.2 kΩ from -2.8 V. A step only if a good board shows less than 0.8 V; limits leave 0.2 V more, an estimate |
 | `MeasurePlugs` | contacts of the plugs tied together, then as `MeasureOhms` |
-| `Flash` | the chip is blank until then; its programming pin has to follow a tool with 1 kΩ and 50 Ω |
+| `Flash` | the chip is blank until then, and must have its supply within 1 s, which a supervisor may keep back; its programming pin has to follow a tool with 1 kΩ and 50 Ω |
 
 `Coverage` counts one fault at a time: every part missing, every part that does not fit both ways turned by 180°, every
 joint open, every two neighbouring pads bridged with 50 mΩ. Pads are neighbours if at most 1.4 mm of bare board lie
