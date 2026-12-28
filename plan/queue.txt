@@ -17,3 +17,4 @@
 4 pp-c-pr3 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 3
 4 pp-c-pr4 part f0c6df94d4a47fdb2c7a49d3eaed0fb9c08b3a37 program 4
 2 pp-stop1 stop pp-a-sim1
+2 pp-d-sim2 part 2b207a31c2bee2bd48548d02fc2530b69ccbb271 simulator 2
