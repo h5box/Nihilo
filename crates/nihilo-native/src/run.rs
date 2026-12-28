@@ -17,7 +17,7 @@ pub struct Seconds {
     busy: Vec<Busy>,
     /// By device: ampere-seconds of its supply until then, and the most within a second.
     supply: Vec<[f64; 2]>,
-    /// Whether some part bears a surge: only then the heat of short times is of interest.
+    /// Whether some part bears a surge or may die of one: only then the heat of short times is of interest.
     surges: bool,
     bursts: u64,
     /// By device and part: joules until the last look, those since the one before, and the most in two times
@@ -135,7 +135,8 @@ impl Busy {
 impl Seconds {
     /// For a scenario of this length, if its end is to be told by itself.
     pub fn of(d: &Design, ends: Option<f64>) -> Self {
-        let surges = d.real_parts().any(|(part, _)| d.def(part).ratings.surge_seconds.is_some());
+        let surges =
+            d.real_parts().any(|(part, _)| d.def(part).ratings.surge_seconds.is_some() || crate::judge::lasting_watts(d, part).is_some());
         let windows = ends.map_or(Windows::default(), |seconds| Windows::of(d, seconds));
         Self { end: ends.map(|at| (at - END).max(at / 2.0)), surges, windows, ..Self::default() }
     }

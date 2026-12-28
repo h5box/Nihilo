@@ -161,3 +161,54 @@ fn counts_are_those_of_the_report() {
         assert_eq!(s.counts().unwrap(), whole.into_iter().map(recorded).collect::<Vec<_>>());
     }
 }
+
+/// A transistor that opens slowly in front of a capacitor leaves `C U^2 / 2` in itself, however slowly it does so. Its current stays small, its
+/// second is cool, and nobody has asked whether it bears that at 24 V: so it is said. With a small one nothing is.
+#[test]
+fn a_transistor_that_opens_slowly_is_named() {
+    let source = "use passive
+use transistor/ao4407a
+use world/bench-supply
+device Slow {
+    net VIN 24V
+    net OUT
+    net GATE
+    net GND ground
+    q: Ao4407a
+    q.S -- VIN
+    q.D -- OUT
+    q.G -- GATE
+    VIN -- rs: Res(100k) -- GATE
+    VIN -- cg: Cap(1uF, volts: 25V) -- GATE
+    GATE -- rg: Res(100k) -- GND
+    OUT -- load: Cap(22uF, volts: 25V) -- GND
+    harness { bench: BenchSupply }
+    bench.P -- VIN
+    bench.N -- GND
+}
+scenario opens for 2s { set bench.volts 24V }
+";
+    let p = fake::project(source);
+    let of = |times: f64| {
+        let mut d = fake::compile(&p);
+        let load = d.part_by_path("load").unwrap();
+        for e in &mut d.parts[load].elements {
+            e.params.entry("farads".into()).and_modify(|f| *f *= times);
+            // The formula is that of a capacitor that keeps its size.
+            e.params.insert("v_half".into(), 0.0);
+        }
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let r = run_scenario(&mut fake::start(&image, &d, &d.scenarios[0]), &d, &d.scenarios[0], &RunOptions::default()).unwrap();
+        let heat = r.nodes[0].parts[d.part_by_path("q").unwrap()].burst_joules;
+        let found: Vec<_> = findings(&d, &[r]).0.into_iter().filter(|x| x.code != "S033").collect();
+        (heat, found)
+    };
+    let (heat, found) = of(100.0);
+    println!("{heat} J: {found:?}");
+    let whole = 22e-6 * 100.0 * 24.0 * 24.0 / 2.0;
+    assert!(heat > 0.8 * whole && heat < 1.02 * whole, "{heat} of {whole} J");
+    assert_eq!(found.iter().map(|x| x.code.as_str()).collect::<Vec<_>>(), ["S050"], "{found:?}");
+    assert!(found[0].message.starts_with("q turns 59"), "{found:?}");
+    let (heat, found) = of(1.0);
+    assert!(heat < 1.02 * whole / 100.0 && found.is_empty(), "{heat} J: {found:?}");
+}

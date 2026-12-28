@@ -22,8 +22,8 @@ No factory has made a board from these files. The ten most important things, and
 5. **What switches fast gets hotter than the report says.** Losses at the edges are left out, and coils do not saturate. Take a coil that bears the
    peak current, stay well below the limits of heat, and measure the first piece.
 6. **A transistor that opens slowly dies.** It is judged by its highest current and the heat of its worst second, not by the volts and amps that its
-   datasheet allows at once: one in a SOT-23 that turns up to 75 W into heat for 2 ms passes. Hold soft starts and load switches against the diagram
-   "safe operating area".
+   datasheet allows at once: one in a SOT-23 that turns up to 75 W into heat for 2 ms passes. A note (S050) names those that turn ten times as much into heat
+   within 20 ms as they get rid of for good; whether they bear it nobody judges. Hold them, soft starts and load switches against the diagram "safe operating area".
 7. **The worst case was never played.** Parts, contacts and copper are judged by what the scenarios reach. State `amps` and `volts` at the nets, and
    write scenarios for the full load, a stalled motor, and an alarm that does not end.
 8. **A measured voltage is wrong.** No analog input notices that a source is too weak for its sampling time: a divider of large resistors reads right

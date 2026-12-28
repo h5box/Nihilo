@@ -304,7 +304,7 @@ pub struct PartStress {
     /// One discharge is over before the third. `None` where nobody looked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lasting_watts: Option<f64>,
-    /// Heat in the worst 20 ms or less than that, for parts that bear a surge: no shorter pulse gave more. 0 where
+    /// Heat in the worst 20 ms or less than that, for parts that bear a surge and for transistors: no shorter pulse gave more. 0 where
     /// nobody looked.
     #[serde(default, skip_serializing_if = "nothing")]
     pub burst_joules: f64,

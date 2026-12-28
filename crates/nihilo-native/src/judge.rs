@@ -150,6 +150,60 @@ fn bears_surge(d: &Design, part: PartId, s: &PartStress) -> bool {
     s.burst_joules > 0.0 && s.peak_amps <= highest && s.peak_amps.powi_(2) * s.burst_joules / ohms <= rated * rated * rated_squares
 }
 
+/// What a transistor gets rid of for good on the hottest day, W, as its package has it. `None` for everything else: a chip with a transistor in it
+/// switches off by itself, or says so.
+pub(crate) fn lasting_watts(d: &Design, part: PartId) -> Option<f64> {
+    use ElementKind::{Nmos, Npn, Pmos, Pnp};
+    let (def, r) = (d.def(part), &d.def(part).ratings);
+    let conducts = d.parts[part].elements.iter().any(|e| matches!(e.kind, Nmos | Pmos | Npn | Pnp));
+    if def.is_virtual() || def.class != PartClass::Transistor || !conducts {
+        return None;
+    }
+    let by_chip = r.theta_ja.zip(r.junction_c).map(|(theta, junction)| (junction.max - d.limits.ambient_c.max).max(0.0) / theta);
+    r.watts.into_iter().chain(by_chip).reduce(f64::min).filter(|w| *w > 0.0)
+}
+
+/// Transistors that turned so much into heat at once that only the diagram "safe operating area" of their datasheet says whether they bear
+/// it. No package has it, and what nobody has judged must not look as if it had been.
+fn hot_at_once(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// The worst heat is that of so long at most, s.
+    const WINDOW: f64 = 20e-3;
+    /// So many times what goes away in that time for good.
+    const FAR_MORE: f64 = 10.0;
+    let mut worst: BTreeMap<PartId, (f64, f64, &SimReport)> = BTreeMap::new();
+    for (r, n) in runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (r, n))) {
+        for (part, s) in n.parts.iter().enumerate().filter(|(_, s)| s.burst_joules > 0.0) {
+            if worst.get(&part).is_none_or(|(most, ..)| s.burst_joules > *most) {
+                worst.insert(part, (s.burst_joules, s.peak_volts, r));
+            }
+        }
+    }
+    for (part, (joules, volts, r)) in worst {
+        let Some(watts) = lasting_watts(d, part).filter(|w| joules > FAR_MORE * w * WINDOW) else { continue };
+        let [heat, across, lasts] = [(joules, Unit::Joule), (volts, Unit::Volt), (watts, Unit::Watt)].map(|(v, u)| format_si(v, u));
+        let path = &d.parts[part].path;
+        out.push(
+            Diag::note(
+                "S050",
+                format!(
+                    "{path} turns {heat} into heat within 20 ms in `{}`, with up to {across} across it, and gets rid of {lasts} for good; \
+                     nobody has judged whether it bears so much at once",
+                    r.scenario
+                ),
+            )
+            .at_opt(d.parts[part].origin.as_ref())
+            .about(path.clone())
+            .help(format!(
+                "look for these volts and for the time that it takes in the diagram \"safe operating area\" of its datasheet; `nihilo sim {} \
+                 --wave` with the nets at both its ends shows how long. A faster gate, a smaller capacitor behind it, a limit of the \
+                 current or a larger transistor helps",
+                r.scenario
+            ))
+            .data(serde_json::json!({ "joules": joules, "volts": volts, "watts": watts, "scenario": r.scenario })),
+        );
+    }
+}
+
 /// How many volts `minus` was above `plus` at some moment for certain. That is all there was where one of them stood still,
 /// as ground does; where both moved it can have been more.
 fn turned_volts(n: &NodeReport, plus: Option<NetId>, minus: Option<NetId>) -> f64 {
@@ -318,6 +372,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     untold(d, runs, &mut out);
     crossed(d, runs, &mut out);
     fights(d, runs, &mut out);
+    hot_at_once(d, runs, &mut out);
     loose(d, runs, &mut out);
     other_rates(d, runs, &mut out);
     held_pairs(d, runs, &mut out);
