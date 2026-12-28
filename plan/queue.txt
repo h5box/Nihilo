@@ -1,5 +1,5 @@
 4 m-reminder judge 67a904e9a470435768852cf5a2c9d86d3161eef6 examples/blind/window-reminder fab
-3 one-knob judge 5e32f9fb8226c7558ed7c02148e9e3c461a33b61 examples/blocks/knob fab
 3 m-duck judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
 3 m-duck-every judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
 1 m-drive judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blower/drive fab
+4 m-two-supplies judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blocks/two-supplies fab
