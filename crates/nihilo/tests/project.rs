@@ -227,7 +227,8 @@ fn what_a_solid_holds() {
     let device = std::fs::read_to_string(&main).unwrap();
     let solids = |text: &str| {
         std::fs::write(&main, format!("{device}\n{text}")).unwrap();
-        nihilo(&dir.0, &["solids"])
+        // Looked into below, so it is no other's, whatever the environment names.
+        nihilo_with(&dir.0, &["solids"], &[("NIHILO_CACHE", dir.0.join("build/cache").to_str().unwrap())])
     };
     let shelf =
         "solid Shelf { material \"PLA\"; box b from 0mm 0mm 0mm to 60mm 20mm 4mm\nhold b.left\nload jar 30N along back z on b.right }\n";
@@ -1786,7 +1787,7 @@ fn headers_are_explained_by_name() {
     assert_eq!(codes(&v), ["E001"]);
     assert!(v["diagnostics"][0]["help"].as_str().unwrap().contains("in the directory of a project"), "{v:#}");
     nihilo(&dir.0, &["init", "--name", "thing"]);
-    let sim = nihilo(&dir.0, &["sim"]);
+    let sim = nihilo_with(&dir.0, &["sim"], &[("NIHILO_CACHE", dir.0.join("build/cache").to_str().unwrap())]);
     assert_eq!(sim["ok"], true, "{sim:#}");
     let shown = text("board.h");
     assert!(shown.contains("#define BOARD_NAME \"thing\""), "{shown}");

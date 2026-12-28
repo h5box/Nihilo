@@ -37,6 +37,7 @@ gets it to files that one may order. It is reached when
 12. a sample of a product as it lies in a shop, good to look at: a blower for the hand, with a motor 2306, a round board of 28 mm behind that motor, which turns it without a sensor, and a second one with
     charger, button and lights in the handle, on three cells (wish of the owner, 27 December). Helpers of the coordinator make it in `examples/blower`. In the page one presses its button and its own two
     programs turn the wheel: the simulation makes the small form of a board with a motor for looking at, after the acceptance of the 28th, then the page plays two such boards of one machine.
+13. a change costs what it changes, on every machine we use: [fast.md](fast.md) (wish of the owner, 28 December). It comes before everything else in the simulation, at the robots and at the coordinator.
 
 ## Who does what
 
