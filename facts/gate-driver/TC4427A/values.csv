@@ -1,0 +1,45 @@
+part,item,least,typical,most,unit,condition,page
+all,outputs,-,2,-,x,-,1
+all,arrangement,-,low-side,-,-,-,1
+all,control,-,two,-,-,-,8
+all,inverted,-,none,-,-,-,2
+all,interlock,-,no,-,-,-,-
+all,dead_time,-,-,-,-,rdt=-,-
+all,source_current,-,1.5,-,A,-,3
+all,sink_current,-,1.5,-,A,-,3
+TC4427ACOA713,pullup_ohms,-,7,10,ohm,-; iout=10mA vdd=18V,3
+TC4427AEOA713,pullup_ohms,-,7,11,ohm,-; iout=10mA vdd=18V,3
+TC4427ACOA713,pulldown_ohms,-,7,10,ohm,-; iout=10mA vdd=18V,3
+TC4427AEOA713,pulldown_ohms,-,7,11,ohm,-; iout=10mA vdd=18V,3
+all,rise_time,-,25,40,ns,cl=1000pF; vdd=18V fig 4-1,3
+all,fall_time,-,25,40,ns,cl=1000pF; vdd=18V fig 4-1,3
+TC4427ACOA713,delay_on,-,30,40,ns,-; tD1 cl=1000pF vdd=18V fig 4-1,4
+TC4427AEOA713,delay_on,-,30,45,ns,-; tD1 cl=1000pF vdd=18V fig 4-1,4
+TC4427ACOA713,delay_off,-,30,40,ns,-; tD2 cl=1000pF vdd=18V fig 4-1,4
+TC4427AEOA713,delay_off,-,30,45,ns,-; tD2 cl=1000pF vdd=18V fig 4-1,4
+all,delay_match,-,-,-,-,-,-
+all,boot_lockout_rise,-,-,-,-,-,-
+all,boot_lockout_fall,-,-,-,-,-,-
+all,boot_lockout_hysteresis,-,-,-,-,-,-
+all,boot_operating,-,-,-,-,-,-
+all,supply_current,-,1.0,2.0,mA,-; VIN=3V both inputs,4
+all,boot_current,-,-,-,-,-,-
+all,boot_diode,-,no,-,-,-,-
+all,boot_diode_voltage,-,-,-,-,if=-,-
+all,input_high,2.4,-,-,V,pin=INA/INB vcc=4.5V..18V,3
+all,input_low,-,-,0.8,V,pin=INA/INB vcc=4.5V..18V,3
+all,input_rise,-,-,-,-,pin=INA/INB vcc=-,-
+all,input_fall,-,-,-,-,pin=INA/INB vcc=-,-
+all,input_ohms,-,-,-,-,pin=INA/INB,-
+all,input_pull,-,-,-,-,pin=INA/INB,-
+all,input_current,-,-,10,uA,pin=INA/INB; table also lists -1..+1 uA without temp note,3
+all,lockout_rise,-,-,-,-,-,-
+all,lockout_fall,-,-,-,-,-,-
+all,lockout_hysteresis,-,-,-,-,-,-
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VDD,-,-,pin=INA/INB,3

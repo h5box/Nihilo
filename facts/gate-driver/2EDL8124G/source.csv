@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Infineon,,,,,1
+title,"EiceDRIVER™ 2EDL8x2x 120 V Boot, 3 A / 4 A, Junction-Isolated High Side and Low Side Gate Driver ICs",,,,,1
+document,-,,,,,-
+revision,2.4,,,,,1
+date,2020-12-16,,,,,1
+address,https://docs.rs-online.com/f108/A700000008454116.pdf,,,,,-
+sha256,ac984b4c0ad81aa9d6a00c5951097a7feb3d4eccb2fc7e21173ce75c9776547a,,,,,-
+pages,24,,,,,-
+number,2EDL8124GXUMA1,PG-VDSON-8-4,-,reel 6000,-,3
+number,2EDL8023GXUMA1,PG-VDSON-8-4,-,reel 6000,interlock=no source_current=3A,3
+number,2EDL8024GXUMA1,PG-VDSON-8-4,-,reel 6000,interlock=no,3
+number,2EDL8123GXUMA1,PG-VDSON-8-4,-,reel 6000,source_current=3A,3

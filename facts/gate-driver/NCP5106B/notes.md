@@ -1,0 +1,10 @@
+- NCP5106B vs NCP5106A: B version adds cross-conduction prevention with 100 ns typ (65..190 ns) internal fixed dead-time; A version has independent inputs without interlock (differs: interlock=no).
+- Discontinued packages excluded: PDIP-8 (NCP5106APG/BPG) and DFN10 (NCP5106AMNTWG/BMNTWG) are marked discontinued on p.17 and use different cases; only SOIC-8 parts are listed.
+- No Recommended Operating Conditions or ambient temp table: operating VCC (10..20V) and boot_operating (10..20V) come from p.1 Features; junction (-40..125C) comes from p.5 header; no TA or PD wattage printed.
+- Maximum Ratings (p.4): VCC transient 23V (IVCC_max=5mA, 10ms); BRIDGE negative voltage -10V allowable for IN_LO propagation (see p.16 NSOA); dVBRIDGE/dt max 50 V/ns; VBOOT-VBRIDGE -0.3..20V; VDRV_HI low is VBRIDGE-0.3V (formula set to `-`).
+- ESD HBM 2kV (p.4) excludes high-voltage pins 6-7-8 (BRIDGE, DRV_HI, VBOOT) in 8-pin package; Machine Model is 200V with same exclusion.
+- Output source/sink currents (250mA/500mA typ) are short-circuit pulsed ratings (PW <= 10 us, guaranteed by design). VDRV_H=0.7/1.6V, VDRV_L=0.2/0.6V @ 20mA.
+- Supply currents (p.5): ICC3 (200uA typ) is VCC inhibition current, ICC4 (50uA typ) is Vboot inhibition current (ICC2 combined 250/400uA; ICC1 active @ 100kHz, 1nF is 4/5mA).
+- Inputs (p.5): named "threshold", but High has only MIN 2.3V and Low has only MAX 0.8V, so placed in input_high/input_low per forms.md. IIN- max 2.0uA @ 0V, 25C; RIN=200k typ (VIN<0.5V).
+- tOFF tested at Vbridge=0V or 50V (Note 2 mentions 600V guaranteed by design). tPW1 max 50ns, tPW2 min 20ns (SOIC-8). delay_match is at 25C only.
+- SOIC-8 NB Case 751-07 (p.20, 98ASB42564B): uses A=body_along (4.80..5.00), B=body_across (3.80..4.00), S=span (5.80..6.20), C=height (1.35..1.75), K=lead_length (0.40..1.27), D=lead_width (0.33..0.51), G=pitch (1.27 BSC).

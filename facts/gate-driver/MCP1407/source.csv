@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip,,,,,-
+title,MCP1406/07 6A High-Speed Power MOSFET Drivers,,,,,1
+document,DS20002019,,,,,1
+revision,C,,,,,25
+date,April 2016,,,,,25
+address,https://www.elemon.com.ar/images/productos/hojas-de-datos/circuitos-integrados/pmic-smart-mosfet/mcp1406-07.pdf,,,,,-
+sha256,30b6a5b7bd86ccb01372f6c0b7f258471daa8ac22866c129b662a9af0b63827a,,,,,-
+pages,31,,,,,-
+number,MCP1407T-E/SN,SOIC-8,-40C..125C,-,-,27
+number,MCP1407-E/SN,SOIC-8,-40C..125C,-,-,27
+number,MCP1406-E/SN,SOIC-8,-40C..125C,-,inverted=all,27
+number,MCP1406T-E/SN,SOIC-8,-40C..125C,-,inverted=all,27

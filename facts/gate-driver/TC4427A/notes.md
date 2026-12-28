@@ -1,0 +1,9 @@
+- Combined Microchip datasheet DS20001423 Rev K (November 2022) covers TC4426A (dual inverting), TC4427A (dual non-inverting, read here), and TC4428A (one inverting + one non-inverting).
+- Temperature grades per p.4 and p.25: C = 0..70 C (TC4427ACOA713), E = -40..85 C (TC4427AEOA713), V = -40..125 C (e.g. TC4427AVOA-VAO, AEC-Q100 qualified). Note E is -40..85 C, not -40..125 C.
+- p.25 Product Identification System defines 713 = Tape and Reel (quantity not given), and prints TC4427AVOA-VAO in full as the only other SOIC-8 TC4427A example.
+- Pin names in Table 3-1 (p.8) contain spaces ("IN A", "IN B", "OUT A", "OUT B"); spaces are omitted in pins.csv (INA, INB, OUTA, OUTB) to match CSV parsing.
+- limits.csv watts (470 mW for SOIC, p.3) is specified at TA <= +70 C rather than 25 C. p.1 claims ESD protection up to 2 kV without naming HBM, so esd-hbm is -.
+- Output resistance RO (p.3, IOUT=10 mA, VDD=18 V, single symmetric row applied to pullup_ohms and pulldown_ohms) and tD1/tD2 (p.4, CL=1000 pF per Fig 4-1 p.9) take TA=+25 C for typical and each part's widest temperature range for most (C: 10 ohm/40 ns; E: 11 ohm/45 ns). Rise/fall time max is 40 ns for both C and E (typ 25 ns at +25 C; 27 ns typ for C, 29 ns typ for E).
+- supply_current takes the first printed row on p.4 (VIN=3 V both inputs: 1.0 mA typ / 2.0 mA max); second row is VIN=0 V both inputs, VDD=18 V (0.1/0.2 mA).
+- input_current prints -1..+1 uA and -10..+10 uA on p.3 with no temperature label; 10 uA (highest printed) is entered per forms.md.
+- Inputs have 300 mV hysteresis (p.2, p.8) but no absolute rise/fall thresholds or UVLO. Package drawings on p.19-21 (C04-057-SN / C04-2057-SN Rev J) specify BSC/NOM as typical and X1=0.60 / Y1=1.55 / A=1.75 as max.

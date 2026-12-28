@@ -1,0 +1,9 @@
+- Source is Rev. 2.4 from RS Online (pages 1–23 dated 2020-12-16; page 24 revision history dated 2020-12-30). No datasheet document number is printed; Figure 12 package drawing is Z8B00191392 Rev. 01 (27.11.2018).
+- Ordering table (p3) writes package "VDSON-8"; Figure 1 and Figure 12 identify it as PG-VDSON-8-4. No ambient temperature rating (TA) is given anywhere—only recommended TJ (-40 to 125 °C) and abs max TJ (-40 to 150 °C).
+- Formula-dependent limits omitted from `limits.csv`: abs max VHS min `-(24 - VDD)` V, VHO min `VHS - 0.3` V; rec op VHS min `-(24 - VDD)` V, VICMR `-8 + VI/2` to `15 - VI/2` V (VI `0..5 V` for 2EDL812x). Abs max IOR is 5 A (<500 ns pulse). ESD CDM is 1000 V.
+- High-side and low-side differ on sink/pulldown: `sink_current` uses first-listed high-side IPDH 5 A (low-side IPDL is 6 A); `pulldown_ohms` uses high-side RPDH 0.5 Ω (low-side RPDL is 0.35 Ω).
+- `boot_lockout_hysteresis` is 0.275 V from Table 4.4 (p9, wrapped as "0.27 / 5"); section 3.4 text (p6) and Figure 5 (p11) state 0.25 V (with illustrative 5.5 V falling, and 6.5 V for VDD). `boot_lockout_fall` and `lockout_fall` are left `-` as neither is in Table 4.4.
+- `boot_operating` is `-` because Table 4.3 lists VHB (-0.3 to 90 V) referenced to ground, not HB−HS.
+- `boot_diode_voltage` is from section 7.2.1 text (p17: 1.25 V at 100 µA, 2.15 V at 100 mA, TJ=25 °C); the p12 curve shows ~1.35 V at 100 µA.
+- `theta-ja` (42 °C/W) is on a 40×40×1.5 mm FR4 PCB with 6 cm² copper (p10 note 13). `RthJC` top is 46 °C/W (bottom is 3 °C/W).
+- 2EDL812x is a differential-input high-side/low-side driver with shoot-through protection (`HI=LI=H -> LO=HO=L`); `input_rise`/`input_fall` are from Table 4.4 (VDD=12 V), with input hysteresis VIH 0.6 V typ. `TPW` min input pulse width is 40 ns max.

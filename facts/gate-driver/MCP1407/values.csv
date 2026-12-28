@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+outputs,-,1,-,x,-,1
+arrangement,-,low-side,-,-,-,1
+control,-,one,-,-,-,2
+inverted,-,none,-,-,-,3
+interlock,-,no,-,-,-,-
+dead_time,-,-,-,s,rdt=-,-
+source_current,-,6,-,A,vdd=18V,4
+sink_current,-,6,-,A,vdd=18V,4
+pullup_ohms,-,2.1,5.0,ohm,iout=10mA vdd=18V; typ p4 max p5,4
+pulldown_ohms,-,1.5,5.0,ohm,iout=10mA vdd=18V; typ p4 max p5,4
+rise_time,-,20,40,ns,cl=2500pF vdd=18V; typ p4 max p5,4
+fall_time,-,20,40,ns,cl=2500pF vdd=18V; typ p4 max p5,4
+delay_on,-,40,65,ns,cl=2500pF vdd=18V; tD1 typ p4 max p5,4
+delay_off,-,40,65,ns,cl=2500pF vdd=18V; tD2 typ p4 max p5,4
+delay_match,-,-,-,s,-,-
+boot_lockout_rise,-,-,-,V,-,-
+boot_lockout_fall,-,-,-,V,-,-
+boot_lockout_hysteresis,-,-,-,V,-,-
+boot_operating,-,-,-,V,-,-
+supply_current,-,130,500,uA,vin=3V; typ p4 max p5,4
+boot_current,-,-,-,A,-,-
+boot_diode,-,no,-,-,-,-
+boot_diode_voltage,-,-,-,V,if=-,-
+input_high,2.4,-,-,V,pin=INPUT vcc=4.5V..18V,5
+input_low,-,-,0.8,V,pin=INPUT vcc=4.5V..18V,5
+input_rise,-,-,-,V,pin=INPUT vcc=4.5V..18V,-
+input_fall,-,-,-,V,pin=INPUT vcc=4.5V..18V,-
+input_ohms,-,-,-,ohm,pin=INPUT,-
+input_pull,-,-,-,-,pin=INPUT,-
+input_current,-,-,10,uA,pin=INPUT; 0V<=VIN<=VDD,5
+lockout_rise,-,-,-,V,-,-
+lockout_fall,-,-,-,V,-,-
+lockout_hysteresis,-,-,-,V,-,-
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,6
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,VDD,-,-,pin=INPUT,4
