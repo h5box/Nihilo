@@ -1,0 +1,10 @@
+- source.csv omits .A, .B, G4, G4.A, G4.B lead-finish variants from p. 44–45. BQ24076/78/72T/75T/79T appear in Table 6 (p. 6) but not in the Package Option Addendum. Other BQ24072/73/75/79 parts differ in V_OVP, V_OUT(REG), and pin 15 (TD/SYSOFF vs ITERM); only BQ24079 differs in charge_voltage (4.1 V).
+- operating IN for BQ24074 is 4.35–10.2 V (V_OVP = 10.5 V typ); p. 10 also lists 4.35–26 V survival range and 28 V abs max.
+- Temperature specs conflict across sections: abs max header says 0–125 °C free-air, EC table says 0–125 °C T_J, Recommended Operating Conditions says -40–125 °C T_J, and Op Temp (p. 44) says -40–85 °C (used for ambient).
+- limits.csv max for open-drain nPGOOD/nCHG uses the 5 mA V_OL test current (p. 14); abs max sink current is 15 mA (p. 10).
+- slow_current uses K_PRECHG = 70/88/106 AΩ (p. 13) so it is not printed as A or % for a fixed R_SET; end_current gives the default internal 9/10/11% (ITERM open, USB500/ISET mode; USB100 is 2.7/3.3/4.0%). BQ24074 external I_TERM = K_ITERM × R_ITERM / R_ISET (K_ITERM = 0.030 A typ).
+- again_threshold prints V_BAT(REG) − 140 mV (MIN), − 100 mV (TYP), − 60 mV (MAX) on p. 13; written unsigned as 60/100/140 mV below V_BAT(REG).
+- dropout is V_DO(IN-OUT) = 300/475 mV at 1 A (p. 12); V_DO(BAT-OUT) is 50/100 mV at 1 A with V_IN = 0 V.
+- standby_current is the 6 V line (41.3/50 µA at T_J = 85 °C); the 10 V line is 99.8/200 µA. timer is default t_MAXCHG with TMR floating (t_PRECHG = 1440/1800/2160 s; K_TMR = 36/48/60 s/kΩ).
+- enable (nCE, active low): do not float (p. 8); internally pulled down ~285 kΩ. enable_current is I_IL = 1 µA max at V_IL = 0 V (on); I_IH = 10 µA max at V_IH = 1.4 V.
+- Pinout Fig. 7-2 (p. 7) says RGT0016B while p. 6 and package outline p. 52–54 say RGT0016C. Thermal pad must be tied to VSS.

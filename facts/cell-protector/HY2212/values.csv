@@ -1,0 +1,28 @@
+item,least,typical,most,unit,condition,page
+cells,-,1,-,x,-,1
+switch,-,outside,-,-,-,6
+full,3.565,3.600,3.635,V,"; min/max -5C..55C (*1 guaranteed by design), typ 25C; VCU=3.600V for HY2212-BB3A",7
+full_release,3.555,3.590,3.625,V,"; VCR!=VCU, VCR=3.590V for HY2212-BB3A",7
+full_delay,200,250,300,ms,; VDD=3.2V->4.5V,7
+empty,-,-,-,-,-,-
+empty_release,-,-,-,-,-,-
+empty_delay,-,-,-,-,-,-
+discharge_trip,-,-,-,-,-,-
+discharge_delay,-,-,-,-,-,-
+short_trip,-,-,-,-,-,-
+short_delay,-,-,-,-,-,-
+charge_trip,-,-,-,-,-,-
+charge_delay,-,-,-,-,-,-
+on_ohms,-,-,-,-,-,-
+supply_current,-,2.5,3.5,uA,; VDD=3.2V,7
+empty_current,-,0.15,0.5,uA,; standby current ISB VDD=2.0V,7
+flat_charging,-,no,-,-,-,-
+output_high_ohms,-,-,-,-,-,-
+output_low_ohms,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=OUT,7

@@ -1,0 +1,9 @@
+- Datasheet DS22005B (Rev. B, May 2009) fetched from `static.chipdip.ru` (`DOC013301919.pdf`, 33 pp including trailing distributor page p33); `microchip.com` is refused per README.
+- `MCP73833T-*` denotes Tape and Reel (p29, no reel quantity printed). Table on p29 prints non-`T` `MCP73833-*` full numbers; `MCP73834-*` (pin 7 `nTE` input instead of `nPG`) are omitted.
+- `AMI` option (p29): `VREG=4.20V`, `IPREG/IREG=10%`, `VPTH/VREG=71.5%`, `ITERM/IREG=7.5%`, `VRTH/VREG=96.5%`, timer disabled (`0 hours`). `MCP73833` has no dedicated `EN` pin (floating `PROG` disables charge, `RPROG=70-200 kOhm` standby impedance on p4); p5 `nTE` `VIH/VIL` (`2.0/0.6 V`) applies to `MCP73834` only.
+- `operating` `VDD` uses the `Charging` line (`3.75-6 V`, p3); Charge Complete/Standby requires `VREG(Typ)+0.3 V` to `6 V`.
+- `max` for open-drain `STAT1`/`STAT2`/`nPG` uses `4 mA` (test current of `VOL`, p4); internal sink current `ISINK` is `15 mA` typ / `25 mA` max.
+- `standby_current` uses `Charge Complete` (`150/300 uA`); `Standby (No Battery/PROG Floating)` is `100/300 uA` and `Shutdown` is `50/100 uA` (p3). `battery_drain` uses `VDD<=VBAT` (`0.25/2 uA`); `VDD<VSTOP` is `0.15/2 uA` (p4).
+- `ambient` uses `Specified Temperature Range` (`-40..85 C`, p5); `Operating Temperature Range` (`TA`) is `-40..125 C`. `TJ` max is `Internally Limited` (p3). No numeric thermal regulation temperature is printed (Fig. 4-2 p15 rolls off around ~100 C).
+- `output_capacitor` has `1 uF` min (p11) and `4.7 uF` recommended (p20 for CV mode up to 500 mA; p4 LDO mode uses `1 uF` for `<=250 mA`, `4.7 uF` for `>250 mA`).
+- No recommended land pattern drawings appear in this datasheet (`land_*` left `-`). Note: `nPG` is a pseudo open-drain with a diode path back to `VDD` (p11 3.5).

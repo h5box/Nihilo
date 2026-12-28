@@ -1,0 +1,7 @@
+pad,name,kind
+1,NC,no-connect
+2,VDD,power-in
+3,VSS,ground
+4,NC,no-connect
+5,NC,no-connect
+6,OUT,output

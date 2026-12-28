@@ -1,0 +1,9 @@
+HY2212 is a 1-cell LiFePO4/Li-ion charge balance IC (drives an external MOSFET), not a full protector: no overdischarge, overcurrent, or short-circuit protection.
+Official PDF was retrieved from SiS (`www.sis.com`), which acquired HYCON Technology on 2025-01-01; `www.hycontek.com` timed out.
+Page 1 and Section 14 (p14) list V04 (`DS-HY2212-V04_EN`), while footers on pages 2-14 still read `DS-HY2212-V03_EN`. No publication date is printed (copyright 2015; PDF metadata CreationDate 2015-09-08).
+Misprint p6: Table 1 Remark 2 refers to "Table 3" for characteristic codes, which are actually in Table 2. Misprint p8: the right-hand P-MOSFET schematic heading says `HY2212-xxxA` instead of `HY2212-xxxB`.
+`HY2212-AB3B` (also listed in Table 1 p6) differs from `HY2212-BB3A` in both `VCR` (3.600V vs 3.590V) and characteristic code B (P-MOSFET, OUT H->L) vs A (N-MOSFET, OUT L->H); `differs` records `full_release=3.600V` because no family item covers polarity.
+`full` (`VCU`) uses Table 5 p7 row `-5C..55C (*1)` (±0.035V, guaranteed by design) for least/most and 25C for typ: 3.565/3.600/3.635V (at 25C only, Table 1 and Table 5 row 1 give 3.600±0.025V = 3.575..3.625V).
+Table 5 has Standby Detection Voltage `VSB` = 2.3/2.7/3.1V (not overdischarge protection) and Standby Current `ISB` = 0.15 typ / 0.5 max uA at VDD=2.0V, mapped to `empty_current` (called "power-down current" in Features p4).
+`OUT` output voltage gives `VOUT_H` (VDD-0.1 min, VDD-0.02 typ) and `VOUT_L` (0.1 typ, 0.5 max) with no load current condition, so `max` current and output resistances are `-`.
+SOT-23-6 drawing p11 lists `b` (0.30/-/0.50mm, with plating, used for `lead_width`), `b1` (0.30/0.40/0.45mm, base metal), and `b2` (0.30/0.40/0.50mm). Tape & Reel (p12-13) shows 178mm reels (Type 1 and Type 2) with no reel quantity printed.

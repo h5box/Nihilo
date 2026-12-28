@@ -1,0 +1,42 @@
+item,least,typical,most,unit,condition,page
+topology,-,switching,-,-,-,1
+cells,-,-,-,-,-,-
+charge_voltage,14.58,14.8,15.02,V,-,4
+current_constant,113,120,127,mV,-,4
+charge_current,-,-,-,-,rset=-,-
+slow_threshold,-,75,-,%,-,4
+slow_current,-,17.5,-,%,rset=-,5
+end_current,-,38,-,%,rset=-,5
+again_threshold,-,83.95,-,%,-,4
+pass_ohms,-,-,-,-,-,-
+dropout,-,-,-,-,iout=-,-
+regulation_temperature,-,-,-,-,-,-
+timer,-,-,-,-,-,-
+supply_current,0.7,1.0,1.3,mA,; VBAT>VOC,4
+standby_current,-,-,-,-,-,-
+battery_drain,-,8,-,uA,; sleep mode with D1 VBAT=12V,9
+cold_threshold,-,-,-,-,-,-
+hot_threshold,-,-,-,-,-,-
+status_low,-,-,-,-,isink=-,-
+feeds_system,-,no,-,-,-,1
+input_capacitor,1,-,10,uF,; ceramic plus electrolytic and 47nF..100nF HF ceramic,7
+output_capacitor,-,10,-,uF,; electrolytic plus 1uF..10uF ceramic,8
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+lockout_rise,-,-,-,-,-,-
+lockout_fall,4,5.2,6.5,V,-,4
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=VG,3
+counts_from,-,VCC,-,-,pin=DRV,3
