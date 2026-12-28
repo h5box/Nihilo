@@ -25,7 +25,7 @@ pub use drc::drc;
 pub use kicad::kicad_project;
 pub use layout::{
     LayoutOptions, Shown, add_spots, arranged, layout, layout_for, lettered, named_already, pierced, remarks, route, route_cool,
-    unlettered, unpierced,
+    silent_ground, unlettered, unpierced,
 };
 pub use several::{BoardOrder, Bought, Job, MachineCost, SharedPart, machine_cost};
 pub use sheet::{Beside, NOTES, order_sheet, order_sheet_with};

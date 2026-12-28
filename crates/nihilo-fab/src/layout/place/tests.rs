@@ -469,3 +469,30 @@ fn letters_and_wired_parts_beside_a_large_current() {
     let l = crate::layout::layout(&d, &crate::LayoutOptions { seed: 1, effort: 1 }).unwrap_or_else(|e| panic!("{}", e.0[0].message));
     assert!(l.placements.len() == 2 && l.unrouted.is_empty(), "{:?}", l.unrouted);
 }
+
+/// The source allows 10 mm and the part 3: the refusal says who wants the smaller number, which stands nowhere in the source.
+#[test]
+fn a_refusal_names_who_wants_it_that_near() {
+    let d = |within: &str| {
+        devices::design_of(&format!(
+            "use passive, sensor/sht40
+            device Far {{
+                net V3 3.3V
+                net GND ground
+                t: Sht40
+                t.VDD -- V3
+                t.VSS -- GND
+                V3 -- c: Cap(100nF) {{ near t.VDD within {within} }} -- GND
+                board {{ size 30mm x 20mm; place t at 8mm 10mm; place c at 16mm 10mm }}
+            }}"
+        ))
+    };
+    let said = |within: &str| {
+        let e = crate::layout::layout(&d(within), &crate::LayoutOptions::default()).unwrap_err();
+        e.0.iter().map(|e| e.message.clone()).collect::<Vec<_>>().join("\n")
+    };
+    let asked = said("10mm");
+    assert!(asked.contains("near t.VDD within 3mm`, which Sht40 asks for,"), "{asked}");
+    let own = said("2mm");
+    assert!(own.contains("within 2mm` by") && !own.contains("asks for"), "{own}");
+}

@@ -183,6 +183,86 @@ fn ten_amps_nobody_wrote_down() {
     }
 }
 
+/// Two supplies cross on their way through a narrow board, and what they feed gives back through ground between them.
+fn crossing(high: f64, apart: f64) -> Design {
+    let plug = format!(
+        "part Plug {{\nclass connector\nbrief \"a plug\"\npin 1 P passive\npin 2 G passive\npin 3 Q passive\nfootprint \"PLUG\" {{\n\
+         pad 1 tht circle 2.8mm x 2.8mm at 0mm {apart}mm drill 1.6mm\npad 2 tht circle 2.8mm x 2.8mm at 0mm 0mm drill 1.6mm\n\
+         pad 3 tht circle 2.8mm x 2.8mm at 0mm -{apart}mm drill 1.6mm\n}}\nbody 3mm x 12mm x 8mm leads 3mm color \"#a0a0a0\"\n}}\n"
+    );
+    boards::device(&format!(
+        "use passive, world/bench-supply, world/bench-load\n{plug}device Crossing {{\nnet A 12V; net B 14V; net GND ground\n\
+         in: Plug; in.P -- A; in.G -- GND; in.Q -- B\nout: Plug; out.P -- B; out.G -- GND; out.Q -- A\n\
+         A -- ca: Cap(100nF) -- GND\nB -- cb: Cap(100nF) -- GND\n\
+         harness {{\nsa: BenchSupply; sa.P -- in.P; sa.N -- in.G\nsb: BenchSupply; sb.P -- in.Q; sb.N -- in.G\n\
+         la: BenchLoad; la.P -- out.Q; la.N -- out.G\nlb: BenchLoad; lb.P -- out.P; lb.N -- out.G\n}}\n\
+         board {{ size 50mm x {high}mm; test-points none; place in at 4mm {0}mm; place out at 46mm {0}mm }}\n}}",
+        high / 2.0
+    ))
+}
+
+/// The supplies set wide areas aside, and ground was poured into what they left: a neck through which all of its current went, and nobody saw
+/// it before the finished board was judged.
+#[test]
+fn ground_gets_no_neck() {
+    let o = LayoutOptions { seed: 0, effort: 1 };
+    // What the copper of ground carries at its narrowest, in amperes per millimetre, and how warm it gets.
+    let laid = |high: f64, amps: f64| {
+        let d = crossing(high, 5.0);
+        let mut run = run(&d, &["sa", "sb", "la", "lb"]);
+        run.nodes[0].parts.iter_mut().filter(|p| p.avg_amps > 0.0).for_each(|p| p.avg_amps = amps);
+        let shown = Shown::by(&d, std::slice::from_ref(&run));
+        let part = |path: &str| shown.ground.iter().find(|m| m.part == d.part_by_path(path).unwrap()).map(|m| m.amps.abs());
+        assert_eq!((part("in"), part("out"), shown.ground.len()), (Some(2.0 * amps), Some(2.0 * amps), 2));
+        [Shown { ground: Vec::new(), ..shown.clone() }, shown].map(|s| {
+            let l = layout_for(&d, &s, &o, &mut |_| {}).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+            assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
+            let rails = warmed(&d, &l, std::slice::from_ref(&run), rails(&d, &l, std::slice::from_ref(&run)));
+            let ground = rails.iter().find(|r| r.net == d.ground).unwrap();
+            println!("{high} mm, {amps} A: {:.1} A/mm, {:.0} K", ground.amps_per_mm, ground.solved_kelvin.unwrap_or(0.0));
+            (serde_json::to_string(&l).unwrap(), ground.amps_per_mm, ground.solved_kelvin.unwrap_or(0.0))
+        })
+    };
+    let [blind, seeing] = laid(16.0, 9.0);
+    assert!(blind.1 > 20.0 && seeing.1 < 5.0 && seeing.2 < blind.2 / 4.0, "{:?} {:?}", (blind.1, blind.2), (seeing.1, seeing.2));
+    // Where ground stays cool the board is the same as before.
+    let [blind, seeing] = laid(24.0, 7.0);
+    assert!(blind.0 == seeing.0, "another board");
+}
+
+/// The source says what a net carries that ends in ground, and nothing of ground.
+#[test]
+fn silent_ground_is_named() {
+    let with = |ground: &str, amps: &str, r: &str| {
+        let source = format!(
+            "use passive, connector/screw-terminal, diode/tvs
+            part Shunt {{ class resistor\nbrief \"Shunt\"\npin 1 A passive\npin 2 B passive\nthrough A B\nmodel {{ resistor r A B ohms 2mohm }}\nfootprint \"R2512\" {{\npad 1 rect 1.6mm x 3.4mm at -2.9mm 0mm\npad 2 rect 1.6mm x 3.4mm at 2.9mm 0mm\n}}\nbody 6.3mm x 3.2mm x 0.6mm color \"#202020\" }}
+            device Low {{
+                net VIN 12V
+                net LOW amps {amps}
+                net GND ground{ground}
+                in: Screw2; in.P1 -- LOW; in.P2 -- GND
+                {r}
+                VIN -- c: Cap(100nF) -- GND
+                VIN -- p: Res(1k) -- LOW
+                board {{ size 40mm x 30mm; test-points none }}
+            }}"
+        );
+        nihilo_fab::silent_ground(&boards::device(&source))
+    };
+    let of = |ground: &str, amps: &str| with(ground, amps, "r: Shunt; r.A -- LOW; r.B -- GND");
+    let told = of("", "12A").expect("a note");
+    assert!(
+        told.code == "F035" && told.message.contains("GND") && told.message.contains("through r up to 12A") && told.message.contains("LOW"),
+        "{told:?}"
+    );
+    assert!(told.help.as_ref().unwrap().contains("`net GND ground amps 12A`"), "{told:?}");
+    assert!(of(" amps 12A", "12A").is_none() && of("", "200mA").is_none());
+    // What clamps a surge passes nothing for good: there it is the plug.
+    let told = with("", "12A", "LOW -- r: Tvs(mpn: \"SMBJ24A\") -- GND").expect("a note");
+    assert!(told.message.contains("through in up to 12A"), "{told:?}");
+}
+
 /// The larger of what the source says and of what a run shows counts.
 #[test]
 fn a_stated_current_is_a_least() {

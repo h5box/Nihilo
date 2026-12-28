@@ -23,14 +23,18 @@ pub struct Shown {
     /// high by itself: a supply of 29 V and one that swings to -9 V.
     #[serde(default)]
     pub volts: Vec<(NetId, f64)>,
+    /// What each part puts into ground, or takes from it as a negative number, where that is more than any track carries.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ground: Vec<Most>,
 }
 
 impl Shown {
     /// From `nihilo_physics::demands`. The larger of a run and of what the source states counts, and
     /// where it states something, any part may take all of it: somebody has thought about more than
-    /// was simulated. Ground is an area anyway.
+    /// was simulated. Ground is an area anyway, and no room is set aside for it. But others may cut that to a neck, so what flows through it
+    /// is told part by part.
     pub fn by(d: &Design, runs: &[SimReport]) -> Shown {
-        let mut s = Shown { volts: high_volts(d, runs), ..Shown::default() };
+        let mut s = Shown { volts: high_volts(d, runs), ground: through_ground(d, runs), ..Shown::default() };
         let demands = nihilo_physics::demands(d, runs);
         for x in demands.iter().filter(|x| x.net != d.ground) {
             let (amps_shown, said) = (amps(d, x.width_mm), d.nets[x.net].class.amps);
@@ -66,6 +70,30 @@ impl Shown {
         self.nets.iter().for_each(|(net, amps)| d.nets[*net].class.amps = Some(*amps));
         d
     }
+}
+
+/// Two digits of every number, and what goes in comes out again.
+fn through_ground(d: &Design, runs: &[SimReport]) -> Vec<Most> {
+    /// Of all that flows. The supply currents of small chips change nothing.
+    const LITTLE: f64 = 0.01;
+    let mut out: Vec<Most> = Vec::new();
+    for (pin, amps) in nihilo_physics::lasting_loads(d, runs, d.ground) {
+        match out.iter_mut().find(|m| m.part == pin.part) {
+            Some(m) => m.amps += amps,
+            None => out.push(Most { net: d.ground, part: pin.part, amps }),
+        }
+    }
+    out.retain(|m| d.def(m.part).on_board());
+    let sum = |all: &[Most], sign: f64| all.iter().map(|m| (m.amps * sign).max(0.0)).sum::<f64>();
+    let all = sum(&out, 1.0);
+    out.retain(|m| m.amps.abs() > LITTLE * all);
+    out.iter_mut().for_each(|m| m.amps = two_digits(m.amps.abs()).copysign(m.amps));
+    let (into, out_of) = (sum(&out, 1.0), sum(&out, -1.0));
+    if into == 0.0 || out_of == 0.0 {
+        return Vec::new();
+    }
+    out.iter_mut().filter(|m| m.amps < 0.0).for_each(|m| m.amps *= into / out_of);
+    out
 }
 
 fn high_volts(d: &Design, runs: &[SimReport]) -> Vec<(NetId, f64)> {
