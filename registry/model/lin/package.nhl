@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "LIN transceivers without a switch of their own to wake them: normal, asleep, and woken by the wire"

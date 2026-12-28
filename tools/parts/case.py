@@ -3,7 +3,7 @@ IPC-7351 from the drawing of the case."""
 
 import math
 import re
-from sheet import Missing, number, plain
+from sheet import Missing, number, plain, standing
 
 # IPC-7351 rounds, and the factory's drill comes out up to 0.08 mm too small: what a maker asks of a hole is its smallest size.
 DRILL_ROOM = 0.1
@@ -11,6 +11,8 @@ DRILL_ROOM = 0.1
 RING, GAP = 0.35, 0.6
 # How much wider than its wire a hole is that a part is put into by hand, mm. An estimate.
 WIRE_ROOM = 0.25
+# How far above the board a case with a tab stands on the wide part of its leads, and how far these reach below the board once they are cut, mm. Estimates.
+STANDS, CUT = 4.0, 3.5
 # The metal below a case: no opening for the paste is longer, mm, and together they cover this share, as in the makers' own stencils.
 PASTE, COVER = 2.0, 0.67
 
@@ -202,7 +204,7 @@ def wired(product):
 def body(product):
     """Width along x, that is across the rows of leads, depth and height."""
     w, d, h = product.size("body_across"), product.size("body_along"), product.size("height", ("most",))
-    if wired(product):
+    if wired(product) or standing(product):
         # What such a document has across the row of its wires is the thickness.
         w, d = d, w
     for item, value in (("body_across", w), ("body_along", d), ("height", h)):
@@ -222,14 +224,18 @@ def footprint(product, pads, marked):
         far = (w or (drill[0] + 2 * RING if drill else 0)) / 2 + 0.7
         found.append("pin1 %s %s" % (mm(x - far if x <= 0 else x + far), mm(y)))
         return found, ["Copper around the holes is an estimate: the document draws none."] if guessed else []
-    if wired(product):
+    if wired(product) or standing(product):
         pitch, wire = product.size("pitch"), product.size("lead_width", ("most", "typical", "middle"))
         if not wire:
             raise Missing("case lead_width, the thickness of its wires")
         drill = math.ceil(10 * (wire + WIRE_ROOM) - 1e-6) / 10
         ring = max(min(drill + 2 * RING, pitch - GAP), drill + 0.3)
-        return ["pad %s tht %s %s x %s at %s 0mm drill %s" % (pad, "rect" if pad == marked else "oval", mm(ring), mm(ring), mm(side * pitch / 2), mm(drill)) for pad, side in zip(pads, (-1, 1))] + [
-            "pin1 %s 0mm" % mm(-pitch / 2 - ring / 2 - 0.7)], ["Holes and copper are estimates: %s mm more than the thickest wire, and a ring around it." % plain(WIRE_ROOM)]
+        first = -(len(pads) - 1) / 2 * pitch
+        notes = ["Holes and copper are estimates: %s mm more than the thickest wire, and a ring around it." % plain(WIRE_ROOM)]
+        if standing(product):
+            notes = ["Holes and copper are estimates: %s mm more than the widest lead, and a ring around it. Seen from its front lead 1 is on the left; the tab is behind, in the air." % plain(WIRE_ROOM)]
+        return ["pad %s tht %s %s x %s at %s 0mm drill %s" % (pad, "rect" if pad == marked else "oval", mm(ring), mm(ring), mm(first + i * pitch), mm(drill)) for i, pad in enumerate(pads)] + [
+            "pin1 %s 0mm" % mm(first - ring / 2 - 0.7)], notes
     found, drawn = rows(product, pads)
     if drawn:
         out = (product.size("land_centres") or 0) / 2 + (product.size("land_length") or 0) / 2

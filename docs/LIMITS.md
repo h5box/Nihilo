@@ -79,7 +79,8 @@ No factory has made a board from these files. The ten most important things, and
   wants their heat runs `sim --exact`.
 - **Shorts.** A dead short is where plain `sim` is least exact: up to four times the energy that `--exact` finds in the parts. No attack shorts a
   supply inside the device for good; `nihilo faults` does.
-- **One ground.** There are no isolators with two grounds, and no ground bounces between two boards. A chip whose ground pin lies elsewhere, such as
+- **Two grounds.** A part may stand on two (`against` in its package), as `isolator/iso1540` does. What a steep edge between them does, and whether
+  copper and creepage are wide enough for the voltage, nothing checks. No ground bounces between two boards. A chip whose ground pin lies elsewhere, such as
   the guard of a cell, is judged by the highest and the lowest voltage of both nets over the whole run: it can have 7 V where S003 counts 3.7 V.
 - **Tracks** are ideal while the device runs: no resistance, no inductance, nothing from one to the next. Their loss and heat are computed after the
   run (P002, P003), so a device that would stumble over the drop runs on.

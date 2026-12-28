@@ -1,0 +1,29 @@
+// C004
+// A tenth more than the supply of its side 1 bears.
+use passive
+use isolator/adum1201
+use world/bench-supply
+
+device Wrong {
+    net MAIN 7.7V
+    net V5 5V
+    net GND ground
+    u: Adum1201arzRl7
+    u.VDD1 -- MAIN
+    u.VDD2 -- V5
+    u.GND1 -- GND
+    u.GND2 -- GND
+    u.VIB -- GND
+    u.VIA -- GND
+    u.VOB -- r0: Res(10k) -- GND
+    u.VOA -- r1: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+    }
+    board { test-points none }
+}

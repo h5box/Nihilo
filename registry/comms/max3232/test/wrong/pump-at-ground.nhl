@@ -1,0 +1,35 @@
+// S002
+// C2N is taken for a pin of ground: the pump makes nothing, and the line stays at 0 V.
+use passive
+use world/bench-supply
+use world/serial-node
+use comms/max3232
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    net LINE
+    u: Max3232(mpn: "MAX3232IPWR")
+    u.VCC -- V5
+    u.GND -- GND
+    u.C2N -- GND
+    u.DIN1 -- GND
+    u.DOUT1 -- LINE
+    u.RIN1 -- LINE
+    u.ROUT1 -- tp0: TestPoint
+    u.DIN2 -- GND
+    u.DOUT2 -- LINE2
+    net LINE2
+    u.RIN2 -- LINE2
+    u.ROUT2 -- tp1: TestPoint
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario on for 5ms {
+    at 0s set s.volts 5V
+}

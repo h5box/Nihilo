@@ -35,7 +35,6 @@ analog-switch,model,1,11,20,CD4053B,three switches with an address each
 diode,model,1,28,47,BAS40-04,"the highest voltages at 1 mA, 10 mA and 40 mA lie on no curve with one resistance"
 mosfet,number,1,58,92,CSD25310Q2,"where its eight pads stand: lands.csv, off the drawing"
 step-down,model,1,52,69,AP63300,"its start in the bench ends above the window of the output"
-linear-regulator,number,1,35,53,UA78M,"it wants 330 nF at its input; no such capacitor for its volts is in the registry"
 efuse,model,1,10,19,TPS25924,"written, but one of two versions gets as hot as 150 C in its own test and tries again"
 connector,number,1,50,70,DM3AT,"where pin 1 is marked: beside it stands a pad of the shell"
 tvs,number,1,21,32,RCLAMP0524P,"one land holds pads 3 and 8, and the tables give it a place for pad 3 only"

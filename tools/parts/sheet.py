@@ -192,6 +192,19 @@ class Sheet:
                 if any(isinstance(cell, str) and re.search(r"(^|=)\?", cell) for cell in row.values())]
 
 
+def standing(product):
+    """Whether it stands on three leads in a row along x, as a TO-220 does, for which the document draws no lands. Its tab is in the air."""
+    if not (product.size("leads_down") and product.size("pitch") and product.size("pads") in (3, 4) and not product.of("lands") and not product.size("land_length") and not product.size("span")):
+        return False
+    named = {row["pad"]: row["name"] for row in product.of("pins")}
+    return "EP" in named or named.get("4", named.get("2")) == named.get("2")
+
+
+def soldered(product, pads):
+    """The pads that are at the board."""
+    return [pad for pad in pads if pad in ("1", "2", "3")] if standing(product) else pads
+
+
 class Product:
     """What the tables say of one order number; `kind` is `n` or `p` in a case with two different transistors."""
 
@@ -290,6 +303,9 @@ class Product:
             name, kind, pad = (self.told(row[c], "pins") or "NC" for c in ("name", "kind", "pad"))
             self.raw[self.named(name)], name = name, self.named(name)
             key = name if kind != "no-connect" else name + "@" + pad
+            if pad not in soldered(self, [pad]):
+                # The tab of a case that stands on its leads.
+                continue
             out.setdefault(key, (name, kind, []))[2].append(pad)
         if not out:
             raise Missing("pins.csv")

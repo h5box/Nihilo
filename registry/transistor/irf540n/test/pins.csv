@@ -1,0 +1,4 @@
+part,pad,name,kind
+Irf540n,1,G,passive
+Irf540n,2,D,passive
+Irf540n,3,S,passive

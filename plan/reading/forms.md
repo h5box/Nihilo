@@ -1351,6 +1351,9 @@ block `inputs` only the logic side.
 | pump_capacitor | F | vcc | first line of the table of capacitors |
 | supply_current | A | | on, no load |
 | shutdown_current | A | | |
+| pump_volts | V | | what the pump makes at V+ |
+| delay_receive | s | | from the line to the output of a receiver |
+| driver_slew | V/s | | only if a typical one is printed |
 
 ### lin: inputs, chip
 
@@ -1370,6 +1373,9 @@ Pins: battery `power-in`, `LIN`, `RXD` `open-drain` if the document says so, `TX
 | short_current | A | | |
 | dominant_timeout | s | | |
 | receiver_delay | s | | |
+| start_mode | word: sleep standby | | what it does with a supply before anybody wakes it |
+| normal_delay, sleep_delay | s | | from the enable to normal mode, until characters pass, and to sleep |
+| wake_dominant | s | | how long the wire has to be low to wake it |
 | current_recessive | A | | normal mode, bus recessive |
 | current_dominant | A | | normal mode, bus dominant |
 | current_standby | A | | |
@@ -1511,6 +1517,10 @@ Pins: both supplies `power-in`, both grounds `ground`, inputs `input`, outputs `
 | common_mode | V/s | | |
 | isolation | V | | withstand voltage for a minute, rms, of your case |
 | working_voltage | V | | highest lasting working voltage, rms, of your case |
+| output_low_loaded, output_high_loaded | V | isink, isource | signals only: what the output keeps, or lacks from its supply, with the highest current printed |
+| output_low_2 | V | isink | two-wire only: side 2, while `output_low` is that of side 1 |
+| delay_rise_12, delay_fall_12, delay_rise_21, delay_fall_21 | s | vcc | two-wire only: both edges from side 1 to side 2 and back, at the highest supply printed |
+| lockout_rise_1, lockout_rise_2 | V | | voltage from which on a side works |
 | creepage | mm | | of your case |
 
 ### cell
@@ -1645,6 +1655,9 @@ as `body_across` and `body_along`, thickness as `height`.
 | life | h | | |
 | mass | g | | |
 | hole_distance | mm | | between two screw holes along a side |
+| speed_least | rpm | | with PWM: the speed at no duty |
+| tach_current, tach_low, tach_volts | A, V, V | | highest current that TACH takes, the voltage it keeps then, and the highest it bears |
+| input_high, input_low | V | pin=PWM | |
 
 ### pump
 

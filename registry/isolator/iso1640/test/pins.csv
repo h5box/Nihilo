@@ -1,0 +1,17 @@
+part,pad,name,kind
+Iso1640bdr,1,VCC1,power-in
+Iso1640bdr,2,SDA1,open-drain
+Iso1640bdr,3,SCL1,open-drain
+Iso1640bdr,4,GND1,ground
+Iso1640bdr,5,GND2,ground
+Iso1640bdr,6,SCL2,open-drain
+Iso1640bdr,7,SDA2,open-drain
+Iso1640bdr,8,VCC2,power-in
+Iso1641bdr,1,VCC1,power-in
+Iso1641bdr,2,SDA1,open-drain
+Iso1641bdr,4,GND1,ground
+Iso1641bdr,5,GND2,ground
+Iso1641bdr,6,SCL2,open-drain
+Iso1641bdr,7,SDA2,open-drain
+Iso1641bdr,8,VCC2,power-in
+Iso1641bdr,3,SCL1,input

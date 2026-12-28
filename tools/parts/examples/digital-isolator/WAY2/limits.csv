@@ -1,0 +1,10 @@
+part,what,pin,low,high,page
+all,operating,VDD1,2.7V,5.5V,2
+all,operating,VDD2,2.7V,5.5V,2
+all,absolute,VDD1,-0.5V,7V,2
+all,absolute,VDD2,-0.5V,7V,2
+all,max,VOA,-,4mA,2
+all,max,VOB,-,4mA,2
+all,ambient,,-40C,85C,2
+all,junction,,-,150C,2
+all,theta-ja,,-,120C/W,2

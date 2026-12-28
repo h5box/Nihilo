@@ -877,7 +877,6 @@ impl<'d> Plan<'d> {
         let lenient: BTreeSet<PinRef> = lenient_pins(d);
         for (part, p) in d.parts.iter().enumerate() {
             let def = d.def(part);
-            let low = ground_net(d, &self.numbers, part);
             let measures = def.pins.iter().any(|q| q.resolution.is_some());
             for (pin, wired) in p.pins.iter().enumerate() {
                 let (r, q) = (PinRef { part, pin }, &def.pins[pin]);
@@ -889,7 +888,7 @@ impl<'d> Plan<'d> {
                     r,
                     net: self.numbers.net(r),
                     high,
-                    low,
+                    low: ground_net(d, &self.numbers, r),
                     enters: supply.is_some() && supply == self.fed_at(part),
                     volts: nominal.unwrap_or(3.3),
                     guard: if def.is_virtual() { Guard::None } else { guard(q) },
@@ -1956,12 +1955,9 @@ fn guard(q: &PinDef) -> Guard {
     }
 }
 
-/// Net of the ground pin of a part: the first that is wired, else the first. A
-/// part without one stands on ground.
-fn ground_net(d: &Design, numbers: &Numbers, part: PartId) -> NodeId {
-    let grounds = || (0..d.def(part).pins.len()).filter(|p| d.def(part).pins[*p].kind == PinKind::Ground);
-    let wired = grounds().find(|p| d.parts[part].pins[*p].is_some());
-    wired.or_else(|| grounds().next()).map_or(d.ground, |pin| numbers.net(PinRef { part, pin }))
+/// Net of the ground that a pin counts from. A part without one stands on ground.
+fn ground_net(d: &Design, numbers: &Numbers, r: PinRef) -> NodeId {
+    d.ground_pin(r).map_or(d.ground, |pin| numbers.net(PinRef { part: r.part, pin }))
 }
 
 /// Whether a pin is the input of a comparator: its low level lies no lower than what it is supplied with.

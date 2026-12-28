@@ -1,0 +1,118 @@
+package "1.0.0"
+brief "Isolator for 1 signal there and 1 back, up to 1 Mbit/s, 2.7 V to 5.5 V, SOIC-8; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Analog Devices, D04642-0-9/16(K), revision K,
+// 9/2016.
+part Adum1201arzRl7 {
+    class other
+    brief "ADUM1201ARZ-RL7, isolator for 1 signal there and 1 back, up to 1 Mbit/s, 2.7 V to 5.5 V, SOIC-8"
+    pin 1 VDD1 power-in draws 1.1mA operating 2.7V..5.5V absolute -0.5V..7.0V
+    pin 2 VOA output supply VDD1 drive 50ohm max 4mA absolute -0.5V.. over-supply 0.5V
+    pin 3 VIB input supply VDD1 vih 0.7 vil 0.3 required absolute -0.5V.. over-supply 0.5V
+    pin 4 GND1 ground
+    pin 5 GND2 ground
+    pin 6 VOB output against GND2 supply VDD2 drive 50ohm max 4mA absolute -0.5V.. over-supply 0.5V
+    pin 7 VIA input against GND2 supply VDD2 vih 0.7 vil 0.3 required absolute -0.5V.. over-supply 0.5V
+    pin 8 VDD2 power-in against GND2 draws 1.1mA operating 2.7V..5.5V absolute -0.5V..7.0V
+    need decoupling VDD1 100nF within 5mm
+    need decoupling VDD2 100nF within 5mm
+    assumes "Both edges come over after 100 ns, the middle between the shortest and the longest delay of the document. A side without its supply lets go of its outputs, and the outputs of the other side are high then."
+    assumes "Left out: that the two edges take unlike times, the current it draws more with every edge, that an output is right again only 1 us after a supply has come back, how all of it changes with the warmth, and what a steep edge between both sides does to it."
+    assumes "It was tested with 2500 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "The document does not say from which supply on a side works: a twentieth below the lowest that it is made for is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: output low loaded (page 4), output high loaded (page 4)."
+    model {
+        ldo wakes1 VDD1 on1 GND1 VDD1 volts 10V dropout_ohms 1ohm limit 10mA en_volts 2.56V
+        resistor half_a1 on1 at1 ohms 50kohm
+        resistor half_b1 at1 GND1 ohms 50kohm
+        load quiet1 VDD1 GND1 amps 800uA volts_min 1V
+        ldo wakes2 VDD2 on2 GND2 VDD2 volts 10V dropout_ohms 1ohm limit 10mA en_volts 2.56V
+        resistor half_a2 on2 at2 ohms 50kohm
+        resistor half_b2 at2 GND2 ohms 50kohm
+        load quiet2 VDD2 GND2 amps 800uA volts_min 1V
+        supply above_vib far_vib VIB volts 10mV
+        opamp sees_vib at1 far_vib says_vib on2 GND2 gain 10000 gbw 1e13 ohms 100ohm
+        resistor late_vib says_vib gate_vib ohms 1Mohm
+        capacitor waits_vib gate_vib GND2 farads 0.144pF
+        pmos up_vib VOB gate_vib on2 vto 1V kp 5 rds 49ohm
+        nmos down_vib VOB gate_vib GND2 vto 1V kp 5 rds 50ohm
+        supply above_via far_via VIA volts 10mV
+        opamp sees_via at2 far_via says_via on1 GND1 gain 10000 gbw 1e13 ohms 100ohm
+        resistor late_via says_via gate_via ohms 1Mohm
+        capacitor waits_via gate_via GND1 farads 0.144pF
+        pmos up_via VOA gate_via on1 vto 1V kp 5 rds 49ohm
+        nmos down_via VOA gate_via GND1 vto 1V kp 5 rds 50ohm
+    }
+    rating { theta-jb 46C/W; ambient -40C..105C }
+    source {
+        maker "Analog Devices"; mpn "ADUM1201ARZ-RL7"; lcsc "C9669"
+        cpl 270deg guessed
+        price 2.3669USD; price 2.0932USD from 10; price 1.8981USD from 30
+        price 1.7211USD from 100; price 1.6408USD from 500; price 1.6064USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.laskakit.cz/user/related_files/adum1200_1201.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1.27mm x 0.31mm..0.51mm
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+part Adum1201brzRl7 {
+    class other
+    brief "ADUM1201BRZ-RL7, isolator for 1 signal there and 1 back, up to 10 Mbit/s, 2.7 V to 5.5 V, SOIC-8"
+    pin 1 VDD1 power-in draws 1.1mA operating 2.7V..5.5V absolute -0.5V..7.0V
+    pin 2 VOA output supply VDD1 drive 50ohm max 4mA absolute -0.5V.. over-supply 0.5V
+    pin 3 VIB input supply VDD1 vih 0.7 vil 0.3 required absolute -0.5V.. over-supply 0.5V
+    pin 4 GND1 ground
+    pin 5 GND2 ground
+    pin 6 VOB output against GND2 supply VDD2 drive 50ohm max 4mA absolute -0.5V.. over-supply 0.5V
+    pin 7 VIA input against GND2 supply VDD2 vih 0.7 vil 0.3 required absolute -0.5V.. over-supply 0.5V
+    pin 8 VDD2 power-in against GND2 draws 1.1mA operating 2.7V..5.5V absolute -0.5V..7.0V
+    need decoupling VDD1 100nF within 5mm
+    need decoupling VDD2 100nF within 5mm
+    assumes "Both edges come over after 35 ns, the middle between the shortest and the longest delay of the document. A side without its supply lets go of its outputs, and the outputs of the other side are high then."
+    assumes "Left out: that the two edges take unlike times, the current it draws more with every edge, that an output is right again only 1 us after a supply has come back, how all of it changes with the warmth, and what a steep edge between both sides does to it."
+    assumes "It was tested with 2500 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "The document does not say from which supply on a side works: a twentieth below the lowest that it is made for is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: output low loaded (page 4), output high loaded (page 4)."
+    model {
+        ldo wakes1 VDD1 on1 GND1 VDD1 volts 10V dropout_ohms 1ohm limit 10mA en_volts 2.56V
+        resistor half_a1 on1 at1 ohms 50kohm
+        resistor half_b1 at1 GND1 ohms 50kohm
+        load quiet1 VDD1 GND1 amps 800uA volts_min 1V
+        ldo wakes2 VDD2 on2 GND2 VDD2 volts 10V dropout_ohms 1ohm limit 10mA en_volts 2.56V
+        resistor half_a2 on2 at2 ohms 50kohm
+        resistor half_b2 at2 GND2 ohms 50kohm
+        load quiet2 VDD2 GND2 amps 800uA volts_min 1V
+        supply above_vib far_vib VIB volts 10mV
+        opamp sees_vib at1 far_vib says_vib on2 GND2 gain 10000 gbw 1e13 ohms 100ohm
+        resistor late_vib says_vib gate_vib ohms 1Mohm
+        capacitor waits_vib gate_vib GND2 farads 0.0505pF
+        pmos up_vib VOB gate_vib on2 vto 1V kp 5 rds 49ohm
+        nmos down_vib VOB gate_vib GND2 vto 1V kp 5 rds 50ohm
+        supply above_via far_via VIA volts 10mV
+        opamp sees_via at2 far_via says_via on1 GND1 gain 10000 gbw 1e13 ohms 100ohm
+        resistor late_via says_via gate_via ohms 1Mohm
+        capacitor waits_via gate_via GND1 farads 0.0505pF
+        pmos up_via VOA gate_via on1 vto 1V kp 5 rds 49ohm
+        nmos down_via VOA gate_via GND1 vto 1V kp 5 rds 50ohm
+    }
+    rating { theta-jb 46C/W; ambient -40C..105C }
+    source {
+        maker "Analog Devices"; mpn "ADUM1201BRZ-RL7"; lcsc "C87626"
+        cpl 270deg guessed
+        price 3.2586USD; price 2.8783USD from 10; price 2.6849USD from 30
+        price 2.4259USD from 100; price 2.3685USD from 500; price 2.3276USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.laskakit.cz/user/related_files/adum1200_1201.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1.27mm x 0.31mm..0.51mm
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
