@@ -116,42 +116,42 @@ step-down/LM5017,limits.csv,over-supply BST,
 aluminium-capacitor/YXJ,values.csv,35YXJ1000M12.5X20: life,
 ntc/NCP15XH103,source.csv,revision,
 ntc/NCP15XH103,case.csv,lead_width,
-ntc/NCU18XH103,source.csv,NCU18XH103F60RB,
-ntc/NCU18XH103,source.csv,NCU18XH103D6SRB,
-ntc/NCU18XH103,source.csv,NCU18WB473D6SRB,
-ntc/NCU18XH103,source.csv,NCU18WF104D6SRB,
-ntc/NCU18XH103,limits.csv,NCU18XH103F60RB: ambient,
-ntc/NCU18XH103,case.csv,NCU18XH103F6SRB: land_length,
-ntc/NCU18XH103,case.csv,NCU18XH103F60RB: pads,
-ntc/NCU18XH103,case.csv,NCU18XH103F60RB: span,
-ntc/NCU18XH103,case.csv,NCU18XH103F60RB: lead_length,
-ntc/NCU18XH103,case.csv,NCU18XH103F60RB: body_across,
-ntc/NCU18XH103,case.csv,NCU18XH103F60RB: body_along,
-ntc/NCU18XH103,case.csv,NCU18XH103F60RB: height,
-ntc/NCU18XH103,case.csv,NCU18XH103F60RB: land_inner,
-ntc/NCU18XH103,case.csv,NCU18XH103F60RB: land_length,
-ntc/NCU18XH103,case.csv,NCU18XH103F60RB: land_width,
+ntc/NCU18XH103,source.csv,NCU18XH103F60RB,confirmed
+ntc/NCU18XH103,source.csv,NCU18XH103D6SRB,confirmed
+ntc/NCU18XH103,source.csv,NCU18WB473D6SRB,confirmed
+ntc/NCU18XH103,source.csv,NCU18WF104D6SRB,confirmed
+ntc/NCU18XH103,limits.csv,NCU18XH103F60RB: ambient,confirmed
+ntc/NCU18XH103,case.csv,NCU18XH103F6SRB: land_length,confirmed
+ntc/NCU18XH103,case.csv,NCU18XH103F60RB: pads,confirmed
+ntc/NCU18XH103,case.csv,NCU18XH103F60RB: span,confirmed
+ntc/NCU18XH103,case.csv,NCU18XH103F60RB: lead_length,confirmed
+ntc/NCU18XH103,case.csv,NCU18XH103F60RB: body_across,confirmed
+ntc/NCU18XH103,case.csv,NCU18XH103F60RB: body_along,confirmed
+ntc/NCU18XH103,case.csv,NCU18XH103F60RB: height,confirmed
+ntc/NCU18XH103,case.csv,NCU18XH103F60RB: land_inner,confirmed
+ntc/NCU18XH103,case.csv,NCU18XH103F60RB: land_length,confirmed
+ntc/NCU18XH103,case.csv,NCU18XH103F60RB: land_width,confirmed
 ntc/NCP18WF104,source.csv,document,
 ntc/NCP18WF104,values.csv,beta,
 ntc/NCP18WF104,values.csv,ratio,
 ntc/NCP18WF104,case.csv,land_inner,
 ntc/NCP18WF104,case.csv,land_length,
-ntc/NTCG163JF103,source.csv,document,
-ntc/NTCG163JF103,source.csv,revision,
-ntc/NTCG163JF103,source.csv,NTCG163JF103FT1,
-ntc/NTCG163JF103,limits.csv,NTCG163JF103FT1: watts,
-ntc/NTCG163JF103,limits.csv,NTCG163JF103FT1: ambient,
-ntc/NTCG163JF103,values.csv,ratio,
-ntc/NTCG163JF103,case.csv,NTCG163JF103FT1S: lead_width,
-ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: pads,
-ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: span,
-ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: lead_length,
-ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: body_across,
-ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: body_along,
-ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: height,
-ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: land_inner,
-ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: land_length,
-ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: land_width,
+ntc/NTCG163JF103,source.csv,document,confirmed
+ntc/NTCG163JF103,source.csv,revision,confirmed
+ntc/NTCG163JF103,source.csv,NTCG163JF103FT1,corrected
+ntc/NTCG163JF103,limits.csv,NTCG163JF103FT1: watts,confirmed
+ntc/NTCG163JF103,limits.csv,NTCG163JF103FT1: ambient,confirmed
+ntc/NTCG163JF103,values.csv,ratio,corrected
+ntc/NTCG163JF103,case.csv,NTCG163JF103FT1S: lead_width,confirmed
+ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: pads,confirmed
+ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: span,confirmed
+ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: lead_length,confirmed
+ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: body_across,confirmed
+ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: body_along,confirmed
+ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: height,confirmed
+ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: land_inner,confirmed
+ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: land_length,confirmed
+ntc/NTCG163JF103,case.csv,NTCG163JF103FT1: land_width,confirmed
 angle-sensor/ADA4571,source.csv,document,
 angle-sensor/ADA4571,limits.csv,absolute GC,
 angle-sensor/ADA4571,limits.csv,absolute PD,
@@ -431,20 +431,20 @@ supervisor/TPS3700,values.csv,delay,
 supervisor/TPS3700,case.csv,height,
 supervisor/TLV840,limits.csv,junction,
 supervisor/TLV840,values.csv,junction_most,
-supervisor/MAX706,limits.csv,MAX706SESA+T: operating VCC,
-supervisor/MAX706,limits.csv,watts,
-supervisor/MAX706,limits.csv,MAX706TESA+T: operating VCC,
-supervisor/MAX706,values.csv,MAX706SESA+T: output_low,
-supervisor/MAX706,values.csv,MAX706SESA+T: output_high,
-supervisor/MAX706,values.csv,valid_from,
-supervisor/MAX706,values.csv,input_high,
-supervisor/MAX706,values.csv,input_low,
-supervisor/MAX706,values.csv,MAX706SESA+T: input_high,
-supervisor/MAX706,values.csv,MAX706SESA+T: input_low,
-supervisor/MAX706,values.csv,MAX706TESA+T: output_low,
-supervisor/MAX706,values.csv,MAX706TESA+T: output_high,
-supervisor/MAX706,values.csv,MAX706TESA+T: input_high,
-supervisor/MAX706,values.csv,MAX706TESA+T: input_low,
+supervisor/MAX706,limits.csv,MAX706SESA+T: operating VCC,corrected
+supervisor/MAX706,limits.csv,watts,corrected
+supervisor/MAX706,limits.csv,MAX706TESA+T: operating VCC,corrected
+supervisor/MAX706,values.csv,MAX706SESA+T: output_low,confirmed
+supervisor/MAX706,values.csv,MAX706SESA+T: output_high,confirmed
+supervisor/MAX706,values.csv,valid_from,confirmed
+supervisor/MAX706,values.csv,input_high,confirmed
+supervisor/MAX706,values.csv,input_low,confirmed
+supervisor/MAX706,values.csv,MAX706SESA+T: input_high,confirmed
+supervisor/MAX706,values.csv,MAX706SESA+T: input_low,confirmed
+supervisor/MAX706,values.csv,MAX706TESA+T: output_low,confirmed
+supervisor/MAX706,values.csv,MAX706TESA+T: output_high,confirmed
+supervisor/MAX706,values.csv,MAX706TESA+T: input_high,confirmed
+supervisor/MAX706,values.csv,MAX706TESA+T: input_low,confirmed
 supervisor/MAX16054,values.csv,output_high,
 temperature-sensor/TMP235,source.csv,TMP236A2DBZR,
 temperature-sensor/TMP235,source.csv,TMP236A2DBZT,
@@ -912,21 +912,21 @@ relay/HFD3,source.csv,HFD3/5-L1,
 relay/HFD3,values.csv,HFD3/5: coil_ohms,
 relay/HFD3,values.csv,HFD3/12: coil_ohms,
 relay/HFD3,values.csv,HFD3/24: coil_ohms,
-relay/HF32FA,source.csv,revision,
-relay/HF32FA,source.csv,HF32FA-G/012-HSL1,
-relay/HF32FA,limits.csv,HF32FA-G/012-HSL1: amps,
-relay/HF32FA,values.csv,case_x,
-relay/HF32FA,values.csv,case_y,
-relay/HF32FA,values.csv,HF32FA/012-HSL1: coil_ohms,
-relay/HF32FA,values.csv,coil_most,
-relay/HF32FA,values.csv,load_least,
-relay/HF32FA,values.csv,HF32FA-G/012-HSL1: coil_ohms,
-relay/HF32FA,case.csv,pitch,
-relay/HF32FA,case.csv,span,
-relay/HF32FA,case.csv,body_across,
-relay/HF32FA,case.csv,body_along,
-relay/HF32FA,case.csv,height,
-relay/HF32FA,case.csv,leads_down,
+relay/HF32FA,source.csv,revision,confirmed
+relay/HF32FA,source.csv,HF32FA-G/012-HSL1,corrected
+relay/HF32FA,limits.csv,HF32FA-G/012-HSL1: amps,corrected
+relay/HF32FA,values.csv,case_x,confirmed
+relay/HF32FA,values.csv,case_y,confirmed
+relay/HF32FA,values.csv,HF32FA/012-HSL1: coil_ohms,confirmed
+relay/HF32FA,values.csv,coil_most,confirmed
+relay/HF32FA,values.csv,load_least,confirmed
+relay/HF32FA,values.csv,HF32FA-G/012-HSL1: coil_ohms,confirmed
+relay/HF32FA,case.csv,pitch,confirmed
+relay/HF32FA,case.csv,span,confirmed
+relay/HF32FA,case.csv,body_across,confirmed
+relay/HF32FA,case.csv,body_along,confirmed
+relay/HF32FA,case.csv,height,confirmed
+relay/HF32FA,case.csv,leads_down,confirmed
 relay/HF46F,source.csv,revision,confirmed
 relay/HF46F,pins.csv,pad 1,confirmed
 relay/HF46F,pins.csv,pad 2,confirmed

@@ -15,4 +15,4 @@ address_b,https://www.maluska.de/wp-content/uploads/hf32fa-g.pdf,,,,,-
 sha256_b,597c183a8f0bf3d755133dbbc0c1c63fd6161605a2c86cec9b43dd46d783db24,,,,,-
 pages_b,3,,,,,-
 number,HF32FA/012-HSL1,THT-4,-40C..85C,-,-,2
-number,HF32FA-G/012-HSL1,THT-4,-40C..85C,-,amps=10A,B2
+number,HF32FA-G/012-HSL1,THT-4,-40C..85C,-,switch_ac=10A,B2
