@@ -1,6 +1,6 @@
 m-reminder2: judge ebf543610a9f189f8c008693a576c4ebdb2f446d examples/blind/window-reminder fab
-what the world does: 4 of 11 runs
-what the world does: 5 of 11 runs
-what the world does: 6 of 11 runs
-what the world does: 7 of 11 runs
-what the world does: 8 of 11 runs
+attacks: 22 of 292 runs after 2 min, waiting for `esd +4kV on usb.j.VBUS at rest` (2 min so far), `esd +4kV on usb.j.VBUS while the bus is busy` (2 min so far), `esd -4kV on usb.j.VBUS at rest` (2 min so far) and 1 more
+attacks: 22 of 292 runs after 3 min, waiting for `esd +4kV on usb.j.VBUS at rest` (2 min so far), `esd +4kV on usb.j.VBUS while the bus is busy` (2 min so far), `esd -4kV on usb.j.VBUS at rest` (2 min so far) and 1 more
+attacks: 22 of 292 runs after 3 min, waiting for `esd +4kV on usb.j.VBUS at rest` (3 min so far), `esd +4kV on usb.j.VBUS while the bus is busy` (3 min so far), `esd -4kV on usb.j.VBUS at rest` (3 min so far) and 1 more
+attacks: 22 of 292 runs after 4 min, waiting for `esd +4kV on usb.j.VBUS at rest` (3 min so far), `esd +4kV on usb.j.VBUS while the bus is busy` (3 min so far), `esd -4kV on usb.j.VBUS at rest` (3 min so far) and 1 more
+attacks: 22 of 292 runs after 4 min, waiting for `esd +4kV on usb.j.VBUS at rest` (4 min so far), `esd +4kV on usb.j.VBUS while the bus is busy` (4 min so far), `esd -4kV on usb.j.VBUS at rest` (4 min so far) and 1 more
