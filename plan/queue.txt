@@ -6,3 +6,5 @@
 5 cortex-program3 test 28e3da9a77b0e419d190c3e5df2ab21cb078434e -p nihilo --test dev --test live --test project --test brain --test firmware --test compare
 5 cortex-native5 test 66681adc26367bbfb52129100f834711bc219699 -p nihilo-native
 5 cortex-brain judge 0b4bfe3a6465612f620a6eddd12dda2a103b5d05 examples/brain fab
+5 cortex-y1 stop cortex-native5
+5 cortex-y2 stop cortex-brain
