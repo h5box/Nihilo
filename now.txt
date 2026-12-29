@@ -1,6 +1,6 @@
 router-kept: test 9490b9bc2cb3bd6e7e555cc20c656b77a6416104 -p nihilo-fab
-test the_places_still_fit_the_boards ... ok
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.35s
-     Running tests/joint.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/ae73134e2a4a9ef9/out/joint-ae73134e2a4a9ef9)
-running 1 test
-test is_routed_and_kicad_has_nothing_against_it has been running for over 60 seconds
+test result: ok. 11 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 23.00s
+     Running tests/shown.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/db01515d2554f8f8/out/shown-db01515d2554f8f8)
+running 10 tests
+test a_stated_current_is_a_least ... ok
+test ground_carries_what_the_cell_can_give ... ok
