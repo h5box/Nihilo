@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-1332/1632 runs, `button` is under way for 2 min
-firmware gone mad: 6 of 102 runs after 3 min, waiting for `button` (3 min so far)
-1333/1632 runs, `button` is under way for 3 min
-firmware gone mad: 7 of 102 runs after 3 min, waiting for `button` (3 min so far)
-1334/1632 runs, `button` is under way for 3 min
+firmware gone mad: 33 of 102 runs after 12 min, waiting for `button` (66 s so far)
+1360/1632 runs, about 25 min left
+1369/1632 runs, about 24 min left
+1380/1632 runs, about 23 min left
+firmware gone mad: 70 of 102 runs after 13 min, waiting for `button` (35 s so far)
