@@ -1,6 +1,6 @@
 m-reminder: judge 67a904e9a470435768852cf5a2c9d86d3161eef6 examples/blind/window-reminder fab
-327/528 runs, about 1.5 h left
-339/528 runs, about 82 min left
-340/528 runs, about 82 min left
-359/528 runs, about 70 min left
-360/528 runs, about 69 min left
+the sound device: 15 of 16 runs after 4 min, waiting for `hour` (4 min so far)
+the sound device: 15 of 16 runs after 4 min, waiting for `hour` (4 min so far)
+the sound device: 15 of 16 runs after 5 min, waiting for `hour` (5 min so far)
+the sound device: 15 of 16 runs after 5 min, waiting for `hour` (5 min so far)
+the sound device: 15 of 16 runs after 6 min, waiting for `hour` (6 min so far)
