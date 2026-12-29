@@ -20,6 +20,7 @@ typedef struct {
     double offset; /* rad: where the joint is while its shaft is at 0 */
     double angle, speed;
     nh_time heard;
+    nh_time brakes; /* when its brake is back */
     uint32_t written[WRITTEN];
     bool known[WRITTEN];
     uint8_t state, fault, counter;
@@ -47,6 +48,7 @@ static nh_watched numbers(nh_part *p) {
         .hot = nh_param(p, PARAM_HOT),
         .fast = nh_stimulus(p, STIM_FASTEST),
         .low = nh_param(p, PARAM_LOW),
+        .drops = nh_param(p, PARAM_DROPS),
         .patience = nh_param(p, PARAM_PATIENCE),
         .damping = nh_param(p, PARAM_DAMPING),
         .rest = nh_param(p, PARAM_REST),
@@ -93,8 +95,10 @@ static void answer(nh_part *p, const joint *j) {
     send(p, &f);
 }
 
-/* Its brake holds it again; only the heat stays. */
-static void lets_go(joint *j) {
+/* Its brake holds it again, though not at once if it was open; only the heat stays. */
+static void lets_go(nh_part *p, joint *j) {
+    if (j->pushes.awake >= nh_param(p, PARAM_PARTS))
+        j->brakes = nh_now(p) + (nh_time)(nh_param(p, PARAM_DROPS) * 1e12);
     j->pushes = (nh_watched_state){.body = j->pushes.body, .copper = j->pushes.copper};
     j->fresh = j->holds = false;
 }
@@ -106,7 +110,7 @@ static void fail(nh_part *p, joint *j, uint8_t why) {
     j->fault = why;
     /* It damps after silence, and the line of the stop closes the brake. */
     if (why == STOPPED)
-        lets_go(j);
+        lets_go(p, j);
     answer(p, j);
 }
 
@@ -163,7 +167,7 @@ static void wake(nh_part *p, void *state) {
         if (j->state == RUNNING && (double)(nh_now(p) - j->heard) * 1e-12 > w.patience)
             fail(p, j, SILENCE);
     } else {
-        j->pushes.torque = -w.shorted * j->speed;
+        j->pushes.torque = nh_now(p) < j->brakes ? 0 : -w.shorted * j->speed;
         j->pushes.amps = j->alive && volts > 1 ? w.rest / volts : 0;
     }
     nh_torque(p, PIN_SHAFT, j->pushes.torque / by);
@@ -178,7 +182,7 @@ static uint32_t does(nh_part *p, joint *j, int action, uint32_t bits) {
         return JOINT_CAN_NOT_NOW;
     if (action == JOINT_CAN_CLEAR) {
         j->state = OFF, j->fault = 0;
-        lets_go(j);
+        lets_go(p, j);
     } else if (action == JOINT_CAN_REFERENCE || action == JOINT_CAN_ZERO_HERE) {
         j->offset = (action == JOINT_CAN_REFERENCE ? joint_can_number(bits) : 0) - j->angle;
         j->referenced = true;
@@ -215,12 +219,12 @@ static void request(nh_part *p, joint *j, const joint_can_frame *f) {
     send(p, &out);
 }
 
-static void obeys(joint *j, const joint_can_command *c) {
+static void obeys(nh_part *p, joint *j, const joint_can_command *c) {
     if (j->state == FAULT)
         return;
     const bool runs = c->kind != JOINT_CAN_OFF && j->referenced;
     if (!runs && j->state == RUNNING)
-        lets_go(j);
+        lets_go(p, j);
     j->state = runs ? RUNNING : OFF;
     j->now = *c;
     j->fresh = runs;
@@ -243,7 +247,7 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
         request(p, j, &f);
     } else if (f.id == JOINT_CAN_BEAT && joint_can_get_beat(&f, &beat)) {
         if (j->holds && j->held.counter == beat)
-            obeys(j, &j->held);
+            obeys(p, j, &j->held);
         j->holds = false;
     } else if (f.id == JOINT_CAN_COMMAND + node && joint_can_get_command(&f, &c)) {
         /* The same counter again is silence. */
@@ -252,7 +256,7 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
             if (c.kind == JOINT_CAN_HELD)
                 j->held = c, j->holds = true;
             else
-                obeys(j, &c);
+                obeys(p, j, &c);
         }
         j->counter = c.counter;
         answer(p, j);

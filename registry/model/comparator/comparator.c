@@ -3,7 +3,8 @@
  * one that rests, every LONGEST. So a jump out of rest is seen up to LONGEST late, which comes on top of the delay of
  * the part. While a change of the output is on its way, it looks every SHORTEST: an input that goes back within the
  * delay leaves the output as it was. Where the circuit tells when a voltage has moved, it does not look at all while
- * its inputs are far from where they switch.
+ * its inputs are far from where they switch. Two inputs that are too high are told of when the supply no longer rises:
+ * while a board comes on they often are for a moment, and nobody looks at the output then.
  *
  * Pins: OUT1 IN1P IN1N, or OUTA INAP INAN and B, or 1 to 4; an output is `open-drain` or `output`. Parameters: `slow`
  * and `fast`, the delays with a hardly enough difference and with a large one (more than `plenty`); `headroom`, how far
@@ -31,6 +32,9 @@ static const struct {
 
 #define SHORTEST (200 * NH_NS)
 #define LONGEST (5 * NH_US)
+/* Estimates: a supply that has been within a hundredth of its highest value for so long has come up. */
+#define COMES_UP (100 * NH_US)
+#define RISES 1.01
 
 typedef struct comparator {
     struct {
@@ -39,6 +43,8 @@ typedef struct comparator {
         bool high, wants, noted;
     } of[CHANNELS];
     nh_time looked;
+    double highest; /* the supply, V */
+    nh_time is_up;  /* since then it has not risen */
 } comparator;
 
 static double size(double x) {
@@ -64,7 +70,13 @@ static bool can_rest(nh_part *p, const comparator *c, double range) {
 
 static void look(nh_part *p, comparator *c, bool first) {
     nh_time now = nh_now(p), next = LONGEST;
-    double elapsed = (double)(now - c->looked), range = nh_volts(p, PIN_VCC) - nh_param(p, PARAM_HEADROOM);
+    double supply = nh_volts(p, PIN_VCC), range = supply - nh_param(p, PARAM_HEADROOM);
+    double elapsed = (double)(now - c->looked);
+    if (first || supply > RISES * c->highest) {
+        c->highest = supply;
+        c->is_up = now + COMES_UP;
+    }
+    bool untold = false;
     for (int i = 0; i < CHANNELS; i++) {
         double plus = nh_volts(p, channels[i].plus), minus = nh_volts(p, channels[i].minus);
         double apart = plus - minus + nh_stimulus(p, STIM_OFFSET), half_way = nh_param(p, PARAM_INSIDE) / 2;
@@ -73,9 +85,11 @@ static void look(nh_part *p, comparator *c, bool first) {
         double moved = above - c->of[i].last;
         c->of[i].last = above;
         bool both = plus > range && minus > range;
-        if (both && !c->of[i].noted && plus != minus)
+        bool tells = both && !c->of[i].noted && plus != minus;
+        if (tells && now >= c->is_up)
             nh_note(p, "both inputs of channel %d are above %.2f V, where this comparator does not work", i + 1, range);
-        c->of[i].noted = both;
+        untold |= tells && now < c->is_up;
+        c->of[i].noted = both && (c->of[i].noted || now >= c->is_up);
         bool wants = both ? false : above == 0 ? c->of[i].wants : above > 0;
         if (first) {
             c->of[i].high = c->of[i].wants = wants;
@@ -108,7 +122,8 @@ static void look(nh_part *p, comparator *c, bool first) {
     next = now + (next < SHORTEST ? SHORTEST : next);
     for (int i = 0; i < CHANNELS; i++)
         next = c->of[i].change < next ? c->of[i].change : next;
-    nh_wake_at(p, !first && can_rest(p, c, range) ? NH_NEVER : next);
+    bool rests = !first && can_rest(p, c, range);
+    nh_wake_at(p, !rests ? next : untold ? c->is_up : NH_NEVER);
 }
 
 static void wake(nh_part *p, void *state) {

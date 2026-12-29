@@ -1,12 +1,17 @@
 //! The links of a machine as what they are made of, for its films.
 
+use crate::apart;
 use crate::hits::solids_and_skins;
+use crate::made_by::SKINS;
+use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::machine::Machine;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::SolidSpec;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::Bodies;
 use nihilo_motion::film::{Film, Skin, Worn};
 use nihilo_motion::machine::Moving;
+use nihilo_motion::space::V3;
 use std::collections::BTreeMap;
 
 /// How far the triangles of a picture may lie from the solid: less than a pixel, where half a metre fills the page.
@@ -23,11 +28,46 @@ pub struct Wardrobe {
     links: Vec<(usize, Vec<Worn>)>,
     /// Links that are shown as something else, and why.
     pub plain: Vec<String>,
+    /// The ways apart are those of the whole machine, from all links at once, and not of each link by itself.
+    pub whole: bool,
+}
+
+fn surface(skin: &Skin) -> apart::Surface {
+    let corners = skin.corners_mm();
+    skin.faces().iter().map(|t| t.map(|i| corners[i as usize])).collect::<Vec<_>>().into()
+}
+
+/// How far from its place in the whole machine a solid of a link may stand to be the same one, mm.
+const SAME_MM: f64 = 1.0;
+
+/// If the source says how the whole machine is put together: by that how far each solid of each link goes, in the axes of its link. None if a
+/// link has something that is not there.
+fn together(m: &Machine, all: &[AssemblySpec], shape: &dyn Fn(&str) -> Option<apart::Surface>) -> Option<Vec<Vec<Vec<V3>>>> {
+    let whole = m.body.as_ref()?;
+    let mut there: Vec<Option<_>> = solids_and_skins(whole, all).into_iter().zip(apart::ways(whole, all, shape)).map(Some).collect();
+    let stand = m.at_zero();
+    let mut out = Vec::new();
+    for (l, at) in m.links.iter().zip(&stand) {
+        let Some(body) = &l.body else { continue };
+        let back = nihilo_ir::solid::Pose { at_mm: [0.0; 3], quat: [at.quat[0], -at.quat[1], -at.quat[2], -at.quat[3]] };
+        let own = solids_and_skins(body, all).into_iter().map(|s| {
+            let here = s.pose.then(at).at_mm;
+            let near = there.iter().enumerate().filter_map(|(i, x)| {
+                let p = &x.as_ref().filter(|x| x.0.name == s.name)?.0.pose.at_mm;
+                Some(((0..3).map(|k| (p[k] - here[k]).powi_(2)).sum::<f64>().sqrt(), i))
+            });
+            let (mm, i) = near.min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))?;
+            let (_, ways) = there[i].take().filter(|_| mm <= SAME_MM)?;
+            Some(ways.into_iter().map(|w| back.direction(w)).collect())
+        });
+        out.push(own.collect::<Option<Vec<Vec<V3>>>>()?);
+    }
+    Some(out)
 }
 
 impl Wardrobe {
     pub fn new(m: &Machine, moving: &Moving, bodies: Option<&Bodies>) -> Wardrobe {
-        let mut out = Wardrobe { shapes: Vec::new(), links: Vec::new(), plain: Vec::new() };
+        let mut out = Wardrobe { shapes: Vec::new(), links: Vec::new(), plain: Vec::new(), whole: false };
         let within = |body: &String| bodies.map(|b| solids_and_skins(body, &b.assemblies)).unwrap_or_default();
         let specs: BTreeMap<&str, &SolidSpec> = bodies.iter().flat_map(|b| &b.solids).map(|s| (s.name.as_str(), s)).collect();
         let mut wanted: Vec<&SolidSpec> = Vec::new();
@@ -36,7 +76,7 @@ impl Wardrobe {
                 wanted.push(s);
             }
         }
-        let kept = bodies.map_or_else(Kept::nowhere, |b| Kept::new(&b.project, "skins"));
+        let kept = bodies.map_or_else(Kept::nowhere, |b| Kept::made_by(b.project.build_dir(), "skins", SKINS));
         let made: Vec<Option<(Skin, f64)>> = std::thread::scope(|s| {
             let kept = &kept;
             let one = move |spec: &SolidSpec| {
@@ -53,14 +93,19 @@ impl Wardrobe {
         });
         let mut place: BTreeMap<&str, usize> = BTreeMap::new();
         for (spec, skin) in wanted.iter().zip(made) {
-            if let Some((skin, cell_mm)) = skin {
-                if cell_mm > 0.0 {
-                    out.plain.push(format!("{} with fewer triangles than it has, its corners {cell_mm:.1} mm apart", spec.name));
+            if let Some((skin, far_mm)) = skin {
+                if far_mm > 0.0 {
+                    out.plain.push(format!("{} with fewer triangles than it has, up to {far_mm:.2} mm beside the full shape", spec.name));
                 }
                 place.insert(&spec.name, out.shapes.len());
                 out.shapes.push(skin);
             }
         }
+        let surfaces: BTreeMap<&str, apart::Surface> = place.iter().map(|(name, i)| (*name, surface(&out.shapes[*i]))).collect();
+        let shape = |name: &str| surfaces.get(name).cloned();
+        let all_assemblies = bodies.map_or(&[][..], |b| &b.assemblies);
+        let mut together = together(m, all_assemblies, &shape).map(Vec::into_iter);
+        out.whole = together.is_some();
         for (l, &link) in m.links.iter().zip(&moving.links) {
             let Some(body) = &l.body else {
                 out.plain.push(match l.shapes.is_empty() {
@@ -69,17 +114,20 @@ impl Wardrobe {
                 });
                 continue;
             };
+            let by_whole = together.as_mut().and_then(Iterator::next);
             let solids = within(body);
             let lost: Vec<&str> = solids.iter().map(|s| s.name.as_str()).filter(|n| !place.contains_key(n)).collect();
             if solids.is_empty() || !lost.is_empty() {
                 out.plain.push(format!("{} not as its `body`, for no solid can be made of {}", l.name, lost.join(", ")));
                 continue;
             }
-            let worn = solids.iter().map(|s| Worn {
+            let ways = by_whole.unwrap_or_else(|| apart::ways(body, all_assemblies, &shape));
+            let worn = solids.iter().zip(ways).map(|(s, ways)| Worn {
                 shape: place[s.name.as_str()],
                 pose: s.pose.into(),
                 colour: Some(specs[s.name.as_str()].color.clone()).filter(|c| !c.is_empty()),
                 cover: s.skin,
+                out: ways.into_iter().map(|w| w.map(|x| x * 1e-3)).collect(),
             });
             out.links.push((link, worn.collect()));
         }
@@ -94,6 +142,7 @@ impl Wardrobe {
 
     /// The film knows the numbers of the shapes; the shapes go beside it, or into [`Film::shapes`].
     pub fn dress(&self, film: &mut Film) {
+        film.whole = self.whole;
         for (link, worn) in &self.links {
             film.dress(*link, worn.clone());
         }
@@ -145,5 +194,32 @@ mod tests {
                 assert!((0..3).all(|a| (here.at[a] * 1e3 - there.at_mm[a]).abs() < 1e-9), "{name} of {}", l.name);
             }
         }
+    }
+
+    /// The blower says how all of it is put together, so its wheel leaves along its axle although it is a link of its own, the cells leave
+    /// with the tray through the open end of the handle, and nothing goes sideways.
+    #[test]
+    fn a_whole_machine_comes_apart_as_it_was_put_together() {
+        let at = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/blower");
+        let Ok(Found::Machine(project)) = Found::load(&at) else { panic!("examples/blower is a machine") };
+        let c = compile_machine(&project);
+        let (m, bodies) = (c.machine.unwrap(), c.bodies.unwrap());
+        let (moving, _) = Moving::new(&m, |_| None);
+        let one = Wardrobe::new(&m, &moving, Some(&bodies));
+        assert!(one.whole);
+        let ways = |link: &str, solid: &str| {
+            let i = m.links.iter().position(|l| l.name == link).unwrap();
+            let which = solids_of(m.links[i].body.as_ref().unwrap(), &bodies.assemblies).iter().position(|p| p.0 == solid).unwrap();
+            let worn = &one.links.iter().find(|l| l.0 == moving.links[i]).unwrap().1[which];
+            worn.out.iter().fold([0.0; 3], |s, v| [0, 1, 2].map(|k| s[k] + v[k] * 1e3))
+        };
+        // The outlet of the shell is at the end of y, the grille at its beginning.
+        let order = [("handle", "Stator"), ("wheel", "Bell"), ("wheel", "Impeller"), ("handle", "Guard")].map(|(l, s)| ways(l, s));
+        for w in &order {
+            assert!(w[1] < 0.0 && w[0].abs() < 1e-6 && w[2].abs() < 1e-6, "{order:?}");
+        }
+        assert!(order.windows(2).all(|w| w[1][1] < w[0][1]), "{order:?}");
+        let (tray, foot) = (ways("handle", "Tray"), ways("handle", "Foot"));
+        assert!(tray[2] < -80.0 && foot[2] < tray[2], "{tray:?} {foot:?}");
     }
 }

@@ -183,8 +183,11 @@ def build(sheet, row):
             text += " optional"
         elif name == has["vcc"] and kind == "power-out":
             inner = (p.lines("inner_voltage") or [None])[0]
-            text = "operating %s..%s " % ((inner.least, inner.most) if inner else ("4.5V", "5.5V")) + text
-            part.limits.append(("operating", name, inner.least, inner.most, inner.page) if inner else ("operating", name, "", "", "-"))
+            told = inner and inner.least and inner.most
+            own, bears = number(inner.typical) if inner and not told else 5.0, p.limit("absolute", name)[1]
+            top = min(1.1 * own, number(bears)) if bears else 1.1 * own
+            text = "operating %s..%s " % ((inner.least, inner.most) if told else (si(0.9 * own, "V"), si(top, "V"))) + text
+            part.limits.append(("operating", name, inner.least, inner.most, inner.page) if told else ("operating", name, "", "", "-"))
         elif name == has["ss"]:
             text += " required" if current else " optional"
         elif name == "MODE" and modes:

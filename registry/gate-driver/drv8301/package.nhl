@@ -151,6 +151,8 @@ part Drv8301 {
         load lc_down GL_C SL_C amps 0 volts_min 0.1V
         switch lc_rest GL_C SL_C ron 2k roff 1e8ohm closed 1
     }
+    stimulus offset-1 0mV -4mV..4mV differs "error at the input of amplifier 1; above 0 it is as if more flowed from SN1 to SP1"
+    stimulus offset-2 0mV -4mV..4mV differs "error at the input of amplifier 2; above 0 it is as if more flowed from SN2 to SP2"
     behavior "drv8301.c" { symbol drv8301; supply PVDD1 on 4V off 3.5V }
     rating { theta-ja 30.3C/W; theta-jb 0.9C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     source {
@@ -322,6 +324,8 @@ part Drv8302 {
         load lc_down GL_C SL_C amps 0 volts_min 0.1V
         switch lc_rest GL_C SL_C ron 2k roff 1e8ohm closed 1
     }
+    stimulus offset-1 0mV -4mV..4mV differs "error at the input of amplifier 1; above 0 it is as if more flowed from SN1 to SP1"
+    stimulus offset-2 0mV -4mV..4mV differs "error at the input of amplifier 2; above 0 it is as if more flowed from SN2 to SP2"
     behavior "drv8301.c" { symbol drv8301; supply PVDD1 on 4V off 3.5V }
     rating { theta-ja 30.3C/W; theta-jb 0.9C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     source {

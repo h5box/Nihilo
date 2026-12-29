@@ -247,6 +247,9 @@ pub struct PinDef {
     pub kind: PinKind,
     /// Name of the pin that powers this pin's I/O cell.
     pub supply: Option<String>,
+    /// Name of the ground pin that everything about this pin counts from, where that is not the first ground of the part.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub against: Option<String>,
     /// Recommended voltage at the pin. For `PowerOut` it is the output voltage.
     pub operating: Option<Range>,
     /// The parameter that `operating` is multiplied by: the cells in series of a battery.
@@ -921,6 +924,9 @@ pub struct McuInfo {
     /// The same for a program that is loaded into the RAM, on a chip that can take one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ram_script: Option<String>,
+    /// Who in the chip puts such a program there, through a serial port.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rom_loader: Option<RomLoader>,
     /// The number of its family in files of the format UF2, which such a chip takes as a USB drive:
     /// https://github.com/microsoft/uf2
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -936,6 +942,18 @@ pub struct McuInfo {
     pub program: Option<String>,
     /// What that tool needs beside a computer, by the name under which it is sold.
     pub programmer: Option<String>,
+    /// The same two for a program that is loaded into the RAM.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ram_program: Option<(String, Option<String>)>,
+}
+
+/// The boot loader that ST has put into a chip, as AN3155 describes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RomLoader {
+    /// The number of the chip in its answer to Get ID.
+    pub chip: u32,
+    /// The RAM into which it writes.
+    pub ram: MemoryRange,
 }
 
 // ---------------------------------------------------------------------------
@@ -1250,6 +1268,18 @@ pub enum Lifecycle {
     Obsolete,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Handling {
+    /// It bears the oven once, so its side of the board is the last to go through.
+    Once,
+    /// It bears more, and its maker wants it in the last pass all the same.
+    Last,
+    NoWash,
+    /// The cover or membrane over its opening stays where it is, and dry.
+    LeaveCover,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Sourcing {
     pub maker: String,
@@ -1276,6 +1306,9 @@ pub struct Sourcing {
     pub look_for: Option<String>,
     /// Takes up so much water from the air that it is dried before soldering.
     pub bake: bool,
+    /// What whoever solders and cleans the board must not do to it.
+    #[serde(default)]
+    pub handling: Vec<Handling>,
     /// What to mind when soldering it by hand.
     pub fitting: Option<String>,
     /// Whoever builds the device has it already: nobody buys it, and the assembler does not get it.

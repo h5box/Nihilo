@@ -1,0 +1,360 @@
+// A small thing for the desk that says when to open the window: a lamp that is green, yellow or red, a screen with
+// carbon dioxide, temperature and humidity, and a button on top that puts the lamp out for an hour.
+//
+// It stands upright: the lid is its face, the floor of the case is its back. y is up.
+
+use mcu/stm32
+use sensor/scd40
+use sensor/sht40
+use display/oled-096
+use my/round-lamp
+use diode/m7
+use power/usb-c-3v3
+use my/als-pt19
+use my/side-button
+use my/bad-solder
+use world/usb-host
+use world/terminal
+
+device Air {
+    brief "Says with a lamp when to open the window, and shows carbon dioxide, temperature and humidity"
+    note "外壳和两个圆片(Lens 大，EyeLens 小)都用白色 PETG 打印。圆片从盖子里面塞进两个圆孔，边缘点一点胶。 / Print case and both discs (Lens, EyeLens) in white PETG; push them into the two round holes from inside and fix their rims with a drop of glue."
+    note "它是站着用的：有屏幕的一面朝人，按钮朝上，螺丝和进气缝在背面。底边贴两条薄防滑垫。背面的缝不要堵住。 / It stands upright: screen to the front, button on top, screws and air slots at the back. Stick two thin rubber strips below. Keep the slots free."
+    note "U2(二氧化碳传感器 SCD40)只许过一次回流炉：两面都有零件，装着 U2 的一面必须最后过炉。板子不要清洗，传感器上白色的薄膜不要撕、不要弄湿。 / U2 (the SCD40) may go through the reflow oven only once: its side of the board goes last. Do not wash the board; the white membrane on the sensor stays on and dry (datasheet, 4.5)."
+    note "屏幕(4 个焊点)要自己焊。 / The screen has four pins to be soldered by hand."
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+    net VLAMP 4.2V                      // behind a diode: the lamp bears 5.3 V, USB may bring 5.5 V
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Stm32g031g8
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    // The sensors have a bus of their own. If one of them holds it, the screen can still say so.
+    co2: Scd40
+    co2.VDD -- V3V3
+    co2.VDDH -- V3V3
+    co2.GND -- GND
+    co2.GND2 -- GND
+    co2.EP -- GND
+    //
+    // The thermometer feels the device itself. `nihilo fab` computes 1.2 K at its place (P007), in a model whose case is
+    // closed and gives nothing away through its back, so this is the most it can be; the slots behind it let air in, and
+    // nobody has measured how much that helps. The firmware takes 0.6 K away (OWN_HEAT_CENTI), so 0.6 K either way remain,
+    // and 0.2 K of the sensor. The scenarios set the sensor 0.6 K warmer than the room for that reason.
+    climate: Sht40
+    climate.VDD -- V3V3
+    climate.VSS -- GND
+    mcu.i2c(sensors) -- co2.i2c
+    mcu.i2c(sensors) -- climate.i2c
+
+    oled: Oled096
+    oled.VCC -- V3V3
+    oled.GND -- GND
+    mcu.i2c(screen) -- oled.i2c
+
+    lamp: RoundLamp
+    // The resistor and the capacitor keep what a clamp leaves of a spark into the plug from the lamp.
+    VBUS -- dlamp: M7 -- rlamp: Res(33) -- VLAMP
+    VLAMP -- clamp: Cap(4.7uF) -- GND
+    lamp.VDD -- VLAMP
+    lamp.VSS -- GND
+    mcu.pwm(lamp) -- lamp.data
+
+    // How bright the room is
+    V3V3 -- eye: AlsPt19 -- mcu.adc(light)
+    mcu.adc(light) -- rlight: Res(47k) -- GND
+    mcu.adc(light) -- clight: Cap(1nF) -- GND
+
+    mcu.in(key) -- sw: SideButton -- GND
+    sw.FRAME -- GND
+
+    // For the test of a finished board, and for whoever wants to read along
+    mcu.uart(serial).tx -- tx: TestPoint
+    mcu.uart(serial).rx -- rx: TestPoint
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- tx
+        blob: Bridge
+        blob.A -- mcu.i2c(sensors).sda
+        blob.B -- GND
+    }
+
+    board {
+        size 72mm x 42mm
+        corner 2.5mm
+        screws "M2" inset 3mm
+        color green
+
+        // The face (component side): screen, lamp, light sensor. Everything else sits on the back.
+        place oled at 26mm 21mm
+        place lamp at 57mm 27mm
+        place eye at 57mm 12mm
+        place usb.j edge right at 12mm
+        place usb.j bottom
+        place sw edge top at 58mm
+        place sw bottom
+        place mcu bottom
+        place mcu at 44mm 17mm
+
+        // The thermometer stands alone in the lower left corner, where the air comes in, behind a slot
+        // that keeps the heat of the rest of the board away. What gets warm stands higher or to the right.
+        place climate bottom
+        place climate at 5.5mm 11mm
+        place climate.c_vdd bottom
+        cutout 1.5mm x 22mm at 10.75mm 16mm corner 0.75mm
+        place co2 bottom
+        place co2 at 46mm 33mm
+    }
+
+    enclosure { wall 2mm; below 7.5mm; above 0.3mm; corner 3mm; material "PETG"; color "#f4f2ec" }
+
+    // `nihilo faults` breaks one part after the other: what does whoever looks at it see of that?
+    // No part of it gets so hot that plastic browns. A regulator that burns through puts the 5 V of the plug on every
+    // chip: the device is dead then, and nobody is hurt.
+    safety {
+        temperature any ..125C
+        told by lamp, oled
+    }
+
+    limits {
+        quantity 10
+        cost 36USD
+        ambient 0C..40C
+        size 88mm x 55mm x 22mm
+    }
+}
+
+// The lamp shines through this disc: from inside into the round hole of the lid, held by a drop of glue on its rim.
+// Its face is 1 mm thick, so white plastic glows evenly, and the lamp itself is out of sight.
+solid Lens {
+    brief "disc in front of the lamp"
+    material "PETG"
+    made printed
+    color "#ffffff"
+    cylinder rim 12mm x 1mm
+    cylinder face 8.7mm x 3mm
+    cut cylinder hollow 7mm x 2mm
+    thin hollow 0.8mm
+    thin rim 0.9mm
+    down back z
+}
+
+// The same in front of the light sensor: it gathers the light of the whole room, and no dust falls in.
+solid EyeLens {
+    brief "disc in front of the light sensor"
+    material "PETG"
+    made printed
+    color "#ffffff"
+    cylinder rim 8mm x 1mm
+    cylinder face 4.7mm x 3mm
+    cut cylinder hollow 3mm x 2mm
+    thin hollow 0.8mm
+    thin rim 0.8mm
+    down back z
+}
+
+// How it goes together, from the front to the back; `nihilo solids` looks whether the pieces fit.
+assembly Finished {
+    put Air.lid as lid
+    put Lens at 57mm 27mm 4.8mm from back z glued
+    put EyeLens at 57mm 12mm 4.8mm from back z glued
+    put Air.board as board from back z
+    put Air.base as base from back z
+}
+
+// Somebody plugs it in, reads it, puts the lamp out, and thinks better of it.
+scenario day for 24s {
+    once in 60min "it measures quickly for 12 s after the plug has gone in, and from then on once in 30 s"
+    judge
+    ambient 23C
+    set climate.temperature 23.6C      // its own heat, see `climate` above, and what that makes of 45 %
+    set climate.humidity 43.4%
+    set co2.co2 600
+    expect volts V3V3 3.2V..3.4V from 400ms
+    expect term "air 1.0.0" by 1s
+    expect color lamp "#001000".."#00ff00" from 14s to 16s
+    expect oled "600" by 14s
+    expect term "T=230 H=45" by 14s
+    at 16s press sw for 80ms
+    expect color lamp "#000000" from 16.3s to 19s
+    expect oled "600" from 16.3s to 19s
+    at 19s press sw for 80ms
+    expect color lamp "#001000".."#00ff00" from 19.3s
+    expect term never "ERR"
+}
+
+// The plug has just gone in and the sensor is not ready: blue, and no green, however good the air is.
+scenario plugged-in for 16s {
+    once in 60min "it measures quickly for 12 s after the plug has gone in, and from then on once in 30 s"
+    set co2.co2 600
+    expect color lamp "#000010".."#0000ff" from 1s to 9s
+    expect color lamp "#000000".."#0000ff" to 9s
+    expect term never "good" to 9s
+    expect oled never "600" to 5s
+    expect color lamp "#001000".."#00ff00" from 14s
+    expect oled "600" by 14s
+}
+
+// An afternoon with the windows shut, and then somebody opens one. The sensor needs 60 s for 63 % of a step (its
+// datasheet, table 1), so the lamp follows a room within minutes.
+scenario stuffy for 270s {
+    set co2.co2 700
+    at 15s set co2.co2 2000
+    at 120s set co2.co2 500
+    expect color lamp "#001000".."#00ff00" from 14s to 30s
+    expect color lamp "#101000".."#ffc000" from 44s to 70s
+    expect color lamp "#100000".."#ff0000" from 78s to 120s
+    expect color lamp "#101000".."#ffc000" from 138s to 185s
+    expect color lamp "#001000".."#00ff00" from 200s
+    expect term never "ERR"
+}
+
+// Around the threshold green and yellow do not take turns: once yellow it stays so down to 800 ppm, once green up to 1000.
+scenario on-the-edge for 450s {
+    set co2.co2 1010
+    at 20s set co2.co2 900
+    at 80s set co2.co2 1030
+    at 150s set co2.co2 820
+    at 240s set co2.co2 700
+    at 330s set co2.co2 985
+    expect color lamp "#101000".."#ffc000" from 14s to 240s
+    expect term never "good" to 240s
+    expect term "good" from 240s to 305s
+    expect color lamp "#001000".."#00ff00" from 305s
+}
+
+// In the dark: 1 to 3 of 255 steps, green 3 mcd. The screen gets dimmer, too.
+before dark {
+    ambient 20C
+    set eye.light 0
+    expect color lamp "#000001".."#000003" from 1s to 9s
+    expect current oled ..3mA from 1s
+}
+scenario night for 16s {
+    once in 60min "it measures quickly for 12 s after the plug has gone in, and from then on once in 30 s"
+    before dark
+    set co2.co2 700
+    expect color lamp "#000100".."#000300" from 14s
+}
+scenario night-yellow for 16s {
+    once in 60min "it measures quickly for 12 s after the plug has gone in, and from then on once in 30 s"
+    before dark
+    set co2.co2 1200
+    expect color lamp "#010100".."#030300" from 14s
+}
+scenario night-red for 16s {
+    once in 60min "it measures quickly for 12 s after the plug has gone in, and from then on once in 30 s"
+    before dark
+    set co2.co2 1800
+    expect color lamp "#010000".."#040000" from 14s
+}
+
+// Somebody switches the light off, and on again.
+scenario lights-out for 60s {
+    once in 60min "it measures quickly for 12 s after the plug has gone in, and from then on once in 30 s"
+    set co2.co2 700
+    at 15s set eye.light 0
+    at 40s set eye.light 60
+    expect color lamp "#001000".."#00ff00" from 14s to 15s
+    expect color lamp "#000100".."#000300" from 20s to 40s
+    expect color lamp "#001000".."#00ff00" from 45s
+}
+
+// The lamp is out for an hour and comes back by itself; the screen shows the numbers all the time.
+scenario hour for 3640s {
+    set co2.co2 1100
+    at 15s press sw for 80ms
+    expect color lamp "#101000".."#ffc000" from 14s to 15s
+    expect color lamp "#000000" from 15.3s to 3614s
+    expect color lamp "#101000".."#ffc000" from 3616.5s
+    at 1800s set co2.co2 1300
+    expect oled "1100" from 20s to 1800s
+    expect oled "1299" from 2000s to 3600s
+}
+
+// A solder bridge or a dead sensor holds the wires of the sensors: that must not look like good air.
+scenario broken for 70s {
+    once in 60min "it measures quickly for 12 s after the plug has gone in, and from then on once in 30 s"
+    set co2.co2 600
+    at 15s set blob.shorted 1
+    at 45s set blob.shorted 0
+    expect color lamp "#001000".."#00ff00" from 14s to 15s
+    expect term "ERR co2" from 15s to 30s
+    expect oled "--.- --%" by 25s
+    expect term never "good" from 16s to 45s
+    expect color lamp "#000000".."#ff00ff" from 30s to 45s
+    expect color lamp "#100010".."#ff00ff" by 45s          // violet comes, and goes: it blinks
+    expect color lamp "#001000".."#00ff00" from 65s
+}
+
+// The same from the beginning, as on a board that came badly soldered: it never says green.
+scenario never-worked for 30s {
+    once in 60min "it measures quickly for 12 s after the plug has gone in, and from then on once in 30 s"
+    set blob.shorted 1
+    expect term "ERR co2" by 5s
+    expect term never "good"
+    expect color lamp "#000000".."#ff00ff"
+    expect color lamp "#100010".."#ff00ff" by 6s
+}
+
+scenario window-sill for 20s {
+    once in 60min "it measures quickly for 12 s after the plug has gone in, and from then on once in 30 s"
+    ambient 5C
+    set climate.temperature 5.6C
+    expect term "T=50 " by 14s
+    expect color lamp "#001000".."#00ff00" from 14s
+    expect term never "ERR"
+}
+
+scenario midsummer for 20s {
+    once in 60min "it measures quickly for 12 s after the plug has gone in, and from then on once in 30 s"
+    ambient 35C
+    set climate.temperature 35.6C
+    expect term "T=350 " by 14s
+    expect color lamp "#001000".."#00ff00" from 14s
+    expect term never "ERR"
+}
+
+// The clocks of a chip may run 2.1 % fast. What the firmware waits for by its own clock is over earlier then, and the
+// carbon dioxide sensor hears nothing for 500 ms after it has been told to stop.
+scenario fast-clock for 20s {
+    once in 60min "it measures quickly for 12 s after the plug has gone in, and from then on once in 30 s"
+    set mcu.clock-error 2.1%
+    set co2.co2 600
+    expect color lamp "#001000".."#00ff00" from 14s
+    expect term never "ERR"
+}
+
+// The plug is pulled for a moment: it begins anew, blue first.
+scenario replug for 34s {
+    once in 60min "it measures quickly for 12 s after the plug has gone in, and from then on once in 30 s"
+    set co2.co2 600
+    at 15s pulse host.connected 0 for 1s
+    expect color lamp "#001000".."#00ff00" from 14s to 15s
+    expect color lamp "#000010".."#0000ff" from 18s to 24s
+    expect color lamp "#001000".."#00ff00" from 31s
+    expect term never "ERR"
+}
+
+// Something leans on the button while the plug goes in: that is no press.
+scenario leaned-on for 20s {
+    once in 60min "it measures quickly for 12 s after the plug has gone in, and from then on once in 30 s"
+    set co2.co2 600
+    set sw.pressed 1
+    at 16s set sw.pressed 0
+    expect color lamp "#001000".."#00ff00" from 14s
+}

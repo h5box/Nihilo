@@ -49,6 +49,7 @@ const WINDOWS: &[(&str, &str)] = &[
     ("stdio.h", include_str!("../rt/windows/stdio.h")),
     ("stdlib.h", include_str!("../rt/windows/stdlib.h")),
     ("string.h", include_str!("../rt/windows/string.h")),
+    ("time.h", include_str!("../rt/windows/time.h")),
     ("base.c", include_str!("../rt/windows/base.c")),
     ("kernel32.def", KERNEL),
     ("ucrtbase.def", LIBRARY),
@@ -86,6 +87,7 @@ __stdio_common_vsscanf
 _hypot
 _hypotf
 _setmode
+_timespec64_get
 abort
 abs
 acos
@@ -296,7 +298,7 @@ pub(crate) fn taken_help(e: &io::Error, at: &Path) -> Option<String> {
     let dir = at.parent().unwrap_or(at).display();
     (cfg!(windows) && is_taken(e)).then(|| {
         format!(
-            "a scanner for viruses may hold what was just compiled: exclude {dir}, or let NIHILO_CACHE name a directory that is excluded"
+            "a scanner for viruses may hold what was just compiled: exclude {dir}, or let NIHILO_COMPILED name a directory that is excluded"
         )
     })
 }

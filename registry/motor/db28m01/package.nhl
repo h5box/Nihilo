@@ -1,0 +1,47 @@
+package "1.0.0"
+brief "Brushless with Hall sensors, 24 V, 0.95 A, 14 mNm, 28 mm across"
+
+use model/brushless
+
+// Written by tools/parts from the tables that were read from its datasheet: Nanotec, 03000003, revision 02, 28.06.2018.
+part Db28m01 {
+    class motor
+    brief "DB28M01, brushless with Hall sensors, 24 V, 0.95 A, 14 mNm, 28 mm across"
+    pin 1 U passive
+    pin 2 V passive
+    pin 3 W passive
+    pin 4 VHALL power-in draws 15mA operating 4.5V..5.5V
+    pin 5 H1 open-drain
+    pin 6 H2 open-drain
+    pin 7 H3 open-drain
+    pin 8 GND ground
+    pin 9 SHAFT passive
+    off-board
+    mass 80g
+    port phases PHASES { u U; v V; w W }
+    port shaft SHAFT { shaft SHAFT }
+    param pairs number 2
+    param inertia number 3.69e-07
+    param drag number 0.00676
+    param at-1 number -60
+    param at-2 number 60
+    param at-3 number 180
+    param works voltage 3.6V
+    assumes "The torque constant of the document, 0.0169 Nm/A, is taken for that of a direct current switched from wire to wire by the sensors."
+    assumes "Left out: heat, iron that saturates, teeth that hold the rotor, and which way round is positive seen from the shaft."
+    assumes "What it takes to turn it without a load is the most that the document allows."
+    assumes "Its sensors want 5 V within a tenth: the document has the 5 V alone."
+    assumes "How its sensors stand to the windings the document does not say: as in other motors of this maker is an estimate."
+    assumes "That its sensors are switches to ground, which need a resistor to a supply each, and together draw 15 mA, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: free speed (page 1)."
+    model {
+        pmsm windings U V W ohms 2.1ohm henries 845uH kt 0.01533 poles 4
+    }
+    behavior "model/brushless/halls.c" { symbol brushless_model }
+    rating { volts 24V; amps 0.95A; peak-amps 2.7A; ambient -10C..50C }
+    source {
+        maker "Nanotec"; mpn "DB28M01"; supplier "Nanotec"
+        datasheet "https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DB28/DB28M01.pdf"
+    }
+    body 28mm x 28mm x 38mm color "#404040"
+}

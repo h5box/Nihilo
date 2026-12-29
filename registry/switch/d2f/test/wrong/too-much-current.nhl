@@ -1,0 +1,30 @@
+// S003
+// The contact carries a tenth more than it may.
+use passive
+use world/bench-supply
+use world/bench-load
+use switch/d2f
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    net OUT 5V
+    b: D2f01l
+    b.COM -- V5
+    b.NC -- OUT
+    b.NO -- t0: TestPoint
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        l: BenchLoad
+        l.P -- OUT
+        l.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 2s {
+    set s.volts 5V
+    at 100ms set l.amps 110mA
+}

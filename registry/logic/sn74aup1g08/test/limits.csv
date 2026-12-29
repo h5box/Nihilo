@@ -1,0 +1,14 @@
+# Texas Instruments, SCES502, revision Q, MARCH 2024
+part,what,pin,low,high,page
+Sn74aup1g08,absolute,A,-0.5V,4.6V,5
+Sn74aup1g08,absolute,B,-0.5V,4.6V,5
+Sn74aup1g08,absolute,Y,-0.5V,4.6V,5
+Sn74aup1g08,over-supply,Y,,0.5V,5
+Sn74aup1g08,max,Y,,4mA,5
+Sn74aup1g08,absolute,VCC,-0.5V,4.6V,5
+Sn74aup1g08,operating,VCC,0.8V,3.6V,5
+Sn74aup1g08,theta-ja,,,298.6C/W,6
+Sn74aup1g08,junction,,,150C,5
+Sn74aup1g08,ambient,,-40C,85C,6
+Sn74aup1g08,esd-hbm,,,2000V,5
+Sn74aup1g08,watts,,,,-

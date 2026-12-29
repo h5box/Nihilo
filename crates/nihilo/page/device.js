@@ -68,6 +68,12 @@ class Own extends Simulator {
     for (const l of this.setup.lamps) this.page({ is: "show", id: l.id, amps: 0 });
     this.plan = story && { ...story, steps: story.steps.slice() };
   }
+  /** Parts that take more than a tenth of the time, the first one the most. The circuit is none: `by` is what switches it. */
+  asked(on) {
+    const name = (part) => this.setup.parts[part][0];
+    this.x.clocked(on);
+    if (!on) return this.most().filter((m) => m.share > 0.1).map(({ part, driver }) => (part < 0 ? { by: driver === undefined ? null : name(driver) } : { id: name(part) }));
+  }
   does(m) {
     switch (m.do) {
       case "begin": return this.begin(m.scenario);

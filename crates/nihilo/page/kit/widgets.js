@@ -14,11 +14,12 @@ export const Note = ({ children }) => h("p", { class: "small soft" }, children);
 export const Button = ({ on, pressed, strong, children }) =>
   h("button", { type: "button", class: strong ? "act" : "act quiet", "aria-pressed": pressed && (() => String(!!get(pressed))), onClick: on }, children);
 
-/** Does something as long as a finger is on it. */
-export function Hold({ of, on, children }) {
+/** Does something as long as a finger is on it. `keys`: a mouse that holds it leaves the keyboard to the field that has it. */
+export function Hold({ of, on, keys, children }) {
   const node = h("button", { type: "button", class: () => ({ act: true, quiet: true, on: get(of) }) }, children), off = () => on(false);
   node.addEventListener("pointerdown", (e) => { try { node.setPointerCapture(e.pointerId); } catch { /* a finger that is no more */ } on(true); });
   for (const e of ["pointerup", "pointercancel", "blur", "keyup"]) node.addEventListener(e, off);
+  if (keys) node.addEventListener("mousedown", (e) => e.preventDefault());
   node.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) e.preventDefault(), on(true); });
   return node;
 }
@@ -40,12 +41,12 @@ export const Tick = ({ of, on, note, value, children }) => {
   return h("label", { class: "tick" }, box, h("span", {}, children, () => get(note) && h("small", {}, get(note))), value && h("span", { class: "num" }, value));
 };
 
-/** A number between two others. `text`: how it is read; `doubt`: something that is wrong with it. */
-export function Slider({ of, on, range: [low, high], text, label, note, doubt }) {
-  const steps = 1000, held = cell(false);
-  const input = h("input", { type: "range", min: 0, max: steps, step: 1, "aria-label": label, "aria-valuetext": text, onInput: () => (held.set(true), on(low + ((high - low) * input.value) / steps)), onChange: () => held.set(false) });
+/** A number between two others; `range` may be a function. `text`: how it is read; `doubt`: something that is wrong with it. */
+export function Slider({ of, on, range, text, label, note, doubt }) {
+  const steps = 1000, held = cell(false), ends = () => get(range);
+  const input = h("input", { type: "range", min: 0, max: steps, step: 1, "aria-label": label, "aria-valuetext": text, onInput: () => (held.set(true), on(ends()[0] + ((ends()[1] - ends()[0]) * input.value) / steps)), onChange: () => held.set(false) });
   // While a hand moves it, it stands where the hand is.
-  effect(() => { const v = get(of); if (!held()) input.value = ((v - low) / (high - low || 1)) * steps; });
+  effect(() => { const v = get(of), [low, high] = ends(); if (!held()) input.value = ((v - low) / (high - low || 1)) * steps; });
   if (!text) return input;
   return h("div", { class: "knob" }, h("label", {}, h("span", {}, label), h("output", { class: "num" }, text)), input, () => get(note) && h("small", {}, get(note)), () => get(doubt) && h("small", { class: "out" }, get(doubt)));
 }
@@ -94,6 +95,7 @@ export function Prompt({ on, label }) {
 }
 
 const ICONS = {
+  sliders: "M2 4h8v2H2zM14 4h3v2h-3zM10 2.500h2.500v5H10zM2 13h3v2H2zM9 13h8v2H9zM5.500 11.500H8v5H5.500z",
   home: "M2 2h5v2H4v3H2zM12 2h5v5h-2V4h-3zM2 12h2v3h3v2H2zM15 12h2v5h-5v-2h3zM7 7h5v5H7z", play: "M5 3l11 6.5L5 16z", pause: "M4 3h4v13H4zM11 3h4v13h-4z",
   again: "M9.5 3a6.5 6.5 0 1 1-6.3 8h2.2a4.4 4.4 0 1 0 1.1-4.3L9 9H2V2l2.900 3.100A6.500 6.500 0 0 1 9.500 3z", more: "M8.500 4h2v4.500H15v2h-4.500V15h-2v-4.500H4v-2h4.500z", less: "M4 8.500h11v2H4z",
 };

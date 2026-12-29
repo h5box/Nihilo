@@ -1,0 +1,63 @@
+package "1.0.0"
+brief "Isolated converter, 10.8 V to 13.2 V in, 12 V, 84 mA, not regulated, SIP-4"
+
+use model/isolated-converter
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: EVISUN, revision 1.0.
+part B1212s1wr3 {
+    class regulator
+    brief "B1212S-1WR3, isolated converter, 10.8 V to 13.2 V in, 12 V, 84 mA, not regulated, SIP-4"
+    param nominal voltage 12V
+    param gives voltage 12.663V
+    param regulated number 0
+    param follows number 1.2
+    param idle current 4mA
+    param ratio number 1.1719
+    pin 1 NVin ground
+    pin 2 PVin power-in operating 10.8V..13.2V
+    pin 3 NVout ground required
+    pin 4 PVout power-out absolute -0.3V..19.2V
+    need decoupling PVin 2.2uF within 10mm
+    assumes "Its numbers hold from 10 % of its load on; with less its output climbs further than here."
+    assumes "Left out: the ripple of 30 mV; that it takes a moment to start; that more than 560 uF at its output may keep it from starting."
+    assumes "It was tested with 1500 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "Above 85 C it may give less, 80 % at 105 C, which nothing here checks."
+    assumes "`theta-ja` is what its case gets warmer at full load, over what it loses then."
+    assumes "The document has no highest voltage for its output: 1.6 times its own is an estimate."
+    assumes "The 2.2 uF that it asks for at its input are an estimate: the form of the readers does not have it."
+    assumes "The supply at which it starts, three fifths of the lowest, the capacitor of 1 uF at its output, and twice its rated current into a short circuit are estimates."
+    assumes "Its holes are its leads and 0.25 mm more, and where its case lies over them is taken for the middle: estimates."
+    assumes "Read by one person only so far, where all else was read by two: pitch (page 4), land pitch (page 4), lead width (page 4), body across (page 4), body along (page 4), height (page 4), leads down (page 4)."
+    model {
+        resistor sees PVin half ohms 500kohm
+        resistor rests half NVin ohms 500kohm
+        load take PVin NVin amps 0A volts_min 1V
+        supply turns TOP NVout volts 0V ohms 1mohm
+        load most TOP MID amps 168mA volts_min 100mV
+        resistor winding MID UP ohms 3.94ohm
+        diode rectifier UP PVout is 1uA n 1.05 rs 1mohm tc_v 0
+        capacitor output PVout NVout farads 1uF esr 10mohm
+        resistor leak NVin NVout ohms 1Gohm
+        capacitor gap NVin NVout farads 20pF
+    }
+    behavior "model/isolated-converter/isolated-converter.c" { symbol isolated_converter_model; supply PVin on 6.48V off 5.83V }
+    rating { amps 84mA; theta-ja 113C/W; ambient -40C..85C }
+    source {
+        maker "EVISUN"; mpn "B1212S-1WR3"; lcsc "C7465190"
+        by-hand
+        price 1.2638USD; price 1.0753USD from 10; price 0.8507USD from 34
+        price 0.7327USD from 102; price 0.6819USD from 493; price 0.6573USD from 1003
+        as-of "2026-09-21"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/c319f7eb60cbe36257d5851eb6174fa0.pdf?productCode=C7465190"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    // Nothing of one side belongs near the other, below it either.
+    footprint "SIP-4" {
+        pad 1 tht rect 1.7mm x 1.7mm at -3.81mm 0mm drill 1.1mm
+        pad 2 tht oval 1.7mm x 1.7mm at -1.27mm 0mm drill 1.1mm
+        pad 3 tht oval 1.7mm x 1.7mm at 1.27mm 0mm drill 1.1mm
+        pad 4 tht oval 1.7mm x 1.7mm at 3.81mm 0mm drill 1.1mm
+        pin1 -5.36mm 0mm
+    }
+    body 11.68mm x 6mm x 10.45mm leads 4.1mm color "#202020"
+}

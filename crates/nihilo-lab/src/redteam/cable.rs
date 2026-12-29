@@ -2,7 +2,6 @@
 //! unplugged, wired wrong and wired right again while it runs.
 
 use super::attack::Move;
-use crate::plan::faults::extra_def;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -140,6 +139,7 @@ fn ends(leads: usize) -> Vec<PinDef> {
         pads: Vec::new(),
         kind: PinKind::Passive,
         supply: None,
+        against: None,
         operating: None,
         per: None,
         absolute: None,

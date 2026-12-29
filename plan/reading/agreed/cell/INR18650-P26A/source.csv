@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Molicel,-,-,-,-,1
+all,title,PRODUCT DATA SHEET MODEL INR-18650-P26A LITHIUM-ION RECHARGEABLE BATTERY,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://www.molicel.com/wp-content/uploads/INR18650P26A-V2-80087.pdf,-,-,-,-,-
+all,sha256,5c389474bd8c18ea6e7e086391999062161e20a281fe725fb8895fa457c27f25,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,INR-18650-P26A,18650,-40C..60C,-,-,1

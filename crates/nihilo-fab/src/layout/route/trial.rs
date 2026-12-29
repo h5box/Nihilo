@@ -69,6 +69,34 @@ pub fn unequal() -> Design {
     d
 }
 
+/// A chip with 0.65 mm from pin to pin, wide tracks, and 31 V beside ground: the pins as in `examples/joint24`.
+pub fn protected() -> Design {
+    let mut project = Project::detached();
+    let source = "use passive, connector/header, power/lm74502
+        device T {
+            net VIN 24V
+            net LET 31V
+            net GND ground
+            let_in: Lm74502
+            let_in.VS -- VIN
+            let_in.SRC -- LET
+            let_in.GND -- GND
+            let_in.OV -- GND
+            VIN -- up: Res(47k) -- let_in.EN_UVLO -- down: Res(6.8k) -- GND
+            let_in.VCAP -- cpump: Cap(220nF, volts: 50V) -- VIN
+            let_in.GATE -- slow: Res(1k) -- cslow: Cap(22nF, volts: 50V) -- GND
+            j: Header4
+            j.P1 -- VIN
+            j.P2 -- LET
+            j.P3 -- GND
+            j.P4 -- GND
+            board { size 20mm x 16mm; rules { track 0.15mm; power-track 0.4mm; clearance 0.15mm; via 0.45mm drill 0.3mm }; test-points none }
+        }";
+    project.overlay.insert("hw/main.nhl".into(), source.into());
+    let c = compile(&project);
+    c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
+}
+
 /// Parts anywhere, at any angle, also over each other and over the edge.
 pub fn scattered(d: &Design, r: &mut Random) -> Vec<Placement> {
     let place = |(part, _)| Placement {
@@ -148,6 +176,7 @@ pub fn pad(net: NetId, at: Point, size: (f64, f64)) -> Terminal {
     Terminal {
         net: Some(net),
         part: 0,
+        pin: None,
         shape,
         at,
         size,

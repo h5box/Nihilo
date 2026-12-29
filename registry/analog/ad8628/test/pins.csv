@@ -1,0 +1,14 @@
+part,pad,name,kind
+Ad8628artzReel7,1,OUT1,analog
+Ad8628artzReel7,2,VEE,power-in
+Ad8628artzReel7,3,IN1P,analog
+Ad8628artzReel7,4,IN1N,analog
+Ad8628artzReel7,5,VCC,power-in
+Ad8629arzReel7,1,OUTA,analog
+Ad8629arzReel7,2,INAN,analog
+Ad8629arzReel7,3,INAP,analog
+Ad8629arzReel7,4,VEE,power-in
+Ad8629arzReel7,5,INBP,analog
+Ad8629arzReel7,6,INBN,analog
+Ad8629arzReel7,7,OUTB,analog
+Ad8629arzReel7,8,VCC,power-in

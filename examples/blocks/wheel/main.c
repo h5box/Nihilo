@@ -12,30 +12,43 @@
 #define TELL_MS 20
 #define HERTZ 20000
 /* Turns a minute. Below LEAST the pulses would be too short for the bridge. */
-#define LEAST 45
+#define LEAST 55
 #define MOST 160
 /* The bridge takes 20 to 90 % of a period. */
 #define SHORTEST 200
 #define LONGEST 900
-/* Thousandths of 24 V for a turn a minute: 1.126 V s in the motor. */
-#define VOLTS_FOR(rpm) ((rpm) * 491 / 100)
-/* So much more or less than what the motor makes itself is 1.2 A in its 7.7 ohm, which the input bears. */
-#define FREE 400
+/* What the motor makes itself, mV: 1.126 V s. */
+#define OWN_MV(rpm) ((rpm) * 118)
+/* So much more or less than that is 1.5 A in its 7.7 ohm. The input bears 1.6 A. */
+#define FREE_MV 11500
+/* The converter has 65535 for the 3.3 V it is fed with; 100k and 10k. */
+#define SUPPLY_MV(reading) ((int)((reading) * 3300u / 65535 * 11))
+/* Below it nothing here works; it also keeps a division from 0. */
+#define SUPPLY_LEAST_MV 8000
+/* The brake holds it below 31.5 V. Beyond this nobody burns what the motor gives back, and the converter of 5 V bears
+ * 38 V. */
+#define SUPPLY_MOST_MV 34000
 #define STEPS 4096
+/* So many readings in a row have to be missing: one alone may be a spark. */
+#define MISSES 3
 /* Steps in STEP_MS to turns a minute, times 16. */
 #define RPM16(steps) ((steps) * 16 * 60000 / STEP_MS / STEPS)
+/* The motor makes 200 turns a minute without a load at 24 V. An encoder that tells of more does not tell of this wheel.
+ */
+#define BELIEVED 300
 
-enum { LET_GO = 1, SHORTED = 2, BLIND = 4, BURNS = 8 };
+enum { LET_GO = 1, SHORTED = 2, BLIND = 4, BURNS = 8, LIFTED = 16 };
 
 typedef struct wheel {
     int asked;      /* turns a minute */
     uint32_t told;  /* when, ms */
     bool commanded; /* somebody has told it something within SILENCE_MS */
-    bool stopped;   /* told to stop since the last fault */
+    bool stopped;   /* told to stop, or told nothing any more, since the last fault */
     uint16_t place; /* steps */
     bool seen;      /* `place` holds a reading */
+    int missed;     /* readings in a row */
     int rpm16;      /* turns a minute times 16, the mean of some readings */
-    int sum;        /* of the errors, thousandths times 64 */
+    int sum;        /* of the errors, turns a minute times 16 */
     uint8_t faults;
 } wheel;
 
@@ -61,8 +74,11 @@ static void listen(wheel *w, uint32_t now) {
         if (asked == 0)
             w->stopped = true;
     }
-    if (now - w->told >= SILENCE_MS)
+    /* Whoever begins to command anew after a silence has the wheel tried anew. */
+    if (now - w->told >= SILENCE_MS) {
         w->commanded = false;
+        w->stopped = true;
+    }
 }
 
 static void look(wheel *w) {
@@ -71,17 +87,22 @@ static void look(wheel *w) {
     int e = magnet < 0 ? magnet : as5600_read(BOARD_BUS, ENCODER, &place);
     if (e < 0)
         hal_i2c_init(BOARD_BUS, BOARD_BUS_HERTZ);
-    if (e < 0 || magnet == AS5600_NO_MAGNET) {
-        w->faults |= BLIND;
-        w->seen = false;
+    int steps = ((place - w->place + STEPS / 2) & (STEPS - 1)) - STEPS / 2;
+    bool wild = w->seen && (RPM16(steps) > BELIEVED * 16 || RPM16(steps) < -BELIEVED * 16);
+    if (e < 0 || magnet == AS5600_NO_MAGNET || wild) {
+        w->missed++;
+        if (w->missed >= MISSES)
+            w->faults |= BLIND;
+        /* What is wild may be so once: the next is measured from there. */
+        w->seen = wild;
+        w->place = place;
         return;
     }
-    if (w->seen) {
-        int steps = (place - w->place + STEPS / 2) & (STEPS - 1);
-        w->rpm16 += (RPM16(steps - STEPS / 2) - w->rpm16) / 4;
-    }
+    if (w->seen)
+        w->rpm16 += (RPM16(steps) - w->rpm16) / 4;
     w->place = place;
     w->seen = true;
+    w->missed = 0;
 }
 
 /* Thousandths of the supply, positive forward. */
@@ -90,15 +111,18 @@ static int regulate(wheel *w) {
         w->sum = 0;
         return 0;
     }
-    int error = w->asked * 16 - w->rpm16, own = VOLTS_FOR(w->rpm16) / 16;
-    int low = own - FREE, high = own + FREE;
-    int wants = VOLTS_FOR(w->asked) + error / 8 + w->sum / 64, gives = within(wants, low, high);
+    int supply = SUPPLY_MV(hal_adc_read(BOARD_SUPPLY));
+    supply = supply < SUPPLY_LEAST_MV ? SUPPLY_LEAST_MV : supply;
+    int error = w->asked * 16 - w->rpm16, own = OWN_MV(w->rpm16) / 16;
+    int most = supply / 1000 * LONGEST;
+    int low = own - FREE_MV, high = own + FREE_MV;
+    int wants = OWN_MV(w->asked) + error * 4 + w->sum / 2;
+    int gives = within(within(wants, low, high), -most, most);
     /* What cannot be given is not counted. */
     if (gives == wants)
-        w->sum = within(w->sum + error, -64 * 200, 64 * 200);
-    if (gives > -SHORTEST && gives < SHORTEST)
-        return 0;
-    return within(gives, -LONGEST, LONGEST);
+        w->sum = within(w->sum + error, -10000, 10000);
+    int duty = gives * 100 / (supply / 10);
+    return duty > -SHORTEST && duty < SHORTEST ? 0 : duty;
 }
 
 static void tell(const wheel *w, bool awake, bool burns) {
@@ -132,8 +156,16 @@ int main(void) {
     bool burnt = false;
     for (;;) {
         /* The brake burns for 80 us at a time: who only looks now and then does not see it. */
-        while (hal_millis() - next < STEP_MS)
+        while (hal_millis() - next < STEP_MS) {
             burnt |= !hal_pin_read(BOARD_BRAKING);
+            /* What the motor gives back lifts it by some volts in a millisecond. */
+            if (awake && SUPPLY_MV(hal_adc_read(BOARD_SUPPLY)) > SUPPLY_MOST_MV) {
+                hal_pin_write(BOARD_AWAKE, false);
+                put(0);
+                awake = false;
+                w.faults |= LIFTED;
+            }
+        }
         next += STEP_MS;
         hal_watchdog_feed();
         uint32_t now = hal_millis();

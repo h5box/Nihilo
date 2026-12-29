@@ -42,6 +42,7 @@ enum {
     PARAMS,
     MEMORY,
     EVERY_PULSE,
+    HEAT,
     REQUESTS
 };
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
@@ -228,34 +229,49 @@ static void put_consoles(nh_device *d) {
     }
 }
 
-static void put_stats(nh_device *d) {
-    size_t nets = (size_t)nh_board.nets, pins = (size_t)nh_board.pins, parts = (size_t)nh_board.parts;
-    nh_net_stats *n = calloc(nets + 1, sizeof *n);
-    nh_pin_stats *p = calloc(pins + 1, sizeof *p);
-    nh_part_stats *q = calloc(parts + 1, sizeof *q);
-    nh_supply_stats s = {0, 0, 0, 0};
-    if (!n || !p || !q) {
+typedef struct stats {
+    nh_net_stats *nets;
+    nh_pin_stats *pins;
+    nh_part_stats *parts;
+    nh_supply_stats supply;
+} stats;
+
+static stats take_stats(nh_device *d) {
+    stats s = {calloc((size_t)nh_board.nets + 1, sizeof *s.nets),
+               calloc((size_t)nh_board.pins + 1, sizeof *s.pins),
+               calloc((size_t)nh_board.parts + 1, sizeof *s.parts),
+               {0, 0, 0, 0}};
+    if (!s.nets || !s.pins || !s.parts) {
         nh_die("out of memory");
     }
-    nh_circuit_stats(nh_circuit_at(d), d->now, n, p, q, &s);
+    nh_circuit_stats(nh_circuit_at(d), d->now, s.nets, s.pins, s.parts, &s.supply);
     for (int i = 0; i < nh_board.parts; i++) {
         /* What goes out through a shaft does not warm the part. No model gives more than it has taken. */
-        double heat = q[i].joules - nh_shaft_work(d, i);
-        q[i].joules = heat > 0 ? heat : 0;
+        double heat = s.parts[i].joules - nh_shaft_work(d, i);
+        s.parts[i].joules = heat > 0 ? heat : 0;
     }
-    put(&s, sizeof s);
-    put(q, parts * sizeof *q);
+    return s;
+}
+
+static void drop_stats(stats *s) {
+    free(s->nets);
+    free(s->pins);
+    free(s->parts);
+}
+
+static void put_stats(nh_device *d) {
+    stats s = take_stats(d);
+    put(&s.supply, sizeof s.supply);
+    put(s.parts, (size_t)nh_board.parts * sizeof *s.parts);
     for (int i = 0; i < nh_board.pins; i++) {
         put_u32((nh_has_held(d, i) ? 1 : 0) | (nh_has_raised(d, i) ? 2 : 0) | (nh_has_hung(d, i) ? 4 : 0));
     }
-    put(p, pins * sizeof *p);
-    put(n, nets * sizeof *n);
+    put(s.pins, (size_t)nh_board.pins * sizeof *s.pins);
+    put(s.nets, (size_t)nh_board.nets * sizeof *s.nets);
     for (int i = 0; i < nh_board.nets; i++) {
         put_f64(nh_shaft_look(d, i).fastest);
     }
-    free(n);
-    free(p);
-    free(q);
+    drop_stats(&s);
 }
 
 /* Of the parts that have told something, each with a 1 in front, then a 0. */
@@ -294,18 +310,17 @@ static void put_habits(nh_device *d) {
         }
     }
     put_u32(0);
-    for (int i = 0; i < NH_WEARS; i++) {
-        const nh_wear *w = nh_wear_at(d, i);
-        if (w->times) {
-            put_u32(1);
-            put_u32((uint32_t)w->part);
-            put_u32(w->at);
-            put_u32(w->bytes);
-            put_u64(w->times);
-            put_f64(w->cycles);
-            for (int n = 0; n < NH_WEAR_TIMES; n++) {
-                put_u64(w->last[n]);
-            }
+    const nh_tape *worn = nh_tape_at(d, NH_WORN);
+    for (size_t i = 0; i < worn->length / sizeof(nh_wear); i++) {
+        const nh_wear *w = (const nh_wear *)worn->bytes + i;
+        put_u32(1);
+        put_u32((uint32_t)w->part);
+        put_u32(w->at);
+        put_u32(w->bytes);
+        put_u64(w->times);
+        put_f64(w->cycles);
+        for (int n = 0; n < NH_WEAR_TIMES; n++) {
+            put_u64(w->last[n]);
         }
     }
     put_u32(0);
@@ -693,7 +708,7 @@ static bool get_steps(reader *r, nh_time origin) {
 }
 
 static bool sensible(const nh_check *k) {
-    if (k->kind < NH_RECEIVED || k->kind > NH_BUSY) {
+    if (k->kind < NH_RECEIVED || k->kind > NH_BLINKS) {
         return refuse("there is no expectation %d", k->kind);
     }
     if (k->kind == NH_VOLTS || k->kind == NH_EDGES) {
@@ -704,6 +719,9 @@ static bool sensible(const nh_check *k) {
     }
     if (nh_of_pixels(k) && !(nh_parts[k->index].model && nh_parts[k->index].model->frame)) {
         return refuse("`%s` is not a display", nh_parts[k->index].path);
+    }
+    if (k->kind == NH_STAYS && !(nh_parts[k->index].model && nh_parts[k->index].model->font)) {
+        return refuse("nothing can be read on `%s`", nh_parts[k->index].path);
     }
     if (k->kind == NH_BUSY && nh_parts[k->index].core < 0) {
         return refuse("`%s` has no program", nh_parts[k->index].path);
@@ -740,7 +758,7 @@ static bool get_checks(reader *r, nh_time origin) {
         if (!thinkable(to)) {
             return false;
         }
-        if (nh_of_pixels(&k) || k.kind == NH_WARMTH) {
+        if ((nh_of_pixels(&k) && k.kind != NH_BLINKS) || k.kind == NH_WARMTH) {
             k.a = INFINITY;
             k.b = -INFINITY;
         }
@@ -1021,7 +1039,6 @@ static bool knobs(reader *r) {
         return false;
     }
     nh_device *d = nh_device_at(node);
-    d->acted = d->now;
     for (int i = 0; i < nh_board.knobs; i++) {
         put_f64(nh_knob_now(d, i));
     }
@@ -1165,6 +1182,30 @@ static bool hear(reader *r) {
 }
 
 /* The bridges leave their mean. */
+/* The heat of some parts since the start or the last RESET, J, device by device. */
+static bool heat(reader *r) {
+    int count = get_i32(r);
+    int *part = calloc(count > 0 ? (size_t)count + 1 : 1, sizeof *part);
+    if (!part) {
+        nh_die("out of memory");
+    }
+    bool good = count >= 0;
+    for (int i = 0; good && i < count; i++) {
+        part[i] = get_i32(r);
+        good = !r->bad && in_range("part", part[i], nh_board.parts);
+    }
+    good = good && complete(r);
+    for (int node = 0; good && node < nh_nodes; node++) {
+        stats s = take_stats(nh_device_at(node));
+        for (int i = 0; i < count; i++) {
+            put_f64(s.parts[part[i]].joules);
+        }
+        drop_stats(&s);
+    }
+    free(part);
+    return good;
+}
+
 static bool every_pulse(reader *r) {
     if (!complete(r)) {
         return false;
@@ -1250,6 +1291,7 @@ static void serve(void) {
         [PARAMS] = params,
         [MEMORY] = memory,
         [EVERY_PULSE] = every_pulse,
+        [HEAT] = heat,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);

@@ -7,6 +7,7 @@ use nihilo_motion::servo::Servo;
 use nihilo_motion::watch::*;
 use nihilo_motion::watched::Watched;
 use nihilo_motion::*;
+use nihilo_native::Host;
 use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -28,6 +29,7 @@ fn drive() -> Watched {
         hot: 120.0,
         fast: 100.0,
         low: 5.0,
+        drops: 0.0,
         patience: 0.1,
         damping: 2.0,
         rest: 1.0,
@@ -105,7 +107,7 @@ fn show() -> Show {
 fn built(show: &Show, main: (&'static str, &str), sanitized: bool) -> Option<PathBuf> {
     let said = show.check();
     assert!(said.0.is_empty(), "{said:?}");
-    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
+    let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
     let files = show.files(main);
     let at = cc.directory(files.iter().map(|(name, text)| (name, text))).unwrap();
     let units: Vec<&str> = files.iter().map(|f| f.0).filter(|f| f.ends_with(".c")).collect();
@@ -127,6 +129,25 @@ fn built(show: &Show, main: (&'static str, &str), sanitized: bool) -> Option<Pat
     assert!(warnings.is_empty(), "{warnings:#?}");
     let objects: Vec<PathBuf> = objects.into_iter().map(|b| b.path).collect();
     Some(cc.link(&objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe").unwrap())
+}
+
+/// Its C takes nothing from the system that Windows does not have. Clang and lld say so on any system.
+#[test]
+fn there_is_a_program_for_windows() {
+    let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
+    let linker = Command::new(&clang).arg("-print-prog-name=lld-link").output().unwrap();
+    if !Command::new(String::from_utf8_lossy(&linker.stdout).trim()).arg("--version").output().is_ok_and(|o| o.status.success()) {
+        eprintln!("skipped: lld-link is not installed");
+        return;
+    }
+    let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
+    let files = show().files(WATCHER);
+    let at = cc.directory(files.iter().map(|(name, text)| (name, text))).unwrap();
+    let mut flags = Host::Windows.flags(&cc).unwrap();
+    flags.push(format!("-I{}", at.join("motion").display()));
+    let units: Vec<_> = files.iter().filter(|f| f.0.ends_with(".c")).map(|f| (at.join(f.0), flags.clone())).collect();
+    let objects: Vec<PathBuf> = cc.objects(&units, Key::Path).unwrap().into_iter().map(|b| b.path).collect();
+    assert_eq!(&std::fs::read(Host::Windows.link(&cc, &objects).unwrap()).unwrap()[..2], b"MZ");
 }
 
 const ROWS: (&str, &str) = ("rows.c", include_str!("common/rows.c"));
@@ -232,6 +253,21 @@ fn an_emergency_stop_lets_it_down_slowly() {
     near("falls with", c.speed[240], -KG * G / (4.0 * 4.0), 1e-3);
     assert_eq!(c.amps[240], 0.0);
     assert!((c.angle[400] - c.angle[250]).abs() < 0.03 && c.speed[400].abs() < 1e-4, "{} {}", c.angle[250], c.angle[400]);
+}
+
+/// Until the contacts have fallen back nothing holds it: a weight falls as weights do.
+#[test]
+fn a_brake_that_comes_late_lets_it_fall_so_long() {
+    let mut show = show();
+    show.joints[1].stiffness = Stiffness { kp: 5000.0, kd: 100.0, most: 40.0 };
+    let Sort::Drive(d) = &mut show.joints[1].numbers.sort else { panic!() };
+    d.drops = 0.1;
+    let plan = Plan { seconds: 2.0, stops: vec![(0.5, true)], ..Plan::default() };
+    let c = &watch(&show, &plan, ALL).joints[1];
+    near("falls", c.speed[58] - c.speed[52], -G * 0.06, 0.01);
+    // Then 4 N s/m act on 2 kg: at 1 m/s a fifth of what pulls.
+    let slower = c.speed[68] - c.speed[62];
+    near("held back", slower, -(G + 4.0 / KG * c.speed[65]) * 0.06, 0.01);
 }
 
 /// The row that a page gets, by a program that asks for nothing but memory once; twice the same.

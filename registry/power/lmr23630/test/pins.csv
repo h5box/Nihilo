@@ -1,0 +1,10 @@
+part,pad,name,kind
+Lmr23630,1,SW,power-out
+Lmr23630,2,BOOT,analog
+Lmr23630,3,VCC,power-out
+Lmr23630,4,FB,analog
+Lmr23630,5,EN_SYNC,input
+Lmr23630,6,AGND,ground
+Lmr23630,7,VIN,power-in
+Lmr23630,8,PGND,ground
+Lmr23630,EP,EP,ground

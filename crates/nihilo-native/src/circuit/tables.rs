@@ -3,7 +3,7 @@
 use super::plan::{BRIEF, Guard, Load, MeterKind, Plan, REACTS, STATES, TieKind, WatchKind, compares, ends_itself, has_cell};
 use super::solver::{WRITTEN_OUT, body, card_size};
 use crate::number::values;
-use nihilo_ir::{Element, ElementKind, NetKind, Node, Part, PinKind, PinRef, Threshold};
+use nihilo_ir::{Element, ElementKind, NetKind, Node, Part, PinDef, PinKind, PinRef, Threshold};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -24,7 +24,9 @@ pub fn source(plan: &Plan) -> String {
 /// `written_out`: see [`WRITTEN_OUT`].
 pub fn source_with(plan: &Plan, written_out: usize) -> String {
     let mut out = String::from("/* Tables and solvers of one circuit, made by Nihilo. */\n#include \"circuit_tables.h\"\n\n");
-    let _ = writeln!(out, "_Static_assert(NH_STATES == {STATES}, \"circuit.c counts on other tables\");\n");
+    let _ = writeln!(out, "_Static_assert(NH_STATES == {STATES}, \"circuit.c counts on other tables\");");
+    let ldo = card_size(ElementKind::Ldo);
+    let _ = writeln!(out, "_Static_assert(sizeof(nh_ldo) == {ldo} * sizeof(double), \"card_size() counts on another nh_ldo\");\n");
     let solvers = solvers(plan, written_out, &mut out);
     let strides = strides(plan, &solvers, &mut out);
     let mut t = Tables { plan, out, first: First::of(plan) };
@@ -261,7 +263,7 @@ impl Tables<'_, '_> {
         };
         let rows = p.pairs.iter().map(|x| {
             format!(
-                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}, {{{}}}, {{{}}}, {{{}}}, {{{}}}}}",
+                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}, {{{}}}, {{{}}}, {{{}}}, {{{}}}, {}}}",
                 x.bridge,
                 join(&x.fets),
                 join(&x.pins.map(|r| number(pin(r)))),
@@ -270,7 +272,8 @@ impl Tables<'_, '_> {
                 join(&x.contacts.map(number)),
                 join(&x.series.map(number)),
                 join(&x.fets.map(|fet| number(idle(fet)))),
-                join(&x.fets.map(|fet| number(gauge(p, MeterKind::Steep(fet)))))
+                join(&x.fets.map(|fet| number(gauge(p, MeterKind::Steep(fet))))),
+                number(p.elements.iter().position(|e| e.boots == Some(x.bridge)))
             )
         });
         let rows: Vec<String> = rows.collect();
@@ -367,9 +370,7 @@ impl Tables<'_, '_> {
             let fixed = |volts| Threshold { ratio: 0.0, offset: volts };
             let (kind, index, up, down) = match w.kind {
                 WatchKind::Cell(pin) => {
-                    let q = p.pin_def(p.pins[pin].r);
-                    let up = q.vih.unwrap_or(Threshold { ratio: 0.7, offset: 0.0 });
-                    let down = q.vil.unwrap_or(Threshold { ratio: 0.3, offset: 0.0 });
+                    let [up, down] = levels(p.pin_def(p.pins[pin].r));
                     ("CELL", pin, up, down)
                 }
                 WatchKind::Powered(part) => {
@@ -475,7 +476,7 @@ impl Tables<'_, '_> {
     fn nets(&mut self) {
         let p = self.plan;
         let mut on: Vec<Vec<usize>> = vec![Vec::new(); p.numbers.net_count()];
-        // In the order of the design, which decides who is the first input with a supply.
+        // In the order of the design, which decides between inputs that are alike.
         let listed = p.design.nets.iter().flat_map(|n| n.pins.iter().map(|r| p.numbers.pin(*r)));
         let loose = (0..p.pins.len()).filter(|i| p.pins[*i].net >= p.design.nets.len());
         for i in listed.chain(loose) {
@@ -486,8 +487,17 @@ impl Tables<'_, '_> {
             // An instrument of the bench without a supply knows nothing of the levels here, nor when they count,
             // a comparator has levels of its own, and what only pulls down has none.
             let deaf = |r: PinRef| !p.design.def(r.part).listens(r.pin);
-            let doubt = |i: &&usize| (deaf(p.pins[**i].r), compares(p.pin_def(p.pins[**i].r)), p.pins[**i].high.is_none());
-            let cell = pins.iter().filter(|i| p.pin_def(p.pins[**i].r).kind.has_input()).min_by_key(doubt);
+            let pin = |i: usize| p.pin_def(p.pins[i].r);
+            let doubt = |i: usize| (deaf(p.pins[i].r), compares(pin(i)), p.pins[i].high.is_none());
+            let first = pins.iter().copied().filter(|i| pin(*i).kind.has_input()).min_by_key(|i| doubt(*i));
+            // One whose levels lie between those of the first, at the same supply, hears all that the first one hears, and may
+            // believe a level that the first does not. Others may be at a voltage that the net never comes to.
+            let between = |i: usize, first: usize| {
+                let ([up, down], [highest, lowest]) = (at_nominal(p, i), at_nominal(p, first));
+                p.pins[i].high == p.pins[first].high && doubt(i) == doubt(first) && up <= highest && down >= lowest
+            };
+            let inside = |a: usize, b: &usize| if pin(*b).kind.has_input() && between(*b, a) { *b } else { a };
+            let cell = first.map(|first| pins.iter().fold(first, inside));
             let nominal = p.design.nets.get(n).filter(|n| n.kind == NetKind::Power).and_then(|n| n.volts).unwrap_or(0.0);
             let hold = if pins.iter().any(|i| ends_itself(p.design, p.pins[*i].r)) { REACTS } else { BRIEF };
             rows.push(format!(
@@ -495,8 +505,8 @@ impl Tables<'_, '_> {
                 quoted(&p.names[n]),
                 p.home(n).map_or(0, |(k, _)| p.position(k, n)),
                 number(p.home(n).map(|(k, _)| k)),
-                cell.map_or(-1, |i| self.watch(WatchKind::Cell(*i))),
-                cell.map_or(0.0, |i| p.pins[*i].volts),
+                cell.map_or(-1, |i| self.watch(WatchKind::Cell(i))),
+                first.map_or(0.0, |i| p.pins[i].volts),
             ));
         }
         self.table("nh_net_def", "nets", &rows);
@@ -775,4 +785,14 @@ fn controls(part: &Part, pin: usize) -> bool {
     let at = |e: &Element, n: usize| e.nodes.get(n) == Some(&Node::Pin(pin));
     let mut gates = part.elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos));
     gates.any(|e| at(e, 1) && !at(e, 0) && !at(e, 2))
+}
+
+/// The same at the nominal voltage of its supply, V.
+fn at_nominal(p: &Plan, pin: usize) -> [f64; 2] {
+    levels(p.pin_def(p.pins[pin].r)).map(|l| l.at(p.pins[pin].volts))
+}
+
+/// Where an input switches, up and down.
+fn levels(q: &PinDef) -> [Threshold; 2] {
+    [q.vih.unwrap_or(Threshold { ratio: 0.7, offset: 0.0 }), q.vil.unwrap_or(Threshold { ratio: 0.3, offset: 0.0 })]
 }

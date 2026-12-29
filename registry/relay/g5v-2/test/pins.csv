@@ -1,0 +1,9 @@
+part,pad,name,kind
+G5v2,1,COIL1,passive
+G5v2,4,COM1,passive
+G5v2,6,NC1,passive
+G5v2,8,NO1,passive
+G5v2,9,NO2,passive
+G5v2,11,NC2,passive
+G5v2,13,COM2,passive
+G5v2,16,COIL2,passive

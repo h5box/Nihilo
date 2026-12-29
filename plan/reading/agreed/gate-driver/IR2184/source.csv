@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,International Rectifier,-,-,-,-,1
+all,title,IR2184(4)(S) & (PbF) HALF-BRIDGE DRIVER,-,-,-,-,1
+all,document,PD60174,-,-,-,-,1
+all,revision,G,-,-,-,-,1
+all,date,4/4/2006,-,-,-,-,24
+all,address,https://www.electrokit.com/upload/quick/b8/31/6b3b_41037259-tds.pdf,-,-,-,-,-
+all,sha256,98eef3b37ff9f6607182f026e36982674019925ff7ef1882879fda554ccc4db3,-,-,-,-,-
+all,pages,24,-,-,-,-,-
+all,number,IR2184STRPBF,SOIC-8,-40C..125C,-,-,24
+all,number,IR2184S,SOIC-8,-40C..125C,-,-,24
+all,number,IR2184SPbF,SOIC-8,-40C..125C,-,-,24
+all,number,IR2184SPBF,SOIC-8,-40C..125C,-,-,24

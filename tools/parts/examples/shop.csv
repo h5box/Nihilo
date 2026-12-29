@@ -1,4 +1,6 @@
 number,maker,lcsc,cpl,basic,as_of,usd,supplier
+GUARD2-A,,C12345,180deg guessed,,2026-12-26,1:0.1 100:0.05,
+SET1T,,C12345,180deg guessed,,2026-12-26,1:0.1 100:0.05,
 PAIR30T,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 COOL60N,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 REG89-33,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
@@ -59,6 +61,7 @@ TWOLOW,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 ONELOW,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 SHELL4A,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 BRIDGE1A,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
+BRIDGE5A,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 BRIDGE2A,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 BRIDGE3A,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 WATCH04A,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
@@ -88,9 +91,13 @@ PHASE80-50,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 LIGHT80-B,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 LIGHT80-C,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 DIM35-T,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
+GATE8-T,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
+DRIVE8-T,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
+GATE6-T,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 CLICK10-05,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 CLICK10-24,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 PAIR2-5V,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
+TRIO2T,,C12346,,,2026-12-26,1:0.1 100:0.05,
 WARM10-A,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 FALLS-5,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 FALLS-8,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
@@ -106,3 +113,18 @@ APART5-0505,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 WIDE24-05,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
 ROUND1-28,,,,,,,Example Shop
 ROUND2-AA,,,,,,,Example Shop
+TURN24,,,,,,,Example Shop
+BUS2-T,,,,,,,Example Shop
+BUS1-T,,,,,,,Example Shop
+WAY2-T,,,,,,,Example Shop
+LINE1-T,,,,,,,Example Shop
+WIRE1-T,,,,,,,Example Shop
+BLOW30-12,,,,,,,Example Shop
+SLIDE2-T,,,,,,,Example Shop
+EDGE3-T,,,,,,,Example Shop
+KNOB20-T,,,,,,,Example Shop
+PAIRED4-A,,,,,,,Example Shop
+DARL60-A,,,,,,,Example Shop
+CERAM8-A,,,,,,,Example Shop
+PASS2-A,,,,,,,Example Shop
+DOG5-A,,,,,,,Example Shop

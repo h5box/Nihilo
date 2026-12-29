@@ -5,7 +5,7 @@ to its last capacitor. A second of `examples/arm6`, four boards, takes some 130 
 
 That it can be done was seen on 26 December. For a page on which one can press its button, the circuit of `examples/sentinel` was made simpler by hand, and its firmware
 was not touched. It runs 123 times as fast as the clock in place of 1.7 times, and its text, its pictures and its tones are the same.
-How, and how a program could have known each step by itself, stands in [page/README.md](page/README.md); the circuit that solves nothing is [page/src/plain_circuit.c](page/src/plain_circuit.c).
+How, and how a program could have known each step by itself, stands in [page/README.md](page/README.md); the circuit that solves nothing was `page/src/plain_circuit.c` (commit 0e7fe6d7b).
 
 ## What it is
 
@@ -166,8 +166,27 @@ and a frame may differ by 1.
   played. Now the first of the four moments is played so as well. It counts before the first pulse alone, at all four moments, as with the noise on; what is counted behind the first pulse is untouched.
 - With that the form that is not spoilt passes, and the seven that are spoilt are refused. A test spoils this frame by 2 more, 2402, and that is refused.
 
+**The fine run at all four moments, and what an instrument says itself,** 27 December, asked for by who makes the small form and allowed by who judges. For boards without a motor.
+
+- What was measured: the converter of `examples/blocks/scale` has 24 bits. In `ends`, with all events 625 us later, it tells 218678 in the full run with coarse tolerances, 218740 in the exact one and
+  218738 in the small form, 15 ms after its load has changed. The small form was refused for being right. The fine run was there at the first moment only.
+- What was done: where the small form differs at one of the other three moments, the full run with fine tolerances is played there too, and it is enough to be the same as one of the two. It is the rule of 26 December
+  at three more places, one more truth and no wider step.
+- An ear beside a loudspeaker says its watts with two digits. 0.013505 and 0.013469 W, 0.3 % apart, became 0.014 and 0.013, and no converter stood before them that could have excused it. One in the last digit
+  of such a number is allowed now, for instruments of the `harness` that say words of their own; what the firmware prints is not touched. The same ear was 3 % off before its amplifier said that it tells 5 uV apart: that was repaired and not allowed.
+
 "Twice" and "one step" were written down before anybody had seen a run without noise. If one of the seven spoilt forms gets through, this comparison is void and the small form of
 `joint24` counts as not proven. It is not changed once more: what is red then is told as red.
+
+### Measured on 28 December, with the program of 9cb71bace
+
+- **40 boards that nobody of the makers had seen:** 37 the same as in full, one differs (an INA226 between two of its conversions), one is refused (S042, a bridge without a coil), one was not through
+  after two hours on a busy machine (31 of 35 simulated seconds) and is not judged.
+- **The test boards of all 745 packages:** 698 the same, 44 differ or are refused, 3 not through in a quarter of an hour (bq24650, bq25756, firmware/joint-buses). The day before 73 of 304 had differed.
+- Refused, and rightly told (S042): drv8301, lm27313, mt3608l, tlv61046a. Really wrong: lmr16030 `into-load`, 4.966 V in full and 1.227 V small; usb-host `pulses-below`, 5 V and nothing; tps7a91 and
+  xc6220 `dropout-and-off`, 0.1 uA and 0.8 uA; tps61023, sy8089, 15 to 25 mV; tps2595, another chip opens first; the thermistors and gauges, a few counts.
+- Some are the ruler's: averages of 0.0000 V and 0.0000 V differ in transistor/bipolar and motor-driver/three-phase. It is not loosened after a look; whoever changes it says before what is noise and why.
+- Nobody is misled by a board of these: `nihilo small` says S043 or S042 and gives no small form. Eleven of the 47 are about motors.
 
 ## In which order
 

@@ -7,12 +7,13 @@ import { behind, lang, t } from "./kit/words.js";
 import { called, controlValue, controls, live, move, now, placeOf, sentence, set, titled, unitOf, view } from "./store.js";
 import { controlName } from "./names.js";
 
-export function Control({ of: c }) {
-  const name = () => controlName(c), value = () => controlValue(c), on = () => value() > 0.5;
+/** `name`: what somebody has called it, instead of what the page would. */
+export function Control({ of: c, name: said }) {
+  const name = said ?? (() => controlName(c)), value = () => controlValue(c), on = () => value() > 0.5;
   if (c.kind === "button") return h(Hold, { of: on, on: (down) => set(c, down ? 1 : 0) }, name);
   if (c.kind === "plug" && c.main) {
     const several = controls().filter((o) => o.kind === "plug" && o.main).length > 1;
-    return h(Button, { on: () => set(c, on() ? 0 : 1) }, () => behind(t(on() ? "out" : "in"), several ? titled(c.of) : lang() === "en" ? name().toLowerCase() : name()));
+    return h(Button, { on: () => set(c, on() ? 0 : 1) }, () => behind(t(on() ? "out" : "in"), said ? said() : several ? titled(c.of) : lang() === "en" ? name().toLowerCase() : name()));
   }
   const note = () => (!c.main && sentence(c.about) !== name() ? sentence(c.about) : "");
   if (c.kind === "choice") return h(Row, {}, h("span", {}, name), h(Select, { label: name, of: value, on: (v) => set(c, Number(v)), all: () => c.choices.map((x) => [x.value, called(x.name)]) }));
@@ -21,11 +22,11 @@ export function Control({ of: c }) {
   return h(Slider, { of: value, on: (v) => set(c, v), range: c.range, text: () => shown(value(), unitOf(c)), label: name, note, doubt });
 }
 
-export function Joint({ of: j }) {
+export function Joint({ of: j, name }) {
   const is = live(() => placeOf(j));
   // It stands where the joint is to go, but while a scenario leads it, where it is.
   const at = () => (now.scenario() ? is() : now.goals().get(j.id) ?? is());
-  return h(Slider, { of: at, on: (v) => move({ [j.id]: v }), range: [j.range[0] ?? -Math.PI, j.range[1] ?? Math.PI], text: () => shown(is(), j.unit), label: () => titled(j.id) });
+  return h(Slider, { of: at, on: (v) => move({ [j.id]: v }), range: [j.range[0] ?? -Math.PI, j.range[1] ?? Math.PI], text: () => shown(is(), j.unit), label: name ?? (() => titled(j.id)) });
 }
 
 /** Many that begin with the same word stand below it. */

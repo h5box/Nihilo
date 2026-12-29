@@ -1,0 +1,10 @@
+# Texas Instruments, SLPS632, revision *, MARCH 2017
+part,what,pin,low,high,page
+Csd18510q5b,volts,,,40V,1
+Csd18510q5b,gate,,,20V,1
+Csd18510q5b,theta-ja,,,50C/W,3
+Csd18510q5b,junction,,-55C,150C,1
+Csd18510q5b,ambient,,,,-
+Csd18510q5b,watts,,,3.1W,1
+Csd18510q5b,amps,,,42A,1
+Csd18510q5b,peak-amps,,,400A,1

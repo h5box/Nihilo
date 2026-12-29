@@ -156,6 +156,7 @@ typedef struct nh_way {
     /* The second port has to say it with edges, see "edges" in talk.c: as CLEAN, FLIPPED or FOUGHT. */
     uint32_t aloud;
     bool through; /* what the second port hears goes on from there, see nh_pass() */
+    bool alone;   /* no other port says anything on the wires on which it does */
 } nh_way;
 
 /* A port that carries messages. */
@@ -192,6 +193,7 @@ typedef struct nh_talker {
     uint8_t rests;
     uint32_t levels, says_ps;
     nh_time says_from, says_next;
+    int32_t speaker; /* the port whose character it is */
     /* SPI. The same for a word: `said` and `says` count edges of the clock, `samples` has the bits that MISO
      * had. `wire`: they are the answer, because no part gives one as a message. `clocked`: this controller
      * has made edges since it was attached. */
@@ -217,13 +219,12 @@ typedef struct nh_debug {
     nh_time after; /* since the chip began */
 } nh_debug;
 
-/* Memory that is written again and again. When all places are taken, the one that has rested longest goes. */
-#define NH_WEARS 64
+/* Memory that is written again and again, one of these for each piece on the tape NH_WORN. */
 #define NH_WEAR_TIMES 4
 typedef struct nh_wear {
     int32_t part;
     uint32_t at, bytes;
-    uint64_t times; /* 0: free */
+    uint64_t times;
     double cycles;
     nh_time last[NH_WEAR_TIMES]; /* the latest at the end */
 } nh_wear;
@@ -297,7 +298,9 @@ typedef enum {
     NH_COLOR,
     NH_COLOR_THROUGHOUT,
     NH_WARMTH,
-    NH_BUSY
+    NH_BUSY,
+    NH_STAYS,
+    NH_BLINKS
 } nh_check_kind;
 typedef enum { NH_WAITING, NH_WATCHING, NH_DECIDED } nh_check_state;
 
@@ -306,14 +309,15 @@ typedef struct nh_check {
     int32_t source; /* number of the expectation in the scenario */
     int32_t index;  /* net or part */
     int32_t slot;   /* window of the circuit */
-    int32_t held;   /* the pixels were right */
+    int32_t held;   /* the pixels were right; the text was there; the light shone */
     uint32_t text, length;
     nh_time from, to; /* window; for pixels the next look and the last */
     nh_time at;       /* when it was decided */
     double low, high; /* numbers of lit pixels that will do, or colours as 0xrrggbb; of a temperature the
                          ambient and the K/W to it, negative if nobody knows them */
     double joules;    /* heat of the part, as far as counted */
-    double a, b;      /* seen: volts; coulombs; rises and falls; pixels; colours; degrees; in a the
+    double a, b;      /* seen: volts; coulombs; rises and falls; how often it lit up, and in b whether
+                         somebody looked; pixels; colours; degrees; in a the
                          last time that a text came before its window */
 } nh_check;
 
@@ -322,7 +326,7 @@ static inline bool nh_of_colors(const nh_check *k) {
 }
 
 static inline bool nh_of_pixels(const nh_check *k) {
-    return k->kind == NH_LIT || k->kind == NH_LIT_THROUGHOUT || nh_of_colors(k);
+    return k->kind == NH_LIT || k->kind == NH_LIT_THROUGHOUT || k->kind == NH_BLINKS || nh_of_colors(k);
 }
 
 /* ------------------------------------------------------------------ core.c */
@@ -331,7 +335,7 @@ static inline bool nh_of_pixels(const nh_check *k) {
 typedef struct nh_layout {
     size_t size, parts, knobs, buses, alarms, values, outs, circuit;
     size_t talkers, stirs, eyed, ways, chatty, touches, trains, told, shafts, turners, bodies;
-    size_t cores, tellings, begins, debugs, wears, levels;
+    size_t cores, turns, soonest, tellings, begins, debugs, levels;
     size_t *states; /* by part; that of a chip begins with an nh_cpu */
     size_t *cpus;   /* the same by core */
     size_t *pages;  /* of the flash, by core; see nh_flash.h */
@@ -377,6 +381,9 @@ static inline double *nh_values_at(nh_device *d) {
 static inline nh_core *nh_core_at(const nh_device *d, int core) {
     return (nh_core *)((uint8_t *)(uintptr_t)d + nh_at.cores) + core;
 }
+/* To be called after a change of `awake`, `hung` or `reach`: which core is next is asked at every step, and is known
+ * without a look at each. */
+void nh_core_turn(nh_device *d, int core);
 static inline nh_cpu *nh_cpu_at(const nh_device *d, int core) {
     return (nh_cpu *)((uint8_t *)(uintptr_t)d + nh_at.cpus[core]);
 }
@@ -414,9 +421,6 @@ static inline nh_debug *nh_debug_at(const nh_device *d, int i) {
  * shows what it is given; see nh_level_set() */
 static inline nh_time *nh_unseen_at(const nh_device *d, int pin) {
     return (nh_time *)((uint8_t *)(uintptr_t)d + nh_at.levels) + pin;
-}
-static inline nh_wear *nh_wear_at(const nh_device *d, int i) {
-    return (nh_wear *)((uint8_t *)(uintptr_t)d + nh_at.wears) + i;
 }
 /* A chip begins anew: after a reset the debugger has its pins again. */
 void nh_chip_begins(nh_device *d, int part);
@@ -795,6 +799,7 @@ enum {
     NH_MOTION,
     NH_READINGS,
     NH_EVENTS,
+    NH_WORN,
     NH_CONSOLES
 };
 

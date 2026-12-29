@@ -2,9 +2,8 @@
 //! that is not in a report as such is worked out here, not in the page.
 
 use super::Scene;
-use super::model::{Model, model};
 use super::pack::Numbers;
-use super::runs::{Run, Signals, runs, signals};
+use super::runs::Promise;
 use nihilo_ir::*;
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -17,11 +16,9 @@ pub struct Data<'a> {
     pub found: Vec<Finding<'a>>,
     pub parts: Vec<PartText<'a>>,
     pub nets: Vec<NetText<'a>>,
-    pub model: Option<Model>,
-    pub runs: Vec<Run<'a>>,
+    pub runs: Vec<RunText<'a>>,
     /// Situations of the design of which no run tells.
     pub unplayed: Vec<&'a str>,
-    pub signals: Signals,
     pub heat: Option<Heat>,
     pub rails: Vec<Rail<'a>>,
     /// Those with the least reserve first.
@@ -32,6 +29,15 @@ pub struct Data<'a> {
     pub cost: Option<Cost<'a>>,
     pub test: Option<Test<'a>>,
     pub gaps: Vec<Gap<'a>>,
+}
+
+/// How a run came out.
+#[derive(Serialize)]
+pub struct RunText<'a> {
+    pub name: &'a str,
+    pub seconds: f64,
+    pub passed: bool,
+    pub promises: Vec<Promise<'a>>,
 }
 
 #[derive(Serialize)]
@@ -178,7 +184,7 @@ fn facts(s: &Scene) -> Facts {
         peak_amps: worst(|u| u.peak_amps),
         limit_amps: d.limits.supply_amps,
     });
-    let thermal = s.physics.and_then(|p| p.thermal.as_ref());
+    let thermal = s.physics.and_then(|p| p.warmest());
     let hottest = thermal.and_then(|t| heat_fact(t, |h| h.junction_c));
     let over = |h: &PartHeat| h.limit_c.map_or(f64::NEG_INFINITY, |l| h.judged_c() - l);
     let tightest =
@@ -259,7 +265,7 @@ pub struct Warmth {
 
 fn parts<'a>(s: &Scene<'a>) -> Vec<PartText<'a>> {
     let d = s.design;
-    let warm: BTreeMap<PartId, Warmth> = (s.physics.and_then(|p| p.thermal.as_ref()).iter())
+    let warm: BTreeMap<PartId, Warmth> = (s.physics.and_then(|p| p.warmest()).iter())
         .flat_map(|t| &t.parts)
         .map(|h| (h.part, Warmth { watts: h.watts, board_c: h.board_c, chip_c: h.junction_c, limit_c: h.limit_c }))
         .collect();
@@ -322,7 +328,7 @@ fn price(lines: &[BomLine], refdes: &str) -> Option<f64> {
 /// The body in plan, or the pads of a part without one.
 fn outline(d: &Design, p: &Placement) -> [(f64, f64); 4] {
     let (b, fp) = (d.body(p.part), d.footprint(p.part));
-    let r = if b.size_mm.2 > 0.0 {
+    let r = if !d.is_flat(p.part) {
         let ((x, y, _), (w, h, _)) = (b.offset_mm, b.size_mm);
         RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 }
     } else {
@@ -350,6 +356,9 @@ pub struct NetText<'a> {
 #[derive(Serialize)]
 pub struct Heat {
     pub ambient_c: f64,
+    /// Speed of the air along the board, m/s, where a scenario says that it moves.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub air: Option<f64>,
     pub inside_c: f64,
     pub board_c: f64,
     pub limit_c: Option<f64>,
@@ -368,7 +377,7 @@ pub struct Heat {
 const STEP_C: f64 = 0.05;
 
 fn heat(s: &Scene) -> Option<Heat> {
-    let t = s.physics?.thermal.as_ref()?;
+    let t = s.physics?.warmest()?;
     let cells = || t.board_c.iter().map(|c| f64::from(*c));
     let (low, high) = cells().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), c| (a.min(c), b.max(c)));
     let (low, high) = if low.is_finite() { (low, high) } else { (t.inside_c, t.inside_c) };
@@ -378,6 +387,7 @@ fn heat(s: &Scene) -> Option<Heat> {
     parts.sort_by(|a, b| b.junction_c.total_cmp(&a.junction_c).then(a.part.cmp(&b.part)));
     Some(Heat {
         ambient_c: t.ambient_c,
+        air: (t.air > 0.0).then_some(t.air),
         inside_c: t.inside_c,
         board_c: high,
         limit_c: s.design.limits.board_c,
@@ -714,7 +724,7 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
     if !s.unseen.is_empty() {
         out.push(Gap::Unseen { names: s.unseen.join(", ") });
     }
-    let coarse: Vec<&str> = s.around.iter().filter_map(|a| a.coarse.as_deref()).collect();
+    let coarse: Vec<&str> = s.around.solids.iter().filter_map(|a| a.coarse.as_deref()).collect();
     if !coarse.is_empty() {
         out.push(Gap::Coarse { names: coarse.join(", ") });
     }
@@ -751,7 +761,7 @@ pub fn missing(s: &Scene) -> Vec<&'static str> {
 }
 
 fn unplayed<'a>(s: &Scene<'a>) -> Vec<&'a str> {
-    let all = s.design.scenarios.iter().map(|x| x.name.as_str());
+    let all = s.design.stories().map(|x| x.name.as_str());
     all.filter(|name| s.runs.iter().all(|r| r.scenario != *name)).collect()
 }
 
@@ -785,13 +795,6 @@ fn broken(f: &Facts, heat: Option<&Heat>) -> Vec<&'static str> {
     all.into_iter().filter(|x| x.1).map(|x| x.0).collect()
 }
 
-pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
-    let pixels: BTreeMap<PartId, (u32, u32)> =
-        s.runs.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.frames).map(|f| (f.part, (f.width, f.height))).collect();
-    Data { model: s.layout.map(|l| model(s.design, l, s.enclosure, s.around, &pixels)), ..told(s) }
-}
-
-/// All of it but the bodies.
 pub fn told<'a>(s: &Scene<'a>) -> Data<'a> {
     let d = s.design;
     let missing = missing(s);
@@ -802,6 +805,12 @@ pub fn told<'a>(s: &Scene<'a>) -> Data<'a> {
     let mut found: Vec<Finding> = s.found.0.iter().filter(|x| x.severity > Severity::Note).map(Finding::of).collect();
     found.sort_by_key(|x| std::cmp::Reverse(x.severity));
     let test = s.plan.map(|p| test(d, p, s.coverage));
+    let run = |r: &'a SimReport| RunText {
+        name: &r.scenario,
+        seconds: r.seconds,
+        passed: r.passed,
+        promises: r.checks.iter().map(Promise::of).collect(),
+    };
     let rail = |r: &'a RailDrop| Rail { drop: r, pin: d.pin_path(r.at), spare_volts: spare_volts(d, r.net) };
     Data {
         device: Device {
@@ -824,10 +833,8 @@ pub fn told<'a>(s: &Scene<'a>) -> Data<'a> {
         found,
         parts: parts(s),
         nets: d.nets.iter().map(|n| NetText { name: &n.name, kind: n.kind, volts: n.volts }).collect(),
-        model: None,
-        runs: runs(s),
+        runs: s.runs.iter().map(run).collect(),
         unplayed: unplayed(s),
-        signals: signals(s),
         heat,
         rails: s.physics.iter().flat_map(|p| &p.rails).map(rail).collect(),
         edges: s.physics.map(|p| least_first(&p.edges, reserve)).unwrap_or_default(),

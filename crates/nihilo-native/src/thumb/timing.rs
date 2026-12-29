@@ -1,8 +1,9 @@
 //! What a Cortex-M4 takes for an instruction depends on the one behind it: Arm DDI 0439C, 3.3.2,
 //! "Load/store timings".
 
-use super::insn::{At, Insn, Offset, Reg};
-use crate::ops::{Class, Costs, Inst};
+use super::Core;
+use super::insn::{At, Insn, Long, Offset, Reg};
+use crate::ops::{Class, Costs, Inst, InstructionSet};
 
 /// Registers that a load or store makes its address of. None for another instruction.
 fn address(insn: &Insn) -> Option<[Option<Reg>; 2]> {
@@ -36,14 +37,26 @@ fn overlaps(insn: &Insn) -> bool {
     matches!(insn, Load { .. } | LoadLiteral { .. } | Store { .. } | LoadExclusive { .. } | StoreExclusive { .. }) && !passes(insn)
 }
 
+/// What the Cortex-M3 takes for a product of 64 bits, by Arm DDI 0337, 18.2: 3 to 5 cycles, and 4 to 7 with a sum. It ends
+/// early for small numbers, and by which rule is not said, so this is the most.
+fn slow_product(core: Core, insn: &Insn) -> Option<u32> {
+    match insn {
+        Insn::Long { what: Long::Smull | Long::Umull, .. } if core == Core::M3 => Some(5),
+        Insn::Long { .. } if core == Core::M3 => Some(7),
+        _ => None,
+    }
+}
+
 /// The class of `insn`, which was made into `inst`, in front of `next`. What the pair takes more or
 /// less than its two instructions is counted for the first one, wherever the second is reached from.
 ///
 /// Not counted: what the manual calls possible only, a cycle for a load relative to PC, and what
 /// depends on the address, one or two cycles for an access that is not aligned.
-pub fn class(costs: &Costs, insn: &Insn, inst: &Inst, next: Option<&Insn>) -> Class {
+pub fn class(core: Core, insn: &Insn, inst: &Inst, next: Option<&Insn>) -> Class {
     use Insn::*;
-    let own = costs.of(inst.class);
+    let costs = core.costs();
+    let slow = slow_product(core, insn);
+    let own = slow.unwrap_or(costs.of(inst.class));
     if matches!(insn, Table { .. }) || (matches!(insn, Load { .. } | LoadLiteral { .. }) && inst.jump().is_some()) {
         // The pipeline takes all three cycles to fill, and a table one more for the sum.
         let adds = u32::from(matches!(insn, Table { .. }));
@@ -60,7 +73,7 @@ pub fn class(costs: &Costs, insn: &Insn, inst: &Inst, next: Option<&Insn>) -> Cl
     let computes = matches!(inst.class, Class::Simple | Class::Multiply | Class::MultiplyLong | Class::Divide);
     let results = || inst.ops.iter().flat_map(|op| op.writes());
     let more = u32::from(computes && inst.falls() && results().any(|r| r < 16 && feeds(r)));
-    if less == 0 && more == 0 { inst.class } else { Class::Cycles((own + more - less) as u8) }
+    if less == 0 && more == 0 && slow.is_none() { inst.class } else { Class::Cycles((own + more - less) as u8) }
 }
 
 /// The class of `insn` on a Cortex-M0+, where a few take another time than their kind: RP2040 datasheet, table 82.

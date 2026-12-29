@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "600 ohm at 100 MHz, 500 mA, 0603"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Murata, a document without number or date.
+part Blm18ag {
+    class inductor
+    brief "BLM18AG601SN1D, 600 ohm at 100 MHz, 500 mA, 0603"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Only what it does to direct current is here, its largest resistance: neither what it holds back nor how it rings with the capacitor behind it."
+    assumes "At 125 C it bears only 500 mA."
+    model {
+        resistor r A B ohms 0.38ohm
+    }
+    rating { amps 500mA; ambient -55C..125C }
+    source {
+        maker "Murata"; mpn "BLM18AG601SN1D"; lcsc "C19330"
+        cpl 0deg guessed
+        price 0.0128USD; price 0.01USD from 500; price 0.0087USD from 1500
+        price 0.0075USD from 4000; price 0.0072USD from 24000; price 0.0069USD from 48000
+        as-of "2026-10-15"; datasheet "https://www.electrokit.com/upload/product/41021/41021207/41021207.pdf"
+    }
+    footprint "0603" {
+        dual 2 pitch 1mm span 1.35mm pad 0.65mm x 0.7mm rect
+        pin1 -1.5mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.95mm color "#404048"
+}

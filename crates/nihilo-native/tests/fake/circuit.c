@@ -681,6 +681,10 @@ void nh_circuit_lean(nh_circuit *c, nh_time t, int param, double by) {
     }
 }
 
+double nh_circuit_given(const nh_circuit *c, nh_time t, int param) {
+    return at(outside_of(c) + param, t);
+}
+
 void nh_circuit_ambient(nh_circuit *c, nh_time t, double celsius, nh_time end) {
     turn(&c->ambient, t, celsius, end);
 }
@@ -772,7 +776,7 @@ double nh_circuit_impulse(nh_circuit *c, nh_time t, int param) {
 }
 
 /* Nobody asks this circuit for a current. */
-double nh_circuit_amps(const nh_circuit *c, nh_time t, int param) {
+double nh_circuit_amps(nh_circuit *c, nh_time t, int param) {
     (void)c, (void)t, (void)param;
     return NAN;
 }

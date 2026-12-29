@@ -53,32 +53,9 @@ crystal/ABM3B,lands,+ pad=1,x=-2 y=-1.2 width=1.8 height=1.2,3
 crystal/ABM3B,lands,+ pad=2,x=2 y=-1.2 width=1.8 height=1.2,3
 crystal/ABM3B,lands,+ pad=3,x=2 y=1.2 width=1.8 height=1.2,3
 crystal/ABM3B,lands,+ pad=4,x=-2 y=1.2 width=1.8 height=1.2,3
-optocoupler/EL357N,values,+ item=transfer_over_current condition=if=0.5mA,typical=0.275x,4
-optocoupler/EL357N,values,+ item=transfer_over_current condition=if=1mA,typical=0.46x,4
-optocoupler/EL357N,values,+ item=transfer_over_current condition=if=2mA,typical=0.675x,4
-optocoupler/EL357N,values,+ item=transfer_over_current condition=if=10mA,typical=1.23x,4
-optocoupler/EL357N,values,+ item=transfer_over_current condition=if=20mA,typical=1.28x,4
-optocoupler/EL357N,values,+ item=transfer_over_current condition=if=50mA,typical=0.74x,4
-optocoupler/EL357N,values,+ item=transfer_over_temperature condition=t=-40C,typical=1.02x,4
-optocoupler/EL357N,values,+ item=transfer_over_temperature condition=t=0C,typical=1.05x,4
-optocoupler/EL357N,values,+ item=transfer_over_temperature condition=t=50C,typical=0.86x,4
-optocoupler/EL357N,values,+ item=transfer_over_temperature condition=t=75C,typical=0.74x,4
-optocoupler/EL357N,values,+ item=transfer_over_temperature condition=t=100C,typical=0.61x,4
 optocoupler/EL357N,values,item=dark_current,typical=1nA,5
 optocoupler/EL357N,values,+ item=fall_time_weak,typical=62us,5
-optocoupler/EL817S,values,+ item=transfer_over_current condition=if=0.5mA,typical=0.335x,4
-optocoupler/EL817S,values,+ item=transfer_over_current condition=if=1mA,typical=0.53x,4
-optocoupler/EL817S,values,+ item=transfer_over_current condition=if=2mA,typical=0.745x,4
-optocoupler/EL817S,values,+ item=transfer_over_current condition=if=10mA,typical=1.15x,4
-optocoupler/EL817S,values,+ item=transfer_over_current condition=if=20mA,typical=1.21x,4
-optocoupler/EL817S,values,+ item=transfer_over_current condition=if=50mA,typical=0.91x,4
-optocoupler/EL817S,values,+ item=transfer_over_temperature condition=t=-40C,typical=1.02x,4
-optocoupler/EL817S,values,+ item=transfer_over_temperature condition=t=0C,typical=1.06x,4
-optocoupler/EL817S,values,+ item=transfer_over_temperature condition=t=50C,typical=0.89x,4
-optocoupler/EL817S,values,+ item=transfer_over_temperature condition=t=75C,typical=0.78x,4
-optocoupler/EL817S,values,+ item=transfer_over_temperature condition=t=100C,typical=0.66x,4
 optocoupler/EL817S,values,item=dark_current,typical=1nA,4
-optocoupler/EL817S,values,+ item=fall_time_weak,typical=100us,4
 # The lines for a given voltage at the output and 125 C, turned round: that voltage at that current.
 logic/CD4093B,values,+ item=output_low condition=vcc=5V|isink=0.36mA,most=0.4V,3,once
 logic/CD4093B,values,+ item=output_low condition=vcc=10V|isink=0.9mA,most=0.5V,3,once
@@ -114,3 +91,689 @@ logic/CD4093B,values,item=input_rise condition=pin=H|vcc=15V,most=10.8V->12.7V,2
 # The function table: with the enable low and DIR high the B side has what the A side has.
 logic/SN74AHCT245,values,+ item=direction_high condition=-,typical=a-to-b,9,once
 logic/SN74LVC245A,values,+ item=direction_high condition=-,typical=a-to-b,11,once
+# Truth tables of analog switches: the form asks for them only since these were read.
+analog-switch/SN74LVC1G66,values,+ item=common,typical=B,15,once
+analog-switch/SN74LVC1G66,values,+ item=chooses,typical=-/A,15,once
+analog-switch/TS3USB30E,values,+ item=common,typical=D+/D-,12,once
+analog-switch/TS3USB30E,values,+ item=chooses,typical=D1+|D1-/D2+|D2-,12,once
+analog-switch/TS3USB30E,values,+ item=enable_active,typical=low,12,once
+analog-switch/FSUSB42,values,+ item=common,typical=D+/D-,2,once
+analog-switch/FSUSB42,values,+ item=chooses,typical=HSD1+|HSD1-/HSD2+|HSD2-,2,once
+analog-switch/FSUSB42,values,+ item=enable_active,typical=low,2,once
+analog-switch/TMUX1108,values,+ item=common,typical=D,23,once
+analog-switch/TMUX1108,values,+ item=chooses,typical=S1/S2/S3/S4/S5/S6/S7/S8,23,once
+analog-switch/TMUX1108,values,+ item=enable_active,typical=high,23,once
+analog-switch/TMUX1119,values,+ item=common,typical=D,20,once
+analog-switch/TMUX1119,values,+ item=chooses,typical=S1/S2,20,once
+analog-switch/TMUX1119,limits,what=amps,high=60mA,3,once
+analog-switch/TMUX1119,values,item=on_time,typical=12ns most=18ns,5,once
+# Recommended pads whose one row is joined to the pad below, which is therefore not in the middle: pad 1 at 0, the drain to the right.
+mosfet/CSD18510Q5B,lands,+ pad=1,x=0 y=0 width=1.372 height=0.71,9,once
+mosfet/CSD18510Q5B,lands,+ pad=2,x=0 y=-1.27 width=1.372 height=0.71,9,once
+mosfet/CSD18510Q5B,lands,+ pad=3,x=0 y=-2.54 width=1.372 height=0.71,9,once
+mosfet/CSD18510Q5B,lands,+ pad=4,x=0 y=-3.81 width=1.372 height=0.71,9,once
+mosfet/CSD18510Q5B,lands,+ pad=5,x=5.931 y=-3.81 width=0.59 height=0.71,9,once
+mosfet/CSD18510Q5B,lands,+ pad=6,x=5.931 y=-2.54 width=0.59 height=0.71,9,once
+mosfet/CSD18510Q5B,lands,+ pad=7,x=5.931 y=-1.27 width=0.59 height=0.71,9,once
+mosfet/CSD18510Q5B,lands,+ pad=8,x=5.931 y=0 width=0.59 height=0.71,9,once
+mosfet/CSD18510Q5B,lands,+ pad=EP,x=3.711 y=-1.905 width=3.85 height=4.52,9,once
+mosfet/CSD18543Q3A,lands,+ pad=1,x=0 y=0 width=0.6 height=0.3,9,once
+mosfet/CSD18543Q3A,lands,+ pad=2,x=0 y=-0.65 width=0.6 height=0.3,9,once
+mosfet/CSD18543Q3A,lands,+ pad=3,x=0 y=-1.3 width=0.6 height=0.3,9,once
+mosfet/CSD18543Q3A,lands,+ pad=4,x=0 y=-1.95 width=0.6 height=0.3,9,once
+mosfet/CSD18543Q3A,lands,+ pad=5,x=3.0825 y=-1.95 width=0.635 height=0.3,9,once
+mosfet/CSD18543Q3A,lands,+ pad=6,x=3.0825 y=-1.3 width=0.635 height=0.3,9,once
+mosfet/CSD18543Q3A,lands,+ pad=7,x=3.0825 y=-0.65 width=0.635 height=0.3,9,once
+mosfet/CSD18543Q3A,lands,+ pad=8,x=3.0825 y=0 width=0.635 height=0.3,9,once
+mosfet/CSD18543Q3A,lands,+ pad=EP,x=1.8775 y=-0.975 width=1.775 height=2.45,9,once
+mosfet/CSD19533Q5A,lands,+ pad=1,x=0 y=0 width=0.75 height=0.675,10,once
+mosfet/CSD19533Q5A,lands,+ pad=2,x=0 y=-1.27 width=0.75 height=0.675,10,once
+mosfet/CSD19533Q5A,lands,+ pad=3,x=0 y=-2.54 width=0.75 height=0.675,10,once
+mosfet/CSD19533Q5A,lands,+ pad=4,x=0 y=-3.81 width=0.75 height=0.675,10,once
+mosfet/CSD19533Q5A,lands,+ pad=5,x=5.5525 y=-3.81 width=0.655 height=0.675,10,once
+mosfet/CSD19533Q5A,lands,+ pad=6,x=5.5525 y=-2.54 width=0.655 height=0.675,10,once
+mosfet/CSD19533Q5A,lands,+ pad=7,x=5.5525 y=-1.27 width=0.655 height=0.675,10,once
+mosfet/CSD19533Q5A,lands,+ pad=8,x=5.5525 y=0 width=0.655 height=0.675,10,once
+mosfet/CSD19533Q5A,lands,+ pad=EP,x=3.0775 y=-1.905 width=4.295 height=4.51,10,once
+linear-regulator/TPS7A91,values,item=input_capacitor,typical=-,4,once
+linear-regulator/TPS7A91,values,item=output_capacitor,typical=-,4,once
+# How far below its supply a protector bears its pins at a charger, and what the form left out: what its outputs have inside, and the
+# ends of its voltages where they stand in another table than the typical ones.
+cell-protector/FS312F,values,+ item=below_supply condition=pin=CS,typical=24V,6,once
+cell-protector/FS312F,values,+ item=below_supply condition=pin=OC,typical=24V,6,once
+cell-protector/HY2120,values,+ item=below_supply condition=pin=CS,typical=33V,8,once
+cell-protector/HY2120,values,+ item=below_supply condition=pin=OC,typical=33V,8,once
+cell-protector/BQ2970,values,+ item=below_supply condition=pin=V-,typical=28V,4,once
+cell-protector/BQ2970,values,+ item=below_supply condition=pin=COUT,typical=28V,4,once
+cell-protector/BQ2970,values,part=BQ29700DSER item=full,least=4.265V most=4.285V,6,once
+cell-protector/BQ2970,values,+ part=BQ29700DSER item=full_release,typical=4.175V,6,once
+cell-protector/BQ2970,values,part=BQ29700DSER item=discharge_trip,least=0.090V most=0.110V,6,once
+cell-protector/BQ2970,values,part=BQ29707DSER item=full,least=4.270V most=4.290V,6,once
+cell-protector/BQ2970,values,+ part=BQ29707DSER item=full_release,typical=4.180V,6,once
+cell-protector/BQ2970,values,part=BQ29707DSER item=discharge_trip,least=0.080V most=0.100V,6,once
+cell-protector/BQ2970,values,item=empty,least=2.75V most=2.85V,6,once
+cell-protector/BQ2970,values,item=empty_release,typical=2.9V,6,once
+cell-protector/BQ2970,values,item=output_high_ohms,typical=3.3kohm,5,once
+cell-protector/BQ2970,values,item=output_low_ohms,typical=13kohm,5,once
+# The tab of a TO-263 beside its two legs; and a case whose two pads below are a drain and a source.
+mosfet/CSD19532KTT,lands,+ pad=1,x=0 y=0 width=3.82 height=1.05,14,once
+mosfet/CSD19532KTT,lands,+ pad=3,x=0 y=-5.08 width=3.82 height=1.05,14,once
+mosfet/CSD19532KTT,lands,+ pad=EP,x=10.3 y=-2.54 width=7.48 height=8.55,14,once
+mosfet/CSD19535KTT,lands,+ pad=1,x=0 y=0 width=3.82 height=1.05,14,once
+mosfet/CSD19535KTT,lands,+ pad=3,x=0 y=-5.08 width=3.82 height=1.05,14,once
+mosfet/CSD19535KTT,lands,+ pad=EP,x=10.3 y=-2.54 width=7.48 height=8.55,14,once
+mosfet/CSD19536KTT,lands,+ pad=1,x=0 y=0 width=3.82 height=1.05,14,once
+mosfet/CSD19536KTT,lands,+ pad=3,x=0 y=-5.08 width=3.82 height=1.05,14,once
+mosfet/CSD19536KTT,lands,+ pad=EP,x=10.3 y=-2.54 width=7.48 height=8.55,14,once
+mosfet/CSD17571Q2,lands,+ pad=1,x=0 y=0 width=0.455 height=0.4,9,once
+mosfet/CSD17571Q2,lands,+ pad=2,x=0 y=-0.65 width=0.455 height=0.4,9,once
+mosfet/CSD17571Q2,lands,+ pad=3,x=0 y=-1.3 width=0.455 height=0.4,9,once
+mosfet/CSD17571Q2,lands,+ pad=4,x=1.845 y=-1.3 width=0.455 height=0.4,9,once
+mosfet/CSD17571Q2,lands,+ pad=5,x=1.845 y=-0.65 width=0.455 height=0.4,9,once
+mosfet/CSD17571Q2,lands,+ pad=6,x=1.845 y=0 width=0.455 height=0.4,9,once
+mosfet/CSD17571Q2,lands,+ pad=EP,x=0.9225 y=-0.325 width=1.1 height=1.05,9,once
+mosfet/CSD17571Q2,lands,+ pad=EP2,x=1.0185 y=-1.3 width=0.85 height=0.4,9,once
+mosfet/CSD19532KTT,case,item=tab_length,least=1.17mm most=1.40mm,13,once
+# One cell each of converters, comparators, amplifiers and a transceiver, on which the readers did not agree.
+step-down/TPS54560,values,item=duty_most,typical=100%,13,once
+step-down/TPS54560,limits,what=over-supply pin=BOOT,high=8V,5,once
+step-down/TPS54560,values,item=counts_from,typical=SW,5,once
+step-down/TPS54260,values,item=overload,typical=foldback,21,once
+step-down/LMR14030,values,item=enable_fall,least=- typical=- most=-,5,once
+step-down/LMR23630,limits,what=over-supply pin=BOOT,high=5.5V,6,once
+step-down/LMR23630,values,item=counts_from condition=pin=BOOT,typical=SW,6,once
+buck-boost/TPS63020,values,item=lockout_rise,least=- typical=1.7V most=-,6,once
+buck-boost/TPS631000,values,item=in_low_ohms,typical=50mohm,5,once
+buck-boost/TPS631000,values,item=out_low_ohms,typical=50mohm,5,once
+buck-boost/TPS631000,values,item=out_high_ohms,typical=85mohm,5,once
+comparator/LMV393,values,item=output_low,condition=isink=?->isink=4mA,6,once
+comparator/TLV3201,values,item=delay_falling condition=overdrive=20mV,most=50ns,5,once
+comparator/TLV3201,values,item=delay_falling condition=overdrive=100mV,most=50ns,5,once
+comparator/TLV3201,values,item=delay_rising condition=overdrive=20mV,most=50ns,5,once
+comparator/TLV3201,values,item=delay_rising condition=overdrive=100mV,most=50ns,5,once
+comparator/TLV3201,values,item=delay_falling condition=overdrive=-,most=55ns,5,once
+comparator/TLV3201,values,item=delay_rising condition=overdrive=-,most=55ns,5,once
+comparator/TLV7031,values,item=supply_current_of,typical=one,8,once
+current-sense-amplifier/INA193,values,item=gain_error,typical=0.2%,5,once
+current-sense-amplifier/INA213,values,item=gain_error,typical=0.02%,6,once
+efuse/TPS25961,values,item=overvoltage_rise,least=1.2V typical=1.24V most=1.27V,6,once
+efuse/TPS25961,values,item=overvoltage_fall,least=1.1V typical=1.13V most=1.161V,6,once
+efuse/TPS25961,values,item=slope_open,typical=5.17V/ms,7,once
+step-down/LMR14030,case,item=below_across,least=1.65mm most=2.40mm,29,once
+step-down/LMR14030,case,item=below_along,least=2.65mm most=3.10mm,29,once
+step-down/LMR14030,case,item=land_centres,typical=5.75mm,30,once
+step-down/LMR14030,case,item=land_length,typical=2.2mm,30,once
+step-down/LMR14030,case,item=land_width,typical=0.5mm,30,once
+step-down/LMR23630,values,item=lockout_hysteresis,typical=-,7,once
+# The table has one line for the inputs and below it two: what may lie between them, and what on both.
+current-sense-amplifier/INA193,limits,what=absolute pin=VIN+,low=-18V->-16V high=18V->80V,4,once
+current-sense-amplifier/INA193,limits,what=absolute pin=VIN-,low=-18V->-16V high=18V->80V,4,once
+step-down/LMR23630,values,+ item=inner_voltage,typical=4.1V,8,once
+step-down/LMR23630,values,+ item=inner_capacitor,typical=2.2uF,5,once
+# A pin or two of each, and the currents of two transistors that their first page tells for the silicon and for the case.
+can/SN65HVD230,pins,pad=5,kind=analog,5,once
+tvs/SZNUP2105,pins,pad=1,name=IO1,1,once
+tvs/SZNUP2105,pins,pad=2,name=IO2,1,once
+mosfet/CSD19532Q5B,limits,what=theta-ja,high=50C/W,3,once
+mosfet/CSD19532Q5B,values,item=case_amps,typical=- most=140A,1,once
+mosfet/CSD19532Q5B,values,item=case_amps_package,typical=- most=100A,1,once
+diode/BAW56L,values,item=surge_time,typical=8.3ms,1,once
+mosfet/CSD19532Q5B,lands,+ pad=1,x=0 y=0 width=1.372 height=0.71,9,once
+mosfet/CSD19532Q5B,lands,+ pad=2,x=0 y=-1.27 width=1.372 height=0.71,9,once
+mosfet/CSD19532Q5B,lands,+ pad=3,x=0 y=-2.54 width=1.372 height=0.71,9,once
+mosfet/CSD19532Q5B,lands,+ pad=4,x=0 y=-3.81 width=1.372 height=0.71,9,once
+mosfet/CSD19532Q5B,lands,+ pad=5,x=5.931 y=-3.81 width=0.59 height=0.71,9,once
+mosfet/CSD19532Q5B,lands,+ pad=6,x=5.931 y=-2.54 width=0.59 height=0.71,9,once
+mosfet/CSD19532Q5B,lands,+ pad=7,x=5.931 y=-1.27 width=0.59 height=0.71,9,once
+mosfet/CSD19532Q5B,lands,+ pad=8,x=5.931 y=0 width=0.59 height=0.71,9,once
+mosfet/CSD19532Q5B,lands,+ pad=EP,x=3.711 y=-1.905 width=3.85 height=4.52,9,once
+# Again one cell each.
+charger/BQ21040,values,item=charge_current condition=rset=52kohm,typical=10mA,5,once
+reference/LM4128,values,item=output_capacitor,least=0F,12,once
+step-up/TLV61046A,values,item=output_voltage,least=- typical=- most=-,5,once
+step-up/TLV61046A,values,item=rectifier,typical=diode,8,once
+linear-regulator/NCV8664C,values,item=loaded_current,typical=3.1mA most=15mA,3,once
+mosfet/NVMFS5C460NL,values,item=reverse_capacitance,typical=25pF,2,once
+bipolar/BC817L,values,item=gain condition=ic=500mA|vce=1.0V,least=40x,2,once
+mosfet/NVMFS5C460NL,lands,+ pad=1,x=0 y=0 width=1 height=0.75,7,once
+mosfet/NVMFS5C460NL,lands,+ pad=2,x=0 y=-1.27 width=1 height=0.75,7,once
+mosfet/NVMFS5C460NL,lands,+ pad=3,x=0 y=-2.54 width=1 height=0.75,7,once
+mosfet/NVMFS5C460NL,lands,+ pad=4,x=0 y=-3.81 width=1 height=0.75,7,once
+mosfet/NVMFS5C460NL,lands,+ pad=EP,x=3.73 y=-1.905 width=4.53 height=4.56,7,once
+# What the sensors of a motor say, H1 first, and between which wires its maker puts the voltage then; and its speed without a load.
+brushless/DB22M01,values,+ item=free_speed,typical=7000rpm,1,once
+brushless/DB28M01,values,+ item=free_speed,typical=13500rpm,1,once
+brushless/DB42S03,values,+ item=step condition=halls=001,typical=VW,1,once
+brushless/DB42S03,values,+ item=step condition=halls=010,typical=UV,1,once
+brushless/DB42S03,values,+ item=step condition=halls=011,typical=UW,1,once
+brushless/DB42S03,values,+ item=step condition=halls=100,typical=WU,1,once
+brushless/DB42S03,values,+ item=step condition=halls=101,typical=VU,1,once
+brushless/DB42S03,values,+ item=step condition=halls=110,typical=WV,1,once
+brushless/DB42S03,values,+ item=free_speed,typical=6200rpm,1,once
+brushless/DB42M01,values,+ item=step condition=halls=001,typical=VW,1,once
+brushless/DB42M01,values,+ item=step condition=halls=010,typical=UV,1,once
+brushless/DB42M01,values,+ item=step condition=halls=011,typical=UW,1,once
+brushless/DB42M01,values,+ item=step condition=halls=100,typical=WU,1,once
+brushless/DB42M01,values,+ item=step condition=halls=101,typical=VU,1,once
+brushless/DB42M01,values,+ item=step condition=halls=110,typical=WV,1,once
+brushless/DB42M01,values,+ item=free_speed,typical=7800rpm,1,once
+brushless/DB43M048030-A,values,+ item=step condition=halls=001,typical=WV,1,once
+brushless/DB43M048030-A,values,+ item=step condition=halls=010,typical=VU,1,once
+brushless/DB43M048030-A,values,+ item=step condition=halls=011,typical=WU,1,once
+brushless/DB43M048030-A,values,+ item=step condition=halls=100,typical=UW,1,once
+brushless/DB43M048030-A,values,+ item=step condition=halls=101,typical=UV,1,once
+brushless/DB43M048030-A,values,+ item=step condition=halls=110,typical=VW,1,once
+brushless/DB43M048030-A,values,+ item=free_speed,typical=3900rpm,1,once
+brushless/DB59C024035-A,values,+ item=step condition=halls=001,typical=WV,1,once
+brushless/DB59C024035-A,values,+ item=step condition=halls=010,typical=VU,1,once
+brushless/DB59C024035-A,values,+ item=step condition=halls=011,typical=WU,1,once
+brushless/DB59C024035-A,values,+ item=step condition=halls=100,typical=UW,1,once
+brushless/DB59C024035-A,values,+ item=step condition=halls=101,typical=UV,1,once
+brushless/DB59C024035-A,values,+ item=step condition=halls=110,typical=VW,1,once
+brushless/DB59C024035-A,values,+ item=free_speed,typical=4500rpm,1,once
+brushless/DB80S048030-A,values,+ item=step condition=halls=001,typical=WV,1,once
+brushless/DB80S048030-A,values,+ item=step condition=halls=010,typical=VU,1,once
+brushless/DB80S048030-A,values,+ item=step condition=halls=011,typical=WU,1,once
+brushless/DB80S048030-A,values,+ item=step condition=halls=100,typical=UW,1,once
+brushless/DB80S048030-A,values,+ item=step condition=halls=101,typical=UV,1,once
+brushless/DB80S048030-A,values,+ item=step condition=halls=110,typical=VW,1,once
+brushless/DB80S048030-A,values,+ item=free_speed,typical=4100rpm,1,once
+brushless/DF45M024053-A2,values,+ item=step condition=halls=001,typical=WV,1,once
+brushless/DF45M024053-A2,values,+ item=step condition=halls=010,typical=VU,1,once
+brushless/DF45M024053-A2,values,+ item=step condition=halls=011,typical=WU,1,once
+brushless/DF45M024053-A2,values,+ item=step condition=halls=100,typical=UW,1,once
+brushless/DF45M024053-A2,values,+ item=step condition=halls=101,typical=UV,1,once
+brushless/DF45M024053-A2,values,+ item=step condition=halls=110,typical=VW,1,once
+brushless/DF45M024053-A2,values,+ item=free_speed,typical=6700rpm,1,once
+brushless/DF45M024053-A2,limits,+ what=operating pin=VHall,low=3.3V high=18V,1,once
+brushless/DB80S048030-A,limits,+ what=operating pin=VHALL,low=4.5V high=24V,1,once
+brushless/DB80S048030-A,pins,pad=4,name=4.5~24V->VHALL,1,once
+brushless/DB42M01,values,item=diameter,least=- typical=42mm most=-,1,once
+brushless/DB43M048030-A,values,item=diameter,least=- typical=42mm most=-,1,once
+brushless/DF45M024053-A2,values,item=diameter,typical=43.2mm,1,once
+optocoupler/6N137M,values,item=saturation,typical=0.4V most=0.6V,5,once
+optocoupler/6N137M,values,+ item=lit,typical=low,2,once
+optocoupler/6N137M,values,+ item=enable_low,most=0.8V,4,once
+optocoupler/6N137M,values,+ item=enable_high,least=2.0V,4,once
+optocoupler/6N137M,values,+ item=enable_current,typical=0.7mA most=1.6mA,5,once
+optocoupler/6N137M,limits,+ what=over-supply pin=VE,high=0.5V,4,once
+optocoupler/6N137M,limits,+ what=absolute pin=VE,high=5.5V,4,once
+optocoupler/TLP2361,values,item=saturation,typical=0.12V most=0.4V condition=if=2mA|ic=3.2mA,4,once
+optocoupler/TLP2361,values,+ item=saturation_high,typical=0.13V most=1.0V condition=ic=3.2mA,4,once
+optocoupler/TLP2361,values,+ item=lit,typical=low,2,once
+optocoupler/TLP2361,lands,+ part=all pad=1,x=-3.15 y=1.27 width=1.2 height=0.8,11,once
+optocoupler/TLP2361,lands,+ part=all pad=3,x=-3.15 y=-1.27 width=1.2 height=0.8,11,once
+optocoupler/TLP2361,lands,+ part=all pad=4,x=3.15 y=-1.27 width=1.2 height=0.8,11,once
+optocoupler/TLP2361,lands,+ part=all pad=5,x=3.15 y=0 width=1.2 height=0.8,11,once
+optocoupler/TLP2361,lands,+ part=all pad=6,x=3.15 y=1.27 width=1.2 height=0.8,11,once
+optocoupler/TLP2361,case,item=height,least=2.0mm typical=2.1mm most=2.2mm,15,once
+optocoupler/HCPL-3120,values,item=saturation,typical=0.1V most=0.5V condition=ic=100mA,14,once
+optocoupler/HCPL-3120,values,+ item=saturation_high condition=ic=100mA,typical=3V most=4V,14,once
+optocoupler/HCPL-3120,values,+ item=saturation_high condition=ic=1.5A,typical=4V,14,once
+optocoupler/HCPL-3120,values,+ item=lit,typical=high,2,once
+optocoupler/HCPL-3120,values,+ item=lockout_rise,least=11.0V typical=12.3V most=13.5V,14,once
+optocoupler/HCPL-3120,values,+ item=lockout_fall,least=9.5V typical=10.7V most=12.0V,14,once
+optocoupler/HCPL-3120,case,item=height part=HCPL-3120-500E,most=4.46mm,5,once
+digital-isolator/ISO1540,values,+ item=output_low_2 condition=isink=0.5mA..35mA,most=0.4V,10,once
+digital-isolator/ISO1540,values,+ item=delay_rise_12,typical=31ns most=62ns,12,once
+digital-isolator/ISO1540,values,+ item=delay_fall_12,typical=70ns most=139ns,12,once
+digital-isolator/ISO1540,values,+ item=delay_rise_21,typical=55ns most=80ns,12,once
+digital-isolator/ISO1540,values,+ item=delay_fall_21,typical=47ns most=85ns,12,once
+digital-isolator/ISO1640,values,+ item=output_low_2 condition=isink=0.5mA..50mA,most=0.4V,14,once
+digital-isolator/ISO1640,values,+ item=delay_rise_12,typical=21ns most=28ns,20,once
+digital-isolator/ISO1640,values,+ item=delay_fall_12,typical=51ns most=70ns,20,once
+digital-isolator/ISO1640,values,+ item=delay_rise_21,typical=51ns most=57ns,20,once
+digital-isolator/ISO1640,values,+ item=delay_fall_21,typical=60ns most=88ns,20,once
+digital-isolator/ISO1640,values,+ item=lockout_rise_1,typical=2.7V most=2.9V,8,once
+digital-isolator/ISO1640,values,+ item=lockout_rise_2,typical=2V most=2.25V,8,once
+digital-isolator/ISO1540,values,item=input_high condition=pin=SCL2|vcc=-,least=0.7xVCC,6
+digital-isolator/ISO1540,values,item=input_low condition=pin=SCL2|vcc=-,most=0.3xVCC,6
+digital-isolator/ADUM1201,values,+ item=output_low_loaded condition=isink=4mA,typical=0.2V most=0.4V,4,once
+digital-isolator/ADUM1201,values,+ item=output_high_loaded condition=isource=4mA,typical=0.2V most=0.5V,4,once
+digital-isolator/ADUM1201,values,item=input_high condition=pin=VIA|vcc=4.5V..5.5V,least=0.7xVCC,4
+digital-isolator/ADUM1201,values,item=input_low condition=pin=VIA|vcc=4.5V..5.5V,most=0.3xVCC,4
+digital-isolator/ADUM1201,values,item=input_high condition=pin=VIB|vcc=4.5V..5.5V,least=0.7xVCC,4
+digital-isolator/ADUM1201,values,item=input_low condition=pin=VIB|vcc=4.5V..5.5V,most=0.3xVCC,4
+digital-isolator/ADUM1201,values,item=input_high condition=pin=VIA|vcc=2.7V..3.6V,least=0.7xVCC,6
+digital-isolator/ADUM1201,values,item=input_low condition=pin=VIA|vcc=2.7V..3.6V,most=0.3xVCC,6
+digital-isolator/ADUM1201,values,item=input_high condition=pin=VIB|vcc=2.7V..3.6V,least=0.7xVCC,6
+digital-isolator/ADUM1201,values,item=input_low condition=pin=VIB|vcc=2.7V..3.6V,most=0.3xVCC,6
+digital-isolator/ADUM1201,source,item=number value=ADUM1201BRZ-RL7,differs=data_rate=10Mbit/s,5
+rs232/MAX232,values,+ item=delay_receive,typical=500ns,5,once
+rs232/MAX232,values,+ item=driver_slew,typical=3V/us,5,once
+rs232/MAX232,values,+ item=pump_volts,typical=8.5V,10,once
+rs232/MAX3232,values,+ item=delay_receive,typical=300ns,6,once
+rs232/TRS3221E,values,+ item=delay_receive,typical=150ns,8,once
+rs232/TRS3221E,values,+ item=pump_volts,typical=5.5V,4,once
+lin/TJA1027,values,+ item=start_mode,typical=sleep,6,once
+lin/TJA1027,values,+ item=normal_delay,least=9us typical=18us most=30us,13,once
+lin/TJA1027,values,+ item=sleep_delay,least=2us typical=6us most=10us,13,once
+lin/TJA1027,values,+ item=wake_dominant,least=30us typical=80us most=150us,13,once
+lin/TJA1027,values,+ item=lockout,least=1.6V typical=3.1V most=3.9V,11,once
+lin/TJA1027,values,+ item=lockout_rise,least=2.3V typical=3.4V most=4.3V,11,once
+lin/TLIN1029-Q1,values,+ item=start_mode,typical=standby,25,once
+lin/TLIN1029-Q1,values,+ item=normal_delay,least=2us most=50us,9,once
+lin/TLIN1029-Q1,values,+ item=sleep_delay,least=2us most=15us,9,once
+lin/TLIN1029-Q1,values,+ item=wake_dominant,least=25us typical=65us most=150us,9,once
+lin/TLIN1029-Q1,values,+ item=lockout,least=2.9V most=3.85V,6,once
+lin/TJA1027,case,item=land_pitch,typical=1.27mm,B3,once
+lin/TJA1027,case,item=land_outer,typical=6.6mm,B3,once
+lin/TJA1027,case,item=land_inner,typical=4mm,B3,once
+lin/TJA1027,case,item=land_length,typical=1.3mm,B3,once
+lin/TJA1027,case,item=land_width,typical=0.6mm,B3,once
+fan/9GA0412P6G001,values,+ item=speed_least,typical=3800rpm,34,once
+fan/9GA0412P6G001,values,+ item=tach_current,most=5mA,618,once
+fan/9GA0412P6G001,values,+ item=tach_low,most=0.6V,618,once
+fan/9GA0412P6G001,values,+ item=tach_volts,most=30V,618,once
+fan/9GA0412P6G001,values,+ item=input_high condition=pin=PWM,least=4.75V,623,once
+fan/9GA0412P6G001,values,+ item=input_low condition=pin=PWM,most=0.4V,623,once
+switch/JS202011,values,item=closes,typical=1-2/2-3/4-5/5-6,3,once
+switch/JS202011,case,item=height,typical=5.5mm,3,once
+switch/JS202011,case,+ item=lever_along,typical=1.5mm,3,once
+switch/JS202011,case,+ item=lever_across,typical=1.5mm,3,once
+switch/D2F,case,+ item=height,typical=11.5mm,4,once
+switch/PEC11R,case,item=height,typical=6.5mm,2,once
+switch/PEC11R,case,+ item=bush,typical=7mm,2,once
+switch/PEC11R,case,item=pitch,typical=2.5mm,2,once
+switch/JS202011,case,item=leads_down,typical=3.0mm,3,once
+level-shifter/SN74LVC1T45,values,+ item=direction_high,typical=a-to-b,14,once
+level-shifter/SN74LVC2T45,values,+ item=direction_high,typical=a-to-b,15,once
+level-shifter/TXB0102,values,+ item=enable_active,typical=high,3,once
+level-shifter/TXB0108,values,+ item=enable_active,typical=high,4,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A1,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A2,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A3,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A4,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A5,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A6,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A7,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=A8,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B1,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B2,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B3,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B4,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B5,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B6,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B7,most=2uA,7,once
+level-shifter/TXB0108,values,item=input_current condition=pin=B8,most=2uA,7,once
+mosfet/CSD17575Q3,limits,what=theta-ja,high=55C/W,3,once
+mosfet/CSD17575Q3,values,item=case_amps,most=182A,1,once
+mosfet/CSD17575Q3,values,item=case_amps_package,most=60A,1,once
+cell/INR21700-P42A,case,item=body_across,most=70.15mm,1,once
+cell/INR21700-P42A,case,item=body_along,most=21.55mm,1,once
+cell/INR21700-P42A,case,item=height,most=21.55mm,1,once
+cell/INR18650-P28A,values,item=charge_current,most=8.4A,1,once
+bridge/DF10S,values,item=amps_temperature,typical=40C,2,once
+crystal/ECS-34B,values,item=parabola,least=-0.040ppm typical=-0.034ppm most=-0.028ppm,1,once
+diode/MURS320,values,item=surge_time,typical=8.3ms,2,once
+supervisor/MAX809,values,item=output_low part=MAX809TEUR+T,condition=isink=1.2mA|vcc=?->isink=1.2mA|vcc=2.92V,3,once
+supervisor/MAX809,values,item=output_high part=MAX809TEUR+T,condition=isource=500uA|vcc=?->isource=500uA|vcc=3.23V..,3,once
+supervisor/MAX809,values,item=supply_current part=MAX809TEUR+T,condition=vcc=?->vcc=..3.6V,2,once
+supervisor/MAX809,values,item=output_low part=MAX809SEUR+T,condition=isink=1.2mA|vcc=?->isink=1.2mA|vcc=2.78V,3,once
+supervisor/MAX809,values,item=output_high part=MAX809SEUR+T,condition=isource=500uA|vcc=?->isource=500uA|vcc=3.08V..,3,once
+supervisor/MAX809,values,item=supply_current part=MAX809SEUR+T,condition=vcc=?->vcc=..3.6V,2,once
+supervisor/MAX809,values,item=output_low part=MAX809LEUR+T,condition=isink=3.2mA|vcc=?->isink=3.2mA|vcc=4.40V,3,once
+supervisor/MAX809,values,item=supply_current part=MAX809LEUR+T,condition=vcc=?->vcc=..5.5V,2,once
+supervisor/MAX809,values,item=valid_from,typical=-,3,once
+mosfet/AOD409,pins,pad=2,name=D kind=cut,B1,once
+mosfet/AOD4185,pins,pad=2,name=D kind=cut,B1,once
+mosfet/AOD409,case,item=land_tab_width,least=- typical=6.25mm,B1,once
+mosfet/AOD409,case,item=land_tab_length,least=- typical=6.80mm,B1,once
+mosfet/AOD409,case,item=land_inner,typical=1.70mm,B1,once
+mosfet/AOD409,case,item=land_centres,typical=6.60mm->-,B1,once
+mosfet/AOD4185,case,item=land_tab_width,least=- typical=6.25mm,B1,once
+mosfet/AOD4185,case,item=land_tab_length,least=- typical=6.80mm,B1,once
+mosfet/AOD4185,case,item=land_inner,typical=1.70mm,B1,once
+mosfet/AOD4185,case,item=land_centres,typical=6.60mm->-,B1,once
+mosfet/AOD409,case,item=land_below_across,least=-,B1,once
+mosfet/AOD409,case,item=land_below_along,least=-,B1,once
+mosfet/AOD4185,case,item=land_below_across,least=6.80mm->-,B1,once
+mosfet/AOD4185,case,item=land_below_along,least=6.25mm->-,B1,once
+supervisor/MAX809,case,item=pitch,least=0.889mm most=1.016mm,8,once
+bipolar/MJD44H11,pins,pad=2,kind=passive->cut,9,once
+bipolar/MJD44H11,pins,pad=EP,kind=passive,9,once
+bipolar/MJD44H11,pins,pad=4,name=C kind=cut,1,once
+diode/MBRD835L,pins,pad=4,name=K kind=cut,1,once
+diode/MBRD835L,pins,pad=EP,kind=passive,6,once
+bipolar/MJD44H11,case,item=tab_length,least=0.89mm most=1.27mm,9,once
+step-down/TPS54360,limits,what=operating pin=VIN,low=4.5V,1,once
+step-down/TPS54360,values,item=shutdown_release,typical=164C,20,once
+step-down/LMR43610-Q1,values,item=inductor,typical=3.3uH condition=vout=?->vout=5V,40,once
+step-down/LMR43610-Q1,values,item=output_capacitor,condition=vout=?->vout=5V,40,once
+step-down/LMR43610-Q1,values,item=input_capacitor,typical=-,31,once
+zener/MM3Z,case,item=land_centres,typical=2.230mm,7,once
+zener/MM3Z,case,item=land_outer,typical=-,7,once
+zener/MM3Z,case,item=land_inner,typical=-,7,once
+linear-regulator/XC6206,values,item=line_regulation,condition=vin=?->vin=vout+1V..6V,4,once
+linear-regulator/XC6206,case,item=height,least=1.0mm typical=1.1mm most=1.2mm,13,once
+diode/RB521S30,values,item=surge_time,typical=8.3ms,1,once
+oscillator/ASE,values,item=edge,condition=cl=?->cl=15pF,1,once
+op-amp/OPA1678,values,item=swing_low condition=rl=2kohm,least=- most=0.8V,8,once
+reference/LM4040,pins,pad=3,name=NC,4,once
+reference/LM4040,values,item=startup_time,least=-,28,once
+mosfet/FQP30N06L,pins,pad=EP,kind=passive,8,once
+mosfet/FQP30N06L,case,item=pads,typical=4x,8,once
+load-switch/LM73100,pins,pad=4,kind=analog,3,once
+load-switch/LM73100,limits,what=absolute pin=IN,low=-15V,4,once
+load-switch/LM73100,values,item=limit_current,typical=21.9A,6,once
+load-switch/LM73100,values,item=limit_delay,typical=500ns,7,once
+charger/BQ25302,pins,pad=5,kind=input,4,once
+reference/LM4040,limits,what=amps,high=25mA->15mA,5,once
+reference/LTC6655,limits,what=amps,high=5mA,5,once
+reference/LTC6655,limits,what=junction,high=150C,2,once
+reference/LTC6655,values,item=output_capacitor,typical=-,13,once
+relay/G5Q,values,item=case_x,typical=3.81mm,4,once
+relay/G5Q,values,item=case_y,typical=-8.82mm,4,once
+relay/G5LE,values,item=case_x,typical=8.70mm,2,once
+relay/G5LE,case,item=height,typical=-,2,once
+tvs/SM8S,case,item=below_along,least=9.5mm most=10.5mm,5,once
+tvs/SM8S,case,item=tab_width,least=- most=-,5,once
+tvs/SM8S,case,item=tab_length,least=- most=-,5,once
+crystal/ABM8,case,item=span,least=3.00mm typical=3.20mm most=3.40mm,2,once
+crystal/ABM8,case,item=body_across,least=3.00mm typical=3.20mm most=3.40mm,2,once
+crystal/ABM8,case,item=body_along,least=2.30mm typical=2.50mm most=2.70mm,2,once
+crystal/ABM8,case,item=lead_length,least=0.80mm typical=0.90mm most=1.00mm,2,once
+crystal/ABM8,case,item=lead_width,least=0.70mm typical=0.80mm most=0.90mm,2,once
+crystal/ABM8,case,item=land_inner,typical=1.0mm,2,once
+crystal/ABM8,case,item=land_length,typical=1.3mm,2,once
+crystal/ABM8,case,item=land_width,typical=1.05mm,2,once
+crystal/ABM8,lands,+ part=all pad=1,x=-1.15 y=-0.875 width=1.3 height=1.05,2,once
+crystal/ABM8,lands,+ part=all pad=2,x=1.15 y=-0.875 width=1.3 height=1.05,2,once
+crystal/ABM8,lands,+ part=all pad=3,x=1.15 y=0.875 width=1.3 height=1.05,2,once
+crystal/ABM8,lands,+ part=all pad=4,x=-1.15 y=0.875 width=1.3 height=1.05,2,once
+gate-driver/UCC27201A,case,item=land_centres part=UCC27201ADDAR,typical=5.75mm,36,once
+gate-driver/UCC27201A,case,item=land_length part=UCC27201ADDAR,typical=2.2mm,36,once
+gate-driver/UCC27201A,case,item=land_width part=UCC27201ADDAR,typical=0.5mm,36,once
+gate-driver/UCC27201A,case,item=land_below_across part=UCC27201ADDAR,typical=2.94mm,36,once
+gate-driver/UCC27201A,case,item=land_below_along part=UCC27201ADDAR,typical=4.89mm,36,once
+crystal/X3225-YXC,lands,+ part=all pad=1,x=-1.1 y=-0.85 width=1.4 height=1.2,1,once
+crystal/X3225-YXC,lands,+ part=all pad=2,x=1.1 y=-0.85 width=1.4 height=1.2,1,once
+crystal/X3225-YXC,lands,+ part=all pad=3,x=1.1 y=0.85 width=1.4 height=1.2,1,once
+crystal/X3225-YXC,lands,+ part=all pad=4,x=-1.1 y=0.85 width=1.4 height=1.2,1,once
+gate-driver/FAN7388,limits,+ what=over-supply pin=VB1,high=25V,5,once
+gate-driver/FAN7388,limits,+ what=over-supply pin=VB2,high=25V,5,once
+gate-driver/FAN7388,limits,+ what=over-supply pin=VB3,high=25V,5,once
+gate-driver/IRS2003,limits,+ what=over-supply pin=VB,high=25V,2,once
+gate-driver/IRS21867,limits,+ what=over-supply pin=VB,high=25V,4,once
+shunt/WSLF2512,case,item=height,least=0.32mm typical=0.35mm most=0.38mm,2,once
+optocoupler/SFH617A,case,item=height,least=3.25mm typical=3.85mm most=4.4mm,7,once
+connector/B-PH,values,item=crimp,typical=SPH-002T-P0.5S,2,once
+connector/B-ZR,limits,what=amps,high=1.0A,1,once
+connector/B-ZR,values,item=mates part=B2B-ZR(LF)(SN),typical=ZHR-2,3,once
+connector/B-ZR,values,item=mates part=B4B-ZR(LF)(SN),typical=ZHR-4,3,once
+connector/B-ZR,values,item=wire,least=26AWG most=32AWG,1,once
+gate-driver/MIC4605,limits,what=operating pin=VDD,low=5.5V,3,once
+gate-driver/MIC4605,limits,what=absolute pin=PWM,low=-0.3V,3,once
+gate-driver/MIC4605,limits,what=over-supply pin=PWM,high=0.3V,3,once
+gate-driver/MIC4605,values,item=counts_from condition=pin=PWM,typical=VDD,3,once
+mosfet/BSC010N04LS,values,item=gate_charge condition=vgs=10V|vds=20V|id=50A,typical=95nC most=133nC,4,once
+mosfet/BSC010N04LS,values,item=gate_charge condition=vgs=4.5V|vds=20V|id=50A,typical=49nC most=69nC,4,once
+mosfet/BSC010N04LS,values,item=gate_charge condition=vgs=0V..10V|vds=20V|id=50A,typical=- most=-,4,once
+mosfet/BSC010N04LS,values,item=gate_charge condition=vgs=0V..4.5V|vds=20V|id=50A,typical=- most=-,4,once
+linear-regulator/AP2127,pins,pad=4,name=NC,3,once
+linear-regulator/AP2127,values,item=current_limit,least=300mA typical=400mA,5,once
+linear-regulator/AP2127,values,item=short_current,typical=50mA,5,once
+gate-driver/IRS2003,limits,what=absolute pin=VS,low=-25.3V,2,once
+gate-driver/IRS21867,limits,what=absolute pin=VS,low=-25.3V,4,once
+gate-driver/FAN7388,limits,what=absolute pin=VS1,low=-25.3V,5,once
+gate-driver/FAN7388,limits,what=absolute pin=VS2,low=-25.3V,5,once
+gate-driver/FAN7388,limits,what=absolute pin=VS3,low=-25.3V,5,once
+tvs/SM8S,values,+ item=theta_jc_bottom,typical=0.35C/W,2,once
+led/TSAL6200,case,item=leads_down,typical=25.6mm,4,once
+bipolar/MJD122,values,+ item=inner_ohms,typical=8kohm,7,once
+bipolar/MJD122,values,item=shunt_ohms,typical=120ohm,7,once
+bipolar/MJD122,values,+ item=gain condition=ic=500mA|vce=4V,typical=2000x,4,once
+bipolar/MJD122,values,+ item=gain condition=ic=2A|vce=4V,typical=4600x,4,once
+bipolar/MJD122,values,+ item=gain condition=ic=4A|vce=4V,typical=3400x,4,once
+bipolar/MJD122,values,+ item=gain condition=ic=8A|vce=4V,typical=950x,4,once
+bipolar/MJD122,values,+ item=base_voltage condition=ic=100mA|vce=4V,typical=1.27V,4,once
+bipolar/MJD122,values,+ item=base_voltage condition=ic=4A|vce=4V,typical=1.84V,4,once
+bipolar/MJD122,values,+ item=base_voltage condition=ic=8A|vce=4V,typical=2.55V,4,once
+bipolar/MJD122,values,+ item=saturation condition=ic=2A|ib=8mA,typical=1.0V,4,once
+bipolar/MJD122,values,+ item=saturation condition=ic=8A|ib=32mA,typical=1.98V,4,once
+bipolar/TIP120,values,+ item=inner_ohms,typical=8kohm,3,once
+bipolar/TIP120,values,item=shunt_ohms,typical=120ohm,3,once
+bipolar/TIP120,values,+ item=gain condition=ic=500mA|vce=4V,typical=2000x,6,once
+bipolar/TIP120,values,+ item=gain condition=ic=2A|vce=4V,typical=4600x,6,once
+bipolar/TIP120,values,+ item=gain condition=ic=4A|vce=4V,typical=3400x,6,once
+bipolar/TIP120,values,+ item=gain condition=ic=8A|vce=4V,typical=950x,6,once
+bipolar/TIP120,values,+ item=base_voltage condition=ic=100mA|vce=4V,typical=1.27V,6,once
+bipolar/TIP120,values,+ item=base_voltage condition=ic=4A|vce=4V,typical=1.84V,6,once
+bipolar/TIP120,values,+ item=base_voltage condition=ic=8A|vce=4V,typical=2.55V,6,once
+bipolar/TIP120,values,+ item=saturation condition=ic=2A|ib=8mA,typical=1.0V,6,once
+bipolar/TIP120,values,+ item=saturation condition=ic=8A|ib=32mA,typical=1.98V,6,once
+choke/DLW21SN,lands,+ pad=1,x=-0.85 y=-0.4 width=0.9 height=0.4,7,once
+choke/DLW21SN,lands,+ pad=2,x=0.85 y=-0.4 width=0.9 height=0.4,7,once
+choke/DLW21SN,lands,+ pad=3,x=0.85 y=0.4 width=0.9 height=0.4,7,once
+choke/DLW21SN,lands,+ pad=4,x=-0.85 y=0.4 width=0.9 height=0.4,7,once
+bipolar/MJD122,pins,pad=2,kind=passive->cut,9,once
+crystal/CSTNE8M00G,case,item=lead_length,least=1.15mm typical=1.30mm most=1.45mm,3,once
+crystal/CSTNE8M00G,lands,+ pad=1,x=0 y=1.2 width=1.9 height=0.4,3,once
+crystal/CSTNE8M00G,lands,+ pad=2,x=0 y=0 width=1.9 height=0.4,3,once
+crystal/CSTNE8M00G,lands,+ pad=3,x=0 y=-1.2 width=1.9 height=0.4,3,once
+crystal/CSTNE16M0V,case,item=lead_length,least=1.15mm typical=1.30mm most=1.45mm,3,once
+crystal/CSTNE16M0V,lands,+ pad=1,x=0 y=1.2 width=1.9 height=0.4,3,once
+crystal/CSTNE16M0V,lands,+ pad=2,x=0 y=0 width=1.9 height=0.4,3,once
+crystal/CSTNE16M0V,lands,+ pad=3,x=0 y=-1.2 width=1.9 height=0.4,3,once
+level-shifter/PCA9306,values,+ item=pass_ohms condition=ven=4.5V|vi=0V|io=64mA,typical=3.5ohm,6,once
+level-shifter/PCA9306,values,+ item=pass_ohms condition=ven=3V|vi=0V|io=64mA,typical=4.7ohm,6,once
+level-shifter/PCA9306,values,+ item=pass_ohms condition=ven=2.3V|vi=0V|io=64mA,typical=6.3ohm,6,once
+level-shifter/PCA9306,values,+ item=pass_ohms condition=ven=1.5V|vi=0V|io=15mA,typical=25.5ohm,6,once
+level-shifter/PCA9306,values,+ item=threshold,typical=0.6V,10,once
+level-shifter/PCA9306,values,item=input_capacitance,typical=10.5pF most=12.5pF,6,once
+optocoupler/4N35M,values,item=transfer,least=100%,4,once
+optocoupler/4N35M,values,+ item=saturation condition=if=20mA|ic=5mA,typical=0.15V,5,once
+supervisor/STWD100,values,+ item=valid_from,least=1.9V typical=2.2V most=2.7V,13,once
+analog-switch/CD4053B,values,+ item=common,typical=AX_OR_AY_OUT_IN/BX_OR_BY_OUT_IN/CX_OR_CY_OUT_IN,17,once
+analog-switch/CD4053B,values,+ item=chooses,typical=AX_IN_OUT|BX_IN_OUT|CX_IN_OUT/AY_IN_OUT|BY_IN_OUT|CY_IN_OUT,17,once
+analog-switch/CD4053B,values,+ item=enable_active,typical=low,17,once
+analog-switch/CD74HC4051,pins,pad=3,name=A,3,once
+analog-switch/CD74HC4051,values,item=off_leakage,most=2uA,10,once
+analog-switch/CD74HC4051,values,item=on_time,most=57ns condition=vcc=?->vcc=6V,16,once
+analog-switch/CD74HC4051,values,item=off_time,most=57ns condition=vcc=?->vcc=6V,14,once
+analog-switch/CD74HC4051,values,item=supply_current,most=160uA,10,once
+analog-switch/CD74HC4051,values,+ item=common,typical=A,3,once
+analog-switch/CD74HC4051,values,+ item=chooses,typical=A0/A1/A2/A3/A4/A5/A6/A7,25,once
+analog-switch/CD74HC4051,values,+ item=enable_active,typical=low,25,once
+# "Ax" at the 30 V of page 6 are address inputs; both readers took them for the channels, which end 0.5 V beyond the supply.
+analog-switch/CD74HC4051,limits,what=absolute pin=A0,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A1,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A2,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A3,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A4,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A5,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A6,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A7,high=30V->-,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A0,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A1,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A2,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A3,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A4,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A5,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A6,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A7,high=0.5V,6,once
+analog-switch/CD74HC4051,limits,what=absolute pin=A,low=-0.5V high=-,6,once
+analog-switch/CD74HC4051,limits,+ what=over-supply pin=A,high=0.5V,6,once
+diode/STPS2L40,values,item=theta_jl,typical=- most=20C/W,2,once
+diode/STPS2L40,limits,what=theta-ja,high=100C/W,5,once
+diode/STPS2L40,case,item=height,most=2.65mm,6,once
+diode/STPS2L40,values,+ item=capacitance condition=vr=10V,typical=180pF,5,once
+relay/G5NB,values,item=switch_dc,condition=v=?->v=30V,2,once
+relay/G5NB,values,item=switch_ac,condition=v=?->v=250V,2,once
+relay/G5NB,values,item=load_least,condition=v=?->v=5V,2,once
+relay/TQ2SA,values,item=switch_dc,condition=v=?->v=30V,8,once
+relay/TQ2SA,values,item=switch_ac,condition=v=?->v=125V,8,once
+relay/TQ2SA,values,item=load_least,least=?->- condition=v=?->v=10mV,8,once
+# The case counted along the drawings: G5NB is drawn from below and lying, TQ2SA lying. Here it is along the axes of lands.csv.
+relay/G5NB,values,item=case_x,typical=9.15mm->2.35mm,4,once
+relay/G5NB,values,item=case_y,typical=2.35mm->-9.15mm,4,once
+relay/TQ2SA,values,item=case_x,typical=5.08mm->4.78mm,14,once
+relay/TQ2SA,values,item=case_y,typical=4.78mm->-5.08mm,14,once
+efuse/TPS2596,values,item=shutdown_current,typical=0.4uA most=1.132uA,6,once
+efuse/TPS2595,values,+ item=slope_constant,typical=42uA,20,once
+efuse/TPS2595,values,part=TPS259531DSGR item=overvoltage_rise,least=- typical=- most=-,7,once
+efuse/TPS2595,values,part=TPS259541DSGR item=overvoltage_rise,least=- typical=- most=-,7,once
+# At its limit it opens at 135 C, 155 C is for one that does not hold the limit; and it closes as soon as it has cooled. 80 % of 5 V in 2.05 ms.
+efuse/TPS25200,values,item=shutdown_temperature,least=155C->- typical=135C,5,once
+efuse/TPS25200,values,item=retry_time,typical=0ms,12,once
+efuse/TPS25200,values,item=slope_open,typical=1.95V/ms,6,once
+efuse/TPS25200,values,item=overvoltage_fall,typical=7.53V,5,once
+efuse/TPS2595,source,item=number value=TPS259541DSGR,differs=clamp_voltage=13.55V,3,once
+efuse/TPS2595,source,item=number value=TPS259571DSGR,differs=clamp_voltage=none,3,once
+analog-switch/TMUX1104,limits,what=amps,high=60mA,4,once
+analog-switch/TMUX4051,values,item=on_ohms condition=vcc=-5V..5V,typical=60ohm most=400ohm,10,once
+analog-switch/TMUX4051,values,item=on_ohms condition=vcc=-12V..12V,typical=60ohm most=240ohm,10,once
+analog-switch/TMUX6219,values,item=off_leakage,most=1nA,6,once
+buck-boost/TPS63051,values,item=output_capacitor,typical=10uF,5,once
+buck-boost/TPS63802,values,item=output_capacitor,least=7uF typical=22uF,19,once
+charger/BQ24040,values,item=slow_current,condition=rset=?->rset=1080ohm,8,once
+charger/BQ24040,values,item=end_current,condition=rset=?->rset=1kohm,8,once
+comparator/TLV3501,pins,pad=1,name=-IN,3,once
+comparator/TLV3501,pins,pad=3,name=+IN,3,once
+comparator/TLV3501,limits,what=over-supply pin=-IN,high=0.3V,4,once
+comparator/TLV3501,limits,what=over-supply pin=+IN,high=0.3V,4,once
+comparator/TLV3501,values,item=common_high,most=-0.2V,5,once
+level-shifter/SN74LVC4245A,values,item=delay,most=6.7ns,7,once
+linear-regulator/TLV1117LV,pins,pad=EP,kind=power-out,3,once
+linear-regulator/TLV1117LV,pins,pad=4,name=OUT kind=power-out,3,once
+load-switch/TPS22916,values,part=TPS22916CNYFPR item=on_delay,typical=800us,7,once
+load-switch/TPS22916,values,part=TPS22916BYFPR item=on_delay,typical=70us,6,once
+load-switch/TPS2051B,values,item=on_ohms condition=vin=5V,typical=0.095ohm most=0.14ohm,8,once
+load-switch/TPS2051B,values,item=on_ohms condition=vin=3.3V..5V,typical=0.095ohm most=0.14ohm,8,once
+logic/SN74AUP1G08,values,item=supply_current_step,typical=40uA,7,once
+logic/SN74LVC2G17,case,item=height,typical=-,25,once
+op-amp/OPA388,pins,pad=3,name=+IN,4,once
+op-amp/OPA388,pins,pad=4,name=-IN,4,once
+op-amp/OPA388,limits,what=over-supply pin=+IN,high=0.5V,6,once
+op-amp/OPA388,limits,what=over-supply pin=-IN,high=0.5V,6,once
+reference/REF33,values,item=line_regulation,condition=vin=?->vin=3.5V..5.5V,6,once
+rs485/SN65HVD11,values,part=SN65HVD11DR item=driver_disable,most=75ns,7,once
+rs485/SN65HVD11,values,part=SN65HVD12DR item=driver_disable,most=400ns,7,once
+analog-switch/TMUX6219,values,item=input_current condition=pin=SEL,most=2uA,6,once
+analog-switch/TMUX6219,values,item=input_current condition=pin=EN,most=2uA,6,once
+rs485/SN65HVD11,values,item=input_ohms condition=pin=D,typical=100kohm,16,once
+rs485/SN65HVD11,values,item=input_ohms condition=pin=nRE,typical=100kohm,16,once
+rs485/SN65HVD11,values,item=input_ohms condition=pin=DE,typical=100kohm,16,once
+level-shifter/SN74LVC4245A,values,item=supply_current_a,most=18uA,6,once
+level-shifter/SN74LVC4245A,values,item=supply_current_b,most=15uA,7,once
+load-switch/TPS2051B,values,item=limit_current,least=0.75A typical=1A most=1.25A,8,once
+load-switch/TPS2051B,values,item=leakage,typical=1uA,8,once
+load-switch/TPS2051B,values,item=input_capacitor,typical=0.1uF,25,once
+load-switch/TPS2051B,values,item=shutdown_temperature,least=135C typical=-,9,once
+load-switch/TPS2051B,values,item=shutdown_release,least=125C typical=-,9,once
+analog-switch/TMUX4051,values,item=on_capacitance,typical=13pF,11,once
+analog-switch/TMUX4051,values,item=charge,typical=6pC,11,once
+analog-switch/TMUX4051,values,item=bandwidth,typical=280MHz,11,once
+analog-switch/TMUX6219,case,item=land_length,typical=1.4mm,50,once
+level-shifter/SN74LVC4245A,case,item=land_centres,typical=5.8mm,23,once
+level-shifter/SN74LVC4245A,case,item=land_length,typical=1.5mm,23,once
+level-shifter/SN74LVC4245A,case,item=land_width,typical=0.45mm,23,once
+level-shifter/SN74LVC4245A,limits,what=theta-ja,high=100.6C/W,5,once
+charger/BQ24040,values,item=standby_current,most=125uA,7,once
+charger/BQ24040,values,item=input_capacitor,typical=1uF,4,once
+charger/BQ24040,values,item=output_capacitor,typical=1uF,4,once
+level-shifter/SN74LVC4245A,values,item=theta_jb,typical=55.8C/W,5,once
+mosfet/BSC040N10NS5,lands,+ pad=1,x=0 y=-0 width=0.925 height=0.5,12,once
+mosfet/BSC040N10NS5,lands,+ pad=2,x=0 y=-1.27 width=0.925 height=0.5,12,once
+mosfet/BSC040N10NS5,lands,+ pad=3,x=0 y=-2.54 width=0.925 height=0.5,12,once
+mosfet/BSC040N10NS5,lands,+ pad=4,x=0 y=-3.81 width=0.925 height=0.5,12,once
+mosfet/BSC040N10NS5,lands,+ pad=5,x=5.788 y=-3.81 width=0.8 height=0.6,12,once
+mosfet/BSC040N10NS5,lands,+ pad=6,x=5.788 y=-2.54 width=0.8 height=0.6,12,once
+mosfet/BSC040N10NS5,lands,+ pad=7,x=5.788 y=-1.27 width=0.8 height=0.6,12,once
+mosfet/BSC040N10NS5,lands,+ pad=8,x=5.788 y=0 width=0.8 height=0.6,12,once
+mosfet/BSC040N10NS5,lands,+ pad=EP,x=3.5605 y=-1.905 width=3.655 height=4.41,12,once
+mosfet/BSC070N10NS5,lands,+ pad=1,x=0 y=-0 width=0.925 height=0.5,12,once
+mosfet/BSC070N10NS5,lands,+ pad=2,x=0 y=-1.27 width=0.925 height=0.5,12,once
+mosfet/BSC070N10NS5,lands,+ pad=3,x=0 y=-2.54 width=0.925 height=0.5,12,once
+mosfet/BSC070N10NS5,lands,+ pad=4,x=0 y=-3.81 width=0.925 height=0.5,12,once
+mosfet/BSC070N10NS5,lands,+ pad=5,x=5.788 y=-3.81 width=0.8 height=0.6,12,once
+mosfet/BSC070N10NS5,lands,+ pad=6,x=5.788 y=-2.54 width=0.8 height=0.6,12,once
+mosfet/BSC070N10NS5,lands,+ pad=7,x=5.788 y=-1.27 width=0.8 height=0.6,12,once
+mosfet/BSC070N10NS5,lands,+ pad=8,x=5.788 y=0 width=0.8 height=0.6,12,once
+mosfet/BSC070N10NS5,lands,+ pad=EP,x=3.5605 y=-1.905 width=3.655 height=4.41,12,once
+mosfet/BSC040N10NS5,values,item=gate_charge condition=vgs=0V..10V|vds=50V|id=50A,typical=- most=-,4,once
+mosfet/BSC040N10NS5,values,item=gate_charge condition=vgs=10V|vds=50V|id=50A,typical=58nC most=72nC,4,once
+mosfet/BSC070N10NS5,case,item=span,least=5.90mm most=6.42mm,10,once
+mosfet/BSC070N10NS5,case,item=lead_width,least=0.34mm,10,once
+mosfet/BSC070N10NS5,case,item=body_along,least=4.80mm most=5.35mm,10,once
+mosfet/BSC070N10NS5,case,item=height,most=1.20mm,10,once
+mosfet/BSC070N10NS5,case,item=below_across,least=3.88mm most=4.31mm,10,once
+mosfet/BSC070N10NS5,case,item=below_along,least=3.90mm,10,once
+diode/B540C,values,item=amps_temperature,typical=110C most=150C,3,once
+diode/M7,values,item=amps_temperature,typical=125C most=150C,2,once
+diode/MBR0520L,values,item=surge_time,typical=8.3ms,2,once
+diode/MBR0520L,case,item=lead_length,least=0.25mm,4,once
+diode/MBR0520L,case,item=land_outer,typical=4.19mm,4,once
+diode/MBR0520L,case,item=land_inner,typical=2.36mm,4,once
+inductor/NRS4018,limits,part=NRS4018T4R7MDGJ what=amps,high=1.7A,7,once
+inductor/NRS4018,limits,part=NRS4018T4R7MDGJ what=peak-amps,high=2A,7,once
+inductor/NRS4018,limits,part=NRS4018T100MDGJ what=amps,high=1.2A,7,once
+inductor/NRS4018,limits,part=NRS4018T100MDGJ what=peak-amps,high=1.3A,7,once
+isolated-converter/B0505S-1WR3,case,item=pitch,least=2.29mm most=2.79mm,4,once
+isolated-converter/B0505S-1WR3,case,item=land_pitch,typical=2.54mm,4,once
+isolated-converter/B1212S-1WR3,case,item=pitch,least=2.29mm most=2.79mm,4,once
+isolated-converter/B1212S-1WR3,case,item=land_pitch,typical=2.54mm,4,once
+isolated-converter/B1212S-1WR3,case,item=lead_width,least=0.40mm most=0.60mm,4,once
+isolated-converter/B1212S-1WR3,case,item=body_across,least=5.75mm most=6.25mm,4,once
+isolated-converter/B1212S-1WR3,case,item=body_along,least=11.43mm most=11.93mm,4,once
+isolated-converter/B1212S-1WR3,case,item=height,least=9.95mm most=10.45mm,4,once
+isolated-converter/B1212S-1WR3,case,item=leads_down,least=3.85mm most=4.35mm,4,once
+inductor/SRP1038A,limits,what=ambient,low=-40C,1,once
+mosfet/BSC040N10NS5,case,item=land_length,typical=-,12,once
+mosfet/BSC040N10NS5,case,item=land_width,typical=-,12,once
+mosfet/BSC040N10NS5,case,item=land_below_across,typical=-,12,once
+mosfet/BSC070N10NS5,case,item=land_length,typical=-,12,once
+mosfet/BSC070N10NS5,case,item=land_width,typical=-,12,once
+mosfet/BSC070N10NS5,case,item=land_below_across,typical=-,12,once
+mosfet/BSC070N10NS5,case,item=land_pitch,typical=-,12,once
+diode/MBR0520L,case,item=land_centres,typical=3.28mm,4,once
+diode/MBR0520L,case,item=lead_length,typical=-,4,once
+isolated-converter/B0505S-1WR3,values,item=load_least,least=10% typical=-,1,once
+inductor/SRP1038A,case,item=body_across,least=- typical=- most=11.5mm,1,once
+optocoupler/TLP785,values,item=saturation condition=if=?|ic=?,condition=if=?|ic=?->if=8mA|ic=2.4mA,3,once
+optocoupler/TLP785,case,item=height,least=3.25mm typical=3.6mm most=3.95mm,4,once
+optocoupler/TLP385,values,item=saturation condition=if=?|ic=?,condition=if=?|ic=?->if=8mA|ic=2.4mA typical=-,3,once
+photorelay/AQY211G2S,case,item=lead_length,least=0.4mm most=0.6mm,4,once
+photorelay/AQY211G2S,case,item=lead_width,least=0.3mm most=0.5mm,4,once
+photorelay/AQY211G2S,case,item=land_centres,least=5.9mm most=6.1mm,4,once
+photorelay/AQY211G2S,case,item=land_length,least=1.1mm most=1.3mm,4,once
+photorelay/AQY211G2S,case,item=land_width,least=0.7mm most=0.9mm,4,once
+photorelay/AQY212G,case,item=lead_length,least=0.4mm most=0.6mm,4,once
+photorelay/AQY212G,case,item=lead_width,least=0.3mm most=0.5mm,4,once
+photorelay/AQY212G,case,item=land_centres,least=5.9mm most=6.1mm,4,once
+photorelay/AQY212G,case,item=land_length,least=1.1mm most=1.3mm,4,once
+photorelay/AQY212G,case,item=land_width,least=0.7mm most=0.9mm,4,once
+photorelay/AQY211G2S,case,item=height,least=1.8mm typical=2mm most=2.2mm,4,once
+optocoupler/TLP385,lands,+ pad=1,x=0 y=0 width=1.3 height=0.8,9,once
+optocoupler/TLP385,lands,+ pad=3,x=0 y=-2.54 width=1.3 height=0.8,9,once
+optocoupler/TLP385,lands,+ pad=4,x=9.5 y=-2.54 width=1.3 height=0.8,9,once
+optocoupler/TLP385,lands,+ pad=6,x=9.5 y=0 width=1.3 height=0.8,9,once
+relay/G5RL,values,item=case_x,typical=3.75mm,5,once
+relay/G5RL,values,item=case_y,typical=-12.1mm,5,once
+relay/G5RL,values,item=load_least,least=- typical=100mA,3,once
+relay/G5V-2,case,item=pitch,least=4.78mm most=5.38mm,3,once
+relay/G5V-2,case,item=span,least=7.32mm most=7.92mm,3,once
+relay/G5V-2,case,item=lead_width,typical=0.5mm,3,once
+relay/G5V-2,case,item=leads_down,least=3.2mm most=3.8mm,3,once
+relay/G5V-2,values,item=coil_most,most=150%,1,once
+relay/G5V-2,values,item=coil_ohms part=G5V-2-H1|DC5,least=150ohm most=183.4ohm,1,once
+relay/G5V-2,values,part=G5V-2-H1|DC12 item=coil_ohms,least=864ohm most=1056ohm,1,once
+bipolar/BCP53,case,item=pitch,least=- most=-,6,once
+bipolar/BCP53,limits,what=peak-amps,high=3A,1,once
+bipolar/MMBT3906L,case,item=land_length,typical=0.95mm,9,once
+bipolar/MMBT3906L,case,item=land_width,typical=0.56mm,9,once
+bipolar/MMBT5551L,case,item=land_length,typical=0.95mm,8,once
+bipolar/MMBT5551L,case,item=land_width,typical=0.56mm,8,once
+bipolar/MMBT3906L,limits,what=junction,low=-65C,1,once
+linear-regulator/SPX3819,limits,what=ambient,low=- high=-,4,once
+crystal/NX3215SA,values,item=shunt,typical=- most=-,2,once
+crystal/NX3215SA,values,item=turnover,typical=-,2,once
+bipolar/BC846BDW1,case,item=span,least=- most=-,12,once
+bipolar/BC846BDW1,case,item=body_across,least=- most=-,12,once
+bipolar/BC846BDW1,case,item=body_along,least=- most=-,12,once
+led/IR333,case,item=body_along,least=5.6mm typical=5.9mm most=6.2mm,2,once
+crystal/FC-12M,case,item=body_along,least=- most=-,1,once
+fuse/MF2410,values,item=speed,typical=slow,1,once
+shunt/SMT-R,values,item=drift,least=-50ppm/C,1,once
+relay/G5V-2,values,item=case_x,typical=8.89mm->3.81mm,3,once
+relay/G5V-2,values,item=case_y,typical=3.81mm->-8.89mm,3,once

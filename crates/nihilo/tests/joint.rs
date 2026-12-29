@@ -46,3 +46,76 @@ fn its_duties_are_in_time() {
     let v = nihilo(&dir.0, &["sim", "strong"]);
     assert_eq!(v["ok"], true, "{v:#}");
 }
+
+/// A splash of solder may join either end of the lower coil with ground. Whoever then opens the stop of a joint that turns still gets its whole
+/// brake: the upper transistor takes the supply away from the coils.
+#[test]
+fn a_splash_of_solder_does_not_hold_the_brake_off() {
+    let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/joint24");
+    let dir = Dir::new("joint24-splash");
+    copy(&project, &dir.0);
+    let main = dir.0.join("hw/main.nhl");
+    let mut text = std::fs::read_to_string(&main).unwrap();
+    let story = text.split("\nscenario stop-brakes ").nth(1).and_then(|s| s.split("\n}\n").next()).unwrap().to_string();
+    let brakes = "    expect volts TORQUE -3.4V..-2.8V from 250ms";
+    let kept: Vec<&str> = story.lines().filter(|l| !l.trim_start().starts_with("expect")).collect();
+    assert!(story.contains(brakes) && story.contains("at 230ms set brake.stops 1"));
+    for (net, name) in [("COIL_END", "low"), ("COIL_MIDDLE", "mid")] {
+        let harness = "        brake: Brake\n";
+        assert_eq!(text.matches(harness).count(), 1);
+        text = text.replace(harness, &format!("{harness}        {name}: Short\n        {name}.A -- {net}\n        {name}.B -- GND\n"));
+        text += &format!("\nscenario splash-{name} {}\n    at 220ms set {name}.closed 1\n{brakes}\n}}\n", kept.join("\n"));
+    }
+    std::fs::write(&main, text).unwrap();
+    let v = nihilo(&dir.0, &["sim", "splash-low", "splash-mid"]);
+    // With its middle at ground the upper coil gets all of the supply, and is told of until the stop comes.
+    let brakes = |run: usize| v["result"]["runs"][run]["checks"][0]["passed"] == true;
+    assert!(brakes(0) && brakes(1), "{v:#}");
+}
+
+/// The minus of the plug breaks while the motor pushes, and pin 4 of the bus is the only way home. The bridge lets go at once, the hub is told of
+/// the stop (fault 10), and who asks the joint to move gets the same answer.
+#[test]
+fn without_the_minus_of_its_plug_it_goes_off() {
+    let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/joint24");
+    let dir = Dir::new("joint24-minus");
+    copy(&project, &dir.0);
+    let main = dir.0.join("hw/main.nhl");
+    let mut text = std::fs::read_to_string(&main).unwrap();
+    let story = text.split("\nscenario silence for 360ms ").nth(1).and_then(|s| s.split("\n}\n").next()).unwrap().to_string();
+    let kept: Vec<&str> = story.lines().filter(|l| !l.trim_start().starts_with("expect")).collect();
+    let more = r#"    at 230ms set minus.closed 0
+    at 240ms send hub "101##12101000000000000c8002c0100000000\n"
+    at 300ms send hub "101##13101000000000000c8002c0100000000\n"
+    expect volts TORQUE 1.137V..1.271V from 210ms to 230ms
+    expect hub "181##1130A" from 230ms to 240ms
+    expect hub "181##1330A" from 300ms
+    expect volts drv.ENABLE -0.1V..0.8V from 235ms
+    expect volts TORQUE -0.05V..0.05V from 240ms"#;
+    text += &format!("\nscenario minus-breaks for 360ms {}\n{more}\n}}\n", kept.join("\n"));
+    std::fs::write(&main, text).unwrap();
+    let v = nihilo(&dir.0, &["sim", "minus-breaks"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+}
+
+/// Two boards with their motors on a bus each, sent somewhere with one beat. One that obeyed a beat later than the other would be 3 mrad behind it:
+/// 1.6 rad/s for 2 ms. A tenth of that is asked for.
+#[test]
+fn joints_on_two_buses_go_as_one() {
+    let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/joint24");
+    let dir = Dir::new("joint24-pair");
+    copy(&project, &dir.0);
+    let pair = dir.0.join("pair");
+    let v = nihilo(&pair, &["sim", "together"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    let table = std::fs::read_to_string(pair.join("build/sim/together/motion.csv")).unwrap();
+    let mut lines = table.lines();
+    let names: Vec<&str> = lines.next().unwrap().split(',').collect();
+    let column = |name: &str| names.iter().position(|n| *n == name).unwrap_or_else(|| panic!("{names:?}"));
+    let (left, right, speed) = (column("left.angle"), column("right.angle"), column("left.speed"));
+    let rows: Vec<Vec<f64>> = lines.map(|l| l.split(',').map(|x| x.parse().unwrap()).collect()).collect();
+    let most = |f: &dyn Fn(&Vec<f64>) -> f64| rows.iter().map(|r| f(r).abs()).fold(0.0, f64::max);
+    let (apart, fastest) = (most(&|r| r[left] - r[right]), most(&|r| r[speed]));
+    println!("{:.3} mrad apart at most, {fastest:.2} rad/s", apart * 1e3);
+    assert!(fastest > 1.4 && apart < 0.1 * fastest * 2e-3, "{apart} rad, {fastest} rad/s");
+}

@@ -1,0 +1,4 @@
+# Vishay, 30122, revision 23-Nov-2026, 23-Nov-2026
+part,what,pin,low,high,page
+Wslp2512,watts,,,3.0W,1
+Wslp2512,ambient,,-65C,170C,2

@@ -104,7 +104,7 @@ fn fatal(mood: f64) -> Diag {
     assert_eq!(refused(s.run_until(6e-3)), e);
     assert_eq!(refused(s.snapshot().map(|_| ())), e);
     assert_eq!(refused(s.report()), e);
-    assert!(!Path::new(&format!("/proc/{}/exe", s.process())).exists());
+    assert!(!Path::new(&format!("/proc/{}/exe", s.process().unwrap())).exists());
     e
 }
 
@@ -165,7 +165,7 @@ fn models_that_only_make_noise() {
         s.run_until(6e-3).unwrap();
         assert!(s.report().unwrap()[0].log.iter().all(|l| !l.fault));
         // Of megabytes only the end is kept.
-        assert!(Command::new("kill").args(["-9", &s.process().to_string()]).status().unwrap().success());
+        assert!(Command::new("kill").args(["-9", &s.process().unwrap().to_string()]).status().unwrap().success());
         let e = refused(s.run_until(7e-3));
         assert_eq!(e.data["stderr"].as_str().map(str::len), Some(kept));
     }
@@ -308,7 +308,7 @@ fn killed_from_outside() {
     let (d, image) = den();
     let mut s = open(&d, &image);
     s.run_until(1e-3).unwrap();
-    assert!(Command::new("kill").args(["-9", &s.process().to_string()]).status().unwrap().success());
+    assert!(Command::new("kill").args(["-9", &s.process().unwrap().to_string()]).status().unwrap().success());
     let e = refused(s.run_until(2e-3));
     assert_eq!((e.code.as_str(), e.message.as_str()), ("S021", "the simulation died (signal 9)"));
     assert!(e.help.as_ref().unwrap().contains("memory ran out"));
@@ -316,7 +316,7 @@ fn killed_from_outside() {
 
     // In the middle of a long run.
     let mut s = open(&d, &image);
-    let process = s.process().to_string();
+    let process = s.process().unwrap().to_string();
     let killer = std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(300));
         Command::new("kill").args(["-9", &process]).status().unwrap()
@@ -330,7 +330,7 @@ fn killed_from_outside() {
 fn a_session_leaves_nobody_behind() {
     let (d, image) = den();
     let s = open(&d, &image);
-    let entry = PathBuf::from(format!("/proc/{}", s.process()));
+    let entry = PathBuf::from(format!("/proc/{}", s.process().unwrap()));
     assert!(entry.exists());
     drop(s);
     assert!(!entry.exists());
@@ -349,7 +349,7 @@ fn impostor(name: &str, script: &str) -> Image {
     let exe = fake::own_file(name);
     std::fs::write(&exe, format!("#!/bin/sh\n{script}\n")).unwrap();
     std::fs::set_permissions(&exe, PermissionsExt::from_mode(0o755)).unwrap();
-    Image { exe, hash: name.into() }
+    Image { exe, hash: name.into(), answers: None, programs: Vec::new() }
 }
 
 #[test]
@@ -358,8 +358,16 @@ fn programs_that_are_no_image() {
     let brief = Tweaks { silence: SHORT, ..Tweaks::default() };
     let start = |image: &Image| refused(Session::start_with(image, &d, &ALONE, &brief));
     let is = |e: Diag, code: &str, text: &str| assert!(e.code == code && e.message.contains(text), "{e:?}");
-    is(start(&Image { exe: "/no/such/file".into(), hash: String::new() }), "S021", "cannot start `/no/such/file`");
-    is(start(&Image { exe: "/etc/passwd".into(), hash: String::new() }), "S021", "cannot start `/etc/passwd`");
+    is(
+        start(&Image { exe: "/no/such/file".into(), hash: String::new(), answers: None, programs: Vec::new() }),
+        "S021",
+        "cannot start `/no/such/file`",
+    );
+    is(
+        start(&Image { exe: "/etc/passwd".into(), hash: String::new(), answers: None, programs: Vec::new() }),
+        "S021",
+        "cannot start `/etc/passwd`",
+    );
     is(start(&impostor("gone", "exit 3")), "S021", "the simulation died (exit code 3)");
     is(start(&impostor("sorry", "echo 'no library here' >&2; exit 1")), "S021", "the simulation died: no library here");
     is(start(&impostor("silent", "exec sleep 100")), "S021", "the simulation has said nothing for 2 s");
@@ -510,7 +518,7 @@ fn wrong_requests() {
     begin(&expect(Expectation::Volts { net: 0, range: any, from: 1e-3, to: 1e-3 }), plain(), "the window of `this` is empty");
     begin(&expect(Expectation::Pulses { net: 0, range: any, from: 0.0, to: 1.0 }), plain(), "1 s is not within the scenario");
     begin(&expect(Expectation::Amps { part: parts, range: any, from: 0.0, to: 1e-3 }), plain(), "there is no part");
-    begin(&expect(Expectation::Lit { part: part("chip"), range: any, by: None }), plain(), "`chip` is no display");
+    begin(&expect(Expectation::Lit { part: part("chip"), range: any, from: 0.0, by: None }), plain(), "`chip` is no display");
     begin(&expect(Expectation::Received { part: part("sign"), text: "x".into(), from: 0.0, by: 0.0 }), plain(), "`sign` is no terminal");
     begin(&expect(Expectation::NotReceived { part: part("term"), text: String::new(), from: 0.0, to: 0.0 }), plain(), "an empty text");
     let mut absent = sc.clone();
@@ -524,7 +532,7 @@ fn wrong_requests() {
     assert_eq!(refused(s.begin(&d, &absent, &plain())).span, origin);
 
     // None of this has touched the device.
-    assert_eq!(s.snapshot().unwrap().bytes(), before.bytes());
+    assert_eq!(s.snapshot().unwrap().bytes().unwrap(), before.bytes().unwrap());
     assert!(run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap().passed);
 
     // The end of a scenario is like any other moment when it is over.
@@ -638,7 +646,7 @@ fn a_snapshot_file_is_never_half_there() {
             scope.spawn(|| (0..500).for_each(|_| kept.write(&file).unwrap()));
         }
         for _ in 0..1000 {
-            assert_eq!(Snapshot::read(&file).unwrap().bytes(), kept.bytes());
+            assert_eq!(Snapshot::read(&file).unwrap().bytes().unwrap(), kept.bytes().unwrap());
         }
     });
     // A place where nothing can be put, and nothing is left behind anywhere.

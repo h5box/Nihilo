@@ -4,15 +4,20 @@
 //! The simulation has this thread for itself. Each guest has two of its own, for what comes and for what goes, so nobody who
 //! is slow holds anybody up.
 
+use super::cable::{self, Cable, GRIP, REAL};
 use super::now::{How, Senses, seen, tail};
 use super::past::{Past, World, redo, within_after};
-use super::socket::{Door, Guest, Sent};
+use super::port::refused;
+use super::ports::{self, Ports};
+use super::record::hex;
+use super::socket::{Door, Guest, Sent, same};
 use super::{Event, News, Page, Served, Terminal};
+use crate::arranged;
 use crate::brush::{self, Brush, Eye};
 use crate::page::{LINK, document};
 use crate::sight::Camera;
 use crate::sim::short;
-use crate::step::{Curve, Heard, Ready, Request, Server, Turn};
+use crate::step::{Curve, Heard, Ready, Request, Server, Turn, unhex};
 use nihilo_ir::{Diag, Diags, Frame, Lens, PartId, PictureMode};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -66,6 +71,11 @@ pub struct Options {
     pub seconds: Option<f64>,
     /// To have the files looked at for this guest.
     pub looks: Sender<u64>,
+    /// A board that is there besides, and the word by which a page says that a person holds the button for it.
+    pub real: Option<Cable>,
+    pub hand: String,
+    /// For programs that know nothing of this.
+    pub ports: Option<Ports>,
 }
 
 /// What only a wire has.
@@ -117,6 +127,20 @@ enum More {
         add: Option<Note>,
         drop: Option<u64>,
     },
+    /// How somebody has arranged the page: this text becomes `view.toml` beside `nihilo.toml`.
+    Arrange {
+        text: String,
+    },
+    /// A person holds the button for the real board, since they have pressed it for the `press`th time. `hand`: the word that only the page has.
+    Hold {
+        hand: String,
+        press: u64,
+    },
+    LetGo,
+    /// These bytes in hexadecimal to the real board.
+    Order {
+        send: String,
+    },
     /// What there is to say, once everything runs that has been saved until now.
     Now,
     /// What the page is drawn from, as it is now: these blocks of it, or all.
@@ -127,7 +151,10 @@ enum More {
 }
 
 /// Names of [`More`], in its order.
-const MORE: [&str; 13] = ["rows", "shows", "sees", "stop", "listen", "take", "give", "restart", "play", "rate", "notes", "now", "page"];
+const MORE: [&str; 17] = [
+    "rows", "shows", "sees", "stop", "listen", "take", "give", "restart", "play", "rate", "notes", "arrange", "hold", "let_go", "order",
+    "now", "page",
+];
 /// Of one note, in bytes, and how many there can be.
 const NOTE: usize = 4000;
 const NOTES: usize = 200;
@@ -160,6 +187,8 @@ struct Rows {
     /// As they were asked for; another device may have them elsewhere.
     of: Vec<String>,
     curves: Vec<Curve>,
+    /// For each of `of` how many numbers the simulation has for it, or none if it is one of the real board.
+    wide: Vec<Option<usize>>,
     /// If this is about displays: which they are, and what was sent of each.
     screens: Option<Vec<(PartId, Option<Frame>)>>,
     /// If it is about cameras: in which mode, and one in how many pictures.
@@ -248,6 +277,15 @@ impl Story {
 
 struct Wire<'a> {
     how: How,
+    real: Option<Cable>,
+    hand: String,
+    ports: Option<Ports>,
+    /// Who holds the button for it, since which press, and the last sign of that.
+    holds: Option<(u64, u64, Instant)>,
+    /// The last press, by whom, and how many there have been of all pages together.
+    pressed: (Option<(u64, u64)>, u64),
+    /// Presses that count no more, for whoever commanded meanwhile does so no longer.
+    lapsed: u64,
     folder: PathBuf,
     looks: Sender<u64>,
     /// The last round of which it is known whether it runs, and since when.
@@ -280,6 +318,8 @@ struct Wire<'a> {
     paced: (Instant, f64),
     /// The round that was begun last, and when its files were saved; and the one that everything here is of.
     saved: (usize, Instant),
+    /// By round, the first one that had the same files.
+    like: BTreeMap<usize, usize>,
     round: usize,
     check: Value,
     /// What `check` said last, for people: nobody reads the same twice.
@@ -288,14 +328,35 @@ struct Wire<'a> {
     page: Page,
     lan: bool,
     drawn: Option<(usize, Map<String, Value>)>,
+    /// Something of that is still to come.
+    lacks: bool,
     /// The scene of that page for cameras, once one looks, and the last round that got no page.
     brush: Option<(usize, Brush)>,
     undrawn: usize,
     terminal: Terminal<'a>,
 }
 
-fn wrong(text: impl Into<String>, help: &str) -> Diag {
+pub(super) fn wrong(text: impl Into<String>, help: &str) -> Diag {
     Diag::error("T016", text).help(help)
+}
+
+/// What the simulation has for each number that the real board says. A net of a unit in a machine has the unit before its name.
+fn simulated(server: &mut Server, real: &Cable, channels: &Value) -> Result<Vec<Option<f64>>, Diag> {
+    let mut units = server.programs().filter(|(_, sum)| real.now.program() == Some(*sum)).map(|(unit, _)| unit.to_string());
+    // Two of the same kind say the same of themselves: nobody knows which one is on the table.
+    let unit = units.next().filter(|unit| !unit.is_empty() && units.next().is_none());
+    drop(units);
+    let mut out = Vec::new();
+    for c in channels.as_array().into_iter().flatten() {
+        let name = c["name"].as_str().unwrap_or_default();
+        let within = unit.as_ref().zip(name.split_once(' ')).map(|(unit, (what, of))| format!("{what} {unit}/{of}"));
+        let curve = server.curve(name).ok().or_else(|| server.curve(&within?).ok());
+        out.push(match curve {
+            Some(curve) => server.numbers(&mut [curve])?.first().copied().filter(|x| x.is_finite()),
+            None => None,
+        });
+    }
+    Ok(out)
 }
 
 fn nothing_runs() -> Diag {
@@ -303,15 +364,22 @@ fn nothing_runs() -> Diag {
 }
 
 /// Runs until its time is over. `folder` gets a file with the address for programs.
-pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: &Options, folder: &Path, terminal: Terminal) -> Result<(), Diag> {
+pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: Options, folder: &Path, terminal: Terminal) -> Result<(), Diag> {
     let at = folder.join("wire");
     let cannot = |e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", at.display()));
     std::fs::create_dir_all(folder).map_err(cannot)?;
     leave(&at, &door.wire()).map_err(cannot)?;
     let mut wire = Wire {
-        how: o.how,
+        steps: o.how.steps,
+        lan: o.how.lan,
+        real: o.real,
+        hand: o.hand,
+        ports: o.ports,
+        holds: None,
+        pressed: (None, 0),
+        lapsed: 0,
         folder: folder.into(),
-        looks: o.looks.clone(),
+        looks: o.looks,
         done: None,
         broken: Value::Null,
         unwritten: false,
@@ -321,7 +389,6 @@ pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: &Options, folde
         next: None,
         past: Past::default(),
         clients: BTreeMap::new(),
-        steps: o.how.steps,
         commands: None,
         fresh: Heard::default(),
         did: BTreeMap::new(),
@@ -331,20 +398,25 @@ pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: &Options, folde
         apart: 0.0,
         paced: (Instant::now(), 0.0),
         saved: (0, Instant::now()),
+        like: BTreeMap::new(),
         round: 0,
         check: Value::Null,
         said: String::new(),
         page,
-        lan: o.how.lan,
+        how: o.how,
         drawn: None,
+        lacks: false,
         brush: None,
         undrawn: 0,
         terminal,
     };
-    let lan = if o.how.lan { "\nwhoever is in the same network and has this address can move it" } else { "" };
+    let lan = if wire.lan { "\nwhoever is in the same network and has this address can move it" } else { "" };
     let text = format!("open {}\na program takes {}, which stands in build/dev/wire too{lan}", door.page(), door.wire());
-    wire.terminal.tell(&json!({ "told": "open", "page": door.page(), "wire": door.wire(), "lan": o.how.lan }), &text);
+    wire.terminal.tell(&json!({ "told": "open", "page": door.page(), "wire": door.wire(), "lan": wire.lan }), &text);
     wire.run(come, o.seconds.unwrap_or(f64::INFINITY));
+    if let Some(real) = &mut wire.real {
+        real.ends();
+    }
     // An address at which nobody is any more.
     let _ = std::fs::remove_file(&at);
     Ok(())
@@ -380,11 +452,20 @@ impl Wire<'_> {
 
     fn run(&mut self, come: &Receiver<Event>, until: f64) {
         let mut told = Instant::now();
+        let mut looked = Instant::now();
         while self.begun.elapsed().as_secs_f64() < until {
             while let Ok(event) = come.try_recv() {
                 self.meets(event);
             }
             self.tells_how_things_are();
+            self.grips();
+            // By the clock, for that is the time of the board, however slow the simulation is.
+            if looked.elapsed() >= TELLS {
+                looked = Instant::now();
+                if let Some(row) = self.real.as_mut().and_then(Cable::says) {
+                    self.tell(&row);
+                }
+            }
             if self.next.is_some() {
                 self.redoes();
             } else {
@@ -417,6 +498,7 @@ impl Wire<'_> {
                 if !self.steps {
                     self.apart += (due - self.now() - PATIENCE * self.rate.max(1.0)).max(0.0);
                 }
+                self.reads()?;
                 self.moves(due)?;
             }
             None if self.steps || self.server.is_none() || self.rate == 0.0 => {
@@ -430,6 +512,8 @@ impl Wire<'_> {
             let now = self.now();
             let pace = (now - self.paced.1) / self.paced.0.elapsed().as_secs_f64();
             self.tell(&json!({ "told": "pace", "pace": pace, "seconds": now }));
+            let complaints = self.ports.as_mut().map(Ports::complaints).unwrap_or_default();
+            complaints.iter().for_each(|text| self.terminal.tell(&json!({ "told": "ports", "text": text }), text));
             self.paced = (Instant::now(), now);
         }
         Ok(())
@@ -441,6 +525,35 @@ impl Wire<'_> {
         self.clients.get(&who)?.waits.as_ref().map(|w| w.until)
     }
 
+    /// What programs have written to the ports goes to the device while nobody else commands.
+    fn reads(&mut self) -> Result<(), Diag> {
+        let now = self.now();
+        let Some(typed) = self.ports.as_mut().filter(|_| self.server.is_some()).map(|p| p.typed(now)).transpose()? else { return Ok(()) };
+        if let (Some(ports), Some(server)) = (&mut self.ports, &mut self.server) {
+            ports.calls(server)?;
+        }
+        if typed.is_empty() {
+            return Ok(());
+        }
+        let allowed = self.commanding(ports::WHO);
+        if self.ports.as_mut().is_some_and(|p| p.is_refused(allowed.is_err())) {
+            let names: Vec<&str> = typed.keys().map(String::as_str).collect();
+            let who = self.commands.map(|(who, _)| who);
+            let text = format!("what a program writes to {} goes nowhere: guest {} commands", names.join(", "), who.unwrap_or_default());
+            self.announce(&json!({ "told": "ports", "refused": names, "who": who }), &text);
+        }
+        if allowed.is_ok() {
+            let send = typed.iter().map(|(path, bytes)| (path.clone(), hex(bytes))).collect();
+            let request = Request::Step { seconds: 0.0, send, set: BTreeMap::new(), volts: Vec::new() };
+            let Request::Step { seconds, send, set, volts } = &request else { return Ok(()) };
+            let device = self.device()?;
+            let ready = device.ready(*seconds, send, set, volts)?;
+            device.does(&ready)?;
+            self.done(ports::WHO, now, &request);
+        }
+        Ok(())
+    }
+
     fn moves(&mut self, due: f64) -> Result<(), Diag> {
         let Some(server) = &mut self.server else { return Ok(()) };
         let rows = self.clients.values().flat_map(|c| c.rows.iter().map(|r| r.next));
@@ -449,6 +562,9 @@ impl Wire<'_> {
         let next = rows.chain(waits).filter(|t| !server.session.has_come(*t)).fold(server.session.now() + STRIDE, f64::min);
         server.session.run_until(next.min(due))?;
         let heard = server.hears()?;
+        if let Some(ports) = &mut self.ports {
+            ports.hears(&heard.text)?;
+        }
         for l in &heard.log {
             let sign = if l.fault { "FAULT " } else { "" };
             let event = json!({ "told": "log", "seconds": l.at, "part": l.part, "text": l.text, "fault": l.fault });
@@ -510,12 +626,14 @@ impl Wire<'_> {
                     self.terminal.tell(&Value::Null, &what);
                 }
             }
-            News::Changed { round, files, at } => {
+            News::Changed { round, files, at, like } => {
                 self.saved = (round, at);
+                self.like.insert(round, like);
                 self.broken = Value::Null;
                 if round > 1 {
                     let text = format!("{round}  {}", files.join(", "));
-                    self.announce(&json!({ "told": "changed", "round": round, "files": files }), &text);
+                    let old = self.is_old();
+                    self.announce(&json!({ "told": "changed", "round": round, "files": files, "old": old }), &text);
                 }
             }
             News::Checked { round, ok, diags, text, seconds } => {
@@ -556,11 +674,15 @@ impl Wire<'_> {
                 drop(served);
                 let before = self.drawn.take().map(|(_, data)| data).unwrap_or_default();
                 // What is not computed yet is no news: until then the old one can stand there, marked as old.
-                let is_new = |name: &str, block: &Value| !block.is_null() && before.get(name) != Some(block);
+                // When `view.toml` goes, the page is arranged as every other one again, and that has to be told.
+                let is_new = |name: &str, block: &Value| {
+                    (!block.is_null() || name == "arranged") && before.get(name).unwrap_or(&Value::Null) != block
+                };
                 let has = data.iter().filter(|(name, block)| is_new(name, block)).map(|(name, _)| name.as_str());
                 let has: Vec<&str> = has.chain(another.then_some("module")).collect();
                 let event = json!({ "told": "page", "round": round, "has": has, "lacks": lacks, "took": seconds });
                 self.drawn = Some((round, data));
+                self.lacks = !lacks.is_empty();
                 let text = match !lacks.is_empty() {
                     true => String::new(),
                     false => format!("{round}  the page is drawn, after {} s", short(seconds)),
@@ -583,7 +705,37 @@ impl Wire<'_> {
         self.announce(&json!({ "told": "failed", "round": round, "step": step, "diagnostics": diags.0 }), &text);
     }
 
+    /// The board may be ordered as long as somebody holds the button, and until whoever commands falls silent.
+    fn grips(&mut self) {
+        let Some(real) = &self.real else { return };
+        self.holds.take_if(|(_, _, at)| at.elapsed() >= GRIP);
+        match self.holds {
+            Some(_) if self.pressed.1 > self.lapsed => real.holds(self.pressed.1),
+            _ => real.lets_go(),
+        }
+    }
+
+    /// The board, if something is to be done to it.
+    fn board(&mut self) -> Result<&mut Cable, Diag> {
+        if self.steps {
+            return Err(wrong("a real board does not wait", "leave `--steps` out to order one"));
+        }
+        let real = self.real.as_mut().ok_or_else(|| wrong("there is no board", "`nihilo dev --device PORT` looks at one"))?;
+        real.may_be_ordered()?;
+        Ok(real)
+    }
+
+    fn hears_the_board(&mut self, said: cable::Said) {
+        let news = self.real.as_mut().map(|real| real.hears(said)).unwrap_or_default();
+        for (event, text) in news {
+            self.announce(&event, &text);
+        }
+    }
+
     fn built(&mut self, round: usize, server: Box<Server>) {
+        if let Some(real) = &self.real {
+            real.expects(server.programs().map(|(_, sum)| sum).collect());
+        }
         // Where it is still on its way to replace the one that runs, it is the one to compare with.
         let plays = self.past.plays.as_deref();
         let (last, on_its_way) = match &mut self.next {
@@ -669,6 +821,7 @@ impl Wire<'_> {
         self.senses = next.senses;
         self.unasked = Unasked { heard: heard.clone(), lost: next.lost + lost, left_out: next.left_out.clone() };
         self.is_done(self.round, true);
+        self.plugs();
         let now = self.now();
         self.settles(was);
         self.binds();
@@ -692,6 +845,22 @@ impl Wire<'_> {
         self.announce(&event, &text);
     }
 
+    /// The ports go to the device that runs now.
+    fn plugs(&mut self) {
+        let (Some(ports), Some(server)) = (&mut self.ports, &self.server) else { return };
+        let (event, text) = match ports.joins(server) {
+            Ok(new) if new.is_empty() => return,
+            Ok(new) => {
+                let text = new.iter().map(|(name, at)| format!("`{name}` is {at} for programs that open a port"));
+                (json!({ "told": "ports", "ports": ports.told() }), text.collect::<Vec<_>>().join("\n"))
+            }
+            Err(d) => {
+                (json!({ "told": "ports", "ports": ports.told(), "error": [d] }), format!("no program can open a port: {}", d.message))
+            }
+        };
+        self.announce(&event, &text);
+    }
+
     fn reached(&self, seconds: f64) -> bool {
         self.server.as_ref().is_some_and(|s| s.session.has_come(seconds))
     }
@@ -702,6 +871,9 @@ impl Wire<'_> {
         let wall = Instant::now();
         self.apart = self.wall() - now;
         self.paced = (wall, now);
+        if let Some(ports) = &mut self.ports {
+            ports.begins_anew();
+        }
         // Nobody could say anything meanwhile.
         self.commands.iter_mut().for_each(|(_, at)| *at = wall);
         for c in self.clients.values_mut() {
@@ -716,7 +888,7 @@ impl Wire<'_> {
     fn binds(&mut self) {
         let Some(server) = &self.server else { return };
         for c in self.clients.values_mut() {
-            c.lets_go(|r| r.bind(server).err().map(|d| d.message));
+            c.lets_go(|r| r.bind(server, self.real.as_ref()).err().map(|d| d.message));
         }
     }
 
@@ -786,7 +958,15 @@ impl Wire<'_> {
             out["picture"] = json!("build/dev/now.png");
         }
         let world = json!(self.past.world);
+        out["real"] = json!(self.real.as_ref().map(|r| {
+            let mut told = r.told();
+            told["heard"] = tail(r.text(), 0);
+            told
+        }));
         let Some(server) = self.server.as_deref_mut() else { return Ok(out) };
+        if let Some(real) = &self.real {
+            out["real"]["simulated"] = json!(simulated(server, real, &out["real"]["channels"])?);
+        }
         let heard = &self.unasked.heard;
         let most = heard.text.values().map(Vec::len).max().unwrap_or(0);
         // What had to go was of the one that had said most.
@@ -820,6 +1000,15 @@ impl Wire<'_> {
         Some(hello)
     }
 
+    /// What was made of other files than those that are there now: what runs, and the page. Who takes a change back has both at once.
+    fn is_old(&self) -> Value {
+        let like = |round: &usize| self.like.get(round).copied().unwrap_or(*round);
+        let now = like(&self.saved.0);
+        let runs = self.next.is_none() && like(&self.round) == now;
+        let page = !self.lacks && self.drawn.as_ref().is_some_and(|(round, _)| like(round) == now);
+        json!({ "runs": !runs, "page": !page })
+    }
+
     fn hello(&self) -> Value {
         let nothing =
             || json!({ "protocol": 1, "name": null, "terminals": [], "stimuli": {}, "nets": [], "values": {}, "can": [], "cameras": {} });
@@ -830,8 +1019,11 @@ impl Wire<'_> {
         self.stands(&mut hello);
         hello["seconds"] = json!(self.now());
         hello["round"] = json!(self.round);
+        hello["real"] = json!(self.real.as_ref().map(Cable::told));
         hello["stale"] = json!(self.round != self.saved.0);
+        hello["old"] = self.is_old();
         hello["check"] = self.check.clone();
+        hello["ports"] = json!(self.ports.as_ref().map(Ports::told));
         hello["page"] = json!(self.drawn.as_ref().map(|(round, _)| round));
         hello
     }
@@ -846,6 +1038,7 @@ impl Wire<'_> {
     fn meets(&mut self, event: Event) {
         match event {
             Event::News(news) => self.hears_of(news),
+            Event::Real(said) => self.hears_the_board(said),
             Event::Came(who, guest) => {
                 let mut hello = self.hello();
                 hello["you"] = json!(who);
@@ -874,6 +1067,7 @@ impl Wire<'_> {
     }
 
     fn leaves(&mut self, who: u64) {
+        self.holds.take_if(|(other, _, _)| *other == who);
         if self.clients.remove(&who).is_some() {
             self.terminal.tell(&json!({ "told": "left", "who": who }), &format!("guest {who} has left"));
         }
@@ -885,6 +1079,9 @@ impl Wire<'_> {
     fn commander(&mut self, who: Option<u64>) {
         let before = self.commands.map(|(who, _)| who);
         self.commands = who.map(|who| (who, Instant::now()));
+        if who.is_none() && before.is_some() {
+            self.lapsed = self.pressed.1;
+        }
         if who != before {
             self.tell(&json!({ "told": "commands", "who": who, "before": before, "seconds": self.now() }));
         }
@@ -1087,7 +1284,8 @@ impl Wire<'_> {
     fn commanding(&mut self, who: u64) -> Result<(), Diag> {
         match self.commands {
             Some((other, _)) if other != who => {
-                let text = format!("guest {other} commands, and you are guest {who}");
+                let other = if other == ports::WHO { "a program at a port".into() } else { format!("guest {other}") };
+                let text = format!("{other} commands, and you are guest {who}");
                 Err(wrong(text, "`{\"do\":\"take\"}` takes the command; what the world does, `set` and `touch`, everybody may do"))
             }
             Some(_) => {
@@ -1135,8 +1333,25 @@ impl Wire<'_> {
         Ok(json!({ "notes": all }))
     }
 
+    /// The one file of the source that the page writes, and only what can be read as such a file.
+    fn arrange(&mut self, text: &str) -> Result<Value, Diag> {
+        if self.lan {
+            return Err(wrong(
+                "the page is arranged on the computer where the source is",
+                "open it there, or start `nihilo dev` without `--lan`",
+            ));
+        }
+        arranged::parses(text)?;
+        // This one lies in `build/dev` of the project.
+        let root = self.folder.ancestors().nth(2).expect("the folder has been made below the project");
+        let at = root.join(arranged::FILE);
+        nihilo_lang::replace_file(&at, text).map_err(|e| Diag::error("T001", format!("cannot write {}: {e}", arranged::FILE)))?;
+        Ok(json!({ "written": arranged::FILE }))
+    }
+
     fn more(&mut self, who: u64, request: More) -> Result<Value, Diag> {
         match request {
+            More::Arrange { text } => return self.arrange(&text),
             More::Rows { of, every } => return self.rows(who, of, every, false),
             More::Shows { of, every } => return self.rows(who, of, every, true),
             More::Sees { of, mode, one_in } => return self.looks_through(who, of, mode, one_in.unwrap_or(1)),
@@ -1157,6 +1372,36 @@ impl Wire<'_> {
                 if self.commands.is_some_and(|(c, _)| c == who) {
                     self.commander(None);
                 }
+            }
+            More::Hold { hand, press } => {
+                if !same(&hand, &self.hand) {
+                    let help = "a person holds the button of the page on the computer that has the cable: a program cannot do that";
+                    return Err(wrong("this is not the page with the button", help));
+                }
+                self.board()?;
+                if self.holds.is_some_and(|(other, _, at)| other != who && at.elapsed() < GRIP) {
+                    return Err(wrong("somebody holds the button on another page", "one is enough"));
+                }
+                if self.pressed.0 != Some((who, press)) {
+                    self.pressed = (Some((who, press)), self.pressed.1 + 1);
+                }
+                self.holds = Some((who, press, Instant::now()));
+                self.active(who);
+            }
+            More::LetGo => {
+                self.holds.take_if(|(other, _, _)| *other == who);
+                self.grips();
+            }
+            More::Order { send } => {
+                let bytes =
+                    unhex(&send).ok_or_else(|| wrong(format!("`{send}` is no row of bytes"), "two hexadecimal digits for each byte"))?;
+                self.board()?;
+                if self.holds.is_none_or(|(_, _, at)| at.elapsed() >= GRIP) {
+                    let help = "a person presses it on the page and holds it: a program cannot do that";
+                    return Err(refused("nobody holds the button", help));
+                }
+                self.commanding(who)?;
+                return Ok(json!({ "order": self.board()?.orders(bytes) }));
             }
             More::Restart => {
                 self.device()?;
@@ -1219,7 +1464,10 @@ impl Wire<'_> {
         if !(every.is_finite() && every >= least) {
             return Err(wrong(format!("a look every {every} s"), help));
         }
-        self.gets(who, Rows { number: 0, every, next: 0.0, of, curves: Vec::new(), screens: screens.then(Vec::new), sees: None })
+        self.gets(
+            who,
+            Rows { number: 0, every, next: 0.0, of, curves: Vec::new(), wide: Vec::new(), screens: screens.then(Vec::new), sees: None },
+        )
     }
 
     fn looks_through(&mut self, who: u64, of: Vec<String>, mode: usize, one_in: u32) -> Result<Value, Diag> {
@@ -1229,12 +1477,14 @@ impl Wire<'_> {
         if let Scene::Never(why) = self.scene() {
             return Err(*why);
         }
-        let rows = Rows { number: 0, every: 0.0, next: 0.0, of, curves: Vec::new(), screens: None, sees: Some((mode, one_in)) };
+        let rows =
+            Rows { number: 0, every: 0.0, next: 0.0, of, curves: Vec::new(), wide: Vec::new(), screens: None, sees: Some((mode, one_in)) };
         self.gets(who, rows)
     }
 
     fn gets(&mut self, who: u64, mut rows: Rows) -> Result<Value, Diag> {
-        let columns = rows.bind(self.device()?)?;
+        let Some(server) = self.server.as_deref() else { return Err(nothing_runs()) };
+        let columns = rows.bind(server, self.real.as_ref())?;
         if columns.is_empty() {
             return Err(wrong("rows of nothing", "name something in `of`, such as `volts V3V3`"));
         }
@@ -1273,7 +1523,14 @@ impl Wire<'_> {
                     }
                     continue;
                 }
-                let row = server.numbers(&mut r.curves)?;
+                let mut simulated = server.numbers(&mut r.curves)?.into_iter();
+                let mut row = Vec::new();
+                for (name, wide) in r.of.iter().zip(&r.wide) {
+                    match wide {
+                        Some(wide) => row.extend(simulated.by_ref().take(*wide)),
+                        None => row.push(self.real.as_ref().map_or(f64::NAN, |b| b.now.value(name.trim_start_matches(REAL)))),
+                    }
+                }
                 r.next = r.after(now);
                 let mut bytes = vec![1, 0];
                 bytes.extend(r.number.to_le_bytes());
@@ -1432,7 +1689,7 @@ impl Rows {
     }
 
     /// Finds what was asked for, and names the columns.
-    fn bind(&mut self, server: &Server) -> Result<Vec<String>, Diag> {
+    fn bind(&mut self, server: &Server, real: Option<&Cable>) -> Result<Vec<String>, Diag> {
         if let Some((mode, one_in)) = self.sees {
             let all = server.cameras();
             let mut hertz = f64::INFINITY;
@@ -1462,8 +1719,24 @@ impl Rows {
             *screens = self.of.iter().map(|name| Ok((server.display(name)?, None))).collect::<Result<_, Diag>>()?;
             return Ok(self.of.clone());
         }
-        self.curves = self.of.iter().map(|id| server.curve(id)).collect::<Result<_, _>>()?;
-        Ok(self.curves.iter().zip(&self.of).flat_map(|(c, id)| c.columns(id)).collect())
+        (self.curves, self.wide) = (Vec::new(), Vec::new());
+        let mut columns = Vec::new();
+        for id in &self.of {
+            if let Some(name) = id.strip_prefix(REAL) {
+                let real =
+                    real.ok_or_else(|| wrong(format!("there is no board to say `{name}`"), "`nihilo dev --device PORT` looks at one"))?;
+                real.has(name)?;
+                self.wide.push(None);
+                columns.push(id.clone());
+            } else {
+                let curve = server.curve(id)?;
+                let names = curve.columns(id);
+                self.wide.push(Some(names.len()));
+                self.curves.push(curve);
+                columns.extend(names);
+            }
+        }
+        Ok(columns)
     }
 }
 

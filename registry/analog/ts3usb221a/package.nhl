@@ -1,0 +1,67 @@
+package "1.0.0"
+brief "2 times 1 of 2, 3 ohm, 2.3 V to 3.6 V, UQFN-10"
+
+use model/analog-switch
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCDS277C, revision C, OCTOBER
+// 2024.
+part Ts3usb221a {
+    class logic
+    brief "TS3USB221ARSER, 2 times 1 of 2, 3 ohm, 2.3 V to 3.6 V, UQFN-10"
+    pin 1 1DP analog absolute -0.5V..7V capacitance 3.5pF leakage 1uA max 120mA
+    pin 2 1DN analog absolute -0.5V..7V capacitance 3.5pF leakage 1uA max 120mA
+    pin 3 2DP analog absolute -0.5V..7V capacitance 3.5pF leakage 1uA max 120mA
+    pin 4 2DN analog absolute -0.5V..7V capacitance 3.5pF leakage 1uA max 120mA
+    pin 5 GND ground
+    pin 6 OE input supply VCC vih 0.46 vil 0.25 absolute -0.5V..7V leakage 1uA required
+    pin 7 DN analog absolute -0.5V..7V capacitance 2.5pF leakage 1uA max 120mA
+    pin 8 DP analog absolute -0.5V..7V capacitance 2.5pF leakage 1uA max 120mA
+    pin 9 S input supply VCC vih 0.46 vil 0.25 absolute -0.5V..7V leakage 1uA required
+    pin 10 VCC power-in draws 30uA operating 2.3V..3.6V absolute -0.5V..4.6V
+    param volts_1 voltage 2.65V
+    param ron_1 resistance 3ohm
+    param volts_2 voltage 2.65V
+    param ron_2 resistance 3ohm
+    param volts_3 voltage 2.65V
+    param ron_3 resistance 3ohm
+    param on time 30ns
+    param off time 12ns
+    param quiet current 30uA
+    param enable number 0
+    need decoupling VCC 100nF within 5mm
+    assumes "What it chooses at address 0, 1 and so on, DP: 1DP, 2DP; DN: 1DN, 2DN."
+    assumes "Its resistance is the typical one of the document over the whole range of the signal; between the supplies of the table it goes with 1 / V. Left out: that it goes with the signal, and the charge that it injects."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        switch x0 1DP DP ron 3ohm roff 1Gohm
+        switch x1 2DP DP ron 3ohm roff 1Gohm
+        switch y0 1DN DN ron 3ohm roff 1Gohm
+        switch y1 2DN DN ron 3ohm roff 1Gohm
+    }
+    behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on 2.18V off 2.07V }
+    rating { watts 0.61W; theta-ja 204.8C/W; theta-jb 121.5C/W; ambient -40C..85C; esd-hbm 7000V }
+    source {
+        maker "Texas Instruments"; mpn "TS3USB221ARSER"; lcsc "C128396"
+        cpl 0deg guessed
+        price 0.2423USD; price 0.1879USD from 50; price 0.1646USD from 150
+        price 0.1354USD from 500; price 0.1227USD from 3000; price 0.1148USD from 6000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/ts3usb221a.pdf"
+    }
+    footprint "UQFN-10" {
+        pad 1 rect 0.55mm x 0.25mm at -0.675mm 0.75mm
+        pad 2 rect 0.55mm x 0.2mm at -0.675mm 0.25mm
+        pad 3 rect 0.55mm x 0.2mm at -0.675mm -0.25mm
+        pad 4 rect 0.55mm x 0.25mm at -0.675mm -0.75mm
+        pad 5 rect 0.3mm x 0.6mm at 0mm -0.9mm
+        pad 6 rect 0.55mm x 0.25mm at 0.675mm -0.75mm
+        pad 7 rect 0.55mm x 0.2mm at 0.675mm -0.25mm
+        pad 8 rect 0.55mm x 0.2mm at 0.675mm 0.25mm
+        pad 9 rect 0.55mm x 0.25mm at 0.675mm 0.75mm
+        pad 10 rect 0.3mm x 0.6mm at 0mm 0.9mm
+        pin1 -1.65mm 0.75mm
+    }
+    body 1.5mm x 2mm x 0.6mm color "#202020"
+}

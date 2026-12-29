@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "Fast, 2.00 A, 63 V, 1206"
+
+// Written by tools/parts from the tables that were read from its datasheet: Littelfuse, 06/21/23.
+part N0466 {
+    class fuse
+    brief "0466002.NRHF, fast, 2.00 A, 63 V, 1206"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Cold. The simulated one does not blow: whatever is more than its rating is told."
+    assumes "At 100 % of its rating it opens after 14400 s at least."
+    assumes "At 200 % of its rating it opens after 5 s at most."
+    assumes "At 300 % of its rating it opens after 0.2 s at most."
+    assumes "0466002.NRHF melts with 0.2326 A2s."
+    assumes "It breaks 50 A at 63Vac: a source that gives more needs another."
+    assumes "It breaks 50 A at 63Vdc: a source that gives more needs another."
+    model {
+        resistor r A B ohms 30mohm
+    }
+    rating { volts 63V; amps 2.00A; ambient -55C..90C }
+    source {
+        maker "Littelfuse"; mpn "0466002.NRHF"; lcsc "C3105"
+        cpl 0deg guessed
+        price 0.0676USD; price 0.055USD from 100; price 0.0484USD from 300
+        price 0.0432USD from 1000; price 0.0397USD from 5000; price 0.0386USD from 10000
+        as-of "2026-10-15"; datasheet "https://static.chipdip.ru/lib/279/DOC060279741.pdf"
+    }
+    footprint "1206" {
+        dual 2 pitch 1mm span 2.67mm pad 1.14mm x 2.03mm rect
+        pin1 -2.405mm 0mm
+    }
+    body 3.175mm x 1.524mm x 0.66mm color "#e8e4d8"
+}

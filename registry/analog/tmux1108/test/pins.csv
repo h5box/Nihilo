@@ -1,0 +1,17 @@
+part,pad,name,kind
+Tmux1108,1,A0,input
+Tmux1108,2,EN,input
+Tmux1108,3,VSS,ground
+Tmux1108,4,S1,analog
+Tmux1108,5,S2,analog
+Tmux1108,6,S3,analog
+Tmux1108,7,S4,analog
+Tmux1108,8,D,analog
+Tmux1108,9,S8,analog
+Tmux1108,10,S7,analog
+Tmux1108,11,S6,analog
+Tmux1108,12,S5,analog
+Tmux1108,13,VCC,power-in
+Tmux1108,14,GND,ground
+Tmux1108,15,A2,input
+Tmux1108,16,A1,input

@@ -1,0 +1,11 @@
+# onsemi, NCV8664C/D, revision 4, August, 2024
+part,what,pin,low,high,page
+Ncv8664c,absolute,VIN,-42V,45V,2
+Ncv8664c,operating,VIN,4.5V,45V,2
+Ncv8664c,absolute,VOUT,-0.3V,32V,2
+Ncv8664c,operating,VOUT,,,-
+Ncv8664c,amps,,,150mA,1
+Ncv8664c,theta-ja,,,109C/W,3
+Ncv8664c,junction,,-40C,150C,2
+Ncv8664c,esd-hbm,,,4kV,2
+Ncv8664c,watts,,,,-

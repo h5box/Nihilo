@@ -114,8 +114,10 @@ class Duck:
             sets = self.sense() if self.board and self.ms // FEELS != self.sensed // FEELS else {}
             self.sensed = self.ms
             while self.later and self.later[0][0] <= self.ms:
-                _, name, value = self.later.pop(0)
+                at, name, value = self.later.pop(0)
                 sets[name] = value
+                # By the clock this may come late: a button is held as long as was asked for all the same.
+                self.later = sorted((t + self.ms - at if n == name else t, n, v) for t, n, v in self.later)
             self.now = self.simulation.step(n * 1e-3, send={self.port: bytes(self.waiting)} if self.waiting else None, set=sets)
             self.waiting.clear()
             self.heard.extend(self.now["heard"].get(self.port, b""))

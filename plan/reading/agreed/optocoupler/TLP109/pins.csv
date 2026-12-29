@@ -1,0 +1,6 @@
+part,pad,name,kind
+all,1,A,passive
+all,3,K,passive
+all,4,GND,ground
+all,5,VO,open-drain
+all,6,VCC,power-in

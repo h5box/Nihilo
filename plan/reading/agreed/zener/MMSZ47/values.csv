@@ -1,0 +1,16 @@
+part,item,least,typical,most,condition,page
+MMSZ4V7T1G,zener,4.47V,4.7V,4.94V,iz=5mA,2
+MMSZ4V7T1G,slope,-,-,80ohm,iz=5mA,2
+MMSZ4V7T1G,knee,-,-,500ohm,iz=1mA,2
+MMSZ4V7T1G,reverse,-,-,3uA,vr=2V,2
+all,forward,-,-,0.9V,if=10mA,2
+all,drift,-,-,-,-,-
+all,capacitance,-,-,-,-,-
+MMSZ12T1G,zener,11.40V,12V,12.60V,iz=5mA,2
+MMSZ12T1G,slope,-,-,25ohm,iz=5mA,2
+MMSZ12T1G,knee,-,-,150ohm,iz=1mA,2
+MMSZ12T1G,reverse,-,-,0.1uA,vr=8V,2
+MMSZ15T1G,zener,14.25V,15V,15.75V,iz=5mA,2
+MMSZ15T1G,slope,-,-,30ohm,iz=5mA,2
+MMSZ15T1G,knee,-,-,200ohm,iz=1mA,2
+MMSZ15T1G,reverse,-,-,0.05uA,vr=10.5V,2

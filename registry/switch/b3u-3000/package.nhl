@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "Push button pressed from the edge of the board, 1.59 N"
+
+use switch/ts1187a
+
+// Omron, Cat. No. A162-E1-07, B3U: page 1 the ratings, page 3 the drawing, turned by 180 degrees so that the plunger looks down.
+part B3u3000 {
+    class switch
+    brief "B3U-3000P, push button pressed along the board, over its edge, 3 mm x 2.5 mm, 1.2 mm high, 1.59 N"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus pressed 0 0..1 "a finger on the button"
+    stimulus bounce 5ms 0ms..5ms bench 0ms..5ms "longest time the contact bounces"
+    assumes "Where the board ends is a choice: 0.1 mm before the case, so that the plunger stands 0.6 mm over the edge. So is the opening, room for a fingertip."
+    model { switch contact A B ron 100mohm roff 100Mohm }
+    behavior "switch/ts1187a/contact.c" { symbol button }
+    driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"
+    rating { volts 12V; amps 50mA; ambient -25C..70C }
+    source {
+        maker "OMRON"; mpn "B3U-3000P"; lcsc "C963349"
+        cpl 0deg guessed; look-for "the plunger stands over the edge of the board"
+        // Page 1: washing is not possible.
+        handling no-wash
+        price 0.4628USD; price 0.3829USD from 50; price 0.3488USD from 150
+        price 0.3062USD from 500; price 0.2851USD from 2500; price 0.2736USD from 4000
+        as-of "2026-10-23"; datasheet "https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3u.pdf"
+    }
+    footprint "B3U-3000P" {
+        pad 1 rect 0.8mm x 1.7mm at -1.7mm 0mm
+        pad 2 rect 0.8mm x 1.7mm at 1.7mm 0mm
+        pin1 -2.5mm 0mm
+        edge bottom 1.35mm
+    }
+    // With its plunger, whose tip lies 1.95 mm from the middle of the pads.
+    body 3mm x 3.2mm x 1.2mm at 0mm -0.35mm 0mm color "#b8bcc0"
+    opening plug 9mm x 6mm at 0mm -1.95mm 0.6mm
+}

@@ -6,9 +6,9 @@ import { T, t } from "../kit/words.js";
 import { can, controls, joints, move, now, panels, tell, terminals, titled, view } from "../store.js";
 import { Control, Joint, grouped } from "../pieces.js";
 
-const Terminal = ({ of }) => {
+export const Terminal = ({ of, name }) => {
   const say = (text) => tell({ do: "say", id: of.id, text });
-  return h(Section, { title: () => titled(of.id) },
+  return h(Section, { title: name ?? (() => titled(of.id)) },
     h(Log, { of: () => (now.lines().get(of.id) ?? []).join("\n"), empty: T("silent") }),
     of.words?.length > 0 && h("div", { class: "do under" }, of.words.map((w) => h(Button, { on: () => say(w) }, w.trim()))),
     h(Prompt, { on: (text) => say(`${text}\n`), label: T("write") }));

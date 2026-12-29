@@ -1,0 +1,26 @@
+// Open, pressed and open again, each time after it has bounced.
+use passive
+use world/bench-supply
+use switch/b3u-3000
+
+device Test {
+    net GND ground
+    net V5 5V
+    net KEY
+    V5 -- r: Res(10kohm) -- KEY -- b: B3u3000 -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+    board { test-points none; size 20mm x 15mm; place b edge bottom }
+}
+
+scenario pressed for 150ms {
+    set s.volts 5V
+    expect volts KEY 4.95V.. from 1ms to 20ms
+    at 20ms set b.pressed 1
+    expect volts KEY ..65uV from 25.1ms to 100ms
+    at 100ms set b.pressed 0
+    expect volts KEY 4.95V.. from 105.1ms
+}

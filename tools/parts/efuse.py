@@ -59,7 +59,8 @@ def build(sheet, row):
     ends = p.text("after_fault")
     if ends not in ("retry", "latch"):
         raise Missing("after_fault, retry or latch: with `%s` its behaviour hangs on a pin" % ends)
-    rest = p.need("retry_time") if ends == "retry" else 0.0
+    # One that waits for nothing but its chip to cool. 0 is for one that stays off.
+    rest = (p.need("retry_time") or 1e-6) if ends == "retry" else 0.0
     lines = sorted((number(line.condition["rset"]), line) for line in p.lines("limit_set") if split(line.condition.get("rset", "-")) and line.typical)
     if len(lines) < 2:
         raise Missing("limit_set at two resistors")
@@ -87,11 +88,13 @@ def build(sheet, row):
         raise Missing("limits theta-ja")
     clamp = p.value("clamp_voltage")
     rise, fall = p.value("overvoltage_rise"), p.value("overvoltage_fall")
-    if rise and not fall and not clamp:
+    # Beyond the voltage at which it holds its output there may be another at which it opens.
+    opens = rise and (not clamp or rise > 1.2 * clamp)
+    if opens and not fall:
         fall = 0.95 * rise
     if over and not rise:
         raise Missing("overvoltage_rise, for its pin " + over)
-    part = Part(p, "other", "%s, electronic fuse, %s, %s, %s, %s, %s" % (p.number, words(top), words(amps[1]), words(si(ohms, "ohm")), "tries again" if rest else "stays off", case_name(p)))
+    part = Part(p, "other", "%s, electronic fuse, %s, %s, %s, %s%s, %s" % (p.number, words(top), words(amps[1]), words(si(ohms, "ohm")), "its output %s at the most, " % words(si(clamp, "V")) if clamp else "", "tries again" if rest else "stays off", case_name(p)))
     part.uses = ["passive", "model/efuse"]
     # The slope of its output
     quick = (p.lines("slope_open") or [None])[0]
@@ -104,6 +107,10 @@ def build(sheet, row):
         steady = reached / steady
         part.estimate("The document tells how long its output takes with nothing at its slope pin: that this is meant up to %s is an estimate." % words(si(reached, "V")))
     gain, gives = p.value("slope_gain"), p.value("slope_current")
+    if slope and not (gain and gives) and p.value("slope_constant"):
+        gives = 2e-6
+        gain = p.value("slope_constant") / gives
+        part.estimate("The document has the slope times the capacitance at %s, %s: that 2 uA of it flow out of the pin is an estimate." % (slope, words(si(p.value("slope_constant"), "A"))))
     if slope and not (gain and gives):
         raise Missing("slope_gain and slope_current, for its pin " + slope)
     # The supply below which it is off
@@ -151,7 +158,7 @@ def build(sheet, row):
         part.extra += ["param ohms_%d resistance %s" % (i + 1, si(one[0] if one else 0.0, "ohm", 4)), "param amps_%d current %s" % (i + 1, si(number(one[1].typical) if one else 0.0, "A", 4))]
     share = [(number(line.least or line.typical) / number(line.typical), number(line.most or line.typical) / number(line.typical)) for _, line in lines]
     part.extra += ["param open_amps current " + si(p.value("limit_open") or 0.0, "A"), "param slope_open number " + plain(steady, 4), "param target voltage " + si(target, "V", 4),
-                   "param over voltage " + si(rise if rise and not clamp else 0.0, "V"), "param over_back voltage " + si(fall if rise and not clamp else 0.0, "V"),
+                   "param over voltage " + si(rise if opens else 0.0, "V"), "param over_back voltage " + si(fall if opens else 0.0, "V"),
                    "param hot number " + plain(hot), "param cool number " + plain(cool), "param rest time " + si(rest, "s"), "param theta number " + plain(number(theta)), "param flow resistance " + si(0.5 * ohms, "ohm"), "param busy current " + si(iq - idle, "A", 4)]
     if slope:
         part.extra += ["param slope_gain number " + plain(gain), "param slope_amps current " + si(gives, "A")]
@@ -182,8 +189,8 @@ def build(sheet, row):
     part.behavior = ['behavior "model/efuse/efuse.c" { symbol efuse_model; supply %s on %s off %s }' % (vin, si(begins, "V"), si(ends_at, "V"))]
     part.estimate("How fast its chip gets warm is an estimate, drawn from the curves of the TPS25940 and held against those of the TPS25921, which it meets within a third. It hangs on the copper of the board as well.")
     part.estimate("Between two resistors of its table the limit follows a power of the resistance.")
-    part.notes.append("Too hot at %s C, it opens and %s." % (plain(hot), "tries again %s after it has cooled to %s C" % (words(si(rest, "s")), plain(cool)) if rest else "stays off until its enable pin has been low"))
-    left = ["that a short goes through some microseconds longer than its limit lets it", "that the limit falls a little while it is hot"]
+    part.notes.append("Too hot at %s C, it opens and %s." % (plain(hot), ("tries again %s after it has cooled to %s C" % (words(si(rest, "s")), plain(cool)) if rest > 1e-6 else "closes again as soon as it has cooled to %s C" % plain(cool)) if rest else "stays off until its enable pin has been low"))
+    left = (["that %s of some tells of the limit as well, before it opens" % tells] if tells else []) + ["that a short goes through some microseconds longer than its limit lets it", "that the limit falls a little while it is hot"]
     if not monitor and p.value("monitor_gain"):
         left.append("that %s tells how much flows" % sets)
     unknown = [name for name in signals if name not in known]
@@ -198,7 +205,7 @@ def build(sheet, row):
     part.draw([one[0] for one in part.table])
     part.told = dict(vin=vin, enable=enable, sets=sets, slope=slope, over=over, tells=tells, grounds=of["ground"], lines=lines, low=number(low), top=number(top), amps=number(amps[1]), ohms=ohms, iq=iq, idle=idle,
                      steady=steady, gain=gain, gives=gives, rise=rise, fall=fall, clamp=clamp, hot=hot, cool=cool, rest=rest, theta=number(theta), absolute=p.limit("absolute", vin)[1],
-                     high=levels(p, enable)[0], down=levels(p, enable)[1], bears=number(p.limit("absolute", enable)[1] or "5V"))
+                     high=levels(p, enable)[0], down=levels(p, enable)[1], bears=number(p.limit("absolute", enable)[1] or "5V"), told_bears=number(p.limit("absolute", tells)[1] or "99V") if tells else 0.0)
     return part
 
 
@@ -221,8 +228,12 @@ def bench(names):
                 # What it takes for the 100 pF of the pin is less than the spread of the slope.
                 slope = t["gain"] * t["gives"] / 10.1e-9
                 device += ["net S%s" % n, "u%s.%s -- S%s -- d%s: Cap(10nF) -- GND" % (n, t["slope"], n, n)]
+            told = up
             if t["tells"]:
                 device += ["net F%s" % n, "V%s -- f%s: Res(10k) -- F%s -- u%s.%s" % (n, n, n, n, t["tells"])]
+                if up > 0.9 * t["told_bears"]:
+                    device.append("F%s -- g%s: Res(4.7k) -- GND" % (n, n))
+                    told = up * 4.7 / 14.7
             opened = min(1.2 * t["high"], 0.9 * t["bears"]) if t["high"] > 0 else 3.3
             if t["over"]:
                 device += ["net P%s" % n, "u%s.%s -- P%s" % (n, t["over"], n)]
@@ -257,9 +268,21 @@ def bench(names):
                 now += holds + 1.1 * rises + 5e-3
             else:
                 open_ = now + 1.3 * hot + 1e-3
+                if t["rest"] and t["rest"] <= 1e-6:
+                    # It is well again within a millisecond: it opens and closes as long as the short is there.
+                    if not t["tells"]:
+                        raise Missing("a bench for one that only waits until it is cool, without a pin that tells")
+                    harness += ["w%s: BenchEdge" % n, "w%s.FROM -- F%s" % (n, n), "w%s.TO -- V%s" % (n, n), "w%s.GND -- GND" % n]
+                    steps += [see("F", "%s.." % si(0.95 * told, "V", 4), now - 5e-4, now + 0.7 * hot), "expect pulses F%s 2.. from %sms to %sms" % (n, ms(now), ms(open_ + 5e-3)),
+                              "at %sms set a%s.shorted 0" % (ms(open_ + 5e-3), n)]
+                    now = open_ + 5e-3 + 0.1 + 1.1 * rises
+                    steps.append(see("O", "%s.." % si(0.995 * up, "V", 5), now, now + 5e-3))
+                    # The heat of the short, spread over the run, has to stay below what it bears for good.
+                    last = max(last, now + 0.4)
+                    continue
                 steps.append("expect current s%s ..%s from %sms to %sms" % (n, si(2 * t["iq"] + 2e-3, "A", 3), ms(open_), ms(open_ + 5e-3)))
                 if t["tells"]:
-                    steps += [see("F", "%s.." % si(0.95 * up, "V", 4), now - 5e-4, now + 0.7 * hot), see("F", "..0.2V", open_, open_ + 5e-3)]
+                    steps += [see("F", "%s.." % si(0.95 * told, "V", 4), now - 5e-4, now + 0.7 * hot), see("F", "..0.2V", open_, open_ + 5e-3)]
                 steps.append("at %sms set a%s.shorted 0" % (ms(open_ + 5e-3), n))
                 now = open_ + 5e-3
                 if t["rest"]:
@@ -271,7 +294,7 @@ def bench(names):
                     now += 0.31 + 1.1 * rises + 5e-3
             steps.append(see("O", "%s.." % si(0.995 * up, "V", 5), now, now + 5e-3))
             last = max(last, now + 5e-3)
-    head = "use passive\nuse world/bench-supply\nuse world/bench-load\nuse world/bench-parts\nuse %s\n\n" % names[0][1][0].path
+    head = "use passive\nuse world/bench-supply\nuse world/bench-load\nuse world/bench-parts\n%suse %s\n\n" % ("use world/bench-edges\n" if any("BenchEdge" in line for line in harness) else "", names[0][1][0].path)
     text = "// It rises with the slope that its capacitor asks for, holds its largest limit into a short, opens when it is hot, and does\n// afterwards what its table says.\n" + head + "device Test {\n    net GND ground\n"
     text += "".join("    %s\n" % line for line in device) + "    harness {\n" + "".join("        %s\n" % line for line in harness)
     text += "    }\n    board { test-points none }\n}\n\nscenario guards for %sms {\n" % plain(float(int(1e3 * last) + 1), 9) + "".join("    %s\n" % line for line in steps) + "}\n"

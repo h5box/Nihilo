@@ -1,0 +1,62 @@
+// Its working voltage stands; the current of the table makes no more than the voltage beside it, for 20 us.
+use world/bench-source
+use diode/esd9b
+
+device Test {
+    net GND ground
+    net L11
+    d11: Esd9b(mpn: "ESD9B5.0ST5G")
+    d11.P -- L11
+    d11.N -- GND
+    net L11back
+    d11back: Esd9b(mpn: "ESD9B5.0ST5G")
+    d11back.N -- L11back
+    d11back.P -- GND
+    net L12
+    d12: Esd9b(mpn: "ESD9B3.3ST5G")
+    d12.P -- L12
+    d12.N -- GND
+    net L12back
+    d12back: Esd9b(mpn: "ESD9B3.3ST5G")
+    d12back.N -- L12back
+    d12back.P -- GND
+    harness {
+        s11: BenchSource(15ohm)
+        s11.P -- L11
+        s11.N -- GND
+        s11back: BenchSource(15ohm)
+        s11back.P -- L11back
+        s11back.N -- GND
+        s12: BenchSource(11.5ohm)
+        s12.P -- L12
+        s12.N -- GND
+        s12back: BenchSource(11.5ohm)
+        s12back.P -- L12back
+        s12back.N -- GND
+    }
+    board { test-points none }
+}
+
+// Heat is an average: a pulse alone in a second warms nothing.
+scenario clamps for 1000ms {
+    set s11.volts 5V
+    expect volts L11 4.975V..5.005V from 1ms to 2ms
+    at 2ms pulse s11.volts 45V for 20us
+    expect volts L11 5.8V..15.45V from 2.01ms to 2.019ms
+    expect volts L11 4.95V..5.005V from 3ms
+    set s11back.volts 5V
+    expect volts L11back 4.975V..5.005V from 1ms to 2ms
+    at 2ms pulse s11back.volts 45V for 20us
+    expect volts L11back 5.8V..15.45V from 2.01ms to 2.019ms
+    expect volts L11back 4.95V..5.005V from 3ms
+    set s12.volts 3.3V
+    expect volts L12 3.283V..3.303V from 1ms to 2ms
+    at 2ms pulse s12.volts 34.5V for 20us
+    expect volts L12 5V..11.85V from 2.01ms to 2.019ms
+    expect volts L12 3.267V..3.303V from 3ms
+    set s12back.volts 3.3V
+    expect volts L12back 3.283V..3.303V from 1ms to 2ms
+    at 2ms pulse s12back.volts 34.5V for 20us
+    expect volts L12back 5V..11.85V from 2.01ms to 2.019ms
+    expect volts L12back 3.267V..3.303V from 3ms
+}

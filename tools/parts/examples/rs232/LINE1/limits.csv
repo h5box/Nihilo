@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,operating,VCC,3V,5.5V,2
+all,absolute,VCC,-0.3V,6V,2
+all,absolute,V+,-0.3V,7V,2
+all,absolute,V-,-7V,0.3V,2
+all,absolute,RIN,-25V,25V,2
+all,absolute,DOUT,-13V,13V,2
+all,absolute,nEN,-0.3V,6V,2
+all,absolute,DIN,-0.3V,6V,2
+all,absolute,FORCEON,-0.3V,6V,2
+all,absolute,nFORCEOFF,-0.3V,6V,2
+all,max,ROUT,-,2mA,2
+all,theta-ja,,-,100C/W,2
+all,junction,,-,150C,2
+all,ambient,,-40C,85C,2

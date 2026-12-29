@@ -5,10 +5,10 @@
 mod data;
 pub mod machine;
 mod model;
-pub use model::{Around, board, loose};
+pub use model::{Around, Beside, below, board, in_lid, loose, screws};
 pub use shapes::{colour_named, light_colour};
 pub(crate) mod pack;
-mod runs;
+pub(crate) mod runs;
 mod shapes;
 mod waves;
 
@@ -16,20 +16,29 @@ use crate::check::checked;
 use crate::deploy::damaged;
 use crate::known::Known;
 use crate::package::{DIR, MANIFEST, Manifest, source_state};
+use crate::page::{self, Shown};
 use crate::report;
 use crate::stages::{Seen, Sound, keep_report, sound};
-use crate::words::Table;
+use crate::words::{Table, Words};
 use crate::{Context, Done, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
-use nihilo_lab::Watch;
 use nihilo_lang::{Found, Project};
 use nihilo_mech::Enclosure;
 use nihilo_native::RunOptions;
 use serde_json::json;
-use sha2::{Digest, Sha256};
 use std::path::Path;
-use std::sync::atomic::Ordering;
+
+/// The same for all boards of a machine: their supplies, and what the scenarios expect something of. There may be hundreds of nets.
+pub fn recorded(d: &Design, scenarios: &[Scenario]) -> RunOptions {
+    let supply = |n: &NetId| d.nets[*n].kind == NetKind::Power && !d.nets[*n].name.contains('.');
+    let mut waves: std::collections::BTreeSet<NetId> = (0..d.nets.len()).filter(supply).collect();
+    waves.extend(scenarios.iter().flat_map(|s| &s.expects).filter_map(|e| match &e.check {
+        Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => Some(*net),
+        _ => None,
+    }));
+    RunOptions { waves: waves.into_iter().collect(), frames_every: Some(LOOK_EVERY), ..RunOptions::default() }
+}
 
 /// The page inside a package, and the page that people open.
 pub const IN_PACKAGE: &str = "report/view.html";
@@ -38,21 +47,6 @@ const PAGE: &str = "view.html";
 /// Seconds between two looks at the displays.
 const LOOK_EVERY: f64 = 0.1;
 
-const HTML: &str = include_str!("../view/page.html");
-const STYLE: &str = include_str!("../view/style.css");
-/// In the order in which they build on each other.
-const SCRIPTS: &[&str] = &[
-    include_str!("../view/texts.js"),
-    include_str!("../view/base.js"),
-    include_str!("../view/charts.js"),
-    include_str!("../view/bodies.js"),
-    include_str!("../view/stage.js"),
-    include_str!("../view/sections.js"),
-    include_str!("../view/main.js"),
-];
-/// Tells the style that the static summary is not needed.
-const EARLY: &str = "document.documentElement.className='js'";
-
 /// What is known about a device. Everything but the design may be missing.
 #[derive(Clone, Copy)]
 pub struct Scene<'a> {
@@ -60,7 +54,7 @@ pub struct Scene<'a> {
     pub layout: Option<&'a Layout>,
     pub enclosure: Option<&'a Enclosure>,
     /// What an assembly puts beside the device.
-    pub around: &'a [Around],
+    pub around: &'a Beside,
     /// Solids of the source that are not in `around`.
     pub unseen: &'a [String],
     /// Of all that, as far as it was measured.
@@ -79,50 +73,14 @@ pub struct Scene<'a> {
     pub package: bool,
 }
 
-/// The page as one file that needs nothing else.
-pub fn page(s: &Scene) -> String {
-    let mut data = data::data(s);
-    let pictures = data.model.as_mut().map(|m| (std::mem::take(&mut m.board.top), std::mem::take(&mut m.board.bottom)));
-    let script = SCRIPTS.concat();
-    let hash = |text: &str| format!("'sha256-{}'", base64::encode(&Sha256::digest(text)));
-    // Nothing is fetched, and nothing runs but what is written here.
-    let policy = format!(
-        "default-src 'none'; img-src data: blob:; style-src {}; script-src {} {}; base-uri 'none'; form-action 'none'",
-        hash(STYLE),
-        hash(EARLY),
-        hash(&script)
-    );
-    // Inside a script element only `<` could end it.
-    let json = serde_json::to_string(&data).expect("reports are plain data").replace('<', "\\u003c");
-    fill(HTML, |name| match name {
-        "policy" => policy.clone(),
-        "title" => escaped(&s.design.name),
-        "early" => EARLY.into(),
-        "style" => STYLE.into(),
-        "still" => still(&data, pictures.as_ref()),
-        "data" => json.clone(),
-        "script" => script.clone(),
-        _ => String::new(),
-    })
+/// The bodies of a device, for a page that shows them.
+pub fn bodies(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &Beside) -> impl serde::Serialize {
+    model::model(d, l, e, around)
 }
 
-/// The bodies of a device, for a page that shows them its own way: no displays and no lights.
-pub fn bodies(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around]) -> impl serde::Serialize {
-    model::model(d, l, e, around, &std::collections::BTreeMap::new())
-}
-
-/// What the stages have found out about a board, for a page that has its bodies already: what one reads, and no recordings.
+/// What the stages have found out about a board: what one reads, and no recordings.
 pub fn told(s: &Scene) -> serde_json::Value {
-    let mut all = json!(data::told(s));
-    for name in ["model", "signals"] {
-        all.as_object_mut().map(|o| o.remove(name));
-    }
-    for run in all["runs"].as_array_mut().into_iter().flatten() {
-        run.as_object_mut()
-            .into_iter()
-            .for_each(|r| r.retain(|name, _| ["name", "seconds", "passed", "promises"].contains(&name.as_str())));
-    }
-    all
+    json!(data::told(s))
 }
 
 /// Puts texts in the places of `{{name}}`.
@@ -141,45 +99,40 @@ pub fn escaped(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
-/// What a mail program shows that runs no scripts: the decision, the key figures
-/// and the board. The scripts take the pictures from here.
-fn still(d: &data::Data, pictures: Option<&(String, String)>) -> String {
+/// What a mail program shows that runs no scripts: the decision and the key figures.
+pub(crate) fn still(s: &Scene) -> String {
+    let d = &data::told(s);
     let v = &d.verdict;
     let verdict = match (v.ready, d.device.package) {
-        (true, _) => "Ready to be ordered. 可以下单。",
-        (false, true) => "Not ready to be ordered. 还不能下单。",
-        (false, false) => "A draft: not ready to be ordered. 草稿：还不能下单。",
+        (true, _) => "All checks passed. 验证通过。",
+        (false, true) => "Checks failed or incomplete. 验证未通过或未完成。",
+        (false, false) => "Draft: verification incomplete. 草稿：验证未完成。",
     };
     let f = &d.facts;
     let limit = |l: Option<String>| l.map(|l| format!(" (≤ {l})")).unwrap_or_default();
     let mm = |v: [f64; 3]| format!("{:.1} × {:.1} × {:.1} mm", v[0], v[1], v[2]);
     let share = |s: &data::Share| format!("{} / {}", s.good, s.all);
     let stood = |s: &data::Stood| {
-        let open = if s.unjudged > 0 { format!(" ({} not judged 未能判定)", s.unjudged) } else { String::new() };
+        let open = if s.unjudged > 0 { format!(" ({} not judged 未判定)", s.unjudged) } else { String::new() };
         share(&s.survived) + &open
     };
     let rows = [
         (
-            "Cost of one device 单台成本",
+            "Unit cost 单台成本",
             f.cost.as_ref().map(|c| format!("{:.2} USD{}", c.each_usd, limit(c.limit_usd.map(|l| format!("{l:.2} USD"))))),
         ),
-        ("Outer size 外形尺寸", Some(format!("{}{}", mm(f.size.mm), limit(f.size.limit_mm.map(mm))))),
-        ("Promises kept 兑现的承诺", f.promises.as_ref().map(share)),
-        ("Attacks survived 经受住的攻击", f.attacks.as_ref().map(stood)),
-        ("Assembly mistakes found 能查出的装配错误", f.test.as_ref().map(share)),
+        ("Dimensions 外形尺寸", Some(format!("{}{}", mm(f.size.mm), limit(f.size.limit_mm.map(mm))))),
+        ("Requirements 验收要求", f.promises.as_ref().map(share)),
+        ("Stress tests 异常测试", f.attacks.as_ref().map(stood)),
+        ("Production test coverage 产测覆盖", f.test.as_ref().map(share)),
     ];
     let rows: String = rows.into_iter().filter_map(|(k, v)| Some(format!("<tr><th>{k}</th><td>{}</td></tr>", escaped(&v?)))).collect();
-    let pictures = pictures.map(|(top, bottom)| {
-        let img = |id: &str, src: &str, alt: &str| format!("<img id=\"{id}\" src=\"{src}\" alt=\"{alt}\">");
-        img("board-top", top, "Board, component side 电路板正面") + &img("board-bottom", bottom, "Board, solder side 电路板背面")
-    });
     format!(
         "<h1>{} {}</h1><p>{}</p><p><strong>{verdict}</strong></p><table>{rows}</table>\
-         <p>Open this file in a browser that runs scripts to see everything. 请用允许运行脚本的浏览器打开本文件，以查看全部内容。</p>{}",
+         <p>Enable JavaScript to see the full report. 启用 JavaScript 后可查看完整报告。</p>",
         escaped(d.device.name),
         escaped(d.device.version),
-        escaped(d.device.brief),
-        pictures.unwrap_or_default()
+        escaped(d.device.brief)
     )
 }
 
@@ -193,28 +146,31 @@ pub fn recording(d: &Design) -> RunOptions {
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct View {
-    /// The page that will take the place of this one, of `demo` and of `watch`: build/page.html, see plan/view.md
-    #[arg(long, hide = true)]
+    /// Write build/page.html instead, which is there sooner: only with the simplified simulation that runs in it, without what a full one has
+    /// recorded
+    #[arg(long)]
     #[serde(default)]
-    #[schemars(skip)]
     page: bool,
-    /// Names and sentences of the project in another language on that page
-    #[arg(long, value_name = "CSV", hide = true, requires = "page")]
+    /// Also put the names and sentences of the project on the page in the language of this table, words.zh.csv: build/words.csv has all
+    /// that is to be translated
+    #[arg(long, value_name = "CSV")]
     #[serde(default)]
-    #[schemars(skip)]
+    #[schemars(with = "Option<String>")]
     words: Option<Table>,
 }
 
 impl View {
     pub fn run(&self, ctx: &mut Context) -> Done {
+        let words = self.words.as_ref().map_or(Ok(Words::english()), |w| Words::read(&ctx.dir, w))?;
         if self.page {
-            return crate::page::run(self.words.as_ref(), ctx);
+            return crate::page::run(&words, ctx);
         }
         if let Found::Machine(m) = Found::load(&ctx.dir)? {
-            return machine::run(&m, ctx);
+            return machine::run(&m, &words, ctx);
         }
         let project = ctx.project()?;
-        if let Some((page, whole)) = packaged(&project)? {
+        // The page of a package speaks the languages of the program alone.
+        if let Some((page, whole)) = packaged(&project)?.filter(|_| self.words.is_none()) {
             write(&project, &page)?;
             let lacks = if whole { "\n".into() } else { format!(", {}\n", crate::fab::NO_TEST) };
             let missing: &[&str] = if whole { &[] } else { &data::OF_THE_TEST };
@@ -226,15 +182,17 @@ impl View {
             });
         }
         match sound(ctx)? {
-            Ok(s) => draft(s, &mut ctx.watch()),
+            Ok(s) => draft(s, &words, ctx),
             // Errors are worth a page as long as there is a device to show.
             Err(outcome) => {
                 let Some(d) = checked(&project).0.design else {
                     remove(&project)?;
                     return Ok(outcome);
                 };
-                let page = drawn(&project, &Scene { found: &outcome.diags, ..nothing(&d) })?;
-                Ok(Outcome { text: page.0, result: page.1, ..outcome })
+                let (text, result, wrong) = drawn(&project, &Scene { found: &outcome.diags, ..nothing(&d) }, &words, None)?;
+                let mut diags = outcome.diags;
+                diags.extend(wrong);
+                Ok(Outcome { text, result, diags, ..outcome })
             }
         }
     }
@@ -253,11 +211,12 @@ fn packaged(p: &Project) -> Result<Option<(Vec<u8>, bool)>, Diags> {
 
 fn nothing(d: &Design) -> Scene<'_> {
     const NONE: &Diags = &Diags(Vec::new());
+    const NOTHING: &Beside = &Beside { solids: Vec::new(), pieces: std::collections::BTreeMap::new() };
     Scene {
         design: d,
         layout: None,
         enclosure: None,
-        around: &[],
+        around: NOTHING,
         unseen: &[],
         size_mm: None,
         plugged: None,
@@ -274,29 +233,39 @@ fn nothing(d: &Design) -> Scene<'_> {
 
 /// Whatever the quick stages find out about the present source, with coarse
 /// tolerances. A stage that fails leaves a gap, and the page says so.
-fn draft(mut s: Sound, w: &mut Watch) -> Done {
+fn draft(mut s: Sound, words: &Words, ctx: &mut Context) -> Done {
     let mut k = Known::new(&s.design);
-    k.simulate(&s, Fidelity::Fast, w);
-    k.lay_out(&s, &LayoutOptions::default(), w);
+    k.simulate_draft(&s, &mut ctx.watch());
+    k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
     s.answered(&k.runs, k.physics.is_some());
-    if w.cancel.load(Ordering::Relaxed) {
+    let moves = page::moving(&s, &mut k.found, ctx)?;
+    if ctx.cancelled() {
         return Err(Diag::error("T011", "interrupted").into());
     }
-    let (text, result) = drawn(&s.project, &k.scene(&s.design, &s.remarks(&k.found), false))?;
+    let (text, result, wrong) = drawn(&s.project, &k.scene(&s.design, &s.remarks(&k.found), false), words, moves.as_ref())?;
+    k.found.extend(wrong);
     Ok(Outcome { text, result, ..s.outcome(k.found) })
 }
 
-/// Writes the page of a draft. Returns what to tell people and programs.
-pub fn drawn(p: &Project, s: &Scene) -> Result<(String, serde_json::Value), Diags> {
+/// The page of a device with all its runs, and what is wrong with how `p` wants it arranged. `moves`: what moves in the page itself.
+pub fn page(p: Option<&Project>, s: &Scene, words: &Words, moves: Option<&page::Moves>) -> Result<(String, Diags), Diag> {
+    let shown = Shown { root: p.map(|p| p.root.as_path()), report: told(s), routed: true, runs: true };
+    let page = page::of_device(words, s, shown, moves)?;
+    Ok((page::document(&page, "'none'"), page.wrong))
+}
+
+/// Writes the page of a draft. Returns what to tell people and programs, and what is wrong with its arrangement.
+pub fn drawn(p: &Project, s: &Scene, words: &Words, moves: Option<&page::Moves>) -> Result<(String, serde_json::Value, Diags), Diags> {
     keep_report(p, Seen::Draft, &told(s));
-    write(p, page(s).as_bytes())?;
+    let (page, wrong) = page(Some(p), s, words, moves)?;
+    write(p, page.as_bytes())?;
     let missing = data::missing(s);
     let heat = s.physics.map(|p| report::warmest(s.design, p)).unwrap_or_default();
     let text = format!(
         "{heat}build/view.html shows a draft: nothing is verified before `nihilo fab` has made a package\nmissing in it: {}\n",
         if missing.is_empty() { "nothing".to_string() } else { missing.join(", ") }
     );
-    Ok((text, json!({ "page": "build/view.html", "package": false, "missing": missing })))
+    Ok((text, json!({ "page": "build/view.html", "package": false, "missing": missing }), wrong))
 }
 
 pub fn write(p: &Project, page: &[u8]) -> Result<(), Diags> {

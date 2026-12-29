@@ -828,6 +828,11 @@ fn transistors_can_be_switched_off() {
     assert_eq!(high("VIN", "n: Low\nn.S -- GND\nn.G -- g.Y\nn.D -- q.G\nq.G -- p: Watt(10k) -- VIN"), [""; 0]);
     // On for good, as in a protection against a supply that is turned around.
     assert_eq!(found("q: High\nq.D -- VIN\nq.G -- GND\nq.S -- r: Watt(1k) -- GND"), [""; 0]);
+    // The same where the minus of a battery is a signal, behind the shunt that measures it: an output that is held there by
+    // 1 Mohm does not switch it, and one with 1 kohm beside 10 kohm does.
+    let minus = |held: &str| format!("q: High\nq.D -- VIN\nq.S -- r: Watt(1k) -- GND\nnet BM\nq.G -- BM\n{held}");
+    assert_eq!(found(&minus("BM -- s: Watt(0.002) -- GND\ng.Y -- h: Watt(1M) -- BM")), [""; 0]);
+    assert_eq!(found(&minus("BM -- s: Watt(10k) -- GND\ng.Y -- h: Watt(1k) -- BM")), ["C027?"]);
     // Drain and source swapped, unless a second one blocks the other direction.
     assert_eq!(found("n: Low\nn.D -- GND\nn.G -- g.Y\nn.S -- r: Watt(1k) -- VIN"), ["C027?"]);
     assert_eq!(found("q: High\nq.D -- V3\nq.G -- g.Y\nq.S -- r: Watt(1k) -- GND"), ["C027?"]);
@@ -909,6 +914,22 @@ fn regulator() {
     assert_eq!(low.0.len(), 1);
     assert!(low.0[0].message.ends_with("cannot make 3.3V from 3.2V: it needs more than it makes"), "{}", low.0[0].message);
     assert!(severity(&changed("V3 3.3V", "V3 3V")).contains(&"C024".to_string()));
+}
+
+/// A board with parts on both sides goes through the oven twice, and only one side can be the last.
+#[test]
+fn only_one_side_is_the_last_in_the_oven() {
+    let of = |a: &str, b: &str, below: &str| {
+        let wired = |n: &str, part: &str| format!("{n}: {part}\n{n}.VCC -- V3\n{n}.GND -- GND");
+        let extra = format!("{}\n{}\nboard {{ {below} }}", wired("x", a), wired("y", b));
+        severity(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{extra}\n}}"))
+    };
+    assert_eq!(of("Baked", "Baked", ""), [""; 0]);
+    assert_eq!(of("Baked", "Baked", "place x bottom; place y bottom"), [""; 0]);
+    assert_eq!(of("Baked", "Baked", "place y bottom"), ["C046"]);
+    assert_eq!(of("Baked", "Late", "place y bottom"), ["C046?"]);
+    assert_eq!(of("Late", "Late", "place x bottom"), ["C046?"]);
+    assert_eq!(of("Late", "Handed", "place y bottom").iter().filter(|c| c.starts_with("C046")).count(), 0);
 }
 
 #[test]
@@ -1271,6 +1292,12 @@ fn fixed_places() {
         check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ place g at 20mm 20mm; place reg at 19mm 20mm }} }}"));
     let d = &found.0[0];
     assert_eq!(d.message, "g and reg need the same place on the board");
+    // On two sides of the board it is the holes, and they are named.
+    let both = "place k edge left at 20mm; place reg at 4mm 20mm; place reg bottom";
+    let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nk: Jack\nk.P -- VIN\nk.N -- GND\nboard {{ {both} }} }}")).0;
+    let through = found.iter().find(|d| d.code == "C035").unwrap_or_else(|| panic!("{found:?}"));
+    assert!(through.message.contains("stand on two sides of the board"), "{through:?}");
+    assert!(through.help.as_deref().unwrap().contains("; k has holes there at ("), "{through:?}");
     assert_eq!(d.data["reg"]["x0"], 18.25);
     let help = d.help.as_deref().unwrap();
     assert!(help.contains("reg takes x 18.25..") && help.contains("g takes x "), "{help}");
@@ -1528,6 +1555,12 @@ fn what_is_behind_a_regulator() {
     // 20 mA of a resistor and those of a part behind a small resistor count, too.
     let sum = device(&format!("{}\nnet VX 3.3V\nV3 -- s: Watt(10ohm) -- VX\ny: Hungry\ny.VCC -- VX\ny.GND -- GND", taker("Hungry")));
     assert!(sum.iter().any(|d| d.code == "C024" && d.message.contains("800mA")), "{sum:?}");
+    // A resistor with a capacitor behind it, which damps, takes nothing for long: what is said of its net is for the copper.
+    let damped = "net FAR amps 0.9A\nnet DAMP amps 0.9A\nV3 -- s: Watt(1ohm) -- FAR -- t: Watt(1ohm) -- DAMP\nDAMP -- c: Bulk(10uF) -- GND";
+    let regulators =
+        |found: Vec<nihilo_ir::Diag>| found.into_iter().map(|d| d.code).filter(|c| c == "C024" || c == "C025").collect::<Vec<_>>();
+    assert_eq!(regulators(device(&format!("{}\n{damped}", taker("Thrifty")))), [""; 0]);
+    assert_eq!(regulators(device(&format!("{damped}\nx: Hungry\nx.VCC -- DAMP\nx.GND -- GND"))), ["C024", "C025"]);
 }
 
 /// The first Raspberry Pi 4 had one resistor for both contacts, and no power from a cable with a chip in it.

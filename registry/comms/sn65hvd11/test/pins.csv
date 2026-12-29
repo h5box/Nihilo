@@ -1,0 +1,9 @@
+part,pad,name,kind
+Sn65hvd11,1,R,output
+Sn65hvd11,2,RE,input
+Sn65hvd11,3,DE,input
+Sn65hvd11,4,D,input
+Sn65hvd11,5,GND,ground
+Sn65hvd11,6,A,analog
+Sn65hvd11,7,B,analog
+Sn65hvd11,8,VCC,power-in

@@ -3,11 +3,12 @@
 import { h } from "../kit/core.js";
 import { Actions, Facts, More, Tick, Tool, lazy } from "../kit/widgets.js";
 import { shown } from "../kit/numbers.js";
-import { T } from "../kit/words.js";
+import { T, told } from "../kit/words.js";
 import { can, choose, chosen, controls, curves, joints, live, nodeName, panels, scene, sentence, unitOf, valueOf, view, what } from "../store.js";
 import { Control, Joint } from "../pieces.js";
 import { ownerName, quantityName } from "../names.js";
 import { focus } from "../stage.js";
+import { Said } from "../faults.js";
 import { Remark, Remarks, spotName } from "../notes.js";
 import { secretary } from "../follow.js";
 
@@ -39,10 +40,11 @@ export function Chosen() {
     const name = (r) => (n.nets?.includes(r.of) ? r.of : n.joint ? quantityName(r) : `${ownerName(r).slice(nodeName(n).length)} ${quantityName(r)}`.trim());
     return h("div", { class: "one" },
       h("div", {}, h("div", {}, h("h2", {}, nodeName(n)), h("p", { class: "small soft" }, sentence(n.brief))), h(Tool, { class: "close", label: T("close"), on: () => choose(null) }, "×")),
+      h(Said, { of: n }),
       hands.some(quick) && h(Actions, {}, hands.filter(quick).map(one)), hands.filter((c) => !quick(c)).map(one),
       joint && can("joint") && h(Joint, { of: joint }),
       h(Facts, { of: [...facts, ...mine.slice(0, 12).map((r) => [() => name(r), live(() => shown(valueOf(r.id), unitOf(r)))])] }),
-      n.at?.board !== undefined && !scene().models[scene().boards[n.at.board].model].routed && h("p", { class: "small soft" }, T("unrouted")),
+      n.at?.board !== undefined && !scene().models[scene().boards[n.at.board].model].routed && h("p", { class: "small soft" }, told("unrouted")),
       h(Tick, { of: view.alone, on: view.alone.set }, T("alone")), h(Remark));
   };
 }

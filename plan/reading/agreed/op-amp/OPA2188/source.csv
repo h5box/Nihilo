@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"OPA2188 0.03-μV/°C Drift, Low-Noise, Rail-to-Rail Output, 36-V, Zero-Drift Operational Amplifiers",-,-,-,-,1
+all,document,SBOS525C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,AUGUST 2011–REVISED JUNE 2016,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/opa2188.pdf,-,-,-,-,-
+all,sha256,725088c5934f54c67ff4a1c2daa6b8de5dffbc1afa66a63b4011d3793870064c,-,-,-,-,-
+all,pages,39,-,-,-,-,-
+all,number,OPA2188AIDR,SOIC-8,-40C..105C,reel 2500,-,28
+all,number,OPA2188AID,SOIC-8,-40C..105C,tube 75,-,28

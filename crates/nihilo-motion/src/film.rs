@@ -15,9 +15,12 @@ pub struct Film {
     pub pictures: usize,
     pub links: Vec<Shown>,
     pub around: Vec<Solid>,
-    /// What the links wear, each shape once. May stand beside several films instead, see [`PLAYER`].
+    /// What the links wear, each shape once. May stand beside several films instead.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shapes: Vec<Skin>,
+    /// What the links wear comes apart as the whole machine was put together: no link goes away from another besides.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub whole: bool,
     pub tracks: Vec<Track>,
     /// What the joints went through, see [`Film::curve`].
     pub curves: Vec<Curve>,
@@ -49,6 +52,10 @@ pub struct Worn {
     /// It covers the others: the page shows what is behind it if somebody wants to see that.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub cover: bool,
+    /// How far it goes in the frame of the link when a picture takes the link apart, metres: with all that it was put in with last, with what it
+    /// is in there, and so on.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub out: Vec<V3>,
 }
 
 /// Triangles, counter-clockwise from outside.
@@ -85,34 +92,14 @@ impl Skin {
         out
     }
 
-    /// The same with fewer corners if there are more triangles than `most`: those in one cell of a grid become one in their middle.
-    /// Says how large a cell is, 0 if nothing was left out.
+    /// The same with `most` triangles if there are more, and no hole in it. Says how many millimetres a corner of the full one is
+    /// from it at the most.
     pub fn thinned(corners_mm: &[V3], triangles: &[[u32; 3]], most: usize) -> (Skin, f64) {
         if triangles.len() <= most {
             return (Skin::new(corners_mm, triangles), 0.0);
         }
-        let area = |t: &[u32; 3]| {
-            let [a, b, c] = t.map(|i| corners_mm[i as usize]);
-            let n = cross([0, 1, 2].map(|i| b[i] - a[i]), [0, 1, 2].map(|i| c[i] - a[i]));
-            dot(n, n).sqrt() / 2.0
-        };
-        // Two triangles for each cell that the surface goes through, or a few less.
-        let mut cell = (2.0 * triangles.iter().map(area).sum::<f64>() / most.max(1) as f64).sqrt() * 0.8;
-        loop {
-            // Corners that the page has in one place are in one cell, or there would be a gap between them.
-            let key = |c: &V3| c.map(|v| ((v / SKIN_STEP_MM).round() * SKIN_STEP_MM / cell).floor() as i64);
-            let mut middles: BTreeMap<[i64; 3], (V3, f64)> = BTreeMap::new();
-            for c in corners_mm {
-                let m = middles.entry(key(c)).or_default();
-                *m = ([0, 1, 2].map(|a| m.0[a] + c[a]), m.1 + 1.0);
-            }
-            let moved: Vec<V3> = corners_mm.iter().map(|c| middles[&key(c)]).map(|(sum, n)| sum.map(|v| v / n)).collect();
-            let skin = Skin::new(&moved, triangles);
-            if skin.triangles.len() <= 3 * most || !cell.is_finite() || cell <= 0.0 {
-                return (skin, cell);
-            }
-            cell *= 1.25;
-        }
+        let (corners, faces, far) = crate::thin::thin(corners_mm, triangles, most, SKIN_STEP_MM);
+        (Skin::new(&corners, &faces), far)
     }
 
     /// Its triangles as numbers of corners.
@@ -191,13 +178,6 @@ pub const STEP: f64 = 1e-4;
 /// What leaving out may cost, besides half a step: half a millimetre at the end of an arm of 1 m.
 const NEAR: f64 = 5e-4;
 
-const HTML: &str = include_str!("../page/page.html");
-/// What shows a film in any page: `filmPlayer(film).node` is an element, `filmPlayer({ ...film, shapes })` if it has no shapes of its own.
-pub const PLAYER: &str = concat!(include_str!("../page/solids.js"), include_str!("../page/film.js"));
-/// The part of it that knows poses and simple solids.
-pub const SOLIDS: &str = include_str!("../page/solids.js");
-pub const STYLE: &str = include_str!("../page/film.css");
-
 impl Film {
     /// From the poses of all links in the world, evenly spaced in time, such as `nh_bodies_poses` gives
     /// them. No hinge may turn by half a turn or more between two pictures: nobody could tell which way.
@@ -240,7 +220,16 @@ impl Film {
             tracks.extend(values.iter().enumerate().map(|(value, v)| track(i, value, v)));
             links.push(Shown { name: l.name.clone(), parent: l.parent, pose: l.pose, moves, solids: l.solids.clone(), skins: Vec::new() });
         }
-        Film { every, pictures: pictures.len(), links, around: b.around.clone(), shapes: Vec::new(), tracks, curves: Vec::new() }
+        Film {
+            every,
+            pictures: pictures.len(),
+            links,
+            around: b.around.clone(),
+            shapes: Vec::new(),
+            whole: false,
+            tracks,
+            curves: Vec::new(),
+        }
     }
 
     /// Adds what a joint went through: one finite value for each picture. The curve stays within 0.15 % of the
@@ -281,27 +270,6 @@ impl Film {
             };
             let inside = l.pose.carry(moved);
             out.push(l.parent.map_or(inside, |p| out[p].carry(inside)));
-        }
-        out
-    }
-
-    /// A page of its own in which one plays the film and turns the machine. It loads nothing.
-    pub fn page(&self, title: &str) -> String {
-        let title = title.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
-        // Inside a script element only `<` could end it.
-        let data = serde_json::to_string(self).expect("a film is plain data").replace('<', "\\u003c");
-        let mut parts = HTML.split("{{");
-        let mut out = parts.next().unwrap_or_default().to_string();
-        for part in parts {
-            let (name, rest) = part.split_once("}}").unwrap_or((part, ""));
-            out += match name {
-                "title" => &title,
-                "style" => STYLE,
-                "data" => &data,
-                "script" => PLAYER,
-                _ => "",
-            };
-            out += rest;
         }
         out
     }

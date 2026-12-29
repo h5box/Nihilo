@@ -1,0 +1,7 @@
+part,pad,name,kind
+Ina190,1,REF,analog
+Ina190,2,GND,ground
+Ina190,3,VS,power-in
+Ina190,4,INP,analog
+Ina190,5,INN,analog
+Ina190,6,OUT,analog

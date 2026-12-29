@@ -1,0 +1,88 @@
+// The board on a cable is on the page beside the simulated one, and is gone from it when it is gone: cable.js WIRE NIHILO BOARD PICTURE. The port is that of
+// relay.py, behind which `nihilo sim --live` plays the board, in the directory BOARD.
+"use strict";
+const { chromium } = require("playwright");
+const { spawn } = require("child_process");
+
+const [, , wire, nihilo, there, picture] = process.argv;
+const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
+
+(async () => {
+  const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: picture ? 2 : 1 }), problems = [];
+  page.on("pageerror", (e) => problems.push(e.message));
+  page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+  page.setDefaultTimeout(240000);
+  let board = null;
+  const relay = spawn(process.env.NIHILO_PYTHON ?? "python3", [`${__dirname}/relay.py`, `${there}/build/live/term`, `${there}/late`], { stdio: "inherit" });
+  try {
+    await page.goto(at);
+    await page.waitForFunction(() => self.nihilo?.from() === "wire" && self.nihilo.now.row?.at > 0.2);
+    await page.getByRole("tab", { name: "Real board" }).click();
+    const sheet = page.getByRole("tabpanel"), says = (text) => sheet.getByText(text).first().waitFor();
+    await says("Not connected.");
+    await says("cannot be used");
+    board = spawn(nihilo, ["sim", "alone", "--live=600"], { cwd: there, stdio: "ignore" });
+    await says("It runs the program of this source.");
+    // The supply of the simulated one stands at another voltage than that of the board on the table.
+    await page.evaluate((at) => new Promise((done) => {
+      const wire = new WebSocket(at);
+      wire.onopen = () => wire.send(JSON.stringify({ do: "step", seconds: 0.1, set: { "main.volts": 3.3 }, id: 1 }));
+      wire.onmessage = ({ data }) => JSON.parse(data).id === 1 && (wire.close(), done());
+    }), wire);
+    const line = sheet.locator("li", { hasText: "volts VSENSE" });
+    await line.getByText(/simulated: 1\.6/).waitFor();
+    const text = await line.innerText(), [real, simulated] = [text.match(/([\d.]+)\sV\s*$/), text.match(/simulated: ([\d.]+)/)].map((m) => Number(m?.[1]));
+    if (!(real > 1 && Math.abs(real - simulated) < 0.03 * simulated)) throw new Error(`real ${real}, simulated ${simulated}: ${text}`);
+    // A finger on the button, and an order by hand. The board says itself what its lamp does.
+    const hold = sheet.getByRole("button", { name: "Hold to allow commands" }), write = sheet.getByRole("textbox");
+    const orders = async (text) => (await write.evaluate((x, text) => (x.value = text), text), await write.evaluate((x) => x.form.requestSubmit()));
+    const held = (yes) => page.waitForFunction((yes) => self.nihilo.now.real().held === yes, yes);
+    await orders("1?");
+    await says("nobody holds the button");
+    await hold.hover();
+    await page.mouse.down();
+    await held(true);
+    // On a crowded computer a sign may come too late. Only when it has been told that nobody holds the button any more, though the finger is still there, is it pressed and ordered once more.
+    const answers = async (text, wanted) => {
+      for (;;) {
+        await orders(text);
+        const what = await page.waitForFunction((wanted) => (self.nihilo.now.said().endsWith(wanted) ? "said" : !self.nihilo.now.real().held && "stopped"), wanted);
+        if (await what.jsonValue() === "said") return;
+        await page.mouse.up();
+        await page.mouse.down();
+        await held(true);
+      }
+    };
+    await answers("1?", "lit\n");
+    if (picture) await page.screenshot({ path: picture });
+    await page.mouse.up();
+    await held(false);
+    await page.mouse.down();
+    await held(true);
+    await answers("?", "dark\n");
+    // Nothing gets to the board for a while. It stops by itself, and the page says so until the button is pressed once more.
+    const told = sheet.getByText("The board has stopped by itself");
+    relay.kill("SIGUSR1");
+    await told.waitFor();
+    relay.kill("SIGUSR2");
+    await held(false);
+    await page.mouse.up();
+    await told.waitFor();
+    await page.mouse.down();
+    await held(true);
+    await told.waitFor({ state: "detached" });
+    // Another window comes before this one.
+    await page.evaluate(() => dispatchEvent(new Event("blur")));
+    await held(false);
+    await page.mouse.up();
+    board.kill("SIGKILL");
+    await says("Not connected.");
+    await page.waitForFunction(() => self.nihilo.now.measured() === null);
+    if (problems.length) throw new Error(problems.join("\n"));
+  } finally {
+    board?.kill("SIGKILL");
+    relay.kill("SIGKILL");
+    await browser.close();
+  }
+})().catch((e) => { console.error(e), process.exit(1); });

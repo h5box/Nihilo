@@ -2,8 +2,8 @@
 // z up. A frame is drawn only when something has changed; while nothing does, the picture is drawn again and laid over itself, until
 // its edges are smooth. The light is the same in both: what comes to rest gets finer, and neither brighter nor darker.
 
-import { BYTES, build, channels, faced, linear, mix, smooth, v3 } from "../view/bodies.js";
-import { filmMath, filmSolid } from "../solids.js";
+import { BYTES, build, channels, faced, linear, mix, smooth, v3 } from "./bodies.js";
+import { filmMath, filmSolid } from "./solids.js";
 import { ink, isDark, still } from "./kit/style.js";
 import { clamp } from "./kit/numbers.js";
 import { once } from "./kit/pack.js";
@@ -27,10 +27,17 @@ const HOME = { turn: -0.42, tilt: 0.62 };
 /** Temperatures as colours: one hue, the hotter the darker. */
 export const WARM = ["#fdf0e6", "#fbc79b", "#f4853c", "#c2470d", "#6f2003"];
 const STILL_MS = 140;
+/** What a picture may take while things move: with less the machine gets more pixels to draw, with more fewer. */
+const AIM_MS = 24;
 /** Of the picture of the shadows on the ground. */
 const TABLE_PIXELS = 256;
 /** Lights of the device that shine on what is around them. */
 const GLOWS = 4;
+/** What light comes through: a pale piece no thicker and no wider than this, so far above the lamp at most, millimetres. An estimate: no source says
+ *  of a plastic how much it lets through. */
+const LENS_MM = { thick: 3, wide: 40, over: 15, pale: 0.35 };
+/** How many places around a lamp are looked at to see how much of it is hidden. */
+const LOOKS = 24;
 /** How much one still sees of what fades. */
 const FADED = 0.13;
 
@@ -150,6 +157,7 @@ uniform vec3 ramp[5];
 uniform vec4 tint;        // the colour that this body gets here, if any
 uniform vec4 mark;        // over all that, how much of what
 uniform vec4 section;     // what is beyond this plane is cut off
+uniform vec3 shines;      // light of a lamp behind this body, which comes through everywhere alike
 uniform bool open_;
 uniform vec4 glow[${GLOWS}];     // place and strength of the lights of the device
 uniform vec3 hue[${GLOWS}];
@@ -245,13 +253,15 @@ void main() {
   vec3 mirrored = studio(reflect(-toEye, n), rough) * (own * share.x + share.y) * open;
 
   vec4 state = texelFetch(parts, ivec2(max(part - 3, 0), 0), 0);
+  bool through = shines != vec3(0.);
   for (int i = 0; i < ${GLOWS}; i++) {
-    if (glow[i].w == 0.) continue;
+    if (glow[i].w == 0. || through) continue;
     vec3 to = glow[i].xyz - spot;
     float far = dot(to, to);
     c += base * hue[i] * glow[i].w * (max(dot(n, to) / sqrt(far), 0.) + .15) / (1. + .22 * far);
   }
   c += mirrored;
+  if (through) c += shines * (1.6 + base);
   if ((flags & 2) != 0) c += state.rgb * (2.2 + base);
   if (heat > 0. && (kind == 1 || part >= 3)) {
     vec3 tint = warm(part >= 3 ? state.a : texture(warmth, own.xy / board.xy).r) * (bright * .75 + .2);
@@ -312,7 +322,7 @@ void main() {
   result.a = shadow + drawn * (1. - shadow);
 }`;
 
-/** Flat things in space: what a display shows, and the shine around a light. */
+/** Flat things in space: what a display shows. */
 const FLAT_VERTEX = `#version 300 es
 precision highp float;
 uniform mat4 lens;
@@ -326,13 +336,41 @@ const FLAT = `#version 300 es
 precision highp float;
 in vec2 uv;
 uniform sampler2D picture;
-uniform vec4 halo;
+out vec4 result;
+void main() { result = vec4(texture(picture, vec2(uv.x, 1. - uv.y)).rgb, 0.); }`;
+
+/** The shine around a lamp. It arises in the eye and not in space, so nothing cuts it: it is as bright as the lamp is free to be seen. */
+const HALO_VERTEX = `#version 300 es
+precision highp float;
+uniform mat4 lens;
+uniform vec3 middle, right, up;    // of the shine, and how far it goes
+uniform vec3 along, across;        // of the lamp, half of its size
+uniform vec3 nearer;               // a little towards the eye, so that a lamp does not hide itself
+uniform highp sampler2D depth;
+out vec2 uv;
+flat out float seen;
+void main() {
+  uv = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.;
+  ivec2 size = textureSize(depth, 0);
+  float free = 0.;
+  for (int i = 0; i < ${LOOKS}; i++) {
+    float far = sqrt((float(i) + .5) / ${LOOKS}.), turn = 2.39996 * float(i);
+    vec4 p = lens * vec4(middle + nearer + far * (cos(turn) * along + sin(turn) * across), 1.);
+    vec3 at = p.xyz / p.w * .5 + .5;
+    free += step(at.z, texelFetch(depth, clamp(ivec2(at.xy * vec2(size)), ivec2(0), size - 1), 0).r);
+  }
+  seen = free / ${LOOKS}.;
+  gl_Position = lens * vec4(middle + right * uv.x + up * uv.y, 1.);
+}`;
+const HALO = `#version 300 es
+precision highp float;
+in vec2 uv;
+flat in float seen;
+uniform vec4 halo;      // colour, and how much brighter its middle is
 out vec4 result;
 void main() {
-  float r = length(uv * 2. - 1.);
-  float s = max(1. - r, 0.);
-  if (halo.a > 0.) result = vec4(halo.rgb * halo.a * (s * s * .55 + .8 * exp(-26. * r * r)), 0.);
-  else result = vec4(texture(picture, vec2(uv.x, 1. - uv.y)).rgb, 0.);
+  float r = length(uv), s = max(1. - r, 0.);
+  result = vec4(halo.rgb * .85 * seen * (s * s * .55 + halo.a * exp(-26. * r * r)), 0.);
 }`;
 
 const WHOLE = `#version 300 es
@@ -385,7 +423,7 @@ void main() {
   result = vec4(accent, 1.) * around * (1. - texture(mask, at).r);
 }`;
 
-/** A program and the places of what one can set in it. */
+/** A program and the places of what one can set in it. The card works at it while the page goes on: whether all is well is asked when it is first used. */
 function program(gl, vertex, fragment) {
   const p = gl.createProgram();
   for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
@@ -395,10 +433,17 @@ function program(gl, vertex, fragment) {
     gl.attachShader(p, s);
   }
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) {
-    throw new Error([gl.getProgramInfoLog(p), ...gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s))].join("\n"));
-  }
-  return { p, at: once((name) => gl.getUniformLocation(p, name)) };
+  let tried = false;
+  return {
+    get p() {
+      if (!tried && !gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) {
+        throw new Error([gl.getProgramInfoLog(p), ...gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s))].join("\n"));
+      }
+      tried = true;
+      return p;
+    },
+    at: once((name) => gl.getUniformLocation(p, name)),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -415,6 +460,8 @@ void main() { result = vec4(mix(below, above, smoothstep(.1, 1., gl_FragCoord.y 
 // What there is, as triangles
 
 /** The colour of what has none of its own: every second link of a chain is darker, so that one sees where a joint is. */
+/** Of what stands around a machine, as src/brush.rs paints it. */
+const THING = "#9e9ea3";
 const TONES = { light: ["#e9ecef", "#8d97a3"], dark: ["#b4bcc6", "#5f6973"] };
 
 /** Triangles of a skin of nihilo-motion or of a simple solid, in millimetres. */
@@ -492,18 +539,28 @@ function gather(scene) {
   };
   const shapes = once((i) => mesh(skinned(scene.shapes[i])));
   scene.links.forEach((l, link) => {
-    for (const s of l.skins ?? []) bodies.push({ ...shapes(s.shape), link, pose: big(s.pose), colour: s.colour, cover: s.cover, name: s.name ?? l.name, kind: "skin" });
+    for (const s of l.skins ?? []) bodies.push({ ...shapes(s.shape), link, pose: big(s.pose), colour: s.colour, cover: s.cover, out: s.out?.map((v) => v.map((x) => x * 1000)), name: s.name ?? l.name, kind: "skin" });
     for (const s of l.solids ?? []) bodies.push({ ...mesh(solid(s.shape)), link, pose: big(s.pose), name: s.name || l.name, kind: "skin", colour: s.colour });
   });
-  const models = once((i) => { const shape = build(scene.models[i]); return { ...shape, first: pile(shape.bytes) }; });
+  // What stands in the scene of a machine belongs to nobody, and keeps its place.
+  for (const s of scene.around ?? []) bodies.push({ ...mesh(solid(s.shape)), pose: big(s.pose), name: s.name, kind: "thing", colour: s.colour ?? THING });
+  // Bare copper is a part and no body: a box around nothing would be the largest of all.
+  const models = once((i) => { const shape = build(scene.models[i]); return { ...shape, bodies: shape.bodies.filter((b) => b.count), first: pile(shape.bytes) }; });
   let row = null;
   scene.boards.forEach((b, board) => {
     const shape = models(b.model), { first } = shape;
     for (const o of shape.bodies) bodies.push({ ...o, first: first + o.first, link: b.link ?? undefined, pose: b.pose ? big(b.pose) : b.link == null ? (row ??= beside(scene, shapes))(shape.bodies) : RIGID, board, group: o.group });
+    if (b.out?.length) for (const o of bodies.slice(-shape.bodies.length)) o.ways = b.out.map((v) => v.map((x) => x * 1000));
   });
   const bytes = new Uint8Array(total * BYTES);
   let at = 0;
   for (const p of piles) bytes.set(p, at), (at += p.length);
+  // How a link comes apart is known where any of its pieces has a way; the others stay.
+  scene.links.forEach((_, link) => {
+    const own = bodies.filter((b) => b.link === link && b.board === undefined && b.kind === "skin"), steps = (some) => Math.max(0, ...some.map((b) => (b.ways ?? b.out)?.length ?? 0));
+    const on = bodies.filter((b) => b.board !== undefined && b.ways && b.link === link), most = scene.whole ? steps(bodies.filter((b) => b.board === undefined || b.ways)) : steps([...own, ...on]);
+    if (most) for (const b of [...own, ...on]) b.ways = Object.assign(b.ways ?? b.out ?? [], { most });
+  });
   bodies.forEach((b, i) => Object.assign(b, { id: i, middle: b.low.map((v, k) => (v + b.high[k]) / 2), reach: Math.hypot(...b.low.map((v, k) => b.high[k] - v)) / 2 }));
   return { bytes, floats: new Float32Array(bytes.buffer), bodies };
 }
@@ -518,15 +575,19 @@ export class Scene {
   /** `scene`: what src/page.rs has written. `tell` has `picked(hit)`, `hovered(hit, x, y)`, `takes(hit)`: whether a hand on this body
    *  does something to it instead of turning the view, then `pulled(to)` and `left()`. */
   constructor(canvas, scene, tell) {
-    Object.assign(this, { canvas, tell, poses: [], pressed: new Set(), screens: new Map(), lamps: new Map(), hidden: new Set(), apart: 0, apartTo: 0 });
+    Object.assign(this, { canvas, tell, poses: [], pressed: new Set(), screens: new Map(), lamps: new Map(), hidden: new Set(), lenses: new Set(), apart: 0, apartTo: 0 });
     Object.assign(this, { chosen: new Set(), alone: false, marks: new Map(), held: null, heat: null, traced: null, cut: null, busy: 0 });
     Object.assign(this, { frames: 0, scale: 1, pace: 16, round: 0, motions: new Map() });
+    // First of all: while the card works at its programs the bodies are put together.
+    this.programme();
     this.take_in(scene);
     this.eye = { ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] };
+    /** Where one begins, if not there; and whether there are lines on the ground. */
+    this.home = undefined, this.grid = true;
     this.frame_ = this.framing();
     this.start();
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.gl = null; });
-    canvas.addEventListener("webglcontextrestored", () => this.start());
+    canvas.addEventListener("webglcontextrestored", () => (this.programme(), this.start()));
     new ResizeObserver(() => { this.frame_ = this.framing(); this.redraw(); }).observe(canvas);
     this.inSight = true;
     new IntersectionObserver((seen) => { this.inSight = seen.at(-1).isIntersecting; this.unhurried = 0; this.tick(); }, { rootMargin: "120px" }).observe(canvas);
@@ -556,15 +617,15 @@ export class Scene {
   /** Another device in the place of this one, seen from where one stood. */
   swap(scene) {
     this.take_in(scene);
-    this.chosen.clear(), this.hidden.clear(), this.screens.clear(), this.lamps.clear();
+    this.chosen.clear(), this.hidden.clear(), this.screens.clear(), this.lamps.clear(), this.lenses.clear();
     // They belong to the boards that are gone.
     this.heat = this.traced = null;
     this.frame_ = this.framing();
     if (this.gl) this.start();
   }
 
-  /** Everything the graphics card needs; again when it has lost it all. */
-  start() {
+  /** What the graphics card draws with; again when it has lost it all. */
+  programme() {
     const gl = this.canvas.getContext("webgl2", { antialias: false, depth: false, powerPreference: "high-performance" });
     if (!gl) throw new Error("no WebGL 2");
     this.gl = gl;
@@ -577,8 +638,13 @@ export class Scene {
     this.single = !!drawer && /swiftshader/i.test(gl.getParameter(drawer.UNMASKED_RENDERER_WEBGL));
     this.programs = {
       body: program(gl, VERTEX, BODY), shade: program(gl, SHADE_VERTEX, NOTHING), tableLight: program(gl, TABLE_VERTEX, TABLE_LIGHT), table: program(gl, TABLE_VERTEX, TABLE),
-      flat: program(gl, FLAT_VERTEX, FLAT), copy: program(gl, WHOLE, COPY), smooth: program(gl, WHOLE, SMOOTH), sky: program(gl, WHOLE, SKY), mask: program(gl, VERTEX, MASK), outline: program(gl, WHOLE, OUTLINE),
+      flat: program(gl, FLAT_VERTEX, FLAT), halo: program(gl, HALO_VERTEX, HALO), copy: program(gl, WHOLE, COPY), smooth: program(gl, WHOLE, SMOOTH), sky: program(gl, WHOLE, SKY), mask: program(gl, VERTEX, MASK), outline: program(gl, WHOLE, OUTLINE),
     };
+  }
+
+  /** And what it draws. */
+  start() {
+    const { gl } = this;
     this.bodies = gl.createVertexArray();
     gl.bindVertexArray(this.bodies);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -595,7 +661,7 @@ export class Scene {
     this.boards = this.scene.boards.map((b) => ({ sides: [this.photo(b.model.board.top), this.photo(b.model.board.bottom)], states: this.texture(gl.NEAREST), warmth: this.texture(gl.LINEAR) }));
     this.blank = this.texture(gl.NEAREST);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-    for (const s of this.screens.values()) this.paint(s);
+    for (const s of this.screens.values()) (s.texture = null), this.paint(s);
     if (this.heat) this.warm(this.heat.board, this.heat);
     this.table = this.texture(gl.LINEAR);
     gl.texStorage2D(gl.TEXTURE_2D, 1, this.fine, TABLE_PIXELS, TABLE_PIXELS);
@@ -714,15 +780,18 @@ export class Scene {
       const wide = Math.max(own.high[0] - own.low[0], own.high[1] - own.low[1]);
       const down = -0.3 * wide - 0.4 * height(base);
       const middle = [0, 1].map((k) => (own.low[k] + own.high[k]) / 2);
-      return { lift: [0, 0.42 * wide + 0.6 * height(lid), down, down - 0.24 * wide], wide, middle };
+      const steps = Math.max(1, ...all.flatMap((g) => g.some.map((o) => o.out?.length ?? 0)));
+      return { steps, lift: [0, 0.42 * wide + 0.6 * height(lid), down, down - 0.24 * wide], wide, middle };
     });
-    const { lift, wide, middle } = this.ways[b.board], s = this.apart;
+    const { steps, lift, wide, middle } = this.ways[b.board], s = this.apart;
+    const pressed = b.kind === "plunger" && this.pressed.has(b.part) ? -TRAVEL : 0;
+    // An assembly says of all that it puts where it goes, of the case as well.
+    if (b.out) return b.out.reduce((sum, v, i) => v3.add(sum, v, clamp(s * steps - i, 0, 1)), [0, 0, mix(b.group === 1 ? SEAM : 0, 0, s) + pressed]);
     if (b.group === 4) {
       // What stands around it goes outwards.
       const way = [b.middle[0] - middle[0], b.middle[1] - middle[1]], far = Math.hypot(...way) || 1;
       return [(way[0] / far) * wide * s * 0.9, (way[1] / far) * wide * s * 0.9, 0];
     }
-    const pressed = b.kind === "plunger" && this.pressed.has(b.part) ? -TRAVEL : 0;
     return [0, 0, mix(b.group === 1 ? SEAM : 0, lift[b.group], s) + pressed];
   }
 
@@ -732,12 +801,12 @@ export class Scene {
       const own = this.shape.bodies.filter((b) => b.link === i);
       const size = own.reduce((n, b) => n + b.reach, 0);
       const at = size ? [0, 1, 2].map((k) => own.reduce((n, b) => n + b.reach * filmMath.apply(b.pose, b.middle)[k], 0) / size) : [0, 0, 0];
-      return { at, reach: Math.max(0, ...own.map((b) => b.reach)) };
+      return { at, reach: Math.max(0, ...own.map((b) => b.reach + (b.ways ? 0.5 * Math.hypot(...b.ways.reduce((sum, v) => v3.add(sum, v), [0, 0, 0])) : 0))) };
     });
     this.middles ??= middles;
     const out = [], where = this.middles.map((m, i) => filmMath.apply(this.poses[i], m.at));
     this.scene.links.forEach((l, i) => {
-      if (l.parent == null || !this.apart) return out.push([0, 0, 0]);
+      if (l.parent == null || !this.apart || this.scene.whole) return out.push([0, 0, 0]);
       const way = v3.add(where[i], where[l.parent], -1), far = Math.hypot(...way);
       const by = this.apart * 0.8 * (this.middles[i].reach + this.middles[l.parent].reach);
       out.push(far > 1e-6 ? v3.add(out[l.parent], way, by / far) : out[l.parent]);
@@ -755,17 +824,19 @@ export class Scene {
       const own = this.chosen.has(b.id), here = some && this.alone && !own ? FADED : 1;
       const on = this.poses[b.link] ?? RIGID;
       let off = offs[b.link] ?? [0, 0, 0];
+      // As it was put together, backwards: first with all that it came with, then out of that.
+      if (b.ways) off = v3.add(off, filmMath.apply({ at: [0, 0, 0], turn: on.turn }, b.ways.reduce((sum, v, i) => v3.add(sum, v, clamp(this.apart * b.ways.most - i, 0, 1)), [0, 0, 0])));
       if (b.board !== undefined) {
         const s = this.slides(b);
         off = v3.add(off, s[0] || s[1] || s[2] ? forth(filmMath.rows(filmMath.times(on.turn, b.pose.turn)), s) : [0, 0, 0]);
-      } else if (this.apart > 0.35) {
+      } else if (!b.ways && this.apart > 0.35 && b.kind !== "thing") {
         // The pieces of one link part a little later.
         const way = v3.add(filmMath.apply(this.poses[b.link], filmMath.apply(b.pose, b.middle)), where[b.link], -1);
         off = v3.add(off, way, 0.9 * (this.apart - 0.35));
       }
       const mark = this.held && this.held.link === b.link ? [...this.accent(), 0.25] : this.marks.get(this.place[b.link]) ?? [0, 0, 0, 0];
       const tint = b.board !== undefined ? [0, 0, 0, 0] : [...channels(b.colour ?? tones[this.deep[b.link] % 2]), 1];
-      const last = lots.at(-1), key = `${b.link} ${b.board} ${here} ${off} ${tint} ${mark} ${b.kind === "skin" ? b.id : ""}`;
+      const last = lots.at(-1), key = `${b.link} ${b.board} ${here} ${off} ${tint} ${mark} ${b.kind === "skin" || this.lenses.has(b.id) ? b.id : ""}`;
       if (last?.key === key && last.first + last.count === b.first) (last.count += b.count), last.bodies.push(b);
       else {
         const pose = filmMath.then(on, b.pose), rows = filmMath.rows(pose.turn), at = v3.add(pose.at, off);
@@ -799,7 +870,11 @@ export class Scene {
 
   /** Where the eye has to be to see all of it from where one starts. */
   framing() {
-    const { low, high, centre } = this.extent(), aspect = this.canvas.clientWidth / Math.max(this.canvas.clientHeight, 1) || 1;
+    const aspect = this.canvas.clientWidth / Math.max(this.canvas.clientHeight, 1) || 1;
+    if (this.apart > 0) return this.framed(aspect);
+    const boxes = this.homely();
+    if (!boxes.length) return { centre: [0.5, 0.5, 0.5], far: 5 };
+    const [low, high] = [Math.min, Math.max].map((f, side) => [0, 1, 2].map((k) => f(...boxes.map((b) => b[side][k])))), centre = low.map((v, k) => (v + high[k]) / 2);
     let far = 0;
     for (const [turn, tilt] of [[HOME.turn, HOME.tilt], [HOME.turn + 1.2, 0.2]]) {
       const { right, up, back } = directions(turn, tilt);
@@ -812,9 +887,31 @@ export class Scene {
     return { centre, far: far * (this.scene.links.length > 1 ? 1.3 : 1.12) };
   }
 
+  /** The same for what is taken apart, which is long and narrow, without what stands around it: as near as all of its pieces allow, seen from where the eye is. */
+  framed(aspect) {
+    const { right, up, back } = directions(this.eye.turn, this.eye.tilt, this.eye.roll), points = [];
+    const boxes = this.homely(), own = boxes.filter((b) => b[2] !== "thing");
+    for (const [low, high] of own.length ? own : boxes) {
+      for (let i = 0; i < 8; i++) { const p = [0, 1, 2].map((k) => ((i >> k) & 1 ? high[k] : low[k])); points.push([v3.dot(p, right), v3.dot(p, up), v3.dot(p, back)]); }
+    }
+    if (!points.length) return this.frame_;
+    const ends = [0, 1, 2].map((k) => [Math.min(...points.map((p) => p[k])), Math.max(...points.map((p) => p[k]))]), middle = ends.map(([a, b]) => (a + b) / 2);
+    const far = Math.max(...points.map((p) => p[2] - middle[2] + Math.max(Math.abs(p[0] - middle[0]) / (LENS * aspect), Math.abs(p[1] - middle[1]) / LENS)));
+    return { centre: right.map((v, k) => v * middle[0] + up[k] * middle[1] + back[k] * middle[2]), far: far * 1.1 };
+  }
+
+  /** The boxes of all bodies, with the machine back where it began: the eye goes with one that walks, and what stands around it does not. */
+  homely() {
+    return this.lots().flatMap((lot) => lot.bodies.map((b) => {
+      const [low, high] = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]];
+      this.box(lot, b, low, high);
+      return [low, high].map((p) => (b.link == null ? p : v3.add(p, this.walked, -1))).concat(b.kind);
+    }));
+  }
+
   /** From the world to the screen, as rows of a matrix, and where the eye is. `off` moves the picture by a share of its size. */
   lens(off = [0, 0]) {
-    const { turn, tilt, near, shift } = this.eye, { right, up, back } = directions(turn, tilt), { centre, far: whole } = this.frame_;
+    const { turn, tilt, near, shift } = this.eye, { right, up, back } = directions(turn, tilt, this.eye.roll), { centre, far: whole } = this.frame_;
     const far = whole * near, eye = v3.add(v3.add(v3.add(v3.add(v3.add(centre, this.walked), this.eye.aim), right, shift[0]), up, shift[1]), back, far);
     const aspect = this.canvas.clientWidth / Math.max(this.canvas.clientHeight, 1) || 1, { radius } = this.extent();
     const [zn, zf] = [Math.max(far * 0.04, 0.5), far + 6 * radius];
@@ -843,13 +940,14 @@ export class Scene {
 
   // --- changes
 
-  /** Where the links are now: seven numbers each, metres. */
-  stand(row, from) {
+  /** Where the links are now: seven numbers each, metres. `walk`: where the machine is on its way, if somebody knows that. */
+  stand(row, from, walk = null) {
     this.poses = this.scene.links.map((_, i) => { const o = from + 7 * i; return { at: [row[o] * 1000, row[o + 1] * 1000, row[o + 2] * 1000], turn: [row[o + 3], row[o + 4], row[o + 5], row[o + 6]] }; });
     if (this.goes >= 0) {
-      // Slowly, or the picture would sway with every step.
-      const { at } = this.poses[this.goes], home = big(this.scene.links[this.goes].stands).at;
-      this.walked = this.walked.map((x, k) => (k === 2 ? 0 : x + 0.06 * (at[k] - home[k] - x)));
+      const home = big(this.scene.links[this.goes].stands).at, gone = this.poses[this.goes].at.map((x, k) => (k === 2 ? 0 : x - home[k]));
+      // Slowly, or the picture would sway with every step, but whatever runs away stays on it.
+      const left = gone.map((x, k) => 0.94 * (x - this.walked[k])), share = Math.min(1, (0.3 * this.frame_.far * LENS) / (Math.hypot(...left) || 1));
+      this.walked = walk ? [walk[0] * 1000 - home[0], walk[1] * 1000 - home[1], 0] : gone.map((x, k) => x - share * left[k]);
     }
     this.unlit();
   }
@@ -861,8 +959,7 @@ export class Scene {
     if (now) {
       this.apart = share;
       this.lots_ = this.extent_ = null;
-      const to = this.framing();
-      this.frame_ = { centre: to.centre.map((v, k) => (k === 2 ? v : before.centre[k])), far: to.far };
+      this.frame_ = this.framing();
       return this.unlit();
     }
     this.apart = share, (this.lots_ = this.extent_ = null);
@@ -907,8 +1004,7 @@ export class Scene {
   }
   paint(s) {
     const { gl } = this;
-    s.texture = s.owner === gl ? s.texture : this.texture(gl.LINEAR);
-    s.owner = gl;
+    s.texture ??= this.texture(gl.LINEAR);
     gl.bindTexture(gl.TEXTURE_2D, s.texture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, s.wide, s.high, 0, gl.RGBA, gl.UNSIGNED_BYTE, s.data);
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -917,12 +1013,26 @@ export class Scene {
   /** How bright a lamp looks: `amps` through it, or a colour that it says itself. */
   lamp(board, i, { part, at, size, colour }, amps, own) {
     const top = own ? Math.max(...own) : 0;
-    // Eyes see a tenth of the light as a third of it. 5 mA is what most of them get here.
-    const level = own ? Math.sqrt(top) * 1.2 : Math.min((amps / 5e-3) ** 0.4, 1.5) * (amps > 2e-6);
+    // Eyes see a tenth of the light as a third of it. 5 mA is what most of them get here. One that is dark leaks a little, also backwards,
+    // of which there is no root: one light that is no number makes everything black that it shines on.
+    const level = own ? Math.sqrt(top) * 1.2 : amps > 2e-6 ? Math.min((amps / 5e-3) ** 0.4, 1.5) : 0;
     const hue = (own ? own.map((v) => linear(v / (top || 1))) : channels(colour).map(linear)).map((v) => v * level);
-    this.lamps.set(`${board} ${i}`, { board, part, at, size, hue, level });
+    const before = this.lamps.get(`${board} ${i}`)?.lens, lens = before === undefined ? this.disc_of(board, part, at) : before;
+    this.lamps.set(`${board} ${i}`, { board, part, at, size, hue, level, lens });
     this.states();
     this.freshen();
+  }
+  /** The piece through which the light of a lamp comes, if one lies before it: a disc in the hole of a lid. Null: none does; undefined: the lamp is not there to be asked. */
+  disc_of(board, part, at) {
+    const p = this.placed(board, part, at);
+    if (!p) return undefined;
+    const { up } = p.item, over = (b) => (up > 0 ? b.low[2] - p.own[2] : p.own[2] - b.high[2]);
+    const covers = (b) => [0, 1].every((k) => b.low[k] < p.own[k] && p.own[k] < b.high[k] && b.high[k] - b.low[k] < LENS_MM.wide);
+    const all = this.shape.bodies.filter((b) => b.board === board && b.kind === "solid" && b.pale > LENS_MM.pale && b.high[2] - b.low[2] < LENS_MM.thick && covers(b) && over(b) > -0.5 && over(b) < LENS_MM.over);
+    const lens = all.sort((a, b) => over(a) - over(b))[0] ?? null;
+    // From now on it is drawn by itself.
+    if (lens && !this.lenses.has(lens.id)) this.lenses.add(lens.id), (this.lots_ = null);
+    return lens;
   }
   states() {
     const { gl } = this;
@@ -940,10 +1050,17 @@ export class Scene {
   look(to) {
     const from = this.eye;
     this.animate("eye", (s) => {
-      this.eye = { turn: mix(from.turn, to.turn ?? from.turn, s), tilt: mix(from.tilt, to.tilt ?? from.tilt, s), near: mix(from.near, to.near ?? from.near, s), shift: from.shift.map((v, k) => mix(v, (to.shift ?? from.shift)[k], s)), aim: from.aim.map((v, k) => mix(v, (to.aim ?? from.aim)[k], s)) };
+      this.eye = { turn: mix(from.turn, to.turn ?? from.turn, s), tilt: mix(from.tilt, to.tilt ?? from.tilt, s), roll: mix(from.roll ?? 0, to.roll ?? 0, s), near: mix(from.near, to.near ?? from.near, s), shift: from.shift.map((v, k) => mix(v, (to.shift ?? from.shift)[k], s)), aim: from.aim.map((v, k) => mix(v, (to.aim ?? from.aim)[k], s)) };
     });
   }
-  reset() { this.look({ ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] }); }
+  reset() { this.look(this.home ?? { ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] }); }
+  /** Looks from there at once. */
+  stands_at(eye) {
+    this.motions.delete("eye");
+    this.eye = { ...eye };
+    this.frame_ = this.framing();
+    this.redraw();
+  }
   /** Goes to some bodies, near enough to see them well. */
   focus(ids, from = {}) {
     const [low, high] = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]], wanted = new Set(ids);
@@ -952,7 +1069,34 @@ export class Scene {
     const { centre, far } = this.frame_, radius = Math.hypot(...low.map((v, k) => high[k] - v)) / 2;
     this.look({ ...from, aim: low.map((v, k) => (v + high[k]) / 2 - centre[k] - this.walked[k]), shift: [0, 0], near: clamp((1.9 * radius) / LENS / far, 0.02, 1) });
   }
-  zoom(by) { this.motions.delete("eye"); this.eye = { ...this.eye, near: clamp(this.eye.near * by, 0.02, 2.6) }; this.redraw(); }
+  /** Looks straight at a side of a board, 1 at that of its components and -1 at the other, however it stands, and as near as all of it allows. */
+  face(board, side) {
+    const lots = this.lots(), own = lots.flatMap((lot) => lot.bodies.filter((b) => b.board === board && ["board", "part"].includes(b.kind)).map((b) => [lot, b])), plate = own.find(([, b]) => b.kind === "board");
+    if (!plate) return;
+    const [x, z] = [0, 2].map((c) => plate[0].rows.map((r) => r[c])), lies = Math.abs(z[2]) > 0.9999, back = z.map((v) => v * side);
+    // Whatever lies has its width from left to right.
+    const [turn, tilt] = lies ? [Math.atan2(x[1], x[0]), (Math.sign(back[2]) * Math.PI) / 2] : [Math.atan2(back[0], -back[1]), Math.asin(clamp(back[2], -1, 1))];
+    // One that hangs askew: the head leans as far as its nearest edge does, so that this one lies or stands.
+    const level = directions(turn, tilt), leans = Math.atan2(v3.dot(x, level.up), v3.dot(x, level.right)), roll = leans - (Math.round(leans / (Math.PI / 2)) * Math.PI) / 2;
+    const { right, up } = directions(turn, tilt, roll), points = [];
+    for (const [lot, b] of own) {
+      for (let i = 0; i < 8; i++) { const p = b.low.map((v, k) => ((i >> k) & 1 ? b.high[k] : v)), at = lot.rows.map((r, k) => lot.at[k] + v3.dot(r, p)); points.push([right, up, back].map((v) => v3.dot(at, v))); }
+    }
+    const middle = [0, 1, 2].map((k) => (Math.min(...points.map((p) => p[k])) + Math.max(...points.map((p) => p[k]))) / 2), aspect = this.canvas.clientWidth / Math.max(this.canvas.clientHeight, 1) || 1;
+    const near = Math.max(...points.map((p) => p[2] - middle[2] + Math.max(Math.abs(p[0] - middle[0]) / (LENS * aspect), Math.abs(p[1] - middle[1]) / LENS))) * 1.15, { centre, far } = this.frame_;
+    // The short way round.
+    const round = turn + 2 * Math.PI * Math.round((this.eye.turn - turn) / (2 * Math.PI));
+    this.look({ turn: round, tilt, roll, aim: right.map((v, k) => v * middle[0] + up[k] * middle[1] + back[k] * middle[2] - centre[k] - this.walked[k]), shift: [0, 0], near: near / far });
+  }
+  /** Where the middle of these bodies is on the canvas, and whether that is before the eye. Null if there are none, or all of them are hidden. */
+  middleOf(ids) {
+    const [low, high] = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]], wanted = new Set(ids);
+    for (const lot of this.lots()) for (const b of lot.bodies) if (wanted.has(b.id)) this.box(lot, b, low, high);
+    if (low[0] > high[0]) return null;
+    const p = low.map((v, k) => (v + high[k]) / 2), w = this.lens().rows[3];
+    return w[0] * p[0] + w[1] * p[1] + w[2] * p[2] + w[3] > 0 ? this.project(p) : null;
+  }
+  zoom(by) { this.motions.delete("eye"); this.eye = { ...this.eye, near: clamp(this.eye.near * by, Math.min(this.eye.near, 0.02), 2.6) }; this.redraw(); }
 
   /** Calls `step` with 0 to 1 until it has arrived. */
   animate(what, step) {
@@ -972,23 +1116,31 @@ export class Scene {
 
   redraw() {
     this.round = 0;
-    this.changed = this.asked = performance.now();
+    this.changed = performance.now(), this.asked = true;
     this.tick();
   }
 
+  /** Draws nothing for a while: something else must not wait for a picture. */
+  rests(resting) { this.resting = resting; if (!resting) this.redraw(); }
+
   tick() {
-    if (this.waiting || !this.gl || !this.inSight) return;
+    if (this.waiting || this.resting || !this.gl || !this.inSight) return;
     this.waiting = requestAnimationFrame((now) => {
       this.waiting = 0;
-      if (!this.gl || this.gl.isContextLost()) return;
+      if (this.resting || !this.gl || this.gl.isContextLost()) return;
       for (const step of [...this.motions.values()]) step(now);
-      const moving = this.motions.size > 0 || performance.now() - this.changed < STILL_MS;
+      // Whatever has changed since the last picture moves, however long that one took: a slow machine would take each for the last one, and
+      // draw all of them with all their pixels.
+      const moving = this.motions.size > 0 || this.asked || performance.now() - this.changed < STILL_MS;
+      this.asked = false;
       // From below everything is lit from the other side, and coarse shadows are for what moves.
       const coarse = moving && !!this.busy;
       if (this.rig && (this.rig.below !== this.below() || (this.rig.coarse && !coarse))) (this.baked = false), this.leave(), (this.size = null);
       this.fit(moving, now);
       if (moving) this.unhurried = 0;
       else this.unhurried ||= performance.now();
+      // Finer rounds of the same picture move nothing.
+      if (!this.round) this.tell.drawn?.();
       this.draw(this.round++, coarse);
       clearTimeout(this.rest);
       if (this.motions.size) this.redraw();
@@ -1001,14 +1153,18 @@ export class Scene {
   fit(moving, now) {
     const { canvas } = this;
     if (moving) {
-      const gap = now - (this.before ?? now);
-      if (gap > 0 && gap < 400) this.pace = mix(this.pace, gap, 0.15);
-      if (now - (this.judged ?? 0) > 400) {
-        if (this.pace > 30) (this.judged = now), !this.busy && this.scale < 0.6 ? (this.busy = 1) : (this.scale = Math.max(this.scale * 0.82, 0.35));
-        else if (this.pace < 18 && this.scale < 1) (this.judged = now), (this.scale = Math.min(this.scale * 1.06, 1));
-      }
-      this.before = now;
-    } else this.before = undefined;
+      // Two in a row have to be slow: one alone is something else that the machine had to do.
+      const gap = Math.min(now - (this.before ?? now), 400), both = Math.min(gap, this.gap ?? 0);
+      if (both > 0) this.pace = mix(this.pace, both, 0.3);
+      const since = now - (this.judged ?? 0);
+      if (this.pace > 30 && since > 200) {
+        // The time goes with the number of pixels. What the next pictures take says whether it was enough.
+        if (!this.busy && this.scale < 0.6) this.busy = 1;
+        else this.scale = Math.max(this.scale * clamp(Math.sqrt(AIM_MS / this.pace), 0.5, 0.9), 0.35);
+        (this.judged = now), (this.pace = AIM_MS);
+      } else if (this.pace < 18 && this.scale < 1 && since > 400) (this.judged = now), (this.scale = Math.min(this.scale * 1.06, 1));
+      (this.before = now), (this.gap = gap);
+    } else this.before = this.gap = undefined;
     const dense = Math.min(devicePixelRatio || 1, 2), sized = (share) => [canvas.clientWidth, canvas.clientHeight].map((v) => Math.max(Math.round(v * dense * share), 1));
     const [whole, size] = [sized(1), sized(moving ? this.scale : 1)];
     if (String(whole) !== String([canvas.width, canvas.height])) [canvas.width, canvas.height] = whole;
@@ -1026,13 +1182,15 @@ export class Scene {
     const picture = (format) => { const t = this.texture(gl.LINEAR); gl.texStorage2D(gl.TEXTURE_2D, 1, format, ...size); return t; };
     const target = (attach) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); attach(); return f; };
     const flat = (t) => target(() => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0));
-    const [colours, depths] = [layer(gl.RGBA8), layer(gl.DEPTH_COMPONENT24)], [fresh, sum, mask] = [picture(gl.RGBA8), picture(this.fine), picture(gl.R8)];
+    const [colours, depths] = [layer(gl.RGBA8), layer(gl.DEPTH_COMPONENT24)], [fresh, sum, mask, depth] = [picture(gl.RGBA8), picture(this.fine), picture(gl.R8), picture(gl.DEPTH_COMPONENT24)];
+    for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, side, gl.NEAREST);
     this.frame = {
       scene: target(() => { gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, colours); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depths); }),
       fresh: flat(fresh), sum: flat(sum), mask: flat(mask),
+      depth: target(() => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0)),
     };
-    [this.fresh, this.sum, this.mask] = [fresh, sum, mask];
-    [this.layers, this.pictureLayers] = [[colours, depths], [fresh, sum, mask]];
+    [this.fresh, this.sum, this.mask, this.depth] = [fresh, sum, mask, depth];
+    [this.layers, this.pictureLayers] = [[colours, depths], [fresh, sum, mask, depth]];
   }
 
   /** What is on the canvas now stays below the next pictures for a moment. */
@@ -1065,7 +1223,7 @@ export class Scene {
     gl.uniform1f(programs.sky.at("high"), h);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST);
-    if (!this.rig.below) {
+    if (!this.rig.below && this.grid) {
       const { p, at } = programs.table;
       gl.useProgram(p);
       gl.uniformMatrix4fv(at("lens"), false, lens.matrix);
@@ -1103,6 +1261,7 @@ export class Scene {
     let board = null;
     const dress = (lot) => {
       gl.uniform4fv(at("tint"), lot.tint);
+      gl.uniform3fv(at("shines"), this.through(lot.bodies[0]));
       gl.uniform4fv(at("mark"), [...lot.mark.slice(0, 3).map(linear), lot.mark[3]]);
       if (lot.board === board) return;
       board = lot.board;
@@ -1247,15 +1406,28 @@ export class Scene {
     gl.uniform1i(at("shades"), 0);
   }
 
-  /** The lamps that shine at the moment, brightest first. A lid that is on has a hole for them. */
+  /** What comes through a body of the lamps behind it. */
+  through(b) {
+    const out = [0, 0, 0];
+    if (this.lenses.has(b.id) && this.apart < 0.1) for (const l of this.lamps.values()) if (l.lens === b) l.hue.forEach((v, k) => (out[k] += v));
+    return out;
+  }
+
+  /** The lamps that shine at the moment, brightest first. A lid that is on has a hole for them, or a piece that shines in their place. */
   glows() {
     const all = [];
     for (const l of this.lamps.values()) {
       if (l.level < 0.05) continue;
       const p = this.placed(l.board, l.part, [l.at[0], l.at[1], l.at[2] + 0.2]);
       if (!p) continue;
-      const over = this.lid[l.board] - p.own[2];
-      all.push({ at: this.apart < 0.1 && over > 0 ? v3.add(p.at, p.lot.rows.map((r) => r[2]), over + 0.3) : p.at, hue: l.hue, size: Math.max(l.size, 1.5) });
+      const { up } = p.item, axis = (k) => p.lot.rows.map((r) => r[k]), shut = this.apart < 0.1, lens = shut && !this.hidden.has(l.lens?.id) ? l.lens : null;
+      if (lens) {
+        const middle = [...lens.middle.slice(0, 2), up > 0 ? lens.high[2] + 0.3 : lens.low[2] - 0.3], half = (k) => (lens.high[k] - lens.low[k]) / 2;
+        all.push({ at: v3.add(p.lot.at, forth(p.lot.rows, middle)), hue: l.hue, size: Math.max(l.size, 1.4 * Math.max(half(0), half(1))), axes: [0, 1].map((k) => axis(k).map((v) => v * half(k) * 0.7)), core: 0 });
+        continue;
+      }
+      const over = this.lid[l.board] - p.own[2], size = Math.max(l.size, 1.5);
+      all.push({ at: shut && over > 0 ? v3.add(p.at, axis(2), over + 0.3) : p.at, hue: l.hue, size, axes: [0, 1].map((k) => axis(k).map((v) => (v * l.size) / 2)), core: 0.8 });
     }
     return all.sort((a, b) => Math.max(...b.hue) - Math.max(...a.hue));
   }
@@ -1272,7 +1444,6 @@ export class Scene {
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.depthMask(false);
     const draw = (corner, along, across) => { gl.uniform3fv(at("corner"), corner); gl.uniform3fv(at("along"), along); gl.uniform3fv(at("across"), across); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
-    gl.uniform4f(at("halo"), 0, 0, 0, 0);
     for (const s of this.screens.values()) {
       const o = this.placed(s.board, s.part, s.corner);
       if (!o) continue;
@@ -1280,13 +1451,31 @@ export class Scene {
       gl.bindTexture(gl.TEXTURE_2D, s.texture);
       draw(o.at, to(s.lit[0], 0), to(0, s.lit[1]));
     }
-    for (const l of glows) {
-      const wide = 5 * l.size;
-      gl.uniform4f(at("halo"), ...l.hue, 0.85);
-      draw(v3.add(v3.add(l.at, lens.right, -wide / 2), lens.up, -wide / 2), lens.right.map((v) => v * wide), lens.up.map((v) => v * wide));
-    }
+    if (glows.length) this.halos(lens, glows);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
+  }
+
+  halos(lens, glows) {
+    const { gl } = this, { p, at } = this.programs.halo, [w, h] = this.size;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.frame.scene);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.frame.depth);
+    gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame.scene);
+    gl.useProgram(p);
+    gl.uniformMatrix4fv(at("lens"), false, lens.matrix);
+    gl.bindTexture(gl.TEXTURE_2D, this.depth);
+    gl.uniform1i(at("depth"), 1);
+    gl.uniform3fv(at("nearer"), lens.back.map((v) => v * 0.3));
+    gl.disable(gl.DEPTH_TEST);
+    for (const l of glows) {
+      const far = 2.5 * l.size;
+      gl.uniform4f(at("halo"), ...l.hue, l.core);
+      gl.uniform3fv(at("middle"), l.at);
+      for (const [name, v] of [["right", lens.right.map((v) => v * far)], ["up", lens.up.map((v) => v * far)], ["along", l.axes[0]], ["across", l.axes[1]]]) gl.uniform3fv(at(name), v);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    gl.enable(gl.DEPTH_TEST);
   }
 
   /** A line around what is chosen, also where something stands before it. */
@@ -1376,7 +1565,8 @@ export class Scene {
     let [moved, wait, takes, began] = [0, 0, null, 0];
     const spot = (e) => { const box = canvas.getBoundingClientRect(); return [e.clientX - box.left, e.clientY - box.top]; };
     const change = (eye) => { this.motions.delete("eye"); this.eye = { ...this.eye, ...eye }; this.redraw(); };
-    const turn = (dx, dy) => { const by = 3.4 / canvas.clientHeight; change({ turn: this.eye.turn - dx * by, tilt: clamp(this.eye.tilt + dy * by, -1.55, 1.55) }); };
+    // A hand that turns brings the head back up.
+    const turn = (dx, dy) => { const by = 3.4 / canvas.clientHeight; change({ roll: (this.eye.roll ?? 0) * Math.exp(-Math.hypot(dx, dy) * by * 4), turn: this.eye.turn - dx * by, tilt: clamp(this.eye.tilt + dy * by, -1.55, 1.55) }); };
     const slide = (dx, dy) => {
       const size = (2 * LENS * this.frame_.far * this.eye.near) / canvas.clientHeight, reach = 1.4 * this.extent().radius;
       change({ shift: [this.eye.shift[0] - dx * size, this.eye.shift[1] + dy * size].map((v) => clamp(v, -reach, reach)) });
@@ -1437,10 +1627,10 @@ export class Scene {
 
 
 /** Where right, up and the eye are, for someone who has walked around the device
- *  by `turn` and looks down by `tilt`. */
-function directions(turn, tilt) {
+ *  by `turn` and looks down by `tilt`, with the head held level or leaning by `roll`. */
+function directions(turn, tilt, roll = 0) {
   const back = [Math.sin(turn) * Math.cos(tilt), -Math.cos(turn) * Math.cos(tilt), Math.sin(tilt)];
-  const right = [Math.cos(turn), Math.sin(turn), 0];
+  const level = [Math.cos(turn), Math.sin(turn), 0], right = roll ? v3.add(level.map((v) => v * Math.cos(roll)), v3.cross(back, level), Math.sin(roll)) : level;
   return { right, back, up: v3.cross(back, right) };
 }
 

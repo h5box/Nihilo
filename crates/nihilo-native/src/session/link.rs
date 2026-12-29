@@ -15,7 +15,7 @@ use std::process::{Child, Command};
 use std::time::{Duration, Instant};
 
 /// Requests of `rt/serve.c`, in its order.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Request {
     Start,
     Run,
@@ -40,6 +40,7 @@ pub enum Request {
     Params,
     Memory,
     EveryPulse,
+    Heat,
 }
 
 /// First byte of an answer.

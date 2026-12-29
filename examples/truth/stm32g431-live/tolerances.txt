@@ -1,0 +1,1 @@
+volts* 0.1  # the board makes this voltage with a TL1431 and two resistors that nobody has measured: an estimate

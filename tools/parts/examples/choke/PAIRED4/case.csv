@@ -1,0 +1,8 @@
+part,item,least,typical,most,page
+all,pads,-,4x,-,1
+all,span,1.8mm,2.0mm,2.2mm,1
+all,lead_length,-,0.4mm,-,1
+all,lead_width,-,0.4mm,-,1
+all,body_across,1.8mm,2.0mm,2.2mm,1
+all,body_along,1.0mm,1.2mm,1.4mm,1
+all,height,1.0mm,1.2mm,1.4mm,1

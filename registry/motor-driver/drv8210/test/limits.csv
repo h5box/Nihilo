@@ -1,0 +1,12 @@
+# Texas Instruments, SLVSFY8B, revision B, AUGUST 2021
+part,what,pin,low,high,page
+Drv8210,absolute,IN1,-0.5V,5.75V,5
+Drv8210,absolute,IN2,-0.5V,5.75V,5
+Drv8210,absolute,VM,-0.5V,12V,5
+Drv8210,operating,VM,1.65V,11V,5
+Drv8210,peak-amps,,,1.76A,5
+Drv8210,theta-ja,,,153.2C/W,5
+Drv8210,junction,,-40C,150C,5
+Drv8210,ambient,,-40C,125C,5
+Drv8210,esd-hbm,,,2000V,5
+Drv8210,watts,,,,-

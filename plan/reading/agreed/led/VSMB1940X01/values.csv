@@ -1,0 +1,10 @@
+part,item,least,typical,most,condition,page
+all,colour,-,infrared,-,-,1
+all,wavelength,-,940nm,-,if=30mA,2
+all,forward,1.15V,1.35V,1.6V,if=100mA,2
+all,forward_curve,-,1.11V,-,if=1mA,3
+all,forward_curve,-,1.15V,-,if=5mA,3
+all,forward_curve,-,1.33V,-,if=100mA,3
+all,intensity,3mW/sr,6mW/sr,12mW/sr,if=100mA,2
+all,angle,-,120deg,-,-,2
+all,pulse_duty,-,50%,-,-,1

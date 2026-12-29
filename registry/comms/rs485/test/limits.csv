@@ -107,3 +107,5 @@ Sp485e,junction,,,,-
 Sp3485,theta-ja,,,,-
 Max3485,theta-ja,,,,-
 Sp485e,theta-ja,,,,-
+# The model, held against the document again on 28 December 2026: THVD2450, SLLSF20B, pages 6 and 7: times, currents and thresholds; 3.15 V at 54 ohm for 3.3 V. THVD1450, SLLSEY3E, page 10: 3.0 V for 3.5 V, to be
+# put right with its next change. The others were not read again.

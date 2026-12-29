@@ -1,0 +1,34 @@
+// S003
+// The contact carries a tenth more than it may.
+use passive
+use world/bench-supply
+use world/bench-load
+use switch/js202011
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    net OUT 5V
+    b: Js202011(mpn: "JS202011CQN")
+    b.COM_A -- V5
+    b.ONE_A -- OUT
+    b.THREE_A -- t0: TestPoint
+    b.COM_B -- t1: TestPoint
+    b.ONE_B -- t2: TestPoint
+    b.THREE_B -- t3: TestPoint
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        l: BenchLoad
+        l.P -- OUT
+        l.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 2s {
+    set s.volts 5V
+    set b.position 1
+    at 100ms set l.amps 330mA
+}

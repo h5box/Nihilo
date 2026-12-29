@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"OPAx388 Precision, Zero-Drift, Zero-Crossover, True Rail-to-Rail, Input/Output Operational Amplifiers",-,-,-,-,1
+all,document,SBOS777D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,JULY 2020,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/opa388.pdf,-,-,-,-,-
+all,sha256,6e572bcf93ca0e497692d33fa7d0917fa291e7c902689067816553b40364a108,-,-,-,-,-
+all,pages,50,-,-,-,-,-
+all,number,OPA388IDBVR,SOT-23-5,-40C..125C,reel 3000,-,29
+all,number,OPA388IDBVT,SOT-23-5,-40C..125C,reel 250,-,29

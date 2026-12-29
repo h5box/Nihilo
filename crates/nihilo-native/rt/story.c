@@ -261,7 +261,7 @@ static size_t check_count(const nh_device *d) {
 }
 
 static bool is_text(const nh_check *k) {
-    return k->kind == NH_RECEIVED || k->kind == NH_NEVER_RECEIVED;
+    return k->kind == NH_RECEIVED || k->kind == NH_NEVER_RECEIVED || k->kind == NH_STAYS;
 }
 static const nh_font *font_of(int part) {
     return nh_parts[part].model ? nh_parts[part].model->font : NULL;
@@ -409,9 +409,20 @@ static bool look_at_colors(nh_check *k, nh_colors seen) {
     return settled;
 }
 
+/* Only the end of its window settles it. What shines when somebody looks first has not lit up. */
+static bool look_at_blinking(nh_check *k, bool shines) {
+    k->a += k->b > 0 && shines && !k->held;
+    k->b = 1;
+    k->held = shines;
+    return false;
+}
+
 static bool look_at_pixels(nh_device *d, nh_check *k) {
     nh_frame f;
     bool any = nh_picture(d, k->index, &f);
+    if (k->kind == NH_BLINKS) {
+        return look_at_blinking(k, any && nh_lit(&f) > 0);
+    }
     if (nh_of_colors(k)) {
         return look_at_colors(k, any ? nh_colors_of(&f) : (nh_colors){0, 0});
     }
@@ -448,13 +459,14 @@ static bool stands_there(const char *text, const uint8_t *wanted, size_t length)
     return false;
 }
 
-/* The first time that the text stands there settles it. Whoever waits for one looks on behind the end of the
- * window, to say how late it came. */
+/* The first time that the text stands there settles it, or that it does not where it has to stay. Whoever waits for one
+ * looks on behind the end of the window, to say how late it came. */
 static void look_for_text(nh_device *d, nh_check *k) {
     nh_frame f;
     const char *text = nh_picture(d, k->index, &f) ? nh_read_picture(&f, font_of(k->index)) : "";
     write_down(d, k->index, text);
-    if (stands_there(text, nh_tape_at(d, NH_TEXTS)->bytes + k->text, k->length)) {
+    k->held = stands_there(text, nh_tape_at(d, NH_TEXTS)->bytes + k->text, k->length);
+    if (k->held == (k->kind != NH_STAYS)) {
         decide(d, k);
         return;
     }

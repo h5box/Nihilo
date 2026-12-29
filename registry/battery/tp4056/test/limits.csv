@@ -26,3 +26,4 @@ Tp4056,over-supply,PROG,,0.3V,2
 Tp4056,theta-ja,,,,-
 # no rating; only conditions in passing: 130 C/W in the charge cycle figure (p. 2), "assuming" 125 C/W in an example (p. 12)
 Tp4056,absolute,PROG,-0.3V,,2
+# The model, held against the document again on 28 December 2026: charge, trickle and end of charge (130 mA at 1.1 kohm), thresholds, 150 uA and 55 uA, 650 mohm, page 5.

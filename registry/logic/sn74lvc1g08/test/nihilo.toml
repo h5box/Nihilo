@@ -1,4 +1,0 @@
-[device]
-name = "sn74lvc1g08-test"
-version = "0.1.0"
-hardware = "main.nhl"

@@ -16,7 +16,7 @@ const edit = (file, old, now) => {
 
 (async () => {
   const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 });
   const problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
@@ -26,8 +26,18 @@ const edit = (file, old, now) => {
   await page.addInitScript(() => {
     const Usual = WebSocket;
     self.told = { changed: 0, page: 0 };
+    // What the page says of its age, again and again, beside the last round that runs.
+    self.running = 0, self.notices = [];
+    // For each change whether it called itself old when the news came that this one runs, before it had heard them; and the last change that was waited for.
+    self.aged = [], self.followed = 0;
+    setInterval(() => { const n = self.nihilo?.now; n && self.notices.push({ ...self.told, runs: self.running, stale: n.stale(), behind: n.behind() }); }, 20);
     const hears = ({ data }) => {
       const m = typeof data === "string" ? JSON.parse(data) : {};
+      if (m.told === "new" || m.told === "same") {
+        self.running = m.round;
+        // The page has two connections: once it has heard that on one of them it is not old any more, and the other one tells nothing new.
+        self.aged[m.round] ??= self.nihilo?.now.stale();
+      }
       if (!(m.told in self.told) || m.lacks?.includes("layout")) return;
       self.told[m.told] = m.round;
       if (m.told === "page" && self.holds) [self.holds, self.hold] = [false, true];
@@ -42,7 +52,7 @@ const edit = (file, old, now) => {
   });
   await page.goto(at);
   // The page that waits has gone by itself, and this one runs.
-  await page.waitForFunction(() => self.nihilo?.from() === "wire" && self.nihilo.now.row?.at > 0.2 && !self.nihilo.now.stale());
+  await page.waitForFunction(() => self.nihilo?.from() === "wire" && self.nihilo.now.row?.at > 0.2 && !self.nihilo.now.stale() && !self.nihilo.now.behind());
   // The page is opened once from here on.
   await page.evaluate(() => (self.marked = "still the same page"));
   const value = (id) => page.evaluate((id) => self.nihilo.tree().get(id)?.value, id);
@@ -51,8 +61,9 @@ const edit = (file, old, now) => {
   const check = (what, ok, seen) => { if (!ok) throw new Error(`${what}: ${JSON.stringify(seen)}`); };
   /** Whenever the page says so, nothing has been saved since. */
   const fresh = async () => {
-    const told = await (await there("up to date", () => !self.nihilo.now.stale() && { ...self.told })).jsonValue();
+    const told = await (await there("up to date", () => !self.nihilo.now.stale() && !self.nihilo.now.behind() && { ...self.told })).jsonValue();
     check("nothing has been saved since", told.changed === told.page, told);
+    await page.evaluate((round) => (self.followed = round), told.changed);
   };
   const shown = () => page.locator(".found").innerText();
 
@@ -72,11 +83,23 @@ const edit = (file, old, now) => {
   await fresh();
   check("what was chosen stays", (await page.evaluate(() => self.nihilo.chosen()?.id)) === "rtx");
 
+  // The page has more than one connection, and what runs may be told on another one a moment earlier: looks in a row, 20 ms apart or more.
+  const lasts = (all, wrong) => all.reduce(([now, most], n) => (wrong(n) ? [now + 1, Math.max(most, now + 1)] : [0, most]), [0, 0])[1];
   // Another program: the device is another one, and stands as the last one did.
   began = edit("fw/main.c", "touched", "poked");
-  const another = async () => { await there("it is older than the source", () => self.nihilo.now.stale()), await fresh(); };
+  // Another program: the page is old from when the change is told until that runs, which may be less than a frame.
+  const another = async () => {
+    await there("a change is told", () => self.told.changed > self.followed && self.running >= self.told.changed);
+    const aged = await page.evaluate(() => ({ of: self.told.changed, all: self.aged }));
+    check("it was older than the source until then", aged.all[aged.of] === true, aged);
+    await fresh();
+  };
   await another();
   const firmware = Date.now() - began;
+  // The new program runs, and only the rest of the page is still on its way: that is told apart, and goes with the page.
+  const seen = (await page.evaluate(() => self.notices)).filter((n) => n.changed);
+  check("the program is told to be old until the new one runs", lasts(seen, (n) => n.runs >= n.changed && n.stale) < 25, seen.filter((n) => n.runs >= n.changed && n.stale).slice(0, 5));
+  check("the page is told to be on its way after that", seen.some((n) => n.runs >= n.changed && n.page < n.changed && n.behind), seen.slice(-5));
   await press();
   await says("poked");
 
@@ -150,6 +173,17 @@ const edit = (file, old, now) => {
   check("the last one goes on", /^4\.7\s?k/.test(await value("rtx")), await value("rtx"));
   edit("hw/main.nhl", "rtx: Rez(4.7k)", "rtx: Res(4.7k)");
   await there("repaired", () => !self.nihilo.now.stale() && !self.nihilo.found().some((d) => d.severity === "error"));
+
+  // Taken back before anything of it was made: what is there is of these files, and is not old.
+  await fresh();
+  edit("hw/main.nhl", "rtx: Res(4.7k)", "rtx: Rez(4.7k)");
+  await there("a mistake again", () => self.nihilo.now.stale() && self.nihilo.found().some((d) => d.severity === "error"));
+  const wrong = await page.evaluate(() => (self.notices.length = 0, self.told.changed));
+  edit("hw/main.nhl", "rtx: Rez(4.7k)", "rtx: Res(4.7k)");
+  await there("not old at once", () => !self.nihilo.now.stale() && !self.nihilo.now.behind());
+  await there("it has been looked at", () => self.running === self.told.changed);
+  const back = (await page.evaluate(() => self.notices)).filter((n) => n.changed > wrong);
+  check("before it was checked", back.some((n) => n.runs < n.changed) && lasts(back, (n) => n.stale) < 25, back.slice(0, 5));
 
   // A part more
   edit("hw/main.nhl", "plug.P4 -- GND\n", "plug.P4 -- GND\n    V3V3 -- cmore: Cap(100nF) -- GND\n");

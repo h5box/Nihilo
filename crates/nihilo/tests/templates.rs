@@ -40,3 +40,21 @@ fn sentinel() {
 fn lever() {
     gets_to_the_factory("lever");
 }
+
+/// A machine with a motor and printed parts.
+#[test]
+fn gripper() {
+    gets_to_the_factory("gripper");
+}
+
+/// Three motors on one wire.
+#[test]
+fn arm() {
+    gets_to_the_factory("arm");
+}
+
+/// Nothing holds it but the ground.
+#[test]
+fn walker() {
+    gets_to_the_factory("walker");
+}

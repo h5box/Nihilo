@@ -453,6 +453,13 @@ int main(void) {
         uint32_t now = hal_millis();
         listen();
         watch_button(now);
+#ifdef SAYS_THAT_ALL_IS_WELL
+        static uint32_t said = 4000;
+        if (now >= said) {
+            said += 5500;
+            hal_uart_puts(BOARD_SERIAL, "all is well\n");
+        }
+#endif
 #ifdef COMPARES_MOMENTS
         if (now > measured + 4 * PERIOD_MS)
             hal_uart_puts(BOARD_SERIAL, "ERR late\n");

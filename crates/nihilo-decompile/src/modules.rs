@@ -278,8 +278,8 @@ mod tests {
             assert_eq!(order(&p).len(), p.parts.len());
             shapes.push((m.info.name.as_str(), p.parts.len(), p.ports.len()));
         }
-        // The last one holds a module itself, of three parts.
-        for shape in [("UsbPower", 9, 3), ("PowerSwitch", 5, 5), ("Buzzer", 6, 3), ("CanFdEnd", 6, 4)] {
+        // The last one holds a module itself, of four parts.
+        for shape in [("UsbPower", 9, 3), ("PowerSwitch", 5, 5), ("Buzzer", 6, 3), ("CanFdEnd", 7, 4)] {
             assert!(shapes.contains(&shape), "{shape:?} is not in {shapes:?}");
         }
     }

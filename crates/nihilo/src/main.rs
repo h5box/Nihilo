@@ -4,9 +4,23 @@ use nihilo::{Cli, Context, Outcome, Top};
 use std::io::{ErrorKind, Write as _};
 use std::process::ExitCode;
 
+/// Commands of earlier versions, and what does their work now.
+const GONE: [(&str, &str); 2] = [
+    ("demo", "`nihilo view --page` writes that page now, and `nihilo dev` serves it while the source changes"),
+    ("watch", "`nihilo view --page` writes a page with the machine in motion, and `nihilo sim` plays its scenarios and judges them"),
+];
+
 /// Adds what helps with a call that cannot be read, where clap knows nothing or guesses wrong.
 fn advise(e: &mut clap::Error) {
+    let gone = match e.get(ContextKind::InvalidSubcommand) {
+        Some(ContextValue::String(name)) => GONE.iter().find(|(old, _)| old == name),
+        _ => None,
+    };
+    if gone.is_some() {
+        e.remove(ContextKind::SuggestedSubcommand);
+    }
     let advice = match e.kind() {
+        Misread::InvalidSubcommand if gone.is_some() => gone.map(|(_, now)| now.to_string()),
         Misread::InvalidSubcommand if e.get(ContextKind::SuggestedSubcommand).is_none() => {
             Some("`nihilo --help` lists the commands, and `nihilo explain workflow` tells in which order they lead to a device".into())
         }

@@ -359,12 +359,14 @@ fn an_answer_is_drawn_and_judged() {
 /// problem that has a solution.
 fn stacked(d: &Design, placements: &[Placement]) -> Option<(PartId, PartId)> {
     let yard = |p: PartId| place::rect(placements.iter().find(|x| x.part == p).unwrap(), &d.footprint(p).courtyard).bounds();
-    place::clashes(d, placements).into_iter().filter(|c| c.2 == place::Clash::Floor).find_map(|(a, b, _)| {
-        let (x, y) = (yard(a), yard(b?));
-        let over = |k: fn((f64, f64)) -> f64| (k(x.max).min(k(y.max)) - k(x.min).max(k(y.min))).max(0.0);
-        let size = |r: &nihilo_geom::Rect| (r.max.0 - r.min.0) * (r.max.1 - r.min.1);
-        (over(|p| p.0) * over(|p| p.1) > 0.3 * size(&x).min(size(&y))).then_some((a, b?))
-    })
+    place::clashes(d, placements).into_iter().filter(|c| matches!(c.2, place::Clash::Floor | place::Clash::Through)).find_map(
+        |(a, b, _)| {
+            let (x, y) = (yard(a), yard(b?));
+            let over = |k: fn((f64, f64)) -> f64| (k(x.max).min(k(y.max)) - k(x.min).max(k(y.min))).max(0.0);
+            let size = |r: &nihilo_geom::Rect| (r.max.0 - r.min.0) * (r.max.1 - r.min.1);
+            (over(|p| p.0) * over(|p| p.1) > 0.3 * size(&x).min(size(&y))).then_some((a, b?))
+        },
+    )
 }
 
 /// What a board of others is like, if it is of use here: neither too small nor too large,

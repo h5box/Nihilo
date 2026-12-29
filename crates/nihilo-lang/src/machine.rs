@@ -3,7 +3,9 @@
 use crate::parser::{Arg, Instance, Node as Syntax, StmtKind, Value, Word, parse};
 use crate::project::{Found, MachineProject, Project};
 use crate::read::{Args, Words, closest, each_node, once, quantity, range, said_once, unknown, with_beginnings, with_files, wrong};
-use crate::scenario::{device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus, takes_text};
+use crate::scenario::{
+    Frame, alone_at, device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus, takes_text, window,
+};
 use crate::{Compiled, compile};
 use nihilo_ir::machine::*;
 use nihilo_ir::solid::{Form, Pose};
@@ -139,6 +141,11 @@ fn compile_at(project: &MachineProject, ahead: &str, around: &mut Vec<PathBuf>) 
     };
     let known: Vec<String> =
         (bodies.iter()).flat_map(|b| b.solids.iter().map(|s| &s.name).chain(b.assemblies.iter().map(|a| &a.name))).cloned().collect();
+    let briefs = (bodies.iter())
+        .flat_map(|b| b.solids.iter().map(|s| (&s.name, &s.brief)).chain(b.assemblies.iter().map(|a| (&a.name, &a.brief))))
+        .filter(|(_, brief)| !brief.is_empty())
+        .map(|(name, brief)| (name.clone(), brief.clone()))
+        .collect();
     for of in parts.iter_mut().filter_map(|p: &mut Part| p.bodies.take()) {
         match &mut bodies {
             Some(b) => b.with(of),
@@ -163,6 +170,8 @@ fn compile_at(project: &MachineProject, ahead: &str, around: &mut Vec<PathBuf>) 
                 sources: &sources,
                 types: types(&devices),
                 bodies: known,
+                briefs,
+                told_within: Vec::new(),
                 parts,
                 airs: Vec::new(),
                 prefixes: BTreeSet::new(),
@@ -170,6 +179,12 @@ fn compile_at(project: &MachineProject, ahead: &str, around: &mut Vec<PathBuf>) 
                 diags: &mut diags,
             };
             b.machine(&n);
+            for text in std::mem::take(&mut b.told_within) {
+                // Two of a kind say it once.
+                if !b.m.says.contains(&text) {
+                    b.m.says.push(text);
+                }
+            }
             let silent = std::mem::take(&mut b.without_play);
             b.diags.0.extend(gears_without_play(&silent));
             // Names that do not exist because of an earlier mistake are no mistakes.
@@ -281,7 +296,8 @@ fn use_machine(project: MachineProject, place: &str, at: &Span, around: &mut Vec
     let machine = c.machine.map(|mut m| {
         to.inner.push(Inner { place: place.into(), project, machine: m.clone() });
         m.units.iter_mut().for_each(|u| u.design = now[u.design]);
-        m.links.iter_mut().filter_map(|l| l.body.as_mut()).for_each(|b| *b = of_part(&called, b));
+        let on_boards = m.units.iter_mut().flat_map(|u| u.stand_in.iter_mut().chain(u.held.iter_mut().map(|h| &mut h.by)));
+        on_boards.chain(m.links.iter_mut().filter_map(|l| l.body.as_mut())).for_each(|b| *b = of_part(&called, b));
         m
     });
     let bodies = c.bodies.map(|b| b.of(&called));
@@ -391,6 +407,7 @@ fn empty(p: &MachineProject, devices: &[Used]) -> Machine {
         name: p.manifest.name.clone(),
         version: p.manifest.version.clone(),
         brief: String::new(),
+        says: Vec::new(),
         designs: devices.iter().filter_map(|u| u.compiled.design.clone()).collect(),
         places: devices.iter().map(|u| u.place.clone()).collect(),
         units: Vec::new(),
@@ -420,6 +437,8 @@ pub fn machine_action(text: &str, m: &Machine) -> Result<MachineAction, Diag> {
         sources: &BTreeMap::new(),
         types: Vec::new(),
         bodies: Vec::new(),
+        briefs: BTreeMap::new(),
+        told_within: Vec::new(),
         parts: Vec::new(),
         airs: Vec::new(),
         prefixes: m.parts().into_iter().map(String::from).collect(),
@@ -447,6 +466,10 @@ struct Builder<'a> {
     types: Vec<String>,
     /// Names of solids and assemblies.
     bodies: Vec<String>,
+    /// How those of them are called that have a `brief`.
+    briefs: BTreeMap<String, String>,
+    /// What the sources of the machines in this one tell those who build it.
+    told_within: Vec<String>,
     /// Machines that may stand in this one.
     parts: Vec<Part>,
     /// The air that they were made for, by the names that they have here.
@@ -462,7 +485,8 @@ struct Builder<'a> {
 /// frames that have to be repeated and for those that wait for others to end.
 const FULL: f64 = 0.8;
 
-const WORDS: &[&str] = &["brief", "body", "link", "joint", "cable", "stop", "bus", "fed", "commands", "limits", "loose", "ground", "scene"];
+const WORDS: &[&str] =
+    &["brief", "note", "body", "link", "joint", "cable", "stop", "bus", "fed", "commands", "limits", "loose", "ground", "scene"];
 
 const AXES: &Words<[f64; 3]> = &[("x", [1.0, 0.0, 0.0]), ("y", [0.0, 1.0, 0.0]), ("z", [0.0, 0.0, 1.0])];
 
@@ -721,6 +745,7 @@ impl Builder<'_> {
                     },
                     StmtKind::Node(n) if word == "rest" => match n.head.text.as_str() {
                         "brief" => self.brief(n),
+                        "note" => self.note(n),
                         "body" => self.body(&mut Args::new(n)).map(|name| self.m.body = Some(name)),
                         "limits" => self.limits(n),
                         "loose" => self.loose(n),
@@ -750,6 +775,12 @@ impl Builder<'_> {
     fn brief(&mut self, n: &Syntax) -> Result<(), Diag> {
         let mut a = Args::new(n);
         self.m.brief = a.string("a sentence in quotes")?.into();
+        a.done()
+    }
+
+    fn note(&mut self, n: &Syntax) -> Result<(), Diag> {
+        let mut a = Args::new(n);
+        self.m.says.push(a.note()?);
         a.done()
     }
 
@@ -973,6 +1004,7 @@ impl Builder<'_> {
             return Ok(());
         }
 
+        self.told_within.append(&mut m.says);
         let own = |of: &mut String| *of = format!("{name}/{of}");
         let (units, links) = (self.m.units.len(), self.m.links.len());
         if let Some((link, stands)) = on {
@@ -1098,19 +1130,20 @@ impl Builder<'_> {
             mount: None,
             mass_kg: None,
             stand_in: None,
+            held: None,
             replaced: Vec::new(),
             kept: Vec::new(),
             given: Vec::new(),
             set: Vec::new(),
             origin: Some(i.name.span.clone()),
         };
-        const KNOWN: &[&str] = &["on", "mass", "stand-in", "without", "with", "set"];
+        const KNOWN: &[&str] = &["on", "mass", "stand-in", "held", "without", "with", "set"];
         let links = self.links();
         let d = &self.m.designs[design];
         let block = i.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
         let mut asked = Vec::new();
-        once(block, &["on", "mass", "stand-in"], &mut found);
+        once(block, &["on", "mass", "stand-in", "held"], &mut found);
         each_node(block, "a unit", KNOWN, &mut found, |x, _, _| {
             let mut a = Args::new(x);
             match x.head.text.as_str() {
@@ -1119,6 +1152,14 @@ impl Builder<'_> {
                 "stand-in" => {
                     let names: Vec<&str> = self.bodies.iter().map(String::as_str).collect();
                     u.stand_in = Some(names[place(&names, a.next("a solid")?, "a solid")?].to_string());
+                }
+                // held by Cradle "Slide it into the two rails until it stops."
+                "held" => {
+                    a.expect("by")?;
+                    let names: Vec<&str> = self.bodies.iter().map(String::as_str).collect();
+                    let by = names[place(&names, a.next("a solid")?, "a solid")?].to_string();
+                    let how = if a.peek().is_some() { a.string("what is done, in quotes")?.trim().to_string() } else { String::new() };
+                    u.held = Some(Held { called: self.briefs.get(&by).unwrap_or(&by).clone(), by, how });
                 }
                 // set end.position 1
                 "set" => {
@@ -1954,6 +1995,7 @@ impl Builder<'_> {
         each_node(block, "a scenario of a machine", &known, &mut found, |x, span, _| {
             let mut a = Args::new(x);
             match x.head.text.as_str() {
+                "air" => return Err(no_wind(&x.head.span)),
                 "ambient" => {
                     s.ambient_c = a.quantity(Measure::Celsius)?;
                     a.done()?;
@@ -1965,7 +2007,7 @@ impl Builder<'_> {
                     a.done()?;
                 }
                 "at" => {
-                    let at = moment(&mut a, duration)?;
+                    let at = moment(&mut a, Frame::whole(duration))?;
                     match &x.block {
                         Some(b) => {
                             a.done()?;
@@ -1973,6 +2015,12 @@ impl Builder<'_> {
                                 let StmtKind::Node(m) = &stmt.kind else {
                                     return Err(Diag::error("E020", "expected an action").at(&stmt.span));
                                 };
+                                if m.head.text == "expect" {
+                                    let frame = Frame { start: at, end: duration };
+                                    let (check, text) = (self.expect(m, frame)?, frame.told(text(&stmt.span)));
+                                    s.expects.push(MachineExpect { check, text, origin: Some(stmt.span.clone()) });
+                                    continue;
+                                }
                                 s.steps.push(self.step(at, m)?);
                             }
                         }
@@ -1980,12 +2028,15 @@ impl Builder<'_> {
                             let word = a.next("an action")?;
                             let text = word.word().ok_or_else(|| wrong(word, "an action"))?.into();
                             let m = Syntax { head: Word { text, span: word.span.clone() }, args: x.args[2..].to_vec(), block: None };
+                            if m.head.text == "expect" {
+                                return Err(alone_at(&m.head.span));
+                            }
                             s.steps.push(self.step(at, &m)?);
                         }
                     }
                 }
                 "expect" => {
-                    let check = self.expect(x, duration)?;
+                    let check = self.expect(x, Frame::whole(duration))?;
                     s.expects.push(MachineExpect { check, text: text(span), origin: Some(span.clone()) });
                 }
                 word if ACTIONS.contains(&word) => s.steps.push(self.step(0.0, x)?),
@@ -2027,6 +2078,7 @@ impl Builder<'_> {
             }
         };
         let action = match n.head.text.as_str() {
+            "air" => return Err(no_wind(&n.head.span)),
             "block" => MachineAction::Block { joint: joint(&mut a)?.0, hold: hold(&mut a)? },
             "release" => MachineAction::Release { joint: joint(&mut a)?.0 },
             // load elbow -2Nm for 300ms
@@ -2185,14 +2237,10 @@ impl Builder<'_> {
         Ok(Some((unit, inner)))
     }
 
-    fn expect(&self, n: &Syntax, duration: f64) -> Result<MachineExpectation, Diag> {
+    fn expect(&self, n: &Syntax, frame: Frame) -> Result<MachineExpectation, Diag> {
         let mut a = Args::new(n);
         let first = a.next("what to expect")?;
-        let window = |a: &mut Args| -> Result<(f64, f64), Diag> {
-            let from = if a.eat("from") { moment(a, duration)? } else { 0.0 };
-            let to = if a.eat("to") { moment(a, duration)? } else { duration };
-            if from < to { Ok((from, to)) } else { Err(Diag::error("E070", "this window is empty").at(&n.head.span)) }
-        };
+        let window = |a: &mut Args| window(n, a, frame);
         // expect eye sees cup by 2s; expect head/eye sees cup from 1s
         let slash = n.args.get(1).is_some_and(|x| x.value == Value::Sym("/"));
         if n.args.get(if slash { 3 } else { 1 }).and_then(Arg::word) == Some("sees") {
@@ -2230,7 +2278,7 @@ impl Builder<'_> {
             let seen = place(&all, a.next("a link that it sees")?, "a link")?;
             let what = seen.checked_sub(self.m.links.len()).map_or(Seen::Link(seen), Seen::Still);
             let check = if a.eat("by") {
-                MachineExpectation::SeesBy { unit, part, what, by: moment(&mut a, duration)? }
+                MachineExpectation::SeesBy { unit, part, what, from: frame.start, by: moment(&mut a, frame)? }
             } else {
                 let (from, to) = window(&mut a)?;
                 MachineExpectation::Sees { unit, part, what, from, to }
@@ -2260,7 +2308,7 @@ impl Builder<'_> {
                 if !a.eat("by") && !a.eat("from") {
                     return Err(missing(&first.span, "by when does it have to stand still?".into(), "`expect rest by 1.2s`"));
                 }
-                let by = moment(&mut a, duration)?;
+                let by = moment(&mut a, frame)?;
                 a.done()?;
                 return Ok(MachineExpectation::Rest { joint, by });
             }
@@ -2276,7 +2324,7 @@ impl Builder<'_> {
                 let link = place(&self.links(), arg, "a link")?;
                 let range = if what == Stance::Tilt { radians(a.range(Measure::Degree)?) } else { a.range(Measure::Metre)? };
                 let check = if a.eat("by") {
-                    MachineExpectation::StandsBy { link, what, range, by: moment(&mut a, duration)? }
+                    MachineExpectation::StandsBy { link, what, range, from: frame.start, by: moment(&mut a, frame)? }
                 } else {
                     let (from, to) = window(&mut a)?;
                     MachineExpectation::Stands { link, what, range, from, to }
@@ -2317,7 +2365,7 @@ impl Builder<'_> {
                         |k| format!("did you mean `{k}`?"),
                     )));
                 };
-                return Ok(MachineExpectation::Unit { unit, check: device_expects(&inner, self.m.design(unit), duration)? });
+                return Ok(MachineExpectation::Unit { unit, check: device_expects(&inner, self.m.design(unit), frame)? });
             }
         };
         let arg = a.next("a joint")?;
@@ -2336,7 +2384,7 @@ impl Builder<'_> {
         let read = a.range(what.measure(j.kind))?;
         let range = if what == Motion::Angle { radians(read) } else { read };
         let check = if a.eat("by") {
-            MachineExpectation::MotionBy { joint, what, range, by: moment(&mut a, duration)? }
+            MachineExpectation::MotionBy { joint, what, range, from: frame.start, by: moment(&mut a, frame)? }
         } else {
             let (from, to) = window(&mut a)?;
             MachineExpectation::Motion { joint, what, range, from, to }
@@ -2349,6 +2397,12 @@ impl Builder<'_> {
 const ACTIONS: &[&str] = &[
     "block", "release", "load", "push", "pinch", "cut", "stop", "ambient", "set", "pulse", "press", "send", "fill", "hang", "go", "follow",
 ];
+
+/// `air 5m/s`, which only a scenario of a device may say.
+fn no_wind(at: &Span) -> Diag {
+    let e = Diag::error("E070", "in a machine the air does not go everywhere alike: the heat of its boards is judged in still air").at(at);
+    e.help("write `air` into a scenario of the device whose board lies in the wind")
+}
 
 /// No further argument; the block is read by the caller.
 fn finished(a: &Args) -> Result<(), Diag> {

@@ -3,8 +3,8 @@
 
 use crate::math::Exact as _;
 use crate::{
-    Body, Diag, Face, Interface, LooseBody, Opening, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, RectMm, Scenario,
-    Side, Sourcing, Span,
+    Body, Diag, Face, Handling, Interface, LooseBody, Opening, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, RectMm,
+    Scenario, Side, Sourcing, Span,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -17,6 +17,9 @@ pub struct Design {
     pub name: String,
     pub version: String,
     pub brief: String,
+    /// What whoever designed it says to those who order it and put it together, one sentence or more each.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub says: Vec<String>,
     /// Packages that the source of the device names with `use`: firmware may include their drivers even if no part of
     /// theirs is on the board.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -30,6 +33,9 @@ pub struct Design {
     /// second: where a cable is plugged in. The nets only say what it is joined with.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub plugs: Vec<(PinRef, PinRef)>,
+    /// The same of real parts beside the board, such as a cell or a sensor on its leads: where they are soldered or plugged in.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub leads: Vec<(PinRef, PinRef)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pairs: Vec<NetPair>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -49,6 +55,9 @@ pub struct Design {
     /// Of the packages in use, in the order of their names.
     pub libraries: Vec<Library>,
     pub scenarios: Vec<Scenario>,
+    /// Those in which a pin comes off. Only `sim` and `fab` play them, on [a device of their own](Design::torn_apart).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub torn: Vec<Scenario>,
     pub search: SearchSpace,
     /// What holds even when a part is broken, if the source says so.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -172,6 +181,17 @@ impl Design {
         let inside = e.below_mm + b.thickness_mm + self.stack().above_mm + e.above_mm;
         Some((b.width_mm + around, b.height_mm + around, inside + 2.0 * e.wall_mm))
     }
+    /// The foot of an enclosure that stands on one of its sides.
+    pub fn stand(&self) -> Option<StandSize> {
+        const PLATE_MM: f64 = 3.0;
+        // So much of the plate shows at least in front of the slot.
+        const TOE_MM: f64 = 2.0;
+        let side = self.enclosure.as_ref()?.stands_on?;
+        let (w, h, deep) = self.outer_mm()?;
+        let high = PLATE_MM + if matches!(side, Side::Left | Side::Right) { w } else { h } / 2.0;
+        let slot = deep / 2.0 + StandSize::AIR_MM + StandSize::LIP_MM + TOE_MM;
+        Some(StandSize { plate_mm: PLATE_MM, half_mm: slot.max(high * StandSize::TILT_DEG.to_radians().tan_()) })
+    }
     /// How far the highest of buttons, lamps and displays stands out of the lid.
     pub fn stands_out_mm(&self) -> f64 {
         let plunger = |deep: f64| if deep > REACHABLE_MM { PLUNGER_OUT_MM } else { -deep };
@@ -227,20 +247,27 @@ impl Design {
         let opened = |o: &Opening| matches!(o.kind, OpeningKind::Plug | OpeningKind::Button);
         self.def(part).class == PartClass::Connector || self.body(part).openings.iter().any(opened)
     }
-    /// Outside of what is delivered (x, y, z): the enclosure with its ears and what stands out of its
+    /// Outside of what is delivered (x, y, z): the enclosure with its ears, its feet and what stands out of its
     /// lid and walls, or the bare board with everything that stands on it and reaches over its edges.
     pub fn size_mm(&self) -> (f64, f64, f64) {
-        let ears = self.enclosure.as_ref().and_then(|e| e.ears.as_ref());
+        let (e, stand) = (self.enclosure.as_ref(), self.stand());
+        let ears = e.and_then(|e| e.ears.as_ref());
         let out = if self.enclosure.is_some() { self.out_of_walls_mm() } else { self.over_edges_mm() };
         let on = |side: Side| {
             let ear = ears.filter(|e| e.sides.contains(&side)).map_or(0.0, Ears::reach_mm);
             let own = out.iter().filter(|o| o.1 == side).map(|o| o.2).fold(ear, f64::max);
             // In an enclosure they lie within the walls, which `check` sees to.
             let loose = self.board.bodies.iter().filter(|_| self.enclosure.is_none());
-            loose.map(|b| b.over_edge_mm(&self.board, side)).fold(own, f64::max)
+            let foot = stand.filter(|_| e.is_some_and(|e| e.stands_on == Some(side))).map_or(0.0, |s| s.plate_mm);
+            loose.map(|b| b.over_edge_mm(&self.board, side)).fold(own, f64::max).max(foot)
         };
         let (x, y) = (on(Side::Left) + on(Side::Right), on(Side::Top) + on(Side::Bottom));
-        self.outer_mm().map(|(w, h, z)| (w + x, h + y, z + self.stands_out_mm())).unwrap_or_else(|| {
+        let deep = |z: f64| {
+            let out = self.stands_out_mm();
+            // Its foot reaches as far to the front as to the back.
+            stand.map_or(z + out + e.and_then(|e| e.feet).map_or(0.0, |f| f.out_mm()), |s| s.half_mm + s.half_mm.max(z / 2.0 + out))
+        };
+        self.outer_mm().map(|(w, h, z)| (w + x, h + y, deep(z))).unwrap_or_else(|| {
             let b = &self.board;
             let (mut above, mut below) = (0.0f64, 0.0f64);
             for (id, _) in self.real_parts() {
@@ -305,6 +332,10 @@ impl Design {
     pub fn plugged(&self, harness: PinRef) -> impl Iterator<Item = PinRef> {
         self.plugs.iter().filter(move |(h, _)| *h == harness).map(|(_, real)| *real)
     }
+    /// What hangs at a pin of the board by the word of the source: pins of the harness and of real parts beside the board.
+    pub fn hanging(&self, real: PinRef) -> impl Iterator<Item = PinRef> {
+        self.plugs.iter().chain(&self.leads).filter(move |(_, r)| *r == real).map(|(beside, _)| *beside)
+    }
     /// The controllers, in the order of the parts.
     pub fn mcus(&self) -> impl Iterator<Item = PartId> {
         (0..self.parts.len()).filter(|&p| self.is_mcu(p))
@@ -342,11 +373,27 @@ impl Design {
         self.parts[r.part].pins[supply]
     }
 
+    /// The ground pin that what is said of a pin counts from: the one that it names, else the first of the part that is wired,
+    /// else the first.
+    pub fn ground_pin(&self, r: PinRef) -> Option<usize> {
+        let (def, nets) = (self.def(r.part), &self.parts[r.part].pins);
+        if let Some(own) = def.pins[r.pin].against.as_deref() {
+            return def.pin(own);
+        }
+        let grounds = || (0..def.pins.len()).filter(|p| def.pins[*p].kind == PinKind::Ground);
+        grounds().find(|p| nets[*p].is_some()).or_else(|| grounds().next())
+    }
+
     /// The nets that power what drives or hears a net, be it that a resistor stands between.
     pub fn supplies_of(&self, net: NetId) -> BTreeSet<NetId> {
         let resistors = self.pins_on(net).map(|(r, _)| r.part).filter(|p| self.def(*p).class == PartClass::Resistor);
         let behind = resistors.flat_map(|p| self.parts[p].pins.iter().flatten().copied()).filter(|n| self.nets[*n].kind == NetKind::Signal);
         behind.chain([net]).flat_map(|n| self.pins_on(n)).filter_map(|(r, _)| self.supply_net(r)).collect()
+    }
+
+    /// Whether nothing stands on the board where this part is. Holes for wires keep room for the solder in their package, and are holes.
+    pub fn is_flat(&self, part: PartId) -> bool {
+        self.body(part).size_mm.2 <= 0.0 || self.is_bare(part) && self.def(part).takes_wires()
     }
 
     /// Whether a part is nothing but copper of the board: a place for a needle that nobody has to buy. One with a number or
@@ -358,6 +405,23 @@ impl Design {
             && s.lcsc.is_none()
             && s.price_usd.is_empty()
             && self.def(part).accessories.is_empty()
+    }
+
+    /// The side of the board that has to go through the oven last if both have parts, for the sake of those that bear it once or
+    /// had better be in the last pass. C046 tells where that cannot be had for all of them.
+    pub fn soldered_last(&self) -> Option<Face> {
+        let wants = |what: Handling| {
+            let count = |face| {
+                let there = |p: &PartId| self.fitted_by_factory(*p) && self.face_of(*p) == face;
+                (0..self.parts.len()).filter(there).filter(|p| self.parts[*p].source.handling.contains(&what)).count()
+            };
+            let (top, bottom) = (count(Face::Top), count(Face::Bottom));
+            (top + bottom > 0).then_some(if bottom > top { Face::Bottom } else { Face::Top })
+        };
+        wants(Handling::Once).or_else(|| wants(Handling::Last))
+    }
+    pub fn face_of(&self, part: PartId) -> Face {
+        if self.is_below(part) { Face::Bottom } else { Face::Top }
     }
 
     /// Whether the factory can solder a part: it knows it by its number, somebody told how
@@ -682,7 +746,8 @@ impl ElementKind {
             ],
             // Regulates `out` to `volts` while in-out exceeds
             // `dropout_ohms * I + dropout_volts`, draws `iq` from `in`. Off below
-            // `en_volts` on enable or, if that is 0, below 1 V on `in`. The current limit falls from `limit` at full
+            // `en_volts` on enable or, if that is 0, below 1 V on `in`, and with `iq` up to 0.5 V on `in` whatever enable says.
+            // The current limit falls from `limit` at full
             // output to `short` at 0 V; `short` 0 means no foldback. `line` is
             // the share of input ripple that gets through.
             Self::Ldo => &[
@@ -921,17 +986,21 @@ pub struct BoardSpec {
     /// What lies over it and is no part of it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bodies: Vec<LooseBody>,
-    /// Whether nets get bare [`Spot`](crate::Spot)s for the contacts of a jig, where there is room.
-    #[serde(default = "yes", skip_serializing_if = "is_yes")]
-    pub spots: bool,
+    /// The side on which a jig touches the board: nets get bare [`Spot`](crate::Spot)s there, where there is room. None for
+    /// a board without them.
+    #[serde(default = "below", skip_serializing_if = "is_below")]
+    pub spots: Option<Face>,
+    /// More vias beside some pins than the router would give them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub vias: Vec<MoreVias>,
 }
 
-fn yes() -> bool {
-    true
+fn below() -> Option<Face> {
+    Some(Face::Bottom)
 }
 
-fn is_yes(b: &bool) -> bool {
-    *b
+fn is_below(side: &Option<Face>) -> bool {
+    *side == below()
 }
 
 /// A finger reaches a button that lies no deeper than this in its hole; for others the
@@ -979,7 +1048,8 @@ impl Default for BoardSpec {
             heatsinks: Vec::new(),
             shaft_magnets: Vec::new(),
             bodies: Vec::new(),
-            spots: true,
+            spots: below(),
+            vias: Vec::new(),
         }
     }
 }
@@ -1045,6 +1115,14 @@ impl BoardSpec {
 pub struct BoardText {
     pub text: String,
     pub place: TextPlace,
+}
+
+/// `vias 4 near r1.2`: so many on the net of this pin, beside its pads.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MoreVias {
+    pub pin: PinRef,
+    pub count: usize,
+    pub span: Option<Span>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -1315,6 +1393,45 @@ pub struct EnclosureSpec {
     #[serde(default)]
     pub magnets: Vec<Magnet>,
     pub doors: Vec<Door>,
+    #[serde(default)]
+    pub feet: Option<Feet>,
+    /// The side that is below while it is used. A printed foot holds it so.
+    #[serde(default)]
+    pub stands_on: Option<Side>,
+}
+
+/// Four round feet of rubber that stick to the floor of an enclosure, each in a seat, so that nobody measures where they go.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Feet {
+    pub across_mm: f64,
+    pub thick_mm: f64,
+}
+
+impl Feet {
+    /// Two printed layers.
+    pub const SEAT_MM: f64 = 0.4;
+    /// How far they stand out of the floor.
+    pub fn out_mm(&self) -> f64 {
+        (self.thick_mm - Feet::SEAT_MM).max(0.0)
+    }
+}
+
+/// Sizes of the foot of an enclosure that stands on one of its sides.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StandSize {
+    /// Of the plate below the case.
+    pub plate_mm: f64,
+    /// From the middle of the case to the front and to the back of the plate.
+    pub half_mm: f64,
+}
+
+impl StandSize {
+    /// Between the case and each wall of the slot.
+    pub const AIR_MM: f64 = 0.2;
+    /// Thickness of these walls: six passes of the nozzle.
+    pub const LIP_MM: f64 = 2.4;
+    /// So far it may be tilted before it falls, its weight taken to sit in the middle. IEC 62368-1 asks for 10 degrees of heavier things.
+    pub const TILT_DEG: f64 = 15.0;
 }
 
 /// Words cut into the outside of an enclosure.
@@ -1330,6 +1447,17 @@ pub struct CaseText {
     pub rot_deg: f64,
     /// Height of a capital letter.
     pub size_mm: f64,
+    /// The program finds the place, as close to what the part shows as there is room; `x_mm`, `y_mm` and `face` mean nothing then.
+    #[serde(default)]
+    pub beside: Option<BesidePart>,
+}
+
+/// What some words in an enclosure belong to.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BesidePart {
+    pub part: PartId,
+    /// None is the half of the case that the part looks at.
+    pub face: Option<Face>,
 }
 
 /// A plate that is screwed over a hole in the enclosure, so that what lies behind it can be changed.
@@ -1392,6 +1520,8 @@ impl Default for EnclosureSpec {
             texts: Vec::new(),
             magnets: Vec::new(),
             doors: Vec::new(),
+            feet: None,
+            stands_on: None,
         }
     }
 }
@@ -1559,6 +1689,7 @@ impl PinDef {
             pads: vec![pad.into()],
             kind,
             supply: None,
+            against: None,
             operating: None,
             per: None,
             absolute: None,

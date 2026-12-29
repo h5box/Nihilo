@@ -1,0 +1,116 @@
+// Gain times the voltage across 10 mohm above its reference; a step, its offset, and more than it can show.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use monitor/ina213
+
+device Test {
+    net GND ground
+    net V11 5V
+    net BUS11 24V
+    net LOAD11 24V
+    u11: Ina213aidckr
+    u11.VP -- V11
+    u11.GND -- GND
+    net REF11
+    u11.REF -- REF11
+    net O11_1
+    u11.INP -- BUS11
+    u11.INN -- LOAD11
+    u11.OUT -- O11_1 -- o11_1: Res(100k) -- GND
+    net BACK11 26V
+    net V21 5V
+    net BUS21 24V
+    net LOAD21 24V
+    u21: Ina214aidckr
+    u21.VP -- V21
+    u21.GND -- GND
+    net REF21
+    u21.REF -- REF21
+    net O21_1
+    u21.INP -- BUS21
+    u21.INN -- LOAD21
+    u21.OUT -- O21_1 -- o21_1: Res(100k) -- GND
+    net BACK21 26V
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        m11: BenchSupply
+        m11.P -- BUS11
+        m11.N -- GND
+        h11: BenchOhms(10mohm)
+        h11.A -- BUS11
+        h11.B -- LOAD11
+        a11: BenchLoad
+        a11.P -- LOAD11
+        a11.N -- GND
+        r11: BenchSupply
+        r11.P -- REF11
+        r11.N -- GND
+        b11: BenchSupply
+        b11.P -- BACK11
+        b11.N -- GND
+        c11: BenchLoad
+        c11.P -- BACK11
+        c11.N -- LOAD11
+        s21: BenchSupply
+        s21.P -- V21
+        s21.N -- GND
+        m21: BenchSupply
+        m21.P -- BUS21
+        m21.N -- GND
+        h21: BenchOhms(10mohm)
+        h21.A -- BUS21
+        h21.B -- LOAD21
+        a21: BenchLoad
+        a21.P -- LOAD21
+        a21.N -- GND
+        r21: BenchSupply
+        r21.P -- REF21
+        r21.N -- GND
+        b21: BenchSupply
+        b21.P -- BACK21
+        b21.N -- GND
+        c21: BenchLoad
+        c21.P -- BACK21
+        c21.N -- LOAD21
+    }
+    board { test-points none }
+}
+
+scenario measures for 5ms {
+    set r11.volts 2.5V
+    set b11.volts 26.1V
+    set s11.volts 5V
+    set m11.volts 24.1V
+    expect volts O11_1 2.48V..2.52V from 0.5ms to 1ms
+    at 1ms set a11.amps 2A
+    expect volts O11_1 2.49V..3.1V from 1000.0995us to 1000.7958us
+    expect volts O11_1 3.48V..3.52V from 1019.437us to 2ms
+    at 2ms set u11.error 100uV
+    expect volts O11_1 3.475V..3.535V from 2.9ms to 3ms
+    at 3ms set u11.error 0V
+    at 3ms set a11.amps 8A
+    expect volts O11_1 4.9V..5V from 3.9ms to 4ms
+    at 4ms set a11.amps 0A
+    at 4ms set c11.amps 1A
+    expect volts O11_1 1.98V..2.02V from 4.9ms to 5ms
+    set r21.volts 2.5V
+    set b21.volts 26.1V
+    set s21.volts 5V
+    set m21.volts 24.1V
+    expect volts O21_1 2.48V..2.52V from 0.5ms to 1ms
+    at 1ms set a21.amps 1A
+    expect volts O21_1 2.49V..3.1V from 1000.2653us to 1002.1221us
+    expect volts O21_1 3.48V..3.52V from 1039.3319us to 2ms
+    at 2ms set u21.error 60uV
+    expect volts O21_1 3.476V..3.536V from 2.9ms to 3ms
+    at 3ms set u21.error 0V
+    at 3ms set a21.amps 4A
+    expect volts O21_1 4.9V..5V from 3.9ms to 4ms
+    at 4ms set a21.amps 0A
+    at 4ms set c21.amps 500mA
+    expect volts O21_1 1.98V..2.02V from 4.9ms to 5ms
+}

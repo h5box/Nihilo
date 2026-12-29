@@ -1,0 +1,302 @@
+package "0.1.0"
+brief "STM32F103: the Arm microcontroller of 2007 that countless small boards carry"
+use mcu/stm32
+use mcu/stm32f4
+use passive
+
+// Pins and functions between the marks below are written by tools/stm32f103_pins.py from data of
+// STMicroelectronics, see NOTICE. Everything else is written by hand, from DS5319 Rev 20.
+// No document that is at hand tells what the assembler's drawings look like: the angle is calculated.
+
+part Stm32f103c8 {
+    class mcu
+    brief "STM32F103C8T6: Cortex-M3, 72 MHz, 64 KiB flash, 20 KiB RAM, LQFP-48"
+    // The crystal at PD0 and PD1, which the source connects itself with its two capacitors: 4 to 16 MHz, 8 as a rule.
+    // Without one the clock comes from the oscillator inside, 64 MHz, which are up to 2.5 % off.
+    param hse frequency 0Hz
+    // The crystal breaks at this time of a simulation; 0s: never. For a try of what the device does then.
+    param hse-lasts time 0s
+    // The crystal for the calendar at PC14 and PC15, which the source connects itself with its two capacitors:
+    // `lse: 32.768kHz`, 0Hz without one.
+    param lse frequency 0Hz
+
+    // Tables 6, 7, 9, 36 and 37. A pin stands 5 V only while the chip has its supply, for it may be 4 V above that; and
+    // only without a pull, for which the check knows no word. The output resistance is what the greatest loss at 8 mA
+    // comes to.
+    cell ft {
+        supply VDD_24; vih 0.65; vil 0.35; absolute -0.3V..5.5V
+        drive 50ohm; pull 40k; max 20mA; leakage 3uA; capacitance 5pF
+    }
+    cell io {
+        supply VDD_24; vih 0.65; vil 0.35; absolute -0.3V..4V; over-supply 0.3V
+        drive 50ohm; pull 40k; max 20mA; clamp-max 5mA; leakage 1uA; capacitance 5pF
+    }
+    // Behind the switch between the supplies, which sinks 3 mA and must not feed anything (table 5, note 5): the
+    // compiler takes them for outputs last. No document gives their resistance; 130 ohm lose 0.4 V at 3 mA.
+    cell slow {
+        supply VDD_24; vih 0.65; vil 0.35; absolute -0.3V..4V; over-supply 0.3V
+        drive 130ohm; pull 40k; max 3mA; leakage 1uA; capacitance 5pF
+    }
+    // VIL is 0.8 V and VIH 2 V (table 39), here at 3.3 V. How strongly the chip pulls its reset low stands nowhere.
+    // Estimated from what does: 100 nF belong at the pin, 25 mA are the most that a control pin may sink, and 20 us are
+    // enough for a low level.
+    cell reset {
+        supply VDD_24; vih 0.61; vil 0.24; absolute -0.3V..4V; over-supply 0.3V
+        drive 150ohm; pull 40k; max 25mA; leakage 1uA; capacitance 5pF
+    }
+    // Table 36 leaves this pin out of its row in parts of VDD, and gives only the simulated lines of the others for it.
+    cell boot {
+        supply VDD_24; vih 0.65; vil 0.35; absolute -0.3V..4V; over-supply 0.3V
+        leakage 1uA; capacitance 5pF
+    }
+    cell supply { operating 2V..3.6V; absolute -0.3V..4V }
+    cell battery { operating 1.8V..3.6V; absolute -0.3V..4V }
+
+    // pins of Stm32f103c8: written by tools/stm32f103_pins.py
+    pin 1 VBAT power-in cell battery
+    pin 2 PC13 bidir cell slow
+    pin 3 PC14 bidir cell slow
+    pin 4 PC15 bidir cell slow
+    pin 5 PD0 bidir cell io
+    pin 6 PD1 bidir cell io
+    pin 7 NRST bidir cell reset
+    pin 8 VSSA ground
+    pin 9 VDDA power-in cell supply
+    pin 10 PA0 bidir cell io
+    pin 11 PA1 bidir cell io
+    pin 12 PA2 bidir cell io
+    pin 13 PA3 bidir cell io
+    pin 14 PA4 bidir cell io
+    pin 15 PA5 bidir cell io
+    pin 16 PA6 bidir cell io
+    pin 17 PA7 bidir cell io
+    pin 18 PB0 bidir cell io
+    pin 19 PB1 bidir cell io
+    pin 20 PB2 bidir cell ft
+    pin 21 PB10 bidir cell ft
+    pin 22 PB11 bidir cell ft
+    pin 23 VSS_23 ground
+    pin 24 VDD_24 power-in cell supply
+    pin 25 PB12 bidir cell ft
+    pin 26 PB13 bidir cell ft
+    pin 27 PB14 bidir cell ft
+    pin 28 PB15 bidir cell ft
+    pin 29 PA8 bidir cell ft
+    pin 30 PA9 bidir cell ft
+    pin 31 PA10 bidir cell ft
+    pin 32 PA11 bidir cell ft
+    pin 33 PA12 bidir cell ft
+    pin 34 PA13 bidir cell ft
+    pin 35 VSS_35 ground
+    pin 36 VDD_36 power-in cell supply
+    pin 37 PA14 bidir cell ft
+    pin 38 PA15 bidir cell ft
+    pin 39 PB3 bidir cell ft
+    pin 40 PB4 bidir cell ft
+    pin 41 PB5 bidir cell io
+    pin 42 PB6 bidir cell ft
+    pin 43 PB7 bidir cell ft
+    pin 44 BOOT0 input cell boot
+    pin 45 PB8 bidir cell ft
+    pin 46 PB9 bidir cell ft
+    pin 47 VSS_47 ground
+    pin 48 VDD_48 power-in cell supply
+    function uart tx rx {
+        map USART1 { tx PA9; rx PA10; remap USART1 0 }
+        map USART1 { tx PB6; rx PB7; remap USART1 1 }
+        map USART2 { tx PA2; rx PA3; remap USART2 0 }
+        map USART3 { tx PB10; rx PB11; remap USART3 0 }
+    }
+    function half data {
+        map USART1 { data PA9; remap USART1 0 }
+        map USART1 { data PB6; remap USART1 1 }
+        map USART2 { data PA2; remap USART2 0 }
+        map USART3 { data PB10; remap USART3 0 }
+    }
+    function spi sck mosi miso cs {
+        map SPI1 { sck PA5; mosi PA7; miso PA6; cs any; remap SPI1 0 }
+        map SPI1 { sck PB3; mosi PB5; miso PB4; cs any; remap SPI1 1; remap I2C1_SMBA 0 }
+        map SPI2 { sck PB13; mosi PB15; miso PB14; cs any }
+    }
+    function i2c sda scl {
+        map I2C1 { sda PB7; scl PB6; remap I2C1 0; remap I2C1_SMBA 1 }
+        map I2C1 { sda PB9; scl PB8; remap I2C1 1; remap I2C1_SMBA 1 }
+        map I2C2 { sda PB11; scl PB10 }
+    }
+    function pwm out {
+        map TIM1 channel 1 { out PA8; remap TIM1 0 }
+        map TIM1 channel 1 { out PA8; remap TIM1 1 }
+        map TIM1 channel 1 { out PB13; attr complementary 1; remap TIM1 0 }
+        map TIM1 channel 1 { out PA7; attr complementary 1; remap TIM1 1 }
+        map TIM1 channel 2 { out PA9; remap TIM1 0 }
+        map TIM1 channel 2 { out PA9; remap TIM1 1 }
+        map TIM1 channel 2 { out PB14; attr complementary 1; remap TIM1 0 }
+        map TIM1 channel 2 { out PB0; attr complementary 1; remap TIM1 1 }
+        map TIM1 channel 3 { out PA10; remap TIM1 0 }
+        map TIM1 channel 3 { out PA10; remap TIM1 1 }
+        map TIM1 channel 3 { out PB15; attr complementary 1; remap TIM1 0 }
+        map TIM1 channel 3 { out PB1; attr complementary 1; remap TIM1 1 }
+        map TIM1 channel 4 { out PA11; remap TIM1 0 }
+        map TIM1 channel 4 { out PA11; remap TIM1 1 }
+        map TIM2 channel 1 { out PA0; remap TIM2 0 }
+        map TIM2 channel 1 { out PA15; remap TIM2 1 }
+        map TIM2 channel 1 { out PA0; remap TIM2 2 }
+        map TIM2 channel 1 { out PA15; remap TIM2 3 }
+        map TIM2 channel 2 { out PA1; remap TIM2 0 }
+        map TIM2 channel 2 { out PB3; remap TIM2 1 }
+        map TIM2 channel 2 { out PA1; remap TIM2 2 }
+        map TIM2 channel 2 { out PB3; remap TIM2 3 }
+        map TIM2 channel 3 { out PA2; remap TIM2 0 }
+        map TIM2 channel 3 { out PA2; remap TIM2 1 }
+        map TIM2 channel 3 { out PB10; remap TIM2 2 }
+        map TIM2 channel 3 { out PB10; remap TIM2 3 }
+        map TIM2 channel 4 { out PA3; remap TIM2 0 }
+        map TIM2 channel 4 { out PA3; remap TIM2 1 }
+        map TIM2 channel 4 { out PB11; remap TIM2 2 }
+        map TIM2 channel 4 { out PB11; remap TIM2 3 }
+        map TIM3 channel 1 { out PA6; remap TIM3 0 }
+        map TIM3 channel 1 { out PB4; remap TIM3 2 }
+        map TIM3 channel 2 { out PA7; remap TIM3 0 }
+        map TIM3 channel 2 { out PB5; remap TIM3 2; remap I2C1_SMBA 0 }
+        map TIM3 channel 3 { out PB0; remap TIM3 0 }
+        map TIM3 channel 3 { out PB0; remap TIM3 2 }
+        map TIM3 channel 4 { out PB1; remap TIM3 0 }
+        map TIM3 channel 4 { out PB1; remap TIM3 2 }
+    }
+    function encoder a b {
+        map TIM1 { a PA8; b PA9; remap TIM1 0 }
+        map TIM1 { a PA8; b PA9; remap TIM1 1 }
+        map TIM2 { a PA0; b PA1; remap TIM2 0 }
+        map TIM2 { a PA15; b PB3; remap TIM2 1 }
+        map TIM2 { a PA0; b PA1; remap TIM2 2 }
+        map TIM2 { a PA15; b PB3; remap TIM2 3 }
+        map TIM3 { a PA6; b PA7; remap TIM3 0 }
+        map TIM3 { a PB4; b PB5; remap TIM3 2 }
+    }
+    function adc in against VDDA {
+        map PA0 ADC1 channel 0
+        map PA1 ADC1 channel 1
+        map PA2 ADC1 channel 2
+        map PA3 ADC1 channel 3
+        map PA4 ADC1 channel 4
+        map PA5 ADC1 channel 5
+        map PA6 ADC1 channel 6
+        map PA7 ADC1 channel 7
+        map PB0 ADC1 channel 8
+        map PB1 ADC1 channel 9
+    }
+    function out pin {
+        map { pin PA12 PD0 PD1 PA8 PA11 PB12 PA9 PA10 PA15 PB3 PB4 PB5 PB8 PB9 PB13 PB14 PB15 PA0 PA1 PA4 PA5 PB6 PB7 PB10 PB11 PA2 PA3 PA6 PB0 PB1 PA7 PC13 PC14 PC15 }
+    }
+    function in pin {
+        map { pin PC13 PC14 PC15 PA12 PD0 PD1 PA8 PA11 PB12 PA9 PA10 PA15 PB3 PB4 PB5 PB8 PB9 PB13 PB14 PB15 PA0 PA1 PA4 PA5 PB6 PB7 PB10 PB11 PA2 PA3 PA6 PB0 PB1 PA7; attr line-by-number 1 }
+    }
+    // end of pins
+
+    // Figure 14, whose five pairs of supplies are three in this package
+    need decoupling VDD_24 100nF within 3mm
+    need decoupling VDD_36 100nF within 3mm
+    need decoupling VDD_48 100nF within 3mm
+    need decoupling VDD_48 4.7uF within 10mm
+    need decoupling VDDA 1uF within 5mm
+    need decoupling VDDA 10nF within 3mm
+    // Figure 31; the pin has its own pull-up resistor.
+    need decoupling NRST 100nF within 8mm
+    need crystal PD0 PD1 hse
+    need crystal PC14 PC15 lse
+    // A high level here at a reset starts the loader of the maker instead of the program (RM0008, 2.4).
+    need pull-down BOOT0 10k
+    need access PA13
+    need access PA14
+    need access NRST
+
+    // Tables 63 and 9, for the last figure 6 of the order code; table 33
+    rating { theta-ja 55C/W; junction -40C..105C; ambient -40C..85C; esd-hbm 2kV }
+
+    // Tables 24 (from -40 to 105 C, and at 25 C) and 25
+    stimulus clock-error 0% -2%..2.5% bench -1.1%..1.8% "deviation of the internal oscillator; above 0 every clock made from it runs too fast"
+    stimulus slow-clock 40kHz 30kHz..60kHz bench 30kHz..60kHz "low-speed oscillator, which clocks the watchdog"
+    // Table 12
+    stimulus reference 1.2V 1.16V..1.26V bench 1.16V..1.24V "internal reference of the converters"
+    // Table 11: the reset of the supply, 1.92 V when it rises and 1.88 when it falls
+    behavior "f103.c" { symbol stm32f103; supply VDD_24 on 1.92V off 1.88V }
+    mcu {
+        isa cortex-m3
+        flash 64KiB at 0x08000000
+        ram 20KiB at 0x20000000
+        // RM0008 2.4: with BOOT0 low the flash is at 0 as well.
+        window 64KiB at 0x0 of 0x08000000
+        startup "mcu/stm32f4/fw/startup.c" "mcu/stm32f4/fw/hal_system.c" "fw/hal_pins.c" "fw/hal_clock.c" "mcu/stm32f4/fw/hal_uart.c" "mcu/stm32f4/fw/hal_pwm.c" "fw/hal_adc.c" "mcu/stm32f4/fw/hal_timer.c" "mcu/stm32f4/fw/hal_watchdog.c" "mcu/stm32f4/fw/hal_i2c.c" "mcu/stm32f4/fw/hal_spi.c"
+        linker-script "fw/f103x8.ld"
+        // Which the boot loader of the chip puts there, through USART1: AN2606 chapter 21 and AN3155
+        ram-script "fw/f103x8-ram.ld"
+        // AN2606 table 239, "Medium-density": the first 512 bytes are its own.
+        rom-loader 0x410 19968B at 0x20000200
+        include "fw"
+        cflags "-Os" "-DSTM32F103"
+        // Its pins are SWDIO, SWCLK, GND and NRST: https://openocd.org
+        program "openocd -f interface/stlink.cfg -f target/stm32f1x.cfg -c 'program {image} verify reset exit'" "ST-LINK/V2"
+    }
+
+    source {
+        maker "STMicroelectronics"; mpn "STM32F103C8T6"; lcsc "C8734"
+        cpl 270deg
+        // What a web search showed of LCSC's page, the dearer of two; it does not say of which day.
+        price 1.6524USD; price 1.4555USD from 10; price 1.1048USD from 1000
+        as-of "2026-12-28"; datasheet "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    }
+
+    // DS5319 Rev 20, figure 56
+    footprint "LQFP-48" {
+        pad 1 roundrect 1.2mm x 0.3mm at -4.25mm 2.75mm
+        pad 2 roundrect 1.2mm x 0.3mm at -4.25mm 2.25mm
+        pad 3 roundrect 1.2mm x 0.3mm at -4.25mm 1.75mm
+        pad 4 roundrect 1.2mm x 0.3mm at -4.25mm 1.25mm
+        pad 5 roundrect 1.2mm x 0.3mm at -4.25mm 0.75mm
+        pad 6 roundrect 1.2mm x 0.3mm at -4.25mm 0.25mm
+        pad 7 roundrect 1.2mm x 0.3mm at -4.25mm -0.25mm
+        pad 8 roundrect 1.2mm x 0.3mm at -4.25mm -0.75mm
+        pad 9 roundrect 1.2mm x 0.3mm at -4.25mm -1.25mm
+        pad 10 roundrect 1.2mm x 0.3mm at -4.25mm -1.75mm
+        pad 11 roundrect 1.2mm x 0.3mm at -4.25mm -2.25mm
+        pad 12 roundrect 1.2mm x 0.3mm at -4.25mm -2.75mm
+        pad 13 roundrect 0.3mm x 1.2mm at -2.75mm -4.25mm
+        pad 14 roundrect 0.3mm x 1.2mm at -2.25mm -4.25mm
+        pad 15 roundrect 0.3mm x 1.2mm at -1.75mm -4.25mm
+        pad 16 roundrect 0.3mm x 1.2mm at -1.25mm -4.25mm
+        pad 17 roundrect 0.3mm x 1.2mm at -0.75mm -4.25mm
+        pad 18 roundrect 0.3mm x 1.2mm at -0.25mm -4.25mm
+        pad 19 roundrect 0.3mm x 1.2mm at 0.25mm -4.25mm
+        pad 20 roundrect 0.3mm x 1.2mm at 0.75mm -4.25mm
+        pad 21 roundrect 0.3mm x 1.2mm at 1.25mm -4.25mm
+        pad 22 roundrect 0.3mm x 1.2mm at 1.75mm -4.25mm
+        pad 23 roundrect 0.3mm x 1.2mm at 2.25mm -4.25mm
+        pad 24 roundrect 0.3mm x 1.2mm at 2.75mm -4.25mm
+        pad 25 roundrect 1.2mm x 0.3mm at 4.25mm -2.75mm
+        pad 26 roundrect 1.2mm x 0.3mm at 4.25mm -2.25mm
+        pad 27 roundrect 1.2mm x 0.3mm at 4.25mm -1.75mm
+        pad 28 roundrect 1.2mm x 0.3mm at 4.25mm -1.25mm
+        pad 29 roundrect 1.2mm x 0.3mm at 4.25mm -0.75mm
+        pad 30 roundrect 1.2mm x 0.3mm at 4.25mm -0.25mm
+        pad 31 roundrect 1.2mm x 0.3mm at 4.25mm 0.25mm
+        pad 32 roundrect 1.2mm x 0.3mm at 4.25mm 0.75mm
+        pad 33 roundrect 1.2mm x 0.3mm at 4.25mm 1.25mm
+        pad 34 roundrect 1.2mm x 0.3mm at 4.25mm 1.75mm
+        pad 35 roundrect 1.2mm x 0.3mm at 4.25mm 2.25mm
+        pad 36 roundrect 1.2mm x 0.3mm at 4.25mm 2.75mm
+        pad 37 roundrect 0.3mm x 1.2mm at 2.75mm 4.25mm
+        pad 38 roundrect 0.3mm x 1.2mm at 2.25mm 4.25mm
+        pad 39 roundrect 0.3mm x 1.2mm at 1.75mm 4.25mm
+        pad 40 roundrect 0.3mm x 1.2mm at 1.25mm 4.25mm
+        pad 41 roundrect 0.3mm x 1.2mm at 0.75mm 4.25mm
+        pad 42 roundrect 0.3mm x 1.2mm at 0.25mm 4.25mm
+        pad 43 roundrect 0.3mm x 1.2mm at -0.25mm 4.25mm
+        pad 44 roundrect 0.3mm x 1.2mm at -0.75mm 4.25mm
+        pad 45 roundrect 0.3mm x 1.2mm at -1.25mm 4.25mm
+        pad 46 roundrect 0.3mm x 1.2mm at -1.75mm 4.25mm
+        pad 47 roundrect 0.3mm x 1.2mm at -2.25mm 4.25mm
+        pad 48 roundrect 0.3mm x 1.2mm at -2.75mm 4.25mm
+        pin1 -4.25mm 3.45mm
+    }
+    body 7mm x 7mm x 1.6mm color "#202020"
+}

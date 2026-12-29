@@ -1,0 +1,26 @@
+# ISO1042, SLLSF09F, August 2026 (Texas Instruments), pages 2 to 4
+part,pad,name,kind
+Iso1042bdwv,1,VCC1,power-in
+Iso1042bdwv,2,TXD,input
+Iso1042bdwv,3,RXD,output
+Iso1042bdwv,4,GND1,ground
+Iso1042bdwv,5,GND2,ground
+Iso1042bdwv,6,CANL,analog
+Iso1042bdwv,7,CANH,analog
+Iso1042bdwv,8,VCC2,power-in
+Iso1042dw,1,VCC1,power-in
+Iso1042dw,2,GND1,ground
+Iso1042dw,3,TXD,input
+Iso1042dw,4,NC,no-connect
+Iso1042dw,5,RXD,output
+Iso1042dw,6,NC,no-connect
+Iso1042dw,7,NC,no-connect
+Iso1042dw,8,GND1,ground
+Iso1042dw,9,GND2,ground
+Iso1042dw,10,GND2,ground
+Iso1042dw,11,VCC2,power-in
+Iso1042dw,12,CANL,analog
+Iso1042dw,13,CANH,analog
+Iso1042dw,14,NC,no-connect
+Iso1042dw,15,GND2,ground
+Iso1042dw,16,VCC2,power-in

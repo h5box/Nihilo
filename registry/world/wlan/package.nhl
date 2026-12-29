@@ -24,6 +24,22 @@ part WlanServer {
     behavior "server.c" { symbol server }
 }
 
+// The other way round: a computer that calls a device which waits to be called. What it hears and says goes to a program outside: with
+// `nihilo sim --live` and `nihilo dev --ports` the door is a port of TCP that only this computer reaches, and whoever connects there is `called`.
+part WlanDoor {
+    class harness
+    brief "Computer behind the access point that calls a device there; `send` and `expect` are what its program says and hears"
+    param network number 1 "who has the same number hears each other"
+    param host number 103 "the last number of its own address, 192.168.3.x"
+    param station number 1 "the device that it calls, by the number that its module has here"
+    param port number 3333 "at which that device waits"
+    stimulus called 0 0..1 "a program wants the connection; it calls again each second as long as nobody answers"
+    // What access points and the air do: a number for each way.
+    stimulus delay 5ms 0ms..500ms "from one side to the other, both ways"
+    stimulus held 0 0..1 "nothing gets through; afterwards all of it comes at once, for TCP loses nothing"
+    behavior "door.c" { symbol door }
+}
+
 // It takes any client without a password; one that calls itself `espressif` has to know `123456789`, as in the examples
 // that Espressif has published.
 part MqttBroker {

@@ -52,8 +52,8 @@ impl Window {
         let share = if self.amps[1] > 0.0 { (taken / self.amps[1]).clamp(0.0, 1.0) } else { 0.0 };
         let amps = |pulses: f64, mean: f64| share * (pulses.abs() - mean.abs()).max(0.0);
         let of = |((pulses, mean), whole): ((&NodeReport, &NodeReport), &NodeReport)| {
-            let mut n = pulses.clone();
-            for ((s, m), w) in n.parts.iter_mut().zip(&mean.parts).zip(&whole.parts) {
+            let mut n = NodeReport { airs: whole.airs.clone(), ..pulses.clone() };
+            for (i, ((s, m), w)) in n.parts.iter_mut().zip(&mean.parts).zip(&whole.parts).enumerate() {
                 let more = amps(s.avg_amps, m.avg_amps);
                 (s.avg_amps, s.second_amps) = (w.avg_amps.abs() + more, w.second_amps.abs() + more);
                 if let Some(b) = &mut s.beside {
@@ -63,6 +63,10 @@ impl Window {
                 }
                 let more = share * share * (s.avg_watts - m.avg_watts).max(0.0);
                 (s.avg_watts, s.second_watts) = (w.avg_watts + more, w.second_watts + more);
+                for air in &mut n.airs {
+                    let p = &mut air.parts[i];
+                    [&mut p.avg_watts, &mut p.second_watts, &mut air.end.watts[i]].into_iter().for_each(|w| *w += more);
+                }
                 s.lasting_watts = w.lasting_watts.map(|w| w + more);
             }
             for ((s, m), w) in n.pins.iter_mut().zip(&mean.pins).zip(&whole.pins) {

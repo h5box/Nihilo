@@ -1,8 +1,8 @@
 // The scene on the page: it follows what the store says, and hands on it do something.
 
-import { cell, derived, effect, h } from "./kit/core.js";
+import { cell, derived, effect, h, leaving, unseen } from "./kit/core.js";
 import { Tool } from "./kit/widgets.js";
-import { dark } from "./kit/style.js";
+import { backdrop, dark } from "./kit/style.js";
 import { T, t } from "./kit/words.js";
 import { Scene } from "./scene.js";
 import { alone } from "./sheet.js";
@@ -20,14 +20,14 @@ export const shells = derived(() => {
   // Another scene has other bodies.
   scene();
   for (const b of stage()?.shape.bodies ?? []) {
-    const s = b.cover ? "cover" : { lid: "lid", plunger: "lid", base: "base", solid: "solid", screw: "screw" }[b.kind];
+    const s = b.cover ? "cover" : { lid: "lid", plunger: "lid", base: "base", solid: "solid", thing: "solid", screw: "screw" }[b.kind];
     if (s) out.set(s, [...(out.get(s) ?? []), b.id]);
   }
   return out;
 });
 
 /** The bodies of the scene that a node of the tree is. */
-function bodiesOf({ at, children }) {
+export function bodiesOf({ at, children }) {
   const all = stage()?.shape.bodies ?? [];
   const own = !at ? [] : all.filter((b) => (at.link === undefined ? b.board === at.board && (at.part === undefined || b.part === at.part) : b.link === at.link && (!at.name || b.name === at.name)));
   return [...new Set([...own.map((b) => b.id), ...(children ?? []).flatMap(bodiesOf)])];
@@ -55,12 +55,13 @@ export function place() {
   const row = view.running.peek() ? now.row : looked(), s = stage.peek();
   if (!s || !row?.poses || row.poses.length !== 7 * s.scene.links.length || (placed && row.poses.every((v, i) => Math.abs(v - placed[i]) < SAME))) return;
   placed = row.poses;
-  s.stand(row.poses, 0);
+  s.stand(row.poses, 0, row.walk);
 }
 /** A display or a lamp as it is now. */
 function show(id) {
   const all = shows.peek(), i = all.findIndex((s) => s.id === id), s = all[i], m = now.shows.get(id), on = stage.peek();
-  if (!s || !m || !on || s.kind === "sound") return;
+  // Of a device without a board nothing stands anywhere.
+  if (!s?.place || !m || !on || s.kind === "sound") return;
   if (s.kind === "display") return void (m.pixels && on.picture(s.place.board, { ...s, ...s.place, wide: m.wide, high: m.high, colours: m.colours, pixels: m.pixels }));
   on.lamp(s.place.board, i, { ...s, ...s.place }, m.amps, m.pixels && [0, 1, 2].map((k) => m.pixels[m.colours === 3 ? k : 0] / 255));
 }
@@ -98,7 +99,7 @@ function follow() {
     // Together, so that it is where one looks.
     if (view.apart.peek()) s.take(board === null ? view.apart.peek() : 0, true);
     if (board === null) return void s.reset();
-    s.focus(s.shape.bodies.filter((b) => b.board === board && b.kind === "board").map((b) => b.id), { turn: 0, tilt: 1.35 });
+    s.face(board, 1);
   });
   effect(() => { scene(); stage.peek().trace(view.board(), alone() !== null && view.tab() === "board" ? view.net() : null); });
   effect(() => { scene(); stage.peek().warm(view.board(), alone() !== null && view.tab() === "heat" ? warmth() : null); });
@@ -112,17 +113,32 @@ function follow() {
     const down = new Set(controls().filter((c) => c.kind === "button" && c.place && controlValue(c) > 0.5).map((c) => c.place.part)), s = stage.peek();
     for (const part of new Set([...s.pressed, ...down])) if (s.pressed.has(part) !== down.has(part)) s.press(part, down.has(part));
   });
-  effect(() => { dark(); stage.peek().unlit(); });
+  effect(() => { dark(); backdrop(); stage.peek().unlit(); });
+  effect(() => { const { resting } = now; stage.peek().rests(resting()); });
   hear((m) => m.is === "show" && show(m.id));
 }
 
 // ------------------------------------------------------------------- hands
+
+/** What stands over the picture and goes with it: nodes of the page, and the bodies below each. */
+const pins = new Map();
+export function pinned(node, bodies) {
+  pins.set(node, unseen(bodies));
+  leaving(() => pins.delete(node));
+  queueMicrotask(() => pins.has(node) && pin(node));
+}
+function pin(node) {
+  const at = stage.peek()?.middleOf(pins.get(node));
+  node.hidden = !at;
+  if (at) node.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`;
+}
 
 /** What somebody holds: a button of the device, or a place on a link. */
 let held = null;
 const tip = cell(null), cord = cell(null), cursor = cell("");
 const reach = { metres: 0, most: 0 };
 const hands = {
+  drawn() { for (const node of pins.keys()) pin(node); },
   picked(hit) {
     const node = hit && nodeOf(hit), again = node && view.chosen.peek() === node.id;
     const { body } = hit ?? {}, link = body && scene.peek().links[body.link]?.name;

@@ -3,7 +3,7 @@
 import { derived, h } from "../kit/core.js";
 import { Actions, Button, Facts, More, Note, Section, Select, lazy } from "../kit/widgets.js";
 import { plain, shown, si } from "../kit/numbers.js";
-import { T, t } from "../kit/words.js";
+import { T, t, told } from "../kit/words.js";
 import { panels, scene, view } from "../store.js";
 import { about, board, model, Which } from "../sheet.js";
 import { stage } from "../stage.js";
@@ -36,14 +36,14 @@ const Bill = ({ lines }) => h("ul", { class: "lines" }, lines.map((l) => h("li",
 panels.add({
   id: "board", order: 50, title: T("board"), when: () => scene().boards.length > 0,
   view() {
-    const side = (tilt) => () => stage()?.look({ turn: 0, tilt });
+    const side = (of) => () => stage()?.face(view.board(), of);
     return [
       h(Which), () => {
         const m = model(), cost = about()?.cost;
-        if (!m) return h(Note, {}, T("unrouted"));
+        if (!m) return h(Note, {}, told("unrouted"));
         return [
-          h(Actions, {}, h(Button, { on: side(1.35) }, T("top_side")), h(Button, { on: side(-1.35) }, T("bottom_side"))),
-          !m.routed && h(Note, {}, T("unrouted")),
+          h(Actions, {}, h(Button, { on: side(1) }, T("top_side")), h(Button, { on: side(-1) }, T("bottom_side"))),
+          !m.routed && h(Note, {}, told("unrouted")),
           h(Facts, { of: [[T("size"), `${mm(m.board.width)} × ${mm(m.board.height)} × ${mm(m.board.thickness)}\u00a0mm`], [T("layers"), plain(m.board.layers)], [T("components"), plain(m.items.filter((i) => i.part !== undefined && i.part !== null).length)], cost && [T("unit_cost", { n: plain(cost.quantity) }), usd(cost.each_usd)]].filter(Boolean) }),
           m.routed && h(Section, { title: T("net") },
             h(Select, { class: "whole", label: T("net"), of: () => (view.net() === null ? "" : String(view.net())), on: (v) => view.net.set(v === "" ? null : Number(v)), all: () => [["", t("no_net")], ...nets().map((n) => [String(n.i), n.name])] }), Net),

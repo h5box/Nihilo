@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "Fast, 2 A, 63 V, 1206; and 2 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Littelfuse, 02/24/23.
+part N0437 {
+    class fuse
+    brief "0437, fast, 2 A, 63 V, 1206; and 2 more"
+    param amps current
+    catalog "n0437.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Cold. The simulated one does not blow: whatever is more than its rating is told."
+    assumes "At 100 % of its rating it opens after 14400 s at least."
+    assumes "At 250 % of its rating it opens after 5 s at most."
+    assumes "At 350 % of its rating it opens after 1 s at most."
+    assumes "0437002.WR melts with 0.225 A2s."
+    assumes "It breaks 50 A at 63Vac: a source that gives more needs another."
+    assumes "It breaks 50 A at 63Vdc: a source that gives more needs another."
+    assumes "0437003.WR melts with 0.506 A2s."
+    assumes "It breaks 50 A at 45Vac: a source that gives more needs another."
+    assumes "It breaks 50 A at 32Vac: a source that gives more needs another."
+    assumes "It breaks 50 A at 35Vdc: a source that gives more needs another."
+    assumes "It breaks 50 A at 32Vdc: a source that gives more needs another."
+    assumes "0437005.WR melts with 2.3 A2s."
+    model {
+        resistor r A B ohms ohms
+    }
+    rating { volts 63V; amps amps; ambient -55C..150C }
+    source {
+        maker "Littelfuse"; datasheet "https://www.radel.ru/upload/iblock/cfd/qy0akrzspa84lqkxllt8g0t0293c2dw6.pdf"
+    }
+    footprint "1206" {
+        dual 2 pitch 1mm span 2.5mm pad 1mm x 1.8mm rect
+        pin1 -2.25mm 0mm
+    }
+    body 3.2mm x 1.63mm x 0.985mm color "#e8e4d8"
+}

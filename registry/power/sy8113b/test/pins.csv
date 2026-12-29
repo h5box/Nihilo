@@ -1,0 +1,7 @@
+part,pad,name,kind
+Sy8113b,1,BS,analog
+Sy8113b,2,GND,ground
+Sy8113b,3,FB,analog
+Sy8113b,4,EN,input
+Sy8113b,5,IN,power-in
+Sy8113b,6,LX,power-out

@@ -1,0 +1,26 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Maxim Integrated,-,-,-,-,1
+all,title,"MAX706P/R/S/T, MAX706AP/AR/AS/AT, MAX708R/S/T +3V Voltage Monitoring, Low-Cost μP Supervisory Circuits",-,-,-,-,1
+all,document,19-0099,-,-,-,-,1
+all,revision,5,-,-,-,-,1
+all,date,4/06,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/4d92a3a252f04416b3a9872d6f679a55.pdf?productCode=C23991,-,-,-,-,-
+all,sha256,e9150488f2613f8ee50a6cfbded8ef186a7a7156a327d9f36a0d6acb3eaf299f,-,-,-,-,-
+all,pages,15,-,-,-,-,-
+all,number,MAX706SESA+T,SOIC-8,-40C..85C,-,-,10
+all,number,MAX706TESA+T,SOIC-8,-40C..85C,-,threshold=3.08V,10
+all,number,MAX706PCSA,SOIC-8,0C..70C,-,threshold=2.63V active=high,1
+all,number,MAX706RCSA,SOIC-8,0C..70C,-,threshold=2.63V,10
+all,number,MAX706RESA,SOIC-8,-40C..85C,-,threshold=2.63V,10
+all,number,MAX706SCSA,SOIC-8,0C..70C,-,-,10
+all,number,MAX706TCSA,SOIC-8,0C..70C,-,threshold=3.08V,10
+all,number,MAX706APESA,SOIC-8,-40C..85C,-,threshold=2.63V active=high,10
+all,number,MAX706ARESA,SOIC-8,-40C..85C,-,threshold=2.63V,10
+all,number,MAX706ASESA,SOIC-8,-40C..85C,-,-,10
+all,number,MAX706ATESA,SOIC-8,-40C..85C,-,threshold=3.08V,10
+all,number,MAX708RCSA,SOIC-8,0C..70C,-,threshold=2.63V watchdog_time=-,10
+all,number,MAX708RESA,SOIC-8,-40C..85C,-,threshold=2.63V watchdog_time=-,10
+all,number,MAX708SCSA,SOIC-8,0C..70C,-,watchdog_time=-,10
+all,number,MAX708SESA,SOIC-8,-40C..85C,-,watchdog_time=-,10
+all,number,MAX708TCSA,SOIC-8,0C..70C,-,threshold=3.08V watchdog_time=-,10
+all,number,MAX708TESA,SOIC-8,-40C..85C,-,threshold=3.08V watchdog_time=-,10

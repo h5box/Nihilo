@@ -233,6 +233,9 @@ def bench(names):
             for k, letter in enumerate(letters):
                 device.append("net %s%s" % (letter, n))
                 harness += ["%s%s: BenchSupply" % (letter.lower(), n), "%s%s.P -- %s%s" % (letter.lower(), n, letter, n), "%s%s.N -- GND" % (letter.lower(), n)]
+                if volts < 4.5:
+                    # A supply of the bench begins with 5 V, more than some of these inputs bear.
+                    steps.append("set %s%s.volts %s" % (letter.lower(), n, si(low, "V", 4)))
             enabled = any(enable for _, _, enable in t["gates"])
             if enabled:
                 device.append("net E%s" % n)

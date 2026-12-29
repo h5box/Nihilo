@@ -1,0 +1,141 @@
+package "1.0.0"
+brief "Isolator for I2C, both wires both ways, 3.0 V to 5.5 V, SOIC-8; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLLSFC2D, revision D,
+// DECEMBER 2020 - REVISED SEPTEMBER 2021.
+part Iso1640bdr {
+    class other
+    brief "ISO1640BDR, isolator for I2C, both wires both ways, 3.0 V to 5.5 V, SOIC-8"
+    pin 1 VCC1 power-in draws 7.2mA operating 3.0V..5.5V absolute -0.5V..6V
+    pin 2 SDA1 open-drain supply VCC1 vih 0.7 vil 480mV drive 203ohm max 3.5mA absolute -0.5V.. over-supply 0.5V
+    pin 3 SCL1 open-drain supply VCC1 vih 0.7 vil 480mV drive 203ohm max 3.5mA absolute -0.5V.. over-supply 0.5V
+    pin 4 GND1 ground
+    pin 5 GND2 ground
+    pin 6 SCL2 open-drain against GND2 supply VCC2 vih 0.5 vil 0.3 drive 8ohm max 50mA absolute -0.5V.. over-supply 0.5V
+    pin 7 SDA2 open-drain against GND2 supply VCC2 vih 0.5 vil 0.3 drive 8ohm max 50mA absolute -0.5V.. over-supply 0.5V
+    pin 8 VCC2 power-in against GND2 draws 6.8mA operating 2.25V..5.5V absolute -0.5V..6V
+    need decoupling VCC1 100nF within 5mm
+    need decoupling VCC2 100nF within 5mm
+    assumes "What side 2 pulls down stops on side 1 at some 650 mV, above the 520 mV below which side 1 is low itself: no side holds the other. An input that wants less than that for a low level does not see it, and two of side 1 at one bus do not hear each other."
+    assumes "Side 2 leaves at 50 mA the most that the document allows, 0.4 V."
+    assumes "Both edges come over after the mean of the two typical delays: 36 ns to side 2 and 55.5 ns to side 1. Without a supply on one side both let go."
+    assumes "Left out: the hysteresis of the inputs, the time that a side needs after its supply has come, the current it draws more while the bus runs, how all of it changes with the warmth, and what a steep edge between both sides does to it."
+    assumes "It was tested with 3000 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "Read by one person only so far, where all else was read by two: output low 2 (page 14), delay rise 12 (page 20), delay fall 12 (page 20), delay rise 21 (page 20), delay fall 21 (page 20), lockout rise 1 (page 8), lockout rise 2 (page 8)."
+    model {
+        ldo wakes1 VCC1 on1 GND1 VCC1 volts 10V dropout_ohms 1ohm limit 10mA en_volts 2.7V
+        resistor rests1 on1 GND1 ohms 100kohm
+        ldo swings1 on1 gates1 GND1 on1 volts 2.4V dropout_ohms 1ohm limit 10mA
+        resistor empties1 gates1 GND1 ohms 100kohm
+        load quiet1 VCC1 GND1 amps 5.3mA volts_min 1V
+        ldo wakes2 VCC2 on2 GND2 VCC2 volts 10V dropout_ohms 1ohm limit 10mA en_volts 2V
+        resistor rests2 on2 GND2 ohms 100kohm
+        ldo swings2 on2 gates2 GND2 on2 volts 1.8V dropout_ohms 1ohm limit 10mA
+        resistor empties2 gates2 GND2 ohms 100kohm
+        load quiet2 VCC2 GND2 amps 5mA volts_min 1V
+        resistor half_a on2 at2 ohms 65kohm
+        resistor half_b at2 GND2 ohms 35kohm
+        ldo level on1 at1 GND1 on1 volts 520mV dropout_ohms 1ohm limit 1mA
+        resistor holds at1 GND1 ohms 100kohm
+        supply above_sda2 far_sda2 SDA1 volts 10mV
+        opamp sees_sda2 at1 far_sda2 says_sda2 gates2 GND2 gain 10000 gbw 1e13 ohms 100ohm
+        resistor late_sda2 says_sda2 gate_sda2 ohms 1Mohm
+        capacitor waits_sda2 gate_sda2 GND2 farads 0.0519pF
+        nmos down_sda2 SDA2 gate_sda2 GND2 vto 900mV kp 5 rds 8ohm
+        supply above_sda1 far_sda1 SDA2 volts 10mV
+        opamp sees_sda1 at2 far_sda1 says_sda1 gates1 GND1 gain 10000 gbw 1e13 ohms 100ohm
+        resistor late_sda1 says_sda1 gate_sda1 ohms 1Mohm
+        capacitor waits_sda1 gate_sda1 GND1 farads 0.0801pF
+        diode keeps_sda1 SDA1 x_sda1 is 1.59e-14A
+        resistor leaks_sda1 SDA1 x_sda1 ohms 10Mohm
+        nmos down_sda1 x_sda1 gate_sda1 GND1 vto 1.2V kp 5 rds 100mohm
+        supply above_scl2 far_scl2 SCL1 volts 10mV
+        opamp sees_scl2 at1 far_scl2 says_scl2 gates2 GND2 gain 10000 gbw 1e13 ohms 100ohm
+        resistor late_scl2 says_scl2 gate_scl2 ohms 1Mohm
+        capacitor waits_scl2 gate_scl2 GND2 farads 0.0519pF
+        nmos down_scl2 SCL2 gate_scl2 GND2 vto 900mV kp 5 rds 8ohm
+        supply above_scl1 far_scl1 SCL2 volts 10mV
+        opamp sees_scl1 at2 far_scl1 says_scl1 gates1 GND1 gain 10000 gbw 1e13 ohms 100ohm
+        resistor late_scl1 says_scl1 gate_scl1 ohms 1Mohm
+        capacitor waits_scl1 gate_scl1 GND1 farads 0.0801pF
+        diode keeps_scl1 SCL1 x_scl1 is 1.59e-14A
+        resistor leaks_scl1 SCL1 x_scl1 ohms 10Mohm
+        nmos down_scl1 x_scl1 gate_scl1 GND1 vto 1.2V kp 5 rds 100mohm
+    }
+    rating { watts 1176mW; theta-ja 106.3C/W; theta-jb 52.5C/W; junction ..150C; ambient -40C..125C; esd-hbm 6000V }
+    source {
+        maker "Texas Instruments"; mpn "ISO1640BDR"
+        datasheet "https://www.ti.com/lit/ds/symlink/iso1640.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}
+
+part Iso1641bdr {
+    class other
+    brief "ISO1641BDR, isolator for I2C, the clock one way, 3.0 V to 5.5 V, SOIC-8"
+    pin 1 VCC1 power-in draws 6.2mA operating 3.0V..5.5V absolute -0.5V..6V
+    pin 2 SDA1 open-drain supply VCC1 vih 0.7 vil 480mV drive 203ohm max 3.5mA absolute -0.5V.. over-supply 0.5V
+    pin 4 GND1 ground
+    pin 5 GND2 ground
+    pin 6 SCL2 open-drain against GND2 supply VCC2 vih 0.5 vil 0.3 drive 8ohm max 50mA absolute -0.5V.. over-supply 0.5V
+    pin 7 SDA2 open-drain against GND2 supply VCC2 vih 0.5 vil 0.3 drive 8ohm max 50mA absolute -0.5V.. over-supply 0.5V
+    pin 8 VCC2 power-in against GND2 draws 5.3mA operating 2.25V..5.5V absolute -0.5V..6V
+    pin 3 SCL1 input supply VCC1 vih 0.7 vil 480mV absolute -0.5V.. over-supply 0.5V
+    need decoupling VCC1 100nF within 5mm
+    need decoupling VCC2 100nF within 5mm
+    assumes "What side 2 pulls down stops on side 1 at some 650 mV, above the 520 mV below which side 1 is low itself: no side holds the other. An input that wants less than that for a low level does not see it, and two of side 1 at one bus do not hear each other."
+    assumes "Side 2 leaves at 50 mA the most that the document allows, 0.4 V."
+    assumes "Both edges come over after the mean of the two typical delays: 36 ns to side 2 and 55.5 ns to side 1. Without a supply on one side both let go."
+    assumes "Left out: the hysteresis of the inputs, the time that a side needs after its supply has come, the current it draws more while the bus runs, how all of it changes with the warmth, and what a steep edge between both sides does to it."
+    assumes "It was tested with 3000 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "Read by one person only so far, where all else was read by two: output low 2 (page 14), delay rise 12 (page 20), delay fall 12 (page 20), delay rise 21 (page 20), delay fall 21 (page 20), lockout rise 1 (page 8), lockout rise 2 (page 8)."
+    model {
+        ldo wakes1 VCC1 on1 GND1 VCC1 volts 10V dropout_ohms 1ohm limit 10mA en_volts 2.7V
+        resistor rests1 on1 GND1 ohms 100kohm
+        ldo swings1 on1 gates1 GND1 on1 volts 2.4V dropout_ohms 1ohm limit 10mA
+        resistor empties1 gates1 GND1 ohms 100kohm
+        load quiet1 VCC1 GND1 amps 4.7mA volts_min 1V
+        ldo wakes2 VCC2 on2 GND2 VCC2 volts 10V dropout_ohms 1ohm limit 10mA en_volts 2V
+        resistor rests2 on2 GND2 ohms 100kohm
+        ldo swings2 on2 gates2 GND2 on2 volts 1.8V dropout_ohms 1ohm limit 10mA
+        resistor empties2 gates2 GND2 ohms 100kohm
+        load quiet2 VCC2 GND2 amps 3.9mA volts_min 1V
+        resistor half_a on2 at2 ohms 65kohm
+        resistor half_b at2 GND2 ohms 35kohm
+        ldo level on1 at1 GND1 on1 volts 520mV dropout_ohms 1ohm limit 1mA
+        resistor holds at1 GND1 ohms 100kohm
+        supply above_sda2 far_sda2 SDA1 volts 10mV
+        opamp sees_sda2 at1 far_sda2 says_sda2 gates2 GND2 gain 10000 gbw 1e13 ohms 100ohm
+        resistor late_sda2 says_sda2 gate_sda2 ohms 1Mohm
+        capacitor waits_sda2 gate_sda2 GND2 farads 0.0519pF
+        nmos down_sda2 SDA2 gate_sda2 GND2 vto 900mV kp 5 rds 8ohm
+        supply above_sda1 far_sda1 SDA2 volts 10mV
+        opamp sees_sda1 at2 far_sda1 says_sda1 gates1 GND1 gain 10000 gbw 1e13 ohms 100ohm
+        resistor late_sda1 says_sda1 gate_sda1 ohms 1Mohm
+        capacitor waits_sda1 gate_sda1 GND1 farads 0.0801pF
+        diode keeps_sda1 SDA1 x_sda1 is 1.59e-14A
+        resistor leaks_sda1 SDA1 x_sda1 ohms 10Mohm
+        nmos down_sda1 x_sda1 gate_sda1 GND1 vto 1.2V kp 5 rds 100mohm
+        supply above_scl2 far_scl2 SCL1 volts 10mV
+        opamp sees_scl2 at1 far_scl2 says_scl2 gates2 GND2 gain 10000 gbw 1e13 ohms 100ohm
+        resistor late_scl2 says_scl2 gate_scl2 ohms 1Mohm
+        capacitor waits_scl2 gate_scl2 GND2 farads 0.0519pF
+        nmos down_scl2 SCL2 gate_scl2 GND2 vto 900mV kp 5 rds 8ohm
+    }
+    rating { watts 1176mW; theta-ja 106.3C/W; theta-jb 52.5C/W; junction ..150C; ambient -40C..125C; esd-hbm 6000V }
+    source {
+        maker "Texas Instruments"; mpn "ISO1641BDR"
+        datasheet "https://www.ti.com/lit/ds/symlink/iso1640.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

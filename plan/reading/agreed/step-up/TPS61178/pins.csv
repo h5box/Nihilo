@@ -1,0 +1,14 @@
+part,pad,name,kind
+all,1,FREQ/SYNC,analog
+all,2,AGND,ground
+all,3,ILIMIT,analog
+all,4,COMP,analog
+all,5,FB,analog
+all,6,PGND,ground
+all,7,SW,analog
+all,8,VOUT,power-out
+all,9,DISDRV,open-drain
+all,10,VCC,power-out
+all,11,EN,input
+all,12,VIN,power-in
+all,13,BST,analog

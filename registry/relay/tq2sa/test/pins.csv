@@ -1,0 +1,11 @@
+part,pad,name,kind
+Tq2sa,1,COIL1,passive
+Tq2sa,2,NC1,passive
+Tq2sa,3,COM1,passive
+Tq2sa,4,NO1,passive
+Tq2sa,5,EMPTY5,no-connect
+Tq2sa,6,EMPTY6,no-connect
+Tq2sa,7,NO2,passive
+Tq2sa,8,COM2,passive
+Tq2sa,9,NC2,passive
+Tq2sa,10,COIL2,passive

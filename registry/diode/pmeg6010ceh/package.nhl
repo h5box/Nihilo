@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "60 V, 1 A, SOD123F"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Nexperia, PMEG6010CEH_PMEG6010CEJ_2, revision
+// 02, 27 March 2007.
+part Pmeg6010ceh {
+    class diode
+    brief "PMEG6010CEH,115, 60 V, 1 A, SOD123F"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode d A K is 9.9e-07A n 1.109 rs 174mohm cj 60pF bv 72V rbv 1ohm
+    }
+    rating { watts 375mW; volts 60V; amps 1A; peak-amps 9A; surge 8ms; theta-ja 330C/W; theta-jb 60C/W; junction ..150C; ambient ..150C; leaks 990nA..99uA }
+    source {
+        maker "Nexperia"; mpn "PMEG6010CEH,115"
+        datasheet "https://biakom.com/pdf/PMEG6010CEH_PMEG6010CEJ.pdf"
+    }
+    footprint "SOD123F" {
+        dual 2 pitch 1mm span 2.8mm pad 1.2mm x 1.2mm rect
+        pin1 -2.5mm 0mm
+    }
+    body 2.6mm x 1.6mm x 1.2mm color "#202020"
+}

@@ -1,0 +1,24 @@
+# ISO1042, SLLSF09F, August 2026 (Texas Instruments)
+# VCC1 may not be between 1.89 V and 2.25 V. RXD bears 15 mA; 4 mA is what its low and high levels are given for, at 5 V. CANH and CANL bear 16 kV of the
+# human body model against GND2.
+part,what,pin,low,high,page
+Iso1042bdwv,absolute,VCC1 VCC2 TXD RXD,-0.5V,6V,5
+Iso1042bdwv,over-supply,TXD RXD,,0.5V,5
+Iso1042bdwv,absolute,CANH CANL,-70V,70V,5
+Iso1042bdwv,operating,VCC1,1.71V,5.5V,5
+Iso1042bdwv,operating,VCC2,4.5V,5.5V,5
+Iso1042bdwv,max,RXD,,4mA,10
+Iso1042bdwv,theta-ja,,,100C/W,6
+Iso1042bdwv,junction,,-40C,150C,5
+Iso1042bdwv,ambient,,-40C,125C,5
+Iso1042bdwv,esd-hbm,,,6kV,5
+Iso1042dw,absolute,VCC1 VCC2 TXD RXD,-0.5V,6V,5
+Iso1042dw,over-supply,TXD RXD,,0.5V,5
+Iso1042dw,absolute,CANH CANL,-70V,70V,5
+Iso1042dw,operating,VCC1,1.71V,5.5V,5
+Iso1042dw,operating,VCC2,4.5V,5.5V,5
+Iso1042dw,max,RXD,,4mA,10
+Iso1042dw,theta-ja,,,69.9C/W,6
+Iso1042dw,junction,,-40C,150C,5
+Iso1042dw,ambient,,-40C,125C,5
+Iso1042dw,esd-hbm,,,6kV,5

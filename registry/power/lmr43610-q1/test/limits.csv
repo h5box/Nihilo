@@ -1,0 +1,18 @@
+# Texas Instruments, SNVSBE0H, revision H, OCTOBER 2020 - REVISED MARCH 2026
+part,what,pin,low,high,page
+Lmr43610Q1,absolute,MODE_SYNC,-0.3V,5.5V,5
+Lmr43610Q1,absolute,PGOOD,-0.3V,20V,5
+Lmr43610Q1,absolute,EN_UVLO,-0.3V,42V,5
+Lmr43610Q1,absolute,VIN,-0.3V,42V,5
+Lmr43610Q1,operating,VIN,3.0V,36V,5
+Lmr43610Q1,absolute,BOOT,,,-
+Lmr43610Q1,over-supply,BOOT,,5.5V,5
+Lmr43610Q1,absolute,VCC,-0.3V,5.5V,5
+Lmr43610Q1,operating,VCC,,,-
+Lmr43610Q1,absolute,FB,-0.3V,16V,5
+Lmr43610Q1,amps,,,1A,5
+Lmr43610Q1,theta-ja,,,84.4C/W,6
+Lmr43610Q1,junction,,-40C,150C,5
+Lmr43610Q1,ambient,,-40C,150C,48
+Lmr43610Q1,esd-hbm,,,2000V,5
+Lmr43610Q1,watts,,,,-

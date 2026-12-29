@@ -1,0 +1,13 @@
+part,item,least,typical,most,condition,page
+all,resistance,-,0.01ohm,-,-,2
+all,tolerance,-1%,-,1%,-,2
+all,drift,-50ppm/C,-,50ppm/C,-,5
+all,rated_temperature,-,70C,-,-,5
+all,rated_where,-,ambient,-,-,5
+all,derating_end,-,170C,-,-,5
+all,theta,-,-,-,-,-
+all,overload_watts,-,5W,-,-,10
+all,overload_time,-,5s,-,-,10
+all,pulse_energy,-,-,-,-,-
+all,inductance,-,-,-,-,-
+all,thermal_voltage,-,-,-,-,-

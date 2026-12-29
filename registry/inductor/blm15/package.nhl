@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "600 ohm at 100 MHz, 300 mA, 0402"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Murata, JENF243A_0018AQ-01.
+part Blm15 {
+    class inductor
+    brief "BLM15AG601SN1D, 600 ohm at 100 MHz, 300 mA, 0402"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Only what it does to direct current is here, its largest resistance: neither what it holds back nor how it rings with the capacitor behind it."
+    assumes "At 125 C it bears only 300 mA."
+    model {
+        resistor r A B ohms 0.52ohm
+    }
+    rating { amps 300mA; ambient -55C..125C }
+    source {
+        maker "Murata"; mpn "BLM15AG601SN1D"; lcsc "C76884"
+        cpl 0deg guessed
+        price 0.0091USD; price 0.0074USD from 1000; price 0.0066USD from 3000
+        price 0.0044USD from 10000; price 0.0041USD from 50000; price 0.004USD from 100000
+        as-of "2026-10-15"; datasheet "https://cdn-reichelt.de/documents/datenblatt/B300/MUR_BLM15.pdf"
+    }
+    footprint "0402" {
+        dual 2 pitch 1mm span 0.8mm pad 0.4mm x 0.5mm rect
+        pin1 -1.1mm 0mm
+    }
+    body 1mm x 0.5mm x 0.55mm color "#404048"
+}

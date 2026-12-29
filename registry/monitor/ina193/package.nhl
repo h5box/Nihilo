@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "20 V/V, 500 kHz, one way, common mode -16 V to 80 V, SOT-23-5; and 2 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBOS307G, revision G, JANUARY
+// 2015.
+part Ina193 {
+    class sensor
+    brief "INA193, 20 V/V, 500 kHz, one way, common mode -16 V to 80 V, SOT-23-5; and 2 more"
+    param gain number
+    param bandwidth frequency
+    catalog "ina193.csv"
+    pin 1 OUT analog supply VP absolute -0.3V.. over-supply 0.3V required
+    pin 2 GND ground
+    pin 3 VINP analog operating -16V..80V absolute -16V..80V required
+    pin 4 VINN analog operating -16V..80V absolute -16V..80V required
+    pin 5 VP power-in draws 950uA operating 2.7V..18V absolute ..18V
+    stimulus error 0V -2mV..2mV "offset at the input; above 0 it reads too much current from IN+ to IN-"
+    need decoupling VP 100nF within 4mm
+    assumes "At its output it bears no more than 10 nF."
+    assumes "Left out: noise; that its gain is off by up to 1 %; what an edge at both inputs leaves at the output, 94 dB less."
+    assumes "Where a short circuit of the load draws a large current, some ohms in series with each input save it from the edge."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That its output carries up to 5 mA is an estimate."
+    assumes "That its inputs take their current from 1 V on is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: gain error (page 5), absolute (page 4)."
+    model {
+        sense amplifier VINP VINN OUT GND VP GND gain gain gbw product slew 1000000 vos error low 3mV high 100mV amps 5mA iq 700uA
+        load bias_p VINP GND amps 8uA volts_min 1V
+        load bias_n VINN GND amps 8uA volts_min 1V
+    }
+    rating { watts 0.56W; theta-ja 221.7C/W; theta-jb 49.7C/W; junction ..150C; ambient -40C..125C; esd-hbm 4000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/ina193.pdf"
+    }
+    // No opening: it measures voltages at its pins.
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

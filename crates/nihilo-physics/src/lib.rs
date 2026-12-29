@@ -24,6 +24,7 @@ mod shunt;
 mod signal;
 pub mod spacing;
 mod stack;
+mod wind;
 
 #[cfg(test)]
 extern crate self as nihilo_physics;
@@ -39,8 +40,9 @@ pub use copper::{
 pub use emissions::emissions;
 pub use heat::{Heats, Warmer, endurance, heat, heat_after, heat_at, heat_with};
 pub use hotloop::hot_loops;
-pub use judge::{demands, findings, lasting_amps, overloaded_contacts};
+pub use judge::{demands, findings, lasting_amps, lasting_loads, overloaded_contacts, time};
 pub use load::{Growing, Once, from_nowhere, growing, lasting_watts, seldom, stated, watts};
 pub use shunt::shunts;
 pub use signal::edges;
 pub use spacing::{spacings, volts_between};
+pub use wind::{Warmth, warmth};

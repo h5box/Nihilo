@@ -6,7 +6,7 @@ use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Seen, Sound, attacked, broken, covered, keep_report, left_behind, planned, sound};
 use crate::steps::{self, Drawn};
 use crate::weight::Weight;
-use crate::words::Table;
+use crate::words::{Table, Words};
 use crate::{Context, Done, Outcome, beds, board_picture, jig_sheet, prints, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::math::Exact as _;
@@ -192,8 +192,9 @@ impl Fab {
         let mut result = Value::Null;
         // What ran is worth a look, unless the source is another one by now.
         if touched.is_empty() && !k.runs.is_empty() && !ctx.cancelled() {
-            let (words, page) = view::drawn(&s.project, &k.scene(&s.design, &s.remarks(&k.found), false))?;
+            let (words, page, wrong) = view::drawn(&s.project, &k.scene(&s.design, &s.remarks(&k.found), false), &Words::english(), None)?;
             text.push_str(&words);
+            k.found.extend(wrong);
             result = page;
             if let Some(r) = &k.first {
                 let bad = r.attacks.iter().filter(|a| a.verdict > a.tolerated).count();
@@ -314,13 +315,13 @@ fn tested(s: &Sound, k: &mut Known, w: &mut Watch) -> Option<()> {
     Some(())
 }
 
-/// Writes the package with all that is known.
-fn write(s: &Sound, k: &Known, source: &Source) -> Result<(Results, Vec<Artifact>), Diags> {
+/// Writes the package with all that is known. Returns also what is wrong with how the page is to be arranged.
+fn write(s: &Sound, k: &Known, source: &Source) -> Result<(Results, Vec<Artifact>, Diags), Diags> {
     let d = &s.design;
     let remarks = s.remarks(&k.found);
     let scene = k.scene(d, &remarks, true);
     keep_report(&s.project, Seen::Whole, &view::told(&scene));
-    let page = view::page(&scene);
+    let (page, wrong) = view::page(Some(&s.project), &scene, &Words::english(), None)?;
     let r = Results::of(d, k).expect("every stage of the board has spoken");
     let mut package = package(s, &r, source, &page, &k.found)?;
     if r.test.is_none() {
@@ -328,13 +329,14 @@ fn write(s: &Sound, k: &Known, source: &Source) -> Result<(Results, Vec<Artifact
     }
     let written = package.write(&s.project)?;
     view::write(&s.project, page.as_bytes())?;
-    Ok((r, written))
+    Ok((r, written, wrong))
 }
 
 /// Writes the package and tells about it.
 fn packed(s: Sound, k: Known, source: &Source) -> Done {
-    let (r, written) = write(&s, &k, source)?;
-    let (d, found) = (&s.design, k.found);
+    let (r, written, wrong) = write(&s, &k, source)?;
+    let (d, mut found) = (&s.design, k.found);
+    found.extend(wrong);
     let text = format!(
         "{}\n{}build/fab: {} files; order.md says how to order, `nihilo deploy` prepares it\n\
          build/view.html: the page for whoever decides\n",
@@ -426,8 +428,8 @@ fn refused(s: Sound, mut found: Diags) -> Outcome {
 
 /// Parts whose name found no room on the board, by name.
 fn unnamed<'d>(d: &'d Design, l: &Layout) -> Vec<&'d str> {
-    let parts = l.placements.iter().map(|p| &d.parts[p.part].refdes[..]);
-    parts.filter(|name| !l.texts.iter().any(|t| t.text == *name)).collect()
+    let parts = l.placements.iter().zip(nihilo_fab::named_already(d, l)).filter(|(_, named)| !named);
+    parts.map(|(p, _)| &d.parts[p.part].refdes[..]).filter(|name| !l.texts.iter().any(|t| t.text == *name)).collect()
 }
 
 fn unnamed_text(d: &Design, l: &Layout) -> String {
@@ -528,6 +530,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         solids: solids::bodies(&s.solids, &r.assembled),
         untested: r.test.is_none(),
         unfound: r.test.as_ref().map(|t| report::unfound(d, &t.coverage)).unwrap_or_default(),
+        air: report::by_air(d, &r.physics).into_iter().map(|line| format!("The heat was {line}.")).collect(),
         untried: r.faults.as_ref().map(|f| f.open()).unwrap_or_default(),
     };
     for (name, bytes) in nihilo_fab::factory_files_with(d, l, &beside).into_iter().chain(nihilo_fab::kicad_project(&r.laid, l)) {

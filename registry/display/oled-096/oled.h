@@ -23,7 +23,10 @@ int oled_init(hal_i2c bus, uint8_t address);
 int oled_fill(hal_i2c bus, uint8_t address, uint8_t x, uint8_t page, uint8_t width, uint8_t pages, uint8_t pattern);
 
 /* Prints ASCII, clipped at the right and the lower edge. A character takes
- * 8 * scale columns and `scale` pages; scale is 1 to 4. */
+ * 8 * scale columns and `scale` pages; scale is 1 to 4.
+ * A scenario, `expect oled "23.5"`, reads these letters alone, wherever they stand: each
+ * 8 * scale columns after the last, and enlarged as here, with the stairs of slopes smoothed.
+ * Letters of another font, or enlarged by the program itself, are a picture to it. */
 int oled_text(hal_i2c bus, uint8_t address, uint8_t x, uint8_t page, uint8_t scale, const char *text);
 
 /* Shows pixels as they are, for other alphabets and for pictures: `pages` rows of

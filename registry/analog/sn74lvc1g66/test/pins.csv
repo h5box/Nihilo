@@ -1,0 +1,6 @@
+part,pad,name,kind
+Sn74lvc1g66,1,A,analog
+Sn74lvc1g66,2,B,analog
+Sn74lvc1g66,3,GND,ground
+Sn74lvc1g66,4,C,input
+Sn74lvc1g66,5,VCC,power-in

@@ -1,0 +1,43 @@
+// At rest, on its way, moved and at rest again, each time after it has bounced.
+use passive
+use world/bench-supply
+use switch/d2f
+
+device Test {
+    net V5 5V
+    net GND ground
+    s11: D2f01l
+    s11.NC -- V5
+    s11.NO -- GND
+    net Ms11a
+    s11.COM -- Ms11a
+    V5 -- us11a: Res(20k) -- Ms11a -- ds11a: Res(20k) -- GND
+    s21: D2fL
+    s21.NC -- V5
+    s21.NO -- GND
+    net Ms21a
+    s21.COM -- Ms21a
+    V5 -- us21a: Res(20k) -- Ms21a -- ds21a: Res(20k) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario moved for 150ms {
+    set s.volts 5V
+    at 20ms set s11.pressed 1
+    at 100ms set s11.pressed 0
+    expect volts Ms11a 4.995V.. from 1ms to 20ms
+    expect volts Ms11a 2.4V..2.6V from 21ms to 24.9ms
+    expect volts Ms11a ..5.1mV from 35.1ms to 100ms
+    expect volts Ms11a 4.995V.. from 115.1ms
+    at 20ms set s21.pressed 1
+    at 100ms set s21.pressed 0
+    expect volts Ms21a 4.995V.. from 1ms to 20ms
+    expect volts Ms21a 2.4V..2.6V from 21ms to 24.9ms
+    expect volts Ms21a ..5.03mV from 35.1ms to 100ms
+    expect volts Ms21a 4.995V.. from 115.1ms
+}

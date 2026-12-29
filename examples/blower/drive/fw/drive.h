@@ -19,16 +19,17 @@ typedef enum {
     DRIVE_AMPS,    /* more current than there should ever be */
     DRIVE_BLOCKED, /* something holds the rotor */
     DRIVE_HOT,
-    DRIVE_VOLTS, /* the cells are empty */
-    DRIVE_LOST,  /* the rotor is not where it should be, over and over */
-    DRIVE_FAST,  /* it turns faster than the wheel bears */
+    DRIVE_VOLTS,  /* the cells are empty */
+    DRIVE_LOST,   /* the rotor is not where it should be, over and over */
+    DRIVE_FAST,   /* it turns faster than the wheel bears */
+    DRIVE_ASTRAY, /* a phase takes current that does not come back through the two others */
 } drive_error;
 
 typedef struct drive_config {
     float hertz;     /* periods in a second: one look, one answer */
     float dead_s;    /* in which neither transistor of a phase conducts */
     float duty_most; /* the lower transistors conduct for the rest, so that there is a current to be seen */
-    float third_s;   /* so long after the first two currents the third one has been seen */
+    float third_s;   /* so long after the middle the third lower transistor has to conduct for its current to count */
 
     float poles;   /* pairs of them */
     float flux;    /* Wb, the peak of what the magnets lead through a phase */
@@ -39,6 +40,8 @@ typedef struct drive_config {
     float amps_most;   /* that the motor gets for a short time, */
     float amps_long;   /* and for good */
     float amps_trip;   /* everything off */
+    float amps_astray; /* further from nothing than this the sum of the three, smoothed by */
+    float astray_s;    /* so much, is only when a transistor, or something beside it, lets through what it should not */
     float amps_push;   /* at the start */
     float amps_weak;   /* against the magnets, where the voltage does not suffice */
     float supply_long; /* A out of the pack for good, */
@@ -125,7 +128,10 @@ typedef struct drive {
     float extra;  /* As above `supply_long` that are left */
     float warmth; /* A2 s above `amps_long` */
     float empty;  /* s for which the supply was too low, */
-    float fast;   /* and the rotor too fast */
+    float fast;   /* and the rotor too fast, */
+    float astray; /* A, the sum of the three currents, smoothed: */
+    float creeps; /* by this share of what is missing in a period, */
+    float due;    /* and by this one at the next look, for all periods since the last */
     foc_ab felt;  /* sums and first looks of the measurements */
     float sum[4];
 } drive;

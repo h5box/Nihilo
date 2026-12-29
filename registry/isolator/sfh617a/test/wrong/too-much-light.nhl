@@ -1,0 +1,25 @@
+// S002
+// Three tenths more through its light than it bears.
+use passive
+use world/bench-supply
+use isolator/sfh617a
+
+device Wrong {
+    net GND ground
+    net V1 2.16V
+    o: Sfh617a
+    V1 -- r1: Res(10ohm) -- o.A
+    o.K -- GND
+    o.C -- GND
+    o.E -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario breaks for 5ms {
+    set s1.volts 2.16V
+}

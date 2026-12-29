@@ -1,0 +1,12 @@
+# Texas Instruments, SBVS271A, revision A, FEBRUARY 2024
+part,what,pin,low,high,page
+Tps3710,absolute,OUT,-0.3V,20V,4
+Tps3710,max,OUT,,5mA,5
+Tps3710,absolute,SENSE,-0.3V,7V,4
+Tps3710,absolute,VDD,-0.3V,20V,4
+Tps3710,operating,VDD,1.8V,18V,4
+Tps3710,junction,,-40C,125C,4
+Tps3710,ambient,,-40C,125C,1
+Tps3710,theta-ja,,,204.6C/W,4
+Tps3710,esd-hbm,,,2500V,4
+Tps3710,watts,,,,-

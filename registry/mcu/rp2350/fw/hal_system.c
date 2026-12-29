@@ -161,6 +161,10 @@ static hal_reset_cause reset_cause;
 #define STARTED 0x6e696869u /* in WATCHDOG_SCRATCH3, which a reset of the core alone leaves alone */
 
 static hal_reset_cause find_cause(void) {
+    /* A program that calls hal_init() once more has not started again: every start of the core switches off all
+     * interrupts. */
+    if (io_get(NVIC_ISER(IRQ_TIMER0_0)) & BIT(IRQ_TIMER0_0 % 32))
+        return reset_cause;
     uint32_t reason = io_get(WATCHDOG_REASON), mark = io_get(WATCHDOG_SCRATCH(3));
     io_put(WATCHDOG_SCRATCH(3), STARTED);
     if (reason)

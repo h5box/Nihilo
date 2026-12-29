@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "RS-232 transceivers with a charge pump: one or two of each, with or without a sleep that ends with a signal on the line"

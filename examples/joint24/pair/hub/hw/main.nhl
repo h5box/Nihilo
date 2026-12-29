@@ -1,0 +1,85 @@
+// A chip with two buses on a bench: one joint hangs on each. What a real hub has besides, its supply and its emergency stop, comes from the world.
+use mcu/stm32
+use comms/can
+use crystal/yxc-3225
+use connector/jst-gh
+use connector/amass
+use firmware/joint-buses
+use world/bench-supply
+use world/terminal
+use passive
+
+// One end of a bus; the other one is on the joint.
+module Side {
+    port vdd 3.3V
+    port gnd ground
+    port vin 24V
+    port feed
+    power: Xt30Socket
+    power.PLUS -- vin
+    power.MINUS -- gnd
+    plug: Gh4
+    chip: Tcan3414
+    chip.VCC -- vdd; chip.GND -- gnd; chip.STB -- gnd; chip.SHDN -- gnd
+    chip.CANH -- plug.P1
+    chip.CANL -- plug.P2
+    plug.P1 -- rend: Res(120) -- plug.P2
+    // A closed emergency stop
+    feed -- rline: Res(680) -- plug.P3
+    plug.P4 -- gnd
+}
+
+device Hub {
+    brief "Two buses with a joint on each, that obey at one moment"
+    net VIN 24V amps 20A
+    net V3V3 3.3V
+    net GND ground
+    // Where two cables part, a capacitor for each.
+    VIN -- cin1: Cap(1uF, volts: 100V) -- GND
+    VIN -- cin2: Cap(1uF, volts: 100V) -- GND
+    net COMMANDS
+    net ANSWERS
+
+    mcu: Stm32g474rb(hse: 8MHz)
+    mcu.VDD_16 -- V3V3; mcu.VDD_32 -- V3V3; mcu.VDD_48 -- V3V3; mcu.VDD_64 -- V3V3
+    mcu.VBAT -- V3V3; mcu.VDDA -- V3V3; mcu.VREF -- V3V3
+    mcu.VSS_15 -- GND; mcu.VSS_31 -- GND; mcu.VSS_47 -- GND; mcu.VSS_63 -- GND; mcu.VSSA -- GND
+    // Open, it could switch 5.1 kohm from PB6 to ground after a reset: STM32G474 datasheet, page 72, note 6.
+    mcu.PA9 -- GND
+    y: Crystal3225(8MHz)
+    y.X1 -- mcu.PF0
+    y.X2 -- mcu.PF1
+    y.GND -- GND
+    y.X1 -- cy1: Cap(15pF) -- GND
+    y.X2 -- cy2: Cap(15pF) -- GND
+    mcu.uart(computer).tx -- ANSWERS
+    mcu.uart(computer).rx -- COMMANDS
+
+    left: Side
+    left.vdd -- V3V3; left.gnd -- GND; left.vin -- VIN; left.feed -- V3V3
+    mcu.can(first) -- left.chip.can
+    right: Side
+    right.vdd -- V3V3; right.gnd -- GND; right.vin -- VIN; right.feed -- V3V3
+    mcu.can(second) -- right.chip.can
+
+    harness {
+        source: BenchSupply
+        source.P -- VIN
+        source.N -- GND
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+        pc: Terminal(921600baud)
+        pc.GND -- GND
+        pc.TX -- COMMANDS
+        pc.RX -- ANSWERS
+    }
+    limits { supply-current 40A }
+    board {
+        size 80mm x 50mm
+        test-points none
+        screws "M3" inset 4mm
+        place left.power edge left; place left.plug edge left
+        place right.power edge right; place right.plug edge right
+    }
+}

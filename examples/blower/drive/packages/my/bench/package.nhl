@@ -16,7 +16,7 @@ part Pack {
     model {
         supply cells CELLS MINUS volts volts ohms ohms
         switch gate CELLS WIRE ron 1mohm roff 100Mohm closed 1
-        diode one-way CELLS WIRE is 1e-3A n 0.02 rs 1mohm
+        diode one-way CELLS WIRE is 1e-3A n 0.02 rs 1mohm tc_v 0
         inductor wire WIRE LEAVES henries 0.3uH
         switch handle LEAVES PLUS ron 1mohm roff 100Mohm closed closed
         // Where the current of the wire goes while the switch opens.
@@ -56,6 +56,17 @@ part InLine {
     through A B
     param ohms resistance 1kohm
     model { resistor r A B ohms ohms }
+}
+
+// What is left of a transistor that has suffered: so many ohms between its drain and its source, whatever its gate says.
+part Broken {
+    class harness
+    brief "Lets current past a transistor"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus leaks 0 0..1 passing "1: it leads"
+    model { switch sw A B ron 1ohm roff 100Mohm closed leaks }
 }
 
 // The mean of half a millisecond.

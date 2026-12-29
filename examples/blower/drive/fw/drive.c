@@ -36,8 +36,9 @@ enum {
 /* s: a rotor that swings with 1/s rad/s of the field meets as much current across as there is along */
 #define CALM 3e-3f
 #define TRIES 3
-/* s without a pulse before a start: what a gate driver needs that has been asleep */
-#define WAKES_S 2e-3f
+/* s without a pulse before a start: what a gate driver needs that has been asleep, and then whoever brings the readings
+ * to learn anew what they are without a current */
+#define WAKES_S 6e-3f
 
 #if defined(__clang__) && defined(__arm__)
 #pragma clang section text = ".ramcode"
@@ -248,9 +249,10 @@ static float allowed(const drive *d, float speed) {
 }
 
 /* The loop of the speed alone lets the wheel run 3 % too fast when all of the air is gone at once. Above the greatest
- * speed the current therefore ends within a few parts in a thousand: all of it at 1.002, none at 1.006. */
-#define OVER_GAIN 250.0f
-#define OVER_ENDS (1.006f * OVER_GAIN)
+ * speed the current therefore ends within two parts in a thousand. When it ended between 1.002 and 1.006 the wheel got
+ * past 27 000 turns with a clock that is 1.5 % too fast (test/control.c). */
+#define OVER_GAIN 500.0f
+#define OVER_ENDS (1.002f * OVER_GAIN)
 
 /* The current for the next period. */
 static void lead(drive *d) {
@@ -452,6 +454,16 @@ bool drive_step(drive *d, const drive_sample *now, float duty[3]) {
     const float bus = now->volts > 1 ? now->volts : 1;
     const foc_ab before = d->amps;
     d->amps = weighed(d, now->amps);
+    /* What flows into the motor comes back out of it. Where the bridge rests, or the third current was seen too late,
+     * the sum says nothing, neither good nor bad. At full voltage that is a third of the time, some periods at a time,
+     * and the next sum counts for them as well: a broken transistor must not get more time there. */
+    if (d->on) {
+        d->due += d->creeps;
+        if (d->duty[2] <= d->third_most) {
+            d->astray += (now->amps[0] + now->amps[1] + now->amps[2] - d->astray) * d->due;
+            d->due = 0;
+        }
+    }
     d->bus = bus;
     d->per_volt = 1 / bus;
     if (!(d->supply > 0))
@@ -530,6 +542,7 @@ bool drive_think(drive *d) {
         d->forgive = false;
         d->stumbles = 0;
         d->empty = 0;
+        d->astray = d->due = 0;
         d->error = DRIVE_GOOD;
         if (d->state == FAILED)
             go(d, OFF);
@@ -538,6 +551,8 @@ bool drive_think(drive *d) {
         /* Of the longest vector no phase has more than its length. */
         if (was_on && (d->tripped || size2(d->amps) > c->amps_trip * c->amps_trip))
             fail(d, DRIVE_AMPS);
+        else if (foc_abs(d->astray) > c->amps_astray)
+            fail(d, DRIVE_ASTRAY);
         else if (d->refused)
             fail(d, d->refused);
         else if (d->empty > 0.1f || d->bus > c->volts_trip)
@@ -607,6 +622,7 @@ void drive_init(drive *d, const drive_config *c) {
     *d = (drive){.c = *c, .share = 1, .ohms = c->ohms, .henries = c->henries};
     d->period = 1 / c->hertz;
     d->per_flux = 1 / c->flux;
+    d->creeps = d->period / c->astray_s;
     d->dead = c->dead_s * c->hertz;
     d->third_most = 1 - 2 * c->third_s * c->hertz;
     d->share_most = (c->duty_most - 2 * d->dead) * 0.577350269f;

@@ -179,8 +179,9 @@ void nh_image_run(nh_part *p, void *state);
  * or will be in the next `quiet` cycles, in which the core does nothing but wait; whether
  * it `looks` at registers then, the word that counts apart. What the core does not hear of
  * takes place meanwhile. If it may go on, there is a budget afterwards. pc and x[] are not
- * up to date, and c->retired counts the rest of a block already. */
-void nh_core_more(nh_part *p, uint64_t quiet, bool looks);
+ * up to date, and c->retired counts the rest of a block already. `rounds`: it waits in a loop of which it can go
+ * through the same rounds another time, so it may be told to leave instead. */
+void nh_core_more(nh_part *p, uint64_t quiet, bool looks, bool rounds);
 
 /* Loads and stores with everything that is not aligned RAM, and control
  * registers. A block is charged for as a whole at its start, so the caller takes back

@@ -5,32 +5,40 @@
 //! |---|---|
 //! | `about` | name, sentence, kind |
 //! | `words` | the names of the source in another language |
+//! | `arranged` | what `view.toml` says about sheets, panels, looks and colours, or null |
 //! | `scene` | links, their shapes, boards and the models of these: millimetres in shapes, metres in poses |
 //! | `what` | the description of what there is, out of which the panel is made, see [`what_device`] |
 //! | `own` | what moves in the page: its `kind`, which is `own` for a simulation and `pose` for joints that only stand somewhere, `can`, what it hears, and `setup`, which only it understands |
 //! | `found` | what is wrong with the source |
 //! | `report` | what the stages have found out about each board of the scene, or null |
+//! | `played` | what the full simulation has recorded, see src/view/runs.rs, or null |
 //!
 //! The module of the simulation is no block of the data, for it is megabytes: `module` with its `blank`.
 
+use crate::arranged;
 use crate::bundle::{File, bundle};
-use crate::demo::{self, Setup, hashed, without_blank};
+use crate::hits::solids_and_skins;
 use crate::known::Known;
+use crate::setup::{self, Setup};
+use crate::sim::{has_board, simply};
 use crate::small;
 use crate::stages::{Seen, Sound, building, keep_report, report_of, running};
 use crate::things::{self, How, Meter, control, lamps, meters, thing};
-use crate::view::{self, escaped, fill};
+use crate::view::{self, Scene, escaped, fill};
 use crate::watch::page as machine_page;
-use crate::words::{Table, Words};
+use crate::words::Words;
 use crate::{Context, Done, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::machine::{JointKind, Machine, Unit};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_lang::{Found, MachineProject};
-use nihilo_motion::model::{Shape, Solid};
+use nihilo_motion::Turn;
+use nihilo_motion::model::Solid;
 use nihilo_motion::space::Pose;
 use nihilo_native::{Image, build_firmware, page};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -47,18 +55,27 @@ const FILES: &[File] = &[
     ("page/texts.js", include_str!("../page/texts.js")),
     ("page/names.js", include_str!("../page/names.js")),
     ("page/notes.js", include_str!("../page/notes.js")),
+    ("page/faults.js", include_str!("../page/faults.js")),
+    ("page/arrangement.js", include_str!("../page/arrangement.js")),
+    ("page/panels/own.js", include_str!("../page/panels/own.js")),
+    ("page/panels/arrange.js", include_str!("../page/panels/arrange.js")),
     ("page/pieces.js", include_str!("../page/pieces.js")),
     ("page/stage.js", include_str!("../page/stage.js")),
     ("page/scene.js", include_str!("../page/scene.js")),
+    ("page/recording.js", include_str!("../page/recording.js")),
+    ("page/recorded.js", include_str!("../page/recorded.js")),
     ("page/curves.js", include_str!("../page/curves.js")),
     ("page/follow.js", include_str!("../page/follow.js")),
     ("page/panels/run.js", include_str!("../page/panels/run.js")),
+    ("page/panels/cable.js", include_str!("../page/panels/cable.js")),
     ("page/panels/plots.js", include_str!("../page/panels/plots.js")),
     ("page/panels/explode.js", include_str!("../page/panels/explode.js")),
     ("page/panels/parts.js", include_str!("../page/panels/parts.js")),
     ("page/panels/board.js", include_str!("../page/panels/board.js")),
     ("page/panels/heat.js", include_str!("../page/panels/heat.js")),
     ("page/panels/checks.js", include_str!("../page/panels/checks.js")),
+    ("page/panels/played.js", include_str!("../page/panels/played.js")),
+    ("page/panels/signals.js", include_str!("../page/panels/signals.js")),
     ("page/sheet.js", include_str!("../page/sheet.js")),
     ("page/report-texts.js", include_str!("../page/report-texts.js")),
     ("page/kit/core.js", include_str!("../page/kit/core.js")),
@@ -67,23 +84,29 @@ const FILES: &[File] = &[
     ("page/kit/numbers.js", include_str!("../page/kit/numbers.js")),
     ("page/kit/style.js", include_str!("../page/kit/style.js")),
     ("page/kit/pack.js", include_str!("../page/kit/pack.js")),
-    (
-        "view/bodies.js",
-        concat!(
-            "import { Numbers, once, unpack } from \"../page/kit/pack.js\";\n",
-            include_str!("../view/bodies.js"),
-            "\nexport { BYTES, build, channels, faced, linear, mix, smooth, v3 };\n"
-        ),
-    ),
-    ("solids.js", concat!(include_str!("../../nihilo-motion/page/solids.js"), "\nexport { filmMath, filmSolid };\n")),
-    ("demo/sound.js", concat!(include_str!("../demo/sound.js"), "\nexport { Sound };\n")),
+    ("page/bodies.js", include_str!("../page/bodies.js")),
+    ("page/solids.js", include_str!("../page/solids.js")),
+    ("page/sound.js", include_str!("../page/sound.js")),
 ];
 /// Where a page may look for the program that serves it: on this computer alone. Whoever serves it to others takes another one.
 pub(crate) const LINK: &str = "ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:*";
 /// What runs beside the page: the simulation, its face, and what keeps it at the pace of the clock.
-const DEVICE: &str = concat!(include_str!("../demo/simulator.js"), include_str!("../page/device.js"), include_str!("../page/host.js"));
-const MACHINE: &str = concat!(include_str!("../watch/engine.js"), include_str!("../page/machine.js"), include_str!("../page/host.js"));
+const DEVICE: &str = concat!(include_str!("../page/simulator.js"), include_str!("../page/device.js"), include_str!("../page/host.js"));
+const MACHINE: &str = concat!(include_str!("../page/engine.js"), include_str!("../page/machine.js"), include_str!("../page/host.js"));
 const FILE: &str = "page.html";
+pub(crate) const NO_SCRIPTS: &str = "JavaScript is required. 需要启用 JavaScript。";
+
+/// What is known of a machine beside its shape.
+#[derive(Default)]
+pub(crate) struct Ran {
+    /// What the full simulation has recorded.
+    pub played: Option<Value>,
+    /// Stops of which nobody can tell whether they cut.
+    pub doubts: Vec<String>,
+    /// The page belongs to a package.
+    pub package: bool,
+    pub still: String,
+}
 
 /// Everything that is on a page.
 pub(crate) struct Page {
@@ -93,16 +116,33 @@ pub(crate) struct Page {
     pub worker: &'static str,
     /// The module of the simulation; empty where there is none.
     pub wasm: Vec<u8>,
+    /// What stands there for whoever runs no scripts.
+    pub still: String,
+    /// What is wrong with the way in which somebody wants it arranged.
+    pub wrong: Diags,
 }
 
-pub fn run(words: Option<&Table>, ctx: &mut Context) -> Done {
-    let words = words.map_or(Ok(Words::english()), |w| Words::read(&ctx.dir, w))?;
+/// The simulation of a device for its page, and what that has been tried with.
+pub type Moves = (Vec<u8>, small::Tried);
+
+/// What a page shows of a device beside its shape.
+pub(crate) struct Shown<'a> {
+    /// The project, whose `view.toml` arranges the page.
+    pub root: Option<&'a Path>,
+    pub report: Value,
+    /// The board has its tracks.
+    pub routed: bool,
+    /// All that the full simulation has recorded, to be played again.
+    pub runs: bool,
+}
+
+pub fn run(words: &Words, ctx: &mut Context) -> Done {
     let (root, page, mut out) = match Found::load(&ctx.dir)? {
-        Found::Machine(m) => match machine(&m, &words, ctx)? {
+        Found::Machine(m) => match machine(&m, words, true, Ran::default(), ctx)? {
             Ok((page, out)) => (m.root.clone(), page, out),
             Err(out) => return Ok(out),
         },
-        Found::Device(p) => match device(&words, ctx)? {
+        Found::Device(p) => match device(words, ctx)? {
             Ok((page, out)) => (p.root.clone(), page, out),
             Err(out) => return Ok(out),
         },
@@ -115,7 +155,7 @@ pub fn run(words: Option<&Table>, ctx: &mut Context) -> Done {
     nihilo_lang::replace_file(&dir.join("words.csv"), words.csv().as_bytes()).map_err(failed)?;
     out.diags.extend(words.missing());
     let size = html.len() as f64 / 1e6;
-    out.text = format!("build/{FILE}: open it in a browser; it is one file of {size:.1} MB and fetches nothing\n");
+    out.text = format!("build/{FILE}: open it in a browser; it is one file of {size:.1} MB and fetches nothing\n") + &out.text;
     out.result = json!({ "page": format!("build/{FILE}"), "bytes": html.len(), "what": page.data["what"] });
     Ok(out)
 }
@@ -136,6 +176,7 @@ pub(crate) fn document(p: &Page, link: &str) -> String {
         "policy" => policy.clone(),
         "title" => escaped(&p.name),
         "style" => STYLE.into(),
+        "still" => p.still.clone(),
         "data" => safe(p.data.to_string()),
         "worker" => safe(json!(p.worker).to_string()),
         "licence" => page::LICENCE.replace('<', "&lt;"),
@@ -144,6 +185,26 @@ pub(crate) fn document(p: &Page, link: &str) -> String {
         "script" => script.clone(),
         _ => String::new(),
     })
+}
+
+/// What a policy calls a piece of the page that it allows.
+pub(crate) fn hashed(text: &str) -> String {
+    format!("'sha256-{}'", base64::encode(&Sha256::digest(text)))
+}
+
+/// Without the empty flash of a chip, which is megabytes of 0xFF: what is left, and where how many bytes are missing.
+pub(crate) fn without_blank(wasm: &[u8]) -> (Vec<u8>, Vec<(usize, usize)>) {
+    const SHORTEST: usize = 256;
+    let (mut kept, mut blank, mut at) = (Vec::new(), Vec::new(), 0);
+    for run in wasm.chunk_by(|a, b| (*a == 0xff) == (*b == 0xff)) {
+        if run[0] == 0xff && run.len() >= SHORTEST {
+            blank.push((at, run.len()))
+        } else {
+            kept.extend_from_slice(run)
+        }
+        at += run.len();
+    }
+    (kept, blank)
 }
 
 fn spoken(words: &Words, said: &[String]) -> Value {
@@ -159,27 +220,36 @@ pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, O
         Err(outcome) => return Ok(Err(outcome)),
     };
     let mut found = Diags::default();
-    let moves = match compiled(&s, ctx) {
-        Ok((wasm, image)) => Some((wasm, small::tried(&s, &image, ctx)?)),
-        Err(e) if e.0.iter().any(|d| d.code == "T011") => return Err(e),
-        // One can look at a device whose firmware does not run yet.
-        Err(e) => {
-            found.extend(Diags(e.0.into_iter().map(|d| Diag { severity: Severity::Warning, ..d }).collect()));
-            None
-        }
-    };
+    let moves = moving(&s, &mut found, ctx)?;
     let mut k = Known::new(&s.design);
-    k.simulate(&s, Fidelity::Fast, &mut ctx.watch());
+    k.simulate_draft(&s, &mut ctx.watch());
     k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
     s.answered(&k.runs, k.physics.is_some());
-    let Some(page) = of_device(words, &s, &k, true, moves.as_ref())? else { return Ok(Err(s.outcome(k.found))) };
+    if k.layout.is_none() {
+        return Ok(Err(s.outcome(k.found)));
+    }
+    let page = quick(words, &s, &k, true, moves.as_ref())?;
     // What the board still lacks for the factory is no matter of the page.
-    k.found.0.retain(Diag::is_error);
-    for x in &mut k.found.0 {
+    k.found.0.retain(|x| x.is_error() || x.code == "S050");
+    for x in k.found.0.iter_mut().filter(|x| x.is_error()) {
         x.severity = Severity::Warning;
     }
     found.extend(k.found);
+    found.extend(page.wrong.clone());
     Ok(Ok((page, s.outcome(found))))
+}
+
+/// What moves in the page of a device. None where that cannot be made, with the reason among what was found: one can look at a device whose
+/// firmware does not run yet.
+pub(crate) fn moving(s: &Sound, found: &mut Diags, ctx: &mut Context) -> Result<Option<Moves>, Diags> {
+    match compiled(s, ctx) {
+        Ok((wasm, image)) => Ok(Some((wasm, small::tried(s, &image, ctx)?))),
+        Err(e) if e.0.iter().any(|d| d.code == "T011") => Err(e),
+        Err(e) => {
+            found.extend(Diags(e.0.into_iter().map(|d| Diag { severity: Severity::Warning, ..d }).collect()));
+            Ok(None)
+        }
+    }
 }
 
 /// The simulation of a device for its page, and the same small form for this computer.
@@ -193,50 +263,73 @@ pub(crate) fn compiled(s: &Sound, ctx: &mut Context) -> Result<(Vec<u8>, Image),
     Ok((wasm, image))
 }
 
-/// From as much as is known: nothing without a board, whose parts at least have to stand somewhere. `routed`: it has its tracks.
-/// `moves`: its simulation, and what that has been tried with.
-pub(crate) fn of_device(
-    words: &Words,
-    s: &Sound,
-    k: &Known,
-    routed: bool,
-    moves: Option<&(Vec<u8>, small::Tried)>,
-) -> Result<Option<Page>, Diag> {
-    let (d, Some(layout)) = (&s.design, &k.layout) else { return Ok(None) };
-    let setup = Setup::of(d, moves.map_or(&small::Tried::default(), |m| &m.1))?;
-    let mut said = demo::sentences(d, &setup);
-    // The parts and the modules on the first level of the tree.
-    let named: BTreeSet<&str> = d.parts.iter().filter_map(|p| p.path.split('.').next()).collect();
-    said.extend(named.into_iter().filter(|n| words.knows(n)).map(String::from));
-    // Those of several devices are played by `sim` alone, and stand among what was verified.
-    said.extend(d.scenarios.iter().filter(|x| x.nodes > 1).map(|x| x.name.clone()));
-    let meters = meters(d);
-    let mut model = json!(view::bodies(d, layout, k.enclosure.as_ref(), &k.around));
-    model["routed"] = json!(routed);
-    let own = moves
-        .is_some()
-        .then(|| json!({ "kind": "own", "can": ["begin", "set", "say", "run", "rate"], "setup": told_by_name(d, &setup, &meters) }));
-    let mut report = view::told(&k.scene(d, &s.remarks(&k.found), false));
+/// The page while somebody works on the device: with what is known at the moment, and with no runs but those in the page itself.
+pub(crate) fn quick(words: &Words, s: &Sound, k: &Known, routed: bool, moves: Option<&Moves>) -> Result<Page, Diag> {
+    let (d, found) = (&s.design, s.remarks(&k.found));
+    let scene = k.scene(d, &found, false);
+    let mut report = view::told(&scene);
     if k.runs.is_empty() {
         report = report_of(&s.project).unwrap_or(report);
     } else {
         keep_report(&s.project, Seen::Draft, &report);
     }
+    of_device(words, &scene, Shown { root: Some(&s.project.root), report, routed, runs: false }, moves)
+}
+
+/// A device without a board has only its parts and what they do.
+pub(crate) fn of_device(words: &Words, s: &Scene, shown: Shown, moves: Option<&Moves>) -> Result<Page, Diag> {
+    let d = s.design;
+    let setup = moves.map_or_else(|| Ok(Setup::seen(d, &small::Tried::default())), |m| Setup::of(d, &m.1))?;
+    let mut said = setup::sentences(d, &setup);
+    // The parts and the modules on the first level of the tree.
+    let named: BTreeSet<&str> = d.parts.iter().filter_map(|p| p.path.split('.').next()).collect();
+    said.extend(named.into_iter().filter(|n| words.knows(n)).map(String::from));
+    // Those that the page cannot play itself stand among what was verified.
+    said.extend(d.scenarios.iter().map(|x| x.name.clone()).filter(|n| !setup.stories.iter().any(|s| s.name == *n)));
+    let meters = meters(d);
+    let model = s.layout.map(|l| {
+        let mut model = json!(view::bodies(d, l, s.enclosure, s.around));
+        model["routed"] = json!(shown.routed);
+        model
+    });
+    // Whoever runs no scripts sees at least the board.
+    let sides = |m: &Value| {
+        ["top", "bottom"].map(|side| format!("<img alt=\"{side}\" src=\"{}\">", m["board"][side].as_str().unwrap_or_default())).concat()
+    };
+    let still = view::still(s) + &model.as_ref().filter(|_| shown.runs).map(sides).unwrap_or_default();
+    let own = moves
+        .is_some()
+        .then(|| json!({ "kind": "own", "can": ["begin", "set", "say", "run", "rate"], "setup": told_by_name(d, &setup, &meters) }));
+    let boards: Vec<Value> = model.iter().map(|_| json!({ "link": 0, "parts": d.parts.len(), "model": 0 })).collect();
+    let mut what = what_device(d, &setup, &meters);
+    if boards.is_empty() {
+        // Nothing stands anywhere.
+        for thing in what["things"].as_array_mut().into_iter().flatten().filter_map(Value::as_object_mut) {
+            thing.remove("place");
+        }
+    }
+    let (arranged, wrong) = shown.root.map_or_else(Default::default, |root| arranged::read(root, &what, &[]));
     let data = json!({
-        "about": { "kind": "device", "name": d.name, "brief": d.brief, "from": { "board": from(d.said(&["board"]), ""), "case": from(d.said(&["enclosure"]), "") } },
+        "arranged": arranged,
+        "about": {
+            "kind": "device", "name": d.name, "brief": d.brief, "version": d.version, "package": s.package,
+            "from": { "board": from(d.said(&["board"]), ""), "case": from(d.said(&["enclosure"]), "") },
+        },
         "words": spoken(words, &said),
         "scene": {
-            "links": [{ "name": d.name, "parent": null, "moves": "Not", "pose": Pose::NONE, "stands": Pose::NONE }],
+            "links": [{ "name": d.name, "parent": null, "moves": "Not", "pose": Pose::NONE, "stands": standing(d) }],
             "shapes": [],
-            "models": [model],
-            "boards": [{ "link": 0, "parts": d.parts.len(), "model": 0 }],
+            "models": model.into_iter().collect::<Vec<_>>(),
+            "boards": boards,
         },
-        "what": what_device(d, &setup, &meters),
+        "what": what,
         "own": own,
         "found": [],
-        "report": [report],
+        "report": [shown.report],
+        "played": (shown.runs && !s.runs.is_empty()).then(|| view::runs::played(s)),
     });
-    Ok(Some(Page { name: d.name.clone(), data, worker: DEVICE, wasm: moves.map(|m| m.0.clone()).unwrap_or_default() }))
+    let wasm = moves.map(|m| m.0.clone()).unwrap_or_default();
+    Ok(Page { name: d.name.clone(), data, worker: DEVICE, wasm, still, wrong })
 }
 
 /// What [`Setup`] has by numbers, with the names of the description beside them.
@@ -315,11 +408,32 @@ fn parts(d: &Design, does: &BTreeSet<PartId>, board: usize, before: &str, dir: &
     out
 }
 
+/// How a device stands in the picture: on the side that its case stands on, with the lid to whoever looks, or else flat.
+fn standing(d: &Design) -> Pose {
+    let half = std::f64::consts::FRAC_1_SQRT_2;
+    // About the upright axis until the side is in front, then that side goes down.
+    let (c, s) = match d.enclosure.as_ref().and_then(|e| e.stands_on) {
+        None => return Pose::NONE,
+        Some(Side::Bottom) => (1.0, 0.0),
+        Some(Side::Left) => (half, half),
+        Some(Side::Top) => (0.0, 1.0),
+        Some(Side::Right) => (half, -half),
+    };
+    Pose { turn: Turn([half * c, half * c, -half * s, half * s]), ..Pose::NONE }
+}
+
 // ---------------------------------------------------------------- a machine
 
-pub(crate) fn machine(project: &MachineProject, words: &Words, ctx: &mut Context) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
+/// `own`: with a simulation in the page, if there is a joints.toml for it.
+pub(crate) fn machine(
+    project: &MachineProject,
+    words: &Words,
+    own: bool,
+    ran: Ran,
+    ctx: &mut Context,
+) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
     let cache = std::env::var_os("NIHILO_CACHE").map_or_else(|| project.root.join("build/cache"), PathBuf::from);
-    let mut ready = match machine_page::ready(project, Path::new(&cache))? {
+    let mut ready = match machine_page::ready(project, own.then_some(Path::new(&cache)))? {
         Ok(ready) => ready,
         Err((diags, sources)) => return Ok(Err(Outcome { refused: true, diags, sources, ..Outcome::default() })),
     };
@@ -327,7 +441,8 @@ pub(crate) fn machine(project: &MachineProject, words: &Words, ctx: &mut Context
     let models = models(&ready, &m, ctx);
     // What `fab` or a page of the board itself has found out. Whoever looks at a machine does not wait for it.
     let reports: Vec<Option<Value>> = ready.c.devices.iter().map(|u| report_of(&u.project)).collect();
-    let (boards, plain) = boards(&m, &ready, &models.0);
+    let (mut boards, plain) = boards(&m, &ready, &models.0);
+    real_for_stand_ins(&m, &mut ready, &mut boards);
     ready.diags.extend(models.1);
     for (link, solid) in plain {
         ready.film.links[link].solids.push(solid);
@@ -352,17 +467,23 @@ pub(crate) fn machine(project: &MachineProject, words: &Words, ctx: &mut Context
         None => (Value::Null, "", Vec::new()),
     };
     let used: Vec<&Value> = models.0.iter().flatten().collect();
+    let units: Vec<&str> = m.units.iter().map(|u| u.name.as_str()).collect();
+    let (arranged, wrong) = arranged::read(&project.root, &what, &units);
     let data = json!({
-        "about": { "kind": "machine", "name": m.name, "brief": m.brief },
+        "arranged": arranged,
+        "about": { "kind": "machine", "name": m.name, "brief": m.brief, "version": m.version, "package": ran.package, "doubts": ran.doubts },
         "words": spoken(words, &said),
-        "scene": { "links": links, "around": film.around, "shapes": film.shapes, "models": used, "boards": boards },
+        "scene": { "links": links, "whole": film.whole, "around": film.around, "shapes": film.shapes, "models": used, "boards": boards },
         "what": what,
         "own": own,
         "found": [],
+        "played": ran.played,
         "report": boards.iter().map(|b| b["unit"].as_u64().and_then(|u| reports[m.units[u as usize].design].clone())).collect::<Vec<_>>(),
     });
-    let out = Outcome { diags: ready.diags, sources: ready.c.sources.clone(), ..Outcome::default() };
-    Ok(Ok((Page { name: m.name.clone(), data, worker, wasm }, out)))
+    let still = if ran.still.is_empty() { format!("<h1>{}</h1><p>{NO_SCRIPTS}</p>", escaped(&m.name)) } else { ran.still };
+    ready.diags.extend(wrong.clone());
+    let out = Outcome { diags: ready.diags, sources: ready.c.sources.clone(), text: ready.told, ..Outcome::default() };
+    Ok(Ok((Page { name: m.name.clone(), data, worker, wasm, still, wrong }, out)))
 }
 
 /// The board of each design as it is laid out, and why some are missing. One that stands by itself has its case, one in a machine has
@@ -370,9 +491,9 @@ pub(crate) fn machine(project: &MachineProject, words: &Words, ctx: &mut Context
 fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<Option<Value>>, Diags) {
     let mut found = Diags::default();
     let mut one = |(i, used): (usize, &nihilo_lang::Used)| {
-        let mut units = m.units.iter().filter(|u| u.design == i).peekable();
+        let mut units = m.units.iter().filter(|u| u.design == i && has_board(&m.designs[i])).peekable();
         units.peek()?;
-        let alone = units.all(|u| u.mount.is_none());
+        let (alone, none) = (units.all(|u| u.mount.is_none()), view::Beside::default());
         let mut progress = |line: &str| (ctx.progress)(&format!("{}: {line}", used.place));
         let mut inner = Context { dir: used.project.root.clone(), progress: &mut progress, cancel: ctx.cancel.clone() };
         let (mut k, mut routed) = (Known::default(), false);
@@ -385,7 +506,8 @@ fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<O
             found.push(Diag::warning("E011", text).help(format!("`nihilo fab -C {}` says why", used.place)));
             return None;
         };
-        let mut model = json!(view::bodies(&s.design, layout, k.enclosure.as_ref().filter(|_| alone), if alone { &k.around } else { &[] }));
+        let mut model =
+            json!(view::bodies(&s.design, layout, k.enclosure.as_ref().filter(|_| alone), if alone { &k.around } else { &none }));
         model["routed"] = json!(routed);
         Some(model)
     };
@@ -393,7 +515,7 @@ fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<O
     (all, found)
 }
 
-/// Where the boards are, and those of which nobody knows more than their size as plates on their links. `unit` is the index of the unit.
+/// Where the boards are, and as simple solids on their links those of which nobody knows more than their size and those that have none. `unit` is the index of the unit.
 fn boards(m: &Machine, ready: &machine_page::Ready, models: &[Option<Value>]) -> (Vec<Value>, Vec<(usize, Solid)>) {
     let (mut out, mut plain) = (Vec::new(), Vec::new());
     for (i, u) in m.units.iter().enumerate() {
@@ -406,12 +528,37 @@ fn boards(m: &Machine, ready: &machine_page::Ready, models: &[Option<Value>]) ->
             let model = models[..u.design].iter().flatten().count();
             out.push(json!({ "unit": i, "link": place.map(|p| p.0), "pose": pose, "parts": d.parts.len(), "model": model }));
         } else if let Some((link, at)) = place {
-            let half = size.map(|x| x / 2.0);
-            let pose = at.carry(Pose::NONE.moved([0.0, 0.0, half[2]]));
-            plain.push((link, Solid { name: u.name.clone(), pose, shape: Shape::Box { half }, hard: false }));
+            plain.extend(simply(d, &u.name, at).into_iter().map(|s| (link, s)));
         }
     }
     (out, plain)
+}
+
+/// A solid that only stands for a board is not there where the board itself is drawn, and the board comes apart as it would have.
+fn real_for_stand_ins(m: &Machine, ready: &mut machine_page::Ready, boards: &mut [Value]) {
+    let Some(bodies) = &ready.c.bodies else { return };
+    let mut gone: Vec<(usize, usize)> = Vec::new();
+    for board in boards.iter_mut() {
+        let Some(u) = board["unit"].as_u64().map(|u| &m.units[u as usize]) else { continue };
+        let (Some(name), Some((link, at))) = (&u.stand_in, &u.mount) else { continue };
+        let Some(body) = &m.links[*link].body else { continue };
+        let (link, pieces) = (ready.moving.links[*link], solids_and_skins(body, &bodies.assemblies));
+        let worn = &ready.film.links[link].skins;
+        // A link that is drawn as something else wears none of them.
+        if worn.len() != pieces.len() {
+            continue;
+        }
+        let far = |i: usize| (0..3).map(|k| (pieces[i].pose.at_mm[k] - at.at_mm[k]).powi_(2)).sum::<f64>();
+        let own = (0..pieces.len()).filter(|i| pieces[*i].name == *name && !gone.contains(&(link, *i)));
+        if let Some(i) = own.min_by(|a, b| far(*a).total_cmp(&far(*b))) {
+            board["out"] = json!(worn[i].out);
+            gone.push((link, i));
+        }
+    }
+    gone.sort_unstable();
+    for (link, i) in gone.into_iter().rev() {
+        ready.film.links[link].skins.remove(i);
+    }
 }
 
 /// As [`what_device`], for a machine whose joints are a few numbers each, or nothing but places. A link and its joint often have one name,
@@ -478,4 +625,33 @@ fn what_machine(m: &Machine, ready: &machine_page::Ready, boards: &[Value]) -> V
         "scenarios": plans.iter().map(|p| json!({ "name": p["name"], "seconds": p["seconds"] })).collect::<Vec<_>>(),
         "tree": film.links.iter().enumerate().map(link).chain(units(None)).collect::<Vec<_>>(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The side that is meant goes down, and the lid looks at whoever sees the page, who stands where y is least.
+    #[test]
+    fn a_device_stands_as_it_is_used() {
+        let mut d = Design::default();
+        let near = |a: [f64; 3], b: [f64; 3]| (0..3).all(|k| (a[k] - b[k]).abs() < 1e-12);
+        d.enclosure = Some(EnclosureSpec::default());
+        assert!(near(standing(&d).apply([0.0, 0.0, 1.0]), [0.0, 0.0, 1.0]));
+        for (side, out) in
+            [(Side::Left, [-1.0, 0.0, 0.0]), (Side::Right, [1.0, 0.0, 0.0]), (Side::Top, [0.0, 1.0, 0.0]), (Side::Bottom, [0.0, -1.0, 0.0])]
+        {
+            d.enclosure = Some(EnclosureSpec { stands_on: Some(side), ..EnclosureSpec::default() });
+            let stands = standing(&d);
+            assert!(near(stands.apply(out), [0.0, 0.0, -1.0]) && near(stands.apply([0.0, 0.0, 1.0]), [0.0, -1.0, 0.0]), "{side:?}");
+        }
+    }
+
+    #[test]
+    fn empty_flash_is_left_out() {
+        let wasm = [&[1, 255, 2][..], &[255; 300], &[3], &[255; 255], &[4], &[255; 256]].concat();
+        let (kept, blank) = without_blank(&wasm);
+        assert_eq!((kept.len(), &blank[..]), (3 + 1 + 255 + 1, &[(3, 300), (560, 256)][..]));
+        assert_eq!(wasm.len(), kept.len() + 556);
+    }
 }

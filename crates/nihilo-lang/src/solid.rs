@@ -19,10 +19,10 @@ use std::rc::Rc;
 
 pub(crate) const SOLID_WORDS: &[&str] = &[
     "brief", "material", "made", "bought", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel", "gear", "hold",
-    "load", "flange", "thin", "file", "like", "turn",
+    "load", "flange", "thin", "file", "like", "turn", "down",
 ];
 /// What a solid may say beside a `file`: the rest asks for sides that have no names there.
-const FILE_WORDS: &[&str] = &["brief", "material", "made", "bought", "color", "thin", "file", "hole"];
+const FILE_WORDS: &[&str] = &["brief", "material", "made", "bought", "color", "thin", "file", "hole", "down"];
 /// What a 1 in an STL may be, mm.
 const UNITS: &Words<f64> = &[("mm", 1.0), ("cm", 10.0), ("m", 1000.0), ("inch", 25.4)];
 /// What the `mount` of a part may ask of the solid it is put into.
@@ -76,11 +76,11 @@ pub(crate) fn solid(
     };
     let before = diags.0.len();
     let block = n.block.as_deref().unwrap_or(&[]);
-    once(block, &["brief", "material", "made", "bought", "color", "file", "like"], diags);
+    once(block, &["brief", "material", "made", "bought", "color", "file", "like", "down"], diags);
     let from_file = block.iter().any(|s| matches!(&s.kind, StmtKind::Node(n) if n.head.text == "file"));
     let own = |s: &Stmt| {
         Diag::error("E020", "a solid from a file is taken as it is").at(&s.span).help(
-        "do this in the program that drew the file, where its faces have names; beside `file` there may be material, made, color, bought, thin, brief and the holes that it has",
+        "do this in the program that drew the file, where its faces have names; beside `file` there may be material, made, down, color, bought, thin, brief and the holes that it has",
     )
     };
     let mut r = Reader { solid: SolidSpec::new(name, ""), find, gears, before: above };
@@ -111,6 +111,17 @@ pub(crate) fn solid(
         }
     }
     let solid = r.solid;
+    if solid.down.is_some() {
+        let said = |s: &&Stmt| matches!(&s.kind, StmtKind::Node(n) if n.head.text == "down");
+        let at = block.iter().find(said).map_or(&n.head.span, |s| &s.span);
+        if solid.made != Made::Printed || solid.stock.is_some() {
+            let e = Diag::error("E031", format!("{} is not printed, so nothing of it lies on the bed of a printer", solid.name)).at(at);
+            diags.push(e.help("leave `down` away, or say `made printed`"));
+        } else if !solid.loads.is_empty() && solid.down != Some((2, false)) {
+            let e = Diag::error("E031", format!("{} bears a load, which is computed for layers along z", solid.name)).at(at);
+            diags.push(e.help("draw it so that this side looks down and say `down back z`, or leave `down` away"));
+        }
+    }
     let errors = diags.0[before..].iter().any(Diag::is_error);
     (!errors).then_some(solid)
 }
@@ -144,6 +155,7 @@ impl Reader<'_> {
                 self.solid.stock = Some(Stock { what, kg: grams / 1000.0 });
             }
             "color" => self.solid.color = a.colour()?,
+            "down" => self.solid.down = Some(axis(&mut a)?),
             "material" => {
                 self.solid.material = material(a.next("a material in quotes")?)?.name.into();
             }

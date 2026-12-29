@@ -294,42 +294,6 @@ pub fn resistor(d: &mut Design, name: &str, a: NetId, b: NetId, ohms: f64) {
     wire(d, PinRef { part, pin: 1 }, b);
 }
 
-/// A type of part that no source mentions and nobody buys.
-pub fn extra_def(name: &str, pins: Vec<PinDef>) -> PartDef {
-    PartDef {
-        name: name.into(),
-        package: String::new(),
-        version: String::new(),
-        brief: String::new(),
-        class: PartClass::Harness,
-        pins,
-        ports: Vec::new(),
-        functions: Vec::new(),
-        footprints: Vec::new(),
-        body: Body::default(),
-        ratings: Ratings::default(),
-        needs: Vec::new(),
-        stimuli: Vec::new(),
-        params: Vec::new(),
-        behavior: None,
-        through: None,
-        drivers: Vec::new(),
-        accessories: Vec::new(),
-        mates: Vec::new(),
-        off_board: false,
-        plug: None,
-        plug_pins: Vec::new(),
-        plug_varies: None,
-        mass_g: None,
-        forgets: None,
-        assumes: Vec::new(),
-        fails: Vec::new(),
-        tells_temperature: false,
-        lens: None,
-        span: None,
-    }
-}
-
 /// Adds a part behind all others, so that no number changes. Its pins are free.
 pub fn add_part(d: &mut Design, path: &str, def: PartDef, elements: Vec<Element>) -> PartId {
     let pins = vec![None; def.pins.len()];

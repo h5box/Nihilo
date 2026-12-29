@@ -3,7 +3,7 @@
 mod fake;
 
 use nihilo_ir::NodeReport;
-use nihilo_native::{RunOptions, findings, run_scenario};
+use nihilo_native::{Image, RunOptions, findings, run_scenario};
 
 const DEVICE: &str = r#"
 use passive
@@ -160,4 +160,143 @@ fn counts_are_those_of_the_report() {
         assert!(t == 0.0 || !whole[0].waves.is_empty() && !whole[0].frames.is_empty() && !whole[0].consoles.is_empty());
         assert_eq!(s.counts().unwrap(), whole.into_iter().map(recorded).collect::<Vec<_>>());
     }
+}
+
+/// A transistor that opens slowly in front of a capacitor leaves `C U^2 / 2` in itself, however slowly it does so. Its current stays small, its
+/// second is cool, and nobody has asked whether it bears that at 24 V: so it is said. With a small one nothing is.
+#[test]
+fn a_transistor_that_opens_slowly_is_named() {
+    let source = "use passive
+use transistor/ao4407a
+use world/bench-supply
+device Slow {
+    net VIN 24V
+    net OUT
+    net GATE
+    net GND ground
+    q: Ao4407a
+    q.S -- VIN
+    q.D -- OUT
+    q.G -- GATE
+    VIN -- rs: Res(100k) -- GATE
+    VIN -- cg: Cap(1uF, volts: 25V) -- GATE
+    GATE -- rg: Res(100k) -- GND
+    OUT -- load: Cap(22uF, volts: 25V) -- GND
+    harness { bench: BenchSupply }
+    bench.P -- VIN
+    bench.N -- GND
+}
+scenario opens for 2s { set bench.volts 24V }
+";
+    let p = fake::project(source);
+    let of = |times: f64| {
+        let mut d = fake::compile(&p);
+        let load = d.part_by_path("load").unwrap();
+        for e in &mut d.parts[load].elements {
+            e.params.entry("farads".into()).and_modify(|f| *f *= times);
+            // The formula is that of a capacitor that keeps its size.
+            e.params.insert("v_half".into(), 0.0);
+        }
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let r = run_scenario(&mut fake::start(&image, &d, &d.scenarios[0]), &d, &d.scenarios[0], &RunOptions::default()).unwrap();
+        let heat = r.nodes[0].parts[d.part_by_path("q").unwrap()].burst_joules;
+        let found: Vec<_> = findings(&d, &[r]).0.into_iter().filter(|x| x.code != "S033").collect();
+        (heat, found)
+    };
+    let (heat, found) = of(100.0);
+    println!("{heat} J: {found:?}");
+    let whole = 22e-6 * 100.0 * 24.0 * 24.0 / 2.0;
+    assert!(heat > 0.8 * whole && heat < 1.02 * whole, "{heat} of {whole} J");
+    assert_eq!(found.iter().map(|x| x.code.as_str()).collect::<Vec<_>>(), ["S051"], "{found:?}");
+    assert!(found[0].message.starts_with("q turns 59"), "{found:?}");
+    let (heat, found) = of(1.0);
+    assert!(heat < 1.02 * whole / 100.0 && found.is_empty(), "{heat} J: {found:?}");
+}
+
+const BREEZE: &str = r#"
+use passive
+use world/usb-host
+part Chip {
+    class other
+    pin 1 A passive
+    pin 2 B passive
+    model { resistor inner A B ohms 1000ohm }
+    rating { theta-ja 600C/W; theta-jb 5C/W; junction ..100C }
+    footprint "F" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+    body 2mm x 2mm x 1mm
+}
+device Breeze {
+    net VBUS 5V
+    net GND ground
+    r: Chip
+    r.A -- VBUS
+    r.B -- GND
+    harness { host: UsbHost }
+    host.VBUS -- VBUS
+    host.GND -- GND
+    host.CC1 -- rcc: Res(5.1k) -- GND
+}
+scenario comes-and-goes for 4s {
+    at 1s pulse host.volts 12V for 500ms
+    at 500ms air 5m/s
+    at 3.2s air 0m/s
+}
+scenario still for 1s { set host.volts 12V }
+scenario windy for 1s { set host.volts 12V; air 5m/s }
+scenario stops for 2s { set host.volts 12V; air 5m/s; at 1s air 0m/s }
+scenario notices for 2s { set host.volts 12V; air 5m/s; at 1s air 0m/s; at 1.4s set host.volts 0V }
+"#;
+
+/// 1 kohm takes 25 mW from 5 V and 144 mW from 12 V. What it takes counts for the air in which it does.
+#[test]
+fn every_stretch_of_air_has_its_own_load() {
+    let p = fake::project(BREEZE);
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let run = |name: &str| {
+        let sc = d.scenarios.iter().find(|s| s.name == name).unwrap();
+        run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap()
+    };
+    let part = d.part_by_path("r").unwrap();
+    let r = run("comes-and-goes");
+    let airs = &r.nodes[0].airs;
+    let near =
+        |mw: f64, watts: f64| assert!((watts * 1e3 - mw).abs() < 0.01 * mw + 0.001, "{} mW, {mw} mW are right: {airs:#?}", watts * 1e3);
+    assert_eq!(airs.iter().map(|a| (a.at, a.speed)).collect::<Vec<_>>(), [(0.0, 0.0), (0.5, 5.0), (3.2, 0.0)]);
+    // A host gives nothing before it has seen the cable for a while.
+    assert!((5e-3..25e-3).contains(&airs[0].parts[part].avg_watts), "{airs:#?}");
+    near((25.0 * 2.2 + 144.0 * 0.5) / 2.7, airs[1].parts[part].avg_watts);
+    // Its first second begins with it, half a second before the load.
+    near((25.0 + 144.0) / 2.0, airs[1].parts[part].second_watts);
+    near(25.0, airs[1].end.watts[part]);
+    assert_eq!((airs[0].parts[part].second_watts, airs[2].parts[part].second_watts), (0.0, 0.0));
+    near(25.0, airs[2].end.watts[part]);
+    let whole = airs.iter().map(|a| a.seconds * a.parts[part].avg_watts).sum::<f64>() / 4.0;
+    near(whole * 1e3, r.nodes[0].parts[part].avg_watts);
+    // 144 mW and 600 K/W are 86 K, which this chip does not bear in still air. How warm it gets in a wind its data sheet does not say.
+    let hot = |name: &str| findings(&d, &[run(name)]).0.iter().any(|x| x.code == "S003" && x.message.contains("hottest day"));
+    assert_eq!(["still", "windy", "stops", "notices"].map(hot), [true, false, true, false]);
+    assert!(run("still").nodes[0].airs.is_empty());
+}
+
+/// A look at a hundredth of a second is for the heat of the few parts that a surge may break. A device of three hundred parts that is
+/// attacked for twenty minutes keeps 750 MB of answers otherwise.
+#[test]
+fn looks_for_bursts_are_small() {
+    let p = fake::project(PLUG);
+    let d = fake::compile(&p);
+    let dir = fake::own_file("bursts");
+    let _ = std::fs::remove_dir_all(&dir);
+    let answers = Some(nihilo_native::session::Keeping { dir: dir.clone(), check: None });
+    let image = Image { answers, ..nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default()))) };
+    let mut s = fake::start(&image, &d, &d.scenarios[0]);
+    let r = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap();
+    drop(s);
+    let own = std::fs::read_dir(&dir).unwrap().next().unwrap().unwrap().path();
+    let size: u64 = std::fs::read_dir(&own).unwrap().map(|f| f.unwrap().metadata().unwrap().len()).sum();
+    println!("{size} bytes for 100 looks");
+    assert!(size < 100 * 100, "{size} bytes for 100 looks");
+    let looked = |path: &str| r.nodes[0].parts[d.part_by_path(path).unwrap()].burst_joules > 0.0;
+    assert_eq!((looked("d"), looked("rcc")), (true, false));
+    let _ = std::fs::remove_dir_all(&dir);
 }

@@ -65,7 +65,7 @@ impl Lab {
             ("crates/nihilo-native/tests/stm32", "tests/"),
         ];
         sources.iter().for_each(|(from, prefix)| files(&Path::new(ROOT).join(from), prefix, &mut list));
-        let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("stm32")).unwrap();
+        let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("stm32")).unwrap();
         let dir = cc.directory(list).unwrap();
         let mut flags: Vec<String> = HOST_FLAGS.iter().map(|s| s.to_string()).collect();
         flags.extend([

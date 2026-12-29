@@ -59,7 +59,9 @@ body diode runs from drain to source.
 
 ```
 target = ramp · (volts + line (vin - volts))
-io     = max(0, min((target - vout)/out_ohms, (vin - dropout_volts - vout)/dropout_ohms, most))
+io     = max(0, min((target - vout)/out_ohms, (vin - dropout_volts - vout)/dropout_ohms, most,
+                    limit · (vin - 0.5 V) / (wakes - 0.5 V)  with iq above 0))
+wakes  = clamp(0.9 en_volts, 0.55 V, 1 V)                       en_volts = 0: 0.9 V
 iin    = io + iq · clamp(2 vin / 1 V - 1, 0, 1)
 most   = limit                                                  short = 0
        = short + (limit - short) · clamp(vout / volts, 0, 1)    otherwise
@@ -69,7 +71,8 @@ most   = limit                                                  short = 0
 
 `ramp` rises linearly from 0 to 1 in `soft_start` seconds while enabled and is 0
 otherwise. Enabled means `ven > en_volts` or, where that is 0, `vin > 1 V`, with 10 %
-hysteresis. Up to 0.5 V no chip conducts, so the 0.2 V of a meter see none.
+hysteresis. Up to 0.5 V no chip that lives on its input conducts, whatever its enable pin says, and it can give its limit
+from where one whose enable pin hangs at its input is on: so the 0.2 V of a meter see none, and one whose lost supply is fed through the diode of its enable pin stands still.
 Corners are rounded by at most 1 mA; `io` is below 1 µA at `vout ≥ target`. The
 loop itself is ideal: no load-step undershoot beyond `out_ohms`, no thermal
 shutdown.
@@ -150,7 +153,7 @@ What the motor induces is left out of that. All of them are taken to have the sa
 Within a round the current goes no further than to the next bend of `vm(i)`, which falls
 everywhere. Without that two rounds can send each other from one side of a steep piece to the other.
 
-**pair** Two n-channel transistors whose driver says how they switch (`nh_half_bridge()`) become such
+**pair** Two n-channel transistors whose driver says how they switch (`nh_half_bridge()`), and at whose shunt nobody else measures, become such
 a bridge as well, whose switches, edges and diodes are those of the transistors. The gates stay low
 and the capacitances at the middle are left out of the circuit; what they do is part of the edges.
 For each edge, with `I` the current at that edge out of the ripple (`i - r` or `i + r`), positive if
@@ -277,7 +280,8 @@ formula could get wrong, so they do not make steps shorter.
 
 What a cluster took from a net and what the net was told of it are compared whenever the two meet again. Where a net of
 1 µF or more is off by more than 0.3 V for that, at a current of more than 1 mA, the simulation ends and says so (S020).
-What stays below is made up for in the next steps. A signal cluster that slept for 0.15 s behind 62 Ω and a diode was seen
+What stays below is made up for in the next steps: what is older than the last point of the supplies over as long a time as it took to
+gather, where at once would be out of all proportion, and else within the step in which it is found. A signal cluster that slept for 0.15 s behind 62 Ω and a diode was seen
 to be off by 1.2 µC when its supply went: the last half millivolt counts for all of its sleep.
 
 What remains falls apart into **signal clusters** that share no free node. They see
@@ -352,7 +356,8 @@ stay within `2 · band` of those of the circuit solved as one system. For that t
 clusters use the step tolerances of `Exact` in both cases. Between the units of a machine that is not so while a
 cable rings: with 1 µF at both ends of 1 m, a jump of 2 A and a swing of 4 V the units are up to 66 mV (`Fast`) or
 16 mV (`Exact`) off ngspice, which is no more than when all are solved as one. A question for a voltage does not
-cause an exchange.
+cause an exchange. In the calmer three units of `machine_cable.rs` the worst supply is 7.0 mV (`Exact`) off ngspice, where 10 mV are allowed.
+It was 4.5 mV with half as many steps again, most of them of some picoseconds, in which the mean of the cable was reckoned anew each time.
 
 ## Integration
 
@@ -466,10 +471,24 @@ each of these has a reason why nobody at a plug, no input of the firmware, no ey
 | what | why it may |
 |---|---|
 | A cluster without coil, battery, amplifier and contact that may draw an arc and with less than 1 nF, no capacitor of which takes more than 2 us through the resistors beside it, is where it comes to rest, 1 ns after a change | With a pull-up of 10 kohm that is 10 us of a rise that ends at the same voltage. Its inputs still hear of the edge when the rise gets to their level, for a controller of a bus waits for that: one step of 100 ns tells the time constant of each node, once for each solution that is kept. Below 10 ns they hear at once. What its capacitances take is not counted. A line that has been let go comes to its rest in a millisecond; who pulls it before is heard by the time constant of that pull, counted from where the line was let go |
+| A bus on which many boards hang may have 1 nF for every eight supplies that it touches | 60 m with 61 transceivers have 7.6 nF, and between two resistors of 120 ohm they are over in half a microsecond. Of a node that seems to take more than 20 us a second step of 20 us says whether it does: on such a line some stand still at first while the others go up and down |
+| What a board has behind capacitors of 10 uF is solved apart from the line that more than three boards hang on (`is_long_line` in `src/circuit/plan.rs`) | Whenever one of 60 controllers woke at a byte, the volts of all boards were solved anew |
 | It keeps its last four solutions by the state of its pins | Nothing else in it has changed, or they are forgotten |
+| Whoever reads the volts of such a cluster gets where they are on their way there. One of whose nodes takes more than 20 us goes in steps from then on | The first number of a converter behind a foil or a pull-up is another one than the next |
+| While a source is on a ramp such a cluster is solved 64 times | Its currents bend where a diode begins to conduct, and the two ends of a surge say nothing of that |
+| A cluster that drags behind a supply which drifts has drifted with it since its last word, and not jumped at its end; a supply that jumped lies at the end where its mean says | The divider at FB of a converter was behind by all of the way of each word, and its output 30 mV too high |
+| A supply tells its word when an input behind a divider of it turns, and not first when it has gone its band | At 5 V that a broken charger raises by 50 mV in each microsecond a protection switched off a microsecond late |
+| Where a pin tells less than 0.8 of the usual step apart, its cluster is held closer by as much and by 0.3 more, and rests as much later | What a load of a scale leaves behind in the filter was 64 steps of a converter with 24 bits |
 | All others go on in steps whose first after a jump is 1 us, and in finer ones where an input listens | What is over by then no sampled input sees. The charge that flows meanwhile is counted. The time of an edge is that of the parabola through three points, for a slow enable pin says when a whole module starts |
+| Where an input turns, that first step is 3 ns | On a straight line over 1 us each beat of a bus came half a microsecond late, and the gate of a transistor has its delay in nanoseconds |
+| What the supplies of a cluster give in a step may be off by 5 % between the formula of the step and its two ends | A source that comes down in a millisecond moves no voltage behind a clamp, but its current goes from all to nothing |
+| The current of a coil that a model asks for is solved to 0.05 %, and both ends of a resistor that one asks for to 1 mV and 1 ‰ | An ear at a loudspeaker hears the square of it |
+| Where a model asks for the current of a resistor beside a coil, that coil is solved to 0.1 % after its switch has turned, and so is what flows into a capacitor with a resistance | From two looks 40 ns apart a step-up converter knows when its pulse has to end. 2 mA that 30 pF at the switch still gave made the pulse end 200 ns early, and the output 1.5 V too low |
 | A supply hears from its loads when they have taken what moves it by 2 mV or 0.1 %, not more often than every 10 us, and gets their mean until then | The charge is the same. What a load does within 10 us stays in the capacitors of the supply |
+| But at once when they have taken what its capacitors alone have in 0.3 V | How little a supply gives way is known from the times before. A bridge that took 1 A behind a switch that had just opened was 0.8 V below where it switches off before anybody looked |
 | They hear from it when it has moved by as much, not more often than every 1 us | It is less than any threshold of an input is known to |
+| Unless it leaps by more than 0.3 V: then its first word is 1 ns after, and each further one waits half as long as it has been on its way | The inputs of a chip are above its supply until that is there, and a tenth of an ampere goes into each of them meanwhile |
+| Where current flows from one supply to another through the same part, each tells as soon as that current is off by 2 %, at 1 mV at the least | Over 10 ohm and a diode the 50 mV that a load at 24 V does not hear of are 4 mA |
 | A filter hears of a supply as the mean of the time that has passed, what hangs on the supply by resistors alone follows it at once | A comparator that saw one of its dividers before a dip of the supply and the other after it would switch |
 | A cluster with a filter gets the mean of a supply since the last time, and after 1 ms also what is less | A filter before a converter adds up small errors for as long as its time constant |
 | Whoever reads a voltage gets it solved for this moment, with the supplies behind it, where the line through a step may be 0.1 mV off | A converter tells 1 mV apart, and a step that is good for a level is not good for it |
@@ -477,9 +496,11 @@ each of these has a reason why nobody at a plug, no input of the firmware, no ey
 | What a converter looks at, the supplies of that, and what else hangs on these with capacitors of 1 % of theirs and more, and what an input hears is solved to 1 mV and 1 ‰, everything else to 25 mV and 5 % | One of 10 bits has steps of 3 mV. A filter beside it that nobody reads gives back a charge, and the supply misses it if the filter is wrong |
 | An input hears nothing while its chip has no supply | In full it does neither, and what a line does then says nothing of anybody |
 | A chip that asks for its own supply gets the line through the step, but not one that has just read an input | It wants to know what it takes. A converter compares both, and gets both solved |
-| Behind a pin with a slow capacitor, such as the enable pin of a module, a node is solved to 0.2 mV and 0.2 ‰ | When it turns decides when all begins that the module does |
+| Behind a pin with a slow capacitor, such as the enable pin of a module, a node is solved to 0.2 mV and 0.2 ‰, and to 60 uV and 0.06 ‰ if nothing but that is in its cluster, or if it is an input for high and low that lies beside supplies | When it turns decides when all begins that the module does. The reset of a controller behind 100 nF comes 4 us for each millivolt, and a turn of its firmware begins with that; a button that turns 10 us early may be seen a whole turn early |
+| Who asks to hear when a pin has moved gets a new step from that moment on, and is refused while the pin is still on its way to where the circuit has it already | The step ahead was made for nobody: a comparator behind 10 kohm and 10 nF was 50 us late. And one whose supply fell from 12 V to 6 V at once was never called |
 | A bridge that goes by the means of its pulses, and a motor, go on in steps of up to 1/32 of an electrical turn | The equations are those of `circuit.c` (`nh_bridges.h`), and between two changes of the pulses nothing jumps |
 | The coil of a converter is solved with its output and its input, and so is a node that a capacitor and a resistor lead to a supply | Over 40 mohm a millivolt by which the coil has not yet heard of its output is 25 mA, all the time to one side, and a capacitor would hand on each jump by which a load hears of its supply |
+| So are a capacitor that less than 10 ohm and 10 us tie to a supply, a net between nothing but diodes, and a capacitor that switches or diodes hang now on one supply and now on another, if it has more than a tenth of what one of these has | It takes the ringing out of a plug, clamps it or carries a charge within a microsecond. Told of each other afterwards, a plug with 28 V rang up to 50 V instead of 32 V, and an inverter with 60 mA was 0.14 V short |
 | What a supply still owes its loads it gives within 20 us | Their charge is right. Over as long as it has come together, a chip that has gone to sleep would seem to take microamperes for a millisecond |
 | Beside a coil the steps after a contact or the gate of a transistor has moved begin at 5 ns in place of 1 us | A coil counts how long each switch was on: 1 us at the start of a bridge was a tenth of its current. A contact that closes leaves behind diodes what the ringing of the wires has pushed there |
 | Whoever interrupts a long step again and again makes the next ones shorter, but not shorter than four times what was left | Between the ends of a long step lies no straight line, and it would be solved again for each look |

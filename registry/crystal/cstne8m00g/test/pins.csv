@@ -1,0 +1,4 @@
+part,pad,name,kind
+Cstne8m00g,1,X1,passive
+Cstne8m00g,2,GND,ground
+Cstne8m00g,3,X2,passive

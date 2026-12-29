@@ -5,6 +5,7 @@ all,absolute,UVLO,-0.3V,100V,4
 all,absolute,SW,-1.5V,-,4
 all,over-supply,SW,-,0.3V,4
 all,absolute,BST,-,-,-
+all,over-supply,BST,-,?,4
 all,absolute,RON,-0.3V,100V,4
 all,absolute,VCC,-0.3V,13V,4
 all,absolute,FB,-0.3V,5V,4
@@ -14,4 +15,3 @@ all,theta-ja,,-,41.1C/W,4
 all,junction,,-40C,125C,4
 all,ambient,,-40C,125C,30
 all,esd-hbm,,-,2000V,4
-all,over-supply,BST,-,?,4

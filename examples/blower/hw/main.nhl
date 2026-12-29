@@ -69,6 +69,7 @@ solid MotorBoard {
     plate board 1.6mm along y { circle 4.8mm at -11.8mm 0mm; circle 4.8mm at 11.8mm 0mm; circle 4.8mm at 0mm 9.6mm; circle 4.8mm at -7mm -9.6mm; circle 4.8mm at 7mm -9.6mm }
     hole screws 2.2mm in board.top through at -11.8mm 0mm, 11.8mm 0mm, 0mm 9.6mm
     box capacitors 15.6mm x 2.5mm x 6mm at 0mm -1.25mm -9.5mm
+    box coil 4mm x 3mm x 4mm at 6.1mm -1.5mm 6.25mm
     box transistors 17.2mm x 1mm x 14.6mm at 0mm 2.1mm -9.5mm
     // Wires and solder towards the cone, bent flat.
     box phases 15mm x 3mm x 3mm at 0mm 3.1mm -3.7mm
@@ -229,7 +230,7 @@ machine Blower {
     }
     // Instead of what stands around each board on its own bench there is now the other board. The bodies bring the inertia of the wheel.
     grip: BlowerGrip { on handle at 0mm -16.9mm 53mm turn x 90deg; stand-in SlimBoard; without drive, eye, host, fair, old, brick; with leads }
-    drive: BlowerDrive { on handle at 0mm 15.6mm 137mm turn x 90deg turn z 180deg; stand-in MotorBoard; without pack, handle, far, eye; with fan; set fan.inertia 0 }
+    drive: BlowerDrive { on handle at 0mm 15.6mm 137mm turn x 90deg turn z 180deg; stand-in MotorBoard; without pack, handle, far, eye, upper, lower; with fan; set fan.inertia 0 }
     cable power from grip/power to drive/bat drive/minus {
         length 150mm; section 0.75mm2
         wire MOTP to bat

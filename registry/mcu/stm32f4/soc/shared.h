@@ -15,6 +15,12 @@
 #define TEXT(a) TEXT_(a)
 SOC_DECLARE();
 
+/* The chapter of the manual that a complaint names: that of the STM32F405, and that of the STM32F103, which has other
+ * numbers for the same things and takes the second. */
+#ifndef SECTION
+#define SECTION(f4, f1) f4
+#endif
+
 #define BIT(n) (1u << (n))
 #define NEVER UINT64_MAX
 
@@ -86,7 +92,8 @@ typedef struct port {
     uint16_t plain;   /* pads that put out their bit of ODR and do nothing else */
     uint16_t digital; /* pads whose Schmitt trigger is on */
     uint8_t lock_step;
-    uint16_t hdrv; /* GPIOx_HDRV of an AT32 */
+    uint16_t hdrv;    /* GPIOx_HDRV of an AT32 */
+    uint16_t listens; /* of an STM32F1: pads that are inputs and let peripherals hear them */
 } port;
 
 typedef struct usart {
@@ -228,6 +235,9 @@ static bool flash_programs(const chip *c);
 static void rtc_clear(nh_part *p, chip *c);
 static void nrst_edge(nh_part *p, chip *c, bool high);
 
+/* gpio.c: a pin does not have the function, or `there`, it is not modelled */
+static void function_missing(nh_part *p, int pad, uint32_t number, bool there);
+
 /* pins.c */
 static void pads_refresh(nh_part *p, chip *c);
 static void pad_level(nh_part *p, chip *c, int pad, bool high);
@@ -244,7 +254,7 @@ static void exti_edge(nh_part *p, chip *c, int line, bool high);
 
 /* syscfg.c: what a port holds after a reset, registers behind those that all chips have, whether a block listens to a
  * pad that has no function, which it then hears; and the interrupt of a line of EXTI */
-static void port_starts(port *port, int n);
+static void port_starts(chip *c, int n);
 static bool port_has_more(uint32_t reg);
 static uint32_t port_reads_more(const port *port, uint32_t reg);
 static void port_writes_more(nh_part *p, chip *c, port *port, uint32_t reg, uint32_t value, int bytes);

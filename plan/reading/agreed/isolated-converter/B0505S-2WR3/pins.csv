@@ -1,0 +1,5 @@
+part,pad,name,kind
+all,1,?,power-in
+all,2,?,ground
+all,4,?,ground
+all,6,?,power-out

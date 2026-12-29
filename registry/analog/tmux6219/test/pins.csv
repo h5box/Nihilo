@@ -1,0 +1,9 @@
+part,pad,name,kind
+Tmux6219,1,D,analog
+Tmux6219,2,S1,analog
+Tmux6219,3,GND,ground
+Tmux6219,4,VCC,power-in
+Tmux6219,5,EN,input
+Tmux6219,6,SEL,input
+Tmux6219,7,VSS,ground
+Tmux6219,8,S2,analog

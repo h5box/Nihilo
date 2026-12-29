@@ -42,7 +42,7 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
    played. Let go while it stands it falls on its bill, so its program lies down first; how stiff the gear of its servo is, which says how hard that is for the teeth, somebody has to measure. After it come a servo of 20 g instead of one of 55 g, sensors of distance and a camera's socket, and a gait that was
    learned with these legs. [examples/duck/README.md]
 2. **Speed.** A second of the arm takes some 130 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
-   of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo watch` moves a machine with joints of a few numbers
+   of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo view --page` moves a machine with joints of a few numbers
    (`nh_reduced`), and `nihilo sim` has the hardest seconds of a large one judged by the full joint, and whoever leads them played against joints of a few numbers. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
 3. **More joints.** `joint-group` takes eight, and one bus reaches eight 700 times a second at 80 % load. A humanoid needs several buses that keep one time.
    [registry/firmware/joint-group/joint_group.h; docs/JOINT.md]
@@ -68,6 +68,9 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
    repaired. One is being written since 26 December. [OLD/exam.md]
 3. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
    of one's own blocks nothing when it is warm. 108, 151 and 178 nobody has looked at again.
+4. **What thick copper costs.** A board with 70 um is told to be unlike what was quoted, and has no price of its own. On 28 December 2026 neither JLCPCB's guide to copper weights nor
+   JLC's price notices named one: "Always refer to the actual online order page". It needs a quotation with its date.
+5. **The page on real phones and graphics cards.** The pace is measured in a browser that draws by the processor. Nobody has held it against a phone or a card yet.
 
 ## 6. From things that work to things that are sold
 
@@ -92,12 +95,11 @@ back as a small model of a few numbers, which the simulator plays. What two chip
    the TO-252 of `transistor/mosfet`, `power/l78m05` and `power/lm317` should (0.33 g, "TO252 (DPAK) Package Information" of Diodes Inc.) when these packages
    change the next time, for it touches the locks of some forty projects; so should large coils and capacitors, where a document says it.
 7. **Noise** of amplifiers and references, as one pass over the same circuit beside its run in time.
-8. **Talk.** USB Power Delivery above 20 V, a way from `world/wlan` to a real network, sleep of the ESP32-C3 deeper than Light-sleep.
+8. **Talk.** USB Power Delivery above 20 V, a way from `world/wlan` to a real network (a port of this computer is there, `WlanDoor`), sleep of the ESP32-C3 deeper than Light-sleep.
 9. **Whoever puts it together**, as a package that says what it can: the shape of its jaws, what it lifts, where it reaches, how exact it is. A hand, one arm and two arms
    are the same question then. M009 looks at the way of a part and M010 at the key of a screw; nobody looks at the hand that holds the part. First what
    helps everybody: parts that come from above, with chamfers, one kind of screw, two faces to hold them by.
-10. **Something to start from.** `nihilo init` has five starts: blank, battery, wifi, sentinel, lever. An arm, a gripper and something that walks are missing: each
-   as small as it can be and still pass `check` and `sim`, made of the joints and boards in `examples`, so that an agent changes what is there and begins with no empty
+10. **Something to start from.** `nihilo init` has eight starts: blank, battery, wifi, sentinel, lever, gripper, arm and walker. An agent changes what is there and begins with no empty
    file. What a library of components is to whoever writes a page the circuits in `registry/block` are here; ten of the 21 are drafts, for no device with them has been
    through a whole `fab`. With [`nihilo dev`](view.md) beside both, writing hardware is close to writing a page.
 11. **The sheets for hands in the language of whoever holds them.** `nihilo solids --words` writes the steps of assembly in any language for which there is a table. `order.md`, which

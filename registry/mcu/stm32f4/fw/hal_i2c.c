@@ -26,10 +26,8 @@
 static const struct {
     uint32_t base, enable;
 } units[HAL_I2C_BUSES] = {
-    [HAL_I2C1] = {0x40005400, BIT(21)},
-    [HAL_I2C2] = {0x40005800, BIT(22)},
-    [HAL_I2C3] = {0x40005c00, BIT(23)},
-};
+#define UNIT(name, base, bit) [HAL_##name] = {base, BIT(bit)},
+    I2C_BUSES(UNIT)};
 
 #define STALL_US 5000 /* without a byte: then somebody holds the clock for good */
 static struct {
@@ -46,18 +44,6 @@ static void configure(uint32_t unit) {
     io_put(CCR(port), ccr);
     io_put(TRISE(port), (ccr & FAST ? mhz * 300 / 1000 : mhz) + 1);
     io_put(CR1(port), PE);
-}
-
-/* RM 27.6.8: SCL is high for CCR periods and low for as many, or for twice as many above 100 kHz. */
-void hal_i2c_init(hal_i2c bus, uint32_t hertz) {
-    hertz = hertz > 400000 ? 400000 : hertz < 21000 ? 21000 : hertz;
-    uint32_t parts = hertz > 100000 ? 3 : 2;
-    rates[bus.unit].ccr = (APB1_HERTZ + parts * hertz - 1) / (parts * hertz) | (parts == 3 ? FAST : 0);
-    rates[bus.unit].half = 500000 / hertz + 1;
-    clocks_on(RCC_APB1ENR, units[bus.unit].enable);
-    pin_signal(bus.sda, OPEN_DRAIN, NO_PULL);
-    pin_signal(bus.scl, OPEN_DRAIN, NO_PULL);
-    configure(bus.unit); /* last: a block that has seen a line low believes that the bus is busy */
 }
 
 /* Waits until SCL is up, which a target may delay. */
@@ -96,6 +82,24 @@ static int set_free(hal_i2c bus) {
     pin_signal(bus.scl, OPEN_DRAIN, NO_PULL);
     configure(bus.unit);
     return e;
+}
+
+/* RM 27.6.8: SCL is high for CCR periods and low for as many, or for twice as many above 100 kHz. */
+void hal_i2c_init(hal_i2c bus, uint32_t hertz) {
+    hertz = hertz > 400000 ? 400000 : hertz < 21000 ? 21000 : hertz;
+#ifdef I2C_STANDARD_MAX
+    hertz = hertz > I2C_STANDARD_MAX && hertz <= 100000 ? I2C_STANDARD_MAX : hertz;
+#endif
+    uint32_t parts = hertz > 100000 ? 3 : 2;
+    rates[bus.unit].ccr = (APB1_HERTZ + parts * hertz - 1) / (parts * hertz) | (parts == 3 ? FAST : 0);
+    rates[bus.unit].half = 500000 / hertz + 1;
+    clocks_on(RCC_APB1ENR, units[bus.unit].enable);
+    pin_signal(bus.sda, OPEN_DRAIN, NO_PULL);
+    pin_signal(bus.scl, OPEN_DRAIN, NO_PULL);
+    configure(bus.unit); /* last: a block that has seen a line low believes that the bus is busy */
+#ifdef I2C_FILTER_STICKS
+    set_free(bus);
+#endif
 }
 
 /* Waits for a flag of SR1. BERR is not asked for: the transfer goes on in spite of it (RM 27.3.4). */
@@ -159,8 +163,12 @@ static int receives(uint32_t port, uint8_t *data, size_t n) {
         n--;
     }
     if (n == 2 && !e && !(e = comes(port, BTF))) {
+        /* Some of these blocks shift the last byte once too often if the STOP is out before this one is read:
+         * ES096 Rev 15, 2.8.2. */
+        old = irqs_off();
         io_set(CR1(port), STOP);
         *data++ = (uint8_t)io_get(DR(port));
+        irqs_back(old);
         n--;
     }
     if (!e && !(e = comes(port, RXNE))) {

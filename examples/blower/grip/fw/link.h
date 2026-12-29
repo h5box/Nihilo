@@ -22,8 +22,8 @@ typedef struct {
     bool any;          /* a line has come since link_open() */
     uint32_t heard_at; /* hal_millis() of the last one */
     uint16_t rpm;
-    uint8_t amps;  /* whole ones, out of the pack, as it measures them */
-    uint8_t error; /* 0, or what the motor board says is wrong */
+    int32_t takes_ma; /* out of the pack, as it reckons it from the currents of the motor: up to 5 % beside the truth */
+    uint8_t error;    /* 0, or what the motor board says is wrong */
 } link_state;
 extern link_state drive;
 

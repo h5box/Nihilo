@@ -507,6 +507,25 @@ scenario rest for 100ms {
     assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
 }
 
+/// 27 mJ go through a small resistor once, when a large capacitor behind it gets full. While its clock began anew a device was watched for no
+/// more than its first 50 ms, and what flowed then was taken for what flows all day: 0.5 W in a resistor for 0.1 W.
+/// Damage is looked at closely where a quick look finds something near its limit, as the volts of that capacitor.
+#[test]
+fn a_clock_that_begins_anew_is_watched_for_the_whole_scenario() {
+    const LARGE: &[(&str, &str)] = &[
+        ("    // Sparks end", "    link.P4 -- rslow: Res(10) -- SLOW -- big: Tank -- GND\n    // Sparks end"),
+        ("    net GND ground\n", "    net GND ground\n    net SLOW\n"),
+        ("use passive\n", "use passive\nuse lab/contact\nuse world/bench-supply\n"),
+        (
+            "        host: UsbHost\n",
+            "        host: UsbHost\n        power: BenchSupply\n        power.P -- link.P4\n        power.N -- GND\n",
+        ),
+    ];
+    let r = Case { changes: LARGE, ..Case::healthy() }.attacked(&["clock wrap"]);
+    assert_eq!(r.attacks.len(), 1);
+    assert!(r.attacks[0].findings.iter().all(|f| f.code != "R003"), "{}", tell(&bad(&r)));
+}
+
 /// A cell says itself what becomes of it when it is put in the wrong way round: two of them in a row turn their voltage
 /// round, and a coin in its holder touches both contacts with its case and gives nothing.
 #[test]
@@ -956,6 +975,21 @@ fn the_cheap_ones_that_kill() {
     // P4 leads nowhere, P1 is ground. P3 lies beside the 5 V of P2, and not beside ground.
     let all = ["supply power reversed", "esd +8kV on plug.P2 at rest", "esd +8kV on plug.P3 at rest", "miswire plug.P3 to VIN (5V) for 1s"];
     assert_eq!(names, all);
+}
+
+/// No contact that anybody touches, and none that a plug slips off: the two wires are soldered to the board. That nothing did harm
+/// is no wonder then, and whoever asked by name has to hear it. What there is besides is made.
+#[test]
+fn a_kind_of_which_there_is_nothing() {
+    let changes = &[
+        ("    plug: Header4\n    plug.P1 -- GND\n", ""),
+        ("plug.P2 -- rin", "net IN 5V\n    IN -- rin"),
+        ("power.P -- plug.P2", "power.P -- IN"),
+    ];
+    let r = lamp(changes).attacked(&["esd", "miswire", "supply", "serial", "mad"]);
+    assert_eq!(r.nothing_of, ["esd", "miswire", "serial", "mad"]);
+    assert!(!r.attacks.is_empty() && r.attacks.iter().all(|a| a.category == "supply"), "{:?}", kinds(&r));
+    assert!(lamp(&[]).attacked(&["first"]).nothing_of.is_empty());
 }
 
 /// The transistor that keeps a reversed supply away may lie in the way back as well.
@@ -1909,4 +1943,13 @@ fn stories_that_do_not_fit() {
     assert_eq!((r.judged_by.as_deref(), &a.also_in[..]), (Some("shine"), &["first".to_string(), "most".to_string()][..]), "{}", tell(&[a]));
     let named = a.findings.iter().find(|f| f.code == "R026").unwrap_or_else(|| panic!("{}", tell(&[a])));
     assert_eq!(named.data["scenarios"], serde_json::json!(["last"]));
+}
+
+/// It says now and then that all is well, and a scenario that begins without charge promises that it does not in its first seconds. At work that hangs on
+/// the moment at which the scenario begins, and no attack is to blame.
+#[test]
+fn a_silence_that_holds_by_chance() {
+    const WAITS: (&str, &str) = ("scenario work for 700ms {", "scenario work for 11s {\n    expect term never \"well\" to 3s");
+    let r = Case { changes: &[WAITS], defines: &["SAYS_THAT_ALL_IS_WELL"], ..Case::healthy() }.attacked(&["esd", "power-loss"]);
+    assert!(r.attacks.len() > 50 && bad(&r).is_empty(), "{}", tell(&bad(&r)));
 }

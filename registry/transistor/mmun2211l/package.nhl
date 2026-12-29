@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "NPN, 50 V, 100 mA, hFE 35, resistors 10 kohm and 10 kohm, SOT-23"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, DTC114E/D, revision 11, October, 2026.
+part Mmun2211l {
+    class transistor
+    brief "MMUN2211LT1G, NPN, 50 V, 100 mA, hFE 35, resistors 10 kohm and 10 kohm, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    assumes "The document has no voltage of the base behind the resistors: 0.65 V at 5 mA are an estimate."
+    assumes "The document has no capacitance from the collector to the base: 3 pF is an estimate."
+    assumes "The document has no capacitance of the base: three times that of the collector is an estimate."
+    assumes "That its collector breaks down a twentieth above what it may have is an estimate: the document has the same voltage for both."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        npn q1 c1 b1 E is 6.01e-14A bf 273 br 2 vaf 100V cbe 9pF cbc 3pF
+        resistor rc1 C c1 ohms 16.5ohm
+        resistor r1_1 B b1 ohms 10kohm
+        resistor r2_1 b1 E ohms 10kohm
+        diode breaks1 b1 c1 is 1e-20A bv 52.5V
+    }
+    rating { watts 246mW; volts 50V; amps 100mA; theta-ja 508C/W; theta-jb 174C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "MMUN2211LT1G"; lcsc "C55059"
+        cpl 180deg guessed
+        price 0.0327USD; price 0.0248USD from 200; price 0.0205USD from 600
+        price 0.0168USD from 3000; price 0.0145USD from 9000; price 0.0133USD from 21000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/dtc114e-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

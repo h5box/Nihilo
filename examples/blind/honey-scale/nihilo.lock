@@ -22,7 +22,7 @@ sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "718ebe968d30d0164f219d8701c1df6e2f31d9406fd2dd33aab4c1f8c7a4646e"
+sha256 = "e3fd39ebe7093ef2c88400a4612d9f2be8165dd94628ed72d7087335c9473f88"
 
 [packages."led/lamp-5mm"]
 version = "1.0.0"
@@ -30,7 +30,7 @@ sha256 = "f1ef889555d28781a31b5216cccd9bf707d124f485e574d209dc4ed3a08a19c9"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "3e77f29fdb1ecf2511391b10a0bb9b9d4823bc548469fe168ff644d154497c32"
+sha256 = "012b417160917e9cc0d75228ac4640f1efba74a1ae3972d4991cf89c97c27e1e"
 
 [packages."mechanics/bar-mount"]
 version = "1.0.0"

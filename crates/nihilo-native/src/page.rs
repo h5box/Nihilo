@@ -38,7 +38,9 @@ pub fn begin(d: &Design, seconds: f64, within: Vec<Within>) -> Result<Vec<u8>, D
         chain: None,
         judge: false,
         seldom: None,
+        air: Vec::new(),
         steps: Vec::new(),
+        cuts: Vec::new(),
         expects: Vec::new(),
         origin: None,
     };

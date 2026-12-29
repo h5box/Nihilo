@@ -10,7 +10,7 @@ sha256 = "50a9d426e717439983051b809a852681118f5d2fa77888b83d590879f3398acf"
 
 [packages."firmware/foc"]
 version = "1.0.0"
-sha256 = "ba77f893aaaf45d0ddb32b4af334be5cea6711a92e069dd24e65a91d55059822"
+sha256 = "f5fd4132ae9178187df862167018622051d77ea1b42cfd8e6fd441dc50be995d"
 
 [packages."firmware/joint-can"]
 version = "1.0.0"
@@ -30,6 +30,6 @@ sha256 = "377d7cc066e746a2cb6d16d7e4988c59e3f7fd10345af5c3e7d1f8646ec1e65d"
 
 [packages."world/watched-joint"]
 version = "1.0.0"
-sha256 = "1a6dd11d45e3f30590ef1a97969a86039bb0cdc963d00af5319833765e823639"
+sha256 = "60d0858ff7197ae638a72a90d9546097d1ca2d3cfc17a9c49b46828ee31d1180"
 
 [pins]

@@ -1,0 +1,24 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use power/ap2127
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 7.15V
+    net OUT 3.3V
+    net GND ground
+    u: Ap2127(mpn: "AP2127K-3.3TRG1")
+    u.VIN -- MAIN
+    u.nShutdown -- MAIN
+    u.GND -- GND
+    u.VOUT -- OUT
+    OUT -- r: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

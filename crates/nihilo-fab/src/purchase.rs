@@ -70,6 +70,17 @@ pub fn magnets(d: &Design, devices: u32) -> Vec<BomLine> {
     sizes.into_iter().map(line).collect()
 }
 
+/// The feet that stick below the enclosure, without a price as the magnets.
+pub fn feet(d: &Design, devices: u32) -> Vec<BomLine> {
+    let feet = d.enclosure.as_ref().and_then(|e| e.feet);
+    let line = |f: Feet| {
+        let source = Sourcing { mpn: format!("{} x {} mm", number(f.across_mm), number(f.thick_mm)), ..Default::default() };
+        let description = "round foot of rubber that sticks, for the enclosure".into();
+        priced(BomLine { description, source, count: 4, ..Default::default() }, devices)
+    };
+    feet.map(line).into_iter().collect()
+}
+
 /// The magnets that turn above chips.
 pub fn shaft_magnets(d: &Design, devices: u32) -> Vec<BomLine> {
     let line = |m: &ShaftMagnet| {
@@ -138,6 +149,7 @@ pub fn shopping_list(o: &Order, screw_mm: Option<f64>, door_mm: Option<f64>) -> 
         .into_iter()
         .chain(door_screws(o.d, o.devices, door_mm))
         .chain(magnets(o.d, o.devices))
+        .chain(feet(o.d, o.devices))
         .chain(shaft_magnets(o.d, o.devices))
         .map(|line| Purchase { by_assembler: false, line });
     all.splice(first_of_assembler..first_of_assembler, screws);

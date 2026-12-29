@@ -79,6 +79,28 @@ fn compare(all: &[(String, String, &str)]) {
     assert!(wrong.is_empty(), "{wrong}");
 }
 
+/// Times in the block of a moment count from there.
+#[test]
+fn promises_after_something() {
+    let dir = project("after");
+    let m = machine(
+        &dir.0,
+        &whole(
+            ARM,
+            "scenario s for 3s {\nat 1s {\n press hub/key\n expect angle turn -10deg..10deg by 500ms\n expect speed turn ..60rpm from 1s\n \
+             expect height arm 0mm.. by 1s\n expect volts m/V 11V..13V to 1s\n expect rest by 1.5s\n}\n}\n",
+        ),
+    );
+    let s = &m.scenarios[0];
+    assert_eq!(s.steps.len(), 1);
+    assert!(matches!(s.expects[0].check, MachineExpectation::MotionBy { from: 1.0, by: 1.5, .. }));
+    assert_eq!(s.expects[0].text, "expect angle turn -10deg..10deg by 500ms after 1s");
+    assert_eq!(s.expects[1].check.window(), Some((2.0, 3.0)));
+    assert!(matches!(s.expects[2].check, MachineExpectation::StandsBy { from: 1.0, by: 2.0, .. }));
+    assert_eq!(s.expects[3].check.window(), Some((1.0, 2.0)));
+    assert_eq!(s.expects[4].check, MachineExpectation::Rest { joint: None, by: 2.5 });
+}
+
 #[test]
 fn a_whole_machine() {
     let dir = project("whole");
@@ -365,6 +387,8 @@ fn scenarios_that_make_no_sense() {
         ("expect rest at 1s", "E040 there is no joint `at`"),
         ("push arm 1N 0N 0N 5mm", "`push` takes no further argument here"),
         ("jump arm", "E020 `jump` means nothing in a scenario of a machine"),
+        ("air 5m/s", "E070 in a machine the air does not go everywhere alike"),
+        ("at 1s air 5m/s", "E070 in a machine the air does not go everywhere alike"),
     ];
     let shared = "before up { ambient 30C\npress hub/key for 10ms }\nscenario a for 1s { before up }\nscenario b for 2s { before up }\n";
     let m = machine(&dir.0, &whole(ARM, shared));

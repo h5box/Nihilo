@@ -72,25 +72,51 @@ against all. No test compares two operating systems.
 
 ## What is kept
 
-Two stores lie below `build/cache`, or where `NIHILO_CACHE` points.
+Three stores lie below `build/cache`, or where `NIHILO_CACHE` points.
 
 **What clang made** (`nihilo-native/src/cc.rs`). An object is kept under the hash of the version of clang, the flags and
 the text after preprocessing, or the path if the directory is itself named after its content. An edit compiles only what
-it touches. What nobody used for 30 days goes.
+it touches. What nobody used for 30 days goes. `NIHILO_COMPILED` gives this store a place of its own: the tests share one,
+for the same text always becomes the same object, and each keeps its results to itself, or it would only see what another
+has computed. Of several threads that want the same file one makes it and the others wait.
+
+**What simulations answered** (`nihilo-native/src/session/talk.rs`, `answers.rs`). A simulation follows from its program
+and from what it was told since it began, to the last bit. So every answer lies under a name made of just that: the sum
+over the bytes of the image, then each request that changes something, in order. Which version of Nihilo asks is not in
+it. Whoever changes how a device is judged, a page or a package that this device does not have asks the same as before
+and hears the same, and no process is started for it. What is new is answered by one that first hears all that was said
+before.
+
+- Which requests change something and which only ask stands in `only_asks`. That neither questions nor the pieces of a
+  run change anything is what `tests/session_cuts.rs` holds the runtime to: a new question belongs into its `stroll`.
+  Runs one after the other have one name, under which it says how far somebody has come from there.
+- A snapshot is a name as well. Its bytes are made when a process needs them for the first time.
+- Answers lie in packs below `answers/` and the name of the image, one for each program that added something. Of a pack
+  that is damaged counts what is whole before the damage. An answer of more than a megabyte, which is one with curves, is
+  not kept: the run is played again for it.
+- `NIHILO_ANSWERS=off` asks everything anew. `NIHILO_ANSWERS=check` asks again in one of twenty talks, `check=1` in all,
+  and an answer that is another one than before is an error, S053. The library keeps nothing unless somebody says so
+  (`session::keep_answers`), and a run without an end keeps nothing (`Session::keep_nothing`). Neither do `faults` and
+  firmware gone mad in `redteam`: every look there is a whole report, 180000 and 130000 of them for one board, and what comes of each
+  fault and each story is kept as a result.
+- Answers hold on any computer, because the runtime and the models take from the C library only what has one result
+  (`nh_math.h`). Those of an image with a model that asks it for a `sin` or `exp` are not kept.
 
 **Results** (`nihilo-lab/src/kept.rs`): runs of scenarios, layouts, attacks, broken parts, test plans and their
 coverage, verdicts of `evolve`, ways past a stop, strength and shapes of solids. Each lies under the hash of everything
-it follows from and of the running program. So a change of the board plays no scenario again, a change of one scenario
-only that one, and firmware or scenarios route the board again only if they show other currents. When you keep
+it follows from and of the text of the crates that work it out (`nihilo-lab/made_by.rs`): `Kept::new` for what this crate
+finds, `Kept::made_by` for the others. A page or a package that the device does not have takes nothing away. Only what
+any part of the program may have a hand in lies under the program itself (`Kept::of_this_program`). So a change of the
+board plays no scenario again, a change of one scenario only that one, and firmware or scenarios route the board again only if they show other currents. When you keep
 something:
 
-- `kept::name` makes the name. Put everything into it that the result reads. `kept::circuit` is the design without
+- `kept::name` makes the name. Put everything into it that the result reads, what it reads of the registry as well. `kept::circuit` is the design without
   board, enclosure, search space and notes, for results that do not depend on them.
 - Results do not hold places in the source. `kept::whose` takes them out of findings, `kept::put_back` finds them again,
   so that a line added above changes nothing.
 - `Watch::each_kept` keeps each job as soon as it is done. Whoever was interrupted goes on there.
 - All results share the room of `NIHILO_CACHE_MB`, usually 1024. What was unused for longest goes first, never what the
-  running command has used. Results of other versions of the program are deleted.
+  running command has used. Results of other versions of the program stay until then.
 
 Each file carries its own hash: what a full disk, a crash or a hand has changed is made again.
 
@@ -229,6 +255,8 @@ who are cut off hear that it ends. At a pin that is alone on its net it makes
 them only if a scenario, a promise or a curve looks at that net: elsewhere the net rests at low. A gate driver tells how its two
 transistors switch with `nh_half_bridge`, and the circuit takes their mean over a period. If that would not be the same,
 the answer is false and the driver makes edges; `gate-driver/drv8323` is the example.
+A floating supply that only a diode fills belongs to the bridge: the circuit finds the diode and lets it conduct for the
+part of the period in which the lower transistor does. `gate-driver/half-bridge/mean.h` is the example for it.
 
 A packet through the air (`nh_radio`) reaches every other part of the device that listens, and none is lost. A model
 cannot know which part it is: to be told apart in the air it brings a number of its own. `rt/nh_net.h` stands for a
@@ -282,7 +310,7 @@ torque of the motor, and the bodies take their step with it.
 | `machine` | `Moving::new` makes the bodies of a `Machine`. The base is the world, its z points up |
 | `reach`, `touch` | `bring`: angles at which a tool is at a place, or the nearest one, and nothing touches; `holding`, `hardest`, `reach`: torque to stay, the worst of it, how far a tool gets |
 | `reduced` | `nh_reduced` stands for a joint whose circuit and firmware are not computed. `fit` finds its values from runs of the whole joint, `apart` how far its angles are off: put that number beside every result |
-| `watched` | `nh_watched` stands for a joint that is told angle, speed, torque, limit and stiffness, as over `firmware/joint-can`: its motor, board and firmware in 19 numbers, for watching and never for judging. Rotor, gear and friction stay with the bodies, so angle and speed that it gets are those of the shaft. `Watched::fitted` finds what no document says in full runs, `Tried` holds between what they lay. `examples/joint24/watched.json` are the numbers of that board, made and held against runs that the fit did not see by `crates/nihilo-native/tests/joint_watched.rs` |
+| `watched` | `nh_watched` stands for a joint that is told angle, speed, torque, limit and stiffness, as over `firmware/joint-can`: its motor, board and firmware in 20 numbers, for watching and never for judging. Rotor, gear and friction stay with the bodies, so angle and speed that it gets are those of the shaft. `Watched::fitted` finds what no document says in full runs, `Tried` holds between what they lay. `examples/joint24/watched.json` are the numbers of that board, made and held against runs that the fit did not see by `crates/nihilo-native/tests/joint_watched.rs` |
 | `servo` | `nh_servo` stands for a bus servo that hears a place alone, for watching and never for judging: motor, position loop and protection of its package, without the wire. What rubs in its gears depends on what presses on them, so it takes the shaft from `nh_bodies_lend` and gives it back with `nh_bodies_take`. Nothing is fitted. `examples/arm6/hub/servo.json` are the numbers of the servos of that arm, held against full runs by `crates/nihilo-native/tests/servo_watched.rs` |
 | `watch` | a machine to look at: bodies, joints of a few numbers, the volts behind each cable by the currents of all joints a step earlier, the time that orders need. `c/nh_watch.h` is one block of state without pointers and needs no system, so that a page can step it. It never says that anything passes; it names the joint that leaves the range of its numbers. `nihilo sim` of a large machine finds the hardest seconds with it, and has the full joint judge them (`crates/nihilo/src/quick.rs`) |
 | `identify` | stiffness, damping, friction, rotor and delay of each joint from a record of commands and angles, each with an uncertainty. The tests find every value within four times that |
@@ -603,6 +631,11 @@ plays every story once sound: that gives the snapshots from which faults begin a
 `watch.rs` judges the promises step by step, `told.rs` whether anybody could notice, `moments.rs` chooses when. The
 rounds: one moment, the other moments, the next start with second faults and accidents, what is excluded.
 
+What is found of a fault is kept under a name made of the circuit, the firmware and the fault, never of which others were asked for. So a row of machines can
+play some names each, and `faults` or `fab` with all their `NIHILO_CACHE/faults` in one place plays nothing again. That rests on three things: the images are dealt out of all
+faults, and only those that are needed get played; an image whose switches break a promise of the sound device is dealt out by halves; and before the third round the
+neighbours of a fault are played, too, for from them its second faults are chosen. `faults NAME` takes the longer for it if nobody is told of that fault; `--rounds 2` leaves it out.
+
 An open pin that listens is played behind 100 kΩ at ground and at its supply, a gate at ground and at the highest
 voltage that its net ever had; the worse of the two counts, and what comes after it is played for each. Leakage does not, for datasheets give only its maximum. What
 a fault overloads breaks next, three links at most (`LINKS`), and the chain is one fault (IFA Report 2/2017e, 6.2.10).
@@ -707,8 +740,12 @@ do and judge. The numbers come from runs:
    (±2 %) and in what else the world does (`StimulusDef::bench`). A Hadamard matrix gives the effect of every value, and
    their sum the worst board. Around that come the error of a 3 1/2 digit meter and a quarter of the spread, but never
    more than half the way to the nearest board with a fault. For a number that follows the room `test.py` moves the
-   range to what the operator measured (`TestPlan::compared`).
-3. **Choice.** One board with each fault goes through the candidates. Steps are taken as they find most faults for each
+   range to what the operator measured (`TestPlan::compared`). For steps after somebody
+   did something only a few boards of the matrix speak. `NIHILO_FEW_BOARDS=1` has only a few and their opposites start
+   the firmware: quicker, with wider limits ([LIMITS.md](LIMITS.md)); `NIHILO_EVERY_BOARD=1` holds all against those.
+3. **Choice.** One board with each fault goes through the candidates. One that a meter has found before the firmware is written
+   goes no further, unless the chosen steps let it through, or a step would be there for its sake alone: then it goes
+   through all of them, and the choice is made again. Steps are taken as they find most faults for each
    second of the operator, up to 70 s, and up to 180 s where one finds a fault in 2 s that no other does (`Q006`).
    `Q014` names nets where a test point would pay off. Good boards at their extremes go through the finished plan; a
    step that one of them fails goes (`Q005`), except `Power` and `Flash` (`Q007`).
@@ -722,7 +759,7 @@ What `test.py` does in reality the simulation does like this:
 | `MeasureFarads` | the time to 63 % of that curve |
 | `MeasureDrop` | the net is pulled below ground through 2.2 kΩ from -2.8 V. A step only if a good board shows less than 0.8 V; limits leave 0.2 V more, an estimate |
 | `MeasurePlugs` | contacts of the plugs tied together, then as `MeasureOhms` |
-| `Flash` | the chip is blank until then; its programming pin has to follow a tool with 1 kΩ and 50 Ω |
+| `Flash` | the chip is blank until then, and must have its supply within 1 s, which a supervisor may keep back; its programming pin has to follow a tool with 1 kΩ and 50 Ω |
 
 `Coverage` counts one fault at a time: every part missing, every part that does not fit both ways turned by 180°, every
 joint open, every two neighbouring pads bridged with 50 mΩ. Pads are neighbours if at most 1.4 mm of bare board lie
@@ -732,15 +769,18 @@ board reads and works like a good one, `unfelt` contacts of connectors that may 
 
 ## The view
 
-`view::page` makes one HTML file from a `Scene`, in which everything but the design may be missing; the page names at
-its top what is. `view::recording` says what a run has to record for it. `nihilo view` shows the page of the package
-while that is whole and belongs to the source, else a draft that says so.
+There is one page, made of blocks of data that src/page.rs lists, and of `crates/nihilo/page`, which src/bundle.rs puts together into one script.
+Whatever has to do with a picture is this page with other blocks in it: `nihilo view` has the runs that `view::runs` has recorded and the reports of
+the stages, `view --page` a simulation, `nihilo dev` a wire to one, `film.html` of `sim --frames` and `motion --play` a single way. `nihilo view`
+shows the page of the package while that is whole and belongs to the source, else a draft that says so.
 
 - The file loads nothing. Its Content-Security-Policy knows the hash of its script and forbids all others.
-- The page computes nothing about the device. What is in no report is worked out in `view/data.rs`. Every number has the
-  path of its origin in `data-from`, and the sentences in `texts.js` hold no digits: that is how tests hold the page
-  against the reports.
-- A broken limit or promise, an error or a missing stage keeps it from saying "ready".
+- `kit/` is the framework: cells, effects, elements, words. `store.js` has the state and `sources.js` where it comes from: a simulation in a worker,
+  joints that are only put somewhere, a recording, a wire. `scene.js` draws, for all of them. A sheet is a file in `panels/` that adds itself.
+- The page computes nothing about the device. What is in no report is worked out in `view/data.rs`, and the texts hold no digits: that is how tests hold
+  the page against the reports.
+- Where nothing changes nothing is done: no picture, no timer.
+- A broken limit or promise, an error or a missing stage keeps it from saying that all checks passed.
 
 ## Decompiling
 

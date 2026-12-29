@@ -1,0 +1,20 @@
+# Texas Instruments, SLUSDP6A, revision A, JULY 2023
+part,what,pin,low,high,page
+Lm5108,operating,VDD,5.5V,16V,4
+Lm5108,absolute,VDD,-0.3V,20V,4
+Lm5108,absolute,HB,-0.3V,110V,4
+Lm5108,over-supply,HB,,20V,4
+Lm5108,absolute,HO,,,-
+Lm5108,over-supply,HO,,0.3V,4
+Lm5108,absolute,HS,-5V,105V,4
+Lm5108,operating,HS,-1V,100V,4
+Lm5108,absolute,EN,-0.3V,20V,4
+Lm5108,absolute,HI,-0.3V,20V,4
+Lm5108,absolute,LI,-0.3V,20V,4
+Lm5108,absolute,LO,-0.3V,,4
+Lm5108,over-supply,LO,,0.3V,4
+Lm5108,watts,,,,-
+Lm5108,theta-ja,,,47.3C/W,5
+Lm5108,junction,,-40C,125C,4
+Lm5108,ambient,,-40C,125C,28
+Lm5108,esd-hbm,,,500V,4

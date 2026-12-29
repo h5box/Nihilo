@@ -1,0 +1,35 @@
+package "1.0.0"
+brief "Very fast, 10 A, 125 V, NANO2"
+
+// Written by tools/parts from the tables that were read from its datasheet: Littelfuse, 12/01/25.
+part N0453 {
+    class fuse
+    brief "0453010.MR, very fast, 10 A, 125 V, NANO2"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Cold. The simulated one does not blow: whatever is more than its rating is told."
+    assumes "At 100 % of its rating it opens after 14400 s at least."
+    assumes "At 200 % of its rating it opens after 5 s at most."
+    assumes "0453010.MR melts with 26.46 A2s."
+    assumes "It breaks 35 A at 125Vac: a source that gives more needs another."
+    assumes "It breaks 50 A at 125Vdc: a source that gives more needs another."
+    assumes "It breaks 400 A at 32Vdc: a source that gives more needs another."
+    assumes "It breaks 100 A at 100Vac: a source that gives more needs another."
+    model {
+        resistor r A B ohms 5.6mohm
+    }
+    rating { volts 125V; amps 10A; ambient -55C..125C }
+    source {
+        maker "Littelfuse"; mpn "0453010.MR"; lcsc "C178995"
+        cpl 0deg guessed
+        price 0.2492USD; price 0.1931USD from 50; price 0.1691USD from 150
+        price 0.1392USD from 1000; price 0.1259USD from 2000; price 0.1179USD from 5000
+        as-of "2026-10-16"; datasheet "https://www.gocarelectronic.es/pdf/0451750MRLLF.pdf"
+    }
+    footprint "NANO2" {
+        dual 2 pitch 1mm span 4.9mm pad 1.96mm x 3.15mm rect
+        pin1 -3.93mm 0mm
+    }
+    body 6.1mm x 2.69mm x 2.94mm color "#e8e4d8"
+}

@@ -34,7 +34,8 @@ impl Page {
     }
     /// Text that is meant to be copied.
     pub fn copy(&mut self, text: &str) {
-        self.block(&format!("```\n{text}\n```\n"));
+        let lines: Vec<String> = text.lines().map(|l| wrapped(l, "")).collect();
+        self.block(&format!("```\n{}\n```\n", lines.concat().trim_end()));
     }
     pub fn text(self) -> String {
         self.0

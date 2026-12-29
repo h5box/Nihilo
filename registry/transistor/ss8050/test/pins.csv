@@ -1,0 +1,4 @@
+part,pad,name,kind
+Ss8050,1,B,passive
+Ss8050,2,E,passive
+Ss8050,3,C,passive

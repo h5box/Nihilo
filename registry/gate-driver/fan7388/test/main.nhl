@@ -1,0 +1,151 @@
+// Pulses at both inputs with a gate of 1 nF at each output: how long each edge takes.
+use passive
+use world/bench-supply
+use world/bench-edges
+use gate-driver/fan7388
+
+device Test {
+    net MAIN 12V
+    net V5 5V
+    net GND ground
+    u11: Fan7388
+    u11.VDD -- MAIN
+    u11.GND -- GND
+    net B111 12V
+    u11.VB1 -- B111
+    u11.VS1 -- GND
+    net B112 12V
+    u11.VB2 -- B112
+    u11.VS2 -- GND
+    net B113 12V
+    u11.VB3 -- B113
+    u11.VS3 -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        p111: BenchPulses
+        p111.VCC -- V5
+        p111.GND -- GND
+        p111.HI -- u11.HIN1
+        p111.LI -- u11.LIN1
+        b111: BenchSupply
+        b111.P -- B111
+        b111.N -- GND
+        h111: BenchEdge
+        h111.FROM -- p111.HI
+        h111.TO -- u11.HO1
+        h111.GND -- GND
+        h111.UP -- h111.READ_UP
+        h111.DOWN -- h111.READ_DOWN
+        l111: BenchEdge
+        l111.FROM -- p111.LI
+        l111.TO -- u11.LO1
+        l111.GND -- GND
+        l111.UP -- l111.READ_UP
+        l111.DOWN -- l111.READ_DOWN
+        p112: BenchPulses
+        p112.VCC -- V5
+        p112.GND -- GND
+        p112.HI -- u11.HIN2
+        p112.LI -- u11.LIN2
+        b112: BenchSupply
+        b112.P -- B112
+        b112.N -- GND
+        h112: BenchEdge
+        h112.FROM -- p112.HI
+        h112.TO -- u11.HO2
+        h112.GND -- GND
+        h112.UP -- h112.READ_UP
+        h112.DOWN -- h112.READ_DOWN
+        l112: BenchEdge
+        l112.FROM -- p112.LI
+        l112.TO -- u11.LO2
+        l112.GND -- GND
+        l112.UP -- l112.READ_UP
+        l112.DOWN -- l112.READ_DOWN
+        p113: BenchPulses
+        p113.VCC -- V5
+        p113.GND -- GND
+        p113.HI -- u11.HIN3
+        p113.LI -- u11.LIN3
+        b113: BenchSupply
+        b113.P -- B113
+        b113.N -- GND
+        h113: BenchEdge
+        h113.FROM -- p113.HI
+        h113.TO -- u11.HO3
+        h113.GND -- GND
+        h113.UP -- h113.READ_UP
+        h113.DOWN -- h113.READ_DOWN
+        l113: BenchEdge
+        l113.FROM -- p113.LI
+        l113.TO -- u11.LO3
+        l113.GND -- GND
+        l113.UP -- l113.READ_UP
+        l113.DOWN -- l113.READ_DOWN
+    }
+    board { test-points none }
+}
+
+scenario delays for 2ms {
+    set main.volts 12V
+    set five.volts 5V
+    set b111.volts 12V
+    set p111.duty 50%
+    expect volts h111.UP 127.2mV..164.3mV from 1ms
+    expect volts h111.DOWN 139.5mV..179.4mV from 1ms
+    expect volts l111.UP 127.2mV..164.3mV from 1ms
+    expect volts l111.DOWN 139.5mV..179.4mV from 1ms
+    set b112.volts 12V
+    set p112.duty 50%
+    expect volts h112.UP 127.2mV..164.3mV from 1ms
+    expect volts h112.DOWN 139.5mV..179.4mV from 1ms
+    expect volts l112.UP 127.2mV..164.3mV from 1ms
+    expect volts l112.DOWN 139.5mV..179.4mV from 1ms
+    set b113.volts 12V
+    set p113.duty 50%
+    expect volts h113.UP 127.2mV..164.3mV from 1ms
+    expect volts h113.DOWN 139.5mV..179.4mV from 1ms
+    expect volts l113.UP 127.2mV..164.3mV from 1ms
+    expect volts l113.DOWN 139.5mV..179.4mV from 1ms
+}
+
+// Both inputs high at once: neither output is.
+scenario both for 1ms {
+    set main.volts 12V
+    set five.volts 5V
+    set b111.volts 12V
+    set p111.duty 50%
+    set p111.both 1
+    expect volts u11.HO1 ..0.1V from 0.5ms
+    expect volts u11.LO1 ..0.1V from 0.5ms
+    set b112.volts 12V
+    set p112.duty 50%
+    set p112.both 1
+    expect volts u11.HO2 ..0.1V from 0.5ms
+    expect volts u11.LO2 ..0.1V from 0.5ms
+    set b113.volts 12V
+    set p113.duty 50%
+    set p113.both 1
+    expect volts u11.HO3 ..0.1V from 0.5ms
+    expect volts u11.LO3 ..0.1V from 0.5ms
+}
+
+// Too little at the floating supply: the high side stays off.
+scenario floating-supply-low for 1ms {
+    set main.volts 12V
+    set five.volts 5V
+    set b111.volts 7.02V
+    set p111.duty 50%
+    expect volts u11.HO1 ..0.1V from 0.5ms
+    set b112.volts 7.02V
+    set p112.duty 50%
+    expect volts u11.HO2 ..0.1V from 0.5ms
+    set b113.volts 7.02V
+    set p113.duty 50%
+    expect volts u11.HO3 ..0.1V from 0.5ms
+}

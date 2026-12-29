@@ -1,0 +1,10 @@
+# onsemi, BCP56T1/D, revision 16, August, 2024
+part,what,pin,low,high,page
+Bcp56,volts,,,80V,1
+Bcp56,amps,,,1A,1
+Bcp56,peak-amps,,,2A,1
+Bcp56,gate,,,5V,1
+Bcp56,junction,,-65C,150C,1
+Bcp56,ambient,,,,-
+Bcp56,theta-ja,,,83.3C/W,1
+Bcp56,watts,,,1.5W,1

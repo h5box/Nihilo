@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,FAULHABER,-,-,-,-,1
+all,title,DC-Micromotors Graphite Commutation Series 2237 ... CXR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,2026 Jul. 28,-,-,-,-,1
+all,address,https://www.faulhaber.com/fileadmin/Import/Media/EN_2237_CXR_DFF.pdf,-,-,-,-,-
+all,sha256,4e32c91b75753d7fe3f0d354a8621aab07d205d9695ba7b9fb05982c406f77b2,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,number,2237S012CXR,D22x37,-30C..100C,-,-,1
+all,number,2237S024CXR,D22x37,-30C..100C,-,nominal_voltage=24V,1
+all,number,2237S006CXR,D22x37,-30C..100C,-,nominal_voltage=6V,1
+all,number,2237S018CXR,D22x37,-30C..100C,-,nominal_voltage=18V,1
+all,number,2237S036CXR,D22x37,-30C..100C,-,nominal_voltage=36V,1
+all,number,2237S048CXR,D22x37,-30C..100C,-,nominal_voltage=48V,1

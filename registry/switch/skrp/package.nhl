@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "Push button, 1.57 N, SMD-4-4.2x3.2"
+
+use passive
+use switch/ts1187a
+
+// Written by tools/parts from the tables that were read from its datasheet: Alps Alpine, KRP-701, 201707. The case is drawn
+// in 4.2×3.2mm Compact High Operating Force (Surface Mount) SKRP Series.
+part Skrp {
+    class switch
+    brief "SKRPABE010, push button, 1.57 N, SMD-4-4.2x3.2"
+    param newtons number 1.57
+    param presses number 100000
+    pin 1 2 A passive
+    pin 3 4 B passive
+    stimulus pressed 0 0..1 "a finger on the button"
+    stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time the contact bounces"
+    through A B
+    assumes "Joined inside: 1 with 2 and 3 with 4."
+    assumes "How large the opening for its key is, is an estimate: as large as its case, for the tables do not have its key."
+    model {
+        switch contact A B ron 500mohm roff 100Mohm
+    }
+    behavior "switch/ts1187a/contact.c" { symbol button }
+    driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"
+    rating { volts 16V; amps 50mA; ambient -40C..90C }
+    source {
+        maker "Alps Alpine"; mpn "SKRPABE010"; lcsc "C115360"
+        cpl 0deg guessed
+        price 0.0756USD; price 0.0614USD from 100; price 0.0543USD from 300
+        price 0.0489USD from 1000; price 0.04USD from 4000; price 0.0379USD from 8000
+        as-of "2026-10-15"; datasheet "https://tech.alpsalpine.com/cms.media/product_spec_skrpabe010_en_c1c577738a.pdf"
+    }
+    footprint "SMD-4-4.2x3.2" {
+        pad 1 rect 0.65mm x 1.05mm at -1.075mm -2.075mm
+        pad 2 rect 0.65mm x 1.05mm at -1.075mm 2.075mm
+        pad 3 rect 0.65mm x 1.05mm at 1.075mm -2.075mm
+        pad 4 rect 0.65mm x 1.05mm at 1.075mm 2.075mm
+        pin1 -2.1mm -2.075mm
+    }
+    body 3.2mm x 4.2mm x 2.5mm color "#b8bcc0"
+    opening button 3.2mm x 4.2mm at 0mm 0mm 2.5mm
+}

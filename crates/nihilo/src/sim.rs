@@ -5,7 +5,8 @@ use crate::dressed::Wardrobe;
 use crate::hits::Hits;
 use crate::live::{self, Lived, live};
 use crate::sees;
-use crate::stages::{Played, Sound, building, built, by_name, keep_currents, left_behind, played, running, write_all};
+use crate::stages::{Played, Sound, building, built, by_name, keep_currents, left_behind, means, played, running, write_all};
+use crate::view::runs::played_by;
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{CableEnd, JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep, REST_SPEED};
@@ -139,7 +140,8 @@ impl Sim {
         };
         let usual = self.late(&mut s)?;
         let d = &s.design;
-        let there: Vec<&str> = d.scenarios.iter().map(|s| s.name.as_str()).collect();
+        let stories: Vec<&Scenario> = d.stories().collect();
+        let there: Vec<&str> = stories.iter().map(|s| s.name.as_str()).collect();
         if there.is_empty() && self.live.is_none() {
             let help = "write a `scenario`: what happens, and what has to be true; `nihilo explain language` shows how";
             return Err(Diag::error("E040", "the device has no scenario, so there is nothing to simulate").help(help).into());
@@ -165,7 +167,11 @@ impl Sim {
             Err(diags) => return Ok(s.outcome(diags)),
         };
         if let Some(seconds) = self.live {
-            let sc = self.alone(&chosen)?.map(|i| &d.scenarios[i]);
+            let sc = self.alone(&chosen)?.map(|i| stories[i]);
+            if let Some(sc) = sc.filter(|sc| !sc.cuts.is_empty()) {
+                let e = Diag::error("T002", format!("a pin comes off in `{}`, which does not run live", sc.name));
+                return Err(e.help("play it without `--live`").into());
+            }
             let folder = s.project.build_dir().join("live");
             let mut run = || {
                 let mut session = live::device(&image, d, sc, self.fidelity())?;
@@ -178,7 +184,7 @@ impl Sim {
             let (text, result) = told(&lived);
             return Ok(crate::Outcome { text, result, ..s.outcome(found) });
         }
-        let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &d.scenarios[i]).collect();
+        let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| stories[i]).collect();
         let fidelity = self.fidelity();
         let mut options = RunOptions { waves: waves.clone(), frames_every: self.frames.then_some(LOOK_EVERY), ..RunOptions::default() };
         if fidelity != Fidelity::Fast {
@@ -210,6 +216,9 @@ impl Sim {
         let images = shown(&files);
         found.extend(findings(d, &runs));
         found.extend(nihilo_physics::overloaded_contacts(d, &runs));
+        if fidelity == Fidelity::Fine {
+            found.extend(means(&s, &image, &runs, &mut ctx.watch()).unwrap_or_else(|why| why));
+        }
         write_runs(&s.project.build_dir(), &runs, &files)?;
         s.answered(&runs, false);
         text += &left_behind(&s.project);
@@ -388,6 +397,22 @@ pub fn judged(r: &SimReport, more: &Moved, more_lines: &str) -> String {
         let _ = writeln!(out, "  the other {} joints moved less than a degree or a millimetre", more.joints.len() - shown.len());
     }
     out
+}
+
+/// What is known of a run of a machine as soon as it is over. Temperatures and what is seen of a movement are judged once all are.
+fn told_at_once(m: &Machine, moving: &Moving, p: &nihilo_native::Played) -> String {
+    let mut why = nihilo_lab::missed(&p.report);
+    let checks = p.checks.iter().flatten().filter(|c| !c.passed).map(|c| format!("`{}`, seen: {}", c.text, c.measured));
+    why.extend(checks);
+    let held = p.cut.iter().filter(|x| !x.check.passed);
+    why.extend(held.map(|x| format!("{} does not cut {}, seen: {}", m.stops[x.stop].name, m.net_name(x.unit, x.net), x.check.measured)));
+    why.extend(nihilo_lab::overdriven(m, moving, &p.motion).into_iter().filter(Diag::is_error).map(|d| d.message));
+    let word = match p.report.passed && why.is_empty() {
+        false => "failed",
+        true if p.checks.iter().any(Option::is_none) => "broke nothing so far, and the rest is judged when all are over,",
+        true => "passed",
+    };
+    nihilo_lab::word(word, p.report.host_seconds, &why)
 }
 
 /// What a run of a machine has besides the report of its devices.
@@ -621,7 +646,8 @@ impl Sim {
             }
         }
         let fidelity = self.fidelity();
-        let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, Some(fidelity), false, ctx)?;
+        let played =
+            together(&project.root, &c, m, &scenarios, Seen::Named { wave: &self.wave, frames: self.frames }, Some(fidelity), false, ctx)?;
         let Together { design: d, runs, more, mut tables, films, dressed, diags, .. } = match played {
             Ok(played) => played,
             Err(diags) => {
@@ -646,7 +672,9 @@ impl Sim {
         }
         if self.frames && !m.links.is_empty() {
             for (i, (r, film)) in runs.iter().zip(films).enumerate() {
-                let page = Film { shapes: dressed.shapes.clone(), ..film }.page(&format!("{} {}", m.name, r.scenario));
+                let film = Film { shapes: dressed.shapes.clone(), ..film };
+                let played = played_by(m, &d, std::slice::from_ref(r), &more[i..=i], std::slice::from_ref(&film));
+                let page = crate::film::page(m, &film, &played, &Diags::default());
                 told[i]["film"] = json!(format!("build/sim/{}/film.html", r.scenario));
                 let _ = writeln!(out.text, "build/sim/{}/film.html shows the machine in motion", r.scenario);
                 files.push((format!("{}/film.html", r.scenario), page.into_bytes()));
@@ -667,14 +695,35 @@ impl Sim {
 /// Gives the links their real shapes and adds the bare boards of the units.
 pub fn with_boards(m: &Machine, moving: &Moving, dressed: &Wardrobe, mut film: Film) -> Film {
     dressed.dress(&mut film);
-    for u in &m.units {
-        let Some((link, at)) = u.mount else { continue };
-        let board = &m.designs[u.design].board;
-        let half = [board.width_mm, board.height_mm, board.thickness_mm].map(|x| x * 0.5e-3);
-        let pose = Pose::from(at).carry(Pose::NONE.moved([0.0, 0.0, half[2]]));
-        film.links[moving.links[link]].solids.push(Solid { name: u.name.clone(), pose, shape: Shape::Box { half }, hard: false });
+    for (u, (link, at)) in m.units.iter().filter_map(|u| Some((u, u.mount.as_ref()?))) {
+        film.links[moving.links[*link]].solids.extend(simply(&m.designs[u.design], &u.name, Pose::from(*at)));
     }
     film
+}
+
+/// What is on its board, if it has one: some devices are only what hangs on a cable, such as a camera.
+pub fn has_board(d: &Design) -> bool {
+    (0..d.parts.len()).any(|p| d.def(p).on_board()) || !(0..d.parts.len()).any(|p| d.def(p).off_board)
+}
+
+/// A device on a link as simple solids: the plate of its board, or the bodies of what has none.
+pub fn simply(d: &Design, name: &str, at: Pose) -> Vec<Solid> {
+    let one = |name: &str, size: (f64, f64, f64), middle: [f64; 3]| {
+        let half = [size.0, size.1, size.2].map(|x| x * 0.5e-3);
+        Solid { name: name.into(), pose: at.carry(Pose::NONE.moved(middle.map(|x| x * 1e-3))), shape: Shape::Box { half }, hard: false }
+    };
+    if has_board(d) {
+        let b = &d.board;
+        return vec![one(name, (b.width_mm, b.height_mm, b.thickness_mm), [0.0, 0.0, 0.5 * b.thickness_mm])];
+    }
+    let bodies = (0..d.parts.len()).filter(|p| d.def(*p).off_board).map(|p| &d.def(p).body);
+    bodies
+        .filter(|b| b.size_mm.0 * b.size_mm.1 * b.size_mm.2 > 0.0)
+        .map(|b| {
+            let (x, y, z) = b.offset_mm;
+            one(name, b.size_mm, [x, y, z + 0.5 * b.size_mm.2])
+        })
+        .collect()
 }
 
 /// What a scenario cuts until some moment: `cable lead at 100ms`, `the wire of lead from hub/out.P2 to tip/plug.P2 at 100ms`.
@@ -701,7 +750,7 @@ fn cuts(m: &Machine, sc: &MachineScenario, until: f64) -> Vec<String> {
 /// What scenarios of a machine showed.
 pub struct Together {
     /// All units as one device, with the places of the source as they are seen from the machine.
-    design: Design,
+    pub design: Design,
     pub runs: Vec<SimReport>,
     /// For each run.
     pub more: Vec<Moved>,
@@ -749,6 +798,15 @@ pub fn stand(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -
     })
 }
 
+/// What is recorded beside the reports.
+#[derive(Clone, Copy)]
+pub enum Seen<'a> {
+    /// These nets, and what the displays show.
+    Named { wave: &'a [String], frames: bool },
+    /// What a page tells of a run.
+    Told,
+}
+
 /// Plays scenarios of a machine side by side, without a fidelity with that of the final word, and with `loads` tells what that
 /// does to its boards. The inner `Err` is what is wrong with its firmware.
 #[allow(clippy::too_many_arguments)]
@@ -757,8 +815,7 @@ pub fn together(
     c: &CompiledMachine,
     m: &Machine,
     scenarios: &[&MachineScenario],
-    wave: &[String],
-    frames: bool,
+    seen: Seen,
     fidelity: Option<Fidelity>,
     loads: bool,
     ctx: &mut Context,
@@ -776,14 +833,15 @@ pub fn together(
     }
     let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
     let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
-    let waves = by_name("net", &wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
-    let options = RunOptions { waves, frames_every: frames.then_some(LOOK_EVERY), ..RunOptions::default() };
-    let long: Vec<_> = scenarios.iter().map(|sc| (sc.name.as_str(), sc.duration)).collect();
-    let verdict = |p: &nihilo_native::Played| match p.report.passed {
-        false => "failed",
-        true if p.checks.iter().any(Option::is_none) => "not judged",
-        true => "passed",
+    let options = match seen {
+        Seen::Named { wave, frames } => {
+            let waves = by_name("net", &wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
+            RunOptions { waves, frames_every: frames.then_some(LOOK_EVERY), ..RunOptions::default() }
+        }
+        Seen::Told => crate::view::recorded(&d, &scenarios.iter().filter_map(|sc| stand.whole.scenario(sc).ok()).collect::<Vec<_>>()),
     };
+    let long: Vec<_> = scenarios.iter().map(|sc| (sc.name.as_str(), sc.duration)).collect();
+    let verdict = |p: &nihilo_native::Played| told_at_once(m, &stand.moving, p);
     let fidelity = fidelity.unwrap_or_else(|| nihilo_native::final_word(&d));
     let run = |i: usize, at: At| stand.play_while(&mut stand.start(fidelity)?, scenarios[i], &options, at);
     let all = side_by_side(&long, run, verdict, &mut ctx.watch())?;
@@ -854,8 +912,13 @@ pub fn together(
             ..p.report
         };
         r.nodes.iter_mut().for_each(|n| only_changes(&mut n.frames));
-        let by = |c: &&CheckResult| sc.expects.iter().any(|e| e.text == c.text && matches!(e.check, MachineExpectation::MotionBy { .. }));
-        diags.0.extend(r.checks.iter().filter(by).filter_map(|c| from_the_start(&r, c)));
+        let since = |c: &CheckResult| {
+            sc.expects.iter().filter(|e| e.text == c.text).find_map(|e| match e.check {
+                MachineExpectation::MotionBy { from, .. } => Some(from),
+                _ => None,
+            })
+        };
+        diags.0.extend(r.checks.iter().filter_map(|c| from_the_start(&r, c, since(c)?)));
         runs.push(r);
         more.push(Moved { open, cut, joints: travels(m, &stand.moving, &p.motion) });
         tables.push(motion_table(m, &stand.moving, &p.motion));

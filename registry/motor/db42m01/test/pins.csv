@@ -1,0 +1,10 @@
+part,pad,name,kind
+Db42m01,1,U,passive
+Db42m01,2,V,passive
+Db42m01,3,W,passive
+Db42m01,4,VHALL,power-in
+Db42m01,5,H1,open-drain
+Db42m01,6,H2,open-drain
+Db42m01,7,H3,open-drain
+Db42m01,8,GND,ground
+Db42m01,9,SHAFT,passive

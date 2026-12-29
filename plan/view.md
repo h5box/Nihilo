@@ -89,9 +89,9 @@ under "more" and is never lost silently. Things that a robot touches, a table, a
 
 ## One engine
 
-There are five drawers today, each written for one page: `crates/nihilo/view/stage.js`, `crates/nihilo/demo/stage.js`, `crates/nihilo-motion/page/film.js`, and those of the two samples below
-[page](page/README.md), some 5000 lines. They become one. It is our own, WebGL2 without a library, because everything it needs has been written and tried by now, it adds about a
-hundred kilobytes to a page that has to work without a network, and no program of others is needed at run time (CLAUDE.md). A sixth one is not begun: the others move into that of `view`.
+There were five drawers, each written for one page: `crates/nihilo/view/stage.js`, `crates/nihilo/demo/stage.js`, `crates/nihilo-motion/page/film.js`, and those of the two samples below
+[page](page/README.md), some 5000 lines. They have become one, `crates/nihilo/page/scene.js`, but for the toy car on its desk, whose light and paper are made for that one page. It is our own, WebGL2 without a library, because everything it needs has been written and tried by now, it adds about a
+hundred kilobytes to a page that has to work without a network, and no program of others is needed at run time (CLAUDE.md). A sixth one is not begun.
 
 | from | what |
 |---|---|
@@ -101,6 +101,17 @@ hundred kilobytes to a page that has to work without a network, and no program o
 
 It has to hold: 60 pictures a second for a body of 32 joints with its boards on a laptop without a graphics card of its own, 30 on a phone of three years ago, first picture within two
 seconds, a page below 10 MB. Measured with a slowed processor in the test, and on a real phone as soon as somebody holds one against it.
+
+Measured on 28 December 2026 with a browser that draws without a graphics card, four cores, while somebody turns the view all the time:
+
+| page | 1280 x 800 | 360 x 740 | 360 x 740, processor slowed 4 times | first picture | with the processor slowed 4 times |
+|---|---|---|---|---|---|
+| `examples/skeleton`, 32 joints | 41 pictures a second | 60 | 58 | not measured | not measured |
+| `examples/blower`, 186,000 triangles, 3.1 MB | 17 | 33 | 27 | 1.6 to 2.0 s | 3.5 s |
+
+So the body of 32 joints misses its 60 on a wide window, and the blower everything but the 30 of a narrow one. Nobody has measured a real phone or a graphics card.
+Measured again later that day with the processor slowed 4 times, seven openings each: the blower had its first picture after 3.2 s, and after 2.8 s since its bodies are put
+together without an array for each vertex while the programs of the card are compiled. Two seconds are still missed there; most of the rest is the card that is not there.
 
 The bodies are moved by `rt/nh_bodies.c`, ours as well, in the page as in the simulation. What it lacks for scenes, whole shapes that touch and a cup that is gripped, comes there and is held against
 MuJoCo.
@@ -132,16 +143,16 @@ the simulated device, and is tested there.
 
 ## A real device
 
-A proposal of 28 December for the days from 1 January. Nothing of it is written, and the numbers are aims.
+Decided on 28 December. The first step, the library `firmware/live` and the reader against the simulated port, touches no real board. **Before the first real board is connected its owner is asked.**
 
-    use firmware/wire                      # in the source of the device
-    nh_wire_say(PIVOT_ANGLE, angle);       // in its program, as often as it likes
+    use firmware/live                      # in the source of the device
+    live_row(&on_cable, values);           // in its program, as often as it likes
     nihilo dev --device /dev/ttyACM0       # the page, the wire and a brain as before
 
-**What joins.** The board sends numbers and no names, for small chips have 2 KB of memory. The source has the names, units and ranges, and the first frame of the board has the sum of its program: if
-that is what `build` makes of the source, all names are right. If not, the page says "this board runs another program", shows its numbers without names, and gives it no orders. Frames stand between
-zero bytes, each with a checksum of 16 bits, so a plug that is pulled costs one of them. For brains and pages it is one guest more of the same wire: `hello` says `"clock": "real"`, and rows, text and
-`step` mean what they mean by the clock. What only a simulation can do is refused with a reason: `restart`, `play`, `back`, `vary`, `rate`, `touch`, `sees` and most of `set`. No refusal is an answer that looks like done.
+**What joins.** The board says who it is, the names and units of its numbers as `rows` has them, and the sum over its own program, which is written into it when it is linked. If that is what
+`build` makes of the source, it may be ordered. If not, the page says "this board runs another program" and only shows it. Frames stand between
+zero bytes, each with a checksum of 16 bits, so a plug that is pulled costs one of them. For brains and pages it stands beside the simulated device on the same wire: `real` in the first message, `real volts V3V3`
+beside `volts V3V3` in `rows`, see docs/DEV.md, "A real board". What is asked of the simulation, `restart`, `play` or `set`, never reaches the board.
 
 **Who may move it.** Looking on is free. For an order to go out all three have to hold at that moment, and nothing is kept for later:
 
@@ -165,22 +176,22 @@ simulation with the same orders from the pose at the beginning, by `tolerances.t
 agrees with itself. The page says so beside the curve.
 
 **How we know that it is right, without a board.** The library runs in the simulated chip, and its serial port goes through the same reader as a real one: what comes out is held against `volts` and
-`angle` of the simulation. The cable is pulled at every byte of a frame, the computer dies, the button is let go, broken bytes and a flood come from both sides: each time the joint has to be without orders after 350 ms, measured at
-the simulated motor. On an operating system a pair of pseudo terminals stands in for the port. Until a real board has done it, docs/STATUS.md says "never seen on a real board".
+`angle` of the simulation. The cable is pulled at every byte of a frame, the computer dies, the button is let go, broken bytes and a flood come from both sides: each time the board has to be without orders after 350 ms, measured at
+the simulated circuit. On an operating system a pair of pseudo terminals stands in for the port. Until a real board has done it, docs/STATUS.md says "never seen on a real board".
 
-**What it costs**, to be measured: 1.5 KB of flash and 100 bytes of memory beside the buffer on a CH32V003. No waiting: what does not fit is left out and counted. At 115200 baud eight numbers 200 times a second.
+**What it costs**: 2.4 KB of flash and 200 bytes of memory beside the buffer on a CH32V003. No waiting: what does not fit is left out and counted. At 115200 baud eight numbers 200 times a second.
 
 **Left out at first**: WLAN (the same frames in a WebSocket, but then anybody near may try), a new program for the board (that is `fab` and the programmer), pictures of a real camera, several boards at a time.
 
-**To be decided before anything is written**
+**Decided** (coordinator, 28 December)
 
-| | proposed |
+| | |
 |---|---|
-| is a hand on the button needed for each order, also for a brain | yes, and no word on the command line that turns it off |
-| 0.3 s without `alive` | as `safe` of a joint is tried today; a machine that falls when it is let go may say less or more in its source |
-| the serial port | Linux and macOS first, by `rustix`, which `crates/nihilo` has already; Windows says that it is not there yet |
+| a hand on the button for each order, also for a brain | yes, and no word on the command line turns it off. For a walk of an hour the owner is asked later |
+| 0.3 s without `alive` | yes; the source of a machine may say another number |
+| the serial port | Windows is in the first version, beside Linux and macOS: by `serial2` (BSD-2-Clause or Apache-2.0), for our own code has no `unsafe`. Where there is no port the tests at least see that it says so clearly |
 
-Order: the library and the reader against the simulated port; then `--device`, for looking only; then the button and orders; then the record for `compare`.
+Order: the library and the reader against the simulated port; then `--device`, for looking only; then the button and orders; then the record for `compare`. All four done on 28 December, before a simulated board. Left out: the simulated twin beside the real one does not get its orders, only the one of `compare` does.
 
 ## Who and when
 
@@ -195,9 +206,9 @@ Until always means 17:30 UTC. The last column is as of 27 December, 21:30 UTC.
 | 29 December | `nihilo dev`: the wire, a page that follows the source, complaints at their place, the full simulation behind it | chips; the page: boards | there; the page of a device is to take its numbers from the wire, then nobody waits for its own simulation any more |
 | 29 December | a second `nihilo dev` asks the first one and says how it is; `now.json` | chips | there |
 | 30 December | `now.png` and `notes.json`; `crates/nihilo/templates/blank/AGENTS.md` tells the agent to work so; a blind trial with it: is it faster, and is it better? | boards, coordinator | AGENTS.md is written and waits for the trial |
-| 30 December | a brain in Python walks a machine over the wire, by the clock and by steps; the arm of `examples/arm6` by LeRobot as before, now with the page beside it | robots, chips | a brain walks the duck over the wire, at one twentieth of the clock |
-| 31 December | `view.toml`, and the mode in which one arranges the panel; cameras in the scene, their pictures at the brain | boards, robots | begun |
-| from 1 January | the library for firmware, first over USB; then WLAN; things that are gripped | chips, simulation | |
+| 30 December | a brain in Python walks a machine over the wire, by the clock and by steps; the arm of `examples/arm6` by LeRobot as before, now with the page beside it | robots, chips | a brain walks the duck over the wire, at one twentieth of the clock; LeRobot moves the arm of `examples/arm-driver` beside the page, `nihilo dev --ports`. That of `examples/arm6` speaks no language of LeRobot |
+| 31 December | `view.toml`, and the mode in which one arranges the panel; cameras in the scene, their pictures at the brain | boards, robots | there |
+| from 1 January | the library for firmware, first over USB; then WLAN; things that are gripped | chips, simulation | over USB: simulated, waits for a real board. WLAN: there for looking, simulated, see plan/wlan.md |
 
 What was promised for these days stays: boards without a motor as fast as the clock on the 28th, sixty modules on one line on the 30th; the kit of the duck, promised for the 31st, went out on the
 27th. Where both do not fit, the one says so here.

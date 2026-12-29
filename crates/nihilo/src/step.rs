@@ -4,8 +4,8 @@
 //! Requests and answers are lines of JSON, one answer for each request. docs/STEP.md has the list.
 
 use crate::Context;
-use crate::demo::Setup;
-use crate::demo::tone_pins;
+use crate::setup::Setup;
+use crate::setup::tone_pins;
 use crate::sight::{self, Camera};
 use crate::small::Tried;
 use crate::stages::{building, built, hex, sound};
@@ -210,7 +210,7 @@ fn unknown(what: &str, name: &str) -> Diag {
     Diag::error("T013", format!("there is no {what} `{name}`")).help("the first line that `nihilo step` writes lists all names")
 }
 
-fn unhex(text: &str) -> Option<Vec<u8>> {
+pub(crate) fn unhex(text: &str) -> Option<Vec<u8>> {
     let digits: Vec<u8> = text.chars().map(|c| c.to_digit(16).map(|d| d as u8)).collect::<Option<_>>()?;
     let (pairs, rest) = digits.as_chunks::<2>();
     rest.is_empty().then(|| pairs.iter().map(|[a, b]| a << 4 | b).collect())
@@ -481,6 +481,11 @@ impl Server {
             Some(s) => s.whole.machine.scenarios.iter().map(|x| one(&x.name, x.duration)).collect(),
             None => self.design.scenarios.iter().filter(|x| x.nodes == 1).map(|x| one(&x.name, x.duration)).collect(),
         }
+    }
+
+    /// The sums that its programs say of themselves, with the unit of a machine that each is in: nothing for a device.
+    pub fn programs(&self) -> impl Iterator<Item = (&str, u32)> {
+        self.image.programs.iter().map(|(chip, sum)| (self.path(*chip).rsplit_once('/').map_or("", |(unit, _)| unit), *sum))
     }
 
     pub fn path(&self, part: PartId) -> &str {

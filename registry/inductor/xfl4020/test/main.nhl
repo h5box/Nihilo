@@ -1,0 +1,54 @@
+// What it loses at its rated current, and how fast the current grows into a short: 63 % after L / R.
+use passive
+use world/bench-supply
+use world/bench-load
+use inductor/xfl4020
+
+device Test {
+    net GND ground
+    net IN11 2V
+    net OUT11 2V
+    l11: Xfl4020(mpn: "XFL4020-222MEC")
+    l11.A -- IN11
+    l11.B -- OUT11
+    net IN12 2V
+    net OUT12 2V
+    l12: Xfl4020(mpn: "XFL4020-472MEC")
+    l12.A -- IN12
+    l12.B -- OUT12
+    harness {
+        s11: BenchSupply
+        s11.P -- IN11
+        s11.N -- GND
+        a11: BenchLoad
+        a11.P -- OUT11
+        a11.N -- GND
+        s12: BenchSupply
+        s12.P -- IN12
+        s12.N -- GND
+        a12: BenchLoad
+        a12.P -- OUT12
+        a12.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario loses for 12ms {
+    set s11.volts 2V
+    set s12.volts 2V
+    at 5ms set a11.amps 3.1A
+    expect volts OUT11 1.77169V..1.78222V from 9ms
+    at 5ms set a12.amps 2A
+    expect volts OUT12 1.78453V..1.80092V from 9ms
+}
+
+scenario grows for 2ms {
+    set s11.volts 0V
+    set a11.shorted 1
+    at 1ms set s11.volts 268.92mV
+    expect current l11 902.1mA..1.057A from 1012.04611us to 1013.31412us
+    set s12.volts 0V
+    set a12.shorted 1
+    at 1ms set s12.volts 207.4mV
+    expect current l12 582mA..682mA from 1021.52845us to 1023.7946us
+}

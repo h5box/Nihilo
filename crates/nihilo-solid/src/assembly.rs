@@ -460,6 +460,18 @@ impl Assembled {
         Some(self.bodies.iter().filter(|b| !b.own).map(|b| (b.path.as_str(), b.solid, one(b))).collect())
     }
 
+    /// Where all pieces of the device in it begin and end, in the axes of its board.
+    pub fn device_bounds(&self) -> Option<(V, V)> {
+        let corners = self.bodies.iter().filter(|b| b.own).flat_map(|b| b.shape.corners.iter());
+        corners.map(|c| (*c, *c)).reduce(|a, b| ([0, 1, 2].map(|i| a.0[i].min(b.0[i])), [0, 1, 2].map(|i| a.1[i].max(b.1[i]))))
+    }
+
+    /// A direction of this assembly in the axes of the board of the device. None if the device is not in it.
+    pub fn way_of_device(&self, way: V) -> Option<V> {
+        let to = self.bodies.iter().find(|b| b.own)?.pose;
+        Some([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|axis| dot(to.direction(axis), way)))
+    }
+
     /// The device and what stands around it, each with its name and the lowest and highest coordinates in the axes of its board.
     /// None if the device is not in it.
     pub fn reach_around_device(&self) -> Option<Vec<(&str, V, V)>> {

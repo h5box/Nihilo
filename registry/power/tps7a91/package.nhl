@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "800 mV to 5.2 V, 1 A, WSON-10"
+
+use model/ldo
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBVS282A, revision A,
+// DECEMBER 2016–REVISED SEPTEMBER 2026.
+part Tps7a91 {
+    class regulator
+    brief "TPS7A9101DSKR, 800 mV to 5.2 V, 1 A, WSON-10"
+    pin 1 2 OUT power-out absolute -0.3V.. supply IN over-supply 0.3V
+    pin 3 FB analog absolute -0.3V..3.6V required
+    pin 4 GND ground
+    pin 5 PG open-drain absolute -0.3V..7.0V optional
+    pin 6 SS_CTRL analog absolute -0.3V.. over-supply 0.3V required
+    pin 7 EN input vih 1.1V vil 400mV absolute -0.3V..7.0V required
+    pin 8 NR_SS analog absolute -0.3V..3.6V optional
+    pin 9 10 IN power-in operating 1.4V..6.5V absolute -0.3V..7.0V
+    pin EP EP ground
+    param reference voltage 800mV
+    param rise time 1ms
+    param quiet current 2.1mA
+    param rest current 100nA
+    need decoupling IN 10uF within 4mm
+    need decoupling OUT 10uF within 4mm
+    assumes "At 1 A the document has the highest dropout only, and so has the model."
+    assumes "The resistors at FB make its output, FB times one and their ratio; the document has it for 800 mV to 5.2 V."
+    assumes "Left out: what the output loses with load and input, 0.02 %/A at the output and 0.005 %/V at the input."
+    assumes "Left out: that its limit falls to 1.45 A in a short."
+    assumes "Left out: what happens at NR_SS, SS_CTRL, PG."
+    assumes "Left out: that it takes 4 mA itself at full load."
+    assumes "Left out: that it stays off below 1.31 V."
+    assumes "Left out: that it switches off at 160 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How it answers is an estimate: 1 mV less at FB for each ampere, and that within a microsecond."
+    assumes "The document has no time for the start: 1 ms is an estimate."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: input capacitor (page 4), output capacitor (page 4)."
+    model {
+        ldo reg IN MADE HELD GO volts 1mV dropout_ohms 200mohm limit 1.7A out_ohms 10mohm line 0 en_volts 0.5V
+        resistor lead MADE OUT ohms 1mohm
+        supply ref WANTED GND volts 0V ohms 1ohm
+        sense follow WANTED FB HELD MADE IN GND gain 10 gbw 10MHz ohms 100ohm ib 100nA
+        supply go GO HELD volts 0V ohms 1kohm
+        load self IN GND amps 100nA volts_min 1V
+        diode back OUT IN is 1e-12A rs 140mohm
+        switch discharge OUT GND ron 250ohm roff 1Gohm
+    }
+    behavior "model/ldo/adjust.c" { symbol ldo_adjust; supply IN on 1.3V off 1.2V }
+    rating { watts 1.6W; amps 1A; theta-ja 62.5C/W; theta-jb 7.8C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS7A9101DSKR"; lcsc "C2878140"
+        cpl 270deg guessed
+        price 0.836USD; price 0.6721USD from 10; price 0.5901USD from 30
+        price 0.5098USD from 100; price 0.4606USD from 500; price 0.436USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps7a91.pdf"
+    }
+    footprint "WSON-10" {
+        dual 10 pitch 0.5mm span 2.3mm pad 0.6mm x 0.25mm rect
+        thermal EP 1.2mm x 2mm vias 1 x 1
+        pin1 -1.95mm 1mm
+    }
+    body 2.5mm x 2.5mm x 0.8mm color "#202020"
+}

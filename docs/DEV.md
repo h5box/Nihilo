@@ -7,6 +7,7 @@ device, press its buttons, read its terminals and tell it what to do.
     nihilo dev                # time goes by the clock
     nihilo dev --steps        # time goes on when the brain has answered
     nihilo dev --bare         # no page: for brains alone, and for a small computer
+    nihilo dev --ports        # its serial cables are ports of this computer as well
     nihilo --json dev         # one JSON object on each line of standard output, for a program that has started it
 
 It prints the address, `http://127.0.0.1:PORT/WORD/`. A browser that opens it gets the page. A program takes `ws://127.0.0.1:PORT/WORD/wire`;
@@ -86,15 +87,18 @@ and there are no names.
 |---|---|
 | `clock` | `"wall"` or `"steps"` |
 | `you` | the number of this guest |
-| `commands` | the number of the guest who commands, or `null` |
+| `commands` | the number of the guest who commands, or `null`; 0 is whoever writes to one of the `ports` |
+| `ports` | with `--ports`: where the port of each terminal is, else `null` |
 | `rate` | by the clock: simulated seconds for each of its seconds, as `rate` below has set it; else `null` |
 | `can` | which of `play`, `rate` and `go` it understands; `go` only for a machine whose source has `commands` |
 | `world` | what has been done to the device and still is: the last `set`, `load`, `block` and `push` of each name. What is not in it is as at the start |
 | `plays` | the `scenario` that is being played, and `until` when, or `null` |
 | `seconds` | the simulated time |
 | `round`, `stale` | the round that the running device is of, and whether something newer has been saved |
+| `old` | whether what `runs` and whether the `page` is of other files than those that are there now. Who takes a change back has the ones from before it again, and neither is old |
 | `check` | what the last check said, as below, or `null` |
 | `page` | the round that the page is of, or `null` |
+| `real` | the board on the cable or in the network, see "A real board", or `null` |
 
 All requests of `nihilo step` are understood. An `id` of any kind in a request stands in its answer. What cannot be done is answered with `{"error": [..]}`,
 nothing has changed then, and the next request is welcome.
@@ -122,6 +126,7 @@ These are only here:
 | `{"do":"play","scenario":"squat"}` | it begins anew and plays this one of `scenarios`, as `nihilo sim` does but without judging: what it expects is not looked at. Meanwhile everybody may do as always. When it is over time goes on. `null` is `restart` |
 | `{"do":"rate","rate":0.25}` | by the clock: so many simulated seconds for each of its seconds, up to 100, if this computer can. 0 halts it: what is done then is done at once, and the device notices when time goes on |
 | `{"do":"now"}` | what `build/dev/now.json` has, see "Asking it", once everything runs that was saved before this request, or cannot run |
+| `{"do":"arrange","text":"tabs = [\"run\"]"}` | writes this as `view.toml` beside `nihilo.toml`, which says how the page is arranged (`nihilo explain T021`). Not with `--lan`: only who sits at the source changes it |
 | `{"do":"notes","add":{"text":"this is too high","about":"hub/sw","from":"hub/hw/main.nhl:50"}}` | writes down what somebody says about something, see "Notes". `"drop":3` takes the note with that number away, and without both the answer just has all `notes` |
 | `{"do":"page","blocks":["scene"]}` | what the page is drawn from, the object in its `<script id="data">`: these blocks of it, or all without `blocks`. It is in `page`, and `round` says which it is of |
 
@@ -149,6 +154,7 @@ They stand in the order in which `of` asks for them, called as after `expect`, i
 | `sound SOUNDER` | Hz of the tone that its pins make, or 0 |
 | `angle`, `speed`, `torque JOINT` | rad, rad/s, and N m of the gear; of a slide `position`, `speed` and `force` |
 | `height`, `tilt`, `ahead`, `aside` | of the base of a machine that nothing holds |
+| `real NUMBER` | what the board on the cable has said last, by the name that its program gives it, such as `real volts V3V3`; NaN as long as nobody says it, see "A real board" |
 | `base` | seven numbers: where it is, `x`, `y`, `z`, and how it is turned as a quaternion, `w`, `x`, `y`, `z` |
 
 A picture has 2 in byte 0, the bytes of a pixel in byte 1, 1 for grey or 3 for red, green and blue, in bytes 2 and 3 which `shows` it is of, in 4 to 7 its place in `of`, in 8 to 15 the simulated seconds,
@@ -179,6 +185,104 @@ programs take without being told: `connect(at, max_size=None)` with the `websock
 
 With `--bare` there are no pictures. If the machine that runs has no page, a listener is told `ended`.
 
+## Programs that only know of ports
+
+    nihilo dev --ports
+
+A program such as LeRobot opens a serial port and knows nothing of a wire. With `--ports` each serial cable of the simulated device that ends at a computer is one, as with `nihilo sim --live`:
+`build/live/term` for the terminal `term`, a pseudo terminal on Linux and macOS; Windows has none, and the file there holds a port of TCP. People look at the page while that program moves the machine.
+
+- All that write to ports together count as one more guest, number 0, who commands from the first byte on until nothing has been written for a second. While somebody else commands, a click on the page
+  is enough for that, what is written goes nowhere, and a line `ports` with `refused` and `who` says so once. It is not kept for later.
+- The cable stays plugged in when something is saved: the new device has got all bytes that the old one got, and what is written while it takes over is lost.
+- Another rate than that of the source is told of, as nothing would be understood at a real one. By steps there are no ports, for whoever opens one goes by the clock. The names go when `nihilo dev` ends by itself.
+
+## A real board
+
+    nihilo dev --device /dev/ttyACM0       # or COM3; --baud 921600 if its firmware does not say 115200
+
+The board stands beside the simulated device, which runs on as always. **As long as nobody holds the button of the page it is only looked at**: all that goes to it is the question who is there. Its firmware has to use
+[firmware/live](../registry/firmware/live/live.h), which says some numbers with the names that they have here, `volts V3V3` or `angle pivot`, and whatever else people are to read. No real board has done so yet
+(docs/STATUS.md). [examples/truth/rp2040-live](../examples/truth/rp2040-live/README.md) is made for the first one: a small board from a shop, no soldering, and nothing that moves.
+[examples/truth/rp2040-servo](../examples/truth/rp2040-servo/README.md) is for what comes after it: a ring of lights, and then the first thing that moves, a small servo.
+
+**A program for the RAM through that very cable.** `nihilo dev --device COM5 --load` first hands the program of the source to the boot loader that ST has put into its chips (application note AN3155), waits up
+to a minute for somebody to press the reset of the board, asks which chip it is, writes the program into the RAM, reads it back and starts it. Of the commands of that boot loader it knows those five things
+and none that erases, writes a flash or changes a protection. It needs `memory = "ram"` in `nihilo.toml` and a package that names the boot loader; so far that is the STM32F103, see
+[examples/truth/stm32f103-live](../examples/truth/stm32f103-live/README.md). With the supply the program is gone.
+
+- `rows` has its numbers beside the simulated ones: `{"do":"rows","of":["volts V3V3","real volts V3V3"],"every":0.01}`. Each row has what the board said last. The two part in time, for nobody tells the
+  simulation what happens to the board.
+- `real` in the first message, and a line `real` for whoever listens each time something about it changes, has `is`: `closed` if the port cannot be used, with the `error`; `silent` if nobody says who is there;
+  `stranger` if it speaks another version; `here`. Then there are the `channels` with `name` and `unit`, the last `values`, the `seconds` of the board's own clock that they are of, and their `age`. The
+  line comes only when something changes, not for each number.
+- `real-says` has the last `values`, in the order of `channels`, and their `seconds`, at most 20 times a second by the clock on the wall: the board does not wait for a slow simulation, but `rows` go by simulated
+  seconds.
+- `right` is `true` if the board runs just the program that the source makes now: it says a sum over itself. Save another source, and it is `false` until the board has that one. Its numbers come all the same.
+- `real-heard` has text for people from the board, `heard`, bytes in hexadecimal.
+- `now` and a second `nihilo dev` have the same with what the simulation has for each number, `simulated`: `the board on COM3: it runs the program of this source: volts V3V3 3.29 V (simulated 3.3)`.
+- Whoever pulls the cable gets `closed`, and NaN in the rows. The port is tried again each second. **Some boards start anew whenever a program opens their port**, as with every serial monitor: mind that where something
+  can move.
+- What a board says is what its program believes; nobody has measured it. A sensor that is mounted wrong agrees with itself.
+- `record` is the file into which all of it goes, see below.
+
+**Orders.** `{"do":"order","send":"31"}` sends up to 64 bytes in hexadecimal to the board, which gets them from `live_get()`. It goes out only if three things hold at that moment:
+
+1. A person holds the button on the page, on the computer that has the cable. No program can press it: the page gets a word for it that is not in `build/dev/wire` nor in any message, and none that comes from another
+   computer gets it. That keeps mistakes away, not a program of this computer that means to deceive: it could play the page.
+2. The guest commands, see "Who commands". If it says nothing for a second it does so no longer, and the button has to be pressed once more, too.
+3. The board answers, and runs the program of this source.
+
+If its program says which numbers it takes, `live_takes()`, no other number is sent, and the page says between which they lie: `takes` in `real` has `unit`, `least` and `most`. The program looks at each of them itself all the same.
+
+If one of them does not hold the answer is `T019` with the reason, and nothing is kept for later. Else it has the number of the `order`, and a line `real-order` tells whoever listens whether the board has `taken`
+it, or the `error`. The next order goes out only after that. `held` in `real` says whether the board counts the button as held, and `stopped` that a sign of it came too late and the board has stopped by itself; it is
+`false` again once the button has been pressed anew.
+
+When one of the three ends, the board is told so at once: `live_ordered()` is false from then on, and its firmware does what it does without orders, which it has to do by itself. If the page, this program or the computer hangs, the last sign is
+missing: the page is waited for 0.25 s, this program 0.3 s by the board, unless its source says otherwise. **After that, and after a reset or a pulled cable, the button has to be let go and pressed once more.** That holds for a single
+late sign, too, whatever held it up: the board says that it has stopped by itself, the page shows it, and an order is refused with `T019` until then. What had been ordered before is not done again. The simulated device gets nothing of all this. **This is no emergency stop**: a machine that can hurt somebody has one with a wire of its own, which works when everything here has failed.
+
+**The record.** From the moment a board has said who it is, all that it says and all that goes to it is written to `build/dev/real/1.jsonl`, the next time to `2.jsonl`, whatever its program is. Then
+
+    nihilo compare build/dev/real/1.jsonl            # and the name of a scenario, if the bench has to do something
+
+starts a simulated board, sends it the same bytes when its own clock is where that of the real one was, and compares every number by its name. How much each may differ says `tolerances.txt` beside
+`nihilo.toml`, a line such as `volts* 1%` or `angle pivot 0.02`; without one nothing may.
+
+- When an order got to the board is known to a few hundredths of a second only. So a number counts as the same if the simulated board says it, within the tolerance, at most 0.05 s earlier or later.
+- Where the board has stopped by itself, for a sign of the button came too late, the simulated one is made to stop at the same moment: what the computer sent then gets there only afterwards. It is taken that the
+  board waits 0.3 s, as `firmware/live` does if its program says nothing else. If the two still stop a different number of times there is a warning.
+- Each start of the board in the record is compared with a start of the simulated one. If the record begins while the board has been running already, there is a warning: what had been done to it before is in no
+  record. Reset it while `nihilo dev` runs, and the record has all. A machine always begins in the pose of its source, or of the scenario.
+- Both sides are what the *program* believes. That they agree says that the model of the device is right as far as its own sensors can see, and no more.
+- Text for people is written down, and not compared.
+- Each line of the record is one of JSON with `at`, seconds of this computer, and one of `here` (`program`, the sum that the board says over itself, `right`, `starts` and the names and units of its numbers),
+  `row` (`seconds` of the clock of the board, `values`), `sent`, `order`, `text` (bytes in hexadecimal), `stopped`, `restarted` and `gone`. The first line says what it is. After 512 MiB no more is written, and that is said.
+
+**Without a cable.** `nihilo dev --device 192.168.3.112:3333` looks at a board that waits in the same network for a connection of TCP. The frames are those of the cable, and so are the numbers on the page, the
+record and `nihilo compare`. Three things are different:
+
+- **It is only looked at.** There is no button, and an order is answered with `T019`. The board refuses too: its program sets `look_only` of `firmware/live`, whoever may be at the other end.
+- **Everybody in the network can read what it says**, for nothing is encrypted, and everybody can connect. One computer at a time: a second one is turned away, and `error` of `real` says so. A computer that
+  says nothing for 3 s loses its place; `nihilo dev` says a byte every second.
+- The connection is opened anew when nothing has come for 5 s, and tried again each second when it is gone. `far` in `real` is `true`, and `look_only`.
+
+[radio/esp-at/test/live](../registry/radio/esp-at/test/live/main.c) is such a program: a controller, and beside it a module with Espressif's AT firmware. To try it without a board:
+
+    cd registry/radio/esp-at/test/live
+    nihilo sim alone --live                     # says: `pc` is a computer in the network of the device .. --device socket://127.0.0.1:40123
+    nihilo dev --device socket://127.0.0.1:40123    # in another terminal, with that number
+
+`pc` is a `WlanDoor` of `world/wlan`, a computer in the simulated network that calls the device. Its port is one of 127.0.0.1, which no other computer reaches. `set pc.delay 100ms` at the terminal `control` makes the
+network slow, and `set pc.held 1` holds everything up until `set pc.held 0`. That is what a radio does to numbers; how often a real one does it nobody knows from here. The model of the AT firmware follows its guide
+and has never been compared with a module, and no real board has been reached through any network ([LIMITS.md](LIMITS.md)).
+
+*A bare ESP32-C3 with ESP-IDF*: described only, **neither built nor tried**, and the simulation has no radio to try it with. `live.c` and `live.h` are plain C and need of `hal.h` only `hal_millis()` and `hal_micros()`, which
+a header of that name can take from `esp_timer_get_time()`. The program joins the network, switches the saving of power off with `esp_wifi_set_ps(WIFI_PS_NONE)`, or numbers wait for the next beacon, listens on a port, and
+accepts one connection. What `recv` brings goes to `live_byte()`, `put` hands to `send`, and `look_only` is set after `live_begin()`. Such a program has no sum of a source of Nihilo: `nihilo dev` says that it runs another
+program, and shows its numbers all the same.
+
 ## What a listener is told
 
 Lines that no request belongs to; `told` says what about:
@@ -187,18 +291,20 @@ Lines that no request belongs to; `told` says what about:
 |---|---|
 | `heard` | `heard` and `log` as in the answer to `step`, at most 20 times a second |
 | `commands` | `who` commands now, or `null`, and who did `before` |
+| `ports` | the `ports` that a device that has just taken over has, if they are others, or an `error`; or what was written to a port goes nowhere, `refused`, since guest `who` commands; or `text` about a rate |
 | `notes` | somebody has left a note or taken one away: all `notes` that there are now |
 | `pace` | by the clock, once a second: simulated seconds for each second of the clock, as many as `rate` says if it keeps up |
 | `rate` | `who` has set another one |
 | `did` | `who` has done something to the device, `null` for a scenario: `set`, `place`, `load`, `block`, `push` as in the request, whatever there was of it. All that one has done within 50 ms, or by steps until the next answer, is in one line, and whoever did it hears it as well |
 | `played` | the `scenario` is over |
 | `back` | somebody has gone back to a snapshot or to the start; the time is an earlier one. With `world` and `plays` as in the first message, and so has `new` |
-| `changed` | something was saved: `files`. Whatever is shown is old from here on |
+| `changed` | something was saved: `files`. Whatever is shown is old from here on, as `old` says: `runs` until `new` or `same`, `page` until a `page` that lacks nothing |
 | `check` | the source is `ok` or not, with `diagnostics` as `nihilo check` has them (`subject` names parts and nets, `span` the place in the source), and `took`, in seconds |
 | `failed` | something could not be done at this `step`, `"build"`, `"run"` or `"page"`, with `diagnostics`. After `"run"` nothing runs until something else is saved |
 | `new` | another device has taken over: `hello`, its first line of `nihilo step` and what it `can`; `seconds`, and where the old one `was`; what was `left_out`; `took`, from saving to now. `heard` and `log` are what it has said since *its* start |
 | `redoing` | the new device is on its way there: it is at `seconds` and goes on `until`, and has `heard` this so far |
 | `same` | what was saved makes no difference to what runs, which goes on. `hello` has what is told about it now |
+| `real`, `real-says`, `real-heard`, `real-order` | something about the board on the cable, and what it says to people, see "A real board" |
 | `ended` | these `rows` come no more, for the new device has not what they were about, and `why`. The others go on |
 | `page` | the page has changed: `has`, the blocks that have something else in them than before, and `lacks`, what is still to come: `layout`, the tracks of the board. A block that is not there yet is in neither and `null`: what it held before is old, and nothing better is known. `module` in `has`, which only a machine has, says that the simulation of the page is another one: its bytes, a module of WebAssembly, are at the address of the page with `module` behind it |
 
