@@ -1,6 +1,6 @@
-arm-348: test 881f16163e8477b100246079bcfd4e2ef64535ca -p nihilo
-test the_description_is_whole ... ok
-test what_comes_to_rest_keeps_its_light has been running for over 60 seconds
-test no_black_pieces ... ok
-test what_is_no_board_is_not_drawn_as_one has been running for over 60 seconds
-test what_is_no_board_is_not_drawn_as_one ... ok
+pp-h-pk1: part 89966725f297e7ab0596f898de8e0b350fdb1598 packages 1
+test which_way_round_pads_run ... ok
+test models_compile_for_windows has been running for over 60 seconds
+test tables_become_packages has been running for over 60 seconds
+test tables_become_packages ... FAILED
+test models_compile_for_windows ... ok
