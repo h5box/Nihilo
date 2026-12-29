@@ -1,6 +1,6 @@
 m-drive: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blower/drive fab
-attacks: 107 of 138 runs after 64 min, waiting for `stimulus drv.offset-a at -4mV` (5 min so far), `stimulus drv.offset-a at 4mV` (5 min so far), `stimulus drv.offset-b at -4mV` (5 min so far) and 1 more
-attacks: 107 of 138 runs after 64 min, waiting for `stimulus drv.offset-a at -4mV` (6 min so far), `stimulus drv.offset-a at 4mV` (6 min so far), `stimulus drv.offset-b at -4mV` (5 min so far) and 1 more
-attacks: 107 of 138 runs after 65 min, waiting for `stimulus drv.offset-a at -4mV` (6 min so far), `stimulus drv.offset-a at 4mV` (6 min so far), `stimulus drv.offset-b at -4mV` (6 min so far) and 1 more
-attacks: 107 of 138 runs after 65 min, waiting for `stimulus drv.offset-a at -4mV` (7 min so far), `stimulus drv.offset-a at 4mV` (7 min so far), `stimulus drv.offset-b at -4mV` (6 min so far) and 1 more
-attacks: 107 of 138 runs after 66 min, waiting for `stimulus drv.offset-a at -4mV` (7 min so far), `stimulus drv.offset-a at 4mV` (7 min so far), `stimulus drv.offset-b at -4mV` (7 min so far) and 1 more
+attacks: 107 of 138 runs after 74 min, waiting for `stimulus drv.offset-a at -4mV` (16 min so far), `stimulus drv.offset-a at 4mV` (16 min so far), `stimulus drv.offset-b at -4mV` (15 min so far) and 1 more
+attacks: 107 of 138 runs after 75 min, waiting for `stimulus drv.offset-a at -4mV` (16 min so far), `stimulus drv.offset-a at 4mV` (16 min so far), `stimulus drv.offset-b at -4mV` (16 min so far) and 1 more
+attacks: 107 of 138 runs after 75 min, waiting for `stimulus drv.offset-a at -4mV` (17 min so far), `stimulus drv.offset-a at 4mV` (17 min so far), `stimulus drv.offset-b at -4mV` (16 min so far) and 1 more
+attacks: 107 of 138 runs after 76 min, waiting for `stimulus drv.offset-a at -4mV` (17 min so far), `stimulus drv.offset-a at 4mV` (17 min so far), `stimulus drv.offset-b at -4mV` (17 min so far) and 1 more
+attacks: 107 of 138 runs after 76 min, waiting for `stimulus drv.offset-a at -4mV` (18 min so far), `stimulus drv.offset-a at 4mV` (18 min so far), `stimulus drv.offset-b at -4mV` (17 min so far) and 1 more
