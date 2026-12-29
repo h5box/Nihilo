@@ -6,3 +6,4 @@
 4 m-reminder2 judge ebf543610a9f189f8c008693a576c4ebdb2f446d examples/blind/window-reminder fab
 4 m-window-box judge c556ca41d5b16313c57e20fd615759de42515bd1 examples/blind/roof-window/window fab
 4 m-wall-box judge c556ca41d5b16313c57e20fd615759de42515bd1 examples/blind/roof-window/wall fab
+4 m-reader judge 27039c14d1e65984a87046804aa754fc1c1341d6 examples/busbars/reader fab
