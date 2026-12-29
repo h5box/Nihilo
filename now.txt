@@ -1,6 +1,6 @@
 arm-348: test 881f16163e8477b100246079bcfd4e2ef64535ca -p nihilo
-     Running tests/duck.rs (/opt/nihilo-worker/target/debug/build/nihilo/16c3eb146f611c65/out/duck-16c3eb146f611c65)
-running 2 tests
-test the_skin_passes_and_seven_spoilt_copies_do_not has been running for over 60 seconds
-test the_whole_duck_goes_together has been running for over 60 seconds
-test the_whole_duck_goes_together ... ok
+test a_shape_from_a_file_is_a_solid_like_others ... ok
+test a_forearm_hits_the_table ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.56s
+     Running tests/ignored.rs (/opt/nihilo-worker/target/debug/build/nihilo/1ee6329feea717e2/out/ignored-1ee6329feea717e2)
+running 5 tests
