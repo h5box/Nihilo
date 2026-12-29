@@ -1,0 +1,10 @@
+- Document SCLS130I originally December 1982; header prints REVISED FEBRUARY 2026 while Revision History (p. 20) states January 2026; Package Option Addendum dated 24-Nov-2026.
+- Rev I updated SN74HC244 Recommended Operating Conditions TA from 85 C to 125 C (p. 4), yet the Nov 2026 addendum (p. 22) still rates SN74HC244DWR and SN74HC244PWR at -40 to 85 C (while omitted .A variants and QDWRG4Q1 are -40 to 125 C).
+- Values therefore use -40..85 C specs (Sec. 5.8 p. 6 and Sec. 5.10 p. 8, matching p. 1 headline ICC=80 uA), paired with 25 C TYP from Sec. 5.5 (p. 5) and Sec. 5.9 (p. 7); for -40..125 C (Sec. 5.7/5.10): ICC=160 uA, IOZ=±10 uA, VOH=3.7/5.2 V, VOL=0.4 V, tpd=170/34/29 ns.
+- Suffixes .A, E4, G4 (DWR.A, DWRE4, DWRG4, DWRG4.A, PWR.A, PWRE4, PWRG4, APWR.A) are omitted per form rules; SN74HC244DWR.A and PWR.A differ in Op temp (-40..125 C).
+- Abs Max (p. 4) lists only clamp currents IIK/IOK = ±20 mA (no input/output voltage limit), IO = ±35 mA, VCC/GND total = ±70 mA; output `max` uses 6 V VOL test current (7.8 mA) per rule.
+- ICC (p. 5, 25 C) places 8 uA in MAX only (no TYP); II (p. 5, 25 C) is ±0.1 nA TYP / ±100 nA MAX, and ±1000 nA MAX over -40..85 C (p. 6); IOZ is ±0.01 uA TYP (25 C), ±5 uA MAX (-40..85 C).
+- ESD ratings (Sec. 5.2, p. 4): HBM ±2000 V, CDM ±1000 V; p. 16 warns outputs should not be pulled above VCC (above_supply=no).
+- Sec. 5.3 (p. 4) prints Δt/Δv unit as ns/V (1000, 500, 400 ns/V at 2, 4.5, 6 V); Cpd = 35 pF per buffer or driver (no load).
+- RθJA and RθJB differ by package (p. 5): DW-20 109.1 / 77.6 C/W; PW-20 131.8 / 82.8 C/W; both RθJC(bot) = N/A.
+- DW0020A (p. 35, 05/2016) and PW0020A (p. 39, 02/2017) print dual limits labeled TYP ("10.63 / 9.97 TYP", "6.6 / 6.2 TYP"), recorded as min/max; body sizes exclude mold/interlead flash per Notes 3 & 4.

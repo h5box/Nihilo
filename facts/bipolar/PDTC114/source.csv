@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Nexperia,,,,,1
+title,"PDTC114E series NPN resistor-equipped transistors; R1 = 10 kΩ, R2 = 10 kΩ",,,,,1
+document,PDTC114E_SER,,,,,14
+revision,12,,,,,1
+date,21 December 2011,,,,,1
+address,https://xonstorage.z8.web.core.windows.net/pdf/191135link.pdf,,,,,-
+sha256,109f86b9bf403b1b57541c5d0c6e689c357f23397f4e5215ae2f44c9cdf60196,,,,,-
+pages,18,,,,,-
+number,"PDTC114ET,215",SOT23,-65C..150C,reel 3000,-,2
+number,"PDTC143ZT,215",SOT23,-65C..150C,reel 3000,base_ohms=4.7kohm shunt_ohms=47kohm,2
+number,"PDTC124ET,215",SOT23,-65C..150C,reel 3000,base_ohms=22kohm shunt_ohms=22kohm,2

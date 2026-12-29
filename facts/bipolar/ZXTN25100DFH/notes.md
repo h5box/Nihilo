@@ -1,0 +1,9 @@
+- Latest official datasheet DS33704 Rev. 4 - 2 (June 2022) from diodes.com used (note: older Zetex Issue 3, March 2008 PDF is also mirrored on chipdip.ru/taoic).
+- `source.csv` `ambient` is `-` because Ordering Information gives no Op Temp and there is no recommended operating conditions table; Thermal Characteristics gives `TJ, TSTG = -55 to +150 C` (recorded in `limits.csv` `junction`).
+- `watts` (0.73 W) and `theta-ja` (171 C/W) are from Note 5 (smallest board: 15x15x1.6 mm FR4, single-sided 1 oz Cu). Larger boards: Note 6 (25x25 mm, 2 oz) 1.05 W / 119 C/W; Note 7 (50x50 mm, 2 oz) 1.25 W / 100 C/W; Note 8 (same as Note 7, t < 5 s) 1.81 W / 69 C/W.
+- `theta_jc` (13 C/W) is Note 9 (minimum recommended pad layout FR4, single-sided 1 oz Cu, still air).
+- `collector_base` uses AMR `VCBO = 180 V` (p.2). Electrical Characteristics (p.4) also prints `BVCBO`: 180 V min, 220 V typ at `IC = 100 uA`.
+- Page 2 also lists `VCEX = 180 V`, `VECO = 6 V` (reverse blocking), and `IB = 0.5 A`. Page 4 ON characteristics are pulsed (Note 10: <= 300 us, <= 2% duty cycle).
+- SOT23 `height` uses `K1` (0.903/1.025/1.10 mm, seating plane to top); `K` (0.890/0.975/1.00 mm) is body thickness only.
+- SOT23 `lead_length` uses `L1` (0.25/0.40/0.55 mm, to 0.25 mm gauge plane); `L` (0.45/0.55/0.61 mm) extends to the body wall.
+- Suggested pad layout prints `C = 2.0`, `X = 0.8`, `X1 = 1.35` (centerline to outer edge of bottom pad), `Y = 0.9`, `Y1 = 2.9` mm; `land_pitch` and `land_inner` are not printed directly.

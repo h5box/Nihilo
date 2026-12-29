@@ -1,0 +1,8 @@
+- STMicroelectronics Rev 2 (November 2007, 13 pages incl. Mouser link p.13) fetched from static.chipdip.ru mirror because st.com is skipped per README. Datasheet also covers complementary PNP TIP42C (omitted).
+- Table 2 (p.3) specifies PTOT = 65 W at Tcase = 25 C (not ambient, so limits.csv watts is `-`), IB = 3 A max, ICM = 10 A (tP < 5 ms), Tstg = -65 to 150 C, and TJ max = 150 C (no min TJ printed). Note typo "Emitte-base voltage" in Table 2.
+- Rev 2 omits thermal resistances (RthJA, RthJC, RthJL) and transition frequency fT completely; all are left as `-`.
+- Table 3 (p.4) gives hFE groups R (15..28), O (24..44), Y (42..75) at IC = 3 A, VCE = 4 V; ST ships whichever group is available under plain order code TIP41C, so the full 15..75 range is recorded. Note 1 prints "duty cycle >=1.5%" (likely a misprint for <=1.5%, copied as context).
+- VBE(sat) (Fig. 8, p.6) and collector-base/collector-emitter capacitance (Fig. 16, p.7) appear only as curves, not in Table 3, so base_saturation/output_capacitance/input_capacitance are `-`.
+- Table 1 (p.1) specifies packaging as "Tube" with no piece count, so packing in source.csv is `-`.
+- TO-220 vertical through-hole drawing (p.10, POA 0015988_P) gives no PCB land pattern or recommended drill hole; key extra dims: e1=4.95..5.15 mm (pin 1 to 3), b1=1.14..1.70 mm (upper shoulder width), c=0.49..0.70 mm (lead thickness), L1=3.50..3.93 mm (shoulder drop), H1=6.20..6.60 mm (tab height), F=1.23..1.32 mm (tab thickness), Q=2.65..2.95 mm, mounting hole phi-P=3.75..3.85 mm, L30=28.90 mm typ (total length).
+- Rev 2 drawings (p.1 and p.10) number only pins 1 (B), 2 (C), and 3 (E) without labeling the mounting tab, so pins.csv lists 3 pins and pads = 3.

@@ -1,0 +1,10 @@
+pad,name,kind
+1,BS,analog
+2,IN,power-in
+3,SW,power-out
+4,GND,ground
+5,FB,analog
+6,COMP,analog
+7,EN,input
+8,SS,analog
+EP,GND,ground
