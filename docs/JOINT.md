@@ -221,7 +221,9 @@ but have no motor. With 500 beats a second, and all crystals exactly alike:
 
 What a real joint adds is not in that: it looks at its commands once in each period of its current, so up to 50 us of its own come on top.
 `examples/joint24/pair` has two of them, whole boards with motors and firmware on a bus each: sent 23 degrees with one beat, they are never more than
-0.03 mrad apart on the way, which at their 1.6 rad/s are some 20 us. Alike as they are they show the time of the buses and not what motors differ in. Nobody has
+0.03 mrad apart on the way, which at their 1.6 rad/s are some 20 us. Alike as they are they show the time of the buses. With 3 Nm on one of them it is up to 34 mrad behind, and
+7 mrad when the hub knows of the load and gives it as `feed`: the spring `kp` bears what nobody has told, and what the friction of the gear keeps. So several buses keep one time far
+better than joints keep one place, and whoever wants them closer has to know the weights (`firmware/arm-weight`). Nobody has
 measured that on real chips. With clocks that run 100 millionths apart and main loops that ask every 1 to 10 us, the beats of both chips lie within 10 us
 (`cargo test -p nihilo-native --test group`).
 

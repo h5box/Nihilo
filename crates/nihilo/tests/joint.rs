@@ -98,17 +98,15 @@ fn without_the_minus_of_its_plug_it_goes_off() {
     assert_eq!(v["ok"], true, "{v:#}");
 }
 
-/// Two boards with their motors on a bus each, sent somewhere with one beat. One that obeyed a beat later than the other would be 3 mrad behind it:
-/// 1.6 rad/s for 2 ms. A tenth of that is asked for.
-#[test]
-fn joints_on_two_buses_go_as_one() {
+/// How far the two joints of `examples/joint24/pair` are apart at most in a scenario, in rad, and how fast the left one gets, in rad/s.
+fn apart(dir: &str, scenario: &str) -> (f64, f64) {
     let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/joint24");
-    let dir = Dir::new("joint24-pair");
+    let dir = Dir::new(dir);
     copy(&project, &dir.0);
     let pair = dir.0.join("pair");
-    let v = nihilo(&pair, &["sim", "together"]);
+    let v = nihilo(&pair, &["sim", scenario]);
     assert_eq!(v["ok"], true, "{v:#}");
-    let table = std::fs::read_to_string(pair.join("build/sim/together/motion.csv")).unwrap();
+    let table = std::fs::read_to_string(pair.join("build/sim").join(scenario).join("motion.csv")).unwrap();
     let mut lines = table.lines();
     let names: Vec<&str> = lines.next().unwrap().split(',').collect();
     let column = |name: &str| names.iter().position(|n| *n == name).unwrap_or_else(|| panic!("{names:?}"));
@@ -116,6 +114,26 @@ fn joints_on_two_buses_go_as_one() {
     let rows: Vec<Vec<f64>> = lines.map(|l| l.split(',').map(|x| x.parse().unwrap()).collect()).collect();
     let most = |f: &dyn Fn(&Vec<f64>) -> f64| rows.iter().map(|r| f(r).abs()).fold(0.0, f64::max);
     let (apart, fastest) = (most(&|r| r[left] - r[right]), most(&|r| r[speed]));
-    println!("{:.3} mrad apart at most, {fastest:.2} rad/s", apart * 1e3);
+    println!("{scenario}: {:.3} mrad apart at most, {fastest:.2} rad/s", apart * 1e3);
+    (apart, fastest)
+}
+
+/// Two boards with their motors on a bus each, sent somewhere with one beat. One that obeyed a beat later than the other would be 3 mrad behind it:
+/// 1.6 rad/s for 2 ms. A tenth of that is asked for.
+#[test]
+fn joints_on_two_buses_go_as_one() {
+    let (apart, fastest) = apart("joint24-pair", "together");
     assert!(fastest > 1.4 && apart < 0.1 * fastest * 2e-3, "{apart} rad, {fastest} rad/s");
+}
+
+/// One of them carries 3 Nm more. Its gear passes on 78 % of a torque, and it is held by a spring of 120 Nm/rad: that has to give what nobody has
+/// told the hub, all of it or only what the gear keeps.
+#[test]
+fn a_joint_that_carries_more_lags_by_what_its_spring_gives() {
+    let (load, passes, spring) = (3.0, 0.78, 120.0);
+    for (scenario, told) in [("unlike", 0.0), ("unlike-and-told", load)] {
+        let (apart, _) = apart(&format!("joint24-{scenario}"), scenario);
+        let reckoned = (load / passes - told) / spring;
+        assert!((apart / reckoned - 1.0).abs() < 0.1, "{scenario}: {apart} rad, and by hand {reckoned}");
+    }
 }
