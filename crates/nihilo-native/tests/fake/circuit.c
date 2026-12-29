@@ -952,6 +952,17 @@ void nh_circuit_rest(const nh_circuit *c, nh_time t, int net, void (*point)(void
     point(to, t, nh_circuit_volts(c, t, net));
 }
 
+/* It has no transistors. */
+int nh_circuit_strained(void) {
+    return 0;
+}
+
+void nh_circuit_strains(const nh_circuit *c, nh_time t, nh_strain *out) {
+    (void)c;
+    (void)t;
+    (void)out;
+}
+
 /* All of it costs next to nothing. */
 uint64_t nh_circuit_work(const nh_circuit *c) {
     (void)c;

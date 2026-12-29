@@ -179,6 +179,14 @@ static bool execute(nh_time t, char *text) {
         printf("level %llu %d %d\n", (unsigned long long)t, index, nh_circuit_level(circuit, index));
     } else if (!strcmp(verb, "eye") && sscanf(args, "%d %lf", &index, &x) == 2) {
         printf("eye %llu %d %d\n", (unsigned long long)t, index, nh_circuit_eye(circuit, t, index, x));
+    } else if (!strcmp(verb, "strains")) {
+        nh_strain *s = calloc((size_t)nh_circuit_strained() + 1, sizeof *s);
+        nh_circuit_strains(circuit, t, s);
+        for (int i = 0; i < nh_circuit_strained(); i++)
+            for (int w = 0; w < NH_WIDTHS; w++)
+                printf("strain %llu %d %d %.12g %.12g %.12g\n", (unsigned long long)t, s[i].part, w,
+                       s[i].worst[w].joules, s[i].worst[w].volts, (double)s[i].worst[w].from * 1e-12);
+        free(s);
     } else if (!strcmp(verb, "temperature")) {
         printf("temperature %llu %.12g\n", (unsigned long long)t, nh_circuit_ambient_now(circuit, t));
     } else if (!strcmp(verb, "coulombs") && sscanf(args, "%d", &index) == 1) {

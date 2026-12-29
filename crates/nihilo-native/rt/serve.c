@@ -310,6 +310,24 @@ static void put_habits(nh_device *d) {
         }
     }
     put_u32(0);
+    int strained = nh_circuit_strained();
+    nh_strain *strains = calloc((size_t)strained + 1, sizeof *strains);
+    if (!strains) {
+        nh_die("out of memory");
+    }
+    nh_circuit_strains(nh_circuit_at(d), d->now, strains);
+    for (int i = 0; i < strained; i++) {
+        put_u32(1);
+        put_u32((uint32_t)strains[i].part);
+        put_u32((uint32_t)strains[i].element);
+        for (int w = 0; w < NH_WIDTHS; w++) {
+            put_f64(strains[i].worst[w].joules);
+            put_f64(strains[i].worst[w].volts);
+            put_u64(strains[i].worst[w].from);
+        }
+    }
+    put_u32(0);
+    free(strains);
     const nh_tape *worn = nh_tape_at(d, NH_WORN);
     for (size_t i = 0; i < worn->length / sizeof(nh_wear); i++) {
         const nh_wear *w = (const nh_wear *)worn->bytes + i;

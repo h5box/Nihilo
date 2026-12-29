@@ -567,6 +567,65 @@ fn levels_that_are_no_doubt() {
     }
 }
 
+/// A transistor that lets 2 A through at (4 V - 2 V)^2 / 2, whatever lies across it.
+const STEADY: [(&str, f64); 3] = [("vto", 2.0), ("kp", 1.0), ("lambda", 0.0)];
+
+/// The worst window of each width: s, J, V averaged by the heat, and s at which it began.
+fn strains(run: &Run, part: usize) -> Vec<[f64; 4]> {
+    let mine = run.answers("strain", part).into_iter().map(|(_, x)| x);
+    mine.map(|x| [1e-4 * 2f64.powi(x[0] as i32), x[1], x[2], x[3]]).collect()
+}
+
+/// 24 V and 2 A for 2 ms: each window that fits in has 48 W, and each wider one all of the 96 mJ. A capacitor of 470 uF behind the same
+/// transistor gets 24 V at 2 A as well, which ends after 5.64 ms, and leaves C V^2 / 2 in the transistor as in any other.
+#[test]
+fn volts_and_amperes_at_once() {
+    const FARADS: f64 = 470e-6;
+    for fidelity in BOTH {
+        let mut b = Bench::new();
+        b.supply("V", 24.0);
+        b.source("host", "V", 24.0, 1e-3);
+        b.source("hand", "G", 0.0, 10.0);
+        let pins = |d| {
+            vec![(pin("G", PinKind::Passive), Some("G")), (pin("D", PinKind::Passive), Some(d)), (pin("S", PinKind::Passive), Some("GND"))]
+        };
+        let short = b.assembly("short", PartClass::Transistor, &pins("V"), &[(Nmos, &["D", "G", "S"], &STEADY)]);
+        let fills = b.assembly("fills", PartClass::Transistor, &pins("D"), &[(Nmos, &["D", "G", "S"], &STEADY)]);
+        b.capacitor("c", "V", "D", FARADS);
+        b.resistor("r", "V", "D", 1e6);
+        let d = Device::of(&b);
+        let hand = d.param("hand.e.volts");
+        let mut s = Script::default();
+        s.at(300.33e-3, at_once(hand, 4.0)).at(302.33e-3, at_once(hand, 0.0));
+        let run = d.run(&format!("{}399900000000 strains\n", measured(&s, 400e-3)), &[fidelity]);
+        assert_eq!(run.error(), None);
+        let seen = strains(&run, short);
+        assert_eq!(seen.len(), 11);
+        for [width, joules, volts, from] in seen {
+            let what = format!("{fidelity}, {width} s");
+            close(&what, joules, 48.0 * width.min(2e-3), 2e-3);
+            close(&what, volts, 24.0, 1e-3);
+            assert!(
+                from <= 300.33e-3 + 2e-3 - width.min(2e-3) + 0.02 * width && from + width >= 300.33e-3 + 0.98 * width.min(2e-3),
+                "{what}: {from}"
+            );
+        }
+        // The capacitor for as long as it is on, from 24 V down to 24 V - 2 A x 2 ms / C.
+        for [width, joules, volts, _] in strains(&run, fills) {
+            let (t, slope) = (width.min(2e-3), 2.0 / FARADS);
+            let what = format!("{fidelity}, {width} s, a capacitor");
+            close(&what, joules, 2.0 * (24.0 * t - slope * t * t / 2.0), 0.02);
+            let square = 24.0 * 24.0 * t - 24.0 * slope * t * t + slope * slope * t * t * t / 3.0;
+            close(&what, volts, square / (24.0 * t - slope * t * t / 2.0), 0.01);
+        }
+        let mut s = Script::default();
+        s.at(300.33e-3, at_once(hand, 4.0));
+        let run = d.run(&format!("{}499900000000 strains\n", measured(&s, 500e-3)), &[fidelity]);
+        let all = strains(&run, fills)[7];
+        close("all that a capacitor costs, J", all[1], FARADS * 24.0 * 24.0 / 2.0, 0.02);
+    }
+}
+
 /// Whoever asks to be called when a pin has moved is called once, at the moment that the formula of an RC network names, whichever way
 /// that is solved, and on a supply that a load pulls down as well. The final word looks for itself.
 #[test]

@@ -129,6 +129,10 @@ impl Bench {
     pub fn element(&mut self, path: &str, kind: ElementKind, nets: &[&str], params: &[(&str, f64)]) -> PartId {
         self.lone(path, PartClass::Other, kind, nets, params)
     }
+    /// The same as a transistor of the board.
+    pub fn transistor(&mut self, path: &str, kind: ElementKind, nets: &[&str], params: &[(&str, f64)]) -> PartId {
+        self.lone(path, PartClass::Transistor, kind, nets, params)
+    }
     /// The same in the harness.
     pub fn outside(&mut self, path: &str, kind: ElementKind, nets: &[&str], params: &[(&str, f64)]) -> PartId {
         self.lone(path, PartClass::Harness, kind, nets, params)

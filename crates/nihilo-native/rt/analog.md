@@ -467,6 +467,11 @@ low-pass of 1 µs: no rating is about the picosecond in which a contact discharg
 few picofarads. A peak may be told up to 0.2 % too low: what cannot exceed the last one by
 more than that is not looked at.
 
+**Volts and amperes at once.** Of each field-effect transistor that is a part of its own the joules are summed that its channel turns into heat, and those
+joules times the volts from drain to source: over a step both go by the trapezium. For windows of 0.1, 0.2, 0.4 .. 102.4 ms both sums are kept at the edges of the last 64
+slices of a window, and of each width the window with most joules counts, with its volts averaged by the joules. A window begins at an edge, so it may miss
+up to 1/128 of its width at either end of a pulse. While a bridge stands for its mean (above) nothing is summed.
+
 ## The small form
 
 `small.c` stands in the place of `circuit.c` when many finished boards are played together. It has the same tables, the same solvers and the

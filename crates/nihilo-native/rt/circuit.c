@@ -510,6 +510,20 @@ typedef struct pin_state {
         by; /* V: its part wants to hear when it is so far from there; `by` is 0 if not, `from` NAN until known */
 } pin_state;
 
+/* Slices of a window. */
+#define SLICES 64
+/* The heat of a transistor in windows of several widths: what it has got since the start at the edges of the last
+ * slices of each width. */
+typedef struct strain_state {
+    double joules, weighed; /* J, and J V from drain to source */
+    struct {
+        double joules[SLICES], weighed[SLICES]; /* at the edges by their number, modulo SLICES */
+        uint64_t edge;                          /* the last one that is in there */
+        double most, volts;                     /* the worst window since the last reset, J and V */
+        nh_time from;
+    } width[NH_WIDTHS];
+} strain_state;
+
 typedef struct watch_state {
     double up, down; /* levels, V */
     nh_time since;   /* a regulator: it went on `times` times since then */
@@ -727,7 +741,8 @@ static int queue_length(void) {
     X(param_state, param, nh_design.params)                                                                            \
     X(int, switched, nh_design.parts)                                                                                  \
     X(int, eyed, nh_design.pins) /* pins with pin_state.by, see nh_circuit_eye() */                                    \
-    X(queued, queue, queue_length())
+    X(queued, queue, queue_length())                                                                                   \
+    X(strain_state, strain, nh_design.strains) /* the last, see looks_ahead() */
 
 /* A gate that nothing may hold, since the last reset. */
 typedef struct gate_state {
@@ -785,6 +800,7 @@ struct nh_circuit {
     bool averaged;    /* bridges with a coil behind them do not switch, see analog.md */
     bool failed;
     bool silent; /* a copy that is only measured: no curves */
+    bool ahead;  /* a copy by looks_ahead(): it has no strains */
     char error[400];
     window_state window[NH_WINDOWS];
     struct {
@@ -5747,6 +5763,94 @@ static void count_motors(nh_circuit *c, int k, nh_time from, nh_time to) {
     }
 }
 
+/* ---------------------------------------------------- volts and amperes at once */
+
+/* W below which nobody asks what a transistor bears. */
+#define NO_STRAIN 1e-3
+
+/* The windows of one width that end at the edges first .. last, while its transistor gets so many J and J V in each ps
+ * from `from` on, when it had `joules` and `weighed`. */
+static void close_windows(strain_state *s, int w, uint64_t first, uint64_t last, nh_time from, double joules,
+                          double weighed, double watts, double volts) {
+    const nh_time slice = (nh_time)NH_NARROWEST / SLICES << w;
+    for (uint64_t n = first; n <= last; n++) {
+        double got = watts * (double)(n * slice - from), j = joules + got, q = weighed + got * volts;
+        double *was = &s->width[w].joules[n % SLICES], *was_weighed = &s->width[w].weighed[n % SLICES];
+        double most = j - *was;
+        if (most > s->width[w].most) {
+            s->width[w].most = most;
+            s->width[w].volts = (q - *was_weighed) / most;
+            s->width[w].from = n >= SLICES ? (n - SLICES) * slice : 0;
+        }
+        *was = j;
+        *was_weighed = q;
+    }
+}
+
+/* All windows inside of a stretch are alike, so of a long one only the first are looked at, and the last edges are
+ * noted. */
+static void pass_edges(strain_state *s, int w, uint64_t first, uint64_t last, nh_time from, double joules,
+                       double weighed, double watts, double volts) {
+    if (last < first + 2 * SLICES) {
+        close_windows(s, w, first, last, from, joules, weighed, watts, volts);
+        return;
+    }
+    close_windows(s, w, first, first + SLICES, from, joules, weighed, watts, volts);
+    const nh_time slice = (nh_time)NH_NARROWEST / SLICES << w;
+    for (uint64_t n = last - SLICES + 1; n <= last; n++) {
+        double got = watts * (double)(n * slice - from);
+        s->width[w].joules[n % SLICES] = joules + got;
+        s->width[w].weighed[n % SLICES] = weighed + got * volts;
+    }
+}
+
+/* It gets `watts` at `volts` between two moments, and nothing since the last time. */
+static void strain(strain_state *s, nh_time from, nh_time to, double watts, double volts) {
+    double each = watts * 1e-12;
+    for (int w = 0; w < NH_WIDTHS; w++) {
+        const nh_time slice = (nh_time)NH_NARROWEST / SLICES << w;
+        uint64_t before = from / slice, last = to / slice;
+        if (before > s->width[w].edge)
+            pass_edges(s, w, s->width[w].edge + 1, before, from, s->joules, s->weighed, 0, 0);
+        if (last > before)
+            pass_edges(s, w, before + 1, last, from, s->joules, s->weighed, each, volts);
+        s->width[w].edge = last;
+    }
+    s->joules += each * (double)(to - from);
+    s->weighed += each * (double)(to - from) * volts;
+}
+
+/* What the channel turns into heat, and V from drain to source. `at` are the voltages of a cluster from its first
+ * position on. */
+static double channel_watts(const nh_circuit *c, int fet, const double *at, double *volts) {
+    const nh_element_def *e = &nh_design.element[fet];
+    const int first = nh_design.cluster[e->cluster].at;
+    double v[3], sign = e->kind == NH_NMOS ? 1 : -1;
+    for (int i = 0; i < 3; i++)
+        v[i] = e->at[i] == 0 ? 0 : at[e->at[i] - first];
+    double vds = sign * (v[0] - v[2]);
+    int side = 0;
+    nh_plane p = nh_channel((const nh_fet *)(card_of(c) + e->card), sign * (v[1] - v[2]), vds, &side);
+    *volts = fabs(vds);
+    return fabs((p.g1 * sign * (v[1] - v[2]) + p.g2 * vds + p.k) * vds);
+}
+
+/* A bridge that stands for its mean shows no edges, and what its transistors carry is not in their channels. */
+static void strain_all(nh_circuit *c, int k, nh_time from, nh_time to, const double *a, const double *b) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    for (int i = d->strains; i < d->strains + d->strain_count; i++) {
+        const nh_strain_def *e = &nh_design.strain[i];
+        int pair = nh_design.element[e->element].pair;
+        if (pair >= 0 && pair_of(c)[pair].hertz != 0)
+            continue;
+        double v0, v1, w0 = channel_watts(c, e->element, a, &v0),
+                       w1 = a == b ? (v1 = v0, w0) : channel_watts(c, e->element, b, &v1);
+        if (w0 + w1 < 2 * NO_STRAIN)
+            continue;
+        strain(&strain_of(c)[i], from, to, (w0 + w1) / 2, (w0 * v0 + w1 * v1) / (w0 + w1));
+    }
+}
+
 static void count_steps(nh_circuit *c, int k, nh_time to) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     cluster_state *s = &cluster_of(c)[k];
@@ -5777,6 +5881,8 @@ static void count_steps(nh_circuit *c, int k, nh_time to) {
     for (int i = d->watches; i < d->watches + d->watch_count; i++)
         doubt(c, i, from, a[nh_design.watch[i].at - d->at], b[nh_design.watch[i].at - d->at]);
     count_motors(c, k, from, to);
+    if (d->strain_count > 0 && !c->ahead)
+        strain_all(c, k, from, to, a, b);
     s->counted = to;
     note_draw(c, to);
 }
@@ -8417,10 +8523,9 @@ bool nh_circuit_level(const nh_circuit *c, int pin) {
            watch_of(c)[nh_design.pin[pin].watch].high;
 }
 
-static nh_circuit *copy_to(nh_circuit *to, const nh_circuit *c) {
-    size_t size = nh_circuit_size();
+static nh_circuit *copy_to(nh_circuit *to, const nh_circuit *c, size_t size) {
     if (!to)
-        to = malloc(size);
+        to = malloc(nh_circuit_size());
     if (!to) {
         fputs("out of memory\n", stderr);
         abort();
@@ -8431,10 +8536,17 @@ static nh_circuit *copy_to(nh_circuit *to, const nh_circuit *c) {
 }
 
 static nh_circuit *planned_copy(const nh_circuit *c) {
-    nh_circuit *copy = copy_to(0, c);
+    nh_circuit *copy = copy_to(0, c, nh_circuit_size());
     nh_circuit_changed(); /* another one may have lain at this address */
     plan(copy);
     return copy;
+}
+
+/* For somebody who wants volts or amperes. What the transistors have borne is many kilobytes, and stays behind. */
+static nh_circuit *looks_ahead(nh_circuit *to, const nh_circuit *c) {
+    to = copy_to(to, c, c->offset.strain);
+    to->ahead = true;
+    return to;
 }
 
 /* Questions about what is not computed yet are answered by a copy. A machine has megabytes of state, and somebody who
@@ -8442,7 +8554,7 @@ static nh_circuit *planned_copy(const nh_circuit *c) {
 static const nh_circuit *planned_once(const nh_circuit *c) {
     if (ahead.of == c)
         return ahead.copy;
-    ahead.copy = copy_to(ahead.copy, c);
+    ahead.copy = looks_ahead(ahead.copy, c);
     plan(ahead.copy);
     ahead.of = c;
     ahead.supply = -1;
@@ -8491,7 +8603,7 @@ static const nh_circuit *settled_copy(const nh_circuit *c, nh_time t, int k) {
     if (!is_supply(k) || !supply_of(copy)[k].calm)
         return copy;
     if (ahead.supply != k || ahead.at != t) {
-        ahead.settled = copy_to(ahead.settled, copy);
+        ahead.settled = looks_ahead(ahead.settled, copy);
         settle_up(ahead.settled, k, t);
         ahead.supply = k;
         ahead.at = t;
@@ -8526,7 +8638,7 @@ static const nh_circuit *followed_copy(const nh_circuit *c, nh_time t, int k) {
     const nh_circuit *copy = planned_once(c);
     if (ahead.supply != k || ahead.at != t) {
         const nh_cluster_def *d = &nh_design.cluster[k];
-        ahead.settled = copy_to(ahead.settled, copy);
+        ahead.settled = looks_ahead(ahead.settled, copy);
         for (int p = d->at + 1; p < d->at + 1 + d->rails; p++)
             settle_up(ahead.settled, source_of(p), t);
         ahead.supply = k;
@@ -8870,6 +8982,9 @@ static void count_all(nh_circuit *c, nh_time t) {
 }
 
 static void start_measuring(nh_circuit *c, nh_time t) {
+    for (int i = 0; i < nh_design.strains; i++)
+        for (int w = 0; w < NH_WIDTHS; w++)
+            strain_of(c)[i].width[w].most = 0;
     for (int i = 0; i < nh_design.taps; i++) {
         tap_state *q = &tap_of(c)[i];
         q->least = q->assumed - blur(q->assumed);
@@ -8945,6 +9060,28 @@ static nh_circuit *counted_copy(const nh_circuit *c, nh_time t) {
     for (int i = 0; i < nh_design.parts; i++)
         end_reading(copy, i);
     return copy;
+}
+
+int nh_circuit_strained(void) {
+    return nh_design.strains;
+}
+
+void nh_circuit_strains(const nh_circuit *live, nh_time t, nh_strain *out) {
+    if (nh_design.strains == 0)
+        return;
+    nh_circuit *c = counted_copy(live, t);
+    for (int i = 0; i < nh_design.strains; i++) {
+        strain_state *s = &strain_of(c)[i];
+        /* The window that ends at the next edge is the worst of a pulse that has just ended. */
+        strain(s, t, t + (((nh_time)NH_NARROWEST / SLICES) << NH_WIDTHS), 0, 0);
+        out[i].part = nh_design.element[nh_design.strain[i].element].part;
+        out[i].element = nh_design.strain[i].index;
+        for (int w = 0; w < NH_WIDTHS; w++) {
+            out[i].worst[w].joules = s->width[w].most;
+            out[i].worst[w].volts = s->width[w].volts;
+            out[i].worst[w].from = s->width[w].from;
+        }
+    }
 }
 
 static double or_never(double x) {
