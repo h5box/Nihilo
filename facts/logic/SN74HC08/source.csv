@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4HC08 Quadruple 2-Input AND Gates,,,,,1
+document,SCLS081J,,,,,1
+revision,J,,,,,1
+date,FEBRUARY 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74hc08.pdf,,,,,-
+sha256,61e3783665201164613b7f3a036738fd0d53a07b44fd9d667944ba53712072fc,,,,,-
+pages,38,,,,,-
+number,SN74HC08DR,SOIC-14,-40C..85C,reel 2500,-,16
+number,SN74HC08D,SOIC-14,-40C..85C,-,-,16
+number,SN74HC08DT,SOIC-14,-40C..85C,-,-,16

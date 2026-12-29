@@ -1,0 +1,9 @@
+- Source is YLPTEC (`Zhongshan Yichuan electronic Technology Co., LTD`) `URB_S-6WR3 Series` English datasheet on `datasheet.lcsc.com` (`productCode=C3031186`, same shared 5-page sheet covering `URB2405S-6WR3`); no document number, revision, or printed date (faint watermark shows `eng596 2023-09-21`).
+- Only 24 V nominal input (`9-36 VDC`) models are listed in `source.csv`; `URB48xxS-6WR3` (`18-75 VDC`) models are excluded.
+- `ambient` in `limits.csv` is `-40C..71C` (un-derated range from p.3 Fig. 1); total operating range is `-40C..105C` (p.1–2), derating linearly from `100%` at `71C` to `0%` at `105C`.
+- Input surge voltage (`1 sec. max.`) is `-0.7` to `50 VDC` (p.1); start-up voltage `9 VDC` max, UVP `5.5` min / `6.5` typ `VDC`.
+- `load_least` is `5%` where main table specs apply (p.2); p.1 Selection Guide allows down to `0 mA` (0%–5% load: accuracy `±3%` max, load regulation `±3%` max, ripple `150 mV` max per p.2 Notes ①–③).
+- `line_regulation` is `-` because the module is regulated; p.2 prints `Linear Regulation` (low-to-high Vin, full load) `±0.5%` typ / `±1%` max. `accuracy` at `5%..100%` load is `-2..2%` max (`±1%` typ).
+- `case.csv` uses `body_across=9.50` (thickness), `body_along=22.00` (length), `height=12.00` (above `0.50 mm` standoff seating plane), `leads_down=4.10`, `lead_width=0.70` (pin thickness `0.30 mm`); note general tolerance `±0.50 mm`, pin section tolerance `±0.10 mm` (p.5).
+- Recommended PCB hole on p.5 is `Ø1.0 mm` (`[Ø0.039 in]`; rendered label has a stray overlapping `20` PDF text object), on a `2.54 mm` grid with pin 4 omitted (`1, 2, 3, 5, 6, 7, 8`); pins are `2.70 mm` from front edge and `2.11 mm` from ends.
+- Minor typos in PDF: `24VCD`/`48VCD`, `Ouput`, and p.4 EMC circuit recommends `MORNSUN's FL2D-13-471R3` for `LCM1`; `case_rise` is not given.

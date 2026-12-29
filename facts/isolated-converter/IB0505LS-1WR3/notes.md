@@ -1,0 +1,8 @@
+- Downloaded EVISUN IB_LS-1WR3 V1.0 datasheet from LCSC (5 pages). No date is printed on the pages; PDF metadata Title is "IB_LS-1WR3 系列_V1.0_20210913.cdr" (CreationDate 2025-09-29).
+- No absolute maximum input voltage is specified; operating input range is 4.75 V to 5.25 V (p. 2).
+- Operating temperature is printed as -40 C to +85 C with derating above 71 C (p. 3, Fig. 1 p. 4); ambient limit records -40 C..71 C (full power range), derating linearly to 80% at 85 C.
+- Minimum load is 20 mA (10% of 200 mA max, p. 2); load_regulation is +-2% (10%..100%, p. 3), line_regulation is +-0.25% per +-1% Vin change (p. 3), drift is printed as +-0.02 %/C (p. 3).
+- Recommended typical application filter capacitors (p. 4 Table 1) are Cin = 4.7 uF/16 V and Cout = 10 uF/16 V; maximum capacitive load is 2400 uF (p. 2).
+- Package SIP-4 has 4 pins numbered 1, 2, 4, 6 on a 2.54 mm grid (spacing 2.54, 5.08, 5.08 mm; span 1-6 = 12.70 mm). Recommended hole diameter is 1.00 mm (p. 1).
+- Drawing p. 1 notes general tolerance +-0.25 mm and pin cross-section tolerance +-0.10 mm (pin thickness 0.3 mm, pin width 0.5 mm). No packing quantity is printed.
+- Note p. 1 also prints "1500VDC/min" and "efficiency up to 73%" (for IB0515/IB0524LS-1WR3; IB0505LS-1WR3 is 66% min / 70% typ on p. 2).

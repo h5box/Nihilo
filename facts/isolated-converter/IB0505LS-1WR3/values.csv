@@ -1,0 +1,24 @@
+item,least,typical,most,unit,condition,page
+outputs,-,1,-,x,-,1
+output_voltage,-,5,-,V,output=first,2
+regulated,-,yes,-,-,-,1
+accuracy,-3.0,-,3.0,%,load=100%,3
+load_least,10,-,-,%,; 20mA of 200mA,2
+load_regulation,-,-,2,%,load=10%..100%,3
+line_regulation,-,-,0.25,%,; per +-1% Vin change,3
+efficiency,66,70,-,%,load=100%,2
+free_current,-,6,-,mA,-,2
+input_current,-,290,-,mA,; full load,2
+drift,-,0.02,-,%/C,; load=100%,3
+ripple,-,30,75,mV,; 20MHz BW peak-to-peak,3
+frequency,-,300,-,kHz,; load=100% nominal Vin,3
+load_capacitance,-,-,2400,uF,-,2
+short,-,lasting,-,-,; auto-recovery,3
+isolation,1500,-,-,V,; DC 1min <1mA,3
+isolation_ohms,1000,-,-,Mohm,; 500VDC,3
+isolation_capacitance,-,20,-,pF,; 100kHz/0.1V,3
+derating_start,-,71,-,C,-,4
+derating_end,-,85,-,C,-,4
+derating_left,-,80,-,%,-,4
+case_rise,-,25,-,C,; Ta=25C,3
+mass,-,2.1,-,g,-,1

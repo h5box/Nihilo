@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,SUPSiC,,,,,1
+title,1 Form A GAQY212GS SOP-4 Load Voltage:60V Load Current:0.8A,,,,,1
+document,-,,,,,-
+revision,1,,,,,1
+date,"Dec, 2016",,,,,1
+address,https://img.eecart.com/dev/file/part/spec/81ee924d3a7f4241b427d986cca51ace.pdf,,,,,-
+sha256,5f0eed7cab03621e01e76d297d369fda1b74ce555deb9a20cbd280663de76689,,,,,-
+pages,5,,,,,-
+number,GAQY212GS,SOP-4,-40C..85C,reel 2000,-,1
+number,GAQY212GSX,-,-,-,-,-
