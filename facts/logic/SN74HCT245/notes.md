@@ -1,0 +1,8 @@
+- SN74HCT245DW, SN74HCT245PW, and SN74HCT245PWT are listed in the 27-Oct-2026 addendum as Obsolete in the DW/PW cases; .A/E4/G4 plating variants and other packages (DB, DGS, N, NS, J, W, FK) are omitted.
+- A1-A8 and B1-B8 are bidirectional transceiver ports (`bidir`); Table 6.1 omits absolute max input/output voltage limits and instead specifies clamp currents IIK/IOK ±20 mA (VI/VO < 0 or > VCC), IO ±35 mA, and VCC/GND ±70 mA.
+- Recommended VI/VO are 0 to VCC (so above_supply is `no` and outputs must not be pulled above VCC); `max` is taken from the 6 mA VOL test current rather than the ±35 mA absolute maximum IO.
+- In Table 6.5 (VCC = 5.5 V), ICC at TA = 25 °C prints `8` in the MAX column with no TYP value; over -40..85 °C SN74HCT245 ICC max is 80 µA, ∆ICC is 1.4 mA typ / 2.4 mA max at 25 °C (2.9 mA max over temp), and II is ±0.1 nA typ / ±100 nA max at 25 °C (±1000 nA max over temp).
+- `input_current` for A*/B* records IOZ (off-state 3-state output leakage: ±0.01 µA typ / ±0.5 µA max at 25 °C, ±5 µA max over -40..85 °C); Ci applies only to DIR and nOE, not transceiver I/O ports.
+- Switching `delay` uses the first table (CL = 50 pF, p. 6); the second table (CL = 150 pF, p. 7) lists tpd 20 ns typ / 38 ns max at 4.5 V and 18 ns typ / 34 ns max at 5.5 V.
+- ESD CDM rating is ±2000 V per JESD22-C101 (HBM is ±1500 V).
+- DW0020A (SOIC-20, 4220724/A 05/2016) and PW0020A (TSSOP-20, 4220206/A 02/2017) heights (2.65 mm max and 1.2 mm max) are measured from seating plane C (mounted total height); land pattern dimensions are reference values in parentheses.

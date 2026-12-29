@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Analog Devices,,,,,1
+title,"2.1 Ω On Resistance, ±15 V/+12 V/±5 V, iCMOS SPDT Switch",,,,,1
+document,D08485-0-6/16(A),,,,,16
+revision,A,,,,,1
+date,6/2016,,,,,2
+address,https://static.chipdip.ru/lib/322/DOC030322257.pdf,,,,,-
+sha256,7b6d4455c61cd9cf81ad49ff24b7fd49b027880bfb57fe715cb51d1c62ed7b15,,,,,-
+pages,17,,,,,-
+number,ADG1419BRMZ-REEL7,MSOP-8,-40C..125C,-,-,15
+number,ADG1419BRMZ,MSOP-8,-40C..125C,-,-,15

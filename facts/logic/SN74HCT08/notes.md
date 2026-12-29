@@ -1,0 +1,10 @@
+- Document SCLS063G originally November 1988, revised August 2024; appended Package Option Addendum dated 5-Dec-2026.
+- SN74HCT08DR.A, SN74HCT08DRE4, SN74HCT08DRE4.A, SN74HCT08DRG4, and SN74HCT08DRG4.A (all SOIC-14, 2500 T&R, -40..85 C) are omitted per .A/E4/G4 rules; SN74HCT08D is Obsolete with no SPQ.
+- Package Information table (p. 1) has a minor typo "NS (SO, 4)" instead of 14 pins (unrelated to D package).
+- Abs Max (p. 4) gives no voltage limits for inputs/outputs, only clamp currents IIK/IOK = ±20 mA (VI/VO < 0 or > VCC), IO = ±25 mA, VCC/GND total = ±50 mA; output `max` uses 4.5 V VOL test current (4 mA) per rule.
+- Recommended Operating Conditions (p. 4): TTL-compatible thresholds VIH >= 2 V, VIL <= 0.8 V across VCC = 4.5..5.5 V; Δt/Δv max 500 ns; VI and VO 0 to VCC (above_supply=no).
+- In Sec. 4.4 (p. 5), the II row is printed as "Input hold current" (leakage current, ±0.1 nA TYP, ±100 nA MAX at 25 C, ±1000 nA MAX for SN74HCT08); ICC places 2 uA (25 C) and 20 uA (SN74HCT08) in MAX columns only (no TYP).
+- ΔICC (supply_current_step, p. 5) is specified at VCC = 5.5 V with one input at 0.5 V or 2.4 V: 1.4 mA TYP (25 C), 2.4 mA MAX (25 C), 2.9 mA MAX (SN74HCT08).
+- Switching times (Sec. 4.5, p. 5) use CL = 50 pF; Cpd = 20 pF per gate (Sec. 4.6, no load); p. 1 headline "Typical tpd = 13ns" matches VCC = 5.5 V TYP.
+- RθJA for D (SOIC) increased from 86 to 138.7 C/W in Rev F (Oct 2022); RθJB = 94.7 C/W, RθJC(bot) = N/A; no ESD rating stated (generic caution on p. 9).
+- D0014A (p. 16, 09/2016) prints dual limits labeled TYP ("6.2 / 5.8 TYP", "0.25 / 0.13 TYP"), recorded as min/max; body_along excludes mold flash (0.15 mm/side) and body_across excludes interlead flash (0.43 mm/side).

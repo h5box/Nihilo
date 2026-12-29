@@ -1,0 +1,52 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,V,-,-
+feedback_voltage,0.772,0.800,0.829,V,vin=4.5V..55V,3
+feedback_current,-,-,-,A,-,-
+output_range,0.8,-,52,V,-,2
+frequency,0.7,1,1.3,MHz,rt=95kohm,3
+frequency_range,-,-,2,MHz,-,1
+high_ohms,160,250,400,mohm,; vbst-vsw=5V,3
+low_ohms,-,-,-,ohm,-,-
+rectifier,-,diode,-,-,-,4
+high_limit,2.2,3.2,4.7,A,-,3
+low_limit,-,-,-,A,-,-
+on_time_least,-,100,-,ns,-,3
+off_time_least,-,100,-,ns,-,3
+duty_most,-,-,-,%,-,-
+softstart_time,-,0.5,-,ms,; 0V < vfb < 0.8V,3
+softstart_current,-,-,-,A,-,-
+quiescent_current,-,140,-,uA,; vfb=0.9V,3
+shutdown_current,-,12,20,uA,; ven<0.3V,3
+light_load,-,skip,-,-,-,7
+control,-,peak-current,-,-,-,7
+compensation,-,outside,-,-,-,4
+amplifier_gm,-,120,-,uA/V,; icomp=3uA,3
+power_gm,-,5.7,-,A/V,-,3
+overload,-,foldback,-,-,-,9
+hiccup_wait,-,-,-,s,-,-
+good_rise,-,-,-,%,-,-
+good_fall,-,-,-,%,-,-
+inductor,6.8,-,10,uH,vout=3.3V,13
+input_capacitor,-,4.7,-,uF,-,1
+output_capacitor,-,22,-,uF,vout=3.3V,13
+boot_capacitor,-,100,-,nF,-,1
+discharge_ohms,-,-,-,ohm,-,-
+enable_high,-,-,-,V,-,-
+enable_low,-,-,-,V,-,-
+enable_rise,1.3,1.55,1.8,V,-,3
+enable_fall,-,1.2,-,V,-,8
+enable_active,-,high,-,-,-,4
+enable_open,-,on,-,-,-,4
+enable_ohms,-,-,-,ohm,-,-
+enable_current,-,1,-,uA,-,8
+lockout_rise,2.4,3.0,3.6,V,-,3
+lockout_fall,-,2.6,-,V,-,8
+lockout_hysteresis,-,0.35,-,V,-,3
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,10,-,C/W,-,2
+junction_most,-,-,150,C,-,2
+shutdown_temperature,-,150,-,C,-,3
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,20,-,C,-,3
+counts_from,-,VIN,-,-,pin=SW,2
+counts_from,-,SW,-,-,pin=BST,2

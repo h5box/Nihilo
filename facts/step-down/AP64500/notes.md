@@ -1,0 +1,9 @@
+- Transient AMR ratings (p.5, not in `limits.csv`): `VIN` -0.3 to +45.0 V (400 ms); `SW` -2.5 to VIN + 2.0 V (20 ns); `BST` lower bound is `VSW - 0.3 V`. Storage temperature -65 to +150 C; lead temp +260 C; ESD CDM 500 V.
+- `output_range` (0.8..39 V) is from Recommended Operating Conditions p.5.
+- `power_gm` is `-` because p.19 Eq. 17 prints transresistance `RT = 0.089 V/A` rather than `A/V`; `amplifier_gm` is `0.15 mS` (p.19).
+- `overload` enters hiccup mode after 512 consecutive peak-current-limit cycles and waits 8192 cycles before restarting (p.13, not printed in seconds).
+- `duty_most` is `-` (p.16 states effective duty cycle in LDO mode is "approximately 100%", no table spec).
+- `enable_current` takes the first printed row on p.6 (5.5 uA typ at `VEN=1.5V`); p.6 also prints 1/1.5/2 uA at `VEN=1V`. Internal 1.5 uA pullup current source (p.11), no resistor.
+- `input_capacitor`: Table 1 (p.14) lists 10 uF (`typical`); p.16 text says "greater than 10uF" (`least`). `output_capacitor` for `vout=3.3V` is `3 x 22 uF` = 66 uF (p.14 Table 1). `boot_capacitor` is 100 nF (p.14/p.16).
+- `SO-8EP` `body_across` uses `E0` (3.85/3.90/3.95 mm, full mold parting-line width); `E` (3.80/3.85/3.90 mm) is the narrower top width. `height` uses `A` (1.40/1.45/1.50 mm, seating plane to top).
+- Suggested pad layout (p.25) also prints `X2 = 4.612 mm` (outer width across the 4-pad row). `land_centres` and `land_inner` are not printed directly.
