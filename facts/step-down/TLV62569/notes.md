@@ -1,0 +1,7 @@
+- TLV62569DBVR (SOT-23-5) has no Power Good (PG) pin; PG exists only on TLV62569P* (DDC/DRL). Therefore good_rise and good_fall are `-` (Table 6.5 gives 95% rising / 90% falling for P variants, VOL 0.4 V max at 1 mA, delay 40 us).
+- EN thresholds VIH (TYP 0.95 V, MAX 1.2 V) and VIL (MIN 0.4 V, TYP 0.85 V) on p.4 are classified as enable_rise and enable_fall (thresholds) per forms.md section 9; EN must not be left floating (p.3, p.7).
+- SW abs max is -0.3V to VIN+0.3V DC (split into absolute + over-supply + counts_from=VIN); AC transient limit (<10 ns while switching) is -3.0V to 9V (p.3). ESD CDM is ±500V (p.4).
+- Operating junction TJ is -40C..125C (p.4); abs max TJ is -40C..150C (p.3). Ambient (-40C..125C) comes from Op Temp in Package Option Addendum (p.16).
+- Table 4 (p.9) LC matrix gives L=2.2 uH and COUT=10 uF as the recommended standard (`++`) combination for `1.8 <= VOUT` (covers 3.3 V); Table 3 (p.8) and sec 8.2.2.5 (p.10) use 4.7 uF input capacitor.
+- Device Information table on p.1 prints SOT23 (5) body size as 2.90 mm x 2.80 mm (likely including leads), whereas DBV0005A drawing (p.22) shows body 2.75..3.05 mm x 1.45..1.75 mm and span 2.6..3.0 mm.
+- Package Option Addendum (p.16, 15-Jul-2026), Tape/Reel (p.18-21, 13-Dec-2026), and DBV0005A drawing (p.22-24, 4214839/K 08/2024) are newer than SLVSDG1C (October 2017). Only SOT-23-5 (DBV) base numbers are listed in source.csv (DRL/DDC packages and .A/G4 plating variants omitted).

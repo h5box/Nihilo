@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS56x200 4.5-V to 17-V Input, 2-A, 3-A Synchronous Step-down Voltage Regulator in 6-Pin SOT-23",,,,,1
+document,SLVSCB0,,,,,1
+revision,E,,,,,1
+date,MAY 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps563200.pdf,,,,,-
+sha256,ec98a636c386d233ed2dfa01cc84cb6c73cd3cc25b0cadd27a2f1c6ca4a45df2,,,,,-
+pages,36,,,,,-
+number,TPS563200DDCR,SOT-23-6,-40C..125C,reel 3000,-,29
+number,TPS563200DDCT,SOT-23-6,-40C..125C,reel 250,-,29
+number,TPS562200DDCR,SOT-23-6,-40C..125C,reel 3000,amps=2A,29
+number,TPS562200DDCT,SOT-23-6,-40C..125C,reel 250,amps=2A,29

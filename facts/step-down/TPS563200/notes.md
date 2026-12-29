@@ -1,0 +1,10 @@
+- Page 1 Device Information table prints package `DRL (SOT-236, 6)`, while Description, Fig. 5-1, Thermal Information, Addendum p. 29 and drawing DDC0006A (p. 33) all specify DDC (SOT-23-6).
+- Ambient temperature: Recommended Operating Conditions (p. 5) and p. 1 give -40°C to 85°C (`limits.csv`), while Package Option Addendum p. 29 Op Temp gives -40 to 125°C (`source.csv`).
+- Transients (10 ns) omitted from `limits.csv`: abs max VBST -0.3 V to 27.5 V, SW -3.5 V to 21 V; recommended VBST -0.1 V to 26 V, SW -3.5 V to 20 V; recommended VBST (vs SW) -0.1 V to 6 V (p. 5).
+- `feedback_voltage`: p. 7 prints an Eco-mode row (TYP 772 mV, IO=10 mA) above the continuous-mode row (MIN 758, TYP 765, MAX 772 mV); took continuous-mode as regulated reference.
+- `low_limit`: p. 7 Iocl row for TPS563200 prints test condition `LOUT = 1.5 µF`, a typo for `1.5 µH`. Section 7.3.4 (p. 13) confirms cycle-by-cycle valley detect on low-side FET; p. 14 describes UVP hiccup.
+- `hiccup_wait`: p. 7 EC table gives `tHiccupOff` TYP 7 ms (`tHiccupOn` 1 ms), whereas p. 14 text says hiccup time typically 12 ms (UVP delay 14 µs); kept table value 7 ms.
+- `duty_most` (65% max recommended) comes from p. 26 section 8.3 text; `tON` 150 ns (p. 7) is nominal at 12 V/1.05 V, not minimum on-time.
+- `input_capacitor`: p. 18 text recommends over 10 µF (`least=10uF`); p. 22 Fig. 8-16 uses C1+C2 = 2×10 µF (`typical=20uF`) plus 0.1 µF C3 HF bypass. Page 23 text contains typo `TPS563209`.
+- `enable_open`: left `-` (p. 4 says active high and must be pulled up to enable; p. 7 shows internal 450 kΩ pull-down `REN` to GND, no explicit open-pin statement).
+- `discharge_ohms`: p. 7 header says "VFB VOLTAGE AND DISCHARGE RESISTANCE" but no discharge resistance parameter is listed.

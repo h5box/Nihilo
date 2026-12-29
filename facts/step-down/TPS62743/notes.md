@@ -1,0 +1,9 @@
+- Datasheet `SLVSCQ0B` (June 2015, revised March 2021; Package Option Addendum dated 9-Nov-2025; `.B` plating variants excluded per rules).
+- `TPS627431` shares this sheet (`400 mA` rated, different VSEL voltages in Table 6-2: 1.3–3.1 V); `differs=amps=400mA` noted on `TPS627431YFPR`/`TPS627431YFPT`.
+- Table 7.3 `VIN` operating min is `2.15V` to start (first row) and `2.0V` once started (second row); `IOUT` max is `300mA` (`400mA` when `5.5V ≥ VIN ≥ VOUTnom+0.7V ≥ 3V`, p4).
+- `enable`: Table 7.5 prints `VIH TH` `1.1V` under MAX and `VIL TH` `0.4V` under MIN, placed in `enable_rise`/`enable_fall` per `forms.md` §9; `EN` and `VSEL1-3` must be terminated.
+- `control` is `-` (TI `DCS-Control`, hysteretic + voltage mode hybrid, p8); switching frequency `1.2 MHz` typ from p1/p8 text (no EC row).
+- `input_capacitor`: `4.7 µF` typ (`≥10 µF` recommended for high-impedance sources such as coin cells, p13). Softstart has internal reduced current limit `150 mA` typ (`80..200 mA`, p6), no SS pin.
+- No thermal shutdown (`TSD`), `watts`, or `RθJCbot` (`N/A`; `RθJCtop=1.0 C/W`) listed.
+- `YFP0008-C01` (DSBGA-8, drawing `4226583/A 03/2021`, p21–22) is a regular 2×4 grid (`0.4 mm` pitch), so `land_*` entered in `case.csv` without `lands.csv`. Top-view ball coords (mm, A1 top-left): A1(0,1.2) A2(0.4,1.2) B1(0,0.8) B2(0.4,0.8) C1(0,0.4) C2(0.4,0.4) D1(0,0) D2(0.4,0); 8× ⌀0.23 mm NSMD preferred pads.
+- p1 body nominal (`1.57×0.88 mm`) omitted in favor of p21 min/max (`D=1.531..1.592`, `E=0.836..0.896`).

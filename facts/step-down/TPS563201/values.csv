@@ -1,0 +1,51 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,749,768,787,mV,-; VO=1.05V CCM,6
+feedback_current,-,0,0.1,uA,-; VFB=0.8V,6
+output_range,0.76,-,7,V,-,1
+frequency,-,580,-,kHz,rt=-; VIN=12V VO=3.3V IO=1A,6
+frequency_range,-,-,-,-,-,-
+high_ohms,-,95,-,mohm,-; TA=25C VBST-SW=5V,6
+low_ohms,-,57,-,mohm,-; TA=25C,6
+rectifier,-,inside,-,-,-,1
+high_limit,-,-,-,-,-,-
+low_limit,3.3,4.2,5.1,A,-; DC current VOUT=1.05V L1=1.5uH,6
+on_time_least,-,-,-,-,-,-
+off_time_least,-,220,310,ns,-; VFB=0.5V,6
+duty_most,-,-,75,%,-; max recommended operating duty cycle,19
+softstart_time,-,1.0,-,ms,-; internal,6
+softstart_current,-,-,-,-,-,-
+quiescent_current,-,120,200,uA,-; EN=5V VFB=0.9V,6
+shutdown_current,-,8,20,uA,-; EN=0V,6
+light_load,-,skip,-,-,-,1
+control,-,on-time,-,-,-; D-CAP2 adaptive on-time,10
+compensation,-,inside,-,-,-,10
+amplifier_gm,-,-,-,-,-,-
+power_gm,-,-,-,-,-,-
+overload,-,hiccup,-,-,-,11
+hiccup_wait,-,10,-,ms,-; hiccup time before restart,6
+good_rise,-,-,-,-,-,-
+good_fall,-,-,-,-,-,-
+inductor,2.2,2.2,4.7,uH,vout=3.3V,15
+input_capacitor,10,20,-,uF,-; over 10uF recommended (p15) and 2x10uF in Fig 7-1 (p13),15
+output_capacitor,20,-,68,uF,vout=3.3V,15
+boot_capacitor,-,0.1,-,uF,-,16
+discharge_ohms,-,-,-,-,-,-
+enable_high,1.6,-,-,V,-,6
+enable_low,-,-,0.8,V,-,6
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,3
+enable_open,-,off,-,-,-,3
+enable_ohms,600,1500,2400,kohm,-; VEN=1.5V,6
+enable_current,-,1,-,uA,-; VEN=1.5V,6
+lockout_rise,-,3.8,4.3,V,-,6
+lockout_fall,3.3,3.4,-,V,-,6
+lockout_hysteresis,-,0.4,-,V,-,6
+theta_jb,-,15.5,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,172,-,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,37,-,C,-,6
+counts_from,-,SW,-,-,pin=VBST,4

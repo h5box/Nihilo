@@ -1,0 +1,10 @@
+- Combined datasheet SLVSD90B (Dec. 2015, revised Sept. 2024) covers TPS563201 (Eco-mode / pulse-skip) and sister part TPS563208 (FCCM); Package Option Addendum (p28) is stamped 7-Oct-2025. Only TPS563201DDCR/DDCT are listed in source.csv (`.A`/`.B` plating variants and TPS563208 omitted).
+- 10 ns transient ratings omitted from limits.csv per rule: VBST abs max -0.3..27 V (rec -0.1..26 V), SW abs max -3.5..21 V (rec -3.5..20 V). VBST (vs SW) is -0.3..6 V abs max (`over-supply` with `counts_from` SW) and -0.1..5.5 V rec.
+- Current limit Iocl (3.3 / 4.2 / 5.1 A, p6) is a cycle-by-cycle valley detect limit on the low-side FET (Section 6.3.4, p11), recorded as `low_limit`.
+- VFB threshold (p6) has two rows: Eco-mode 774 mV typ (not production tested) and CCM 749/768/787 mV (used in `feedback_voltage` and Eq. 2 p14).
+- Section 5.5 heading on p6 mentions "DISCHARGE RESISTANCE", but no discharge resistor value is printed anywhere in the datasheet (`discharge_ohms` is `-`).
+- Switching frequency is fixed quasi-580 kHz in CCM, but Section 6.4.1 (p12) notes it may drop smoothly down to ~200 kHz under TON extension when VIN < 7 V.
+- `hiccup_wait` is 10 ms (`THICCUP_RE`, time before restart, p6); UVP hiccup-on/delay time is 1.2 ms (`THICCUP_WAIT`, p6) and UVP delay text says 256 µs (p11, contradicting 1.2 ms).
+- `duty_most` is 75% (max recommended operating duty cycle, Section 7.3 p19).
+- `input_capacitor`: Section 7.2.2.4 (p15) recommends over 10 µF ceramic (`least=10`), and Fig 7-1 (p13) uses 2×10 µF (`typical=20`) plus optional 0.1 µF.
+- DDC0006A outline (p25, 4214841/E 08/2024) labels lead_length 0.3–0.6 mm "TYP"; land pattern (p26) prints reference pitch 0.95, centres 2.7, length 1.1, and width 0.6 mm.
