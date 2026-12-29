@@ -1,6 +1,6 @@
 m-drive: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blower/drive fab
-how pieces differ: 6 of 10 runs after 8 min, waiting for `full-cells` (4 min so far), `turbo` (2 min so far)
-how pieces differ: 7 of 10 runs
-how pieces differ: 8 of 10 runs
-how pieces differ: 8 of 10 runs after 8 min, waiting for `turbo` (3 min so far)
-how pieces differ: 8 of 10 runs after 9 min, waiting for `turbo` (3 min so far)
+how pieces differ: 4 of 6 runs after 7 min, waiting for `full-cells` (2 min so far)
+how pieces differ: 4 of 6 runs after 7 min, waiting for `full-cells` (3 min so far)
+how pieces differ: 4 of 6 runs after 8 min, waiting for `full-cells` (3 min so far)
+how pieces differ: 4 of 6 runs after 8 min, waiting for `full-cells` (4 min so far)
+how pieces differ: 4 of 6 runs after 9 min, waiting for `full-cells` (4 min so far)
