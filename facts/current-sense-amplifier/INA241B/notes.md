@@ -1,0 +1,10 @@
+- Two listed parts differ in grade, gain, and package: INA241B1IDDFR (B grade, 10 V/V, SOT-23-THIN-8 / DDF0008A) and INA241A3IDGKR (A grade, 50 V/V, VSSOP-8 / DGK0008A).
+- source.csv lists all 20 DDF and DGK orderable numbers (pages 28-29); TI .B material-type duplicates and SOIC (D) IDR variants are excluded per forms.md s2.
+- Pin 4 is named NC in Table 5-1, but TYPE is "Ground" and description says "Reserved. Connect to ground."; marked kind=ground (AMR also rates NC GND-0.3 V to VS+0.3 V).
+- AMR differential input (VIN+ - VIN-) is -30 V to +30 V; common-mode input is -20 V to +120 V (entered in limits.csv). ESD CDM is +-1000 V.
+- Table 6.4 prints RthetaJC(top) = 58 C/W (DDF) and 58.9 C/W (DGK), no RthetaJC(bot) and no exposed pad.
+- PSRR (rejection) is printed in uV/V (not dB): INA241B +-1 typ / +-10 max uV/V; INA241A3 +-0.06 typ / +-0.5 max uV/V (VS=2.7..20 V, -40..125 C, p5).
+- Settling time first line is 1.5 us (to 0.5%, p6); other lines are 1 us (to 1%) and 0.5 us (to 5%). CMRR at 50 kHz is 105 dB typ (p5).
+- supply_current takes 2.5 mA typ (25 C) and 3.2 mA max (-40..125 C); 25 C max is 3 mA (p7).
+- Storage temp is -65..150 C; AMR TA is -55..150 C; recommended TA is -40..125 C. Reference input range is 0 V to VS (p5).
+- Note: "differs" in source.csv captures gain and gain_error (A vs B grade accuracy); A vs B also differs in offset, offset_drift, CMRR, and PSRR.

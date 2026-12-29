@@ -1,0 +1,10 @@
+- Combined datasheet SBOS741H (April 2017, revised July 2022) covers INA180/INA2180/INA4180; Package Option Addendum pages 32-39 are stamped 18-Dec-2026 and 19-Dec-2026. `.B` and `G4` plating variants of INA4180AxIPWR are omitted from source.csv per rule.
+- Differential absolute max input (VIN+)-(VIN-) is -26 V to +26 V (p7); common-mode is GND-0.3 V to 26 V (footnote 3: any pin may exceed voltage limit if current is limited to 5 mA). Absolute max output current is 8 mA (p7); OUT pins are analog so `max` is omitted from limits.csv.
+- Offset voltage (p8) has two rows: first row VIN+=0 V is ±25 µV typ / ±150 µV max (recorded per rule 6d); second row (table header VIN+=12 V) is ±100 µV typ / ±500 µV max.
+- Input bias current (p8) has two rows: first row VSENSE=0 mV, VIN+=0 V is 0.1 µA typ (recorded per rule 6d); second row (table header VIN+=12 V) is 80 µA typ.
+- Quiescent current for INA4180 (p8) gives 690 µA typ and 900 µA max at 25 °C, and 1000 µA max over -40 °C to +125 °C; `supply_current` combines 690 µA typ (25 °C) and 1000 µA max (full range).
+- PSRR (p8) is printed in µV/V (±8 typ, ±40 max RTI) rather than dB; `rejection` is `-` with the values noted after `;`.
+- `load_capacitance` is titled "Maximum capacitive load" on p8 ("No sustained oscillation"), printed in the TYP column as 1 nF.
+- No shutdown/enable pin (p20 8.4.3). `bias_when_off` and `startup_time` have curves only (Fig 7-21 p12, Fig 7-35 p14), no tabulated numbers.
+- Internal input resistance RINT (Table 9-1, p24) differs by gain option: 10 kΩ for A2 (50 V/V) and 25 kΩ for A1 (20 V/V).
+- Package outline PW0014A (p50, 4220202/B 12/2023) prints span 6.2-6.6 mm with "TYP"; land pattern (p51) gives reference pitch, centres, length, and width in brackets (outer/inner not printed).

@@ -1,0 +1,9 @@
+- Source: TI `SBOS741H` (April 2017, revised July 2022), 53 pages; Package Option Addendum dated `18-Dec-2026` (pp. 32-35). `INA2180A1/A2/A4IDGKT` are Obsolete (no reel qty); `.B` plating variants are omitted from `source.csv`.
+- Gain options in DGK (VSSOP-8): `A1=20 V/V` (`BW=350 kHz`, `RINT=25 kohm`), `A2=50 V/V` (`BW=210 kHz`, `RINT=10 kohm`), `A3=100 V/V` (`BW=150 kHz`, `RINT=5 kohm`), `A4=200 V/V` (`BW=105 kHz`, `RINT=2.5 kohm`, listed in `source.csv` only). `RINT` values are from Table 9-1 (p. 24).
+- `offset` uses the first printed line (`VIN+=0 V`: ±25 uV typ, ±150 uV max); at `VIN+=12 V` it is ±100 uV typ, ±500 uV max (p. 8).
+- `bias_current` uses the first printed line (`VIN+=0 V, VSENSE=0 mV`: 0.1 uA typ); at `VIN+=12 V, VSENSE=0 mV` it is 80 uA typ (p. 8). Input offset current `IIO` is ±0.05 uA typ.
+- `rejection` (PSRR) is `-` in dB because p. 8 prints `±8 uV/V` typ and `±40 uV/V` max RTI (`VS=2.7..5.5 V, VSENSE=10 mV`).
+- `INA2180` is unidirectional (`both_ways=no`, no REF pin; compare INA2181). `sense_range` depends on `VS` and gain, not printed as a fixed range; absolute differential rating is -26 V to +26 V (p. 7).
+- Absolute max (p. 7): `IN+/IN-` may exceed limits if current ≤ 5 mA; `IOUT max = 8 mA`; `TA = -55..150 C`, `Tstg = -65..150 C`; CDM ESD = ±1000 V. No enable pin.
+- Thermal (p. 7, DGK/VSSOP-8, no thermal pad): `RthetaJA=177.9`, `RthetaJC(top)=65.6`, `RthetaJB=99.3`, `psiJT=10.5`, `psiJB=97.9` C/W; `RthetaJC(bot)=N/A`.
+- DGK0008A outline (p. 43, `4214862/A 04/2023`): body excludes mold flash (0.15 mm max/side) and interlead flash (0.25 mm max/side); land pattern (p. 44) omits outer/inner spans.

@@ -1,0 +1,9 @@
+- INA293A and INA293B have different SOT-23-5 pinouts (Table 5-1, p.3): INA293A is 3=IN+, 4=IN-, 5=Vs; INA293B is 3=Vs, 4=IN+, 5=IN-. Full pin tables are given per part in pins.csv; source.csv lists gain differences only (not pinout variant).
+- Absolute maximum differential input (VIN+ - VIN-) on p.4 is -12V to 12V for INA293A1/B2 ("All others"; A5/B5 are -6V to 6V), while limits.csv records common-mode -20V to 120V. Operating TA is -40C to 125C (p.5); abs max TA is -55C to 150C (p.4).
+- ESD CDM is ±1000V (all pins, p.4). Recommended VSENSE max is the formula VS/G (p.5), so sense_range most is `-`.
+- PSRR is printed in uV/V (p.5): INA293x1 ±1uV/V typ / ±8uV/V max; INA293x2 ±0.3uV/V typ / ±3uV/V max; placed behind `;` in rejection per forms.md.
+- AC CMRR at f=50 kHz is 85 dB typ (p.5); settling time is 5 us (to 1%) and 1 us (to 5%) besides 10 us (to 0.5%) first line (p.6).
+- Table 7-1 (p.14) gives internal input resistors R1 = 25 kohm (gain 20) and 10 kohm (gain 50), with RL = 500 kohm; p.18 also notes internal bias resistance RB = 6600 ohm ±20%.
+- Page 1 Features highlights ±15 uV typ offset and ±0.05 uV/C typ drift (representative of x2, not x1's ±30 uV typ / ±150 uV max in Table 6.5).
+- Unpowered bias current (VS=0V) is only in curves (p.9): Fig. 6-13/6-14 show ~20 uA at VCM>=0V while Fig. 6-15/6-16/6-17 show 0 uA at VSENSE=0V; left `-` since not marked curve. Start-up response is only a curve (Fig. 6-33, p.12); left `-`.
+- Package Option Addendum (p.22-23, dated 5-Mar-2026) and Tape/Reel pages (p.25-28, dated 10-Apr-2026) and DBV0005A drawing (p.29-31, 4214839/K 08/2024) are newer than SBOS470B (August 2022). Obsolete *DBVT parts (A5, B1, B3, B4, B5) have `-` packing. `.B` and `G4` plating/lead-finish variants are omitted.
