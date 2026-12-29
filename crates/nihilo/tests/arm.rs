@@ -118,6 +118,33 @@ fn no_pin_holds_the_stop() {
     }
 }
 
+/// The 3.3 V are dead and no servo helps: the stop empties the servos' supply all the same. With a supply that is gone and
+/// a computer that feeds the board, too.
+#[test]
+fn the_stop_empties_without_logic() {
+    let _cores = shared();
+    let dir = arm("arm-empties");
+    let path = dir.0.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let stuck = "        stuck.A -- monitor.SCL; stuck.B -- GND\n";
+    let dead = source
+        .replace(".VCC -- VSERVO", ".VCC -- VIN")
+        .replace(stuck, &format!("{stuck}        dead: Touch\n        dead.A -- V3V3; dead.B -- GND\n"));
+    assert_eq!(dead.matches(".VCC -- VIN").count(), 6);
+    let story = |name: &str, act: &str| {
+        format!(
+            "\nscenario {name} for 2s {{\n    at 0s set supply.volts 12V\n    at 1s set {act}\n    at 1500ms set estop.closed 0\n    \
+             expect volts VSERVO 11V..13V from 800ms to 999ms\n    expect volts VSERVO ..4V from 1700ms\n}}\n"
+        )
+    };
+    let more = story("no-logic", "dead.closed 1") + &story("no-supply", "supply.volts 0V");
+    std::fs::write(&path, dead + &more).unwrap();
+    let v = nihilo(&dir.0, &["sim", "no-logic", "no-supply"]);
+    let runs = v["result"]["runs"].as_array().unwrap();
+    assert_eq!(runs.len(), 2, "{v:#}");
+    assert!(runs.iter().all(|r| r["passed"] == true), "{v:#}");
+}
+
 /// The hub numbers a servo as it comes out of the box, and says where its middle is, over the real wire: its own words
 /// come back on it.
 #[test]
