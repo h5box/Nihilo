@@ -1,6 +1,6 @@
 router-kept-n: test 9490b9bc2cb3bd6e7e555cc20c656b77a6416104 -p nihilo
-test two_at_once has been running for over 60 seconds
-test the_page_is_arranged ... ok
-test the_program_in_the_guide_runs ... ok
-test two_at_once ... ok
-test what_a_device_shows ... ok
+     Running tests/examples.rs (/opt/nihilo-worker/target/debug/build/nihilo/0b91437aa828e079/out/examples-0b91437aa828e079)
+running 2 tests
+test every_blind_example_still_plays has been running for over 60 seconds
+test no_example_has_errors has been running for over 60 seconds
+test no_example_has_errors ... ok
