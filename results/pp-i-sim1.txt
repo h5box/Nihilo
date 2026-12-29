@@ -1,0 +1,132 @@
+part c114094e21e2f4b2e6b7cb9635c4d11a16e45a4f simulator 1
+failed, code 1, 1518 s
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 328.05s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.64s
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 25.31s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.79s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.05s
+test result: ok. 14 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 126.39s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.88s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.19s
+test result: ok. 22 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 11.08s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.55s
+test result: ok. 87 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.76s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+skipped: the examples of Espressif are not installed, see tools/esp-direct.sh
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 70.45s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.69s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.63s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.38s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 43.57s
+test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.45s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 58.88s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.16s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.54s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.23s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.87s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.53s
+test result: ok. 58 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 217.51s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.76s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.18s
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 62.96s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.82s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.15s
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.72s
+test no_model_asks_the_system ... FAILED
+successes:
+successes:
+thread 'no_model_asks_the_system' (21637) panicked at crates/nihilo-native/tests/same_everywhere.rs:77:5:
+/opt/nihilo-worker/tree/crates/nihilo-native/rt/web/floats.c: cos() of the system; nh_math.h has nh_cos()
+/opt/nihilo-worker/tree/crates/nihilo-native/rt/web/floats.c: cosf() of the system; nh_math.h has nh_cos()
+/opt/nihilo-worker/tree/crates/nihilo-native/rt/web/floats.c: sin() of the system; nh_math.h has nh_sin()
+/opt/nihilo-worker/tree/crates/nihilo-native/rt/web/floats.c: sincos() of the system; nh_math.h has nh_sincos()
+/opt/nihilo-worker/tree/crates/nihilo-native/rt/web/floats.c: sincos() of the system; nh_math.h has nh_sincos()
+/opt/nihilo-worker/tree/crates/nihilo-native/rt/web/floats.c: sincosf() of the system; nh_math.h has nh_sincos()
+/opt/nihilo-worker/tree/crates/nihilo-native/rt/web/floats.c: sincosf() of the system; nh_math.h has nh_sincos()
+/opt/nihilo-worker/tree/crates/nihilo-native/rt/web/floats.c: sinf() of the system; nh_math.h has nh_sin()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+error: test failed, to rerun pass `-p nihilo-native --test same_everywhere`
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.77s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.51s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.05s
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.93s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.94s
+    stm32g474::adc
+    stm32g474::can
+    stm32g474::clock
+    stm32g474::comp
+    stm32g474::cordic
+    stm32g474::crc
+    stm32g474::dac
+    stm32g474::dma
+    stm32g474::flash
+    stm32g474::fmac
+    stm32g474::g474
+    stm32g474::hal
+    stm32g474::hal_buses
+    stm32g474::hal_i2c
+    stm32g474::hal_motor
+    stm32g474::hal_pulses
+    stm32g474::hal_store
+    stm32g474::hal_usb
+    stm32g474::i2c
+    stm32g474::lptim
+    stm32g474::opamp
+    stm32g474::pins
+    stm32g474::rng
+    stm32g474::rtc
+    stm32g474::spi
+    stm32g474::spi_target
+    stm32g474::timer
+    stm32g474::usart
+    stm32g474::usb
+    stm32g474::watchdog
+test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 61.22s
+     Running tests/stm32_amplifiers.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/77663ffc37fe6ebb/out/stm32_amplifiers-77663ffc37fe6ebb)
+running 3 tests
+test of_an_stm32g431 ... ok
+test who_does_not_ask_for_them_is_told ... ok
+test of_an_stm32g474 ... ok
+successes:
+successes:
+    of_an_stm32g431
+    of_an_stm32g474
+    who_does_not_ask_for_them_is_told
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.06s
+     Running tests/stm32_library.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/f2ae33c5cb33e020/out/stm32_library-f2ae33c5cb33e020)
+running 6 tests
+test examples_of_st_find_their_values ... ok
+test st_runs_an_stm32f405 ... ok
+test st_runs_an_stm32g431 has been running for over 60 seconds
+test st_runs_an_stm32g474 has been running for over 60 seconds
+test st_runs_an_stm32g431 ... ok
+test st_runs_an_stm32g474 ... ok
+test st_talks_on_an_stm32g031 ... ok
+test st_talks_on_an_stm32g431 ... ok
+successes:
+successes:
+    examples_of_st_find_their_values
+    st_runs_an_stm32f405
+    st_runs_an_stm32g431
+    st_runs_an_stm32g474
+    st_talks_on_an_stm32g031
+    st_talks_on_an_stm32g431
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 77.99s
+     Running tests/stm32f4_qemu.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/64a54c852ff5421c/out/stm32f4_qemu-64a54c852ff5421c)
+running 1 test
+test one_image_on_three_boards ... ok
+successes:
+successes:
+    one_image_on_three_boards
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.78s
+error: 1 target failed:
+    `-p nihilo-native --test same_everywhere`
