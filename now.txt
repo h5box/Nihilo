@@ -1,6 +1,6 @@
 router-kept-n: test 9490b9bc2cb3bd6e7e555cc20c656b77a6416104 -p nihilo
-running 3 tests
-test room_for_what_is_kept ... ok
-test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
-test from_nothing_to_an_order_and_back has been running for over 60 seconds
-test a_machine_is_packed_with_all_its_devices ... ok
+test two_at_once has been running for over 60 seconds
+test the_page_is_arranged ... ok
+test the_program_in_the_guide_runs ... ok
+test two_at_once ... ok
+test what_a_device_shows ... ok
