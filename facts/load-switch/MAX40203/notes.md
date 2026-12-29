@@ -1,0 +1,9 @@
+- Source is Maxim Integrated (now Analog Devices) datasheet 19-100354 Rev 3 (3/21) from LCSC; www.analog.com timed out/reset HTTP/2 so external land pattern 90-0174 could not be fetched (all `land_*` are `-`).
+- `source.csv` lists only `MAX40203AUK+T` (5 SOT23); `MAX40203ANS+T` is in 4 WLP. Tape-and-reel quantity is not stated in the PDF.
+- No `RDS(on)` is printed; SOT23 `VFWD` (p5) is 14/35 mV (1 mA), 28/70 mV (100 mA), 69/120 mV (200 mA, 1.5 V), 41/90 mV (200 mA, 3.6 V), 100/200 mV (500 mA), and 230/500 mV (1 A pulsed).
+- `watts` is `-` because continuous dissipation is rated at `TA=+70C` (312.60 mW, derate 3.90 mW/°C above +70°C, p2), not +25°C; `θJC = 81 C/W` (p3, no bottom pad).
+- In SOT23, continuous 1 A at worst-case `VFWD = 500 mV` exceeds package thermal limit (p16); `limit_current = 2 A` appears only on p1 General Description, not in the EC table.
+- `on_delay` uses `Enable Time` (320 us typ to 90% `IFWD`, p6); `Power-Up Delay` is also listed (450 us typ, p6). EC test header uses `CIN = 0.1 uF || 10 uF`, `CL = 10 uF`; capacitive loading is 0.3–100 uF (p5).
+- `leakage` is `-` (no disabled `VDD->OUT` leakage specified); reverse-biased disabled leakage (`OUT->VDD`, `VEN=0V`, `VOUT=5V`) is ±500 nA max over -40°C..+125°C (symbol printed as `IAG` on p6).
+- `EN` has a weak internal pullup (left open allowed for -40°C..+85°C, tie to `VDD` for full -40°C..+125°C, p12); `enable_current` uses `VEN=3.6V` (80 nA max, p6), while `VEN=5V > VDD` is 750 nA typ / 1300 nA max.
+- Headline bullets (p1) quote WLP drop (90 mV at 1 A), whereas SOT23 is 230 mV typ at 1 A (p5); p12 text also cites 43 mV at 500 mA (WLP value vs SOT23 100 mV).

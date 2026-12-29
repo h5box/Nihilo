@@ -1,0 +1,15 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,5.0,-,V,-,2
+voltage_range,3.6,-,6.8,V,-,2
+start_voltage,-,-,3.6,V,-,2
+current,-,0.20,-,A,-,2
+power,-,1.00,-,W,-,2
+speed,-,6500,-,rpm,-,2
+airflow,-,7.63,-,CFM,-,2
+pressure,-,2.42,-,mmH2O,-,2
+noise,-,-,31.00,dB,-,2
+tach_pulses,-,-,-,x,-,-
+pwm_frequency,-,-,-,Hz,-,-
+life,-,20000,-,h,; MTTF at 40 C,3
+mass,-,-,-,g,-,-
+hole_distance,31.7,32,32.3,mm,-,6

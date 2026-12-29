@@ -1,0 +1,15 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,24,-,V,-,1
+voltage_range,18,-,28,V,-,1
+start_voltage,-,-,-,-,-,-
+current,-,-,-,-,-,-
+power,-,2.1,-,W,-,1
+speed,-,2700,-,rpm,-,1
+airflow,-,84,-,m3/h,-,1
+pressure,-,-,-,-,-,-
+noise,-,32,-,dB,-,1
+tach_pulses,-,-,-,-,-,-
+pwm_frequency,-,-,-,-,-,-
+life,-,70000,-,h,-,2
+mass,-,0.100,-,kg,-,2
+hole_distance,82.3,82.5,82.7,mm,-,3

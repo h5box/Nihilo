@@ -1,0 +1,15 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,12,-,V,-,1
+voltage_range,10,-,14,V,-,1
+start_voltage,-,-,-,V,-,-
+current,-,-,-,A,-,-
+power,-,0.5,-,W,-,1
+speed,-,9000,-,rpm,-,1
+airflow,-,3.4,-,m3/h,-,1
+pressure,-,-,-,Pa,-,-
+noise,-,15,-,dB,-; sound pressure level dB(A),1
+tach_pulses,-,-,-,x,-,-
+pwm_frequency,-,-,-,Hz,-,-
+life,-,40000,-,h,-; L10 at 20 C,2
+mass,-,0.005,-,kg,-,2
+hole_distance,19.9,20,20.1,mm,-,3

@@ -1,0 +1,10 @@
+- PDF was retrieved via JLCPCB part C729737 (`jlcpcb.com/partdetail/SHENGFENG-SF4010SM5/C729737`) presigned download link; `address` records the permanent LCSC `dataManualUrl` listed on that page.
+- Order number in list.csv/JLCPCB is `SF4010SM5`, while the approval sheet prints `SF 4010SM5V` (space and trailing `V`, pp.1-2).
+- Thickness contradiction: p.2 table gives outline dimension `40*40*10`, while p.6 drawing gives `40±0.5` x `40±0.5` x `11±0.5` mm (`height` uses p.6 drawing: 10.5..11.5 mm).
+- Blade count contradiction: p.3 lists 9 blades (`9 叶`), while p.6 drawing depicts 7 blades; p.6 wire-length dimension line has no number printed (p.3 states 200 mm, UL1007 #28, 2-pin 2.54 mm connector).
+- p.3 lists connector as `红(VCC)` / `黑(GND)` without pin numbers (p.6 drawing unlabelled); `pins.csv` uses forms.md order (`MINUS`, `PLUS`).
+- `speed` is printed as `6500±10%RPM` (recorded as typical 6500 rpm without computing ±10% bounds).
+- `pressure` is printed as `2.42mmAq` (recorded as `2.42 mmH2O`); `noise` is `Max:31.00Db-A` (recorded in `most` as 31.00 dB, 1 m, 18 dB chamber).
+- `life` is MTTF 20000 h at 40 C, 5%-95% RH (90% confidence); sleeve bearing; mass is not given.
+- Lock, auto-restart, polarity, constant-speed, and FG functions are all marked NO (`□无 NO`, p.3); IPX0; storage -40..+75 C.
+- p.6 drawing mounting holes: `∅3.35±0.1*4` (counterbore/flange 5.5 mm, step 2.6 mm); pp.8-9 attach generic CE/FCC certificates for "Qingdao Shengfeng" rated `48V 0.75A`.

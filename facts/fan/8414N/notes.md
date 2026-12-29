@@ -1,0 +1,10 @@
+- Source is the 8-page ebm-papst engineering datasheet `Product Data Sheet 8414 N` dated `02/05/2019` (MM/DD/YYYY, Feb 5, 2019 per PDF metadata) hosted on `asset.conrad.com` (robots.txt allows PDFs, Crawl-delay 0.2 s).
+- Part number is printed as `8414 N` (with a space), written `8414_N` in `source.csv` per §2; `maker` prints `ebmpapst` on p3–p7 and `ebm-papst St. Georgen GmbH & Co. KG` on p8.
+- p3 §2.2 lists 2 wires: wire 1 `red` (`+ UB`, `PLUS`) and wire 2 `blue` (`- GND`, `MINUS`), AWG 24, length `310 ± 10.0 mm`, stripped/tinned `6 ± 1 mm` (p8 uses a generic 4-wire template drawing).
+- p4 §3.1 gives `18.0 V` / `24.0 V` / `28.0 V` in three unlabeled columns: at 18 V `1.0 W ±17.5%`, `54 mA ±17.5%`, `2300 rpm ±12.5%`; at 24 V `2 W ±12.5%`, `85 mA ±12.5%`, `3100 rpm ±7.5%`; at 28 V `2.4 W ±15.0%`, `86 mA ±15.0%`, `3490 rpm ±10.0%`.
+- `limits.csv` `amps` records nominal `85mA` (no derived tolerance sum); starting current and locked-rotor current `Iblock` at `UN` are approx. `190 mA` (p4 §3.1–3.2, auto-restart `t3/t4` = `0.2 s / 1.1 s`).
+- `noise` is sound pressure `32.0 dB(A)` at free air, 1 m (p6 §3.4); sound power level at optimal operating point (`52.0 m3/h @ 10 Pa`) is `4.6 bel(A)`.
+- `life` records `L10` at `TU=40°C` (`70000 h`, printed `70.000 h`); p7 §6.1 also lists `L10` at `TU max` (`35000 h`) and `L10` IPC 9591 at `40°C` (`117500 h`).
+- p8 drawing prints `□80±0.3`, `25.4+0.3` (no negative tolerance), `□71.5±0.2` (`hole_distance`), mounting holes `φ4.3±0.15 mm`, flanges `4±0.15` / `4+0.4 mm`, and cutout `□78` / `φ90 mm`.
+- Older 2016-06-22 web sheet on `img.ebmpapst.com` (`DC-axial-fan-8414N-ENU.pdf`, 4 pp.) lists `1.8 W` and `69 m3/h` instead of `2 W` and `65.0 m3/h`, and omits current, static pressure, and wire pinout.
+- Storage temperature on p6 §4.1 is `-40 °C .. 80 °C`; `mass` is printed `0,095 kg` (p3 §2.1); electronic function is `None` (no tach/PWM, p4 §3.2).

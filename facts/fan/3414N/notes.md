@@ -1,0 +1,8 @@
+- Official live ebm-papst PDF `DC-axial-fan-3414N-ENU.pdf` (`ENU (Web) · Approved 2016-06-22`, 4 pages, no doc number/revision); `3414_N` represents printed `3414 N`.
+- `current` / `amps` are `-`: datasheet prints only `Power consumption` (`2.1 W` on p1), not current (note: an older distributor mirror web sheet lists `2.3 W`, not used).
+- `pressure` is `-`: not printed in any table; p4 air performance curve shows ~35 Pa max static pressure at 0 flow (and ~84 m3/h / ~49 CFM free-air flow at 0 Pa).
+- `noise` records `Sound pressure level` (`32 dB(A)`, p1); `Sound power level` is also printed as `4.7 B`.
+- `life` records `Service life L10 at 40 °C` (`70000 h`, first printed line, p2); `Service life L10 at maximum temperature` (70 °C) is `35000 h`.
+- `height` in `case.csv` is `25.4..25.7 mm` from p3 drawing (`25,4 +0,3`); p2 table rounds dimensions to `92 x 92 x 25 mm`.
+- Wire leads (p2, p3): 2-wire AWG 24, TR 64, length `310 ± 10 mm`, stripped and tin-plated `6 ± 1 mm`; wire colors/order are not specified. p2 lists `Option: Speed signal` (for separate `/2` variant, not base `3414 N`).
+- Mounting holes (p3): `4.3 ± 0.15 mm` on the fan flange (flange thickness `4 mm`); recommended panel cutout is `Ø 100 mm` with `□ 82.5 ± 0.2 mm` hole spacing, `4.5 +0.2 mm` holes, and `□ 89 mm` outer clearance.
