@@ -1,6 +1,7 @@
 part,what,pin,low,high,page
 all,amps,,-,2A,1
 all,absolute,IN,-60V,62V,6
+all,over-supply,IN,-,62V,6
 all,absolute,OUT,-,-,-
 all,over-supply,OUT,-,62V,6
 all,absolute,nFLT,-,-,-

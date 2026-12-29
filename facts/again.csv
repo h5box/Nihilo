@@ -271,16 +271,16 @@ efuse/TPS2594,values.csv,slope_open,
 efuse/TPS2594,values.csv,reverse_threshold,
 efuse/TPS2594,values.csv,TPS259472ARPWR: overvoltage_rise,
 efuse/TPS2594,case.csv,span_along,
-efuse/TPS26600,limits.csv,amps,
-efuse/TPS26600,limits.csv,max nFLT,
-efuse/TPS26600,limits.csv,over-supply,
-efuse/TPS26600,values.csv,retry_time,
-efuse/TPS26600,values.csv,reverse_threshold,
-efuse/TPS26600,values.csv,enable_current,
-efuse/TPS26600,values.csv,lockout_rise,
-efuse/TPS26600,values.csv,lockout_fall,
-efuse/TPS26600,values.csv,lockout_hysteresis,
-efuse/TPS26600,values.csv,counts_from,
+efuse/TPS26600,limits.csv,amps,confirmed
+efuse/TPS26600,limits.csv,max nFLT,confirmed
+efuse/TPS26600,limits.csv,over-supply,corrected
+efuse/TPS26600,values.csv,retry_time,confirmed
+efuse/TPS26600,values.csv,reverse_threshold,confirmed
+efuse/TPS26600,values.csv,enable_current,confirmed
+efuse/TPS26600,values.csv,lockout_rise,confirmed
+efuse/TPS26600,values.csv,lockout_fall,confirmed
+efuse/TPS26600,values.csv,lockout_hysteresis,confirmed
+efuse/TPS26600,values.csv,counts_from,corrected
 efuse/TPS26636,source.csv,TPS26631PWPR,
 efuse/TPS26636,source.csv,TPS26631PWPT,
 efuse/TPS26636,source.csv,TPS26637PWPR,
@@ -463,17 +463,17 @@ temperature-sensor/LM35,source.csv,LM35CAZ/NOPB,
 temperature-sensor/LM35,source.csv,LM35CZ/NOPB,
 temperature-sensor/LM35,source.csv,LM35DZ/LFT4,
 temperature-sensor/LM35,values.csv,slope,
-temperature-sensor/LMT70,limits.csv,junction,
-temperature-sensor/LMT70,values.csv,error_room,
-temperature-sensor/LMT70,values.csv,line_regulation,
-temperature-sensor/LMT70,values.csv,junction_most,
-temperature-sensor/LMT70,case.csv,span_along,
-temperature-sensor/LMT70,case.csv,lead_width,
-temperature-sensor/LMT70,case.csv,land_pitch,
-temperature-sensor/LMT70,case.csv,land_centres,
-temperature-sensor/LMT70,case.csv,land_length,
-temperature-sensor/LMT70,case.csv,land_width,
-temperature-sensor/LMT70,lands.csv,pads,
+temperature-sensor/LMT70,limits.csv,junction,confirmed
+temperature-sensor/LMT70,values.csv,error_room,confirmed
+temperature-sensor/LMT70,values.csv,line_regulation,confirmed
+temperature-sensor/LMT70,values.csv,junction_most,corrected
+temperature-sensor/LMT70,case.csv,span_along,corrected
+temperature-sensor/LMT70,case.csv,lead_width,confirmed
+temperature-sensor/LMT70,case.csv,land_pitch,confirmed
+temperature-sensor/LMT70,case.csv,land_centres,confirmed
+temperature-sensor/LMT70,case.csv,land_length,confirmed
+temperature-sensor/LMT70,case.csv,land_width,confirmed
+temperature-sensor/LMT70,lands.csv,pads,confirmed
 temperature-sensor/LMT84,limits.csv,LMT85DCKR: amps,confirmed
 temperature-sensor/LMT84,limits.csv,LMT85DCKR: absolute OUT,confirmed
 temperature-sensor/LMT84,limits.csv,LMT85DCKR: absolute VDD,confirmed
@@ -533,37 +533,37 @@ inductor/SRP1038A,source.csv,SRP1038A-470M,confirmed
 inductor/SRP1038A,limits.csv,ambient,confirmed
 inductor/SRR1280,source.csv,revision,
 inductor/SRR1280,values.csv,heating_rise,
-diode/M7,source.csv,revision,
-diode/M7,source.csv,M7,
-diode/M7,source.csv,M1,
-diode/M7,source.csv,M2,
-diode/M7,source.csv,M3,
-diode/M7,source.csv,M4,
-diode/M7,source.csv,M5,
-diode/M7,source.csv,M6,
-diode/M7,values.csv,amps_temperature,
+diode/M7,source.csv,revision,confirmed
+diode/M7,source.csv,M7,corrected
+diode/M7,source.csv,M1,corrected
+diode/M7,source.csv,M2,corrected
+diode/M7,source.csv,M3,corrected
+diode/M7,source.csv,M4,corrected
+diode/M7,source.csv,M5,corrected
+diode/M7,source.csv,M6,corrected
+diode/M7,values.csv,amps_temperature,confirmed
 diode/MBRS2040L,source.csv,MBRS2040LT3G,
 diode/MBRS2040L,source.csv,NRVBS2040LNT3G,
-diode/MBR0520L,source.csv,revision,
-diode/MBR0520L,source.csv,MBR0520LT1G,
-diode/MBR0520L,source.csv,SBR80520LT1G,
-diode/MBR0520L,source.csv,MBR0520LT3G,
-diode/MBR0520L,source.csv,SBR80520LT3G,
-diode/MBR0520L,values.csv,surge_time,
-diode/MBR0520L,case.csv,lead_length,
-diode/MBR0520L,case.csv,land_centres,
-diode/MBR0520L,case.csv,land_outer,
-diode/MBR0520L,case.csv,land_inner,
-diode/BAV99L,source.csv,revision,
-diode/BAV99L,source.csv,BAV99LT1G,
-diode/BAV99L,source.csv,SBAV99LT1G,
-diode/BAV99L,source.csv,BAV99LT3G,
-diode/BAV99L,source.csv,SBAV99LT3G,
-diode/BAV99L,case.csv,lead_length,
-diode/BAV99L,case.csv,land_centres,
-diode/BAV99L,case.csv,land_outer,
-diode/BAV99L,case.csv,land_length,
-diode/BAV99L,case.csv,land_width,
+diode/MBR0520L,source.csv,revision,confirmed
+diode/MBR0520L,source.csv,MBR0520LT1G,confirmed
+diode/MBR0520L,source.csv,SBR80520LT1G,confirmed
+diode/MBR0520L,source.csv,MBR0520LT3G,confirmed
+diode/MBR0520L,source.csv,SBR80520LT3G,confirmed
+diode/MBR0520L,values.csv,surge_time,confirmed
+diode/MBR0520L,case.csv,lead_length,confirmed
+diode/MBR0520L,case.csv,land_centres,confirmed
+diode/MBR0520L,case.csv,land_outer,confirmed
+diode/MBR0520L,case.csv,land_inner,confirmed
+diode/BAV99L,source.csv,revision,confirmed
+diode/BAV99L,source.csv,BAV99LT1G,corrected
+diode/BAV99L,source.csv,SBAV99LT1G,corrected
+diode/BAV99L,source.csv,BAV99LT3G,corrected
+diode/BAV99L,source.csv,SBAV99LT3G,corrected
+diode/BAV99L,case.csv,lead_length,confirmed
+diode/BAV99L,case.csv,land_centres,confirmed
+diode/BAV99L,case.csv,land_outer,confirmed
+diode/BAV99L,case.csv,land_length,confirmed
+diode/BAV99L,case.csv,land_width,confirmed
 diode/B540C,source.csv,revision,
 diode/B540C,source.csv,B540C-13-F,
 diode/B540C,values.csv,amps_temperature,
@@ -973,15 +973,15 @@ relay/G5RL,values.csv,case_x,
 relay/G5RL,values.csv,case_y,
 relay/G5RL,values.csv,load_least,
 relay/SRD,case.csv,pitch,
-relay/G5V-2,source.csv,document,
-relay/G5V-2,source.csv,revision,
-relay/G5V-2,values.csv,G5V-2-H1_DC5: coil_ohms,
-relay/G5V-2,values.csv,coil_most,
-relay/G5V-2,values.csv,G5V-2-H1_DC12: coil_ohms,
-relay/G5V-2,case.csv,pitch,
-relay/G5V-2,case.csv,span,
-relay/G5V-2,case.csv,lead_width,
-relay/G5V-2,case.csv,leads_down,
+relay/G5V-2,source.csv,document,confirmed
+relay/G5V-2,source.csv,revision,confirmed
+relay/G5V-2,values.csv,G5V-2-H1_DC5: coil_ohms,confirmed
+relay/G5V-2,values.csv,coil_most,confirmed
+relay/G5V-2,values.csv,G5V-2-H1_DC12: coil_ohms,confirmed
+relay/G5V-2,case.csv,pitch,confirmed
+relay/G5V-2,case.csv,span,confirmed
+relay/G5V-2,case.csv,lead_width,confirmed
+relay/G5V-2,case.csv,leads_down,confirmed
 optocoupler/TLP785,values.csv,saturation,
 optocoupler/TLP785,case.csv,height,
 optocoupler/TLP293,source.csv,revision,

@@ -23,7 +23,7 @@ startup_time,-,0.6,1,ms,-; tPOWER 99% CL=0..1100pF,7
 time_constant,-,73,-,s,-; in still air 63% (PCB dominated),4
 theta_jb,-,105,-,C/W,-,4
 theta_jc_bottom,-,-,-,-,-,-
-junction_most,-,-,150,C,-,5
+junction_most,-,-,-,-,-,-
 shutdown_temperature,-,-,-,-,-,-
 shutdown_release,-,-,-,-,-,-
 shutdown_hysteresis,-,-,-,-,-,-
