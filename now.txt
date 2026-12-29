@@ -1,6 +1,6 @@
 router-slow-n: test a76448a7b59acc675fd4856e192724a384fe9a86 -p nihilo
 running 3 tests
-test a_crossed_bus_is_noticed ... ok
-test it_does_what_its_source_says has been running for over 60 seconds
-test the_console_bears_a_spark_and_the_supply has been running for over 60 seconds
-test the_console_bears_a_spark_and_the_supply ... ok
+test room_for_what_is_kept ... ok
+test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
+test from_nothing_to_an_order_and_back has been running for over 60 seconds
+test a_machine_is_packed_with_all_its_devices ... ok
