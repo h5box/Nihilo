@@ -1,0 +1,8 @@
+- Source is the LCSC-hosted Amass PDF for C19268037 (XT60PB-M.G.Y), HTTP last-modified 2026-08-20; no doc no., rev or date is printed, and p2 prints `XT60PB30-M.G.*` (`*`: Y=Yellow, B=Black).
+- Drill misprint copied as printed: p3 Mounting Hole Diagram prints `2-ø4.00`, smaller than the `2-ø4.30` solder pins on p3 outline (`4.05` from top edge, `4.15` from right edge, `7.20` pitch); likely misprint for `4.60`.
+- `body_along` contradicts internally: p2 Outline Drawing prints `16.00`, p3 prints `15.50` (consistent with `4.15+7.20+4.15=15.50`); first printed `16.00` (p2) is entered.
+- `lead_width=4.30` is the round solder pin diameter `2-ø4.30` (p3); `leads_down=3.0` is Soldering Height (p2; mistranslated as "Branding Height" on p3).
+- p2 text says "Right-angled" and "wire soldering design", contradicting the photo, outline drawing and mounting hole diagram, which show a vertical PCB through-hole connector (`mount=through`, `facing=up`).
+- Other p2 typos/omissions: `Pull-out Force: 5.90mm`, `Withstanding Current: 40A` at `&A 1min <80℃` (no withstanding voltage given), `Current Carrying Capactty` (`12# 40/45A`, `14# 30/35A`, `16# 25/30A` under `mm²`, mating-wire ref only, not PCB `wire`).
+- p2 cites `UL1977` under Test Method for `DC 500V` / `20A` (recorded under `ratings`), while p3 leaves `UL` unchecked (`CE`, `RoHS 2.0` checked).
+- No pin 1 or polarity marks appear in the drawing (`P1`/`P2` order arbitrary). Other Amass editions found (not mixed): `2025V0` (`XT60PB-M30.G.Y`, 2025-06-14: 35A, 80V DC, ≤1.2mΩ, 100 cycles, 19.00×15.50×8.10, mated 29.90±0.50, drill 2-ø4.60 +0.10/-0.00) and `V1.2` (`XT60PB-M`, 2017/2019: 30A/60A, 500V DC, 0.30mΩ, 1000 cycles, 18.90×15.40×8.00, pin 2-ø4.25).

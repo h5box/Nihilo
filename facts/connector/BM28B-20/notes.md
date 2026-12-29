@@ -1,0 +1,10 @@
+- Hirose Electric Co., Ltd. BM28 Series Product Catalog (Feb. 2022, copyright notice Jan. 1, 2024), served by LCSC; no document number or revision is printed.
+- Catalog prints part numbers with `(##)` placeholder (p6: BM28B0.6-20DS/2-0.35V(##) CL0673-5040-0-## and BM28B0.6-6DS/2-0.35V(##) CL0673-5048-0-##); p4 key defines `(51)` as 0.05 µm gold plating, 20,000 pcs/reel.
+- Each part has 2 U-shaped power contacts (rated 5 A, 30 mΩ max) at the ends, each soldered to 2 PCB pads (4 power pads total). Total electrical contacts: 22 for 20DS (20 signal + 2 power; 24 pads) and 8 for 6DS (6 signal + 2 power; 10 pads).
+- Page 2 Features mentions "0.2A contacts for signal", whereas p3 Product Specifications table specifies 0.3 A signal (5 A power) for 40 pos. or less and 0.2 A signal (5 A power) for 44 pos. or more. Table wins: `amps` is 0.3A for both listed parts.
+- Operating temperature -40 °C to +85 °C (p3, Note 2) includes temperature rise caused by current flow. Rated voltage is 30 V AC/DC; withstanding voltage is 150 V AC for 1 min.
+- Contact resistance (p3): signal 100 mΩ max, power 30 mΩ max (20 mV AC, 1 kHz, 1 mA); `contact_ohms` records the higher worst-case 100 mohm. Mating durability is 10 cycles.
+- Page 6 states "This connector has no polarity." Pad numbering in pins.csv/lands.csv is arbitrary (signal pads counter-clockwise from bottom-left, then paired power pads at left/right ends).
+- Package outline (p6) prints overall width 1.7 mm (no separate body_across), height 0.6 mm, signal lead width 0.12 mm, power contact width 0.28 mm (spacing H: 4.56 mm for 20DS, 2.11 mm for 6DS), and length G (6.10 mm for 20DS, 3.65 mm for 6DS).
+- Mating headers (p5): BM28B0.6-20DP/2-0.35V(##) (CL0673-5039-0-##) and BM28B0.6-6DP/2-0.35V(##) (CL0673-5047-0-##); `(51)` is 20,000 pcs/reel.
+- `lands.csv` is centered at (0,0) from p6 Recommended PCB Layout: signal pads 0.18 × 0.33 mm at y=±0.785 (outer 1.9, inner 1.24, B=3.15/0.70); power pads 0.53 × 0.31 mm at y=±0.745 (outer 1.8, inner 1.18, H=4.56/2.11).

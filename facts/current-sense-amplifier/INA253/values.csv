@@ -1,0 +1,44 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,12
+output_kind,-,voltage,-,-,-,1
+gain,-,-,-,-,-;200mV/A printed p.5 (table gives mV/A not V/V or A/V),-
+gain_error,-0.4,0.05,0.4,%,-;TA=25C GND+50mV<=VOUT<=VS-200mV system gain error,5
+gain_drift,-,-,45,ppm/C,-;TA=-40C..125C system gain error drift,5
+common_low,-4,-,-,V,-,5
+common_high,-,-,80,V,-,5
+sense_range,-,-,-,-,-,-
+both_ways,-,yes,-,-,-,1
+offset,-,-,-,-,-;IOS ±2.5mA typ ±15mA max p.5 (mA not V),-
+offset_drift,-,-,-,-,-;dIOS/dT 25uA/C typ 125uA/C max p.5 (uA/C not V/C),-
+common_rejection,120,-,-,dB,-;DC CMRR >120dB p.1 (EC p.5: 125uA/V typ 500uA/V max),1
+bias_current,-,90,-,uA,-,5
+bias_when_off,-,-,-,-,-,-
+bandwidth,-,350,-,kHz,-,6
+slew,-,2.4,-,V/us,-,6
+settling,-,10,-,us,-;to 0.5% of final value,6
+swing_low,-,1,10,mV,rl=10kohm;above VGND TA=-40C..125C,5
+swing_high,-,0.05,0.2,V,rl=10kohm;below VS TA=-40C..125C,5
+shunt_ohms,1.998,2,2.002,mohm,-;equivalent with onboard amplifier,5
+noise,-,40,-,nV,-;per sqrt(Hz) input-referred,6
+rejection,-,-,-,-,-;PSRR 0.5mA/V typ 5mA/V max (VS=2.7V..5.5V) p.5,-
+input_ohms,-,-,-,-,-,-
+load_capacitance,-,1,-,nF,-;no sustained oscillation,5
+supply_current,-,1.8,2.6,mA,-;typ at 25C ISENSE=0A max at TA=-40C..125C,6
+startup_time,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+theta_jb,-,87.5,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VS,-,-,pin=REF1,4
+counts_from,-,VS,-,-,pin=REF2,4
+counts_from,-,VS,-,-,pin=OUT,4

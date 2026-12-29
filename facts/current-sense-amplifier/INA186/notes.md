@@ -1,0 +1,8 @@
+- SC70-6 (DCK) has REF (pin 1) for bidirectional operation and no ENABLE pin; all enable_* items are `-`. Datasheet p.1 footnote (1) and p.18 erroneously say ENABLE is in "DDF and DCK packages", contradicting Table 5-1 (p.3), p.5 EC table (DDF and YFD only), and p.11 footnote (1) ("DDF and YFD packages").
+- INA186A1IDCKR and INA186A2IDCKR differ in gain (25 vs 50 V/V) and bandwidth (45 vs 37 kHz typ, CL=10 pF, p.5); both are SC70-6 (DCK0006A), -40C..125C, reel 3000.
+- Abs max VS has no MIN printed (6 V MAX only, p.4). Abs max differential input (VIN+ - VIN-) is -42V to 42V; input current into any pin is 5 mA max (footnote 3, p.4). Operating TA is -40C..125C (p.4); abs max TA is -55C..150C (p.4). ESD CDM is ±1000 V (p.4).
+- Recommended operating conditions (p.4) list VREF GND..VS (recorded as low 0V, high `-`) and omit differential VSENSE range (so sense_range is `-`).
+- Zero current output voltage VZL is (VGND)+2 mV typ / (VGND)+10 mV max at VSENSE=0 mV (p.5); swing_low uses VSN ((VGND)+0.05 typ / +1 mV max at VSENSE=-10 mV). Nonlinearity error ±0.01% typ; RVRR ±2 typ / ±10 max uV/V; IIO ±0.07 nA typ (p.5).
+- PSRR is printed in uV/V (typ -1, max ±10 uV/V, p.5); kept behind `;` in rejection per forms.md.
+- Differential input impedance RDIFF is only in curve Fig. 8-3 (p.20, ~2.1 Mohm for A1 and ~4.35 Mohm for A2-A5 at 25C), so input_ohms is `-`. Start-up response is only in curve Fig. 6-17 (p.9), so startup_time is `-`.
+- Package Option Addendum (p.32-33, dated 5-Mar-2026), Tape/Reel (p.35-38, dated 21-Oct-2026), and DCK0006A drawing (p.39-41, 4214835/D 11/2024) are newer than SBOS318B (July 2021). Only SC70-6 (DCK) base numbers are listed in source.csv (DDF/YFD packages and .A/G4 plating variants omitted); obsolete A4/A5 *IDCKT have `-` packing.

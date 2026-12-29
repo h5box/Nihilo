@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+BM28B0.6-20DS/2-0.35V(51),contacts,-,22,-,x,-; 20 signal + 2 power,6
+BM28B0.6-6DS/2-0.35V(51),contacts,-,8,-,x,-; 6 signal + 2 power,6
+all,rows,-,2,-,x,-,6
+all,mount,-,surface,-,-,-,4
+all,facing,-,up,-,-,-,4
+all,first,-,-,-,-,-,-
+BM28B0.6-20DS/2-0.35V(51),mates,-,BM28B0.6-20DP/2-0.35V(##),-,-,-,5
+BM28B0.6-6DS/2-0.35V(51),mates,-,BM28B0.6-6DP/2-0.35V(##),-,-,-,5
+all,crimp,-,-,-,-,-,-
+all,wire,-,-,-,-,-,-
+all,ratings,-,-,-,-,norm=- v=-,-
+all,contact_ohms,-,-,100,mohm,-; signal 100 mohm max / power 30 mohm max at 20mV AC 1kHz 1mA,3
+all,withstand,-,150,-,V,-; AC 1 min,3
+all,cycles,-,10,-,x,-,3
+all,torque,-,-,-,-,-,-
+all,strip,-,-,-,-,-,-
+all,edge,-,-,-,-,-,-
+all,mated_height,-,0.6,-,mm,-,4
