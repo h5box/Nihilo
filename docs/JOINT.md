@@ -434,6 +434,16 @@ and 2 cannot be played. That was the program before it learnt to find a shaft th
 
 For the controller each fault was put in at one moment of each of the 23 stories only, the first.
 
+Ten faults of the whole board were shown by no story then. The scenario `motor-too-hot` was written for the two that concern the thermistor of the motor, and they were played in it by hand:
+
+- `PA5` open: the joint says fault 8, no thermometer, and lets go.
+- `PA4` joined with `PA5`: **the joint does not notice it.** It sees one temperature for board and motor, somewhere between both, so with a motor of 82 C on a cool board it goes on pushing.
+  What it reckons for the winding starts from that temperature and is too low as well. Nothing in the firmware tells this from two parts that are equally warm.
+
+With `CAL` of the driver on ground the joint in that scenario works as before, while `PB1` gives 66 mA where 20 mA are its limit, as long as it holds `CAL` high. The crystal has no circuit in
+the simulation, so a shorted capacitor beside it changes nothing there and says nothing about a real board. Not looked at again: `PB1` open, `cmotor` open, `PA14` or `PB8` on ground, the
+pull-up of the USB.
+
 *A contact at rest that has become bad* shows in how the joint sinks. Each time it is let go the joint measures its speed three times
 within 0.3 s, reckons which speed that leads to, and compares: the torque that it carried just before, `kt` and the resistance of the
 winding say how fast it may sink in the end if a contact has the 100 mohm that the sheet allows. More than half as fast again, and it says
