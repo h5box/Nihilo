@@ -19,6 +19,7 @@ pub(crate) mod moments;
 mod narrow;
 pub(crate) mod proof;
 mod random;
+pub mod said;
 #[cfg(test)]
 mod sample;
 mod stand;
@@ -655,6 +656,7 @@ impl<'a> Crew<'a> {
                 late = late.max(seen.late);
                 out.verdict = out.verdict.max(seen.verdict);
                 out.findings.extend(explain::function(&self.facts, a, stand.measure(a), &seen));
+                said::join(&mut out.words, seen.words);
             }
         }
         let mut judged_by = a.measure.clone();
@@ -833,6 +835,7 @@ struct Judgement {
     /// Fine tolerances have to decide.
     close: bool,
     seconds: f64,
+    words: Vec<Words>,
 }
 
 impl Judgement {
@@ -864,6 +867,7 @@ impl Judgement {
             tolerated: a.tolerated(),
             judged_by: a.measure.clone(),
             also_in: Vec::new(),
+            words: self.words,
             findings: self.findings,
             at: self.at,
             reproduce: format!("nihilo redteam '{}'{seed}", a.name),

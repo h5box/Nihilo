@@ -781,6 +781,11 @@ has the time after `within` again. A mean is taken only of what comes after that
 told until a second one is dangerous (H004), all in `build/faults/faults.md`. `nihilo faults "q always-on"` plays one, `nihilo faults q` those
 of a part, `--list` names them, `--rounds 1` takes the first moment. `nihilo redteam mad` tries firmware gone mad (R021).
 
+`nihilo redteam` also says what terminals and displays had to say that they never say undisturbed: "wall said `MAGNET` in 22 of 48". That
+is no error, for no promise tells whether it is right; it is for you to nod at or not. With the name of an attack it says for each one what
+came and on which line it ended. Lines that differ only in numbers count as the same, and a display is read only if a scenario expects a
+text of it.
+
 `exclude` takes the path of a part for all its faults, or one of them; it is played last and reported:
 
 - elements: `open`, `short`, `half`, `double`, `always-on`, `through`, `off`, `low`, `high`, `stays-open`, `stays-closed`

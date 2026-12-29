@@ -1396,6 +1396,16 @@ pub enum Verdict {
     Damaged,
 }
 
+/// What came to a terminal, or stood on a display that some scenario reads, during an attack and after it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Words {
+    pub by: String,
+    /// Lines that no undisturbed run of its scenarios has, whatever numbers are in them, each kind once.
+    pub new: Vec<String>,
+    /// The last line.
+    pub last: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AttackResult {
     /// `esd +8kV on link.P2`
@@ -1412,6 +1422,9 @@ pub struct AttackResult {
     /// Scenarios that were played from their beginning besides, with a device like this.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub also_in: Vec<String>,
+    /// What the device told its owner, which nobody has judged.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub words: Vec<Words>,
     /// What broke and by how much.
     pub findings: Vec<Diag>,
     /// When it begins, seconds after the supply came for the first time.

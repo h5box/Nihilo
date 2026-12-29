@@ -325,6 +325,9 @@ fn a_device_that_judges_what_it_measures() {
     let codes: Vec<&str> = r.attacks[0].findings.iter().map(|f| f.code.as_str()).collect();
     assert_eq!((codes.as_slice(), r.attacks[0].verdict), (["R014", "R023"].as_slice(), Verdict::Unharmed), "{}", tell(&[&r.attacks[0]]));
     assert!(r.attacks[0].findings[0].message.contains("says `hot`"), "{}", tell(&[&r.attacks[0]]));
+    // And whoever reads the list of attacks reads it there, too: it is all that is new.
+    let words: Vec<_> = r.attacks[0].words.iter().map(|w| (w.by.as_str(), w.new.join(","), w.last.is_empty())).collect();
+    assert_eq!(words, [("term", "hot".to_string(), false)]);
     // Here the scenario itself makes it hot, which the attack undoes.
     let warmed = &[
         ("    expect term \"pong\"", "    at 200ms set env.temperature 50C\n    expect term \"hot\" by 500ms\n    expect term \"pong\""),

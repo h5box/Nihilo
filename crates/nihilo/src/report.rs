@@ -799,6 +799,7 @@ mod tests {
             tolerated: Verdict::Recovered,
             judged_by: None,
             also_in: Vec::new(),
+            words: Vec::new(),
             findings: Vec::new(),
             at: 0.0,
             reproduce: String::new(),
