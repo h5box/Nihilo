@@ -1,0 +1,77 @@
+judge ebf543610a9f189f8c008693a576c4ebdb2f446d examples/blind/window-reminder fab
+passed, code 0, 11466 s
+
+warning[P007]: climate gets 1.2 K warmer than the room while the device works hardest, and reads as much too high
+warning[P007]: co2 gets 2.5 K warmer than the room while the device works hardest, and reads as much too high
+warning[P007]: climate gets 1.2 K warmer than the room while the device works hardest, and reads as much too high
+warning[P007]: co2 gets 2.5 K warmer than the room while the device works hardest, and reads as much too high
+ 21 |     j.CC1 -- rcc1: Res(5.1k) -- gnd
+    |              ^^^^
+  help: a clamp right at the contact takes the spark before it, or several resistors in series, or a part that its maker has tested for sparks
+note[R026]: nobody tried a device of other pieces in `stuffy` (270s), `on-the-edge` (450s), `hour` (3.64ks): that would take long, or it speaks of another number of devices
+  help: what those scenarios promise is only known for the usual piece; a shorter one that promises the same is tried
+note[R022]: turned from end to end, and no promise of any scenario that was tried finds anything else: climate.slowness, co2.temperature, co2.humidity; not every one was tried with `broken` (70s), `hour` (3.64ks), `lights-out` (60s), `on-the-edge` (450s), `stuffy` (270s), which would take long
+  help: that the device stood it says nothing about it: if it is there to notice this, write a scenario that promises what it does then; if not, all is well
+note[R027]: a device that is at work already does not do as it is written in `leaned-on`, `night`, `night-red`, `night-yellow`, `plugged-in`, `replug`, so nobody looked there at what the world does
+  help: an attack finds the device at work, and nobody switches it off or pulls its supply meanwhile: write a scenario that begins like that and promises the same. If it is no event but how one piece differs from the next, say `differs` at the stimulus: then every scenario is played as it is written
+note[R023]: no scenario goes there, so nobody looked at what the device measures and tells: climate.temperature below 5C and above 35.6C, climate.humidity below 43.4% and above 45%, climate.deviation below 0 and above 0, climate.noise below 1 and above 1, co2.co2 below 500, co2.deviation below 0 and above 0, eye.light above 60, eye.sensitivity below 1 and above 1
+  help: the attacks went to the ends and judged only that nothing breaks and that all is well afterwards; for a value that it will meet, write a scenario that promises what it says and does there. If it is no event but how one piece differs from the next, say `differs` at the stimulus: then every promise has to hold at both ends
+note[H009]: no story shows what these faults do: `blob.A open`, `clamp open`, `clight open`, `climate keeps`, `climate.c_vdd open`, `climate.humidity high`, `climate.noise high`, `climate.noise low` and 64 more
+  help: write a scenario that needs the part
+warning[H010]: left out: `mcu fast`, `mcu slow`, which cannot be played yet; all other moments, the next start and second faults, what is excluded
+  help: without `--rounds` everything is played
+note[Q005]: a good board in the jig does not say `ERR co2`: only `CO2=800 ?`, `air 1.0.0` in 7.5s
+note[Q011]: the test follows scenario `day` no further than 0s: nobody at the jig can do `set climate.temperature 23.6C`
+  help: put the commands and touches that come after it into a scenario of its own, without this
+note[Q011]: the test follows scenario `plugged-in` no further than 0s: nobody at the jig can do `set co2.co2 600`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `stuffy` no further than 0s: nobody at the jig can do `set co2.co2 700`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `on-the-edge` no further than 0s: nobody at the jig can do `set co2.co2 1010`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `night` no further than 0s: nobody at the jig can do `set eye.light 0`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `night-yellow` no further than 0s: nobody at the jig can do `set eye.light 0`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `night-red` no further than 0s: nobody at the jig can do `set eye.light 0`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `lights-out` no further than 0s: nobody at the jig can do `set co2.co2 700`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `hour` no further than 0s: nobody at the jig can do `set co2.co2 1.1k`
+  help: put the commands and touches that come after it into a scenario of its own, without this
+note[Q011]: the test follows scenario `broken` no further than 0s: nobody at the jig can do `set co2.co2 600`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `window-sill` no further than 0s: nobody at the jig can do `set climate.temperature 5.6C`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `fast-clock` no further than 0s: nobody at the jig can do `set co2.co2 600`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `replug` no further than 0s: nobody at the jig can do `set co2.co2 600`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `leaned-on` no further than 0s: nobody at the jig can do `set co2.co2 600`
+  help: put the commands and touches that come after it into a scenario of its own, without this
+note[Q006]: no time for `diodes at KEY`, which would find 1 more
+note[Q006]: no time for `diodes at mcu.PF2`, which would find 1 more
+note[Q006]: no time for `diodes at LIGHT`, which would find 1 more
+note[Q006]: no time for `diodes at SERIAL_RX`, which would find 1 more
+note[Q006]: no time for `LAMP to lamp.DIN`, which would find 1 more
+air 1.0.0: 16 scenarios passed, 66 promises kept
+attacks   304 survived, 8 not judged
+          judged by scenario `day`, 24 s long, unless a finding names another
+            and `tolerance device 2` and 3 more from the first moment of `plugged-in`, `night`, `night-yellow`, `night-red` and 8 more as well
+faults    55 noticed, and safe   48 harmless   72 no story shows it   2 left out   288 runs
+heat      usb.ldo at 44 C inside, with 40 C around the device
+          busiest second lasting: usb.ldo at 81 C after ten minutes, 83 C for good
+test      finds 61 % of 251 assembly mistakes in 104 s, with 13 contacts and 1 plug
+          94 % of the 161 that an instrument can show; only looking finds 49
+          a board passes even without co2, eye, usb.tvs
+outside   76.8 x 46.8 x 18.9 mm, no lower because of oled; oled lies 2.7 mm deep in its window; eye lies 7.2 mm deep in a hole of 5 mm: out of sight from 19 degrees aside
+size      76.8 x 46.8 x 18.9 mm as Finished is put together
+          without what is plugged into usb.j: a plug in its socket makes it larger
+weight    35 to 66 g
+cost      33.20 USD per device at 10 pieces, the work of printing, shipping and taxes not included
+          parts 21.07, bare boards 0.66, set-up and stencil 6.75, feeders 3.06, surface joints 0.48, joints by hand 0.49, packing 0.05, placement check 0.04, printed plastic 0.55, screws 0.03
+no room for the names of C7
+build/fab: 66 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 1231726 of 4813687 answers of simulations (1433 had to start)
+/opt/nihilo-worker/cache-ebf543610a9f holds 1091 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
