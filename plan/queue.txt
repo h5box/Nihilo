@@ -6,9 +6,8 @@
 1 m-grip judge 25bb1a0a9f51535873c21ea5056ae1ca1ae4fd25 examples/blower/grip fab
 4 m-window-box judge c556ca41d5b16313c57e20fd615759de42515bd1 examples/blind/roof-window/window fab
 4 m-wall-box judge c556ca41d5b16313c57e20fd615759de42515bd1 examples/blind/roof-window/wall fab
-2 pp-f-pk1 part 53bc343b8a77b0fef68284f1521f38e83acb4c29 packages 1
-2 pp-f-sim1 part 53bc343b8a77b0fef68284f1521f38e83acb4c29 simulator 1
-2 pp-f-sim3 part 53bc343b8a77b0fef68284f1521f38e83acb4c29 simulator 3
-4 pp-f-pk2 part 53bc343b8a77b0fef68284f1521f38e83acb4c29 packages 2
-4 pp-f-sim2 part 53bc343b8a77b0fef68284f1521f38e83acb4c29 simulator 2
-2 pp-f-lab part 53bc343b8a77b0fef68284f1521f38e83acb4c29 attacks and production test
+2 pp-g-pk1 part 89966725f297e7ab0596f898de8e0b350fdb1598 packages 1
+4 pp-g-pk2 part 89966725f297e7ab0596f898de8e0b350fdb1598 packages 2
+2 pp-g-sim1 part 89966725f297e7ab0596f898de8e0b350fdb1598 simulator 1
+4 pp-g-sim2 part 89966725f297e7ab0596f898de8e0b350fdb1598 simulator 2
+2 pp-g-lab part 89966725f297e7ab0596f898de8e0b350fdb1598 attacks and production test
