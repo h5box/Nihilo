@@ -120,30 +120,31 @@ pub fn left_out(d: &Design) -> Option<Diag> {
     Some(Diag::note("S050", text).help("`nihilo sim` and `nihilo fab` play all scenarios to their end and judge them"))
 }
 
-/// What is known about the small form of this very program. What nobody has compared yet is compared first, but for what is [`too_long`].
-pub fn tried(s: &Sound, image: &Image, ctx: &mut Context) -> Result<Tried, Diags> {
+fn compared(f: &Form, sc: &Scenario) -> bool {
+    f.same.contains(&sc.name) || f.differs.contains(&sc.name)
+}
+
+/// What is known about the small form of this very program without a wait. The second says whether that is all there is to know, but for
+/// what is [`too_long`].
+pub fn known(s: &Sound, image: &Image) -> (Tried, bool) {
     let all = &s.design.scenarios;
-    if all.is_empty() {
-        return Ok(Tried::default());
-    }
-    let compared = |f: &Form, sc: &Scenario| f.same.contains(&sc.name) || f.differs.contains(&sc.name);
-    let short: Vec<String> = all.iter().filter(|sc| !too_long(sc)).map(|sc| sc.name.clone()).collect();
-    let known = || {
-        let whole = |f: &Form| f.image == image.hash && all.iter().all(|sc| too_long(sc) || compared(f, sc));
-        Form::read(s).filter(whole)
-    };
-    let form = match known() {
-        Some(form) => Some(form),
-        None if short.is_empty() => None,
-        None => {
-            ctx.watch().say("holding the small form against the device in full, once for this program");
-            Small { scenarios: short, play: false }.run(ctx)?;
-            known()
-        }
-    };
+    let whole = |f: &Form| f.image == image.hash && all.iter().all(|sc| too_long(sc) || compared(f, sc));
+    let form = Form::read(s).filter(whole);
+    let done = form.is_some() || all.iter().all(too_long);
     let open = all.iter().filter(|sc| !form.as_ref().is_some_and(|f| compared(f, sc))).map(|sc| sc.name.clone()).collect();
     let (range, differs) = form.map(|f| (f.range, f.differs)).unwrap_or_default();
-    Ok(Tried { range, differs, open })
+    (Tried { range, differs, open }, done)
+}
+
+/// The same after what nobody has compared yet was compared.
+pub fn tried(s: &Sound, image: &Image, ctx: &mut Context) -> Result<Tried, Diags> {
+    if let (tried, true) = known(s, image) {
+        return Ok(tried);
+    }
+    ctx.watch().say("holding the small form against the device in full, once for this program");
+    let short = s.design.scenarios.iter().filter(|sc| !too_long(sc)).map(|sc| sc.name.clone()).collect();
+    Small { scenarios: short, play: false }.run(ctx)?;
+    Ok(known(s, image).0)
 }
 
 impl Small {
