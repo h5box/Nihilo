@@ -7,4 +7,4 @@
 - `common_mode` (`CMH`/`CML`, p5): `±30 kV/us min`, `±50 kV/us typ` (signs stripped per rule 1.4).
 - `light_curve` (Fig. 12.2.1, p8, `Ta=25C` 5th curve from left): `1.48 V` at `1 mA`, `1.60 V` at `5 mA` (check at `3 mA`: `1.555 V` vs Table 9 typ `1.55 V`). Curve stops at `15 mA`, so `if=20mA` is `-`.
 - `case.csv` orientation (p17, `11-4L1S`): `body_across` (between rows 1/3 and 4/5/6, direction of `span=7.0±0.4`) is `4.55 +0.25/-0.15` (`4.4/4.55/4.8 mm`); `body_along` (along pin rows, direction of `pitch=1.27`) is `3.7 +0.25/-0.15` (`3.55/3.7/3.95 mm`).
-- `height` is `2.1 ± 0.1 mm` (body thickness); p17 also shows a `0.1 mm` standoff below the body (total seated height not printed). `pitch` and `land_pitch` are `1.27 mm` (smallest step; `2.54 mm` on pins 1–3 side).
+- `height` is `-`: p17 dimensions body thickness (`2.1 ± 0.1 mm`) and standoff (`0.1 mm`) separately without printing total seated height. `pitch` and `land_pitch` are `1.27 mm` (smallest step; `2.54 mm` on pins 1–3 side).

@@ -47,7 +47,7 @@ all,ripple_low,-,-,-,A,f=- t=-,-
 25YXJ100M5X11,surge,-,32,-,V,-,4
 100YXJ22M6.3X11,surge,-,125,-,V,-,4
 35YXJ470M10x16,life,-,10000,-,h,t=105C,6
-35YXJ1000M12.5X20,life,10000,10000,10072,h,t=105C,6
+35YXJ1000M12.5X20,life,-,10000,-,h,t=105C,6
 25YXJ100M5X11,life,-,5000,-,h,t=105C,6
 100YXJ22M6.3X11,life,-,7000,-,h,t=105C,6
 35YXJ470M10x16,diameter,-,10,10.5,mm,-,9

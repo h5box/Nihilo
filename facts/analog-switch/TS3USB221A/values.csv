@@ -14,7 +14,7 @@ off_time,-,-,12,ns,vcc=2.97V..3.63V; S to D nD,6
 break_time,-,-,-,-,-,-
 charge,-,-,-,-,-,-
 bandwidth,-,0.9,-,GHz,; VCC=3.3V±10% RL=50ohm,6
-signal_low,-,0,-,V,-,4
+signal_low,0,-,-,V,-,4
 signal_high,-,-,-,-,-,-
 supply_current,-,-,30,uA,; VCC=3.6V 2.7V Switch ON or OFF,5
 input_high,0.46,-,-,xVCC,pin=S/nOE vcc=2.3V..2.7V,4

@@ -7,7 +7,7 @@ SO6-5,lead_length,0.5,-,-,mm,17
 SO6-5,lead_width,-,0.4,-,mm,17
 SO6-5,body_across,4.4,4.55,4.8,mm,17
 SO6-5,body_along,3.55,3.7,3.95,mm,17
-SO6-5,height,2.0,2.1,2.2,mm,17
+SO6-5,height,-,-,-,mm,-
 SO6-5,leads_down,-,-,-,mm,-
 SO6-5,below_across,-,-,-,mm,-
 SO6-5,below_along,-,-,-,mm,-
