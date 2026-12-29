@@ -259,7 +259,7 @@ fn it_says_what_is_true() {
     t.board.orders(t.now, b"1?").unwrap();
     t.goes(0.1);
     assert!(t.news.contains(&News::Text(b"lit\n".to_vec())) && t.is_lit(), "{:?}", t.news);
-    assert!(t.news.contains(&News::Order { number: 1, taken: true }));
+    assert!(t.news.contains(&News::Order { number: 1, taken: Some(true) }));
 }
 
 #[test]
@@ -305,7 +305,7 @@ fn signs_that_are_late() {
         t.goes(0.1);
         assert!(!t.is_lit(), "{:?}", t.news);
         assert_eq!(t.news.iter().filter(|n| **n == News::Stopped).count(), 1, "{:?}", t.news);
-        assert!(t.news.contains(&News::Order { number, taken: false }) && !t.board.is_held(), "{:?}", t.news);
+        assert!(t.news.contains(&News::Order { number, taken: Some(false) }) && !t.board.is_held(), "{:?}", t.news);
         let why = t.board.orders(t.now, b"1").unwrap_err();
         assert!(why.message.contains("stopped by itself") && why.help.unwrap().contains("press it once more"));
         t.goes(0.5);
@@ -786,7 +786,7 @@ fn through_a_network() {
         heard.extend(t.step(LOOK, &[], &json!({})));
     }
     wired.board.hears(wired.now, &heard);
-    assert!(wired.board.news().contains(&News::Order { number: 1, taken: false }));
+    assert!(wired.board.news().contains(&News::Order { number: 1, taken: Some(false) }));
     t.board.hears(t.now, &heard);
 
     // Held up on the way: late, and nothing is lost.

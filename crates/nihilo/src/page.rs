@@ -142,22 +142,28 @@ pub fn run(words: &Words, ctx: &mut Context) -> Done {
             Ok((page, out)) => (m.root.clone(), page, out),
             Err(out) => return Ok(out),
         },
-        Found::Device(p) => match device(words, ctx)? {
+        Found::Device(p) => match device(words, &p.root, ctx)? {
             Ok((page, out)) => (p.root.clone(), page, out),
             Err(out) => return Ok(out),
         },
     };
-    let html = document(&page, LINK);
+    let bytes = write(&root, &page, words)?;
+    out.diags.extend(words.missing());
+    let size = bytes as f64 / 1e6;
+    out.text = format!("build/{FILE}: open it in a browser; it is one file of {size:.1} MB and fetches nothing\n") + &out.text;
+    out.result = json!({ "page": format!("build/{FILE}"), "bytes": bytes, "what": page.data["what"] });
+    Ok(out)
+}
+
+/// Returns how many bytes the page has.
+fn write(root: &Path, page: &Page, words: &Words) -> Result<usize, Diag> {
+    let html = document(page, LINK);
     let (dir, file) = (root.join("build"), root.join("build").join(FILE));
     let failed = |e| Diag::error("T001", format!("cannot write {}: {e}", file.display()));
     std::fs::create_dir_all(&dir).map_err(failed)?;
     nihilo_lang::replace_file(&file, html.as_bytes()).map_err(failed)?;
     nihilo_lang::replace_file(&dir.join("words.csv"), words.csv().as_bytes()).map_err(failed)?;
-    out.diags.extend(words.missing());
-    let size = html.len() as f64 / 1e6;
-    out.text = format!("build/{FILE}: open it in a browser; it is one file of {size:.1} MB and fetches nothing\n") + &out.text;
-    out.result = json!({ "page": format!("build/{FILE}"), "bytes": html.len(), "what": page.data["what"] });
-    Ok(out)
+    Ok(html.len())
 }
 
 /// The page as one file that needs nothing else. `link`: where it may look for the program that serves it, usually [`LINK`].
@@ -214,13 +220,15 @@ fn spoken(words: &Words, said: &[String]) -> Value {
 
 // ---------------------------------------------------------------- a device
 
-pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
+/// Comparing the small form with the device in full takes many times as long as everything else. So the page is written into `root` before
+/// that already, and says that nobody has compared yet.
+fn device(words: &Words, root: &Path, ctx: &mut Context) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
     let mut s = match running(ctx)? {
         Ok(s) => s,
         Err(outcome) => return Ok(Err(outcome)),
     };
     let mut found = Diags::default();
-    let moves = moving(&s, &mut found, ctx)?;
+    let made = playable(&s, &mut found, ctx)?;
     let mut k = Known::new(&s.design);
     k.simulate_draft(&s, &mut ctx.watch());
     k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
@@ -228,6 +236,20 @@ pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, O
     if k.layout.is_none() {
         return Ok(Err(s.outcome(k.found)));
     }
+    let moves = match made {
+        Some((wasm, image)) => {
+            let (first, done) = small::known(&s, &image);
+            let moves = (wasm, first);
+            if done {
+                Some(moves)
+            } else {
+                write(root, &quick(words, &s, &k, true, Some(&moves))?, words)?;
+                ctx.watch().say(format!("build/{FILE} can be opened already; it is written again once the small form has been compared"));
+                Some((moves.0, small::tried(&s, &image, ctx)?))
+            }
+        }
+        None => None,
+    };
     let page = quick(words, &s, &k, true, moves.as_ref())?;
     // What the board still lacks for the factory is no matter of the page.
     k.found.0.retain(|x| x.is_error() || x.code == "S050");
@@ -242,8 +264,14 @@ pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, O
 /// What moves in the page of a device. None where that cannot be made, with the reason among what was found: one can look at a device whose
 /// firmware does not run yet.
 pub(crate) fn moving(s: &Sound, found: &mut Diags, ctx: &mut Context) -> Result<Option<Moves>, Diags> {
+    let Some((wasm, image)) = playable(s, found, ctx)? else { return Ok(None) };
+    Ok(Some((wasm, small::tried(s, &image, ctx)?)))
+}
+
+/// [`compiled`], or what is wrong with it among what was found.
+fn playable(s: &Sound, found: &mut Diags, ctx: &mut Context) -> Result<Option<(Vec<u8>, Image)>, Diags> {
     match compiled(s, ctx) {
-        Ok((wasm, image)) => Ok(Some((wasm, small::tried(s, &image, ctx)?))),
+        Ok(made) => Ok(Some(made)),
         Err(e) if e.0.iter().any(|d| d.code == "T011") => Err(e),
         Err(e) => {
             found.extend(Diags(e.0.into_iter().map(|d| Diag { severity: Severity::Warning, ..d }).collect()));

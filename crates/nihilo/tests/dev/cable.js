@@ -63,15 +63,28 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     await answers("?", "dark\n");
     // Nothing gets to the board for a while. It stops by itself, and the page says so until the button is pressed once more.
     const told = sheet.getByText("The board has stopped by itself");
-    relay.kill("SIGUSR1");
-    await told.waitFor();
-    relay.kill("SIGUSR2");
-    await held(false);
-    await page.mouse.up();
-    await told.waitFor();
-    await page.mouse.down();
-    await held(true);
-    await told.waitFor({ state: "detached" });
+    const again = async () => {
+      await held(false);
+      await page.mouse.up();
+      await told.waitFor();
+      await page.mouse.down();
+      await held(true);
+      await told.waitFor({ state: "detached" });
+    };
+    // An order that got there after that has not been taken. If the board needs more than a second to say so, nobody knows, and those are two things on the page as well.
+    const unknown = "whether it has taken it nobody knows", untaken = "it says that it has not taken this order";
+    for (const wanted of [untaken, unknown]) {
+      for (let seen = null; seen !== wanted; ) {
+        relay.kill("SIGUSR1");
+        await orders("1");
+        await told.waitFor();
+        if (wanted === unknown) await says(unknown);
+        relay.kill("SIGUSR2");
+        const what = await page.waitForFunction((all) => all.find((x) => self.nihilo.now.unsent().includes(x)), [untaken, unknown]);
+        await says((seen = await what.jsonValue()));
+        await again();
+      }
+    }
     // Another window comes before this one.
     await page.evaluate(() => dispatchEvent(new Event("blur")));
     await held(false);

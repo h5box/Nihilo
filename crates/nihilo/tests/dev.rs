@@ -509,9 +509,11 @@ fn what_it_has_written(dir: &Path) {
     // As if one order had never got there.
     let path = dir.join("build/dev/real/1.jsonl");
     let text = std::fs::read_to_string(&path).unwrap();
-    let is_order = |l: &&str| l.contains("sent") && l.contains("4f");
-    let first = text.lines().find(is_order).unwrap();
-    std::fs::write(dir.join("build/dev/real/2.jsonl"), text.replacen(&format!("{first}\n"), "", 1)).unwrap();
+    let frame = |l: &str| l.split_once("\"sent\":\"").filter(|(_, s)| s.contains("4f")).map(|(_, s)| s.to_string());
+    let first = text.lines().find_map(frame).unwrap();
+    // Also if it was said again.
+    let rest: Vec<&str> = text.lines().filter(|l| frame(l).as_ref() != Some(&first)).collect();
+    std::fs::write(dir.join("build/dev/real/2.jsonl"), rest.join("\n") + "\n").unwrap();
     let v = cli::nihilo(dir, &["compare", "build/dev/real/2.jsonl", "alone"]);
     let wrong = |v: &serde_json::Value| -> Vec<String> {
         let all = v["result"]["real"].as_array().unwrap_or_else(|| panic!("{v:#}"));

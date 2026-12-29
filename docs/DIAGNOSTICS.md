@@ -3827,6 +3827,9 @@ hold together: it answers, it runs the program that this source makes, and a per
 resets the board has to press it once more. So has whoever holds it when a sign of that, which goes to the board ten times a second, came more than 0.3 s behind the last one: the board has stopped by itself
 then, and a machine that has stopped does not go on by itself. None of this is an emergency stop: that has a wire of its own.
 
+If the message says that the board has not answered, the order was sent, and it may have been taken or not: no answer came within a second, or the cable was pulled or the board
+began anew before it. Look at the board and at what it says before the next one.
+
 A program that says which numbers it takes, `live_takes()`, is sent no other: order one between the two that the message names.
 
 A board that is reached through a network, `--device 192.168.3.112:3333`, is never moved, and neither is one whose program sets `look_only` of `firmware/live`: everybody in that network could be the one who
@@ -3882,3 +3885,9 @@ nothing at all.
 
 `NIHILO_ANSWERS` says what becomes of what simulations answer. `keep` is the usual: whoever asks the same again hears it from
 `build/cache/answers`. `off` asks everything anew. `check` keeps them, too, but asks again in one of twenty talks with a device and compares; `check=7` in one of seven.
+
+### T024 - What was kept is not what comes out now
+
+A layout, what the rules find on it and what the scenarios do to it are kept and not worked out again as long as nothing changes that they
+follow from. With `NIHILO_ANSWERS=check` one of twenty of them is worked out all the same, `check=1` all, and something else came out. This is a
+fault of Nihilo and never of the device: please report it. The new result is kept in place of the old one.
