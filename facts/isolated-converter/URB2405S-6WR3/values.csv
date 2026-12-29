@@ -1,0 +1,24 @@
+item,least,typical,most,unit,condition,page
+outputs,-,1,-,x,-,1
+output_voltage,-,5,-,V,output=first,1
+regulated,-,yes,-,-,-,1
+accuracy,-5.0,-,5.0,%,load=5%..100%,3
+load_least,5,-,-,%,-,3
+load_regulation,-,0.5,1.5,%,load=5%..100%,3
+line_regulation,-,0.5,1.0,%,-; full Vin range full load,3
+efficiency,80,83,-,%,load=100%,1
+free_current,-,5,12,mA,-,2
+input_current,-,305,313,mA,-,2
+drift,-,0.02,0.03,%/C,-; full load,3
+ripple,-,50,130,mV,-; 20MHz,3
+frequency,-,300,-,kHz,-; full load Vin=24V,3
+load_capacitance,-,-,2200,uF,-,1
+short,-,lasting,-,-,-,3
+isolation,1500,-,-,V,-; DC 1min,3
+isolation_ohms,1000,-,-,Mohm,-; 500VDC,3
+isolation_capacitance,-,120,-,pF,-; 100kHz,3
+derating_start,-,71,-,C,-,3
+derating_end,-,85,-,C,-,3
+derating_left,-,60,-,%,-,3
+case_rise,-,25,-,C,-,3
+mass,-,-,-,g,-,-

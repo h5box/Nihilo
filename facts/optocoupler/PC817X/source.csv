@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,SHARP CORPORATION,,,,,1
+title,DEVICE SPECIFICATION FOR PHOTOCOUPLER PC817,,,,,1
+document,ED-14P018A,,,,,1
+revision,A,,,,,1
+date,"April 27, 2015",,,,,1
+address,https://pdf.voron.ua/files/pdf/Sharp/PC817X3CSP9F.PDF,,,,,-
+sha256,5460582ae32f92f6a9d64211395e3d3775d0943905699da29425ad3c6bea7f27,,,,,-
+pages,14,,,,,-
+number,PC817X3CSP9F,SMDIP-4,-30C..100C,-,-,3
+number,PC817X2CSP9F,SMDIP-4,-30C..100C,-,transfer=130%..260%,3
+number,PC817XNCSP9F,SMDIP-4,-30C..100C,-,transfer=50%..600%,3
+number,PC817X1CSP9F,SMDIP-4,-30C..100C,-,transfer=80%..160%,3
+number,PC817X4CSP9F,SMDIP-4,-30C..100C,-,transfer=300%..600%,3

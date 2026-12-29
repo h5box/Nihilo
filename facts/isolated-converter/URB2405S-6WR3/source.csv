@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,YLPTEC,,,,,-
+title,URB_S-6WR3&URA_S-6WR3 系列 6W，超宽电压输入，隔离稳压正负双路单路输出 DC/DC 模块电源,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.ylptec.com/data/upload/image/20240906/1725591660323245.pdf,,,,,-
+sha256,355a190c7624868d8b1c54cc5f886464be0ee73cd0d70c12c6315c883870c34e,,,,,-
+pages,5,,,,,-
+number,URB2405S-6WR3,SIP-8,-40C..85C,-,-,1
+number,URB2403S-6WR3,SIP-8,-40C..85C,-,output_voltage=3.3V,1
+number,URB2409S-6WR3,SIP-8,-40C..85C,-,output_voltage=9V,1
+number,URB2412S-6WR3,SIP-8,-40C..85C,-,output_voltage=12V,1
+number,URB2415S-6WR3,SIP-8,-40C..85C,-,output_voltage=15V,1
+number,URB2424S-6WR3,SIP-8,-40C..85C,-,output_voltage=24V,1

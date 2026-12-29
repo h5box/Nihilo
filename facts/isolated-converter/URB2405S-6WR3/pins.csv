@@ -1,0 +1,8 @@
+pad,name,kind
+1,-Vin,ground
+2,+Vin,power-in
+3,CTRL,input
+5,NC,no-connect
+6,+Vout,power-out
+7,-Vout,ground
+8,CS,analog

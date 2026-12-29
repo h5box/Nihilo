@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Lite-On,,,,,1
+title,Photocoupler Product Data Sheet LTV-2X7-G Series,,,,,1
+document,DS70-2009-0014,,,,,1
+revision,M,,,,,1
+date,12/11/2024,,,,,1
+address,https://www.es.co.th/Schemetic/PDF/LTV-2X7-G.PDF,,,,,1
+sha256,2c9bf6cd7d2d6e48948667412c1a5b3b29cdf2b2780230119f862d78b6440e77,,,,,-
+pages,18,,,,,-
+number,LTV-217-TP1-C-G,SSOP-4,-55C..110C,-,-,10
+number,LTV-217-B-G,SSOP-4,-55C..110C,-,transfer=130%..260%,10

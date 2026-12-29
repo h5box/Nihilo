@@ -1,0 +1,8 @@
+- Official YLPTEC (Zhongshan Yichuan, `www.ylptec.com`) 5-page PDF for `URB_S-6WR3 & URA_S-6WR3` (uploaded 2024-09-06; no doc ID, rev, or date printed on pages; PDF ModDate `2024-08-29`, Author metadata `广州汇智电子科技有限公司`).
+- An older English datasheet on LCSC (`productCode=C3031186`, ModDate `2024-08-13`) differs in several specs (1600 VDC, 1000 uF, -40..105 C, 4.7 g, 80/82% eff); this entry strictly follows the newer official `ylptec.com` PDF.
+- `source.csv` lists the 24 V input single-output `URB24xxS-6WR3` siblings (same pinout/case); dual-output `URA24xxS-6WR3` (pins 7=COM, 8=-Vout) are omitted.
+- Input surge (p.2, `1sec. max.`, 24 V series) is `-0.7..50 VDC`; no continuous absolute max rating is printed, so `absolute` is `-`. Startup voltage is `9 VDC` max; UVLO is `5.5 V` min / `7.0 V` typ. CTRL (pin 3): open or >0.8 V = on, <0.6 VDC = off.
+- `accuracy` is printed as `±3.0%` typ / `±5.0%` max (3.3 V/5 V outputs, 5%..100% load, full Vin range); `load_regulation`, `line_regulation`, and `drift` are also printed with `±` signs. `line_regulation` is over the full 9..36 V input range (regulated output).
+- Derating curve (p.3): 100% output from `-40 C` to `71 C`, linear derating to `60%` at `85 C`. Storage `-40..+125 C`, lead solder `300 C` (10 s), MTBF `>=1000 KHrs`, mass not printed.
+- Package (p.5): general tolerance `±0.25 mm`, pin cross-section `0.50 × 0.30 mm`, pin row offset `2.5 mm` from edge, PCB footprint `1.0 mm` drills on `2.54 mm` grid (pin 4 is NP with no pin/hole; no copper pad size printed). Note p.5 warns that physical label pinouts take precedence if they differ from the datasheet.
+- p.4 recommends `Cin1=100uF, Cin2=47uF, Lin=4.7..12uH, Cs=10..22uF` (on pin 8), `Cout=100uF typ` for 24 V input, and >=5% minimum load.

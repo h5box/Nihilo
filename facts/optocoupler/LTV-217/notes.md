@@ -1,0 +1,9 @@
+- Source is Lite-On DS70-2009-0014 Rev.M (12/11/2024, 18 PDF pp) from official distributor mirror es.co.th; optoelectronics.liteon.com rejected the download request (WAF), and RS-Online hosts an older 2012 Rev.- copy.
+- Naming rule (p.18) uses a key for taping/rank/halogen-free options (TP1 = tape orientation, p.5; G = halogen-free); only the two listed order numbers are placed in source.csv. Reel qty for LTV-217-G is omitted in Rev.M (p.7 lists LTV-247-G: 2000 only).
+- Printed page numbers are 1 less than PDF page numbers (cover is PDF p.1; land pattern is PDF p.17, printed 16/17).
+- Absolute max (p.8): VECO=7V, input P=70mW, collector PC=150mW, total Ptot=200mW, storage temp -55C..150C, soldering 260C/10s. ESD (p.2): HBM 8000V, MM 2000V (CDM 2000V not listed in Rev.M).
+- Fig 15 (p.13) plots Ton, Ts, and Toff vs RL (not fall time tf), so `fall_time_weak` is `-` (do not subtract Ts from Toff to infer tf).
+- Fig 10 (p.12, solid line Vce=5V, normalized to IF=5mA, TA=25C) ends at 50mA; Fig 11 (p.12, normalized to TA=25C) runs -55C..110C.
+- Fig 3 (p.11, TA=25C) gives ~1.29V at 20mA (higher than table typ 1.2V, p.9; datasheet notes curves are for reference only).
+- Package outline (p.3): `height` is `-` because body thickness `2.00±0.2mm` and standoff `0.12±0.1mm` are printed separately with no overall seated height; lead bend span `5.30±0.3mm` and lead thickness `0.20±0.05mm`.
+- Rev.M does not print working voltage, creepage, or CMTI. CTR decay note (p.12) recommends IF >= 1mA.

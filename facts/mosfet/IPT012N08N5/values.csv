@@ -1,0 +1,23 @@
+item,least,typical,most,unit,condition,page
+channel,-,n,-,-,-,2
+transistors,-,1,-,x,-,2
+gate_threshold,2.2,3.0,3.8,V,id=280uA,5
+on_ohms,-,1.0,1.2,mohm,vgs=10V id=150A,5
+on_ohms,-,1.3,1.7,mohm,vgs=6V id=75A,5
+on_ohms_hot,-,-,-,-,vgs=- tj=-,-
+transconductance,120,250,-,S,vds=- id=100A; |VDS|>2|ID|RDS(on)max,5
+input_capacitance,-,13000,17000,pF,vds=40V,5
+output_capacitance,-,2000,2600,pF,vds=40V,5
+reverse_capacitance,-,86,150,pF,vds=40V,5
+gate_ohms,-,1.6,2.4,ohm,-,5
+gate_charge,-,178,223,nC,vgs=10V vds=40V id=100A,6
+gate_source_charge,-,56,-,nC,vds=40V id=100A,6
+gate_drain_charge,-,37,56,nC,vds=40V id=100A,6
+plateau,-,4.5,-,V,-,6
+diode_voltage,-,0.88,1.2,V,is=150A,6
+diode_current,-,-,300,A,-,6
+case_amps,-,-,300,A,-,4
+case_amps_package,-,-,-,-,-,-
+theta_jc,-,0.2,0.4,C/W,-,4
+theta_jl,-,-,-,-,-,-
+gate_diode,-,no,-,-,-,2

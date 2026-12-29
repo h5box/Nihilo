@@ -1,0 +1,9 @@
+- Source is Sharp Device Specification `ED-14P018A` (April 27, 2015, 14 pages, PDF pp. 1–14 = cover + 1/11..11/11 + Attachment 1-1..1-2), covering `PC817X*CSP9F`. An older `ED-14P018` (Sep 24, 2014) mirror exists at X-On Electronics with identical specs.
+- Section 6.3 (p. 3) gives delivery ranks in `Ic` at `IF=5mA, VCE=5V, Ta=25°C`: `X3` (rank C) = 10..20 mA -> CTR 200%..400%, `X2` (rank B) = 6.5..13 mA -> CTR 130%..260%, using the spec's own formula `CTR (%) = (Ic / IF) × 100` (footnote *4, p. 6).
+- Input `IF` max is 50 mA (peak `IFM` 1 A) and `P` is 70 mW; output `Pc` is 150 mW; `Ptot` is 200 mW (`watts`). All derated above 25 °C/55 °C per Figs. 1–2 (p. 7).
+- This spec contains only derating curves (Figs. 1–2, p. 7) — no CTR vs IF, CTR vs Ta, VF vs IF, or switching-time vs RL curves, so `transfer_over_current`, `transfer_over_temperature`, `light_curve`, and `fall_time_weak` are `-`.
+- `junction`, `esd-hbm`, `common_mode`, `working_voltage`, and `creepage` are not printed (`-`). `isolation` is 5 kVrms AC for 1 min at 40–60% RH (p. 6).
+- No reel quantity is printed in section 6.2 (pp. 10–12), so `packing` is `-` (330 mm reel, 16 mm tape shown).
+- Outline drawing (p. 5) has no recommended land pattern, so all `land_*` fields are `-`.
+- `lead_width` is `-` (`1.2±0.3 mm` is the wide lead shoulder width; narrower gullwing foot tip is not separately dimensioned). `7.62±0.30 mm` is lead-bend pitch across rows (not `span`, which is `10.16±0.3 mm`). `height` is `-` (`3.5±0.5 mm` measures molded body bottom to top only; separate body standoff is `0.35 +0.25/-0.30 mm`).
+- Attachment-1-1 notes LED emission degrades with operation (plan for ~50%/5 years) and warns CTR deviation increases below `IF = 1.0 mA`.

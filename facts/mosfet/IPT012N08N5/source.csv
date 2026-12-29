@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Infineon Technologies,,,,,1
+title,"OptiMOS 5 Power-Transistor, 80 V",,,,,1
+document,-,,,,,-
+revision,2.1,,,,,1
+date,2015-02-23,,,,,2
+address,https://datasheet.lcsc.com/datasheet/pdf/f9534558c4aaa0e33e07e321f79f9d4b.pdf?productCode=C531199,,,,,-
+sha256,b7d52153fcd526ee4c28246cdeb258ed60fe261dcac3510ba529222a4ade2aeb,,,,,-
+pages,12,,,,,-
+number,IPT012N08N5,PG-HSOF-8-1,-,-,-,2

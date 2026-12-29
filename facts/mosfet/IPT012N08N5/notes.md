@@ -1,0 +1,9 @@
+- Source is Infineon Rev. 2.1 (2015-02-23, 12 pages) via LCSC; newer Rev. 2.4 (2025-04-29) exists on infineon.com (blocked by CloudFront WAF). Marking: 012N08N5.
+- Table 2 ID = 52 A line prints "TC=25 C, RthJA=40 K/W^1" (likely misprint for TA=25 C; note 1 specifies 40x40x1.5 mm FR4 PCB with 6 cm2 70 um copper). Ptot = 375 W is only at TC=25 C, so watts is `-`.
+- Table 2 ID at TC=100 C is 279 A; EAS = 817 mJ (ID=150 A, RGS=25 ohm). Table 3 prints K/W (equivalent to C/W); minimal footprint RthJA = 62 K/W max.
+- Table 5 switching times (VDD=40 V, VGS=10 V, ID=100 A, RG,ext=1.8 ohm): td(on)=35 ns, tr=31 ns, td(off)=82 ns, tf=30 ns (typ).
+- Table 6 Qg(sync)=154 nC typ (VDS=0.1 V, VGS=0..10 V), Qoss=208/276 nC (typ/max), Qg(th)=38 nC, Qsw=56 nC.
+- Table 7 reverse diode: IS,pulse=1200 A (TC=25 C), trr=106/212 ns (typ/max), Qrr=318/636 nC (typ/max) at VR=40 V, IF=100 A, dIF/dt=100 A/us.
+- Table 4 IDSS=0.1/1 uA at 25 C and 10/100 uA at 125 C (VDS=80 V, VGS=0 V); IGSS=10/100 nA (VGS=20 V). No hot RDS(on) table line (only Diagram 9 curve on p9).
+- Package outline PG-HSOF-8-1 (Z8B00169619 rev 02, p11) has pins 2-8 joined as a common source bar on bottom (L=1.60..2.10 mm, notch depth L4=1.00..1.30 mm, protrusion L2=0.60 mm, b2=0.42..0.50 mm); exposed drain pad E1=7.50, E4=8.50, E5=9.46, H1=6.55..6.75, H2=7.15 (with mold flash).
+- No recommended PCB footprint drawing is included in Rev. 2.1, so land_* are `-` and no lands.csv is provided.
