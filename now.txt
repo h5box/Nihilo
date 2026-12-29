@@ -1,6 +1,6 @@
-parts-registry-1: part 036d546e5483a03baedf07714a6d377b9bee4fcf packages 1
+parts-registry-2: part 8602ae4565d04b002fa667933fb98039411dfff1 packages 2
 test what_nobody_can_order_is_refused ... ok
 test what_the_two_readers_can_differ_in ... ok
 test which_way_round_pads_run ... ok
 test what_looks_and_listens_gets_an_opening ... ok
-test tables_become_packages ... ok
+test tables_become_packages has been running for over 60 seconds
