@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-389/638 attacks, about 61 min left, last operator lvl pressed for good while s13 takes 3.3W
-394/638 attacks, about 59 min left, last second-blow at 45C, meanwhile lvl pressed
-399/638 attacks, about 58 min left, last second-blow lvl pressed, then charger away and back
-400/638 attacks, `operator lvl hammered while s13 takes 3.3W` is under way for 3 min, last second-blow lvl held, meanwhile charger away and back
-attacks: 400 of 638 runs after 1.6 h, waiting for `operator lvl hammered while s13 takes 3.3W` (3 min so far), `operator lvl pressed for good while pright takes 760mW` (3 min so far), `operator lvl hammered while pright takes 760mW` (2 min so far) and 1 more
+attacks: 416 of 638 runs after 1.8 h, waiting for `operator lvl hammered while pright takes 760mW` (10 min so far), `tolerance resistors low capacitors low chips low supply low` (9 min so far), `tolerance resistors high capacitors high chips high supply high` (6 min so far) and 1 more
+attacks: 416 of 638 runs after 1.8 h, waiting for `operator lvl hammered while pright takes 760mW` (10 min so far), `tolerance resistors low capacitors low chips low supply low` (9 min so far), `tolerance resistors high capacitors high chips high supply high` (6 min so far) and 1 more
+attacks: 416 of 638 runs after 1.8 h, waiting for `operator lvl hammered while pright takes 760mW` (11 min so far), `tolerance resistors low capacitors low chips low supply low` (10 min so far), `tolerance resistors high capacitors high chips high supply high` (7 min so far) and 1 more
+attacks: 416 of 638 runs after 1.8 h, waiting for `operator lvl hammered while pright takes 760mW` (11 min so far), `tolerance resistors low capacitors low chips low supply low` (10 min so far), `tolerance resistors high capacitors high chips high supply high` (7 min so far) and 1 more
+attacks: 416 of 638 runs after 1.8 h, waiting for `operator lvl hammered while pright takes 760mW` (12 min so far), `tolerance resistors low capacitors low chips low supply low` (11 min so far), `tolerance resistors high capacitors high chips high supply high` (8 min so far) and 1 more
