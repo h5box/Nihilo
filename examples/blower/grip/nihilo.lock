@@ -10,7 +10,7 @@ sha256 = "10b64daf7eeda0ac2fe556626566a799a52c40435285fdc8e6ddeb800125245f"
 
 [packages."battery/ip2326"]
 version = "1.0.0"
-sha256 = "f818b80ec7136418bc7a16e46fa7b355ab8a834c07e9403c76813d0a1768ccf8"
+sha256 = "eb7c7a410cf167fa4de0bb3d52037a16bd4188b53271f43e17d26ce08c17cd2f"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
