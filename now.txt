@@ -1,6 +1,6 @@
 pp-h-lab: part 89966725f297e7ab0596f898de8e0b350fdb1598 attacks and production test
-test replay::record::tests::values_times_and_text ... ok
-test replay::record::tests::what_was_forgotten_and_a_restart ... ok
-test replay::stray::tests::one_resistor_more_in_each ... ok
-test evolve::tests::a_space_too_large_to_list ... ok
-test redteam::whole::tests::the_same_as_sim ... ok
+test halves_from_two_machines_are_a_whole has been running for over 60 seconds
+test one_switch_and_one_sensor has been running for over 60 seconds
+test two_switches has been running for over 60 seconds
+test one_switch_and_one_sensor ... ok
+test two_that_nobody_hears_of has been running for over 60 seconds
