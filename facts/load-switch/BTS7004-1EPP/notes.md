@@ -1,0 +1,10 @@
+- Source is Rev. 1.03 (2019-10-15, Z8F65709152) mirrored on download.mikroe.com; Infineon web returned HTTP 202 WAF challenge. Note a newer Rev. 1.11 (2024-07-29) exists on infineon.com.
+- No orderable OPN suffix (e.g. XUMA1) or packing qty is printed in the PDF, only BTS7004-1EPP in PG-TSDSO-14 (changed from PG-TSDSO-14-22 in Rev. 1.01).
+- Table 5 (p9) gives VS(NOR)=6..18 V, extended 3.1..28 V (rising min 4.1 V); AMR transients: load dump 35 V, reverse polarity -16 V (<=2 min), ESD HBM OUT vs GND+VS 4 kV (all pins 2 kV).
+- IN/DEN have no voltage AMR (current IDI -1..2 mA; latch-up test VDI max 5.5 V; clamp VDI(CLAMP2) 6.5..8.5 V). Single VDI(TH) row 0.8/1.3/2 V with VDI(HYS)=0.25 V typ.
+- Ambient operating range is not printed; only TJ=-40..150 C is given (IL(NOM)=15 A at TA=85 C, TJ<=150 C). Thermal data RthJA=31.8 K/W, RthJC(EP)=1.4/2.4 K/W (2s2p JEDEC).
+- quiescent_current uses IGND(ON_D) (IN=DEN=high, VS=18 V); no non-diag ON current is listed. shutdown_current (VOUT=0 V) combines IVS(OFF)_85 typ 0.05 uA (max 0.5 uA) and IVS(OFF)_150 max 20 uA (typ 5 uA).
+- leakage combines IL(OFF)_85 typ 0.05 uA (max 0.5 uA) and IL(OFF)_150 max 15 uA (VS=6..18 V header, typ 13.5 V).
+- limit_current uses overload trip threshold IL(OVL0) (latches off, not linear limit): -40 C 107/119.5/132 A, 25 C 103/117.5/132 A, 150 C 88/101/114 A; IL(OVL1)/IL(OVL_JS)=72 A typ.
+- No 10%-90% rise_time is printed; Table 12 gives tON=50/130/210 us (IN edge to 90% VOUT), tOFF=30/100/220 us, slew rate (dV/dt)ON/OFF=0.16/0.27/0.39 V/us (30%-70%).
+- Fig 39 (p50) prints 2.85 mm from EP center to each pad-row center, recorded as land_centres=5.7 mm; EP stencil aperture is split into 2x 1.85x2.65 mm, offset 1.075 mm from center.

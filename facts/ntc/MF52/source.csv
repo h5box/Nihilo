@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Nanjing Shiheng,,,,,-
+title,MF52 Series Temp Measurement NTC Thermistor,,,,,1
+document,JK/JXD260528001,,,,,1
+revision,C0,,,,,1
+date,2026-5-28,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/bab8b30aa5fbeaea47e1b0914dccea4a.pdf?productCode=C13879,,,,,-
+sha256,9a27be6a3fc770e4d9969bd9a2f4aebdc2eca09114d781c852cbf9ba68fc3baa,,,,,-
+pages,14,,,,,-
+title_b,MF52 Bead-type Temp Measurement NTC Thermistor,,,,,B1
+document_b,-,,,,,-
+revision_b,-,,,,,-
+date_b,2017-07-20,,,,,B1
+address_b,https://datasheet.lcsc.com/datasheet/pdf/88508d42859d46ffbe2136c2752bcaf7.pdf?productCode=C123378,,,,,-
+sha256_b,499aae652b81aee511c5bc3677f0001e2e1edefc502d49eeb6b33794a2cfef46,,,,,-
+pages_b,8,,,,,-
+number,MF52A103F3950_(A1),RAD-2,-40C..125C,-,-,1
+number,MF52A103J3950_(A1),RAD-2,-55C..125C,-,tolerance=-5%..5%,B2

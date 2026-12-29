@@ -1,0 +1,10 @@
+- Source: DigiKey mirror of DS35404 Rev. 11 - 2 (Aug 2019); `diodes.com/robots.txt` disallows `/assets/Datasheets/`.
+- `differs`: AP2552A/AP2553A latch off on fault (not a `load-switch` item); U-DFN2020-6 parts omitted (not `SOT26`).
+- `limit_constant=-`: p.10 equations use power exponents (e.g. `19.94 / R_LIM^0.925`), and misprint `(mA)` though result is in A (`~1.63 A` at `15kΩ`).
+- `limit_set`: ILIM shorted to IN/GND gives `50/75/100 mA` (p.5); `ISHORT` typ for 15k/20k/49.9k/210k/short is `1820/1380/570/150/75 mA` (p.5).
+- `RDIS` contradiction: table p.5 says `600Ω` typ (`1000Ω` for latch-off A-versions), whereas text p.11 says `100Ω`.
+- `tBLANK_OC`/`tBLANK_RV` contradiction: table p.6 is `7.5/3.75 ms` typ (`tBLANK_RV` 2/3.75/6 ms), vs `8/4 ms` block diagram p.3 and `7/4 ms` text p.9/11.
+- `tR` contradiction: table p.5 is `1.1 ms` typ (`5.5V`) / `0.7 ms` (`2.7V`), vs `3ms` p.1 and `1ms` p.12; `on_delay`/`off_delay` absent (only total `tON≤3ms`, `tOFF≤1ms`, `tF=0.1..0.5ms`).
+- `leakage=-`: p.5 gives only reverse `IREV=0.01/1 µA` (`VIN=0V, VOUT=5.5V`). `IQ` at `RLIM=210kΩ` is `80/120 µA`. `TSHDN_OCP` under current limit is `140°C` typ (p.6).
+- `lockout_rise`: table p.5 `2.4/2.65V` vs `~2.5V` text p.9 and `~2.25V` Fig.14 p.8. `input_capacitor`: p.4 min `0.1µF`; p.11 adds `10µF` electrolytic for heavy loads.
+- `height=-`: SOT26 p.14 prints `A1=0.013..0.10mm` and `A2=1.00..1.30mm` separately without total `A` (table column order is Min/Max/Typ). `theta_jc_bottom=-`: `θJC=55°C/W` (p.4) has no side and SOT26 has no EP.

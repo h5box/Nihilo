@@ -1,0 +1,43 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+on_ohms,-,70,135,mohm,vin=5V; SOT26,5
+quiescent_current,-,100,140,uA,vin=5.5V; rlim=20kohm,5
+shutdown_current,-,0.1,1,uA,vin=5.5V,5
+leakage,-,-,-,A,vin=-,-
+limit_current,-,-,-,A,-,-
+limit_constant,-,-,-,V,-,-
+limit_set,2200,2365,2542,mA,rset=10kohm,5
+limit_set,1540,1632,1730,mA,rset=15kohm,5
+limit_set,1160,1251,1340,mA,rset=20kohm,5
+limit_set,485,530,573,mA,rset=49.9kohm,5
+limit_set,121,142,162,mA,rset=210kohm,5
+short_current,-,2620,-,mA,rlim=10kohm,5
+limit_delay,-,2,-,us,-,5
+on_delay,-,-,-,s,vin=-,-
+rise_time,-,1.1,1.5,ms,vin=5.5V ct=0F; cl=1uF rl=100ohm,5
+off_delay,-,-,-,s,vin=-,-
+slope_formula,-,no,-,-,-,-
+discharge_ohms,-,600,-,ohm,vin=5V,5
+reverse,-,blocked,-,-,-,1
+reverse_threshold,95,135,190,mV,-,6
+status_low,-,-,180,mV,isink=1mA,6
+status_delay,5,7.5,10,ms,-,6
+input_capacitor,0.1,-,-,uF,-,4
+enable_high,2.0,-,-,V,-,4
+enable_low,-,-,0.8,V,-,4
+enable_rise,-,-,-,V,-,-
+enable_fall,-,-,-,V,-,-
+enable_active,-,high,-,-,-,12
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,ohm,-,-
+enable_current,-,-,0.5,uA,vin=5V,5
+lockout_rise,-,2.4,2.65,V,-,5
+lockout_fall,-,-,-,V,-,-
+lockout_hysteresis,-,25,-,mV,-,5
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,160,-,C,-,6
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,20,-,C,-,6
+counts_from,-,-,-,-,pin=-,-

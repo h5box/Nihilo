@@ -1,0 +1,8 @@
+- Source: Silergy `SY6280/A Rev1.0C` (`DOC013008826.pdf`, 10 pp, no document number or date printed) mirrored at `static.chipdip.ru` (`robots.txt` 404); newer than LCSC's Rev 0.1 preliminary spec (`C55136`). Carries Silergy confidential watermark.
+- `SY6280` has auto output discharge (`RDIS = 120 ohm` typ, p4); `SY6280A` (`SY6280AAAC`) omits output discharge (p1, p3).
+- `amps` is `2A` from p1 (`2A load current capability`); p7 advises minimum programmable `ILIM` is `0.4 A` (also `ILIM(min)` row p4) and >`2 A` is not recommended. `ILIM (A) = 6800 / Rset (ohm)` (p2, p7).
+- `EN` thresholds on p4 are labeled `EN Rising Threshold` (`MIN 2 V`) and `EN Falling Threshold` (`MAX 0.8 V`) with no TYP; mapped to `enable_high`/`enable_low` per `forms.md` rule. p2 warns not to leave `EN` floating.
+- `VIN_UVLO` (`MAX 2.3 V`, p4) does not label rising vs falling (entered in `lockout_rise`); `VIN_HYS = 0.1 V` typ.
+- `theta-ja = 200 C/W` (JEDEC 51-3 single layer, p2 note 2); `theta_jc = 130 C/W` measured at pin 2 (`theta_jc_bottom = -` as SOT-23-5 has no exposed pad). ESD Machine Mode is `200 V`.
+- `limits.csv` `absolute` says `All pins -0.3V to 6V` (p2); `Recommended Operating Conditions` lists `IN 2.4..5.5 V` and `All other pins 0..5.5 V`.
+- `case.csv` `height` is `-`: p9 dimensions body thickness (`1.0..1.3 mm`) and standoff (`0.01..0.1 mm`) separately without printing total seated height. Output cap is `10 uF` recommended (p1, p7); tape/reel is `3000 pcs` per 7-in reel (p10).

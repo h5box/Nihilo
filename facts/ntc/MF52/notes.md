@@ -1,0 +1,8 @@
+- Two official Nanjing Shiheng approval sheets from LCSC are used: primary `JK/JXD260528001` Rev `C0` (`2026-5-28`, 14 pp, `MF52A 103F3950(A1)`) and secondary `B` (`2017-07-20`, 8 pp, `MF52 A 103 J 3950(A1)`). Both list blank spaces in the part number written as `_` in `source.csv`.
+- Operating temperature differs: `MF52A103F3950_(A1)` prints `-40 ~ 125 °C` (p3 item 2.9, though R-T table p9 and cold storage p5 extend to `-55 °C`); `MF52A103J3950_(A1)` prints `-55 ~ 125 °C` (B2 item 1.6).
+- Dissipation constant & time constant (still air) differ between the two editions: `F3950` prints approx. `2 mW/°C` and approx. `12 s` (p3); `J3950` prints `≥2 mW/°C` and `≤7 s` (B2).
+- `F3950` R-T table uses curve `P477-4B` (p9–13, B25/50=3950K ±1%); `J3950` uses older curve `P163-6` (B3–7, also prints B25/85=4021K in B3 header).
+- `watts=50mW` applies up to `55 °C` ambient, derating linearly to 0% at `125 °C` (p6 Power Derating Curve).
+- `packing=-`: p6 checks `Bulk Type` (self-sealing bag 11×12 cm) but leaves the quantity column blank; `J3950` has no packing section.
+- `case.csv` maps the pearl-shaped radial-lead drawing (`DMax=2.5`, `L1Max=4.0`, `LMin=25`, `d=0.3±0.05`, `F=1.7±0.5`, p4/B2): `body_across`/`body_along` = `2.5` max (bead diameter), `height` = `4.0` max (bead length), `leads_down` = `25` min, `pitch` = `1.2..2.2` mm. No recommended PCB hole diameter is printed.
+- Neither PDF prints additional full orderable numbers. `amps` and `volts` are not specified; insulation resistance is `≥100 MΩ` at `100 VDC 1 min` (p3/B2).

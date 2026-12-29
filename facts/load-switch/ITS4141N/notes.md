@@ -1,0 +1,9 @@
+- Source PDF is Infineon datasheet dated 2006-03-09 (no doc number or revision printed) from static.chipdip.ru; 19 datasheet pages + p20 Mouser cover sheet. Ordering code `SP000219536` (1000 pcs., packing type not specified).
+- `IN` max voltage is `-10 V..Vbb` (AMR p3, EC p6); `counts_from` links `IN` over-supply `0V` to `Vbb`. `OUT` has no AMR voltage rating (inductive clamp `VON(CL)` 62–68 V on p5).
+- `amps = 0.7A` is from EC `IL(nom)` min (p4, 6 cm2 PCB); AMR p3 says `self limited`. `watts = 1.4W` (p3, footnote 4: 6 cm2 Cu) is under header `at Tj = 25°C` (likely meaning `Ta = 25°C`).
+- `theta-ja = 125C/W` (min footprint, first printed on p4); `70 K/W` at 6 cm2 cooling area is also printed. `RthJS = 7 K/W` (junction-to-soldering-point, not `RthJC`/`RthJB`).
+- `junction = -40C..125C` from EC header (p4); AMR p3 says `internal limited`, so `junction_most` is `-`. `ambient = -30C..85C` (p1, p3).
+- `esd-hbm = 1kV` (lowest pin, `IN` ±1 kV on p3); all other pins are ±5 kV.
+- `enable_rise`/`enable_fall` are used (not `enable_high`/`enable_low`) because `VIN(T+)` = 3.0 V is under MAX and `VIN(T-)` = 1.82 V is under MIN (p6); p10 shows an internal pull-down current sink, no explicit open-pin statement in text.
+- `limit_current` uses `IL(SCp)` (0.7/1.4/2.1 A at 125/25/-40°C, p5); `short_current` uses repetitive `IL(SCr)` = 1.1 A typ (p5). `on_delay` is `ton` (50/100 us to 90% VOUT, p4); `td(Vbbon)` is 150 min / 340 typ us (p6). Slew rate on/off is 1/2 V/us (p4).
+- `PG-SOT223` (`GPS05560`, p19): `height = 1.6±0.1 mm` is body thickness above `0.1 mm` max standoff; mold flash note `+0.2 acc. to DIN 6784`; no land pattern is drawn in the PDF (all `land_*` are `-`).
