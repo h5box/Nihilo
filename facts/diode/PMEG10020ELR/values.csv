@@ -1,0 +1,23 @@
+item,least,typical,most,unit,condition,page
+diodes,-,1,-,x,-,2
+arrangement,-,single,-,-,-,2
+amps_temperature,-,-,160,C,where=lead; tsp<=160C delta=0.5 f=20kHz square wave,3
+surge_time,-,8,-,ms,; square wave tj_init=25C,3
+forward,-,505,565,mV,if=0.1A; tp<=300us duty<=0.02 tj=25C,6
+forward,-,640,710,mV,if=0.5A; tp<=300us duty<=0.02 tj=25C,6
+forward,-,675,740,mV,if=0.7A; tp<=300us duty<=0.02 tj=25C,6
+forward,-,710,770,mV,if=1A; tp<=300us duty<=0.02 tj=25C,6
+forward,-,750,810,mV,if=1.6A; tp<=300us duty<=0.02 tj=25C,6
+forward,-,770,830,mV,if=2A; tp<=300us duty<=0.02 tj=25C,6
+forward_curve,-,0.436,-,V,if=0.02A; tj=25C Fig.4 curve (5),7
+forward_curve,-,0.548,-,V,if=0.2A; tj=25C Fig.4 curve (5),7
+forward_curve,-,0.773,-,V,if=2A; tj=25C Fig.4 curve (5),7
+reverse,-,4,-,nA,vr=10V tj=25C; tp<=300us duty<=0.02,6
+reverse,-,12,-,nA,vr=60V tj=25C; tp<=300us duty<=0.02,6
+reverse,-,40,150,nA,vr=100V tj=25C; tp<=300us duty<=0.02,6
+reverse,-,70,500,uA,vr=100V tj=125C; tp<=300us duty<=0.02,6
+reverse_curve,-,5.9,-,nA,tj=25C vr=20V; Fig.5 curve (5),7
+reverse_curve,-,1.42,-,uA,tj=85C vr=20V; nearest to 100C Fig.5 curve (4),7
+capacitance,-,70,-,pF,vr=1V; f=1MHz tj=25C,6
+recovery,-,3.7,-,ns,if=0.5A ir=1A ir_meas=0.25A tj=25C,6
+theta_jl,-,-,18,C/W,; soldering point of cathode tab,3

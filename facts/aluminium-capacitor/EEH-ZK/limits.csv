@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+EEHZK1V331P,volts,,-,35V,28
+EEHZK1V101XP,volts,,-,35V,28
+EEHZK1E101UP,volts,,-,25V,30
+EEHZK1V181P,volts,,-,35V,28
+all,ambient,,-55C,125C,27

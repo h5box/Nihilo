@@ -1,0 +1,26 @@
+item,value,case,ambient,packing,differs,page
+maker,Panasonic,,,,,1
+title,Conductive Polymer Hybrid Aluminum Electrolytic Capacitors Products Catalog,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,2026.5,,,,,1
+address,https://industrial.panasonic.com/cdbs/www-data/pdf/RDD0000/DMD0000COL92.pdf,,,,,-
+sha256,f66c78f5de8ae437c4542157a3bfc47a33f1e9a23166e3ea90f41ac14a5e7ec9,,,,,-
+pages,72,,,,,-
+number,EEHZK1V331P,G,-55C..125C,reel 500,-,28
+number,EEHZK1V101XP,D8,-55C..125C,reel 900,capacitance=100uF esr=35mohm ripple=1700mA,28
+number,EEHZK1E101UP,D,-55C..125C,reel 1000,capacitance=100uF volts=25V esr=50mohm ripple=1300mA,30
+number,EEHZK1V181P,F,-55C..125C,reel 500,capacitance=180uF esr=27mohm ripple=2000mA,28
+number,EEHZK1E680P,D,-55C..125C,reel 1000,capacitance=68uF volts=25V esr=50mohm ripple=1300mA,28
+number,EEHZK1E820P,D,-55C..125C,reel 1000,capacitance=82uF volts=25V esr=50mohm ripple=1300mA,28
+number,EEHZK1E151XP,D8,-55C..125C,reel 900,capacitance=150uF volts=25V esr=30mohm ripple=1800mA,28
+number,EEHZK1E271P,F,-55C..125C,reel 500,capacitance=270uF volts=25V esr=27mohm ripple=2000mA,28
+number,EEHZK1E471P,G,-55C..125C,reel 500,capacitance=470uF volts=25V,28
+number,EEHZK1V560P,D,-55C..125C,reel 1000,capacitance=56uF esr=60mohm ripple=1200mA,28
+number,EEHZKE181XUP,D8,-55C..125C,reel 900,capacitance=180uF volts=25V esr=30mohm ripple=1800mA,30
+number,EEHZK1E331UP,F,-55C..125C,reel 500,volts=25V esr=27mohm ripple=2000mA,30
+number,EEHZK1E561UP,G,-55C..125C,reel 500,capacitance=560uF volts=25V,30
+number,EEHZK1V680UP,D,-55C..125C,reel 1000,capacitance=68uF esr=60mohm ripple=1200mA,30
+number,EEHZKV121XUP,D8,-55C..125C,reel 900,capacitance=120uF esr=35mohm ripple=1700mA,30
+number,EEHZK1V221UP,F,-55C..125C,reel 500,capacitance=220uF esr=27mohm ripple=2000mA,30
+number,EEHZK1V391UP,G,-55C..125C,reel 500,capacitance=390uF,30

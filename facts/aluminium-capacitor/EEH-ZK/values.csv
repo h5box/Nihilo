@@ -1,0 +1,54 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,hybrid,-,-,-,1
+EEHZK1V331P,capacitance,-,330,-,uF,-,28
+EEHZK1V101XP,capacitance,-,100,-,uF,-,28
+EEHZK1E101UP,capacitance,-,100,-,uF,-,30
+EEHZK1V181P,capacitance,-,180,-,uF,-,28
+all,tolerance,-20,-,20,%,f=120Hz t=20C,27
+EEHZK1V331P,esr,-,-,20,mohm,f=100kHz t=20C; ESR,28
+EEHZK1V101XP,esr,-,-,35,mohm,f=100kHz t=20C; ESR,28
+EEHZK1E101UP,esr,-,-,50,mohm,f=100kHz t=20C; ESR,30
+EEHZK1V181P,esr,-,-,27,mohm,f=100kHz t=20C; ESR,28
+all,esr_cold,-,-,-,-,f=- t=-,-
+EEHZK1V331P,loss,-,-,0.12,x,f=120Hz; t=20C,28
+EEHZK1V101XP,loss,-,-,0.12,x,f=120Hz; t=20C,28
+EEHZK1E101UP,loss,-,-,0.14,x,f=120Hz; t=20C,30
+EEHZK1V181P,loss,-,-,0.12,x,f=120Hz; t=20C,28
+EEHZK1V331P,ripple,-,2800,-,mA,f=100kHz t=125C,28
+EEHZK1V101XP,ripple,-,1700,-,mA,f=100kHz t=125C,28
+EEHZK1E101UP,ripple,-,1300,-,mA,f=100kHz t=125C,30
+EEHZK1V181P,ripple,-,2000,-,mA,f=100kHz t=125C,28
+all,ripple_low,-,-,-,-,f=- t=-,-
+all,ripple_factor,-,0.15,-,x,f=100Hz..200Hz; C>=100uF,28
+all,ripple_factor,-,0.25,-,x,f=200Hz..300Hz; C>=100uF,28
+all,ripple_factor,-,0.30,-,x,f=300Hz..500Hz; C>=100uF,28
+all,ripple_factor,-,0.40,-,x,f=500Hz..1kHz; C>=100uF,28
+all,ripple_factor,-,0.50,-,x,f=1kHz..2kHz; C>=100uF,28
+all,ripple_factor,-,0.60,-,x,f=2kHz..3kHz; C>=100uF,28
+all,ripple_factor,-,0.65,-,x,f=3kHz..5kHz; C>=100uF,28
+all,ripple_factor,-,0.70,-,x,f=5kHz..10kHz; C>=100uF,28
+all,ripple_factor,-,0.75,-,x,f=10kHz..15kHz; C>=100uF,28
+all,ripple_factor,-,0.80,-,x,f=15kHz..20kHz; C>=100uF,28
+all,ripple_factor,-,0.85,-,x,f=20kHz..30kHz; C>=100uF,28
+all,ripple_factor,-,0.85,-,x,f=30kHz..40kHz; C>=100uF,28
+all,ripple_factor,-,0.85,-,x,f=40kHz..50kHz; C>=100uF,28
+all,ripple_factor,-,0.90,-,x,f=50kHz..100kHz; C>=100uF,28
+all,ripple_factor,-,1.00,-,x,f=100kHz..500kHz; C>=100uF,28
+all,ripple_factor,-,1.00,-,x,f=500kHz..; C>=100uF,28
+EEHZK1V331P,leakage,-,-,115.5,uA,after=2min,27
+EEHZK1V101XP,leakage,-,-,35,uA,after=2min,27
+EEHZK1E101UP,leakage,-,-,25,uA,after=2min,29
+EEHZK1V181P,leakage,-,-,63,uA,after=2min,27
+EEHZK1V331P,surge,-,43.75,-,V,t=15C..35C,27
+EEHZK1V101XP,surge,-,43.75,-,V,t=15C..35C,27
+EEHZK1E101UP,surge,-,31.25,-,V,t=15C..35C,29
+EEHZK1V181P,surge,-,43.75,-,V,t=15C..35C,27
+all,life,-,4000,-,h,t=125C,27
+EEHZK1V331P,diameter,9.5,10.0,10.5,mm,-,27
+EEHZK1V101XP,diameter,5.8,6.3,6.8,mm,-,27
+EEHZK1E101UP,diameter,5.8,6.3,6.8,mm,-,29
+EEHZK1V181P,diameter,7.5,8.0,8.5,mm,-,27
+EEHZK1V331P,vent,-,yes,-,-,-,27
+EEHZK1V101XP,vent,-,no,-,-,-,27
+EEHZK1E101UP,vent,-,no,-,-,-,29
+EEHZK1V181P,vent,-,no,-,-,-,27

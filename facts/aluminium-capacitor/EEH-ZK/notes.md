@@ -1,0 +1,9 @@
+- Used Panasonic's official Hybrid catalog `DMD0000COL92.pdf` (cover `2026.5`; ZK pages 27-28 and ZKU pages 29-30 dated `01-Sep-25`; land pattern page 19 dated `30-Jan-26`), which covers ALL 4 listed numbers (no document number printed in PDF).
+- `EEHZK1E101UP` belongs to the `ZKU` sub-series (page 30, size `D`, 25 V, 100 uF, ESR 50 mohm, tan d 0.14), not the standalone `ZK` sheet (`ABA0000C1229.pdf`); the other three (`EEHZK1V331P`, `EEHZK1V101XP`, `EEHZK1V181P`) are `ZK` (page 28, sizes `G`, `D8`, `F`, 35 V, tan d 0.12).
+- `source.csv` includes all 17 standard (non-vibration-proof) `EEHZK*` part numbers in cases `D`, `D8`, `F`, `G` across ZK (p28) and ZKU (p30); size `C` and vibration-proof `*V` variants (different cases/heights) and other series (`ZA/ZC/ZL/ZT`) are excluded.
+- `esr_cold` is `-` because initial ESR at -40 C is not given; pages 27/29 only give **post-endurance** ESR at -40 C / 100 kHz (`D`: 1.4 ohm, `D8`: 0.8 ohm, `F`: 0.4 ohm, `G`: 0.3 ohm).
+- `leakage` is reckoned from `I <= 0.01 CV (uA)` (2 min, 20 C); `surge` is reckoned from `Rated voltage x 1.25` (15-35 C).
+- All four listed parts have `C >= 100 uF`, so they share the identical `100 uF <= C` frequency correction table on pages 28 and 30; frequency ranges have strict `<` upper bounds except `500 kHz <= f`.
+- Pressure relief vent drawing says `Pressure relief (o10 <=)`: only `G` (`EEHZK1V331P`, o10.0) is `yes`; `D8`, `D`, and `F` are `no`.
+- Terminal gap `P` (ref) is `G: 4.6 mm`, `D8/D: 1.8 mm`, `F: 3.1 mm`; standoff `K` is `G/F: 0.70 +/- 0.2 mm`, `D8/D: 0.35 +0.15/-0.20 mm`; bottom clearance `0.3 max.` mm.
+- PDF viewer page numbers are used (`19`, `27`-`30`), which are printed page numbers `17`, `25`-`28` (+2 offset due to cover/contents).

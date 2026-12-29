@@ -1,0 +1,9 @@
+- No document number or revision is printed in the PDF (`ABE0000C49` appears only in the URL); pages 1-3 are dated `29-May-26`, while boilerplate pages 4-7 carry `10-May-24` and `1-Sep-26`.
+- Note `EEFCX0J151XR` has lower ESR (`12 mohm max.`) and higher ripple (`5600 mA rms`) than `EEFCX0J221R` and `EEFCX0J101R` (`15 mohm max.`, `5100 mA rms`).
+- Rated ripple current is specified at `100 kHz / +45 C`, not `+105 C`; temperature derating coefficients for 2.0-6.3 V (page 2) are `1.0` (`T <= 45 C`), `0.7` (`45 C < T <= 85 C`), and `0.25` (`85 C < T <= 105 C`).
+- `leakage` is reckoned from page 1 formula `I <= 0.1 CV (uA)` (2.0-6.3 V, 2 min): `138.6 uA` (220 uF), `94.5 uA` (150 uF), `63 uA` (100 uF); `surge` is reckoned from `Rated voltage x 1.25` (15-35 C) = `7.875 V`.
+- `Endurance` specifies `+105 C 2000 h, rated voltage applied` without explicitly mentioning ripple current; `esr_cold`, `ripple_low`, `ripple_factor`, and `diameter` (flat molded package) are not given.
+- Package `CX` (`7.3 x 4.3 x 1.9 mm`) has flush/wrap-under terminals included in `L +/- 0.2`, so `body_across` and `span` are both `7.1 / 7.3 / 7.5 mm`; recommended land pattern is not printed in this PDF.
+- Page 1 marks 10-35 V parts as "Not recommended for new design" (replacement only), though all 17 CX 10-35 V part numbers from page 3 are still listed in `source.csv` because they share case `CX`.
+- Page 1 flags that CS/CT/CX must not be used for automotive, accelerator, humanoid, or continuous high-load applications; page 2-3 footnote has a minor typo ("catarog"); page 1 damp heat says "measurd".
+- `vent` is `no` (flat solid polymer molded case, no pressure relief vent shown or stated); `0J` rating means all three listed numbers are 6.3 V.
