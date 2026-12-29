@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Omron,,,,,1
+title,Sealed Tactile Switch (SMT) B3S,,,,,1
+document,A204-E1-05,,,,,3
+revision,-,,,,,-
+date,0924 (0207),,,,,3
+address,https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8947/B3S-Datasheet.pdf,,,,,-
+sha256,08e7450a36da4070d532ee5d550e5537dec3f68ecc6c4485395f35f722a6cadf,,,,,-
+pages,3,,,,,-
+number,B3S-1000,SMD-4,-25C..70C,bag 100,-,1
+number,B3S-1000P,SMD-4,-25C..70C,reel 1000,-,1
+number,B3S-1002,SMD-4,-25C..70C,bag 100,force=2.26N,1
+number,B3S-1002P,SMD-4,-25C..70C,reel 1000,force=2.26N,1

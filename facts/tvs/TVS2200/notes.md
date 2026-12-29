@@ -1,0 +1,8 @@
+- Internal clamping discrepancy: p1 Features claims max 28.4 V at 40 A (8/20 us); p3 Device Comparison Table lists 27.7 V at 40 A (8/20 us) and 3.2 nA leakage; p5 §7.6 lists 27.6 V typ / 28 V max at 40 A (8/20 us, VIN=0V, TA=27C), 27.2 V typ / 27.7 V max at 24 A, and 27.8 V typ / 28.35 V max at 35 A (VIN=22V, TA=125C). Table §7.6 is used.
+- `peak-amps` and `pulse_power` use the longest surge pulse (10/1000 us, IEC 61643-321: 5 A, 145 W on p4). Also rated for 8/20 us IEC 61000-4-5 surge: 40 A, 1120 W (reverse) and 50 A, 80 W (forward); 10/1000 us forward surge: 23 A, 60 W; EFT: 80 A; VFCLAMP at 40 A 8/20 us: 1 V min / 2 V typ / 5 V max (p5).
+- No steady-state power dissipation (`watts`) and no operating junction temperature (`junction`) are specified; p4 §7.1 gives TA = -40C..125C and Tstg = -65C..150C.
+- Test temperature in §7.1 and §7.6 is TA = 27C (not 25C). `reverse` takes the first printed line (TA = 27C: 3.5 nA typ / 62 nA max); §7.6 also gives 25/400 nA at 85C and 80/1300 nA at 105C.
+- `capacitance` is 105 pF at VRWM = 22 V (only table line); Fig. 7-3 curve (p6) shows ~300 pF at 0 V bias and ~125 pF at 11 V bias (f = 1 MHz, 30 mVpp).
+- Exposed thermal pad is numbered 7 in Fig. 6-1 (p3) and DRV0006A (p18–p19) and tied to GND.
+- Package addendum (p14, dated 9-Nov-2025) also lists TVS2200DRVR.A, omitted as lead-finish/plating variant per forms.md §2. Package drawing 4222173/D is dated 09/2026 (p18–p20) and includes optional 0.2 mm thermal vias spaced 1.1 mm apart in the thermal land.
+- Slew rate recommendation (p5, p9): keep input slew rate below 2.5 V/us at 27C and 0.7 V/us at 105C (p5 table) / 125C (p9 text discrepancy) to avoid dynamic leakage.

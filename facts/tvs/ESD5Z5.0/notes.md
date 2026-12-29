@@ -1,0 +1,9 @@
+- Official onsemi datasheet ESD5Z2.5T1/D Rev. 16 (February, 2024); page 5 embeds CASE 502 Issue G (98AON11524D, dated 18 NOV 2026).
+- `ambient` in `source.csv` is `-` because Maximum Ratings only specifies `TJ, Tstg = -55 to +150 C`.
+- Page 3 lists `ESD5Z5.0T1G/T5G` (marking `ZF`), matching `3000/Tape & Reel` (`T1G`) and `8000/Tape & Reel` (`T5G`); automotive `SZ` prefix is omitted as not printed in full.
+- `esd-hbm` is `16kV` from page 2 Maximum Ratings (page 1 headline states `> 16 kV`); IEC 61000-4-2 Air is also `±30 kV`, EFT is `40 A`, Machine Model is `400 V`.
+- `watts` is `500mW` on FR-4, single-sided Cu, 1 cm2 mounting pad at TA = 25C (Note 1).
+- `peak-amps` (`9.4A`) and `pulse_power` (`174W`) are for the 8/20 us surge waveform (Figure 5); page 1 headline "up to 240 Watts" applies to the 12 V device.
+- `clamp` gives both 8/20 us table columns: `11.6 V` typ at `5.0 A` and `18.6 V` max at `9.4 A`. IEC 61000-4-2 clamping is shown only as oscilloscope plots (Figures 1 & 2, +8 kV / -8 kV contact).
+- `capacitance` is `80 pF` Typ at `VR=0V, f=1MHz` on page 3 (page 2 symbol list calls `C` "Max. Capacitance"); `forward` max `1.1 V` at `IF=10 mA` is printed in the page 3 table header.
+- SOD-523 `lead_length` uses `L = 0.30 REF` (full bottom contact foot); `L2 = 0.15/0.20/0.25 mm` is the overhang past the body. Only `land_outer` (1.80), `land_length` (0.48), and `land_width` (0.40) are printed.

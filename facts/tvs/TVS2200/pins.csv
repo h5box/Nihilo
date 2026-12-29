@@ -1,0 +1,8 @@
+pad,name,kind
+1,GND,ground
+2,GND,ground
+3,GND,ground
+4,IN,passive
+5,IN,passive
+6,IN,passive
+EP,EP,ground

@@ -1,0 +1,13 @@
+item,least,typical,most,unit,condition,page
+direction,-,one,-,-,-,3
+lines,-,1,-,x,-,3
+breakdown,24.6,25.9,27.6,V,it=1mA,5
+clamp,-,27.2,27.7,V,ipp=24A pulse=8/20us; VIN=0V TA=27C,5
+clamp,-,27.6,28,V,ipp=40A pulse=8/20us; VIN=0V TA=27C,5
+clamp,-,27.8,28.35,V,ipp=35A pulse=8/20us; VIN=22V TA=125C,5
+pulse_power,-,-,145,W,pulse=10/1000us,4
+reverse,-,3.5,62,nA,vr=22V; TA=27C,5
+capacitance,-,105,-,pF,vr=22V; f=1MHz 30mVpp,5
+capacitance_curve,-,-,-,-,-,-
+forward,0.25,0.5,0.65,V,if=1mA,5
+dynamic_ohms,-,30,-,mohm,-; pulse=8/20us TA=27C,5

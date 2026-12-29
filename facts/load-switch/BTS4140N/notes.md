@@ -1,0 +1,10 @@
+- Official Infineon datasheet V1.1 (2007-05-29, 20 pp) retrieved from Wayback Machine (`20261203232911id_`) because `infineon.com` returned WAF HTTP 202; LCSC `C55130842` carries a Tokmas clone (not used).
+- `PG-SOT-223` tab (pin 4, `EP`) is internally tied to `Vbb` (pin 2); p2 lists pins 2 and 4 on separate rows. No recommended land pattern or packing info is printed.
+- `limits.csv`: `amps` uses `IL(nom)` `0.2 A` min (p4, `Ta=85C`, 6 cm2 Cu PCB); p3 Maximum Ratings prints `self limited` and `IIN = +/-15 mA` (no `IN` or `OUT` voltage abs max).
+- `operating` `Vbb` is `4.9..60 V` (p5 `Vbb(on)`); EC table header defaults to `Vbb=9..42 V`, `Tj=-40..150 C`. No `Ta` operating range is printed (`ambient=-`).
+- `watts` (`1.7 W`, p3) is on 50x50x1.5 mm FR4 PCB with 6 cm2 Cu (70 um). `theta-ja` uses first printed line `@ min. footprint` typ `86 K/W` (max `125 K/W`; `@ 6 cm2` is `60/72 K/W`; `RthJS` max `17 K/W`).
+- `esd-hbm` uses lowest value `1 kV` (`Input pin ±1 kV`, all other pins `±5 kV`, p3). Load dump `VLoaddump` is `93.5 V` (`Vbb=13.5 V`) / `127 V` (`Vbb=27 V`), `td=400 ms`; `EAS=1 J` (`IL=150 mA`).
+- `on_ohms` typo on p4 ("connencted"): `9..52 V` mixes typ `1 ohm` (25C) with max `3 ohm` (150C; 25C max `1.5 ohm`). `ton` = `45/100 us` (25C, `125 us` max full temp); `toff` = `40/140 us` (25C, `175 us` max full temp); `dV/dton` = `1.3/4 V/us` (`6` max); `-dV/dtoff` = `1.7/4 V/us` (`8` max).
+- Current-controlled active-low input `IN` (`enable_active=low`, pull `IN` to GND to turn on; `Pin1=open` off): `RI=0.5/1/2.5 kohm`, `IIN(on)=0.3/1 mA`, `IIN(off)=0.05 mA` max (25C) / `0.04 mA` max (150C).
+- `short_current` is `IL(SCp)` (`0.2 A` min at 150C, `0.9 A` typ at 25C, `1.2 A` max at -40C, `tm=100 us`); `limit_current` is `IL(SCr)` (`0.7 A` typ at `Tj=Tjt`).
+- `reverse` is `diode` (body diode `600 mV` typ at `0.2 A`, `IS=0.2 A` max at `TC=25C`, p6). Output clamp `VON(CL)` min `60 V`; logic OVP `Vbbin(AZ)` `62/68 V` (p5). No UVLO threshold is printed.

@@ -1,0 +1,8 @@
+- Source: `docs.rs-online.com` mirror of ST `DocID12359 Rev 3` (`April 2014`, Table 10 `17-Apr-2014`, 9p). Only `STTH3R02S` (marking `3R2S`) comes in `SMC`; `DO-201AD` (`STTH3R02`, `STTH3R02RL`) and `DO-15` (`STTH3R02Q`, `STTH3R02QRL`) excluded.
+- `source.csv` `ambient` and `limits.csv` `junction` low: datasheet prints `Tj` max `175C` and `Tstg=-65..+175C` only (no operating ambient range).
+- `forward`: Table 4 (p2) also gives `IF=3A` at `Tj=100C` (0.76/0.85V) and `Tj=150C` (0.70/0.80V); only 25C lines recorded per diode rule.
+- `forward_curve`: read off Fig 2 (p3, linear `0..50A` axis, `Tj=25C` solid curve) using pixel grid calibration: `0.3A -> 0.68V`, `3A -> 0.89V` (matches Table 4). `0.03A` (1% of 3A) is ~0.25 px above the 0A axis and unresolvable, left `-`.
+- `reverse_curve`: left `-` (ultrafast planar Pt-doped PN diode, not Schottky). `capacitance`: only Fig 7 curve (p4), not marked `curve`, left `-`.
+- `recovery`: Table 5 (p3) has two 25C rows; recorded first row (`dIF/dt=-50A/us`: 24ns typ / 30ns max). Second row (`dIF/dt=-100A/us`) is 16ns typ / 20ns max (matches cover Table 1 headline `16 ns` and list note `20 ns`).
+- `theta-ja`: no tabular value for `SMC` (only Fig 13 curve on p5, ~60..90C/W vs copper area); `theta_jl` records `Rth(j-c)=20C/W` (Table 3, p2).
+- `case.csv`: `A1` (`1.90..2.45mm`) in Table 8 (p7) is full height from seating plane to top (`A2` standoff `0.05..0.20mm`). `land_centres` not printed, left `-`.

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"ESD Protection Diode ESD5Z2.5T1G Series, SZESD5Z2.5T1G Series",,,,,1
+document,ESD5Z2.5T1/D,,,,,1
+revision,16,,,,,1
+date,"February, 2024",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/esd5z2.5t1-d.pdf,,,,,-
+sha256,c0f63db03e670cd53c084ac02ac1851782473fa6b23589f94b6e26e9cd4855c7,,,,,-
+pages,6,,,,,-
+number,ESD5Z5.0T1G,SOD-523,-,reel 3000,-,3
+number,ESD5Z5.0T5G,SOD-523,-,reel 8000,-,3
