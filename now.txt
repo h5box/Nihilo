@@ -1,6 +1,6 @@
 pp-h-lab: part 89966725f297e7ab0596f898de8e0b350fdb1598 attacks and production test
-test what_breaks_after_either_voltage_of_a_gate ... ok
-test what_creeps_as_ever_is_not_waited_for ... ok
-test what_is_not_in_the_circuit_does_not_break ... ok
-test what_only_begins_as_ever_is_watched has been running for over 60 seconds
-test what_only_begins_as_ever_is_watched ... ok
+test a_gate_that_fills_slowly has been running for over 60 seconds
+test a_swing_around_zero ... FAILED
+test a_pin_that_shorts_the_supply ... FAILED
+test a_gate_that_fills_slowly ... ok
+test machines_of_another_reader has been running for over 60 seconds
