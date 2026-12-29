@@ -187,6 +187,9 @@
 #define TRACE 1e-12
 /* ps by which a part may hear late that a pin has moved. */
 #define NEARLY 1000
+/* ps: a net that would go as far within that is on its way, and its curve may lead past where it ends by more than the
+ * millivolts that somebody asks for. */
+#define UNDER_WAY 10000
 /* A supply whose loads answer it with this share of what holds it needs to be asked
  * again and again. */
 #define TOUCHY 0.1
@@ -8714,6 +8717,10 @@ bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts) {
         return false;
     pin_state *q = &pin_of(c)[pin];
     cluster_state *s = &cluster_of(c)[k];
+    int p = nh_design.net[d->net].at;
+    nh_time soon = !s->closed && !s->several && s->end != NH_NEVER ? earlier(s->end, t + UNDER_WAY) : t + UNDER_WAY;
+    if (soon > t && fabs(value_at(c, k, p, soon) - value_at(c, k, p, t)) * UNDER_WAY >= volts * (double)(soon - t))
+        return false;
     if (q->by == 0) {
         eyed_of(c)[c->eyes++] = pin;
         s->eyed++;
