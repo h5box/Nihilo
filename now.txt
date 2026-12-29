@@ -1,6 +1,6 @@
 m-two-supplies: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blocks/two-supplies fab
-133/178 attacks, about 10 min left, last tolerance resistors high capacitors high chips high supply low
-136/178 attacks, about 10 min left, last tolerance resistors high capacitors high chips low supply high
-attacks: 138 of 178 runs after 34 min, waiting for `tolerance resistors low capacitors high chips high supply high` (58 s so far), `tolerance resistors high capacitors high chips high supply high` (49 s so far), `tolerance device 1` (49 s so far) and 1 more
-139/178 attacks, about 9 min left, last tolerance resistors low capacitors high chips high supply high
-140/178 attacks, about 9 min left, last tolerance device 1
+attacks: 170 of 178 runs after 42 min, waiting for `stimulus mcu.clock-error at 2.2%` (81 s so far), `stimulus mcu.slow-clock at 100kHz` (71 s so far), `stimulus mcu.slow-clock at 150kHz` (57 s so far) and 1 more
+171/178 attacks, about 70 s left, last stimulus mcu.clock-error at 2.2%
+174/178 attacks, about 30 s left, last stimulus mcu.reference at 1.17V
+attacks: 174 of 178 runs after 44 min, waiting for `stimulus mcu.reference at 1.23V` (84 s so far), `stimulus rail.watch.delay at 120ms` (71 s so far), `stimulus rail.watch.delay at 280ms` (56 s so far) and 1 more
+175/178 attacks, about 20 s left, last stimulus mcu.reference at 1.23V
