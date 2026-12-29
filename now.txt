@@ -1,6 +1,6 @@
 m-grip: judge 27039c14d1e65984a87046804aa754fc1c1341d6 examples/blower/grip fab
-to come: the attacks, then build/fab is written; then its test, 256 good boards and 422 with a mistake each, those twice, roughly 80 s
-building the device
-watching whether the device stays at work while `levels` moves its supplies
-watching whether the device stays at work while `off-and-on` moves its supplies
-watching whether the device stays at work while `turbo` moves its supplies
+watching whether the device stays at work while `eighteen-amps` moves its supplies
+watching whether the device stays at work while `too-much` moves its supplies
+watching whether the device stays at work while `short-in-a-run` moves its supplies
+watching whether the device stays at work while `short-of-20-mohm` moves its supplies
+watching whether the device stays at work while `short-of-50-mohm` moves its supplies
