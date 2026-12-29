@@ -1,0 +1,25 @@
+item,least,typical,most,unit,condition,page
+outputs,-,2,-,x,-,1
+output_voltage,-,15,-,V,output=first,1
+output_voltage,-,-5,-,V,output=second,1
+regulated,-,no,-,-,-,2
+accuracy,-4,-,1,%,load=100%,8
+load_least,10,-,-,%,-,6
+load_regulation,-,5.7,7,%,load=10%..100%,1
+line_regulation,-,1.0,1.2,%,-; datasheet unit is %/%,2
+efficiency,71,76,-,%,load=100%,1
+free_current,-,-,-,A,-,-
+input_current,-,360,-,mA,-,1
+drift,-,-,-,%/C,-,-
+ripple,-,30,50,mV,-; p-p,1
+frequency,-,45,-,kHz,-,2
+load_capacitance,-,-,220,uF,-,6
+short,-,lasting,-,-,-,2
+isolation,5200,-,-,V,-; DC for 1 min,2
+isolation_ohms,-,1,-,Gohm,-,2
+isolation_capacitance,-,3,-,pF,-,1
+derating_start,-,95,-,C,-,7
+derating_end,-,-,-,C,-,-
+derating_left,-,-,-,%,-,-
+case_rise,-,24,-,C,-,2
+mass,-,4.3,-,g,-,12

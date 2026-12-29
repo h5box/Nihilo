@@ -1,0 +1,8 @@
+- P-channel MOSFET: per forms.md section 1.9, voltages and currents are recorded without minus signs (temperatures keep their signs).
+- The datasheet only gives TJ, TSTG (-55 to 150 °C) and does not state an operating ambient temperature range or packing quantity, so ambient and packing in source.csv are `-`.
+- RθJA and PDSM use 1 in² FR-4 board with 2 oz copper in still air at TA = 25 °C (note A). PDSM = 7.3 W matches the t ≤ 10 s max RθJA (17 °C/W), not the steady-state RθJA (40 °C/W typ, 55 °C/W max); steady-state typ (40C/W) is recorded in limits.csv per rule.
+- ID (TC = 25 °C) = -85 A (and IS = -85 A) is marked with note G: "The maximum current rating is package limited."
+- Note H overlaps slightly with the end of the note G/F area on page 2, visually legible as "1 in² FR-4 board with 2oz. Copper".
+- No gate ESD diode is shown on the symbol or mentioned in the datasheet (`gate_diode = no`).
+- Package drawing is a separate document PO-00044 (Version I, no date printed). Drain leads 5–8 merge with the exposed pad (EP); lead_length is L (0.45–0.65 mm, D side), while S/G leads have L2 = 0.68 mm REF.
+- On the land pattern, the 4 drain fingers (0.50 x 0.55 mm) merge into the 4.60 x 4.12 mm EP copper pad; land_length = 0.65 mm is for pads 1–4. Gap between EP and pads 1–4 is not directly printed.

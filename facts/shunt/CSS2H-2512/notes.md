@@ -1,0 +1,8 @@
+- Reference part CSS2H-2512R-1L00F (1.0 mOhm, +/-1%, 13-inch reel 3000 pcs) is rated 5 W at 70 C terminal temperature (3 W at 130 C terminal temperature); the 6 W note in list.csv applies to the 0.3/0.5 mOhm variants (R-L300x, R-L500x).
+- Page 1 gives TCR including copper terminals as +/-75 ppm/C for CSS2H-2512R-1L00x (alloy TCR is +/-50 ppm/C over 20-60 C).
+- CSS2H-2512C-000 (< 0.1 mOhm, 100 A tinned copper jumper), CSS2H-2512K-4L00F (3 W / 2 W), and CSS2H-2512K-5L00F (2.5 W / 1.5 W) are printed in full on p.1 and share H=0.77 mm, Y=0.42 mm; 4L00F/5L00F are marked "available upon request - contact factory".
+- Other series resistances in the p.1 table use an "x" placeholder and have different H/Y dimensions (H=0.80 to 1.65 mm); p.6 is an appended Mouser distributor link page listing additional F/J/E SKUs, excluded as shop-page content.
+- Terminal thickness is 0.35 +/- 0.20 mm and vertical step Y is 0.42 mm for CSS2H-2512R-1L00x (Cu-Mn alloy); top-view resistive element shows slight undimensioned shoulders/optional trimming notches on both sides.
+- Schematic on p.2 labels the two pads I2 and I1; recommended pad layout labels them IA and IB with Kelvin sense-terminal trace taps emerging from the inner pad sides (3.40 mm gap between main solder pads).
+- Page 4 provides log-log Maximum Pulse Power and Maximum Pulse Energy curves (0.3, 1, 2 mOhm) rather than a single numeric pulse_energy value; Mini 7-inch reel (suffix E) packs 1000 pcs.
+- Bourns site is blocked per README; datasheet (REV. 06/17/20, p.4; p.5 legal disclaimer C1753 05/17/18R) fetched from static.chipdip.ru mirror.

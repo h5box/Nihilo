@@ -1,0 +1,9 @@
+- Source document is `KDC_MGJ2_M01` (no date printed; PDF creation metadata 2022-11-01). LCSC's file has 12 pages while the footer reads `Page X of 13` (last legal/disclaimer page omitted). `pim.murata.com` returned HTTP 403.
+- `source.csv` lists only the 5 V input variants (`MGJ2D05xxxxSC`), matching the `isolated-converter` rule. `differs` notes `amps` only where output 1 current differs from 80 mA; for `MGJ2D051505SC`, Output Current 2 is 40 mA (051515: 67 mA; 051802/052003: 80 mA).
+- Temperature contradiction: p.2 table says `-40C to 100C` for all output types, while p.7 SOA graphs restrict `051505` (and `052005`) to `-40C..95C` and `051515/051802/052003` to `-40C..85C`. No sloped derating region is drawn above 95C (vertical cutoff), so `derating_end`/`derating_left` are `-`.
+- Unregulated converter (`line_regulation` is `1.0` typ, `1.2` max `%/%` on p.2). Output must stay >= 10% load to meet spec; below 5% load output may rise ~1.25x nominal (p.6).
+- Both positive (p.8) and negative (p.10) output tolerance envelopes for `051505` give `-4%` to `+1%` at 100% load (at 10% load: `+2%..+4%` pos, `+3%..+5%` neg).
+- `isolation`: 5200 VDC qualification tested for 1 min (and 100% production tested for 1 s); continuous functional barrier rating 2400 VDC max; UL60950-1 150 Vrms reinforced / 300 Vrms basic (p.2–3).
+- Start-up time for `MGJ2D051505SC` is 3 ms typ into 10 uF (p.6); starts into 47 uF–220 uF with longer start-up time.
+- Package misprints on p.12: Recommended Footprint labels `x4 HOLES` though 5 holes (pins 1, 2, 5, 6, 7) are drawn; hole diameter is `1.00..1.15 mm` (`Ø 1.15 / 1.00`, `1.00` entered in `lands.csv`). Tube outline inch conversions are multiplied by 25.4 instead of divided (e.g. `14.45 mm [367.03]`).
+- Additional mechanical details (p.12): standoff `0.40 mm MIN`; pin thickness `0.25 ± 0.05 mm`; pin row offset `(2.67 mm)`; pin 1 end offset `(2.13 mm)`. Pin 1–7 span `15.24 mm`, pin 5–7 span `5.08 mm`.

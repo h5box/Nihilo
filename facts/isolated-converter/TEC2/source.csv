@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,TRACO,,,,,-
+title,"DC/DC Converter TEC 2WI Series, 2 Watt",,,,,-
+document,-,,,,,-
+revision,-,,,,,-
+date,"October 8, 2026",,,,,1
+address,https://www.tracopower.com/tec2wi-datasheet,,,,,-
+sha256,1dd65a220d426a01007aed83aa7b496ee18bcdf5056139e0cd72d97720431286,,,,,-
+pages,4,,,,,-
+number,TEC_2-1211WI,SIP-8,-40C..84C,-,-,1
+number,TEC_2-1210WI,SIP-8,-40C..84C,-,output_voltage=3.3V,1
+number,TEC_2-1219WI,SIP-8,-40C..84C,-,output_voltage=9V,1
+number,TEC_2-1212WI,SIP-8,-40C..84C,-,output_voltage=12V,1
+number,TEC_2-1213WI,SIP-8,-40C..84C,-,output_voltage=15V,1
+number,TEC_2-1215WI,SIP-8,-40C..84C,-,output_voltage=24V,1
+number,TEC_2-1221WI,SIP-8,-40C..84C,-,outputs=2 output_voltage=5V,1
+number,TEC_2-1222WI,SIP-8,-40C..84C,-,outputs=2 output_voltage=12V,1
+number,TEC_2-1223WI,SIP-8,-40C..84C,-,outputs=2 output_voltage=15V,1
