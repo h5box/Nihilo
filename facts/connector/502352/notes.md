@@ -1,0 +1,10 @@
+- Series 502352 is Molex DuraClik 2.00mm pitch single-row right-angle SMT wire-to-board header (not CLIK-Mate 1.25mm).
+- Second doc (B) is Molex drawing SD-502352-001 Rev K1 (pp. B1-B4) bundled with SD-502352-002 Rev J tape spec (pp. B5-B6, 700 pcs/reel).
+- Ambient is -40..105C with Standard 502351 housing (-40..125C with ISL 560123 or TPA 505151); Black 502351-**01 also exists.
+- SD-502352-001 Note 3 lists mate 502351-**0* and crimp 560085-0101 (Sn, first full no.) / 56161-8*81 (Au); duraclik_rs p.3 lists ISL table first.
+- For Au variants 502352-0210/0410, use Au crimp 56161-8081 (AWG 22-26). SD-502352-001 p.B4 also lists Red/Blue Sn (502352-0202/0203/0402/0403).
+- No pin 1 mark is printed on the symmetric housing; `first` is `-`. Fitting nails are 0.9mm x 4.3mm contact (100N pull per pair).
+- `body_across` 9.4mm includes rear SMT pin tails (no separate housing-only depth printed); general tol +/-0.2 (<10), +/-0.25 (10..30).
+- `lands.csv` uses top view, y=0 at signal pad centers; M1/M2 centered at y=-5.48 (from 9.73, 3.2, 5.3) and x=+/-(2N+1.4+1.7)/2.
+- `cycles` and `ratings` are `-` in the two cited docs; Molex 5023520400 web datasheet (07/16/2020) adds 30 cycles, UL E29179, and 6.40mm header height.
+- `contact_ohms` is 10 mohm max (duraclik_rs p.3) and `withstand` is 500V AC (p.3); mated depth is (11)mm (p.B1, wire-to-board so `mated_height` is `-`).

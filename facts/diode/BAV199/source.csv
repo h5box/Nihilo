@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Nexperia,,,,,1
+title,Low-leakage double diode,,,,,1
+document,BAV199,,,,,8
+revision,3,,,,,8
+date,1 September 2020,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/ee468f529f7f0290ab6d8e07859261a3.pdf?productCode=C40919,,,,,-
+sha256,c09cdf672eb4274e137efcf7a0d4e34fc8de099a975cfe8efa3a5a3c560cdf81,,,,,-
+pages,10,,,,,-
+number,"BAV199,215",SOT23,-65C..150C,-,-,2

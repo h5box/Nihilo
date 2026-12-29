@@ -1,0 +1,22 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,"DuraClik 2.00mm Pitch Wire-to-Board Connectors, SMT, Single Row, Positive Lock",,,,,1
+document,987650-8742,,,,,3
+revision,9,,,,,3
+date,2015.11,,,,,3
+address,https://docs.rs-online.com/6ad2/0900766b814868fc.pdf,,,,,-
+sha256,fb90b1b2de530a1cb00255ba0ecda51e37dcfec6c5d650d2e5457f9e92dbbffd,,,,,-
+pages,3,,,,,-
+title_b,2.0MM PITCH W/B CONN. WAFER ASSY R/A SMT,,,,,B1
+document_b,SD-502352-001,,,,,B1
+revision_b,K1,,,,,B1
+date_b,06.12.2017,,,,,B1
+address_b,https://datasheet.datasheetarchive.com/originals/dk/DKDS-16/313432.pdf,,,,,-
+sha256_b,b455a6ffe849ba7cb23828a2574908f1d2bd53d280657137d1d568738fc278e7,,,,,-
+pages_b,6,,,,,-
+number,5023520200,SMT-RA-2,-40C..105C,reel 700,-,3
+number,5023520400,SMT-RA-4,-40C..105C,reel 700,contacts=4,3
+number,502352-0201,SMT-RA-2,-40C..105C,reel 700,-,3
+number,502352-0210,SMT-RA-2,-40C..105C,reel 700,-,3
+number,502352-0401,SMT-RA-4,-40C..105C,reel 700,contacts=4,3
+number,502352-0410,SMT-RA-4,-40C..105C,reel 700,contacts=4,3

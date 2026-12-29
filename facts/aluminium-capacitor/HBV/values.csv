@@ -1,0 +1,32 @@
+part,item,least,typical,most,unit,condition,page
+HBV470M1KTR-1010,kind,-,hybrid,-,-,-,1
+HBV470M1KTR-1010,capacitance,-,47,-,uF,-,2
+HBV470M1KTR-1010,tolerance,-20,-,20,%,-,1
+HBV470M1KTR-1010,esr,-,-,36,mohm,f=100kHz t=20C; esr,2
+HBV470M1KTR-1010,esr_cold,-,-,-,ohm,f= t=,-
+HBV470M1KTR-1010,loss,-,-,0.08,x,f=120Hz,2
+HBV470M1KTR-1010,ripple,-,1700,-,mA,f=100kHz t=105C,2
+HBV470M1KTR-1010,ripple_low,-,-,-,A,f= t=,-
+HBV470M1KTR-1010,ripple_factor,-,0.1,-,x,f=120Hz..1kHz,1
+HBV470M1KTR-1010,ripple_factor,-,0.3,-,x,f=1kHz..10kHz,1
+HBV470M1KTR-1010,ripple_factor,-,0.6,-,x,f=10kHz..100kHz,1
+HBV470M1KTR-1010,ripple_factor,-,1.0,-,x,f=100kHz..500kHz,1
+HBV470M1KTR-1010,leakage,-,-,37.6,uA,after=120s,2
+HBV470M1KTR-1010,surge,-,92.0,-,V,-,2
+HBV470M1KTR-1010,life,-,10000,-,h,t=105C,1
+HBV470M1KTR-1010,diameter,9.5,10,10.5,mm,-,1
+HBV470M1KTR-1010,vent,-,no,-,-,-,1
+HBV101M1VTR-0608,kind,-,-,-,-,-,-
+HBV101M1VTR-0608,capacitance,-,-,-,F,-,-
+HBV101M1VTR-0608,tolerance,-,-,-,%,-,-
+HBV101M1VTR-0608,esr,-,-,-,ohm,f= t=,-
+HBV101M1VTR-0608,esr_cold,-,-,-,ohm,f= t=,-
+HBV101M1VTR-0608,loss,-,-,-,x,f=,-
+HBV101M1VTR-0608,ripple,-,-,-,A,f= t=,-
+HBV101M1VTR-0608,ripple_low,-,-,-,A,f= t=,-
+HBV101M1VTR-0608,ripple_factor,-,-,-,x,f=,-
+HBV101M1VTR-0608,leakage,-,-,-,A,after=,-
+HBV101M1VTR-0608,surge,-,-,-,V,-,-
+HBV101M1VTR-0608,life,-,-,-,h,t=,-
+HBV101M1VTR-0608,diameter,-,-,-,mm,-,-
+HBV101M1VTR-0608,vent,-,no,-,-,-,-

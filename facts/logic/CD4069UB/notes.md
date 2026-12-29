@@ -1,0 +1,8 @@
+- Datasheet SCHS054E (revised January 2019) includes TI package option addendum dated 14-Aug-2021 (p.18-19) and tape/reel/tube sheets dated 5-Jan-2022 (p.20-22).
+- `limits.csv` `max` (2.4 mA) uses the guaranteed `least` of `IOL` at the highest supply printed (VDD = 15 V, VO = 1.5 V, TA = 125 C, p.5); at 25 C it is 3.4 mA, and at VDD = 5 V it is 0.51 mA (25 C) / 0.36 mA (125 C). `IOH` at VDD = 15 V, VO = 13.5 V, 125 C is also -2.4 mA (p.6; note typo `-0..36` at 5 V/125 C).
+- `supply_current` uses the highest supply printed in section 6.6: VDD = 20 V (0.02 uA typ at 25 C, 150 uA max at 85 C/125 C), which exceeds the recommended operating VDD max of 18 V. At VDD = 15 V: 0.01 uA typ, 30 uA max (125 C).
+- `input_current` (`IIN`, p.7, VDD = 18 V): table prints ±10^-5 uA typ (25 C) and ±1 uA max at 25/85/125 C (and `±01` uA at -55/-40 C, likely a typo for ±0.1 uA), while page 1 Features states "100 nA at 18 V and 25 C".
+- Section 6.1 (p.4) gives `PD = 500 mW` for -55 C to 100 C (copied as 25 C ambient limit) and `12..200 mW` for 100 C to 125 C; per output transistor max is 100 mW. `ESD` CDM rating is ±200 V (p.4).
+- Section 6.5 (p.5) `tpd` is specified only at TA = 25 C (tr = tf = 20 ns, CL = 50 pF, RL = 200 kohm).
+- `D (R-PDSO-G14)` land pattern (p.28): copper Example Board Layout is 1.55 x 0.60 mm with 5.40 mm centres (copied); stencil openings on the right are smaller (1.50 x 0.55 mm).
+- `p.1` Device Information prints nominal body size `8.65 mm x 3.91 mm` for SOIC (14) `CD4069UBM`; drawing (p.27) gives `8.55..8.75` and `3.80..4.00` mm.

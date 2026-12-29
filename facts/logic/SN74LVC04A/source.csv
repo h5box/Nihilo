@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4LVC04A Hex Inverters,,,,,1
+document,SCAS281T,,,,,1
+revision,T,,,,,1
+date,NOVEMBER 2016,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/6eb659cfb0f450da2cc898704f65dbc8.pdf?productCode=C2873009,,,,,-
+sha256,af6d1b13dac374f88c2ba3a19163681dd4d70c04ba4fe39f1913a98283e16105,,,,,-
+pages,35,,,,,-
+number,SN74LVC04ADR,SOIC-14,-40C..125C,reel 2500,-,15
+number,SN74LVC04AD,SOIC-14,-40C..125C,tube 50,-,15
+number,SN74LVC04ADT,SOIC-14,-40C..125C,reel 250,-,15

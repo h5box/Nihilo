@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CD4069UB CMOS hex inverter,,,,,1
+document,SCHS054,,,,,1
+revision,E,,,,,1
+date,January 2019,,,,,1
+address,https://static.chipdip.ru/lib/454/DOC014454623.pdf,,,,,-
+sha256,8133c3d1ef824a9cf4c7d78d0d36f1128525e177abfa4d58083ac7ef4e9b97b3,,,,,-
+pages,32,,,,,-
+number,CD4069UBM96,SOIC-14,-55C..125C,reel 2500,-,18
+number,CD4069UBM,SOIC-14,-55C..125C,tube 50,-,18
+number,CD4069UBMT,SOIC-14,-55C..125C,reel 250,-,18

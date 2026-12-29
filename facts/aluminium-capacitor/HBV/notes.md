@@ -1,0 +1,9 @@
+- Official Lelon HBV series pages (88-89) from Cat. 2026E1, fetched directly from lelon.com.tw.
+- HBV101M1VTR-0608 (35 V, 100 uF, 6.3x7.7) is NOT listed in Lelon HBV Cat. 2026E1 (nor in Cat. 2022C1 or Lelon's official 33-part HBV SPICE archive). In both catalogs, 35 V 100 uF is only 8x10 (HBV101M1VTR-0810), while 35 V 6.3x7.7 only goes up to 68 uF. Marked `-` in source.csv per forms.md section 2. (Note: a 35 V 100 uF 6.3x7.7 part does exist in Lelon's separate HBO series, not read here.)
+- HBV470M1KTR-1010 (80 V, 47 uF, 10x10): surge voltage 92.0 V is printed directly in the Standard Ratings table (page 2).
+- Leakage current formula is I = 0.01CV or 3 uA whichever is greater after 2 minutes (20 C); for 47 uF / 80 V, 0.01 * 47 * 80 = 37.6 uA (also printed in page 2 LC column).
+- Cold-temperature spec gives impedance ratios at 100 kHz only: Z(-25C)/Z(+20C) <= 1.5 and Z(-55C)/Z(+20C) <= 2.0 (no ESR value in ohms).
+- Case D10x10 dimensions from page 1: A = B = 10.3 +/-0.2 mm, C = 11.0 +/-0.2 mm, W = 0.7..1.3 mm, L = 10.0 +/-0.5 mm, phi D = 10 +/-0.5 mm, gap between terminals P = 4.7 mm (ref), lead protrusion 0.5 mm max, standoff 0.3 mm max. No recommended land pattern is printed.
+- No pressure-relief vent is drawn or mentioned in this sheet (`vent=no`).
+- Part numbering system gives TR = carrier tape without a reel quantity, so `packing` is `-`.
+- AEC-Q200 and RoHS compliant. No other full orderable numbers are printed in the table (only the numbering key).
