@@ -193,8 +193,9 @@ rules and heat kept under what they read, and heat worked out by all processors.
 | A resistor, same case | 31.4 | 11.8 | not measured | 139.5 |
 | A part moved | 24.3 | 25.6 | not measured | 680.9 |
 
-How far to trust it: each number is one run. After ran on an idle machine; before, others compiled at the lowest priority at times. "From
-nothing" after found the output of clang already there, before had to compile: some 20 s of the difference on arm-driver are no gain. The main
+How far to trust it: each number is one run. After ran on an idle machine; before, others compiled at the lowest priority at times. In
+the rows "from nothing" and "a line of firmware" the runs after found the output of clang already there, those before had to compile: some 20 s
+of the difference on arm-driver and some 13 s on sentinel are no gain. So sentinel has gained nothing from nothing but its earlier first page. The main
 board of the duck did not finish its first page within 4000 s before, and was stopped; nobody has measured it after.
 
 What the time goes to now, on arm-driver:
