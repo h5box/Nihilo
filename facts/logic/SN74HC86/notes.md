@@ -1,0 +1,10 @@
+- Document SCLS100F originally published December 1982, revised April 2021; appended Package Option Addendum dated 5-Dec-2026 and Tape & Reel dated 4-Oct-2026.
+- SN74HC86DRG4 (SOIC-14, NIPDAU, 2500 T&R) is omitted per the G4 rule, though the Dec 2026 addendum lists its Op temp as -40C..125C rather than -40C..85C; SN74HC86DR.A and SN74HC86DRG4.A are plating variants and also omitted.
+- SN74HC86D and SN74HC86DT are marked Obsolete with no SPQ in the addendum; SN74HCS86DYYR (SOT-23-THIN) is a different device bundled into the addendum.
+- Absolute Maximum Ratings give no voltage limits for inputs/outputs, only clamp currents IIK = ±20 mA (VI < 0 or > VCC) and IOK = ±20 mA (VO < 0 or > VCC); positive clamp diodes tie inputs/outputs to VCC (p. 10), so above_supply=no.
+- Output `max` uses the 6 V VOL test current (5.2 mA) per form rule; Absolute Maximum continuous output current IO is ±25 mA and VCC/GND total current is ±50 mA (p. 4).
+- Recommended Operating Conditions give input transition rise/fall max 1000 ns (2 V), 500 ns (4.5 V), 400 ns (6 V); VI and VO recommended range is 0 to VCC.
+- ICC row on p. 5 places 2 uA (25 C) and 20 uA (-40..85 C) in MAX columns only (no TYP); II on p. 5 (EC-74) is in nA (±0.1 TYP, ±1000 MAX at -40..85 C), whereas EC-54 uses uA.
+- Switching times (p. 6) are specified with CL = 50 pF (Fig. 7-1, p. 8); Cpd = 35 pF per gate (p. 6, no load).
+- Rtheta-JA increased from 86 to 133.6 C/W in Rev F (April 2021); ESD rating is not stated (only generic caution on p. 14).
+- D0014A (p. 21, 09/2016) excludes mold flash (0.15 mm/side) from body_along and interlead flash (0.43 mm/side) from body_across; p. 21 prints "6.2 / 5.8 TYP" and "0.25 / 0.13 TYP" as dual limits, recorded as min/max.

@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4HC86 Quadruple 2-Input XOR Gates,,,,,1
+document,SCLS100,,,,,1
+revision,F,,,,,1
+date,APRIL 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74hc86.pdf,,,,,-
+sha256,56dcd61a511557742866200c2b0880747042a1b085944d6896fb87d4f74ea914,,,,,-
+pages,37,,,,,-
+number,SN74HC86DR,SOIC-14,-40C..85C,reel 2500,-,15
+number,SN74HC86D,SOIC-14,-40C..85C,-,-,15
+number,SN74HC86DT,SOIC-14,-40C..85C,-,-,15

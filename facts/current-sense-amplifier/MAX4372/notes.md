@@ -1,0 +1,10 @@
+- `maker` is printed as `Maxim Integrated` (`© 2011 Maxim Integrated Products, Inc.`, acquired by Analog Devices as listed in `list.csv`). Downloaded from `static.chipdip.ru` (`19-1548; Rev 5; 5/11`, 12 pages) because `analog.com` refuses automated requests.
+- `packing`: pages 1 & 8 state `T = Tape and reel` without reel quantity, so `packing` is `-`.
+- `limits.csv`: Differential input voltage `(VRS+ - VRS-)` abs max `±0.3 V`, current into any pin `±10 mA`, storage `-65..150 °C`, lead soldering `300 °C` (10 s), reflow `260 °C` (p. 2). Continuous power dissipation is given at `TA = +70 °C` (`312.6 mW`, derate `3.9 mW/°C` above `+70 °C`) rather than `25 °C`, so `watts` is `-`.
+- `gain_error`: p. 3 prints `±0.25%` typ / `±2.5%` max at `25 °C` (`±5.5%` max over `-40..+85 °C`); recorded `-2.5..2.5%` at `25 °C`.
+- `offset`: p. 2 lists `MAX4372_EUK, _EBT` as `0.3 mV` typ / `±1.3 mV` max at `25 °C` (`±1.9 mV` max over `-40..+85 °C`).
+- `bias_current`: p. 2 gives four rows — `IRS+` `0..1 µA` (`VRS+>2V`, used as first row) and `-25..+2 µA` (`VRS+<=2V`); `IRS-` `0..2 µA` (`VRS+>2V`) and `-50..+2 µA` (`VRS+<=2V`). High-accuracy common-mode range is `+2..+28 V` (functional down to `0 V`).
+- `sense_range`: `150 mV` typ for 20/50 V/V (`100 mV` for 100 V/V); Note 4 states output is internally clamped not to exceed `12 V`.
+- `swing_low`: p. 3 first row is `IOUT = 10 µA` (`2.6 mV` typ); second row `IOUT = 100 µA` is `9 mV` typ / `65 mV` max. `bandwidth` at `VSENSE = 6.25 mV` is `50 kHz` typ. `settling` (`20 µs` typ) is specified for `Gain = 20 V/V` only.
+- `input_ohms`: `RG1 = RG2 = 100 kΩ` shown inside the block diagram (Fig. 1, p. 6). `OUT` output resistance `ROUT = 1.5 Ω` typ; saturation recovery time `0.1 ms` typ (p. 3).
+- `case.csv`: outline `21-0057` Rev G (`5L SOT23`, `U5-1`/`U5-2`, JEDEC `MO178` var. AA, p. 11). Page 9 cites external land pattern `90-0174` (not included in this PDF), so `land_*` are `-`.

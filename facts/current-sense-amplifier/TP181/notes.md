@@ -1,0 +1,9 @@
+- Source: 3PEAK `Datasheet_TP181.pdf`, code `AA20260409A4`, `Rev.A.4` (2026-04-20), 18 pages.
+- p.12 notes inputs withstand up to 36 V unpowered, but `bias_when_off` is not printed. `TP181A1-CR`/`A2-CR` share all ratings except `gain`, `bandwidth`, and `input_ohms`.
+- Abs max (p.5) gives no voltage limits for `REF` or `OUT`; current limits are `+IN/-IN` `±10 mA`, `OUT` `±35 mA`, supply pins `±60 mA`. `ESD` CDM is `±2 kV` (p.5).
+- Thermal (p.5): `θJC = 80 C/W` without top/bottom side specified; omitted from `theta_jc_bottom` because SOT-363 has no bottom thermal pad.
+- Temperature (p.7): `Specified Range` is `-40C..125C` (matches p.1 & p.5 `TA`), while `Operating Range` lists `-55C..150C`.
+- `gain_drift` (`GE TC`, p.6) prints `3` typ / `10` max with unit `ppm` (typo for `ppm/°C`; p.1 Features confirms `10-ppm/°C max`).
+- `gain_error` (p.6) prints `±0.1%` typ, `±1%` max over `-40C..125C` at `VSENSE=-5..5 mV`; recorded as `-1 / 0.1 / 1 %`. `sense_range` is not formally rated in the EC table.
+- `input_ohms` (`R3`, `R4` from Table 1, p.1): `20 kohm` (A1), `10 kohm` (A2), `5 kohm` (A3); `R1`, `R2` are `1 Mohm`.
+- `SOT-363` (SC70-6, p.15): `height` uses total mounted height `A` (`0.850..1.100 mm`); `A1=0.000..0.100 mm`, `A2=0.800..1.000 mm`. No recommended land pattern drawing is included.
