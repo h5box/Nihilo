@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+ERS1JM221G16OT,volts,,-,63V,3
+ERS1KM101G16OT,volts,,-,100V,4
+ERS1JM471K20OT,volts,,-,63V,3
+ERS1KM221K20OT,volts,,-,100V,4
+all,ambient,,-40C,105C,1

@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,-
+title,N-Channel PowerTrench MOSFET,,,,,2
+document,FDBL0150N80,,,,,2
+revision,1.2,,,,,2
+date,July 2016,,,,,2
+address,https://www.onsemi.com/download/data-sheet/pdf/fdbl0150n80-d.pdf,,,,,-
+sha256,853ea2588ac5d26a3bd95af53800aa668e8c8382a9ecd65bc29b4cb22d45318e,,,,,-
+pages,8,,,,,-
+number,FDBL0150N80,MO-299A,-,-,-,2

@@ -1,0 +1,45 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,electrolyte,-,-,-,1
+ERS1JM221G16OT,capacitance,-,220,-,uF,-,3
+ERS1KM101G16OT,capacitance,-,100,-,uF,-,4
+ERS1JM471K20OT,capacitance,-,470,-,uF,-,3
+ERS1KM221K20OT,capacitance,-,220,-,uF,-,4
+all,tolerance,-20,-,20,%,-,1
+all,esr,-,-,-,ohm,-,-
+all,esr_cold,-,-,-,ohm,-,-
+ERS1JM221G16OT,loss,-,-,0.09,x,f=120Hz; 20C tan delta,1
+ERS1KM101G16OT,loss,-,-,0.08,x,f=120Hz; 20C tan delta,1
+ERS1JM471K20OT,loss,-,-,0.09,x,f=120Hz; 20C tan delta,1
+ERS1KM221K20OT,loss,-,-,0.08,x,f=120Hz; 20C tan delta,1
+all,ripple,-,-,-,A,-,-
+all,ripple_low,-,-,-,A,-,-
+ERS1JM221G16OT,ripple_factor,-,0.50,-,x,f=120Hz,1
+ERS1JM221G16OT,ripple_factor,-,0.85,-,x,f=1kHz,1
+ERS1JM221G16OT,ripple_factor,-,0.94,-,x,f=10kHz,1
+ERS1JM221G16OT,ripple_factor,-,1.00,-,x,f=100kHz,1
+ERS1KM101G16OT,ripple_factor,-,0.40,-,x,f=120Hz,1
+ERS1KM101G16OT,ripple_factor,-,0.75,-,x,f=1kHz,1
+ERS1KM101G16OT,ripple_factor,-,0.90,-,x,f=10kHz,1
+ERS1KM101G16OT,ripple_factor,-,1.00,-,x,f=100kHz,1
+ERS1JM471K20OT,ripple_factor,-,0.50,-,x,f=120Hz,1
+ERS1JM471K20OT,ripple_factor,-,0.85,-,x,f=1kHz,1
+ERS1JM471K20OT,ripple_factor,-,0.94,-,x,f=10kHz,1
+ERS1JM471K20OT,ripple_factor,-,1.00,-,x,f=100kHz,1
+ERS1KM221K20OT,ripple_factor,-,0.50,-,x,f=120Hz,1
+ERS1KM221K20OT,ripple_factor,-,0.85,-,x,f=1kHz,1
+ERS1KM221K20OT,ripple_factor,-,0.94,-,x,f=10kHz,1
+ERS1KM221K20OT,ripple_factor,-,1.00,-,x,f=100kHz,1
+ERS1JM221G16OT,leakage,-,-,138.6,uA,after=2min; 0.01CV at 20C,1
+ERS1KM101G16OT,leakage,-,-,100,uA,after=2min; 0.01CV at 20C,1
+ERS1JM471K20OT,leakage,-,-,296.1,uA,after=2min; 0.01CV at 20C,1
+ERS1KM221K20OT,leakage,-,-,220,uA,after=2min; 0.01CV at 20C,1
+all,surge,-,-,-,V,-,-
+ERS1JM221G16OT,life,-,7000,-,h,t=105C,1
+ERS1KM101G16OT,life,-,7000,-,h,t=105C,1
+ERS1JM471K20OT,life,-,10000,-,h,t=105C,1
+ERS1KM221K20OT,life,-,10000,-,h,t=105C,1
+ERS1JM221G16OT,diameter,-,10,10.5,mm,-,1
+ERS1KM101G16OT,diameter,-,10,10.5,mm,-,1
+ERS1JM471K20OT,diameter,-,13,13.5,mm,-,1
+ERS1KM221K20OT,diameter,-,13,13.5,mm,-,1
+all,vent,-,no,-,-,-,-

@@ -1,0 +1,7 @@
+part,pad,name,kind
+39281023,1,P1,passive
+39281023,2,P2,passive
+39281043,1,P1,passive
+39281043,2,P2,passive
+39281043,3,P3,passive
+39281043,4,P4,passive
