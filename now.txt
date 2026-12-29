@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-attacks: 417 of 638 runs after 2.3 h, waiting for `tolerance resistors low capacitors low chips low supply low` (40 min so far), `tolerance resistors high capacitors high chips high supply high` (36 min so far), `tolerance device 1` (35 min so far) and 1 more
-418/638 attacks, `tolerance resistors low capacitors low chips low supply low` is under way for 40 min, last tolerance resistors high capacitors high chips high supply high
-420/638 attacks, `tolerance resistors low capacitors low chips low supply low` is under way for 40 min, last tolerance device 3
-434/638 attacks, about 64 min left, last tolerance device 15
-440/638 attacks, about 61 min left, last tolerance device 22
+482/638 attacks, about 47 min left, last stimulus imu.accel_bias at -4
+attacks: 483 of 638 runs after 2.5 h, waiting for `stimulus imu.accel_bias from end to end` (69 s so far), `stimulus imu.gyro_bias at -4` (48 s so far), `stimulus imu.gyro_bias at 4` (32 s so far) and 1 more
+484/638 attacks, about 46 min left, last stimulus imu.gyro_bias at -4
+487/638 attacks, about 45 min left, last stimulus imu.gyro_bias from end to end
+493/638 attacks, about 43 min left, last stimulus imu.noise at 3
