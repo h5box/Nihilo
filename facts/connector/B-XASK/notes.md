@@ -1,0 +1,8 @@
+- Official JST catalog sheet from jst.com (`2025/06/eXA-WB.pdf`; PDF ModDate 2024-03-12); no printed doc number, rev, or date.
+- `B02B-XASK-1-A` and `B03B-XASK-1-A` have a polarizing boss (`φ1` mm, `1.5` mm down, `1.6` mm right/back of pin 1); `B04B-XASK-1` has no boss.
+- PCB layout (p.1) is viewed from the mounting surface: contact holes `φ0.9` (+0.1/-0), boss hole `φ1.2` (+0.1/-0), no copper pad sizes printed.
+- Both front and back walls lie `3.2` mm from the pin row (`6.4` mm total), with the notched front wall (6.5 mm high) recessed at the base; rotated 180 deg so the solid taller back wall (8.8 mm, boss side) is below the pin row, pin 1 is `left`.
+- `3 A` rating applies with AWG #22 or #20 wire; `-25C` to `+85C` includes current self-heating; wire range spans `SXA-001T-P0.6` (#28-#22) and `SXA-01T-P0.6` (#24-#20).
+- Wire-to-board connector, so `mated_height` is `-`; reference mated height with standard housing `XAP-xxV-1` is `11.3` mm (p.1).
+- Applicable PCB thickness is `1.6` mm (p.1); contact resistance after environmental tests is `20 mΩ` max; insulation resistance is `1,000 MΩ` min.
+- `(LF)(SN)` is marked on the label rather than in the p.4 table (p.4 Note 1). N-type white-resin versions (`B02B-XASK-1N-A`, `B03B-XASK-1N-A`, `B04B-XASK-1N`) share identical outline dimensions (p.5).

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,JST,,,,,1
+title,PA FAMILY SERIES/PA•PAF•PAL CONNECTOR,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://docs.rs-online.com/baa1/0900766b81599ecc.pdf,,,,,-
+sha256,34dddc2de41647c34ce4999775a7ead52534b91d6d4b0a876cac68914c2bc9be,,,,,-
+pages,12,,,,,-
+number,B02B-PASK(LF)(SN),top-2,-25C..85C,box 1000,-,6
+number,B04B-PASK-1(LF)(SN),top-4-boss,-25C..85C,box 1000,contacts=4,6

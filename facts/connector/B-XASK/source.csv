@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,JST,,,,,1
+title,XA CONNECTOR 2.5 mm pitch/Wire-to-Board connectors/Crimp style and Mating style,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.jst.com/wp-content/uploads/2025/06/eXA-WB.pdf,,,,,-
+sha256,83e5ed408191ddfc0f3588a658a7bc1c61f0d62d5548b8b679d7bf62bac2a4c5,,,,,-
+pages,8,,,,,-
+number,B02B-XASK-1-A(LF)(SN),top-2-boss,-25C..85C,box 1000,-,4
+number,B03B-XASK-1-A(LF)(SN),top-3-boss,-25C..85C,box 400,contacts=3,4
+number,B04B-XASK-1(LF)(SN),top-4,-25C..85C,box 400,contacts=4,4

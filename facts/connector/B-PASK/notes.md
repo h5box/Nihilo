@@ -1,0 +1,9 @@
+- Official JST PA FAMILY SERIES/PA•PAF•PAL CONNECTOR sheet served via RS Online; no document number, revision, or date is printed on the pages (PDF metadata CreationDate 2016-07-26).
+- Both parts are top-entry shrouded headers: B02B-PASK has no boss; B04B-PASK-1 has a dia 0.8 mm locating boss (1.2 mm below seating plane) 1.5 mm right of contact 1 and 1.7 mm toward the back wall (non-plated hole dia 1.1 +0.1/-0 mm).
+- Seen from above with the larger body side (front latch window, 5.9 mm tall wall) pointing down, contact 1 is on the right (matching the page 3 PCB layout viewed from the mounting side and page 6 front view).
+- PCB contact holes are dia 0.7 +0.1/-0 mm at 2 +/-0.05 mm pitch; copper pad sizes are not specified. Recommended PCB thickness is 1.6 mm.
+- limits.csv and values.csv follow the first specification block on page 1 (PA Connector Standard type, mating with PAP-xxV-S): 3 A (AWG #22), 250 V, -25C..85C (including current temperature rise), 10 mohm initial (20 mohm after environmental tests), AWG 22..28, 800 VAC/min.
+- Page 2 shows these headers also mate with Retainer-mountable type (3 A, 100 V, 15 mohm initial, AWG 26..22) and PAF IDC type (1.0 A, 100 V, 15 mohm initial, AWG 26).
+- Mated height with standard PAP-xxV-S receptacle is 9.9 mm (page 3), left blank in values.csv because this is a wire-to-board connector.
+- Page 1 lists UL E60389 and CSA LR20812 without separate current/voltage tables. Label suffix (LF)(SN) indicates RoHS compliance (page 6).
+- B02B-PAFYK-A (2-pin vivid yellow PA66 without boss) is also in the page 6 table and omitted here as a different material/color variant.

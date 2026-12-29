@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Alpha & Omega Semiconductor,-,-,-,-,1
+title,AOTL66608 60V N-Channel AlphaSGT,-,-,-,-,1
+document,-,-,-,-,-,1
+revision,1.1,-,-,-,-,1
+date,July 2025,-,-,-,-,1
+address,https://www.aosmd.com/res/data_sheets/AOTL66608.pdf,-,-,-,-,-
+sha256,b2edeaca742f1458aa429754b76bcc704b77db5747a000d45c0d9a371fd0ea09,-,-,-,-,-
+pages,6,-,-,-,-,-
+title_b,TOLLA PACKAGE OUTLINE,-,-,-,-,B1
+document_b,PO-00272,-,-,-,-,B1
+revision_b,F,-,-,-,-,B1
+date_b,-,-,-,-,-,-
+address_b,https://www.aosmd.com/sites/default/files/res/packaging_information/TOLLA.pdf,-,-,-,-,-
+sha256_b,34cf2401384f2be419783e46ca214a3ff1a55052fc6c678d9fb73734bcf14502,-,-,-,-,-
+pages_b,1,-,-,-,-,-
+number,AOTL66608,TOLLA,-,reel 2000,-,1

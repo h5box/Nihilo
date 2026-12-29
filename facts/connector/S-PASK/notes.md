@@ -1,0 +1,8 @@
+- Official JST PA family datasheet from RS Online mirror (`0900766b81599ecc.pdf`, PDF ModDate 2016-08-01); no doc number, rev, or date printed.
+- Both `S02B-PASK-2` and `S04B-PASK-2` have **two** symmetric plastic bosses (`φ1.1` +0.1/-0 holes at `1.5±0.05` mm outside end pins and `2.1±0.05` mm toward the mating opening, p.3).
+- PCB layout (p.3) is viewed from the mounting surface with opening pointing up (Circuit No. 1 right); rotated 180 deg with opening pointing down, Circuit No. 1 is `left` (p.6).
+- `edge` = `8.2` mm from pin row to front mating edge (p.3); mated height with `PAP-xxV-S` is `7` mm (p.3), header body height is `6.5` mm and depth `11.7` mm (p.6).
+- Pin square width is not printed on the side-entry drawings (p.6); top-entry/bottom-entry drawings of the same series show `□0.5` mm.
+- Ratings are for PA Standard type (`PAP-xxV-S`): `3 A` (AWG #22), `250 V`, `10 mΩ` max initial, `800 VAC/min`, `-25C..+85C` incl. current rise. Mating with `PARP-xxV` (retainer) drops rating to `100 V` / `15 mΩ` / AWG #26-#22; mating with `PAF` IDC drops to `1.0 A` / `100 V` / `15 mΩ` (p.1).
+- UL Recognized `E60389` and CSA Certified `LR20812` listed on p.1 without separate rating tables.
+- `(LF)(SN)` is marked on the label rather than in the p.6 table; applicable PCB thickness is `1.6` mm (p.1).

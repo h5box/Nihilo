@@ -1,0 +1,9 @@
+- Package is `TOLLA` (8 leads + exposed drain tab `EP` = 9 pads), documented in separate AOS outline `TOLLA.pdf` (`PO-00272` Ver. F), not `TOLL.pdf` (`PO-00251`).
+- On `lands.csv` (origin at printed crosshair on p. B1, top view): source pads 2–8 are joined by a 0.70 mm continuous copper bridge across the top (`y = -4.63` to `-3.93`, spanning `x = -3.40` to `+4.80`, total width `8.20 mm`) with six 0.20×1.91 mm bottom relief slots separating the 7 fingers.
+- `EP` (`D`) copper pad outer box is `10.20 × 7.45 mm` (`x = -5.10..+5.10`, `y = -0.81..+6.64`); both sides have a `0.65 × 2.95 mm` inward notch from `y = 2.04` to `4.99` (narrowed width `8.90 mm`, `4.45 mm` from center).
+- In `case.csv`, `below_along` uses the toleranced `7.40..7.60 mm` (bracketed ref is `(8.50) mm`); `below_across` uses `6.55..6.75 mm` (ref `(7.15) mm`). `land_*` are `-` because `lands.csv` is supplied.
+- `amps` (`73.5 A`, `IDSM`) and `watts` (`8.3 W`, `PDSM`) are ambient ratings at `TA=25C` on `1 in^2` FR-4 2 oz Cu (p. 1); Note A (p. 2) states `PDSM` uses `RθJA t≤10s` (typ `10`, max `15 C/W`) and `TJ(MAX)=150C`, while `theta-ja` takes steady-state typ `35 C/W` (max `45 C/W`) per rule.
+- `case_amps` (`400 A` at `TC=25C`) is marked package-limited (Note G, p. 2); `PD` at `TC=25C` is `500 W`. Only one `ID` rating is printed so `case_amps_package` is `-`.
+- Capacitance (`Ciss`/`Coss`/`Crss`) is measured at `f=200 kHz`, not the usual `1 MHz` (p. 2).
+- `IDM` (`1300 A`) is rated at `Tp=130 us`; `IAS` is `95 A` and `EAS` is `1354 mJ` at `L=0.3 mH` (p. 1).
+- `TOLLA.pdf` prints no revision date (`date_b=-`); `AOTL66608.pdf` (Rev. 1.1, July 2025) prints no document number (`document=-`).

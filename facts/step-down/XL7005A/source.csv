@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,XLSEMI,,,,,1
+title,0.4A 150KHz 100V Buck DC to DC Converter,,,,,1
+document,-,,,,,-
+revision,1.9,,,,,1
+date,-,,,,,-
+address,https://www.xlsemi.com/datasheet/XL7005A-EN.pdf,,,,,-
+sha256,b2864a87a37cc04b24c4f6e9f4b3b08caea5537ba4f2167712ff92a5b5e685ef,,,,,-
+pages,10,,,,,-
+number,XL7005A,SOP8-EP,-,reel 4000,-,4

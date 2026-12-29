@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,JST,,,,,1
+title,PA FAMILY SERIES/PA•PAF•PAL CONNECTOR 2.0mm pitch/Wire-to-board (Crimp style/IDC) / Wire-to-wire (Crimp style/IDC),,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://docs.rs-online.com/baa1/0900766b81599ecc.pdf,,,,,-
+sha256,34dddc2de41647c34ce4999775a7ead52534b91d6d4b0a876cac68914c2bc9be,,,,,-
+pages,12,,,,,-
+number,S02B-PASK-2(LF)(SN),side-2,-25C..85C,box 1000,-,6
+number,S04B-PASK-2(LF)(SN),side-4,-25C..85C,box 500,contacts=4,6
