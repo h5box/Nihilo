@@ -43,6 +43,12 @@ static const double HOURS[] = {0, 4, 12, 24};
 #define AMPS_GAIN 15e3
 #define VOLTS_GAIN 60e3
 #define COIL_MOST 5.0
+/* Once the current has stayed the same for so many periods, by A in each, it looks once in a TICK, or when one of the
+ * voltages between which the coil lies has moved, V: 4 mV are some 30 mA there. */
+#define CALM_PERIODS 16
+#define CALM_AMPS 0.2e-3
+#define CALM_COIL 2e-3
+#define MOVES 4e-3
 #define TRANSITION 19e-9 /* s: with VSYS and the current of the coil this is lost in every period */
 
 typedef enum mode { WAITS, CHARGES, RESTS, FILLED } mode;
@@ -51,12 +57,14 @@ typedef struct chip {
     uint8_t mode;
     bool three, on, linear, trickles, flat, too_hot, over, high_too_much, wrong, late;
     bool upper, lower;
+    bool averaged;                           /* the stage gives the mean of its periods */
     double full, weak, most_in, amps, hours; /* as set */
     double hold;                             /* A that the coil shall have */
     double coil, from, share, owed;          /* A, V behind the coil, of the high side, A x periods */
     double into, warmth, drawn, ohms;        /* A into the battery, C above the air */
     nh_time tick, begun, few_since, rest_since;
     uint32_t ticks;
+    int calm;
 } chip;
 
 static double between(double x, double low, double high) {
@@ -144,6 +152,8 @@ static double wanted(nh_part *p, chip *c, double out) {
 static void step(nh_part *p, chip *c) {
     double in = nh_volts(p, PIN_VIN), sys = nh_volts(p, PIN_VSYS), out = nh_volts(p, PIN_VOUT);
     double want = wanted(p, c, out), coil = nh_amps(p, ELEMENT_SENSE);
+    int calm = c->calm;
+    c->calm = 0;
     if (in < c->weak - 0.15) {
         stop(p, c, WAITS);
         return;
@@ -172,8 +182,13 @@ static void step(nh_part *p, chip *c) {
     rate = other < rate ? other : rate;
     c->hold = c->high_too_much ? 0 : between(c->hold + rate * STEP, 0, COIL_MOST);
 
-    /* Less than half of the ripple: some periods with that much, and pauses. */
-    double half = sys > in ? in * (1 - in / sys) * STEP / HENRIES / 2 : 0, least = 1.1 * half + 0.05;
+    /* Less than half of the ripple: some periods with that much, and pauses. Where the stage is an average, so are
+     * they: without a ripple the coil may have any mean. At the end of a period the high side conducts, if it switches.
+     */
+    if (c->on && c->share < 0.9)
+        c->averaged = nh_volts(p, PIN_LX) < (1 + c->share) / 2 * sys;
+    double half = sys > in ? in * (1 - in / sys) * STEP / HENRIES / 2 : 0,
+           least = (c->averaged ? 0 : 1.1 * half) + 0.05;
     c->owed = between(c->owed + c->hold - (c->on ? coil : 0), -5 * half, 5 * half);
     bool on = !c->high_too_much && sys > out - 0.1 && (c->hold >= least || c->owed > (c->on ? 0 : 3 * half));
     if (on) {
@@ -186,6 +201,9 @@ static void step(nh_part *p, chip *c) {
             p, c,
             between((c->from - 0.4 * HENRIES * ((c->hold > least ? c->hold : least) - coil) / STEP) / sys, 0.05, 0.98));
     }
+    bool steady = on && c->on && c->hold >= least && rate * STEP < CALM_AMPS && -rate * STEP < CALM_AMPS &&
+                  coil - c->coil < CALM_COIL && c->coil - coil < CALM_COIL;
+    c->calm = steady ? calm + 1 : 0;
     stage(p, c, on);
     c->coil = coil;
     double lost = TRANSITION / STEP * sys * (coil > 0 && on ? coil : 0);
@@ -283,7 +301,9 @@ static void next(nh_part *p, chip *c) {
     nh_time soon = ((now + early) / PERIOD + 1) * PERIOD - early;
     /* A battery that is full already takes nothing. */
     bool quiet = c->mode != CHARGES || (!c->on && !c->linear && c->hold <= 0 && nh_volts(p, PIN_VOUT) > c->full);
-    nh_wake_at(p, quiet || soon > c->tick ? c->tick : soon);
+    bool calm = c->calm > CALM_PERIODS && nh_call_when(p, PIN_VIN, MOVES) && nh_call_when(p, PIN_VSYS, MOVES) &&
+                nh_call_when(p, PIN_VOUT, MOVES);
+    nh_wake_at(p, quiet || calm || soon > c->tick ? c->tick : soon);
 }
 
 static void power(nh_part *p, void *state, bool on) {

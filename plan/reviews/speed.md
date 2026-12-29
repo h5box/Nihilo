@@ -177,4 +177,8 @@ Until then `--effort 1` serves for drafts.
   2300 times a second, and each end sets the filters of the battery ringing. Work there fell by 22 %, in `gripper/board` it grew by 8 to 10 %, in 25 other scenarios
   nothing changed. That is not worth 280 lines, and it is not in the program.
 - What would help is a formula that begins again after a corner without small steps: one that needs no points of before and has its own measure of the error.
-- `nh_call_when()` always says no in the circuit of a whole board, so a converter that has found its rest still looks at its output 400000 times a second.
+- Done 29 December: `nh_call_when()` said no in the circuit of a whole board, so a converter that had found its rest still looked at its output 400000 times a
+  second. In `Fast` it calls now. The duck loses 15 % of its work by that, for its controller wakes the converter again and again.
+- Done 29 December: the IP2326 of `examples/blower/grip`, whose `charges-to-the-end` took 2665 s, steps up in groups of periods with pauses at such a current. In `Fast`
+  the mean of the pulses is the mean of the groups as well, and it looks once in a millisecond once the current has settled: `charges-at-1a5` takes 10 s in place of 138 s,
+  the supply gives 0.7 % less, and no net of the board is off by more than 0.6 mV on the average.

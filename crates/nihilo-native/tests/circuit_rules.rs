@@ -567,6 +567,40 @@ fn levels_that_are_no_doubt() {
     }
 }
 
+/// Whoever asks to be called when a pin has moved is called once, at the moment that the formula of an RC network names, whichever way
+/// that is solved, and on a supply that a load pulls down as well. The final word looks for itself.
+#[test]
+fn a_pin_that_has_moved_calls() {
+    for (way, kind) in WAYS {
+        let mut b = Bench::new();
+        b.supply("V3V3", 3.3);
+        b.source("host", "V3V3", 3.3, 1.0);
+        b.capacitor("bulk", "V3V3", "GND", 100e-6);
+        b.element("load", Load, &["V3V3", "GND"], &[("amps", 0.0), ("volts_min", 0.1)]);
+        b.source("hand", "IN", 1.0, 1e3);
+        b.element("c", Capacitor, &["IN", "GND"], &[("farads", 1e-6), kind[0], kind[1]]);
+        let pins = |i| {
+            vec![(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND")), (io("P", PinKind::Input), i)]
+        };
+        let (u, w) = (b.chip("u", Some("VDD"), 2.0, 1.8, &pins(Some("IN"))), b.chip("w", Some("VDD"), 2.0, 1.8, &pins(None)));
+        let d = Device::of(&b);
+        let mut s = Script::default();
+        // tau = 1 ms: from 1 V to 1.5 V on the way to 3 V, and 100 mV of a supply on its way down by 0.3 A x 1 ohm with 0.1 ms.
+        s.at(10e-3, at_once(d.param("hand.e.volts"), 3.0)).at(20e-3, at_once(d.param("load.e.amps"), 0.3));
+        let asks =
+            format!("9900000000 eye {} 0.5\n9900000000 eye {} 0.1\n9900000000 eye {} 0.1\n", d.pin("u.P"), d.pin("w.VDD"), d.pin("w.P"));
+        let text = format!("{}{asks}", measured(&s, 30e-3));
+        let run = d.run(&text, &["fast"]);
+        assert_eq!(run.error(), None, "{way}");
+        let (first, second) = (run.answers("moved", u), run.answers("moved", w));
+        assert_eq!((first.len(), second.len()), (1, 1), "{way}: {first:?} {second:?}");
+        near(way, first[0].0 as f64 * 1e-12, 10e-3 + 1e-3 * (2.0f64 / 1.5).ln(), 0.5e-6);
+        near(way, second[0].0 as f64 * 1e-12, 20e-3 + 0.1e-3 * (0.3f64 / 0.2).ln(), 1e-6);
+        let exact = d.run(&text, &["exact"]);
+        assert!(exact.answers("moved", u).is_empty() && exact.answers("eye", d.pin("u.P"))[0].1 == [0.0], "{way}");
+    }
+}
+
 /// On its way up a supply takes its signals along; what they do then says nothing
 /// about their drivers.
 #[test]

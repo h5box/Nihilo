@@ -389,6 +389,11 @@ One of more than 10 ns also ends where protection starts or stops to conduct, be
 no parabola goes round such a corner. The rule for diodes and transistors, too, is for
 steps of more than 10 ns.
 
+A model that would look at a voltage again and again asks `nh_circuit_eye()` to be told when it has moved by so
+much, for some 1 ns; no step is made for that, only the moment is looked for on the way that the net goes anyhow. A
+signal sees its supplies `band` too high or too low, so nobody is promised less than that, and in `Exact` nobody
+is promised anything: there every model looks for itself.
+
 Newton iterates until every node moves by less than 10 µV, and every sixth time goes half the
 way, so that no two points can send it to each other for ever. What is inside a capacitor whose
 capacitance depends on its voltage stops at 0 before it goes to the other side: from there the

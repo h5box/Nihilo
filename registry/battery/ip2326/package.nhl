@@ -14,7 +14,7 @@ use passive
 // Left out: it does not ask at DP and DM for more than 5 V, but takes what there is at VIN.
 // The end after hours is not among the tests.
 // That it steps up in groups of periods with pauses between them at a small current is an estimate, too: the sheet does not
-// say how it goes on there. A port of a computer sees that as pulses.
+// say how it goes on there. A port of a computer sees that as pulses. `sim` counts with the mean of them, `sim --exact` shows them.
 part Ip2326 {
     class other
     brief "IP2326, 1.5 A, QFN-24"

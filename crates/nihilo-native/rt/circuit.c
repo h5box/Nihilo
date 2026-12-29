@@ -185,6 +185,8 @@
 #define FAINT 1e-7
 /* What rounding makes of a sum of currents, A. */
 #define TRACE 1e-12
+/* ps by which a part may hear late that a pin has moved. */
+#define NEARLY 1000
 /* A supply whose loads answer it with this share of what holds it needs to be asked
  * again and again. */
 #define TOUCHY 0.1
@@ -279,6 +281,7 @@ typedef struct cluster_state {
     bool constant; /* or at least the latter holds */
     bool still;    /* hardly moved in the last step */
     bool clamped;  /* protection conducts, or did at the last point */
+    int eyed;      /* so many pins whose part wants to hear when they move */
     uint64_t work; /* its part of nh_circuit.work since the measurement began */
 } cluster_state;
 
@@ -503,6 +506,8 @@ typedef struct pin_state {
     double doubtful;
     double apart; /* see nh_pin_stats */
     int apart_from;
+    double from,
+        by; /* V: its part wants to hear when it is so far from there; `by` is 0 if not, `from` NAN until known */
 } pin_state;
 
 typedef struct watch_state {
@@ -653,7 +658,7 @@ static int form_meters(void) {
 
 /* Twice what can happen at one time. */
 static int queue_length(void) {
-    return 2 * (nh_design.parts + nh_design.pins);
+    return 3 * nh_design.parts + 2 * nh_design.pins;
 }
 
 /* Everything whose size depends on the design lies behind the struct. */
@@ -721,6 +726,7 @@ static int queue_length(void) {
     X(injection_state, injection, nh_design.nets)                                                                      \
     X(param_state, param, nh_design.params)                                                                            \
     X(int, switched, nh_design.parts)                                                                                  \
+    X(int, eyed, nh_design.pins) /* pins with pin_state.by, see nh_circuit_eye() */                                    \
     X(queued, queue, queue_length())
 
 /* A gate that nothing may hold, since the last reset. */
@@ -764,7 +770,7 @@ struct nh_circuit {
     nh_time first;  /* when the one in front of the tree of due times is due, */
     int front;      /* its leaf, which is not due as far as the tree knows, */
     int injections; /* that act now */
-    int queued, polled;
+    int queued, polled, eyes;
     /* The low-pass before the peaks at the time `clock`, see set_clock(). */
     nh_time clock;
     uint64_t era;
@@ -775,6 +781,7 @@ struct nh_circuit {
     uint64_t stamps;  /* given out */
     uint64_t solves;  /* calls of a solver */
     uint64_t work;    /* see nh_circuit_work() */
+    bool calls;       /* says when a pin has moved, see nh_circuit_eye() */
     bool averaged;    /* bridges with a coil behind them do not switch, see analog.md */
     bool failed;
     bool silent; /* a copy that is only measured: no curves */
@@ -3167,6 +3174,40 @@ static bool is_pausing(const nh_circuit *c, int w) {
     return d->kind == NH_POWERED && watch_of(c)[w].high && !part_of(c)[d->index].on;
 }
 
+/* When this pin has moved as far as its part wants to hear of, or NH_NEVER. Until the next point of its cluster or
+ * corner of its way a net goes one way only, or nearly. */
+static nh_time strays_at(nh_circuit *c, int k, int pin, nh_time t) {
+    const cluster_state *s = &cluster_of(c)[k];
+    pin_state *q = &pin_of(c)[pin];
+    int p = nh_design.net[nh_design.pin[pin].net].at;
+    double v = value_at(c, k, p, t);
+    if (isnan(q->from))
+        q->from = v;
+    if (fabs(v - q->from) >= q->by)
+        return t;
+    nh_time high = s->closed || s->several ? earlier(s->arrives, earlier(s->bend, s->piece)) : s->end, low = t;
+    if (high == NH_NEVER || high <= t || fabs(value_at(c, k, p, high) - q->from) < q->by)
+        return NH_NEVER;
+    while (high - low > NEARLY) {
+        nh_time half = low + (high - low) / 2;
+        if (fabs(value_at(c, k, p, half) - q->from) < q->by)
+            low = half;
+        else
+            high = half;
+    }
+    return high;
+}
+
+static nh_time aim_eyes(nh_circuit *c, int k, nh_time t) {
+    nh_time first = NH_NEVER;
+    for (int i = 0; i < c->eyes; i++) {
+        int pin = eyed_of(c)[i];
+        if (nh_design.net[nh_design.pin[pin].net].cluster == k)
+            first = earlier(first, strays_at(c, k, pin, t));
+    }
+    return first;
+}
+
 /* Finds out when the watches of a cluster are going to switch, from time t on, and when
  * parts have paused long enough. Returns the first of these moments. */
 static nh_time aim(nh_circuit *c, int k, nh_time t) {
@@ -3197,7 +3238,7 @@ static nh_time aim(nh_circuit *c, int k, nh_time t) {
         cross_of(c)[i] = cross;
         first = earlier(first, cross);
     }
-    return first;
+    return s->eyed ? earlier(first, aim_eyes(c, k, t)) : first;
 }
 
 /* The same for a net in closed form that is about to set out from its last point, and with nothing
@@ -3885,7 +3926,7 @@ static bool sleeps_on(nh_circuit *c, int k, int p, double v, nh_time t) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     cluster_state *s = &cluster_of(c)[k];
     if (s->several || s->stale || !s->cells || s->paths < 0 || !s->shown || s->arrives > t ||
-        (s->doubtful | s->clamped) || s->guards || due_at(c, cluster_leaf(k)) != NH_NEVER)
+        (s->doubtful | s->clamped) || s->guards || s->eyed || due_at(c, cluster_leaf(k)) != NH_NEVER)
         return false;
     form_state *f = form_now(c, k);
     rail_state *rail = rail_of(c) + s->form * nh_design.positions + p;
@@ -7231,7 +7272,7 @@ static void plan_closed(nh_circuit *c, int k) {
     show_form(c, k, was);
     s->left = 1;
     s->bend = f->bends ? find_bend(c, k, NH_NEVER) : NH_NEVER;
-    set_cluster_due(c, k, s->cells ? aim_cells(c, k) : aim(c, k, s->at));
+    set_cluster_due(c, k, s->cells && !s->eyed ? aim_cells(c, k) : aim(c, k, s->at));
 }
 
 static void plan_steps(nh_circuit *c, int k) {
@@ -7293,7 +7334,7 @@ static void plan(nh_circuit *c) {
 
 /* ----------------------------------------------------------------- events */
 
-enum { GOES_OFF, COMES_ON, EDGE };
+enum { GOES_OFF, COMES_ON, EDGE, MOVED };
 
 static void enqueue(nh_circuit *c, int class, int major, int minor, nh_event event) {
     queued *q = queue_of(c);
@@ -7357,6 +7398,31 @@ static nh_time flip_cells(nh_circuit *c, int k, nh_time t) {
         next = earlier(next, at);
     }
     return next;
+}
+
+static void look_away(nh_circuit *c, int part) {
+    int *eyed = eyed_of(c);
+    for (int i = c->eyes - 1; i >= 0; i--) {
+        const nh_pin_def *d = &nh_design.pin[eyed[i]];
+        if (d->part != part)
+            continue;
+        pin_of(c)[eyed[i]].by = 0;
+        cluster_of(c)[nh_design.net[d->net].cluster].eyed--;
+        eyed[i] = eyed[--c->eyes];
+    }
+}
+
+/* Tells the parts whose pins on this cluster have moved until now as far as they wanted to hear of. */
+static void watch_out(nh_circuit *c, int k, nh_time t) {
+    for (int i = 0; cluster_of(c)[k].eyed > 0 && i < c->eyes; i++) {
+        const nh_pin_def *d = &nh_design.pin[eyed_of(c)[i]];
+        if (nh_design.net[d->net].cluster != k || strays_at(c, k, eyed_of(c)[i], t) > t)
+            continue;
+        int part = d->part;
+        look_away(c, part);
+        enqueue(c, MOVED, part, 0, (nh_event){NH_EV_MOVED, part, false});
+        i = -1;
+    }
 }
 
 /* Looks again when the cells of a cluster will switch, whose voltages go on as
@@ -7690,6 +7756,7 @@ static void switch_off(nh_circuit *c, int part, nh_time t) {
         if (nh_design.pin[nh_design.pair[i].pin[0]].part == part)
             set_pair(c, i, &(nh_half){0}, t);
     }
+    look_away(c, part);
     enqueue(c, GOES_OFF, part, 0, (nh_event){NH_EV_POWER, part, false});
 }
 
@@ -7831,10 +7898,16 @@ static void run_supply(nh_circuit *c, int u, nh_time t) {
     const cluster_state *s = &cluster_of(c)[u];
     if (flip_cells(c, u, t) <= t)
         flip_supplies(c, u, t);
+    if (s->eyed && !s->stale)
+        watch_out(c, u, t);
     for (int i = 0; i < supply_of(c)[u].joined && !s->stale; i++) {
         int k = members_of(c, u)[i];
         if (due_at(c, cluster_leaf(k)) <= t && flip_cells(c, k, t) <= t)
             flip_supplies(c, k, t);
+        if (cluster_of(c)[k].eyed && !cluster_of(c)[k].stale && due_at(c, cluster_leaf(k)) <= t) {
+            watch_out(c, k, t);
+            set_cluster_due(c, k, aim(c, k, t));
+        }
     }
     if (s->stale)
         return;
@@ -7869,6 +7942,10 @@ static void run_signal(nh_circuit *c, int k, nh_time t) {
     }
     if (s->stale)
         return;
+    if (s->eyed) {
+        watch_out(c, k, t);
+        next = earlier(next, aim_eyes(c, k, t));
+    }
     if (s->closed && s->bend <= t)
         find_bend(c, k, t);
     if (s->closed ? earlier(s->bend, s->piece) <= t : s->end <= t || (s->rest && s->nap <= t))
@@ -7985,6 +8062,7 @@ void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double 
         rewire(c, i);
     weigh_nets(c);
     c->averaged = f != NH_EXACT;
+    c->calls = f == NH_FAST;
     for (int i = 0; i < nh_design.elements; i++) {
         const nh_element_def *e = &nh_design.element[i];
         if (e->cluster >= 0 && is_switching(c, e))
@@ -8515,8 +8593,23 @@ void nh_circuit_look_at(nh_circuit *c, int net) {
 
 /* Here a model that looks for itself is what everything else is judged by. */
 bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts) {
-    (void)c, (void)t, (void)pin, (void)volts;
-    return false;
+    const nh_pin_def *d = &nh_design.pin[pin];
+    int k = d->net < 0 ? -1 : nh_design.net[d->net].cluster;
+    if (k < 0)
+        return true;
+    /* The final word looks for itself. A signal sees its supplies `band` too high or too low. */
+    if (!c->calls || volts < c->band)
+        return false;
+    pin_state *q = &pin_of(c)[pin];
+    cluster_state *s = &cluster_of(c)[k];
+    if (q->by == 0) {
+        eyed_of(c)[c->eyes++] = pin;
+        s->eyed++;
+    }
+    q->by = volts;
+    q->from = NAN;
+    aim_again(c, k, t);
+    return true;
 }
 
 double nh_circuit_read(nh_circuit *c, nh_time t, int pin) {
