@@ -1661,6 +1661,8 @@ ended and the end of its standard error. The usual cause is a mistake in a model
 callback that never returns, a wild pointer, a pin that does not exist. If something
 outside has killed the simulation, it was most likely the system because memory ran out.
 The session is over. A new one can go on from a snapshot that was taken before.
+Silent for too long is 60 s without any sign, or 60 s of its own processor time without an answer: a computer
+that has little left for it makes it slow, and that alone is no verdict.
 
 ### S022 - The simulation was asked for something impossible
 

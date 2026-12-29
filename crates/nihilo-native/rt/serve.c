@@ -175,6 +175,10 @@ static void on_tick(void) {
     static int still;
     still = nh_here.count == seen ? still + 1 : 0;
     seen = nh_here.count;
+    /* Nobody has said BUSY since the last time: a sign of life of its own, see session/link.rs. */
+    if (nh_beat) {
+        nh_host_cry("\x16", 1);
+    }
     nh_beat = 1;
     if (patience && still >= patience && nh_here.what) {
         say_where("does not come to an end");

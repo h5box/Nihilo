@@ -132,6 +132,42 @@ fn models_that_break_something() {
     says(12.0, "the simulation hung up");
 }
 
+/// A machine with so much to do that a fifth of a processor is left for the simulation, which needs 2 s for one word and may
+/// be silent for 6. It is not given up for that; one that has computed for as long as it may be silent is.
+#[test]
+fn a_crowded_machine_is_no_verdict() {
+    let (d, image) = den();
+    let rogue = d.part_by_path("rogue").unwrap();
+    let begun = |silence: f64, mood: f64| {
+        let tweaks = Tweaks { patience: 100.0, silence, ..Tweaks::default() };
+        let mut s = Session::start_with(&image, &d, &ALONE, &tweaks).unwrap();
+        s.run_until(1e-3).unwrap();
+        s.stimulus(None, rogue, "mood", mood, 0.0).unwrap();
+        s
+    };
+    let mut s = begun(6.0, 26.0);
+    let process = s.process().unwrap().to_string();
+    let done = std::sync::atomic::AtomicBool::new(false);
+    std::thread::scope(|threads| {
+        threads.spawn(|| {
+            let send = |signal: &str| assert!(Command::new("kill").args([signal, &process]).status().unwrap().success());
+            while !done.load(std::sync::atomic::Ordering::Relaxed) {
+                for (signal, millis) in [("-STOP", 80), ("-CONT", 20)] {
+                    send(signal);
+                    std::thread::sleep(Duration::from_millis(millis));
+                }
+            }
+        });
+        let started = Instant::now();
+        let r = s.run_until(5e-3);
+        done.store(true, std::sync::atomic::Ordering::Relaxed);
+        r.unwrap();
+        assert!(started.elapsed().as_secs_f64() > 6.0, "this was no crowd: {:?}", started.elapsed());
+    });
+    let e = refused(begun(SHORT, 1.0).run_until(5e-3));
+    assert_eq!((e.code.as_str(), e.message.as_str()), ("S021", "the simulation has computed for 2 s without a word"));
+}
+
 /// Services that a model must not ask for, or not so: it is told by name.
 #[test]
 fn models_that_ask_for_the_wrong_thing() {
