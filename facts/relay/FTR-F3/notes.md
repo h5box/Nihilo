@@ -1,0 +1,9 @@
+- Maker is FCL Components Limited (formerly Fujitsu Component Limited); document has no document number or revision code, only `Rev. August 3, 2026` on p.7.
+- `FTR-F3AA005E-HA` is derived from the part key (p.1), `FTR-F3AA( )E-HA` table (p.3), and coil code `005` (p.3); `FTR-F3AA012E-HA` appears in full on p.1, and `FTR-F3AA012E` (3A flux-free) appears in full on p.5 graphs.
+- `coil_most` is `-` because no max lasting coil voltage is tabulated; p.3 Note 2 refers to the p.5 Operating range reference curve (measured sample data, not guaranteed).
+- `coil_ohms` is printed as nominal with `+-10%` in the column header (p.3, 20 C); `pull_in` (Must Operate Voltage) is placed in `most` and `drop_out` (Must Release Voltage) in `least` though the header omits max/min labels (p.3 Note 1: 20 C, zero contact current, no pre-energizing, pulse wave voltage).
+- `load_least` (10 mA, 5 VDC) is a reference value (p.2 footnote `*1`); packing quantity is not given in this English datasheet.
+- UL/CSA (p.3) lists 3A/277VAC/30VDC, 6A/277VAC, and `5A, 277VAC/277VAC` (likely misprint for 277VAC/30VDC) under certified part number `FTR-F3AA( )E`; p.2 rating (5A, 250VAC/30VDC) is used.
+- PCB mounting hole layout (p.4) is BOTTOM VIEW with reference `(1.32)` mm from left edge to pin 4 (Dimensions side view prints `(1.34)` mm); `lands.csv` and `case_x`/`case_y` mirror the bottom view vertically to top view (coil left, contacts right, matching p.1 photo) with origin at pad 1 (`COM`) and body center from `(1.32)`, `(1.25)`, `20.3`, `7.0` typ.
+- THT terminal cross-sections (p.4) are non-uniform (coil pins 3/4 `phi0.45`, COM pin 1 `0.28x0.8`, NO pin 2 `0.35x0.8` mm), so `lead_width` is `-`; hole drill is `1.1` mm (`+0.1/-0`, no copper pad size drawn).
+- Coil has no polarity mark on p.4 schematic; pins 3 and 4 are assigned `COIL1` and `COIL2`.

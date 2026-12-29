@@ -1,0 +1,7 @@
+- Source is RS Online mirror of Omron Cat. No. A070-E1-08, date code 1014(0207)(O) (Oct 2014).
+- `B3F-1000` (4.3±0.2 mm height, ivory plunger) and `B3F-1020` (5±0.2 mm height, black plunger) share the same electrical specs and 6.5x4.5 mm PCB hole pattern, but differ in height (`B3F-6x6-H4.3` and `B3F-6x6-H5.0`).
+- Other orderable numbers printed in full on the same two page-4 drawings are listed in `source.csv`; `-G` suffix models have gold-plated contacts (min rating 100 uA, 3 to 24 VDC; durability 300,000 cycles).
+- `ambient` `-25C..70C` is rated at 60%RH max (no icing or condensation). `load_least` is `10uA` at `1V` (reference minimum applicable load); rating table also states `1 to 50 mA, 3 to 24 VDC`.
+- `positions` is `1` (momentary SPST-NO pushbutton closing one pair `1-3`; `1-2` and `3-4` are joined internally).
+- In `case.csv`, `span` uses row-to-row lead spacing `6.5±0.5 mm` (outer bent-knee width is `7.7±0.5 mm`, pin thickness `0.3 mm`, plunger dia `3.5 mm`). Page 4 notes a general tolerance of `±0.4 mm` where not specified.
+- `lands.csv` is seen from the top (matching the page-4 Top View terminal diagram); holes are `1±0.1 mm` dia on a `6.5±0.1 x 4.5±0.1 mm` grid (PCB thickness `t=1.6 mm`); copper pad diameters are not drawn.

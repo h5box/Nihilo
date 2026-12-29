@@ -1,0 +1,20 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,button,-,-,-,1
+all,poles,-,1,-,x,-,B1
+all,positions,-,1,-,x,-,B1
+all,momentary,-,yes,-,-,-,B2
+all,joined,-,-,-,-,-,-
+all,closes,-,1-2,-,-,-,1
+SKRKAEE020,force,1.08,1.57,2.06,N,-,B2
+SKRKAHE020,force,-,0.98,-,N,-,1
+SKRKAEE020,travel,0.10,0.13,0.20,mm,-;3.14N,B2
+SKRKAHE020,travel,-,0.13,-,mm,-,1
+all,bounce,-,-,10,ms,-;ON and OFF at 5V 5kohm 3-4 ops/s,B2
+SKRKAEE020,contact_ohms,-,-,100,mohm,-;3.14N 1kHz or 5VDC 10mA,B1
+SKRKAHE020,contact_ohms,-,-,500,mohm,-,1
+all,open_ohms,100,-,-,Mohm,-;100VDC 1min,B1
+all,load_least,10,-,-,uA,v=1V,1
+SKRKAEE020,cycles,-,200000,-,x,-;5VDC 5mA resistive 2.06N max 2-3 ops/s,B3
+SKRKAHE020,cycles,-,200000,-,x,-,1
+all,pulses,-,-,-,x,-,-
+all,detents,-,-,-,x,-,-

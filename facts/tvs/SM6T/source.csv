@@ -1,0 +1,49 @@
+item,value,case,ambient,packing,differs,page
+maker,STMicroelectronics,,,,,-
+title,"SM6TxxA, SM6TxxCA - 600 W TVS in SMB",,,,,1
+document,DS0684,,,,,1
+revision,14,,,,,1
+date,September 2024,,,,,1
+address,https://biakom.com/pdf/en.CD00000725.pdf,,,,,-
+sha256,4169fb1d98441ef96b884f494c026a94d05a5fc7a644973242cb6780b2fefebc,,,,,-
+pages,12,,,,,-
+number,SM6T36A,SMB,-,reel 2500,-,10
+number,SM6T15A,SMB,-,reel 2500,standoff=12.8V breakdown=14.3V..15.8V clamp=21.2V peak-amps=28A,10
+number,SM6T68A,SMB,-,reel 2500,standoff=58.1V breakdown=64.6V..71.4V clamp=92V peak-amps=6.5A,10
+number,SM6T6V8A,SMB,-,reel 2500,standoff=5.80V breakdown=6.45V..7.14V clamp=10.5V peak-amps=57A,10
+number,SM6T7V5A,SMB,-,reel 2500,standoff=6.40V breakdown=7.13V..7.88V clamp=11.3V peak-amps=53A,10
+number,SM6T10A,SMB,-,reel 2500,standoff=8.55V breakdown=9.5V..10.5V clamp=14.5V peak-amps=41A,10
+number,SM6T12A,SMB,-,reel 2500,standoff=10.2V breakdown=11.4V..12.6V clamp=16.7V peak-amps=36A,10
+number,SM6T18A,SMB,-,reel 2500,standoff=15.3V breakdown=17.1V..18.9V clamp=25.2V peak-amps=24A,10
+number,SM6T22A,SMB,-,reel 2500,standoff=18.8V breakdown=20.9V..23.1V clamp=30.6V peak-amps=20A,10
+number,SM6T24A,SMB,-,reel 2500,standoff=20.5V breakdown=22.8V..25.2V clamp=33.2V peak-amps=18A,10
+number,SM6T27A,SMB,-,reel 2500,standoff=23.1V breakdown=25.7V..28.4V clamp=37.5V peak-amps=16A,10
+number,SM6T30A,SMB,-,reel 2500,standoff=25.6V breakdown=28.5V..31.5V clamp=41.5V peak-amps=14.5A,10
+number,SM6T33A,SMB,-,reel 2500,standoff=28.2V breakdown=31.4V..34.7V clamp=45.7V peak-amps=13.1A,10
+number,SM6T39A,SMB,-,reel 2500,standoff=33.3V breakdown=37.1V..41.0V clamp=53.9V peak-amps=11.1A,10
+number,SM6T56A,SMB,-,reel 2500,standoff=47.6V breakdown=53.2V..58.8V clamp=76.6V peak-amps=7.8A,10
+number,SM6T75A,SMB,-,reel 2500,standoff=64.1V breakdown=71.3V..78.8V clamp=103V peak-amps=5.8A,10
+number,SM6T100A,SMB,-,reel 2500,standoff=85.5V breakdown=95.0V..105V clamp=137V peak-amps=4.4A,10
+number,SM6T150A,SMB,-,reel 2500,standoff=128V breakdown=143V..158V clamp=207V peak-amps=2.9A,10
+number,SM6T200A,SMB,-,reel 2500,standoff=171V breakdown=190V..210V clamp=274V peak-amps=2.2A,10
+number,SM6T220A,SMB,-,reel 2500,standoff=188V breakdown=209V..231V clamp=328V peak-amps=2A,10
+number,SM6T6V8CA,SMB,-,reel 2500,direction=both standoff=5.80V breakdown=6.45V..7.14V clamp=10.5V peak-amps=57A,10
+number,SM6T7V5CA,SMB,-,reel 2500,direction=both standoff=6.40V breakdown=7.13V..7.88V clamp=11.3V peak-amps=53A,10
+number,SM6T10CA,SMB,-,reel 2500,direction=both standoff=8.55V breakdown=9.5V..10.5V clamp=14.5V peak-amps=41A,10
+number,SM6T12CA,SMB,-,reel 2500,direction=both standoff=10.2V breakdown=11.4V..12.6V clamp=16.7V peak-amps=36A,10
+number,SM6T15CA,SMB,-,reel 2500,direction=both standoff=12.8V breakdown=14.3V..15.8V clamp=21.2V peak-amps=28A,10
+number,SM6T18CA,SMB,-,reel 2500,direction=both standoff=15.3V breakdown=17.1V..18.9V clamp=25.2V peak-amps=24A,10
+number,SM6T22CA,SMB,-,reel 2500,direction=both standoff=18.8V breakdown=20.9V..23.1V clamp=30.6V peak-amps=20A,10
+number,SM6T24CA,SMB,-,reel 2500,direction=both standoff=20.5V breakdown=22.8V..25.2V clamp=33.2V peak-amps=18A,10
+number,SM6T27CA,SMB,-,reel 2500,direction=both standoff=23.1V breakdown=25.7V..28.4V clamp=37.5V peak-amps=16A,10
+number,SM6T30CA,SMB,-,reel 2500,direction=both standoff=25.6V breakdown=28.5V..31.5V clamp=41.5V peak-amps=14.5A,10
+number,SM6T33CA,SMB,-,reel 2500,direction=both standoff=28.2V breakdown=31.4V..34.7V clamp=45.7V peak-amps=13.1A,10
+number,SM6T36CA,SMB,-,reel 2500,direction=both standoff=30.8V breakdown=34.2V..37.8V clamp=49.9V peak-amps=12A,10
+number,SM6T39CA,SMB,-,reel 2500,direction=both standoff=33.3V breakdown=37.1V..41.0V clamp=53.9V peak-amps=11.1A,10
+number,SM6T56CA,SMB,-,reel 2500,direction=both standoff=47.6V breakdown=53.2V..58.8V clamp=76.6V peak-amps=7.8A,10
+number,SM6T68CA,SMB,-,reel 2500,direction=both standoff=58.1V breakdown=64.6V..71.4V clamp=92V peak-amps=6.5A,10
+number,SM6T75CA,SMB,-,reel 2500,direction=both standoff=64.1V breakdown=71.3V..78.8V clamp=103V peak-amps=5.8A,10
+number,SM6T100CA,SMB,-,reel 2500,direction=both standoff=85.5V breakdown=95.0V..105V clamp=137V peak-amps=4.4A,10
+number,SM6T150CA,SMB,-,reel 2500,direction=both standoff=128V breakdown=143V..158V clamp=207V peak-amps=2.9A,10
+number,SM6T200CA,SMB,-,reel 2500,direction=both standoff=171V breakdown=190V..210V clamp=274V peak-amps=2.2A,10
+number,SM6T220CA,SMB,-,reel 2500,direction=both standoff=188V breakdown=209V..231V clamp=328V peak-amps=2A,10

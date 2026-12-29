@@ -1,0 +1,24 @@
+part,item,least,typical,most,unit,condition,page
+all,direction,-,one,-,-,-,1
+all,lines,-,1,-,x,-,1
+SM6T36A,breakdown,34.2,36,37.8,V,it=1mA,3
+SM6T15A,breakdown,14.3,15,15.8,V,it=1mA,3
+SM6T68A,breakdown,64.6,68,71.4,V,it=1mA,3
+SM6T36A,clamp,-,-,49.9,V,ipp=12A pulse=10/1000us,3
+SM6T36A,clamp,-,-,64.3,V,ipp=62A pulse=8/20us,3
+SM6T15A,clamp,-,-,21.2,V,ipp=28A pulse=10/1000us,3
+SM6T15A,clamp,-,-,27.2,V,ipp=147A pulse=8/20us,3
+SM6T68A,clamp,-,-,92,V,ipp=6.5A pulse=10/1000us,3
+SM6T68A,clamp,-,-,121,V,ipp=33A pulse=8/20us,3
+all,pulse_power,-,600,-,W,pulse=10/1000us,2
+SM6T36A,reverse,-,-,1,uA,vr=30.8V; Tj=85C,3
+SM6T15A,reverse,-,-,1,uA,vr=12.8V; Tj=85C,3
+SM6T68A,reverse,-,-,1,uA,vr=58.1V; Tj=85C,3
+all,capacitance,-,-,-,pF,-,-
+SM6T36A,capacitance_curve,-,-,-,pF,-,-
+SM6T15A,capacitance_curve,-,510,-,pF,vr=12.8V; f=1MHz Vosc=30mVRMS Tj=25C,4
+SM6T68A,capacitance_curve,-,81,-,pF,vr=58.1V; f=1MHz Vosc=30mVRMS Tj=25C,4
+all,forward,-,-,-,V,-,-
+SM6T36A,dynamic_ohms,-,-,1.01,ohm,pulse=10/1000us,3
+SM6T15A,dynamic_ohms,-,-,0.193,ohm,pulse=10/1000us,3
+SM6T68A,dynamic_ohms,-,-,3.17,ohm,pulse=10/1000us,3

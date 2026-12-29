@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,OMRON Corporation,,,,,9
+title,Tactile Switch B3F,,,,,1
+document,A070-E1-08,,,,,9
+revision,08,,,,,9
+date,1014(0207)(O),,,,,9
+address,https://docs.rs-online.com/5010/0900766b80dbe05c.pdf,,,,,-
+sha256,be9cf69e5f43fb7689448a2097c19858e5643c0e2e49cd77d018881543e27a1f,,,,,-
+pages,9,,,,,-
+number,B3F-1000,B3F-6x6-H4.3,-25C..70C,bag 100,-,1
+number,B3F-1020,B3F-6x6-H5.0,-25C..70C,bag 100,-,1
+number,B3F-1002,B3F-6x6-H4.3,-25C..70C,bag 100,force=1.47N,1
+number,B3F-1005,B3F-6x6-H4.3,-25C..70C,bag 100,force=2.55N,1
+number,B3F-1006,B3F-6x6-H4.3,-25C..70C,bag 100,force=4.9N,1
+number,B3F-1002-G,B3F-6x6-H4.3,-25C..70C,bag 100,force=1.76N,2
+number,B3F-1022,B3F-6x6-H5.0,-25C..70C,bag 100,force=1.47N,1
+number,B3F-1025,B3F-6x6-H5.0,-25C..70C,bag 100,force=2.55N,1
+number,B3F-1026,B3F-6x6-H5.0,-25C..70C,bag 100,force=4.9N,1
+number,B3F-1022-G,B3F-6x6-H5.0,-25C..70C,bag 100,force=1.76N,2
