@@ -1,0 +1,83 @@
+judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blocks/two-supplies fab
+passed, code 0, 9054 s
+
+warning[P013]: PLUG_A is made for 3A, and 231mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: PLUG_B is made for 3A, and 45.1mA is the most that any scenario brings (`hand-over`): P001, P002 and P003 have judged no more than that
+warning[P013]: FED_A is made for 5A, and 231mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: FED_B is made for 5A, and 45mA is the most that any scenario brings (`hand-over`): P001, P002 and P003 have judged no more than that
+warning[P013]: V24 is made for 5A, and 231mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: V5 is made for 4A, and 1.06A is the most that any scenario brings (`hand-over`): P001, P002 and P003 have judged no more than that
+warning[P013]: GND is made for 3A, and 1.06A is the most that any scenario brings (`hand-over`): P001, P002 and P003 have judged no more than that
+warning[P013]: five.b.sw is made for 4A, and 1.06A is the most that any scenario brings (`hand-over`): P001, P002 and P003 have judged no more than that
+warning[P013]: rail.damp is made for 300mA, and 324uA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P011]: V24 and GND have up to 34 V between them and come within 0.65 mm at 51.0 mm 56.1 mm on the component side: it takes 0.65 mm
+test plan: 188 of 201 faulty boards, about 50 s left
+test plan: 190 of 201 faulty boards, about 40 s left
+test plan: 200 of 201 faulty boards
+test plan: 201 of 201 faulty boards
+note[S026]: bridges went by the mean of their pulses; every pulse of `works` from 0s for 7.5ms gives 30V at V24 where the mean gives 30.18V (0.8 % of the nominal voltage, no other supply differs more), a swing of 168.8mV there, not 126.8mV, and 259.7mA from the supply, not 259.7mA; the heat of `five.b.chip` is 126.3mW, not 71.54mW, that of no other part differs more
+note[F029]: with all that `amps` says, copper of FED_A carries 25.9A per mm of width at (20.6, 63.4) on the component side and gets 21 K warmer than the board; 19 more ways are too warm
+  help: leave the copper more room: a larger board, `layers 4`, `copper 70um`, or parts with this current closer together and nothing between them
+warning[P013]: PLUG_A is made for 3A, and 231mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: PLUG_B is made for 3A, and 45.1mA is the most that any scenario brings (`hand-over`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: FED_A is made for 5A, and 231mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: FED_B is made for 5A, and 45mA is the most that any scenario brings (`hand-over`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: V24 is made for 5A, and 231mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: V5 is made for 4A, and 1.06A is the most that any scenario brings (`hand-over`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: GND is made for 3A, and 1.06A is the most that any scenario brings (`hand-over`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: five.b.sw is made for 4A, and 1.06A is the most that any scenario brings (`hand-over`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: rail.damp is made for 300mA, and 324uA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P011]: V24 and GND have up to 34 V between them and come within 0.65 mm at 51.0 mm 56.1 mm on the component side: it takes 0.65 mm
+  help: nothing covers pads: move the two parts apart, or turn one of them
+note[Q003]: no scenario says what the firmware sends to a terminal: the test sees of the firmware only what a person sees
+  help: connect a `Terminal` in `harness` and `expect` a line of text from it
+note[R009]: contacts that were not struck: out.P2, plug_a.P2, plug_b.P2 (on ground)
+  help: a spark into ground lifts the whole device, which only a measurement on the finished one can judge
+note[Q011]: the test follows scenario `hand-over` no further than 900ms: nobody at the jig can do `set a.plugged 0`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q006]: no time for `BEAT to GND`, which would find 1 more
+note[Q006]: no time for `diodes at five.b.chip.BOOT`, which would find 1 more
+note[Q006]: no time for `diodes at dog.fuse.ILM`, which would find 1 more
+note[Q006]: no time for `V5 to rail.damp`, which would find 1 more
+note[Q006]: no time for `five.b.feedback to five.b.r_high.B`, which would find 1 more
+note[Q006]: no time for `BEAT to dog.r_pin.B`, which would find 1 more
+note[Q006]: no time for `J3 P2 to GND`, which would find 1 more
+note[Q006]: no time for `five.b.chip.VCC, chip still empty`, which would find 1 more
+note[Q014]: no contact gets to higher.diode_a.VCAP, where a meter would find 13 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to higher.diode_a.GATE, where a meter would find 8 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to higher.diode_b.VCAP, where a meter would find 13 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to higher.diode_b.GATE, where a meter would find 8 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to dog.fuse.DVDT, where a meter would find 4 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to dog.fuse.ITIMER, where a meter would find 5 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+two-supplies 0.1.0: 2 scenarios passed, 5 promises kept
+attacks   184 survived
+          judged by scenario `works`, 1.2 s long, unless a finding names another
+            and `tolerance device 2` and 3 more from the first moment of `hand-over` as well
+heat      five.b.chip at 60 C inside, with 40 C around the device
+test      finds 68 % of 352 assembly mistakes in 115 s, with 14 contacts and 3 plugs
+          80 % of the 297 that an instrument can show; only looking finds 45
+          a board passes even without higher.diode_a, higher.diode_b, higher.fet_a, higher.fet_b
+size      100.0 x 80.0 x 14.1 mm
+          without what is plugged into out, plug_a, plug_b: a plug in its socket makes it larger
+weight    23 to 60 g
+cost      27.50 USD per device at 5 pieces, shipping and taxes not included
+          parts 14.48, bare boards 0.66, set-up and stencil 1.94, feeders 9.21, surface joints 0.30, joints by hand 0.81, placement check 0.09
+no room for the names of U1, R2, C7, R5, C20, R12
+build/fab: 42 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+/opt/nihilo-worker/cache-5d941a8450ad holds 127 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
