@@ -92,6 +92,19 @@ fn templates_keep_their_promises() {
     }
 }
 
+/// Windows and a page give a program 1 MB of stack where Linux gives eight. Bodies that lean on something take the most of it.
+#[cfg(unix)]
+#[test]
+fn a_megabyte_of_stack_is_enough() {
+    let dir = Dir::new("stack");
+    assert_eq!(nihilo(&dir.0, &["init", "grip", "--from", "gripper"])["ok"], true);
+    // The program itself is a part of it, and more than anything it plays needs.
+    let command = format!("ulimit -s 1024 && exec {} --json sim holds_a_cube", env!("CARGO_BIN_EXE_nihilo"));
+    let ran = std::process::Command::new("sh").current_dir(dir.0.join("grip")).args(["-c", &command]).output().unwrap();
+    let said = String::from_utf8_lossy(&ran.stdout);
+    assert!(ran.status.success(), "{said}\n{}", String::from_utf8_lossy(&ran.stderr));
+}
+
 #[test]
 fn solids_are_written() {
     let dir = Dir::new("solids");

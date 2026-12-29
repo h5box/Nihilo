@@ -221,7 +221,9 @@ but have no motor. With 500 beats a second, and all crystals exactly alike:
 
 What a real joint adds is not in that: it looks at its commands once in each period of its current, so up to 50 us of its own come on top.
 `examples/joint24/pair` has two of them, whole boards with motors and firmware on a bus each: sent 23 degrees with one beat, they are never more than
-0.03 mrad apart on the way, which at their 1.6 rad/s are some 20 us. Alike as they are they show the time of the buses and not what motors differ in. Nobody has
+0.03 mrad apart on the way, which at their 1.6 rad/s are some 20 us. Alike as they are they show the time of the buses. With 3 Nm on one of them it is up to 34 mrad behind, and
+7 mrad when the hub knows of the load and gives it as `feed`: the spring `kp` bears what nobody has told, and what the friction of the gear keeps. So several buses keep one time far
+better than joints keep one place, and whoever wants them closer has to know the weights (`firmware/arm-weight`). Nobody has
 measured that on real chips. With clocks that run 100 millionths apart and main loops that ask every 1 to 10 us, the beats of both chips lie within 10 us
 (`cargo test -p nihilo-native --test group`).
 
@@ -433,6 +435,16 @@ and 2 cannot be played. That was the program before it learnt to find a shaft th
 | the transceiver of the bus | 33 circuits, 27 of them noticed | none | none |
 
 For the controller each fault was put in at one moment of each of the 23 stories only, the first.
+
+Ten faults of the whole board were shown by no story then. The scenario `motor-too-hot` was written for the two that concern the thermistor of the motor, and they were played in it by hand:
+
+- `PA5` open: the joint says fault 8, no thermometer, and lets go.
+- `PA4` joined with `PA5`: **the joint does not notice it.** It sees one temperature for board and motor, somewhere between both, so with a motor of 82 C on a cool board it goes on pushing.
+  What it reckons for the winding starts from that temperature and is too low as well. Nothing in the firmware tells this from two parts that are equally warm.
+
+With `CAL` of the driver on ground the joint in that scenario works as before, while `PB1` gives 66 mA where 20 mA are its limit, as long as it holds `CAL` high. The crystal has no circuit in
+the simulation, so a shorted capacitor beside it changes nothing there and says nothing about a real board. Not looked at again: `PB1` open, `cmotor` open, `PA14` or `PB8` on ground, the
+pull-up of the USB.
 
 *A contact at rest that has become bad* shows in how the joint sinks. Each time it is let go the joint measures its speed three times
 within 0.3 s, reckons which speed that leads to, and compares: the torque that it carried just before, `kt` and the resistance of the

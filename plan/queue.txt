@@ -1,11 +1,5 @@
+1 m-stop-grip stop m-grip
+2 m-stop-draft stop m-armdriver-draft
+2 m-stop-faults stop m-armdriver-faults
 3 m-duck judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-3 m-duck-every judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-1 m-drive judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blower/drive fab
-4 m-two-supplies judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blocks/two-supplies fab
-1 m-grip judge 27039c14d1e65984a87046804aa754fc1c1341d6 examples/blower/grip fab
 4 m-reminder2 judge ebf543610a9f189f8c008693a576c4ebdb2f446d examples/blind/window-reminder fab
-4 m-window-box judge c556ca41d5b16313c57e20fd615759de42515bd1 examples/blind/roof-window/window fab
-4 m-wall-box judge c556ca41d5b16313c57e20fd615759de42515bd1 examples/blind/roof-window/wall fab
-4 m-reader judge 27039c14d1e65984a87046804aa754fc1c1341d6 examples/busbars/reader fab
-5 router-slow-n test a76448a7b59acc675fd4856e192724a384fe9a86 -p nihilo
-5 router-warm-x stop router-warm-n

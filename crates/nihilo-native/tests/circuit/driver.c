@@ -13,6 +13,7 @@
  *   volts <net> .. | level <pin> | temperature | coulombs <part> | count <net>
  *   open <slot> <net> | close <slot> | trace <net> <0|1> | reset | stats | end
  *   look: asks for the next moment, as somebody does who comes in between
+ *   memory: the most the program has held so far, in the unit of its system
  *
  * Arguments: the fidelity, `fast` or `exact`, then any of
  *   slice=<seed>  advances in pieces of random length
@@ -187,6 +188,10 @@ static bool execute(nh_time t, char *text) {
                 printf("strain %llu %d %d %.12g %.12g %.12g\n", (unsigned long long)t, s[i].part, w,
                        s[i].worst[w].joules, s[i].worst[w].volts, (double)s[i].worst[w].from * 1e-12);
         free(s);
+    } else if (!strcmp(verb, "memory")) {
+        struct rusage u;
+        getrusage(RUSAGE_SELF, &u);
+        printf("memory %llu 0 %ld\n", (unsigned long long)t, u.ru_maxrss);
     } else if (!strcmp(verb, "temperature")) {
         printf("temperature %llu %.12g\n", (unsigned long long)t, nh_circuit_ambient_now(circuit, t));
     } else if (!strcmp(verb, "coulombs") && sscanf(args, "%d", &index) == 1) {

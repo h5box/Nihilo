@@ -102,6 +102,8 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net);
 /* The same for a pin that a model reads, and it is kept how far that is from what the part reads elsewhere at the
  * same moment, see nh_pin_stats.apart. */
 double nh_circuit_read(nh_circuit *c, nh_time t, int pin);
+/* The integral of that over time since the start, V s, whatever has been reset meanwhile. */
+double nh_circuit_volt_seconds(nh_circuit *c, nh_time t, int pin);
 /* Asks for an NH_EV_MOVED of the part of this pin when it is so many V away from where it is now, see nh_call_when().
  * It is told once for all pins of the part. False: this circuit does not do that, or cannot for so few volts. */
 bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts);
