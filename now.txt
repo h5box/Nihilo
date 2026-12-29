@@ -1,6 +1,6 @@
 m-grip: judge 27039c14d1e65984a87046804aa754fc1c1341d6 examples/blower/grip fab
-25/53: charges-at-3a passed after 23.8 s
-26/53: charges-at-an-old-port passed after 24.2 s
-runs-empty 7.3 of 12.7 s, charges-an-empty-pack 2.0 of 4.9 s, charges-to-the-end 1.3 of 10.8 s, evens-the-cells 0.4 of 5.0 s
-runs-empty 7.7 of 12.7 s, charges-an-empty-pack 2.8 of 4.9 s, charges-to-the-end 2.0 of 10.8 s, evens-the-cells 1.4 of 5.0 s
-runs-empty 8.1 of 12.7 s, charges-an-empty-pack 3.8 of 4.9 s, charges-to-the-end 2.8 of 10.8 s, evens-the-cells 2.1 of 5.0 s
+program-hangs 11.8 of 12.7 s
+program-hangs 12.2 of 12.7 s
+program-hangs 12.6 of 12.7 s
+53/53: program-hangs passed after 93.9 s
+comparing the mean of the bridges with their pulses in `waits-until-it-is-cooler`
