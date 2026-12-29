@@ -1,6 +1,6 @@
 arm-348: test 881f16163e8477b100246079bcfd4e2ef64535ca -p nihilo
-test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
-test from_nothing_to_an_order_and_back has been running for over 60 seconds
-test whoever_is_killed_goes_on has been running for over 60 seconds
-test a_machine_is_packed_with_all_its_devices ... ok
-test from_nothing_to_an_order_and_back ... ok
+test the_page_follows has been running for over 60 seconds
+test the_page_is_arranged has been running for over 60 seconds
+test the_program_in_the_guide_runs has been running for over 60 seconds
+test the_page_follows ... ok
+test two_at_once has been running for over 60 seconds
