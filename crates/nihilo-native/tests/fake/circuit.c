@@ -10,6 +10,8 @@
  * A supply of more than 1000 V is a circuit without a solution. */
 #include "fake.h"
 
+#include "nh_math.h"
+
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -220,8 +222,8 @@ static void offer_pins(const nh_circuit *c, node *all, const node *before) {
 static line chord(const nh_injection *s, nh_time now) {
     double step = 1e12 / s->hertz / 64, w = 6.283185307179586e-12 * s->hertz;
     nh_time end = (nh_time)(ceil((floor((double)now / step) + 1) * step)) + 1;
-    return (line){s->volts + s->amplitude * sin(w * (double)now), s->volts + s->amplitude * sin(w * (double)end), now,
-                  end};
+    return (line){s->volts + s->amplitude * nh_sin(w * (double)now), s->volts + s->amplitude * nh_sin(w * (double)end),
+                  now, end};
 }
 
 static void offer_injections(const nh_circuit *c, node *all) {
