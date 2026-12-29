@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"General-Purpose Rectifiers S1A - S1M",,,,,1
+document,S1M/D,,,,,1
+revision,3,,,,,1
+date,"August, 2021",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/s1m-d.pdf,,,,,-
+sha256,667cda7f9d5980c114a3ab1affa7bdbd146a2a0cf82c69bdb6782499727358c0,,,,,-
+pages,5,,,,,-
+number,S1M,SMA,-,reel 7500,-,1
+number,S1A,SMA,-,reel 7500,volts=50V,1
+number,S1B,SMA,-,reel 7500,volts=100V,1
+number,S1D,SMA,-,reel 7500,volts=200V,1
+number,S1G,SMA,-,reel 7500,volts=400V,1
+number,S1J,SMA,-,reel 7500,volts=600V,1
+number,S1K,SMA,-,reel 7500,volts=800V,1

@@ -1,0 +1,9 @@
+- Used static.chipdip.ru mirror of ADI Rev. 0 (D11043-0-9/13(0)); pages 1-24 match printed pages, page 25 is an appended Mouser sheet.
+- VREG is classified as analog because Table 5 forbids connecting an external load to it (internal regulated supply requiring only a 10 uF bypass capacitor).
+- Table 1 dropout voltage (0.3/0.5 V at 400 mA; 0.6/1.0 V at 800 mA) is specified only for VOUT = 5 V; Footnote 3 states dropout applies only above 4.5 V, so dropout is `-` for the 3.3 V ADM7150ACPZ-3.3-R7.
+- Minor misprint in Table 1 Line Regulation condition: prints "VOUT + 4.5 V" instead of "4.5 V" (compare Table 1 header "VIN = VOUT + 1.2 V or VIN = 4.5 V, whichever is greater"). For 3.3 V, both yield vin=4.5V..16V.
+- Minor discrepancies between Table 1 and text: Table 1 gives UVLO hysteresis 240 mV typ (p18 text says "about 300 mV"), and VOUT start-up time 2.8 ms typ (p18 text says "approximately 3 ms"). Table 1 values were used.
+- Table 1 gives 25°C output voltage accuracy as ±1% and full line/load/temp accuracy as ±2% (entered).
+- Table 4 gives θJA = 36.7 °C/W and θJC = 23.5 °C/W (LFCSP-8, JEDEC 4-layer 4x3 in. board); Table 6 gives copper-area-dependent θJA from 165.1 down to 42.1 °C/W. ΨJB (13.3 °C/W in Table 4, 15.1 °C/W in Table 7) is not entered in theta_jb per rules.
+- Table 3 also lists VOUT to BYP ±0.3 V; VREG has an internal UVLO (3.1 V rise max, 2.55 V fall min, 210 mV hys typ) separate from VIN UVLO.
+- Ordering guide lists both LFCSP-8 (CP-8-11) and SOIC-8-EP (RD-8-2); only CP-8-11 models are listed in source.csv. Reel quantities for -R2/-R7 are not stated. ESD HBM rating and recommended land pattern are not provided.

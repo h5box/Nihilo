@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,Analog Devices,,,,,1
+title,"800 mA Ultralow Noise, High PSRR, RF Linear Regulator ADM7150",,,,,1
+document,D11043-0-9/13(0),,,,,24
+revision,0,,,,,1
+date,9/13,,,,,2
+address,https://static.chipdip.ru/lib/354/DOC012354453.pdf,,,,,-
+sha256,f809d30e2a41f81260dd6e1af703e88b4b06126da81f9a30e0205c52137a92e7,,,,,-
+pages,25,,,,,-
+number,ADM7150ACPZ-3.3-R7,LFCSP-8,-40C..125C,-,-,23
+number,ADM7150ACPZ-1.8-R2,LFCSP-8,-40C..125C,-,output_voltage=1.8V,22
+number,ADM7150ACPZ-3.3-R2,LFCSP-8,-40C..125C,-,-,22
+number,ADM7150ACPZ-4.5-R2,LFCSP-8,-40C..125C,-,output_voltage=4.5V,22
+number,ADM7150ACPZ-4.8-R2,LFCSP-8,-40C..125C,-,output_voltage=4.8V,22
+number,ADM7150ACPZ-5.0-R2,LFCSP-8,-40C..125C,-,output_voltage=5.0V,22
+number,ADM7150ACPZ-1.8-R7,LFCSP-8,-40C..125C,-,output_voltage=1.8V,23
+number,ADM7150ACPZ-4.5-R7,LFCSP-8,-40C..125C,-,output_voltage=4.5V,23
+number,ADM7150ACPZ-4.8-R7,LFCSP-8,-40C..125C,-,output_voltage=4.8V,23
+number,ADM7150ACPZ-5.0-R7,LFCSP-8,-40C..125C,-,output_voltage=5.0V,23

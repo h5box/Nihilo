@@ -1,0 +1,10 @@
+- Source is Microchip DS20002008F (October 2022) via es.co.th mirror (ww1.microchip.com robots.txt disallows *). Order code suffix `T` means Tape and Reel, but reel quantity is not stated.
+- Absolute max table (p3) labels the supply `VDD` (+14.5 V) and lists `Peak Output Current` 500 mA and ESD MM >= 400 V (HBM >= 4 kV); pin table names the supply `VIN`.
+- Minimum `VIN` must satisfy both `VIN >= 2.7 V` and `VIN >= VOUT(MAX) + VDROPOUT(MAX)` (Note 1, p3); for 3.3 V with 725 mV max dropout this is above 4.0 V.
+- Output tolerance is `VR ±2.0%` at 25 C and `VR ±3.0%` boldface over TJ -40 C to +125 C (p3); `VR ±1.0%` is a custom option.
+- `current_limit` (500 mA typ, Sec. 6.5 p16) and `short_current` (`IOUT_SC` 400 mA typ avg 10 ms after short, p3) are both given; Sec. 4.2 describes cyclic turn-off/restart on overcurrent.
+- `output_capacitor` max 22 uF is for ceramic capacitors (Sec. 5.2, p13); higher values may be used for tantalum/electrolytic with stability check. `input_capacitor` 1 uF can be lowered below 100 mA.
+- Reverse conduction (`diode`) is inferred from the PMOS pass transistor body diode drawn from `VOUT` to `VIN` in the block diagrams (p2, p12); prose does not mention reverse current.
+- Power dissipation at 25 C ambient is not printed (`watts` = `-`); p15 only gives an example at TA = +40 C (253 mW for SOT-23A). `theta_jc_bottom` is `-` because SOT-23A has no bottom pad (p5 prints θJC = 110 C/W without side).
+- Recommended land pattern (p20, C04-2130 Rev B) prints `X1` contact pad width as 0.30 mm MAX and `Y1` length as 1.15 mm MAX, even though lead width `b` (p19, C04-130 Rev C) is 0.30-0.51 mm; copied as printed.
+- Orderable `VAO` variants (`MCP1702T-3302E/CBVAO`, `MCP1702T-4002E/CBVAO`) are automotive AEC-Q100 qualified; SOT-89 (`MB`) and TO-92 (`TO`) examples on p28 are omitted as different cases.

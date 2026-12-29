@@ -1,0 +1,17 @@
+item,least,typical,most,unit,condition,page
+contacts,-,4,-,x,-,B1
+rows,-,-,-,-,-,-
+mount,-,through,-,-,-,B1
+facing,-,up,-,-,-,B1
+first,-,-,-,-,-,-
+mates,-,XT30(2+2)-F.G.B,-,-,-,12
+crimp,-,-,-,-,-,-
+wire,-,-,-,-,-,-
+ratings,-,15,-,A,norm=ul v=-,12
+contact_ohms,-,1.20,-,mohm,-,12
+withstand,-,500,-,V,; DC,12
+cycles,-,100,-,x,-,12
+torque,-,-,-,-,-,-
+strip,-,-,-,-,-,-
+edge,-,-,-,-,-,-
+mated_height,-,-,-,-,-,-

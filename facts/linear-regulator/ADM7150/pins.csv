@@ -1,0 +1,10 @@
+pad,name,kind
+1,VREG,analog
+2,VOUT,power-out
+3,BYP,analog
+4,GND,ground
+5,REF_SENSE,analog
+6,REF,analog
+7,EN,input
+8,VIN,power-in
+EP,EP,ground

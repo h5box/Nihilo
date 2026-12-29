@@ -1,0 +1,8 @@
+- Official onsemi datasheet S1M/D Rev. 3 (August, 2021), 5 pages; page 4 is the embedded SMA CASE 403AE ISSUE O mechanical outline (98AON13440G, DATE 31 AUG 2016).
+- Thermal Characteristics (p2) lists two RθJA values: 85 °C/W on 25 mm² (5×5 mm) FR-4 (Note 2, first printed, entered) and 170 °C/W on 4.6375 mm² (2.65×1.75 mm) FR-4 (Note 3, matching the p4 land pattern).
+- Thermal Characteristics lists ΨJL = 25 °C/W (Note 3), a characterization parameter rather than RθJL, so theta_jl is left `-`.
+- Table on p2 rates IF(AV) = 1.0 A at TA = 100 °C (entered as amps_temperature=100 C, where=ambient); Figure 1 (p3) shows 1 A derated starting at Lead Temperature = 125 °C.
+- Figure 2 (p3) misprints its x-axis label as "VF, Forward Voltage (°C)" instead of "(V)"; values read from the curve at 0.01 A, 0.1 A, and 1.0 A are 0.69 V, 0.81 V, and 0.97 V.
+- S1M is a P-I-N general-purpose rectifier (not Schottky), so reverse_curve is `-`. Reverse current table on p2 specifies TA = 25 °C (1.0 uA max) and TA = 125 °C (50 uA max).
+- Page 4 side view gives total mounted height 2.50 MAX (from seating plane C); body height alone is 1.90–2.20 mm. Land pattern gives centres 4.30 mm, pad length 2.65 mm, pad width 1.75 mm (inner/outer not printed).
+- Ordering table on p1 lists no ambient temperature range; junction temperature in Absolute Maximum Ratings is -55 °C to +150 °C.

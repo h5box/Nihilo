@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip,,,,,1
+title,250 mA Low Quiescent Current LDO Regulator,,,,,1
+document,DS20002008,,,,,1
+revision,F,,,,,27
+date,October 2022,,,,,27
+address,https://www.es.co.th/Schemetic/PDF/MCP1702-MC_R1.PDF,,,,,-
+sha256,843b200f52da5dc9d5a6d3a32c832162d71c3eb618947f83727a9e5841e34b7e,,,,,-
+pages,30,,,,,-
+number,MCP1702T-3302E/CB,SOT-23A-3,-40C..125C,-,-,28
+number,MCP1702T-1202E/CB,SOT-23A-3,-40C..125C,-,output_voltage=1.2V,28
+number,MCP1702T-2502E/CB,SOT-23A-3,-40C..125C,-,output_voltage=2.5V,28
+number,MCP1702T-3002E/CB,SOT-23A-3,-40C..125C,-,output_voltage=3.0V,28
+number,MCP1702T-4002E/CB,SOT-23A-3,-40C..125C,-,output_voltage=4.0V,28
+number,MCP1702T-5002E/CB,SOT-23A-3,-40C..125C,-,output_voltage=5.0V,28
+number,MCP1702T-3302E/CBVAO,SOT-23A-3,-40C..125C,-,; automotive AEC-Q100 qualified,28
+number,MCP1702T-4002E/CBVAO,SOT-23A-3,-40C..125C,-,output_voltage=4.0V; automotive AEC-Q100 qualified,28

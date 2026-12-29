@@ -1,0 +1,54 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,0.985,1,1.015,V,-,7
+feedback_current,-,0.2,50,nA,fb=1V,7
+output_range,1,-,24,V,-,6
+frequency,340,400,460,kHz,rt=-,8
+frequency_range,-,-,-,-,-,-
+high_ohms,-,95,160,mohm,;DDA package,8
+low_ohms,-,66,110,mohm,;DDA package,8
+rectifier,-,inside,-,-,-,1
+high_limit,3.85,4.5,5.05,A,-,7
+low_limit,2.9,3.5,4.1,A,-,7
+on_time_least,-,75,108,ns,;DDA package,8
+off_time_least,-,50,85,ns,;DDA package,8
+duty_most,-,98,-,%,vin=12V vout=12V iout=1A,9
+softstart_time,2.9,4,6,ms,-,8
+softstart_current,-,-,-,-,-,-
+quiescent_current,-,24,34,uA,vin=12V;VFB=1.2V non-switching,7
+shutdown_current,-,5,10,uA,vin=12V;EN=0,7
+light_load,-,skip,-,-,-,11
+control,-,peak-current,-,-,-,1
+compensation,-,inside,-,-,-,1
+amplifier_gm,-,-,-,-,-,-
+power_gm,-,-,-,-,-,-
+overload,-,hiccup,-,-,-,15
+hiccup_wait,-,94,-,ms,-,9
+good_rise,92,94,97,%,-,8
+good_fall,90,92,95,%,-,8
+inductor,-,6.8,-,uH,vout=3.3V;fSW=400kHz,20
+input_capacitor,10,10,-,uF,;plus 220 nF CHF,20
+output_capacitor,-,88,-,uF,vout=3.3V;4x22uF fSW=400kHz,20
+boot_capacitor,-,100,-,nF,-,20
+discharge_ohms,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,1.2,1.231,1.26,V,-,7
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,5
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,0.2,-,nA,ven=3.3V,7
+lockout_rise,-,3.7,-,V,;VCC in dropout,15
+lockout_fall,-,3,-,V,;VCC in dropout,15
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,13.6,-,C/W,-,7
+theta_jc_bottom,-,4.3,-,C/W,-,7
+junction_most,-,-,150,C,-,6
+shutdown_temperature,-,165,-,C,-,9
+shutdown_release,-,148,-,C,-,9
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VIN,-,-,pin=EN,6
+counts_from,-,VIN,-,-,pin=PG,6
+counts_from,-,VIN,-,-,pin=SW,6
+counts_from,-,SW,-,-,pin=BOOT,6

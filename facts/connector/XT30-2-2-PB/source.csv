@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Amass,,,,,1
+title,2020 PRODUCT MANUALS 产品手册,,,,,1
+document,-,,,,,-
+revision,2020,,,,,1
+date,2020,,,,,1
+address,https://static.chipdip.ru/lib/241/DOC049241524.pdf,,,,,-
+sha256,fa4e374ec4e3053d8b6860372d26681965dc264ac9ee5c5e90a612ca95ce23aa,,,,,-
+pages,29,,,,,-
+title_b,XT30 2+2 PB-M装配件,,,,,B1
+document_b,30999990210,,,,,B1
+revision_b,V00,,,,,B1
+date_b,2018-11-28,,,,,B1
+address_b,https://datasheet.lcsc.com/datasheet/pdf/5f1674fd1db09ec4f5157c5e261dbc08.pdf,,,,,-
+sha256_b,b6de68fd5c7475675982c7f24cc9eb3e0a20777650a60b35da316477a7058154,,,,,-
+pages_b,1,,,,,-
+number,XT30(2+2)PB-M.G.B,XT30-2-2-PB-M,-,-,-,12

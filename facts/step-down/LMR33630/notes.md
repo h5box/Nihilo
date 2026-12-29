@@ -1,0 +1,9 @@
+- LMR33630ADDAR is the 400 kHz "A" option in the 8-pin HSOIC PowerPAD (DDA) package; RNX (12-pin VQFN) order numbers and `.A`/`G4` plating variants are omitted (addendum dated 9-Nov-2025).
+- Page 1 headline specs (75 mΩ/50 mΩ, 68 ns tON-MIN) are for RNX; DDA package values from Tables 7.5–7.6 (p. 8) are 95/160 mΩ HS, 66/110 mΩ LS, 75/108 ns tON-MIN, and 50/85 ns tOFF-MIN.
+- Table 7.1 (p. 6) specifies SW < 100 ns transients of -3.5 V to 38 V, and BOOT to SW of -0.3 V to 5.5 V (lower bound not relative to GND, upper bound recorded via `over-supply`).
+- `max` on PG is taken from the 50 µA `VPG` test current in Table 7.5 (p. 8); Section 8.3.1 (p. 12) states DC current into PG should be limited to less than 5 mA (internally limited to ~35 mA enabled / ~65 mA disabled).
+- `quiescent_current` is open-loop non-switching IQ (24 µA typ / 34 µA max, p. 7); Table 7.7 (p. 9) gives ISUPPLY = 25 µA typ in regulation (VIN = 12 V, VOUT = 3.3 V, RFBT = 1 MΩ).
+- Table 7.5 (p. 8) lists `VPG-LOW-UP`/`VPG-LOW-DN` as 94%/92% typ (used here), which differs slightly from Fig. 8-1 (p. 12) showing 95%/93%; `VEN-HYS` is 100 mV typ below `VEN-H`.
+- Table 9-2 (p. 20) 3.3 V / 400 kHz row gives L = 6.8 µH, COUT = 4 × 22 µF (88 µF), CIN + CHF = 10 µF + 220 nF (10 µF min required per p. 23), CBOOT = 100 nF (≥10 V); CVCC = 1 µF (16 V).
+- UVLO thresholds (3.7 V rising / 3 V falling, p. 15) are measured at VCC with the internal LDO in dropout and roughly represent VIN.
+- Two DDA drawings appear: DDA0008J (4221637/B 03/2016, p. 54–55, used here) has EP 2.0–2.6 × 2.5–3.1 mm, while DDA0008B (4214849/B 09/2025, p. 57–58) has EP 2.11–2.71 × 2.8–3.4 mm; outer and copper land dimensions (EP pad 2.95 × 4.9 mm, solder mask opening smaller) match.
