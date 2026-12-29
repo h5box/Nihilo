@@ -161,8 +161,12 @@ fn a_charger_that_has_found_its_current() {
         s.run_until(40e-3).unwrap();
         let work = s.worked().unwrap().0 - before;
         let n = s.report().unwrap().swap_remove(0);
-        let amps = |part: &str| n.parts[d.part_by_path(part).unwrap()].avg_amps;
-        (amps("source"), amps("pack"), work)
+        // What comes out of the source for good: between two groups its cable swings with the capacitors, and `avg_amps` counts what goes back, too.
+        let source = d.part_by_path("source").unwrap();
+        let ohms = d.parts[source].elements[0].params["ohms"];
+        let set = s.stimuli(0).unwrap().iter().find(|(p, def, _)| *p == source && def.name == "volts").unwrap().2;
+        let amps = (set - n.nets[d.net_by_name("PORT").unwrap()].avg_volts) / ohms;
+        (amps, n.parts[d.part_by_path("pack").unwrap()].avg_amps, work)
     };
     let (mean, pulses) = (play(Fidelity::Fast), play(Fidelity::Exact));
     println!("source, pack, work: {mean:?}, by its pulses {pulses:?}");
