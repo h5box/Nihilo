@@ -1,0 +1,8 @@
+- `MP4560DN-LF-Z` is SOIC8E (exposed pad connected to GND, p.4); `MP4560DQ` (3x3 QFN10) is omitted as a different package. Tape & reel quantity is not specified (`packing` is `-`).
+- Per rule 6c on p.3 Electrical Characteristics, `least`/`most` use the widest temperature row (-40°C to +85°C) and `typical` uses +25°C: `feedback_voltage` (25°C: 0.780..0.820 V), `frequency` (25°C: 0.8..1.2 MHz), `high_ohms` (25°C: 175..330 mΩ), `high_limit` (25°C: 2.6..4.5 A), `enable_rise` (25°C: 1.4..1.7 V), `lockout_rise` (25°C: 2.7..3.3 V).
+- `BST to SW` absolute max rating is `-0.3V to +5V` (p.2), entered as `over-supply` `5V` relative to `SW` (`counts_from`); the `-0.3V` lower bound is relative to `SW` rather than GND.
+- Minor table vs. text inconsistencies in the datasheet (tables take precedence): `power_gm` (`G_CS`) is `5.7 A/V` on p.3 vs. `5.6 A/V` in p.12 text; `enable_rise` is `1.55 V` typ on p.3 vs. `1.5 V` (`300 mV` hysteresis) in p.8 text (`320 mV` on p.3); `enable_fall` `1.2 V` and `lockout_fall` `2.6 V` appear only in p.8 text.
+- Note p.13 Table 3 (`VOUT=3.3V`): `L = 6.8–10 µH`, `C2 = 22 µF` (matching p.1 typical 3.3V circuit: `L1=10 µH`, `C1=4.7 µF`, `C2=22 µF`, `C4=100 nF`).
+- p.19 SOIC8E drawing notes inches as controlling dimensions with millimeters in brackets; millimeter values are copied directly. `theta_ja=50 C/W` and `theta_jc=10 C/W` are measured on JESD51-7 4-layer PCB (p.2).
+- `p.14` recommends a grid of small thermal vias (15 mil diameter, 40 mil pitch) under the exposed pad to prevent solder wicking.
+- `p.3` prints both `Minimum Switch On Time` (100 ns) and `Minimum On Time` (100 ns, note 5).

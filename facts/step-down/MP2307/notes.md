@@ -1,0 +1,9 @@
+- Official MPS Rev. 1.9 (5/28/2008) datasheet downloaded from ChipDip mirror (`monolithicpower.com` skipped per README). Suffix `-Z` denotes tape & reel and `-LF` lead-free (p2), but reel quantity is not stated, so `packing` is `-`.
+- p1 text claims shutdown current "drops below 1uA", whereas p2 EC table specifies `0.3 uA` typ / `3.0 uA` max (`VEN = 0V`); table value is recorded.
+- p2 `Maximum Power Dissipation Operating (TA=25C)` is labeled `POUT` = `2W` (appears to be a typo for `PD`); `theta_JA=50C/W` and `theta_JC=10C/W` are on ~1" sq 1 oz Cu.
+- `BS` abs max is `VSW - 0.3V to VSW + 6V`; `SW` abs max is `-1V to VIN + 0.3V`. Both positive relative limits are recorded as `over-supply` with `counts_from`.
+- Soft-start is programmable via external `CSS` (`0.1 uF` gives `15 ms`, p3), not built in, so `softstart_time` is `-` and `softstart_current` is `6 uA`.
+- Short-circuit behavior: cycle-by-cycle upper switch current limit (`4.0 A` min / `5.8 A` typ) with oscillator frequency foldback to `110 kHz` at `VFB = 0V` (p2, p4 TPC08).
+- `EN` has two comparators: shutdown threshold `1.1/1.5/2.0 V` rising (220 mV hyst, p2, recorded in `enable_rise`) and a second EN lockout comparator `2.2/2.5/2.7 V` (210 mV hyst, p3).
+- `boot_capacitor`: p5 text requires `>= 0.01 uF` (10 nF), p11 Fig. 4 uses `C5 = 10 nF` (p10 Fig. 3 optional external bootstrap diode uses `0.1~1 uF`). `input_capacitor` = 2 x 10 uF = 20 uF, `output_capacitor` = 2 x 22 uF = 44 uF (p1, p11).
+- `SOIC8N (EXPOSED PAD)` p12 drawing lists control dimensions in inches and mm in brackets; mm values are copied. `EP` is tied to Pin 4 (`GND`, p5). `land_below` is `2.62 mm` (across) x `3.51 mm` (along).

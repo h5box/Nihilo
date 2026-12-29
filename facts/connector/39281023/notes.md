@@ -1,0 +1,10 @@
+- SD-5566-002 Rev M8 (2025/04/22) covers Mini-Fit Jr. vertical headers WITHOUT pegs (no peg holes in PCB layout); page 6 of the Oneyac mirror PDF is a distributor link page.
+- Order numbers `39281023` (5566-02A, 2 ckt) and `39281043` (5566-04A, 4 ckt) are printed with dashes on the drawing (`39-28-1023`, `39-28-1043`); stamped/formed brass terminals (PS-5556-001 §7.2.10 p.B16), UL94V-2 natural Nylon 6/6, bulk packed (no packing quantity printed, so `packing=-`).
+- Recommended PCB hole layout (p.1, viewed from component side, max board thickness 1.78 mm): 4.200±0.10 mm pitch, 5.50±0.10 mm row spacing, 1.40±0.05 mm drill, no copper pad size printed.
+- Circuit 1 is marked by a rib on the left side of the top row (opposite the latch); 2-pos has 1 column x 2 rows (1 top, 2 bottom, DIM B = -); 4-pos has 1,2 top and 3,4 bottom.
+- `body_across` (9.6±0.2 mm) excludes the latch protrusion (1.4±0.2 mm, p.1); pin width is not printed on either document.
+- `PS-5556-001` Rev H (2022/02/21) referenced by Note 3 gives UL/CSA 600V and IEC 250V (p.B5), so `volts` uses the smallest rating (250V).
+- Current rating (Table 3, p.B8, brass, 30C temp rise): 2-pos spans 9A (AWG16/18) down to 2A (AWG28); 4-pos spans 8A (AWG16/18) down to 1A (AWG28); `amps` takes the smallest applicable value.
+- Formed/stamped brass (5566 series per §7.2.10 p.B16) operating temperature is -40C to +80C (incl. 30C rise, p.B9); solid brass (5569 series) is -40C to +105C.
+- Initial dielectric withstanding voltage is 2200 VAC for 1 min (p.B14; 1500 VAC after environmental tests, p.B17); `mates` = series 5557, `crimp` = series 5556 (specific order numbers not listed).
+- Sheet 3 of SD-5566-002 ("B" drain-hole tooling, NRND) and plating-only variants are omitted from `source.csv`.

@@ -1,0 +1,33 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,MINI FIT JR VERTICAL HEADER ASSEMBLIES WITHOUT PEGS,,,,,1
+document,SD-5566-002,,,,,1
+revision,M8,,,,,1
+date,2025/04/22,,,,,1
+address,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/molex/FA/79/039281043_sd.pdf,,,,,-
+sha256,d569df391a10d3de7c8f5f22bc2b201c5f6172c9dbf5d5a895d1313191dc471f,,,,,-
+pages,6,,,,,-
+title_b,PRODUCT SPECIFICATION MINI-FIT JR. CONNECTOR SYSTEM,,,,,B1
+document_b,PS-5556-001,,,,,B1
+revision_b,H,,,,,B1
+date_b,2022/02/21,,,,,B1
+address_b,https://docs.rs-online.com/92a8/A700000008643125.pdf,,,,,-
+sha256_b,3878e493e9824e06bc4e5d70a1b9c929fea7f4697e130d6e1369cf3f14d41a16,,,,,-
+pages_b,23,,,,,-
+number,39281023,2-pos,-40C..80C,-,-,2
+number,39281043,4-pos,-40C..80C,-,contacts=4,2
+number,39288020,2-pos,-40C..80C,-,-,2
+number,39333023,2-pos,-40C..80C,-,-,4
+number,39333024,2-pos,-40C..80C,-,-,4
+number,39345023,2-pos,-40C..80C,-,-,4
+number,50362485,2-pos,-40C..80C,-,-,4
+number,469990126,2-pos,-40C..80C,-,-,5
+number,469990138,2-pos,-40C..80C,-,-,5
+number,469990564,2-pos,-40C..80C,-,-,4
+number,39288040,4-pos,-40C..80C,-,contacts=4,2
+number,39306042,4-pos,-40C..80C,-,contacts=4,2
+number,39333043,4-pos,-40C..80C,-,contacts=4,4
+number,469990127,4-pos,-40C..80C,-,contacts=4,5
+number,469990139,4-pos,-40C..80C,-,contacts=4,5
+number,469990565,4-pos,-40C..80C,-,contacts=4,4
+number,469990629,4-pos,-40C..80C,-,contacts=4,5

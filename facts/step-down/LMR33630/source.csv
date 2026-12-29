@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,LMR33630 SIMPLE SWITCHER 3.8-V to 36-V 3-A Synchronous Step-down Voltage Converter,,,,,1
+document,SNVSAN3,,,,,1
+revision,F,,,,,1
+date,NOVEMBER 2020,,,,,1
+address,https://aegiscomponents.com/wp-content/uploads/TheDatasheet/Texas%20Instruments%20Datasheet/Semiconductors_Int%20Circuits_Power%20Mgmt%20IC_Voltage%20Regulator/lmr33630.pdf,,,,,-
+sha256,5a3d736fa72e465b3a4b2f50b3f57806301453cf6e8fdf1b0a249b714522bfde,,,,,-
+pages,54,,,,,-
+number,LMR33630ADDAR,HSOIC-8,-40C..125C,reel 2500,-,39
+number,LMR33630ADDA,HSOIC-8,-40C..125C,tube 75,-,39
+number,LMR33630BDDA,HSOIC-8,-40C..125C,tube 75,frequency=1400kHz,39
+number,LMR33630BDDAR,HSOIC-8,-40C..125C,reel 2500,frequency=1400kHz,39
+number,LMR33630CDDA,HSOIC-8,-40C..125C,tube 75,frequency=2100kHz,39
+number,LMR33630CDDAR,HSOIC-8,-40C..125C,reel 2500,frequency=2100kHz,39
