@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Panasonic Industry,,,,,1
+title,Narrow pitch connectors [For board-to-board] P5K/P5KS (0.5 mm pitch) Product Catalog,,,,,1
+document,ACCTB22E,,,,,3
+revision,202604,,,,,3
+date,2026.4,,,,,1
+address,https://industry.panasonic.com/ac/cdn/e/control/connector/base-base/catalog/con_eng_p5k.pdf,,,,,-
+sha256,457da417f97c3864fedcb3573fe6c328f6c43cdd1eb88e882e91ba7b56f3eefd,,,,,-
+pages,17,,,,,-
+number,AXK680337YG,P5K-80-HDR,-55C..85C,reel 1500,-,3
+number,AXK680347YG,P5K-80-HDR,-55C..85C,reel 1500,-,3

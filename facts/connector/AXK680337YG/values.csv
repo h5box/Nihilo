@@ -1,0 +1,17 @@
+item,least,typical,most,unit,condition,page
+contacts,-,80,-,x,-,3
+rows,-,2,-,x,-,7
+mount,-,surface,-,-,-,7
+facing,-,up,-,-,-,7
+first,-,-,-,-,-,-
+mates,-,AXK580147YG,-,-,-,3
+crimp,-,-,-,-,-,-
+wire,-,-,-,-,-,-
+ratings,-,-,-,-,norm=- v=-,-
+contact_ohms,-,-,60,mohm,-,6
+withstand,-,150,-,V,-;AC 1min,6
+cycles,-,50,-,x,-,6
+torque,-,-,-,-,-,-
+strip,-,-,-,-,-,-
+edge,-,-,-,-,-,-
+mated_height,2.9,3.0,3.2,mm,-,7

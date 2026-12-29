@@ -1,0 +1,7 @@
+pad,name,kind
+A1,GND,ground
+A2,VOS,analog
+B1,VIN,power-in
+B2,SW,power-out
+C1,VSEL/MODE,analog
+C2,EN,input

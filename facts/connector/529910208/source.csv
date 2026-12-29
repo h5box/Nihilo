@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,-
+title,"0.5 MM PITCH B-TO-B CONN. HEIGHT = 3 & 4 RECEPTACLE",,,,,1
+document,SD-52991-004,,,,,1
+revision,G,,,,,1
+date,2020/11/30,,,,,1
+address,https://img.quarktwin.com/product/pdf/1aef76ca1ab221acb6f707bc792c42aa.pdf,,,,,-
+sha256,03b930646750abcd00d62b3b79fa50542fee5e7ef00b955c7c29b6c401e29b0d,,,,,-
+pages,8,,,,,-
+title_b,"0.50mm (.020"") Pitch Board-to-Board Plug 53748 SMT, Dual Row Vertical Stacking",,,,,B1
+document_b,MX01,,,,,B1
+revision_b,-,,,,,-
+date_b,-,,,,,-
+address_b,https://eshop.sectron.cz/UserFiles/File/AM-67-80CN3.pdf,,,,,-
+sha256_b,15c6be0a920e46a017d86b2ff1cca836d8033e660da66c288e1f7dfe03df41a2,,,,,-
+pages_b,1,,,,,-
+number,529910208,B2B-20-52991,-40C..105C,reel 3000,-,1
+number,537480208,B2B-20-53748,-40C..105C,-,mates=52991 mated_height=3mm,B1
+number,53748-0204,B2B-20-53748,-40C..105C,-,mates=52991 mated_height=3mm,B1

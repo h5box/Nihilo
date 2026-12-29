@@ -1,0 +1,20 @@
+item,value,case,ambient,packing,differs,page
+maker,Amass,,,,,-
+title,Third Generation Product Manual (第三代产品手册),,,,,-
+document,-,,,,,-
+revision,2026V2,,,,,-
+date,-,,,,,-
+address,https://www.china-amass.com/public/upload/20261228/7217a7f728c18316c088b1f1b614f6ac.pdf,,,,,-
+sha256,bd0ba861ac4c0b1fba65b0cb4cb9474a4ac1ad86ec1b1406b650eaa2ff3a9289,,,,,-
+pages,43,,,,,-
+title_b,Amass Product Specification - XT30UPB30-F.G.*,,,,,-
+document_b,-,,,,,-
+revision_b,-,,,,,-
+date_b,-,,,,,-
+address_b,https://datasheet.lcsc.com/datasheet/pdf/1062cb8d320432b7b9c1544228df14c9.pdf?productCode=C108769,,,,,-
+sha256_b,7c623c561c1b6f6f9527fa44159a44e5eb88f88aad58a30479c64741d58cde0a,,,,,-
+pages_b,3,,,,,-
+number,XT30UPB-M,XT30UPB-M,-20C..120C,-,-,10
+number,XT30UPB-F30.G.Y,XT30UPB-F,-20C..120C,-,-,10
+number,XT30UPB-M30.G.Y,XT30UPB-M,-20C..120C,-,-,10
+number,XT30UPB-M30.N.B,XT30UPB-M,-20C..120C,-,-,10

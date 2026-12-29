@@ -1,0 +1,9 @@
+- Source is TI SNOSB28H (Rev. H, header "REVISED OCTOBER 2026", 33 real pages; Package Option Addendum pp. 24–25 dated 9-Dec-2026; HTTP Last-Modified 10 Dec 2026; `file` misreports 10 pages). Plating variants (`.A`, `.B`, `/G4`, `/NO.A`) omitted from `source.csv`.
+- Two listed variants differ: `LMP8640MKX-T/NOPB` (gain 20 V/V, `common_high` 42 V, abs `+IN/-IN` -6..60 V, BW 950 kHz, `swing_low` 18.2 mV max) vs `LMP8640HVMKX-H/NOPB` (gain 100 V/V, `common_high` 76 V, abs `+IN/-IN` -6..80 V, BW 230 kHz, `swing_low` 80 mV max). Differential abs max `+IN - (-IN)` is -6..6 V.
+- `V-` is typed `power-in` per forms.md (negative supply of an amplifier); `VOUT` abs max is `V-` to `V+` (`over-supply` 0 V from `V+`).
+- Values taken from the first Electrical Characteristics table (Section 6.5, VS = 2.7 V, p. 5) per rule 1.6d. At 5 V / 12 V: `IB` is 13/28 µA (25°C typ / over-temp max); `SR` is 1.6 / 1.8 V/µs; `IS` (VCM = 2.1 V) is 500/922 µA (5 V) and 720/1250 µA (12 V); `VOUT(max)` is 4.95 V min at 5 V (0.05 V below VS) and 11.85 V min at 12 V (0.15 V below VS). At VCM = -2 V, `IS` rises to 2000/2750 µA (2.7 V).
+- Misprint on p. 8 (Section 6.7, 12 V table): the gain 100 V/V row is mislabeled `LMP8640-F LMP8640HV-F` instead of `LMP8640-H LMP8640HV-H`.
+- Over-temperature `gain_error` is ±0.51%; over-temperature `offset` is ±1160 µV. `CMRR` is 103 dB min for 2.1–42 V (first line; 95 dB min for HV 2.1–76 V; 60 dB min for -2–2 V).
+- `bias_when_off`: text p. 16 says RIN resistors are disconnected by MOSFETs at V+ = 0 V with "sub µA" leakage (no numeric limit, entered `-`). `RIN` = 4 kΩ each (p. 13) and differential input impedance = 4 kΩ (p. 5).
+- `theta_jb` = 55.9 °C/W (not `ψJB` = 55.8); `RθJC(top)` = 92.4 °C/W only (no bottom `RθJC` or exposed pad).
+- Package DDC0006A (SOT-23-THIN 6-pin, 1.1 mm max height, drawing 4214841/E 08/2024) has land pattern on p. 31 (`land_outer`/`land_inner` not printed).

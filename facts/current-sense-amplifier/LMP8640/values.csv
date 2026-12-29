@@ -1,0 +1,46 @@
+part,item,least,typical,most,unit,condition,page
+all,amplifiers,-,1,-,x,-,1
+all,output_kind,-,voltage,-,-,-,1
+LMP8640MKX-T/NOPB,gain,-,20,-,V/V,-,5
+LMP8640HVMKX-H/NOPB,gain,-,100,-,V/V,-,5
+all,gain_error,-0.25,-,0.25,%,-,5
+all,gain_drift,-,-,26.2,ppm/C,-,5
+all,common_low,-2,-,-,V,-,3
+LMP8640MKX-T/NOPB,common_high,-,-,42,V,-,3
+LMP8640HVMKX-H/NOPB,common_high,-,-,76,V,-,3
+all,sense_range,-,-,-,-,-,-
+all,both_ways,-,no,-,-,-,1
+all,offset,-900,-,900,uV,-,5
+all,offset_drift,-,-,2.6,uV/C,-,5
+all,common_rejection,103,-,-,dB,-; 2.1V<VCM<42V,5
+all,bias_current,-,12,27,uA,-; vs=2.7V typ 25C max over temp,5
+all,bias_when_off,-,-,-,-,-,-
+LMP8640MKX-T/NOPB,bandwidth,-,950,-,kHz,-,5
+LMP8640HVMKX-H/NOPB,bandwidth,-,230,-,kHz,-,5
+all,slew,-,1.4,-,V/us,-; vs=2.7V,5
+all,settling,-,-,-,-,-,-
+LMP8640MKX-T/NOPB,swing_low,-,-,18.2,mV,rl=10Mohm,5
+LMP8640HVMKX-H/NOPB,swing_low,-,-,80,mV,rl=10Mohm,5
+all,swing_high,-,-,0.05,V,rl=10Mohm; vs=2.7V (2.65V min),5
+all,shunt_ohms,-,-,-,-,-,-
+all,noise,-,117,-,nV,-; per sqrt(Hz) f>10kHz,5
+all,rejection,85,-,-,dB,-,5
+all,input_ohms,-,4,-,kohm,-,5
+all,load_capacitance,-,30,-,pF,-,5
+all,supply_current,-,420,800,uA,-; vs=2.7V vcm=2.1V typ 25C max over temp,5
+all,startup_time,-,-,-,-,-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,theta_jb,-,55.9,-,C/W,-,4
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,V+,-,-,pin=VOUT,4
