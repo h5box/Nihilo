@@ -1,6 +1,6 @@
 m-reminder2: judge ebf543610a9f189f8c008693a576c4ebdb2f446d examples/blind/window-reminder fab
-hour 2245.3 of 3640.0 s
-hour 2277.3 of 3640.0 s
-hour 2309.6 of 3640.0 s
-hour 2340.6 of 3640.0 s
-hour 2373.3 of 3640.0 s
+what the world does: 4 of 11 runs
+what the world does: 5 of 11 runs
+what the world does: 6 of 11 runs
+what the world does: 7 of 11 runs
+what the world does: 8 of 11 runs
