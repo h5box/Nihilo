@@ -1,0 +1,9 @@
+part 89966725f297e7ab0596f898de8e0b350fdb1598 simulator 1
+failed, code 1, 5 s
+
+error: Your local changes to the following files would be overwritten by checkout:
+	examples/arm6/hub/nihilo.lock
+	examples/blower/drive/nihilo.lock
+	examples/joint24/numbers/nihilo.lock
+Please commit your changes or stash them before you switch branches.
+Aborting
