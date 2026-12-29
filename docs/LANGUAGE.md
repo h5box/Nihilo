@@ -347,6 +347,8 @@ that under the board, `above` that over the tallest part. The board needs two sc
 - `ears 4.5mm [left right top bottom]`: ears on the floor with holes of that size; left and right if omitted
 - `stands-out mcu`: may reach over the edge farther than the wall, as only sockets and buttons may otherwise. `gap 6mm`
   makes room inside. `limits size` counts it
+- `opens rgb 8mm`, `opens screen 24mm x 13mm`: a larger opening above this one part than its package says, round ones by their
+  diameter
 - `text "MAX 5V" at 20mm 15mm [rot 90deg] [size 6mm] [on base]`: cut 0.4 mm deep into the outside of lid or base; its centre
   in the axes of the board, letters 5 mm high if omitted
 - `text "RESET" beside sw [rot 90deg] [size 6mm] [on lid]`: the same as close to a button, a lamp or a socket as there is room, on the

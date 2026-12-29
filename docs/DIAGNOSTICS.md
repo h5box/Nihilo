@@ -2526,6 +2526,12 @@ link that carries the camera is told, with its share of the picture, the side at
 a camera on a hand is to see its fingers; a warning when more than half of the picture is closed. Other links, which move, are not judged, nor
 a link that is only a `box`, nor the boards. A camera on a cable stands where its device does, which must have nothing else in it.
 
+### M022 - An opening cannot have this size
+
+`opens rgb 8mm` in `enclosure` gives the opening above one part another size. It is refused where the package has no `opening` upwards or
+several, for the socket of a plug, whose size is that of the plug, for a round one with two numbers, and where it would be smaller than the
+package says: a display would lose its edge, a button would stick. One line for each part is enough.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in
@@ -3592,10 +3598,9 @@ expects what the device says or shows.
 
 ### Q016 - A few good boards do not speak for all
 
-Only where `NIHILO_EVERY_BOARD=1` is set. From the firmware on, the limits of the test come from a few good boards and their opposites, because
-a second of a device at work may take minutes to simulate. With this set all boards start, and one of them reads something that the
-limits of the few would refuse. The message names the step and the reading. Nothing is wrong with the device: the test would throw good
-boards away, and the reason is in Nihilo. Report it with the project.
+Only where `NIHILO_EVERY_BOARD=1` is set. `NIHILO_FEW_BOARDS=1` has the limits of the test come from a few good boards and their opposites from
+the firmware on. Here all boards start, and one of them reads something that the limits of the few would refuse. The message names the step
+and the reading. Nothing is wrong with the device: plan its test with all boards, as without either word.
 
 ## Bodies and joints
 

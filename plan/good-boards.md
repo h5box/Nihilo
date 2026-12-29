@@ -1,6 +1,9 @@
 # Good boards that do not all start
 
-How it is done since 28 December, and why it may be.
+**Only behind `NIHILO_FEW_BOARDS=1` since the evening of 28 December.** Two tests refuse it as the usual way: with the limits of the few nobody notices
+that a thermometer is 5 degrees off (`parts_on_both_sides`), and a good board with all resistors to one side is refused, because none of the
+few comes to the threshold where the firmware says something else (`all_tolerances_to_one_side`). What has to be there first: the effect
+of the room, which rules such a reading, apart from the rest, and the direction in which a board gets to its extremes.
 
 ## Where the time goes
 
