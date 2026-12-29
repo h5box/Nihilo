@@ -1,7 +1,7 @@
 case,item,least,typical,most,unit,page
 HF46F-G,pads,-,4,-,x,2
-HF46F-G,pitch,-,4.7,-,mm,2
-HF46F-G,span,-,-,-,-,-
+HF46F-G,pitch,-,7,-,mm,2
+HF46F-G,span,-,4.7,-,mm,2
 HF46F-G,span_along,-,-,-,-,-
 HF46F-G,lead_length,-,-,-,-,-
 HF46F-G,lead_width,-,0.8,-,mm,2
