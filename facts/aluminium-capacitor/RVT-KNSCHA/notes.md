@@ -1,0 +1,9 @@
+- Three separate KNSCHA PDFs used; `source.csv` supports only primary (RVT) + `_b` (RVE). Third PDF for `189RV0038` (AT series, 7 pages, no doc/rev/date): `https://datasheet.lcsc.com/datasheet/pdf/d5b0e7803bade0ee59b89fb0d2660987.pdf?productCode=C7471900`, SHA256 `028175c6e98964f075cb77ccaffbc4934bc62b0bd5b824f716f737d16659f58c`; its pages are cited as plain numbers `1..4`.
+- Terminal gap P: RVT `2.2±0.2 mm` (p.1), RVE `2.1±0.2 mm` (p.B2/B6), 189RV0038 `4.7 mm` (p.3).
+- RVT p.1 labels ripple `max` (110 mA @120Hz,+105°C), placed in `typical` per forms.md rule; RVT p.1 also lists tan δ and LC at +25°C.
+- RVE p.B6 table column header has a typo `6.3×7.9` while L row and p.B1/B2/B7 all give `6.3×7.7`.
+- RVE p.B3 and 189RV0038 p.2 give cold impedance ratios (`Z-40/Z+20 = 3` at 35V/63V), not ohmic values, so `esr_cold` is `-`.
+- 189RV0038 PDF has no recommended land pattern table; RVT p.3 lists land pattern for Φ6.3 (`G=2.2, Y=3.5, X=1.8 mm`), and RVE p.B8 lists land pattern for Φ6.3 (`a=2.1, Y=3.5, X=1.6 mm`).
+- 189RV0038 p.1 table gives ripple `225 mA rms` at `105°C, 120Hz` (header typo `120HHz`, confirmed `120Hz` in p.5 Note 1; not 100kHz as shown on some distributor pages); p.2 `ripple_factor` table has no 60Hz column and overlaps at 100 µF.
+- No vent is drawn on the top views of 6.3×7.7 or 10×10.5 (`vent=no`), though 189RV0038 p.7 includes a generic AT-series safety-vent test clause and RVE p.B13 mentions safety vents in general guidelines.
+- RVT packing: 1000 pcs/reel (p.3); RVE 6.3×7.7: 1000 pcs/reel (p.B7); 189RV0038 10×10.5: 500 pcs/reel (p.4).

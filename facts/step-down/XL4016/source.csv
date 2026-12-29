@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,XLSEMI,,,,,1
+title,12A 180KHz 40V Buck DC to DC Converter,,,,,1
+document,-,,,,,-
+revision,1.6,,,,,1
+date,-,,,,,-
+address,https://www.xlsemi.com/datasheet/XL4016-EN.pdf,,,,,-
+sha256,ace845be1721e3cdac2f8f748595f53d171c136e7875bc44a83078348b074715,,,,,-
+pages,10,,,,,-
+number,XL4016E1,TO220-5L,-,tube 50,-,4

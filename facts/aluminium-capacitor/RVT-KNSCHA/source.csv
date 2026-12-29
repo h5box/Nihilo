@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,KNSCHA,,,,,1
+title,RVT Series SMD Aluminum Electrolytic Capacitor,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://datasheet.lcsc.com/datasheet/pdf/6474cff3b0b3c8d59e4f2f2c7329e279.pdf?productCode=C2836442,,,,,-
+sha256,6ab366e33ff5dac1c5c6f65621c6950b20404e0616a85e0c570d4b66167db70a,,,,,-
+pages,4,,,,,-
+title_b,RVE Series SMD Aluminum Electrolytic Capacitor,,,,,B1
+document_b,-,,,,,-
+revision_b,-,,,,,-
+date_b,2026.2.3,,,,,B1
+address_b,https://datasheet.lcsc.com/datasheet/pdf/2a2e14abd3666289f90d1a942d658f0c.pdf?productCode=C2836437,,,,,-
+sha256_b,b41826b3dca71b3e1cf3fb871c11167a1f024907123151025813aa7a4783244c,,,,,-
+pages_b,13,,,,,-
+number,RVT100UF35V67RV0034,D6.3x7.7-RVT,-55C..105C,reel 1000,-,1
+number,RVE100UF35V67RV0072,D6.3x7.7-RVE,-55C..105C,reel 1000,esr=0.6ohm ripple=230mA,B1
+number,189RV0038,D10x10.5-AT,-55C..105C,reel 500,capacitance=220uF volts=63V ripple=225mA,1

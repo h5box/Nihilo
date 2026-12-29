@@ -1,0 +1,9 @@
+- SP-Cap CX series is a rectangular molded conductive polymer SMD chip capacitor (7.3 x 4.3 x 1.9 mm, 2 opposite flat/wrap-around terminals), not a cylindrical V-chip can; `diameter` is `-` and `vent` is `no`.
+- Land pattern is from secondary document ABE0000COL4.pdf p.1 (2-terminals standard terminal, C*/S*/G*/J*/K*/T*/HX series): outer 8.8 mm, inner gap 4.0 mm, pad width 2.8 mm; individual pad length (implied 2.4 mm) and centres (implied 6.4 mm) are not printed, so kept `-`.
+- `L` (7.3 ± 0.2 mm) includes the wrap-around end terminals (no separate resin-only length is printed); `span` and `body_across` both record `L`. Implied gap between terminals is `L - 2P` ≈ 4.7 mm (4.7 ± 0.8 mm worst-case from `L±0.2`, `P±0.3`).
+- Ripple current is specified at 100 kHz / +45 °C (5100 mA rms for EEFCX0J221R and EEFCX0J101R, 5600 mA rms for EEFCX0J151XR). Temperature derating coefficients for 2.0–6.3 V (p.2): 1.0 (T ≤ 45 °C), 0.7 (45 °C < T ≤ 85 °C), 0.25 (85 °C < T ≤ 105 °C).
+- No ripple current frequency coefficient table or low-temperature ESR spec is given in ABE0000C49.pdf.
+- Endurance test (p.1) specifies +105 °C, 2000 h, rated voltage applied (ripple current is not mentioned).
+- Leakage current and surge voltage are printed as formulas only (no computed numbers in any of the 3 PDFs), so both are left `-` in `values.csv`: for 2.0–6.3 V, leakage is `I <= 0.1 CV (µA)` (2 min) and surge is `Rated voltage × 1.25` (15–35 °C).
+- Datasheet p.1 warns that CS/CT/CX must not be used for automotive, accelerator/humanoid, or continuous high-load applications; 10–35 V CX variants are marked NRND (included in `source.csv` as they share the 7.3 × 4.3 × 1.9 mm CX case).
+- Packaging is 3500 pcs per ø330 mm reel (12 mm tape, p.2 & B2); 500 pcs packing noted as on request.

@@ -1,0 +1,48 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,electrolyte,-,-,-,1
+RVT100UF35V67RV0034,capacitance,-,100,-,uF,-,1
+RVT100UF35V67RV0034,tolerance,-20,-,20,%,-,1
+RVT100UF35V67RV0034,esr,-,-,-,-,f=- t=-,-
+RVT100UF35V67RV0034,esr_cold,-,-,-,-,f=- t=-,-
+RVT100UF35V67RV0034,loss,-,-,16,%,f=120Hz,1
+RVT100UF35V67RV0034,ripple,-,110,-,mA,f=120Hz t=105C,1
+RVT100UF35V67RV0034,ripple_low,-,110,-,mA,f=120Hz t=105C,1
+RVT100UF35V67RV0034,ripple_factor,-,0.75,-,x,f=50Hz,1
+RVT100UF35V67RV0034,ripple_factor,-,0.75,-,x,f=60Hz,1
+RVT100UF35V67RV0034,ripple_factor,-,1.00,-,x,f=120Hz,1
+RVT100UF35V67RV0034,ripple_factor,-,1.10,-,x,f=1kHz,1
+RVT100UF35V67RV0034,ripple_factor,-,1.20,-,x,f=10kHz,1
+RVT100UF35V67RV0034,leakage,-,-,35,uA,after=2min,1
+RVT100UF35V67RV0034,surge,-,40.3,-,V,-,1
+RVT100UF35V67RV0034,life,-,2000,-,h,t=105C,1
+RVT100UF35V67RV0034,diameter,5.8,6.3,6.8,mm,-,1
+RVT100UF35V67RV0034,vent,-,no,-,-,-,1
+RVE100UF35V67RV0072,capacitance,-,100,-,uF,-,B2
+RVE100UF35V67RV0072,tolerance,-20,-,20,%,-,B2
+RVE100UF35V67RV0072,esr,-,-,0.6,ohm,f=100kHz t=20C; ESR,B2
+RVE100UF35V67RV0072,esr_cold,-,-,-,-,f=- t=-,-
+RVE100UF35V67RV0072,loss,-,-,0.12,x,f=120Hz,B2
+RVE100UF35V67RV0072,ripple,-,230,-,mA,f=100kHz t=105C,B2
+RVE100UF35V67RV0072,ripple_low,-,-,-,-,f=- t=-,-
+RVE100UF35V67RV0072,ripple_factor,-,-,-,-,f=-,-
+RVE100UF35V67RV0072,leakage,-,-,35,uA,after=2min,B2
+RVE100UF35V67RV0072,surge,-,42,-,V,-,B4
+RVE100UF35V67RV0072,life,-,2000,-,h,t=105C,B4
+RVE100UF35V67RV0072,diameter,5.8,6.3,6.8,mm,-,B5
+RVE100UF35V67RV0072,vent,-,no,-,-,-,B5
+189RV0038,capacitance,-,220,-,uF,-,1
+189RV0038,tolerance,-20,-,20,%,-,1
+189RV0038,esr,-,-,-,-,f=- t=-,-
+189RV0038,esr_cold,-,-,-,-,f=- t=-,-
+189RV0038,loss,-,-,14,%,f=120Hz,1
+189RV0038,ripple,-,225,-,mA,f=120Hz t=105C,1
+189RV0038,ripple_low,-,225,-,mA,f=120Hz t=105C,1
+189RV0038,ripple_factor,-,0.80,-,x,f=50Hz,2
+189RV0038,ripple_factor,-,1.00,-,x,f=120Hz,2
+189RV0038,ripple_factor,-,1.20,-,x,f=1kHz,2
+189RV0038,ripple_factor,-,1.30,-,x,f=10kHz,2
+189RV0038,leakage,-,-,138.6,uA,after=-,1
+189RV0038,surge,-,72.5,-,V,-,1
+189RV0038,life,-,2000,-,h,t=105C,1
+189RV0038,diameter,9.5,10,10.5,mm,-,3
+189RV0038,vent,-,no,-,-,-,3

@@ -1,0 +1,10 @@
+- Package is TSSOP-20 EP (20 leads + exposed pad = 21 pads, JEDEC MO-153 ACT), not TSSOP-16 EP. Exposed pad is grouped with GND (pins 13, 14, 15) on p. 7.
+- Pin 20 is misprinted as `ANGD` in the Pin Functions table (p. 7) and printed as `AGND` in Package Reference (p. 3) and Fig. 4 (p. 21); kept as `ANGD` per table-of-pins rule.
+- Ordering table (p. 3) footnote specifies Tape & Reel suffix `-Z` (example `MP4570GF–Z`) without printing reel quantity.
+- Absolute max ratings (p. 4) list `EN Sink Current` 150 uA (internal 6.5 V zener clamp, p. 14–15), `Lead Temperature` 260 C, and `Storage Temperature` -65 C to +150 C; no ESD HBM or ambient operating range is specified (recommended TJ is -40 C to +125 C).
+- `BIAS` operating range 3.3 V to 5.5 V is taken from text on p. 15 because the Recommended Operating Conditions table (p. 4) omits `BIAS`.
+- `output_range` upper end is printed as formula `0.9·VIN` on p. 4, so `most` is `-`.
+- `input_capacitor` (4.5 uF) and `output_capacitor` (44.1 uF) sum the parallel ceramic capacitors in Fig. 4 (p. 21: `2x2.2uF + 0.1uF` and `2x22uF + 0.1uF`); curve headers on pp. 10–12 list `COUT = 2x22uF`.
+- `light_load` scales down switching frequency (COMP < ~0.8 V, disabled < ~0.7 V) and turns off LS MOSFET at zero inductor current (p. 14); p. 19 explicitly calls it pulse-skipping mode.
+- Overload reduces peak/valley current limit when FB < 50% of REF down to half at FB = 0 (foldback, p. 16), with frequency foldback below 25% REF down to 5% at FB = 0 (p. 14).
+- Recommended land pattern (p. 22) shows copper pads with `5.80 TYP` center-to-center (`land_centres`) and no `land_outer`/`land_inner` printed; no stencil/paste openings shown.

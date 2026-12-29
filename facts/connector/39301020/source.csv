@@ -1,0 +1,30 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,MINI-FIT JR. WIRE TO WIRE & WIRE TO BOARD CONNECTOR SYSTEM,,,,,1
+document,PS-5556-001,,,,,1
+revision,H,,,,,1
+date,2022/02/21,,,,,1
+address,https://docs.rs-online.com/92a8/A700000008643125.pdf,,,,,-
+sha256,3878e493e9824e06bc4e5d70a1b9c929fea7f4697e130d6e1369cf3f14d41a16,,,,,-
+pages,23,,,,,-
+title_b,MINI-FIT JR RIGHT ANGLE HEADER ASSEMBLIES WITH MOUNTING PEGS,,,,,B1
+document_b,SDA-5569-NA2*-*,,,,,B1
+revision_b,L2,,,,,B1
+date_b,2009/05/13,,,,,B1
+address_b,https://static.chipdip.ru/lib/022/DOC014022330.pdf,,,,,-
+sha256_b,7a1c68402f823d6dec9e9b9062d5779dffa524b96c68b59579a91cddfcfcdda6,,,,,-
+pages_b,6,,,,,-
+number,39301020,right-2,-40C..105C,-,-,B2
+number,39301040,right-4,-40C..105C,-,contacts=4,B2
+number,39-30-0020,right-2,-40C..105C,-,-,B2
+number,39-30-0040,right-4,-40C..105C,-,contacts=4,B2
+number,39-34-9022,right-2,-40C..105C,-,-,B4
+number,39-34-9042,right-4,-40C..105C,-,contacts=4,B4
+number,39-34-9020,right-2,-40C..105C,-,-,B4
+number,39-34-9040,right-4,-40C..105C,-,contacts=4,B4
+number,39-31-1021,right-2,-40C..105C,-,-,B4
+number,39-31-1041,right-4,-40C..105C,-,contacts=4,B4
+number,50-36-1757,right-2,-40C..105C,-,-,B6
+number,50-36-1767,right-4,-40C..105C,-,contacts=4,B6
+number,50-36-1758,right-2,-40C..105C,-,-,B6
+number,50-36-1768,right-4,-40C..105C,-,contacts=4,B6

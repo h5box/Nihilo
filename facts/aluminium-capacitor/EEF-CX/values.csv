@@ -1,0 +1,21 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,polymer,-,-,-,1
+EEFCX0J221R,capacitance,-,220,-,uF,-,2
+EEFCX0J151XR,capacitance,-,150,-,uF,-,2
+EEFCX0J101R,capacitance,-,100,-,uF,-,2
+all,tolerance,-20,-,20,%,-; 120Hz 20C,1
+EEFCX0J221R,esr,-,-,15,mohm,f=100kHz t=20C; ESR,2
+EEFCX0J151XR,esr,-,-,12,mohm,f=100kHz t=20C; ESR,2
+EEFCX0J101R,esr,-,-,15,mohm,f=100kHz t=20C; ESR,2
+all,esr_cold,-,-,-,-,f=- t=-,-
+all,loss,-,-,0.06,x,f=120Hz; tan delta at 20C,1
+EEFCX0J221R,ripple,-,5100,-,mA,f=100kHz t=45C; rms,2
+EEFCX0J151XR,ripple,-,5600,-,mA,f=100kHz t=45C; rms,2
+EEFCX0J101R,ripple,-,5100,-,mA,f=100kHz t=45C; rms,2
+all,ripple_low,-,-,-,-,f=- t=-,-
+all,ripple_factor,-,-,-,-,f=-,-
+all,leakage,-,-,-,-,after=-,-
+all,surge,-,-,-,-,-,-
+all,life,-,2000,-,h,t=105C; rated voltage applied,1
+all,diameter,-,-,-,-,-,-
+all,vent,-,no,-,-,-,-

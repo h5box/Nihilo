@@ -1,0 +1,10 @@
+- Both 39301020 (5569-02A2, 2 ckts) and 39301040 (5569-04A2, 4 ckts) are dual-row right-angle PCB headers with a single snap-in plastic mounting peg (6-24 ckts use two pegs).
+- Printed as 39-30-1020 and 39-30-1040 in SDA-5569-NA2*-*; plating-only variants (Gold G/G2/G3, Select Gold GS/GS2/GS3, Tin over Nickel S) and 6-24 ckt sizes are omitted from source.csv.
+- SDA-5569-NA2*-* (Rev L2, 2009) specifies bright tin over copper and bulk packaging PK-5569-002 (no qty); newer Molex web sheets (2017/2020) specify 2.54 um matte tin, Bag, and -40C..105C.
+- Current rating in PS-5556-001 Table 3 (Brass terminals, 30 C rise): 2-3 ckts 9 A (16-18 AWG) down to 2 A (28 AWG); 4-6 ckts 8 A (16-18 AWG) down to 1 A (28 AWG); 13 A max on part sheets applies only with 45750 HCS terminals on 16 AWG.
+- Mating receptacle housing is series 5557 (using female crimp terminal series 5556); phosphor bronze mating terminals de-rate Table 3 by ~1 A.
+- Rated voltages in PS-5556-001 Table 2 are UL 600 V, CSA 600 V, IEC 250 V (no per-standard current ratings are printed, so ratings row is -); limits.csv uses the smallest (250 V).
+- Ambient range -40C..105C is for Solid-Brass right-angle header terminals (p. 9) and includes the 30 C terminal temperature rise at max rated current.
+- Recommended PCB hole layouts (p. B1) are viewed from component side for 1.78 mm max board thickness; only drills are given (1.80 +/- 0.05 mm contacts, 3.00 +/- 0.05 mm peg, row spacing 5.50 +/- 0.10 mm, pitch 4.20 +/- 0.10 mm).
+- Housing height 9.6 mm excludes the 0.40 mm bottom standoff and the top latch rib; no board-edge distance is printed.
+- Initial wire-to-board contact resistance 10 mohm max (p. 14); dielectric withstanding voltage 2200 VAC for 1 min (p. 14); durability 30 mating cycles (p. 9, 15).

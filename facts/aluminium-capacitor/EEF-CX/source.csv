@@ -1,0 +1,57 @@
+item,value,case,ambient,packing,differs,page
+maker,Panasonic,,,,,1
+title,Conductive Polymer Aluminum Electrolytic Capacitors Surface Mount Type CS/CT/CX series,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,29-May-26,,,,,1
+address,https://industrial.panasonic.com/cdbs/www-data/pdf/ABE0000/ABE0000C49.pdf,,,,,-
+sha256,b074eaf0f10abcad1fc543700a4213ac2442cd156283a9c467d2a768d641cd70,,,,,-
+pages,7,,,,,-
+title_b,Conductive Polymer Aluminum Electrolytic Capacitors Mounting specification / Packaging specifications,,,,,B1
+document_b,-,,,,,-
+revision_b,-,,,,,-
+date_b,01-Aug-25,,,,,B1
+address_b,https://industrial.panasonic.com/cdbs/www-data/pdf/ABE0000/ABE0000COL4.pdf,,,,,-
+sha256_b,c6785eaa5d42dfff7d5cb0b6ad2f242b220c10f6af5638cd8fb58cfe666e0e85,,,,,-
+pages_b,2,,,,,-
+number,EEFCX0J221R,CX,-55C..105C,reel 3500,-,2
+number,EEFCX0J151XR,CX,-55C..105C,reel 3500,capacitance=150uF volts=6.3V esr=12mohm ripple=5600mA,2
+number,EEFCX0J101R,CX,-55C..105C,reel 3500,capacitance=100uF volts=6.3V esr=15mohm ripple=5100mA,2
+number,EEFCX0D221R,CX,-55C..105C,reel 3500,capacitance=220uF volts=2.0V esr=15mohm ripple=5100mA,2
+number,EEFCX0D271XR,CX,-55C..105C,reel 3500,capacitance=270uF volts=2.0V esr=12mohm ripple=5600mA,2
+number,EEFCX0D331R,CX,-55C..105C,reel 3500,capacitance=330uF volts=2.0V esr=15mohm ripple=5100mA,2
+number,EEFCX0D331XR,CX,-55C..105C,reel 3500,capacitance=330uF volts=2.0V esr=12mohm ripple=5600mA,2
+number,EEFCX0D391R,CX,-55C..105C,reel 3500,capacitance=390uF volts=2.0V esr=15mohm ripple=5100mA,2
+number,EEFCX0D471R,CX,-55C..105C,reel 3500,capacitance=470uF volts=2.0V esr=15mohm ripple=5100mA,2
+number,EEFCX0D561R,CX,-55C..105C,reel 3500,capacitance=560uF volts=2.0V esr=15mohm ripple=5100mA,2
+number,EEFCX0E221R,CX,-55C..105C,reel 3500,capacitance=220uF volts=2.5V esr=15mohm ripple=5100mA,2
+number,EEFCX0E331R,CX,-55C..105C,reel 3500,capacitance=330uF volts=2.5V esr=15mohm ripple=5100mA,2
+number,EEFCX0E391R,CX,-55C..105C,reel 3500,capacitance=390uF volts=2.5V esr=15mohm ripple=5100mA,2
+number,EEFCX0E471R,CX,-55C..105C,reel 3500,capacitance=470uF volts=2.5V esr=15mohm ripple=5100mA,2
+number,EEFCX0G151R,CX,-55C..105C,reel 3500,capacitance=150uF volts=4.0V esr=15mohm ripple=5100mA,2
+number,EEFCX0G181R,CX,-55C..105C,reel 3500,capacitance=180uF volts=4.0V esr=15mohm ripple=5100mA,2
+number,EEFCX0G181XR,CX,-55C..105C,reel 3500,capacitance=180uF volts=4.0V esr=12mohm ripple=5600mA,2
+number,EEFCX0G221R,CX,-55C..105C,reel 3500,capacitance=220uF volts=4.0V esr=15mohm ripple=5100mA,2
+number,EEFCX0G221XR,CX,-55C..105C,reel 3500,capacitance=220uF volts=4.0V esr=12mohm ripple=5600mA,2
+number,EEFCX0G271R,CX,-55C..105C,reel 3500,capacitance=270uF volts=4.0V esr=15mohm ripple=5100mA,2
+number,EEFCX0G331R,CX,-55C..105C,reel 3500,capacitance=330uF volts=4.0V esr=15mohm ripple=5100mA,2
+number,EEFCX0J121R,CX,-55C..105C,reel 3500,capacitance=120uF volts=6.3V esr=15mohm ripple=5100mA,2
+number,EEFCX0J151R,CX,-55C..105C,reel 3500,capacitance=150uF volts=6.3V esr=15mohm ripple=5100mA,2
+number,EEFCX0J181R,CX,-55C..105C,reel 3500,capacitance=180uF volts=6.3V esr=15mohm ripple=5100mA,2
+number,EEFCX1A470R,CX,-55C..105C,reel 3500,capacitance=47uF volts=10V esr=40mohm ripple=3200mA,3
+number,EEFCX1A680R,CX,-55C..105C,reel 3500,capacitance=68uF volts=10V esr=40mohm ripple=3200mA,3
+number,EEFCX1A101R,CX,-55C..105C,reel 3500,capacitance=100uF volts=10V esr=40mohm ripple=3200mA,3
+number,EEFCX1C150R,CX,-55C..105C,reel 3500,capacitance=15uF volts=16V esr=40mohm ripple=3200mA,3
+number,EEFCX1C220R,CX,-55C..105C,reel 3500,capacitance=22uF volts=16V esr=40mohm ripple=3200mA,3
+number,EEFCX1C330R,CX,-55C..105C,reel 3500,capacitance=33uF volts=16V esr=40mohm ripple=3200mA,3
+number,EEFCX1C470R,CX,-55C..105C,reel 3500,capacitance=47uF volts=16V esr=40mohm ripple=3200mA,3
+number,EEFCX1C680R,CX,-55C..105C,reel 3500,capacitance=68uF volts=16V esr=40mohm ripple=3200mA,3
+number,EEFCX1D220R,CX,-55C..105C,reel 3500,capacitance=22uF volts=20V esr=40mohm ripple=3200mA,3
+number,EEFCX1D330R,CX,-55C..105C,reel 3500,capacitance=33uF volts=20V esr=40mohm ripple=3200mA,3
+number,EEFCX1D470R,CX,-55C..105C,reel 3500,capacitance=47uF volts=20V esr=40mohm ripple=3200mA,3
+number,EEFCX1D560R,CX,-55C..105C,reel 3500,capacitance=56uF volts=20V esr=40mohm ripple=3200mA,3
+number,EEFCX1E150R,CX,-55C..105C,reel 3500,capacitance=15uF volts=25V esr=40mohm ripple=3200mA,3
+number,EEFCX1E220R,CX,-55C..105C,reel 3500,capacitance=22uF volts=25V esr=40mohm ripple=3200mA,3
+number,EEFCX1E330R,CX,-55C..105C,reel 3500,capacitance=33uF volts=25V esr=40mohm ripple=3200mA,3
+number,EEFCX1V150R,CX,-55C..105C,reel 3500,capacitance=15uF volts=35V esr=40mohm ripple=3200mA,3
+number,EEFCX1V220R,CX,-55C..105C,reel 3500,capacitance=22uF volts=35V esr=40mohm ripple=3200mA,3
