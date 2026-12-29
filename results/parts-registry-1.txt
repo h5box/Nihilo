@@ -1,0 +1,73 @@
+part 036d546e5483a03baedf07714a6d377b9bee4fcf packages 1
+passed, code 0, 2236 s
+
+limits read once only: diode/b5819w passive/electrolytic connector/spox world/battery-pack
+limits with gaps: analog/dac (2) relay/hf2150 (2)
+---- what_is_counted_from_the_supply_has_a_floor stdout ----
+383 pins
+---- devices_do_what_their_datasheets_say stdout ----
+1465 s  battery/bq24650
+870 s  battery/ip5306
+681 s  battery/bq25895
+521 s  power/tps54560b
+459 s  power/lm5146
+357 s  power/tps54331
+259 s  block/buck-3a
+219 s  power/lmr14050
+127 s  motor-driver/h-bridge
+126 s  power/tps5430
+101 s  power/tps63802
+77 s  power/mp1584
+55 s  fan/9ga0412p6g001
+54 s  power/tps54202
+52 s  battery/bq79616
+50 s  power/tps62160
+35 s  power/tps61023
+35 s  power/lmr14050-q1
+34 s  battery/bq76930
+33 s  block/stop-two-channels
+31 s  analog/ads131m04
+31 s  imu/icm20948
+27 s  model/converter
+25 s  clock/rv3028
+25 s  power/tps54360
+24 s  power/tps56339
+22 s  sensor/magnetometer
+22 s  logic/i2c-switch
+21 s  power/tlv62568
+21 s  relay/g5nb
+21 s  isolator/el357n
+433 devices
+successes:
+    a_boosted_supply_names_both_ends_of_its_capacitor
+    a_capacitor_bears_what_its_ceramic_does
+    a_capacitor_is_chosen_for_the_heat_around_it
+    a_knob_for_an_error_says_which_way_it_goes
+    a_limit_belongs_to_the_resistor_outside
+    a_pin_that_only_speaks_has_no_input_levels
+    a_tab_says_how_well_it_takes_the_heat
+    a_transistor_says_how_it_conducts_when_it_is_hot
+    a_way_that_goes_only_once_stays_one_when_it_is_warm
+    an_error_at_rest_says_what_kind_of_number_it_is
+    devices_do_what_their_datasheets_say
+    every_capacitor_with_a_plus_says_so
+    every_converter_with_a_diode_outside_asks_for_it
+    every_land_pattern_can_be_made
+    every_order_belongs_to_one_package
+    limits::two_readers_agree_about_the_limits
+    limits::what_the_two_readers_can_differ_in
+    limits_do_not_contradict_each_other
+    models_compile_for_windows
+    numbers_have_a_source
+    pads_run_counter_clockwise
+    tables_become_packages
+    the_page_shows_a_package_as_it_is
+    two_readers_agree_about_the_pins
+    what_is_counted_from_the_supply_has_a_floor
+    what_is_rated_is_the_first_element
+    what_is_switched_off_takes_something
+    what_looks_and_listens_gets_an_opening
+    what_nobody_can_order_is_refused
+    what_the_two_readers_can_differ_in
+    which_way_round_pads_run
+test result: ok. 31 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2044.08s
