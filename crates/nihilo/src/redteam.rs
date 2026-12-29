@@ -442,7 +442,7 @@ fn news(of: &[&AttackResult]) -> String {
     for a in of {
         for (w, line) in a.words.iter().flat_map(|w| w.new.iter().map(move |l| (w, l))) {
             let kind = kind(line);
-            match all.iter_mut().find(|(by, k, ..)| (*by, &*k) == (w.by.as_str(), &kind)) {
+            match all.iter_mut().find(|(by, k, ..)| *by == w.by && *k == kind) {
                 Some((.., count)) => *count += 1,
                 None => all.push((&w.by, kind, line, &a.name, 1)),
             }
