@@ -1685,21 +1685,27 @@ static void probe(nh_circuit *c, int k, nh_time t) {
     copy_solution(c, k, KEPT, false);
     const double *rest = kept_y_of(c) + SLOTS * d->at + KEPT * (d->nodes + d->coils + d->rails);
     s->at = t;
-    bool solved = solve(c, k, after(t, PROBE), 1, false), drags = false;
+    bool solved = solve(c, k, after(t, PROBE), 1, false);
+    double longest = 0;
     for (int i = 0; i < d->nodes; i++) {
         double way = rest[i] - x_of(c)[d->at + i], left = solved ? (rest[i] - y_of(c)[d->at + i]) / way : 0;
         lags[i] = fabs(way) < TOLD ? -1 : left > 0 && left < 1 ? PROBE * left / (1 - left) : 0;
-        drags |= lags[i] > DRAGS;
+        longest = larger(longest, lags[i]);
     }
-    /* On a line with many boards some nodes stand still at first while the others go up and down. A second step, so
-     * long that whatever does not drag is over, tells them from those that do. */
-    for (int i = 0; i < d->pin_count && drags; i++)
+    /* Some nodes stand still at first: on a line with many boards while the others go up and down, or until a
+     * transistor has gone off. What goes along a curve of one time takes as long in the eyes of a second step, as long
+     * as that is; for the others that one is nearer to the truth. */
+    double again = smaller(longest, DRAGS);
+    for (int i = 0; i < d->pin_count && again > 2 * PROBE; i++)
         pin_of(c)[pins[i]].guard = guards[i];
-    if (drags && solve(c, k, after(t, DRAGS), 1, false))
+    if (again > 2 * PROBE && solve(c, k, after(t, again), 1, false))
         for (int i = 0; i < d->nodes; i++) {
-            double left = (rest[i] - y_of(c)[d->at + i]) / (rest[i] - x_of(c)[d->at + i]);
-            if (lags[i] > DRAGS && left < 0.5)
-                lags[i] = left > 0 ? DRAGS * left / (1 - left) : 0;
+            double left = (rest[i] - y_of(c)[d->at + i]) / (rest[i] - x_of(c)[d->at + i]),
+                   lag = left <= 0  ? 0
+                         : left < 1 ? again * left / (1 - left)
+                                    : INFINITY;
+            if (lags[i] > 2 * PROBE && lag < (lags[i] > DRAGS ? DRAGS : lags[i] / 2))
+                lags[i] = lag;
         }
     copy_solution(c, k, KEPT, true);
     for (int i = 0; i < d->pin_count; i++)
