@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+all,channels,-,1,-,x,-,1
+all,contact,-,open,-,-,-,1
+GAQY212GS,light_voltage,-,1.32,1.5,V,if=10mA,2
+GAQY212GSX,light_voltage,-,1.32,1.46,V,if=10mA,B2
+all,light_reverse,-,-,5,V,-,2
+all,light_on,-,0.8,2.0,mA,-,2
+all,light_off,-,0.35,0.5,mA,-,2
+all,light_advised,5.0,7.0,30,mA,-,5
+GAQY212GS,on_ohms,-,0.24,0.6,ohm,if=5mA; il=0.8A within 1s,2
+GAQY212GSX,on_ohms,-,0.18,0.35,ohm,if=5mA; il=1.0A within 1s,B2
+all,leakage,-,0.1,-,uA,v=60V,2
+GAQY212GS,capacitance,-,28,-,pF,-,2
+GAQY212GSX,capacitance,-,68,-,pF,-,B2
+all,on_time,-,0.35,0.5,ms,if=5mA; il=max,2
+all,off_time,-,0.1,0.3,ms,if=5mA; il=max,2
+all,derating,-,-,-,A/C,-,-
+all,isolation,2500,-,-,V,-,2
+all,creepage,-,-,-,mm,-,-

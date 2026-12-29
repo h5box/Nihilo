@@ -1,0 +1,26 @@
+item,least,typical,most,unit,condition,page
+channels,-,1,-,x,-,1
+output,-,push-pull,-,-,-,1
+transfer,-,-,-,-,if=- vce=-,-
+transfer_over_current,-,-,-,-,if=-,-
+transfer_over_temperature,-,-,-,-,t=-,-
+light_voltage,0.95,1.3,1.7,V,if=2mA,8
+light_curve,-,1.28,-,V,if=1mA,11
+light_curve,-,1.33,-,V,if=5mA,11
+light_curve,-,-,-,-,if=20mA,-
+light_reverse,-,-,5,V,-,7
+light_threshold,-,0.7,1.3,mA,-,8
+saturation,-,-,-,-,if=- ic=-,-
+dark_current,-,-,-,-,vce=-,-
+rise_time,-,12,-,ns,rl=-; IF=2mA VI=5V RT=1.68kohm CL=15pF,9
+fall_time,-,12,-,ns,rl=-; IF=2mA VI=5V RT=1.68kohm CL=15pF,9
+fall_time_weak,-,-,-,-,-,-
+delay_on,-,46,80,ns,; tPHL (inverting) IF=2mA CL=15pF,9
+delay_off,-,40,80,ns,; tPLH (inverting) IF=2mA CL=15pF,9
+peak_current,-,-,-,-,-,-
+supply_voltage,2.7,-,5.5,V,-,7
+supply_current,-,0.8,1.3,mA,; IDDL and IDDH single channel,8
+common_mode,20,35,-,kV/us,; |CMH| and |CML| at VCM=1000V TA=25C,9
+isolation,3750,-,-,V,; Vrms 1 min RH<50% TA=25C UL1577,10
+working_voltage,-,-,-,-,-,-
+creepage,5,-,-,mm,-,5

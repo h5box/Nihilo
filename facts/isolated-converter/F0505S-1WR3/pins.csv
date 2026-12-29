@@ -1,0 +1,5 @@
+pad,name,kind
+1,+Vin,power-in
+2,-Vin,ground
+5,-Vout,ground
+7,+Vout,power-out

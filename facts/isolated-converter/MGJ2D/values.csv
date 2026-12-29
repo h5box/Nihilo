@@ -1,0 +1,25 @@
+item,least,typical,most,unit,condition,page
+outputs,-,2,-,x,-,1
+output_voltage,-,15,-,V,output=first,1
+output_voltage,-,-5,-,V,output=second,1
+regulated,-,no,-,-,-,1
+accuracy,-4,-,1,%,load=100%; positive p8 and negative p10,8
+load_least,-,10,-,%,load=10%..100%; minimum load to meet spec,6
+load_regulation,-,5.7,7,%,load=10%..100%,1
+line_regulation,-,1.0,1.2,%,-; printed as %/%,2
+efficiency,71,76,-,%,load=100%,1
+free_current,-,-,-,-,-,-
+input_current,-,360,-,mA,-; at rated load,1
+drift,-,-,-,-,-,-
+ripple,-,30,50,mV,-; p-p test method p5,1
+frequency,-,45,-,kHz,-,2
+load_capacitance,-,-,220,uF,-; starts into 47uF..220uF,6
+short,-,lasting,-,-,-; continuous,2
+isolation,5200,-,-,V,-; direct (DC) qualification 1 min,2
+isolation_ohms,-,1,-,Gohm,-; Viso=500VDC,2
+isolation_capacitance,-,3,-,pF,-,1
+derating_start,-,95,-,C,-; vertical cutoff on SOA graph,7
+derating_end,-,-,-,-,-,-
+derating_left,-,-,-,-,-,-
+case_rise,-,24,-,C,-; 5V input types,2
+mass,-,4.3,-,g,-,12

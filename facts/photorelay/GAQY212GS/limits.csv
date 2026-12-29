@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+all,max,A,-,50mA,2
+all,volts,,-,60V,2
+GAQY212GS,amps,,-,0.8A,2
+GAQY212GSX,amps,,-,1.0A,B2
+GAQY212GS,peak-amps,,-,1.5A,2
+GAQY212GSX,peak-amps,,-,2.0A,B2
+all,ambient,,-40C,85C,2
+all,junction,,-,-,-

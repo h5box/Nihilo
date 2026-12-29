@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Omron,,,,,1
+title,G6DN PCB Power Relay,,,,,1
+document,K276-E1-08,,,,,5
+revision,-,,,,,-
+date,0218(1115),,,,,5
+address,https://omronfs.omron.com/en_US/ecb/products/pdf/en-g6dn.pdf,,,,,-
+sha256,4a699efb2d7dfe4506d6f3fa78ba686cb577fec7ff2d4e3340e2f74f706c781a,,,,,-
+pages,5,,,,,-
+number,G6DN-1A-SL_DC5,G6DN-1A-SL,-40C..90C,tray 100,-,1
+number,G6DN-1A-SL_DC24,G6DN-1A-SL,-40C..90C,tray 100,coil_voltage=24V,1
+number,G6DN-1A-SL_DC12,G6DN-1A-SL,-40C..90C,tray 100,coil_voltage=12V,1

@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,SUPSiC,,,,,1
+title,GAQY212GS Series PhotoRelay,,,,,1
+document,-,,,,,-
+revision,1,,,,,1
+date,"Dec, 2016",,,,,1
+address,https://cdn.semikey.com/upload/pdfs/1c/ae/1caefcdf2a0108123eef79fd5f59edf1.pdf,,,,,-
+sha256,fa7e4de8c48105f4add6ecdf68d24e26b503245cb71d0348208de5c15783c03e,,,,,-
+pages,5,,,,,-
+title_b,GAQY212GSX Series PhotoRelay,,,,,B1
+document_b,-,,,,,-
+revision_b,1,,,,,B1
+date_b,"Dec, 2016",,,,,B1
+address_b,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/supsic/9D/AC/GAQY212GSX.pdf,,,,,-
+sha256_b,61369cf5a1ec4313bebd363a569b35afaab37c7d5d8085122733cc5c1056f470,,,,,-
+pages_b,6,,,,,-
+number,GAQY212GS,SOP-4,-40C..85C,reel 2000,-,1
+number,GAQY212GSX,SOP-4,-40C..85C,reel 2000,amps=1.0A peak-amps=2.0A on_ohms=0.18ohm capacitance=68pF,B1

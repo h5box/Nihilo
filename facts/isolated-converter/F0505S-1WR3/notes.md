@@ -1,0 +1,9 @@
+- Official EVISUN (Xingning Yi Cheng, `http://www.evisun.cn`) PDF for `E_S-1WR3 & F_S-1WR3` series, rev `V1.0` (7 pages, no doc code or date printed on pages; PDF title metadata shows `20210813` and CreationDate `2024-10-16`).
+- Single-output `F05xxS-1WR3` siblings are listed in `source.csv` (same 4-pin SIP-7 case, pin 6 omitted); dual-output `E05xxS-1WR3` (5-pin, pin 6 = Com) are excluded as a different pinout/footprint.
+- Input surge voltage (p.3, `输入冲击电压`, 5 V module) is `-0.7` to `9` VDC; no continuous absolute max rating is printed, so `absolute` is `-`.
+- Operating temperature is `-40..+105 C` with derating above `85 C` (Fig. 2 p.5: 100% up to `85 C`, linear drop to 80% at `105 C`, vertical cutoff above `105 C`). Storage temp `-55..+125 C`, lead solder `300 C` (10 s, 1.5 mm from case), MTBF `>=3500 Khours`.
+- `drift` is printed as `±0.02 %/C` in the Typ column (p.4); `line_regulation` is `±1.2 %` max per ±1% Vin change (p.4).
+- Package p.1 notes general tolerance `±0.25 mm`, pin cross-section `0.5 × 0.3 mm` (`±0.10 mm`), pin 1 center `2.21 ± 0.50 mm` from body edge, pin row offset `0.9 mm` from marked-side edge; PCB footprint shows `1.00 mm` drill holes on a `2.54 mm` grid with no copper pad diameter specified.
+- p.1/p.7 advise minimum 10% load (p.7 prints `Uo/(Po*10%)`, missing square; should be `Uo² / (Po*10%)`) and p.6 recommends `Cin = 4.7 uF/16 V`, `Cout = 10 uF/16 V` for 5 V in / 5 V out (max capacitive load 2400 uF).
+- Internal efficiency contradiction: p.2 table lists `82% min / 87% typ`, whereas p.4 `240 mA` input current implies `83.3%` and p.6 curves read `~83–83.5%` at full load.
+- Marutsu copy returned HTTP 403 Cloudflare challenge and was dropped without retry; LCSC mirror served the verbatim 7-page EVISUN PDF cleanly.

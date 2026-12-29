@@ -1,0 +1,5 @@
+case,pad,x,y,width,height,drill,page
+G6DN-1A-SL,1,0,0,-,-,1.1,3
+G6DN-1A-SL,2,-2.54,0,-,-,1.1,3
+G6DN-1A-SL,5,-10.16,0,-,-,1.1,3
+G6DN-1A-SL,8,-17.78,0,-,-,1.1,3
