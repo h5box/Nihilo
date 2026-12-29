@@ -7,7 +7,7 @@
 use super::solver::WRITTEN_OUT;
 use crate::number::Numbers;
 use nihilo_ir::bus::{PIN_FARADS, TRACE_FARADS_PER_PIN};
-use nihilo_ir::{Design, Element, ElementKind, Interface, NetKind, Node, PartClass, PartId, PinDef, PinKind, PinRef};
+use nihilo_ir::{Design, Element, ElementKind, Interface, NetKind, Node, PartClass, PartId, PinDef, PinKind, PinRef, WIRE_OHMS};
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -999,7 +999,9 @@ impl<'d> Plan<'d> {
 
     /// Supply nets with a capacitor on them, which holds their voltage between two
     /// exchanges. A supply net without one is solved together with what hangs on
-    /// it, like any other net.
+    /// it, like any other net. The switch before a pin that may come off is a wire, and that pin lives on the
+    /// capacitors at its other end: otherwise each edge of a bus whose chip has its supply that way would be
+    /// solved with all supplies of the board.
     fn supply_nets(&self) -> BTreeSet<NodeId> {
         let mut found = BTreeSet::new();
         for e in self.elements.iter().filter(|e| e.kind == ElementKind::Capacitor) {
@@ -1009,6 +1011,20 @@ impl<'d> Plan<'d> {
                 }
             }
         }
+        let wire = |e: &&PlacedElement| {
+            let ohms = self.definition(e).params.get("ron");
+            e.kind == ElementKind::Switch && ohms.is_some_and(|ohms| *ohms <= WIRE_OHMS)
+        };
+        let behind: Vec<NodeId> = self
+            .elements
+            .iter()
+            .filter(wire)
+            .flat_map(|e| [(e.nodes[0], e.nodes[1]), (e.nodes[1], e.nodes[0])])
+            .filter(|(from, _)| *from == self.ground || found.contains(from))
+            .map(|(_, to)| to)
+            .filter(|n| *n != self.ground && self.design.nets.get(*n).is_some_and(|n| n.kind != NetKind::Signal))
+            .collect();
+        found.extend(behind);
         found
     }
 

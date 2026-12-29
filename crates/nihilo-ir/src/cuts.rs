@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 /// Two things that touch, ohm. The same as in the mistakes of an assembly line.
 pub const TOUCH_OHMS: f64 = 0.05;
 /// Of a wire that a switch stands for, ohm: a tenth of a millivolt at one ampere.
-const WIRE_OHMS: f64 = 1e-4;
+pub const WIRE_OHMS: f64 = 1e-4;
 /// Of nothing at all, ohm.
 const AIR_OHMS: f64 = 1e12;
 

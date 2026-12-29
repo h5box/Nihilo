@@ -144,6 +144,11 @@
 #define TRUST 1
 /* A supply net counts with at least this capacitance, F. */
 #define LEAST_TAP 10e-12
+/* S: a closed contact like that is a wire, such as the one that `cuts.rs` puts before a pin which may come off: 1 A
+ * leaves less than the band across it, and both ends live on the capacitors of either. */
+#define WIRE 1e3
+/* F that ground counts with there. */
+#define OF_GROUND 1e-3
 /* A cluster joins the supplies when it answers a volt with this share of the charge
  * that a tap itself takes up, or more, */
 #define JOINS 0.1
@@ -814,6 +819,7 @@ struct nh_circuit {
     bool failed;
     bool silent; /* a copy that is only measured: no curves */
     bool ahead;  /* a copy by looks_ahead(): it has no strains */
+    bool wired;  /* some contact is a wire, see WIRE */
     char error[400];
     window_state window[NH_WINDOWS];
     struct {
@@ -1110,6 +1116,7 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
     if (!how.open && nh_leads_both_ways((nh_element_kind)e->kind, p, how.warmer))
         say_leads_both_ways(c, e, how.warmer);
     nh_make_card((nh_element_kind)e->kind, p, &how, card);
+    c->wired |= e->kind == NH_SWITCH && !e->limited && *card >= WIRE;
     if (e->kind == NH_PMSM)
         induce(c, e, t, ((nh_star *)card)->volts);
     if (e->kind == NH_DCMOTOR)
@@ -6585,6 +6592,23 @@ static double takes_up(const nh_circuit *c, int i, double h) {
     return farads;
 }
 
+/* The same with what hangs on the tap by a wire, directly. */
+static double takes_up_wired(const nh_circuit *c, int i, double h) {
+    const nh_tap_def *tap = &nh_design.tap[i];
+    const nh_cluster_def *d = &nh_design.cluster[tap->cluster];
+    double farads = takes_up(c, i, h);
+    for (int j = d->elements; c->wired && j < d->elements + d->element_count; j++) {
+        const nh_element_def *e = &nh_design.element[j];
+        double siemens = e->kind == NH_SWITCH && !e->limited ? card_of(c)[e->card] : 0;
+        if (siemens < WIRE || (e->at[0] == tap->at) == (e->at[1] == tap->at))
+            continue;
+        int far = e->at[0] == tap->at ? e->at[1] : e->at[0];
+        double there = far == 0 ? OF_GROUND : far < d->at + d->nodes ? grounded(c, far, h) : 0;
+        farads += there > 0 ? 1 / (1 / there + 1 / (h * siemens)) : 0;
+    }
+    return farads;
+}
+
 /* The charge that may be missing from a tap before the supply cluster has to know,
  * and how long it takes at least to get out of the capacitors without a drop across
  * their series resistance. */
@@ -6597,7 +6621,7 @@ static void weigh_tap(nh_circuit *c, int i) {
         const nh_store *store = (const nh_store *)(card_of(c) + e->card);
         q->gentle = larger(q->gentle, store_takes(c, e, ALWAYS) * store->esr);
     }
-    q->farads = takes_up(c, i, ALWAYS);
+    q->farads = takes_up_wired(c, i, ALWAYS);
     q->limit = c->band * at_least(q->farads, LEAST_TAP);
 }
 
@@ -6750,7 +6774,7 @@ static double bond(const nh_circuit *c, int k, double h, int u, double *takes) {
     for (int p = d->at + d->nodes + d->coils; p < d->at + d->nodes + d->coils + d->rails; p++) {
         int tap = nh_design.tap_of[p];
         double *here = tap >= first_tap(u) && tap < past_tap(u) ? &takes[tap - first_tap(u)] : 0;
-        double farads = here && *here >= 0 ? *here : takes_up(c, tap, h);
+        double farads = here && *here >= 0 ? *here : takes_up_wired(c, tap, h);
         if (here)
             *here = farads;
         most = larger(most, answer(&piece_of(c)[p], h) / farads);
@@ -6775,7 +6799,7 @@ static void choose_members(nh_circuit *c, int u) {
     }
     bool bound = false;
     for (int i = first_tap(u); i < past_tap(u); i++)
-        bound |= tap_of(c)[i].answer > JOINS * takes_up(c, i, at_least(cluster_of(c)[u].span1, TICK));
+        bound |= tap_of(c)[i].answer > JOINS * takes_up_wired(c, i, at_least(cluster_of(c)[u].span1, TICK));
     for (int k = nh_design.supplies; bound && !c->stale_count && k < nh_design.clusters; k++) {
         cluster_state *s = &cluster_of(c)[k];
         if (s->joined || nh_design.cluster[k].home != u || bond(c, k, h, u, takes) < JOINS)
