@@ -1,0 +1,10 @@
+- EEHZK1E101UP belongs to the ZKU series (doc _b, RDD0000C1248, 01-Sep-25), while EEHZK1V331P, EEHZK1V101XP, and EEHZK1V181P are in the ZK series (ABA0000C1229, 01-Sep-25).
+- Terminal gap P (reference, mm): G = 4.6, F = 3.1, D8 = 1.8, D = 1.8; terminal offset K: G/F = 0.70 +/- 0.2, D8/D = 0.35 +0.15/-0.20 mm.
+- No recommended PCB land pattern is printed in either ZK or ZKU datasheet, so all land_* cells are -.
+- Surge voltage is printed only as a formula ("Rated voltage x 1.25 (15 C to 35 C)"), so surge is left - (equals 43.75 V for 35 V and 31.25 V for 25 V parts).
+- Leakage current formula is I <= 0.01 CV (uA) or 3 uA (whichever is greater) after 2 min at rated voltage and 20 C; computed per forms.md rule (115.5, 35, 25, 63 uA).
+- The -40 C / 100 kHz ESR values on p. 1 (G=0.3, F=0.4, D8=0.8, D=1.4 ohm) are specified AFTER 4000 h endurance, not initial, so esr_cold is left -.
+- Only case G (diameter 10.0 mm) has a pressure relief vent ("Pressure relief (ø10 <=)"); D, D8, and F do not.
+- All four listed parts have C >= 100 uF and share the 100 uF <= C row of the ripple frequency correction factor table (p. 2 / B2).
+- Size C (5.0x5.8) and vibration-proof (-V) variants are omitted from source.csv because they use different case outlines.
+- Endurance is 4000 h at 125 C with rated ripple current; category temperature is -55 C to +125 C; AEC-Q200 compliant.

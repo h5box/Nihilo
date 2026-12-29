@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Fairchild Semiconductor (onsemi),,,,,1
+title,"FDBL0150N80 N-Channel PowerTrench MOSFET",,,,,1
+document,FDBL0150N80,,,,,1
+revision,1.2,,,,,1
+date,"July 2016",,,,,1
+address,https://pdf.voron.ua/files/pdf/ms-prod/fairchild_semiconductor/FDBL0150N80-540880.pdf,,,,,-
+sha256,e46af4f60ccf0956fdd59bddece32b9a0e10a586a90ef3aa092c40c6483a0a00,,,,,-
+pages,8,,,,,-
+number,FDBL0150N80,MO-299A,-55C..175C,-,-,1

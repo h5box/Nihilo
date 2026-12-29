@@ -1,0 +1,8 @@
+- Official onsemi Rev 3 (September 2023) PDF updates the package drawing from CASE 488AA (Rev 1, LCSC 2019) to CASE 506EZ Issue D (15 DEC 2026); both are 5x6 mm DFN5 (SO-8FL) with minor tolerance/tab updates.
+- Ambient ratings `amps` (28 A), `watts` (3.8 W), and `theta-ja` (39 C/W) are steady state on FR4 with 650 mm2 2 oz Cu pad (Note 2, p.1).
+- `case_amps` is 203 A at TC = 25 C (143 A at TC = 100 C); `peak-amps` 900 A is for tp = 10 us at TA = 25 C.
+- `on_ohms_hot` is `-` (no high-temp table row; Fig. 5 curve only). `gate_ohms` is `-` (section heading mentions gate resistance, but no RG row is printed; 2.5 ohm in switching tests is external).
+- `diode_voltage` uses the TJ = 25 C row (0.8 typ / 1.2 max V at IS = 50 A); TJ = 125 C typ is 0.7 V.
+- `body_along` uses plastic body `D1` (4.70..5.10 mm); overall width including side drain tabs is `D` = 5.00..5.30 mm.
+- `EP` in `lands.csv` records the main drain pad rectangle (4.56 x 4.53 mm, gap 0.97 mm above pads 1–4); the real polygon also has 2x side wings (0.50 x 0.91 mm, 1.33 mm from EP bottom) and a top notch (0.25 mm deep).
+- Origin of `lands.csv` is x = package vertical centerline, y = centerline of pads 1–4 (top view, pin 1 bottom-left).

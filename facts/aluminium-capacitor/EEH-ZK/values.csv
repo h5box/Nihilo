@@ -1,0 +1,51 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,hybrid,-,-,-,1
+EEHZK1V331P,capacitance,-,330,-,uF,-,2
+EEHZK1V101XP,capacitance,-,100,-,uF,-,2
+EEHZK1E101UP,capacitance,-,100,-,uF,-,B2
+EEHZK1V181P,capacitance,-,180,-,uF,-,2
+all,tolerance,-20,-,20,%,-,1
+EEHZK1V331P,esr,-,-,20,mohm,f=100kHz t=20C ; ESR,2
+EEHZK1V101XP,esr,-,-,35,mohm,f=100kHz t=20C ; ESR,2
+EEHZK1E101UP,esr,-,-,50,mohm,f=100kHz t=20C ; ESR,B2
+EEHZK1V181P,esr,-,-,27,mohm,f=100kHz t=20C ; ESR,2
+all,esr_cold,-,-,-,ohm,f=- t=-,-
+EEHZK1V331P,loss,-,-,0.12,x,f=120Hz,2
+EEHZK1V101XP,loss,-,-,0.12,x,f=120Hz,2
+EEHZK1E101UP,loss,-,-,0.14,x,f=120Hz,B2
+EEHZK1V181P,loss,-,-,0.12,x,f=120Hz,2
+EEHZK1V331P,ripple,-,2800,-,mA,f=100kHz t=125C,2
+EEHZK1V101XP,ripple,-,1700,-,mA,f=100kHz t=125C,2
+EEHZK1E101UP,ripple,-,1300,-,mA,f=100kHz t=125C,B2
+EEHZK1V181P,ripple,-,2000,-,mA,f=100kHz t=125C,2
+all,ripple_low,-,-,-,A,f=- t=-,-
+all,ripple_factor,-,0.15,-,x,f=100Hz,2
+all,ripple_factor,-,0.25,-,x,f=200Hz,2
+all,ripple_factor,-,0.30,-,x,f=300Hz,2
+all,ripple_factor,-,0.40,-,x,f=500Hz,2
+all,ripple_factor,-,0.50,-,x,f=1kHz,2
+all,ripple_factor,-,0.60,-,x,f=2kHz,2
+all,ripple_factor,-,0.65,-,x,f=3kHz,2
+all,ripple_factor,-,0.70,-,x,f=5kHz,2
+all,ripple_factor,-,0.75,-,x,f=10kHz,2
+all,ripple_factor,-,0.80,-,x,f=15kHz,2
+all,ripple_factor,-,0.85,-,x,f=20kHz,2
+all,ripple_factor,-,0.85,-,x,f=30kHz,2
+all,ripple_factor,-,0.85,-,x,f=40kHz,2
+all,ripple_factor,-,0.90,-,x,f=50kHz,2
+all,ripple_factor,-,1.00,-,x,f=100kHz,2
+all,ripple_factor,-,1.00,-,x,f=500kHz,2
+EEHZK1V331P,leakage,-,-,115.5,uA,after=2min,1
+EEHZK1V101XP,leakage,-,-,35,uA,after=2min,1
+EEHZK1E101UP,leakage,-,-,25,uA,after=2min,B1
+EEHZK1V181P,leakage,-,-,63,uA,after=2min,1
+all,surge,-,-,-,V,-,-
+all,life,-,4000,-,h,t=125C,1
+EEHZK1V331P,diameter,9.5,10.0,10.5,mm,-,1
+EEHZK1V101XP,diameter,5.8,6.3,6.8,mm,-,1
+EEHZK1E101UP,diameter,5.8,6.3,6.8,mm,-,B1
+EEHZK1V181P,diameter,7.5,8.0,8.5,mm,-,1
+EEHZK1V331P,vent,-,yes,-,-,-,1
+EEHZK1V101XP,vent,-,no,-,-,-,1
+EEHZK1E101UP,vent,-,no,-,-,-,B1
+EEHZK1V181P,vent,-,no,-,-,-,1

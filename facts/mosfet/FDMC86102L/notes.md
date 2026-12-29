@@ -1,0 +1,9 @@
+- Package is WDFN-8 3.30x3.30x0.75, 0.65P (CASE 511DH Issue A, dated 04 Dec 2025, 98AON13625G, embedded on page 8); page 1 Features also calls it Power 33 and says "1 mm Max", whereas the drawing gives height A = 0.70/0.75/0.80 mm.
+- Asymmetric footprint in lands.csv (top view, origin at package centerline): pins 5-8 (0.42x0.45 mm) merge into the exposed drain pad EP (2.37x1.70 mm, total height 2.15 mm); drawing also marks a 3.40 mm wide keep-out area flanking EP.
+- On the package bottom view, L = 0.45/0.50/0.55 mm applies to pins 1-4; drain-side stubs (pins 5-8) have L1 = 0.25/0.30/0.35 mm and are included within E2 = 1.95/2.00/2.05 mm.
+- amps (7 A), watts (2.3 W), and theta-ja (53 C/W) are Note 1a (1 in2 pad of 2 oz copper on 1.5x1.5 in FR-4); Note 1b gives 125 C/W on a minimum pad of 2 oz copper.
+- Maximum ratings also list PD = 41 W at TC = 25 C and EAS = 63 mJ (Note 3: L = 1 mH, IAS = 11.3 A, VDD = 90 V, VGS = 10 V).
+- case_amps is 18 A (TC = 25 C) from the Maximum Ratings table; this edition does not list a separate silicon-limited rating in the table, though Figure 10 labels the 18 A flat limit as "Limited by package".
+- on_ohms_hot is at ID = 7 A; diode_voltage has a second row at IS = 2 A (typ 0.74 V, max 1.2 V) not listed by the single-row rule.
+- Revision history (page 7) dates Rev. 4 as 11/3/2026; cover page 1 prints "November, 2026".
+- No separate ambient temperature range, continuous body diode current, gate plateau voltage, or gate protection diode is specified.

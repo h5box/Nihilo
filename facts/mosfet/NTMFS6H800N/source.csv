@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"NTMFS6H800N MOSFET - Power, Single, N-Channel 80 V, 2.1 mohm, 203 A",,,,,1
+document,NTMFS6H800N/D,,,,,1
+revision,3,,,,,1
+date,"September, 2023",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/ntmfs6h800n-d.pdf,,,,,-
+sha256,c1c7727acb5683284cab903556b3700dfe8f92aebe366bb091fd665168e30deb,,,,,-
+pages,7,,,,,-
+number,NTMFS6H800NT1G,DFN5-506EZ,-,reel 1500,-,5

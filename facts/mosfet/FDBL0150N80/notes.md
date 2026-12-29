@@ -1,0 +1,10 @@
+- Datasheet Rev. 1.2 (July 2016) carries Fairchild Semiconductor branding (acquired by onsemi); obtained via distributor mirror pdf.voron.ua. Same Rev. 1.2 edition indexed on onsemi.com.
+- `amps` and `watts` in `limits.csv` are `-` because page 1 prints only TC=25 °C values (`ID = 300 A`, `PD = 429 W`, derate 2.86 W/°C above 25 °C), not TA=25 °C.
+- `peak-amps` is `-` because page 1 refers to "See Figure 4" (curve shows ~1300 A at 10 µs, ~500 A at 100 µs, ~300 A for ≥1 ms at TC=25 °C).
+- Note 1 states continuous current (300 A) is limited by bondwire configuration, so `300 A` is placed in `case_amps_package` and `case_amps` is `-` (Figure 2 silicon-limited line is above 300 A at 25 °C, not tabulated).
+- `RθJA = 43 °C/W` (Note 3) is measured on a 1 in² pad of 2 oz copper.
+- `diode_voltage` uses the first printed row (`ISD = 80 A`, 1.25 V max); a second row prints `ISD = 40 A`, 1.2 V max.
+- `Qg(th)` (VGS = 0 to 2 V: 23 nC typ, 27 nC max) is threshold charge, not total gate charge, so omitted from `gate_charge`.
+- `body_along` uses Bottom View seating-plane width `9.80–10.00 mm` (datum A); Top View shows `9.70–9.90 mm` due to the 10° mold draft angle. Drain-side lead length is `0.60–0.80 mm` (leads 1–8 are `0.50–0.70 mm`).
+- In `lands.csv` (MKT-PSOF08AREV3, p. 6), `EP` is given as its overall bounding rectangle (`10.20 × 8.10 mm`, center y = +2.59 mm, top y = +6.64 mm, bottom y = −1.46 mm). The actual recommended copper has side notches (2.95 mm high from y = +2.04 to +4.99 mm, recessed to ±4.45 mm) and bottom corner cutouts (0.60 mm high from y = −1.46 to −0.86 mm, stepped in to ±4.45 mm).
+- `ambient` in `source.csv` copies the TJ/TSTG range (`-55C..175C`) as no separate ambient range is printed.

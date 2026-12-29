@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"FDMS86101DC MOSFET - N-Channel, POWERTRENCH, DUAL COOL 56 Shielded Gate 100 V, 60 A, 7.5 mΩ",,,,,1
+document,FDMS86101DC/D,,,,,1
+revision,5,,,,,1
+date,"October, 2024",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/fdms86101dc-d.pdf,,,,,-
+sha256,4d5c299d82dec7039876e2558790c0a13348806e30873d4f6fbc1ae2c4ab9431,,,,,-
+pages,8,,,,,-
+number,FDMS86101DC,DFN8-5x6.15-DC,-55C..150C,reel 3000,-,2

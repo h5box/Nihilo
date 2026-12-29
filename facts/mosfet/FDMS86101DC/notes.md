@@ -1,0 +1,6 @@
+- Package is onsemi CASE 506EG (`98AON84257G` Issue D, 25 Aug 2020), marketed as Dual Cool 56 / DFN8 5x6.15 (Table on p.2 calls it UDFN8). Top exposed source pad is for heatsink cooling, not PCB-soldered.
+- Thermal table lists RthetaJA = 38 C/W on 1 in2 2 oz Cu (Note 1a, matching ID = 14.5 A and PD = 3.2 W) and 81 C/W on minimum pad (Note 1b); Notes 1c..1l add heatsinks/airflow (down to 11 C/W). RthetaJC is 1.0 C/W (bottom drain) and 2.3 C/W (top source).
+- Maximum Ratings gives only ID = 60 A at TC = 25 C (Fig. 10 shows 60 A flat 'Limited by Package'; dashed silicon curve is not tabulated). No continuous body diode current IS rating is printed.
+- VSD also lists 0.78 V typ / 1.3 V max at IS = 14.5 A (VGS = 0 V); first line (2.7 A) is recorded.
+- Package table p.7 prints D = 4.90/5.00/5.10 mm (overall width incl. protrusions) and D1 = 4.80/4.90/5.00 mm (body), b (4X) = 0.31/0.41/0.51 mm and b1 (8X) = 0.21/0.31/0.41 mm, L = 0.56/0.66/0.76 mm and L1 = 0.52/0.62/0.72 mm.
+- Recommended land pattern (p.7, component side) is asymmetric; lands.csv uses origin at x=0 (centerline) and y=0 (bottom edge of pads 1..4). Pins 5..8 merge into the top of the EP drain copper pad; keep-out area is 5.10 mm wide extending to y=5.84 mm (0.77 mm below top of pins 5..8).

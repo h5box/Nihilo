@@ -1,0 +1,33 @@
+item,value,case,ambient,packing,differs,page
+maker,Panasonic,,,,,1
+title,"Conductive Polymer Hybrid Aluminum Electrolytic Capacitors Surface Mount Type ZK series",,,,,1
+document,ABA0000C1229,,,,,-
+revision,-,,,,,-
+date,01-Sep-25,,,,,1
+address,https://industrial.panasonic.com/cdbs/www-data/pdf/RDD0000/ABA0000C1229.pdf,,,,,-
+sha256,3446295dcc92ffe919575111383fc11e94191ea3c9e9ab4a4344cd6cdcf7b5a1,,,,,-
+pages,9,,,,,-
+title_b,"Conductive Polymer Hybrid Aluminum Electrolytic Capacitors Surface Mount Type ZKU series",,,,,B1
+document_b,RDD0000C1248,,,,,-
+revision_b,-,,,,,-
+date_b,01-Sep-25,,,,,B1
+address_b,https://mediap.industry.panasonic.eu/assets/imported/industrial.panasonic.com/cdbs/www-data/pdf/RDD0000/RDD0000C1248.pdf,,,,,-
+sha256_b,6dde9a549206bcc25205ac447c369b1150c41da090fed41db5016ce44cced1e8,,,,,-
+pages_b,9,,,,,-
+number,EEHZK1V331P,G,-55C..125C,reel 500,-,2
+number,EEHZK1V101XP,D8,-55C..125C,reel 900,capacitance=100uF volts=35V esr=35mohm ripple=1700mA,2
+number,EEHZK1E101UP,D,-55C..125C,reel 1000,capacitance=100uF volts=25V esr=50mohm ripple=1300mA,B2
+number,EEHZK1V181P,F,-55C..125C,reel 500,capacitance=180uF volts=35V esr=27mohm ripple=2000mA,2
+number,EEHZK1E680P,D,-55C..125C,reel 1000,capacitance=68uF volts=25V esr=50mohm ripple=1300mA,2
+number,EEHZK1E820P,D,-55C..125C,reel 1000,capacitance=82uF volts=25V esr=50mohm ripple=1300mA,2
+number,EEHZK1E151XP,D8,-55C..125C,reel 900,capacitance=150uF volts=25V esr=30mohm ripple=1800mA,2
+number,EEHZK1E271P,F,-55C..125C,reel 500,capacitance=270uF volts=25V esr=27mohm ripple=2000mA,2
+number,EEHZK1E471P,G,-55C..125C,reel 500,capacitance=470uF volts=25V esr=20mohm ripple=2800mA,2
+number,EEHZK1V560P,D,-55C..125C,reel 1000,capacitance=56uF volts=35V esr=60mohm ripple=1200mA,2
+number,EEHZKE181XUP,D8,-55C..125C,reel 900,capacitance=180uF volts=25V esr=30mohm ripple=1800mA,B2
+number,EEHZK1E331UP,F,-55C..125C,reel 500,capacitance=330uF volts=25V esr=27mohm ripple=2000mA,B2
+number,EEHZK1E561UP,G,-55C..125C,reel 500,capacitance=560uF volts=25V esr=20mohm ripple=2800mA,B2
+number,EEHZK1V680UP,D,-55C..125C,reel 1000,capacitance=68uF volts=35V esr=60mohm ripple=1200mA,B2
+number,EEHZKV121XUP,D8,-55C..125C,reel 900,capacitance=120uF volts=35V esr=35mohm ripple=1700mA,B2
+number,EEHZK1V221UP,F,-55C..125C,reel 500,capacitance=220uF volts=35V esr=27mohm ripple=2000mA,B2
+number,EEHZK1V391UP,G,-55C..125C,reel 500,capacitance=390uF volts=35V esr=20mohm ripple=2800mA,B2
