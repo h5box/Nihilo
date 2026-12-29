@@ -17,7 +17,7 @@ on_ohms,-,-,-,-,-,-
 supply_current,-,6,9,uA,; NORMAL mode VDD=20V Cell1-5=4V,7
 empty_current,-,-,0.5,uA,; SHUTDOWN mode VDD<VSHUT,7
 flat_charging,-,no,-,-,-,26
-output_high_ohms,-,2,-,kohm,; CHG target on-resistance,22
+output_high_ohms,15,-,20,ohm,; DSG target on-resistance (CHG ~2 kohm p22),21
 output_low_ohms,-,0.5,-,kohm,; CHG off resistance (CHGU/DSG 10ohm typ 16ohm max),8
 theta_jb,-,49.3,-,C/W,-,7
 theta_jc_bottom,-,-,-,-,-,-

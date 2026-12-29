@@ -5,8 +5,8 @@ charge_voltage,4.16,4.2,4.23,V,-,8
 current_constant,510,540,570,V,-,8
 charge_current,-,-,-,-,rset=-,-
 slow_threshold,2.4,2.5,2.6,V,-,8
-slow_current,18,20,22,%,rset=-; default RPRE-TERM=High Z,8
-end_current,9,10,11,%,rset=-; default RPRE-TERM=High Z,8
+slow_current,18,20,22,%,rset=1080ohm; default RPRE-TERM=High Z,8
+end_current,9,10,11,%,rset=1kohm; default RPRE-TERM=High Z,8
 again_threshold,0.07,0.095,0.12,V,-; below VO(REG),8
 pass_ohms,-,-,-,-,-,-
 dropout,-,325,500,mV,iout=0.5A,8

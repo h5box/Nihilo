@@ -3,8 +3,8 @@ SOP4,pads,-,4,-,x,4
 SOP4,pitch,-,2.54,-,mm,4
 SOP4,span,6.4,6.8,7.2,mm,4
 SOP4,span_along,-,-,-,mm,-
-SOP4,lead_length,-,0.5,-,mm,4
-SOP4,lead_width,-,0.4,-,mm,4
+SOP4,lead_length,0.4,0.5,0.6,mm,4
+SOP4,lead_width,0.3,0.4,0.5,mm,4
 SOP4,body_across,4.2,4.4,4.6,mm,4
 SOP4,body_along,4.1,4.3,4.5,mm,4
 SOP4,height,1.8,2,2.2,mm,4
@@ -14,11 +14,11 @@ SOP4,below_along,-,-,-,mm,-
 SOP4,tab_width,-,-,-,mm,-
 SOP4,tab_length,-,-,-,mm,-
 SOP4,land_pitch,-,2.54,-,mm,4
-SOP4,land_centres,-,6,-,mm,4
+SOP4,land_centres,5.9,6,6.1,mm,4
 SOP4,land_outer,-,-,-,mm,-
 SOP4,land_inner,-,-,-,mm,-
-SOP4,land_length,-,1.2,-,mm,4
-SOP4,land_width,-,0.8,-,mm,4
+SOP4,land_length,1.1,1.2,1.3,mm,4
+SOP4,land_width,0.7,0.8,0.9,mm,4
 SOP4,land_below_across,-,-,-,mm,-
 SOP4,land_below_along,-,-,-,mm,-
 SOP4,land_tab_width,-,-,-,mm,-

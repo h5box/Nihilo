@@ -6,5 +6,5 @@
 - `full_release` and `empty_release` are `-` because only hysteresis (`100 mV` / `400 mV`) is printed, not release voltages (Rule 1: do not compute).
 - `full` and `empty` use Rule 6c: `typical` at 25 °C (`4250`/`2500 mV`), `least`/`most` from the `-40..85 °C` accuracy row (`±40 mV`).
 - `discharge_trip` (`OCD1`) and `short_trip` (`SCD`) use Table 5-2's positive magnitudes with `VCCAH` `±20%` (p.8); actual sense voltage is `VSRP - VSRN` negative (`-50 mV`, `-200 mV`). `BQ77905` has a second tier `OCD2` (`100 mV`, `90 ms`) and stackable cell count up to 20S+.
-- `output_high_ohms` (`2 kΩ` target) is from body text Sec 8.3.8 p.22 for `CHG` only. `output_low_ohms` uses `R(CHGOFF)` `0.5 kΩ` typ (first printed, p.8); `R(DSGOFF)` for `CHGU/DSG` is `10 Ω` typ / `16 Ω` max.
+- `output_high_ohms` uses first-printed `DSG` target on-resistance (`15–20 Ω`, Sec 8.3.7 p.21; `CHG` is `~2 kΩ` on p.22). `output_low_ohms` uses `R(CHGOFF)` `0.5 kΩ` typ (first printed, p.8); `R(DSGOFF)` for `CHGU/DSG` is `10 Ω` typ / `16 Ω` max.
 - `theta_jc_bottom` is `-` (p.7 only prints `RθJC(top) = 37 °C/W`; TSSOP-20 has no exposed pad). `flat_charging` is `no` per Sec 8.3.12 p.26 (Zero-Volt Battery Charging Inhibition).

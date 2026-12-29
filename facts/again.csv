@@ -365,12 +365,12 @@ cell/INR18650-P26A,source.csv,revision,
 cell/123,values.csv,discharge_curve,
 cell/NH12-850,source.csv,document,
 cell/NH12-850,values.csv,discharge_curve,
-charger/BQ24040,values.csv,slow_current,
-charger/BQ24040,values.csv,end_current,
-charger/BQ24040,values.csv,again_threshold,
-charger/BQ24040,values.csv,standby_current,
-charger/BQ24040,values.csv,input_capacitor,
-charger/BQ24040,values.csv,output_capacitor,
+charger/BQ24040,values.csv,slow_current,corrected
+charger/BQ24040,values.csv,end_current,corrected
+charger/BQ24040,values.csv,again_threshold,confirmed
+charger/BQ24040,values.csv,standby_current,confirmed
+charger/BQ24040,values.csv,input_capacitor,confirmed
+charger/BQ24040,values.csv,output_capacitor,confirmed
 charger/BQ25306,pins.csv,pad 13,corrected
 charger/BQ25306,pins.csv,pad 14,corrected
 charger/BQ25306,pins.csv,pad 16,confirmed
@@ -393,12 +393,12 @@ charger/CN3765,values.csv,lockout_rise,confirmed
 charger/CN3765,values.csv,lockout_fall,confirmed
 cell-protector/HY2213,values.csv,empty_current,
 cell-protector/BQ2980,values.csv,supply_current,
-cell-protector/BQ77905,limits.csv,operating,
-cell-protector/BQ77905,values.csv,full,
-cell-protector/BQ77905,values.csv,empty,
-cell-protector/BQ77905,values.csv,discharge_trip,
-cell-protector/BQ77905,values.csv,short_trip,
-cell-protector/BQ77905,values.csv,output_high_ohms,
+cell-protector/BQ77905,limits.csv,operating,confirmed
+cell-protector/BQ77905,values.csv,full,confirmed
+cell-protector/BQ77905,values.csv,empty,confirmed
+cell-protector/BQ77905,values.csv,discharge_trip,confirmed
+cell-protector/BQ77905,values.csv,short_trip,confirmed
+cell-protector/BQ77905,values.csv,output_high_ohms,corrected
 op-amp/LM358B,values.csv,swing_low,
 op-amp/OPA2188,values.csv,gain,
 op-amp/OPA2188,values.csv,counts_from,
@@ -410,12 +410,12 @@ op-amp/OPA388,values.csv,counts_from,
 comparator/LM393B,values.csv,output_low,
 comparator/LM339,source.csv,LM2901DR,
 comparator/LM339,source.csv,LM2901VQDR,
-comparator/TLV3501,pins.csv,pad 1,
-comparator/TLV3501,pins.csv,pad 3,
-comparator/TLV3501,limits.csv,over-supply,
-comparator/TLV3501,values.csv,common_high,
-comparator/TLV3501,values.csv,supply_current_of,
-comparator/TLV3501,values.csv,counts_from,
+comparator/TLV3501,pins.csv,pad 1,confirmed
+comparator/TLV3501,pins.csv,pad 3,confirmed
+comparator/TLV3501,limits.csv,over-supply,confirmed
+comparator/TLV3501,values.csv,common_high,confirmed
+comparator/TLV3501,values.csv,supply_current_of,confirmed
+comparator/TLV3501,values.csv,counts_from,confirmed
 reference/REF20,values.csv,line_regulation,
 reference/REF33,values.csv,drift,
 reference/REF33,values.csv,line_regulation,
@@ -502,12 +502,12 @@ temperature-sensor/LMT84LP,limits.csv,junction,
 temperature-sensor/LMT84LP,values.csv,slope,
 temperature-sensor/LMT84LP,values.csv,error_room,
 inductor/XAL1010,source.csv,revision,
-inductor/NRS4018,source.csv,document,
-inductor/NRS4018,source.csv,revision,
-inductor/NRS4018,limits.csv,NRS4018T100MDGJ: amps,
-inductor/NRS4018,limits.csv,NRS4018T100MDGJ: peak-amps,
-inductor/NRS4018,limits.csv,NRS4018T4R7MDGJ: amps,
-inductor/NRS4018,limits.csv,NRS4018T4R7MDGJ: peak-amps,
+inductor/NRS4018,source.csv,document,confirmed
+inductor/NRS4018,source.csv,revision,confirmed
+inductor/NRS4018,limits.csv,NRS4018T100MDGJ: amps,confirmed
+inductor/NRS4018,limits.csv,NRS4018T100MDGJ: peak-amps,confirmed
+inductor/NRS4018,limits.csv,NRS4018T4R7MDGJ: amps,confirmed
+inductor/NRS4018,limits.csv,NRS4018T4R7MDGJ: peak-amps,confirmed
 inductor/SRP1038A,source.csv,revision,confirmed
 inductor/SRP1038A,source.csv,SRP1038A-100M,confirmed
 inductor/SRP1038A,source.csv,SRP1038A-4R7M,confirmed
@@ -893,12 +893,12 @@ switch/SSSS811101,pins.csv,pad M3,confirmed
 switch/SSSS811101,pins.csv,pad M4,confirmed
 switch/SSSS811101,values.csv,closes,confirmed
 switch/SSSS811101,case.csv,height,confirmed
-switch/ESE16J001,source.csv,ESE16J001,
-switch/ESE16J001,pins.csv,pad 3,
-switch/ESE16J001,limits.csv,ambient,
-switch/ESE16J001,values.csv,travel,
-switch/ESE16J001,case.csv,pitch,
-switch/ESE16J001,case.csv,body_across,
+switch/ESE16J001,source.csv,ESE16J001,confirmed
+switch/ESE16J001,pins.csv,pad 3,confirmed
+switch/ESE16J001,limits.csv,ambient,confirmed
+switch/ESE16J001,values.csv,travel,confirmed
+switch/ESE16J001,case.csv,pitch,confirmed
+switch/ESE16J001,case.csv,body_across,confirmed
 switch/EVQP7,source.csv,revision,
 switch/EVQP7,values.csv,positions,
 switch/EVQP7,case.csv,lead_width,
@@ -991,12 +991,12 @@ optocoupler/TLP293,values.csv,dark_current,
 optocoupler/TLP385,source.csv,revision,
 optocoupler/TLP385,values.csv,saturation,
 optocoupler/TLP385,values.csv,working_voltage,
-optocoupler/TLP152,case.csv,height,
-optocoupler/TLP152,case.csv,land_pitch,
-optocoupler/TLP152,case.csv,land_centres,
-optocoupler/TLP152,case.csv,land_length,
-optocoupler/TLP152,case.csv,land_width,
-optocoupler/TLP152,lands.csv,pads,
+optocoupler/TLP152,case.csv,height,confirmed
+optocoupler/TLP152,case.csv,land_pitch,confirmed
+optocoupler/TLP152,case.csv,land_centres,confirmed
+optocoupler/TLP152,case.csv,land_length,confirmed
+optocoupler/TLP152,case.csv,land_width,confirmed
+optocoupler/TLP152,lands.csv,pads,confirmed
 optocoupler/TLP109,source.csv,"TLP109(TPL,E",
 optocoupler/TLP109,values.csv,dark_current,
 optocoupler/TLP2345,values.csv,working_voltage,
@@ -1007,18 +1007,18 @@ photorelay/G3VM-61VY,source.csv,revision,
 photorelay/G3VM-61VY,source.csv,G3VM-61VY1,
 photorelay/G3VM-61VY,source.csv,G3VM-61VY1(TR),
 photorelay/G3VM-61VY,values.csv,light_on,
-photorelay/AQY212G,source.csv,revision,
-photorelay/AQY212G,case.csv,lead_length,
-photorelay/AQY212G,case.csv,lead_width,
-photorelay/AQY212G,case.csv,land_centres,
-photorelay/AQY212G,case.csv,land_length,
-photorelay/AQY212G,case.csv,land_width,
-photorelay/AQY211G2S,case.csv,lead_length,
-photorelay/AQY211G2S,case.csv,lead_width,
-photorelay/AQY211G2S,case.csv,height,
-photorelay/AQY211G2S,case.csv,land_centres,
-photorelay/AQY211G2S,case.csv,land_length,
-photorelay/AQY211G2S,case.csv,land_width,
+photorelay/AQY212G,source.csv,revision,confirmed
+photorelay/AQY212G,case.csv,lead_length,confirmed
+photorelay/AQY212G,case.csv,lead_width,confirmed
+photorelay/AQY212G,case.csv,land_centres,confirmed
+photorelay/AQY212G,case.csv,land_length,confirmed
+photorelay/AQY212G,case.csv,land_width,confirmed
+photorelay/AQY211G2S,case.csv,lead_length,corrected
+photorelay/AQY211G2S,case.csv,lead_width,corrected
+photorelay/AQY211G2S,case.csv,height,confirmed
+photorelay/AQY211G2S,case.csv,land_centres,corrected
+photorelay/AQY211G2S,case.csv,land_length,corrected
+photorelay/AQY211G2S,case.csv,land_width,corrected
 isolated-converter/B0512S-1WR3,values.csv,load_least,
 isolated-converter/B0512S-1WR3,values.csv,frequency,
 isolated-converter/B0512S-1WR3,case.csv,land_pitch,
