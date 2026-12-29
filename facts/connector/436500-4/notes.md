@@ -1,0 +1,10 @@
+- Primary datasheet is Molex's `0436500400` sheet (10/07/2022, mirrored at TestEquity); secondary document `_b` is Molex Sales Drawing `SD-43650-001` Rev D8 (2024/11/05, mirrored at Oneyac; p.2 is distributor link page).
+- `list.csv` notes "5 A" (legacy rating), while this datasheet prints `Current - Maximum per Contact: 8.5A` and `Voltage - Maximum: 600V`.
+- `contact_ohms`, `withstand`, and per-standard A/V `ratings` are in Product Specification `PS-43650` (not accessible without molex.com/mouser.com WAF), so left `-`; p.1 lists CSA `LR19980` and UL `E29179`.
+- `SD-43650-001` lists `43650-0400` (Finish A, 1.52 µm reflowed matte tin over 1.27 µm Ni), differing from the 2022 datasheet's `2.540µm` min tin plating; gold-plated `43650-0401`/`43650-0402` are omitted (plating only).
+- `first=right`: seen from component side with mating opening pointing down (PCB pegs below pins), `CIRCUIT 1` is on the right (also confirmed by front view).
+- `height=4.37` mm is body height from PCB; latch tab rises an additional `1.20` mm above the body (`5.57` mm total). Mated length on B1 is `17.56` mm; plastic peg protrusion is `3.3` mm (`leads_down=3.18` is pin tail).
+- `edge` is `-` because B1 Note 6 specifies `10.16` mm max from PCB edge to the **peg** centerline (which sits `4.32` mm in front of the pin row centerline), not to the pin row itself.
+- Recommended PCB thickness `1.57` mm on B1 (`1.60` mm in datasheet p.2). Hole tolerances: pin holes `1.02 ± 0.05` mm, peg holes `3.00 ± 0.05` mm, row-to-peg `4.32 ± 0.08` mm, outer-pin-to-peg `2.15 ± 0.05` mm.
+- Also mates with `171850` (Micro-Fit TPA), `145132`, `2147501041..3`, `2147511041..3` (p.1); `43645` is listed first.
+- Packaging type is `Tray` (ref `PK-70873-0321-001`), quantity per tray not printed (`packing` is `-`).

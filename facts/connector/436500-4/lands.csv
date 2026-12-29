@@ -1,0 +1,7 @@
+case,pad,x,y,width,height,drill,page
+right-angle-4,1,9,0,-,-,1.02,B1
+right-angle-4,2,6,0,-,-,1.02,B1
+right-angle-4,3,3,0,-,-,1.02,B1
+right-angle-4,4,0,0,-,-,1.02,B1
+right-angle-4,hole,2.15,-4.32,-,-,3,B1
+right-angle-4,hole,6.85,-4.32,-,-,3,B1

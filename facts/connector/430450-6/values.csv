@@ -1,0 +1,20 @@
+part,item,least,typical,most,unit,condition,page
+430450600,contacts,-,6,-,x,-,1
+430451200,contacts,-,12,-,x,-,1
+all,rows,-,2,-,x,-,1
+all,mount,-,through,-,-,-,1
+all,facing,-,side,-,-,-,1
+all,first,-,-,-,-,-,-
+all,mates,-,43025,-,-,-,1
+all,crimp,-,43030,-,-,-,B1
+all,wire,18,-,30,AWG,-,B1
+all,ratings,-,8,-,A,norm=ul v=600V,B1
+all,ratings,-,8,-,A,norm=csa v=600V,B1
+all,ratings,-,5,-,A,norm=iec v=250V,B1
+all,contact_ohms,-,-,10,mohm,-,B4
+all,withstand,-,-,-,V,-,-
+all,cycles,-,-,30,x,-,B5
+all,torque,-,-,-,Nm,-,-
+all,strip,-,-,-,mm,-,-
+all,edge,-,-,-,mm,-,-
+all,mated_height,-,-,-,mm,-,-

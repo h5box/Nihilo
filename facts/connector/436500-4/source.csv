@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,"Micro-Fit 3.0 Right-Angle Header, 3.00mm Pitch, Single Row, 4 Circuits, with Snap-in Plastic Peg PCB Lock, Tin, Glow-Wire Capable, Black",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,10/07/2022,,,,,1
+address,https://assets.testequity.com/te1/Documents/pdf/Molex/Molex_43650-0400_Header-and-Wire-Housing_Datasheet.pdf,,,,,-
+sha256,8eac16dbd868ae2d57e47068eda24702bd5aa3e86c096cdc1ffc997f576857c5,,,,,-
+pages,2,,,,,-
+title_b,MICROFIT(3.0) RIGHT ANGLE THRU HOLE PEGS SINGLE ROW - TRAY,,,,,B1
+document_b,SD-43650-001,,,,,B1
+revision_b,D8,,,,,B1
+date_b,2024/11/05,,,,,B1
+address_b,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/molex/0C/2E/436500400_sd.pdf,,,,,-
+sha256_b,c98bee3bb907d40121697aeae94d171c61a3404d94bdab434b9703e0a6bf61a0,,,,,-
+pages_b,2,,,,,-
+number,436500400,right-angle-4,-40C..105C,-,-,1

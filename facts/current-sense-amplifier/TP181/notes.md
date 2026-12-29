@@ -1,0 +1,9 @@
+- Source PDF is 3PEAK official datasheet AA20260409A4, Rev.A.4 (2026-04-20), 18 pages.
+- Order info (p16): TP181A1-CR (gain 50 V/V, marking 9A1, R3=R4=20kohm, BW 48kHz), TP181A2-CR (gain 100 V/V, marking 9A2, R3=R4=10kohm, BW 30kHz), TP181A3-CR (gain 200 V/V, marking 9A3, R3=R4=5kohm, BW 20kHz); all SOT363 (SC70-6), MSL 1, Tape and Reel 3000, Green. R1=R2=1Mohm (Table 1 p1).
+- Abs max (p5): input voltage GND-0.3V to 42V; input current +IN/-IN -10..10mA (limit <10mA if exceeding abs max); output current OUT -35..35mA; supply pin current -60..60mA; storage -65..150C; lead solder 260C (10s).
+- ESD (p5): HBM +-2kV (JS-001), CDM +-2kV (JS-002). Thermal (p5): theta_JA = 227 C/W, theta_JC = 80 C/W (not entered in theta_jc_bottom because SOT363 has no exposed bottom metal pad).
+- Temperature ranges: p5 abs max TA and p7 Specified Range are -40C to 125C; p7 also lists Operating Range -55C to 150C.
+- EC table (p6) unit typo: GE TC (Gain Error vs. Temperature) prints unit `ppm` instead of `ppm/C` (p1 Features prints `10-ppm/C`).
+- PSRR (p6) is printed as `+-1 uV/V` typ (VS=2.7..18V, VIN+=18V, VSENSE=0mV), not dB; placed behind `;` in values.csv per forms.md.
+- CLOAD max capacitive load `1 nF` (no oscillation) is printed in the Typ column (p6), so stored under `typical`. Input offset current IOS=0.4uA typ (p6).
+- Package drawing (p15) is SC6(SOT363-6-A) outline only; no recommended PCB land pattern is provided in this datasheet.

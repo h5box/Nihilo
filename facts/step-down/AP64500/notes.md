@@ -1,0 +1,10 @@
+- Transient Abs Max ratings on p.5 (left out of limits.csv): VIN -0.3 to +45.0V (400ms), SW -2.5V to VIN+2.0V (20ns). ESD CDM is 500V (p.5).
+- `counts_from`: BST low end is `VSW - 0.3V` (not GND), only high end `+6V` is recorded in `over-supply`.
+- `power_gm`: p.4 and p.19 give current-sense transresistance RT = 0.089 V/A (not A/V transconductance); left as `-` per no-compute rule.
+- `amplifier_gm`: p.19 prints `gm is 0.15mS`; converted unit notation directly to `0.15 mA/V` (1 S = 1 A/V).
+- `hiccup_wait`: p.13 specifies 512 cycles to enter hiccup and 8192 cycles off-time before restart (no fixed time in seconds because fSW is programmable).
+- `duty_most`: p.16 describes LDO mode having effective duty cycle "approximately 100%" (with 300ns Q2 refresh pulses when BST < 2.3V); no table max spec, left `-`.
+- `input_capacitor`: Table 1 (p.14) lists 10uF; p.16 text states "greater than 10uF is sufficient for most applications".
+- `enable_ohms`: p.4 and p.12 show a 20kohm series resistor inside EN (not a pull-up/down); pull-up uses current sources I1=1.5uA and I2=4uA.
+- `body_across`: p.25 lists both E (upper body above parting line: 3.80/3.85/3.90 mm) and E0 (lead-exit body width: 3.85/3.90/3.95 mm); E0 is used here. Suggested pad layout gives copper dimensions directly (X2 = 4.612 mm overall row width; no stencil openings shown).
+- `theta-ja` (45 C/W) and `theta_jc_bottom` (5 C/W) on p.5 are for 4-layer FR-4, 2oz copper PCB with minimum recommended pad layout.

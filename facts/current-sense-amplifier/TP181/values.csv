@@ -1,0 +1,45 @@
+part,item,least,typical,most,unit,condition,page
+all,amplifiers,-,1,-,x,-,1
+all,output_kind,-,voltage,-,-,-,1
+TP181A1-CR,gain,-,50,-,V/V,-,6
+TP181A2-CR,gain,-,100,-,V/V,-,6
+all,gain_error,-1,0.1,1,%,"-; VSENSE=-5mV..5mV, TA=-40C..125C",6
+all,gain_drift,-,3,10,ppm/C,"-; TA=-40C..125C",6
+all,common_low,-0.3,-,-,V,"-; TA=-40C..125C",6
+all,common_high,-,-,36,V,"-; TA=-40C..125C",6
+all,sense_range,-,-,-,-,-,-
+all,both_ways,-,yes,-,-,-,1
+all,offset,-,10,100,uV,"-; TA=25C, VSENSE=0mV, VIN+=0V",6
+all,offset_drift,-,0.1,0.5,uV/C,"-; TA=-40C..125C, VSENSE=0mV, VIN+=0V",6
+all,common_rejection,95,120,-,dB,"-; VIN+=5V..26V, VSENSE=0mV, TA=-40C..125C",6
+all,bias_current,-,35,-,uA,"-; VSENSE=0mV",6
+all,bias_when_off,-,-,-,-,-,-
+TP181A1-CR,bandwidth,-,48,-,kHz,"-; CLOAD=10pF",6
+TP181A2-CR,bandwidth,-,30,-,kHz,"-; CLOAD=10pF",6
+all,slew,-,0.6,-,V/us,-,6
+all,settling,-,-,-,-,-,-
+all,swing_low,-,0.01,0.05,V,"rl=10kohm; to REF, TA=-40C..125C",6
+all,swing_high,-,0.02,0.05,V,"rl=10kohm; to REF, TA=-40C..125C",6
+all,shunt_ohms,-,-,-,-,-,-
+all,noise,-,30,-,nV,"-; per sqrt(Hz), f=1kHz, RTI",6
+all,rejection,-,-,-,-,"-; typ ±1 uV/V, VS=2.7V..18V, VIN+=18V, VSENSE=0mV",-
+TP181A1-CR,input_ohms,-,20,-,kohm,"-; R3 and R4",1
+TP181A2-CR,input_ohms,-,10,-,kohm,"-; R3 and R4",1
+all,load_capacitance,-,1,-,nF,"-; no oscillation",6
+all,supply_current,-,120,150,uA,"-; VSENSE=0mV, VS=5V",7
+all,startup_time,-,-,-,-,-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-
