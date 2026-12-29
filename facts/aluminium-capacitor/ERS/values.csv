@@ -35,10 +35,10 @@ ERS1KM221K20OT,ripple_factor,-,0.50,-,x,f=120Hz,11
 ERS1KM221K20OT,ripple_factor,-,0.85,-,x,f=1kHz,11
 ERS1KM221K20OT,ripple_factor,-,0.94,-,x,f=10kHz,11
 ERS1KM221K20OT,ripple_factor,-,1.00,-,x,f=100kHz,11
-ERS1JM221G16OT,leakage,-,-,-,-,after=-,-
-ERS1KM101G16OT,leakage,-,-,-,-,after=-,-
+ERS1JM221G16OT,leakage,-,-,138.6,uA,after=2min; 0.01CV,4
+ERS1KM101G16OT,leakage,-,-,100,uA,after=2min; 0.01CV,4
 ERS1JM471K20OT,leakage,-,-,296.1,uA,after=2min,B3
-ERS1KM221K20OT,leakage,-,-,-,-,after=-,-
+ERS1KM221K20OT,leakage,-,-,220,uA,after=2min; 0.01CV,4
 ERS1JM221G16OT,surge,-,79,-,V,-,11
 ERS1KM101G16OT,surge,-,125,-,V,-,11
 ERS1JM471K20OT,surge,-,79,-,V,-,B3

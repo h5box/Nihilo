@@ -14,7 +14,9 @@ EEFCX0J151XR,ripple,-,5600,-,mA,f=100kHz t=45C; rms,2
 EEFCX0J101R,ripple,-,5100,-,mA,f=100kHz t=45C; rms,2
 all,ripple_low,-,-,-,-,f=- t=-,-
 all,ripple_factor,-,-,-,-,f=-,-
-all,leakage,-,-,-,-,after=-,-
+EEFCX0J221R,leakage,-,-,138.6,uA,after=120s; I <= 0.1CV,1
+EEFCX0J151XR,leakage,-,-,94.5,uA,after=120s; I <= 0.1CV,1
+EEFCX0J101R,leakage,-,-,63,uA,after=120s; I <= 0.1CV,1
 all,surge,-,-,-,-,-,-
 all,life,-,2000,-,h,t=105C; rated voltage applied,1
 all,diameter,-,-,-,-,-,-

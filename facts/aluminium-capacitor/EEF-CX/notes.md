@@ -4,6 +4,6 @@
 - Ripple current is specified at 100 kHz / +45 °C (5100 mA rms for EEFCX0J221R and EEFCX0J101R, 5600 mA rms for EEFCX0J151XR). Temperature derating coefficients for 2.0–6.3 V (p.2): 1.0 (T ≤ 45 °C), 0.7 (45 °C < T ≤ 85 °C), 0.25 (85 °C < T ≤ 105 °C).
 - No ripple current frequency coefficient table or low-temperature ESR spec is given in ABE0000C49.pdf.
 - Endurance test (p.1) specifies +105 °C, 2000 h, rated voltage applied (ripple current is not mentioned).
-- Leakage current and surge voltage are printed as formulas only (no computed numbers in any of the 3 PDFs), so both are left `-` in `values.csv`: for 2.0–6.3 V, leakage is `I <= 0.1 CV (µA)` (2 min) and surge is `Rated voltage × 1.25` (15–35 °C).
+- Leakage current (`I <= 0.1 CV (µA)`, 2 min, for 2.0–6.3 V) is computed from the datasheet formula per forms.md (`aluminium-capacitor` `leakage` rule); surge voltage is printed only as the formula `Rated voltage × 1.25` (15–35 °C) and left `-` in `values.csv`.
 - Datasheet p.1 warns that CS/CT/CX must not be used for automotive, accelerator/humanoid, or continuous high-load applications; 10–35 V CX variants are marked NRND (included in `source.csv` as they share the 7.3 × 4.3 × 1.9 mm CX case).
 - Packaging is 3500 pcs per ø330 mm reel (12 mm tape, p.2 & B2); 500 pcs packing noted as on request.
