@@ -3,6 +3,7 @@
 use crate::judge::too_hot;
 use crate::load::most_of_all;
 use crate::{CopperHeat, Growing, Heats, Once, copper_heat, copper_heat_once, endurance, growing, heat_after, heat_with};
+use nihilo_geom::share;
 use nihilo_ir::*;
 
 const TEN_MINUTES: f64 = 600.0;
@@ -62,15 +63,18 @@ fn alike(d: &Design, l: &Layout, runs: &[SimReport], air: f64) -> Alike {
     let before = usual.heats(air);
     let late = Load::lasting(d, l, runs, &usual);
     let then = late.as_ref().map(|x| x.heats(air));
-    let lasting = then.as_ref().map(|then| heat_with(d, l, then, room));
-    Alike {
-        thermal: heat_with(d, l, &before, room),
-        endurance: then.as_ref().zip(lasting.as_ref()).map(|(then, lasting)| endurance(d, l, &before, then, lasting)),
-        ten_minutes: then.as_ref().map(|then| heat_after(d, l, &before, then, room, TEN_MINUTES)),
-        lasting,
-        seldom: crate::seldom(d, runs).iter().map(|once| while_it_lasts(d, l, runs, &before, once)).collect(),
-        usual,
-    }
+    let limits = || {
+        let lasting = then.as_ref().map(|then| heat_with(d, l, then, room));
+        let endurance = then.as_ref().zip(lasting.as_ref()).map(|(then, lasting)| endurance(d, l, &before, then, lasting));
+        (lasting, endurance)
+    };
+    let sooner = || {
+        let seldom = || share::each(&crate::seldom(d, runs), |once| while_it_lasts(d, l, runs, &before, once));
+        share::both(|| then.as_ref().map(|then| heat_after(d, l, &before, then, room, TEN_MINUTES)), seldom)
+    };
+    let ((lasting, endurance), (thermal, (ten_minutes, seldom))) =
+        share::both(limits, || share::both(|| heat_with(d, l, &before, room), sooner));
+    Alike { thermal, endurance, ten_minutes, lasting, seldom, usual }
 }
 
 /// What happens once in a while, to a board at rest under what is usual.
@@ -218,8 +222,8 @@ pub fn warmth(d: &Design, l: &Layout, runs: &[SimReport]) -> Warmth {
         Calm { scenario: p.of.scenario.clone(), at: a.at, seconds: a.seconds, after, shown, thermal }
     };
     Warmth {
-        winds: windy.iter().map(wind).collect(),
-        calms: pauses.iter().map(calm).collect(),
+        winds: share::each(&windy, wind),
+        calms: share::each(&pauses, calm),
         thermal: Some(rest.thermal),
         lasting: rest.lasting,
         endurance: rest.endurance,

@@ -1,6 +1,7 @@
 //! Boards that are laid out once.
 
 use super::Taken;
+use super::judged::{another, drawn};
 use crate::made_by::LAYOUT;
 use nihilo_fab::{LayoutOptions, Shown};
 use nihilo_ir::*;
@@ -29,6 +30,20 @@ fn layout_name(device: &str, shown: &Shown, o: &LayoutOptions) -> String {
 /// The layout of the device with room for what the runs have shown, unless it was made before.
 pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, taken: &Taken, w: &mut Watch) -> Result<Layout, Diags> {
     let store = Kept::made_by(p.build_dir(), "layout", LAYOUT);
+    let kept = laid(&store, design, shown, o, taken, w)?;
+    let name = layout_name(&of_the_board(design, shown).1, shown, o);
+    if !drawn(&name) {
+        return Ok(kept);
+    }
+    let again = laid(&Kept::nowhere(), design, shown, o, &Taken::default(), w)?;
+    if again == kept {
+        return Ok(kept);
+    }
+    store.put(&name, &again);
+    Err(another("the layout of the board", &name).into())
+}
+
+fn laid(store: &Kept, design: &Design, shown: &Shown, o: &LayoutOptions, taken: &Taken, w: &mut Watch) -> Result<Layout, Diags> {
     let (seen, device) = of_the_board(design, shown);
     let name = layout_name(&device, shown, o);
     if let Some(l) = store.get(&name) {
@@ -37,14 +52,14 @@ pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, 
     }
     // More vias come last as well.
     if let Some(bare) = nihilo_fab::unpierced(design) {
-        let l = nihilo_fab::pierced(&seen, shown, laid_out(p, &bare, shown, o, taken, w)?);
+        let l = nihilo_fab::pierced(&seen, shown, laid(store, &bare, shown, o, taken, w)?);
         store.put(&name, &l);
         return Ok(l);
     }
     // Words come last: whoever moves one keeps the board. Only where one finds no room is the board laid out around them. What
     // comes out depends on the source alone, and not on what was laid out before.
     if let Some(bare) = nihilo_fab::unlettered(design) {
-        let l = laid_out(p, &bare, shown, o, taken, w)?;
+        let l = laid(store, &bare, shown, o, taken, w)?;
         if let Some(l) = nihilo_fab::lettered(&seen, l) {
             store.put(&name, &l);
             return Ok(l);

@@ -103,7 +103,7 @@ before.
   (`nh_math.h`). Those of an image with a model that asks it for a `sin` or `exp` are not kept.
 
 **Results** (`nihilo-lab/src/kept.rs`): runs of scenarios, layouts, attacks, broken parts, test plans and their
-coverage, verdicts of `evolve`, ways past a stop, strength and shapes of solids. Each lies under the hash of everything
+coverage, what the rules find on a board and what the scenarios do to it, verdicts of `evolve`, ways past a stop, strength and shapes of solids. Each lies under the hash of everything
 it follows from and of the text of the crates that work it out (`nihilo-lab/made_by.rs`): `Kept::new` for what this crate
 finds, `Kept::made_by` for the others. A page or a package that the device does not have takes nothing away. Only what
 any part of the program may have a hand in lies under the program itself (`Kept::of_this_program`). So a change of the
@@ -114,6 +114,9 @@ something:
   board, enclosure, search space and notes, for results that do not depend on them.
 - A layout follows from less than the device. `nihilo_fab::reads` takes away what it does not read, the value of a resistor for one, and the
   layout is made of what is left. So whatever it reads is in its name, or it would not know it.
+- What a board is judged by lies in `stages/judged.rs`, and is made of what is in its name as well: the rules get no scenario to see, and
+  the physics nothing that a program has printed. `NIHILO_ANSWERS=check` works out a share of the layouts and of these again; another
+  result than before is an error, T024.
 - Results do not hold places in the source. `kept::whose` takes them out of findings, `kept::put_back` finds them again,
   so that a line added above changes nothing.
 - `Watch::each_kept` keeps each job as soon as it is done. Whoever was interrupted goes on there.

@@ -3868,3 +3868,9 @@ nothing at all.
 
 `NIHILO_ANSWERS` says what becomes of what simulations answer. `keep` is the usual: whoever asks the same again hears it from
 `build/cache/answers`. `off` asks everything anew. `check` keeps them, too, but asks again in one of twenty talks with a device and compares; `check=7` in one of seven.
+
+### T024 - What was kept is not what comes out now
+
+A layout, what the rules find on it and what the scenarios do to it are kept and not worked out again as long as nothing changes that they
+follow from. With `NIHILO_ANSWERS=check` one of twenty of them is worked out all the same, `check=1` all, and something else came out. This is a
+fault of Nihilo and never of the device: please report it. The new result is kept in place of the old one.
