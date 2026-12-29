@@ -5,8 +5,8 @@ all,contact_form,-,2c,-,-,-,1
 all,latching,-,no,-,-,-,-
 G5V-2-H1_DC5,coil_voltage,-,5,-,V,-,2
 G5V-2-H1_DC12,coil_voltage,-,12,-,V,-,2
-G5V-2-H1_DC5,coil_ohms,150.03,166.7,183.37,ohm,-; at 23C,2
-G5V-2-H1_DC12,coil_ohms,864,960,1056,ohm,-; at 23C,2
+G5V-2-H1_DC5,coil_ohms,-,166.7,-,ohm,-; at 23C +-10%,2
+G5V-2-H1_DC12,coil_ohms,-,960,-,ohm,-; at 23C +-10%,2
 all,coil_power,-,150,-,mW,-,2
 all,pull_in,-,-,75,%,-; at 23C,2
 all,drop_out,5,-,-,%,-; at 23C,2

@@ -18,7 +18,7 @@ EIA 1210,land_centres,-,-,-,mm,-
 EIA 1210,land_outer,-,4.1,-,mm,3
 EIA 1210,land_inner,-,2,-,mm,3
 EIA 1210,land_length,-,-,-,mm,-
-EIA 1210,land_width,-,0.4,-,mm,3
+EIA 1210,land_width,-,-,-,mm,-
 EIA 1210,land_below_across,-,-,-,mm,-
 EIA 1210,land_below_along,-,-,-,mm,-
 EIA 1210,land_tab_width,-,-,-,mm,-

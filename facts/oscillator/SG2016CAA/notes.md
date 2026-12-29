@@ -3,7 +3,7 @@
 - The listed order numbers omit the last 2 digits `xx` (packing quantity code); standard suffix `"00"` is 3000 pcs/reel (p.1, p.29). `source.csv` lists all 65 SG2016CAN ordering codes from p.3 (target 2 first, without duplicating `00` forms).
 - Pin #1 is printed with an overbar (`ST̄`, standby active-low -> `nST` per rule 3), so `enable_active=high` and `enable_open=on` (`"H" or OPEN` enables output).
 - `limits.csv` `max` for `OUT` is `6mA` from p.9 (`VOL=0.4V` at `IOL=6mA`, `Vcc=3.3V±10%`, largest test current at 3.3 V per rule 4); p.1 and the first p.9 line also list `IOL=4mA` at `VOL=10% Vcc`.
-- `duty` (`SYM`) is `45..55%` from p.1; p.9 additionally prints `Typ. 50%`. `stability` (`±50 ppm`) includes initial tolerance, temperature, voltage, and load variation.
+- `duty` (`SYM`) is `45 / 50 / 55%` from p.9 `[5] Electrical Characteristics` (p.1 omits Typ. `50`). `stability` (`±50 ppm`) includes initial tolerance, temperature, voltage, and load variation.
 - `theta-ja=99.6C/W` (Typ.) and `junction`/`junction_most=125C` (Max.) come from `[6] Thermal resistance (For reference only)` on p.9, not `[2] Absolute Maximum Ratings`; `theta_jc_bottom` is `-` because there is no bottom metal pad (p.9 lists `θjc=9.8 °C/W` typ. without side).
 - `case.csv` aligns rows along the 1.6 mm side (`body_along=1.6±0.1 mm`, `land_pitch=1.1 mm`, `lead_width=0.45 mm`, `land_width=0.8 mm`) and across the 2.0 mm side (`body_across=2.0±0.1 mm`, `land_centres=1.4 mm`, `lead_length=0.55 mm`, `land_length=0.9 mm`).
 - Designers note: 72 MHz variants raise min `VCC` to 1.71 V (≤85 °C) / 2.25 V (≤105 °C); power startup `0→90% VCC` must exceed 150 µs; add 0.01–0.1 µF bypass cap near `VCC`–`GND` (p.8, p.23).

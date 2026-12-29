@@ -1,22 +1,33 @@
-item,least,typical,most,unit,condition,page
-channel,-,n,-,-,-,1
-transistors,-,2,-,x,-,1
-gate_threshold,1,-,2.1,V,id=250uA; Q1 Control FET (Q2 Sync FET: 0.75..1.4V),4
-on_ohms,-,5,6.8,mohm,vgs=4.5V id=-; Q1 DC RDS(on) (Q2: 2.1/2.8mohm; AC ZDS(on) 5/1.2mohm at VGS=5V),12
-on_ohms_hot,-,-,-,-,vgs=- tj=-,-
-transconductance,-,97,-,S,vds=15V id=20A; Q1 Control FET (Q2: 157S),4
-input_capacitance,-,1360,1770,pF,vds=15V; Q1 Control FET (Q2: 2950/3835pF),4
-output_capacitance,-,565,735,pF,vds=15V; Q1 Control FET (Q2: 1300/1690pF),4
-reverse_capacitance,-,19,25,pF,vds=15V; Q1 Control FET (Q2: 50/65pF),4
-gate_ohms,-,1.3,3,ohm,-; Q1 Control FET (Q2: 0.8/2ohm),4
-gate_charge,-,8.4,10.9,nC,vgs=4.5V vds=15V id=20A; Q1 Control FET (Q2: 20/26nC),4
-gate_source_charge,-,2.6,-,nC,vds=15V id=20A; Q1 Control FET (Q2: 4.3nC),4
-gate_drain_charge,-,1.6,-,nC,vds=15V id=20A; Q1 Control FET (Q2: 3.6nC),4
-plateau,-,-,-,-,-,-
-diode_voltage,-,0.85,1,V,is=20A; Q1 Control FET (Q2: 0.77/1V),4
-diode_current,-,-,-,-,-,-
-case_amps,-,-,-,-,-,-
-case_amps_package,-,-,-,-,-,-
-theta_jc,-,-,2,C/W,-; PGND pin bottom (top of pkg 20C/W),3
-theta_jl,-,-,-,-,-,-
-gate_diode,-,no,-,-,-,17
+part,item,least,typical,most,unit,condition,page
+all,channel,-,n,-,-,-,1
+all,transistors,-,1,-,x,-,1
+CSD87350Q5D:1,gate_threshold,1,-,2.1,V,id=250uA; Q1 Control FET,4
+CSD87350Q5D:2,gate_threshold,0.75,-,1.4,V,id=250uA; Q2 Sync FET,4
+CSD87350Q5D:1,on_ohms,-,5,6.8,mohm,vgs=4.5V id=-; Q1 DC RDS(on) (AC ZDS(on) 5mohm at VGS=5V),12
+CSD87350Q5D:2,on_ohms,-,2.1,2.8,mohm,vgs=4.5V id=-; Q2 DC RDS(on) (AC ZDS(on) 1.2mohm at VGS=5V),12
+all,on_ohms_hot,-,-,-,-,vgs=- tj=-,-
+CSD87350Q5D:1,transconductance,-,97,-,S,vds=15V id=20A; Q1 Control FET,4
+CSD87350Q5D:2,transconductance,-,157,-,S,vds=15V id=20A; Q2 Sync FET,4
+CSD87350Q5D:1,input_capacitance,-,1360,1770,pF,vds=15V; Q1 Control FET,4
+CSD87350Q5D:2,input_capacitance,-,2950,3835,pF,vds=15V; Q2 Sync FET,4
+CSD87350Q5D:1,output_capacitance,-,565,735,pF,vds=15V; Q1 Control FET,4
+CSD87350Q5D:2,output_capacitance,-,1300,1690,pF,vds=15V; Q2 Sync FET,4
+CSD87350Q5D:1,reverse_capacitance,-,19,25,pF,vds=15V; Q1 Control FET,4
+CSD87350Q5D:2,reverse_capacitance,-,50,65,pF,vds=15V; Q2 Sync FET,4
+CSD87350Q5D:1,gate_ohms,-,1.3,3,ohm,-; Q1 Control FET,4
+CSD87350Q5D:2,gate_ohms,-,0.8,2,ohm,-; Q2 Sync FET,4
+CSD87350Q5D:1,gate_charge,-,8.4,10.9,nC,vgs=4.5V vds=15V id=20A; Q1 Control FET,4
+CSD87350Q5D:2,gate_charge,-,20,26,nC,vgs=4.5V vds=15V id=20A; Q2 Sync FET,4
+CSD87350Q5D:1,gate_source_charge,-,2.6,-,nC,vds=15V id=20A; Q1 Control FET,4
+CSD87350Q5D:2,gate_source_charge,-,4.3,-,nC,vds=15V id=20A; Q2 Sync FET,4
+CSD87350Q5D:1,gate_drain_charge,-,1.6,-,nC,vds=15V id=20A; Q1 Control FET,4
+CSD87350Q5D:2,gate_drain_charge,-,3.6,-,nC,vds=15V id=20A; Q2 Sync FET,4
+all,plateau,-,-,-,-,-,-
+CSD87350Q5D:1,diode_voltage,-,0.85,1,V,is=20A; Q1 Control FET,4
+CSD87350Q5D:2,diode_voltage,-,0.77,1,V,is=20A; Q2 Sync FET,4
+all,diode_current,-,-,-,-,-,-
+all,case_amps,-,-,-,-,-,-
+all,case_amps_package,-,-,-,-,-,-
+all,theta_jc,-,-,2,C/W,-; PGND pin bottom (top of pkg 20C/W),3
+all,theta_jl,-,-,-,-,-,-
+all,gate_diode,-,no,-,-,-,17

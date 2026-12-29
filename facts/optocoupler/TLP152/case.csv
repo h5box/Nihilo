@@ -13,12 +13,12 @@ SO6-5,below_across,-,-,-,mm,-
 SO6-5,below_along,-,-,-,mm,-
 SO6-5,tab_width,-,-,-,mm,-
 SO6-5,tab_length,-,-,-,mm,-
-SO6-5,land_pitch,-,1.27,-,mm,8
-SO6-5,land_centres,-,6.3,-,mm,8
+SO6-5,land_pitch,-,-,-,mm,-
+SO6-5,land_centres,-,-,-,mm,-
 SO6-5,land_outer,-,-,-,mm,-
 SO6-5,land_inner,-,-,-,mm,-
-SO6-5,land_length,-,1.2,-,mm,8
-SO6-5,land_width,-,0.8,-,mm,8
+SO6-5,land_length,-,-,-,mm,-
+SO6-5,land_width,-,-,-,mm,-
 SO6-5,land_below_across,-,-,-,mm,-
 SO6-5,land_below_along,-,-,-,mm,-
 SO6-5,land_tab_width,-,-,-,mm,-

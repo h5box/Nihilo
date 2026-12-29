@@ -7,7 +7,7 @@ all,waveform,-,cmos,-,-,-,1
 all,output_low,-,-,0.1,xVCC,-,1
 all,output_high,0.9,-,-,xVCC,-,1
 all,edge,-,-,3.0,ns,cl=15pF,1
-all,duty,45,-,55,%,-,1
+all,duty,45,50,55,%,-,9
 all,supply_current,-,-,2.2,mA,vcc=3.3V,1
 all,standby_current,-,-,2.7,uA,-,1
 all,startup_time,-,-,3,ms,-,1

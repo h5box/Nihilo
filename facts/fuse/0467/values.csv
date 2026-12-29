@@ -1,6 +1,6 @@
 part,item,least,typical,most,unit,condition,page
 all,speed,-,fast,-,-,-,1
-all,volts_ac,-,32,-,V,-,1
+all,volts_ac,-,-,32,V,-,1
 0467001.NRHF,cold_ohms,-,0.0700,-,ohm,-;10% rated current at 25C,1
 0467002.NRHF,cold_ohms,-,0.0280,-,ohm,-;10% rated current at 25C,1
 0467001.NRHF,melting,-,0.0212,-,A2s,-,1

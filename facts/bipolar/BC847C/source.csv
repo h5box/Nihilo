@@ -7,7 +7,7 @@ date,23 September 2014,,,,,1
 address,https://docs.rs-online.com/ef31/0900766b81620d57.pdf,,,,,-
 sha256,9ae908a6ce57ec3ac39dca3ac24f6593c389565198ba6f351ad44f77f0aace43,,,,,-
 pages,17,,,,,-
-number,"BC847C,215",SOT-23,-65C..150C,-,-,3
-number,BC847,SOT-23,-65C..150C,-,gain=110..800,3
-number,BC847A,SOT-23,-65C..150C,-,gain=110..220,3
-number,BC847B,SOT-23,-65C..150C,-,gain=200..450,3
+number,"BC847C,215",SOT-23,-,-,-,3
+number,BC847,SOT-23,-,-,gain=110..800,3
+number,BC847A,SOT-23,-,-,gain=110..220,3
+number,BC847B,SOT-23,-,-,gain=200..450,3

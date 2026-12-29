@@ -23,7 +23,7 @@ output_high,2.4,-,-,V,pin=B* vcc=3V isource=12mA,6
 output_high,2,-,-,V,pin=B* vcc=3V isource=24mA,6
 supply_order,-,-,-,-,-,-
 data_rate,-,-,-,bit/s,drive=push-pull,-
-delay,1,-,6.7,ns,-; tPLH max (tPHL max 6.3ns) CL=50pF,7
+delay,1,-,6.3,ns,-; tPHL first printed (tPLH 1..6.7ns) CL=50pF,7
 supply_current_a,-,-,80,uA,-,6
 supply_current_b,-,-,50,uA,-,6
 input_capacitance,-,11,-,pF,-,6

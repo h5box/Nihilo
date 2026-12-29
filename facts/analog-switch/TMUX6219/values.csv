@@ -10,7 +10,7 @@ on_ohms,-,4.6,8.4,ohm,vcc=12V,10
 on_ohms,-,4.2,7.6,ohm,vcc=-8V..5V,12
 on_ohms,-,4,10,ohm,vcc=-5V..5V,14
 on_ohms_flat,-,0.3,2,ohm,vcc=36V,8
-off_leakage,-,0.05,80,nA,vcc=36V; ID(OFF),8
+off_leakage,-,0.05,40,nA,vcc=-15V..15V; IS(OFF),6
 off_capacitance,-,33,-,pF,vcc=-15V..15V; CS(OFF),7
 on_capacitance,-,148,-,pF,vcc=-15V..15V,7
 on_time,-,110,200,ns,vcc=36V,9
@@ -35,4 +35,4 @@ junction_most,-,-,150,C,-,4
 shutdown_temperature,-,-,-,-,-,-
 shutdown_release,-,-,-,-,-,-
 shutdown_hysteresis,-,-,-,-,-,-
-counts_from,-,VDD,-,-,pin=D/S*,4
+counts_from,-,VDD,-,-,pin=D/S1/S2,4

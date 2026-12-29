@@ -6,5 +6,5 @@ Official Omron datasheet `en-g5v_2.pdf` (Cat. No. K046-E1-06, printed 0316(0207)
 Electrical durability for `G5V-2-H1` is 100000 min (AC) and 300000 min (DC) at 1800 ops/hr (p1); `cycles_loaded` records 100000 min.
 `PCB Mounting Holes` and `Internal Connections` on p4 are Bottom View; `pins.csv`/`lands.csv` are mirrored to Top View (DIP-16 CCW, pin 1 bottom-left, no coil polarity).
 `lands.csv` origin is pad 1; only drill holes (`Eight, 1 dia. holes`) are drawn so `width`/`height` are `-`; `case_x`/`case_y` from pad 1 use printed `(1.3)`/`(1.2)` margins.
-`case.csv` body/height use `* Average value` (`typical`) and `max.` (`most`), `leads_down` uses +-0.3mm outline note, `pitch`/`span` use +-0.1mm PCB note (outline also prints 7.62).
+`case.csv` body/height use `* Average value` (`typical`) and `max.` (`most`), `span`/`leads_down` use `+-0.3mm` outline note, `pitch` uses `+-0.1mm` PCB note (PCB hole row spacing also prints `7.62 +-0.1mm`).
 Leads are `0.4mm` sq and `0.3x0.5mm` with 0.5mm standoff (p4); dielectric strength 1000VAC coil-contacts, 500VAC open contacts (H1), insulation 1000Mohm (500VDC).

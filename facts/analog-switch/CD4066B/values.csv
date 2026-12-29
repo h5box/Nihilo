@@ -27,7 +27,7 @@ all,input_low,-,1,-,V,pin=CONTROL* vcc=10V,8
 all,input_low,-,1,-,V,pin=CONTROL* vcc=15V,8
 all,input_rise,-,-,-,-,pin=- vcc=-,-
 all,input_fall,-,-,-,-,pin=- vcc=-,-
-all,input_ohms,-,1e12,-,ohm,pin=CONTROL*,1
+all,input_ohms,-,-,-,-,pin=-,-
 all,input_pull,-,-,-,-,pin=-,-
 all,input_current,-,0.2,0.8,uA,pin=CONTROL*,8
 CD4066BM96,theta_jb,-,67.9,-,C/W,-,5

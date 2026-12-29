@@ -2,7 +2,7 @@
 - Packing suffix `,215` is not printed in Table 4 (p3), which lists BC847, BC847A, BC847B, BC847C for SOT23.
 - Other packages in this sheet (SOT323/W, SOT416/T, SOT883/M) are omitted from source.csv.
 - Rth(j-a) printed as 500 K/W max (Table 7, p4), single-sided FR4 tin-plated standard footprint; Ptot=250mW at Tamb<=25C.
-- Table 6 gives Tamb -65..150C, Tstg -65..150C, and Tj 150C max (no lower end for Tj).
+- Table 6 (IEC 60134 Limiting values, stress ratings per p15) gives Tamb -65..150C, Tstg -65..150C, and Tj 150C max (no lower end for Tj); no Op Temp or recommended operating conditions exist, so source.csv ambient is `-`.
 - Table 8 also gives a second VBE line at IC=10mA, VCE=5V (770mV max); forms asks for first line (IC=2mA, VCE=5V).
 - SOT23 Fig 13 (p9) and Fig 17 (p11) print 1.9mm between pins 1 and 2; pitch/land_pitch recorded as 0.95mm per forms.md rule for SOT-23.
 - Fig 17 (p11) reflow footprint: solder lands (single hatch) are 0.7mm x 0.6mm; inner cross-hatched solder paste openings are 0.6mm x 0.5mm.

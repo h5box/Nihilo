@@ -1,4 +1,4 @@
-- Source: Bourns MF-FSMF Series PDF via Farnell (`Rev. J, 06/21` on p. 5; p. 6 is Application Notice `MFAN 12/18`, p. 7 is Legal Disclaimer `C1753 05/17/18R`).
+- Source: Bourns MF-FSMF Series PDF via Farnell (`MF-FSMF SERIES, REV. J, 06/21` on p. 5; no document number is printed; p. 6 is Application Notice `MFAN 12/18`, p. 7 is Legal Disclaimer `C1753 05/17/18R`).
 - Orderables: tables print bare models (`MF-FSMF050X`, `MF-FSMF035X`) without `-2` (tape and reel per How To Order key, p. 3). Other series models (`MF-FSMF010X`, `MF-FSMF020X`, `MF-FSMF025X`) are omitted from `source.csv` because full `-2` part numbers are not printed.
 - Two body heights: `MF-FSMF050X-2` (`0603-H100`) is 0.65–1.00 mm tall (4000 pcs/reel, mark `—`); `MF-FSMF035X-2` (`0603-H065`) is 0.30–0.65 mm tall (6000 pcs/reel, mark `•`).
 - `case.csv`: `A` is copied to both `span` and `body_across` (no protruding leads). Recommended pad layout (p. 2) prints gap `land_inner` (1.00±0.05 mm), `land_length` (0.70±0.05 mm), and `land_width` (1.00±0.05 mm); `land_centres` and `land_outer` are not printed.

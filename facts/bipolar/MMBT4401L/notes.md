@@ -1,7 +1,7 @@
 - Datasheet: onsemi `MMBT4401LT1/D`, Rev. 12 (October, 2024), 9 pages, via `evelta.com` mirror (`cdn.promelec.ru` only had Rev. 11, Oct 2016).
 - `SMMBT4401LT1G` is the S-prefix AEC-Q101 automotive variant (3000/reel); `MMBT4401LT3G` is 10000/reel.
 - `watts` (225 mW) and `theta-ja` (556 °C/W) use the FR-5 board (Note 1: 1.0×0.75×0.062 in., derate 1.8 mW/°C), the standard PCB / lower rating listed first; the 99.5% alumina substrate (Note 2: 0.4×0.3×0.024 in.) is physically smaller in area and rated 300 mW / 417 °C/W (derate 2.4 mW/°C).
-- `ambient` is not listed separately; `TJ, Tstg` is -55 to +150°C (used as `ambient` in `source.csv`).
+- `ambient` is not printed separately (only `TJ, Tstg` = -55 to +150 °C on p1); recorded as `-` in `source.csv`.
 - `collector_base` uses p1 Maximum Ratings `VCBO` = 60 V (`most`); p2 `V(BR)CBO` is 60 V MIN (at IC=0.1 mA, IE=0).
 - `base_voltage` (`VBE(on)`) is only shown as curves (Figure 18, p6), not tabulated.
 - `transition` (`fT`) is 250 MHz MIN at IC=20 mA, VCE=10 V, f=100 MHz (p2).

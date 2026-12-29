@@ -7,6 +7,8 @@ enable_active,-,low,-,-,-,23
 on_ohms,-,75,1300,ohm,vcc=5V; vss=0V id=1mA ta=125C for most,10
 on_ohms,-,60,550,ohm,vcc=10V; vss=0V id=1mA ta=125C for most,10
 on_ohms,-,60,300,ohm,vcc=24V; vss=0V id=1mA ta=125C for most,10
+on_ohms,-,60,550,ohm,vcc=-5V..5V; vss=-5V id=1mA ta=125C for most,10
+on_ohms,-,60,300,ohm,vcc=-12V..12V; vss=-12V id=1mA ta=125C for most,10
 on_ohms_flat,-,60,150,ohm,vcc=5V..24V; All supplies,10
 off_leakage,-,0.3,1000,nA,-,10
 off_capacitance,-,3,-,pF,-,11

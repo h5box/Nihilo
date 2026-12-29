@@ -7,4 +7,4 @@
 - `VILC` (p.8) is labeled `(max)` but prints `1V` in the TYP column for all supplies/temps; copied as printed.
 - `IIN` (p.8) falls with temp (`±0.8uA` at `-55C/-40C`, `±0.7uA` at `25C`, `±0.55uA` at `125C`), likely a Rev. J typo.
 - `IDD` is tabulated up to `VDD=20V` (`6.5uA` typ / `11uA` max at `125C`), above `18V` ROC max (`5.5uA` typ / `10uA` max at `15V`).
-- `off_leakage` (`10pA` typ) and `bandwidth` (`40MHz` typ, `-3dB` unstated) are from p.1; `CIN` (`5/7.5pF`, p.6) unclarified, `on_time`/`off_time` not in §5.6 (`tpd`/`tplh`/`tphl` only), `RθJC(top)` `69.4` (D) / `44.3` (PW) C/W, no EP, independent active-high `CONTROL_A..D` (`chooses` uses Table 7-1 generic `-/SIG_OUT/IN`).
+- `off_leakage` (`10pA` typ) and `bandwidth` (`40MHz` typ, `-3dB` unstated) are from p.1; p.1 also gives `10^12Ω` typ control input impedance (MOS gate, not an internal pull resistor, so `input_ohms=-`). `CIN` (`5/7.5pF`, p.6) unclarified, `on_time`/`off_time` not in §5.6 (`tpd`/`tplh`/`tphl` only), `RθJC(top)` `69.4` (D) / `44.3` (PW) C/W, no EP, independent active-high `CONTROL_A..D` (`chooses` uses Table 7-1 generic `-/SIG_OUT/IN`).

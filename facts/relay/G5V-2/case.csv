@@ -1,7 +1,7 @@
 case,item,least,typical,most,unit,page
 G5V-2,pads,-,8,-,x,4
 G5V-2,pitch,4.98,5.08,5.18,mm,4
-G5V-2,span,7.52,7.62,7.72,mm,4
+G5V-2,span,7.32,7.62,7.92,mm,4
 G5V-2,span_along,-,-,-,mm,-
 G5V-2,lead_length,-,-,-,mm,-
 G5V-2,lead_width,-,-,-,mm,-

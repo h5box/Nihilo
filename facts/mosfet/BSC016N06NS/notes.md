@@ -5,3 +5,4 @@
 - `TDSON-8 FL` fuses pins 1–3 (`S`) on the copper footprint into a 3.2 mm wide bar (0.6 mm upper bar, 1.1 mm total height, 0.5 mm toes) and fuses pins 5–8 (`D`) into the 4.41×4.55 mm exposed drain pad (`EP`); `G` pad 4 is 0.5×1.1 mm.
 - Package outline drawing Z8B000193699 Rev. 03 (2019-06-19, p.10): `lead_length` uses pins 1–4 (`L=0.69..0.90 mm`); drain tabs 5–8 protrude `M=0.45..0.69 mm`. p.11 Fig. 2 (`Recommended Boardpads & Apertures`) dimensions the black **solder-mask openings** rather than the larger underlying copper pads, so per `forms.md` §6 only `land_pitch=1.27 mm` is recorded and `land_length`/`land_width`/`land_below_*`/`land_outer` are `-`.
 - Table 1/2/3/7 note `Qoss=81 nC` typ., `EAS=380 mJ` (`ID=50A, RGS=25Ω`), `RthJC(top)=20 K/W` max, `IS,pulse=900 A` (`TC=25°C`).
+- `source.csv` `ambient` is `-`: no ambient Op Temp or recommended operating range is printed (Table 2 p.3 gives `Tj, Tstg` `-55..150 °C` only).

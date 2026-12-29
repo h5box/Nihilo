@@ -4,6 +4,7 @@
 - Breaking capacity differs across ratings: 1.00 A is `50A @32V AC/DC` while 2.00 A is `35A @32V AC/DC` (1.25–1.50 A also list `13A @65V DC`).
 - Temperature rerating curve (p. 2) is in addition to standard 25% continuous-operation derating (example: at 70 °C, `I = 0.75 × 0.80 × IRAT = 0.60 × IRAT`). For >90 °C, consult Littelfuse.
 - `case.csv` uses the **reflow solder** land pattern (p. 3: outer `2.54`, inner `1.02`, length `0.762`, width `1.09` mm). Wave solder land pattern is also drawn (outer `3.20`, inner `1.02`, length `1.09`, width `1.09` mm).
-- `lead_length` uses the bottom terminal (`0.279±0.076` mm); top wraparound termination is `0.127±0.102` mm. End faces have `0.18` mm REF concave notch radius; terminations span the full body width (`lead_width` left `-`).
+- `lead_length` uses the bottom terminal (`0.279±0.076` mm); top wraparound termination is `0.127±0.102` mm. End faces have `0.18` mm REF concave notch radius; terminations span the full body width (`lead_width` = `0.813±0.076` mm from the bottom-view arrows).
+- `volts_ac` is placed in `most` (`32` V) per §1.4 because the table header reads `Max Voltage Rating (V)` and `Interrupting Rating` confirms `@32V AC/DC`.
 - Agency approvals: cURus E10480, CSA 29862, TUV R50466439 (all 0.250–5 A); insulation resistance after opening `> 10,000 ohms`.
 - Top marking codes: `H` for 1.00 A (`001.`), `N` for 2.00 A (`002.`).

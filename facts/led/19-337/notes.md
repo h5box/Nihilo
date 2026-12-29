@@ -5,6 +5,6 @@
 - Dominant wavelengths (p3): RS 624 nm, BH 470 nm, GH 525 nm; peak wavelengths (p3): RS 632 nm, BH 468 nm, GH 518 nm; IR max at VR=5 V: RS 10 µA, BH/GH 50 µA.
 - `forward_curve` x-axis mislabels: RS (p7) ends at `3.0` instead of `3.2` (10 divs × 0.2 V/div); BH (p8) and GH (p9) end at `4.5` instead of `4.6` (10 divs × 0.2 V/div). BH/GH curves are linear generic lines above the p3 VF table range (2.2..3.0 V).
 - `pulse_duty`: 10% (Duty 1/10 @ 1 kHz, p2); `Tstg` is -40..+90°C; no `TJ` printed.
-- Package tolerance unless mentioned is ±0.1 mm (p10). `lead_width` in `case.csv` gives corner pads (1/2/5/6: 0.25±0.05 mm); middle pads (3/4) are 0.6 mm wide; `Solder Mask` strip is 0.6±0.1 mm wide.
+- Package tolerance unless mentioned is ±0.1 mm (p10). `lead_width` in `case.csv` gives corner pads (1/2/5/6: 0.25 mm, no individual tolerance; `0.25±0.05 mm` on the right side dimensions the gaps between pads 5/3 and 3/1); middle pads (3/4) are 0.6 mm wide; `Solder Mask` strip is 0.6±0.1 mm wide.
 - `lands.csv` uses p10 `Recommend soldering pad` (top view, origin at centre, inner gap 0.8 mm): corner pads 0.55×0.4 mm at (±0.675, ±0.725), middle pads 0.7×0.5 mm at (±0.75, 0).
 - Packing (p12): 2000 pcs per 7-in reel, 8 mm carrier tape.

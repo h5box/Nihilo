@@ -6,7 +6,7 @@ PG-TDSON-8,span_along,-,-,-,mm,-
 PG-TDSON-8,lead_length,0.45,-,0.71,mm,10
 PG-TDSON-8,lead_width,0.31,-,0.54,mm,10
 PG-TDSON-8,body_across,5.70,-,6.10,mm,10
-PG-TDSON-8,body_along,5.15,-,5.49,mm,10
+PG-TDSON-8,body_along,4.95,-,5.35,mm,10
 PG-TDSON-8,height,0.90,-,1.10,mm,10
 PG-TDSON-8,leads_down,-,-,-,mm,-
 PG-TDSON-8,below_across,3.40,-,3.80,mm,10

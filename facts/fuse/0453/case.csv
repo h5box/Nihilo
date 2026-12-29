@@ -4,7 +4,7 @@ Nano2,pitch,-,-,-,mm,-
 Nano2,span,5.90,6.10,6.30,mm,4
 Nano2,span_along,-,-,-,mm,-
 Nano2,lead_length,-,1.45,-,mm,4
-Nano2,lead_width,-,-,-,mm,-
+Nano2,lead_width,2.44,2.69,2.94,mm,4
 Nano2,body_across,5.90,6.10,6.30,mm,4
 Nano2,body_along,2.44,2.69,2.94,mm,4
 Nano2,height,2.44,2.69,2.94,mm,4

@@ -17,6 +17,8 @@ part,item,least,typical,most,unit,condition,page
 19-337C/RSBHGHC-M03/2T:blue,forward_curve,-,2.63,-,V,if=1mA,8
 19-337C/RSBHGHC-M03/2T:blue,forward_curve,-,2.70,-,V,if=3mA,8
 19-337C/RSBHGHC-M03/2T:blue,forward_curve,-,2.76,-,V,if=5mA,8
-all,intensity,180,-,450,mcd,if=-; combined RGB simultaneous RS=4.8mA BH=3.0mA GH=2.0mA,3
+19-337C/RSBHGHC-M03/2T:red,intensity,-,-,-,mcd,if=-; combined RGB only (180..450 mcd @ RS=4.8mA BH=3.0mA GH=2.0mA p3/p4),-
+19-337C/RSBHGHC-M03/2T:green,intensity,-,-,-,mcd,if=-; combined RGB only (180..450 mcd @ RS=4.8mA BH=3.0mA GH=2.0mA p3/p4),-
+19-337C/RSBHGHC-M03/2T:blue,intensity,-,-,-,mcd,if=-; combined RGB only (180..450 mcd @ RS=4.8mA BH=3.0mA GH=2.0mA p3/p4),-
 all,angle,-,120,-,deg,-,3
 all,pulse_duty,-,10,-,%,-,2

@@ -6,7 +6,7 @@ inverted,-,none,-,-,-,6
 interlock,-,yes,-,-,-,5
 dead_time,-,-,-,s,rdt=-,-
 source_current,-,4,-,A,-,10
-sink_current,-,6,-,A,-,10
+sink_current,-,5,-,A,-,10
 pullup_ohms,-,1.0,-,ohm,-,9
 pulldown_ohms,-,0.5,-,ohm,-,9
 rise_time,-,-,-,s,cl=-,-
