@@ -1216,6 +1216,32 @@ scenario too-hot for 420ms {
     expect volts TORQUE -0.05V..0.05V from 400ms
 }
 
+// The motor gets too hot while the board is cool: only the thermistor on its winding knows, and the joint lets go as well.
+// The firmware stops at the 80 C that the maker of the motor allows, so at 82 C the model of the motor complains, and rightly.
+scenario motor-too-hot for 420ms {
+    set source.volts 24V
+    set plug.closed 1
+    set minus.closed 1
+    set chain.volts 3.3V
+    set end.number 15
+    set brake.drives 1
+    at 90ms send hub "201##1020140006f12033e\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 140ms send hub "101##10101000000000000c8002c0100000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 200ms set m.iron 57 // K above the air of 25 C
+    at 280ms send hub "101##12101000000000000c8002c0100000000\n"
+    at 370ms send hub "101##13101000000000000c8002c0100000000\n"
+    expect hub "181##13307" from 200ms
+    expect fault m "above the 80 C" by 300ms
+    expect volts TORQUE -0.05V..0.05V from 400ms
+}
+
 // What a calibration found is kept in flash: the supply goes, comes back, and the joint pushes as before.
 scenario remembers for 1500ms {
     set source.volts 24V
