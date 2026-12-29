@@ -1,0 +1,9 @@
+- Only DBV (SOT-23-5) orderable numbers are listed in `source.csv`; DQN (X2SON-4) variants are omitted per §2, and `.A`/`G4` lead-finish variants are skipped.
+- Package Option Addendum is dated `4-Jul-2026` (pages 26–30), Package Materials `24-Jul-2026` (pages 31–35), DBV0005A drawing `4214839/K 08/2024` (pages 36–38).
+- `output_tolerance`: p1 headline says 1% typical, 1.4% max, while §6.5 table (p6) puts ±1% at 25°C and ±1.4% over -40°C..125°C without a typical column; table wins per §1.3.
+- `dropout`: §6.5 (p6) has two 3.3 V rows: 125 mV typ / 220 mV max (-40°C..85°C) and 125 mV typ / 270 mV max (-40°C..125°C); widest range kept per §1.6c.
+- `line_regulation`: §6.5 (p6) literally prints `ΔVI = VIN(nom) to VIN(nom) + 1`, likely referring to `VOUT(nom) + 0.5 V` (3.8 V to 4.8 V for 3.3 V); copied verbatim in condition.
+- `short_current`: §6.5 (p6) gives 170 mA for 3.3 V (150 mA for 1.0 V); §7.3.3 text (p14) mentions 150 mA generically, table value 170 mA kept.
+- `input_capacitor` / `output_capacitor`: stable with no capacitors (`least=0` per p1/p16); p16 recommends 0.1–1 µF input (if source > 0.5 Ω) and ≥0.1 µF output (max 100 µF) for fast load transients; p4/p6/p18 use 1 µF.
+- `enable_open`: §7.3.2 (p14) states EN has no internal pulldown and says to tie EN to IN if unused, without specifying floating behavior.
+- `watts` is omitted (only Figure 34 thermal curve on p17 gives power vs ambient); `ambient` (-40°C..125°C) is taken from Package Option Addendum (p29).

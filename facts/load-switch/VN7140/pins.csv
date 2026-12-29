@@ -1,0 +1,9 @@
+pad,name,kind
+1,INPUT,input
+2,SEn,input
+3,GND,ground
+4,MultiSense,analog
+5,VCC,power-in
+6,OUTPUT,power-out
+7,OUTPUT,power-out
+8,VCC,power-in

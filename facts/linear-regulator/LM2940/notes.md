@@ -1,0 +1,9 @@
+- Target `LM2940IMPX-5.0/NOPB` is `LM2940-N`, 5 V fixed, `SOT-223 (DCY)` 4-pin, `-40C..85C` (p4, p23). `.B` duplicate suffixes in the TI addendum (p22–23) are omitted per rules.
+- `absolute` for `IN` and `OUT` are `-` because AMR p4 gives only a transient rating (`LM2940-N KTT, NDE, DCY <= 100 ms`: 60 V), not continuous. `watts` is `-` (internally limited).
+- EC p5 `Input voltage` min is `6.25 V` (5 V version, 5 mA..1 A), slightly higher than ROC p4 `6 V`. Overvoltage shutdown (OVSD) triggers typically at 30 V (p13).
+- EC p6 reverse polarity (input negative, `ROUT=100 ohm`): DC `-15/-30 V`, transient `T<=100 ms` `-50/-75 V`. `reverse` is `-` because the PDF does not state behavior for `VOUT > VIN`.
+- `output_capacitor = 22 uF` min is critical with ESR `100 mohm..1 ohm` across the full temperature range (p15; note aluminum electrolytic ESR rises ~30x at -40°C, p16). `C1 = 0.47 uF` is required if far from supply filter.
+- `RθJC(top) = 38.9 C/W` (p5); `RθJC(bot)` is printed `n/a`, so `theta_jc_bottom` is `-`. No numeric thermal shutdown temperature is printed.
+- `LM2940` has no enable or UVLO pin (p14). Quiescent current rises in dropout (`VIN - VOUT <= 3 V`, p13).
+- Misprint noted in p6 EC table (8 V column, `LM2940C`, `Maximum line transient`): TYP printed `555` V instead of `55` V (does not affect our 5 V `LM2940-N` part).
+- `SOT-223` (`DCY0004A`, rev 05/2026) outline and land pattern are included on p38–39; all bracketed land dimensions are recorded as `typical`.

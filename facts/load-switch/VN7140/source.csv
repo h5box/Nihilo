@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,STMicroelectronics,,,,,-
+title,High-side driver with MultiSense analog feedback for automotive applications,,,,,-
+document,DS10830,,,,,-
+revision,4,,,,,-
+date,April 2019,,,,,-
+address,https://docs.rs-online.com/ff61/A700000008007547.pdf,,,,,-
+sha256,0e159b55cfbdf925d6540bab112a68f515519def58d521f9d034526985d6a3ca,,,,,-
+pages,45,,,,,-
+number,VN7140ASTR,SO-8,-,reel 2500,-,39

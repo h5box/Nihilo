@@ -1,0 +1,10 @@
+- Source: RS Online mirror of DS10830 Rev 4 (April 2019); `st.com` avoided. Table 23 (p.40) contradicts footers with a `04-Apr-2019 | Revision 5` row.
+- `VN7140AJTR` (PowerSSO-16) omitted from `source.csv` (different package). No operating ambient range `TA` is printed; only `Tj=-40..150°C`.
+- `limits.csv`: `INPUT`/`SEn`/`MultiSense`/`OUTPUT` have only current limits in Table 3 (p.5), no voltage abs-max ratings; `VCC` transient clamp is `40V` (`VCCPK`).
+- `amps=-`: Table 3 lists `IOUT` as `Internally limited` (no continuous rating). `esd-hbm=2000V` is the lowest pin (`MultiSense`); all other pins are `4000V` (p.6).
+- `theta-ja=71C/W`: first JEDEC JESD 51-2 row in Table 4 (p.6, 2s0p 2cm² Cu); the 4-layer 2s2p value is `48.5°C/W`. No `theta_jc` or land pattern is given.
+- `on_ohms`: Table 5 header is `7V<VCC<28V`, typ at `VCC=13V, Tj=25°C`; `210mΩ` max at `VCC=4V` is at `Tj=25°C` only.
+- `shutdown_current`: `ISTBY=3µA` max at `Tj=125°C` (`0.5µA` max at `25/85°C`); `IL(off)=0.5µA` max at `25°C`, `3µA` max at `125°C`. `IS(ON)` is `3/5mA` (`IGND(ON)=6mA` max at `1A`).
+- `limit_current`/`short_current`: `ILIMH=8/12/16A`; `ILIML` during thermal cycling is `4A` typ (p.9). `shutdown_release` is formula `TRS+1/TRS+7` (`TRS≥135°C`).
+- `rise_time=-`: Table 6 (p.7) gives slew rates `(dVOUT/dt)on=0.1/0.27/0.7 V/µs` and `(dVOUT/dt)off=0.1/0.35/0.7 V/µs`, not rise/fall times.
+- `VN7140AS` is single-channel (template labels `OUTPUT0,1` in Fig.3 and "double-channel" in Fig.45 are ST doc quirks); `MultiSense` is analog (K0..K3 ≈ 470..550).

@@ -1,0 +1,38 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,3.3,-,V,-,29
+output_tolerance,-1.4,-,1.4,%,vin=vout+0.5V iout=1mA; -40C..125C,6
+reference_voltage,-,-,-,V,-,-
+adjust_current,-,-,-,A,-,-
+adjust_range,-,-,-,V,-,-
+dropout,-,125,270,mV,"iout=300mA; VOUT=3.3V, -40C..125C",6
+current_limit,360,-,700,mA,vin=vout+0.5V,6
+short_current,-,170,-,mA,"vin=vout+0.5V; VOUT shorted to GND, VOUT=3.3V",6
+quiescent_current,-,34,60,uA,iout=0mA; vin=vout+0.5V,6
+loaded_current,-,-,-,A,-,-
+shutdown_current,-,0.1,1,uA,ven=..0.35V vin=2.0V..5.5V; TJ=25C,6
+line_regulation,-,1,-,mV,vin=vin(nom)..vin(nom)+1V; see notes,6
+load_regulation,-,25,-,mV,iout=1mA..300mA; DBV package,6
+startup_time,-,800,-,us,"iout=0mA; VOUT=3.3V, EN to 98% VOUT(nom)",6
+input_capacitor,0,1,-,uF,-,16
+output_capacitor,0,1,100,uF,-,16
+output_esr,-,-,-,ohm,-,-
+discharge_ohms,-,120,-,ohm,vin=2.3V,6
+reverse,-,diode,-,-,-,14
+enable_high,0.9,-,-,V,-,6
+enable_low,-,-,0.35,V,-,6
+enable_rise,-,-,-,V,-,-
+enable_fall,-,-,-,V,-,-
+enable_active,-,high,-,-,-,14
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,ohm,-,-
+enable_current,-,0.01,-,uA,ven=5.5V,6
+lockout_rise,-,1.3,1.4,V,-,6
+lockout_fall,-,1.25,-,V,-,6
+lockout_hysteresis,-,-,-,V,-,-
+theta_jb,-,55.8,-,C/W,-,5
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,160,-,C,-,6
+shutdown_release,-,140,-,C,-,6
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,IN,-,-,pin=EN,5

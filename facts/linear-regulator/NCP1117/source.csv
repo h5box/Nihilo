@@ -1,0 +1,29 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,1.0 A Low-Dropout Positive Fixed and Adjustable Voltage Regulators,,,,,1
+document,NCP1117/D,,,,,1
+revision,31,,,,,1
+date,"August, 2021",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/ncp1117-d.pdf,,,,,-
+sha256,0253a8f717c2e829b9f7641d392cf723f23d8cf57abc91da599b6c5b7389c054,,,,,-
+pages,20,,,,,-
+number,NCP1117ST33T3G,SOT-223,0C..125C,reel 4000,-,12
+number,NCP1117ST50T3G,SOT-223,0C..125C,reel 4000,output_voltage=5.0V,12
+number,NCP1117STAT3G,SOT-223,0C..125C,reel 4000,output_voltage=adjustable,12
+number,NCP1117ST15T3G,SOT-223,0C..125C,reel 4000,output_voltage=1.5V,12
+number,NCP1117ST18T3G,SOT-223,0C..125C,reel 4000,output_voltage=1.8V,12
+number,NCP1117ST20T3G,SOT-223,0C..125C,reel 4000,output_voltage=2.0V,12
+number,NCP1117ST25T3G,SOT-223,0C..125C,reel 4000,output_voltage=2.5V,12
+number,NCP1117ST12T3G,SOT-223,0C..125C,reel 4000,output_voltage=12V,12
+number,NCP1117ISTAT3G,SOT-223,-40C..125C,reel 4000,output_voltage=adjustable,12
+number,NCP1117IST18T3G,SOT-223,-40C..125C,reel 4000,output_voltage=1.8V,12
+number,NCP1117IST33T3G,SOT-223,-40C..125C,reel 4000,-,12
+number,NCP1117IST50T3G,SOT-223,-40C..125C,reel 4000,output_voltage=5.0V,12
+number,NCV1117STAT3G,SOT-223,-40C..125C,reel 4000,output_voltage=adjustable,13
+number,NCV1117ST15T3G,SOT-223,-40C..125C,reel 4000,output_voltage=1.5V,13
+number,NCV1117ST18T3G,SOT-223,-40C..125C,reel 4000,output_voltage=1.8V,13
+number,NCV1117ST20T3G,SOT-223,-40C..125C,reel 4000,output_voltage=2.0V,13
+number,NCV1117ST25T3G,SOT-223,-40C..125C,reel 4000,output_voltage=2.5V,13
+number,NCV1117ST33T3G,SOT-223,-40C..125C,reel 4000,-,13
+number,NCV1117ST50T3G,SOT-223,-40C..125C,reel 4000,output_voltage=5.0V,13
+number,NCV1117ST12T3G,SOT-223,-40C..125C,reel 4000,output_voltage=12V,13

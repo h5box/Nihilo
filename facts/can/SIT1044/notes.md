@@ -1,0 +1,9 @@
+- Official SIT (芯力特) datasheet `REC V1.9 October 2026` (23 pages, no document number printed), downloaded from `en.sitcores.com`; `SIT1044TK/3` (`DFN3x3-8`, reel 5000) and `SIT1044T/3` (`SOP-8`, reel 2500) share `VIO` on pin 5 (`SIT1044T` ties `VIO=VCC` internally with pin 5 `NC`).
+- `SIT1044TK/3` back exposed pad (`EP`) is recommended grounded (p.2); `SOP-8` continuous power dissipation is `400 mW` (p.3, no rating printed for `DFN3x3-8`).
+- `esd-hbm` (`8 kV`, p.10) is specified for the CAN bus pins only (`VESD_HBM`, `-8..+8 kV`). `esd-bus` (`4 kV`, p.10) is IEC 61000-4-2 contact discharge.
+- `limits.csv` `max RXD` is `1 mA` (p.9): `IOH(RXD) = -8/-3/-1 mA` (min magnitude `1 mA`), `IOL(RXD) = 1/-/12 mA` (min `1 mA`).
+- `recessive` (`VO(R)`, p.4) prints `2 / 0.5VCC / 3 V` in normal mode (`STB=0V`); standby prints `-0.1..0.1 V`. `recessive_difference` uses normal mode (`-0.5..0.05 V`, p.4); standby is `-0.2..0.2 V`.
+- `loop_delay` uses `tloop1` (recessive-to-dominant, `80/220 ns`, p.7); `tloop2` (dominant-to-recessive) is `90/220 ns`.
+- Datasheet misprints: p.9 `RXD` table calls `IOH`/`IOL` "input current" and labels `IO(off)` row "current on STB pin" (`RXD=VIO`); p.10 `VCC current (Dominant)` prints `TXD=VIO` instead of `TXD=0V` and `SIT1044T` standby prints `XD=VCC` instead of `TXD=VCC`.
+- `current_standby` uses `SIT1044T/3` (`5 uA` max, p.10); `SIT1044T` is `15/30 uA`. `VIO` standby current is `14/28 uA`, recessive is `30/200 uA`.
+- `lockout` uses `Vuvd_VCC` (`3.5/3.9/4.3 V`, p.8); `Vuvd_VIO` is `2.1/2.5/2.7 V`. Neither `DFN3x3-8` nor `SOP-8` includes a recommended land pattern or `RthJA`.

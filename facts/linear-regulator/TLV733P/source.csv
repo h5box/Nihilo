@@ -1,0 +1,29 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV733P Capacitor-Free, 300-mA, Low-Dropout Regulator in 1-mm × 1-mm X2SON Package",,,,,1
+document,SBVS235C,,,,,1
+revision,C,,,,,1
+date,OCTOBER 2014–REVISED JULY 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv733p.pdf,,,,,-
+sha256,5af1ef361f574c01de9c5fa6d890a2f191894ab3cecd9183d2000d97df4ea77c,,,,,-
+pages,39,,,,,-
+number,TLV73333PDBVR,SOT-23-5,-40C..125C,reel 3000,-,29
+number,TLV73333PDBVT,SOT-23-5,-40C..125C,reel 250,-,29
+number,TLV73310PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.0V,26
+number,TLV73310PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.0V,26
+number,TLV73311PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.1V,26
+number,TLV73311PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.1V,26
+number,TLV73312PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.2V,26
+number,TLV73312PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.2V,26
+number,TLV73315PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V,27
+number,TLV73315PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.5V,27
+number,TLV73318PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,27
+number,TLV73318PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.8V,27
+number,TLV73325PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,27
+number,TLV73325PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.5V,28
+number,TLV73328PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,28
+number,TLV73328PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.8V,28
+number,TLV733285PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.85V,28
+number,TLV733285PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.85V,28
+number,TLV73330PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,28
+number,TLV73330PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.0V,29

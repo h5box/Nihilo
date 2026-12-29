@@ -1,0 +1,10 @@
+- Datasheet p.1 prints Rev. 31 / August, 2021; onsemi dynamically updated p.18-19 DPAK Case 369C outline to DATE 24 AUG 2026 (target ST33/ST50 use SOT-223 Case 318H Issue B, p.17, dated 13 MAY 2020).
+- Pin 4 (heatsink tab on SOT-223 side, connected to Pin 2 Output) is numbered `4` on p.17, not `EP`; RθJC = 15 C/W (p.2) is omitted from `theta_jc_bottom` since there is no bottom exposed pad.
+- Pin 1 is printed `Adjust/Ground` on p.1 and tied directly to ground for fixed output versions (Fig. 1, p.2; Fig. 23, p.9).
+- No Recommended Operating Conditions table: `operating` Input uses EC Line Regulation range (4.75-15 V for 3.3 V, 6.5-15 V for 5.0 V, p.3; Quiescent Current also at 15 V, p.4); EC Output Voltage covers 4.75-10 V (3.3 V) and 6.5-12 V (5.0 V) at 0-800 mA, and p.1 notes operation to 20 V (with Iout <= 1.0 A for Vin > 12 V per Note 3/6).
+- `output_tolerance` ±1.0% is the p.1 trim accuracy (matching 25 C / 10 mA on p.3); over full temperature and load, p.3 voltage limits span wider (~±2%).
+- Misprint on p.3: Load Regulation symbol column prints `Reg_line` instead of `Reg_load`. Misprint on p.2: DPAK is listed as Case 369A instead of 369C (p.1, p.18).
+- `output_capacitor`: 4.7 uF min demanded on p.9; 10 uF typical from Fig. 1 (p.2) and EC header (p.3). `output_esr`: p.9 specifies 33 mohm (typ) to 2.2 ohm.
+- `reverse`: p.10 describes two internal low-impedance diode paths (~15 A Vout-to-Vin surge, ~150 mA Cadj-to-Vout, 100 us at Tj=25 C); external D1 needed if Vin is shorted and Cout > 50 uF.
+- `source.csv` also lists NCP1117I and NCV1117 SOT-223 parts from p.12-13 (ambient -40C..125C; `*` footnote marker stripped from NCV numbers); angle row glyph on p.17 dimension table is corrupted (`¿`).
+- `watts` is `Internally Limited` (p.2 Note 2); thermal shutdown is approx./typ. 175 C (p.2, p.10) with no release/hysteresis printed.

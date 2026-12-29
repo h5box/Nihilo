@@ -1,0 +1,43 @@
+part,item,least,typical,most,unit,condition,page
+NCP1117ST33T3G,output_voltage,3.235,3.300,3.365,V,vin=4.75V..10V iout=0mA..800mA; typ at vin=5.3V iout=10mA 25C,3
+NCP1117ST50T3G,output_voltage,4.900,5.000,5.100,V,vin=6.5V..12V iout=0mA..800mA; typ at vin=7.0V iout=10mA 25C,3
+all,output_tolerance,-1.0,-,1.0,%,-,1
+all,reference_voltage,-,-,-,-,-,-
+all,adjust_current,-,-,-,-,-,-
+all,adjust_range,-,-,-,-,-,-
+all,dropout,-,0.95,1.10,V,iout=100mA,3
+all,dropout,-,1.01,1.15,V,iout=500mA,3
+all,dropout,-,1.07,1.20,V,iout=800mA,3
+all,current_limit,1000,1500,2200,mA,-; vin-vout=5.0V ta=25C,3
+all,short_current,-,-,-,-,-,-
+all,quiescent_current,-,6.0,10,mA,iout=- vin=15V,4
+all,loaded_current,-,-,-,-,-,-
+all,shutdown_current,-,-,-,-,-,-
+NCP1117ST33T3G,line_regulation,-,0.8,4.5,mV,vin=4.75V..15V iout=0mA,3
+NCP1117ST50T3G,line_regulation,-,0.9,6.0,mV,vin=6.5V..15V iout=0mA,3
+NCP1117ST33T3G,load_regulation,-,4.3,10,mV,iout=0mA..800mA vin=4.75V,3
+NCP1117ST50T3G,load_regulation,-,6.7,15,mV,iout=0mA..800mA vin=6.5V,3
+all,startup_time,-,-,-,-,-,-
+all,input_capacitor,-,10,-,uF,-,9
+all,output_capacitor,4.7,10,-,uF,-,9
+all,output_esr,0.033,-,2.2,ohm,-,9
+all,discharge_ohms,-,-,-,-,-,-
+all,reverse,-,diode,-,-,-,10
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,lockout_rise,-,-,-,-,-,-
+all,lockout_fall,-,-,-,-,-,-
+all,lockout_hysteresis,-,-,-,-,-,-
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,2
+all,shutdown_temperature,-,175,-,C,-,2
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-

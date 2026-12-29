@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,absolute,Output,-,-,-
+all,absolute,Input,-,20V,2
+NCP1117ST33T3G,operating,Input,4.75V,15V,3
+NCP1117ST50T3G,operating,Input,6.5V,15V,3
+all,amps,,-,1.0A,1
+all,watts,,-,-,-
+all,theta-ja,,-,160C/W,2
+all,junction,,-55C,150C,2
+all,ambient,,0C,125C,2
+all,esd-hbm,,-,2000V,2

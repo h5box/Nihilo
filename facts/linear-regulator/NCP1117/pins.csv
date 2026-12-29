@@ -1,0 +1,5 @@
+pad,name,kind
+1,Adjust/Ground,ground
+2,Output,power-out
+3,Input,power-in
+4,Output,power-out
