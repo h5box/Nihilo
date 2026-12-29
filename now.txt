@@ -1,6 +1,6 @@
 router-kept-n: test 9490b9bc2cb3bd6e7e555cc20c656b77a6416104 -p nihilo
-     Running tests/examples.rs (/opt/nihilo-worker/target/debug/build/nihilo/0b91437aa828e079/out/examples-0b91437aa828e079)
+test hands_on_the_page ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.46s
+     Running tests/firmware.rs (/opt/nihilo-worker/target/debug/build/nihilo/882a72c1555c09f3/out/firmware-882a72c1555c09f3)
 running 2 tests
-test every_blind_example_still_plays has been running for over 60 seconds
-test no_example_has_errors has been running for over 60 seconds
-test no_example_has_errors ... ok
+test a_device_without_firmware_is_told_so ... ok
