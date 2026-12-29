@@ -1,0 +1,6 @@
+judge 018a4b5800364ab5f4a5d2c325d706264f9e6e25 examples/arm-driver faults --rounds 2
+stopped, code stopped, 682 s
+
+building the device
+watching the sound device in 28 stories
+582 circuits in 16 images
