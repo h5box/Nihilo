@@ -146,6 +146,8 @@ device ArmDriver {
     qempty: Ao3400a
     qempty.S -- GND
     V3V3 -- rempties: Res(100k) -- qempty.G
+    // The stop has to empty it while the 3.3 V are dead as well: 12 V make 3.8 V at the gate then, and 24 V no more than 10 V.
+    LOGIC -- rempties_too: Res(220k) -- qempty.G
     qfull: M2n7002
     qfull.D -- qempty.G
     qfull.G -- rfull: Res(22k) -- CLOSED2 // a spark into the cable is over before the gate has it

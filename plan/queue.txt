@@ -6,8 +6,6 @@
 4 m-reminder2 judge ebf543610a9f189f8c008693a576c4ebdb2f446d examples/blind/window-reminder fab
 4 m-window-box judge c556ca41d5b16313c57e20fd615759de42515bd1 examples/blind/roof-window/window fab
 4 m-wall-box judge c556ca41d5b16313c57e20fd615759de42515bd1 examples/blind/roof-window/wall fab
-2 pp-h-pk1 part 89966725f297e7ab0596f898de8e0b350fdb1598 packages 1
-4 pp-g-pk2 part 89966725f297e7ab0596f898de8e0b350fdb1598 packages 2
-2 pp-h-sim1 part 89966725f297e7ab0596f898de8e0b350fdb1598 simulator 1
-4 pp-g-sim2 part 89966725f297e7ab0596f898de8e0b350fdb1598 simulator 2
-2 pp-h-lab part 89966725f297e7ab0596f898de8e0b350fdb1598 attacks and production test
+4 m-reader judge 27039c14d1e65984a87046804aa754fc1c1341d6 examples/busbars/reader fab
+2 m-armdriver-draft judge 018a4b5800364ab5f4a5d2c325d706264f9e6e25 examples/arm-driver fab --draft
+2 m-armdriver-faults judge 018a4b5800364ab5f4a5d2c325d706264f9e6e25 examples/arm-driver faults --rounds 2

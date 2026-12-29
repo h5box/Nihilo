@@ -75,7 +75,7 @@ MINUTES = {
         "project": 17, "chain": 14, "dev": 10, "page": 8, "duck": 7, "quick": 7, "brain": 6, "view": 5, "arm": 5, "replay": 4, "duck_wire": 3,
         "own": 2, "words": 2, "arm6": 2, "line": 2, "parts": 2,
     },
-    "nihilo-fab": {"joint": 12, "pairs": 7, "shown": 4, "kicad": 3, "placement": 2, "power": 2, "reads": 2, "layout": 2},
+    "nihilo-fab": {"pairs": 12, "shown": 4, "kicad": 3, "placement": 2, "power": 2, "reads": 2, "layout": 2},
     "nihilo-native": {
         "small": 6, "esp32c3": 6, "models": 4, "session_talk": 4, "moteus": 3, "machine_bus": 3, "krc": 3, "arm_firmware": 3, "stm32_library": 3,
         "spi_modes": 2, "aot_cutting": 2, "joint_watched": 2, "aot_qemu": 2, "thumb_steps": 2, "stm32": 2,

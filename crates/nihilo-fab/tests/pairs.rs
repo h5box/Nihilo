@@ -4,12 +4,16 @@
 #[path = "route/audit.rs"]
 #[allow(dead_code)]
 mod audit;
+#[path = "pairs/joint.rs"]
+mod joint;
 #[path = "route/paper.rs"]
 #[allow(dead_code)]
 mod paper;
 #[path = "layout/picture.rs"]
 #[allow(dead_code)]
 mod picture;
+#[path = "kicad/referee.rs"]
+mod referee;
 
 use nihilo_fab::{LayoutOptions, drc, layout};
 use nihilo_geom::classes::pair_form;
