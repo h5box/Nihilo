@@ -1,0 +1,31 @@
+item,least,typical,most,unit,condition,page
+function,-,and,-,-,-,1
+gates,-,4,-,x,-,1
+gate_inputs,-,2,-,x,-,1
+output,-,push-pull,-,-,-,1
+enable_level,-,none,-,-,-,1
+output_low,-,-,0.1,V,vcc=4.5V isink=20uA,3
+output_low,-,-,0.33,V,vcc=4.5V isink=4mA,3
+output_high,4.4,-,-,V,vcc=4.5V isource=20uA,3
+output_high,3.84,-,-,V,vcc=4.5V isource=4mA,3
+delay,-,15,30,ns,vcc=4.5V; CL=50pF,3
+delay,-,13,27,ns,vcc=5.5V; CL=50pF,3
+supply_current,-,-,20,uA,vcc=5.5V,3
+supply_current_step,-,1.4,2.9,mA,vcc=5.5V; one input at 0.5V or 2.4V,3
+input_capacitance,-,3,10,pF,-,3
+off_current,-,-,-,-,-,-
+above_supply,-,no,-,-,-,2
+input_high,2,-,-,V,pin=1A/1B/2A/2B/3A/3B/4A/4B vcc=4.5V..5.5V,2
+input_low,-,-,0.8,V,pin=1A/1B/2A/2B/3A/3B/4A/4B vcc=4.5V..5.5V,2
+input_rise,-,-,-,-,pin=1A/1B/2A/2B/3A/3B/4A/4B vcc=-,-
+input_fall,-,-,-,-,pin=1A/1B/2A/2B/3A/3B/4A/4B vcc=-,-
+input_ohms,-,-,-,-,pin=1A/1B/2A/2B/3A/3B/4A/4B,-
+input_pull,-,-,-,-,pin=1A/1B/2A/2B/3A/3B/4A/4B,-
+input_current,-,0.1,1000,nA,pin=1A/1B/2A/2B/3A/3B/4A/4B,3
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

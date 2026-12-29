@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"SN54HCT08, SN74HCT08 QUADRUPLE 2-INPUT POSITIVE-AND GATES",,,,,1
+document,SCLS063,,,,,1
+revision,D,,,,,1
+date,AUIGUST 2003,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/c0e489409f8a49848f8965eb259400ef.pdf?productCode=C6767,,,,,-
+sha256,9b1c227107aeb5b9402a21431057df389b89a865788ef5c8e8cf6946bdb8e53e,,,,,-
+pages,16,,,,,-
+number,SN74HCT08DR,SOIC-14,-40C..85C,reel 2500,-,1
+number,SN74HCT08D,SOIC-14,-40C..85C,tube 50,-,1
+number,SN74HCT08DT,SOIC-14,-40C..85C,reel 250,-,1

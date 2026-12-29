@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,TRACO Power,,,,,1
+title,"DC/DC Converter TEC 2WI Series, 2 Watt",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,"November 14, 2023",,,,,1
+address,https://cdn-reichelt.de/documents/datenblatt/C700/TEC2-2422WI_DB_EN.pdf,,,,,-
+sha256,78c1f73321d44413ce32fb449342372c733ccbe52dbc2fd37ed88aba6e0743fd,,,,,-
+pages,4,,,,,-
+number,TEC_2-1211WI,SIP-8,-40C..93C,-,-,1
+number,TEC_2-1210WI,SIP-8,-40C..93C,-,output_voltage=3.3V,1
+number,TEC_2-1219WI,SIP-8,-40C..93C,-,output_voltage=9V,1
+number,TEC_2-1212WI,SIP-8,-40C..93C,-,output_voltage=12V,1
+number,TEC_2-1213WI,SIP-8,-40C..93C,-,output_voltage=15V,1
+number,TEC_2-1215WI,SIP-8,-40C..93C,-,output_voltage=24V,1
+number,TEC_2-1221WI,SIP-8,-40C..93C,-,outputs=2,1
+number,TEC_2-1222WI,SIP-8,-40C..93C,-,outputs=2 output_voltage=12V,1
+number,TEC_2-1223WI,SIP-8,-40C..93C,-,outputs=2 output_voltage=15V,1

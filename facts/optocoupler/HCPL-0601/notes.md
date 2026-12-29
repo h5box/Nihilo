@@ -1,0 +1,10 @@
+- Source PDF is Broadcom AV02-0940EN (July 17, 2020) via LCSC mirror; p.31 is an appended Mouser distributor sheet (pages=31). docs.broadcom.com returned an HTML wrapper.
+- HCPL-0601-500E is RoHS SO-8 tape & reel (1500/reel), UL 3750 Vrms/1 min; it lacks Option 060 (-060E/-560E), so IEC 60747-5-5 VIORM=567 Vpeak (p.11) does not apply (working_voltage=-).
+- Single-channel inverting open-collector Schottky logic-gate optocoupler with enable (VE, pin 7; NC pins 1, 4); a 0.1 uF bypass capacitor close between pins 5 and 8 is required.
+- limits.csv volts=7V is VCC 1-minute max (p.14; VO is also 7 V max); recommended operating VCC is 4.5-5.5 V (p.15).
+- limits.csv watts=- because input/total power dissipation PI is not listed for SO-8 on p.14 (output collector PO=85 mW max only).
+- light_voltage is SO-8 full-temp range (1.3-1.80 V at 10 mA; 8-pin DIP is 1.5 V typ at 25 C); VOL=0.35/0.6 V (IF=5 mA, IOL=13 mA), IOH=5.5/100 uA (IF=250 uA).
+- delay_on=tPHL (25/50/100 ns, LED on->out L) and delay_off=tPLH (20/48/100 ns, LED off->out H) over -40..85 C (75 ns max at 25 C); PWD=3.5/35 ns, tPSK=40 ns max.
+- supply_current uses worst-case ICCL (9.0/13.0 mA at IF=10 mA, VE=0.5 V, VCC=5.5 V); ICCH is 7.0/10.0 mA (IF=0 mA).
+- Insulation (SO-8, p.10): clearance L(101)=4.9 mm, creepage L(102)=4.8 mm, internal gap 0.08 mm, CTI 200 V; CMR is 10 kV/us min / 15 kV/us typ (|VCM|=1 kV, p.19).
+- SO-8 length inclusive of mold flash is 5.207±0.254 mm (p.8); no SO-8 recommended land pattern is printed (only Widebody Option 300 on p.9).

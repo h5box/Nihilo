@@ -1,0 +1,9 @@
+pad,name,kind
+1,NC,no-connect
+2,A,passive
+3,K,passive
+4,NC,no-connect
+5,GND,ground
+6,VO,open-drain
+7,VE,input
+8,VCC,power-in

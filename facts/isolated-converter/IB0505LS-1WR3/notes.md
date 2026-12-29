@@ -1,0 +1,9 @@
+- Contradiction: page 1 bullet says isolation voltage is 3000VDC/min, while page 3 table says 1500 VDC min (1 min, leakage <1mA); table value (1500 V) taken per rule 3.
+- No date is printed on the pages (`date` is `-`); PDF metadata Title is `IB_LS-1WR3 系列_V1.0_20210913.cdr` and CreationDate is `2023-07-10`.
+- `limits.csv` `ambient` is `-40C..71C` (excluding the derating region 71C..85C; page 2 table gives -40C..+85C with derating at >=71C, Fig. 1 p.3 drops linearly to 80% at 85C).
+- No absolute maximum input voltage rating is printed (`absolute` is `-`); no packing quantity is printed (`packing` is `-`).
+- `source.csv` lists only the 5V-input models (IB0505LS-1WR3 first, then IB0503/0509/0512/0515/0524LS-1WR3); page 1 headline efficiency 73% applies to 15V/24V outputs, not IB0505 (66%/70%).
+- Page 2 table prints load regulation (±2%) and line regulation (±0.25%) in MAX and temperature drift (±0.02%/C) in TYP; `±` dropped per rule 4. Output accuracy is -3.0%..3.0% at 100% load.
+- Page 4 drawing notes: pin cross-section is 0.5 x 0.3 mm (footnote tolerance ±0.10 mm, not applied to `case.csv`); unmarked tolerance ±0.25 mm; pin 1 to edge 2.21±0.50 mm; pin row offset 0.9 mm from body edge; bottom recess 0.5 mm.
+- Page 4 recommended PCB layout (`lands.csv`) gives 1.00 mm drills only (no copper pad dimensions); pin positions 3 and 5 are absent and omitted from `pins.csv`/`lands.csv`.
+- Recommended filter caps (p.4 Table 1): Cin 4.7uF/16V, Cout 10uF/16V (vs max capacitive load 2400uF). Avoid no-load; min load 10% (20mA). Ripple tested with ground-spring method at 20MHz BW. Reflected ripple current 15mA typ (p.2); MTBF 3500 Khours min at 25C (p.3).

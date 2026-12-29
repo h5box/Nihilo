@@ -1,0 +1,10 @@
+- `list.csv` describes TEC 2-1211WI as "9 to 36 V in", but the datasheet (p.1) lists 4.5-18 VDC (12 VDC nom.) for all TEC 2-12xxWI models (9-36 VDC is TEC 2-24xxWI).
+- `source.csv` uses `_` for the space in order codes (e.g. `TEC_2-1211WI`) and includes only the 4.5-18 VDC input models. No document number, revision code, or packing quantity is printed; `date` is `November 14, 2023`.
+- No continuous absolute max input voltage is printed (`absolute` is `-`); surge voltage is 25 VDC max for 1 s max (p.2). UVLO for 12 Vin models: 2 min / 3 typ / 4 max VDC (p.2).
+- `ambient` in `limits.csv` is `-40C..84C` (excluding derating above 84C); p.3 gives Operating Temperature -40C to +93C, Power Derating 4.8 %/K above 84C (no curve in PDF; `derating_left` left `-`, not computed). Max case temperature +105C (no `case_rise` printed).
+- `input_current` at full load is not printed (`-`); `drift` is printed as `±0.02 %/K max.` (`±` dropped per rule 4); `ripple` is typ only (`75 mVp-p typ.`, 20 MHz BW); `frequency` is `100 kHz min. (PFM)`.
+- Dual-output models (`TEC_2-1221WI/22WI/23WI`) have pin 7 = Common and pin 8 = -Vout; `pins.csv` uses the Single pinout (`TEC 2-1211WI`). Remote On/Off: On = open circuit, Off = 2-4 mA (internal 1 kOhm resistor, ref. to -Vin), off idle current 2.5 mA typ (p.3).
+- Output current limitation: 130-230% (170% typ.) of Iout max; start-up time 10 ms typ / 20 ms max; transient response 500 us typ (25% load step) (p.2).
+- `lands.csv` records the unequal SIP-8 pin positions (pin 4 absent, 5.08 mm gap between pins 3 and 5) from p.4 Outline Dimensions, but the datasheet provides NO recommended PCB hole drill or pad size (`width`/`height`/`drill` are `-`).
+- Page 4 drawing notes: pin cross-section 0.5 x 0.25 mm (tolerance ±0.1 mm), general tolerance ±0.5 mm, pin pitch tolerance ±0.25 mm (not applied to `case.csv`); pin 8 to right edge 2.0 mm; pin row offset 3.2 mm from body edge; bottom recess 0.5 mm.
+- Primary PDF mirrored from Reichelt (Rev. Nov 14, 2023); `tracopower.com` returned HTTP 403 and Arrow/Mouser failed HTTP/2. Note: older May 30, 2018 RS PDF dimensions `2.0 mm` from pin 1 to left edge instead of pin 8 to right edge.

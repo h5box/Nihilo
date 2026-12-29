@@ -1,0 +1,9 @@
+- Source is TI SCLS063D from authorized distributor LCSC mirror; header literally prints misprint "AUIGUST 2003" (pages 1–4). Package Option Addendum is dated 10-Jun-2014 (pages 5–6).
+- Mechanical drawing is D (R-PDSO-G14) 4040047-5/M 06/11 (page 10) and land pattern is 4211283-3/E 08/12 (page 11); this edition predates TI drawing D0014A.
+- Diagonal "PRODUCT PREVIEW" watermark appears faintly across the SN54HCT08 columns only on pages 2–3; SN74HCT08 columns are production data.
+- Absolute maximum ratings (page 2) omit voltage limits for VI/VO, giving instead clamp currents IIK/IOK = ±20 mA, continuous IO = ±25 mA, continuous VCC/GND = ±50 mA, and Tstg = -65°C to 150°C. Note 1 states input/output voltage ratings may be exceeded if current ratings are observed.
+- ESD (HBM/CDM), maximum power dissipation (watts), TJ (junction), RθJB, RθJC, and Ioff are not specified in this edition.
+- Recommended operating conditions (page 2) specify VI and VO from 0 V to VCC and input transition rise/fall time Δt/Δv max 500 ns; unused inputs must be held at VCC or GND.
+- Switching characteristics (page 3, CL = 50 pF): tt is 9 ns typ / 19 ns max (4.5 V) and 8 ns typ / 17 ns max (5.5 V); Cpd = 20 pF typ per gate (no load, 25°C).
+- Orderable SOIC-14 variants SN74HCT08DE4, SN74HCT08DRE4, and SN74HCT08DRG4 (page 5) are omitted per plating-suffix rule; all active D-package variants are rated -40°C to 85°C with marking HCT08.
+- Package materials table (pages 7–8) lists two SN74HCT08DR box-size entries, both SPQ 2500 on 330 mm reel.

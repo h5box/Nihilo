@@ -1,0 +1,8 @@
+- Used SUPSiC Rev `1,2` (`www.gjsemi.com`, 6 pp. incl. Oneyac trailer p.6, PDF created 2023-10 / modified 2024-12); footer retains `Dec, 2016`. An older Rev 1 (`www.supsic.cn`, also on Oneyac) differs: 1500 Vrms isolation, 1 uA leakage, 1000 pcs/reel, `IL=100mA` test condition, and no p.5 Recommended Operating Conditions table.
+- `light_off` (`I_Foff`, Recovery LED Current) is printed under TYP (`0.35 mA`) and MAX (`0.5 mA`) with MIN blank on p.2; copied as printed, no MIN given.
+- `on_ohms` (0.06 typ / 0.1 max Ω) is only given for `IF=5mA, IL=Max, Time to flow is within 1 sec.` (no continuous-duty `Ron` row printed).
+- `derating` is `-` (no numeric slope printed in tables/text); p.3 curve shows 2.5 A flat from -40°C to 25°C, linear derating to ~1.25 A at 85°C.
+- `height` is `-` because p.4 prints body thickness `2.0±0.2` and standoff `0.10` separately without a total seated height (Rev 1 p.1 headline printed `4.4×4.3×2.1mm`).
+- General tolerances: `±0.1 mm` on both the outline and the recommended mounting pad on p.4 (not applied to untoleranced dimensions).
+- `peak-amps` 5.0 A is for `100ms (1 pulse)`. `I_F` peak 1000 mA (`f=100Hz, duty=1%`), input 75 mW, output 400 mW, total 500 mW (p.2).
+- `creepage`, `junction` are not printed. `TPYES` on p.1 is a misprint for `TYPES`; p.5 text says `heabsolute` for `the absolute`.

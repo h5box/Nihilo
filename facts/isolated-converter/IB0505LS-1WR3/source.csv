@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,EVISUN,,,,,1
+title,DC-DC 模块电源 IB_LS-1WR3 系列,,,,,1
+document,-,,,,,-
+revision,1.0,,,,,1
+date,-,,,,,-
+address,https://datasheet.lcsc.com/datasheet/pdf/6b5900bd39594a472d11156df5db4138.pdf?productCode=C7465205,,,,,-
+sha256,4b644c720d489f3d57c6255e8ccb5457734918f008bdc40a494725e9d5493fca,,,,,-
+pages,5,,,,,-
+number,IB0505LS-1WR3,SIP-4,-40C..85C,-,-,1
+number,IB0503LS-1WR3,SIP-4,-40C..85C,-,output_voltage=3.3V,1
+number,IB0509LS-1WR3,SIP-4,-40C..85C,-,output_voltage=9V,1
+number,IB0512LS-1WR3,SIP-4,-40C..85C,-,output_voltage=12V,1
+number,IB0515LS-1WR3,SIP-4,-40C..85C,-,output_voltage=15V,1
+number,IB0524LS-1WR3,SIP-4,-40C..85C,-,output_voltage=24V,1
