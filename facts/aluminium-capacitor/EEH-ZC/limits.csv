@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+EEHZC1H121P,volts,,-,50V,25
+EEHZC1H220V,volts,,-,50V,25
+EEHZC1J100P,volts,,-,63V,25
+EEHZC1E101XV,volts,,-,25V,25
+all,ambient,,-55C,125C,24

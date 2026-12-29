@@ -1,0 +1,10 @@
+case,pad,x,y,width,height,drill,page
+top-8-boss,1,0,0,-,-,0.7,1
+top-8-boss,2,0,2,-,-,0.7,1
+top-8-boss,3,-2,0,-,-,0.7,1
+top-8-boss,4,-2,2,-,-,0.7,1
+top-8-boss,5,-4,0,-,-,0.7,1
+top-8-boss,6,-4,2,-,-,0.7,1
+top-8-boss,7,-6,0,-,-,0.7,1
+top-8-boss,8,-6,2,-,-,0.7,1
+top-8-boss,hole,-7.2,-3.4,-,-,1.3,1

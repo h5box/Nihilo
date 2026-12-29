@@ -1,0 +1,8 @@
+- Official JST catalog sheet from jst.com (`2021/08/ePUD-new.pdf`; PDF ModDate 2021-04-09); no printed doc number, rev, or date.
+- Double-row 8-circuit header (`first=-` per rules for >1 row); `B08B-PUDSS-1` has a polarizing boss protruding `0.8` mm down (p.3).
+- PCB layout (p.1) is viewed from the mounting surface: odd circuits (`1,3,5,7`) in the lower row right-to-left, even (`2,4,6,8`) `2±0.05` mm above them; pin holes `φ0.7` (+0.1/-0), boss hole `φ1.3` (+0.1/-0) at `(-7.2, -3.4)` mm relative to pin 1 (`1.2±0.05` left of pins 7/8, `3.4±0.05` below odd row).
+- Pin square width is not printed in this sheet (`lead_width=-`); contact code `SPUD-001T-P0.5` is listed first (p.2).
+- `3 A` rating applies with AWG #22 wire; `-25C..+85C` includes current self-heating; insulation resistance `1,000 MΩ` min; contact resistance after environmental tests `20 mΩ` max (p.1).
+- UL Recognized `E60389` and CSA Certified `LR20812` listed on p.1 without separate rating tables.
+- Wire-to-board connector (`mated_height=-`); reference mated height with `PUDP-08V-S` is `(11)` mm (p.1).
+- `(LF)(SN)` is printed on the label rather than in the p.3 table; wafer material is glass-filled PA 66, UL94V-0, natural (p.3). Note p.3 typo `Berofe change`.

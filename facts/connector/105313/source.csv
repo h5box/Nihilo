@@ -1,0 +1,22 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,PRODUCT SPECIFICATION FOR NANO-FITTM & WIRE TO BOARD POWER CONNECTOR SYSTEM,,,,,1
+document,PS-105300-100,,,,,1
+revision,H,,,,,1
+date,2020/7/29,,,,,1
+address,https://www.zeuthen.desy.de/~sulanke/Projects/ICECUBE/mDOM/PCA/mainboard_con/con_MOLEX-Nano-Fit-105300.pdf,,,,,-
+sha256,8ac32c573f7b549e12fb99e1af9f79a97bfcfb05206fe8cf3b8fb53003bbe2d7,,,,,-
+pages,20,,,,,-
+title_b,"HEADER OF NANO-FIT, S/R, R/A POWER CONNECTOR",,,,,B1
+document_b,SD-105313-100,,,,,B1
+revision_b,J1,,,,,B1
+date_b,2025/06/26,,,,,B1
+address_b,https://www.farnell.com/cad/4796266.pdf,,,,,-
+sha256_b,a5788c6aa4fb6d401f523f1826b1f5399521cce6b99f759408c73cd240288438,,,,,-
+pages_b,5,,,,,-
+number,1053131102,side-2,-40C..105C,-,-,B3
+number,1053131202,side-2,-40C..115C,-,cycles=50,B3
+number,105313-1402,side-2,-40C..115C,-,cycles=50,B3
+number,105313-2102,side-2,-40C..105C,-,-,B3
+number,105313-2202,side-2,-40C..115C,-,cycles=50,B3
+number,105313-2402,side-2,-40C..115C,-,cycles=50,B3

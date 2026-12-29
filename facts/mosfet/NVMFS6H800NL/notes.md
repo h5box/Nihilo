@@ -1,0 +1,9 @@
+- `NVMFS6H800NLT1G` (non-wettable-flank DFN5, CASE 506EZ) is omitted from `source.csv` because it uses a different case from `NVMFS6H800NLWFT1G` (DFNW5, CASE 507BA, ISSUE C, 19 SEP 2024, doc 98AON26450H).
+- Datasheet uses `ID = 224 A` and `PD = 214 W` at `TC = 25 °C`; `limits.csv` uses the `TA = 25 °C` steady-state values (`30 A`, `3.9 W`, `RθJA = 39 °C/W` on FR4 with 650 mm² 2 oz Cu pad). `224 A` is placed in `case_amps` (no separate package limit is stated).
+- `VGS(TH)` test condition is `ID = 330 µA` (not 250 µA, which is used for `V(BR)DSS`).
+- Both `VGS = 10 V` and `VGS = 4.5 V` rows are recorded for `on_ohms` and `gate_charge`; `QG(TH)` (10 nC at 4.5 V) is threshold charge, not total charge, so omitted. `RG` is absent from the table despite the section heading.
+- `diode_voltage` uses the `TJ = 25 °C` row (`0.8 V typ, 1.2 V max`); `TJ = 125 °C` prints `0.7 V typ`.
+- In `case.csv` (CASE 507BA, p. 7), `body_along` uses `D1` (4.70–5.10 mm, excluding side tie bars; `D` over tie bars is 5.00–5.30 mm). `below_across` uses `E2` (3.45–3.85 mm; `E3` to the rear edge is 3.00–3.80 mm).
+- In `lands.csv` (top view, crosshair origin at package center), pads 1–4 are `0.75 × 1.00 mm` at `1.27 mm` pitch, `y = -2.80 mm` (top edge `-2.30 mm`, bottom edge `-3.30 mm`, gap `0.97 mm` to drain pad).
+- `EP` in `lands.csv` uses its full outer bounding box `5.56 × 4.53 mm` (`y = -1.33` to `+3.20 mm`, center `y = +0.935 mm`); actual copper is a `4.56 × 4.53 mm` main pad with two `0.50 × 0.91 mm` side ears (`y = -0.91` to `0 mm`) and a top center notch (`3.06 × 0.48 mm`, `x = ±1.53 mm`).
+- `ambient` in `source.csv` copies `TJ, Tstg` (`-55C..175C`) since no separate ambient rating is printed.

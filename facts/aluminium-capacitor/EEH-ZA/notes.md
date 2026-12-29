@@ -1,0 +1,7 @@
+- Main document is Panasonic ZA series English catalog (01-Apr-22, chipdip.ru mirror); land patterns come from Panasonic official Mounting specification DMD0000COL4.pdf (30-Jan-26, pages cited as B2).
+- All 4 ordered parts are standard products (suffix P, not vibration-proof V). Terminal gap P (ref): D/D8 = 1.8 mm, F = 3.1 mm, G = 4.6 mm; outer tip dimension K: D/D8 = 0.35 (+0.15/-0.20) mm, F/G = 0.70 +/-0.2 mm.
+- Surge voltage is printed only as a formula: "Rated voltage x 1.25 (15 C to 35 C)", left as `-`.
+- Leakage current is calculated from `I <= 0.01 CV (uA)` after 2 min at 20 C: 50 uA (100uF/50V), 16.45 uA (47uF/35V), 13.86 uA (22uF/63V), 17.6 uA (22uF/80V).
+- Datasheet prints -40 C ESR only *after endurance* (10000 h @ 105 C): D = 1.4 ohm, D8 = 0.8 ohm, F = 0.4 ohm, G = 0.3 ohm; `esr_cold` (initial) is left `-`.
+- Pressure relief vent is printed for ø10 and larger ("ø10 <= "), so only size G (EEHZA1H101P) is `yes`.
+- Frequency correction factors for ripple current differ between `47uF <= C < 150uF` (100uF, 47uF) and `C < 47uF` (22uF).

@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+all,amps,,-,4A,5
+all,volts,,-,250V,7
+1053131102,ambient,,-40C,105C,8
+1053131202,ambient,,-40C,115C,8

@@ -1,0 +1,20 @@
+item,value,case,ambient,packing,differs,page
+maker,Panasonic,,,,,1
+title,"Conductive Polymer Hybrid Aluminum Electrolytic Capacitors Surface Mount Type ZA series",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,01-Apr-22,,,,,1
+address,https://static.chipdip.ru/lib/995/DOC049995938.pdf,,,,,-
+sha256,8a5107f49ac78306b665776ecc1c22ce788f07feccadad7cb63811c19666e246,,,,,-
+pages,10,,,,,-
+title_b,"Conductive Polymer Hybrid Aluminum Electrolytic Capacitors Mounting specification",,,,,B1
+document_b,-,,,,,-
+revision_b,-,,,,,-
+date_b,30-Jan-26,,,,,B2
+address_b,https://industrial.panasonic.com/cdbs/www-data/pdf/RDD0000/DMD0000COL4.pdf,,,,,-
+sha256_b,d4d1c123ee5af57a2b85dfee0e59ceb247d09c4795594457e017208bae414806,,,,,-
+pages_b,3,,,,,-
+number,EEHZA1H101P,G,-55C..105C,reel 500,-,2
+number,EEHZA1V470P,D,-55C..105C,reel 1000,capacitance=47uF volts=35V esr=60mohm ripple=1300mA,2
+number,EEHZA1J220XP,D8,-55C..105C,reel 900,capacitance=22uF volts=63V esr=80mohm ripple=1500mA,2
+number,EEHZA1K220P,F,-55C..105C,reel 500,capacitance=22uF volts=80V esr=45mohm ripple=1550mA,2

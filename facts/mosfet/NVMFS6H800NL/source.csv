@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"NVMFS6H800NL MOSFET - Power, Single N-Channel 80 V, 1.9 mohm, 224 A",,,,,1
+document,NVMFS6H800NL/D,,,,,1
+revision,4,,,,,1
+date,"August, 2022",,,,,1
+address,https://static.chipdip.ru/lib/940/DOC052940005.pdf,,,,,-
+sha256,9c51cc0a19908e60d82f11a45c838e860ddc333c8b915f1d46439499005ae6d0,,,,,-
+pages,8,,,,,-
+number,NVMFS6H800NLWFT1G,DFNW5-507BA,-55C..175C,reel 1500,-,5

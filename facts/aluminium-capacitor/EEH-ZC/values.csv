@@ -1,0 +1,99 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,hybrid,-,-,-,24
+all,tolerance,-20,-,20,%,-,24
+EEHZC1H121P,capacitance,-,120,-,uF,-,25
+EEHZC1H220V,capacitance,-,22,-,uF,-,25
+EEHZC1J100P,capacitance,-,10,-,uF,-,25
+EEHZC1E101XV,capacitance,-,100,-,uF,-,25
+EEHZC1H121P,esr,-,-,28,mohm,f=100kHz t=20C; ESR,25
+EEHZC1H220V,esr,-,-,80,mohm,f=100kHz t=20C; ESR,25
+EEHZC1J100P,esr,-,-,120,mohm,f=100kHz t=20C; ESR,25
+EEHZC1E101XV,esr,-,-,30,mohm,f=100kHz t=20C; ESR,25
+all,esr_cold,-,-,-,-,f=- t=-,-
+EEHZC1H121P,loss,-,-,0.10,x,f=120Hz,25
+EEHZC1H220V,loss,-,-,0.10,x,f=120Hz,25
+EEHZC1J100P,loss,-,-,0.08,x,f=120Hz,25
+EEHZC1E101XV,loss,-,-,0.14,x,f=120Hz,25
+EEHZC1H121P,ripple,-,1600,-,mA,f=100kHz t=125C,25
+EEHZC1H220V,ripple,-,750,-,mA,f=100kHz t=125C,25
+EEHZC1J100P,ripple,-,700,-,mA,f=100kHz t=125C,25
+EEHZC1E101XV,ripple,-,1400,-,mA,f=100kHz t=125C,25
+all,ripple_low,-,-,-,-,f=- t=-,-
+EEHZC1H121P,ripple_factor,-,0.15,-,x,f=100Hz..200Hz,26
+EEHZC1H121P,ripple_factor,-,0.20,-,x,f=200Hz..300Hz,26
+EEHZC1H121P,ripple_factor,-,0.25,-,x,f=300Hz..500Hz,26
+EEHZC1H121P,ripple_factor,-,0.30,-,x,f=500Hz..1kHz,26
+EEHZC1H121P,ripple_factor,-,0.40,-,x,f=1kHz..2kHz,26
+EEHZC1H121P,ripple_factor,-,0.45,-,x,f=2kHz..3kHz,26
+EEHZC1H121P,ripple_factor,-,0.55,-,x,f=3kHz..5kHz,26
+EEHZC1H121P,ripple_factor,-,0.60,-,x,f=5kHz..10kHz,26
+EEHZC1H121P,ripple_factor,-,0.70,-,x,f=10kHz..15kHz,26
+EEHZC1H121P,ripple_factor,-,0.75,-,x,f=15kHz..20kHz,26
+EEHZC1H121P,ripple_factor,-,0.80,-,x,f=20kHz..30kHz,26
+EEHZC1H121P,ripple_factor,-,0.80,-,x,f=30kHz..40kHz,26
+EEHZC1H121P,ripple_factor,-,0.85,-,x,f=40kHz..50kHz,26
+EEHZC1H121P,ripple_factor,-,0.90,-,x,f=50kHz..100kHz,26
+EEHZC1H121P,ripple_factor,-,1.00,-,x,f=100kHz..500kHz,26
+EEHZC1H121P,ripple_factor,-,1.00,-,x,f=500kHz..,26
+EEHZC1H220V,ripple_factor,-,0.10,-,x,f=100Hz..200Hz,26
+EEHZC1H220V,ripple_factor,-,0.10,-,x,f=200Hz..300Hz,26
+EEHZC1H220V,ripple_factor,-,0.15,-,x,f=300Hz..500Hz,26
+EEHZC1H220V,ripple_factor,-,0.20,-,x,f=500Hz..1kHz,26
+EEHZC1H220V,ripple_factor,-,0.30,-,x,f=1kHz..2kHz,26
+EEHZC1H220V,ripple_factor,-,0.40,-,x,f=2kHz..3kHz,26
+EEHZC1H220V,ripple_factor,-,0.45,-,x,f=3kHz..5kHz,26
+EEHZC1H220V,ripple_factor,-,0.50,-,x,f=5kHz..10kHz,26
+EEHZC1H220V,ripple_factor,-,0.60,-,x,f=10kHz..15kHz,26
+EEHZC1H220V,ripple_factor,-,0.65,-,x,f=15kHz..20kHz,26
+EEHZC1H220V,ripple_factor,-,0.70,-,x,f=20kHz..30kHz,26
+EEHZC1H220V,ripple_factor,-,0.75,-,x,f=30kHz..40kHz,26
+EEHZC1H220V,ripple_factor,-,0.80,-,x,f=40kHz..50kHz,26
+EEHZC1H220V,ripple_factor,-,0.85,-,x,f=50kHz..100kHz,26
+EEHZC1H220V,ripple_factor,-,1.00,-,x,f=100kHz..500kHz,26
+EEHZC1H220V,ripple_factor,-,1.05,-,x,f=500kHz..,26
+EEHZC1J100P,ripple_factor,-,0.10,-,x,f=100Hz..200Hz,26
+EEHZC1J100P,ripple_factor,-,0.10,-,x,f=200Hz..300Hz,26
+EEHZC1J100P,ripple_factor,-,0.15,-,x,f=300Hz..500Hz,26
+EEHZC1J100P,ripple_factor,-,0.20,-,x,f=500Hz..1kHz,26
+EEHZC1J100P,ripple_factor,-,0.30,-,x,f=1kHz..2kHz,26
+EEHZC1J100P,ripple_factor,-,0.40,-,x,f=2kHz..3kHz,26
+EEHZC1J100P,ripple_factor,-,0.45,-,x,f=3kHz..5kHz,26
+EEHZC1J100P,ripple_factor,-,0.50,-,x,f=5kHz..10kHz,26
+EEHZC1J100P,ripple_factor,-,0.60,-,x,f=10kHz..15kHz,26
+EEHZC1J100P,ripple_factor,-,0.65,-,x,f=15kHz..20kHz,26
+EEHZC1J100P,ripple_factor,-,0.70,-,x,f=20kHz..30kHz,26
+EEHZC1J100P,ripple_factor,-,0.75,-,x,f=30kHz..40kHz,26
+EEHZC1J100P,ripple_factor,-,0.80,-,x,f=40kHz..50kHz,26
+EEHZC1J100P,ripple_factor,-,0.85,-,x,f=50kHz..100kHz,26
+EEHZC1J100P,ripple_factor,-,1.00,-,x,f=100kHz..500kHz,26
+EEHZC1J100P,ripple_factor,-,1.05,-,x,f=500kHz..,26
+EEHZC1E101XV,ripple_factor,-,0.15,-,x,f=100Hz..200Hz,26
+EEHZC1E101XV,ripple_factor,-,0.20,-,x,f=200Hz..300Hz,26
+EEHZC1E101XV,ripple_factor,-,0.25,-,x,f=300Hz..500Hz,26
+EEHZC1E101XV,ripple_factor,-,0.30,-,x,f=500Hz..1kHz,26
+EEHZC1E101XV,ripple_factor,-,0.40,-,x,f=1kHz..2kHz,26
+EEHZC1E101XV,ripple_factor,-,0.45,-,x,f=2kHz..3kHz,26
+EEHZC1E101XV,ripple_factor,-,0.55,-,x,f=3kHz..5kHz,26
+EEHZC1E101XV,ripple_factor,-,0.60,-,x,f=5kHz..10kHz,26
+EEHZC1E101XV,ripple_factor,-,0.70,-,x,f=10kHz..15kHz,26
+EEHZC1E101XV,ripple_factor,-,0.75,-,x,f=15kHz..20kHz,26
+EEHZC1E101XV,ripple_factor,-,0.80,-,x,f=20kHz..30kHz,26
+EEHZC1E101XV,ripple_factor,-,0.80,-,x,f=30kHz..40kHz,26
+EEHZC1E101XV,ripple_factor,-,0.85,-,x,f=40kHz..50kHz,26
+EEHZC1E101XV,ripple_factor,-,0.90,-,x,f=50kHz..100kHz,26
+EEHZC1E101XV,ripple_factor,-,1.00,-,x,f=100kHz..500kHz,26
+EEHZC1E101XV,ripple_factor,-,1.00,-,x,f=500kHz..,26
+EEHZC1H121P,leakage,-,-,60,uA,after=120s,24
+EEHZC1H220V,leakage,-,-,11,uA,after=120s,24
+EEHZC1J100P,leakage,-,-,6.3,uA,after=120s,24
+EEHZC1E101XV,leakage,-,-,25,uA,after=120s,24
+all,surge,-,-,-,-,-,-
+all,life,-,4000,-,h,t=125C,25
+EEHZC1H121P,diameter,9.5,10.0,10.5,mm,-,24
+EEHZC1H220V,diameter,5.8,6.3,6.8,mm,-,24
+EEHZC1J100P,diameter,5.8,6.3,6.8,mm,-,24
+EEHZC1E101XV,diameter,5.8,6.3,6.8,mm,-,24
+EEHZC1H121P,vent,-,yes,-,-,-,24
+EEHZC1H220V,vent,-,no,-,-,-,24
+EEHZC1J100P,vent,-,no,-,-,-,24
+EEHZC1E101XV,vent,-,no,-,-,-,24
