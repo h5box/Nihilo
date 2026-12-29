@@ -13,7 +13,7 @@ SIP-6-4P,below_across,-,-,-,mm,-
 SIP-6-4P,below_along,-,-,-,mm,-
 SIP-6-4P,tab_width,-,-,-,mm,-
 SIP-6-4P,tab_length,-,-,-,mm,-
-SIP-6-4P,land_pitch,-,2.54,-,mm,5
+SIP-6-4P,land_pitch,-,-,-,mm,-
 SIP-6-4P,land_centres,-,-,-,mm,-
 SIP-6-4P,land_outer,-,-,-,mm,-
 SIP-6-4P,land_inner,-,-,-,mm,-

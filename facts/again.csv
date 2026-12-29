@@ -174,29 +174,29 @@ motor/2237S-CXR,case.csv,body_along,
 motor/2237S-CXR,case.csv,leads_down,
 motor/LCM1027A2445F,source.csv,revision,
 motor/LCM1027A2445F,case.csv,lead_length,
-fan/414F,pins.csv,pad 1,
-fan/414F,pins.csv,pad 2,
-fan/414F,limits.csv,amps,
-fan/414F,values.csv,current,
-fan/414F,values.csv,airflow,
-fan/414F,values.csv,pressure,
-fan/414F,values.csv,noise,
+fan/414F,pins.csv,pad 1,confirmed
+fan/414F,pins.csv,pad 2,confirmed
+fan/414F,limits.csv,amps,confirmed
+fan/414F,values.csv,current,confirmed
+fan/414F,values.csv,airflow,confirmed
+fan/414F,values.csv,pressure,confirmed
+fan/414F,values.csv,noise,confirmed
 fan/414JHH,case.csv,lead_length,
 fan/512F,source.csv,revision,
 fan/512F,case.csv,lead_length,
 fan/512F,case.csv,height,
 fan/614NHH,case.csv,height,
-hall-switch/SS41F,source.csv,document,
-hall-switch/SS41F,source.csv,revision,
-hall-switch/SS41F,limits.csv,absolute VS,
-hall-switch/SS41F,limits.csv,absolute,
-hall-switch/SS41F,limits.csv,max,
-hall-switch/SS41F,limits.csv,esd-hbm,
-hall-switch/SS41F,case.csv,pitch,
-hall-switch/SS41F,case.csv,lead_width,
-hall-switch/SS41F,case.csv,body_across,
-hall-switch/SS41F,case.csv,body_along,
-hall-switch/SS41F,case.csv,leads_down,
+hall-switch/SS41F,source.csv,document,confirmed
+hall-switch/SS41F,source.csv,revision,confirmed
+hall-switch/SS41F,limits.csv,absolute VS,confirmed
+hall-switch/SS41F,limits.csv,absolute,confirmed
+hall-switch/SS41F,limits.csv,max,confirmed
+hall-switch/SS41F,limits.csv,esd-hbm,confirmed
+hall-switch/SS41F,case.csv,pitch,confirmed
+hall-switch/SS41F,case.csv,lead_width,confirmed
+hall-switch/SS41F,case.csv,body_across,confirmed
+hall-switch/SS41F,case.csv,body_along,confirmed
+hall-switch/SS41F,case.csv,leads_down,confirmed
 hall-switch/SM351LT,source.csv,document,
 hall-switch/SM351LT,values.csv,SM351LT: hysteresis,
 hall-switch/SM351LT,values.csv,SM353LT: hysteresis,
@@ -328,13 +328,13 @@ step-up/TPS61222,source.csv,TPS61220DCKT,
 step-up/TPS61222,limits.csv,ambient,
 step-up/TPS61222,values.csv,limit_kind,
 step-up/TPS61222,values.csv,light_load,
-step-up/ME2108,pins.csv,pad 2,
-step-up/ME2108,pins.csv,pads,
-step-up/ME2108,limits.csv,absolute,
-step-up/ME2108,limits.csv,operating,
-step-up/ME2108,values.csv,output_capacitor,
-step-up/ME2108,values.csv,lockout_rise,
-step-up/ME2108,case.csv,pads,
+step-up/ME2108,pins.csv,pad 2,confirmed
+step-up/ME2108,pins.csv,pads,confirmed
+step-up/ME2108,limits.csv,absolute,confirmed
+step-up/ME2108,limits.csv,operating,confirmed
+step-up/ME2108,values.csv,output_capacitor,confirmed
+step-up/ME2108,values.csv,lockout_rise,confirmed
+step-up/ME2108,case.csv,pads,confirmed
 step-up/MCP1640,limits.csv,operating VIN,
 step-up/MCP1640,limits.csv,over-supply,
 step-up/MCP1640,values.csv,on_time_least,
@@ -854,18 +854,18 @@ bridge/KBU2510,source.csv,KBU2504,
 bridge/KBU2510,source.csv,KBU2506,
 bridge/KBU2510,source.csv,KBU2508,
 bridge/KBU2510,values.csv,amps_temperature,
-bridge/GBU8,source.csv,revision,
-bridge/GBU8,source.csv,GBU810,
-bridge/GBU8,source.csv,GBU8005,
-bridge/GBU8,source.csv,GBU801,
-bridge/GBU8,source.csv,GBU802,
-bridge/GBU8,source.csv,GBU804,
-bridge/GBU8,source.csv,GBU806,
-bridge/GBU8,source.csv,GBU808,
-bridge/GBU8,pins.csv,pad 1,
-bridge/GBU8,pins.csv,pad 4,
-bridge/GBU8,limits.csv,amps,
-bridge/GBU8,values.csv,amps_temperature,
+bridge/GBU8,source.csv,revision,confirmed
+bridge/GBU8,source.csv,GBU810,confirmed
+bridge/GBU8,source.csv,GBU8005,confirmed
+bridge/GBU8,source.csv,GBU801,confirmed
+bridge/GBU8,source.csv,GBU802,confirmed
+bridge/GBU8,source.csv,GBU804,confirmed
+bridge/GBU8,source.csv,GBU806,confirmed
+bridge/GBU8,source.csv,GBU808,confirmed
+bridge/GBU8,pins.csv,pad 1,confirmed
+bridge/GBU8,pins.csv,pad 4,confirmed
+bridge/GBU8,limits.csv,amps,confirmed
+bridge/GBU8,values.csv,amps_temperature,confirmed
 switch/EC11E,source.csv,EC11E15244B2,confirmed
 switch/EC11E,source.csv,EC11E1834403,confirmed
 switch/EC11E,source.csv,EC11E09244BS,confirmed
@@ -886,13 +886,13 @@ switch/SIQ-02FVS3,source.csv,SIQ-02FVS3,
 switch/SIQ-02FVS3,values.csv,momentary,
 switch/SIQ-02FVS3,case.csv,lead_width,
 switch/SIQ-02FVS3,case.csv,leads_down,
-switch/SSSS811101,source.csv,revision,
-switch/SSSS811101,pins.csv,pad M1,
-switch/SSSS811101,pins.csv,pad M2,
-switch/SSSS811101,pins.csv,pad M3,
-switch/SSSS811101,pins.csv,pad M4,
-switch/SSSS811101,values.csv,closes,
-switch/SSSS811101,case.csv,height,
+switch/SSSS811101,source.csv,revision,confirmed
+switch/SSSS811101,pins.csv,pad M1,confirmed
+switch/SSSS811101,pins.csv,pad M2,confirmed
+switch/SSSS811101,pins.csv,pad M3,confirmed
+switch/SSSS811101,pins.csv,pad M4,confirmed
+switch/SSSS811101,values.csv,closes,confirmed
+switch/SSSS811101,case.csv,height,confirmed
 switch/ESE16J001,source.csv,ESE16J001,
 switch/ESE16J001,pins.csv,pad 3,
 switch/ESE16J001,limits.csv,ambient,
@@ -961,14 +961,14 @@ relay/HF49FD,lands.csv,pad 1,confirmed
 relay/HF49FD,lands.csv,pad 2,confirmed
 relay/HF49FD,lands.csv,pad 3,confirmed
 relay/HF49FD,lands.csv,pad 4,confirmed
-relay/G2RL,source.csv,document,
-relay/G2RL,source.csv,revision,
-relay/G2RL,source.csv,G2RL-1-E_DC5,
-relay/G2RL,values.csv,coil_most,
-relay/G2RL,values.csv,switch_dc,
-relay/G2RL,values.csv,load_least,
-relay/G2RL,values.csv,cycles_loaded,
-relay/G2RL,case.csv,lead_width,
+relay/G2RL,source.csv,document,confirmed
+relay/G2RL,source.csv,revision,confirmed
+relay/G2RL,source.csv,G2RL-1-E_DC5,confirmed
+relay/G2RL,values.csv,coil_most,confirmed
+relay/G2RL,values.csv,switch_dc,confirmed
+relay/G2RL,values.csv,load_least,confirmed
+relay/G2RL,values.csv,cycles_loaded,confirmed
+relay/G2RL,case.csv,lead_width,confirmed
 relay/G5RL,values.csv,case_x,
 relay/G5RL,values.csv,case_y,
 relay/G5RL,values.csv,load_least,
@@ -1031,14 +1031,14 @@ isolated-converter/B1212S-1WR3,case.csv,body_along,
 isolated-converter/B1212S-1WR3,case.csv,height,
 isolated-converter/B1212S-1WR3,case.csv,leads_down,
 isolated-converter/B1212S-1WR3,case.csv,land_pitch,
-isolated-converter/B0505S-2WR3,pins.csv,pad 1,
-isolated-converter/B0505S-2WR3,pins.csv,pad 2,
-isolated-converter/B0505S-2WR3,pins.csv,pad 4,
-isolated-converter/B0505S-2WR3,pins.csv,pad 6,
-isolated-converter/B0505S-2WR3,limits.csv,operating,
-isolated-converter/B0505S-2WR3,values.csv,frequency,
-isolated-converter/B0505S-2WR3,case.csv,land_pitch,
-isolated-converter/B0505S-2WR3,lands.csv,pads,
+isolated-converter/B0505S-2WR3,pins.csv,pad 1,confirmed
+isolated-converter/B0505S-2WR3,pins.csv,pad 2,confirmed
+isolated-converter/B0505S-2WR3,pins.csv,pad 4,confirmed
+isolated-converter/B0505S-2WR3,pins.csv,pad 6,confirmed
+isolated-converter/B0505S-2WR3,limits.csv,operating,confirmed
+isolated-converter/B0505S-2WR3,values.csv,frequency,confirmed
+isolated-converter/B0505S-2WR3,case.csv,land_pitch,corrected
+isolated-converter/B0505S-2WR3,lands.csv,pads,corrected
 isolated-converter/B0505S-3WR2,limits.csv,ambient,
 isolated-converter/B0505S-3WR2,lands.csv,pads,
 logic/SN74LVC2G17,case.csv,height,
@@ -1046,18 +1046,18 @@ logic/SN74AUP1G08,values.csv,supply_current,
 logic/SN74AUP1G08,values.csv,supply_current_step,
 logic/SN74AUP1G08,values.csv,off_current,
 level-shifter/LSF0108,values.csv,input_current,
-level-shifter/SN74LVC4245A,source.csv,document,
-level-shifter/SN74LVC4245A,source.csv,revision,
-level-shifter/SN74LVC4245A,source.csv,SN74LVC4245APW,
-level-shifter/SN74LVC4245A,limits.csv,theta-ja,
-level-shifter/SN74LVC4245A,values.csv,supply_order,
-level-shifter/SN74LVC4245A,values.csv,delay,
-level-shifter/SN74LVC4245A,values.csv,supply_current_a,
-level-shifter/SN74LVC4245A,values.csv,supply_current_b,
-level-shifter/SN74LVC4245A,values.csv,theta_jb,
-level-shifter/SN74LVC4245A,case.csv,land_centres,
-level-shifter/SN74LVC4245A,case.csv,land_length,
-level-shifter/SN74LVC4245A,case.csv,land_width,
+level-shifter/SN74LVC4245A,source.csv,document,confirmed
+level-shifter/SN74LVC4245A,source.csv,revision,confirmed
+level-shifter/SN74LVC4245A,source.csv,SN74LVC4245APW,confirmed
+level-shifter/SN74LVC4245A,limits.csv,theta-ja,confirmed
+level-shifter/SN74LVC4245A,values.csv,supply_order,confirmed
+level-shifter/SN74LVC4245A,values.csv,delay,confirmed
+level-shifter/SN74LVC4245A,values.csv,supply_current_a,confirmed
+level-shifter/SN74LVC4245A,values.csv,supply_current_b,confirmed
+level-shifter/SN74LVC4245A,values.csv,theta_jb,confirmed
+level-shifter/SN74LVC4245A,case.csv,land_centres,confirmed
+level-shifter/SN74LVC4245A,case.csv,land_length,confirmed
+level-shifter/SN74LVC4245A,case.csv,land_width,confirmed
 level-shifter/SN74AXC1T45,values.csv,output_high,
 level-shifter/TXU0304,values.csv,output_high,
 level-shifter/TXU0304,values.csv,input_capacitance,
@@ -1144,14 +1144,14 @@ fuse/MF2410,source.csv,revision,
 fuse/MF2410,values.csv,speed,
 ptc/MF-FSMF,source.csv,document,
 ptc/RXEF,source.csv,revision,
-ferrite-bead/BLM18AG,source.csv,document,
-ferrite-bead/BLM18AG,source.csv,revision,
-ferrite-bead/BLM18AG,source.csv,BLM18AG102SN1D,
-ferrite-bead/BLM18AG,source.csv,BLM18AG121SN1D,
-ferrite-bead/BLM18AG,source.csv,BLM18AG151SN1D,
-ferrite-bead/BLM18AG,source.csv,BLM18AG221SN1D,
-ferrite-bead/BLM18AG,source.csv,BLM18AG331SN1D,
-ferrite-bead/BLM18AG,source.csv,BLM18AG471SN1D,
+ferrite-bead/BLM18AG,source.csv,document,confirmed
+ferrite-bead/BLM18AG,source.csv,revision,confirmed
+ferrite-bead/BLM18AG,source.csv,BLM18AG102SN1D,confirmed
+ferrite-bead/BLM18AG,source.csv,BLM18AG121SN1D,confirmed
+ferrite-bead/BLM18AG,source.csv,BLM18AG151SN1D,confirmed
+ferrite-bead/BLM18AG,source.csv,BLM18AG221SN1D,confirmed
+ferrite-bead/BLM18AG,source.csv,BLM18AG331SN1D,confirmed
+ferrite-bead/BLM18AG,source.csv,BLM18AG471SN1D,confirmed
 ferrite-bead/MPZ1608,source.csv,revision,
 ferrite-bead/MPZ1608,source.csv,MPZ1608S221ATA00,
 ferrite-bead/MPZ1608,source.csv,MPZ1608S300ATAH0,
@@ -1294,30 +1294,30 @@ mosfet/BSC040N10NS5,values.csv,gate_charge,
 mosfet/BSC040N10NS5,case.csv,land_length,
 mosfet/BSC040N10NS5,case.csv,land_width,
 mosfet/BSC040N10NS5,case.csv,land_below_across,
-mosfet/BSC070N10NS5,source.csv,revision,
-mosfet/BSC070N10NS5,source.csv,BSC070N10NS5,
-mosfet/BSC070N10NS5,case.csv,span,
-mosfet/BSC070N10NS5,case.csv,lead_width,
-mosfet/BSC070N10NS5,case.csv,body_along,
-mosfet/BSC070N10NS5,case.csv,height,
-mosfet/BSC070N10NS5,case.csv,below_across,
-mosfet/BSC070N10NS5,case.csv,below_along,
-mosfet/BSC070N10NS5,case.csv,land_pitch,
-mosfet/BSC070N10NS5,case.csv,land_length,
-mosfet/BSC070N10NS5,case.csv,land_width,
-mosfet/BSC070N10NS5,case.csv,land_below_across,
-mosfet/BSZ097N10NS5,source.csv,revision,
-mosfet/BSZ097N10NS5,pins.csv,pads,
-mosfet/BSZ097N10NS5,limits.csv,peak-amps,
-mosfet/BSZ097N10NS5,values.csv,gate_charge,
-mosfet/BSZ097N10NS5,values.csv,diode_current,
-mosfet/BSZ097N10NS5,values.csv,case_amps,
-mosfet/BSZ097N10NS5,case.csv,pads,
-mosfet/BSZ097N10NS5,case.csv,lead_length,
-mosfet/BSZ097N10NS5,case.csv,land_outer,
-mosfet/BSZ097N10NS5,case.csv,land_length,
-mosfet/BSZ097N10NS5,case.csv,land_below_across,
-mosfet/BSZ097N10NS5,case.csv,land_below_along,
+mosfet/BSC070N10NS5,source.csv,revision,confirmed
+mosfet/BSC070N10NS5,source.csv,BSC070N10NS5,confirmed
+mosfet/BSC070N10NS5,case.csv,span,confirmed
+mosfet/BSC070N10NS5,case.csv,lead_width,confirmed
+mosfet/BSC070N10NS5,case.csv,body_along,confirmed
+mosfet/BSC070N10NS5,case.csv,height,confirmed
+mosfet/BSC070N10NS5,case.csv,below_across,confirmed
+mosfet/BSC070N10NS5,case.csv,below_along,confirmed
+mosfet/BSC070N10NS5,case.csv,land_pitch,confirmed
+mosfet/BSC070N10NS5,case.csv,land_length,confirmed
+mosfet/BSC070N10NS5,case.csv,land_width,confirmed
+mosfet/BSC070N10NS5,case.csv,land_below_across,confirmed
+mosfet/BSZ097N10NS5,source.csv,revision,confirmed
+mosfet/BSZ097N10NS5,pins.csv,pads,confirmed
+mosfet/BSZ097N10NS5,limits.csv,peak-amps,confirmed
+mosfet/BSZ097N10NS5,values.csv,gate_charge,confirmed
+mosfet/BSZ097N10NS5,values.csv,diode_current,confirmed
+mosfet/BSZ097N10NS5,values.csv,case_amps,confirmed
+mosfet/BSZ097N10NS5,case.csv,pads,confirmed
+mosfet/BSZ097N10NS5,case.csv,lead_length,confirmed
+mosfet/BSZ097N10NS5,case.csv,land_outer,confirmed
+mosfet/BSZ097N10NS5,case.csv,land_length,confirmed
+mosfet/BSZ097N10NS5,case.csv,land_below_across,confirmed
+mosfet/BSZ097N10NS5,case.csv,land_below_along,confirmed
 mosfet/BSZ070N08LS5,case.csv,land_width,
 shunt/PE1206,case.csv,lead_width,
 shunt/PMR18,source.csv,revision,confirmed
