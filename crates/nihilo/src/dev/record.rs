@@ -47,7 +47,8 @@ pub enum What {
     /// What somebody has ordered, in hexadecimal; it is in `sent`, too.
     Order {
         send: String,
-        taken: bool,
+        /// `None`: the board has not answered.
+        taken: Option<bool>,
     },
     /// A sign that the button is held came too late, and it has stopped by itself.
     Stopped,
@@ -184,7 +185,7 @@ mod tests {
             What::Here { program: 7, right: true, starts: false, channels: vec![Name { name: "volts A".into(), unit: "V".into() }] },
             What::Row { seconds: 1.25, values: vec![Some(0.1), None] },
             What::Sent("003f".into()),
-            What::Order { send: "31".into(), taken: true },
+            What::Order { send: "31".into(), taken: Some(true) },
             What::Text("0a".into()),
             What::Stopped,
             What::Restarted,

@@ -19,32 +19,31 @@ EVERYTHING = ("main", "claude/trusting-ride-beymu0")
 # "" is the program, whose tests are the longest and stand apart, like those of the simulator.
 PARTS = {
     "attacks and production test": ["lab"],
-    "board": ["fab"],
     # A new crate comes here by itself.
     "language, heat, case and bodies": ["ir", "lang", "check", "geom", "decompile", "physics", "mech"],
 }
-# Minutes of a machine for each part, 28 December. Machines are given out in this order: when some are lent already, whatever comes last begins last,
-# and the longest part used to wait 26 minutes for its turn.
+# Minutes of a machine for each part, 29 December, when most of what is played was known from the run before. Machines are given
+# out in this order: when some are lent already, whatever comes last begins last, and the longest part used to wait 26 minutes for its turn.
 LASTS = {
-    "hard boards, examples, whole arm": 58,
-    "templates 2": 55,
-    "templates 4": 53,
-    "templates 3": 51,
-    "packages 2": 48,
-    "board": 45,
-    "program 1": 43,
-    "program 3": 43,
-    "foreign firmware": 40,
-    "program 4": 34,
+    "hard boards, examples, whole arm": 34,
     "packages 1": 31,
-    "language, heat, case and bodies": 29,
-    "attacks and production test": 28,
-    "program 2": 25,
-    "simulator 3": 23,
-    "simulator 2": 19,
-    "libraries by others": 16,
-    "simulator 1": 13,
-    "templates 1": 10,
+    "program 1": 35,
+    "program 2": 35,
+    "program 3": 35,
+    "program 4": 35,
+    "foreign firmware": 30,
+    "simulator 2": 26,
+    "simulator 1": 25,
+    "attacks and production test": 26,
+    "packages 2": 24,
+    "board 1": 24,
+    "board 2": 24,
+    "language, heat, case and bodies": 23,
+    "libraries by others": 21,
+    "templates 3": 19,
+    "templates 4": 16,
+    "templates 2": 14,
+    "templates 1": 7,
 }
 # Test programs of the program that play whole devices from source to factory; whoever changes the program runs them last.
 TEMPLATES = "templates"
@@ -61,21 +60,22 @@ DRIVERS = "drivers"
 # Libraries and a firmware by others, built and played as they are. ci.yml fetches them for this part only.
 FETCHED = ["am32", "at32m41x_library", "at32m41x_motor", "esp_idf", "odrive", "pico", "tinyusb", "vesc"]
 PACKAGES = "packages"
-# Whole devices from source to factory, for hours if they are played from nothing. What such a test wants to know is whether the device still
-# passes; so what lies under the text of the crates that worked it out, and under all that was said to a simulation, stays from one run to the
+# Whole devices from source to factory, and the device beside each package: hours if they are played from nothing. What such a test wants to
+# know is whether the device still passes; so what lies under the text of the crates that worked it out, and under all that was said to a simulation, stays from one run to the
 # next. One talk of seven is asked again and compared (S053), and every night all of it is worked out from nothing.
 AGAIN = 'NIHILO_CACHE="$NIHILO_COMPILED/results" NIHILO_CACHE_MB=1500 NIHILO_ANSWERS=check=7'
 # Looks at what is compiled again and what is not, so it cannot share NIHILO_COMPILED with anybody.
 ALONE = "firmware_build"
-# Machines for the simulator, for the program, for the packages of the registry and for the templates.
-SIMULATOR, PROGRAM, SHARES, FACTORIES = 3, 4, 2, 4
-# Minutes of the test programs that take longer than one, as they were on 27 December 2026. Only whether the machines are
+# Machines for the simulator, for boards, for the program, for the packages of the registry and for the templates.
+SIMULATOR, BOARD, PROGRAM, SHARES, FACTORIES = 2, 2, 4, 2, 4
+# Minutes of the test programs that take longer than one, as they were on 29 December 2026; those of the simulator with everything compiled anew. Only whether the machines are
 # done at about the same time hangs on them.
 MINUTES = {
     "nihilo": {
-        "project": 20, "dev": 16, "chain": 14, "brain": 10, "arm": 10, "replay": 7, "duck": 7, "quick": 5, "page": 5,
-        "view": 3, "duck_wire": 2, "firmware": 2, "arm6": 2,
+        "project": 17, "chain": 14, "dev": 10, "page": 8, "duck": 7, "quick": 7, "brain": 6, "view": 5, "arm": 5, "replay": 4, "duck_wire": 3,
+        "own": 2, "words": 2, "arm6": 2, "line": 2, "parts": 2,
     },
+    "nihilo-fab": {"joint": 12, "pairs": 7, "shown": 4, "kicad": 3, "placement": 2, "power": 2, "reads": 2, "layout": 2},
     "nihilo-native": {
         "small": 6, "esp32c3": 6, "models": 4, "session_talk": 4, "moteus": 3, "machine_bus": 3, "krc": 3, "arm_firmware": 3, "stm32_library": 3,
         "spi_modes": 2, "aot_cutting": 2, "joint_watched": 2, "aot_qemu": 2, "thumb_steps": 2, "stm32": 2,
@@ -159,7 +159,7 @@ def packages(machines):
 
 def everything():
     known = [c for c in crates() if c]
-    placed = {c for part in PARTS.values() for c in part} | {"native"}
+    placed = {c for part in PARTS.values() for c in part} | {"native", "fab"}
     parts = {k: list(v) for k, v in PARTS.items()}
     parts["language, heat, case and bodies"] += [c for c in known if c not in placed]
     include = [{"part": name, "run": f"{TEST} {named(members)}{SAY}"} for name, members in parts.items()]
@@ -172,11 +172,16 @@ def everything():
         rest = last if i == SIMULATOR else [of_program(tests, crate=native)]
         include.append({"part": f"simulator {i}", "run": both([played, *rest])})
 
+    board = "nihilo-fab"
+    for i, tests in enumerate(by_minutes(programs(board), BOARD, board), 1):
+        run = both([of_program(tests, " --lib --bins", board), f"{TEST} -p {board} --doc{SAY}"]) if i == BOARD else of_program(tests, crate=board)
+        include.append({"part": f"board {i}", "run": run})
+
     for i, tests in enumerate(by_minutes(programs(but=[FOREIGN, EXAMPLES, PACKAGES, TEMPLATES]), PROGRAM), 1):
         run = both([of_program(tests, " --lib --bins"), f"{TEST} -p nihilo --doc{SAY}"]) if i == PROGRAM else of_program(tests)
         include.append({"part": f"program {i}", "run": run})
     for i, some in enumerate(packages(SHARES), 1):
-        include.append({"part": f"packages {i}", "run": f"NIHILO_PACKAGES={','.join(some)} {of_program([PACKAGES])}"})
+        include.append({"part": f"packages {i}", "run": f"{AGAIN} NIHILO_PACKAGES={','.join(some)} {of_program([PACKAGES])}"})
 
     release = f"{TEST} --release -p nihilo"
     for i, some in enumerate(templates(FACTORIES), 1):

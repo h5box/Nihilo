@@ -5,6 +5,7 @@ mod calm;
 mod code;
 mod known;
 mod layout;
+mod loaded;
 mod memory;
 mod rounds;
 mod table;
@@ -43,7 +44,7 @@ const FILE: usize = 900;
 /// SoC model. Files of code that has not changed are the same as before.
 pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, String)>, Diags> {
     let (isa, mut memory) = check(f, mcu)?;
-    let layout = Layout::of(&f.image, mcu, &memory);
+    let mut layout = Layout::of(&f.image, mcu, &memory);
     memory.mapped(mcu.mapped, layout.pages.clone());
     let unreadable = |why: String| Diag::error("T001", format!("cannot read {}: {why}", f.elf.display()));
     let bytes = std::fs::read(&f.elf).map_err(|e| unreadable(e.to_string()))?;
@@ -51,6 +52,10 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     let isa = &*isa;
     if elf.machine != isa.elf().0 {
         return Err(refused(format!("{} is a program for another processor", f.elf.display())).into());
+    }
+    // Of what we have linked ourselves the segments say what goes to RAM.
+    if elf.machine == ARM && elf.segments.len() == 1 {
+        layout.copied.extend(loaded::pieces(&f.image, mcu, &memory));
     }
     let mut found = finder(&layout, mcu, isa, &elf);
     let functions = functions(&mut found, &elf);
@@ -195,6 +200,9 @@ fn copied<'a>(memory: &Memory, isa: &'a dyn InstructionSet, elf: &'a Elf, layout
     let loaded = layout.copied.iter().map(|s| {
         let mut finder = Finder::new(&s.bytes, s.address, isa);
         finder.function(s.address, s.size);
+        if elf.machine == ARM {
+            loaded::functions(&layout.seen, s).into_iter().for_each(|at| finder.function(at, 0));
+        }
         (s, finder)
     });
     elf.segments.iter().filter(whole).map(find).chain(loaded).filter(|(_, f)| !f.instructions().is_empty()).collect()
