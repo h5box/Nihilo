@@ -37,7 +37,7 @@ registry/   ─┘             ├─► fab                      Gerber, BOM, S
 
 ## Features
 
-| | |
+| Feature | Description |
 |---|---|
 | **Firmware in the loop** | Unmodified C firmware on a circuit solved part by part. Eleven microcontrollers, several in one simulation |
 | **Executable specification** | Requirements are `expect` lines, versioned with the source. Each one is a test that can fail |
@@ -299,7 +299,7 @@ Every command prints JSON with `--json`, and an MCP server is built in:
 
 ## Documentation
 
-| | |
+| Document | Content |
 |---|---|
 | [Reference designs](examples/README.en.md) | Specifications and verification status; [nine devices made from one paragraph each](examples/blind) |
 | [Language](docs/LANGUAGE.md) · [Packages](docs/PACKAGES.md) · [Diagnostics](docs/DIAGNOSTICS.md) | Syntax, part packages, every diagnostic code |

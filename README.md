@@ -37,7 +37,7 @@ registry/   ─┘             ├─► fab                      Gerber, BOM, S
 
 ## 核心能力
 
-| | |
+| 特性 | 说明 |
 |---|---|
 | **固件在环** | 未经修改的 C 固件，运行在逐元件求解的电路上。支持 11 种 MCU，可多机联合仿真 |
 | **可执行规格** | 需求写成 `expect`，与源码一起版本化；每一条都是会失败的测试 |
@@ -301,7 +301,7 @@ cargo test --workspace
 
 ## 文档
 
-| | |
+| 文档 | 内容 |
 |---|---|
 | [参考设计](examples/README.md) | 各设计的规格与验证状态；[由一段需求文字生成的九台设备](examples/blind) |
 | [语言](docs/LANGUAGE.md) · [元件包](docs/PACKAGES.md) · [诊断代码](docs/DIAGNOSTICS.md) | 语法、元件包规范、全部诊断码 |

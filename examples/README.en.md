@@ -23,7 +23,7 @@ How a controller does on the whole arm: [docs/CONTROLLER.md](../docs/CONTROLLER.
 
 ## What has been verified
 
-| | |
+| Checked against | Extent |
 |---|---|
 | Ran on a real chip | The ESP32-C3, on a board from a shop: 32 records, and six long runs of 14.1 hours together, not all with the same firmware. And an RP2040 on a small board (26 December, from its RAM only): 51 of 67 short sequences took exactly the cycles of the simulation, and all 67 do since its model was corrected by what it said. Its drivers (delays, PWM, UART, half duplex, SPI, the serial port over USB) ran there at the first try without one wrong byte. The firmware of the arm board answered 27 questions there with the same bytes as in the simulation. The chip also found a driver that was right in the simulation and lost data in reality: [docs/TRUTH.md](../docs/TRUTH.md) |
 | Ran on real computers | Linux on x86-64, and one with Windows 11: 13 steps, among them a whole `fab`, a live run and folder names with blanks and Chinese, made the same 201 files as on Linux, byte for byte (the last digits of 3 reports differed then; the reason is gone since). No device with an Arm chip (STM32, RP2350) was among them. On machines of GitHub eight of the examples were played with Windows, macOS on ARM and two kinds of Linux (x86-64 and ARM), the boards with Arm chips and the six-axis arm among them: 668 files, the same byte for byte on all four. macOS has run on the machines of GitHub only |
