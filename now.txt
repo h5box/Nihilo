@@ -1,6 +1,6 @@
 router-slow-n: test a76448a7b59acc675fd4856e192724a384fe9a86 -p nihilo
-   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
-   Compiling nihilo-physics v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-physics)
-   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
-   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
-   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
+test moves_and_sinks_as_in_mujoco ... ignored, takes half an hour on four cores
+test the_first_time_goes_as_the_page_says ... ignored, takes a quarter of an hour
+test the_bodies_carry_themselves ... ok
+test how_hard_it_falls_is_what_the_page_says ... ok
+test the_links_are_the_solids_of_the_package has been running for over 60 seconds
