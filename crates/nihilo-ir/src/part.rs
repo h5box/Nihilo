@@ -132,6 +132,9 @@ pub struct PartDef {
     /// Why nobody can count on that order: those who sell the part do not agree.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plug_varies: Option<String>,
+    /// Pins that a contact inside leads on, or that an amplifier or a sensor inside listens to, also if the circuit has those only for who asks.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub analog: Vec<usize>,
     /// What one piece weighs.
     #[serde(default)]
     pub mass_g: Option<f64>,

@@ -244,6 +244,7 @@ pub fn extra_def(name: &str, pins: Vec<PinDef>) -> PartDef {
         plug: None,
         plug_pins: Vec::new(),
         plug_varies: None,
+        analog: Vec::new(),
         mass_g: None,
         forgets: None,
         assumes: Vec::new(),

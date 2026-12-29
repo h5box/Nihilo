@@ -286,6 +286,7 @@ impl Builder<'_> {
             plug: None,
             plug_pins: Vec::new(),
             plug_varies: None,
+            analog: Vec::new(),
             mass_g: None,
             forgets: None,
             assumes: Vec::new(),
