@@ -187,3 +187,31 @@ Until then `--effort 1` serves for drafts.
 - Done 29 December: the IP2326 of `examples/blower/grip`, whose `charges-to-the-end` took 2665 s, steps up in groups of periods with pauses at such a current. In `Fast`
   the mean of the pulses is the mean of the groups as well, and it looks once in a millisecond once the current has settled: `charges-at-1a5` takes 10 s in place of 138 s,
   the supply gives 0.7 % less, and no net of the board is off by more than 0.6 mV on the average.
+
+## What a change costs since 29 December 2026
+
+`view --page` on four cores, seconds on the clock. Before: main line `f0604439b`. After: the boards' branch with layouts, findings of the
+rules and heat kept under what they read, and heat worked out by all processors. A development build (`opt-level = 1`); a release is faster.
+
+| Change | sentinel before | after | arm-driver before | after |
+|---|---|---|---|---|
+| From nothing | 44.8 | 35.1, first page 29.6 | 1313.6 | 1138.1, first page 420.7 |
+| Nothing | 8.6 | 3.4 | 159.8 | 10.1 |
+| A scenario | 11.9 | 4.4 | 161.0 | 66.5 |
+| A line of firmware | 18.7 | 17.3, first page 12.3 | not measured | 776.8, first page 115.2 |
+| A resistor, same case | 31.4 | 11.8 | not measured | 139.5 |
+| A part moved | 24.3 | 25.6 | not measured | 680.9 |
+
+How far to trust it: each number is one run. After ran on an idle machine; before, others compiled at the lowest priority at times. In
+the rows "from nothing" and "a line of firmware" the runs after found the output of clang already there, those before had to compile: some 20 s
+of the difference on arm-driver and some 13 s on sentinel are no gain. So sentinel has gained nothing from nothing but its earlier first page. The main
+board of the duck did not finish its first page within 4000 s before, and was stopped; nobody has measured it after.
+
+What the time goes to now, on arm-driver:
+
+- *Comparing the small form with the device in full*, 717 of 1138 s, and again after each change of the firmware. The page is there before it
+  and says that nobody has compared yet. For this board the comparison itself says that the small form is hardly worth it (1.3 times the clock).
+- *Laying out*, 287 s from nothing. One of four attempts looks for its last connection for 110 s after the others are done. A second way
+  begun beforehand by idle processors shortens that where the first fails; the same board comes out.
+- *A moved part* costs more than the first layout, 598 s: this place leaves `guard.DP` without a way, and arrangements with more room are tried.
+- *Heat*, 56 s, whenever a scenario shows other currents.

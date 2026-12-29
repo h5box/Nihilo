@@ -28,6 +28,12 @@ pub fn news(what: impl FnOnce() -> String) {
     });
 }
 
+/// The same for a thread that helps with the attempt of this one: calls `f` there with whoever waits here.
+pub fn heard_by<T>(f: impl Fn(&(dyn Fn() + Sync)) -> T) -> T {
+    let mine = NEWS.with_borrow(Clone::clone);
+    f(&|| NEWS.set(mine.clone()))
+}
+
 pub struct Crew<'a> {
     threads: usize,
     say: Option<&'a mut dyn FnMut(&str)>,

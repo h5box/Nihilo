@@ -63,12 +63,14 @@ device Air {
     mcu.i2c(screen) -- oled.i2c
 
     lamp: RoundLamp
-    // The resistor and the capacitor keep what a clamp leaves of a spark into the plug from the lamp.
-    VBUS -- dlamp: M7 -- rlamp: Res(33) -- VLAMP
+    // The resistor and the capacitor keep what a clamp leaves of a spark into the plug from the lamp. With the capacitor
+    // shorted the resistor has 0.8 W for good and has to bear it: if it burned through as well, the diode would get too hot.
+    VBUS -- dlamp: M7 -- rlamp: PowerRes(22ohm, bears: 1W) -- VLAMP
     VLAMP -- clamp: Cap(4.7uF) -- GND
     lamp.VDD -- VLAMP
     lamp.VSS -- GND
-    mcu.pwm(lamp) -- lamp.data
+    // Without its supply the lamp would draw through this wire whatever the chip, or a short to 3.3 V, gives.
+    mcu.pwm(lamp) -- rdata: Res(330) -- lamp.data
 
     // How bright the room is
     V3V3 -- eye: AlsPt19 -- mcu.adc(light)
