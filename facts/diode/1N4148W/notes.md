@@ -1,0 +1,8 @@
+- Surge current (`IFSM`): p.2 lists `2.0 A @ t = 1.0 µs` and `1.0 A @ t = 1.0 s`; neither is 8.3 ms or 10 ms. `1.0 s` is chosen as closer to `10 ms` on a logarithmic time scale (2 decades vs 4 decades).
+- Current rating & thermal test board: `IFM = 300 mA` is rated at `TA = +25 °C` (no current-vs-temperature derating curve; Fig. 1 p.3 is `PD` derating). `PD = 400 mW` and `RθJA = 315 °C/W` (Note 5) assume double-sided FR-4 with 3 oz copper and `2" x 2"` terminal pads.
+- Forward curve (`forward_curve`, p.3 Fig. 2, `TA = 25 °C`): digitized at `3 mA`, `30 mA`, and `300 mA` (`1/100`, `1/10`, `1x` of `300 mA`), yielding `0.65 V`, `0.80 V`, and `1.15 V` (exact pixel hits: `0.646 V`, `0.796 V`, `1.151 V`).
+- Reverse curve (`reverse_curve`): left `-` because `1N4148W` is a fast-switching silicon diode, not a Schottky diode.
+- Package `SOD123` orientation (p.4): `body_across` is `E` (`2.55/2.65/2.85 mm`, along `span` `He = 3.55/3.65/3.85 mm`) and `body_along` is `D` (`1.40/1.55/1.70 mm`). `height` is `A` (`1.00/1.05/1.35 mm`); standoff `A1` is `0.00/0.05/0.10 mm`.
+- Suggested pad layout (p.4): `X1 = 4.050 mm` (`land_outer`), `X = 0.900 mm` (`land_length`), `Y = 0.950 mm` (`land_width`); `land_inner` is not printed.
+- Ordering numbers: p.1 lists 10 `SOD123` options across `BAV16W`, `1N4148W`, `1N4148WQ` (automotive AEC-Q101), `-N` wafer/site suffix, and `3000`/`10000` reels; `1N4148W-7-F` is placed first.
+- `ambient` in `source.csv` is `-` because only `TJ, TSTG = -55 to +150 °C` is printed.

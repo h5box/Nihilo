@@ -1,0 +1,8 @@
+- Probable misprint in Section 5.4 (p. 5): `VOL` is printed with `VCC = 5.5 V` (while `VOH` directly above is `VCC = 4.5 V`); standard HCT devices specify `VOL` at 4.5 V, so `vcc=5.5V` is copied verbatim per rule 11.
+- `ICC` (p. 5, `VCC = 5.5 V`) prints no TYP value: 8 uA is the 25 C MAX and 80 uA is the SN74HCT125 full-temperature (-40 C to 85 C) MAX.
+- `II` (p. 5, labeled "Input hold current", `VCC = 5.5 V`, `VI = VCC or 0`) is +/-0.1 nA TYP, +/-100 nA MAX at 25 C, and +/-1000 nA MAX over -40 C to 85 C; recorded unsigned.
+- Three-state output off-state leakage `IOZ` (p. 5, `VCC = 5.5 V`, `VO = VCC or 0`) is +/-0.01 uA TYP, +/-0.5 uA MAX at 25 C, and +/-5 uA MAX over -40 C to 85 C.
+- `limits.csv` `max` for `1Y..4Y` uses the 6 mA DC test current (`IOL`/`IOH`, p. 5); abs max continuous output current is +/-35 mA (`VCC`/`GND` +/-70 mA, p. 4).
+- Switching tables (p. 5) also list `CL = 150 pF` (`tpd` max 46 ns at 4.5 V, 42 ns at 5.5 V); `ten`/`tdis` at `CL = 50 pF` are 35/33 ns (4.5 V) and 31/30 ns (5.5 V). `tdis` is misspelled "Diable time".
+- Package Option Addendum (p. 11, 9-Nov-2025): `SN74HCT125DR` is Active (`SOIC (D) | 14`, reel 2500, -40 to 85 C, marking `HCT125`); `SN74HCT125D` and `SN74HCT125DT` are Obsolete. Plating variants (`DR.A`, `DRE4`, `DRE4.A`) and PDIP `N` parts are omitted per rules.
+- No ESD HBM rating or `Ioff` power-off leakage specification is printed; `SN54HCT125` is marked "product preview". `Cpd` (p. 6) is 35 pF TYP at 25 C, no load.

@@ -1,0 +1,10 @@
+- Source: Panasonic official Hybrid catalog `DMD0000COL92.pdf` (reused from EEH-ZA, cover `2026.5`, 72 pages, no document number or revision; ZC pages 24-26 dated `01-Sep-25`; land pattern p19 and packaging p20 dated `30-Jan-26`).
+- Standard vs vibration-proof cases are kept separate: `EEHZC1H121P` (`G`, std, 10.2 mm), `EEHZC1J100P` (`D`, std, 5.8 mm), `EEHZC1H220V` (`D-V`, vib-proof, 6.1 mm), and `EEHZC1E101XV` (`D8-V`, vib-proof, 8.0 mm).
+- Vibration-proof `D-V`/`D8-V` differ from standard `D`/`D8` in height (`+0.3 mm`), `I` (`2.4` vs `2.6`), `P` (`2.2` vs `1.8`), supportive terminals (`F=0..+0.15, R=1.1+/-0.2, S=3.3, T=1.05+/-0.2`), and cross-shaped 2-pad land pattern (p19 outer `A=1.2, B=3.6, C=3.2`; inner `D=2.0, E=0.95, F=0.65, G=1.0, H=1.2`).
+- `source.csv` includes all 27 `EEHZC*` part numbers in cases `G`, `D`, `D-V`, `D8-V` (excluding `C`, `D8` std, `F`, `F-V`, `G-V`). Some `G` siblings (`EEHZC1E331P`, `EEHZC1V221P`, `EEHZC1V271P`) also list an `Endurance 2` (3000 h) ripple rating on p25; Endurance 1 (4000 h) is used here.
+- `esr_cold` is `-` because initial ESR at -40 C is not given; p26 only gives **after endurance** ESR at 100 kHz / -40 C (`C`: 2, `D`: 1.4, `D8`: 0.8, `F`: 0.4, `G`: 0.3 ohm).
+- `leakage` is reckoned from `I <= 0.01 CV (uA)` (2 min, 20 C; no 3 uA floor printed on p24); `surge` is reckoned from `Rated voltage x 1.25` (15-35 C).
+- `ripple_factor` (p26): `EEHZC1H121P` (120 uF) and `EEHZC1E101XV` (100 uF) use `47 uF <= C < 150 uF` (`1.00` at `500 kHz <= f`); `EEHZC1H220V` (22 uF) and `EEHZC1J100P` (10 uF) use `C < 47 uF` (`1.05` at `500 kHz <= f`).
+- Pressure relief vent drawing says `Pressure relief (o10 <=)`: only `G` (`EEHZC1H121P`, o10.0) is `yes`; `D`, `D-V`, and `D8-V` are `no`.
+- Terminal gap `P` (ref) is `G: 4.6`, `D: 1.8`, `D-V/D8-V: 2.2` mm; standoff `K` is `G: 0.70+/-0.2`, `D/D-V/D8-V: 0.35 +0.15/-0.20` mm; standard bottom clearance `0.3 max.` mm.
+- PDF viewer page numbers are used (`19`, `24`-`26`), corresponding to printed page numbers `17`, `22`-`24` (+2 offset).

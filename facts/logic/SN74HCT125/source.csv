@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4HCT125 Quadruple Bus Buffer Gates With 3-State Outputs,,,,,1
+document,SCLS069G,,,,,1
+revision,G,,,,,1
+date,NOVEMBER 1988 – REVISED OCTOBER 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74hct125.pdf,,,,,-
+sha256,7f06363847317c8aa5892435313656e6f592ab0f6d0d7bfd4234e46996c5fe42,,,,,-
+pages,20,,,,,-
+number,SN74HCT125DR,SOIC-14,-40C..85C,reel 2500,-,11
+number,SN74HCT125D,SOIC-14,-40C..85C,-,-,11
+number,SN74HCT125DT,SOIC-14,-40C..85C,-,-,11

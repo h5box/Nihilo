@@ -1,0 +1,28 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,MINI-FIT JR RIGHT ANGLE HEADER ASSEMBLIES WITH MOUNTING PEGS,,,,,1
+document,55690002-SD,,,,,1
+revision,A,,,,,1
+date,2018/02/22,,,,,1
+address,https://www.farnell.com/cad/2619709.pdf,,,,,-
+sha256,136a01651c758f92500c4a9148d995a3f212bdcfcbe8e501736aac7e145695fa,,,,,-
+pages,4,,,,,-
+title_b,MINI-FIT JR. CONNECTOR SYSTEM,,,,,B1
+document_b,PS-5556-001,,,,,B1
+revision_b,H,,,,,B1
+date_b,2022/02/21,,,,,B1
+address_b,https://docs.rs-online.com/92a8/A700000008643125.pdf,,,,,-
+sha256_b,3878e493e9824e06bc4e5d70a1b9c929fea7f4697e130d6e1369cf3f14d41a16,,,,,-
+pages_b,23,,,,,-
+number,39301020,MFJ-2R,-40C..105C,-,-,2
+number,39301040,MFJ-4R,-40C..105C,-,contacts=4,2
+number,39300020,MFJ-2R,-40C..105C,-,-,2
+number,39300040,MFJ-4R,-40C..105C,-,contacts=4,2
+number,469990001,MFJ-2R,-40C..105C,-,-,3
+number,469990002,MFJ-4R,-40C..105C,-,contacts=4,3
+number,469990013,MFJ-2R,-40C..105C,-,-,3
+number,469990014,MFJ-4R,-40C..105C,-,contacts=4,3
+number,50361757,MFJ-2R,-40C..105C,-,-,4
+number,50361767,MFJ-4R,-40C..105C,-,contacts=4,4
+number,50361758,MFJ-2R,-40C..105C,-,-,4
+number,50361768,MFJ-4R,-40C..105C,-,contacts=4,4

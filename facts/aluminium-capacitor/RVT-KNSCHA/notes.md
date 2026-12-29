@@ -1,0 +1,10 @@
+- Three separate KNSCHA series PDFs: `RVT100UF35V67RV0034` (primary, RVT, 2015-07-01, 17 p., p.17 is X-ON trailer), `RVE100UF35V67RV0072` (`_b`, RVE low-impedance, 2026.2.3, 13 p., LCSC C2836437), and `189RV0038` (3rd PDF, AT series, no date/doc no., 8 p., p.8 is X-ON trailer, `https://xonstorage.z8.web.core.windows.net/pdf/knscha_189rv0028_apr22_xonlink.pdf`, sha256 `2f83ae3dbc975711e73c961be700a6ee61da0f7d996396b55d89c5aa306044ec`). Because `facts.py` only allows `_b`, `189RV0038` rows cite plain page numbers `1`–`3` from that 3rd PDF.
+- **Distributor error caught on `189RV0038`**: JLCPCB/Octopart/EasyGerber list `225mA@100kHz`, but the KNSCHA AT PDF p.1 prints `额定纹波电流 (mA rms) (105℃, 120Hz): 225` (120 Hz, not 100 kHz).
+- Terminal gap `P`: `2.1±0.2 mm` for `6.3x7.7` (RVT p.7, RVE p.B6); `4.7 mm` for `10x10.5` (AT p.3, no tolerance printed).
+- RVE p.B6 table header has typo `6.3×7.9` while its `L` value is `7.7`, identical to RVT `6.3x7.7` (`A=B=6.6±0.2`, `C=7.2±0.2`, `L=7.7±0.3`, land `X=1.6, Y=3.5, a=2.1`).
+- RVT/RVE `diameter` uses `D±0.5` (p.6/B5 drawing, `5.8..6.8 mm`); `height` uses `L±0.3` for Ø4–Ø6.3 (p.6/B5), whereas Ø8–Ø10 has `L±0.5` (p.7/B6). AT `10x10.5` uses `L±α` with `α=±0.5` (p.3).
+- RVT p.3 leaves `ESR 100kHz` blank; AT p.1 prints `NA` for ESR. Low-temp values are impedance ratios only (`Z-25/Z+20=2`, `Z-40/Z+20=3` for RVT/RVE; `Z-25/Z+20=2`, `Z-55/Z+20=3` for AT), so `esr_cold` is `-`.
+- `RVE` PDF has no ripple frequency coefficient table (`ripple_factor` `-`) and only specifies ripple at 100 kHz (`ripple_low` `-`).
+- RVT/RVE p.7/B6 show a `+` vent score on Ø8/Ø10 cans only (not on Ø4–Ø6.3). AT p.3 top view shows no vent lines on `10x10.5` (p.7 test 13 mentions generic safety-vent testing). So `vent` is `no` for all three.
+- AT p.2 `ripple_factor` has overlapping boundary rows `≤100` (1kHz 1.35, 10kHz 1.50) and `100~2200uF` (1kHz 1.20, 10kHz 1.30); used `100~2200uF` for `220 uF`.
+- Packing: RVT/RVE `6.3x7.7` = `1000 pcs./reel` (p.8/B7 §9.2); AT `10x10.5` = `500 pcs./reel` (p.4).
