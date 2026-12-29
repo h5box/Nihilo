@@ -1,0 +1,126 @@
+test 881f16163e8477b100246079bcfd4e2ef64535ca -p nihilo
+stopped, code 124, 10804 s
+
+test result: ok. 130 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 86.97s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 242.94s
+test result: ok. 3 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 89.84s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 612.52s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 870.95s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 81.57s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.09s
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 679.04s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.87s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 374.47s
+test a_network_walks_the_duck_over_the_wire ... FAILED
+failures:
+---- a_network_walks_the_duck_over_the_wire stdout ----
+thread '<unnamed>' (20713) panicked at crates/nihilo/tests/duck_wire.rs:38:5:
+Traceback (most recent call last):
+  File "/opt/nihilo-worker/tree/crates/nihilo/../../examples/duck/computer/walk.py", line 240, in <module>
+    sys.exit(walk(p.parse_args()))
+             ~~~~^^^^^^^^^^^^^^^^
+  File "/opt/nihilo-worker/tree/crates/nihilo/../../examples/duck/computer/walk.py", line 177, in walk
+    duck = Duck(simulation, a.plain or "board/zero", stimuli, later, board, a.truth or not board)
+  File "/opt/nihilo-worker/tree/crates/nihilo/../../examples/duck/computer/walk.py", line 68, in __init__
+    self.go(LOOK - 1)
+    ~~~~~~~^^^^^^^^^^
+  File "/opt/nihilo-worker/tree/crates/nihilo/../../examples/duck/computer/walk.py", line 121, in go
+    self.now = self.simulation.step(n * 1e-3, send={self.port: bytes(self.waiting)} if self.waiting else None, set=sets)
+thread 'a_network_walks_the_duck_over_the_wire' (20696) panicked at crates/nihilo/tests/duck_wire.rs:70:30:
+called `Result::unwrap()` on an `Err` value: Any { .. }
+failures:
+    a_network_walks_the_duck_over_the_wire
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 153.22s
+error: test failed, to rerun pass `-p nihilo --test duck_wire`
+     Running tests/examples.rs (/opt/nihilo-worker/target/debug/build/nihilo/6e915d8520cbfde9/out/examples-6e915d8520cbfde9)
+running 2 tests
+test every_blind_example_still_plays has been running for over 60 seconds
+test no_example_has_errors has been running for over 60 seconds
+test no_example_has_errors ... ok
+test every_blind_example_still_plays ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 772.24s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.64s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 168.85s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.18s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.56s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.42s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.57s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 164.61s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.76s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 79.56s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 83.69s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.57s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 44.17s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 100.87s
+test which_way_round_pads_run ... ok
+test models_compile_for_windows ... ok
+test tables_become_packages ... ok
+test devices_do_what_their_datasheets_say ... ok
+test result: ok. 31 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 5025.04s
+     Running tests/page.rs (/opt/nihilo-worker/target/debug/build/nihilo/9af2cba87ae98cd3/out/page-9af2cba87ae98cd3)
+running 11 tests
+test a_machine_is_described_in_the_same_list ... ok
+test a_machine_that_goes_away_stays_on_the_picture ... ok
+test nothing_is_drawn_as_a_line ... ok
+test a_machine_knows_what_its_boards_have_shown ... ok
+test a_lamp_below_a_cover has been running for over 60 seconds
+test no_black_pieces has been running for over 60 seconds
+test nothing_shines_through_a_closed_shell has been running for over 60 seconds
+test one_face_for_everything has been running for over 60 seconds
+test nothing_shines_through_a_closed_shell ... ok
+test a_lamp_below_a_cover ... ok
+test the_description_is_whole has been running for over 60 seconds
+test the_description_is_whole ... ok
+test what_comes_to_rest_keeps_its_light has been running for over 60 seconds
+test no_black_pieces ... ok
+test what_is_no_board_is_not_drawn_as_one has been running for over 60 seconds
+test what_is_no_board_is_not_drawn_as_one ... ok
+test what_comes_to_rest_keeps_its_light ... ok
+test one_face_for_everything ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 462.94s
+     Running tests/parts.rs (/opt/nihilo-worker/target/debug/build/nihilo/f472331f43fdb824/out/parts-f472331f43fdb824)
+running 11 tests
+test a_line_that_nobody_ends_is_told ... ok
+test a_parameter_says_what_it_does ... ok
+test a_controller_without_a_model_says_so ... ok
+test a_regulator_is_found_by_what_goes_in_and_comes_out ... ok
+test a_line_says_the_higher_supply_and_the_end_of_a_part ... ok
+test a_question_that_makes_no_sense_is_told ... ok
+test a_feeder_is_told ... ok
+test what_is_found_can_be_written ... ok
+test prices_are_for_as_many_as_one_buys ... ok
+test conditions_choose_the_rows_of_a_catalog ... ok
+test words_meet_whatever_names_a_part ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 85.42s
+     Running tests/port.rs (/opt/nihilo-worker/target/debug/build/nihilo/60eda19f210eab28/out/port-60eda19f210eab28)
+running 9 tests
+test another_program_is_not_moved ... ok
+test a_board_that_starts_again ... ok
+test it_says_what_is_true ... ok
+test python_agrees ... ok
+test letting_go_stops_it ... ok
+test signs_that_are_late ... ok
+test what_is_spoilt_does_no_harm ... ok
+test a_cable_that_is_pulled ... ok
+test a_light_obeys_over_usb ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.31s
+     Running tests/project.rs (/opt/nihilo-worker/target/debug/build/nihilo/3a303c286fea76cd/out/project-3a303c286fea76cd)
+running 83 tests
+test a_board_that_is_too_small_is_drawn_all_the_same ... ok
+test a_broken_manifest_is_not_ignored ... ok
+test a_contact_with_too_much_is_told_by_the_simulation ... ok
+test a_clock_begins_anew ... ok
+test a_contact_without_room_is_heard_of_early ... ok
+test a_directory_is_named_as_people_do ... ok
+test a_board_that_cannot_be_made_is_attacked_a_little ... ok
+test a_device_stands_on_its_foot ... ok
+test a_directory_of_packages_is_explained_by_what_is_in_it ... ok
+test a_diode_that_its_converter_burns_is_no_package has been running for over 60 seconds
+test a_file_full_of_mistakes ... ok
+test a_gear_is_judged ... ok
+test a_lost_lock_file_is_told ... ok
+test a_draft_after_a_run_by_hand_knows_the_currents has been running for over 60 seconds
+test a_machine_in_a_machine_is_played_like_the_one_alone ... ok
+test a_header_of_several_controllers_is_the_one_of_the_project has been running for over 60 seconds
