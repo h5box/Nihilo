@@ -1,6 +1,6 @@
 m-two-supplies: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blocks/two-supplies fab
-test plan: 24 of 38 faulty boards, about 2 min left
-test plan: 28 of 38 faulty boards, about 60 s left
-test plan: 30 of 38 faulty boards, about 40 s left
-test plan: 33 of 38 faulty boards, about 20 s left
-test plan: 37 of 38 faulty boards
+test plan: 48 of 201 faulty boards, about 10 min left
+test plan: 50 of 201 faulty boards, about 10 min left
+test plan: 60 of 201 faulty boards, about 8 min left
+test plan: 68 of 201 faulty boards, about 8 min left
+test plan: 70 of 201 faulty boards, about 8 min left
