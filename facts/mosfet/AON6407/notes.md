@@ -1,0 +1,8 @@
+- P-channel MOSFET: all voltages and currents written without sign per forms.md §1 rule 9 (e.g. VDS=-30V -> 30V, ID=-85A -> 85A, VGS(th)=-1.6/-2.1/-2.6V -> 1.6/2.1/2.6V).
+- Package outline and recommended land pattern are not in the 6-page datasheet (Rev 1.0, Sep 2023); fetched as second document PO-00044 rev I (`DFN5x6_8L_EP1_P_0.pdf`, AOS web page lists date 2023-12-19, no date printed inside PDF).
+- `theta-ja` uses Steady-State TYP 40 C/W per forms.md §4 (MAX is 55 C/W); t<=10s RθJA is 14 C/W typ / 17 C/W max (1 in² FR-4, 2 oz Cu). Note that printed PDSM = 7.3 W at TA=25°C matches (150-25)/17 (t<=10s), not steady-state 55 C/W (~2.27 W); PD at TC=25°C is 83 W (33 W at 100°C).
+- `case_amps` = 85 A (TC=25°C) is marked package-limited (Note G); TC=100°C rating is 67 A. `amps` = 32 A (TA=25°C, IDSM; 25.5 A at TA=70°C).
+- Additional datasheet specs not in form: avalanche IAS = 45 A, EAS = 101 mJ (L=0.1 mH); IDSS = -1 uA max (-5 uA at TJ=55°C); IGSS = ±100 nA max; ID(ON) = -200 A min; body diode trr = 35 ns, Qrr = 75 nC (IF=-20 A, dI/dt=500 A/us); resistive switching tD(on)=14 ns, tr=16 ns, tD(off)=94 ns, tf=75 ns.
+- No gate-source ESD protection diode shown in schematic (p1); AOS product page confirms ESD Diode = No.
+- `DFN5x6` drawing (PO-00044 rev I, B1): `E3` = 1.175/1.275/1.375 mm, `L2` = 0.68 REF (top drain fingers), `L1` = 0..0.15 mm, `A1` = 0..0.05 mm, `c` = 0.15/0.20/0.25 mm.
+- `lands.csv` origin is centered on the 6.15 mm outer extent (y=-3.075 bottom of pins 1-4, y=+3.075 top of drain fingers 5-8); pins 5-8 are drawn as four 0.50×0.55 mm fingers merged into the 4.60×4.12 mm exposed drain pad EP (bottom edge at y=-1.595, matching the 1.60 dimension from centerline).

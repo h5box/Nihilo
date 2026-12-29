@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Alpha & Omega Semiconductor,,,,,1
+title,AON6407 30V P-Channel MOSFET,,,,,1
+document,-,,,,,-
+revision,1.0,,,,,1
+date,September 2023,,,,,1
+address,https://www.aosmd.com/res/datasheets/AON6407.pdf,,,,,-
+sha256,49594995f3c0ebeb58234d7e9b3a4ddebf719eced8ebe7637aab1686b2ce2d12,,,,,-
+pages,6,,,,,-
+title_b,DFN5x6_8L_EP1_P PACKAGE OUTLINE,,,,,B1
+document_b,PO-00044,,,,,B1
+revision_b,I,,,,,B1
+date_b,-,,,,,-
+address_b,https://www.aosmd.com/sites/default/files/res/package/DFN5x6_8L_EP1_P_0.pdf,,,,,-
+sha256_b,6025d97ac1378e8f6957740620a3a21c5532b410098c0ab0250049243cd607d1,,,,,-
+pages_b,1,,,,,-
+number,AON6407,DFN5x6,-,-,-,1

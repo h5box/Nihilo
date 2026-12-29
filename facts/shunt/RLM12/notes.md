@@ -1,0 +1,8 @@
+- Type key (p1): RLM12 (1206/3216), F = +/-1%, T = Paper Tape (5000 pcs/reel for 1..50 mohm, p10), C = 1W, M = MnCu alloy, R010/R005/R002 = 10/5/2 mohm.
+- No separate revision field is printed; Document No is TRLM-XX0S001A (2022/12/15).
+- p7 Note*: 1 W rating requires total solder pad and trace size of 300 mm^2; p9 gives rated current only as formula I = sqrt(P / R), so limits.csv amps is `-`.
+- TCR (p7) is +/-50 ppm/C across 25..125 C (IEC60115-1 4.8); short-time overload (p7) is 5 x rated power (5 W) for 5 s.
+- Derating curve (p8) uses Ambient Temperature: 100% from -55 to 70 C, linear to 0% at 170 C (matches Operation life 45% at 125 C, p7).
+- theta, pulse_energy, inductance, and thermal_voltage are not specified in the datasheet.
+- RLM12 outline (p2) and pad (p9) differ by resistance range; all three parts use 2 <= R <= 50 mohm (C=0.5+/-0.3, t=0.6+/-0.2) and 2 <= R < 50 mohm (a=1.8+/-0.1, b=1.7+/-0.1, L=1.6+/-0.1); lead_width matches chip width W (1.6+/-0.2).
+- p9 recommends Kelvin sensing traces exiting from the inner edges of the two pads.

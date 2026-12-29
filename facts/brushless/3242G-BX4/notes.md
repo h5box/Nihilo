@@ -1,0 +1,8 @@
+- Official Faulhaber datasheet EN_3242_BX4_DFF.pdf (Edition 2026 Jul. 28, 2 pages). Table also lists 018/036/042 BX4 split across header; only 3242G012BX4 is printed in full (plot legend, p1).
+- Standard 8-conductor ribbon cable (AWG 24, pitch 2.54 mm, length 184+-10 mm, tinned): 1=Phase C (W), 2=Phase B (V), 3=Phase A (U), 4=GND, 5=UDD (+5V), 6=Hall sensor C, 7=Hall sensor B, 8=Hall sensor A.
+- Rated values (at 22 C ambient, nominal voltage, Rth2 reduced by 25% in table vs 50% in curve footnote): 45 W class; max efficiency 78%; no-load speed n0=5600 rpm (24V) / 5500 rpm (48V); max speed nmax=17000 rpm.
+- `peak_torque` uses stall torque MH=269.4 mNm (24V) / 265 mNm (48V) to match the other Faulhaber BX4/BXTH entries; no separate intermittent peak torque or cogging torque is printed (static friction C0=1.3 mNm, dynamic CV=4.1e-4 mNm/rpm).
+- Thermal resistance printed as Rth1/Rth2 = 2.3/11.6 K/W (winding-housing / housing-ambient; not summed per copy-only rule, so thermal is `-`). Winding max permissible temp +125 C (motor -40..+100 C).
+- Back-EMF constant kE=4.335 (24V) / 8.762 mV/rpm (48V); kI=0.024 / 0.012 A/mNm; mechanical time constant tau_m=6.4 / 6.5 ms.
+- Shaft diameter printed as 5 (-0.006/-0.010) mm -> 4.990..4.994 mm (nominal 5 omitted from typical). Front shaft 13+-0.3 mm, rear shaft 3+-0.5 mm, pilot 16 (0/-0.05) x 1.5 (0/-0.05) mm, 6x M3 4 deep on 22 mm PCD.
+- Slots count and star/delta winding connection are not stated; motor is cable-connected with no PCB land pattern (land_* are `-`).

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,SNx4HCT245 Octal Bus Transceivers With 3-State Outputs,,,,,1
+document,SCLS020,,,,,1
+revision,H,,,,,1
+date,DECEMBER 2022,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/e418b3d7a8dd3f2672d987ba016e0ef0.pdf?productCode=C6489181,,,,,-
+sha256,65cf9ac9a4f8064e6c805bbe61261ee3f1c2004e17dfbfbf58c18d2e85da7b91,,,,,-
+pages,34,,,,,-
+number,SN74HCT245DWR,SOIC-20,-40C..85C,reel 2000,-,14
+number,SN74HCT245PWR,TSSOP-20,-40C..85C,reel 2000,-,15

@@ -1,0 +1,15 @@
+part,item,least,typical,most,unit,condition,page
+RLM12FTCMR010,resistance,-,10,-,mohm,-,1
+RLM12FTCMR005,resistance,-,5,-,mohm,-,1
+RLM12FTCMR002,resistance,-,2,-,mohm,-,1
+all,tolerance,-1,-,1,%,-,1
+all,drift,-50,-,50,ppm/C,-,7
+all,rated_temperature,-,70,-,C,-,8
+all,rated_where,-,ambient,-,-,-,8
+all,derating_end,-,170,-,C,-,8
+all,theta,-,-,-,-,-,-
+all,overload_watts,-,5,-,W,-,7
+all,overload_time,-,5,-,s,-,7
+all,pulse_energy,-,-,-,-,-,-
+all,inductance,-,-,-,-,-,-
+all,thermal_voltage,-,-,-,-,-,-

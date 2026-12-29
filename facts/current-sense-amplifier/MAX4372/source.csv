@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Maxim Integrated,,,,,1
+title,"MAX4372T/F/H Low-Cost, UCSP/SOT23, Micropower, High-Side Current-Sense Amplifier with Voltage Output",,,,,1
+document,19-1548,,,,,1
+revision,5,,,,,1
+date,5/11,,,,,1
+address,https://static.chipdip.ru/lib/012/DOC014012504.pdf,,,,,-
+sha256,42dc09f8f174cba251f18e61a774bd5d54310d55296eebe2966790943d72929d,,,,,-
+pages,12,,,,,-
+number,MAX4372TEUK+T,SOT-23-5,-40C..85C,-,-,1
+number,MAX4372FEUK+T,SOT-23-5,-40C..85C,-,gain=50V/V,8
+number,MAX4372HEUK+T,SOT-23-5,-40C..85C,-,gain=100V/V,8

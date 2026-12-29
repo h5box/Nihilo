@@ -1,0 +1,10 @@
+- Packing suffix `+T` means lead(Pb)-free/RoHS-compliant tape and reel (p1, p8); reel quantity is not stated in this datasheet.
+- Power dissipation is rated at TA = +70C (not +25C): 312.6 mW for 5-Pin SOT23, derate 3.9 mW/C above +70C (p2); theta-JA and Tj max are not given.
+- Differential input rating |VRS+ - VRS-| is +/-0.3 V and max current into any pin is +/-10 mA (p2); storage -65C to +150C, reflow +260C, lead temp (10 s) +300C.
+- Common-mode range is 0 to 28 V, independent of VCC, but high accuracy holds for VRS+ > 2 V; at VRS+ = 0.1 V total OUT error reaches +/-28% max (p1, p2).
+- `gain_error`: over -40C to +85C it is +/-5.5% max (p3). Full-scale accuracy (VSENSE = 100 mV, 25C) is +/-0.18% typ, +/-3% max; total OUT error up to +/-6% max over temp at 12 V (p2).
+- `offset`: over -40C to +85C it is +/-1.9 mV max for MAX4372_EUK (p2). `bias_current`: IRS- at VRS+ > 2 V is 0..2 uA; for VRS+ <= 2 V, IRS+ is -25..+2 uA and IRS- is -50..+2 uA (p2).
+- `swing_low`: at IOUT = 100 uA it is 9 mV typ, 65 mV max (p3). `settling` (20 us typ) is specified only for Gain = 20 V/V; `bandwidth` at VSENSE = 6.25 mV is 50 kHz typ (p3).
+- Output has ROUT = 1.5 ohm typ (VSENSE = 100 mV, p3), is internally clamped <= 12 V (Note 4, p3; p6 advises VOUT <= VCC - 0.25 V or 10 V), and saturation recovery is 0.1 ms typ (p3).
+- Table 1 (p7) uses full-scale VSENSE = 100 mV, whereas EC table (p2) lists Full-Scale Sense Voltage = 150 mV typ for T/F.
+- Land pattern `90-0174` for 5 SOT23 (`U5+1`) is referenced on p9 (`www.maximintegrated.com/packages`), not embedded in this PDF; `land_*` left `-` because `analog.com` is skipped per README.
