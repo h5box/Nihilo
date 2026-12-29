@@ -1,0 +1,9 @@
+- Three-terminal high-side current monitor with no separate GND or supply pin; operating current flows out of IOUT (1/4/15 uA at VSENSE=0V, p.2, incl. offset contribution).
+- SOT23 Pin Assignments (p.1, Top View) explicitly number the lone pin as 1 (IOUT), bottom-left as 2 (VSENSE+), top-left as 3 (VSENSE-).
+- Absolute max voltage on any pin (-0.6 to 20 V, p.2) is relative to IOUT; continuous IOUT max is 25 mA; continuous differential VSENSE (VSENSE+ - VSENSE-) is -0.5 to +5 V.
+- Power dissipation is 450 mW @ TA=25C for SOT23, "Derate to zero @ 125C" (p.2); no explicit TJMAX or theta-JA number is printed (p.4 gives formula only).
+- `gain_error` uses Accuracy row (-2.5% to 2.5% at RSENSE=0.1ohm, VSENSE=200mV, p.2); p.1 headline claims 1% typical accuracy.
+- `bandwidth` takes the first printed row (300 kHz at VSENSE(DC)=10mV, RF PIN=-40dBm, p.2); second row is 2 MHz at VSENSE(DC)=100mV, RF PIN=-20dBm.
+- `ZXCT1009FTA` is AEC-Q100 Grade 3 qualified (ZXCT1009F-7 is None, p.6); SM8 variant ZXCT1009T8TA is omitted because only SOT23 is listed.
+- No suggested land pattern is included in DS33441; on p.7 SOT23, K (0.903/1.00/1.10 mm) is body height without standoff J (0.013/0.05/0.10 mm), and L (0.45/0.55/0.61 mm) is lead projection from body to tip rather than flat foot length.
+- CMRR and temperature/output-error curves exist on p.3 (not tabulated); `offset` is not printed in volts (only IOUT at VSENSE=0V).

@@ -1,0 +1,8 @@
+- Source sheet `XT30AW-M Product Specification` (Version 2021V1, image-only PDF hosted by LCSC for C19268026) prints `XT30AW-M`; Gold plating and Yellow PA housing match `.G.Y` per p.1 model description.
+- `list.csv` describes this part as "lying, 15 A", but both this datasheet (p.2) and Amass's 2026 catalog (p.10) show `XT30AW-M` is vertical (PCB standing, mating from above) rated 20A MAX (Δ<85°C), 600V DC.
+- Drawing and PCB layout omit pin numbers and +/- polarity markings; `pins.csv` and `lands.csv` assign pad 1 to the rounded/chamfered end (left in PCB LAYOUT) and pad 2 to the flat end (right).
+- PCB holes are `2-∅1.80 +0.20/-0.00` mm (nominal `1.8` in `lands.csv`), pad copper dimensions are not printed; pitch is `5.00 ± 0.05` mm.
+- The outline drawing shows a solder-tail length dimension mislabeled `Panel Thickness` with no numeric value (`leads_down` is `-`).
+- Additional p.2 specs: insulation resistance ≥2000 MΩ, salt spray 48 h, IP65, flammability UL94 V-0, housing PA (Yellow), contact Copper Alloy (Gold).
+- Amass 2026 catalog (p.10, not used for values) differs: lists `XT30AW-M30.G.Y`, weld leg height 3.0 mm, max voltage 500V DC, and IP40; this 2021V1 specification is used as the primary sheet.
+- `withstand` is `-` because p.2 lists `Rated Voltage: 600V DC`, not an AC 1-minute dielectric test voltage.

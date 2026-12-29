@@ -1,0 +1,9 @@
+- PNP Darlington (`MJD122/D` Rev. 15, Sep 2016); all voltages and currents written unsigned per forms.md rule 9.
+- Datasheet also covers NPN `MJD122` and AEC-Q101 `NJVMJD122/127`; only `MJD127T4G` (reel 2500) and `MJD127G` (tube 75) listed in source.csv.
+- Pin 2 is a short trimmed stub lead (`L4` <= 1.01 mm) tied internally to tab pin 4 (`COLLECTOR 2, 4`); soldering footprint (p8) has 3 pads (`1`, `3`, tab `4`).
+- Power dissipation: 1.75 W @ TA = 25 C (derate 0.014 W/C above 25 C, min recommended pad, Note 1) and 20 W @ TC = 25 C (derate 0.16 W/C above 25 C, p2).
+- Max base current IB = 120 mAdc; ESD (p1): HBM > 8000 V (3B), MM > 400 V (C). Ambient temperature range is not listed separately (only TJ, Tstg = -65..150 C).
+- p1 headline notes `hFE = 2500 (Typ) @ IC = 4.0 Adc`, omitted from `values.csv` `typical` because p3 EC table prints only Min 1000 / Max 12000.
+- `shunt_ohms`: Fig. 13 (p7) shows internal B-E shunt resistors ~8 kohm (input Q1) and ~120 ohm (output Q2), plus an internal C-E freewheeling diode.
+- `output_capacitance` is 300 pF max for PNP MJD127 (NPN MJD122 is 200 pF max, p3); `hfe` small-signal gain (3 A, 4 V, 1 kHz) is 300 min (p3). `Cib` appears only in Fig. 8 curve (p5).
+- DPAK CASE 369C Issue F (p8): controlling dimension is inches, millimeter column copied here. `L1` = 2.90 mm REF, `b2` = 0.72..1.14 mm, `Z` >= 3.93 mm. Asymmetric footprint placed in `lands.csv` (land_* cleared in `case.csv`) from the 6 printed dims on p8: tab 5.80x6.20, gap 2.58, pads 1 & 3 1.60x3.00, outer span 6.17 (centres +-2.285, total height 11.78, origin at bounding-box centre, tab at +y).

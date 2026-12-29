@@ -1,0 +1,12 @@
+part,what,pin,low,high,page
+all,volts,,-,50V,3
+all,amps,,-,100mA,3
+"PDTC114ET,215",peak-amps,,-,100mA,3
+"PDTC143ZT,215",peak-amps,,-,100mA,B3
+"PDTC124ET,215",peak-amps,,-,-,-
+"PDTC114ET,215",gate,,-,10V,3
+"PDTC143ZT,215",gate,,-,5V,B3
+"PDTC124ET,215",gate,,-,10V,3
+all,watts,,-,250mW,3
+all,theta-ja,,-,500C/W,4
+all,junction,,-,150C,3
