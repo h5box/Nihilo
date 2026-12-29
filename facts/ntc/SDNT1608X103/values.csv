@@ -1,0 +1,9 @@
+part,item,least,typical,most,unit,condition,page
+all,resistance,-,10,-,kohm,t=25C; P<=0.1mW,11
+all,tolerance,-1,-,1,%,-,4
+SDNT1608X103F3950FTF,beta,-,3950,-,C,between=25C/50C,11
+SDNT1608X103F3450FTF,beta,-,3450,-,C,between=25C/50C,11
+all,beta_tolerance,-1,-,1,%,-,4
+all,ratio,-,-,-,-,t=-,-
+all,dissipation,-,1.0,-,mW/C,-,11
+all,time_constant,-,-,5,s,-,11

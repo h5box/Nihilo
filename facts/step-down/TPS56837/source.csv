@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS5683x 4.5V to 28V Input, 8A Synchronous Buck Converter",,,,,1
+document,SLVSGM3,,,,,1
+revision,B,,,,,1
+date,JANUARY 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps56837.pdf,,,,,-
+sha256,5f165ad5393448edd3f8216001f0ba2f0be84cb62d29914512b66435a7fd4bc2,,,,,-
+pages,34,,,,,-
+number,TPS56837RPAR,VQFN-HR-10,-40C..150C,reel 3000,-,27
+number,TPS56836RPAR,VQFN-HR-10,-40C..150C,reel 5000,-,27
+number,TPS56838RPAR,VQFN-HR-10,-40C..150C,reel 5000,light_load=fixed,27

@@ -1,0 +1,10 @@
+- `source.csv`: main sheet SLVSGM3B is dated MARCH 2023 - REVISED JANUARY 2024; Package Option Addendum (p.27) is dated 9-Nov-2025, tape & reel (p.29-30) 10-Sep-2026. `.A` variants excluded. `TPS56836` uses Out-of-Audio (OOA, >30 kHz) mode; `TPS56837` uses Eco-mode (auto-skip); `TPS56838` uses FCCM (`light_load=fixed`).
+- `VQFN-HR-10` (`RPA0010A`, HotRod QFN) has irregular pad shapes (extended bars for pins 6, 8, 9; comb-shaped pin 8 `VIN` split into main bar + 3 fingers in `lands.csv`, top view, PKG CL origin, NSMD 0.07 mm min clearance, R0.05 mm corners). `case.csv` `land_*` left `-` per forms.md.
+- `limits.csv`: `SW` `<10ns transient` abs max is `-5V..35V` (p.4); `PGND-AGND` is `-0.3V..0.3V` abs max and `-0.1V..0.1V` rec op; `BOOT - SW` is `-0.3V..6V` abs max and `-0.1V..5.5V` rec op (p.4). `theta-ja=68.1C/W` is JEDEC (no GND thermal vias); 4-layer TI EVM `Eff RthetaJA=30C/W` (p.5).
+- `values.csv`: `feedback_voltage` min/max from `-40C..150C` (`0.591..0.609V`); at 25C it is `0.594..0.606V` (p.5). `low_limit` uses first printed option `ILIM-1` (`6/7.2/8.5A`); `ILIM` option is `8/9.6/11.1A` (p.5). `Table 6-1` (p.13) has minor typo `ILMI-1` for `ILIM-1` on 800kHz/1200kHz rows.
+- `hiccup_wait` left `-` because p.6 prints formula `tUVP_HICCUP = 10.5 * tSS` (with typo unit `s`); `tUVP_WAIT=256 us` is the deglitch wait before shutdown (p.6, p.15).
+- `enable_current`: p.5 lists `IEN_PULLUP=1uA (VEN=1.1V)` and `IEN_HYS=3uA (VEN=1.3V)` (hysteresis current added on top of pullup when enabled, total 4 uA per Fig. 6-2 / Eq. 4 p.14).
+- `lockout_hysteresis`: Table 5.5 (p.5) prints `550 mV`, whereas text 6.3.4 (p.14) says `500mV`.
+- `inductor`/`output_capacitor`: Table 7-2 (p.19) 500 kHz, 3.3 V row (`L1=2.2uH`, `COUT` = 1/3/10 x 22uF = 22/66/220uF). `Table 7-2` 1200 kHz/5 V row has typo `1100-200` for `C10`.
+- `input_capacitor`: p.20 recommends over `10uF`; Fig. 7-1 (p.17) uses `2x10uF` (`20uF`) plus `0.1uF` HF bypass.
+- `duty_most=98%`: above 62% duty, switching frequency smoothly drops (p.16). `tON(MIN)`, `tOFF(MIN)`, and `TSD` are not production tested (p.6).

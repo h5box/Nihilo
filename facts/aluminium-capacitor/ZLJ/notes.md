@@ -1,0 +1,8 @@
+- Source is `http://www.rubycon.cc/spec/dip/ZLJ.pdf` (`address` set to `-` because `www.rubycon.cc` resets HTTPS/443 and `facts.py check` requires `https://`): authorized-agent Rubycon `ZLJ` datasheet (4 pp, `6.3~120 Vdc`; PDF CreationDate `2023-03-10`, ModDate `2026-03-29`, header notes "2026 update"; HTTP Last-Modified `2026-03-29`). `rubycon.co.jp/robots.txt` disallows `/wp-content/uploads/*.pdf$`, and the older 2011 RS Online 3-page edition (`6.3~100 Vdc`) lacks `63ZLJ220M10X16`.
+- No printed doc number, revision or date; tables give only the part-number builder key (p1), so only the 3 listed numbers appear in `source.csv`.
+- `esr` and `esr_cold` hold impedance (Ω MAX at 100 kHz, 20°C and -10°C); no separate ESR column is printed.
+- `leakage` reckoned from `I = 0.01CV or 3 µA whichever is greater (After 2 minutes)`: `138.6 uA` (63V 220µF), `100 uA` (100V 100µF), `80 uA` (80V 100µF); `after=120s`.
+- `ripple_low` is `-` (not printed in A); `ripple_factor` for `47~270 µF` applies to all 3 parts (`120Hz: 0.50`, `1kHz: 0.73`, `10kHz: 0.92`, `≥100kHz: 1.00`).
+- `leads_down` min `15 mm` (shorter `-` lead; `+` lead is `4 mm` longer). `L≤16: α=1.5` (`17.5 mm` max); `L≥20: α=2.0` (`22.0 mm` max); `φD+0.5 MAX` (`10.5 mm`).
+- `vent` is not stated in the datasheet for `φD=10` cans; entered as `no` per `forms.md` §1.5. No surge voltage printed.
+- None of the 3 listed rows carry the `●` (`OPTION has EFU`) marker.

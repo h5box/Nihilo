@@ -1,0 +1,10 @@
+- Primary source is Sunlord product specification `SDNT1102230000` (Rev 01, effective date blank `/`, 13 pp.), which includes the recommended reflow land pattern (p4), packing quantity 4K paper tape (p7), and test definitions (p5).
+- Appendix A (p11) prints part-number templates with `□`/`◎` placeholders rather than full orderable numbers; `tolerance` and `beta_tolerance` (`F` = ±1%) come from the p4 part-number key per rule 14.
+- `amps` (`Imax`, 0.33 mA for 3950 K and 0.31 mA for 3450 K) is defined on p5 §5.3.6 as the current causing a 1 °C self-heating rise on a PCB in still air; `watts` (100 mW) is for a 100 °C rise at Ta = 25 °C (§5.3.5).
+- `beta` is printed in K (25–50 °C) and recorded in `C` per the `ntc` form; `dissipation` (1.0 mW/°C) and `time_constant` (<5 s) are defined as single-unit values (§5.3.3–5.3.4).
+- No R-T lookup table is included; p13 only shows log-scale R-T curves, so `ratio` is a single `t=-` row.
+- Cross-check against Sunlord's 2025/11/10 English catalog brochure (`SDNT__Chip__NTC_Thermistor.pdf`, 4 pp., alfatec.de) confirms identical operating temp (`-40°C~+125°C`), dimensions, and SDNT1608X103 electrical specs.
+- An older 2013/12/04 brochure on `media.digikey.com` (`SDNT_Series.pdf`) lists `-55℃~+125℃` and omits the 1608 land pattern; the newer specification and 2025 catalog both specify `-40°C~+125°C`.
+- Page 1 header prints `Sunlord`, cover body prints `Shenzhen Sunlord Electronics Co., Ltd.`; `address` is the PDF URL on `alfatec.de` (robots.txt allowed).
+- `case.csv` uses `1608` (metric 1608 / imperial 0603); `lead_width` uses full width `W` as the end termination covers the end face.
+- Fig. 4-2 / Table 4-1 (p4) prints only `A` (`land_inner`), `B` (`land_length`), and `C` (`land_width`); `land_pitch`, `land_centres`, and `land_outer` are `-` as not printed directly.
