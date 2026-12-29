@@ -77,6 +77,8 @@ pub struct Attack {
     /// Exchanges wires of the harness or changes the cable, which only works on a design that
     /// has the parts for it.
     pub rewires: bool,
+    /// The coil of a supply cable swings against the capacitors at the inlet.
+    pub swings: bool,
     /// Name of the scenario that shows best what this attack does, if it is not the
     /// usual one.
     pub measure: Option<String>,
@@ -177,6 +179,7 @@ impl Attack {
             speaks: false,
             hottest: None,
             rewires: false,
+            swings: false,
             measure: None,
             also: Vec::new(),
             unwatched: false,

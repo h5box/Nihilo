@@ -2,7 +2,7 @@
 
 use super::acts::What;
 use super::attack::{Attack, CONNECTED, Cause, During, Move, Start, TURNED, time, volts};
-use super::cable::{exchange, inductance, pairs};
+use super::cable::{exchange, inductance, pairs, turn};
 use super::device::{Button, Contact, Feed, Knob, Serial, Surface, feet, handled, is_told_by_the_world, is_usb, neighbours, rails};
 use super::moments::Moment;
 use super::random::Random;
@@ -171,7 +171,7 @@ impl Facts<'_> {
             out.push(self.bouncing_plug(f, new("bounces while it is plugged in".into())));
             if f.contact.is_some() {
                 let a = self.hot_plug(f, new("plugged in under voltage".into()));
-                out.push(Attack { rewires: true, ..a });
+                out.push(Attack { rewires: true, swings: true, ..a });
             }
             // The ripple takes the place of the source. It cannot stand in for a charger that was talked into another voltage.
             let as_agreed = self.d.nets[f.net].volts.is_none_or(|v| !f.usb || v <= super::device::USB_VOLTS.max);
@@ -212,14 +212,15 @@ impl Facts<'_> {
                 let a = a.at(0.0, f.pull()).at(0.0, set(-f.volts)).at(PLUGS, f.plug());
                 a.at(1.0, f.pull()).at(1.0, set(f.volts)).at(1.0 + TURNS, f.plug())
             }
+            None if let Some(back) = f.back => {
+                let turn = |round| turn(self.d, f.pin, back, round);
+                let a = a.at(0.0, f.pull()).all_at(0.0, turn(true)).at(PLUGS, f.plug());
+                Attack { rewires: true, ..a.at(1.0, f.pull()).all_at(1.0, turn(false)).at(1.0 + TURNS, f.plug()) }
+            }
             None => {
-                let way_back = self.d.parts[f.part].pins.iter().zip(&self.d.def(f.part).pins).find(|(_, p)| p.kind == PinKind::Ground);
-                let whole = way_back.is_none_or(|(net, _)| *net == Some(self.d.ground));
                 let short = Injection::Source { volts: -f.volts, ohms: f.ohms };
                 let a = a.at(0.0, f.pull()).at(0.0, Move::Inject(f.net, short));
-                let a = a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0 + TURNS, f.plug());
-                let why = "something lies between its other pole and the ground of the device, and a voltage in its inside cannot be turned round";
-                Attack { impossible: (!whole).then(|| why.into()), ..a }
+                a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0 + TURNS, f.plug())
             }
         });
         if f.contact.is_none() {
