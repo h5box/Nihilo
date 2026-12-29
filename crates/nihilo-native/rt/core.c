@@ -1543,6 +1543,12 @@ double nh_volts(nh_part *p, int pin) {
     return nh_circuit_read(nh_circuit_at(d), nh_time_of(d), n);
 }
 
+double nh_volt_seconds(nh_part *p, int pin) {
+    nh_device *d = nh_acting(p, "nh_volt_seconds");
+    int n = pin_number(p, "nh_volt_seconds", pin);
+    return nh_circuit_volt_seconds(nh_circuit_at(d), nh_time_of(d), n);
+}
+
 bool nh_call_when(nh_part *p, int pin, double volts) {
     nh_device *d = nh_acting(p, "nh_call_when");
     int n = pin_number(p, "nh_call_when", pin);
