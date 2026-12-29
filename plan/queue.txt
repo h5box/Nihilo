@@ -4,3 +4,5 @@
 5 cortex-x3 stop cortex-f103-dev2
 5 cortex-native3 test 28e3da9a77b0e419d190c3e5df2ab21cb078434e -p nihilo-native
 5 cortex-program3 test 28e3da9a77b0e419d190c3e5df2ab21cb078434e -p nihilo --test dev --test live --test project --test brain --test firmware --test compare
+5 cortex-native4 test 1ed8de0fa61a734094dd6069c44ba530deb0d024 -p nihilo-native
+5 cortex-dev4 test 1ed8de0fa61a734094dd6069c44ba530deb0d024 -p nihilo --test dev
