@@ -1,6 +1,6 @@
 router-slow-n: test a76448a7b59acc675fd4856e192724a384fe9a86 -p nihilo
-test moves_and_sinks_as_in_mujoco ... ignored, takes half an hour on four cores
-test the_first_time_goes_as_the_page_says ... ignored, takes a quarter of an hour
-test the_bodies_carry_themselves ... ok
-test how_hard_it_falls_is_what_the_page_says ... ok
-test the_links_are_the_solids_of_the_package has been running for over 60 seconds
+running 3 tests
+test a_crossed_bus_is_noticed ... ok
+test it_does_what_its_source_says has been running for over 60 seconds
+test the_console_bears_a_spark_and_the_supply has been running for over 60 seconds
+test the_console_bears_a_spark_and_the_supply ... ok
