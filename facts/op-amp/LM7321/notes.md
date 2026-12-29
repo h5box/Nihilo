@@ -1,0 +1,10 @@
+- TI SNOSAW8F (Rev. F, July 2026; 41 PDF pages incl. Package Option Addendum dated 14-Jun-2026 and DBV0005A rev K 08/2024 on p.35-37).
+- `source.csv` lists only LM7321 `DBV` SOT-23-5 parts (5 items from p.28, omitting `.A`/`.B` plating suffixes); `LM7321MF/NOPB`, `LM7321QMF/NOPB`, and `LM7321QMFE/NOPB` are marked Obsolete.
+- Rev. F reflects the New Die (`RFB`); p.7-14 retain Old Die (`GF6`) curves for comparison. Supply voltage `VS = (V+) - (V-)` is recorded at `V+` (`0..33V` abs max, `2.7..32V` operating).
+- Input abs max (p.4): `(V-) - 0.5 V` to `(V+) + 0.5 V` (`over-supply=0.5V`, `counts_from=V+` via `pin=IN*` due to `facts.py:295` `.strip("-")`), diff `±10 V`, `±10 mA`; Table 4-1 `+IN`/`-IN` written `IN+`/`IN-` per p.1 symbol.
+- Output short-circuit (p.4) is `Continuous` (indefinite below 6 V per p.17); no numeric `amps`, `short_source`, or `short_sink` limit is printed (`IOUT` on p.5 is `±40 mA` min / `±125 mA` typ at `VS=32V, 25C`).
+- `bias_current` (p.5, 25C) prints two split rows (`-2 uA` min / `0.4 uA` typ, and `0.4 uA` typ / `1 uA` max); largest magnitude `2 uA` is recorded as `most` (`-2.5 uA` / `1.5 uA` over `-40..125 C`).
+- `gain` (`AVOL`, p.5) uses first condition (`VS=32V, RL=10kohm`): `70 dB` min over `-40..125 C` (`75 dB` min at 25C), `87 dB` typ.
+- `bandwidth` uses `GBW = 24 MHz` (`f=50kHz`, p.6); unity-gain frequency `fu = 11 MHz` (`RL=2kohm, CL=20pF`) is also printed.
+- `output_ohms` is `-` (curve only, Fig. 5-55 p.16); `load_capacitance` is `-` (described qualitatively as "unlimited capacitive loads without oscillations", p.1/p.19).
+- `supply_current` (`IS`, p.6) is per channel (`one`): `1.35 mA` typ, `2.23 mA` max over `-40..125 C` (`1.93 mA` max at 25C). Note `p.6` unit typo `nV/√H` / `pA/√H` (missing `z`).

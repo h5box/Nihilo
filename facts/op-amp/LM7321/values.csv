@@ -1,0 +1,28 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,1
+offset,-5,0.35,5,mV,-,5
+offset_hot,-6,-,6,mV,-,5
+offset_drift,-,2.5,-,uV/C,-,5
+bias_current,-,0.4,2,uA,-; neg min -2uA pos max 1uA at 25C,5
+common_low,-0.1,-,-,V,-,5
+common_high,-,-,0.1,V,-,5
+gain,70,87,-,dB,rl=10kohm; vs=32V 75dB min at 25C,5
+bandwidth,-,24,-,MHz,-,6
+slew,-,35,-,V/us,-,6
+swing_low,-,50,150,mV,rl=10kohm; 120mV max at 25C,5
+swing_low,-,50,150,mV,rl=2kohm; 120mV max at 25C,5
+swing_high,-,50,160,mV,rl=10kohm; 150mV max at 25C,5
+swing_high,-,50,280,mV,rl=2kohm; 250mV max at 25C,5
+short_source,-,-,-,-,-,-
+short_sink,-,-,-,-,-,-
+output_ohms,-,-,-,-,-,-
+load_capacitance,-,-,-,-,-,-
+supply_current,-,1.35,2.23,mA,-; 1.93mA max at 25C,6
+supply_current_of,-,one,-,-,-,6
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,V+,-,-,pin=IN*,4

@@ -1,0 +1,9 @@
+- `source.csv`: `DS20001942` Rev L (Feb 2024); `T` indicates Tape and Reel (no reel quantity given, so `packing` is `-`). `MCP9700B` matches `MCP9700A` over `-40C..125C` (`-2..4C`) but offers `±1C` over `+20C..+70C` (vs `±2C` over `0C..+70C`). `VAO` marks AEC-Q100 automotive qualification.
+- `limits.csv`: Absolute Maximum Ratings (p.3) omit `VOUT` voltage limits (only `Output Current ±30 mA`, `Latch-Up ±200 mA`, `ESD HBM:MM 2kV:200V`, and `Ambient Temp. with Power Applied -40C..150C`); `amps` is `100uA` from DC Electrical Characteristics (p.4).
+- `values.csv`: `error_room` (`±1C` at `TA=+25C`) and `error` typ (`±1C` at `-40C..125C`) appear in the TYP column; `error` over `0C..+70C` is `-2.0..+2.0C`. `time_constant` (p.4) is printed only for SC70-5 (`1.3 s`, 30C air to +125C fluid bath on 1x1 in PCB) and TO-92, not SOT-23-3.
+- `values.csv`: `at_room` (`0.75 V`) is taken from the Section 4.4 self-heating example (p.11), matching Equation 4-1 (`10.0 mV/C * 25C + 500 mV`).
+- Note 3 (pp.3-4) misreferences Equation 4-2 (self-heating, p.11) instead of Equation 4-1 (transfer function, p.10).
+- Section 4.4 (p.11) hardcodes `theta_JA = 331 C/W` (SC70-5) in Equation 4-2 even though SOT-23-3 is `308 C/W` (p.4).
+- `p.12` Package Marking table lists `AENN` for `MCP9700T-E/TT`, `MCP9700T-E/TTVAO`, and `MCP9700T-H/TTVAO` (whereas `MCP9700T-H/TT` is `AGNN`).
+- `case.csv` SOT-23-3 (pp.16-17, C04-104 Rev C): `(L1)` Footprint is printed as `0.42 REF` even though VIEW A-A draws `(L1)` longer than `L` Foot Length (`0.13 / 0.50 / 0.60 mm`). SC70-5 land pattern (p.15, C04-2061-LT Rev E) also prints `Gx = 0.20 mm` min along the row.
+- `VOUT` is production tested with `1000 pF` (Note 4, p.4); `C_bypass = 0.1 uF` to `1 uF` recommended on `VDD` (p.11).

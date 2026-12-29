@@ -1,0 +1,26 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,1
+offset,-,2,20,mV,-; VCM=0V VS=+-12V TCASE=25C,3
+offset_hot,-,-,-,V,-,-
+offset_drift,-,10,-,uV/C,-; VCM=0V TA=-40C..85C,3
+bias_current,-,10,100,pA,-; VCM=0V TCASE=25C,3
+common_low,0,-,-,V,-; above V- linear operation,3
+common_high,-,-,-3,V,-; relative to V+ linear operation,3
+gain,80,108,-,dB,rl=1kohm; VOUT=20Vpp VS=+-12V,3
+bandwidth,-,17,-,MHz,-; RLOAD=5ohm,3
+slew,-,40,-,V/us,-; G=1 10V step,3
+swing_low,-,0.3,1,V,rl=-; IOUT=-0.5A above V-,3
+swing_high,-,0.4,1,V,rl=-; IOUT=0.5A below V+,3
+short_source,-,-,-,A,-,-
+short_sink,-,-,-,A,-,-
+output_ohms,-,-,-,ohm,-,-
+load_capacitance,-,-,1000,pF,-; Applications text snubber above 1000pF,21
+supply_current,-,39,50,mA,-; IOUT=0 RSET=7.5kohm,5
+supply_current_of,-,one,-,-,-,5
+theta_jb,-,22,-,C/W,-; HSOP-20 DWP,5
+theta_jc_bottom,-,1.83,-,C/W,-; thetaJP PowerPAD bottom,5
+junction_most,-,-,150,C,-,2
+shutdown_temperature,140,-,157,C,-,4
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,15,-,19,C,-,4
+counts_from,-,V+,-,-,pin=+IN/-IN/VOUT,2

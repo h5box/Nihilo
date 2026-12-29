@@ -1,0 +1,34 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip Technology Inc.,-,-,-,-,1
+title,MCP970X Low-Power Linear Active Thermistor ICs,-,-,-,-,1
+document,DS20001942,-,-,-,-,1
+revision,L,-,-,-,-,21
+date,February 2024,-,-,-,-,21
+address,https://akizukidenshi.com/goodsaffix/MCP970X.pdf,-,-,-,-,-
+sha256,de869168bd2fd7397e7e7bdc03dcc0a33906c90686a5b3ad7e760356d663c7a3,-,-,-,-,-
+pages,26,-,-,-,-,-
+number,MCP9700AT-E/TT,SOT-23-3,-40C..125C,-,-,12
+number,MCP9700AT-E/LT,SC70-5,-40C..125C,-,-,12
+number,MCP9700T-E/LT,SC70-5,-40C..125C,-,error=-4C..6C,12
+number,MCP9700T-E/LTVAO,SC70-5,-40C..125C,-,error=-4C..6C,12
+number,MCP9700T-H/LT,SC70-5,-40C..150C,-,error=-4C..6C,12
+number,MCP9700T-H/LTVAO,SC70-5,-40C..150C,-,error=-4C..6C,12
+number,MCP9701T-E/LT,SC70-5,-10C..125C,-,slope=19.5mV/C at_zero=400mV error=-4C..6C,12
+number,MCP9701AT-E/LT,SC70-5,-10C..125C,-,slope=19.5mV/C at_zero=400mV,12
+number,MCP9701AT-E/LTVAO,SC70-5,-10C..125C,-,slope=19.5mV/C at_zero=400mV,12
+number,MCP9700BT-E/LT,SC70-5,-40C..125C,-,-,12
+number,MCP9700BT-H/LT,SC70-5,-40C..150C,-,error=-4C..4C,12
+number,MCP9700BT-E/LTVAO,SC70-5,-40C..125C,-,-,12
+number,MCP9700BT-H/LTVAO,SC70-5,-40C..150C,-,error=-4C..4C,12
+number,MCP9700T-E/TT,SOT-23-3,-40C..125C,-,error=-4C..6C,12
+number,MCP9700T-E/TTVAO,SOT-23-3,-40C..125C,-,error=-4C..6C,12
+number,MCP9700T-H/TT,SOT-23-3,-40C..150C,-,error=-4C..6C,12
+number,MCP9700T-H/TTVAO,SOT-23-3,-40C..150C,-,error=-4C..6C,12
+number,MCP9701T-E/TT,SOT-23-3,-10C..125C,-,slope=19.5mV/C at_zero=400mV error=-4C..6C,12
+number,MCP9701AT-E/TT,SOT-23-3,-10C..125C,-,slope=19.5mV/C at_zero=400mV,12
+number,MCP9701AT-E/TTVAO,SOT-23-3,-10C..125C,-,slope=19.5mV/C at_zero=400mV,12
+number,MCP9700BT-E/TT,SOT-23-3,-40C..125C,-,-,12
+number,MCP9700BT-H/TT,SOT-23-3,-40C..150C,-,error=-4C..4C,12
+number,MCP9700BT-H/TTVAO,SOT-23-3,-40C..150C,-,error=-4C..4C,12
+number,MCP9700BT-E/TTVAO,SOT-23-3,-40C..125C,-,-,12
+number,MCP9700AT-E/TTVAO,SOT-23-3,-40C..125C,-,-,24

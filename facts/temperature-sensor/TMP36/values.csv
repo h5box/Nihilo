@@ -1,0 +1,26 @@
+part,item,least,typical,most,unit,condition,page
+all,slope,-,10,-,mV/C,range=-40C..125C,3
+all,at_zero,-,0.5,-,V,-,8
+all,at_room,-,750,-,mV,-,3
+all,table,-,-,-,-,t=-,-
+TMP36GRTZ-REEL7,error_room,-3,-,3,C,; TA=25C G grade,3
+TMP36FSZ-REEL,error_room,-2,-,2,C,; TA=25C F grade,3
+TMP36GRTZ-REEL7,error,-4,-,4,C,range=-40C..125C; G grade,3
+TMP36FSZ-REEL,error,-3,-,3,C,range=-40C..125C; F grade,3
+all,measures,-40,-,125,C,-,3
+all,ground_shift,-,no,-,-,-,1
+all,load_regulation,-,6,20,mC/uA,; 3.0V<=VS<=5.5V 0uA<=IL<=50uA -40C<=TA<=105C,3
+all,line_regulation,-,30,100,mC/V,; TA=25C,3
+all,load_capacitance,1000,10000,-,pF,; no oscillations,3
+all,output_ohms,-,-,-,-,-,-
+all,supply_current,-,-,50,uA,; unloaded,3
+all,startup_time,-,0.5,1,ms,; 100kohm||100pF load,3
+all,time_constant,-,-,-,-,-,-
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,175,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,+VS,-,-,pin=VOUT,4
+all,counts_from,-,+VS,-,-,pin=nSHUTDOWN,4
