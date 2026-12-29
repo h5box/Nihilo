@@ -1,0 +1,10 @@
+Datasheet `6101fh` (Rev H, `LT 0312`, Linear Technology, now Analog Devices) also covers the 60 V `LTC6101` and 8-lead MSOP (`MS8`) parts; only `LTC6101HV` S5 (`TSOT-23-5`) numbers are listed in `source.csv` (TRM = 500 pcs; TRPBF reel count is not printed in the PDF).
+`analog.com` timed out, so the original Linear Technology PDF was fetched from `farnell.com/datasheets/1692550.pdf` (a newer Rev I exists on analog.com but was unreachable).
+`V-` (pin 2) is labeled negative supply / ground for single-supply operation and is recorded as `ground`; all voltages are referenced to it.
+AMR gives `Minimum Input Voltage (-IN Pin): (V+ - 4V)` and `Input Current: ±10mA` (no fixed voltage rating for `+IN` or `-IN` vs ground); `Output Short-Circuit Duration (to V-)` is indefinite, and reverse-polarity supply is not internally protected (p.15).
+Common-mode input range is stated only relative to `V+` (`V+ - 1.5V` to `V+ + 0.5V`, p.14), so `common_low`/`common_high` are `-`.
+For `LTC6101HVBCS5#TRMPBF` (C grade): specified temp is 0C..70C (EC full-range dot; used for `ambient`), while AMR operating temp is -40C..85C; `TJMAX = 150C` and `θJA = 250C/W` are printed under the S5 pinout (p.2).
+Gain is set externally (`IOUT = VSENSE/RIN`, `VOUT/VSENSE = ROUT/RIN`; internal device resistance adds ~0.2 ohm to `RIN`, p.11); block diagram (p.9) shows 5k internal resistors in series with `-IN` and `+IN`.
+`sense_range` uses `VSENSE(MAX)` = 500 mV (printed in MIN column as guaranteed full-scale unidirectional range); `offset` over 0..70C max is ±810 uV (150 uV typ / 450 uV max at 25C), `bias_current` max at 25C is 170 nA, `bandwidth` at `IOUT = 1mA` is 200 kHz, and `tr` (step response to 2.5V on 5V step) is 1 us typ (1.5 us at VS=5V).
+`swing_high` is `-` because the datasheet gives absolute `VOUT(MAX)` (8V min for 12V..100V, 3V min at 5V, `ROUT=10k`) rather than headroom below `V+`; `supply_current` is 200/475 uA at 5V (230/590 uA at 12V, 350/690 uA at 100V for HVBC; note the 60V full-temp line omits the A/B prefix labels).
+`TSOT-23-5` `height` is 1.00 mm MAX (seated height including 0.01..0.10 mm standoff; body thickness is 0.80..0.90 mm).

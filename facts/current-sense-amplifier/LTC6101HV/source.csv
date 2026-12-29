@@ -1,0 +1,27 @@
+item,value,case,ambient,packing,differs,page
+maker,Linear Technology,,,,,1
+title,"High Voltage, High-Side Current Sense Amplifier in SOT-23",,,,,1
+document,6101fh,,,,,1
+revision,H,,,,,22
+date,0312,,,,,22
+address,https://www.farnell.com/datasheets/1692550.pdf,,,,,-
+sha256,a0dfe8db389143a1eda3c32aebd46e4cca92c1402b5c7752aa7f1dbf839e52f1,,,,,-
+pages,22,,,,,-
+number,LTC6101HVBCS5#TRMPBF,TSOT-23-5,0C..70C,reel 500,-,3
+number,LTC6101HVBCS5#TRPBF,TSOT-23-5,0C..70C,-,-,3
+number,LTC6101HVACS5#TRMPBF,TSOT-23-5,0C..70C,reel 500,offset=300uV,3
+number,LTC6101HVACS5#TRPBF,TSOT-23-5,0C..70C,-,offset=300uV,3
+number,LTC6101HVAIS5#TRMPBF,TSOT-23-5,-40C..85C,reel 500,offset=300uV,3
+number,LTC6101HVAIS5#TRPBF,TSOT-23-5,-40C..85C,-,offset=300uV,3
+number,LTC6101HVAHS5#TRMPBF,TSOT-23-5,-40C..125C,reel 500,offset=300uV,3
+number,LTC6101HVAHS5#TRPBF,TSOT-23-5,-40C..125C,-,offset=300uV,3
+number,LTC6101HVBIS5#TRMPBF,TSOT-23-5,-40C..85C,reel 500,-,3
+number,LTC6101HVBIS5#TRPBF,TSOT-23-5,-40C..85C,-,-,3
+number,LTC6101HVBHS5#TRMPBF,TSOT-23-5,-40C..125C,reel 500,-,3
+number,LTC6101HVBHS5#TRPBF,TSOT-23-5,-40C..125C,-,-,3
+number,LTC6101HVCCS5#TRMPBF,TSOT-23-5,0C..70C,reel 500,offset=800uV,3
+number,LTC6101HVCCS5#TRPBF,TSOT-23-5,0C..70C,-,offset=800uV,3
+number,LTC6101HVCIS5#TRMPBF,TSOT-23-5,-40C..85C,reel 500,offset=800uV,3
+number,LTC6101HVCIS5#TRPBF,TSOT-23-5,-40C..85C,-,offset=800uV,3
+number,LTC6101HVCHS5#TRMPBF,TSOT-23-5,-40C..125C,reel 500,offset=800uV,3
+number,LTC6101HVCHS5#TRPBF,TSOT-23-5,-40C..125C,-,offset=800uV,3

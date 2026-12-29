@@ -1,0 +1,42 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,1
+output_kind,-,voltage,-,-,-,1
+gain,-,20,-,V/V,-,3
+gain_error,-0.15,-,0.15,%,-; TA=-40C..125C,3
+gain_drift,-8,-,8,ppm/C,-,3
+common_low,-2,-,-,V,-,3
+common_high,-,-,70,V,-,3
+sense_range,-,-,-,V,-,-
+both_ways,-,yes,-,-,-,1
+offset,-,200,-,uV,-; 25C,3
+offset_drift,-1,0.1,1,uV/C,-,3
+common_rejection,90,100,-,dB,-; f=dc TA=-40C..125C,3
+bias_current,-,130,-,uA,-,3
+bias_when_off,-,-,-,A,-,-
+bandwidth,-,250,-,kHz,-,3
+slew,-,1,-,V/us,-,3
+settling,-,-,-,s,-,-
+swing_low,0.015,-,-,V,rl=25kohm,3
+swing_high,-,-,0.020,V,rl=25kohm,3
+shunt_ohms,-,-,-,ohm,-,-
+noise,-,110,-,nV,-; 1 kHz RTI nV/sqrt(Hz),3
+rejection,80,-,-,dB,-,3
+input_ohms,-,-,-,ohm,-,-
+load_capacitance,-,-,-,F,-,-
+supply_current,-,-,2.6,mA,-; VOUT=0.1V,3
+startup_time,-,-,-,s,-,-
+enable_high,-,-,-,V,-,-
+enable_low,-,-,-,V,-,-
+enable_rise,-,-,-,V,-,-
+enable_fall,-,-,-,V,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,ohm,-,-
+enable_current,-,-,-,A,-,-
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,-,C,-,-
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,-,-,-,pin=-,-

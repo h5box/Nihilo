@@ -1,0 +1,8 @@
+- No document number or revision is printed in the PDF (`AAB8000C177` appears only in the URL); pages 1-2 are dated `28-Jun-19`, while boilerplate pages 3-6 carry `10-May-24` and `20-Aug-25`.
+- All three listed numbers (`20SVPF120M`, `25SVPF47M`, `35SVPF22M`) share size code `C6` (ø6.3 x L5.9 mm); the other three full C6 part numbers printed on page 2 (`16SVPF180M`, `25SVPF56M`, `50SVPF10M`) are included in `source.csv`.
+- Terminal gap `P` (reference) for C6 is `2.1 mm`; terminal bow/standoff clearance is shown as `0.2 max.` mm, and `L` (`5.9 +0.1/-0.4 mm`) is overall mounted height.
+- `lead_length` and recommended land pattern dimensions are not printed in this PDF.
+- `LC` (`480`, `235`, `154 uA`, after 2 min) is recorded in `most` because page 1 Specifications defines DC leakage current as "the initial limit" (though page 2 header omits "max.").
+- `Endurance` specifies `+105 C 5000 h, rated voltage applied` without explicitly mentioning ripple current; `esr_cold`, `ripple_low`, and `surge` are not printed.
+- Frequency correction factor ranges on page 2 have strict `<` upper bounds (`120 Hz <= f < 1 kHz`, etc.); `vent` is `no` (solid polymer flat can, no relief vent shown or stated).
+- Page 2 footnote contains a minor typo ("catarog") and points elsewhere for reflow/taping specs; page 4 warns to stay at or below rated voltage under transients/pulses.

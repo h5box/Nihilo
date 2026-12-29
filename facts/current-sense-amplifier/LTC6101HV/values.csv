@@ -1,0 +1,42 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,2
+output_kind,-,current,-,-,-,9
+gain,-,-,-,-,-,-
+gain_error,-,-,-,-,-,-
+gain_drift,-,-,-,-,-,-
+common_low,-,-,-,-,-,-
+common_high,-,-,-,-,-,-
+sense_range,0,-,500,mV,rin=1kohm,5
+both_ways,-,no,-,-,-,1
+offset,-,150,450,uV,vsense=5mV gain=100; ta=25C LTC6101HVB,5
+offset_drift,-,3,-,uV/C,vsense=5mV; LTC6101HVB,5
+common_rejection,-,-,-,-,-,-
+bias_current,-,100,245,nA,rin=1Mohm,5
+bias_when_off,-,-,-,-,-,-
+bandwidth,-,140,-,kHz,iout=200uA rin=100ohm rout=5kohm,5
+slew,-,-,-,-,-,-
+settling,-,-,-,-,-,-
+swing_low,-,0,81,mV,rl=10kohm; vsense=0V gain=100 LTC6101HVB,5
+swing_high,-,-,-,-,-,-
+shunt_ohms,-,-,-,-,-,-
+noise,-,-,-,-,-,-
+rejection,115,140,-,dB,vs=6V..100V vsense=5mV gain=100,5
+input_ohms,-,5,-,kohm,-,9
+load_capacitance,-,-,-,-,-,-
+supply_current,-,200,475,uA,vs=5V iout=0A rin=1Mohm,5
+startup_time,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,150,-,C,-,2
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

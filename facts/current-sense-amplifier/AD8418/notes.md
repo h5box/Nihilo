@@ -1,0 +1,8 @@
+- Used static.chipdip.ru mirror of ADI Rev. 0 (D11546-0-9/13(0)); analog.com timed out. Pages 1-16 match printed pages; page 17 is an appended Mouser sheet.
+- Internal contradiction: page 10 text says input offset drift is "less than 500 nV/°C", while Table 2 (page 3) specifies Min -1, Typ +0.1, Max +1 uV/°C. Table 2 was used.
+- Table 3 lists Reverse Supply Voltage as 0.3 V (entered as VS low=-0.3V) and Input Voltage Range Continuous -2 V to +70 V, Survival -4 V to +85 V (entered as absolute -4V to 85V). Differential Input Survival is ±5.5 V; Output Short-Circuit Duration is Indefinite.
+- Table 2 gives Offset Voltage at 25 °C as Typ ±200 uV and Over Temperature (-40 °C to +125 °C) as Max ±400 uV; only 25 °C Typ is entered in offset, matching the item condition.
+- Table 2 lists CMRR at dc (Min 90 dB, Typ 100 dB, over temperature) and dc to 10 kHz (Typ 86 dB); the first printed line (dc) is entered.
+- Table 2 prints Output Voltage Range (RL = 25 kΩ) as Min 0.015 V and Max VS - 0.020 V; columns are copied directly to swing_low (least=0.015 V) and swing_high (most=0.020 V).
+- W prefix (AD8418WBRZ-RL, AD8418WBRMZ, AD8418WBRMZ-RL) denotes automotive-qualified models; -RL denotes 13-inch tape and reel (quantity not printed in ordering guide).
+- VREF1 and VREF2 connect internally through 100 kΩ resistors to the main amplifier input (page 10); sense-input filter resistor values (R1, R2) are not stated. Thermal resistance, power dissipation, max junction temperature, and recommended land patterns are not provided in this datasheet.

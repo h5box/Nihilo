@@ -1,0 +1,25 @@
+item,least,typical,most,unit,condition,page
+polarity,-,pnp,-,-,-,1
+transistors,-,1,-,x,-,1
+darlington,-,no,-,-,-,2
+base_ohms,-,-,-,ohm,-,-
+shunt_ohms,-,-,-,ohm,-,-
+collector_base,-,-,50,V,-,3
+gain,200,-,-,x,ic=100mA vce=2V; pulsed tp<=300us duty<=0.02,4
+gain,200,-,-,x,ic=500mA vce=2V; pulsed tp<=300us duty<=0.02,4
+gain,200,-,-,x,ic=1A vce=2V; pulsed tp<=300us duty<=0.02,4
+gain,130,-,-,x,ic=2A vce=2V; pulsed tp<=300us duty<=0.02,4
+gain,80,-,-,x,ic=3A vce=2V; pulsed tp<=300us duty<=0.02,4
+saturation,-,-,90,mV,ic=500mA ib=50mA; pulsed tp<=300us duty=0.02,4
+saturation,-,-,180,mV,ic=1A ib=50mA; pulsed tp<=300us duty<=0.02,4
+saturation,-,-,320,mV,ic=2A ib=100mA; pulsed tp<=300us duty<=0.02,4
+saturation,-,-,270,mV,ic=2A ib=200mA; pulsed tp<=300us duty<=0.02,4
+saturation,-,-,390,mV,ic=3A ib=300mA; pulsed tp<=300us duty<=0.02,4
+base_saturation,-,-,1.1,V,ic=2A ib=100mA; pulsed tp<=300us duty<=0.02,4
+base_saturation,-,-,1.2,V,ic=3A ib=300mA; pulsed tp<=300us duty<=0.02,4
+base_voltage,-,-,1.2,V,ic=1A vce=2V; pulsed tp<=300us duty<=0.02,4
+transition,100,-,-,MHz,ic=100mA; vce=5V f=100MHz,4
+output_capacitance,-,-,35,pF,vcb=10V; ie=0A f=1MHz,4
+input_capacitance,-,-,-,pF,-,-
+theta_jc,-,-,-,C/W,-,-
+theta_jl,-,75,-,C/W,-,3
