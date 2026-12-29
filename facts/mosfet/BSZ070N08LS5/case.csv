@@ -18,7 +18,7 @@ PG-TSDSON-8FL,land_centres,-,-,-,mm,-
 PG-TSDSON-8FL,land_outer,-,3.90,-,mm,10
 PG-TSDSON-8FL,land_inner,-,-,-,mm,-
 PG-TSDSON-8FL,land_length,-,1.00,-,mm,10
-PG-TSDSON-8FL,land_width,-,-,-,-,-
+PG-TSDSON-8FL,land_width,-,0.34,-,mm,10
 PG-TSDSON-8FL,land_below_across,-,2.51,-,mm,10
 PG-TSDSON-8FL,land_below_along,-,2.29,-,mm,10
 PG-TSDSON-8FL,land_tab_width,-,-,-,mm,-

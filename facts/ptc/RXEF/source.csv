@@ -2,7 +2,7 @@ item,value,case,ambient,packing,differs,page
 maker,Littelfuse,,,,,1
 title,RXEF Series Radial Leaded,,,,,1
 document,-,,,,,-
-revision,-,,,,,-
+revision,GD,,,,,1
 date,07/16/21,,,,,1
 address,https://www.allelcoelec.in/datasheets.e4/RXEF010.pdf,,,,,-
 sha256,e05c9b1cfee374c0ff817eb653f0bcc5f87f5fc1d923155f17695f79bacc42ca,,,,,-

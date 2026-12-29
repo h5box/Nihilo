@@ -16,7 +16,7 @@ all,output_low,-,-,0.35,V,pin=A/B vcc=1.4V isink=6mA,6
 all,output_low,-,-,0.45,V,pin=A/B vcc=1.65V isink=8mA,6
 all,output_low,-,-,0.55,V,pin=A/B vcc=2.3V isink=9mA,6
 all,output_low,-,-,0.7,V,pin=A/B vcc=3V isink=12mA,6
-all,output_high,-,-,-,-,pin=A/B vcc=0.7V..3.6V isource=100uA; VCCO - 0.1 V,-
+all,output_high,-0.1,-,-,V,pin=A/B vcc=0.7V..3.6V isource=100uA;below vcc,6
 all,output_high,0.55,-,-,V,pin=A/B vcc=0.65V isource=50uA,6
 all,output_high,0.58,-,-,V,pin=A/B vcc=0.76V isource=200uA,6
 all,output_high,0.65,-,-,V,pin=A/B vcc=0.85V isource=500uA,6

@@ -7,4 +7,4 @@
 - Reverse diode (p.5): IS,pulse=160A (TC=25C); trr=32/64ns and Qrr=27/54nC (VR=40V, IF=20A, diF/dt=100A/us).
 - PG-TSDSON-8FL (p.10, Z8B00158553 Rev 02): fused-lead package with enlarged source pad (D3=1.54..1.74, D4=0.21..0.41, E6=0.10..0.30, L1=0.40..0.70, L2=0.50..0.70 mm).
 - Footprint (p.10, F1..F9) is rotated 90 deg vs outline: Drain pad is left (F7=2.51 along across-axis, F2=2.29 along pitch-axis), F1=3.90 outer, F6=1.00 pad length.
-- Additional footprint dims not mapped: F3=0.31 (gap between gate and source pads; coordinator fix S37 cleared `land_width` from 0.31 to `-`), F4=0.34 (drain finger), F5=0.80, F8=1.64 (fused source pad width), F9=0.50 mm.
+- Additional footprint dims: F3=0.31 (gap between gate and source pads; not `land_width`), F4=0.34 (drain finger width, also equals gate pad width `2.29-0.31-1.64`, entered as `land_width`), F5=0.80, F8=1.64 (fused source pad width), F9=0.50 mm.
