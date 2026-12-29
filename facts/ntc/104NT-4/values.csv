@@ -1,0 +1,13 @@
+item,least,typical,most,unit,condition,page
+resistance,-,100,-,kohm,t=25C,1
+tolerance,-3,-,3,%,-,1
+beta,-,4267,-,C,between=25C/85C,1
+beta_tolerance,-2,-,2,%,-,1
+ratio,-,354.6,-,kohm,t=0C,1
+ratio,-,100.0,-,kohm,t=25C,1
+ratio,-,33.45,-,kohm,t=50C,1
+ratio,-,5.569,-,kohm,t=100C,1
+ratio,-,0.4452,-,kohm,t=200C,1
+ratio,-,0.08278,-,kohm,t=300C,1
+dissipation,-,0.8,-,mW/C,-,1
+time_constant,-,6,-,s,-; suspended in mid-air,1

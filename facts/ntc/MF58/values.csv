@@ -1,0 +1,18 @@
+item,least,typical,most,unit,condition,page
+resistance,-,10,-,kohm,t=25C; P<=0.1mW,3
+tolerance,-1,-,1,%,-,3
+beta,-,3950,-,C,between=25C/50C,3
+beta_tolerance,-1,-,1,%,-,3
+ratio,284.69,297.78,310.87,kohm,t=-40C,11
+ratio,92.48,95.60,98.71,kohm,t=-20C,12
+ratio,32.15,32.87,33.59,kohm,t=0C,12
+ratio,9.900,10.00,10.10,kohm,t=25C,13
+ratio,3.516,3.589,3.662,kohm,t=50C,14
+ratio,1.429,1.472,1.515,kohm,t=75C,14
+ratio,0.6598,0.6850,0.7102,kohm,t=100C,15
+ratio,0.3348,0.3500,0.3652,kohm,t=125C,16
+ratio,0.1800,0.1894,0.1988,kohm,t=150C,17
+ratio,0.06373,0.06780,0.07187,kohm,t=200C,18
+ratio,0.02748,0.02950,0.03152,kohm,t=250C,20
+dissipation,-,1.8,-,mW/C,-,3
+time_constant,-,12,-,s,-,3

@@ -1,0 +1,9 @@
+- Source is the official Nanjing Shiheng Electronics approval sheet for `MF58 103F3950` (Coding `JK/JXE261124002`, Rev `C1`, 22 pp., `shiheng.com.cn`, robots.txt allows PDFs).
+- Date discrepancy: p1 cover prints `2026-9-23` for Rev `C1` (recorded in `source.csv`), whereas p2 revised record sheet prints `2026-11-16` for Rev `C1`.
+- Part number is printed as `MF58 103F3950` (with a space) on p1, p3, and p4; written `MF58_103F3950` in `source.csv` per §2.
+- `watts` is `10mW` (`Pmax` on p3; derating curve on p6 holds 100% from 0 °C to 55 °C, derating to 0% at -55 °C and 250 °C); some third-party distributor listings quote 50 mW, which contradicts this official sheet.
+- `dissipation` (`约 1.8 mW/°C`) and `time_constant` (`约 12 sec`) are both measured in still air (p3 §2.3–2.4); `R25` is measured at `Ta=25±0.01°C` with test power ≤ 0.1 mW (§2.1).
+- `beta` is printed as `3950K±1%` (`B25/50`, `Ta=25±0.01°C`, `Tb=50±0.01°C`) and recorded in `C` per the `ntc` form; `ratio` values come from Attachment I (p11–p20, curve `P390-7A`, -55 °C to 250 °C in 1 °C steps).
+- Minor anomaly noticed on p13 row `10 °C` (`19.26/19.59/19.92 kΩ`, jump from `9 °C` and `11 °C`); none of the required `ratio` temperatures are affected.
+- Axial glass-shell body (`D=1.8±0.2 mm`, `B=3.7±0.3 mm`, lead `d=0.5±0.05 mm`, `L=28±1 mm` each side): `body_across=B`, `body_along=D`, `height=D`, `lead_width=d`, `lead_length=L`; `pitch`, `span`, `leads_down`, and PCB hole size are not specified.
+- Packing on p6–p7 is Bulk Type, heat-sealing bag of `500` (`bag 500`); inner box carton quantity cell is blank.

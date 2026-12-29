@@ -1,0 +1,10 @@
+- No document number or revision letter is printed; footer states "ENU (Web) · Approved 2016-06-22".
+- Datasheet lists "4414 F" (written `4414_F` per list.csv/forms.md) with 2 stripped/tinned AWG 24 leads (310 ± 10 mm, stripped 6 ± 1 mm); drawing p.3 does not label polarity or wire color, so wire order follows forms.md (`MINUS`, `PLUS`).
+- Current is not printed in the datasheet (only 5.0 W at 24 V); `amps` and `current` are left `-` rather than computed.
+- Static pressure is not tabulated (`pressure` left `-`, not marked `curve`); air performance curve on p.4 shows ~55 Pa at 0 airflow and ~102 CFM free air.
+- Noise gives sound pressure level 43 dB(A) and sound power level 5.3 B; `noise` uses 43 dB.
+- Service life L10 is 60000 h at 40 C (recorded) and 37500 h at max ambient temperature (60 C).
+- Page 2 table states dimensions "119 x 119 x 25 mm", while drawing p.3 gives square 119 ± 0.3 mm and thickness 25.4 +0.3 mm (no lower tolerance printed, recorded as 25.4..25.7 mm).
+- Mounting holes on housing: 4.3 ± 0.15 mm on 104.8 ± 0.2 mm square; flange thickness 4 mm; panel cutout: Ø125 mm, square 116 mm, 4.5 +0.2 mm holes on 104.8 ± 0.2 mm square.
+- Weight is printed as 0.175 kg (175 g); ball bearing, exhaust over struts, CCW rotation looking at rotor; reverse-polarity and locked-rotor/overload protection.
+- Speed signal and alarm signal are listed only as options (not standard 4414 F).

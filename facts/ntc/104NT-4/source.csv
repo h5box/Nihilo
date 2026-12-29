@@ -1,0 +1,22 @@
+item,value,case,ambient,packing,differs,page
+maker,Semitec,,,,,-
+title,NT Thermistor,,,,,-
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.semitec-global.com/uploads/2022/01/P18-NT-Thermistor.pdf,,,,,-
+sha256,d328aac1548d144f7d4f27931a7aaf73f7c2459d3c5aef3260edf619b100ad0a,,,,,-
+pages,1,,,,,-
+number,104NT-4-R025H42G,NT-4,-50C..300C,-,-,1
+number,502NT-4-R025H39G,NT-4,-50C..300C,-,resistance=5kohm beta=3964C,1
+number,852NT-4-R050H34G,NT-4,-50C..300C,-,resistance=3.485kohm beta=3450C,1
+number,103NT-4-R025H34G,NT-4,-50C..300C,-,resistance=10kohm beta=3435C,1
+number,103NT-4-R025H41G,NT-4,-50C..300C,-,resistance=10kohm beta=4126C,1
+number,203NT-4-R025H42G,NT-4,-50C..300C,-,resistance=20kohm beta=4282C,1
+number,493NT-4-R100H40G,NT-4,-50C..300C,-,resistance=3.3kohm beta=3970C,1
+number,503NT-4-R025H42G,NT-4,-50C..300C,-,resistance=50kohm beta=4288C,1
+number,104NT-4-R025H43G,NT-4,-50C..300C,-,beta=4390C,1
+number,204NT-4-R025H43G,NT-4,-50C..300C,-,resistance=200kohm beta=4338C,1
+number,234NT-4-R200H42G,NT-4,-50C..300C,-,resistance=1kohm beta=4537C,1
+number,504NT-4-R025H45G,NT-4,-50C..300C,-,resistance=500kohm beta=4526C,1
+number,105NT-4-R025H46G,NT-4,-50C..300C,-,resistance=1000kohm beta=4608C,1
