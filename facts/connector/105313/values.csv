@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+all,contacts,-,2,-,x,-,3
+all,rows,-,1,-,x,-,1
+all,mount,-,through,-,-,-,1
+all,facing,-,side,-,-,-,1
+all,first,-,right,-,-,-,1
+all,mates,-,105307,-,-,;series (2-ckt e.g. 1053071202),5
+all,crimp,-,105300,-,-,;series,B4
+all,wire,20,-,26,AWG,-,B4
+all,ratings,-,4,-,A,norm=ul v=250V,B4
+all,ratings,-,4,-,A,norm=csa v=250V,B4
+all,contact_ohms,-,-,10,mohm,;initial LLCR,B7
+all,withstand,-,-,-,-,-,-
+1053131102,cycles,-,25,-,x,;tin plating,B6
+1053131202,cycles,-,50,-,x,;gold plating,B6
+all,torque,-,-,-,-,-,-
+all,strip,-,-,-,-,-,-
+all,edge,-,-,-,-,-,-
+all,mated_height,-,-,-,-,-,-

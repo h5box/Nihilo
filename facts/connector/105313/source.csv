@@ -1,0 +1,24 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,"HEADER OF NANO-FIT, S/R, R/A POWER CONNECTOR",,,,,1
+document,SD-105313-100,,,,,1
+revision,J1,,,,,1
+date,2025/06/26,,,,,1
+address,https://www.farnell.com/cad/4796266.pdf,,,,,-
+sha256,a5788c6aa4fb6d401f523f1826b1f5399521cce6b99f759408c73cd240288438,,,,,-
+pages,5,,,,,-
+title_b,"PRODUCT SPECIFICATION FOR NANO-FIT & WIRE TO BOARD POWER CONNECTOR SYSTEM",,,,,B1
+document_b,PS-105300-100,,,,,B1
+revision_b,A,,,,,B1
+date_b,2016/09/05,,,,,B1
+address_b,https://docs.rs-online.com/420e/0900766b816039bf.pdf,,,,,-
+sha256_b,01adb8f2ba025115779ca6029ae7092f440f2c16024c23e61b4710fc5b9560f0,,,,,-
+pages_b,13,,,,,-
+number,1053131102,Nano-Fit-RA-2P,-40C..105C,-,-,3
+number,1053131202,Nano-Fit-RA-2P,-40C..115C,-,cycles=50,3
+number,1053131302,Nano-Fit-RA-2P,-40C..115C,-,cycles=50,3
+number,1053131402,Nano-Fit-RA-2P,-40C..115C,-,cycles=50,3
+number,1053132102,Nano-Fit-RA-2P,-40C..105C,-,-,3
+number,1053132202,Nano-Fit-RA-2P,-40C..115C,-,cycles=50,3
+number,1053132302,Nano-Fit-RA-2P,-40C..115C,-,cycles=50,3
+number,1053132402,Nano-Fit-RA-2P,-40C..115C,-,cycles=50,3

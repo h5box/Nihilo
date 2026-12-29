@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+EEHZA1H101P,volts,,-,50V,22
+EEHZA1V470P,volts,,-,35V,22
+EEHZA1J220XP,volts,,-,63V,22
+EEHZA1K220P,volts,,-,80V,22
+all,ambient,,-55C,105C,21

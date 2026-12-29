@@ -1,0 +1,9 @@
+- Datasheet `AO3422.pdf` is AOS Rev 2.1 (March 2024), 5 pages; note p2 footnotes still print `Rev2: Sep 2010` at the end of Note E.
+- Rated `VDS` is 55 V (not 60 V as stated in `list.csv`).
+- Package outline and recommended land pattern come from separate AOS drawing `PO-00001` Version `N` (`SOT23.pdf`, 1 page, no printed date); its page is referenced as `B1` in `case.csv`. Note 2 gives a general tolerance of ±0.100 mm unless otherwise specified.
+- `pins.csv` assigns `1=G, 2=S, 3=D` following the pin-1 dot beside `G` on the SOT23 Top View (p1) and counter-clockwise convention.
+- Continuous `ID = 2.1 A` and `PD = 1.25 W` at `TA = 25 C` are the only 25 C ratings printed; Note A states the current rating is based on the `t <= 10 s` thermal resistance rating (1 in² FR-4, 2 oz Cu).
+- `theta-ja` uses the Steady-State typical value `115 C/W` (Steady-State max is `150 C/W`; `t <= 10 s` is `75` typ / `100` max C/W). `theta_jl` is `48` typ / `60` max C/W (Steady-State).
+- `gate_diode` is `no` (neither schematic symbol nor text shows a gate protection diode).
+- `AO3422.pdf` does not specify reel packing quantity (`packing` = `-`).
+- `AO3422` `Features` box lists `RDS(ON) < 160 mΩ (VGS=4.5V)` and `< 200 mΩ (VGS=2.5V)`, matching the max values in the Electrical Characteristics table (p2).

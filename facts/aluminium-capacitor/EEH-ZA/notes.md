@@ -1,0 +1,10 @@
+- Source: Panasonic official Hybrid catalog `DMD0000COL92.pdf` (cover `2026.5`, 72 pages, no document number or revision printed; ZA series pages 21-23 dated `01-Sep-25`; land pattern page 19 dated `30-Jan-26`; packaging page 20 dated `30-Jan-26`).
+- All 4 listed order codes are standard (non-vibration-proof) `ZA series` parts: `EEHZA1H101P` (G, 50 V, 100 uF), `EEHZA1V470P` (D, 35 V, 47 uF), `EEHZA1J220XP` (D8, 63 V, 22 uF), and `EEHZA1K220P` (F, 80 V, 22 uF).
+- `source.csv` lists all 30 standard `EEHZA*` part numbers in cases `D`, `D8`, `F`, `G` (excluding 5 size-`C` parts and all vibration-proof `*V` variants, which use different cases/heights and land patterns).
+- `esr_cold` is `-` because initial ESR at -40 C is not given; page 21 only specifies **post-endurance** ESR at -40 C / 100 kHz (`D`: 1.4 ohm, `D8`: 0.8 ohm, `F`: 0.4 ohm, `G`: 0.3 ohm; `C`: 2.0 ohm).
+- `leakage` is reckoned from `I <= 0.01 CV (uA)` (2 min after reaching rated voltage, 20 C; no 3 uA floor is printed on p21); `surge` is reckoned from `Rated voltage x 1.25` (15 C to 35 C).
+- `ripple_factor` (p23) differs by capacitance bucket: `EEHZA1H101P` (100 uF) and `EEHZA1V470P` (47 uF) use `47 uF <= C < 150 uF`, while `EEHZA1J220XP` (22 uF) and `EEHZA1K220P` (22 uF) use `C < 47 uF`; ranges have strict `<` upper bounds except `500 kHz <= f`.
+- Note on `EEHZA1J220XP` and `EEHZA1K220P` (`C < 47 uF`): correction factor is `1.05` at `500 kHz <= f` (vs `1.00` for `47 uF <= C < 150 uF`).
+- Pressure relief vent drawing says `Pressure relief (o10 <=)`: only `G` (`EEHZA1H101P`, o10.0) is `yes`; `D`, `D8`, and `F` are `no`.
+- Terminal gap `P` (ref) is `G: 4.6 mm`, `D/D8: 1.8 mm`, `F: 3.1 mm`; standoff `K` is `G/F: 0.70 +/- 0.2 mm`, `D/D8: 0.35 +0.15/-0.20 mm`; bottom clearance `0.3 max.` mm.
+- PDF viewer page numbers are used (`19`, `21`-`23`), which correspond to printed page numbers `17`, `19`-`21` (+2 offset).

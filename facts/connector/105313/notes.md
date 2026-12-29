@@ -1,0 +1,9 @@
+- Primary document is sales drawing SD-105313-100 Rev J1 (2025/06/26, p. 1–5); secondary document (`_b`) is product spec PS-105300-100 Rev A (2016/09/05, p. B1–B13). Package quantity per tray (PK-105309-400) is not printed.
+- Both `1053131102` (tin, -40..105 °C, 25 cycles) and `1053131202` (0.38 µm gold, -40..115 °C, 50 cycles) are 2-circuit black housings; 1302/1402 (gold 0.76 µm, with/without lube) and 2102–2402 (natural color) share the same 2-circuit outline.
+- `amps` is 4 A (UL/CSA rating at 250 V, 20–26 AWG, p. B4), the smallest rating applicable; PS-105300-100 p. B6 gives 6.5 A reference (2-ckt, 20 AWG, 30 °C rise), and Molex's 2020 part sheet for `1053131102` lists 8.0 A max (older 2016 sheet for `1053131202` listed 6.5 A / 300 V).
+- Dielectric withstanding voltage (p. B7, 6.1.4) is specified as 1500 & 1800 V DC for 1 min (not AC), so `withstand` is `-`.
+- Insulation resistance is 1000 MΩ min (500 VDC, 1 min, p. B7); never cross-mate gold-plated and tin-plated terminals.
+- Mating series on SD p. 5 Note 5 are 105307 and 226354 (the 2020 sheet for `1053131102` specifies 2-circuit housing `1053071202`); crimp terminal series is 105300 (p. B4).
+- Body depth `body_across = 8.46 mm` excludes the front latch overhang (1.46 mm) and bent rear pins (front face to pin centerline is 10.38 mm = 3.20 + 7.18); total mounted height to top of latch is 6.64 mm (shroud top 3.78 mm).
+- Recommended PCB thickness is 1.6 to 2.4 mm (p. 1); PCB edge clearance is shown as 12.00 mm max from solder-clip axis U (not from pin row) with two flush options (latch or housing body flush), so `edge` is `-`.
+- In Rev J1, solder clip hole M1 is Ø1.60 (+0.05/-0.00) and M2 is a 1.75 (+0.10/-0.00) × 1.60 (+0.05/-0.00) slot spaced at B = 2.50 mm; older Rev A2 (2015) had two Ø1.70 round holes and 0.635 mm square pin width.

@@ -1,0 +1,102 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,hybrid,-,-,-,1
+EEHZA1H101P,capacitance,-,100,-,uF,-,22
+EEHZA1V470P,capacitance,-,47,-,uF,-,22
+EEHZA1J220XP,capacitance,-,22,-,uF,-,22
+EEHZA1K220P,capacitance,-,22,-,uF,-,22
+all,tolerance,-20,-,20,%,f=120Hz t=20C,21
+EEHZA1H101P,esr,-,-,28,mohm,f=100kHz t=20C; ESR,22
+EEHZA1V470P,esr,-,-,60,mohm,f=100kHz t=20C; ESR,22
+EEHZA1J220XP,esr,-,-,80,mohm,f=100kHz t=20C; ESR,22
+EEHZA1K220P,esr,-,-,45,mohm,f=100kHz t=20C; ESR,22
+all,esr_cold,-,-,-,-,f=- t=-,-
+EEHZA1H101P,loss,-,-,0.10,x,f=120Hz; t=20C,22
+EEHZA1V470P,loss,-,-,0.12,x,f=120Hz; t=20C,22
+EEHZA1J220XP,loss,-,-,0.08,x,f=120Hz; t=20C,22
+EEHZA1K220P,loss,-,-,0.08,x,f=120Hz; t=20C,22
+EEHZA1H101P,ripple,-,2000,-,mA,f=100kHz t=105C,22
+EEHZA1V470P,ripple,-,1300,-,mA,f=100kHz t=105C,22
+EEHZA1J220XP,ripple,-,1500,-,mA,f=100kHz t=105C,22
+EEHZA1K220P,ripple,-,1550,-,mA,f=100kHz t=105C,22
+all,ripple_low,-,-,-,-,f=- t=-,-
+EEHZA1H101P,ripple_factor,-,0.15,-,x,f=100Hz..200Hz; 47uF<=C<150uF,23
+EEHZA1H101P,ripple_factor,-,0.20,-,x,f=200Hz..300Hz; 47uF<=C<150uF,23
+EEHZA1H101P,ripple_factor,-,0.25,-,x,f=300Hz..500Hz; 47uF<=C<150uF,23
+EEHZA1H101P,ripple_factor,-,0.30,-,x,f=500Hz..1kHz; 47uF<=C<150uF,23
+EEHZA1H101P,ripple_factor,-,0.40,-,x,f=1kHz..2kHz; 47uF<=C<150uF,23
+EEHZA1H101P,ripple_factor,-,0.45,-,x,f=2kHz..3kHz; 47uF<=C<150uF,23
+EEHZA1H101P,ripple_factor,-,0.55,-,x,f=3kHz..5kHz; 47uF<=C<150uF,23
+EEHZA1H101P,ripple_factor,-,0.60,-,x,f=5kHz..10kHz; 47uF<=C<150uF,23
+EEHZA1H101P,ripple_factor,-,0.70,-,x,f=10kHz..15kHz; 47uF<=C<150uF,23
+EEHZA1H101P,ripple_factor,-,0.75,-,x,f=15kHz..20kHz; 47uF<=C<150uF,23
+EEHZA1H101P,ripple_factor,-,0.80,-,x,f=20kHz..30kHz; 47uF<=C<150uF,23
+EEHZA1H101P,ripple_factor,-,0.80,-,x,f=30kHz..40kHz; 47uF<=C<150uF,23
+EEHZA1H101P,ripple_factor,-,0.85,-,x,f=40kHz..50kHz; 47uF<=C<150uF,23
+EEHZA1H101P,ripple_factor,-,0.90,-,x,f=50kHz..100kHz; 47uF<=C<150uF,23
+EEHZA1H101P,ripple_factor,-,1.00,-,x,f=100kHz..500kHz; 47uF<=C<150uF,23
+EEHZA1H101P,ripple_factor,-,1.00,-,x,f=500kHz..; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,0.15,-,x,f=100Hz..200Hz; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,0.20,-,x,f=200Hz..300Hz; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,0.25,-,x,f=300Hz..500Hz; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,0.30,-,x,f=500Hz..1kHz; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,0.40,-,x,f=1kHz..2kHz; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,0.45,-,x,f=2kHz..3kHz; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,0.55,-,x,f=3kHz..5kHz; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,0.60,-,x,f=5kHz..10kHz; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,0.70,-,x,f=10kHz..15kHz; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,0.75,-,x,f=15kHz..20kHz; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,0.80,-,x,f=20kHz..30kHz; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,0.80,-,x,f=30kHz..40kHz; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,0.85,-,x,f=40kHz..50kHz; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,0.90,-,x,f=50kHz..100kHz; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,1.00,-,x,f=100kHz..500kHz; 47uF<=C<150uF,23
+EEHZA1V470P,ripple_factor,-,1.00,-,x,f=500kHz..; 47uF<=C<150uF,23
+EEHZA1J220XP,ripple_factor,-,0.10,-,x,f=100Hz..200Hz; C<47uF,23
+EEHZA1J220XP,ripple_factor,-,0.10,-,x,f=200Hz..300Hz; C<47uF,23
+EEHZA1J220XP,ripple_factor,-,0.15,-,x,f=300Hz..500Hz; C<47uF,23
+EEHZA1J220XP,ripple_factor,-,0.20,-,x,f=500Hz..1kHz; C<47uF,23
+EEHZA1J220XP,ripple_factor,-,0.30,-,x,f=1kHz..2kHz; C<47uF,23
+EEHZA1J220XP,ripple_factor,-,0.40,-,x,f=2kHz..3kHz; C<47uF,23
+EEHZA1J220XP,ripple_factor,-,0.45,-,x,f=3kHz..5kHz; C<47uF,23
+EEHZA1J220XP,ripple_factor,-,0.50,-,x,f=5kHz..10kHz; C<47uF,23
+EEHZA1J220XP,ripple_factor,-,0.60,-,x,f=10kHz..15kHz; C<47uF,23
+EEHZA1J220XP,ripple_factor,-,0.65,-,x,f=15kHz..20kHz; C<47uF,23
+EEHZA1J220XP,ripple_factor,-,0.70,-,x,f=20kHz..30kHz; C<47uF,23
+EEHZA1J220XP,ripple_factor,-,0.75,-,x,f=30kHz..40kHz; C<47uF,23
+EEHZA1J220XP,ripple_factor,-,0.80,-,x,f=40kHz..50kHz; C<47uF,23
+EEHZA1J220XP,ripple_factor,-,0.85,-,x,f=50kHz..100kHz; C<47uF,23
+EEHZA1J220XP,ripple_factor,-,1.00,-,x,f=100kHz..500kHz; C<47uF,23
+EEHZA1J220XP,ripple_factor,-,1.05,-,x,f=500kHz..; C<47uF,23
+EEHZA1K220P,ripple_factor,-,0.10,-,x,f=100Hz..200Hz; C<47uF,23
+EEHZA1K220P,ripple_factor,-,0.10,-,x,f=200Hz..300Hz; C<47uF,23
+EEHZA1K220P,ripple_factor,-,0.15,-,x,f=300Hz..500Hz; C<47uF,23
+EEHZA1K220P,ripple_factor,-,0.20,-,x,f=500Hz..1kHz; C<47uF,23
+EEHZA1K220P,ripple_factor,-,0.30,-,x,f=1kHz..2kHz; C<47uF,23
+EEHZA1K220P,ripple_factor,-,0.40,-,x,f=2kHz..3kHz; C<47uF,23
+EEHZA1K220P,ripple_factor,-,0.45,-,x,f=3kHz..5kHz; C<47uF,23
+EEHZA1K220P,ripple_factor,-,0.50,-,x,f=5kHz..10kHz; C<47uF,23
+EEHZA1K220P,ripple_factor,-,0.60,-,x,f=10kHz..15kHz; C<47uF,23
+EEHZA1K220P,ripple_factor,-,0.65,-,x,f=15kHz..20kHz; C<47uF,23
+EEHZA1K220P,ripple_factor,-,0.70,-,x,f=20kHz..30kHz; C<47uF,23
+EEHZA1K220P,ripple_factor,-,0.75,-,x,f=30kHz..40kHz; C<47uF,23
+EEHZA1K220P,ripple_factor,-,0.80,-,x,f=40kHz..50kHz; C<47uF,23
+EEHZA1K220P,ripple_factor,-,0.85,-,x,f=50kHz..100kHz; C<47uF,23
+EEHZA1K220P,ripple_factor,-,1.00,-,x,f=100kHz..500kHz; C<47uF,23
+EEHZA1K220P,ripple_factor,-,1.05,-,x,f=500kHz..; C<47uF,23
+EEHZA1H101P,leakage,-,-,50,uA,after=2min,21
+EEHZA1V470P,leakage,-,-,16.45,uA,after=2min,21
+EEHZA1J220XP,leakage,-,-,13.86,uA,after=2min,21
+EEHZA1K220P,leakage,-,-,17.6,uA,after=2min,21
+EEHZA1H101P,surge,-,62.5,-,V,t=15C..35C,21
+EEHZA1V470P,surge,-,43.75,-,V,t=15C..35C,21
+EEHZA1J220XP,surge,-,78.75,-,V,t=15C..35C,21
+EEHZA1K220P,surge,-,100,-,V,t=15C..35C,21
+all,life,-,10000,-,h,t=105C,21
+EEHZA1H101P,diameter,9.5,10.0,10.5,mm,-,21
+EEHZA1V470P,diameter,5.8,6.3,6.8,mm,-,21
+EEHZA1J220XP,diameter,5.8,6.3,6.8,mm,-,21
+EEHZA1K220P,diameter,7.5,8.0,8.5,mm,-,21
+EEHZA1H101P,vent,-,yes,-,-,-,21
+EEHZA1V470P,vent,-,no,-,-,-,21
+EEHZA1J220XP,vent,-,no,-,-,-,21
+EEHZA1K220P,vent,-,no,-,-,-,21
