@@ -278,7 +278,7 @@ fn sources(d: &Design) -> impl Iterator<Item = (PartId, &Part)> {
 /// Of a laboratory supply that stands in for another source.
 const STAND_IN_OHMS: f64 = 0.05;
 
-fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
+pub(super) fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
     let (mut out, mut fixed) = (Vec::new(), Vec::new());
     for (part, p) in sources(d) {
         let def = d.def(part);
