@@ -1,6 +1,6 @@
 m-reminder2: judge ebf543610a9f189f8c008693a576c4ebdb2f446d examples/blind/window-reminder fab
-firmware gone mad: 33 ways to hold the pins, 528 runs
-20/528 runs, about 10 min left
-40/528 runs, about 10 min left
-60/528 runs, about 8 min left
-firmware gone mad: 0 of 33 runs after 30 s, waiting for `stuffy` (30 s so far)
+124/528 runs, about 61 min left
+firmware gone mad: 25 of 33 runs after 11 min, waiting for `on-the-edge` (2 min so far)
+125/528 runs, about 63 min left
+127/528 runs, about 63 min left
+firmware gone mad: 29 of 33 runs after 12 min, waiting for `on-the-edge` (79 s so far)
