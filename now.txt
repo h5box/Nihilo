@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-332/638 attacks, about 69 min left, last power-loss charger 53.08us after power-up for 20ms
-337/638 attacks, about 68 min left, last power-loss charger 1.325ms after power-up for 100ms
-340/638 attacks, about 67 min left, last power-loss charger 5.524ms after power-up for 1ms
-345/638 attacks, `serial zero random bytes 1 while pright takes 760mW` is under way for 3 min, last power-loss charger 184.4ms after power-up for 5ms
-348/638 attacks, `serial zero random bytes 1 while pright takes 760mW` is under way for 4 min, last power-loss pack 10us after power-up for 1ms
+attacks: 380 of 638 runs after 87 min, waiting for `operator lvl pressed for good` (6 min so far), `operator lvl hammered` (6 min so far), `operator lvl hammered while pullL takes 79W` (2 min so far) and 1 more
+attacks: 380 of 638 runs after 87 min, waiting for `operator lvl pressed for good` (7 min so far), `operator lvl hammered` (7 min so far), `operator lvl hammered while pullL takes 79W` (3 min so far) and 1 more
+attacks: 380 of 638 runs after 88 min, waiting for `operator lvl pressed for good` (7 min so far), `operator lvl hammered` (7 min so far), `operator lvl hammered while pullL takes 79W` (3 min so far) and 1 more
+381/638 attacks, `operator lvl pressed for good` is under way for 7 min, last operator lvl hammered while pullL takes 79W
+attacks: 382 of 638 runs after 89 min, waiting for `operator lvl pressed for good` (8 min so far), `operator lvl hammered` (8 min so far), `operator lvl hammered while s9 takes 16W` (31 s so far) and 1 more
