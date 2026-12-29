@@ -182,9 +182,9 @@ fan/414F,values.csv,airflow,confirmed
 fan/414F,values.csv,pressure,confirmed
 fan/414F,values.csv,noise,confirmed
 fan/414JHH,case.csv,lead_length,
-fan/512F,source.csv,revision,
-fan/512F,case.csv,lead_length,
-fan/512F,case.csv,height,
+fan/512F,source.csv,revision,confirmed
+fan/512F,case.csv,lead_length,confirmed
+fan/512F,case.csv,height,confirmed
 fan/614NHH,case.csv,height,
 hall-switch/SS41F,source.csv,document,confirmed
 hall-switch/SS41F,source.csv,revision,confirmed
@@ -238,20 +238,20 @@ can/TJA1043,values.csv,dominant_timeout,confirmed
 can/TJA1043,values.csv,input_current,confirmed
 can/TJA1043,values.csv,counts_from,confirmed
 can/TJA1462,values.csv,lockout,
-can/TCAN1042,values.csv,data_rate,
-can/TCAN1042,values.csv,dominant_difference,
-can/TCAN1042,values.csv,receiver_threshold,
+can/TCAN1042,values.csv,data_rate,confirmed
+can/TCAN1042,values.csv,dominant_difference,confirmed
+can/TCAN1042,values.csv,receiver_threshold,confirmed
 can/TCAN1044,values.csv,delay_dominant,confirmed
 can/TCAN1044,values.csv,delay_recessive,confirmed
 can/TCAN1044,values.csv,delay_receive_dominant,confirmed
 can/TCAN1044,values.csv,delay_receive_recessive,confirmed
 rs485/THVD1500,limits.csv,operating,
-rs485/THVD1550,limits.csv,operating,
-rs485/THVD1550,values.csv,junction_most,
-rs485/THVD1550,case.csv,THVD1550DR: land_inner,
-rs485/SN65HVD11,values.csv,SN65HVD11DR: driver_disable,
-rs485/SN65HVD11,values.csv,input_ohms,
-rs485/SN65HVD11,values.csv,SN65HVD12DR: driver_disable,
+rs485/THVD1550,limits.csv,operating,corrected
+rs485/THVD1550,values.csv,junction_most,corrected
+rs485/THVD1550,case.csv,THVD1550DR: land_inner,confirmed
+rs485/SN65HVD11,values.csv,SN65HVD11DR: driver_disable,confirmed
+rs485/SN65HVD11,values.csv,input_ohms,confirmed
+rs485/SN65HVD11,values.csv,SN65HVD12DR: driver_disable,confirmed
 efuse/TPS25940,limits.csv,max PGOOD,corrected
 efuse/TPS25940,limits.csv,max nFLT,corrected
 efuse/TPS25940,values.csv,slope_open,corrected
@@ -288,16 +288,16 @@ efuse/TPS26636,values.csv,enable_ohms,confirmed
 efuse/TPS26636,values.csv,lockout_hysteresis,confirmed
 efuse/TPS1663,values.csv,lockout_rise,
 efuse/TPS1663,values.csv,lockout_fall,
-efuse/TPS16412,values.csv,fast_trip,
-efuse/TPS16412,values.csv,fast_delay,
-efuse/TPS16412,values.csv,reverse,
+efuse/TPS16412,values.csv,fast_trip,corrected
+efuse/TPS16412,values.csv,fast_delay,corrected
+efuse/TPS16412,values.csv,reverse,confirmed
 efuse/TPS259631,source.csv,TPS259620DDAR,confirmed
 efuse/TPS259631,source.csv,TPS259620DDAT,confirmed
 efuse/TPS259631,source.csv,TPS259621DDAR,confirmed
 efuse/TPS259631,source.csv,TPS259621DDAT,confirmed
-load-switch/TPS2113A,limits.csv,operating IN1,
-load-switch/TPS2113A,limits.csv,operating IN2,
-load-switch/TPS2113A,values.csv,enable_current,
+load-switch/TPS2113A,limits.csv,operating IN1,confirmed
+load-switch/TPS2113A,limits.csv,operating IN2,confirmed
+load-switch/TPS2113A,values.csv,enable_current,confirmed
 load-switch/TPS2051B,values.csv,on_ohms,confirmed
 load-switch/TPS2051B,values.csv,leakage,corrected
 load-switch/TPS2051B,values.csv,limit_current,confirmed
@@ -424,9 +424,9 @@ reference/LM4041,values.csv,drift,confirmed
 reference/LM4041,values.csv,load_regulation,confirmed
 reference/LM4041,values.csv,line_regulation,confirmed
 reference/LM4041,values.csv,output_capacitor,confirmed
-reference/ADR4525,source.csv,document,
-reference/ADR4525,source.csv,ADR4525ARZ,
-reference/ADR4525,source.csv,ADR4525ARZ-R7,
+reference/ADR4525,source.csv,document,confirmed
+reference/ADR4525,source.csv,ADR4525ARZ,confirmed
+reference/ADR4525,source.csv,ADR4525ARZ-R7,confirmed
 supervisor/TPS3700,values.csv,delay,
 supervisor/TPS3700,case.csv,height,
 supervisor/TLV840,limits.csv,junction,
@@ -498,9 +498,9 @@ temperature-sensor/LMT84,values.csv,LMT85DCKR: junction_most,confirmed
 temperature-sensor/LMT84,values.csv,LMT85DCKR: slope,confirmed
 temperature-sensor/LMT84,values.csv,LMT85DCKR: table,confirmed
 temperature-sensor/LMT84,values.csv,LMT85DCKR: counts_from,confirmed
-temperature-sensor/LMT84LP,limits.csv,junction,
-temperature-sensor/LMT84LP,values.csv,slope,
-temperature-sensor/LMT84LP,values.csv,error_room,
+temperature-sensor/LMT84LP,limits.csv,junction,confirmed
+temperature-sensor/LMT84LP,values.csv,slope,confirmed
+temperature-sensor/LMT84LP,values.csv,error_room,confirmed
 inductor/XAL1010,source.csv,revision,
 inductor/NRS4018,source.csv,document,confirmed
 inductor/NRS4018,source.csv,revision,confirmed
@@ -564,9 +564,9 @@ diode/BAV99L,case.csv,land_centres,confirmed
 diode/BAV99L,case.csv,land_outer,confirmed
 diode/BAV99L,case.csv,land_length,confirmed
 diode/BAV99L,case.csv,land_width,confirmed
-diode/B540C,source.csv,revision,
-diode/B540C,source.csv,B540C-13-F,
-diode/B540C,values.csv,amps_temperature,
+diode/B540C,source.csv,revision,confirmed
+diode/B540C,source.csv,B540C-13-F,corrected
+diode/B540C,values.csv,amps_temperature,corrected
 diode/B2100,values.csv,amps_temperature,
 tvs/5.0SMDJ,source.csv,revision,confirmed
 tvs/5.0SMDJ,source.csv,5.0SMDJ24A,confirmed
@@ -781,9 +781,9 @@ varistor/V30MLA1210,values.csv,reverse,confirmed
 varistor/V30MLA1210,values.csv,curve,confirmed
 varistor/B72207S0350K101,values.csv,B72207S0350K101: standoff_ac,
 varistor/B72207S0350K101,values.csv,B72207S0250K101: standoff_ac,
-varistor/B72214S0600K101,values.csv,B72214S0600K101: standoff_ac,
-varistor/B72214S0600K101,values.csv,B72214S0400K101: standoff_ac,
-varistor/B72214S0600K101,values.csv,B72214S0300K101: standoff_ac,
+varistor/B72214S0600K101,values.csv,B72214S0600K101: standoff_ac,corrected
+varistor/B72214S0600K101,values.csv,B72214S0400K101: standoff_ac,corrected
+varistor/B72214S0600K101,values.csv,B72214S0300K101: standoff_ac,corrected
 varistor/V33ZA,values.csv,standoff_ac,
 zener/MMBZ52,source.csv,revision,confirmed
 zener/MMBZ52,source.csv,MMBZ5231BLT1G,confirmed
@@ -899,9 +899,9 @@ switch/ESE16J001,limits.csv,ambient,confirmed
 switch/ESE16J001,values.csv,travel,confirmed
 switch/ESE16J001,case.csv,pitch,confirmed
 switch/ESE16J001,case.csv,body_across,confirmed
-switch/EVQP7,source.csv,revision,
-switch/EVQP7,values.csv,positions,
-switch/EVQP7,case.csv,lead_width,
+switch/EVQP7,source.csv,revision,confirmed
+switch/EVQP7,values.csv,positions,confirmed
+switch/EVQP7,case.csv,lead_width,confirmed
 switch/EVQPUJ,source.csv,revision,confirmed
 switch/EVQPUJ,pins.csv,pad 1,confirmed
 switch/EVQPUJ,pins.csv,pad 2,confirmed
@@ -969,9 +969,9 @@ relay/G2RL,values.csv,switch_dc,confirmed
 relay/G2RL,values.csv,load_least,confirmed
 relay/G2RL,values.csv,cycles_loaded,confirmed
 relay/G2RL,case.csv,lead_width,confirmed
-relay/G5RL,values.csv,case_x,
-relay/G5RL,values.csv,case_y,
-relay/G5RL,values.csv,load_least,
+relay/G5RL,values.csv,case_x,confirmed
+relay/G5RL,values.csv,case_y,confirmed
+relay/G5RL,values.csv,load_least,confirmed
 relay/SRD,case.csv,pitch,
 relay/G5V-2,source.csv,document,confirmed
 relay/G5V-2,source.csv,revision,confirmed
@@ -988,9 +988,9 @@ optocoupler/TLP293,source.csv,revision,
 optocoupler/TLP293,limits.csv,junction,
 optocoupler/TLP293,values.csv,transfer_over_current,
 optocoupler/TLP293,values.csv,dark_current,
-optocoupler/TLP385,source.csv,revision,
-optocoupler/TLP385,values.csv,saturation,
-optocoupler/TLP385,values.csv,working_voltage,
+optocoupler/TLP385,source.csv,revision,confirmed
+optocoupler/TLP385,values.csv,saturation,confirmed
+optocoupler/TLP385,values.csv,working_voltage,confirmed
 optocoupler/TLP152,case.csv,height,confirmed
 optocoupler/TLP152,case.csv,land_pitch,confirmed
 optocoupler/TLP152,case.csv,land_centres,confirmed
@@ -1019,12 +1019,12 @@ photorelay/AQY211G2S,case.csv,height,confirmed
 photorelay/AQY211G2S,case.csv,land_centres,corrected
 photorelay/AQY211G2S,case.csv,land_length,corrected
 photorelay/AQY211G2S,case.csv,land_width,corrected
-isolated-converter/B0512S-1WR3,values.csv,load_least,
-isolated-converter/B0512S-1WR3,values.csv,frequency,
-isolated-converter/B0512S-1WR3,case.csv,land_pitch,
-isolated-converter/B0505S-1WR3,values.csv,load_least,
-isolated-converter/B0505S-1WR3,case.csv,pitch,
-isolated-converter/B0505S-1WR3,case.csv,land_pitch,
+isolated-converter/B0512S-1WR3,values.csv,load_least,confirmed
+isolated-converter/B0512S-1WR3,values.csv,frequency,confirmed
+isolated-converter/B0512S-1WR3,case.csv,land_pitch,confirmed
+isolated-converter/B0505S-1WR3,values.csv,load_least,confirmed
+isolated-converter/B0505S-1WR3,case.csv,pitch,confirmed
+isolated-converter/B0505S-1WR3,case.csv,land_pitch,confirmed
 isolated-converter/B1212S-1WR3,case.csv,lead_width,confirmed
 isolated-converter/B1212S-1WR3,case.csv,body_across,confirmed
 isolated-converter/B1212S-1WR3,case.csv,body_along,confirmed
@@ -1042,9 +1042,9 @@ isolated-converter/B0505S-2WR3,lands.csv,pads,corrected
 isolated-converter/B0505S-3WR2,limits.csv,ambient,
 isolated-converter/B0505S-3WR2,lands.csv,pads,
 logic/SN74LVC2G17,case.csv,height,
-logic/SN74AUP1G08,values.csv,supply_current,
-logic/SN74AUP1G08,values.csv,supply_current_step,
-logic/SN74AUP1G08,values.csv,off_current,
+logic/SN74AUP1G08,values.csv,supply_current,corrected
+logic/SN74AUP1G08,values.csv,supply_current_step,corrected
+logic/SN74AUP1G08,values.csv,off_current,corrected
 level-shifter/LSF0108,values.csv,input_current,
 level-shifter/SN74LVC4245A,source.csv,document,confirmed
 level-shifter/SN74LVC4245A,source.csv,revision,confirmed
@@ -1109,9 +1109,9 @@ bipolar/BC847C,source.csv,BC847,confirmed
 bipolar/BC847C,source.csv,BC847A,confirmed
 bipolar/BC847C,source.csv,BC847B,confirmed
 bipolar/BC847C,case.csv,land_pitch,confirmed
-bipolar/BCP53,source.csv,revision,
-bipolar/BCP53,limits.csv,peak-amps,
-bipolar/BCP53,case.csv,pitch,
+bipolar/BCP53,source.csv,revision,confirmed
+bipolar/BCP53,limits.csv,peak-amps,confirmed
+bipolar/BCP53,case.csv,pitch,confirmed
 led/LTST-C295KGKRKT,pins.csv,pad 1,
 led/LTST-C295KGKRKT,pins.csv,pad 2,
 led/LTST-C295KGKRKT,pins.csv,pad 3,

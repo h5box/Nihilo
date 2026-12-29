@@ -1,7 +1,7 @@
 part,item,least,typical,most,unit,condition,page
-B72214S0600K101,standoff_ac,-,60,-,V,-,5
-B72214S0400K101,standoff_ac,-,40,-,V,-,5
-B72214S0300K101,standoff_ac,-,30,-,V,-,3
+B72214S0600K101,standoff_ac,-,-,60,V,-,5
+B72214S0400K101,standoff_ac,-,-,40,V,-,5
+B72214S0300K101,standoff_ac,-,-,30,V,-,3
 B72214S0600K101,varistor,90,100,110,V,it=1mA,6
 B72214S0400K101,varistor,61.2,68,74.8,V,it=1mA,6
 B72214S0300K101,varistor,42.3,47,51.7,V,it=1mA,4

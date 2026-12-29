@@ -35,7 +35,7 @@ all,input_current,-,-,5,uA,pin=D/DE/nRE,8
 THVD1550DR,theta_jb,-,62.0,-,C/W,-,7
 THVD1550DGKR,theta_jb,-,81.3,-,C/W,-,7
 all,theta_jc_bottom,-,-,-,-,-,-
-all,junction_most,-,-,150,C,-,7
+all,junction_most,-,-,-,-,-,-
 all,shutdown_temperature,-,170,-,C,-,8
 all,shutdown_release,-,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-,-
