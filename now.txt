@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-558/638 attacks, about 22 min left, last stimulus s8.torque at -10
-560/638 attacks, about 21 min left, last stimulus s8.low at 135.9
-565/638 attacks, about 20 min left, last stimulus s9.torque at -10
-568/638 attacks, about 19 min left, last stimulus s9.high at 79.51
-573/638 attacks, about 17 min left, last stimulus s10.torque at 10
+160/1632 runs, `everyday` is under way for 39 s
+firmware gone mad: 70 of 102 runs after 7 min, waiting for `everyday` (34 s so far)
+173/1632 runs, `everyday` is under way for 44 s
+firmware gone mad: 74 of 102 runs after 8 min, waiting for `everyday` (33 s so far)
+177/1632 runs, `everyday` is under way for 43 s
