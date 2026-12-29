@@ -454,10 +454,10 @@ temperature-sensor/TMP235,values.csv,TMP235A2DBZR: error_room,confirmed
 temperature-sensor/TMP235,values.csv,TMP235A2DBZR: error,confirmed
 temperature-sensor/TMP235,values.csv,TMP235A4DBZR: error_room,confirmed
 temperature-sensor/TMP235,values.csv,TMP235A4DBZR: error,confirmed
-temperature-sensor/TMP236,source.csv,TMP235A4DBZR,
-temperature-sensor/TMP236,values.csv,TMP236A4DBZR: error,
-temperature-sensor/TMP236,values.csv,time_constant,
-temperature-sensor/TMP236,values.csv,TMP236A2DBZR: error,
+temperature-sensor/TMP236,source.csv,TMP235A4DBZR,confirmed
+temperature-sensor/TMP236,values.csv,TMP236A4DBZR: error,confirmed
+temperature-sensor/TMP236,values.csv,time_constant,corrected
+temperature-sensor/TMP236,values.csv,TMP236A2DBZR: error,confirmed
 temperature-sensor/LM35,source.csv,LM35DZ/NOPB,confirmed
 temperature-sensor/LM35,source.csv,LM35CAZ/NOPB,confirmed
 temperature-sensor/LM35,source.csv,LM35CZ/NOPB,confirmed
@@ -646,10 +646,10 @@ tvs/5.0SMDJ,source.csv,5.0SMDJ170CA,confirmed
 tvs/5.0SMDJ,values.csv,5.0SMDJ24A: clamp,confirmed
 tvs/5.0SMDJ,values.csv,5.0SMDJ58A: clamp,confirmed
 tvs/5.0SMDJ,values.csv,5.0SMDJ48A: clamp,confirmed
-tvs/SP3012-04,values.csv,clamp,
-tvs/SP3012-04,values.csv,capacitance,
-tvs/SP3012-04,lands.csv,pad 3,
-tvs/SP3012-04,lands.csv,pads,
+tvs/SP3012-04,values.csv,clamp,confirmed
+tvs/SP3012-04,values.csv,capacitance,confirmed
+tvs/SP3012-04,lands.csv,pad 3,corrected
+tvs/SP3012-04,lands.csv,pads,corrected
 tvs/PESD24VS2UT,source.csv,document,
 tvs/PESD2CAN,case.csv,pitch,
 tvs/TPD6E05U06,values.csv,forward,
@@ -842,10 +842,10 @@ zener/MMSZ47,case.csv,lead_length,confirmed
 zener/MMSZ47,case.csv,land_centres,confirmed
 zener/MMSZ47,case.csv,land_outer,confirmed
 zener/MMSZ47,case.csv,land_inner,confirmed
-zener/BZX84C,source.csv,BZX84C5V1-7-F,
-zener/BZX84C,source.csv,BZX84C12-7-F,
-zener/BZX84C,source.csv,BZX84C15-7-F,
-zener/BZX84C,case.csv,pitch,
+zener/BZX84C,source.csv,BZX84C5V1-7-F,confirmed
+zener/BZX84C,source.csv,BZX84C12-7-F,confirmed
+zener/BZX84C,source.csv,BZX84C15-7-F,confirmed
+zener/BZX84C,case.csv,pitch,confirmed
 bridge/KBU2510,source.csv,KBU2510,confirmed
 bridge/KBU2510,source.csv,KBU25005,confirmed
 bridge/KBU2510,source.csv,KBU2501,confirmed
@@ -882,10 +882,10 @@ switch/EC11E,values.csv,momentary,confirmed
 switch/EC11E,values.csv,load_least,confirmed
 switch/EC11E,case.csv,body_across,confirmed
 switch/EC11E,case.csv,height,confirmed
-switch/SIQ-02FVS3,source.csv,SIQ-02FVS3,
-switch/SIQ-02FVS3,values.csv,momentary,
-switch/SIQ-02FVS3,case.csv,lead_width,
-switch/SIQ-02FVS3,case.csv,leads_down,
+switch/SIQ-02FVS3,source.csv,SIQ-02FVS3,confirmed
+switch/SIQ-02FVS3,values.csv,momentary,confirmed
+switch/SIQ-02FVS3,case.csv,lead_width,confirmed
+switch/SIQ-02FVS3,case.csv,leads_down,corrected
 switch/SSSS811101,source.csv,revision,confirmed
 switch/SSSS811101,pins.csv,pad M1,confirmed
 switch/SSSS811101,pins.csv,pad M2,confirmed
@@ -984,10 +984,10 @@ relay/G5V-2,case.csv,lead_width,confirmed
 relay/G5V-2,case.csv,leads_down,confirmed
 optocoupler/TLP785,values.csv,saturation,confirmed
 optocoupler/TLP785,case.csv,height,confirmed
-optocoupler/TLP293,source.csv,revision,
-optocoupler/TLP293,limits.csv,junction,
-optocoupler/TLP293,values.csv,transfer_over_current,
-optocoupler/TLP293,values.csv,dark_current,
+optocoupler/TLP293,source.csv,revision,confirmed
+optocoupler/TLP293,limits.csv,junction,confirmed
+optocoupler/TLP293,values.csv,transfer_over_current,confirmed
+optocoupler/TLP293,values.csv,dark_current,confirmed
 optocoupler/TLP385,source.csv,revision,confirmed
 optocoupler/TLP385,values.csv,saturation,confirmed
 optocoupler/TLP385,values.csv,working_voltage,confirmed
@@ -1090,18 +1090,18 @@ bipolar/MMBT5551L,source.csv,MMBT5550LT1G,confirmed
 bipolar/MMBT5551L,source.csv,MMBT5550LT3G,confirmed
 bipolar/MMBT5551L,case.csv,land_length,confirmed
 bipolar/MMBT5551L,case.csv,land_width,confirmed
-bipolar/MMBT3906L,source.csv,revision,
-bipolar/MMBT3906L,limits.csv,junction,
-bipolar/MMBT3906L,case.csv,land_length,
-bipolar/MMBT3906L,case.csv,land_width,
-bipolar/MMBT4401L,source.csv,revision,
-bipolar/MMBT4401L,source.csv,MMBT4401LT1G,
-bipolar/MMBT4401L,source.csv,SMMBT4401LT1G,
-bipolar/MMBT4401L,source.csv,MMBT4401LT3G,
-bipolar/BC846BDW1,source.csv,revision,
-bipolar/BC846BDW1,case.csv,span,
-bipolar/BC846BDW1,case.csv,body_across,
-bipolar/BC846BDW1,case.csv,body_along,
+bipolar/MMBT3906L,source.csv,revision,confirmed
+bipolar/MMBT3906L,limits.csv,junction,confirmed
+bipolar/MMBT3906L,case.csv,land_length,confirmed
+bipolar/MMBT3906L,case.csv,land_width,confirmed
+bipolar/MMBT4401L,source.csv,revision,confirmed
+bipolar/MMBT4401L,source.csv,MMBT4401LT1G,confirmed
+bipolar/MMBT4401L,source.csv,SMMBT4401LT1G,confirmed
+bipolar/MMBT4401L,source.csv,MMBT4401LT3G,confirmed
+bipolar/BC846BDW1,source.csv,revision,confirmed
+bipolar/BC846BDW1,case.csv,span,confirmed
+bipolar/BC846BDW1,case.csv,body_across,confirmed
+bipolar/BC846BDW1,case.csv,body_along,confirmed
 bipolar/BC847C,source.csv,document,confirmed
 bipolar/BC847C,source.csv,revision,confirmed
 bipolar/BC847C,source.csv,"BC847C,215",confirmed
@@ -1112,14 +1112,14 @@ bipolar/BC847C,case.csv,land_pitch,confirmed
 bipolar/BCP53,source.csv,revision,confirmed
 bipolar/BCP53,limits.csv,peak-amps,confirmed
 bipolar/BCP53,case.csv,pitch,confirmed
-led/LTST-C295KGKRKT,pins.csv,pad 1,
-led/LTST-C295KGKRKT,pins.csv,pad 2,
-led/LTST-C295KGKRKT,pins.csv,pad 3,
-led/LTST-C295KGKRKT,pins.csv,pad 4,
-led/19-337,values.csv,19-337C/RSBHGHC-M03/2T:blue: intensity,
-led/19-337,values.csv,19-337C/RSBHGHC-M03/2T:green: intensity,
-led/19-337,values.csv,19-337C/RSBHGHC-M03/2T:red: intensity,
-led/19-337,case.csv,lead_width,
+led/LTST-C295KGKRKT,pins.csv,pad 1,confirmed
+led/LTST-C295KGKRKT,pins.csv,pad 2,confirmed
+led/LTST-C295KGKRKT,pins.csv,pad 3,confirmed
+led/LTST-C295KGKRKT,pins.csv,pad 4,confirmed
+led/19-337,values.csv,19-337C/RSBHGHC-M03/2T:blue: intensity,confirmed
+led/19-337,values.csv,19-337C/RSBHGHC-M03/2T:green: intensity,confirmed
+led/19-337,values.csv,19-337C/RSBHGHC-M03/2T:red: intensity,confirmed
+led/19-337,case.csv,lead_width,confirmed
 led/IR333,case.csv,body_along,
 led/VSMB1940X01,source.csv,VSMB1940X01,
 pump/NMP015KPDC,values.csv,suction,
@@ -1194,14 +1194,14 @@ crystal/NX2016SA,case.csv,NX2016SA-25MHZ-STD-CZS-2: land_pitch,confirmed
 crystal/NX2016SA,case.csv,NX2016SA-25MHZ-STD-CZS-2: land_centres,confirmed
 crystal/NX2016SA,case.csv,NX2016SA-25MHZ-STD-CZS-2: land_length,confirmed
 crystal/NX2016SA,case.csv,NX2016SA-25MHZ-STD-CZS-2: land_width,confirmed
-crystal/NX3215SA,source.csv,document,
-crystal/NX3215SA,source.csv,NX3215SA-32.768K-STD-MUA-8,
-crystal/NX3215SA,values.csv,shunt,
-crystal/NX3215SA,values.csv,turnover,
-oscillator/SG-210STF,source.csv,X1G0041710033,
-oscillator/SG-210STF,source.csv,X1G0041710031,
-oscillator/SG-210STF,values.csv,supply_current,
-oscillator/SG-210STF,values.csv,standby_current,
+crystal/NX3215SA,source.csv,document,confirmed
+crystal/NX3215SA,source.csv,NX3215SA-32.768K-STD-MUA-8,confirmed
+crystal/NX3215SA,values.csv,shunt,confirmed
+crystal/NX3215SA,values.csv,turnover,confirmed
+oscillator/SG-210STF,source.csv,X1G0041710033,confirmed
+oscillator/SG-210STF,source.csv,X1G0041710031,confirmed
+oscillator/SG-210STF,values.csv,supply_current,confirmed
+oscillator/SG-210STF,values.csv,standby_current,confirmed
 oscillator/SG2016CAA,source.csv,document,confirmed
 oscillator/SG2016CAA,source.csv,X1G004801008300,confirmed
 oscillator/SG2016CAA,source.csv,X1G004801008400,confirmed
@@ -1243,10 +1243,10 @@ oscillator/DSC1001,pins.csv,pad 1,confirmed
 oscillator/DSC1001,limits.csv,absolute,confirmed
 oscillator/DSC1001,limits.csv,over-supply,confirmed
 oscillator/DSC1001,values.csv,counts_from,confirmed
-gate-driver/IR2184,limits.csv,absolute IN,
-gate-driver/IR2184,limits.csv,absolute nSD,
-gate-driver/IR2184,limits.csv,operating IN,
-gate-driver/IR2184,limits.csv,operating nSD,
+gate-driver/IR2184,limits.csv,absolute IN,confirmed
+gate-driver/IR2184,limits.csv,absolute nSD,confirmed
+gate-driver/IR2184,limits.csv,operating IN,confirmed
+gate-driver/IR2184,limits.csv,operating nSD,confirmed
 gate-driver/2EDL8124G,source.csv,revision,confirmed
 gate-driver/2EDL8124G,values.csv,sink_current,confirmed
 gate-driver/TC4427A,limits.csv,watts,confirmed
@@ -1290,10 +1290,10 @@ mosfet/BSC016N06NS,case.csv,land_length,confirmed
 mosfet/BSC016N06NS,case.csv,land_width,confirmed
 mosfet/BSC016N06NS,case.csv,land_below_across,confirmed
 mosfet/BSC016N06NS,case.csv,land_below_along,confirmed
-mosfet/BSC040N10NS5,values.csv,gate_charge,
-mosfet/BSC040N10NS5,case.csv,land_length,
-mosfet/BSC040N10NS5,case.csv,land_width,
-mosfet/BSC040N10NS5,case.csv,land_below_across,
+mosfet/BSC040N10NS5,values.csv,gate_charge,confirmed
+mosfet/BSC040N10NS5,case.csv,land_length,confirmed
+mosfet/BSC040N10NS5,case.csv,land_width,confirmed
+mosfet/BSC040N10NS5,case.csv,land_below_across,confirmed
 mosfet/BSC070N10NS5,source.csv,revision,confirmed
 mosfet/BSC070N10NS5,source.csv,BSC070N10NS5,confirmed
 mosfet/BSC070N10NS5,case.csv,span,confirmed

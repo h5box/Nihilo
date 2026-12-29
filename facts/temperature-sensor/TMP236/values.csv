@@ -20,7 +20,7 @@ all,load_capacitance,-,-,1000,pF,-,5
 all,output_ohms,-,20,-,ohm,f=100Hz,5
 all,supply_current,-,10,15,uA,-,5
 all,startup_time,-,800,-,us,-,5
-all,time_constant,-,1.3,-,s,;SC70 only 30C air to +125C fluid bath,5
+all,time_constant,-,-,-,-,-,-
 all,theta_jb,-,146,-,C/W,;table heading says TMP235,4
 all,theta_jc_bottom,-,-,-,-,-,-
 all,junction_most,-,-,150,C,-,4
