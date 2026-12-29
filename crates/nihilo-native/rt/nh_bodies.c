@@ -931,7 +931,9 @@ static void answers(const nh_link *l, const nh_bodies *b, const coming *c, doubl
 /* `out` is for lending and may be NULL. */
 static void feel(const nh_machine *m, const nh_bodies *b, double h, double *inertia, double *acceleration,
                  nh_lent *out) {
+    /* Of these there is one: with two, most of the stack that Windows and a page give a program was gone. */
     coming c;
+    bool leans[NH_LINKS] = {false};
     foresee(m, b, h, -1, &c);
     /* What is left in the matrix is what the last speeds were found with. */
     factor(&c.n);
@@ -943,24 +945,28 @@ static void feel(const nh_machine *m, const nh_bodies *b, double h, double *iner
         answers(l, b, &c, h, k, &inertia[k], &acceleration[k]);
         if (!out)
             continue;
-        double load = inertia[k], pace = acceleration[k], rests = 0;
+        double rests = 0;
         /* Behind a gear that gives way the motor feels the stop through the gear. */
         const int in_the_way[] = {c.wall[k], c.thing[k]};
-        bool leans = false;
         for (int i = 0; i < 2 && !elastic(l); i++) {
             const row *stop = in_the_way[i] < 0 ? NULL : &c.rows[in_the_way[i]];
             if (!stop || pushes(stop, c.v, c.n.dofs) == 0)
                 continue;
-            leans = true;
+            leans[k] = true;
             rests += stop->side * stop->start > 0 ? stop->start / l->ratio : 0;
         }
-        if (leans) {
-            coming free;
-            foresee(m, b, h, k, &free);
-            factor(&free.n);
-            answers(l, b, &free, h, k, &load, &pace);
-        }
-        out[k].load_inertia = load, out[k].load = load * pace + rests;
+        out[k].load_inertia = inertia[k], out[k].load = leans[k] ? rests : inertia[k] * acceleration[k] + rests;
+    }
+    /* What leans on something answers as if nothing were there, and pushes besides with what it leans on, which `load`
+     * has. */
+    for (int k = 0; k < m->links; k++) {
+        if (!leans[k])
+            continue;
+        double load, pace;
+        foresee(m, b, h, k, &c);
+        factor(&c.n);
+        answers(&m->link[k], b, &c, h, k, &load, &pace);
+        out[k].load_inertia = load, out[k].load += load * pace;
     }
 }
 

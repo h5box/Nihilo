@@ -44,8 +44,8 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 2. **Speed.** A second of the arm takes some 130 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
    of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo view --page` moves a machine with joints of a few numbers
    (`nh_reduced`), and `nihilo sim` has the hardest seconds of a large one judged by the full joint, and whoever leads them played against joints of a few numbers. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
-3. **More joints.** `joint-group` takes eight, and one bus reaches eight 700 times a second at 80 % load. A humanoid needs several buses that keep one time.
-   [registry/firmware/joint-group/joint_group.h; docs/JOINT.md]
+3. **More joints.** `firmware/joint-buses` leads 32 on four buses of two chips by one beat, against joints played by a model; two whole joints with motors do it in
+   `examples/joint24/pair`. Open: the same with 32 whole boards, with crystals and motors that differ, and on real chips. [docs/JOINT.md, "More joints than one bus can bear"]
 4. **The machine as a whole**: `safety`, cost, the current of its supply, tolerances, shorts between wires, a joint that somebody throws. [docs/LIMITS.md, "Machines"]
 5. **The main computer.** The lines for Linux in `examples/brain` have run on no module. [its README, "What nobody has checked"]
 6. **Two grounds**, for buses on long cables. It touches every crate. [OLD/later.md, 12]
