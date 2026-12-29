@@ -6,3 +6,6 @@
 1 m-grip judge 25bb1a0a9f51535873c21ea5056ae1ca1ae4fd25 examples/blower/grip fab
 4 m-window-box judge c556ca41d5b16313c57e20fd615759de42515bd1 examples/blind/roof-window/window fab
 4 m-wall-box judge c556ca41d5b16313c57e20fd615759de42515bd1 examples/blind/roof-window/wall fab
+5 router-warm test 7f51e342c294466c10af0593c33a0a1e6734cf25 -p nihilo-fab
+5 router-warm-n test 7f51e342c294466c10af0593c33a0a1e6734cf25 -p nihilo
+5 router-kept-x stop router-kept-n
