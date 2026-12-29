@@ -1,6 +1,6 @@
 m-two-supplies: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blocks/two-supplies fab
-the undisturbed device: 2 of 5 runs
-the undisturbed device: 3 of 5 runs
-the undisturbed device: 4 of 5 runs
-the undisturbed device: 4 of 5 runs after 2 min, waiting for `works` (81 s so far)
-looking for the moments at which an attack hurts most
+what the device does by itself when the world changes: 6 of 10 runs
+what the device does by itself when the world changes: 7 of 10 runs
+what the device does by itself when the world changes: 8 of 10 runs
+what the device does by itself when the world changes: 8 of 10 runs after 3 min, waiting for `works` (72 s so far)
+what the device does by itself when the world changes: 9 of 10 runs
