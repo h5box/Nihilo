@@ -2,7 +2,7 @@
 - Operating junction temperature contradiction: p1, p4 (6.1/6.3), p5 header, and p15 specify TJ = -40 to 105 C, while the `TJ` row inside table 6.5 (p5) prints -40 to 125 C. Entered -40C..105C from Recommended Operating Conditions (p4).
 - Quiescent current: p1 headline states 500 nA, while table 6.5 (p5) gives IGND = 420 nA typ / 800 nA max at IOUT = 0 mA. Used table 6.5.
 - Dropout voltage: table 6.5 (p5) gives 130 mV typ / 250 mV max at 150 mA; p1 additionally cites 175 mV at 85 C (not in table). Note (1): not measured for VOUT(nom) <= 2.3 V.
-- DC output accuracy `Over VIN, IOUT, temperature` (p5) prints `+/-2.0%` in the TYP column; stripped `+/-` per rule (`2.0`). Line and load regulation also print `+/-1.0%` in TYP without a UNIT column entry.
+- DC output accuracy `Over VIN, IOUT, temperature` (p5) prints `+/-2.0%` in the TYP column alongside MIN `-3.0%` / MAX `3.0%`; left `typical` as `-` (rule 1.4 treats tolerance `+/-` as `-2..2`, not `+2.0`). Line and load regulation also print `+/-1.0%` in TYP without a UNIT column entry.
 - Shutdown current: entered `ISHDN(GND)` (18 nA typ / 150 nA max, p5); table 6.5 also lists `ISHDN(OUT)` output leakage of 137 nA typ / 500 nA max (VIN open, VEN = 0.4 V, VOUT = VOUT(nom)).
 - No output pulldown/discharge circuitry (p1, p9). PMOS pass element has a built-in body diode conducting when VOUT > VIN with no internal current limit (p9, 7.3.1), so `reverse` = `diode`.
 - Output capacitor: minimum 1.0 uF with ESR < 1.0 ohm (p11, 8.2.1.1); Fig 1 (p1) and Fig 19 (p11) show 2.2 uF typical, whereas EC table header (p5) and Fig 18 (p10) use 1.0 uF.

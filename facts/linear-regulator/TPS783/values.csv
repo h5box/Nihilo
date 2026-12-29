@@ -1,6 +1,6 @@
 item,least,typical,most,unit,condition,page
 output_voltage,-,3.0,-,V,-,6
-output_tolerance,-3.0,2.0,3.0,%,vin=vout+0.5V..5.5V iout=100uA..150mA,5
+output_tolerance,-3.0,-,3.0,%,vin=vout+0.5V..5.5V iout=100uA..150mA,5
 reference_voltage,-,-,-,-,-,-
 adjust_current,-,-,-,-,-,-
 adjust_range,-,-,-,-,-,-

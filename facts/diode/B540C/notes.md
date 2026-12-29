@@ -2,7 +2,7 @@
 - Ordering table on p.1 prints only the template `B5xxC-13-F` (footnote gives example `B520C-13-F`); only the target `B540C-13-F` is listed in `source.csv`. Automotive `B520CQ-B560CQ` are on a separate datasheet.
 - Misprint in Fig. 2 (and Fig. 5) on p.2–3: x-axis is labeled `VR, INSTANTANEOUS REVERSE VOLTAGE (V)` from 20 to 100, but actually represents % of rated peak reverse voltage (B520C–B540C are 20–40 V). Thus `reverse_curve` at 1/5 of 40 V (`8V`) is read at x = 20.
 - `reverse` table on p.2 states `TA = +25°C` / `TA = +100°C` with Note 6 (short duration pulse test to minimize self-heating), recorded under `tj=25C` / `tj=100C`.
-- `amps_temperature` (110 C, `where=lead`) is read from the knee of Fig. 7 DC forward current derating vs terminal temperature `TT` (p.3, Note 7: FR-4 1"x1", 2 oz, 0.56"x0.73" copper pad).
+- `amps_temperature` is left `-` (per §1.3, curves count only for items marked `curve`; p.2 Maximum Ratings gives no `TT` row condition, only header `@TA = +25°C`). Fig. 7 knee is at `110 °C` vs `TT` (p.3, Note 7: FR-4 1"x1", 2 oz, 0.56"x0.73" copper pad).
 - `theta-ja` (50 C/W) assumes 8.0 mm2 (0.033 mm thick) copper pads (Note 5, p.2). `theta_jl` records `RthetaJT` (junction to terminal, 10 C/W).
 - For capacitive loads, derate average forward current `IO` by 20% (p.2).
 - `case.csv`: Diodes Inc SMC drawing omits a pitch; unmapped dimensions are lead thickness `D` = 0.15–0.31 mm and standoff `G` = 0.10–0.20 mm.

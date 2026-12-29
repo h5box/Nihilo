@@ -4,7 +4,7 @@
 - `output_voltage` is `-`: adjustable 0.8–5.0 V via external resistors (`adjust_range`), or 0.8–3.95 V via ANY-OUT pins (`50mV`–`1.6V`, entered as `analog` resistor-ladder taps per p. 16 block diagram).
 - `dropout` on p. 5 lists three 4 A lines: `VIN=1.4 V` (215/320 mV, entered), `VIN=5.5 V` (325/500 mV), and `VIN=1.1 V, VBIAS=5.0 V` (150/240 mV).
 - `load_regulation` on p. 5 lists three `5 mA..4 A` lines: with `BIAS` (0.07 mV/A, entered), `BIAS=open, VOUT=0.8 V` (0.08 mV/A), and `VOUT=5.0 V` (0.4 mV/A).
-- `output_capacitor` NOM is printed as `47 || 10 || 10 µF` (summed to 67 µF) for optimal PSRR at 400–700 kHz; `output_esr` is qualitative only ("low ESR ceramic").
+- `output_capacitor` NOM is printed as `47 || 10 || 10 µF` (p4, footnote 3) for optimal PSRR at 400–700 kHz and >= 22 µF effective capacitance (p20); left `typical` as `-` per Rule 1 (no adding, and `linear-regulator` does not ask to sum parallel caps). `output_esr` is qualitative only ("low ESR ceramic").
 - Active discharge is described qualitatively as "several hundred ohms" (p. 18), so `discharge_ohms` is `-`. Reverse current flows when `VOUT > VIN + 0.3 V` (limit to 10% of rated current, p. 18, 32).
 - `startup_time` is `-` (programmable via `CNR/SS`: `tSS = (VNR/SS * CNR/SS) / INR/SS`, p. 21). `RGR-20` thermal pad (`EP`) is internally connected to `GND` and must be soldered to PCB ground.
 - Package Option Addendum (10-Nov-2025, p. 41) also lists `.A` and `G4` variants (`TPS7A8500RGRR.A`, `TPS7A8500RGRT.A`, `TPS7A8500RGRTG4`, `TPS7A8500RGRTG4.A`), omitted per `forms.md`.

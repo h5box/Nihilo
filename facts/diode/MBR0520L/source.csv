@@ -7,7 +7,7 @@ date,"October, 2024",,,,,1
 address,https://www.onsemi.com/download/data-sheet/pdf/mbr0520lt1-d.pdf,,,,,-
 sha256,ff95d7131c7090ae85bbb21b529c2c862395e201fd4b8789943f83d40dec6139,,,,,-
 pages,5,,,,,-
-number,MBR0520LT1G,SOD-123,-65C..125C,reel 3000,-,1
-number,SBR80520LT1G,SOD-123,-65C..125C,reel 3000,-,1
-number,MBR0520LT3G,SOD-123,-65C..125C,reel 10000,-,1
-number,SBR80520LT3G,SOD-123,-65C..125C,reel 10000,-,1
+number,MBR0520LT1G,SOD-123,-,reel 3000,-,1
+number,SBR80520LT1G,SOD-123,-,reel 3000,-,1
+number,MBR0520LT3G,SOD-123,-,reel 10000,-,1
+number,SBR80520LT3G,SOD-123,-,reel 10000,-,1

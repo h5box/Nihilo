@@ -2,12 +2,12 @@ item,least,typical,most,unit,condition,page
 kind,-,shunt,-,-,-,1
 output_voltage,-,1.233,-,V,-; VREF adjustable tol +-6.2mV at 25C +-14mV full range,9
 accuracy,-0.5,-,0.5,%,-; p9 prints +-6.2mV at 25C +-14mV full range,1
-drift,-,15,100,ppm/C,-; IZ=1mA VZ=5V full range,9
+drift,-,20,100,ppm/C,-; typ IZ=10mA 25C first printed; max IZ=1mA VZ=5V full range,9
 adjust_range,1.225,-,10,V,-,1
 reference_current,-,60,120,nA,-; 25C max=100nA,9
 sink_current,-,-,-,-,-,-
-load_regulation,-,-,-,-,iout=-,-
-line_regulation,-,-,-,-,vin=-,-
+load_regulation,-,0.7,2,mV,iout=..1mA; dVREF/dIZ IZmin<IZ<1mA,9
+line_regulation,-2.5,-1.55,-,mV/V,vin=-; dVREF/dVKA IZ=1mA (-2.5 in MAX col),9
 dropout,-,-,-,-,iout=-,-
 short_current,-,-,-,-,-,-
 quiescent_current,-,-,-,-,-,-

@@ -6,5 +6,5 @@
 - Soft-start steps current limit from `ILIM/4` (256 cycles) to `ILIM/2` (256 cycles) then full `ILIM`; no time value is printed.
 - Actual peak inductor current exceeds `ILIM` due to ~100 ns propagation delay: `Ipeak = ILIM + (VIN/L)*100 ns` (p9); eq. (1) labels `TPS61040-Q1`/`TPS61041-Q1` in this revision.
 - `EN` must not be left floating (p3, p10); no conductive disconnect on shutdown (output follows input through inductor + external Schottky diode).
-- `VUVLO` (1.5 V typ, 1.7 V max) has no separate rising/falling or hysteresis printed; placed in `lockout_rise`.
+- `VUVLO` (1.5 V typ, 1.7 V max, p5) has no rising/falling label in the table; placed in `lockout_fall` because section 6.3.4 (p10) states it turns the main switch off below the threshold (typ 1.5 V).
 - Thermal shutdown (168 C typ, 25 C hysteresis, p10) is statistical and not production tested; `DBV` has no exposed pad (`RthetaJC(bot)` is `-`).

@@ -7,10 +7,10 @@ date,-,,,,,-
 address,https://docs.rs-online.com/21a3/A700000009269579.pdf,,,,,-
 sha256,39693c0aace78cc4837145693e654df682d556053c6d6ace66f2be01d6e093b8,,,,,-
 pages,3,,,,,-
-number,GBU810,GBU,-55C..150C,tube 20,-,2
-number,GBU8005,GBU,-55C..150C,tube 20,volts=50V,2
-number,GBU801,GBU,-55C..150C,tube 20,volts=100V,2
-number,GBU802,GBU,-55C..150C,tube 20,volts=200V,2
-number,GBU804,GBU,-55C..150C,tube 20,volts=400V,2
-number,GBU806,GBU,-55C..150C,tube 20,volts=600V,2
-number,GBU808,GBU,-55C..150C,tube 20,volts=800V,2
+number,GBU810,GBU,-,tube 20,-,2
+number,GBU8005,GBU,-,tube 20,volts=50V,2
+number,GBU801,GBU,-,tube 20,volts=100V,2
+number,GBU802,GBU,-,tube 20,volts=200V,2
+number,GBU804,GBU,-,tube 20,volts=400V,2
+number,GBU806,GBU,-,tube 20,volts=600V,2
+number,GBU808,GBU,-,tube 20,volts=800V,2

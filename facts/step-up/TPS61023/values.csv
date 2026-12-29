@@ -27,8 +27,8 @@ compensation,-,inside,-,-,-,8
 amplifier_gm,-,-,-,-,-,-
 power_gm,-,-,-,-,-,-
 inductor,-,1,-,uH,-,12
-input_capacitor,-,10,-,uF,-,12
-output_capacitor,-,44,-,uF,-; 2 x 22 uF,12
+input_capacitor,1.0,4.7,-,uF,-; effective capacitance,4
+output_capacitor,4,10,1000,uF,-; effective capacitance,4
 enable_high,-,-,-,-,-,-
 enable_low,-,-,-,-,-,-
 enable_rise,-,-,1.2,V,-,5

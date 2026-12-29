@@ -14,7 +14,7 @@ short_delay,125,250,375,us,-,8
 charge_trip,-,4,-,mV,-,3
 charge_delay,5.6,8,10.5,ms,-,8
 on_ohms,-,-,-,-,-,-
-supply_current,-,4,6,uA,; UVP < VDD < 3.9V,6
+supply_current,-,5,8,uA,; VDD > 4.0V,6
 empty_current,-,-,0.1,uA,; VPACK < VBAT VDD=1.5V,6
 flat_charging,-,yes,-,-,-,1
 output_high_ohms,-,-,-,-,-,-

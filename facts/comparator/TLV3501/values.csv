@@ -6,7 +6,7 @@ offset_hot,-,-,-,-,-,-
 hysteresis,-,6,-,mV,-,5
 bias_current,-,2,10,pA,-,5
 common_low,-0.2,-,-,V,-,5
-common_high,-,-,0.2,V,-,5
+common_high,-,-,-0.2,V,-,5
 delay_falling,-,4.5,7,ns,overdrive=20mV,6
 delay_falling,-,7.5,12,ns,overdrive=5mV,6
 delay_rising,-,4.5,7,ns,overdrive=20mV,6

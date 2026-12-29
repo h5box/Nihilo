@@ -10,8 +10,8 @@ pull_in,-,-,3.50,V,-,1
 drop_out,0.25,-,-,V,-,1
 coil_most,-,-,6.0,V,-,1
 contact_ohms,-,-,100,mohm,-,1
-switch_dc,-,-,5,A,v=30V,1
-switch_ac,-,-,5,A,v=250V,1
+switch_dc,-,5,-,A,v=30V,1
+switch_ac,-,5,-,A,v=250V,1
 operate_time,-,-,10,ms,-,1
 release_time,-,-,5,ms,-,1
 load_least,10,-,-,mA,v=5V,1

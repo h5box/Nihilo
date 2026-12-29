@@ -11,7 +11,7 @@ delay_falling,-,300,-,ns,overdrive=ttl,7
 delay_falling,-,1000,-,ns,overdrive=5mV; input step 100mV,7
 delay_rising,-,300,-,ns,overdrive=ttl,7
 delay_rising,-,1000,-,ns,overdrive=5mV; input step 100mV,7
-output_low,-,110,400,mV,isink=4mA,6
+output_low,-,110,550,mV,isink=4mA; typ 25C max -40C..85C,6
 output_high,-,-,-,-,isource=,-
 supply_current,-,400,800,uA,"-; VS 5V typ (25C), VS 36V max (-40C..85C)",6
 supply_current_of,-,all,-,-,-,6

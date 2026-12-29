@@ -14,7 +14,7 @@ line_regulation,-,0.0035,-,mV/V,vin=1.4V..6.5V,5
 load_regulation,-,0.07,-,mV/A,iout=5mA..4A; vin=1.1V vbias=3.0V..6.5V,5
 startup_time,-,-,-,-,-,-
 input_capacitor,10,47,-,uF,-,4
-output_capacitor,47,67,-,uF,-,4
+output_capacitor,47,-,-,uF,-,4
 output_esr,-,-,-,-,-,-
 discharge_ohms,-,-,-,-,-,-
 reverse,-,diode,-,-,-,18

@@ -286,8 +286,8 @@ efuse/TPS26636,source.csv,TPS26631PWPT,corrected
 efuse/TPS26636,source.csv,TPS26637PWPR,corrected
 efuse/TPS26636,values.csv,enable_ohms,corrected
 efuse/TPS26636,values.csv,lockout_hysteresis,corrected
-efuse/TPS1663,values.csv,lockout_rise,
-efuse/TPS1663,values.csv,lockout_fall,
+efuse/TPS1663,values.csv,lockout_rise,confirmed
+efuse/TPS1663,values.csv,lockout_fall,confirmed
 efuse/TPS16412,values.csv,fast_trip,confirmed
 efuse/TPS16412,values.csv,fast_delay,confirmed
 efuse/TPS16412,values.csv,reverse,confirmed
@@ -311,23 +311,23 @@ load-switch/TPS22916,case.csv,lead_length,confirmed
 load-switch/TPS27S100,values.csv,limit_delay,corrected
 load-switch/TPS27S100,values.csv,shutdown_release,corrected
 load-switch/TPS4H160-Q1,values.csv,limit_delay,confirmed
-step-up/TPS61178,values.csv,inductor,
-step-up/TPS61178,values.csv,enable_open,
-step-up/TPS61178,lands.csv,pad 6,
-step-up/TPS61178,lands.csv,pad 7,
-step-up/TPS61178,lands.csv,pad 8,
-step-up/TPS61023,values.csv,input_capacitor,
-step-up/TPS61023,values.csv,output_capacitor,
-step-up/TPS61040,values.csv,lockout_rise,
-step-up/TPS61040,values.csv,lockout_fall,
-step-up/TPS61085,values.csv,enable_current,
-step-up/TPS61175,values.csv,quiescent_current,
-step-up/TPS61175,values.csv,output_capacitor,
-step-up/TPS61222,source.csv,TPS61220DCKR,
-step-up/TPS61222,source.csv,TPS61220DCKT,
-step-up/TPS61222,limits.csv,ambient,
-step-up/TPS61222,values.csv,limit_kind,
-step-up/TPS61222,values.csv,light_load,
+step-up/TPS61178,values.csv,inductor,corrected
+step-up/TPS61178,values.csv,enable_open,confirmed
+step-up/TPS61178,lands.csv,pad 6,confirmed
+step-up/TPS61178,lands.csv,pad 7,confirmed
+step-up/TPS61178,lands.csv,pad 8,confirmed
+step-up/TPS61023,values.csv,input_capacitor,corrected
+step-up/TPS61023,values.csv,output_capacitor,corrected
+step-up/TPS61040,values.csv,lockout_rise,corrected
+step-up/TPS61040,values.csv,lockout_fall,corrected
+step-up/TPS61085,values.csv,enable_current,corrected
+step-up/TPS61175,values.csv,quiescent_current,confirmed
+step-up/TPS61175,values.csv,output_capacitor,confirmed
+step-up/TPS61222,source.csv,TPS61220DCKR,confirmed
+step-up/TPS61222,source.csv,TPS61220DCKT,confirmed
+step-up/TPS61222,limits.csv,ambient,confirmed
+step-up/TPS61222,values.csv,limit_kind,confirmed
+step-up/TPS61222,values.csv,light_load,confirmed
 step-up/ME2108,pins.csv,pad 2,corrected
 step-up/ME2108,pins.csv,pads,corrected
 step-up/ME2108,limits.csv,absolute,corrected
@@ -335,317 +335,317 @@ step-up/ME2108,limits.csv,operating,corrected
 step-up/ME2108,values.csv,output_capacitor,confirmed
 step-up/ME2108,values.csv,lockout_rise,corrected
 step-up/ME2108,case.csv,pads,corrected
-step-up/MCP1640,limits.csv,operating VIN,
-step-up/MCP1640,limits.csv,over-supply,
-step-up/MCP1640,values.csv,on_time_least,
-step-up/MCP1640,values.csv,input_capacitor,
-step-up/MCP1640,values.csv,output_capacitor,
-step-up/MCP1640,values.csv,counts_from,
-buck-boost/TPS63051,values.csv,input_capacitor,
-buck-boost/TPS63051,values.csv,output_capacitor,
-buck-boost/TPS63810,values.csv,input_capacitor,
-buck-boost/TPS63810,values.csv,shutdown_release,
-buck-boost/TPS63810,case.csv,land_pitch,
-buck-boost/TPS63810,case.csv,land_length,
-buck-boost/TPS63810,case.csv,land_width,
-buck-boost/TPS63810,lands.csv,pads,
-buck-boost/TPS63802,limits.csv,operating,
-buck-boost/TPS63802,values.csv,output_capacitor,
-linear-regulator/TPS7A24,values.csv,TPS7A2401DBVR: output_voltage,
-linear-regulator/TPS7A24,values.csv,TPS7A2401DBVR: reference_voltage,
-linear-regulator/TPS7A4001,values.csv,current_limit,
-linear-regulator/TPS7A85,values.csv,output_capacitor,
-linear-regulator/TPS74401,limits.csv,operating BIAS,
-linear-regulator/TPS74401,values.csv,load_regulation,
-linear-regulator/SPX3819,limits.csv,ambient,
-linear-regulator/TPS783,values.csv,output_tolerance,
-linear-regulator/TLV1117LV,pins.csv,pads,
-linear-regulator/TLV1117LV,values.csv,output_capacitor,
-cell/INR18650-P26A,source.csv,revision,
-cell/123,values.csv,discharge_curve,
-cell/NH12-850,source.csv,document,
-cell/NH12-850,values.csv,discharge_curve,
-charger/BQ24040,values.csv,slow_current,
-charger/BQ24040,values.csv,end_current,
-charger/BQ24040,values.csv,again_threshold,
-charger/BQ24040,values.csv,standby_current,
-charger/BQ24040,values.csv,input_capacitor,
-charger/BQ24040,values.csv,output_capacitor,
-charger/BQ25306,pins.csv,pad 13,
-charger/BQ25306,pins.csv,pad 14,
-charger/BQ25306,pins.csv,pad 16,
-charger/BQ25306,limits.csv,junction,
-charger/BQ25306,values.csv,slow_threshold,
-charger/BQ25171,values.csv,dropout,
-charger/MCP73833,limits.csv,absolute VDD,
-charger/MCP73833,values.csv,output_capacitor,
-charger/BQ24074,values.csv,end_current,
-charger/BQ24074,values.csv,charge_current,
-charger/CN3767,source.csv,CN3767,
-charger/CN3767,values.csv,battery_drain,
-charger/CN3765,source.csv,CN3765,
-charger/CN3765,limits.csv,absolute BAT,
-charger/CN3765,limits.csv,absolute CSP,
-charger/CN3765,values.csv,current_constant,
-charger/CN3765,values.csv,input_capacitor,
-charger/CN3765,values.csv,output_capacitor,
-charger/CN3765,values.csv,lockout_rise,
-charger/CN3765,values.csv,lockout_fall,
-cell-protector/HY2213,values.csv,empty_current,
-cell-protector/BQ2980,values.csv,supply_current,
-cell-protector/BQ77905,limits.csv,operating,
-cell-protector/BQ77905,values.csv,full,
-cell-protector/BQ77905,values.csv,empty,
-cell-protector/BQ77905,values.csv,discharge_trip,
-cell-protector/BQ77905,values.csv,short_trip,
-cell-protector/BQ77905,values.csv,output_high_ohms,
-op-amp/LM358B,values.csv,swing_low,
-op-amp/OPA2188,values.csv,gain,
-op-amp/OPA2188,values.csv,counts_from,
-op-amp/OPA350,limits.csv,absolute,
-op-amp/OPA388,pins.csv,pad 3,
-op-amp/OPA388,pins.csv,pad 4,
-op-amp/OPA388,limits.csv,over-supply,
-op-amp/OPA388,values.csv,counts_from,
-comparator/LM393B,values.csv,output_low,
-comparator/LM339,source.csv,LM2901DR,
-comparator/LM339,source.csv,LM2901VQDR,
-comparator/TLV3501,pins.csv,pad 1,
-comparator/TLV3501,pins.csv,pad 3,
-comparator/TLV3501,limits.csv,over-supply,
-comparator/TLV3501,values.csv,common_high,
-comparator/TLV3501,values.csv,supply_current_of,
-comparator/TLV3501,values.csv,counts_from,
-reference/REF20,values.csv,line_regulation,
-reference/REF33,values.csv,drift,
-reference/REF33,values.csv,line_regulation,
-reference/LM4041,values.csv,accuracy,
-reference/LM4041,values.csv,drift,
-reference/LM4041,values.csv,load_regulation,
-reference/LM4041,values.csv,line_regulation,
-reference/LM4041,values.csv,output_capacitor,
-reference/ADR4525,source.csv,document,
-reference/ADR4525,source.csv,ADR4525ARZ,
-reference/ADR4525,source.csv,ADR4525ARZ-R7,
-supervisor/TPS3700,values.csv,delay,
-supervisor/TPS3700,case.csv,height,
-supervisor/TLV840,limits.csv,junction,
-supervisor/TLV840,values.csv,junction_most,
-supervisor/MAX706,limits.csv,MAX706SESA+T: operating VCC,
-supervisor/MAX706,limits.csv,watts,
-supervisor/MAX706,limits.csv,MAX706TESA+T: operating VCC,
-supervisor/MAX706,values.csv,MAX706SESA+T: output_low,
-supervisor/MAX706,values.csv,MAX706SESA+T: output_high,
-supervisor/MAX706,values.csv,valid_from,
-supervisor/MAX706,values.csv,input_high,
-supervisor/MAX706,values.csv,input_low,
-supervisor/MAX706,values.csv,MAX706SESA+T: input_high,
-supervisor/MAX706,values.csv,MAX706SESA+T: input_low,
-supervisor/MAX706,values.csv,MAX706TESA+T: output_low,
-supervisor/MAX706,values.csv,MAX706TESA+T: output_high,
-supervisor/MAX706,values.csv,MAX706TESA+T: input_high,
-supervisor/MAX706,values.csv,MAX706TESA+T: input_low,
-supervisor/MAX16054,values.csv,output_high,
-temperature-sensor/TMP235,source.csv,TMP236A2DBZR,
-temperature-sensor/TMP235,source.csv,TMP236A2DBZT,
-temperature-sensor/TMP235,source.csv,TMP236A2DCKR,
-temperature-sensor/TMP235,source.csv,TMP236A2DCKT,
-temperature-sensor/TMP235,values.csv,TMP235A2DBZR: error_room,
-temperature-sensor/TMP235,values.csv,TMP235A2DBZR: error,
-temperature-sensor/TMP235,values.csv,TMP235A4DBZR: error_room,
-temperature-sensor/TMP235,values.csv,TMP235A4DBZR: error,
-temperature-sensor/TMP236,source.csv,TMP235A4DBZR,
-temperature-sensor/TMP236,values.csv,TMP236A4DBZR: error,
-temperature-sensor/TMP236,values.csv,time_constant,
-temperature-sensor/TMP236,values.csv,TMP236A2DBZR: error,
-temperature-sensor/LM35,source.csv,LM35DZ/NOPB,
-temperature-sensor/LM35,source.csv,LM35CAZ/NOPB,
-temperature-sensor/LM35,source.csv,LM35CZ/NOPB,
-temperature-sensor/LM35,source.csv,LM35DZ/LFT4,
-temperature-sensor/LM35,values.csv,slope,
-temperature-sensor/LMT70,limits.csv,junction,
-temperature-sensor/LMT70,values.csv,error_room,
-temperature-sensor/LMT70,values.csv,line_regulation,
-temperature-sensor/LMT70,values.csv,junction_most,
-temperature-sensor/LMT70,case.csv,span_along,
-temperature-sensor/LMT70,case.csv,lead_width,
-temperature-sensor/LMT70,case.csv,land_pitch,
-temperature-sensor/LMT70,case.csv,land_centres,
-temperature-sensor/LMT70,case.csv,land_length,
-temperature-sensor/LMT70,case.csv,land_width,
-temperature-sensor/LMT70,lands.csv,pads,
-temperature-sensor/LMT84,limits.csv,LMT85DCKR: amps,
-temperature-sensor/LMT84,limits.csv,LMT85DCKR: absolute OUT,
-temperature-sensor/LMT84,limits.csv,LMT85DCKR: absolute VDD,
-temperature-sensor/LMT84,limits.csv,LMT85DCKR: operating VDD,
-temperature-sensor/LMT84,limits.csv,LMT85DCKR: theta-ja,
-temperature-sensor/LMT84,limits.csv,LMT85DCKR: junction,
-temperature-sensor/LMT84,limits.csv,LMT85DCKR: ambient,
-temperature-sensor/LMT84,limits.csv,LMT85DCKR: esd-hbm,
-temperature-sensor/LMT84,limits.csv,LMT85DCKR: over-supply,
-temperature-sensor/LMT84,values.csv,LMT84DCKR: error,
-temperature-sensor/LMT84,values.csv,LMT85DCKR: at_zero,
-temperature-sensor/LMT84,values.csv,LMT85DCKR: at_room,
-temperature-sensor/LMT84,values.csv,LMT85DCKR: error,
-temperature-sensor/LMT84,values.csv,LMT85DCKR: measures,
-temperature-sensor/LMT84,values.csv,LMT85DCKR: ground_shift,
-temperature-sensor/LMT84,values.csv,LMT85DCKR: line_regulation,
-temperature-sensor/LMT84,values.csv,LMT85DCKR: load_capacitance,
-temperature-sensor/LMT84,values.csv,LMT85DCKR: supply_current,
-temperature-sensor/LMT84,values.csv,LMT85DCKR: startup_time,
-temperature-sensor/LMT84,values.csv,LMT85DCKR: theta_jb,
-temperature-sensor/LMT84,values.csv,LMT85DCKR: junction_most,
-temperature-sensor/LMT84,values.csv,LMT85DCKR: slope,
-temperature-sensor/LMT84,values.csv,LMT85DCKR: table,
-temperature-sensor/LMT84,values.csv,LMT85DCKR: counts_from,
+step-up/MCP1640,limits.csv,operating VIN,confirmed
+step-up/MCP1640,limits.csv,over-supply,confirmed
+step-up/MCP1640,values.csv,on_time_least,confirmed
+step-up/MCP1640,values.csv,input_capacitor,confirmed
+step-up/MCP1640,values.csv,output_capacitor,confirmed
+step-up/MCP1640,values.csv,counts_from,confirmed
+buck-boost/TPS63051,values.csv,input_capacitor,confirmed
+buck-boost/TPS63051,values.csv,output_capacitor,confirmed
+buck-boost/TPS63810,values.csv,input_capacitor,confirmed
+buck-boost/TPS63810,values.csv,shutdown_release,corrected
+buck-boost/TPS63810,case.csv,land_pitch,confirmed
+buck-boost/TPS63810,case.csv,land_length,confirmed
+buck-boost/TPS63810,case.csv,land_width,confirmed
+buck-boost/TPS63810,lands.csv,pads,confirmed
+buck-boost/TPS63802,limits.csv,operating,corrected
+buck-boost/TPS63802,values.csv,output_capacitor,corrected
+linear-regulator/TPS7A24,values.csv,TPS7A2401DBVR: output_voltage,confirmed
+linear-regulator/TPS7A24,values.csv,TPS7A2401DBVR: reference_voltage,confirmed
+linear-regulator/TPS7A4001,values.csv,current_limit,corrected
+linear-regulator/TPS7A85,values.csv,output_capacitor,corrected
+linear-regulator/TPS74401,limits.csv,operating BIAS,confirmed
+linear-regulator/TPS74401,values.csv,load_regulation,corrected
+linear-regulator/SPX3819,limits.csv,ambient,corrected
+linear-regulator/TPS783,values.csv,output_tolerance,corrected
+linear-regulator/TLV1117LV,pins.csv,pads,confirmed
+linear-regulator/TLV1117LV,values.csv,output_capacitor,confirmed
+cell/INR18650-P26A,source.csv,revision,confirmed
+cell/123,values.csv,discharge_curve,confirmed
+cell/NH12-850,source.csv,document,confirmed
+cell/NH12-850,values.csv,discharge_curve,corrected
+charger/BQ24040,values.csv,slow_current,confirmed
+charger/BQ24040,values.csv,end_current,confirmed
+charger/BQ24040,values.csv,again_threshold,confirmed
+charger/BQ24040,values.csv,standby_current,confirmed
+charger/BQ24040,values.csv,input_capacitor,confirmed
+charger/BQ24040,values.csv,output_capacitor,confirmed
+charger/BQ25306,pins.csv,pad 13,confirmed
+charger/BQ25306,pins.csv,pad 14,confirmed
+charger/BQ25306,pins.csv,pad 16,confirmed
+charger/BQ25306,limits.csv,junction,confirmed
+charger/BQ25306,values.csv,slow_threshold,confirmed
+charger/BQ25171,values.csv,dropout,corrected
+charger/MCP73833,limits.csv,absolute VDD,confirmed
+charger/MCP73833,values.csv,output_capacitor,confirmed
+charger/BQ24074,values.csv,end_current,corrected
+charger/BQ24074,values.csv,charge_current,confirmed
+charger/CN3767,source.csv,CN3767,confirmed
+charger/CN3767,values.csv,battery_drain,confirmed
+charger/CN3765,source.csv,CN3765,confirmed
+charger/CN3765,limits.csv,absolute BAT,confirmed
+charger/CN3765,limits.csv,absolute CSP,confirmed
+charger/CN3765,values.csv,current_constant,confirmed
+charger/CN3765,values.csv,input_capacitor,confirmed
+charger/CN3765,values.csv,output_capacitor,confirmed
+charger/CN3765,values.csv,lockout_rise,confirmed
+charger/CN3765,values.csv,lockout_fall,confirmed
+cell-protector/HY2213,values.csv,empty_current,confirmed
+cell-protector/BQ2980,values.csv,supply_current,corrected
+cell-protector/BQ77905,limits.csv,operating,confirmed
+cell-protector/BQ77905,values.csv,full,confirmed
+cell-protector/BQ77905,values.csv,empty,confirmed
+cell-protector/BQ77905,values.csv,discharge_trip,confirmed
+cell-protector/BQ77905,values.csv,short_trip,confirmed
+cell-protector/BQ77905,values.csv,output_high_ohms,confirmed
+op-amp/LM358B,values.csv,swing_low,confirmed
+op-amp/OPA2188,values.csv,gain,corrected
+op-amp/OPA2188,values.csv,counts_from,confirmed
+op-amp/OPA350,limits.csv,absolute,corrected
+op-amp/OPA388,pins.csv,pad 3,confirmed
+op-amp/OPA388,pins.csv,pad 4,confirmed
+op-amp/OPA388,limits.csv,over-supply,confirmed
+op-amp/OPA388,values.csv,counts_from,confirmed
+comparator/LM393B,values.csv,output_low,corrected
+comparator/LM339,source.csv,LM2901DR,confirmed
+comparator/LM339,source.csv,LM2901VQDR,corrected
+comparator/TLV3501,pins.csv,pad 1,confirmed
+comparator/TLV3501,pins.csv,pad 3,confirmed
+comparator/TLV3501,limits.csv,over-supply,confirmed
+comparator/TLV3501,values.csv,common_high,corrected
+comparator/TLV3501,values.csv,supply_current_of,confirmed
+comparator/TLV3501,values.csv,counts_from,confirmed
+reference/REF20,values.csv,line_regulation,confirmed
+reference/REF33,values.csv,drift,corrected
+reference/REF33,values.csv,line_regulation,confirmed
+reference/LM4041,values.csv,accuracy,confirmed
+reference/LM4041,values.csv,drift,corrected
+reference/LM4041,values.csv,load_regulation,corrected
+reference/LM4041,values.csv,line_regulation,corrected
+reference/LM4041,values.csv,output_capacitor,confirmed
+reference/ADR4525,source.csv,document,confirmed
+reference/ADR4525,source.csv,ADR4525ARZ,confirmed
+reference/ADR4525,source.csv,ADR4525ARZ-R7,confirmed
+supervisor/TPS3700,values.csv,delay,confirmed
+supervisor/TPS3700,case.csv,height,confirmed
+supervisor/TLV840,limits.csv,junction,confirmed
+supervisor/TLV840,values.csv,junction_most,confirmed
+supervisor/MAX706,limits.csv,MAX706SESA+T: operating VCC,confirmed
+supervisor/MAX706,limits.csv,watts,confirmed
+supervisor/MAX706,limits.csv,MAX706TESA+T: operating VCC,confirmed
+supervisor/MAX706,values.csv,MAX706SESA+T: output_low,confirmed
+supervisor/MAX706,values.csv,MAX706SESA+T: output_high,confirmed
+supervisor/MAX706,values.csv,valid_from,corrected
+supervisor/MAX706,values.csv,input_high,confirmed
+supervisor/MAX706,values.csv,input_low,confirmed
+supervisor/MAX706,values.csv,MAX706SESA+T: input_high,confirmed
+supervisor/MAX706,values.csv,MAX706SESA+T: input_low,confirmed
+supervisor/MAX706,values.csv,MAX706TESA+T: output_low,confirmed
+supervisor/MAX706,values.csv,MAX706TESA+T: output_high,confirmed
+supervisor/MAX706,values.csv,MAX706TESA+T: input_high,confirmed
+supervisor/MAX706,values.csv,MAX706TESA+T: input_low,confirmed
+supervisor/MAX16054,values.csv,output_high,confirmed
+temperature-sensor/TMP235,source.csv,TMP236A2DBZR,confirmed
+temperature-sensor/TMP235,source.csv,TMP236A2DBZT,confirmed
+temperature-sensor/TMP235,source.csv,TMP236A2DCKR,confirmed
+temperature-sensor/TMP235,source.csv,TMP236A2DCKT,confirmed
+temperature-sensor/TMP235,values.csv,TMP235A2DBZR: error_room,confirmed
+temperature-sensor/TMP235,values.csv,TMP235A2DBZR: error,confirmed
+temperature-sensor/TMP235,values.csv,TMP235A4DBZR: error_room,confirmed
+temperature-sensor/TMP235,values.csv,TMP235A4DBZR: error,confirmed
+temperature-sensor/TMP236,source.csv,TMP235A4DBZR,confirmed
+temperature-sensor/TMP236,values.csv,TMP236A4DBZR: error,corrected
+temperature-sensor/TMP236,values.csv,time_constant,confirmed
+temperature-sensor/TMP236,values.csv,TMP236A2DBZR: error,corrected
+temperature-sensor/LM35,source.csv,LM35DZ/NOPB,confirmed
+temperature-sensor/LM35,source.csv,LM35CAZ/NOPB,confirmed
+temperature-sensor/LM35,source.csv,LM35CZ/NOPB,confirmed
+temperature-sensor/LM35,source.csv,LM35DZ/LFT4,confirmed
+temperature-sensor/LM35,values.csv,slope,confirmed
+temperature-sensor/LMT70,limits.csv,junction,confirmed
+temperature-sensor/LMT70,values.csv,error_room,confirmed
+temperature-sensor/LMT70,values.csv,line_regulation,corrected
+temperature-sensor/LMT70,values.csv,junction_most,confirmed
+temperature-sensor/LMT70,case.csv,span_along,confirmed
+temperature-sensor/LMT70,case.csv,lead_width,corrected
+temperature-sensor/LMT70,case.csv,land_pitch,corrected
+temperature-sensor/LMT70,case.csv,land_centres,corrected
+temperature-sensor/LMT70,case.csv,land_length,corrected
+temperature-sensor/LMT70,case.csv,land_width,corrected
+temperature-sensor/LMT70,lands.csv,pads,corrected
+temperature-sensor/LMT84,limits.csv,LMT85DCKR: amps,confirmed
+temperature-sensor/LMT84,limits.csv,LMT85DCKR: absolute OUT,confirmed
+temperature-sensor/LMT84,limits.csv,LMT85DCKR: absolute VDD,confirmed
+temperature-sensor/LMT84,limits.csv,LMT85DCKR: operating VDD,confirmed
+temperature-sensor/LMT84,limits.csv,LMT85DCKR: theta-ja,confirmed
+temperature-sensor/LMT84,limits.csv,LMT85DCKR: junction,confirmed
+temperature-sensor/LMT84,limits.csv,LMT85DCKR: ambient,confirmed
+temperature-sensor/LMT84,limits.csv,LMT85DCKR: esd-hbm,confirmed
+temperature-sensor/LMT84,limits.csv,LMT85DCKR: over-supply,confirmed
+temperature-sensor/LMT84,values.csv,LMT84DCKR: error,confirmed
+temperature-sensor/LMT84,values.csv,LMT85DCKR: at_zero,confirmed
+temperature-sensor/LMT84,values.csv,LMT85DCKR: at_room,confirmed
+temperature-sensor/LMT84,values.csv,LMT85DCKR: error,confirmed
+temperature-sensor/LMT84,values.csv,LMT85DCKR: measures,confirmed
+temperature-sensor/LMT84,values.csv,LMT85DCKR: ground_shift,confirmed
+temperature-sensor/LMT84,values.csv,LMT85DCKR: line_regulation,confirmed
+temperature-sensor/LMT84,values.csv,LMT85DCKR: load_capacitance,confirmed
+temperature-sensor/LMT84,values.csv,LMT85DCKR: supply_current,confirmed
+temperature-sensor/LMT84,values.csv,LMT85DCKR: startup_time,confirmed
+temperature-sensor/LMT84,values.csv,LMT85DCKR: theta_jb,confirmed
+temperature-sensor/LMT84,values.csv,LMT85DCKR: junction_most,confirmed
+temperature-sensor/LMT84,values.csv,LMT85DCKR: slope,confirmed
+temperature-sensor/LMT84,values.csv,LMT85DCKR: table,confirmed
+temperature-sensor/LMT84,values.csv,LMT85DCKR: counts_from,confirmed
 temperature-sensor/LMT84LP,limits.csv,junction,
 temperature-sensor/LMT84LP,values.csv,slope,
 temperature-sensor/LMT84LP,values.csv,error_room,
-inductor/XAL1010,source.csv,revision,
-inductor/NRS4018,source.csv,document,
-inductor/NRS4018,source.csv,revision,
-inductor/NRS4018,limits.csv,NRS4018T100MDGJ: amps,
-inductor/NRS4018,limits.csv,NRS4018T100MDGJ: peak-amps,
-inductor/NRS4018,limits.csv,NRS4018T4R7MDGJ: amps,
-inductor/NRS4018,limits.csv,NRS4018T4R7MDGJ: peak-amps,
-inductor/SRP1038A,source.csv,revision,
-inductor/SRP1038A,source.csv,SRP1038A-100M,
-inductor/SRP1038A,source.csv,SRP1038A-4R7M,
-inductor/SRP1038A,source.csv,SRP1038A-R22M,
-inductor/SRP1038A,source.csv,SRP1038A-R27M,
-inductor/SRP1038A,source.csv,SRP1038A-R33M,
-inductor/SRP1038A,source.csv,SRP1038A-R36M,
-inductor/SRP1038A,source.csv,SRP1038A-R39M,
-inductor/SRP1038A,source.csv,SRP1038A-R45M,
-inductor/SRP1038A,source.csv,SRP1038A-R56M,
-inductor/SRP1038A,source.csv,SRP1038A-1R0M,
-inductor/SRP1038A,source.csv,SRP1038A-1R2M,
-inductor/SRP1038A,source.csv,SRP1038A-1R5M,
-inductor/SRP1038A,source.csv,SRP1038A-2R2M,
-inductor/SRP1038A,source.csv,SRP1038A-3R3M,
-inductor/SRP1038A,source.csv,SRP1038A-5R6M,
-inductor/SRP1038A,source.csv,SRP1038A-6R8M,
-inductor/SRP1038A,source.csv,SRP1038A-8R2M,
-inductor/SRP1038A,source.csv,SRP1038A-150M,
-inductor/SRP1038A,source.csv,SRP1038A-220M,
-inductor/SRP1038A,source.csv,SRP1038A-330M,
-inductor/SRP1038A,source.csv,SRP1038A-470M,
-inductor/SRP1038A,limits.csv,ambient,
-inductor/SRR1280,source.csv,revision,
-inductor/SRR1280,values.csv,heating_rise,
-diode/M7,source.csv,revision,
-diode/M7,source.csv,M7,
-diode/M7,source.csv,M1,
-diode/M7,source.csv,M2,
-diode/M7,source.csv,M3,
-diode/M7,source.csv,M4,
-diode/M7,source.csv,M5,
-diode/M7,source.csv,M6,
-diode/M7,values.csv,amps_temperature,
+inductor/XAL1010,source.csv,revision,confirmed
+inductor/NRS4018,source.csv,document,confirmed
+inductor/NRS4018,source.csv,revision,confirmed
+inductor/NRS4018,limits.csv,NRS4018T100MDGJ: amps,confirmed
+inductor/NRS4018,limits.csv,NRS4018T100MDGJ: peak-amps,confirmed
+inductor/NRS4018,limits.csv,NRS4018T4R7MDGJ: amps,confirmed
+inductor/NRS4018,limits.csv,NRS4018T4R7MDGJ: peak-amps,confirmed
+inductor/SRP1038A,source.csv,revision,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-100M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-4R7M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-R22M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-R27M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-R33M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-R36M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-R39M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-R45M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-R56M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-1R0M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-1R2M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-1R5M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-2R2M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-3R3M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-5R6M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-6R8M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-8R2M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-150M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-220M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-330M,confirmed
+inductor/SRP1038A,source.csv,SRP1038A-470M,confirmed
+inductor/SRP1038A,limits.csv,ambient,confirmed
+inductor/SRR1280,source.csv,revision,confirmed
+inductor/SRR1280,values.csv,heating_rise,confirmed
+diode/M7,source.csv,revision,confirmed
+diode/M7,source.csv,M7,confirmed
+diode/M7,source.csv,M1,confirmed
+diode/M7,source.csv,M2,confirmed
+diode/M7,source.csv,M3,confirmed
+diode/M7,source.csv,M4,confirmed
+diode/M7,source.csv,M5,confirmed
+diode/M7,source.csv,M6,confirmed
+diode/M7,values.csv,amps_temperature,corrected
 diode/MBRS2040L,source.csv,MBRS2040LT3G,
 diode/MBRS2040L,source.csv,NRVBS2040LNT3G,
-diode/MBR0520L,source.csv,revision,
-diode/MBR0520L,source.csv,MBR0520LT1G,
-diode/MBR0520L,source.csv,SBR80520LT1G,
-diode/MBR0520L,source.csv,MBR0520LT3G,
-diode/MBR0520L,source.csv,SBR80520LT3G,
-diode/MBR0520L,values.csv,surge_time,
-diode/MBR0520L,case.csv,lead_length,
-diode/MBR0520L,case.csv,land_centres,
-diode/MBR0520L,case.csv,land_outer,
-diode/MBR0520L,case.csv,land_inner,
-diode/BAV99L,source.csv,revision,
-diode/BAV99L,source.csv,BAV99LT1G,
-diode/BAV99L,source.csv,SBAV99LT1G,
-diode/BAV99L,source.csv,BAV99LT3G,
-diode/BAV99L,source.csv,SBAV99LT3G,
-diode/BAV99L,case.csv,lead_length,
-diode/BAV99L,case.csv,land_centres,
-diode/BAV99L,case.csv,land_outer,
-diode/BAV99L,case.csv,land_length,
-diode/BAV99L,case.csv,land_width,
-diode/B540C,source.csv,revision,
-diode/B540C,source.csv,B540C-13-F,
-diode/B540C,values.csv,amps_temperature,
-diode/B2100,values.csv,amps_temperature,
-tvs/5.0SMDJ,source.csv,revision,
-tvs/5.0SMDJ,source.csv,5.0SMDJ24A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ58A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ48A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ12A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ12CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ13A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ13CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ14A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ14CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ15A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ15CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ16A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ16CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ17A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ17CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ18A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ18CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ20A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ20CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ22A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ22CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ24CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ26A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ26CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ28A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ28CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ30A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ30CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ33A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ33CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ36A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ36CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ40A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ40CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ43A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ43CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ45A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ45CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ48CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ51A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ51CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ54A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ54CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ58CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ60A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ60CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ64A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ64CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ70A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ70CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ75A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ75CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ78A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ78CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ85A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ85CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ90A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ90CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ100A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ100CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ110A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ110CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ120A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ120CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ130A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ130CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ140A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ140CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ150A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ150CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ160A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ160CA,
-tvs/5.0SMDJ,source.csv,5.0SMDJ170A,
-tvs/5.0SMDJ,source.csv,5.0SMDJ170CA,
-tvs/5.0SMDJ,values.csv,5.0SMDJ24A: clamp,
-tvs/5.0SMDJ,values.csv,5.0SMDJ58A: clamp,
-tvs/5.0SMDJ,values.csv,5.0SMDJ48A: clamp,
+diode/MBR0520L,source.csv,revision,confirmed
+diode/MBR0520L,source.csv,MBR0520LT1G,corrected
+diode/MBR0520L,source.csv,SBR80520LT1G,corrected
+diode/MBR0520L,source.csv,MBR0520LT3G,corrected
+diode/MBR0520L,source.csv,SBR80520LT3G,corrected
+diode/MBR0520L,values.csv,surge_time,confirmed
+diode/MBR0520L,case.csv,lead_length,confirmed
+diode/MBR0520L,case.csv,land_centres,confirmed
+diode/MBR0520L,case.csv,land_outer,confirmed
+diode/MBR0520L,case.csv,land_inner,confirmed
+diode/BAV99L,source.csv,revision,confirmed
+diode/BAV99L,source.csv,BAV99LT1G,confirmed
+diode/BAV99L,source.csv,SBAV99LT1G,confirmed
+diode/BAV99L,source.csv,BAV99LT3G,confirmed
+diode/BAV99L,source.csv,SBAV99LT3G,confirmed
+diode/BAV99L,case.csv,lead_length,confirmed
+diode/BAV99L,case.csv,land_centres,confirmed
+diode/BAV99L,case.csv,land_outer,confirmed
+diode/BAV99L,case.csv,land_length,confirmed
+diode/BAV99L,case.csv,land_width,confirmed
+diode/B540C,source.csv,revision,confirmed
+diode/B540C,source.csv,B540C-13-F,confirmed
+diode/B540C,values.csv,amps_temperature,corrected
+diode/B2100,values.csv,amps_temperature,corrected
+tvs/5.0SMDJ,source.csv,revision,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ24A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ58A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ48A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ12A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ12CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ13A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ13CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ14A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ14CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ15A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ15CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ16A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ16CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ17A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ17CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ18A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ18CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ20A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ20CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ22A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ22CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ24CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ26A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ26CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ28A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ28CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ30A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ30CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ33A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ33CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ36A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ36CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ40A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ40CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ43A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ43CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ45A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ45CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ48CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ51A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ51CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ54A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ54CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ58CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ60A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ60CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ64A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ64CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ70A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ70CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ75A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ75CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ78A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ78CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ85A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ85CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ90A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ90CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ100A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ100CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ110A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ110CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ120A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ120CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ130A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ130CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ140A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ140CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ150A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ150CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ160A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ160CA,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ170A,confirmed
+tvs/5.0SMDJ,source.csv,5.0SMDJ170CA,confirmed
+tvs/5.0SMDJ,values.csv,5.0SMDJ24A: clamp,confirmed
+tvs/5.0SMDJ,values.csv,5.0SMDJ58A: clamp,confirmed
+tvs/5.0SMDJ,values.csv,5.0SMDJ48A: clamp,confirmed
 tvs/SP3012-04,values.csv,clamp,
 tvs/SP3012-04,values.csv,capacitance,
 tvs/SP3012-04,lands.csv,pad 3,
@@ -653,326 +653,326 @@ tvs/SP3012-04,lands.csv,pads,
 tvs/PESD24VS2UT,source.csv,document,
 tvs/PESD2CAN,case.csv,pitch,
 tvs/TPD6E05U06,values.csv,forward,
-tvs/SMBJ33A,source.csv,document,
-tvs/SMBJ33A,source.csv,revision,
-tvs/SMBJ33A,source.csv,SMBJ33A,
-tvs/SMBJ33A,source.csv,SMBJ5.0A,
-tvs/SMBJ33A,source.csv,SMBJ5.0CA,
-tvs/SMBJ33A,source.csv,SMBJ6.0A,
-tvs/SMBJ33A,source.csv,SMBJ6.0CA,
-tvs/SMBJ33A,source.csv,SMBJ6.5A,
-tvs/SMBJ33A,source.csv,SMBJ6.5CA,
-tvs/SMBJ33A,source.csv,SMBJ7.0A,
-tvs/SMBJ33A,source.csv,SMBJ7.0CA,
-tvs/SMBJ33A,source.csv,SMBJ7.5A,
-tvs/SMBJ33A,source.csv,SMBJ7.5CA,
-tvs/SMBJ33A,source.csv,SMBJ8.0A,
-tvs/SMBJ33A,source.csv,SMBJ8.0CA,
-tvs/SMBJ33A,source.csv,SMBJ8.5A,
-tvs/SMBJ33A,source.csv,SMBJ8.5CA,
-tvs/SMBJ33A,source.csv,SMBJ9.0A,
-tvs/SMBJ33A,source.csv,SMBJ9.0CA,
-tvs/SMBJ33A,source.csv,SMBJ10A,
-tvs/SMBJ33A,source.csv,SMBJ10CA,
-tvs/SMBJ33A,source.csv,SMBJ11A,
-tvs/SMBJ33A,source.csv,SMBJ11CA,
-tvs/SMBJ33A,source.csv,SMBJ12A,
-tvs/SMBJ33A,source.csv,SMBJ12CA,
-tvs/SMBJ33A,source.csv,SMBJ13A,
-tvs/SMBJ33A,source.csv,SMBJ13CA,
-tvs/SMBJ33A,source.csv,SMBJ14A,
-tvs/SMBJ33A,source.csv,SMBJ14CA,
-tvs/SMBJ33A,source.csv,SMBJ15A,
-tvs/SMBJ33A,source.csv,SMBJ15CA,
-tvs/SMBJ33A,source.csv,SMBJ16A,
-tvs/SMBJ33A,source.csv,SMBJ16CA,
-tvs/SMBJ33A,source.csv,SMBJ17A,
-tvs/SMBJ33A,source.csv,SMBJ17CA,
-tvs/SMBJ33A,source.csv,SMBJ18A,
-tvs/SMBJ33A,source.csv,SMBJ18CA,
-tvs/SMBJ33A,source.csv,SMBJ20A,
-tvs/SMBJ33A,source.csv,SMBJ20CA,
-tvs/SMBJ33A,source.csv,SMBJ22A,
-tvs/SMBJ33A,source.csv,SMBJ22CA,
-tvs/SMBJ33A,source.csv,SMBJ24A,
-tvs/SMBJ33A,source.csv,SMBJ24CA,
-tvs/SMBJ33A,source.csv,SMBJ26A,
-tvs/SMBJ33A,source.csv,SMBJ26CA,
-tvs/SMBJ33A,source.csv,SMBJ28A,
-tvs/SMBJ33A,source.csv,SMBJ28CA,
-tvs/SMBJ33A,source.csv,SMBJ30A,
-tvs/SMBJ33A,source.csv,SMBJ30CA,
-tvs/SMBJ33A,source.csv,SMBJ33CA,
-tvs/SMBJ33A,source.csv,SMBJ36A,
-tvs/SMBJ33A,source.csv,SMBJ36CA,
-tvs/SMBJ33A,source.csv,SMBJ40A,
-tvs/SMBJ33A,source.csv,SMBJ40CA,
-tvs/SMBJ33A,source.csv,SMBJ43A,
-tvs/SMBJ33A,source.csv,SMBJ43CA,
-tvs/SMBJ33A,source.csv,SMBJ45A,
-tvs/SMBJ33A,source.csv,SMBJ45CA,
-tvs/SMBJ33A,source.csv,SMBJ48A,
-tvs/SMBJ33A,source.csv,SMBJ48CA,
-tvs/SMBJ33A,source.csv,SMBJ51A,
-tvs/SMBJ33A,source.csv,SMBJ51CA,
-tvs/SMBJ33A,source.csv,SMBJ54A,
-tvs/SMBJ33A,source.csv,SMBJ54CA,
-tvs/SMBJ33A,source.csv,SMBJ58A,
-tvs/SMBJ33A,source.csv,SMBJ58CA,
-tvs/SMBJ33A,source.csv,SMBJ60A,
-tvs/SMBJ33A,source.csv,SMBJ60CA,
-tvs/SMBJ33A,source.csv,SMBJ64A,
-tvs/SMBJ33A,source.csv,SMBJ64CA,
-tvs/SMBJ33A,source.csv,SMBJ70A,
-tvs/SMBJ33A,source.csv,SMBJ70CA,
-tvs/SMBJ33A,source.csv,SMBJ75A,
-tvs/SMBJ33A,source.csv,SMBJ75CA,
-tvs/SMBJ33A,source.csv,SMBJ78A,
-tvs/SMBJ33A,source.csv,SMBJ78CA,
-tvs/SMBJ33A,source.csv,SMBJ85A,
-tvs/SMBJ33A,source.csv,SMBJ85CA,
-tvs/SMBJ33A,source.csv,SMBJ90A,
-tvs/SMBJ33A,source.csv,SMBJ90CA,
-tvs/SMBJ33A,source.csv,SMBJ100A,
-tvs/SMBJ33A,source.csv,SMBJ100CA,
-tvs/SMBJ33A,source.csv,SMBJ110A,
-tvs/SMBJ33A,source.csv,SMBJ110CA,
-tvs/SMBJ33A,source.csv,SMBJ120A,
-tvs/SMBJ33A,source.csv,SMBJ120CA,
-tvs/SMBJ33A,source.csv,SMBJ130A,
-tvs/SMBJ33A,source.csv,SMBJ130CA,
-tvs/SMBJ33A,source.csv,SMBJ150A,
-tvs/SMBJ33A,source.csv,SMBJ150CA,
-tvs/SMBJ33A,source.csv,SMBJ160A,
-tvs/SMBJ33A,source.csv,SMBJ160CA,
-tvs/SMBJ33A,source.csv,SMBJ170A,
-tvs/SMBJ33A,source.csv,SMBJ170CA,
-tvs/SMBJ33A,source.csv,SMBJ180A,
-tvs/SMBJ33A,source.csv,SMBJ180CA,
-tvs/SMBJ33A,source.csv,SMBJ190A,
-tvs/SMBJ33A,source.csv,SMBJ190CA,
-tvs/SMBJ33A,source.csv,SMBJ200A,
-tvs/SMBJ33A,source.csv,SMBJ200CA,
-tvs/SMBJ33A,source.csv,SMBJ210A,
-tvs/SMBJ33A,source.csv,SMBJ210CA,
-tvs/SMBJ33A,source.csv,SMBJ220A,
-tvs/SMBJ33A,source.csv,SMBJ220CA,
-tvs/SMBJ33A,source.csv,SMBJ250A,
-tvs/SMBJ33A,source.csv,SMBJ250CA,
-tvs/SMBJ33A,source.csv,SMBJ300A,
-tvs/SMBJ33A,source.csv,SMBJ300CA,
-tvs/SMBJ33A,source.csv,SMBJ350A,
-tvs/SMBJ33A,source.csv,SMBJ350CA,
-tvs/SMBJ33A,source.csv,SMBJ400A,
-tvs/SMBJ33A,source.csv,SMBJ400CA,
-tvs/SMBJ33A,source.csv,SMBJ440A,
-tvs/SMBJ33A,source.csv,SMBJ440CA,
-tvs/SMBJ33A,limits.csv,watts,
-tvs/SMBJ33A,values.csv,capacitance_curve,
-tvs/SMBJ33A,case.csv,span,
-tvs/SMBJ33A,case.csv,lead_length,
-tvs/SMBJ33A,case.csv,body_across,
-tvs/SMBJ33A,case.csv,body_along,
-tvs/SMBJ33A,case.csv,height,
-varistor/V30MLA1210,source.csv,revision,
-varistor/V30MLA1210,source.csv,V30MLA1210LN,
-varistor/V30MLA1210,source.csv,V48MLA1210LN,
-varistor/V30MLA1210,values.csv,reverse,
-varistor/V30MLA1210,values.csv,curve,
-varistor/B72207S0350K101,values.csv,B72207S0350K101: standoff_ac,
-varistor/B72207S0350K101,values.csv,B72207S0250K101: standoff_ac,
-varistor/B72214S0600K101,values.csv,B72214S0600K101: standoff_ac,
-varistor/B72214S0600K101,values.csv,B72214S0400K101: standoff_ac,
-varistor/B72214S0600K101,values.csv,B72214S0300K101: standoff_ac,
+tvs/SMBJ33A,source.csv,document,confirmed
+tvs/SMBJ33A,source.csv,revision,confirmed
+tvs/SMBJ33A,source.csv,SMBJ33A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ5.0A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ5.0CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ6.0A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ6.0CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ6.5A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ6.5CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ7.0A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ7.0CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ7.5A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ7.5CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ8.0A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ8.0CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ8.5A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ8.5CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ9.0A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ9.0CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ10A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ10CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ11A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ11CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ12A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ12CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ13A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ13CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ14A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ14CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ15A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ15CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ16A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ16CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ17A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ17CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ18A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ18CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ20A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ20CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ22A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ22CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ24A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ24CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ26A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ26CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ28A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ28CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ30A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ30CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ33CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ36A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ36CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ40A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ40CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ43A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ43CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ45A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ45CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ48A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ48CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ51A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ51CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ54A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ54CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ58A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ58CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ60A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ60CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ64A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ64CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ70A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ70CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ75A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ75CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ78A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ78CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ85A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ85CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ90A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ90CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ100A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ100CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ110A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ110CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ120A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ120CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ130A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ130CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ150A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ150CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ160A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ160CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ170A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ170CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ180A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ180CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ190A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ190CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ200A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ200CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ210A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ210CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ220A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ220CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ250A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ250CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ300A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ300CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ350A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ350CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ400A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ400CA,confirmed
+tvs/SMBJ33A,source.csv,SMBJ440A,confirmed
+tvs/SMBJ33A,source.csv,SMBJ440CA,confirmed
+tvs/SMBJ33A,limits.csv,watts,confirmed
+tvs/SMBJ33A,values.csv,capacitance_curve,confirmed
+tvs/SMBJ33A,case.csv,span,confirmed
+tvs/SMBJ33A,case.csv,lead_length,confirmed
+tvs/SMBJ33A,case.csv,body_across,confirmed
+tvs/SMBJ33A,case.csv,body_along,confirmed
+tvs/SMBJ33A,case.csv,height,confirmed
+varistor/V30MLA1210,source.csv,revision,confirmed
+varistor/V30MLA1210,source.csv,V30MLA1210LN,confirmed
+varistor/V30MLA1210,source.csv,V48MLA1210LN,confirmed
+varistor/V30MLA1210,values.csv,reverse,corrected
+varistor/V30MLA1210,values.csv,curve,confirmed
+varistor/B72207S0350K101,values.csv,B72207S0350K101: standoff_ac,corrected
+varistor/B72207S0350K101,values.csv,B72207S0250K101: standoff_ac,corrected
+varistor/B72214S0600K101,values.csv,B72214S0600K101: standoff_ac,confirmed
+varistor/B72214S0600K101,values.csv,B72214S0400K101: standoff_ac,confirmed
+varistor/B72214S0600K101,values.csv,B72214S0300K101: standoff_ac,confirmed
 varistor/V33ZA,values.csv,standoff_ac,
-zener/MMBZ52,source.csv,revision,
-zener/MMBZ52,source.csv,MMBZ5231BLT1G,
-zener/MMBZ52,source.csv,MMBZ5242BLT1G,
-zener/MMBZ52,source.csv,MMBZ5245BLT1G,
-zener/MMBZ52,source.csv,MMBZ5221BLT1G,
-zener/MMBZ52,source.csv,MMBZ5222BLT1G,
-zener/MMBZ52,source.csv,MMBZ5223BLT1G,
-zener/MMBZ52,source.csv,MMBZ5224BLT1G,
-zener/MMBZ52,source.csv,MMBZ5225BLT1G,
-zener/MMBZ52,source.csv,MMBZ5226BLT1G,
-zener/MMBZ52,source.csv,MMBZ5227BLT1G,
-zener/MMBZ52,source.csv,MMBZ5228BLT1G,
-zener/MMBZ52,source.csv,MMBZ5229BLT1G,
-zener/MMBZ52,source.csv,MMBZ5230BLT1G,
-zener/MMBZ52,source.csv,MMBZ5232BLT1G,
-zener/MMBZ52,source.csv,MMBZ5233BLT1G,
-zener/MMBZ52,source.csv,MMBZ5234BLT1G,
-zener/MMBZ52,source.csv,MMBZ5235BLT1G,
-zener/MMBZ52,source.csv,MMBZ5236BLT1G,
-zener/MMBZ52,source.csv,MMBZ5237BLT1G,
-zener/MMBZ52,source.csv,MMBZ5238BLT1G,
-zener/MMBZ52,source.csv,MMBZ5239BLT1G,
-zener/MMBZ52,source.csv,MMBZ5240BLT1G,
-zener/MMBZ52,source.csv,MMBZ5241BLT1G,
-zener/MMBZ52,source.csv,MMBZ5243BLT1G,
-zener/MMBZ52,source.csv,MMBZ5244BLT1G,
-zener/MMBZ52,source.csv,MMBZ5246BLT1G,
-zener/MMBZ52,source.csv,MMBZ5247BLT1G,
-zener/MMBZ52,source.csv,MMBZ5248BLT1G,
-zener/MMBZ52,source.csv,MMBZ5249BLT1G,
-zener/MMBZ52,source.csv,MMBZ5250BLT1G,
-zener/MMBZ52,source.csv,MMBZ5251BLT1G,
-zener/MMBZ52,source.csv,MMBZ5252BLT1G,
-zener/MMBZ52,source.csv,MMBZ5253BLT1G,
-zener/MMBZ52,source.csv,MMBZ5254BLT1G,
-zener/MMBZ52,source.csv,MMBZ5255BLT1G,
-zener/MMBZ52,source.csv,MMBZ5256BLT1G,
-zener/MMBZ52,source.csv,MMBZ5257BLT1G,
-zener/MMBZ52,source.csv,MMBZ5258BLT1G,
-zener/MMBZ52,source.csv,MMBZ5259BLT1G,
-zener/MMBZ52,source.csv,MMBZ5260BLT1G,
-zener/MMBZ52,source.csv,MMBZ5261BLT1G,
-zener/MMBZ52,source.csv,MMBZ5262BLT1G,
-zener/MMBZ52,source.csv,MMBZ5263BLT1G,
-zener/MMBZ52,source.csv,MMBZ5264BLT1G,
-zener/MMBZ52,source.csv,MMBZ5265BLT1G,
-zener/MMBZ52,source.csv,MMBZ5266BLT1G,
-zener/MMBZ52,source.csv,MMBZ5267BLT1G,
-zener/MMBZ52,source.csv,MMBZ5268BLT1G,
-zener/MMBZ52,source.csv,MMBZ5270BLT1G,
-zener/MMBZ52,case.csv,land_length,
-zener/MMBZ52,case.csv,land_width,
-zener/MMSZ47,source.csv,revision,
-zener/MMSZ47,case.csv,lead_length,
-zener/MMSZ47,case.csv,land_centres,
-zener/MMSZ47,case.csv,land_outer,
-zener/MMSZ47,case.csv,land_inner,
-zener/BZX84C,source.csv,BZX84C5V1-7-F,
-zener/BZX84C,source.csv,BZX84C12-7-F,
-zener/BZX84C,source.csv,BZX84C15-7-F,
-zener/BZX84C,case.csv,pitch,
-bridge/KBU2510,source.csv,KBU2510,
-bridge/KBU2510,source.csv,KBU25005,
-bridge/KBU2510,source.csv,KBU2501,
-bridge/KBU2510,source.csv,KBU2502,
-bridge/KBU2510,source.csv,KBU2504,
-bridge/KBU2510,source.csv,KBU2506,
-bridge/KBU2510,source.csv,KBU2508,
-bridge/KBU2510,values.csv,amps_temperature,
-bridge/GBU8,source.csv,revision,
-bridge/GBU8,source.csv,GBU810,
-bridge/GBU8,source.csv,GBU8005,
-bridge/GBU8,source.csv,GBU801,
-bridge/GBU8,source.csv,GBU802,
-bridge/GBU8,source.csv,GBU804,
-bridge/GBU8,source.csv,GBU806,
-bridge/GBU8,source.csv,GBU808,
-bridge/GBU8,pins.csv,pad 1,
-bridge/GBU8,pins.csv,pad 4,
-bridge/GBU8,limits.csv,amps,
-bridge/GBU8,values.csv,amps_temperature,
-switch/EC11E,source.csv,EC11E15244B2,
-switch/EC11E,source.csv,EC11E1834403,
-switch/EC11E,source.csv,EC11E09244BS,
-switch/EC11E,source.csv,EC11E15244G1,
-switch/EC11E,source.csv,EC11E153440D,
-switch/EC11E,source.csv,EC11E18244AU,
-switch/EC11E,source.csv,EC11E183440C,
-switch/EC11E,source.csv,EC11E09244AQ,
-switch/EC11E,source.csv,EC11E1534408,
-switch/EC11E,source.csv,EC11E18244A5,
-switch/EC11E,limits.csv,ambient,
-switch/EC11E,values.csv,poles,
-switch/EC11E,values.csv,momentary,
-switch/EC11E,values.csv,load_least,
-switch/EC11E,case.csv,body_across,
-switch/EC11E,case.csv,height,
-switch/SIQ-02FVS3,source.csv,SIQ-02FVS3,
-switch/SIQ-02FVS3,values.csv,momentary,
-switch/SIQ-02FVS3,case.csv,lead_width,
-switch/SIQ-02FVS3,case.csv,leads_down,
-switch/SSSS811101,source.csv,revision,
-switch/SSSS811101,pins.csv,pad M1,
-switch/SSSS811101,pins.csv,pad M2,
-switch/SSSS811101,pins.csv,pad M3,
-switch/SSSS811101,pins.csv,pad M4,
-switch/SSSS811101,values.csv,closes,
-switch/SSSS811101,case.csv,height,
-switch/ESE16J001,source.csv,ESE16J001,
-switch/ESE16J001,pins.csv,pad 3,
-switch/ESE16J001,limits.csv,ambient,
-switch/ESE16J001,values.csv,travel,
-switch/ESE16J001,case.csv,pitch,
-switch/ESE16J001,case.csv,body_across,
+zener/MMBZ52,source.csv,revision,confirmed
+zener/MMBZ52,source.csv,MMBZ5231BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5242BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5245BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5221BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5222BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5223BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5224BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5225BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5226BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5227BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5228BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5229BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5230BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5232BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5233BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5234BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5235BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5236BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5237BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5238BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5239BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5240BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5241BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5243BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5244BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5246BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5247BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5248BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5249BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5250BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5251BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5252BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5253BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5254BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5255BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5256BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5257BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5258BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5259BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5260BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5261BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5262BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5263BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5264BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5265BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5266BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5267BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5268BLT1G,confirmed
+zener/MMBZ52,source.csv,MMBZ5270BLT1G,confirmed
+zener/MMBZ52,case.csv,land_length,confirmed
+zener/MMBZ52,case.csv,land_width,confirmed
+zener/MMSZ47,source.csv,revision,confirmed
+zener/MMSZ47,case.csv,lead_length,confirmed
+zener/MMSZ47,case.csv,land_centres,confirmed
+zener/MMSZ47,case.csv,land_outer,confirmed
+zener/MMSZ47,case.csv,land_inner,confirmed
+zener/BZX84C,source.csv,BZX84C5V1-7-F,confirmed
+zener/BZX84C,source.csv,BZX84C12-7-F,confirmed
+zener/BZX84C,source.csv,BZX84C15-7-F,confirmed
+zener/BZX84C,case.csv,pitch,confirmed
+bridge/KBU2510,source.csv,KBU2510,confirmed
+bridge/KBU2510,source.csv,KBU25005,confirmed
+bridge/KBU2510,source.csv,KBU2501,confirmed
+bridge/KBU2510,source.csv,KBU2502,confirmed
+bridge/KBU2510,source.csv,KBU2504,confirmed
+bridge/KBU2510,source.csv,KBU2506,confirmed
+bridge/KBU2510,source.csv,KBU2508,confirmed
+bridge/KBU2510,values.csv,amps_temperature,confirmed
+bridge/GBU8,source.csv,revision,confirmed
+bridge/GBU8,source.csv,GBU810,corrected
+bridge/GBU8,source.csv,GBU8005,corrected
+bridge/GBU8,source.csv,GBU801,corrected
+bridge/GBU8,source.csv,GBU802,corrected
+bridge/GBU8,source.csv,GBU804,corrected
+bridge/GBU8,source.csv,GBU806,corrected
+bridge/GBU8,source.csv,GBU808,corrected
+bridge/GBU8,pins.csv,pad 1,confirmed
+bridge/GBU8,pins.csv,pad 4,confirmed
+bridge/GBU8,limits.csv,amps,confirmed
+bridge/GBU8,values.csv,amps_temperature,confirmed
+switch/EC11E,source.csv,EC11E15244B2,confirmed
+switch/EC11E,source.csv,EC11E1834403,confirmed
+switch/EC11E,source.csv,EC11E09244BS,confirmed
+switch/EC11E,source.csv,EC11E15244G1,confirmed
+switch/EC11E,source.csv,EC11E153440D,confirmed
+switch/EC11E,source.csv,EC11E18244AU,confirmed
+switch/EC11E,source.csv,EC11E183440C,confirmed
+switch/EC11E,source.csv,EC11E09244AQ,confirmed
+switch/EC11E,source.csv,EC11E1534408,confirmed
+switch/EC11E,source.csv,EC11E18244A5,confirmed
+switch/EC11E,limits.csv,ambient,confirmed
+switch/EC11E,values.csv,poles,confirmed
+switch/EC11E,values.csv,momentary,confirmed
+switch/EC11E,values.csv,load_least,confirmed
+switch/EC11E,case.csv,body_across,confirmed
+switch/EC11E,case.csv,height,confirmed
+switch/SIQ-02FVS3,source.csv,SIQ-02FVS3,confirmed
+switch/SIQ-02FVS3,values.csv,momentary,corrected
+switch/SIQ-02FVS3,case.csv,lead_width,confirmed
+switch/SIQ-02FVS3,case.csv,leads_down,confirmed
+switch/SSSS811101,source.csv,revision,confirmed
+switch/SSSS811101,pins.csv,pad M1,confirmed
+switch/SSSS811101,pins.csv,pad M2,confirmed
+switch/SSSS811101,pins.csv,pad M3,confirmed
+switch/SSSS811101,pins.csv,pad M4,confirmed
+switch/SSSS811101,values.csv,closes,corrected
+switch/SSSS811101,case.csv,height,confirmed
+switch/ESE16J001,source.csv,ESE16J001,confirmed
+switch/ESE16J001,pins.csv,pad 3,confirmed
+switch/ESE16J001,limits.csv,ambient,confirmed
+switch/ESE16J001,values.csv,travel,confirmed
+switch/ESE16J001,case.csv,pitch,confirmed
+switch/ESE16J001,case.csv,body_across,confirmed
 switch/EVQP7,source.csv,revision,
 switch/EVQP7,values.csv,positions,
 switch/EVQP7,case.csv,lead_width,
-switch/EVQPUJ,source.csv,revision,
-switch/EVQPUJ,pins.csv,pad 1,
-switch/EVQPUJ,pins.csv,pad 2,
-switch/EVQPUJ,pins.csv,pad 3,
-switch/EVQPUJ,pins.csv,pad 4,
-relay/HFD3,source.csv,document,
-relay/HFD3,source.csv,HFD3/5-L1,
-relay/HFD3,values.csv,HFD3/5: coil_ohms,
-relay/HFD3,values.csv,HFD3/12: coil_ohms,
-relay/HFD3,values.csv,HFD3/24: coil_ohms,
-relay/HF32FA,source.csv,revision,
-relay/HF32FA,source.csv,HF32FA-G/012-HSL1,
-relay/HF32FA,limits.csv,HF32FA-G/012-HSL1: amps,
-relay/HF32FA,values.csv,case_x,
-relay/HF32FA,values.csv,case_y,
-relay/HF32FA,values.csv,HF32FA/012-HSL1: coil_ohms,
-relay/HF32FA,values.csv,coil_most,
-relay/HF32FA,values.csv,load_least,
-relay/HF32FA,values.csv,HF32FA-G/012-HSL1: coil_ohms,
-relay/HF32FA,case.csv,pitch,
-relay/HF32FA,case.csv,span,
-relay/HF32FA,case.csv,body_across,
-relay/HF32FA,case.csv,body_along,
-relay/HF32FA,case.csv,height,
-relay/HF32FA,case.csv,leads_down,
-relay/HF46F,source.csv,revision,
-relay/HF46F,pins.csv,pad 1,
-relay/HF46F,pins.csv,pad 2,
-relay/HF46F,pins.csv,pad 3,
-relay/HF46F,pins.csv,pad 4,
-relay/HF46F,limits.csv,amps,
-relay/HF46F,values.csv,case_x,
-relay/HF46F,values.csv,case_y,
-relay/HF46F,values.csv,HF46F-G/12-HS1T: coil_most,
-relay/HF46F,values.csv,switch_dc,
-relay/HF46F,values.csv,switch_ac,
-relay/HF46F,values.csv,load_least,
-relay/HF46F,values.csv,cycles_loaded,
-relay/HF46F,values.csv,HF46F-G/24-HS1T: coil_most,
-relay/HF46F,case.csv,pitch,
-relay/HF46F,case.csv,span,
-relay/HF46F,case.csv,lead_width,
-relay/HF46F,lands.csv,pad 2,
-relay/HF46F,lands.csv,pad 3,
-relay/HF46F,lands.csv,pad 4,
-relay/HF49FD,pins.csv,pad 1,
-relay/HF49FD,pins.csv,pad 2,
-relay/HF49FD,pins.csv,pad 3,
-relay/HF49FD,pins.csv,pad 4,
-relay/HF49FD,limits.csv,volts,
-relay/HF49FD,values.csv,case_x,
-relay/HF49FD,values.csv,case_y,
-relay/HF49FD,values.csv,coil_ohms,
-relay/HF49FD,values.csv,switch_dc,
-relay/HF49FD,values.csv,switch_ac,
-relay/HF49FD,lands.csv,pad 1,
-relay/HF49FD,lands.csv,pad 2,
-relay/HF49FD,lands.csv,pad 3,
-relay/HF49FD,lands.csv,pad 4,
-relay/G2RL,source.csv,document,
-relay/G2RL,source.csv,revision,
-relay/G2RL,source.csv,G2RL-1-E_DC5,
-relay/G2RL,values.csv,coil_most,
-relay/G2RL,values.csv,switch_dc,
-relay/G2RL,values.csv,load_least,
-relay/G2RL,values.csv,cycles_loaded,
-relay/G2RL,case.csv,lead_width,
-relay/G5RL,values.csv,case_x,
-relay/G5RL,values.csv,case_y,
-relay/G5RL,values.csv,load_least,
-relay/SRD,case.csv,pitch,
+switch/EVQPUJ,source.csv,revision,confirmed
+switch/EVQPUJ,pins.csv,pad 1,confirmed
+switch/EVQPUJ,pins.csv,pad 2,confirmed
+switch/EVQPUJ,pins.csv,pad 3,confirmed
+switch/EVQPUJ,pins.csv,pad 4,confirmed
+relay/HFD3,source.csv,document,confirmed
+relay/HFD3,source.csv,HFD3/5-L1,corrected
+relay/HFD3,values.csv,HFD3/5: coil_ohms,confirmed
+relay/HFD3,values.csv,HFD3/12: coil_ohms,confirmed
+relay/HFD3,values.csv,HFD3/24: coil_ohms,confirmed
+relay/HF32FA,source.csv,revision,confirmed
+relay/HF32FA,source.csv,HF32FA-G/012-HSL1,confirmed
+relay/HF32FA,limits.csv,HF32FA-G/012-HSL1: amps,confirmed
+relay/HF32FA,values.csv,case_x,confirmed
+relay/HF32FA,values.csv,case_y,confirmed
+relay/HF32FA,values.csv,HF32FA/012-HSL1: coil_ohms,confirmed
+relay/HF32FA,values.csv,coil_most,confirmed
+relay/HF32FA,values.csv,load_least,corrected
+relay/HF32FA,values.csv,HF32FA-G/012-HSL1: coil_ohms,confirmed
+relay/HF32FA,case.csv,pitch,confirmed
+relay/HF32FA,case.csv,span,confirmed
+relay/HF32FA,case.csv,body_across,confirmed
+relay/HF32FA,case.csv,body_along,confirmed
+relay/HF32FA,case.csv,height,confirmed
+relay/HF32FA,case.csv,leads_down,confirmed
+relay/HF46F,source.csv,revision,confirmed
+relay/HF46F,pins.csv,pad 1,confirmed
+relay/HF46F,pins.csv,pad 2,corrected
+relay/HF46F,pins.csv,pad 3,corrected
+relay/HF46F,pins.csv,pad 4,confirmed
+relay/HF46F,limits.csv,amps,corrected
+relay/HF46F,values.csv,case_x,confirmed
+relay/HF46F,values.csv,case_y,confirmed
+relay/HF46F,values.csv,HF46F-G/12-HS1T: coil_most,corrected
+relay/HF46F,values.csv,switch_dc,corrected
+relay/HF46F,values.csv,switch_ac,corrected
+relay/HF46F,values.csv,load_least,confirmed
+relay/HF46F,values.csv,cycles_loaded,corrected
+relay/HF46F,values.csv,HF46F-G/24-HS1T: coil_most,corrected
+relay/HF46F,case.csv,pitch,confirmed
+relay/HF46F,case.csv,span,confirmed
+relay/HF46F,case.csv,lead_width,confirmed
+relay/HF46F,lands.csv,pad 2,confirmed
+relay/HF46F,lands.csv,pad 3,confirmed
+relay/HF46F,lands.csv,pad 4,confirmed
+relay/HF49FD,pins.csv,pad 1,confirmed
+relay/HF49FD,pins.csv,pad 2,confirmed
+relay/HF49FD,pins.csv,pad 3,confirmed
+relay/HF49FD,pins.csv,pad 4,confirmed
+relay/HF49FD,limits.csv,volts,confirmed
+relay/HF49FD,values.csv,case_x,confirmed
+relay/HF49FD,values.csv,case_y,confirmed
+relay/HF49FD,values.csv,coil_ohms,confirmed
+relay/HF49FD,values.csv,switch_dc,corrected
+relay/HF49FD,values.csv,switch_ac,corrected
+relay/HF49FD,lands.csv,pad 1,confirmed
+relay/HF49FD,lands.csv,pad 2,confirmed
+relay/HF49FD,lands.csv,pad 3,confirmed
+relay/HF49FD,lands.csv,pad 4,confirmed
+relay/G2RL,source.csv,document,confirmed
+relay/G2RL,source.csv,revision,confirmed
+relay/G2RL,source.csv,G2RL-1-E_DC5,confirmed
+relay/G2RL,values.csv,coil_most,confirmed
+relay/G2RL,values.csv,switch_dc,confirmed
+relay/G2RL,values.csv,load_least,confirmed
+relay/G2RL,values.csv,cycles_loaded,confirmed
+relay/G2RL,case.csv,lead_width,confirmed
+relay/G5RL,values.csv,case_x,confirmed
+relay/G5RL,values.csv,case_y,confirmed
+relay/G5RL,values.csv,load_least,corrected
+relay/SRD,case.csv,pitch,confirmed
 relay/G5V-2,source.csv,document,
 relay/G5V-2,source.csv,revision,
 relay/G5V-2,values.csv,G5V-2-H1_DC5: coil_ohms,

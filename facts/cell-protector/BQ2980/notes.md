@@ -4,7 +4,7 @@
 - Release voltages are not printed directly, only hysteresis: VOVP_HYS and VUVP_HYS are both 150/200/250 mV (p6, p7); OCC prints -4 mV in Table 4 (stored without sign as 4 mV).
 - Misprint on p7 VOC_ACC condition reads "20 to approximately 5 mV" (likely meant 50 or 56 mV, since the next row is "56 to approximately 100mV").
 - Operating CHG/DSG limits on p5 are formulas (VSS to VDD + VDD * AFETON), so entered as `-`. Output `max` 10 uA is ILOAD (FET driver maximum loading, p6).
-- INORMAL row at VDD > 4.0 V is 5 uA typ / 8 uA max (p6); IFETOFF (both FET drivers off) is 2 uA typ / 4 uA max (p6). RthetaJC(top) = 75 C/W (p6); no RthetaJC(bot), PD, or max TJ printed.
+- INORMAL row at UVP < VDD < 3.9 V is 4 uA typ / 6 uA max (p6, matching p1 headline 4 uA and header VDD = 3.6 V); first printed row at VDD > 4.0 V (5/8 uA) is entered per Rule 6d. IFETOFF (both FET drivers off) is 2 uA typ / 4 uA max (p6). RthetaJC(top) = 75 C/W (p6); no RthetaJC(bot), PD, or max TJ printed.
 - RUG (X2QFN-8) pads are non-uniform, so lands.csv is used from Example Board Layout (p34, top view, 0.05 mm solder mask clearance). Note p34 prints 0.70 gap and 0.58 length (sum 1.86) vs 1.85 overall; lands.csv uses 1.85 overall (y = ±0.635).
 - On p33 package drawing, 2X end leads (4, 8) are 0.35..0.45 x 0.25..0.35 mm and 2X middle leads (2, 6) are 0.15..0.25 mm wide; position tolerance says "10X" (drawing typo for 8X).
 - Pinout Figure 5-1 (p4) is rotated 90 deg CW compared to the RUG top view (p33) and lands.csv; pin-1-to-8 CCW order is identical. BQ298218 has a 5 Mohm CTR PTC pull-up enabled (not represented as a family item in differs).

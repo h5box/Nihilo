@@ -15,7 +15,7 @@ error,-0.36,-,0.36,C,range=-55C..150C; vdd=2.7V worst at 150C,5
 measures,-55,-,150,C,-,4
 ground_shift,-,no,-,-,-,6
 load_regulation,-,-,-,-,-,-
-line_regulation,-30,-12,0,mC/V,-; vdd=4V..5.5V ta=-55C..150C,5
+line_regulation,-30,-2,0,mC/V,-; least/most vdd=4V..5.5V ta=-55C..150C; typical vdd=2.0V..4.0V ta=10C..120C,5
 load_capacitance,-,-,1100,pF,-,5
 output_ohms,-,28,80,ohm,f=-,5
 supply_current,-,9.2,12,uA,-,6

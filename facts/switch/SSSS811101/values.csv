@@ -4,7 +4,7 @@ poles,-,1,-,x,-,1
 positions,-,2,-,x,-,1
 momentary,-,no,-,-,-,1
 joined,-,-,-,-,-,-
-closes,-,2-1/2-3,-,-,-,4
+closes,-,2-3/2-1,-,-,-,4
 force,-,1.5,-,N,-,4
 travel,-,1.5,-,mm,-,1
 bounce,-,-,-,-,-,-

@@ -4,7 +4,7 @@
 - `switch_limit` (p6) lists Boost 4/5/5.75 A (entered), Buck-Boost 5 A typ, Buck 3.8 A typ, and Reverse -0.9 A typ (`VI=5V, VO=3.3V`).
 - `softstart_time` enters `T_ramp = 224 us`; `T_delay` (EN edge to rising VOUT) is 321 us typ (p6).
 - `shutdown_current` enters `I_SD` into VIN (45/600 nA, p6); `I_SD` into VOUT is ±0.5/±600 nA (p6).
-- `input_capacitor` / `output_capacitor` enter effective capacitance (p5; CO >= 10 uF for 1.8..2.3 V). Typical ceramic nominal values (p17/p19): CI = 10 uF, CO = 22 uF (2x22 uF for VO > 3.6 V).
+- `input_capacitor` / `output_capacitor` enter effective capacitance (p5); `output_capacitor` takes the first printed row (`1.8..2.3 V`: 10 uF min; `VO > 2.3 V` is 7 uF min / 8.2 uF nom). Typical ceramic nominal values (p17/p19): CI = 10 uF, CO = 22 uF (2x22 uF for VO > 3.6 V).
 - `enable_rise` / `enable_fall` enter dedicated EN thresholds (p6); p6 also gives general EN/MODE logic levels `VIH = 1.2 V min`, `VIL = 0.4 V max`. `EN` and `MODE` must not float (p4/p10).
 - `case.csv` DLA0010A (4223750/D, p35) is asymmetric: pins 1–5 are 0.3..0.5 mm long, pins 6/7/9/10 are 0.6..0.8 mm, pin 8 is 1.0..1.2 mm; full copper land pattern is in `lands.csv` (p36).
 - p35 note: stand-off 0.00..0.05 mm; p1 Device Info says "3.0 mm × 2.0 mm" (body 2.9..3.1 × 1.9..2.1 mm).

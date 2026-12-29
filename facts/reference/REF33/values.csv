@@ -3,7 +3,7 @@ all,kind,-,series,-,-,-,12
 REF3330AIDBZR,output_voltage,-,3.0,-,V,-,6
 REF3333AIDBZR,output_voltage,-,3.3,-,V,-,6
 all,accuracy,-0.15,-,0.15,%,-,6
-all,drift,-,8,30,ppm/C,-,6
+all,drift,-,9,30,ppm/C,-,6
 all,adjust_range,-,-,-,-,-,-
 all,reference_current,-,-,-,-,-,-
 all,sink_current,-,-,5,mA,-,5

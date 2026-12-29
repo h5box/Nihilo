@@ -16,6 +16,6 @@ all,switch_dc,-,16,-,A,v=24V,2
 all,switch_ac,-,16,-,A,v=250V,2
 all,operate_time,-,-,15,ms,-,3
 all,release_time,-,-,5,ms,-,3
-all,load_least,100,-,-,mA,v=5V,3
+all,load_least,-,100,-,mA,v=5V,3
 all,cycles_loaded,50000,-,-,x,-; High-capacity resistive 1800 ops/hr,3
 all,cycles_free,10000000,-,-,x,-; 18000 ops/hr,3

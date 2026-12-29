@@ -6,7 +6,7 @@ current_constant,797,890,975,V,-,13
 charge_current,100,-,1500,mA,"rset=-; range, no resistor value printed in table",13
 slow_threshold,2.9,3,3.1,V,-,13
 slow_current,-,-,-,-,rset=-,-
-end_current,9,10,11,%,rset=open; (EN1 EN2)!=(LO LO) printed as 0.09/0.1/0.11 x ICHG,13
+end_current,9,10,11,%,rset=-; ITERM=open (EN1 EN2)!=(LO LO) printed as 0.09/0.1/0.11 x ICHG,13
 again_threshold,-140,-100,-60,mV,; printed as VBAT(REG)-140mV/-100mV/-60mV,13
 pass_ohms,-,-,-,-,-,-
 dropout,-,300,475,mV,iout=1A; VDO(IN-OUT) at IIN=1A VIN=4.3V VBAT=4.2V,12

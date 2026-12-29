@@ -26,7 +26,7 @@ light_load,-,skip,-,-,-,3
 compensation,-,outside,-,-,-,3
 amplifier_gm,-,195,-,uS,; vcomp=1.5V,6
 power_gm,-,12,-,A/V,; vcc=6V,5
-inductor,-,1.8,-,uH,; fig 22 6-14V to 16V 500kHz,16
+inductor,-,3.3,-,uH,; ROC NOM (Table 2 74437368033; fig 22 shows 1.8uH),4
 input_capacitor,-,22,-,uF,; fig 22,16
 output_capacitor,-,66,-,uF,; 3x 22uF COUT2,21
 enable_high,-,-,-,-,-,-

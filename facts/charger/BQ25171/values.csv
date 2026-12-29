@@ -12,7 +12,7 @@ slow_current,-,20,-,%,rset=-; VOUT < VBAT_LOWV,7
 end_current,-,10,-,%,rset=-; VOUT = VREG,7
 again_threshold,75,100,125,mV,-; Li-Ion VREG_ACC - VOUT per cell,7
 pass_ohms,-,845,1350,mohm,-; IN > 5V,7
-dropout,-,425,-,mV,iout=500mA; VOUT=4.35V,6
+dropout,-,-,-,-,iout=-,-
 regulation_temperature,-,125,-,C,-,8
 timer,9.5,10,10.5,h,-; programmable via CHM_TMR,8
 supply_current,-,0.45,0.6,mA,-; ICHG=0A,6

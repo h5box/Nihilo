@@ -6,5 +6,5 @@
 - `overvoltage_rise` is left `-`: p8 states OVP trips at typically 3% above nominal `VFB` (1.238 V) and releases at nominal, without printing a voltage.
 - Typical application Fig 8 (p9, 3.3V to 12V, 1.2MHz) uses `L=3.3uH`, `CIN=10uF` (plus `CBY=1uF` bypass on IN), and `COUT=2x10uF` (`20uF`; p13 also mentions one 22uF; p10 suggests `6.8uH` at 650kHz).
 - Pin 4 is named `PGND` in the pin table/diagram (p3) and `GND` in the application schematics.
-- `disconnects=no`: nonsynchronous boost with external Schottky diode (Fig 17 p16 shows external load disconnect switch).
+- `disconnects=no`: nonsynchronous boost with external Schottky diode (Fig 17 p16 shows external load disconnect switch). `enable_current` is `-` because p4 prints `Ilkg = 0.1 uA max` only at `EN = FREQ = GND` (off), not while on.
 - Package drawings: `TSSOP-8` is `PW0008A` (4221848/A, p26-27) and `VSSOP-8` is `DGK0008A` (4214862/A, p29-30).

@@ -7,3 +7,4 @@ Noise table misprint (p.6): row "Input current noise density, f = 100 kHz" gives
 `load_capacitance` is `-` per forms.md (Table 6.6 says "See Typical Characteristics"; Section 7.3.4 p.15 cites curve Fig. 21).
 D0008A drawing (pp.32–33) gives controlling dimensions in inches with millimetres in brackets; millimetres are entered.
 `counts_from` uses `pin=+In/-In` because `facts.py` strips leading `-` from standalone `pin=-In`.
+Table 6.1 (p.4) gives input voltage abs max as `(V-)-0.3` to `(V+)+0.3` V; since `V-` is a `power-in` pin (dual supply allowed), `absolute` for `-In`/`+In` is `-` while `over-supply` holds `0.3V`.

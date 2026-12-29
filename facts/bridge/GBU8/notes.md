@@ -6,4 +6,4 @@ Operating and storage temperature are combined as Tj, TSTG = -55 to +150 C (p1);
 I2t = 166 A2s (t < 8.3 ms, p1); VR(RMS) = 700 V for GBU810. Forward voltage VFM = 1.0 V (max per element) at IF = 4.0 A.
 No recommended PCB hole diameter is printed. Lead dimensions: lower pin width G = 1.02..1.27 mm, thickness N = 0.46..0.56 mm, upper shoulder F = 1.95..2.35 mm, shoulder length E = 2.25..2.75 mm, pin offset P = 0.76..1.0 mm.
 Mounting slot is B = 3.5..4.1 mm wide, C = 7.4..7.9 mm from top, D = 1.65..2.16 mm height (for #6 screw, 5.0 in-lbs max torque); weight ~6.6 g.
-source.csv ambient uses the only printed temperature range (-55..150 C, Tj/TSTG).
+source.csv ambient is - because Ordering Information (p2) gives no Op Temp and p1 prints only Tj, TSTG (-55 to +150 C).

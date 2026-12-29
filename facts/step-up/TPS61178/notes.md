@@ -4,7 +4,7 @@
 - No recommended continuous output current (`amps=-`); switch peak current limit formula is RLIMIT(kohm) = 745 / ILIMIT(A) (p. 12), and short-circuit hiccup triggers at 20 A typ (tSHORT_ON 4 ms, tSHORT_OFF 90 ms).
 - Quiescent/output/shutdown currents use the first printed VIN = 6 V rows (TJ <= 85 C): at VIN = 20 V, IQ(VIN) = 270/320 uA, IQ(VOUT) = 5/12 uA, ISD(VIN) = 3/6 uA.
 - frequency uses first row (RFREQ = 342 kohm: 400/500/600 kHz); 842 kohm gives 160/200/240 kHz and 75 kohm gives 1900/2200/2500 kHz. feedback_voltage is PWM mode (PFM mode = 101% VREF).
-- softstart_time uses tSTARTUP (3.2 ms typ); pre-charge phase tPRE_CHARG is 1.8/2.6/3.4 ms (p. 6). enable_rise is MAX 1.2 V and enable_fall is MIN 0.4 V, so entered as thresholds per forms.md s9; internal EN pulldown REN = 800 kohm.
-- Inductor: Fig. 22 (p. 16) uses 1.8 uH (ROC p. 4 gives 0.47..3.3 uH, NOM 3.3 uH). Output cap: p. 21 recommends 3x 22 uF (66 uF); Fig. 22 splits COUT1 = 2x 10 uF and COUT2 = 3x 22 uF (86 uF total).
+- softstart_time uses tSTARTUP (3.2 ms typ); pre-charge phase tPRE_CHARG is 1.8/2.6/3.4 ms (p. 6). enable_rise is MAX 1.2 V and enable_fall is MIN 0.4 V, so entered as thresholds per forms.md s9; internal EN pulldown REN = 800 kohm (p. 6, block diagram p. 10), so `enable_open=off` (no literal open/floating sentence).
+- Inductor: `inductor` uses 3.3 uH (ROC p. 4 gives MIN 0.47 uH, NOM 3.3 uH, no MAX; p. 20 text and pp. 26-27 waveforms use 74437368033 3.3 uH), though Fig. 22 (p. 16) and Table 2 row 1 show 1.8 uH. Output cap: p. 21 recommends 3x 22 uF (66 uF); Fig. 22 splits COUT1 = 2x 10 uF and COUT2 = 3x 22 uF (86 uF total).
 - RNW0013A lands.csv (p. 38, top view, origin at pad 7 center): pads 1-5 & 9-13 are NSMD copper 0.7 x 0.25 mm; pads 6-8 are SMD with 0.25 x 3.4 mm solder mask opening + 0.05 mm min copper overlap all around (0.35 x 3.5 mm copper).
 - No standalone 25 C watts rating, duty_most, or start_voltage printed.

@@ -36,7 +36,7 @@ all,enable_fall,-,-,-,-,-,-
 all,enable_active,-,high,-,-,-,3
 all,enable_open,-,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-,-
-all,enable_current,-,-,0.1,uA,; EN=FREQ=GND,4
+all,enable_current,-,-,-,-,-,-
 all,lockout_rise,-,-,2.3,V,-,4
 all,lockout_fall,-,-,2.2,V,-,4
 all,lockout_hysteresis,-,-,-,-,-,-

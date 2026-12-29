@@ -20,7 +20,7 @@ number,LM2901AVQDR,SOIC-14,-40C..125C,reel 2500,offset=2mV,28
 number,LM2901BIDR,SOIC-14,-40C..125C,reel 3000,offset=3.5mV amps=25mA,28
 number,LM2901D,SOIC-14,-40C..125C,-,offset=7mV,28
 number,LM2901DR,SOIC-14,-40C..125C,reel 2500,offset=7mV,28
-number,LM2901VQDR,SOIC-14,-40C..125C,reel 2500,offset=7mV,29
+number,LM2901VQDR,SOIC-14,-40C..125C,reel 2500,offset=7mV operating=32V,29
 number,LM339AD,SOIC-14,0C..70C,-,offset=3mV,29
 number,LM339ADR,SOIC-14,0C..70C,reel 2500,offset=3mV,29
 number,LM339BIDR,SOIC-14,-40C..85C,reel 3000,offset=3.5mV amps=25mA,29

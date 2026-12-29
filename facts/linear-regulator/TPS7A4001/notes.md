@@ -1,5 +1,5 @@
 - Package Option Addendum (p16, dated 10-Nov-2025) also lists TPS7A4001DGNR.A and TPS7A4001DGNT.A; omitted as `.A` duplicates per TI rule. Page 17 references TPS7A4001-EP as a separate enhanced product.
-- Current limit contradiction: section 6.5 (p5) gives ILIM = 51/128/200 mA at VIN = 9 V (full TJ = -40C to 125C) and 51/117/200 mA at VIN = 7 V (TJ <= 85C), whereas section 7.3.1 text (p8) states 309 mA typical. Used section 6.5 widest-temperature row.
+- Current limit contradiction: section 6.5 (p5) gives ILIM = 51/117/200 mA at VIN = 7 V (TJ <= 85C) and 51/128/200 mA at VIN = 9 V (full TJ = -40C to 125C), whereas section 7.3.1 text (p8) states 309 mA typical. Per Rule 6c+6d, `least`/`most` take the widest-temp row (51/200 mA) and `typical` takes the first printed row covering 25 C (117 mA).
 - Abs max (p4) specifies OUT, FB, and EN to IN as -105 V to 0.3 V; entered as `over-supply` 0.3 V counting from IN (the -105 V low end is omitted from `over-supply` per form rule).
 - Feedback current IFB (p5) is printed as -0.1 / 0.01 / 0.1 uA (footnote 3: IFB > 0 flows out of the device); entered unsigned as typical 0.01, most 0.1 uA.
 - Line and load regulation (p5) show symbols d%VOUT/dVIN and d%VOUT/dIOUT but unit `%VOUT`; entered as `%` over the stated ranges.

@@ -1,8 +1,8 @@
 part,what,pin,low,high,page
 all,amps,,-,-,-
-all,absolute,-In,-0.3V,-,4
+all,absolute,-In,-,-,-
 all,over-supply,-In,-,0.3V,4
-all,absolute,+In,-0.3V,-,4
+all,absolute,+In,-,-,-
 all,over-supply,+In,-,0.3V,4
 all,absolute,V-,-,-,-
 all,absolute,Output,-,-,-

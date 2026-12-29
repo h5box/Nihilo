@@ -2,7 +2,7 @@ item,least,typical,most,unit,condition,page
 kind,-,encoder,-,-,-,1
 poles,-,2,-,x,-,1
 positions,-,-,-,-,-,-
-momentary,-,-,-,-,-,-
+momentary,-,no,-,-,-,-
 joined,-,-,-,-,-,-
 closes,-,A-C/B-C/S-C,-,-,-,3
 force,3,-,6,N,-,2

@@ -4,7 +4,7 @@
 - Section 5.1 abs max (B versions): VID differential input voltage is -38V..38V, input current IIK is -50mA, output short-circuit to ground is Unlimited, and no standalone wattage rating is printed.
 - Minor discrepancy on lower input common-mode bound: Section 5.2 VIVR gives -0.1V min for B versions (entered in limits.csv operating), while Section 5.5 VCM gives (V-) = 0V (entered in values.csv common_low).
 - Section 5.5 VCM upper limit is (V+)-1.5V at 25C and (V+)-2.0V over -40C..85C; common_high uses -2V per widest temperature range rule.
-- Section 5.5 output_low takes the first line (25C: 110mV typ, 400mV max at ISINK<=4mA) per comparator form; over -40C..85C VOL max is 550mV.
+- Section 5.5 output_low takes 110mV typ (25C) and 550mV max (-40C..85C) at ISINK<=4mA per rule 1.6c; 25C VOL max is 400mV.
 - Section 5.5 supply_current (all comparators): 400uA typ / 600uA max at VS=5V (25C); 550uA typ / 800uA max at VS=36V (-40C..85C).
 - Section 5.7 gives single tresponse values (300ns for TTL Vref=1.4V, 1000ns for 5mV overdrive / 100mV step); footnote says high-to-low/low-to-high refers to input transition, so both delay_falling and delay_rising list these values.
 - D0008A controlling units are inches; bracketed mm dimensions are used in case.csv. Note 3 body_along is 4.81-5.00mm (no mold flash), Note 4 body_across is 3.81-3.98mm.

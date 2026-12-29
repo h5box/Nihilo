@@ -11,7 +11,7 @@ quiescent_current,-,2,4,mA,iout=0mA..3A,6
 loaded_current,-,-,-,-,-,-
 shutdown_current,-,1,100,uA,-,6
 line_regulation,-,0.0005,0.05,%/V,vin=vout+0.3V..5.5V,5
-load_regulation,-,0.03,-,%/A,iout=50mA..3A,5
+load_regulation,-,0.013,-,%/mA,iout=0mA..50mA,5
 startup_time,-,100,-,us,-,7
 input_capacitor,1,-,-,uF,-,4
 output_capacitor,0,-,-,uF,-,4

@@ -3,7 +3,7 @@
 - New chip differences (VQFN RGW): `theta-ja` 34.7 C/W, `theta_jb` 13.5 C/W, `theta_jc_bottom` 3.6 C/W (p5); `output_capacitor` >= 2.2 uF (p4); `output_tolerance` TYP ±0.3 %, `line_regulation` TYP 0.001 %/V, `load_regulation` 0.09 %/mA (0–50 mA) and 0.09 %/A (50 mA–3 A) (p5).
 - More new chip differences: `dropout` 120 mV TYP / 200 mV MAX at 3 A, `current_limit` 3.9–5.5 A (p6); `startup_time` 250 us at 1.0 A / `C_SS` open, `shutdown_temperature` 165 C, `R_PULLDOWN` 0.83 kohm at `V_EN=0V` (`new chip only`, p7; legacy has no output pulldown).
 - `quiescent_current` uses `I_BIAS` (2–4 mA, 0–3 A); `V_BIAS` dropout max is 1.62 V at 3 A (p6). `I_FB` is printed `-250` to `250 nA` (TYP 95 nA); `adjust_current` takes magnitude max 250 nA per Rule 9.
-- `load_regulation` legacy chip also prints 0.013 %/mA for `0 mA <= I_OUT <= 50 mA` (p5). `V_BIAS` operating min is `2.7 V` or `V_OUT + V_DO(V_BIAS)` whichever is higher (p4 footnote 2; EC p5 lists 2.375–5.25 V).
+- `load_regulation` enters the first printed legacy row `0.013 %/mA` for `0 mA <= I_OUT <= 50 mA` (Rule 6d, p5); legacy chip also prints `0.03 %/A` for `50 mA <= I_OUT <= 3 A` (p5). `V_BIAS` operating min is `2.7 V` or `V_OUT + V_DO(V_BIAS)` whichever is higher (p4 footnote 2; EC p5 lists 2.375–5.25 V).
 - `max` for `PG` is 1 mA (test current for `V_PG(lo)` p7 and recommended max p18); abs max `I_PG` sink current is 1.5 mA (p4).
 - If `IN` and `BIAS` share one supply, recommended min capacitor is 4.7 uF (p4 footnote 3); `EN` must not be floated (Table 4-1, p3); max recommended `C_SS` is 0.015 uF (p20).
 - `EP` (pad 21 on p39) is internally tied to `GND` and must be soldered to ground plane (Table 4-1, p3); datasheet does not specify reverse-current protection or output ESR limits.

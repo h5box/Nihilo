@@ -7,3 +7,4 @@ Contradiction: Section 7.4.4 (p.24) prints non-recoverable fault status as STAT1
 `battery_drain` uses OUT = 4.2 V (0.350 µA typ at 25 °C, 0.8 µA max at TJ < 105 °C); OUT = 8.4 V is 0.8 µA typ / 1.5 µA max (p.6). `standby_current` is 190 µA typ at IN = 5 V (230 µA at IN = 14 V, p.6).
 `BQ25171QWDRCRQ1.A` on p.34 is omitted as the `.A` duplicate of `BQ25171QWDRCRQ1`.
 Exposed thermal pad (pad 11, DRC0010U p.38–39) has two 0.25 mm anchor tabs at top and bottom (0.5 mm pitch) extending overall length to 3.4 mm, plus four optional Ø0.2 mm vias (X = ±0.575 mm, Y = ±0.95 mm).
+`V_DO` (425 mV typ at VOUT = 4.35 V, IOUT = 500 mA, p.6) is left as `-` in `dropout` because `pass_ohms` (`R_ON`, p.7) is printed (`forms.md`: "if that is printed instead").
