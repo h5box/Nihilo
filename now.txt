@@ -1,6 +1,6 @@
 m-drive: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blower/drive fab
-the pieces to blame: 1 of 2 runs after 24 min, waiting for `tolerance resistors low capacitors low chips low supply low` (24 min so far)
-the pieces to blame: 1 of 2 runs after 24 min, waiting for `tolerance resistors low capacitors low chips low supply low` (24 min so far)
-the pieces to blame: 1 of 2 runs after 25 min, waiting for `tolerance resistors low capacitors low chips low supply low` (25 min so far)
-the pieces to blame: 1 of 2 runs after 25 min, waiting for `tolerance resistors low capacitors low chips low supply low` (25 min so far)
-the pieces to blame: 1 of 2 runs after 26 min, waiting for `tolerance resistors low capacitors low chips low supply low` (26 min so far)
+the pieces to blame: 1 of 2 runs after 34 min, waiting for `tolerance resistors low capacitors low chips low supply low` (34 min so far)
+the pieces to blame: 1 of 2 runs after 34 min, waiting for `tolerance resistors low capacitors low chips low supply low` (34 min so far)
+the pieces to blame: 1 of 2 runs after 35 min, waiting for `tolerance resistors low capacitors low chips low supply low` (35 min so far)
+the pieces to blame: 1 of 2 runs after 35 min, waiting for `tolerance resistors low capacitors low chips low supply low` (35 min so far)
+the pieces to blame: 1 of 2 runs after 36 min, waiting for `tolerance resistors low capacitors low chips low supply low` (36 min so far)
