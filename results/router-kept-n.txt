@@ -1,0 +1,81 @@
+test 9490b9bc2cb3bd6e7e555cc20c656b77a6416104 -p nihilo
+stopped, code stopped, 3470 s
+
+test result: ok. 139 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 88.24s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 161.64s
+test result: ok. 3 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 77.67s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 242.93s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 642.36s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.83s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.30s
+test the_door ... ok
+test the_page_follows ... ok
+test the_page_is_arranged has been running for over 60 seconds
+test the_program_in_the_guide_runs has been running for over 60 seconds
+test two_at_once has been running for over 60 seconds
+test the_page_is_arranged ... ok
+test the_program_in_the_guide_runs ... ok
+test two_at_once ... ok
+test what_a_device_shows ... ok
+test what_cameras_see ... ok
+test what_cameras_see_by_the_clock ... ok
+test what_is_saved_is_there ... ok
+test what_is_saved_is_there_by_the_clock_and_on_the_page has been running for over 60 seconds
+test what_it_shows_is_on_the_page has been running for over 60 seconds
+test what_is_saved_is_there_by_the_clock_and_on_the_page ... ok
+test what_it_shows_is_on_the_page ... ok
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 362.69s
+     Running tests/diff.rs (/opt/nihilo-worker/target/debug/build/nihilo/e01a915a335a0493/out/diff-e01a915a335a0493)
+running 8 tests
+test a_shorter_time_promises_less ... ok
+test a_scenario_that_is_gone_is_said ... ok
+test a_state_that_does_not_compile_is_refused ... ok
+test promises_are_weighed ... ok
+test nothing_differs_from_itself ... ok
+test what_is_built_is_compared ... ok
+test machines_are_compared ... ok
+test measured_numbers_are_compared ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.59s
+     Running tests/duck.rs (/opt/nihilo-worker/target/debug/build/nihilo/d63670830b8872dd/out/duck-d63670830b8872dd)
+running 2 tests
+test the_skin_passes_and_seven_spoilt_copies_do_not has been running for over 60 seconds
+test the_whole_duck_goes_together has been running for over 60 seconds
+test the_whole_duck_goes_together ... ok
+test the_skin_passes_and_seven_spoilt_copies_do_not ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 410.94s
+     Running tests/duck_wire.rs (/opt/nihilo-worker/target/debug/build/nihilo/f6bb19059c6657f2/out/duck_wire-f6bb19059c6657f2)
+running 2 tests
+test a_button_is_held_however_late_it_is ... ok
+test a_network_walks_the_duck_over_the_wire has been running for over 60 seconds
+test a_network_walks_the_duck_over_the_wire ... FAILED
+failures:
+---- a_network_walks_the_duck_over_the_wire stdout ----
+{"metres_ahead":0.116,"metres_to_the_left":-0.034,"turned_deg":3.3,"fell_after_s":null,"most_tilt_deg":7.8,"servos_that_did_not_say_hello":[],"answers_missing":0,"answers_asked":2814,"up_told_wrong_by_deg":2.2,"battery_lowest_volts":12.2,"log":[]}
+{"metres_ahead":0.116,"metres_to_the_left":-0.034,"turned_deg":3.3,"fell_after_s":null,"most_tilt_deg":7.8,"servos_that_did_not_say_hello":[],"answers_missing":0,"answers_asked":2814,"up_told_wrong_by_deg":2.2,"battery_lowest_volts":12.2,"log":[]}
+{"metres_ahead":0.003,"metres_to_the_left":-0.001,"turned_deg":-1.1,"fell_after_s":null,"most_tilt_deg":6.2,"servos_that_did_not_say_hello":[],"answers_missing":0,"answers_asked":4214,"up_told_wrong_by_deg":1.4,"battery_lowest_volts":12.3,"pace":0.056,"log":[]}
+thread 'a_network_walks_the_duck_over_the_wire' (21430) panicked at crates/nihilo/tests/duck_wire.rs:78:9:
+{"metres_ahead":0.003,"metres_to_the_left":-0.001,"turned_deg":-1.1,"fell_after_s":null,"most_tilt_deg":6.2,"servos_that_did_not_say_hello":[],"answers_missing":0,"answers_asked":4214,"up_told_wrong_by_deg":1.4,"battery_lowest_volts":12.3,"pace":0.056,"log":[]}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+failures:
+    a_network_walks_the_duck_over_the_wire
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 173.07s
+error: test failed, to rerun pass `-p nihilo --test duck_wire`
+     Running tests/examples.rs (/opt/nihilo-worker/target/debug/build/nihilo/0b91437aa828e079/out/examples-0b91437aa828e079)
+running 2 tests
+test every_blind_example_still_plays has been running for over 60 seconds
+test no_example_has_errors has been running for over 60 seconds
+test no_example_has_errors ... ok
+test every_blind_example_still_plays ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1019.01s
+     Running tests/few.rs (/opt/nihilo-worker/target/debug/build/nihilo/3351549edbfcd559/out/few-3351549edbfcd559)
+running 5 tests
+test what_is_wrong_in_the_plan_is_said ... ok
+test whoever_falls_lies_on_the_floor ... ok
+test the_arm_gets_where_it_is_sent ... ok
+test a_body_of_32_joints_keeps_on_its_feet_twice_as_fast_as_the_clock ... ok
+test hands_on_the_page ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.46s
+     Running tests/firmware.rs (/opt/nihilo-worker/target/debug/build/nihilo/882a72c1555c09f3/out/firmware-882a72c1555c09f3)
+running 2 tests
+test a_device_without_firmware_is_told_so ... ok
