@@ -337,6 +337,8 @@ tests them, `rt/nh_cpu.h` has the table of cycles. For RISC-V the package may gi
   (`aot/table.rs`, `rt/interp.c`).
 - Code that a program copies to RAM is translated too. Where a block does not stand in RAM as translated, it is
   interpreted.
+  A finished image does not say what is copied; for Arm `aot/loaded.rs` finds it by the addresses that the start-up code
+  has among its constants. What it misses is interpreted: slower, with the same result.
 - Code that is made at run time works on RISC-V. On Arm it is a fault that is told, except for the few instructions that
   `InstructionSet::composed` names.
 - What Arm's manual calls UNPREDICTABLE is no instruction here.
