@@ -9109,6 +9109,7 @@ void nh_circuit_strains(const nh_circuit *live, nh_time t, nh_strain *out) {
             out[i].worst[w].from = s->width[w].from;
         }
     }
+    free(c);
 }
 
 static double or_never(double x) {
