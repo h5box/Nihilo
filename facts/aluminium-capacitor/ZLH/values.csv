@@ -1,0 +1,52 @@
+part,item,least,typical,most,unit,condition,page
+35ZLH680MEFC10X23,kind,-,electrolyte,-,-,-,1
+35ZLH680MEFC10X23,capacitance,-,680,-,uF,-,2
+35ZLH680MEFC10X23,tolerance,-20,-,20,%,-;20C 120Hz,1
+35ZLH680MEFC10X23,esr,-,-,0.018,ohm,f=100kHz t=20C;impedance,2
+35ZLH680MEFC10X23,esr_cold,-,-,0.054,ohm,f=100kHz t=-10C;impedance,2
+35ZLH680MEFC10X23,loss,-,-,0.12,x,f=120Hz;20C,1
+35ZLH680MEFC10X23,ripple,-,2250,-,mA,f=100kHz t=105C,2
+35ZLH680MEFC10X23,ripple_low,-,-,-,-,f=- t=-,-
+35ZLH680MEFC10X23,ripple_factor,-,0.55,-,x,f=120Hz,1
+35ZLH680MEFC10X23,ripple_factor,-,0.77,-,x,f=1kHz,1
+35ZLH680MEFC10X23,ripple_factor,-,0.94,-,x,f=10kHz,1
+35ZLH680MEFC10X23,ripple_factor,-,1.00,-,x,f=100kHz,1
+35ZLH680MEFC10X23,leakage,-,-,238,uA,after=2min;0.01CV,1
+35ZLH680MEFC10X23,surge,-,-,-,-,-,-
+35ZLH680MEFC10X23,life,-,10000,-,h,t=105C,1
+35ZLH680MEFC10X23,diameter,-,10,10.5,mm,-,1
+35ZLH680MEFC10X23,vent,-,no,-,-,-,1
+35ZLH220MEFC8X11.5,kind,-,electrolyte,-,-,-,1
+35ZLH220MEFC8X11.5,capacitance,-,220,-,uF,-,2
+35ZLH220MEFC8X11.5,tolerance,-20,-,20,%,-;20C 120Hz,1
+35ZLH220MEFC8X11.5,esr,-,-,0.056,ohm,f=100kHz t=20C;impedance,2
+35ZLH220MEFC8X11.5,esr_cold,-,-,0.19,ohm,f=100kHz t=-10C;impedance,2
+35ZLH220MEFC8X11.5,loss,-,-,0.12,x,f=120Hz;20C,1
+35ZLH220MEFC8X11.5,ripple,-,945,-,mA,f=100kHz t=105C,2
+35ZLH220MEFC8X11.5,ripple_low,-,-,-,-,f=- t=-,-
+35ZLH220MEFC8X11.5,ripple_factor,-,0.50,-,x,f=120Hz,1
+35ZLH220MEFC8X11.5,ripple_factor,-,0.73,-,x,f=1kHz,1
+35ZLH220MEFC8X11.5,ripple_factor,-,0.92,-,x,f=10kHz,1
+35ZLH220MEFC8X11.5,ripple_factor,-,1.00,-,x,f=100kHz,1
+35ZLH220MEFC8X11.5,leakage,-,-,77,uA,after=2min;0.01CV,1
+35ZLH220MEFC8X11.5,surge,-,-,-,-,-,-
+35ZLH220MEFC8X11.5,life,-,8000,-,h,t=105C,1
+35ZLH220MEFC8X11.5,diameter,-,8,8.5,mm,-,1
+35ZLH220MEFC8X11.5,vent,-,no,-,-,-,1
+50ZLH100MEFC8X11.5,kind,-,electrolyte,-,-,-,1
+50ZLH100MEFC8X11.5,capacitance,-,100,-,uF,-,2
+50ZLH100MEFC8X11.5,tolerance,-20,-,20,%,-;20C 120Hz,1
+50ZLH100MEFC8X11.5,esr,-,-,0.074,ohm,f=100kHz t=20C;impedance,2
+50ZLH100MEFC8X11.5,esr_cold,-,-,0.22,ohm,f=100kHz t=-10C;impedance,2
+50ZLH100MEFC8X11.5,loss,-,-,0.10,x,f=120Hz;20C,1
+50ZLH100MEFC8X11.5,ripple,-,724,-,mA,f=100kHz t=105C,2
+50ZLH100MEFC8X11.5,ripple_low,-,-,-,-,f=- t=-,-
+50ZLH100MEFC8X11.5,ripple_factor,-,0.50,-,x,f=120Hz,1
+50ZLH100MEFC8X11.5,ripple_factor,-,0.73,-,x,f=1kHz,1
+50ZLH100MEFC8X11.5,ripple_factor,-,0.92,-,x,f=10kHz,1
+50ZLH100MEFC8X11.5,ripple_factor,-,1.00,-,x,f=100kHz,1
+50ZLH100MEFC8X11.5,leakage,-,-,50,uA,after=2min;0.01CV,1
+50ZLH100MEFC8X11.5,surge,-,-,-,-,-,-
+50ZLH100MEFC8X11.5,life,-,8000,-,h,t=105C,1
+50ZLH100MEFC8X11.5,diameter,-,8,8.5,mm,-,1
+50ZLH100MEFC8X11.5,vent,-,no,-,-,-,1

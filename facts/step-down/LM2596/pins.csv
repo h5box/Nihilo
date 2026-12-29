@@ -1,0 +1,7 @@
+pad,name,kind
+1,Vin,power-in
+2,Output,power-out
+3,GND,ground
+4,Feedback,analog
+5,nON/OFF,input
+EP,GND,ground

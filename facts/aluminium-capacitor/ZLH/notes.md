@@ -1,0 +1,8 @@
+- `rubycon.co.jp/robots.txt` disallows `/wp-content/uploads/*.pdf$`; PDF was downloaded from authorized distributor Future Electronics (`www1.futureelectronics.com`, `Author: Rubycon Corporation`, PDF metadata creation/mod `2013-11-27` / `2013-12-13`; no printed doc number, revision, or date).
+- `esr` and `esr_cold` record the tabulated **impedance** at `100 kHz` (`20°C` and `-10°C`, p.2) because no separate ESR is printed; low-temperature stability impedance ratios at `120 Hz` (all 3 parts) are `Z(-25°C)/Z(20°C) ≤ 2` and `Z(-40°C)/Z(20°C) ≤ 3` (p.1).
+- `leakage` is computed per p.1 formula `I = 0.01CV or 3 µA whichever is greater` after 2 min: `238 µA` (`35V×680µF`), `77 µA` (`35V×220µF`), `50 µA` (`50V×100µF`).
+- `life` depends on diameter (p.1): `φD = 8` (`35ZLH220MEFC8X11.5`, `50ZLH100MEFC8X11.5`) is `8000 h`; `φD ≥ 10` (`35ZLH680MEFC10X23`) is `10000 h` at `105°C`.
+- `ripple_factor` uses `330..680 µF` row for `680 µF` (`0.55 / 0.77 / 0.94 / 1.00`) and `47..270 µF` row for `220 µF` and `100 µF` (`0.50 / 0.73 / 0.92 / 1.00`); `100k≤` written as `f=100kHz` per forms.md.
+- `vent` is set to `no` per forms.md §1.5 because this datasheet does not draw or mention a pressure relief vent (can photo shows side view only).
+- `case.csv` uses `α = 2.0` for `L ≥ 20` (`10X23`: `height` max `25 mm`) and `α = 1.5` for `L ≤ 16` (`8X11.5`: `height` max `13.0 mm`); `leads_down = 15 mm min` (shorter negative lead; positive lead is `15 + 4 = 19 mm min`, p.1). `EFC` option code denotes PET sleeve (p.1).
+- No `surge` voltage is printed in this datasheet. Only the three requested part numbers are listed in `source.csv` (the datasheet gives a part-number key rather than full orderable part numbers).

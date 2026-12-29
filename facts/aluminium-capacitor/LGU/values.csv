@@ -1,0 +1,33 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,electrolyte,-,-,-,1
+LGU1J822MELC,capacitance,-,8200,-,uF,-,3
+LGU1K102MELZ,capacitance,-,1000,-,uF,-,3
+LGU2A472MELC,capacitance,-,4700,-,uF,-,3
+all,tolerance,-20,-,20,%,-; at 120Hz 20C,1
+all,esr,-,-,-,-,f=- t=-,-
+all,esr_cold,-,-,-,-,f=- t=-,-
+LGU1J822MELC,loss,-,-,0.25,x,f=120Hz; 20C,1
+LGU1K102MELZ,loss,-,-,0.20,x,f=120Hz; 20C,1
+LGU2A472MELC,loss,-,-,0.20,x,f=120Hz; 20C,1
+LGU1J822MELC,ripple,-,4160,-,mA,f=120Hz t=105C,3
+LGU1K102MELZ,ripple,-,1290,-,mA,f=120Hz t=105C,3
+LGU2A472MELC,ripple,-,4140,-,mA,f=120Hz t=105C,3
+LGU1J822MELC,ripple_low,-,4160,-,mA,f=120Hz t=105C,3
+LGU1K102MELZ,ripple_low,-,1290,-,mA,f=120Hz t=105C,3
+LGU2A472MELC,ripple_low,-,4140,-,mA,f=120Hz t=105C,3
+all,ripple_factor,-,0.88,-,x,f=50Hz; 16 to 100V,1
+all,ripple_factor,-,0.90,-,x,f=60Hz; 16 to 100V,1
+all,ripple_factor,-,1.00,-,x,f=120Hz; 16 to 100V,1
+all,ripple_factor,-,1.07,-,x,f=300Hz; 16 to 100V,1
+all,ripple_factor,-,1.15,-,x,f=1kHz; 16 to 100V,1
+all,ripple_factor,-,1.15,-,x,f=10kHz; 16 to 100V,1
+all,ripple_factor,-,1.15,-,x,f=50kHz; 50kHz or more 16 to 100V,1
+LGU1J822MELC,leakage,-,-,2.15,mA,after=5min; 20C,3
+LGU1K102MELZ,leakage,-,-,0.84,mA,after=5min; 20C,3
+LGU2A472MELC,leakage,-,-,2.05,mA,after=5min; 20C,3
+all,surge,-,-,-,-,-,-
+all,life,-,3000,-,h,t=105C; ripple,1
+LGU1J822MELC,diameter,-,35,36.5,mm,-; D+1.5max,1
+LGU1K102MELZ,diameter,-,22,23.5,mm,-; D+1.5max,1
+LGU2A472MELC,diameter,-,35,36.5,mm,-; D+1.5max,1
+all,vent,-,yes,-,-,-; pressure relief vent,1

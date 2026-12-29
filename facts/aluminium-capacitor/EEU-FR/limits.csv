@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+EEUFR1V471L,volts,,-,35V,5
+EEUFR1V102,volts,,-,35V,5
+EEUFR1J471,volts,,-,63V,6
+EEUFR1H471,volts,,-,50V,6
+all,ambient,,-40C,105C,1

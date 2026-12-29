@@ -1,0 +1,10 @@
+- Document filename is `ABA0000C1259.pdf` (date `01-Sep-25`), no document number or revision printed on the pages (`document`/`revision` set to `-`).
+- Datasheet covers FR-A series (`EEUFR...`). Orderable table prints `( )` for optional taping suffixes (`B`/`H`); only straight-lead base numbers sharing `D8L20`, `D12.5L20`, or `D12.5L25` are listed in `source.csv`.
+- `packing` set to `-`: tables list `Min. Packaging Q'ty (PCS)` for straight leads as `200` without stating bag/box/tube container type.
+- `esr` and `esr_cold` are 100 kHz **impedance** limits (p. 2 and p. 5–6), not separate ESR values.
+- `loss` (tan δ) for `EEUFR1V102` (35 V, 1000 µF) includes the p. 1 surcharge: `0.12 + 0.02 = 0.14` (`For capacitance value ≥ 1000 µF, add 0.02 per every 1000 µF`).
+- `leakage` formula on p. 1 prints `I ≤ 0.01 CV (µA), whichever is greater, 2 minutes after reaching rated voltage` (omits the floor current, e.g. 3 µA; all 4 listed CV values give 164.5–350 µA).
+- `ripple_factor`: all 4 listed parts (470 µF and 1000 µF) fall in the `390 to 1000` µF row on p. 1.
+- `surge`: referenced in p. 10 precautions but no numeric surge voltage limit is printed in this datasheet.
+- `vent`: p. 1 drawing specifies `Pressure relief ø6.3≤` (all 4 parts are ø8 or ø12.5 mm -> `yes`).
+- `leads_down`: shorter lead is `14min.`, longer (`+`) lead extends `3min.` further (p. 1). No recommended PCB hole diameter is printed.

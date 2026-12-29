@@ -1,0 +1,50 @@
+item,value,case,ambient,packing,differs,page
+maker,Nichicon,,,,,-
+title,ALUMINUM ELECTROLYTIC CAPACITORS LGU,,,,,-
+document,CAT.8100M,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-lgu.pdf,,,,,-
+sha256,ff7e07fdc3959fb4b878f97590eba3d5e5275605b76b9229e75fbbb7b9c18035,,,,,-
+pages,5,,,,,-
+number,LGU1J822MELC,SNAPIN-35x45,-40C..105C,-,-,3
+number,LGU1K102MELZ,SNAPIN-22x25,-40C..105C,-,capacitance=1000uF volts=80V ripple=1290mA,3
+number,LGU2A472MELC,SNAPIN-35x50,-40C..105C,-,capacitance=4700uF volts=100V ripple=4140mA,3
+number,LGU1C682MELZ,SNAPIN-22x25,-40C..105C,-,capacitance=6800uF volts=16V ripple=1750mA,2
+number,LGU1C473MELC,SNAPIN-35x45,-40C..105C,-,capacitance=47000uF volts=16V ripple=5530mA,2
+number,LGU1E472MELZ,SNAPIN-22x25,-40C..105C,-,capacitance=4700uF volts=25V ripple=1610mA,2
+number,LGU1E273MELC,SNAPIN-35x45,-40C..105C,-,capacitance=27000uF volts=25V ripple=4750mA,2
+number,LGU1E333MELC,SNAPIN-35x50,-40C..105C,-,capacitance=33000uF volts=25V ripple=5500mA,2
+number,LGU1V332MELZ,SNAPIN-22x25,-40C..105C,-,capacitance=3300uF volts=35V ripple=1450mA,2
+number,LGU1V223MELC,SNAPIN-35x50,-40C..105C,-,capacitance=22000uF volts=35V ripple=4920mA,2
+number,LGU1H182MELZ,SNAPIN-22x25,-40C..105C,-,capacitance=1800uF volts=50V ripple=1340mA,2
+number,LGU1H123MELC,SNAPIN-35x45,-40C..105C,-,capacitance=12000uF volts=50V ripple=4560mA,2
+number,LGU1H153MELC,SNAPIN-35x50,-40C..105C,-,capacitance=15000uF volts=50V ripple=4770mA,2
+number,LGU1J122MELZ,SNAPIN-22x25,-40C..105C,-,capacitance=1200uF volts=63V ripple=1250mA,3
+number,LGU1J103MELC,SNAPIN-35x50,-40C..105C,-,capacitance=10000uF volts=63V ripple=4690mA,3
+number,LGU1K821MELZ,SNAPIN-22x25,-40C..105C,-,capacitance=820uF volts=80V ripple=1110mA,3
+number,LGU1K682MELC,SNAPIN-35x45,-40C..105C,-,capacitance=6800uF volts=80V ripple=4190mA,3
+number,LGU2A561MELZ,SNAPIN-22x25,-40C..105C,-,capacitance=560uF volts=100V ripple=1070mA,3
+number,LGU2A392MELC,SNAPIN-35x45,-40C..105C,-,capacitance=3900uF volts=100V ripple=3690mA,3
+number,LGU2C391MELZ,SNAPIN-22x25,-40C..105C,-,capacitance=390uF volts=160V ripple=1300mA,3
+number,LGU2C222MELC,SNAPIN-35x45,-40C..105C,-,capacitance=2200uF volts=160V ripple=3500mA,3
+number,LGU2C272MELC,SNAPIN-35x50,-40C..105C,-,capacitance=2700uF volts=160V ripple=4000mA,3
+number,LGU2Z331MELZ,SNAPIN-22x25,-40C..105C,-,capacitance=330uF volts=180V ripple=1200mA,4
+number,LGU2Z182MELC,SNAPIN-35x45,-40C..105C,-,capacitance=1800uF volts=180V ripple=3300mA,4
+number,LGU2Z222MELC,SNAPIN-35x50,-40C..105C,-,capacitance=2200uF volts=180V ripple=3650mA,4
+number,LGU2D271MELZ,SNAPIN-22x25,-40C..105C,-,capacitance=270uF volts=200V ripple=1100mA,4
+number,LGU2D182MELC,SNAPIN-35x45,-40C..105C,-,capacitance=1800uF volts=200V ripple=3480mA,4
+number,LGU2D222MELC,SNAPIN-35x50,-40C..105C,-,capacitance=2200uF volts=200V ripple=3780mA,4
+number,LGU2P221MELZ,SNAPIN-22x25,-40C..105C,-,capacitance=220uF volts=220V ripple=1000mA,4
+number,LGU2P152MELC,SNAPIN-35x45,-40C..105C,-,capacitance=1500uF volts=220V ripple=3000mA,4
+number,LGU2E221MELZ,SNAPIN-22x25,-40C..105C,-,capacitance=220uF volts=250V ripple=1000mA,4
+number,LGU2E122MELC,SNAPIN-35x45,-40C..105C,-,capacitance=1200uF volts=250V ripple=2600mA,4
+number,LGU2E152MELC,SNAPIN-35x50,-40C..105C,-,capacitance=1500uF volts=250V ripple=3000mA,4
+number,LGU2F121MELZ,SNAPIN-22x25,-25C..105C,-,capacitance=120uF volts=315V ripple=750mA,5
+number,LGU2F821MELC,SNAPIN-35x45,-25C..105C,-,capacitance=820uF volts=315V ripple=2200mA,5
+number,LGU2G820MELZ,SNAPIN-22x25,-25C..105C,-,capacitance=82uF volts=400V ripple=640mA,5
+number,LGU2G561MELC,SNAPIN-35x45,-25C..105C,-,capacitance=560uF volts=400V ripple=2120mA,5
+number,LGUW6820MELZ,SNAPIN-22x25,-25C..105C,-,capacitance=82uF volts=420V ripple=640mA,5
+number,LGUW6471MELC,SNAPIN-35x45,-25C..105C,-,capacitance=470uF volts=420V ripple=1900mA,5
+number,LGUW6561MELC,SNAPIN-35x50,-25C..105C,-,capacitance=560uF volts=420V ripple=2150mA,5
+number,LGU2W471MELC,SNAPIN-35x50,-25C..105C,-,capacitance=470uF volts=450V ripple=1850mA,5

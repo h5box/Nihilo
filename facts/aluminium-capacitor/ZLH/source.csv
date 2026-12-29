@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Rubycon,,,,,1
+title,Miniature Aluminum Electrolytic Capacitors ZLH Series,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www1.futureelectronics.com/doc/Rubycon/35ZLH330MEFCCC10X12.5.pdf,,,,,-
+sha256,47094a02f6d7910f06bfad8e2db24f85a044880c724d3c6abc627fe48d0b9d14,,,,,-
+pages,3,,,,,-
+number,35ZLH680MEFC10X23,10X23,-40C..105C,-,-,2
+number,35ZLH220MEFC8X11.5,8X11.5,-40C..105C,-,capacitance=220uF esr=56mohm ripple=945mA life=8000h,2
+number,50ZLH100MEFC8X11.5,8X11.5,-40C..105C,-,capacitance=100uF volts=50V esr=74mohm ripple=724mA life=8000h,2
