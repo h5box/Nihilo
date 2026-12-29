@@ -29,7 +29,6 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - ESP32-C3: PMP and triggers hold what is written, and nothing is compared with them.
 - Arm: the MPU holds its regions, and nothing is compared with them. A load or store of translated code would need a test each, or the guard of a stack a trap like `NH_TRAP_STACK`.
 - What a temperature below zero does to a display or to what goes out by radio nobody compares (R029 looks at terminals and at the pins of controllers).
-- The USB firmware of the STM32G4 reports ST's vendor number 0483: nobody may sell a product with it.
 
 ## parts
 - 10-35, 10-11: the TSC2046 wants IOVDD no higher than VCC, the DAC8552 VREF no higher than VDD: no word for it, and no limit of survival. Read.

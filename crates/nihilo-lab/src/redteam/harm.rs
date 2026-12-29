@@ -487,6 +487,7 @@ mod tests {
             events: Vec::new(),
             unread: 0,
             tried: None,
+            strains: Vec::new(),
             worn: Vec::new(),
             hanging: Vec::new(),
             consoles: Default::default(),

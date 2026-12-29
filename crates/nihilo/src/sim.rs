@@ -1138,8 +1138,15 @@ pub fn digest(d: &Design, runs: &[SimReport]) -> Vec<Value> {
         };
         let battery = |b: &BatteryUse| json!({ "part": d.parts[b.part].path, "used": b, "lasts_seconds": b.lasts() });
         let batteries: Vec<Value> = n.batteries.iter().map(battery).collect();
+        // One that is open or shut bears what each of its limits says for itself.
+        let partly = n.strains.iter().filter(|s| s.volts > 1.0 && s.joules / s.seconds > 1.0);
+        let strain = |s: &Strain| {
+            json!({ "part": d.parts[s.part].path, "seconds": s.seconds, "joules": s.joules, "volts": s.volts,
+                    "amps": s.joules / s.seconds / s.volts, "at": s.from })
+        };
+        let strains: Vec<Value> = partly.map(strain).collect();
         json!({
-            "consoles": consoles, "console_files": files, "log": n.log, "supply": n.supply, "batteries": batteries, "firmware": n.firmware,
+            "consoles": consoles, "console_files": files, "strains": strains, "log": n.log, "supply": n.supply, "batteries": batteries, "firmware": n.firmware,
             "parts": parts, "nets": nets, "waves": waves, "frames": n.frames.iter().map(frame).collect::<Vec<_>>(),
         })
     };
@@ -1184,6 +1191,10 @@ mod tests {
             consoles: [("term".to_string(), "sentinel\nT=23.0\n".to_string())].into(),
             supply: SupplyUse { avg_amps: 0.0123456, peak_amps: 0.05, peak_at: 0.155, joules: 0.1, ..SupplyUse::default() },
             waves: vec![Wave::new(rail, vec![(0.0, 0.0), (0.1, 3.3), (1.0, 3.3)])],
+            // One that conducts partly, and one that is open.
+            strains: [(0.02, 12.0), (0.01, 0.1)]
+                .map(|(joules, volts)| Strain { part: 0, element: 0, seconds: 1e-3, joules, volts, from: 0.2 })
+                .into(),
             frames,
             ..NodeReport::default()
         };
@@ -1266,6 +1277,9 @@ mod tests {
         assert_eq!(node["console_files"]["term"], "build/sim/boot/term.txt");
         assert_eq!(excerpt("a\r\n\tb", "x"), "a\r\n\tb");
         assert_eq!(digest[0]["nodes"][0]["frames"].as_array().unwrap().len(), 4);
+        let strains = node["strains"].as_array().unwrap();
+        assert!(strains.len() == 1 && strains[0]["part"] == d.parts[0].path.as_str(), "{strains:?}");
+        assert!((strains[0]["amps"].as_f64().unwrap() - 20.0 / 12.0).abs() < 1e-9, "{strains:?}");
 
         // On a slow machine, and with a display that is off in the end.
         let mut slow = runs;

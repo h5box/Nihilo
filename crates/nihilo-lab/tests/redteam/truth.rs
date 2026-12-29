@@ -389,6 +389,37 @@ fn a_reversed_supply() {
     assert_near("output, V", low, there["output"], 0.1);
 }
 
+/// The same with a cell whose minus comes back through an ohm. That ohm carries the current as well, wherever the cell is turned.
+#[test]
+fn a_reversed_cell_behind_an_ohm() {
+    const CELL: &str = "part Cell {
+    class battery
+    pin 1 PLUS power-out
+    pin 2 MINUS passive
+    model { battery b PLUS MINUS v0 5V v20 5V v40 5V v60 5V v80 5V v100 5V ohms 0.3ohm coulombs 1e6 charge 1 }
+    footprint \"X\" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }
+    body 1mm x 1mm x 1mm
+}
+
+device Lamp {";
+    const CHANGES: &[(&str, &str)] = &[
+        ("device Lamp {", CELL),
+        (
+            "    plug: Header4\n    plug.P1 -- GND\n",
+            "    net NEG\n    cell: Cell\n    cell.MINUS -- NEG\n    NEG -- rback: Res(1ohm) -- GND\n",
+        ),
+        ("    plug.P2 -- rin: Res(22) -- din: Diode4148 -- VIN\n", "    cell.PLUS -- VIN\n"),
+        ("    harness {\n", ""),
+        ("        power: BenchSupply\n        power.P -- plug.P2\n        power.N -- GND\n", ""),
+        ("    }\n\n    board", "\n    board"),
+    ];
+    let (_, a) = single(&Case { hardware: LAMP, changes: CHANGES, defines: &[] }, "supply cell reversed");
+    // Two ohm in the protection, and metal on metal four times.
+    let amps = (5.0 - 0.65) / (0.3 + 1.0 + 2.0 + 0.04);
+    assert_near("current, A", value(&a, "ldo.EN", "current through the protection"), amps, 0.02);
+    assert_near("input, V", value(&a, "ldo.VIN", "voltage"), -0.65 - 2.0 * amps, 0.02);
+}
+
 /// Parameters of the green light, `led/indicator`.
 const LED: &str = "IS=2.935e-10 N=6.0058 RS=14.682";
 

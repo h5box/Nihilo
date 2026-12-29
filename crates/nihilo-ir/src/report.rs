@@ -123,6 +123,9 @@ pub struct NodeReport {
     /// Pins that firmware has given a level and that were never an output.
     #[serde(default)]
     pub unseen: Vec<Misused>,
+    /// Of the field-effect transistors that are parts of their own: volts and amperes at once, by the width of the window.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub strains: Vec<Strain>,
     /// Memory that was erased or written, the places that were written last.
     #[serde(default)]
     pub worn: Vec<Wear>,
@@ -305,6 +308,21 @@ pub struct Misused {
     pub pin: PinRef,
     /// Seconds from the start of the chip.
     pub after: f64,
+}
+
+/// The window of so many seconds in which most heat came into the channel of a transistor, with windows of 0.1, 0.2, 0.4 .. 102.4 ms. Not there
+/// for a width in which that was less than 1 mW, nor while a bridge stands for the mean of its pulses. A run in the small form has none.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Strain {
+    pub part: PartId,
+    /// Which element of the part.
+    pub element: usize,
+    pub seconds: f64,
+    pub joules: f64,
+    /// From drain to source, averaged by the heat: `joules / seconds / volts` are the amperes that belong to them.
+    pub volts: f64,
+    /// Seconds of the scenario at which the window begins.
+    pub from: f64,
 }
 
 /// A piece of memory that every erase or write of it wears.

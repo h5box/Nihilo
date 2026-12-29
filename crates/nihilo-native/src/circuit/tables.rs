@@ -34,6 +34,7 @@ pub fn source_with(plan: &Plan, written_out: usize) -> String {
     t.pairs();
     t.stacks();
     t.gates();
+    t.strains();
     t.meters();
     t.gauges();
     t.beside();
@@ -292,6 +293,12 @@ impl Tables<'_, '_> {
     fn stacks(&mut self) {
         let rows: Vec<String> = self.plan.stacks.iter().map(|s| format!("{{{{{}}}}}", join(s))).collect();
         self.table("nh_stack_def", "stacks", &rows);
+    }
+
+    fn strains(&mut self) {
+        let p = self.plan;
+        let rows: Vec<String> = p.strains.iter().map(|e| format!("{{{e}, {}}}", p.elements[*e].index)).collect();
+        self.table("nh_strain_def", "strains", &rows);
     }
 
     fn gates(&mut self) {
@@ -608,9 +615,10 @@ impl Tables<'_, '_> {
             shared.extend(c.meters.clone().filter(|m| self.is_shared(p.meters[*m].kind)).map(|m| m as i64));
             let stacks = super::plan::range_of(&p.stacks, |s| p.elements[s[0]].cluster == Some(k));
             let gates = super::plan::range_of(&p.gates, |g| p.elements[g.element].cluster == Some(k));
+            let strains = super::plan::range_of(&p.strains, |e| p.elements[*e].cluster == Some(k));
             let count = |fits: fn(MeterKind) -> bool| p.meters[c.meters.clone()].iter().filter(|m| fits(m.kind)).count();
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}, {}, {}, {}, {members}, {:?}, {}, {}, {}, {}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}, {}, {}, {}, {members}, {:?}, {}, {}, {}, {}, {}, {}}}",
                 solvers[k],
                 strides[k],
                 c.at,
@@ -644,7 +652,9 @@ impl Tables<'_, '_> {
                 stacks.start,
                 stacks.len(),
                 gates.start,
-                gates.len()
+                gates.len(),
+                strains.start,
+                strains.len()
             ));
             members += (p.supplies..p.clusters.len()).filter(|other| k < p.supplies && p.home_of(*other) == Some(k)).count();
             modal += (c.states > 0) as usize;
@@ -682,6 +692,7 @@ impl Tables<'_, '_> {
             ("besides", p.others()),
             ("stacks", p.stacks.len()),
             ("gates", p.gates.len()),
+            ("strains", p.strains.len()),
             ("motors", self.first.motors),
             ("batteries", self.first.batteries),
             ("modals", p.clusters.iter().filter(|c| c.states > 0).count()),
@@ -694,6 +705,7 @@ impl Tables<'_, '_> {
             ("beside", "besides"),
             ("stack", "stacks"),
             ("gate", "gates"),
+            ("strain", "strains"),
             ("gate_items", "gate_items"),
             ("meter", "meters"),
             ("gauge", "gauges"),

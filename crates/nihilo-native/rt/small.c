@@ -3184,6 +3184,15 @@ void nh_circuit_rest(const nh_circuit *c, nh_time t, int net, void (*point)(void
     point(to, t, nh_circuit_volts(c, t, net));
 }
 
+/* What a transistor bears the full run says: the steps are too coarse here for that. */
+int nh_circuit_strained(void) {
+    return 0;
+}
+
+void nh_circuit_strains(const nh_circuit *c, nh_time t, nh_strain *out) {
+    (void)c, (void)t, (void)out;
+}
+
 /* A solve is some two hundred instructions, and as many go into what stands around it. */
 uint64_t nh_circuit_work(const nh_circuit *c) {
     return 4 * c->solves;

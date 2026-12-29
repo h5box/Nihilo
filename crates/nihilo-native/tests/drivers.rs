@@ -398,6 +398,26 @@ fn a_watchdog_that_bites_again_and_again_is_told() {
     }
 }
 
+/// Whoever sells a device needs numbers of their own, and the source says them. The ESP32-C3 has its own in hardware.
+#[test]
+fn a_computer_knows_a_device_by_the_numbers_of_its_source() {
+    let text = |told: &str| {
+        format!(
+            "//! hears pc: a serial port: {told}\nuse test/talk\nuse world/computer\ndevice Usb {{\n    @chip\n    harness {{\n        pc: Computer(packets: 0)
+        pc.GND -- GND\n        pc.usb -- mcu.usbfs(host)\n    }}\n}}\nscenario found for 400ms {{\n    @on\n    expect pc \"hello\" by 260ms\n}}\n"
+        )
+    };
+    let chips: Vec<&Chip> = CHIPS.iter().filter(|c| has(c).contains("HAL_HAS_USB") && c.name != "esp32c3").collect();
+    assert!(chips.len() >= 5);
+    for chip in chips {
+        // For trials: https://pid.codes/1209/0001/
+        attempt(chip, "usb", &text("1209:0001"), 0).unwrap_or_else(|e| panic!("{}: {e}", chip.name));
+        let wiring = chip.wiring.replacen("MHz)", "MHz, usb-vendor: 4660, usb-product: 22136)", 1);
+        let own = Chip { wiring: wiring.leak(), ..*chip };
+        attempt(&own, "usb", &text("1234:5678"), 0).unwrap_or_else(|e| panic!("{}: {e}", chip.name));
+    }
+}
+
 /// Every function of the headers is named by a case.
 #[test]
 fn every_function_has_a_case() {

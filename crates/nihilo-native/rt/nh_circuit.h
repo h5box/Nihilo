@@ -175,6 +175,22 @@ typedef struct nh_supply_stats {
     nh_time peak_at; /* the start of the measurement when nothing was higher */
 } nh_supply_stats;
 
+/* What a field-effect transistor of the board has borne: of each width, NH_NARROWEST and twice as wide as the one
+ * before, the window with most heat in its channel. */
+#define NH_WIDTHS 11
+#define NH_NARROWEST 100000000 /* ps */
+typedef struct nh_strain {
+    int part, element; /* and which element of that part */
+    struct {
+        double joules, volts; /* the volts from drain to source, averaged by the heat */
+        nh_time from;         /* the beginning of the window */
+    } worst[NH_WIDTHS];
+} nh_strain;
+/* How many of them there are, and of each what it has borne since the last reset, though a window may begin before
+ * that. */
+int nh_circuit_strained(void);
+void nh_circuit_strains(const nh_circuit *c, nh_time t, nh_strain *out);
+
 /* Everything since the start or the last reset, up to t. */
 void nh_circuit_reset_stats(nh_circuit *c, nh_time t);
 void nh_circuit_stats(const nh_circuit *c, nh_time t, nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *parts,

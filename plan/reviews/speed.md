@@ -176,8 +176,17 @@ Until then `--effort 1` serves for drafts.
   instead of 300, the charge is right to 2 nC and no supply further than 0.74 mV from `Exact`. In the duck it sleeps now 4 us, now 20 us and more, so that the mean ends
   2300 times a second, and each end sets the filters of the battery ringing. Work there fell by 22 %, in `gripper/board` it grew by 8 to 10 %, in 25 other scenarios
   nothing changed. That is not worth 280 lines, and it is not in the program.
-- What would help is a formula that begins again after a corner without small steps: one that needs no points of before and has its own measure of the error.
-- `nh_call_when()` always says no in the circuit of a whole board, so a converter that has found its rest still looks at its output 400000 times a second.
+- A formula that begins again after a corner without small steps, with its own measure of the error, does not help. Tried on 29 December: whenever the load of a supply jumps the
+  step is solved by both formulas, the damped one and the one that looks back, and what lies between them is the error (both go by charges, so the jump itself is none). The steps
+  fell from 520000 to 445000 and the work rose from 2.4e9 to 2.9e9; with the first step as long as the last such one bore, 3.0e9. Counted before: steps below 0.5 us are 15 % of
+  all, four in five of the others lie between 1 and 8 us, 3700 begin anew after something has switched, and one in seven is refused. That is how fast the converter and its
+  filters answer. To tell the past as if the new current had always been drawn made it worse: what holds a supply behind a transistor is not known beside it. What is left is the
+  cost of a step, 4000 units for all supplies of the board where only one of them has moved.
+- Done 29 December: `nh_call_when()` said no in the circuit of a whole board, so a converter that had found its rest still looked at its output 400000 times a
+  second. In `Fast` it calls now. The duck loses 15 % of its work by that, for its controller wakes the converter again and again.
+- Done 29 December: the IP2326 of `examples/blower/grip`, whose `charges-to-the-end` took 2665 s, steps up in groups of periods with pauses at such a current. In `Fast`
+  the mean of the pulses is the mean of the groups as well, and it looks once in a millisecond once the current has settled: `charges-at-1a5` takes 10 s in place of 138 s,
+  the supply gives 0.7 % less, and no net of the board is off by more than 0.6 mV on the average.
 
 ## What a change costs since 29 December 2026
 
