@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,-
+title,"MOSFET - N-Channel, POWERTRENCH®, DUAL COOL® 56 Shielded Gate",,,,,1
+document,FDMS86101DC/D,,,,,1
+revision,5,,,,,1
+date,"October, 2024",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/fdms86101dc-d.pdf,,,,,-
+sha256,4d5c299d82dec7039876e2558790c0a13348806e30873d4f6fbc1ae2c4ab9431,,,,,-
+pages,8,,,,,-
+number,FDMS86101DC,DFN8-DC56,-,reel 3000,-,2

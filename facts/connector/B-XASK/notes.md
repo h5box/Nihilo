@@ -1,0 +1,10 @@
+- `www.jst-mfg.com` (`eXA.pdf` and `robots.txt`) returned HTTP 403 Forbidden and `www.jst.com` (`eXA-WB-new.pdf`) returned Cloudflare 403 challenge; used X-ON mirror of the current JST `eXA-WB` catalog (`7` pages, p.7 is X-ON trailer, PDF metadata CreationDate `2021-03-20`; no document number/revision/date printed on pages).
+- Suffix `-A` denotes **with a polarizing boss** (`φ1.0 mm`, `1.5 mm` protrusion, PCB hole `φ1.2+0.1/-0 mm` at `+1.6 mm` in X past Circuit No.1 and `+1.6 mm` in Y toward the flat back wall). `B02B-XASK-1-A` and `B03B-XASK-1-A` have the boss; `B04B-XASK-1` has **no boss**.
+- `(LF)(SN)` is the RoHS2 tin-plated label suffix (p.3: "This product displays (LF)(SN) on a label").
+- `first` is `right` (p.1 top-view PCB layout matches p.3 front/side views with the 6.5 mm latch side down and flat 8.8 mm back wall up: Circuit No.1 is rightmost, next to the upper-right boss hole).
+- Both front and back walls sit `3.2 mm` from the pin row (`6.4 mm` total depth); mated assembly height is `(11.3) mm` and mated depth `(6.9) mm` (p.1).
+- `lead_width=0.6 mm` is a round pin (`φ0.6`, reflow tin-plated copper alloy, p.3). `contact_ohms` after environmental tests is `20 mΩ max.`; insulation resistance `1000 MΩ min.`; applicable PCB thickness `1.6 mm` (p.1).
+- Retainer-mountable mating housings `XARP-02V/03V/04V` (with retainer `XMS-02V/03V/04V`) and contacts `SXA-01T-P0.6` (`AWG #24–#20`), `SXA-001T-P0.6L` (low insertion force, `AWG #26–#22`) are also listed (p.2–3).
+- p.4 lists white PA66 "N type" variants (`B02B-XASK-1N-A`, `B03B-XASK-1N-A`, `B04B-XASK-1N`) with the same mechanical dimensions (standard p.3 wafer is ivory glass-filled PA66, UL94V-0).
+- Standards listed on p.1: UL E 60389, CSA LR 20812, TÜV R9851220 (no separate per-standard A/V ratings printed).
+- PCB hole tolerances: `±0.05 mm` non-cumulative on all centers; pin holes `φ0.9+0.1/-0 mm`, boss hole `φ1.2+0.1/-0 mm` (p.1).

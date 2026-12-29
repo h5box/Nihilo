@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+B02B-PASK(LF)(SN),contacts,-,2,-,x,-,9
+B04B-PASK-1(LF)(SN),contacts,-,4,-,x,-,9
+all,rows,-,1,-,x,-,9
+all,mount,-,through,-,-,-,9
+all,facing,-,up,-,-,-,9
+all,first,-,right,-,-,-,3
+B02B-PASK(LF)(SN),mates,-,PAP-02V-S,-,-,; standard type (retainer compatible PARP-02V),6
+B04B-PASK-1(LF)(SN),mates,-,PAP-04V-S,-,-,; standard type (retainer compatible PARP-04V),6
+all,crimp,-,SPHD-002T-P0.5,-,-,; first listed standard contact (also SPHD-001T-P0.5 / SPA-001T-P0.5),6
+all,wire,22,-,28,AWG,; standard type (retainer compatible AWG #26..#22),2
+all,ratings,-,-,-,-,-,-
+all,contact_ohms,-,-,10,mohm,; initial standard type (retainer compatible 15 mohm),2
+all,withstand,-,800,-,V,; 800 VAC for 1 min,2
+all,cycles,-,-,-,-,-,-
+all,torque,-,-,-,-,-,-
+all,strip,-,-,-,-,-,-
+all,edge,-,-,-,-,-,-
+all,mated_height,-,-,-,-,-,-

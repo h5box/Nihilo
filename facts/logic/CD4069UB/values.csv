@@ -1,0 +1,38 @@
+item,least,typical,most,unit,condition,page
+function,-,inverter,-,-,-,1
+gates,-,6,-,x,-,1
+gate_inputs,-,1,-,x,-,1
+output,-,push-pull,-,-,-,9
+enable_level,-,none,-,-,-,3
+output_low,-,0,0.05,V,vcc=5V isink=0A; VIN=5V all temp,6
+output_low,-,0,0.05,V,vcc=10V isink=0A; VIN=10V all temp,6
+output_low,-,0,0.05,V,vcc=15V isink=0A; VIN=15V all temp,6
+output_high,4.95,5,-,V,vcc=5V isource=0A; VIN=0V all temp,6
+output_high,9.95,10,-,V,vcc=10V isource=0A; VIN=0V all temp,6
+output_high,14.95,15,-,V,vcc=15V isource=0A; VIN=0V all temp,6
+delay,-,55,110,ns,vcc=5V; CL=50pF RL=200kohm TA=25C,5
+delay,-,30,60,ns,vcc=10V; CL=50pF RL=200kohm TA=25C,5
+delay,-,25,50,ns,vcc=15V; CL=50pF RL=200kohm TA=25C,5
+supply_current,-,0.02,150,uA,vcc=20V; VIN=0V or 20V typ at 25C max at 125C,5
+supply_current_step,-,-,-,A,vcc=-,-
+input_capacitance,-,10,15,pF,;any input TA=25C,5
+off_current,-,-,-,A,-,-
+above_supply,-,no,-,-,-,4
+input_high,4,-,-,V,pin=A/B/C/D/E/F vcc=5V; VO=0.5V all temp,6
+input_high,8,-,-,V,pin=A/B/C/D/E/F vcc=10V; VO=1V all temp,6
+input_high,12.5,-,-,V,pin=A/B/C/D/E/F vcc=15V; VO=1.5V all temp,6
+input_low,-,-,1,V,pin=A/B/C/D/E/F vcc=5V; VO=4.5V all temp,6
+input_low,-,-,2,V,pin=A/B/C/D/E/F vcc=10V; VO=9V all temp,6
+input_low,-,-,2.5,V,pin=A/B/C/D/E/F vcc=15V; VO=13.5V all temp,6
+input_rise,-,-,-,V,pin=A/B/C/D/E/F vcc=-,-
+input_fall,-,-,-,V,pin=A/B/C/D/E/F vcc=-,-
+input_ohms,-,-,-,ohm,pin=A/B/C/D/E/F,-
+input_pull,-,-,-,-,pin=A/B/C/D/E/F,-
+input_current,-,0.00001,1,uA,pin=A/B/C/D/E/F; VIN=0V..18V VDD=18V typ at 25C max -55C..125C,7
+theta_jb,-,49.2,-,C/W,-,4
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,VDD,-,-,pin=A/B/C/D/E/F,4

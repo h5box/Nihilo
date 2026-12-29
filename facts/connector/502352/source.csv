@@ -1,0 +1,24 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,2.0MM PITCH W/B CONN. WAFER ASSY R/A SMT,,,,,1
+document,SD-502352-001,,,,,1
+revision,K1,,,,,1
+date,2017/12/06,,,,,1
+address,https://datasheet.datasheetarchive.com/originals/dk/DKDS-16/313432.pdf,,,,,-
+sha256,b455a6ffe849ba7cb23828a2574908f1d2bd53d280657137d1d568738fc278e7,,,,,-
+pages,6,,,,,-
+title_b,2.0MM PITCH W/B CONN. PRODUCT SPECIFICATION,,,,,B1
+document_b,PS-502351-001,,,,,B1
+revision_b,T2,,,,,B1
+date_b,2024/09/26,,,,,B1
+address_b,https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/productspecificationpdf/502/502351/PS-502351-001-001.pdf,,,,,-
+sha256_b,-,,,,,-
+pages_b,12,,,,,-
+number,5023520200,502352-2R,-40C..105C,reel 700,-,4
+number,5023520400,502352-4R,-40C..105C,reel 700,contacts=4,4
+number,5023520201,502352-2R,-40C..105C,reel 700,-,4
+number,5023520401,502352-4R,-40C..105C,reel 700,contacts=4,4
+number,5023520202,502352-2R,-40C..105C,reel 700,-,4
+number,5023520402,502352-4R,-40C..105C,reel 700,contacts=4,4
+number,5023520203,502352-2R,-40C..105C,reel 700,-,4
+number,5023520403,502352-4R,-40C..105C,reel 700,contacts=4,4

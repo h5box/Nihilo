@@ -1,0 +1,24 @@
+item,least,typical,most,unit,condition,page
+channel,-,n,-,-,-,1
+transistors,-,1,-,x,-,1
+gate_threshold,2,2.7,4,V,id=250uA; vgs=vds,2
+on_ohms,-,6,7.5,mohm,vgs=10V id=14.5A,2
+on_ohms,-,8.3,12,mohm,vgs=6V id=11.5A,2
+on_ohms_hot,-,10,13,mohm,vgs=10V tj=125C; id=14.5A,2
+transconductance,-,44,-,S,vds=10V id=14.5A; printed VDD=10V,2
+input_capacitance,-,2354,3135,pF,vds=50V; vgs=0V f=1MHz,2
+output_capacitance,-,467,625,pF,vds=50V; vgs=0V f=1MHz,2
+reverse_capacitance,-,23,35,pF,vds=50V; vgs=0V f=1MHz,2
+gate_ohms,0.1,1.4,3,ohm,-,2
+gate_charge,-,31,44,nC,vgs=10V vds=50V id=14.5A,3
+gate_charge,-,18,25,nC,vgs=5V vds=50V id=14.5A,3
+gate_source_charge,-,8.3,-,nC,vds=50V id=14.5A,3
+gate_drain_charge,-,7,-,nC,vds=50V id=14.5A,3
+plateau,-,-,-,V,-,-
+diode_voltage,-,0.71,1.2,V,is=2.7A; vgs=0V Note 2,3
+diode_current,-,-,-,A,-,-
+case_amps,-,60,-,A,tc=25C,2
+case_amps_package,-,-,-,A,-,-
+theta_jc,-,1.0,-,C/W,; bottom drain (top source is 2.3C/W),3
+theta_jl,-,-,-,C/W,-,-
+gate_diode,-,no,-,-,-,1

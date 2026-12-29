@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+5023520200,contacts,-,2,-,x,-,4
+5023520400,contacts,-,4,-,x,-,4
+all,rows,-,1,-,x,-,1
+all,mount,-,surface,-,-,-,1
+all,facing,-,side,-,-,-,1
+all,first,-,-,-,-,-,-
+5023520200,mates,-,502351-0200,-,-,-,1
+5023520400,mates,-,502351-0400,-,-,-,1
+all,crimp,-,50212-8*00,-,-,-,1
+all,wire,22,-,30,AWG,-,B2
+all,ratings,-,-,-,A,norm=- v=-,-
+all,contact_ohms,-,-,10,mohm,-,B3
+all,withstand,-,500,-,V,-,B3
+all,cycles,-,30,-,x,-,B5
+all,torque,-,-,-,Nm,-,-
+all,strip,-,-,-,mm,-,-
+all,edge,-,-,-,mm,-,-
+all,mated_height,-,-,-,mm,-,-

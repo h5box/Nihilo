@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,JST,,,,,1
+title,XA CONNECTOR (2.5 mm pitch/Disconnectable Crimp style connectors),,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://xonstorage.z8.web.core.windows.net/pdf/jst_b03bxask1lfsn_sup601manufacturerlinknew.pdf,,,,,-
+sha256,a65acc34a7a60db20e25814b81ba831eecf581221b8f3f85ff034abd0dcc31f9,,,,,-
+pages,7,,,,,-
+number,B02B-XASK-1-A(LF)(SN),XA-2P-BOSS,-25C..85C,box 1000,-,3
+number,B03B-XASK-1-A(LF)(SN),XA-3P-BOSS,-25C..85C,box 400,contacts=3,3
+number,B04B-XASK-1(LF)(SN),XA-4P,-25C..85C,box 400,contacts=4,3

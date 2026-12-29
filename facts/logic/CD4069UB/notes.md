@@ -1,0 +1,9 @@
+- Source: TI official datasheet `SCHS054E` (`NOVEMBER 1998-REVISED JANUARY 2019`, 34 pages; Package Option Addendum p18 dated `18-Sep-2026`; SOIC-14 drawing `D0014A` `4220718/A 09/2016` on p23-24).
+- Package Addendum lists `CD4069UBM96` (reel 2500, Active), `CD4069UBM` (tube 50, Active), and `CD4069UBMT` (Obsolete, packing `-`) in `SOIC (D) | 14`; `.A` plating variants (`CD4069UBM.A`, `CD4069UBM96.A`) are omitted per rules.
+- Output pins are printed as `G = nA` .. `L = nF` on p3 and shortened to `G`..`L` in `pins.csv` (`output`, CMOS push-pull inverter per p9 schematic).
+- Misprints in datasheet: p6 `IOH` at `VDD=5V, VO=4.6V, TA=125C` prints `-0..36` (meant `-0.36 mA`); p7 `IIN` at `TA=-55C` and `-40C` prints `±01` (meant `±0.1 uA`, vs `±1 uA` at `25/85/125C`); p4 `PD` at `100..125C` prints `12` under MIN (likely derating `12 mW/C` misplaced).
+- `limits.csv` `max` uses guaranteed `IOL` min at highest tested supply `VDD=15V, VO=1.5V`: `2.4 mA` over full `-55..125C` (`3.4 mA` at `25C`; `0.36 mA` at `5V/125C`, `0.9 mA` at `10V/125C`).
+- `supply_current` (`IDD`, p5) follows the rule "highest supply" (`VDD=20V`, though above recommended 18 V operating max): `0.02 uA` typ at `25C`, `150 uA` max at `125C` (`5 uA` max at `25C`). For reference, at `VDD=15V`: `0.01 uA` typ, `30 uA` max at `125C` (`1 uA` at `25C`); `10V`: `15 uA` max; `5V`: `7.5 uA` max.
+- ESD ratings (p4): HBM `±500 V` (in `limits.csv`), CDM `±200 V`.
+- `SOIC-14` `RthetaJC(bot)` is printed `N/A` on p4 (so `theta_jc_bottom` is `-`); `RthetaJB` is `49.2 C/W` (not `psiJB = 48.9 C/W`).
+- Note `SOIC-14` lead finish is `NIPDAU` and MSL is `Level-1-260C-UNLIM` (p18); land pattern dimensions on p24 are all reference `(...)`.
