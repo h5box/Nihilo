@@ -1776,7 +1776,8 @@ an `expect speed` or `expect angle` before that moment tells. If the machine is 
 `expect angle hinge 10deg..21deg by 2.5s` asks that something comes until then, and in a scenario that begins at 20
 degrees it is there already: a device that does nothing keeps this promise too. Take a range that the start lies outside
 of, let the scenario begin somewhere else, or say `from .. to ..` if it shall stay as it is. The same holds of `by` with
-the pixels and the colours of a display, which is dark when the scenario begins.
+the pixels and the colours of a display, which is dark when the scenario begins. Of a promise in `at 3s { press sw; expect lit oled 200.. by 1s }`
+the beginning is the press: what was lit before it does not show what the press does.
 
 ### S034 - A serial input listens at another rate
 
@@ -1981,6 +1982,13 @@ that switches often the heat of its edges is missing without `--exact`.
 `cut u.PIN` in a scenario needs a switch at that pin, so `sim` and `fab` compile a program of its own for such scenarios, play them and judge them. Whoever goes by all scenarios
 of the device as it is built, `redteam`, `faults`, `evolve` and `small`, leaves them out and names them here. What they promise is not judged under attack. `faults` breaks each
 pin by itself anyway.
+
+### S053 - The same simulation gives two answers
+
+What a simulation has answered once is kept and not worked out again. With `NIHILO_ANSWERS=check` some of it is asked again all the same, and
+something came out that is not what was kept. The message names the question, the moment and the simulation. This is a fault of Nihilo and never of the
+device, or somebody has changed files below `build/cache/answers`: please report it. The new answer is kept in place of the old one, and
+`NIHILO_ANSWERS=off` uses none.
 
 ## Layout, enclosure, physics
 
@@ -2518,6 +2526,12 @@ link that carries the camera is told, with its share of the picture, the side at
 a camera on a hand is to see its fingers; a warning when more than half of the picture is closed. Other links, which move, are not judged, nor
 a link that is only a `box`, nor the boards. A camera on a cable stands where its device does, which must have nothing else in it.
 
+### M022 - An opening cannot have this size
+
+`opens rgb 8mm` in `enclosure` gives the opening above one part another size. It is refused where the package has no `opening` upwards or
+several, for the socket of a plug, whose size is that of the plug, for a round one with two numbers, and where it would be smaller than the
+package says: a display would lose its edge, a button would stick. One line for each part is enough.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in
@@ -2895,6 +2909,11 @@ the contact to ground, right at the connector, takes the spark: `diode/esd5z5v0`
 resistor behind it keeps the rest away from the chip. `data.value` and `data.limit` are the
 two numbers.
 
+An output for a motor or a valve has diodes of its own, to ground and to its supply, and a spark finds its way through them, whatever the
+`absolute` volts of the table. It is judged like a protected pin, by the current and the charge in these diodes, less what the load
+sends through them anyhow. A resistor would be in the way of the motor: between the screw and the output belongs a ferrite bead or a
+coil that carries the current of the load, such as `inductor/ilhb1206`, beside the clamp at the screw.
+
 ### R003 - An attack drives something beyond its rating
 
 As S003, but only while somebody does what connectors allow: a contact on ground or on a
@@ -2902,6 +2921,10 @@ supply, a foreign or reversed supply, a hot day. The message names what is overl
 much, whose limit it is, and what helps. An event of less than a second gives its heat and its
 average current over a whole one, because parts need time to get hot; a state in which the
 device is used, such as the hottest day, counts as if it lasted.
+
+A signal with nothing but resistors on its net may be beyond its volts for an instant, as when the zero of an electronic fuse jumps to
+-24 V with a reversed supply and the pins behind 10 kohm follow 0.1 us later. That is no damage if the resistors let no more current and
+no more charge through than the `esd-hbm` that the package names. A part whose package names none is not spared.
 
 A cable that is plugged in with the voltage already on it swings against ceramic capacitors, up to
 twice the supply. The cable is taken for 1 uH, an estimate. From 12 V on this counts as damage. At 5 V
@@ -2920,6 +2943,10 @@ whatever other scenarios had done to it. `data.symptoms` tells in what
 state it is: supplies that are missing, bus lines that stay low, whether the firmware runs.
 `data.power_cut_helps` tells whether it works again once its supply was gone for 2 seconds.
 In the field somebody has to go there.
+
+A promise that holds only because the scenario begins at a certain moment is not among them. `expect term never "good" to 9s` of a device that
+says so every 30 s by itself holds after power-up, and is judged there only: what the device says while nothing happens to it is listened to once,
+for as long as the scenario takes, at least a minute and at most five.
 
 A button, a text that the device understands or a sensor may put it into another mode on
 purpose: an alarm that sounds until somebody presses the button, a lamp that stays on. Redteam
@@ -3571,10 +3598,9 @@ expects what the device says or shows.
 
 ### Q016 - A few good boards do not speak for all
 
-Only where `NIHILO_EVERY_BOARD=1` is set. From the firmware on, the limits of the test come from a few good boards and their opposites, because
-a second of a device at work may take minutes to simulate. With this set all boards start, and one of them reads something that the
-limits of the few would refuse. The message names the step and the reading. Nothing is wrong with the device: the test would throw good
-boards away, and the reason is in Nihilo. Report it with the project.
+Only where `NIHILO_EVERY_BOARD=1` is set. `NIHILO_FEW_BOARDS=1` has the limits of the test come from a few good boards and their opposites from
+the firmware on. Here all boards start, and one of them reads something that the limits of the few would refuse. The message names the step
+and the reading. Nothing is wrong with the device: plan its test with all boards, as without either word.
 
 ## Bodies and joints
 
@@ -3854,3 +3880,8 @@ The sheets are `run`, `plots`, `explode`, `parts`, `signals`, `board`, `heat`, `
 flash, and with the supply the program is gone. It says what the boot loader has answered and what helps. A board whose BOOT0 is low, or whose reset nobody has pressed since BOOT0 is high, answers
 nothing at all.
 
+
+### T023 - What becomes of answers cannot be read
+
+`NIHILO_ANSWERS` says what becomes of what simulations answer. `keep` is the usual: whoever asks the same again hears it from
+`build/cache/answers`. `off` asks everything anew. `check` keeps them, too, but asks again in one of twenty talks with a device and compares; `check=7` in one of seven.

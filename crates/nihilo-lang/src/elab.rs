@@ -845,7 +845,7 @@ impl<'p> Elab<'p> {
             let word = x.head.text.as_str();
             let many = matches!(
                 word,
-                "place" | "text" | "hole" | "heatsink" | "screws" | "cutout" | "rules" | "magnet" | "body" | "door" | "vias"
+                "place" | "text" | "hole" | "heatsink" | "screws" | "cutout" | "rules" | "magnet" | "body" | "door" | "vias" | "opens"
             );
             if !many && !self.settings.insert(format!("{} {word}", n.head.text)) {
                 let text = format!("`{word}` is given twice in `{}`", n.head.text);

@@ -1,5 +1,6 @@
 //! `mass from body`: a link weighs what its solids weigh, and nobody writes it down a second time.
 
+use crate::made_by::SOLIDS;
 use crate::solids::mass_of;
 use nihilo_ir::assembly::{AssemblySpec, Step};
 use nihilo_ir::machine::{Machine, Mass};
@@ -31,7 +32,7 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
 }
 
 fn weigh(m: &mut Machine, b: &Bodies) -> Diags {
-    let kept = Kept::new(&b.project, "mass");
+    let kept = Kept::made_by(b.project.build_dir(), "mass", SOLIDS);
     let mut known: BTreeMap<String, Option<Mass>> = BTreeMap::new();
     let mut out = Diags::default();
     for l in &mut m.links {

@@ -348,8 +348,12 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
         }
         let expects = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
         let by = |e: &&Expect| matches!(e.check, Expectation::Lit { by: Some(_), .. } | Expectation::Color { by: Some(_), .. });
-        let texts: BTreeSet<&str> = expects.filter(by).map(|e| e.text.as_str()).collect();
-        out.0.extend(r.checks.iter().filter(|c| texts.contains(c.text.as_str())).filter_map(|c| from_the_start(r, c)));
+        let since = |e: &Expect| match e.check {
+            Expectation::Lit { from, .. } | Expectation::Color { from, .. } => from,
+            _ => 0.0,
+        };
+        let begins: BTreeMap<&str, f64> = expects.filter(by).map(|e| (e.text.as_str(), since(e))).collect();
+        out.0.extend(r.checks.iter().filter_map(|c| from_the_start(r, c, *begins.get(c.text.as_str())?)));
         for (i, n) in r.nodes.iter().enumerate() {
             faults(d, r, i, n, &mut out);
             for o in overloads(d, n) {
@@ -529,7 +533,7 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
     let sim = format!("nihilo sim {}{finer}", r.scenario);
     let checks = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
     let help = match checks.filter(|e| e.text == c.text).map(|e| &e.check).next() {
-        Some(Expectation::Received { part, .. } | Expectation::NotReceived { part, .. }) => {
+        Some(Expectation::Received { part, .. } | Expectation::NotReceived { part, .. } | Expectation::Stays { part, .. }) => {
             let path = &d.parts[*part].path;
             let display = d.def(*part).class == PartClass::Display;
             let said = r.nodes.get(c.node).and_then(|n| n.consoles.get(path)).map_or("", String::as_str);
@@ -543,7 +547,8 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
             }
         }
         Some(
-            Expectation::Lit { part, .. }
+            Expectation::Blinks { part, .. }
+            | Expectation::Lit { part, .. }
             | Expectation::LitThroughout { part, .. }
             | Expectation::Color { part, .. }
             | Expectation::ColorThroughout { part, .. },
@@ -575,12 +580,13 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         .data(serde_json::json!({ "scenario": r.scenario, "node": c.node, "at": c.at }))
 }
 
-/// What shall come by some moment and was there when the scenario began would hold of a device that does nothing.
-pub fn from_the_start(r: &SimReport, c: &CheckResult) -> Option<Diag> {
-    let idle = c.passed && c.at == Some(0.0);
+/// What shall come by some moment after `since` and was there already would hold of a device that does nothing.
+pub fn from_the_start(r: &SimReport, c: &CheckResult, since: f64) -> Option<Diag> {
+    let idle = c.passed && c.at.is_some_and(|at| (at - since).abs() < 1e-9);
     let wanted = c.text.strip_prefix("expect ").unwrap_or(&c.text);
     idle.then(|| {
-        Diag::warning("S033", format!("{}: `{wanted}` was true from the beginning, so nothing has been shown", place(r, c.node)))
+        let when = if since > 0.0 { "already at that moment" } else { "from the beginning" };
+        Diag::warning("S033", format!("{}: `{wanted}` was true {when}, so nothing has been shown", place(r, c.node)))
             .at_opt(c.span.as_ref())
             .help("take a range that the start lies outside of, or say `from .. to ..` if it shall stay as it is")
             .data(serde_json::json!({ "scenario": r.scenario, "node": c.node }))
@@ -595,6 +601,8 @@ fn reached(d: &Design, r: &SimReport, c: &CheckResult) -> BTreeSet<NetId> {
         Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => vec![*net],
         Expectation::Received { part, .. }
         | Expectation::NotReceived { part, .. }
+        | Expectation::Stays { part, .. }
+        | Expectation::Blinks { part, .. }
         | Expectation::Fault { part, .. }
         | Expectation::Amps { part, .. }
         | Expectation::Temperature { part, .. }

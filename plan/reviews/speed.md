@@ -158,3 +158,23 @@ Until then `--effort 1` serves for drafts.
 - Not a matter of time: `crates/nihilo-fab/src/layout.rs:171` says that machines round `hypot` differently, yet the
   router calls it (`layout/route/raster.rs:119`, `zone.rs:64,191`, `negotiate.rs:285`). Two machines may find two
   boards.
+
+## What keeps the supplies of the duck awake (28 December)
+
+`examples/duck/board`, scenario `attitude`, its first 2 s, `Fast`; work as `nh_circuit_work` counts it, in each quarter of a second once all runs.
+
+| changed for the measurement | work in 0.25 s |
+|-|-|
+| nothing | 3.7e8 |
+| both pull-ups of the I2C at an ideal 3.3 V | 4.2e8 |
+| the controller takes the same asleep and awake | 1.1e8 |
+| its load is a mean for the supplies as long as none of them is off by 0.9 mV | 2.9e8 |
+
+- It is not the I2C but the controller itself: an interrupt wakes it every 10 us or so, 7.4 mA become 25.5 mA for 4 us, and 3.3 V move by 1.3 mV. The cluster of
+  the supplies takes some 80 % of its steps for that, 790000 in 2 s. After each change it begins with a step of 30 ns and doubles it, six or seven times.
+- A load that is a mean (what is owed is booked and made up for) works where the controller wakes evenly: with a regulator behind a cable each change costs 5 units
+  instead of 300, the charge is right to 2 nC and no supply further than 0.74 mV from `Exact`. In the duck it sleeps now 4 us, now 20 us and more, so that the mean ends
+  2300 times a second, and each end sets the filters of the battery ringing. Work there fell by 22 %, in `gripper/board` it grew by 8 to 10 %, in 25 other scenarios
+  nothing changed. That is not worth 280 lines, and it is not in the program.
+- What would help is a formula that begins again after a corner without small steps: one that needs no points of before and has its own measure of the error.
+- `nh_call_when()` always says no in the circuit of a whole board, so a converter that has found its rest still looks at its output 400000 times a second.

@@ -23,6 +23,29 @@ PARTS = {
     # A new crate comes here by itself.
     "language, heat, case and bodies": ["ir", "lang", "check", "geom", "decompile", "physics", "mech"],
 }
+# Minutes of a machine for each part, 28 December. Machines are given out in this order: when some are lent already, whatever comes last begins last,
+# and the longest part used to wait 26 minutes for its turn.
+LASTS = {
+    "hard boards, examples, whole arm": 58,
+    "templates 2": 55,
+    "templates 4": 53,
+    "templates 3": 51,
+    "packages 2": 48,
+    "board": 45,
+    "program 1": 43,
+    "program 3": 43,
+    "foreign firmware": 40,
+    "program 4": 34,
+    "packages 1": 31,
+    "language, heat, case and bodies": 29,
+    "attacks and production test": 28,
+    "program 2": 25,
+    "simulator 3": 23,
+    "simulator 2": 19,
+    "libraries by others": 16,
+    "simulator 1": 13,
+    "templates 1": 10,
+}
 # Test programs of the program that play whole devices from source to factory; whoever changes the program runs them last.
 TEMPLATES = "templates"
 CHAIN = ["chain", "import", "operator", TEMPLATES]
@@ -38,6 +61,10 @@ DRIVERS = "drivers"
 # Libraries and a firmware by others, built and played as they are. ci.yml fetches them for this part only.
 FETCHED = ["am32", "at32m41x_library", "at32m41x_motor", "esp_idf", "odrive", "pico", "tinyusb", "vesc"]
 PACKAGES = "packages"
+# Whole devices from source to factory, for hours if they are played from nothing. What such a test wants to know is whether the device still
+# passes; so what lies under the text of the crates that worked it out, and under all that was said to a simulation, stays from one run to the
+# next. One talk of seven is asked again and compared (S053), and every night all of it is worked out from nothing.
+AGAIN = 'NIHILO_CACHE="$NIHILO_COMPILED/results" NIHILO_CACHE_MB=1500 NIHILO_ANSWERS=check=7'
 # Looks at what is compiled again and what is not, so it cannot share NIHILO_COMPILED with anybody.
 ALONE = "firmware_build"
 # Machines for the simulator, for the program, for the packages of the registry and for the templates.
@@ -153,15 +180,16 @@ def everything():
 
     release = f"{TEST} --release -p nihilo"
     for i, some in enumerate(templates(FACTORIES), 1):
-        include.append({"part": f"templates {i}", "run": f"{release} --test {TEMPLATES}{SAY} --exact {' '.join(some)}"})
+        include.append({"part": f"templates {i}", "run": f"{AGAIN} {release} --test {TEMPLATES}{SAY} --exact {' '.join(some)}"})
     include.append({"part": "foreign firmware", "run": f"{release} --test {FOREIGN}{SAY} --include-ignored"})
     # Boards that the router once did not finish: a quarter of an hour, ignored elsewhere too.
     hard = f"{TEST} --release -p nihilo-fab --test hard{SAY} --include-ignored"
-    optimised = both([hard, f"{release} --test {EXAMPLES}{SAY}", f"{release} --test {ARM}{SAY} --include-ignored"])
+    optimised = both([hard, f"{AGAIN} {release} --test {EXAMPLES}{SAY}", f"{AGAIN} {release} --test {ARM}{SAY} --include-ignored"])
     include.append({"part": "hard boards, examples, whole arm", "run": optimised})
     # The shortest one comes last: it waits if the machines do not suffice.
     include.append({"part": "libraries by others", "run": of_program(FETCHED, crate=native)})
-    return include
+    # Whoever adds a part and does not say how long it takes finds it in front.
+    return sorted(include, key=lambda p: -LASTS.get(p["part"], 60))
 
 
 def both(commands):

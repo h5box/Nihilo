@@ -298,7 +298,9 @@ typedef enum {
     NH_COLOR,
     NH_COLOR_THROUGHOUT,
     NH_WARMTH,
-    NH_BUSY
+    NH_BUSY,
+    NH_STAYS,
+    NH_BLINKS
 } nh_check_kind;
 typedef enum { NH_WAITING, NH_WATCHING, NH_DECIDED } nh_check_state;
 
@@ -307,14 +309,15 @@ typedef struct nh_check {
     int32_t source; /* number of the expectation in the scenario */
     int32_t index;  /* net or part */
     int32_t slot;   /* window of the circuit */
-    int32_t held;   /* the pixels were right */
+    int32_t held;   /* the pixels were right; the text was there; the light shone */
     uint32_t text, length;
     nh_time from, to; /* window; for pixels the next look and the last */
     nh_time at;       /* when it was decided */
     double low, high; /* numbers of lit pixels that will do, or colours as 0xrrggbb; of a temperature the
                          ambient and the K/W to it, negative if nobody knows them */
     double joules;    /* heat of the part, as far as counted */
-    double a, b;      /* seen: volts; coulombs; rises and falls; pixels; colours; degrees; in a the
+    double a, b;      /* seen: volts; coulombs; rises and falls; how often it lit up, and in b whether
+                         somebody looked; pixels; colours; degrees; in a the
                          last time that a text came before its window */
 } nh_check;
 
@@ -323,7 +326,7 @@ static inline bool nh_of_colors(const nh_check *k) {
 }
 
 static inline bool nh_of_pixels(const nh_check *k) {
-    return k->kind == NH_LIT || k->kind == NH_LIT_THROUGHOUT || nh_of_colors(k);
+    return k->kind == NH_LIT || k->kind == NH_LIT_THROUGHOUT || k->kind == NH_BLINKS || nh_of_colors(k);
 }
 
 /* ------------------------------------------------------------------ core.c */

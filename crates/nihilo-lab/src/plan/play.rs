@@ -469,7 +469,7 @@ fn operator(
 fn watch(d: &Design, part: PartId, (from, to): (f64, f64)) -> Expectation {
     match d.def(part).class {
         // It counts what is there in the end; before, it may be drawing.
-        PartClass::Display => Expectation::Lit { part, range: ANY, by: None },
+        PartClass::Display => Expectation::Lit { part, range: ANY, from: 0.0, by: None },
         _ => Expectation::Amps { part, range: ANY, from, to },
     }
 }

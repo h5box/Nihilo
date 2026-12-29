@@ -1059,7 +1059,7 @@ fn where_a_run_is_cut_changes_nothing() {
 
 fn cut(d: &Design, image: &Image, fidelity: Fidelity) {
     let (sc, end) = (&d.scenarios[0], 0.0015);
-    let outcome = |s: &mut Session| (s.report().unwrap(), s.snapshot().unwrap().bytes().to_vec());
+    let outcome = |s: &mut Session| (s.report().unwrap(), s.snapshot().unwrap().bytes().unwrap().to_vec());
     let begun = || {
         let mut s = Session::start(image, d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
         s.begin(d, sc, &RunOptions::default()).unwrap();

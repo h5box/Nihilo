@@ -1,5 +1,6 @@
 //! `nihilo check`
 
+use crate::made_by::STOPS;
 use crate::weighed::compile_machine;
 use crate::{Context, Done, Outcome, answers, assumed, frame, hits, pieces, solids};
 use nihilo_ir::machine::Machine;
@@ -283,7 +284,7 @@ fn gathered(found: Diags) -> Diags {
 
 /// What the search says of a stop, from an earlier run if nothing has changed that it reads.
 fn proved(project: &MachineProject, m: &nihilo_ir::machine::Machine, progress: &mut dyn FnMut(&str)) -> Diags {
-    let store = Kept::within(&project.root.join("build"), "stops");
+    let store = Kept::made_by(project.root.join("build"), "stops", STOPS);
     let name = kept::name(&[&kept::without_places(m)]);
     store.get(&name).unwrap_or_else(|| {
         m.stops.iter().for_each(|s| progress(&format!("looks at everything that may fail while {} is pressed", s.name)));
