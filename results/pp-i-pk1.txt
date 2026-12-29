@@ -1,0 +1,75 @@
+part c114094e21e2f4b2e6b7cb9635c4d11a16e45a4f packages 1
+failed, code 101, 2797 s
+
+test devices_do_what_their_datasheets_say ... FAILED
+successes:
+    a_tab_says_how_well_it_takes_the_heat
+    a_transistor_says_how_it_conducts_when_it_is_hot
+    a_way_that_goes_only_once_stays_one_when_it_is_warm
+    an_error_at_rest_says_what_kind_of_number_it_is
+    every_capacitor_with_a_plus_says_so
+    every_converter_with_a_diode_outside_asks_for_it
+    every_land_pattern_can_be_made
+    every_order_belongs_to_one_package
+    limits::two_readers_agree_about_the_limits
+    limits::what_the_two_readers_can_differ_in
+    limits_do_not_contradict_each_other
+    models_compile_for_windows
+    numbers_have_a_source
+    pads_run_counter_clockwise
+    tables_become_packages
+    the_page_shows_a_package_as_it_is
+    two_readers_agree_about_the_pins
+    what_is_counted_from_the_supply_has_a_floor
+    what_is_rated_is_the_first_element
+    what_is_switched_off_takes_something
+    what_looks_and_listens_gets_an_opening
+    what_nobody_can_order_is_refused
+    what_the_two_readers_can_differ_in
+    which_way_round_pads_run
+failures:
+---- devices_do_what_their_datasheets_say stdout ----
+2133 s  battery/bq24650
+1052 s  battery/bq25756
+865 s  block/three-bridges
+769 s  mcu/esp32c3
+715 s  power/tps55288
+681 s  battery/ip2326
+404 s  motor-driver/trinamic
+333 s  motor-driver/tmc5160
+226 s  motor-driver/h-bridge
+209 s  power/tps54560b
+208 s  radio/esp-at
+203 s  power/lm5146
+169 s  gate-driver/drv8301
+97 s  power/tps5430
+96 s  sensor/weighing-bar
+87 s  power/tps563201
+77 s  power/tps63802
+76 s  power/lmr33630
+72 s  power/tlv62569
+61 s  power/mp1584
+61 s  power/ap63205
+49 s  comms/can-controller
+48 s  motor-driver/stepper
+44 s  block/half-bridge
+42 s  power/mt3608l
+39 s  encoder/magnetic
+36 s  power/tps62160
+32 s  block/li-cell
+25 s  power/lm5164
+24 s  block/motor-brake
+24 s  power/tps61023
+23 s  mcu/rp2040
+21 s  power/lmr14050-q1
+thread 'devices_do_what_their_datasheets_say' (27331) panicked at crates/nihilo/tests/packages.rs:188:5:
+1 of 877 devices:
+motor-driver/h-bridge/test
+    scenario half-the-pulses (Exact): S021 the simulation died: the circuit: does not come to an end
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+failures:
+    devices_do_what_their_datasheets_say
+test result: FAILED. 30 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2397.94s
+error: test failed, to rerun pass `-p nihilo --test packages`
+error: 1 target failed:
+    `-p nihilo --test packages`
