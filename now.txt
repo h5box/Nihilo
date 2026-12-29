@@ -1,6 +1,6 @@
 m-grip: judge 27039c14d1e65984a87046804aa754fc1c1341d6 examples/blower/grip fab
-what the world does: 11 of 12 runs after 16 min, waiting for `drive.reckons` (16 min so far)
-what the world does: 11 of 12 runs after 16 min, waiting for `drive.reckons` (16 min so far)
-what the world does: 11 of 12 runs after 17 min, waiting for `drive.reckons` (17 min so far)
-what the world does: 11 of 12 runs after 17 min, waiting for `drive.reckons` (17 min so far)
-what the world does: 11 of 12 runs after 18 min, waiting for `drive.reckons` (18 min so far)
+what the world does: 11 of 12 runs after 26 min, waiting for `drive.reckons` (26 min so far)
+what the world does: 11 of 12 runs after 26 min, waiting for `drive.reckons` (26 min so far)
+what the world does: 11 of 12 runs after 27 min, waiting for `drive.reckons` (27 min so far)
+what the world does: 11 of 12 runs after 27 min, waiting for `drive.reckons` (27 min so far)
+what the world does: 11 of 12 runs after 28 min, waiting for `drive.reckons` (28 min so far)
