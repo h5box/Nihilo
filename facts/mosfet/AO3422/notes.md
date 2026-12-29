@@ -1,0 +1,9 @@
+- Official AOS datasheet Rev 2.1 (March 2024, 5 pages) has no package outline drawing; SOT23 dimensions and recommended land pattern come from secondary AOS document `PO-00001` Version `N` (`SOT23.pdf`, 1 page, no date printed).
+- Pinout from Top View (p.1): 1=G (mark side, bottom-left), 2=S (bottom-right), 3=D (top). No gate protection diode shown in schematic (p.1, p.5), so `gate_diode=no`.
+- Absolute Max Ratings (p.1): `ID = 2.1 A` and `PD = 1.25 W` at `TA = 25 °C` (no separate steady-state ID printed; Note A p.2 states current rating is based on `t ≤ 10 s` thermal resistance on 1 in² FR-4, 2 oz copper). At `TA = 70 °C`: `ID = 1.7 A`, `PD = 0.8 W`.
+- Thermal Characteristics (p.1): `RθJA` Steady-State is `115 °C/W` typ / `150 °C/W` max (`115C/W` entered per steady-state + typ rules); `t ≤ 10 s` is `75 °C/W` typ / `100 °C/W` max. `RθJL` Steady-State is `48 °C/W` typ / `60 °C/W` max.
+- Note p.2 lists `Rev2: Sep 2010` below Note E (residual note revision date), while page footer states `Rev 2.1: March 2024`.
+- `VGS` max is `±12 V` (gate drive range 2.5 V to 12 V). Note `ID(ON)` min is `10 A` at `VGS=4.5V, VDS=5V`.
+- `Qg` table (p.2) specifies `VGS=4.5V, VDS=27.5V, ID=2.1A`; note p.5 waveform sketch shows `10V` generically.
+- `SOT23.pdf` (`PO-00001` Ver N): `land_pitch=0.95 mm` (centre of lower pad to centreline, matching `e=0.95 BSC`; lower pad-to-pad centre distance is `e1=1.90 BSC`), `land_centres=2.40 mm`, pad `0.80 × 0.80 mm`. `land_outer` (implied 3.20 mm) and `land_inner` (implied 1.60 mm) are not printed.
+- Datasheet does not print tape-and-reel packing quantity, so `packing` is `-` in `source.csv`.

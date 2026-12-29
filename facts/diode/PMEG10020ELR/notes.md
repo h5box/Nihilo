@@ -1,0 +1,7 @@
+- Datasheet is Nexperia PMEG10020ELR v.2 (7 May 2015, RS Online mirror); Table 3 prints base type PMEG10020ELR without packing suffix X and no packing quantity. Page 1 photo labels package CFP3; Tables/drawings name it SOD123W.
+- Table 5 lists IF(AV) = 2 A at both Tamb <= 80 C (Al2O3 ceramic PCB, first line) and Tsp <= 160 C (solder point, also Table 1); IF = 2.8 A at Tsp = 155 C (delta = 1). Tamb range is -55 C..175 C; Tj prints max 175 C only.
+- Table 5 IFSM = 50 A is for an 8 ms square wave (Tj(init) = 25 C), not a half-sine pulse.
+- Table 5 Ptot: 680 mW (FR4 std, first line), 1150 mW (FR4 1 cm2 cathode), 2140 mW (Al2O3). Table 6 Rth(j-a): 220 K/W (FR4 std, first line), 130 K/W (FR4 1 cm2), 70 K/W (Al2O3). Rth(j-sp) = 18 K/W max.
+- Table 7 also lists VF at Tj=125 C, IF=2 A (635 mV typ, 740 mV max), Cd = 42 pF (VR=4 V) and 28 pF (VR=10 V), V(BR)R >= 100 V at 1 mA, and VFRM = 690 mV typ.
+- Fig. 5 has no 100 C curve; curve (4) Tj = 85 C is nearest (used for reverse_curve at VR = 20 V).
+- Fig. 16 lead thickness is 0.10..0.22 mm. Fig. 17 footprint is symmetric (2x 1.2 x 1.2 mm copper solder lands, 2.8 mm boxed centre-to-centre); 1.1 x 1.1 mm is solder paste, 4.4 x 2.1/1.6 mm and 2.9 mm are occupied area.

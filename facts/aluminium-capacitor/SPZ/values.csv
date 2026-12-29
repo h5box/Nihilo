@@ -1,0 +1,27 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,polymer,-,-,-,7
+SPZ1VM101E08O00RAXXX,capacitance,-,100,-,uF,-,10
+SPZ1HM221G12O00RAXXX,capacitance,-,220,-,uF,-,11
+SPZ1JM221G15O00RAXXX,capacitance,-,220,-,uF,-,11
+all,tolerance,-20,-,20,%,-,7
+SPZ1VM101E08O00RAXXX,esr,-,-,50,mohm,f=100kHz t=20C; ESR,10
+SPZ1HM221G12O00RAXXX,esr,-,-,30,mohm,f=100kHz t=20C; ESR,11
+SPZ1JM221G15O00RAXXX,esr,-,-,20,mohm,f=100kHz t=20C; ESR,11
+all,esr_cold,-,-,-,-,f=- t=-,-
+all,loss,-,-,0.12,x,f=120Hz,7
+SPZ1VM101E08O00RAXXX,ripple,-,2350,-,mA,f=100kHz t=105C,10
+SPZ1HM221G12O00RAXXX,ripple,-,2700,-,mA,f=100kHz t=105C,11
+SPZ1JM221G15O00RAXXX,ripple,-,2650,-,mA,f=100kHz t=105C,11
+all,ripple_low,-,-,-,-,f=- t=-,-
+all,ripple_factor,-,-,-,-,f=-,-
+SPZ1VM101E08O00RAXXX,leakage,-,-,700,uA,after=2min,10
+SPZ1HM221G12O00RAXXX,leakage,-,-,2200,uA,after=2min,11
+SPZ1JM221G15O00RAXXX,leakage,-,-,2772,uA,after=2min,11
+SPZ1VM101E08O00RAXXX,surge,-,41,-,V,-,10
+SPZ1HM221G12O00RAXXX,surge,-,58,-,V,-,11
+SPZ1JM221G15O00RAXXX,surge,-,73,-,V,-,11
+all,life,-,2000,-,h,t=105C,7
+SPZ1VM101E08O00RAXXX,diameter,-,6.3,6.8,mm,-,7
+SPZ1HM221G12O00RAXXX,diameter,-,10,10.5,mm,-,7
+SPZ1JM221G15O00RAXXX,diameter,-,10,10.5,mm,-,7
+all,vent,-,no,-,-,-,7

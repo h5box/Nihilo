@@ -1,0 +1,10 @@
+- Maker is printed as `SHENG FENG` (logo p. 1), `胜丰電子有限公司` (p. 1/5), `SHENGFENG ELECTRONICS CO.,LTD` (p. 5), and `SHENGFENGHONG ELECTRONICS CO.,LTD.` on the CE/FCC certificates (pp. 10–11).
+- Document is an approval sheet (`Issue NO.: SF190511`, `Version.: A`, `2019-05-11`); `Quantity: 10PCS` on p. 1 is the sample quantity, not production packing. Model is printed with a space as `SF 5015SM12`.
+- 2-wire sleeve-bearing fan (7 blades, 4 poles, PBT frame, IP X0): p. 3 item 4 lists `2.54 白色反端 2P` with red=`VCC` (`PLUS`) and black=`GND` (`MINUS`); `case.csv` `pitch` is 2.54 mm from that connector spec.
+- Contradiction on lead wire: p. 3 spec table lists `24#300AVG 240mm` with 2.54 2P connector, while p. 5 mechanical drawing shows `300±10mm` bare stripped ends (`5±1mm`).
+- Pages 6–8 contain generic boilerplate sections for PWM, FG/Tach, and RD alarm signals; p. 3 explicitly lists `PWM function: 无 NO` and only a 2-wire connector, so `tach_pulses` and `pwm_frequency` are `-`.
+- Speed is printed as `5500±10%RPM` (p. 2); kept as typical `5500` rpm without computing percentage bounds.
+- Noise is printed as `最大噪音 ( Max Noise ) 37.70Db-A` measured at 1.0 m in an 18 dB anechoic chamber (ISO 3744 / ISO 7779, pp. 2, 4); entered in `most` as `37.70 dB`.
+- Lock protection, polarity protection, fixed constant speed, over-current protection, soft starting, and PWM are all marked `无 NO` (pp. 2–3).
+- Mounting holes on p. 5 drawing: `4-Ø4.4±0.2 mm` (with `4-Ø6.1±0.2 mm` outer ring/counterbore) on `40±0.3 mm` centers; mass is not specified.
+- Insulation resistance 10 MΩ at 500 VDC/min, dielectric strength 5 mA max at 500 VAC/min, storage -30 °C to +85 °C (p. 3).

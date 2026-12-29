@@ -1,0 +1,7 @@
+- P-channel MOSFET: all voltages and currents written without sign per forms.md rule 9 (e.g. VDS=-40V -> 40V, VGS(th)=-1.7..-3V -> least 1.7, most 3).
+- `amps` is `-` because p.1 lists continuous ID only at TC=25°C (-12A, TC=100°C also -12A); `case_amps` is 12A (Note H states max current is limited by bond-wires).
+- `watts` is 2.5W from PDSM at TA=25°C (Note A: t <= 10s, TJ(MAX)=150°C, 1 in^2 FR-4 2oz Cu; no steady-state TA rating printed); PD at TC=25°C is 50W (25W at TC=100°C).
+- `theta-ja`: p.1 steady-state is 40 C/W typ / 50 C/W max (t <= 10s: 16.7 / 25 C/W); typ steady-state recorded.
+- `TO-252` land pattern (PO-00009 Rev X, p.B1) gives minimum copper pad sizes (`6.25 MIN x 6.80 MIN`, `1.50 MIN x 3.00 MIN`, pitch `4.572 BSC`, centre-to-centre `6.60 mm`); no pad is drawn for trimmed stub pin 2 (L4 = 0.600..1.016 mm).
+- Original datasheet URL `https://www.aosmd.com/res/data_sheets/AOD413A.pdf` redirects (301) to `https://www.aosmd.com/res/datasheets/AOD413A.pdf`.
+- `plateau`: not printed in a table (only shown graphically in Fig. 7 around ~4.3V).

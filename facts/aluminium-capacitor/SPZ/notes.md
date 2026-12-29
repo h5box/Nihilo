@@ -1,0 +1,8 @@
+- Source is AiSHi's official PZ series catalog extract mirrored by X-ON (no document number/revision/date printed; 12 pages in file, p.7-11 cover PZ series, p.8 is a merged duplicate spread, p.12 is a distributor link page).
+- `SPZ` encodes Conductive Polymer (`S`) + `PZ` series; terminal code `O00` is bulk packing with no quantity printed (`packing=-`).
+- `SPZ1VM101E08O00RAXXX` (35V/100uF, D6.3x8): ESR 50 mohm max, ripple 2350 mArms, leakage 700 uA max, surge 41V (p.10).
+- `SPZ1HM221G12O00RAXXX` (50V/220uF, D10x12): ESR 30 mohm max, ripple 2700 mArms, leakage 2200 uA max, surge 58V (p.11).
+- `SPZ1JM221G15O00RAXXX` (63V/220uF, D10x15): ESR 20 mohm max, ripple 2650 mArms, leakage 2772 uA max, surge 73V (p.11).
+- Leakage current formula on p.7 is `I <= 0.2CV or 500uA, whichever is greater` at 20C after 2 min (matches all three table values: 700, 2200, 2772 uA).
+- Cold characteristic on p.7 is impedance ratio `Z(-55C)/Z(+20C) <= 1.25` at 100kHz (no ohm value, so `esr_cold=-`); no ripple frequency multiplier table is included in this extract.
+- DIMENSIONS (p.7): `D'=D+0.5max`, `L'=L+1.0max` for D6.3 and `L-0.5~+1` for D10, `F±0.5`, shorter lead 15mm min (other lead +4mm min); no recommended hole diameter or vent score shown (`vent=no`).

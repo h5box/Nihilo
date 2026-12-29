@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Alpha & Omega Semiconductor,,,,,1
+title,AO3422 N-Channel Enhancement Mode Field Effect Transistor,,,,,1
+document,-,,,,,-
+revision,2.1,,,,,1
+date,March 2024,,,,,1
+address,https://www.aosmd.com/res/data_sheets/AO3422.pdf,,,,,-
+sha256,45ff485d6bbe3b8cf1e94fd9814e9aa7b0631a0315b3388059f187c2516ee94c,,,,,-
+pages,5,,,,,-
+title_b,SOT23 PACKAGE OUTLINE,,,,,B1
+document_b,PO-00001,,,,,B1
+revision_b,N,,,,,B1
+date_b,-,,,,,-
+address_b,https://www.aosmd.com/sites/default/files/res/package/SOT23.pdf,,,,,-
+sha256_b,b6fac64d55f133ce74dd85ddddc618c3d5408e9531cb21e660f6a8ef3d8c5408,,,,,-
+pages_b,1,,,,,-
+number,AO3422,SOT-23,-,-,-,1

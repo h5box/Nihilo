@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,AiSHi,,,,,7
+title,CONDUCTIVE POLYMER ALUMINUM SOLID ELECTROLYTIC CAPACITORS PZ series,,,,,7
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://xonstorage.z8.web.core.windows.net/pdf/aishi_spz1jm101g12o00raxxx_apr22_xonlink.pdf,,,,,-
+sha256,94bea7ce72825017a2ea940a49e2cd9f04612d3bfca2bbae8f11ee924b713bbd,,,,,-
+pages,12,,,,,-
+number,SPZ1VM101E08O00RAXXX,D6.3x8,-55C..105C,-,-,10
+number,SPZ1HM221G12O00RAXXX,D10x12,-55C..105C,-,capacitance=220uF volts=50V esr=30mohm ripple=2700mA,11
+number,SPZ1JM221G15O00RAXXX,D10x15,-55C..105C,-,capacitance=220uF volts=63V esr=20mohm ripple=2650mA,11
