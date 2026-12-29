@@ -1,6 +1,6 @@
 m-reminder2: judge ebf543610a9f189f8c008693a576c4ebdb2f446d examples/blind/window-reminder fab
-the sound device: 15 of 16 runs after 2 min, waiting for `hour` (2 min so far)
-the sound device: 15 of 16 runs after 2 min, waiting for `hour` (2 min so far)
-the sound device: 15 of 16 runs after 3 min, waiting for `hour` (3 min so far)
-the sound device: 15 of 16 runs after 3 min, waiting for `hour` (3 min so far)
-the sound device: 15 of 16 runs after 4 min, waiting for `hour` (4 min so far)
+test plan: 40 of 143 faulty boards, about 20 s left
+test plan: 50 of 143 faulty boards, about 20 s left
+test plan: 60 of 143 faulty boards, about 20 s left
+test plan: 70 of 143 faulty boards, about 10 s left
+test plan: 80 of 143 faulty boards, about 10 s left
