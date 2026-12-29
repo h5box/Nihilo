@@ -2,7 +2,7 @@ case,item,least,typical,most,unit,page
 VQFN-HR-10,pads,-,10,-,x,72
 VQFN-HR-10,pitch,-,0.45,-,mm,72
 VQFN-HR-10,span,1.9,-,2.1,mm,72
-VQFN-HR-10,span_along,-,-,-,mm,-
+VQFN-HR-10,span_along,1.9,-,2.1,mm,72
 VQFN-HR-10,lead_length,0.3,-,0.5,mm,72
 VQFN-HR-10,lead_width,0.2,-,0.3,mm,72
 VQFN-HR-10,body_across,1.9,-,2.1,mm,72

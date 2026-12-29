@@ -1,5 +1,5 @@
 part,what,pin,low,high,page
-all,amps,,-,2.23A,1
+all,amps,,-,2A,1
 all,absolute,IN,-60V,62V,6
 all,over-supply,IN,-,62V,6
 all,absolute,OUT nFLT UVLO nSHDN,-,-,-
@@ -11,7 +11,7 @@ all,absolute,EP,-,-,-
 all,operating,IN,-55V,60V,6
 all,operating,UVLO OUT nFLT,0V,60V,6
 all,operating,OVP dVdT ILIM IMON nSHDN,0V,4V,6
-all,max,nFLT,-,5mA,8
+all,max,nFLT,-,10mA,6
 all,watts,,-,-,-
 all,theta-ja,,-,38.6C/W,6
 all,junction,,-40C,125C,6

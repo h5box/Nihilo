@@ -38,7 +38,7 @@ all,enable_active,-,-,-,-,-,-
 all,enable_open,-,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-,-
 all,enable_current,-,-,-,-,-,-
-all,lockout_rise,-,-,-,-,-,-
+all,lockout_rise,-,0.8,0.9,V,-; iout=1mA,7
 all,lockout_fall,-,0.45,-,V,-; iout=1mA,7
 all,lockout_hysteresis,-,-,-,-,-,-
 all,theta_jb,-,-,-,-,-,-

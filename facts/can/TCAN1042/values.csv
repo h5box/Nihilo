@@ -1,5 +1,5 @@
 item,least,typical,most,unit,condition,page
-data_rate,-,5,-,Mbit/s,-,1
+data_rate,-,5,-,Mbit/s,-,4
 modes,-,standby,-,-,-,4
 dominant_h,2.75,-,4.5,V,-,10
 dominant_l,0.5,-,2.25,V,-,10

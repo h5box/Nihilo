@@ -3,12 +3,12 @@ case,item,least,typical,most,unit,page
 2237S,pitch,-,16,-,mm,2
 2237S,span,-,-,-,mm,-
 2237S,span_along,-,-,-,mm,-
-2237S,lead_length,11.1,11.6,12.1,mm,2
+2237S,lead_length,-,-,-,mm,-
 2237S,lead_width,-,2.8,-,mm,2
 2237S,body_across,21.9,-,22,mm,2
 2237S,body_along,21.9,-,22,mm,2
 2237S,height,36.7,37,37.3,mm,2
-2237S,leads_down,-,-,-,mm,-
+2237S,leads_down,11.1,11.6,12.1,mm,2
 2237S,below_across,-,-,-,mm,-
 2237S,below_along,-,-,-,mm,-
 2237S,tab_width,-,-,-,mm,-

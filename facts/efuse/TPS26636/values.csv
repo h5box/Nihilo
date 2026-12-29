@@ -30,11 +30,11 @@ enable_rise,-,-,2,V,-,7
 enable_fall,0.8,-,-,V,-,7
 enable_active,-,high,-,-,-,28
 enable_open,-,on,-,-,-,7
-enable_ohms,-,-,-,-,-,-
+enable_ohms,-,1,-,Mohm,-,17
 enable_current,-,-,-,-,-,-
 lockout_rise,15.1,15.46,15.9,V,-,6
 lockout_fall,14,14.47,15.1,V,-,6
-lockout_hysteresis,-,-,-,-,-,-
+lockout_hysteresis,-,1,-,V,-; UVLO=0V factory-set (UVLO pin 78mV),19
 theta_jb,-,10,-,C/W,-,6
 theta_jc_bottom,-,3.6,-,C/W,-,6
 junction_most,-,-,150,C,-,5

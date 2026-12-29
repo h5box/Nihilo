@@ -12,10 +12,10 @@ common_range,-12,-,12,V,-,7
 bus_ohms,20,-,45,kohm,-,7
 bus_leakage,-,-,5,uA,-,7
 bus_short,-,-,115,mA,-,7
-delay_dominant,-,-,70,ns,-,8
-delay_recessive,-,-,80,ns,-,8
-delay_receive_dominant,-,-,66,ns,-,9
-delay_receive_recessive,-,-,81,ns,-,9
+delay_dominant,-,70,-,ns,-,8
+delay_recessive,-,80,-,ns,-,8
+delay_receive_dominant,-,66,-,ns,-,9
+delay_receive_recessive,-,81,-,ns,-,9
 loop_delay,-,125,210,ns,; VIO=2.8V..5.5V,8
 dominant_timeout,1.2,-,4.0,ms,-,8
 bus_capacitance,-,-,20,pF,-,7

@@ -1,5 +1,5 @@
 item,least,typical,most,unit,condition,page
-data_rate,-,-,5,Mbit/s,-,1
+data_rate,-,-,5,Mbit/s,-,19
 modes,-,sleep,-,-,-; Normal Listen-only Standby Go-to-Sleep Sleep,6
 dominant_h,2.75,3.5,4.5,V,-,16
 dominant_l,0.5,1.5,2.25,V,-,16

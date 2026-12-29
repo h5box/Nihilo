@@ -7,7 +7,7 @@ SC59,lead_length,0.35,0.40,0.55,mm,7
 SC59,lead_width,0.35,0.38,0.50,mm,7
 SC59,body_across,1.50,1.60,1.70,mm,7
 SC59,body_along,2.90,3.00,3.10,mm,7
-SC59,height,1.00,1.10,1.30,mm,7
+SC59,height,-,-,-,mm,-
 SC59,leads_down,-,-,-,mm,-
 SC59,below_across,-,-,-,mm,-
 SC59,below_along,-,-,-,mm,-

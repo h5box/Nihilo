@@ -3,7 +3,7 @@ case,item,least,typical,most,unit,page
 40x40x25,pitch,-,-,-,mm,-
 40x40x25,span,-,-,-,mm,-
 40x40x25,span_along,-,-,-,mm,-
-40x40x25,lead_length,300,310,320,mm,3
+40x40x25,lead_length,-,-,-,mm,-
 40x40x25,lead_width,-,-,-,mm,-
 40x40x25,body_across,39.8,40,40.2,mm,8
 40x40x25,body_along,39.8,40,40.2,mm,8

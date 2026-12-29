@@ -10,8 +10,8 @@ SN65HVD11DR,driver_delay,18,25,40,ns,-,7
 SN65HVD12DR,driver_delay,135,200,300,ns,-,7
 SN65HVD11DR,driver_enable,-,-,55,ns,-,7
 SN65HVD12DR,driver_enable,-,-,300,ns,-,7
-SN65HVD11DR,driver_disable,-,-,75,ns,; tPLZ (tPHZ=55ns),7
-SN65HVD12DR,driver_disable,-,-,400,ns,; tPLZ (tPHZ=300ns),7
+SN65HVD11DR,driver_disable,-,-,55,ns,; tPHZ (tPLZ=75ns),7
+SN65HVD12DR,driver_disable,-,-,300,ns,; tPHZ (tPLZ=400ns),7
 all,receiver_rise,-,-0.065,-0.01,V,-,6
 all,receiver_fall,-0.2,-0.1,-,V,-,6
 all,receiver_hysteresis,-,35,-,mV,-,6

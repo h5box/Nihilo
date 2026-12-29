@@ -5,4 +5,4 @@
 - `linearity` uses alpha_DYNAMIC (0.1 typ, +/-0.4 deg max, 2000 rpm, Table 3 p5); also printed: alpha_UNCORR +/-3/-4 deg max, alpha_CAL +/-0.5 deg typ, Delta-alpha 0.05 deg typ (EOL cal, <300 rpm).
 - `noise` left `-`: Table 3 prints VNOISE = 500 uV rms (BW=80 kHz), not degrees.
 - `supply_current` is PD=GND GC=GND (3.5/4.5/6 mA); GC=VDD is 6.5 mA max and PD=VDD is 12.5 uA max (Table 3 p5). `startup_time` is 150 us from VDD (100 us from PD wake).
-- `case.csv` uses R-8 outline Fig 35 (p21); Fig 30 (p18) adds tighter lead width 0.387/0.437/0.487 mm and nominal midpoints 6.00/4.90/3.90 mm. Sensing element depth 0.325/0.400/0.475 mm from top (Fig 31 p18).
+- `case.csv` uses Fig 35 R-8 outline (p21), except `lead_width` uses the tighter device-specific tolerance 0.387/0.437/0.487 mm from Fig 30 (p18, Note 5; generic R-8 is 0.31..0.51 mm). Fig 30 also shows nominal midpoints 6.00/4.90/3.90 mm. Sensing element depth 0.325/0.400/0.475 mm from top (Fig 31 p18).

@@ -16,7 +16,7 @@ SOIC-8,tab_length,-,-,-,mm,-
 SOIC-8,land_pitch,-,1.27,-,mm,29
 SOIC-8,land_centres,-,5.4,-,mm,29
 SOIC-8,land_outer,-,-,-,mm,-
-SOIC-8,land_inner,-,-,-,mm,-
+SOIC-8,land_inner,-,3.85,-,mm,29
 SOIC-8,land_length,-,1.55,-,mm,29
 SOIC-8,land_width,-,0.6,-,mm,29
 SOIC-8,land_below_across,-,-,-,mm,-

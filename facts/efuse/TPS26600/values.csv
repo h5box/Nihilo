@@ -21,7 +21,7 @@ slope_gain,23.75,24.6,25.5,x,-,7
 slope_open,-,1.6,-,ms,-,9
 monitor_gain,72,78.28,85,uA/A,-,8
 reverse,-,blocked,-,-,-,1
-reverse_threshold,-15,-10,-5,mV,-,8
+reverse_threshold,5,10,15,mV,-; V(OUT)-V(IN) reverse protection falling,8
 fault_ohms,40,85,160,ohm,-,8
 fault_low,-,-,-,-,isink=-,-
 enable_high,-,-,-,-,-,-
@@ -31,7 +31,7 @@ enable_fall,0.55,0.76,0.94,V,-,7
 enable_active,-,high,-,-,-,5
 enable_open,-,-,-,-,-,-
 enable_ohms,-,-,-,-,-,-
-enable_current,-,-,10,uA,-,7
+enable_current,-,-,-,-,-,-
 lockout_rise,14.25,14.9,15.75,V,-,7
 lockout_fall,13.25,13.8,14.75,V,-,7
 lockout_hysteresis,-,1,-,V,-,19

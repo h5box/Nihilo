@@ -14,11 +14,11 @@ VQFN-HR-10,below_along,-,-,-,mm,-
 VQFN-HR-10,tab_width,-,-,-,mm,-
 VQFN-HR-10,tab_length,-,-,-,mm,-
 VQFN-HR-10,land_pitch,-,-,-,mm,-
-VQFN-HR-10,land_centres,-,1.8,-,mm,73
+VQFN-HR-10,land_centres,-,-,-,mm,-
 VQFN-HR-10,land_outer,-,-,-,mm,-
 VQFN-HR-10,land_inner,-,-,-,mm,-
-VQFN-HR-10,land_length,-,0.6,-,mm,73
-VQFN-HR-10,land_width,-,0.25,-,mm,73
+VQFN-HR-10,land_length,-,-,-,mm,-
+VQFN-HR-10,land_width,-,-,-,mm,-
 VQFN-HR-10,land_below_across,-,-,-,mm,-
 VQFN-HR-10,land_below_along,-,-,-,mm,-
 VQFN-HR-10,land_tab_width,-,-,-,mm,-

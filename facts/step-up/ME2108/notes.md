@@ -1,10 +1,10 @@
 - Official Microne V14 datasheet fetched from LCSC (`C236809`); no date or document number printed.
 - `ME2108A50PG` and `ME2108A33PG` follow the p3 Selection Guide key (`A`=built-in switch/no CE, `P`=SOT89-3, `G`=green); `ME2108A28PG` is printed in full in SOT89-3 on p3.
-- `Vout` (pin 2) is labeled "Output voltage monitor, IC internal power supply" (no separate VDD/VIN pin); `limits.csv` uses p6 `Vdd Input Voltage` (6.5 V) as `absolute Vout`.
+- `Vout` (pin 2) is labeled "Output voltage monitor, IC internal power supply" (`power-in`); `EP` is the integral SOT-89-3 tab/bottom pad (`p14`, 4 pads total). `limits.csv` uses p6 `Vdd Input Voltage` (6.5 V) as `absolute Vout`/`EP`, and p1 `Operating voltage range: 0.9V~6.5V` as `operating` (note p1 also lists 2.0..7.0 V output range > 6.5 V abs max).
 - `amps` is `-` (no recommended operating conditions table); p1 headline states `400 mA` at `VIN=3.0V, VOUT=5.0V` and p6 lists `ILX = 600 mA` abs max.
 - `output_voltage` tolerance on p1/p7 is `±2.5%` (`Vout×0.975` to `Vout×1.025`). p3 notes nine standard voltages (2.7..5.6 V); p1 lists 2.0..7.0 V range.
 - `low_ohms` and `switch_limit` are `-`; p7 prints `ILX = 360 mA typ` at `VLX = 0.4 V, Vout = Vout×0.95` (ON-state test current, not computed to resistance or limit).
 - `quiescent_current` is `-` because p7 `IDD1 = 50 uA typ` is measured at `Vout = Vout×0.95` (switching). `output_current_own` is `IDD2 = 9 uA typ` (`Vout = Vout+0.5V`).
-- `lockout_fall` holds `Vhold = 0.45 V typ` (oscillation hold voltage, p7); `start_voltage` holds `Vstart = 0.8 typ / 0.9 max V` (p7).
-- `output_capacitor` is `47 uF` (p2 typical app, 47 uF/16 V tantalum); p9 recommends "10 uF or more" to limit output ripple.
-- `case.csv` SOT-89-3 (p14): `lead_width` is outer leads `b = 0.32..0.52 mm` (center lead `b1 = 0.4..0.58 mm`); `D1 = 1.55`, `D2 = 1.75`, `E2 = 1.9`, `e1 = 3.0 mm` (no land pattern drawn).
+- `lockout_rise` and `start_voltage` hold `Vstart = 0.8 typ / 0.9 max V` (`VIN: 0→2V`, p7); `lockout_fall` holds `Vhold = 0.45 V typ` (`VIN: 2→0V`, p7).
+- `output_capacitor` is `47 uF` (p2 typical app, 47 uF/16 V tantalum); p8 EC Note 3 lists 100 uF tantalum (under ME2108F33) and p9 recommends "10 uF or more" to limit output ripple.
+- `case.csv` SOT-89-3 (p14): `pads=4` (3 leads + integral `EP` tab/pad); `lead_width` is outer leads `b = 0.32..0.52 mm` (center lead `b1 = 0.4..0.58 mm`); `D1 = 1.55`, `D2 = 1.75`, `E2 = 1.9`, `e1 = 3.0 mm` (no land pattern drawn).

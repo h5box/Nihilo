@@ -1,5 +1,5 @@
 Downloaded from LCSC (C2759984): Leader Micro Electronics (Huizhou) Co., Ltd. Spec No. Leader-2445, dated 2025.08.18, 12 PDF pages (numbered cover, TOC, 1/10..10/10).
-Revision contradiction: running headers on p.3-12 print "REV,0", whereas the Revision Records table on p.12 lists REV,0 as 2021.03.06 (release) and REV,1 as 2025.08.18 (format update).
+Revision contradiction: running headers on p.3-12 print "REV,0", whereas the Revision Records table on p.12 lists REV,0 as 2021.03.06 (release) and REV,1 as 2025.08.18 (format update); revision uses 1 per forms.md §2.
 Operating voltage range is 2.7..3.3 V DC (nominal 3.0 V DC, p.3); limits.volts uses 3.3V as the highest allowed voltage.
 peak-amps and stall_current use 4-3 Starting Current (120 mA Max, p.3); vibration motor has an internal eccentric weight, so no free-load speed/current or torque/inertia are printed.
 Terminal resistance (4-6, p.3, at 25 C) prints three values: 30 ohm +/-15% (contact/single phase), 60 ohm +/-15% (series), and 15 ohm +/-15% (parallel); resistance uses the first printed (25.5..34.5 ohm, consistent with 3.0 V / 25.5 ohm = 118 mA vs 120 mA max).

@@ -4,7 +4,7 @@ SOIC-8,pitch,-,1.27,-,mm,21
 SOIC-8,span,5.80,-,6.20,mm,21
 SOIC-8,span_along,-,-,-,mm,-
 SOIC-8,lead_length,0.40,-,1.27,mm,21
-SOIC-8,lead_width,0.31,-,0.51,mm,21
+SOIC-8,lead_width,0.387,0.437,0.487,mm,18
 SOIC-8,body_across,3.80,-,4.00,mm,21
 SOIC-8,body_along,4.80,-,5.00,mm,21
 SOIC-8,height,1.35,-,1.75,mm,21

@@ -9,8 +9,8 @@ sha256,bb61314ace65ed37684bd07f541fc676081d7cf81cb24020e7c5c2065bfe16b2,,,,,-
 pages,59,,,,,-
 number,TPS26636PWPR,HTSSOP-20,-40C..125C,reel 2000,-,44
 number,TPS26636PWPT,HTSSOP-20,-40C..125C,reel 250,-,45
-number,TPS26631PWPR,HTSSOP-20,-40C..125C,reel 2000,fast_trip=3x,43
-number,TPS26631PWPT,HTSSOP-20,-40C..125C,reel 250,fast_trip=3x,43
+number,TPS26631PWPR,HTSSOP-20,-40C..125C,reel 2000,clamp_voltage=- overvoltage_rise=34.33V fast_trip=3x,43
+number,TPS26631PWPT,HTSSOP-20,-40C..125C,reel 250,clamp_voltage=- overvoltage_rise=34.33V fast_trip=3x,43
 number,TPS26633PWPR,HTSSOP-20,-40C..125C,reel 2000,clamp_voltage=35V fast_trip=3x,44
 number,TPS26633PWPT,HTSSOP-20,-40C..125C,reel 250,clamp_voltage=35V fast_trip=3x,44
-number,TPS26637PWPR,HTSSOP-20,-40C..125C,reel 2000,fast_trip=3x,45
+number,TPS26637PWPR,HTSSOP-20,-40C..125C,reel 2000,clamp_voltage=- fast_trip=3x,45

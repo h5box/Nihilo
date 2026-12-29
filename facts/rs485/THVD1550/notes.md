@@ -6,5 +6,5 @@
 - `operating` for `D DE nRE` lists `0V,-` because VIH max is printed as `VCC` (p.7). `driver_common` typ is `VCC/2` (p.8). `receiver_fall` uses the widest VCM range (+/-15 V: -220 mV min; -7..+12 V is -200 mV).
 - `driver_enable` uses the `nRE = 0 V` (receiver on) row: 10/22 ns (p.9); with `nRE = VCC` (wakeup from standby) it is 2/4 us.
 - `D` has an internal pull-up resistor to VCC (no ohm value printed, p.15); `DE` has 2 Mohm pull-down and `nRE` has 2 Mohm pull-up (p.3).
-- `SOIC-8` land pattern (p.29) uses IPC-7351 Nominal (1.55x0.6 mm, 5.4 mm centers); HV/Isolation option is 1.4x0.6 mm, 5.5 mm centers. Note p.33 duplicates p.32 (DGK land pattern).
+- `SOIC-8` land pattern (p.29) uses IPC-7351 Nominal (1.55x0.6 mm, 5.4 mm centers, 3.85 mm clearance/creepage); HV/Isolation option is 1.4x0.6 mm, 5.5 mm centers, 4.1 mm clearance/creepage. Note p.33 duplicates p.32 (DGK land pattern).
 - `THVD1550DGKR` has MSL Level-2-260C-1 YEAR (p.37), while `THVD1550DR` and other listed parts are Level-1-260C-UNLIM.

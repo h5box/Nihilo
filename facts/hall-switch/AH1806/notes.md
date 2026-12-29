@@ -1,7 +1,8 @@
 - Diodes DS36104 Rev. 8 - 2 (Feb 2018) served by LCSC for C126663 (diodes.com blocks programs). Only SC59 order number AH1806-W-7 listed; SOT553 (AH1806-Z-7) and SIP-3 (AH1806-P-A/B) excluded as different cases.
 - Abs max VDD/VOUT = 7 V is a transient stress rating (Note 7 p3); operating range 2.5..5.5 V. `max` for OUTPUT is 1 mA (VOL test current, p3); abs max `amps` is 2.5 mA (p3).
-- `operate`/`release` use Bops/Brps wide-supply lines (VDD=2.5..5.5 V, TA=25 C, p4): 10/30/45 G and 4/20/40 G (at VDD=3 V: 15..45 G and 10..40 G). Note p4 also prints Bopn/Brpn symmetric negative values and `1mT=10 Gauss`.
-- `supply_current` IDD(avg) takes typ 8 uA (VDD=3 V, 25 C) and max 40 uA (VDD=2.5..5.5 V, -40..85 C) per rule 1.6c (max at 3 V/25 C is 16 uA). IDD(sleep) is 5/10 uA (3 V/25 C) and 28 uA max (-40..85 C, 2.5..5.5 V). `supply_peak` IDD(awake) is 3/12 mA (-40..85 C, 2.5..5.5 V; 6 mA max at 3 V/25 C).
+- `operate`/`release` take the first-printed Bops/Brps rows (VDD=3 V, TA=25 C, p4) per rule 1.6d: 15/30/45 G and 10/20/40 G (the second row for VDD=2.5..5.5 V, TA=25 C gives 10/30/45 G and 4/20/40 G; Bopn/Brpn are symmetric negative values; `1mT=10 Gauss`).
+- `supply_current` IDD(avg) takes the highest-supply row (VDD=2.5..5.5 V, -40..85 C, p3) per rule 1.6b: max 40 uA, no typ printed (at 3 V/25 C: 8 typ / 16 max uA). IDD(sleep) is 5/10 uA (3 V/25 C) and 28 uA max (-40..85 C, 2.5..5.5 V). `supply_peak` IDD(awake) is 3/12 mA (-40..85 C, 2.5..5.5 V; 6 mA max at 3 V/25 C).
 - `startup_time` = 150 ms typ (valid after 2nd operating cycle, Note 8 p3). Awake time tAWAKE = 75 typ / 125 max us. Duty cycle 0.1% typ.
 - No theta-ja, theta-jb, or theta-jc printed; p5 only gives PD derating table (230 mW at 25 C to 0 mW at 150 C). ESD HBM printed as `> 6KV` on p1 and `6 kV` in Table p3.
+- In SC59 drawing (p7), `K` (1.00/1.10/1.30 mm) is body height only and `J` (0.013/0.05/0.10 mm) is standoff; total board-to-top height is not printed, so `height` is `-`.
 - In Suggested Pad Layout (p11, SC59), `E=1.35 mm` is center-to-outer-edge (not pitch), so `land_pitch` and `land_inner` are `-`.

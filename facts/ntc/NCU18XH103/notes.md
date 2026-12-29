@@ -5,5 +5,5 @@ An older Product Search Data Sheet for NCU18XH103F6SRB (last updated 2017/09/26)
 amps is - because R03E.pdf p.9 defines Maximum Operating Current (0.100mA) as the current keeping self-heating to max 0.1C, which forms.md excludes.
 watts is - because R03E.pdf does not print rated power for NCU18; p.17 references Permissive Operating Current without giving a value.
 ratio uses the NCU□□XH103 column (10kohm, 3380K) on p.15, not NCU□□XH103D (±0.5%).
-case.csv land_length uses the Reflow Soldering row (0.6-0.7mm) on p.14; Flow Soldering gives 0.8-0.9mm (same a and c).
+case.csv land_length uses the Flow Soldering row (0.8-0.9mm), first printed on p.14 per rule 1.6d; Reflow Soldering gives 0.6-0.7mm (same a and c).
 source.csv omits the six p.12 rows with □ placeholders since they are not printed in full; packing code RB is Paper Taping 4mm Pitch, 4000 pcs on a 180mm reel (pp.4, 37).

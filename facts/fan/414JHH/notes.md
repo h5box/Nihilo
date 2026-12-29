@@ -1,5 +1,5 @@
 Primary document is ebm-papst Product Data Sheet 414 JHH (01/31/2019, 8 pages), downloaded from Conrad.
-Wire order on p.3 is 1 = red (+ UB, PLUS) and 2 = blue (- GND, MINUS), AWG 26, 1.35mm insulation diameter, stripped end 6±1mm (p.8).
+Wire order on p.3 is 1 = red (+ UB, PLUS) and 2 = blue (- GND, MINUS), AWG 26, 1.35mm insulation diameter, lead wire length L = 310 ± 10.0mm (p.3; left as - in case.csv lead_length), stripped end 6±1mm (p.8).
 limits.csv amps uses nominal-voltage running current 150mA (tolerance ±20%, 165mA ±20% at 27V); starting and locked-rotor current at 24V is approx. 1100mA (p.4).
 power (3.6W ±20%) and speed (13000 rpm +10%/-15%) are nominal values at 24V free air (p.4).
 noise (44.0 dB(A)) is free-air sound pressure at 1m; p.6 also lists sound power level 6.1 bel(A) at 19.0 m3/h @ 36 Pa.

@@ -29,7 +29,7 @@ enable_fall,-,-,-,-,-,-
 enable_active,-,low,-,-,-,7
 enable_open,-,off,-,-,-,7
 enable_ohms,-,-,-,-,-,-
-enable_current,-,-,5,uA,-,3
+enable_current,0.5,1.4,5,uA,-,3
 lockout_rise,-,2.58,2.8,V,-; internal VDD UVLO,4
 lockout_fall,2.4,2.53,-,V,-; internal VDD UVLO,4
 lockout_hysteresis,30,50,75,mV,-; internal VDD UVLO,4

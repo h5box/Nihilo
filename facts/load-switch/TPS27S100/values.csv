@@ -9,7 +9,7 @@ limit_current,7,-,13,A,-,6
 limit_constant,-,2466,-,V,-,26
 limit_set,-,-,-,-,rset=-,-
 short_current,-,-,-,-,-,-
-limit_delay,-,1,-,us,-,17
+limit_delay,-,-,1,us,-,17
 on_delay,20,-,50,us,vin=24V,9
 rise_time,-,-,-,-,vin=24V ct=0F,-
 off_delay,40,-,80,us,vin=24V,9
@@ -35,6 +35,6 @@ theta_jb,-,25.1,-,C/W,-,4
 theta_jc_bottom,-,2.7,-,C/W,-,5
 junction_most,-,-,150,C,-,4
 shutdown_temperature,-,175,-,C,-,7
-shutdown_release,-,-,-,-,-,-
+shutdown_release,-,155,-,C,-,7
 shutdown_hysteresis,-,10,-,C,-,7
 counts_from,-,-,-,-,pin=-,-

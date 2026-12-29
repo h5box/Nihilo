@@ -6,8 +6,8 @@ case,item,least,typical,most,unit,page
 2224U,lead_length,-,-,-,mm,-
 2224U,lead_width,-,2,-,mm,2
 2224U,body_across,21.938,22,22,mm,2
-2224U,body_along,24.0,24.2,24.4,mm,2
-2224U,height,-,-,-,mm,-
+2224U,body_along,21.938,22,22,mm,2
+2224U,height,24.0,24.2,24.4,mm,2
 2224U,leads_down,3.7,4.2,4.7,mm,2
 2224U,below_across,-,-,-,mm,-
 2224U,below_along,-,-,-,mm,-

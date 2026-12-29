@@ -18,7 +18,7 @@ all,absolute,STB_N,-0.3V,7V,13
 all,operating,VCC,4.5V,5.5V,15
 all,operating,VIO,2.8V,5.5V,15
 all,operating,VBAT,4.5V,40V,15
-all,max,RXD,-,1mA,15
+all,max,RXD,-,2mA,15
 all,max,ERR_N,-,0.1uA,16
 all,watts,,-,-,-
 all,theta-ja,,-,76C/W,14

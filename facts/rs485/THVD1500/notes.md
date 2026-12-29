@@ -6,3 +6,4 @@ ESD ratings (p4): bus pins HBM ±16 kV, IEC 61000-4-2 air gap ±10 kV, IEC 61000
 `D` pin has an internal pull-up to VCC with no resistance value printed (p13); `nRE` has 2 MΩ pull-up and `DE` has 2 MΩ pull-down (p3).
 `junction` is -40..150°C from Recommended Operating Conditions (p5); `junction_most` and `shutdown_temperature` are both 170°C (p4, p5). `theta_jc_bottom` is printed NA (RθJC(top)=72.8 C/W, p5).
 Land pattern on p23 (D0008B) shows two options: left `IPC-7351 NOMINAL` (used in `case.csv`: centres 5.4, length 1.55, width 0.6, clearance/creepage 3.85 mm) and right `HV / ISOLATION OPTION` (centres 5.5, length 1.4, width 0.6, clearance/creepage 4.1 mm).
+Section 6.3 (p5) lists `D DE nRE` via `VIL` (0..0.8 V) and `VIH` (2 V..`VCC`), so `operating` for `D DE nRE` is `0V` to `-` (`VCC` depends on another pin).

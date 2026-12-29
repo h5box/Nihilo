@@ -34,7 +34,7 @@ all,lockout_hysteresis,-,75,-,mV,; TJ=25C,9
 all,theta_jb,-,37.8,-,C/W,-,7
 all,theta_jc_bottom,-,-,-,-,-,-
 all,junction_most,-,-,125,C,-,7
-all,shutdown_temperature,-,135,-,C,-,9
-all,shutdown_release,-,125,-,C,-,9
+all,shutdown_temperature,135,-,-,C,-,9
+all,shutdown_release,125,-,-,C,-,9
 all,shutdown_hysteresis,-,10,-,C,-,9
 all,counts_from,-,-,-,-,pin=-,-

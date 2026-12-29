@@ -6,4 +6,4 @@
 - `on_ohms` for `vin=5V..` uses 25 C typ (80 mohm) and 150 C max (166 mohm); 25 C max is 100 mohm (p6). `quiescent_current` for 5..30 V (-40..125 C) is 2.5/3.2 mA (p6).
 - `limit_constant` = 2466 V computed from Eq. 4 (p26): `V_LIM(th) * K_(ILIM)` = 1.233 V * 2000. Typo in Table 6.5 (p7): prints `V_IMON(th)` = 1.233 V instead of `V_ILIM(th)`. `limit_delay` < 1 us typ (p17).
 - Switching (p9 §6.7) gives slew rate `dV/dt(on)` and `dV/dt(off)` = 0.1..0.5 V/us (not rise time in seconds). `status_delay`: `td(ol,off)` = 600 us typ, `td(ol,on)` = 700 us typ (p7).
-- `input_capacitor`: Table 3 (p25) lists `CVIN1/2` = 4.7 nF to Device GND and 220 nF to Module GND (`220 nF` entered). Thermal shutdown status reset `T(SD,rst)` = 155 C typ (p7); `T(SW)` = 60 C typ.
+- `input_capacitor`: Table 3 (p25) lists `CVIN1/2` = 4.7 nF to Device GND and 220 nF to Module GND (`220 nF` entered). Thermal shutdown status reset `T(SD,rst)` = 155 C typ (p7, Table 1 p19) entered as `shutdown_release`; Fig. 30 (p21) shows FET cycling at `IILIM(TSD)` by `T(hys)`=10 C until `TJ < T(SD,rst)`. `T(SW)` = 60 C typ.

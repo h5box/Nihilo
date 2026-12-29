@@ -2,7 +2,7 @@ item,value,case,ambient,packing,differs,page
 maker,LEADER,,,,,1
 title,PRODUCT SPECIFICATION - Coin Type Vibration Motor,,,,,1
 document,Leader-2445,,,,,1
-revision,"REV,1",,,,,12
+revision,1,,,,,12
 date,2025.08.18,,,,,1
 address,https://atta.szlcsc.com/upload/public/pdf/source/20251110/932C23C05F5E823172A3B8C2E9CFB909.pdf,,,,,-
 sha256,f2909fd807ac99b3cb79dee0406f755468b6a24f0d3061a4de0cb207b6f8ee09,,,,,-

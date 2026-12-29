@@ -29,10 +29,10 @@ TPS259470ARPWR,clamp_voltage,-,-,-,-,-,-
 TPS259472ARPWR,clamp_voltage,3.2,3.82,4.2,V,-; OVCSEL=GND IOUT=10mA,9
 all,slope_current,0.81,2.21,3.82,uA,-,11
 all,slope_gain,-,-,-,-,-,-
-all,slope_open,-,28.1,-,V/ms,-; VIN=12V CdVdt=Open,11
+all,slope_open,-,12.14,-,V/ms,-; VIN=2.7V CdVdt=Open,11
 all,monitor_gain,165,182,200,uA/A,-,10
 all,reverse,-,blocked,-,-,-,1
-all,reverse_threshold,-36.45,-29.3,-22.3,mV,-; VIN-VOUT fast BFET off,10
+all,reverse_threshold,22.3,29.3,36.45,mV,-; VOUT-VIN fast BFET off,10
 TPS259474ARPWR,fault_ohms,-,-,-,-,-,-
 TPS259470ARPWR,fault_ohms,-,12.3,-,ohm,-,10
 TPS259472ARPWR,fault_ohms,-,-,-,-,-,-
