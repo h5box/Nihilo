@@ -134,7 +134,9 @@ def worth_reading(text):
         if re.search(r"^test result:|^error(\[|:)|^warning\[|not tried|not installed", r):
             keep.add(i)
         if re.search(r"\.\.\. FAILED|panicked at", r):
-            keep.update(range(i, min(i + 12, len(rows))))
+            # What Python was at stands above its error, and the error last: up to the next test.
+            end = next((k for k in range(i + 1, min(i + 80, len(rows))) if re.match(r"test \S+ \.\.\.|---- |failures:", rows[k])), i + 12)
+            keep.update(range(i, min(end, len(rows))))
     return "\n".join(rows[i][:600] for i in sorted(keep)[-1500:])
 
 
