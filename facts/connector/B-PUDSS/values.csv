@@ -1,0 +1,17 @@
+item,least,typical,most,unit,condition,page
+contacts,-,8,-,x,-,3
+rows,-,2,-,x,-,1
+mount,-,through,-,-,-,3
+facing,-,up,-,-,-,3
+first,-,-,-,-,-,-
+mates,-,PUDP-08V-S,-,-,-,2
+crimp,-,SPUD-001T-P0.5,-,-,-,2
+wire,22,-,28,AWG,-,1
+ratings,-,-,-,A,norm=- v=-,-
+contact_ohms,-,-,10,mohm,-,1
+withstand,-,800,-,V,-,1
+cycles,-,-,-,x,-,-
+torque,-,-,-,Nm,-,-
+strip,-,-,-,mm,-,-
+edge,-,-,-,mm,-,-
+mated_height,-,11,-,mm,-,1

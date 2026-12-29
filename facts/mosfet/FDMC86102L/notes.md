@@ -1,0 +1,9 @@
+- Embedded package outline (PDF p.8): `WDFN-8 3.30x3.30x0.75, 0.65P`, `CASE 511DH ISSUE A`, doc `98AON13625G`, `DATE 04 DEC 2025`. p.1 Features bullet says "Low Profile – 1 mm Max in Power 33", whereas the p.8 drawing specifies `A = 0.70/0.75/0.80 mm`.
+- Revision date: footer on p.1 prints `November, 2026 – Rev. 4`, matching Revision History p.7 (`11/3/2026`).
+- Thermal ratings (p.2): `amps = 7 A`, `watts = 2.3 W`, and `theta-ja = 53 C/W` use Note 1a (`1 in²` pad of 2 oz Cu on a `1.5×1.5 in.` FR-4 board); minimum-pad Note 1b (`125 C/W`) is used in Figs. 11–13.
+- Package current limit: p.2 prints a single `TC = 25 °C` continuous rating `18 A` (`case_amps = 18`, `case_amps_package = -`); Fig. 10 (p.5) labels the flat `18 A` ceiling "Limited by package", with the dashed `VGS = 10 V` silicon limit extrapolating to ~30 A.
+- Second `VSD` row omitted per rule 6d (first line taken): `IS = 7 A` is `0.81 typ / 1.3 max V`; second line `IS = 2 A` is `0.74 typ / 1.2 max V` (both Note 2, p.3).
+- Missing tabulated items: `IS` continuous rating, `VGS(plateau)`, `RθJL`, and any gate-protection/ESD diode (`gate_diode = no`).
+- `case.csv` geometry (p.8): `D` and `E` are both `3.30 BSC` (no external protruding leads, so `span = body_across = body_along = 3.30 mm`); `L` (`0.45/0.50/0.55 mm`) is pins 1–4 foot length, while `L1` (`0.25/0.30/0.35 mm`) is the drain-side edge step (pins 5–8).
+- Footprint (p.8): `(3.40)` is the outer `KEEP OUT AREA` width; `2.37` spans the central drain copper pad (`land_below_along`, equal to `1.95 + 0.42`); `(1.70)` is central pad height below the `4X 0.45` overhang of pins 5–8; `land_length` uses pins 1–4 (`4X 0.70`); `(0.65)` is the gap between opposite copper pads (`land_inner`).
+- `source.csv`: `ambient` is `-` because p.2 prints only `TJ, TSTG = -55 to +150 °C`. Notice p.1 also prints "100 V, 18 A, 23 mΩ" and `18 A` is the `TC = 25 °C` rating, not `TA = 25 °C`.

@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,-
+title,"MOSFET - N-Channel, Shielded Gate, POWERTRENCH®",,,,,1
+document,FDMC86102L/D,,,,,1
+revision,4,,,,,1
+date,"November, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/fdmc86102l-d.pdf,,,,,-
+sha256,6076a13261940714c8e6e5488f7c71c47efd03a7c26b0ed71ebf56276501187a,,,,,-
+pages,9,,,,,-
+number,FDMC86102L,WDFN8-3.3x3.3,-,reel 3000,-,6

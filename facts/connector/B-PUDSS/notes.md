@@ -1,0 +1,10 @@
+- Source mirror: JST's 2020 RoHS2 `ePUD` catalog (`file.huaqiu.com`, PDF 1.6, 4 pp., no document/revision/date printed); cross-checked numerically against Farnell's 2011 copy (`1794421.pdf`).
+- `B08B-PUDSS-1(LF)(SN)` is the 8-circuit top-entry through-hole header with locating boss (`B08B-PUDSS-1` in p. 3 table; note says product displays `(LF)(SN)` on label), box 3300.
+- `first` is `-` because the connector has two rows; per PCB layout (p. 1, viewed from connector mounting side), odd circuits 1/3/5/7 lie along the bottom row (1 rightmost) and even circuits 2/4/6/8 along the top row.
+- Boss hole (`hole` in `lands.csv`) is `φ1.3 +0.1/0` mm, located 1.2 mm left of column 7/8 and 3.4 mm below the odd row; pin holes are `φ0.7 +0.1/0` mm on a 2.0 mm × 2.0 mm grid (±0.05 mm non-cumulative).
+- Locating boss protrudes 0.8 mm below the seating plane (p. 3); assembly layout (p. 1) shows `(11)` mm mated height and `(0.4)` mm latch overhang beyond the 8.3 mm header depth.
+- Specifications (p. 1): 3 A AC/DC is rated at AWG #22; temperature range `-25..85 C` includes self-heating from applied current; contact resistance is 10 mΩ max initial / 20 mΩ max after environmental tests; insulation resistance 1000 MΩ min.
+- Standards (p. 1): UL Recognized `E60389` and CSA Certified `LR20812` are listed without separate current/voltage values, so `ratings` is `-`.
+- Crimp contacts (p. 2, reel 8000): `SPUD-001T-P0.5` (AWG #26..#22, 0.13..0.33 mm², O.D. 0.95..1.5 mm) and `SPUD-002T-P0.5` (AWG #28..#24, 0.08..0.22 mm², O.D. 0.76..1.5 mm); mating housing `PUDP-08V-S` (PBT, UL94V-0, bag 1000).
+- Materials (p. 3): glass-filled PA 66 UL94V-0 natural wafer, copper-alloy tin-plated (reflow) posts over copper undercoat; typo on p. 3 reads "Berofe change; S...natural (ivory), After change; S...natural".
+- No mating cycles, strip length, or contact pin width/thickness are printed in the catalog.

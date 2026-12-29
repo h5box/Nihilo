@@ -1,0 +1,10 @@
+case,pad,x,y,width,height,drill,page
+PUD-8P-BOSS,1,6,0,-,-,0.7,1
+PUD-8P-BOSS,2,6,2,-,-,0.7,1
+PUD-8P-BOSS,3,4,0,-,-,0.7,1
+PUD-8P-BOSS,4,4,2,-,-,0.7,1
+PUD-8P-BOSS,5,2,0,-,-,0.7,1
+PUD-8P-BOSS,6,2,2,-,-,0.7,1
+PUD-8P-BOSS,7,0,0,-,-,0.7,1
+PUD-8P-BOSS,8,0,2,-,-,0.7,1
+PUD-8P-BOSS,hole,-1.2,-3.4,-,-,1.3,1
