@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-test plan: whether good boards come up: 507 of 512 runs
-test plan: whether good boards come up: 508 of 512 runs
-test plan: whether good boards come up: 509 of 512 runs
-test plan: whether good boards come up: 510 of 512 runs
-test plan: whether good boards come up: 511 of 512 runs
+test plan: 208 of 524 good boards, about 15 min left
+test plan: 224 of 524 good boards, about 13 min left
+test plan: 240 of 524 good boards, about 12 min left
+test plan: 256 of 524 good boards, about 11 min left
+test plan: 272 of 524 good boards, about 10 min left
