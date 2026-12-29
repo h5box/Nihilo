@@ -1,6 +1,6 @@
 m-grip: judge 27039c14d1e65984a87046804aa754fc1c1341d6 examples/blower/grip fab
-the undisturbed device: 1 of 5 runs after 2 min, waiting for `levels` (2 min so far)
-the undisturbed device: 2 of 5 runs
-the undisturbed device: 3 of 5 runs
-the undisturbed device: 4 of 5 runs
-looking for the moments at which an attack hurts most
+what the world does: 10 of 12 runs after 6 min, waiting for `drive.air` (6 min so far), `drive.reckons` (6 min so far)
+what the world does: 11 of 12 runs
+what the world does: 11 of 12 runs after 7 min, waiting for `drive.reckons` (7 min so far)
+what the world does: 11 of 12 runs after 7 min, waiting for `drive.reckons` (7 min so far)
+what the world does: 11 of 12 runs after 8 min, waiting for `drive.reckons` (8 min so far)
