@@ -199,7 +199,13 @@ scenario opens for 2s { set bench.volts 24V }
         }
         let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
         let r = run_scenario(&mut fake::start(&image, &d, &d.scenarios[0]), &d, &d.scenarios[0], &RunOptions::default()).unwrap();
-        let heat = r.nodes[0].parts[d.part_by_path("q").unwrap()].burst_joules;
+        let q = d.part_by_path("q").unwrap();
+        let heat = r.nodes[0].parts[q].burst_joules;
+        // The worst 20 ms are counted elsewhere, and lie between two of the widths.
+        let within = |width: f64| r.nodes[0].strains.iter().find(|s| s.part == q && s.seconds == width).unwrap();
+        let (short, long) = (within(1e-4 * 128.0), within(1e-4 * 256.0));
+        assert!(short.joules < 1.01 * heat && heat < 1.01 * long.joules, "{short:?}, {heat} J, {long:?}");
+        assert!(long.volts > 8.0 && long.volts < 24.0, "{long:?}");
         let found: Vec<_> = findings(&d, &[r]).0.into_iter().filter(|x| x.code != "S033").collect();
         (heat, found)
     };

@@ -19,8 +19,8 @@ use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
     Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, End, Expect, Expectation, Fidelity, Fight, FirmwareSpec,
     Limits, Misused, Net, NetId, NetKind, NetStress, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction,
-    PinKind, PinRef, PinStress, Quantity, Range, Ratings, Read, Readings, Scenario, SimReport, Sourcing, Step, StimulusDef, Unit, Warmth,
-    Wear, format_si,
+    PinKind, PinRef, PinStress, Quantity, Range, Ratings, Read, Readings, Scenario, SimReport, Sourcing, Step, StimulusDef, Strain, Unit,
+    Warmth, Wear, format_si,
 };
 use nihilo_lang::Project;
 use nihilo_motion::film::Film;
@@ -400,6 +400,7 @@ impl Whole {
             readings: n.readings.iter().filter_map(|r| Some(Readings { pin: pin(r.pin)?, codes: r.codes.clone() })).collect(),
             events: n.events.clone(),
             unread: n.unread,
+            strains: n.strains.iter().filter_map(|s| Some(Strain { part: own[s.part]?, ..*s })).collect(),
             worn: n.worn.iter().filter_map(|w| Some(Wear { part: own[w.part]?, ..*w })).collect(),
             ..NodeReport::default()
         };

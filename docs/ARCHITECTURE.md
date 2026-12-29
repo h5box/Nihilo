@@ -100,7 +100,8 @@ before.
   firmware gone mad in `redteam`: every look there is a whole report, 180000 and 130000 of them for one board, and what comes of each
   fault and each story is kept as a result.
 - Answers hold on any computer, because the runtime and the models take from the C library only what has one result
-  (`nh_math.h`). Those of an image with a model that asks it for a `sin` or `exp` are not kept.
+  (`nh_math.h`). A model that asks it for a `sin` or `exp` all the same gets that of musl, which a page has as well
+  (`rt/web/musl`, `Host::link_alike`). On a Mac it does not, and nothing is kept of such an image.
 
 **Results** (`nihilo-lab/src/kept.rs`): runs of scenarios, layouts, attacks, broken parts, test plans and their
 coverage, what the rules find on a board and what the scenarios do to it, verdicts of `evolve`, ways past a stop, strength and shapes of solids. Each lies under the hash of everything

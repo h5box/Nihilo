@@ -1047,6 +1047,11 @@ typedef struct nh_gate_def {
     int element, items, links, pins, anchors;
 } nh_gate_def;
 
+/* A field-effect transistor of the board that is no part of a chip, and which element of its part it is. */
+typedef struct nh_strain_def {
+    int element, index;
+} nh_strain_def;
+
 /* Two transistors one above the other between a supply and ground, whoever drives them. */
 typedef struct nh_stack_def {
     int fet[2]; /* elements of one cluster, the upper one first */
@@ -1112,6 +1117,7 @@ typedef struct nh_cluster_def {
     double still;  /* V, NH_STILL or less where a pin tells smaller voltages apart */
     int stacks, stack_count;
     int gates, gate_count;
+    int strains, strain_count;
 } nh_cluster_def;
 
 /* Something that switches when a voltage crosses a level: an input cell, the
@@ -1193,13 +1199,14 @@ typedef struct nh_tap_def {
 typedef struct nh_circuit_def {
     int positions, clusters, supplies, elements, cards, stores, meters, gauges, ties, watches, pins, loads, nets, parts,
         taps;
-    int params, regulators, legs, pairs, besides, stacks, gates, motors, batteries, modals, terms;
+    int params, regulators, legs, pairs, besides, stacks, gates, strains, motors, batteries, modals, terms;
     const nh_cluster_def *cluster;
     const nh_element_def *element;
     const nh_pair_def *pair;
     const nh_beside_def *beside;
     const nh_stack_def *stack;
     const nh_gate_def *gate;
+    const nh_strain_def *strain;
     const int *gate_items;
     const nh_meter_def *meter;
     const nh_gauge_def *gauge;
