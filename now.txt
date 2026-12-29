@@ -1,6 +1,6 @@
 router-slow-n: test a76448a7b59acc675fd4856e192724a384fe9a86 -p nihilo
-test every_pin_says_whether_it_may_stay_open ... ignored, a law after the sixth train: until then packages arrive that were written without the word
-test every_order_belongs_to_one_package ... ok
-test limits::what_the_two_readers_can_differ_in ... ok
-test every_land_pattern_can_be_made ... ok
-test limits::two_readers_agree_about_the_limits ... ok
+test what_nobody_can_order_is_refused ... ok
+test what_the_two_readers_can_differ_in ... ok
+test which_way_round_pads_run ... ok
+test what_looks_and_listens_gets_an_opening ... ok
+test tables_become_packages ... FAILED
