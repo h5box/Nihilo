@@ -1,6 +1,6 @@
 m-two-supplies: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blocks/two-supplies fab
-89/178 attacks, about 21 min left, last power-loss b 10us after power-up for 1ms
-91/178 attacks, about 21 min left, last power-loss b 43.14us after power-up for 500ms
-94/178 attacks, about 20 min left, last power-loss b 186.1us after power-up for 5ms
-98/178 attacks, about 19 min left, last power-loss b 2.054ms after power-up for 100ms
-100/178 attacks, about 18 min left, last power-loss b 2.071ms after power-up for 20ms
+133/178 attacks, about 10 min left, last tolerance resistors high capacitors high chips high supply low
+136/178 attacks, about 10 min left, last tolerance resistors high capacitors high chips low supply high
+attacks: 138 of 178 runs after 34 min, waiting for `tolerance resistors low capacitors high chips high supply high` (58 s so far), `tolerance resistors high capacitors high chips high supply high` (49 s so far), `tolerance device 1` (49 s so far) and 1 more
+139/178 attacks, about 9 min left, last tolerance resistors low capacitors high chips high supply high
+140/178 attacks, about 9 min left, last tolerance device 1
