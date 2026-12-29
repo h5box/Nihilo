@@ -1,7 +1,7 @@
 //! A board on a serial port of this computer, or at an address in a network. A thread of its own reads what it says, and opens the port again when it is back. Unless a person holds the button it
 //! sends only the question who is there.
 
-use super::port::{Board, Channel, News, STOPPED, Takes, far, look_only, refused, unanswered};
+use super::port::{Board, Channel, News, STOPPED, Takes, far, look_only, refused, unanswered, untaken};
 use super::record::{Record, What, hex};
 use super::{Event, wire::wrong};
 use nihilo_ir::Diag;
@@ -286,7 +286,8 @@ impl Cable {
             }
             Said::Order(order, what) => {
                 let (taken, error) = match what {
-                    Ok(Some(taken)) => (json!(taken), Value::Null),
+                    Ok(Some(true)) => (json!(true), Value::Null),
+                    Ok(Some(false)) => (json!(false), json!([untaken()])),
                     Ok(None) => (Value::Null, json!([unanswered()])),
                     Err(d) => (json!(false), json!([d])),
                 };

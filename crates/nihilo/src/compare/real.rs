@@ -46,6 +46,7 @@ struct Run<'a> {
     stopped: Vec<Stop>,
     /// So many of `sent` had got there when it last answered an order.
     arrived: usize,
+    answered: Vec<Answered>,
 }
 
 /// By what stands before and behind it in the record: so many rows, and so many of `sent` that were there for certain.
@@ -92,8 +93,7 @@ fn runs(lines: &[Line]) -> Result<Vec<Run<'_>>, Diag> {
                     if taken.is_none() {
                         continue;
                     }
-                    let is_it = |(_, bytes): &(f64, Vec<u8>)| port::told(bytes).1.iter().any(|o| hex(o) == *send);
-                    run.arrived = run.sent.iter().rposition(is_it).map_or(run.arrived, |i| i + 1);
+                    run.has_answered(send);
                 }
             }
             What::Restarted => (restarted, begins) = (true, true),
@@ -124,6 +124,38 @@ impl Run<'_> {
         (at - ahead).min(most).max(least)
     }
 
+    /// It has an answer to this order, which may have been said several times.
+    fn has_answered(&mut self, send: &str) {
+        let of = |bytes: &[u8]| port::told(bytes).1.into_iter().find(|(_, order)| hex(order) == send);
+        let since = self.sent[self.arrived..].iter().enumerate();
+        let mut all: Vec<_> = since.filter_map(|(i, (_, bytes))| Some((self.arrived + i, of(bytes)?))).collect();
+        let Some(last) = all.pop() else { return };
+        all.retain(|x| x.1 == last.1);
+        let said: Vec<usize> = all.into_iter().chain([last]).map(|x| x.0).collect();
+        // It got there at least once: the first is what is certain.
+        self.arrived = said[0] + 1;
+        self.answered.push(Answered { rows: self.rows.len(), said });
+    }
+
+    /// The rows around an answer tell when the board has done it, for it says that at once. Of those that were said the last that was there by then is the one: something on the line has spoiled those
+    /// before it, and those behind it came too late to be the first.
+    fn has_done(&self, all: &mut [(f64, Vec<u8>)]) {
+        for a in &self.answered {
+            let before = a.rows.checked_sub(1).map_or(0.0, |i| self.rows[i].1);
+            let behind = self.rows.get(a.rows).map_or(f64::INFINITY, |r| r.1);
+            let done = a.said.iter().copied().rfind(|i| all[*i].0 <= behind).unwrap_or(a.said[0]);
+            for i in a.said.iter().copied().filter(|i| *i != done) {
+                let bytes = &mut all[i].1;
+                *bytes = port::told(bytes).0.map_or_else(Vec::new, port::sign);
+            }
+            let at = all[done].0.clamp(before, behind);
+            all[done].0 = at;
+            // A port keeps the order.
+            all[..done].iter_mut().for_each(|x| x.0 = x.0.min(at));
+            all[done + 1..].iter_mut().for_each(|x| x.0 = x.0.max(at));
+        }
+    }
+
     fn last(&self) -> f64 {
         self.rows.last().map_or(0.0, |r| r.1)
     }
@@ -132,6 +164,7 @@ impl Run<'_> {
     /// waits, and everything behind that one only after the stop, for a port keeps the order.
     fn reaches(&self) -> Vec<(f64, Vec<u8>)> {
         let mut all: Vec<_> = self.sent.iter().map(|(at, bytes)| (self.clock(*at), bytes.clone())).collect();
+        self.has_done(&mut all);
         let mut added = 0;
         for stop in &self.stopped {
             // Behind the signs that have been put in for the stops before.
@@ -153,8 +186,15 @@ impl Run<'_> {
             all.insert(sign, (last, port::sign(held)));
             added += 1;
         }
+        all.retain(|(_, bytes)| !bytes.is_empty());
         all
     }
+}
+
+/// An answer to an order: so many rows came before it, and where in `sent` it was said.
+struct Answered {
+    rows: usize,
+    said: Vec<usize>,
 }
 
 /// What the simulated board has said.
@@ -512,6 +552,39 @@ mod tests {
         let told: Vec<_> = runs.iter().map(|r| (r.from_start, r.rows.len(), r.sent.len(), r.orders)).collect();
         assert_eq!(told, [(false, 2, 1, 0), (true, 1, 1, 1), (true, 1, 0, 0), (false, 1, 0, 0)]);
         assert!(super::runs(&[line(0.0, What::Sent("3".into()))]).is_err());
+    }
+
+    /// It is one, and the simulated board does it when the real one has: at the last if the first was spoiled, at the first if only the answer was late.
+    #[test]
+    fn an_order_that_was_said_again_is_one() {
+        let order = |number, sign: bool| {
+            let mut all = if sign { port::sign(1) } else { Vec::new() };
+            all.extend(port::framed(&[b'O', number, b'1']));
+            all
+        };
+        let said = |at: f64, bytes: &[u8]| line(at, What::Sent(hex(bytes)));
+        let answer = |at: f64, taken| line(at, What::Order { send: "31".into(), taken });
+        let told = |seconds: f64| line(1.0 + seconds, row(seconds));
+        let start = || {
+            vec![line(1.0, here(true)), told(0.1), said(1.12, &order(1, false)), answer(1.13, None), told(0.29), said(1.3, &order(2, true))]
+        };
+        let reaches = |mut lines: Vec<Line>, more: Vec<Line>, wanted: &[(f64, Vec<u8>)]| {
+            lines.extend(more);
+            let runs = runs(&lines).unwrap();
+            let got = runs[0].reaches();
+            let near = got.iter().zip(wanted).all(|(a, b)| (a.0 - b.0).abs() < 0.011 && a.1 == b.1);
+            assert!(runs[0].orders == 1 && got.len() == wanted.len() && near, "{got:x?}");
+        };
+        let (sign, first, again) = (port::sign(1), order(2, true), order(2, false));
+
+        let more = vec![told(0.31), said(1.4, &sign), told(0.41), told(0.49), said(1.5, &again), answer(1.505, Some(true)), told(0.51)];
+        reaches(start(), more, &[(0.12, order(1, false)), (0.3, sign.clone()), (0.4, sign.clone()), (0.5, again.clone())]);
+
+        // The computer was busy, and hears only at 1.52 what has been said since 0.3.
+        let late = |seconds| line(1.52, row(seconds));
+        let more = vec![said(1.4, &sign), said(1.5, &again), answer(1.52, Some(true)), late(0.31), late(0.41), late(0.51), told(0.55)];
+        let runs_on = [(0.12, order(1, false)), (0.3, first), (0.32, sign)];
+        reaches(start(), more, &runs_on);
     }
 
     #[test]
