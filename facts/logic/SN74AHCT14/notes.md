@@ -1,0 +1,8 @@
+- Schmitt-trigger hysteresis `Delta VT` (p. 5, `VT+ - VT-`): 0.4 V to 1.4 V at `VCC = 4.5 V`, 0.4 V to 1.5 V at `VCC = 5.5 V` (same at 25 C and full temperature).
+- `ICC`, `II`, and `Delta ICC` (p. 5) have NO TYP values printed: `ICC` is 2 uA (25 C MAX) / 20 uA (-40 C to 125 C MAX); `II` is +/-0.1 uA (25 C MAX) / +/-1 uA (full-temp MAX, unsigned); `Delta ICC` is 1.35 mA (25 C MAX) / 1.5 mA (full-temp MAX). `VOL` and `VOH` (8 mA) also print no TYP values.
+- Inputs are overvoltage tolerant up to 5.5 V recommended (7 V abs max, no upper clamp diode to `VCC`; `IIK = -20 mA` only for `VI < 0`), even when `VCC < VI` (p. 4, p. 10).
+- Section 6.6 Switching Characteristics (p. 6) does not print `VCC` in the table or header, so `delay` uses `vcc=-`. First load condition `CL = 15 pF` is recorded (1..8 ns, 4 ns typ, 7 ns max at 25 C); `CL = 50 pF` is also printed (1..9 ns, 5.5 ns typ, 8 ns max at 25 C).
+- No maximum junction temperature (`TJ`) or `Ioff` power-off leakage specification is printed; `Tstg` is -65 C to 150 C (p. 4).
+- ESD ratings (p. 4): HBM 2000 V, CDM 1000 V (p. 1 also lists MM 200 V). `Cpd` (p. 6, `VCC = 5 V`, no load, 1 MHz) is 12 pF TYP (note rev R fixed a typo from 112 pF to 12 pF).
+- Package Option Addendum (p. 14, dated 23-Oct-2026): `SN74AHCT14DR` is Active (`SOIC (D) | 14`, reel 2500, -40 to 125 C, marking `AHCT14`); `SN74AHCT14D` is Obsolete. Plating variant `DR.A` and other packages (`BQA`, `DB`, `DGV`, `N`, `NS`, `PW`, `RGY`, `FK`/`J`/`W`) are omitted per rules.
+- Thermal table (p. 5, `D` 14-pin): `RthetaJA = 124.5 C/W`, `RthetaJB = 81 C/W` (distinct from `psiJB = 80.6 C/W`), `RthetaJC(bot) = N/A`.

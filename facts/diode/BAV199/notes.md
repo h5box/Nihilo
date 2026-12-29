@@ -1,0 +1,9 @@
+- Read Nexperia BAV199 v.3 (1 September 2020, 10 pages, AEC-Q101 qualified) mirrored at quarktwin.com; assets.nexperia.com returned HTTP 403 and mouser.com v.4 (1 April 2023, non-automotive update) returned an Akamai HTML block.
+- Table 3 lists only `BAV199` without the `,215` packing suffix or reel quantity, so `packing` is `-` (ambient `-65C..150C` is from Table 5 `Tamb`, since Table 3 gives no temperature range).
+- `amps` is `160mA` (Table 5 `IF`, single diode loaded, first printed line); double diode loaded is `140mA`. `Ptot` (250 mW) and `Rth(j-a)` (500 K/W) are also single diode loaded on FR4 PCB with standard footprint.
+- `amps_temperature` is `-` because Table 5 states no temperature for `IF`; Fig. 1 (curve only) shows `IF` flat up to 25 °C ambient before linear derating to 0 mA at 150 °C.
+- `peak-amps` (`IFSM`) is `1A` at `tp = 1ms` (nearest printed pulse to 10 ms; Table 5 also lists `4A` at `1us` and `0.5A` at `1s`), specified as **square wave** at `Tj(init) = 25 °C`, not half-sine.
+- `reverse` (`IR`) jumps dramatically with temperature (at `VR = 75 V`): `0.003 nA` (3 pA) typ / `5 nA` max at 25 °C, vs `3 nA` typ / `80 nA` max at 150 °C.
+- `forward_curve` is read from Fig. 2 curve (2) (`Tamb = 25 °C; typical values`) at 1.6 mA, 16 mA, and 160 mA (0.72 V, 0.88 V, 1.06 V).
+- `theta_jl` uses Table 6 `Rth(j-sp)` (junction to solder point, max 360 K/W). `esd-hbm` is not specified in the datasheet.
+- Fig. 9 (SOT23 reflow footprint): `0.7` x `0.6` mm are the copper solder lands (`land_length` x `land_width`), while `0.6` x `0.5` mm are solder paste openings; `2.9` mm is solder resist width and `3` x `3.3` mm / `1.7` mm / `1` mm are occupied area, not copper `land_outer`/`land_inner`.

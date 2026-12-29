@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Nexperia,,,,,1
+title,"40 V, 3 A low VF Schottky barrier rectifier",,,,,1
+document,PMEG4030ER,,,,,1
+revision,4,,,,,11
+date,23 January 2023,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/e067023646e33e78a624db81ec32c9c1.pdf?productCode=C389355,,,,,-
+sha256,b07c02ec8a2d4fa392e513d823348438b9fd0622e7bf92638b4030cfcf15a20d,,,,,-
+pages,13,,,,,-
+number,"PMEG4030ER,115",SOD123W,-55C..150C,-,-,2

@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4LVC04A Hex Inverters,,,,,1
+document,SCAS281T,,,,,1
+revision,T,,,,,1
+date,JANUARY 1993–REVISED NOVEMBER 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74lvc04a.pdf,,,,,-
+sha256,f53dfad545ee2ba72e4a7ed2af291d490c522b90a14e6a051424211aed366166,,,,,-
+pages,39,,,,,-
+number,SN74LVC04ADR,SOIC-14,-40C..125C,reel 2500,-,15
+number,SN74LVC04AD,SOIC-14,-40C..125C,tube 50,-,15
+number,SN74LVC04ADT,SOIC-14,-40C..125C,reel 250,-,15
