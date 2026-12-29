@@ -1,0 +1,9 @@
+pad,name,kind
+1,-IN,analog
+2,GND,ground
+3,VREF2,analog
+4,NC,no-connect
+5,OUT,analog
+6,VS,power-in
+7,VREF1,analog
+8,+IN,analog

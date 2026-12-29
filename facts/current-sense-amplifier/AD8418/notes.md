@@ -1,0 +1,8 @@
+- Source PDF is ADI AD8418 Rev. 0 (9/13, D11546-0-9/13(0)), 16 datasheet pages plus 1 trailing Mouser distributor cover page (17 PDF pages total).
+- Ordering guide (p16): AD8418BRMZ-RL is 8-lead MSOP (RM-8, branding Y4N), AD8418WBRZ-RL is 8-lead SOIC_N (R-8, automotive-qualified W option, branding blank). Both `-RL` options specify 13" Tape and Reel without reel piece count printed.
+- Automotive note (p16): W models have controlled manufacturing for automotive applications and caution that specs may differ from commercial models, though Table 2 lists one common specification table for all models.
+- Table 3 (p4) prints both Continuous (-2 V to +70 V) and Survival (-4 V to +85 V) input voltage range, plus Differential Input Survival +/-5.5 V and Reverse Supply Voltage 0.3 V (entered as -0.3V low for VS). Output short-circuit duration is indefinite.
+- No thermal resistances (theta-JA/JB/JC), power dissipation, max junction temperature, input series resistor values, load capacitance, settling time, startup time, or recommended PCB land patterns are given in this datasheet.
+- Table 2 (p3) also gives: offset over temperature (-40C to +125C) +/-400 uV max; CMRR dc to 10 kHz 86 dB typ; 0.1 Hz to 10 Hz RTI noise 2.3 uV p-p typ; offset adjustment ratiometric accuracy 0.4995 to 0.5005 V/V and parallel accuracy +/-1 mV/V; output resistance 2 ohm typ.
+- Page 10 text mentions VREF1/VREF2 are tied through 100 kOhm internal resistors and states offset drift "<500 nV/C", whereas Table 2 specifies -1 / +0.1 / +1 uV/C (table value used).
+- Figure 37 (SOIC_N) prints controlling mm dimensions with rounded inch equivalents; Figure 38 (MSOP) is mm only. Both give body/lead outlines only (no land pattern).

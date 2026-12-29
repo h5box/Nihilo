@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Nexperia,,,,,1
+title,"74HC4051; 74HCT4051 8-channel analog multiplexer/demultiplexer",,,,,1
+document,74HC_HCT4051,,,,,25
+revision,10,,,,,1
+date,8 September 2021,,,,,1
+address,https://static.chipdip.ru/lib/015/DOC019015394.pdf,,,,,-
+sha256,9ae8f6eaf6a8b6433d423aadd39d6b1561fe3bab1dd508e9cc1c1416b33894c1,,,,,-
+pages,28,,,,,-
+number,"74HC4051D,653",SO16,-40C..125C,-,-,2
+number,"74HC4051PW,118",TSSOP16,-40C..125C,-,-,2

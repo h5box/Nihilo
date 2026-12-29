@@ -1,0 +1,25 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"INAx180 Low- and High-Side Voltage Output, Current-Sense Amplifiers",,,,,1
+document,SBOS741G,,,,,1
+revision,G,,,,,1
+date,APRIL 2020,,,,,1
+address,https://static.chipdip.ru/lib/796/DOC059796456.pdf,,,,,-
+sha256,ed7bde10db2841c024318ff673835c2eaf0b5d7f065ff24d2a16ebb1264b8f68,,,,,-
+pages,51,,,,,-
+number,INA180A3IDBVR,SOT-23-5,-40C..125C,reel 3000,-,33
+number,INA180A3IDBVT,SOT-23-5,-40C..125C,reel 250,-,33
+number,INA180A1IDBVR,SOT-23-5,-40C..125C,reel 3000,gain=20V/V,33
+number,INA180A1IDBVT,SOT-23-5,-40C..125C,reel 250,gain=20V/V,33
+number,INA180A2IDBVR,SOT-23-5,-40C..125C,reel 3000,gain=50V/V,33
+number,INA180A2IDBVT,SOT-23-5,-40C..125C,reel 250,gain=50V/V,33
+number,INA180A4IDBVR,SOT-23-5,-40C..125C,reel 3000,gain=200V/V,33
+number,INA180A4IDBVT,SOT-23-5,-40C..125C,reel 250,gain=200V/V,33
+number,INA180B1IDBVR,SOT-23-5,-40C..125C,reel 3000,gain=20V/V,33
+number,INA180B1IDBVT,SOT-23-5,-40C..125C,reel 250,gain=20V/V,33
+number,INA180B2IDBVR,SOT-23-5,-40C..125C,reel 3000,gain=50V/V,33
+number,INA180B2IDBVT,SOT-23-5,-40C..125C,reel 250,gain=50V/V,33
+number,INA180B3IDBVR,SOT-23-5,-40C..125C,reel 3000,-,33
+number,INA180B3IDBVT,SOT-23-5,-40C..125C,reel 250,-,33
+number,INA180B4IDBVR,SOT-23-5,-40C..125C,reel 3000,gain=200V/V,33
+number,INA180B4IDBVT,SOT-23-5,-40C..125C,reel 250,gain=200V/V,33

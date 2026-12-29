@@ -1,0 +1,8 @@
+- Source PDF is Zetex Semiconductors (acquired by Diodes Incorporated) Issue 3 - March 2008, no document number printed; 6 datasheet pages plus page 7 Mouser distributor cover (7 PDF pages total).
+- Pinout (p1 top view) shows no pin numbers: B and E on the two-lead side, C alone on the opposite side; numbered counter-clockwise per forms.md as 1=B, 2=E, 3=C.
+- Device marking: 1B5 (p1). ZXTN25100DFHTA is 7" reel, 8 mm tape, 3000 pcs. Complementary part: ZXTP25100DFH.
+- Thermal/power ratings (p2): smallest board (a) 15x15x1.6mm FR4 1oz Cu gives PD=0.73W (5.84mW/C) and RthJA=171C/W (entered in limits.csv). Larger boards: (b) 25x25mm 2oz Cu = 1.05W / 119C/W; (c) 50x50mm 2oz Cu = 1.25W / 100C/W; (d) as (c) t<5s = 1.81W / 69C/W. IC=2.5A references note (c); IB=0.5A.
+- Other absolute max voltages (p2): VCEX (forward blocking) = 180V, VECO (reverse blocking) = 6V.
+- Electrical table (p4) note (*): pulse width <=300us, duty cycle <=2%. BVCBO min 180V / typ 220V (IC=100uA); BVCEO min 100V / typ 130V (IC=10mA); BVEBO min 7V / typ 8.3V (IE=100uA).
+- Switching times (p4, typ at VCC=10V, IC=500mA, IB1=IB2=50mA): td=16.4ns, tr=115ns, ts=763ns, tf=158ns.
+- No Cib, RthJC, RthJL, or recommended PCB land pattern is printed in this datasheet.

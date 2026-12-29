@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Faulhaber,,,,,1
+title,Brushless DC-Flat Motors Series 4221 ... BXT H (New Products),,,,,18
+document,-,,,,,-
+revision,-,,,,,-
+date,2019 Nov. 14,,,,,18
+address,https://www.ems-limited.co.uk/uploads/525-faulhaber-new-products-2020.pdf,,,,,-
+sha256,8bd31a6f6c341535711930ae37e54abb1d3a4851995fd39a1720976f4bab5c2b,,,,,-
+pages,48,,,,,-
+number,4221G024BXTH,4221G-BXTH,-40C..100C,-,-,18
+number,4221G048BXTH,4221G-BXTH,-40C..100C,-,nominal_voltage=48V,18
+number,4221G018BXTH,4221G-BXTH,-40C..100C,-,nominal_voltage=18V,18

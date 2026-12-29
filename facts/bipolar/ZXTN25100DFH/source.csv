@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Zetex Semiconductors,,,,,1
+title,"100V, SOT23, NPN medium power transistor",,,,,1
+document,-,,,,,-
+revision,3,,,,,1
+date,March 2008,,,,,1
+address,https://static.chipdip.ru/lib/334/DOC012334545.pdf,,,,,-
+sha256,e02fefd5b5d04485c0906e10c2a1bc15ab57b8a255b4ec9735c72afba62cce5c,,,,,-
+pages,7,,,,,-
+number,ZXTN25100DFHTA,SOT-23,-55C..150C,reel 3000,-,1

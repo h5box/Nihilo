@@ -1,0 +1,32 @@
+part,item,least,typical,most,unit,condition,page
+4221G024BXTH,nominal_voltage,-,24,-,V,-,18
+4221G048BXTH,nominal_voltage,-,48,-,V,-,18
+all,pole_pairs,-,7,-,x,-,18
+all,slots,-,-,-,-,-,-
+all,winding,-,-,-,-,-,-
+4221G024BXTH,resistance,-,0.74,-,ohm,between=wires; 22C phase-phase,18
+4221G048BXTH,resistance,-,2.6,-,ohm,between=wires; 22C phase-phase,18
+4221G024BXTH,inductance,-,664,-,uH,between=wires; phase-phase,18
+4221G048BXTH,inductance,-,2550,-,uH,between=wires; phase-phase,18
+4221G024BXTH,speed_constant,-,253,-,rpm/V,-,18
+4221G048BXTH,speed_constant,-,127,-,rpm/V,-,18
+4221G024BXTH,torque_constant,-,37.7,-,mNm/A,-,18
+4221G048BXTH,torque_constant,-,75.2,-,mNm/A,-,18
+4221G024BXTH,free_current,-,0.139,-,A,v=24V; shaft 5mm,18
+4221G048BXTH,free_current,-,0.103,-,A,v=48V; shaft 5mm,18
+4221G024BXTH,rated_torque,-,112,-,mNm,-,18
+4221G048BXTH,rated_torque,-,107,-,mNm,-,18
+4221G024BXTH,rated_speed,-,4380,-,rpm,-,18
+4221G048BXTH,rated_speed,-,4700,-,rpm,-,18
+4221G024BXTH,rated_current,-,2.87,-,A,-; thermal limit,18
+4221G048BXTH,rated_current,-,1.39,-,A,-; thermal limit,18
+4221G024BXTH,peak_torque,-,1220,-,mNm,-; starting torque MA,18
+4221G048BXTH,peak_torque,-,1390,-,mNm,-; starting torque MA,18
+all,cogging,-,-,-,-,-,-
+all,rotor_inertia,-,69,-,gcm2,-,18
+all,hall,-,yes,-,-,-; digital,18
+all,thermal,-,-,-,-,-,-
+all,mass,-,142,-,g,-,18
+all,diameter,41.8,-,42,mm,-,19
+all,length,21.7,22,22.3,mm,-; without shaft,19
+all,shaft_diameter,4.99,-,4.994,mm,-,19

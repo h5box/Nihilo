@@ -1,0 +1,10 @@
+- Datasheet (`74HC_HCT4051` Rev. 10, 8 Sep 2021) covers 74HC4051 and 74HCT4051; only 74HC4051 data used here. PDF has 28 pages incl. Mouser cover page 28.
+- Reel quantities for `,653` (SO16) and `,118` (TSSOP16) are not printed in this datasheet (`packing=-`).
+- Power derating (Table 4 note 2, p5): Ptot = 500 mW max (100 mW/switch); SO16 derates 12.4 mW/K above 110 C, TSSOP16 derates 8.5 mW/K above 91 C; theta-JA and Tj max are not given.
+- Clamping currents (p5): IIK = +/-20 mA (VI < -0.5 V or > VCC+0.5 V), ISK = +/-20 mA; supply currents: IEE = +/-20 mA, ICC = 50 mA, IGND = -50 mA.
+- Operating supply (Table 5, p6): VCC-GND = 2.0..10.0 V, VCC-VEE = 2.0..10.0 V (Fig. 7 operating area); p1 notes analog input -5 V to +5 V. ESD (p1): HBM >2000 V, MM >200 V, CDM >1000 V.
+- `on_ohms`: Table 6 gives RON(peak) over Vis = VCC..VEE; mismatch between channels (delta-RON, not flatness) is 9 / 8 / 6 ohm typ at 4.5/0, 6.0/0, 4.5/-4.5 V (p7).
+- `off_capacitance`/`on_capacitance`: Table 7 (p10) prints only `Csw` without open/closed state (5 pF typ Yn, 25 pF typ Z; CI = 3.5 pF typ).
+- `on_time`/`off_time` at VCC=4.5V, VEE=-4.5V for Sn to Vos: ton 16 ns typ (25 C) / 77 ns max (-40..125 C), toff 18 ns typ / 72 ns max; propagation delay tpd 4 ns typ / 12 ns max.
+- Table 12 (p19): `f(-3dB)` is 170 MHz typ at +/-2.25 V (first line) and 180 MHz typ at +/-4.5 V; OFF isolation -50 dB typ (1 MHz, 600 ohm); control-to-switch crosstalk 110 mVpp (4.5/0 V) / 220 mVpp (+/-4.5 V).
+- Package outlines SOT109-1 (SO16, p22) and SOT403-1 (TSSOP16, p23) are embedded without land pattern drawings; `land_*` left `-` (Nexperia docs not linked here; NXP docs excluded as different maker name).

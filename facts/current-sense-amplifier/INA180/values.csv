@@ -1,0 +1,42 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,4
+output_kind,-,voltage,-,-,-,1
+gain,-,100,-,V/V,-,8
+gain_error,-1,0.1,1,%,-,8
+gain_drift,-,1.5,20,ppm/C,-,8
+common_low,-0.2,-,-,V,-,7
+common_high,-,-,26,V,-,7
+sense_range,-,-,-,-,-,-
+both_ways,-,no,-,-,-,26
+offset,-,25,150,uV,;VIN+=0V,8
+offset_drift,-,0.2,1,uV/C,-,8
+common_rejection,84,100,-,dB,-,8
+bias_current,-,0.1,-,uA,;VSENSE=0mV VIN+=0V,8
+bias_when_off,-,-,-,-,-,-
+bandwidth,-,150,-,kHz,;A3 CLOAD=10pF,8
+slew,-,2,-,V/us,-,8
+settling,-,-,-,-,-,-
+swing_low,-,0.0005,0.005,V,rl=10kohm,8
+swing_high,-,0.02,0.03,V,rl=10kohm,8
+shunt_ohms,-,-,-,-,-,-
+noise,-,40,-,nV,;RTI per sqrt Hz,8
+rejection,-,-,-,-,;8uV/V typ 40uV/V max RTI p.8,-
+input_ohms,-,5,-,kohm,;RINT for A3,24
+load_capacitance,-,1,-,nF,-,8
+supply_current,-,197,300,uA,-,8
+startup_time,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+theta_jb,-,53.1,-,C/W,-,7
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,7
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VS,-,-,pin=OUT,7

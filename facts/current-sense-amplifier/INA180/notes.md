@@ -1,0 +1,8 @@
+- Used TI `SBOS741G` (Rev. G, April 2017–revised April 2020; addendum 15-Apr-2020, 51 pages) from `static.chipdip.ru`; package drawing is `DBV0005A` `4214839/E 09/2019` (pp.40–41).
+- `INA180A*` uses **Pinout A** (1=OUT, 2=GND, 3=IN+, 4=IN-, 5=VS); `INA180B*` variants in `source.csv` share `SOT-23-5` (`DBV`) and gain options but use **Pinout B** (1=IN+, 2=GND, 3=IN-, 4=OUT, 5=VS, p.4).
+- `values.csv` `offset` and `bias_current` take the first printed line (`VIN+=0V`: `VOS` ±25 µV typ / ±150 µV max; `IIB` 0.1 µA typ). At the table header default `VIN+=12V`, `VOS` is ±100 µV typ / ±500 µV max and `IIB` is 80 µA typ (`IIO` ±0.05 µA typ).
+- `limits.csv` `absolute` for `IN+/IN-` is common-mode `-0.3V..26V`; differential `(VIN+)-(VIN-)` abs max is `-26V..26V`, abs max `TA` is `-55C..150C`, and `IOUT` max is `8mA` (p.7). ESD CDM is `±1000V`. `RθJC(top)=95.8 C/W`; `RθJC(bot)=N/A`.
+- `supply_current` uses 25°C typ `197 uA` and `-40..125°C` max `300 uA` (`260 uA` max at 25°C, p.8). `PSRR` is printed in µV/V (`±8` typ, `±40` max), placed after `;` in `rejection`.
+- `input_ohms` is `5 kohm` (`RINT` for `INAx180A3`, Table 1 p.24; note p.20 also states >500 kΩ feedback/gain-set impedance in shutdown). `gain` error note: Table 1/2 p.24 show series filter resistors degrade gain accuracy sharply.
+- `both_ways` is `no` (p.26: unidirectional, output cannot swing below GND for negative differential input). `swing_low`/`swing_high` are specified over `-40..125°C` at `RL=10 kΩ to GND` with overdriven input.
+- `sense_range`, `settling`, `startup_time`, and `bias_when_off` are not given as table specifications (`-`). `bandwidth` is `150 kHz` typ for A3 (`CLOAD=10 pF`).
