@@ -1,6 +1,6 @@
-pp-i-pk1: part c114094e21e2f4b2e6b7cb9635c4d11a16e45a4f packages 1
-test what_nobody_can_order_is_refused ... ok
-test what_the_two_readers_can_differ_in ... ok
-test which_way_round_pads_run ... ok
-test tables_become_packages ... ok
-test models_compile_for_windows ... ok
+pp-i-sim1: part c114094e21e2f4b2e6b7cb9635c4d11a16e45a4f simulator 1
+test adc ... ok
+test dma ... ok
+test hal_pins ... ok
+test counting ... ok
+test hal_adc ... ok
