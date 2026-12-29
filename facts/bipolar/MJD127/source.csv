@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"MJD122, NJVMJD122 (NPN), MJD127, NJVMJD127 (PNP) Complementary Darlington Power Transistor",,,,,1
+document,MJD122/D,,,,,1
+revision,16,,,,,1
+date,"April, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/mjd122-d.pdf,,,,,-
+sha256,06c4832763d62f8cf6d1717f244e21e9a98ce9d5453379bf420a7c058073ef08,,,,,-
+pages,11,,,,,-
+number,MJD127T4G,DPAK-3,-,reel 2500,-,7
+number,MJD127G,DPAK-3,-,tube 75,-,7
+number,NJVMJD127T4G,DPAK-3,-,reel 2500,-,7
+number,MJD122G,DPAK-3,-,tube 75,polarity=npn,7
+number,MJD122T4G,DPAK-3,-,reel 2500,polarity=npn,7
+number,NJVMJD122T4G,DPAK-3,-,reel 2500,polarity=npn,7

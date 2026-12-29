@@ -1,0 +1,9 @@
+- Source: TI `SCLS085L` (DECEMBER 1982 – REVISED FEBRUARY 2025), 38 pages including Package Option Addendum dated 22-Dec-2026 and Materials Info dated 25-Dec-2026.
+- `source.csv` lists only `SOIC (D) | 14` orderable numbers; `.A` and `G4` plating variants omitted per rules. `SN74HC14D` and `SN74HC14DT` are marked Obsolete (no carrier/qty printed). `SN74HC14DRG3` has SN lead finish.
+- Absolute max (p.4) gives no voltage limits for `VI`/`VO`, only clamp currents `IIK=±20 mA` (`VI < 0 or VI > VCC`), `IOK=±20 mA` (`VO < 0`; note table omits `VO > VCC` though Fig. 7-1 on p.10 shows a diode to VCC), `IO=±25 mA`, and `IVCC/IGND=±50 mA`.
+- `above_supply` is `no` because inputs have positive clamping diodes to `VCC` (Fig. 7-1, p.10); note (2) on p.4 allows exceeding `VCC` only if `IIK` is limited to `±20 mA`.
+- Recommended operating `VI`/`VO` upper limit is `VCC` (p.4), so `high` is `-` in `limits.csv`.
+- Output `max` current uses the largest `VOL` test current at the highest supply (`6 V`): `5.2 mA` (p.5). Continuous abs max `IO` is `±25 mA` (p.4).
+- Schmitt-trigger thresholds `VT+` (`input_rise`) and `VT-` (`input_fall`) are reported on p.5 (hysteresis `ΔVT`: `0.2..1.2 V` at 2 V, `0.4..2.1 V` at 4.5 V, `0.5..2.5 V` at 6 V).
+- Thermal (p.4–5, `D` 14-pin SOIC): `RθJC(top)=89 C/W`, `RθJC(bot)=N/A`, `ψJT=45.5 C/W`, `ψJB=89.1 C/W`. ESD CDM is `±1500 V` (p.4).
+- Note p.1 Device Information table prints a typo `SN74AHC14` instead of `SN74HC14`, and `span` nominal `6mm` (p.22 drawing prints `5.8..6.2 TYP`).

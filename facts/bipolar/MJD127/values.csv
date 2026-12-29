@@ -1,0 +1,18 @@
+item,least,typical,most,unit,condition,page
+polarity,-,pnp,-,-,-,1
+transistors,-,1,-,x,-,1
+darlington,-,yes,-,-,-,1
+base_ohms,-,-,-,-,-,-
+shunt_ohms,-,8,-,kohm,; approx. 8 kohm (stage 1) and 120 ohm (stage 2) in Fig. 13,7
+collector_base,-,-,100,V,-,2
+gain,1000,-,12000,x,ic=4A vce=4V,3
+gain,100,-,-,x,ic=8A vce=4V,3
+saturation,-,-,2,V,ic=4A ib=16mA,3
+saturation,-,-,4,V,ic=8A ib=80mA,3
+base_saturation,-,-,4.5,V,ic=8A ib=80mA; pulse <=300us duty <=2%,3
+base_voltage,-,-,2.8,V,ic=4A vce=4V,3
+transition,4,-,-,MHz,ic=3A; vce=4V f=1MHz,3
+output_capacitance,-,-,300,pF,vcb=10V; ie=0 f=0.1MHz,3
+input_capacitance,-,-,-,-,-,-
+theta_jc,-,-,6.25,C/W,-,2
+theta_jl,-,-,-,-,-,-

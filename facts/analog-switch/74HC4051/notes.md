@@ -1,0 +1,8 @@
+- Datasheet covers both 74HC4051 and 74HCT4051 (and DHVQFN16/SOT763-1); only 74HC4051 values in SO16 (SOT109-1) and TSSOP16 (SOT403-1) are extracted. Rev. 10 (8 Sep 2021) fetched from static.chipdip.ru mirror because assets.nexperia.com returned HTTP 403.
+- Supply pins: Table 5 (p.6) specifies VCC - GND = 2.0..10.0 V and VCC - VEE = 2.0..10.0 V (see Fig. 7 operating area); standalone VEE limit against GND is not tabulated. Ptot = 500 mW derates 12.4 mW/K above 110 C (SO16) and 8.5 mW/K above 91 C (TSSOP16); power dissipation per switch is 100 mW max (p.5).
+- Table 6 (p.7-8) RON(peak) uses VCC - VEE spans of 2.0, 4.5, 6.0, and 9.0 V (VCC=4.5 V, VEE=-4.5 V); typicals are at 25 C (p.7), max over -40..125 C (p.8). Flatness is not printed; channel mismatch delta-RON typ is 9 / 8 / 6 ohm (4.5 / 6.0 / 9.0 V, p.7).
+- Table 7 (p.10) lists switch capacitance Csw = 5 pF (Yn) and 25 pF (Z) without separating ON vs OFF, so off_capacitance/on_capacitance are left as `-`.
+- Table 7 (p.11) OFF-state leakage is ±1.0 uA max per channel (±4.0 uA all channels); ON-state leakage is ±4.0 uA max; ICC max at VCC=10.0 V over -40..125 C is 320.0 uA (16.0 uA at 25 C, 160.0 uA at -40..85 C).
+- Table 9 (p.13-15) on_time/off_time use E-to-Vos at highest supply (VCC=4.5 V, VEE=-4.5 V, 9.0 V span): Sn-to-Vos is 16 ns typ / 77 ns max (ton) and 18 ns typ / 72 ns max (toff).
+- Table 12 (p.19) -3 dB bandwidth is 180 MHz typ at VCC=4.5 V, VEE=-4.5 V (170 MHz typ at ±2.25 V). Break-before-make time and charge injection have no numeric value.
+- Package outline drawings SOT109-1 (SO16, p.22) and SOT403-1 (TSSOP16, p.23) include no recommended land patterns; packing quantities are omitted from Table 1 (p.28 is an appended Mouser link page).

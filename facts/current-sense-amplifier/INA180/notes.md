@@ -1,0 +1,10 @@
+- Reference order number is INA180A3IDBVR (single-channel, gain 100 V/V, SOT-23-5 Pinout A). INA180B* variants listed in source.csv use Pinout B (1=IN+, 2=GND, 3=IN-, 4=OUT, 5=VS); INA2180 (DGK/DSG) and INA4180 (PW) are excluded as different packages. `.B` plating-only duplicates are omitted per forms.md.
+- INA180B2IDBVT, INA180B3IDBVT, and INA180B4IDBVT are marked Obsolete on p.32 with no reel quantity printed.
+- Differential absolute maximum voltage between IN+ and IN- is -26 V to +26 V (p.7), and maximum analog output current IOUT is 8 mA (p.7). Input voltage may exceed the rated voltage if terminal current is limited to 5 mA (note 3, p.7).
+- Offset voltage (VOS) and input bias current (IIB) each have two lines on p.8: the first printed line (VIN+ = 0 V) is recorded (VOS: ±25 uV typ / ±150 uV max; IIB: 0.1 uA typ). At VIN+ = 12 V, VOS is ±100 uV typ / ±500 uV max and IIB is 80 uA typ.
+- Quiescent current IQ (INA180) is 197 uA typ / 260 uA max at 25 °C, and 300 uA max over -40 °C to +125 °C (recorded as 197 typ / 300 max per rule 6c).
+- PSRR is printed in uV/V (±8 uV/V typ, ±40 uV/V max, RTI) rather than dB; recorded in condition after `;` with `-` values per forms.md. Noise density is 40 nV/sqrt(Hz) RTI.
+- Internal input resistance RINT is from Table 9-1 (p.24) for INA180A3 (5 kohm); external input filter resistors must be kept ≤ 10 ohm to limit gain error.
+- Unidirectional only (p.26): output is limited by ground and cannot go below GND for negative differential input signals.
+- Load capacitance 1 nF (p.8, "No sustained oscillation") is printed in the TYP column.
+- Package outline DBV0005A (4214839/K, 08/2024) is included on pp.40–42; body size is taken from the drawing (not the nominal summary on p.1).

@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,absolute,VCC,-0.5V,11.0V,5
+all,absolute,VEE,-,-,-
+all,absolute,nE S0 S1 S2,-,-,-
+all,absolute,Y0 Y1 Y2 Y3 Y4 Y5 Y6 Y7 Z,-,-,-
+all,operating,VCC,2.0V,10.0V,6
+all,operating,VEE,-,-,-
+all,operating,nE S0 S1 S2,0V,-,6
+all,operating,Y0 Y1 Y2 Y3 Y4 Y5 Y6 Y7 Z,-,-,-
+all,amps,,-,25mA,5
+all,watts,,-,500mW,5
+all,theta-ja,,-,-,-
+all,junction,,-,-,-
+all,ambient,,-40C,125C,6
+all,esd-hbm,,-,2000V,1

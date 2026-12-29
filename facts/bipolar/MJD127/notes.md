@@ -1,0 +1,10 @@
+- Source is official onsemi datasheet MJD122/D Rev. 16 (April, 2026), 11 pages; pages 9-10 embed Case 369C Issue L (98AON10527D, 24 AUG 2026).
+- PNP voltages and currents are written without minus signs per forms.md rule 9 (datasheet also prints them unsigned).
+- Pad 4 (collector cooling tab / bottom thermal pad) is recorded as EP with name C (passive). Pin 2 is the short center stub (collector, not routed separately in the recommended footprint).
+- Two built-in base-emitter shunt resistors appear in Fig. 13 (p.7): ~8 kohm (input stage, recorded in shunt_ohms) and ~120 ohm (output stage), plus an anti-parallel C-E diode.
+- Page 1 Features lists hFE = 2500 (Typ) @ IC = 4.0 A, but the Electrical Characteristics table (p.3) gives only Min=1000 / Max=12000; table wins per forms.md rule 3.
+- Power dissipation at TA = 25C is 1.75 W (minimum pad sizes, Note 1; RthJA = 71.4 C/W), not the 20 W TC = 25C rating. Base current limit IB = 120 mA (p.2).
+- No separate ambient temperature range is printed (only TJ, Tstg = -65 to +150C), so ambient in source.csv is "-".
+- Output capacitance Cob = 300 pF max is for MJD127/NJVMJD127 (NPN MJD122 is 200 pF max). Input capacitance Cib appears only in Fig. 8 curve (p.5), so left "-".
+- Case 369C footprint (p.9) gives one shared thermal/tab pad 5.80 x 6.20 mm (recorded as land_below_along/across); land_outer, land_centres, and land_pitch are not directly printed.
+- NJVMJD127T4G / NJVMJD122T4G are AEC-Q101 automotive variants (p.7); Plastic Sleeves / Rail 75 units is recorded as tube 75.
