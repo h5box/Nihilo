@@ -22,7 +22,7 @@ all,overvoltage_fall,0.9,0.92,0.94,V,-,5
 all,clamp_voltage,-,-,-,-,-,-
 all,slope_current,0.85,1,1.15,uA,-,5
 all,slope_gain,11.65,11.9,12.05,x,-,5
-all,slope_open,0.25,0.37,0.5,ms,-,7
+all,slope_open,-,0.12,-,ms,-; vout=4.5V,7
 all,monitor_gain,47.78,52.3,57.23,uA/A,-,6
 all,reverse,-,blocked,-,-,-,1
 all,reverse_threshold,-15,-9.3,-3,mV,-,6

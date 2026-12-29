@@ -131,11 +131,11 @@ ntc/NCU18XH103,case.csv,NCU18XH103F60RB: height,confirmed
 ntc/NCU18XH103,case.csv,NCU18XH103F60RB: land_inner,confirmed
 ntc/NCU18XH103,case.csv,NCU18XH103F60RB: land_length,confirmed
 ntc/NCU18XH103,case.csv,NCU18XH103F60RB: land_width,confirmed
-ntc/NCP18WF104,source.csv,document,
-ntc/NCP18WF104,values.csv,beta,
-ntc/NCP18WF104,values.csv,ratio,
-ntc/NCP18WF104,case.csv,land_inner,
-ntc/NCP18WF104,case.csv,land_length,
+ntc/NCP18WF104,source.csv,document,confirmed
+ntc/NCP18WF104,values.csv,beta,confirmed
+ntc/NCP18WF104,values.csv,ratio,confirmed
+ntc/NCP18WF104,case.csv,land_inner,confirmed
+ntc/NCP18WF104,case.csv,land_length,confirmed
 ntc/NTCG163JF103,source.csv,document,confirmed
 ntc/NTCG163JF103,source.csv,revision,confirmed
 ntc/NTCG163JF103,source.csv,NTCG163JF103FT1,corrected
@@ -164,14 +164,14 @@ motor/2224U-SR,values.csv,diameter,
 motor/2224U-SR,case.csv,body_across,
 motor/2224U-SR,case.csv,body_along,
 motor/2224U-SR,case.csv,height,
-motor/2237S-CXR,source.csv,revision,
-motor/2237S-CXR,values.csv,diameter,
-motor/2237S-CXR,values.csv,shaft_diameter,
-motor/2237S-CXR,values.csv,shaft_length,
-motor/2237S-CXR,case.csv,lead_length,
-motor/2237S-CXR,case.csv,body_across,
-motor/2237S-CXR,case.csv,body_along,
-motor/2237S-CXR,case.csv,leads_down,
+motor/2237S-CXR,source.csv,revision,confirmed
+motor/2237S-CXR,values.csv,diameter,confirmed
+motor/2237S-CXR,values.csv,shaft_diameter,confirmed
+motor/2237S-CXR,values.csv,shaft_length,confirmed
+motor/2237S-CXR,case.csv,lead_length,confirmed
+motor/2237S-CXR,case.csv,body_across,confirmed
+motor/2237S-CXR,case.csv,body_along,confirmed
+motor/2237S-CXR,case.csv,leads_down,confirmed
 motor/LCM1027A2445F,source.csv,revision,
 motor/LCM1027A2445F,case.csv,lead_length,
 fan/414F,pins.csv,pad 1,confirmed
@@ -252,25 +252,25 @@ rs485/THVD1550,case.csv,THVD1550DR: land_inner,
 rs485/SN65HVD11,values.csv,SN65HVD11DR: driver_disable,
 rs485/SN65HVD11,values.csv,input_ohms,
 rs485/SN65HVD11,values.csv,SN65HVD12DR: driver_disable,
-efuse/TPS25940,limits.csv,max PGOOD,
-efuse/TPS25940,limits.csv,max nFLT,
-efuse/TPS25940,values.csv,slope_open,
-efuse/TPS25940,values.csv,reverse_threshold,
-efuse/TPS25940,values.csv,enable_current,
+efuse/TPS25940,limits.csv,max PGOOD,corrected
+efuse/TPS25940,limits.csv,max nFLT,corrected
+efuse/TPS25940,values.csv,slope_open,corrected
+efuse/TPS25940,values.csv,reverse_threshold,confirmed
+efuse/TPS25940,values.csv,enable_current,confirmed
 efuse/TPS259474,limits.csv,absolute IN,confirmed
 efuse/TPS259474,values.csv,reverse_threshold,confirmed
 efuse/TPS259474,case.csv,land_centres,confirmed
 efuse/TPS259474,case.csv,land_length,confirmed
 efuse/TPS259474,case.csv,land_width,confirmed
 efuse/TPS259474,lands.csv,pads,confirmed
-efuse/TPS2594,limits.csv,absolute IN,
-efuse/TPS2594,limits.csv,operating,
-efuse/TPS2594,limits.csv,TPS259474ARPWR: max PG,
-efuse/TPS2594,limits.csv,TPS259470ARPWR: max AUXOFF,
-efuse/TPS2594,values.csv,slope_open,
-efuse/TPS2594,values.csv,reverse_threshold,
-efuse/TPS2594,values.csv,TPS259472ARPWR: overvoltage_rise,
-efuse/TPS2594,case.csv,span_along,
+efuse/TPS2594,limits.csv,absolute IN,confirmed
+efuse/TPS2594,limits.csv,operating,confirmed
+efuse/TPS2594,limits.csv,TPS259474ARPWR: max PG,confirmed
+efuse/TPS2594,limits.csv,TPS259470ARPWR: max AUXOFF,confirmed
+efuse/TPS2594,values.csv,slope_open,confirmed
+efuse/TPS2594,values.csv,reverse_threshold,confirmed
+efuse/TPS2594,values.csv,TPS259472ARPWR: overvoltage_rise,confirmed
+efuse/TPS2594,case.csv,span_along,confirmed
 efuse/TPS26600,limits.csv,amps,confirmed
 efuse/TPS26600,limits.csv,max nFLT,confirmed
 efuse/TPS26600,limits.csv,over-supply,corrected
@@ -281,11 +281,11 @@ efuse/TPS26600,values.csv,lockout_rise,confirmed
 efuse/TPS26600,values.csv,lockout_fall,confirmed
 efuse/TPS26600,values.csv,lockout_hysteresis,confirmed
 efuse/TPS26600,values.csv,counts_from,corrected
-efuse/TPS26636,source.csv,TPS26631PWPR,
-efuse/TPS26636,source.csv,TPS26631PWPT,
-efuse/TPS26636,source.csv,TPS26637PWPR,
-efuse/TPS26636,values.csv,enable_ohms,
-efuse/TPS26636,values.csv,lockout_hysteresis,
+efuse/TPS26636,source.csv,TPS26631PWPR,confirmed
+efuse/TPS26636,source.csv,TPS26631PWPT,confirmed
+efuse/TPS26636,source.csv,TPS26637PWPR,confirmed
+efuse/TPS26636,values.csv,enable_ohms,confirmed
+efuse/TPS26636,values.csv,lockout_hysteresis,confirmed
 efuse/TPS1663,values.csv,lockout_rise,
 efuse/TPS1663,values.csv,lockout_fall,
 efuse/TPS16412,values.csv,fast_trip,
@@ -311,11 +311,11 @@ load-switch/TPS22916,case.csv,lead_length,
 load-switch/TPS27S100,values.csv,limit_delay,
 load-switch/TPS27S100,values.csv,shutdown_release,
 load-switch/TPS4H160-Q1,values.csv,limit_delay,
-step-up/TPS61178,values.csv,inductor,
-step-up/TPS61178,values.csv,enable_open,
-step-up/TPS61178,lands.csv,pad 6,
-step-up/TPS61178,lands.csv,pad 7,
-step-up/TPS61178,lands.csv,pad 8,
+step-up/TPS61178,values.csv,inductor,confirmed
+step-up/TPS61178,values.csv,enable_open,confirmed
+step-up/TPS61178,lands.csv,pad 6,confirmed
+step-up/TPS61178,lands.csv,pad 7,confirmed
+step-up/TPS61178,lands.csv,pad 8,confirmed
 step-up/TPS61023,values.csv,input_capacitor,
 step-up/TPS61023,values.csv,output_capacitor,
 step-up/TPS61040,values.csv,lockout_rise,
@@ -323,11 +323,11 @@ step-up/TPS61040,values.csv,lockout_fall,
 step-up/TPS61085,values.csv,enable_current,
 step-up/TPS61175,values.csv,quiescent_current,
 step-up/TPS61175,values.csv,output_capacitor,
-step-up/TPS61222,source.csv,TPS61220DCKR,
-step-up/TPS61222,source.csv,TPS61220DCKT,
-step-up/TPS61222,limits.csv,ambient,
-step-up/TPS61222,values.csv,limit_kind,
-step-up/TPS61222,values.csv,light_load,
+step-up/TPS61222,source.csv,TPS61220DCKR,confirmed
+step-up/TPS61222,source.csv,TPS61220DCKT,confirmed
+step-up/TPS61222,limits.csv,ambient,confirmed
+step-up/TPS61222,values.csv,limit_kind,confirmed
+step-up/TPS61222,values.csv,light_load,corrected
 step-up/ME2108,pins.csv,pad 2,confirmed
 step-up/ME2108,pins.csv,pads,confirmed
 step-up/ME2108,limits.csv,absolute,confirmed
@@ -371,11 +371,11 @@ charger/BQ24040,values.csv,again_threshold,
 charger/BQ24040,values.csv,standby_current,
 charger/BQ24040,values.csv,input_capacitor,
 charger/BQ24040,values.csv,output_capacitor,
-charger/BQ25306,pins.csv,pad 13,
-charger/BQ25306,pins.csv,pad 14,
-charger/BQ25306,pins.csv,pad 16,
-charger/BQ25306,limits.csv,junction,
-charger/BQ25306,values.csv,slow_threshold,
+charger/BQ25306,pins.csv,pad 13,corrected
+charger/BQ25306,pins.csv,pad 14,corrected
+charger/BQ25306,pins.csv,pad 16,confirmed
+charger/BQ25306,limits.csv,junction,confirmed
+charger/BQ25306,values.csv,slow_threshold,confirmed
 charger/BQ25171,values.csv,dropout,
 charger/MCP73833,limits.csv,absolute VDD,
 charger/MCP73833,values.csv,output_capacitor,
@@ -383,14 +383,14 @@ charger/BQ24074,values.csv,end_current,
 charger/BQ24074,values.csv,charge_current,
 charger/CN3767,source.csv,CN3767,
 charger/CN3767,values.csv,battery_drain,
-charger/CN3765,source.csv,CN3765,
-charger/CN3765,limits.csv,absolute BAT,
-charger/CN3765,limits.csv,absolute CSP,
-charger/CN3765,values.csv,current_constant,
-charger/CN3765,values.csv,input_capacitor,
-charger/CN3765,values.csv,output_capacitor,
-charger/CN3765,values.csv,lockout_rise,
-charger/CN3765,values.csv,lockout_fall,
+charger/CN3765,source.csv,CN3765,confirmed
+charger/CN3765,limits.csv,absolute BAT,confirmed
+charger/CN3765,limits.csv,absolute CSP,confirmed
+charger/CN3765,values.csv,current_constant,confirmed
+charger/CN3765,values.csv,input_capacitor,confirmed
+charger/CN3765,values.csv,output_capacitor,confirmed
+charger/CN3765,values.csv,lockout_rise,confirmed
+charger/CN3765,values.csv,lockout_fall,confirmed
 cell-protector/HY2213,values.csv,empty_current,
 cell-protector/BQ2980,values.csv,supply_current,
 cell-protector/BQ77905,limits.csv,operating,
@@ -446,14 +446,14 @@ supervisor/MAX706,values.csv,MAX706TESA+T: output_high,confirmed
 supervisor/MAX706,values.csv,MAX706TESA+T: input_high,confirmed
 supervisor/MAX706,values.csv,MAX706TESA+T: input_low,confirmed
 supervisor/MAX16054,values.csv,output_high,
-temperature-sensor/TMP235,source.csv,TMP236A2DBZR,
-temperature-sensor/TMP235,source.csv,TMP236A2DBZT,
-temperature-sensor/TMP235,source.csv,TMP236A2DCKR,
-temperature-sensor/TMP235,source.csv,TMP236A2DCKT,
-temperature-sensor/TMP235,values.csv,TMP235A2DBZR: error_room,
-temperature-sensor/TMP235,values.csv,TMP235A2DBZR: error,
-temperature-sensor/TMP235,values.csv,TMP235A4DBZR: error_room,
-temperature-sensor/TMP235,values.csv,TMP235A4DBZR: error,
+temperature-sensor/TMP235,source.csv,TMP236A2DBZR,confirmed
+temperature-sensor/TMP235,source.csv,TMP236A2DBZT,confirmed
+temperature-sensor/TMP235,source.csv,TMP236A2DCKR,confirmed
+temperature-sensor/TMP235,source.csv,TMP236A2DCKT,confirmed
+temperature-sensor/TMP235,values.csv,TMP235A2DBZR: error_room,confirmed
+temperature-sensor/TMP235,values.csv,TMP235A2DBZR: error,confirmed
+temperature-sensor/TMP235,values.csv,TMP235A4DBZR: error_room,confirmed
+temperature-sensor/TMP235,values.csv,TMP235A4DBZR: error,confirmed
 temperature-sensor/TMP236,source.csv,TMP235A4DBZR,
 temperature-sensor/TMP236,values.csv,TMP236A4DBZR: error,
 temperature-sensor/TMP236,values.csv,time_constant,
@@ -846,14 +846,14 @@ zener/BZX84C,source.csv,BZX84C5V1-7-F,
 zener/BZX84C,source.csv,BZX84C12-7-F,
 zener/BZX84C,source.csv,BZX84C15-7-F,
 zener/BZX84C,case.csv,pitch,
-bridge/KBU2510,source.csv,KBU2510,
-bridge/KBU2510,source.csv,KBU25005,
-bridge/KBU2510,source.csv,KBU2501,
-bridge/KBU2510,source.csv,KBU2502,
-bridge/KBU2510,source.csv,KBU2504,
-bridge/KBU2510,source.csv,KBU2506,
-bridge/KBU2510,source.csv,KBU2508,
-bridge/KBU2510,values.csv,amps_temperature,
+bridge/KBU2510,source.csv,KBU2510,confirmed
+bridge/KBU2510,source.csv,KBU25005,confirmed
+bridge/KBU2510,source.csv,KBU2501,confirmed
+bridge/KBU2510,source.csv,KBU2502,confirmed
+bridge/KBU2510,source.csv,KBU2504,confirmed
+bridge/KBU2510,source.csv,KBU2506,confirmed
+bridge/KBU2510,source.csv,KBU2508,confirmed
+bridge/KBU2510,values.csv,amps_temperature,confirmed
 bridge/GBU8,source.csv,revision,confirmed
 bridge/GBU8,source.csv,GBU810,confirmed
 bridge/GBU8,source.csv,GBU8005,confirmed
@@ -1025,12 +1025,12 @@ isolated-converter/B0512S-1WR3,case.csv,land_pitch,
 isolated-converter/B0505S-1WR3,values.csv,load_least,
 isolated-converter/B0505S-1WR3,case.csv,pitch,
 isolated-converter/B0505S-1WR3,case.csv,land_pitch,
-isolated-converter/B1212S-1WR3,case.csv,lead_width,
-isolated-converter/B1212S-1WR3,case.csv,body_across,
-isolated-converter/B1212S-1WR3,case.csv,body_along,
-isolated-converter/B1212S-1WR3,case.csv,height,
-isolated-converter/B1212S-1WR3,case.csv,leads_down,
-isolated-converter/B1212S-1WR3,case.csv,land_pitch,
+isolated-converter/B1212S-1WR3,case.csv,lead_width,confirmed
+isolated-converter/B1212S-1WR3,case.csv,body_across,confirmed
+isolated-converter/B1212S-1WR3,case.csv,body_along,confirmed
+isolated-converter/B1212S-1WR3,case.csv,height,confirmed
+isolated-converter/B1212S-1WR3,case.csv,leads_down,confirmed
+isolated-converter/B1212S-1WR3,case.csv,land_pitch,corrected
 isolated-converter/B0505S-2WR3,pins.csv,pad 1,confirmed
 isolated-converter/B0505S-2WR3,pins.csv,pad 2,confirmed
 isolated-converter/B0505S-2WR3,pins.csv,pad 4,confirmed
@@ -1152,15 +1152,15 @@ ferrite-bead/BLM18AG,source.csv,BLM18AG151SN1D,confirmed
 ferrite-bead/BLM18AG,source.csv,BLM18AG221SN1D,confirmed
 ferrite-bead/BLM18AG,source.csv,BLM18AG331SN1D,confirmed
 ferrite-bead/BLM18AG,source.csv,BLM18AG471SN1D,confirmed
-ferrite-bead/MPZ1608,source.csv,revision,
-ferrite-bead/MPZ1608,source.csv,MPZ1608S221ATA00,
-ferrite-bead/MPZ1608,source.csv,MPZ1608S300ATAH0,
-ferrite-bead/MPZ1608,source.csv,MPZ1608Y600BTA00,
-ferrite-bead/MPZ1608,source.csv,MPZ1608Y101BTA00,
-ferrite-bead/MPZ1608,source.csv,MPZ1608Y221BTA00,
-ferrite-bead/MPZ1608,source.csv,MPZ1608D300BTA00,
-ferrite-bead/MPZ1608,source.csv,MPZ1608D600BTA00,
-ferrite-bead/MPZ1608,case.csv,lead_width,
+ferrite-bead/MPZ1608,source.csv,revision,confirmed
+ferrite-bead/MPZ1608,source.csv,MPZ1608S221ATA00,confirmed
+ferrite-bead/MPZ1608,source.csv,MPZ1608S300ATAH0,confirmed
+ferrite-bead/MPZ1608,source.csv,MPZ1608Y600BTA00,confirmed
+ferrite-bead/MPZ1608,source.csv,MPZ1608Y101BTA00,confirmed
+ferrite-bead/MPZ1608,source.csv,MPZ1608Y221BTA00,confirmed
+ferrite-bead/MPZ1608,source.csv,MPZ1608D300BTA00,confirmed
+ferrite-bead/MPZ1608,source.csv,MPZ1608D600BTA00,confirmed
+ferrite-bead/MPZ1608,case.csv,lead_width,confirmed
 crystal/FC-12M,case.csv,body_along,
 crystal/NX2016SA,source.csv,document,confirmed
 crystal/NX2016SA,source.csv,revision,confirmed
@@ -1284,12 +1284,12 @@ mosfet/CSD87350Q5D,lands.csv,pad 7,confirmed
 mosfet/CSD87350Q5D,lands.csv,pad 8,confirmed
 mosfet/CSD87350Q5D,lands.csv,pad EP,confirmed
 mosfet/CSD87350Q5D,lands.csv,pads,confirmed
-mosfet/BSC016N06NS,source.csv,BSC016N06NS,
-mosfet/BSC016N06NS,values.csv,gate_charge,
-mosfet/BSC016N06NS,case.csv,land_length,
-mosfet/BSC016N06NS,case.csv,land_width,
-mosfet/BSC016N06NS,case.csv,land_below_across,
-mosfet/BSC016N06NS,case.csv,land_below_along,
+mosfet/BSC016N06NS,source.csv,BSC016N06NS,confirmed
+mosfet/BSC016N06NS,values.csv,gate_charge,confirmed
+mosfet/BSC016N06NS,case.csv,land_length,confirmed
+mosfet/BSC016N06NS,case.csv,land_width,confirmed
+mosfet/BSC016N06NS,case.csv,land_below_across,confirmed
+mosfet/BSC016N06NS,case.csv,land_below_along,confirmed
 mosfet/BSC040N10NS5,values.csv,gate_charge,
 mosfet/BSC040N10NS5,case.csv,land_length,
 mosfet/BSC040N10NS5,case.csv,land_width,
@@ -1339,9 +1339,9 @@ shunt/SMT-R,values.csv,drift,
 shunt/CSS2H-3920,source.csv,revision,
 brushless/DF45L024048-E,pins.csv,pads,
 brushless/DF45L024048-E,case.csv,body_along,
-brushless/2232S-BX4,source.csv,revision,
-brushless/2232S-BX4,values.csv,2232S024BX4: peak_torque,
-brushless/2232S-BX4,values.csv,length,
-brushless/2232S-BX4,values.csv,2232S012BX4: peak_torque,
-brushless/2232S-BX4,case.csv,body_along,
-brushless/2232S-BX4,case.csv,leads_down,
+brushless/2232S-BX4,source.csv,revision,corrected
+brushless/2232S-BX4,values.csv,2232S024BX4: peak_torque,confirmed
+brushless/2232S-BX4,values.csv,length,confirmed
+brushless/2232S-BX4,values.csv,2232S012BX4: peak_torque,confirmed
+brushless/2232S-BX4,case.csv,body_along,confirmed
+brushless/2232S-BX4,case.csv,leads_down,confirmed

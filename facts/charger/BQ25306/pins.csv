@@ -11,8 +11,8 @@ pad,name,kind
 10,BAT,power-out
 11,GND,ground
 12,GND,ground
-13,SW,analog
-14,SW,analog
+13,SW,power-out
+14,SW,power-out
 15,BTST,analog
 16,PMID,analog
 EP,EP,ground

@@ -1,9 +1,9 @@
 - `source.csv`: TI plating suffixes `.A`, `G4`, and `G4.A` are omitted (p43, dated 31-Oct-2025; datasheet body SLVSCF3A is March 2015). `TPS25940ARVCT` and `TPS25940LRVCT` (250/reel) are included.
 - `limits.csv` `ambient` is `-40C..125C` from §7.5 header (`-40°C <= TJ=TA <= 125°C`, p5), whereas the p43 Package Option Addendum lists Op Temp `-40 to 85 °C` (used in `source.csv`).
-- `limits.csv` `amps` is `5.3A` (p1 adjustable limit; UL 2367 is `4.81 A` max at `RILIM >= 20 kohm`). `IN` 10 ms transient abs max is `22 V` (p4). `PGOOD`/`nFLT` `max` is `5mA` test current (p6); abs max sink is `10 mA` (p4).
+- `limits.csv` `amps` is `5.3A` (p1 adjustable limit; UL 2367 is `4.81 A` max at `RILIM >= 20 kohm`). `IN` 10 ms transient abs max is `22 V` (p4). `PGOOD`/`nFLT` `max` uses abs max sink `10mA` (p4) since no ROC current, VOL, or IOL is printed (`R(FLT)`/`R(PGOOD)` test current on p6 is `5 mA`).
 - `values.csv` `quiescent_current` (`140/210/300 uA`) and `shutdown_current` (`4/8.6/15 uA`) use the first printed `VIN = 3 V` rows (p5); at `18 V`, `IQ(ON)` is `140/202/270 uA` and `IQ(OFF)` is `8/18.5/25 uA`.
 - `values.csv` `fast_trip` is `-`: p6 gives a formula `1.5 x I(LIM) + 0.375 A`. `limit_constant` is `89000 V` (`I(LIM) = 89 / R(ILIM)` with `R(ILIM)` in `kohm`, p19).
-- `values.csv` `slope_open` uses `0.25/0.37/0.5 ms` (`VOUT = 11 V`, p7); p7 also lists `0.12 ms` typ at `4.5 V`, while p19 text says `12 V/ms` when floating.
+- `values.csv` `slope_open` uses the first printed row `0.12 ms` typ (`VOUT = 4.5 V`, p7); row 2 lists `0.25/0.37/0.5 ms` at `11 V`, while p19 text says `12 V/ms` when floating.
 - `values.csv` `reverse_threshold` copies the printed `V(IN) - V(OUT)` values (`-15/-9.3/-3 mV`, p6), meaning blocking trips when `V(OUT)` exceeds `V(IN)` by `3–15 mV`.
 - Table typo on p5: `IQ(DEVSLP)` lists `V(DEVSLP) = 0 V`, although `DEVSLP` is active HIGH (p3, p5).
 - `case.csv` `WQFN-20` (RVC0020A, p40–41) uses the 6-pad long sides as the reference rows (`span`/`body_across` `2.90–3.10 mm`, `span_along`/`body_along` `3.90–4.10 mm`, `land_centres` `2.8 mm`; cross-axis pad centres are `3.8 mm`). `land_below_*` are the `2.6 x 1.6 mm` copper pad (`METAL TYP`, p42).
