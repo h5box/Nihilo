@@ -1,30 +1,117 @@
-# Nihilo
+<p align="center"><img src="docs/pictures/hero.webp" width="100%" alt="nihilo, the hardware compiler for AI agents. A biped walks in the simulation, its shell transparent, beside it the angles of hip, knee and ankle"></p>
 
-A compiler for hardware, made for AI agents. You write a device, or a machine of several boards, motors and joints, as text: circuit, board, enclosure, links, cables, firmware, and what it has to do. `nihilo` makes two things of it:
+<h3 align="center">The hardware compiler for AI agents</h3>
 
-- **A program that behaves like the finished device.** The real firmware runs on the simulated circuit, motors turn, arms move. Every demand is a test that can fail.
-- **A folder for the factory**: board files, lists of parts and places, enclosure and brackets, firmware, a test jig and a report.
+<p align="center">
+  Circuit, PCB, mechanics, firmware and acceptance criteria in one text source.<br>
+  Compiled into a device that runs in simulation and a complete manufacturing package.
+</p>
 
-There is no editor to draw in. The agent changes the text, reads the diagnostics and compiles again. A person looks at the result and decides whether to spend money on it.
+<p align="center">
+  <a href="https://github.com/h5box/nihilo/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/h5box/nihilo/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-ee8423"></a>
+  <img alt="Linux, macOS, Windows" src="https://img.shields.io/badge/Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-22272e">
+  <img alt="Rust 1.89" src="https://img.shields.io/badge/Rust-1.89%2B-5b8db8">
+</p>
 
-![A climate monitor, the board of a robot's joint, an arm with six joints](docs/pictures/front.jpg)
+<p align="center">
+  <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="docs/LANGUAGE.md">Language</a> ·
+  <a href="examples/README.en.md">Reference designs</a> ·
+  <a href="docs/ARCHITECTURE.md">Architecture</a> ·
+  <a href="#documentation">Documentation</a> ·
+  <a href="README.md">中文</a>
+</p>
 
-From left to right a climate monitor, the board that drives a robot's joint, and an arm with six joints. `nihilo view` and `nihilo motion` drew them from the text. They are no photographs: none of the three has been built.
+## Overview
 
-[中文](README.md)
+<img src="docs/pictures/flow.webp" width="100%" alt="Left: the source hw/main.nhl. Middle: nihilo sim with traffic on the I²C bus and every requirement passed. Right: nihilo fab with the copper of a board of four layers">
 
-## What is real and what is not
+```text
+hw/main.nhl ─┐             ┌─► check                    static rules, in milliseconds
+fw/*.c      ─┼─► netlist ──┼─► sim · redteam · faults   real firmware on the solved circuit
+registry/   ─┘             ├─► fab                      Gerber, BOM, STEP, STL, firmware, test jig
+                           ├─► motion                   MJCF, URDF
+                           └─► dev · step · mcp         browser, controllers, agents
+```
+
+## Features
 
 | | |
 |---|---|
-| Ran on a real chip | The ESP32-C3, on a board from a shop: 32 records, and six long runs of 14.1 hours together, not all with the same firmware. And an RP2040 on a small board (26 December, from its RAM only): 51 of 67 short sequences took exactly the cycles of the simulation, and all 67 do since its model was corrected by what it said. Its drivers (delays, PWM, UART, half duplex, SPI, the serial port over USB) ran there at the first try without one wrong byte. The firmware of the arm board answered 27 questions there with the same bytes as in the simulation. The chip also found a driver that was right in the simulation and lost data in reality: [docs/TRUTH.md](docs/TRUTH.md) |
-| Ran on real computers | Linux on x86-64, and one with Windows 11: 13 steps, among them a whole `fab`, a live run and folder names with blanks and Chinese, made the same 201 files as on Linux, byte for byte (the last digits of 3 reports differed then; the reason is gone since). No device with an Arm chip (STM32, RP2350) was among them. On machines of GitHub eight of the examples were played with Windows, macOS on ARM and two kinds of Linux (x86-64 and ARM), the boards with Arm chips and the six-axis arm among them: 668 files, the same byte for byte on all four. macOS has run on the machines of GitHub only |
-| Compared with the work of others | The circuit with ngspice, instructions with QEMU, boards with KiCad, solid parts with OpenCASCADE, arms with MuJoCo, and measurements that others have published. The published firmware of three motor controllers, ODrive, moteus and KRC, turns simulated motors without a byte changed, and so does the motor program that Artery publishes for its AT32M412. LeRobot, unchanged too, moves the simulated arm |
-| **Not yet** | **No board of ours has been through a factory.** Firmware for the CH32V003, the RP2354A, the four STM32 and the two AT32 has never run on a real chip. Motors, arms and machines have moved in the simulation only |
+| **Firmware in the loop** | Unmodified C firmware on a circuit solved part by part. Eleven microcontrollers, several in one simulation |
+| **Executable specification** | Requirements are `expect` lines, versioned with the source. Each one is a test that can fail |
+| **Static checks** | Logic levels, currents, pin functions, bus conflicts, emergency stops: a code, a location and a fix, in milliseconds |
+| **Fault injection** | Brown-outs, ESD, temperature, power loss, wrong wiring, single-part failures, tried and judged automatically |
+| **Physical back end** | Own placer, router and DRC, heat and voltage drop, enclosure and test jig as STEP and STL |
+| **Robotics** | Brushless motors, bus servos, links and cables simulated as one machine; works with MuJoCo, LeRobot and Gymnasium |
+| **Deterministic builds** | The same input gives the same bytes, with any number of threads |
+| **No EDA dependencies** | Only clang at run time. ngspice, QEMU, KiCad, MuJoCo and OpenCASCADE serve as references in the tests |
 
-[docs/LIMITS.md](docs/LIMITS.md) says what is not modelled, [docs/ESTIMATES.md](docs/ESTIMATES.md) which numbers are estimates, [docs/STATUS.md](docs/STATUS.md) what was tried. Read them before you order anything.
+## Reference designs
 
-## Install
+<table>
+<tr>
+<td width="33%" align="center" valign="top"><a href="examples/duck"><img src="docs/pictures/examples/duck.webp" alt="duck"></a><br><a href="examples/duck"><code>duck</code></a><br><sub>Biped · 14 DoF · bus servos</sub></td>
+<td width="33%" align="center" valign="top"><a href="examples/arm6"><img src="docs/pictures/examples/arm.webp" alt="arm6"></a><br><a href="examples/arm6"><code>arm6</code></a><br><sub>Six-axis arm · CAN FD · four controller boards</sub></td>
+<td width="33%" align="center" valign="top"><a href="examples/blower"><img src="docs/pictures/examples/blower.webp" alt="blower"></a><br><a href="examples/blower"><code>blower</code></a><br><sub>Brushless hand blower · sensorless · 3S</sub></td>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top"><a href="examples/blind/gripper-board"><img src="docs/pictures/examples/gripper.webp" alt="gripper-board"></a><br><a href="examples/blind/gripper-board"><code>gripper-board</code></a><br><sub>Gripper controller · two bus servos</sub></td>
+<td width="33%" align="center" valign="top"><a href="examples/blind/turtle-car"><img src="docs/pictures/examples/car.webp" alt="turtle-car"></a><br><a href="examples/blind/turtle-car"><code>turtle-car</code></a><br><sub>Differential-drive car · STM32G4 · USB-C</sub></td>
+<td width="33%" align="center" valign="top"><a href="examples/blind/busbar-thermometer"><img src="docs/pictures/examples/thermo.webp" alt="busbar-thermometer"></a><br><a href="examples/blind/busbar-thermometer"><code>busbar-thermometer</code></a><br><sub>Busbar temperature node · CH32V003 · Modbus RTU</sub></td>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top"><a href="examples/sentinel"><img src="docs/pictures/examples/sentinel.webp" alt="sentinel"></a><br><a href="examples/sentinel"><code>sentinel</code></a><br><sub>Climate monitor · CH32V003 · OLED</sub></td>
+<td width="33%" align="center" valign="top"><a href="examples/blind/window-reminder"><img src="docs/pictures/examples/reminder.webp" alt="window-reminder"></a><br><a href="examples/blind/window-reminder"><code>window-reminder</code></a><br><sub>CO₂ monitor · STM32G0 · OLED</sub></td>
+<td width="33%" align="center" valign="top"><a href="examples/blind/light-bar"><img src="docs/pictures/examples/lightbar.webp" alt="light-bar"></a><br><a href="examples/blind/light-bar"><code>light-bar</code></a><br><sub>USB light bar · ESP32-C3 · 12 × WS2812B</sub></td>
+</tr>
+</table>
+
+<p align="center"><sub>Rendered by Nihilo from the sources; none has been built yet. <a href="examples/README.en.md">Verification status of each design →</a></sub></p>
+
+## Quick start
+
+Install clang (version and commands for each platform under “Installation” below), then:
+
+```bash
+cargo install --locked --path crates/nihilo
+```
+
+Create a project from the `sentinel` template:
+
+```bash
+nihilo init monitor --from sentinel
+cd monitor
+nihilo dev     # live preview in the browser, rebuilt on save
+nihilo sim     # runs every scenario against its requirements
+nihilo fab     # verifies everything, then writes build/fab
+```
+
+```text
+$ nihilo sim boot
+boot         passed   2.5 s simulated, 23 times real time
+  ok    expect volts V3V3 3.2V..3.4V from 400ms  3.301V
+  ok    expect term "sentinel 0.1.0" by 1s       at 170.07ms
+  ok    expect term "T=23.0" by 2s               at 260.112ms
+  ok    expect lit oled 200..                    1084 pixels
+  ok    expect term never "ERR"                  not received
+  firmware  9016 of 16384 bytes flash, 728 of 2048 bytes RAM (448 of them stack)
+```
+
+Wire the sensor to 5 V by mistake, and the compiler sees that it lifts the bus above what the display survives:
+
+```text
+error[C009]: these cannot share the bus bus: env.SDA needs 3.5V for a high level, oled.SDA survives 3.6V
+  --> hw/main.nhl:47:9
+    |
+ 47 |     mcu.i2c(bus) -- env.i2c
+    |         ^^^
+  help: supply them alike, or give one of them a bus of its own
+```
+
+<details>
+<summary><b>Installation</b></summary>
 
 Firmware and simulator are compiled with clang. Install clang and lld, version 18 or later:
 
@@ -44,7 +131,10 @@ cargo install --locked --path crates/nihilo
 
 That takes some minutes. `nihilo` is one program with all parts and all documents inside.
 
-## A walk
+</details>
+
+<details>
+<summary><b>Complete walkthrough</b></summary>
 
 Start a project from an example that works: a climate monitor on USB-C, with a display, a buzzer, a button and a serial port.
 
@@ -125,7 +215,10 @@ nihilo view
 
 Other beginnings: without `--from` a light that blinks, `battery` a thermometer with a display and a lithium cell (it keeps its promises in `sim`, but `fab` writes no files for the factory yet: 9 V or 12 V in the place of its cell destroy the regulator), `wifi` a lamp on the network (`check` warns that the maker of its radio module no longer recommends it for new designs), `lever` a small machine of two boards, a cable and a joint.
 
-## Commands
+</details>
+
+<details>
+<summary><b>Command reference</b></summary>
 
 | Command | What it does |
 |---|---|
@@ -156,38 +249,14 @@ Other beginnings: without `--from` a light that blinks, `battery` a thermometer 
 
 Every command has `--help`, and `--json` prints one JSON object instead of text.
 
-## For agents
+</details>
 
-`nihilo init` writes an `AGENTS.md` into the project: the way from one sentence to the files for the factory. An agent uses the command line, or MCP, which offers every command but `step` as a tool:
+<details>
+<summary><b>Specifications and limits</b></summary>
 
-```json
-{ "mcpServers": { "nihilo": { "command": "nihilo", "args": ["mcp"] } } }
-```
-
-Read `nihilo explain workflow` first, then `nihilo explain language`; for a part of your own `nihilo explain packages`.
-
-## Robots and other machines
-
-None of these has been built. When somebody presses the emergency stop, nothing holds an arm: relays make brakes of the motors of the one with six joints, and it sinks; the one on the desk falls.
-
-| | What it is | How far it is |
-|---|---|---|
-| [arm-driver](examples/arm-driver) | Board for the desktop arm SO-101: six bus servos, USB, an emergency stop that needs no firmware | The whole of `fab` ended on 27 December, and the files for the factory are there: 572 of 576 attacks do no harm, 4 nobody could judge. The stop has two ways, each with its own contact, driver and transistor: of the 596 ways in which one part can break none keeps the servos on; 153 of them no story shows, and 2 were left out. The production test finds 56 % of the mistakes of an assembly line. Its button needs two contacts that open, and four wires |
-| [joint24](examples/joint24) | A joint for 24 V: brushless motor, magnetic encoder, CAN FD, 10 A for good, four layers | `check` and `sim` pass. Without a supply, and whenever it may not move, two relays join the three wires of the motor, so the joint sinks and does not fall. Of 277 attacks 240 leave the joint as it was, after 34 it works again, 3 nobody could judge, none does damage. Before it had the relays, `fab` wrote the files for the factory; with them it has refused it once, for three faults of the simulation (contacts that opened without an arc brought 1100 V) and one of the board (three signals reached their chips with too low a level). All four are repaired, and the whole run has not been repeated yet: do not order it. Its test of finished boards lets good ones pass and finds 56 % of 888 mistakes in the assembly, but it never moves the motor and never opens the stop: try the motor, the bus and the stop of every board by hand |
-| [arm6](examples/arm6) | Arm with six joints: three of those above, three servos, and a hub | `check` passes, and `sim` runs the whole arm: four boards with their firmware, motors, links and cables. After the button the base stands within 0.1 s and the arm sinks: the hand meets the table with 0.25 to 0.6 m/s, and with 4 m/s without the relays. Whether anything can keep base, shoulder or elbow powered then `check` cannot tell any more (J024); the wrist may go on pushing for a while. `fab` of the hub has not been run to the end |
-| [brain](examples/brain) | Carrier for a Raspberry Pi CM5: two CAN FD buses, USB, inertial sensor, emergency stop, 24 V | `check` and `sim` pass; the CM5 itself is only played. None of 355 attacks damages a part; 30 nobody could judge, for no scenario looks at what the inertial sensor says. With every part broken once, one fault defeats the stop: the two pins of its socket joined. `fab` has not been run to the end yet: do not order it |
-| [walker](examples/walker) | Biped of ten bus servos: MuJoCo has the bodies and the ground; servos, bus, board and firmware run here | In the simulation it walks 0.42 m in 8 s and does not fall. There are no files to build it from |
-| [duck](examples/duck) | A duck that walks: fourteen bus servos in the printed frame of the public project Open Duck Mini v2, a main board of its own and 49 printed shells | `check` passes: every part gets to its place, and no joint, turned alone through its range, brings two of them together. In its shells and led by its own board it walks for a minute of simulation, 5.6 m, turns on the spot and does not fall. Let go while it stands it falls on its bill: let it lie down first. `fab` of the board ran to the end on 27 December and its files are there, so it can be ordered: 674 attacks broke nothing that has to stay whole, 61 of them without a scenario that could judge; how many assembly mistakes the test of finished boards finds is still being computed. The shells have never been printed, and nobody has put one together |
-| [busbars](examples/busbars) | Machines inside a machine: sixty modules that measure the temperature of busbars, in three rows on one cable of 60 m, and a display in the door that reads them in turn | `check` takes the 62 boards as one machine, and passes. Only four of the modules, on a cable of the same kind, have been simulated together; the sixty have not |
-| [blower](examples/blower) | A blower for the hand: a brushless motor 2306 with a wheel of 52 mm, a round board behind it that turns it without a sensor, and in the handle a board for three cells, USB-C, a button and five lights | Both boards are routed, and `check` passes for the whole machine. Of its scenarios only one has been played: a press on the button, and 0.6 s later the wheel does some 8000 rpm. The 53 scenarios of the board in the handle have all passed (charging, short circuits, loose wires, a cell the wrong way round, half a transistor broken on the motor board); those of the motor board have not all been played yet. `fab` has not been run for either board: do not order them yet. Nobody has measured how hard it blows |
-
-How a controller does on the whole arm: [docs/CONTROLLER.md](docs/CONTROLLER.md).
-
-## What it can do and what it cannot
-
-- Ten microcontrollers: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, AT32M412, AT32M416, RP2040, RP2354A. A device may have several, each with its own firmware. The radio of the ESP32-C3 is not used; a module that brings its firmware along does WLAN. No mains voltage.
+- Eleven microcontrollers: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F103, STM32F405, AT32M412, AT32M416, RP2040, RP2354A. A device may have several, each with its own firmware. The radio of the ESP32-C3 is not used; a module that brings its firmware along does WLAN. No mains voltage.
 - Boards with two, four or six layers; enclosures and brackets printed or milled. The files follow the rules of JLCPCB. Prices for four and six layers are estimates, and nobody has ordered with these files.
-- 971 order numbers that you can buy, each with its datasheet and a price with a date, and things that exist only in the simulation: USB host, terminal, router, load. Common circuits (RS-485, CAN, a supply of 3.3 V) take one line. What is missing you write in the project: `nihilo explain packages`, and for its model in C `nihilo explain model`.
+- 1310 order numbers that you can buy, each with its datasheet and a price with a date, and things that exist only in the simulation: USB host, terminal, router, load. Common circuits (RS-485, CAN, a supply of 3.3 V) take one line. What is missing you write in the project: `nihilo explain packages`, and for its model in C `nihilo explain model`.
 - Emergency stop: Nihilo searches for a way in which something stays alive after the button is pressed, and says if it found none. That does not replace a person who knows safety. When you switch on a machine that moves, stand back and keep a hand on the switch of the supply.
 - A whole machine runs slower than reality: one second of the arm with six joints takes a core about 100 s, of one joint 15 s, of the servo board 2 s.
 - It asks no supplier. Prices and stock are those of the day that each package names. Nothing is ordered by itself.
@@ -195,7 +264,10 @@ How a controller does on the whole arm: [docs/CONTROLLER.md](docs/CONTROLLER.md)
 
 Where this is going: [CHARTER.md](CHARTER.md).
 
-## What is in the repository
+</details>
+
+<details>
+<summary><b>Repository layout and tests</b></summary>
 
 | Directory | |
 |---|---|
@@ -212,6 +284,29 @@ cargo test --workspace
 ```
 
 That is about eight minutes of compiling on four cores and hours of tests; day by day name the one you need with `-p` and `--test`. ngspice, QEMU, KiCad, MuJoCo, gerbv and OpenCASCADE are referees in tests only. `tools/setup.sh` installs them on Ubuntu; a test whose referee is missing says so and is skipped (`-- --show-output` shows it).
+
+</details>
+
+## For agents
+
+Every command prints JSON with `--json`, and an MCP server is built in:
+
+```json
+{ "mcpServers": { "nihilo": { "command": "nihilo", "args": ["mcp"] } } }
+```
+
+`nihilo init` writes an `AGENTS.md` that leads from a requirement to the manufacturing package. Start with `nihilo explain workflow` and `nihilo explain language`; `nihilo explain packages` shows how to add a part.
+
+## Documentation
+
+| | |
+|---|---|
+| [Reference designs](examples/README.en.md) | Specifications and verification status; [nine devices made from one paragraph each](examples/blind) |
+| [Language](docs/LANGUAGE.md) · [Packages](docs/PACKAGES.md) · [Diagnostics](docs/DIAGNOSTICS.md) | Syntax, part packages, every diagnostic code |
+| [Live preview](docs/DEV.md) · [Step interface](docs/STEP.md) · [Controllers](docs/CONTROLLER.md) | Browser UI, external controllers, real devices, training |
+| [Factory rules](docs/FAB.md) · [Physics](docs/PHYSICS.md) · [Architecture](docs/ARCHITECTURE.md) | Design rules, thermal and electrical methods, internals |
+| [Status](docs/STATUS.md) · [Limits](docs/LIMITS.md) · [Measured on real chips](docs/TRUTH.md) | What is verified and what is not. **Read before ordering or powering anything** |
+| [Charter](CHARTER.md) | Goals of the project |
 
 ## Licence
 
