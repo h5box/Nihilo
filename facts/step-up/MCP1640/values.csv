@@ -27,8 +27,8 @@ compensation,-,inside,-,-,-,13
 amplifier_gm,-,-,-,-,-,-
 power_gm,-,-,-,-,-,-
 inductor,-,4.7,-,uH,-,2
-input_capacitor,-,4.7,-,uF,-,2
-output_capacitor,-,10,-,uF,-,2
+input_capacitor,4.7,-,-,uF,-,16
+output_capacitor,10,-,100,uF,-,16
 enable_high,0.9,-,-,xVCC,; 90% of VIN IOUT=1mA,4
 enable_low,-,-,0.2,xVCC,; 20% of VIN IOUT=1mA,4
 enable_rise,-,-,-,-,-,-

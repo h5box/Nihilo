@@ -257,12 +257,12 @@ efuse/TPS25940,limits.csv,max nFLT,
 efuse/TPS25940,values.csv,slope_open,
 efuse/TPS25940,values.csv,reverse_threshold,
 efuse/TPS25940,values.csv,enable_current,
-efuse/TPS259474,limits.csv,absolute IN,
-efuse/TPS259474,values.csv,reverse_threshold,
-efuse/TPS259474,case.csv,land_centres,
-efuse/TPS259474,case.csv,land_length,
-efuse/TPS259474,case.csv,land_width,
-efuse/TPS259474,lands.csv,pads,
+efuse/TPS259474,limits.csv,absolute IN,confirmed
+efuse/TPS259474,values.csv,reverse_threshold,confirmed
+efuse/TPS259474,case.csv,land_centres,confirmed
+efuse/TPS259474,case.csv,land_length,confirmed
+efuse/TPS259474,case.csv,land_width,confirmed
+efuse/TPS259474,lands.csv,pads,confirmed
 efuse/TPS2594,limits.csv,absolute IN,
 efuse/TPS2594,limits.csv,operating,
 efuse/TPS2594,limits.csv,TPS259474ARPWR: max PG,
@@ -298,12 +298,12 @@ efuse/TPS259631,source.csv,TPS259621DDAT,
 load-switch/TPS2113A,limits.csv,operating IN1,
 load-switch/TPS2113A,limits.csv,operating IN2,
 load-switch/TPS2113A,values.csv,enable_current,
-load-switch/TPS2051B,values.csv,on_ohms,
-load-switch/TPS2051B,values.csv,leakage,
-load-switch/TPS2051B,values.csv,limit_current,
-load-switch/TPS2051B,values.csv,input_capacitor,
-load-switch/TPS2051B,values.csv,shutdown_temperature,
-load-switch/TPS2051B,values.csv,shutdown_release,
+load-switch/TPS2051B,values.csv,on_ohms,confirmed
+load-switch/TPS2051B,values.csv,leakage,corrected
+load-switch/TPS2051B,values.csv,limit_current,confirmed
+load-switch/TPS2051B,values.csv,input_capacitor,confirmed
+load-switch/TPS2051B,values.csv,shutdown_temperature,confirmed
+load-switch/TPS2051B,values.csv,shutdown_release,confirmed
 load-switch/TPS22916,values.csv,TPS22916CNYFPR: on_delay,
 load-switch/TPS22916,values.csv,TPS22916BYFPR: on_delay,
 load-switch/TPS22916,case.csv,span_along,
@@ -335,20 +335,20 @@ step-up/ME2108,limits.csv,operating,confirmed
 step-up/ME2108,values.csv,output_capacitor,confirmed
 step-up/ME2108,values.csv,lockout_rise,confirmed
 step-up/ME2108,case.csv,pads,confirmed
-step-up/MCP1640,limits.csv,operating VIN,
-step-up/MCP1640,limits.csv,over-supply,
-step-up/MCP1640,values.csv,on_time_least,
-step-up/MCP1640,values.csv,input_capacitor,
-step-up/MCP1640,values.csv,output_capacitor,
-step-up/MCP1640,values.csv,counts_from,
+step-up/MCP1640,limits.csv,operating VIN,confirmed
+step-up/MCP1640,limits.csv,over-supply,confirmed
+step-up/MCP1640,values.csv,on_time_least,confirmed
+step-up/MCP1640,values.csv,input_capacitor,corrected
+step-up/MCP1640,values.csv,output_capacitor,corrected
+step-up/MCP1640,values.csv,counts_from,confirmed
 buck-boost/TPS63051,values.csv,input_capacitor,
 buck-boost/TPS63051,values.csv,output_capacitor,
-buck-boost/TPS63810,values.csv,input_capacitor,
-buck-boost/TPS63810,values.csv,shutdown_release,
-buck-boost/TPS63810,case.csv,land_pitch,
-buck-boost/TPS63810,case.csv,land_length,
-buck-boost/TPS63810,case.csv,land_width,
-buck-boost/TPS63810,lands.csv,pads,
+buck-boost/TPS63810,values.csv,input_capacitor,confirmed
+buck-boost/TPS63810,values.csv,shutdown_release,confirmed
+buck-boost/TPS63810,case.csv,land_pitch,confirmed
+buck-boost/TPS63810,case.csv,land_length,confirmed
+buck-boost/TPS63810,case.csv,land_width,confirmed
+buck-boost/TPS63810,lands.csv,pads,confirmed
 buck-boost/TPS63802,limits.csv,operating,
 buck-boost/TPS63802,values.csv,output_capacitor,
 linear-regulator/TPS7A24,values.csv,TPS7A2401DBVR: output_voltage,
@@ -1071,20 +1071,20 @@ analog-switch/TS3USB221A,case.csv,lead_width,
 analog-switch/TS3A24159,source.csv,revision,
 analog-switch/TS3A24159,limits.csv,absolute VCC,
 analog-switch/TMUX1104,limits.csv,amps,
-analog-switch/TMUX4051,values.csv,on_ohms,
-analog-switch/TMUX4051,values.csv,on_capacitance,
-analog-switch/TMUX4051,values.csv,break_time,
-analog-switch/TMUX4051,values.csv,charge,
-analog-switch/TMUX4051,values.csv,bandwidth,
-analog-switch/TMUX4051,values.csv,signal_low,
-analog-switch/TMUX4051,values.csv,signal_high,
-analog-switch/TMUX6219,source.csv,revision,
-analog-switch/TMUX6219,values.csv,off_leakage,
-analog-switch/TMUX6219,values.csv,signal_low,
-analog-switch/TMUX6219,values.csv,signal_high,
-analog-switch/TMUX6219,values.csv,input_current,
-analog-switch/TMUX6219,values.csv,counts_from,
-analog-switch/TMUX6219,case.csv,land_length,
+analog-switch/TMUX4051,values.csv,on_ohms,confirmed
+analog-switch/TMUX4051,values.csv,on_capacitance,corrected
+analog-switch/TMUX4051,values.csv,break_time,corrected
+analog-switch/TMUX4051,values.csv,charge,corrected
+analog-switch/TMUX4051,values.csv,bandwidth,corrected
+analog-switch/TMUX4051,values.csv,signal_low,corrected
+analog-switch/TMUX4051,values.csv,signal_high,corrected
+analog-switch/TMUX6219,source.csv,revision,confirmed
+analog-switch/TMUX6219,values.csv,off_leakage,confirmed
+analog-switch/TMUX6219,values.csv,signal_low,corrected
+analog-switch/TMUX6219,values.csv,signal_high,corrected
+analog-switch/TMUX6219,values.csv,input_current,confirmed
+analog-switch/TMUX6219,values.csv,counts_from,confirmed
+analog-switch/TMUX6219,case.csv,land_length,confirmed
 bipolar/MMBT5551L,source.csv,revision,
 bipolar/MMBT5551L,source.csv,MMBT5550LT1G,
 bipolar/MMBT5551L,source.csv,MMBT5550LT3G,
@@ -1102,13 +1102,13 @@ bipolar/BC846BDW1,source.csv,revision,
 bipolar/BC846BDW1,case.csv,span,
 bipolar/BC846BDW1,case.csv,body_across,
 bipolar/BC846BDW1,case.csv,body_along,
-bipolar/BC847C,source.csv,document,
-bipolar/BC847C,source.csv,revision,
-bipolar/BC847C,source.csv,"BC847C,215",
-bipolar/BC847C,source.csv,BC847,
-bipolar/BC847C,source.csv,BC847A,
-bipolar/BC847C,source.csv,BC847B,
-bipolar/BC847C,case.csv,land_pitch,
+bipolar/BC847C,source.csv,document,confirmed
+bipolar/BC847C,source.csv,revision,confirmed
+bipolar/BC847C,source.csv,"BC847C,215",confirmed
+bipolar/BC847C,source.csv,BC847,confirmed
+bipolar/BC847C,source.csv,BC847A,confirmed
+bipolar/BC847C,source.csv,BC847B,confirmed
+bipolar/BC847C,case.csv,land_pitch,confirmed
 bipolar/BCP53,source.csv,revision,
 bipolar/BCP53,limits.csv,peak-amps,
 bipolar/BCP53,case.csv,pitch,

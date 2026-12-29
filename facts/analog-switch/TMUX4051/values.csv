@@ -12,14 +12,14 @@ on_ohms,-,60,300,ohm,vcc=-12V..12V; VDD=12V VSS=-12V,10
 on_ohms_flat,-,60,150,ohm,vcc=5V..24V; All supplies,10
 off_leakage,-,0.3,1000,nA,; VDD=24V VSS=0V,10
 off_capacitance,-,3,-,pF,; CS(OFF) 5V/-5V and 24V/0V,11
-on_capacitance,-,11,-,pF,; CS(ON)/CD(ON) VDD=24V VSS=0V,11
+on_capacitance,-,13,-,pF,; CS(ON)/CD(ON) VDD=5V VSS=-5V,11
 on_time,-,110,230,ns,vcc=24V; VDD=24V VSS=0V tON(EN) CL=50pF RL=10kohm,12
 off_time,-,85,140,ns,vcc=24V; VDD=24V VSS=0V tOFF(EN) CL=50pF RL=10kohm,12
-break_time,1,75,-,ns,; VDD=24V VSS=0V CL=15pF RL=10kohm,13
-charge,-,2,-,pC,; VDD=24V VSS=0V,11
-bandwidth,-,430,-,MHz,; VDD=24V VSS=0V RL=50ohm CL=5pF,11
-signal_low,-,0,-,V,; relative to VSS,8
-signal_high,-,0,-,V,; relative to VDD,8
+break_time,1,60,-,ns,; VDD=5V VSS=0V CL=15pF RL=10kohm,13
+charge,-,6,-,pC,; VDD=5V VSS=-5V,11
+bandwidth,-,280,-,MHz,; VDD=5V VSS=-5V RL=50ohm CL=5pF,11
+signal_low,0,-,-,V,; relative to VSS,8
+signal_high,-,-,0,V,; relative to VDD,8
 supply_current,-,21,80,uA,; IDD VDD=24V VSS=0V nEN=0V,9
 input_high,1.35,-,-,V,pin=A0/A1/A2/nEN vcc=5V..24V,10
 input_low,-,-,0.8,V,pin=A0/A1/A2/nEN vcc=5V..24V,10

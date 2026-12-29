@@ -2,9 +2,9 @@
 - Table 3-1 on p1 only lists one package per device (PW for TMUX4051, DYY for TMUX4052, BQB for TMUX4053), though p4 and p29 confirm all three devices ship in PW, DYY, and BQB. Only `TMUX4051DYYR` is listed in `source.csv` (`.A` suffix omitted).
 - `S0`-`S7` and `D` absolute limits (p7) are `VSS-0.5V` to `VDD+0.5V`, recorded with `over-supply=0.5V` and `counts_from=VDD`; operating supply (p8) requires `5V <= VDD - VSS <= 24V`, `VDD` 5-24V, `VSS` -15-0V; `operating` highs of `nEN`/`A0`/`A1`/`A2` are `VDD` (`-`).
 - `on_ohms` (p10): TYP at 25C and MAX at 125C for all 5 supply rows (5V/0V, 10V/0V, 24V/0V, ±5V, ±12V). `on_ohms_flat` is specified for `All` supplies (60 Ω typ, 150 Ω max).
-- `off_capacitance` (p11) uses `CS(OFF)` = 3 pF typ (`CD(OFF)` for TMUX4051 is 9 pF at 24V/0V, 11 pF at ±5V). `on_capacitance` uses 24V/0V = 11 pF typ (±5V is 13 pF).
+- `off_capacitance` (p11) uses `CS(OFF)` = 3 pF typ (`CD(OFF)` for TMUX4051 is 11 pF at ±5V, 9 pF at 24V/0V). `on_capacitance` uses first line ±5V = 13 pF typ (24V/0V is 11 pF).
 - `on_time`/`off_time` (p12) use `tON(EN)`/`tOFF(EN)` at highest single supply 24V/0V (110/230 ns, 85/140 ns); at ±12V they are 100/190 ns and 90/140 ns. `tTRAN` at 24V/0V is also 110/230 ns.
-- `break_time` (p13) at 24V/0V is 1 ns min (-55C to 125C), 75 ns typ (25C); ±12V typ is 55 ns. `charge` (p11) at 24V/0V is 2 pC typ (±5V is 6 pC). `bandwidth` (p11) at 24V/0V is 430 MHz typ (±5V is 280 MHz).
+- `break_time` (p13) uses first line 5V/0V: 1 ns min (-55C to 125C), 60 ns typ (25C); 24V/0V typ is 75 ns. `charge` (p11) uses first line ±5V = 6 pC typ (24V/0V is 2 pC). `bandwidth` (p11) uses first line ±5V = 280 MHz typ (24V/0V is 430 MHz).
 - `supply_current` (p9) uses `IDD` at 24V/0V (21 uA typ at 25C, 80 uA max at 125C); `ISS` at ±12V is 7 uA typ / 26 uA max, and `IDD disable` is 8 uA typ / 20 uA max.
 - Section 8.3.5 (p23) states `nEN` has a weak internal pull-up and `Ax` have weak internal pull-downs, with no resistance value given (`input_ohms=-`).
 - DYY (SOT-23-THIN-16) has no exposed thermal pad (`RθJC(bot)` is `N/A` on p8; only BQB WQFN has a pad).

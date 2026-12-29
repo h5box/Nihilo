@@ -18,8 +18,8 @@ off_time,-,90,200,ns,vcc=36V; tOFF(EN) VS=18V RL=300ohm CL=35pF,9
 break_time,1,50,-,ns,-; +-15V dual,7
 charge,-,-10,-,pC,-; +-15V dual VD=0V CL=1nF,7
 bandwidth,-,40,-,MHz,-; +-15V dual RL=50ohm CL=5pF VS=0V,7
-signal_low,-,0,-,V,-; from VSS,5
-signal_high,-,0,-,V,-; from VDD,5
+signal_low,0,-,-,V,-; from VSS,5
+signal_high,-,-,0,V,-; from VDD,5
 supply_current,-,28,70,uA,-; 36V single VDD=39.6V,8
 input_high,1.3,-,-,V,pin=SEL/EN vcc=-,6
 input_low,-,-,0.8,V,pin=SEL/EN vcc=-,6
