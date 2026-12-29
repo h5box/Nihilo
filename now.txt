@@ -1,6 +1,6 @@
 router-slow-n: test a76448a7b59acc675fd4856e192724a384fe9a86 -p nihilo
-running 3 tests
-test room_for_what_is_kept ... ok
-test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
-test from_nothing_to_an_order_and_back has been running for over 60 seconds
-test a_machine_is_packed_with_all_its_devices ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+     Running tests/duck.rs (/opt/nihilo-worker/target/debug/build/nihilo/d63670830b8872dd/out/duck-d63670830b8872dd)
+running 2 tests
+test the_skin_passes_and_seven_spoilt_copies_do_not has been running for over 60 seconds
+test the_whole_duck_goes_together has been running for over 60 seconds
