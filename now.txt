@@ -1,6 +1,3 @@
-pp-h-lab: part 89966725f297e7ab0596f898de8e0b350fdb1598 attacks and production test
-test patients::the_healthy_device_stands_it_late ... ok
-test odd::with_several_devices_in_a_row ... ok
-test patients::the_lamp_survives_everything_but_a_stronger_supply ... ok
-test patients::the_healthy_devices_stand_the_same ... ok
-test same::nobody_waits_any_more ... ok
+m-armdriver-faults: judge 018a4b5800364ab5f4a5d2c325d706264f9e6e25 examples/arm-driver faults --rounds 2
+building the device
+watching the sound device in 28 stories
