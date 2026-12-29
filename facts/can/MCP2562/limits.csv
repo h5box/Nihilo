@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,absolute,TXD RXD STBY,-0.3V,-,8
+all,over-supply,TXD RXD STBY,-,0.3V,8
+all,absolute,VDD,-,7.0V,8
+all,absolute,VIO,-,7.0V,8
+all,absolute,CANH CANL,-58V,58V,8
+all,operating,VDD,4.5V,5.5V,9
+all,operating,VIO,1.8V,5.5V,9
+all,max,RXD,-,4mA,11
+all,watts,,-,-,-
+all,theta-ja,,-,149.5C/W,16
+all,junction,,-40C,190C,8
+all,ambient,,-40C,125C,16
+all,esd-hbm,,-,4kV,8
+all,esd-bus,,-,8kV,8

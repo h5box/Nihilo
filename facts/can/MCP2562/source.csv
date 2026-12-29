@@ -1,0 +1,24 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip,,,,,1
+title,MCP2561/2FD High-Speed CAN Flexible Data Rate Transceiver,,,,,1
+document,DS20005284A,,,,,1
+revision,A,,,,,27
+date,March 2014,,,,,27
+address,https://datasheet.lcsc.com/datasheet/pdf/36c32bdb22cba3152987843e2c7506ae.pdf?productCode=C124016,,,,,-
+sha256,fb9e60247cea911f25e50640088d3f5a7865929a743644f6b397d2aad262a5b6,,,,,-
+pages,32,,,,,-
+title_b,MCP2561/2 High-Speed CAN Transceiver,,,,,B1
+document_b,DS20005167C,,,,,B1
+revision_b,C,,,,,B25
+date_b,July 2014,,,,,B25
+address_b,https://static.chipdip.ru/lib/010/DOC004010844.pdf,,,,,-
+sha256_b,611cf71729032b41e2588e18e219aca7bf45c95a57ab7664f05b4a036eed5650,,,,,-
+pages_b,31,,,,,-
+number,MCP2562FD-E/SN,SOIC-8,-40C..125C,-,-,29
+number,MCP2562FDT-E/SN,SOIC-8,-40C..125C,-,-,29
+number,MCP2562T-E/SN,SOIC-8,-40C..125C,-,data_rate=1Mbit/s,B27
+number,MCP2562FD-H/SN,SOIC-8,-40C..150C,-,-,29
+number,MCP2562FDT-H/SN,SOIC-8,-40C..150C,-,-,29
+number,MCP2562-E/SN,SOIC-8,-40C..125C,-,data_rate=1Mbit/s,B27
+number,MCP2562-H/SN,SOIC-8,-40C..150C,-,data_rate=1Mbit/s,B27
+number,MCP2562T-H/SN,SOIC-8,-40C..150C,-,data_rate=1Mbit/s,B27

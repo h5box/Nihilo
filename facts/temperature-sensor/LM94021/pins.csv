@@ -1,0 +1,6 @@
+pad,name,kind
+1,GS0,input
+2,GND,ground
+3,OUT,analog
+4,VDD,power-in
+5,GS1,input

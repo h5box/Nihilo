@@ -1,0 +1,9 @@
+- Only SC70-5 (`DCK`) orderable numbers are listed in `source.csv` (6 non-`.A` parts, p18); DSBGA (`YZR`, `LM20S`) variants are omitted per §2.
+- Package Option Addendum is dated `27-Dec-2026` (p18), Package Materials `16-Jan-2026` (p20–21), DCK0005A drawing `4214834/G 11/2024` (p22–24).
+- Misprint on p5 §6.6 (`LM20C`): `TA = 25°C to 30°C` prints MIN `-4`, MAX `5` °C (p1 says ±1.5 to ±4°C max; all other rows are symmetric); copied verbatim per §1.11.
+- `measures` and `ambient` are `-55C..130C` for `2.7 V ≤ V+ ≤ 5.5 V`; for `2.4 V ≤ V+ ≤ 2.7 V` the lower end rises to `-30C` (§6.3, p4).
+- `amps` is `16uA` (max sourcing current in §6.5/§6.6 footnote 5, p5/p6; max sink is `1 uA`); not absolute max `10 mA` (p3).
+- `load_regulation` is printed as `-2.5 mV` max for `0..16 µA` (p5/p6), not in `V/A`, `C/A`, or `ohm`, so left `-` per §1.1; `output_ohms` is `160 ohm` max.
+- `line_regulation` also has a `5.0 V ≤ V+ ≤ 5.5 V` row (`11 mV` max) not convertible without computing; `2.4..5.0 V` row (`3.7` / `3.3 mV/V`) kept.
+- `supply_current` at `5.0..5.5 V, TA=25°C` is `9 uA` max (`4.5 uA` typ); `2.4..5.0 V` full-range row (`4.5 uA` typ, `10 uA` max) kept per §1.6c.
+- `table` stops at `130 °C` (`0.3033 V`), so `150 °C` is omitted; `theta-ja` uses §6.4 (`282 C/W`, p4) rather than Table 5 (`412`/`350 C/W`, p16).

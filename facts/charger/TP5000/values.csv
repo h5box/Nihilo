@@ -1,0 +1,42 @@
+item,least,typical,most,unit,condition,page
+topology,-,switching,-,-,-,2
+cells,-,1,-,x,-,2
+charge_voltage,4.158,4.2,4.242,V,-; 4.2V Li-ion CS=VIN,5
+current_constant,-,0.1,-,V,-; I<=500mA (0.095V for I>500mA),8
+charge_current,800,950,1100,mA,rset=0.1ohm,5
+charge_current,1300,1530,1760,mA,rset=0.062ohm,5
+slow_threshold,2.7,2.9,3.0,V,-; 4.2V Li-ion Rs=1ohm VBAT rising,5
+slow_current,100,153,200,mA,rset=0.062ohm; RTRICK=GND,5
+end_current,-,10,-,%,rset=-; 10mV across Rs,8
+again_threshold,60,100,150,mV,-; VFLOAT-VRECHRG,5
+pass_ohms,-,260,-,mohm,-,5
+dropout,-,-,-,-,-,-
+regulation_temperature,-,145,-,C,-,5
+timer,-,-,-,-,-,-
+supply_current,-,250,500,uA,-; charging mode Rs=0.1ohm,5
+standby_current,-,180,250,uA,-; charge terminated,5
+battery_drain,0,4,6,uA,-; VIN=0V VBAT=4.2V,5
+cold_threshold,-,80,82,%,-; VTEMP-H % of VIN (>80 typ),5
+hot_threshold,43,45,-,%,-; VTEMP-L % of VIN (<45 typ),5
+status_low,-,0.3,0.6,V,isink=5mA; nCHRG and nSTDBY,5
+feeds_system,-,no,-,-,-,-
+input_capacitor,-,10,-,uF,-,11
+output_capacitor,-,10,-,uF,-,11
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,6
+enable_open,-,on,-,-,-,6
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+lockout_rise,3.5,3.7,3.9,V,-,5
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,150,200,300,mV,-,5
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,145,C,-,2
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-
