@@ -43,7 +43,7 @@ input_rise,-,-,-,-,pin=- vcc=-,-
 input_fall,-,-,-,-,pin=- vcc=-,-
 input_ohms,-,-,-,-,pin=-,-
 input_pull,-,-,-,-,pin=-,-
-input_current,-,0.1,0.5,uA,pin=A/B,7
+input_current,-,-,0.5,uA,pin=A/B,7
 theta_jb,-,134.6,-,C/W,-,6
 theta_jc_bottom,-,-,-,C/W,-,-
 junction_most,-,-,150,C,-,5
