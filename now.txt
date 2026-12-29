@@ -1,6 +1,6 @@
 m-drive: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blower/drive fab
-attacks: 107 of 138 runs after 74 min, waiting for `stimulus drv.offset-a at -4mV` (16 min so far), `stimulus drv.offset-a at 4mV` (16 min so far), `stimulus drv.offset-b at -4mV` (15 min so far) and 1 more
-attacks: 107 of 138 runs after 75 min, waiting for `stimulus drv.offset-a at -4mV` (16 min so far), `stimulus drv.offset-a at 4mV` (16 min so far), `stimulus drv.offset-b at -4mV` (16 min so far) and 1 more
-attacks: 107 of 138 runs after 75 min, waiting for `stimulus drv.offset-a at -4mV` (17 min so far), `stimulus drv.offset-a at 4mV` (17 min so far), `stimulus drv.offset-b at -4mV` (16 min so far) and 1 more
-attacks: 107 of 138 runs after 76 min, waiting for `stimulus drv.offset-a at -4mV` (17 min so far), `stimulus drv.offset-a at 4mV` (17 min so far), `stimulus drv.offset-b at -4mV` (17 min so far) and 1 more
-attacks: 107 of 138 runs after 76 min, waiting for `stimulus drv.offset-a at -4mV` (18 min so far), `stimulus drv.offset-a at 4mV` (18 min so far), `stimulus drv.offset-b at -4mV` (17 min so far) and 1 more
+120/138 attacks, about 11 min left, last stimulus fan.blown at 100m
+123/138 attacks, about 9 min left, last stimulus mcu.clock-error at -2%
+126/138 attacks, about 7 min left, last stimulus mcu.slow-clock at 45kHz
+130/138 attacks, about 4 min left, last stimulus pack.closed at 0
+132/138 attacks, about 3 min left, last stimulus upper.leaks at 1
