@@ -134,6 +134,7 @@ Beyond that:
 - **Vias stay covered.** Between the hole of a via and a surface pad of its own net there are 0.1 mm of solder mask, white or black 0.13, so
   that no solder runs into the hole. Only the pad below a chip, if it is ground or a supply, gets a grid of vias, about 1 mm apart, with
   holes of 0.3 mm at most (TI, SLOA122): a pad with more than twice the area of every other one between pins on two sides.
+  If its net has nothing on the other side it gets an area there, up to 1.5 mm around the pad: ground keeps out, tracks of others may cut into it.
 - **Parts** stand where the [placement rules](../crates/nihilo-geom/src/place.rs) let them, and every `place` of the source is kept. Without
   `bottom` a part stands on the component side. Bodies keep 0.3 mm of air, above and beside each other. A part whose footprint has an `edge`
   faces an edge of the board, wished or not, and ends at most 0.2 mm inside it.

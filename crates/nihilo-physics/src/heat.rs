@@ -13,7 +13,7 @@ use crate::network::Network;
 use crate::pulse::MELTS_C;
 use crate::sheet::{Lattice, Piece, Sheet};
 use crate::stack::{Foil, foils};
-use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, intersect, place, subtract, union};
+use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, intersect, place, share, subtract, union};
 use nihilo_ir::*;
 use std::f64::consts::PI;
 
@@ -90,10 +90,11 @@ impl<'a> Warmer<'a> {
     }
 
     /// Kelvin above the room of the warmest copper that makes heat, when nothing else does.
-    pub fn by(&mut self, copper: &[CopperHeat]) -> f64 {
-        self.0.load(&Heats { copper, ..Heats::default() });
-        self.0.settle();
-        copper.iter().filter_map(|h| self.0.copper_at(h)).map(|n| self.0.rise[n]).fold(0.0, f64::max)
+    pub fn by(&self, copper: &[CopperHeat]) -> f64 {
+        let mut m = self.0.clone();
+        m.load(&Heats { copper, ..Heats::default() });
+        m.settle();
+        copper.iter().filter_map(|h| m.copper_at(h)).map(|n| m.rise[n]).fold(0.0, f64::max)
     }
 }
 
@@ -170,6 +171,7 @@ enum Law {
     Even(f64),
 }
 
+#[derive(Clone, Copy)]
 struct Exchange {
     from: usize,
     /// None: the room.
@@ -190,6 +192,7 @@ struct Inside {
     gap: f64,
 }
 
+#[derive(Clone)]
 struct PartNode {
     part: PartId,
     node: usize,
@@ -202,6 +205,7 @@ struct PartNode {
     down: f64,
 }
 
+#[derive(Clone)]
 struct SinkNode {
     node: usize,
     sink: HeatSink,
@@ -219,6 +223,7 @@ struct Cover {
 
 /// Nodes: the laminate plane by plane from the solder side up, the copper of every layer in
 /// the same order, parts, and the enclosure.
+#[derive(Clone)]
 struct Model<'a> {
     d: &'a Design,
     l: &'a Layout,
@@ -770,18 +775,22 @@ impl<'a> Model<'a> {
     }
 
     /// Looks again, without its own heat, at each part that comes near a limit which is one of the air around it.
-    fn without_own(&mut self, t: &mut ThermalReport, again: impl Fn(&mut Self)) {
+    fn without_own(&self, t: &mut ThermalReport, again: impl Fn(&mut Self) + Sync) {
         let room = t.ambient_c;
-        for p in &mut t.parts {
+        let near = |p: &PartHeat| {
             let def = self.d.def(p.part);
             let of_the_air = def.ratings.junction_c.is_none() && !def.class.range_is_of_the_body();
-            if of_the_air && p.watts > 0.0 && p.limit_c.is_some_and(|limit| against(p.junction_c, room, limit).1) {
-                self.silent = Some(p.part);
-                again(self);
-                p.without_own_c = self.parts.iter().find(|x| x.part == p.part).map(|x| room + self.rise[x.node]);
-            }
-        }
-        self.silent = None;
+            of_the_air && p.watts > 0.0 && p.limit_c.is_some_and(|limit| against(p.junction_c, room, limit).1)
+        };
+        let which: Vec<usize> = (0..t.parts.len()).filter(|i| near(&t.parts[*i])).collect();
+        let alone = |i: &usize| {
+            let part = t.parts[*i].part;
+            let mut m = Model { silent: Some(part), ..self.clone() };
+            again(&mut m);
+            m.parts.iter().find(|x| x.part == part).map(|x| room + m.rise[x.node])
+        };
+        let found = share::each(&which, alone);
+        which.iter().zip(found).for_each(|(i, c)| t.parts[*i].without_own_c = c);
     }
 
     fn report(&self, ambient_c: f64, cell_mm: f64, imbalance: f64) -> ThermalReport {

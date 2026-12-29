@@ -3,6 +3,8 @@
 use super::raster::{FREE, Raster};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Eight directions, counter-clockwise from positive x; odd ones are diagonal.
 pub const DIRECTIONS: usize = 8;
@@ -130,6 +132,8 @@ pub struct Search {
     pub most: u64,
     /// Where the last search looked.
     pub seen: Field,
+    /// Nobody wants to know any more: nothing is found from then on.
+    pub given_up: Arc<AtomicBool>,
 }
 
 /// A rectangle of columns and rows of the raster; both ends belong to it.
@@ -191,6 +195,7 @@ impl Search {
             from_pockets: false,
             most,
             seen: Field::EMPTY,
+            given_up: Arc::default(),
         }
     }
 
@@ -329,6 +334,9 @@ impl Search {
 
     /// Marks beginnings, ends and what is near pads for a new round.
     fn begin<const EXACT: bool>(&mut self, w: &Walk<EXACT>) {
+        if self.given_up.load(Ordering::Relaxed) {
+            self.effort = self.effort.max(self.most.saturating_add(1));
+        }
         self.round = (self.round + 1) & ROUNDS;
         self.heap.clear();
         let round = self.round;

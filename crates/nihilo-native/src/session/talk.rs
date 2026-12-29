@@ -192,6 +192,13 @@ static SALT: LazyLock<u64> = LazyLock::new(|| {
     Name::of(&[&now.to_le_bytes(), &std::process::id().to_le_bytes()]).number()
 });
 
+/// Whether this one of `share` talks is asked again. Most talks begin with the same words, whatever the device: without the image
+/// a run of many devices would ask all of them again, or none.
+fn doubted(image: &str, root: &Name, salt: u64, share: u64) -> bool {
+    let number = Name::of(&[image.as_bytes(), &root.number().to_le_bytes(), &salt.to_le_bytes()]).number();
+    number.is_multiple_of(share.max(1))
+}
+
 /// Those that leave everything as it is.
 fn only_asks(what: Request) -> bool {
     use Request::*;
@@ -264,7 +271,7 @@ impl Talk {
 
     /// Whether this is one of the talks in which everything is asked again.
     fn checks(&self) -> bool {
-        self.doubts.is_some_and(|share| (self.state_at_root().number() ^ *SALT).is_multiple_of(share.max(1)))
+        self.doubts.is_some_and(|share| doubted(&self.way.image, &self.state_at_root(), *SALT, share))
     }
 
     fn state_at_root(&self) -> Name {
@@ -586,5 +593,20 @@ impl Drop for Talk {
         if let Some(book) = self.book.clone() {
             self.write_down(&book);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn of_many_devices_that_begin_alike_a_share_is_asked_again() {
+        let root = Name::of(&[b"the same first words"]);
+        for salt in 0..50 {
+            let asked = (0..700).filter(|i| doubted(&format!("image {i}"), &root, salt, 7)).count();
+            assert!((50..=160).contains(&asked), "{asked} of 700 with {salt}");
+        }
+        assert!((0..50).all(|i| doubted(&format!("image {i}"), &root, 3, 1)), "one of one is every one");
     }
 }

@@ -2,8 +2,10 @@
 
 use super::back::{Back, Flows, Told, is_capacitor};
 use super::demands::{Shown, contact_mm2, places, takes};
+use nihilo_geom::share;
 use nihilo_ir::*;
-use nihilo_physics::{CopperHeat, RAIL_CELL_MM, Warmer, copper_heat_at, findings, rail_drop_at, warmest_everywhere};
+use nihilo_physics::{CopperHeat, NetCopper, RAIL_CELL_MM, Warmer, copper_heat_in, drop_in, findings, warmest_everywhere};
+use std::sync::OnceLock;
 
 /// Of more contacts not every two are looked at, but the largest with every other.
 const FEW: usize = 6;
@@ -43,13 +45,14 @@ pub struct Warm {
 /// flows, so all count but capacitors, through which none flows for good. No more goes through a
 /// contact than [`takes`] says. For ground [`Flows`] tells between which it flows, and then no other ways are looked at.
 pub fn warm_ways(d: &Design, flows: &Flows, l: &Layout) -> Vec<Warm> {
-    let mut out: Vec<Warm> = Vec::new();
-    let mut warmer: Option<Warmer> = None;
-    for net in 0..d.nets.len() {
+    let warmer = OnceLock::new();
+    let nets: Vec<NetId> = (0..d.nets.len()).collect();
+    let of_net = |net: &NetId| {
+        let (net, mut out) = (*net, Vec::new());
         // Stated currents are only looked at on supplies.
         let mut alone = d.clone();
         alone.nets[net].kind = NetKind::Power;
-        for r in drops(d, &alone, l, net, flows, &mut warmer) {
+        for r in drops(d, &alone, l, net, flows, &warmer) {
             let (dense, via) = (r.dense_at, r.via);
             let report = PhysicsReport { rails: vec![r], ..PhysicsReport::default() };
             for finding in findings(&alone, &report).0.into_iter().filter(|f| f.code == "P003") {
@@ -61,7 +64,9 @@ pub fn warm_ways(d: &Design, flows: &Flows, l: &Layout) -> Vec<Warm> {
                 out.push(Warm { net, finding, place });
             }
         }
-    }
+        out
+    };
+    let mut out: Vec<Warm> = share::each(&nets, of_net).into_iter().flatten().collect();
     out.sort_by(|a, b| kelvin(&b.finding).total_cmp(&kelvin(&a.finding)));
     out
 }
@@ -78,14 +83,14 @@ pub fn said_of_ground(d: &Design, shown: &Shown, l: &Layout) -> Option<SaidOfGro
     }
     let mut alone = d.clone();
     alone.nets[d.ground].kind = NetKind::Power;
-    let all = drops(d, &alone, l, d.ground, &flows, &mut None);
+    let all = drops(d, &alone, l, d.ground, &flows, &OnceLock::new());
     let worse = |a: RailDrop, b: RailDrop| if (warmest(&alone, &b), b.amps_per_mm) > (warmest(&alone, &a), a.amps_per_mm) { b } else { a };
     let amps = flows.ground.as_ref().map(Back::amps).or(d.nets[d.ground].class.amps)?;
     all.into_iter().reduce(worse).map(|rail| SaidOfGround { amps, rail, seen_amps: shown.through_ground() })
 }
 
 /// What the currents that may flow in a net do in its copper, way by way, with the heat of those that alarm.
-fn drops<'a>(d: &'a Design, alone: &Design, l: &'a Layout, net: NetId, flows: &Flows, warmer: &mut Option<Warmer<'a>>) -> Vec<RailDrop> {
+fn drops<'a>(d: &'a Design, alone: &Design, l: &'a Layout, net: NetId, flows: &Flows, warmer: &OnceLock<Warmer<'a>>) -> Vec<RailDrop> {
     let back = flows.ground.as_ref().filter(|_| net == d.ground);
     let Some(amps) = back.map(Back::amps).or(d.nets[net].class.amps) else { return Vec::new() };
     let mut stops: Vec<Stop> = Vec::new();
@@ -106,7 +111,6 @@ fn drops<'a>(d: &'a Design, alone: &Design, l: &'a Layout, net: NetId, flows: &F
     }
     stops.sort_by(|a, b| b.copper.total_cmp(&a.copper).then(a.pins[0].part.cmp(&b.pins[0].part)));
     // Each way with its heat, where the formula for a track by itself is alarmed.
-    let mut ways: Vec<(RailDrop, Option<Vec<CopperHeat>>)> = Vec::new();
     let from = if stops.len() > FEW { 1 } else { stops.len() };
     let mut flows: Vec<Vec<(PinRef, f64)>> = Vec::new();
     if let Some(back) = back {
@@ -119,25 +123,26 @@ fn drops<'a>(d: &'a Design, alone: &Design, l: &'a Layout, net: NetId, flows: &F
             flows.extend(stops[i + 1..].iter().filter(|b| amps(b) != 0.0).map(|b| [a.share(-amps(b)), b.share(amps(b))].concat()));
         }
     }
-    for loads in flows {
-        for r in rail_drop_at(alone, l, &loads, RAIL_CELL_MM).into_iter().filter(|r| r.net == net) {
-            let alarmed = warmest(alone, &r) > ALARMING_K;
-            ways.push((r, alarmed.then(|| copper_heat_at(alone, l, net, &loads))));
-        }
-    }
+    let copper = NetCopper::new(alone, l, net, RAIL_CELL_MM);
+    let way = |loads: &Vec<(PinRef, f64)>| {
+        let r = drop_in(&copper, loads)?;
+        Some((r, (warmest(alone, &r) > ALARMING_K).then(|| copper_heat_in(&copper, loads))))
+    };
+    let ways: Vec<(RailDrop, Option<Vec<CopperHeat>>)> = share::each(&flows, way).into_iter().flatten().collect();
     // All ways at once are at least as warm as each of them: mostly that is not much, and
     // nothing more has to be solved.
     let alarmed = ways.iter().filter_map(|(_, heat)| heat.clone());
     let bound = warmest_everywhere(alarmed);
-    let mut solve = |heat: &[CopperHeat]| warmer.get_or_insert_with(|| Warmer::new(d, l)).by(heat);
+    let solve = |heat: &[CopperHeat]| warmer.get_or_init(|| Warmer::new(d, l)).by(heat);
     let bound = if bound.is_empty() { 0.0 } else { solve(&bound) };
-    let solved = |(mut r, heat): (RailDrop, Option<Vec<CopperHeat>>)| {
+    let solved = |(r, heat): &(RailDrop, Option<Vec<CopperHeat>>)| {
+        let mut r = *r;
         if let Some(heat) = heat {
-            r.solved_kelvin = Some(if bound <= ALARMING_K { bound } else { solve(&heat) });
+            r.solved_kelvin = Some(if bound <= ALARMING_K { bound } else { solve(heat) });
         }
         r
     };
-    ways.into_iter().map(solved).collect()
+    share::each(&ways, solved)
 }
 
 /// What the rule says of a rail, as kelvin.

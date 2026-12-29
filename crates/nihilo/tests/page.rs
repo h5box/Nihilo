@@ -5,8 +5,9 @@ mod cli;
 use cli::{Dir, copied, copy, nihilo};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::sync::{LazyLock, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -110,6 +111,33 @@ fn one_face_for_everything() {
             assert_eq!(told["tabs"], tabs, "{name}");
         }
     }
+}
+
+/// Who makes a page for the first time gets it before the small form has been held against the device in full, and it says so.
+#[test]
+fn the_page_is_there_before_the_comparison() {
+    let dir = Dir::new("page-early");
+    let at = dir.0.join("lens");
+    copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/page/lens"), &at);
+    let setup = || {
+        let page = std::fs::read_to_string(at.join("build/page.html")).unwrap();
+        let data = page.split("id=\"data\"").nth(1).and_then(|t| t.split_once('>')).and_then(|t| t.1.split_once("</script>")).unwrap().0;
+        serde_json::from_str::<Value>(data).unwrap()["own"]["setup"].take()
+    };
+    let mut run = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    let mut run = run.current_dir(&at).args(["view", "--page"]).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().unwrap();
+    let (mut early, mut compared) = (None, false);
+    for line in BufReader::new(run.stderr.take().unwrap()).lines().map(Result::unwrap) {
+        if line.contains("can be opened already") {
+            early = Some(setup());
+        }
+        compared |= line.contains("holding the small form");
+        assert!(!compared || early.is_some(), "{line}");
+    }
+    assert!(run.wait().unwrap().success() && compared);
+    let (early, late) = (early.unwrap(), setup());
+    assert!(early["tried"].is_null() && early["stories"].as_array().unwrap().iter().all(|s| s["open"] == true), "{early:#}");
+    assert!(late["tried"].is_array() && late["stories"][0]["open"] == false, "{late:#}");
 }
 
 /// No edge cuts through the shine of a lamp below a cover: a white disc in its hole shines as a whole, with a ring around it that is as bright on all

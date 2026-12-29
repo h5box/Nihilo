@@ -429,6 +429,28 @@ pub fn warmest(d: &Design, p: &PhysicsReport) -> String {
     s
 }
 
+/// How much too high each thermometer reads, and in which scenario. Whoever wrote these knows which of them is an ordinary day.
+pub fn own_warmth(d: &Design, all: &[nihilo_physics::OwnWarmth]) -> String {
+    /// Of more the two ends; all of them are in what `--json` prints.
+    const SHOWN: usize = 8;
+    let mut s = String::new();
+    for x in all {
+        let rises: Vec<String> = x.rises.iter().map(|(name, k)| format!("`{name}` {k:.1} K")).collect();
+        let told = if rises.len() <= SHOWN + 1 {
+            rises.join(", ")
+        } else {
+            let (first, last) = (rises[..SHOWN / 2].join(", "), rises[rises.len() - SHOWN / 2..].join(", "));
+            format!("{first}, .. {} more .., {last}", rises.len() - SHOWN)
+        };
+        let _ = writeln!(
+            s,
+            "warmth    {} reads too high by the heat of the device itself, if a scenario went on for good: {told}",
+            d.parts[x.part].path
+        );
+    }
+    s
+}
+
 /// What was judged in moving air, and what it would be without. Nobody but the author knows of that air, so whoever builds the device
 /// has to read it.
 pub fn by_air(d: &Design, p: &PhysicsReport) -> Vec<String> {
