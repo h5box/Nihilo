@@ -49,6 +49,7 @@ static const double HOURS[] = {0, 4, 12, 24};
 #define CALM_AMPS 0.2e-3
 #define CALM_COIL 2e-3
 #define MOVES 4e-3
+#define GIVES 0.02       /* A */
 #define TRANSITION 19e-9 /* s: with VSYS and the current of the coil this is lost in every period */
 
 typedef enum mode { WAITS, CHARGES, RESTS, FILLED } mode;
@@ -183,10 +184,12 @@ static void step(nh_part *p, chip *c) {
     c->hold = c->high_too_much ? 0 : between(c->hold + rate * STEP, 0, COIL_MOST);
 
     /* Less than half of the ripple: some periods with that much, and pauses. Where the stage is an average, so are
-     * they: without a ripple the coil may have any mean. At the end of a period the high side conducts, if it switches.
-     */
-    if (c->on && c->share < 0.9)
-        c->averaged = nh_volts(p, PIN_LX) < (1 + c->share) / 2 * sys;
+     * they: without a ripple the coil may have any mean. LX lies between ground and VSYS then, on one of the two if it
+     * switches. It lies there with an empty coil, too, which tells nothing. */
+    if (c->on && c->share < 0.9 && coil > GIVES) {
+        double lx = nh_volts(p, PIN_LX) / sys;
+        c->averaged = lx > c->share / 2 && lx < (1 + c->share) / 2;
+    }
     double half = sys > in ? in * (1 - in / sys) * STEP / HENRIES / 2 : 0,
            least = (c->averaged ? 0 : 1.1 * half) + 0.05;
     c->owed = between(c->owed + c->hold - (c->on ? coil : 0), -5 * half, 5 * half);
