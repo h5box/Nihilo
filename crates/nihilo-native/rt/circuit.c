@@ -370,6 +370,15 @@ typedef struct shift_state {
 NO_HOLES(shift_state, 2, 10);
 
 /* What such a net takes from the supply behind one of its copies. */
+/* What the copy of a supply has made of its integral, for whoever reads that of a net which follows it. */
+typedef struct hearsay {
+    double whole; /* V s of what the copy stood at, until */
+    nh_time at;
+    double share;  /* V of the net for each of the supply, when that was known last */
+    double gap;    /* V s that the supply itself had more when somebody asked last, */
+    double passed; /* and how much of all that the net would have seen */
+} hearsay;
+
 typedef struct rail_state {
     double steady, swing;  /* A at the goal, and A for each volt above it */
     double volts;          /* of the supply when that was found out */
@@ -729,6 +738,7 @@ static int queue_length(void) {
     X(watch_state, watch, nh_design.watches)                                                                           \
     X(nh_time, cross, nh_design.watches) /* when each will switch, or NH_NEVER */                                      \
     X(net_state, net, nh_design.nets)                                                                                  \
+    X(hearsay, hearsay, nh_design.positions) /* of each copy of a supply */                                            \
     X(fight_state, fight, nh_design.nets)                                                                              \
     X(read_state, looked, nh_design.parts)                                                                             \
     X(part_state, part, nh_design.parts)                                                                               \
@@ -3878,10 +3888,21 @@ static void follow_closed(nh_circuit *c, int k, nh_time from, nh_time to, double
 
 static void count_modes(nh_circuit *c, int k, nh_time to);
 
+/* A copy of a supply has not moved until t. */
+static void stand_still(nh_circuit *c, int p, nh_time t) {
+    hearsay *h = &hearsay_of(c)[p];
+    if (t <= h->at)
+        return;
+    h->whole += x_of(c)[p] * seconds(h->at, t);
+    h->at = t;
+}
+
 /* Counts what a net in closed form does up to a moment. Its meters are told later, see
  * settle_form(). */
 static void count_closed(nh_circuit *c, int k, nh_time to) {
     const nh_cluster_def *d = &nh_design.cluster[k];
+    for (int p = d->at + d->nodes + d->coils; d->still < NH_STILL && p < d->at + d->nodes + d->coils + d->rails; p++)
+        stand_still(c, p, to);
     cluster_state *s = &cluster_of(c)[k];
     form_state *f = form_now(c, k);
     nh_time from = s->counted;
@@ -5689,22 +5710,28 @@ static const double *values_at(const nh_circuit *c, int k, nh_time t, double *ou
     return out;
 }
 
+/* V s at position p between two moments, with a and b V at these. */
+static double area_of(const nh_circuit *c, int k, int p, nh_time from, nh_time to, double a, double b) {
+    const cluster_state *s = &cluster_of(c)[k];
+    double h = seconds(from, to);
+    if (from == s->at && to == s->end)
+        return h * ((a + b) / 2 - bow(c, s, p, h) * (h * h / 6));
+    return s->end == NH_NEVER ? a * h : (a + b + 4 * value_at(c, k, p, from + (to - from) / 2)) / 6 * h;
+}
+
 /* Nets on the way from one moment to another. `a` and `b` hold the voltages of the
  * cluster at these. */
 static void follow_nets(nh_circuit *c, int k, nh_time from, nh_time to, const double *a, const double *b) {
     const nh_cluster_def *d = &nh_design.cluster[k];
-    const cluster_state *s = &cluster_of(c)[k];
-    double h = seconds(from, to);
     for (int i = 0; i < d->nodes; i++) {
         int p = d->at + i, net = nh_design.net_of[p];
-        if (net < 0)
-            continue;
-        double area = a[i] * h;
-        if (from == s->at && to == s->end)
-            area = h * ((a[i] + b[i]) / 2 - bow(c, s, p, h) * (h * h / 6));
-        else if (s->end != NH_NEVER)
-            area = (a[i] + b[i] + 4 * value_at(c, k, p, from + (to - from) / 2)) / 6 * h;
-        follow_net(c, k, p, net, from, to, a[i], b[i], area);
+        if (net >= 0)
+            follow_net(c, k, p, net, from, to, a[i], b[i], area_of(c, k, p, from, to, a[i], b[i]));
+    }
+    for (int i = d->nodes + d->coils; d->still < NH_STILL && i < d->nodes + d->coils + d->rails; i++) {
+        hearsay *q = &hearsay_of(c)[d->at + i];
+        q->whole += area_of(c, k, d->at + i, from, to, a[i], b[i]);
+        q->at = to;
     }
 }
 
@@ -6418,6 +6445,7 @@ static void raise_copy(nh_circuit *c, int p, double v, nh_time t) {
         return;
     if (!cluster_of(c)[k].stale)
         bring(c, k, t);
+    stand_still(c, p, t);
     x_of(c)[p] = v;
     spoil_forms(c, k);
     mark(c, k);
@@ -6502,7 +6530,9 @@ static void warn_followers(nh_circuit *c, int i, nh_time t) {
             continue;
         double thought = s->rest ? x_of(c)[p] : y_of(c)[p];
         double now = s->rest ? supply_goal(c, i) : value_at(c, u, d->at, s->end);
-        if (fabs(thought - now) <= smaller(s->rest ? nearness(c, u) : c->band, band_of(c, k)))
+        /* Who tells less apart across a resistor has one end of it here. */
+        double near = s->rest ? smaller(nearness(c, u), nh_design.cluster[k].still) : c->band;
+        if (fabs(thought - now) <= smaller(near, band_of(c, k)))
             continue;
         if (is_supply(k)) {
             supply_to(c, k, t);
@@ -8701,15 +8731,9 @@ bool nh_circuit_is_small(void) {
     return false;
 }
 
-double nh_circuit_volt_seconds(nh_circuit *c, nh_time t, int pin) {
-    int net = nh_design.pin[pin].net, k = net < 0 ? -1 : nh_design.net[net].cluster;
-    if (k < 0)
-        return 0;
-    nh_circuit_changed();
-    catch_up(c, t);
-    if (is_supply(k))
-        settle_up(c, k, t);
-    set_clock(c, t);
+/* V s of a net since the start, as its own cluster has them. */
+static double counted_until(nh_circuit *c, int net, nh_time t) {
+    int k = nh_design.net[net].cluster;
     const cluster_state *s = &cluster_of(c)[k];
     if (!s->closed)
         count_steps(c, k, earlier(t, s->end));
@@ -8718,6 +8742,37 @@ double nh_circuit_volt_seconds(nh_circuit *c, nh_time t, int pin) {
     for (int form = 0; form < s->forms; form++)
         settle_form(c, k, form);
     return net_of(c)[net].integral_ever + net_of(c)[net].integral;
+}
+
+double nh_circuit_volt_seconds(nh_circuit *c, nh_time t, int pin) {
+    int net = nh_design.pin[pin].net, k = net < 0 ? -1 : nh_design.net[net].cluster;
+    if (k < 0)
+        return 0;
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    int rails = d->at + d->nodes + d->coils, past = is_supply(k) || d->still >= NH_STILL ? rails : rails + d->rails;
+    nh_circuit_changed();
+    catch_up(c, t);
+    if (is_supply(k))
+        settle_up(c, k, t);
+    for (int p = rails; p < past; p++)
+        settle_up(c, source_of(p), t);
+    set_clock(c, t);
+    double sum = counted_until(c, net, t);
+    /* As in follow_supplies(): between two words of a supply its copy stands still, and the net with it. */
+    const rail_state *rail = rail_of(c) + cluster_of(c)[k].form * nh_design.positions;
+    for (int p = rails; p < past; p++) {
+        int from = nh_design.net_of[nh_design.tap[nh_design.tap_of[p]].at];
+        if (from < 0)
+            continue;
+        hearsay *h = &hearsay_of(c)[p];
+        double gap = counted_until(c, from, t) - h->whole - x_of(c)[p] * seconds(h->at, t);
+        if (follows_supplies(c, k) && rail[p].at_once != 0)
+            h->share = 1 - rail[p].later / rail[p].at_once;
+        h->passed += h->share * (gap - h->gap);
+        h->gap = gap;
+        sum += h->passed;
+    }
+    return sum;
 }
 
 /* Every net is as good as the others here. */

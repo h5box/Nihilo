@@ -397,7 +397,11 @@ way, by so much within 10 ns: its curve may lead a millivolt past where it ends,
 turned for nothing.
 
 `nh_circuit_volt_seconds()` is the integral of a voltage since the start, for converters that gather all through a
-conversion. What a step ends at is right to its tolerance, and so is this.
+conversion. What a step ends at is right to its tolerance, and so is this. A net that follows a supply hears of it only
+when that has moved by a band, and stands still in between; both ends of a shunt would be apart by that band. So the
+copy of a supply counts what it stood at, and what the supply itself had more goes into the integral of the net by as
+much as the net follows it: across 5 mohm at 12 V the mean of 1.1 ms is right to 2.5 uV in all three forms
+(`tests/gathered.rs`). Before, an INA226 read 7.5 uV too much in full, and up to 24 mV in the small form.
 
 Newton iterates until every node moves by less than 10 µV, and every sixth time goes half the
 way, so that no two points can send it to each other for ever. What is inside a capacitor whose
