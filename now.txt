@@ -1,6 +1,6 @@
 arm-348: test 881f16163e8477b100246079bcfd4e2ef64535ca -p nihilo
-test the_page_follows has been running for over 60 seconds
-test the_page_is_arranged has been running for over 60 seconds
-test the_program_in_the_guide_runs has been running for over 60 seconds
-test the_page_follows ... ok
-test two_at_once has been running for over 60 seconds
+     Running tests/duck.rs (/opt/nihilo-worker/target/debug/build/nihilo/16c3eb146f611c65/out/duck-16c3eb146f611c65)
+running 2 tests
+test the_skin_passes_and_seven_spoilt_copies_do_not has been running for over 60 seconds
+test the_whole_duck_goes_together has been running for over 60 seconds
+test the_whole_duck_goes_together ... ok
