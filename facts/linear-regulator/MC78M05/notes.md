@@ -1,0 +1,10 @@
+- Source: official `onsemi.com` (`MC78M00/D`, `November, 2021 - Rev. 29`, 15p), fetched once respecting `Crawl-delay: 10`. Embedded p.13/14 `CASE 369C ISSUE L` bears `DATE 24 AUG 2026`.
+- `source.csv`: lists all `DPAK-3` order codes from p.10–11 (`TO-220` omitted); `Temperature Range` column is `TJ` (not `TA`), and `75 Units / Rail` is recorded as `tube 75`.
+- `pins.csv`: DPAK-3 tab is marked `4` and internally connected to pin 2 (`GND`), so `EP` = `GND` (4 pads total); pin 2 stub is omitted on the 3-pad PCB footprint (p.13).
+- `limits.csv`: `operating IN=7.0V..20V` from Output Voltage Variation (Line Regulation tests up to `25V`); `watts=-` (`Internally Limited`); `junction=0C..125C` for `MC78M05C` (Note 2, p.2; Max Rating `TJ=+150°C`); `ambient=-`.
+- `output_voltage`: `typ=5.0V` (`TJ=25°C`, where min/max are `4.8/5.2V`); `least/most=4.75/5.25V` from Output Voltage Variation (`7..20V, 5..350mA, 0..125°C`).
+- `current_limit=700mA` typ (`Peak Output Current`, `TJ=25°C`); `short_current=350mA` typ (`Short Circuit Current Limit`, `TJ=25°C, VI=35V`, lower foldback value).
+- `load_regulation`: first/widest line `5..500mA` (`20/100mV`); `5..200mA` is `10/50mV` (p.2). `input_capacitor`: p.1 states no external components required; p.9 recommends `≥0.33µF` for long wires or large load caps.
+- `reverse=-` and `shutdown_temperature=-`: neither is specified numerically (p.1/9 only mention thermal overload shutdown). `junction_most=150°C` in `most` (single-column Max Ratings).
+- `case.csv`: DPAK-3 `below_across=3.93` min (`Z`), `tab_width=b3`, `tab_length=L3` (Note 3 bounds thermal pad by `b3, L3, Z`); `land_pitch=-` (p.13 prints `6.17` outer-to-outer of pads 1 & 3, not pitch).
+- `theta_jc_bottom=5.0C/W`: `DT Suffix` has `θJC=5.0°C/W` (p.2) and a bottom heatsink tab.

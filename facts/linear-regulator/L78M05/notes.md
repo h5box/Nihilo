@@ -1,0 +1,10 @@
+- Only DPAK order codes are listed in `source.csv` (18 parts from Table 27, p40); TO-220/TO-220FP/IPAK variants omitted per §2. `L78M05ACDT-TR` row leaves Output voltages blank (5 V from code).
+- Source PDF is a crisp rasterized mirror of ST `DS0425` Rev 24 (Sep 2020, 45 pp) from `darisus.de` (`st.com`/`mouser.com` blocked automated fetches).
+- `pins.csv`: DPAK Figure 2 (p3) has no pin numbers; numbered CCW from top-left (`1=INPUT`, `3=OUTPUT`, `EP=GND` tab; middle stub not soldered, no pad in Fig 35).
+- `source.csv` `ambient` lists `TOP` junction temperature ranges (Table 1, p5: AB `-40..125°C`, AC `0..125°C`, C `0..150°C`); `limits.csv` `ambient` is `-` since no TA rating is printed.
+- `output_tolerance` (`-2..2%`) is from p1 Features (AB/AC); Table 4 (p8) prints volts (`4.9..5.1 V` at 25°C, `4.8..5.2 V` over temp). `watts` is `Internally limited` (Table 1, p5) so `-`.
+- `current_limit` uses `Iscp` (700 mA typ, VI=10 V); `short_current` uses `Isc` (300 mA typ, VI=35 V) from Table 4 (p8).
+- `input_capacitor`: §7.1 (p18) says 0.33 µF or larger (required for long wires/large CO); `output_capacitor`: p18 note says none needed for stability, Fig 17 shows `CO=0.1 µF`.
+- `case.csv` uses Table 21 DPAK type A (first printed, p29); §8.4 also gives types E (p31) and I (p33) without mapping to order codes.
+- Misprints noted: Table 21 (p29) prints `e` max as `2.143` mm (min `2.159`, typ `2.286`, likely meant `2.413`; left `-` in `case.csv` for ascending check); Table 24 (p34) prints `B` as `0.64 inch` (`6.70 mm`, meant `0.264 inch`).
+- Footprint Table 24 (p34, Fig 35 p35) gives `F=2.30`, `G=2.30` from centerline (not lead pitch directly), and `B×A = 6.70×6.70 mm` for the tab pad.

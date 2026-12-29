@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,V,-,-
+output_tolerance,-,-,-,%,-,-
+reference_voltage,-3.5,-,3.5,mV,vin=1V vcontrol=2V iout=1mA; VOUT-VSET Vos for DFN,4
+adjust_current,9.80,10,10.20,uA,vin=1V.. vcontrol=2V.. iout=1mA..1.1A; ISET,4
+adjust_range,0,-,36,V,-,1
+dropout,-,1.2,-,V,iout=100mA; VCONTROL dropout,4
+dropout,-,1.35,1.6,V,iout=1.1A; VCONTROL dropout,4
+current_limit,1.1,1.4,-,A,vin=5V vcontrol=5V vset=0V vout=-0.1V,4
+short_current,-,-,-,A,-,-
+quiescent_current,-,300,500,uA,iout=- vin=10V vcontrol=10V; Minimum Load Current per Note 3,4
+loaded_current,-,-,-,A,iout=-,-
+shutdown_current,-,-,-,A,-,-
+line_regulation,-,0.003,-,mV/V,vin=1V..25V vcontrol=2V..25V iout=1mA; delta VOS,4
+load_regulation,-,0.6,1.3,mV,iout=1mA..1.1A; delta VOS,4
+startup_time,-,-,-,s,-,-
+input_capacitor,-,1,-,uF,-,1
+output_capacitor,2.2,-,-,uF,-,10
+output_esr,-,-,0.5,ohm,-,10
+discharge_ohms,-,-,-,ohm,-,-
+reverse,-,-,-,-,-,-
+enable_high,-,-,-,V,-,-
+enable_low,-,-,-,V,-,-
+enable_rise,-,-,-,V,-,-
+enable_fall,-,-,-,V,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,ohm,-,-
+enable_current,-,-,-,A,-,-
+lockout_rise,-,-,-,V,-,-
+lockout_fall,-,-,-,V,-,-
+lockout_hysteresis,-,-,-,V,-,-
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,3,-,C/W,-,2
+junction_most,-,-,125,C,-,2
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,OUT,-,-,pin=SET,2
+counts_from,-,OUT,-,-,pin=VCONTROL,2
+counts_from,-,OUT,-,-,pin=IN,2

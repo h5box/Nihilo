@@ -1,0 +1,10 @@
+- Source is TI SNOS412Q (FEBRUARY 2000 - REVISED JANUARY 2023, 47 pages; addendum dated 8-Jun-2026; DCY0004A drawing 4214843/C dated 05/2026).
+- source.csv lists all 16 distinct SOT-223 (DCY) orderable part numbers from addendum pp. 24-26, omitting .B lead-plating duplicates; other packages (NDE/NDP/NGN/KTT) are excluded.
+- Both target parts are fixed-output LM1117 (0..125 C), so pin 1 (ADJ/GND) is kind ground and tab pin 4 is VOUT (power-out, explicitly numbered 4 in Table 6-1 and DCY0004A).
+- p1 text claims ±1% accuracy, but Table 7.5 (p5) lists volts: at 25 C 10 mA it is ±1% (3.267..3.333 V / 4.95..5.05 V); over 0..800 mA and 0..125 C it is 3.235..3.365 V / 4.9..5.1 V.
+- Table 7.5 line/load regulation are in mV for fixed versions (percent only for ADJ); line_reg VIN goes up to 15 V (output_voltage table stops at 10 V / 12 V).
+- No minimum operating VIN is given in Table 7.3 (max 15 V); Table 7.1 watts is "Internally Limited". Thermal shutdown temperature is not printed as a number.
+- Table 7.4 (p4) RthJA=61.6 C/W and RthJB=10.4 C/W for DCY (RthJC(bot) is "-"); Table 9-2 (p18-19) gives copper-area RthJA variants (57..136 C/W).
+- p13 §8.4.1 states an internal diode between OUT and IN withstands 10..20 A microsecond surges (reverse=diode); external diode recommended if Cout>=1000 uF with shorted input.
+- Output capacitor minimum is 10 uF tantalum with ESR 0.3..22 ohm (p15); input capacitor 10 uF tantalum recommended (p14).
+- DCY0004A (p44) prints lead_length 0.75 MIN on leads 1..3 only; tab 4 length is not separately dimensioned (land_tab_length=2.15 in p45).

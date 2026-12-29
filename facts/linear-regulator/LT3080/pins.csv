@@ -1,0 +1,10 @@
+pad,name,kind
+1,OUT,power-out
+2,OUT,power-out
+3,OUT,power-out
+4,SET,analog
+5,VCONTROL,power-in
+6,NC,no-connect
+7,IN,power-in
+8,IN,power-in
+EP,OUT,power-out

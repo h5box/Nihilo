@@ -1,0 +1,43 @@
+part,item,least,typical,most,unit,condition,page
+LM1117MPX-3.3/NOPB,output_voltage,3.235,3.3,3.365,V,; 0..800mA 4.75..10V 0..125C,5
+LM1117MPX-5.0/NOPB,output_voltage,4.9,5,5.1,V,; 0..800mA 6.5..12V 0..125C,5
+all,output_tolerance,-,-,-,%,-,-
+all,reference_voltage,-,-,-,V,-,-
+all,adjust_current,-,-,-,A,-,-
+all,adjust_range,-,-,-,V,-,-
+all,dropout,-,1.1,1.2,V,iout=100mA,6
+all,dropout,-,1.15,1.25,V,iout=500mA,6
+all,dropout,-,1.2,1.3,V,iout=800mA,6
+all,current_limit,800,1200,1500,mA,; VIN-VOUT=5V TJ=25C,6
+all,short_current,-,-,-,A,-,-
+all,quiescent_current,-,5,10,mA,iout=-; vin<=15V,6
+all,loaded_current,-,-,-,A,iout=-,-
+all,shutdown_current,-,-,-,A,-,-
+LM1117MPX-3.3/NOPB,line_regulation,-,1,6,mV,vin=4.75V..15V; iout=0mA,5
+LM1117MPX-5.0/NOPB,line_regulation,-,1,10,mV,vin=6.5V..15V; iout=0mA,5
+LM1117MPX-3.3/NOPB,load_regulation,-,1,10,mV,iout=0A..800mA; vin=4.75V,5
+LM1117MPX-5.0/NOPB,load_regulation,-,1,15,mV,iout=0A..800mA; vin=6.5V,5
+all,startup_time,-,-,-,s,-,-
+all,input_capacitor,-,10,-,uF,; tantalum,14
+all,output_capacitor,10,-,-,uF,; tantalum,15
+all,output_esr,0.3,-,22,ohm,-,15
+all,discharge_ohms,-,-,-,ohm,-,-
+all,reverse,-,diode,-,-,-,13
+all,enable_high,-,-,-,V,-,-
+all,enable_low,-,-,-,V,-,-
+all,enable_rise,-,-,-,V,-,-
+all,enable_fall,-,-,-,V,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,ohm,-,-
+all,enable_current,-,-,-,A,-,-
+all,lockout_rise,-,-,-,V,-,-
+all,lockout_fall,-,-,-,V,-,-
+all,lockout_hysteresis,-,-,-,V,-,-
+all,theta_jb,-,10.4,-,C/W,-,4
+all,theta_jc_bottom,-,-,-,C/W,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,-,-,C,-,-
+all,shutdown_release,-,-,-,C,-,-
+all,shutdown_hysteresis,-,-,-,C,-,-
+all,counts_from,-,-,-,-,pin=-,-

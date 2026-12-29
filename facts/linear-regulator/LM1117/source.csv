@@ -1,0 +1,25 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,LM1117 800-mA Low-Dropout Linear Regulator,,,,,1
+document,SNOS412Q,,,,,1
+revision,Q,,,,,1
+date,JANUARY 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm1117.pdf,,,,,-
+sha256,c117f5dd97fd15e62c0dee3adbf1af60480a128a10a0f9a9c28aafb8220ec3aa,,,,,-
+pages,47,,,,,-
+number,LM1117MPX-3.3/NOPB,SOT-223,0C..125C,reel 2000,-,25
+number,LM1117MPX-5.0/NOPB,SOT-223,0C..125C,reel 2000,output_voltage=5V,26
+number,LM1117IMP-3.3/NOPB,SOT-223,-40C..125C,reel 1000,-,24
+number,LM1117IMP-5.0/NOPB,SOT-223,-40C..125C,reel 1000,output_voltage=5V,24
+number,LM1117IMP-ADJ/NOPB,SOT-223,-40C..125C,reel 1000,output_voltage=adj,24
+number,LM1117IMPX-3.3/NOPB,SOT-223,-40C..125C,reel 2000,-,25
+number,LM1117IMPX-5.0/NOPB,SOT-223,-40C..125C,reel 2000,output_voltage=5V,25
+number,LM1117IMPX-ADJ/NOPB,SOT-223,-40C..125C,reel 2000,output_voltage=adj,25
+number,LM1117MP-1.8/NOPB,SOT-223,0C..125C,reel 1000,output_voltage=1.8V,25
+number,LM1117MP-2.5/NOPB,SOT-223,0C..125C,reel 1000,output_voltage=2.5V,25
+number,LM1117MP-3.3/NOPB,SOT-223,0C..125C,reel 1000,-,25
+number,LM1117MP-5.0/NOPB,SOT-223,0C..125C,reel 1000,output_voltage=5V,25
+number,LM1117MP-ADJ/NOPB,SOT-223,0C..125C,reel 1000,output_voltage=adj,25
+number,LM1117MPX-1.8/NOPB,SOT-223,0C..125C,reel 2000,output_voltage=1.8V,25
+number,LM1117MPX-2.5/NOPB,SOT-223,0C..125C,reel 2000,output_voltage=2.5V,25
+number,LM1117MPX-ADJ/NOPB,SOT-223,0C..125C,reel 2000,output_voltage=adj,26

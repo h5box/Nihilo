@@ -1,0 +1,10 @@
+- TI SBVS320D (Rev. D, Sept 2024; 52 PDF pages incl. dynamic Package Option Addendum dated 27-Dec-2026 and DBV0005A rev K 08/2024 on p.45-47).
+- `source.csv` lists only `DBV` SOT-23-5 parts (11 items, omitting `.A`/`G4` plating variants); `DYD` is a separate thermal-pad SOT-23-5 drawing (`DYD0005A`, 1.25 mm max height).
+- `theta-ja` uses JEDEC `DBV` value `231.1 C/W` (p.5), not EVM `100.8 C/W` or p.1 headline `60.3 C/W` (which is `DYD`). `RθJC(bot)` is `N/A`.
+- `OUT` abs max (p.4 footnote 2) is `VIN + 0.3 V or 6.0 V, whichever is smaller`; recorded as `absolute` `6.0V` plus `over-supply` `0.3V` (`counts_from=IN`).
+- `output_tolerance` is `±1.5%` over full `-40..125 C` (p.5); `-40..85 C` DBV row is `±1%`.
+- `dropout` for `3.3V <= VOUT < 5.0V` (non-DYD, p.6): `150 mV` typ, `238 mV` max (`-40..125 C`; `-40..85 C` max is `215 mV`).
+- `quiescent_current` (`IGND`, p.5, `Iout=0mA`): `25 uA` typ at `25 C`, `40 uA` max at `-40..125 C` (`25 C` row also gives `14 uA` min / `31 uA` max; `-40..85 C` max is `33 uA`).
+- `shutdown_current` test header prints `1.4 V <= VIN <= 5.5 V` (p.5), slightly below operating min `1.45 V` (p.4).
+- `output_capacitor` and `input_capacitor`: p.4 Recommended Operating Conditions give `1..200 uF` and `>= 1 uF`; p.3/p.15 explain effective `Cout >= 0.47 uF` after 50% ceramic derating.
+- `reverse`: p.17-18 warns reverse current flows through the PMOS body diode; external Schottky recommended if expected. If `EN > VIN`, EN current rises and `fEN <= 10 kHz` (p.4, p.13).
