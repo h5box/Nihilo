@@ -1,6 +1,6 @@
 m-two-supplies: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blocks/two-supplies fab
-warning[P013]: GND is made for 3A, and 1.06A is the most that any scenario brings (`hand-over`): P001, P002 and P003 have judged no more than that
-warning[P013]: five.b.sw is made for 4A, and 1.06A is the most that any scenario brings (`hand-over`): P001, P002 and P003 have judged no more than that
-warning[P013]: rail.damp is made for 300mA, and 324uA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
-warning[P011]: V24 and GND have up to 34 V between them and come within 0.65 mm at 51.0 mm 56.1 mm on the component side: it takes 0.65 mm
-a good board in the jig
+the undisturbed device: 2 of 5 runs
+the undisturbed device: 3 of 5 runs
+the undisturbed device: 4 of 5 runs
+the undisturbed device: 4 of 5 runs after 2 min, waiting for `works` (81 s so far)
+looking for the moments at which an attack hurts most
