@@ -1,6 +1,6 @@
-m-reminder: judge 67a904e9a470435768852cf5a2c9d86d3161eef6 examples/blind/window-reminder fab
-the sound device: 15 of 16 runs after 4 min, waiting for `hour` (4 min so far)
-the sound device: 15 of 16 runs after 4 min, waiting for `hour` (4 min so far)
-the sound device: 15 of 16 runs after 5 min, waiting for `hour` (5 min so far)
-the sound device: 15 of 16 runs after 5 min, waiting for `hour` (5 min so far)
-the sound device: 15 of 16 runs after 6 min, waiting for `hour` (6 min so far)
+m-two-supplies: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blocks/two-supplies fab
+warning[P013]: GND is made for 3A, and 1.06A is the most that any scenario brings (`hand-over`): P001, P002 and P003 have judged no more than that
+warning[P013]: five.b.sw is made for 4A, and 1.06A is the most that any scenario brings (`hand-over`): P001, P002 and P003 have judged no more than that
+warning[P013]: rail.damp is made for 300mA, and 324uA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P011]: V24 and GND have up to 34 V between them and come within 0.65 mm at 51.0 mm 56.1 mm on the component side: it takes 0.65 mm
+a good board in the jig
