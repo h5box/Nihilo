@@ -1,6 +1,6 @@
 m-drive: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blower/drive fab
-attacks: 136 of 138 runs after 1.6 h, waiting for `stimulus drv.offset-c at -4mV` (14 min so far), `stimulus drv.offset-c at 4mV` (14 min so far)
-attacks: 136 of 138 runs after 1.6 h, waiting for `stimulus drv.offset-c at -4mV` (15 min so far), `stimulus drv.offset-c at 4mV` (15 min so far)
-attacks: 136 of 138 runs after 1.6 h, waiting for `stimulus drv.offset-c at -4mV` (15 min so far), `stimulus drv.offset-c at 4mV` (15 min so far)
-attacks: 136 of 138 runs after 1.6 h, waiting for `stimulus drv.offset-c at -4mV` (16 min so far), `stimulus drv.offset-c at 4mV` (16 min so far)
-attacks: 136 of 138 runs after 1.6 h, waiting for `stimulus drv.offset-c at -4mV` (16 min so far), `stimulus drv.offset-c at 4mV` (16 min so far)
+the pieces to blame: 1 of 2 runs after 14 min, waiting for `tolerance resistors low capacitors low chips low supply low` (14 min so far)
+the pieces to blame: 1 of 2 runs after 14 min, waiting for `tolerance resistors low capacitors low chips low supply low` (14 min so far)
+the pieces to blame: 1 of 2 runs after 15 min, waiting for `tolerance resistors low capacitors low chips low supply low` (15 min so far)
+the pieces to blame: 1 of 2 runs after 15 min, waiting for `tolerance resistors low capacitors low chips low supply low` (15 min so far)
+the pieces to blame: 1 of 2 runs after 16 min, waiting for `tolerance resistors low capacitors low chips low supply low` (16 min so far)
