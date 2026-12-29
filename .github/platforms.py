@@ -18,8 +18,9 @@ EXAMPLES = pathlib.Path(__file__).resolve().parent.parent / "examples"
 # them only the draft is made and compared, what it says and the pictures of the board: no files for the factory, no attacks, no
 # firmware gone mad.
 DRAFTS = {"arm-driver", "brain", "joint24"}
-# Of a machine whose `fab` takes as long, the devices that are no example of their own are drafted.
-DEVICES = {"arm6": ["hub"], "duck": ["board"]}
+# Of a machine whose `fab` takes as long, the devices that are no example of their own are drafted. The templates among them go through
+# all of `fab` in ci.yml.
+DEVICES = {"arm": ["board"], "arm6": ["hub"], "blower": ["drive", "grip"], "duck": ["board"], "gripper": ["board"], "two-legs": ["board"]}
 # Eight attempts at the 226 parts of the duck's board took 39 of the 60 minutes that a machine has here.
 DRAFT = ["fab", "--draft", "--effort", "2"]
 # Each on a machine of its own, and `rest` is whatever is not named: the others, and the first hour with a new program.
