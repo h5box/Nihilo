@@ -1,6 +1,6 @@
-pp-i-sim1: part c114094e21e2f4b2e6b7cb9635c4d11a16e45a4f simulator 1
-    the_longest_time_without_a_rest
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.18s
-     Running tests/rp2350.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/82f24ee4a60c0abc/out/rp2350-82f24ee4a60c0abc)
-running 23 tests
-test adc ... ok
+pp-i-lab: part c114094e21e2f4b2e6b7cb9635c4d11a16e45a4f attacks and production test
+test what_a_stimulus_moves_is_cut ... ok
+test what_breaks_after_either_voltage_of_a_gate ... ok
+test what_creeps_as_ever_is_not_waited_for ... ok
+test what_is_not_in_the_circuit_does_not_break ... ok
+test what_only_begins_as_ever_is_watched ... ok
