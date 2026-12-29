@@ -207,3 +207,7 @@ What the time goes to now, on arm-driver:
   begun beforehand by idle processors shortens that where the first fails; the same board comes out.
 - *A moved part* costs more than the first layout, 598 s: this place leaves `guard.DP` without a way, and arrangements with more room are tried.
 - *Heat*, 56 s, whenever a scenario shows other currents.
+
+The tests `joint` and `pairs` of `nihilo-fab` took 713 and 281 s one after the other on four cores. Laying out one board keeps two of them busy at
+most, for the last attempt goes on alone, so both are one program now, and the joint asks for the least effort: 659 s. What is checked is the
+same. More optimisation by the compiler (`opt-level = 3` for `nihilo-fab` and `nihilo-geom`) gave 9 % for 38 s more of building: not done.

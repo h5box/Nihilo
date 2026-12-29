@@ -1,9 +1,9 @@
 //! The board of the brushless joint, `examples/joint24`: round, four layers, 10 A beside a gate driver of half a millimetre.
 //! It takes minutes on two processors at most, so it is laid out beside the pairs, which use the others.
 
+use crate::referee::{Scratch, installed, script};
 use nihilo_fab::{LayoutOptions, Shown, drc, layout_for};
 use nihilo_ir::Diag;
-use crate::referee::{Scratch, installed, script};
 use std::path::Path;
 
 /// Every connection is made, and neither we nor KiCad find an error.

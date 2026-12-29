@@ -13,7 +13,6 @@ mod paper;
 #[allow(dead_code)]
 mod picture;
 #[path = "kicad/referee.rs"]
-#[allow(dead_code)]
 mod referee;
 
 use nihilo_fab::{LayoutOptions, drc, layout};
