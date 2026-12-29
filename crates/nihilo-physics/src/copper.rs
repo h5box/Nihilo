@@ -13,6 +13,7 @@ use nihilo_ir::{
     RectMm, SimReport, ViaLoad,
 };
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, OnceLock};
 
 /// Annealed copper at 20 C, ohm metres, and what a kelvin adds to it.
 pub(crate) const RESISTIVITY: f64 = 1.724e-8;
@@ -209,8 +210,13 @@ fn warmed_copper(d: &Design, l: &Layout, net: NetId, flow: &Flow, share: f64) ->
 
 /// The same for one net and stated currents, as in [`rail_drop`].
 pub fn copper_heat_at(d: &Design, l: &Layout, net: NetId, amps: &[(PinRef, f64)]) -> Vec<CopperHeat> {
-    let Some(rail) = Rail::new(d, l, net, amps) else { return Vec::new() };
-    let mesh = Mesh::new(&rail, CELL_MM);
+    copper_heat_in(&NetCopper::new(d, l, net, CELL_MM), amps)
+}
+
+/// The same in copper that is cut already.
+pub fn copper_heat_in(copper: &NetCopper, amps: &[(PinRef, f64)]) -> Vec<CopperHeat> {
+    let Some(rail) = Rail::new(copper.d, copper.l, copper.net, amps) else { return Vec::new() };
+    let mesh = Mesh::on(&rail, copper.cut());
     let volts = mesh.solve(&rail).0;
     let made = |a: usize, b: usize, g: f64| volts[a].zip(volts[b]).map_or(0.0, |(a, b)| g * (a - b) * (a - b));
     let mut watts: Vec<Vec<f64>> = mesh.sheets.iter().map(|s| vec![0.0; s.pieces.len()]).collect();
@@ -264,6 +270,51 @@ pub fn rail_drop(d: &Design, l: &Layout, amps: &[(PinRef, f64)]) -> Vec<RailDrop
 pub fn rail_drop_at(d: &Design, l: &Layout, amps: &[(PinRef, f64)], cell_mm: f64) -> Vec<RailDrop> {
     let supplies = (0..d.nets.len()).filter(|n| d.nets[*n].is_supply());
     supplies.filter_map(|net| Some(Rail::new(d, l, net, amps)?.report(cell_mm))).collect()
+}
+
+/// What [`rail_drop_at`] finds in this one net, if it is a supply.
+pub fn drop_in(copper: &NetCopper, amps: &[(PinRef, f64)]) -> Option<RailDrop> {
+    let rail = Rail::new(copper.d, copper.l, copper.net, amps).filter(|_| copper.d.nets[copper.net].is_supply())?;
+    Some(rail.report_on(&Mesh::on(&rail, copper.cut())))
+}
+
+/// The copper of a net, cut into cells once for all currents that somebody asks about.
+pub struct NetCopper<'a> {
+    d: &'a Design,
+    l: &'a Layout,
+    net: NetId,
+    cell_mm: f64,
+    cut: OnceLock<Pieces>,
+}
+
+/// Where the cells lie, and what of each layer is in them.
+#[derive(Clone)]
+struct Pieces {
+    lattice: Lattice,
+    /// By [`nihilo_ir::Copper::index`].
+    sheets: Arc<Vec<Sheet>>,
+}
+
+impl<'a> NetCopper<'a> {
+    pub fn new(d: &'a Design, l: &'a Layout, net: NetId, cell_mm: f64) -> NetCopper<'a> {
+        NetCopper { d, l, net, cell_mm, cut: OnceLock::new() }
+    }
+
+    fn cut(&self) -> Pieces {
+        self.cut.get_or_init(|| Pieces::new(self.d, self.l, self.net, self.cell_mm)).clone()
+    }
+}
+
+impl Pieces {
+    fn new(d: &Design, l: &Layout, net: NetId, cell: f64) -> Pieces {
+        let areas: Vec<Vec<Polygon>> = d.board.coppers().map(|layer| copper::of_net(d, l, layer, net)).collect();
+        let bounds: Vec<Rect> = areas.iter().filter_map(|a| nihilo_geom::bounds(a)).collect();
+        let bounds = Rect::around(bounds.iter().flat_map(|b| [b.min, b.max])).expect("placed pins have pads");
+        let size = (bounds.max.0 - bounds.min.0) * (bounds.max.1 - bounds.min.1);
+        let lattice = Lattice::over(bounds, cell.max((size / MOST_CELLS).sqrt()));
+        let sheets = Arc::new(areas.iter().map(|a| Sheet::cut(a, &lattice)).collect());
+        Pieces { lattice, sheets }
+    }
 }
 
 /// How much more copper resists than at 20 C.
@@ -337,7 +388,10 @@ impl<'a> Rail<'a> {
     }
 
     fn report(&self, cell: f64) -> RailDrop {
-        let mesh = Mesh::new(self, cell);
+        self.report_on(&Mesh::new(self, cell))
+    }
+
+    fn report_on(&self, mesh: &Mesh) -> RailDrop {
         let (volts, flows) = mesh.solve(self);
         let best = self.feeds.iter().filter_map(|r| volts[mesh.node(*r)]).fold(f64::NEG_INFINITY, f64::max);
         let drop = |r: PinRef| volts[mesh.node(r)].map_or(self.everything(), |v| best - v);
@@ -436,7 +490,7 @@ struct Barrel {
 struct Mesh {
     lattice: Lattice,
     /// By [`nihilo_ir::Copper::index`].
-    sheets: Vec<Sheet>,
+    sheets: Arc<Vec<Sheet>>,
     foils: Vec<Foil>,
     /// Siemens per square and layer.
     square: Vec<f64>,
@@ -453,13 +507,11 @@ struct Mesh {
 
 impl Mesh {
     fn new(rail: &Rail, cell: f64) -> Mesh {
+        Mesh::on(rail, Pieces::new(rail.d, rail.l, rail.net, cell))
+    }
+
+    fn on(rail: &Rail, Pieces { lattice, sheets }: Pieces) -> Mesh {
         let (d, l) = (rail.d, rail.l);
-        let areas: Vec<Vec<Polygon>> = d.board.coppers().map(|layer| copper::of_net(d, l, layer, rail.net)).collect();
-        let bounds: Vec<Rect> = areas.iter().filter_map(|a| nihilo_geom::bounds(a)).collect();
-        let bounds = Rect::around(bounds.iter().flat_map(|b| [b.min, b.max])).expect("placed pins have pads");
-        let size = (bounds.max.0 - bounds.min.0) * (bounds.max.1 - bounds.min.1);
-        let lattice = Lattice::over(bounds, cell.max((size / MOST_CELLS).sqrt()));
-        let sheets: Vec<Sheet> = areas.iter().map(|a| Sheet::cut(a, &lattice)).collect();
         let mut pins: Vec<PinRef> = rail.loads.iter().map(|(r, _)| *r).chain(rail.feeds.iter().chain(&rail.probes).copied()).collect();
         pins.sort();
         pins.dedup();

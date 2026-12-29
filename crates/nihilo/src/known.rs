@@ -2,7 +2,7 @@
 
 use crate::outside::{Outside, outside};
 use crate::pieces::{self, Placed};
-use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_before, laid_out, means, played};
+use crate::stages::{Played, Sound, built, checked_board, currents_of, felt, keep_currents, laid_before, laid_out, means, played};
 use crate::weight::{Weight, weight};
 use crate::{small, solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
@@ -132,9 +132,8 @@ impl Known {
         let layout = self.layout.as_ref();
         if let Some(l) = layout {
             w.say("checking the board");
-            self.found.extend(nihilo_fab::drc(&self.shown.stated(d), l));
-            // What the source says itself. The rest is judged by the runs, below.
-            self.found.extend(nihilo_fab::remarks(d, l));
+            // By what the source says itself. The rest is judged by the runs, below.
+            self.found.extend(checked_board(&s.project, d, &self.shown, l));
             self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
             self.found.extend(self.enclosure.as_ref().map(|e| e.notes.clone()).unwrap_or_default());
             let there = Placed { design: d, layout: l, enclosure: self.enclosure.as_ref() };
@@ -156,7 +155,7 @@ impl Known {
         }
         // How warm it gets takes minutes on a large board, and whoever has to change it need not wait for them.
         tell(&self.found, &mut self.told, w);
-        let mut physics = physics(d, layout, &self.runs);
+        let Some(mut physics) = take(felt(&s.project, d, layout, &self.runs, w).map_err(Diags::from), &mut self.found) else { return };
         physics.said_of_ground = layout.and_then(|l| nihilo_fab::said_of_ground(d, &self.shown, l));
         self.found.extend(nihilo_physics::findings(d, &physics));
         self.physics = Some(physics);
