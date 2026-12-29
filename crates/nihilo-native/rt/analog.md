@@ -396,6 +396,9 @@ is promised anything: there every model looks for itself. Nor is anybody promise
 way, by so much within 10 ns: its curve may lead a millivolt past where it ends, and a comparator that was called there
 turned for nothing.
 
+`nh_circuit_volt_seconds()` is the integral of a voltage since the start, for converters that gather all through a
+conversion. What a step ends at is right to its tolerance, and so is this.
+
 Newton iterates until every node moves by less than 10 µV, and every sixth time goes half the
 way, so that no two points can send it to each other for ever. What is inside a capacitor whose
 capacitance depends on its voltage stops at 0 before it goes to the other side: from there the

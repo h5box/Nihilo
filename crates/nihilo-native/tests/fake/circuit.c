@@ -45,7 +45,7 @@ typedef struct node {
 /* `until`: everything before is counted. */
 typedef struct meter {
     nh_time until;
-    double min, max, volt_seconds, rises, falls;
+    double min, max, volt_seconds, rises, falls, before;
 } meter;
 
 typedef struct part_meter {
@@ -706,6 +706,14 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
     return volts_at(c, net, t);
 }
 
+double nh_circuit_volt_seconds(nh_circuit *c, nh_time t, int pin) {
+    int net = fake_pins[pin].net;
+    if (net < 0)
+        return 0;
+    measure(c, t);
+    return meters_of(c)[net].before + meters_of(c)[net].volt_seconds;
+}
+
 bool nh_circuit_is_small(void) {
     return false;
 }
@@ -789,7 +797,7 @@ void nh_circuit_reset_stats(nh_circuit *c, nh_time t) {
     measure(c, t);
     for (int i = 0; i < fake_net_count; i++) {
         double v = volts_at(c, i, t);
-        meters_of(c)[i] = (meter){t, v, v, 0, 0, 0};
+        meters_of(c)[i] = (meter){t, v, v, 0, 0, 0, meters_of(c)[i].before + meters_of(c)[i].volt_seconds};
     }
     for (int i = 0; i < fake_pin_count; i++) {
         const fake_pin *p = &fake_pins[i];

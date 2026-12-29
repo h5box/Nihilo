@@ -8701,6 +8701,25 @@ bool nh_circuit_is_small(void) {
     return false;
 }
 
+double nh_circuit_volt_seconds(nh_circuit *c, nh_time t, int pin) {
+    int net = nh_design.pin[pin].net, k = net < 0 ? -1 : nh_design.net[net].cluster;
+    if (k < 0)
+        return 0;
+    nh_circuit_changed();
+    catch_up(c, t);
+    if (is_supply(k))
+        settle_up(c, k, t);
+    set_clock(c, t);
+    const cluster_state *s = &cluster_of(c)[k];
+    if (!s->closed)
+        count_steps(c, k, earlier(t, s->end));
+    else
+        count_closed(c, k, t);
+    for (int form = 0; form < s->forms; form++)
+        settle_form(c, k, form);
+    return net_of(c)[net].integral_ever + net_of(c)[net].integral;
+}
+
 /* Every net is as good as the others here. */
 void nh_circuit_look_at(nh_circuit *c, int net) {
     (void)c, (void)net;
@@ -9021,6 +9040,7 @@ static void start_measuring(nh_circuit *c, nh_time t) {
         double v = net_volts(c, t, i);
         n->min = n->max = n->held_min = n->held_max = v;
         n->short_for = 0;
+        n->integral_ever += n->integral;
         n->integral = n->rise = n->fall = n->rises = n->falls = 0;
         n->settled_at = n->inside = NH_NEVER;
         n->lowest_high = ALWAYS;

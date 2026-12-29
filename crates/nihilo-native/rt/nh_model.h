@@ -250,6 +250,9 @@ void nh_pull(nh_part *p, int pin, nh_out pull);
 /* Logic level at the input cell, and the true voltage against ground. */
 bool nh_level(nh_part *p, int pin);
 double nh_volts(nh_part *p, int pin);
+/* Volts times seconds since the run began. The difference between two moments over the time between them is the mean,
+ * as a converter gives it that integrates for all of a conversion. */
+double nh_volt_seconds(nh_part *p, int pin);
 /* For a model that looks at a voltage again and again, though it is far from where anything would happen: asks for a
  * wake() when this pin has moved by so many V from where it is now. That wake() ends what was asked for all pins of the
  * part; one that nh_wake_at() has asked for does not. False: the circuit cannot tell, or shall not, as in `Exact`, and
