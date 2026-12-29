@@ -1,6 +1,6 @@
 pp-h-lab: part 89966725f297e7ab0596f898de8e0b350fdb1598 attacks and production test
-test a_gate_that_fills_slowly has been running for over 60 seconds
-test a_swing_around_zero ... FAILED
-test a_pin_that_shorts_the_supply ... FAILED
-test a_gate_that_fills_slowly ... ok
-test machines_of_another_reader has been running for over 60 seconds
+test patients::the_healthy_device_stands_it_late ... ok
+test odd::with_several_devices_in_a_row ... ok
+test patients::the_lamp_survives_everything_but_a_stronger_supply ... ok
+test patients::the_healthy_devices_stand_the_same ... ok
+test same::nobody_waits_any_more ... ok
