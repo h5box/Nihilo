@@ -1,4 +1,6 @@
-m-armdriver-faults: judge 018a4b5800364ab5f4a5d2c325d706264f9e6e25 examples/arm-driver faults --rounds 2
-building the device
-watching the sound device in 28 stories
-582 circuits in 16 images
+pp-i-pk1: part c114094e21e2f4b2e6b7cb9635c4d11a16e45a4f packages 1
+test what_is_switched_off_takes_something ... ok
+test what_looks_and_listens_gets_an_opening ... ok
+test what_nobody_can_order_is_refused ... ok
+test what_the_two_readers_can_differ_in ... ok
+test which_way_round_pads_run ... ok
