@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-229/638 attacks, about 64 min left, last miswire spk.P1 to V5 (5V) for good
-235/638 attacks, about 62 min left, last miswire spk.P1 to CHJ (5.5V) for good
-240/638 attacks, about 60 min left, last miswire spk.P2 to GND for 1s
-247/638 attacks, about 58 min left, last miswire spk.P2 to V5 (5V) for good
-253/638 attacks, about 57 min left, last miswire spk.P2 to charger (12.6V) for 1s
+279/638 attacks, `bus MOTION_SDA low for 1s` is under way for 5 min, last bus MOTION_SCL low for 1s while s9 takes 16W
+attacks: 279 of 638 runs after 47 min, waiting for `bus MOTION_SDA low for 1s` (6 min so far), `bus MOTION_SCL low for 1s` (5 min so far), `bus MOTION_SDA low for 1s while pullR takes 12W` (61 s so far) and 1 more
+attacks: 279 of 638 runs after 48 min, waiting for `bus MOTION_SDA low for 1s` (6 min so far), `bus MOTION_SCL low for 1s` (5 min so far), `bus MOTION_SDA low for 1s while pullR takes 12W` (2 min so far) and 1 more
+attacks: 279 of 638 runs after 48 min, waiting for `bus MOTION_SDA low for 1s` (7 min so far), `bus MOTION_SCL low for 1s` (6 min so far), `bus MOTION_SDA low for 1s while pullR takes 12W` (2 min so far) and 1 more
+attacks: 279 of 638 runs after 49 min, waiting for `bus MOTION_SDA low for 1s` (7 min so far), `bus MOTION_SCL low for 1s` (6 min so far), `bus MOTION_SDA low for 1s while pullR takes 12W` (3 min so far) and 1 more
