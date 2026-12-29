@@ -1,0 +1,15 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,12.00,-,V,-,2
+voltage_range,7.00,-,13.50,V,-,2
+start_voltage,-,-,6.00,V,; on/off,2
+current,-,0.14,-,A,; 12.00V 25C 65%RH after 5min,2
+power,-,1.68,-,W,; 12.00V 25C 65%RH after 5min,2
+speed,-,5500,-,rpm,; +-10% 12.00V 25C 65%RH after 5min,2
+airflow,-,-,13.40,CFM,; 12.00V AMCA 0.14A,2
+pressure,-,-,4.84,mmH2O,; 12.00V AMCA 0.14A,2
+noise,-,-,37.70,dB,; dB(A) 12.00V 1.0M 18dB anechoic CNS8753/ISO3744/ISO7779,2
+tach_pulses,-,-,-,-,-,-
+pwm_frequency,-,-,-,-,-,-
+life,-,30000,-,h,; MTTF 90% conf 25C 5%-95%RH,2
+mass,-,-,-,-,-,-
+hole_distance,39.7,40,40.3,mm,; 40+-0.3mm both sides,5

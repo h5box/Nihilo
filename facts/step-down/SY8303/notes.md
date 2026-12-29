@@ -1,0 +1,10 @@
+- Source is Silergy `AN_SY8303 Rev. 0.9A` via LCSC mirror (9 pages); no date is printed on the pages, while PDF metadata lists Title `AN_SY8303 Rev0.9 20151022` and CreationDate `2016-01-07`. Note this is SY8303 (`SY8303AIC`), not SY8303A (`SY8303AAIC`).
+- Absolute maximum `IN to GND` (40 V) equals recommended operating max (40 V) with zero headroom; `BS` is rated only as `BS-LX` 4 V.
+- `PD = 2 W` at TA = 25 C and `θJA = 60.2 C/W` (p2) are printed on a JEDEC 51-3 low-effective 4-layer board; `θJC = 11.2 C/W` is measured at pin 2 (`FS`, Note 2 p3) and TSOT23-8 has no bottom pad, so `theta_jc_bottom` is `-`.
+- `EN High Threshold` (`VENH`) is 1.5 V in MAX and `EN Low threshold` (`VENL`) is 0.6 V in MIN (p3), so they are recorded as `enable_rise`/`enable_fall` per `forms.md`. `EN` must not float (p7 suggests a 1 Mohm pull-down if driven by high-Z).
+- `Input UVLO threshold` (`VUVLO`) is 4.35 V max without specifying rising or falling (recorded as `lockout_rise`); hysteresis is 0.2 V typ.
+- Oscillator accuracy at `RFS=200k` (0.5 MHz typ) is `-15` to `+15 %FOSC`; formula on p2 is `Fsw=10^5/RFS` kHz (RFS in kohm).
+- `light_load` is `-` because text only says "ultra low quiescent operating" without naming pulse skipping, PFM, or fixed frequency. `IQ` is measured at `IOUT=0, VFB=VREF*105%`.
+- `overload` is set to `hiccup` from the p5 short-circuit waveforms (periodic ~10 ms bursts recovering cleanly); p1 text only states "Cycle-by-cycle peak current limitation" and "Short circuit protection".
+- `output_capacitor` is `>= 22 uF` ceramic (p6) with no recommended inductor value or fixed-VOUT BOM table; p3 test header uses `COUT = 47uF` at `VIN = 12V, VOUT = 5V`.
+- Package drawing (p8) has no recommended land pattern; `reel 3000` comes from the Carrier Tape & Reel table on p9. `FB Input Current` is printed `-50` to `50 nA` at `VFB=VCC` (recorded magnitude `50 nA` most).

@@ -1,0 +1,8 @@
+- Ambient ratings: `ID = 203 A` and `PD = 200 W` are at `TC = 25 °C` (`RθJC = 0.75 °C/W`); `amps = 28 A`, `watts = 3.8 W`, and `theta-ja = 39 °C/W` are steady-state `TA = 25 °C` ratings on FR4 with a `650 mm²`, 2 oz. Cu pad (Note 2, p.1).
+- Embedded outline: p.6 is mechanical case outline `98AON24855H` Issue D (`DATE 15 DEC 2026`, `CASE 506EZ`, `DFN-5, 4.90x5.90x1.00, 1.27P`), bundled inside `NTMFS6H800N/D` Rev. 3 (`September, 2023`).
+- Missing tabulated items: p.2 section title mentions `GATE RESISTANCE` but prints no `RG` row; no `RDS(on)` at `TJ > 100 °C` is tabulated (only normalized curve Fig. 5 on p.3).
+- Package current limit: `IDM = 900 A` is at `TA = 25 °C, tp = 10 µs`; Fig. 11 (SOA, p.4) draws a flat `Package Limit` line at ~900 A, with no separate continuous `case_amps_package` rating printed.
+- Package outline `DFN5`: `pads = 5` (1–3 S, 4 G, EP=5 D per schematic/drawing, though bottom view labels `8X b` covering the 4 drain-side edge fingers). `D` (`5.00/5.15/5.30 mm`) includes side tie-bar protrusions beyond body `D1` (`4.70/4.90/5.10 mm`); `G` (`0.51/0.575/0.71 mm`) is the drain-pad edge step; `k = 1.10/1.20/1.40 mm`; `M = 3.00/3.40/3.80 mm`.
+- Recommended footprint: `land_below_across`/`land_below_along` give the main pad (`4.53 x 4.56 mm`); the drawing also adds side ears (`2X 0.50 x 0.91 mm`), a top notch (`2X 0.25 mm`, `2X 1.53 mm` from center), and split heights (`3.20` and `1.33 mm`).
+- Column/range choices: single-column Maximum Ratings (`IS = 166 A`, `ID = 203 A` at `TC = 25 °C`) are placed in `typical` per rule 4; `ambient` in `source.csv` is `-` because only `TJ, Tstg = -55 to +175 °C` is printed.
+- Gate protection: schematic on p.1 shows no gate-source protection diode and text mentions none (`gate_diode = no`).

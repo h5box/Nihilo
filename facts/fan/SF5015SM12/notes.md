@@ -1,0 +1,9 @@
+- Official SHENG FENG Electronics (胜丰電子有限公司) approval sheet `SF190511` Rev A (`2019-05-11`), fetched via LCSC permanent URL for `C729751`; prints model with a space as `SF 5015SM12` (and typo `Mode1 No.` on p.2).
+- Contradiction on lead wires and termination: p.3 §2.0 lists `24#300AVG 240mm` (typo for AWG) with a `2.54 白色反端 2P` connector (Red=VCC, Black=GND), whereas the p.5 drawing shows bare stripped ends (`5±1 mm`) and `300±10 mm` wire length.
+- `pins.csv` uses the p.3 connector order (1=Red/VCC `PLUS`, 2=Black/GND `MINUS`). Pages 6–8 (PWM/FG/RD) are generic boilerplate; p.3 item 20 states `PWM function: NO`, and no TACH/FG wire is fitted, so `tach_pulses` and `pwm_frequency` are `-`.
+- `speed` is printed `5500±10%RPM` (tolerance kept in condition; not computed into least/most). `airflow`, `pressure`, and `noise` are labeled Max (`最大`) on p.2 so placed in `most`; `noise` is `37.70Db-A` (A-weighted).
+- Sleeve bearing (`含油轴承`), 7 blades, 4 poles, CCW rotation viewed from blade side; no lock, polarity, or over-current protection, no soft start.
+- Mounting holes on p.5: 4× `ø4.4±0.2 mm` through-holes (with `ø6.1±0.2 mm` recess) at `40±0.3 mm` pitch on both sides.
+- Storage temperature is `-30°C..+85°C` (p.3); insulation resistance `10MΩ` at 500 VDC/min; dielectric strength `5Ma Max.` (typo for mA) at 500 VAC/min; IP X0.
+- The JLCPCB OSS mirror (same 11 pages, sha256 `0d6f8926...`) redacts contact details on p.2 and p.5; the LCSC PDF retains the unredacted original.
+- Pages 10–11 (CE/FCC certificates from BCTC, 2018-06-27) list `12032 DC48V B2 BLOWER` and `SFH...` models only; `SF5015SM12` is not listed on them.
