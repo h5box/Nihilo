@@ -1,0 +1,96 @@
+judge 27039c14d1e65984a87046804aa754fc1c1341d6 examples/blower/grip fab
+stopped, code stopped, 7824 s
+
+warning[S006]: gate.EN_UVLO left the guaranteed level 1 times in `short-while-it-closes` without switching
+warning[S006]: mcu.PD6 left the guaranteed level 1 times in `short-in-a-run` without switching
+warning[S006]: mcu.PC0 left the guaranteed level 1 times in `levels` without switching
+warning[S006]: mcu.PC6 left the guaranteed level 2 times in `too-empty-to-begin` without switching
+warning[S006]: mcu.PC7 left the guaranteed level 1 times in `plug-pulled-and-put-back` without switching
+warning[S006]: mcu.PD2 left the guaranteed level 1 times in `plug-pulled-and-put-back` without switching
+warning[F029]: with all that `amps` says, copper of GND carries 69.22A per mm of width at (2.3, 65.0) on the solder side and burns off the board after 64.51ms; 2 more ways are too warm
+warning[P001]: if the worst second of a scenario lasted: qa gets 239 C hot in a room of 40 C, its limit is 150 C, too hot after 21 s
+warning[P001]: if the worst second of a scenario lasted: qb gets 218 C hot in a room of 40 C, its limit is 150 C, too hot after 31 s
+warning[P001]: if the worst second of a scenario lasted: shunt gets 214 C hot in a room of 40 C, its limit is 170 C, too hot after 45 s
+warning[P001]: if the worst second of a scenario lasted: the board gets 238 C hot at 4 mm 68 mm, its limit is 130 C, too hot after 13 s
+warning[P001]: if the worst second of a scenario lasted: 32 parts get too hot by heat that is not their own: sw 150 C of 70, cvs 183 C of 125, cpump 180 C of 125 and 29 more; most of it comes from qa (1.72 W), qb (1.62 W), shunt (1.46 W); the first is too hot after 8 s
+warning[P013]: C1P is made for 12A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: C1M is made for 12A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: C2P is made for 12A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: C3P is made for 12A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: VSYS is made for 1A, and 72.7mA is the most that any scenario brings (`waits-until-it-is-cooler`): P001, P002 and P003 have judged no more than that
+warning[P012]: power.BATP carries 26.72A in its worst second, its contact is made for 13A for good
+warning[P012]: power.BATM carries 26.72A in its worst second, its contact is made for 13A for good
+warning[P012]: power.MOTM carries 26.72A in its worst second, its contact is made for 13A for good
+warning[P012]: power.MOTP carries 26.63A in its worst second, its contact is made for 13A for good
+warning[P004]: the high level of ALLOW is 1.87V, only 469.7mV above the 1.4V that chg.EN asks for at least
+warning[P004]: the low level of LINK_RX is 450.8mV, only 313.2mV below the 764mV that mcu.PD6 asks for at most
+what takes power: 47 of 53 runs
+what takes power: 48 of 53 runs
+what takes power: 49 of 53 runs
+what takes power: 50 of 53 runs
+what takes power: 51 of 53 runs
+what takes power: 52 of 53 runs
+looking for the scenarios that show what the world does
+what the world does: 0 of 12 runs after 30 s, waiting for `drive.air` (30 s so far), `drive.reckons` (30 s so far), `drop.there` (30 s so far) and 1 more
+what the world does: 1 of 12 runs
+what the world does: 1 of 12 runs after 72 s, waiting for `drive.air` (72 s so far), `drive.reckons` (72 s so far), `drop.there` (72 s so far) and 1 more
+what the world does: 2 of 12 runs
+what the world does: 3 of 12 runs
+what the world does: 4 of 12 runs
+what the world does: 5 of 12 runs
+what the world does: 6 of 12 runs
+what the world does: 7 of 12 runs
+what the world does: 7 of 12 runs after 3 min, waiting for `drive.air` (3 min so far), `drive.reckons` (3 min so far), `leads.bridge` (41 s so far) and 1 more
+what the world does: 8 of 12 runs
+what the world does: 9 of 12 runs
+what the world does: 9 of 12 runs after 4 min, waiting for `drive.air` (4 min so far), `drive.reckons` (4 min so far), `warm.connected` (30 s so far)
+what the world does: 10 of 12 runs
+what the world does: 10 of 12 runs after 4 min, waiting for `drive.air` (4 min so far), `drive.reckons` (4 min so far)
+what the world does: 10 of 12 runs after 5 min, waiting for `drive.air` (5 min so far), `drive.reckons` (5 min so far)
+what the world does: 10 of 12 runs after 5 min, waiting for `drive.air` (5 min so far), `drive.reckons` (5 min so far)
+what the world does: 10 of 12 runs after 6 min, waiting for `drive.air` (6 min so far), `drive.reckons` (6 min so far)
+what the world does: 10 of 12 runs after 6 min, waiting for `drive.air` (6 min so far), `drive.reckons` (6 min so far)
+what the world does: 11 of 12 runs
+what the world does: 11 of 12 runs after 7 min, waiting for `drive.reckons` (7 min so far)
+what the world does: 11 of 12 runs after 7 min, waiting for `drive.reckons` (7 min so far)
+what the world does: 11 of 12 runs after 8 min, waiting for `drive.reckons` (8 min so far)
+what the world does: 11 of 12 runs after 8 min, waiting for `drive.reckons` (8 min so far)
+what the world does: 11 of 12 runs after 9 min, waiting for `drive.reckons` (9 min so far)
+what the world does: 11 of 12 runs after 9 min, waiting for `drive.reckons` (9 min so far)
+what the world does: 11 of 12 runs after 10 min, waiting for `drive.reckons` (10 min so far)
+what the world does: 11 of 12 runs after 10 min, waiting for `drive.reckons` (10 min so far)
+what the world does: 11 of 12 runs after 11 min, waiting for `drive.reckons` (11 min so far)
+what the world does: 11 of 12 runs after 11 min, waiting for `drive.reckons` (11 min so far)
+what the world does: 11 of 12 runs after 12 min, waiting for `drive.reckons` (12 min so far)
+what the world does: 11 of 12 runs after 12 min, waiting for `drive.reckons` (12 min so far)
+what the world does: 11 of 12 runs after 13 min, waiting for `drive.reckons` (13 min so far)
+what the world does: 11 of 12 runs after 13 min, waiting for `drive.reckons` (13 min so far)
+what the world does: 11 of 12 runs after 14 min, waiting for `drive.reckons` (14 min so far)
+what the world does: 11 of 12 runs after 14 min, waiting for `drive.reckons` (14 min so far)
+what the world does: 11 of 12 runs after 15 min, waiting for `drive.reckons` (15 min so far)
+what the world does: 11 of 12 runs after 15 min, waiting for `drive.reckons` (15 min so far)
+what the world does: 11 of 12 runs after 16 min, waiting for `drive.reckons` (16 min so far)
+what the world does: 11 of 12 runs after 16 min, waiting for `drive.reckons` (16 min so far)
+what the world does: 11 of 12 runs after 17 min, waiting for `drive.reckons` (17 min so far)
+what the world does: 11 of 12 runs after 17 min, waiting for `drive.reckons` (17 min so far)
+what the world does: 11 of 12 runs after 18 min, waiting for `drive.reckons` (18 min so far)
+what the world does: 11 of 12 runs after 18 min, waiting for `drive.reckons` (18 min so far)
+what the world does: 11 of 12 runs after 19 min, waiting for `drive.reckons` (19 min so far)
+what the world does: 11 of 12 runs after 19 min, waiting for `drive.reckons` (19 min so far)
+what the world does: 11 of 12 runs after 20 min, waiting for `drive.reckons` (20 min so far)
+what the world does: 11 of 12 runs after 20 min, waiting for `drive.reckons` (20 min so far)
+what the world does: 11 of 12 runs after 21 min, waiting for `drive.reckons` (21 min so far)
+what the world does: 11 of 12 runs after 21 min, waiting for `drive.reckons` (21 min so far)
+what the world does: 11 of 12 runs after 22 min, waiting for `drive.reckons` (22 min so far)
+what the world does: 11 of 12 runs after 22 min, waiting for `drive.reckons` (22 min so far)
+what the world does: 11 of 12 runs after 23 min, waiting for `drive.reckons` (23 min so far)
+what the world does: 11 of 12 runs after 23 min, waiting for `drive.reckons` (23 min so far)
+what the world does: 11 of 12 runs after 24 min, waiting for `drive.reckons` (24 min so far)
+what the world does: 11 of 12 runs after 24 min, waiting for `drive.reckons` (24 min so far)
+what the world does: 11 of 12 runs after 25 min, waiting for `drive.reckons` (25 min so far)
+what the world does: 11 of 12 runs after 25 min, waiting for `drive.reckons` (25 min so far)
+what the world does: 11 of 12 runs after 26 min, waiting for `drive.reckons` (26 min so far)
+what the world does: 11 of 12 runs after 26 min, waiting for `drive.reckons` (26 min so far)
+what the world does: 11 of 12 runs after 27 min, waiting for `drive.reckons` (27 min so far)
+what the world does: 11 of 12 runs after 27 min, waiting for `drive.reckons` (27 min so far)
+what the world does: 11 of 12 runs after 28 min, waiting for `drive.reckons` (28 min so far)
