@@ -1,0 +1,55 @@
+// The curves "Forward Current VS. Forward Voltage", page 5 of each document, at 1, 5 and 20 mA, as well as one can read them.
+use world/bench-supply
+use world/bench-load
+use led/indicator
+
+device Test {
+    net GND ground
+    net V5 5V
+    net LY
+    net LG
+    net LB
+    V5 -- dy: Led(yellow) -- LY
+    V5 -- dg: Led(yellow-green) -- LG
+    V5 -- db: Led(blue) -- LB
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        iy: BenchLoad
+        iy.P -- LY
+        iy.N -- GND
+        ig: BenchLoad
+        ig.P -- LG
+        ig.N -- GND
+        ib: BenchLoad
+        ib.P -- LB
+        ib.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario curves for 60ms {
+    set s.volts 5V
+    set iy.amps 1mA
+    set ig.amps 1mA
+    set ib.amps 1mA
+    // 1.87 V, 1.89 V and 2.62 V below the supply.
+    expect volts LY 3.12V..3.15V from 10ms to 20ms
+    expect volts LG 3.1V..3.13V from 10ms to 20ms
+    expect volts LB 2.36V..2.41V from 10ms to 20ms
+    at 20ms set iy.amps 5mA
+    at 20ms set ig.amps 5mA
+    at 20ms set ib.amps 5mA
+    // 1.94 V, 1.94 V and 2.76 V.
+    expect volts LY 3.05V..3.08V from 30ms to 40ms
+    expect volts LG 3.04V..3.07V from 30ms to 40ms
+    expect volts LB 2.21V..2.27V from 30ms to 40ms
+    at 40ms set iy.amps 20mA
+    at 40ms set ig.amps 20mA
+    at 40ms set ib.amps 20mA
+    // 2.01 V, 2.01 V and 3.02 V.
+    expect volts LY 2.98V..3.01V from 50ms
+    expect volts LG 2.98V..3.01V from 50ms
+    expect volts LB 1.96V..2.02V from 50ms
+}

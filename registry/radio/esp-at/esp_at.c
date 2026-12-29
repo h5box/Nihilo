@@ -1,9 +1,9 @@
 /* A module that runs Espressif's ESP-AT firmware, as whoever is at its serial port gets to know it.
  *
  * What it says and when follows the ESP-AT user guide (https://docs.espressif.com/projects/esp-at): the commands
- * below as a station with one TCP connection or one to a broker of MQTT. The guide has no times and does not show empty
- * lines; those of the times that are not in the package are estimates here and marked. Every other command ends in a
- * fault, for the firmware may well know it. */
+ * below as a station with one TCP connection, which it opens or waits for, or one to a broker of MQTT. The guide has no
+ * times and does not show empty lines; those of the times that are not in the package are estimates here and marked.
+ * Every other command ends in a fault, for the firmware may well know it. */
 #include "nh_net.h"
 
 #include <assert.h>
@@ -18,6 +18,7 @@ enum {
     REPORT = 2920,  /* same place: most bytes behind one +IPD */
     SENDING = 8192, /* guide, AT+CIPSEND */
     ARGS = 10,
+    CALLS_FROM = 49152,  /* the port of a caller, whom nobody here asks: the first of those that anybody may take */
     MQTT_TOPICS = 10,    /* guide, AT+MQTTSUB */
     MQTT_LONGEST = 1024, /* bytes of a message; the firmware has more */
 };
@@ -100,6 +101,10 @@ typedef struct modem {
     bool open, ended, passive, reported, owes; /* ended: by the other side, unread bytes are left */
     char remote[65];
     uint16_t port, local_port;
+    /* AT+CIPMUX=1, AT+CIPSERVER. The only connection has the number 0 then. */
+    bool several, only_one, called; /* called: the other side has opened it */
+    uint16_t serves;                /* at this port, 0: nobody may call */
+    uint32_t caller;
     uint16_t got;
     uint8_t window[WINDOW];
 
@@ -171,6 +176,8 @@ static uint16_t station(nh_part *p) {
 static void transmit(nh_part *p, modem *m, nh_packet *packet) {
     packet->station = station(p);
     packet->network = m->network;
+    if (m->called && packet->kind >= NH_NET_OPENED && !packet->address)
+        packet->address = m->caller;
     nh_net_send(p, packet);
     m->shows = nh_now(p) + QUIET;
     nh_time from = m->sends_until > nh_now(p) ? m->sends_until : nh_now(p);
@@ -192,6 +199,11 @@ static void seek(nh_part *p, modem *m) {
     transmit(p, m, &packet);
 }
 
+/* Guide, "AT Messages": the number of the connection stands in front if there may be several. */
+static void say_of_link(nh_part *p, modem *m, const char *what) {
+    say(p, m, m->several ? "0,%s\r\n" : "%s\r\n", what);
+}
+
 static void connection_over(nh_part *p, modem *m) {
     if (!m->open)
         return;
@@ -200,7 +212,7 @@ static void connection_over(nh_part *p, modem *m) {
     m->ended = m->passive && m->got;
     if (!m->ended) {
         m->got = 0;
-        say(p, m, "CLOSED\r\n");
+        say_of_link(p, m, "CLOSED");
     }
 }
 
@@ -269,13 +281,13 @@ static void hand_over(nh_part *p, modem *m) {
     if (m->passive) {
         if (m->got && !m->reported) {
             m->reported = true;
-            say(p, m, "\r\n+IPD,%d\r\n", m->got);
+            say(p, m, m->several ? "\r\n+IPD,0,%d\r\n" : "\r\n+IPD,%d\r\n", m->got);
         }
         return;
     }
     while (m->got && m->waiting < REPORT) {
         uint16_t count = m->got < REPORT ? m->got : REPORT;
-        say(p, m, "\r\n+IPD,%d:", count);
+        say(p, m, m->several ? "\r\n+IPD,0,%d:" : "\r\n+IPD,%d:", count);
         put(p, m, m->window, count);
         take(m, count);
     }
@@ -325,6 +337,22 @@ static long long whole(const args *a, int i, long long low, long long high, long
     char *end;
     long long v = strtoll(a->text[i], &end, 10);
     return a->quoted[i] || *end || v < low || v > high ? -1 : v;
+}
+
+/* With AT+CIPMUX=1 the number of a connection stands first and is taken away here; `all` stands for each of them.
+ * False: there is no such connection. */
+static bool is_link(const modem *m, args *a, long long all) {
+    if (!m->several)
+        return true;
+    long long link = whole(a, 0, 0, 5, -1);
+    if (link != 0 && (link != all || link < 0))
+        return false;
+    a->count--;
+    for (int i = 0; i < a->count; i++) {
+        a->text[i] = a->text[i + 1];
+        a->quoted[i] = a->quoted[i + 1];
+    }
+    return true;
 }
 
 static bool is_text(const args *a, int i, size_t most) {
@@ -409,6 +437,10 @@ static bool join(nh_part *p, modem *m, args *a) {
 }
 
 static bool open_connection(nh_part *p, modem *m, args *a) {
+    if (m->several) {
+        nh_fault(p, "AT+CIPSTART with AT+CIPMUX=1: this model opens a connection only while it is the only one");
+        return false;
+    }
     long long port = whole(a, 2, 1, 65535, -1), patience = whole(a, 5, 0, 60000, 0);
     if (!is_text(a, 0, 6) || !is_text(a, 1, 64) || port < 0 || patience < 0)
         return false;
@@ -438,6 +470,8 @@ static bool send_bytes(nh_part *p, modem *m, args *a) {
         nh_fault(p, "AT+CIPSEND without a length: this model has no passthrough mode");
         return false;
     }
+    if (!is_link(m, a, -1))
+        return false;
     long long count = whole(a, 0, 1, SENDING, -1);
     if (count < 0 || !m->open)
         return false;
@@ -449,19 +483,102 @@ static bool send_bytes(nh_part *p, modem *m, args *a) {
     return true;
 }
 
-static bool close_connection(nh_part *p, modem *m) {
-    if (!m->open && !m->ended)
+static bool close_connection(nh_part *p, modem *m, args *a) {
+    if (!is_link(m, a, 5) || a->count || (!m->open && !m->ended))
         return false;
     if (m->open)
         tell(p, m, NH_NET_CLOSE);
     m->open = m->ended = m->reported = m->owes = false;
     m->got = 0;
-    say(p, m, "CLOSED\r\n");
+    say_of_link(p, m, "CLOSED");
     good(p, m);
     return true;
 }
 
+/* 0 for nobody: a server that is there stays, and so does its connection unless `all` go. */
+static bool serve(nh_part *p, modem *m, args *a) {
+    long long on = whole(a, 0, 0, 1, -1);
+    if (on < 0 || !m->several || a->count > (on ? 5 : 2))
+        return false;
+    if (!on) {
+        long long all = whole(a, 1, 0, 1, 0);
+        if (all < 0 || !m->serves)
+            return false;
+        m->serves = 0;
+        if (all && m->open)
+            tell(p, m, NH_NET_CLOSE);
+        if (all && (m->open || m->ended)) {
+            m->open = m->ended = m->reported = m->owes = false;
+            m->got = 0;
+            say_of_link(p, m, "CLOSED");
+        }
+        good(p, m);
+        return true;
+    }
+    long long port = whole(a, 1, 1, 65535, 333);
+    if (port < 0 || m->serves || (a->count > 2 && !is_text(a, 2, 6)))
+        return false;
+    if (a->count > 3 || (a->count > 2 && strcmp(a->text[2], "TCP") != 0)) {
+        nh_fault(p, "AT+CIPSERVER with more than a port and \"TCP\": this model knows no other");
+        return false;
+    }
+    if (m->mqtt.line != CUT) {
+        nh_fault(p, "AT+CIPSERVER while the client of MQTT is connected: this model has one connection for both");
+        return false;
+    }
+    m->serves = (uint16_t)port;
+    good(p, m);
+    return true;
+}
+
+/* So far only for one: the guide does not say what a second one gets, and here nobody listens for it. */
+static bool most_callers(nh_part *p, modem *m, args *a) {
+    long long most = whole(a, 0, 1, 5, -1);
+    if (most < 0 || a->count != 1)
+        return false;
+    if (most != 1) {
+        nh_fault(p, "AT+CIPSERVERMAXCONN=%lld: this model has one connection", most);
+        return false;
+    }
+    m->only_one = true;
+    good(p, m);
+    return true;
+}
+
+static bool several(nh_part *p, modem *m, args *a) {
+    long long on = whole(a, 0, 0, 1, -1);
+    if (on < 0 || a->count != 1 || m->open || m->ended || (!on && m->serves))
+        return false;
+    m->several = on;
+    good(p, m);
+    return true;
+}
+
+/* Somebody has called at `address`; the caller tells its own as `gateway`. */
+static void somebody_calls(nh_part *p, modem *m, const nh_packet *n) {
+    nh_packet answer = {.kind = NH_NET_REFUSED, .address = n->gateway};
+    if (n->port != m->serves || !m->serves || n->address != m->address || m->open || m->ended) {
+        transmit(p, m, &answer);
+        return;
+    }
+    if (!m->only_one)
+        nh_note_once(p, "called without AT+CIPSERVERMAXCONN=1: the firmware would let in five, this model lets in one");
+    m->open = m->called = true;
+    m->ended = m->reported = m->owes = false;
+    m->got = 0;
+    m->caller = n->gateway;
+    snprintf(m->remote, sizeof m->remote, "%u.%u.%u.%u", m->caller >> 24, m->caller >> 16 & 255, m->caller >> 8 & 255,
+             m->caller & 255);
+    m->port = CALLS_FROM;
+    m->local_port = n->port;
+    answer.kind = NH_NET_OPENED;
+    transmit(p, m, &answer);
+    say_of_link(p, m, "CONNECT");
+}
+
 static bool read_bytes(nh_part *p, modem *m, args *a) {
+    if (!is_link(m, a, -1))
+        return false;
     long long most = whole(a, 0, 1, 0x7fffffff, -1);
     if (most < 0 || !m->passive || !m->got)
         return false;
@@ -474,12 +591,14 @@ static bool read_bytes(nh_part *p, modem *m, args *a) {
     make_room(p, m);
     if (m->ended && !m->got) {
         m->ended = false;
-        say(p, m, "CLOSED\r\n");
+        say_of_link(p, m, "CLOSED");
     }
     return true;
 }
 
 static bool receive_type(nh_part *p, modem *m, args *a) {
+    if (!is_link(m, a, 5))
+        return false;
     long long type = whole(a, 0, 0, 1, -1);
     if (type < 0 || whole(a, 1, 0, 1, 0) < 0)
         return false;
@@ -545,13 +664,15 @@ static bool query(nh_part *p, modem *m, const char *name) {
         show_address(p, m, "netmask", m->mask);
     } else if (!strcmp(name, "CIPSTATE")) {
         if (m->open)
-            say(p, m, "+CIPSTATE:0,\"TCP\",\"%s\",%d,%d,0\r\n", m->remote, m->port, m->local_port);
+            say(p, m, "+CIPSTATE:0,\"TCP\",\"%s\",%d,%d,%d\r\n", m->remote, m->port, m->local_port, m->called);
     } else if (!strcmp(name, "CIPRECVLEN")) {
         say(p, m, "+CIPRECVLEN:%d,,,,\r\n", m->got);
     } else if (!strcmp(name, "CWMODE")) {
         say(p, m, "+CWMODE:%d\r\n", m->mode);
     } else if (!strcmp(name, "CIPMUX")) {
-        say(p, m, "+CIPMUX:0\r\n");
+        say(p, m, "+CIPMUX:%d\r\n", m->several);
+    } else if (!strcmp(name, "CIPSERVER")) {
+        say(p, m, m->serves ? "+CIPSERVER:1,%d,\"TCP\",0,0\r\n" : "+CIPSERVER:0\r\n", m->serves);
     } else if (!strcmp(name, "CIPRECVTYPE")) {
         say(p, m, "+CIPRECVTYPE:0,%d\r\n", m->passive);
     } else if (!strcmp(name, "SYSSTORE")) {
@@ -606,8 +727,12 @@ static bool obey(nh_part *p, modem *m, char *line) {
         return open_connection(p, m, &a);
     if (!strcmp(name, "CIPSEND"))
         return send_bytes(p, m, &a);
-    if (!strcmp(name, "CIPCLOSE") && does)
-        return close_connection(p, m);
+    if (!strcmp(name, "CIPCLOSE") && does != m->several)
+        return close_connection(p, m, &a);
+    if (!strcmp(name, "CIPSERVER") && sets)
+        return serve(p, m, &a);
+    if (!strcmp(name, "CIPSERVERMAXCONN") && sets)
+        return most_callers(p, m, &a);
     if (!strcmp(name, "CIPRECVDATA") && sets)
         return read_bytes(p, m, &a);
     if (!strcmp(name, "CIPRECVTYPE") && sets)
@@ -626,11 +751,8 @@ static bool obey(nh_part *p, modem *m, char *line) {
         m->saved.no_autoconn = fine ? !v : m->saved.no_autoconn;
         return fine;
     }
-    if (!strcmp(name, "CIPMUX") && sets && a.count == 1 && !strcmp(a.text[0], "0")) {
-        if (!m->open)
-            good(p, m);
-        return !m->open;
-    }
+    if (!strcmp(name, "CIPMUX") && sets)
+        return several(p, m, &a);
     if (!strcmp(name, "GMR") && does) {
         version(p, m);
         return true;
@@ -843,7 +965,7 @@ static void opening_over(nh_part *p, modem *m, bool opened) {
         return;
     }
     m->open = true;
-    m->ended = m->reported = m->owes = false;
+    m->ended = m->reported = m->owes = m->called = false;
     m->got = 0;
     m->local_port = m->local_port ? m->local_port + 1 : 49152; /* first of those that nobody has given out */
     say(p, m, "CONNECT\r\n");
@@ -880,6 +1002,10 @@ static void radio(nh_part *p, void *state, const uint8_t *bytes, size_t length) 
         return;
     } else if (n.kind == NH_NET_LEAVE) {
         network_gone(p, m, true);
+    } else if (n.kind == NH_NET_OPEN) {
+        somebody_calls(p, m, &n);
+    } else if (m->called && n.gateway && n.gateway != m->caller) {
+        return; /* from one who has been refused */
     } else if (n.kind == NH_NET_OPENED) {
         opening_over(p, m, true);
     } else if (n.kind == NH_NET_REFUSED || n.kind == NH_NET_NO_HOST) {

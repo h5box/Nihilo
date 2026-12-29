@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,EVISUN,-,-,-,-,1
+all,title,DC-DC 模块电源 B_S-1WR3 系列,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.0,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/c319f7eb60cbe36257d5851eb6174fa0.pdf?productCode=C7465191,-,-,-,-,-
+all,sha256,8de05359b350dbea96135a17e68edb03c15a7522e9f331e38be8a34f3ce023d5,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,B2405S-1WR3,SIP-4,-40C..105C,-,-,2
+all,number,B2403S-1WR3,SIP-4,-40C..105C,-,output_voltage=3.3V,2
+all,number,B2409S-1WR3,SIP-4,-40C..105C,-,output_voltage=9V,2
+all,number,B2412S-1WR3,SIP-4,-40C..105C,-,output_voltage=12V,2
+all,number,B2415S-1WR3,SIP-4,-40C..105C,-,output_voltage=15V,2
+all,number,B2424S-1WR3,SIP-4,-40C..105C,-,output_voltage=24V,2

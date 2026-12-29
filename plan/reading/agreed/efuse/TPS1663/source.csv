@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS1663x 60V, 6A eFuse with Adjustable Output Power Limiting",-,-,-,-,1
+all,document,SLVSET9G,-,-,-,-,1
+all,revision,G,-,-,-,-,1
+all,date,April 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps1663.pdf,-,-,-,-,-
+all,sha256,8f91a0db2daf2da35abd335420ff9f8b4ac9a99c93dac93e215e0a75e9a866fe,-,-,-,-,-
+all,pages,48,-,-,-,-,-
+all,number,TPS16630PWPR,PWP,-40C..125C,reel 2000,-,36
+all,number,TPS16630RGER,RGE,-40C..125C,reel 3000,-,36
+all,number,TPS16630PWPT,PWP,-40C..125C,reel 250,-,36
+all,number,TPS16630RGET,RGE,-40C..125C,reel 250,-,36
+all,number,TPS16632RGER,VQFN-24,-40C..125C,reel 3000,clamp_voltage=39V,36
+all,number,TPS16632RGET,VQFN-24,-40C..125C,reel 250,clamp_voltage=39V,36
+all,number,TPS16637PWPR,HTSSOP-20,-40C..125C,reel 2000,-,36
+all,number,TPS16637RGER,VQFN-24,-40C..125C,reel 3000,-,36

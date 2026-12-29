@@ -242,7 +242,7 @@ def footprint(product, pads, marked):
         if standing(product):
             notes = ["Holes and copper are estimates: %s mm more than the widest lead, and a ring around it. Seen from its front lead 1 is on the left; the tab is behind, in the air." % plain(WIRE_ROOM)]
         return ["pad %s tht %s %s x %s at %s 0mm drill %s" % (pad, "rect" if pad == marked else "oval", mm(ring), mm(ring), mm(first + i * pitch), mm(drill)) for i, pad in enumerate(pads)] + [
-            "pin1 %s 0mm" % mm(first - ring / 2 - 0.7)], notes
+            "pin1 %s 0mm" % mm((first - ring / 2 - 0.7) * (-1 if marked == pads[-1] and len(pads) == 2 else 1))], notes
     found, drawn = rows(product, pads)
     if drawn:
         out = (product.size("land_centres") or 0) / 2 + (product.size("land_length") or 0) / 2

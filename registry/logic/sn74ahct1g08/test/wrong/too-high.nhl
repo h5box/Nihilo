@@ -1,0 +1,21 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use logic/sn74ahct1g08
+use world/bench-supply
+
+device Wrong {
+    net MAIN 7.7V
+    net GND ground
+    u: Sn74ahct1g08
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.A -- GND
+    u.B -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

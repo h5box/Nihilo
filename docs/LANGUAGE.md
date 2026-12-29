@@ -103,7 +103,7 @@ device Sentinel {
     net V3V3 3.3V
     net GND ground
     net LEVEL
-    net VRGB 4.4V                    // behind a diode
+    net VRGB 4.2V                    // behind a diode and a resistor
 
     usb: UsbPower                    // a module: socket and regulator
     usb.v3v3 -- V3V3
@@ -141,7 +141,8 @@ device Sentinel {
     mcu.i2c(bus) -- oled.i2c                        // the same function once more
 
     rgb: Ws2812b
-    usb.vbus -- drgb: M7 -- VRGB                    // the lamp bears 5.3 V, USB may bring 5.5 V
+    usb.vbus -- drgb: M7 -- rrgb: Res(10) -- VRGB   // the lamp bears 5.3 V, USB may bring 5.5 V,
+    VRGB -- crgb: Cap(4.7uF) -- GND                 // and a spark into the socket more than that
     rgb.VDD -- VRGB
     rgb.VSS -- GND
     mcu.pwm(colors) -- rgb.DIN
@@ -350,6 +351,11 @@ that under the board, `above` that over the tallest part. The board needs two sc
   diameter
 - `text "MAX 5V" at 20mm 15mm [rot 90deg] [size 6mm] [on base]`: cut 0.4 mm deep into the outside of lid or base; its centre
   in the axes of the board, letters 5 mm high if omitted
+- `text "RESET" beside sw [rot 90deg] [size 6mm] [on lid]`: the same as close to a button, a lamp or a socket as there is room, on the
+  half of the case that the part looks at
+- `stands on bottom`: the device is used standing on this side. A printed foot with a slot holds it, so deep that 15 degrees do not
+  tip it over; no socket looks out there. `put X.stand` puts it into an assembly
+- `feet 8mm x 2mm`: seats for four rubber feet that stick, width and thickness, in the corners of the floor of a case that lies
 - `magnet 10mm x 2mm at 14mm 11mm [46mm 11mm ..] [on lid]`: seats for round magnets in base or lid, put in from inside
   before the board, behind 0.8 mm of plastic
 - `door 50mm x 24mm at 30mm 20mm [on lid]`: a hole in base or lid and a plate that closes it, held by two screws beyond its
@@ -385,6 +391,7 @@ more is taken. `nihilo explain world` lists the others. What is in the air touch
 harness {
     air: Wlan                   // an access point
     server: WlanServer          // `expect server "hello"`, `send server "1"`
+    pc: WlanDoor                // the other way round, it calls the device: `set pc.called 1`, then as `server`
     broker: MqttBroker          // instead of it: `expect broker "room/climate 21.5"`, `send broker "topic text\n"`
 }
 ```

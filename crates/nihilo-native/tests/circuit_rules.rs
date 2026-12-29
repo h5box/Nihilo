@@ -434,6 +434,31 @@ fn the_level_of_a_line_with_a_strict_input() {
     }
 }
 
+/// A sensor has a supply pin for its lamp besides the one for the rest. What it takes at both is its current if they hang on one net, as it is
+/// its heat; on another net it is told of by that net.
+#[test]
+fn a_part_with_two_supply_pins() {
+    for (lamp, amps) in [("V5", 21e-3), ("VLAMP", 1e-3)] {
+        let mut b = stiff();
+        b.source("beside", "VLAMP", 5.0, 0.01);
+        b.capacitor("c", "VLAMP", "GND", 1e-6);
+        let pins = [
+            (pin("VDD", PinKind::PowerIn), Some("V5")),
+            (pin("VDDH", PinKind::PowerIn), Some(lamp)),
+            (pin("VSS", PinKind::Ground), Some("GND")),
+        ];
+        let chip = b.chip("u", Some("VDD"), 2.0, 1.8, &pins);
+        let d = Device::of(&b);
+        let mut s = Script::default();
+        s.when_on(chip, Change::Load(d.pin("u.VDD"), 1e-3)).when_on(chip, Change::Load(d.pin("u.VDDH"), 20e-3));
+        for fidelity in BOTH {
+            let part = d.run(&measured(&s, 10e-3), &[fidelity]).part(d.part("u"));
+            close(&format!("{lamp} {fidelity}: charge"), part.coulombs, amps * 10e-3, 0.02);
+            close(&format!("{lamp} {fidelity}: heat"), part.joules, 21e-3 * 5.0 * 10e-3, 0.02);
+        }
+    }
+}
+
 /// A contact joins a charged wire with an input that lies at ground: that is high within a picosecond, and was low all the same.
 #[test]
 fn a_contact_that_closes_ends_the_level_before_it() {
@@ -2863,7 +2888,7 @@ fn a_diode_that_blocks_is_a_capacitor() {
 /// Functions of nh_math.c against those of the C library, see math.c.
 #[test]
 fn own_functions() {
-    let cc = Cc::new(&std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("circuit")).unwrap();
+    let cc = Cc::shared(&std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("circuit")).unwrap();
     let files: Vec<(&str, &str)> =
         nihilo_native::circuit::FILES.iter().copied().chain([("math.c", include_str!("circuit/math.c"))]).collect();
     let dir = cc.directory(files).unwrap();

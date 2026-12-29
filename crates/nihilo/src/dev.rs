@@ -5,6 +5,7 @@
 //! ([`rounds`]), and one builds, until something is saved that makes its work useless.
 
 mod cable;
+pub mod load;
 mod now;
 mod past;
 pub mod port;
@@ -46,12 +47,15 @@ pub struct Dev {
     /// Put the names of the source on the page in the language of this table, too, words.zh.csv
     #[arg(long, value_name = "CSV", conflicts_with = "bare")]
     words: Option<Table>,
-    /// Show what the board on this serial port says beside the simulated one, if its firmware uses `firmware/live`: /dev/ttyACM0, COM3. It gets orders only while a person holds the button of the page
+    /// Show what the board on this serial port says beside the simulated one, if its firmware uses `firmware/live`: /dev/ttyACM0, COM3. It gets orders only while a person holds the button of the page. Through a network, 192.168.3.112:3333, it gets none
     #[arg(long, value_name = "PORT")]
     device: Option<String>,
-    /// Bits a second on that port; USB does not care
+    /// Bits a second on that port; USB and a network do not care
     #[arg(long, value_name = "BAUD", default_value_t = 115_200, requires = "device")]
     baud: u32,
+    /// First hand the program to the boot loader of the chip on that port, which puts it into the RAM and starts it: for `memory = "ram"` in nihilo.toml. Nothing gets into the flash. It asks for the reset of the board
+    #[arg(long, requires = "device")]
+    load: bool,
     /// Open the serial cables of the device as ports of this computer, too, as `nihilo sim --live` does: programs that know nothing of the wire reach it at build/live/NAME
     #[arg(long, conflicts_with = "steps")]
     ports: bool,
@@ -161,6 +165,9 @@ impl Dev {
         let root = rounds::root(&dir)?;
         let folder = root.join("build/dev");
         let Some(_alone) = alone(&folder)? else { return Ok(self.asks(&folder, json)?) };
+        if let Some(port) = self.device.as_deref().filter(|_| self.load) {
+            load::by_cable(&dir, port, say)?;
+        }
         let fidelity = match (self.exact, self.fine) {
             (true, _) => Fidelity::Exact,
             (_, true) => Fidelity::Fine,

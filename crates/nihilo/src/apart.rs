@@ -171,8 +171,17 @@ fn share(goes: &Gone, stays: &Gone, i: usize) -> (f64, f64) {
     (goes.ends.0[i].max(stays.ends.0[i]), goes.ends.1[i].min(stays.ends.1[i]))
 }
 
+/// How far apart two parts have to be to be seen.
+#[derive(Clone, Copy, PartialEq)]
+enum Room {
+    /// So far that they do not hide each other where they overlap.
+    Overlap,
+    /// So far that the larger one, such as a lid, does not hide the smaller one that lies behind the middle of it.
+    Larger,
+}
+
 /// How far a part has to go along a way until one sees between it and another one, if that holds it, see [`holds`]; nothing if it cannot.
-fn clear(goes: &Gone, stays: &Gone, way: V3) -> Option<f64> {
+fn clear(goes: &Gone, stays: &Gone, way: V3, room: Room) -> Option<f64> {
     let (main, up) = heading(way);
     let across = [(main + 1) % 3, (main + 2) % 3].map(|i| share(goes, stays, i)).map(|(from, to)| to - from);
     // Along a slanted way it leaves sideways as well, sooner or later: only what lies straight before it counts.
@@ -182,7 +191,12 @@ fn clear(goes: &Gone, stays: &Gone, way: V3) -> Option<f64> {
     // One sees past the end of what stays, not only past where it was in the way.
     let far = if up { stays.ends.1[main] - goes.ends.0[main] } else { goes.ends.1[main] - stays.ends.0[main] };
     let long = (goes.ends.1[main] - goes.ends.0[main]) * way[main].abs();
-    (far > BESIDE_MM).then(|| far / way[main].abs() + (GAP * long).max(HIDES * across[0].min(across[1])).max(LEAST_MM))
+    let wide = |g: &Gone| [(main + 1) % 3, (main + 2) % 3].map(|i| g.ends.1[i] - g.ends.0[i]).into_iter().fold(f64::INFINITY, f64::min);
+    let hides = match room {
+        Room::Overlap => across[0].min(across[1]),
+        Room::Larger => wide(goes).max(wide(stays)),
+    };
+    (far > BESIDE_MM).then(|| far / way[main].abs() + (GAP * long).max(HIDES * hides).max(LEAST_MM))
 }
 
 /// Whether a part would meet another one on its way, or stands between its walls.
@@ -224,7 +238,7 @@ fn between_walls(goes: &Gone, stays: &Gone, main: usize, up: bool) -> bool {
     2 * held > all
 }
 
-fn parts(name: &str, all: &[AssemblySpec], shape: &dyn Fn(&str) -> Option<Surface>) -> Vec<Part> {
+fn parts(name: &str, all: &[AssemblySpec], shape: &dyn Fn(&str) -> Option<Surface>, room: Room) -> Vec<Part> {
     let Some(i) = all.iter().position(|a| a.name == name) else {
         let shape = shape(name).filter(|s| !s.is_empty());
         let ends = shape.as_ref().map(|s| ends_of(s, &Pose::default()));
@@ -232,7 +246,7 @@ fn parts(name: &str, all: &[AssemblySpec], shape: &dyn Fn(&str) -> Option<Surfac
     };
     let mut there: Vec<Part> = Vec::new();
     for p in all[i].steps.iter().filter_map(|s| if let Step::Put(p) = s { Some(p) } else { None }) {
-        let own = parts(&p.what, &all[..i], shape);
+        let own = parts(&p.what, &all[..i], shape, room);
         let (way, back) = way(p);
         let corner = back.iter().copied().fold([0.0; 3], plus);
         let placed: Vec<Vec<Part>> = p
@@ -251,7 +265,7 @@ fn parts(name: &str, all: &[AssemblySpec], shape: &dyn Fn(&str) -> Option<Surfac
         // All that one step puts goes equally far.
         let go: Vec<Gone> = placed.iter().flatten().filter_map(|p| p.gone(corner)).collect();
         let stay: Vec<Gone> = there.iter().filter_map(|p| p.gone([0.0; 3])).collect();
-        let pairs = go.iter().flat_map(|g| stay.iter().filter_map(move |s| Some((clear(g, s, way)?, g, s))));
+        let pairs = go.iter().flat_map(|g| stay.iter().filter_map(move |s| Some((clear(g, s, way, room)?, g, s))));
         let mut pairs: Vec<(f64, &Gone, &Gone)> = pairs.collect();
         // Surfaces are many and boxes are few: the farthest that is true is found first, and the others need no look.
         pairs.sort_by(|a, b| b.0.total_cmp(&a.0));
@@ -268,7 +282,7 @@ fn parts(name: &str, all: &[AssemblySpec], shape: &dyn Fn(&str) -> Option<Surfac
 /// For every solid of a body, in the order of [`crate::hits::solids_and_skins`], how far it goes, mm: with the whole assembly that it was put
 /// into last, with the one in that, and so on. `shape`: the surface of a solid.
 pub fn ways(name: &str, all: &[AssemblySpec], shape: &dyn Fn(&str) -> Option<Surface>) -> Vec<Vec<V3>> {
-    parts(name, all, shape)
+    parts(name, all, shape, Room::Overlap)
         .into_iter()
         .map(|mut x| {
             while x.out.last().is_some_and(|v| v.iter().all(|x| x.powi_(2) == 0.0)) {
@@ -279,20 +293,33 @@ pub fn ways(name: &str, all: &[AssemblySpec], shape: &dyn Fn(&str) -> Option<Sur
         .collect()
 }
 
-/// The same for all that is no piece of the device, seen from the first piece of that, which stays where it is. None if there is no piece of it.
+/// How far something goes, see [`Part::out`].
+pub type Way = Vec<V3>;
+/// A piece of the device by its name, `Lamp.lid`.
+pub type Named = (String, Way);
+
+/// The same seen from the board of the device, which stays where it is, or from the first piece of the device if its board is not there: first for
+/// all that is no piece of the device, then for its pieces, each with its name and the first of that name. None if there is no piece of it.
 pub fn ways_from(
     device: &dyn Fn(&str) -> bool,
     name: &str,
     all: &[AssemblySpec],
     shape: &dyn Fn(&str) -> Option<Surface>,
-) -> Option<Vec<Vec<V3>>> {
-    let parts = parts(name, all, shape);
-    let still = parts.iter().find(|p| device(&p.name))?.out.clone();
+) -> Option<(Vec<Way>, Vec<Named>)> {
+    let parts = parts(name, all, shape, Room::Larger);
+    let own = || parts.iter().filter(|p| device(&p.name));
+    let still = own().find(|p| p.name.ends_with(".board")).or_else(|| own().next())?.out.clone();
     let less = |p: &Part| {
         let of = |v: &[V3], i: usize| v.get(i).copied().unwrap_or_default();
         (0..p.out.len().max(still.len())).map(|i| plus(of(&p.out, i), of(&still, i).map(|x| -x))).collect()
     };
-    Some(parts.iter().filter(|p| !device(&p.name)).map(less).collect())
+    let mut pieces: Vec<Named> = Vec::new();
+    for p in own() {
+        if pieces.iter().all(|(name, _)| *name != p.name) {
+            pieces.push((p.name.clone(), less(p)));
+        }
+    }
+    Some((parts.iter().filter(|p| !device(&p.name)).map(less).collect(), pieces))
 }
 
 #[cfg(test)]
@@ -424,9 +451,9 @@ mod tests {
             _ => Some(([0.0, 0.0, 0.0], [50.0, 50.0, 2.0])),
         };
         let all = [assembly("Whole", vec![put("Case", 0.0, true), put("Lamp.board", 3.0, true), put("Cover", 20.0, true)])];
-        let out = ways_from(&|n| n == "Lamp.board", "Whole", &all, &|n| ends(n).map(box_of)).unwrap();
+        let out = ways_from(&|n| n == "Lamp.board", "Whole", &all, &|n| ends(n).map(box_of)).unwrap().0;
         let sum = |i: usize| out[i].iter().map(|v| v[2]).sum::<f64>();
-        assert_eq!((out.len(), sum(0)), (2, -(17.0 + HIDES * 40.0)));
+        assert_eq!((out.len(), sum(0)), (2, -(17.0 + HIDES * 50.0)));
         assert!(20.0 + sum(1) >= 3.0 + 5.0 + LEAST_MM - 1e-9, "{out:?}");
         assert!(ways_from(&|_| false, "Whole", &all, &|n| ends(n).map(box_of)).is_none());
     }

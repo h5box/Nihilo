@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS783xx 500-nA IQ, 150-mA, Ultralow Quiescent Current Low-Dropout Linear Regulator",-,-,-,-,1
+all,document,SBVS133A,-,-,-,-,1
+all,revision,A,-,-,-,-,1
+all,date,NOVEMBER 2014,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps783.pdf,-,-,-,-,-
+all,sha256,4a846a6e48199d33d62a414cea6f076f5ee0923361a526318e0bb5252ca8fa87,-,-,-,-,-
+all,pages,27,-,-,-,-,-
+all,number,TPS78330DDCR,SOT-23-5,-40C..105C,reel 3000,-,18
+all,number,TPS78330DDCT,SOT-23-5,-40C..105C,reel 250,-,19
+all,number,TPS78318DDCR,SOT-23-5,-40C..105C,reel 3000,output_voltage=1.8V,18
+all,number,TPS78318DDCT,SOT-23-5,-40C..105C,reel 250,output_voltage=1.8V,18
+all,number,TPS78319DDCR,SOT-23-5,-40C..105C,reel 3000,output_voltage=1.9V,18
+all,number,TPS78319DDCT,SOT-23-5,-40C..105C,reel 250,output_voltage=1.9V,18
+all,number,TPS78326DDCR,SOT-23-5,-40C..105C,reel 3000,output_voltage=2.6V,18
+all,number,TPS78326DDCT,SOT-23-5,-40C..105C,reel 250,output_voltage=2.6V,18
+all,number,TPS78342DDCR,SOT-23-5,-40C..105C,reel 3000,output_voltage=4.2V,19
+all,number,TPS78342DDCT,SOT-23-5,-40C..105C,reel 250,output_voltage=4.2V,19

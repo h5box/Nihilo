@@ -1,0 +1,14 @@
+# Texas Instruments, SLVS514Q, revision Q, APRIL 2004 - REVISED OCTOBER 2026
+part,what,pin,low,high,page
+Tps2051b,absolute,OUT,-0.3V,6V,7
+Tps2051b,operating,OUT,,,-
+Tps2051b,absolute,nOC,-0.3V,6V,7
+Tps2051b,absolute,EN,-0.3V,6V,7
+Tps2051b,absolute,IN,-0.3V,6V,7
+Tps2051b,operating,IN,2.7V,5.5V,7
+Tps2051b,amps,,,500mA,7
+Tps2051b,theta-ja,,,208.6C/W,7
+Tps2051b,junction,,-40C,125C,7
+Tps2051b,ambient,,-40C,125C,44
+Tps2051b,esd-hbm,,,2000V,7
+Tps2051b,watts,,,,-

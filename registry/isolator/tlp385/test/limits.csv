@@ -1,0 +1,8 @@
+# Toshiba Electronic Devices & Storage Corporation, 2019-12-19
+part,what,pin,low,high,page
+Tlp385,max,A,,50mA,2
+Tlp385,max,C,,50mA,2
+Tlp385,volts,,,80V,2
+Tlp385,watts,,,200mW,2
+Tlp385,junction,,,125C,2
+Tlp385,ambient,,-55C,110C,2

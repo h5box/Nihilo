@@ -76,7 +76,7 @@ impl Lab {
             let path = Path::new(ROOT).join("crates/nihilo-native/tests").join(file);
             list.push((format!("tests/{}", path.file_name().unwrap().to_str().unwrap()), std::fs::read(&path).unwrap()));
         }
-        let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join(package)).unwrap();
+        let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join(package)).unwrap();
         let dir = cc.directory(list).unwrap();
         let mut flags: Vec<String> = HOST_FLAGS.iter().map(|s| s.to_string()).collect();
         flags.extend(["-Werror".into(), format!("-DCHIP={symbol}"), "-include".into(), dir.join("tests/names.h").display().to_string()]);

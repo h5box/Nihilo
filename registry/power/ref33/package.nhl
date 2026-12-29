@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "3.0 V, 5 mA, SOT-23-3"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBOS392I, revision I, APRIL
+// 2026.
+part Ref33 {
+    class regulator
+    brief "REF3330AIDBZR, 3.0 V, 5 mA, SOT-23-3"
+    pin 1 IN power-in operating 3V..5.5V absolute ..7.5V
+    pin 2 OUT power-out operating 2.9955V..3.0045V absolute ..5V
+    pin 3 GND ground
+    need decoupling IN 100nF within 4mm
+    need decoupling OUT 0.1uF within 4mm at-most 10uF
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Left out: that it takes in up to 5 mA; here it only delivers."
+    assumes "Left out: how it moves with the temperature, 30 ppm for a degree."
+    assumes "The capacitor of 100 nF at its input is an estimate."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: line regulation (page 6)."
+    model {
+        ldo reg IN OUT GND IN volts 3V dropout_ohms 22ohm limit 35mA iq 3.9uA out_ohms 18mohm line 1.8e-05 soft_start 2ms
+        diode back OUT IN is 1e-12A rs 15ohm
+    }
+    rating { watts 0.39W; amps 5mA; theta-ja 313.1C/W; theta-jb 109.3C/W; junction ..150C; ambient -40C..125C; esd-hbm 4000V }
+    source {
+        maker "Texas Instruments"; mpn "REF3330AIDBZR"; lcsc "C140329"
+        cpl 180deg guessed
+        price 1.6424USD; price 1.3785USD from 10; price 1.2343USD from 30
+        price 1.0704USD from 100; price 0.9179USD from 500; price 0.8852USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/ref33.pdf"
+    }
+    footprint "SOT-23-3" {
+        sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}

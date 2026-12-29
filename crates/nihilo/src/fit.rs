@@ -78,7 +78,7 @@ impl Fit {
 
 /// The robot with the program that plays records to it.
 fn program(b: &Bodies, cache: &Path) -> Result<PathBuf, Diags> {
-    let cc = Cc::new(cache)?;
+    let cc = Cc::shared(cache)?;
     let files = ENGINE.iter().chain(MATH).chain(REDUCED).chain([&REPLAY]).map(|(name, text)| (*name, text.to_string()));
     let at = cc.directory(files.chain([("machine.c", b.table("machine"))]))?;
     let host = Host::here();

@@ -1,0 +1,8 @@
+part,pad,name,kind
+all,A,A,passive
+all,B,B,passive
+all,C,C,passive
+all,D,D,passive
+all,E,E,passive
+all,M1,TAB1,no-connect
+all,M2,TAB2,no-connect

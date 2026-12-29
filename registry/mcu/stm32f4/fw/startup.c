@@ -50,9 +50,19 @@ __attribute__((section(".vectors"), used)) static const vector vectors[16 + INTE
 };
 
 void Reset_Handler(void) {
+#ifdef __ARM_ARCH_7M__
+    /* The boot loader of the maker, which can start a program in the RAM, has its own vectors and may have masked the
+     * interrupts. And a Cortex-M3 before r2p0 begins with STKALIGN clear: a handler written in C may have a stack then
+     * that is no multiple of 8. */
+    io_put(SCB_VTOR, (uint32_t)(uintptr_t)vectors);
+    io_set(SCB_CCR, BIT(9));
+    __asm__ volatile("dsb\n isb\n cpsie i");
+#endif
+#ifdef __ARM_FP
     /* The floating-point unit, before any code that might use it */
     io_set(SCB_CPACR, 0xfu << 20);
     __asm__ volatile("dsb\n isb");
+#endif
     const uint32_t *from = _sidata;
     for (uint32_t *to = _sdata; to < _edata;)
         *to++ = *from++;

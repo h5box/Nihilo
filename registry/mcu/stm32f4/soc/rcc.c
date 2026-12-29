@@ -1,17 +1,7 @@
-/* rcc.c - oscillators, the system clock and its dividers, resets and enables (RCC, RM chapter 7). The clock.c of each
- * chip has what its PLL makes, which limits hold, how long oscillators take, and the wait states of the flash. */
+/* rcc.c - oscillators, the system clock and its dividers, resets and enables (RCC, RM chapter 7). Where the registers
+ * stand is said in rcc_map.c. The clock.c of each chip has what its PLL makes, which limits hold, how long oscillators
+ * take, and the wait states of the flash. */
 
-enum {
-    RCC_CR = 0x00,
-    RCC_PLLCFGR = 0x04,
-    RCC_CFGR = 0x08,
-    RCC_CIR = 0x0c,
-    RCC_AHB1RSTR = 0x10,
-    RCC_AHB1ENR = 0x30,
-    RCC_AHB1LPENR = 0x50,
-    RCC_BDCR = 0x70,
-    RCC_CSR = 0x74,
-};
 /* RCC_CR */
 #define HSION BIT(0)
 #define HSIRDY BIT(1)
@@ -87,7 +77,7 @@ static uint32_t ahb_divider(const chip *c) {
 }
 
 static uint32_t apb_divider(const chip *c, int bus) {
-    uint32_t code = c->rcc.cfgr >> (bus == APB2 ? 13 : 10) & 7;
+    uint32_t code = c->rcc.cfgr >> (bus == APB2 ? PPRE2_AT : PPRE1_AT) & 7;
     return code < 4 ? 1 : 2u << (code - 4);
 }
 
@@ -221,58 +211,12 @@ static void oscillator_switch(nh_part *p, chip *c, int which, bool on) {
 
 /* ------------------------------------------------------- registers of RCC */
 
-/* RM 7.3.9: ADCRST resets all converters, the bits after it, where the enables of two of them are, do
- * not exist. */
-#define ADC_RESETS (BIT(9) | BIT(10))
-
 /* The bits of the resets and enables that belong to a block */
 static uint32_t bus_bits(int bus) {
-    uint32_t bits = bus == AHB1 ? NO_RESETS : 0;
+    uint32_t bits = bus == 0 ? NO_RESETS : 0;
     for (int n = 0; n < REGISTER_BLOCKS; n++)
         bits |= blocks[n].bus == bus ? BIT(blocks[n].bit) : 0;
     return bits;
-}
-
-/* Number of a bus in three groups of registers with 8 words each, or -1 */
-static int bus_register(uint32_t reg, uint32_t first) {
-    uint32_t n = (reg - first) / 4;
-    return reg >= first && n <= APB2 && n != 3 ? (int)n : -1;
-}
-
-static uint32_t rcc_word(nh_part *p, chip *c, uint32_t reg) {
-    switch (reg) {
-    case RCC_CR:
-        return c->rcc.cr;
-    case RCC_PLLCFGR:
-        return c->rcc.pllcfgr;
-    case RCC_CFGR:
-        return c->rcc.cfgr;
-    case RCC_CIR:
-        return c->rcc.cir;
-    case RCC_BDCR:
-        return c->rcc.bdcr;
-    case RCC_CSR:
-        return c->rcc.csr | c->reset_flags;
-    }
-    int bus = bus_register(reg, RCC_AHB1RSTR);
-    if (bus >= 0)
-        return c->rcc.reset[bus] & ~(bus == APB2 ? ADC_RESETS : 0);
-    bus = bus_register(reg, RCC_AHB1ENR);
-    if (bus >= 0)
-        return c->rcc.on[bus];
-    bus = bus_register(reg, RCC_AHB1LPENR);
-    if (bus >= 0)
-        return c->rcc.in_sleep[bus] & (bus_bits(bus) | (bus == AHB1 ? LPEN_MEMORIES : 0));
-    if (rcc_has_more(reg))
-        return rcc_reads_more(c, reg);
-    no_register(p, SAY_RCC, reg);
-    return 0;
-}
-
-static uint32_t rcc_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
-    (void)n;
-    stays(p, c, NEVER);
-    return rcc_word(p, c, reg & ~3u) >> 8 * (reg & 3) & lanes(bytes);
 }
 
 /* RM 7.2.6: an oscillator that SYSCLK comes from, directly or through the PLL, stays on. */
@@ -304,7 +248,7 @@ static void write_cfgr(nh_part *p, chip *c, uint32_t value) {
         value = (value & ~SW) | (c->rcc.cfgr & SW);
     }
     bool switches = (value ^ c->rcc.cfgr) & SW;
-    c->rcc.cfgr = (value & 0xfffffcf3) | (c->rcc.cfgr & SWS);
+    c->rcc.cfgr = (value & CFGR_BITS) | (c->rcc.cfgr & SWS);
     if (switches)
         wait_cycle(c, WAIT_SWITCH, c->cycle + SWITCH_CYCLES);
     clocks_update(p, c);
@@ -312,8 +256,6 @@ static void write_cfgr(nh_part *p, chip *c, uint32_t value) {
 
 /* Blocks whose bits go up are put back to their initial state. */
 static void write_resets(nh_part *p, chip *c, int bus, uint32_t value) {
-    if (bus == APB2)
-        value = (value & ~ADC_RESETS) | (value & BIT(8) ? ADC_RESETS : 0);
     uint32_t held = value & ~c->rcc.reset[bus];
     c->rcc.reset[bus] = value;
     blocks_open(p, c);
@@ -325,85 +267,43 @@ static void write_resets(nh_part *p, chip *c, int bus, uint32_t value) {
 }
 
 static void write_enables(nh_part *p, chip *c, int bus, uint32_t value) {
-    if (value & ~bus_bits(bus))
-        nh_fault(p, "a clock is switched on for a block that this chip does not have (RCC offset 0x%02x, bits 0x%08x)",
-                 (unsigned)(RCC_AHB1ENR + 4 * bus), (unsigned)(value & ~bus_bits(bus)));
     c->rcc.on[bus] = value & bus_bits(bus);
     blocks_open(p, c);
 }
 
-static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
-    (void)n;
-    uint32_t word = reg & ~3u;
-    value = merged(rcc_word(p, c, word), value, reg & 3, bytes);
-    int bus = bus_register(word, RCC_AHB1RSTR), on = bus_register(word, RCC_AHB1ENR);
-    int asleep = bus_register(word, RCC_AHB1LPENR);
-    if (bus >= 0) {
-        write_resets(p, c, bus, value & bus_bits(bus) & ~(bus == AHB1 ? NO_RESETS : 0));
-        return;
-    }
-    if (on >= 0) {
-        write_enables(p, c, on, value);
-        return;
-    }
-    if (asleep >= 0) {
-        c->rcc.in_sleep[asleep] = value | ~(bus_bits(asleep) | (asleep == AHB1 ? LPEN_MEMORIES : 0));
-        return;
-    }
-    switch (word) {
-    case RCC_CR:
-        write_cr(p, c, value);
-        break;
-    case RCC_PLLCFGR:
-        if (value != c->rcc.pllcfgr && (c->rcc.cr & PLLON)) {
-            nh_fault(p, SAY_PLL_RUNS);
-            break;
-        }
-        c->rcc.pllcfgr = value;
-        clocks_update(p, c);
-        break;
-    case RCC_CFGR:
-        write_cfgr(p, c, value);
-        break;
-    case RCC_CIR: /* flags, enables, and bits that clear the flags */
-        c->rcc.cir = (c->rcc.cir & (0x3f | CSSF) & ~(value >> 16)) | (value & 0x3f00);
-        rcc_irq(p, c);
-        break;
-    case RCC_BDCR:
-        if (value == c->rcc.bdcr)
-            break;
-        if (!(c->pwr.cr & BIT(8))) {
-            nh_fault(p, SAY_BDCR_PROTECTED);
-            break;
-        }
-        if ((value & 0x300) == 0x300 && value & BIT(15))
-            refuse(p, SAY_RTC_FROM_HSE);
-        if (c->rcc.bdcr & 0x300 && (value ^ c->rcc.bdcr) & 0x300 && !(value & BDRST)) {
-            nh_fault(p, SAY_RTC_CLOCK_STAYS);
-            value = (value & ~0x300u) | (c->rcc.bdcr & 0x300);
-        }
-        c->rcc.bdcr = (c->rcc.bdcr & 3) | (value & (LSEBYP | 0x300 | RTCEN | BDCR_MORE));
-        oscillator_switch(p, c, O_LSE, value & 1);
-        if (value & BDRST) {
-            oscillator_switch(p, c, O_LSE, false);
-            c->rcc.bdcr = BDRST; /* it stays reset until the bit goes */
-            rtc_clear(p, c);
-            backup_clears(c);
-        }
-        clocks_update(p, c);
-        break;
-    case RCC_CSR:
-        if (value & RMVF)
-            c->reset_flags = 0;
-        oscillator_switch(p, c, O_LSI, (value & 1) || c->iwdg.on);
-        clocks_update(p, c);
-        break;
-    default:
-        if (rcc_has_more(word))
-            rcc_writes_more(p, c, word, value);
-        else
-            no_register(p, SAY_RCC, reg);
-    }
+/* Flags, enables, and bits that clear the flags */
+static void write_cir(nh_part *p, chip *c, uint32_t value) {
+    c->rcc.cir = (c->rcc.cir & (0x3f | CSSF) & ~(value >> 16)) | (value & 0x3f00);
+    rcc_irq(p, c);
 }
 
-static const block_kind rcc_kind = {.read = rcc_read, .write = rcc_write, .reset = rcc_reset};
+static void write_bdcr(nh_part *p, chip *c, uint32_t value) {
+    if (value == c->rcc.bdcr)
+        return;
+    if (!(c->pwr.cr & BIT(8))) {
+        nh_fault(p, SAY_BDCR_PROTECTED);
+        return;
+    }
+    if ((value & 0x300) == 0x300 && value & BIT(15))
+        refuse(p, SAY_RTC_FROM_HSE);
+    if (c->rcc.bdcr & 0x300 && (value ^ c->rcc.bdcr) & 0x300 && !(value & BDRST)) {
+        nh_fault(p, SAY_RTC_CLOCK_STAYS);
+        value = (value & ~0x300u) | (c->rcc.bdcr & 0x300);
+    }
+    c->rcc.bdcr = (c->rcc.bdcr & 3) | (value & (LSEBYP | 0x300 | RTCEN | BDCR_MORE));
+    oscillator_switch(p, c, O_LSE, value & 1);
+    if (value & BDRST) {
+        oscillator_switch(p, c, O_LSE, false);
+        c->rcc.bdcr = BDRST; /* it stays reset until the bit goes */
+        rtc_clear(p, c);
+        backup_clears(c);
+    }
+    clocks_update(p, c);
+}
+
+static void write_csr(nh_part *p, chip *c, uint32_t value) {
+    if (value & RMVF)
+        c->reset_flags = 0;
+    oscillator_switch(p, c, O_LSI, (value & 1) || c->iwdg.on);
+    clocks_update(p, c);
+}

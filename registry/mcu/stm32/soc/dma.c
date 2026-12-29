@@ -28,8 +28,16 @@ enum { DMA_CCR = 0x00, DMA_CNDTR = 0x04, DMA_CPAR = 0x08, DMA_CMAR = 0x0c };
  * (12.4.2). An access to a slow bus takes longer, which is not modelled. */
 enum { TRANSFER = 5 };
 
+/* The request that a channel listens to, 0 for none. The channels of a chip without a multiplexer have several each,
+ * and its own file says which of them is there. */
+#ifndef DMA_FIXED
+static uint32_t request_of(const chip *c, int channel) {
+    return c->dma.mux[channel] & 127;
+}
+#endif
+
 static bool dma_requested(const chip *c, int channel) {
-    uint32_t from = c->dma.mux[channel] & 127;
+    uint32_t from = request_of(c, channel);
     if (c->dma.ccr[channel] & DMA_MEM2MEM)
         return true;
     return from && ((c->dma.asks[from >> 5] | c->dma.pulses[from >> 5]) >> (from & 31) & 1);
@@ -90,14 +98,14 @@ static void dma_raise(chip *c, int channel, uint32_t flags) {
 }
 
 static void dma_transfer(nh_part *p, chip *c, int channel) {
-    uint32_t ccr = c->dma.ccr[channel], n = c->dma.done[channel], from_mux = c->dma.mux[channel] & 127;
+    uint32_t ccr = c->dma.ccr[channel], n = c->dma.done[channel], request = request_of(c, channel);
     int psize = 1 << (ccr >> 8 & 3), msize = 1 << (ccr >> 10 & 3);
     uint32_t paddr = c->dma.par[channel] + (ccr & DMA_PINC ? n * (uint32_t)psize : 0);
     uint32_t maddr = c->dma.mar[channel] + (ccr & DMA_MINC ? n * (uint32_t)msize : 0);
     bool to_peripheral = ccr & DMA_DIR;
     uint32_t from = to_peripheral ? maddr : paddr, to = to_peripheral ? paddr : maddr;
     int from_size = to_peripheral ? msize : psize, to_size = to_peripheral ? psize : msize;
-    dma_forget(c, (int)from_mux);
+    dma_forget(c, (int)request);
     c->dma.moves = true;
     c->dma.bad = false;
     /* Table 87: what the target takes beyond the source's width is zero. */
@@ -117,7 +125,7 @@ static void dma_transfer(nh_part *p, chip *c, int channel) {
     if (c->dma.left[channel])
         return;
     dma_raise(c, channel, TCIF);
-    adc_moved(p, c, (int)from_mux);
+    adc_moved(p, c, (int)request);
     if ((ccr & DMA_CIRC) && !(ccr & DMA_MEM2MEM)) {
         c->dma.left[channel] = c->dma.block[channel];
         c->dma.done[channel] = 0;
@@ -191,10 +199,12 @@ static void write_dma_ccr(nh_part *p, chip *c, int channel, uint32_t value) {
     if (c->dma.par[channel] % psize || c->dma.mar[channel] % msize)
         nh_fault(p, "the addresses of channel %d of DMA%d do not fit its widths (" CITE("12.6.5", "10.6.5") ")", number,
                  unit);
-    if (!(value & DMA_MEM2MEM) && !(c->dma.mux[channel] & 127))
+#ifndef DMA_FIXED
+    if (!(value & DMA_MEM2MEM) && !request_of(c, channel))
         nh_fault(p,
                  "channel %d of DMA%d is enabled, but DMAMUX selects no request for it (" CITE("13.4.4", "11.4.4") ")",
                  number, unit);
+#endif
 }
 
 static void dma_write(nh_part *p, chip *c, int unit, uint32_t reg, uint32_t value, int bytes) {

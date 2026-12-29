@@ -227,7 +227,8 @@ fn what_a_solid_holds() {
     let device = std::fs::read_to_string(&main).unwrap();
     let solids = |text: &str| {
         std::fs::write(&main, format!("{device}\n{text}")).unwrap();
-        nihilo(&dir.0, &["solids"])
+        // Looked into below, so it is no other's, whatever the environment names.
+        nihilo_with(&dir.0, &["solids"], &[("NIHILO_CACHE", dir.0.join("build/cache").to_str().unwrap())])
     };
     let shelf =
         "solid Shelf { material \"PLA\"; box b from 0mm 0mm 0mm to 60mm 20mm 4mm\nhold b.left\nload jar 30N along back z on b.right }\n";
@@ -649,6 +650,27 @@ fn solids_are_put_together() {
     assert_eq!((wrong["ok"].as_bool(), codes(&wrong)[0]), (Some(false), "M009"), "{wrong:#}");
     let wrong = made(&text.replace("hole eye 30mm in plate.top through", "cut box all 90mm x 90mm x 6mm"));
     assert_eq!((wrong["ok"].as_bool(), codes(&wrong)), (Some(false), vec!["M003"]), "{wrong:#}");
+}
+
+/// The lamp of the first device in the guide, at its USB socket: whoever copies it gets one that bears a spark into that.
+#[test]
+fn the_lamp_of_the_guide_bears_a_spark() {
+    let dir = Dir::new("lamp");
+    let guide = include_str!("../../../docs/LANGUAGE.md");
+    let device = &guide[guide.find("device Sentinel {").unwrap()..];
+    let line = |of: &str| device.lines().find(|l| l.trim_start().starts_with(of)).unwrap_or_else(|| panic!("no line with {of}"));
+    let lines = ["net VRGB", "rgb: Ws2812b", "usb.vbus -- drgb", "VRGB -- crgb", "rgb.VDD", "rgb.VSS"].map(line).join("\n");
+    std::fs::write(dir.0.join("nihilo.toml"), "[device]\nname = \"lamp\"\nversion = \"0.1.0\"\nhardware = \"main.nhl\"\n").unwrap();
+    let source = format!(
+        "use passive\nuse diode/m7\nuse led/ws2812b\nuse power/usb-c-3v3\nuse world/usb-host\ndevice Lamp {{\nnet V3V3 3.3V\nnet GND ground\n\
+         usb: UsbPower\nusb.v3v3 -- V3V3\nusb.gnd -- GND\n{lines}\nrgb.DIN -- low: Res(10k) -- GND\n\
+         harness {{ host: UsbHost\nhost.cable -- usb.cable }}\nboard {{ size 50mm x 38mm; place usb.j edge bottom }}\n}}\n\
+         scenario on for 1s {{ expect volts V3V3 3.2V..3.4V from 500ms }}\n"
+    );
+    std::fs::write(dir.0.join("main.nhl"), source).unwrap();
+    let found = nihilo(&dir.0, &["redteam", "esd"]);
+    let broken = codes(&found).into_iter().filter(|c| ["R002", "R003"].contains(c)).count();
+    assert!(!found["result"].is_null() && broken == 0, "{found:#}");
 }
 
 /// What the gear of the guide does, and one that is asked for too much.
@@ -1786,7 +1808,7 @@ fn headers_are_explained_by_name() {
     assert_eq!(codes(&v), ["E001"]);
     assert!(v["diagnostics"][0]["help"].as_str().unwrap().contains("in the directory of a project"), "{v:#}");
     nihilo(&dir.0, &["init", "--name", "thing"]);
-    let sim = nihilo(&dir.0, &["sim"]);
+    let sim = nihilo_with(&dir.0, &["sim"], &[("NIHILO_COMPILED", dir.0.join("build/cache").to_str().unwrap())]);
     assert_eq!(sim["ok"], true, "{sim:#}");
     let shown = text("board.h");
     assert!(shown.contains("#define BOARD_NAME \"thing\""), "{shown}");
@@ -2361,7 +2383,7 @@ fn what_stays_on_the_disk_is_told() {
     nihilo(&dir.0, &["init", "--name", "thing"]);
     let sim = |cache: Option<&std::path::Path>| {
         let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
-        command.current_dir(&dir.0).arg("sim").env_remove("NIHILO_CACHE");
+        command.current_dir(&dir.0).arg("sim").env_remove("NIHILO_CACHE").env_remove("NIHILO_CACHE_MB");
         if let Some(cache) = cache {
             command.env("NIHILO_CACHE", cache);
         }
@@ -2383,6 +2405,32 @@ fn what_stays_on_the_disk_is_told() {
     let other = dir.0.join("other");
     large(&other);
     assert!(sim(Some(&other)).contains(&format!("{} holds 3", other.display())));
+}
+
+/// Two devices that are alike share what clang has made of them, and each is played: a result that another has computed proves nothing here.
+#[test]
+fn what_is_compiled_is_shared_and_no_result() {
+    let dir = Dir::new("compiled");
+    let made = dir.0.join("made");
+    let files = |at: &std::path::Path| {
+        std::fs::read_dir(at).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect::<std::collections::BTreeSet<_>>()
+    };
+    let objects = |at: &std::path::Path| files(at).into_iter().filter(|f| f.ends_with(".o")).collect::<std::collections::BTreeSet<_>>();
+    let mut first = None;
+    for name in ["one", "two"] {
+        let at = dir.0.join(name);
+        std::fs::create_dir_all(&at).unwrap();
+        nihilo(&at, &["init", "--name", "thing"]);
+        let mut sim = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
+        let said = sim.current_dir(&at).arg("sim").env("NIHILO_COMPILED", &made).env_remove("NIHILO_CACHE").output().unwrap();
+        let said = String::from_utf8(said.stderr).unwrap();
+        assert!(said.contains(" passed after "), "{name} has not been played: {said}");
+        let own = at.join("build/cache");
+        assert!(own.join("runs").is_dir() && objects(&own).is_empty(), "{:?}", files(&own));
+        assert!(!made.join("runs").exists() && !objects(&made).is_empty(), "{:?}", files(&made));
+        let had = first.get_or_insert_with(|| objects(&made));
+        assert_eq!(*had, objects(&made), "{name} has compiled something once more");
+    }
 }
 
 /// The package can be ordered long before the test of finished boards is known, and whoever is in a hurry stops there.

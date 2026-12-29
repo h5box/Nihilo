@@ -203,7 +203,7 @@ fn models_compile_for_windows() {
     }
     let registry = registry();
     let all: Vec<Trial> = trials(&chosen(&registry)).into_iter().filter(|t| t.wrong.is_none()).collect();
-    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("windows")).unwrap();
+    let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("windows")).unwrap();
     let failures = on_all_cores(&all, |t| {
         let mut project = Project::load(&t.dir).unwrap();
         project.registry = registry.clone();
@@ -1217,7 +1217,8 @@ fn complaints(s: &Sourcing) -> Vec<String> {
     {
         out.push(format!("{} is a number of {owner}, but {} makes it: take the original, or a number of its own", s.mpn, s.maker));
     }
-    if s.lcsc.as_deref().is_some_and(|n| n.starts_with("C9900") || !n.starts_with('C') || !n[1..].bytes().all(|b| b.is_ascii_digit())) {
+    // Made up numbers were `C99000` and more digits; C99009 is a crystal of Epson.
+    if s.lcsc.as_deref().is_some_and(|n| n.starts_with("C99000") || !n.starts_with('C') || !n[1..].bytes().all(|b| b.is_ascii_digit())) {
         out.push(format!("nobody can order {}", s.lcsc.as_deref().unwrap_or_default()));
     }
     out

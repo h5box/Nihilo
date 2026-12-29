@@ -1,0 +1,10 @@
+# onsemi, MMBT4401LT1/D, September, 2026
+part,what,pin,low,high,page
+Mmbt4401l,volts,,,40V,1
+Mmbt4401l,amps,,,600mA,1
+Mmbt4401l,peak-amps,,,900mA,1
+Mmbt4401l,gate,,,6.0V,1
+Mmbt4401l,junction,,-55C,150C,1
+Mmbt4401l,ambient,,,,-
+Mmbt4401l,theta-ja,,,556C/W,1
+Mmbt4401l,watts,,,225mW,1

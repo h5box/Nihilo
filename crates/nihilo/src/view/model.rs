@@ -9,6 +9,7 @@ use nihilo_geom::{contains, copper};
 use nihilo_ir::*;
 use nihilo_mech::{Enclosure, Mesh, Solid};
 use serde::Serialize;
+use std::collections::BTreeMap;
 
 /// Coordinates are whole multiples of this.
 const STEP_MM: f64 = 0.002;
@@ -94,6 +95,15 @@ pub struct Around {
     pub out: Option<Vec<[f64; 3]>>,
 }
 
+/// What an assembly with the device in it says for the page.
+#[derive(Clone, Debug, Default)]
+pub struct Beside {
+    pub solids: Vec<Around>,
+    /// How far `base`, `lid`, `buttons` and `screws` of the device go away from its board, as [`Around::out`]. One that is not there goes as the page
+    /// has it.
+    pub pieces: BTreeMap<String, Vec<[f64; 3]>>,
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct Item {
     pub kind: Kind,
@@ -110,7 +120,7 @@ pub struct Item {
     pub out: Option<Vec<[f64; 3]>>,
 }
 
-pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around]) -> Model {
+pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, beside: &Beside) -> Model {
     let mut stuffs = Palette::default();
     let mut meshes = Vec::new();
     let mut items = Vec::new();
@@ -118,6 +128,7 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around]) -
         meshes.push(text(s));
         meshes.len() - 1
     };
+    let way = |piece: &str| beside.pieces.get(piece).cloned();
     let still = |kind, mesh| Item { kind, mesh, part: None, at: [0.0; 3], x: [1.0, 0.0], y: [0.0, 1.0], up: 1.0, out: None };
 
     // Stuff 0 is the board: its faces take their colour from the pictures.
@@ -146,17 +157,26 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around]) -
             let stuff = stuffs.plastic(&solid.color);
             let mut s = Shape::default();
             s.mesh(&solid.mesh(), stuff);
-            items.push(still(kind, add(&s)));
+            let own = match kind {
+                Kind::Base => way("base"),
+                // Where nobody puts the buttons, they hang in the lid.
+                Kind::Plunger => way("buttons").or_else(|| way("lid")),
+                _ => way("lid"),
+            };
+            let own = if solid.name == "stand" { way("stand") } else { own };
+            items.push(Item { out: own, ..still(kind, add(&s)) });
         };
         printed(&e.base, Kind::Base);
         printed(&e.lid, Kind::Lid);
         for p in &e.plungers {
             // A button on the solder side is pressed through the floor.
-            let low = p.bounds().is_some_and(|(_, high)| high[2] <= 0.0);
-            printed(p, if low { Kind::Base } else { Kind::Plunger });
+            printed(p, if below(p) { Kind::Base } else { Kind::Plunger });
         }
         for p in &e.doors {
-            printed(p, if p.name.starts_with("lid") { Kind::Lid } else { Kind::Base });
+            printed(p, if in_lid(p) { Kind::Lid } else { Kind::Base });
+        }
+        if let Some(s) = &e.stand {
+            printed(s, Kind::Base);
         }
         let steel = stuffs.add(Stuff { rgb: [120, 122, 128], metal: 1.0, rough: 0.35, glows: false });
         let screws: Vec<Item> = screws(&d.board.holes, e)
@@ -164,13 +184,13 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around]) -
             .map(|s| {
                 let mut shape = Shape::default();
                 shape.mesh(&s.mesh(), steel);
-                still(Kind::Screw, add(&shape))
+                Item { out: way("screws"), ..still(Kind::Screw, add(&shape)) }
             })
             .collect();
         items.extend(screws);
     }
 
-    for a in around {
+    for a in &beside.solids {
         let (bare, metal, rough) = if a.metal { ([168, 171, 176], 1.0, 0.45) } else { ([122, 132, 146], 0.0, 0.6) };
         let stuff = stuffs.add(Stuff { rgb: a.colour.as_deref().and_then(rgb).unwrap_or(bare), metal, rough, glows: false });
         let mut s = Shape::default();
@@ -273,7 +293,17 @@ pub fn board(d: &Design, l: &Layout) -> Solid {
 
 /// Screws at the holes of the board, their heads where the base lets them sink
 /// in.
-fn screws(holes: &[BoardHole], e: &Enclosure) -> Vec<Solid> {
+/// Whether a button is on the solder side: it is pressed through the floor.
+pub fn below(plunger: &Solid) -> bool {
+    plunger.bounds().is_some_and(|(_, high)| high[2] <= 0.0)
+}
+
+/// Whether a door is one of the lid, else of the base.
+pub fn in_lid(door: &Solid) -> bool {
+    door.name.starts_with("lid")
+}
+
+pub fn screws(holes: &[BoardHole], e: &Enclosure) -> Vec<Solid> {
     let radius = e.screws.thread_mm / 2.0;
     let Some((low, _)) = e.base.bounds() else { return Vec::new() };
     let head = 0.9 * e.screws.thread_mm;
@@ -360,6 +390,7 @@ mod tests {
             plungers: Vec::new(),
             doors: Vec::new(),
             door_screws: None,
+            stand: None,
             screws: screws_of,
             notes: Diags::default(),
         };

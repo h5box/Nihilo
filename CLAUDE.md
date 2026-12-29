@@ -17,7 +17,10 @@ who owns what and how work is handed over, plan/NEXT.md what is worth doing next
 
 A test whose referee is missing says so and passes: install them before you believe a green run.
 `NIHILO_REGISTRY=registry` makes a finished program read the packages from the directory, so a
-new package needs no new build. `NIHILO_CACHE` moves the cache of compiled devices.
+new package needs no new build. `NIHILO_CACHE` moves the cache of compiled devices. `NIHILO_COMPILED` moves
+only what clang has made: one directory for all tests spares most of their minutes, which go into compiling the same
+simulator for each, and every test still computes its results itself (`--test firmware_build` has to go without, for it
+looks at what is compiled again).
 
 Before a commit: `cargo fmt`, `clang-format -i` for C (not `font8x8.h`), and
 `cargo +1.100.0 clippy --workspace --all-targets --locked -- -D warnings`.

@@ -158,6 +158,8 @@ resistance, so `safety` refuses a promise about its temperature and `redteam` do
 
 Catalogs are CSV with a header line; models and drivers lie in the package directory, or in
 that of a package it uses: `use switch/ts1187a` and `driver "switch/ts1187a/button.c"`.
+`behavior` names a model, which defines a `const nh_model`; a driver, which includes `hal.h`, stands
+behind `driver`. `nihilo explain` of a package names the model and the drivers of each part.
 A catalog needs a line below its header, and every column has to be of use: as a `param`, for a
 number of the definition, in `model`, as `PARAM_NAME` in the C file of `behavior`, or to order by, such as `mpn` and `usd`.
 
@@ -646,7 +648,7 @@ on, less the thickness of the board.
 ### C035 - Two fixed parts are in each other's way
 
 Or one stands on a screw, or does not fit inside the edge. A part needs its courtyard on its
-own side and room around its plated holes on both. Bodies may overlap where 0.3 mm of air
+own side and room around its plated holes on both: of two that stand on two sides of the board the help names the holes that come out below the other. Bodies may overlap where 0.3 mm of air
 remains between them, as under a display on a pin header, unless the lower one needs an
 opening in the lid; beside each other they need 0.3 mm as well, because parts are not made more
 exactly. In an enclosure the plugs of two sockets, grips included, need room side by side, and
@@ -850,6 +852,13 @@ The pads of the part look the same when it is turned, and its pins do not: one s
 round fits perfectly. `pin1 -2.5mm 1.9mm` in its `footprint` prints a dot there, and the order sheet
 names the pin beside it. A part that fits one way only, or whose pads are all the same to the circuit,
 gets no word.
+
+### C046 - Two sides want to be the last in the oven
+
+A board with parts on both sides goes through the oven once for each. `handling once` in the `source` of a part says that it
+bears that a single time, `handling last` that its maker wants it in the last pass, for what the solder gives off settles in it. Only one
+side can be the last: place such parts on the same one. It is an error where one of them would go through twice that bears it once, and a warning
+otherwise. The order sheet says which side has to be the last.
 
 ### C070 - The cell is charged where it must not be
 
@@ -1939,7 +1948,8 @@ first, `hal_pin_mode(.., HAL_OUT)`. The level may come before that, so that the 
 such write.
 
 Not noticed are a level that the register holds anyway after a reset, which is low, a write that changes several pins at once, for so do
-operating systems when they start, and on the CH32V003 a level that chooses the pull of an input or belongs to the debugger.
+operating systems when they start, on the CH32V003 and the STM32F103 a level that chooses the pull of an input,
+and on the CH32V003 one that belongs to the debugger.
 
 ### S048 - The full joint does not do what its numbers did
 
@@ -1972,6 +1982,13 @@ that switches often the heat of its edges is missing without `--exact`.
 `cut u.PIN` in a scenario needs a switch at that pin, so `sim` and `fab` compile a program of its own for such scenarios, play them and judge them. Whoever goes by all scenarios
 of the device as it is built, `redteam`, `faults`, `evolve` and `small`, leaves them out and names them here. What they promise is not judged under attack. `faults` breaks each
 pin by itself anyway.
+
+### S053 - The same simulation gives two answers
+
+What a simulation has answered once is kept and not worked out again. With `NIHILO_ANSWERS=check` some of it is asked again all the same, and
+something came out that is not what was kept. The message names the question, the moment and the simulation. This is a fault of Nihilo and never of the
+device, or somebody has changed files below `build/cache/answers`: please report it. The new answer is kept in place of the old one, and
+`NIHILO_ANSWERS=off` uses none.
 
 ## Layout, enclosure, physics
 
@@ -2267,6 +2284,10 @@ The message names the place, the help says what to change and by how much. The r
 - A part stands where the case needs a screw post, the ring around a screw head or a wall.
 - A `text` or a `magnet` runs into an opening, a screw or the edge, the letters are smaller than a printer can make them (4.8 mm), or the magnet
   reaches into a part or the board: `below` or `above` makes room.
+- `beside` a part there is no room for its `text`.
+- `feet` find no room in a corner of the floor, are wider than a printer spans (9.5 mm), or the floor is too thin for their seats.
+- Something looks out of the side that the case `stands` on, or its openings leave too little of the slot; the help names the free
+  sides. `stands` goes neither with `feet` nor with `ears`.
 - A `door` runs into a wall, a screw or an opening, is narrower than its own tabs, or its screws reach the board or a part: `below` or
   `above` makes room.
 - `ears` have a hole that no usual screw fits, find no room between the corners, or lie where a plug goes in:
@@ -2913,6 +2934,10 @@ whatever other scenarios had done to it. `data.symptoms` tells in what
 state it is: supplies that are missing, bus lines that stay low, whether the firmware runs.
 `data.power_cut_helps` tells whether it works again once its supply was gone for 2 seconds.
 In the field somebody has to go there.
+
+A promise that holds only because the scenario begins at a certain moment is not among them. `expect term never "good" to 9s` of a device that
+says so every 30 s by itself holds after power-up, and is judged there only: what the device says while nothing happens to it is listened to once,
+for as long as the scenario takes, at least a minute and at most five.
 
 A button, a text that the device understands or a sensor may put it into another mode on
 purpose: an alarm that sounds until somebody presses the button, a lamp that stays on. Redteam
@@ -3793,11 +3818,19 @@ hold together: it answers, it runs the program that this source makes, and a per
 resets the board has to press it once more. So has whoever holds it when a sign of that, which goes to the board ten times a second, came more than 0.3 s behind the last one: the board has stopped by itself
 then, and a machine that has stopped does not go on by itself. None of this is an emergency stop: that has a wire of its own.
 
-### T020 - A serial port cannot be used
+A program that says which numbers it takes, `live_takes()`, is sent no other: order one between the two that the message names.
+
+A board that is reached through a network, `--device 192.168.3.112:3333`, is never moved, and neither is one whose program sets `look_only` of `firmware/live`: everybody in that network could be the one who
+orders, and a radio is late now and then. Whoever wants to move it plugs its cable in.
+
+### T020 - A real board cannot be reached
 
 `nihilo dev --device PORT` could not open the port, or it broke: a wrong name, a cable that is not plugged in, a port that another program has, such as a serial monitor, or one that you may not use.
 On Linux whoever may is in a group, mostly `dialout`. The help lists the ports that are there. The device is simulated all the same, and the port is tried again each second, so a cable may be plugged in
 later. The board has to run a firmware with `firmware/live`, or the port opens and nobody says who is there.
+
+With an address instead of a port, `192.168.3.112:3333`, nobody answered there, or the connection has ended: the board is off or in another network, its program waits at another port, or another computer
+looks at it, for it takes one at a time. This, too, is tried again each second.
 
 ### T021 - The page cannot be arranged like that
 
@@ -3828,3 +3861,15 @@ apart = 0                             # 1 taken apart
 
 The sheets are `run`, `plots`, `explode`, `parts`, `signals`, `board`, `heat`, `checks` and `played`; one that has nothing to show is not there. The names of things are those of the first line of
 `nihilo step`, docs/STEP.md, and the mode has them all. A mistake costs only the line that it stands in, and the message says which. If the file cannot be read at all, the page arranges itself.
+
+### T022 - A program does not get into the RAM of a board
+
+`nihilo dev --device PORT --load` hands the program of the source to the boot loader that the maker has put into the chip, and that one writes it into the RAM and starts it: nothing gets into the
+flash, and with the supply the program is gone. It says what the boot loader has answered and what helps. A board whose BOOT0 is low, or whose reset nobody has pressed since BOOT0 is high, answers
+nothing at all.
+
+
+### T023 - What becomes of answers cannot be read
+
+`NIHILO_ANSWERS` says what becomes of what simulations answer. `keep` is the usual: whoever asks the same again hears it from
+`build/cache/answers`. `off` asks everything anew. `check` keeps them, too, but asks again in one of twenty talks with a device and compares; `check=7` in one of seven.

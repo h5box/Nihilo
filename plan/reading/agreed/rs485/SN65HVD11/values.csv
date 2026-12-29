@@ -1,0 +1,53 @@
+part,item,least,typical,most,condition,page
+all,duplex,-,half,-,-,17
+SN65HVD11DR,data_rate,-,-,10Mbit/s,-,4
+all,auto_direction,-,no,-,-,17
+all,driver_difference,1.5V,-,-,-,5
+all,driver_common,1.4V,-,2.5V,-,5
+all,driver_short,-,-,250mA,-,5
+SN65HVD11DR,driver_delay,18ns,25ns,40ns,-,7
+SN65HVD11DR,driver_enable,-,-,55ns,-,7
+SN65HVD11DR,driver_disable,-,-,?,-,7
+all,receiver_rise,-,-0.065V,-0.01V,-,6
+all,receiver_fall,-0.2V,-0.1V,-,-,6
+all,receiver_hysteresis,-,35mV,-,-,6
+all,receiver_delay,30ns,55ns,70ns,-,8
+all,idle_high,-,yes,-,-,18
+all,common_range,-7V,-,12V,-,4
+all,unit_load,-,0.125x,-,-,3
+all,bus_current,-,0.05mA,0.11mA,vbus=12V,6
+all,bus_current,-,0.05mA,0.1mA,vbus=-7V,6
+all,current_both,-,9mA,15.5mA,-,5
+all,current_receiver,-,4mA,8mA,-,6
+all,current_off,-,1uA,5uA,-,5
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_pull,-,up,-,pin=D,17
+all,input_pull,-,down,-,pin=DE,17
+all,input_pull,-,up,-,pin=nRE,18
+all,input_current,-,-,100uA,pin=D,5
+all,input_current,-,-,100uA,pin=DE,5
+all,input_current,-,-,30uA,pin=nRE,6
+all,theta_jb,-,63.4C/W,-,-,5
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,170C,-,4
+all,shutdown_temperature,-,165C,-,-,6
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VCC,-,pin=D,4
+all,counts_from,-,VCC,-,pin=DE,4
+all,counts_from,-,VCC,-,pin=nRE,4
+all,counts_from,-,VCC,-,pin=R,4
+all,input_high,2V,-,-,pin=D vcc=-,4
+all,input_high,2V,-,-,pin=DE vcc=-,4
+all,input_high,2V,-,-,pin=nRE vcc=-,4
+all,input_low,-,-,0.8V,pin=D vcc=-,4
+all,input_low,-,-,0.8V,pin=DE vcc=-,4
+all,input_low,-,-,0.8V,pin=nRE vcc=-,4
+all,input_ohms,-,?,-,pin=D,16
+all,input_ohms,-,?,-,pin=nRE,16
+all,input_ohms,-,?,-,pin=DE,16
+SN65HVD12DR,data_rate,-,-,1Mbit/s,-,4
+SN65HVD12DR,driver_delay,135ns,200ns,300ns,-,7
+SN65HVD12DR,driver_enable,-,-,300ns,-,7
+SN65HVD12DR,driver_disable,-,-,?,-,7

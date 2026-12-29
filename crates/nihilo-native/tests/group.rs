@@ -29,7 +29,7 @@ const FILES: &[(&str, &str)] = &[
 ];
 
 fn cc() -> Cc {
-    Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("group")).unwrap()
+    Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("group")).unwrap()
 }
 
 /// Where the files find each other's headers.

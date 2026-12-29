@@ -1,0 +1,29 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,TDK,-,-,-,-,1
+all,title,Chip beads For power line MPZ series MPZ1608 Type,-,-,-,-,1
+all,document,beads_commercial_power_mpz1608_en,-,-,-,-,3
+all,revision,?,-,-,-,-,2
+all,date,October 2016,-,-,-,-,1
+all,address,https://static.chipdip.ru/lib/888/DOC011888561.pdf,-,-,-,-,-
+all,sha256,2c629a2d033a8e5cb2631c172df6d7efc1a2d8252f7204a582ba0c155be61863,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,MPZ1608S601ATA00,0603-0.8,-55C..125C,reel 4000,-,7
+all,number,MPZ1608S221ATA00,0603-0.8,-55C..125C,reel 4000,?,7
+all,number,MPZ1608S101ATAH0,0603-0.6,-55C..125C,reel 4000,impedance=100ohm,7
+all,number,MPZ1608B471ATA00,0603-0.8,-55C..125C,reel 4000,impedance=470ohm,7
+all,number,MPZ1608S260ATAH0,0603-0.6,-55C..125C,reel 4000,impedance=26ohm,7
+all,number,MPZ1608S300ATAH0,0603-0.6,-55C..125C,reel 4000,?,7
+all,number,MPZ1608S600ATAH0,0603-0.6,-55C..125C,reel 4000,impedance=60ohm,7
+all,number,MPZ1608S121ATAH0,0603-0.6,-55C..125C,reel 4000,impedance=120ohm,7
+all,number,MPZ1608S181ATAH0,0603-0.6,-55C..125C,reel 4000,impedance=180ohm,7
+all,number,MPZ1608S331ATA00,0603-0.8,-55C..125C,reel 4000,impedance=330ohm,7
+all,number,MPZ1608S471ATA00,0603-0.8,-55C..125C,reel 4000,impedance=470ohm,7
+all,number,MPZ1608S102ATA00,0603-0.8,-55C..125C,reel 4000,impedance=1000ohm,7
+all,number,MPZ1608R391ATA00,0603-0.8,-55C..125C,reel 4000,impedance=390ohm,7
+all,number,MPZ1608Y600BTA00,0603-0.8,-55C..125C,reel 4000,?,7
+all,number,MPZ1608Y101BTA00,0603-0.8,-55C..125C,reel 4000,?,7
+all,number,MPZ1608Y151BTA00,0603-0.8,-55C..125C,reel 4000,impedance=150ohm,7
+all,number,MPZ1608Y221BTA00,0603-0.8,-55C..125C,reel 4000,?,7
+all,number,MPZ1608D300BTA00,0603-0.8,-55C..125C,reel 4000,?,7
+all,number,MPZ1608D600BTA00,0603-0.8,-55C..125C,reel 4000,?,7
+all,number,MPZ1608D101BTA00,0603-0.8,-55C..125C,reel 4000,impedance=100ohm,7

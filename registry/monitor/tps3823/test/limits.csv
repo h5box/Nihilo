@@ -4,6 +4,8 @@
 # Tps3823_33 operating MR: 0V to VDD+0.3V, page 5
 # Tps3823_33 operating WDI: 0V to VDD+0.3V, page 5
 # No lowest absolute voltage is printed for VDD: -0.3 V is the estimate of the package.
+# The model, held against the document again on 28 December 2026: threshold, hysteresis, currents of RESET, WDI and MR, delay and time-out with their limits, which edge of WDI counts
+# and what a pulse during a reset does, pages 6, 8 and 15.
 part,what,pin,low,high,page
 Tps3823_33,absolute,VDD,-0.3V,6V,5
 Tps3823_33,operating,VDD,1.1V,5.5V,5

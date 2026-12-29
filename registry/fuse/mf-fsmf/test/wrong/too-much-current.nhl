@@ -1,0 +1,28 @@
+// S003
+// A tenth more than it carries, for long.
+use fuse/mf-fsmf
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net IN 6V
+    net OUT 6V
+    net GND ground
+    f: MfFsmf
+    f.A -- IN
+    f.B -- OUT
+    harness {
+        s: BenchSupply
+        s.P -- IN
+        s.N -- GND
+        a: BenchLoad
+        a.P -- OUT
+        a.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 100ms {
+    set s.volts 6V
+    at 1ms set a.amps 550mA over 1ms
+}

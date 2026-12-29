@@ -14,12 +14,14 @@ const seen = await page.evaluate(() => {
   const s = nihilo.stage(), { gl, canvas, eye } = s, lamps = [...s.lamps.values()], dot = canvas.width / canvas.clientWidth;
   const shot = (lit) => {
     lamps.forEach((l) => ((l.hue = lit.includes(l) ? [0.1, 0.5, 0.15] : [0, 0, 0]), (l.level = lit.includes(l) ? 1 : 0)));
-    s.states(), s.unlit(), s.fit(true, performance.now()), s.draw(0, true);
+    s.states(), s.fit(true, performance.now()), s.draw(0, true);
     const px = new Uint8Array(canvas.width * canvas.height * 4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, px);
     return px;
   };
+  // Whoever walks around casts no shadow anew: the page does not either, and it takes ten times as long as the picture.
+  s.unlit();
   const out = [];
   for (const l of lamps) for (const tilt of [0.35, 0.7, 1.1, 1.4]) for (let k = 0; k < 360; k += 30) {
     // So near that the disc is more than its smoothed edge also from low down.

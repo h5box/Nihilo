@@ -23,8 +23,32 @@ PARTS = {
     # A new crate comes here by itself.
     "language, heat, case and bodies": ["ir", "lang", "check", "geom", "decompile", "physics", "mech"],
 }
+# Minutes of a machine for each part, 28 December. Machines are given out in this order: when some are lent already, whatever comes last begins last,
+# and the longest part used to wait 26 minutes for its turn.
+LASTS = {
+    "hard boards, examples, whole arm": 58,
+    "templates 2": 55,
+    "templates 4": 53,
+    "templates 3": 51,
+    "packages 2": 48,
+    "board": 45,
+    "program 1": 43,
+    "program 3": 43,
+    "foreign firmware": 40,
+    "program 4": 34,
+    "packages 1": 31,
+    "language, heat, case and bodies": 29,
+    "attacks and production test": 28,
+    "program 2": 25,
+    "simulator 3": 23,
+    "simulator 2": 19,
+    "libraries by others": 16,
+    "simulator 1": 13,
+    "templates 1": 10,
+}
 # Test programs of the program that play whole devices from source to factory; whoever changes the program runs them last.
-CHAIN = ["chain", "import", "operator", "templates"]
+TEMPLATES = "templates"
+CHAIN = ["chain", "import", "operator", TEMPLATES]
 # By a program that is optimised: a motor calibrated by the tool and the firmware of its maker, which takes half an hour and
 # is ignored elsewhere,
 FOREIGN = "moteus"
@@ -37,13 +61,19 @@ DRIVERS = "drivers"
 # Libraries and a firmware by others, built and played as they are. ci.yml fetches them for this part only.
 FETCHED = ["am32", "at32m41x_library", "at32m41x_motor", "esp_idf", "odrive", "pico", "tinyusb", "vesc"]
 PACKAGES = "packages"
-# Machines for the simulator, for the program and for the packages of the registry.
-SIMULATOR, PROGRAM, SHARES = 3, 4, 4
+# Whole devices from source to factory, for hours if they are played from nothing. What such a test wants to know is whether the device still
+# passes; so what lies under the text of the crates that worked it out, and under all that was said to a simulation, stays from one run to the
+# next. One talk of seven is asked again and compared (S053), and every night all of it is worked out from nothing.
+AGAIN = 'NIHILO_CACHE="$NIHILO_COMPILED/results" NIHILO_CACHE_MB=1500 NIHILO_ANSWERS=check=7'
+# Looks at what is compiled again and what is not, so it cannot share NIHILO_COMPILED with anybody.
+ALONE = "firmware_build"
+# Machines for the simulator, for the program, for the packages of the registry and for the templates.
+SIMULATOR, PROGRAM, SHARES, FACTORIES = 3, 4, 2, 4
 # Minutes of the test programs that take longer than one, as they were on 27 December 2026. Only whether the machines are
 # done at about the same time hangs on them.
 MINUTES = {
     "nihilo": {
-        "templates": 48, "project": 20, "dev": 16, "chain": 14, "brain": 10, "arm": 10, "replay": 7, "duck": 7, "quick": 5, "page": 5,
+        "project": 20, "dev": 16, "chain": 14, "brain": 10, "arm": 10, "replay": 7, "duck": 7, "quick": 5, "page": 5,
         "view": 3, "duck_wire": 2, "firmware": 2, "arm6": 2,
     },
     "nihilo-native": {
@@ -53,14 +83,17 @@ MINUTES = {
 }
 # Seconds of the packages whose devices take longer than others; the test names them at its end.
 SECONDS = {
-    "power/tps61040": 420, "mcu/rp2040": 420, "battery/bq25756": 420, "battery/bq24650": 420, "power/lm5146": 400, "radio/esp-at": 230,
-    "gate-driver/drv8323": 210, "comms/can-controller": 180, "mcu/stm32": 150, "display/epaper-213": 140, "power/tps55288": 130,
-    "encoder/magnetic": 130, "motor-driver/three-phase": 110, "amplifier/max98357a": 100, "power/tps54560b": 100, "world/heated-body": 90,
-    "motor-driver/stepper": 90, "battery/bq24074": 80, "battery/ip5306": 80, "motor-driver/h-bridge": 70, "motor-driver/tmc2240": 70,
-    "mcu/rp2350": 70, "motor-driver/trinamic": 70, "analog/load-cell": 70, "mcu/esp32c3": 70, "battery/bq79616": 60, "battery/bq76940": 60,
+    "battery/bq24650": 796, "gate-driver/drv8323": 539, "battery/bq25895": 520, "battery/bq25756": 488, "battery/ip5306": 354, "battery/ip2326": 270,
+    "block/buck-3a": 263, "power/tps55288": 243, "power/tps54360b": 191, "comms/can-controller": 180, "power/tps54331": 160, "power/tps54560b": 159,
+    "mcu/stm32": 150, "radio/esp-at": 147, "display/epaper-213": 140, "power/lm5146": 139, "power/lmr16030": 135, "encoder/magnetic": 130,
+    "power/lmr14050": 128, "gate-driver/drv8301": 111, "motor-driver/three-phase": 110, "motor-driver/tmc5160": 110, "amplifier/max98357a": 100,
+    "block/three-bridges": 100, "power/tps62130": 100, "motor-driver/stepper": 90, "world/heated-body": 90, "battery/bq24074": 80,
+    "analog/load-cell": 70, "mcu/esp32c3": 70, "mcu/rp2350": 70, "motor-driver/h-bridge": 70, "motor-driver/tmc2240": 70, "motor-driver/trinamic": 70,
+    "battery/bq76940": 60, "battery/bq79616": 60, "mcu/rp2040": 60, "power/tps61040": 50,
 }
 
 TEST = "cargo test --locked --no-fail-fast"
+OWN = "env -u NIHILO_COMPILED"
 # What a test that passes has said: ci.yml looks whether it had what it compares with.
 SAY = " -- --show-output"
 
@@ -109,6 +142,13 @@ def chips(machines):
     return [names[i::machines] for i in range(machines)]
 
 
+def templates(machines):
+    """What `nihilo init` begins with, each of which goes through the whole of `fab`, in turn."""
+    names = re.findall(r"^#\[test\]\nfn (\w+)\(\) \{$", pathlib.Path(f"crates/nihilo/tests/{TEMPLATES}.rs").read_text(), re.MULTILINE)
+    assert names, "templates.rs names its tests in another way now"
+    return [names[i::machines] for i in range(machines)]
+
+
 def packages(machines):
     """Every package of the registry in one of the lists. A device takes some seconds, some take minutes."""
     # What a test brings along is no package of its own.
@@ -126,26 +166,30 @@ def everything():
 
     native = "nihilo-native"
     doc = f"{TEST} -p {native} --doc{SAY}"
-    for i, (tests, some) in enumerate(zip(by_minutes(programs(native, [*FETCHED, DRIVERS]), SIMULATOR, native), chips(SIMULATOR)), 1):
+    for i, (tests, some) in enumerate(zip(by_minutes(programs(native, [*FETCHED, DRIVERS, ALONE]), SIMULATOR, native), chips(SIMULATOR)), 1):
         played = f"NIHILO_DRIVERS={','.join(some)} {of_program([DRIVERS], crate=native)}"
-        rest = [of_program(tests, " --lib --bins", native), doc] if i == SIMULATOR else [of_program(tests, crate=native)]
+        last = [of_program(tests, " --lib --bins", native), doc, f"{OWN} {of_program([ALONE], crate=native)}"]
+        rest = last if i == SIMULATOR else [of_program(tests, crate=native)]
         include.append({"part": f"simulator {i}", "run": both([played, *rest])})
 
-    for i, tests in enumerate(by_minutes(programs(but=[FOREIGN, EXAMPLES, PACKAGES]), PROGRAM), 1):
+    for i, tests in enumerate(by_minutes(programs(but=[FOREIGN, EXAMPLES, PACKAGES, TEMPLATES]), PROGRAM), 1):
         run = both([of_program(tests, " --lib --bins"), f"{TEST} -p nihilo --doc{SAY}"]) if i == PROGRAM else of_program(tests)
         include.append({"part": f"program {i}", "run": run})
     for i, some in enumerate(packages(SHARES), 1):
         include.append({"part": f"packages {i}", "run": f"NIHILO_PACKAGES={','.join(some)} {of_program([PACKAGES])}"})
 
     release = f"{TEST} --release -p nihilo"
+    for i, some in enumerate(templates(FACTORIES), 1):
+        include.append({"part": f"templates {i}", "run": f"{AGAIN} {release} --test {TEMPLATES}{SAY} --exact {' '.join(some)}"})
     include.append({"part": "foreign firmware", "run": f"{release} --test {FOREIGN}{SAY} --include-ignored"})
     # Boards that the router once did not finish: a quarter of an hour, ignored elsewhere too.
     hard = f"{TEST} --release -p nihilo-fab --test hard{SAY} --include-ignored"
-    optimised = both([hard, f"{release} --test {EXAMPLES}{SAY}", f"{release} --test {ARM}{SAY} --include-ignored"])
+    optimised = both([hard, f"{AGAIN} {release} --test {EXAMPLES}{SAY}", f"{AGAIN} {release} --test {ARM}{SAY} --include-ignored"])
     include.append({"part": "hard boards, examples, whole arm", "run": optimised})
     # The shortest one comes last: it waits if the machines do not suffice.
     include.append({"part": "libraries by others", "run": of_program(FETCHED, crate=native)})
-    return include
+    # Whoever adds a part and does not say how long it takes finds it in front.
+    return sorted(include, key=lambda p: -LASTS.get(p["part"], 60))
 
 
 def both(commands):
@@ -171,7 +215,7 @@ def touched(files):
                 packages.add(path)
     commands = []
     if some := sorted((own - {""}) & set(known)):
-        commands.append(f"{TEST} {named(some)}{SAY}")
+        commands.append(f"{OWN + ' ' if 'native' in some else ''}{TEST} {named(some)}{SAY}")
     if "" in own:
         quick = [t for t in programs() if t in tests or t not in CHAIN + [PACKAGES, "view"]]
         commands.append(of_program(quick, " --lib --bins"))
@@ -204,6 +248,9 @@ def main(branch, main_line):
         commands = None if files is None else touched(files)
         if commands is not None:
             include = [{"part": "what it touched", "run": both(commands)}] if commands else []
+    for part in include:
+        # The name of a cache on GitHub bears no comma.
+        part["kept"] = re.sub("[^a-z0-9]+", "-", part["part"])
     print(json.dumps({"include": include}))
 
 

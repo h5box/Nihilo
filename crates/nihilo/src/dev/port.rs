@@ -4,6 +4,11 @@
 use nihilo_ir::Diag;
 
 const VERSION: u8 = 1;
+/// How the board says it is: for the first time since it runs, and not to be ordered.
+const FRESH: u8 = 1;
+const LOOK_ONLY: u8 = 2;
+/// And that it says which numbers it takes.
+const LIMITED: u8 = 4;
 /// Of a frame without its sum: with that no piece without zeros is longer than its length can say.
 const LONGEST: usize = 251;
 /// Whoever has said nothing for so long is gone: a board says something four times a second.
@@ -12,10 +17,14 @@ const GONE: f64 = 1.0;
 const ASKS: f64 = 0.5;
 /// Between two signs that the button is still held. The board waits for three of them.
 const HOLDS: f64 = 0.1;
+/// Through a network: between two signs that the computer is still there, for a board cannot see that one has been switched off, and keeps its place.
+const HERE: f64 = 1.0;
 /// So long an order may be without an answer.
 const ANSWERS: f64 = 0.25;
 /// What people are told when it has done so.
 pub const STOPPED: &str = "a sign that the button is held came too late, and it has stopped by itself";
+/// Seconds without a sign after which the board stops by itself, `LIVE_SILENCE_MS`.
+pub(crate) const SILENCE: f64 = 0.3;
 /// Bytes of an order, `LIVE_ORDER`.
 pub const ORDER: usize = 64;
 
@@ -25,6 +34,14 @@ pub struct Channel {
     pub name: String,
     pub unit: String,
     per_unit: i32,
+}
+
+/// The numbers that its program takes as an order, `live_takes` of firmware/live.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Takes {
+    pub unit: String,
+    pub least: i32,
+    pub most: i32,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -37,6 +54,9 @@ pub enum News {
         right: bool,
         /// It says so for the first time since it runs.
         starts: bool,
+        /// Its program takes no orders, `look_only` of firmware/live.
+        look_only: bool,
+        takes: Option<Takes>,
     },
     /// One that speaks another version of all this.
     Stranger(u8),
@@ -71,6 +91,10 @@ struct Ears {
 struct Known {
     program: u32,
     starts: bool,
+    look_only: bool,
+    /// It has yet to say what it takes.
+    limited: bool,
+    takes: Option<Takes>,
     channels: Vec<Option<Channel>>,
     told: bool,
 }
@@ -78,6 +102,9 @@ struct Known {
 pub struct Board {
     /// The sums of the programs that this source makes, one for each of its controllers.
     programs: Vec<u32>,
+    /// It is not on a cable, and nobody orders it.
+    far: bool,
+    here: f64,
     ears: Ears,
     known: Option<Known>,
     heard: Option<f64>,
@@ -114,6 +141,24 @@ fn framed(content: &[u8]) -> Vec<u8> {
     }
     out.push(0);
     out
+}
+
+/// What tells the board that the button is held, for the time that it has been pressed so often.
+pub(crate) fn sign(press: u8) -> Vec<u8> {
+    framed(&[b'A', press])
+}
+
+/// Of which press there is a sign in what has gone to a board, and which orders.
+pub(crate) fn told(bytes: &[u8]) -> (Option<u8>, Vec<Vec<u8>>) {
+    let (mut ears, mut press, mut orders) = (Ears::default(), None, Vec::new());
+    for frame in bytes.iter().filter_map(|b| ears.hears(*b)).flatten() {
+        match &frame[..] {
+            [b'A', number] => press = Some(*number),
+            [b'O', _, order @ ..] => orders.push(order.to_vec()),
+            _ => {}
+        }
+    }
+    (press, orders)
 }
 
 impl Ears {
@@ -155,11 +200,24 @@ pub(super) fn refused(why: &str, help: &str) -> Diag {
     Diag::error("T019", format!("the board is not moved: {why}")).help(help)
 }
 
+pub(super) fn far() -> Diag {
+    refused(
+        "it is reached through a network, and there it is only looked at",
+        "whoever wants to move it plugs its cable in: `nihilo explain T019`",
+    )
+}
+
+pub(super) fn look_only() -> Diag {
+    refused("its program takes no orders", "it sets `look_only` of firmware/live, as one has to that is reached through a network")
+}
+
 impl Board {
     /// `programs`: of the firmware that this source makes; without any it is never the right one.
     pub fn new(programs: Vec<u32>) -> Board {
         Board {
             programs,
+            far: false,
+            here: 0.0,
             ears: Ears::default(),
             known: None,
             heard: None,
@@ -174,6 +232,12 @@ impl Board {
             news: Vec::new(),
             damaged: 0,
         }
+    }
+
+    /// It is reached through a network, in which everybody could be the one at the other end: it is looked at, and never told anything else.
+    pub fn is_far(mut self) -> Board {
+        self.far = true;
+        self
     }
 
     /// The source makes others now. If the one on the cable was right and is not any more, whoever holds the button has let go.
@@ -211,6 +275,11 @@ impl Board {
         if !self.is_known() && self.asked.is_none_or(|at| now - at >= ASKS) {
             self.asks(now);
         }
+        if self.far && now - self.here >= HERE {
+            self.here = now;
+            // The end of a frame that has nothing in it.
+            self.out.push(0);
+        }
         if self.held.is_some_and(|at| now - at >= HOLDS) {
             self.held = Some(now);
             self.out.extend(framed(&[b'A', self.press]));
@@ -232,7 +301,7 @@ impl Board {
 
     /// Somebody presses the button.
     pub fn presses(&mut self, now: f64) -> Result<(), Diag> {
-        self.is_right()?;
+        self.may_be_ordered()?;
         self.held = Some(now);
         self.press = self.press.wrapping_add(1);
         self.stopped = false;
@@ -250,13 +319,20 @@ impl Board {
         }
     }
 
+    /// Somebody else holds the button of this board, and has just told it so.
+    pub(crate) fn sees_held(&mut self, now: f64, press: u8) {
+        if press != self.press || !self.stopped {
+            (self.press, self.held, self.stopped) = (press, Some(now), false);
+        }
+    }
+
     pub fn is_held(&self) -> bool {
         self.held.is_some()
     }
 
     /// An order, if there may be one now. Its number comes back in [`News::Order`].
     pub fn orders(&mut self, now: f64, bytes: &[u8]) -> Result<u8, Diag> {
-        self.is_right()?;
+        self.may_be_ordered()?;
         if self.held.is_none() {
             if self.stopped {
                 return Err(refused(STOPPED, "let go of the button and press it once more"));
@@ -269,14 +345,34 @@ impl Board {
         if bytes.is_empty() || bytes.len() > ORDER {
             return Err(refused(&format!("an order has 1 to {ORDER} bytes, and this one has {}", bytes.len()), "send it in pieces"));
         }
+        self.fits(bytes)?;
         self.number = self.number.wrapping_add(1);
         self.waits = Some((self.number, now));
         self.out.extend(framed(&[b"O", &[self.number][..], bytes].concat()));
         Ok(self.number)
     }
 
+    /// Its program looks at the number, too. Whatever is no number is for it alone to judge.
+    fn fits(&self, order: &[u8]) -> Result<(), Diag> {
+        let Some(t) = self.known.as_ref().and_then(|k| k.takes.as_ref()) else { return Ok(()) };
+        let number = std::str::from_utf8(order).ok().and_then(|text| text.trim().parse::<f64>().ok());
+        if number.is_none_or(|n| (f64::from(t.least)..=f64::from(t.most)).contains(&n)) {
+            return Ok(());
+        }
+        let what = format!("its program takes {} to {} {}, and this is {}", t.least, t.most, t.unit, String::from_utf8_lossy(order).trim());
+        Err(refused(&what, "order a number between them; nothing has been sent"))
+    }
+
     fn is_known(&self) -> bool {
         self.known.as_ref().is_some_and(|k| k.told)
+    }
+
+    fn may_be_ordered(&self) -> Result<(), Diag> {
+        if self.far {
+            return Err(far());
+        }
+        self.is_right()?;
+        if self.known.as_ref().is_some_and(|k| k.look_only) { Err(look_only()) } else { Ok(()) }
     }
 
     fn is_right(&self) -> Result<(), Diag> {
@@ -307,12 +403,21 @@ impl Board {
     fn means(&mut self, now: f64, frame: &[u8]) {
         self.heard = Some(now);
         match frame {
-            [b'H', VERSION, fresh, count, a, b, c, d] => {
-                if *fresh != 0 && self.is_known() {
+            [b'H', VERSION, how, count, a, b, c, d] => {
+                let (starts, look_only) = (how & FRESH != 0, how & LOOK_ONLY != 0);
+                if starts && self.is_known() {
                     self.starts_anew();
                 }
                 let program = u32::from_le_bytes([*a, *b, *c, *d]);
-                self.known = Some(Known { program, starts: *fresh != 0, channels: vec![None; usize::from(*count)], told: false });
+                self.known = Some(Known {
+                    program,
+                    starts,
+                    look_only,
+                    limited: how & LIMITED != 0,
+                    takes: None,
+                    channels: vec![None; usize::from(*count)],
+                    told: false,
+                });
                 self.completes();
             }
             [b'H', version, ..] => {
@@ -328,6 +433,14 @@ impl Board {
                     *place = Some(channel);
                     self.completes();
                 }
+            }
+            [b'L', a, b, c, d, e, f, g, h, unit @ ..] => {
+                let unit = String::from_utf8_lossy(unit).into_owned();
+                let (least, most) = (i32::from_le_bytes([*a, *b, *c, *d]), i32::from_le_bytes([*e, *f, *g, *h]));
+                let Some(k) = &mut self.known else { return };
+                k.takes = Some(Takes { unit, least, most });
+                // It may say another one later.
+                if k.told { self.tells_who() } else { self.completes() }
             }
             [b'R', _, rest @ ..] => self.row(rest),
             [b'T', text @ ..] if !text.is_empty() => self.news.push(News::Text(text.to_vec())),
@@ -347,7 +460,7 @@ impl Board {
     /// Once everything has come that it says of itself.
     fn completes(&mut self) {
         let Some(k) = self.known.as_mut().filter(|k| !k.told) else { return };
-        if k.channels.iter().any(Option::is_none) {
+        if k.channels.iter().any(Option::is_none) || k.limited && k.takes.is_none() {
             return;
         }
         k.told = true;
@@ -358,7 +471,8 @@ impl Board {
         let Some(k) = &mut self.known else { return };
         let right = self.programs.contains(&k.program);
         let starts = std::mem::take(&mut k.starts);
-        self.news.push(News::Here { channels: k.channels.iter().flatten().cloned().collect(), program: k.program, right, starts });
+        let channels = k.channels.iter().flatten().cloned().collect();
+        self.news.push(News::Here { channels, program: k.program, right, starts, look_only: k.look_only, takes: k.takes.clone() });
     }
 
     fn row(&mut self, rest: &[u8]) {
@@ -432,7 +546,7 @@ mod tests {
         assert_eq!(b.says(), [&[0][..], &framed(b"?")].concat());
         b.hears(0.1, &[framed(b"H\x01\0\x01\x07\0\0\0"), framed(b"N\0\x0a\0\0\0angle pivot\0rad")].concat());
         let channels = vec![Channel { name: "angle pivot".into(), unit: "rad".into(), per_unit: 10 }];
-        assert_eq!(b.news(), [News::Here { channels, program: 7, right: true, starts: false }]);
+        assert_eq!(b.news(), [News::Here { channels, program: 7, right: true, starts: false, look_only: false, takes: None }]);
         b
     }
 
@@ -483,16 +597,62 @@ mod tests {
         assert!(!b.is_held() && b.orders(1.3, b"1").unwrap_err().message.contains("none is there"));
         // Another program: it is seen, and not moved.
         b.hears(1.4, &framed(b"H\x01\0\0\x08\0\0\0"));
-        assert_eq!(b.news(), [News::Here { channels: Vec::new(), program: 8, right: false, starts: false }]);
+        assert_eq!(b.news(), [News::Here { channels: Vec::new(), program: 8, right: false, starts: false, look_only: false, takes: None }]);
         assert!(b.presses(1.4).unwrap_err().message.contains("another program"));
         // Until the source is that of the board.
         b.expects(vec![7, 8]);
-        assert_eq!(b.news(), [News::Here { channels: Vec::new(), program: 8, right: true, starts: false }]);
+        assert_eq!(b.news(), [News::Here { channels: Vec::new(), program: 8, right: true, starts: false, look_only: false, takes: None }]);
         b.presses(1.4).unwrap();
         b.expects(vec![7]);
         assert!(!b.is_held());
         b.news();
         b.hears(1.5, &framed(b"H\x02what"));
         assert_eq!(b.news(), [News::Stranger(2)]);
+    }
+
+    #[test]
+    fn a_number_that_its_program_does_not_take_is_not_sent() {
+        let limits = |least: i32, most: i32| framed(&[b"L", &least.to_le_bytes()[..], &most.to_le_bytes(), b"us"].concat());
+        let mut b = Board::new(vec![7]);
+        b.hears(0.1, &framed(b"H\x01\x04\0\x07\0\0\0"));
+        assert_eq!(b.news(), [], "it says first what it takes");
+        assert!(b.presses(0.1).is_err());
+        b.hears(0.1, &limits(1450, 1550));
+        assert!(matches!(&b.news()[..], [News::Here { takes: Some(t), .. }] if (t.least, t.most, t.unit.as_str()) == (1450, 1550, "us")));
+        b.presses(0.2).unwrap();
+        b.says();
+        for not in ["1449", "1551\n", "-1500", "1e9", " 2000 ", "inf", "NaN"] {
+            let e = b.orders(0.2, not.as_bytes()).unwrap_err();
+            assert!(e.message.contains("takes 1450 to 1550 us") && b.says().is_empty(), "{not}: {e:?}");
+        }
+        for (i, fits) in ["1450", "1550\n", "wide"].into_iter().enumerate() {
+            let number = b.orders(0.2, fits.as_bytes()).unwrap();
+            assert_eq!(usize::from(number), i + 1);
+            b.hears(0.2, &framed(&[b'K', number, 1]));
+        }
+        // It takes more from now on, and whoever holds the button still holds it.
+        b.news();
+        b.hears(0.25, &limits(1200, 1800));
+        assert!(matches!(&b.news()[..], [News::Here { takes: Some(Takes { least: 1200, .. }), .. }]) && b.is_held());
+        b.orders(0.25, b"1200").unwrap();
+    }
+
+    #[test]
+    fn through_a_network_it_is_only_looked_at() {
+        let mut b = board().is_far();
+        for e in [b.presses(0.2).unwrap_err(), b.orders(0.2, b"1").unwrap_err()] {
+            assert!(e.code == "T019" && e.message.contains("through a network"), "{e:?}");
+        }
+        b.lets_go();
+        assert!(!b.is_held() && b.says().is_empty());
+        b.hears(1.0, &row(5, 0));
+        b.passes(1.0);
+        b.passes(1.5);
+        assert_eq!(b.says(), [0]);
+        // And by a program that says so itself, whatever it hangs on.
+        let mut b = board();
+        b.hears(0.2, &framed(b"H\x01\x02\0\x07\0\0\0"));
+        assert_eq!(b.news(), [News::Here { channels: Vec::new(), program: 7, right: true, starts: false, look_only: true, takes: None }]);
+        assert!(b.presses(0.2).unwrap_err().message.contains("takes no orders") && !b.is_held());
     }
 }

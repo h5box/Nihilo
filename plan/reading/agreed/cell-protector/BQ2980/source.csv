@@ -1,0 +1,29 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,BQ298xx Voltage Current Temperature Protectors with an Integrated High-Side NFET Driver for Fast/Flash Charging Single-Cell Li-Ion and Li-Polymer Batteries,-,-,-,-,1
+all,document,SLUSCS3,-,-,-,-,1
+all,revision,M,-,-,-,-,1
+all,date,NOVEMBER 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/bq2980.pdf,-,-,-,-,-
+all,sha256,a452f7f27507d47e2e770dffb31206e56b363a8582b15459e0077ee802ab575f,-,-,-,-,-
+all,pages,35,-,-,-,-,-
+all,number,BQ298012RUGR,X2QFN-8,-40C..85C,reel 3000,-,26
+all,number,BQ298012RUGT,X2QFN-8,-40C..85C,reel 250,-,27
+all,number,BQ298000RUGR,X2QFN-8,-40C..85C,reel 3000,full=4.475V full_delay=1.25s empty=2.600V charge_trip=8mV discharge_trip=8mV discharge_delay=8ms short_trip=20mV shutdown_temperature=85C,26
+all,number,BQ298000RUGT,X2QFN-8,-40C..85C,reel 250,full=4.475V full_delay=1.25s empty=2.600V charge_trip=8mV discharge_trip=8mV discharge_delay=8ms short_trip=20mV shutdown_temperature=85C,26
+all,number,BQ298006RUGR,X2QFN-8,-40C..85C,reel 3000,full=4.475V empty=2.500V empty_delay=20ms charge_trip=12mV charge_delay=16ms discharge_delay=16ms short_trip=40mV shutdown_temperature=75C,26
+all,number,BQ298006RUGT,X2QFN-8,-40C..85C,reel 250,full=4.475V empty=2.500V empty_delay=20ms charge_trip=12mV charge_delay=16ms discharge_delay=16ms short_trip=40mV shutdown_temperature=75C,26
+all,number,BQ298009RUGR,X2QFN-8,-40C..85C,reel 3000,full=4.500V empty=2.900V empty_delay=20ms charge_trip=18mV discharge_trip=30mV discharge_delay=16ms short_trip=40mV,26
+all,number,BQ298009RUGT,X2QFN-8,-40C..85C,reel 250,full=4.500V empty=2.900V empty_delay=20ms charge_trip=18mV discharge_trip=30mV discharge_delay=16ms short_trip=40mV,26
+all,number,BQ298010RUGR,X2QFN-8,-40C..85C,reel 3000,full=4.500V empty=2.900V empty_delay=20ms charge_trip=10mV discharge_trip=20mV discharge_delay=16ms,26
+all,number,BQ298010RUGT,X2QFN-8,-40C..85C,reel 250,full=4.500V empty=2.900V empty_delay=20ms charge_trip=10mV discharge_trip=20mV discharge_delay=16ms,26
+all,number,BQ298014RUGR,X2QFN-8,-40C..85C,reel 3000,full=4.250V empty=2.600V empty_delay=96ms charge_trip=30mV discharge_trip=10mV,27
+all,number,BQ298015RUGR,X2QFN-8,-40C..85C,reel 3000,full=4.440V full_delay=1.25s empty=2.800V charge_trip=8mV discharge_trip=8mV discharge_delay=8ms short_trip=20mV shutdown_temperature=85C,27
+all,number,BQ298015RUGT,X2QFN-8,-40C..85C,reel 250,full=4.440V full_delay=1.25s empty=2.800V charge_trip=8mV discharge_trip=8mV discharge_delay=8ms short_trip=20mV shutdown_temperature=85C,27
+all,number,BQ298018RUGR,X2QFN-8,-40C..85C,reel 3000,full=4.400V empty=2.700V charge_trip=8mV discharge_trip=20mV discharge_delay=48ms short_trip=60mV shutdown_temperature=85C,27
+all,number,BQ298019RUGR,X2QFN-8,-40C..85C,reel 3000,full=4.425V full_delay=1.25s empty=2.800V charge_trip=30mV charge_delay=48ms discharge_trip=8mV discharge_delay=48ms short_trip=40mV shutdown_temperature=85C,27
+all,number,BQ298023RUGR,X2QFN-8,-40C..85C,reel 3000,full=4.520V full_delay=1.25s empty=2.800V charge_trip=12mV discharge_trip=12mV discharge_delay=8ms shutdown_temperature=85C,27
+all,number,BQ298215RUGR,X2QFN-8,-40C..85C,reel 3000,full=4.440V full_delay=1.25s empty=2.800V charge_trip=8mV discharge_trip=8mV discharge_delay=8ms short_trip=20mV shutdown_temperature=85C flat_charging=no,27
+all,number,BQ298216RUGR,X2QFN-8,-40C..85C,reel 3000,empty=2.500V flat_charging=no,27
+all,number,BQ298217RUGR,X2QFN-8,-40C..85C,reel 3000,full=4.250V full_delay=1.25s empty=2.600V empty_delay=125ms charge_trip=36mV discharge_trip=60mV discharge_delay=16ms short_trip=200mV flat_charging=no,28
+all,number,BQ298218RUGR,X2QFN-8,-40C..85C,reel 3000,full=4.200V full_delay=1.25s empty=2.500V empty_delay=125ms charge_trip=18mV charge_delay=20ms discharge_trip=40mV short_trip=120mV shutdown_temperature=75C flat_charging=no,28

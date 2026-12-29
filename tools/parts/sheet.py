@@ -327,7 +327,9 @@ class Product:
             raise Missing("pins.csv")
         # Several pads without a function are pins of their own, and no two pins have one name.
         idle = [key for key in out if out[key][1] == "no-connect" and out[key][0] == "NC"]
-        return [("NC%d" % (idle.index(k) + 1) if len(idle) > 1 and k in idle else n, kind, pads) for k, (n, kind, pads) in out.items()]
+        numbered = {key: "NC%d" % (i + 1) for i, key in enumerate(idle)} if len(idle) > 1 else {}
+        self.raw.update((name, "NC") for name in numbered.values())
+        return [(numbered.get(key, name), kind, pads) for key, (name, kind, pads) in out.items()]
 
     def called(self, pins, **names):
         """The pins with the names that a model knows, where the document has another one for the same: `EN=("ON_OFF",)`. (pins, notes)"""

@@ -1,13 +1,14 @@
-//! A board on a serial port of this computer. A thread of its own reads what it says, and opens the port again when it is back. Unless a person holds the button it
+//! A board on a serial port of this computer, or at an address in a network. A thread of its own reads what it says, and opens the port again when it is back. Unless a person holds the button it
 //! sends only the question who is there.
 
-use super::port::{Board, Channel, News, STOPPED, refused};
+use super::port::{Board, Channel, News, STOPPED, Takes, far, look_only, refused};
 use super::record::{Record, What, hex};
 use super::{Event, wire::wrong};
 use nihilo_ir::Diag;
 use serde_json::{Value, json};
 use serial2::SerialPort;
-use std::io::{Error, ErrorKind, Write};
+use std::io::{Error, ErrorKind, Read, Write};
+use std::net::{TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -22,6 +23,12 @@ const TRIES: Duration = Duration::from_secs(1);
 const LOOKS: Duration = Duration::from_millis(50);
 /// Whoever holds the button says so ten times a second. After so long without a sign it counts as let go, also if this program itself is what hangs.
 pub const GRIP: Duration = Duration::from_millis(250);
+/// Through a network: after so long without a word the connection is opened anew, once the board has spoken, and before. What is broken on the way nobody is told
+/// of.
+const SILENT: Duration = Duration::from_secs(5);
+const NEVER_SPOKE: Duration = Duration::from_secs(30);
+/// How long the end of this program waits for that of the thread. The name of a board may take longer to be looked up.
+const ENDS: Duration = Duration::from_secs(2);
 /// Before the name of a number that the board says, where simulated ones have the same.
 pub const REAL: &str = "real ";
 /// Bytes of its text that are kept for who asks.
@@ -72,6 +79,8 @@ pub struct Now {
     channels: Vec<Channel>,
     program: Option<u32>,
     right: bool,
+    look_only: bool,
+    takes: Option<Takes>,
     row: Option<Row>,
     text: Vec<u8>,
     /// The file for all that, beginning at the project.
@@ -101,20 +110,82 @@ enum Is {
     Here,
 }
 
+/// Host and port of `192.168.3.112:3333`. No serial port is called so: a path has a slash.
+fn address(port: &str) -> Option<(&str, u16)> {
+    let (host, number) = port.strip_prefix("socket://").unwrap_or(port).rsplit_once(':')?;
+    let host = host.strip_prefix('[').and_then(|h| h.strip_suffix(']')).unwrap_or(host);
+    let number = number.parse().ok().filter(|n| *n > 0)?;
+    (!host.is_empty() && !host.contains(['/', '\\'])).then_some((host, number))
+}
+
+/// The way to the board.
+enum Way {
+    Serial(SerialPort),
+    Net(TcpStream),
+}
+
+impl Way {
+    fn read(&self, to: &mut [u8]) -> Result<usize, Error> {
+        match self {
+            Way::Serial(port) => port.read(to),
+            Way::Net(stream) => (&mut &*stream).read(to),
+        }
+    }
+
+    fn write_all(&self, bytes: &[u8]) -> Result<(), Error> {
+        match self {
+            Way::Serial(port) => (&mut &*port).write_all(bytes),
+            Way::Net(stream) => (&mut &*stream).write_all(bytes),
+        }
+    }
+
+    fn is_net(&self) -> bool {
+        matches!(self, Way::Net(_))
+    }
+
+    fn ended(&self) -> Error {
+        match self {
+            Way::Serial(_) => Error::new(ErrorKind::BrokenPipe, "the cable is unplugged"),
+            Way::Net(_) => Error::new(ErrorKind::BrokenPipe, "the other end has closed the connection"),
+        }
+    }
+}
+
+/// Why nobody is reached at an address, and what to do.
+fn unreached(port: &str, e: &Error) -> Diag {
+    let help = match e.kind() {
+        ErrorKind::ConnectionRefused | ErrorKind::BrokenPipe | ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted => {
+            "its program waits at another port, or another computer looks at it: one at a time"
+        }
+        _ => "look whether the board is switched on and in the same network, and whether this is its address",
+    };
+    Diag::error("T020", format!("nobody can be reached at {port}: {e}")).help(format!("{help}; it is tried again each second"))
+}
+
+/// The same for who tries it only once.
+pub fn shut(port: &str, e: &Error) -> Diag {
+    let mut d = closed(port, e, &there());
+    let help = d.help.take().unwrap_or_default();
+    let help = help.strip_suffix(AGAIN).unwrap_or(&help).trim_end_matches("; ").to_string();
+    if help.is_empty() { d } else { d.help(help) }
+}
+
+const AGAIN: &str = "it is tried again each second";
+
 /// Why a port cannot be used, and what to do. `all`: the ports that are there.
 fn closed(port: &str, e: &Error, all: &[String]) -> Diag {
     let help = match e.kind() {
         ErrorKind::NotFound if all.is_empty() => {
-            "there is no serial port on this computer: plug the cable in; it is tried again each second".into()
+            format!("there is no serial port on this computer: plug the cable in; {AGAIN}")
         }
-        ErrorKind::NotFound => format!("there are {}; it is tried again each second", all.join(", ")),
+        ErrorKind::NotFound => format!("there are {}; {AGAIN}", all.join(", ")),
         ErrorKind::PermissionDenied if cfg!(windows) => "another program has it: end that one, such as a serial monitor".into(),
         ErrorKind::PermissionDenied if cfg!(target_os = "linux") => {
             "whoever may use serial ports is in a group of its own, `dialout` or `uucp`: `sudo usermod -aG dialout $USER`, and log in anew"
                 .into()
         }
         ErrorKind::ResourceBusy => "another program has it: end that one, such as a serial monitor".into(),
-        _ => "it is tried again each second".to_string(),
+        _ => AGAIN.to_string(),
     };
     Diag::error("T020", format!("the port {port} cannot be used: {e}")).help(help)
 }
@@ -154,7 +225,11 @@ impl Cable {
 
     /// Why nobody may order anything now, whether somebody holds the button or not.
     pub fn may_be_ordered(&self) -> Result<(), Diag> {
+        if address(&self.port).is_some() {
+            return Err(far());
+        }
         match (&self.now.is, self.now.right) {
+            (Is::Here, true) if self.now.look_only => Err(look_only()),
             (Is::Here, true) => Ok(()),
             (Is::Here, false) => {
                 Err(refused("it runs another program than this source makes", "flash this one: `nihilo firmware` says how"))
@@ -176,11 +251,12 @@ impl Cable {
         let port = self.port.clone();
         let mut out = Vec::new();
         let told = |now: &Now, text: String| (now.told(&port), format!("the board on {port}: {text}"));
+        let way = if address(&port).is_some() { "the connection" } else { "the port" };
         let now = &mut self.now;
         match said {
             Said::Open => {
                 now.begins_anew(Is::Silent);
-                out.push(told(now, "the port is open, and nobody has said yet who is there".into()));
+                out.push(told(now, format!("{way} is open, and nobody has said yet who is there")));
             }
             Said::Closed(d) => {
                 let text = format!("{}; {}", d.message, d.help.as_deref().unwrap_or_default());
@@ -215,9 +291,10 @@ impl Cable {
             Said::News(all) => {
                 for n in all {
                     match n {
-                        News::Here { channels, program, right, .. } => {
+                        News::Here { channels, program, right, look_only, takes, .. } => {
                             now.row = now.row.take().filter(|_| now.channels == channels);
-                            (now.is, now.channels, now.program, now.right) = (Is::Here, channels, Some(program), right);
+                            (now.is, now.channels, now.program) = (Is::Here, channels, Some(program));
+                            (now.right, now.look_only, now.takes) = (right, look_only, takes);
                             out.push(told(now, now.who()));
                         }
                         News::Stranger(version) => {
@@ -283,8 +360,15 @@ impl Cable {
     /// Nothing sends to it any more.
     pub fn ends(&mut self) {
         self.over.store(true, Ordering::Relaxed);
+        let since = Instant::now();
         if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
+            // To a board on a cable it says the last word, whatever that takes. One in a network has never been told anything.
+            while address(&self.port).is_some() && !thread.is_finished() && since.elapsed() < ENDS {
+                std::thread::sleep(WAITS);
+            }
+            if address(&self.port).is_none() || thread.is_finished() {
+                let _ = thread.join();
+            }
         }
     }
 }
@@ -329,6 +413,9 @@ impl Now {
             "is": is,
             "text": self.who(),
             "right": self.right,
+            "look_only": self.look_only || address(port).is_some(),
+            "far": address(port).is_some(),
+            "takes": self.takes.as_ref().map(|t| json!({ "unit": t.unit, "least": t.least, "most": t.most })),
             "held": self.held,
             "stopped": self.stopped,
             "record": self.kept,
@@ -394,6 +481,24 @@ impl Pen {
     }
 }
 
+/// The first of its addresses that answers.
+fn calls(at: (&str, u16)) -> Result<TcpStream, Error> {
+    let mut why = Error::new(ErrorKind::NotFound, "this name has no address");
+    for at in at.to_socket_addrs()? {
+        let stream = TcpStream::connect_timeout(&at, TRIES).and_then(|s| {
+            s.set_nodelay(true)?;
+            s.set_read_timeout(Some(WAITS))?;
+            s.set_write_timeout(Some(WAITS))?;
+            Ok(s)
+        });
+        match stream {
+            Ok(s) => return Ok(s),
+            Err(e) => why = e,
+        }
+    }
+    Err(why)
+}
+
 impl Holds {
     fn is_over(&self) -> bool {
         self.over.load(Ordering::Relaxed)
@@ -421,7 +526,7 @@ impl Holds {
             if self.is_over() {
                 return;
             }
-            let d = closed(&self.port, &e, &there());
+            let d = if address(&self.port).is_some() { unreached(&self.port, &e) } else { closed(&self.port, &e, &there()) };
             // The same once.
             let text = format!("{} {:?}", d.message, d.help);
             if text != said {
@@ -439,18 +544,25 @@ impl Holds {
         }
     }
 
-    fn opens(&self) -> Result<SerialPort, Error> {
+    fn opens(&self) -> Result<Way, Error> {
+        if let Some(at) = address(&self.port) {
+            return calls(at).map(Way::Net);
+        }
         let mut port = SerialPort::open(Path::new(&self.port), self.baud)?;
         port.set_read_timeout(WAITS)?;
         // Four bytes, but some ports take nothing at all.
         port.set_write_timeout(WAITS)?;
-        Ok(port)
+        Ok(Way::Serial(port))
     }
 
     /// Until it breaks, and why it did; or until it is over.
-    fn listens(&self, port: &SerialPort, begun: Instant, pen: &mut Pen) -> Error {
+    fn listens(&self, port: &Way, begun: Instant, pen: &mut Pen) -> Error {
         let mut flushed = Instant::now();
+        let (mut heard, mut spoke) = (flushed, false);
         let mut board = Board::new(Vec::new());
+        if port.is_net() {
+            board = board.is_far();
+        }
         let mut bytes = [0; 4096];
         // Whoever held the button before has to press it once more.
         let mut press = self.grip.lock().expect("nobody panics with it").press;
@@ -461,8 +573,11 @@ impl Holds {
             let read = port.read(&mut bytes);
             let now = begun.elapsed().as_secs_f64();
             match read {
-                Ok(0) => return Error::new(ErrorKind::BrokenPipe, "the cable is unplugged"),
-                Ok(n) => board.hears(now, &bytes[..n]),
+                Ok(0) => return port.ended(),
+                Ok(n) => {
+                    (heard, spoke) = (Instant::now(), true);
+                    board.hears(now, &bytes[..n]);
+                }
                 Err(e) if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock | ErrorKind::Interrupted) => {}
                 Err(e) => return e,
             }
@@ -481,9 +596,15 @@ impl Holds {
                 }
             }
             board.passes(now);
+            if port.is_net() {
+                let patience = if spoke { SILENT } else { NEVER_SPOKE };
+                if heard.elapsed() > patience {
+                    return Error::new(ErrorKind::TimedOut, format!("nothing has come for {} s", patience.as_secs()));
+                }
+            }
             let says = board.says();
             if !says.is_empty() {
-                match (&mut &*port).write_all(&says) {
+                match port.write_all(&says) {
                     Ok(()) => pen.keeps(self, now, Some(What::Sent(hex(&says)))),
                     // It is asked again.
                     Err(e) if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock) => {}
@@ -513,5 +634,29 @@ impl Holds {
             }
         }
         ErrorKind::Interrupted.into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::address;
+
+    #[test]
+    fn an_address_is_no_port() {
+        assert_eq!(address("192.168.3.112:3333"), Some(("192.168.3.112", 3333)));
+        assert_eq!(address("socket://127.0.0.1:80"), Some(("127.0.0.1", 80)));
+        assert_eq!(address("[fe80::1]:3333"), Some(("fe80::1", 3333)));
+        assert_eq!(address("lamp.local:3333"), Some(("lamp.local", 3333)));
+        let serial = [
+            "/dev/ttyACM0",
+            "COM3",
+            "\\\\.\\COM12",
+            "/dev/serial/by-path/pci-0000:00:14.0-usb-0:1:1",
+            "lamp.local",
+            ":80",
+            "a:0",
+            "a:70000",
+        ];
+        assert!(serial.iter().all(|p| address(p).is_none()));
     }
 }

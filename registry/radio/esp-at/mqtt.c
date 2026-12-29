@@ -320,8 +320,9 @@ static bool mqtt_connect(nh_part *p, modem *m, const args *a) {
     if (q->phase != KNOWS_USER || !mqtt_link(a) || !is_text(a, 1, 64) || !a->text[1][0] || port < 0 || again < 0 ||
         a->count > 5 || !mqtt_patience(p, m, a, 4) || m->wifi != JOINED)
         return false;
-    if (m->open || m->ended) {
-        nh_fault(p, "AT+MQTTCONN while a connection of AT+CIPSTART is open: this model has one for both");
+    if (m->open || m->serves || m->ended) {
+        nh_fault(p,
+                 "AT+MQTTCONN while a connection of AT+CIPSTART or AT+CIPSERVER is there: this model has one for both");
         return false;
     }
     strcpy(q->host, a->text[1]);

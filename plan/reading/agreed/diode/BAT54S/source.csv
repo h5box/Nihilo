@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,Dual Series Schottky Barrier Diodes,-,-,-,-,1
+all,document,BAT54SLT1/D,-,-,-,-,1
+all,revision,18,-,-,-,-,1
+all,date,"May, 2021",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/bat54slt1-d.pdf,-,-,-,-,-
+all,sha256,89716f48ac51aebb186e5d32b1b1d32987a008329b9b6ae8fa289e78aa9d508f,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,BAT54SLT1G,SOT-23,-,reel 3000,-,1
+all,number,SBAT54SLT1G,SOT-23,-,reel 3000,-,1

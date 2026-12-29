@@ -223,6 +223,7 @@ fn firmware_of_every_core_for_windows() {
         "mcu/rp2350/test",
         "mcu/stm32/test",
         "mcu/stm32f4/test",
+        "mcu/stm32f103/test",
         "../examples/sentinel",
         smallest.to_str().unwrap(),
     ];

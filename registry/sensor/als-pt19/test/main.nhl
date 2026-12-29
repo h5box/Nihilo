@@ -1,0 +1,63 @@
+// The table of page 4, figures 1, 2, 4 and 5, and how fast it is with 7.5 kohm.
+use passive
+use world/bench-supply
+use sensor/als-pt19
+
+device Test {
+    net GND ground
+    net VCC 5V
+    net LOW
+    net FULL
+    a: AlsPt19
+    a.C -- VCC
+    a.E -- LOW -- ra: Res(7.5kohm) -- GND
+    b: AlsPt19
+    b.C -- VCC
+    b.E -- FULL -- rb: Res(75kohm) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VCC
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario table for 60ms {
+    set s.volts 5V
+    set a.light 100
+    set b.light 0
+    // 15 uA into 7.5 kohm. In the dark nothing: 75 kohm take their time.
+    expect volts LOW 110mV..115mV from 5ms to 10ms
+    expect volts FULL ..10mV from 9ms to 10ms
+    at 10ms set a.light 1000
+    at 10ms set b.light 1000
+    at 10ms set b.lamp 3.5
+    // 150 uA, somewhat less for the voltage that it loses; and full, which is 4.5 V at least and 4.6 V typically.
+    expect volts LOW 1.08V..1.14V from 15ms to 20ms
+    expect volts FULL 4.55V..4.7V from 15ms to 20ms
+    // The least piece: a third.
+    at 20ms set a.gain 0.34
+    expect volts LOW 367mV..390mV from 25ms to 30ms
+    at 30ms set a.gain 1
+    // Figure 5: 0.725 and 1.18.
+    at 30ms set a.temperature -40C
+    expect volts LOW 780mV..830mV from 35ms to 40ms
+    at 40ms set a.temperature 85C
+    expect volts LOW 1.27V..1.35V from 45ms to 50ms
+    at 50ms set a.temperature 25C
+    // Figure 4: 5.6 % less at 2.5 V than at 5 V. The voltage across it is what counts.
+    at 50ms set s.volts 2.5V
+    expect volts LOW 1V..1.07V from 55ms
+}
+
+scenario fast for 20ms {
+    set s.volts 5V
+    set a.light 0
+    // Page 4: 0.11 ms up and 0.22 ms down from 10 % to 90 % of 1.1 V. It is as fast both ways, in between.
+    at 10ms set a.light 1000
+    expect volts LOW ..990mV from 10ms to 10.11ms
+    expect volts LOW 990mV.. from 10.24ms to 15ms
+    at 15ms set a.light 0
+    expect volts LOW 110mV.. from 15ms to 15.11ms
+    expect volts LOW ..110mV from 15.24ms
+}

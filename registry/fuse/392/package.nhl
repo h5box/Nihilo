@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "Slow, 2 A, 250 V, TE5-5.08"
+
+// Written by tools/parts from the tables that were read from its datasheet: Littelfuse, revision GD, 09/13/24.
+part N392 {
+    class fuse
+    brief "39212000000, slow, 2 A, 250 V, TE5-5.08"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Cold. The simulated one does not blow: whatever is more than its rating is told."
+    assumes "At 150 % of its rating it opens after 3600 s at least."
+    assumes "At 210 % of its rating it opens after 120 s at most."
+    assumes "At 275 % of its rating it opens after 0.4 s at least and 10 s at most."
+    assumes "At 400 % of its rating it opens after 0.15 s at least and 3 s at most."
+    assumes "At 1000 % of its rating it opens after 0.02 s at least and 0.15 s at most."
+    assumes "39212000000 melts with ."
+    assumes "It breaks 35 A at 250Vac: a source that gives more needs another."
+    model {
+        resistor r A B ohms 29.8mohm
+    }
+    rating { volts 250V; amps 2A; ambient -40C..125C }
+    source {
+        maker "Littelfuse"; mpn "39212000000"; lcsc "C142678"
+        by-hand
+        price 0.0874USD; price 0.0732USD from 100; price 0.0661USD from 300
+        price 0.0607USD from 1400; price 0.0564USD from 5600; price 0.0543USD from 9800
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/907f0867526962971913087fac0ffd8e.pdf?productCode=C142697"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
+    footprint "TE5-5.08" {
+        pad 1 tht rect 1.6mm x 1.6mm at -2.54mm 0mm drill 0.9mm
+        pad 2 tht oval 1.6mm x 1.6mm at 2.54mm 0mm drill 0.9mm
+        pin1 -4.04mm 0mm
+    }
+    body 8.5mm x 4mm x 8mm leads 3.5mm color "#e8e4d8"
+}

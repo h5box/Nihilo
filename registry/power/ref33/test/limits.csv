@@ -1,0 +1,12 @@
+# Texas Instruments, SBOS392I, revision I, APRIL 2026
+part,what,pin,low,high,page
+Ref33,absolute,IN,,7.5V,5
+Ref33,operating,IN,-,5.5V,5
+Ref33,absolute,OUT,,5V,5
+Ref33,operating,OUT,,,-
+Ref33,amps,,,5mA,5
+Ref33,theta-ja,,,313.1C/W,5
+Ref33,junction,,,150C,5
+Ref33,ambient,,-40C,125C,7
+Ref33,esd-hbm,,,4000V,5
+Ref33,watts,,,,-

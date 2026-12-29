@@ -84,7 +84,7 @@ fn apply(s: &mut Session, node: Option<usize>, what: &Touch) {
 fn outcome(s: &mut Session) -> (String, Vec<u8>) {
     let mut r = s.finish().unwrap();
     r.host_seconds = 0.0;
-    (serde_json::to_string(&r).unwrap(), s.snapshot().unwrap().bytes().to_vec())
+    (serde_json::to_string(&r).unwrap(), s.snapshot().unwrap().bytes().unwrap().to_vec())
 }
 
 /// In up to so many pieces, with a snapshot here and there that goes on in the other session.

@@ -1,0 +1,6 @@
+part,pad,name,kind
+Tps2051b,1,OUT,power-out
+Tps2051b,2,GND,ground
+Tps2051b,3,nOC,open-drain
+Tps2051b,4,EN,input
+Tps2051b,5,IN,power-in

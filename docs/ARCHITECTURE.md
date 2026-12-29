@@ -72,25 +72,51 @@ against all. No test compares two operating systems.
 
 ## What is kept
 
-Two stores lie below `build/cache`, or where `NIHILO_CACHE` points.
+Three stores lie below `build/cache`, or where `NIHILO_CACHE` points.
 
 **What clang made** (`nihilo-native/src/cc.rs`). An object is kept under the hash of the version of clang, the flags and
 the text after preprocessing, or the path if the directory is itself named after its content. An edit compiles only what
-it touches. What nobody used for 30 days goes.
+it touches. What nobody used for 30 days goes. `NIHILO_COMPILED` gives this store a place of its own: the tests share one,
+for the same text always becomes the same object, and each keeps its results to itself, or it would only see what another
+has computed. Of several threads that want the same file one makes it and the others wait.
+
+**What simulations answered** (`nihilo-native/src/session/talk.rs`, `answers.rs`). A simulation follows from its program
+and from what it was told since it began, to the last bit. So every answer lies under a name made of just that: the sum
+over the bytes of the image, then each request that changes something, in order. Which version of Nihilo asks is not in
+it. Whoever changes how a device is judged, a page or a package that this device does not have asks the same as before
+and hears the same, and no process is started for it. What is new is answered by one that first hears all that was said
+before.
+
+- Which requests change something and which only ask stands in `only_asks`. That neither questions nor the pieces of a
+  run change anything is what `tests/session_cuts.rs` holds the runtime to: a new question belongs into its `stroll`.
+  Runs one after the other have one name, under which it says how far somebody has come from there.
+- A snapshot is a name as well. Its bytes are made when a process needs them for the first time.
+- Answers lie in packs below `answers/` and the name of the image, one for each program that added something. Of a pack
+  that is damaged counts what is whole before the damage. An answer of more than a megabyte, which is one with curves, is
+  not kept: the run is played again for it.
+- `NIHILO_ANSWERS=off` asks everything anew. `NIHILO_ANSWERS=check` asks again in one of twenty talks, `check=1` in all,
+  and an answer that is another one than before is an error, S053. The library keeps nothing unless somebody says so
+  (`session::keep_answers`), and a run without an end keeps nothing (`Session::keep_nothing`). Neither do `faults` and
+  firmware gone mad in `redteam`: every look there is a whole report, 180000 and 130000 of them for one board, and what comes of each
+  fault and each story is kept as a result.
+- Answers hold on any computer, because the runtime and the models take from the C library only what has one result
+  (`nh_math.h`). Those of an image with a model that asks it for a `sin` or `exp` are not kept.
 
 **Results** (`nihilo-lab/src/kept.rs`): runs of scenarios, layouts, attacks, broken parts, test plans and their
 coverage, verdicts of `evolve`, ways past a stop, strength and shapes of solids. Each lies under the hash of everything
-it follows from and of the running program. So a change of the board plays no scenario again, a change of one scenario
-only that one, and firmware or scenarios route the board again only if they show other currents. When you keep
+it follows from and of the text of the crates that work it out (`nihilo-lab/made_by.rs`): `Kept::new` for what this crate
+finds, `Kept::made_by` for the others. A page or a package that the device does not have takes nothing away. Only what
+any part of the program may have a hand in lies under the program itself (`Kept::of_this_program`). So a change of the
+board plays no scenario again, a change of one scenario only that one, and firmware or scenarios route the board again only if they show other currents. When you keep
 something:
 
-- `kept::name` makes the name. Put everything into it that the result reads. `kept::circuit` is the design without
+- `kept::name` makes the name. Put everything into it that the result reads, what it reads of the registry as well. `kept::circuit` is the design without
   board, enclosure, search space and notes, for results that do not depend on them.
 - Results do not hold places in the source. `kept::whose` takes them out of findings, `kept::put_back` finds them again,
   so that a line added above changes nothing.
 - `Watch::each_kept` keeps each job as soon as it is done. Whoever was interrupted goes on there.
 - All results share the room of `NIHILO_CACHE_MB`, usually 1024. What was unused for longest goes first, never what the
-  running command has used. Results of other versions of the program are deleted.
+  running command has used. Results of other versions of the program stay until then.
 
 Each file carries its own hash: what a full disk, a crash or a hand has changed is made again.
 

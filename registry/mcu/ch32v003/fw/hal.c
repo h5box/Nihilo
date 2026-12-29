@@ -34,6 +34,7 @@
 #define LSION (1u << 0)
 #define LSIRDY (1u << 1)
 #define RMVF (1u << 24)
+#define PINRSTF (1u << 26)
 #define PORRSTF (1u << 27)
 #define SFTRSTF (1u << 28)
 #define WATCHDOGS (3u << 29)
@@ -348,7 +349,10 @@ static hal_reset_cause find_cause(void) {
         return HAL_RESET_POWER;
     if (flags & WATCHDOGS)
         return HAL_RESET_WATCHDOG;
-    return flags & SFTRSTF ? HAL_RESET_SOFTWARE : HAL_RESET_PIN;
+    if (flags & SFTRSTF)
+        return HAL_RESET_SOFTWARE;
+    /* None at all: a program that calls hal_init() once more has not started again. */
+    return flags & PINRSTF ? HAL_RESET_PIN : reset_cause;
 }
 
 /* 48 MHz: twice the internal oscillator. */

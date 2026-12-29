@@ -443,12 +443,16 @@ fn the_same_report_however_it_was_made() {
             cancel.store(heard > stop_after, std::sync::atomic::Ordering::Relaxed);
         };
         let mut w = Watch { progress: &mut progress, cancel: &cancel };
-        faults::faults(&p, &d, &FaultsOptions::default(), store, &mut w).map(|r| serde_json::to_string(&r).unwrap())
+        faults::faults(&p, &d, &FaultsOptions::default(), store, &mut w)
+            .map(|r| (serde_json::to_string(&r).unwrap(), format!("{:?}", r.diags)))
     };
     let one = play(&Kept::nowhere(), usize::MAX).unwrap();
+    assert!(one.1.contains("Error"), "it finds nothing: {}", one.1);
     assert!(play(&store, 4).is_err(), "it was not stopped");
     assert!(std::fs::read_dir(&dir).unwrap().count() > 0, "nothing was kept");
     assert_eq!(play(&store, usize::MAX).unwrap(), one);
+    // Not played again, and what it finds is not forgotten.
+    assert_eq!(play(&store, 2).unwrap(), one);
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

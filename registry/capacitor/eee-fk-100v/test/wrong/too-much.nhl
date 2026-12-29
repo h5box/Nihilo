@@ -1,0 +1,18 @@
+// C023
+// A tenth more voltage than it bears.
+use world/bench-supply
+use world/bench-load
+use world/bench-touch
+use capacitor/eee-fk-100v
+
+device Wrong {
+    net GND ground
+    net TOP 69.3V
+    TOP -- c: EeeFk100v -- GND
+    harness {
+        s: BenchSupply
+        s.P -- TOP
+        s.N -- GND
+    }
+    board { test-points none }
+}

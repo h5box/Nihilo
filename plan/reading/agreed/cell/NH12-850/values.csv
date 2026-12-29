@@ -1,0 +1,20 @@
+part,item,least,typical,most,condition,page
+all,chemistry,-,nimh,-,-,1
+all,nominal_voltage,-,1.2V,-,-,1
+all,capacity,-,850mAh,-,rate=170mA,1
+all,charge_voltage,-,-,-,-,-
+all,charge_current,-,-,-,-,-
+all,cutoff_voltage,-,1.0V,-,-,1
+all,ac_ohms,-,35mohm,-,-,1
+all,dc_ohms,-,100mohm,-,-,1
+all,discharge_curve,-,1.40V,-,used=0% rate=85mA,1
+all,discharge_curve,-,1.28V,-,used=20% rate=85mA,1
+all,discharge_curve,-,1.27V,-,used=40% rate=85mA,1
+all,discharge_curve,-,1.265V,-,used=60% rate=85mA,1
+all,discharge_curve,-,1.23V,-,used=80% rate=85mA,1
+all,discharge_curve,-,?,-,used=100% rate=85mA,1
+all,charge_ambient,0C,-,40C,-,1
+all,cycles,-,-,-,-,-
+all,mass,-,13.0g,-,-,1
+all,protection,-,no,-,-,1
+all,plug,-,-,-,-,-

@@ -151,6 +151,33 @@ fn package(text: &str, file: (&str, &str)) -> Vec<Diag> {
     compile(&project).diags.0.into_iter().filter(Diag::is_error).collect()
 }
 
+/// Of its own package, and of another one that keeps its model beside the driver.
+#[test]
+fn a_driver_is_no_model() {
+    let of = |path: &str, uses: &str, file: &str| {
+        let mut project = Project::detached();
+        let part = format!(
+            "package \"1.0.0\"\n{uses}\npart Chip {{ class other; brief \"x\"; pin 1 P passive; behavior \"{file}\" {{ symbol chip }}; footprint \"X\" {{ pad 1 rect 1mm x 1mm at 0mm 0mm }} }}\n"
+        );
+        let own = [
+            ("package.nhl", part.as_str()),
+            ("fw.c", "#include \"fw.h\"\n"),
+            ("fw.h", "#include \"hal.h\"\n"),
+            ("chip.c", "#include \"nh_model.h\"\nconst nh_model chip = {0};\n"),
+        ];
+        let own = own.into_iter().map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).collect();
+        project.registry.insert(Package { path: path.into(), files: own });
+        project.overlay.insert("hw/main.nhl".into(), format!("use {path}\ndevice T {{ net GND ground }}"));
+        let all = compile(&project).diags.0.into_iter().filter(Diag::is_error);
+        all.map(|d| format!("{} {} [{}]", d.code, d.message, d.help.unwrap_or_default())).collect::<Vec<_>>()
+    };
+    assert_eq!(of("a/chip", "", "chip.c"), Vec::<String>::new());
+    let why = "is a driver for firmware and no model of a part: it includes `hal.h` [what firmware calls belongs behind `driver`; beside it lies the model";
+    assert_eq!(of("a/chip", "", "fw.c"), [format!("E023 `fw.c` {why} `chip.c`]")]);
+    let lent = "led/ws2812b/ws2812b.c";
+    assert_eq!(of("a/chip", "use led/ws2812b", lent), [format!("E023 `{lent}` {why} `led/ws2812b/pixel.c`]")]);
+}
+
 #[test]
 fn a_library_that_cannot_be_meant() {
     let said = |line: &str| {
@@ -1739,6 +1766,11 @@ fn ears_are_left_and_right_unless_said() {
     assert_eq!((ears("4.5mm").hole_mm, ears("4.5mm").sides), (4.5, vec![Side::Left, Side::Right]));
     assert_eq!(ears("4.5mm top").sides, [Side::Top]);
     assert!(error(&device("enclosure { ears 4.5mm front }"), "E021").contains("bottom"));
+    let case = |text: &str| design(&device(&format!("enclosure {{ {text} }}"))).enclosure.unwrap();
+    assert_eq!(case("stands on left").stands_on, Some(Side::Left));
+    assert_eq!(case("feet 8mm x 2mm").feet, Some(Feet { across_mm: 8.0, thick_mm: 2.0 }));
+    assert!(error(&device("enclosure { stands on lid }"), "E021").contains("bottom"));
+    error(&device("enclosure { text \"ON\" beside nobody }"), "E040");
 }
 
 /// Its price, and the heat it stands, have to be known.

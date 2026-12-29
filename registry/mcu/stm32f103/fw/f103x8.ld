@@ -1,0 +1,7 @@
+/* STM32F103x8: 64 KiB of flash and 20 KiB of RAM (DS5319 table 2) */
+MEMORY {
+    FLASH (rx)  : ORIGIN = 0x08000000, LENGTH = 64K
+    RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 20K
+}
+REGION_ALIAS("FAST", RAM)
+INCLUDE cortex.ld

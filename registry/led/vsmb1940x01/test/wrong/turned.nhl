@@ -1,0 +1,19 @@
+// C026
+// Turned around it stays dark.
+use passive
+use led/vsmb1940x01
+use world/bench-supply
+
+device Wrong {
+    net VIN 5V
+    net GND ground
+    d: Vsmb1940x01
+    d.K -- VIN
+    d.A -- r: Res(1k) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+    board { test-points none }
+}

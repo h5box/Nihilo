@@ -20,7 +20,7 @@ all,boot_lockout_hysteresis,-,0.4V,-,-,5
 all,boot_operating,8V,-,14V,-,4
 all,supply_current,-,0.34mA,0.6mA,-,5
 all,boot_current,-,0.06mA,0.2mA,-,5
-all,boot_diode,-,?,-,-,1
+all,boot_diode,-,no,-,-,1
 all,boot_diode_voltage,-,-,-,-,-
 all,input_high,-,-,-,-,-
 all,input_low,-,-,-,-,-

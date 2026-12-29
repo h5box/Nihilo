@@ -2,27 +2,27 @@
 
 [packages."firmware/foc"]
 version = "1.0.0"
-sha256 = "ba77f893aaaf45d0ddb32b4af334be5cea6711a92e069dd24e65a91d55059822"
+sha256 = "f5fd4132ae9178187df862167018622051d77ea1b42cfd8e6fd441dc50be995d"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
 sha256 = "38b2a5936f8504a63726a459b3ea0b2803fea0ce4de7146430884502777f5e64"
 
-[packages."led/indicator"]
+[packages."inductor/fnr"]
 version = "1.0.0"
-sha256 = "d09865fda9733020b76eda9df16de8a37090dc0a52706c3fa974c48955df5fc6"
+sha256 = "af3ebb950bf5441eda64dcafa8cb23bbc9ccd457c659390b8fe4ca06dbc00da5"
 
 [packages."mcu/at32m41x"]
 version = "0.1.0"
-sha256 = "3a9967a8930b85e7c5a10a3cd85eb4f0344beacb8fb60de35a516d190bf26b99"
+sha256 = "af76d98b6185673dec41e7c692d41175d1b618dab269655b2676626a5e39fad7"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "78f8b8a7706e0b484cbc48ac44f1512eab661de88e22de5782d75e1d2dc27dba"
+sha256 = "62ae4c1a6bcc7e835c0c78a1c5685bbd50a0072dcbd4e43a5202bbba235b4a75"
 
 [packages."mcu/stm32f4"]
 version = "0.1.0"
-sha256 = "65e1a988f4947167a53d2ae091b9ab350dd4648c3d1cfb2be48146b3f7cb1237"
+sha256 = "8df3ad24921e5c12c1c6daacc0728a8491308e877c5781686ff66e6126f3e027"
 
 [packages."model/converter"]
 version = "1.0.0"
@@ -40,25 +40,25 @@ sha256 = "e03ce68563d3e9c44454a90aacd1848412fa6a32a412f1d7a078d54ac82829e9"
 version = "1.0.0"
 sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
 
+[packages."model/step-down"]
+version = "1.0.0"
+sha256 = "f88d914e0a2ed30104788530fab017407d6e3f725d315bca9d42136bec58bea1"
+
 [packages."motor/brushless"]
 version = "1.0.0"
 sha256 = "12d619f3a7e963d3689583c25465d6704a242ebb3cd28f399fc379a0732a69bc"
 
 [packages."my/bench"]
 version = "0.1.0"
-sha256 = "2291560e5b5fdf0b00f02c46a25a14a6ed8a2ab1803749644ccbc66e5e304078"
+sha256 = "e4d870c021534a2953394b998bd5533a7fff5f21bfc7335680928fac01fba549"
 
 [packages."my/buck"]
-version = "0.1.0"
-sha256 = "8f660425e43a03c2fdf2f751d53edc86777c9d1cf28269d4f1bb222895bc25f8"
+version = "0.2.0"
+sha256 = "cc41174ff55eeed2ef1d5b1a4a195f596babeaf7179c43af01279201dfd69130"
 
 [packages."my/bulk"]
 version = "0.1.0"
 sha256 = "d5fe05d03115d5603263c14263b82337b322ca4a33224f95ae6375fe2aabc117"
-
-[packages."my/coil"]
-version = "0.1.0"
-sha256 = "cd351ccf8bd259c04ce8700707fa6ed3ecf04139bec4803c4b71cb57b2351b3a"
 
 [packages."my/fan"]
 version = "0.1.0"
@@ -67,6 +67,10 @@ sha256 = "62c7c7712150cf4ed99110ff4b0681177a0ea35d37ea9df59a9698e83cc5d087"
 [packages."my/fet"]
 version = "0.1.0"
 sha256 = "fe68f1e14da7417306430406b982857d226da8d23ac0b193045d5bd813190628"
+
+[packages."my/light"]
+version = "0.1.0"
+sha256 = "1b72d1758861ed0c61eb77ced6b72f31b0a26a8805be78fce856d52d0140b2e2"
 
 [packages."my/motor"]
 version = "0.1.0"
@@ -78,7 +82,7 @@ sha256 = "0f9111fbb053a8ddb3647fa5e4316c8023acaeed4374799e1a09088e36867172"
 
 [packages."my/small"]
 version = "0.1.0"
-sha256 = "e26232b2bdae28d3ac951f944971dde4a9623aa50e071ac8fe7b97ebe4ecf932"
+sha256 = "7f1f53b2a7f3837383b0d834d6fc0e8395c4376cc27df2f75b960b06d721d430"
 
 [packages."my/wires"]
 version = "0.1.0"
@@ -91,10 +95,6 @@ sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 [packages."passive/ntc"]
 version = "1.0.0"
 sha256 = "26c1aa40bd979d61b234bacf13fa07d86f3f01d649e257917a2ebe9f96dc52d2"
-
-[packages."power/tps563201"]
-version = "1.0.0"
-sha256 = "4edadd8e4f02f3ee09305ac0735deb7fbfa3a24e426f50553f350a23996128c2"
 
 [pins]
 "mcu.amps_a" = ["PA0"]

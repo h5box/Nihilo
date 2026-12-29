@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+BVS-M-R001-1.0,watts,,-,7W,3
+all,amps,,-,-,-
+all,ambient,,-65C,170C,1
+BVS-M-R0005-1.0,watts,,-,9W,3

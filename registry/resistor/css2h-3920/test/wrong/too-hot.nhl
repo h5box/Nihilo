@@ -1,0 +1,37 @@
+// S003 C022
+// A tenth more power than it bears.
+use passive
+use world/bench-supply
+use world/bench-load
+use resistor/css2h-3920
+
+device Wrong {
+    net GND ground
+    net IN 12V
+    net HIGH 59.2mV
+    r: Css2h3920
+    r.A -- HIGH
+    r.B -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- IN
+        s0.N -- GND
+        a0: BenchLoad
+        a0.P -- IN
+        a0.N -- HIGH
+        s1: BenchSupply
+        s1.P -- IN
+        s1.N -- GND
+        a1: BenchLoad
+        a1.P -- IN
+        a1.N -- HIGH
+    }
+    board { test-points none }
+}
+
+scenario heats for 1100ms {
+    set s0.volts 12V
+    at 1ms set a0.amps 70.36A
+    set s1.volts 12V
+    at 1ms set a1.amps 70.36A
+}

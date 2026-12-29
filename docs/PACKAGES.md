@@ -75,8 +75,8 @@ board, such as a cell, and `mpn` where a number of the tables has `_` for a blan
 
 - **Nothing is guessed.** A number that is missing, or a `?` where two readers did not agree, gives a line that says which, and no package.
   What no document tells and a model still needs is an estimate and marked in the package.
-  A cell that was looked up in the same document later stands with its page in `tools/parts/looked-up.csv`; it fills open cells only. The note beside that table
-  names the items beyond the form.
+  A cell that was looked up in the same document later stands with its page in `tools/parts/looked-up.csv`; it fills open cells only. What the
+  items beyond the form mean stands beside that list.
 - Order numbers that differ in some numbers alone are one part with a catalog. Those that `shop.csv` names are taken, else the first.
 - The model is fitted: threshold, slope and resistance of a transistor to its resistances and its transconductance, its capacitances to the charge of
   its gate; a diode to three points of its curve; a regulator to its regulation and its dropout. The bench in `test/` measures it again and
@@ -312,7 +312,7 @@ says `use model/regmap`, brings `registers.csv` and has `#include "model/regmap/
 
 **`mcu { .. }`** makes the part a processor: `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c"; linker-script
 "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`, the command that flashes a finished board and what to buy for
-it. `isa` is `rv32i` or `rv32e` with extensions, `cortex-m0plus`, or `cortex-m4` or `cortex-m33` with floating point. Of these three, start-up
+it. `isa` is `rv32i` or `rv32e` with extensions, `cortex-m0plus`, `cortex-m3`, or `cortex-m4` or `cortex-m33` with floating point. Of these four, start-up
 code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; both say what to add.
 
 - `startup` may name files of a package behind `use`, for chips that share drivers: `mcu/rp2040` starts with some of `mcu/rp2350`. What such a
@@ -320,8 +320,12 @@ code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; bo
 - the linker gets the files of the program behind the drivers, as `program-000.o`, `program-001.o` and so on. A linker script that puts the drivers
   first, then the constants of the program, then its code and `main()` last leaves everything else where it was when `main()` grows, and what has not
   moved is not translated again. `cortex.ld` does so.
-- `ram-script "fw/x-ram.ld"`: the linker script of a program that lies in the RAM alone, which `memory = "ram"` in `nihilo.toml` asks for. The
+- `ram-script "fw/x-ram.ld"`: the linker script of a program that lies in the RAM alone, which `memory = "ram"` in `nihilo.toml` asks for. `ram-program` is for it what `program` is for the flash. A command of OpenOCD has `{{image}}` in it: its braces hold a path with blanks together. The
   model finds where it begins in `nh_firmware.loaded_base`.
+- `rom-loader 0x410 19968B at 0x20000200`: the maker has put a boot loader into the chip that takes such a program through a serial port as ST's application
+  note AN3155 says. The first number is the chip in its answer to Get ID, then comes the RAM into which it
+  writes: the rest it needs itself.
+  `nihilo dev --device PORT --load` speaks to it.
 - `uf2 3834380118`: the number of the family in a UF2 file, for chips that appear as a drive. `nihilo firmware` then writes one.
 - `native`: start-up code and drivers can also be compiled for the computer that plays the device, where a call takes the time that it has on
   the chip. `nh_native.h` says what the package defines for it. The small form of a device with a bridge is made so.
@@ -420,6 +424,9 @@ names the pin whose voltage a converter compares with (C069).
   `guessed`: nobody has looked at its drawing, and most parts in such a case have this angle.
 - `look-for "..."` tells what a mistake looks like in the preview, `bake` has the part dried before soldering, `fitting "..."` says what to mind
   when soldering by hand.
+- `handling once last no-wash leave-cover`, any of them, tells whoever solders and cleans the board what the part does not bear: more than one
+  pass through the oven; any but the last pass, if its maker only advises that; water, cleaning agents and ultrasound; that its cover or
+  membrane is taken off or gets wet. C046 watches over the first two.
 
 `accessory 2 "what it is" { .. }`, beside `source` and in its words, has to be bought along with the part.
 

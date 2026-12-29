@@ -98,7 +98,7 @@ and there are no names.
 | `old` | whether what `runs` and whether the `page` is of other files than those that are there now. Who takes a change back has the ones from before it again, and neither is old |
 | `check` | what the last check said, as below, or `null` |
 | `page` | the round that the page is of, or `null` |
-| `real` | the board on the cable, see "A real board", or `null` |
+| `real` | the board on the cable or in the network, see "A real board", or `null` |
 
 All requests of `nihilo step` are understood. An `id` of any kind in a request stands in its answer. What cannot be done is answered with `{"error": [..]}`,
 nothing has changed then, and the next request is welcome.
@@ -204,6 +204,12 @@ A program such as LeRobot opens a serial port and knows nothing of a wire. With 
 The board stands beside the simulated device, which runs on as always. **As long as nobody holds the button of the page it is only looked at**: all that goes to it is the question who is there. Its firmware has to use
 [firmware/live](../registry/firmware/live/live.h), which says some numbers with the names that they have here, `volts V3V3` or `angle pivot`, and whatever else people are to read. No real board has done so yet
 (docs/STATUS.md). [examples/truth/rp2040-live](../examples/truth/rp2040-live/README.md) is made for the first one: a small board from a shop, no soldering, and nothing that moves.
+[examples/truth/rp2040-servo](../examples/truth/rp2040-servo/README.md) is for what comes after it: a ring of lights, and then the first thing that moves, a small servo.
+
+**A program for the RAM through that very cable.** `nihilo dev --device COM5 --load` first hands the program of the source to the boot loader that ST has put into its chips (application note AN3155), waits up
+to a minute for somebody to press the reset of the board, asks which chip it is, writes the program into the RAM, reads it back and starts it. Of the commands of that boot loader it knows those five things
+and none that erases, writes a flash or changes a protection. It needs `memory = "ram"` in `nihilo.toml` and a package that names the boot loader; so far that is the STM32F103, see
+[examples/truth/stm32f103-live](../examples/truth/stm32f103-live/README.md). With the supply the program is gone.
 
 - `rows` has its numbers beside the simulated ones: `{"do":"rows","of":["volts V3V3","real volts V3V3"],"every":0.01}`. Each row has what the board said last. The two part in time, for nobody tells the
   simulation what happens to the board.
@@ -227,6 +233,8 @@ The board stands beside the simulated device, which runs on as always. **As long
 2. The guest commands, see "Who commands". If it says nothing for a second it does so no longer, and the button has to be pressed once more, too.
 3. The board answers, and runs the program of this source.
 
+If its program says which numbers it takes, `live_takes()`, no other number is sent, and the page says between which they lie: `takes` in `real` has `unit`, `least` and `most`. The program looks at each of them itself all the same.
+
 If one of them does not hold the answer is `T019` with the reason, and nothing is kept for later. Else it has the number of the `order`, and a line `real-order` tells whoever listens whether the board has `taken`
 it, or the `error`. The next order goes out only after that. `held` in `real` says whether the board counts the button as held, and `stopped` that a sign of it came too late and the board has stopped by itself; it is
 `false` again once the button has been pressed anew.
@@ -243,12 +251,37 @@ starts a simulated board, sends it the same bytes when its own clock is where th
 `nihilo.toml`, a line such as `volts* 1%` or `angle pivot 0.02`; without one nothing may.
 
 - When an order got to the board is known to a few hundredths of a second only. So a number counts as the same if the simulated board says it, within the tolerance, at most 0.05 s earlier or later.
+- Where the board has stopped by itself, for a sign of the button came too late, the simulated one is made to stop at the same moment: what the computer sent then gets there only afterwards. It is taken that the
+  board waits 0.3 s, as `firmware/live` does if its program says nothing else. If the two still stop a different number of times there is a warning.
 - Each start of the board in the record is compared with a start of the simulated one. If the record begins while the board has been running already, there is a warning: what had been done to it before is in no
   record. Reset it while `nihilo dev` runs, and the record has all. A machine always begins in the pose of its source, or of the scenario.
 - Both sides are what the *program* believes. That they agree says that the model of the device is right as far as its own sensors can see, and no more.
 - Text for people is written down, and not compared.
 - Each line of the record is one of JSON with `at`, seconds of this computer, and one of `here` (`program`, the sum that the board says over itself, `right`, `starts` and the names and units of its numbers),
   `row` (`seconds` of the clock of the board, `values`), `sent`, `order`, `text` (bytes in hexadecimal), `stopped`, `restarted` and `gone`. The first line says what it is. After 512 MiB no more is written, and that is said.
+
+**Without a cable.** `nihilo dev --device 192.168.3.112:3333` looks at a board that waits in the same network for a connection of TCP. The frames are those of the cable, and so are the numbers on the page, the
+record and `nihilo compare`. Three things are different:
+
+- **It is only looked at.** There is no button, and an order is answered with `T019`. The board refuses too: its program sets `look_only` of `firmware/live`, whoever may be at the other end.
+- **Everybody in the network can read what it says**, for nothing is encrypted, and everybody can connect. One computer at a time: a second one is turned away, and `error` of `real` says so. A computer that
+  says nothing for 3 s loses its place; `nihilo dev` says a byte every second.
+- The connection is opened anew when nothing has come for 5 s, and tried again each second when it is gone. `far` in `real` is `true`, and `look_only`.
+
+[radio/esp-at/test/live](../registry/radio/esp-at/test/live/main.c) is such a program: a controller, and beside it a module with Espressif's AT firmware. To try it without a board:
+
+    cd registry/radio/esp-at/test/live
+    nihilo sim alone --live                     # says: `pc` is a computer in the network of the device .. --device socket://127.0.0.1:40123
+    nihilo dev --device socket://127.0.0.1:40123    # in another terminal, with that number
+
+`pc` is a `WlanDoor` of `world/wlan`, a computer in the simulated network that calls the device. Its port is one of 127.0.0.1, which no other computer reaches. `set pc.delay 100ms` at the terminal `control` makes the
+network slow, and `set pc.held 1` holds everything up until `set pc.held 0`. That is what a radio does to numbers; how often a real one does it nobody knows from here. The model of the AT firmware follows its guide
+and has never been compared with a module, and no real board has been reached through any network ([LIMITS.md](LIMITS.md)).
+
+*A bare ESP32-C3 with ESP-IDF*: described only, **neither built nor tried**, and the simulation has no radio to try it with. `live.c` and `live.h` are plain C and need of `hal.h` only `hal_millis()` and `hal_micros()`, which
+a header of that name can take from `esp_timer_get_time()`. The program joins the network, switches the saving of power off with `esp_wifi_set_ps(WIFI_PS_NONE)`, or numbers wait for the next beacon, listens on a port, and
+accepts one connection. What `recv` brings goes to `live_byte()`, `put` hands to `send`, and `look_only` is set after `live_begin()`. Such a program has no sum of a source of Nihilo: `nihilo dev` says that it runs another
+program, and shows its numbers all the same.
 
 ## What a listener is told
 

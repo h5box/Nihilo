@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "Fast, 1 A, 32 V, 0603"
+
+// Written by tools/parts from the tables that were read from its datasheet: Littelfuse, revision GD, 02/27/23.
+part N0467 {
+    class fuse
+    brief "0467001.NRHF, fast, 1 A, 32 V, 0603"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Cold. The simulated one does not blow: whatever is more than its rating is told."
+    assumes "At 100 % of its rating it opens after 14400 s at least."
+    assumes "At 200 % of its rating it opens after 5 s at most."
+    assumes "At 300 % of its rating it opens after 0.2 s at most."
+    assumes "0467001.NRHF melts with 0.0212 A2s."
+    assumes "It breaks 50 A at 32Vac: a source that gives more needs another."
+    assumes "It breaks 50 A at 32Vdc: a source that gives more needs another."
+    model {
+        resistor r A B ohms 70mohm
+    }
+    rating { volts 32V; amps 1A; ambient -55C..90C }
+    source {
+        maker "Littelfuse"; mpn "0467001.NRHF"; lcsc "C151139"
+        cpl 0deg guessed
+        price 0.0714USD; price 0.0564USD from 100; price 0.0489USD from 300
+        price 0.0432USD from 1000; price 0.0371USD from 5000; price 0.0348USD from 10000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3a7f5be01ed364cde764f568fa575a2e.pdf?productCode=C3167403"
+    }
+    footprint "0603" {
+        dual 2 pitch 1mm span 1.778mm pad 0.762mm x 1.09mm rect
+        pin1 -1.77mm 0mm
+    }
+    body 1.6mm x 0.813mm x 0.432mm color "#e8e4d8"
+}

@@ -31,7 +31,7 @@ impl Show {
             design: &self.design,
             layout: self.layout.as_ref(),
             enclosure: self.enclosure.as_ref(),
-            around: &[],
+            around: Box::leak(Box::default()),
             unseen: &[],
             size_mm: None,
             plugged: None,
@@ -241,7 +241,7 @@ pub fn case(d: &Design, l: &Layout) -> Enclosure {
         }
     }
     let screws = Screws { count: b.holes.len() as u32, thread_mm: thread, length_mm: 10.0 };
-    Enclosure { base, lid, plungers, screws, doors: Vec::new(), door_screws: None, notes: Default::default() }
+    Enclosure { base, lid, plungers, screws, doors: Vec::new(), door_screws: None, stand: None, notes: Default::default() }
 }
 
 // ---------------------------------------------------------------------------

@@ -19,11 +19,12 @@ attacks in the table are those of the judged device.
 | `freezer-door` | calls when the door of a freezer cabinet stays open, a year on three AAA cells | 70 x 50 x 19.8 mm | 3.82 USD at 100 | 11 scenarios, 113 attacks |
 | `light-bar` | twelve lights on a monitor that a program on the laptop colours over USB | 119.8 x 29.2 x 12.3 mm | 8.93 USD at 40 | 10 scenarios, 170 attacks |
 | `hand-warmer` | 5 W in a glove from a cell of its own, with a second barrier against burning | 59.9 x 39.6 x 14.4 mm | 6.24 USD at 50 | 13 scenarios, 199 attacks |
-| `busbar-thermometer` | watches one joint of a busbar in a switchgear cabinet and tells a PLC over Modbus RTU; a dozen on one pair of wires | 61.5 x 38.8 x 22.3 mm with its plug | 11.51 USD at 60 | 15 scenarios, 231 attacks |
+| `busbar-thermometer` | watches one joint of a busbar in a switchgear cabinet and tells a PLC over Modbus RTU; a dozen on one pair of wires | 61.5 x 38.8 x 22.3 mm with its plug | 11.59 USD at 60 | 15 scenarios, 232 attacks |
 | `gripper-board` | five buttons and a USB console for the two bus servos of a gripper, with an emergency stop that needs no firmware | 85 x 54 mm, a bare board | 15.13 USD at 10 | 9 scenarios, 364 attacks |
 | `honey-scale` | shows whole grams while honey runs into a jar, green at 500 and red above 505; one button, one weight to calibrate it | 88.2 x 58.2 x 29.4 mm without its plate | 7.81 USD at 30, without the weighing bar | 18 scenarios, 235 attacks |
 | `roof-window` | opens the window in the roof of a greenhouse above 26 °C, closes it below 22 and stops at a hand: a box with a display by the door, one with the motor at the hinge, four thin wires between | 105 x 69 x 28 and 115 x 65 x 24 mm | 35.59 USD at 10, both boxes with their magnets | 27 scenarios of the whole machine, 19 of the boxes; 509 attacks on the boxes, none of them harmed one, 4 not judged |
 | `turtle-car` | a car for a table at school: put steps of 10 cm and turns of 90° into a row, press GO, and it walks them and stops at the edge of the table; six keys, a gyroscope, two geared motors | 100 x 120 mm, a bare board on wheels | 21.77 USD at 15, without motors and wheels | 1 scenario of the device and 36 on a table; 463 attacks, none of them harmed it, 117 not judged |
+| `window-reminder` | stands on a desk and says with a lamp when to open the window; a screen with carbon dioxide, temperature and humidity, a button that puts the lamp out for an hour | 76.8 x 46.8 x 18.9 mm | 33.01 USD at 10, without printing work, postage and cable | 16 scenarios; the judged version 293 attacks |
 
 ## freezer-door: fit
 
@@ -89,6 +90,9 @@ and 2.4 K high from 25 to 130 °C.
 Weak spots. The transistor or the transceiver that dies with the sender switched on silences the whole line until somebody unplugs the module; the hand-over does not say so. With the inside at 79 °C or more (cabinet at
 60 °C, bar at 130 °C) a diode leaks so much that answers of two or more registers lose their end; the temperature alone still arrives. The simulator does not see this: its diodes do not leak more when they get hot. The
 three degrees rest on how the designer read one curve of the sensor's datasheet, and nobody has held a real one before a bar of 40 mm. More than half of the price is the sensor, at the price of a broker.
+
+On 28 December the program refused the board: after a dip of its supply it stayed dead until somebody took the 24 V away. The TPS3823 latches its reset when its watchdog pin gets a pulse while the reset is active, says its
+datasheet; the model had not known that when judge and program let the board pass, and the controller goes on feeding for a moment while its supply falls. A resistor and a diode hold that pin low since, as long as the reset is, and the whole `fab` lets it pass again.
 
 ## gripper-board: fit
 
@@ -157,3 +161,17 @@ it did not look at its wheels, and with some discs it reckoned again and again. 
 
 Weak spots. A wheel that gives no counts makes it run still, 13 to 24 cm, and off a table that ends behind it: its disc has come off the shaft, or dust or a low sun blinds both forks of that side. With all four forks blind for 0.2 s a step got 16 cm long, and the car said "done". Where the two tyres
 lose different shares of their way, it stops often and says that disc and gyroscope disagree. Two sentences of its hand-over said less than that and have been put right since. No motor, table or sun but simulated ones has been tried.
+
+## window-reminder: unfit when it was judged, repaired since
+
+Its hand-over said that the last step was not finished and that nothing may be ordered before it is; that step finds what the judge found. The firmware waited 500 ms by its own clock where the sensor for carbon dioxide needs 500 ms.
+With a clock that is 0.5 % fast the lamp says for ever that the sensor is broken, in good air: 12 of 24 devices drawn at random. Everything else that must hold does: no flicker between yellow and green within 40 ppm of a limit, never green before the
+second reading, a wire that breaks is told within 2.2 s, the hour of the button is an hour, the room's temperature is right to 1.0 K at worst.
+
+What was changed after the verdict, by us and not by a judge: 530 ms, and the scenario `fast-clock`, which failed before; what the sensor does not bear in the factory stands in the order; the hand-over says how to notice a sensor that hangs at one
+number, since the device cannot; the letters on the screen come from a font whose licence fits this repository.
+
+The whole `fab` refused it on 28 December for two promises that its maker had written tighter than the device can be. Five scenarios wanted the first colour after 13 s, the others after 14: a clock that is 2.8 % slow brings it after the 13th second. And with any one part
+broken the 3.3 V were never to exceed 3.6 V, which no board with a single regulator keeps: one that burns through gives 5 V. That kills the chips and hurts nobody, so what is promised now is what matters then, that no part gets hotter than 125 °C. It has not been judged again yet.
+
+Weak spots. The digits for carbon dioxide are 4.76 mm high where the wish means 5. A break of a second in the supply of the sensor alone leaves the old number and the green lamp for 67 s. Nobody has seen how the lamp looks through its disc.

@@ -1278,6 +1278,41 @@ fn a_gate_takes_its_time() {
 #[test]
 fn what_a_supply_gives_is_as_smooth_as_its_volts() {
     packages_are_as_in_full(&[("capacitor/hybrid", &["fills"]), ("block/stop-two-channels", &["lowest"])]);
+    // And not only where the button happens to meet the loop of the firmware.
+    let p = fake::copied("../../registry/block/stop-two-channels/test");
+    let d = fake::compile(&p);
+    let [full, form] = [nihilo_native::build(&p, &d).unwrap(), small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap()];
+    for sc in small::later(fake::scenario(&d, "lowest")) {
+        let [full, form] = [&full, &form].map(|i| play(i, &d, &sc));
+        assert_eq!(apart(&d, &full, &form, &[]).wrong, Vec::<String>::new(), "with all later: {:?}", sc.steps);
+    }
+}
+
+/// A button with 10 k and 100 nF: for a millisecond its voltage is on its way to where an input turns, by 0.7 V in each. A program that looks every
+/// 2 ms sees it one turn earlier if it comes 10 us early, so it has to be as exact beside supplies as on its own.
+#[test]
+fn a_button_is_as_slow_beside_supplies() {
+    let p = fake::copied("../../registry/block/stop-two-channels/test");
+    let d = fake::compile(&p);
+    let start = d.net_by_name("START").unwrap();
+    let sc = Scenario { expects: Vec::new(), ..fake::scenario(&d, "lowest").clone() };
+    let volts = |image: &Image, fidelity| {
+        let how = SessionOptions { fidelity, nodes: 1, chain: None };
+        let mut s = Session::start(image, &d, &how).unwrap();
+        s.begin(&d, &sc, &RunOptions::default()).unwrap();
+        [200.5e-3, 201e-3, 201.4e-3, 201.8e-3, 202.2e-3, 203e-3].map(|at| {
+            s.run_until(at).unwrap();
+            s.volts(0, start).unwrap()
+        })
+    };
+    let full = volts(&nihilo_native::build(&p, &d).unwrap(), Fidelity::Exact);
+    let small = volts(&small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap(), Fidelity::Fast);
+    println!("{full:?} V, in the small form {small:?} V");
+    assert!(full[0] > 2.5 && full[5] < 0.7, "{full:?}");
+    // 2 mV are 3 us there.
+    for (a, b) in full.iter().zip(&small) {
+        assert!((a - b).abs() < 2e-3, "{full:?} {small:?}");
+    }
 }
 
 /// What flows from one supply to the other through a small resistance hangs on some millivolts between them.

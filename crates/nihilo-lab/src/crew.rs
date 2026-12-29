@@ -48,9 +48,47 @@ impl Clock {
         due
     }
 
-    /// `, about 12 min left`, or nothing as long as nobody can tell.
-    pub fn left(&self, done: usize) -> String {
-        left(self.started.elapsed(), done, self.total, crowd(self.total)).map_or(String::new(), |t| format!(", about {t} left"))
+    /// `, about 12 min left`, or nothing as long as nobody can tell. If one of those `under` way takes far longer than what is done, the rest is
+    /// no guess any more: then it says which.
+    pub fn left(&self, done: usize, under: &UnderWay) -> String {
+        rest(self.started.elapsed(), done, self.total, crowd(self.total), under)
+    }
+}
+
+/// Jobs that are under way, by the names that people know, and for how long: the longest first.
+#[derive(Default)]
+pub struct UnderWay(Vec<(String, Duration)>);
+
+impl UnderWay {
+    /// So many are named.
+    const NAMED: usize = 3;
+
+    /// `` `hour` (12 min so far) and 2 more``, if there are any.
+    fn words(&self) -> Option<String> {
+        let some: Vec<String> =
+            self.0.iter().take(Self::NAMED).map(|(name, long)| format!("`{name}` ({} so far)", lasted(*long))).collect();
+        let more = self.0.len().saturating_sub(Self::NAMED);
+        let more = if more > 0 { format!(" and {more} more") } else { String::new() };
+        (!some.is_empty()).then(|| some.join(", ") + &more)
+    }
+}
+
+/// How long something has lasted, also if that is short.
+fn lasted(long: Duration) -> String {
+    let s = long.as_secs_f64();
+    said(s).filter(|_| s >= 90.0).unwrap_or_else(|| format!("{s:.0} s"))
+}
+
+/// A job is far behind when it takes so many times as long as the others did.
+const BEHIND: f64 = 3.0;
+
+fn rest(gone: Duration, done: usize, total: usize, crowd: usize, under: &UnderWay) -> String {
+    let usual = gone.as_secs_f64() * crowd as f64 / done.max(1) as f64;
+    match under.0.first() {
+        Some((name, long)) if *long >= NEWS && long.as_secs_f64() > BEHIND * usual => {
+            format!(", `{name}` is under way for {}", lasted(*long))
+        }
+        _ => left(gone, done, total, crowd).map_or(String::new(), |t| format!(", about {t} left")),
     }
 }
 
@@ -141,7 +179,9 @@ impl Watch<'_> {
         let known = jobs.len() - left.len();
         keep.count(known, jobs.len());
         let mut clock = Clock::new(left.len());
-        let news = |n: usize, _: &_| clock.strikes(n, few).then(|| format!("{}{}", word(known + n, jobs.len()), clock.left(n)));
+        let news = |n: usize, _: &_| {
+            clock.strikes(n, few).then(|| format!("{}{}", word(known + n, jobs.len()), clock.left(n, &UnderWay::default())))
+        };
         let one = |i: &usize| {
             let r = f(&jobs[*i])?;
             keep.store.put(&names[*i], &r);
@@ -152,25 +192,84 @@ impl Watch<'_> {
         Ok(all.into_iter().flatten().collect())
     }
 
-    /// The same for a few long jobs: tells how far `what` is after each and while nothing is done for long.
-    pub fn each_of_few<J: Sync, R: Send>(&mut self, what: &str, jobs: &[J], f: impl Fn(&J) -> R + Sync) -> Result<Vec<R>, Diags> {
-        self.each_of_few_within(what, jobs, f, NEWS)
+    /// The same for a few long jobs: tells how far `what` is after each, and what is waited for while nothing is done for long.
+    pub fn each_of_few<J: Sync, R: Send>(
+        &mut self,
+        what: &str,
+        jobs: &[J],
+        name: impl Fn(&J) -> String,
+        f: impl Fn(&J) -> R + Sync,
+    ) -> Result<Vec<R>, Diags> {
+        self.each_of_few_within(what, jobs, name, f, NEWS)
     }
 
     fn each_of_few_within<J: Sync, R: Send>(
         &mut self,
         what: &str,
         jobs: &[J],
+        name: impl Fn(&J) -> String,
         f: impl Fn(&J) -> R + Sync,
         patience: Duration,
     ) -> Result<Vec<R>, Diags> {
+        let total = jobs.len();
+        let news = |done: usize, _: &R, _: &UnderWay| (done < total).then(|| format!("{what}: {done} of {total} runs"));
+        self.each_named_within(what, jobs, name, f, news, patience)
+    }
+
+    /// As [`Watch::each`] for jobs that may take very different times, such as what is done in a scenario. `name` is what whoever waits calls a
+    /// job: when nothing was done for long it is said of `what` which are waited for. `news` gets those that are under way as well.
+    pub fn each_named<J: Sync, R: Send>(
+        &mut self,
+        what: &str,
+        jobs: &[J],
+        name: impl Fn(&J) -> String,
+        f: impl Fn(&J) -> R + Sync,
+        news: impl FnMut(usize, &R, &UnderWay) -> Option<String>,
+    ) -> Result<Vec<R>, Diags> {
+        self.each_named_within(what, jobs, name, f, news, NEWS)
+    }
+
+    fn each_named_within<J: Sync, R: Send>(
+        &mut self,
+        what: &str,
+        jobs: &[J],
+        name: impl Fn(&J) -> String,
+        f: impl Fn(&J) -> R + Sync,
+        mut news: impl FnMut(usize, &R, &UnderWay) -> Option<String>,
+        patience: Duration,
+    ) -> Result<Vec<R>, Diags> {
         let (started, total, ready) = (Instant::now(), jobs.len(), Cell::new(0));
-        let news = |done: usize, _: &R| {
-            ready.set(done);
-            (done < total).then(|| format!("{what}: {done} of {total} runs"))
+        // When each began, in milliseconds and one more; 0 is what is not under way.
+        let begun: Vec<AtomicU64> = jobs.iter().map(|_| AtomicU64::new(0)).collect();
+        let now = || started.elapsed().as_millis() as u64;
+        let one = |i: &usize| {
+            begun[*i].store(now() + 1, Ordering::Relaxed);
+            let r = f(&jobs[*i]);
+            begun[*i].store(0, Ordering::Relaxed);
+            r
         };
-        let meanwhile = || Some(format!("{what}: {} of {total} runs after {:.0} s", ready.get(), started.elapsed().as_secs_f64()));
-        self.each_meanwhile(jobs, f, news, patience, meanwhile)
+        let under_way = || {
+            let mut all: Vec<(String, Duration)> = Vec::new();
+            let mut since: Vec<(u64, usize)> = begun.iter().enumerate().map(|(i, at)| (at.load(Ordering::Relaxed), i)).collect();
+            since.retain(|(at, _)| *at > 0);
+            since.sort();
+            for (at, i) in since {
+                let name = name(&jobs[i]);
+                if all.iter().all(|(n, _)| *n != name) {
+                    all.push((name, Duration::from_millis((now() + 1).saturating_sub(at))));
+                }
+            }
+            UnderWay(all)
+        };
+        let told = |done: usize, r: &R| {
+            ready.set(done);
+            news(done, r, &under_way())
+        };
+        let meanwhile = || {
+            let far = format!("{what}: {} of {total} runs after {}", ready.get(), lasted(started.elapsed()));
+            Some(under_way().words().map_or(far.clone(), |who| format!("{far}, waiting for {who}")))
+        };
+        self.each_meanwhile(&(0..total).collect::<Vec<_>>(), one, told, patience, meanwhile)
     }
 
     /// The same; `meanwhile` is asked for a word whenever nothing was done for so long.
@@ -441,11 +540,28 @@ mod tests {
         let mut progress = |s: &str| said.push(s.to_string());
         let mut w = Watch { progress: &mut progress, cancel: &AtomicBool::new(false) };
         let slow = |ms: &u64| thread::sleep(Duration::from_millis(*ms));
-        w.each_of_few_within("the device alone", &[200, 1500], slow, Duration::from_millis(400)).unwrap();
-        w.each_of_few("one", &[0], slow).unwrap();
+        w.each_of_few_within("the device alone", &[200, 1500], |ms| format!("for {ms}"), slow, Duration::from_millis(400)).unwrap();
+        w.each_of_few("one", &[0], |_| "it".into(), slow).unwrap();
         assert!(said.contains(&"the device alone: 1 of 2 runs".to_string()), "{said:?}");
-        assert!(said.iter().any(|s| s.starts_with("the device alone: 1 of 2 runs after ")), "{said:?}");
+        assert!(
+            said.iter().any(|s| s.starts_with("the device alone: 1 of 2 runs after ") && s.contains(", waiting for `for 1500` (")),
+            "{said:?}"
+        );
         assert!(!said.iter().any(|s| s.starts_with("one")), "{said:?}");
+    }
+
+    /// One scenario of an hour among attacks of seconds: how long the others took says nothing of the rest.
+    #[test]
+    fn one_that_is_far_behind_is_named_instead_of_a_guess() {
+        let since = |all: &[(&str, u64)]| UnderWay(all.iter().map(|(n, s)| (n.to_string(), Duration::from_secs(*s))).collect());
+        // Four at a time, 100 in 250 s: 10 s each.
+        let after = |under: &UnderWay| rest(Duration::from_secs(250), 100, 1000, 4, under);
+        assert_eq!(after(&since(&[("short of VDD", 29), ("cut", 3)])), ", about 37 min left");
+        assert_eq!(after(&since(&[("hour", 240), ("cut", 3)])), ", `hour` is under way for 4 min");
+        assert_eq!(after(&UnderWay::default()), ", about 37 min left");
+        let many = since(&[("a", 700), ("b", 80), ("c", 7), ("d", 1), ("e", 0)]);
+        assert_eq!(many.words().unwrap(), "`a` (12 min so far), `b` (80 s so far), `c` (7 s so far) and 2 more");
+        assert_eq!(since(&[]).words(), None);
     }
 
     #[test]

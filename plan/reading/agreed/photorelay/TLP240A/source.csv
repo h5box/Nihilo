@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Toshiba,-,-,-,-,1
+all,title,"TLP240A,TLP240AF",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,9.0,-,-,-,-,1
+all,date,2020-02-17,-,-,-,-,1
+all,address,https://static.chipdip.ru/lib/614/DOC029614313.pdf,-,-,-,-,-
+all,sha256,8ceaa0cd00ef19289830f2dbe42f5f94d4a3ecf966383a0b49c487da4096505c,-,-,-,-,-
+all,pages,20,-,-,-,-,-
+all,number,"TLP240A(TP1,F",11-5B201S,-20C..65C,reel 1500,-,13
+all,number,"TLP240A(LF1,F",11-5B201S,-20C..65C,tube 100,-,13
+all,number,"TLP240A(D4,LF1,F",11-5B201S,-20C..65C,tube 100,-,13
+all,number,"TLP240A(D4,TP1,F",11-5B201S,-20C..65C,reel 1500,-,13

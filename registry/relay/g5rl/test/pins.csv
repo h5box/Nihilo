@@ -1,0 +1,7 @@
+part,pad,name,kind
+G5rl,1,COIL1,passive
+G5rl,3,COM,passive
+G5rl,6,COM,passive
+G5rl,4,NO,passive
+G5rl,5,NO,passive
+G5rl,8,COIL2,passive

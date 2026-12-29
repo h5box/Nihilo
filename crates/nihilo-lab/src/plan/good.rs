@@ -9,7 +9,7 @@ use super::plain;
 use super::spread::{self, Factor, Spread};
 use super::station;
 use crate::Watch;
-use crate::crew::Clock;
+use crate::crew::{Clock, UnderWay};
 use crate::kept::Keep;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
@@ -538,9 +538,13 @@ pub fn extremes(
         run(good, around.factors, if *board < whole { &actions } else { &actions[..single] }, edge)
     };
     let mut clock = Clock::new(boards.len());
-    let news = |n: usize, _: &_| clock.strikes(n, 8).then(|| format!("test plan: {n} of {} extreme boards{}", boards.len(), clock.left(n)));
+    let news = |n: usize, _: &_, under: &UnderWay| {
+        clock.strikes(n, 8).then(|| format!("test plan: {n} of {} extreme boards{}", boards.len(), clock.left(n, under)))
+    };
     let mut failed: Vec<(usize, Reading)> = Vec::new();
-    for (board, readings) in w.each(&jobs, one, news)?.into_iter().enumerate() {
+    for (board, readings) in
+        w.each_named("test plan: extreme boards", &jobs, |b| format!("board {}", b + 1), one, news)?.into_iter().enumerate()
+    {
         let values = around.values(|f| boards[board][f]);
         for ((step, action), r) in chosen.iter().zip(&actions).zip(readings?) {
             match limits::numbers(&r).filter(|n| passes(action, &r) && n.len() == ranges[*step].len()) {

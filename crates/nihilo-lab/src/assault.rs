@@ -2,7 +2,7 @@
 //! middle of a motion, and while all firmware has gone mad. What a single device has to bear is [`redteam`](crate::redteam())'s.
 
 use crate::Watch;
-use crate::crew::{Clock, interrupted};
+use crate::crew::{Clock, UnderWay, interrupted};
 use crate::mad;
 use crate::redteam::{Listed, RedteamOptions};
 use nihilo_ir::machine::{
@@ -77,7 +77,10 @@ fn undisturbed(stand: &Stand, scenarios: &[usize], w: &mut Watch) -> Result<Vec<
     }
     let (cancel, all) = (w.cancel, &stand.whole.machine.scenarios);
     let one = |i: &usize| play(stand, &all[*i], cancel).map(|p| (*i, p));
-    let calm = w.each(scenarios, one, |_, _| None)?.into_iter().collect::<Result<Vec<_>, _>>()?;
+    let calm = w
+        .each_named("the undisturbed machine", scenarios, |i| all[*i].name.clone(), one, |_, _, _| None)?
+        .into_iter()
+        .collect::<Result<Vec<_>, _>>()?;
     let broken: Vec<Diag> = calm.iter().filter_map(|(i, p)| unfit(&all[*i], p)).collect();
     if broken.is_empty() { Ok(calm) } else { Err(Diags(broken)) }
 }
@@ -99,10 +102,10 @@ pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<Redte
     let total = attacks.len();
     w.say(format!("{total} attacks"));
     let mut clock = Clock::new(total);
-    let news = |done: usize, r: &Result<(AttackResult, f64), Diag>| {
+    let news = |done: usize, r: &Result<(AttackResult, f64), Diag>, under: &UnderWay| {
         let (r, _) = r.as_ref().ok()?;
         let bad = r.verdict > r.tolerated;
-        (clock.strikes(done, 10) || bad).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done), r.name))
+        (clock.strikes(done, 10) || bad).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done, under), r.name))
     };
     let one = |a: &Attack| match (a.what, &mad) {
         (What::Mad(stop), Some(mad)) => mad::press(stand, mad, stop, cancel),
@@ -111,7 +114,7 @@ pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<Redte
             judge(stand, own, a, cancel)
         }
     };
-    let results = w.each(&attacks, one, news)?;
+    let results = w.each_named("attacks", &attacks, |a| a.name.clone(), one, news)?;
     let undisturbed = calm.iter().map(|(_, p)| p.report.seconds).sum();
     let mut report = RedteamReport {
         attacks: Vec::new(),

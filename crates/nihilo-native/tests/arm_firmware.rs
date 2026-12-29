@@ -50,7 +50,8 @@ fn on_the_host(who: &str) -> String {
 
 /// The registry's chips, with the machine of QEMU that has the same core and memories: where
 /// its fast memory is, and its stack ends.
-const CHIPS: [(&str, &str, u32, u32); 3] = [
+const CHIPS: [(&str, &str, u32, u32); 4] = [
+    ("Middle", "mps2-an385", 0x2000c, 0x2000_c000),
     ("Large", "mps2-an386", 0x2000c, 0x2000_c000),
     ("Later", "mps2-an505", 0x3800c, 0x3800_c000),
     ("Little", "microbit", 0x20000, 0x2000_4000),
@@ -147,6 +148,7 @@ fn more_exceptions_at_random() {
 /// The runner of `cpu/` with a chip that has a core by Arm.
 fn simulator(part: &str, f: &Firmware, define: Option<&str>) -> PathBuf {
     let (kind, isa, flash, ram, bytes) = match part {
+        "Middle" => ("NH_CORTEX_M3", "cortex-m3", 0, 0x2000_0000, 0x1_0000),
         "Large" => ("NH_CORTEX_M4F", "cortex-m4", 0, 0x2000_0000, 0x1_0000),
         "Later" => ("NH_CORTEX_M33", "cortex-m33", 0x1000_0000, 0x3800_0000, 0x1_0000),
         _ => ("NH_CORTEX_M0PLUS", "cortex-m0plus", 0, 0x2000_0000, 0x4000),
@@ -320,6 +322,7 @@ fn an_image_by_others() {
     let (Some(gcc), Some(qemu)) = (referee(&["arm-none-eabi-gcc"]), referee(&["qemu-system-arm"])) else { return };
     let one = &|(part, machine, ..): (&str, &str, u32, u32), optimize: &str| {
         let cpu: &[&str] = match part {
+            "Middle" => &["-mcpu=cortex-m3"],
             "Large" => &["-mcpu=cortex-m4", "-mfpu=fpv4-sp-d16", "-mfloat-abi=hard"],
             "Later" => &[
                 "-mcpu=cortex-m33",
@@ -373,6 +376,10 @@ fn translated_like(part: &str) {
 #[test]
 fn translated_for_a_large_core() {
     translated_like("Large");
+}
+#[test]
+fn translated_for_a_large_core_without_float() {
+    translated_like("Middle");
 }
 #[test]
 fn translated_for_a_later_core() {

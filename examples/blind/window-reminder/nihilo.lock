@@ -1,0 +1,85 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."connector/usb-c"]
+version = "1.0.0"
+sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
+
+[packages."diode/m7"]
+version = "1.0.0"
+sha256 = "58d42d8ff52e6f3ddbe51791d6441c75adcb996e3da0a3fc3c86d7dfbe017802"
+
+[packages."diode/smf5v0a"]
+version = "1.0.0"
+sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
+
+[packages."display/oled-096"]
+version = "1.0.0"
+sha256 = "e3fd39ebe7093ef2c88400a4612d9f2be8165dd94628ed72d7087335c9473f88"
+
+[packages."led/ws2812b"]
+version = "1.0.0"
+sha256 = "6eb5508bbe4a8ccc3fd7bdebe6ea008a2ea0a89cd986415fe37490fa9da2b667"
+
+[packages."mcu/stm32"]
+version = "0.1.0"
+sha256 = "62ae4c1a6bcc7e835c0c78a1c5685bbd50a0072dcbd4e43a5202bbba235b4a75"
+
+[packages."model/sensirion"]
+version = "1.0.0"
+sha256 = "47aebd0a3d655c15b8e3b3ba0056ac3459073314ce3817c6782cb062269bdd93"
+
+[packages."my/als-pt19"]
+version = "1.0.0"
+sha256 = "ea537b36ef0ea044378fcbb4c6cbef9f69f00ac829c3a4ff91f1d267b981ecfa"
+
+[packages."my/bad-solder"]
+version = "1.0.0"
+sha256 = "86208fa1961a3abb7b2a35dcfb933b2bd9798da434e9598b3338fd235d6380a1"
+
+[packages."my/round-lamp"]
+version = "1.0.0"
+sha256 = "2577fab903b0bdee34a1e78000a29f2c7909be63e8fb0fdf153ddc762196cc03"
+
+[packages."my/side-button"]
+version = "1.0.0"
+sha256 = "939694df1c59cb5779549e7498bfa641cdd7685238789d7c5a9842616517fdd8"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."power/ap2112k"]
+version = "1.0.0"
+sha256 = "db2a9a012b301e2b844f29c40cf30b62135cda76a95dd9f34e9afe4877802b8c"
+
+[packages."power/usb-c-3v3"]
+version = "1.0.0"
+sha256 = "7cd989a2787806a7b29b383c6061e52863c9b1e4e1765567ba7022620e52549b"
+
+[packages."sensor/scd40"]
+version = "1.0.0"
+sha256 = "cc8fae3b07bd91775cf3d37339b9bc27a8fe59e0a93ee154538a7ecad0055573"
+
+[packages."sensor/sht40"]
+version = "1.0.0"
+sha256 = "c25795336388dd9072d1f28be89edff682e712763a37a4fdf47a81182acd35cd"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+
+[packages."world/terminal"]
+version = "1.0.0"
+sha256 = "4cf9ec5b5dd85d5e0fc0fc49fe6c122b98627166c13b426b82cecf1f2aecc79f"
+
+[packages."world/usb-host"]
+version = "1.0.0"
+sha256 = "6cd9c620c4c11b01f393bd418638f9fbe4dd6946dbe8596c96f1eab6baae556a"
+
+[pins]
+"mcu.key" = ["PC14"]
+"mcu.lamp" = ["PA8"]
+"mcu.light" = ["PA0"]
+"mcu.screen" = ["PA12", "PA11"]
+"mcu.sensors" = ["PB7", "PB8"]
+"mcu.serial" = ["PA2", "PA3"]
