@@ -1,0 +1,8 @@
+- Used TI SCLS085J (Rev. J, October 2016; addendum dated 17-Mar-2017) from distributor mirror `static.chipdip.ru`; this revision uses package drawing `D (R-PDSO-G14)` `4040047-5/M 06/11` (p.25) and land pattern `4211283-3/E 08/12` (p.26).
+- `SN74HC14DRG3` (p.14, matte-Sn lead finish `CU SN`, qty 2500) is omitted from `source.csv` alongside `E4`/`G4` suffixes because it differs from `SN74HC14DR` (`CU NIPDAU | CU SN`) only in lead finish; `SN74HC14D` packing (qty 50) is `-` because tube is not explicitly printed.
+- Section 6.1 (p.4) gives no absolute maximum voltage for inputs/outputs; it lists `IIK` ±20 mA (`VI < 0 or VI > VCC`), `IOK` ±20 mA (`VO < 0` only, omitting `VO > VCC`), `IO` ±25 mA (`VO = 0 to VCC`), and continuous `VCC`/`GND` current ±50 mA.
+- `limits.csv` `max` uses 5.2 mA from the `VOL` test condition at the highest supply (6 V, p.5) per rules; the datasheet headline cites ±4 mA at 5 V (4 mA at 4.5 V in 6.5). ESD CDM is ±1500 V (p.4).
+- Section 6.5 (p.5) prints Schmitt hysteresis (`VT+ - VT-`) for SN74HC14: 0.2/0.6/1.2 V at 2 V, 0.4/0.9/2.1 V at 4.5 V, and 0.5/1.3/2.5 V at 6 V (min/typ at 25°C/max).
+- Possible misprint in section 6.6 (p.5): `tpd` at `VCC = 6 V` lists MAX `22 ns` for SN54HC14 (-55..125°C) vs `26 ns` for SN74HC14 (-40..85°C); copied `26` as printed for SN74HC14.
+- `ICC` at 25°C max is 2 µA (`vcc=6V`); `values.csv` `supply_current` uses the full SN74HC14 temperature range max of 20 µA. Output transition time `tt` max (SN74HC14, `CL = 50 pF`) is 95/19/16 ns at 2/4.5/6 V; `Cpd` is 20 pF typ (p.5).
+- Section 1 (p.1) contains a typo in Device Information listing `SN74HC14DB` SSOP (14) body size as `367.00 mm x 367.00 mm` (box dimension copied from p.18), unrelated to SOIC-14 (`D`).

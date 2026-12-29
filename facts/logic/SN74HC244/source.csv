@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4HC244 Octal Buffers and Line Drivers With 3-State Outputs,,,,,1
+document,SCLS130E,,,,,1
+revision,E,,,,,1
+date,DECEMBER 1982–REVISED MAY 2016,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/8cbc877f197a4ce9be006482ef68d3d4.pdf?productCode=C2912,,,,,-
+sha256,d74f7eb085414eef761056a3b816b7f53cd43fc77cc1587287fd42c0173233ea,,,,,-
+pages,32,,,,,-
+number,SN74HC244DWR,SOIC-20,-40C..85C,reel 2000,-,16
+number,SN74HC244PWR,TSSOP-20,-40C..85C,reel 2000,-,16
+number,SN74HC244APWLE,TSSOP-20,-40C..85C,-,-,15
+number,SN74HC244DW,SOIC-20,-40C..85C,-,-,16
+number,SN74HC244PW,TSSOP-20,-40C..85C,-,-,16
+number,SN74HC244PWLE,TSSOP-20,-40C..85C,-,-,16
+number,SN74HC244PWT,TSSOP-20,-40C..85C,reel 250,-,16
+number,SN74HC244QDWRG4Q1,SOIC-20,-,reel 2000,-,17

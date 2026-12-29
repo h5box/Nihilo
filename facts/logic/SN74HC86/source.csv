@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4HC86 四路 2 输入异或门,,,,,1
+document,ZHCSRN1F,,,,,1
+revision,F,,,,,1
+date,APRIL 2021,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/621e8d7fb806e8c94cd6aca5ef6e8b92.pdf?productCode=C5217311,,,,,-
+sha256,099f58c9c2b2a68c65a92ba1c6e270c79ab986b601940c597e564642233dd533,,,,,-
+pages,31,,,,,-
+number,SN74HC86DR,SOIC-14,-40C..85C,reel 2500,-,15
+number,SN74HC86D,SOIC-14,-40C..85C,tube 50,-,15
+number,SN74HC86DT,SOIC-14,-40C..85C,reel 250,-,15

@@ -1,0 +1,10 @@
+- Source is TI SCLS081 Rev. G (June 2016) mirrored on LCSC (C7642); SOIC-14 drawing is `D (R-PDSO-G14)` (p.23 4040047-5/M 06/11) with land pattern (p.24 4211283-3/E 08/12). Note Rev. G predates Rev. J (`D0014A`).
+- Misprint in Rev. G: sections 6.6 and 6.8 (SN74HC08 tables, p.6-7) list `TA = -55°C to 125°C` (copied from SN54HC08), while section 6.3 (p.4) and Package Option Addendum (p.13-14) specify `-40°C to 85°C` for SN74HC08; Table 1 (p.9) and Cpd (p.7) also mislabel the gate as "Inverter".
+- Values for `output_low`, `output_high`, `delay`, `supply_current`, and `input_current` take `typical` from the 25°C row and `least`/`most` from the widest temperature row as printed (rule 6c/11).
+- `limits.csv` `max` for outputs uses the largest test current at the highest VCC (5.2 mA at 6 V, p.6) per forms.md; continuous absolute max output current `IO` is ±25 mA, `IIK` ±20 mA, `IOK` ±20 mA, `ICC` (VCC/GND) ±50 mA (p.4).
+- `limits.csv` `operating` for inputs/outputs has `high` = `-` because the table lists `VCC` (depends on another pin). `absolute` has `-,-` for inputs/outputs (no voltage limit printed, only clamp currents).
+- `esd-hbm` is 2000 V (CDM is ±1000 V, p.4). Thermal info (p.5, D 14-pin): `RθJA` 92.5 C/W, `RθJB` 46.7 C/W, `RθJC(top)` 52.4 C/W (no bottom pad, `theta_jc_bottom` is `-`).
+- `source.csv` lists only `D` (SOIC-14) orderable devices excluding `E4`/`G4` lead-plating suffixes: `SN74HC08DR` (reel 2500, p.14/17), `SN74HC08DT` (reel 250, p.14/17), `SN74HC08D` (qty 50, packing type not named in PDF so `-`).
+- `Cpd` (power dissipation capacitance, p.7) is 20 pF typ (no load, 25°C). Input transition rate max (p.4): 1000 ns/V (2 V), 500 ns/V (4.5 V), 400 ns/V (6 V).
+- `case.csv` page 23 notes: body length excludes mold flash/protrusions (max 0.15 mm/side), body width excludes interlead flash (max 0.43 mm/side), JEDEC MS-012 var AB.
+- Page 24 land pattern gives non-soldermask-defined copper pad 1.55 x 0.60 mm on 1.27 mm pitch, 5.40 mm center-to-center (`land_outer`/`land_inner` not printed, left `-`). Solder mask expansion 0.07 mm all around.

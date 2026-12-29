@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4HC08 Quadruple 2-Input Positive-AND Gates,,,,,1
+document,SCLS081,,,,,1
+revision,G,,,,,1
+date,JUNE 2016,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/e5980a760d0c436891b98dc5455fcbc4.pdf?productCode=C7642,,,,,-
+sha256,c3d9d22daa4143315bed9567244961f4f05622cc6d3c9ce65f034bf4b758e692,,,,,-
+pages,29,,,,,-
+number,SN74HC08DR,SOIC-14,-40C..85C,reel 2500,-,14
+number,SN74HC08D,SOIC-14,-40C..85C,-,-,13
+number,SN74HC08DT,SOIC-14,-40C..85C,reel 250,-,14

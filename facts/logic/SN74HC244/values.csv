@@ -1,0 +1,43 @@
+part,item,least,typical,most,unit,condition,page
+all,function,-,buffer,-,-,-,1
+all,gates,-,8,-,x,-,1
+all,gate_inputs,-,1,-,x,-,1
+all,output,-,three-state,-,-,-,1
+all,enable_level,-,low,-,-,-,11
+all,output_low,-,0.002,0.1,V,vcc=2V isink=20uA,6
+all,output_low,-,0.001,0.1,V,vcc=4.5V isink=20uA,6
+all,output_low,-,0.001,0.1,V,vcc=6V isink=20uA,6
+all,output_low,-,0.17,0.33,V,vcc=4.5V isink=6mA,6
+all,output_low,-,0.15,0.33,V,vcc=6V isink=7.8mA,6
+all,output_high,1.9,1.998,-,V,vcc=2V isource=20uA,6
+all,output_high,4.4,4.499,-,V,vcc=4.5V isource=20uA,6
+all,output_high,5.9,5.999,-,V,vcc=6V isource=20uA,6
+all,output_high,3.84,4.3,-,V,vcc=4.5V isource=6mA,6
+all,output_high,5.34,5.8,-,V,vcc=6V isource=7.8mA,6
+all,delay,-,40,145,ns,vcc=2V ;CL=50pF,7
+all,delay,-,13,29,ns,vcc=4.5V ;CL=50pF,7
+all,delay,-,11,25,ns,vcc=6V ;CL=50pF,7
+all,supply_current,-,-,80,uA,vcc=6V,6
+all,supply_current_step,-,-,-,A,vcc=-,-
+all,input_capacitance,-,3,10,pF,-,6
+all,off_current,-,-,-,A,-,-
+all,above_supply,-,no,-,-,-,4
+all,input_high,1.5,-,-,V,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4 vcc=2V,4
+all,input_high,3.15,-,-,V,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4 vcc=4.5V,4
+all,input_high,4.2,-,-,V,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4 vcc=6V,4
+all,input_low,-,-,0.5,V,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4 vcc=2V,4
+all,input_low,-,-,1.35,V,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4 vcc=4.5V,4
+all,input_low,-,-,1.8,V,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4 vcc=6V,4
+all,input_rise,-,-,-,V,pin=- vcc=-,-
+all,input_fall,-,-,-,V,pin=- vcc=-,-
+all,input_ohms,-,-,-,ohm,pin=-,-
+all,input_pull,-,-,-,-,pin=-,-
+all,input_current,-,0.1,1000,nA,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4 ;vcc=6V,6
+SN74HC244DWR,theta_jb,-,44.6,-,C/W,-,5
+SN74HC244PWR,theta_jb,-,48.4,-,C/W,-,5
+all,theta_jc_bottom,-,-,-,C/W,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,-,-,C,-,-
+all,shutdown_release,-,-,-,C,-,-
+all,shutdown_hysteresis,-,-,-,C,-,-
+all,counts_from,-,-,-,-,pin=-,-

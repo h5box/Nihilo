@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,STMicroelectronics,,,,,1
+title,High voltage half-bridge driver,,,,,1
+document,DocID13862,,,,,1
+revision,3,,,,,1
+date,September 2015,,,,,1
+address,https://static.chipdip.ru/lib/964/DOC040964563.pdf,,,,,-
+sha256,c3e5463bd28bb5920fd8db09d3cea14689c78eca102678b589f80c68c1b30ae2,,,,,-
+pages,19,,,,,-
+number,L6384ED013TR,SO-8,-,-,-,17
+number,L6384ED,SO-8,-,-,-,17

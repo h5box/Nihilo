@@ -1,0 +1,48 @@
+item,least,typical,most,unit,condition,page
+outputs,-,2,-,x,-,1
+arrangement,-,half-bridge,-,-,-,1
+control,-,one,-,-,-,1
+inverted,-,low,-,-,-,6
+interlock,-,yes,-,-,-,1
+dead_time,0.4,0.5,-,us,rdt=47kohm,8
+source_current,300,400,-,mA,-,7
+sink_current,500,650,-,mA,-,7
+pullup_ohms,-,-,-,-,-,-
+pulldown_ohms,-,-,-,-,-,-
+rise_time,-,50,-,ns,cl=1000pF,7
+fall_time,-,30,-,ns,cl=1000pF,7
+delay_on,-,-,-,-,-,-
+delay_off,-,250,300,ns,-; vout=0V rdt=47kohm,7
+delay_match,-,-,-,-,-,-
+boot_lockout_rise,-,-,-,-,-,-
+boot_lockout_fall,-,-,-,-,-,-
+boot_lockout_hysteresis,-,-,-,-,-,-
+boot_operating,-,-,17,V,-,5
+supply_current,-,380,500,uA,-,7
+boot_current,-,-,100,uA,-,7
+boot_diode,-,yes,-,-,-,1
+boot_diode_voltage,-,-,-,-,if=-,-
+input_high,3.6,-,-,V,pin=IN vcc=14.4V,8
+input_high,3.6,-,-,V,pin=DT/SD vcc=14.4V,8
+input_low,-,-,1.5,V,pin=IN vcc=14.4V,8
+input_low,-,-,1.5,V,pin=DT/SD vcc=14.4V,8
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,0.5,-,V,pin=DT/SD vcc=14.4V,8
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,down,-,-,pin=IN,1
+input_current,-,50,70,uA,pin=IN,8
+input_current,-,50,70,uA,pin=DT/SD,8
+lockout_rise,11.5,12,12.5,V,-,7
+lockout_fall,9.5,10,10.5,V,-,7
+lockout_hysteresis,-,2,-,V,-,7
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VBOOT,-,-,pin=VOUT,4
+counts_from,-,VBOOT,-,-,pin=HVG,4
+counts_from,-,VCC,-,-,pin=LVG,4
+counts_from,-,VCC,-,-,pin=IN,4
+counts_from,-,VCC,-,-,pin=DT/SD,4

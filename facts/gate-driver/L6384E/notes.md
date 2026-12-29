@@ -1,0 +1,9 @@
+- PDF page 19 is a distributor cover sheet (Mouser); ST datasheet DocID13862 Rev 3 (September 2015, rev history 16-Sep-2015) is pages 1-18.
+- Table 1 lists VOUT absolute max as "-3 to VBOOT -18 V" (meaning VBOOT - VOUT < 18 V, see Table 3 footnote 1); recorded as low=-3V and over-supply high=-18V relative to VBOOT.
+- VCC has an internal Zener clamp (Vclamp = 14.6..16.6 V, typ 15.6 V at Is = 5 mA); absolute max VCC = 14.6 V, Is max = 25 mA, so it must not be fed from a low-impedance source. Table 3 gives VCC max as "Vclamp".
+- Table 3 gives VBS (= VBOOT - VOUT) max 17 V and VOUT -3 to 580 V (if VBS < 18 V); fsw max 400 kHz at CL = 1 nF; dVout/dt max 50 V/ns.
+- Table 1 Ptot = 750 mW is at Tj = 85 C (not 25 C ambient), so watts is `-`. No ambient temperature range is specified, only Tj = -45..125 C.
+- Table 5 ton = 200+dt ns typ (Rdt = 47 kohm), a formula, so delay_on is `-`. Other toff lines (VOUT = 0 V): Rdt = 146 kohm -> 200/250 ns (typ/max), Rdt = 270 kohm -> 170/200 ns; tonsd = 220/280 ns.
+- Table 6 deadtime (other lines): Rdt = 146 kohm -> 1.5 us typ, Rdt = 270 kohm -> 2.7/3.1 us (min/max); Iref = 28 uA typ. DT/SD combines shutdown (< Vdt = 0.5 V typ) and deadtime resistor; cannot be left floating.
+- Internal bootstrap driver (DMOS + series diode) has Rdson = 125 ohm typ (VCC >= 12.5 V, IN = LOW); no forward voltage VF is printed. No pull-up/pull-down resistance values or delay matching figure are printed.
+- No recommended PCB land pattern is provided for SO-8. Table 9 lists no packing quantities (reel/tube counts omitted); L6384E is DIP-8 (excluded).
