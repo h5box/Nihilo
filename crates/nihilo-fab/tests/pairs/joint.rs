@@ -1,11 +1,9 @@
 //! The board of the brushless joint, `examples/joint24`: round, four layers, 10 A beside a gate driver of half a millimetre.
-
-#[path = "kicad/referee.rs"]
-mod referee;
+//! It takes minutes on two processors at most, so it is laid out beside the pairs, which use the others.
 
 use nihilo_fab::{LayoutOptions, Shown, drc, layout_for};
 use nihilo_ir::Diag;
-use referee::{Scratch, installed, script};
+use crate::referee::{Scratch, installed, script};
 use std::path::Path;
 
 /// Every connection is made, and neither we nor KiCad find an error.
@@ -25,7 +23,7 @@ fn is_routed_and_kicad_has_nothing_against_it() {
     let arcs = [("MOTOR_U", -120.0), ("MOTOR_W", 80.0)];
     let volts = volts.into_iter().chain(gates).chain(arcs).map(|(n, v)| (d.net_by_name(n).unwrap(), v)).collect();
     let shown = Shown { volts, ..Default::default() };
-    let l = layout_for(&d, &shown, &LayoutOptions { effort: 2, ..Default::default() }, &mut |_| {}).unwrap();
+    let l = layout_for(&d, &shown, &LayoutOptions { effort: 1, ..Default::default() }, &mut |_| {}).unwrap();
     assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
     let wrong: Vec<_> = drc(&d, &l).0.into_iter().filter(Diag::is_error).map(|x| x.message).collect();
     assert_eq!(wrong, [""; 0]);
