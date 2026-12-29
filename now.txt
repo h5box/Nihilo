@@ -1,6 +1,6 @@
 m-grip: judge 27039c14d1e65984a87046804aa754fc1c1341d6 examples/blower/grip fab
-watching whether the device stays at work while `too-warm-to-charge` moves its supplies
-watching whether the device stays at work while `waits-until-it-is-cooler` moves its supplies
-watching whether the device stays at work while `plug-in-a-run` moves its supplies
-watching whether the device stays at work while `pulled-while-charging` moves its supplies
-watching whether the device stays at work while `plug-pulled-and-put-back` moves its supplies
+watching whether the device stays at work while `joint-gets-bad` moves its supplies
+watching whether the device stays at work while `shunt-bridged` moves its supplies
+watching whether the device stays at work while `switch-stays-closed` moves its supplies
+watching whether the device stays at work while `thermistor-breaks` moves its supplies
+watching whether the device stays at work while `thin-ground-breaks` moves its supplies
