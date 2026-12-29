@@ -71,7 +71,7 @@ def lines(me):
 
 def command(verb, commit, words, job):
     """The script of a piece of work. Words from the list go into it as arguments, never as text of the shell."""
-    tree = f"cd {TREE} && git checkout -q --detach {commit} && git checkout -q -- . && git clean -xdfq registry examples"
+    tree = f"cd {TREE} && git checkout -q --force --detach {commit} && git clean -xdfq registry examples"
     if verb == "part":
         return f"""{tree} && python3 .github/parts.py main main > {job}/parts.json &&
 run=$(python3 -I -c 'import json, sys; print(next(p["run"] for p in json.load(open(sys.argv[1]))["include"] if p["part"] == sys.argv[2]))' {job}/parts.json "$*") &&
