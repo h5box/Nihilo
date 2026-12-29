@@ -1,0 +1,9 @@
+pad,name,kind
+1,+5DC-+24VDC,power-in
+2,H3,output
+3,H1,output
+4,H2,output
+5,GND,ground
+6,W,passive
+7,V,passive
+8,U,passive

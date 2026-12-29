@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,ROHM,,,,,-
+title,"Metal Plate Shunt Resistors <Ultra Low ohmic> PMR10 EZP series",,,,,1
+document,-,,,,,-
+revision,PMR10-IA-017E,,,,,1
+date,2026.08.05,,,,,1
+address,https://fscdn.rohm.com/en/products/databook/datasheet/passive/resistor/chip_resistor/pmr10-e.pdf,,,,,-
+sha256,fac98991f2a03462a341fb31a86649ba011da058be23e03cae61d46421028224,,,,,-
+pages,11,,,,,-
+title_b,"Metal plate shunt resistors <ultra low ohmic> PMR series",,,,,B1
+document_b,-,,,,,-
+revision_b,014,,,,,B1
+date_b,2023.9,,,,,B1
+address_b,https://docs.rs-online.com/2338/A700000009598421.pdf,,,,,-
+sha256_b,4d2f45bcff5be7c6b308934fe21267fdcb5f45280f7a201cab41f2db104763d4,,,,,-
+pages_b,13,,,,,-
+number,PMR10EZPFV2L00,PMR10-2m,-65C..155C,reel 5000,-,1
+number,PMR10EZPFU5L00,PMR10-5m,-55C..155C,reel 5000,resistance=5mohm,1

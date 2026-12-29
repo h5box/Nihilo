@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+all,watts,,-,1W,1
+all,amps,,-,-,-
+PMR10EZPFV2L00,ambient,,-65C,155C,2
+PMR10EZPFU5L00,ambient,,-55C,155C,2

@@ -1,0 +1,9 @@
+- Source is NXP Rev. 5 (30 January 2023, 25 pages; file reports 2 pages to `file` tool). Table 2 lists `TJA1028T/5V0/20` without the `/1J` packing suffix; other SO8 variants are listed (`HVSON8` `TK` variants excluded). Note `differs` puts `regulator 3.3V` and `ISO 17987-4:2016` behind `;` because `lin` has no `output_voltage` item.
+- Table 3 misprint: `RSTN` Type is printed as `I` though Description says `reset output (active LOW)`. Figure 1 shows an NMOS pull-down plus internal pull-up `Rpu` (3..12 kΩ) to `VCC`, so `RSTN` is typed `open-drain` with `max` = `IOL` min `3.2 mA` (`IOL` max 40 mA). `RXD` has `IOH = -0.4 mA` / `IOL = 0.4 mA` (`output`). `LIN` is `open-drain` per forms.md.
+- `operating` `VBAT` uses Table 6 header `5.5..28 V` (Section 7.3.1 text says `4.5..28 V`; Table 7 dynamic uses `5.5..18 V`). No ambient temperature range is given, only virtual junction `Tvj = -40..+150 °C`.
+- `dominant` (`VO(dom)`) lists two rows (`VBAT = 7 V`: max `1.4 V`; `VBAT = 18 V`: max `2.0 V`); first row (`7 V`) taken.
+- `TXD` (`0.3..0.7 × VCC`, `Vhys(i) = 200 mV` min) and `EN` (`0.8..2 V`) are each printed as a single `Vth(sw)` ("switching threshold voltage") row without separate `VIH`/`VIL` or rising/falling rows, so both `input_rise` and `input_fall` carry those bounds and `input_high`/`input_low` are `-`.
+- `esd-hbm` uses the lowest rating `2 kV` (any pin); `LIN` and `VBAT` are `8 kV` HBM and `8 kV` IEC 61000-4-2 (`esd-bus`).
+- `theta-ja = 88 K/W` for SO8 (JEDEC 2S2P); `Rth(j-c) = 21 K/W` in Table 5 applies only to HVSON8, and `ψj-top = 17 K/W` for SO8 is not `theta_jc_bottom`.
+- SOT96-1 (SO8) drawing (p. 18) has no recommended land pattern; `land_*` cells are `-`. Notes 1/2: mold/metal protrusions up to 0.15 mm (`D`) / 0.25 mm (`E`) per side not included.
+- Integrated 5 V, 70 mA LDO on `VCC` (4.9..5.1 V, `IOlim = -250..-70 mA`, `Co = 1.8..10 µF` typ, ESR < 5 Ω).

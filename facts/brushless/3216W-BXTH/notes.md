@@ -1,0 +1,10 @@
+- Datasheet EN_3216_BXTH_DFF.pdf (Edition 2026 Jul. 28, no document number/revision printed) also shows a 9 V column (009 BXT H); only the two listed numbers are tabulated.
+- Values at 22 C and nominal voltage; rated values are measured at nominal voltage and 22 C ambient (max winding temp +125 C).
+- Standard cable is 8 single PVC wires (300+-10 mm, stripped 7+-1.5 mm; AWG 20 phases, AWG 26 Hall/UDD/GND). Option 3830 adds Molex Microfit 3.0 43025-0800 (mating 43020-0800).
+- Pin mapping follows forms.md (U/V/W): pin 1 Phase C (yellow) -> W, pin 2 Phase B (orange) -> V, pin 3 Phase A (brown) -> U, pin 4 GND (black), pin 5 UDD +5V (red), pins 6-8 Hall C/B/A (grey/blue/green) -> HC/HB/HA (output; digital Hall type, open-drain not stated).
+- peak-amps and peak_torque left `-`: datasheet prints Starting torque MA = 263 mNm (024) and 245 mNm (012), not a peak torque/current rating.
+- No-load speed n0: 6250 rpm (024), 6230 rpm (012); max speed nmax: 10000 rpm; max efficiency: 81% (024), 84% (012).
+- Back-EMF constant kE: 3.75 mV/rpm (024), 1.89 mV/rpm (012); current constant kI: 0.0279 A/mNm (024), 0.0555 A/mNm (012).
+- Mechanical dims: shaft phi4 -0.006/-0.01 mm (3.99..3.994 mm) x 12.4+-0.3 mm; pilot phi10 0/-0.05 mm x 1 +0.05/-0.15 mm; cable housing width max. 18.3 mm, extends max. 21 mm from shaft centerline.
+- Mounting: 6x M2 max. 3 deep on phi17 mm bolt circle, 6x 60 deg (+-5 deg to motor cable); max radial load 15 N (5 mm from flange, 3000 rpm), axial 3 N (3000 rpm) / 50 N (standstill).
+- Note: datasheet prints "3216W012BXTH-3830" as an example designation for option 3830 connector.

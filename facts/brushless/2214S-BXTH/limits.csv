@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+2214S012BXTH,volts,,-,12V,1
+2214S024BXTH,volts,,-,24V,1
+2214S012BXTH,amps,,-,0.653A,1
+2214S024BXTH,amps,,-,0.36A,1
+all,peak-amps,,-,-,-
+all,ambient,,-40C,100C,1

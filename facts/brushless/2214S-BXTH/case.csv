@@ -1,0 +1,25 @@
+case,item,least,typical,most,unit,page
+2214 BXT H,pads,-,8,-,x,2
+2214 BXT H,pitch,-,-,-,-,-
+2214 BXT H,span,-,-,-,-,-
+2214 BXT H,span_along,-,-,-,-,-
+2214 BXT H,lead_length,-,-,-,-,-
+2214 BXT H,lead_width,-,-,-,-,-
+2214 BXT H,body_across,21.8,22,22,mm,2
+2214 BXT H,body_along,21.8,22,22,mm,2
+2214 BXT H,height,14.5,14.8,15.1,mm,2
+2214 BXT H,leads_down,-,-,-,-,-
+2214 BXT H,below_across,-,-,-,-,-
+2214 BXT H,below_along,-,-,-,-,-
+2214 BXT H,tab_width,-,-,-,-,-
+2214 BXT H,tab_length,-,-,-,-,-
+2214 BXT H,land_pitch,-,-,-,-,-
+2214 BXT H,land_centres,-,-,-,-,-
+2214 BXT H,land_outer,-,-,-,-,-
+2214 BXT H,land_inner,-,-,-,-,-
+2214 BXT H,land_length,-,-,-,-,-
+2214 BXT H,land_width,-,-,-,-,-
+2214 BXT H,land_below_across,-,-,-,-,-
+2214 BXT H,land_below_along,-,-,-,-,-
+2214 BXT H,land_tab_width,-,-,-,-,-
+2214 BXT H,land_tab_length,-,-,-,-,-

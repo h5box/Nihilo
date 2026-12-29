@@ -1,0 +1,7 @@
+- Official Faulhaber datasheet EN_2214_BXTH_DFF.pdf (Edition 2026 Jul. 28, 2 pages, no document/revision number). Also lists a 6V column (`006 BXT H`) and options `-3830` (Molex Microfit 3.0 43025-0800) and `-4337` (gearhead 20/1R).
+- Standard 8-wire cable (PVC AWG 26, 300±10 mm, strip 7±1.5 mm): pin 1=Phase C/W (yellow), 2=Phase B/V (orange), 3=Phase A/U (brown), 4=GND (black), 5=UDD +5V (red), 6=Hall sensor C (grey), 7=Hall sensor B (blue), 8=Hall sensor A (green).
+- `resistance` and `inductance` are printed phase-phase (`between=wires`). European decimal commas and space thousands separators normalized.
+- `amps` uses `Rated current (thermal limit) IN` at 22°C ambient (0.653A for 012, 0.36A for 024). Winding max permissible temp is +125°C; motor operating temp range is -40..+100°C (`ambient`).
+- `peak_torque` is `-` (not printed); `Starting torque MA` is 29.1 mNm (012) and 29.6 mNm (024). `slots`, `winding` (star/delta), `cogging`, `peak-amps`, and `thermal` (Rth) are not printed.
+- Mechanical details (p.2): cylindrical housing ø22 (0/-0.2) mm, body length 14.8±0.3 mm, front boss ø10 (0/-0.05) x 1 (0/-0.05) mm, shaft ø3 (-0.006/-0.01) x 12.2±0.3 mm, 6x M2 max 2.5 deep on ø17 mm BCD, cable boot max 15 mm from axis x max 15.4 mm wide.
+- `case.csv` uses body diameter ø22 for `body_across`/`body_along`, body length 14.8±0.3 for `height`; `lead_length` and `land_*` are `-` (flying-lead motor).

@@ -1,0 +1,9 @@
+pad,name,kind
+1,VBAT,power-in
+2,EN,input
+3,GND,ground
+4,LIN,open-drain
+5,RXD,output
+6,TXD,input
+7,RSTN,open-drain
+8,VCC,power-out

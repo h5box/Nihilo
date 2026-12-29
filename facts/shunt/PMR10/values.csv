@@ -1,0 +1,18 @@
+part,item,least,typical,most,unit,condition,page
+PMR10EZPFV2L00,resistance,-,2,-,mohm,-,2
+PMR10EZPFU5L00,resistance,-,5,-,mohm,-,2
+all,tolerance,-1,-,1,%,-,2
+PMR10EZPFV2L00,drift,-100,-,100,ppm/C,; +25/-65 and +25/+155 C,2
+PMR10EZPFU5L00,drift,-150,-,150,ppm/C,; +25/-55 and +25/+125 C,2
+PMR10EZPFV2L00,rated_temperature,-,130,-,C,-,1
+PMR10EZPFU5L00,rated_temperature,-,105,-,C,-,1
+all,rated_where,-,terminal,-,-,-,1
+all,derating_end,-,155,-,C,-,1
+all,theta,-,-,-,C/W,-,-
+PMR10EZPFV2L00,overload_watts,-,3,-,W,; rated power x 3.0,4
+PMR10EZPFU5L00,overload_watts,-,2.5,-,W,; rated power x 2.5,4
+PMR10EZPFV2L00,overload_time,-,5,-,s,-,4
+PMR10EZPFU5L00,overload_time,-,2,-,s,-,4
+all,pulse_energy,-,-,-,J,-,-
+all,inductance,-,-,-,H,-,-
+all,thermal_voltage,-,-,-,V/C,-,-

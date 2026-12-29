@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+3216W024BXTH,volts,,-,24V,1
+3216W012BXTH,volts,,-,12V,1
+3216W024BXTH,amps,,-,1.1A,1
+3216W012BXTH,amps,,-,2.18A,1
+all,peak-amps,,-,-,-
+all,ambient,,-40C,100C,1

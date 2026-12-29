@@ -1,0 +1,8 @@
+- Official Nanotec single-page drawing/datasheet `03200064` Rev `-.D` (Released 20.12.2021, marked `CONFIDENTIAL` in CAD title block though publicly served on nanotec.com).
+- Note: Nanotec's online shop listing shows older/different figures (0.54 A, 6.9 ohm, 0.7 mH); all values here come strictly from the official PDF (`0.63/1.62 A`, `7.2 ohm +/-10%`, `0.62 mH +/-20%`).
+- `pole_pairs=4` from `No. of Poles = 8`. Winding configuration (star/delta), slot count, and whether `rated_current=0.63A` is rms/peak/supply are not stated.
+- `speed_constant` is `-`: sheet prints `Back-EMF Constant = 0.89 Vrms/krpm` (not converted). No-load speed is `9530 rpm +/-10%` (no free current given). Rated power `5 W`.
+- Hall sensors: `24 Impl. per Rev.`, supply pin 1 `+5DC - +24VDC`; outputs `H1/H2/H3` (pins 3/4/2) recorded as `output` (open-drain vs push-pull not stated).
+- General specs: max temp rise `80 C` (at standstill), max humidity `85%`, insulation class `B`, insulation resistance `100 Mohm`, dielectric strength `500 V AC` (1 min, coil to case).
+- Mechanical dims (beyond `diameter`/`length`/`shaft_diameter` in values.csv): mounting flange `dia 21.2 (0/-0.2) mm`, pilot boss `dia 8 (0/-0.05) x 1 (0/-0.1) mm`, shaft length `7.4 (0/-0.4) mm`, `3x M2` depth min `1.8 mm` on `dia 13.5 +/-0.1 mm` (3x120 deg), FPC tail `179.5 +/-3 mm` long, connector end `12.1 (0/-0.15) mm` wide (pad pitch not printed).
+- Bearing loads: max axial `2 N`, max radial `5 N` (at `a1 = 5 mm`), axial play `0.08 mm` / radial play `0.02 mm` (at `0.45 N`).
