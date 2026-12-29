@@ -1,0 +1,38 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+ways,-,2,-,x,-,1
+common,-,D,-,-,-,8
+chooses,-,SA/SB,-,-,-,8
+enable_active,-,-,-,-,-,-
+on_ohms,-,2.1,3.2,ohm,vcc=±15V; vs=±10V is=10mA,3
+on_ohms,-,4,6.2,ohm,vcc=12V; vs=0V..10V is=10mA,4
+on_ohms,-,4.5,7,ohm,vcc=±5V; vs=±4.5V is=10mA,5
+on_ohms_flat,-,0.4,0.65,ohm,vcc=±15V; vs=±10V is=10mA,3
+off_leakage,-,0.1,75,nA,-; IS(Off) vcc=±15V,3
+off_capacitance,-,19,-,pF,-; CS(Off) vcc=±15V f=1MHz vs=0V,3
+on_capacitance,-,114,-,pF,-; CD/CS(On) vcc=±15V f=1MHz vs=0V,3
+on_time,-,130,220,ns,vcc=±15V; tTRANSITION rl=300ohm cl=35pF vs=10V,3
+off_time,-,-,-,ns,vcc=±15V; no EN pin on MSOP-8,-
+break_time,8,15,-,ns,-; vcc=±15V rl=300ohm cl=35pF vs1=vs2=10V,3
+charge,-,-16,-,pC,-; vcc=±15V vs=0V rs=0ohm cl=1nF,3
+bandwidth,-,135,-,MHz,-; vcc=±15V rl=50ohm cl=5pF,3
+signal_low,-,0,-,V,-; VSS relative (0V..VDD single supply),3
+signal_high,-,0,-,V,-; VDD relative,3
+supply_current,-,0.002,1.0,uA,-; IDD vcc=±16.5V digital inputs=0V or VDD,4
+input_high,2.0,-,-,V,pin=IN vcc=-,3
+input_low,-,-,0.8,V,pin=IN vcc=-,3
+input_rise,-,-,-,V,pin=IN vcc=-,-
+input_fall,-,-,-,V,pin=IN vcc=-,-
+input_ohms,-,-,-,ohm,pin=IN,-
+input_pull,-,-,-,-,pin=IN,-
+input_current,-,0.005,0.1,uA,pin=IN; vcc=±16.5V vin=0V or VDD,3
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,7
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,VDD,-,-,pin=D,7
+counts_from,-,VDD,-,-,pin=SA,7
+counts_from,-,VDD,-,-,pin=SB,7
+counts_from,-,VDD,-,-,pin=IN,7

@@ -1,0 +1,9 @@
+- Source is Nexperia 74HC_HCT4053 Rev. 13 (21 March 2024) from authorized distributor RS Online mirror.
+- Table 1 (p2) omits packing suffixes (",653", ",118") and reel quantities; both SO16 (SOT109-1) and TSSOP16 (SOT403-1) are rated -40°C to +125°C. DHVQFN16/DHXQFN16 and 74HCT4053 variants are excluded.
+- Package outlines (SOT109-1 p21, SOT403-1 p22, both issue date 23-10-27) do not include recommended land patterns/footprints; all land_* cells are `-`.
+- Power dissipation Ptot = 500 mW for both SO16 (derates 12.4 mW/K above 110°C) and TSSOP16 (derates 8.5 mW/K above 91°C); per-switch limit is 100 mW (p6). RθJA, TJ, RθJB, RθJC are not specified.
+- Limiting values (p6): IIK/ISK = ±20 mA, IEE = ±20 mA, ICC = 50 mA, IGND = -50 mA, Tstg = -65°C to +150°C; no absolute max voltage limits for VEE, VI, or VSW are printed. ESD CDM exceeds 1000 V (JS-002 class C3, p1).
+- Recommended supply range (p6): VCC - GND = 2.0 V..10.0 V and VCC - VEE = 2.0 V..10.0 V (Fig. 5 p7). Analog switch voltage VSW is VEE..VCC; digital inputs VI are GND..VCC.
+- RON(peak) typicals come from p7 (Tamb=25°C: 100/90/70 Ω) and max from p8 (Tamb=-40..+125°C: 270/240/195 Ω); 2.0 V peak values are blank (rail typ 150 Ω). Mismatch ΔRON (not flatness) is 9/8/6 Ω typ at 4.5 V/6.0 V/±4.5 V (p7).
+- Switch capacitance Csw (p10, not separated into ON/OFF) is 5 pF typ (nYn) and 8 pF typ (nZ); digital input CI = 3.5 pF typ (p9). Off-state isolation -50 dB, crosstalk -60 dB at 1 MHz, RL=600 Ω (p18).
+- ton/toff use highest total span VCC=4.5 V, VEE=-4.5 V (typ p13: 15/15 ns; max p14 -40..+125°C: 47/44 ns). At VCC=6.0 V, VEE=0 V: ton 16/56 ns, toff 17/54 ns. Typical break-before-make is mentioned (p1) without numeric value; charge injection is not specified.

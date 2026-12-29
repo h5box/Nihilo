@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,STMicroelectronics,,,,,1
+title,Complementary power transistors,,,,,1
+document,-,,,,,-
+revision,2,,,,,1
+date,November 2007,,,,,1
+address,https://static.chipdip.ru/lib/475/DOC048475229.pdf,,,,,-
+sha256,6ec6856bf16b8819d16113908bcf3cf2352cd6dbc2989fd083f0be257ebf53b0,,,,,-
+pages,13,,,,,-
+number,TIP41C,TO-220,-,-,-,1
+number,TIP42C,TO-220,-,-,polarity=pnp,1

@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,amps,,-,215mA,6
+all,absolute,VDD,-0.3V,25V,7
+all,absolute,VSS,-25V,0.3V,7
+all,absolute,D SA SB,-,-,-
+all,over-supply,D SA SB,-,0.3V,7
+all,absolute,IN,-0.3V,-,7
+all,over-supply,IN,-,0.3V,7
+all,operating,VDD,4.5V,16.5V,4
+all,operating,VSS,-16.5V,0V,5
+all,watts,,-,-,-
+all,theta-ja,,-,206C/W,7
+all,junction,,-,150C,7
+all,ambient,,-40C,125C,7
+all,esd-hbm,,-,-,-

@@ -1,0 +1,9 @@
+pad,name,kind
+1,D,analog
+2,SA,analog
+3,GND,ground
+4,VDD,power-in
+5,NC,no-connect
+6,IN,input
+7,VSS,power-in
+8,SB,analog

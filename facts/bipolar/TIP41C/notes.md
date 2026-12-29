@@ -1,0 +1,8 @@
+Newer ST revision DS4945 Rev 3 (October 2025) exists on st.com (blocked for automated fetch); this form uses ST Rev 2 (November 2007, 12 datasheet pages + 1 Mouser cover page) mirrored at static.chipdip.ru. PDF metadata lists 12771, not printed on pages.
+Table 1 (p.1) lists TIP41C (NPN) and complementary TIP42C (PNP) in TO-220 Tube packing without a tube quantity (`packing` set to `-`). No ambient operating temperature range is given (only Tstg = -65 to 150 °C and Tj max = 150 °C).
+`watts` is `-` because PTOT = 65 W is rated at Tcase = 25 °C (Table 2, p.3), not 25 °C ambient.
+`theta-ja`, `theta_jc`, `theta_jl`, `transition` (fT), and tabular `base_saturation` (VBE(sat)) are absent in Rev 2. `output_capacitance` and `input_capacitance` appear only as curves in Figure 16 (p.7, f=1 MHz), not in a table, so left `-`.
+hFE (Table 3, p.4): unranked TIP41C uses overall limits (IC=0.3 A min 30; IC=3 A 15..75); ST pre-selects into Group R (15..28), O (24..44), and Y (42..75) at IC=3 A, VCE=4 V and ships per availability.
+TO-220 (p.10, POA 0015988_P): mounting tab electrical connection is not shown in Figure 1 or Table 1 of Rev 2, so `pins.csv` lists leads 1–3 only (`pads` = 3).
+TO-220 extra dims (mm): c=0.49..0.70, b1=1.14..1.70, L1=3.50..3.93, e1=4.95..5.15, F=1.23..1.32, H1=6.20..6.60, ØP=3.75..3.85, Q=2.65..2.95, D1=1.27 typ, J1=2.40..2.72, L20=16.40 typ, L30=28.90 typ. No recommended PCB footprint/hole size is given.
+Datasheet typos: Table 2 prints "Emitte-base voltage"; Table 3 footnote 1 prints "Pulsed duration = 300 ms, duty cycle ≥1.5%" (likely intended 300 µs, ≤1.5%); bottom notes print "voltage e current".

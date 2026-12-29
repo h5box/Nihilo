@@ -1,0 +1,9 @@
+- Maker is Maxim Integrated (now Analog Devices); datasheet 19-2562 rev 6 (12/20) fetched from LCSC mirror (p15 is Mouser wrapper). Package outline 21-0041 rev V (06/20/23) is `source.csv` doc `_b` (`B1`).
+- Land pattern `90-0096` rev M (06/20/23), `https://mds.analog.com/api/public/content/soicn_90-0096.pdf`, sha256 `17e97cc5cd3b6348eb44142cde0f65ac53414f2b963ae6ecc77e9c31d7880729` (p1 of 3), gives SO-8 land pattern (tol ±0.02 mm): pitch=1.27, centres=4.93, length=1.98, width=0.53 mm. `case.csv` `land_*` left `-` because `facts.py`/`forms.md` supports only one `_b` document (`21-0041`).
+- Misprints in 19-2562 rev 6: p3 `OUT Low Voltage (VOL)` has a blank UNITS column (confirmed as `mV` by p6 curve `VOUT LOW VOLTAGE vs. IOUT`, ~23 mV at 100 uA / 25°C); p11 prints `VOUT = VSENSE 5 AV` instead of `×`; p2 prints `8-Pin ?MAX` for `µMAX`.
+- `watts` is `-` because p2 prints continuous power dissipation only at TA=+70°C (471 mW for 8-Pin SO, derate 5.88 mW/°C above +70°C; no 25°C figure or θJA table).
+- `gain_error` and `offset` are ±0.6% / ±0.6 mV max at 25°C (typ ±0.1% / ±0.1 mV); over -40°C..85°C: ±1% / ±1 mV max; over -40°C..125°C: ±1.2% / ±1.2 mV max. `swing_low` at 100 uA sink is 23 mV typ / 55 mV max (p3).
+- Differential input abs max (VRS+-VRS-) = ±80 V; Current into Any Pin = ±20 mA; Output short-circuit to GND = Continuous; internal output clamp ≤18 V (Note 8). ESD HBM not specified. No `enable`, `slew`, `noise`, `gain_drift`, or `offset_drift` specified.
+- Ordering table (p13) lists `MAX4080TASA+` and `MAX4080SASA+` without `+T` tape-and-reel suffix or reel quantity; `MAX4081` parts in the same sheet are bidirectional with REF1A/REF1B on pins 7/6.
+- Saturation recovery time = 50 us typ (p4); output resistance ROUT = 0.1 ohm typ at VSENSE=100 mV (p4).
+- `21-0041` rev V (`B1`) explicitly lists `S8+2` under Variation A (N=8, MS012 AA).

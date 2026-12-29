@@ -1,0 +1,10 @@
+- Linear Technology datasheet 6101fg (Rev G, LT 0108 = Jan 2008; ADI later acquired LTC).
+- #TRMPBF reel quantity is not printed in 6101fg (p2 lists only #TR, #PBF, #TRPBF), so packing is `-`.
+- C-grade Specified Temperature Range is 0..70C (guaranteed, Note 2); Operating Temperature Range is -40..85C (p2).
+- Abs max (p2): -IN min is formula (V+ - 4V); input current is +/-10 mA; output short to V- is indefinite.
+- Current output with external gain resistors: IOUT = VSENSE / RIN, VOUT = VSENSE * ROUT / RIN; internal 5 kohm series resistors on +IN and -IN (Fig. 1, p8).
+- Input common-mode range is V+ - 1.5 V to V+ + 0.5 V (p13, formula so common_low/high are `-`); VSENSE(MAX) = 500 mV (MIN col, p4).
+- B-grade VOS full-temp max is 810 uV (25C: typ 150, max 450 uV); IB full-temp max is 245 nA (25C: typ 100, max 170 nA); VOUT(0) 25C max is 45 mV (full-temp 81 mV).
+- VOUT max is 8 V (12..100V) and 3 V (5V); guaranteed IOUT max is 1 mA (p4); tr (step response 0..2.5V on 5V step) is 1 us (6..100V) / 1.5 us (5V); BW is 140 kHz @ 200 uA, 200 kHz @ 1 mA.
+- PSRR (VS=6..100V): 118/140 dB @ 25C, 115 dB full-temp (VS=5..100V: 110/133 dB @ 25C, 105 dB full-temp). IS (typ/max @ 25C, ●max): 5V 200/450/475 uA, 12V 230/500/590 uA, 100V 350/640/690 uA.
+- CMRR, slew, settling, noise, ESD, RthJC/JB, and max CLOAD are not specified in tables (step response curves p7 show CLOAD up to 2200 pF).
