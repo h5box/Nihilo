@@ -6530,8 +6530,10 @@ static void warn_followers(nh_circuit *c, int i, nh_time t) {
             continue;
         double thought = s->rest ? x_of(c)[p] : y_of(c)[p];
         double now = s->rest ? supply_goal(c, i) : value_at(c, u, d->at, s->end);
-        /* Who tells less apart across a resistor has one end of it here. */
-        double near = s->rest ? smaller(nearness(c, u), nh_design.cluster[k].still) : c->band;
+        /* Who tells microvolts apart across a resistor has one end of it here. */
+        double still = nh_design.cluster[k].still, near = s->rest ? nearness(c, u) : c->band;
+        if (s->rest && still < NH_STILL / 2)
+            near = smaller(near, still);
         if (fabs(thought - now) <= smaller(near, band_of(c, k)))
             continue;
         if (is_supply(k)) {
