@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-993/1632 runs, about 49 min left
-997/1632 runs, about 49 min left
-1000/1632 runs, about 49 min left
-1004/1632 runs, about 49 min left
-1007/1632 runs, about 49 min left
+1091/1632 runs, about 43 min left
+1095/1632 runs, about 43 min left
+1099/1632 runs, about 43 min left
+1100/1632 runs, about 43 min left
+1102/1632 runs, about 43 min left
