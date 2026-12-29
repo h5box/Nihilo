@@ -1,6 +1,6 @@
-pp-h-pk1: part 89966725f297e7ab0596f898de8e0b350fdb1598 packages 1
-test which_way_round_pads_run ... ok
-test models_compile_for_windows has been running for over 60 seconds
-test tables_become_packages has been running for over 60 seconds
-test tables_become_packages ... FAILED
-test models_compile_for_windows ... ok
+pp-h-sim1: part 89966725f297e7ab0596f898de8e0b350fdb1598 simulator 1
+    without_a_computer_it_rests
+    without_a_monitor_it_does_not_close
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.34s
+     Running tests/joint_watched.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/7f049a4c05540346/out/joint_watched-7f049a4c05540346)
+running 1 test
