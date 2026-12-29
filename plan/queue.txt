@@ -9,3 +9,8 @@
 4 m-reader judge 27039c14d1e65984a87046804aa754fc1c1341d6 examples/busbars/reader fab
 2 m-armdriver-draft judge 018a4b5800364ab5f4a5d2c325d706264f9e6e25 examples/arm-driver fab --draft
 2 m-armdriver-faults judge 018a4b5800364ab5f4a5d2c325d706264f9e6e25 examples/arm-driver faults --rounds 2
+2 pp-i-pk1 part c114094e21e2f4b2e6b7cb9635c4d11a16e45a4f packages 1
+4 pp-i-pk2 part c114094e21e2f4b2e6b7cb9635c4d11a16e45a4f packages 2
+2 pp-i-sim1 part c114094e21e2f4b2e6b7cb9635c4d11a16e45a4f simulator 1
+4 pp-i-sim2 part c114094e21e2f4b2e6b7cb9635c4d11a16e45a4f simulator 2
+2 pp-i-lab part c114094e21e2f4b2e6b7cb9635c4d11a16e45a4f attacks and production test
