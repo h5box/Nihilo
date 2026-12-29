@@ -1,6 +1,6 @@
 router-warm: test 7f51e342c294466c10af0593c33a0a1e6734cf25 -p nihilo-fab
-test the_places_still_fit_the_boards ... ok
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.30s
-     Running tests/joint.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/ae73134e2a4a9ef9/out/joint-ae73134e2a4a9ef9)
-running 1 test
-test is_routed_and_kicad_has_nothing_against_it has been running for over 60 seconds
+test kicad_plots_the_board_without_a_complaint ... ok
+test parts_lie_on_both_sides_and_at_any_angle ... ok
+test a_finished_board_comes_back_as_it_was ... ok
+test filling_the_areas_again_changes_hardly_anything has been running for over 60 seconds
+test our_own_copper_on_more_layers ... ok
