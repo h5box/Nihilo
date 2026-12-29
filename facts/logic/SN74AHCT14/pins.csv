@@ -1,0 +1,15 @@
+pad,name,kind
+1,1A,input
+2,1Y,output
+3,2A,input
+4,2Y,output
+5,3A,input
+6,3Y,output
+7,GND,ground
+8,4Y,output
+9,4A,input
+10,5Y,output
+11,5A,input
+12,6Y,output
+13,6A,input
+14,VCC,power-in

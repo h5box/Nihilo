@@ -1,0 +1,9 @@
+- Datasheet SCLS069G (revised October 2022) includes TI package option addendum dated 23-May-2025 (p.11-12) and tape/reel/tube sheets dated 30-Jun-2025 (p.13-15); SN74HCT125D and SN74HCT125DT are marked Obsolete, SN74HCT125DR is Active (2500 | LARGE T&R).
+- Section 5.4 (p.5) prints `VCC = 5.5 V` for `VOL` (both `IOL = 20 uA` and `6 mA`), whereas `VOH` uses `VCC = 4.5 V`. Copied as printed (`vcc=5.5V`); verify if 4.5 V was intended by TI.
+- Section 5.4 (p.5) labels `II` as "Input hold current" (appears to be a typo for input leakage current); `VI = VCC or 0`, `VCC = 5.5 V`, ±0.1 nA typ, ±100 nA max (25 °C), ±1000 nA max (SN74HCT125).
+- Section 5.1 (p.4) has no absolute maximum voltage ratings for `VI` or `VO`, only clamp currents `IIK = ±20 mA`, `IOK = ±20 mA` (with Note 2 stating voltage ratings may be exceeded if current ratings are observed), `IO = ±35 mA`, and `VCC/GND = ±70 mA`.
+- Section 5.2 (p.4) specifies `VI` and `VO` operating max as `VCC` (recorded as `-`).
+- Page 1 Device Information prints nominal body size `8.65 mm x 3.90 mm` for SOIC (14), while the D0014A drawing (p.17) prints `8.55..8.75` and `3.8..4.0` mm.
+- Section 5.3 (p.4) prints `RθJA = 138.7 C/W` for D (SOIC-14), increased from legacy `86 C/W` in earlier revisions; `RθJC(bot)` is `N/A`.
+- Section 5.5 (p.5) gives `tpd` first for `CL = 50 pF` (copied) and second for `CL = 150 pF` (`VCC = 4.5 V`: 19 ns typ / 46 ns max; `5.5 V`: 16 ns typ / 42 ns max). `IOZ` (off-state output current at `VCC = 5.5 V`) is ±0.01 uA typ, ±5 uA max over temp.
+- Section 5.6 (p.6) prints `Cpd = 35 pF` typ (no load, 25 °C). Note `SN54HCT125` columns are marked "product preview" throughout.

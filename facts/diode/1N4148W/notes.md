@@ -1,0 +1,8 @@
+- Source is Diodes Incorporated DS30086 Rev. 29 - 2 (September 2021), pages 1-5; page 6 in the mirrored PDF is an appended diodes.com product web page and is ignored for ratings (note page 6 lists IO = 150 mA whereas the official Maximum Ratings table on page 2 lists IFM = 300 mA).
+- Rev. 29 - 2 lists TJ, TSTG = -55 to +150 C (older Rev. 28 - 2 listed -65 to +150 C). 1N4148WQ variants are AEC-Q101 automotive grade.
+- `amps` uses IFM = 300 mA (no IF(AV) printed); `amps_temperature` is 25 C ambient from the table header and Figure 1 power derating knee.
+- `peak-amps` lists two pulses: 2.0 A @ t = 1.0 us and 1.0 A @ t = 1.0 s. Selected 1.0 A @ 1.0 s as closest to 10 ms logarithmically (2 decades vs 4 decades) and conservative.
+- `watts` (400 mW) and `theta-ja` (315 C/W) are per Note 5: FR-4 double-sided PCB, 3 oz copper, 2" x 2" anode and cathode pads.
+- `forward_curve` read from Figure 2 (TA = 25 C, middle curve) at IF = 3, 30, 300 mA (1/100, 1/10, 1x of 300 mA): 0.65, 0.80, 1.15 V.
+- `reverse_curve` is `-` (fast switching silicon diode, not Schottky). `recovery` test condition: IF = IR = 10 mA, Irr = 0.1 x IR, RL = 100 ohm; `capacitance` at VR = 0 V, f = 1.0 MHz.
+- SOD-123 Suggested Pad Layout (p4) prints only X = 0.900 mm, X1 = 4.050 mm, and Y = 0.950 mm; `land_centres` and `land_inner` are left `-`.

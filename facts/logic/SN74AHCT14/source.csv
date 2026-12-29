@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4AHCT14 Hex Schmitt-Trigger Inverters,,,,,1
+document,SCLS246T,,,,,1
+revision,T,,,,,1
+date,OCTOBER 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74ahct14.pdf,,,,,-
+sha256,5b6f5446ef14bd518b9c9b714ba05f816d562ea3a986ed1fc78bde272c1288c3,,,,,-
+pages,42,,,,,-
+number,SN74AHCT14DR,SOIC-14,-40C..125C,reel 2500,-,14
+number,SN74AHCT14D,SOIC-14,-40C..125C,-,-,14

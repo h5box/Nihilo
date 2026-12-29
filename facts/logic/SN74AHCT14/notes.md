@@ -1,0 +1,9 @@
+- Source: TI official SCLS246T (revised Oct 2023; package addendum dated 23-Oct-2026). RthetaJA for D package updated from 101.2 to 124.5 C/W in Rev. T.
+- SN74AHCT14D is marked Obsolete in the package option addendum (page 14); SN74AHCT14DR is Active (reel 2500).
+- Switching characteristics (page 6) do not print VCC; delay uses CL=15 pF (first row: 1/4/8 ns, tPLH=tPHL; TA=25C max 7 ns). CL=50 pF row is 1/5.5/9 ns (TA=25C max 8 ns).
+- Schmitt hysteresis delta-VT (VT+ - VT-, page 5): 0.4..1.4 V at VCC=4.5 V; 0.4..1.5 V at VCC=5.5 V.
+- AMR extra limits (page 4): Tstg -65..150 C, IIK -20 mA (VI<0), IOK +-20 mA, continuous IO +-25 mA, ICC/IGND +-50 mA; CDM ESD 1000 V. No junction temp max or power dissipation rating printed.
+- Thermal D0014A (page 5): RthetaJC(top)=78.8 C/W, psiJT=37 C/W, psiJB=80.6 C/W; RthetaJC(bot)=N/A (no exposed pad).
+- Inputs are overvoltage tolerant up to 5.5 V recommended (7 V AMR) at any valid VCC (page 4, 10); section 9.2.2 (page 10) mentions VIH/VIL in ROC, which actually omits them.
+- Cpd = 12 pF typical at VCC=5 V, f=1 MHz, no load (page 6).
+- Land pattern (page 23) shows copper pads (NSMD/SMD note 0.07 mm), not stencil (page 24); stencil happens to match 1.55x0.6 mm at 1.27 mm pitch and 5.4 mm centers.

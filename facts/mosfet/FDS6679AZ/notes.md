@@ -1,0 +1,8 @@
+- Official onsemi datasheet `FDS6679AZ/D` (Rev. 2, Oct 2017, 7 pages including cover page 1) omits package outline dimensions; CASE 751EB (`98AON13735G`, Issue A, 24 Aug 2017) is referenced on the onsemi product page and added as document B.
+- Back-to-back Zener ESD protection diodes are drawn between gate and source (PDF p2) and confirmed in Note 3 (PDF p3): HBM ESD protection 6 kV typical (Features headline, PDF p2); no gate overvoltage rating is implied.
+- `PD` and `RθJA` use Note 1a (1 in² pad of 2 oz copper, 2.5 W and 50 °C/W), the largest copper area; Note 1b gives 1.2 W / 105 °C/W (0.04 in² pad of 2 oz Cu) and Note 1c gives 1.0 W / 125 °C/W ("minimun pad", sic).
+- `RθJC` is 25 °C/W with case thermal reference defined as the solder mounting surface of the drain pins (Note 1).
+- Continuous body diode current `IS` is not listed in Maximum Ratings (only `VSD` at `IS = -2.1 A` and `trr`/`Qrr` at `IF = -13 A`).
+- Ordering table has no Op Temp column; `source.csv` `ambient` is `-` (only `TJ, TSTG = -55 to +150 °C` is listed in Maximum Ratings).
+- P-channel signs stripped per forms.md rule 1.9 (`VDS = 30V`, `ID = 13A`, `IDM = 65A`, `VGS(th) = 1..3V`, `VSD = 0.7..1.2V`).
+- `source.csv` `packing`: 13" reel, 12 mm tape, 2500 units (`reel 2500`).
