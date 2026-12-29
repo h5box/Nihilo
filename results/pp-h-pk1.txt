@@ -1,0 +1,87 @@
+part 89966725f297e7ab0596f898de8e0b350fdb1598 packages 1
+failed, code 101, 1518 s
+
+test tables_become_packages ... FAILED
+test models_compile_for_windows ... ok
+test devices_do_what_their_datasheets_say ... FAILED
+successes:
+---- a_boosted_supply_names_both_ends_of_its_capacitor stdout ----
+may leave boost.txt: 
+---- a_way_that_goes_only_once_stays_one_when_it_is_warm stdout ----
+36 diodes with next to no voltage
+---- every_converter_with_a_diode_outside_asks_for_it stdout ----
+5 converters
+---- every_capacitor_with_a_plus_says_so stdout ----
+3 capacitors with a plus
+---- every_land_pattern_can_be_made stdout ----
+542 land patterns
+    limits_do_not_contradict_each_other
+    models_compile_for_windows
+    numbers_have_a_source
+    pads_run_counter_clockwise
+    the_page_shows_a_package_as_it_is
+    two_readers_agree_about_the_pins
+    what_is_counted_from_the_supply_has_a_floor
+    what_is_rated_is_the_first_element
+    what_is_switched_off_takes_something
+    what_looks_and_listens_gets_an_opening
+    what_nobody_can_order_is_refused
+    what_the_two_readers_can_differ_in
+    which_way_round_pads_run
+failures:
+---- tables_become_packages stdout ----
+thread 'tables_become_packages' (21702) panicked at crates/nihilo/tests/packages.rs:530:5:
+analog/cmp1 None
+    main.nhl:50: S001 `compares`: expected volts O11_1 4.95V..5.05V from 4100us to 4900us; seen: 121.9mV (`nihilo sim compares --wave O11_1` shows what it does, and when)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+---- devices_do_what_their_datasheets_say stdout ----
+996 s  battery/bq24650
+620 s  battery/bq25756
+368 s  power/tps55288
+342 s  battery/ip2326
+165 s  radio/esp-at
+159 s  power/lm5146
+159 s  power/tps54560b
+129 s  gate-driver/drv8301
+127 s  sensor/weighing-bar
+127 s  motor-driver/tmc5160
+124 s  block/three-bridges
+122 s  power/tps5430
+100 s  power/tps63802
+92 s  power/tps563201
+92 s  power/lmr33630
+80 s  power/tlv62569
+80 s  mcu/esp32c3
+76 s  motor-driver/trinamic
+67 s  power/mp1584
+65 s  power/ap63205
+57 s  block/half-bridge
+44 s  block/li-cell
+41 s  motor-driver/h-bridge
+40 s  comms/can-controller
+35 s  power/mt3608l
+34 s  power/tps62160
+33 s  encoder/magnetic
+32 s  power/tps61023
+27 s  mcu/rp2040
+27 s  block/motor-brake
+26 s  motor-driver/stepper
+25 s  power/lm5164
+24 s  battery/bq76930
+24 s  firmware/foc
+23 s  power/lmr14050-q1
+22 s  power/lmr23630
+21 s  power/tps56339
+thread 'devices_do_what_their_datasheets_say' (21365) panicked at crates/nihilo/tests/packages.rs:188:5:
+1 of 877 devices:
+analog/tlv3201/test
+    main.nhl:77: S001 `compares`: expected volts O11_1 4.95V..5.05V from 4100us to 4900us; seen: 175.7mV (`nihilo sim compares --wave O11_1` shows what it does, and when)
+    main.nhl:101: S001 `compares`: expected volts O21_1 4.95V..5.05V from 4100us to 4900us; seen: 175.7mV (`nihilo sim compares --wave O21_1` shows what it does, and when)
+    main.nhl:102: S001 `compares`: expected volts O21_2 4.95V..5.05V from 4100us to 4900us; seen: 175.7mV (`nihilo sim compares --wave O21_2` shows what it does, and when)
+failures:
+    devices_do_what_their_datasheets_say
+    tables_become_packages
+test result: FAILED. 29 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1308.95s
+error: test failed, to rerun pass `-p nihilo --test packages`
+error: 1 target failed:
+    `-p nihilo --test packages`
