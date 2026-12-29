@@ -198,8 +198,8 @@ were written from the same documents: where both misread one, no test shows it.
 - **Lines** are judged by their levels and one time constant. Nothing is reflected: a missing resistor at the end of an RS-485 line shows only if the
   levels suffer. Transceivers have typical values.
 - **USB** was tried with `world/computer`, which follows the standard but is ours too, and with one real computer on an ESP32-C3. The simulated one
-  knows no hubs, and notices every reset at once, which the real one did not. The firmware of the STM32G4 gives the computer ST's vendor number 0483,
-  that of the RP2040, the RP2354A and the STM32F405 a number for trials unless `usb-vendor` names another. To sell a device you need your own.
+  knows no hubs, and notices every reset at once, which the real one did not. The firmware of the STM32G4, the STM32F405, the RP2040
+  and the RP2354A gives the computer a number for trials unless `usb-vendor` names another. To sell a device you need your own.
 
 **Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and Espressif's firmware ESP-AT. The model follows the published guide and was
 compared neither with that firmware nor with a module. TLS, UDP, HTTP, Bluetooth and sleep are faults with their name, so what is sent goes out in the
