@@ -103,7 +103,7 @@ before.
   (`nh_math.h`). Those of an image with a model that asks it for a `sin` or `exp` are not kept.
 
 **Results** (`nihilo-lab/src/kept.rs`): runs of scenarios, layouts, attacks, broken parts, test plans and their
-coverage, verdicts of `evolve`, ways past a stop, strength and shapes of solids. Each lies under the hash of everything
+coverage, what the rules find on a board and what the scenarios do to it, verdicts of `evolve`, ways past a stop, strength and shapes of solids. Each lies under the hash of everything
 it follows from and of the text of the crates that work it out (`nihilo-lab/made_by.rs`): `Kept::new` for what this crate
 finds, `Kept::made_by` for the others. A page or a package that the device does not have takes nothing away. Only what
 any part of the program may have a hand in lies under the program itself (`Kept::of_this_program`). So a change of the
@@ -112,6 +112,11 @@ something:
 
 - `kept::name` makes the name. Put everything into it that the result reads, what it reads of the registry as well. `kept::circuit` is the design without
   board, enclosure, search space and notes, for results that do not depend on them.
+- A layout follows from less than the device. `nihilo_fab::reads` takes away what it does not read, the value of a resistor for one, and the
+  layout is made of what is left. So whatever it reads is in its name, or it would not know it.
+- What a board is judged by lies in `stages/judged.rs`, and is made of what is in its name as well: the rules get no scenario to see, and
+  the physics nothing that a program has printed. `NIHILO_ANSWERS=check` works out a share of the layouts and of these again; another
+  result than before is an error, T024.
 - Results do not hold places in the source. `kept::whose` takes them out of findings, `kept::put_back` finds them again,
   so that a line added above changes nothing.
 - `Watch::each_kept` keeps each job as soon as it is done. Whoever was interrupted goes on there.
@@ -361,6 +366,8 @@ tests them, `rt/nh_cpu.h` has the table of cycles. For RISC-V the package may gi
   (`aot/table.rs`, `rt/interp.c`).
 - Code that a program copies to RAM is translated too. Where a block does not stand in RAM as translated, it is
   interpreted.
+  A finished image does not say what is copied; for Arm `aot/loaded.rs` finds it by the addresses that the start-up code
+  has among its constants. What it misses is interpreted: slower, with the same result.
 - Code that is made at run time works on RISC-V. On Arm it is a fault that is told, except for the few instructions that
   `InstructionSet::composed` names.
 - What Arm's manual calls UNPREDICTABLE is no instruction here.
@@ -662,6 +669,10 @@ its `Fast` run came within 1 % of a voltage, 5 % of a current or 0.6 mA through 
 - A strike counts for 10 us, by current and charge as R002 says; for a part with `esd_contact_volts` that number alone.
   A gate and the wires of a transceiver have no protection in the model: there the volts count, against `gate` and `absolute`, unless the
   strike is one that `esd_bus_volts` covers.
+- At an output with diodes of its own (`harm::own_diodes`) their current counts. The solver keeps no account of it, for it would have to in
+  every run of a motor: the strike is played once more with a look at the ends of the diodes from 1 ns on, and once without the spark.
+- A signal behind nothing but resistors is spared if what they let through while it is beyond its volts is within `esd_hbm_volts`
+  (`harm::Fed`), by waves of its net and of what it counts from.
 - Everything else counts, after a strike from 1 ms on: clamp current (5 mA where the datasheet is silent), `absolute`,
   `max_amps`, `ratings`. Averages are taken second by second.
 

@@ -10,7 +10,7 @@ mod manners;
 mod model;
 mod near;
 mod random;
-mod rings;
+pub mod rings;
 mod room;
 mod search;
 mod support;

@@ -21,6 +21,7 @@ pub mod plunger;
 mod random;
 mod region;
 mod shape;
+pub mod share;
 pub mod surface;
 
 pub use grid::Grid;

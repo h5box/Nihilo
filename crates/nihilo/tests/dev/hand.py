@@ -84,11 +84,16 @@ def orders_it(text):
     return orders[got["order"]]
 
 
+def takes(text):
+    got = orders_it(text)
+    assert got["taken"] is True, got
+
+
 def lit():
     """What the board itself says of its lamp."""
     global said
     said = ""
-    assert orders_it("?")["taken"]
+    takes("?")
     hears(lambda: "\n" in said)
     return {"lit\n": True, "dark\n": False}[said]
 
@@ -138,6 +143,7 @@ def pressed(deeds=lambda: None):
         except AssertionError:
             listens(0.3)
             if held or (stops == before and finger.longest <= 0.25):
+                print(f"{stops - before} stops, a sign took {finger.longest:.2f} s, and the record ends so:", *[line for line in record() if '"row"' not in line][-60:], sep="\n")
                 raise
             print(f"once more: the board has stopped {stops - before} times, a sign took {finger.longest:.2f} s")
             released(finger)
@@ -146,7 +152,8 @@ def pressed(deeds=lambda: None):
 
 
 def shines():
-    assert orders_it("1")["taken"] and lit()
+    takes("1")
+    assert lit()
 
 
 def is_dark():
@@ -205,15 +212,33 @@ brain.ask(do="take")
 # once more. The lamp is dark, for the record does not know when the signs got there.
 def darkens():
     anew()
-    assert orders_it("0")["taken"]
+    takes("0")
     is_dark()
 
 
-finger, before = pressed(darkens), stops
-relay.send_signal(signal.SIGUSR1)
-hears(lambda: stops > before)
-relay.send_signal(signal.SIGUSR2)
-assert stopped and not held
+def stands_still():
+    darkens()
+    before = stops
+    relay.send_signal(signal.SIGUSR1)
+    try:
+        # An order, too, stands still. The simulated board may be several times slower than the clock before it has waited long enough.
+        number = brain.ask(do="order", send="31")["order"]
+        while stops == before and held:
+            brain.ask(do="take")
+            listens(0.1)
+    finally:
+        relay.send_signal(signal.SIGUSR2)
+    assert stops > before
+    # The board says that it has not taken it, if it says so within the second in which that is waited for. Nobody mixes up the two.
+    hears(lambda: number in orders)
+    got = orders[number]
+    why = {False: "has not taken this order", None: "nobody knows"}[got["taken"]]
+    assert got["error"][0]["code"] == "T019" and why in got["error"][0]["message"], got
+
+
+finger = pressed(stands_still)
+hears(lambda: not held)
+assert stopped
 for _ in range(5):
     # Whoever says nothing for a second commands no more.
     brain.ask(do="take")

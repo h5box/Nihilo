@@ -137,6 +137,10 @@ fn from_nothing_to_an_order_and_back() {
     let draft = fine(nihilo_with(&project, &["fab", "--draft"], &env));
     assert!(draft["result"]["coverage"].as_f64().unwrap() > 0.2, "{draft}");
     assert_eq!(draft["result"]["coverage"], packed["result"]["coverage"]);
+    // And how warm the device makes its own thermometer, by scenario.
+    let warmth = &draft["result"]["own_warmth"][0];
+    let rises: Vec<f64> = warmth["rises"].as_array().unwrap().iter().map(|x| x["kelvin"].as_f64().unwrap()).collect();
+    assert!(warmth["part"] == "env" && rises.len() > 5 && rises.is_sorted() && rises[0] > 0.0 && rises[rises.len() - 1] < 10.0, "{warmth}");
 
     // A comment moves every place in the source and is nothing about the device: what took
     // minutes is known, and the factory gets the same.

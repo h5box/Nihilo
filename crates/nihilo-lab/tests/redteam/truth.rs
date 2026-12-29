@@ -193,6 +193,105 @@ fn a_spark_into_a_pin() {
     }
 }
 
+/// A bridge for motors with its outputs on screws, that is held still. Below ground a diode of its own conducts, above its supply another.
+macro_rules! bridge {
+    ($at_the_screw:literal) => {
+        &[
+            ("use passive", "use passive\nuse motor-driver/h-bridge\nuse diode/tvs\nuse inductor/ilhb1206"),
+            (
+                "    harness {",
+                concat!(
+                    "    net VMOT 12V\n    plug.P4 -- VMOT\n    VMOT -- cmot: Cap(10uF, volts: 25V) -- GND\n    VMOT -- cfast: Cap(100nF) -- GND\n",
+                    "    bridge: Drv8870\n    bridge.VM -- VMOT\n    bridge.GND -- GND\n    bridge.PAD -- GND\n    bridge.VREF -- V3V3\n",
+                    "    bridge.IN1 -- GND\n    bridge.IN2 -- GND\n    bridge.ISEN -- rsense: Res(1) -- GND\n",
+                    "    screws: Header4\n    bridge.OUT2 -- screws.P2\n    ",
+                    $at_the_screw,
+                    "\n    harness {"
+                ),
+            ),
+            ("power.N -- GND", "power.N -- GND\n        motor: BenchSupply\n        motor.P -- plug.P4\n        motor.N -- GND"),
+            ("shine for 200ms {", "shine for 200ms {\n    set motor.volts 12V"),
+        ]
+    };
+}
+
+/// Beyond the volts of its table a pin with a diode of the chip's own is where every spark puts it: what counts is how much it carries,
+/// as at any other pin. The DRV8870 is rated for 6 kV of the human body model, 4 A and 0.6 uC.
+#[test]
+fn a_spark_into_the_output_of_a_bridge() {
+    const BARE: Case = Case { hardware: LAMP, changes: bridge!("bridge.OUT1 -- screws.P1"), defines: &[] };
+    const HELD: Case = Case {
+        hardware: LAMP,
+        changes: bridge!("bridge.OUT1 -- lout: Ilhb1206 -- screws.P1\n    screws.P1 -- dout: Tvs(16V) -- GND"),
+        defines: &[],
+    };
+    // From the screw through the chip: below ground through the resistor that measures the current, above it into the 12 V.
+    for (sign, volts, rest) in [("+", 8e3, 12.0), ("-", -8e3, 0.0)] {
+        let name = format!("esd {sign}8kV on screws.P1 at rest").replace("--", "-");
+        let (_, a) = single(&BARE, &name);
+        assert_eq!(a.verdict, Verdict::Damaged, "{}", tell(&[&a]));
+        let ours = value(&a, "bridge.OUT1", "peak current of a spark through the protection");
+        let help = a.findings.iter().find(|f| f.subject == ["bridge.OUT1"]).and_then(|f| f.help.clone()).unwrap();
+        assert!(help.contains("ferrite bead") && !help.contains("resistor"), "{help}");
+        assert_near("by hand, A", ours, (8e3 - rest) / 330.0, 0.05);
+        let (_, a) = single(&HELD, &name);
+        assert_ne!(a.verdict, Verdict::Damaged, "{}", tell(&[&a]));
+        let netlist = format!(
+            "* the same\n\
+             Cgun gun 0 150p ic={volts}\n\
+             Rgun gun screw 330\n\
+             Cscrew screw 0 4p\n\
+             Vsense screw out 0\n\
+             Vmot vm 0 12\n\
+             Dup out vm own\n\
+             Ddown sense out own\n\
+             Rsense sense 0 1\n\
+             .model own d(is=1e-12 rs=0.086)\n\
+             .options method=gear reltol=1e-4\n\
+             .tran 0.05n 3u 0 0.05n uic\n\
+             .control\n\
+             run\n\
+             let size = abs(i(Vsense))\n\
+             meas tran amps max size\n\
+             .endc\n\
+             .end\n"
+        );
+        let Some(there) = spice(&format!("bridge{sign}"), &netlist) else { return };
+        assert_near("current, A", ours, there["amps"], 0.05);
+    }
+}
+
+/// The zero of the TPS26600, `RTN`, follows a supply that is the wrong way round at once, and its pins some 0.1 us later through their
+/// resistors. Its sheet (SLVSDG2) shows it with such resistors on the first page and promises -60 V: 2 mA for so long are nothing to a
+/// pin that is rated for 1 kV of the human body model, 0.67 A and 0.1 uC.
+#[test]
+fn a_fuse_the_wrong_way_round() {
+    const FUSED: Case = Case {
+        hardware: LAMP,
+        changes: &[
+            ("use passive", "use passive\nuse power/tps26600"),
+            (
+                "    harness {",
+                concat!(
+                    "    net VMOT 24V\n    net RTN\n    plug.P4 -- VMOT\n    fuse: Tps26600\n    fuse.IN -- VMOT\n    fuse.UVLO -- VMOT\n",
+                    "    fuse.RTN -- RTN\n    fuse.POWERPAD -- RTN\n    fuse.GND -- GND\n    fuse.OVP -- rovp: Res(4.7k) -- RTN\n",
+                    "    fuse.ILIM -- rlim: Res(10k) -- RTN\n    fuse.OUT -- rout: Res(10k) -- GND\n    fuse.OUT -- cout: Cap(100nF, volts: 50V) -- GND\n",
+                    "    harness {"
+                ),
+            ),
+            ("power.N -- GND", "power.N -- GND\n        motor: BenchSupply\n        motor.P -- plug.P4\n        motor.N -- GND"),
+            ("shine for 200ms {", "shine for 200ms {\n    set motor.volts 24V"),
+        ],
+        defines: &[],
+    };
+    let (d, a) = single(&FUSED, "supply motor reversed");
+    assert!(a.findings.iter().all(|f| f.code != "R003"), "{}", tell(&[&a]));
+    // The wires are open for a moment before they are right.
+    let (_, between) = extremes(&d, &a, "VMOT", 0.5..1.9);
+    let (_, right) = extremes(&d, &a, "VMOT", 2.1..3.0);
+    assert!(between < 0.1 && (right - 24.0).abs() < 0.5, "{between} V, then {right} V");
+}
+
 fn pin_net<'d>(d: &'d Design, part: &str, pin: &str) -> &'d str {
     let p = d.part_by_path(part).unwrap();
     &d.nets[d.parts[p].pins[d.def(p).pin(pin).unwrap()].unwrap()].name
