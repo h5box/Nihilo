@@ -1,0 +1,92 @@
+test 7f51e342c294466c10af0593c33a0a1e6734cf25 -p nihilo-fab
+passed, code 0, 2835 s
+
+test result: ok. 98 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 74.76s
+test result: ok. 2 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 2.55s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.20s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 39.41s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 35.69s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.52s
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.52s
+test result: ok. 9 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 32.73s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.61s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.97s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.43s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 648.23s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 167.82s
+test result: ok. 24 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 131.39s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.22s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 568.44s
+test what_takes_a_spark_stands_at_its_plug ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 193.26s
+     Running tests/power.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/097f742747738c19/out/power-097f742747738c19)
+running 11 tests
+test campaign ... ignored, takes minutes; run it by hand after changes
+test a_current_gets_its_copper_without_a_voltage ... ok
+test places ... ignored, writes files of this test
+test a_small_plug_takes_a_small_current has been running for over 60 seconds
+test currents_get_areas has been running for over 60 seconds
+test high_volts_get_their_distance has been running for over 60 seconds
+test places_leave_room_for_copper ... ok
+test thin_copper_to_a_small_chip_is_told ... ok
+test a_small_plug_takes_a_small_current ... ok
+test vias_of_a_tab_spare_the_pins_that_touch_it ... ok
+test what_is_plugged_in_has_no_copper ... ok
+test high_volts_get_their_distance ... ok
+test what_does_not_fit_is_told has been running for over 60 seconds
+test currents_get_areas ... ok
+test what_does_not_fit_is_told ... ok
+test result: ok. 9 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 221.02s
+     Running tests/reads.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/71cb8e6710174f5e/out/reads-71cb8e6710174f5e)
+running 3 tests
+test a_current_that_was_seen ... ok
+test boards_that_stay_cool ... ok
+test boards_that_get_warm has been running for over 60 seconds
+test boards_that_get_warm ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 129.51s
+     Running tests/route.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/89f36cbedbdd7576/out/route-89f36cbedbdd7576)
+running 13 tests
+test campaign ... ignored, takes minutes; run it by hand after changes
+test ground_can_be_there_twice_or_not_at_all ... ok
+test pads_that_lie_on_each_other_are_connected ... ok
+test fine_pads_and_other_rules ... ok
+test strange_input_is_survived ... ok
+test tangles ... ignored, takes minutes; run it by hand after changes
+test heat_goes_through_the_board ... ok
+test the_same_input_gives_the_same_bytes ... ok
+test the_audit_finds_planted_faults ... ok
+test what_cannot_be_connected_is_told ... ok
+test small_boards_are_complete ... ok
+test more_layers ... ok
+test the_sample_is_complete_wherever_its_parts_are ... ok
+test result: ok. 11 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 44.85s
+     Running tests/shown.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/db01515d2554f8f8/out/shown-db01515d2554f8f8)
+running 10 tests
+test a_stated_current_is_a_least ... ok
+test ground_carries_what_the_cell_can_give ... ok
+test a_run_tells_of_high_volts has been running for over 60 seconds
+test a_run_tells_what_flows has been running for over 60 seconds
+test ground_gets_no_neck has been running for over 60 seconds
+test ground_is_held_to_what_the_nets_beside_it_state has been running for over 60 seconds
+test a_run_tells_what_flows ... ok
+test more ... ignored, takes minutes; run it by hand after changes
+test silent_ground_is_named ... ok
+test ten_amps_nobody_wrote_down ... ok
+test two_holes_of_one_part_are_two_places ... ok
+test ground_is_held_to_what_the_nets_beside_it_state ... ok
+test a_run_tells_of_high_volts ... ok
+test ground_gets_no_neck ... ok
+test result: ok. 9 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 287.56s
+     Running tests/spots.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/aa186b03b0224c59/out/spots-aa186b03b0224c59)
+running 4 tests
+test none_where_the_source_says_so ... ok
+test a_spot_is_on_its_net_and_in_nobodys_way ... ok
+test a_spot_leaves_room_for_screws_and_edges ... ok
+test spots_stand_on_the_side_that_the_source_says ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.92s
+   Doc-tests nihilo_fab
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
