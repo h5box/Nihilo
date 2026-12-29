@@ -6,7 +6,7 @@ use crate::stages::{Played, Sound, built, checked_board, currents_of, felt, keep
 use crate::weight::{Weight, weight};
 use crate::{small, solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
-use nihilo_geom::place;
+use nihilo_geom::{place, share};
 use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
 use nihilo_lab::Watch;
@@ -185,8 +185,11 @@ impl Known {
 
 /// What the runs mean for a board: heat, copper, contacts, edges.
 pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> PhysicsReport {
-    let nihilo_physics::Warmth { thermal, lasting, endurance, ten_minutes, seldom, winds, calms } =
-        layout.map(|l| nihilo_physics::warmth(d, l, runs)).unwrap_or_default();
+    let warmth = || layout.map(|l| nihilo_physics::warmth(d, l, runs)).unwrap_or_default();
+    let rails = || layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default();
+    let emissions = || layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default();
+    let (warmth, (rails, emissions)) = share::both(warmth, || share::both(rails, emissions));
+    let nihilo_physics::Warmth { thermal, lasting, endurance, ten_minutes, seldom, winds, calms } = warmth;
     PhysicsReport {
         thermal,
         lasting,
@@ -195,7 +198,7 @@ pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> Physi
         seldom,
         winds,
         calms,
-        rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
+        rails,
         stated: nihilo_physics::stated(d, runs),
         said_of_ground: None,
         from_nowhere: nihilo_physics::from_nowhere(d, runs),
@@ -204,7 +207,7 @@ pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> Physi
         spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),
         contacts: nihilo_physics::contacts(d, runs),
         edges: nihilo_physics::edges(d, runs),
-        emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),
+        emissions,
     }
 }
 
