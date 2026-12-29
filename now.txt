@@ -1,6 +1,6 @@
 m-reminder2: judge ebf543610a9f189f8c008693a576c4ebdb2f446d examples/blind/window-reminder fab
-firmware gone mad: 0 of 33 runs after 4 min, waiting for `hour` (4 min so far)
-firmware gone mad: 0 of 33 runs after 4 min, waiting for `hour` (4 min so far)
-firmware gone mad: 0 of 33 runs after 5 min, waiting for `hour` (5 min so far)
-firmware gone mad: 0 of 33 runs after 5 min, waiting for `hour` (5 min so far)
-firmware gone mad: 0 of 33 runs after 6 min, waiting for `hour` (6 min so far)
+firmware gone mad: 4 of 33 runs after 14 min, waiting for `hour` (2 min so far)
+firmware gone mad: 4 of 33 runs after 14 min, waiting for `hour` (3 min so far)
+firmware gone mad: 4 of 33 runs after 15 min, waiting for `hour` (3 min so far)
+firmware gone mad: 4 of 33 runs after 15 min, waiting for `hour` (4 min so far)
+firmware gone mad: 4 of 33 runs after 16 min, waiting for `hour` (4 min so far)
