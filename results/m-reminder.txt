@@ -1,0 +1,75 @@
+judge 67a904e9a470435768852cf5a2c9d86d3161eef6 examples/blind/window-reminder fab
+failed, code 1, 12799 s
+
+warning[P007]: climate gets 1.2 K warmer than the room while the device works hardest, and reads as much too high
+warning[P007]: co2 gets 2.5 K warmer than the room while the device works hardest, and reads as much too high
+520/528 runs, about 2 min left
+528/528 runs
+building the device
+watching the sound device in 16 stories
+the sound device: 15 of 16 runs after 2 min, waiting for `hour` (2 min so far)
+the sound device: 15 of 16 runs after 2 min, waiting for `hour` (2 min so far)
+the sound device: 15 of 16 runs after 3 min, waiting for `hour` (3 min so far)
+the sound device: 15 of 16 runs after 3 min, waiting for `hour` (3 min so far)
+the sound device: 15 of 16 runs after 4 min, waiting for `hour` (4 min so far)
+the sound device: 15 of 16 runs after 4 min, waiting for `hour` (4 min so far)
+the sound device: 15 of 16 runs after 5 min, waiting for `hour` (5 min so far)
+the sound device: 15 of 16 runs after 5 min, waiting for `hour` (5 min so far)
+the sound device: 15 of 16 runs after 6 min, waiting for `hour` (6 min so far)
+the sound device: 15 of 16 runs after 6 min, waiting for `hour` (6 min so far)
+the sound device: 15 of 16 runs after 7 min, waiting for `hour` (7 min so far)
+the sound device: 15 of 16 runs after 7 min, waiting for `hour` (7 min so far)
+the sound device: 15 of 16 runs after 8 min, waiting for `hour` (8 min so far)
+the sound device: 15 of 16 runs after 8 min, waiting for `hour` (8 min so far)
+the sound device: 15 of 16 runs after 9 min, waiting for `hour` (9 min so far)
+the sound device: 15 of 16 runs after 9 min, waiting for `hour` (9 min so far)
+the sound device: 15 of 16 runs after 10 min, waiting for `hour` (10 min so far)
+172 circuits in 5 images
+round 1: 50/172, about 30 s left
+round 1: 100/172, about 20 s left
+round 1: 144/172
+round 1: 150/172
+round 1: 172/172
+round 1: 10/13
+round 1: 11 of 13 runs after 69 s, waiting for `usb.ldo.GND open` (46 s so far), `usb.ldo.back short` (44 s so far)
+round 1: 11 of 13 runs after 2 min, waiting for `usb.ldo.GND open` (76 s so far), `usb.ldo.back short` (74 s so far)
+round 1: 12/13
+round 1: 13/13
+warning[P007]: climate gets 1.2 K warmer than the room while the device works hardest, and reads as much too high
+  help: make less heat: sounds in bursts, a dimmer display, a processor that sleeps. Keep the sensor far from what gets warm, leave no copper below it on either side, cut the board around it. What is left the firmware can take off. A thermometer that is there for the heat of a part says so: `place SENSOR feels PART`
+warning[P007]: co2 gets 2.5 K warmer than the room while the device works hardest, and reads as much too high
+  help: make less heat: sounds in bursts, a dimmer display, a processor that sleeps. Keep the sensor far from what gets warm, leave no copper below it on either side, cut the board around it. What is left the firmware can take off. A thermometer that is there for the heat of a part says so: `place SENSOR feels PART`
+note[R009]: contacts that were not struck: usb.j.GND, usb.j.SHELL (on ground); usb.j.DP1, usb.j.DN1, usb.j.DP2, usb.j.DN2, usb.j.SBU1, usb.j.SBU2 (not connected); tx.P (wired to the harness, but tx is of class `test-point`)
+  help: no spark and no wrong wire was tried there: if hands or cables reach them, say `class connector` in the package; a spark into ground lifts the whole device, which only a measurement on the finished one can judge
+note[R020]: esd +4kV on usb.j.CC1 at rest: usb.rcc1 has 3.58kV across it while a spark strikes, and is made for 75V: whether it survives that nobody has told; the same goes for `usb.rcc2` (also `esd +4kV on usb.j.CC1 while the bus is busy`, `esd -4kV on usb.j.CC1 at rest` and 13 more)
+  --> power/usb-c-3v3/package.nhl:21:14
+    |
+ 21 |     j.CC1 -- rcc1: Res(5.1k) -- gnd
+    |              ^^^^
+  help: a clamp right at the contact takes the spark before it, or several resistors in series, or a part that its maker has tested for sparks
+note[R026]: nobody tried a device of other pieces in `stuffy` (270s), `on-the-edge` (450s), `hour` (3.64ks): that would take long, or it speaks of another number of devices
+  help: what those scenarios promise is only known for the usual piece; a shorter one that promises the same is tried
+note[R022]: turned from end to end, and no promise of any scenario that was tried finds anything else: climate.slowness, co2.temperature, co2.humidity; not every one was tried with `broken` (70s), `hour` (3.64ks), `lights-out` (60s), `on-the-edge` (450s), `stuffy` (270s), which would take long
+  help: that the device stood it says nothing about it: if it is there to notice this, write a scenario that promises what it does then; if not, all is well
+note[R027]: a device that is at work already does not do as it is written in `leaned-on`, `night`, `night-red`, `night-yellow`, `plugged-in`, `replug`, so nobody looked there at what the world does
+  help: an attack finds the device at work, and nobody switches it off or pulls its supply meanwhile: write a scenario that begins like that and promises the same. If it is no event but how one piece differs from the next, say `differs` at the stimulus: then every scenario is played as it is written
+note[R023]: no scenario goes there, so nobody looked at what the device measures and tells: climate.temperature below 5C and above 35.6C, climate.humidity below 43.4% and above 45%, climate.deviation below 0 and above 0, climate.noise below 1 and above 1, co2.co2 below 500, co2.deviation below 0 and above 0, eye.light above 60, eye.sensitivity below 1 and above 1
+  help: the attacks went to the ends and judged only that nothing breaks and that all is well afterwards; for a value that it will meet, write a scenario that promises what it says and does there. If it is no event but how one piece differs from the next, say `differs` at the stimulus: then every promise has to hold at both ends
+error[H003]: `clamp short`, then `mcu.PA8 to V3V3` is dangerous: usb.ldo 278C, promised is temperature any ..125C
+  --> hw/main.nhl:68:14
+    |
+ 68 |     VLAMP -- clamp: Cap(4.7uF) -- GND
+    |              ^^^^^
+  help: put in at 13.7s of `midsummer`, where `temperature any ..125C` is nearest to its limit; mcu.PA8: driven current of 29.57mA, the limit is 15mA; expect color lamp "#001000".."#00ff00" from 14s measured #000000 at 14s after 300ms. A second way to switch off helps, `accidents` if the world outside is at fault in this story, or `exclude` with a reason
+note[H009]: no story shows what these faults do: `blob.A open`, `clamp open`, `clight open`, `climate keeps`, `climate.c_vdd open`, `climate.humidity high`, `climate.noise high`, `climate.noise low` and 61 more
+  help: write a scenario that needs the part
+warning[H010]: left out: `mcu fast`, `mcu slow`, which cannot be played yet; all other moments, the next start and second faults, what is excluded
+  help: without `--rounds` everything is played
+no package: a factory gets nothing that is known to fail
+judged by scenario `day`, 24 s long, unless a finding names another
+  and `tolerance device 2` and 3 more from the first moment of `plugged-in`, `night`, `night-yellow`, `night-red` and 8 more as well
+heat      usb.ldo at 44 C inside, with 40 C around the device
+          busiest second lasting: usb.ldo at 81 C after ten minutes, 83 C for good
+build/view.html shows a draft: nothing is verified before `nihilo fab` has made a package
+missing in it: plan, coverage
+/opt/nihilo-worker/cache-67a904e9a470 holds 929 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
