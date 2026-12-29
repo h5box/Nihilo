@@ -1,0 +1,9 @@
+- `coil_ohms` (254 ohm, ±10%), `pull_in` (6.9 V), and `drop_out` (1.50 V) are for coil 001 at +23C without pre-energization (p2). `coil_most` is left `-` because max coil voltage (16 V flat, -40C..105C, no contact current) is shown only in the operating range graph (p2).
+- `contact_ohms` is `-` (not printed in ohms); p1 prints initial voltage drop at 10 A = 30 mV typ / 300 mV max for both NO and NC.
+- `amps` = 30 A rated (NO at 23C; NC is 25 A). Limiting continuous current derates to 20/15 A at 85C and 15/10 A at 105C; 125C is "on request" (p1). Note p1 headline says "20A at 85C".
+- `cycles_loaded` is `-`: p1 Electrical Endurance (14 VDC, -40..85C) gives resistive 20 A (>1e5 ops) only for 1 form A; for 1 form C (A403) it lists motor reverse blocked L=0.77mH 25 A (>1e5 ops) and wiper L=1mH 25/5 A NO, 20/0 A NC (>1e6 ops).
+- `lands.csv` is mirrored left-right from the Bottom View drawing (p3) to Top View, origin at pad 1 (`case_x=3.22`, `case_y=-1.48`; `body_across=12.0` along x, `body_along=12.9` along y). Datums C/B to pad 2=1.72 mm, to pad 3/4=1.37 mm.
+- Drawing p3 labels pads 1 & 2 as `square 0.5 +0.05/0` (2x, entered as `0.5x0.5`) and pads 3/4/5 as `dia 1.2 +0.05/0` (3x). Note `leads_down` 2.8 ± 0.2 mm excludes additional tin tops (max 1 mm); standoff height 0.4 ± 0.1 mm.
+- Packaging unit is 2000 pcs (p2) without container type, so `packing=-`.
+- p5 also lists `V23086-C1001-A402` (1 form A, 4 pins) and vented THR variants `V23086-R1801-A402/A403`, `R1802-A803` (height 10.2 mm, leads 2.5 mm, standoff 0.7 mm), omitted as different cases/pinouts. `V23086-C1002-A803` (same THT-5 case) is listed in `source.csv` (sensitive coil 002: 181 ohm, 0.80 W, pull-in 5.7 V, drop-out 1.25 V).
+- TE part number for `V23086-C1001-A403` is `0-1393280-6` (p5). Coil is non-polarized.

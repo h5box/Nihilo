@@ -1,0 +1,25 @@
+part,item,least,typical,most,unit,condition,page
+all,channels,-,1,-,x,-,5
+all,output,-,transistor,-,-,-,5
+PC817X3CSP9F,transfer,200,-,400,%,if=5mA vce=5V; rank C from Ic=10..20mA on p.3 and CTR=Ic/IF on p.6,3
+PC817X2CSP9F,transfer,130,-,260,%,if=5mA vce=5V; rank B from Ic=6.5..13mA on p.3 and CTR=Ic/IF on p.6,3
+all,transfer_over_current,-,-,-,-,if=-,-
+all,transfer_over_temperature,-,-,-,-,t=-,-
+all,light_voltage,-,1.2,1.4,V,if=20mA,6
+all,light_curve,-,-,-,-,if=-,-
+all,light_reverse,-,-,6,V,-,6
+all,light_threshold,-,-,-,-,-,-
+all,saturation,-,0.1,0.2,V,if=20mA ic=1mA,6
+all,dark_current,-,-,100,nA,vce=50V; if=0,6
+all,rise_time,-,4,18,us,rl=100ohm; vce=2V ic=2mA,6
+all,fall_time,-,3,18,us,rl=100ohm; vce=2V ic=2mA,6
+all,fall_time_weak,-,-,-,-,-,-
+all,delay_on,-,-,-,-,-,-
+all,delay_off,-,-,-,-,-,-
+all,peak_current,-,-,-,-,-,-
+all,supply_voltage,-,-,-,-,-,-
+all,supply_current,-,-,-,-,-,-
+all,common_mode,-,-,-,-,-,-
+all,isolation,-,5,-,kV,-; AC 1 min rms 40 to 60%RH,6
+all,working_voltage,-,-,-,-,-,-
+all,creepage,-,-,-,-,-,-

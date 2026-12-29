@@ -1,0 +1,6 @@
+pad,name,kind
+1,COIL1,passive
+2,COIL2,passive
+3,NC,passive
+4,COM,passive
+5,NO,passive

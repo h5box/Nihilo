@@ -1,0 +1,9 @@
+- Uses Sharp Device Specification `ED-14P018` (`September 24, 2014`, 14 spec pages + 1 X-On wrapper = 15 PDF pages), which covers `PC817X*CSP9F` directly; `page` numbers are PDF viewer pages (p.5 = sheet 4/11, p.6 = sheet 5/11).
+- `PC817X*CSP9F` is a Lite-ON-made SMT gullwing variant (`W` factory mark, p.5) whose outline (`10.16±0.3` span, `1.0±0.25` foot, `1.2±0.3` lead width) differs from Sharp's `PC817XxNSZ1B`/`NIP1B` sheet `OP18002EN`.
+- `transfer_over_current`, `transfer_over_temperature`, `light_curve`, and `fall_time_weak` are `-` because `ED-14P018` contains only derating curves (Fig. 1–2 on p.7) and does not direct readers to another document for characteristic curves.
+- `transfer` for rank C (`PC817X3CSP9F`: `200..400%`) and rank B (`PC817X2CSP9F`: `130..260%`) is computed from the p.3 rank table's `Ic` (`10..20 mA` and `6.5..13 mA` at `IF=5mA, VCE=5V, Ta=25C`) via p.6 footnote `*4: CTR(%)=(Ic/IF)*100`.
+- `junction`, `esd-hbm`, `working_voltage`, `creepage`, packing quantity, and recommended land pattern are not given in `ED-14P018`.
+- `height` is `-` because total seated height from the board is not printed; p.5 gives body thickness `3.5±0.5` mm (end view) and standoff `0.35 +0.25/-0.30` mm (side view) separately, and `7.62±0.30` mm is lead-bend spacing (not body width).
+- `isolation` (`Viso(rms) = 5 kV`) is placed in `typical` as a standalone rating in Table 3.1 (p.6, AC 1 min, 40–60% RH); `light_reverse` (`VR = 6 V`) and `max` (`IF = 50 mA`, `Ic = 50 mA`) are from Table 3.1 (`Ta=25C`).
+- `watts` uses `Ptot = 200 mW` (input `P = 70 mW`, output `Pc = 150 mW`); `Peak forward current IFM = 1 A` (p.6) is not continuous.
+- Lead thickness is `0.26±0.10` mm (p.5); tape/reel dimensions are on p.10–12 without unit count per reel.

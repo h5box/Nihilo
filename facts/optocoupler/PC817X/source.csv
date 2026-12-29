@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,SHARP Corporation,,,,,1
+title,"DEVICE SPECIFICATION FOR PHOTOCOUPLER MODEL No. PC817 (PC817X*CSP9F)",,,,,1
+document,ED-14P018,,,,,1
+revision,-,,,,,-
+date,"September 24, 2014",,,,,1
+address,https://xonstorage.z8.web.core.windows.net/pdf/sharp_pc817x3csp9f_apr22_xonlink.pdf,,,,,-
+sha256,f94016c64cd4afa451cf66b012c3928f33773bea6ce3e153b44f6d9f31023fdb,,,,,-
+pages,15,,,,,-
+number,PC817X3CSP9F,SMD-DIP4-10.16,-30C..100C,-,-,1
+number,PC817X2CSP9F,SMD-DIP4-10.16,-30C..100C,-,transfer=130%..260%,1
+number,PC817XNCSP9F,SMD-DIP4-10.16,-30C..100C,-,transfer=50%..600%,1
+number,PC817X1CSP9F,SMD-DIP4-10.16,-30C..100C,-,transfer=80%..160%,1
+number,PC817X4CSP9F,SMD-DIP4-10.16,-30C..100C,-,transfer=300%..600%,1
