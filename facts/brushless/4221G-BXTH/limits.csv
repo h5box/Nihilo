@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+4221G024BXTH,volts,,-,24V,1
+4221G048BXTH,volts,,-,48V,1
+4221G024BXTH,amps,,-,2.87A,1
+4221G048BXTH,amps,,-,1.39A,1
+all,peak-amps,,-,-,-
+all,ambient,,-40C,100C,1

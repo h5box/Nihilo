@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Faulhaber,,,,,1
+title,Series 4221 ... BXT H Brushless DC-Flat Motors,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,2026 Jul. 28,,,,,1
+address,https://www.faulhaber.com/fileadmin/Import/Media/EN_4221_BXTH_DFF.pdf,,,,,-
+sha256,c2d5be4fc160e16b0fa47195a7e71cd6e81fde3d51c401b9711278dcf18d763a,,,,,-
+pages,2,,,,,-
+number,4221G024BXTH,4221G-BXTH,-40C..100C,-,-,1
+number,4221G048BXTH,4221G-BXTH,-40C..100C,-,nominal_voltage=48V,1
+number,4221G018BXTH,4221G-BXTH,-40C..100C,-,nominal_voltage=18V,1

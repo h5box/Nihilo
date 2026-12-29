@@ -1,0 +1,33 @@
+part,item,least,typical,most,unit,condition,page
+3242G024BX4,nominal_voltage,-,24,-,V,-,1
+3242G048BX4,nominal_voltage,-,48,-,V,-,1
+all,pole_pairs,-,2,-,x,-,1
+all,slots,-,-,-,-,-,-
+all,winding,-,-,-,-,-,-
+3242G024BX4,resistance,-,3.67,-,ohm,between=wires,1
+3242G048BX4,resistance,-,15.1,-,ohm,between=wires,1
+3242G024BX4,inductance,-,240,-,uH,between=wires,1
+3242G048BX4,inductance,-,940,-,uH,between=wires,1
+3242G024BX4,speed_constant,-,231,-,rpm/V,-,1
+3242G048BX4,speed_constant,-,114,-,rpm/V,-,1
+3242G024BX4,torque_constant,-,41.4,-,mNm/A,-,1
+3242G048BX4,torque_constant,-,83.7,-,mNm/A,-,1
+3242G024BX4,free_current,-,0.089,-,A,v=24V; 22C shaft 5 mm,1
+3242G048BX4,free_current,-,0.044,-,A,v=48V; 22C shaft 5 mm,1
+all,rated_torque,-,41.8,-,mNm,; 22C nominal voltage Rth2 -25%,1
+3242G024BX4,rated_speed,-,4600,-,rpm,; 22C nominal voltage Rth2 -25%,1
+3242G048BX4,rated_speed,-,4530,-,rpm,; 22C nominal voltage Rth2 -25%,1
+3242G024BX4,free_speed,-,5600,-,rpm,; 22C nominal voltage,1
+3242G048BX4,free_speed,-,5500,-,rpm,; 22C nominal voltage,1
+all,step,-,-,-,-,-,-
+3242G024BX4,rated_current,-,1.21,-,A,; thermal limit (type not stated) 22C Rth2 -25%,1
+3242G048BX4,rated_current,-,0.6,-,A,; thermal limit (type not stated) 22C Rth2 -25%,1
+all,peak_torque,-,-,-,-,-,-
+all,cogging,-,-,-,-,-,-
+all,rotor_inertia,-,30,-,gcm2,-,1
+all,hall,-,yes,-,-,-,1
+all,thermal,-,-,-,-,-,-
+all,mass,-,179,-,g,-,1
+all,diameter,31.9,32,32.15,mm,-,2
+all,length,43.9,44.2,44.5,mm,; body without shaft,2
+all,shaft_diameter,4.990,-,4.994,mm,; nominal 5 mm (-0.006/-0.010),2

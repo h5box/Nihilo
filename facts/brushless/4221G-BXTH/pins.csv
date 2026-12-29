@@ -1,0 +1,9 @@
+pad,name,kind
+1,W,passive
+2,V,passive
+3,U,passive
+4,GND,ground
+5,UDD,power-in
+6,Hall sensor C,open-drain
+7,Hall sensor B,open-drain
+8,Hall sensor A,open-drain

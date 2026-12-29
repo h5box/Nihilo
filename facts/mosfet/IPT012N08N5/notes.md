@@ -1,0 +1,8 @@
+- infineon.com skipped per README (robots/refusal); Mouser closed HTTP/2 stream. Downloaded genuine Infineon Rev. 2.1 (2015-02-23) PDF from LCSC (newer Rev. 2.4 dated 2025-04-29 exists on infineon.com).
+- `pypdfium2` parses 12 pages (matching printed page numbers 1-12); `file` reports 17 due to PDF incremental objects.
+- Source `ambient` is `-` because the datasheet specifies only operating and storage junction temperature TJ, Tstg = -55 C..175 C (p. 4).
+- Table 2 (p. 4) misprints "TC=25 C, RthJA=40 K/W" on the 52 A continuous drain current row (means TA=25 C on 6 cm2 FR4 PCB, footnote 1); amps is entered as 52 A.
+- Power dissipation Ptot = 375 W is given only at TC = 25 C (no ambient Ptot), so `watts` is `-`. Table 3 gives RthJA = 40 K/W max (6 cm2 copper) and 62 K/W max (minimal footprint).
+- VDS = 80 V is from Table 1 (p. 2); Table 2 omits VDS (Table 4 gives V(BR)DSS min 80 V at ID = 1 mA, p. 5).
+- No >100 C RDS(on) table row is printed (only Diagram 9 curve on p. 9). Gate charge Qg(sync) = 154 nC typ at VDS = 0.1 V is also on p. 6.
+- Package PG-HSOF-8-1 (drawing Z8B00169619 Rev. 02, 2014-02-20, p. 11) has no land pattern. Bottom pad: H1 6.55..6.75 mm (H2 7.15 mm incl. mold flash), E4 8.50 mm (E1 7.50 mm, E5 9.46 mm); lead L 1.60..2.10 mm (L4 1.00..1.30 mm), b2 0.42..0.50 mm, L2 0.60 mm.

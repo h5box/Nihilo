@@ -1,0 +1,10 @@
+- SBVS012I header reads `REVISED SEPTEMBER 2020`, while Revision History (p. 2) lists Rev I as `April 2020`; Packaging Addendum is dated `9-Nov-2025` (p. 26) and PDF CreationDate is `2026-08-11`.
+- Dual-output 5 V `DCP0105xxDBP-U` parts share the same 7-pin `SOP (DUA)` package (`pads=7`) with swapped pins (pin 5=`COM`, pin 7=`-VOUT`); `DCP010507DBP-U` has only `E4` rows in the addendum (`DCP010507DBP-UE4`, `DCP010507DBP-U/7E4`). PDIP `NVA` and `.B`/`E4` duplicates are omitted from `source.csv`.
+- `accuracy` in table p. 3 is `4.75/5/5.25 V` (±5%) at 75% load; Fig. 6-6 (p. 7) shows typical `VOUT` ~4.77 V at 100% load with no min/max envelope.
+- `line_regulation` (p. 6) prints `1%` typ / `15%` max for `VS(min)` to `VS(typ)` and `VS(typ)` to `VS(max)` at `IOUT >= 10%` (same values as written directly).
+- `drift` (p. 6) has two rows: `0.046 %/°C` for `-40 °C <= TA <= 25 °C` (used per rule 6d) and `0.016 %/°C` for `25 °C <= TA <= 100 °C`.
+- `frequency`: internal oscillator `fOSC = 800 kHz`, switching frequency `fSW = fOSC/2 = 400 kHz` (p. 6, p. 14, p. 18).
+- `isolation`: `1 kVrms` (`1000 V` AC rms) is a **1-second** flash test (p. 6, leakage max 30 µA, dV/dt max 500 V/s); no 1-minute test voltage is given. Continuous working voltage across barrier is 60 VDC / 42.5 VAC. Operational isolation only (not for safety isolation).
+- `short`: p. 1 lists "Short-circuit protection" and p. 14 describes thermal shutdown at `150 °C` (3 mA shutdown current, cycles until cooled), without specifying short-circuit duration; left as `-`.
+- Other datasheet specs: `RθJA = 61 °C/W`, `RθJC(top) = 26 °C/W`, `RθJB = 24 °C/W` (p. 5); ESD HBM ±1000 V / CDM ±250 V (p. 5); storage `-60..125 °C`; lead soldering `270 °C` (10 s); `SYNCIN` `VIL <= 0.4 V`, max recommended `3.0 V` (p. 14), stray cap `<= 3 pF`; recommended `CIN = 2.2 µF`, `COUT = 1.0 µF` (p. 18).
+- Package drawing `DUA` (p. 32) prints `0.300 (7,63)` between pads 2 and 5 while total pin 1-to-7 span is `0.600 (15,24)`; `lands.csv` uses `x = 10.16` for pad 5 (`15.24 - 2*2.54`). Note `0.043 (1,10) / 0.025 (0,65)` is vertical bend height; horizontal foot `lead_length` is `0.057 (1,45) / 0.045 (1,15)`.
