@@ -39,6 +39,8 @@ pub struct Plan<'d> {
     pub stacks: Vec<[usize; 2]>,
     /// In the order of the clusters as well.
     pub gates: Vec<Gate>,
+    /// Transistors whose heat is looked at window by window, by number, in the order of the clusters.
+    pub strains: Vec<usize>,
     pub meters: Vec<Meter>,
     /// Supply nodes that others draw from.
     pub taps: Vec<NodeId>,
@@ -414,6 +416,7 @@ impl<'d> Plan<'d> {
             pairs: Vec::new(),
             stacks: Vec::new(),
             gates: Vec::new(),
+            strains: Vec::new(),
             meters: Vec::new(),
             supplies: 1,
             taps: Vec::new(),
@@ -1499,6 +1502,12 @@ impl<'d> Plan<'d> {
         self.find_watches();
         self.find_rails();
         self.gates = (0..self.elements.len()).filter_map(|i| self.loose_gate(i)).collect();
+        // A chip looks after those that it has inside.
+        let strained = |e: &PlacedElement| {
+            let transistor = self.design.def(e.part).class == PartClass::Transistor;
+            transistor && !e.harness && e.cluster.is_some() && matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos)
+        };
+        self.strains = (0..self.elements.len()).filter(|i| strained(&self.elements[*i])).collect();
         self.find_meters();
         let mut at = 1;
         for c in &mut self.clusters {

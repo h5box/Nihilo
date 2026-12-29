@@ -178,7 +178,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     let mut crew = thread::scope(|s| {
         // That is another device, and neither has to wait for the other.
         let other = other.map(|(surface, scenarios)| {
-            let (firmware, wired) = (&firmware, rewired(&wired, surface.feeds.iter().map(|f| f.pin)));
+            let (firmware, wired) = (&firmware, rewired(&wired, &surface.feeds));
             s.spawn(move || {
                 let image = build_with(p, &wired, firmware)?;
                 let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);

@@ -2,7 +2,8 @@
 
 What for: a transistor that opens slowly dies while each of its limits is kept. Row 318 of the blind reviews, and line 6 of [LIMITS.md](../docs/LIMITS.md): one in a
 SOT-23 that turns up to 75 W into heat for 2 ms passes today. It is judged by its highest current, by the heat of its worst second and by its volts, each for
-itself. The diagram "safe operating area" of its datasheet says how many amperes it bears at so many volts for so long, and nobody asks it. Nothing of this page is built.
+itself. The diagram "safe operating area" of its datasheet says how many amperes it bears at so many volts for so long, and nobody asks it. Steps 1 and 2 below
+are built: the report of a run says volts and amperes, and nothing judges them yet.
 
 ## What has to be known
 
@@ -45,8 +46,10 @@ A scenario in which it must stay silent belongs to each: the transistors of a br
 
 ## In which order
 
-1. The note for transistors without points. Half a day; it takes away the green light that means nothing.
-2. The windows in the run and in the report, with tests 1 and 2.
+1. Done: the note for transistors without points (S051). It takes away the green light that means nothing.
+2. Done on 29 December: the windows in the run and in the report (`strains` in `nihilo sim --json`), with tests 1 and 2: `volts_and_amperes_at_once`, and
+   `a_load_switch_bears_what_the_referee_says`, where ngspice has the same heat within 0.2 % and the same volts within 0.04 V in all eleven widths. A bridge that stands for
+   the mean of its pulses has no windows.
 3. `area` in the language, the judgement, and the points of the transistors that switch supplies slowly: those behind LM74502, LM5069, TPS2663 and in the blocks
    `stop-two-channels` and `higher-of-two`. The other packages one by one; the tables that write packages get a column.
 4. `redteam`: the pulse that is worst for a load switch is a start into a short circuit, with the lowest and the highest gate threshold.

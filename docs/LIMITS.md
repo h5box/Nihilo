@@ -23,7 +23,9 @@ No factory has made a board from these files. The ten most important things, and
    peak current, stay well below the limits of heat, and measure the first piece.
 6. **A transistor that opens slowly dies.** It is judged by its highest current and the heat of its worst second, not by the volts and amps that its
    datasheet allows at once: one in a SOT-23 that turns up to 75 W into heat for 2 ms passes. A note (S051) names those that turn ten times as much into heat
-   within 20 ms as they get rid of for good; whether they bear it nobody judges. Hold them, soft starts and load switches against the diagram "safe operating area".
+   within 20 ms as they get rid of for good; whether they bear it nobody judges. `strains` in what `nihilo sim --json` prints has, for windows
+   of 0.1, 0.2, 0.4 .. 102.4 ms, the volts and amps of the worst one of each transistor that turned more than 1 W into heat at more than 1 V, but not of one in a bridge that is
+   computed by its mean, nor in the small form of a machine. Hold these, soft starts and load switches against the diagram "safe operating area".
 7. **The worst case was never played.** Parts, contacts and copper are judged by what the scenarios reach. State `amps` and `volts` at the nets, and
    write scenarios for the full load, a stalled motor, and an alarm that does not end.
 8. **A measured voltage is wrong.** No analog input notices that a source is too weak for its sampling time: a divider of large resistors reads right

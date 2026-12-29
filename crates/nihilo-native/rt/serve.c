@@ -175,6 +175,10 @@ static void on_tick(void) {
     static int still;
     still = nh_here.count == seen ? still + 1 : 0;
     seen = nh_here.count;
+    /* Nobody has said BUSY since the last time: a sign of life of its own, see session/link.rs. */
+    if (nh_beat) {
+        nh_host_cry("\x16", 1);
+    }
     nh_beat = 1;
     if (patience && still >= patience && nh_here.what) {
         say_where("does not come to an end");
@@ -310,6 +314,24 @@ static void put_habits(nh_device *d) {
         }
     }
     put_u32(0);
+    int strained = nh_circuit_strained();
+    nh_strain *strains = calloc((size_t)strained + 1, sizeof *strains);
+    if (!strains) {
+        nh_die("out of memory");
+    }
+    nh_circuit_strains(nh_circuit_at(d), d->now, strains);
+    for (int i = 0; i < strained; i++) {
+        put_u32(1);
+        put_u32((uint32_t)strains[i].part);
+        put_u32((uint32_t)strains[i].element);
+        for (int w = 0; w < NH_WIDTHS; w++) {
+            put_f64(strains[i].worst[w].joules);
+            put_f64(strains[i].worst[w].volts);
+            put_u64(strains[i].worst[w].from);
+        }
+    }
+    put_u32(0);
+    free(strains);
     const nh_tape *worn = nh_tape_at(d, NH_WORN);
     for (size_t i = 0; i < worn->length / sizeof(nh_wear); i++) {
         const nh_wear *w = (const nh_wear *)worn->bytes + i;

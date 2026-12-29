@@ -1953,3 +1953,42 @@ fn a_silence_that_holds_by_chance() {
     let r = Case { changes: &[WAITS], defines: &["SAYS_THAT_ALL_IS_WELL"], ..Case::healthy() }.attacked(&["esd", "power-loss"]);
     assert!(r.attacks.len() > 50 && bad(&r).is_empty(), "{}", tell(&bad(&r)));
 }
+
+/// A cell whose minus goes through something before it is the ground of the device: turned round it is both wires that change
+/// places, and what lies in the way back is asked, too.
+#[test]
+fn a_cell_behind_a_guard_in_its_minus() {
+    let hardware = |way_back: &str| -> &'static str {
+        format!(
+            "use passive\nuse logic/gate\nuse battery/cells\nuse transistor/ao3400a\n
+device Small {{
+    net BAT 3.7V
+    net NEG
+    net OUT
+    net GND ground
+    g: Inverter
+    g.VCC -- BAT
+    g.GND -- GND
+    g.A -- GND
+    g.Y -- OUT -- r: Res(10k) -- GND
+    cell: Lp503035
+    cell.PLUS -- BAT
+    cell.MINUS -- NEG
+    {way_back}
+}}
+
+scenario works for 100ms {{
+    expect volts OUT 3.3V..4.3V from 20ms
+}}
+"
+        )
+        .leak()
+    };
+    let attack = |way_back: &str| Case { hardware: hardware(way_back), changes: &[], defines: &[] }.attacked(&["supply cell reversed"]);
+    let guarded = attack("q: Ao3400a; q.D -- NEG; q.S -- GND; q.G -- BAT");
+    assert_eq!(verdict(&guarded, "supply cell reversed"), Verdict::Recovered, "{}", tell(&bad(&guarded)));
+    // An ohm keeps nothing away.
+    let open = attack("NEG -- rback: Res(1ohm) -- GND");
+    assert_eq!(verdict(&open, "supply cell reversed"), Verdict::Damaged, "{:?}", open.attacks);
+    assert!(tell(&bad(&open)).contains("g.VCC"), "{}", tell(&bad(&open)));
+}

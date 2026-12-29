@@ -450,7 +450,7 @@ fn steadier(a: &Attack) -> String {
 pub fn is_low_swing(facts: &Facts, a: &Attack) -> bool {
     const LOW_VOLTS: f64 = 5.5;
     let Cause::Supply { feed } = &a.cause else { return false };
-    a.rewires && facts.surface.feeds.iter().any(|f| f.name == *feed && f.volts <= LOW_VOLTS)
+    a.swings && facts.surface.feeds.iter().any(|f| f.name == *feed && f.volts <= LOW_VOLTS)
 }
 
 /// Something was driven beyond what its datasheet allows.
@@ -532,7 +532,7 @@ fn cure(facts: &Facts, a: &Attack, o: &Overload) -> String {
         (Cause::Supply { feed }, "voltage") => {
             let net = facts.surface.feeds.iter().find(|f| f.name == *feed).map(|f| f.net);
             let clamp = net.map_or("a TVS diode".to_string(), |net| clamp(facts, net));
-            if a.rewires {
+            if a.swings {
                 return format!(
                     "the cable and the ceramic capacitors swing: put an electrolytic capacitor of several times their capacitance and \
                      about 0.5 ohm beside them, or clamp the supply behind {feed} with {clamp}"

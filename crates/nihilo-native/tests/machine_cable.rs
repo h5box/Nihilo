@@ -5,7 +5,7 @@ mod machines;
 
 use machines::{cut, made, written};
 use nihilo_ir::machine::MachineAction;
-use nihilo_ir::{Action, Fidelity};
+use nihilo_ir::{Action, Fidelity, Strain};
 use nihilo_native::RunOptions;
 use std::process::Command;
 
@@ -145,6 +145,12 @@ fn the_drop_in_a_cable() {
         println!("{f:?}: {above:?} V between the grounds, {shift} V");
         // Each board told as if it had run alone: 2 A for 300 us of the whole, and nothing of the other board.
         let [feed, drain] = [0, 1].map(|unit| m.stand.whole.of_unit(unit, &p.report).nodes.remove(0));
+        let mut told = p.report.clone();
+        let of = |part| Strain { part, element: 0, seconds: 1e-3, joules: part as f64, volts: 12.0, from: 0.0 };
+        told.nodes[0].strains = (0..d.parts.len()).map(of).collect();
+        let strains = m.stand.whole.of_unit(1, &told).nodes.remove(0).strains;
+        let there = d.part_by_path("drain/load").unwrap() as f64;
+        assert_eq!(strains.iter().find(|s| s.part == load).map(|s| s.joules), Some(there));
         let mean = 2.0 * 300e-6 / sc.duration;
         assert!((drain.parts[load].avg_amps / mean - 1.0).abs() < 0.02, "{} A, {mean} A", drain.parts[load].avg_amps);
         assert_eq!([feed.parts.len(), drain.parts.len()], [0, 1].map(|unit| m.machine.design(unit).parts.len()));

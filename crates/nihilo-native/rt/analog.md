@@ -389,6 +389,11 @@ One of more than 10 ns also ends where protection starts or stops to conduct, be
 no parabola goes round such a corner. The rule for diodes and transistors, too, is for
 steps of more than 10 ns.
 
+A model that would look at a voltage again and again asks `nh_circuit_eye()` to be told when it has moved by so
+much, for some 1 ns; no step is made for that, only the moment is looked for on the way that the net goes anyhow. A
+signal sees its supplies `band` too high or too low, so nobody is promised less than that, and in `Exact` nobody
+is promised anything: there every model looks for itself.
+
 Newton iterates until every node moves by less than 10 µV, and every sixth time goes half the
 way, so that no two points can send it to each other for ever. What is inside a capacitor whose
 capacitance depends on its voltage stops at 0 before it goes to the other side: from there the
@@ -461,6 +466,11 @@ Peak currents and powers, `clamp_amps` excepted, are taken after a first-order
 low-pass of 1 µs: no rating is about the picosecond in which a contact discharges a
 few picofarads. A peak may be told up to 0.2 % too low: what cannot exceed the last one by
 more than that is not looked at.
+
+**Volts and amperes at once.** Of each field-effect transistor that is a part of its own the joules are summed that its channel turns into heat, and those
+joules times the volts from drain to source: over a step both go by the trapezium. For windows of 0.1, 0.2, 0.4 .. 102.4 ms both sums are kept at the edges of the last 64
+slices of a window, and of each width the window with most joules counts, with its volts averaged by the joules. A window begins at an edge, so it may miss
+up to 1/128 of its width at either end of a pulse. While a bridge stands for its mean (above) nothing is summed.
 
 ## The small form
 

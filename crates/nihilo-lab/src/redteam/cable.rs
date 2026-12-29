@@ -2,6 +2,7 @@
 //! unplugged, wired wrong and wired right again while it runs.
 
 use super::attack::Move;
+use super::device::Feed;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -168,6 +169,7 @@ fn ends(leads: usize) -> Vec<PinDef> {
 const PLUGS: &str = "(plug)";
 const CROSSING: &str = "(crossing)";
 const COILS: &str = "(coil)";
+const POLES: &str = "(poles)";
 
 /// The switch that `with_plugs` puts behind a pin of the harness.
 pub fn plug(d: &Design, pin: PinRef) -> Wire {
@@ -194,10 +196,25 @@ fn one_by_one(d: &Design, pins: impl IntoIterator<Item = PinRef>) -> Vec<Lead> {
 }
 
 /// The design with what the attacks need that rewire the harness: switches that exchange
-/// wires, and the inductance of the supply cables. No other attack pays for them.
-pub fn rewired(d: &Design, feeds: impl IntoIterator<Item = PinRef>) -> Design {
+/// wires, the inductance of the supply cables, and switches that turn round a supply whose other pole is not on the ground.
+/// No other attack pays for them.
+pub fn rewired(d: &Design, feeds: &[Feed]) -> Design {
     let crossed = with_crossing(d);
-    cut(&crossed, COILS, &one_by_one(&crossed, feeds), &[], Some(CABLE_HENRIES))
+    let coils = cut(&crossed, COILS, &one_by_one(&crossed, feeds.iter().map(|f| f.pin)), &[], Some(CABLE_HENRIES));
+    let poles: Vec<PinRef> = feeds.iter().filter_map(|f| Some([f.pin, f.back?])).flatten().collect();
+    let pairs: Vec<(usize, usize)> = (0..poles.len() / 2).map(|i| (2 * i, 2 * i + 1)).collect();
+    cut(&coils, POLES, &one_by_one(&coils, poles), &pairs, None)
+}
+
+/// Turns a supply round in the design `rewired(d, ..)`, or back again: both its wires change places, whatever is in it.
+pub fn turn(d: &Design, pin: PinRef, back: PinRef, round: bool) -> Vec<Move> {
+    let part = d.parts.len() + usize::from(!pairs(d).is_empty()) + 1;
+    let (a, b) = (wire(pin), wire(back));
+    let set = |from: &str, to: &str, closed| Wire { part, element: between(from, to) }.close(closed);
+    let straight = |closed| [set(&a, &a, closed), set(&b, &b, closed)];
+    let crossed = |closed| [set(&a, &b, closed), set(&b, &a, closed)];
+    // Open first, or the two would be a short.
+    if round { [straight(false), crossed(true)].concat() } else { [crossed(false), straight(true)].concat() }
 }
 
 /// Gives the cable behind this pin its inductance in the design `rewired(d, ..)`, or takes it
@@ -220,7 +237,7 @@ fn plugged_into(d: &Design, connector: PartId, net: NetId) -> Vec<PinRef> {
 
 /// Whether a net is not one of the device but the other end of a cable.
 pub fn is_outside(n: &Net) -> bool {
-    [PLUGS, CROSSING, COILS].iter().any(|path| n.name.starts_with(path))
+    [PLUGS, CROSSING, COILS, POLES].iter().any(|path| n.name.starts_with(path))
 }
 
 /// Two contacts of one connector that may be mixed up.
@@ -284,6 +301,7 @@ pub fn exchange(d: &Design, p: &Pair, crossed: bool) -> Vec<Move> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::device::feeds;
     use super::super::sample::healthy;
     use super::*;
 
@@ -337,8 +355,14 @@ mod tests {
         assert_eq!(on(&crossed, host), Some(d.nets.len()));
         assert!(on(&crossed, load) > Some(d.nets.len()));
         // The coil is where the attack looks for it.
-        let all = rewired(&pulled, [host]);
+        let feed = feeds(&d).0.into_iter().find(|f| f.pin == host).unwrap();
+        assert_eq!(feed.back, None, "its other pole is the ground");
+        let all = rewired(&pulled, &[Feed { back: Some(pin("term", "TX")), ..feed }]);
         assert_consistent(&all);
+        for m in turn(&pulled, host, pin("term", "TX"), true) {
+            let Move::Param { part, element, .. } = m else { panic!() };
+            assert!(all.parts[part].path == POLES && all.parts[part].elements.iter().any(|e| e.name == element), "{element}");
+        }
         let Move::Param { part, element, .. } = inductance(&pulled, host, true) else { panic!() };
         assert!(all.parts[part].path == COILS && all.parts[part].elements.iter().any(|e| e.name == element));
         // The switch of the supply stays on the device, since nothing at the socket is exchanged.

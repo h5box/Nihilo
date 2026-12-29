@@ -10,6 +10,8 @@
  * A supply of more than 1000 V is a circuit without a solution. */
 #include "fake.h"
 
+#include "nh_math.h"
+
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -220,8 +222,8 @@ static void offer_pins(const nh_circuit *c, node *all, const node *before) {
 static line chord(const nh_injection *s, nh_time now) {
     double step = 1e12 / s->hertz / 64, w = 6.283185307179586e-12 * s->hertz;
     nh_time end = (nh_time)(ceil((floor((double)now / step) + 1) * step)) + 1;
-    return (line){s->volts + s->amplitude * sin(w * (double)now), s->volts + s->amplitude * sin(w * (double)end), now,
-                  end};
+    return (line){s->volts + s->amplitude * nh_sin(w * (double)now), s->volts + s->amplitude * nh_sin(w * (double)end),
+                  now, end};
 }
 
 static void offer_injections(const nh_circuit *c, node *all) {
@@ -950,6 +952,17 @@ void nh_circuit_trace(nh_circuit *c, nh_time t, int net, bool on) {
 void nh_circuit_rest(const nh_circuit *c, nh_time t, int net, void (*point)(void *to, nh_time t, double volts),
                      void *to) {
     point(to, t, nh_circuit_volts(c, t, net));
+}
+
+/* It has no transistors. */
+int nh_circuit_strained(void) {
+    return 0;
+}
+
+void nh_circuit_strains(const nh_circuit *c, nh_time t, nh_strain *out) {
+    (void)c;
+    (void)t;
+    (void)out;
 }
 
 /* All of it costs next to nothing. */
