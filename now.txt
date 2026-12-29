@@ -1,6 +1,6 @@
 router-warm-n: test 7f51e342c294466c10af0593c33a0a1e6734cf25 -p nihilo
-running 5 tests
-test moves_and_sinks_as_in_mujoco ... ignored, takes half an hour on four cores
-test the_first_time_goes_as_the_page_says ... ignored, takes a quarter of an hour
-test the_bodies_carry_themselves ... ok
-test how_hard_it_falls_is_what_the_page_says ... ok
+     Running tests/chain.rs (/opt/nihilo-worker/target/debug/build/nihilo/0dc57b0b46504da8/out/chain-0dc57b0b46504da8)
+running 3 tests
+test room_for_what_is_kept ... ok
+test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
+test from_nothing_to_an_order_and_back has been running for over 60 seconds
