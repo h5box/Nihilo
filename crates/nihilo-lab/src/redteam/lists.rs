@@ -199,25 +199,25 @@ impl Facts<'_> {
     fn wrong_supply(&self, f: &Feed, out: &mut Vec<Attack>) {
         let new = |what: String| Attack::new("supply", format!("{} {what}", f.name), Cause::Supply { feed: f.name.clone() });
         let a = new("reversed".into()).first(true).from(Start::Starting(0.0));
-        out.push(match self.turned(f.part) {
+        out.push(match (self.turned(f.part), f.back) {
             // The cell knows what its holder makes of that.
-            Some(usual) => {
+            (Some(usual), _) => {
                 let turn = |value| Move::Set { part: f.part, stimulus: TURNED.into(), value, over: 0.0 };
                 a.at(0.0, turn(1.0 - usual)).at(1.0, turn(usual))
             }
             // Both poles change places, so that whatever sits in the way back sees it, too.
-            None if f.bare => {
+            (None, _) if f.bare => {
                 // Its knob does not go below nothing.
                 let set = |volts| Move::Source { part: f.part, element: f.element.clone(), volts };
                 let a = a.at(0.0, f.pull()).at(0.0, set(-f.volts)).at(PLUGS, f.plug());
                 a.at(1.0, f.pull()).at(1.0, set(f.volts)).at(1.0 + TURNS, f.plug())
             }
-            None if let Some(back) = f.back => {
+            (None, Some(back)) => {
                 let turn = |round| turn(self.d, f.pin, back, round);
                 let a = a.at(0.0, f.pull()).all_at(0.0, turn(true)).at(PLUGS, f.plug());
                 Attack { rewires: true, ..a.at(1.0, f.pull()).all_at(1.0, turn(false)).at(1.0 + TURNS, f.plug()) }
             }
-            None => {
+            (None, None) => {
                 let short = Injection::Source { volts: -f.volts, ohms: f.ohms };
                 let a = a.at(0.0, f.pull()).at(0.0, Move::Inject(f.net, short));
                 a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0 + TURNS, f.plug())
