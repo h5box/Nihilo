@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-test plan: where VN to DN ends, which climbs for seconds, on 512 good boards
-test plan: where VB to SW ends, which climbs for seconds, on 512 good boards
-test plan: where VB to rke.B ends, which climbs for seconds, on 512 good boards
-test plan: where VB to fneck.ITIMER ends, which climbs for seconds, on 512 good boards
-test plan: where VB to pi.GPIO21 ends, which climbs for seconds, on 512 good boards
+test plan: 14 of 751 faulty boards, about 3.3 h left
+test plan: 15 of 751 faulty boards, about 4.4 h left
+test plan: 18 of 751 faulty boards, about 4.5 h left
+test plan: 19 of 751 faulty boards, about 5.4 h left
+test plan: 20 of 751 faulty boards, about 5.2 h left
