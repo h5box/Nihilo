@@ -1,0 +1,10 @@
+- In Rev. 0 (9/13, 25 PDF pages incl. Mouser cover p. 25), the 8-lead LFCSP_WD package is CP-8-11 (3x3 mm, exposed pad 2.34x1.60 mm), NOT CP-8-13.
+- No dimensioned recommended land pattern is printed in this datasheet (p. 21 shows demo board artwork without dimensions); all land_* cells are -.
+- EP is electrically connected to GND inside the package and must be tied to the board ground plane; no stencil/paste recommendation is printed.
+- Abs max VOUT to BYP is +/-0.3 V (p. 5); VREG/VOUT/BYP/REF are each limited to the lesser of VIN (or VREG) and +6 V.
+- Dropout voltage (0.3/0.5 V at 400 mA, 0.6/1.0 V at 800 mA) is specified for VOUT = 5 V only (footnote 3: applies only to VOUT > 4.5 V).
+- Table 2 (p. 4) requires 7.0 uF min effective capacitance for CIN, COUT, and CREG; 10 uF ceramic is recommended on p. 16 (also CBYP/CREF 1 uF typical, 0.1/0.7 uF min).
+- Table 1 p. 4 lists EN logic levels (VIH >= 3.2 V, VIL <= 0.8 V); Fig. 57 (p. 17) shows typical switching thresholds near 1.36 V / 1.16 V at VIN = 5 V with ~200-225 mV hysteresis.
+- VREG also has an internal UVLO (3.1 V rise max, 2.55 V fall min, 210 mV typ hysteresis, p. 3).
+- Table 4 prints Psi-JB (13.3 C/W) and Table 7 prints 15.1 C/W (not Rtheta-JB), so theta_jb is - per forms.md; theta-ja uses Table 4 JEDEC 4-layer board (36.7 C/W).
+- SOIC RD-8-2 order numbers and eval board ADM7150CP-EVALZ are omitted; no reel quantity or HBM ESD voltage is printed.

@@ -1,0 +1,10 @@
+- Source DS20002008F (Rev F, Oct 2022) from distributor es.co.th (microchip.com refuses programs); packing qty per reel is not printed in the datasheet.
+- `CBVAO` variants printed on p.28 are AEC-Q100 automotive qualified; no `differs` key exists for qualification.
+- Absolute max ratings on p.3 list `VDD` as `+14.5V` and "All inputs and outputs w.r.t." `(VSS-0.3V)` to `(VIN+0.3V)`; mapped to `VIN` (`-0.3V..14.5V`) and `VOUT` (`-0.3V..VIN+0.3V`).
+- `operating` min VIN is `max(2.7V, VOUT(MAX)+VDROPOUT(MAX))` per Note 1 (p.3); for 3.3V at 250 mA that exceeds 2.7V.
+- `output_tolerance`: MCP1702T-3302E/CB is the 2.0% standard part (`±0.4%` typ, `±2.0%` at +25°C, `±3.0%` over `-40..+125°C`); widest range `-3.0..3.0%` is entered.
+- `current_limit` is 500 mA typ in Sec. 6.5 text (p.16); `short_current` is 400 mA typ (`IOUT_SC`) in DC Characteristics (p.3).
+- Block diagram (p.2, p.12) shows a PMOS body diode from VOUT to VIN, so `reverse` is `diode` (no prose warning).
+- Temperature table (p.5) mislabels Storage Temperature Range symbol as `TA`; `θJC = 110 C/W` is omitted from `theta_jc_bottom` because SOT-23A-3 has no bottom pad.
+- Recommended power dissipation `PD(MAX) = 253 mW` on p.15 is an example at +40°C ambient, not a 25°C rating (`watts` is `-`).
+- Land pattern C04-2130 Rev B (p.20) prints `X1 = 0.30 mm` (narrower than max lead width `b = 0.51 mm` on p.19) and `Y1 = 1.15 mm` in the MAX column.

@@ -1,0 +1,20 @@
+item,value,case,ambient,packing,differs,page
+maker,AiSHi,,,,,1
+title,"SPECIFICATION - Aluminium Electrolytic Capacitors, Part of RS Series",,,,,1
+document,CRS-ZD-2008227,,,,,1
+revision,01,,,,,1
+date,"August 20,2020",,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/a92d40e0f1dc1f87dbfd4b3c870f37d8.pdf,,,,,-
+sha256,10522446ac57c706e1bfee4b82d79189aef7b372d1e5ea714f6709089d5d2e3f,,,,,-
+pages,21,,,,,-
+title_b,"SPECIFICATION - Aluminium Electrolytic Capacitors, ERS1JM471K20OT (RS Series)",,,,,B1
+document_b,CRS-ZD-24040098,,,,,B1
+revision_b,01,,,,,B1
+date_b,"April 09,2024",,,,,B1
+address_b,https://datasheet.lcsc.com/datasheet/pdf/eb6ced8bf05e46ce168b8bd75583e5aa.pdf,,,,,-
+sha256_b,7f3150533c8394aa733b858f44b2fb95cee7723abe61330d1d08c35a960e0310,,,,,-
+pages_b,18,,,,,-
+number,ERS1JM221G16OT,D10x16,-40C..105C,-,-,10
+number,ERS1KM101G16OT,D10x16,-40C..105C,-,capacitance=100uF volts=100V,10
+number,ERS1JM471K20OT,D13x20,-40C..105C,-,capacitance=470uF volts=63V esr=0.08ohm ripple=1030mA life=10000h,B3
+number,ERS1KM221K20OT,D13x20,-40C..105C,-,capacitance=220uF volts=100V life=10000h,10

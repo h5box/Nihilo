@@ -1,0 +1,7 @@
+- Official Panasonic Industry PDF `AAB8000C177.pdf` (product pages 1-2 dated `28-Jun-19`; legal/precautions pages 3-6 updated `20-Aug-25`). Document B `AAB8000COL10.pdf` (`31-Oct-25`, 1 page) supplies the official OS-CON SMD `Land Pattern` for `C6`.
+- All three listed parts (`20SVPF120M`, `25SVPF47M`, `35SVPF22M`) share size code `C6` (ø6.3 x 5.9 mm, reel ø380, 1000 pcs/reel). Per forms.md section 2, the other three `C6` numbers printed in full on p2 (`16SVPF180M`, `25SVPF56M`, `50SVPF10M`) are also included.
+- Terminal gap `P` on p1 drawing for `C6` is `2.1 mm` (reference). Base clearance under terminals is `0.2 mm max`.
+- `diameter` = `6.3 ± 0.5 mm` (`5.8..6.8`), `height` (`L`) = `5.9 +0.1/-0.4 mm` (`5.5..6.0`), square base `W`/`H` = `6.6 ± 0.2 mm` (`6.4..6.8`), `span` (`C`) = `7.3 ± 0.2 mm` (`7.1..7.5`), terminal width `R` = `0.6..0.8 mm`.
+- Land pattern (`B1`, `C6`): `a` (`land_inner`) = `2.1 mm`, `b` (`land_outer`) = `9.1 mm`, `c` (`land_width`) = `1.6 mm`. `land_length` and `land_centres` are not printed directly, so `-`.
+- Endurance is `+105 C 5000 h, rated voltage applied` (p1). Ripple frequency correction factors on p2 are ranges (`120Hz..1kHz`: 0.05, `1kHz..10kHz`: 0.3, `10kHz..100kHz`: 0.7, `100kHz..500kHz`: 1).
+- Leakage current (`*4: After 2 minutes`, entered as `after=120s`) matches `0.2 CV` for every `C6` part. No surge voltage, cold ESR, or safety vent is specified/present on these SMD solid polymer cans.

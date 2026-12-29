@@ -1,0 +1,9 @@
+- Voltage code `1K` is 100 V (not 80 V, which is `1B`) per section 7 Part No System (page 10 / B11).
+- All four listed order numbers are custom/extended RS-series case sizes not listed in the standard ratings tables of CRS-ZD-2008227 (pp. 12–14), aishi.com/files/RS.pdf, or 3_AiSHi_Full_Catalog.pdf.
+- Document B (CRS-ZD-24040098, 2024-04-09) is AiSHi's individual approval sheet for `ERS1JM471K20OT`, giving exact impedance 0.08 Ω max (20 °C, 100 kHz) and ripple current 1030 mArms (105 °C, 100 kHz). No individual approval sheet was found for `ERS1JM221G16OT`, `ERS1KM101G16OT`, or `ERS1KM221K20OT`, so their `esr` and `ripple` are left `-` rather than copied from different case sizes or distributor pages.
+- `ERS1JM221G16OT`, `ERS1KM101G16OT`, and `ERS1KM221K20OT` values for voltage, capacitance, tolerance, surge voltage, tanδ, endurance, frequency multipliers, safety vent, and dimensions come from CRS-ZD-2008227 (series spec and part-number key); leakage is printed only as the formula `I <= 0.01CV or 3µA (after 2 min)` in CRS-ZD-2008227 §5.1.4, so left `-` in `values.csv`.
+- Low-temperature characteristics are given only as 120 Hz impedance ratios: Z(-25 °C)/Z(+20 °C) ≤ 2 and Z(-40 °C)/Z(+20 °C) ≤ 3 for both 63 V and 100 V (no ohm value, so `esr_cold` is `-`).
+- `leads_down` is 15 mm min for the shorter negative lead; the positive lead extends 4 mm min further (19 mm min total).
+- Safety vent test (§5.3.5) applies to all cans with diameter ≥ Ø8 mm, so `vent` is `yes` for both Ø10 and Ø13.
+- Bulk packing (`O`) gives no bag quantity in either specification.
+- Note that CRS-ZD-2008227 TABLE-2 omits the Z(-40 °C)/Z(+20 °C) row, whereas RS.pdf p. 1 and CRS-ZD-24040098 TABLE-2 (p. B9) print Z(-40 °C)/Z(+20 °C) = 3 for 63 V and 100 V.

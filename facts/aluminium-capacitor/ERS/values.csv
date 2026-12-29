@@ -1,0 +1,54 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,electrolyte,-,-,-,3
+ERS1JM221G16OT,capacitance,-,220,-,uF,-,10
+ERS1KM101G16OT,capacitance,-,100,-,uF,-,10
+ERS1JM471K20OT,capacitance,-,470,-,uF,-,B3
+ERS1KM221K20OT,capacitance,-,220,-,uF,-,10
+all,tolerance,-20,-,20,%,-,4
+ERS1JM221G16OT,esr,-,-,-,ohm,f=100kHz t=20C; impedance,-
+ERS1KM101G16OT,esr,-,-,-,ohm,f=100kHz t=20C; impedance,-
+ERS1JM471K20OT,esr,-,-,0.08,ohm,f=100kHz t=20C; impedance,B3
+ERS1KM221K20OT,esr,-,-,-,ohm,f=100kHz t=20C; impedance,-
+all,esr_cold,-,-,-,ohm,f=- t=-,-
+ERS1JM221G16OT,loss,-,-,0.09,x,f=120Hz,11
+ERS1KM101G16OT,loss,-,-,0.08,x,f=120Hz,11
+ERS1JM471K20OT,loss,-,-,0.09,x,f=120Hz,B3
+ERS1KM221K20OT,loss,-,-,0.08,x,f=120Hz,11
+ERS1JM221G16OT,ripple,-,-,-,mA,f=100kHz t=105C,-
+ERS1KM101G16OT,ripple,-,-,-,mA,f=100kHz t=105C,-
+ERS1JM471K20OT,ripple,-,1030,-,mA,f=100kHz t=105C,B3
+ERS1KM221K20OT,ripple,-,-,-,mA,f=100kHz t=105C,-
+all,ripple_low,-,-,-,A,f=- t=-,-
+ERS1JM221G16OT,ripple_factor,-,0.50,-,x,f=120Hz,11
+ERS1JM221G16OT,ripple_factor,-,0.85,-,x,f=1kHz,11
+ERS1JM221G16OT,ripple_factor,-,0.94,-,x,f=10kHz,11
+ERS1JM221G16OT,ripple_factor,-,1.00,-,x,f=100kHz,11
+ERS1KM101G16OT,ripple_factor,-,0.40,-,x,f=120Hz,11
+ERS1KM101G16OT,ripple_factor,-,0.75,-,x,f=1kHz,11
+ERS1KM101G16OT,ripple_factor,-,0.90,-,x,f=10kHz,11
+ERS1KM101G16OT,ripple_factor,-,1.00,-,x,f=100kHz,11
+ERS1JM471K20OT,ripple_factor,-,0.50,-,x,f=120Hz,B9
+ERS1JM471K20OT,ripple_factor,-,0.85,-,x,f=1kHz,B9
+ERS1JM471K20OT,ripple_factor,-,0.94,-,x,f=10kHz,B9
+ERS1JM471K20OT,ripple_factor,-,1.00,-,x,f=100kHz,B9
+ERS1KM221K20OT,ripple_factor,-,0.50,-,x,f=120Hz,11
+ERS1KM221K20OT,ripple_factor,-,0.85,-,x,f=1kHz,11
+ERS1KM221K20OT,ripple_factor,-,0.94,-,x,f=10kHz,11
+ERS1KM221K20OT,ripple_factor,-,1.00,-,x,f=100kHz,11
+ERS1JM221G16OT,leakage,-,-,-,-,after=-,-
+ERS1KM101G16OT,leakage,-,-,-,-,after=-,-
+ERS1JM471K20OT,leakage,-,-,296.1,uA,after=2min,B3
+ERS1KM221K20OT,leakage,-,-,-,-,after=-,-
+ERS1JM221G16OT,surge,-,79,-,V,-,11
+ERS1KM101G16OT,surge,-,125,-,V,-,11
+ERS1JM471K20OT,surge,-,79,-,V,-,B3
+ERS1KM221K20OT,surge,-,125,-,V,-,11
+ERS1JM221G16OT,life,-,7000,-,h,t=105C,7
+ERS1KM101G16OT,life,-,7000,-,h,t=105C,7
+ERS1JM471K20OT,life,-,10000,-,h,t=105C,B3
+ERS1KM221K20OT,life,-,10000,-,h,t=105C,7
+ERS1JM221G16OT,diameter,-,10,10.5,mm,-,11
+ERS1KM101G16OT,diameter,-,10,10.5,mm,-,11
+ERS1JM471K20OT,diameter,-,13,13.5,mm,-,B3
+ERS1KM221K20OT,diameter,-,13,13.5,mm,-,11
+all,vent,-,yes,-,-,-,8

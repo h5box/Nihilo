@@ -1,0 +1,9 @@
+- Package is SMA / DO-214AC (onsemi CASE 403AE ISSUE O, drawing 98AON13440G, dated 31 AUG 2016, land pattern std. DIOM5025X231M). Pad 1 is cathode (color band), pad 2 is anode.
+- Thermal table (p.2) lists two `RθJA` values: `85 °C/W` on FR-4 25 mm² (5×5 mm) pads (Note 2, first printed, entered in `limits.csv`) and `170 °C/W` on FR-4 4.6375 mm² (2.65×1.75 mm) recommended pads (Note 3).
+- Thermal table gives `ΨJL = 25 °C/W` (Note 3), which is the characterization parameter rather than `RθJL`, so `theta_jl` is left `-`.
+- `IF(AV) = 1.0 A` is rated at `TA = 100 °C` in the Maximum Ratings table (p.2, entered as `amps_temperature=100C where=ambient`); Figure 1 (p.3) plots derating vs. Lead Temperature with knee at ~120 °C.
+- Figure 2 (p.3) x-axis label misprints `VF, Forward Voltage (°C)` instead of `(V)`. Read at 0.01 A (~0.69 V), 0.1 A (~0.805 V), 1 A (~0.97 V). Curve does not explicitly state TJ=25 °C.
+- `IR` table (p.2) specifies `TA = 25 °C` (1.0 µA max) and `TA = 125 °C` (50 µA max); entered as `tj=25C` / `tj=125C` per form rules. Note Figure 4 (p.3) plots `TJ` with typical IR far lower (~0.08 µA at 100% VR, 25 °C).
+- `reverse_curve` is left `-` because S1M is a P-I-N general-purpose rectifier, not a Schottky diode.
+- Land pattern (p.4) prints `land_centres=4.30 mm`, `land_length=2.65 mm`, `land_width=1.75 mm`; `land_outer` (implied 6.95 mm) and `land_inner` (implied 1.65 mm) are not printed. Note p.4 has two notes labeled `E.`.
+- `source.csv` includes all seven S1A–S1M variants sharing CASE 403AE (SMA) with `reel 7500` packing; `ambient` column left `-` since datasheet only gives `TJ` (-55..150 °C) in Absolute Maximum Ratings.
