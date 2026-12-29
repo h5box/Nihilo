@@ -282,9 +282,6 @@ static inline nh_plane nh_channel(const nh_fet *m, double vgs, double vds, int *
  * without rounding. */
 enum { NH_REG_OFF, NH_REG_ON, NH_REG_DROPOUT, NH_REG_LIMIT, NH_REG_FOLDED, NH_REG_SHORTED, NH_REG_FAINT };
 static inline int nh_regulator_zone(const nh_ldo *l, double vin, double vout) {
-    /* One that is off does not hold its output at 0 V, but gives nothing. */
-    if (l->ramp <= 0)
-        return NH_REG_OFF;
     double i = (l->ramp * (l->volts + l->line * (vin - l->volts)) - vout) * l->per_out;
     int zone = NH_REG_ON;
     double drop = (vin - l->dropout_volts - vout) * l->per_drop;
