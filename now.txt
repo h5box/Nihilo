@@ -1,6 +1,6 @@
 m-two-supplies: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blocks/two-supplies fab
-11/178 attacks, about 36 min left, last supply a sags to 2.4V
-attacks: 11 of 178 runs after 3 min, waiting for `supply a falls and rises slowly` (60 s so far), `supply a behind 250mΩ of cable` (55 s so far), `supply a behind 1Ω of cable` (53 s so far) and 1 more
-12/178 attacks, about 42 min left, last supply a behind 1Ω of cable
-attacks: 15 of 178 runs after 4 min, waiting for `supply a falls and rises slowly` (2 min so far), `supply a plugged in under voltage` (50 s so far), `supply a with ripple of 100Hz` (44 s so far) and 1 more
-16/178 attacks, about 40 min left, last supply a with ripple of 1kHz
+89/178 attacks, about 21 min left, last power-loss b 10us after power-up for 1ms
+91/178 attacks, about 21 min left, last power-loss b 43.14us after power-up for 500ms
+94/178 attacks, about 20 min left, last power-loss b 186.1us after power-up for 5ms
+98/178 attacks, about 19 min left, last power-loss b 2.054ms after power-up for 100ms
+100/178 attacks, about 18 min left, last power-loss b 2.071ms after power-up for 20ms
