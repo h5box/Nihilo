@@ -1,6 +1,6 @@
 m-reminder2: judge ebf543610a9f189f8c008693a576c4ebdb2f446d examples/blind/window-reminder fab
-attacks: 22 of 292 runs after 2 min, waiting for `esd +4kV on usb.j.VBUS at rest` (2 min so far), `esd +4kV on usb.j.VBUS while the bus is busy` (2 min so far), `esd -4kV on usb.j.VBUS at rest` (2 min so far) and 1 more
-attacks: 22 of 292 runs after 3 min, waiting for `esd +4kV on usb.j.VBUS at rest` (2 min so far), `esd +4kV on usb.j.VBUS while the bus is busy` (2 min so far), `esd -4kV on usb.j.VBUS at rest` (2 min so far) and 1 more
-attacks: 22 of 292 runs after 3 min, waiting for `esd +4kV on usb.j.VBUS at rest` (3 min so far), `esd +4kV on usb.j.VBUS while the bus is busy` (3 min so far), `esd -4kV on usb.j.VBUS at rest` (3 min so far) and 1 more
-attacks: 22 of 292 runs after 4 min, waiting for `esd +4kV on usb.j.VBUS at rest` (3 min so far), `esd +4kV on usb.j.VBUS while the bus is busy` (3 min so far), `esd -4kV on usb.j.VBUS at rest` (3 min so far) and 1 more
-attacks: 22 of 292 runs after 4 min, waiting for `esd +4kV on usb.j.VBUS at rest` (4 min so far), `esd +4kV on usb.j.VBUS while the bus is busy` (4 min so far), `esd -4kV on usb.j.VBUS at rest` (4 min so far) and 1 more
+firmware gone mad: 33 ways to hold the pins, 528 runs
+20/528 runs, about 10 min left
+40/528 runs, about 10 min left
+60/528 runs, about 8 min left
+firmware gone mad: 0 of 33 runs after 30 s, waiting for `stuffy` (30 s so far)
