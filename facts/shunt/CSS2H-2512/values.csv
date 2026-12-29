@@ -1,0 +1,13 @@
+item,least,typical,most,unit,condition,page
+resistance,-,1.0,-,mohm,-,1
+tolerance,-1,-,1,%,-,1
+drift,-75,-,75,ppm/C,-; including copper terminals,1
+rated_temperature,-,70,-,C,-,1
+rated_where,-,terminal,-,-,-,1
+derating_end,-,170,-,C,-,3
+theta,-,-,-,-,-,-
+overload_watts,-,25,-,W,-; 5 x rated power,1
+overload_time,-,5,-,s,-,1
+pulse_energy,-,-,-,-,-,-
+inductance,-,-,2,nH,-; material type R,1
+thermal_voltage,-,-,-,-,-,-

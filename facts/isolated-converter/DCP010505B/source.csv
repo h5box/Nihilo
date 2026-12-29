@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"DCP01 Series, 1-W, 1000-VRMS Isolated, Unregulated DC/DC Converter Modules",,,,,1
+document,SBVS012,,,,,1
+revision,I,,,,,1
+date,SEPTEMBER 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/dcp010505b.pdf,,,,,-
+sha256,7a75f60c7801126b3081ac861a3c0b910c3cf869ee34c4138a8436dad497cc83,,,,,-
+pages,34,,,,,-
+number,DCP010505BP-U/700,DUA,-40C..100C,reel 700,-,26
+number,DCP010505BP-U,DUA,-40C..100C,tube 25,-,26
+number,DCP010512BP-U,DUA,-40C..100C,tube 25,output_voltage=12V,26
+number,DCP010512BP-U/700,DUA,-40C..100C,reel 700,output_voltage=12V,26
+number,DCP010515BP-U,DUA,-40C..100C,tube 25,output_voltage=15V,27
+number,DCP010515BP-U/700,DUA,-40C..100C,reel 700,output_voltage=15V,27

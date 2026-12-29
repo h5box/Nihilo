@@ -1,0 +1,8 @@
+- Original International Rectifier datasheet `PD-95025A` (12/13/04, 13 pages incl. Infineon notice p.12 and Mouser addendum p.13) downloaded from `evelta.com`; Infineon acquired IR and lists `IRFR5305TRPBF`, `IRFR5305TRLPBF`, `IRFU5305PBF` on p.13 (`IRFU5305PbF` is I-Pak TO-251AA through-hole and excluded).
+- P-channel device: all voltages and currents are written without minus signs per rules (`VDS` 55 V, `ID` 31 A, `VGS(th)` 2.0–4.0 V, etc.).
+- `limits.csv` `amps` and `watts` are `-` because p.1 ratings are at `TC = 25 °C` (`ID = -31 A`, `PD = 110 W`, `ID @ TC=100°C = -22 A`), not `TA = 25 °C`; p.1 prose mentions "up to 1.5 watts" for typical SMD use without `TA` or copper spec. `RθJA` takes `50 C/W` (1" sq FR-4/G-10 PCB mount) over `110 C/W` (socket mount).
+- Other p.1–2 ratings/characteristics: `EAS` 280 mJ (`VDD=-25V, L=2.1mH, RG=25Ω, IAS=-16A`), `EAR` 11 mJ, `IAR` -16 A, `dv/dt` -5.0 V/ns, `ISM` -110 A, `trr` 71/110 ns (typ/max), `Qrr` 170/250 nC (typ/max) at `IF=-16A, di/dt=-100A/µs`; switching times typ `td(on)=14, tr=66, td(off)=39, tf=63 ns`.
+- `IDSS` max is 25 µA (`VDS=-55V, VGS=0V`) and 250 µA (`VDS=-44V, TJ=150°C`); `IGSS` max is ±100 nA (`VGS=±20V`).
+- `source.csv` `packing` is `-`: p.10 shows 13-inch / 16 mm tape & reel outlines for `TR`/`TRL`/`TRR` without printing reel quantities.
+- `pins.csv` lists 4 pads matching D-Pak (TO-252AA) p.8 (`1=G`, `2=D` short trimmed stub, `3=S`, `4=D` thermal pad/tab).
+- No `lands.csv` and all `case.csv` `land_*` are `-`: `PD-95025A` contains no recommended footprint drawing and refers to `#AN-994` (p.2), which was unreachable from distributor mirrors (`newark.com` HTTP/2 reset; `infineon.com` WAF).

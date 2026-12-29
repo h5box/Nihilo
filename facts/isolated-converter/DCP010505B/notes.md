@@ -1,0 +1,9 @@
+- `source.csv` lists active 5-V-input single-output `SOP (DUA)` variants (`.B`/`E4` plating variants, `PDIP (NVA)`, dual-output `DB`, and 15-V/24-V-input models omitted). Package option addendum dated 9-Nov-2025 (p.26–29); package materials dated 10-Aug-2026 (p.30–31).
+- `isolation` is `-` because Rev I only prints a 1-second flash test (`1 kVrms`, `dV/dt` max `500 V/s`, leakage max `30 µA`, p.6), no 60-second test; continuous working voltage is `60 VDC` / `42.5 VAC` (operational isolation only, not reinforced).
+- `accuracy` `-5%..+5%` is converted from `4.75–5.25 V` at `75%` load (p.3; no 100% load min/max spec; Fig 6-6 shows typ ~4.78 V at 100% load).
+- Below `10%` load, output can rise up to double the nominal voltage (p.14 §7.3.6 recommends a 250-Ω pre-load for DCP010505BP). `line_regulation` `1%` typ / `15%` max (p.6) omits the `/ % change of VS` denominator in Rev I.
+- `drift` is `-40°C..25°C` (`0.046 %/°C`, first printed); `25°C..100°C` is `0.016 %/°C` typ (p.6).
+- `frequency` is switching frequency `400 kHz` (p.14); internal oscillator `fOSC` is `800 kHz` typ (p.6, `fSW = fOSC/2`). `ripple` `20 mVpp` typ at `COUT = 1 µF`, `50%` load (p.6); Fig 6-3 shows ~50 mVpp at 100% load (1 µF ceramic, 20 MHz BW).
+- `short` is `-` (p.1 lists short-circuit protection and p.6/p.14 describe thermal shutdown cycling at `150°C`, but no short-circuit duration is specified). Recommended `CIN = 2.2 µF`, `COUT = 1.0 µF` low-ESR ceramic (p.16, p.18); no max load capacitance is stated.
+- `SYNCOUT` (pin 8) is an unrectified transformer output (p.4), typed `output`; `SYNCIN` (pin 14) max recommended voltage 3.0 V, stray cap ≤ 3 pF (p.6, p.14).
+- `DUA` (R-PDSO-G7/14, p.32): `body_across` `6.10..7.11 mm` excludes mold flash (lead-shoulder width is `7.62..8.26 mm`). `lands.csv` uses top-view PCB layout with origin at pad 1; row center-to-center `11.18 - 1.95 = 9.23 mm`; pad 2–5 uses exact `7.62 mm` from `15.24 - 2×2.54` (TI prints `0.300 (7,63)` rounded).

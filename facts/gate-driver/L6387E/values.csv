@@ -1,0 +1,45 @@
+item,least,typical,most,unit,condition,page
+outputs,-,2,-,x,-,5
+arrangement,-,half-bridge,-,-,-,1
+control,-,two,-,-,-,1
+inverted,-,none,-,-,-,8
+interlock,-,yes,-,-,-,8
+dead_time,-,-,-,-,rdt=-,-
+source_current,300,400,-,mA,-; VIN=Vih tp<10us,6
+sink_current,450,650,-,mA,-; VIN=Vil tp<10us,6
+pullup_ohms,-,-,-,-,-,-
+pulldown_ohms,-,-,-,-,-,-
+rise_time,-,50,-,ns,cl=1000pF,6
+fall_time,-,30,-,ns,cl=1000pF,6
+delay_on,-,110,-,ns,-; VOUT=0V,6
+delay_off,-,105,-,ns,-; VOUT=0V,6
+delay_match,-,-,-,-,-,-
+boot_lockout_rise,-,-,-,-,-,-
+boot_lockout_fall,-,-,-,-,-,-
+boot_lockout_hysteresis,-,-,-,-,-,-
+boot_operating,-,-,17,V,-; VBS=VBOOT-VOUT,4
+supply_current,-,250,320,uA,-; VCC=15V,6
+boot_current,-,-,100,uA,-; HVG ON,6
+boot_diode,-,yes,-,-,-; DMOS with series diode Rdson=125ohm typ,6
+boot_diode_voltage,-,-,-,-,if=-,-
+input_high,3.6,-,-,V,pin=LIN/HIN vcc=15V,7
+input_low,-,-,1.5,V,pin=LIN/HIN vcc=15V,7
+input_rise,-,-,-,-,pin=LIN/HIN vcc=-,-
+input_fall,-,-,-,-,pin=LIN/HIN vcc=-,-
+input_ohms,-,-,-,-,pin=LIN/HIN,-
+input_pull,-,down,-,-,pin=LIN/HIN,1
+input_current,-,50,70,uA,pin=LIN/HIN; VIN=15V Iih,7
+lockout_rise,5.5,6,6.5,V,-,6
+lockout_fall,5,5.5,6,V,-,6
+lockout_hysteresis,-,0.5,-,V,-,6
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=LIN,4
+counts_from,-,VCC,-,-,pin=HIN,4
+counts_from,-,VCC,-,-,pin=LVG,4
+counts_from,-,VBOOT,-,-,pin=OUT,4
+counts_from,-,VBOOT,-,-,pin=HVG,4

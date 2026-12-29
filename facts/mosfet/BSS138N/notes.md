@@ -1,0 +1,9 @@
+- PDF has 10 pages: pages 1-9 are Infineon Rev. 2.86 (2012-04-17), page 10 is Mouser distributor sheet (BSS138N H6327, BSS138N H6433, SP000919330).
+- No document number is printed. VDS=60V is in Product Summary (p1); V(BR)DSS min 60 V is in Static characteristics (p2).
+- source.csv ambient is `-` because p1 only lists Tj, Tstg (-55 to 150 C), not an ambient operating temperature rating.
+- RthJA is printed in K/W (max 350 K/W, minimal footprint, p2), equivalent to 350C/W.
+- RDS(on) has two rows for VGS=4.5V: ID=0.03A (typ 3.3, max 4.0 ohm, printed first and entered) and ID=0.19A (typ 3.5, max 6.0 ohm).
+- Hot RDS(on), EAS, RG(int), RthJC, RthJL, and ID at TC=25C are not given in tables (hot RDS(on) only in Fig. 9 curve, p6).
+- Reverse diode also gives IS,pulse max 0.92 A, trr typ 9.1 / max 14.5 ns, Qrr typ 3.3 / max 5 nC (VR=30 V, IF=0.23 A, diF/dt=100 A/us, p3).
+- ESD sensitivity (p1): JESD22-A114 (HBM) Class 0 (<250 V); p1 symbol shows no gate protection diode.
+- Footprint (p8) gives pad size 0.9 x 0.8 mm, inner gap 1.1 mm across, and 1.2 mm gap between pads 1 and 2 (implying 2.0 mm vs 1.9 mm package pin spacing); land_pitch, land_centres, land_outer, and lead_length are not printed.

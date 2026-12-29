@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,International Rectifier,,,,,1
+title,IRFR5305PbF IRFU5305PbF HEXFET Power MOSFET,,,,,1
+document,PD-95025A,,,,,1
+revision,A,,,,,1
+date,12/13/04,,,,,1
+address,https://evelta.com/content/datasheets/066-IRFR5305TRPBF.pdf,,,,,-
+sha256,10c466443f701179ce1006e44eb99598dc360060d9c5897dc9236ea4aeec0044,,,,,-
+pages,13,,,,,-
+number,IRFR5305TRPBF,DPAK,-,-,-,13
+number,IRFR5305PbF,DPAK,-,-,-,1
+number,IRFR5305TRLPBF,DPAK,-,-,-,13

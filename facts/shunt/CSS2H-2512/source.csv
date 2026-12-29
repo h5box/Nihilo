@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,Model CSS2H-2512 Series Current Sense Resistor,,,,,1
+document,-,,,,,-
+revision,05/23,,,,,4
+date,05/23,,,,,4
+address,https://datasheet.lcsc.com/datasheet/pdf/a6f99a15af565b9659169ecb5d6efdf7.pdf?productCode=C4175647,,,,,-
+sha256,06e774753e6c672240cc420b8b2a98ddc62ccd1a15280ec34a0f39adcf0582b7,,,,,-
+pages,5,,,,,-
+number,CSS2H-2512R-1L00F,2512,-55C..170C,reel 3000,-,1
+number,CSS2H-2512C-000,2512,-55C..170C,reel 3000,resistance=0ohm,1
+number,CSS2H-2512K-4L00F,2512,-55C..170C,reel 3000,resistance=4mohm,1
+number,CSS2H-2512K-5L00F,2512,-55C..170C,reel 3000,resistance=5mohm,1
