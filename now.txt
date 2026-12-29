@@ -1,6 +1,6 @@
 m-two-supplies: judge 5d941a8450ad7f9b04ea345bd76bac522f54c875 examples/blocks/two-supplies fab
-test plan: whether good boards come up: 125 of 128 runs
-test plan: whether good boards come up: 126 of 128 runs
-test plan: whether good boards come up: 127 of 128 runs
-test plan: 4 of 138 good boards, about 15 min left
-test plan: 9 of 138 good boards, about 14 min left
+test plan: 30 of 201 faulty boards, about 13 min left
+test plan: 33 of 201 faulty boards, about 14 min left
+test plan: 36 of 201 faulty boards, about 15 min left
+test plan: 38 of 201 faulty boards, about 17 min left
+test plan: 40 of 201 faulty boards, about 16 min left
