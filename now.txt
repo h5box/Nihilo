@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-482/638 attacks, about 47 min left, last stimulus imu.accel_bias at -4
-attacks: 483 of 638 runs after 2.5 h, waiting for `stimulus imu.accel_bias from end to end` (69 s so far), `stimulus imu.gyro_bias at -4` (48 s so far), `stimulus imu.gyro_bias at 4` (32 s so far) and 1 more
-484/638 attacks, about 46 min left, last stimulus imu.gyro_bias at -4
-487/638 attacks, about 45 min left, last stimulus imu.gyro_bias from end to end
-493/638 attacks, about 43 min left, last stimulus imu.noise at 3
+558/638 attacks, about 22 min left, last stimulus s8.torque at -10
+560/638 attacks, about 21 min left, last stimulus s8.low at 135.9
+565/638 attacks, about 20 min left, last stimulus s9.torque at -10
+568/638 attacks, about 19 min left, last stimulus s9.high at 79.51
+573/638 attacks, about 17 min left, last stimulus s10.torque at 10
