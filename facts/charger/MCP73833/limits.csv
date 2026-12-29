@@ -1,6 +1,6 @@
 part,what,pin,low,high,page
 all,amps,,-,1000mA,3
-all,absolute,VDD,-0.3V,7.0V,3
+all,absolute,VDD,-,7.0V,3
 all,absolute,STAT1,-0.3V,-,3
 all,over-supply,STAT1,-,0.3V,3
 all,absolute,STAT2,-0.3V,-,3

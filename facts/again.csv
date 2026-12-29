@@ -114,8 +114,8 @@ h-bridge/AT8236,source.csv,document,confirmed
 ntc/NCP15WF104,source.csv,revision,confirmed
 step-down/LM5017,limits.csv,over-supply BST,confirmed
 aluminium-capacitor/YXJ,values.csv,35YXJ1000M12.5X20: life,corrected
-ntc/NCP15XH103,source.csv,revision,
-ntc/NCP15XH103,case.csv,lead_width,
+ntc/NCP15XH103,source.csv,revision,confirmed
+ntc/NCP15XH103,case.csv,lead_width,confirmed
 ntc/NCU18XH103,source.csv,NCU18XH103F60RB,confirmed
 ntc/NCU18XH103,source.csv,NCU18XH103D6SRB,confirmed
 ntc/NCU18XH103,source.csv,NCU18WB473D6SRB,confirmed
@@ -172,8 +172,8 @@ motor/2237S-CXR,case.csv,lead_length,confirmed
 motor/2237S-CXR,case.csv,body_across,confirmed
 motor/2237S-CXR,case.csv,body_along,confirmed
 motor/2237S-CXR,case.csv,leads_down,confirmed
-motor/LCM1027A2445F,source.csv,revision,
-motor/LCM1027A2445F,case.csv,lead_length,
+motor/LCM1027A2445F,source.csv,revision,confirmed
+motor/LCM1027A2445F,case.csv,lead_length,confirmed
 fan/414F,pins.csv,pad 1,confirmed
 fan/414F,pins.csv,pad 2,confirmed
 fan/414F,limits.csv,amps,confirmed
@@ -286,8 +286,8 @@ efuse/TPS26636,source.csv,TPS26631PWPT,confirmed
 efuse/TPS26636,source.csv,TPS26637PWPR,confirmed
 efuse/TPS26636,values.csv,enable_ohms,confirmed
 efuse/TPS26636,values.csv,lockout_hysteresis,confirmed
-efuse/TPS1663,values.csv,lockout_rise,
-efuse/TPS1663,values.csv,lockout_fall,
+efuse/TPS1663,values.csv,lockout_rise,confirmed
+efuse/TPS1663,values.csv,lockout_fall,confirmed
 efuse/TPS16412,values.csv,fast_trip,corrected
 efuse/TPS16412,values.csv,fast_delay,corrected
 efuse/TPS16412,values.csv,reverse,confirmed
@@ -308,21 +308,21 @@ load-switch/TPS22916,values.csv,TPS22916CNYFPR: on_delay,confirmed
 load-switch/TPS22916,values.csv,TPS22916BYFPR: on_delay,confirmed
 load-switch/TPS22916,case.csv,span_along,confirmed
 load-switch/TPS22916,case.csv,lead_length,confirmed
-load-switch/TPS27S100,values.csv,limit_delay,
-load-switch/TPS27S100,values.csv,shutdown_release,
+load-switch/TPS27S100,values.csv,limit_delay,confirmed
+load-switch/TPS27S100,values.csv,shutdown_release,confirmed
 load-switch/TPS4H160-Q1,values.csv,limit_delay,confirmed
 step-up/TPS61178,values.csv,inductor,confirmed
 step-up/TPS61178,values.csv,enable_open,confirmed
 step-up/TPS61178,lands.csv,pad 6,confirmed
 step-up/TPS61178,lands.csv,pad 7,confirmed
 step-up/TPS61178,lands.csv,pad 8,confirmed
-step-up/TPS61023,values.csv,input_capacitor,
-step-up/TPS61023,values.csv,output_capacitor,
-step-up/TPS61040,values.csv,lockout_rise,
-step-up/TPS61040,values.csv,lockout_fall,
+step-up/TPS61023,values.csv,input_capacitor,corrected
+step-up/TPS61023,values.csv,output_capacitor,corrected
+step-up/TPS61040,values.csv,lockout_rise,confirmed
+step-up/TPS61040,values.csv,lockout_fall,confirmed
 step-up/TPS61085,values.csv,enable_current,confirmed
-step-up/TPS61175,values.csv,quiescent_current,
-step-up/TPS61175,values.csv,output_capacitor,
+step-up/TPS61175,values.csv,quiescent_current,confirmed
+step-up/TPS61175,values.csv,output_capacitor,confirmed
 step-up/TPS61222,source.csv,TPS61220DCKR,confirmed
 step-up/TPS61222,source.csv,TPS61220DCKT,confirmed
 step-up/TPS61222,limits.csv,ambient,confirmed
@@ -341,30 +341,30 @@ step-up/MCP1640,values.csv,on_time_least,confirmed
 step-up/MCP1640,values.csv,input_capacitor,corrected
 step-up/MCP1640,values.csv,output_capacitor,corrected
 step-up/MCP1640,values.csv,counts_from,confirmed
-buck-boost/TPS63051,values.csv,input_capacitor,
-buck-boost/TPS63051,values.csv,output_capacitor,
+buck-boost/TPS63051,values.csv,input_capacitor,confirmed
+buck-boost/TPS63051,values.csv,output_capacitor,confirmed
 buck-boost/TPS63810,values.csv,input_capacitor,confirmed
 buck-boost/TPS63810,values.csv,shutdown_release,confirmed
 buck-boost/TPS63810,case.csv,land_pitch,confirmed
 buck-boost/TPS63810,case.csv,land_length,confirmed
 buck-boost/TPS63810,case.csv,land_width,confirmed
 buck-boost/TPS63810,lands.csv,pads,confirmed
-buck-boost/TPS63802,limits.csv,operating,
-buck-boost/TPS63802,values.csv,output_capacitor,
-linear-regulator/TPS7A24,values.csv,TPS7A2401DBVR: output_voltage,
-linear-regulator/TPS7A24,values.csv,TPS7A2401DBVR: reference_voltage,
+buck-boost/TPS63802,limits.csv,operating,confirmed
+buck-boost/TPS63802,values.csv,output_capacitor,confirmed
+linear-regulator/TPS7A24,values.csv,TPS7A2401DBVR: output_voltage,confirmed
+linear-regulator/TPS7A24,values.csv,TPS7A2401DBVR: reference_voltage,confirmed
 linear-regulator/TPS7A4001,values.csv,current_limit,confirmed
 linear-regulator/TPS7A85,values.csv,output_capacitor,confirmed
-linear-regulator/TPS74401,limits.csv,operating BIAS,
-linear-regulator/TPS74401,values.csv,load_regulation,
+linear-regulator/TPS74401,limits.csv,operating BIAS,confirmed
+linear-regulator/TPS74401,values.csv,load_regulation,confirmed
 linear-regulator/SPX3819,limits.csv,ambient,confirmed
 linear-regulator/TPS783,values.csv,output_tolerance,confirmed
-linear-regulator/TLV1117LV,pins.csv,pads,
-linear-regulator/TLV1117LV,values.csv,output_capacitor,
+linear-regulator/TLV1117LV,pins.csv,pads,confirmed
+linear-regulator/TLV1117LV,values.csv,output_capacitor,confirmed
 cell/INR18650-P26A,source.csv,revision,confirmed
 cell/123,values.csv,discharge_curve,confirmed
-cell/NH12-850,source.csv,document,
-cell/NH12-850,values.csv,discharge_curve,
+cell/NH12-850,source.csv,document,confirmed
+cell/NH12-850,values.csv,discharge_curve,confirmed
 charger/BQ24040,values.csv,slow_current,corrected
 charger/BQ24040,values.csv,end_current,corrected
 charger/BQ24040,values.csv,again_threshold,confirmed
@@ -377,12 +377,12 @@ charger/BQ25306,pins.csv,pad 16,confirmed
 charger/BQ25306,limits.csv,junction,confirmed
 charger/BQ25306,values.csv,slow_threshold,confirmed
 charger/BQ25171,values.csv,dropout,confirmed
-charger/MCP73833,limits.csv,absolute VDD,
-charger/MCP73833,values.csv,output_capacitor,
-charger/BQ24074,values.csv,end_current,
-charger/BQ24074,values.csv,charge_current,
-charger/CN3767,source.csv,CN3767,
-charger/CN3767,values.csv,battery_drain,
+charger/MCP73833,limits.csv,absolute VDD,corrected
+charger/MCP73833,values.csv,output_capacitor,confirmed
+charger/BQ24074,values.csv,end_current,confirmed
+charger/BQ24074,values.csv,charge_current,confirmed
+charger/CN3767,source.csv,CN3767,confirmed
+charger/CN3767,values.csv,battery_drain,confirmed
 charger/CN3765,source.csv,CN3765,confirmed
 charger/CN3765,limits.csv,absolute BAT,confirmed
 charger/CN3765,limits.csv,absolute CSP,confirmed
@@ -400,16 +400,16 @@ cell-protector/BQ77905,values.csv,discharge_trip,confirmed
 cell-protector/BQ77905,values.csv,short_trip,confirmed
 cell-protector/BQ77905,values.csv,output_high_ohms,corrected
 op-amp/LM358B,values.csv,swing_low,confirmed
-op-amp/OPA2188,values.csv,gain,
-op-amp/OPA2188,values.csv,counts_from,
+op-amp/OPA2188,values.csv,gain,confirmed
+op-amp/OPA2188,values.csv,counts_from,confirmed
 op-amp/OPA350,limits.csv,absolute,confirmed
 op-amp/OPA388,pins.csv,pad 3,confirmed
 op-amp/OPA388,pins.csv,pad 4,confirmed
 op-amp/OPA388,limits.csv,over-supply,confirmed
 op-amp/OPA388,values.csv,counts_from,confirmed
 comparator/LM393B,values.csv,output_low,confirmed
-comparator/LM339,source.csv,LM2901DR,
-comparator/LM339,source.csv,LM2901VQDR,
+comparator/LM339,source.csv,LM2901DR,confirmed
+comparator/LM339,source.csv,LM2901VQDR,confirmed
 comparator/TLV3501,pins.csv,pad 1,confirmed
 comparator/TLV3501,pins.csv,pad 3,confirmed
 comparator/TLV3501,limits.csv,over-supply,confirmed
@@ -1122,15 +1122,15 @@ led/19-337,values.csv,19-337C/RSBHGHC-M03/2T:red: intensity,confirmed
 led/19-337,case.csv,lead_width,confirmed
 led/IR333,case.csv,body_along,confirmed
 led/VSMB1940X01,source.csv,VSMB1940X01,confirmed
-pump/NMP015KPDC,values.csv,suction,
-pump/NMP015KPDC,case.csv,NMP015KPDC-M_12V: leads_down,
-pump/NMP015KPDC,case.csv,NMP015KPDC-B_12V: leads_down,
+pump/NMP015KPDC,values.csv,suction,confirmed
+pump/NMP015KPDC,case.csv,NMP015KPDC-M_12V: leads_down,confirmed
+pump/NMP015KPDC,case.csv,NMP015KPDC-B_12V: leads_down,confirmed
 pump/NMS020KPDC,values.csv,suction,confirmed
 choke/ACT1210L,source.csv,document,confirmed
 choke/ACT1210L,case.csv,land_width,confirmed
-choke/ACM12V,source.csv,document,
-choke/ACM12V,values.csv,inductance,
-choke/ACM12V,case.csv,body_across,
+choke/ACM12V,source.csv,document,confirmed
+choke/ACM12V,values.csv,inductance,confirmed
+choke/ACM12V,case.csv,body_across,confirmed
 fuse/0467,values.csv,volts_ac,confirmed
 fuse/0467,case.csv,lead_width,confirmed
 fuse/0453,source.csv,revision,confirmed
