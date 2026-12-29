@@ -583,16 +583,22 @@ fn clamp_above(facts: &Facts, net: NetId, least: f64) -> String {
     }
 }
 
-/// A clamp at the contact takes the spark, a resistor behind it what is left. Says
+/// A clamp at the contact takes the spark, a resistor behind it what is left, or a coil where a load has to be fed. Says
 /// which of them is missing.
 fn against_sparks(facts: &Facts, contact: &str, net: NetId, o: &Overload) -> String {
     const ENOUGH_OHMS: f64 = 100.0;
     let d = facts.d;
     let clamped = d.pins_on(net).any(|(r, _)| d.def(r.part).ratings.esd_contact_volts.is_some());
+    let own = harm::own_diodes(d);
+    let carries = pin_net(d, o).is_some_and(|pin| own.iter().any(|x| x.is_of(o.part) && x.nets().contains(&pin)));
     let resistor = pin_net(d, o).and_then(|pin| {
-        let between = |part: PartId| d.parts[part].pins.contains(&Some(pin)) && d.def(part).class == PartClass::Resistor;
+        let between = |part: PartId, class| d.parts[part].pins.contains(&Some(pin)) && d.def(part).class == class;
         let ohms = |part: PartId| d.parts[part].params.get("value").map_or(0.0, |q| q.value);
-        d.pins_on(net).map(|(r, _)| r.part).find(|p| between(*p) && ohms(*p) >= ENOUGH_OHMS)
+        let enough = |p: &PartId| match carries {
+            true => between(*p, PartClass::Inductor),
+            false => between(*p, PartClass::Resistor) && ohms(*p) >= ENOUGH_OHMS,
+        };
+        d.pins_on(net).map(|(r, _)| r.part).find(enough)
     });
     let resistor = resistor.map(|p| &d.parts[p].path);
     // A wire that slips to the supply beside it burns a clamp for less. Where the pin itself does not stand that supply,
@@ -600,7 +606,11 @@ fn against_sparks(facts: &Facts, contact: &str, net: NetId, o: &Overload) -> Str
     let stands = d.def(o.part).pin(o.subject.rsplit('.').next().unwrap_or("")).and_then(|pin| d.def(o.part).pins[pin].absolute);
     let least = Some(beside(d, net)).filter(|v| stands.is_some_and(|a| a.max > *v)).unwrap_or(0.0);
     let clamp = format!("put {} from {contact} to ground, right at the connector", clamp_above(facts, net, least));
-    let resist = format!("a series resistor of 100 ohm or more between it and {}", o.subject);
+    let resist = match carries {
+        // What a motor takes goes through it as well.
+        true => format!("a ferrite bead or a coil for the current of the load between it and {} (`inductor/ilhb1206`)", o.subject),
+        false => format!("a series resistor of 100 ohm or more between it and {}", o.subject),
+    };
     match (clamped, resistor) {
         (false, Some(r)) => format!("{clamp}; {r} keeps what it leaves away from {}", o.subject),
         (false, None) => format!("{clamp}, and {resist}"),

@@ -77,7 +77,10 @@ def command(verb, commit, words, job):
 run=$(python3 -I -c 'import json, sys; print(next(p["run"] for p in json.load(open(sys.argv[1]))["include"] if p["part"] == sys.argv[2]))' {job}/parts.json "$*") &&
 bash -c "$run\""""
     if verb == "test":
-        return f'{tree} && cargo test --locked --no-fail-fast "$@"'
+        # As in .github/parts.py: this program looks at what clang is asked to do, and nobody is asked for what another test has had made.
+        counts = "nihilo-native" in words and ("firmware_build" in words or "--test" not in words)
+        own = "env -u NIHILO_COMPILED " if counts else ""
+        return f'{tree} && {own}cargo test --locked --no-fail-fast "$@"'
     program = HOME / "bin" / f"nihilo-{commit}"
     return f"""{tree} && {{ [ -x {program} ] || {{ cargo build --release --locked -p nihilo && cp {HOME}/target/release/nihilo {program}; }}; }} &&
 device=$1 && shift && set=() && while [[ "$1" == NIHILO_*=* ]]; do set+=("$1"); shift; done && env "${{set[@]}}" NIHILO_CACHE={HOME}/cache-{commit[:12]} {program} -C "$device" "$@\""""

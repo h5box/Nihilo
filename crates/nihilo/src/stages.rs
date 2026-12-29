@@ -14,7 +14,7 @@ use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
 use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
 use nihilo_lab::kept::{self, Keep, Kept};
-use nihilo_lab::plan::good::every_board;
+use nihilo_lab::plan::good::Starts;
 use nihilo_lab::{RedteamOptions, Watch, coverage_kept, play, redteam_kept, shelf, test_plan_kept, text_of_jig};
 use nihilo_lang::{Project, closest};
 use nihilo_native::session::{Tally, tally};
@@ -523,7 +523,11 @@ fn tested(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], plan: &TestPlan)
     let text = |x: serde_json::Result<String>| x.expect("plain data");
     let plan = text(serde_json::to_string(&TestPlan { notes: Vec::new(), ..plan.clone() }));
     let firmware: Vec<&str> = f.iter().map(|f| &f.sha256[..]).collect();
-    let boards = if every_board() { "every board" } else { "" };
+    let boards = match Starts::asked() {
+        Starts::Every => "",
+        Starts::Few => "few boards",
+        Starts::Compared => "every board",
+    };
     kept::name(&[
         &image.hash,
         &kept::device(&s.design),

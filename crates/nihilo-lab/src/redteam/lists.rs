@@ -210,14 +210,14 @@ impl Facts<'_> {
                 // Its knob does not go below nothing.
                 let set = |volts| Move::Source { part: f.part, element: f.element.clone(), volts };
                 let a = a.at(0.0, f.pull()).at(0.0, set(-f.volts)).at(PLUGS, f.plug());
-                a.at(1.0, f.pull()).at(1.0, set(f.volts)).at(1.0 + PLUGS, f.plug())
+                a.at(1.0, f.pull()).at(1.0, set(f.volts)).at(1.0 + TURNS, f.plug())
             }
             None => {
                 let way_back = self.d.parts[f.part].pins.iter().zip(&self.d.def(f.part).pins).find(|(_, p)| p.kind == PinKind::Ground);
                 let whole = way_back.is_none_or(|(net, _)| *net == Some(self.d.ground));
                 let short = Injection::Source { volts: -f.volts, ohms: f.ohms };
                 let a = a.at(0.0, f.pull()).at(0.0, Move::Inject(f.net, short));
-                let a = a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0, f.plug());
+                let a = a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0 + TURNS, f.plug());
                 let why = "something lies between its other pole and the ground of the device, and a voltage in its inside cannot be turned round";
                 Attack { impossible: (!whole).then(|| why.into()), ..a }
             }
@@ -677,6 +677,8 @@ pub fn shown(bytes: &[u8]) -> String {
 
 /// From a supply that has another voltage to the plug that goes in, s.
 const PLUGS: f64 = 1e-3;
+/// Nobody turns two wires round sooner than that, s, and meanwhile they touch nothing.
+const TURNS: f64 = 1.0;
 
 /// Volts of a contact discharge at the highest level of IEC 61000-4-2.
 pub const HARDEST_SPARK: f64 = 8e3;

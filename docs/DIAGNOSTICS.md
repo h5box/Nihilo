@@ -2526,6 +2526,12 @@ link that carries the camera is told, with its share of the picture, the side at
 a camera on a hand is to see its fingers; a warning when more than half of the picture is closed. Other links, which move, are not judged, nor
 a link that is only a `box`, nor the boards. A camera on a cable stands where its device does, which must have nothing else in it.
 
+### M022 - An opening cannot have this size
+
+`opens rgb 8mm` in `enclosure` gives the opening above one part another size. It is refused where the package has no `opening` upwards or
+several, for the socket of a plug, whose size is that of the plug, for a round one with two numbers, and where it would be smaller than the
+package says: a display would lose its edge, a button would stick. One line for each part is enough.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in
@@ -2903,6 +2909,11 @@ the contact to ground, right at the connector, takes the spark: `diode/esd5z5v0`
 resistor behind it keeps the rest away from the chip. `data.value` and `data.limit` are the
 two numbers.
 
+An output for a motor or a valve has diodes of its own, to ground and to its supply, and a spark finds its way through them, whatever the
+`absolute` volts of the table. It is judged like a protected pin, by the current and the charge in these diodes, less what the load
+sends through them anyhow. A resistor would be in the way of the motor: between the screw and the output belongs a ferrite bead or a
+coil that carries the current of the load, such as `inductor/ilhb1206`, beside the clamp at the screw.
+
 ### R003 - An attack drives something beyond its rating
 
 As S003, but only while somebody does what connectors allow: a contact on ground or on a
@@ -2910,6 +2921,10 @@ supply, a foreign or reversed supply, a hot day. The message names what is overl
 much, whose limit it is, and what helps. An event of less than a second gives its heat and its
 average current over a whole one, because parts need time to get hot; a state in which the
 device is used, such as the hottest day, counts as if it lasted.
+
+A signal with nothing but resistors on its net may be beyond its volts for an instant, as when the zero of an electronic fuse jumps to
+-24 V with a reversed supply and the pins behind 10 kohm follow 0.1 us later. That is no damage if the resistors let no more current and
+no more charge through than the `esd-hbm` that the package names. A part whose package names none is not spared.
 
 A cable that is plugged in with the voltage already on it swings against ceramic capacitors, up to
 twice the supply. The cable is taken for 1 uH, an estimate. From 12 V on this counts as damage. At 5 V
@@ -3583,10 +3598,9 @@ expects what the device says or shows.
 
 ### Q016 - A few good boards do not speak for all
 
-Only where `NIHILO_EVERY_BOARD=1` is set. From the firmware on, the limits of the test come from a few good boards and their opposites, because
-a second of a device at work may take minutes to simulate. With this set all boards start, and one of them reads something that the
-limits of the few would refuse. The message names the step and the reading. Nothing is wrong with the device: the test would throw good
-boards away, and the reason is in Nihilo. Report it with the project.
+Only where `NIHILO_EVERY_BOARD=1` is set. `NIHILO_FEW_BOARDS=1` has the limits of the test come from a few good boards and their opposites from
+the firmware on. Here all boards start, and one of them reads something that the limits of the few would refuse. The message names the step
+and the reading. Nothing is wrong with the device: plan its test with all boards, as without either word.
 
 ## Bodies and joints
 

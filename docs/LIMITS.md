@@ -364,11 +364,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   something. Plug a finished device into its real cable once: an open wire of RS-485 may stay unseen.
 - **No jig has held a board**, and `test.py` was tried with simulated boards only. Its limits come from assumed tolerances, and the diodes in all
   chips are held against one model: a step that fails at every board may be a wrong limit. Its contacts suit a jig, not a machine with flying probes.
-- **From the firmware on the limits of the test** come from a few good boards and their opposites (22 where all would be 512), twice as wide as those
-  lie apart. That refuses a good board now and then: in trials with effects that add up, at most about 4 in 100 000 for each number. Two tolerances
-  that act on each other are in no such figure. A part that complains on good boards only when several values are unlucky at once (`Q013`) may
-  complain on none of the few. The hint that a test point would pay (`Q014`) counts with the wider limits,
-  and stays away where it would only just have come. `NIHILO_EVERY_BOARD=1` has all of them start, and says so (`Q016`) where the few do not speak for all.
+- **`NIHILO_FEW_BOARDS=1`** starts only a few good boards and their opposites when a test is planned (22 of 512), which takes a fraction of the
+  time, and asks for twice what they lie apart. Use it to look at a plan, not to order by: its limits let pass a sensor that is 5 degrees off, a
+  good board beyond a threshold of the firmware that none of the few gets to is refused, `Q013` and `Q014` are told less often.
+  `NIHILO_EVERY_BOARD=1` has all start and tells where the few would refuse one (`Q016`). Without either all start.
 - **CAN FD in the production test** through an adapter that is a serial port (slcan) has 2 or 5 Mbit/s for the data and no other rate; `test.py` says
   so when it begins. An adapter that Linux shows as a network has all.
 - **Pairs** get their impedance from a computed field, within 1 % of published solutions; no test strip was measured.
@@ -410,7 +409,7 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **A machine in a machine** is checked as one whole, and scenarios of the inner one are not played. What a level takes from
   outside is the sum of the `supply-current` of its units, as if all took it at once; losses in cables are not in it. All its boards are
   played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and never played in full. On 28 December its
-  scenario passed in the small form of the whole machine, which no command makes yet, 66 s for its 6: all sixty are read after 2.6 s and
+  scenario passed in the small form of the whole machine, which no command makes yet, 66 to 87 s for its 6 in five runs on one quiet core: all sixty are read after 2.6 s and
   the hottest is named. For four of the modules that form agrees with the full circuit
   (`boards_on_one_line_answer_as_in_full` in nihilo-native).
 - **Shapes in the page of a machine** have at most 25,000 triangles each. A finer one, such as a skin from a scanner, is drawn with fewer, and `nihilo view` says which and by how

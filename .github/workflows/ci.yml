@@ -97,8 +97,6 @@ jobs:
       NIHILO_PYTHON: ${{ github.workspace }}/.venv/bin/python
       # One for all tests of a machine: with one each they compile the same simulator hundreds of times.
       NIHILO_COMPILED: /home/runner/kept
-      # Once a day all good boards of the templates' production tests start, and are held against the few that speak for them.
-      NIHILO_EVERY_BOARD: ${{ github.event_name == 'schedule' && startsWith(matrix.part, 'templates') && '1' || '0' }}
     steps:
       - uses: actions/checkout@v6
       # The mirrors are slow at times, so what has come once is kept for a month.
