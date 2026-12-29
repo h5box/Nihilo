@@ -1,6 +1,6 @@
 router-slow-n: test a76448a7b59acc675fd4856e192724a384fe9a86 -p nihilo
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 124.03s
-     Running tests/examples.rs (/opt/nihilo-worker/target/debug/build/nihilo/0b91437aa828e079/out/examples-0b91437aa828e079)
-running 2 tests
-test every_blind_example_still_plays ... ok
-test no_example_has_errors has been running for over 60 seconds
+test every_pin_says_whether_it_may_stay_open ... ignored, a law after the sixth train: until then packages arrive that were written without the word
+test every_order_belongs_to_one_package ... ok
+test limits::what_the_two_readers_can_differ_in ... ok
+test every_land_pattern_can_be_made ... ok
+test limits::two_readers_agree_about_the_limits ... ok
