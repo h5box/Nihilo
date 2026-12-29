@@ -2623,6 +2623,10 @@ enclosure, leave no copper below it on either side of the board, and cut slots a
 left the firmware can take off, by as much as a finished device reads too high beside a good
 thermometer after an hour.
 
+`nihilo fab --draft` tells it for each scenario by itself, before anything is judged: `warmth  env reads too high .. left-alone 4.0 K`. Whoever
+wrote the scenarios knows which of them is an ordinary day. They are played as fast as for a page; those of more than 60 s and those that are
+`seldom` are left out, and the air stands still.
+
 A thermometer that is there for the heat of a part, such as the one of a heated bed or of a transistor, is told by
 `place SENSOR feels PART`. Then nothing is said, as long as that part gives off heat in some scenario.
 

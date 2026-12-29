@@ -1,8 +1,9 @@
 //! Work that is cut into pieces for the processors that have nothing to do. How many there are changes the time it takes and nothing else.
 
 use std::num::NonZero;
-use std::sync::OnceLock;
-use std::sync::atomic::{AtomicIsize, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicUsize, Ordering};
+use std::sync::{Arc, OnceLock};
+use std::time::Duration;
 
 /// Processors without work. Whoever asks is at work, so with one of them there is nobody else.
 fn idle() -> &'static AtomicIsize {
@@ -81,6 +82,38 @@ pub fn both<A: Send, B: Send>(a: impl FnOnce() -> A + Send, b: impl FnOnce() -> 
     })
 }
 
+/// `first`, and `then` as well if that is `wanted` by what came of it. As soon as a processor is idle `then` is begun beforehand. It hears by
+/// its flag when nobody wants it any more, and may return whatever it has.
+pub fn ahead<A, B: Send>(
+    first: impl FnOnce() -> A,
+    wanted: impl FnOnce(&A) -> bool,
+    then: impl Fn(&Arc<AtomicBool>) -> B + Sync,
+) -> (A, Option<B>) {
+    const LOOKS_EVERY: Duration = Duration::from_millis(50);
+    let (stop, taken) = (Arc::new(AtomicBool::new(false)), AtomicBool::new(false));
+    // Whoever is first does it, and nobody else.
+    let mine = || !taken.swap(true, Ordering::Relaxed);
+    std::thread::scope(|s| {
+        let beforehand = s.spawn(|| {
+            while !taken.load(Ordering::Relaxed) {
+                if let Some(_held) = helper() {
+                    return mine().then(|| then(&stop));
+                }
+                std::thread::park_timeout(LOOKS_EVERY);
+            }
+            None
+        });
+        let a = first();
+        let wanted = wanted(&a);
+        stop.store(!wanted, Ordering::Relaxed);
+        let own = mine().then(|| wanted.then(|| then(&stop))).flatten();
+        beforehand.thread().unpark();
+        let _held = waiting();
+        let other = beforehand.join().unwrap_or_else(|why| std::panic::resume_unwind(why));
+        (a, own.or(other).filter(|_| wanted))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -93,6 +126,23 @@ mod tests {
         assert_eq!(sums, right);
         assert!(each(&[] as &[u8], |x| *x).is_empty());
         assert_eq!(both(|| 1, || "two"), (1, "two"));
+    }
+
+    #[test]
+    fn what_was_begun_beforehand_counts_only_if_it_is_wanted() {
+        for wanted in [false, true] {
+            for pause in [0, 120] {
+                let first = || std::thread::sleep(Duration::from_millis(pause));
+                // It would never end by itself if nobody told it.
+                let then = |stop: &Arc<AtomicBool>| {
+                    while !wanted && !stop.load(Ordering::Relaxed) {
+                        std::thread::yield_now();
+                    }
+                    7
+                };
+                assert_eq!(ahead(first, |()| wanted, then), ((), wanted.then_some(7)));
+            }
+        }
     }
 
     #[test]

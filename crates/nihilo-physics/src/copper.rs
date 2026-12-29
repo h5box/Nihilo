@@ -6,6 +6,7 @@ use crate::load::{Flow, Over, currents, share};
 use crate::network::Network;
 use crate::sheet::{Groups, Lattice, Sheet};
 use crate::stack::{Foil, foils};
+use nihilo_geom::share;
 use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, intersect, place, point_segment};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
@@ -38,14 +39,16 @@ const NEAR_HOLE_MM: f64 = 0.5;
 /// Volts are lost at once, so a busy second counts for them like a scenario. Copper takes
 /// longer to get warm: what it carries in such a second is told apart.
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
-    let worst = |(net, flows): (NetId, Vec<Flow>)| {
+    let worst = |(net, flows): &(NetId, Vec<Flow>)| {
+        let (net, copper) = (*net, NetCopper::new(d, l, *net, CELL_MM));
         let thin = (d.nets[net].kind == NetKind::Signal).then(|| thinnest(d, l, net));
         let one = |f: &Flow| {
             // Nearly all signals carry far too little for any copper there is.
             if thin.is_some_and(|width| judge::stays_cool(d, through(f), width)) {
                 return None;
             }
-            let r = Rail::new(d, l, net, &loads(f))?.report(CELL_MM);
+            let rail = Rail::new(d, l, net, &loads(f))?;
+            let r = rail.report_on(&Mesh::on(&rail, copper.cut()));
             let r = RailDrop { paths: f.paths, ..r };
             Some(match f.over {
                 Over::Scenario => r,
@@ -62,7 +65,7 @@ pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
                 },
             })
         };
-        let all = flows.iter().filter_map(one).reduce(|a, b| {
+        let all = share::each(flows, one).into_iter().flatten().reduce(|a, b| {
             let mut worst = if b.worst_volts > a.worst_volts { b } else { a };
             worst.tightest = [a, b].into_iter().filter_map(|r| r.tightest).min_by(|x, y| spare(d, net, x).total_cmp(&spare(d, net, y)));
             let dense = if judge::warmth(d, &b) > judge::warmth(d, &a) { b } else { a };
@@ -81,7 +84,8 @@ pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
         let heat = |v: Option<ViaLoad>| v.map_or(0.0, |v| judge::via_load(d, &v));
         Some(if heat(all.second_via) > heat(all.via) { all } else { RailDrop { second_via: None, ..all } })
     };
-    currents(d, runs).into_iter().filter_map(worst).collect()
+    let nets: Vec<_> = currents(d, runs).into_iter().collect();
+    share::each(&nets, worst).into_iter().flatten().collect()
 }
 
 /// The same rails with the temperature that their copper really gets on this board, wherever the
@@ -93,14 +97,15 @@ pub fn warmed(d: &Design, l: &Layout, runs: &[SimReport], mut rails: Vec<RailDro
         if doubtful.is_empty() {
             continue;
         }
-        let (mut nets, mut heats) = (Vec::new(), Vec::new());
-        for (net, flows) in currents(d, runs) {
-            let flows = flows.iter().filter(|f| lasting || f.over == Over::Scenario);
-            let warm = flows.filter(|f| doubtful.contains(&net) || !judge::stays_cool(d, through(f), thinnest(d, l, net)));
-            nets.push(net);
-            heats.push(warmest_everywhere(warm.map(|f| copper_heat_at(d, l, net, &loads(f)))));
-        }
-        for (net, kelvin) in nets.into_iter().zip(by_currents(d, l, &heats)) {
+        let nets: Vec<_> = currents(d, runs).into_iter().collect();
+        let heat = |(net, flows): &(NetId, Vec<Flow>)| {
+            let (copper, thin) = (NetCopper::new(d, l, *net, CELL_MM), OnceLock::new());
+            let warm = |f: &&Flow| doubtful.contains(net) || !judge::stays_cool(d, through(f), *thin.get_or_init(|| thinnest(d, l, *net)));
+            let flows: Vec<&Flow> = flows.iter().filter(|f| lasting || f.over == Over::Scenario).filter(warm).collect();
+            warmest_everywhere(share::each(&flows, |f| copper_heat_in(&copper, &loads(f))).into_iter())
+        };
+        let heats = share::each(&nets, heat);
+        for (net, kelvin) in nets.iter().map(|x| x.0).zip(by_currents(d, l, &heats)) {
             for r in rails.iter_mut().filter(|r| r.net == net && doubtful.contains(&net)) {
                 *(if lasting { &mut r.second_solved_kelvin } else { &mut r.solved_kelvin }) = Some(kelvin);
             }
@@ -166,7 +171,8 @@ pub fn copper_heat(d: &Design, l: &Layout, runs: &[SimReport], lasting: bool) ->
             most.extend(more.then_some((net, flow)));
         }
     }
-    let mut out: Vec<CopperHeat> = most.iter().flat_map(|(net, flow)| warmed_copper(d, l, *net, flow, 1.0)).collect();
+    let most: Vec<(NetId, Flow)> = most.into_iter().collect();
+    let mut out = share::each(&most, |(net, flow)| warmed_copper(d, l, *net, flow, 1.0)).concat();
     for (r, share) in seldom.iter().filter_map(|r| Some((r, share(d, r)?))) {
         let own = strongest(d, std::iter::once(*r), |over| over == Over::Scenario);
         out.extend(own.iter().flat_map(|(net, flow)| warmed_copper(d, l, *net, flow, share)));
@@ -188,7 +194,8 @@ pub fn copper_heat_once(d: &Design, l: &Layout, runs: &[SimReport], scenario: &s
             most.extend(more.then_some((net, own)));
         }
     }
-    most.iter().flat_map(|(net, (flow, share))| warmed_copper(d, l, *net, flow, *share)).collect()
+    let most: Vec<(NetId, (Flow, f64))> = most.into_iter().collect();
+    share::each(&most, |(net, (flow, part))| warmed_copper(d, l, *net, flow, *part)).concat()
 }
 
 /// The largest current of every net among those that are asked for.
