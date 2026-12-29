@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Vishay,,,,,1
+title,High Current Density Surface Mount TMBS (Trench MOS Barrier Schottky) Rectifier Ultra Low VF = 0.453 V at IF = 5 A,,,,,1
+document,89006,,,,,1
+revision,07-Jan-2021,,,,,1
+date,07-Jan-2021,,,,,1
+address,https://www.vishay.com/docs/89006/v10p10.pdf,,,,,-
+sha256,a373079249334747de8d3875cb462f4fec43eef91f0d27de223b0170f312cf12,,,,,-
+pages,5,,,,,-
+number,V10P10-M3/86A,SMPC,-,reel 1500,-,2
+number,V10P10HM3_A/H,SMPC,-,reel 1500,-,2
+number,V10P10-M3/87A,SMPC,-,reel 6500,-,2
+number,V10P10HM3_A/I,SMPC,-,reel 6500,-,2

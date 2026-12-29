@@ -1,0 +1,19 @@
+item,least,typical,most,unit,condition,page
+diodes,-,1,-,x,-,1
+arrangement,-,single,-,-,-,1
+amps_temperature,-,125,-,C,where=lead; Fig. 1 cathode band terminal,3
+surge_time,-,10,-,ms,-,1
+forward,-,0.512,-,V,if=5A,2
+forward,-,0.625,0.68,V,if=10A,2
+forward_curve,-,0.31,-,V,if=0.1A; Fig. 3 TJ=25C,3
+forward_curve,-,0.39,-,V,if=1A; Fig. 3 TJ=25C,3
+forward_curve,-,0.62,-,V,if=10A; Fig. 3 TJ=25C,3
+reverse,-,7.1,-,uA,vr=70V tj=25C,2
+reverse,-,4.5,-,mA,vr=70V tj=125C,2
+reverse,-,30.4,150,uA,vr=100V tj=25C,2
+reverse,-,10.4,20,mA,vr=100V tj=125C,2
+reverse_curve,-,4.8,-,uA,tj=25C vr=20V; Fig. 4 20% VRRM,3
+reverse_curve,-,2.8,-,mA,tj=125C vr=20V; Fig. 4 20% VRRM,3
+capacitance,-,-,-,F,vr=-,-
+recovery,-,-,-,s,-,-
+theta_jl,-,3,-,C/W,-,2

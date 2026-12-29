@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,STMicroelectronics,,,,,1
+title,STPS15L45C 2 x 7.5 A - 45 V low drop power Schottky rectifier,,,,,1
+document,DS2653,,,,,1
+revision,5,,,,,1
+date,August 2019,,,,,1
+address,https://5.imimg.com/data5/FA/CU/ND/GLADMIN-236180/stmicroelectronics-schottky-rectifier-diode-45-v-1-ma-surface-mount-dpak-to-252-.pdf,,,,,-
+sha256,e900e806107a03860e3a2b7dbdf24419722e9945d9838c566007d0c15f19992a,,,,,-
+pages,10,,,,,-
+number,STPS15L45CBY-TR,-,-,-,-,-
+number,STPS15L45CB-TR,DPAK,-,reel 2500,-,8
+number,STPS15L45CB,DPAK,-,tube 75,-,8

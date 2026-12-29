@@ -1,0 +1,16 @@
+item,least,typical,most,unit,condition,page
+diodes,-,2,-,x,-,1
+arrangement,-,common-cathode,-,-,-,1
+amps_temperature,-,140,-,C,where=case,2
+surge_time,-,10,-,ms,-,2
+forward,-,-,0.52,V,if=7.5A;tj=25C pulse tp=380us duty<2% per diode,2
+forward,-,-,0.60,V,if=12A;tj=25C pulse tp=380us duty<2% per diode,2
+forward,-,-,0.64,V,if=15A;tj=25C pulse tp=380us duty<2% per diode,2
+forward_curve,-,-,-,V,if=-,-
+reverse,-,-,500,uA,vr=45V tj=25C;VR=VRRM pulse tp=5ms duty<2% per diode,2
+reverse,-,60,120,mA,vr=45V tj=125C;VR=VRRM pulse tp=5ms duty<2% per diode,2
+reverse_curve,-,16,-,uA,tj=25C vr=9V;per diode,5
+reverse_curve,-,1.76,-,mA,tj=100C vr=9V;per diode,5
+capacitance,-,-,-,F,vr=-,-
+recovery,-,-,-,s,-,-
+theta_jl,-,-,4,C/W,;Rth(j-c) per diode; total 2.4 C/W,2

@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+DFE322520FD-2R2M=P2,amps,,-,2900mA,2
+DFE322520FD-2R2M=P2,peak-amps,,-,5000mA,2
+DFE322520FD-1R0M=P2,amps,,-,4100mA,B2
+DFE322520FD-1R0M=P2,peak-amps,,-,7500mA,B2
+all,volts,,-,20V,2
+all,ambient,,-40C,125C,2

@@ -1,0 +1,8 @@
+- `source.csv`: `diodes.com/robots.txt` disallows `/assets/Datasheets/`, so mirror `https://www.infinite-electronic.pl/datasheet/68-PDS5100-13.pdf` (`DS30483 Rev. 13 - 2`, Oct 2015, 6 pp) was used. `ambient` is `-` because only `TJ` (`-65..+150C`) is printed.
+- `pins.csv`: `PowerDI5` has two anode pins (must be tied together on PCB per p.1) mapped to pads `1,2` (`A`), and the bottomside heatsink/cathode tab mapped to `EP` (`K`).
+- `limits.csv`: `theta-ja` is `90C/W` (first printed, Note 5: FR-4 2 oz Cu min pad); Polyimide 2 oz Cu min pad is `70C/W` (Note 6) and large pad (9.4x7.2 mm cathode, 2.7x1.6 mm anode) is `50C/W` (Note 7). `theta_jl` is `RthetaJS` `2.6 C/W` max (p.2).
+- `values.csv`: `amps_temperature` is `12.5C` (`where=ambient`) from Fig. 6 Note 7 curve (p.3); Note 5 FR-4 min-pad curve starts at ~3.1 A at 0C. Electrical table (p.2) specifies `TS` (soldering point) rather than `TJ`.
+- `values.csv`: `forward_curve` read from Fig. 2 `TJ=25C` curve at 0.05/0.5/5 A (`0.33/0.44/0.73 V`; note `TJ=-65C` crosses above `25C` near 3 A). `reverse_curve` at 20 V read from Fig. 3 (`0.5 uA`, `25C`) and Fig. 4 (`0.14 mA`, `100C`).
+- `values.csv`: `capacitance` is `-` because no table value is printed (Fig. 5 plots ~315 pF at 0 V to ~55 pF at 40 V, f=1 MHz). `VR(RMS)` is `71 V` and `V(BR)R` is `100 V` min at `IR=200 uA` (p.2).
+- `case.csv`: `PowerDI5` (p.5) also lists `L1 = 0.50/0.57/0.65 mm` (lead protrusion), `W = 1.10/1.255/1.41 mm` (pad-to-heatsink gap), `A1 = 0.00..0.05 mm`, `A2 = 0.33/0.381/0.43 mm`. Weight ~0.093 g (p.1).
+- `p.5` notes refer to `AP02002` and `AP02001` on `diodes.com` for latest package outline and pad layout.

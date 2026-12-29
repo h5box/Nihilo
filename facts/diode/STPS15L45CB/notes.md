@@ -1,0 +1,10 @@
+Used STMicroelectronics DS2653 Rev 5 (August 2019, 10 pages) mirrored at 5.imimg.com; st.com and mouser.com refused automated access (a newer DS2653 Rev 6 April 2020 exists there, unreachable on allowed mirrors).
+STPS15L45CBY-TR is not listed in DS2653 Rev 5 (it belongs to the separate automotive datasheet STPS15L45C-Y / DS7145, marking S15L45CY), so it is recorded as `-` in source.csv; DS2653 Rev 5 lists STPS15L45CB (tube 75) and STPS15L45CB-TR (reel 2500).
+Table 1 and Table 2 give per-diode and per-device limits: amps = 7.5 A per diode (15 A per device), IFSM = 75 A per diode, Rth(j-c) = 4 C/W max per diode (2.4 C/W max total; coupling Rth(c) = 0.7 C/W max); also IF(RMS) = 10 A, PARM = 265 W (10 us, Tj = 125 C).
+Page 1 schematic shorthand draws A1 and A2 tied to a single diode symbol; the title (2 x 7.5 A), Tables 1-3, and Table 2 coupling confirm two diodes in common-cathode configuration.
+ambient in source.csv is `-`: DS2653 gives only Tj(max) = 150 C (no minimum Tj) and Tstg = -65 to +175 C.
+No table values exist for watts, theta-ja, recovery, or esd-hbm; Rth(j-a) appears only in curves (Fig. 2 line labeled 70 C/W; Fig. 8 vs copper area). capacitance appears only in Fig. 6 curve (~1 nF at 1 V, ~0.34 nF at 10 V, 1 MHz), not marked `curve` in forms.md, so left `-`.
+forward_curve is `-`: Fig. 7 plots only Tj = 25 C maximum and Tj = 125 C typical/maximum from 1 A to 100 A (no Tj = 25 C typical curve).
+reverse_curve read from Fig. 5 (per diode) at VR = 9 V (VRRM/5): ~16 uA at Tj = 25 C and ~1.76 mA at Tj = 100 C.
+DPAK recommended footprint (Fig. 10) has one 6.7 x 6.7 mm pad combining tab and thermal pad, recorded under land_tab_width/land_tab_length; land_centres is not printed directly. DPAK pitch e = 2.286 mm (center lead is a stub), while Fig. 10 prints 4.572 mm between the two outer lead pads.
+case.csv includes all-`-` placeholder rows for case `-` because STPS15L45CBY-TR is absent from DS2653 Rev 5 and facts.py requires case.csv rows for every listed number's case.

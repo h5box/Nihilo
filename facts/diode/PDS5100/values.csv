@@ -1,0 +1,18 @@
+item,least,typical,most,unit,condition,page
+diodes,-,1,-,x,-,1
+arrangement,-,single,-,-,-,1
+amps_temperature,-,12.5,-,C,where=ambient; Fig. 6 Note 7 Polyimide 2oz Cu large pad,3
+surge_time,-,8.3,-,ms,-,2
+forward,-,0.74,0.79,V,if=5A; TS=+25C,2
+forward,-,0.81,0.89,V,if=10A; TS=+25C,2
+forward_curve,-,0.33,-,V,if=0.05A; Fig. 2 TJ=25C,3
+forward_curve,-,0.44,-,V,if=0.5A; Fig. 2 TJ=25C,3
+forward_curve,-,0.73,-,V,if=5A; Fig. 2 TJ=25C,3
+reverse,-,0.002,0.015,mA,vr=100V tj=25C; TS=+25C,2
+reverse,-,0.5,3,mA,vr=100V tj=100C; TS=+100C,2
+reverse,-,2,5,mA,vr=100V tj=125C; TS=+125C,2
+reverse_curve,-,0.5,-,uA,tj=25C vr=20V; Fig. 3,3
+reverse_curve,-,0.14,-,mA,tj=100C vr=20V; Fig. 4,3
+capacitance,-,-,-,-,-,-
+recovery,-,-,-,-,-,-
+theta_jl,-,-,2.6,C/W,-; RthetaJS,2

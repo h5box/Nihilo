@@ -1,0 +1,8 @@
+Primary PDF (farnell_2r2m.pdf, 5 pp, Last updated 05/18/2021) is Murata's Product Search Data Sheet for DFE322520FD-2R2M#; secondary _b PDF (farnell_1r0m.pdf, 5 pp, Last updated 02/11/2023) is for DFE322520FD-1R0M# (pim.murata.com returned HTTP 403; fetched via Farnell with Crawl-delay: 20).
+Neither PDF prints a document number or revision letter (both written as -). Both are AEC-Q200 infotainment/comfort parts (=P2: Ø180 mm embossed tape, 2000 pcs/reel; mass 0.0913 g typ per piece, p1/B1).
+farnell_2r2m.pdf omits the Applications box and Brand row present in farnell_1r0m.pdf (Consumer equipment, Automotive infotainment/comfort equipment; Brand: Murata). lcsc_1r5m.pdf (1.5 µH) is saved locally for reference only.
+Both parts define Isat (30% initial inductance decrease) and Itemp (40 °C temperature rise by DC current) on p1/B1, and Operating Temperature Range (self-temperature rise included) as -40°C to 125°C on p2/B2.
+resonance (SRF) is - (not tabulated); p4/B4 plots show L peaking near ~35 MHz (2R2M) and ~50 MHz (1R0M), not read because resonance is not marked curve.
+No recommended land pattern is printed in either PDF (land_* all -). lead_width is - because the drawing shows full-width metallization with no separate width callout (body width 2.5 ± 0.3 mm).
+Derating curve (p3/B3) begins above 85 °C product temperature down to 0 at 125 °C; inductance test frequency is 1 MHz (p2/B2); Class of magnetic shield is Metal Alloy (Wound Metal).
+DFE322520FD-1R0M=P2 differs lists only inductance=1uH; DCR (0.022 Ω vs 0.046 Ω), amps (4100 mA vs 2900 mA), and peak-amps (7500 mA vs 5000 mA) follow from the chosen inductance.
