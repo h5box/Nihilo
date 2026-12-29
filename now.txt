@@ -1,6 +1,6 @@
-router-kept: test 9490b9bc2cb3bd6e7e555cc20c656b77a6416104 -p nihilo-fab
-test result: ok. 11 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 23.00s
-     Running tests/shown.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/db01515d2554f8f8/out/shown-db01515d2554f8f8)
-running 10 tests
-test a_stated_current_is_a_least ... ok
-test ground_carries_what_the_cell_can_give ... ok
+router-kept-n: test 9490b9bc2cb3bd6e7e555cc20c656b77a6416104 -p nihilo
+test a_servo_from_the_box_gets_its_number ... ok
+test keeps_what_it_promises ... ok
+test two_servos_with_one_number ... ok
+test the_hub_moves_six_and_stops_them has been running for over 60 seconds
+test no_pin_holds_the_stop ... ok
