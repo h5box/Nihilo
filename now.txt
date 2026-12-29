@@ -1,6 +1,6 @@
 arm-348: test 881f16163e8477b100246079bcfd4e2ef64535ca -p nihilo
-test what_looks_and_listens_gets_an_opening ... ok
 test what_nobody_can_order_is_refused ... ok
 test what_the_two_readers_can_differ_in ... ok
 test which_way_round_pads_run ... ok
 test models_compile_for_windows ... ok
+test tables_become_packages ... ok
