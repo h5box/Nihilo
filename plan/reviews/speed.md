@@ -202,6 +202,7 @@ What the time goes to now, on arm-driver:
 
 - *Comparing the small form with the device in full*, 717 of 1138 s, and again after each change of the firmware. The page is there before it
   and says that nobody has compared yet. For this board the comparison itself says that the small form is hardly worth it (1.3 times the clock).
+  Since then a form below five times the clock is not compared for a page (S054). The numbers above are from before that.
 - *Laying out*, 287 s from nothing. One of four attempts looks for its last connection for 110 s after the others are done. A second way
   begun beforehand by idle processors shortens that where the first fails; the same board comes out.
 - *A moved part* costs more than the first layout, 598 s: this place leaves `guard.DP` without a way, and arrangements with more room are tried.

@@ -221,7 +221,7 @@ fn spoken(words: &Words, said: &[String]) -> Value {
 // ---------------------------------------------------------------- a device
 
 /// Comparing the small form with the device in full takes many times as long as everything else. So the page is written into `root` before
-/// that already, and says that nobody has compared yet.
+/// that already, and says that nobody has compared yet. A form that is too slow is not compared for a page, and the page goes on saying so.
 fn device(words: &Words, root: &Path, ctx: &mut Context) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
     let mut s = match running(ctx)? {
         Ok(s) => s,
@@ -240,7 +240,9 @@ fn device(words: &Words, root: &Path, ctx: &mut Context) -> Result<Result<(Page,
         Some((wasm, image)) => {
             let (first, done) = small::known(&s, &image);
             let moves = (wasm, first);
-            if done {
+            let slow = if done { None } else { small::hardly_worth_it(&s, &image)? };
+            if done || slow.is_some() {
+                found.0.extend(slow);
                 Some(moves)
             } else {
                 write(root, &quick(words, &s, &k, true, Some(&moves))?, words)?;
@@ -265,6 +267,11 @@ fn device(words: &Words, root: &Path, ctx: &mut Context) -> Result<Result<(Page,
 /// firmware does not run yet.
 pub(crate) fn moving(s: &Sound, found: &mut Diags, ctx: &mut Context) -> Result<Option<Moves>, Diags> {
     let Some((wasm, image)) = playable(s, found, ctx)? else { return Ok(None) };
+    let (known, done) = small::known(s, &image);
+    if !done && let Some(slow) = small::hardly_worth_it(s, &image)? {
+        found.0.push(slow);
+        return Ok(Some((wasm, known)));
+    }
     Ok(Some((wasm, small::tried(s, &image, ctx)?)))
 }
 

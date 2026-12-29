@@ -1992,6 +1992,13 @@ device, or somebody has changed files below `build/cache/answers`: please report
 
 ## Layout, enclosure, physics
 
+### S054 - The simplified circuit of a page was not compared
+
+`nihilo view --page`, and `view` without a package, put a simplified circuit into the page and hold it against the full one first. This takes about six times as long as playing all
+scenarios. If the simplified circuit reaches less than five times the clock, that is many minutes, so the page is made without: whoever plays it reads
+that the simplified circuit has not been validated against the full one. `nihilo small` compares the two, and the next page uses
+what it has found. The pace is counted in the first three seconds of the first scenario, or fewer if they are much work, and not timed, so it is the same on every computer.
+
 ### F001 - The parts do not fit on the board
 
 There is no arrangement that keeps the parts, screws and wishes of the source clear of each
