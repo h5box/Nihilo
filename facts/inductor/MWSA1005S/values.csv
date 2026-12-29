@@ -1,0 +1,8 @@
+item,least,typical,most,unit,condition,page
+inductance,-,10,-,uH,f=100kHz,18
+tolerance,-20,-,20,%,-,18
+resistance,-,-,28,mohm,-,18
+saturation_drop,-,30,-,%,-,21
+heating_rise,-,40,-,C,-,21
+resonance,-,-,-,-,-,-
+shield,-,yes,-,-,-,5

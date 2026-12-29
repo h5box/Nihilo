@@ -1,0 +1,26 @@
+item,value,case,ambient,packing,differs,page
+maker,Sunlord,,,,,1
+title,Specifications for Wire Molded SMD Power Inductors,,,,,1
+document,MWSA50230000,,,,,1
+revision,01,,,,,2
+date,-,,,,,-
+address,https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_mwsa_s_series.pdf,,,,,-
+sha256,a42edaeb8ac5719ed210e4e080217b8d555f8a028608ffa9208d0209b0385747,,,,,-
+pages,46,,,,,-
+number,MWSA1005S-100MT,MWSA1005S,-55C..125C,reel 500,-,18
+number,MWSA1005S-R22MT,MWSA1005S,-55C..125C,reel 500,inductance=0.22uH,18
+number,MWSA1005S-R68MT,MWSA1005S,-55C..125C,reel 500,inductance=0.68uH,18
+number,MWSA1005S-1R0MT,MWSA1005S,-55C..125C,reel 500,inductance=1.0uH,18
+number,MWSA1005S-1R5MT,MWSA1005S,-55C..125C,reel 500,inductance=1.5uH,18
+number,MWSA1005S-2R2MT,MWSA1005S,-55C..125C,reel 500,inductance=2.2uH,18
+number,MWSA1005S-3R3MT,MWSA1005S,-55C..125C,reel 500,inductance=3.3uH,18
+number,MWSA1005S-4R7MT,MWSA1005S,-55C..125C,reel 500,inductance=4.7uH,18
+number,MWSA1005S-5R6MT,MWSA1005S,-55C..125C,reel 500,inductance=5.6uH,18
+number,MWSA1005S-6R8MT,MWSA1005S,-55C..125C,reel 500,inductance=6.8uH,18
+number,MWSA1005S-150MT,MWSA1005S,-55C..125C,reel 500,inductance=15uH,18
+number,MWSA1005S-220MT,MWSA1005S,-55C..125C,reel 500,inductance=22uH,18
+number,MWSA1005S-330MT,MWSA1005S,-55C..125C,reel 500,inductance=33uH,18
+number,MWSA1005S-470MT,MWSA1005S,-55C..125C,reel 500,inductance=47uH,18
+number,MWSA1005S-680MT,MWSA1005S,-55C..125C,reel 500,inductance=68uH,18
+number,MWSA1005S-820MT,MWSA1005S,-55C..125C,reel 500,inductance=82uH,18
+number,MWSA1005S-101MT,MWSA1005S,-55C..125C,reel 500,inductance=100uH,18

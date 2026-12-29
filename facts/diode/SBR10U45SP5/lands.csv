@@ -1,0 +1,4 @@
+case,pad,x,y,width,height,drill,page
+POWERDI5,1,-0.92,0,1.390,1.400,-,5
+POWERDI5,2,0.92,0,1.390,1.400,-,5
+POWERDI5,EP,0,3.982,3.360,4.860,-,5

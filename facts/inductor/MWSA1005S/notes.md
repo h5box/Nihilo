@@ -1,0 +1,8 @@
+1. Used official Sunlord SPEC MWSA50230000 Rev. 01 (46 pp., no effective date printed on p. 2) from alfatec.de; note a newer 2022/10/12 catalog summary snippet appeared on unreachable promelec.ru listing −40°C..+125°C, whereas this SPEC prints −55°C..+125°C (incl. self-heating, p. 4).
+2. Packing quantity is 500 pcs/reel for MWSA1005S (p. 7, section 6.1(2)). Other MWSA1005S-* values on p. 18 are listed in source.csv with differs=inductance=...uH.
+3. Table p. 18 prints two columns each for Irms and Isat: "Typ." (8.0 A at ΔT=40°C, 10 A at ΔL≈30%, footnotes ※5/※3 p. 21) and stricter "Max." (7.0 A at ΔT=20°C, 8.8 A at ΔL<30%, ※6/※4). Per forms.md inductor rule ("typical before most"), amps=8.0A, peak-amps=10A, heating_rise=40C, saturation_drop=30%.
+4. Footnote ※7 (p. 21) gives "Absolute maximum voltage 30VDC", entered as volts=30V. Test condition for L is 100 kHz, 1 V (p. 18); all test data referenced to 20°C ambient (※1, p. 21).
+5. Footnote ※8 (p. 21) notes this series is only suitable for consumer electronics unless additional reliability verification is performed.
+6. No self-resonant frequency (resonance) or performance curve for MWSA1005S is included in this SPEC (graphs cover other sizes only).
+7. Table 4-2 (p. 5) shows the copper coil molded inside an Alloy Sponge Powder core, classified shield=yes (the word "shielded" itself is not printed).
+8. Fig. 4-1 (p. 4) & Table 4-1 (p. 5): B=11.5 Max spans outer lead tips (no separate body-only length across is printed, body_across=-); A=10.0±0.3 is body_along; C=4.8±0.2 is height; D=2.0±0.5 is lead_length; E=3.0±0.5 is lead_width; I=4.1, J=5.4, H=4.1 (Typ.) are land_length, land_inner, land_width.

@@ -1,0 +1,9 @@
+- Source: `static.chipdip.ru` mirror of ADI `AD8605/AD8606/AD8608` Rev. O (11/2017, 24p, doc `D02731-0-11/17(O)`). `AD8605ARTZ-REEL7`, `-R2`, `-REEL` share `RJ-5` (SOT-23-5); WLCSP (`CB-5-1`) excluded. No reel quantities printed.
+- `pins.csv`: negative supply is labeled `V−`, so `kind` is `power-in` (not `ground`); `2.7V..5.5V` and `6V` abs max apply to `V+` relative to `V−`.
+- `limits.csv` / `facts.py` quirk: input abs max is `GND to VS` (`0V` to `V+ + 0V`, diff input max 6V, Table 3 p8; input OVP `<=5mA` p16). Used `pin=+IN/-IN` in `counts_from` so `facts.py:295` `.strip("-")` does not strip `-` from `-IN`.
+- `amps` / `theta_jc_bottom`: short-circuit rating is "Observe Derating Curves" (no `amps`). Table 4 (p8) prints `theta_JC=92C/W` for `RJ-5`, omitted per chip rule (no exposed metal pad).
+- `offset`: took first `AD8605` non-WLCSP line (`VS=3.5V VCM=3V`: 20uV typ / 65uV max); full-rail `VS=5V VCM=0V..5V` is 80uV typ / 300uV max.
+- `swing_low`/`swing_high`: Table 1 specifies `IL=1mA` and `IL=10mA` instead of `RL`, so recorded first line (`IL=1mA`, `rl=-`). `IL=10mA` gives `VOL` 170mV typ / 210mV (25C) / 290mV (full-temp) and `VOH` 4.79V typ (0.21V) / 4.7V (25C) / 4.6V min full-temp (0.4V below rail).
+- `short_source`/`short_sink`: Table 1 prints `IOUT=±80mA` typ at `VS=5V` (±30mA typ at `VS=2.7V`, Table 2 p6).
+- `output_ohms`: Table 1 prints **closed-loop** `ZOUT=1ohm` (`f=1MHz, AV=1`), not open-loop; left `-`.
+- `load_capacitance`: p17 states `1000pF` driven directly at unity gain (`AV=1`) without oscillation; larger loads may need snubber (Table 5 p18). No land pattern in datasheet (`land_*` all `-`).

@@ -1,0 +1,9 @@
+- Source is RS Online mirror of Diodes Incorporated DS31371 Rev. 9 - 2 (June 2015); diodes.com is excluded by robots/access policy and Mouser denied automated access.
+- Document prints no pad numbers or cathode band; pins are labeled LEFT PIN, RIGHT PIN (anode, must be tied together on PCB) and BOTTOMSIDE HEAT SINK (cathode). Assigned 1 and 2 to the two anode leads (CCW from upper-left of the 2-lead side seen from above) and EP to the cathode heatsink/tab.
+- `ambient` in `source.csv` is `-` because the datasheet only specifies junction temperature `TJ` (and storage `TSTG`), not an ambient operating range.
+- `junction` uses `-65C..150C` (`VR <= 80% VRRM`); the table also allows `TJ <= 180C` for `VR <= 50% VRRM` and `TJ <= 200C` in DC Forward Mode.
+- `theta-ja` is `73C/W` (Note 5: FR-4, 2oz Cu, min recommended pad layout); Note 6 gives `31C/W` on polyimide 2oz Cu with 18.8x14.4 mm cathode and 5.6x14.4 mm anode pads.
+- `watts` is `-` because no continuous 25C power rating is tabulated; `PARM` = 30,000 W is a 1 us avalanche pulse rating.
+- `amps_temperature` is `-` because no temperature limit for 10 A appears in the tables/text; Figure 5 curves show 10 A flat up to ~125C lead temp (`TL`), ~40C ambient on 10x10 cm FR-4 (Note 9), and only ~4 A at 25C ambient on min pad layout (Note 8).
+- `forward` omits the `IF=10A, TJ=+125C` row (typ 0.38 V, max 0.41 V). `reverse_curve` is read from Figure 3 (labeled `TA`) at `VR=9V` using `25C` and `85C` (closest to 100C); SBR is a Schottky-like Super Barrier Rectifier.
+- Package outline `L` (0.75-0.95 mm, typ 0.85) covers both anode pad length and cathode tab extension beyond `E2`; overhang outside plastic body is `L1` (0.50-0.65 mm, typ 0.57), and bottom gap `W` is 1.10-1.41 mm (typ 1.255). Asymmetric pads are in `lands.csv` (origin at midpoint of anode pad centers, matching page 5 orientation).

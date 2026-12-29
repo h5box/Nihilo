@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Analog Devices,,,,,1
+title,Low Voltage Temperature Sensors TMP35/TMP36/TMP37,,,,,1
+document,D00337-0-5/15(H),,,,,19
+revision,H,,,,,1
+date,5/15,,,,,2
+address,https://datasheet.lcsc.com/datasheet/pdf/531766a04568147051c7c8ccf995ce83.pdf?productCode=C691116,,,,,-
+sha256,a139752b61c3a71417315c288396079d8b46f64143d72fcc5067d66ace2d1404,,,,,-
+pages,19,,,,,-
+number,TMP37GRTZ-REEL7,SOT-23-5,5C..100C,-,-,19

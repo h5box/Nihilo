@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,TDK,,,,,1
+title,Inductors for power circuits Wound metal SPM series SPM6530 type,,,,,1
+document,inductor_commercial_power_spm6530_en.fm,,,,,1
+revision,-,,,,,-
+date,20180711,,,,,1
+address,https://cdn.promelec.ru/upload/datasheet/4/a/inductor_commercial_power_spm6530_en.pdf,,,,,-
+sha256,963d62bf6586ac40c732b7d768f6e966a94b2656855317ab0fa9890c37403ba5,,,,,-
+pages,4,,,,,-
+number,SPM6530T-4R7M,SPM6530-7.1x6.5,-40C..125C,reel 1000,-,1
+number,SPM6530T-2R2M,SPM6530-7.1x6.5,-40C..125C,reel 1000,inductance=2.2uH,1
+number,SPM6530T-100M,SPM6530-7.1x6.5,-40C..125C,reel 1000,inductance=10uH,1
+number,SPM6530T-R25M230,SPM6530-7.1x6.5,-40C..125C,reel 1000,inductance=0.25uH,1
+number,SPM6530T-R47M170,SPM6530-7.1x6.5,-40C..125C,reel 1000,inductance=0.47uH,1
+number,SPM6530T-R68M140,SPM6530-7.1x6.5,-40C..125C,reel 1000,inductance=0.68uH,1
+number,SPM6530T-1R0M120,SPM6530-7.1x6.5,-40C..125C,reel 1000,inductance=1.0uH,1
+number,SPM6530T-1R5M100,SPM6530-7.1x6.5,-40C..125C,reel 1000,inductance=1.5uH,1
+number,SPM6530T-3R3M,SPM6530-7.1x6.5,-40C..125C,reel 1000,inductance=3.3uH,1
+number,SPM6530T-6R8M,SPM6530-7.1x6.5,-40C..125C,reel 1000,inductance=6.8uH,1
