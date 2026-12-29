@@ -485,7 +485,7 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
         const regulator_state *r = &regulator_of(c)[e->slot];
         double since = t > r->since ? seconds(r->since, t) : 0;
         how.on = r->on;
-        how.ramp = !r->on ? 0 : since < p[9] ? since / p[9] : 1;
+        how.ramp = !r->on ? -1 : since < p[9] ? since / p[9] : 1;
     }
     if (!how.open && nh_leads_both_ways((nh_element_kind)e->kind, p, how.warmer))
         say_leads_both_ways(c, e, how.warmer);
