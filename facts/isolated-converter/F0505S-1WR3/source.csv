@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,EVISUN,,,,,1
+title,DC-DC 模块电源 E_S-1WR3 & F_S-1WR3 系列,,,,,1
+document,-,,,,,-
+revision,1.0,,,,,1
+date,-,,,,,-
+address,https://www.evisun.cn/wp-content/uploads/2024/11/F_S-1WR3.pdf,,,,,-
+sha256,374d4d2bb59cfc82dd099d4205e84a32ba3bb47c043b2cf5b815f3badfa3a978,,,,,-
+pages,7,,,,,-
+number,F0505S-1WR3,SIP-7,-40C..105C,-,-,2
+number,F0503S-1WR3,SIP-7,-40C..105C,-,output_voltage=3.3V,2
+number,F0509S-1WR3,SIP-7,-40C..105C,-,output_voltage=9V,2
+number,F0512S-1WR3,SIP-7,-40C..105C,-,output_voltage=12V,2
+number,F0515S-1WR3,SIP-7,-40C..105C,-,output_voltage=15V,2
+number,F0524S-1WR3,SIP-7,-40C..105C,-,output_voltage=24V,2

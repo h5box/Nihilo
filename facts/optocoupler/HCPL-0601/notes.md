@@ -1,0 +1,8 @@
+- Broadcom docs.broadcom.com/doc/AV02-0940EN timed out; downloaded Broadcom AV02-0940EN (July 17, 2020) from LCSC. Page 31 is a Mouser distributor addendum appended to the 30-page datasheet.
+- Table 1 (p. 4) builds HCPL-0601 order numbers from base + option. Option 060 adds IEC/EN/DIN EN 60747-5-5 approval (VIORM = 567 Vpeak, p. 11); reference HCPL-0601-500E lacks Option 060, so working_voltage is -.
+- Pins 2 and 3 are labelled ANODE and CATHODE on p. 2 (+ and - on p. 5) and entered as A and K. A 0.1 uF bypass capacitor between pins 5 and 8 is required (p. 2).
+- Limits p. 14: VCC 7 V is labelled "1 Minute Maximum". Input power dissipation PI lists 36 mW for Single 8-Pin DIP and omits SO-8; output power PO is 85 mW for Single SO-8, so whole-part watts is -. VE is limited to VCC + 0.5 V (max IE 5 mA).
+- Table 2 (p. 16): SO-8 VF gives Min 1.3 V and Max 1.80 V over temp without a Typ value (Typ 1.5 V is on the 8-Pin DIP row). supply_current uses worst-case ICCL (VE = 0.5 V, IF = 10 mA); ICCH is 7.0 mA typ / 10.0 mA max (VE = 0.5 V, IF = 0 mA).
+- Output is inverting (LED ON -> VO L), so delay_on is tPHL and delay_off is tPLH (p. 18); Min and Typ are at 25 C, Max 100 ns is over -40 C to +85 C. Enable delays (tELH 30 ns, tEHL 20 ns typ) are also on p. 18.
+- Figure 6 (p. 22, 8-PIN DIP, SO-8, TA = 25 C) read at IF = 1, 5, 20 mA gives VF = 1.43, 1.49, 1.54 V.
+- SO-8 drawing (p. 8): body_along 5.080 +- 0.127 mm excludes mold flash (inclusive: 5.207 +- 0.254 mm); lead coplanarity 0.10 mm max; no SO-8 land pattern is provided in this datasheet.

@@ -1,0 +1,27 @@
+part,item,least,typical,most,unit,condition,page
+330KD10,standoff_ac,-,-,20,V,-,4
+330KD10,varistor,29.5,33,36.5,V,it=1mA,4
+330KD10,clamp,-,-,65,V,ipp=5A,4
+330KD10,energy,-,-,4.0,J,pulse=10/1000us,4
+330KD10,capacitance,-,3000,-,pF,f=1kHz,4
+330KD10,reverse,-,-,50,uA,vr=-; 83% of V1mA Note 2,4
+330KD10,curve,-,-,55,V,i=1A,6
+330KD10,curve,-,-,70,V,i=10A,6
+330KD10,curve,-,-,103,V,i=100A,6
+390KD14,standoff_ac,-,-,25,V,-,B4
+390KD14,varistor,35,39,43,V,it=1mA,B4
+390KD14,clamp,-,-,77,V,ipp=10A,B4
+390KD14,energy,-,-,8.6,J,pulse=10/1000us,B4
+390KD14,capacitance,-,5100,-,pF,f=1kHz,B4
+390KD14,reverse,-,-,50,uA,vr=-; 83% of V1mA Note 3,B4
+390KD14,curve,-,-,60,V,i=1A,B6
+390KD14,curve,-,-,77,V,i=10A,B6
+390KD14,curve,-,-,105,V,i=100A,B6
+390KD14,curve,-,-,165,V,i=1kA,B6
+820KD07,standoff_ac,-,-,50,V,-,4
+820KD07,varistor,74,82,90,V,it=1mA,4
+820KD07,clamp,-,-,135,V,ipp=10A,4
+820KD07,energy,-,-,5,J,pulse=10/1000us,4
+820KD07,capacitance,-,600,-,pF,f=1kHz,4
+820KD07,reverse,-,-,25,uA,vr=-; 83% of V1mA Note 2,4
+820KD07,curve,-,-,-,-,i=-,-

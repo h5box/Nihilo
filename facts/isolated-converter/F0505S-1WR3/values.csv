@@ -1,0 +1,24 @@
+item,least,typical,most,unit,condition,page
+outputs,-,1,-,x,-,1
+output_voltage,-,5,-,V,output=first,2
+regulated,-,no,-,-,-,1
+accuracy,-7.5,-2.5,2.5,%,load=100%,5
+load_least,10,-,-,%,-,2
+load_regulation,-,5,15,%,load=10%..100%,4
+line_regulation,-,-,1.2,%,-,4
+efficiency,82,87,-,%,load=100%,2
+free_current,-,6,-,mA,-,4
+input_current,-,240,-,mA,-,4
+drift,-,0.02,-,%/C,-,4
+ripple,-,30,75,mV,; 20MHz bandwidth,4
+frequency,-,300,-,kHz,; 100% load nominal vin,4
+load_capacitance,-,-,2400,uF,-,2
+short,-,lasting,-,-,-,4
+isolation,3000,-,-,V,; DC 1 min leakage < 1 mA,4
+isolation_ohms,1000,-,-,Mohm,; 500 VDC,4
+isolation_capacitance,-,20,-,pF,; 100 kHz / 0.1 V,4
+derating_start,-,85,-,C,-,4
+derating_end,-,105,-,C,-,5
+derating_left,-,80,-,%,-,5
+case_rise,-,25,-,C,; Ta=25C,4
+mass,-,2.1,-,g,-,1

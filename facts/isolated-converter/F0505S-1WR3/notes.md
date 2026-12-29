@@ -1,0 +1,8 @@
+- Used official EVISUN PDF (7 pages, uploaded 2024/11, PDF CreationDate 2024-10-16); footer prints `版本:V1.0` with no document number or printed date.
+- An older 6-page LCSC mirror PDF also marked `V1.0` (CreationDate 2023-07-10) differs on three items: pin names `Vin`/`GND`/`0V`/`+Vo` vs official `+Vin`/`-Vin`/`-Vout`/`+Vout`, 5 V input current max `250/10 mA` vs omitted (`---`), and switching frequency `200-340 kHz` vs `300 kHz` typ.
+- Page 3 lists input surge voltage (`输入冲击电压`) for 5 V modules as `-0.7 V` to `9 Vdc` with no duration stated; left `absolute` as `-` per rule and recorded here.
+- Ambient operating range is `-40 °C` to `+105 °C` with linear power derating from 100% at `85 °C` down to 80% at `105 °C` (Fig. 2, p. 5); `limits.csv` `ambient` uses `-40C..85C`.
+- `drift` is printed as `±0.02 %/°C` (typical, 100% load, p. 4); `±` omitted per rule. `line_regulation` is `±1.2 %` max for `±1 %` input change (other outputs, p. 4).
+- Package drawing (p. 1) notes general tolerance `±0.25 mm` and pin cross-section tolerance `±0.10 mm`; pin cross-section is `0.5 × 0.3 mm`, standoff `0.5 mm`, pin 1 offset `2.21±0.50 mm` from left edge and `0.9 mm` from front edge; recommended holes are `Ø1.00 mm` on a `2.54 × 2.54 mm` grid (captured in `lands.csv` because pins 3, 4, and 6 are omitted).
+- Dual-output `E05xxS-1WR3` parts (p. 2) are omitted from `source.csv` because they fit pin 6 (`Com`), giving 5 pads instead of 4.
+- Recommended external filter capacitors (Table 1, p. 6): `Cin = 4.7 uF/16 V` (5 V input), `Cout = 10 uF/16 V` (5 V single output); EMC circuit (Table 2, p. 7): `C1/C2 = 4.7 uF/25 V`, `LDM = 6.8 uH`, optional `CY = 270 pF/2 kV`.

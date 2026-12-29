@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Lite-On,,,,,-
+title,Photocoupler Product Data Sheet LTV-217-G (Half Pitch LO Own Brand - 1CH Halogen Free Series),,,,,-
+document,DS70-2009-0016,,,,,1
+revision,B,,,,,1
+date,10/27/2016,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/7468c795506b4597aa563091891b18b0.pdf?productCode=C133123,,,,,-
+sha256,e2a0e01b6804e49491606a393c06d1365ac00595dc7df5da8e77924640e864c0,,,,,-
+pages,16,,,,,-
+number,LTV-217-TP1-C-G,SSOP-4-LTV217,-55C..110C,reel 3000,-,9
+number,LTV-217-B-G,SSOP-4-LTV217,-55C..110C,reel 3000,transfer=130%..260%,9

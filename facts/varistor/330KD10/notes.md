@@ -1,0 +1,8 @@
+- Three official Yageo (Brightking) PDFs (all Nov. 08, 2024; covers say V.3/V.3/V.2, footers say V.0): `10D_1` (`330KD10`, primary), `14D_1` (`390KD14`, `_b`/`B*`), and `7D_1` (`820KD07`, `https://yageogroup.com/content/datasheet/asset/file/7D_1`, 14 pp, V.2, sha256 `6072bbdf1f8ad91306e33a66fb414afd16a9d5bf63e73d0c31f4cd84fdbc3a2c`).
+- Because `forms.md` supports only `_b`, plain page numbers on `820KD07`/`D07-820K` rows (p.2 `-40C..105C`, p.3 outline, p.4 ratings) refer to `7D_1`; `7D_1` p.13 lists only Tape & Box/Reel (no bulk bag qty).
+- `7D_1` p.6 is mis-titled as the V/I clamping curve but actually duplicates p.5's surge derating curves; thus `820KD07` (non-J) has no V/I curve in the PDF (`curve` = `-`).
+- `curve` readings from high-res PIL pixel-calibrated plots (`curve 10%`): `330KD10` (`10D_1` p.6) ends at ~500 A (~137 V), so only 1/10/100 A are listed (55/70/103 V); `390KD14` (`14D_1` p.6) reaches 1 kA (60/77/105/165 V).
+- `reverse` is specified at `83% of V1mA` (formula only, no voltage number printed), so `vr=-`.
+- Straight-lead bulk packing (no suffix): `330KD10` `500pcs/bag` (`10D_1` p.15), `390KD14` `400pcs/bag` (`14D_1` p.14). `330KD10J`/`390KD14J`/`820KD07J` are High Surge variants sharing the same disc dimensions.
+- Lead offset `e` (±0.8 mm, Table 2): `330KD10` `1.7 mm`, `390KD14` `1.8 mm`, `820KD07` `1.6 mm`. No PCB drill hole diameter is recommended (wire `d = 0.8±0.05 mm` for 10D/14D, `0.6±0.05 mm` for 7D).
+- Storage temperature for all three series is `-40C..125C` (p.2).

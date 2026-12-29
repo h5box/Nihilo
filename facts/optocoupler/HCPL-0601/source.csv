@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Broadcom,,,,,1
+title,"6N137, HCNW137, HCNW2601, HCNW2611, HCPL-0600, HCPL-0601, HCPL-0611, HCPL-0630, HCPL-0631, HCPL-0661, HCPL-2601, HCPL-2611, HCPL-2630, HCPL-2631, HCPL-4661 Data Sheet High CMR, High Speed TTL Compatible Optocouplers",,,,,1
+document,AV02-0940EN,,,,,1
+revision,-,,,,,1
+date,"July 17, 2020",,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/955a7a33362ed5a479737197929f7c62.pdf?productCode=C2686011,,,,,-
+sha256,9901b3188b7673e6b9d18205bd7c0177ac6a021dda6c263d5dc469846239e496,,,,,-
+pages,31,,,,,-
+number,HCPL-0601-500E,SO-8,-40C..85C,reel 1500,-,4
+number,HCPL-0601-000E,SO-8,-40C..85C,tube 100,-,4
+number,HCPL-0601-060E,SO-8,-40C..85C,tube 100,working_voltage=567V,4
+number,HCPL-0601-560E,SO-8,-40C..85C,reel 1500,working_voltage=567V,4
+number,HCPL-0601,SO-8,-40C..85C,tube 100,-,4
+number,HCPL-0601#500,SO-8,-40C..85C,reel 1500,-,4
+number,HCPL-0601#060,SO-8,-40C..85C,tube 100,working_voltage=567V,4
+number,HCPL-0601#560,SO-8,-40C..85C,reel 1500,working_voltage=567V,4

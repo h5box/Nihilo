@@ -1,0 +1,22 @@
+item,value,case,ambient,packing,differs,page
+maker,YAGEO (Brightking),-,-,-,-,1
+title,METAL OXIDE VARISTORS POWER SUPPLY 10D series,-,-,-,-,1
+document,-,-,-,-,-,-
+revision,3,-,-,-,-,1
+date,"November 08, 2024",-,-,-,-,1
+address,https://yageogroup.com/content/datasheet/asset/file/10D_1,-,-,-,-,-
+sha256,5d08c49d5bf94e3904ec3570a7c606dea3aa7c8b2eaab349c77605bddd855552,-,-,-,-,-
+pages,17,-,-,-,-,-
+title_b,METAL OXIDE VARISTORS POWER SUPPLY 14D series,-,-,-,-,B1
+document_b,-,-,-,-,-,-
+revision_b,3,-,-,-,-,B1
+date_b,"November 08, 2024",-,-,-,-,B1
+address_b,https://yageogroup.com/content/datasheet/asset/file/14D_1,-,-,-,-,-
+sha256_b,8d545434f182296fc29eeacf4ca73622dc93160a68914e5d7251ff7772049e22,-,-,-,-,-
+pages_b,16,-,-,-,-,-
+number,330KD10,D10-330K,-40C..105C,bag 500,-,4
+number,390KD14,D14-390K,-40C..105C,bag 400,standoff=31V clamp=77V,B4
+number,820KD07,D07-820K,-40C..105C,-,standoff=65V clamp=135V,4
+number,330KD10J,D10-330K,-40C..105C,bag 500,standoff=26V clamp=65V peak-amps=1000A energy=7.0J,4
+number,390KD14J,D14-390K,-40C..105C,bag 400,standoff=31V clamp=77V peak-amps=2000A energy=13.0J,B4
+number,820KD07J,D07-820K,-40C..105C,-,standoff=65V clamp=135V peak-amps=1750A energy=10.0J,4
