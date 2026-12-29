@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-138/638 attacks, about 1.6 h left, last miswire jn.P1 to charger (12.6V) for 1s
-140/638 attacks, about 1.5 h left, last miswire jn.P1 to pack (12.6V) without supply
-144/638 attacks, about 1.5 h left, last miswire jn.P2 to GND for good
-148/638 attacks, about 1.5 h left, last miswire jn.P2 to V3 (3.3V) for 1s
-152/638 attacks, about 89 min left, last miswire jn.P2 to V3 (3.3V) for good
+229/638 attacks, about 64 min left, last miswire spk.P1 to V5 (5V) for good
+235/638 attacks, about 62 min left, last miswire spk.P1 to CHJ (5.5V) for good
+240/638 attacks, about 60 min left, last miswire spk.P2 to GND for 1s
+247/638 attacks, about 58 min left, last miswire spk.P2 to V5 (5V) for good
+253/638 attacks, about 57 min left, last miswire spk.P2 to charger (12.6V) for 1s
