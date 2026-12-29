@@ -4,15 +4,15 @@ use super::back::{Back, Flows, Told, is_capacitor};
 use super::demands::{Shown, contact_mm2, places, takes};
 use nihilo_geom::share;
 use nihilo_ir::*;
-use nihilo_physics::{CopperHeat, NetCopper, RAIL_CELL_MM, Warmer, copper_heat_in, drop_in, findings, warmest_everywhere};
+use nihilo_physics::{CopperHeat, NetCopper, RAIL_CELL_MM, Warmer, drop_in, findings, warmest_everywhere};
 use std::sync::OnceLock;
 
 /// Of more contacts not every two are looked at, but the largest with every other.
 const FEW: usize = 6;
 
-/// What the rule of the product (P003) refuses, the warmest place first.
-pub fn too_warm(d: &Design, flows: &Flows, l: &Layout) -> Vec<Diag> {
-    warm_ways(d, flows, l).into_iter().map(|way| way.finding).filter(|f| f.severity == Severity::Error).collect()
+/// The warmest place that the rule of the product (P003) refuses.
+pub fn too_warm(ways: &[Warm]) -> Option<&Diag> {
+    ways.iter().map(|way| &way.finding).find(|f| f.severity == Severity::Error)
 }
 
 /// Above this by the formula for a track alone, what the board does about it is solved.
@@ -33,6 +33,7 @@ impl Stop {
 }
 
 /// Where the current of a net warms its copper, and what the rule says of it.
+#[derive(Clone)]
 pub struct Warm {
     pub net: NetId,
     pub finding: Diag,
@@ -124,10 +125,7 @@ fn drops<'a>(d: &'a Design, alone: &Design, l: &'a Layout, net: NetId, flows: &F
         }
     }
     let copper = NetCopper::new(alone, l, net, RAIL_CELL_MM);
-    let way = |loads: &Vec<(PinRef, f64)>| {
-        let r = drop_in(&copper, loads)?;
-        Some((r, (warmest(alone, &r) > ALARMING_K).then(|| copper_heat_in(&copper, loads))))
-    };
+    let way = |loads: &Vec<(PinRef, f64)>| drop_in(&copper, loads, |r| warmest(alone, r) > ALARMING_K);
     let ways: Vec<(RailDrop, Option<Vec<CopperHeat>>)> = share::each(&flows, way).into_iter().flatten().collect();
     // All ways at once are at least as warm as each of them: mostly that is not much, and
     // nothing more has to be solved.
