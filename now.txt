@@ -1,6 +1,6 @@
 m-duck: judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-attacks: 38 of 638 runs after 7 min, waiting for `supply charger sags to 6.3V` (7 min so far), `supply pack sags to 6.3V` (4 min so far), `supply pack sags to 6.3V while pullL takes 79W` (58 s so far) and 1 more
-39/638 attacks, `supply charger sags to 6.3V` is under way for 7 min, last supply pack sags to 6.3V while pullL takes 79W
-attacks: 39 of 638 runs after 8 min, waiting for `supply charger sags to 6.3V` (7 min so far), `supply pack sags to 6.3V` (5 min so far), `supply charger sags to 6.3V while s9 takes 16W` (65 s so far) and 1 more
-40/638 attacks, `supply charger sags to 6.3V` is under way for 8 min, last supply charger sags to 6.3V while s9 takes 16W
-attacks: 40 of 638 runs after 9 min, waiting for `supply charger sags to 6.3V` (8 min so far), `supply pack sags to 6.3V` (6 min so far), `supply pack sags to 6.3V while s9 takes 16W` (89 s so far) and 1 more
+138/638 attacks, about 1.6 h left, last miswire jn.P1 to charger (12.6V) for 1s
+140/638 attacks, about 1.5 h left, last miswire jn.P1 to pack (12.6V) without supply
+144/638 attacks, about 1.5 h left, last miswire jn.P2 to GND for good
+148/638 attacks, about 1.5 h left, last miswire jn.P2 to V3 (3.3V) for 1s
+152/638 attacks, about 89 min left, last miswire jn.P2 to V3 (3.3V) for good
