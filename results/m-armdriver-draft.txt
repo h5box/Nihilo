@@ -1,0 +1,81 @@
+judge 018a4b5800364ab5f4a5d2c325d706264f9e6e25 examples/arm-driver fab --draft
+passed, code 0, 520 s
+
+warning[F032]: a spark into j1.P2 runs through 35.075 mm of copper before tservo, 35.075 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j2.P2 runs through 29.107 mm of copper before tservo, 29.107 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j3.P1 runs through 37.046 mm of copper before dbus, 17.201 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j4.P1 runs through 52.737 mm of copper before dbus, 26.166 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j5.P2 runs through 30.978 mm of copper before tservo, 30.978 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j6.P1 runs through 30.428 mm of copper before dbus2, 14.945 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j7.P1 runs through 45.153 mm of copper before dbus2, 16.473 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j8.P1 runs through 58.312 mm of copper before dbus2, 24.645 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:59:5
+    |
+ 59 |     power: Xt30Plug
+    |     ^^^^^
+  help: the board is held to 3A there, by the `amps` of the nets beside it; if you know better, write `net GND ground amps 8A`
+warning[F032]: a spark into j1.P2 runs through 35.075 mm of copper before tservo, 35.075 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:136:15
+     |
+ 136 |     VSERVO -- tservo: Smbj14a -- GND
+     |               ^^^^^^
+  help: write `place tservo near j1 within 4mm`, or give j1 a part of its own for it
+warning[F032]: a spark into j2.P2 runs through 29.107 mm of copper before tservo, 29.107 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:136:15
+     |
+ 136 |     VSERVO -- tservo: Smbj14a -- GND
+     |               ^^^^^^
+  help: write `place tservo near j2 within 4mm`, or give j2 a part of its own for it
+warning[F032]: a spark into j3.P1 runs through 37.046 mm of copper before dbus, 17.201 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:313:14
+     |
+ 313 |     SERVO -- dbus: Esd5z12 { near j2.P1 within 15mm } -- GND
+     |              ^^^^
+  help: write `place dbus near j3 within 4mm`, or give j3 a part of its own for it
+warning[F032]: a spark into j4.P1 runs through 52.737 mm of copper before dbus, 26.166 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:313:14
+     |
+ 313 |     SERVO -- dbus: Esd5z12 { near j2.P1 within 15mm } -- GND
+     |              ^^^^
+  help: write `place dbus near j4 within 4mm`, or give j4 a part of its own for it
+warning[F032]: a spark into j5.P2 runs through 30.978 mm of copper before tservo, 30.978 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:136:15
+     |
+ 136 |     VSERVO -- tservo: Smbj14a -- GND
+     |               ^^^^^^
+  help: write `place tservo near j5 within 4mm`, or give j5 a part of its own for it
+warning[F032]: a spark into j6.P1 runs through 30.428 mm of copper before dbus2, 14.945 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:314:14
+     |
+ 314 |     SERVO -- dbus2: Esd5z12 { near j6.P1 within 15mm } -- GND
+     |              ^^^^^
+  help: write `place dbus2 near j6 within 4mm`, or give j6 a part of its own for it
+warning[F032]: a spark into j7.P1 runs through 45.153 mm of copper before dbus2, 16.473 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:314:14
+     |
+ 314 |     SERVO -- dbus2: Esd5z12 { near j6.P1 within 15mm } -- GND
+     |              ^^^^^
+  help: write `place dbus2 near j7 within 4mm`, or give j7 a part of its own for it
+warning[F032]: a spark into j8.P1 runs through 58.312 mm of copper before dbus2, 24.645 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:314:14
+     |
+ 314 |     SERVO -- dbus2: Esd5z12 { near j6.P1 within 15mm } -- GND
+     |              ^^^^^
+  help: write `place dbus2 near j8 within 4mm`, or give j8 a part of its own for it
+note[F029]: with all that `amps` says, copper of INPUT carries 1.627A per mm of width at (74.0, 40.4) on the component side and gets 24 K warmer than the board; 11 more ways are too warm
+  help: leave the copper more room: a larger board, `layers 4`, `copper 70um`, or parts with this current closer together and nothing between them
+note[Q003]: no scenario says what the firmware sends to a terminal: the test sees of the firmware only what a person sees
+  help: connect a `Terminal` in `harness` and `expect` a line of text from it
+a draft: not all scenarios of this source have run as `nihilo fab` plays them, which `nihilo sim --exact` does as well: large currents have room only where `amps` states them, and `nihilo fab` may place parts otherwise
+90 x 62 mm, 145 parts, 622 vias, 1498 mm of tracks, 0 connections missing
+no room for the names of C1, C6, C13, C17, C18, D6, U4, C24, C29, C30, C31, R2 and 14 more
+outside   94.8 x 66.8 x 19.9 mm, and 1.0 mm stand out of the lid, mcu stands 3.0 mm out of the left wall: 97.8 x 66.8 x 20.9 mm with all of it, no lower because of bulk; stop lies 6.3 mm deep in its window; dled lies 12.7 mm deep in a hole of 2 mm: out of sight from 5 degrees aside
+size      100.4 x 86 x 24.9 mm as Mounted is put together
+          without what is plugged into j1, j2, j3, j4, j5, j6, j7, j8, power, usb: a plug in its socket makes it larger
+weight    432 to 483 g
+cost      214.14 USD per device at 5 pieces, the work of printing, shipping and taxes not included
+          parts 191.65, bare boards 0.66, set-up and stencil 1.94, feeders 15.96, surface joints 0.65, joints by hand 1.31, placement check 0.09, printed plastic 0.93, printed solids 0.88, screws 0.07
+test      not looked at: it takes long, and `nihilo fab` does it, 256 good boards and 444 with a mistake each, those twice, roughly 9 min
+nothing but a draft: no promise was held against the device, nothing was attacked or packed, and how hot parts get, voltage drop and radiation of the copper are not judged
+build/draft/board-top.png  build/draft/board-bottom.png
+taken over from earlier runs: 855 of 2183 answers of simulations (13 had to start)
