@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Infineon,,,,,1
+title,BSS138N SIPMOS Small-Signal-Transistor,,,,,1
+document,-,,,,,-
+revision,2.86,,,,,1
+date,2012-04-17,,,,,1
+address,https://www.infineon.com/assets/row/public/documents/24/49/infineon-bss138n-datasheet-en.pdf,,,,,-
+sha256,7bfa04fa9f7d97fd9f1f4d1fd2c5dfcb808a98eb9cd9564dd6350c9de2d0e785,,,,,-
+pages,9,,,,,-
+number,BSS138NH6327,PG-SOT-23,-,reel 3000,-,1

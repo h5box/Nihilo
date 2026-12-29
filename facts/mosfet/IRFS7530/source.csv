@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Infineon,,,,,1
+title,StrongIRFET IRFS7530-7PPbF HEXFET Power MOSFET,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,"March 5, 2015",,,,,1
+address,https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfs7530-7p-datasheet-en.pdf,,,,,-
+sha256,3b9e1f84dcd7455eee2acc68ea2f8610c532c8089f3b497e9901e872d2d2cb04,,,,,-
+pages,12,,,,,-
+number,IRFS7530TRL7PP,D2PAK-7,-,reel 800,-,1
+number,IRFS7530-7PPbF,D2PAK-7,-,tube 50,-,1

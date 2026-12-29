@@ -1,0 +1,4 @@
+pad,name,kind
+1,IOUT,analog
+2,VSENSE+,power-in
+3,VSENSE-,analog

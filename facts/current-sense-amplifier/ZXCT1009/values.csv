@@ -1,0 +1,42 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,1
+output_kind,-,current,-,-,-,1
+gain,-,10000,-,uA/V,-,2
+gain_error,-2.5,-,2.5,%,"rsense=0.1ohm vsense=200mV",2
+gain_drift,-,-,-,ppm/C,-,-
+common_low,2.5,-,-,V,-,2
+common_high,-,-,20,V,-,2
+sense_range,0,-,2500,mV,-,2
+both_ways,-,no,-,-,-,2
+offset,-,-,-,V,-,-
+offset_drift,-,-,-,V/C,-,-
+common_rejection,-,-,-,dB,-,-
+bias_current,-,-,100,nA,; vsense- input current,2
+bias_when_off,-,-,-,A,-,-
+bandwidth,-,300,-,kHz,; vsense_dc=10mV rf_pin=-40dBm,2
+slew,-,-,-,V/s,-,-
+settling,-,-,-,s,-,-
+swing_low,-,-,-,V,rl=-,-
+swing_high,-,-,-,V,rl=-,-
+shunt_ohms,-,-,-,ohm,-,-
+noise,-,-,-,V,-,-
+rejection,-,-,-,dB,-,-
+input_ohms,-,-,-,ohm,-,-
+load_capacitance,-,-,-,F,-,-
+supply_current,1,4,15,uA,; vsense=0V iout,2
+startup_time,-,-,-,s,-,-
+enable_high,-,-,-,V,-,-
+enable_low,-,-,-,V,-,-
+enable_rise,-,-,-,V,-,-
+enable_fall,-,-,-,V,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,ohm,-,-
+enable_current,-,-,-,A,-,-
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,125,C,-,2
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,-,-,-,pin=-,-

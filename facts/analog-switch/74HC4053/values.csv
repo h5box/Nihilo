@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+switches,-,3,-,x,-,1
+ways,-,2,-,x,-,1
+common,-,1Z/2Z/3Z,-,-,-,5
+chooses,-,1Y0 2Y0 3Y0/1Y1 2Y1 3Y1,-,-,-,5
+enable_active,-,low,-,-,-,5
+on_ohms,-,100,270,ohm,vcc=4.5V; VCC=4.5V VEE=0V isw=1000uA,8
+on_ohms,-,90,240,ohm,vcc=6.0V; VCC=6.0V VEE=0V isw=1000uA,8
+on_ohms,-,70,195,ohm,vcc=9.0V; VCC=4.5V VEE=-4.5V isw=1000uA,8
+on_ohms_flat,-,-,-,-,-,-
+off_leakage,-,-,1.0,uA,; vcc=10.0V vee=0V,10
+off_capacitance,-,-,-,-,-,-
+on_capacitance,-,-,-,-,-,-
+on_time,-,15,47,ns,vcc=9.0V; VCC=4.5V VEE=-4.5V,14
+off_time,-,15,44,ns,vcc=9.0V; VCC=4.5V VEE=-4.5V,14
+break_time,-,-,-,-,-,-
+charge,-,-,-,-,-,-
+bandwidth,-,160,-,MHz,; vcc=2.25V vee=-2.25V RL=50ohm,18
+signal_low,-,0,-,V,; relative to VEE,6
+signal_high,-,0,-,V,; relative to VCC,6
+supply_current,-,-,320.0,uA,; vcc=10.0V vee=0V,11
+input_high,1.5,-,-,V,pin=nE/S1/S2/S3 vcc=2.0V,10
+input_high,3.15,-,-,V,pin=nE/S1/S2/S3 vcc=4.5V,10
+input_high,4.2,-,-,V,pin=nE/S1/S2/S3 vcc=6.0V,10
+input_high,6.3,-,-,V,pin=nE/S1/S2/S3 vcc=9.0V,10
+input_low,-,-,0.5,V,pin=nE/S1/S2/S3 vcc=2.0V,10
+input_low,-,-,1.35,V,pin=nE/S1/S2/S3 vcc=4.5V,10
+input_low,-,-,1.8,V,pin=nE/S1/S2/S3 vcc=6.0V,10
+input_low,-,-,2.7,V,pin=nE/S1/S2/S3 vcc=9.0V,10
+input_rise,-,-,-,-,-,-
+input_fall,-,-,-,-,-,-
+input_ohms,-,-,-,-,-,-
+input_pull,-,-,-,-,-,-
+input_current,-,-,2.0,uA,pin=nE/S1/S2/S3; vcc=10.0V vee=0V,10
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

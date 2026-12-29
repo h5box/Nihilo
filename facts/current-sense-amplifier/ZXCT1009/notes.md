@@ -1,0 +1,9 @@
+- 3-pin high-side current monitor with no GND pin: `IOUT` (pin 1), `VSENSE+` (pin 2, supply connection, `power-in`), `VSENSE-` (pin 3).
+- `source.csv` also includes `ZXCT1009F-7` (non-AEC-Q100, SOT23, reel 3000) from p.6 Ordering Information; `ZXCT1009T8TA` (SM8) is omitted as it is a different package. `ZXCT1009FTA` is AEC-Q100 Grade 3.
+- `limits.csv` `absolute` for `VSENSE+`/`VSENSE-` (-0.6 V to 20 V) is relative to `IOUT` (p.2). Continuous differential `VSENSE` max rating is -0.5 V to +5 V; continuous `IOUT` max rating is 25 mA; storage temperature is -55 C to 125 C.
+- `limits.csv` `ambient` (-40 C to 85 C) comes from p.2 AMR (`Operating temperature, TA`). `junction` high / `junction_most` (125 C) comes from p.2/p.4 `Derate to zero @ 125 C`; `theta-ja` is not printed directly.
+- `gain_error` (-2.5% to 2.5%, p.2 table, `RSENSE=0.1ohm VSENSE=200mV`) is used instead of p.1 headline `1% typical accuracy`.
+- `bandwidth` takes the first printed row (300 kHz typ at `VSENSE(DC)=10mV, RF PIN=-40dBm`); p.2 also lists 2 MHz typ at `VSENSE(DC)=100mV, RF PIN=-20dBm`.
+- `output` voltage offset is not printed separately (Note 1: `IOUT` includes offset contribution). `supply_current` uses `IOUT` at `VSENSE=0V` (1/4/15 uA, p.2).
+- Common-mode rejection is shown only as a curve on p.3 (not tabulated).
+- SOT23 drawing (p.7) marks `K` (0.903/1.00/1.10 mm) as body thickness excluding standoff `J` (0.013/0.05/0.10 mm), so total mounted `height` is not printed directly (`-`). `L` (0.45/0.55/0.61 mm) extends to the body wall, so `lead_length` (foot) is `-`. No suggested pad layout is included.

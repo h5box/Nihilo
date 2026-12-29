@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Diodes,,,,,1
+title,HIGH-SIDE CURRENT MONITOR,,,,,1
+document,DS33441,,,,,1
+revision,12 - 2,,,,,1
+date,April 2011,,,,,1
+address,https://www.diodes.com/assets/Datasheets/ZXCT1009.pdf,,,,,-
+sha256,a233b314f2007404adf284454f720c84d7c35c5b918a50da576eb5bc6136190e,,,,,-
+pages,8,,,,,-
+number,ZXCT1009FTA,SOT23,-40C..85C,reel 3000,-,6
+number,ZXCT1009F-7,SOT23,-40C..85C,reel 3000,-,6
