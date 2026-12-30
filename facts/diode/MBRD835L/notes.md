@@ -1,0 +1,9 @@
+- Page 1 schematic and page 6 case outline label the cathode cooling tab/bottom pad as pin 4; entered as `EP` (`K`, `passive`) per forms.md section 3 ("always EP, whatever number the document gives it"). Lead 2 is a short cropped stub with no footprint pad (omitted from `pins.csv` and page 1 schematic; 3 pads total on page 6 footprint).
+- Page 1 Mechanical Characteristics prints `ESD Rating: Human Body Model = 3B (> 8000 V)` and `Shipped 75 Units Per Plastic Tube` (likely leftover from tube variants removed in Rev. 15; Ordering Information lists `2500 / Tape & Reel` for both OPNs).
+- Page 1 lists `SBRD8835LT4G-VF01` as AEC-Q101 qualified / PPAP capable (automotive prefix).
+- Page 2 `IFSM` specifies "halfwave, single phase, 60 Hz", giving `surge_time` = `8.3` ms.
+- Page 2 `VF` and `IR` test conditions specify case temperature (`TC`), not `TJ`; `IR` is at "Rated dc Voltage" (35 V).
+- Page 2 table and Figure 8 give `RthetaJA = 80 C/W` (min recommended pad); Figure 7 says `40 C/W` on the same wording (contradiction; table value taken). Figure 1 y-axis is mislabeled `(mA)` instead of `(AMPS)`.
+- Page 4 Figure 5 gives capacitance curves only (no table value).
+- Page 3 Figure 4 bottom log grid has extra minor lines below `0.01 mA` shifting the `0.01` gridline up relative to the axis border; `reverse_curve` at 7 V was read against the consistent 100/10/1/0.1 decade gridlines (`0.018 mA` at 25 C, `2.66 mA` at 100 C).
+- Page 6 case outline (`CASE 369C`, Issue L, dated 24 AUG 2026): `below_across` is `Z` (3.93 mm min, under the body only, excluding `L3`). Recommended footprint pad `5.80 x 6.20` mm serves both the bottom pad and tab 4 (`land_below_*`); outer span across pads 1 and 3 is `6.17` mm.

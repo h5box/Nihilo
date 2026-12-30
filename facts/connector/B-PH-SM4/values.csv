@@ -1,0 +1,17 @@
+item,least,typical,most,unit,condition,page
+contacts,-,2,-,x,-,4
+rows,-,1,-,x,-,4
+mount,-,surface,-,-,-,4
+facing,-,up,-,-,-,4
+first,-,right,-,-,-,2
+mates,-,PHR-2,-,-,-,3
+crimp,-,SPH-004T-P0.5S,-,-,-,2
+wire,24,-,32,AWG,-,1
+ratings,-,-,-,-,-,-
+contact_ohms,-,-,10,mohm,-,1
+withstand,-,800,-,V,-,1
+cycles,-,-,-,-,-,-
+torque,-,-,-,-,-,-
+strip,-,-,-,-,-,-
+edge,-,-,-,-,-,-
+mated_height,-,-,-,-,-,-

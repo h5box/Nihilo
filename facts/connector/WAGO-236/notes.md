@@ -1,0 +1,10 @@
+- Exact edition 03.07.2020 (11 pages), no separate document number or revision printed.
+- `facing` is `-`: conductor entry angle to PCB is 45° (pages 2 and 3), neither `up` nor `side`.
+- 2 poles (1 row/level of wire entries), with 2 solder pins per potential spaced 5 mm apart front-to-back (page 1 drawing, page 3 table); 4 pads total.
+- No pin numbers or pin-1 mark are printed; pads numbered counter-clockwise from above with entry face down (1 and 4 are P1, 2 and 3 are P2).
+- Pin spacing is printed as `5/5,08 mm` (5 mm nominal on drawing, `(5,08)` in brackets; adjustable by compressing or pulling apart).
+- Drilled hole diameter is `1.1 (+0.1) mm` (page 3); pad copper dimensions are not printed.
+- Solder pin length is 4 mm (page 3 table; page 1 drawing also shows `(3,6)` and `(5,5)` in brackets); height above board is 13 mm (17 mm total with pins).
+- Rated surge voltage is 4 kV (page 2), not a 1-minute AC dielectric withstand voltage, so `withstand` is `-`; packaging is `BOX` with no count (page 4).
+- `ratings` takes the first printed line per `norm` (page 2); sheet also lists IEC III/2 320 V and II/2 630 V (both 24 A), and UL/CSA Use Group D 300 V / 10 A (so `limits.csv` `amps` is `10A`).
+- Wire size range is 0.08..2.5 mm² / 28..12 AWG (solid and fine-stranded); with ferrules 0.25..1.5 mm².

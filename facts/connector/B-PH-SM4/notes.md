@@ -1,0 +1,9 @@
+- No document number, revision, or date is printed in ePH.pdf (PDF CreationDate is 2024-12-09; hosted under 2025/06).
+- Order number is printed as B2B-PH-SM4-TB; Note 1 on p. 4 says (LF)(SN) is displayed on a label.
+- crimp is SPH-004T-P0.5S, the first contact listed in the Contact table on p. 2 of this edition (before SPH-002T-P0.5S and SPH-002T-P0.5L).
+- mated_height is `-` because forms.md specifies "board to board: height of the pair", and PH is a wire-to-board connector; p. 2 shows (8.6) mm for the mated top-entry SMT assembly with housing and wires.
+- lead_length is 2 mm from reference dimension (2) on p. 2 and p. 4, measuring the SMT terminal projecting beyond the 5 mm body; the lead angles slightly downward toward its tip and no separate flat-foot length is printed.
+- span is `-` because 5 and (2) are printed separately (7 is not printed); lead_width is not printed.
+- lands.csv puts the origin at pad 1 (P1) centre, viewed from the mounting surface (top) on p. 2 with P1 on the right (`first=right`); signal pad width 1 is printed as `1 min.` and height 5.5 is `7.5 min. - 2 max.`.
+- 2 A rating is specified at AWG #24, and -25C..85C includes temperature rise in applying electrical current.
+- No UL/IEC/VDE ratings are printed; p. 1 refers to JST's website for overseas standard registrations.

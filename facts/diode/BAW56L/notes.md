@@ -1,0 +1,9 @@
+- `peak-amps` (2.0 A) and `surge_time` (16.7 ms): page 1 lists two IFSM rows: "Forward Surge Current (60 Hz @ 1 cycle) = 2.0 A" and "Non-Repetitive Peak Forward Current t = 1 us (Note 3, square wave; TJ = 25 C) = 4.0 A". Chose the 60 Hz @ 1 cycle row (1/60 s = 16.7 ms, nearest to 10 ms; diode conducts for one 8.3 ms half-cycle). Also lists IFRM = 500 mA (pulse wave = 1 s, duty cycle = 66%).
+- Figure 5 square-wave surge curve (p. 3) shows ~1.2 A at 10 ms and ~11 A at 1 us, disagreeing with the page 1 IFSM table values.
+- `watts` (225 mW) and `theta-ja` (556 C/W) are for the FR-5 board (1.0 x 0.75 x 0.062 in, first listed); alumina substrate (0.4 x 0.3 x 0.024 in, 99.5% alumina) is 300 mW and 417 C/W.
+- `esd-hbm` is `-` because page 1 prints classes only (HBM Class 3A, MM Class M4, CDM Class C3) without voltage numbers.
+- `amps_temperature` is `-` because TA = 25 C is stated for PD derating (1.8 mW/C FR-5, 2.4 mW/C alumina), not for IF.
+- `forward_curve` at 200 mA is `-` because Figure 2 (p. 3) ends at 100 mA.
+- `ambient` in `source.csv` is `-`; page 1 gives TJ, Tstg = -55 to +150 C with no separate operating ambient range.
+- Case drawing (p. 6) is CASE 318 Issue AV (DATE 01 DEC 2026, doc 98ASB42226B) embedded in the PDF. `lead_length` uses L (0.30/0.43/0.55 mm); L1 is 0.35/0.54/0.69 mm. `pitch` is 0.95 mm (e between pins 1 and 2 is 1.78/1.90/2.04 mm).
+- `SBAW56L*` parts carry the S prefix for automotive AEC-Q101 / PPAP qualification; `-NC` OPNs were added in Rev. 13 (9/21/2026).

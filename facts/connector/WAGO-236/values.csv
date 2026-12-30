@@ -1,0 +1,19 @@
+item,least,typical,most,unit,condition,page
+contacts,-,2,-,x,-,3
+rows,-,1,-,x,-,3
+mount,-,through,-,-,-,3
+facing,-,-,-,-,-,-
+first,-,-,-,-,-,-
+mates,-,-,-,-,-,-
+crimp,-,-,-,-,-,-
+wire,12,-,28,AWG,-,3
+ratings,-,24,-,A,norm=iec v=250V; III/3,2
+ratings,-,15,-,A,norm=ul v=300V; Use Group B,2
+ratings,-,15,-,A,norm=csa v=300V; Use Group B,2
+contact_ohms,-,-,-,-,-,-
+withstand,-,-,-,-,-,-
+cycles,-,-,-,-,-,-
+torque,-,-,-,-,-,-
+strip,5,-,6,mm,-,3
+edge,-,-,-,-,-,-
+mated_height,-,-,-,-,-,-

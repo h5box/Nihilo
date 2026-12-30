@@ -1,0 +1,7 @@
+- Document CSM_G5LE_DS_J_1_10 is printed at the top right of page 1 (Japanese edition); no revision label or publication date is printed on the pages, so revision and date are `-`.
+- Coil has no polarity; coil resistance tolerance is ±10% and pull-in/drop-out/max allowable voltage (170%) are specified at +23°C coil temperature. Page 2 derating curve reduces max allowable coil voltage above 23°C.
+- G5LE-14_DC5/DC12/DC24 (plastic-sealed, same 1c 5-pin outline and PCB layout) are included in source.csv; G5LE-1A/1A4 (1a, 4-pin footprint) are omitted.
+- PCB drawing on page 2 is a BOTTOM VIEW with overall dashed box 2.55+2+12.2+5.75 = 22.5 mm by 2.25+12+2.25 = 16.5 mm; mirrored vertically (negating y) so the orientation mark stays on the left matching the side view and photo, placing body center at case_x = 8.7 mm (11.25 - 2.55) and case_y = 0 mm relative to pad 1. Hole tolerance is +0.2/0 mm (unlisted ±0.1 mm).
+- Side view gives average dimensions in parentheses with `*` and max values: (21.6)* / 22.5max., (15.6)* / 16.5max., (18.5)* / 19.0max.; the 0.5 mm standoff recess lies inside the 18.5/19.0 mm height measured from the seating plane.
+- Pin dimensions differ across terminals (0.2, 0.4, 1, 1.2 mm), so lead_width is `-`.
+- Max DC switching voltage is 125 V (limited to 30 V DC under UL/CSA/IEC/VDE standards). Page 1 rated AC resistive load is 10 A at 120 VAC; page 3 approvals also list 10 A at 250 VAC (UL/CSA 40°C, VDE/TÜV 85°C).
