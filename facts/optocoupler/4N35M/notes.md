@@ -1,0 +1,7 @@
+- source.csv: p8 table prints 4N25* full order numbers; Note 2 extends those suffixes to 4N35M (4N35SM, 4N35SR2M in SMT CASE 646BY; V-suffix 4N35* not printed in full so omitted). 4N25SM/SR2M/SVM/SR2VM share CASE 646BY and are included (4N25* VCE(SAT) is 0.5V max at IF=50mA IC=2mA; V suffix adds DIN EN/IEC60747-5-5 marking).
+- limits.csv: no continuous collector current IC max or ESD-HBM rating is printed. IF(pk) = 3A (300us, 2% duty) and p2 failure safety limit IS,INPUT = 350mA are excluded from max A. ambient (-40C..100C) is from TOPR on p3 (no recommended operating table).
+- transfer: p4 lists three 4N35M rows at IF=10mA, VCE=10V: Min 100% (TA=25C from header), Min 40% (TA=-55C), and Min 40% (TA=+100C). Followed rule 6d (single-point temperatures, no range): kept first printed, 100% (matches p1).
+- rise_time / fall_time: p4 tabulates non-saturated T_ON and T_OFF (typ 2us, max 10us at RL=100ohm, VCC=10V, IC=2mA), not t_r/t_f (only in Fig. 7 curve, p6), so left -.
+- transfer_over_current (Fig. 2, p5): plotted at VCE=5V (not 10V) and stops at 20mA (no 50mA point); normalized to IF=10mA.
+- fall_time_weak (Fig. 7, p6): Tf curve at RL=10kohm reads ~30us (IF=10mA, VCC=10V, TA=25C); Toff is ~46us.
+- case.csv (PDIP6-646BY, p10): lead_width uses terminal tip width b (0.41-0.51mm); upper shoulder widths b1..b4 are wider (b3 up to 1.78mm). Footprint values are in parentheses (reference).

@@ -1,0 +1,9 @@
+- Half-bridge power block (two N-channel MOSFETs, Q1/Q2); datasheet uses GH/SH/VSW/PGND/NC/GL/VIN rather than G/D/S.
+- Pin 1 is top-left in p1 Top View / p25 Board Layout (top-right in p1 Bottom View, chamfered corner of VIN pad): 1=GH, 2=SH, 3-11=VSW, 12-20=PGND, 21=NC, 22=GL, EP=VIN (pad 27 on p24/p25).
+- PGND (12-20) is marked ground per forms.md s3 (ground symbol on p1; ratings referenced to PGND).
+- DMM0022A (p24/p25) also shows four corner tie-bar pads (23-26) omitted from p1 pinout and p20 (22 pins); not listed in pins.csv.
+- limits.csv amps is -: no continuous ID at TA=25C (s4.2 lists RMS motor winding current IOUT max 50A, s4.1 IDM 400A <=100us).
+- limits.csv watts is 12W from s4.1 (printed under TJ=25C with no TA/TC qualifier; with RthJA=50C/W on 1in2, 12W requires heatsinking/top cooling).
+- s4.1 Operating junction temperature TJ is -55C..150C (p20 Op temp -55..150C); s4.2 Recommended Operating Conditions lists TJ max 125C.
+- RthJA is 50C/W max (1in2 2oz Cu) and 125C/W max (min Cu); RthJC is 1.1C/W (VIN pin, bottom) and 2.1C/W (top exposed slug, 2.284x3.329mm).
+- Addendum (p20) lists CSD88584Q5DC.B and CSD88584Q5DCT.B, skipped per TI .B rule; p20 is dated 8-Nov-2025 inside SLPS598E.
