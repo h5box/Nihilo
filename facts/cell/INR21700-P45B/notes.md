@@ -1,0 +1,7 @@
+- Datasheet prints the model as `INR-21700-P45B` (with hyphen after INR); list.csv spells it `INR21700-P45B`. Maker is E-One Moli Energy / Molicel.
+- Discharge Rate Characteristics plot (p. 1) is measured at 23 C ambient (closest to 25 C); slowest rate is 0.2C.
+- `discharge_curve` uses 0, 20, 40, 60, 80, and 100 % of the typical rated capacity (4500 mAh: 0, 900, 1800, 2700, 3600, 4500 mAh), giving 2.81 V at 4500 mAh; the 0.2C curve crosses 2.5 V at about 4630 mAh.
+- Capacity table (p. 1) does not print a discharge rate, so `rate=-`; energy is 16.2 Wh typ / 15.5 Wh min.
+- Maximum charge current 13.5 A specifies 70 C cut-off; continuous discharge current 45 A specifies 80 C cut-off; no pulse discharge current is printed.
+- Cycle Characteristics plot (p. 1) shows 500 cycles ending at ~84.5% (4.5 A), ~83.1% (10 A), and ~74.2% (100 W, 83 C cut-off) with no tabular cycle-life spec.
+- Cylindrical cell dimensions (p. 1) are Max only: length H 70.15 mm (`body_across`), diameter D 21.55 mm (`body_along` and `height`); no `lands.csv`.

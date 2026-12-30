@@ -1,0 +1,9 @@
+- `CSTNE12M0G550000R0` is not in document `JGC42-8827A` (covers only 8.000 MHz `CSTNE8M00G550000R0` and bulk `CSTNE8M00G550000B0`), so its fields are `-`.
+- `source.csv` `revision`: `A` is taken from the trailing letter of `Document No. JGC42-8827A` (no separate Revision label is printed, p. 1).
+- `case.csv` `lead_length`: `1.15/1.30/1.45` mm — each of the 3 bottom terminals runs flush full width across `L = 1.30±0.15` mm (bottom view, p. 3).
+- `case.csv` `lead_width`: `0.4±0.1` mm from the bottom view (p. 3); the side view also shows `0.50(ref.)` for the side electrode width.
+- `case.csv` `body_along` is `W = 3.20±0.15` mm (direction of 1.2 mm pitch), `body_across`/`span` is `L = 1.30±0.15` mm; substrate thickness is `0.4±0.1` mm (p. 3).
+- `values.csv` `tolerance`: ±0.50% max. at 25 °C; footnote *1 says ±0.60% max. if terminals (1) and (3) are interchanged (p. 2).
+- `values.csv` `aging`: `-` because item 5-4 (±0.10% max.) is after 1000 h at +85±2 °C, not first-year aging (p. 2, p. 9).
+- `values.csv` `capacitors`: built-in C1, C2 = 33 pF (±20% max., ref., at 1 MHz, p. 2); `load` is `-` because capacitors are internal.
+- Ratings not in the `crystal` form (p. 1): storage -55 to +85 °C, DC voltage 6 V max., AC voltage 15 Vp-p max., withstanding 100 VDC max. for 5 s.

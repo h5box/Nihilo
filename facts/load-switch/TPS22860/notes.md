@@ -1,0 +1,8 @@
+- `on_delay` and `off_delay` are `-`: section 7.6 (p4) row `tON/OFF` ("ON/OFF delay time") says `See Figure 9` (rule 5: `see figure` is `-`; curves only used for items marked `curve`).
+- Section 7.6 (p4) separately lists `tON` ("Turn-on time": 2/4.5/13 ns at 25 °C VBIAS=3.3 V; 1/-/15 ns full TA VBIAS=3–3.6 V) and `tOFF` ("Turn-off time": 3/9/15 ns at 25 °C VBIAS=3.3 V; 2/-/20 ns full TA VBIAS=3–3.6 V); footnote (1) conflicts with the row conditions (`VIN = VON = VBIAS = 5V, TA = 25°C`).
+- Section 7.4 (p4) misprints DBV `RθJB` as `82,.5`; entered as `82.5` °C/W (consistent with `ψJB = 82.0`).
+- `on_ohms` uses section 7.5 table (`VBIAS = 3.3 V`, `IOUT = -100 mA`) rather than p1 headline values (`VBIAS = 5 V`); notice RON is non-monotonic across VIN (0.92, 1.2, 0.95 Ω).
+- `VIN` and `VOUT` absolute max `VBIAS + 0.5` are recorded via `over-supply` with `counts_from=VBIAS`; operating max `VBIAS` is left `-`.
+- Device is bidirectional (p7 8.1/8.3.2, 200 mA either direction) with no reverse blocking or internal body diode specified; `reverse` is `-`.
+- Section 11.2 (p10) recommends `TJ < 105 °C` for higher reliability, while absolute max `TJ` is `125 °C` (p3).
+- `source.csv`: `.B` and `G4` orderable variants on p12 (addendum 10-Nov-2025) are omitted per rule on TI plating/variant suffixes.
