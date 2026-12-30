@@ -1,0 +1,45 @@
+part,item,least,typical,most,unit,condition,page
+all,outputs,-,2,-,x,-,1
+all,arrangement,-,half-bridge,-,-,-,1
+all,control,-,two,-,-,-,1
+all,inverted,-,none,-,-,-,12
+all,interlock,-,no,-,-,-,12
+all,dead_time,-,-,-,s,rdt=-,-
+all,source_current,-,3,-,A,-,6
+all,sink_current,-,3,-,A,-,6
+all,pullup_ohms,-,-,-,ohm,-,-
+all,pulldown_ohms,-,-,-,ohm,-,-
+all,rise_time,-,8,-,ns,cl=1000pF,7
+all,fall_time,-,7,-,ns,cl=1000pF,7
+all,delay_on,-,22,50,ns,-,7
+all,delay_off,-,22,50,ns,-,7
+all,delay_match,-,1,7,ns,-,7
+all,boot_lockout_rise,5.8,6.7,7.2,V,-,6
+all,boot_lockout_fall,-,-,-,V,-,-
+all,boot_lockout_hysteresis,-,0.4,-,V,-,6
+all,boot_operating,8.0,-,17,V,-,5
+all,supply_current,-,0.11,0.8,mA,-,6
+all,boot_current,-,0.065,0.8,mA,-,6
+all,boot_diode,-,yes,-,-,-,1
+all,boot_diode_voltage,-,0.65,0.85,V,if=100uA,6
+all,boot_diode_voltage,-,0.85,1.1,V,if=100mA,6
+all,input_high,-,-,-,V,pin=HI/LI vcc=-,-
+all,input_low,-,-,-,V,pin=HI/LI vcc=-,-
+all,input_rise,1.9,2.3,2.7,V,pin=HI/LI vcc=-,6
+all,input_fall,1.3,1.6,1.9,V,pin=HI/LI vcc=-,6
+all,input_ohms,-,68,-,kohm,pin=HI/LI,6
+all,input_pull,-,down,-,-,pin=HI/LI,12
+all,input_current,-,-,-,A,pin=HI/LI,-
+all,lockout_rise,6.2,7.1,7.8,V,-,6
+all,lockout_fall,-,-,-,V,-,-
+all,lockout_hysteresis,-,0.5,-,V,-,6
+UCC27201ADDAR,theta_jb,-,20,-,C/W,-,5
+UCC27201ADR,theta_jb,-,59.6,-,C/W,-,5
+UCC27201ADDAR,theta_jc_bottom,-,8.4,-,C/W,-,6
+UCC27201ADR,theta_jc_bottom,-,-,-,C/W,-,-
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,-,-,C,-,-
+all,shutdown_release,-,-,-,C,-,-
+all,shutdown_hysteresis,-,-,-,C,-,-
+all,counts_from,-,VDD,-,-,pin=LO,5
+all,counts_from,-,HB,-,-,pin=HO,5

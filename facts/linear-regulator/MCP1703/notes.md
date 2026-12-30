@@ -1,0 +1,10 @@
+- `plan/reading/list.csv` lists `MCP1703T-3302E/CB` and `MCP1703T-5002E/CB` (both SOT-23A, tape and reel; reel quantity not printed in DS22049E, so `packing` is `-`). Note: `MCP1703A` is not in DS22049E.
+- `document` is `DS22049` and `revision` is `E` (footer prints `DS22049E`, Appendix A p25 lists `Revision E (November 2010)`).
+- Absolute max (p3) prints `VDD: +18V` and `All inputs and outputs w.r.t.: (VSS-0.3V) to (VIN+0.3V)`. `VIN` is `-0.3V` to `18V`; `VOUT` is `-0.3V` with `over-supply` `0.3V` from `VIN`. Peak output current is 500 mA.
+- Two current limit numbers are printed: `current_limit` = 500 mA typical (Section 6.5 p15, TA +25 °C) and `short_current` = 400 mA typical (DC Characteristics p3, `IOUT_SC` average 10 ms after short).
+- `line_regulation` (p3) prints `-0.3` / `±0.1` / `+0.3 %/V` (without `±` per rule 4: `0.1` typ) over `(VOUT(MAX)+VDROPOUT(MAX)) ≤ VIN ≤ 16V`. `load_regulation` prints `-2.5` / `±1.0` / `+2.5 %`.
+- `watts` is `-` because DS22049E only gives a +40 °C power dissipation example (253 mW for SOT-23A on p14), not 25 °C.
+- `theta-ja` for SOT-23A is `336 C/W` (p4, JESD51-7 4-layer); p4 also prints `θJC = 110 C/W`, omitted from `theta_jc_bottom` since SOT-23A has no bottom metal pad.
+- `reverse` is `diode` based on the PMOS body diode from `VOUT` to `VIN` shown in Fig. 4-1 (p11) and `VOUT` abs max `VIN+0.3V`.
+- `MCP1703` has no enable pin or UVLO; `T_SD` is 150 °C typical (p4, p11) with turn-on at 130 °C typical (p11).
+- `SOT-23A` land pattern (p18, C04-2130A) prints `E=0.95 BSC`, `C=2.70 NOM`, `Z=3.70 MAX`, `G=1.70 MIN`, `Y=1.00 MAX`, `X=0.60 MAX`.

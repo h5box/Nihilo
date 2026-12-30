@@ -1,0 +1,8 @@
+- Page 10 prints `Cat. No. K106-E1-11` and `0118(0207)(O)`; recorded as `document=K106-E1`, `revision=11`, `date=0118(0207)(O)`.
+- `G6K-2F-Y` is the `-Y` high-insulation layout (3.2 mm coil-contact gap, 2.2 mm contact pitch, 7.6 mm end-to-end), distinct from non-Y `G6K-2F` (2.54 mm pitch).
+- `coil_most` (`150%` on p3) carries Note 3 stating it is the maximum instantaneous coil voltage (p4 also notes it is not a continuous voltage); no separate continuous max coil voltage is given.
+- `coil_ohms` on p3 has Note 1 `±10%` tolerance at 23 °C; entered as printed nominal (`237` / `91` ohm) per rule 1.
+- `amps` is `1A` (rated DC switching load at 30 VDC and max switching current); rated carry current is `2A`.
+- `span` (`7.8 mm`) on p6 has no individual tolerance so Note 1 (`±0.3 mm`) applies (`7.5..8.1`); `pitch` `(2.2)` is in parentheses (reference, `typical` only).
+- `source.csv`: other coil voltages and `-TR` tape-packed variants are assembled from p2 Notes 1–2 rather than printed in full, so only the two listed order numbers are included.
+- `case_x`/`case_y`: from p6 top-view mounting drawing, body is centered between pads 1 and 4 (`7.6/2=3.8` mm, matching `10/2-1.2`) and rows (`7/2=3.5` mm).

@@ -1,0 +1,9 @@
+- The PDF bundles three `DDA` package drawing sets: image-only `DDA (R-PDSO-G8)` (`4202561/F`, `4206322-5/L`, `4208951-5/D`) on pp. 34–36, a second image-only thermal-pad variant (`4206322-6/L`, `4208951-6/D`) on pp. 37–39 (`below`: `1.65..2.40` x `2.65..3.10`, copper `2.95` x `4.90`), and vector `DDA0008B` (`4214849/B 09/2025`) on pp. 40–42 (`below`: `2.11..2.71` x `2.8..3.4`, `land_centres`: `5.4`, `land_length`: `1.55`, `land_width`: `0.6`, copper `2.95` x `4.9`). Per rule 1.6.d, `case.csv` takes the first printed set (pp. 34–36).
+- On p. 36 (`4208951-5/D`), `land_below_across` (`2.94`) and `land_below_along` (`4.89`) are the outer copper rectangle dimensions ("solder mask over copper"); the solder mask openings inside are `2.13` x `3.0` mm.
+- `D` (`D0008A`, pp. 50–51) controlling dimensions are inches; millimetre equivalents in brackets are copied.
+- `UCC27201A` uses TTL-compatible input thresholds (`VHIT` `1.9/2.3/2.7 V`, `VLIT` `1.3/1.6/1.9 V`, `RIN` `68 kΩ` typ); `UCC27200A` (CMOS) numbers and other packages (`DRM`, `DRC`, `DPR`) are omitted.
+- `limits.csv`: `HO` DC abs max is `VHS - 0.3` to `VHB + 0.3 V`; `HS` repetitive pulse `< 100 ns` is `-18 V` abs max (`-15..110 V` rec op); `LO` repetitive pulse `< 100 ns` is `-2 V` abs max; `HB - HS` is `-0.3..20 V` abs max; `HB` rec op low end is `VHS + 8.0, VDD - 1` and high end is `VHS + 17, 115 V`.
+- `EP` (`PowerPAD`) on `DDA` is internally connected to the substrate (ground), though not directly wired to lead `VSS` on `DDA` (p. 4 note 1).
+- `UCC27201ADDA` (obsolete, `-40C..140C`, packing `-`) is listed alongside the two assigned numbers; `UCC27200A` parts and `.A`/`.B`/`G4` plating variants are excluded.
+- `rise_time` / `fall_time` take the first printed `CLOAD = 1000 pF` lines (`8 ns` / `7 ns`); `0.1 uF` lines are `0.26`/`0.22 us` typ (`0.6 us` max).
+- `pullup_ohms` / `pulldown_ohms` are `-` (only `VLOH`/`VLOL` voltage drops at `100 mA` are printed, not resistance).

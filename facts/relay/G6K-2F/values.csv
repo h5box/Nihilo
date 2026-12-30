@@ -1,0 +1,21 @@
+part,item,least,typical,most,unit,condition,page
+all,case_x,-,3.8,-,mm,-,6
+all,case_y,-,3.5,-,mm,-,6
+all,contact_form,-,2c,-,-,-,2
+all,latching,-,no,-,-,-,2
+G6K-2F-Y_DC5,coil_voltage,-,5,-,V,-,3
+G6K-2F-Y_DC3,coil_voltage,-,3,-,V,-,3
+G6K-2F-Y_DC5,coil_ohms,-,237,-,ohm,-; 23C tol=+-10%,3
+G6K-2F-Y_DC3,coil_ohms,-,91,-,ohm,-; 23C tol=+-10%,3
+all,coil_power,-,100,-,mW,-,3
+all,pull_in,-,-,80,%,-; % of rated voltage at 23C,3
+all,drop_out,10,-,-,%,-; % of rated voltage at 23C,3
+all,coil_most,-,-,150,%,-; % of rated voltage instantaneous max per Note 3,3
+all,contact_ohms,-,-,100,mohm,-; 10mA 1VDC,3
+all,switch_dc,-,1,-,A,v=30V,3
+all,switch_ac,-,0.3,-,A,v=125V,3
+all,operate_time,-,-,3,ms,-,3
+all,release_time,-,-,3,ms,-,3
+all,load_least,-,10,-,uA,v=10mV,3
+all,cycles_loaded,100000,-,-,x,-; rated load 1800 ops/h,3
+all,cycles_free,50000000,-,-,x,-; 36000 ops/h,3
