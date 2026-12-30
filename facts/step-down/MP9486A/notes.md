@@ -1,0 +1,8 @@
+- Page 2 Ordering Information has no Op Temp column and no reel quantity. Per forms.md section 2, `source.csv` `ambient` uses Recommended Operating Conditions on page 3 (`Operating junction temp. TJ = -40°C to +125°C`). `limits.csv` `ambient` is `-` because no operating ambient range is printed (only `TA = +25°C` as test condition).
+- Pages 12 and 13 carry a header typo (`Rev. 1.0`, `1A`); all other pages say `Rev. 1.1` dated `6/30/2017`.
+- `SW` abs max includes transient `-7V for 10ns` (page 3); `BST to SW` is `-0.3V to +6V` (lower end `-0.3V` relative to `SW` omitted from `over-supply`).
+- `theta-ja` (50 C/W) and `theta_jc_bottom` (10 C/W) use the `JESD51-7` 4-layer board; EV9486-N-00A 2-layer board is `34 C/W` and `4 C/W` (page 3).
+- `control` is hysteretic voltage-mode control (page 1), with `feedback_voltage` regulated at 200 mV average (`VFBH = 209/215/221 mV`, `VFBL = 179/185/191 mV`, page 4).
+- `enable_current` uses `IENS` pull-up (`2 / 3 uA` at `VEN = 2V`); `IENI` at `VEN = 5V` is `0.01 / 1 uA` (page 4).
+- Fig. 4 (page 16, `VOUT = 5V`): `C1A || C1B = 2.2 + 2.2 = 4.4 uF`; `C2A || C2B = 4.7 + 100 = 104.7 uF` (`C4 = 0.1 uF` is feedforward across `R1`).
+- Page 17 SOIC-8 EP drawing lists inches as control dimension with mm in brackets; mm values used.

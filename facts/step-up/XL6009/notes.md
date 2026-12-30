@@ -1,0 +1,7 @@
+- Ordering Information (p. 4) leaves Package and Temperature Range blank and gives Tube / Tape & Reel without quantities, so ambient and packing are `-`; package TO263-5L is from p. 1, 2, 8.
+- Figure 2 (p. 2) labels the cooling tab `Metal Tab SW` with no pad number; Table 1 does not list it with pin 3, so it is `EP` (`analog`) and carries the `SW` absolute maximum rating (-0.3 to 60 V, p. 4).
+- Absolute Maximum Ratings (p. 4) lists `ESD (HBM)` as `>2000 V`, `Power Dissipation` as `Internally limited`, and `Operating Junction Temperature` as `-40 to 125 C` (no separate ambient range or 150 C Tj rating).
+- Function Block (p. 3) shows UVLO, OVP, Soft Start, Thermal Shutdown, and OCP blocks, and text names fixed 400 kHz, but no thresholds, times, or peak/valley wording are printed.
+- Page 5 VFB test condition prints `Vout=18V` for Figure 4, while Figure 4 (p. 3) and Figure 5 (p. 6) draw `VOUT 18.5V` with parallel `105` (1 uF) bypass caps beside `CIN` (47 uF) and `COUT` (220 uF).
+- EN Pin Input Leakage Current on p. 5 prints typ 3 uA and max 10 uA for both `VEN=2V (ON)` and `VEN=0V (OFF)`; `enable_current` uses the ON row.
+- TO263-5L drawing (p. 8) has no bottom view or recommended footprint; `C` (0.36-0.64 mm) is lead thickness, `C2` (1.14-1.40 mm) is tab thickness, and `L2` (max 1.40 mm) is only the tab protrusion beyond the body, not the full tab length on the board.

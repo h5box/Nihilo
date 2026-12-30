@@ -1,0 +1,16 @@
+part,what,pin,low,high,page
+all,absolute,dv/dt,-,-,-
+all,over-supply,dv/dt,-,0V,4
+all,absolute,Enable/Fault,-,-,-
+all,absolute,ILimit,-,-,-
+all,absolute,ISENSE,-,-,-
+all,absolute,Source,-,-,-
+all,absolute,EP,-0.6V,18V,3
+all,operating,EP,8V,18V,1
+all,max,Enable/Fault,-,25uA,4
+all,amps,,-,4.6A,4
+all,watts,,-,1.39W,3
+all,theta-ja,,-,90C/W,3
+all,junction,,-40C,150C,3
+all,ambient,,-40C,125C,3
+all,esd-hbm,,-,2000V,1

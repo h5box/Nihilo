@@ -1,0 +1,10 @@
+- Pad 11 (belly pad) is `VCC` in Table 1 (p. 3), named `EP` (`power-in`) per forms.md s. 3; `limits.csv` uses `EP`.
+- `absolute EP` is steady-state `-0.6..18 V` (p. 3); `MAXIMUM RATINGS` also lists `-0.6..25 V` transient (100 ms).
+- `operating EP` is `8..18 V` from p. 1 Features (no Recommended Operating Conditions table; Table 3 `Vmin` is 7.7 V max, Note 5).
+- `limit_set` at `rset=20ohm` has two Table 3 rows: `ILim-SS` (`1.76/2.1/2.64 A`, first printed) and `ILim-OL` (`4.2 A` typ); recorded `ILim-SS` per forms.md rule 1.6d.
+- `reverse`: text never mentions reverse current/blocking; Figure 2 (p. 2) draws a single N-ch SENSEFET with body tied to `SOURCE` (`diode`).
+- `dv/dt` has `over-supply` `0V` above `EP` (Table 3 `Vmax = VCC`); `Enable/Fault` is `open-drain` with `max=25uA` (`Iin-low`, pulled low) and `enable_current=1.0uA` (`Iin-leak`, on).
+- `lockout`: `VUVLO1` (7.8/8.5/9.2 V) is placed in `lockout_fall` per p. 9 ("drops below... high impedance") and Note 5 (`Vmin=7.7 V`).
+- Table 3 contradicts Ordering Information (p. 11): `MT6` appears in both `VUVLO1` and `VUVLO2`, and `MT7` is missing from `VUVLO2`; `MT1` is unambiguously `VUVLO1` and `VClamp2`.
+- p. 9 says `1.4 ms` default slew time once, while Tables 1 and 3 and Output Slew Rate say `2 ms`/`2.0 ms`; recorded `2.0 ms`.
+- `THyst=45 C` in Table 3 is auto-retry only (`NIS5420MT1TXG` is latching), so `shutdown_hysteresis` is `-`; Table 2 gives `psi_JB`/`psi_JT`/`psi_JL`, not `Rtheta_JB`/`Rtheta_JC`.

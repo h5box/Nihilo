@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+on_ohms,30,39,50,mohm,-,4
+quiescent_current,-,-,450,uA,-,4
+shutdown_current,-,-,150,uA,-,4
+limit_constant,-,-,-,V,-,-
+limit_set,1.76,2.1,2.64,A,rset=20ohm; ILim-SS,4
+limit_open,-,-,-,A,-,-
+fast_trip,-,-,-,A,-,-
+fast_delay,-,-,-,s,-,-
+overload,-,limit,-,-,-,9
+after_fault,-,latch,-,-,-,11
+retry_time,-,-,-,s,-,-
+overvoltage_rise,-,-,-,V,-,-
+overvoltage_fall,-,-,-,V,-,-
+clamp_voltage,13.6,-,16,V,-,4
+slope_current,-,-,-,A,-,-
+slope_gain,-,-,-,x,-,-
+slope_open,-,2.0,-,ms,-,4
+monitor_gain,-,1,-,mA/A,-; RSENSE=1kohm,4
+reverse,-,diode,-,-,-,2
+reverse_threshold,-,-,-,V,-,-
+fault_ohms,-,-,-,ohm,-,-
+fault_low,0.82,1.4,1.95,V,isink=-; Vin-mid thermal fault,4
+enable_high,-,-,-,V,-,-
+enable_low,-,-,-,V,-,-
+enable_rise,1.96,2.6,3.0,V,-,4
+enable_fall,0.35,0.58,0.81,V,-,4
+enable_active,-,high,-,-,-,9
+enable_open,-,on,-,-,-,11
+enable_ohms,-,-,-,ohm,-,-
+enable_current,-,-,1.0,uA,-; Venable=3.3V,4
+lockout_rise,-,-,-,V,-,-
+lockout_fall,7.8,8.5,9.2,V,-,4
+lockout_hysteresis,-,0.80,-,V,-,4
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,3
+shutdown_temperature,150,175,200,C,-,4
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,EP,-,-,pin=dv/dt,4
