@@ -1,0 +1,7 @@
+- `source.csv`: document number printed at top right of p. 1 is `PD - 94831` (with spaces around hyphen); date `11/11/03` on p. 1 and p. 8; no revision letter. Maker is printed as `International Rectifier` (later acquired by Infineon).
+- `limits.csv`: `amps` and `watts` are `-` because p. 1 AMR only gives `ID = 47 A` and `PD = 110 W` at `TC = 25 °C` (case, not ambient). `volts = 55 V` is `V(BR)DSS` min on p. 2 (also `VDSS = 55 V` in p. 1 box).
+- `values.csv`: `Qg = 48 nC`, `Qgs = 8.6 nC`, `Qgd = 25 nC` (p. 2) are all in the `Max.` column (`VGS = 5.0V`). `on_ohms_hot` is not tabulated (only Fig. 4 normalized curve on p. 3). `diode_current = 47 A` and `case_amps = 47 A` are in `Max.` column.
+- `pins.csv`: p. 8 explicitly numbers the tab `4` (`4- DRAIN`), so pad `4` is used instead of `EP`.
+- `case.csv`: TO-220AB (p. 8) lists mm and inches (inch controlling); mm copied. Mounting hole `Ø 3.54..3.78 mm`, lead shoulder width `1.15..1.40 mm`, lead thickness `0.46..0.55 mm`, tab thickness `1.22..1.32 mm`.
+- `gate_diode`: none shown or named.
+- Note: `facts/mosfet/IRLZ44N/` directory was not pre-laid out in the workspace, so it was created for this part.

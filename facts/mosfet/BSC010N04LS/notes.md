@@ -1,0 +1,8 @@
+- `VDS` (40 V) is not listed in Table 2 Maximum ratings (page 3); taken from Table 1 Key Performance Parameters (page 1). Table 4 lists `V(BR)DSS` min 40 V at `VGS=0 V, ID=1 mA` (page 4).
+- Table 6 (page 4) prints two `Qg` (`Gate charge total`) rows: `95 / 133 nC` at `VDD=20 V, ID=50 A, VGS=0 to 10 V` and `49 / 69 nC` at `VDD=20 V, ID=50 A, VGS=0 to 4.5 V`. It also prints `Qg(sync) = 84 nC` at `VDS=0.1 V, VGS=0 to 10 V`, which is excluded from `gate_charge`.
+- `transconductance` condition is given as `|VDS|>2|ID|RDS(on)max, ID=50 A` (formula, not a fixed `vds`).
+- `source.csv` `ambient` uses `Tj, Tstg` (-55..150 C, Table 2 p.3) as no separate `TA` range is listed. No reel packing quantity is printed.
+- On page 10 (TDSON-8 FL, drawing Z8B000193699 Rev. 03), `lead_length` uses `L = 0.69..0.90 mm` (pins 1-4); drain-side stubs are `M = 0.45..0.69 mm`.
+- On page 11 (Figure 2 copper), pins 1-3 share an enlarged source bar (`3.2 x 0.6 mm`) with `0.5 mm` fingers; pin 4 (`G`) is `0.5 x 1.1 mm`; drain pad (`4.41 x 4.55 mm`) includes four `0.6 x 0.8 mm` fingers spaced by `0.67 mm`.
+- `pdf` metadata reported 17 pages via `file`, whereas `pypdfium2` and printed page numbers show 13 pages (Revision History is page 13).
+- Datasheet prints base number `BSC010N04LS` without the `ATMA1` tape-and-reel packing suffix; no reel quantity is stated.
