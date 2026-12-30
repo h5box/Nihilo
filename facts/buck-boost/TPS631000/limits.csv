@@ -1,0 +1,16 @@
+part,what,pin,low,high,page
+all,amps,,-,2A,1
+all,absolute,VOUT,-0.3V,6V,4
+all,absolute,LX2,-0.3V,6V,4
+all,absolute,LX1,-0.3V,6V,4
+all,absolute,VIN,-0.3V,6V,4
+all,absolute,EN,-0.3V,6V,4
+all,absolute,MODE,-0.3V,6V,4
+all,absolute,FB,-0.3V,6V,4
+all,operating,VIN,1.6V,5.5V,4
+all,operating,VOUT,1.2V,5.3V,4
+all,watts,,-,-,-
+all,theta-ja,,-,132.7C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,125C,22
+all,esd-hbm,,-,1000V,4

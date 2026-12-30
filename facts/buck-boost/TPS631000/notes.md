@@ -1,0 +1,9 @@
+- `in_low_ohms`, `out_low_ohms`, `out_high_ohms`: p. 5 EC prints `rDS(on)` for `Q1 = 45 mΩ`, `Q2 = 50 mΩ`, `Q3 = 50 mΩ`, `Q4 = 85 mΩ` (typ, `VI=3.8V, VO=3.3V, 0.2A`), but the Functional Block Diagram (p. 6) and text never label Q2, Q3, or Q4; left `-` per rule 5 rather than guessing which switch is `Q4` (85 mΩ). `Q1` is assigned to `in_high_ohms` because p. 5–6 link Q1 to the peak current limit and the current sensor sits on VIN–LX1 (p. 6).
+- `limits.csv`: `amps` takes `2A` (larger of the two p. 1 outputs: `2A` for `VIN ≥ 3V`, `1.5A` for `VIN ≥ 2.7V` at `VOUT = 3.3V`). Transient `<10 ns` rating on `LX1, LX2` is `-2.0 V` to `7 V` (p. 4, updated in Rev. C). ESD CDM is `±500 V` (p. 4).
+- `source.csv`: `TPS631000DRLR.A` (p. 22, lead-finish-only `SN` variant) is omitted per forms.md §2. `file` misreports 10 pages, while PDFium renders all 28 pages.
+- `input_capacitor`: `4.2 uF` is `MIN` from section 5.3 (p. 4); `22 uF` is recommended nominal from section 7.2.2.4 / Fig. 7-1 (pp. 10, 12).
+- `output_capacitor`: uses the first / 3.3 V line of section 5.3 (`10.4 / 16.9 / 330 uF`, p. 4); section 7.2.2.3 (p. 12) recommends a single `47 uF` ceramic capacitor for DC-bias margin.
+- `switch_limit`: sourcing limit `2.6 / 3 / 3.35 A` recorded; p. 5 also prints sinking limit `-0.7 / -0.55 / -0.45 A` at `VI=3.3V, VO=3.3V`. `td(EN)` delay before ramp is `0.87 / 1.5 ms` (typ/max, p. 5).
+- `enable_current`: uses `IIH` (`V(EN)=1.5V`, `±0.01 / ±0.25 µA`); p. 5 also lists `IBais` [sic] at `V(EN)=5.5V` (`±0.01 / ±0.3 µA`). `EN` and `MODE` must not be left floating (p. 3).
+- `lockout_fall` note: p. 5 specifies `VIT-` condition as `During start-up`. `VI(POR)T+` (`1.25/1.45/1.65 V`) and `VI(POR)T-` (`1.22/1.43/1.6 V`) are separate POR thresholds.
+- `shutdown_temperature` / `shutdown_hysteresis`: section 6.3.6.4 (p. 8) describes thermal shutdown without numeric values. `RΘJC(bot)` is `N/A` (p. 4); no exposed pad.

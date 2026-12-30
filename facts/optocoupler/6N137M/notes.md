@@ -1,0 +1,10 @@
+- Edition matches HCPL2631M/D, Rev. 3, October, 2024; ordering table (p. 14) lists 6N137SM, 6N137SDM, 6N137SVM, and 6N137SDVM (SVM/SDVM add DIN EN/IEC 60747-5-5 option) in CASE 709AC (PDIP8 GW).
+- `max` uses AMR single-channel continuous limits (p. 4): `A` = IF(avg) 50 mA, `VO` = IO(avg) 25 mA (IO(pk) is 50 mA; recommended IFH is 6.3..20.0 mA per Note 3 guard band; VOL test IOL is 13 mA).
+- `watts` is `-` because AMR (p. 4) prints only per-channel PI = 100 mW and PO = 85 mW, with no total package dissipation (p. 3 safety fault limit PS,OUTPUT = 300 mW is at duty factor ≤ 2.7%).
+- `ambient` is -40..85°C from Recommended Operating Conditions (p. 4); AMR lists TOPR = -40..100°C, Individual Component Characteristics use 0..70°C, Transfer/Switching use -40..85°C.
+- `saturation` uses VOL (0.4 V typ, 0.6 V max at IF=5 mA, IOL=13 mA, VE=2.0 V, VCC=5.5 V, p. 5); `dark_current` uses IOH (100 µA max at VO=5.5 V, IF=250 µA, VE=2.0 V, VCC=5.5 V, p. 5).
+- `light_voltage` combines 25°C typ 1.45 V (25°C max 1.70 V) with 0..70°C max 1.80 V (p. 5); `delay_on` (tPHL) and `delay_off` (tPLH) combine 25°C typ 40 ns (25°C min/max 25/75 and 20/75 ns) with -40..85°C max 100 ns (p. 5).
+- `supply_current` uses first single-channel line ICCL = 8 mA typ, 13 mA max (ICCH = 6 mA typ, 10 mA max, p. 5).
+- `transfer`, `transfer_over_current`, and `transfer_over_temperature` are `-` (logic gate output; Fig. 5 plots saturated IOL vs TA, not CTR).
+- `light_curve` read from Fig. 3 (p. 7, single-channel): 1 mA = 1.30 V, 5 mA = 1.36 V, 20 mA = 1.44 V (curve reads ~1.39 V at 10 mA vs table typ 1.45 V).
+- CASE 709AC (p. 17, 98AON13447G Issue O, 31 JUL 2016) land pattern dimensions are in parentheses (typical); `External Clearance` is ≥7.4 mm (≥10.16 mm is Option TV only). `working_voltage` is VIORM = 890 V peak (p. 3).

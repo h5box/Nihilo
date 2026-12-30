@@ -1,0 +1,10 @@
+- Edition SBVS282A (December 2016, revised September 2026); Revision A updates Thermal Information (p. 4: RθJA 62.5 C/W, RθJB 30.6 C/W; p. 5: RθJC(bot) 7.8 C/W).
+- Contradictions: Description (p. 1) gives 100 mV max dropout and 0.8 V to 5.7 V output, and Sec. 7.1 (p. 20) gives 0.8 V to 5.0 V, whereas Features (p. 1), Sec. 5.3 (p. 4), Sec. 5.5 (p. 5), and Sec. 6.1 (p. 15) give 200 mV max dropout and 0.8 V to 5.2 V output.
+- input_capacitor and output_capacitor: Sec. 5.3 (p. 4) lists MIN 10 uF with no TYP or MAX column, while Sec. 7.2.2 (p. 24), Sec. 7.3 (p. 25, input), Sec. 5.5 header (p. 5), and Typical Application Circuit (p. 1) use 10 uF; both least and typical are set to 10 uF. Sec. 7.1.3 notes the recommended 10 uF accounts for 50% ceramic derating.
+- startup_time is left `-` because it is set by external CNR/SS and SS_CTRL (eq. 6, p. 22). Table 7-2 (p. 24, CNR/SS = 0.1 uF, SS_CTRL = VIN) gives 800 us typical and misprints 1.48 us max (likely 1.48 ms).
+- IN, PG, EN carry a transient absolute max of -0.3 V to 7.5 V (5% duty cycle, pulse <= 200 us, p. 4), omitted from limits.csv.
+- PG `max` uses the VOL(PG) test sink current (1 mA, p. 5) per forms.md precedence; the absolute max PG sink current is 5 mA (p. 4).
+- IFB (-100 to 100 nA), IEN (-0.2 to 0.2 uA), and ISS_CTRL (-0.2 to 0.2 uA) are printed with symmetric signs; magnitudes are recorded in `most` per rule 9.
+- `ambient` is taken from the Package Option Addendum (`Op Temp`, p. 29); Sec. 5.3 and 5.5 specify junction temperature TJ (-40 C to 125 C).
+- `short_current` (1.45 A typical) is from Sec. 6.3.8.2 (p. 18); the datasheet does not explicitly state whether reverse current flows or is blocked when VOUT > VIN.
+- Package option suffixes `.A` and `G4` on p. 29 are excluded per forms.md sec. 2.
