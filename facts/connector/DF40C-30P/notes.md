@@ -1,0 +1,9 @@
+- p1 is specification sheet ELC4-311351-01 rev 0 dated 08.06.27; p2 and p3 are attached drawing EDC3-311351-00 (rev 6).
+- p1 rated voltage is 30V AC; voltage proof (withstand) is 100V AC for 1 min (not the rated voltage).
+- p1 operating temperature is -35C to 85C (Note 1: includes temperature rise by current); storage is -10C to 60C.
+- p1 lists applicable mating connector as DF40*-*DS-0.4V; no specific mated/stacking height is given (1.14±0.15 mm is unmated plug height).
+- p1 contact resistance is 90 mohm max (20 mV AC or less, 1 kHz, 1 mA), mechanical operation 30 cycles; p1 also lists insulation resistance 50 Mohm min at 100V DC.
+- p2 Note 2 states the 4 corner leads are metal hold-downs (30 contacts + 4 hold-downs = 34 pads); no pin numbers are printed, only a triangle mark on the left.
+- p2 numbers contacts CCW from bottom-left (1..15 bottom L→R, 16..30 top R→L) and hold-downs M1..M4; p2 land pattern has C=5.6 mm, P=0.4 mm, hold-down offset 0.475 mm.
+- p2 recommended land pads are 0.23×0.66 mm (signal) and 0.35×0.66 mm (hold-down), with outer span 3.37 mm (+0.05/0) and inner gap 2.05 mm (0/-0.05).
+- p3 Note 6 specifies 5000 connectors per reel; p2 table gives DF40C-30DP-0.4V(51) code CL684-4012-4-51, B=7.52, C=5.6, D=1.5 mm.

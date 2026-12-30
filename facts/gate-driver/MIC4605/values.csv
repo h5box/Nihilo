@@ -1,0 +1,55 @@
+part,item,least,typical,most,unit,condition,page
+all,outputs,-,2,-,x,-,1
+all,arrangement,-,half-bridge,-,-,-,1
+MIC4605-1YM-TR,control,-,two,-,-,-,1
+MIC4605-2YM-TR,control,-,one,-,-,-,1
+MIC4605-1YM-TR,inverted,-,none,-,-,-,14
+MIC4605-2YM-TR,inverted,-,low,-,-,-,12
+all,interlock,-,yes,-,-,-,1
+all,dead_time,-,-,-,-,rdt=-,-
+all,source_current,-,1,-,A,-,4
+all,sink_current,-,1,-,A,-,4
+all,pullup_ohms,-,-,-,-,-,-
+all,pulldown_ohms,-,-,-,-,-,-
+all,rise_time,-,20,-,ns,cl=1000pF,4
+all,fall_time,-,20,-,ns,cl=1000pF,4
+all,delay_on,-,35,75,ns,-,4
+all,delay_off,-,35,75,ns,-,4
+all,delay_match,-,-,-,-,-,-
+all,boot_lockout_rise,-,-,-,-,-,-
+all,boot_lockout_fall,4.0,4.4,4.9,V,-,4
+all,boot_lockout_hysteresis,-,0.25,-,V,-,4
+all,boot_operating,-,-,-,-,-,-
+all,supply_current,-,100,250,uA,-,3
+all,boot_current,-,35,75,uA,-,3
+all,boot_diode,-,yes,-,-,-,1
+all,boot_diode_voltage,-,0.4,0.70,V,if=100uA,4
+all,boot_diode_voltage,-,0.7,1.0,V,if=50mA,4
+MIC4605-1YM-TR,input_high,2.2,-,-,V,pin=HI/LI vcc=-,3
+MIC4605-2YM-TR,input_high,-,-,-,-,pin=PWM vcc=-,-
+MIC4605-1YM-TR,input_low,-,-,0.8,V,pin=HI/LI vcc=-,3
+MIC4605-2YM-TR,input_low,-,-,-,-,pin=PWM vcc=-,-
+all,input_rise,-,-,-,-,pin=- vcc=-,-
+all,input_fall,-,-,-,-,pin=- vcc=-,-
+MIC4605-1YM-TR,input_ohms,100,300,500,kohm,pin=HI/LI,4
+MIC4605-2YM-TR,input_ohms,50,130,250,kohm,pin=PWM,4
+MIC4605-1YM-TR,input_pull,-,down,-,-,pin=HI/LI,4
+MIC4605-2YM-TR,input_pull,-,down,-,-,pin=PWM,4
+all,input_current,-,-,-,-,pin=-,-
+all,lockout_rise,-,-,-,-,-,-
+all,lockout_fall,4.0,4.4,4.9,V,-,4
+all,lockout_hysteresis,-,0.25,-,V,-,4
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+MIC4605-1YM-TR,counts_from,-,HS,-,-,pin=HB,3
+MIC4605-1YM-TR,counts_from,-,HB,-,-,pin=HO,3
+MIC4605-1YM-TR,counts_from,-,VDD,-,-,pin=LO,3
+MIC4605-1YM-TR,counts_from,-,VDD,-,-,pin=HI,3
+MIC4605-1YM-TR,counts_from,-,VDD,-,-,pin=LI,3
+MIC4605-2YM-TR,counts_from,-,HS,-,-,pin=HB,3
+MIC4605-2YM-TR,counts_from,-,HB,-,-,pin=HO,3
+MIC4605-2YM-TR,counts_from,-,VDD,-,-,pin=LO,3

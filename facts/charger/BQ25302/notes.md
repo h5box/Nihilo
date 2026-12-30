@@ -1,0 +1,9 @@
+- `revision`: Section 4 Revision History (p. 2) prints `*` (Initial release); package addendum pages carry newer TI-generated dates (9-Nov-2025, 3-Sep-2026) while the datasheet stays SLUSCZ3, October 2020.
+- `POL` (pad 5): Table 6-1 (p. 4) states "This pin must be floating" (`no-connect` per forms.md §3), contradicting p. 7, p. 10, p. 14, and p. 18 which treat `POL` as an input controlling `nEN` polarity. Abs max (p. 6) is -0.3V to 5.5V.
+- `charge_voltage`: first `V_BATREG` line (p. 8) is 4.100V (VSET floating); other options are 4.200V (GND), 4.350V (51kΩ), 4.400V (10kΩ).
+- `slow_threshold`: `V_BAT_LOWV_RISE` (precharge to fast, 2.90/3.00/3.10V) is used (first printed, paired with `I_PRECHG`); `V_BAT_LOWV_FALL` is 2.60/2.70/2.80V, and trickle `V_BAT_SHORT` is 2.05/2.20/2.35V rising / 1.85/2.00/2.15V falling (30mA).
+- `I_PRECHG` table typo (p. 8): all three rows print `ICHG = 1.72A`, though `R_ICHG`=40.2kΩ is 1.0A and 78.7kΩ is 0.5A (clamped at 63mA above 65kΩ).
+- `lockout_rise`/`lockout_hysteresis`: `V_VBUS_LOWV` (REGN turn-on, labeled UVLO on Fig. 8-2 p. 13) is used; POR `V_VBUS_UVLOZ` is 3.0–3.80V (250mV hys).
+- `enable_current`: `-` because `I_BIAS` (1.0uA typ, p. 10) is specified with `/EN` pulled up to 1.8V (disabled for active-low `nEN`).
+- `input_capacitor`: `C_VBUS` effective min 1.1uF / nom 2.2uF (p. 6); `C_PMID` is min 5uF / nom 10uF (p. 7), though Fig. 9-1 (p. 21) shows 2.2uF on PMID.
+- Transients omitted from `limits.csv`: `SW` -3V for 10ns (p. 6 fn. 3); `VSET` 13V for 100us (p. 6 fn. 2). `amps`: ROC `ISW` max 2A (p. 6); EC `ICHG` tests up to 1.72A.

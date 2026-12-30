@@ -1,0 +1,9 @@
+- Pin table lists SHELL as GND; entered as SHELL, passive per forms.md connector rule.
+- Current ratings: 3.00A VBUS (collectively), 4.25A GND (collectively), 1.25A B5, 0.25A A5; amps uses smallest (0.25A).
+- Contact resistance is 40 mohm max initial, 50 mohm max after test; insulation resistance 100 Mohm min.
+- PCB layout (top view, opening down) has 1 row of 6 contacts left-to-right B12, B9, A5, B5, A9, A12; first is - (no pin 1).
+- Axis follows pitch direction: body_along 8.94 mm, body_across 6.90 mm (6.78 mm to contact feet, 5.60 mm to ledge), span 6.90 mm (11.14 mm across shell legs).
+- Height differs by 0.03 mm between views: front view gives 3.25 mm (entered), side view 3.22 mm overall and 3.16 mm shell body only.
+- Signal lead widths vary: 0.50±0.05 (A5/B5, entered as smallest), 0.56±0.05 (B9/A9), 0.60±0.05 (B12/A12); shell legs 0.95±0.10 rear, 1.10±0.10 front.
+- Bottom view prints "2x" before 1.00±0.10, 3.04±0.10, and 5.50±0.10 though each is a single center-to-center span (PCB layout omits "2x").
+- Rear shell pads (1.35 mm) extend 0.13 mm below signal pad bottom edge (1.20 mm), giving y=-0.055 and front y=-3.635; general tolerance X.X±0.30, X.XX±0.25, X.XXX±0.10.

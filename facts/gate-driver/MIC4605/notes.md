@@ -1,0 +1,10 @@
+DS20005853E (Rev E, December 2019), 34 pages; SOIC-8 (M) only (10-pin TDFN MT variants omitted, EN pin absent on SOIC-8). p31 examples also print MIC4605-1YM (tube 95) and MIC4605-2YM-T5 (reel 500).
+p3 Operating Ratings give two VDD lines: `[Decreasing VDD] +5.25V to +16V` and `[Increasing VDD] +5.5V to +16V`; recorded `operating VDD` as `5.5V..16V` (matches p1/p14/p15, guarantees turn-on).
+p3 Abs Max literally lists `Input Voltages (VLI, VHI, VEN): -0.3V to VDD + 0.3V`, omitting `PWM`; `absolute PWM` is `-,-` with no `over-supply PWM` or `counts_from` entry per §4. Same omission in p3 Table 1-1 `Input (TTL: LI, HI, EN)`, though p13 Fig 5-1 shows `-1 HI / -2 PWM` share pad 5 (p4 lists distinct PWM pull-down R: 50/130/250 kΩ).
+p3 Abs Max `Voltage on HO` is `VHS-0.3V to VHB+0.3V` (both ends floating: `absolute HO` `-,-`, `over-supply HO` `0.3V`, `counts_from HB`); `Voltage on HB` is `+108V` with `VHB-VHS` `-0.3V to +18V` (`absolute HB` `-,108V`, `over-supply HB` `18V`, `counts_from HS`).
+p3 Operating Ratings: `HS` is `-0.3V..+85V` (`-2V..+90V` repetitive transient `<5 us`, 50 V/ns slew); `HB` is `VHS+VDD` and/or `VDD-1V..VDD+85V`, no standalone `VHB-VHS` operating range (`boot_operating` `-`).
+p3 ESD: HBM `1 kV`, MM `200 V`. `Storage Temperature` (p5) `-60C..+150C`; no separate abs-max `junction_most` printed (`TJ` operating `-40C..+125C`, p5; p31 code `Y = -40C..+125C`).
+`inverted`: `-1` is `none` (noninverting HI/LI, p14); `-2` is `low` (p12 Fig 4-3 shows LO high while single PWM input is low).
+`dead_time`: adaptive (no RDT pin, no fixed table spec; p17 Fig 7-3 shows `<20 ns`). `rise_time`/`fall_time` also listed at `CL=0.1 uF` (3V to 9V): `0.8 us` typ (p4).
+p4 `Output` drivers list `VOH`/`VOL` drops at 50 mA (0.5/1.0 V and 0.3/0.6 V), not ohms. p4 `UVLO` gives falling thresholds (`VDDF`/`VHBF` 4.0/4.4/4.9 V) and hysteresis (0.25 V typ), not rising thresholds.
+p27 `SOICN-8LD-PL-1` controlling dimension is inches; mm equivalents recorded directly (`height` `1.63 +0.10/-0.254` → `1.376..1.73`). `[5.50 ±0.05]` spans pad centers (`land_centres`).

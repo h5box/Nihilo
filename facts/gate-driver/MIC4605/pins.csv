@@ -1,0 +1,17 @@
+part,pad,name,kind
+MIC4605-1YM-TR,1,VDD,power-in
+MIC4605-1YM-TR,2,HB,passive
+MIC4605-1YM-TR,3,HO,passive
+MIC4605-1YM-TR,4,HS,passive
+MIC4605-1YM-TR,5,HI,input
+MIC4605-1YM-TR,6,LI,input
+MIC4605-1YM-TR,7,VSS,ground
+MIC4605-1YM-TR,8,LO,passive
+MIC4605-2YM-TR,1,VDD,power-in
+MIC4605-2YM-TR,2,HB,passive
+MIC4605-2YM-TR,3,HO,passive
+MIC4605-2YM-TR,4,HS,passive
+MIC4605-2YM-TR,5,PWM,input
+MIC4605-2YM-TR,6,NC,no-connect
+MIC4605-2YM-TR,7,VSS,ground
+MIC4605-2YM-TR,8,LO,passive
