@@ -1,0 +1,8 @@
+- Edition Rev. 2.1, 2014-02-20 (12 pages; no datasheet doc number printed; Z8B00169619 rev 02 on p.11 is the package outline drawing number). p.2 lists `IPT007N06N` without packing suffix `ATMA1` and omits ambient temperature and packing.
+- Table 2 (p.4) lists `ID = 52 A` with `VGS=10 V, TC=25 °C, RthJA=40 K/W 1)` (6 cm2 FR4 PCB, vertical in still air); `TC=25 °C` is an apparent misprint for `TA=25 °C`. Recorded `52A` in `amps` and `300A` (`TC=25 °C`) in `case_amps`.
+- Table 2 (p.4) gives `Ptot = 375 W` at `TC=25 °C` only (no ambient power dissipation), so `watts` is `-`. `VDS` is omitted from Table 2; `volts = 60V` comes from `V(BR)DSS` min in Table 4 (p.5).
+- Table 4 (p.5) `gfs` uses formula `|VDS|>2|ID|RDS(on)max` (written `vds=-`). Table 6 (p.5) also lists `Qg(sync) = 192 typ / 255 max nC` at `VDS=0.1 V`; `gate_charge` records `Qg`.
+- No hot `RDS(on)` row appears in Tables 4-7 (only Diagram 9 curve, p.9). No gate protection diode is shown on p.2 or mentioned (`gate_diode=no`).
+- `case.csv` PG-HSOF-8-1 (p.11): `below_across` uses `H1` (`6.55..6.75 mm`) and `below_along` uses `E1` (`7.50 mm`), the solid exposed drain pad clear of mold flash. Dashed features (`1) partially covered with Mold Flash`) are `H2=7.15 mm`, `E4=8.50 mm` (upper `H3` dashed step, narrower than the undimensioned lower solid ears), and `E5=9.46 mm` (outer dashed envelope).
+- `lead_length` uses `L` (`1.60..2.10 mm`, flat bottom contact bar; `L4=1.00..1.30 mm` is slot depth), `lead_width` uses `b` (`0.70..0.90 mm`, protruding lead; `b2=0.42..0.50 mm` is tip notch), `tab_width` uses `b1` (`9.70..9.90 mm`), and `tab_length` uses `L1` (`0.70 mm`).
+- No recommended land pattern is given in the datasheet; all `land_*` items are `-`.

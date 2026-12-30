@@ -1,0 +1,8 @@
+- Edition v.4 (1 April 2023) changes qualification to non-automotive; ordering table prints `PRTR5V0U2X` without `,215` packing suffix and gives no reel quantity.
+- Table 5 (Limiting values) omits `IPPM`, `Ptot`, `Rth(j-a)`, `Tj`, and HBM ESD; `ambient` (-40C..85C) comes from Table 5 `Tamb`, and `peak-amps` (2.5A) comes from the Table 6 `VCL` test condition (`IPPM = 2.5 A` and `-2.2 A`, 8/20 us, IEC 61000-4-5), largest magnitude per rule 1.9.
+- Pin 4 (`VCC`) is marked `passive` per the `tvs` family rule; `VBR` (6..9 V) is measured pin 4 to GND with no `IT` given, and `VF` (0.7 V typ) gives no `IF`.
+- `IR` is specified at `VR = 3 V` (not `VRWM = 5.5 V`), pins 2, 3, and 4 to GND; Table 6 prints `< 1` in the Typ column and `100` in Max (`nA`).
+- Table 6 also lists `C(I/O-I/O) = 0.6 pF` typ (pin 2 to 3) and `Csup = 16 pF` typ (pin 4 to GND); `capacitance` records `C(I/O-GND)` (pin 2 and 3 to GND), so `capacitance_curve` is left `-`.
+- SOT143B is asymmetric: lead 1 has width `b1 = 0.78..0.88 mm` (recorded `bp = 0.38..0.48 mm` for leads 2-4) and row pitch is `e1 = 1.7 mm` (bottom) vs `e = 1.9 mm` (top); `pitch` records the smaller printed step `1.7 mm`.
+- Because SOT143B pads are not all alike, copper solder lands from Fig. 7 (reflow footprint) are given in `lands.csv` and `land_*` in `case.csv` are `-` (Fig. 8 wave footprint is omitted; outer dashed lines are occupied area, dash-dot are solder resist).
+- Table 7 prints Data sheet ID `PRTR5V0U2X v.4` and release date `20230401`.

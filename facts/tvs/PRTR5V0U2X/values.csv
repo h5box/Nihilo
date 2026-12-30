@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+direction,-,one,-,-,-,2
+lines,-,2,-,x,-,2
+breakdown,6,-,9,V,it=-; pin 4 to GND,4
+clamp,-,17,-,V,ipp=2.5A pulse=8/20us; Tamb=25 C IEC 61000-4-5,4
+clamp,-,-4,-,V,ipp=2.2A pulse=8/20us; negative IPPM=-2.2 A Tamb=25 C IEC 61000-4-5,4
+pulse_power,-,-,-,W,pulse=-,-
+reverse,-,1,100,nA,"vr=3V; Typ printed as < 1 nA, pin 2 3 and 4 to GND",4
+capacitance,-,1,1.5,pF,vr=0V; f=1MHz pin 2 and 3 to GND,4
+capacitance_curve,-,-,-,pF,vr=-,-
+forward,-,0.7,-,V,if=-; Tamb=25 C,4
+dynamic_ohms,-,-,-,ohm,-,-

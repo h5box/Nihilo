@@ -1,0 +1,15 @@
+part,item,least,typical,most,unit,condition,page
+all,speed,-,-,-,-,-,-
+all,volts_ac,-,-,-,V,-,-
+0297010.WXNV,cold_ohms,-,7.42,-,mohm,-,2
+0297020.WXNV,cold_ohms,-,3.21,-,mohm,-,2
+0297010.WXNV,melting,-,122,-,A2s,-,2
+0297020.WXNV,melting,-,442,-,A2s,-,2
+all,breaking,-,1000,-,A,v=32Vdc,1
+all,opening,360000,-,-,s,load=110%,3
+all,opening,0.75,-,600,s,load=135%,3
+all,opening,0.15,-,5,s,load=200%,3
+all,opening,0.08,-,0.5,s,load=350%,3
+all,opening,0.03,-,0.1,s,load=600%,3
+0297010.WXNV,drop,-,108,-,mV,-,2
+0297020.WXNV,drop,-,96,-,mV,-,2

@@ -1,0 +1,8 @@
+- Edition SLVS916I (Rev I, Oct 2019), 34 pages; Package Option Addendum (p.27) dated 10-Nov-2025, Pack Materials (p.29) dated 11-Apr-2026. Omitted `.A`/`.B`/`G4` plating suffixes on p.27; `TPS63021` differs by fixed `output_voltage=3.3V` (p.1).
+- `ambient` is `-40C..85C` per Recommended Operating Conditions (p.5, §6.3) and p.1; p.27 Addendum `Op temp` prints `-40 to 125` (matching `TJ` `-40C..125C`).
+- `lockout_rise` uses `Minimum input voltage for start-up` (p.6, full temp: 1.5/1.8/2.0 V; `0C..85C` max is 1.9 V) per forms.md ("start", "needed to start up"). `UVLO` prints only `VINA voltage decreasing` (1.4/1.5/1.6 V) and hysteresis (200 mV typ), with no rising UVLO row (§7.3.6 says it restarts at min operating VIN).
+- `amps` is `3A` (p.1 Description: "up to 3 A"; Features lists `2 A` for `VIN > 2.5 V, VOUT = 3.3 V`, used for `boost_current`; p.13 §8.1 states 2 A boost / 4 A buck).
+- `L1`/`L2` AMR AC (<10 ns) is `-3V..10V` (p.5). ESD HBM (Rev I update, p.5) is `±500 V` on VIN/VINA/L1 (entered) and `±2000 V` on all other pins; CDM is `±1500 V`.
+- `frequency` is `2.4 MHz` typ on p.1/p.6 (2.2..2.6 MHz), while p.14 §8.2.2.2 text says `typical 2.5 MHz` (inconsistency). `RDS(on)` on p.6 lists one high-side and one low-side value (50 mohm typ each at 3.6 V), entered for both `in_*` and `out_*`.
+- `input_capacitor` uses `20uF` (`2x10uF` in p.1, Fig.7 p.13, Table 4 p.16); §8.2.2.4 text (p.15) recommends `10 uF`. `VFB_PS` (PS/SYNC=GND) regulation is `0.6%..5%` above `VFB_PWM` (p.6).
+- `EP` is the exposed thermal pad connected to `PGND` (unnumbered on p.4); `below_along` (`2.85`) and `land_below_along` (`2.85`) are the center pad (4 fingers/side reach `4.4 mm` overall on p.33 land pattern).

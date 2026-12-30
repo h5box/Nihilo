@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Infineon,,,,,1
+title,"OptiMOS Power-Transistor, 60 V",,,,,1
+document,-,,,,,-
+revision,2.1,,,,,1
+date,2014-02-20,,,,,2
+address,https://datasheet.lcsc.com/datasheet/pdf/1c3990d3b26e42eb85866cac6ccc9905.pdf?productCode=C122552,,,,,-
+sha256,2754515b14b85414cb9682207980dd735bfe71cbd07af967c66984339437c422,,,,,-
+pages,12,,,,,-
+number,IPT007N06NATMA1,PG-HSOF-8-1,-,-,-,2
