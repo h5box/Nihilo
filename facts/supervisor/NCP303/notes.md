@@ -1,0 +1,9 @@
+- Edition: onsemi NCP302/D, June 2024, Rev. 28 (26 pages). Both NCP303LSN29T1G and NCP303LSN30T1G are listed under DISCONTINUED on p. 24 (Note 21).
+- Pin 2 (INPUT) is both the supply and sensed voltage (Vin). Operating INPUT range (0.80 V to 10 V) is from NCP302/3-3.0 EC table p. 5 (Vin(min) MAX 0.80 V over -40..125 C, Vin(max) MAX 10 V), matching p. 1 (0.8 V to 10 V) and all other EC tables p. 3-6.
+- valid_from (0.55 V typ at 25 C, 0.80 V max over -40..125 C) is taken from Minimum Operating Voltage (Pin 2) on p. 5; no separate "valid reset" row exists.
+- counts_from is INPUT for pin=CD (p. 2 AMR: VCD = -0.3 to Vin + 0.3 V). NCP303 RESET is open-drain (-0.3 to 12 V, no over-supply).
+- NCP303LSN29T1G has no dedicated EC section on p. 3-6; its threshold, hysteresis, output_low, and supply_current come from Table 3 on p. 9 (25 C only; Note 16 gives VNOM +/-3% over -40..125 C; Note 18 gives Vin = VDET- + 2.0 V).
+- NCP303LSN30T1G threshold (2.91/3.00/3.09 V) combines -40..125 C ends with 25 C typ from p. 5.
+- Reset delay tD2 has curves on p. 14-15 and estimate tD2 approx RD * CD on p. 21 (internal RD = 0.5/1.0/2.0 Mohm on p. 5); no tabular delay value.
+- limits.csv max RESET uses 1.0 mA MIN Nch sink current from p. 5 (Vin = 1.5 V, VOUT = 0.50 V); p. 2 AMR Output Current is 70 mA. Power dissipation gives only a formula (p. 2 Note 2), so watts is `-`.
+- source.csv lists NCV303/NCP302/NCP303 TSOP-5 numbers printed in full on p. 22-24 (NCVxxx rated -40..125 C per p. 22 footnote; non-G plating duplicates of G parts omitted).

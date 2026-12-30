@@ -1,0 +1,10 @@
+- Pin 13 is misprinted as BSTA in Figure 5-1 (p4); Table 5-1 (p4) names it BSTB.
+- Table 6-1 (p6) has no ground-referenced rating for GLx and two relative ratings: GLx w.r.t. LSS (-0.3 to 20 V, entered per rule 6d and gate-driver return rule) and GLx w.r.t. GVDD (0.3 V max); BSTx also lists w.r.t. GHx (-0.3 to 20 V). CSAGAIN is omitted from Table 6-1.
+- Table 6-1 500-ns transients: GHx -10..80 V, SHx -10..72 V, GLx w.r.t. LSS -1..20 V, GLx w.r.t. GVDD 1 V max, LSS/SN/SP -10..8 V.
+- Table 6-4 (p7) is titled Thermal Information 2pkg with column RGF (VQFN) 40 although DRV8329 only comes in REE (VQFN) 36; values copied as printed.
+- dead_time configurable range is 50..2000 ns in Table 6-5 (p11) vs 100..2000 ns in text (p4, p20, p36); p11 also lists 0 ohm (25/55/80 ns), 10 kohm (75/100/140 ns), 390 kohm (1350/2000/2650 ns).
+- nSLEEP has no dedicated VIH/VIL row on p9 (only section header DRVOFF, INHx, INLx, nSLEEP etc).
+- supply_current uses active non-switching I_PVDD at VPVDD=24 V (5 typ / 7 max mA); VPVDD=8 V max is 10 mA, standby I_PVDDS is 2/4 mA (24 V) or 3/5.5 mA (full range), sleep I_PVDDQ is 1/2 uA max.
+- pullup_ohms/pulldown_ohms use high-side (first printed); low-side max is 8.3/2.8 ohm. boot_current uses IL_BS_DC_SINK (VBSTx-VSHx=12 V, INHx=INLx=LOW); sleep IL_BSx is 5/10/16 uA and IL_BS_DC_SRC is up to 135/200/280 uA.
+- delay_match uses first row of t_PD_MATCH_PH (GLx on to off, typ printed as +-4 ns); phase-to-phase t_PD_MATCH_PH_PH is -10..10 ns (GH off -15..15 ns).
+- case.csv land_centres (3.8) is across the 10-pin sides; the other axis is (4.8) mm (p50). REE0036A drawings appear on both p49-50 and p58-59 (4226725/A 04/2021).

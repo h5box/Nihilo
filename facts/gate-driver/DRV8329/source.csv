@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,DRV8329 4.5 to 60 V Three-phase BLDC Gate Driver,,,,,1
+document,SLVSGX4B,,,,,1
+revision,B,,,,,1
+date,JUNE 2022 – REVISED DECEMBER 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv8329.pdf,,,,,-
+sha256,f75bb8a0753520aefdc00f001ff505f9e98581563d56e87d5b5357ae9a5b72fc,,,,,-
+pages,61,,,,,-
+number,DRV8329AREER,WQFN-36,-40C..125C,reel 5000,-,54
+number,DRV8329BREER,WQFN-36,-40C..125C,reel 5000,control=one,54

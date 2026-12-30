@@ -1,0 +1,8 @@
+- `limits.csv` `absolute VCC`/`VEE`: p.3 MAXIMUM RATINGS prints only `VCC/VEE = ±22 V` (split supply). Copied as `VCC` high `22V`, `VEE` low `-22V` (do not compute `44V`).
+- `limits.csv` `operating VCC`/`VEE`: No Recommended Operating Conditions table. p.1 Title and Features print `3.0 V to 44 V or ±1.5 V to ±22 V`. Placed single-supply/differential range `3.0V..44V` on `VCC` and split-supply negative rail `-22V..-1.5V` on `VEE`. Note `operating VCC` max `44V` reflects total `VCC - VEE`, whereas `absolute VCC` prints `22V` from `±22 V`.
+- `limits.csv` `IN*`: p.3 Note 1 says input voltages must not exceed magnitude of `VCC` or `VEE` (formula -> `-`).
+- `values.csv` `output_ohms`: Contradiction — p.4 AC table prints `100 ohm` typ at 1.0 MHz; p.6 text says `200 ohm` typ at 1.0 MHz. Table wins (`100 ohm`).
+- `values.csv` `load_capacitance`: Contradiction — p.1 Features says `0 pF to 500 pF`; p.6 text specifies unity gain (`0 pF to 400 pF`). Took `400 pF` (gain 1 specified).
+- `values.csv` `swing_low`/`swing_high`/`supply_current`: Selected the `VCC=+15V, VEE=-15V` rows matching the table header and the `Tlow to Thigh` max rows. At `VCC=5V, VEE=0V, 25C`: `swing_low` 0.05/0.15 V, `swing_high` 0.7/1.5 V, `supply_current` 180/250 uA, `offset` 2.5/5.0 mV. `common_high` is `-1.8 V` at 25C, `-2.2 V` over temp.
+- `source.csv`: Discontinued `SO-8`/`SO-14` OPNs on p.9 (`MC33171DG` etc.) list `Units/Rail`; recorded as `tube 98` / `tube 55`.
+- `watts`, `theta-ja`, `esd-hbm`: Not given in MC33171/D.
