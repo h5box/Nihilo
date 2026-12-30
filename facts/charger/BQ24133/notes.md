@@ -1,0 +1,10 @@
+- `charge_current`: ICHG = VISET / (20 x RSR), no single constant over R; p7 Recommended Operating Conditions prints IOUT = 0.6..2.5 A at RSR = 10 mohm.
+- `slow_current` / `end_current`: 10% of fast charge current (p8, p9); footnote 1 (p12) notes minimum 120 mA on 10 mohm sense resistor.
+- `standby_current`: uses IAC enabled, no switching (2.5 mA typ, 5 mA max, p8); p8 also lists IAC charge disabled 1.2/1.5 mA and IBAT charge done 25 uA max (parenthetical sums AVCC/PVCC/ACP/ACN, test conditions list BTST/SW/SRP/SRN).
+- `feeds_system`: yes for direct power path selector (p1, p4, p20, p31); there is no dedicated SYS pin on the IC—it drives external ACFET/RBFET (ACDRV/CMSRC) and BATFET (nBATDRV).
+- `charge_voltage` / `slow_threshold` / `again_threshold`: 1-cell row taken per rule 1.6d; CELL selects 1 (4.2 V), 2 (8.4 V), or 3 (12.6 V) cells; voltage accuracy ±0.5% (0..85 C) / ±0.7% (-40..125 C).
+- `pass_ohms`: `-` (synchronous buck charger; p12 gives RDS_HI = 80/150 mohm and RDS_LO = 95/160 mohm, not a linear pass transistor).
+- `junction`: -40..155 C from Abs Max (p7); p8 EC header specifies -40..125 C (printed with missing `<` as `–40°C < TJ + 125°C`). Abs Max also lists PGND ±0.3 V and SRP-SRN / ACP-ACN ±0.5 V; p7 Rec Op lists VOUT max 13.5 V and differential ±200 mV.
+- `hot_threshold`: VTCO (44.2/44.7/45.2% of VREF, falling cutoff during charge) on p10; VHTF rising threshold to initiate/resume is 46.6/47.2/48.8%.
+- `case.csv`: p38 of SLUSAF7D only shows a generic package view (`4203539-5/J`), so dimensions come from TI drawing QFND258 (`4203539-5/I`, 06/2011) and its thermal pad sheet (`4206353-6/P`, 03/14, 2.05 x 3.10 mm). No land pattern is printed in either document.
+- `input_capacitor`: p6 requires ≥10 uF on PVCC (Fig 10-1 C4=10 uF); p27 suggests 20 uF for 2.5 A; p28 has typo "50 uH" for 50 uF.
