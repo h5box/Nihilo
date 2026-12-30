@@ -1,0 +1,7 @@
+- Package Option Addendum (p.26, `31-Oct-2025`) lists `TPS61089RNRR` and `TPS61089RNRT` (`.A` variants omitted); `TPS610891RNR` (forced PWM) is Product Preview on p.3 and absent from p.26.
+- `RNR0011A` (p.27, `4222143/A 08/2015`) has 8 side pads (`1-4`, `7-10`), 2 bar pads (`5=GND`, `6=VOUT`, `0.3..0.4 x 0.7..0.9 mm`, pitch `0.7 mm`), and 1 large thermal pad (`11=SW`, `0.9..1.1 mm` across x `0.7..0.9 mm` along, notched `(0.18) mm`). `below_across`/`below_along` record pad 11; `land_below_across`/`land_below_along` record its `(1) x (1) mm` exposed pad on p.28 (notched SMD pad with `0.2 mm` thermal via).
+- `amps` is `-` because `7.3 Recommended Operating Conditions` (p.5) gives no output current rating (`7 A` on p.1 is continuous switch current capability).
+- `EN` thresholds (`VEN_H` max `1.2 V`, `VEN_L` min `0.4 V`, p.6) are recorded under `enable_rise`/`enable_fall` per `forms.md` because "high" is under MAX and "low" is under MIN.
+- `feedback_voltage` records PWM mode (`1.188/1.212/1.236 V`); PFM mode is `1.224 V` typ (p.6). `fSW` also has `46.4 kohm -> 2000 kHz` (p.6); `ILIM` also has `100 kohm -> 9.0/10/11 A` (p.6).
+- `inductor`, `input_capacitor`, `output_capacitor` come from Table 7.3 (p.5); Fig. 9-1 (p.13) uses `L1=1.8 uH`, `C1=22 uF`, `C2=3x22 uF` (`66 uF`), and p.16 notes a `0.1 uF` VIN bypass and `>1.0 uF` VCC capacitor.
+- `power_gm` is `-` (`Rsense = 0.08 ohm` in Eq. 11, p.17). `ESD CDM = ±500 V` (p.5). `RθJA(EVM) = 39.2 C/W` (p.5). `disconnects` is `no` due to the high-side FET body diode (p.10).

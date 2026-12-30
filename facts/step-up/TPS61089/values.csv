@@ -1,0 +1,49 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,1.188,1.212,1.236,V,; PWM mode,6
+feedback_current,-,-,100,nA,-,6
+output_range,4.5,-,12.6,V,-,5
+start_voltage,-,-,-,-,-,-
+frequency,-,500,-,kHz,rt=301kohm,6
+low_ohms,-,19,31,mohm,-,6
+rectifier,-,inside,-,-,-,1
+high_ohms,-,27,44,mohm,-,6
+switch_limit,7.3,8.1,8.9,A,rset=127kohm,6
+limit_kind,-,peak,-,-,-,6
+limit_by_resistor,-,yes,-,-,-,4
+on_time_least,-,90,180,ns,-,6
+off_time_least,-,-,-,-,-,-
+duty_most,-,-,-,-,-,-
+softstart_time,2,4,6,ms,-,6
+softstart_current,-,-,-,-,-,-
+overvoltage_rise,12.7,13.2,13.6,V,-,6
+overvoltage_hysteresis,-,0.25,-,V,-,6
+quiescent_current,-,1,3,uA,; VOUT=12V VFB=1.3V TJ<=85C,6
+output_current_own,-,100,180,uA,; VOUT=12V VFB=1.3V TJ<=85C,6
+shutdown_current,-,1,3,uA,; VIN=2.7V..5.5V TJ<=85C,6
+disconnects,-,no,-,-,-,10
+light_load,-,skip,-,-,-,3
+compensation,-,outside,-,-,-,17
+amplifier_gm,-,190,-,uS,-,6
+power_gm,-,-,-,-,-,-
+inductor,0.47,2.2,10,uH,-,5
+input_capacitor,10,-,-,uF,-,5
+output_capacitor,10,47,1000,uF,-,5
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,1.2,V,-,6
+enable_fall,0.4,-,-,V,-,6
+enable_active,-,high,-,-,-,4
+enable_open,-,off,-,-,-,6
+enable_ohms,-,800,-,kohm,-,6
+enable_current,-,-,-,-,-,-
+lockout_rise,-,-,2.7,V,-,6
+lockout_fall,-,2.4,2.5,V,-,6
+lockout_hysteresis,-,200,-,mV,-,6
+theta_jb,-,9.6,-,C/W,-,5
+theta_jc_bottom,-,0.7,-,C/W,-,5
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,150,-,C,-,6
+shutdown_release,-,130,-,C,-,11
+shutdown_hysteresis,-,20,-,C,-,6
+counts_from,-,SW,-,-,pin=BOOT,5

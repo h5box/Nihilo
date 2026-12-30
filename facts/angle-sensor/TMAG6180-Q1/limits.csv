@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,amps,,-,1mA,4
+all,absolute,VCC,-0.3V,7V,4
+all,absolute,COS_P COS_N Q0 Q1 SIN_N SIN_P,-0.3V,7V,4
+all,operating,VCC,2.7V,5.5V,4
+all,max,Q0 Q1,-,1mA,5
+all,watts,,-,-,-
+all,theta-ja,,-,166.8C/W,4
+all,junction,,-40C,170C,4
+all,ambient,,-40C,150C,4
+all,esd-hbm,,-,2000V,4

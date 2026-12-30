@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV703x and TLV704x Small-Size, Nanopower, Low-Voltage Comparators",,,,,1
+document,SLVSE13J,,,,,1
+revision,J,,,,,1
+date,SEPTEMBER 2017 – REVISED NOVEMBER 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv7031.pdf,,,,,-
+sha256,07d13b021bc79045f1ca5798bd7f96186b5d0944973f1fc51041d1f30bd8a8e8,,,,,-
+pages,72,,,,,-
+number,TLV7031DBVR,SOT-23-5,-40C..125C,reel 3000,-,34
+number,TLV7041DBVR,SOT-23-5,-40C..125C,reel 3000,output=open-drain,35
+number,TLV7031LDBVR,SOT-23-5,-40C..125C,reel 3000,operating=1.2V..6.5V,34
+number,TLV7031SDBVR,SOT-23-5,-40C..125C,reel 3000,operating=1.2V..6.5V,34
+number,TLV7041LDBVR,SOT-23-5,-40C..125C,reel 3000,output=open-drain operating=1.2V..6.5V,35
+number,TLV7041SDBVR,SOT-23-5,-40C..125C,reel 3000,output=open-drain operating=1.2V..6.5V,35
