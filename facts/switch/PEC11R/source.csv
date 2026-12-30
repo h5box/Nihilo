@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,PEC11R Series - 12 mm Incremental Encoder,,,,,1
+document,-,,,,,-
+revision,11/23,,,,,3
+date,11/23,,,,,3
+address,https://resources.ampheo.com/static/datasheets/bourns-inc/pec11r-4330fs0012.pdf,,,,,-
+sha256,e5ad666e1cfebee4ca81f37d64b47c001c9d964df280b72254e8da02c2cacdf7,,,,,-
+pages,4,,,,,-
+number,PEC11R-4215F-S0024,PEC11R-4xxxF-Sxxxx,-30C..70C,-,-,3
+number,PEC11R-4220F-S0024,PEC11R-4xxxF-Sxxxx,-30C..70C,-,-,3

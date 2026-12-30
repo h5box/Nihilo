@@ -1,0 +1,8 @@
+pad,name,kind
+1,1,passive
+2,2,passive
+A,A,passive
+B,B,passive
+C,C,passive
+M1,SHELL,no-connect
+M2,SHELL,no-connect

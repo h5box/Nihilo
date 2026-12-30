@@ -1,0 +1,18 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,SEL,-0.5V,6V,3
+all,absolute,VDD,-0.5V,6V,3
+all,absolute,S1,-0.5V,-,3
+all,over-supply,S1,-,0.5V,3
+all,absolute,D,-0.5V,-,3
+all,over-supply,D,-,0.5V,3
+all,absolute,S2,-0.5V,-,3
+all,over-supply,S2,-,0.5V,3
+all,operating,VDD,1.08V,5.5V,3
+all,operating,SEL,0V,5.5V,3
+all,operating,S1 D S2,0V,-,3
+all,watts,,-,300mW,3
+all,theta-ja,,-,243.1C/W,4
+all,junction,,-,150C,3
+all,ambient,,-40C,125C,3
+all,esd-hbm,,-,2000V,3

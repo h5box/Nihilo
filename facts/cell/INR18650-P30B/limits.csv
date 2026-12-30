@@ -1,0 +1,4 @@
+part,what,pin,low,high,page
+all,amps,,-,36A,1
+all,peak-amps,,-,-,-
+all,ambient,,-40C,60C,1

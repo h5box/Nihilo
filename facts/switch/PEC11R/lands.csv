@@ -1,0 +1,8 @@
+case,pad,x,y,width,height,drill,page
+PEC11R-4xxxF-Sxxxx,A,-2.5,-7.5,-,-,1.0,2
+PEC11R-4xxxF-Sxxxx,C,0,-7.5,-,-,1.0,2
+PEC11R-4xxxF-Sxxxx,B,2.5,-7.5,-,-,1.0,2
+PEC11R-4xxxF-Sxxxx,1,-2.5,7.0,-,-,1.0,2
+PEC11R-4xxxF-Sxxxx,2,2.5,7.0,-,-,1.0,2
+PEC11R-4xxxF-Sxxxx,M1,-5.7,0,-,-,1.8x2.6,2
+PEC11R-4xxxF-Sxxxx,M2,5.7,0,-,-,1.8x2.6,2

@@ -1,0 +1,16 @@
+item,least,typical,most,unit,condition,page
+kind,-,encoder,-,-,-,1
+poles,-,1,-,x,-,1
+positions,-,-,-,x,-,-
+momentary,-,yes,-,-,-,1
+joined,-,-,-,-,-,-
+closes,-,A-C/B-C/1-2,-,-,-,3
+force,2.98,5.98,8.98,N,-,1
+travel,0.2,0.5,0.8,mm,-,1
+bounce,-,-,2.0,ms,-,1
+contact_ohms,-,100,-,mohm,-,1
+open_ohms,-,100,-,Mohm,-,1
+load_least,-,-,-,A,v=-,-
+cycles,30000,-,-,x,-,1
+pulses,-,24,-,x,-,3
+detents,-,24,-,x,-,3

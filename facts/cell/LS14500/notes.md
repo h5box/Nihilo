@@ -1,0 +1,5 @@
+- `source.csv document`: Printed only in the footer of page 2 as `Document N° 31064-2-0426` with `Edition: April 2026`.
+- `case.csv`: Took sleeved-cell max values from the p.1 table (`Height (max) 50.28 mm` -> `body_across`, `Diameter (max) 14.62 mm` -> `body_along` and `height`). The p.2 drawing ("cells made in France") prints `50 ± 0.3 mm`, `ø 14.4 ± 0.2 mm`, positive button `ø 4.5 min` / `1.5 ± 0.2 mm`, negative terminal `ø 7 min` / `0.3 ± 0.1 mm`.
+- `values.csv discharge_curve`: Measured from the p.2 top plot at the slowest rate (`36000 Ω / 0.1 mA`, yellow curve, 20 °C — no 25 °C curve provided; curve ends at ~2410 mAh).
+- `limits.csv peak-amps`: p.1 Note 4 specifies 250 mA / 0.1 s pulses every 2 min at +20 °C with 10 µA base current.
+- Termination suffixes (`CN, CNR`, `2 PF, 3 PF, 3 PF RP, 4 PF`, `CNA`, `FL`) are listed on p.1 as suffixes only, not full part numbers, so omitted from `source.csv`.

@@ -1,0 +1,16 @@
+item,least,typical,most,unit,condition,page
+kind,-,encoder,-,-,-,1
+poles,-,1,-,x,; push switch SPST,1
+positions,-,-,-,-,-,-
+momentary,-,yes,-,-,; push switch,1
+joined,-,-,-,-,-,-
+closes,-,A-C/B-C,-,-,; push switch closes 1-2,4
+force,2.98,5.98,8.98,N,; push switch 610 ± 306 gf,1
+travel,0.2,0.5,0.8,mm,; push switch,1
+bounce,-,-,2.0,ms,; 15 RPM,1
+contact_ohms,-,100,-,mohm,; push switch @ 5 VDC,1
+open_ohms,-,10,-,Mohm,; @ 250 VDC,1
+load_least,-,-,-,-,v=-,-
+cycles,30000,-,-,x,; rotational life; switch life 20000 min,1
+pulses,-,24,-,x,-,1
+detents,-,24,-,x,-,1

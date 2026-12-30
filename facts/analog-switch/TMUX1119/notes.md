@@ -1,0 +1,6 @@
+- limits.csv amps is - because Section 5.1 (p3) gives a formula (I_DC ± 10%) rather than a number, referring to Section 5.3 Recommended Operating Conditions I_DC (NOM, Tj=25/85/125/130 C: 150 [blank unit cell]/120/60/50 mA). Peak current I_peak (1 ms, 10% duty) is similarly 300/300/180/160 mA in Section 5.3.
+- Section 5.1 footnote 5 (p3) misprints DGS(SOT-23) instead of DBV(SOT-23); DCK(SC70) derates above TA=77 C by 4.11 mW/C.
+- values.csv on_time uses tTRAN (switching/transition time between channels, VDD=5V ±10%: 12 ns typ at 25 C, 19 ns max at -40..125 C, p5), which covers both edges in Figure 6-4 (p14); no separate tON/tOFF is specified, so off_time is -.
+- Section 5.1 prints I_SEL / I_EN ±30 mA (max) and Section 5.5-5.8 print logic input leakage ±0.005 uA typ / ±0.05 uA max (unsigned in values.csv).
+- Section 5.5 VDD=5V ±10% lists two I_D(ON)/I_S(ON) rows and I_S(OFF) uses ±0.005 nA typ / ±0.9 nA max (unsigned in values.csv).
+- source.csv lists only TMUX1119DCKR (SC70-6); TMUX1119DBVR is in a different case (SOT-23-6), and .A / G4 plating variants are omitted per forms.md section 2.

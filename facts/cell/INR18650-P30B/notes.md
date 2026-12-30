@@ -1,0 +1,9 @@
+- Single-page Molicel (E-One Moli Energy) sheet prints `Version 1.1` at bottom left, so `revision` is `1.1` (without `Version`); no document number or date is printed. Model is printed `INR-18650-P30B` (with hyphen after `INR`).
+- `Discharge Current Maximum` is printed as `36 A (80°C cut-off)` with no separate continuous vs pulse line; placed in `limits.csv` `amps` (`peak-amps` is `-`).
+- `Charge Current Maximum` is `9 A (70°C cut-off)`; standard charge time is `1.5 hr`.
+- `Capacity` table gives `3000 mAh` (`10.8 Wh`) typical and `2900 mAh` (`10.4 Wh`) minimum without stating a discharge rate (`rate=-`).
+- `discharge_curve` is read from the `0.2C` curve of `Discharge Rate Characteristics` (Ambient Temperature `23°C`, CC to `2.5V`), which reaches `2.5V` at ~`2925 mAh`. Values at 0/20/40/60/80/100% of that curve (~0/585/1170/1755/2340/2925 mAh) are `4.20/3.98/3.79/3.58/3.30/2.50 V`.
+- `ac_ohms` (`8 mohm`) is at `30% SOC` (frequency not explicitly stated in the table); `dc_ohms` (`17 mohm`) is at `50% SOC`.
+- `cycles` is `-` (no cycle-life specification in the table; `Cycle Characteristics` plots up to `500` cycles for `+3C/-1C`, `+1C/-1C`, and `+1C/-100W` at `23°C`).
+- `case.csv` places cell length `65.2 mm (Max)` in `body_across` `most` and diameter `18.6 mm (Max)` in `body_along` and `height` `most` per `forms.md` `cell` rule. `Weight` `47 g (Max)` goes in `mass` `most`.
+- Bare cylindrical steel-can cell with no protection circuit or leads/plug.
