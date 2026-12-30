@@ -1,0 +1,8 @@
+- `current_receiver` is `-`: neither Table 5.4 (Driver, p. 5) nor Table 5.5 (Receiver, p. 6) specifies "receiver on, driver off" (`DE=L, nRE=L`). Both print total-package `ICC` for plural "Outputs enabled" (`42` typ, `70` max on p. 5; `42` typ, `55` max on p. 6) and "Outputs disabled" (`26` typ, `35` max on both pages). `current_both` uses p. 5 first-printed (`42`/`70` mA); `current_off` uses "Outputs disabled" (`26`/`35` mA, no separate shutdown pin).
+- `input_pull` and `input_ohms`: page 15 Figure 7-3 ("Equivalent of Each Input", Section 7) shows an internal equivalent resistor `R(eq)` tied to `VCC` feeding a PNP input transistor (`3 kohm` nom for driver input `D`, `8 kohm` nom for enable inputs `DE`/`nRE`), consistent with negative `IIL` (`-400 uA` on `D`, `-100 uA` on `DE`/`nRE`). Entered `up` and `3`/`8 kohm`.
+- `limits.csv` `ambient` (`0C..70C`) is for the list part `SN75176BDR`; `SN65176B*` SOIC-8 variants listed in `source.csv` are `-40C..105C`.
+- `data_rate` (`10 Mbit/s`) and `unit_load` (`1`, from "Up to 32 Transceivers") are taken from Section 7.2 (p. 14).
+- `driver_enable`/`driver_disable`/`receiver_delay` take the first-printed (and slower for enable/disable) row: `tPZH` (85/120 ns), `tPHZ` (150/250 ns), `tPLH` (21/35 ns; `tPHL` is 23/35 ns).
+- `max` on `R` is `400uA` (smaller of `|IOH| = 400 uA` and `IOL = 8 mA`).
+- `source.csv` omits TI plating variants (`.A`, `E4`, `G4`, `G4.A`). Package outline `D0008A` (p. 25–26) gives millimetres in brackets alongside controlling inches.
+- Page 1 features has a typo `±60mAm`; page 14 caption has `Termiante` and `®T`.

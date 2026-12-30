@@ -1,0 +1,8 @@
+- `revision` is `21 - 2` as printed in the footer (`Document number: DS30217 Rev. 21 - 2`, April 2023).
+- `watts` (550 mW) and `theta-ja` (225 C/W, typical) are from p. 2 Thermal Characteristics (Note 5: 1 inch sq. copper pad, 2 oz). `junction` is -65 C to +150 C (`TJ, TSTG`).
+- `amps_temperature` is 25 C (`where=ambient`) from the p. 2 Maximum Ratings table header (`@TA = +25°C, unless otherwise specified.`); Fig. 4 (p. 3) shows IO = 1 A up to ~52 C ambient.
+- `forward_curve` read from Fig. 1 (p. 3, TA = 25 C, 3rd curve from right): 211 mV @ 0.01 A, 283 mV @ 0.1 A, 415 mV @ 1.0 A. Note that near 1.0 A several curves crowd tightly together.
+- `reverse_curve` read from Fig. 2 (p. 3, VR = 40 V / 5 = 8 V): 8 uA @ 25 C, 1500 uA @ 100 C.
+- `reverse` table rows on p. 2 specify `TA` (not `TJ`), recorded under `tj=` per `forms.md`.
+- p. 4 SOD123 table column order is Min, Max, Typ. Suggested Pad Layout prints only X = 0.900, X1 = 4.050, Y = 0.950 mm (`land_inner` and `land_centres` are `-`).
+- Automotive `1N5819HWQ` is noted on p. 1 as having a separate datasheet and is not in the ordering table here.

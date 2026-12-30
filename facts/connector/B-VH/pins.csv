@@ -1,0 +1,10 @@
+part,pad,name,kind
+B2P-VH(LF)(SN),1,P1,passive
+B2P-VH(LF)(SN),2,P2,passive
+B3P-VH(LF)(SN),1,P1,passive
+B3P-VH(LF)(SN),2,P2,passive
+B3P-VH(LF)(SN),3,P3,passive
+B4P-VH(LF)(SN),1,P1,passive
+B4P-VH(LF)(SN),2,P2,passive
+B4P-VH(LF)(SN),3,P3,passive
+B4P-VH(LF)(SN),4,P4,passive

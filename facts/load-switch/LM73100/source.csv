@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LM73100, 2.7 - 23 V, 5.5 A Integrated Ideal Diode with Input Reverse Polarity and Overvoltage Protection",,,,,1
+document,SNOSDC0A,,,,,1
+revision,A,,,,,1
+date,DECEMBER 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm7310.pdf,,,,,-
+sha256,ebb2f673f8cf94c426618d00222b697fb7d2b1c1f2f1449ad4ca11388f10333d,,,,,-
+pages,52,,,,,-
+number,LM73100RPWR,VQFN-HR-10,-40C..125C,reel 3000,-,46

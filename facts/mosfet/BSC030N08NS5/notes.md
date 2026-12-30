@@ -1,0 +1,8 @@
+- Edition Rev. 2.4, 2020-11-20 (identical content to requested farnell.com edition; farnell.com timed out and mouser.com reset HTTP/2, fetched from chipdip.ru mirror). Revision History (p. 13) notes Rev. 2.4 updated `ID` max current rating.
+- Table 1 (p. 1) lists `BSC030N08NS5` without the `ATMA1` tape-and-reel packing suffix; p. 12 shows tape dimensions only, no reel quantity.
+- Table 2 (p. 3) row 3 of `ID` prints `VGS=10 V, TC=25 °C, RthJA =50 K/W` (apparent misprint for `TA=25 °C`, cf. `Ptot` row 2: `TA=25 °C, RthJA=50 K/W`); `22A` is used for `amps`.
+- Table 2 (p. 3) gives `ID` = 161 A at `TC=25 °C` (`case_amps`), 100 A at `TC=100 °C`, and `ID,pulse` = 644 A (`peak-amps`). No separate package-limited current is listed in Rev. 2.4.
+- Table 3 (p. 3) also lists `RthJC` top = 20 K/W max (`theta_jc` uses bottom: 0.5 typ / 0.9 max K/W).
+- Table 6 (p. 4) also lists `Qg(sync)` = 52 nC typ (`VDS=0.1V, VGS=0 to 10V`) and `Qoss` = 73 typ / 97.0 max nC; `gate_charge` uses `Qg` (61 typ / 76 max nC).
+- Table 7 (p. 5) gives `IS` = 126 A max (`diode_current`) and `IS,pulse` = 644 A max.
+- Figure 1 (p. 10) lists drain tab length `M` = 0.45..0.69 mm; `lead_length` uses `L` = 0.45..0.71 mm. Figure 2 (p. 11) drain copper tab width is 0.6 mm (0.8 mm stub); `land_width` (0.5 mm) and `land_length` (0.925 mm) are S/G copper pads 1-4.

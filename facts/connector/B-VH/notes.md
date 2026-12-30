@@ -1,0 +1,8 @@
+- The PDF bears no document number, revision, or date anywhere inside; only the URL path gives 2025/06.
+- Page 3 lists B2P-VH, B3P-VH, B4P-VH and states (LF)(SN) displays on the label for RoHS2 compliance.
+- On page 3 Locking header Top entry type, pins are 1.14 mm square and reference height from the PCB seating face to the latch tip is (9.4) mm.
+- The solder tail length below the wafer is not printed for Top entry type on page 3 (14.6 - 7.7 - 3.2 = 3.7 mm implied; 3.7 is printed only for the Shrouded header on page 4), so leads_down is `-`.
+- 10 A rating on page 1 holds for AWG #16; the -25 to +85 C temperature range includes self-heating from applied current.
+- Page 1 PCB layout is viewed from the soldering side with 1.65 mm (+0.1/-0) holes on 3.96 +/- 0.05 mm centers; copper pad sizes are not dimensioned.
+- Page 1 assembly layout shows a mated wire-to-board height of (16.5) mm and width 10.5 mm; mated_height is `-` because this is wire-to-board, not board-to-board.
+- Standards on page 1 list file numbers only (UL E60389, CSA LR20812, TUV R75122) with no separate per-standard ratings.

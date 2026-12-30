@@ -1,0 +1,8 @@
+- Document is SNOSDC0A (Rev. A, revised December 2020; addendum page 46 dated 9-Nov-2025). LM73100RPWR.A omitted per TI plating rule.
+- Pad 4 (PGTH) is an analog threshold-setting input (Power Good Threshold comparator divider), not an enable pin, so kind is `analog`. OVLO (pad 2) can act as active-low enable so kind is `input`.
+- Absolute max IN (p.4, -40°C..125°C) is `max(-15, VOUT-21)` to 28 V (recorded as -15 V to 28 V); OUT is -0.3 V to `min(28, VIN+21)` (recorded as -0.3 V to 28 V plus `over-supply` 21 V from IN). At -10°C..125°C the differential increases to 22 V. DVDT abs max and TJ abs max are "Internally Limited".
+- No linear current limiting exists; `limit_current` (21.9 A) and `limit_delay` (500 ns) record the fixed fast-trip latch-off threshold I_FT (p.6) and response time t_FT (p.7). Device latches off on fast-trip or OTP.
+- R_thetaJA uses the JEDEC 4-layer (2s2p) value of 74.5 °C/W (p.5); 41.7 °C/W is on a custom PCB with 8 thermal vias. Only psi_JB is printed (no R_thetaJB).
+- `status_low` uses the first V_PGD line with I_PG given (26 µA: 0.67 V typ, 0.9 V max); 242 µA gives 0.78 V typ / 1 V max, and `VIN > V_UVP(R)` gives 0.6 V max without I_PG. Disabled-state current I_Q(OFF) is 74.5/97.6 µA vs shutdown I_SD 4.6/8.2 µA.
+- `input_capacitor`: p.39 recommends >0.1 µF bypass (also p.41) and 1 µF ceramic CIN for transient damping (also Fig. 8-2).
+- RPW0010A (p.49): regular middle pads (2,3,8,9) have `lead_width` 0.2–0.3 mm (4X 0.3/0.2); corner pads (1,4,7,10) and center IN/OUT bars (5,6) are 0.25–0.35 mm. On p.50 land pattern, middle pad pitch is shown as 4X (0.225) from centerline (0.45 mm total); corner pad step 0.475 mm is printed directly. Corner horizontal arms are (0.3) vs middle (0.25).
