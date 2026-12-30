@@ -1,0 +1,39 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,23
+ways,-,8,-,x,-,23
+common,-,COM,-,-,-,3
+chooses,-,A0/A1/A2/A3/A4/A5/A6/A7,-,-,-,25
+enable_active,-,low,-,-,-,25
+on_ohms,-,90,270,ohm,vcc=4.5V; VEE=0V VCC=4.5V,9
+on_ohms,-,80,240,ohm,vcc=6V; VEE=0V VCC=6V,9
+on_ohms,-,45,195,ohm,vcc=9V; VEE=-4.5V VCC=4.5V,9
+on_ohms_flat,-,-,-,-,vcc=-,-
+off_leakage,-,-,2,uA,-; VEE=0V VCC=6V -55C..125C,10
+off_capacitance,-,-,-,-,-,-
+on_capacitance,-,-,-,-,-,-
+on_time,-,-,48,ns,vcc=9V; VEE=-4.5V VCC=4.5V CL=50pF -55C..125C,16
+off_time,-,-,55,ns,vcc=9V; VEE=-4.5V VCC=4.5V CL=50pF -55C..125C,14
+break_time,-,-,-,-,-,-
+charge,-,-,-,-,-,-
+bandwidth,-,145,-,MHz,-; VEE=-2.25V VCC=2.25V,17
+signal_low,0,-,-,V,-,7
+signal_high,-,-,0,V,-,7
+supply_current,-,-,320,uA,-; VEE=-5V VCC=5V -55C..125C,10
+input_high,1.5,-,-,V,pin=nE/S0/S1/S2 vcc=2V,8
+input_high,3.15,-,-,V,pin=nE/S0/S1/S2 vcc=4.5V,8
+input_high,4.2,-,-,V,pin=nE/S0/S1/S2 vcc=6V,8
+input_low,-,-,0.5,V,pin=nE/S0/S1/S2 vcc=2V,8
+input_low,-,-,1.35,V,pin=nE/S0/S1/S2 vcc=4.5V,8
+input_low,-,-,1.8,V,pin=nE/S0/S1/S2 vcc=6V,8
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,1,uA,pin=nE/S0/S1/S2; VEE=0V VCC=6V -55C..125C,10
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,6
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

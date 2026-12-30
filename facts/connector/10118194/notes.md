@@ -1,0 +1,10 @@
+- Edition BASICSINOMICROUSB0523EA4 (p. 3 vertical margin; no revision or date printed) lacks drawings; second document B (10118194, Rev D, 05/16/17, es.co.th mirror of Amphenol FCI drawing) supplies dimensions on B4 (Sheet 1 of 2, 10118194-0X0XLF with flange).
+- 10118194-0001LF decodes on B4 as cold sealing, plastic reel, with flange (Sheet 1), 0.76 um Au contact area; other numbers on doc A p. 3 are different parts/cases and excluded.
+- `amps` and `volts` are `-`: doc A gives no current or voltage rating (only 100 VAC withstand test voltage, p. 2) and cites GS-12-641, which is behind Cloudflare 403 on cdn.amphenol-cs.com.
+- `mount` is `surface` for the 5 signal contacts; shell mounting legs M1-M4 are through-hole (DIP) and M5-M6 are SMT shell pads.
+- `first` is `left` (top/component view with PCB END opening pointing down, B4).
+- `edge` is 4.125 mm (1.45 + 2.00 + 1.35/2) from PCB END to the middle of the P1-P5 SMT pads; rear shell slot row M1/M2 centerline is 4.15 mm (1.45 + 2.70) from PCB END.
+- `body_across` is 5.0 mm (shell body depth without the 0.53 REF. front flange flare); `body_along` is 6.90 mm (+0.06/-0.02; flange tip-to-tip width is 8.05 Ref.).
+- `height` is 2.4 mm from the 0.10 coplanarity seating plane to top of body (2.35 mm outer shell height on front view; 3.00 REF. flared flange tip-to-tip; 1.85 +0.08/-0.02 inside opening).
+- In lands.csv, M3/M4 copper pads span 4.60 inner to 7.89 outer (center ±3.1225, width 1.645, R0.50 outer corners), while their 0.50x1.15 slots are centered at ±3.25 (6.50 span).
+- `packing` is `-` because doc A p. 2 says Tape & Reel with no quantity printed; doc A shows Amphenol / FCi Basics on p. 1.

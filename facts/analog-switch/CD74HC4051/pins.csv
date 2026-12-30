@@ -1,0 +1,17 @@
+pad,name,kind
+1,A4,analog
+2,A6,analog
+3,COM,analog
+4,A7,analog
+5,A5,analog
+6,nE,input
+7,VEE,power-in
+8,GND,ground
+9,S2,input
+10,S1,input
+11,S0,input
+12,A3,analog
+13,A0,analog
+14,A1,analog
+15,A2,analog
+16,VCC,power-in
