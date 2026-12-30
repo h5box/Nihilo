@@ -1,0 +1,17 @@
+pad,name,kind
+1,VCCA,power-in
+2,1DIR,input
+3,2DIR,input
+4,1A1,bidir
+5,1A2,bidir
+6,2A1,bidir
+7,2A2,bidir
+8,GND,ground
+9,GND,ground
+10,2B2,bidir
+11,2B1,bidir
+12,1B2,bidir
+13,1B1,bidir
+14,2nOE,input
+15,1nOE,input
+16,VCCB,power-in
