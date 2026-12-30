@@ -1,6 +1,9 @@
 item,least,typical,most,unit,condition,page
 switches,-,2,-,x,-,1
 ways,-,2,-,x,-,1
+common,-,D+/D-,-,-,-,2
+chooses,-,HSD1+ HSD1-/HSD2+ HSD2-,-,-,-,2
+enable_active,-,low,-,-,-,2
 on_ohms,-,4.5,7.5,ohm,vcc=2.4V; vsw=0.4V ion=8mA,3
 on_ohms,-,3.9,6.5,ohm,vcc=3.0V; vsw=0.4V ion=8mA,3
 on_ohms_flat,-,-,-,ohm,vcc=-,-

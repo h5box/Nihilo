@@ -1220,3 +1220,12 @@ ferrite-bead/GZ1608,source.csv,GZ1608U471TF,confirmed
 ferrite-bead/GZ1608,source.csv,GZ1608U102TF,confirmed
 ferrite-bead/GZ1608,case.csv,lead_width,corrected
 ferrite-bead/MPZ2012,case.csv,lead_width,confirmed
+switch/PEC12R,values.csv,poles,corrected
+switch/PEC12R,values.csv,closes,confirmed
+switch/PEC12R,values.csv,force,confirmed
+switch/PEC12R,case.csv,pitch,confirmed
+switch/SKRP,source.csv,SKRPABE010,confirmed
+switch/SKRP,pins.csv,pad 1,corrected
+switch/SKRP,pins.csv,pad 2,corrected
+switch/SKRP,pins.csv,pad 3,corrected
+switch/SKRP,pins.csv,pad 4,corrected

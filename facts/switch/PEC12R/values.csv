@@ -1,6 +1,6 @@
 item,least,typical,most,unit,condition,page
 kind,-,encoder,-,-,-,1
-poles,-,-,-,-,-,-
+poles,-,1,-,x,-,1
 positions,-,-,-,-,-,-
 momentary,-,yes,-,-,-,1
 joined,-,-,-,-,-,-
