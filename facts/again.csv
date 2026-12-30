@@ -1352,3 +1352,7 @@ ferrite-bead/GZ1608,source.csv,GZ1608U471TF,confirmed
 ferrite-bead/GZ1608,source.csv,GZ1608U102TF,confirmed
 ferrite-bead/GZ1608,case.csv,lead_width,confirmed
 ferrite-bead/MPZ2012,case.csv,lead_width,corrected
+optocoupler/LTV-817S,values.csv,transfer_over_current,confirmed
+optocoupler/LTV-817S,values.csv,transfer_over_temperature,confirmed
+optocoupler/LTV-817S,values.csv,fall_time_weak,corrected
+optocoupler/TLP291,values.csv,fall_time_weak,confirmed

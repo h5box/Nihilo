@@ -21,7 +21,7 @@ saturation,-,0.1,0.2,V,if=20mA ic=1mA,9
 dark_current,-,-,100,nA,vce=20V; IF=0,9
 rise_time,-,4,18,us,rl=100ohm; VCE=2V IC=2mA,9
 fall_time,-,3,18,us,rl=100ohm; VCE=2V IC=2mA,9
-fall_time_weak,-,145,-,us,-,12
+fall_time_weak,-,122,-,us,-,12
 delay_on,-,-,-,s,-,-
 delay_off,-,-,-,s,-,-
 peak_current,-,-,-,A,-,-
