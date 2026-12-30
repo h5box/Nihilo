@@ -1,0 +1,10 @@
+- Edition 27 Aug 19, catalog pages I-44..I-45 (no document number). Only PCM12SMTR (SPDT) is listed; PCM13SMTR on p2 is a different case (SP3T, 4 leads).
+- OPERATING TEMPERATURE: –10°C to +85°C (p1, en-dash minus sign). SOLDERABILITY: 255C max. is solder temperature, not operating ambient.
+- MECHANICAL LIFE: 10,000 cycles. (p1); no electrical life at rated load is given, so cycles is -. DIELECTRIC STRENGTH: 500 VAC min. (p1).
+- Packaging on p1 prints "Quanity per reel 3500" (sic).
+- M1..M4 are the four stainless-steel cover mounting feet (SHELL, no-connect): M1 upper-left, M2 lower-left, M3 lower-right, M4 upper-right.
+- Two non-plated locating pegs (ø0.8 mm, 3.0 mm apart, 0.5 mm below board) are hole lines in lands.csv (ø0.9 mm PCB holes).
+- closes: CONN. TERMINALS prints 1-2 (POS. 1, drawn closed in schematic) and 2-3 (POS. 2); mechanical drawing says "Actuator shown in pos. 2".
+- travel: p1 top view prints .059 (1,5) between actuator positions (symmetric ±0.75 mm around centerline; cf. p2 SP3T showing two 1.5 mm steps).
+- lands.csv origin (0,0) is midpoint of the two ø0.9 mm holes (top/component view). Right-side .039 (1,0) runs from hole centerline to bottom edge of pads 1–3, so height = 2.5 - 1.0 = 1.5 mm, center y = 1.75 mm.
+- lands.csv M1..M4: printed gap .045 (1.13) mm (decimal point, unlike commas elsewhere) with 0.8 mm height gives y = ±0.965 mm (matching 0.66 mm tabs on 2.6 mm body); CAD artwork draws the gap slightly wider (~1.38 mm).

@@ -1,0 +1,16 @@
+item,least,typical,most,unit,condition,page
+kind,-,slide,-,-,-,1
+poles,-,1,-,x,-,1
+positions,-,2,-,x,-,1
+momentary,-,no,-,-,-,1
+joined,-,-,-,-,-,-
+closes,-,1-2/2-3,-,-,-,1
+force,-,-,-,N,-,-
+travel,-,1.5,-,mm,-,1
+bounce,-,-,-,s,-,-
+contact_ohms,-,-,70,mohm,-,1
+open_ohms,100,-,-,Mohm,v=500V,1
+load_least,-,-,-,A,-,-
+cycles,-,-,-,x,-,-
+pulses,-,-,-,x,-,-
+detents,-,-,-,x,-,-

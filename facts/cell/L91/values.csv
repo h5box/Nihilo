@@ -1,0 +1,20 @@
+item,least,typical,most,unit,condition,page
+chemistry,-,lithium-primary,-,-,-,1
+nominal_voltage,-,1.5,-,V,-,1
+capacity,-,-,-,Ah,-,-
+charge_voltage,-,-,-,V,-,-
+charge_current,-,-,-,A,-,-
+cutoff_voltage,-,-,-,V,-,-
+ac_ohms,-,-,-,ohm,-,-
+dc_ohms,-,-,-,ohm,-,-
+discharge_curve,-,1.60,-,V,used=0% rate=50mA; 21C 1hr on/8hrs off to 1V,1
+discharge_curve,-,1.51,-,V,used=20% rate=50mA; 21C 1hr on/8hrs off to 1V,1
+discharge_curve,-,1.51,-,V,used=40% rate=50mA; 21C 1hr on/8hrs off to 1V,1
+discharge_curve,-,1.49,-,V,used=60% rate=50mA; 21C 1hr on/8hrs off to 1V,1
+discharge_curve,-,1.46,-,V,used=80% rate=50mA; 21C 1hr on/8hrs off to 1V,1
+discharge_curve,-,1.00,-,V,used=100% rate=50mA; 21C 1hr on/8hrs off to 1V,1
+charge_ambient,-,-,-,C,-,-
+cycles,-,-,-,x,-,-
+mass,-,15,-,g,-,1
+protection,-,no,-,-,-,1
+plug,-,-,-,-,-,-

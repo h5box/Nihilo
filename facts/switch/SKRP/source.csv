@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Alps Alpine,,,,,1
+title,PRODUCT SPECIFICATIONS SKRPABE010,,,,,1
+document,KRP-701,,,,,1
+revision,-,,,,,-
+date,201707,,,,,1
+address,https://tech.alpsalpine.com/cms.media/product_spec_skrpabe010_en_c1c577738a.pdf,,,,,-
+sha256,ba6d50572b1506a40d305bc63d29e5fc0d8ec1d9f229c0a8b43f9d3a3ccc2c57,,,,,-
+pages,6,,,,,-
+title_b,SKRP Series 4.2x3.2mm Compact High Operating Force (Surface Mount),,,,,B1
+document_b,-,,,,,-
+revision_b,-,,,,,-
+date_b,2510,,,,,B1
+address_b,https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/9037/product_catalog_ta_02_skrp_en.pdf,,,,,-
+sha256_b,649444e2b648c20cfa1ae929edac3fc6234fcd7da2a07a6c98a9673db39b159d,,,,,-
+pages_b,2,,,,,-
+number,SKRPABE010,SMD-4,-40C..90C,-,-,1

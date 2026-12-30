@@ -1,0 +1,7 @@
+- `KRP-701` (`201707`, footer `ALPS ELECTRIC CO., LTD.`) refers to the assembly/engineering drawings for dimensions, contact arrangement, and PCB land pattern (Secs. 2.2, 4, D1). Those are taken from the Alps Alpine English SKRP catalog (`Update:2510`, second document `_b`, Drawing No. 1 on B2).
+- `KRP-701` does not state packing or reel quantity, and does not send the reader to the second document for packing, so `source.csv` `packing` is `-` (catalog B1 lists `1 reel = 4,000 pcs.`).
+- Drawing No. 1 (B2) numbers the terminals 1..4 (top-left 1, top-right 2, bottom-left 3, bottom-right 4) with no letters; `pins.csv` uses `1, 2, 3, 4` as numbered in the drawing. Circuit diagram (B2) joins 1-2 and 3-4 permanently and closes 1-3 when pressed.
+- Land pattern (B2, "Viewed from mounting face"): outer 5.2 x 2.8 mm, inner gap 3.1 x 1.5 mm, giving four 1.05 x 0.65 mm pads centered at (±2.075, ±1.075) mm.
+- `case.csv` `pitch`, `lead_length`, and `lead_width` are `-` because only outer/inner spans (4.6/4.2 mm across, 2.7/1.6 mm along leads) are printed without separate pitch/lead values.
+- `force` (`1.57 N ± 0.49 N` -> `1.08..2.06 N`) and `travel` (`0.2 +0.2/-0.1 mm` -> `0.1..0.4 mm`) are taken from p. 2. Sec. 4 states `1 poles 1 throws`.
+- Both ON and OFF bounce are 10 ms max (p. 2); contact resistance 500 mOhm max at 3.14 N / 5 VDC 10 mA (p. 1); operating life 100,000 cycles at 16 VDC 50 mA resistive load (p. 3).
