@@ -1,0 +1,37 @@
+item,least,typical,most,unit,condition,page
+data_rate,-,-,20,kbit/s,-,3
+dominant,-,-,1.4,V,vbat=7.0V,13
+threshold_dominant,-,-,0.4,xVCC,-,13
+threshold_recessive,0.6,-,-,xVCC,-,13
+slave_ohms,20,30,47,kohm,-,13
+short_current,40,-,100,mA,-,13
+dominant_timeout,27,55,90,ms,-,15
+receiver_delay,-,-,6,us,-,14
+current_recessive,300,800,1600,uA,-,11
+current_dominant,1,2,4,mA,-,11
+current_standby,150,450,1000,uA,-;bus recessive,11
+current_sleep,2,7,10,uA,-,11
+input_high,2,-,-,V,pin=TXD vcc=-,12
+input_high,2,-,-,V,pin=SLP_N vcc=-,12
+input_high,-,-,-,-,pin=WAKE_N vcc=-,-
+input_low,-,-,0.8,V,pin=TXD vcc=-,12
+input_low,-,-,0.8,V,pin=SLP_N vcc=-,12
+input_low,-,-,-,-,pin=WAKE_N vcc=-,-
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,140,500,1200,kohm,pin=TXD,12
+input_ohms,140,500,1200,kohm,pin=SLP_N,12
+input_ohms,-,-,-,-,pin=WAKE_N,-
+input_pull,-,down,-,-,pin=TXD,12
+input_pull,-,down,-,-,pin=SLP_N,12
+input_pull,-,up,-,-,pin=WAKE_N,12
+input_current,-,-,5,uA,pin=TXD,12
+input_current,-,0,5,uA,pin=SLP_N,12
+input_current,1,12,30,uA,pin=WAKE_N,12
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,10
+shutdown_temperature,150,175,200,C,-,13
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VBAT,-,-,pin=INH,10

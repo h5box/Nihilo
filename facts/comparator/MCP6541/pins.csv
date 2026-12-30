@@ -1,0 +1,6 @@
+pad,name,kind
+1,OUT,analog
+2,VSS,ground
+3,VIN+,analog
+4,VIN-,analog
+5,VDD,power-in

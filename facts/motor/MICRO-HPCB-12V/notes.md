@@ -1,0 +1,10 @@
+- source.csv: rev 6.2, Feb 2026. Listed HPCB 12V back-connector encoder (C, L=9mm, 32.5mm max) SKUs; 5228 (1000:1, 36mm) and 6V variants omitted.
+- pins.csv: p2 table lists pin 1 GND (green), 2 OUT B (white), 3 OUT A (yellow), 4 VCC (blue), 5 M2 (black), 6 M1 (red); p3 schematic adds 10k pull-ups on A/B (output).
+- limits.csv amps & rated_*: p4 prints At Maximum Efficiency (5210: 1.0kg*mm/840rpm/0.23A; 5212: 1.5/500/0.22; 5216: 2.9/260/0.21), not rated load; fn(2) advises <=25% stall (0.75A), so left -.
+- values.csv free_speed/free_current: p4 table gives 1100/650/330 rpm (+/-20% header) and 80 mA (+/-50% header); curves p57/58/60 show 0.070/0.071/0.065 A. Table beats curve.
+- values.csv stall_torque: p4 3.9/6.7/13 kg*mm converted at 9.80665 mNm/(kg*mm); stall_current 0.75 A from p4 table (curves p57/58/60 show 0.71/0.72/0.72 A).
+- values.csv torque_most: p3/p4 state 20 kg*mm instantaneous gearbox limit (not lasting), so left -.
+- values.csv encoder_pulses: 6-pole disc gives 12 CPR (both edges of both channels) = 3 pulses/rev per channel (p2; matches p3 scope ~1.58 kHz).
+- values.csv gear_ratio: exact decimal from p3 (5210 29.8609, 5212 51.4462, 5216 100.3700).
+- values.csv length: 32.5 mm OL max (p5 table; segments 9+15+8=32 mm). D-shaft Ø3.0 mm (2.5 mm flat) on Ø4.0x0.7 mm boss.
+- case.csv: encoder outer envelope per p5 (13x13.6x32.5 mm max, single 6-pin row); bare gearbox face is 10.0x12.0 mm. Connector pitch not printed (-).

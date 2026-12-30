@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Pololu,,,,,1
+title,Micro Metal Gearmotors,,,,,1
+document,-,,,,,1
+revision,6.2,,,,,1
+date,February 2026,,,,,1
+address,https://www.pololu.com/file/0J1487/pololu-micro-metal-gearmotors-rev-6-2.pdf,,,,,-
+sha256,fb949beb58a92c4dff4d6e1849c8989761ddabe3a3224075755ad71561520ed0,,,,,-
+pages,66,,,,,-
+number,5210,MMG-ENC-BACK,-,-,-,4
+number,5212,MMG-ENC-BACK,-,-,gear_ratio=51.4462x,4
+number,5216,MMG-ENC-BACK,-,-,gear_ratio=100.3700x,4
+number,5204,MMG-ENC-BACK,-,-,gear_ratio=4.995x,4
+number,5206,MMG-ENC-BACK,-,-,gear_ratio=9.9615x,4
+number,5208,MMG-ENC-BACK,-,-,gear_ratio=15.2488x,4
+number,5214,MMG-ENC-BACK,-,-,gear_ratio=75.8126x,4
+number,5218,MMG-ENC-BACK,-,-,gear_ratio=150.5828x,4
+number,5220,MMG-ENC-BACK,-,-,gear_ratio=210.5906x,4
+number,5222,MMG-ENC-BACK,-,-,gear_ratio=248.9792x,4
+number,5224,MMG-ENC-BACK,-,-,gear_ratio=297.9238x,4
+number,5226,MMG-ENC-BACK,-,-,gear_ratio=379.17x,4

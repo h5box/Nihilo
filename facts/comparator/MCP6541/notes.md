@@ -1,0 +1,9 @@
+- `source.csv`: document number printed in footer is `DS20001696L`; p45 Appendix A gives `Revision L (October 2022)`. No reel quantity is printed (only `Tape and Reel`), so `packing` is `-`.
+- `source.csv`: other `OT` (`SOT-23-5`) orderable numbers printed in full on p47 examples are `MCP6541RT-I/OT` (rotated pinout) and `MCP6541UT-E/OT` (different pinout, E-temp `-40C..125C`).
+- `limits.csv` `ambient`: p6 prints both `Specified Temperature Range` (`-40C..85C`, matching p1 Industrial and p47 `I = -40°C to +85°C`) and `Operating Temperature Range` (`-40C..125C`, Note: I-Temp parts operate with reduced performance); specified range `-40C..85C` used.
+- `limits.csv` `absolute`/`over-supply`: p3 gives `Analog Input (VIN)` `VSS-1.0V` to `VDD+1.0V` and `All other Inputs and Outputs` (`OUT`) `VSS-0.3V` to `VDD+0.3V`, paired with `counts_from`=`VDD` in `values.csv`.
+- `limits.csv` `theta-ja`: `220.7 C/W` for `5L-SOT-23` (p6); `5L-SC-70` is `331 C/W`.
+- `values.csv`: `offset` `±1.5 mV` typ written without `±` (`1.5 mV`) per `forms.md` §1.4; `output_high` (`VOH >= VDD-0.2 V`) written as drop `0.2 V` max below `VDD`; `delay_falling`/`delay_rising` at `overdrive=100mV` (p4 AC table header, `CL=36 pF`).
+- `case.csv` (p28, `C04-091-OT Rev E`): `E=2.80 BSC` (`span`), `E1=1.60 BSC` (`body_across`), `D=2.90 BSC` (`body_along`) are `typical`; `L=0.30..0.60` (`Foot Length`) used for `lead_length` rather than `L1=0.60 REF` (`Footprint`). Note 1: `D` and `E1` exclude mold flash (≤0.25 mm/side).
+- p15 §3.4 recommends a `0.01 uF` to `0.1 uF` bypass capacitor within 2 mm of `VDD`.
+- `values.csv` `counts_from` uses `pin=VIN-/VIN+/OUT` because `facts.py` calls `.strip("-")` on `pin` in `check()`, which stripped the trailing `-` from standalone `pin=VIN-`.

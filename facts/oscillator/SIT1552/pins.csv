@@ -1,0 +1,5 @@
+pad,name,kind
+1,GND,ground
+2,CLK_Out,output
+3,Vdd,power-in
+4,GND,ground

@@ -1,0 +1,27 @@
+item,least,typical,most,unit,condition,page
+frequency,-,32.768,-,kHz,-,1
+stability,-10,-,10,ppm,-; with initial offset (without: -5..5ppm),1
+aging,-1.0,-,1.0,ppm,-,1
+waveform,-,cmos,-,-,-,2
+output_low,-,-,0.1,xVCC,-,2
+output_high,0.9,-,-,xVCC,-,2
+edge,-,100,200,ns,cl=15pF,2
+duty,48,-,52,%,-,2
+supply_current,-,0.99,1.52,uA,vcc=1.8V; typ 1.8V 25C max 1.5V..3.63V -40..85C core no-load,1
+standby_current,-,-,-,-,-,-
+startup_time,-,180,380,ms,-; typ -40..60C max 70..85C (300ms -40..60C 350ms 60..70C),1
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,3
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-
