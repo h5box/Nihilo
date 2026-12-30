@@ -1,0 +1,27 @@
+part,item,least,typical,most,unit,condition,page
+all,case_x,-,11.9,-,mm,-,4
+all,case_y,-,3.78,-,mm,-,4
+all,contact_form,-,1c,-,-,-,1
+all,latching,-,no,-,-,-,1
+HF115F/005-1ZS3,coil_voltage,-,5,-,V,-,1
+HF115F/012-1ZS3,coil_voltage,-,12,-,V,-,1
+HF115F/024-1ZS3,coil_voltage,-,24,-,V,-,1
+HF115F/005-1ZS3,coil_ohms,55.8,62,68.2,ohm,; 62 x (1+-10%) at 23 C,1
+HF115F/012-1ZS3,coil_ohms,324,360,396,ohm,; 360 x (1+-10%) at 23 C,1
+HF115F/024-1ZS3,coil_ohms,1296,1440,1584,ohm,; 1440 x (1+-10%) at 23 C,1
+all,coil_power,-,400,-,mW,-,1
+HF115F/005-1ZS3,pull_in,-,-,3.50,V,-,1
+HF115F/012-1ZS3,pull_in,-,-,8.40,V,-,1
+HF115F/024-1ZS3,pull_in,-,-,16.80,V,-,1
+HF115F/005-1ZS3,drop_out,0.5,-,-,V,-,1
+HF115F/012-1ZS3,drop_out,1.2,-,-,V,-,1
+HF115F/024-1ZS3,drop_out,2.4,-,-,V,-,1
+all,coil_most,-,-,-,V,-,-
+all,contact_ohms,-,-,100,mohm,; initial at 1A 6VDC,1
+all,switch_dc,-,-,-,A,v=-,-
+all,switch_ac,-,16,-,A,v=250V; resistive load version 3,1
+all,operate_time,-,-,15,ms,; at nominal voltage,1
+all,release_time,-,-,8,ms,; at nominal voltage,1
+all,load_least,-,-,-,A,v=-,-
+all,cycles_loaded,-,100000,-,x,; 1H3B type 16A 250VAC resistive room temp. 1s on 9s off,1
+all,cycles_free,-,10000000,-,x,-,1

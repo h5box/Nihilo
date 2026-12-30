@@ -1,0 +1,8 @@
+- Front page prints `October 2017`; revision history p.23 prints `26-Oct-2017`. `ST3485EIYDT` is AEC-Q100 automotive grade (Table 14 p.21).
+- No recommended operating conditions table: `operating` for `A` and `B` (`-7V` to `12V`) comes from Table 7 p.6 (`VIN = -7 V, 12 V`), Table 9 p.7 (`VCM = -7 V to 12 V`), and p.1.
+- Table 9 p.7 prints a single `VTH` row (`-0.2 V` min to `0.2 V` max) with no separate rising/falling thresholds, so both `receiver_rise` and `receiver_fall` carry `-0.2` to `0.2 V`. `idle_high` is `no`: open inputs read high (Table 4 p.4), but shorted/terminated 0 V lies inside `-0.2..0.2 V`.
+- Table 7 p.6 prints `VIL` with `Typ 1.3 V` beyond `Max 0.8 V` (and `VIH Min 2 V`), so `input_high`/`input_low` are filled as input levels and `1.3 V` typ is left out.
+- Table 10 p.8 prints two enable/disable times: `driver_enable` takes `tPZL` (19/35 ns, first printed; `tPZH` is 30/50 ns) and `driver_disable` takes `tPHZ` (19/35 ns, first printed; `tPLZ` is 30/50 ns). Note 1 in Fig. 8 p.12 and Fig. 12 p.14 appears to invert the overbar on `RE` vs Table 3 p.4.
+- `esd-bus` is 8 kV IEC 61000-4-2 contact discharge (p.1; air discharge is 15 kV). `esd-hbm` is 2 kV (lowest across pins in Table 5 p.5; A/B are 12 kV, DI/DE/nRE are 4 kV; CDM is 1.5 kV).
+- Unit load is `0.5` from p.1 ("up to 64 transceivers on the bus"; `RRIN >= 24 kOhm` Table 9 p.7).
+- Thermal shutdown is described on p.1 with no temperature value. No land pattern is printed in this datasheet (no external drawing referenced).

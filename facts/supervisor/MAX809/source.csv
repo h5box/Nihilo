@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,Maxim Integrated,,,,,1
+title,MAX803/MAX809/MAX810 3-Pin Microprocessor Reset Circuits,,,,,1
+document,19-0344,,,,,1
+revision,11,,,,,1
+date,10/17,,,,,1
+address,https://docs.rs-online.com/ad13/A700000006388668.pdf,,,,,-
+sha256,10caf212e77acdb6741e1c40c65af1e5b370ad682e6fcbfd05d1919a069253be,,,,,-
+pages,8,,,,,-
+title_b,"MAX6520 50ppm/°C, SOT23, 3-Terminal, 1.2V Voltage Reference (contains Package Outline 21-0051 Rev F)",,,,,B1
+document_b,19-1130,,,,,B1
+revision_b,1,,,,,B1
+date_b,7/05,,,,,B1
+address_b,https://static.chipdip.ru/lib/751/DOC028751760.pdf,,,,,-
+sha256_b,1bb276476fb02c3a9ffa54fc6bc68feaebe416b768e694be8d0bfaa8e5860edf,,,,,-
+pages_b,7,,,,,-
+number,MAX809TEUR+T,SOT23-3,-40C..105C,reel 2500,-,7
+number,MAX809SEUR+T,SOT23-3,-40C..105C,reel 2500,threshold=2.93V,7
+number,MAX809LEUR+T,SOT23-3,-40C..105C,reel 2500,threshold=4.63V,7

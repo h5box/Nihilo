@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Hongfa,,,,,1
+title,MINIATURE HIGH POWER RELAY,,,,,1
+document,-,,,,,-
+revision,1.00,,,,,1
+date,2025,,,,,1
+address,https://source.hongfa.com/Uploads/Product/PDF/HF115F_en.pdf,,,,,-
+sha256,e95fb3fbde72129f7c7b18a5e1776719b8ac6754754edf467f37ccd595b357b1,,,,,-
+pages,9,,,,,-
+number,HF115F/005-1ZS3,HF115F-1Z-3,-40C..85C,-,-,3
+number,HF115F/012-1ZS3,HF115F-1Z-3,-40C..85C,-,coil_voltage=12V,3
+number,HF115F/024-1ZS3,HF115F-1Z-3,-40C..85C,-,coil_voltage=24V,3

@@ -1,0 +1,8 @@
+- Edition is `2025 Rev. 1.00` (p. 1 footer, no separate document number); `ORDERING INFORMATION` (p. 3) is a key only, so only the three listed numbers (`1ZS3`: 1 Form C, plastic sealed, 5 mm 16 A, AgCdO, Class B) are in `source.csv`.
+- No pin numbers are printed on the relay drawings (p. 3–4, bottom view); pads are numbered 1–8 CCW seen from above starting at `COIL1` on a 4-pin row (matching `14FF-2Z-C10` numbering on p. 7), giving `case_x = 11.9 mm` (`-2.6 + 29/2`) and `case_y = 3.78 mm` (`7.56/2`) from pad 1 at `(0, 0)`.
+- `lands.csv` records the 8 × `1.3 mm` (+0.1/0) holes from p. 4 (`1 Form C`, 5 mm pinning, `2.52 mm` grid); width/height are `-` because only holes are drawn. Terminal cross-sections on p. 3 are `0.5x0.5 mm` (coil) and `0.5x0.8 mm` (contacts), standoff `0.3±0.2 mm`.
+- `limits.csv` `amps` (`16A`) and `volts` (`300V`) come from `Max. switching current` and `Max. switching voltage` (p. 1); `Contact rating (Res. load)` prints only AC (`16A 250VAC`, UL `16A 277VAC` p. 2), so `switch_dc` is `-`.
+- `coil_most` is `-`: `COIL DATA` `Max. Voltage` (`7.5/18/36 V`, p. 1) is explicitly short-time per Note 2, not lasting; the p. 5 curve (`COIL OPERATING RANGE (DC)`) shows a `Recommended voltage` band up to `1.4×Un` (16 A at 85 C) but is not a table.
+- `cycles_loaded` uses the `1H3B` (version 3, 16 A 250 VAC resistive, room temp., 1 s on 9 s off) row (`1×10^5` ops, p. 1) because no `1ZS3` (AgCdO, Form C) endurance line is printed separately.
+- `load_least` is `-`: Note 3 (p. 3) specifies `10 mA 5 VDC` only for gold-plated (`G`) types. VDE approval (p. 2) rates `AgCdO` `1Z(S)3` at `70 C` (general `ambient` p. 1 is `-40..85 C`).
+- `coil_ohms` tolerances (`62/360/1440 Ω ±10%` at 23 C, p. 1) are expanded in `values.csv`.

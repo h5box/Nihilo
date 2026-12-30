@@ -1,0 +1,9 @@
+- `maker` is printed as `Maxim Integrated` on every page (acquired by Analog Devices after this 2/20 edition). `source.csv`: p. 13 prints `MAX40200AUK+` (no reel suffix `T` or packing quantity); `MAX40200ANS+` (4 WLP) is excluded as another case.
+- `revision`: p. 1 footer prints `19-8728; Rev 3; 2/20` and p. 14 Revision History gives revision number `3`, date `2/20`.
+- `limits.csv` `watts`: p. 2 gives `312.60mW` for SOT at `+70°C` (derate `3.90mW/°C` above `+70°C`), not at `25°C`, so left `-`.
+- `values.csv` `on_ohms`: p. 2 gives forward voltage drop `VFWD` for SOT (typ/max: 32/65 mV at 100 mA; 63/110 mV at 200 mA, 1.5 V; 46/90 mV at 200 mA, 3.3 V; 97/175 mV at 500 mA; 197/350 mV at 1 A pulsed), not `RDS(on)`.
+- `values.csv` `leakage`: p. 2 gives `VDD Leakage Current` `-5.5/-0.55/+2.5 µA` at `VDD=0V, VOUT=5.5V` (reverse, `EN=VDD` per header), not forward input-to-output off leakage.
+- `values.csv` `off_delay`: p. 3 **Disable Time** contains a misprint saying "enable input toggled from 0V to 3.3V" (means 3.3V to 0V, see `toc11a`/`toc11b` p. 6). Power-Up Delay Time is `65 µs` typ (p. 3).
+- `values.csv` `shutdown_hysteresis`: contradiction — p. 3 table gives `10°C` typ, while p. 11 text gives `12°C` typ; table value `10 C` used (rule 3).
+- `values.csv` `input_capacitor`: p. 9 asks for min `0.33 µF` on both `VDD` and `OUT` (p. 3 table gives `COUT` 0.3–100 µF); `theta_jc_bottom` left `-` because SOT-23-5 has no bottom metal pad (p. 2 gives `θJC = 81°C/W` without a side).
+- `case.csv`: outline `21-0057` and land pattern `90-0174` (p. 13, package code `U5+1`) are not in this PDF and are only linked at `maximintegrated.com/packages` (`analog.com`, refused), with no distributor standalone copy found, so all dimensions except `pads = 5` (p. 8) are `-`.

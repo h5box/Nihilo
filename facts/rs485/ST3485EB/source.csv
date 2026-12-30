@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,STMicroelectronics,,,,,24
+title,"ST3485EB, ST3485EC, ST3485EI, ST3485EIY 3.3 V powered, 15 kV ESD protected, up to 12 Mbps RS-485/RS-422 transceiver",,,,,1
+document,DocID9102,,,,,1
+revision,11,,,,,1
+date,October 2017,,,,,1
+address,https://file.aichiplink.com/r/datasheets/stmicroelectronics-st3485ebd-datasheets-1259.pdf,,,,,-
+sha256,747ade9c899462c40ce264ca43068a5237cb584894931725bfab8abb4e181e41,,,,,-
+pages,24,,,,,-
+number,ST3485EBDR,SO8,-40C..85C,reel 2500,-,1
+number,ST3485ECDR,SO8,0C..70C,reel 2500,-,1
+number,ST3485EIDT,SO8,-40C..125C,reel 2500,-,1
+number,ST3485EIYDT,SO8,-40C..125C,reel 2500,-,1
