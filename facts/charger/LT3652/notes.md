@@ -1,0 +1,10 @@
+- This 12/15 edition (`3652fe`, Rev E, p. 25) is printed under Linear Technology Corporation (now Analog Devices); `document=3652fe`, `revision=E`.
+- `source.csv` `ambient` for `LT3652EDD`/`LT3652EMSE`: `-40°C..125°C` per p. 2 Order Info; p. 4 Note 2 guarantees `LT3652EDD` over 0°C..125°C (−40°C..125°C by design).
+- `values.csv` `charge_voltage`: `-` because output float voltage is resistor-programmable up to 14.4 V (p. 1/7); `VFB(FLT)` feedback reference is 3.26/3.3/3.34 V (p. 3).
+- `values.csv` `slow_threshold`: 2.3 V at `VFB` (p. 3); p. 20 states `0.7 × VBAT(FLT)`. `end_current`: 10% (C/10, p. 1/7); `VSENSE(C/10)` is 7.5/10/12.5 mV (p. 3).
+- `values.csv` `again_threshold`: 82.5 mV below `VFB(FLT)` (p. 3); text says 2.5% below / 97.5% of float voltage (p. 1/7/20).
+- `values.csv` `pass_ohms`: 0.175 Ω boosted switch (p. 8); `dropout` is `-` (`VSW(ON)` = 350 mV at 2 A, p. 3). `regulation_temperature`: thermal foldback near 125 °C (p. 20).
+- `values.csv` `enable_fall` and `lockout_fall`: `-` (only hysteresis printed: 120 mV for SHDN, 0.2 V for UVLO, p. 3). `ISHDN` magnitude is 10 nA (printed `-10 nA`).
+- `limits.csv` abs-max not in pin/over-supply lines: `SW-VIN` = 4.5 V and `BAT-SENSE` = -0.5 V to +0.5 V (p. 2); storage -65 °C to 150 °C.
+- `case.csv` `MSOP-12-EP` `land_outer`: `5.10 MIN` (`least`, p. 24); `DFN-12-EP` `land_outer`: `3.50±0.05` (p. 23). DFN EP tol. is ±0.10 (body) vs ±0.05 (land).
+- `values.csv` `output_capacitor`: 10 µF required (p. 13); add 100 µF non-ceramic if battery can disconnect.

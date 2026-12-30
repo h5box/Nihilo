@@ -1,0 +1,45 @@
+item,least,typical,most,unit,condition,page
+topology,-,switching,-,-,-,1
+cells,-,-,-,x,-,-
+charge_voltage,-,-,-,V,-,-
+current_constant,95,100,105,mV,-; VSENSE(DC) VFB=3V,3
+charge_current,-,2,-,A,rset=0.05ohm,12
+slow_threshold,-,2.3,-,V,-; VFB pin (0.7*VBAT(FLT)),3
+slow_current,-,15,-,%,rset=-,20
+end_current,-,10,-,%,rset=-; C/10 (VSENSE 7.5/10/12.5mV),7
+again_threshold,-,82.5,-,mV,-; below VFB(FLT) (2.5% / 97.5%),3
+pass_ohms,-,0.175,-,ohm,-,8
+dropout,-,-,-,V,iout=-,-
+regulation_temperature,-,125,-,C,-,20
+timer,-,3,-,h,-; CTIMER=0.68uF +-10%,4
+supply_current,-,2.5,3.5,mA,-; CC/CV ISW=0,3
+standby_current,-,85,-,uA,-,3
+battery_drain,-,1,-,uA,-; VIN=0 VBAT=VSENSE=VSW=4.2V,3
+cold_threshold,1.25,1.36,1.45,V,-; VNTC rising,3
+hot_threshold,0.27,0.29,0.315,V,-; VNTC falling,3
+status_low,-,-,0.4,V,isink=10mA,3
+feeds_system,-,no,-,-,-,1
+input_capacitor,-,10,-,uF,-,12
+output_capacitor,10,10,-,uF,-,13
+enable_high,-,-,-,V,-,-
+enable_low,-,-,-,V,-,-
+enable_rise,1.15,1.2,1.25,V,-; nSHDN rising,3
+enable_fall,-,-,-,V,-,-
+enable_active,-,high,-,-,-,7
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,ohm,-,-
+enable_current,-,10,-,nA,-,3
+lockout_rise,-,4.6,4.95,V,-; VIN rising,3
+lockout_fall,-,-,-,V,-,-
+lockout_hysteresis,-,0.2,-,V,-,3
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,3,-,C/W,-,2
+junction_most,-,-,125,C,-,2
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,VIN,-,-,pin=VIN_REG,2
+counts_from,-,VIN,-,-,pin=nSHDN,2
+counts_from,-,VIN,-,-,pin=nCHRG,2
+counts_from,-,VIN,-,-,pin=nFAULT,2
+counts_from,-,SW,-,-,pin=BOOST,2
