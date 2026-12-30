@@ -1029,3 +1029,11 @@ analog-switch/CD74HC4051,values.csv,off_time,confirmed
 analog-switch/CD74HC4051,values.csv,supply_current,confirmed
 analog-switch/TMUX1119,limits.csv,amps,confirmed
 analog-switch/TMUX1119,values.csv,on_time,confirmed
+relay/APAN,values.csv,case_x,confirmed
+relay/APAN,values.csv,case_y,confirmed
+relay/G5LE,values.csv,case_x,confirmed
+relay/G5Q,values.csv,case_x,confirmed
+relay/G5Q,values.csv,case_y,confirmed
+relay/HF115F,values.csv,case_y,confirmed
+relay/JW1,values.csv,case_x,confirmed
+relay/JW1,values.csv,case_y,confirmed
