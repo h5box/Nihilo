@@ -1,0 +1,8 @@
+- `amps_temperature`: `IF(AV) = 1.5 A` is specified at `TA = 40 °C` (p. 2), and Figure 4 (p. 3) shows it holds flat up to `40 °C` ambient before derating to `0 A` at `150 °C`. Placed `40` in `most` with `where=ambient` per Rule 4 ("A highest temperature ... stands in `most`, also in a table with one column").
+- `theta-ja`: p. 2 lists three RθJA values: `62 °C/W` (single-die, Note 1, max land 13x13 mm), `50 °C/W` (multi-die, Note 2, max land 13x13 mm), and `105 °C/W` (multi-die, Note 2, min land 1.3x1.5 mm). Took first printed (`62 °C/W`). Note 1 contradicts the table by saying "Minimum Pads" for 13x13 mm; Note 2 contains typos ("tow dices", Figure 2 caption "Minimun").
+- `watts`: `PD = 3.1 W` at `TA = 25 °C` (p. 2) implies `40.3 °C/W` to `TJ = 150 °C`, lower than any listed RθJA.
+- `forward`: p. 1 Features states typical `0.94 V` at `1.5 A, 25 °C`, whereas the Electrical Characteristics table (p. 2) gives only Max `1.1 V` (`Typ: -`); took table per Rule 3.
+- `reverse`: p. 2 table specifies "at Rated VR" (varies per part number) and lists `TA = 25 °C` and `TA = 125 °C` rather than `TJ`.
+- `DF005S` is listed on p. 4 under DISCONTINUED (Note 3).
+- `height`: `2.20..2.60 mm` (p. 5 Side View) measures body thickness only, excluding the `0.076..0.330 mm` standoff (End View).
+- p. 1 marking diagram shows `DF06M` as an example marking, whereas Ordering Information (p. 4) lists `DF01S`-`DF10S` and `DF005S`.

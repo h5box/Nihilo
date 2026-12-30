@@ -1,0 +1,9 @@
+item,least,typical,most,unit,condition,page
+colour,-,green,-,-,-,2
+wavelength,519,-,534,nm,if=5mA,3
+forward,2.5,-,3.0,V,if=5mA,3
+forward_curve,-,2.38,-,V,if=1mA,5
+forward_curve,-,2.64,-,V,if=5mA,5
+intensity,175,-,360,mcd,if=5mA,3
+angle,-,120,-,deg,-,3
+pulse_duty,-,10,-,%,-,3

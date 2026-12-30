@@ -1,0 +1,10 @@
+- Header on all pages prints `KT-CITAPG(0603-0.6 翠绿)` instead of `KT-0603G`; revision A.0, issue date 2022-06-06.
+- `limits.csv` `volts` is `-`: section 4 (p.3) has no VR row, and section 5 (p.3) marks IR as not designed for reverse operation with a footnote stating VR=5V is for test/binning conditions.
+- Caution 11.6.4 (p.10) warns reverse voltage shall not exceed 5 V; the generic test diagram in 11.6.2 (p.10) shows `IR<10uA`, differing from the `5 uA` max in section 5 (p.3).
+- Section 5 (p.3) mislabels the `VF` row in English as `Color Temperature`; the Chinese label is `正向电压` and the symbol/unit are `VF`/`V`.
+- Section 4 (p.3) specifies 0.1 ms pulse width at 1/10 duty cycle for `IFP`, and leaves the `ESD` value cell blank.
+- Section 5 (p.3) also lists peak wavelength 520 nm typ and spectral half-width 15 nm typ at `IF = 5 mA`; `wavelength` records dominant wavelength `λd`.
+- Drawing on p.2 states a general tolerance of `± 0.10 mm` unless otherwise noted; dimensions printed without individual tolerances are placed in `typical`.
+- Top view (p.2) marks `0.30 mm` electrode wrap while the bottom view marks `0.41 mm` terminal pad (entered as `lead_length`); pad width is not printed on the recommended land pattern.
+- `forward_curve` (p.5) is read at 1 mA and 5 mA (the table test current is also 5 mA).
+- Pad numbering follows p.2: pad 1 is anode (`A`, `+`), pad 2 is cathode (`K`, green mark).

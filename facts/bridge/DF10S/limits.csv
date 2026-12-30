@@ -1,0 +1,8 @@
+part,what,pin,low,high,page
+DF10S,volts,,-,1000V,2
+DF06S,volts,,-,600V,2
+all,amps,,-,1.5A,2
+all,peak-amps,,-,50A,2
+all,watts,,-,3.1W,2
+all,theta-ja,,-,62C/W,2
+all,junction,,-55C,150C,2

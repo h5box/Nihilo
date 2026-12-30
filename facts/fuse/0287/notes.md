@@ -1,0 +1,8 @@
+- No document number or revision letter is printed; footer gives `Revised: 12/06/2022`.
+- Ordering Information lists `0287xxx.PXCN` with Package Size `2000` (container type unspecified, so `packing` is `-`). Individual full order numbers are not printed, so only the three assigned numbers are listed.
+- `speed` is `-` (no fast/slow/time-lag rating stated) and `volts_ac` is `-` (`32 V dc` only).
+- `opening` at `100%` applies only to `35-40 A` and is omitted; other rows use the `1-30 A`, `3-40 A`, or `1-40 A` ranges applicable to 10 A, 20 A, and 30 A.
+- Page 2 dimensions are "for reference only" with no tolerances (entered as `typical`); the sheet directs to the outline drawing for tolerances.
+- `span` is `19.1` mm (overall housing width, as the vertical blades do not protrude past the housing). Blade outer-to-outer distance is `14.5` mm and inner gap is `4.1` mm (pitch is not printed).
+- `lead_width` is `0.65` mm (the printed blade thickness along the `5.1` mm `body_along` axis in the side view); the blade width in the front view is not printed.
+- `height` is `18.8` mm overall from top of housing to blade tips (housing height alone without the `6.5` mm `leads_down` is not printed).

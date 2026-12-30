@@ -1,0 +1,25 @@
+case,item,least,typical,most,unit,page
+PDIP-4 GW,pads,-,4,-,x,5
+PDIP-4 GW,pitch,5.000,-,5.200,mm,5
+PDIP-4 GW,span,9.400,-,10.300,mm,5
+PDIP-4 GW,span_along,-,-,-,mm,-
+PDIP-4 GW,lead_length,1.020,-,1.530,mm,5
+PDIP-4 GW,lead_width,0.890,-,1.200,mm,5
+PDIP-4 GW,body_across,6.200,-,6.500,mm,5
+PDIP-4 GW,body_along,8.050,-,8.510,mm,5
+PDIP-4 GW,height,-,-,-,mm,-
+PDIP-4 GW,leads_down,-,-,-,mm,-
+PDIP-4 GW,below_across,-,-,-,mm,-
+PDIP-4 GW,below_along,-,-,-,mm,-
+PDIP-4 GW,tab_width,-,-,-,mm,-
+PDIP-4 GW,tab_length,-,-,-,mm,-
+PDIP-4 GW,land_pitch,-,5.10,-,mm,5
+PDIP-4 GW,land_centres,-,-,-,mm,-
+PDIP-4 GW,land_outer,-,10.40,-,mm,5
+PDIP-4 GW,land_inner,-,-,-,mm,-
+PDIP-4 GW,land_length,-,1.50,-,mm,5
+PDIP-4 GW,land_width,-,1.30,-,mm,5
+PDIP-4 GW,land_below_across,-,-,-,mm,-
+PDIP-4 GW,land_below_along,-,-,-,mm,-
+PDIP-4 GW,land_tab_width,-,-,-,mm,-
+PDIP-4 GW,land_tab_length,-,-,-,mm,-
