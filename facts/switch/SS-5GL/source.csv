@@ -1,0 +1,24 @@
+item,value,case,ambient,packing,differs,page
+maker,Omron,,,,,8
+title,SS Subminiature Basic Switch,,,,,1
+document,B032-E1-15,,,,,8
+revision,-,,,,,-
+date,0322 (0207),,,,,8
+address,https://docs.rs-online.com/3012/A700000008621029.pdf,,,,,-
+sha256,1bb3f65778dc3d2ca03c0a078335562a6c0fdf45f1221167ad0e6908797b5f4d,,,,,-
+pages,8,,,,,-
+number,SS-5GL,SS-5GL,-25C..85C,-,-,2
+number,SS-5GL2,SS-5GL2,-25C..85C,-,-; hinge roller lever,3
+number,SS-10GL,SS-5GL,-25C..85C,-,-; 10.1A 250VAC,2
+number,SS-01GL,SS-5GL,-25C..85C,-,amps=0.1A volts=30V contact_ohms=50mohm load_least=1mA,2
+number,SS-5GL-F,SS-5GL,-25C..85C,-,force=0.16N contact_ohms=50mohm,2
+number,SS-01GL-F,SS-5GL,-25C..85C,-,amps=0.1A volts=30V force=0.16N contact_ohms=100mohm load_least=1mA,2
+number,SS-01GL-E,SS-5GL,-25C..85C,-,amps=0.1A volts=30V force=0.08N contact_ohms=150mohm load_least=1mA,2
+number,SS-10GL2,SS-5GL2,-25C..85C,-,-; 10.1A 250VAC hinge roller lever,3
+number,SS-01GL2,SS-5GL2,-25C..85C,-,amps=0.1A volts=30V contact_ohms=50mohm load_least=1mA; hinge roller lever,3
+number,SS-5GL2-F,SS-5GL2,-25C..85C,-,force=0.16N contact_ohms=50mohm; hinge roller lever,3
+number,SS-01GL2-F,SS-5GL2,-25C..85C,-,amps=0.1A volts=30V force=0.16N contact_ohms=100mohm load_least=1mA; hinge roller lever,3
+number,SS-01GL2-E,SS-5GL2,-25C..85C,-,amps=0.1A volts=30V force=0.08N contact_ohms=150mohm load_least=1mA; hinge roller lever,3
+number,SS-10GL-T,SS-5GL,..120C,-,-; 10.1A 250VAC heat-resistant,3
+number,SS-5GL-T,SS-5GL,..120C,-,-; heat-resistant,3
+number,SS-01GL-T,SS-5GL,..120C,-,amps=0.1A volts=30V contact_ohms=50mohm load_least=1mA; heat-resistant,3

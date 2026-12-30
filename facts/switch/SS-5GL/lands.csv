@@ -1,0 +1,7 @@
+case,pad,x,y,width,height,drill,page
+SS-5GL,COM,0,0,0.5,3.2,-,4
+SS-5GL,NO,8.8,0,0.5,3.2,-,4
+SS-5GL,NC,16.1,0,0.5,3.2,-,4
+SS-5GL2,COM,0,0,0.5,3.2,-,4
+SS-5GL2,NO,8.8,0,0.5,3.2,-,4
+SS-5GL2,NC,16.1,0,0.5,3.2,-,4
