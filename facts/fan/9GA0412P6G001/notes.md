@@ -1,0 +1,9 @@
+- Catalog edition: `CATALOG No. C1152B001 '25.10.IT` (676 pages, cover "San Ace Cooling Fan 2025-2026 English"); `document` is `C1152B001` and `date` is `'25.10.IT`.
+- `9GA0412P6G001` specs are on p. 34 (curves p. 35, dimensions p. 36, reference cutout p. 37); sensor/PWM technical pages are p. 618 and p. 623.
+- `source.csv` lists the 8 models from the p. 34 Specifications table; p. 648 model index also lists alternate sensor/control codes (`9GA0412G6001`, `9GA0412G6002`, etc.) not tabulated on p. 34.
+- `values.csv` uses the 100% PWM duty cycle row; at 0% PWM, `9GA0412P6G001` is 0.04 A, 0.48 W, 3800 rpm, 0.1 m3/min (3.5 CFM), 17.9 Pa (0.07 inH2O), 14 dB(A).
+- `airflow` is recorded in `CFM` (`14.8 CFM`, matching forms.md); table also prints `0.42 m3/min`. `pressure` also prints `1.28 inchH2O` (recorded `318 Pa`).
+- `life` is L10 at 60C (`40000 h`); `70000 h` at 40C is printed for reference only.
+- `tach_pulses` (2 pulses/rev) is from p. 618 generic DC fan sensor spec ("Specifications differ with models"); p. 618 also gives open collector `VCE <= +30 V`, `IC <= 5 mA`.
+- `case.csv` covers the 40x40x20 mm frame; p. 36 also shows `4-Ø3.5±0.3` mounting holes, 320 (+30/-0) mm AWG26 UL 1007 lead wires (`(10)` mm stripped), and 4 mm flange ticks.
+- p. 34 notes PWM terminal open gives 100% speed; p. 623 generic PWM spec shows `VIH = 4.75..5.25 V`, `VIL = 0..0.4 V`, `25 kHz`.

@@ -1,0 +1,7 @@
+- Datasheet header/can prints `INR-18650-P28A` (with hyphen after INR); list.csv spells it `INR18650-P28A`. Footer/bottom-left reads `Version: 1.3`.
+- Capacity table (p. 1) prints 2700 mAh min (9.56 Wh) and 2800 mAh typ (10.3 Wh) without a discharge rate, so `rate=-`.
+- Charge Current table (p. 1) prints Standard 2.8 A and Maximum 8.4 A; the Charge Characteristics plot shows 2.8 A and 5.6 A curves.
+- Discharge Current table (p. 1) prints `Maximum 35 A` with no separate pulse rating (`peak-amps` is `-`).
+- Internal Resistance (p. 1) prints `AC (1 KHz) 20 mOhm (Max)` (`most`) and `DC (10A/1s) 20 mOhm` (`typical`).
+- Discharge Rate Characteristics plot (p. 1) is at 23 C with slowest rate 0.56 A; `discharge_curve` samples 0..100% of 2800 mAh (2.76 V at 2800 mAh), while the 0.56 A curve hits 2.50 V at ~2848 mAh.
+- Cylindrical cell dimensions (p. 1) are Max only: height H 65.2 mm (`body_across`), diameter D 18.6 mm (`body_along`, `height`); weight is 46 g (Typical); no `lands.csv`.

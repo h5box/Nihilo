@@ -1,0 +1,15 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,12,-,V,-,34
+voltage_range,10.2,-,13.8,V,-,34
+start_voltage,-,-,-,V,-,-
+current,-,0.23,-,A,-; 100% PWM,34
+power,-,2.76,-,W,-; 100% PWM,34
+speed,-,16000,-,rpm,-; 100% PWM,34
+airflow,-,14.8,-,CFM,-; 100% PWM,34
+pressure,-,318,-,Pa,-; 100% PWM,34
+noise,-,47,-,dB,-; 100% PWM dB(A),34
+tach_pulses,-,2,-,x,-,618
+pwm_frequency,-,25,-,kHz,-,34
+life,-,40000,-,h,-; L10 at 60C,34
+mass,-,35,-,g,-,34
+hole_distance,31.7,32,32.3,mm,-,36
