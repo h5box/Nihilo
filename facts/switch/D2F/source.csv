@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,OMRON Corporation,,,,,6
+title,D2F Ultra Subminiature Basic Switch,,,,,1
+document,B036-E1-14,,,,,6
+revision,14,,,,,6
+date,1122 (0207),,,,,6
+address,https://www.kondik.cz/user/related_files/d2f.pdf,,,,,-
+sha256,a88d38cbf7feac11584edbb4d05664ba81647aa4792c59b302c3a7dec04489df,,,,,-
+pages,6,,,,,-
+number,D2F-01L,D2F-L,-40C..85C,-,-,2
+number,D2F-L,D2F-L,-40C..85C,-,amps=2A,2
+number,D2F-FL,D2F-L,-40C..85C,-,"amps=0.5A force=0.25N",2
+number,D2F-01FL,D2F-L,-40C..85C,-,force=0.25N,2
+number,D2F-5L,D2F-L,-40C..85C,-,"amps=-; 250VAC 5A",2

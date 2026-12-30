@@ -1,0 +1,10 @@
+- `tme.eu` returned HTTP 403; fetched the exact same edition (`Cat. No. B036-E1-14`, `1122 (0207)`, 6 pp.) from `kondik.cz`.
+- `source.csv` `document`/`revision`/`date`: `B036-E1-14`, `14`, `1122 (0207)` from back page (p. 6); `© OMRON Corporation 2007-2022`.
+- Listed parts are hinge-lever straight-PCB models (`D2F-L` row, p. 2); other actuators/terminals are excluded as different cases.
+- `limits.csv`: DC ratings only (30 VDC; `D2F-01L` 0.1 A, `D2F-L` 2 A, p. 2); AC ratings are 125 VAC 3 A (`D2F-L`) and 250 VAC 5 A (`D2F-5L`).
+- `values.csv` `force`: hinge-lever table on p. 4 gives OF max. 0.78 N {80 gf} (not pin-plunger 1.47 N); RF min. 0.05 N {5 gf}, OT min. 0.55 mm, MD max. 0.5 mm.
+- `values.csv` `travel`: `-` because pretravel (PT) is not printed for hinge-lever models (only FP max. 10 mm and OP 6.8±1.5 mm, p. 4).
+- `values.csv` `contact_ohms`: p. 3 merged header puts `D2F-L` (1.47 N) at 30 mΩ max. (50 mΩ is low-force `D2F-FL`), `D2F-01L` at 100 mΩ max.
+- `values.csv` `load_least`: from p. 2 Contact Specifications table (`least`, 5 V): `D2F-01L` 1 mA, `D2F-L` 100 mA (p. 5 graph also slopes to 0.16/16.6 mA at 30 V).
+- `case.csv` `height`: `-` because FP max. 10 mm (p. 4) is from mounting-hole center (1.5 mm above body bottom, p. 3); general tol. ±0.4 mm.
+- Side mounting holes (2× M2, `6.5±0.1` mm apart, p. 3/p. 5) are not PCB holes; `lands.csv` uses the 3× Ø1.2 mm PCB mounting holes (p. 3, ref.).
