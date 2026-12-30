@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,CONSONANCE,,,,,1
+title,"4A, Standalone Li-ion Battery Charger IC With Photovoltaic Cell MPPT Function CN3791",,,,,1
+document,-,,,,,-
+revision,1.0,,,,,1
+date,-,,,,,-
+address,https://www.laskakit.cz/user/related_files/dse-cn3791.pdf,,,,,-
+sha256,c4f035b2af86e5fd3b003456a8bc7d33c6dbffe4d7c4a41ce0dcf48cafd53a83,,,,,-
+pages,11,,,,,-
+number,CN3791,SSOP-10,-40C..85C,reel 3000,-,2

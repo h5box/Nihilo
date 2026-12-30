@@ -1,0 +1,10 @@
+- Edition: D04642-0-9/16(K), Rev. K, 9/2016 (28 pages).
+- Ordering Guide (pp27-28): Z = RoHS compliant, W = automotive (-40C..125C), R-8 = narrow SOIC-8; packing qty for -RL7 not stated.
+- source.csv differs lists forward=2 back=0 (ADuM1200) and data_rate (10/25 Mbit/s); Ordering Guide also prints 5 V max delay (150/50/45 ns) and PWD (40/3/3 ns) that vary with speed grade and VDD.
+- Table 1 (p4) prints ADuM1201 total supply current per side (all channels combined) at DC to 2 Mbps (0.8 typ / 1.1 max mA each for VDD1 and VDD2); 10 Mbps (BR/CR) is 2.8/3.5 mA and 25 Mbps (CR) is 6.3/8.0 mA.
+- Table 1 (p4) and Table 2 (p6) call VIH/VIL "Thresholds" but give MIN 0.7*(VDD1 or VDD2) and MAX 0.3*(VDD1 or VDD2) with no TYP, so they go in input_high/input_low (xVCC); Table 3 mixed (p9) gives the same ratios.
+- Table 1 (p4) output_low also lists 400 uA (0.04/0.1 V) and 4 mA (0.2/0.4 V); output_high also lists -4 mA (VDD-0.5 V min, 4.8 V typ at 5 V). Table 13 (p21) abs max output current is +-11 mA.
+- Table 8 (p19) prints two separate junction-to-case resistances (theta_JCI Side 1 = 46 C/W, theta_JCO Side 2 = 41 C/W; no exposed pad), so theta_jc_bottom is left -.
+- Table 9 (p19) lists 400 V rms basic insulation (CSA/IEC 60950-1, CQC) and 800 V rms functional insulation; VDE Table 11 (p20) lists 560 V peak, Table 14 (p21) lists 565 V peak bipolar AC (50-yr) and 1131 V peak functional.
+- Table 10 (p19) clearance L(I01) is 4.90 mm min; creepage L(I02) is 4.01 mm min. No theta-JA, Tj max, watts, ESD HBM rating, or recommended land pattern is given.
+- Table 18 (p22): when one side is unpowered, the powered side output defaults high (H); the unpowered side output is indeterminate.

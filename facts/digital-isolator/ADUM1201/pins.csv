@@ -1,0 +1,9 @@
+pad,name,kind
+1,VDD1,power-in
+2,VOA,output
+3,VIB,input
+4,GND1,ground
+5,GND2,ground
+6,VOB,output
+7,VIA,input
+8,VDD2,power-in

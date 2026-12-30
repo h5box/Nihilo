@@ -1,0 +1,9 @@
+- SBOS300C covers TLV3011 (open-drain), TLV3012 (push-pull), and the B-versions (TLV3011B, TLV3012B) which add POR, fail-safe inputs, 6 mV typ internal hysteresis, 1.65 V min supply, and lower Iq (2.4 uA typ / 3.1 uA max); TLV3012AIDBVR uses Tables 6.1, 6.4, 6.7, and 6.8 (non-B).
+- Pin 2 is named V- (negative supply), so it is `power-in` per op-amp rule with supply voltage recorded on V+. Pin 5 (REF) is an uncommitted 1.242 V series reference output (I/O=O, up to 0.5 mA typ), so it is `power-out`.
+- Table 6.6 (p.5) lists `Input voltage range from (V-)` as `-0.2` to `(V+) + 0.2` V: recorded `operating` for IN+ and IN- with `low=-0.2V` (referenced to V-, same convention as Table 6.6 `Supply voltage` and Table 6.1 `-0.5` V) and `high=-` (depends on V+). The `open drain` output operating rows do not apply to push-pull TLV3012.
+- Table 6.1 (p.4) gives `Output short circuit: Continuous` with no ampere figure (10 mA in Table 6.2 is B-version only; +/-10 mA in Table 6.1 is signal input pin current), so `amps` is `-`. No power dissipation (`watts`) rating is printed.
+- Table 6.7 (p.6) prints `V_OUT` as 1.208..1.276 V (typ 1.242 V) alongside `Initial accuracy: +/-1%`; the volt row is copied into `reference`.
+- `supply_current_of` is `all` because the single-comparator package current includes the integrated reference (so `one` and `all` coincide).
+- TLV3012 (non-B) has no internal hysteresis (Section 10.1.1 discusses external hysteresis only); `offset_hot` is not printed (only drift +/-12 uV/C).
+- Package Option Addendum pages 30-31 are dated 9-Jan-2026 and DBV0006A outline pages 37-39 are rev G (08/2024), bundled in the 43-page PDF served by ti.com. Plating variants ending in `.A`, `.B`, and `G4` are omitted from `source.csv`.
+- `counts_from` uses `pin=IN-/IN+` (Table 6.1 shares one row for both signal input pins); standalone `pin=IN-` triggers `facts.py` line 295 `.strip("-")` bug.

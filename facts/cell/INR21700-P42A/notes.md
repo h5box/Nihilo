@@ -1,0 +1,7 @@
+- Exact edition: `Version: 1.7` (1 page; no document number or date printed in the PDF — `80092` appears only in the URL). Header spells the model `INR-21700-P42A`.
+- `source.csv` `revision` is `1.7` (stripped of `Version:`).
+- `case.csv` follows `forms.md` section `cell` for a round cell: length `70.15 mm (Max)` in `body_across`, and diameter `21.55 mm (Max)` in both `body_along` and `height` (all under `most`).
+- `capacity` (`4000..4200 mAh`, `14.7..15.5 Wh`) gives no C-rate in the table (`rate=-`); `Charge Characteristics` plots 4.2 A (standard) and 8.4 A curves, with no maximum charge current stated in the table.
+- `discharge_curve` uses the slowest rate (`0.84 A`, red curve) from `Discharge Rate Characteristics` at `23 °C` (no `25 °C` curve); `used=100%` is read at `4200 mAh` typical (`2.68 V`), while the curve ends at `~4244 mAh` (`2.50 V`).
+- `cycles` is `-` (no cycle-life number in text/tables; the `Cycle Characteristics` graph plots 500 cycles at 10 A / 20 A to ~87% capacity).
+- `protection` is `no` (bare cylindrical steel-can cell, no protection circuit mentioned). `peak-amps` is not printed.

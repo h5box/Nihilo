@@ -1,0 +1,38 @@
+part,item,least,typical,most,unit,condition,page
+all,forward,-,1,-,x,-,1
+all,back,-,1,-,x,-,1
+all,both_ways,-,0,-,x,-,1
+all,rest_level,-,high,-,-,-,22
+ADUM1201ARZ-RL7,data_rate,1,-,-,Mbit/s,-,4
+ADUM1201BRZ-RL7,data_rate,10,-,-,Mbit/s,-,5
+ADUM1201ARZ-RL7,delay,50,-,150,ns,vcc=4.5V..5.5V,4
+ADUM1201BRZ-RL7,delay,20,-,50,ns,vcc=4.5V..5.5V,5
+ADUM1201ARZ-RL7,distortion,-,-,40,ns,-,4
+ADUM1201BRZ-RL7,distortion,-,-,3,ns,-,5
+all,output_low,-,0.0,0.1,V,isink=20uA; VDD=5V typ 4.5V..5.5V max,4
+all,output_high,-,-,0.1,V,isource=20uA; VDD-0.1V min typ 5.0V at VDD=5V,4
+all,current_1,-,0.8,1.1,mA,rate=0Mbit/s..2Mbit/s; VDD1=VDD2=5V typ 4.5V..5.5V max,4
+all,current_2,-,0.8,1.1,mA,rate=0Mbit/s..2Mbit/s; VDD1=VDD2=5V typ 4.5V..5.5V max,4
+all,common_mode,25,35,-,kV/us,-,5
+all,isolation,-,2500,-,V,-; rms 1 minute,19
+all,working_voltage,-,-,400,V,-; rms basic insulation CSA/IEC 60950-1,19
+all,creepage,4.01,-,-,mm,-,19
+all,input_high,0.7,-,-,xVCC,pin=VIA/VIB vcc=4.5V..5.5V,4
+all,input_high,0.7,-,-,xVCC,pin=VIA/VIB vcc=2.7V..3.6V,6
+all,input_low,-,-,0.3,xVCC,pin=VIA/VIB vcc=4.5V..5.5V,4
+all,input_low,-,-,0.3,xVCC,pin=VIA/VIB vcc=2.7V..3.6V,6
+all,input_rise,-,-,-,-,pin=VIA/VIB vcc=-,-
+all,input_fall,-,-,-,-,pin=VIA/VIB vcc=-,-
+all,input_ohms,-,-,-,-,pin=VIA/VIB,-
+all,input_pull,-,-,-,-,pin=VIA/VIB,-
+all,input_current,-,0.01,10,uA,pin=VIA/VIB,4
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VDD2,-,-,pin=VIA,22
+all,counts_from,-,VDD1,-,-,pin=VIB,22
+all,counts_from,-,VDD1,-,-,pin=VOA,22
+all,counts_from,-,VDD2,-,-,pin=VOB,22

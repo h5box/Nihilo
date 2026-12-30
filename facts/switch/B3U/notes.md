@@ -1,0 +1,8 @@
+- Only B3U-1000P and B3U-1000PM share the top-actuated, no-ground-terminal, no-boss 2-pad case; -1100P adds a ground terminal, -B adds a locating boss, and -3000P series is side-actuated (height 3.2 mm).
+- Page 4 prints "Cat. No. A162-E1-08" and "1122 (0207)"; document is A162-E1-08 and revision is the trailing 08 suffix.
+- Page 2 numbers the terminals 2 (left) and 1 (right) with no letters and notes no terminal numbers are marked on the switch; pins.csv names them A and B per forms.md.
+- Rating (resistive load) is 1 to 50 mA, 3 to 12 VDC; limits.csv records the upper ends 50mA and 12V. Ambient operating temperature is -25C to +70C at 60%RH max. (no icing or condensation).
+- Minimum applicable load is printed as "10 uA at 1 VDC (resistive load)" with "(reference value)" in the row heading; recorded in least (10 uA, v=1V) because the heading calls it Minimum.
+- Operating force is printed as 1.50 ± 0.49 N in Operating Characteristics (1.5 N rounded in List of Models), and pretravel as 0.15 +0.2/-0.1 mm; releasing force is 0.2 N min.
+- Insulation resistance (100 Mohm min.) is measured at 100 VDC; dielectric strength is 250 VAC 50/60 Hz for 1 min.
+- Page 2 applies a general tolerance of ±0.2 mm to dimensions without their own tolerance (4, 3, 2.5, 1.4). Body height without plunger is 1.2 +0.15/-0.10 mm; plunger diameter is 1.5 mm. Pad width 0.8 mm and center spacing 3.4 mm derive from 4.2±0.1 outer and 2.6±0.1 inner PCB pad dimensions.

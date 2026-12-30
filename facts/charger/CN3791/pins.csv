@@ -1,0 +1,11 @@
+pad,name,kind
+1,VG,power-out
+2,GND,ground
+3,nCHRG,open-drain
+4,nDONE,open-drain
+5,COM,analog
+6,MPPT,analog
+7,BAT,analog
+8,CSP,analog
+9,VCC,power-in
+10,DRV,passive
