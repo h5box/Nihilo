@@ -1,0 +1,9 @@
+pad,name,kind
+1,GND,ground
+2,IN,input
+3,INH,input
+4,OUT,passive
+5,SR,analog
+6,IS,analog
+7,VS,power-in
+EP,OUT,passive

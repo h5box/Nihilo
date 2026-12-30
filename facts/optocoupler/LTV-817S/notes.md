@@ -1,0 +1,7 @@
+- PDF page numbers are printed page + 1 (cover is p.1; printed 1/17 is p.2). `Spec No.` on p.1 is `DS-70-96-0016` (`Rev. Q`, `12/05/2018`); `BNS-OD-FC001/A4` (p.1) and `BNC-OD-FC002/A4` (p.2-18) are form codes.
+- `LTV-817S-TA1-C` is assembled from the naming rule (p.17), TA1 reel quantity `1000` (p.6), and CTR rank C `200%..400%` (p.11); bare/taped names from p.2 and examples on p.17 are also listed.
+- Operating temperature in section 4.1 (p.9) is `-55 ~ +110 °C` for `LTV-817` (distinct from `-30 ~ +100 °C` for `LTV-827/847`). Other ratings not in `limits.csv`: `IFP=1A` (100 us, 100 Hz), `VECO=6V`, `RthJ-A=325 C/W`, `RthJ-C=200 C/W`, `P=70mW`, `PC=150mW`.
+- `fall_time_weak` is `-`: Fig. 10 (p.13) plots `TOFF(Ts+Tf)` rather than `tf` alone, and only for two samples (`Sample#1 CTR:450%` ≈ `156 us` and `Sample#2 CTR:120%` ≈ `70 us` at `RL=10 kohm`, `VCC=5V`, `IF=10mA`, `Ta=25C`), neither matching rank C (`200%..400%`).
+- `light_curve` (Fig. 4, p.12, middle `TA=25C` curve) reads `1.08 V` at `1 mA`, `1.15 V` at `5 mA`, and `1.25 V` at `20 mA` (slightly above the table's `1.2 V` typ at `20 mA`, p.10).
+- `transfer_over_current` (Fig. 5, p.12) and `transfer_over_temperature` (Fig. 7, p.13) are normalized to `IF=5mA, VCE=5V, TA=25C` and measured from rendered plot coordinates.
+- `case.csv height` is `-`: p.3 prints body height `3.5 ± 0.5 mm` and standoff `0.35 +0.25/-0.30 mm` separately, not total board-to-top height.

@@ -1,0 +1,6 @@
+- Footer on every page prints `Rev.8.0` and `2026-11-09` (`revision` = `8.0` without `Rev.`).
+- Dual N-channel MOSFET (`Q1`, `Q2`) in US6 / SOT-363; AEC-Q101 qualified (p.1). The datasheet omits the `,LF` suffix, packing, and an operating ambient temperature range (`Tch` 150 C, `Tstg` -55 to 150 C). `SG_DiscreteDevicePackage_032024.pdf` p.11 lists MOQ 3,000 p/reel for US6.
+- In Section 4 p.2, `ID = 300 mA` carries Note 2 (`Tsp = 25 C`, solder-point/case, not `Ta = 25 C`), so `amps` is `-` and `case_amps` is `300 mA`. `PD` has two total ratings: `500 mW` at `Tsp = 25 C` (Note 2) and `285 mW` at `Ta = 25 C` on FR-4 25.4 x 25.4 x 1.6 mm with 645 mm2 Cu pad (Note 5), so `watts` is `285 mW`.
+- No numerical `Rth(ch-a)` is printed (`theta-ja` is `-`; Fig. 7.11 p.6 shows transient thermal impedance only).
+- Section 5.2 p.3 prints `Crss` (1.3 pF) before `Coss` (5.5 pF). Section 3 p.1 shows back-to-back Zener gate-source protection diodes on both transistors (`gate_diode=yes`); p.2 warns of ESD sensitivity without a voltage rating.
+- Page 7 omits the lead foot length (`lead_length=-`) and the land pattern. Land pattern comes from Toshiba's `SG_DiscreteDevicePackage_032024.pdf` p.11 (`US6 (SOT-363) (2.0 x 2.1)`, `2024 Rev. 1.0`).

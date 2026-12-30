@@ -1,0 +1,9 @@
+- Edition matches rev M (10/18/19, Drawing Number BU2032SM-HD-G); molded housing marking reads BU-2032SM-HD without the -G suffix.
+- Contacts are unnumbered on the drawing: pad 1 is the left contact (molded + mark, labeled POSITIVE CONTACT) and pad 2 is the right contact (labeled NEGATIVE CONTACT), both `passive` since the drawing does not call the negative contact ground.
+- SPECIFICATIONS lists Temperature range -40°C to +280°C without distinguishing operating temperature from the LCP resin/reflow limit; copied verbatim to `ambient`.
+- No current rating, voltage rating, contact resistance, dielectric withstanding voltage, mating cycles, or packing quantity is printed; CR2032 is a coin cell size rather than a mating connector order number, so `mates` is `-`.
+- Title-block general tolerance (except as noted): decimal ±0.5 mm (0.020 in), fractional ±0.8 mm (0.030 in), angular ±3°; individual dimensions print no tolerance behind them, so `case.csv` uses `typical` only.
+- Overall lead span is 32.00 mm, plastic body across is 29.00 mm, and protruding lead length is 1.45 mm (29.00 + 2×1.45 = 31.90, 0.10 mm difference within general tolerance).
+- Outer circular housing diameter is ø22.40 mm, truncated flat top and bottom to 20.00 mm (`body_along`). Housing ear is 7.00 mm wide by 3.90 mm deep; contacts are 0.020 in thick phosphor bronze, gold flash; part weight is 1.25 g.
+- PCB layout centers the two 3.20 × 4.20 mm surface-mount pads 29.30 mm apart (extension lines align to pad centers); an optional 11.00 × 7.00 mm adhesive area centered between them is omitted from `lands.csv` and `pads`.
+- Two collinear end contacts are recorded as `rows=1` with `first=left` (marked + contact on the left seen from above).

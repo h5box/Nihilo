@@ -1,0 +1,44 @@
+item,least,typical,most,unit,condition,page
+bridges,-,0.5,-,x,-,3
+high_ohms,-,6.7,-,mohm,-; vs=13.5V iout=9A tj=25C,11
+low_ohms,-,7.5,-,mohm,-; vs=13.5V iout=9A tj=25C,11
+both_ohms,-,-,-,-,-,-
+phase_forward,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+sense_gain,-,-,-,-,-,-
+mirror_ratio,-,-,-,-,-,-
+trip_current,30,42,54,A,-; vs=13.5V HS and LS,16
+trip_delay,-,-,-,-,-,-
+retry_time,-,-,-,-,-,-
+off_time,70,115,210,us,-; vs=13.5V tCLS,16
+blank_time,-,-,-,-,-,-
+dead_time,-,-,-,-,-,-
+input_delay,1.4,3.7,5.6,us,-; vs=13.5V rsr=0ohm tdf(LS),13
+sleep_delay,-,-,-,-,-,-
+wake_time,-,-,-,-,-,-
+pwm_most,-,-,-,-,-,-
+supply_current,-,2.2,3.3,mA,-; vs=8V..18V rsr=0ohm,9
+sleep_current,-,7,65,uA,-; typ tj<85C max tj=-40C..150C,9
+diode_voltage,-,0.8,-,V,if=9A; tj=25C HS and LS,11
+fault_low,-,-,-,-,isink=-,-
+input_high,-,-,-,-,pin=- vcc=-,-
+input_low,-,-,-,-,pin=- vcc=-,-
+input_rise,-,1.75,2.15,V,pin=INH vcc=-; vs=8V..18V,20
+input_rise,-,1.6,2,V,pin=IN vcc=-; vs=8V..18V,20
+input_fall,1.1,1.4,-,V,pin=INH vcc=-; vs=8V..18V,20
+input_fall,1.1,1.4,-,V,pin=IN vcc=-; vs=8V..18V,20
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,down,-,-,pin=IN,4
+input_pull,-,down,-,-,pin=INH,4
+input_current,10,30,150,uA,pin=INH; vin=5.3V,20
+input_current,10,30,150,uA,pin=IN; vin=5.3V,20
+lockout_rise,-,-,5.5,V,-,16
+lockout_fall,3.0,-,4.5,V,-,16
+lockout_hysteresis,-,0.2,-,V,-,16
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,6
+shutdown_temperature,155,175,200,C,-,16
+shutdown_release,150,-,190,C,-,16
+shutdown_hysteresis,-,7,-,C,-,16
+counts_from,-,VS,-,-,pin=IS,6

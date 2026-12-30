@@ -1,0 +1,8 @@
+- Exact edition: Rev.5.0, 2015-11-02 (17 pages; page 17 is a Oneyac distributor link page). Package name is SO6 (Toshiba 11-4L1S, p. 15); pin 2 is absent (5 pads: 1, 3, 4, 5, 6).
+- `working_voltage` is `-` for `TLP2361(TPL,E`: Section 16 (p. 12) lists `VIORM = 707 Vpeak` (maximum operating insulation voltage) only under `EN60747-5-5 Option (V4) Specification` (example `TLP2361(V4-TPL,E(O`, missing closing paren in PDF), and p. 1 Note 1 requires designating Option (V4) for EN60747-5-5 approval.
+- `packing` is `-` because p. 12 defines `TPL: Tape type` without a quantity; `TLP2361(TPL,E` is not printed in full, only `TLP2361` and example `TLP2361(V4-TPL,E(O`.
+- `limits.csv` `max` uses continuous absolute maximum ratings `IF = 10 mA` (A) and `IO = 10 mA` (VO) from p. 3; recommended `IF(ON)` is 2..6 mA (p. 3) and `VOL`/`VOH`/`IFHL` are tested at `IO = ±3.2 mA` (p. 4).
+- `limits.csv` `watts` is `-`: p. 3 lists LED `PD = 20 mW` and detector `PO = 20 mW` separately with no total power dissipation (p. 12 Option V4 fault limit `Pso = 400 mW`).
+- `light_curve` (Fig. 12.2.1, p. 7) ends at `IF = 10 mA`, so `if=20mA` is omitted; `IFHL` (`light_threshold`, p. 4) uses widest range `-40 to 125 °C` (`1.6 mA` max; `1.3 mA` max at `-40 to 105 °C`).
+- Output is inverting totem-pole/push-pull (`Truth Table`, p. 2), so `delay_on` (LED ON, `IF = 0->2 mA`) is `tPHL` and `delay_off` (LED OFF, `IF = 2->0 mA`) is `tPLH` (p. 5). `RT = 1.68 kohm` (`R1 = R2 = 840 ohm`) is input series resistance, not output `RL`.
+- `case.csv` `height` is `-`: total seated height is not printed directly on p. 15, which shows body thickness `2.1 ± 0.1 mm` and standoff `0.1 mm` separately.

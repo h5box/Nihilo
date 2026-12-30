@@ -1,0 +1,8 @@
+part,what,pin,low,high,page
+all,volts,,-,60V,2
+all,amps,,-,-,-
+all,peak-amps,,-,1200mA,2
+all,gate,,-,20V,2
+all,watts,,-,285mW,2
+all,theta-ja,,-,-,-
+all,junction,,-55C,150C,2
