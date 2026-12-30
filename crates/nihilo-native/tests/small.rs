@@ -2,11 +2,11 @@
 
 mod fake;
 
-use nihilo_ir::{Design, EventKind, Fidelity, Frame, Scenario, SimReport};
-use nihilo_lang::Project;
+use nihilo_ir::{Action, Design, EventKind, Expectation, Fidelity, Frame, Scenario, SimReport, Step};
+use nihilo_lang::{Found, Project, compile_machine};
 use nihilo_native::build::{Image, Pieces, assemble};
 use nihilo_native::small::{Apart, Quiet, Runs, apart};
-use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, circuit, run_scenario, small};
+use nihilo_native::{RunOptions, Session, SessionOptions, Stand, build_firmware, circuit, run_scenario, small};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -63,9 +63,14 @@ fn sentinel_says_and_shows_the_same() {
 fn judged_whole(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> Apart {
     let (whole, small) = (play(full, d, sc), play(form, d, sc));
     let fine = play_with(full, d, sc, circuit::final_word(d));
-    let later: Vec<_> = small::later(sc).iter().map(|sc| (play(full, d, sc), play(form, d, sc))).collect();
+    let moved = small::later(sc);
+    let later: Vec<_> = moved.iter().map(|sc| (play(full, d, sc), play(form, d, sc))).collect();
+    let later_fine: Vec<_> = moved.iter().map(|sc| play_with(full, d, sc, circuit::final_word(d))).collect();
     let beside = [1, -1].map(|by| played(full, d, sc, Fidelity::Fast, by));
-    small::judged(d, &Runs { full: &whole, small: &small, fine: Some(&fine), later: &later, beside: &beside, quiet: None })
+    small::judged(
+        d,
+        &Runs { full: &whole, small: &small, fine: Some(&fine), later: &later, later_fine: &later_fine, beside: &beside, quiet: None },
+    )
 }
 
 /// Forms that are wrong on purpose: the comparison has to refuse each.
@@ -193,6 +198,32 @@ fn both_inputs_of_a_comparator_see_the_same_supply() {
     assert_eq!(full, small);
 }
 
+/// Within the first nanoseconds both inputs of an LM2903 are above what its supply has reached so far. That is no mistake of the
+/// circuit; two inputs that stay there once the supply is up are one, and are told of.
+#[test]
+fn a_comparator_judges_its_inputs_once_its_supply_is_up() {
+    let p = fake::copied("../../registry/analog/lm2903/test");
+    let d = fake::compile(&p);
+    let mut sc = fake::scenario(&d, "compares").clone();
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let full = nihilo_native::build(&p, &d).unwrap();
+    let told = |image: &Image, sc: &Scenario| -> Vec<f64> {
+        let log = play(image, &d, sc).nodes[0].log.clone();
+        log.iter().filter(|l| l.text.starts_with("both inputs of channel 1 ")).map(|l| l.at).collect()
+    };
+    for image in [&full, &form] {
+        assert_eq!(told(image, &sc), Vec::<f64>::new());
+    }
+    sc.expects.clear();
+    let part = |name| d.part_by_path(name).unwrap();
+    let volts = |name, value| Action::Set { part: part(name), stimulus: "volts".into(), value, over: 0.0 };
+    sc.steps.extend([volts("p11", 4.5), volts("n11", 4.6)].map(|action| Step { at: 4.5e-3, node: None, action }));
+    for image in [&full, &form] {
+        let told = told(image, &sc);
+        assert!(told.len() == 1 && (4.5e-3..4.52e-3).contains(&told[0]), "{told:?}");
+    }
+}
+
 /// The converter of a scale tells 27 nV apart, and nobody had told the small form that a package that measures reads anything: its
 /// reference was off by 12 uV while the flash of the controller was written, which is two of its steps.
 #[test]
@@ -205,6 +236,61 @@ fn a_scale_weighs_as_in_full() {
     println!("{a:?}");
     assert!(a.wrong.is_empty(), "{:?}", a.wrong);
     assert!(a.readings.all > 10000, "{:?}", a.readings);
+}
+
+/// What a load that changes leaves behind in the filter before a converter of 24 bits it reads for some 20 ms. Held against the full run that is
+/// solved as exactly as can be, for with the usual tolerances that one is off by 62 steps itself. 16 steps of 1.5 nV are half of what the
+/// inputs of the converter say that they tell apart.
+#[test]
+fn a_scale_settles_as_exactly_as_can_be() {
+    let p = fake::copied("../../examples/blocks/scale");
+    let d = fake::compile(&p);
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let full = nihilo_native::build(&p, &d).unwrap();
+    let sc = small::later(fake::scenario(&d, "ends")).pop().unwrap();
+    let codes = |r: SimReport| r.nodes[0].readings.iter().flat_map(|r| r.codes.clone()).collect::<Vec<_>>();
+    let (exact, small) = (codes(play_with(&full, &d, &sc, Fidelity::Exact)), codes(play(&form, &d, &sc)));
+    let off: Vec<(f64, i64)> = exact.iter().zip(&small).map(|(a, b)| (a.0, i64::from(b.1) - i64::from(a.1))).collect();
+    println!("{:?}", off.iter().filter(|o| o.1 != 0).collect::<Vec<_>>());
+    assert!(exact.len() == small.len() && exact.len() > 100, "{} and {}", exact.len(), small.len());
+    assert!(off.iter().all(|o| o.1.abs() <= 16), "{off:?}");
+}
+
+/// What an ear beside the device says of the current that it feels may differ by the last digit, what the firmware prints may not:
+/// 0.013505 and 0.013469 W are 0.014 and 0.013. The amplifier hears 5 uV and says so, or its tone would be 3 % louder.
+#[test]
+fn an_ear_may_be_one_last_digit_off() {
+    let one = |package: &str, name: &str| {
+        let p = fake::copied(&format!("../../registry/{package}/test"));
+        let d = fake::compile(&p);
+        let [full, form] = [nihilo_native::build(&p, &d).unwrap(), small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap()];
+        let runs = [full, form].map(|i| play(&i, &d, fake::scenario(&d, name)));
+        (d, runs)
+    };
+    let (d, [full, form]) = one("amplifier/lm386", "whistles");
+    assert_eq!(apart(&d, &full, &form, &[]).wrong, Vec::<String>::new());
+    let said = |part: &str, text: &str| {
+        let mut other = full.clone();
+        *other.nodes[0].consoles.get_mut(part).unwrap() = text.to_string();
+        other
+    };
+    let heard = full.nodes[0].consoles["ls"].clone();
+    let watts = heard.split_whitespace().rev().nth(1).unwrap();
+    let by = |digits: i32| {
+        let behind = watts.len() - 2;
+        let last = 0.1f64.powi(behind as i32);
+        let (before, after) = heard.rsplit_once(watts).unwrap();
+        said("ls", &format!("{before}{:.behind$}{after}", watts.parse::<f64>().unwrap() + f64::from(digits) * last))
+    };
+    assert_eq!(apart(&d, &full, &by(1), &[]).wrong, Vec::<String>::new());
+    assert!(apart(&d, &full, &by(2), &[]).wrong[0].contains("ls reads"));
+
+    let (d, [full, _]) = one("power/ch224a", "twelve");
+    let mut other = full.clone();
+    let term = other.nodes[0].consoles.get_mut("term").unwrap();
+    assert!(term.contains("mA=3000"), "{term}");
+    *term = term.replace("mA=3000", "mA=3001");
+    assert!(apart(&d, &full, &other, &[]).wrong[0].contains("term reads"));
 }
 
 /// The converter of the hand warmer looks at two dividers of the same supply in turn, one behind a filter and one without.
@@ -234,6 +320,36 @@ fn alike(example: &str, scenario: &str) -> Apart {
     println!("{a:?}");
     assert!(a.wrong.is_empty(), "{:?}", a.wrong);
     a
+}
+
+/// Four boards and their reader on one line: 24 V, two wires of a bus, and every board hears every byte. What stands on the display in the
+/// small form of all six is what stands there in full, at the same moment.
+#[test]
+fn boards_on_one_line_answer_as_in_full() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/busbars/four");
+    let Ok(Found::Machine(p)) = Found::load(&root) else { panic!("{} is no machine", root.display()) };
+    let c = compile_machine(&p);
+    let (m, projects) = (c.machine.as_ref().unwrap(), c.devices.iter().map(|u| &u.project).collect::<Vec<_>>());
+    let stand = Stand::build(m, &root, &projects).unwrap();
+    let whole = &stand.whole;
+    let form = whole.small(&whole.firmware(&projects).unwrap()).unwrap();
+    let mut sc = whole.scenario(m.scenarios.iter().find(|s| s.name == "all").unwrap()).unwrap();
+    // All four have answered after 0.8 s.
+    sc.duration = 1.0;
+    sc.expects.retain(|e| matches!(e.check, Expectation::Received { .. }));
+    for e in &mut sc.expects {
+        if let Expectation::Received { by, .. } = &mut e.check {
+            *by = sc.duration;
+        }
+    }
+    assert_eq!(sc.expects.len(), 2);
+    let [full, small] = [&stand.image, &form].map(|image| play(image, &whole.design, &sc));
+    assert!(full.passed && small.passed, "{:?}", small.checks);
+    let differs = apart(&whole.design, &full, &small, &[]);
+    assert!(differs.wrong.is_empty(), "{:?}", differs.wrong);
+    let [a, b] = [&full, &small].map(|r| r.nodes[0].supply.avg_amps);
+    println!("{a} A in full, {b} A in the small form");
+    assert!((b / a - 1.0).abs() < 0.01, "{a} A in full, {b} A in the small form");
 }
 
 /// The pull-ups of a bus take 0.3 us for an edge, and a controller waits for it: without that every word to the sensor ended some
@@ -303,7 +419,7 @@ fn a_converter_may_be_one_step_off_and_not_two() {
     // Two of its last digits are too many, if the full run does not say as much with one step more.
     assert!(wrong(&volts(off(1), "V=4.93"), &[])[0].starts_with("term reads "));
     let judged = |small: &SimReport, beside: &[SimReport]| {
-        let a = small::judged(&d, &Runs { full: &run, small, fine: None, later: &[], beside, quiet: None });
+        let a = small::judged(&d, &Runs { full: &run, small, fine: None, later: &[], later_fine: &[], beside, quiet: None });
         (a.wrong.is_empty(), a.by_a_step)
     };
     assert_eq!(judged(&volts(off(1), "V=4.93"), &[]), (false, false));
@@ -376,7 +492,7 @@ fn the_current_of_a_cell_is_compared() {
     assert_eq!(apart(&d, &run, &other, &[]).wrong, Vec::<String>::new());
     other.nodes[0].batteries[0].amps *= 1.04;
     let wrong = apart(&d, &run, &other, &[]).wrong;
-    assert!(wrong.len() == 1 && wrong[0].contains(" A in full and "), "{wrong:?}");
+    assert!(wrong.len() == 1 && wrong[0].contains("A in full and "), "{wrong:?}");
 }
 
 /// A form holds for what it has been tried with. Here it was tried with `boot` alone: the same again is within that, but not a buzzer,
@@ -672,8 +788,8 @@ fn a_bridge_begins_and_stops() {
     }
 }
 
-/// The runs without noise in full and in the small form, and those in full that measure.
-fn quiet_runs(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> (Vec<(SimReport, SimReport)>, Vec<SimReport>) {
+/// The runs without noise in full and in the small form, those in full that measure, and the first one in full with fine tolerances.
+fn quiet_runs(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> (Vec<(SimReport, SimReport)>, Vec<SimReport>, SimReport) {
     let sc = small::quiet(d, sc);
     std::thread::scope(|s| {
         let moments: Vec<Scenario> = [sc.clone()].into_iter().chain(small::later(&sc)).collect();
@@ -689,8 +805,9 @@ fn quiet_runs(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> (Vec<(Si
             })
             .collect();
         let measure: Vec<_> = small::measuring(&sc).into_iter().map(|sc| s.spawn(move || play(full, d, &sc))).collect();
+        let fine = s.spawn(|| play_with(full, d, &sc, Fidelity::Fine));
         let runs = pairs.into_iter().map(|[a, b]| (a.join().unwrap(), b.join().unwrap())).collect();
-        (runs, measure.into_iter().map(|r| r.join().unwrap()).collect())
+        (runs, measure.into_iter().map(|r| r.join().unwrap()).collect(), fine.join().unwrap())
     })
 }
 
@@ -721,6 +838,27 @@ fn noise_is_the_same(loud: [&SimReport; 2], quiet: [&SimReport; 2]) {
     }
 }
 
+/// With the noise switched off a shaft that stands still is told as one number, whenever it is asked. The noise of the encoder itself was no
+/// stimulus and stayed on: a step of its 14 bits is 26 steps of the position that the joint sends.
+#[test]
+fn without_noise_a_shaft_at_rest_stands_still() {
+    let p = fake::copied("../../examples/joint24");
+    let d = fake::compile(&p);
+    let full = nihilo_native::build(&p, &d).unwrap();
+    let sc = small::quiet(&d, &Scenario { duration: 0.17, expects: Vec::new(), ..fake::scenario(&d, "silence").clone() });
+    let told = |sc: &Scenario| -> Vec<String> {
+        let r = play(&full, &d, sc);
+        let lines = r.nodes[0].consoles.values().flat_map(|text| text.lines());
+        // Four bytes of the position and two of the speed; behind them come volts.
+        lines.filter(|l| l.starts_with("181##")).map(|l| l[10..22].to_string()).collect()
+    };
+    let first = told(&sc);
+    assert_eq!(first, ["0".repeat(12)]);
+    for sc in small::later(&sc).iter().chain(&small::measuring(&sc)) {
+        assert_eq!(told(sc), first);
+    }
+}
+
 /// A joint of an arm: three half bridges, their driver, a motor on a bench and the loop of the firmware that reads its currents. In
 /// `wakes` the plug closes: a wire that rings with some picofarads behind a diode leaves -2 V there, and by how much the slow start of
 /// the supply begins with that decides when the controller does. `silence` begins to turn: a step of 1 us in the first pulses was 12 %
@@ -746,10 +884,10 @@ fn a_joint_turns_as_in_full() {
                     (first.map(|r| r.join().unwrap()), later.into_iter().map(done).collect::<Vec<_>>())
                 });
                 let ([whole, fine, small], later) = &runs;
-                let (quiet, measure) = quiet_runs(full, form, d, sc);
+                let (quiet, measure, hushed) = quiet_runs(full, form, d, sc);
                 noise_is_the_same([whole, small], [&quiet[0].0, &quiet[0].1]);
                 // As `nihilo small` judges it.
-                let judged = |small| {
+                let judged_by = |small, quiet: &[(SimReport, SimReport)]| {
                     small::judged(
                         d,
                         &Runs {
@@ -757,11 +895,13 @@ fn a_joint_turns_as_in_full() {
                             small,
                             fine: Some(fine),
                             later,
+                            later_fine: &[],
                             beside: &[],
-                            quiet: Some(Quiet { runs: &quiet, measure: &measure }),
+                            quiet: Some(Quiet { runs: quiet, measure: &measure, fine: Some(&hushed) }),
                         },
                     )
                 };
+                let judged = |small| judged_by(small, &quiet);
                 let a = judged(small);
                 assert_eq!(a.wrong, Vec::<String>::new(), "{name}");
                 let mut weak = small.clone();
@@ -770,6 +910,27 @@ fn a_joint_turns_as_in_full() {
                 let wrong = judged(&weak).wrong;
                 assert_eq!(wrong.iter().any(|w| w.contains("TORQUE")), shown > 0.0, "{name}: {wrong:?}");
                 assert_eq!(shown > 1.0, name == "silence", "{shown}");
+                // The supply in its first frame, in 10 mV: 23.98 V in full with coarse tolerances, 24.00 V with fine ones and in the small form,
+                // which lie 0.02 mV apart at the pin and at both sides of an edge of the converter. 24.02 V is neither.
+                if name == "silence" {
+                    let volts = |r: &SimReport| {
+                        let said = r.nodes[0].consoles["hub"].lines().find(|l| l.starts_with("181##10")).unwrap().to_string();
+                        u32::from_str_radix(&format!("{}{}", &said[28..30], &said[26..28]), 16).unwrap()
+                    };
+                    println!(
+                        "{} in full, {} with fine tolerances, {} in the small form",
+                        volts(&quiet[0].0),
+                        volts(&hushed),
+                        volts(&quiet[0].1)
+                    );
+                    assert!(volts(&quiet[0].1).abs_diff(volts(&hushed)) <= 1);
+                    let mut off = quiet.clone();
+                    let text = off[0].1.nodes[0].consoles.get_mut("hub").unwrap();
+                    *text = text.replacen("6009", "6209", 1);
+                    assert_eq!(volts(&off[0].1), 2402);
+                    let wrong = judged_by(small, &off).wrong;
+                    assert!(wrong.iter().any(|w| w.contains("hub reads")), "{wrong:?}");
+                }
             });
         }
         s.spawn(|| drains_as_in_full(&d, &full, &form));
@@ -844,6 +1005,19 @@ fn a_line_that_was_let_go_is_pulled_at_once() {
     packages_are_as_in_full(&[("encoder/magnetic", &["tells-the-angle"]), ("imu/six-axis", &["another-clock"])]);
 }
 
+/// A step-up converter that gets more than it shall make lets the input through as soon as its output has come down to it. In the small form it slept until
+/// 5 V were left, and went up and down between 5.0 and 5.46 V for ever.
+#[test]
+fn a_converter_that_waits_lets_its_input_through() {
+    packages_are_as_in_full(&[("power/tps61023", &["through"])]);
+}
+
+/// Only what leaks charges the collector of a transistor that is off. Where it comes to rest it is after seconds, and no solution was found before.
+#[test]
+fn a_transistor_that_leaks_finds_its_rest() {
+    packages_are_as_in_full(&[("transistor/bc807l", &["conducts"])]);
+}
+
 /// Two supplies that somebody turns on are there after some 20 ns. Steps of 1 us saw them come one after the other, and a sensor that measures how fast
 /// its supply comes told another number.
 #[test]
@@ -861,16 +1035,290 @@ fn an_arc_goes_out_as_in_full() {
 /// capacitor beside the upper resistor of the divider FB falls before its share of the output does, and the network at COMP takes a
 /// hundred microseconds though it is some pF. And one that rests between two looks still sees that its input slides, takes what its
 /// load takes, and nothing at all once it is off.
+/// Another knows from the current at two moments when its pulse has to end.
 #[test]
 fn converters_are_as_in_full() {
     let cases = [
         ("power/sy8089", &["little", "sag"][..]),
         ("power/tps54202", &["stepped", "slow-rise"]),
         ("power/ap63205", &["efficient"]),
-        ("power/mp1584", &["loads"]),
+        ("power/mp1584", &["loads", "sag"]),
+        ("power/tps54560b", &["shorted"]),
         ("power/tps61070", &["converts"]),
+        ("power/tps61040", &["heavy"]),
+        ("power/tps61023", &["stepped"]),
     ];
     packages_are_as_in_full(&cases);
+}
+
+/// Who asks to be called when an input moves hears of it although the circuit has it where it goes already, and not later because the step
+/// ahead was made while nobody listened: a comparator did not see its supply fall, and was 50 us late behind 10 kohm and 10 nF. And what only
+/// capacitors hold keeps its share of a jump.
+#[test]
+fn who_waits_at_an_input_is_called() {
+    packages_are_as_in_full(&[("analog/comparator", &["charge"][..]), ("crystal/fc-135", &["blocks"])]);
+}
+
+/// What a divider makes of a supply that drifts has gone with it all along, and is no jump at the end of each word that is told of the
+/// supply: FB of a converter then lay behind by all of the way, and its output 30 mV too high. And who turns at a voltage of such a
+/// divider does so when it is there, and not at the next word: a charger that breaks raises its 5 V by 50 mV in each microsecond.
+#[test]
+fn a_divider_goes_along_with_its_supply() {
+    packages_are_as_in_full(&[("power/tps63802", &["start", "stepped"][..]), ("block/usb-c-5v", &["broken-charger"])]);
+}
+
+/// The coil of a cable swings with the capacitors behind the plug, and a resistor with a capacitor, or two diodes that stand against each
+/// other, take that from it within a microsecond. Solved apart from the supply they came too late: 50 V in place of 32 V.
+#[test]
+fn a_plug_swings_as_in_full() {
+    packages_are_as_in_full(&[("block/input-24v", &["live-plug", "too-much", "reversed"]), ("block/higher-of-two", &["reversed"])]);
+}
+
+/// What a supply tells is the mean since its last word. When that was a nanosecond ago a step that comes out a little otherwise weighs
+/// thousands of volts there, and a converter in front of a motor that brakes got them: 1.9 kV at its resistor.
+#[test]
+fn a_mean_lies_where_the_supply_was() {
+    packages_are_as_in_full(&[("block/motor-brake", &["feeds-back"])]);
+}
+
+/// Inputs are above the supply of their chip until that is there. After its first word it said nothing for a microsecond, and a tenth of an
+/// ampere went into each of them meanwhile.
+#[test]
+fn a_supply_that_is_plugged_in_is_there_for_its_inputs() {
+    packages_are_as_in_full(&[("logic/sn74hc00", &["decides"]), ("motor-driver/tmc2240", &["counts"])]);
+}
+
+/// A load of some microamperes moves no supply, and is taken from it all the same.
+#[test]
+fn what_moves_no_volts_is_counted() {
+    packages_are_as_in_full(&[("monitor/tps3823", &["dips"])]);
+}
+
+/// On a straight line over the first microsecond a bus that is solved with a supply or with the coil of its cable came to its level up to
+/// half a microsecond too late, and each beat of its clock was as much longer.
+#[test]
+fn a_bus_beside_a_supply_keeps_its_time() {
+    packages_are_as_in_full(&[("power/ch224a", &["silent"]), ("block/shaft-encoder", &["unplugged"])]);
+}
+
+const LET_GO: &str = r#"
+use passive
+use block/stop-two-channels
+use block/valve
+use connector/jst-xh
+use connector/screw-terminal
+use world/bench-touch
+use world/coil
+use world/stop-button
+device Trial {
+    brief "A valve behind a stop, with 0.2 uF at its supply"
+    net VIN 24V amps 1.8A
+    net LET 24V amps 1.8A
+    net GND ground
+    net ON
+    net PLUS amps 1.5A
+    net MINUS amps 1.5A
+    net SEEN
+    plug: Screw2
+    plug.P1 -- VIN
+    plug.P2 -- GND
+    lets: StopTwoChannels
+    lets.vin -- VIN
+    lets.gnd -- GND
+    lets.vout -- LET
+    lets.run -- ON
+    ON -- r_closed: Res(10k) -- lets.closed
+    contacts: Xh4
+    contacts.P1 -- lets.a_out
+    contacts.P2 -- lets.a_in
+    contacts.P3 -- lets.b_out
+    contacts.P4 -- lets.b_in
+    LET -- c: Cap(100nF, volts: 50V) -- GND
+    x: Valve
+    x.vin -- LET
+    x.gnd -- GND
+    x.on -- ON
+    x.plus -- PLUS
+    x.minus -- MINUS
+    out: Screw2
+    out.P1 -- PLUS
+    out.P2 -- MINUS
+    harness {
+        s: Source(50mohm)
+        s.P -- plug.P1
+        s.N -- plug.P2
+        pin: Touch(50ohm)
+        pin.P -- ON
+        pin.N -- GND
+        stop: StopButton
+        stop.A1 -- contacts.P1
+        stop.A2 -- contacts.P2
+        stop.B1 -- contacts.P3
+        stop.B2 -- contacts.P4
+        valve: Coil(24ohm)
+        valve.P -- out.P1
+        valve.N -- out.P2
+        valve.SEEN -- SEEN
+        valve.GND -- GND
+    }
+    board { size 90mm x 60mm; place plug edge left; place out edge right; place contacts edge bottom }
+}
+scenario lets-go for 50.7ms {
+    at 0s set pin.volts 3.3V
+    at 1ms set pin.touching 1
+    at 50ms { set stop.a 0; set stop.b 0 }
+}
+"#;
+
+/// A supply behind a switch that has just opened hangs on its capacitors alone. A bridge that takes 1 A out of 0.2 uF there switches itself off at
+/// 6.1 V within 4 us. Taken for as stiff as before, the supply was 1.4 V too low by then, or 80 mV, or nothing, as the moment would have it, and
+/// stayed there.
+#[test]
+fn a_supply_that_was_let_go_gives_way() {
+    let p = fake::project(LET_GO);
+    let d = fake::compile(&p);
+    let forms = [nihilo_native::build(&p, &d).unwrap(), small::build(&p, &d, &[]).unwrap()];
+    let net = d.nets.iter().position(|n| n.name == "LET").unwrap();
+    for by in [0.0, 7.3e-6, 21.9e-6, 51.1e-6] {
+        let mut sc = fake::scenario(&d, "lets-go").clone();
+        sc.steps.iter_mut().filter(|s| s.at > 0.04).for_each(|s| s.at += by);
+        let [full, form] = forms.each_ref().map(|image| {
+            let how = SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None };
+            let o = RunOptions { waves: vec![net], ..RunOptions::default() };
+            let r = run_scenario(&mut Session::start(image, &d, &how).unwrap(), &d, &sc, &o).unwrap();
+            r.nodes[0].waves[0].points.last().unwrap().1
+        });
+        assert!(full > 5.0 && full < 6.1 && (full - form).abs() < 0.02, "{by} s later {full} V in full, {form} V in the small form");
+    }
+}
+
+const COUPLER: &str = r#"
+use isolator/ltv817s
+use passive
+use world/bench-supply
+device Trial {
+    brief "The light of a coupler comes on, and its transistor has to carry 17 mA"
+    net V5 5V
+    net GND ground
+    net OUT
+    net SLOW
+    fast: Ltv817s
+    V5 -- r1: Res(680) -- fast.A
+    fast.K -- GND
+    V5 -- r2: Res(100) -- OUT
+    fast.C -- OUT
+    fast.E -- GND
+    full: Ltv817s
+    V5 -- r3: Res(680) -- full.A
+    full.K -- GND
+    V5 -- r4: Res(10k) -- SLOW
+    full.C -- SLOW
+    full.E -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+    }
+}
+scenario lights for 3ms {
+    set supply.volts 5V
+    expect volts OUT 3.2V..3.32V from 1ms
+    expect volts SLOW 0.02V..0.2V from 1ms
+}
+"#;
+
+/// Where a transistor that was off is told to carry all that its load gives, Newton's rounds went to and fro between two voltages, from where it was and
+/// from nothing: the small form said S020, and in full nothing is wrong. Both ends lie on the curves of the maker.
+#[test]
+fn a_transistor_that_comes_on_finds_its_rest() {
+    let p = fake::project(COUPLER);
+    let d = fake::compile(&p);
+    let form = small::build(&p, &d, &[]).unwrap();
+    let r = play(&form, &d, fake::scenario(&d, "lights"));
+    assert!(r.passed, "{:?}", r.checks);
+}
+
+/// A pin that hangs on nothing but its clamp: ITERM of a charger that is left open. The current of that small junction jumped by all of its 1e-14 A
+/// at 0 V, and no voltage was found for the pin.
+#[test]
+fn a_pin_may_hang_on_its_clamp_alone() {
+    let p = fake::copied("../../examples/blocks/cell-light");
+    let d = fake::compile(&p);
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let run = play(&form, &d, &d.scenarios[0]);
+    assert!(run.passed, "{:?}", run.checks.iter().filter(|c| !c.passed).collect::<Vec<_>>());
+}
+
+/// A surge that rises and falls again: the current of a clamp bends where it begins to conduct, and its two ends say nothing of that.
+#[test]
+fn a_surge_leaves_what_it_does_in_full() {
+    packages_are_as_in_full(&[("diode/tvs-both", &["surge", "surge-reversed"])]);
+}
+
+/// A pump that hangs its capacitor now on one supply and now on the other moves both while the charge flows. Told of it a microsecond
+/// later, it took twice the current from the one while it rested, and was 0.14 V short at the other with 60 mA.
+#[test]
+fn a_pump_moves_both_of_its_supplies() {
+    packages_are_as_in_full(&[("power/tps60403", &["loaded", "little", "fed-back"])]);
+}
+
+/// The gate of a transistor takes 30 ns to its level, and was there at once when a supply moved in the same moment.
+#[test]
+fn a_gate_takes_its_time() {
+    let p = fake::copied("../../registry/gate-driver/half-bridge/test");
+    let d = fake::compile(&p);
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    // What the datasheets of nine drivers say of their delays.
+    let run = play(&form, &d, fake::scenario(&d, "delays"));
+    assert!(run.passed, "{:?}", run.checks.iter().filter(|c| !c.passed).collect::<Vec<_>>());
+}
+
+/// A source that comes down in a millisecond moves no voltage behind a clamp or a regulator, while its current goes from all to nothing. Counted from
+/// the two ends of a long step, that lifted the output of the regulator by a millivolt, and a delay ended 2 ms off.
+#[test]
+fn what_a_supply_gives_is_as_smooth_as_its_volts() {
+    packages_are_as_in_full(&[("capacitor/hybrid", &["fills"]), ("block/stop-two-channels", &["lowest"])]);
+    // And not only where the button happens to meet the loop of the firmware.
+    let p = fake::copied("../../registry/block/stop-two-channels/test");
+    let d = fake::compile(&p);
+    let [full, form] = [nihilo_native::build(&p, &d).unwrap(), small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap()];
+    for sc in small::later(fake::scenario(&d, "lowest")) {
+        let [full, form] = [&full, &form].map(|i| play(i, &d, &sc));
+        assert_eq!(apart(&d, &full, &form, &[]).wrong, Vec::<String>::new(), "with all later: {:?}", sc.steps);
+    }
+}
+
+/// A button with 10 k and 100 nF: for a millisecond its voltage is on its way to where an input turns, by 0.7 V in each. A program that looks every
+/// 2 ms sees it one turn earlier if it comes 10 us early, so it has to be as exact beside supplies as on its own.
+#[test]
+fn a_button_is_as_slow_beside_supplies() {
+    let p = fake::copied("../../registry/block/stop-two-channels/test");
+    let d = fake::compile(&p);
+    let start = d.net_by_name("START").unwrap();
+    let sc = Scenario { expects: Vec::new(), ..fake::scenario(&d, "lowest").clone() };
+    let volts = |image: &Image, fidelity| {
+        let how = SessionOptions { fidelity, nodes: 1, chain: None };
+        let mut s = Session::start(image, &d, &how).unwrap();
+        s.begin(&d, &sc, &RunOptions::default()).unwrap();
+        [200.5e-3, 201e-3, 201.4e-3, 201.8e-3, 202.2e-3, 203e-3].map(|at| {
+            s.run_until(at).unwrap();
+            s.volts(0, start).unwrap()
+        })
+    };
+    let full = volts(&nihilo_native::build(&p, &d).unwrap(), Fidelity::Exact);
+    let small = volts(&small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap(), Fidelity::Fast);
+    println!("{full:?} V, in the small form {small:?} V");
+    assert!(full[0] > 2.5 && full[5] < 0.7, "{full:?}");
+    // 2 mV are 3 us there.
+    for (a, b) in full.iter().zip(&small) {
+        assert!((a - b).abs() < 2e-3, "{full:?} {small:?}");
+    }
+}
+
+/// What flows from one supply to the other through a small resistance hangs on some millivolts between them.
+#[test]
+fn what_flows_between_two_supplies_is_as_in_full() {
+    packages_are_as_in_full(&[("block/stop-two-channels", &["first-has-failed", "start-is-held"])]);
 }
 
 /// The BQ76952 has two regulators of its own. What is taken from a supply inside of a chip says nothing of a board.
@@ -1018,13 +1466,14 @@ fn spoilt_joints_are_refused() {
         let moments = |sc: &Scenario| -> Vec<Scenario> { [sc.clone()].into_iter().chain(small::later(sc)).collect() };
         let hushed = small::quiet(&d, sc);
         let as_played = || moments(sc).into_iter().chain(moments(&hushed));
-        let mut jobs: Vec<(&Image, &Design, Scenario)> = Vec::new();
-        as_played().chain(small::measuring(&hushed)).for_each(|sc| jobs.push((&full, &d, sc)));
+        let mut jobs: Vec<(&Image, &Design, Scenario, Fidelity)> = Vec::new();
+        as_played().chain(small::measuring(&hushed)).for_each(|sc| jobs.push((&full, &d, sc, Fidelity::Fast)));
+        jobs.push((&full, &d, hushed.clone(), Fidelity::Fine));
         for s in &spoilt {
             for mut sc in as_played() {
                 let last = sc.steps.iter().map(|s| s.at).fold(0.0, f64::max);
                 sc.steps.iter_mut().filter(|s| s.at == last).for_each(|step| step.at += s.late);
-                jobs.push((&s.form, &s.d, sc));
+                jobs.push((&s.form, &s.d, sc, Fidelity::Fast));
             }
         }
         // Each thread takes the next one.
@@ -1034,8 +1483,8 @@ fn spoilt_joints_are_refused() {
                 threads.spawn(|| {
                     loop {
                         let i = next.fetch_add(1, Ordering::Relaxed);
-                        let Some((image, d, sc)) = jobs.get(i) else { return };
-                        let r = play(image, d, sc);
+                        let Some((image, d, sc, fidelity)) = jobs.get(i) else { return };
+                        let r = play_with(image, d, sc, *fidelity);
                         done.lock().unwrap()[i] = Some(r);
                     }
                 });
@@ -1043,11 +1492,12 @@ fn spoilt_joints_are_refused() {
         });
         let runs: Vec<SimReport> = done.into_inner().unwrap().into_iter().map(Option::unwrap).collect();
         for (i, s) in spoilt.iter().enumerate() {
-            let own = &runs[12 + 8 * i..][..8];
+            let own = &runs[13 + 8 * i..][..8];
             let pairs = |a: &[SimReport], b: &[SimReport]| a.iter().cloned().zip(b.iter().cloned()).collect::<Vec<_>>();
             let (loud, quiet) = (pairs(&runs[1..4], &own[1..4]), pairs(&runs[4..8], &own[4..]));
-            let quiet = Some(Quiet { runs: &quiet, measure: &runs[8..12] });
-            let a = small::judged(&d, &Runs { full: &runs[0], small: &own[0], fine: None, later: &loud, beside: &[], quiet });
+            let quiet = Some(Quiet { runs: &quiet, measure: &runs[8..12], fine: Some(&runs[12]) });
+            let a =
+                small::judged(&d, &Runs { full: &runs[0], small: &own[0], fine: None, later: &loud, later_fine: &[], beside: &[], quiet });
             println!("{name}, {}: {:?}\n    {:#?}", s.name, a.measured, a.wrong);
             assert_eq!(a.wrong.iter().any(|w| w.starts_with(why)), s.name != "nothing", "{name}, {}: {:#?}", s.name, a.wrong);
         }

@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "Resettable, 0.5 A, 15 V, 1812-0.70-1.10; and 2 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Bourns, revision AR, 05/20.
+part MfMsmf {
+    class fuse
+    brief "MF-MSMF, resettable, 0.5 A, 15 V, 1812-0.70-1.10; and 2 more"
+    param amps current
+    catalog "mfmsmf.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "As high as it may be an hour after soldering or tripping. The simulated one does not trip: whatever is more than it holds is told."
+    assumes "MF-MSMF050-2 trips at 1 A, and lets 8.0 A pass for up to 0.2 s."
+    assumes "MF-MSMF050-2 holds 0.77 A at -40 C, 0.68 A at -20 C, 0.59 A at 0 C, 0.50 A at 23 C, 0.44 A at 40 C, 0.40 A at 50 C, 0.37 A at 60 C, 0.33 A at 70 C, 0.29 A at 85 C."
+    assumes "MF-MSMF110-2 trips at 2.2 A, and lets 8.0 A pass for up to 0.3 s."
+    assumes "MF-MSMF110-2 holds 1.59 A at -40 C, 1.43 A at -20 C, 1.26 A at 0 C, 1.10 A at 23 C, 0.95 A at 40 C, 0.87 A at 50 C, 0.80 A at 60 C, 0.71 A at 70 C, 0.60 A at 85 C."
+    assumes "MF-MSMF200-2 trips at 4 A, and lets 8.0 A pass for up to 2.0 s."
+    assumes "MF-MSMF200-2 holds 3.08 A at -40 C, 2.71 A at -20 C, 2.35 A at 0 C, 2.00 A at 23 C, 1.80 A at 40 C, 1.60 A at 50 C, 1.50 A at 60 C, 1.40 A at 70 C, 1.25 A at 85 C."
+    model {
+        resistor r A B ohms ohms
+    }
+    rating { volts volts; amps amps; peak-amps peak-amps; ambient -40C..85C }
+    source {
+        maker "Bourns"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/c1e9ddf15f689a615d8bef84c7d13a92.pdf?productCode=C719178"
+    }
+    footprint "1812-0.70-1.10" {
+        dual 2 pitch 1mm span 4.2mm pad 1.5mm x 3.2mm rect
+        pin1 -3.35mm 0mm
+        body 4.55mm x 3.24mm x 1.1mm color "#2f5d3a"
+    }
+    footprint "1812-0.55-0.85" {
+        dual 2 pitch 1mm span 4.2mm pad 1.5mm x 3.2mm rect
+        pin1 -3.35mm 0mm
+        body 4.55mm x 3.24mm x 0.85mm color "#2f5d3a"
+    }
+    footprint "1812-0.45-0.85" {
+        dual 2 pitch 1mm span 4.2mm pad 1.5mm x 3.2mm rect
+        pin1 -3.35mm 0mm
+        body 4.55mm x 3.24mm x 0.85mm color "#2f5d3a"
+    }
+    body 4.55mm x 3.24mm x 1.1mm color "#2f5d3a"
+}

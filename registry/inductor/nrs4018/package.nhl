@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "10 uH, 1.2 A, NRS4018"
+
+// Written by tools/parts from the tables that were read from its datasheet: Taiyo Yuden, January 2021.
+part Nrs4018 {
+    class inductor
+    brief "NRS4018T100MDGJ, 10 uH, 1.2 A, NRS4018"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Its resistance is the typical one, at 25 C."
+    assumes "The simulated coil keeps its inductance whatever flows; the real one has lost 30 % at `peak-amps`, which is therefore judged as a limit."
+    assumes "Read by one person only so far, where all else was read by two: amps (page 7), peak-amps (page 7)."
+    model {
+        inductor l A B henries 10uH dcr 0.150ohm
+    }
+    rating { amps 1.2A; peak-amps 1.3A; ambient -25C..125C }
+    source {
+        maker "Taiyo Yuden"; mpn "NRS4018T100MDGJ"; lcsc "C222882"
+        cpl 0deg guessed
+        price 0.0979USD; price 0.0787USD from 50; price 0.0691USD from 150
+        price 0.0618USD from 500; price 0.052USD from 3500; price 0.0492USD from 7000
+        as-of "2026-10-17"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/af24f6a47538a3f1f3d04cda44f31232.pdf"
+    }
+    footprint "NRS4018" {
+        dual 2 pitch 1mm span 2.8mm pad 1.2mm x 3.7mm rect
+        pin1 -2.5mm 0mm
+    }
+    body 4mm x 4mm x 1.8mm color "#303034"
+}

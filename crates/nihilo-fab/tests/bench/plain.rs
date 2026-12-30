@@ -50,6 +50,7 @@ fn pin(num: &str) -> PinDef {
         pads: vec![num.into()],
         kind: PinKind::Passive,
         supply: None,
+        against: None,
         operating: None,
         per: None,
         absolute: None,
@@ -125,6 +126,7 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             plug: None,
             plug_pins: Vec::new(),
             plug_varies: None,
+            analog: Vec::new(),
             mass_g: None,
             forgets: None,
             assumes: Vec::new(),
@@ -133,6 +135,7 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             mates: Vec::new(),
             fails: Vec::new(),
             tells_temperature: false,
+            lens: None,
             span: None,
         });
         d.parts.push(Part {

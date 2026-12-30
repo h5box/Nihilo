@@ -105,4 +105,8 @@ fn dark_by_then() {
     range.min = nihilo_ir::Rgb::from_code(0);
     range.max = range.min;
     assert_eq!(warned(&d), ["`colours`: `color row1.a \"#640000\" by 400ms` was true from the beginning, so nothing has been shown"]);
+    let first = &mut d.scenarios[i].expects[0];
+    let nihilo_ir::Expectation::Color { from, .. } = &mut first.check else { panic!("{first:?}") };
+    *from = 1e-3;
+    assert!(warned(&d)[0].ends_with("was true already at that moment, so nothing has been shown"));
 }

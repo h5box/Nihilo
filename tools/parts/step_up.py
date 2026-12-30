@@ -12,6 +12,8 @@ TITLE = "Step-up converter"
 NAMES = {"vin": ("VIN", "IN", "VCC", "PVIN", "VBAT"), "sw": ("SW", "LX", "VSW"), "vout": ("VOUT", "OUT", "VO"), "fb": ("FB", "VFB", "FEEDBACK"),
          "en": ("EN", "CE", "RUN", "SHDN", "EN_UVLO", "ON_OFF"), "pg": ("PG", "PGOOD"), "comp": ("COMP", "VC", "ITH"),
          "mode": ("MODE", "PS", "PS_SYNC", "SYNC", "MODE_SYNC", "PFM_PWM", "SKIP"), "l1": ("L1", "LX1", "SW1"), "l2": ("L2", "LX2", "SW2")}
+# An enable by another name, high for on in all of them.
+ENABLES = ("EN_UV", "ON_nOFF", "nSHDN", "SHDN_N", "CTRL")
 # What the maker's example is taken for where the table does not say, the usual ones first.
 AIMS = (5.0, 3.3, 12.0, 24.0)
 
@@ -148,7 +150,7 @@ def soft(part):
 
 def build(sheet, row):
     p = Product(sheet, row)
-    pins = p.pins()
+    pins, called = p.called(p.pins(), EN=ENABLES, SW=("L",))
     has = named(pins)
     diode = p.text("rectifier") == "diode"
     for what in ("vin", "sw", "en") + (() if diode else ("vout",)):
@@ -173,6 +175,7 @@ def build(sheet, row):
     henries, farads = typical_of(p, "inductor"), typical_of(p, "output_capacitor")
     part = Part(p, "regulator", "%s, step-up, %s in its switch%s, %s" % (p.number, words(si(most, "A")), ", " + words(si(fixed and aim, "V")) if fixed else "", case_name(p)))
     part.uses = ["passive", "model/step-up", "model/step-down", "model/boost"]
+    part.notes += called
     least_in, top_in, on = place(part, pins, has, (has["sw"],), fixed)
     begins = p.value("start_voltage", ("most", "typical", "least"))
     supply = max(1.15 * least_in, 1.1 * (begins or 0), min(0.95 * top_in, (0.42 if diode else 0.72) * aim))
@@ -300,9 +303,11 @@ def bench(names):
             rest = through / (100e3 * t["aim"] / t["volts"]) if t["diode"] else 0
             if t["diode"]:
                 steps += ["at %sms set a%s.amps 0A" % (ms(now - 0.1), n)]
+            # When the load goes, the coil brings what it still carries into the capacitor, and the diode keeps it there.
+            swing = 0.9 * t["flow"] * math.sqrt(t["henries"] / t["farads"])
             line = t["off_line"]
             high = max(1.02 * number(line.most) if line and line.most else 0, 1.3 * t["off"])
-            steps += ["expect volts O%s %s..%s from %sms to %sms" % (n, si(through * 0.9 - 0.05, "V", 4), si(t["supply"] if t["diode"] else 0.05 * t["aim"], "V", 4), ms(now), ms(now + 0.4)),
+            steps += ["expect volts O%s %s..%s from %sms to %sms" % (n, si(through * 0.9 - 0.05, "V", 4), si(max(t["supply"], through + 0.45 + swing) if t["diode"] else 0.05 * t["aim"], "V", 4), ms(now), ms(now + 0.4)),
                       "expect current s%s %s..%s from %sms to %sms" % (n, si(0.5 * t["off"], "A", 4), si(max(high + 1.2 * rest, 0.8 * t["quiet"] if t["diode"] else 0), "A", 4), ms(now + 0.2), ms(now + 0.4))]
             last = max(last, now + 0.4)
     text = "// The example of the maker: it comes up, carries a third and nine tenths of what this example can, and is switched off.\n" + head(names[0][1][0].path) + "device Test {\n    net GND ground\n"

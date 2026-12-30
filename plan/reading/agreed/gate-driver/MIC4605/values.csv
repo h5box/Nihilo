@@ -23,10 +23,6 @@ all,boot_current,-,35uA,75uA,-,3
 all,boot_diode,-,yes,-,-,1
 all,boot_diode_voltage,-,0.4V,0.70V,if=100uA,4
 all,boot_diode_voltage,-,0.7V,1.0V,if=50mA,4
-MIC4605-1YM-TR,input_high,-,-,-,pin=HI vcc=12V,3
-MIC4605-1YM-TR,input_high,-,-,-,pin=LI vcc=12V,3
-MIC4605-1YM-TR,input_low,-,-,-,pin=HI vcc=12V,3
-MIC4605-1YM-TR,input_low,-,-,-,pin=LI vcc=12V,3
 all,input_rise,-,-,-,-,-
 all,input_fall,-,-,-,-,-
 MIC4605-1YM-TR,input_ohms,100kohm,300kohm,500kohm,pin=HI,4
@@ -55,8 +51,6 @@ MIC4605-1YM-TR,input_low,-,-,0.8V,pin=LI vcc=-,3
 MIC4605-2YM-TR,control,-,one,-,-,1
 MIC4605-2YM-TR,inverted,-,low,-,-,16
 MIC4605-2YM-TR,delay_on,-,-,-,-,-
-MIC4605-2YM-TR,input_high,-,-,-,pin=PWM vcc=12V,3
-MIC4605-2YM-TR,input_low,-,-,-,pin=PWM vcc=12V,3
 MIC4605-2YM-TR,input_ohms,50kohm,130kohm,250kohm,pin=PWM,4
 MIC4605-2YM-TR,input_pull,-,down,-,pin=PWM,4
 MIC4605-2YM-TR,input_high,2.2V,-,-,pin=PWM vcc=-,3

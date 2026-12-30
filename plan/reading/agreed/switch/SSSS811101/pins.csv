@@ -1,0 +1,8 @@
+part,pad,name,kind
+all,1,1,passive
+all,2,2,passive
+all,3,3,passive
+all,M1,?,ground
+all,M2,?,ground
+all,M3,?,ground
+all,M4,?,ground

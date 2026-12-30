@@ -1,0 +1,15 @@
+part,item,least,typical,most,condition,page
+all,channels,-,1x,-,-,1
+all,output,-,push-pull,-,-,1
+all,lit,-,low,-,-,1
+all,light_voltage,-,1.45V,1.8V,if=10mA,3
+all,light_curve,-,1.30V,-,if=1mA,4
+all,light_curve,-,1.45V,-,if=10mA,4
+all,light_reverse,-,-,5V,-,2
+all,light_threshold,-,1mA,2mA,-,3
+all,saturation,-,0.1V,0.4V,if=4mA ic=4mA,3
+all,saturation_high,-,0.2V,0.7V,ic=4mA,3
+all,delay_on,-,60ns,90ns,-,3
+all,delay_off,-,60ns,90ns,-,3
+all,supply_voltage,2.7V,-,5.5V,-,2
+all,supply_current,-,1mA,2mA,-,3

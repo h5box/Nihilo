@@ -87,15 +87,24 @@ static void follow(joint *j, const joint_sense *in) {
     if (!j->seen) {
         if (in->encoder_ok) {
             foc_tracker_init(&j->rotor, j->config.encoder_hertz, j->period, straight(j, in->encoder));
-            j->seen = true;
+            j->seen = j->fresh = true;
             j->blind = 0;
         }
         return;
     }
     foc_tracker_move(&j->rotor);
     uint32_t reading = straight(j, in->encoder);
-    if (in->encoder_ok && foc_abs(foc_tracker_error(&j->rotor, reading)) < JUMP) {
-        foc_tracker_correct(&j->rotor, reading);
+    float error = foc_tracker_error(&j->rotor, reading);
+    if (in->encoder_ok && foc_abs(error) < JUMP) {
+        if (j->fresh) {
+            /* Two readings say how fast somebody turns it already. Taken for rest it would run away from the tracker,
+             * again and again. */
+            j->fresh = false;
+            j->rotor.speed = error / ((float)(j->blind + 1) * j->period);
+            j->rotor.at += (int32_t)(reading - (uint32_t)j->rotor.at);
+        } else {
+            foc_tracker_correct(&j->rotor, reading);
+        }
         j->blind = 0;
     } else if (++j->blind > BLIND) {
         /* Whole turns may have passed meanwhile. */

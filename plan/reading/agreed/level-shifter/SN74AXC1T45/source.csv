@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SN74AXC1T45 Single-Bit Dual-Supply Bus Transceiver With Configurable Voltage Translation,-,-,-,-,1
+all,document,SCES882E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,DECEMBER 2023,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74axc1t45.pdf,-,-,-,-,-
+all,sha256,41e03bd8f0740ae8bbdf92309e7c82bac1359a768556cbe68de41b0273e49f12,-,-,-,-,-
+all,pages,45,-,-,-,-,-
+all,number,SN74AXC1T45DBVR,SOT-23-6,-40C..125C,reel 3000,-,26
+all,number,SN74AXC1T45DCKR,SC-70-6,-40C..125C,reel 3000,-,26

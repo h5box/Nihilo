@@ -1,0 +1,4 @@
+[device]
+name = "srr1280-test"
+version = "0.1.0"
+hardware = "main.nhl"

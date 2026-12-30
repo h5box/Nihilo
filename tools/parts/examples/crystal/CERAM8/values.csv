@@ -1,0 +1,6 @@
+part,item,least,typical,most,condition,page
+all,frequency,-,8.000MHz,-,-,1
+all,tolerance,-0.50%,-,0.50%,-,1
+all,stability,-3000ppm,-,3000ppm,-,1
+all,esr,-,-,40ohm,-,1
+all,capacitors,-,33pF,-,-,1

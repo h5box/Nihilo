@@ -10,3 +10,4 @@ ruckig==0.19.4
 scikit-fem==12.0.2
 scipy==1.18.1
 trimesh==5.2.6
+websockets==17.4

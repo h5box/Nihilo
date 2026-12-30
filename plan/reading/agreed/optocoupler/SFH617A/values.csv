@@ -3,6 +3,17 @@ all,channels,-,1x,-,-,1
 all,output,-,transistor,-,-,1
 all,transfer,100%,-,200%,if=10mA vce=5V,3
 all,transfer,34%,70%,-,if=1mA vce=5V,3
+all,transfer_over_current,-,0.32x,-,if=0.5mA,6
+all,transfer_over_current,-,0.51x,-,if=1mA,6
+all,transfer_over_current,-,0.75x,-,if=2mA,6
+all,transfer_over_current,-,1.00x,-,if=10mA,6
+all,transfer_over_current,-,0.73x,-,if=20mA,6
+all,transfer_over_current,-,0.43x,-,if=50mA,6
+all,transfer_over_temperature,-,1.09x,-,t=-40C,5
+all,transfer_over_temperature,-,1.09x,-,t=0C,5
+all,transfer_over_temperature,-,0.89x,-,t=50C,5
+all,transfer_over_temperature,-,0.77x,-,t=75C,5
+all,transfer_over_temperature,-,0.66x,-,t=100C,5
 all,light_voltage,-,1.35V,1.65V,if=60mA,2
 all,light_curve,-,1.08V,-,if=1mA,5
 all,light_curve,-,1.15V,-,if=5mA,5
@@ -13,12 +24,13 @@ all,saturation,-,0.25V,0.4V,if=10mA ic=2.5mA,2
 all,dark_current,-,5nA,100nA,vce=10V,2
 all,rise_time,-,2us,-,rl=75ohm,3
 all,fall_time,-,2us,-,rl=75ohm,3
+all,fall_time_weak,-,-,-,-,-
 all,delay_on,-,-,-,-,-
 all,delay_off,-,-,-,-,-
 all,peak_current,-,-,-,-,-
 all,supply_voltage,-,-,-,-,-
 all,supply_current,-,-,-,-,-
 all,common_mode,-,-,-,-,-
-all,isolation,-,?,?,-,4
+all,isolation,-,4470V,?,-,4
 all,working_voltage,-,-,890V,-,4
 all,creepage,7mm,-,-,-,4

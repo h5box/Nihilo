@@ -1,0 +1,17 @@
+# Nexperia, BZX384_SER, revision 4, 1 January 2023
+part,what,pin,low,high,page
+"BZX384-C3V3,115",theta-ja,,,415K/W,4
+"BZX384-C3V3,115",junction,,,150C,4
+"BZX384-C3V3,115",watts,,,300mW,4
+"BZX384-C3V3,115",amps,,,,-
+"BZX384-C3V3,115",ambient,,,,-
+"BZX384-C5V1,115",theta-ja,,,415K/W,4
+"BZX384-C5V1,115",junction,,,150C,4
+"BZX384-C5V1,115",watts,,,300mW,4
+"BZX384-C5V1,115",amps,,,,-
+"BZX384-C5V1,115",ambient,,,,-
+"BZX384-C12,115",theta-ja,,,415K/W,4
+"BZX384-C12,115",junction,,,150C,4
+"BZX384-C12,115",watts,,,300mW,4
+"BZX384-C12,115",amps,,,,-
+"BZX384-C12,115",ambient,,,,-

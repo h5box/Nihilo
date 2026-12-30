@@ -1,0 +1,19 @@
+# Texas Instruments, SLLSFS8A, revision A, MARCH 2023 - REVISED NOVEMBER 2023
+part,what,pin,low,high,page
+Tcan3413,absolute,TXD,-0.3V,6V,4
+Tcan3413,operating,VCC,3V,3.6V,4
+Tcan3413,absolute,VCC,-0.3V,6V,4
+Tcan3413,max,RXD,,1.5mA,4
+Tcan3413,absolute,RXD,-0.3V,6V,4
+Tcan3413,operating,VIO,1.7V,3.6V,4
+Tcan3413,absolute,VIO,-0.3V,6V,4
+Tcan3413,absolute,CANL,-58V,58V,4
+Tcan3413,absolute,CANH,-58V,58V,4
+Tcan3413,over-supply,CANH,,58V,4
+Tcan3413,absolute,STB,-0.3V,6V,4
+Tcan3413,watts,,,,-
+Tcan3413,theta-ja,,,114.4C/W,4
+Tcan3413,junction,,-40C,150C,4
+Tcan3413,ambient,,-40C,125C,31
+Tcan3413,esd-hbm,,,4000V,4
+Tcan3413,esd-bus,,,10000V,4

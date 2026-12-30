@@ -3,14 +3,16 @@
 #include "hal_motor.h"
 #include <stm32.h>
 
-enum { INPUTS = 7 };
+enum { INPUTS = 7, OTHERS = 7 };
 
 /* What is measured, and how */
 typedef struct wiring {
-    hal_pin pins[INPUTS]; /* the currents come first */
+    hal_pin pins[INPUTS];   /* the currents come first */
+    hal_pin others[OTHERS]; /* those of the bridge and the trip input */
     uint32_t count, currents, gain;
     uint8_t by[INPUTS]; /* which of `converter` */
     uint8_t amp[3];     /* the amplifier of each current, if there is a gain */
+    uint8_t over;       /* the currents that a comparator watches, a bit each */
     uint32_t last;      /* the converter that is ready later */
     uint32_t cycles;    /* until all are done */
 } wiring;
@@ -29,6 +31,13 @@ static bool plan(wiring *w);
 static uint32_t channel_of(const wiring *w, uint32_t i);
 /* and amplifiers, once the converters are free. */
 static void amplifiers_on(const wiring *w);
+/* For currents of `over`: comparators at so many volts above what the pins have now, which it adds to `watching`,
+ * a bit each; false if a limit is too high, */
+static bool watch(const wiring *w, float volts, uint32_t *watching);
+/* these comparators as sources of the break in TIMx_BDTR, beside those that `protect` has, */
+static uint32_t also_breaks(uint32_t tim, uint32_t watching, uint32_t protect);
+/* and whether one of them trips now. */
+static bool over_now(uint32_t watching);
 #include <stm32_motor.h>
 
 static struct {
@@ -40,6 +49,7 @@ static struct {
     uint32_t served;      /* ticks() at which the last sample that counted could be taken */
     uint32_t converts;    /* cycles from there until they are converted */
     uint32_t trips;       /* flags of the break input in use */
+    uint32_t watching;    /* the comparators in use, a bit each */
     hal_pin trip;
     bool trip_high;
     bool called, late; /* the callback is under way; and has said its duties too late */
@@ -93,7 +103,7 @@ static void stop_converters(void) {
 
 int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
                    void (*step)(void *context, const hal_motor_sample *now), void *context) {
-    wiring w = {.currents = setup->currents, .gain = setup->gain > 1 ? setup->gain : 0};
+    wiring w = {.currents = setup->currents, .gain = setup->gain > 1 ? setup->gain : 0, .over = setup->over};
     if (motor.timer != MOTOR_TIMER)
         return HAL_ERANGE;
     if (setup->currents < 2 || setup->currents > 3 || setup->inputs > 4 || !setup->pwm_hertz)
@@ -102,6 +112,11 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
         w.pins[w.count++] = setup->current[i].pin;
     for (int i = 0; i < setup->inputs; i++)
         w.pins[w.count++] = setup->input[i].pin;
+    for (int i = 0; i < 6; i++)
+        w.others[i] = motor.out[i].pin;
+    w.others[6] = setup->trip;
+    if (w.over && (w.over >> w.currents || !(setup->over_volts > 0)))
+        return HAL_ERANGE;
 
     int trip = -1;
     for (int i = 0; i < (int)COUNT(trips); i++)
@@ -123,6 +138,9 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     uint32_t tim = timer_fresh(motor.timer);
     if (w.gain)
         amplifiers_on(&w);
+    m.watching = 0;
+    if (w.over && !watch(&w, setup->over_volts, &m.watching))
+        return HAL_ERANGE;
     m.last = w.last;
     m.converts = w.cycles + ADC_LATENCY_CYCLES;
     m.called = m.late = false;
@@ -153,7 +171,11 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     uint32_t protect = TIM_OSSI | TIM_OSSR | (uint32_t)dead_code;
     if (m.trips) {
         protect |= trips[trip].enable | (setup->trip_high ? trips[trip].high : 0);
-        pin_signal(trips[trip].at, PUSH_PULL, NO_PULL);
+        pin_signal(trips[trip].at, LISTENS, NO_PULL);
+    }
+    if (w.over) {
+        protect = also_breaks(tim, m.watching, protect);
+        m.trips |= TIM_BIF;
     }
     io_put(TIM_BDTR(tim), protect);
     for (int i = 0; i < 6; i++)
@@ -244,6 +266,7 @@ IN_RAM void hal_motor_on(hal_motor motor, bool on) {
 
 void hal_motor_clear(hal_motor motor) {
     (void)motor;
-    if (m.trips && hal_pin_read(m.trip) != m.trip_high)
+    bool trips_now = m.trip != HAL_NO_PIN && hal_pin_read(m.trip) == m.trip_high;
+    if (m.trips && !trips_now && !over_now(m.watching))
         io_put(TIM_SR(m.tim), ~m.trips);
 }

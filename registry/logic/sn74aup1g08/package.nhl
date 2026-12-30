@@ -1,0 +1,47 @@
+package "1.0.0"
+brief "1 and with 2 inputs, 0.8 V to 3.6 V, SOT-23-5"
+
+use logic/gate
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCES502, revision Q, MARCH
+// 2024.
+part Sn74aup1g08 {
+    class logic
+    brief "SN74AUP1G08DBVR, 1 and with 2 inputs, 0.8 V to 3.6 V, SOT-23-5"
+    pin 1 A input supply VCC vih 0.545 365mV vil 0.321 -257mV capacitance 1.5pF leakage 500nA absolute -0.5V..4.6V required
+    pin 2 B input supply VCC vih 0.545 365mV vil 0.321 -257mV capacitance 1.5pF leakage 500nA absolute -0.5V..4.6V required
+    pin 3 GND ground
+    pin 4 Y output supply VCC drive 112ohm absolute -0.5V..4.6V over-supply 0.5V max 4mA
+    pin 5 VCC power-in draws 80.9uA operating 0.8V..3.6V absolute -0.5V..4.6V
+    param low-while-low text "Y: A B"
+    param truth number 8
+    param delay time 2.4ns
+    param delay_at voltage 3.3V
+    param slow time 18ns
+    param slow_at voltage 800mV
+    param quiet current 900nA
+    param uneasy current 40uA
+    param uneasy_drop voltage 600mV
+    need decoupling VCC 100nF within 5mm
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees."
+    assumes "The resistance of its outputs is the highest guaranteed voltage divided by its current, 450 mV at 4 mA."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That an input takes the additional current when it is 600 mV below the supply is an estimate."
+    assumes "The supply at which it begins to work is an estimate, 0.85 times the lowest."
+    assumes "Read by one person only so far, where all else was read by two: supply current step (page 7)."
+    behavior "logic/gate/gate.c" { symbol gate; supply VCC on 680mV off 600mV }
+    rating { watts 0.41W; theta-ja 298.6C/W; theta-jb 134.6C/W; junction ..150C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "SN74AUP1G08DBVR"; lcsc "C139409"
+        cpl 180deg guessed
+        price 0.3363USD; price 0.2741USD from 50; price 0.2474USD from 150
+        price 0.2141USD from 500; price 0.1879USD from 3000; price 0.179USD from 6000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/sn74aup1g08.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

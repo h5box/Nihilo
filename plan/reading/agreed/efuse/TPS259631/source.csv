@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS2596 2.7 to 19 V, 0.125 to 2-A, 89-mΩ eFuse With Accurate Current Monitor and Fast Overvoltage Protection",-,-,-,-,1
+all,document,SLVSET8A,-,-,-,-,1
+all,revision,A,-,-,-,-,1
+all,date,AUGUST 2019,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps2596.pdf,-,-,-,-,-
+all,sha256,66f6bae4494f7bfe7dfdc314e508f0291d9ca1e87265cca9b6fdfeaa5cb19fe9,-,-,-,-,-
+all,pages,47,-,-,-,-,-
+all,number,TPS259630DDAR,DDA-8,-40C..125C,reel 2500,-,39
+all,number,TPS259630DDAT,DDA-8,-40C..125C,reel 250,-,39
+all,number,TPS259631DDAR,DDA-8,-40C..125C,reel 2500,after_fault=retry,39
+all,number,TPS259631DDAT,DDA-8,-40C..125C,reel 250,after_fault=retry,39
+all,number,TPS259620DDAR,DDA-8,-40C..125C,reel 2500,?,39
+all,number,TPS259620DDAT,DDA-8,-40C..125C,reel 250,?,39
+all,number,TPS259621DDAR,DDA-8,-40C..125C,reel 2500,?,39
+all,number,TPS259621DDAT,DDA-8,-40C..125C,reel 250,?,39

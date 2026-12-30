@@ -1,0 +1,6 @@
+part,pad,name,kind
+Stwd100,1,nWDO,open-drain
+Stwd100,2,GND,ground
+Stwd100,3,nEN,input
+Stwd100,4,WDI,input
+Stwd100,5,VCC,power-in

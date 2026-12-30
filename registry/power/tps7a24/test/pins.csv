@@ -1,0 +1,6 @@
+part,pad,name,kind
+Tps7a24,1,IN,power-in
+Tps7a24,2,GND,ground
+Tps7a24,3,EN,input
+Tps7a24,4,NC,no-connect
+Tps7a24,5,OUT,power-out

@@ -1,0 +1,125 @@
+// It rises with the slope that its capacitor asks for, holds its largest limit into a short, opens when it is hot, and does
+// afterwards what its table says.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/tps25921a
+
+device Test {
+    net GND ground
+    net V11 11.2V
+    net O11
+    net E11
+    net L11
+    u11: Tps25921adr
+    u11.IN -- V11
+    u11.OUT -- O11
+    u11.ENUV -- E11
+    u11.ILIM -- L11
+    O11 -- c11: Cap(1uF, volts: 50V) -- GND
+    u11.GND -- GND
+    net S11
+    u11.SS -- S11 -- d11: Cap(10nF) -- GND
+    net F11
+    V11 -- f11: Res(10k) -- F11 -- u11.NFLT
+    net P11
+    u11.OVP -- P11
+    net V21 11.2V
+    net O21
+    net E21
+    net L21
+    u21: Tps25921ldr
+    u21.IN -- V21
+    u21.OUT -- O21
+    u21.ENUV -- E21
+    u21.ILIM -- L21
+    O21 -- c21: Cap(1uF, volts: 50V) -- GND
+    u21.GND -- GND
+    net S21
+    u21.SS -- S21 -- d21: Cap(10nF) -- GND
+    net F21
+    V21 -- f21: Res(10k) -- F21 -- u21.NFLT
+    net P21
+    u21.OVP -- P21
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        e11: BenchSupply
+        e11.P -- E11
+        e11.N -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+        l11: BenchOhms(150kohm)
+        l11.A -- L11
+        l11.B -- GND
+        p11: BenchSupply
+        p11.P -- P11
+        p11.N -- GND
+        s21: BenchSupply
+        s21.P -- V21
+        s21.N -- GND
+        e21: BenchSupply
+        e21.P -- E21
+        e21.N -- GND
+        a21: BenchLoad
+        a21.P -- O21
+        a21.N -- GND
+        l21: BenchOhms(150kohm)
+        l21.A -- L21
+        l21.B -- GND
+        p21: BenchSupply
+        p21.P -- P21
+        p21.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario guards for 586ms {
+    set p11.volts 0V
+    set s11.volts 11.2V
+    set e11.volts 0V
+    at 2ms set e11.volts 1.7V
+    expect volts O11 -10mV..560mV from 1ms to 2ms
+    expect volts O11 4.704V..6.496V from 13.2903ms to 13.3103ms
+    expect volts O11 11.144V.. from 29.6186ms to 31.6186ms
+    at 31.6186ms set p11.volts 1.46V
+    expect volts O11 ..560mV from 34.6186ms to 36.6186ms
+    at 36.6186ms set p11.volts 1.27V
+    at 31.6186ms set a11.amps 20mA
+    at 36.6186ms set a11.amps 0A
+    expect volts O11 11.144V.. from 64.2371ms to 65.2371ms
+    at 65.2371ms set a11.shorted 1
+    expect current s11 1.523A..1.62A from 66.0257ms to 68.3915ms
+    expect current s11 ..2.82mA from 71.363ms to 76.363ms
+    expect volts F11 10.64V.. from 64.7371ms to 67.9972ms
+    expect volts F11 ..0.2V from 71.363ms to 76.363ms
+    at 76.363ms set a11.shorted 0
+    expect volts O11 ..560mV from 76.363ms to 196.363ms
+    expect volts O11 11.144V.. from 580.9816ms to 585.9816ms
+    set p21.volts 0V
+    set s21.volts 11.2V
+    set e21.volts 0V
+    at 2ms set e21.volts 1.7V
+    expect volts O21 -10mV..560mV from 1ms to 2ms
+    expect volts O21 4.704V..6.496V from 13.2903ms to 13.3103ms
+    expect volts O21 11.144V.. from 29.6186ms to 31.6186ms
+    at 31.6186ms set p21.volts 1.46V
+    expect volts O21 ..560mV from 34.6186ms to 36.6186ms
+    at 36.6186ms set p21.volts 1.27V
+    at 31.6186ms set a21.amps 20mA
+    at 36.6186ms set a21.amps 0A
+    expect volts O21 11.144V.. from 64.2371ms to 65.2371ms
+    at 65.2371ms set a21.shorted 1
+    expect current s21 1.523A..1.62A from 66.0257ms to 68.3915ms
+    expect current s21 ..2.82mA from 71.363ms to 76.363ms
+    expect volts F21 10.64V.. from 64.7371ms to 67.9972ms
+    expect volts F21 ..0.2V from 71.363ms to 76.363ms
+    at 76.363ms set a21.shorted 0
+    expect volts O21 ..560mV from 76.363ms to 376.363ms
+    at 376.363ms set e21.volts 0V
+    at 386.363ms set e21.volts 1.7V
+    expect volts O21 11.144V.. from 415.9816ms to 420.9816ms
+}

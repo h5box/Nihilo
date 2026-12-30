@@ -14,6 +14,8 @@ const COPPER: f64 = 8.96e-3;
 /// Of sintered neodymium, 7.4 to 7.6 g/cm3, and of steel.
 const MAGNET: f64 = 7.5e-3;
 const STEEL: f64 = 7.85e-3;
+/// Of rubber and soft polyurethane. An estimate.
+const RUBBER: f64 = 1.2e-3;
 /// An estimate: no part fills the box around it with anything heavier. Ferrite and barium titanate have 5 to 6 g/cm3.
 const DENSEST: f64 = 6e-3;
 /// How many are named that weigh most.
@@ -74,8 +76,10 @@ pub fn weight(there: &Placed, specs: &[AssemblySpec], all: &[solids::Made], toge
         let of = |name: &str, volume: f64| if delivered(specs, name) { volume * density } else { 0.0 };
         let sum = |s: &[Solid]| s.iter().map(Solid::volume).sum::<f64>();
         sure += of("base", e.base.volume()) + of("lid", e.lid.volume()) + of("doors", sum(&e.doors)) + of("buttons", sum(&e.plungers));
+        sure += of("stand", e.stand.as_ref().map_or(0.0, Solid::volume));
         if delivered(specs, "base") {
             sure += spec.magnets.iter().map(|m| std::f64::consts::FRAC_PI_4 * m.across_mm.powi_(2) * m.thick_mm * MAGNET).sum::<f64>();
+            unsure += spec.feet.map_or(0.0, |f| std::f64::consts::PI * f.across_mm.powi_(2) * f.thick_mm * RUBBER);
         }
         if delivered(specs, "lid") {
             // The head of a pan head screw fits into a cylinder twice as wide as the thread and as high as it.

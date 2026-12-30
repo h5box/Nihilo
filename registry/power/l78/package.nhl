@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "5 V, 1.5 A, TO-220; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: STMicroelectronics, DS0422, revision 36,
+// September 2018.
+part L78 {
+    class regulator
+    brief "L78, 5 V, 1.5 A, TO-220; and 1 more"
+    param output voltage
+    catalog "l78.csv"
+    pin 1 IN power-in operating takes absolute ..35V
+    pin 2 GND ground
+    pin 3 OUT power-out operating window
+    need decoupling IN 1uF within 4mm
+    need decoupling OUT 0.1uF within 4mm
+    assumes "Its limit falls to 750 mA in a short; here only to 1.28 A, for in a straight line it would not leave its rated current in dropout."
+    assumes "The document has 0.33 uF at IN; no such capacitor is in the registry: 1 uF is the next for which there are some that bear enough volts."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "It stands on its leads, and its tab has no heat sink: what theta-ja says is what it bears. That it stands 4 mm above the board and its leads are cut 3.5 mm below that are estimates."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg IN OUT GND IN volts output dropout_ohms 2ohm limit 2.2A short short iq 8mA out_ohms out line line
+        diode back OUT IN is 1e-12A rs 1.4ohm
+    }
+    rating { watts 2W; amps 1.5A; theta-ja 50C/W; junction 0C..125C }
+    source {
+        maker "STMicroelectronics"; datasheet "https://docs.rs-online.com/4488/0900766b814b241f.pdf"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the widest lead, and a ring around it. Seen from its front lead 1 is on
+    // the left; the tab is behind, in the air.
+    footprint "TO-220" {
+        pad 1 tht rect 1.9mm x 1.9mm at -2.55mm 0mm drill 1.2mm
+        pad 2 tht oval 1.9mm x 1.9mm at 0mm 0mm drill 1.2mm
+        pad 3 tht oval 1.9mm x 1.9mm at 2.55mm 0mm drill 1.2mm
+        pin1 -4.2mm 0mm
+    }
+    body 10.2mm x 4.5mm x 15.75mm at 0mm 0mm 4mm leads 3.5mm color "#202020"
+}

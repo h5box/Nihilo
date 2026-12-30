@@ -1,0 +1,639 @@
+// The drive of the blower: a round board right behind its motor. It turns three cells into three currents that push the
+// magnets round, finds out without a sensor where they are, and takes its orders over five thin wires from the handle.
+// README.md says what it does, what was tried and what nobody has measured.
+
+use passive
+use mcu/at32m41x
+use gate-driver/drv8323
+use passive/ntc
+use inductor/fnr
+use firmware/foc
+use my/small, my/bulk, my/shunt, my/wires, my/fet, my/buck, my/light
+use my/motor, my/fan, my/bench
+
+device BlowerDrive {
+    brief "Drive for the fan of a hand blower: three cells, a motor 2306, no sensor"
+
+    // Three cells: 9 V empty, 12.6 V full. 12 A for good, 18 A for a second.
+    net VBAT 9V..12.6V amps 12A
+    net V3V3 3.3V
+    net GND ground
+    // 15 A at the peak of a wave warm the copper like 10.6 A that do not change.
+    net PHASE_A amps 10.6A volts 13.5V
+    net PHASE_B amps 10.6A volts 13.5V
+    net PHASE_C amps 10.6A volts 13.5V
+    // A lower transistor carries its phase for half of the time on the average.
+    net SOURCE_A amps 7.5A
+    net SOURCE_B amps 7.5A
+    net SOURCE_C amps 7.5A
+
+    // ---------------------------------------------------------------- supply
+
+    // The handle switches this off when the blower is off: nothing here has to save current.
+    bat: PackWire
+    bat.P -- VBAT
+    minus: PackWire
+    minus.P -- GND
+
+    // What the bridge takes in pulses comes from these. An electrolytic capacitor has no room in the hub, and they do without one:
+    // `sim` shows the ripple with 150 mm of wire to the handle.
+    VBAT -- cb1: Cap22u25v -- GND
+    VBAT -- cb2: Cap22u25v -- GND
+    VBAT -- cb3: Cap22u25v -- GND
+    VBAT -- cb4: Cap22u25v -- GND
+    VBAT -- cb5: Cap22u25v -- GND
+    VBAT -- cb6: Cap22u25v -- GND
+
+    // 1.0 V x (1 + 51 / 22) = 3.32 V. The controller alone may take 48 mA (its data sheet, table 22): more than the 30 mA that DVDD of the
+    // gate driver has to give, and 0.45 W of heat in a linear regulator at 12.6 V.
+    buck: SmallBuck
+    buck.VIN -- VBAT
+    buck.EN -- VBAT
+    buck.GND -- GND
+    VBAT -- cin: Cap(4.7uF, volts: 25V, mpn: "CL21B475KAFNNNE") { near buck.VIN within 3mm } -- GND
+    buck.CB -- cboot: Cap0402(100nF, volts: 16V) { near buck.CB within 3mm } -- buck.SW
+    // Whenever the supply sags and comes back the converter gives all that it can. It ends each pulse at 1.4 A at the most (TPS560430,
+    // SLVSE22B, 7.5: 1.1 A typical), and the coil keeps its inductance up to 1.95 A.
+    buck.SW -- coil: ShieldedInductor(10uH) -- V3V3
+    V3V3 -- cout: Cap(22uF, volts: 10V, footprint: "1206") { near mcu.VDD within 10mm } -- GND
+    V3V3 -- rfb1: Res0402(51k) -- buck.FB -- rfb2: Res0402(22k) -- GND
+
+    // ------------------------------------------------------------------- chip
+
+    // No crystal: a fan bears it when all speeds are as good as the oscillator of the chip, -2 to 1.5 %, and a serial line bears more.
+    mcu: At32m412kb
+    V3V3 -- mcu.VDD
+    GND -- mcu.VSS
+    // It serves VREF of the gate driver as well, which is as near.
+    V3V3 -- cmcu: Cap0402(100nF, volts: 16V) { near mcu.VDD within 3mm; near drv.VREF within 4mm } -- GND
+    mcu.NRST -- creset: Cap0402(100nF, volts: 16V) { near mcu.NRST within 8mm } -- GND
+    mcu.BOOT0 -- GND
+    needles: Needles
+    needles.VCC -- V3V3
+    needles.DIO -- mcu.PA13
+    needles.GND -- GND
+    needles.CLK -- mcu.PA14
+    needles.RST -- mcu.NRST
+    // Its ground is the pad below it alone, opposite a transistor, where no via can lead away. So two pins that nobody needs, beside BOOT0,
+    // carry it out.
+    mcu.PB7 -- GND
+    mcu.PB8 -- GND
+    // Lit while there are 3.3 V. A usual one bears 85 C around it, and this board gets warmer before the program slows down for it (WARM in fw/main.c).
+    V3V3 -- rled: Res0402(1k) -- dled: SmlD12m8 -- GND
+
+    // ----------------------------------------------------------------- bridge
+
+    // It drives the six gates from the pack, and its charge pump keeps an upper one up for as long as one likes. It looks at the voltage across
+    // each transistor that conducts: 0.13 V for 4 us, and all six are off. With the worst AON6512 of its sheet, 1.7 mohm at 25 C and 2.3 at
+    // 125, that is at 76 A when it is cold and at 60 A at 105 C; the best guess is 93 A and 72 A. The start and the 30 A that the program allows
+    // stay far below, the 18 A that the pack gives for a second as well, and a short between any two wires of the motor is over without
+    // the controller.
+    drv: Drv8323h
+    drv.VM -- VBAT
+    drv.VDRAIN -- VBAT
+    drv.PGND -- GND
+    drv.AGND -- GND
+    drv.EP -- GND
+    drv.VREF -- V3V3
+    VBAT -- cdrv: Cap0402(100nF, volts: 50V) { near drv.VM within 4mm } -- GND
+    drv.CPH -- cpump: Cap(47nF, volts: 50V) { near drv.CPH within 5mm } -- drv.CPL
+    drv.VCP -- cgate: Cap(1uF, volts: 25V, mpn: "CL10B105KA8NNNC") { near drv.VCP within 5mm } -- VBAT
+    drv.DVDD -- clogic: Cap(1uF, volts: 25V, mpn: "CL10B105KA8NNNC") { near drv.DVDD within 4mm } -- GND
+    // Six inputs; 0.13 V; five times what the shunts say. IDRIVE stays open: 0.12 A up and 0.24 A down, which take the 10.3 nC between
+    // gate and drain away within 86 and 43 ns.
+    drv.MODE -- GND
+    drv.VDS -- rtrip: Res0402(18k) -- GND
+    drv.GAIN -- GND
+    // The firmware learns the zero of the amplifiers while the bridge rests.
+    drv.CAL -- GND
+    // The line HOLD of the handle: high, through 10 kohm there, it lets the driver wake up. Low, or with a wire that is broken, the 100 kohm
+    // inside of ENABLE put it to sleep, and all six transistors are off whatever the program does. A gate that is up when the driver falls
+    // asleep would float (8.4.1.1), so the same line stops the timer by its brake input.
+    mcu.in(hold, pin: PA15) -- drv.ENABLE
+    V3V3 -- rfault: Res0402(10k) -- mcu.in(fault, pin: PB5) -- drv.nFAULT
+
+    ha: Aon6512
+    la: Aon6512
+    ha.D -- VBAT
+    ha.G -- drv.GHA
+    ha.S -- PHASE_A
+    drv.SHA -- PHASE_A
+    la.D -- PHASE_A
+    la.G -- drv.GLA
+    la.S -- SOURCE_A
+    SOURCE_A -- rsa: Shunt2m -- GND
+    out_a: MotorWire
+    out_a.P -- PHASE_A
+
+    hb: Aon6512
+    lb: Aon6512
+    hb.D -- VBAT
+    hb.G -- drv.GHB
+    hb.S -- PHASE_B
+    drv.SHB -- PHASE_B
+    lb.D -- PHASE_B
+    lb.G -- drv.GLB
+    lb.S -- SOURCE_B
+    SOURCE_B -- rsb: Shunt2m -- GND
+    out_b: MotorWire
+    out_b.P -- PHASE_B
+
+    hc: Aon6512
+    lc: Aon6512
+    hc.D -- VBAT
+    hc.G -- drv.GHC
+    hc.S -- PHASE_C
+    drv.SHC -- PHASE_C
+    lc.D -- PHASE_C
+    lc.G -- drv.GLC
+    lc.S -- SOURCE_C
+    SOURCE_C -- rsc: Shunt2m -- GND
+    out_c: MotorWire
+    out_c.P -- PHASE_C
+
+    // The first channel of the timer drives C and the third one A: so the lines cross least.
+    mcu.bridge(drive, uh: PA8, ul: PA11, vh: PA9, vl: PA12, wh: PA10, wl: PB6).uh -- drv.INHC
+    mcu.bridge(drive).ul -- drv.INLC
+    mcu.bridge(drive).vh -- drv.INHB
+    mcu.bridge(drive).vl -- drv.INLB
+    mcu.bridge(drive).wh -- drv.INHA
+    mcu.bridge(drive).wl -- drv.INLA
+
+    // ---------------------------------------------------------------- measured
+
+    // 10 mV for each ampere around 1.65 V.
+    drv.SPA -- SOURCE_A
+    drv.SNA -- GND
+    drv.SPB -- SOURCE_B
+    drv.SNB -- GND
+    drv.SPC -- SOURCE_C
+    drv.SNC -- GND
+    sense drv.SPA at rsa.A
+    sense drv.SNA at rsa.B
+    sense drv.SPB at rsb.A
+    sense drv.SNB at rsb.B
+    sense drv.SPC at rsc.A
+    sense drv.SNC at rsc.B
+    mcu.adc(amps_a, in: PA0) -- drv.SOA
+    mcu.adc(amps_b, in: PA1) -- drv.SOB
+    mcu.adc(amps_c, in: PA2) -- drv.SOC
+
+    // 18.3 V are full scale; 18 us.
+    VBAT -- rv1: Res0402(10k) -- mcu.adc(supply, in: PB1) -- rv2: Res0402(2.2k) -- GND
+    mcu.adc(supply) -- cv: Cap0402(10nF, volts: 50V) -- GND
+    V3V3 -- rwarm: Res0402(10k) -- mcu.adc(warmth, in: PB0) -- warm: Ntc10k -- GND
+
+    // ------------------------------------------------------- wires to the handle
+
+    // The handle takes the supply away and may go on talking: 1 kohm and pins that bear 5 V keep it from feeding the chip.
+    row: FiveWires
+    row.GND -- GND
+    row.CMD -- rcmd: Res0402(1k) -- mcu.uart(handle, tx: PB3, rx: PB4).rx
+    row.TELL -- rtell: Res0402(1k) -- mcu.uart(handle).tx
+    row.HOLD -- rhold: Res0402(1k) -- mcu.in(hold)
+    row.V3V3 -- V3V3
+
+    // Three screws M2, on rings of gold that belong to no net.
+    ring_l: ScrewRing
+    ring_r: ScrewRing
+    ring_t: ScrewRing
+
+    // ------------------------------------------------------------- motor and fan
+
+    // Its three wires bear no names: if the fan turns the wrong way round, two of them change places.
+    motor: Xing2306
+    motor.U -- out_c.P
+    motor.V -- out_b.P
+    motor.W -- out_a.P
+
+    net RPM
+    harness {
+        fan: Fan
+        fan.SHAFT -- motor.SHAFT
+        eye: Eye
+        eye.SHAFT -- motor.SHAFT
+        eye.RPM -- RPM
+        eye.GND -- GND
+        pack: Pack
+        pack.PLUS -- bat.P
+        pack.MINUS -- minus.P
+        handle: Handle
+        handle.GND -- row.GND
+        handle.TX -- far: InLine -- row.CMD
+        handle.RX -- row.TELL
+        handle.HOLD -- row.HOLD
+        handle.AWAKE -- row.V3V3
+        // Across the two transistors of phase A
+        upper: Broken
+        upper.A -- ha.D
+        upper.B -- ha.S
+        lower: Broken
+        lower.A -- la.D
+        lower.B -- la.S
+    }
+
+    // The motor alone costs 21 USD. The program takes 12 A for good at the most; the first second of a start may ask for 18 A.
+    limits { quantity 100; cost 30USD; supply-current 12A; ambient -10C..40C; board-temperature 105C }
+
+    board {
+        // Middle at 14.1 mm, 12 mm. Inside a circle of 28.4 mm, flat above and below, with an ear at each side that holds a screw, and a
+        // notch at each corner.
+        outline {
+            at 28.2mm 7.6mm corner 11.5mm
+            at 28.2mm 16.4mm corner 11.5mm
+            at 25.35mm 20.4mm corner 0.8mm
+            at 23.6mm 20.6mm corner 1mm
+            at 21.8mm 24mm corner 1.6mm
+            at 6.4mm 24mm corner 1.6mm
+            at 4.6mm 20.6mm corner 1mm
+            at 2.85mm 20.4mm corner 0.8mm
+            at 0mm 16.4mm corner 11.5mm
+            at 0mm 7.6mm corner 11.5mm
+            at 2.85mm 3.6mm corner 0.8mm
+            at 4.6mm 3.4mm corner 1mm
+            at 6.4mm 0mm corner 1.6mm
+            at 21.8mm 0mm corner 1.6mm
+            at 23.6mm 3.4mm corner 1mm
+            at 25.35mm 3.6mm corner 0.8mm
+        }
+        layers 6
+        thickness 1.6mm
+        color black
+        finish enig
+        rules { track 0.1mm; power-track 0.25mm; clearance 0.1mm; via 0.35mm drill 0.2mm; edge 0.3mm; part-gap 0.2mm }
+
+        place ring_l at 2.3mm 12mm
+        place ring_r at 25.9mm 12mm
+        place ring_t at 14.1mm 21.6mm
+
+        place ha at 8.2mm 5.43mm rot 270deg
+        place out_a at 8.2mm 9.81mm
+        place la at 8.2mm 14.19mm rot 270deg
+        place rsa at 8.2mm 18.37mm rot 180deg
+        place hb at 14.1mm 5.43mm rot 270deg
+        place out_b at 14.1mm 9.81mm
+        place lb at 14.1mm 14.19mm rot 270deg
+        place rsb at 14.1mm 18.37mm rot 180deg
+        place hc at 20mm 5.43mm rot 270deg
+        place out_c at 20mm 9.81mm
+        place lc at 20mm 14.19mm rot 270deg
+        place rsc at 20mm 18.37mm rot 180deg
+        place bat at 3.7mm 6.7mm
+        place minus at 24.5mm 6.7mm
+        place row at 14.1mm 0.95mm
+        place needles at 19.45mm 21.4mm
+        place warm at 23.7mm 15.6mm rot 90deg
+        place warm feels lc
+        place dled at 9.4mm 21.9mm
+
+        // The side of the chips, towards the motor. The middle of the driver and the lane between it and the controller lie behind the gaps between
+        // the transistors, where there is room for vias.
+        place cb1 bottom
+        place cb1 at 8.2mm 4.05mm rot 180deg
+        place cb2 bottom
+        place cb2 at 8.2mm 7.05mm rot 180deg
+        place cb3 bottom
+        place cb3 at 14.1mm 4.05mm
+        place cb4 bottom
+        place cb4 at 14.1mm 7.05mm
+        place cb5 bottom
+        place cb5 at 20mm 4.05mm rot 180deg
+        place cb6 bottom
+        place cb6 at 20mm 7.05mm rot 180deg
+        place drv bottom
+        place drv at 11.5mm 15.6mm rot 180deg
+        place mcu bottom
+        place mcu at 19.9mm 15.2mm rot 90deg
+        place cpump bottom
+        place cpump at 7.1mm 12.95mm rot 90deg
+        place cdrv bottom
+        place cdrv at 6.8mm 14.95mm
+        place cgate bottom
+        place cgate at 5.1mm 15.5mm rot 270deg
+        place rtrip bottom
+        place rtrip at 15.25mm 14.37mm rot 90deg
+        place rfault bottom
+        place rfault at 16.03mm 15.9mm rot 90deg
+        place clogic bottom
+        place clogic at 14.15mm 11.75mm rot 180deg
+        place cmcu bottom
+        place cmcu at 16mm 17.75mm rot 270deg
+        place creset bottom
+        place creset at 20mm 23.1mm
+        place buck bottom
+        place buck at 24.17mm 17.58mm rot 90deg
+        place cin bottom
+        place cin at 24.3mm 14.82mm
+        place coil bottom
+        place coil at 20.21mm 20.25mm
+        place cout bottom
+        place cout at 17.08mm 20.68mm rot 270deg
+        place cboot bottom
+        place cboot at 23.24mm 19.92mm
+        place rfb1 bottom
+        place rfb1 at 26.18mm 15.65mm rot 270deg
+        place rfb2 bottom
+        place rfb2 at 26.18mm 17.25mm rot 90deg
+        place rwarm bottom
+        place rwarm at 23.4mm 11.6mm rot 270deg
+        place rv1 bottom
+        place rv1 at 22.6mm 11.6mm rot 90deg
+        place rv2 bottom
+        place rv2 at 21.8mm 11.6mm rot 270deg
+        place cv bottom
+        place cv at 22.2mm 9.75mm rot 90deg
+        place rled bottom
+        place rled at 10.6mm 22.9mm
+        place rcmd bottom
+        place rcmd at 12.95mm 2.1mm rot 180deg
+        place rtell bottom
+        place rtell at 14.57mm 2.1mm rot 180deg
+        place rhold bottom
+        place rhold at 16.2mm 2.1mm rot 180deg
+        test-points none
+        text "A" at 6.45mm 9.81mm
+        text "B" at 12.35mm 9.81mm
+        text "C" at 18.25mm 9.81mm
+        text "+" at 3.7mm 9.05mm
+        text "-" at 24.5mm 9.05mm
+        text "1" at 9.95mm 0.95mm
+    }
+}
+
+// 1 V at RPM are 1000 turns a minute. What the handle hears is `s` turns a minute, `a` amperes out of the pack, `v` volts here, `t` C beside the
+// transistors and `e` an error: 1 too much current, 2 blocked, 3 too hot, 4 cells empty, 5 lost, 6 too fast, 7 a phase takes current that does
+// not come back through the two others.
+
+// VBAT in what follows: the program takes 18 A at the most, which cost 1.3 V in 71 mohm of cells, switch, contacts and wires, and 3.6 A from
+// empty cells. Around that the wires ring with the capacitors; 0.75 V up and down is what it may be. 13.5 V is what everything here bears for
+// good.
+//
+// How exact the speeds are. The drive measures them with the clock of its chip, and that is -2 to 1.5 % off between -40 and 105 C (AT32M412
+// datasheet 2.03, table 30). Its regulator may be another 1 % off: test/control.c holds it to that, with a clock that is right, too slow and too
+// fast. So a speed that is asked for is a real one of 0.98 x 0.99 to 1.015 x 1.01 of it, 3 % below to 2.5 % above, and all windows here are
+// that. With a clock that is right the regulator is 0.5 % below its goal at the moments at which the windows begin, for it still
+// settles after the start; after a second and a half nothing is left of that.
+//
+// How much air the board gets (`air`; nobody has measured it). Air comes back through the tail cone, and plan/blower/README.md, "Air for the
+// motor board", reckons 0.6 L/s at 26 400 turns from the pressures and the areas of the drawings. It strikes the transistors in nine jets of 14 m/s and leaves
+// between the board and the plates on both sides of it, past the 88 mm of its edge and some 3.5 mm high: 2 m/s there. Counted here is half of
+// that, 1 m/s along the board at 26 400 turns, in proportion less at fewer, rounded down, and the jets not at all. The stream in the tube, 30 m/s by
+// the same drawings, does not touch the board. There is none before the fan has come up to its speed, none with a hand on the
+// inlet, for then nothing presses air back through the cone, and none when something holds the wheel.
+//
+// The usual one: 8000 turns after half a second, 20000 after three quarters.
+scenario starts for 800ms {
+    set handle.rpm 20000
+    at 720ms air 0.7m/s
+    expect volts RPM 7.77V..20.5V from 500ms
+    expect volts RPM 19.41V..20.5V from 720ms
+    expect volts VBAT 9V..13.5V from 20ms
+    expect handle never "e 1"
+}
+
+// What attacks are held against: a start, short because each of them plays it.
+scenario comes-up for 460ms {
+    judge
+    set handle.rpm 8000
+    at 420ms air 0.3m/s
+    expect volts RPM 7.77V..8.2V from 420ms
+    expect volts VBAT 9V..13.5V from 20ms
+    expect handle never "e 1"
+}
+
+scenario empty-cells for 500ms {
+    set pack.volts 9V
+    set handle.rpm 8000
+    at 460ms air 0.3m/s
+    expect volts RPM 7.77V..8.2V from 460ms
+    expect volts VBAT 8V..13.5V from 20ms
+}
+
+// As fast as it may: 26 400 turns, for the stress in the wheel grows with the square of the speed. Cells of 11.1 V do not quite get there, and
+// 23 000 is what was promised for them. The pack gives 12 A for good.
+scenario turbo for 1200ms {
+    set handle.rpm 30000
+    at 1s air 0.9m/s
+    expect volts RPM 23V..27V from 1s
+    expect volts RPM ..27V
+    expect current pack ..12.5A from 1s
+    expect volts VBAT 9V..13.5V from 20ms
+    expect handle never "e 1"
+}
+
+// The least load there can be, a wheel in nothing, while the cells are full: it must not run past 27 000 turns when it gets there, nor when
+// air and a hand before the inlet, the greatest load, are gone all at once, which no air does. 27 000 is what the machine promises for its
+// wheel. Nothing breaks there: plan/blower/README.md has 6.5 MPa in it at 26 400 turns and 7.3 MPa at 28 000. It is 2.3 % above what is asked for, and
+// 1.5 of them belong to the clock. What the drive does with the rest says test/control.c: 26 910 turns with a clock that is 1.5 % too fast, and 26 920
+// if the wheel has half the weight that the drawings give it.
+// No air for the board: none is there, or a hand is before the inlet. With a load like this the board bears that for minutes, not for good, and
+// what the drive does then is `blocked-inlet`.
+scenario full-cells for 1250ms {
+    once in 1min "nobody runs a wheel in nothing, and a hand that stays before the inlet warms the board until the drive takes less"
+    set pack.volts 12.6V
+    set handle.rpm 30000
+    set fan.air 0
+    set fan.covered 1
+    at 980ms set fan.air 1
+    at 1200ms set fan.air 0
+    // Before the load comes, and again 170 ms after it: all of it at once, which no air does, costs 3 % for that long.
+    expect volts RPM 25.62V..27V from 960ms to 980ms
+    expect volts RPM 25.62V..27V from 1150ms
+    expect volts RPM ..27V
+    expect volts VBAT 10.5V..13.5V from 20ms
+    expect handle never "e 1"
+}
+
+// Air from outside, as out of a compressor, drives the wheel to where it may burst. The motor cannot hold it, but the program sees it and says so.
+scenario blown for 780ms {
+    once in 1min "it takes compressed air, and the drive lets go within 0.2 s and stays off until it is asked anew"
+    set pack.volts 12.6V
+    set handle.rpm 8000
+    at 450ms set fan.blown 0.08
+    expect handle never "e 6" to 450ms
+    expect handle "e 6" by 750ms
+    expect pulses drive.uh 0 from 750ms
+    expect volts VBAT ..13.5V from 20ms
+}
+
+// The same wind from the start on: the drive catches a fan that turns already, and holds the current at nothing while the wheel gets past
+// 26 000 turns. By the mean of the pulses the supply jumps here, with every pulse computed (`--exact`) it does not.
+scenario wind for 200ms {
+    set pack.volts 12.6V
+    set handle.rpm 8000
+    set fan.blown 0.08
+    expect volts VBAT ..13.5V from 60ms
+}
+
+// The handle falls silent, and nothing takes back what the fan gives: within 300 ms nobody pushes it any more. Nothing brakes it either, for
+// at 20 000 rpm the motor gives 7.8 V between its wires, less than any pack.
+scenario falls-silent for 1250ms {
+    set pack.volts 12.6V
+    set pack.takes 0
+    set handle.rpm 20000
+    at 750ms air 0.7m/s
+    at 800ms { set handle.talks 0; set handle.rests 0 }
+    // By these lines the handle knows that this board still has a supply.
+    expect handle "s 0 " from 1200ms to 1250ms
+    expect volts RPM 19.41V..20.5V from 750ms to 1s
+    expect pulses drive.uh 0 from 1100ms
+    expect volts RPM ..17V from 1200ms
+    expect volts VBAT 10.5V..13.5V from 20ms
+}
+
+// A hand before the inlet.
+scenario covered for 800ms {
+    set handle.rpm 12000
+    at 500ms air 0.4m/s
+    at 520ms { set fan.covered 1 over 50ms; air 0m/s }
+    at 680ms set fan.covered 0 over 50ms
+    at 730ms air 0.4m/s
+    expect volts RPM 11.4V..12.6V from 500ms
+    expect handle never "e 1"
+}
+
+// Three tries, and it says so.
+scenario stuck for 1300ms {
+    once in 10s "after three tries it stays off until somebody presses again"
+    set fan.jammed 1
+    set handle.rpm 20000
+    expect volts RPM -2V..2V
+    expect volts VBAT 9V..13.5V from 20ms
+    expect handle never "e 2" to 700ms
+    expect handle "e 2" by 1250ms
+}
+
+// Something gets into the fan: 200 ms later nothing pushes any more.
+scenario jams for 800ms {
+    once in 10s "it is in its tries when this ends, and after three of them it stays off until somebody presses again: `stuck`"
+    set handle.rpm 8000
+    at 450ms air 0.3m/s
+    at 480ms { set fan.jammed 1; air 0m/s }
+    expect volts RPM 7.77V..8.2V from 450ms to 480ms
+    expect handle "s 0 " from 500ms to 680ms
+    expect volts VBAT 9V..13.5V from 20ms
+}
+
+scenario sags for 700ms {
+    set handle.rpm 8000
+    at 420ms air 0.3m/s
+    at 450ms set pack.volts 8.5V over 20ms
+    expect volts RPM 7.77V..8.2V from 420ms to 450ms
+    expect handle "e 4" by 650ms
+    expect handle never "e 4" to 450ms
+}
+
+// 98 C beside the transistors: slower to speed up, but it holds 8000. 110 C: no more.
+scenario hot for 800ms {
+    set handle.rpm 8000
+    at 400ms set warm.temperature 98C
+    at 450ms air 0.3m/s
+    at 600ms set warm.temperature 110C
+    expect volts RPM 7.77V..8.2V from 450ms to 600ms
+    expect handle never "e 3" to 600ms
+    expect handle "e 3" by 780ms
+}
+
+// Something lies on the inlet while the fan runs as fast as it may: more torque, and no air for the board any more, which gets warm within
+// minutes; here within 100 ms. Before 105 C the program has halved what it takes, and if that is not enough it stops. It reckons with one B for
+// all temperatures and so reads this thermistor 2 K too warm at 100 C: 102 C are 104 for it, and 104 C would be 106 and the end.
+scenario blocked-inlet for 1650ms {
+    set handle.rpm 30000
+    at 1s air 0.9m/s
+    at 1100ms { set fan.covered 1; air 0m/s; set warm.temperature 102C over 100ms }
+    at 1500ms set warm.temperature 108C
+    expect volts RPM 23V..27V from 1s to 1100ms
+    expect volts RPM ..23V from 1450ms
+    expect current pack ..6.5A from 1400ms to 1500ms
+    expect handle never "e 3" to 1500ms
+    expect handle "e 3" by 1610ms
+    expect pulses drive.uh 0 from 1610ms
+    expect volts VBAT 9V..13.5V from 20ms
+}
+
+// The winding is hot when its resistance is measured, and then the air cools it: here at once, from 100 C to 25 C, a quarter less. An earlier
+// program let angle and current swing then, up to 39 A, and nothing but the current told it.
+scenario cooler-winding for 900ms {
+    ambient 100C
+    set warm.temperature 25C
+    set handle.rpm 20000
+    at 700ms ambient 25C
+    at 720ms air 0.7m/s
+    expect volts RPM 19.41V..20.5V from 720ms
+    expect current rsa ..2.5A from 800ms
+    expect handle never "e 1"
+}
+
+// Switched on again while the motor is still hot: its resistance tells it, and the wheel does not get to full speed. `m` is what the program counts
+// for the motor, in C. test/heat.c plays the minutes that are too long for here.
+scenario hot-motor for 850ms {
+    ambient 100C
+    set warm.temperature 45C
+    set handle.rpm 30000
+    at 750ms air 0.6m/s
+    expect volts RPM 16V..19V from 750ms
+    expect handle "m 12" by 800ms
+    expect handle never "e 1"
+}
+
+// The line HOLD goes down: all six are off, and the fan coasts. When it comes back the fan is caught while it turns.
+scenario let-go for 700ms {
+    set handle.rpm 8000
+    at 420ms air 0.3m/s
+    at 450ms set handle.holds 1
+    at 500ms set handle.holds 0
+    expect volts RPM 7.77V..8.2V from 420ms to 450ms
+    expect pulses drive.uh 0 from 451ms to 500ms
+    expect volts RPM 5V..8.2V from 450ms
+    expect volts RPM 7.77V..8.2V from 650ms
+    expect handle never "e 1"
+}
+
+// The handle switches the supply off while the fan runs as fast as it can. What is left in the wires, in the motor and in the capacitors has to
+// stay there: the program lets go within a period or two, where a control that went on would pump the supply up.
+scenario cut-off for 1030ms {
+    set pack.volts 12.6V
+    set handle.rpm 30000
+    at 980ms air 0.9m/s
+    at 1s set pack.closed 0
+    expect volts RPM 25.62V..27V from 980ms to 1s
+    expect volts VBAT ..13.5V from 20ms
+}
+
+// An upper transistor breaks while the fan runs, and 1 ohm is left of it. The drive lets go within some milliseconds and says why. The fan goes
+// on turning, and while it does the motor itself still sends some current through the broken one.
+scenario upper-breaks for 850ms {
+    once in 1min "a transistor breaks once, and then the drive stays off"
+    set handle.rpm 16000
+    at 640ms air 0.6m/s
+    at 700ms set upper.leaks 1
+    expect volts RPM 15.53V..16.4V from 640ms to 700ms
+    expect handle never "e 7" to 700ms
+    expect handle "e 7" by 800ms
+    expect pulses drive.uh 0 from 710ms
+    expect current pack ..0.2A from 750ms
+    expect volts VBAT 9V..13.5V from 20ms
+}
+
+// The same with a lower one. Its current flows only while the drive cannot look, so the drive notices nothing: `a` goes on saying 1.9 A, as on
+// a sound board at this speed. (The pack of a sound one gives 2.1. The chip sees the currents 0.6 and 1.4 us after the middle of the pulses,
+// and until then they fall by 0.4 A of 4.) The handle opens its switch after four looks at more than 3 A between the pack and `a`. So that has
+// to be there all the time: the pack gives 6 A or more, `a` stays below 3, and the drive goes on telling it.
+scenario lower-breaks for 1s {
+    once in 1min "a transistor breaks once, and the handle opens its switch after 1.2 s: `half-broken-transistor` of its board"
+    set handle.rpm 16000
+    at 640ms air 0.6m/s
+    at 700ms set lower.leaks 1
+    expect current pack 1.6A..2.6A from 640ms to 700ms
+    expect current pack 6A..8.5A from 750ms
+    expect handle never "e 7"
+    expect handle "e 0" from 900ms to 1s
+    expect handle never " a 3" from 750ms
+    expect handle never " a 4" from 750ms
+    expect handle never " a 5" from 750ms
+    expect handle never " a 6" from 750ms
+    expect handle never " a 7" from 750ms
+    expect handle never " a 8" from 750ms
+    expect volts RPM 15.53V..16.4V from 640ms
+    expect volts VBAT 9V..13.5V from 20ms
+}

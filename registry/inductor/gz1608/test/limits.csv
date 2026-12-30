@@ -1,0 +1,4 @@
+# Sunlord, GZ110000, revision 01
+part,what,pin,low,high,page
+Gz1608,amps,,,200mA,8
+Gz1608,ambient,,-55C,125C,2

@@ -1,0 +1,4 @@
+part,pad,name,kind
+Irfb4110,1,G,passive
+Irfb4110,2,D,passive
+Irfb4110,3,S,passive

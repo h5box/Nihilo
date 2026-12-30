@@ -19,3 +19,4 @@ Ap2112k33,junction,,-,150C,3
 Ap2112k33,ambient,,-40C,85C,3
 Ap2112k33,esd-hbm,,,4kV,3
 Ap2112k33,esd-contact,,,,-
+# The model, held against the document again on 28 December 2026: 125 mV at 300 mA, 55 uA, 0.01 uA off, 20 us, 60 ohm. Into a short the table has 50 mA, the package 73 mA, page 8.

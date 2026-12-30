@@ -1,0 +1,11 @@
+part,pad,name,kind
+all,1,VCC,power-in
+all,2,NO1,analog
+all,3,COM1,analog
+all,4,IN1,input
+all,5,NC1,analog
+all,6,GND,ground
+all,7,NC2,analog
+all,8,IN2,input
+all,9,COM2,analog
+all,10,NO2,analog

@@ -15,7 +15,7 @@ use std::process::{Child, Command};
 use std::time::{Duration, Instant};
 
 /// Requests of `rt/serve.c`, in its order.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Request {
     Start,
     Run,
@@ -40,6 +40,7 @@ pub enum Request {
     Params,
     Memory,
     EveryPulse,
+    Heat,
 }
 
 /// First byte of an answer.
@@ -53,6 +54,10 @@ const STUCK: u8 = 4;
 pub const PAUSE: Duration = Duration::from_millis(50);
 /// A process whose line is dead has so much time to end by itself.
 const GRACE: Duration = Duration::from_secs(3);
+/// A process that computes for long without coming to its line sends this there, see `on_tick` in `rt/serve.c`, and once
+/// more after each so many seconds of its own time. However little of a crowded machine it gets, it is not taken for dead.
+const BEAT: u8 = 0x16;
+const EVERY: f64 = 0.25;
 /// So many bytes of it are kept.
 pub const WORDS: usize = 4096;
 /// Nobody does this to himself.
@@ -65,11 +70,24 @@ pub struct Answer {
     pub body: Vec<u8>,
 }
 
+/// How long nothing has come, and how much it has computed meanwhile, in beats.
+struct Quiet {
+    begun: Instant,
+    since: Instant,
+    beats: usize,
+}
+
+impl Quiet {
+    fn now() -> Quiet {
+        Quiet { begun: Instant::now(), since: Instant::now(), beats: 0 }
+    }
+}
+
 pub struct Link {
     child: Child,
     line: Line,
     words: Vec<u8>,
-    /// It is given up after saying nothing for so long.
+    /// It is given up after saying nothing for so long, or after computing for so long without an answer.
     silence: Duration,
     dead: Option<Diag>,
 }
@@ -128,14 +146,14 @@ impl Link {
     }
 
     fn send(&mut self, mut bytes: &[u8]) -> Result<(), Diag> {
-        let mut since = Instant::now();
+        let mut quiet = Quiet::now();
         while !bytes.is_empty() {
             match self.line.write(bytes) {
                 Ok(count) => {
                     bytes = &bytes[count..];
-                    since = Instant::now();
+                    quiet = Quiet::now();
                 }
-                Err(e) => self.wait(since, e)?,
+                Err(e) => self.wait(&mut quiet, e)?,
             }
         }
         Ok(())
@@ -143,7 +161,7 @@ impl Link {
 
     fn receive(&mut self, count: usize) -> Result<Vec<u8>, Diag> {
         let mut bytes = Vec::new();
-        let mut since = Instant::now();
+        let mut quiet = Quiet::now();
         while bytes.len() < count {
             let have = bytes.len();
             bytes.resize(count.min(have + CHUNK), 0);
@@ -151,35 +169,45 @@ impl Link {
             bytes.truncate(have + *got.as_ref().unwrap_or(&0));
             match got {
                 Ok(0) => return Err(self.died()),
-                Ok(_) => since = Instant::now(),
-                Err(e) => self.wait(since, e)?,
+                Ok(_) => quiet = Quiet::now(),
+                Err(e) => self.wait(&mut quiet, e)?,
             }
         }
         Ok(bytes)
     }
 
     /// Nothing came and nothing went, for the reason `e`.
-    fn wait(&mut self, since: Instant, e: Error) -> Result<(), Diag> {
-        self.listen();
+    fn wait(&mut self, quiet: &mut Quiet, e: Error) -> Result<(), Diag> {
+        let beats = self.listen();
         let pause = matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted);
         if !pause || matches!(self.child.try_wait(), Ok(Some(_))) {
             return Err(self.died());
         }
-        if since.elapsed() < self.silence {
+        if beats > 0 {
+            (quiet.since, quiet.beats) = (Instant::now(), quiet.beats + beats);
+        }
+        let most = self.silence.as_secs_f64();
+        // A model may print this byte as well, but nobody computes for longer than it has been.
+        if (quiet.beats as f64 * EVERY).min(quiet.begun.elapsed().as_secs_f64()) >= most {
+            return Err(self.bury(&format!("the simulation has computed for {most} s without a word"), false));
+        }
+        if quiet.since.elapsed() < self.silence {
             return Ok(());
         }
-        let why = format!("the simulation has said nothing for {} s", self.silence.as_secs_f64());
-        Err(self.bury(&why, false))
+        Err(self.bury(&format!("the simulation has said nothing for {most} s"), false))
     }
 
-    /// Takes what is there of standard error and keeps the end of it.
-    fn listen(&mut self) {
-        let mut some = [0; WORDS];
+    /// Takes what is there of standard error and keeps the end of it. How often its heart has beaten.
+    fn listen(&mut self) -> usize {
+        let (mut some, mut beats) = ([0; WORDS], 0);
         while let Ok(count @ 1..) = self.line.complaints(&mut some) {
-            self.words.extend(&some[..count]);
+            let had = self.words.len();
+            self.words.extend(some[..count].iter().filter(|byte| **byte != BEAT));
+            beats += had + count - self.words.len();
             let surplus = self.words.len().saturating_sub(WORDS);
             self.words.drain(..surplus);
         }
+        beats
     }
 
     /// The line is dead. That comes a little before the end of a process, unless it

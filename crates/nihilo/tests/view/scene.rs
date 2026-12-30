@@ -31,7 +31,7 @@ impl Show {
             design: &self.design,
             layout: self.layout.as_ref(),
             enclosure: self.enclosure.as_ref(),
-            around: &[],
+            around: Box::leak(Box::default()),
             unseen: &[],
             size_mm: None,
             plugged: None,
@@ -241,7 +241,7 @@ pub fn case(d: &Design, l: &Layout) -> Enclosure {
         }
     }
     let screws = Screws { count: b.holes.len() as u32, thread_mm: thread, length_mm: 10.0 };
-    Enclosure { base, lid, plungers, screws, doors: Vec::new(), door_screws: None, notes: Default::default() }
+    Enclosure { base, lid, plungers, screws, doors: Vec::new(), door_screws: None, stand: None, notes: Default::default() }
 }
 
 // ---------------------------------------------------------------------------
@@ -354,6 +354,8 @@ pub fn run(d: &Design, sc: &Scenario) -> SimReport {
             Expectation::Received { by, .. } if !passed => (format!("only at {:.2}s", by * 0.1), Some(*by)),
             Expectation::Received { by, .. } => (format!("at {:.2}s", by * 0.6), Some(by * 0.6)),
             Expectation::NotReceived { .. } => ("not received".to_string(), None),
+            Expectation::Stays { .. } => ("always there".to_string(), None),
+            Expectation::Blinks { to, .. } => ("3".to_string(), Some(*to)),
             Expectation::Fault { by, .. } => (format!("reported at {:.2}s", by * 0.6), Some(by * 0.6)),
             Expectation::Volts { range, to, .. } => {
                 (format!("{:.2}V..{:.2}V", range.min.max(-9.0) + 0.08, range.min.max(-9.0) + 0.11), Some(*to))
@@ -562,6 +564,7 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         PartHeat { part: p.part, watts: watts(p.part), board_c, junction_c: board_c + watts(p.part) * 90.0, limit_c, without_own_c: None }
     };
     let thermal = ThermalReport {
+        air: 0.0,
         ambient_c: d.limits.ambient_c.max,
         inside_c: inside,
         copper_watts: 0.0,
@@ -629,12 +632,15 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         signal("VBUS").map(|n| emission(n, 30e6, -120.0)),
     ];
     PhysicsReport {
+        winds: Vec::new(),
+        calms: Vec::new(),
         thermal: Some(thermal),
         lasting: None,
         endurance: None,
         ten_minutes: None,
         seldom: Vec::new(),
         rails: rails.collect(),
+        said_of_ground: None,
         shunts: Vec::new(),
         stated: Vec::new(),
         from_nowhere: Vec::new(),
@@ -723,6 +729,7 @@ pub fn attacks(d: &Design) -> RedteamReport {
         judged_seconds: 0.0,
         passed_over: Vec::new(),
         at_work: Vec::new(),
+        nothing_of: Vec::new(),
     }
 }
 

@@ -1,0 +1,4 @@
+# Vishay Dale, 30193, 14-Oct-2026
+part,what,pin,low,high,page
+Wslf2512,watts,,,6.0W,1
+Wslf2512,ambient,,-65C,170C,2

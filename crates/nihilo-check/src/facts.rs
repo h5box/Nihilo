@@ -69,9 +69,8 @@ impl<'a> Facts<'a> {
     /// free to, and the pin leads to a converter, or inside the part through a contact or straight into an amplifier.
     pub fn may_measure(&self, r: PinRef) -> bool {
         let mut maps = self.d.def(r.part).functions.iter().filter(|f| f.interface == Interface::Adc).flat_map(|f| &f.maps);
-        let analog = |e: &&Element| matches!(e.kind, ElementKind::Switch | ElementKind::Opamp | ElementKind::Sense);
-        let inside = || self.d.parts[r.part].elements.iter().filter(analog).any(|e| e.nodes.contains(&Node::Pin(r.pin)));
-        self.role(r) == Role::Free && (maps.any(|m| m.pins.iter().any(|p| p.contains(&r.pin))) || inside())
+        let inside = self.d.def(r.part).analog.contains(&r.pin);
+        self.role(r) == Role::Free && (inside || maps.any(|m| m.pins.iter().any(|p| p.contains(&r.pin))))
     }
 
     /// `(pin, definition, role)` of every digital pin on a net.

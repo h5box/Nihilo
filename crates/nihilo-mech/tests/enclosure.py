@@ -1,6 +1,7 @@
 """Puts enclosures together out of their STEP files, with a board, parts, cables and screws
 of its own making, and prints what is wrong with each and what it measured."""
 import json, math, os
+import numpy as np
 from bodies import Item, TOUCH, cylinder, plugs, printable, read, rounded, run, swept
 
 AIR = 0.15
@@ -62,6 +63,8 @@ def judge(case):
 
     screws(d, base, lid, wrong, found)
     doors(d, solids, base, lid, wrong, found)
+    feet(d, base, wrong)
+    stand(d, solids, base, lid, wrong, found)
     plugs(d, items, printed, wrong)
     lids(d, items, base, lid, wrong, found)
     for i in items:
@@ -71,6 +74,10 @@ def judge(case):
 
     longest = 0.0
     for s in printed:
+        if s.name == "stand":
+            faults, _ = printable(laid(s.mesh, d["case"]["stands"]), False)
+            wrong += [f"the stand cannot be printed: {f}" for f in faults]
+            continue
         on_its_top = s is lid or s.name in d["upside_down"]
         faults, bridge = printable(s.mesh, on_its_top, float(os.environ.get("NIHILO_PIXEL", 0.1)))
         longest = max(longest, bridge)
@@ -78,6 +85,70 @@ def judge(case):
     found["bridge"] = longest
     found["errors"] = [max(s.error[k] for s in printed) for k in (0, 1)]
     return {**found, "wrong": wrong}
+
+
+OUT = {"left": (-1, 0), "right": (1, 0), "bottom": (0, -1), "top": (0, 1)}
+
+
+def laid(mesh, side):
+    """As it lies on the printer: what looks away from the case is below."""
+    (x, y), m = OUT[side], np.eye(4)
+    m[:3, :3] = [[-y, x, 0], [0, 0, 1], [-x, -y, 0]]
+    if np.linalg.det(m) < 0:
+        m[0] *= -1
+    out = mesh.copy()
+    out.apply_transform(m)
+    return out
+
+
+def feet(d, base, wrong):
+    """Something flat and as large as four feet lies 0.4 mm inside of the floor, a foot in each quarter."""
+    if not d["case"]["feet"]:
+        return
+    across, z = d["case"]["feet"][0], base.low[2]
+    seats = rounded(*base.low[:2], *base.high[:2], 0, z, z + 0.39).pieces(rounded(*base.low[:2], *base.high[:2], 0, z, z + 0.39).without([base]))
+    quarters = set()
+    for b in seats:
+        x, y, _ = b.middle()
+        if cylinder(x, y, across / 2, z, z + 0.4).hits(base) or not cylinder(x, y, across / 2, z + 0.4, z + 0.5).hits(base):
+            continue
+        if cylinder(x, y, across / 2 + 0.7, z, z + 0.3).common(base) < 0.9 * 0.3 * math.pi * ((across / 2 + 0.7) ** 2 - (across / 2 + 0.1) ** 2):
+            continue
+        quarters.add((x > d["width"] / 2, y > d["height"] / 2))
+    if len(quarters) != 4:
+        wrong.append(f"feet of {across} mm find seats in {len(quarters)} corners of the floor")
+
+
+def stand(d, solids, base, lid, wrong, found):
+    """Pushes the closed case into its foot, shakes it there and tilts it."""
+    side, body = d["case"]["stands"], solids.get("stand")
+    if not side:
+        return
+    if body is None:
+        wrong.append("the foot is missing")
+        return
+    x, y = OUT[side]
+    case = [s for n, s in solids.items() if n != "stand"]
+    for k in range(25):
+        far = body.moved(x * k * 0.5, y * k * 0.5)
+        if any(far.hits(s) for s in case):
+            wrong.append(f"the case does not go into its foot, {k / 2} mm before the end")
+            break
+    for z in (0.3, -0.3):
+        if not any(body.moved(z=z).hits(s) for s in (base, lid)):
+            wrong.append("the case is loose in its foot")
+    if not body.moved(-x * 0.05, -y * 0.05).hits(base):
+        wrong.append("the case hangs above its foot")
+    # Its lowest edges and the middle of the case, as a level sees them.
+    low, high = min(s.low[2] for s in (base, lid)), max(s.high[2] for s in (base, lid))
+    ends = [body.low[2], body.high[2]]
+    i = 0 if x else 1
+    ground = body.high[i] if x + y > 0 else body.low[i]
+    up = abs((min(base.low[i], lid.low[i]) + max(base.high[i], lid.high[i])) / 2 - ground)
+    tilt = min(abs(e - (low + high) / 2) for e in ends) / up
+    found["tilt"] = math.degrees(math.atan(tilt))
+    if found["tilt"] < 15 - 1e-6:
+        wrong.append(f"it falls over at {found['tilt']:.1f} degrees")
 
 
 def ears(d, base, lid, wrong, found):

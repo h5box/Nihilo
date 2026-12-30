@@ -1,5 +1,7 @@
 //! What is right by all rules and may still surprise whoever wrote the source.
 
+use super::back::Flows;
+use super::demands::Shown;
 use super::warm::{kelvin, warm_ways};
 use nihilo_ir::*;
 use serde_json::json;
@@ -25,6 +27,7 @@ pub fn remarks(d: &Design, l: &Layout) -> Diags {
         let note = Diag::note("F022", text).about(name.clone()).at_opt(part.origin.as_ref()).help(help);
         out.push(note.data(json!({ "rot_deg": turn, "at": [x, y] })));
     }
+    out.extend(super::vias::missing(d, l));
     warmest(d, l).into_iter().for_each(|f| out.push(f));
     out
 }
@@ -33,7 +36,7 @@ pub fn remarks(d: &Design, l: &Layout) -> Diags {
 /// product (P003) finds it. That all of it goes between these two parts is a guess, on the safe side:
 /// a warning where the rule speaks of an error, and a note where it warns.
 fn warmest(d: &Design, l: &Layout) -> Option<Diag> {
-    let found: Vec<Diag> = warm_ways(d, &[], l).into_iter().map(|way| way.finding).collect();
+    let found: Vec<Diag> = warm_ways(d, &Flows::of(d, &Shown::default()), l).into_iter().map(|way| way.finding).collect();
     let first = found.first()?;
     let ways = found.iter().filter(|f| f.severity == first.severity).count();
     let more = match ways {

@@ -596,11 +596,13 @@ pub fn read_by_a_proof(m: &Machine, stop: &Stop) -> Machine {
         ground: d.ground,
         ..Design::default()
     };
-    let unit = |u: &machine::Unit| machine::Unit { defines: BTreeMap::new(), mount: None, mass_kg: None, origin: None, ..u.clone() };
+    let unit =
+        |u: &machine::Unit| machine::Unit { defines: BTreeMap::new(), mount: None, mass_kg: None, held: None, origin: None, ..u.clone() };
     Machine {
         name: String::new(),
         version: String::new(),
         brief: String::new(),
+        says: Vec::new(),
         designs: m.designs.iter().map(design).collect(),
         places: m.places.clone(),
         units: m.units.iter().map(unit).collect(),
@@ -608,12 +610,14 @@ pub fn read_by_a_proof(m: &Machine, stop: &Stop) -> Machine {
         body: None,
         loose: None,
         ground: None,
+        scene: None,
         joints: Vec::new(),
         cables: m.cables.iter().map(|c| Cable { over: Vec::new(), origin: None, ..c.clone() }).collect(),
         stops: vec![Stop { origin: None, ..stop.clone() }],
         buses: Vec::new(),
         fed: Vec::new(),
         drops: Vec::new(),
+        commands: None,
         scenarios: Vec::new(),
         limits: Default::default(),
     }
@@ -824,7 +828,7 @@ fn empty_sockets(m: &Machine) -> Vec<((UnitId, PartId), Vec<NetId>)> {
             d.pins_on(*net).any(|(r, _)| d.def(r.part).class == PartClass::Harness && !m.units[unit].replaced.contains(&r.part))
         };
         for (part, p) in d.parts.iter().enumerate().filter(|(i, _)| d.def(*i).class == PartClass::Connector) {
-            let cabled = m.cables.iter().any(|c| [c.from, c.to].contains(&(unit, part)));
+            let cabled = m.cables.iter().any(|c| [&c.from, &c.to].iter().any(|e| e.has(unit, part)));
             let live: Vec<NetId> = p.pins.iter().flatten().copied().filter(|n| d.nets[*n].kind != NetKind::Ground).collect();
             if !live.is_empty() && !cabled && !live.iter().all(outside) {
                 empty.push(((unit, part), live));
@@ -1135,11 +1139,12 @@ fn rests_on(m: &Machine, s: &Stop, circuits: &BTreeMap<UnitId, (Circuit, Settled
         rests.push(format!("{} capacitors, each of which ends it by a short: {named} and {more} more", capacitors.len()));
     }
     for (i, cable) in m.cables.iter().enumerate() {
-        let at = |w: usize| contact(m, cable.from, cable.wires[w].from);
+        let at = |w: usize| contact(m, (cable.from.unit, cable.wires[w].from.part), cable.wires[w].from.pin);
         let broken: Vec<usize> = (0..cable.wires.len()).filter(|w| anywhere(Fault::Wire(i, *w))).collect();
         rests.extend(broken.iter().map(|w| format!("the wire of {} at {}", cable.name, at(*w))));
         if broken.is_empty() && anywhere(Fault::Cable(i)) {
-            rests.push(format!("the plugs of {}", cable.name));
+            let plugged = [&cable.from, &cable.to].iter().any(|e| e.parts.iter().any(|p| !m.design(e.unit).def(*p).takes_wires()));
+            rests.push(format!("{} of {}", if plugged { "the plugs" } else { "the solder at an end" }, cable.name));
         }
         for a in 0..cable.wires.len() {
             for b in (a + 1..cable.wires.len()).filter(|b| anywhere(Fault::Touch(i, a, *b))) {

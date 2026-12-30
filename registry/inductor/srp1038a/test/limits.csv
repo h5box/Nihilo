@@ -1,0 +1,5 @@
+# Bourns, 06/15
+part,what,pin,low,high,page
+Srp1038a,amps,,,7.5A,1
+Srp1038a,peak-amps,,,12A,1
+Srp1038a,ambient,,-40C,150C,1

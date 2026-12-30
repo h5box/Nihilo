@@ -1,4 +1,6 @@
 part,item,least,typical,most,condition,page
+all,case_x,-,11.9mm,-,-,4
+all,case_y,-,?,-,-,4
 all,contact_form,-,1c,-,-,3
 all,latching,-,no,-,-,1
 HF115F/005-1ZS3,coil_voltage,-,5V,-,-,1

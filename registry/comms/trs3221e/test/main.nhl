@@ -1,0 +1,73 @@
+// Each driver into its own receiver, at the 3 kohm that the standard allows at most: characters, and the volts at rest.
+use passive
+use world/bench-supply
+use world/serial-node
+use comms/trs3221e
+
+device Test {
+    net V5 5V
+    net GND ground
+    u11: Trs3221e
+    u11.VCC -- V5
+    u11.GND -- GND
+    net LINE111
+    u11.DOUT -- LINE111
+    u11.RIN -- LINE111
+    LINE111 -- load111: Res(7.5kohm) -- GND
+    net EN11
+    u11.nEN -- EN11
+    net ON11
+    u11.FORCEON -- ON11
+    net OFF11
+    u11.nFORCEOFF -- OFF11
+    net INVALID11
+    u11.nINVALID -- INVALID11
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        n111: SerialNode(115200baud, volts: 5V)
+        n111.GND -- GND
+        u11.DIN -- n111.TX
+        u11.ROUT -- n111.RX
+        en11: BenchSupply
+        en11.P -- EN11
+        en11.N -- GND
+        on11: BenchSupply
+        on11.P -- ON11
+        on11.N -- GND
+        off11: BenchSupply
+        off11.P -- OFF11
+        off11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario talks for 5ms {
+    at 0s set s.volts 5V
+    at 2ms send n111 "over1"
+    expect n111 "over1" by 4ms
+    expect n111 never "?"
+    expect volts LINE111 -5.508V..-5.292V from 1ms to 1.9ms
+    set en11.volts 0V
+    set on11.volts 5V
+    set off11.volts 5V
+}
+
+// Asleep and awake again.
+scenario sleeps for 5ms {
+    at 0s set s.volts 5V
+    set en11.volts 0V
+    set on11.volts 5V
+    set off11.volts 5V
+    at 1ms set on11.volts 0V
+    expect volts LINE111 -5.508V..-5.292V from 1ms to 1.99ms
+    expect volts INVALID11 4.75V.. from 1ms to 1.99ms
+    at 2ms set off11.volts 0V
+    expect volts LINE111 -0.1V..0.1V from 2.2ms to 3.99ms
+    expect volts INVALID11 ..0.1V from 2.2ms to 3.99ms
+    at 3ms set off11.volts 5V
+    at 4ms set on11.volts 5V
+    expect volts LINE111 -5.508V..-5.292V from 4.3ms to 5ms
+    expect current s ..104uA from 2.5ms to 2.99ms
+}

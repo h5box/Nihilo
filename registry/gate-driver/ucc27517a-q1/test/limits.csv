@@ -1,0 +1,13 @@
+# Texas Instruments, SLVSC88B, revision B, August 2015
+part,what,pin,low,high,page
+Ucc27517aQ1,absolute,VDD,-0.3V,20V,4
+Ucc27517aQ1,operating,VDD,4.5V,18V,5
+Ucc27517aQ1,absolute,INP,-6V,20V,4
+Ucc27517aQ1,absolute,INN,-6V,20V,4
+Ucc27517aQ1,absolute,OUT,-0.3V,,4
+Ucc27517aQ1,over-supply,OUT,,0.3V,4
+Ucc27517aQ1,watts,,,,-
+Ucc27517aQ1,theta-ja,,,216C/W,5
+Ucc27517aQ1,junction,,-40C,150C,4
+Ucc27517aQ1,ambient,,-40C,140C,5
+Ucc27517aQ1,esd-hbm,,,2500V,4

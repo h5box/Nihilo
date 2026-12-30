@@ -3,14 +3,14 @@ part,item,least,typical,most,condition,page
 all,rows,-,1x,-,-,1
 all,mount,-,surface,-,-,1
 all,facing,-,up,-,-,1
-all,first,-,?,-,-,2
+all,first,-,left,-,-,2
 0533980271,mates,-,?,-,-,4
 all,crimp,-,?,-,-,4
 all,wire,26AWG,-,32AWG,-,4
 all,ratings,-,-,-,-,-
 all,contact_ohms,-,-,20mohm,-,B3
 all,withstand,-,250V,-,-,B3
-all,cycles,-,?,30x,-,B5
+all,cycles,-,-,30x,-,B5
 all,torque,-,-,-,-,-
 all,strip,-,-,-,-,-
 all,edge,-,-,-,-,-

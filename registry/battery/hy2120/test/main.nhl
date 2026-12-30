@@ -1,0 +1,200 @@
+// The circuit of its document, once with a load and once with a charger. One of the cells changes, the other one stays at 3.7 V.
+use passive
+use battery/fs8205a
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use battery/hy2120
+
+device Test {
+    net GND ground
+    net B111 7.4V
+    net T111
+    net P111 7.4V
+    u111: Hy2120(mpn: "HY2120-CB")
+    k111: Fs8205a
+    B111 -- r111: Res(100ohm) -- P111 -- u111.VDD
+    u111.VSS -- GND
+    u111.CS -- s111: Res(1kohm) -- T111
+    u111.OD -- k111.G1
+    u111.OC -- k111.G2
+    k111.S1 -- GND
+    k111.S2 -- T111
+    net M111 3.7V
+    M111 -- q111: Res(100ohm) -- u111.VC
+    net B112 7.4V
+    net T112
+    net P112 7.4V
+    u112: Hy2120(mpn: "HY2120-CB")
+    k112: Fs8205a
+    B112 -- r112: Res(100ohm) -- P112 -- u112.VDD
+    u112.VSS -- GND
+    u112.CS -- s112: Res(1kohm) -- T112
+    u112.OD -- k112.G1
+    u112.OC -- k112.G2
+    k112.S1 -- GND
+    k112.S2 -- T112
+    net M112 3.7V
+    M112 -- q112: Res(100ohm) -- u112.VC
+    net B121 7.4V
+    net T121
+    net P121 7.4V
+    u121: Hy2120(mpn: "HY2120-AB")
+    k121: Fs8205a
+    B121 -- r121: Res(100ohm) -- P121 -- u121.VDD
+    u121.VSS -- GND
+    u121.CS -- s121: Res(1kohm) -- T121
+    u121.OD -- k121.G1
+    u121.OC -- k121.G2
+    k121.S1 -- GND
+    k121.S2 -- T121
+    net M121 3.7V
+    M121 -- q121: Res(100ohm) -- u121.VC
+    net B122 7.4V
+    net T122
+    net P122 7.4V
+    u122: Hy2120(mpn: "HY2120-AB")
+    k122: Fs8205a
+    B122 -- r122: Res(100ohm) -- P122 -- u122.VDD
+    u122.VSS -- GND
+    u122.CS -- s122: Res(1kohm) -- T122
+    u122.OD -- k122.G1
+    u122.OC -- k122.G2
+    k122.S1 -- GND
+    k122.S2 -- T122
+    net M122 3.7V
+    M122 -- q122: Res(100ohm) -- u122.VC
+    harness {
+        a111: BenchSupply
+        a111.P -- M111
+        a111.N -- GND
+        b111: BenchSupply
+        b111.P -- B111
+        b111.N -- M111
+        a112: BenchSupply
+        a112.P -- M112
+        a112.N -- GND
+        b112: BenchSupply
+        b112.P -- B112
+        b112.N -- M112
+        l111: BenchLoad
+        l111.P -- B111
+        l111.N -- T111
+        c112: BenchSupply
+        o112: BenchOhms(500mohm)
+        c112.P -- o112.A
+        o112.B -- B112
+        c112.N -- T112
+        a121: BenchSupply
+        a121.P -- M121
+        a121.N -- GND
+        b121: BenchSupply
+        b121.P -- B121
+        b121.N -- M121
+        a122: BenchSupply
+        a122.P -- M122
+        a122.N -- GND
+        b122: BenchSupply
+        b122.P -- B122
+        b122.N -- M122
+        l121: BenchLoad
+        l121.P -- B121
+        l121.N -- T121
+        c122: BenchSupply
+        o122: BenchOhms(500mohm)
+        c122.P -- o122.A
+        o122.B -- B122
+        c122.N -- T122
+    }
+    board { test-points none }
+}
+
+// Below its limit it lets a current through and above it does not, until the load has gone; and it sleeps when a cell is empty.
+scenario discharged for 1200ms {
+    set a111.volts 3.7V
+    set b111.volts 3.7V
+    set a112.volts 3.7V
+    set b112.volts 3.7V
+    set c112.volts 7.4V
+    at 5ms set l111.amps 4.04A
+    expect volts u111.OD 4.06V.. from 5ms to 25ms
+    at 25ms set l111.amps 8.08A
+    expect volts u111.OD 4.06V.. from 25ms to 34ms
+    expect volts u111.OD ..0.3V from 37ms to 45ms
+    at 45ms set l111.amps 0A
+    expect volts u111.OD 4.06V.. from 50ms to 55ms
+    at 55ms set a111.volts 2.85V
+    expect volts u111.OD 4.06V.. from 55ms to 154ms
+    expect volts u111.OD ..0.3V from 172ms to 230ms
+    at 230ms set a111.volts 3.7V
+    expect volts u111.OD ..0.3V from 231ms to 250ms
+    expect current a111 -150nA..150nA from 240ms to 250ms
+    set a121.volts 3.7V
+    set b121.volts 3.7V
+    set a122.volts 3.7V
+    set b122.volts 3.7V
+    set c122.volts 7.4V
+    at 5ms set l121.amps 6.06A
+    expect volts u121.OD 3.22V.. from 5ms to 25ms
+    at 25ms set l121.amps 12.1A
+    expect volts u121.OD 3.22V.. from 25ms to 34ms
+    expect volts u121.OD ..0.3V from 37ms to 45ms
+    at 45ms set l121.amps 0A
+    expect volts u121.OD 3.22V.. from 50ms to 55ms
+    at 55ms set a121.volts 2.25V
+    expect volts u121.OD 3.22V.. from 55ms to 154ms
+    expect volts u121.OD ..0.3V from 172ms to 230ms
+    at 230ms set a121.volts 3.7V
+    expect volts u121.OD ..0.3V from 231ms to 250ms
+    expect current a121 -150nA..150nA from 240ms to 250ms
+}
+
+// It stops a charger at a full cell, and an empty one wakes it.
+scenario charged for 1435.5ms {
+    set a111.volts 3.7V
+    set b111.volts 3.7V
+    set a112.volts 3.7V
+    set b112.volts 3.7V
+    set c112.volts 7.4V
+    at 5ms set a112.volts 4.31V
+    at 5ms set c112.volts 8.08V
+    expect volts u112.OC 4.06V.. from 5ms to 905ms
+    expect volts u112.OC ..0.3V from 1056.5ms to 1215ms
+    at 1215ms set a112.volts 4.03V
+    expect volts u112.OC 4.06V.. from 1220ms to 1225ms
+    at 1225ms set a112.volts 2.85V
+    at 1225ms set c112.volts 6.6V
+    expect volts u112.OD 4.06V.. from 1225ms to 1324ms
+    expect volts u112.OD ..0.3V from 1342ms to 1400ms
+    at 1400ms set a112.volts 3.7V
+    at 1400ms set c112.volts 7.5V
+    expect volts u112.OD 4.06V.. from 1405ms to 1410ms
+    at 1410ms set c112.volts 13.21V
+    expect volts u112.OC 4.06V.. from 1410ms to 1416.3ms
+    expect volts u112.OC ..0.3V from 1418.85ms to 1425.5ms
+    at 1425.5ms set c112.volts 7.4V
+    expect volts u112.OC 4.06V.. from 1430.5ms to 1435.5ms
+    set a121.volts 3.7V
+    set b121.volts 3.7V
+    set a122.volts 3.7V
+    set b122.volts 3.7V
+    set c122.volts 7.4V
+    at 5ms set a122.volts 4.38V
+    at 5ms set c122.volts 8.15V
+    expect volts u122.OC 3.22V.. from 5ms to 905ms
+    expect volts u122.OC ..0.3V from 1056.5ms to 1215ms
+    at 1215ms set a122.volts 4.1V
+    expect volts u122.OC 3.22V.. from 1220ms to 1225ms
+    at 1225ms set a122.volts 2.25V
+    at 1225ms set c122.volts 6V
+    expect volts u122.OD 3.22V.. from 1225ms to 1324ms
+    expect volts u122.OD ..0.3V from 1342ms to 1400ms
+    at 1400ms set a122.volts 3.7V
+    at 1400ms set c122.volts 7.5V
+    expect volts u122.OD 3.22V.. from 1405ms to 1410ms
+    at 1410ms set c122.volts 13.21V
+    expect volts u122.OC 3.22V.. from 1410ms to 1416.3ms
+    expect volts u122.OC ..0.3V from 1418.85ms to 1425.5ms
+    at 1425.5ms set c122.volts 7.4V
+    expect volts u122.OC 3.22V.. from 1430.5ms to 1435.5ms
+}

@@ -28,6 +28,8 @@ fn copy(from: &Path, to: &Path) {
     }
 }
 
+/// On its way it is killed four times: while it plays, while it attacks, when the package is there without its test, and while it tests boards. It
+/// goes on each time where it was, and the factory gets the same as from one that nobody disturbed.
 #[test]
 fn from_nothing_to_an_order_and_back() {
     let dir = Dir::new("chain");
@@ -37,24 +39,41 @@ fn from_nothing_to_an_order_and_back() {
 
     // What was not verified is not ordered.
     assert_eq!(codes(&nihilo(&project, &["deploy"])), ["F040"]);
-    let cache = dir.0.join("cache");
+    let (cache, other) = (dir.0.join("cache"), dir.0.join("other"));
     let fab = || fine(nihilo_with(&project, &["fab"], &[("NIHILO_CACHE", cache.to_str().unwrap())]));
 
     // Whoever asks for the board alone sees it before anybody thinks of its test, and does not wait for a
     // long one.
     let mut out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
-    out.current_dir(&project).env("NIHILO_CACHE", dir.0.join("other")).args(["fab", "--draft"]);
+    out.current_dir(&project).env("NIHILO_CACHE", &other).args(["fab", "--draft"]);
     let out = out.output().unwrap();
     let [said, told] = [out.stderr, out.stdout].map(|b| String::from_utf8(b).unwrap());
     let at = |what: &str| said.find(what).unwrap_or_else(|| panic!("{what}: {said}"));
     assert!(at("board-top.png").max(at(" USD")) < at("a good board in the jig"), "{said}");
     assert!(told.contains("assembly mistakes") || told.contains("and `nihilo fab` does it"), "{told}");
     // Another computer writes the same but for the one field that says how long this one would take.
-    let answer = nihilo_with(&project, &["fab", "--draft"], &[("NIHILO_CACHE", dir.0.join("other").to_str().unwrap())]);
+    let answer = nihilo_with(&project, &["fab", "--draft"], &[("NIHILO_CACHE", other.to_str().unwrap())]);
     let result = &answer["result"];
     let why = result["no_coverage"].as_str();
     assert!(why.is_none_or(|why| why == "it takes long, and `nihilo fab` does it"), "{result}");
     assert_eq!(why.is_some(), result["host_seconds"].is_number(), "{result}");
+
+    // The compiled things lie there too, but results have one more directory: that of the program.
+    let kept = |kind: &str| {
+        let programs = std::fs::read_dir(cache.join(kind)).into_iter().flatten().flatten();
+        programs.map(|p| std::fs::read_dir(p.path()).unwrap().count()).sum::<usize>()
+    };
+    let killed_with = |kind: &str, some: usize| {
+        let mut early = started(&project, &["fab"], &[("NIHILO_CACHE", cache.to_str().unwrap())]);
+        while kept(kind) < some {
+            assert_eq!(early.try_wait().unwrap(), None, "over before {some} {kind} were kept");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        early.kill().unwrap();
+        early.wait().unwrap();
+    };
+    killed_with("runs", 1);
+    killed_with("attacks", 20);
 
     // What the test finds takes longest, and the board does not depend on it: whoever has no patience
     // for it has a board to order, and hears everywhere what it lacks.
@@ -74,6 +93,41 @@ fn from_nothing_to_an_order_and_back() {
     assert_eq!((codes(&ready), &ready["result"]["state"]), (vec!["F040"], &json!("waiting for a person")));
     assert_eq!(fine(nihilo(&project, &["view"]))["result"]["missing"], json!(["plan", "coverage"]));
 
+    killed_with("boards", 20);
+    assert_eq!((kept("coverage"), kept("redteam")), (0, 1));
+    let mut last = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    let last = last.current_dir(&project).env("NIHILO_CACHE", &cache).arg("fab").output().unwrap();
+    let told = String::from_utf8(last.stdout).unwrap();
+    assert!(last.status.success(), "{told}");
+    // What stays on the disk is told after it.
+    let line = told.lines().find(|l| l.contains(" boards laid out")).unwrap_or_else(|| panic!("{told}"));
+    let share = |what: &str| -> (usize, usize) {
+        let part = line.split([':', ',']).find_map(|p| p.trim().strip_suffix(what)).unwrap_or_else(|| panic!("{what}: {line}"));
+        let (known, of) = part.trim().split_once(" of ").unwrap();
+        (known.parse().unwrap(), of.parse().unwrap())
+    };
+    for all in ["scenarios", "boards laid out", "attacks"] {
+        assert_eq!(share(all).0, share(all).1, "{line}");
+    }
+    let (known, of) = share("boards in the test");
+    assert!(20 <= known && known < of, "{line}");
+
+    // On the other computer nobody kills it.
+    let calm = dir.0.join("calm");
+    std::fs::create_dir_all(&calm).unwrap();
+    fine(nihilo(&calm, &["init", "sentinel", "--from", "sentinel"]));
+    fine(nihilo_with(&calm.join("sentinel"), &["fab"], &[("NIHILO_CACHE", other.to_str().unwrap())]));
+    let [calm, killed] = [&calm.join("sentinel"), &project].map(|p| all_of(&p.join("build/fab")));
+    assert_eq!(calm.keys().collect::<Vec<_>>(), killed.keys().collect::<Vec<_>>());
+    let differ: Vec<_> = calm.iter().filter(|(path, bytes)| killed[*path] != **bytes).map(|(path, _)| path).collect();
+    assert!(differ.is_empty(), "{differ:?} differ");
+
+    // `sim` asks for the same with `--exact`, so each finds what the other has kept.
+    let sim = fine(nihilo_with(&project, &["sim", "--exact"], &[("NIHILO_CACHE", cache.to_str().unwrap())]));
+    let (runs, known) = (&sim["result"]["runs"], &sim["result"]["kept"]);
+    assert_eq!(runs.as_array().unwrap().len(), known.as_array().unwrap().len());
+    assert!(!known.as_array().unwrap().is_empty());
+
     let packed = fab();
     assert!(there.join("test/plan.json").exists());
     assert!(std::fs::read(there.join("electronics/sentinel-gerber.zip")).unwrap() == gerber, "another board");
@@ -83,6 +137,10 @@ fn from_nothing_to_an_order_and_back() {
     let draft = fine(nihilo_with(&project, &["fab", "--draft"], &env));
     assert!(draft["result"]["coverage"].as_f64().unwrap() > 0.2, "{draft}");
     assert_eq!(draft["result"]["coverage"], packed["result"]["coverage"]);
+    // And how warm the device makes its own thermometer, by scenario.
+    let warmth = &draft["result"]["own_warmth"][0];
+    let rises: Vec<f64> = warmth["rises"].as_array().unwrap().iter().map(|x| x["kelvin"].as_f64().unwrap()).collect();
+    assert!(warmth["part"] == "env" && rises.len() > 5 && rises.is_sorted() && rises[0] > 0.0 && rises[rises.len() - 1] < 10.0, "{warmth}");
 
     // A comment moves every place in the source and is nothing about the device: what took
     // minutes is known, and the factory gets the same.
@@ -207,65 +265,6 @@ fn all_of(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
         }
     }
     all
-}
-
-/// Killed while it plays, while it attacks and while it tests boards, it goes on each time where it was,
-/// and the factory gets the same as from one that nobody disturbed.
-#[test]
-fn whoever_is_killed_goes_on() {
-    let dir = Dir::new("killed");
-    let [calm, killed] = ["calm", "killed"].map(|name| {
-        let place = dir.0.join(name);
-        std::fs::create_dir_all(&place).unwrap();
-        fine(nihilo(&place, &["init", "sentinel", "--from", "sentinel"]));
-        (place.join("sentinel"), place.join("cache"))
-    });
-    fine(nihilo_with(&calm.0, &["fab"], &[("NIHILO_CACHE", calm.1.to_str().unwrap())]));
-
-    let (project, cache) = killed;
-    // The compiled things lie there too, but results have one more directory: that of the program.
-    let kept = |kind: &str| {
-        let programs = std::fs::read_dir(cache.join(kind)).into_iter().flatten().flatten();
-        programs.map(|p| std::fs::read_dir(p.path()).unwrap().count()).sum::<usize>()
-    };
-    for (kind, some) in [("runs", 1), ("attacks", 20), ("boards", 20)] {
-        let mut early = started(&project, &["fab"], &[("NIHILO_CACHE", cache.to_str().unwrap())]);
-        while kept(kind) < some {
-            assert_eq!(early.try_wait().unwrap(), None, "over before {some} {kind} were kept");
-            std::thread::sleep(Duration::from_millis(5));
-        }
-        early.kill().unwrap();
-        early.wait().unwrap();
-    }
-    assert_eq!((kept("coverage"), kept("redteam")), (0, 1));
-
-    let mut last = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
-    let last = last.current_dir(&project).env("NIHILO_CACHE", &cache).arg("fab").output().unwrap();
-    let told = String::from_utf8(last.stdout).unwrap();
-    assert!(last.status.success(), "{told}");
-    // What stays on the disk is told after it.
-    let line = told.lines().find(|l| l.contains(" boards laid out")).unwrap_or_else(|| panic!("{told}"));
-    let share = |what: &str| -> (usize, usize) {
-        let part = line.split([':', ',']).find_map(|p| p.trim().strip_suffix(what)).unwrap_or_else(|| panic!("{what}: {line}"));
-        let (known, of) = part.trim().split_once(" of ").unwrap();
-        (known.parse().unwrap(), of.parse().unwrap())
-    };
-    for all in ["scenarios", "boards laid out", "attacks"] {
-        assert_eq!(share(all).0, share(all).1, "{line}");
-    }
-    let (known, of) = share("boards in the test");
-    assert!(20 <= known && known < of, "{line}");
-
-    let [calm, killed] = [&calm.0, &project].map(|p| all_of(&p.join("build/fab")));
-    assert_eq!(calm.keys().collect::<Vec<_>>(), killed.keys().collect::<Vec<_>>());
-    let other: Vec<_> = calm.iter().filter(|(path, bytes)| killed[*path] != **bytes).map(|(path, _)| path).collect();
-    assert!(other.is_empty(), "{other:?} differ");
-
-    // `sim` asks for the same with `--exact`, so each finds what the other has kept.
-    let sim = fine(nihilo_with(&project, &["sim", "--exact"], &[("NIHILO_CACHE", cache.to_str().unwrap())]));
-    let (runs, known) = (&sim["result"]["runs"], &sim["result"]["kept"]);
-    assert_eq!(runs.as_array().unwrap().len(), known.as_array().unwrap().len());
-    assert!(!known.as_array().unwrap().is_empty());
 }
 
 /// A wrong size is said, not guessed at.

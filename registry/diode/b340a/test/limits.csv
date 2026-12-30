@@ -1,0 +1,9 @@
+# Diodes Incorporated, DS30891, revision 17 - 2, September 2015
+part,what,pin,low,high,page
+B340a,volts,,,40V,2
+B340a,amps,,,3.0A,2
+B340a,theta-ja,,,140C/W,2
+B340a,junction,,-55C,150C,2
+B340a,ambient,,,,-
+B340a,peak-amps,,,80A,2
+B340a,watts,,,850mW,2

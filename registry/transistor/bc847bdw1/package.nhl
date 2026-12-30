@@ -1,0 +1,78 @@
+package "1.0.0"
+brief "Two NPN, 45 V, 100 mA, hFE 200 to 450, SOT-363; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, BC846BDW1T1/D, revision 16, September,
+// 2026.
+part Bc847bdw1t1g {
+    class transistor
+    brief "BC847BDW1T1G, two NPN, 45 V, 100 mA, hFE 200 to 450, SOT-363"
+    pin 1 E2 passive required
+    pin 2 B2 passive required
+    pin 3 C1 passive required
+    pin 4 E1 passive required
+    pin 5 B1 passive required
+    pin 6 C2 passive required
+    stimulus gain 290 200..450 bench 200..450 "collector over base current of this piece, below the currents at which it drops"
+    stimulus gain2 290 200..450 bench 200..450 "collector over base current of this piece, below the currents at which it drops"
+    assumes "The capacitance at its base is what its transition frequency comes to."
+    assumes "At 10 uA its typical gain is 150; this one keeps that of larger currents."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        npn q1 c1 B1 E1 is 1.63e-14A bf gain br 2 vaf 100V cbe 611pF cbc 4.5pF
+        resistor rc1 C1 c1 ohms 5.35ohm
+        diode breaks1 B1 c1 is 1e-20A bv 50V
+        npn q2 c2 B2 E2 is 1.63e-14A bf gain2 br 2 vaf 100V cbe 611pF cbc 4.5pF
+        resistor rc2 C2 c2 ohms 5.35ohm
+        diode breaks2 B2 c2 is 1e-20A bv 50V
+    }
+    rating { watts 380mW; volts 45V; amps 100mA; base 6.0V; theta-ja 328C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "BC847BDW1T1G"; lcsc "C82368"
+        cpl 180deg guessed
+        price 0.0533USD; price 0.0418USD from 100; price 0.0361USD from 300
+        price 0.0318USD from 3000; price 0.0284USD from 6000; price 0.0266USD from 9000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/bc846bdw1t1-d.pdf"
+    }
+    footprint "SOT-363" {
+        dual 6 pitch 0.65mm span 1.84mm pad 0.66mm x 0.3mm rect
+        pin1 -1.75mm 0.65mm
+    }
+    body 1.25mm x 2mm x 1.1mm color "#202020"
+}
+
+part Bc847cdw1t1g {
+    class transistor
+    brief "BC847CDW1T1G, two NPN, 45 V, 100 mA, hFE 420 to 800, SOT-363"
+    pin 1 E2 passive required
+    pin 2 B2 passive required
+    pin 3 C1 passive required
+    pin 4 E1 passive required
+    pin 5 B1 passive required
+    pin 6 C2 passive required
+    stimulus gain 520 420..800 bench 420..800 "collector over base current of this piece, below the currents at which it drops"
+    stimulus gain2 520 420..800 bench 420..800 "collector over base current of this piece, below the currents at which it drops"
+    assumes "The capacitance at its base is what its transition frequency comes to."
+    assumes "At 10 uA its typical gain is 270; this one keeps that of larger currents."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        npn q1 c1 B1 E1 is 1.63e-14A bf gain br 2 vaf 100V cbe 611pF cbc 4.5pF
+        resistor rc1 C1 c1 ohms 5.36ohm
+        diode breaks1 B1 c1 is 1e-20A bv 50V
+        npn q2 c2 B2 E2 is 1.63e-14A bf gain2 br 2 vaf 100V cbe 611pF cbc 4.5pF
+        resistor rc2 C2 c2 ohms 5.36ohm
+        diode breaks2 B2 c2 is 1e-20A bv 50V
+    }
+    rating { watts 380mW; volts 45V; amps 100mA; base 6.0V; theta-ja 328C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "BC847CDW1T1G"; lcsc "C605313"
+        cpl 180deg guessed
+        price 0.0725USD; price 0.0609USD from 100; price 0.055USD from 300
+        price 0.0496USD from 3000; price 0.0461USD from 6000; price 0.0443USD from 9000
+        as-of "2026-10-20"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/bc846bdw1t1-d.pdf"
+    }
+    footprint "SOT-363" {
+        dual 6 pitch 0.65mm span 1.84mm pad 0.66mm x 0.3mm rect
+        pin1 -1.75mm 0.65mm
+    }
+    body 1.25mm x 2mm x 1.1mm color "#202020"
+}

@@ -1,0 +1,4 @@
+part,pad,name,kind
+all,1,VDD,power-in
+all,2,GND,ground
+all,3,OUTPUT,open-drain

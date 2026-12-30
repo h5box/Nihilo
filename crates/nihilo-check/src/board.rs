@@ -437,7 +437,11 @@ fn fixed(f: &Facts, out: &mut Diags) {
         let (d, there) = match b {
             Some(b) => {
                 data.insert(f.path(b).to_string(), room(b));
-                (Diag::error("C035", format!("{} and {} {clash}", f.path(a), f.path(b))).about(f.path(b)), spans(b))
+                let mut there = spans(b);
+                if clash == place::Clash::Through {
+                    there += &come_out(f, &placed, a, b);
+                }
+                (Diag::error("C035", format!("{} and {} {clash}", f.path(a), f.path(b))).about(f.path(b)), there)
             }
             None => (Diag::error("C035", format!("{} {clash}", f.path(a))), board(f.d, clash, &mut data)),
         };
@@ -461,6 +465,23 @@ fn fixed(f: &Facts, out: &mut Diags) {
         let inside = if let place::Shut::Inside(mm) = why { Some(mm) } else { None };
         out.push(f.about(Diag::error("C035", text), at.part).help(help).data(serde_json::json!({ "inside_mm": inside })));
     }
+}
+
+/// The holes of each of two parts that come out where the other stands.
+fn come_out(f: &Facts, placed: &[Placement], a: PartId, b: PartId) -> String {
+    let at = |id: PartId| placed.iter().find(|p| p.part == id).expect("only placed parts clash");
+    let near = 2.0 * place::excess_mm(&f.d.board);
+    let one = |(of, other): (PartId, PartId)| {
+        let stands = place::Footing::new(f.d, at(other)).room();
+        let pads = f.d.footprint(of).pads.iter().filter(|p| p.kind != PadKind::Smd).map(|p| (at(of).apply((p.x, p.y)), p.w.max(p.h) / 2.0));
+        let in_there = pads.filter(|((x, y), r)| {
+            let r = r + near;
+            x + r > stands.min.0 && x - r < stands.max.0 && y + r > stands.min.1 && y - r < stands.max.1
+        });
+        let all: Vec<String> = in_there.map(|((x, y), _)| format!("({x:.2}, {y:.2})")).collect();
+        (!all.is_empty()).then(|| format!("; {} has holes there at {} mm", f.path(of), all.join(", ")))
+    };
+    [(a, b), (b, a)].into_iter().filter_map(one).collect()
 }
 
 /// The largest rounding with which a part has room where it stands, in tenths of a millimetre, if only

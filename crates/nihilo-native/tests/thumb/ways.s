@@ -1,5 +1,6 @@
 @ What chooses the way through a program: everything the random part of thumb_steps.rs leaves out.
-@ It is entered at its start and left at its end. SMALL is defined for Armv6-M.
+@ It is entered at its start and left at its end. SMALL is defined for Armv6-M, and
+@ PLAIN for Armv7-M, which has neither the GE bits nor floating point.
         .syntax unified
         .thumb
         movs r4, #3
@@ -143,6 +144,7 @@ there:  cmp r0, r0
         lda r3, [r2]
 .endif
         ldr r4, [r2]
+.ifndef PLAIN
         ldr r0, =0xf80f0000
         msr apsr_nzcvqg, r0
         mrs r1, apsr
@@ -155,6 +157,7 @@ there:  cmp r0, r0
         vmsr fpscr, r0
         vmrs apsr_nzcv, fpscr
         vmrs r0, fpscr
+.endif
         ldr r0, [sp, #-32]!
         sub.w sp, sp, #7
         mov r0, sp

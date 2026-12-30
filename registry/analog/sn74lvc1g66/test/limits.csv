@@ -1,0 +1,16 @@
+# Texas Instruments, SCES323R, revision R, September 2025
+part,what,pin,low,high,page
+Sn74lvc1g66,absolute,A,-0.5V,5.5V,5
+Sn74lvc1g66,over-supply,A,,0.5V,5
+Sn74lvc1g66,max,A,,50mA,5
+Sn74lvc1g66,absolute,B,-0.5V,5.5V,5
+Sn74lvc1g66,over-supply,B,,0.5V,5
+Sn74lvc1g66,max,B,,50mA,5
+Sn74lvc1g66,absolute,C,-0.5V,6V,5
+Sn74lvc1g66,absolute,VCC,-0.5V,6V,5
+Sn74lvc1g66,operating,VCC,1.65V,5.5V,6
+Sn74lvc1g66,theta-ja,,,262C/W,6
+Sn74lvc1g66,junction,,,150C,5
+Sn74lvc1g66,ambient,,-40C,125C,6
+Sn74lvc1g66,esd-hbm,,,2000V,5
+Sn74lvc1g66,watts,,,,-

@@ -475,6 +475,15 @@ static void turned(nh_part *p, void *state, int index, double value) {
 }
 const nh_model motor = {.name = "motor", .power = power, .stimulus = turned};
 
+#elif defined ELEMENT_E
+
+static void looked(nh_part *p, void *state, int index, double value) {
+    (void)state, (void)index, (void)value;
+    nh_note(p, "amps %.9g %.9g %.9g %.9g", nh_amps(p, ELEMENT_E), nh_amps(p, ELEMENT_R), nh_amps(p, ELEMENT_L),
+            nh_amps(p, ELEMENT_D));
+}
+const nh_model push = {.name = "push", .stimulus = looked};
+
 #elif defined PARAM_FRAMES
 
 /* Each letter is a frame: left the letter, right what it lacks to 0xff, both in the uppermost of 24 bits. */

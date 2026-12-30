@@ -1,0 +1,6 @@
+# Sunon, D04121350G-01, revision 1, 04.26.2021
+part,what,pin,low,high,page
+Ee40101s1,operating,PLUS,,,-
+Ee40101s1,volts,,,13.8V,3
+Ee40101s1,amps,,,95mA,3
+Ee40101s1,ambient,,-10C,70C,3

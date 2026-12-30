@@ -151,6 +151,8 @@ struct Kept {
     tried: Tried,
     /// Degrees at the worst moment; torque and current as shares of what they were, root of the mean square over 10 ms.
     apart: BTreeMap<String, [f64; 3]>,
+    /// How `nihilo sim` plays the full servo; nothing here makes it.
+    alone: serde_json::Value,
 }
 
 /// N m from outside, from when to when.
@@ -259,7 +261,7 @@ int main(void) {{
 }}
 "
     );
-    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
+    let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
     let mut files: Vec<(&str, String)> = [ENGINE, MATH, SERVO].iter().flat_map(|f| f.iter()).map(|(n, t)| (*n, t.to_string())).collect();
     files.extend([("main.c", main), ("machine.c", bodies.table("machine")), ("servo.c", servo.table("servo"))]);
     let at = cc.directory(files).unwrap();
@@ -370,14 +372,16 @@ fn a_servo_in_a_few_numbers() {
     let after = (0.05 / STEP) as usize;
     let most = |f: fn(&Run) -> &Vec<f64>| good.iter().flat_map(|r| &f(r)[after..]).fold(0.0, |m: f64, x| m.max(x.abs()));
     let volts = good.iter().flat_map(|r| &r.volts[after..]).fold([f64::INFINITY, 0.0], |[a, b], v| [v.min(a), v.max(b)]);
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/arm6/hub/servo.json");
+    let old: Kept = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
     let kept = Kept {
         about: "The bus servo STS3215-C018 as the hub of examples/arm6 orders it, for watching: the values of registry/servo/sts3215 and of the registers that the hub writes, held against full runs by crates/nihilo-native/tests/servo_watched.rs. They never say that something passes.".into(),
         rotor: inertia(&runs[0].1.made),
         numbers: known(&runs[0].1.made, 330.0),
         tried: Tried { volts, speed: most(|r| &r.speed), torque: most(|r| &r.torque), around: [25.0, 40.0] },
         apart: far.into_iter().filter(|(n, _)| ["wave", "steps", "pushed"].contains(&n.as_str())).collect(),
+        alone: old.alone.clone(),
     };
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/arm6/hub/servo.json");
     if std::env::var_os("NIHILO_KEEP").is_some() {
         std::fs::write(&file, serde_json::to_string_pretty(&kept).unwrap() + "\n").unwrap();
     }

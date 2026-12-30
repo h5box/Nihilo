@@ -1,0 +1,81 @@
+// 1.8 V on one side, 5 V on the other. Each is pulled down in turn, then EN is at ground and side 2 low.
+use passive
+use world/bench-load
+use world/bench-supply
+use logic/pca9306
+
+device Test {
+    net VLOW 1.8V
+    net VHIGH 5V
+    net GND ground
+    u11: Pca9306
+    net EN11
+    u11.GND -- GND
+    u11.VREF1 -- VLOW
+    u11.VREF2 -- EN11
+    u11.EN -- EN11 -- r11: Res(200k) -- VHIGH
+    EN11 -- c11: Cap(100pF) -- GND
+    net A11_1
+    net B11_1
+    u11.SCL1 -- A11_1
+    u11.SCL2 -- B11_1 -- rb11_1: Res(2200) -- VHIGH
+    net A11_2
+    net B11_2
+    u11.SDA1 -- A11_2
+    u11.SDA2 -- B11_2 -- rb11_2: Res(2200) -- VHIGH
+    A11_1 -- ra11_1: Res(2200) -- VLOW
+    A11_2 -- ra11_2: Res(1M) -- GND
+    harness {
+        low: BenchSupply
+        low.P -- VLOW
+        low.N -- GND
+        high: BenchSupply
+        high.P -- VHIGH
+        high.N -- GND
+        off11: BenchLoad
+        off11.P -- EN11
+        off11.N -- GND
+        a11_1: BenchLoad
+        a11_1.P -- A11_1
+        a11_1.N -- GND
+        b11_1: BenchLoad
+        b11_1.P -- B11_1
+        b11_1.N -- GND
+        a11_2: BenchLoad
+        a11_2.P -- A11_2
+        a11_2.N -- GND
+        b11_2: BenchLoad
+        b11_2.P -- B11_2
+        b11_2.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario shifts for 7ms {
+    set low.volts 1.8V
+    set high.volts 5V
+    at 5ms set off11.shorted 1
+    at 1ms set a11_1.shorted 1
+    at 2ms set a11_1.shorted 0
+    at 3ms set b11_1.shorted 1
+    at 4ms set b11_1.shorted 0
+    at 6ms set b11_1.shorted 1
+    expect volts A11_1 1.75V..1.85V from 900us to 1ms
+    expect volts B11_1 4.95V..5.05V from 900us to 1ms
+    expect volts B11_1 ..27mV from 1.1ms to 2ms
+    expect volts A11_1 1.75V..1.85V from 2.9ms to 3ms
+    expect volts B11_1 4.95V..5.05V from 2.9ms to 3ms
+    expect volts A11_1 ..27mV from 3.1ms to 4ms
+    expect volts A11_1 1.75V..1.85V from 6.1ms to 7ms
+    at 1ms set a11_2.shorted 1
+    at 2ms set a11_2.shorted 0
+    at 3ms set b11_2.shorted 1
+    at 4ms set b11_2.shorted 0
+    at 6ms set b11_2.shorted 1
+    expect volts A11_2 1.4V..1.95V from 900us to 1ms
+    expect volts B11_2 4.95V..5.05V from 900us to 1ms
+    expect volts B11_2 ..27mV from 1.1ms to 2ms
+    expect volts A11_2 1.4V..1.95V from 2.9ms to 3ms
+    expect volts B11_2 4.95V..5.05V from 2.9ms to 3ms
+    expect volts A11_2 ..27mV from 3.1ms to 4ms
+}

@@ -60,15 +60,42 @@ const ONE_FACE: f64 = 0.9995;
 /// Supports are looked for in columns of this width.
 const CELL_MM: f64 = 1.0;
 
-/// The best way for a solid of filament, or as it is drawn if it bears a load: how strong it is across its layers was computed for that. None
+/// The best way for a solid of filament, the one that its source asks for with `down`, or as it is drawn if it bears a load: how strong it is across its layers was computed for that. None
 /// if no filament printer makes it, or none that has room for it.
 pub fn lay(spec: &SolidSpec, solid: &Solid) -> Result<Option<Laid>, Diag> {
-    let Some(room) = room(spec) else { return Ok(None) };
-    Ok(best(&solid.mesh(ERROR_MM)?, room, !spec.loads.is_empty()))
+    let Some(room) = room(spec) else {
+        if spec.down.is_some() {
+            let what = format!("{} is not printed from filament, so no side of it lies on the bed of a printer", spec.name);
+            return Err(Diag::error("M006", what).about(&spec.name).help("leave `down` away, or take a material that is, such as PLA"));
+        }
+        return Ok(None);
+    };
+    let up = match spec.down {
+        _ if !spec.loads.is_empty() => Some([0.0, 0.0, 1.0]),
+        Some((axis, forwards)) => Some([0, 1, 2].map(|i| {
+            if i != axis {
+                0.0
+            } else if forwards {
+                -1.0
+            } else {
+                1.0
+            }
+        })),
+        None => None,
+    };
+    let laid = best(&solid.mesh(ERROR_MM)?, room, up);
+    if laid.is_none() && spec.down.is_some() {
+        let [x, y, z] = room;
+        let what = format!("{} does not fit into a printer of {x} x {y} x {z} mm with the side down that `down` says", spec.name);
+        return Err(Diag::error("M006", what)
+            .about(&spec.name)
+            .help("take another side, or leave `down` away: the program then looks for a way"));
+    }
+    Ok(laid)
 }
 
-fn best(mesh: &Mesh, room_mm: [f64; 3], as_drawn: bool) -> Option<Laid> {
-    let up = if as_drawn { vec![[0.0, 0.0, 1.0]] } else { ups(mesh) };
+fn best(mesh: &Mesh, room_mm: [f64; 3], up: Option<V>) -> Option<Laid> {
+    let up = up.map_or_else(|| ups(mesh), |up| vec![up]);
     let volume = mesh.volume();
     let ways = up.into_iter().filter_map(|up| frame(mesh, up, room_mm)).map(|(pose, size)| {
         let laid = work(mesh, volume, pose, size);
@@ -267,7 +294,7 @@ mod tests {
         let walls = 0.84 * 2160.0 + 0.6 * 7200.0;
         assert!(close(laid.filament_mm3, walls + 0.17 * (17_400.0 - walls)), "{laid:?}");
         // As drawn, by hand: 3500 mm2 hang 30 mm above the bed, and the room below has sides of 280 mm around.
-        let drawn = best(&solid.mesh(0.02).unwrap(), ROOM, true).unwrap();
+        let drawn = best(&solid.mesh(0.02).unwrap(), ROOM, Some([0.0, 0.0, 1.0])).unwrap();
         assert!(
             close(drawn.hangs_mm2, 3500.0)
                 && close(drawn.supports_mm3, 0.029 * 105_000.0 + 0.77 * 8400.0 + 0.31 * 3500.0)
@@ -286,6 +313,28 @@ mod tests {
         for other in [SolidSpec { material: "PA12".into(), ..table() }, SolidSpec { made: Made::Milled, ..table() }] {
             assert_eq!(lay(&other, &solid).unwrap(), None);
         }
+    }
+
+    /// The source knows which side people look at: that one is not to be where the supports are.
+    #[test]
+    fn the_source_says_which_side_lies_down() {
+        let solid = build(&table()).unwrap();
+        let on = |down| lay(&SolidSpec { down: Some(down), ..table() }, &solid).unwrap().unwrap();
+        // As it is drawn, whatever that takes, and lying on a side of the plate.
+        assert_eq!((on((2, false)).pose.quat, on((2, false)).hangs_mm2.round()), (Pose::default().quat, 3500.0));
+        for (down, low) in [((2, true), [0.0, 0.0, 34.0]), ((0, true), [30.0, 0.0, 32.0]), ((1, false), [0.0, -30.0, 32.0])] {
+            let laid = on(down);
+            assert!(laid.pose.point(low)[2].abs() < 1e-9, "{down:?} {laid:?}");
+        }
+        assert_eq!(lay(&SolidSpec { down: Some((2, true)), ..table() }, &solid), lay(&table(), &solid));
+        // A mast that is longer than the printer is high lies askew, but does not stand.
+        let form = Form::Box { low: [0.0; 3], high: [8.0, 8.0, 280.0] };
+        let mast = SolidSpec { down: Some((2, false)), ..SolidSpec::new("Mast", "").add("mast", form, &[Pose::default()]) };
+        let wrong = lay(&mast, &build(&mast).unwrap()).unwrap_err();
+        assert_eq!(wrong.code, "M006");
+        let powder = SolidSpec { down: Some((2, false)), material: "PA12".into(), ..table() };
+        assert_eq!(lay(&powder, &solid).unwrap_err().code, "M006");
+        assert!(lay(&SolidSpec { down: None, ..mast.clone() }, &build(&mast).unwrap()).unwrap().is_some());
     }
 
     /// A rod of 320 mm goes into a printer of 300 x 250 only askew, and one longer than from corner to corner not at all.
@@ -316,7 +365,7 @@ mod tests {
             (table(), true, 5569.0, 16.51),
         ];
         for (spec, as_drawn, seconds, wants_cm3) in all {
-            let l = best(&build(&spec).unwrap().mesh(0.02).unwrap(), ROOM, as_drawn).unwrap();
+            let l = best(&build(&spec).unwrap().mesh(0.02).unwrap(), ROOM, as_drawn.then_some([0.0, 0.0, 1.0])).unwrap();
             let (cm3, name) = ((l.filament_mm3 + l.supports_mm3) / 1000.0, &spec.name);
             assert!((cm3 / wants_cm3 - 1.0).abs() < 0.15, "{name} {as_drawn}: {cm3} cm3 instead of {wants_cm3}");
             assert!((l.seconds / seconds - 1.0).abs() < 0.45, "{name} {as_drawn}: {} s instead of {seconds}", l.seconds);

@@ -250,10 +250,13 @@ void nh_pull(nh_part *p, int pin, nh_out pull);
 /* Logic level at the input cell, and the true voltage against ground. */
 bool nh_level(nh_part *p, int pin);
 double nh_volts(nh_part *p, int pin);
+/* Volts times seconds since the run began. The difference between two moments over the time between them is the mean,
+ * as a converter gives it that integrates for all of a conversion. */
+double nh_volt_seconds(nh_part *p, int pin);
 /* For a model that looks at a voltage again and again, though it is far from where anything would happen: asks for a
  * wake() when this pin has moved by so many V from where it is now. That wake() ends what was asked for all pins of the
- * part; one that nh_wake_at() has asked for does not. False: the circuit cannot tell, as the one of a whole board never
- * does, and the model has to go on looking. */
+ * part; one that nh_wake_at() has asked for does not. False: the circuit cannot tell, or shall not, as in `Exact`, and
+ * the model has to go on looking. */
 bool nh_call_when(nh_part *p, int pin, double volts);
 /* Whether the net of the pin leads to another pin. An input at which nothing is hangs between the levels. */
 bool nh_wired(const nh_part *p, int pin);
@@ -513,6 +516,8 @@ void nh_tune(nh_part *p, int param, double value);
 /* Moves such a parameter by so much from what it has from outside: from the design, the spread of its
  * kind or a fault in the part. With 0 it has exactly that again, which nh_tune() cannot give back. */
 void nh_lean(nh_part *p, int param, double by);
+/* What such a parameter has from outside, whatever the part has made of it. */
+double nh_given(nh_part *p, int param);
 
 /* A terminal shows one received byte to the outside world. A scenario can
  * `expect` a text from parts of the harness whose model calls this, in its own

@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS25947xx, 2.7V to 23V, 5.5A, 28mΩ True Reverse Current Blocking eFuse with Input Reverse Polarity Protection",-,-,-,-,1
+all,document,SLVSFC9C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,OCTOBER 2020 - REVISED MAY 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps25947.pdf,-,-,-,-,-
+all,sha256,8f96de389903091650d4f462dcfad3210071c3ae7093623a7978f34baf8a65b4,-,-,-,-,-
+all,pages,75,-,-,-,-,-
+all,number,TPS259474ARPWR,VQFN-HR-10,-40C..125C,reel 3000,-,68
+all,number,TPS259470ARPWR,VQFN-HR-10,-40C..125C,reel 3000,overload=limit,68
+all,number,TPS259472ARPWR,VQFN-HR-10,-40C..125C,reel 3000,overload=limit,68
+all,number,TPS259470LRPWR,VQFN-HR-10,-40C..125C,reel 3000,overload=limit after_fault=latch,68
+all,number,TPS259472LRPWR,VQFN-HR-10,-40C..125C,reel 3000,overload=limit after_fault=latch,68
+all,number,TPS259474LRPWR,VQFN-HR-10,-40C..125C,reel 3000,after_fault=latch,68

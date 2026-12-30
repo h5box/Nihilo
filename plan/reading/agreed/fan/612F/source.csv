@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,ebm-papst St. Georgen GmbH & Co. KG,-,-,-,-,1
+all,title,DC axial compact fan,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,2016-06-22,-,-,-,-,1
+all,address,https://img.ebmpapst.com/products/datasheets/DC-axial-fan-612F-ENU.pdf,-,-,-,-,-
+all,sha256,3c9054c5acf83b0cc9f32dadb0bb394cafcb63072c1ad78ae2c172be36489aed,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,612_F,60x60x15,-20C..70C,-,-,1

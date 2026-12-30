@@ -1,0 +1,26 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,DRV5055 Ratiometric Linear Hall-Effect Sensor,-,-,-,-,1
+all,document,SBAS640C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,June 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/drv5055.pdf,-,-,-,-,-
+all,sha256,015e2d6c8bfceaa9dea13ba856be0494023f34fb053a44779536540dce93a260,-,-,-,-,-
+all,pages,35,-,-,-,-,-
+all,number,DRV5055A1QDBZR,SOT-23-3,-40C..125C,reel 3000,-,22
+all,number,DRV5055A4QDBZR,SOT-23-3,-40C..125C,reel 3000,sensitivity=12.5mV/mT,23
+all,number,DRV5055A1QDBZT,SOT-23-3,-40C..125C,-,-,22
+all,number,DRV5055A2QDBZR,SOT-23-3,-40C..125C,reel 3000,sensitivity=50mV/mT,22
+all,number,DRV5055A2QDBZT,SOT-23-3,-40C..125C,-,sensitivity=50mV/mT,22
+all,number,DRV5055A3QDBZR,SOT-23-3,-40C..125C,reel 3000,sensitivity=25mV/mT,22
+all,number,DRV5055A3QDBZT,SOT-23-3,-40C..125C,-,sensitivity=25mV/mT,22
+all,number,DRV5055A4QDBZT,SOT-23-3,-40C..125C,-,sensitivity=12.5mV/mT,23
+all,number,DRV5055A8QDBZR,SOT-23-3,-40C..125C,reel 3000,sensitivity=66.6mV/mT,23
+all,number,DRV5055Z1QDBZR,SOT-23-3,-40C..125C,reel 3000,temperature_coefficient=0%/C,23
+all,number,DRV5055Z1QDBZT,SOT-23-3,-40C..125C,-,temperature_coefficient=0%/C,23
+all,number,DRV5055Z2QDBZR,SOT-23-3,-40C..125C,reel 3000,sensitivity=50mV/mT temperature_coefficient=0%/C,23
+all,number,DRV5055Z2QDBZT,SOT-23-3,-40C..125C,-,sensitivity=50mV/mT temperature_coefficient=0%/C,23
+all,number,DRV5055Z3QDBZR,SOT-23-3,-40C..125C,reel 3000,sensitivity=25mV/mT temperature_coefficient=0%/C,23
+all,number,DRV5055Z3QDBZT,SOT-23-3,-40C..125C,-,sensitivity=25mV/mT temperature_coefficient=0%/C,23
+all,number,DRV5055Z4QDBZR,SOT-23-3,-40C..125C,reel 3000,sensitivity=12.5mV/mT temperature_coefficient=0%/C,23
+all,number,DRV5055Z4QDBZT,SOT-23-3,-40C..125C,-,sensitivity=12.5mV/mT temperature_coefficient=0%/C,23

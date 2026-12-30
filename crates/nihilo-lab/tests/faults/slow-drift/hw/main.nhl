@@ -1,0 +1,55 @@
+// A voltage that creeps towards its limit and never gets there. With some faults it begins the same way and comes to something else.
+
+use passive
+use connector/header
+use rig
+
+device Creeps {
+    brief "Shows what a brake tells"
+
+    net OUT
+    net FEED 5V
+    net TIMER
+    net GND ground
+
+    plug: Header4
+    plug.P1 -- OUT
+    plug.P2 -- GND
+    plug.P3 -- TIMER
+    plug.P4 -- FEED
+    lines: Header4
+    OUT -- load: Res(1k) -- GND
+    OUT -- other: Res(10k) -- GND
+
+    // What the capacitor has kept is half gone 5 s after nobody fills it any more.
+    FEED -- rtimer: Res(1k) -- TIMER
+    TIMER -- kept: Cap(22uF) -- GND
+    TIMER -- bleed: Res(330k) -- GND
+    FEED -- rcool: Res(10k) -- lines.P1
+    FEED -- rswing: Res(10k) -- lines.P2
+    FEED -- raway: Res(10k) -- lines.P3
+
+    harness {
+        brake: Brake
+        brake.OUT -- plug.P1
+        brake.GND -- plug.P2
+        brake.TIMER -- plug.P3
+        brake.COOL -- lines.P1
+        brake.SWING -- lines.P2
+        brake.AWAY -- lines.P3
+        brake.FEED -- plug.P4
+    }
+
+    // From 1 V it has 2 V to go. It begins with 28 mV in 10 s, more than a hundredth of that, and is down to 20 mV after 21 s.
+    safety {
+        when set brake.asked 1 {
+            volts OUT ..3V mean of 20ms within 40ms
+        }
+    }
+}
+
+scenario asked for 600ms {
+    at 555ms set brake.asked 1
+    expect volts OUT 0.9V..1.1V from 561ms
+    expect volts TIMER 4.8V.. from 550ms
+}

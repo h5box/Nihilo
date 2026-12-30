@@ -147,7 +147,8 @@ typedef struct nh_ldo {
     double dropout_volts;
     double limit, shorted, per_volts; /* per_volts is 0 without foldback */
     double iq;
-    double ramp; /* 0..1, set for every step */
+    double per_waking; /* 1 / V from half of NH_IQ_VOLTS to where it can give all */
+    double ramp;       /* 0..1, set for every step */
 } nh_ldo;
 typedef struct nh_store {
     double farads, per_half, esr; /* per_half is 0 for a constant capacitance */
@@ -217,7 +218,9 @@ typedef struct nh_star {
 /* i = is (exp((v - rs i) / (n Vt)) - 1) */
 static inline nh_line nh_forward(const nh_junction *d, double v) {
     double z = d->shift + v * d->per_volt;
-    if (z < -40)
+    /* A small junction with next to no resistance is there at 0 V already: cut off there, its current would jump by all
+     * of `is`, and a pin that hangs on nothing but a clamp would find no rest. */
+    if (z < -40 && v * d->per_volt < -20)
         return (nh_line){0, -d->is};
     double w = nh_omega(z), g = w / (1 + w) * d->per_rs;
     return (nh_line){g, w * d->scale - d->is - g * v};
@@ -277,7 +280,7 @@ static inline nh_plane nh_channel(const nh_fet *m, double vgs, double vds, int *
 
 /* Output current of a regulator over vin and vout. Its straight pieces are joined
  * without rounding. */
-enum { NH_REG_OFF, NH_REG_ON, NH_REG_DROPOUT, NH_REG_LIMIT, NH_REG_FOLDED, NH_REG_SHORTED };
+enum { NH_REG_OFF, NH_REG_ON, NH_REG_DROPOUT, NH_REG_LIMIT, NH_REG_FOLDED, NH_REG_SHORTED, NH_REG_FAINT };
 static inline int nh_regulator_zone(const nh_ldo *l, double vin, double vout) {
     double i = (l->ramp * (l->volts + l->line * (vin - l->volts)) - vout) * l->per_out;
     int zone = NH_REG_ON;
@@ -288,13 +291,25 @@ static inline int nh_regulator_zone(const nh_ldo *l, double vin, double vout) {
     }
     double share = vout * l->per_volts; /* of the way from `shorted` to `limit` */
     if (l->per_volts == 0 || share > 1) {
-        if (l->limit < i)
+        if (l->limit < i) {
+            i = l->limit;
             zone = NH_REG_LIMIT;
+        }
     } else if (share < 0) {
-        if (l->shorted < i)
+        if (l->shorted < i) {
+            i = l->shorted;
             zone = NH_REG_SHORTED;
+        }
     } else if (l->shorted + (l->limit - l->shorted) * share < i) {
+        i = l->shorted + (l->limit - l->shorted) * share;
         zone = NH_REG_FOLDED;
+    }
+    /* Whatever its enable pin says: no chip that lives on its input conducts with so little, see nh_fade(). One that
+     * draws nothing there has a supply of its own. */
+    double faint = l->limit * (vin - NH_IQ_VOLTS / 2) * l->per_waking;
+    if (l->iq > 0 && faint < i) {
+        i = faint;
+        zone = NH_REG_FAINT;
     }
     return i > 0 ? zone : NH_REG_OFF;
 }
@@ -340,6 +355,8 @@ static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_
         return (nh_plane){0, (l->limit - l->shorted) * l->per_volts, l->shorted};
     case NH_REG_SHORTED:
         return (nh_plane){0, 0, l->shorted};
+    case NH_REG_FAINT:
+        return (nh_plane){l->limit * l->per_waking, 0, -l->limit * l->per_waking * NH_IQ_VOLTS / 2};
     default:
         return (nh_plane){0, 0, 0};
     }
@@ -623,6 +640,48 @@ static inline double nh_between(nh_tread *at, double goal, double amps) {
     return shut && (amps <= at->below || amps >= at->above) ? (at->below + at->above) / 2 : amps;
 }
 
+/* When the middle is so low in a period that the diode of a floating supply on it conducts, and by how much it lies
+ * below `low` then: while the lower one conducts, and while its diode has the current because neither does. Where
+ * nobody takes a mean that is always, and the middle shows it itself. */
+typedef struct nh_refill {
+    double low, dead;     /* shares of a period */
+    double drop, forward; /* V */
+} nh_refill;
+static inline nh_refill nh_refills(const nh_duo *l, double high, double amps) {
+    if (l->even == 0)
+        return (nh_refill){.low = 1};
+    nh_refill r = {.drop = l->ohms[1] * amps};
+    double half = high > 0 ? high * l->swing : 0, share = l->high;
+    if (l->hertz > 0 && high > 0) {
+        double at[2] = {amps - half, -amps - half};
+        nh_edge e[2] = {nh_hand_over(l, high, at[0], 0), nh_hand_over(l, high, at[1], 1)};
+        share += l->hertz * (l->gap + e[1].moves - e[0].moves);
+        for (int side = 0; side < 2; side++)
+            if ((at[side] > 0) == (side == 0)) {
+                r.dead += l->hertz * e[side].diode;
+                r.forward = nh_rise(&l->body[1], fabs(at[side]));
+            }
+    }
+    r.low = 1 - share - r.dead > 0 ? 1 - share - r.dead : 0;
+    return r;
+}
+/* What that diode carries on the mean, over the voltage that it would see with the middle at `low`. */
+static inline nh_line nh_filled(const nh_diode *d, const nh_refill *r, double v) {
+    nh_line low = nh_conduct(d, v + r->drop), dead = {0, 0};
+    if (r->dead > 0)
+        dead = nh_conduct(d, v + r->forward);
+    return (nh_line){r->low * low.g + r->dead * dead.g,
+                     r->low * (low.k + low.g * r->drop) + r->dead * (dead.k + dead.g * r->forward)};
+}
+
+/* and what turns into heat in it, W. */
+static inline double nh_filling(const nh_diode *d, const nh_refill *r, double v) {
+    double low = v + r->drop, dead = v + r->forward, watts = 0;
+    nh_line l = nh_conduct(d, low), f = nh_conduct(d, dead);
+    watts += r->low * low * (l.g * low + l.k);
+    return r->dead > 0 ? watts + r->dead * dead * (f.g * dead + f.k) : watts;
+}
+
 static inline nh_twin nh_pair(const nh_duo *l, double high, double middle, nh_tread *at) {
     if (l->even == 0)
         return (nh_twin){{0, 0, 0}, {0, 0, 0}};
@@ -814,6 +873,107 @@ static inline double nh_look(double was, double to) {
     return was * to < 0 ? 0 : to;
 }
 
+/* Numbers of a matrix that are not 0, row by row: those of row i begin at `from[i]`, each stands in column `at`. */
+typedef struct nh_sparse {
+    const int *from, *at;
+    const double *a, *b; /* what is straight, and what bends; or NULL */
+} nh_sparse;
+/* What `nh_answer` needs of a cluster that is solved: the factors of its matrix, and for each supply what a volt there
+ * pushes into each node, what a volt at each node and at each other supply draws from there, and what one at itself
+ * draws at once. `reach` are the nodes that a supply touches, itself or through pins, and those that are eliminated
+ * after one of these and because of it: what a volt there does to one of the others nobody asks. */
+typedef struct nh_answers {
+    int nodes, rails;
+    nh_sparse below, above, push, draw, direct, reach;
+    const double *own, *pivot;
+} nh_answers;
+/* What the solver of a cluster with few supplies writes out: how the current drawn from each supply answers its voltage
+ * at once, at the end of the step when the nodes have followed, and how it answers that of each other supply. */
+static inline void nh_answer(const nh_step *s, const nh_answers *a) {
+    int n = a->nodes, rails = a->rails;
+    double h[n];
+    for (int i = 0; i < n; i++)
+        h[i] = 0;
+    for (int r = 0; r < rails; r++) {
+        const int *from = a->reach.at + a->reach.from[r], *past = a->reach.at + a->reach.from[r + 1];
+        double once = a->own[r];
+        for (const int *i = from; i < past; i++) {
+            h[*i] = s->leads[*i * rails + r];
+            once += h[*i];
+        }
+        s->at_once[r] = once;
+        for (int e = a->push.from[r]; e < a->push.from[r + 1]; e++)
+            h[a->push.at[e]] = a->push.a[e] + h[a->push.at[e]];
+        for (const int *i = from; i < past; i++)
+            for (int e = a->below.from[*i]; e < a->below.from[*i + 1]; e++)
+                h[*i] -= a->below.a[e] * h[a->below.at[e]];
+        /* The others are touched by what the other supplies draw. */
+        for (int p = s->mutual ? n - 1 : (int)(past - from) - 1; p >= 0; p--) {
+            int i = s->mutual ? p : from[p];
+            for (int e = a->above.from[i]; e < a->above.from[i + 1]; e++)
+                h[i] -= a->above.a[e] * h[a->above.at[e]];
+            h[i] *= a->pivot[i];
+        }
+        int e = a->draw.from[r];
+        for (const int *i = from; i < past; i++) {
+            bool drawn = e < a->draw.from[r + 1] && a->draw.at[e] == *i;
+            double known = drawn ? a->draw.a[e] + a->draw.b[e] : 0;
+            e += drawn;
+            once += (known - s->leads[*i * rails + r]) * h[*i];
+        }
+        s->after[r] = once;
+        /* This one is the other of each of them. */
+        for (int o = 0; o < rails && s->mutual; o++) {
+            if (o == r)
+                continue;
+            double less = 0;
+            for (e = a->direct.from[o]; e < a->direct.from[o + 1]; e++)
+                if (a->direct.at[e] == r)
+                    less = less - a->direct.a[e] - a->direct.b[e];
+            e = a->draw.from[o];
+            for (int j = a->reach.from[o]; j < a->reach.from[o + 1]; j++) {
+                int i = a->reach.at[j];
+                bool drawn = e < a->draw.from[o + 1] && a->draw.at[e] == i;
+                double lead = s->leads[i * rails + o];
+                if (drawn)
+                    lead = lead - a->draw.a[e] - a->draw.b[e];
+                e += drawn;
+                if (lead != 0)
+                    less += lead * h[i];
+            }
+            s->mutual[o * rails + r] = less;
+        }
+        if (s->mutual)
+            for (int i = 0; i < n; i++)
+                h[i] = 0;
+        else
+            for (const int *i = from; i < past; i++)
+                h[*i] = 0;
+    }
+}
+
+/* Takes the matrix m of n nodes, row by row, apart, and solves it for `known`. What is left of m: above the diagonal
+ * the rows as they were taken from those below, and below it how often. */
+static inline void nh_take_apart(int n, double *m, double *pivot, double *known, double *volts) {
+    for (int p = 0; p < n; p++) {
+        const double *row = m + p * n;
+        pivot[p] = 1 / row[p];
+        for (int i = p + 1; i < n; i++) {
+            double *other = m + i * n, share = other[p] * pivot[p];
+            other[p] = share;
+            for (int j = p + 1; j < n; j++)
+                other[j] -= share * row[j];
+            known[i] -= share * known[p];
+        }
+    }
+    for (int p = n - 1; p >= 0; p--) {
+        double left = known[p];
+        for (int j = p + 1; j < n; j++)
+            left -= m[p * n + j] * volts[j];
+        volts[p] = left * pivot[p];
+    }
+}
+
 /* ----------------------------------------------------------------- tables */
 
 typedef enum {
@@ -873,6 +1033,7 @@ typedef struct nh_pair_def {
     int series[NH_CONTACTS];  /* those between the middle and its coil, of which one has to be closed, or -1 */
     int idle[2];              /* the meters NH_IDLE of the two, or -1 */
     int gauge[2];             /* and the gauges of their current, or -1 */
+    int boots;                /* the diode that charges a floating supply on their middle, or -1 */
 } nh_pair_def;
 
 /* Another transistor, diode or contact beside the first of its part, which has the same limits. */
@@ -885,6 +1046,11 @@ typedef struct nh_beside_def {
 typedef struct nh_gate_def {
     int element, items, links, pins, anchors;
 } nh_gate_def;
+
+/* A field-effect transistor of the board that is no part of a chip, and which element of its part it is. */
+typedef struct nh_strain_def {
+    int element, index;
+} nh_strain_def;
 
 /* Two transistors one above the other between a supply and ground, whoever drives them. */
 typedef struct nh_stack_def {
@@ -951,6 +1117,7 @@ typedef struct nh_cluster_def {
     double still;  /* V, NH_STILL or less where a pin tells smaller voltages apart */
     int stacks, stack_count;
     int gates, gate_count;
+    int strains, strain_count;
 } nh_cluster_def;
 
 /* Something that switches when a voltage crosses a level: an input cell, the
@@ -1032,13 +1199,14 @@ typedef struct nh_tap_def {
 typedef struct nh_circuit_def {
     int positions, clusters, supplies, elements, cards, stores, meters, gauges, ties, watches, pins, loads, nets, parts,
         taps;
-    int params, regulators, legs, pairs, besides, stacks, gates, motors, batteries, modals, terms;
+    int params, regulators, legs, pairs, besides, stacks, gates, strains, motors, batteries, modals, terms;
     const nh_cluster_def *cluster;
     const nh_element_def *element;
     const nh_pair_def *pair;
     const nh_beside_def *beside;
     const nh_stack_def *stack;
     const nh_gate_def *gate;
+    const nh_strain_def *strain;
     const int *gate_items;
     const nh_meter_def *meter;
     const nh_gauge_def *gauge;

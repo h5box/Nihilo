@@ -14,13 +14,13 @@ use crate::joints;
 use crate::number::Numbers;
 use crate::run::{At, run_while};
 use crate::session::{RunOptions, Session, SessionOptions};
-use nihilo_ir::machine::{Cable, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, StopId, UnitId, Wire};
+use nihilo_ir::machine::{Cable, CableEnd, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, StopId, UnitId, Wire};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
     Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, End, Expect, Expectation, Fidelity, Fight, FirmwareSpec,
     Limits, Misused, Net, NetId, NetKind, NetStress, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction,
-    PinKind, PinRef, PinStress, Quantity, Range, Ratings, Read, Readings, Scenario, SimReport, Sourcing, Step, StimulusDef, Unit, Warmth,
-    Wear, format_si,
+    PinKind, PinRef, PinStress, Quantity, Range, Ratings, Read, Readings, Scenario, SimReport, Sourcing, Step, StimulusDef, Strain, Unit,
+    Warmth, Wear, format_si,
 };
 use nihilo_lang::Project;
 use nihilo_motion::film::Film;
@@ -102,20 +102,20 @@ fn henries_per_metre(w: &Wire) -> f64 {
     MU_PI * ((diameter + 2.0 * INSULATION_MM) / diameter).acosh_()
 }
 
-fn is_ground(m: &Machine, (unit, part): (UnitId, PartId), pin: usize) -> bool {
-    let d = m.design(unit);
-    d.parts[part].pins[pin] == Some(d.ground)
+fn is_ground(m: &Machine, end: &CableEnd, at: PinRef) -> bool {
+    let d = m.design(end.unit);
+    d.parts[at.part].pins[at.pin] == Some(d.ground)
 }
 
 /// Whether a wire joins the grounds of two units.
 fn joins_grounds(m: &Machine, c: &Cable, w: &Wire) -> bool {
-    is_ground(m, c.from, w.from) && is_ground(m, c.to, w.to)
+    is_ground(m, &c.from, w.from) && is_ground(m, &c.to, w.to)
 }
 
 fn is_supply(m: &Machine, c: &Cable, w: &Wire) -> bool {
-    [(c.from, w.from), (c.to, w.to)].into_iter().any(|((unit, part), pin)| {
-        let d = m.design(unit);
-        d.parts[part].pins[pin].is_some_and(|n| d.nets[n].kind == NetKind::Power)
+    [(&c.from, w.from), (&c.to, w.to)].into_iter().any(|(end, at)| {
+        let d = m.design(end.unit);
+        d.parts[at.part].pins[at.pin].is_some_and(|n| d.nets[n].kind == NetKind::Power)
     })
 }
 
@@ -129,7 +129,7 @@ fn islands(m: &Machine, cut: &BTreeSet<(CableId, usize)>) -> Vec<UnitId> {
     let mut first: Vec<UnitId> = (0..m.units.len()).collect();
     for (id, c) in m.cables.iter().enumerate() {
         let joined = c.wires.iter().enumerate().any(|(i, w)| joins_grounds(m, c, w) && !cut.contains(&(id, i)));
-        let (a, b) = (first[c.from.0], first[c.to.0]);
+        let (a, b) = (first[c.from.unit], first[c.to.unit]);
         if joined && a != b {
             first.iter_mut().filter(|u| **u == a.max(b)).for_each(|u| *u = a.min(b));
         }
@@ -230,7 +230,7 @@ impl Builder<'_> {
         let first_supply = first_supply.map_or(String::new(), |i| format!("w{i}"));
         for (i, w) in c.wires.iter().enumerate().filter(|(_, w)| !joins_grounds(m, c, w)) {
             let first = pins.len();
-            for ((unit, part), pin, side) in [(c.from, w.from, "from"), (c.to, w.to, "to")] {
+            for (unit, PinRef { part, pin }, side) in [(c.from.unit, w.from, "from"), (c.to.unit, w.to, "to")] {
                 let Some(part) = self.parts[unit][part] else {
                     let text = format!("cable `{}` ends at a part that is not there", c.name);
                     return Err(wrong(text).at_opt(c.origin.as_ref()));
@@ -286,11 +286,13 @@ impl Builder<'_> {
             plug: None,
             plug_pins: Vec::new(),
             plug_varies: None,
+            analog: Vec::new(),
             mass_g: None,
             forgets: None,
             assumes: Vec::new(),
             fails: Vec::new(),
             tells_temperature: false,
+            lens: None,
             pins,
             ports: Vec::new(),
             functions: Vec::new(),
@@ -357,6 +359,11 @@ impl Whole {
         Ok(Whole { machine: m.clone(), design, project, parts, nets, cables })
     }
 
+    /// All its boards with their circuits in the small form, see [`crate::small`]. Only `scenario()` can be played with it.
+    #[doc(hidden)]
+    pub fn small(&self, firmware: &[Firmware]) -> Result<Image, Diags> {
+        crate::small::build(&self.project, &self.design, firmware)
+    }
     pub fn part(&self, unit: UnitId, part: PartId) -> Option<PartId> {
         self.parts[unit][part]
     }
@@ -394,6 +401,7 @@ impl Whole {
             readings: n.readings.iter().filter_map(|r| Some(Readings { pin: pin(r.pin)?, codes: r.codes.clone() })).collect(),
             events: n.events.clone(),
             unread: n.unread,
+            strains: n.strains.iter().filter_map(|s| Some(Strain { part: own[s.part]?, ..*s })).collect(),
             worn: n.worn.iter().filter_map(|w| Some(Wear { part: own[w.part]?, ..*w })).collect(),
             ..NodeReport::default()
         };
@@ -466,7 +474,7 @@ impl Whole {
                 d.pin_path(to),
                 format_si(margin.max(0.0), Unit::Volt)
             );
-            let cable = m.cables.iter().find(|c| [c.from.0, c.to.0].iter().any(|u| m.units[*u].name == unit(from)));
+            let cable = m.cables.iter().find(|c| [c.from.unit, c.to.unit].iter().any(|u| m.units[*u].name == unit(from)));
             out.push(Diag::warning("S019", text).at_opt(cable.and_then(|c| c.origin.as_ref())).about(d.pin_path(to)).help(
                 "thicker or more ground wires, a shorter cable, or a pair of wires for the signal: RS-485 bears 7 V, CAN 2 V below ground",
             ));
@@ -489,7 +497,7 @@ impl Whole {
                 }
                 above[unit] = Some((start, volts));
                 for (c, shift) in m.cables.iter().zip(shifts).filter(|(c, _)| c.wires.iter().any(|w| joins_grounds(m, c, w))) {
-                    let ways = [(c.from.0, c.to.0, volts + shift), (c.to.0, c.from.0, volts - shift)];
+                    let ways = [(c.from.unit, c.to.unit, volts + shift), (c.to.unit, c.from.unit, volts - shift)];
                     todo.extend(ways.into_iter().filter(|w| w.0 == unit).map(|w| (w.1, w.2)));
                 }
             }
@@ -538,7 +546,9 @@ impl Whole {
             chain: None,
             judge: false,
             seldom: None,
+            air: Vec::new(),
             steps,
+            cuts: Vec::new(),
             expects: expects.collect::<Result<_, _>>()?,
             origin: sc.origin.clone(),
         })
@@ -587,6 +597,12 @@ impl Whole {
                 let s = &self.machine.stops[*stop];
                 Action::Set { part: self.there(s.unit, s.part)?, stimulus: "pressed".into(), value: 1.0, over: 0.0 }
             }
+            // Its `Send` stands beside it.
+            MachineAction::Go { .. } if self.machine.commands.is_some() => return Ok(None),
+            MachineAction::Go { .. } | MachineAction::Follow { .. } | MachineAction::LetGo => {
+                let text = "no board hears what this scenario orders its joints to do";
+                return Err(wrong(text).help("`commands hub/pc \"go {elbow}\\n\"` in the machine says how one does; without boards `nihilo sim` moves it with joints of a few numbers"));
+            }
             MachineAction::Block { .. }
             | MachineAction::Release { .. }
             | MachineAction::Load { .. }
@@ -627,7 +643,7 @@ impl Whole {
             let ground = islands(m, &cut);
             let mut now = BTreeSet::new();
             for (id, c) in m.cables.iter().enumerate() {
-                let apart = at_first[c.from.0] == at_first[c.to.0] && ground[c.from.0] != ground[c.to.0];
+                let apart = at_first[c.from.unit] == at_first[c.to.unit] && ground[c.from.unit] != ground[c.to.unit];
                 let others = c.wires.iter().enumerate().filter(|(_, w)| !joins_grounds(m, c, w)).map(|(i, _)| (id, i));
                 now.extend(others.filter(|w| apart || cut.contains(w)));
             }
@@ -659,6 +675,8 @@ impl Whole {
         let mut check = check.clone();
         match &mut check {
             Expectation::Received { part, .. }
+            | Expectation::Stays { part, .. }
+            | Expectation::Blinks { part, .. }
             | Expectation::NotReceived { part, .. }
             | Expectation::Fault { part, .. }
             | Expectation::Amps { part, .. }

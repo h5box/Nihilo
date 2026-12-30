@@ -1,0 +1,90 @@
+package "1.0.0"
+brief "One comparator, open drain, 2.2 V to 36 V, SOT-23-5; and 1 more"
+
+use model/comparator
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBOS589D, revision D, JUNE
+// 2015.
+part Tlv1701aidbvr {
+    class other
+    brief "TLV1701AIDBVR, one comparator, open drain, 2.2 V to 36 V, SOT-23-5"
+    pin 1 IN1P analog supply VCC absolute -0.3V.. over-supply 0.5V leakage 5nA
+    pin 2 GND ground
+    pin 3 IN1N analog supply VCC absolute -0.3V.. over-supply 0.5V leakage 5nA
+    pin 4 OUT1 open-drain drive 225ohm  max 4mA
+    pin 5 VCC power-in draws 100uA operating 2.2V..36V absolute ..40V
+    param slow time 560ns
+    param fast time 560ns
+    param plenty voltage 50mV
+    param headroom voltage 0V
+    param inside voltage 0V
+    param quiet current 55uA
+    stimulus offset 0V -5.5mV..5.5mV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    assumes "All comparators of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C."
+    assumes "The delay is the longer one of both edges. A jump at an input that has been at rest may be seen up to 5 us later than that where the circuit cannot tell when a voltage moves."
+    assumes "The document has its delay with 100 mV; with less it takes longer, here it does not."
+    assumes "Its lower supply is at ground here, where the document allows it to be below."
+    assumes "The document names no highest voltage for its output."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    behavior "model/comparator/comparator.c" { symbol comparator_model; supply VCC on 2.09V off 1.98V }
+    rating { watts 0.53W; theta-ja 233.1C/W; theta-jb 60.6C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TLV1701AIDBVR"; lcsc "C130035"
+        cpl 180deg guessed
+        price 0.9524USD; price 0.7737USD from 10; price 0.6852USD from 30
+        price 0.5967USD from 100; price 0.5442USD from 500; price 0.5164USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tlv1701.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
+
+part Tlv1702aidgkr {
+    class other
+    brief "TLV1702AIDGKR, two comparators, open drain, 2.2 V to 36 V, VSSOP-8"
+    pin 1 OUTA open-drain drive 225ohm  max 4mA
+    pin 2 INAN analog supply VCC absolute -0.3V.. over-supply 0.5V leakage 5nA
+    pin 3 INAP analog supply VCC absolute -0.3V.. over-supply 0.5V leakage 5nA
+    pin 4 GND ground
+    pin 5 INBP analog supply VCC absolute -0.3V.. over-supply 0.5V leakage 5nA
+    pin 6 INBN analog supply VCC absolute -0.3V.. over-supply 0.5V leakage 5nA
+    pin 7 OUTB open-drain drive 225ohm  max 4mA
+    pin 8 VCC power-in draws 200uA operating 2.2V..36V absolute ..40V
+    param slow time 560ns
+    param fast time 560ns
+    param plenty voltage 50mV
+    param headroom voltage 0V
+    param inside voltage 0V
+    param quiet current 110uA
+    stimulus offset 0V -5.5mV..5.5mV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    assumes "All comparators of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C."
+    assumes "The delay is the longer one of both edges. A jump at an input that has been at rest may be seen up to 5 us later than that where the circuit cannot tell when a voltage moves."
+    assumes "The document has its delay with 100 mV; with less it takes longer, here it does not."
+    assumes "Its lower supply is at ground here, where the document allows it to be below."
+    assumes "The document names no highest voltage for its output."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    behavior "model/comparator/comparator.c" { symbol comparator_model; supply VCC on 2.09V off 1.98V }
+    rating { watts 0.62W; theta-ja 199C/W; theta-jb 120.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TLV1702AIDGKR"; lcsc "C2870937"
+        cpl 270deg guessed
+        price 1.1048USD; price 0.9196USD from 10; price 0.7475USD from 30
+        price 0.6327USD from 100; price 0.5819USD from 500; price 0.559USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv1701.pdf"
+    }
+    footprint "VSSOP-8" {
+        dual 8 pitch 0.65mm span 4.4mm pad 1.4mm x 0.45mm rect
+        pin1 -3.4mm 0.975mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

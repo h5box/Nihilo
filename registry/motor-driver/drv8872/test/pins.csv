@@ -1,0 +1,10 @@
+part,pad,name,kind
+Drv8872,1,GND,ground
+Drv8872,2,IN2,input
+Drv8872,3,IN1,input
+Drv8872,4,nFAULT,open-drain
+Drv8872,5,VM,power-in
+Drv8872,6,OUT1,passive
+Drv8872,7,ISEN,passive
+Drv8872,8,OUT2,passive
+Drv8872,EP,EP,ground

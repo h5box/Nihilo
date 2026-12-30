@@ -1,0 +1,55 @@
+// It comes on with its slope, carries its rated current, and is switched off.
+use passive
+use world/bench-supply
+use world/bench-load
+use power/tps22965
+
+device Test {
+    net GND ground
+    net V11 5V
+    net O11
+    u11: Tps22965
+    u11.VIN -- V11
+    u11.VOUT -- O11
+    O11 -- c11: Cap(1uF, volts: 50V) -- GND
+    u11.GND -- GND
+    net B11 5V
+    u11.VBIAS -- B11
+    net ON11 3.3V
+    u11.ON -- ON11
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+        q11: BenchSupply
+        q11.P -- B11
+        q11.N -- GND
+        e11: BenchSupply
+        e11.P -- ON11
+        e11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario switches for 46ms {
+    set q11.volts 5V
+    set s11.volts 5V
+    set e11.volts 0V
+    at 2ms set e11.volts 3.3V
+    expect volts O11 -10mV..500mV from 1ms to 2ms
+    expect volts O11 1.9V..3.1V from 3.2158125ms to 3.2654375ms
+    expect current q11 45uA..55.1uA from 8.9775ms to 9.9775ms
+    at 9.9775ms set a11.amps 6A
+    expect volts O11 4.59622V..4.61178V from 11.9775ms to 13.9775ms
+    at 13.9775ms set a11.amps 0A
+    at 15.9775ms set e11.volts 0V
+    expect current q11 1.8uA..2.002uA from 33.9775ms to 35.9775ms
+    at 35.9775ms set e11.volts 3.3V
+    expect volts O11 4.9V.. from 41.203125ms to 42.203125ms
+    at 42.203125ms set q11.volts 0V
+    at 42.203125ms set a11.amps 10mA
+    expect volts O11 ..0.1V from 44.203125ms to 45.203125ms
+}

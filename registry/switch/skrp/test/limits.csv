@@ -1,0 +1,5 @@
+# Alps Alpine, KRP-701, 201707
+part,what,pin,low,high,page
+Skrp,volts,,,16V,1
+Skrp,amps,,,50mA,1
+Skrp,ambient,,-40C,90C,1

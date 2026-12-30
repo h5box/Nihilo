@@ -1,0 +1,52 @@
+// Every address, with inputs 10 mV beyond their levels.
+use passive
+use world/bench-supply
+use analog/ts5a23157
+
+device Test {
+    net GND ground
+    net V11 4.5V
+    u11: Ts5a23157
+    u11.VCC -- V11
+    u11.GND -- GND
+    net IN1_11
+    u11.IN1 -- IN1_11
+    net IN2_11
+    u11.IN2 -- IN2_11
+    net O11_1
+    u11.COM1 -- O11_1 -- l11_1: Res(330ohm) -- GND
+    V11 -- r11_00: Res(1kohm) -- u11.NC1
+    V11 -- r11_01: Res(680ohm) -- u11.NO1
+    net O11_2
+    u11.COM2 -- O11_2 -- l11_2: Res(330ohm) -- GND
+    V11 -- r11_10: Res(1kohm) -- u11.NC2
+    V11 -- r11_11: Res(680ohm) -- u11.NO2
+    harness {
+        v11: BenchSupply
+        v11.P -- V11
+        v11.N -- GND
+        cIN1_11: BenchSupply
+        cIN1_11.P -- IN1_11
+        cIN1_11.N -- GND
+        cIN2_11: BenchSupply
+        cIN2_11.P -- IN2_11
+        cIN2_11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario chooses for 4ms {
+    set v11.volts 4.5V
+    at 1ms set cIN1_11.volts 1.31V
+    at 1ms set cIN2_11.volts 1.31V
+    expect volts O11_1 1.0969V..1.1112V from 1.1ms to 1.9ms
+    expect volts O11_2 1.0969V..1.1112V from 1.1ms to 1.9ms
+    at 2ms set cIN1_11.volts 3.189V
+    at 2ms set cIN2_11.volts 1.31V
+    expect volts O11_1 1.4416V..1.4559V from 2.1ms to 2.9ms
+    expect volts O11_2 1.0969V..1.1112V from 2.1ms to 2.9ms
+    at 3ms set cIN1_11.volts 1.31V
+    at 3ms set cIN2_11.volts 3.189V
+    expect volts O11_1 1.0969V..1.1112V from 3.1ms to 3.9ms
+    expect volts O11_2 1.4416V..1.4559V from 3.1ms to 3.9ms
+}

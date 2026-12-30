@@ -1,0 +1,9 @@
+# onsemi, MBR20100CT/D, revision 1, January, 2015
+part,what,pin,low,high,page
+Mbr20100ct,volts,,,100V,2
+Mbr20100ct,amps,,,10A,2
+Mbr20100ct,theta-ja,,,60C/W,2
+Mbr20100ct,junction,,-65C,175C,2
+Mbr20100ct,ambient,,,,-
+Mbr20100ct,peak-amps,,,150A,2
+Mbr20100ct,watts,,,,-

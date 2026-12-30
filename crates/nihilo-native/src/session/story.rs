@@ -32,6 +32,8 @@ const COLOR: u8 = 7;
 const COLOR_THROUGHOUT: u8 = 8;
 const WARMTH: u8 = 9;
 const BUSY: u8 = 10;
+const STAYS: u8 = 11;
+const BLINKS: u8 = 12;
 
 /// What happens to a device, without its time.
 pub struct Step<'a> {
@@ -69,6 +71,10 @@ impl Known {
 
     /// The request that begins a scenario.
     pub fn scenario(&self, sc: &Scenario, o: &RunOptions, look_every: u64, moves: &Moves) -> Result<Writer, Diag> {
+        if let Some(c) = sc.cuts.first() {
+            // Whoever plays it has to take `Design::torn_apart`.
+            return Err(wrong(format!("a pin comes off at {} s, and this program has no switch for that", c.at)));
+        }
         let mut w = Writer::default();
         w.u64(picoseconds(sc.duration).ok_or_else(|| wrong(format!("a scenario of {} s", sc.duration)))?);
         w.f64(self.celsius(sc.ambient_c)?);
@@ -165,15 +171,17 @@ impl Known {
             let c = Check { kind, index, from: time(from)?, to: time(to)?, low: 0.0, high: 0.0, text };
             if text.is_empty() { Err(wrong("an empty text is always there")) } else { Ok(c) }
         };
-        // At the end, or from the start until some moment.
-        let looks = |kind, index, by: Option<f64>, (low, high)| {
+        // At the end, or until some moment.
+        let looks = |kind, index, from: f64, by: Option<f64>, (low, high)| {
             let to = time(by.unwrap_or(duration))?;
-            Ok(Check { kind, index, from: if by.is_some() { 0 } else { to }, to, low, high, text: "" })
+            Ok(Check { kind, index, from: if by.is_some() { time(from)? } else { to }, to, low, high, text: "" })
         };
         let codes = |r: &Colors| (r.min.code().into(), r.max.code().into());
         match &e.check {
             Expectation::Received { part, text: t, from, by } => text(RECEIVED, *part, t, *from, *by),
             Expectation::NotReceived { part, text: t, from, to } => text(NEVER_RECEIVED, *part, t, *from, *to),
+            Expectation::Stays { part, text: t, from, to } => text(STAYS, *part, t, *from, *to),
+            Expectation::Blinks { part, from, to, .. } => window(BLINKS, self.display(*part)?, *from, *to),
             Expectation::Fault { .. } => Err(wrong("a fault is not watched by the runtime")),
             Expectation::Volts { net, from, to, .. } => window(VOLTS, self.net(*net)?, *from, *to),
             Expectation::Amps { part, from, to, .. } => window(AMPS, self.part(*part)?, *from, *to),
@@ -185,11 +193,11 @@ impl Known {
             Expectation::Frequency { net, from, to, .. } | Expectation::Pulses { net, from, to, .. } => {
                 window(EDGES, self.net(*net)?, *from, *to)
             }
-            Expectation::Lit { part, range, by } => looks(LIT, self.display(*part)?, *by, (range.min, range.max)),
+            Expectation::Lit { part, range, from, by } => looks(LIT, self.display(*part)?, *from, *by, (range.min, range.max)),
             Expectation::LitThroughout { part, range, from, to } => {
                 Ok(Check { low: range.min, high: range.max, ..window(LIT_THROUGHOUT, self.display(*part)?, *from, *to)? })
             }
-            Expectation::Color { part, range, by } => looks(COLOR, self.display(*part)?, *by, codes(range)),
+            Expectation::Color { part, range, from, by } => looks(COLOR, self.display(*part)?, *from, *by, codes(range)),
             Expectation::ColorThroughout { part, range, from, to } => {
                 let (low, high) = codes(range);
                 Ok(Check { low, high, ..window(COLOR_THROUGHOUT, self.display(*part)?, *from, *to)? })
@@ -310,6 +318,11 @@ impl Outcome {
             }
             Expectation::Fault { .. } => (false, "not looked for".into()),
             Expectation::NotReceived { .. } => (!decided, if decided { when } else { "not received".into() }),
+            Expectation::Stays { .. } if decided => (false, format!("not there {when}")),
+            Expectation::Stays { .. } if self.held => (true, "always there".into()),
+            Expectation::Stays { .. } => (false, "not reached".into()),
+            Expectation::Blinks { .. } if self.b == 0.0 => (false, "not reached".into()),
+            Expectation::Blinks { range: r, .. } => (r.contains(self.a), self.a.to_string()),
             // It tells when the first right picture was seen, or the first wrong one of a window.
             Expectation::Lit { by, .. } | Expectation::Color { by, .. } => {
                 (self.held, self.seen(&e.check) + &if by.is_some() && self.held && decided { format!(" {when}") } else { String::new() })

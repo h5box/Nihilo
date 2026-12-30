@@ -1,0 +1,10 @@
+# International Rectifier, 11/6/03
+part,what,pin,low,high,page
+Irf4905,volts,,,55V,2
+Irf4905,gate,,,20V,1
+Irf4905,theta-ja,,,62C/W,1
+Irf4905,junction,,-55C,175C,1
+Irf4905,ambient,,,,-
+Irf4905,watts,,,,-
+Irf4905,amps,,,,-
+Irf4905,peak-amps,,,260A,1

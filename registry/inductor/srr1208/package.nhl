@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "100 uH, 1.50 A, SRR1208"
+
+// Written by tools/parts from the tables that were read from its datasheet: Bourns, revision 01/17, 01/17.
+part Srr1208 {
+    class inductor
+    brief "SRR1208-101YL, 100 uH, 1.50 A, SRR1208"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Its resistance is the highest that the document has, at 25 C."
+    assumes "The simulated coil keeps its inductance whatever flows; the real one has lost 10 % at `peak-amps`, which is therefore judged as a limit."
+    model {
+        inductor l A B henries 100uH dcr 0.170ohm
+    }
+    rating { amps 1.50A; peak-amps 2.10A; ambient -40C..125C }
+    source {
+        maker "Bourns"; mpn "SRR1208-101YL"; lcsc "C1329630"
+        cpl 0deg guessed
+        price 1.7834USD; price 1.4916USD from 10; price 1.331USD from 30
+        price 1.1491USD from 100; price 1.0687USD from 400; price 1.0327USD from 800
+        as-of "2026-10-28"; datasheet "https://www.bourns.com/docs/Product-Datasheets/SRR1208.pdf"
+    }
+    footprint "SRR1208" {
+        dual 2 pitch 1mm span 10mm pad 4mm x 7mm rect
+        pin1 -7.5mm 0mm
+    }
+    body 12.7mm x 12.7mm x 8.5mm color "#303034"
+}

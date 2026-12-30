@@ -2,6 +2,8 @@ part,item,least,typical,most,condition,page
 all,channels,-,1x,-,-,2
 all,output,-,push-pull,-,-,2
 all,transfer,-,-,-,-,-
+all,transfer_over_current,-,-,-,-,-
+all,transfer_over_temperature,-,-,-,-,-
 all,light_voltage,1.2V,1.5V,1.8V,if=10mA,14
 all,light_curve,-,1.44V,-,if=1mA,20
 all,light_curve,-,1.50V,-,if=5mA,20
@@ -12,6 +14,7 @@ all,saturation,-,-,-,-,-
 all,dark_current,-,-,-,-,-
 all,rise_time,-,0.1us,-,rl=-,15
 all,fall_time,-,0.1us,-,rl=-,15
+all,fall_time_weak,-,-,-,-,-
 all,delay_on,0.10us,0.30us,0.50us,-,15
 all,delay_off,0.10us,0.30us,0.50us,-,15
 all,peak_current,2.0A,-,-,-,14

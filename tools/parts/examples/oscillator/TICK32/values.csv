@@ -1,0 +1,9 @@
+part,item,least,typical,most,condition,page
+all,frequency,-,32.768kHz,-,-,1
+all,stability,-10ppm,-,10ppm,-,1
+all,aging,-1ppm,-,1ppm,-,1
+all,waveform,-,cmos,-,-,1
+all,edge,-,100ns,200ns,cl=15pF,1
+all,duty,48%,-,52%,-,1
+all,supply_current,-,1uA,1.5uA,vcc=1.8V,1
+all,startup_time,-,100ms,200ms,-,1

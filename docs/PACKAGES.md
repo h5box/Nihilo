@@ -58,10 +58,10 @@ Beside `part` may stand `module` (docs/LANGUAGE.md, "Modules"), `footprint`, `so
 
 ## From a table to a package
 
-Nobody has to write a package for a transistor, a linear regulator with a fixed output, a voltage reference, a diode, a bridge of
+Nobody has to write a package for a transistor, a linear regulator, a voltage reference, a diode, a bridge of
 diodes, a lamp, a connector, an inductor, a ferrite bead, a crystal, a supervisor, a load switch, a clamp, a Zener diode, a fuse, an
-operational amplifier, a gate, a transceiver for CAN or RS-485, a driver for gates, a full bridge for a motor, a shunt, an amplifier for its
-voltage, a thermistor, an aluminium capacitor, an optocoupler with a transistor, a relay, a linear charger or a step-down, step-up or buck-boost converter whose loop lies inside: fill in the tables, and `tools/parts` writes it, with its test.
+operational amplifier, a gate, a transceiver for CAN, LIN, RS-232 or RS-485, a fan, a driver for gates, a full bridge for a motor, a shunt, an amplifier for its
+voltage, a thermistor, an aluminium capacitor, an optocoupler with a transistor, a logic output or a driver for a gate, an isolator for signals or for the two wires of a bus, a comparator, an analog switch, a level shifter, a round cell, a protector for one or two lithium cells, a brushless motor with Hall sensors, an oscillator, a push button, a slide or limit switch, an encoder with a knob, a relay, a photorelay, a varistor, a chip that tells the temperature as a voltage, an electronic fuse, a module that carries power across an isolation, a linear charger or a step-down, step-up or buck-boost converter whose loop lies inside: fill in the tables, and `tools/parts` writes it, with its test.
 
     python3 tools/parts/parts.py write my-tables/ --to registry --shop shop.csv    # `packages` in a project of your own
     python3 tools/parts/parts.py check my-tables/                                  # what is missing, nothing is written
@@ -70,11 +70,13 @@ voltage, a thermistor, an aluminium capacitor, an optocoupler with a transistor,
 `my-tables/<family>/<NAME>/` holds `source.csv` (document and order numbers), `pins.csv`, `limits.csv`, `values.csv`, `case.csv` and, where
 pads do not stand in equal rows, `lands.csv`. `tools/parts/examples/` has one of each family with invented numbers, and shows which
 numbers they want and at which condition. `shop.csv` says what
-no datasheet does: `number,maker,lcsc,cpl,basic,as_of,usd`, prices as `1:0.10 100:0.05`.
+no datasheet does: `number,maker,lcsc,cpl,basic,as_of,usd`, prices as `1:0.10 100:0.05`, and `supplier` for what is ordered beside the
+board, such as a cell, and `mpn` where a number of the tables has `_` for a blank.
 
 - **Nothing is guessed.** A number that is missing, or a `?` where two readers did not agree, gives a line that says which, and no package.
   What no document tells and a model still needs is an estimate and marked in the package.
-  A cell that was looked up in the same document later stands with its page in `tools/parts/looked-up.csv`; it fills open cells only.
+  A cell that was looked up in the same document later stands with its page in `tools/parts/looked-up.csv`; it fills open cells only. What the
+  items beyond the form mean stands beside that list.
 - Order numbers that differ in some numbers alone are one part with a catalog. Those that `shop.csv` names are taken, else the first.
 - The model is fitted: threshold, slope and resistance of a transistor to its resistances and its transconductance, its capacitances to the charge of
   its gate; a diode to three points of its curve; a regulator to its regulation and its dropout. The bench in `test/` measures it again and
@@ -93,6 +95,8 @@ Another family is a file beside `tools/parts/diode.py` with two functions, `buil
 - `supply VDD`: the pin that powers this one. Whatever reads a level needs it, or `vih` and `vil` in volts, but for an `open-drain` pin
   that belongs to no `port`
 - `vih 0.7`, `vih 1.4V`, `vih 0.22 0.956V`: level that surely is high, as share of the supply, fixed, or both added; `vil` alike
+- `against GND2`: the ground pin that all volts at this pin count from, and where the diode below it leads. Without it that is the first
+  ground of the part that is wired. For a part that stands on two of them, as an isolator does
 - `operating 3V..3.6V`: recommended voltage; of `power-out`, `output` and `bidir` what it gives. `operating 3V..4.2V per cells`
   multiplies it by a parameter
 - `absolute -0.3V..6V`: absolute maximum against ground
@@ -215,13 +219,17 @@ model {
 }
 ```
 
+`only PARAM` at the end of an element: with 0 for this parameter of the part it is not in the circuit, so a board that does not ask for it does
+not pay for solving it. `Stm32g431cb(amplifiers: 1)` has its amplifiers in the circuit.
+
 Elements with their terminals and parameters; `=` gives the default:
 
 - `resistor` a b: `ohms`, `tc=0` per °C
 - `capacitor` a b: `farads`, `esr=0`; `v_half=0`: voltage that leaves half of the capacitance, 0 for constant; `floor=0`: share that stays
   at any voltage, `v_half` then halves the rest
 - `inductor` a b: `henries`, `dcr=0`
-- `diode` anode cathode: `is`, `n=1`, `rs=0`, `cj=0`, `bv=0` (none), `rbv=1`, `tc_v=-2mV`
+- `diode` anode cathode: `is`, `n=1`, `rs=0`, `cj=0`, `bv=0` (none), `rbv=1`, `tc_v=-2mV` for each kelvin; one that stands for an ideal diode, with `n`
+  far below 1, has not that much to lose and needs `tc_v 0`
 - `nmos`, `pmos` drain gate source: `vto`, `kp`, `lambda=0`, `rds=0`, `cgs=0`, `cgd=0`, `cds=0`, `body_is=1e-12`, `body_n=1`, `body_rs=0.01`
 - `npn`, `pnp` collector base emitter: `is`, `bf`, `br=1`, `vaf=0` (none), `rb=0`, `cbe=0`, `cbc=0`, `tc_v=-2mV`
 
@@ -229,8 +237,6 @@ Elements with their terminals and parameters; `=` gives the default:
   `en_volts=0` (works from 1 V on `in`), `out_ohms=0.02`, `line=0.001`, `soft_start=0`
 - `switch` a b: `ron=0.05`, `roff=1e9`, `closed=0`, `limit=0` (none), either way; `arc=0`: a contact of metal that opens with more than 0.4 A
   goes on conducting at 12 V and, as its gap grows, at up to so many volts. A relay has here the direct voltage that its sheet lets it switch
-  `only PARAM` at its end: with 0 for this parameter of the part no pin has it, so a board that does not ask for it does not pay for solving
-  its nets together. `At32m412cb(amplifiers: 1)` has its amplifiers in the circuit
 - `supply` plus minus: `volts`, `ohms=0.1`
 - `load` plus minus: `amps`, `volts_min=1`
 - `battery` plus minus: `v0 v20 v40 v60 v80 v100` without load at this charge in percent, `ohms`, `r1=0` and `c1=0` in parallel behind them,
@@ -262,16 +268,18 @@ team turns it to both ends of the range, a sensor for a while, any other part fr
   nothing is tried (`R007`).
 - START is a number or a `param` above it: `stimulus level volts 0V..100V` begins at 24 V in `Adapter(24V)`.
 - `connected` on a harness part is a plug, pulled and put back. `turned` on a cell: what comes out of it the wrong way round, the full
-  voltage if omitted.
+  voltage if omitted. Where a package says neither, the red team makes both wires change places, with all that the part has inside.
 
 - `passing`: somebody in the harness does it now and then and undoes it; afterwards the device works again. So is an `off-board` battery.
 - `instrument`: set on an instrument of the harness; the red team turns it between the values that scenarios set (`R018`). A short that it
-  makes is `passing instrument`.
+  makes is `passing instrument`. An `off-board` part may say `instrument aside` of a state in which a test finds it, such as a motor that has run for minutes.
 - `differs`: what a sensor, battery or harness part was made with, `stimulus slot 0.5 0.4..0.6 differs "share of the disc that is cut out"`. All
   promises hold with each end, also mixed by `tolerance`. Not for a temperature, a load or a hand, whose change passes (`R014`); other parts
   need no such word.
 
-- `aside`: neither a hand nor the weather does it to a finished device, `stimulus hours 0 0..1 aside "1: hours go by"`. The page of `nihilo demo`
+- One called `noise`, or whose name ends in `-noise`, is how much of the scatter that the datasheet tells there is: 0 is none. A model that throws dice for a
+  measured value needs one: `nihilo small` compares numbers with all of them at 0.
+- `aside`: neither a hand nor the weather does it to a finished device, `stimulus hours 0 0..1 aside "1: hours go by"`. The page of `nihilo view --page`
   has it, like those with `instrument` or `differs`, under what else may be different, and not among what one does. Nothing else changes.
 - `bench 100..1000`: what there is where boards are tested, `stimulus lux 0 0..65535 bench 100..1000 "light on it"`; of what pieces differ in,
   all that the maker calls good. If omitted, the whole range, or the start value if a scenario changes the stimulus (`Q010`).
@@ -304,7 +312,7 @@ says `use model/regmap`, brings `registers.csv` and has `#include "model/regmap/
 
 **`mcu { .. }`** makes the part a processor: `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c"; linker-script
 "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`, the command that flashes a finished board and what to buy for
-it. `isa` is `rv32i` or `rv32e` with extensions, `cortex-m0plus`, or `cortex-m4` or `cortex-m33` with floating point. Of these three, start-up
+it. `isa` is `rv32i` or `rv32e` with extensions, `cortex-m0plus`, `cortex-m3`, or `cortex-m4` or `cortex-m33` with floating point. Of these four, start-up
 code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; both say what to add.
 
 - `startup` may name files of a package behind `use`, for chips that share drivers: `mcu/rp2040` starts with some of `mcu/rp2350`. What such a
@@ -312,8 +320,12 @@ code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; bo
 - the linker gets the files of the program behind the drivers, as `program-000.o`, `program-001.o` and so on. A linker script that puts the drivers
   first, then the constants of the program, then its code and `main()` last leaves everything else where it was when `main()` grows, and what has not
   moved is not translated again. `cortex.ld` does so.
-- `ram-script "fw/x-ram.ld"`: the linker script of a program that lies in the RAM alone, which `memory = "ram"` in `nihilo.toml` asks for. The
+- `ram-script "fw/x-ram.ld"`: the linker script of a program that lies in the RAM alone, which `memory = "ram"` in `nihilo.toml` asks for. `ram-program` is for it what `program` is for the flash. A command of OpenOCD has `{{image}}` in it: its braces hold a path with blanks together. The
   model finds where it begins in `nh_firmware.loaded_base`.
+- `rom-loader 0x410 19968B at 0x20000200`: the maker has put a boot loader into the chip that takes such a program through a serial port as ST's application
+  note AN3155 says. The first number is the chip in its answer to Get ID, then comes the RAM into which it
+  writes: the rest it needs itself.
+  `nihilo dev --device PORT --load` speaks to it.
 - `uf2 3834380118`: the number of the family in a UF2 file, for chips that appear as a drive. `nihilo firmware` then writes one.
 - `native`: start-up code and drivers can also be compiled for the computer that plays the device, where a call takes the time that it has on
   the chip. `nh_native.h` says what the package defines for it. The small form of a device with a bridge is made so.
@@ -412,6 +424,9 @@ names the pin whose voltage a converter compares with (C069).
   `guessed`: nobody has looked at its drawing, and most parts in such a case have this angle.
 - `look-for "..."` tells what a mistake looks like in the preview, `bake` has the part dried before soldering, `fitting "..."` says what to mind
   when soldering by hand.
+- `handling once last no-wash leave-cover`, any of them, tells whoever solders and cleans the board what the part does not bear: more than one
+  pass through the oven; any but the last pass, if its maker only advises that; water, cleaning agents and ultrasound; that its cover or
+  membrane is taken off or gets wet. C046 watches over the first two.
 
 `accessory 2 "what it is" { .. }`, beside `source` and in its words, has to be bought along with the part.
 
@@ -477,6 +492,22 @@ down from the surface it stands on, required for plated holes.
 - All others are in the lid, z the height of what lies below; no higher part may stand there. `button`, `light` and `sound` are round, as wide as
   the smaller of W and H.
 - A sensor, display, lamp, switch or sounder without one says why: `// No opening: ..`. The case closes over it without a word.
+
+**`lens`** is what a camera sees, in the axes of its part:
+
+```
+lens {
+    at 0mm 2.47mm 6.98mm            // the glass, z above the surface that the part stands on
+    looks z up y                    // out of that surface, the upper edge of the picture at +y; `back x` is the other way along x
+    view 66deg x 41deg              // the whole picture across and up, as its maker says; not the diagonal
+    pixels 4608 x 2592              // of the whole picture
+    mode 1920 x 1080 at 50Hz        // pictures a second; the first one is for whoever does not ask
+    mode 640 x 480 at 120Hz view 50deg x 38deg  // if the document says what is left of the whole
+    sharp 100mm..                   // may be left out
+}
+```
+
+`check` holds the window of the part and the solids of the link that carries it against it (C083, M021). Nothing simulates the picture yet.
 
 **`mount { hole collar 22mm depth 2mm; hole screws 3.2mm through grid 2 x 2 by 16mm x 19mm }`** is what a solid must look like where the part sits:
 holes and forms as in docs/LANGUAGE.md, "Parts that carry load", without `in`, seen from outside, the middle of the part at 0 0, z out of the material.

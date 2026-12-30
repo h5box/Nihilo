@@ -1,0 +1,4 @@
+[device]
+name = "rb521s30-test"
+version = "0.1.0"
+hardware = "main.nhl"

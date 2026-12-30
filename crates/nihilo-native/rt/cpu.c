@@ -106,6 +106,7 @@ static void stands(nh_device *d, int core, bool rests) {
     nh_core *k = nh_core_at(d, core);
     if (k->awake) {
         k->awake = false;
+        nh_core_turn(d, core);
         works_until(d, core, k->reach, rests);
         k->awake_for += k->reach > k->awake_since ? k->reach - k->awake_since : 0;
     }
@@ -162,6 +163,7 @@ void nh_core_run(nh_device *d, int core, nh_time stop) {
         nh_die("`%s`: the translated firmware stands still at 0x%08x", nh_parts[part].path, c->pc);
     }
     k->reach = nh_core_now(c);
+    nh_core_turn(d, core);
     if (k->awake && c->asleep) {
         nh_core_slept(d, core);
     }
@@ -174,6 +176,7 @@ void nh_core_power(nh_device *d, int core) {
     k->rested = false;
     k->reach = 0;
     k->hung = false;
+    nh_core_turn(d, core);
 }
 
 /* The time in which the core stood has passed for it too. */
@@ -189,6 +192,7 @@ void nh_core_goes_on(nh_device *d, int core) {
         c->target = c->budget = 0;
         c->counter = NH_NO_COUNTER;
     }
+    nh_core_turn(d, core);
 }
 
 /* ---------------------------------------------------------------- services */
@@ -378,6 +382,7 @@ void nh_core_resume(nh_part *p, nh_time delay) {
         k->awake = true;
         k->awake_since = k->since_rest = c->epoch;
     }
+    nh_core_turn(x.d, x.core);
     stop_anew(x);
 }
 

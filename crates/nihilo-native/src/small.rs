@@ -10,7 +10,7 @@ pub use measure::{Beyond, Measured, Quiet, measuring, numbers, quiet};
 use crate::Within;
 use crate::board::gates;
 use crate::build::{Form, Image, build_small};
-use crate::circuit::{fastest_mean, lone_bridges};
+use crate::circuit::{fastest_mean, has_cell, lone_bridges};
 use crate::firmware::Firmware;
 use nihilo_ir::{
     Action, Design, Diag, Diags, EventKind, LogLine, Net, NetId, NodeReport, PinKind, PinRef, Scenario, SimReport, Unit, format_si,
@@ -32,9 +32,11 @@ pub const TICK: f64 = 1e-3;
 /// Seconds between two looks at the displays. A picture may come one look earlier or later.
 pub const LOOK: f64 = 0.02;
 /// Seconds by which all that a scenario does comes later in its other runs. On the bench it is chance in which part of a turn of the
-/// firmware a key is pressed or a wire is cut, and 1 ms is what [`LATE`] calls the same moment: these divide it by four, and a control
-/// that turns every 50 or 100 us as well, which 250 us would not.
-const LATER: [f64; 3] = [262.5e-6, 525e-6, 787.5e-6];
+/// firmware a key is pressed or a wire is cut, and 1 ms is what [`LATE`] calls the same moment. With 0 these divide a period of 50 us and
+/// one of 250 us by four, and lie in each part of one of 100 us and of 1 ms: a control turns with the first, and with the second a slower
+/// one in every fifth of its turns. Times that all lie on the same phase of a period are one time, and four runs that show the same say
+/// nothing of how far a fifth lies from them.
+const LATER: [f64; 3] = [187.5e-6, 562.5e-6, 625e-6];
 /// By so many edges a net may differ: the last pulse may lie at both sides of the end.
 const EDGES: u64 = 2;
 /// Amperes that nobody misses: what a board takes that sleeps.
@@ -260,6 +262,8 @@ pub struct Runs<'a> {
     pub fine: Option<&'a SimReport>,
     /// Of [`later`], in full and in the small form.
     pub later: &'a [(SimReport, SimReport)],
+    /// In full with fine tolerances at the same moments, each beside its pair, or none of them.
+    pub later_fine: &'a [SimReport],
     /// In full, with every reading of a converter one step higher and one lower, see [`crate::RunOptions::beside`]: how far a number in a
     /// text may go with a step. They count for those numbers and for nothing else.
     pub beside: &'a [SimReport],
@@ -319,17 +323,20 @@ fn judged_with(d: &Design, runs: &Runs, how: How) -> Apart {
     if first.wrong.is_empty() {
         return first;
     }
-    let known: Vec<&SimReport> = runs.fine.into_iter().chain(runs.later.iter().map(|(full, _)| full)).collect();
+    let known: Vec<&SimReport> = runs.fine.into_iter().chain(runs.later.iter().map(|(full, _)| full)).chain(runs.later_fine).collect();
     let near = |full: &SimReport, small: &SimReport| {
         let others: Vec<&SimReport> = known.iter().copied().chain([runs.full]).filter(|r| !std::ptr::eq(*r, full)).collect();
         against(d, full, small, &others, how)
     };
-    let mut out = near(runs.full, runs.small);
-    if let Some(fine) = runs.fine.filter(|_| !out.wrong.is_empty()) {
-        out = Some(near(fine, runs.small)).filter(|a| a.wrong.is_empty()).unwrap_or(out);
-    }
+    // Coarse and fine are both right, so it is enough to be the same as one.
+    let either = |full: &SimReport, fine: Option<&SimReport>, small: &SimReport| {
+        let coarse = near(full, small);
+        let same = |a: &Apart| a.wrong.is_empty();
+        if same(&coarse) { coarse } else { fine.map(|fine| near(fine, small)).filter(same).unwrap_or(coarse) }
+    };
+    let mut out = either(runs.full, runs.fine, runs.small);
     for (i, (full, small)) in runs.later.iter().enumerate() {
-        let more = near(full, small);
+        let more = either(full, runs.later_fine.get(i), small);
         let when = LATER.get(i).map_or(String::new(), |t| format!("with all {} later, ", format_si(*t, Unit::Second)));
         out.wrong.extend(more.wrong.into_iter().map(|w| when.clone() + &w));
         out.late = out.late.max(more.late);
@@ -488,8 +495,8 @@ fn split(text: &str) -> (String, Vec<Figure>) {
         let signed = matches!(c, '-' | '+') && !words.ends_with(|w: char| w.is_alphanumeric() || w == '#');
         let digits = &rest[usize::from(signed)..];
         let whole = digits.bytes().take_while(u8::is_ascii_digit).count();
-        // The digits of a name such as `ch32v003` are part of it.
-        if whole == 0 || words.ends_with(char::is_alphabetic) {
+        // The digits of a name such as `ch32v003` are part of it. A number that an `f64` does not hold to its last digit would be equal to its neighbours.
+        if whole == 0 || whole > f64::DIGITS as usize || words.ends_with(char::is_alphabetic) {
             let next = if whole > 0 { usize::from(signed) + whole } else { c.len_utf8() };
             words += &rest[..next];
             rest = &rest[next..];
@@ -536,7 +543,8 @@ fn frame(text: &str) -> Option<(&str, Vec<u8>)> {
 
 /// Whether two frames say the same but for numbers that hang on what a converter has read. A program sends them as bytes, and which are
 /// numbers nobody says: what differs without a gap is taken for one, its lowest byte first, however many bits its sign has. It has to
-/// lie where it lies in the full runs, and one step more.
+/// lie where it lies in the full runs, and one step more. Of more than four bytes it is several, and their words are held one by one: as
+/// one number the last of them would hide the others, or its sign would be all that counts.
 fn frames_agree(full: &str, small: &str, others: &[&str]) -> bool {
     let (Some((head, a)), Some((other, b))) = (frame(full), frame(small)) else { return false };
     if head != other || a.len() != b.len() {
@@ -545,22 +553,40 @@ fn frames_agree(full: &str, small: &str, others: &[&str]) -> bool {
     let like = |text: &&str| frame(text).filter(|(h, o)| *h == head && o.len() == a.len()).map(|(_, o)| o);
     let others: Vec<Vec<u8>> = others.iter().filter_map(like).collect();
     let differs = |i: usize| a[i] != b[i] || others.iter().any(|o| o[i] != a[i]);
+    let lies = |field: std::ops::Range<usize>| {
+        let of = |x: &[u8]| x[field.clone()].iter().rev().fold(0u64, |n, b| n << 8 | u64::from(*b));
+        // How far it is above that of `full`, over the end and round.
+        let spare = 64 - 8 * field.len() as u32;
+        let above = |x: &[u8]| (of(x).wrapping_sub(of(&a)) << spare) as i64 >> spare;
+        let (low, high) = others.iter().map(|o| above(o)).fold((0, 0), |(low, high), v| (low.min(v), high.max(v)));
+        (low.saturating_sub(1)..=high.saturating_add(1)).contains(&above(&b))
+    };
     let mut i = 0;
     while i < a.len() {
-        let long = (i..a.len().min(i + 8)).take_while(|&j| differs(j)).count();
-        if long > 0 {
-            let of = |x: &[u8]| x[i..i + long].iter().rev().fold(0u64, |n, b| n << 8 | u64::from(*b));
-            // How far it is above that of `full`, over the end and round.
-            let spare = 64 - 8 * long as u32;
-            let above = |x: &[u8]| (of(x).wrapping_sub(of(&a)) << spare) as i64 >> spare;
-            let (low, high) = others.iter().map(|o| above(o)).fold((0, 0), |(low, high), v| (low.min(v), high.max(v)));
-            if above(&b) < low.saturating_sub(1) || above(&b) > high.saturating_add(1) {
-                return false;
-            }
+        let long = (i..a.len()).take_while(|&j| differs(j)).count();
+        let end = i + long;
+        let alike = match long {
+            0 => true,
+            1..=4 => lies(i..end),
+            _ => (i..end).step_by(2).all(|from| lies(from..end.min(from + 2))),
+        };
+        if !alike {
+            return false;
         }
-        i += long.max(1);
+        i = end.max(i + 1);
     }
     true
+}
+
+/// Whether two lines that are not the same differ only by what a converter may have read otherwise. What is a frame is held byte by byte and never as
+/// a text: one whose digits happen to be those of a decimal number is none.
+fn lines_agree(full: &str, small: &str, others: &[String], steps: &[String]) -> bool {
+    if frame(full).is_some() {
+        return frames_agree(full, small, &others.iter().map(String::as_str).collect::<Vec<_>>());
+    }
+    let ((words, one), (other, two)) = (split(full), split(small));
+    let alike: Vec<_> = others.iter().chain(steps).map(|m| split(m)).filter(|m| m.0 == words).map(|m| m.1).collect();
+    words == other && figures_agree(&one, &two, &alike)
 }
 
 /// What the model of a part says is about the circuit, and no firmware reads it. The words are the same, and the numbers in it are held to
@@ -581,11 +607,19 @@ fn longer(full: &NodeReport, small: &NodeReport) -> Option<f64> {
     full.consoles.iter().filter_map(of).reduce(f64::min)
 }
 
+/// Whether the words of this part are its own: an instrument beside the device that feels volts and amperes and has no pin that hears
+/// or reads anything, as a terminal has, whose words are those of the firmware.
+fn speaks_for_itself(d: &Design, part: &str) -> bool {
+    let def = d.part_by_path(part).map(|p| d.def(p));
+    def.is_some_and(|def| def.is_virtual() && !def.pins.is_empty() && !def.pins.iter().any(has_cell))
+}
+
 fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport], steps: &[&NodeReport], how: How, out: &mut Apart) {
     let first = readings(d, full, small, others, how.numbers, out);
     let pulses = pulses(full);
     let longer = longer(full, small);
     for (part, text) in &full.consoles {
+        let own = speaks_for_itself(d, part);
         let other = small.consoles.get(part).map_or("", String::as_str);
         let times = [full, small].map(|n| n.lines.get(part).cloned().unwrap_or_default());
         times[0].iter().zip(&times[1]).filter(|_| how.rest).for_each(|(a, b)| out.came(*a, *b, longer));
@@ -615,14 +649,9 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport]
             if !counts && after && (one.0 == two.0 || alike()) {
                 continue;
             }
-            if after && x.zip(y).is_some_and(|(x, y)| frames_agree(x, y, &more.iter().map(String::as_str).collect::<Vec<_>>())) {
-                continue;
-            }
-            let near = || {
-                let alike = more.iter().chain(&steps).map(|m| split(m)).filter(|m| m.0 == one.0).map(|m| m.1).collect::<Vec<_>>();
-                after && figures_agree(&one.1, &two.1, &alike)
-            };
-            if x.is_none() || y.is_none() || one.0 != two.0 || (one.1 != two.1 && !near()) {
+            // An instrument that says words of its own sends no frames.
+            let said = |x: &str| own && frame(x).is_none() && one.0 == two.0 && figures_agree(&one.1, &two.1, &[]);
+            if !x.zip(y).is_some_and(|(x, y)| x == y || (after && lines_agree(x, y, &more, &steps)) || said(x)) {
                 out.wrong.push(format!("{part} reads {:?} in full and {:?} in the small form", x.unwrap_or(""), y.unwrap_or("")));
                 break;
             }
@@ -649,9 +678,10 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport]
     let (a, b) = (full.supply.avg_amps, small.supply.avg_amps);
     out.amps += a;
     out.small_amps += b;
+    let amps = |a| format_si(a, Unit::Ampere);
     let other = |a: f64, b: f64| (a - b).abs() > (AMPS * a.abs()).max(LEAST_AMPS);
     if other(a, b) {
-        out.wrong.push(format!("the supply gives {a:.4} A in full and {b:.4} A in the small form"));
+        out.wrong.push(format!("the supply gives {} in full and {} in the small form", amps(a), amps(b)));
     }
     for (net, (a, b)) in full.nets.iter().zip(&small.nets).enumerate().filter(|(net, _)| beside(d, *net)) {
         let most = a.held_min_volts.abs().max(a.held_max_volts.abs());
@@ -662,7 +692,7 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport]
     }
     // Of a device that runs on its cells the supply gives nothing, and that would always be equal.
     for (a, b) in full.batteries.iter().zip(&small.batteries).filter(|(a, b)| other(a.amps, b.amps)) {
-        out.wrong.push(format!("{} gives {:.6} A in full and {:.6} A in the small form", d.parts[a.part].path, a.amps, b.amps));
+        out.wrong.push(format!("{} gives {} in full and {} in the small form", d.parts[a.part].path, amps(a.amps), amps(b.amps)));
     }
 }
 
@@ -752,7 +782,7 @@ fn pictures(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeRe
 
 #[cfg(test)]
 mod tests {
-    use super::{Figure, events_apart, figures_agree, frames_agree, said_alike, split, told};
+    use super::{Figure, events_apart, figures_agree, frames_agree, lines_agree, said_alike, split, told};
     use nihilo_ir::{Event, EventKind, NodeReport, PinRef, Readings};
 
     #[test]
@@ -796,6 +826,35 @@ mod tests {
         assert!(frames_agree("181##11F00", "181##12200", &["181##12100"]));
         assert!(!frames_agree("181##11F00", "181##11D00", &["181##12100"]));
         assert!(!frames_agree("181##11F00", "181##12200", &["182##12100"]));
+    }
+
+    /// 24.00 V and 24.02 V in the first frame of a joint, as its bus showed it. The first thirty digits behind the marks are those of a decimal number, of
+    /// which an `f64` holds sixteen: both were equal, whatever the voltage was.
+    #[test]
+    fn a_frame_without_letters_is_no_number() {
+        let frame = |volts: &str| format!("181##100000000000000000000{volts}0900190A01");
+        assert_eq!(split(&frame("60")).1, split("181").1, "the rest is words");
+        let others = [frame("60"), frame("5F")];
+        assert!(lines_agree(&frame("60"), &frame("61"), &others, &[]));
+        assert!(!lines_agree(&frame("60"), &frame("62"), &others, &[]));
+        // As a number with four digits 1599 lies between 1001 and 2001, as two bytes, the lowest first, it does not.
+        assert!(!lines_agree("181##11001", "181##11599", &["181##12001".into()], &[]));
+        // The same for a text.
+        assert!(!lines_agree("id 12345678901234567890", "id 12345678901234567891", &[], &[]));
+        assert!(lines_agree("at 123456789012345", "at 123456789012346", &[], &[]));
+    }
+
+    /// Four bytes of a position and two of a speed that go through zero together. The sign of the speed is no part of the position, and does
+    /// not hide how far off that is, nor how far off it is itself.
+    #[test]
+    fn numbers_beside_each_other_in_a_frame() {
+        let (full, others) = ("181##1E9FFFFFFFDFF", ["181##10B0000000000", "181##10D0000000100", "181##1170000000100"]);
+        assert!(frames_agree(full, "181##1E9FFFFFF0000", &others));
+        assert!(frames_agree(full, "181##10B000000FDFF", &others));
+        assert!(!frames_agree(full, "181##1E6FFFFFFFDFF", &others), "26 below, where the lowest is 23 below");
+        assert!(!frames_agree(full, "181##1E9FFFFFFFBFF", &others));
+        assert!(!frames_agree(full, "181##1590000000000", &others));
+        assert!(!frames_agree(full, "181##1170000000300", &others));
     }
 
     const PIN: PinRef = PinRef { part: 0, pin: 0 };

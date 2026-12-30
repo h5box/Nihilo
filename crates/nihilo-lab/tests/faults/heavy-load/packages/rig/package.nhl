@@ -1,0 +1,18 @@
+package "1.0.0"
+brief "What stands around the board"
+
+part Source {
+    class harness
+    brief "12 V behind 50 mohm"
+    pin 1 P power-out
+    pin 2 N ground
+    model { supply s P N volts 12V ohms 0.05ohm }
+}
+
+part Stove {
+    class harness
+    brief "1 ohm"
+    pin 1 A passive
+    pin 2 B passive
+    model { resistor r A B ohms 1ohm }
+}

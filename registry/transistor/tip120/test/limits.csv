@@ -1,0 +1,18 @@
+# onsemi, TIP120/D, revision 10, June, 2024
+part,what,pin,low,high,page
+TIP120G,volts,,,60V,2
+TIP120G,amps,,,5.0A,2
+TIP120G,peak-amps,,,8.0A,2
+TIP120G,gate,,,5.0V,2
+TIP120G,junction,,-65C,150C,2
+TIP120G,ambient,,,,-
+TIP120G,theta-ja,,,62.5C/W,2
+TIP120G,watts,,,2.0W,2
+TIP122G,volts,,,100V,7
+TIP122G,amps,,,5.0A,2
+TIP122G,peak-amps,,,8.0A,2
+TIP122G,gate,,,5.0V,2
+TIP122G,junction,,-65C,150C,2
+TIP122G,ambient,,,,-
+TIP122G,theta-ja,,,62.5C/W,2
+TIP122G,watts,,,2.0W,2

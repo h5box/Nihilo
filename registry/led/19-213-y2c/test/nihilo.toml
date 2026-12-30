@@ -1,0 +1,4 @@
+[device]
+name = "19-213-y2c-test"
+version = "0.1.0"
+hardware = "main.nhl"

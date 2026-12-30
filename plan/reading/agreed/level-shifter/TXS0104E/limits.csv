@@ -17,7 +17,7 @@ all,over-supply,B4,-,0.5V,8
 all,over-supply,B3,-,0.5V,8
 all,over-supply,B2,-,0.5V,8
 all,over-supply,B1,-,0.5V,8
-all,absolute,OE,?,?,8
+all,absolute,OE,-,-,-
 all,operating,VCCA,1.65V,3.6V,9
 all,operating,VCCB,2.3V,5.5V,9
 all,operating,A1,0V,-,9

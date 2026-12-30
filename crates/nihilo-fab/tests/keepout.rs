@@ -82,5 +82,5 @@ fn parts_on_the_other_side() {
             .collect::<Vec<_>>()
     };
     assert_eq!(clashes(""), []);
-    assert_eq!(clashes("through"), [("c".to_string(), Some("u".to_string()), place::Clash::Floor)]);
+    assert_eq!(clashes("through"), [("c".to_string(), Some("u".to_string()), place::Clash::Through)]);
 }

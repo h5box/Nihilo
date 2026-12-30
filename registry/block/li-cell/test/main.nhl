@@ -139,3 +139,29 @@ scenario shorted for 300ms {
     // Cut off, the minus of the cell lies below that of the device.
     expect volts MINUS -4V..-3V from 130ms
 }
+
+// The cell the wrong way round, as its plug may be sold, without and with a charger; then it is turned.
+scenario reversed for 1s {
+    set cell.volts -4.2V
+    set s.volts 0V
+    // What the terminal feeds through the controller, as above.
+    expect volts OUT -0.1V..2V to 200ms
+    at 200ms set s.volts 5V
+    expect volts OUT 4.25V..4.45V from 350ms to 499ms
+    at 500ms { set s.volts 0V; set cell.there 0 }
+    at 550ms { set cell.volts 3.8V; set cell.there 1 }
+    expect volts OUT 3.6V..3.85V from 900ms
+}
+
+// Two or three cells in a row on the same plug, and then the right one.
+scenario too-high for 1.4s {
+    set cell.volts 8.4V
+    set s.volts 0V
+    expect volts OUT -0.1V..2V to 300ms
+    at 300ms set cell.there 0
+    at 310ms { set cell.volts 12.6V; set cell.there 1 }
+    expect volts OUT -0.1V..2V from 311ms to 600ms
+    at 600ms set cell.there 0
+    at 650ms { set cell.volts 3.8V; set cell.there 1 }
+    expect volts OUT 3.6V..3.85V from 1.3s
+}

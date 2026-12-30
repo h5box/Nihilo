@@ -1,0 +1,33 @@
+# What it costs to change something
+
+On 28 December 2026 it was measured where the time of the machines goes, for the work waited for them more than for anybody's thinking.
+
+| What | Since 26 December |
+|---|---|
+| CI | 69 runs of about 645 machine minutes: 24 good, 12 red, 31 stopped by the next push |
+| Judging boards on GitHub | 333 machine hours, 37 runs of them ended by the limit of six hours |
+
+More machines do not help for long: the work grows with the project. So the rule is that **a change costs what it changes**, not what there is.
+
+## Where the time went
+
+1. *The same simulator, compiled hundreds of times.* Each test that plays a device had a cache of its own. Of 64 processor seconds of five packages' tests 62 were
+   clang; with one cache for all the second run took 1.7 s instead of 144 s, and simulated all the same.
+2. *Results that belong to one build of the program.* `kept.rs` names what it keeps after the hash of the running program and throws away what others computed: a
+   word changed in a web page voids every simulation, attack, fault and faulty board. Of 23 steps from one batch to the next 11 had not changed a line of the simulator.
+3. *A simulator for each faulty board.* The production test builds one for every faulty board and plays it from the first moment: 764 for the board of the duck, 16
+   hours. `faults` has long had sixteen in one, as switches, and begins at snapshots.
+4. *Runs that stop each other.* Each push to the main line ended the run before it.
+
+## What is done about it
+
+| What | Who | What holds |
+|---|---|---|
+| What clang made is shared by all tests of a machine and stays from one run of CI to the next (`NIHILO_COMPILED`, `.github/kept.py`) | coordinator | It lies under the hash of all that went into it, so it cannot be old. Results are shared by no two tests: the first try did, and one test looked at what another had computed |
+| A run on the main line is seen through; what comes meanwhile waits | coordinator | |
+| Every day `main` is tested from nothing | coordinator | Nobody has to believe in what is kept |
+| Results are named by the question: the simulator's image and all that was done to the session. What is no session, by the sources of the crates that compute it | power-physics | The same output, byte for byte, with old results and without; a share, drawn by lot, is computed again and compared, and a difference is an error that names it |
+| Faulty boards as switches in one image, from snapshots of the good one | arm | The files of the production test are the same, byte for byte, as before |
+| The long tests one by one: waiting for the clock, a browser for each, devices that are longer than they need | whoever owns them | No test, scenario or tolerance is loosened |
+
+Then, with the numbers of these in hand: a machine takes over the verdicts of the boards in it and judges what lies between them, for sixty equal boards are one.

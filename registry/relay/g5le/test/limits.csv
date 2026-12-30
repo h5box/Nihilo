@@ -1,0 +1,4 @@
+# Omron, revision 04, 0812(0207)(O)
+part,what,pin,low,high,page
+G5le,amps,,,8A,1
+G5le,ambient,,-25C,85C,1

@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,VDD,power-in
+all,2,CSN/T0,bidir
+all,3,SWO/T1,bidir
+all,4,SCK,input
+all,5,OUT,analog
+all,6,SDAT/T2,open-drain
+all,7,T3,bidir
+all,8,VSS,ground

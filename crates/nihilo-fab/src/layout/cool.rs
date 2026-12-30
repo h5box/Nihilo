@@ -1,10 +1,10 @@
 //! Where much flows the copper is routed again until it stays cool: what gets hot is computed,
 //! others keep away from there, and narrow pieces that only look like a help go.
 
+use super::back::Flows;
 use super::crew::Crew;
-use super::demands::Most;
 use super::route::{Care, Spot, route_quick};
-use super::warm::{kelvin, warm_ways};
+use super::warm::{Warm, kelvin, warm_ways};
 use crate::drc::drc;
 use nihilo_ir::{Design, Layout, NetId, Severity};
 
@@ -25,9 +25,9 @@ struct Heat {
 }
 
 /// The hottest places of all ways that a stated current may go.
-fn heat(d: &Design, most: &[Most], l: &Layout) -> Heat {
+fn heat(ways: &[Warm]) -> Heat {
     let mut out = Heat::default();
-    for way in warm_ways(d, most, l) {
+    for way in ways {
         let beyond = kelvin(&way.finding) - COOL_K;
         if beyond > 0.0 {
             out.kelvin += beyond;
@@ -49,23 +49,25 @@ struct Score {
 struct Try {
     layout: Layout,
     care: Care,
+    ways: Vec<Warm>,
     heat: Heat,
     score: Score,
 }
 
 impl Try {
-    fn new(d: &Design, layout: Layout, care: Care) -> Try {
-        let heat = heat(d, &care.most, &layout);
+    fn new(d: &Design, layout: Layout, care: Care, ways: Vec<Warm>) -> Try {
+        let heat = heat(&ways);
         let faults = drc(d, &layout).0.iter().filter(|f| f.severity == Severity::Error && f.code != "F002").count();
         let score = Score { unrouted: layout.unrouted.len(), faults, kelvin: heat.kelvin };
-        Try { layout, care, heat, score }
+        Try { layout, care, ways, heat, score }
     }
 }
 
-/// A cooler layout of the same places, without letters, if there is one and it is needed.
-pub fn cooled(d: &Design, most: &[Most], layout: &Layout, seed: u64, crew: &mut Crew) -> Option<Layout> {
-    let care = Care { seed, most: most.to_vec(), ..Care::default() };
-    let mut best = crew.one("looking where the copper gets warm", || Try::new(d, layout.clone(), care.clone()));
+/// A cooler layout of the same places, without letters, if there is one and it is needed, with what [`warm_ways`] finds in it. `ways` is what
+/// it finds in this one: to solve large areas of copper takes as long as to route many boards, so nobody does it twice.
+pub fn cooled(d: &Design, flows: &Flows, (layout, ways): (&Layout, &[Warm]), seed: u64, crew: &mut Crew) -> Option<(Layout, Vec<Warm>)> {
+    let care = Care { seed, flows: flows.clone(), ..Care::default() };
+    let mut best = Try::new(d, layout.clone(), care, ways.to_vec());
     let mut found = false;
     for round in 0..ROUNDS as u64 {
         if best.heat.spots.is_empty() {
@@ -84,12 +86,15 @@ pub fn cooled(d: &Design, most: &[Most], layout: &Layout, seed: u64, crew: &mut 
             0 => Care { spots: spots(), ..best.care.clone() },
             1 => Care { cuts: cuts(), ..best.care.clone() },
             2 => Care { first: first(), spots: spots(), ..best.care.clone() },
+            // The others have set their room aside before ground was poured into what was left.
+            _ if hot.iter().any(|s| s.net == d.ground) => Care { first: vec![d.ground], spots: spots(), ..best.care.clone() },
             _ => Care { spots: spots(), cuts: cuts(), seed: seed ^ (round + 1) << 32, ..best.care.clone() },
         };
         let tries = crew.all("laying the tracks so that they stay cool", TRIES, |k| {
             let care = cares(k);
             let l = route_quick(d, best.layout.placements.clone(), &care);
-            Try::new(d, l, care)
+            let ways = warm_ways(d, flows, &l);
+            Try::new(d, l, care, ways)
         });
         let next = tries.into_iter().reduce(|a, b| if b.score < a.score { b } else { a }).expect("there are some");
         if next.score >= best.score {
@@ -97,5 +102,5 @@ pub fn cooled(d: &Design, most: &[Most], layout: &Layout, seed: u64, crew: &mut 
         }
         (best, found) = (next, true);
     }
-    found.then_some(best.layout)
+    found.then_some((best.layout, best.ways))
 }

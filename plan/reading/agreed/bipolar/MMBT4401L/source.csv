@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"MMBT4401L, SMMBT4401L Switching Transistor NPN Silicon",-,-,-,-,1
+all,document,MMBT4401LT1/D,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,"September, 2026",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/mmbt4401lt1-d.pdf,-,-,-,-,-
+all,sha256,53e6a26f95a9130e26bd2ed0e431c706c32042383f23f3bc4a913cb87c7bf1af,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,MMBT4401LT1G,SOT-23,?,reel 3000,-,7
+all,number,MMBT4401LT1G-NC,SOT-23,-,reel 3000,-,7
+all,number,SMMBT4401LT1G,SOT-23,?,reel 3000,-,7
+all,number,SMMBT4401LT1G-NC,SOT-23,-,reel 3000,-,7
+all,number,MMBT4401LT3G,SOT-23,?,reel 10000,-,7
+all,number,MMBT4401LT3G-NC,SOT-23,-,reel 10000,-,7

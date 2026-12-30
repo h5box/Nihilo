@@ -1,0 +1,77 @@
+package "0.1.0"
+brief "The four wires between the three cells and their board, and what goes wrong when somebody solders them"
+
+// Two wires of 0.75 mm2 (AWG 18, 21 mohm a metre by ASTM B258) carry the current: 100 mm for the minus, which lies at the upper end of
+// the pack, 170 mm for the plus, which comes up between the cells from the lower one: 2.1 and 3.6 mohm. Four strips of nickel, 0.15 mm x 8 mm x 20 mm
+// (69 nohm m), give 1.2 mohm each and stand in the two leads; the taps are thin wires, 20 mohm.
+// Estimate: the way through three cells and back is a loop of 65 mm x 20 mm and 170 mm of wires side by side: 0.3 uH together.
+part PackLeads {
+    class harness
+    brief "Wires from the pack to the board: each may be loose, and two may be exchanged"
+    pin 1 C3P passive
+    pin 2 C2P passive
+    pin 3 C1P passive
+    pin 4 C1M passive
+    pin 5 PLUS passive
+    pin 6 TAP2 passive
+    pin 7 TAP1 passive
+    pin 8 MINUS passive
+    pin 9 MOTP passive
+    stimulus plus 1 0..1 "0: the joint of the plus wire is open"
+    stimulus joint 0.1mohm 0.1mohm..2ohm passing "resistance of that joint"
+    stimulus tap2 1 0..1 "0: the wire between the second and the third cell is off"
+    stimulus tap1 1 0..1 "0: the wire between the first and the second cell is off"
+    stimulus minus 1 0..1 "0: the joint of the minus wire is open"
+    stimulus swapped 0 0..1 "1: plus and minus soldered into each other's hole"
+    stimulus crossed 0 0..1 "1: the two thin wires soldered into each other's hole"
+    stimulus bridge 0 0..1 "1: something joins the two plus holes"
+    model {
+        inductor lp C3P LP henries 0.15uH dcr 6mohm
+        inductor lm C1M LM henries 0.15uH dcr 4.5mohm
+        // The iron core of a wire that carries hundreds of amperes for microseconds takes some of it: skin effect, an estimate.
+        resistor dp C3P LP ohms 1ohm
+        resistor dm C1M LM ohms 1ohm
+        resistor joint LP LJ ohms joint
+        switch pp LJ PLUS ron 0.1mohm roff 1Gohm closed 1 arc 30
+        switch mm LM MINUS ron 0.1mohm roff 1Gohm closed 1 arc 30
+        switch pm LP MINUS ron 0.1mohm roff 1Gohm closed 0
+        switch mp LM PLUS ron 0.1mohm roff 1Gohm closed 0
+        resistor r2 C2P T2 ohms 20mohm
+        resistor r1 C1P T1 ohms 20mohm
+        switch t22 T2 TAP2 ron 1mohm roff 1Gohm closed 1
+        switch t11 T1 TAP1 ron 1mohm roff 1Gohm closed 1
+        switch t21 T2 TAP1 ron 1mohm roff 1Gohm closed 0
+        switch t12 T1 TAP2 ron 1mohm roff 1Gohm closed 0
+        switch pluses PLUS MOTP ron 1mohm roff 1Gohm closed 0
+    }
+    behavior "leads.c" { symbol pack_leads }
+}
+
+// Between the two minus holes, beside the shunt. A part of its own with one element: then the sum of what comes out of one hole and goes into the other is
+// known, and `nihilo fab` does not look for the current of the motor in the ground of the board.
+part SolderDrop {
+    class harness
+    brief "A drop of solder that joins two holes"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus there 0 0..1 "1: it is there"
+    model { switch drop A B ron 0.1mohm roff 1Gohm closed there }
+}
+
+// USB Type-C specification, release 2.0, table 4-24: a cable with a plug for USB-A has 56 kohm between VBUS and CC in the other plug, whatever it hangs on.
+// 0.1 ohm for a metre of two wires of AWG 24 and its contacts is an estimate.
+part CableAToC {
+    class harness
+    brief "Cable from USB-A to USB-C"
+    pin 1 A passive
+    pin 2 VBUS passive
+    pin 3 CC passive
+    pin 4 N ground
+    stimulus connected 1 0..1 "plugged into the device"
+    model {
+        switch plug A VBUS ron 0.1ohm roff 100Mohm closed connected
+        resistor rp A X ohms 56k
+        switch contact X CC ron 1ohm roff 1000Mohm closed connected
+        resistor off X N ohms 100Mohm
+    }
+}

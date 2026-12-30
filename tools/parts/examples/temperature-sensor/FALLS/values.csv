@@ -1,0 +1,7 @@
+part,item,least,typical,most,condition,page
+all,slope,-,-5.5mV/C,-,range=-,3
+all,at_zero,-,1.05V,-,-,3
+all,error_room,-1.5C,-,1.5C,-,3
+all,measures,-50C,-,120C,-,3
+all,supply_current,-,5uA,8uA,-,3
+all,theta_jb,-,100C/W,-,-,2

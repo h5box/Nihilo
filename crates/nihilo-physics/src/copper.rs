@@ -6,6 +6,7 @@ use crate::load::{Flow, Over, currents, share};
 use crate::network::Network;
 use crate::sheet::{Groups, Lattice, Sheet};
 use crate::stack::{Foil, foils};
+use nihilo_geom::share;
 use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, intersect, place, point_segment};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
@@ -13,6 +14,7 @@ use nihilo_ir::{
     RectMm, SimReport, ViaLoad,
 };
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, OnceLock};
 
 /// Annealed copper at 20 C, ohm metres, and what a kelvin adds to it.
 pub(crate) const RESISTIVITY: f64 = 1.724e-8;
@@ -37,14 +39,16 @@ const NEAR_HOLE_MM: f64 = 0.5;
 /// Volts are lost at once, so a busy second counts for them like a scenario. Copper takes
 /// longer to get warm: what it carries in such a second is told apart.
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
-    let worst = |(net, flows): (NetId, Vec<Flow>)| {
+    let worst = |(net, flows): &(NetId, Vec<Flow>)| {
+        let (net, copper) = (*net, NetCopper::new(d, l, *net, CELL_MM));
         let thin = (d.nets[net].kind == NetKind::Signal).then(|| thinnest(d, l, net));
         let one = |f: &Flow| {
             // Nearly all signals carry far too little for any copper there is.
             if thin.is_some_and(|width| judge::stays_cool(d, through(f), width)) {
                 return None;
             }
-            let r = Rail::new(d, l, net, &loads(f))?.report(CELL_MM);
+            let rail = Rail::new(d, l, net, &loads(f))?;
+            let r = rail.report_on(&Mesh::on(&rail, copper.cut()));
             let r = RailDrop { paths: f.paths, ..r };
             Some(match f.over {
                 Over::Scenario => r,
@@ -61,7 +65,7 @@ pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
                 },
             })
         };
-        let all = flows.iter().filter_map(one).reduce(|a, b| {
+        let all = share::each(flows, one).into_iter().flatten().reduce(|a, b| {
             let mut worst = if b.worst_volts > a.worst_volts { b } else { a };
             worst.tightest = [a, b].into_iter().filter_map(|r| r.tightest).min_by(|x, y| spare(d, net, x).total_cmp(&spare(d, net, y)));
             let dense = if judge::warmth(d, &b) > judge::warmth(d, &a) { b } else { a };
@@ -80,7 +84,8 @@ pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
         let heat = |v: Option<ViaLoad>| v.map_or(0.0, |v| judge::via_load(d, &v));
         Some(if heat(all.second_via) > heat(all.via) { all } else { RailDrop { second_via: None, ..all } })
     };
-    currents(d, runs).into_iter().filter_map(worst).collect()
+    let nets: Vec<_> = currents(d, runs).into_iter().collect();
+    share::each(&nets, worst).into_iter().flatten().collect()
 }
 
 /// The same rails with the temperature that their copper really gets on this board, wherever the
@@ -92,14 +97,15 @@ pub fn warmed(d: &Design, l: &Layout, runs: &[SimReport], mut rails: Vec<RailDro
         if doubtful.is_empty() {
             continue;
         }
-        let (mut nets, mut heats) = (Vec::new(), Vec::new());
-        for (net, flows) in currents(d, runs) {
-            let flows = flows.iter().filter(|f| lasting || f.over == Over::Scenario);
-            let warm = flows.filter(|f| doubtful.contains(&net) || !judge::stays_cool(d, through(f), thinnest(d, l, net)));
-            nets.push(net);
-            heats.push(warmest_everywhere(warm.map(|f| copper_heat_at(d, l, net, &loads(f)))));
-        }
-        for (net, kelvin) in nets.into_iter().zip(by_currents(d, l, &heats)) {
+        let nets: Vec<_> = currents(d, runs).into_iter().collect();
+        let heat = |(net, flows): &(NetId, Vec<Flow>)| {
+            let (copper, thin) = (NetCopper::new(d, l, *net, CELL_MM), OnceLock::new());
+            let warm = |f: &&Flow| doubtful.contains(net) || !judge::stays_cool(d, through(f), *thin.get_or_init(|| thinnest(d, l, *net)));
+            let flows: Vec<&Flow> = flows.iter().filter(|f| lasting || f.over == Over::Scenario).filter(warm).collect();
+            warmest_everywhere(share::each(&flows, |f| copper_heat_in(&copper, &loads(f))).into_iter())
+        };
+        let heats = share::each(&nets, heat);
+        for (net, kelvin) in nets.iter().map(|x| x.0).zip(by_currents(d, l, &heats)) {
             for r in rails.iter_mut().filter(|r| r.net == net && doubtful.contains(&net)) {
                 *(if lasting { &mut r.second_solved_kelvin } else { &mut r.solved_kelvin }) = Some(kelvin);
             }
@@ -165,7 +171,8 @@ pub fn copper_heat(d: &Design, l: &Layout, runs: &[SimReport], lasting: bool) ->
             most.extend(more.then_some((net, flow)));
         }
     }
-    let mut out: Vec<CopperHeat> = most.iter().flat_map(|(net, flow)| warmed_copper(d, l, *net, flow, 1.0)).collect();
+    let most: Vec<(NetId, Flow)> = most.into_iter().collect();
+    let mut out = share::each(&most, |(net, flow)| warmed_copper(d, l, *net, flow, 1.0)).concat();
     for (r, share) in seldom.iter().filter_map(|r| Some((r, share(d, r)?))) {
         let own = strongest(d, std::iter::once(*r), |over| over == Over::Scenario);
         out.extend(own.iter().flat_map(|(net, flow)| warmed_copper(d, l, *net, flow, share)));
@@ -187,7 +194,8 @@ pub fn copper_heat_once(d: &Design, l: &Layout, runs: &[SimReport], scenario: &s
             most.extend(more.then_some((net, own)));
         }
     }
-    most.iter().flat_map(|(net, (flow, share))| warmed_copper(d, l, *net, flow, *share)).collect()
+    let most: Vec<(NetId, (Flow, f64))> = most.into_iter().collect();
+    share::each(&most, |(net, (flow, part))| warmed_copper(d, l, *net, flow, *part)).concat()
 }
 
 /// The largest current of every net among those that are asked for.
@@ -209,9 +217,18 @@ fn warmed_copper(d: &Design, l: &Layout, net: NetId, flow: &Flow, share: f64) ->
 
 /// The same for one net and stated currents, as in [`rail_drop`].
 pub fn copper_heat_at(d: &Design, l: &Layout, net: NetId, amps: &[(PinRef, f64)]) -> Vec<CopperHeat> {
-    let Some(rail) = Rail::new(d, l, net, amps) else { return Vec::new() };
-    let mesh = Mesh::new(&rail, CELL_MM);
+    copper_heat_in(&NetCopper::new(d, l, net, CELL_MM), amps)
+}
+
+/// The same in copper that is cut already.
+pub fn copper_heat_in(copper: &NetCopper, amps: &[(PinRef, f64)]) -> Vec<CopperHeat> {
+    let Some(rail) = Rail::new(copper.d, copper.l, copper.net, amps) else { return Vec::new() };
+    let mesh = Mesh::on(&rail, copper.cut());
     let volts = mesh.solve(&rail).0;
+    heat_of(&mesh, &volts)
+}
+
+fn heat_of(mesh: &Mesh, volts: &[Option<f64>]) -> Vec<CopperHeat> {
     let made = |a: usize, b: usize, g: f64| volts[a].zip(volts[b]).map_or(0.0, |(a, b)| g * (a - b) * (a - b));
     let mut watts: Vec<Vec<f64>> = mesh.sheets.iter().map(|s| vec![0.0; s.pieces.len()]).collect();
     for (layer, joint, links) in mesh.ways() {
@@ -264,6 +281,59 @@ pub fn rail_drop(d: &Design, l: &Layout, amps: &[(PinRef, f64)]) -> Vec<RailDrop
 pub fn rail_drop_at(d: &Design, l: &Layout, amps: &[(PinRef, f64)], cell_mm: f64) -> Vec<RailDrop> {
     let supplies = (0..d.nets.len()).filter(|n| d.nets[*n].is_supply());
     supplies.filter_map(|net| Some(Rail::new(d, l, net, amps)?.report(cell_mm))).collect()
+}
+
+/// What [`rail_drop_at`] finds in this one net, if it is a supply, and the heat of its copper if that is `wanted` by what came out.
+pub fn drop_in(
+    copper: &NetCopper,
+    amps: &[(PinRef, f64)],
+    wanted: impl Fn(&RailDrop) -> bool,
+) -> Option<(RailDrop, Option<Vec<CopperHeat>>)> {
+    let rail = Rail::new(copper.d, copper.l, copper.net, amps).filter(|_| copper.d.nets[copper.net].is_supply())?;
+    let mesh = Mesh::on(&rail, copper.cut());
+    let (volts, flows) = mesh.solve(&rail);
+    let drop = rail.told(&mesh, &volts, &flows);
+    let heat = wanted(&drop).then(|| heat_of(&mesh, &volts));
+    Some((drop, heat))
+}
+
+/// The copper of a net, cut into cells once for all currents that somebody asks about.
+pub struct NetCopper<'a> {
+    d: &'a Design,
+    l: &'a Layout,
+    net: NetId,
+    cell_mm: f64,
+    cut: OnceLock<Pieces>,
+}
+
+/// Where the cells lie, and what of each layer is in them.
+#[derive(Clone)]
+struct Pieces {
+    lattice: Lattice,
+    /// By [`nihilo_ir::Copper::index`].
+    sheets: Arc<Vec<Sheet>>,
+}
+
+impl<'a> NetCopper<'a> {
+    pub fn new(d: &'a Design, l: &'a Layout, net: NetId, cell_mm: f64) -> NetCopper<'a> {
+        NetCopper { d, l, net, cell_mm, cut: OnceLock::new() }
+    }
+
+    fn cut(&self) -> Pieces {
+        self.cut.get_or_init(|| Pieces::new(self.d, self.l, self.net, self.cell_mm)).clone()
+    }
+}
+
+impl Pieces {
+    fn new(d: &Design, l: &Layout, net: NetId, cell: f64) -> Pieces {
+        let areas: Vec<Vec<Polygon>> = d.board.coppers().map(|layer| copper::of_net(d, l, layer, net)).collect();
+        let bounds: Vec<Rect> = areas.iter().filter_map(|a| nihilo_geom::bounds(a)).collect();
+        let bounds = Rect::around(bounds.iter().flat_map(|b| [b.min, b.max])).expect("placed pins have pads");
+        let size = (bounds.max.0 - bounds.min.0) * (bounds.max.1 - bounds.min.1);
+        let lattice = Lattice::over(bounds, cell.max((size / MOST_CELLS).sqrt()));
+        let sheets = Arc::new(areas.iter().map(|a| Sheet::cut(a, &lattice)).collect());
+        Pieces { lattice, sheets }
+    }
 }
 
 /// How much more copper resists than at 20 C.
@@ -337,8 +407,15 @@ impl<'a> Rail<'a> {
     }
 
     fn report(&self, cell: f64) -> RailDrop {
-        let mesh = Mesh::new(self, cell);
+        self.report_on(&Mesh::new(self, cell))
+    }
+
+    fn report_on(&self, mesh: &Mesh) -> RailDrop {
         let (volts, flows) = mesh.solve(self);
+        self.told(mesh, &volts, &flows)
+    }
+
+    fn told(&self, mesh: &Mesh, volts: &[Option<f64>], flows: &[Vec<f64>]) -> RailDrop {
         let best = self.feeds.iter().filter_map(|r| volts[mesh.node(*r)]).fold(f64::NEG_INFINITY, f64::max);
         let drop = |r: PinRef| volts[mesh.node(r)].map_or(self.everything(), |v| best - v);
         let used = self.loads.iter().filter(|(_, a)| *a > 0.0);
@@ -350,7 +427,7 @@ impl<'a> Rail<'a> {
         let tightest = used.clone().map(|(r, _)| (*r, drop(*r))).filter(|x| spare(self.d, self.net, x).is_finite());
         let tightest = tightest.min_by(|a, b| spare(self.d, self.net, a).total_cmp(&spare(self.d, self.net, b)));
         let amps = used.map(|(_, a)| a).sum();
-        let (amps_per_mm, dense_at) = mesh.densest(&self.d.board, &flows);
+        let (amps_per_mm, dense_at) = mesh.densest(&self.d.board, flows);
         RailDrop {
             net: self.net,
             amps,
@@ -363,7 +440,7 @@ impl<'a> Rail<'a> {
             second_per_mm: 0.0,
             second_amps: 0.0,
             second_at: None,
-            via: mesh.busiest_via(self.d, self.l, &volts),
+            via: mesh.busiest_via(self.d, self.l, volts),
             second_via: None,
             solved_kelvin: None,
             second_solved_kelvin: None,
@@ -436,7 +513,7 @@ struct Barrel {
 struct Mesh {
     lattice: Lattice,
     /// By [`nihilo_ir::Copper::index`].
-    sheets: Vec<Sheet>,
+    sheets: Arc<Vec<Sheet>>,
     foils: Vec<Foil>,
     /// Siemens per square and layer.
     square: Vec<f64>,
@@ -453,13 +530,11 @@ struct Mesh {
 
 impl Mesh {
     fn new(rail: &Rail, cell: f64) -> Mesh {
+        Mesh::on(rail, Pieces::new(rail.d, rail.l, rail.net, cell))
+    }
+
+    fn on(rail: &Rail, Pieces { lattice, sheets }: Pieces) -> Mesh {
         let (d, l) = (rail.d, rail.l);
-        let areas: Vec<Vec<Polygon>> = d.board.coppers().map(|layer| copper::of_net(d, l, layer, rail.net)).collect();
-        let bounds: Vec<Rect> = areas.iter().filter_map(|a| nihilo_geom::bounds(a)).collect();
-        let bounds = Rect::around(bounds.iter().flat_map(|b| [b.min, b.max])).expect("placed pins have pads");
-        let size = (bounds.max.0 - bounds.min.0) * (bounds.max.1 - bounds.min.1);
-        let lattice = Lattice::over(bounds, cell.max((size / MOST_CELLS).sqrt()));
-        let sheets: Vec<Sheet> = areas.iter().map(|a| Sheet::cut(a, &lattice)).collect();
         let mut pins: Vec<PinRef> = rail.loads.iter().map(|(r, _)| *r).chain(rail.feeds.iter().chain(&rail.probes).copied()).collect();
         pins.sort();
         pins.dedup();

@@ -1,7 +1,7 @@
 part,item,least,typical,most,condition,page
 all,amplifiers,-,1x,-,-,1
 all,offset,-,2mV,10mV,-,5
-all,offset_hot,-,?,?,-,5
+all,offset_hot,-,2mV,10mV,-,5
 all,offset_drift,-,30uV/C,-,-,5
 all,bias_current,-,100nA,500nA,-,5
 all,common_low,-,-0.2V,-0.1V,-,5

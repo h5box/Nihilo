@@ -1,6 +1,6 @@
 /* TI INA219, after the datasheet SBOS448G. The registers stand in registers.csv.
  *
- * A result is the mean of its duration; here it is that of four moments in each sample.
+ * A result is the mean of its duration.
  * Fewer than 12 bits make steps of 2, 4 or 8 of the last digit. Left out: that these are
  * wider in the larger ranges, which the maker does not say; the high-speed mode; the 40 us
  * it needs to wake up; noise. */
@@ -19,14 +19,12 @@ enum { READY = 2, OVERFLOW = 1, FLAGS = 3 };
 #define GAIN_ERROR 5e-3
 #define RUN_AMPS 0.7e-3
 #define DOWN_AMPS 6e-6
-#define MOMENTS 4
 
 typedef struct chip {
     regmap map;
-    nh_time next; /* moment at which it looks, or NH_NEVER */
-    double sum;
-    uint16_t moments; /* of this result so far */
-    bool bus;         /* what is converted now */
+    nh_time next, began; /* of this result the end, or NH_NEVER, and the beginning, */
+    double from;         /* and what `gathered` was there */
+    bool bus;            /* what is converted now */
 } chip;
 
 static unsigned get(nh_part *p, const chip *c, unsigned address) {
@@ -52,18 +50,23 @@ static unsigned samples(unsigned setting) {
 static int coarseness(unsigned setting) {
     return setting & 8 ? 1 : 8 >> (setting & 3);
 }
-static nh_time moment(nh_part *p, unsigned setting) {
+static nh_time duration(nh_part *p, unsigned setting) {
     static const double TYPICAL[] = {84, 148, 276, 532}, LONGEST[] = {93, 163, 304, 586};
     unsigned bits = setting & 8 ? 3 : setting & 3;
     double us = TYPICAL[bits] + knob(p, STIM_SLOWNESS, 0, 1) * (LONGEST[bits] - TYPICAL[bits]);
-    return (nh_time)(us / MOMENTS * NH_US);
+    return (nh_time)(us * samples(setting) * NH_US);
+}
+
+/* V s since the run began. */
+static double gathered(nh_part *p, const chip *c) {
+    return c->bus ? nh_volt_seconds(p, PIN_IN_N) : nh_volt_seconds(p, PIN_IN_P) - nh_volt_seconds(p, PIN_IN_N);
 }
 
 static void begin_conversion(nh_part *p, chip *c, bool bus) {
     c->bus = bus;
-    c->moments = 0;
-    c->sum = 0;
-    c->next = nh_now(p) + moment(p, setting(p, c));
+    c->from = gathered(p, c);
+    c->began = nh_now(p);
+    c->next = c->began + duration(p, setting(p, c));
 }
 
 static void begin(nh_part *p, chip *c) {
@@ -98,7 +101,8 @@ static int32_t scaled(nh_part *p, chip *c, int64_t value, int32_t low, int32_t h
 static void finish_conversion(nh_part *p, chip *c) {
     static const double OFFSET[] = {100e-6, 125e-6, 150e-6, 200e-6};
     unsigned config = get(p, c, CONFIG), range = config >> 11 & 3;
-    double volts = c->sum / c->moments, off = knob(p, STIM_DEVIATION, -10, 10);
+    double volts = (gathered(p, c) - c->from) * (double)NH_S / (double)(nh_now(p) - c->began),
+           off = knob(p, STIM_DEVIATION, -10, 10);
     volts *= 1 + off * GAIN_ERROR;
     int coarse = coarseness(setting(p, c));
     if (c->bus) {
@@ -119,12 +123,7 @@ static void finish_conversion(nh_part *p, chip *c) {
 }
 
 static void look(nh_part *p, chip *c) {
-    unsigned mode = get(p, c, CONFIG) & MODE, now = setting(p, c);
-    c->sum += c->bus ? nh_volts(p, PIN_IN_N) : nh_volts(p, PIN_IN_P) - nh_volts(p, PIN_IN_N);
-    if (++c->moments < MOMENTS * samples(now)) {
-        c->next = nh_now(p) + moment(p, now);
-        return;
-    }
+    unsigned mode = get(p, c, CONFIG) & MODE;
     finish_conversion(p, c);
     if (!c->bus && mode & WITH_BUS) {
         begin_conversion(p, c, true);

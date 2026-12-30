@@ -1,0 +1,62 @@
+package "1.0.0"
+brief "Eight joints of a few numbers on a bus, and what tells how far apart things happen"
+use firmware/joint-can
+
+part JointRow {
+    class harness
+    brief "Joints 1 to 8 on a cable of their own: they speak as firmware/joint-can does and are where they are told to be"
+    param rate frequency 1MHz
+    param fast frequency 5MHz
+    param volts voltage 3.3V
+    pin 1 H analog
+    pin 2 L analog
+    pin 3 GND ground
+    // A pulse with each beat that a joint obeys, and one when all of them have come to rest.
+    pin 4 OBEYS output drive 50ohm
+    pin 5 RESTS output drive 50ohm
+    // Inside, between the controller and its transceiver; nothing is connected here.
+    pin 6 TX output drive 50ohm
+    pin 7 RX input vih 2V vil 0.8V
+    pin 8 D input vih 2V vil 0.8V
+    pin 9 R output drive 50ohm
+    port bus can { tx TX; rx RX }
+    port inside can { tx D; rx R }
+    port wires canbus { h H; l L }
+    stimulus cut 0 0..1 passing "1: the cable is torn off"
+    model {
+        resistor out TX D ohms 1ohm
+        resistor back R RX ohms 1ohm
+        resistor end H L ohms 120ohm
+    }
+    behavior "row.c" { symbol joint_row }
+}
+
+part Apart {
+    class harness
+    brief "How far the pulses of four lines are apart, 1 V for 10 us: the most since it was asked last"
+    param window time 500us "pulses that lie further apart do not belong together"
+    param volts voltage 3.3V
+    pin 1 A input vih 2V vil 0.8V
+    pin 2 B input vih 2V vil 0.8V
+    pin 3 C input vih 2V vil 0.8V
+    pin 4 D input vih 2V vil 0.8V
+    pin 5 GND ground
+    pin 6 MOST power-out
+    // As many volts as lines had a pulse the last time; 0 before.
+    pin 7 LINES power-out
+    stimulus asked 0 0..100 passing "another number: forgets what was"
+    model {
+        supply most MOST GND volts 0V ohms 1ohm
+        supply lines LINES GND volts 0V ohms 1ohm
+    }
+    behavior "apart.c" { symbol apart }
+}
+
+part Wire {
+    class harness
+    brief "The wire between the two chips"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus whole 1 0..1 passing "0: it is torn off"
+    model { switch s A B closed whole ron 0.1ohm }
+}

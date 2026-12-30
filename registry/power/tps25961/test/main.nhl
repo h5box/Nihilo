@@ -1,0 +1,65 @@
+// It rises with the slope that its capacitor asks for, holds its largest limit into a short, opens when it is hot, and does
+// afterwards what its table says.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/tps25961
+
+device Test {
+    net GND ground
+    net V11 10.8V
+    net O11
+    net E11
+    net L11
+    u11: Tps25961
+    u11.IN -- V11
+    u11.OUT -- O11
+    u11.EN_UVLO -- E11
+    u11.ILIM -- L11
+    O11 -- c11: Cap(1uF, volts: 50V) -- GND
+    u11.GND -- GND
+    u11.EP -- GND
+    net P11
+    u11.OVLO -- P11
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        e11: BenchSupply
+        e11.P -- E11
+        e11.N -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+        l11: BenchOhms(25kohm)
+        l11.A -- L11
+        l11.B -- GND
+        p11: BenchSupply
+        p11.P -- P11
+        p11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario guards for 471ms {
+    set p11.volts 0V
+    set s11.volts 10.8V
+    set e11.volts 0V
+    at 2ms set e11.volts 1.52V
+    expect volts O11 -10mV..540mV from 1ms to 2ms
+    expect volts O11 4.536V..6.264V from 3.1445ms to 3.1645ms
+    expect volts O11 10.746V.. from 7.2979ms to 9.2979ms
+    at 9.2979ms set p11.volts 1.3V
+    expect volts O11 ..540mV from 12.2979ms to 14.2979ms
+    at 14.2979ms set p11.volts 1.07V
+    at 9.2979ms set a11.amps 20mA
+    at 14.2979ms set a11.amps 0A
+    expect volts O11 10.746V.. from 19.5957ms to 20.5957ms
+    at 20.5957ms set a11.shorted 1
+    expect current s11 2.289A..2.433A from 21.3761ms to 23.7173ms
+    expect current s11 ..2.26mA from 26.6682ms to 31.6682ms
+    at 31.6682ms set a11.shorted 0
+    expect volts O11 ..540mV from 31.6682ms to 119.6682ms
+    expect volts O11 10.746V.. from 465.9661ms to 470.9661ms
+}

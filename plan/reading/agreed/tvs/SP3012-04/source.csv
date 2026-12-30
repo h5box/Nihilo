@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Littelfuse,-,-,-,-,1
+all,title,Low Capacitance ESD Protection - SP3012 Series,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,02/23/17,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/0dd03f6baff349489232bdcf086dfda8.pdf?productCode=C151304,-,-,-,-,-
+all,sha256,c4ee2c0e7f00e9953944144282c2a8a5ae3c45d8fa61412c61a8c20b4dd0392f,-,-,-,-,-
+all,pages,8,-,-,-,-,-
+all,number,SP3012-04UTG,uDFN-10,-40C..125C,reel 3000,-,3

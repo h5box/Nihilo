@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"LM5017 100-V, 600-mA Constant On-Time Synchronous Buck / Fly-Buck Regulator",-,-,-,-,1
+all,document,SNVS783K,-,-,-,-,1
+all,revision,K,-,-,-,-,1
+all,date,August 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lm5017.pdf,-,-,-,-,-
+all,sha256,96c85987a80fe6bcc15f6a55ccb6be3e7f9f2cf2f4180f0079bf70ee2d61f9bf,-,-,-,-,-
+all,pages,41,-,-,-,-,-
+all,number,LM5017MRX/NOPB,SO-PowerPAD-8,-40C..125C,reel 2500,-,30
+all,number,LM5017MR/NOPB,SO-PowerPAD-8,-40C..125C,tube 95,-,30
+all,number,LM5017MRE/NOPB,SO-PowerPAD-8,-40C..125C,reel 250,-,30

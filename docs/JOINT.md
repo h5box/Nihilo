@@ -9,6 +9,7 @@ on the computer that tests it.
 | `firmware/joint-can` | `joint_can.h`: the frames, for both ends of the bus. `joint_node.h`: the joint as a node, with its parameters and what it keeps in flash |
 | `firmware/motion` | `motion.h`: ways of joints within limits of speed, acceleration and jerk, several that arrive together |
 | `firmware/joint-group` | `joint_group.h`: the other end of the bus, up to eight joints as one arm |
+| `firmware/joint-buses` | `joint_buses.h`: up to three such groups on a bus each, that obey at the same moment. `joint_beat.h`: one time for two chips, by a wire |
 | `firmware/arm-weight` | `arm_weight.h`: the torque with which each joint bears what hangs on it, from masses and angles, for `feed` of the group |
 | `firmware/bus-loader` | `bus_loader.h`: new firmware for a board over its CAN bus, `bus_update.h`: the hub's half |
 | `motor/brushless` | motors for the harness of a device: the mjbots mj5208, with friction, cogging, saturation, heat and the thermistor beside it |
@@ -90,6 +91,7 @@ node, 1 to 127; of two frames the one with the lower identifier goes first.
 | identifier | from | bytes | |
 |---|---|---|---|
 | `0x000`, or plus node | anybody | 0 | stop: all nodes, or this one, react as to silence, fault `STOPPED`. No answer |
+| `0x080` | hub | 2 | beat: counter, version. The held commands with this counter count from now on. No answer |
 | `0x100` + node | hub | 16 | command |
 | `0x180` + node | node | 16 | answer to each command; also once unasked when a fault comes |
 | `0x200` + node | hub | 8 | request |
@@ -99,7 +101,7 @@ node, 1 to 127; of two frames the one with the lower identifier goes first.
 
 | byte | type | |
 |---|---|---|
-| 0 | 4 + 4 bits | low: 0 off, 1 move; high: counter. A command with the counter of the one before is answered but counts as silence: so a computer that hangs while its controller repeats itself stops the joint |
+| 0 | 4 + 4 bits | low: 0 off, 1 move, 2 the same but held until the beat with this counter; high: counter. A command with the counter of the one before is answered but counts as silence: so a computer that hangs while its controller repeats itself stops the joint |
 | 1 | u8 | version of the protocol, 1 |
 | 2 | i32 | position, urad |
 | 6 | i16 | speed, 0.01 rad/s |
@@ -158,7 +160,7 @@ machine that cannot move without it by more than half a turn of a rotor.
 `firmware/joint-group` sends every joint its place, speed and torque in each tick, 500 times a second for six joints:
 at 1 and
 5 Mbit/s a frame of 16 bytes takes up to 70 us, so that the twelve of a tick fill 40 % of the bus. At 80 % load one bus
-reaches eight joints 700 times a second: a machine with more of them, or a faster beat, takes more buses. A goal for all of them may come at any time. `pace`, from 0 to 1, slows down what the
+reaches eight joints 700 times a second: a machine with more of them, or a faster beat, takes more buses, as below. A goal for all of them may come at any time. `pace`, from 0 to 1, slows down what the
 next goals begin.
 
 Each joint puts its transceiver and the clamps at both of its plugs on the two lines, and the level falls more slowly when a dominant bit ends. By hand, for the program
@@ -189,6 +191,53 @@ starts it, and until it has ended the group only asks how it is, by a move with 
 A member without a node is a joint on another bus, such as a servo in the wrist. It moves in step with the others
 and stops with them: the board drives it by `order` after each tick and says with `joint_group_heard()` how it is.
 `missing` counts for all of them, so it has to be longer than the slowest takes to answer.
+
+## More joints than one bus can bear
+
+`firmware/joint-buses` runs a `joint-group` on each of up to three buses. Its joints get held commands: each one answers at once and waits, and a frame
+that goes out on all buses at the same moment, the beat, lets all of them obey. A joint that
+hears a beat of another counter throws away what it holds, and beats without a new command are silence to it. Joints whose firmware is older do not
+answer held commands, so the hub calls them lost and does not start them.
+
+So a command comes true one beat after it was computed, 2 ms at 500 a second. It therefore says where the joint should be then: of six joints under way
+at up to 3.5 rad/s none was told a place more than 0.6 urad beside its way, where it had been 5.5 mrad without that. What cannot be foreseen, a stop or
+a joint that is held, is still later by this beat.
+
+Eight joints and 5 Mbit/s are the most for a cable, see above, so 32 joints take four cables, and an STM32G474 has three controllers. Two chips keep one
+time by a wire, `joint_beat.h`: the second one beats when it sees the edge of the first. Without the wire it goes on by its own clock and says so,
+and when the wire is back it comes near by a hundredth of a period with each beat.
+
+`registry/firmware/joint-buses/test` is such a hub: two STM32G474 with two buses each, and 32 joints that are played by a model, for they answer and obey
+but have no motor. With 500 beats a second, and all crystals exactly alike:
+
+| | by hand | simulated |
+|---|---|---|
+| a command or an answer on the bus | 70 us at most | 63 to 65 us |
+| the 16 of a beat, share of the bus | 1.12 ms, 56 % | 1.03 ms, 52 % |
+| the frame of the beat | 40 us at most, 2 % | not measured by itself |
+| the last answer is there after | | 1.32 ms of 2 ms |
+| the core has the commands of 16 joints after | | 0.24 ms |
+| the four buses hear the beat within | 50 us wanted | 10 us; 11 us at 700 beats a second |
+
+What a real joint adds is not in that: it looks at its commands once in each period of its current, so up to 50 us of its own come on top.
+`examples/joint24/pair` has two of them, whole boards with motors and firmware on a bus each: sent 23 degrees with one beat, they are never more than
+0.03 mrad apart on the way, which at their 1.6 rad/s are some 20 us. Alike as they are they show the time of the buses. With 3 Nm on one of them it is up to 34 mrad behind, and
+7 mrad when the hub knows of the load and gives it as `feed`: the spring `kp` bears what nobody has told, and what the friction of the gear keeps. So several buses keep one time far
+better than joints keep one place, and whoever wants them closer has to know the weights (`firmware/arm-weight`). Nobody has
+measured that on real chips. With clocks that run 100 millionths apart and main loops that ask every 1 to 10 us, the beats of both chips lie within 10 us
+(`cargo test -p nihilo-native --test group`).
+
+| what happens | |
+|---|---|
+| a cable is torn off on the way | `joint_buses_tick()` says which bus in the beat in which it gives it up, here the sixth, and `good` which beat was the last with all answers. The 24 other joints arrive within 30 us of each other |
+| the frame of a beat is lost once, or ten times | its joints go on with the last command, 7 mrad behind for each beat at 3.5 rad/s, no fault; with the next beat they are where they should be |
+| it is lost for longer than the patience of a joint | the joints stop for silence, and the hub for their fault, while the cable counts as whole |
+| the wire between the chips is torn off | nobody misses a beat; told after 6 ms |
+
+- A new goal is computed in advance, `joint_buses_think()`, in steps of some 20 us: at once it takes half a millisecond for each joint, and 16 joints
+  missed three beats. Each chip knows only its own joints. To arrive together both have to be told the same number of the beat and the same time for the way.
+- The rows know nothing of each other: when a joint is held or lost, its row rests and the others go on. That is only what happens if nobody says
+  otherwise: whether the machine squats or stops is for its program to decide, with what `joint_buses_tick()` tells.
 
 ## What is shown, and how
 
@@ -235,10 +284,21 @@ would pass from 40 C to the 70 C at which the firmware begins to take the curren
 warm the spot below one transistor gets in that time nobody has calculated. For good the thermistor would come to 49 K above the room,
 so 20 A do not last. The motor turns 27 W into heat meanwhile, and its winding has a limit of its own.
 
-Of 277 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, 240 leave the joint as it was
-and after 34 it works again, some of them after its supply was off and on. None does damage, and 3, about the angle of the encoder, no scenario
-can judge. A motor that somebody turns at 120 turns a second, 8 behind a gear of 15:1, sends 25 A through the closed contacts of the relays and up to
-76 A when they open; their datasheet allows 25 A, so nobody can promise that they still open afterwards. One is called harmless only because it is short: a supply with 2.4 V of ripple at 10 kHz drives some 3.9 A through each of the three
+Of 278 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, firmware gone mad, 240 leave the
+joint as it was and after 35 it works again, some of them after its supply was off and on. None does damage, and 3, about the angle of the encoder, no scenario
+can judge. A motor that somebody turns at 120 turns a second, 8 behind a gear of 15:1, sends more through the closed contacts of the
+relays than they are made for. By flux, resistance and inductance of the motor the shorted wires carry 86 A at the peaks, 61 A effective, where the sheet allows 25 A to switch and
+30 A for good. 25 A effective are there from 17 turns a second on, 7 rad/s of the joint, and 30 A from 21, 9 rad/s. At 120 the winding turns some 540 W into heat and warms by some 13 K in
+each second, and a closed contact of 3.6 mohm, as the model of the relay reckons, 13 W: seconds, not minutes, and no document says how many. The run of that attack only reports when its mean passes 25 A. **Do not
+turn the joint from outside for good, not faster than 7 rad/s**; it takes 13 Nm to do so. The contacts do not open under that current: the joint waits until it is slower. Until 28 December 2026 they did,
+under 80 A, because the firmware took a shaft that turned faster than some 118 times a second for one at rest; `spun-fast` keeps it from coming back.
+What no datasheet promises, and what comes of it: at 14.4 V of supply, or 5 V by mistake, one piece of the transistor `enough` conducts and another does not, so the relays may still hold or
+have let go; the bridge is off by then, and either is a joint that is off. With the minus of its own plug open the ground of the board climbs by volts against pin 4, and with it goes the line of the stop:
+the bridge lets go within 5 ms and the hub reads fault 10. Which level `edge`, `falls`, `PC13` and the enable of `let_in` see later is up to the piece, but not whether
+the joint moves: it stays off. Firmware gone mad that drives the pins on which the transceiver and the encoder
+answer pushes 22 mA against outputs that their sheets rate for 2, until the watchdog or the supply ends it. Nobody promises that they bear it. To hold that down to 2 mA takes
+1.8 kohm in each of these lines, which makes them some 20 ns slower by estimate. That is not done: look at both chips when a joint has run firmware that you do not trust.
+One is called harmless only because it is short: a supply with 2.4 V of ripple at 10 kHz drives some 3.9 A through each of the three
 capacitors at the supply, by hand from the voltage of a run, where they bear 2.6 A for good. The program does not know that they bear less there
 than at 100 kHz.
 
@@ -345,17 +405,24 @@ two phases goes through contacts for good.
 through a contact that stands at the bridge: none may while the relays are at rest, both have to once they have pulled in. A joint with a
 contact that sticks on either side, or with a coil that draws no current, says fault 15 and does not start; an open and closed
 stop makes it look again. `ENABLE` hangs on the current of the coils, not on their voltage: with a coil or a wire of it broken no gate moves.
-The line of the stop opens both transistors of the coils, the first through the gate that also asks the firmware, the second by an inverter and a transistor of its own:
+The line of the stop opens both transistors of the coils, the one below them through the gate that also asks the firmware, the one above them by an inverter and a transistor of its own:
 one that has burnt through, or a gate that says yes to everything, leaves the other.
 And with one relay stuck at the bridge when the stop comes, one pair of wires is
-left: about half the brake, in pulses. `nihilo faults` therefore refuses the promise of the example for each relay whose contact at rest does not close.
-**One broken thing takes the whole brake away**: the lower end of the coils, `COIL_END`, joined with ground by a splash of solder or a wire. Then both
-relays stay pulled as long as the supply is there, and an arm that is stopped falls. The joint says fault 15 after it, and does not start with it.
+left: half the brake, in pulses. The promise of the example is about the mean of one electrical turn and allows that, but not less than 0.4 of the whole brake.
+**With one broken contact the arm sinks twice as fast**: a rod of 1 kg and 400 mm that lies level pulls with 1.96 Nm and sinks with 0.84 rad/s where all is well, and with
+1.7 rad/s then, 1.8 for moments, by the equations of the motor with contacts of 11 mohm. What the contacts carry when they close stays below their 25 A: at the same speed one pair of wires takes
+0.87 of what three take, 17 A at 3.4 rad/s, 9 A at 1.7.
+The coils have a transistor at each end. Both were below them once, and the lower end of the coils, `COIL_END`, joined with ground by a splash of solder
+went past the two: the relays stayed pulled, and an arm that was stopped fell. Now the upper one takes the supply away, and the whole brake is there.
 
 *Broken one by one*, as `nihilo faults` does it: each pin of a part open, joined with its neighbour, its supply or ground, each part shorted, burnt through or stuck, put in
 just before the stop of a joint that is turned; what makes no difference to the circuit is left out. The brake has to hold back within 40 ms.
 All rows but the last two were counted in three scenarios. `nihilo faults` of the example now hits the stop and turns the joint at the end of each of its 23.
 The relays, their diodes and transistors, `halt` and `falls` were counted there again: of 56 circuits the same ten take all of the brake or half of it.
+The table is that of the board with both transistors below the coils. With one at each end, `COIL_END` or `COIL_MIDDLE` joined with ground leaves the whole brake, as two
+scenarios in `crates/nihilo/tests/joint.rs` show. The board as it is now, with 24 stories, is being counted again. The 153 circuits of the coils and relays
+are done, each fault alone, and so are 218 of the 965 of the whole board: none takes the brake away. Of the 218, 116 are noticed, 87 do no harm, 10 no story shows, 3 took too long
+and 2 cannot be played. That was the program before it learnt to find a shaft that spins when it wakes up.
 
 | parts | the brake is there | half of it | none |
 |---|---|---|---|
@@ -368,6 +435,16 @@ The relays, their diodes and transistors, `halt` and `falls` were counted there 
 | the transceiver of the bus | 33 circuits, 27 of them noticed | none | none |
 
 For the controller each fault was put in at one moment of each of the 23 stories only, the first.
+
+Ten faults of the whole board were shown by no story then. The scenario `motor-too-hot` was written for the two that concern the thermistor of the motor, and they were played in it by hand:
+
+- `PA5` open: the joint says fault 8, no thermometer, and lets go.
+- `PA4` joined with `PA5`: **the joint does not notice it.** It sees one temperature for board and motor, somewhere between both, so with a motor of 82 C on a cool board it goes on pushing.
+  What it reckons for the winding starts from that temperature and is too low as well. Nothing in the firmware tells this from two parts that are equally warm.
+
+With `CAL` of the driver on ground the joint in that scenario works as before, while `PB1` gives 66 mA where 20 mA are its limit, as long as it holds `CAL` high. The crystal has no circuit in
+the simulation, so a shorted capacitor beside it changes nothing there and says nothing about a real board. Not looked at again: `PB1` open, `cmotor` open, `PA14` or `PB8` on ground, the
+pull-up of the USB.
 
 *A contact at rest that has become bad* shows in how the joint sinks. Each time it is let go the joint measures its speed three times
 within 0.3 s, reckons which speed that leads to, and compares: the torque that it carried just before, `kt` and the resistance of the

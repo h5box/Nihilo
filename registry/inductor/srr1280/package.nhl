@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "22 uH, 4.10 A, SRR1280"
+
+// Written by tools/parts from the tables that were read from its datasheet: Bourns, 03/18.
+part Srr1280 {
+    class inductor
+    brief "SRR1280-220M, 22 uH, 4.10 A, SRR1280"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Its resistance is the highest that the document has, at 25 C."
+    assumes "The document allows 4.30 A for its warmth; before that it saturates, and `amps` is no more than `peak-amps`."
+    assumes "The simulated coil keeps its inductance whatever flows; the real one has lost 25 % at `peak-amps`, which is therefore judged as a limit."
+    model {
+        inductor l A B henries 22uH dcr 38.6mohm
+    }
+    rating { amps 4.10A; peak-amps 4.10A; ambient -40C..125C }
+    source {
+        maker "Bourns"; mpn "SRR1280-220M"; lcsc "C2041379"
+        cpl 0deg guessed
+        price 1.408USD; price 1.1671USD from 10; price 1.0343USD from 30
+        price 0.8852USD from 100; price 0.8196USD from 400; price 0.7901USD from 800
+        as-of "2026-11-07"; datasheet "https://static.chipdip.ru/lib/457/DOC012457365.pdf"
+    }
+    footprint "SRR1280" {
+        dual 2 pitch 1mm span 9.7mm pad 2.9mm x 5.4mm rect
+        pin1 -6.8mm 0mm
+    }
+    body 12.5mm x 12.5mm x 8mm color "#303034"
+}

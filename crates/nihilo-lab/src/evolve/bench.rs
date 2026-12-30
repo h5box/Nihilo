@@ -122,7 +122,11 @@ impl Bench {
                 false => tasks.extend(scenarios.into_iter().rev().map(|s| (i, vec![s]))),
             }
         }
-        let done = w.each(&tasks, |(i, scenarios)| self.trial(jobs[*i], scenarios, cancel), |_, _| None)?;
+        let name = |(_, scenarios): &(usize, Vec<&Scenario>)| match scenarios[..] {
+            [sc] => sc.name.clone(),
+            _ => "all scenarios of a variant".into(),
+        };
+        let done = w.each_named("the scenarios", &tasks, name, |(i, scenarios)| self.trial(jobs[*i], scenarios, cancel), |_, _, _| None)?;
         let mut parts: Vec<Vec<Ran>> = jobs.iter().map(|_| Vec::new()).collect();
         for ((i, _), ran) in tasks.iter().zip(done) {
             parts[*i].push(ran.ok_or_else(interrupted)?);

@@ -56,6 +56,17 @@ fn walls_are_as_thick_as_they_are() {
     one(&window(0.8), Severity::Warning, "Part/pocket", "a wall of 0.70 mm");
     let two = window(0.7).cut("bore", round(10.0, 10.0), &[Pose::at(6.2, 20.0, 0.0)]);
     one(&two, Severity::Warning, "Part/bore", "a wall of 1.20 mm");
+    // The rim of a cup and its side are two walls: both are named at once, not the second only when the first is allowed.
+    let cup = from("PETG", Made::Printed).add("rim", round(12.0, 1.0), &[ORIGIN]).add("face", round(8.7, 3.0), &[ORIGIN]).cut(
+        "hollow",
+        round(7.0, 2.0),
+        &[Pose::at(0.0, 0.0, 1.0)],
+    );
+    one(&cup, Severity::Warning, "Part/hollow", "a wall of 0.85 mm");
+    one(&cup, Severity::Warning, "Part/hollow", ", and one of 1.00 mm at");
+    one(&cup, Severity::Warning, "Part/hollow", "beside Part/rim; ");
+    let thin = SolidSpec { thin: vec![("hollow".into(), 0.8), ("rim".into(), 0.9)], ..cup };
+    assert_eq!(said(&thin), []);
     // What no mill leaves standing stays an error.
     let milled = SolidSpec { thin: vec![("bore".into(), 0.3)], ..near("6061", Made::Milled, 0.4) };
     one(&milled, Severity::Error, "Part/bore", "a wall of 0.40 mm");

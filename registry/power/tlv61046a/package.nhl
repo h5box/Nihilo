@@ -1,0 +1,63 @@
+package "1.0.0"
+brief "Step-up, 980 mA in its switch, SOT-23-6"
+
+use model/boost
+use model/step-down
+use model/step-up
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSD82B, revision B, APRIL
+// 2017 - REVISED FEBRUARY 2021.
+part Tlv61046a {
+    class regulator
+    brief "TLV61046ADBVR, step-up, 980 mA in its switch, SOT-23-6"
+    pin 1 SW analog absolute -0.3V..32V required
+    pin 2 GND ground
+    pin 3 FB analog absolute -0.3V..6V required
+    pin 4 EN input vih 1.2V vil 400mV absolute -0.3V..6V required
+    pin 5 VOUT power-out absolute -0.3V..32V required
+    pin 6 VIN power-in operating 1.8V..5.5V absolute -0.3V..6V
+    param feedback voltage 795mV
+    param hertz frequency 1.05MHz
+    param gain number 5.13
+    param lag time 70.1us
+    param coil inductance 10uH
+    param rise time 5ms
+    param stop voltage 29.6V
+    param quiet current 110uA
+    param rest_amps current 100nA
+    param edge time 10ns
+    param most current 980mA
+    param least current 39.2mA
+    param widest number 0.9
+    need decoupling VIN 1uF within 5mm
+    need diode SW
+    assumes "It has no pin that measures the output, so every pulse is computed, which takes longer than an average."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 5.13 A, which makes the loop cross at 23 kHz with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times output voltage and current)."
+    assumes "The smallest pulse is an estimate, a twenty-fifth of its limit."
+    assumes "Read by one person only so far, where all else was read by two: output voltage (page 5), rectifier (page 8)."
+    model {
+        bridge stage NOTHING HALF GND hertz 1.05MHz ron_high 1Mohm ron_low 445mohm vf 3V on 0
+        supply apart HALF PART volts 0V ohms 1mohm
+        capacitor nothing NOTHING GND farads 10pF esr 1kohm
+        resistor sense SW PART ohms 5mohm
+        capacitor node SW GND farads 60pF esr 100ohm
+        load self VIN GND amps 100nA volts_min 540mV
+    }
+    behavior "model/step-up/diode.c" { symbol step_up_model; supply VIN on 1.75V off 1.55V }
+    rating { watts 0.56W; theta-ja 177.7C/W; theta-jb 33.2C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TLV61046ADBVR"; lcsc "C464815"
+        cpl 180deg guessed
+        price 0.6065USD; price 0.5164USD from 10; price 0.4508USD from 30
+        price 0.3984USD from 100; price 0.382USD from 500; price 0.3721USD from 1000
+        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv61046a.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

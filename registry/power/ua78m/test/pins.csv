@@ -1,0 +1,5 @@
+part,pad,name,kind
+Ua78m,1,INPUT,power-in
+Ua78m,2,COMMON,ground
+Ua78m,4,COMMON,ground
+Ua78m,3,OUTPUT,power-out

@@ -1,0 +1,4 @@
+part,pad,name,kind
+Irf3205,1,G,passive
+Irf3205,2,D,passive
+Irf3205,3,S,passive

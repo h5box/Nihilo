@@ -1,0 +1,32 @@
+// S003
+// A tenth more than it holds, while it is off.
+use passive
+use transistor/bc847bdw1
+use world/bench-supply
+
+device Wrong {
+    net V1 24.75V
+    net V2 49.5V
+    net GND ground
+    q: Bc847bdw1t1g
+    q.C1 -- up: Res(1k) -- V2
+    q.B1 -- GND
+    q.E1 -- GND
+    q.B2 -- GND
+    q.C2 -- GND
+    q.E2 -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+    }
+    board { test-points none }
+}
+
+scenario holds for 10ms {
+    set s1.volts 24.75V
+    set s2.volts 24.75V
+}

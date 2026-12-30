@@ -164,6 +164,10 @@ fn a_solid_may_stand_in_for_the_board() {
     );
     one(with("5mm", "", "stand-in Core"), "M009 no solid Core that is bought is in the body of stand, to stand in for hub");
     one(with("5mm", there, "stand-in Rom"), "E040 there is no solid `Rom`");
+    // What is said to hold it is in the same body.
+    assert_eq!(with("5mm", there, "stand-in Room; held by Left"), [""; 0]);
+    one(with("5mm", there, "stand-in Room; held by Lefd"), "E040 there is no solid `Lefd`");
+    one(with("5mm", "", "held by Room"), "M009 Room, which holds the board of hub, is not in the body of stand");
     // Its socket is higher than that.
     one(
         with("2.4mm", there, "stand-in Room"),
@@ -376,4 +380,44 @@ fn the_skin_of_the_next_link_covers_too() {
     );
     let mm: f64 = one.split("skins by ").nth(1).unwrap().split(' ').next().unwrap().parse().unwrap();
     assert!((11.0..=13.5).contains(&mm), "{one}");
+}
+
+/// A camera behind a plate with a hole.
+#[test]
+fn a_solid_of_its_own_link_stands_in_the_picture() {
+    let dir = Dir::new("camera");
+    let device = "[device]\nname = \"eye\"\nversion = \"0.1.0\"\nhardware = \"hw/main.nhl\"\n";
+    dir.write("eye/nihilo.toml", device.as_bytes());
+    dir.write("eye/hw/main.nhl", b"use sensor/camera-module-3\ndevice Eye {\n    net GND ground\n    eye: Camera3\n}\n");
+    let main = std::fs::read_to_string(dir.0.join("hw/main.nhl")).unwrap();
+    let skin = halves(&good());
+    let with = |hole: &str, plate: &str| {
+        // Above all the rest, looking up.
+        let solids = format!("use eye\n{}", SOLIDS.replace("    put Horn", &format!("    {plate}\n    put Horn")));
+        let solids =
+            solids.replace("solid Horn", "solid Plate { material \"PLA\"; made printed; box block 60mm x 60mm x 2mm; HOLE }\nsolid Horn");
+        let hole = format!("cut box hole {hole} x 10mm at 0mm 0mm -4mm");
+        let source = main.replace(SOLIDS, &solids.replace("HOLE", &hole));
+        let unit = "    eye: Eye {\n        on stand at 0mm 0mm 300mm\n        mass 4g\n    }\n    hub: Hub {\n";
+        dir.write("hw/main.nhl", source.replace("    hub: Hub {\n", unit).as_bytes());
+        dir.found(&skin);
+        let v = dir.run("check");
+        let ours = |d: &&Value| d["code"] == "M021" || d["code"].as_str().unwrap().starts_with('E');
+        let one =
+            |d: &Value| format!("{} {} {}", d["severity"].as_str().unwrap(), d["code"].as_str().unwrap(), d["message"].as_str().unwrap());
+        v["diagnostics"].as_array().unwrap().iter().filter(ours).map(one).collect::<Vec<_>>()
+    };
+    let middle = "put Plate at 0mm 2.469mm 320mm glued";
+    assert_eq!(with("14mm x 8mm", ""), [""; 0]);
+    assert_eq!(with("20mm x 12mm", middle), [""; 0]);
+    // The far side of the plate is 322 - 306.98 mm before the glass, where 66 x 41 degrees are so much to each side.
+    let (wide, high) = (15.02 * 33_f64.to_radians().tan(), 15.02 * 20.5_f64.to_radians().tan());
+    let share = |found: &[String]| found[0].split(": ").nth(2).unwrap().split(" %").next().unwrap().parse::<f64>().unwrap() / 100.0;
+    let small = with("14mm x 8mm", middle);
+    assert!(small.len() == 1 && small[0].starts_with("warning M021 eye/eye: Plate of its own link stands in its picture"), "{small:#?}");
+    assert!((share(&small) - (1.0 - 7.0 / wide * 4.0 / high)).abs() < 0.03, "{small:#?}");
+    // The upper edge of the picture is at -y, and there the hole now ends 3 mm beside the middle.
+    let beside = with("20mm x 12mm", "put Plate at 0mm 5.469mm 320mm glued");
+    assert!(beside.len() == 1 && beside[0].starts_with("note M021") && beside[0].contains(" at the upper edge: "), "{beside:#?}");
+    assert!((share(&beside) - (high - 3.0) / (2.0 * high)).abs() < 0.03, "{beside:#?}");
 }

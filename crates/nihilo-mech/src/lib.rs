@@ -14,7 +14,7 @@ mod solid;
 mod step;
 
 pub use enclosure::{AIR_MM, Enclosure, Reason, Screws, Trouble, enclosure, troubles};
-pub use jig::{jig, obstacle};
+pub use jig::{Reach, jig, obstacle};
 pub use mesh::Mesh;
 pub use print::how_to_print;
 pub use solid::Solid;

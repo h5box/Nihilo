@@ -1,0 +1,38 @@
+// With the capacitors that its load asks for. No direct current passes: of 3 V only what the capacitances divide gets through.
+use passive
+use world/bench-supply
+use crystal/cstne8m00g
+
+device Test {
+    net GND ground
+    net A11
+    net B11
+    y11: Cstne8m00g(mpn: "CSTNE8M00G550000R0")
+    y11.X1 -- A11
+    y11.X2 -- B11
+    y11.GND -- GND
+    net A12
+    net B12
+    y12: Cstne8m00g(mpn: "CSTNE12M0G550000R0")
+    y12.X1 -- A12
+    y12.X2 -- B12
+    y12.GND -- GND
+    harness {
+        s11: BenchSupply
+        s11.P -- A11
+        s11.N -- GND
+        s12: BenchSupply
+        s12.P -- A12
+        s12.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario blocks for 2ms {
+    set s11.volts 0V
+    at 1ms set s11.volts 3V over 1us
+    expect volts B11 180mV..270mV from 1.1ms to 1.2ms
+    set s12.volts 0V
+    at 1ms set s12.volts 3V over 1us
+    expect volts B12 180mV..270mV from 1.1ms to 1.2ms
+}

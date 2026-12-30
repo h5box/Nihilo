@@ -23,7 +23,8 @@ const char *nh_watch_check(const nh_watch *w) {
         const nh_watch_joint *j = &w->joint[i];
         if (j->link < 0 || j->link >= w->machine->links || w->machine->link[j->link].ratio == 0)
             return "a joint has no motor";
-        if (j->board >= w->boards || j->every < 1 || !(j->volts > 0) || !(j->as_servo.volts > 0 || j->drive))
+        if (j->board >= w->boards || j->every < 1 || !(j->volts > 0) || j->late < 0 ||
+            (!j->drive && j->late >= j->every))
             return "a joint has no supply or no orders";
         if (!(j->limits.velocity > 0) || !(j->limits.acceleration > 0) || !(j->limits.jerk > 0))
             return "a joint has no limits";
@@ -69,6 +70,7 @@ void nh_watch_start(const nh_watch *w, nh_watch_state *s) {
         nh_bodies_place(w->machine, &s->bodies, w->joint[i].link, w->joint[i].start, 0);
         rest(&w->joint[i], &s->joint[i], w->joint[i].start, 0);
         s->joint[i].drive.awake = w->joint[i].as_drive.wakes;
+        s->joint[i].comes = -1;
     }
     feed(w, s);
 }
@@ -109,7 +111,9 @@ void nh_watch_stop(const nh_watch *w, nh_watch_state *s, bool pressed) {
         if (!w->joint[i].stops)
             continue;
         m->drive = (nh_watched_state){.body = m->drive.body, .copper = m->drive.copper};
-        m->servo = (nh_reduced_state){.warm = m->servo.warm};
+        /* It is told its registers anew before its first goal. */
+        m->servo = (nh_servo_state){.copper = m->servo.copper, .body = m->servo.body};
+        m->comes = -1;
         rest(&w->joint[i], m, s->bodies.link[w->joint[i].link].angle, nh_watch_time(w, s));
         m->led = false;
     }
@@ -191,13 +195,15 @@ static void look(nh_watch_beyond *b, double share, double time) {
 static void judge(const nh_watch *w, const nh_watch_joint *j, nh_watch_joint_state *m, const nh_link_state *l,
                   double time) {
     if (j->torque > 0)
-        look(&m->beyond[NH_BEYOND_TORQUE], fabs(j->drive ? l->passed : m->torque) / j->torque, time);
+        look(&m->beyond[NH_BEYOND_TORQUE], fabs(l->passed) / j->torque, time);
     if (j->speed > 0)
         look(&m->beyond[NH_BEYOND_SPEED], fabs(l->speed) / j->speed, time);
     if (j->high > 0)
         look(&m->beyond[NH_BEYOND_VOLTS], fmax(j->low / fmax(m->volts, 1e-9), m->volts / j->high), time);
-    if (j->drive && m->drive.awake >= j->as_drive.wakes && !nh_watched_believable(&j->as_drive, &m->drive, w->around) &&
-        m->beyond[NH_BEYOND_TRUST].worst == 0)
+    const bool gives =
+        j->drive ? m->drive.awake < j->as_drive.wakes || nh_watched_believable(&j->as_drive, &m->drive, w->around)
+                 : (!m->servo.ordered && !m->servo.lost) || nh_servo_believable(&j->as_servo, &m->servo, w->around);
+    if (!gives && m->beyond[NH_BEYOND_TRUST].worst == 0)
         m->beyond[NH_BEYOND_TRUST] = (nh_watch_beyond){1, time, time};
 }
 
@@ -212,19 +218,26 @@ static double drive(const nh_watch *w, const nh_watch_joint *j, nh_watch_joint_s
     return torque;
 }
 
-/* The same of a servo. */
-static double servo(const nh_watch *w, const nh_watch_servo *j, nh_watch_joint_state *m, double angle, double speed) {
-    const double torque = nh_reduced_step(&j->numbers, &m->servo, m->place, angle, speed, m->volts / j->volts, w->step);
-    const double watts = torque * speed + j->copper * torque * torque + j->idle;
-    m->amps = m->volts > 0 ? watts / m->volts : 0;
-    m->warm = m->servo.warm;
-    return torque;
+/* The same of a servo, which borrows its shaft, the one in front of any further gear. */
+static void servo(const nh_watch *w, const nh_watch_joint *j, nh_watch_joint_state *m, nh_bodies *b,
+                  const nh_lent *shaft, bool stopped) {
+    const double ratio = w->machine->link[j->link].ratio, there = m->sent * ratio;
+    const double *goal = !stopped && m->comes == 0 ? &there : NULL;
+    const double speed =
+        nh_servo_step(&j->as_servo, &m->servo, goal, shaft, stopped ? 0 : m->volts, w->around, w->step);
+    if (m->comes >= 0)
+        m->comes--;
+    nh_bodies_take(b, w->step, j->link, shaft, speed);
+    m->torque = m->servo.torque * ratio;
+    m->amps = stopped ? 0 : m->servo.amps;
+    m->warm = m->servo.copper;
 }
 
 void nh_watch_step(const nh_watch *w, nh_watch_state *s) {
     double at[NH_LINKS][3], turn[NH_LINKS][4], time = nh_watch_time(w, s);
     hanging hangs[NH_LINKS];
-    bool known = false;
+    nh_lent lent[NH_LINKS];
+    bool known = false, servos = false;
     feed(w, s);
     for (int i = 0; i < w->joints; i++) {
         const nh_watch_joint *j = &w->joint[i];
@@ -249,14 +262,34 @@ void nh_watch_step(const nh_watch *w, nh_watch_state *s) {
             if (j->weight)
                 m->ahead += bears(w->machine, j->link, at[j->link], turn[j->link], &hangs[j->link]);
         }
+        if (!j->drive) {
+            if (comes) {
+                m->sent = m->place;
+                m->comes = j->late;
+            }
+            servos = true;
+            continue;
+        }
         if (s->stopped && j->stops) {
-            m->torque = j->drive ? -j->as_drive.shorted * speed : 0;
+            /* A brake that is open takes as long as after the loss of the supply. */
+            const bool holds = m->drive.awake < j->as_drive.parts || m->drive.powerless >= j->as_drive.drops;
+            m->torque = holds ? -j->as_drive.shorted * speed : 0;
+            m->drive.powerless += w->step;
             m->amps = 0;
         } else {
-            m->torque = j->drive ? drive(w, j, m, angle, speed, comes) : servo(w, &j->as_servo, m, angle, speed);
+            m->torque = drive(w, j, m, angle, speed, comes);
         }
         judge(w, j, m, l, time);
         nh_bodies_motor(&s->bodies, j->link, m->torque / w->machine->link[j->link].ratio);
+    }
+    if (servos)
+        nh_bodies_lend(w->machine, &s->bodies, w->step, lent);
+    for (int i = 0; servos && i < w->joints; i++) {
+        const nh_watch_joint *j = &w->joint[i];
+        if (j->drive)
+            continue;
+        servo(w, j, &s->joint[i], &s->bodies, &lent[j->link], s->stopped && j->stops);
+        judge(w, j, &s->joint[i], &s->bodies.link[j->link], time);
     }
     nh_bodies_step(w->machine, &s->bodies, w->step);
     s->steps++;

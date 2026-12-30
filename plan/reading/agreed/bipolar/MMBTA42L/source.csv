@@ -15,4 +15,4 @@ all,number,MMBTA42LT3G,SOT-23,-,reel 10000,-,4
 all,number,MMBTA42LT3G-NC,SOT-23,-,reel 10000,-,4
 all,number,SMMBTA42LT3G,SOT-23,-,reel 10000,-,4
 all,number,SMMBTA42LT3G-NC,SOT-23,-,reel 10000,-,4
-all,number,MMBTA43LT1G,SOT-23,-,reel 3000,?,4
+all,number,MMBTA43LT1G,SOT-23,-,reel 3000,volts=200V,4

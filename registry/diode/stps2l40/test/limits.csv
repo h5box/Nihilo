@@ -1,0 +1,9 @@
+# STMicroelectronics, September 2008
+part,what,pin,low,high,page
+Stps2l40,volts,,,40V,2
+Stps2l40,amps,,,2A,2
+Stps2l40,theta-ja,,,100C/W,5
+Stps2l40,junction,,,150C,2
+Stps2l40,ambient,,,,-
+Stps2l40,peak-amps,,,75A,2
+Stps2l40,watts,,,,-

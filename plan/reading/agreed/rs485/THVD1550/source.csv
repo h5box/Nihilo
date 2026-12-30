@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,THVD15xx 5-V RS-485 Transceivers With ±18-kV IEC ESD Protection,-,-,-,-,1
+all,document,SLLSEV1C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,December 2018,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/thvd1550.pdf,-,-,-,-,-
+all,sha256,099394ec97bbd67394067f144cf2d6c3ed7eec86d6ee78fc232591976cf0b6a9,-,-,-,-,-
+all,pages,43,-,-,-,-,-
+all,number,THVD1550DR,D,-40C..125C,reel 2500,-,37
+all,number,THVD1550DGKR,DGK,-40C..125C,reel 2500,-,37
+all,number,THVD1550D,D,-40C..125C,tube 75,-,37
+all,number,THVD1550DGK,DGK,-40C..125C,tube 80,-,37
+all,number,THVD1510D,SOIC-8,-40C..125C,tube 75,data_rate=500kbit/s,37
+all,number,THVD1510DGK,VSSOP-8,-40C..125C,tube 80,data_rate=500kbit/s,37
+all,number,THVD1510DGKR,VSSOP-8,-40C..125C,reel 2500,data_rate=500kbit/s,37
+all,number,THVD1510DR,SOIC-8,-40C..125C,reel 2500,data_rate=500kbit/s,37
+all,number,THVD1551DGK,VSSOP-8,-40C..125C,tube 80,duplex=full,37
+all,number,THVD1551DGKR,VSSOP-8,-40C..125C,reel 2500,duplex=full,38

@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "2 contacts, 3 mm, from the side, 8.5 A; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Molex, 02/15/2021. The case is drawn in
+// MICROFIT(3.0) RIGHT ANGLE THRU HOLE PEGS SINGLE ROW - TRAY.
+part N436500N0436500200 {
+    class connector
+    brief "0436500200, 2 contacts, 3 mm, from the side, 8.5 A"
+    pin 1 P1 passive max 8.5A
+    pin 2 P2 passive max 8.5A
+    plug "43645"
+    assumes "Takes 43645."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 600V; amps 8.5A; ambient -40C..105C }
+    source {
+        maker "Molex"; mpn "0436500200"
+        datasheet "https://static.chipdip.ru/lib/741/DOC011741213.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "RA-2" {
+        pad 1 tht rect 1.72mm x 1.72mm at 1.5mm 0mm drill 1.12mm
+        pad 2 tht oval 1.72mm x 1.72mm at -1.5mm 0mm drill 1.12mm
+        hole 3mm at 0mm -4.32mm
+        pin1 3.06mm 0mm
+        edge bottom 5.45mm
+    }
+    body 9.65mm x 9.9mm x 4.37mm at 0mm -0.5mm 0mm leads 3.18mm color "#e8e4d4"
+    opening plug 10.75mm x 5.57mm at 0mm -5.45mm 2.185mm
+}
+
+part N436500N0436500300 {
+    class connector
+    brief "0436500300, 3 contacts, 3 mm, from the side, 8.5 A"
+    pin 1 P1 passive max 8.5A
+    pin 2 P2 passive max 8.5A
+    pin 3 P3 passive max 8.5A
+    plug "43645"
+    assumes "Takes 43645."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 600V; amps 8.5A; ambient -40C..105C }
+    source {
+        maker "Molex"; mpn "0436500300"
+        datasheet "https://static.chipdip.ru/lib/741/DOC011741213.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "RA-3" {
+        pad 1 tht rect 1.72mm x 1.72mm at 3mm 0mm drill 1.12mm
+        pad 2 tht oval 1.72mm x 1.72mm at 0mm 0mm drill 1.12mm
+        pad 3 tht oval 1.72mm x 1.72mm at -3mm 0mm drill 1.12mm
+        hole 3mm at 0mm -4.32mm
+        pin1 4.56mm 0mm
+        edge bottom 5.45mm
+    }
+    body 12.65mm x 9.9mm x 4.37mm at 0mm -0.5mm 0mm leads 3.18mm color "#e8e4d4"
+    opening plug 13.75mm x 5.57mm at 0mm -5.45mm 2.185mm
+}

@@ -127,9 +127,9 @@ device Wrong {
     net GND ground
     f: %s
     f.%s -- %s
-    f.%s -- OUT -- r: Res(1M) -- GND
+    f.%s -- OUT -- r: Res(%s) -- GND
     harness {
 %s    }
     board { test-points none }
 }
-""" % (part.path, device, si(1.2 * t["volts"], "V", 5), call(name, group, part), t["ends"][0], nets[-1], t["ends"][1], harness)
+""" % (part.path, device, si(1.2 * t["volts"], "V", 5), call(name, group, part), t["ends"][0], nets[-1], t["ends"][1], "1M" if t["volts"] < 200 else "2M", harness)

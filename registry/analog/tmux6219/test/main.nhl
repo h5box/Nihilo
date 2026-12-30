@@ -1,0 +1,47 @@
+// Every address, with inputs 10 mV beyond their levels.
+use passive
+use world/bench-supply
+use analog/tmux6219
+
+device Test {
+    net GND ground
+    net V11 30V
+    u11: Tmux6219
+    u11.VCC -- V11
+    u11.GND -- GND
+    u11.VSS -- GND
+    net SEL_11
+    u11.SEL -- SEL_11
+    net EN_11
+    u11.EN -- EN_11
+    net O11_1
+    u11.D -- O11_1 -- l11_1: Res(3.3kohm) -- GND
+    V11 -- r11_00: Res(10kohm) -- u11.S1
+    V11 -- r11_01: Res(6.8kohm) -- u11.S2
+    harness {
+        v11: BenchSupply
+        v11.P -- V11
+        v11.N -- GND
+        cSEL_11: BenchSupply
+        cSEL_11.P -- SEL_11
+        cSEL_11.N -- GND
+        cEN_11: BenchSupply
+        cEN_11.P -- EN_11
+        cEN_11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario chooses for 5ms {
+    set v11.volts 30V
+    set cSEL_11.volts 0V
+    set cEN_11.volts 1.31V
+    at 1ms set cSEL_11.volts 790mV
+    expect volts O11_1 7.4122V..7.4722V from 1.1ms to 1.9ms
+    at 2ms set cSEL_11.volts 1.31V
+    expect volts O11_1 9.7695V..9.8296V from 2.1ms to 2.9ms
+    at 3ms set cSEL_11.volts 790mV
+    expect volts O11_1 7.4122V..7.4722V from 3.1ms to 3.9ms
+    at 4ms set cEN_11.volts 790mV
+    expect volts O11_1 ..2.03mV from 4.1ms to 4.9ms
+}

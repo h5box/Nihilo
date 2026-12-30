@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "Relay, coil 12 V 360 ohm, one contact that closes, 16 A at 24 V DC, G5RL-1A-E"
+
+use model/relay
+
+// Written by tools/parts from the tables that were read from its datasheet: Omron, K132-E1-10, revision 10, 1216(0307)(O).
+part G5rl {
+    class switch
+    brief "G5RL-1A-E-HR DC12, relay, coil 12 V 360 ohm, one contact that closes, 16 A at 24 V DC, G5RL-1A-E"
+    param coil-volts voltage 12V
+    param pull-in voltage 8.4V
+    param drop-out voltage 1.2V
+    param releases voltage 1.2V
+    param coil-most voltage 15.6V
+    param operate time 15ms
+    param release time 5ms
+    param closed-ohms resistance 100mohm
+    param metal-ohms resistance 5mohm
+    param breaks current 16A
+    param breaks-volts voltage 24V
+    pin 1 COIL1 passive
+    pin 3 6 COM passive
+    pin 4 5 NO passive
+    pin 8 COIL2 passive
+    param contacts text "COM NO: COIL1 COIL2"
+    assumes "It is the worst relay of its kind: slow, hard to start and hard to stop, with the most that its contact may have. Left out: that it bounces, that a contact welds, and that a warm coil has more resistance and needs more voltage."
+    assumes "What its contacts switch is direct current with a resistive load; for alternating current the document allows other numbers, which nothing here checks, nor that some contacts want a least current, or film stays on them."
+    assumes "The document has no inductance of the coil: 3 ms of current that goes on, times its resistance, are an estimate."
+    assumes "That of the resistance of a closed contact at most 5 mohm belong to terminals and springs is an estimate. The rest gets less with the current, as the spot grows on which it touches."
+    assumes "Read by one person only so far, where all else was read by two: case x (page 5), case y (page 5), load least (page 3)."
+    model {
+        inductor coil COIL1 COIL2 henries 1.08H dcr 360ohm
+        switch no COM NO ron 100mohm roff 1Gohm arc 24V
+    }
+    behavior "model/relay/relay.c" { symbol relay_model }
+    rating { amps 16A; ambient -40C..85C }
+    source {
+        maker "Omron"; mpn "G5RL-1A-E-HR DC12"; lcsc "C231374"
+        by-hand
+        price 1.9112USD; price 1.6211USD from 10; price 1.4408USD from 30
+        price 1.2556USD from 100; price 1.1704USD from 500; price 1.1343USD from 1000
+        as-of "2026-10-17"; datasheet "https://docs.rs-online.com/4ce2/A700000008799434.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    // No opening: its contacts are in a case of their own.
+    footprint "G5RL-1A-E" {
+        pad 1 tht rect 2mm x 2mm at -3.75mm 12.5mm drill 1.4mm
+        pad 3 tht oval 2mm x 2mm at -3.75mm -7.5mm drill 1.4mm
+        pad 4 tht oval 2mm x 2mm at -3.75mm -12.5mm drill 1.4mm
+        pad 5 tht oval 2mm x 2mm at 3.75mm -12.5mm drill 1.4mm
+        pad 6 tht oval 2mm x 2mm at 3.75mm -7.5mm drill 1.4mm
+        pad 8 tht oval 2mm x 2mm at 3.75mm 12.5mm drill 1.4mm
+        pin1 -5.45mm 12.5mm
+    }
+    body 12.5mm x 28.8mm x 15.7mm at 0mm 0.4mm 0mm leads 3.5mm color "#3a3f45"
+}

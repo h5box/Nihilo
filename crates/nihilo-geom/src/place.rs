@@ -378,6 +378,8 @@ pub const PLUG_AIR_MM: f64 = 0.2;
 pub enum Clash {
     /// Two parts need the same piece of the board's surface.
     Floor,
+    /// They stand on two sides of the board, and one of them needs its place on both.
+    Through,
     /// Two bodies meet above the board.
     Body,
     /// One part hides what must be seen, pressed or reached on the other.
@@ -400,6 +402,9 @@ impl fmt::Display for Clash {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         f.write_str(match self {
             Clash::Floor => "need the same place on the board",
+            Clash::Through => {
+                "stand on two sides of the board, and one of them needs its place on both, for its holes or to keep copper away"
+            }
             Clash::Body => "run into each other above the board",
             Clash::Covered => "stand one above the other, and the lower one needs an opening in the lid",
             Clash::Plugs => "stand so close at the edge that their plugs do not fit side by side",
@@ -532,7 +537,7 @@ impl Footing {
             return None;
         }
         if self.floor.iter().zip(&other.floor).any(|(a, b)| a.iter().any(|a| b.iter().any(|b| meet(a, b)))) {
-            return Some(Clash::Floor);
+            return Some(if self.at.face == other.at.face { Clash::Floor } else { Clash::Through });
         }
         if self.at.face != other.at.face {
             return None;

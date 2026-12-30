@@ -1,0 +1,14 @@
+part,pad,name,kind
+Tlv3201aidbvr,1,OUT1,output
+Tlv3201aidbvr,2,GND,ground
+Tlv3201aidbvr,3,IN1P,analog
+Tlv3201aidbvr,4,IN1N,analog
+Tlv3201aidbvr,5,VCC,power-in
+Tlv3202aidgkr,1,OUTA,output
+Tlv3202aidgkr,2,INAN,analog
+Tlv3202aidgkr,3,INAP,analog
+Tlv3202aidgkr,4,GND,ground
+Tlv3202aidgkr,5,INBP,analog
+Tlv3202aidgkr,6,INBN,analog
+Tlv3202aidgkr,7,OUTB,output
+Tlv3202aidgkr,8,VCC,power-in
