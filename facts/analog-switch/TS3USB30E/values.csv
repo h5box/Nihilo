@@ -1,6 +1,9 @@
 item,least,typical,most,unit,condition,page
 switches,-,2,-,x,-,1
 ways,-,2,-,x,-,1
+common,-,D+/D-,-,-,-,3
+chooses,-,D1+ D1-/D2+ D2-,-,-,-,12
+enable_active,-,low,-,-,-,12
 on_ohms,-,18,22.5,ohm,vcc=3V; vi=3.3V io=-8mA,5
 on_ohms_flat,-,2,-,ohm,vcc=3V; vi=0V or 1V io=-8mA,5
 off_leakage,-,-,1,uA,-; IOZ vcc=4.3V vo=0V..3.6V vi=0V Switch OFF,5

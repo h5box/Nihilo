@@ -1,6 +1,9 @@
 item,least,typical,most,unit,condition,page
 switches,-,2,-,x,-,1
 ways,-,2,-,x,-,1
+common,-,COM1/COM2,-,-,-,3
+chooses,-,NC/NO,-,-,-,16
+enable_active,-,-,-,-,-,-
 on_ohms,-,-,15,ohm,vcc=4.5V; Ta=-40C..125C,5
 on_ohms,-,-,23,ohm,vcc=3V; Ta=-40C..125C,7
 on_ohms,-,-,50,ohm,vcc=2.3V; Ta=-40C..125C,8

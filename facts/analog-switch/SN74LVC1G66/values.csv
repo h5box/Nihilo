@@ -1,6 +1,9 @@
 item,least,typical,most,unit,condition,page
 switches,-,1,-,x,-,1
 ways,-,1,-,x,-,1
+common,-,A,-,-,-,4
+chooses,-,-/B,-,-,-,15
+enable_active,-,-,-,-,-,-
 on_ohms,-,125,200,ohm,vcc=1.65V; r_on(p) DBV/DCK Is=4mA Vi=0..1.65V,7
 on_ohms,-,35,60,ohm,vcc=2.3V; r_on(p) DBV/DCK Is=8mA Vi=0..2.3V,7
 on_ohms,-,11.5,25,ohm,vcc=3V; r_on(p) DBV/DCK Is=24mA Vi=0..3V,7

@@ -5,3 +5,4 @@
 - `bandwidth` (§5.8, p.9) lists 8 rows (50 pF/600 Ω: 35/120/175/195 MHz at 1.65/2.3/3/4.5 V; 5 pF/50 Ω: >300 MHz); first printed row (35 MHz, 1.65 V, 50 pF/600 Ω) taken per forms.md §1.6d.
 - §8.2.2 (p.16) says inputs and outputs tolerate 5.5 V at any VCC, contradicting §5.1 (`V_I/O` max `V_CC + 0.5`, capped at 5.5 V) and §5.3 (`V_I/O` max `V_CC`); §5.1/§5.3 govern (only control input `C` is 5.5 V-tolerant).
 - Single SPST switch (`switches=1`, `ways=1`); no `on_ohms_flat`, `break_time`, `charge`, `watts`, `theta_jc_bottom` (only `RθJC(top)` = 198 C/W), or thermal shutdown specs.
+- `A` and `B` are symmetric bilateral switch pins (p.4), so `common` uses `A` (pad 1, first in `pins.csv`) and `chooses` uses `-/B` (p.15 Table 7-1: `C` L=OFF, H=ON); `enable_active` is `-` because `C` is the single switch-control input (no separate enable pin).

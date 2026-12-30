@@ -1,6 +1,9 @@
 part,item,least,typical,most,unit,condition,page
 all,switches,-,1,-,x,-,1
 all,ways,-,2,-,x,-,1
+all,common,-,COM,-,-,-,3
+all,chooses,-,NC/NO,-,-,-,14
+all,enable_active,-,-,-,-,-,-
 all,on_ohms,-,140,180,ohm,vcc=1.65V; vno/vnc=0..V+ icom=-4mA,6
 all,on_ohms,-,35,50,ohm,vcc=2.3V; vno/vnc=0..V+ icom=-8mA,6
 all,on_ohms,-,12,20,ohm,vcc=3V; vno/vnc=0..V+ icom=-24mA,6
