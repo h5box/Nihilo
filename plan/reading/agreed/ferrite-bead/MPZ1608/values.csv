@@ -1,0 +1,10 @@
+part,item,least,typical,most,condition,page
+MPZ1608S601ATA00,impedance,-,600ohm,-,-,7
+all,tolerance,-25%,-,25%,-,7
+all,impedance_ghz,-,-,-,-,-
+MPZ1608S601ATA00,resistance,-,-,0.150ohm,-,7
+all,amps_hot,-,-,-,-,-
+MPZ1608S221ATA00,impedance,-,220ohm,-,-,7
+MPZ1608S221ATA00,resistance,-,-,0.050ohm,-,7
+MPZ1608S101ATAH0,impedance,-,100ohm,-,-,7
+MPZ1608S101ATAH0,resistance,-,-,0.030ohm,-,7

@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "600 ohm at 100 MHz, 200 mA, 0603"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Sunlord, GZ110000, revision 01.
+part Gz1608 {
+    class inductor
+    brief "GZ1608D601TF, 600 ohm at 100 MHz, 200 mA, 0603"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Only what it does to direct current is here, its largest resistance: neither what it holds back nor how it rings with the capacitor behind it."
+    model {
+        resistor r A B ohms 0.45ohm
+    }
+    rating { amps 200mA; ambient -55C..125C }
+    source {
+        maker "Sunlord"; mpn "GZ1608D601TF"; lcsc "C1002"
+        cpl 0deg guessed; basic
+        price 0.0116USD; price 0.0092USD from 200; price 0.0081USD from 600
+        price 0.0073USD from 4000; price 0.007USD from 8000; price 0.0068USD from 20000
+        as-of "2026-10-15"; datasheet "https://static.chipdip.ru/lib/160/DOC013160124.pdf"
+    }
+    footprint "0603" {
+        dual 2 pitch 1mm span 1.4mm pad 0.7mm x 0.7mm rect
+        pin1 -1.55mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.95mm color "#404048"
+}

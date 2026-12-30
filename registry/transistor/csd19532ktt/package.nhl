@@ -1,0 +1,59 @@
+package "1.0.0"
+brief "N-channel, 100 V, 18 A, 5.3 mohm at 6 V, TO-263-2; and 1 more"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLPS553A, revision A, JUNE
+// 2025.
+part Csd19532ktt {
+    class transistor
+    brief "CSD19532KTT, N-channel, 100 V, 18 A, 5.3 mohm at 6 V, TO-263-2; and 1 more"
+    param version text
+    catalog "csd19532ktt.csv"
+    pin 1 G passive required
+    pin 3 S passive required
+    pin EP D passive required
+    param least voltage 2.2V
+    param most voltage 3.2V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document rates the lasting current for a cooled case alone: `amps` is what the dissipation in still air allows at a warm resistance."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read."
+    assumes "Read by one person only so far, where all else was read by two: the pads on the board (page 14), tab length (page 13)."
+    model {
+        nmos n1 D G S vto 1.82V kp 183 lambda 0.01 rds 3.92mohm cgs 3.73nF cgd 112pF cds 660pF body_is 1.13e-10A body_n 1.2 body_rs 556uohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 2.4W; volts 100V; amps 18A; peak-amps 400A; gate 20V; hot 1.7; theta-ja 62C/W; theta-jb 0.6C/W; junction -55C..175C; ambient -55C..175C }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/csd19532ktt.pdf"
+    }
+    footprint "TO-263-2" {
+        pad 1 rect 3.82mm x 1.05mm at -6.065mm 2.54mm
+        pad 3 rect 3.82mm x 1.05mm at -6.065mm -2.54mm
+        pad EP rect 7.48mm x 8.55mm at 4.235mm 0mm no-paste
+        pad EP rect 1.5307mm x 1.3997mm at 1.43mm 3.42mm
+        pad EP rect 1.5307mm x 1.3997mm at 1.43mm 1.71mm
+        pad EP rect 1.5307mm x 1.3997mm at 1.43mm 0mm
+        pad EP rect 1.5307mm x 1.3997mm at 1.43mm -1.71mm
+        pad EP rect 1.5307mm x 1.3997mm at 1.43mm -3.42mm
+        pad EP rect 1.5307mm x 1.3997mm at 3.3mm 3.42mm
+        pad EP rect 1.5307mm x 1.3997mm at 3.3mm 1.71mm
+        pad EP rect 1.5307mm x 1.3997mm at 3.3mm 0mm
+        pad EP rect 1.5307mm x 1.3997mm at 3.3mm -1.71mm
+        pad EP rect 1.5307mm x 1.3997mm at 3.3mm -3.42mm
+        pad EP rect 1.5307mm x 1.3997mm at 5.17mm 3.42mm
+        pad EP rect 1.5307mm x 1.3997mm at 5.17mm 1.71mm
+        pad EP rect 1.5307mm x 1.3997mm at 5.17mm 0mm
+        pad EP rect 1.5307mm x 1.3997mm at 5.17mm -1.71mm
+        pad EP rect 1.5307mm x 1.3997mm at 5.17mm -3.42mm
+        pad EP rect 1.5307mm x 1.3997mm at 7.04mm 3.42mm
+        pad EP rect 1.5307mm x 1.3997mm at 7.04mm 1.71mm
+        pad EP rect 1.5307mm x 1.3997mm at 7.04mm 0mm
+        pad EP rect 1.5307mm x 1.3997mm at 7.04mm -1.71mm
+        pad EP rect 1.5307mm x 1.3997mm at 7.04mm -3.42mm
+        pin1 -8.675mm 2.54mm
+    }
+    body 9.15mm x 10.16mm x 4.7mm at 2.115mm 0mm 0mm color "#202020"
+}

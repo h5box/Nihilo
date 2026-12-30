@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+all,absolute,VDD,-0.5V,20V,1
+all,operating,VDD,3V,18V,1
+all,max,J K L M,-,2mA,1
+all,theta-ja,,-,90C/W,1
+all,junction,,-,-,-
+all,ambient,,-40C,85C,1

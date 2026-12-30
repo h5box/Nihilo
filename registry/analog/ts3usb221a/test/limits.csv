@@ -1,0 +1,22 @@
+# Texas Instruments, SCDS277C, revision C, OCTOBER 2024
+part,what,pin,low,high,page
+Ts3usb221a,absolute,1DP,-0.5V,7V,4
+Ts3usb221a,max,1DP,,120mA,4
+Ts3usb221a,absolute,1DN,-0.5V,7V,4
+Ts3usb221a,max,1DN,,120mA,4
+Ts3usb221a,absolute,2DP,-0.5V,7V,4
+Ts3usb221a,max,2DP,,120mA,4
+Ts3usb221a,absolute,2DN,-0.5V,7V,4
+Ts3usb221a,max,2DN,,120mA,4
+Ts3usb221a,absolute,OE,-0.5V,7V,4
+Ts3usb221a,absolute,DN,-0.5V,7V,4
+Ts3usb221a,max,DN,,120mA,4
+Ts3usb221a,absolute,DP,-0.5V,7V,4
+Ts3usb221a,max,DP,,120mA,4
+Ts3usb221a,absolute,S,-0.5V,7V,4
+Ts3usb221a,absolute,VCC,-0.5V,4.6V,4
+Ts3usb221a,operating,VCC,2.3V,3.6V,4
+Ts3usb221a,theta-ja,,,204.8C/W,5
+Ts3usb221a,ambient,,-40C,85C,4
+Ts3usb221a,esd-hbm,,,7000V,4
+Ts3usb221a,watts,,,,-

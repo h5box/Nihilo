@@ -1,0 +1,53 @@
+// Every row of the truth, with inputs 10 mV beyond their levels and a load at each output; then the delay.
+use passive
+use world/bench-supply
+use logic/sn74aup1g08
+
+device Test {
+    net GND ground
+    net V11 3.3V
+    u11: Sn74aup1g08
+    u11.VCC -- V11
+    u11.GND -- GND
+    net A11
+    net B11
+    u11.A -- A11
+    u11.B -- B11
+    net Y11_1
+    u11.Y -- Y11_1 -- r11_1: Res(1kohm) -- V11
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        a11: BenchSupply
+        a11.P -- A11
+        a11.N -- GND
+        b11: BenchSupply
+        b11.P -- B11
+        b11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario decides for 6ms {
+    set s11.volts 3.3V
+    set a11.volts 792.3mV
+    set b11.volts 792.3mV
+    at 1ms set a11.volts 792.3mV
+    at 1ms set b11.volts 792.3mV
+    expect volts Y11_1 0V..342.4mV from 1.1ms to 1.9ms
+    at 2ms set a11.volts 2.173V
+    at 2ms set b11.volts 792.3mV
+    expect volts Y11_1 0V..342.4mV from 2.1ms to 2.9ms
+    at 3ms set a11.volts 792.3mV
+    at 3ms set b11.volts 2.173V
+    expect volts Y11_1 0V..342.4mV from 3.1ms to 3.9ms
+    at 4ms set a11.volts 2.173V
+    at 4ms set b11.volts 2.173V
+    expect volts Y11_1 3.234V..3.333V from 4.1ms to 4.9ms
+    expect volts Y11_1 0V..342.4mV from 4000.00024us to 4000.001584us
+    at 5ms set a11.volts 792.3mV
+    at 5ms set b11.volts 792.3mV
+    expect volts Y11_1 0V..342.4mV from 5.1ms to 5.9ms
+    expect volts Y11_1 3.234V..3.333V from 5000.00024us to 5000.001584us
+}

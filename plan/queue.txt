@@ -1,0 +1,1 @@
+3 m-duck judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4

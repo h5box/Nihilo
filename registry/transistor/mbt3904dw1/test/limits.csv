@@ -1,0 +1,9 @@
+# onsemi, MBT3904DW1T1/D, revision 12, July 2025
+part,what,pin,low,high,page
+Mbt3904dw1,volts,,,40V,1
+Mbt3904dw1,amps,,,200mA,1
+Mbt3904dw1,gate,,,6.0V,1
+Mbt3904dw1,junction,,-55C,150C,1
+Mbt3904dw1,ambient,,,,-
+Mbt3904dw1,theta-ja,,,833C/W,1
+Mbt3904dw1,watts,,,150mW,1

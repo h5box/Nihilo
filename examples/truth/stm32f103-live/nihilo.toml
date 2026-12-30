@@ -1,0 +1,6 @@
+[device]
+name = "stm32f103-live"
+version = "0.1.0"
+hardware = "main.nhl"
+firmware = ["main.c"]
+memory = "ram"

@@ -1,0 +1,55 @@
+package "1.0.0"
+brief "Gate driver for a half bridge, 4 A, 10 V to 20 V, SOIC-8"
+
+use gate-driver/half-bridge
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: International Rectifier, 31 May, 2011.
+part Irs21867 {
+    class other
+    brief "IRS21867STRPBF, gate driver for a half bridge, 4 A, 10 V to 20 V, SOIC-8"
+    pin 1 VCC power-in draws 240uA operating 10V..20V absolute -0.3V..25V
+    pin 2 HIN input supply VCC vih 2.5V vil 800mV pull 20kohm absolute -0.3V.. over-supply 0.3V
+    pin 3 LIN input supply VCC vih 2.5V vil 800mV pull 20kohm absolute -0.3V.. over-supply 0.3V
+    pin 4 COM ground
+    pin 5 LO passive supply VCC absolute -0.3V.. over-supply 0.3V
+    pin 6 VS passive absolute -25.3V.. over-supply 0.3V required operating -5V..600V
+    pin 7 HO passive supply VB absolute -0.3V.. over-supply 0.3V
+    pin 8 VB passive absolute -0.3V..625V supply VS over-supply 25V required
+    param on time 170ns
+    param off time 170ns
+    param dead time 0s
+    param locks number 0
+    param boot_on voltage 6V
+    param boot_off voltage 5.5V
+    param boot_most voltage 25V
+    param standby current 120uA
+    need decoupling VCC 1uF within 5mm
+    need decoupling VB to VS 100nF within 5mm
+    assumes "Nothing in it keeps both outputs from being high at once."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
+    assumes "Read by one person only so far, where all else was read by two: over-supply (page 4), absolute (page 4)."
+    model {
+        switch h_up VB HO ron 10ohm roff 100Mohm
+        switch h_down HO VS ron 8.19ohm roff 100Mohm closed 1
+        switch l_up VCC LO ron 10ohm roff 100Mohm
+        switch l_down LO COM ron 8.19ohm roff 100Mohm closed 1
+        load q VB VS amps 60uA
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VCC on 6V off 5.5V }
+    rating { watts 0.625W; theta-ja 200C/W; junction ..150C; ambient -40C..125C }
+    source {
+        maker "International Rectifier"; mpn "IRS21867STRPBF"; lcsc "C52290"
+        cpl 270deg guessed
+        price 1.254USD; price 1.1179USD from 10; price 0.9901USD from 30
+        price 0.895USD from 100; price 0.7245USD from 500; price 0.7049USD from 1000
+        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/c6bde61a7bfb4561bfae9c68d235cef9.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 4.68mm pad 1.78mm x 0.72mm rect
+        pin1 -3.73mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

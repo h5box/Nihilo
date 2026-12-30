@@ -75,6 +75,8 @@ void nh_circuit_load(nh_circuit *c, nh_time t, int pin, double amps);
 void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time end, bool tuned);
 /* The part's own model adds `by` to the value given from outside; 0 uncovers that again. */
 void nh_circuit_lean(nh_circuit *c, nh_time t, int param, double by);
+/* See nh_given(). */
+double nh_circuit_given(const nh_circuit *c, nh_time t, int param);
 void nh_circuit_ambient(nh_circuit *c, nh_time t, double celsius, nh_time end);
 
 /* A motor stands at angle 0 until this says how its shaft turns from t on: at `angle` then, rad,
@@ -100,6 +102,8 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net);
 /* The same for a pin that a model reads, and it is kept how far that is from what the part reads elsewhere at the
  * same moment, see nh_pin_stats.apart. */
 double nh_circuit_read(nh_circuit *c, nh_time t, int pin);
+/* The integral of that over time since the start, V s, whatever has been reset meanwhile. */
+double nh_circuit_volt_seconds(nh_circuit *c, nh_time t, int pin);
 /* Asks for an NH_EV_MOVED of the part of this pin when it is so many V away from where it is now, see nh_call_when().
  * It is told once for all pins of the part. False: this circuit does not do that, or cannot for so few volts. */
 bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts);
@@ -113,7 +117,7 @@ double nh_circuit_charge(const nh_circuit *c, nh_time t, int param);
 /* What an element parameter is at the moment, tuned or not. */
 double nh_circuit_param_now(const nh_circuit *c, nh_time t, int param);
 /* Current through the element that this parameter belongs to, see nh_amps(). */
-double nh_circuit_amps(const nh_circuit *c, nh_time t, int param);
+double nh_circuit_amps(nh_circuit *c, nh_time t, int param);
 /* What a motor applies to its shaft, N m. */
 double nh_circuit_torque(const nh_circuit *c, nh_time t, int param);
 /* The integral of that since the last question, N m s: what switches do between two questions is in it. */
@@ -172,6 +176,22 @@ typedef struct nh_supply_stats {
     double coulombs, peak_amps, joules;
     nh_time peak_at; /* the start of the measurement when nothing was higher */
 } nh_supply_stats;
+
+/* What a field-effect transistor of the board has borne: of each width, NH_NARROWEST and twice as wide as the one
+ * before, the window with most heat in its channel. */
+#define NH_WIDTHS 11
+#define NH_NARROWEST 100000000 /* ps */
+typedef struct nh_strain {
+    int part, element; /* and which element of that part */
+    struct {
+        double joules, volts; /* the volts from drain to source, averaged by the heat */
+        nh_time from;         /* the beginning of the window */
+    } worst[NH_WIDTHS];
+} nh_strain;
+/* How many of them there are, and of each what it has borne since the last reset, though a window may begin before
+ * that. */
+int nh_circuit_strained(void);
+void nh_circuit_strains(const nh_circuit *c, nh_time t, nh_strain *out);
 
 /* Everything since the start or the last reset, up to t. */
 void nh_circuit_reset_stats(nh_circuit *c, nh_time t);

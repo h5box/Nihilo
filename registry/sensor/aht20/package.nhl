@@ -31,6 +31,7 @@ part Aht20 {
     source {
         maker "Aosong(Guangzhou) Electronics"; mpn "AHT20"; lcsc "C2757850"
         cpl 0deg; look-for "turned by half a turn it covers its pads as well, only the triangle at pin 1 tells"
+        handling no-wash // pages 5 and 6: solder that needs no cleaning, no solvents
         price 0.7975USD; price 0.68USD from 10; price 0.5956USD from 30
         price 0.5262USD from 100; price 0.4467USD from 500; price 0.4335USD from 1000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4041f814f74dc23f80e16d036fbdeb72.pdf"

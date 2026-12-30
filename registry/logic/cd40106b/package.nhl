@@ -1,0 +1,52 @@
+package "1.0.0"
+brief "6 inverters, Schmitt inputs, 3 V to 18 V, SOIC-14; and 1 more"
+
+use logic/gate
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCHS097F, revision F, MARCH
+// 2017.
+part Cd40106b {
+    class logic
+    brief "CD40106B, 6 inverters, Schmitt inputs, 3 V to 18 V, SOIC-14; and 1 more"
+    param version text
+    catalog "cd40106b.csv"
+    pin 1 1A input supply VCC vih 0.72 vil 0.31 -651mV capacitance 5pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 2 1Y output supply VCC drive 1.11kohm absolute -0.5V.. over-supply 0.5V max 2.4mA
+    pin 3 2A input supply VCC vih 0.72 vil 0.31 -651mV capacitance 5pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 4 2Y output supply VCC drive 1.11kohm absolute -0.5V.. over-supply 0.5V max 2.4mA
+    pin 5 3A input supply VCC vih 0.72 vil 0.31 -651mV capacitance 5pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 6 3Y output supply VCC drive 1.11kohm absolute -0.5V.. over-supply 0.5V max 2.4mA
+    pin 7 GND ground
+    pin 8 4Y output supply VCC drive 1.11kohm absolute -0.5V.. over-supply 0.5V max 2.4mA
+    pin 9 4A input supply VCC vih 0.72 vil 0.31 -651mV capacitance 5pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 10 5Y output supply VCC drive 1.11kohm absolute -0.5V.. over-supply 0.5V max 2.4mA
+    pin 11 5A input supply VCC vih 0.72 vil 0.31 -651mV capacitance 5pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 12 6Y output supply VCC drive 1.11kohm absolute -0.5V.. over-supply 0.5V max 2.4mA
+    pin 13 6A input supply VCC vih 0.72 vil 0.31 -651mV capacitance 5pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 14 VCC power-in draws 600uA operating 3V..18V absolute -0.5V..20V
+    param inverts text "1Y: 1A; 2Y: 2A; 3Y: 3A; 4Y: 4A; 5Y: 5A; 6Y: 6A"
+    param truth number 1
+    param delay time 60ns
+    param delay_at voltage 15V
+    param slow time 140ns
+    param slow_at voltage 5V
+    param quiet current 600uA
+    need decoupling VCC 100nF within 5mm
+    assumes "The document has other names: A for 1A, G for 1Y, B for 2A, H for 2Y, C for 3A, I for 3Y, VSS for GND, J for 4Y, D for 4A, K for 5Y, E for 5A, L for 6Y, F for 6A, VDD for VCC."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. A Schmitt input switches here where the last piece would."
+    assumes "The resistance of its outputs is the highest guaranteed voltage divided by its current, 400 mV at 360 uA."
+    assumes "That a signal may stand 0.5 V beyond the supply and ground is an estimate: the document names no voltage, only a current for the diodes that conduct from there on."
+    assumes "The supply at which it begins to work is an estimate, 0.85 times the lowest."
+    assumes "Read by one person only so far, where all else was read by two: output low (page 7)."
+    behavior "logic/gate/gate.c" { symbol gate; supply VCC on 2.55V off 2.25V }
+    rating { watts 500mW; theta-ja 86.1C/W; theta-jb 40.6C/W; junction ..150C; ambient -55C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/cd40106b.pdf"
+    }
+    footprint "SOIC-14" {
+        dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 3.81mm
+    }
+    body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}

@@ -1,0 +1,27 @@
+# Texas Instruments, SDLS032H, revision H, SEPTEMBER 2016
+part,what,pin,low,high,page
+Sn7407,absolute,1A,,5.5V,4
+Sn7407,absolute,1Y,,30V,4
+Sn7407,max,1Y,,40mA,4
+Sn7407,absolute,2A,,5.5V,4
+Sn7407,absolute,2Y,,30V,4
+Sn7407,max,2Y,,40mA,4
+Sn7407,absolute,3A,,5.5V,4
+Sn7407,absolute,3Y,,30V,4
+Sn7407,max,3Y,,40mA,4
+Sn7407,absolute,4Y,,30V,4
+Sn7407,max,4Y,,40mA,4
+Sn7407,absolute,4A,,5.5V,4
+Sn7407,absolute,5Y,,30V,4
+Sn7407,max,5Y,,40mA,4
+Sn7407,absolute,5A,,5.5V,4
+Sn7407,absolute,6Y,,30V,4
+Sn7407,max,6Y,,40mA,4
+Sn7407,absolute,6A,,5.5V,4
+Sn7407,absolute,VCC,,7V,4
+Sn7407,operating,VCC,4.75V,5.25V,4
+Sn7407,theta-ja,,,86.8C/W,5
+Sn7407,junction,,,150C,4
+Sn7407,ambient,,0C,70C,4
+Sn7407,esd-hbm,,,2000V,4
+Sn7407,watts,,,,-

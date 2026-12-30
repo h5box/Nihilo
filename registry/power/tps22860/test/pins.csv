@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tps22860,1,VOUT,power-out
+Tps22860,2,GND,ground
+Tps22860,3,NC,no-connect
+Tps22860,4,VIN,power-in
+Tps22860,5,VBIAS,power-in
+Tps22860,6,ON,input

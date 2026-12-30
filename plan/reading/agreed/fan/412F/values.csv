@@ -1,0 +1,15 @@
+part,item,least,typical,most,condition,page
+all,nominal_voltage,-,12V,-,-,1
+all,voltage_range,10V,-,14V,-,1
+all,start_voltage,-,-,-,-,-
+all,current,-,-,-,-,-
+all,power,-,0.7W,-,-,1
+all,speed,-,5400rpm,-,-,1
+all,airflow,-,8m3/h,-,-,1
+all,pressure,-,-,-,-,-
+all,noise,-,22.1dB,-,-,1
+all,tach_pulses,-,-,-,-,-
+all,pwm_frequency,-,-,-,-,-
+all,life,-,45000h,-,-,2
+all,mass,-,0.017kg,-,-,2
+all,hole_distance,31.85mm,32mm,32.15mm,-,3

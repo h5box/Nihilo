@@ -1,0 +1,24 @@
+// C004 C010 C050
+// Two lithium cells, 8.4 V when full, for a chip that bears 7 V.
+use passive
+use encoder/tmag6180
+use world/bench-supply
+
+device Wrong {
+    net PACK 8.4V
+    net GND ground
+    u: Tmag6180
+    u.VCC -- PACK -- c1: Cap(100nF, volts: 50V) -- GND
+    u.GND -- GND
+    u.SIN_P -- r1: Res(100k) -- GND
+    u.SIN_N -- r2: Res(100k) -- GND
+    u.COS_P -- r3: Res(100k) -- GND
+    u.COS_N -- r4: Res(100k) -- GND
+    u.Q0 -- r5: Res(10k) -- PACK
+    u.Q1 -- r6: Res(10k) -- PACK
+    harness {
+        s0: BenchSupply
+        s0.P -- PACK
+        s0.N -- GND
+    }
+}

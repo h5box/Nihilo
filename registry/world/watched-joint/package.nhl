@@ -1,0 +1,69 @@
+package "1.0.0"
+brief "A joint of a few numbers that speaks as firmware/joint-can does: what a computer or a hub that leads joints is tried with"
+
+use firmware/joint-can
+
+// It stands where a board with its motor would, on the same bus, the same supply and the same shaft, and costs next to nothing to compute. How it pushes is
+// rt/nh_watched.h with numbers that somebody has found in full runs of that board, as examples/joint24/watched.json has them. So it says how a hub leads
+// joints like these, and never that the board itself is right: `nihilo sim` asks the full board for that.
+part WatchedJoint {
+    class harness
+    brief "Answers commands on CAN FD and turns a shaft"
+    param rate frequency 1MHz
+    param fast frequency 5MHz
+    param volts voltage 3.3V
+    param ratio number 1          // turns of the shaft for one of the joint; all numbers below are as seen behind it
+    param inertia number 0        // kg m2 of the rotor, at the shaft
+    // docs/JOINT.md and rt/nh_watched.h
+    param delay number 0          // s from a command to its torque
+    param parts number 0          // s from the first command until its brake lets go
+    param wakes number 0          // s until it pushes
+    param shorted number 0        // Nms/rad of the brake
+    param most number 0           // Nm that its firmware asks for at most
+    param able number 0           // Nm while it is cold
+    param warm number 0           // C from which on it gives less
+    param hot number 0            // C at which it gives nothing
+    param low number 0            // V below which it gives up
+    param drops number 0          // s from then, or from a stop, until its brake is back
+    param patience number 0       // s without a command until it only damps
+    param damping number 0        // Nms/rad of that
+    param rest number 0           // W of the board before it is awake
+    param idle number 0           // W afterwards
+    param ohms number 0           // W per (Nm)2
+    param housing number 0        // K/W to the air
+    param holds number 0          // J/K
+    param winding number 0        // K/W above the housing
+    param follows number 0        // s
+    param dry number 0            // Nm that rub in the motor
+    param viscous number 0        // Nms/rad
+    param air number 25           // C
+
+    pin 1 H analog
+    pin 2 L analog
+    pin 3 GND ground
+    // Its supply, and the line of the emergency stop: with either of them low it lets go. The levels are those of examples/joint24, on above 9.8 V and off below 9.
+    pin 4 VM power-in operating 9V..60V draws 10A
+    pin 5 STOP input vih 2.1V vil 0.8V absolute -0.5V..5.5V
+    pin 6 SHAFT passive
+    port shaft SHAFT { shaft SHAFT }
+    // Inside, between the controller and its transceiver; nothing is connected here.
+    pin 7 TX output drive 50ohm
+    pin 8 RX input vih 2V vil 0.8V
+    pin 9 D input vih 2V vil 0.8V
+    pin 10 R output drive 50ohm
+    port bus can { tx TX; rx RX }
+    port inside can { tx D; rx R }
+    port wires canbus { h H; l L }
+
+    // What the firmware of a real one is built with.
+    stimulus node 1 1..127 aside "its number on the bus"
+    stimulus reversed 0 0..1 aside "1: it turns ahead while its shaft turns back"
+    stimulus fastest 0 0..1000 aside "rad/s of the joint above which its firmware does not push"
+    model {
+        resistor out TX D ohms 1ohm
+        resistor back R RX ohms 1ohm
+        // The resistors that joint24 has at the line of the stop: 10 kohm, and 517 kohm and 1.1 Mohm at its two inputs.
+        resistor chain STOP GND ohms 9.72kohm
+    }
+    behavior "watched_joint.c" { symbol watched_joint }
+}

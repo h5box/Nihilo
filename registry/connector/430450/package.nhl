@@ -1,0 +1,58 @@
+package "1.0.0"
+brief "2 contacts, 3 mm, from the side, 5 A; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Molex, 2024/06/05. The case is drawn in PRODUCT
+// SPECIFICATION MICRO-FIT DUAL ROW CONNECTORS.
+part N430450N0430450200 {
+    class connector
+    brief "0430450200, 2 contacts, 3 mm, from the side, 5 A"
+    pin 1 P1 passive max 5A
+    pin 2 P2 passive max 5A
+    plug "43025"
+    assumes "Takes 43025 with contacts 43030."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 250V; amps 5A; ambient -40C..105C; wires 0.051mm2..0.52mm2 }
+    source {
+        maker "Molex"; mpn "0430450200"
+        datasheet "https://static.chipdip.ru/lib/583/DOC048583525.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "RA-2" {
+        pad 1 tht rect 1.72mm x 1.72mm at -1.5mm 0mm drill 1.12mm
+        pad 2 tht oval 1.72mm x 1.72mm at 1.5mm 0mm drill 1.12mm
+        hole 3mm at -5.82mm 0mm
+        pin1 -3.06mm 0mm
+        edge bottom 5.455mm
+    }
+    body 6.65mm x 9.91mm x 7.37mm at 0mm -0.5mm 0mm leads 3.18mm color "#e8e4d4"
+    opening plug 7.75mm x 8.57mm at 0mm -5.455mm 3.685mm
+}
+
+part N430450N0430450400 {
+    class connector
+    brief "0430450400, 4 contacts, 3 mm, from the side, 5 A"
+    pin 1 P1 passive max 5A
+    pin 2 P2 passive max 5A
+    pin 3 P3 passive max 5A
+    pin 4 P4 passive max 5A
+    plug "43025"
+    assumes "Takes 43025 with contacts 43030."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 250V; amps 5A; ambient -40C..105C; wires 0.051mm2..0.52mm2 }
+    source {
+        maker "Molex"; mpn "0430450400"
+        datasheet "https://static.chipdip.ru/lib/583/DOC048583525.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "RA-4" {
+        pad 1 tht rect 1.72mm x 1.72mm at -1.5mm 0mm drill 1.12mm
+        pad 2 tht oval 1.72mm x 1.72mm at -1.5mm 3mm drill 1.12mm
+        pad 3 tht oval 1.72mm x 1.72mm at 1.5mm 0mm drill 1.12mm
+        pad 4 tht oval 1.72mm x 1.72mm at 1.5mm 3mm drill 1.12mm
+        hole 3mm at -5.82mm 1.5mm
+        pin1 -3.06mm 0mm
+        edge bottom 5.455mm
+    }
+    body 9.65mm x 9.91mm x 7.37mm at 0mm -0.5mm 0mm leads 3.18mm color "#e8e4d4"
+    opening plug 10.75mm x 8.57mm at 0mm -5.455mm 3.685mm
+}

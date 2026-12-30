@@ -1,0 +1,8 @@
+# Omron, 1124 (0216)
+part,what,pin,low,high,page
+G3vm61vy,max,A,,30mA,1
+G3vm61vy,volts,,,60V,1
+G3vm61vy,amps,,,500mA,1
+G3vm61vy,peak-amps,,,1500mA,1
+G3vm61vy,junction,,,125C,1
+G3vm61vy,ambient,,-20C,100C,2

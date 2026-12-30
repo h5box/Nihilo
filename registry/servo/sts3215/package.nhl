@@ -60,8 +60,8 @@ part Sts3215C018 {
     // On a bench, beside what is on `out`: counted at the output, positive the way the steps count.
     stimulus torque 0 -10..10 "torque that the load puts on the shaft, in Nm"
     stimulus inertia 0 0..1 "inertia of the load, in kg m2"
-    stimulus low -36000 -36000..36000 "where the shaft runs against a stop, in degrees"
-    stimulus high 36000 -36000..36000 "where it runs against the other stop, in degrees"
+    stimulus low -36000 -36000..36000 instrument aside "where the shaft runs against a stop, in degrees"
+    stimulus high 36000 -36000..36000 instrument aside "where it runs against the other stop, in degrees"
     stimulus temperature 25C -20C..100C "air around the servo"
 
     // Behind the plug. Not published: 10 uF, estimated.
@@ -125,8 +125,8 @@ part Sts3215C001 {
     // On a bench, beside what is on `out`: counted at the output, positive the way the steps count.
     stimulus torque 0 -10..10 "torque that the load puts on the shaft, in Nm"
     stimulus inertia 0 0..1 "inertia of the load, in kg m2"
-    stimulus low -36000 -36000..36000 "where the shaft runs against a stop, in degrees"
-    stimulus high 36000 -36000..36000 "where it runs against the other stop, in degrees"
+    stimulus low -36000 -36000..36000 instrument aside "where the shaft runs against a stop, in degrees"
+    stimulus high 36000 -36000..36000 instrument aside "where it runs against the other stop, in degrees"
     stimulus temperature 25C -20C..100C "air around the servo"
 
     // Behind the plug. Not published: 10 uF, estimated.

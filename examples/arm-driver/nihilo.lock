@@ -42,7 +42,7 @@ sha256 = "2657674f90f54576b11d406320b3bc58d49ea1c60cac4a1a1de6dcc6314ec7ed"
 
 [packages."diode/smbj"]
 version = "1.0.0"
-sha256 = "deda73d169af0a18e290be0251b5aa6a3908aa58b021dd7176155a9f4e58e561"
+sha256 = "aa43b228afdb22f639a3869eeb1159c30819ef60074bebe7bc316ce989920410"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
@@ -62,7 +62,7 @@ sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages."led/indicator"]
 version = "1.0.0"
-sha256 = "d09865fda9733020b76eda9df16de8a37090dc0a52706c3fa974c48955df5fc6"
+sha256 = "3dd5ee6207bfec0cddd6260bd9430b096795a5ca16bbaa0f2e75daca1e25a0dd"
 
 [packages."logic/gate"]
 version = "1.0.0"
@@ -78,7 +78,7 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "fce7a7f253b0cbf59000c81841ffcfa1e640701d450c88549325b14ced2099f7"
+sha256 = "7e09765c4f54d24bbf5a687aa6d92302871cbf4696a2a9e303165020777ab1e0"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
@@ -86,7 +86,7 @@ sha256 = "0594558817e5ee2bb912acb64d78979bdecd48a3b7d225992db04748497d68da"
 
 [packages."monitor/tps3823"]
 version = "1.0.0"
-sha256 = "2956c51db703f60748b451b502781c7f9c2be8cb0694df2ed02db8e13428cade"
+sha256 = "315322891c3252538fe15c494c0ceb084218538b20100d17c643315cf84a5499"
 
 [packages.passive]
 version = "1.0.0"
@@ -118,7 +118,7 @@ sha256 = "b90f44059e4373e168bb749a815469dac7e48920ddcd5f4c769914c244cfc2e3"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "345c749cbe72fa61219c14301ad4b8814d2b8b72e991794b45dfc363256c7e66"
+sha256 = "47c9750d7f1cae23272b70305099e7f31286442dfe8199eb95a376700fb5bdb9"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
@@ -146,7 +146,7 @@ sha256 = "4c86fcb2d961a992da8e1482e4017410062dd9ca3a866abe0f00bc51991a01dc"
 
 [packages."world/usb-host"]
 version = "1.0.0"
-sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
+sha256 = "6cd9c620c4c11b01f393bd418638f9fbe4dd6946dbe8596c96f1eab6baae556a"
 
 [pins]
 "mcu.bus" = ["IO21", "IO20"]

@@ -52,3 +52,4 @@ Tps26600,over-supply,DVDT,,5V,6
 Tps26600,over-supply,ILIM,,5V,6
 Tps26600,over-supply,IMON,,5V,6
 Tps26600,over-supply,MODE,,5V,6
+# The model, held against the document again on 28 December 2026: both windows of the supply, 300 uA and 20 uA, 4.7 uA and 24.6 times for the ramp, 12 kohm for 1 A, the thresholds against current backwards, pages 7 and 8.

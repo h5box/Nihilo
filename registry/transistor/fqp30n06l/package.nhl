@@ -1,0 +1,41 @@
+package "1.0.0"
+brief "N-channel, 60 V, 7.2 A, 35 mohm at 5 V, TO-220"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, revision C1, November 2013.
+part Fqp30n06l {
+    class transistor
+    brief "FQP30N06L, N-channel, 60 V, 7.2 A, 35 mohm at 5 V, TO-220"
+    pin 1 G passive required
+    pin 2 D passive required
+    pin 3 S passive required
+    param least voltage 1V
+    param most voltage 2.5V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The document has the highest voltage of its body diode only, and so has the model: it loses less there than is computed."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document rates the lasting current for a cooled case alone: `amps` is what the dissipation in still air allows at a warm resistance."
+    assumes "It stands on its leads, and its tab has no heat sink: what theta-ja says is what it bears. That it stands 4 mm above the board and its leads are cut 3.5 mm below that are estimates."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read."
+    assumes "Read by one person only so far, where all else was read by two: a pin (page 8), pads (page 8)."
+    model {
+        nmos n1 D G S vto 1.435V kp 23.1 lambda 0.01 rds 21.8mohm cgs 1.12nF cgd 177pF cds 220pF body_is 1.6e-19A body_n 1.2 body_rs 1.56mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 2.4W; volts 60V; amps 7.2A; peak-amps 128A; gate 20V; hot 1.7; theta-ja 62.5C/W; junction -55C..175C; ambient -55C..175C }
+    source {
+        maker "onsemi"; mpn "FQP30N06L"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/fqp30n06l-d.pdf"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the widest lead, and a ring around it. Seen from its front lead 1 is on
+    // the left; the tab is behind, in the air.
+    footprint "TO-220" {
+        pad 1 tht rect 1.9mm x 1.9mm at -2.54mm 0mm drill 1.2mm
+        pad 2 tht oval 1.9mm x 1.9mm at 0mm 0mm drill 1.2mm
+        pad 3 tht oval 1.9mm x 1.9mm at 2.54mm 0mm drill 1.2mm
+        pin1 -4.19mm 0mm
+    }
+    body 10mm x 4.5mm x 18.95mm at 0mm 0mm 4mm leads 3.5mm color "#202020"
+}

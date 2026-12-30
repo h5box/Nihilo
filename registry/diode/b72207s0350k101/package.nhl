@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "Varistor, 45 V stand-off, clamps 2.5 A at 110 V, S07-3.9"
+
+// Written by tools/parts from the tables that were read from its datasheet: TDK, B722*, March 2018.
+part B72207s0350k101 {
+    class diode
+    brief "B72207S0350K101, varistor, 45 V stand-off, clamps 2.5 A at 110 V, S07-3.9"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "It is the piece that clamps worst: the highest voltage of the table at 1 mA, and then straight lines through 110 V at 2.5 A and 133 V at 10 A and 198 V at 100 A."
+    assumes "Beyond 100 A its document has no voltage for this number; the model goes on straight, which is more than a real one would let stand."
+    assumes "Left out: what it leaks at its working voltage; that it is worn a little by each surge; the energy of a single surge, 2.5 J at the most by its document."
+    model {
+        diode up1 m1 A is 1e-12A n 1 cj 700pF bv 60.86V rbv 19.4ohm
+        diode down1 m1 B is 1e-12A n 1 cj 700pF bv 60.86V rbv 19.4ohm
+        diode up2 m2 A is 1e-12A n 1 cj 700pF bv 109.2V rbv 3.64ohm
+        diode down2 m2 B is 1e-12A n 1 cj 700pF bv 109.2V rbv 3.64ohm
+        diode up3 m3 A is 1e-12A n 1 cj 700pF bv 132.2V rbv 945mohm
+        diode down3 m3 B is 1e-12A n 1 cj 700pF bv 132.2V rbv 945mohm
+    }
+    rating { watts 0.02W; peak-amps 250A; ambient -40C..105C; standoff 45V }
+    source {
+        maker "TDK"; mpn "B72207S0350K101"; lcsc "C125499"
+        by-hand
+        price 0.0505USD; price 0.0435USD from 50; price 0.04USD from 150
+        price 0.0374USD from 1000; price 0.0374USD from 2000; price 0.0374USD from 5000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/08ce19f6880280c2a7b33c4a2f720d70.pdf?productCode=C125499"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
+    footprint "S07-3.9" {
+        pad 1 tht rect 1.6mm x 1.6mm at -2.5mm 0mm drill 0.9mm
+        pad 2 tht oval 1.6mm x 1.6mm at 2.5mm 0mm drill 0.9mm
+        pin1 -4mm 0mm
+    }
+    body 9mm x 3.9mm x 11mm leads 3.5mm color "#2a62a8"
+}

@@ -1,7 +1,7 @@
 part,item,least,typical,most,page
 all,pads,-,8x,-,6
 all,pitch,-,2.2mm,-,6
-all,span,?,7.8mm,?,6
+all,span,7.5mm,7.8mm,8.1mm,6
 all,span_along,-,-,-,-
 all,lead_length,-,-,-,-
 all,lead_width,0.4mm,0.5mm,0.6mm,6

@@ -1,0 +1,11 @@
+part,pad,name,kind
+Tmux1104,1,A0,input
+Tmux1104,2,S1,analog
+Tmux1104,3,GND,ground
+Tmux1104,4,S3,analog
+Tmux1104,5,EN,input
+Tmux1104,6,VCC,power-in
+Tmux1104,7,S4,analog
+Tmux1104,8,D,analog
+Tmux1104,9,S2,analog
+Tmux1104,10,A1,input

@@ -1,0 +1,11 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."sensor/camera-module-3"]
+version = "1.0.0"
+sha256 = "5e62c24998e9818b11fc6533abe8ac3391d65cfcab277fe6419c12442a2b81cf"
+
+[pins]

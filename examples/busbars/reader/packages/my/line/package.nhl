@@ -31,8 +31,15 @@ part Modules {
         resistor end A B ohms 120ohm
         // 60 m at 50 to 100 pF/m between the wires
         capacitor c A B farads 4.5nF
-        // Sixty times the 15 mA that a module may take
+        // Sixty times the 15 mA that a module may take. The supervisor on each of them keeps controller, eye and transceiver without supply for 120 ms at least
+        // (TPS3823) once there are 3.3 V, so they take it only after that.
         load all P24 GND amps 900mA volts_min 6V
+        // Sixty times the capacitors of a module, as many as `answering` or not: 1 uF behind its diode, and 10 uF behind 400 ohm more
+        diode polarity P24 behind is 1e-6A
+        resistor near behind in ohms 10mohm
+        capacitor first in GND farads 60uF
+        resistor rs in store ohms 6.7ohm
+        capacitor second store GND farads 600uF
     }
-    behavior "modules.c" { symbol modules }
+    behavior "modules.c" { symbol modules; supply P24 on 6V off 5V }
 }

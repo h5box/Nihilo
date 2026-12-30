@@ -246,3 +246,41 @@ fn a_moment_right_after_that_of_a_core() {
     let r = fake::run(&image, &d, "talk");
     assert!(r.nodes[0].firmware.iter().all(|f| f.instructions > 10_000), "{:?}", r.nodes[0].firmware);
 }
+
+/// From 20 ms on, when the chips have long started, it wants to be woken at once each time it is woken.
+const STORM: &str = r#"
+#include "nh_model.h"
+static void again(nh_part *p, void *state) {
+    nh_wake_at(p, nh_now(p));
+}
+static void start(nh_part *p, void *state, bool on) {
+    if (on)
+        nh_wake_at(p, 20 * NH_MS + 1);
+}
+const nh_model storm = {.name = "storm", .power = start, .wake = again};
+"#;
+/// A round of a few cycles in which nothing outside is looked at: the core lets everything by until an interrupt comes.
+const WAITS: &str = "int main(void) {\n    for (;;) {\n    }\n}\n";
+
+/// What is wrong while a chip lets others go first is what the run ends with. That time has gone by the chip meanwhile is not.
+#[test]
+fn a_chip_that_waits_hides_no_mistake() {
+    let mut p = board("cores-storm", "Ch32v003", "");
+    for chip in ["hub", "radio"] {
+        std::fs::write(p.root.join(format!("fw/{chip}.c")), WAITS).unwrap();
+    }
+    let mut package = p.registry.get("mcu/ch32v003").unwrap().clone();
+    let text = package.text("package.nhl").unwrap();
+    let storm = "part Storm {\n    class harness\n    brief \"Never rests\"\n    pin 2 GND ground\n    \
+                 behavior \"storm.c\" { symbol storm }\n}\n";
+    package.files.insert("package.nhl".into(), format!("{text}\n{storm}").into_bytes().into());
+    package.files.insert("storm.c".into(), STORM.as_bytes().to_vec().into());
+    p.registry.insert(package);
+    let main = p.overlay.values_mut().next().unwrap();
+    *main = main.replace("x: Terminal", "z: Storm\n        z.GND -- GND\n        x: Terminal");
+    let (d, image) = made(&p);
+    let sc = fake::scenario(&d, "talk");
+    let e = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap_err();
+    assert_eq!(e.code, "S023", "{e:?}");
+    assert!(e.message.starts_with("a million events within 10 us") && e.message.ends_with("`z` wants to be woken again"), "{e:?}");
+}

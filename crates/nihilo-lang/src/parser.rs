@@ -627,6 +627,7 @@ const WITH_BLOCK: &[&str] = &[
     "solid",
     "assembly",
     "mount",
+    "lens",
     "turned",
     "machine",
     "link",

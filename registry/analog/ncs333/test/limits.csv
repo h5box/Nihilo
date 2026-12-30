@@ -1,0 +1,13 @@
+# onsemi, NCS333/D, revision 22, January, 2026
+part,what,pin,low,high,page
+Ncs333,absolute,IN1P,-0.3V,,4
+Ncs333,over-supply,IN1P,,0.3V,4
+Ncs333,absolute,IN1N,-0.3V,,4
+Ncs333,over-supply,IN1N,,0.3V,4
+Ncs333,absolute,VCC,,7V,4
+Ncs333,operating,VCC,1.8V,5.5V,4
+Ncs333,theta-ja,,,290C/W,4
+Ncs333,junction,,,150C,4
+Ncs333,ambient,,-40C,105C,4
+Ncs333,esd-hbm,,,4000V,4
+Ncs333,watts,,,,-

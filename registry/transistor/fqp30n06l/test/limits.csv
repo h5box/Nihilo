@@ -1,0 +1,10 @@
+# onsemi, revision C1, November 2013
+part,what,pin,low,high,page
+Fqp30n06l,volts,,,60V,2
+Fqp30n06l,gate,,,20V,2
+Fqp30n06l,theta-ja,,,62.5C/W,2
+Fqp30n06l,junction,,-55C,175C,2
+Fqp30n06l,ambient,,,,-
+Fqp30n06l,watts,,,,-
+Fqp30n06l,amps,,,,-
+Fqp30n06l,peak-amps,,,128A,2

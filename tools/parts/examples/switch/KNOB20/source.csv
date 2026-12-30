@@ -1,0 +1,5 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Example Works,-,-,-,-,1
+all,document,X-62,-,-,-,-,1
+all,address,https://example.com/knob20.pdf,-,-,-,-,-
+all,number,KNOB20-T,KN-7,-20C..70C,-,-,1

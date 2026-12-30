@@ -1,0 +1,12 @@
+part,pad,name,kind
+Rt6150b,1,VOUT,power-out
+Rt6150b,2,L2,analog
+Rt6150b,3,GND,ground
+Rt6150b,9,GND,ground
+Rt6150b,EP,GND,ground
+Rt6150b,4,L1,analog
+Rt6150b,5,VIN,power-in
+Rt6150b,6,EN,input
+Rt6150b,7,PS,input
+Rt6150b,8,VINA,power-in
+Rt6150b,10,FB,analog

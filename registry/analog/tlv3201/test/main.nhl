@@ -1,0 +1,112 @@
+// Inputs far apart, then a little beyond where it switches and half-way there, with a load at each output; its current and its delay.
+use passive
+use world/bench-supply
+use analog/tlv3201
+
+device Test {
+    net GND ground
+    net V11 5V
+    net P11
+    net N11
+    net L11
+    u11: Tlv3201aidbvr
+    u11.VCC -- V11
+    u11.GND -- GND
+    u11.IN1P -- P11
+    u11.IN1N -- N11
+    net O11_1
+    u11.OUT1 -- O11_1 -- r11_1: Res(1.2kohm) -- L11
+    net V21 5V
+    net P21
+    net N21
+    net L21
+    u21: Tlv3202aidgkr
+    u21.VCC -- V21
+    u21.GND -- GND
+    u21.INAP -- P21
+    u21.INAN -- N21
+    net O21_1
+    u21.OUTA -- O21_1 -- r21_1: Res(1.2kohm) -- L21
+    u21.INBP -- P21
+    u21.INBN -- N21
+    net O21_2
+    u21.OUTB -- O21_2 -- r21_2: Res(1.2kohm) -- L21
+    harness {
+        v11: BenchSupply
+        v11.P -- V11
+        v11.N -- GND
+        p11: BenchSupply
+        p11.P -- P11
+        p11.N -- GND
+        n11: BenchSupply
+        n11.P -- N11
+        n11.N -- GND
+        l11: BenchSupply
+        l11.P -- L11
+        l11.N -- GND
+        v21: BenchSupply
+        v21.P -- V21
+        v21.N -- GND
+        p21: BenchSupply
+        p21.P -- P21
+        p21.N -- GND
+        n21: BenchSupply
+        n21.P -- N21
+        n21.N -- GND
+        l21: BenchSupply
+        l21.P -- L21
+        l21.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario compares for 8ms {
+    set v11.volts 5V
+    set n11.volts 2.5V
+    set l11.volts 5V
+    set p11.volts 2.3V
+    expect volts O11_1 167.1mV..184.7mV from 1000us to 1900us
+    at 2ms set p11.volts 2.7V
+    expect volts O11_1 167.1mV..184.7mV from 2000us to 2000.0387us
+    expect volts O11_1 4.95V..5.05V from 2006.043us to 2900us
+    expect current v11 38uA..42uA from 2.1ms to 2.9ms
+    at 3ms set l11.volts 0V
+    at 4ms set l11.volts 5V
+    expect volts O11_1 4.8153V..4.8329V from 3100us to 3900us
+    at 4ms set p11.volts 2.4997V
+    expect volts O11_1 4.95V..5.05V from 4100us to 4900us
+    at 5ms set p11.volts 2.4981V
+    expect volts O11_1 167.1mV..184.7mV from 5100.047us to 5900us
+    at 6ms set p11.volts 2.5003V
+    expect volts O11_1 167.1mV..184.7mV from 6100us to 6900us
+    at 7ms set p11.volts 2.5019V
+    expect volts O11_1 4.95V..5.05V from 7100.047us to 7900us
+    set v21.volts 5V
+    set n21.volts 2.5V
+    set l21.volts 5V
+    set p21.volts 2.3V
+    expect volts O21_1 167.1mV..184.7mV from 1000us to 1900us
+    expect volts O21_2 167.1mV..184.7mV from 1000us to 1900us
+    at 2ms set p21.volts 2.7V
+    expect volts O21_1 167.1mV..184.7mV from 2000us to 2000.0387us
+    expect volts O21_2 167.1mV..184.7mV from 2000us to 2000.0387us
+    expect volts O21_1 4.95V..5.05V from 2006.043us to 2900us
+    expect volts O21_2 4.95V..5.05V from 2006.043us to 2900us
+    expect current v21 76uA..84uA from 2.1ms to 2.9ms
+    at 3ms set l21.volts 0V
+    at 4ms set l21.volts 5V
+    expect volts O21_1 4.8153V..4.8329V from 3100us to 3900us
+    expect volts O21_2 4.8153V..4.8329V from 3100us to 3900us
+    at 4ms set p21.volts 2.4997V
+    expect volts O21_1 4.95V..5.05V from 4100us to 4900us
+    expect volts O21_2 4.95V..5.05V from 4100us to 4900us
+    at 5ms set p21.volts 2.4981V
+    expect volts O21_1 167.1mV..184.7mV from 5100.047us to 5900us
+    expect volts O21_2 167.1mV..184.7mV from 5100.047us to 5900us
+    at 6ms set p21.volts 2.5003V
+    expect volts O21_1 167.1mV..184.7mV from 6100us to 6900us
+    expect volts O21_2 167.1mV..184.7mV from 6100us to 6900us
+    at 7ms set p21.volts 2.5019V
+    expect volts O21_1 4.95V..5.05V from 7100.047us to 7900us
+    expect volts O21_2 4.95V..5.05V from 7100.047us to 7900us
+}

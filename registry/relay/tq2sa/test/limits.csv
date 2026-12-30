@@ -1,0 +1,6 @@
+# Panasonic, ASCTB14E, 2025.7
+part,what,pin,low,high,page
+TQ2SA-5V,amps,,,2A,8
+TQ2SA-5V,ambient,,-40C,85C,8
+TQ2SA-3V,amps,,,2A,8
+TQ2SA-3V,ambient,,-40C,85C,8

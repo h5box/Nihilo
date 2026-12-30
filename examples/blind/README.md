@@ -19,11 +19,12 @@ attacks in the table are those of the judged device.
 | `freezer-door` | calls when the door of a freezer cabinet stays open, a year on three AAA cells | 70 x 50 x 19.8 mm | 3.82 USD at 100 | 11 scenarios, 113 attacks |
 | `light-bar` | twelve lights on a monitor that a program on the laptop colours over USB | 119.8 x 29.2 x 12.3 mm | 8.93 USD at 40 | 10 scenarios, 170 attacks |
 | `hand-warmer` | 5 W in a glove from a cell of its own, with a second barrier against burning | 59.9 x 39.6 x 14.4 mm | 6.24 USD at 50 | 13 scenarios, 199 attacks |
-| `busbar-thermometer` | watches one joint of a busbar in a switchgear cabinet and tells a PLC over Modbus RTU; a dozen on one pair of wires | 61.5 x 38.8 x 22.3 mm with its plug | 11.51 USD at 60 | 15 scenarios, 231 attacks |
+| `busbar-thermometer` | watches one joint of a busbar in a switchgear cabinet and tells a PLC over Modbus RTU; a dozen on one pair of wires | 61.5 x 38.8 x 22.3 mm with its plug | 11.59 USD at 60 | 15 scenarios, 232 attacks |
 | `gripper-board` | five buttons and a USB console for the two bus servos of a gripper, with an emergency stop that needs no firmware | 85 x 54 mm, a bare board | 15.13 USD at 10 | 9 scenarios, 364 attacks |
 | `honey-scale` | shows whole grams while honey runs into a jar, green at 500 and red above 505; one button, one weight to calibrate it | 88.2 x 58.2 x 29.4 mm without its plate | 7.81 USD at 30, without the weighing bar | 18 scenarios, 235 attacks |
 | `roof-window` | opens the window in the roof of a greenhouse above 26 °C, closes it below 22 and stops at a hand: a box with a display by the door, one with the motor at the hinge, four thin wires between | 105 x 69 x 28 and 115 x 65 x 24 mm | 35.59 USD at 10, both boxes with their magnets | 27 scenarios of the whole machine, 19 of the boxes; 509 attacks on the boxes, none of them harmed one, 4 not judged |
 | `turtle-car` | a car for a table at school: put steps of 10 cm and turns of 90° into a row, press GO, and it walks them and stops at the edge of the table; six keys, a gyroscope, two geared motors | 100 x 120 mm, a bare board on wheels | 21.77 USD at 15, without motors and wheels | 1 scenario of the device and 36 on a table; 463 attacks, none of them harmed it, 117 not judged |
+| `window-reminder` | stands on a desk and says with a lamp when to open the window; a screen with carbon dioxide, temperature and humidity, a button that puts the lamp out for an hour | 76.8 x 46.8 x 18.9 mm | 33.20 USD at 10, without printing work, postage and cable | 16 scenarios, 304 attacks survived and 8 not judged |
 
 ## freezer-door: fit
 
@@ -90,6 +91,9 @@ Weak spots. The transistor or the transceiver that dies with the sender switched
 60 °C, bar at 130 °C) a diode leaks so much that answers of two or more registers lose their end; the temperature alone still arrives. The simulator does not see this: its diodes do not leak more when they get hot. The
 three degrees rest on how the designer read one curve of the sensor's datasheet, and nobody has held a real one before a bar of 40 mm. More than half of the price is the sensor, at the price of a broker.
 
+On 28 December the program refused the board: after a dip of its supply it stayed dead until somebody took the 24 V away. The TPS3823 latches its reset when its watchdog pin gets a pulse while the reset is active, says its
+datasheet; the model had not known that when judge and program let the board pass, and the controller goes on feeding for a moment while its supply falls. A resistor and a diode hold that pin low since, as long as the reset is, and the whole `fab` lets it pass again.
+
 ## gripper-board: fit
 
 Measured by the judge: no movement in the first five seconds after power-on, not even with the switch of the servos' supply held on; the stop button takes the voltage from both servos in 0.3 ms at most, also while
@@ -137,6 +141,9 @@ fault at every opening. A folded towel at the front edge was called `CLOSED`. No
 20 mm, a stick, a hand, a finger near the hinge. Each came out as the page says. One part of its test bench has been repaired since: where nothing lay in the gap, it still pushed the window back if it looked in the
 very moment in which the window met its frame. Boards, wires and program are untouched.
 
+On 28 December the board at the hinge got two ferrite beads before the screws of its motor. The judge of sparks had not looked at the diodes inside the motor driver before: 8 kV at a screw found their way through the chip. All 40 sparks
+at its plugs leave it unharmed now; the whole judgement of both boards has to be done again.
+
 Weak spots. It does not notice a hard thing of 2 mm or less at the front edge, nor a soft one that the weight of the window alone presses flat. A finger ten centimetres from the hinge gets 5 kg for up to 0.9 s, so the gaps at the sides want a cover. If the 30 kg cm on the
 motor's label are what it does when it is blocked, and not for good, it does not lift the window past the level on a hot day. The box at the door cannot say that it has died itself. And a chain
 has to hold the window, in a storm and when the cap with the magnets slips on its axis while it opens: then it would go on to 52 degrees.
@@ -148,9 +155,36 @@ A child puts arrows into a row and presses GO. `car/` is the device, with the on
 Its package for the factory is whole, and KiCad finds nothing on the board. The production test finds 47 % of 866 mistakes of assembly in 178 s, 66 % of those that an instrument can show; for the
 others there are eyes, and a walk on a table.
 
+**Each part broken once:** `nihilo faults` made 975 different circuits of 1141 faults on 28 December, against the one promise of `car/`, that no motor takes more than 2 A. None breaks it. Eight were not decided: six end with a regulator
+that burns open, which took too long to compute, and two are a motor whose wire is off. For 530 no scenario shows what they do, so nobody has looked whether a child would notice them.
+
 Three judges have looked at it. The first version walked 13 to 18 cm instead of 10 when the slots of a disc were cut wide. The second stopped for nothing on a slippery table. The third ran away, up to 19 cm, in one of 160 programs of cars whose parts were drawn at random: while it reckoned for 11 ms
 it did not look at its wheels, and with some discs it reckoned again and again. The fourth has a formula for that, which takes 0.5 ms, once, and the judge of the third could not make it run away: 0 of 5000 random programs, 0 of 90 cars with every part at one end of its range. 93 of their 95 steps came within half a centimetre, turns within 88.1 and 91.4 degrees. It stands
 45 mm before an edge, lets go of a wheel that a finger holds after 0.44 s at most, does not charge below 6 °C, and takes 5 uA when it has been forgotten.
 
 Weak spots. A wheel that gives no counts makes it run still, 13 to 24 cm, and off a table that ends behind it: its disc has come off the shaft, or dust or a low sun blinds both forks of that side. With all four forks blind for 0.2 s a step got 16 cm long, and the car said "done". Where the two tyres
 lose different shares of their way, it stops often and says that disc and gyroscope disagree. Two sentences of its hand-over said less than that and have been put right since. No motor, table or sun but simulated ones has been tried.
+
+## window-reminder: unfit when it was judged, repaired since
+
+Its hand-over said that the last step was not finished and that nothing may be ordered before it is; that step finds what the judge found. The firmware waited 500 ms by its own clock where the sensor for carbon dioxide needs 500 ms.
+With a clock that is 0.5 % fast the lamp says for ever that the sensor is broken, in good air: 12 of 24 devices drawn at random. Everything else that must hold does: no flicker between yellow and green within 40 ppm of a limit, never green before the
+second reading, a wire that breaks is told within 2.2 s, the hour of the button is an hour, the room's temperature is right to 1.0 K at worst.
+
+What was changed after the verdict, by us and not by a judge: 530 ms, and the scenario `fast-clock`, which failed before; what the sensor does not bear in the factory stands in the order; the hand-over says how to notice a sensor that hangs at one
+number, since the device cannot; the letters on the screen come from a font whose licence fits this repository.
+
+The whole `fab` refused it on 28 December for two promises that its maker had written tighter than the device can be. Five scenarios wanted the first colour after 13 s, the others after 14: a clock that is 2.8 % slow brings it after the 13th second. And with any one part
+broken the 3.3 V were never to exceed 3.6 V, which no board with a single regulator keeps: one that burns through gives 5 V. That kills the chips and hurts nobody, so what is promised now is what matters then, that no part gets hotter than 125 °C. It has not been judged again yet.
+
+Weak spots. The digits for carbon dioxide are 4.76 mm high where the wish means 5. A break of a second in the supply of the sensor alone leaves the old number and the green lamp for 67 s. Nobody has seen how the lamp looks through its disc.
+
+On 29 December `nihilo fab` refused the repaired one after all attacks for what follows when one part breaks and takes the next along (H003).
+The capacitor at the lamp is shorted: the lamp has no supply, and through its data input it drew from the pin of the chip, or from 3.3 V if
+that pin broke, until the regulator was at 278 C; a resistor of 330 ohm in the wire of the data ends that. The resistor before the
+capacitor had more heat than it bears in the same case, and had it burned through, the diode before it would have been at 133 C, where 125 C are
+promised; it is one of 1 W now, of 22 ohm instead of 33.
+
+Later on 29 December the whole `fab` has passed it, single faults, production test and order with it. Of the 175 circuits
+that single faults make of it none is dangerous, and in 72 of them something is broken that no scenario shows.
+The jig finds 61 % of what can go wrong when it is put together, and it lets a board pass without its sensor for carbon dioxide: look whether the lamp says so. No judge has seen this version.

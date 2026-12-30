@@ -1,0 +1,72 @@
+package "1.0.0"
+brief "Buck-boost, 800 mA, WDFN-10"
+
+use model/buckboost
+use model/four-switch
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Richtek, DS6150A/B-06, revision 06, July 2018.
+part Rt6150b {
+    class regulator
+    brief "RT6150BGQW, buck-boost, 800 mA, WDFN-10"
+    pin 1 VOUT power-out absolute -0.3V..6V required
+    pin 2 L2 analog absolute -0.3V..6V required
+    pin 3 9 EP GND ground
+    pin 4 L1 analog absolute -0.3V..6V required
+    pin 5 VIN power-in operating 1.8V..5.5V absolute -0.3V..6V
+    pin 6 EN input vih 1.2V vil 400mV absolute -0.3V..6V required
+    pin 7 PS input vih 1.2V vil 400mV absolute -0.3V..6V required
+    pin 8 VINA power-in absolute -0.3V..6V required
+    pin 10 FB analog absolute -0.3V..6V required
+    param feedback voltage 500mV
+    param hertz frequency 1MHz
+    param gain number 26.4
+    param lag time 50us
+    param coil inductance 2.2uH
+    param most current 1.48A
+    param rise time 650us
+    param stop voltage 5.88V
+    param skips number 1
+    param quiet current 60uA
+    param quiet_out current 0A
+    param rest_amps current 100nA
+    param edge time 10ns
+    param gates capacitance 288pF
+    need decoupling VIN 10uF within 5mm
+    need decoupling VOUT 10uF within 5mm
+    assumes "L1 is what the document calls LX1."
+    assumes "L2 is what the document calls LX2."
+    assumes "Left out: what PS changes; the levels named for it are those of EN."
+    assumes "What VINA takes is counted at VIN."
+    assumes "The 800 mA that its document promises at the output are not watched: only the limit of its switches, 1.6 A in the coil, holds the current."
+    assumes "Left out: a mode for an input near the output, in which both ends of the coil switch."
+    assumes "The maker's example has 20 uF at its output and a coil of 2.2 uH."
+    assumes "Left out: that it switches off at 140 C."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 26.4 A, which makes the loop cross at 32 kHz with the coil and the capacitor of the maker's example), what each edge costs (10 ns times voltage and current, and 288 pF charged to the higher voltage in each period), its bursts with little load (0.2 to 1.2 % above its voltage, 0.15 of its limit), and a tenth of its limit with which it starts."
+    model {
+        bridge down VIN HALF GND hertz 1MHz ron_high 149mohm ron_low 149mohm vf 0.7V on 0
+        bridge up VOUT L2 GND hertz 1MHz ron_high 150mohm ron_low 150mohm vf 0.7V on 0
+        resistor sense HALF L1 ohms 1mohm
+        capacitor node1 L1 GND farads 100pF esr 50ohm
+        capacitor node2 L2 GND farads 100pF esr 50ohm
+        load self VIN GND amps 100nA volts_min 540mV
+        load held VOUT GND amps 0A volts_min 0.5V
+    }
+    behavior "model/four-switch/four.c" { symbol four_switch_model; supply VIN on 1.65V off 1.55V }
+    rating { watts 2.44W; theta-ja 40.9C/W; theta-jb 18.6C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Richtek"; mpn "RT6150BGQW"; lcsc "C147972"
+        cpl 0deg guessed
+        price 0.9425USD; price 0.7655USD from 10; price 0.677USD from 30
+        price 0.5131USD from 100; price 0.4606USD from 500; price 0.4328USD from 1500
+        as-of "2026-10-16"; datasheet "https://www.richtek.com/content/dam/richtek/data/en/resources/product-specifications/rt61/rt6150a-rt6150b/product-data-sheets/pdf/DS6150AB-06.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "WDFN-10" {
+        dual 10 pitch 0.5mm span 2.4mm..2.6mm flat 0.35mm..0.45mm x 0.2mm..0.3mm
+        thermal EP 1.2mm x 2mm vias 1 x 1
+        pin1 -2.2mm 1mm
+    }
+    body 2.5mm x 2.5mm x 0.8mm color "#202020"
+}

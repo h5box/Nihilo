@@ -1,0 +1,71 @@
+part,item,least,typical,most,condition,page
+all,switches,-,4x,-,-,1
+all,ways,-,1x,-,-,1
+all,common,-,SIG_A_IN/OUT/SIG_B_IN/OUT/SIG_C_IN/OUT/SIG_D_IN/OUT,-,-,3
+all,chooses,-,?,-,-,15
+all,enable_active,-,high,-,-,15
+all,on_ohms,-,470ohm,1300ohm,vcc=5V,7
+all,on_ohms,-,180ohm,500ohm,vcc=10V,7
+all,on_ohms,-,125ohm,320ohm,vcc=15V,7
+all,on_ohms_flat,-,-,-,-,-
+all,off_leakage,-,10pA,-,-,1
+all,off_capacitance,-,-,-,-,-
+all,on_capacitance,-,-,-,-,-
+all,on_time,-,-,-,-,-
+all,off_time,-,-,-,-,-
+all,break_time,-,-,-,-,-
+all,charge,-,-,-,-,-
+all,bandwidth,-,40MHz,-,-,1
+all,signal_low,?,?,-,-,4
+all,signal_high,-,?,?,-,4
+all,supply_current,-,6.5uA,11uA,-,7
+all,input_high,3.5V,-,-,pin=CONTROL_A vcc=5V,5
+all,input_high,3.5V,-,-,pin=CONTROL_B vcc=5V,5
+all,input_high,3.5V,-,-,pin=CONTROL_C vcc=5V,5
+all,input_high,3.5V,-,-,pin=CONTROL_D vcc=5V,5
+all,input_high,7V,-,-,pin=CONTROL_A vcc=10V,5
+all,input_high,7V,-,-,pin=CONTROL_B vcc=10V,5
+all,input_high,7V,-,-,pin=CONTROL_C vcc=10V,5
+all,input_high,7V,-,-,pin=CONTROL_D vcc=10V,5
+all,input_high,11V,-,-,pin=CONTROL_A vcc=15V,5
+all,input_high,11V,-,-,pin=CONTROL_B vcc=15V,5
+all,input_high,11V,-,-,pin=CONTROL_C vcc=15V,5
+all,input_high,11V,-,-,pin=CONTROL_D vcc=15V,5
+all,input_low,-,?,?,pin=CONTROL_A vcc=5V,8
+all,input_low,-,?,?,pin=CONTROL_B vcc=5V,8
+all,input_low,-,?,?,pin=CONTROL_C vcc=5V,8
+all,input_low,-,?,?,pin=CONTROL_D vcc=5V,8
+all,input_low,-,?,?,pin=CONTROL_A vcc=10V,8
+all,input_low,-,?,?,pin=CONTROL_B vcc=10V,8
+all,input_low,-,?,?,pin=CONTROL_C vcc=10V,8
+all,input_low,-,?,?,pin=CONTROL_D vcc=10V,8
+all,input_low,-,?,?,pin=CONTROL_A vcc=15V,8
+all,input_low,-,?,?,pin=CONTROL_B vcc=15V,8
+all,input_low,-,?,?,pin=CONTROL_C vcc=15V,8
+all,input_low,-,?,?,pin=CONTROL_D vcc=15V,8
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,0.2uA,0.8uA,pin=CONTROL_A,8
+all,input_current,-,0.2uA,0.8uA,pin=CONTROL_B,8
+all,input_current,-,0.2uA,0.8uA,pin=CONTROL_C,8
+all,input_current,-,0.2uA,0.8uA,pin=CONTROL_D,8
+CD4066BM96,theta_jb,-,67.9C/W,-,-,5
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD,-,pin=SIG_A_IN/OUT,4
+all,counts_from,-,VDD,-,pin=SIG_A_OUT/IN,4
+all,counts_from,-,VDD,-,pin=SIG_B_OUT/IN,4
+all,counts_from,-,VDD,-,pin=SIG_B_IN/OUT,4
+all,counts_from,-,VDD,-,pin=SIG_C_IN/OUT,4
+all,counts_from,-,VDD,-,pin=SIG_C_OUT/IN,4
+all,counts_from,-,VDD,-,pin=SIG_D_OUT/IN,4
+all,counts_from,-,VDD,-,pin=SIG_D_IN/OUT,4
+all,input_ohms,-,?,-,pin=CONTROL_B,1
+all,input_ohms,-,?,-,pin=CONTROL_C,1
+all,input_ohms,-,?,-,pin=CONTROL_D,1
+all,input_ohms,-,?,-,pin=CONTROL_A,1
+CD4066BPWR,theta_jb,-,68.2C/W,-,-,5

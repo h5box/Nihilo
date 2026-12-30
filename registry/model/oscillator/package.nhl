@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Clocks in a case of their own, crystal or silicon: a frequency, how far off it is, a time to start and an enable"

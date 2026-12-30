@@ -1,0 +1,7 @@
+[machine]
+name = "look"
+version = "0.1.0"
+
+[machine.devices]
+bench = "../../arm6/hub/alone/bench"
+eye = "eye"

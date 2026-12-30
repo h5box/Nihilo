@@ -18,7 +18,7 @@ device TwoSupplies {
     net FED_A 24V amps 3A
     net FED_B 24V amps 3A
     net V24 24V amps 3A
-    net OUT amps 1.5A
+    net OUT amps 1.3A
     net V5 5V amps 1.6A
     net V3V3 3.3V
     net GND ground amps 3A
@@ -51,13 +51,16 @@ device TwoSupplies {
     mcu.VDD -- V3V3
     mcu.VSS -- GND
     mcu.PD7 -- ALIVE
-    dog: Watchdog(limit: 1.8k)
+    // 1.5 A, of which any piece gives 1.35 A. With more it would get too hot while something holds its output at 3.3 V.
+    dog: Watchdog(limit: 2.2k)
     dog.vin -- V5
     dog.gnd -- GND
     dog.vout -- OUT
     mcu.out(beat) -- dog.beat
     out: Screw2
     out.P1 -- OUT
+    // The program sees whether anything arrives there: 3 V of 5 V.
+    OUT -- r_seen: Res(10k) -- mcu.adc(seen) -- r_seen_low: Res(15k) -- GND
     out.P2 -- GND
 
     harness {

@@ -1,0 +1,17 @@
+part,pad,name,kind
+Tps25921adr,1,GND,ground
+Tps25921adr,2,SS,analog
+Tps25921adr,3,ENUV,input
+Tps25921adr,4,IN,power-in
+Tps25921adr,5,OUT,power-out
+Tps25921adr,6,NFLT,open-drain
+Tps25921adr,7,ILIM,analog
+Tps25921adr,8,OVP,input
+Tps25921ldr,1,GND,ground
+Tps25921ldr,2,SS,analog
+Tps25921ldr,3,ENUV,input
+Tps25921ldr,4,IN,power-in
+Tps25921ldr,5,OUT,power-out
+Tps25921ldr,6,NFLT,open-drain
+Tps25921ldr,7,ILIM,analog
+Tps25921ldr,8,OVP,input

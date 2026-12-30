@@ -1,0 +1,69 @@
+package "1.0.0"
+brief "2 contacts, 1.25 mm, from the side, 1.0 A; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: JST, a document without number or date.
+part Sm02bGhsTbLfSn {
+    class connector
+    brief "SM02B-GHS-TB(LF)(SN), 2 contacts, 1.25 mm, from the side, 1.0 A"
+    pin 1 P1 passive max 1.0A
+    pin 2 P2 passive max 1.0A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    plug "GHR-02V-S"
+    assumes "Takes GHR-02V-S with contacts SSHL-002T-P0.2."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 50V; amps 1.0A; ambient -25C..85C; wires 0.051mm2..0.13mm2 }
+    source {
+        maker "JST"; mpn "SM02B-GHS-TB(LF)(SN)"; lcsc "C189893"
+        cpl 0deg guessed
+        price 0.5075USD; price 0.4367USD from 50; price 0.4064USD from 150
+        price 0.3685USD from 500; price 0.338USD from 2500; price 0.3279USD from 5000
+        as-of "2026-10-16"; datasheet "https://www.jst.com/wp-content/uploads/2025/06/cGH.pdf"
+    }
+    footprint "side-2" {
+        pad 1 rect 0.6mm x 1.7mm at -0.625mm 0mm
+        pad 2 rect 0.6mm x 1.7mm at 0.625mm 0mm
+        pad M1 rect 1mm x 2.7mm at -2.475mm -3.2mm
+        pad M2 rect 1mm x 2.7mm at 2.475mm -3.2mm
+        pin1 -1.625mm 0mm
+        edge bottom 5.05mm
+    }
+    body 5.75mm x 4.05mm x 4.35mm at 0mm -3.025mm 0mm color "#e8e4d4"
+    opening plug 6.85mm x 5.55mm at 0mm -5.05mm 2.175mm
+}
+
+part Sm05bGhsTbLfSn {
+    class connector
+    brief "SM05B-GHS-TB(LF)(SN), 5 contacts, 1.25 mm, from the side, 1.0 A"
+    pin 1 P1 passive max 1.0A
+    pin 2 P2 passive max 1.0A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    pin 3 P3 passive max 1.0A
+    pin 4 P4 passive max 1.0A
+    pin 5 P5 passive max 1.0A
+    plug "GHR-05V-S"
+    assumes "Takes GHR-05V-S with contacts SSHL-002T-P0.2."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 50V; amps 1.0A; ambient -25C..85C; wires 0.051mm2..0.13mm2 }
+    source {
+        maker "JST"; mpn "SM05B-GHS-TB(LF)(SN)"; lcsc "C189896"
+        cpl 0deg guessed
+        price 0.204USD; price 0.1649USD from 50; price 0.1482USD from 150
+        price 0.1272USD from 500; price 0.1179USD from 2500; price 0.1123USD from 5000
+        as-of "2026-10-16"; datasheet "https://www.jst.com/wp-content/uploads/2025/06/cGH.pdf"
+    }
+    footprint "side-5" {
+        pad 1 rect 0.6mm x 1.7mm at -2.5mm 0mm
+        pad 2 rect 0.6mm x 1.7mm at -1.25mm 0mm
+        pad M1 rect 1mm x 2.7mm at -4.35mm -3.2mm
+        pad 3 rect 0.6mm x 1.7mm at 0mm 0mm
+        pad 4 rect 0.6mm x 1.7mm at 1.25mm 0mm
+        pad 5 rect 0.6mm x 1.7mm at 2.5mm 0mm
+        pad M2 rect 1mm x 2.7mm at 4.35mm -3.2mm
+        pin1 -3.5mm 0mm
+        edge bottom 5.05mm
+    }
+    body 9.5mm x 4.05mm x 4.35mm at 0mm -3.025mm 0mm color "#e8e4d4"
+    opening plug 10.6mm x 5.55mm at 0mm -5.05mm 2.175mm
+}

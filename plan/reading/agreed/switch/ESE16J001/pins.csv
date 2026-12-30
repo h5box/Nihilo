@@ -1,0 +1,5 @@
+part,pad,name,kind
+all,1,COM,passive
+all,2,DUMMY,no-connect
+all,3,?,passive
+all,4,DUMMY,no-connect

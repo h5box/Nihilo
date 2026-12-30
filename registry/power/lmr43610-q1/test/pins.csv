@@ -1,0 +1,10 @@
+part,pad,name,kind
+Lmr43610Q1,1,MODE_SYNC,input
+Lmr43610Q1,2,PGOOD,open-drain
+Lmr43610Q1,3,EN_UVLO,input
+Lmr43610Q1,4,VIN,power-in
+Lmr43610Q1,5,SW,power-out
+Lmr43610Q1,6,BOOT,analog
+Lmr43610Q1,7,VCC,power-out
+Lmr43610Q1,8,FB,analog
+Lmr43610Q1,9,GND,ground

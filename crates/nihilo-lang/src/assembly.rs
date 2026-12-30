@@ -3,7 +3,7 @@
 use crate::parser::{Arg, Node, StmtKind, Value, Word};
 use crate::read::{Args, quantity, unknown, wrong};
 use crate::solid::{CLASSES, askew, axis, path, point};
-use nihilo_ir::assembly::{AssemblySpec, Do, Fast, Kind, OPENINGS_MM, PIECES, Put, Screws, Skin, Step, Swing, Unscrew};
+use nihilo_ir::assembly::{AssemblySpec, Bend, Do, Fast, Kind, OPENINGS_MM, PIECES, Put, Screws, Skin, Step, Swing, Unscrew};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Pose, SolidSpec, THREADS, Work};
 use nihilo_ir::{Diag, Diags, Span, Unit};
@@ -163,6 +163,7 @@ impl<'a> Reader<'a> {
             places: Vec::new(),
             from: (2, true),
             askew: None,
+            bends: Vec::new(),
             swung: None,
             tilted: false,
             fast: Fast::Loose,
@@ -234,6 +235,13 @@ impl<'a> Reader<'a> {
                     if put.askew.is_none() {
                         put.from = axis(&mut a)?;
                     }
+                    put.bends.clear();
+                    // from y then z 8mm
+                    while a.eat("then") {
+                        let next = axis(&mut a)?;
+                        put.bends.push(Bend { from: put.from, mm: a.size()? });
+                        put.from = next;
+                    }
                 }
                 Some("swung") => {
                     a.eat("swung");
@@ -269,6 +277,10 @@ impl<'a> Reader<'a> {
         a.done()?;
         if put.swung.is_some() && put.askew.is_some() {
             return Err(Diag::error("E021", "what is swung into its place comes along an axis").at(span).help("such as `from back z`"));
+        }
+        if !put.bends.is_empty() && (put.swung.is_some() || put.askew.is_some() || put.tilted) {
+            let e = Diag::error("E021", "a way with a corner goes along the axes, and what takes it does not turn on it").at(span);
+            return Err(e.help("such as `from y then z 8mm`: in along y, and the last 8 mm down"));
         }
         self.free(&put.name, &n.head)?;
         if middles.is_empty() {

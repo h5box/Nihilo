@@ -22,6 +22,20 @@ fn run(name: &str, source: &str, args: &[&str]) -> (Value, Dir) {
     (v, dir)
 }
 
+/// What a page plays, as the film that its engine takes it for.
+fn film_of(page: &str) -> nihilo_motion::film::Film {
+    let data = page.split_once("id=\"data\">").unwrap().1.split_once("</script>").unwrap().0;
+    let mut data: Value = serde_json::from_str(data).unwrap();
+    let mut film = data["played"]["runs"][0]["film"].take();
+    let links = data["scene"]["links"].take();
+    let at = |name: &Value| links.as_array().unwrap().iter().position(|l| l["name"] == *name).unwrap();
+    film["tracks"].as_array_mut().unwrap().iter_mut().for_each(|t| t["link"] = at(&t["link"]).into());
+    let seconds = data["played"]["runs"][0]["seconds"].as_f64().unwrap();
+    film["pictures"] = ((seconds / film["every"].as_f64().unwrap()).round() as u64 + 1).into();
+    (film["links"], film["around"], film["curves"]) = (links, Value::Array(Vec::new()), Value::Array(Vec::new()));
+    serde_json::from_value(film).unwrap()
+}
+
 /// 1 kg, 100 x 100 x 100 mm, its middle at 0, on four balls whose lowest points are its corners.
 fn crate_of(friction: f64, scenarios: &str) -> String {
     let pads: String = [(-49, -49), (-49, 49), (49, -49), (49, 49)].map(|(x, y)| format!("pad 1mm at {x}mm {y}mm -49mm; ")).concat();
@@ -64,8 +78,7 @@ scenario slides for 1300ms {
 
     // The film and the table have it where it is.
     let page = std::fs::read_to_string(dir.0.join("build/sim/slides/film.html")).unwrap();
-    let data = page.lines().find_map(|l| l.split_once("{\"every\"")).map(|(_, rest)| format!("{{\"every\"{rest}")).unwrap();
-    let film: nihilo_motion::film::Film = serde_json::Deserializer::from_str(&data).into_iter().next().unwrap().unwrap();
+    let film = film_of(&page);
     let end = film.poses(1.3)[0].at;
     assert!((0.222..0.232).contains(&end[0]) && (end[2] - 0.04988).abs() < 1e-4, "{end:?}");
     let table = std::fs::read_to_string(dir.0.join("build/sim/slides/motion.csv")).unwrap();

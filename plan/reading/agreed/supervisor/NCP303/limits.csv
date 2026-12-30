@@ -1,5 +1,4 @@
 part,what,pin,low,high,page
-all,absolute,INPUT,-,?,2
 all,absolute,CD,-0.3V,-,2
 all,over-supply,CD,-,0.3V,2
 all,operating,INPUT,?,?,5

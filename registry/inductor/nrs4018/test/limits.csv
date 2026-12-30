@@ -1,0 +1,5 @@
+# Taiyo Yuden, January 2021
+part,what,pin,low,high,page
+Nrs4018,amps,,,1.2A,7
+Nrs4018,peak-amps,,,1.3A,7
+Nrs4018,ambient,,-25C,125C,17

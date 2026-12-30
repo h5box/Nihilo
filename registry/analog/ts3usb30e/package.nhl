@@ -1,0 +1,59 @@
+package "1.0.0"
+brief "2 times 1 of 2, 18 ohm, 2.7 V to 4.3 V, VSSOP-10"
+
+use model/analog-switch
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCDS255H, revision H,
+// November 2026.
+part Ts3usb30e {
+    class logic
+    brief "TS3USB30EDGSR, 2 times 1 of 2, 18 ohm, 2.7 V to 4.3 V, VSSOP-10"
+    pin 1 S input supply VCC vih 0.25 625mV vil 500mV absolute -0.5V..7V leakage 1uA required
+    pin 2 D1P analog supply VCC absolute -0.5V..5.25V over-supply 0.3V capacitance 2pF leakage 1uA max 64mA
+    pin 3 D2P analog supply VCC absolute -0.5V..5.25V over-supply 0.3V capacitance 2pF leakage 1uA max 64mA
+    pin 4 DP analog supply VCC absolute -0.5V..5.25V over-supply 0.3V capacitance 5.5pF leakage 1uA max 64mA
+    pin 5 GND ground
+    pin 6 DN analog supply VCC absolute -0.5V..5.25V over-supply 0.3V capacitance 5.5pF leakage 1uA max 64mA
+    pin 7 D2N analog supply VCC absolute -0.5V..5.25V over-supply 0.3V capacitance 2pF leakage 1uA max 64mA
+    pin 8 D1N analog supply VCC absolute -0.5V..5.25V over-supply 0.3V capacitance 2pF leakage 1uA max 64mA
+    pin 9 OE input supply VCC vih 0.25 625mV vil 500mV absolute -0.5V..7V leakage 1uA required
+    pin 10 VCC power-in draws 1uA operating 2.7V..4.3V absolute -0.5V..7V
+    param volts_1 voltage 3V
+    param ron_1 resistance 18ohm
+    param volts_2 voltage 3V
+    param ron_2 resistance 18ohm
+    param volts_3 voltage 3V
+    param ron_3 resistance 18ohm
+    param on time 30ns
+    param off time 25ns
+    param quiet current 1uA
+    param enable number 0
+    need decoupling VCC 100nF within 5mm
+    assumes "What it chooses at address 0, 1 and so on, DP: D1P, D2P; DN: D1N, D2N."
+    assumes "Its resistance is the typical one of the document over the whole range of the signal; between the supplies of the table it goes with 1 / V. Left out: that it goes with the signal, and the charge that it injects."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: common (page 12), chooses (page 12), enable active (page 12)."
+    model {
+        switch x0 D1P DP ron 18ohm roff 1Gohm
+        switch x1 D2P DP ron 18ohm roff 1Gohm
+        switch y0 D1N DN ron 18ohm roff 1Gohm
+        switch y1 D2N DN ron 18ohm roff 1Gohm
+    }
+    behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on 2.56V off 2.43V }
+    rating { watts 0.61W; theta-ja 203.1C/W; theta-jb 123.0C/W; ambient -40C..85C; esd-hbm 8000V }
+    source {
+        maker "Texas Instruments"; mpn "TS3USB30EDGSR"; lcsc "C131998"
+        cpl 270deg guessed
+        price 0.7573USD; price 0.6245USD from 10; price 0.5573USD from 30
+        price 0.4918USD from 100; price 0.4213USD from 500; price 0.4016USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/ts3usb30e.pdf"
+    }
+    footprint "VSSOP-10" {
+        dual 10 pitch 0.5mm span 4.4mm pad 1.45mm x 0.3mm rect
+        pin1 -3.425mm 1mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

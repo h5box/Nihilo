@@ -1,0 +1,9 @@
+part,pad,name,kind
+Tps631000,1,VOUT,power-out
+Tps631000,2,L2,analog
+Tps631000,3,L1,analog
+Tps631000,4,VIN,power-in
+Tps631000,5,EN,input
+Tps631000,6,MODE,input
+Tps631000,7,GND,ground
+Tps631000,8,FB,analog

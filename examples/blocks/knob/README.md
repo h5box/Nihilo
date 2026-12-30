@@ -6,6 +6,8 @@ or with a program that hangs, the lamp goes out within half a second. It is made
 
     nihilo -C examples/blocks/knob fab
 
-It has not been built.
+It has not been built. What `fab` computed:
 
-Draft: a whole `nihilo fab` of it has not ended with 0 yet.
+`nihilo fab` ends with 0 on 28 December 2026 (commit f7eee892e): the device survives 217 attacks, five more could not be judged;
+the hottest part is `five.b.chip` at 62 °C with 40 °C around it, the test finds 72 % of 448 assembly mistakes, and one device costs
+26.06 USD at 5 pieces without shipping and taxes. No scenario takes the 3 A that `buck-3a` can give: the lamp here draws 1.07 A at most.

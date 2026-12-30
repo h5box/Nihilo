@@ -1,0 +1,20 @@
+# Texas Instruments, SLVSCZ0C, revision C, JULY 2016
+part,what,pin,low,high,page
+Drv8872,absolute,IN2,-0.3V,7V,3
+Drv8872,absolute,IN1,-0.3V,7V,3
+Drv8872,absolute,nFAULT,-0.3V,6V,3
+Drv8872,max,nFAULT,,5mA,5
+Drv8872,absolute,VM,-0.3V,50V,3
+Drv8872,operating,VM,6.5V,45V,4
+Drv8872,absolute,OUT1,-0.7V,,3
+Drv8872,over-supply,OUT1,,0.7V,3
+Drv8872,absolute,ISEN,-0.5V,1V,3
+Drv8872,absolute,OUT2,-0.7V,,3
+Drv8872,over-supply,OUT2,,0.7V,3
+Drv8872,amps,,,3.5A,3
+Drv8872,peak-amps,,,3.6A,4
+Drv8872,theta-ja,,,41.1C/W,4
+Drv8872,junction,,-40C,150C,3
+Drv8872,ambient,,-40C,125C,4
+Drv8872,esd-hbm,,,6000V,4
+Drv8872,watts,,,,-

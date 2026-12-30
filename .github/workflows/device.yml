@@ -6,6 +6,7 @@
 #
 # GitHub ends a job after six hours. What it has found out until then lies in `cache.tar`: with the number of that run as
 # `from`, another one of the same commit goes on where it was. If the branch has moved on, name that commit as `commit`.
+# Several numbers with blanks between them bring together what several machines have found out, each with a share of the faults.
 name: Device
 run-name: nihilo ${{ inputs.run }}, ${{ inputs.device }}
 on:
@@ -21,7 +22,7 @@ on:
         type: string
         default: fab
       from:
-        description: Number of the run that it goes on from
+        description: Number of the run that it goes on from, or several
         required: false
         type: string
       commit:
@@ -53,14 +54,18 @@ jobs:
       - run: rustup toolchain install 1.100.0 --profile minimal && rustup default 1.100.0
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang-18 lld-18
       - run: cargo build --release --locked -p nihilo
-      - uses: actions/download-artifact@v7
-        if: ${{ inputs.from }}
-        with:
-          name: cache
-          run-id: ${{ inputs.from }}
-          github-token: ${{ github.token }}
       - if: ${{ inputs.from }}
-        run: tar xf cache.tar && rm cache.tar && du -sh cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ inputs.from }}
+        run: |
+          read -ra runs <<< "$FROM"
+          for run in "${runs[@]}"; do
+            gh run download "$run" --name cache
+            tar xf cache.tar
+            rm cache.tar
+          done
+          du -sh cache
       # A little less than the job has, so that what there is can be put away.
       - name: nihilo
         shell: bash
@@ -80,7 +85,7 @@ jobs:
         with:
           name: cache
           path: cache.tar
-          retention-days: 3
+          retention-days: 14
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:
@@ -89,4 +94,4 @@ jobs:
             output.txt
             progress.txt
             ${{ inputs.device }}/build
-          retention-days: 10
+          retention-days: 30

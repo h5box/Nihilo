@@ -7,6 +7,7 @@
 # Lmr16030 operating FB: 0V to 5V, page 4
 # Lmr16030 operating PGOOD: 0V to 5V, page 4
 # Lmr16030 operating RT_SYNC: 0V to 3.3V, page 4
+# The model, held against the document again on 28 December 2026: 155 mohm, 4.75 A, 4 V with 285 mV of hysteresis, 1 and 4.6 uA at EN, 4 ms, the four thresholds of PGOOD, 90 ns, 97 %, 40 and 1 uA, SNVSAH9B, pages 5 to 7.
 part,what,pin,low,high,page
 Lmr16030,absolute,VIN,-0.3V,65V,4
 Lmr16030,absolute,EN,-0.3V,65V,4

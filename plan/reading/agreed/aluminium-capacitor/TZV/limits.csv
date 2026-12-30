@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+35TZV100M6.3X8,volts,,-,35V,2
+all,ambient,,-55C,105C,1
+50TZV100M8X10.5,volts,,-,50V,2
+50TZV47M6.3X8,volts,,-,50V,2

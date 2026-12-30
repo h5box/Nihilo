@@ -50,7 +50,7 @@ pub fn check(s: &Scene, out: &mut Diags) {
 }
 
 /// Of a package: pins between which the chip conducts only while an input is high, or only while it is low.
-const OPENS: [&str; 2] = ["open-while-low", "open-while-high"];
+pub const OPENS: [&str; 2] = ["open-while-low", "open-while-high"];
 /// A diode behind a switch may be so far away before that is told. Makers write `physically close` and no number: an estimate, that of
 /// [`SPARK_MM`], for a chip that lets go cuts some amperes within a fraction of a microsecond.
 const KICK_MM: f64 = 10.0;

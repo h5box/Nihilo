@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "Resettable, 0.50 A, 6 V, 0603-1.00"
+
+// Written by tools/parts from the tables that were read from its datasheet: Bourns, revision J, 06/21.
+part MfFsmf {
+    class fuse
+    brief "MF-FSMF050X-2, resettable, 0.50 A, 6 V, 0603-1.00"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "As high as it may be an hour after soldering or tripping. The simulated one does not trip: whatever is more than it holds is told."
+    assumes "MF-FSMF050X-2 trips at 1 A, and lets 8.00 A pass for up to 0.1 s."
+    assumes "MF-FSMF050X-2 holds 0.67 A at -40 C, 0.59 A at -20 C, 0.54 A at 0 C, 0.50 A at 23 C, 0.41 A at 40 C, 0.37 A at 50 C, 0.34 A at 60 C, 0.29 A at 70 C, 0.20 A at 85 C."
+    model {
+        resistor r A B ohms 800mohm
+    }
+    rating { volts 6V; amps 0.50A; peak-amps 40A; ambient -40C..85C }
+    source {
+        maker "Bourns"; mpn "MF-FSMF050X-2"; lcsc "C210357"
+        cpl 0deg guessed
+        price 0.0546USD; price 0.0428USD from 100; price 0.0369USD from 300
+        price 0.0325USD from 1000; price 0.0278USD from 4000; price 0.0261USD from 8000
+        as-of "2026-10-16"; datasheet "https://xonstorage.z8.web.core.windows.net/pdf/bourns_mffsmf025x2_apr22_xonlink.pdf"
+    }
+    footprint "0603-1.00" {
+        dual 2 pitch 1mm span 1.7mm pad 0.7mm x 1mm rect
+        pin1 -1.7mm 0mm
+    }
+    body 1.65mm x 0.85mm x 1mm color "#2f5d3a"
+}

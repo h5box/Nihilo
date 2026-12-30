@@ -1,0 +1,41 @@
+package "1.0.0"
+brief "3.3 V, 200 mA, SOT-23-5"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBVS386E, revision E,
+// SEPTEMBER 2022.
+part Tps7a24 {
+    class regulator
+    brief "TPS7A2433DBVR, 3.3 V, 200 mA, SOT-23-5"
+    pin 1 IN power-in operating 2.4V..18V absolute -0.3V..20V
+    pin 2 GND ground
+    pin 3 EN input vih 900mV vil 400mV absolute -0.3V..20V required
+    pin 4 NC no-connect
+    pin 5 OUT power-out operating 3.2588V..3.3412V absolute -0.3V..20V supply IN over-supply 0.3V
+    need decoupling IN 1uF within 4mm
+    need decoupling OUT 2.2uF within 4mm at-most 100uF
+    assumes "Left out: that it takes 15 uA itself at full load."
+    assumes "Left out: that it stays off below 2.15 V."
+    assumes "Left out: that it switches off at 165 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 800mohm limit 410mA iq 1.675uA en_volts 650mV out_ohms 82.9mohm line 0.000581
+        diode back OUT IN is 1e-12A rs 560mohm
+        load self IN GND amps 325nA volts_min 1V
+    }
+    rating { watts 0.59W; amps 200mA; theta-ja 167.8C/W; theta-jb 38.4C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS7A2433DBVR"; lcsc "C2866134"
+        cpl 180deg guessed
+        price 0.3574USD; price 0.2795USD from 50; price 0.2461USD from 150
+        price 0.2044USD from 500; price 0.1859USD from 3000; price 0.1748USD from 6000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps7a24.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

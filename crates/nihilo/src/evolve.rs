@@ -1,6 +1,6 @@
 //! `nihilo evolve`
 
-use crate::stages::sound;
+use crate::stages::{sound, torn_left_out};
 use crate::{Context, Done, Outcome};
 use nihilo_ir::*;
 use nihilo_lab::{Evolution, EvolveOptions, metric_unit};
@@ -40,9 +40,10 @@ impl Evolve {
             let help = "say in an `evolve` block what may vary and what counts; `nihilo explain language` shows how";
             return Err(Diag::error("E080", "there is nothing to vary").help(help).into());
         }
+        let torn: Diags = torn_left_out(&s.design).map(Diags::from).unwrap_or_default();
         let options = EvolveOptions { seed: self.seed, budget: self.budget };
         match nihilo_lab::explore(&s.project, &s.design, &options, &mut ctx.watch()) {
-            Ok(e) => Ok(Outcome { text: table(&s.design, &e), result: result(&e), ..s.outcome(Diags::default()) }),
+            Ok(e) => Ok(Outcome { text: table(&s.design, &e), result: result(&e), ..s.outcome(torn) }),
             Err(diags) => Ok(Outcome { refused: true, ..s.outcome(diags) }),
         }
     }

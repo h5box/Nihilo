@@ -411,6 +411,31 @@ fn the_size_is_that_of_the_closed_case() {
     assert_eq!(size.2 - lid.2, 1.0, "a plunger stands out");
 }
 
+/// `opens` makes the hole above one lamp larger, and that of its twin stays.
+#[test]
+fn a_larger_opening_above_one_lamp() {
+    let device = |case: &str| {
+        let mut project = nihilo_lang::Project::detached();
+        let lamps = "V -- ra: Res(1k) -- a: Led(green) -- GND\nV -- rb: Res(1k) -- b: Led(green) -- GND";
+        let board = "size 50mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place a at 15mm 15mm; place b at 35mm 15mm";
+        let source = format!(
+            "use passive\nuse led/indicator\ndevice T {{\nnet V 3.3V\nnet GND ground\n{lamps}\nboard {{ {board} }}\nenclosure {{ {case} }}\n}}\n"
+        );
+        project.overlay.insert("hw/main.nhl".into(), source);
+        common::compile(&project)
+    };
+    let volume = |case: &str| {
+        let d = device(case);
+        let l = scatter(&d, 1).unwrap();
+        enclosure(&d, &l).unwrap().unwrap().lid.volume()
+    };
+    let wall = 2.0;
+    let more = volume("above 2mm; wall 2mm") - volume("above 2mm; wall 2mm; opens a 8mm");
+    let theirs = std::f64::consts::PI / 4.0 * (8.0 * 8.0 - 2.0 * 2.0) * wall;
+    // Circles have corners.
+    assert!((more / theirs - 1.0).abs() < 0.01, "{more} mm3, by hand {theirs}");
+}
+
 /// A real module whose antenna hangs 5.4 mm over the edge: inside if the case has room, outside if somebody wants it, and in
 /// any case the size is what a caliper finds.
 #[test]
@@ -663,4 +688,97 @@ fn a_button_inside_its_body_is_a_mistake_of_the_package() {
     let refused = enclosure(&d, &l).unwrap_err();
     let help = refused.0[0].help.as_deref().unwrap();
     assert!(help.contains("`opening button`") && !help.contains("move"), "{refused:?}");
+}
+
+/// A case that lies on four feet, one that stands in a foot on any side, also with openings and words where the slot is. The referee pushes it
+/// in, shakes it, tilts it and prints it.
+#[test]
+fn it_stands_on_something() {
+    let led = "size 60mm x 40mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place l at 30mm 30mm";
+    let small = "size 24mm x 20mm; corner 2mm; screws \"M2\" inset 2.5mm; place l at 12mm 14mm";
+    let low = "size 60mm x 40mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place l at 30mm 3mm; place e at 20mm 34mm";
+    let device = |parts: &str, board: &str, case: &str| {
+        let d = common::device(parts, board, &format!("above 2mm; {case}"));
+        let l = scatter(&d, 1).unwrap();
+        (enclosure(&d, &l).map(Option::unwrap), d, l)
+    };
+    let mut some = Vec::new();
+    for (name, parts, board, case) in [
+        ("lies", "l: Led(red)", led, "feet 8mm x 2mm"),
+        ("lies small", "l: Led(red)", small, "feet 4mm x 1.5mm"),
+        ("bottom", "l: Led(red)", led, "stands on bottom"),
+        ("top with words", "l: Led(red)", led, "stands on top; text \"MAX\" at 20mm 36mm; text \"5 V\" at 40mm 35mm on base"),
+        ("left", "l: Led(red)", led, "stands on left; corner 0mm"),
+        ("right", "l: Led(red); u: UsbC", &format!("{led}; place u edge bottom at 30mm"), "stands on right"),
+        ("lamp in the slot", "l: Led(red); e: Sht40", low, "stands on bottom"),
+    ] {
+        let (e, d, l) = device(parts, board, case);
+        let e = e.unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        // The size that is told is that of all of it.
+        let ends: Vec<_> = e.printed().map(|s| s.bounds().unwrap()).collect();
+        let across =
+            [0, 1, 2].map(|k| ends.iter().map(|e| e.1[k]).fold(f64::MIN, f64::max) - ends.iter().map(|e| e.0[k]).fold(f64::MAX, f64::min));
+        let out = d.enclosure.as_ref().unwrap().feet.map_or(0.0, |f| f.thick_mm - 0.4);
+        let size = d.size_mm();
+        assert!(
+            (size.0 - across[0]).abs() + (size.1 - across[1]).abs() + (size.2 - across[2] - out).abs() < 1e-6,
+            "{name}: {size:?} {across:?}"
+        );
+        some.push((name.to_string(), d, l));
+    }
+    assert!(try_out("stands", &some, &[""]).is_empty());
+
+    for (parts, more, case, message, help) in [
+        (
+            "l: Led(red); u: UsbC",
+            "; place u edge bottom at 30mm",
+            "stands on bottom",
+            "u looks out of the bottom side",
+            "`stands on top` or `stands on left`",
+        ),
+        ("l: Led(red)", "", "stands on left; feet 8mm x 2mm", "does not lie on `feet`", "leave out one"),
+        ("l: Led(red)", "", "stands on left; ears 3.4mm", "is screwed to something", "leave out one"),
+        ("l: Led(red)", "", "feet 12mm x 3mm", "no seat that a printer makes", "9.5 mm"),
+        ("l: Led(red)", "", "feet 8mm x 0.5mm", "hardly come out", "thicker"),
+        ("l: Led(red)", "", "wall 1mm; feet 8mm x 2mm", "too thin", "wall 1.2mm"),
+    ] {
+        let found = device(parts, &format!("{led}{more}"), case).0.expect_err(case);
+        let d = found.0.iter().find(|d| d.message.contains(message)).unwrap_or_else(|| panic!("{case}: {found:?}"));
+        assert!(d.code == "M001" && d.help.as_ref().unwrap().contains(help), "{case}: {d:?}");
+    }
+    let found = device("l: Led(red)", small, "feet 9.4mm x 2mm").0.expect_err("four of them side by side with the screws");
+    assert!(found.0[0].message.contains("no room for four feet") && found.0[0].help.as_ref().unwrap().contains("smaller"), "{found:?}");
+}
+
+/// Words that find their own place stand beside their own part and not beside another one, and can be read.
+#[test]
+fn words_beside_a_button() {
+    let board =
+        "size 60mm x 40mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place a at 20mm 20mm; place b at 32mm 20mm; place l at 50mm 20mm";
+    let device = |board: &str, case: &str| {
+        let d = common::device("a: Button; b: Button; l: Led(red)", board, case);
+        let l = scatter(&d, 1).unwrap();
+        (enclosure(&d, &l).map(Option::unwrap), d, l)
+    };
+    let (bare, ..) = device(board, "above 2mm");
+    let words = "text \"ON\" beside a; text \"OFF\" beside b rot 90deg; text \"OK\" beside l size 6mm";
+    let (with, d, l) = device(board, &format!("above 2mm; {words}"));
+    let (bare, with) = (bare.unwrap(), with.unwrap_or_else(|e| panic!("{e:?}")));
+    let top = with.lid.bounds().unwrap().1[2] - 0.3;
+    let cut = nihilo_geom::exact::subtract(bare.lid.section(top), with.lid.section(top));
+    let mut count = [0; 3];
+    for c in &cut {
+        let r = c.bounds();
+        let at = ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0);
+        let away = [20.0, 32.0, 50.0].map(|x: f64| (at.0 - x).hypot(at.1 - 20.0));
+        let own = (0..3).min_by(|i, j| away[*i].total_cmp(&away[*j])).unwrap();
+        assert!(away[own] < 16.0, "{at:?}");
+        count[own] += 1;
+    }
+    assert_eq!(count, [2, 3, 2], "the letters of each");
+    assert!(try_out("beside", &[("beside".into(), d, l)], &[""]).is_empty());
+
+    let (found, ..) = device(board, "above 2mm; text \"MUCH TOO LONG FOR THIS\" beside a");
+    let found = found.expect_err("no room");
+    assert!(found.0[0].message.contains("beside a there is no room") && found.0[0].help.as_ref().unwrap().contains("`size`"), "{found:?}");
 }

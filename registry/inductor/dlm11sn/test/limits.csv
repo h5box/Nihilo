@@ -1,0 +1,5 @@
+# Murata, 2020/03/14
+part,what,pin,low,high,page
+Dlm11sn,amps,,,100mA,3
+Dlm11sn,volts,,,5V,3
+Dlm11sn,ambient,,-55C,125C,3

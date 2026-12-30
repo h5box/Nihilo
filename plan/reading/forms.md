@@ -72,8 +72,8 @@ always means an orderable number, spelled as the list and the maker spell it.
 
 `item,value,case,ambient,packing,differs,page`
 
-First one line each for `maker`, `title`, `document` (its number, `-` if none is printed), `revision` (letter or number), `date` (as
-printed), `address`, `sha256` (of the file), `pages` (of the file). Only `value` and `page` are filled there; the page may be `-`. `address`
+First one line each for `maker`, `title`, `document` (its number, `-` if none is printed), `revision` (letter or number, without the word before
+it: of `Ver.1.1.A` and `V.10` it is `1.1.A` and `10`; Texas Instruments calls the first one `*`), `date` (as printed), `address`, `sha256` (of the file), `pages` (of the file). Only `value` and `page` are filled there; the page may be `-`. `address`
 is the https address that gives the file.
 
 If the datasheet does not draw the case and the maker has the drawing as a document of its own, that is a second document: add the lines
@@ -189,7 +189,7 @@ inches, take the millimetres. If the document has no drawing and names none, all
 | `leads_down` | mm | wired parts: how far the leads reach down from the surface they stand on |
 | `below_across` | mm | the metal pad below the case |
 | `below_along` | mm | |
-| `tab_width` | mm | the wide lead or cooling tab of a power case |
+| `tab_width` | mm | the wide lead or cooling tab of a power case; not the solder tabs of a connector, which stand in `lands.csv` |
 | `tab_length` | mm | what of it lies on the board |
 | `land_pitch` | mm | from here on the pads on the board that the maker recommends ("land pattern", "recommended footprint"): the copper, not the openings in the mask or for the paste. All `-` if the case has a `lands.csv` |
 | `land_centres` | mm | across, between the middles of opposite pads |
@@ -854,6 +854,8 @@ that side.
 |---|---|---|---|
 | lines | x | | |
 | direction | word: pin auto fixed | | a pin chooses, it finds out by itself, or each line goes one way |
+| direction_high | word: a-to-b b-to-a | | with such a pin: where the lines go while it is high, from the table of functions |
+| enable_active | word: high low | | level of the enable at which it works; `-` without one |
 | drives | word: strong weak pass | | its outputs drive, hold weakly (some kΩ), or it only joins the two sides through a transistor with pull-ups |
 | pull_ohms | ohm | | pull-up resistors inside |
 | hold_ohms | ohm | | resistance behind a weak output |
@@ -879,6 +881,9 @@ Pins: channels and common `analog`, addresses and enable `input`, a negative sup
 |---|---|---|---|
 | switches | x | | switches in the case that work side by side |
 | ways | x | | positions that each has to choose from |
+| common | text | | the common pin of each switch, by the names of `pins.csv`: `D`, `COM1/COM2`, `D+/D-` |
+| chooses | text | | from the truth table, which pin the common is joined to at address 0, 1, 2 ..: `S1/S2/S3/S4`, `NC/NO`; `-` where it is joined to none: `-/A` for a switch that closes while its input is high. Several switches with one address have a blank between them: `HSD1+ HSD1-/HSD2+ HSD2-` |
+| enable_active | word: high low | | level of the enable at which the switches work; `-` without one |
 | on_ohms | ohm | each vcc | on-resistance, the line for the widest range of signal |
 | on_ohms_flat | ohm | vcc | flatness over the signal, highest supply |
 | off_leakage | A | | with the switch open, whole range of temperature for `most` |
@@ -1600,6 +1605,8 @@ Motors with three wires. Pins `U`, `V`, `W` `passive`, Hall sensors with the nam
 | free_current | A | v | |
 | rated_torque | Nm | | |
 | rated_speed | rpm | | |
+| free_speed | rpm | | without a load |
+| step | word: UV UW VW VU WU WV | halls | where the plus and the minus of the supply lie for each word of the sensors, H1 first: `halls=101` |
 | rated_current | A | | |
 | peak_torque | Nm | | |
 | cogging | Nm | | |
@@ -1758,19 +1765,20 @@ if it is another. Every line below is for its own number.
 | esr | ohm | f t | series resistance, or impedance at 100 kHz if that stands in its place, at 20 °C: the word used goes behind `;`. Without a word for it the number is the highest: `most`. So for the next two |
 | esr_cold | ohm | f t | the same at the lowest temperature printed |
 | loss | x, % | f | dissipation factor, tan δ, at 20 °C, for this voltage |
-| ripple | A | f t | permissible ripple current, rms, at the frequency and temperature of the table; the highest frequency of the table |
+| ripple | A | f t | permissible ripple current, rms, at the frequency and temperature of the table; the highest frequency of the table. It stands in `typical`: "permissible" and "rated" are no "max" |
 | ripple_low | A | f t | the same at 100 or 120 Hz, only if it is printed in amperes |
-| ripple_factor | x | each f | factors by which the ripple changes with the frequency, for this capacitance |
+| ripple_factor | x | each f | factors by which the ripple changes with the frequency, for this capacitance. A column for two frequencies, "50, 60 Hz", gives two lines, and "100 kHz or more" is `f=100kHz` |
 | leakage | A | after | as a number, at rated voltage; the formula `0.01 CV` is reckoned here, for your number |
 | surge | V | | surge voltage |
-| life | h | t | endurance with ripple at the highest temperature |
-| diameter | mm | | of the can |
+| life | h | t | endurance with ripple at the highest temperature, in `typical`; how exactly the test keeps to it ("+72 h") is not asked |
+| diameter | mm | | of the can, a tolerance reckoned as in `case.csv` |
 | vent | word: yes no | | the can of this number has a vent (pressure relief): often only the larger ones have |
 
 ### current-sense-amplifier: enable, chip
 
 Amplifiers for the voltage across a shunt. Pins: shunt inputs `analog`, `IN+` and `IN-` as the document names them; output and reference
-`analog`; supply `power-in`. A shunt inside the case has its ends as `passive`.
+`analog`; supply `power-in`. A shunt inside the case has its ends as `passive`. The range of the inputs against ground stands in
+`common_low` and `common_high`, not once more under `operating`.
 
 | limit | which number |
 |---|---|

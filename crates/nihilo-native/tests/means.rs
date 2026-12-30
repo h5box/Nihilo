@@ -1,6 +1,8 @@
 //! The mean of a bridge laid beside its pulses, and both beside the formulas of a step-down converter.
 
-use nihilo_ir::{Fidelity, SimReport};
+mod fake;
+
+use nihilo_ir::{Action, Fidelity, SimReport};
 use nihilo_lang::{Package, Project, compile};
 use nihilo_native::{RunOptions, Session, SessionOptions, build, run_scenario, windows};
 
@@ -129,4 +131,46 @@ fn what_happens_once_is_not_the_pulses() {
                   harness { late: BenchSupply; late.P -- LATE; late.N -- GND }\n";
     let found = with_diode("Schottky(3A)", beside, "at 4ms set late.volts 24V over 0.1ms\n at 5ms set load.amps 2A over 1ms");
     assert!(found.is_empty(), "{found:?}");
+}
+
+/// At a small current the IP2326 steps up in groups of periods with pauses between them. The mean of its pulses is the mean of these as well:
+/// it takes and gives what the pulses do, and as nothing moves any more it looks once in a millisecond, not in every one of its 500 periods.
+#[test]
+fn a_charger_that_has_found_its_current() {
+    let p = fake::copied("../../registry/battery/ip2326/test");
+    let d = fake::compile(&p);
+    let mut sc = fake::scenario(&d, "three").clone();
+    sc.expects.clear();
+    sc.duration = 40e-3;
+    // 90 kV / 225 kohm = 0.4 A.
+    for s in &mut sc.steps {
+        if let Action::Set { stimulus, value, .. } = &mut s.action
+            && *value == 90e3
+        {
+            assert_eq!(stimulus, "ohms");
+            *value = 225e3;
+        }
+    }
+    let image = build(&p, &d).unwrap_or_else(|e| panic!("{e:?}"));
+    let play = |fidelity| {
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+        s.begin(&d, &sc, &RunOptions::default()).unwrap();
+        s.run_until(20e-3).unwrap();
+        s.reset_stats().unwrap();
+        let before = s.worked().unwrap().0;
+        s.run_until(40e-3).unwrap();
+        let work = s.worked().unwrap().0 - before;
+        let n = s.report().unwrap().swap_remove(0);
+        // What comes out of the source for good: between two groups its cable swings with the capacitors, and `avg_amps` counts what goes back, too.
+        let source = d.part_by_path("source").unwrap();
+        let ohms = d.parts[source].elements[0].params["ohms"];
+        let set = s.stimuli(0).unwrap().iter().find(|(p, def, _)| *p == source && def.name == "volts").unwrap().2;
+        let amps = (set - n.nets[d.net_by_name("PORT").unwrap()].avg_volts) / ohms;
+        (amps, n.parts[d.part_by_path("pack").unwrap()].avg_amps, work)
+    };
+    let (mean, pulses) = (play(Fidelity::Fast), play(Fidelity::Exact));
+    println!("source, pack, work: {mean:?}, by its pulses {pulses:?}");
+    assert!((mean.1 - 0.4).abs() < 0.01, "{mean:?}");
+    assert!((mean.0 / pulses.0 - 1.0).abs() < 0.03 && (mean.1 / pulses.1 - 1.0).abs() < 0.02, "{mean:?} {pulses:?}");
+    assert!(mean.2 < 0.01 * pulses.2, "{mean:?} {pulses:?}");
 }

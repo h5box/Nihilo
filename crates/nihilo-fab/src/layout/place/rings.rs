@@ -8,7 +8,7 @@ use nihilo_geom::place;
 use nihilo_ir::*;
 
 /// A resistor above this between a stage and ground is no shunt.
-const MOST_OHMS: f64 = 0.1;
+pub const MOST_OHMS: f64 = 0.1;
 
 /// A part of the loop, with its pads where the current comes in and where it leaves.
 #[derive(Clone, Debug, PartialEq)]

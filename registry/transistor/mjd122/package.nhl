@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "NPN Darlington, 100 V, 8 A, hFE typically 4600, DPAK"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MJD122/D, revision 16, April, 2026.
+part Mjd122 {
+    class transistor
+    brief "MJD122T4G, NPN Darlington, 100 V, 8 A, hFE typically 4600, DPAK"
+    pin 1 B passive required
+    pin 3 E passive required
+    pin EP C passive required
+    assumes "Two transistors with the resistors that its document draws. Their numbers go through its typical curves at the currents of test/main.nhl."
+    assumes "The charge that it has to get rid of before it switches off is left out: a real one lets go some microseconds later."
+    assumes "The diode from its emitter to its collector is drawn without numbers: how much it lets through is an estimate, as is that its collector breaks down a twentieth above what it may have, and that the capacitance of each base is three times that of its collector."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    assumes "Read by one person only so far, where all else was read by two: inner ohms (page 7), shunt ohms (page 7), gain (page 4), base voltage (page 4), saturation (page 4), a pin (page 9)."
+    model {
+        npn a c1 B m is 5.34e-13A bf 50 br 2 vaf 100V cbe 600pF cbc 200pF
+        npn z c1 m e1 is 5.34e-13A bf 160 br 2 vaf 100V cbe 600pF cbc 200pF
+        diode crowd m e1 is 7.79e-67A n 0.2
+        resistor first B m ohms 8kohm
+        resistor second m e1 ohms 120ohm
+        resistor re e1 E ohms 127mohm
+        resistor rc C c1 ohms 13mohm
+        diode back E C is 1e-12A rs 50mohm
+        diode breaks B c1 is 1e-20A bv 105V
+    }
+    rating { watts 1.75W; volts 100V; amps 8A; peak-amps 16A; base 5V; theta-ja 71.4C/W; theta-jb 6.25C/W; junction -65C..150C; ambient -65C..150C }
+    source {
+        maker "onsemi"; mpn "MJD122T4G"; lcsc "C12789"
+        cpl 270deg guessed
+        price 0.4918USD; price 0.3836USD from 10; price 0.3377USD from 30
+        price 0.2787USD from 100; price 0.2541USD from 500; price 0.2377USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mjd122-d.pdf"
+    }
+    footprint "DPAK" {
+        pad 1 rect 3mm x 1.6mm at -4.39mm 2.29mm
+        pad 3 rect 3mm x 1.6mm at -4.39mm -2.29mm
+        pad EP rect 6.2mm x 5.8mm at 2.79mm 0mm no-paste
+        pad EP rect 1.2687mm x 1.5825mm at 0.465mm 1.9333mm
+        pad EP rect 1.2687mm x 1.5825mm at 0.465mm 0mm
+        pad EP rect 1.2687mm x 1.5825mm at 0.465mm -1.9333mm
+        pad EP rect 1.2687mm x 1.5825mm at 2.015mm 1.9333mm
+        pad EP rect 1.2687mm x 1.5825mm at 2.015mm 0mm
+        pad EP rect 1.2687mm x 1.5825mm at 2.015mm -1.9333mm
+        pad EP rect 1.2687mm x 1.5825mm at 3.565mm 1.9333mm
+        pad EP rect 1.2687mm x 1.5825mm at 3.565mm 0mm
+        pad EP rect 1.2687mm x 1.5825mm at 3.565mm -1.9333mm
+        pad EP rect 1.2687mm x 1.5825mm at 5.115mm 1.9333mm
+        pad EP rect 1.2687mm x 1.5825mm at 5.115mm 0mm
+        pad EP rect 1.2687mm x 1.5825mm at 5.115mm -1.9333mm
+        pin1 -6.59mm 2.29mm
+    }
+    body 6.1mm x 6.54mm x 2.38mm at 1.76mm 0mm 0mm color "#202020"
+}

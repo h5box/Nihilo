@@ -1,0 +1,21 @@
+# International Rectifier, 31 May, 2011
+part,what,pin,low,high,page
+Irs21867,operating,VCC,10V,20V,4
+Irs21867,absolute,VCC,-0.3V,25V,4
+Irs21867,absolute,HIN,-0.3V,,4
+Irs21867,over-supply,HIN,,0.3V,4
+Irs21867,absolute,LIN,-0.3V,,4
+Irs21867,over-supply,LIN,,0.3V,4
+Irs21867,absolute,LO,-0.3V,,4
+Irs21867,over-supply,LO,,0.3V,4
+Irs21867,absolute,VS,-25.3V,,4
+Irs21867,over-supply,VS,,0.3V,4
+Irs21867,operating,VS,-5V,600V,4
+Irs21867,absolute,HO,,,-
+Irs21867,over-supply,HO,,0.3V,4
+Irs21867,absolute,VB,-0.3V,625V,4
+Irs21867,over-supply,VB,,25V,4
+Irs21867,watts,,,0.625W,4
+Irs21867,theta-ja,,,200C/W,4
+Irs21867,junction,,,150C,4
+Irs21867,ambient,,-40C,125C,4

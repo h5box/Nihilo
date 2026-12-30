@@ -1,0 +1,10 @@
+# International Rectifier, PD-97363, 01/14/09
+part,what,pin,low,high,page
+Irlb3034,volts,,,40V,1
+Irlb3034,gate,,,20V,1
+Irlb3034,theta-ja,,,62C/W,1
+Irlb3034,junction,,-55C,175C,1
+Irlb3034,ambient,,,,-
+Irlb3034,watts,,,,-
+Irlb3034,amps,,,,-
+Irlb3034,peak-amps,,,1372A,1

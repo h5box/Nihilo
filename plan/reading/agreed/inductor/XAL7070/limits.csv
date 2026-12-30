@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+XAL7070-472MEC,amps,,-,13.6A,2
+XAL7070-472MEC,peak-amps,,-,15.2A,2
+all,volts,,-,60V,1
+all,ambient,,-40C,125C,1
+XAL7070-222MEC,amps,,-,17.8A,2
+XAL7070-222MEC,peak-amps,,-,19.6A,2

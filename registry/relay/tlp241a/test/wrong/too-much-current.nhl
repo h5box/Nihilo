@@ -1,0 +1,41 @@
+// S002
+// A tenth more through its switch than it carries for good.
+use passive
+use world/bench-supply
+use world/bench-load
+use relay/tlp241a
+
+device Wrong {
+    net V5 5V
+    net IN
+    net RAIL 12V
+    net OUT
+    net GND ground
+    k: Tlp241a
+    V5 -- k.A
+    k.K -- IN
+    k.S1 -- RAIL
+    k.S2 -- OUT
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        t: BenchSupply
+        t.P -- RAIL
+        t.N -- GND
+        l: BenchLoad
+        l.P -- IN
+        l.N -- GND
+        d: BenchLoad
+        d.P -- OUT
+        d.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario heats for 210ms {
+    set s.volts 5V
+    set t.volts 12V
+    set l.amps 10mA
+    at 7.5ms set d.amps 2.2A
+}

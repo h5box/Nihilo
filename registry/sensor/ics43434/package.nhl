@@ -31,6 +31,7 @@ part Ics43434 {
         maker "TDK InvenSense"; mpn "ICS-43434"; lcsc "C5656610"
         lifecycle not-recommended // TDK's page says "EOL"; read in an excerpt of it only, so it is marked with the milder word.
         cpl 0deg; look-for "the dot on the lid at pin 1"
+        handling no-wash // page 18: no water at its port, no ultrasound
         price 4.2921USD; price 3.712USD from 10; price 3.4178USD from 30
         price 3.0212USD from 100; price 2.879USD from 500; price 2.8195USD from 1000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/71ad5077f354aad3d252d8bdaf2401d5.pdf"

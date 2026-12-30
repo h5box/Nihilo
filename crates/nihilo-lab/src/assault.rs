@@ -2,7 +2,7 @@
 //! middle of a motion, and while all firmware has gone mad. What a single device has to bear is [`redteam`](crate::redteam())'s.
 
 use crate::Watch;
-use crate::crew::{Clock, interrupted};
+use crate::crew::{Clock, UnderWay, interrupted};
 use crate::mad;
 use crate::redteam::{Listed, RedteamOptions};
 use nihilo_ir::machine::{
@@ -11,11 +11,11 @@ use nihilo_ir::machine::{
 };
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
-    Action, AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, NetId, PartId, RedteamReport, SimReport, Unit, Verdict,
+    Action, AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, NetId, PinRef, RedteamReport, SimReport, Unit, Verdict,
     format_si,
 };
 use nihilo_lang::closest;
-use nihilo_motion::machine::rotor;
+use nihilo_motion::machine::{Moving, rotor};
 use nihilo_native::{Motion, Overload, Played, RunOptions, Stand, overloads};
 use serde_json::json;
 use std::collections::BTreeSet;
@@ -77,7 +77,10 @@ fn undisturbed(stand: &Stand, scenarios: &[usize], w: &mut Watch) -> Result<Vec<
     }
     let (cancel, all) = (w.cancel, &stand.whole.machine.scenarios);
     let one = |i: &usize| play(stand, &all[*i], cancel).map(|p| (*i, p));
-    let calm = w.each(scenarios, one, |_, _| None)?.into_iter().collect::<Result<Vec<_>, _>>()?;
+    let calm = w
+        .each_named("the undisturbed machine", scenarios, |i| all[*i].name.clone(), one, |_, _, _| None)?
+        .into_iter()
+        .collect::<Result<Vec<_>, _>>()?;
     let broken: Vec<Diag> = calm.iter().filter_map(|(i, p)| unfit(&all[*i], p)).collect();
     if broken.is_empty() { Ok(calm) } else { Err(Diags(broken)) }
 }
@@ -99,10 +102,10 @@ pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<Redte
     let total = attacks.len();
     w.say(format!("{total} attacks"));
     let mut clock = Clock::new(total);
-    let news = |done: usize, r: &Result<(AttackResult, f64), Diag>| {
+    let news = |done: usize, r: &Result<(AttackResult, f64), Diag>, under: &UnderWay| {
         let (r, _) = r.as_ref().ok()?;
         let bad = r.verdict > r.tolerated;
-        (clock.strikes(done, 10) || bad).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done), r.name))
+        (clock.strikes(done, 10) || bad).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done, under), r.name))
     };
     let one = |a: &Attack| match (a.what, &mad) {
         (What::Mad(stop), Some(mad)) => mad::press(stand, mad, stop, cancel),
@@ -111,7 +114,7 @@ pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<Redte
             judge(stand, own, a, cancel)
         }
     };
-    let results = w.each(&attacks, one, news)?;
+    let results = w.each_named("attacks", &attacks, |a| a.name.clone(), one, news)?;
     let undisturbed = calm.iter().map(|(_, p)| p.report.seconds).sum();
     let mut report = RedteamReport {
         attacks: Vec::new(),
@@ -121,6 +124,12 @@ pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<Redte
         judged_seconds: 0.0,
         passed_over: Vec::new(),
         at_work: Vec::new(),
+        nothing_of: o
+            .only
+            .iter()
+            .filter(|o| CATEGORIES.contains(&o.as_str()) && attacks.iter().all(|a| a.category != o.as_str()))
+            .cloned()
+            .collect(),
     };
     for r in results {
         let (result, seconds) = r?;
@@ -156,14 +165,13 @@ fn unfit(sc: &MachineScenario, p: &Played) -> Option<Diag> {
 }
 
 /// Where a scenario takes joints beyond what the source allows them. Only an error is a failure.
-pub fn overdriven(stand: &Stand, motion: &Motion) -> Vec<Diag> {
-    let m = &stand.whole.machine;
+pub fn overdriven(m: &Machine, moving: &Moving, motion: &Motion) -> Vec<Diag> {
     let one = |(j, link)| {
         let mut all = beyond(m, j, link, motion, None);
         all.extend(jolted(m, j, link, motion));
         all.into_iter().map(|d| Diag { code: "J027".into(), ..d }).collect::<Vec<_>>()
     };
-    joints(stand).flat_map(one).collect()
+    joints_of(m, moving).flat_map(one).collect()
 }
 
 /// A blow through a gear, shorter than what [`beyond`] tells. How hard it is depends on how far the gear gives way.
@@ -193,8 +201,11 @@ fn jolted(m: &Machine, joint: JointId, link: usize, motion: &Motion) -> Option<D
 
 /// The joints that move, each with its link of the bodies.
 fn joints(stand: &Stand) -> impl Iterator<Item = (JointId, usize)> {
-    let m = &stand.whole.machine;
-    stand.moving.joints.iter().copied().enumerate().filter(|(j, _)| m.joints[*j].kind != JointKind::Fixed)
+    joints_of(&stand.whole.machine, &stand.moving)
+}
+
+fn joints_of<'a>(m: &'a Machine, moving: &'a Moving) -> impl Iterator<Item = (JointId, usize)> + 'a {
+    moving.joints.iter().copied().enumerate().filter(|(j, _)| m.joints[*j].kind != JointKind::Fixed)
 }
 
 /// When a joint gets to its highest speed, and how fast that is.
@@ -227,8 +238,7 @@ fn list(stand: &Stand, calm: &[(usize, Played)]) -> Vec<Attack> {
         for (c, cable) in m.cables.iter().enumerate() {
             add("cable", What::Cable(c, None), cable.name.clone(), worst);
             for (i, wire) in cable.wires.iter().enumerate() {
-                let (unit, part) = cable.from;
-                let contact = &m.design(unit).def(part).pins[wire.from].name;
+                let contact = m.contact(&cable.from, wire.from);
                 add("wire", What::Cable(c, Some(i)), format!("{}.{contact}", cable.name), worst);
             }
             add("loose", What::Loose(c), cable.name.clone(), worst);
@@ -329,7 +339,7 @@ fn later(e: &mut MachineExpectation, at: f64) -> bool {
         MachineExpectation::MotionBy { by, .. } | MachineExpectation::StandsBy { by, .. } | MachineExpectation::Rest { by, .. } => {
             deadline(by)
         }
-        MachineExpectation::Temperature { .. } => false,
+        MachineExpectation::Temperature { .. } | MachineExpectation::Sees { .. } | MachineExpectation::SeesBy { .. } => false,
     }
 }
 
@@ -498,16 +508,16 @@ fn beyond(m: &Machine, joint: JointId, link: usize, motion: &Motion, calm: Optio
 
 /// The units at which a stop takes something away, also through a cable.
 fn reached(m: &Machine, stop: &Stop) -> BTreeSet<UnitId> {
-    let net = |(unit, part): (UnitId, PartId), pin: usize| {
-        let d = &m.designs[m.units[unit].design];
-        d.parts[part].pins[pin].filter(|n| *n != d.ground).map(|n| (unit, n))
+    let net = |unit: UnitId, p: PinRef| {
+        let d = m.design(unit);
+        d.parts[p.part].pins[p.pin].filter(|n| *n != d.ground).map(|n| (unit, n))
     };
     let mut nets: Vec<(UnitId, NetId)> = stop.cuts.iter().map(|c| (c.unit, c.net)).collect();
     let mut at = 0;
     while let Some(&here) = nets.get(at) {
         at += 1;
         for (cable, w) in m.cables.iter().flat_map(|c| c.wires.iter().map(move |w| (c, w))) {
-            let (Some(a), Some(b)) = (net(cable.from, w.from), net(cable.to, w.to)) else { continue };
+            let (Some(a), Some(b)) = (net(cable.from.unit, w.from), net(cable.to.unit, w.to)) else { continue };
             let there = if a == here {
                 b
             } else if b == here {

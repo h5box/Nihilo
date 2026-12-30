@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "Relay, coil 5 V 63 ohm, one contact that changes over, 8 A at 30 V DC, G5LE-1"
+
+use model/relay
+
+// Written by tools/parts from the tables that were read from its datasheet: Omron, revision 04, 0812(0207)(O).
+part G5le {
+    class switch
+    brief "G5LE-1 DC5, relay, coil 5 V 63 ohm, one contact that changes over, 8 A at 30 V DC, G5LE-1"
+    param coil-volts voltage 5V
+    param pull-in voltage 3.75V
+    param drop-out voltage 500mV
+    param releases voltage 500mV
+    param coil-most voltage 8.5V
+    param operate time 10ms
+    param release time 5ms
+    param closed-ohms resistance 100mohm
+    param metal-ohms resistance 5mohm
+    param breaks current 8A
+    param breaks-volts voltage 30V
+    pin 1 COM passive
+    pin 2 COIL1 passive
+    pin 3 NO passive
+    pin 4 NC passive
+    pin 5 COIL2 passive
+    param contacts text "COM NO: COIL1 COIL2"
+    assumes "It is the worst relay of its kind: slow, hard to start and hard to stop, with the most that its contact may have. Left out: that it bounces, that a contact welds, and that a warm coil has more resistance and needs more voltage."
+    assumes "What its contacts switch is direct current with a resistive load; for alternating current the document allows other numbers, which nothing here checks, nor that some contacts want a least current, or film stays on them."
+    assumes "The document has no inductance of the coil: 3 ms of current that goes on, times its resistance, are an estimate."
+    assumes "That of the resistance of a closed contact at most 5 mohm belong to terminals and springs is an estimate. The rest gets less with the current, as the spot grows on which it touches."
+    assumes "Read by one person only so far, where all else was read by two: case x (page 2), height (page 2)."
+    model {
+        inductor coil COIL1 COIL2 henries 189mH dcr 63ohm
+        switch no COM NO ron 100mohm roff 1Gohm arc 30V
+        switch nc COM NC ron 100mohm roff 1Gohm closed 1 arc 30V
+    }
+    behavior "model/relay/relay.c" { symbol relay_model }
+    rating { amps 8A; ambient -25C..85C }
+    source {
+        maker "Omron"; mpn "G5LE-1 DC5"
+        datasheet "https://omronfs.omron.com/ja_JP/ecb/products/pdf/g5le.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    // No opening: its contacts are in a case of their own.
+    footprint "G5LE-1" {
+        pad 1 tht rect 2mm x 2mm at -7.1mm 0mm drill 1.4mm
+        pad 2 tht oval 2mm x 2mm at -5.1mm -6mm drill 1.4mm
+        pad 3 tht oval 2mm x 2mm at 7.1mm -6mm drill 1.4mm
+        pad 4 tht oval 2mm x 2mm at 7.1mm 6mm drill 1.4mm
+        pad 5 tht oval 2mm x 2mm at -5.1mm 6mm drill 1.4mm
+        pin1 -8.8mm 0mm
+    }
+    body 21.6mm x 15.6mm x 19mm at 1.6mm 0mm 0mm leads 3.5mm color "#3a3f45"
+}

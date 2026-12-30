@@ -1,0 +1,67 @@
+part,item,least,typical,most,condition,page
+all,bridges,-,2x,-,-,1
+all,high_ohms,-,110mohm,-,-,7
+all,low_ohms,-,110mohm,-,-,7
+all,both_ohms,-,-,-,-,-
+all,phase_forward,-,-,-,-,-
+all,limit_constant,-,-,-,-,-
+all,sense_gain,-,-,-,-,-
+all,mirror_ratio,-,-,-,-,-
+all,trip_current,-,9.7A,-,-,7
+all,trip_delay,-,250ns,-,-,7
+all,retry_time,-,-,-,-,-
+all,off_time,-,-,-,-,-
+all,blank_time,-,-,-,-,-
+all,dead_time,-,5.5ns,-,-,7
+all,input_delay,-,38ns,-,-,7
+all,sleep_delay,-,-,-,-,-
+all,wake_time,-,-,-,-,-
+all,pwm_most,-,-,500kHz,-,5
+all,supply_current,-,-,-,-,-
+all,sleep_current,-,-,-,-,-
+all,diode_voltage,-,1V,-,if=5A,7
+all,fault_low,-,0.2V,0.4V,isink=4mA,7
+all,input_high,2V,-,-,pin=PWM_A vcc=-,7
+all,input_high,2V,-,-,pin=PWM_B vcc=-,7
+all,input_high,2V,-,-,pin=PWM_C vcc=-,7
+all,input_high,2V,-,-,pin=PWM_D vcc=-,7
+all,input_high,2V,-,-,pin=M1 vcc=-,7
+all,input_high,2V,-,-,pin=M2 vcc=-,7
+all,input_high,2V,-,-,pin=M3 vcc=-,7
+all,input_high,2V,-,-,pin=nRESET_AB vcc=-,7
+all,input_high,2V,-,-,pin=nRESET_CD vcc=-,7
+all,input_low,-,-,0.8V,pin=PWM_A vcc=-,7
+all,input_low,-,-,0.8V,pin=PWM_B vcc=-,7
+all,input_low,-,-,0.8V,pin=PWM_C vcc=-,7
+all,input_low,-,-,0.8V,pin=PWM_D vcc=-,7
+all,input_low,-,-,0.8V,pin=M1 vcc=-,7
+all,input_low,-,-,0.8V,pin=M2 vcc=-,7
+all,input_low,-,-,0.8V,pin=M3 vcc=-,7
+all,input_low,-,-,0.8V,pin=nRESET_AB vcc=-,7
+all,input_low,-,-,0.8V,pin=nRESET_CD vcc=-,7
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,-,100uA,pin=PWM_A,7
+all,input_current,-,-,100uA,pin=PWM_B,7
+all,input_current,-,-,100uA,pin=PWM_C,7
+all,input_current,-,-,100uA,pin=PWM_D,7
+all,input_current,-,-,100uA,pin=M1,7
+all,input_current,-,-,100uA,pin=M2,7
+all,input_current,-,-,100uA,pin=M3,7
+all,input_current,-,-,100uA,pin=nRESET_AB,7
+all,input_current,-,-,100uA,pin=nRESET_CD,7
+all,lockout_rise,-,9.8V,-,-,13
+all,lockout_fall,-,8.5V,-,-,7
+all,lockout_hysteresis,-,0.8V,-,-,7
+all,theta_jb,-,5.5C/W,-,-,6
+all,theta_jc_bottom,-,0.2C/W,-,-,6
+all,junction_most,-,-,150C,-,5
+all,shutdown_temperature,-,150C,-,-,7
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,25C,-,-,7
+all,counts_from,-,VREG,-,pin=PWM_D,5
+all,counts_from,-,VREG,-,pin=PWM_C,5
+all,counts_from,-,VREG,-,pin=PWM_B,5
+all,counts_from,-,VREG,-,pin=PWM_A,5

@@ -1,0 +1,15 @@
+part,item,least,typical,most,condition,page
+LTST-C295KGKRKT:green,colour,-,green,-,-,2
+LTST-C295KGKRKT:green,wavelength,567.5nm,571nm,576.5nm,if=20mA,6
+all,forward,-,2.0V,2.4V,if=20mA,5
+LTST-C295KGKRKT:green,forward_curve,-,1.76V,-,if=1mA,7
+LTST-C295KGKRKT:green,forward_curve,-,1.87V,-,if=5mA,7
+all,forward_curve,-,2.00V,-,if=20mA,7
+LTST-C295KGKRKT:green,intensity,18.0mcd,35.0mcd,112.0mcd,if=20mA,6
+all,angle,-,130deg,-,-,5
+all,pulse_duty,-,10%,-,-,3
+LTST-C295KGKRKT:red,colour,-,red,-,-,2
+LTST-C295KGKRKT:red,wavelength,-,631nm,-,if=20mA,5
+LTST-C295KGKRKT:red,forward_curve,-,1.65V,-,if=1mA,7
+LTST-C295KGKRKT:red,forward_curve,-,1.80V,-,if=5mA,7
+LTST-C295KGKRKT:red,intensity,18.0mcd,45.0mcd,112.0mcd,if=20mA,6

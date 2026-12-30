@@ -73,7 +73,8 @@ device Joint24 {
     net VIN 24V amps 10A
     net VBUS 24V amps 10A
     // Between those two.
-    net LET amps 10A volts 24V
+    // The simulation shows 30 V and a little: from there on copper keeps 0.3 mm. Written down here until the layout sees by itself that it is more than 30.
+    net LET amps 10A volts 31V
     net V5 5V
     net V3V3 3.3V
     net GND ground
@@ -83,8 +84,9 @@ device Joint24 {
     net STOP
     net PERMIT
     net FAULT
-    net MOTOR_U amps 10A volts 30V
-    net MOTOR_W amps 10A volts 30V
+    net MOTOR_U amps 10A volts 31V
+    net MOTOR_W amps 10A volts 31V
+    net COILS amps 0.1A volts 34V
     net COIL_TOP amps 0.1A volts 34V
     net COIL_MIDDLE amps 0.1A volts 34V
     net COIL_END amps 0.1A volts 47V
@@ -276,20 +278,24 @@ device Joint24 {
 
     // Their coils are in series, 12 V each. Without 4.7 kohm beside each, one gets most of the voltage for a moment.
     // What flows through these two is what lets the gates move, see below.
-    VBUS -- rheld1: PowerRes(22, bears: 1W) -- rheld2: PowerRes(4.7, bears: 1W) -- COIL_TOP
+    COILS -- rheld1: PowerRes(22, bears: 1W) -- rheld2: PowerRes(4.7, bears: 1W) -- COIL_TOP
     COIL_TOP -- ku.COIL1
     ku.COIL2 -- COIL_MIDDLE
     COIL_MIDDLE -- kw.COIL1
     kw.COIL2 -- COIL_END
     COIL_TOP -- reven1: Res(4.7k) -- COIL_MIDDLE -- reven2: Res(4.7k) -- COIL_END
-    // What the coils have stored goes into 13 V, in some 1 ms: a diode alone would hold the contacts for longer.
+    // What the coils have stored goes into 13 V, in some 1 ms: a diode alone would hold the contacts for longer. Round through the
+    // coils and their two resistors, and through neither transistor: it finds its way whichever of the two opens, or both.
     COIL_END -- dcoil: Diode4148 -- zcoil.K
     zcoil: Zener(12V)
-    zcoil.A -- VBUS
+    zcoil.A -- COILS
+    // Where the lower one stays shut the upper end would go to -13 V, and with it whatever measures there.
+    GND -- dfloor: Diode4148 -- COILS
 
-    // Two transistors in a row have to conduct. The first asks the line of the stop and the firmware, and one alone is not
-    // enough. The second asks the supply: below some 16 V nothing is left that could hold an arm, and the capacitors would
-    // hold the coils for another half second.
+    // One transistor at each end of the coils, and both have to conduct: with both below, a splash of solder between the end of the coils and
+    // ground went past the two of them, and nothing let the relays go. The lower one asks the line of the stop and the firmware. The
+    // upper one asks the supply: below some 16 V nothing is left that could hold an arm, and the capacitors would hold the coils for
+    // another half second.
     lift: And2
     lift.VCC -- V3V3
     lift.GND -- GND
@@ -302,20 +308,22 @@ device Joint24 {
     asked.G -- rgate1: Res(1k) -- lift.Y
     asked.G -- rasked: Res(100k) -- GND
     asked.S -- GND
+    asked.D -- COIL_END
+    upper: Bss84
+    upper.S -- VBUS
+    upper.D -- COILS
+    // 0.4 of the supply at its gate, which bears 20 V: 6.4 V at 16 V, 18 V at 45 V. Without the pull-down it is off.
+    VBUS -- rtop1: Res(10k) -- upper.G
+    upper.G -- rtop2: Res(15k) -- enough.D
     enough: Irlml0060
-    enough.D -- COIL_END
-    enough.S -- asked.D
-    // While the first is off this keeps the source of the second near its gate: otherwise it rests half open. Not higher: with 45 V at
-    // the end of the coils, when they are let go at 32 V, there are 15 V, and the gate, which the stop pulls to ground, bears 16.
-    COIL_END -- rapart1: Res(100k) -- asked.D
-    asked.D -- rapart2: Res(47k) -- GND
+    enough.S -- GND
     VBUS -- rsag: Res(5.6k) -- zsag.K
     zsag: Zener(12V)
     zsag.A -- MAY
     MAY -- renough: Res(10k) -- GND
     MAY -- cenough: Cap(100nF) -- GND
     MAY -- rgate2: Res(10k) -- enough.G
-    // The line of the stop opens the second as well, past the gate and the controller: a first one that has burnt through, or a gate that
+    // The line of the stop opens the upper one as well, past the gate and the controller: a lower one that has burnt through, or a gate that
     // says yes to everything, would otherwise keep the relays from braking.
     halt: Irlml0060
     halt.D -- MAY
@@ -329,7 +337,7 @@ device Joint24 {
 
     // 0.6 V at 26.7 ohm are 22 mA: the coils draw 30 at least. Broken, or without its plug, no coil lets the gates move.
     flows: Mmbt3906
-    flows.E -- VBUS
+    flows.E -- COILS
     flows.B -- rbase: Res(1k) -- COIL_TOP
     flows.C -- rtold1: Res(100k) -- HELD -- rtold2: Res(18k) -- GND        // a high level from 15.2 V on, less than the 16 V at which the coils let go; 5.4 V at 35 V
     HELD -- rlook: Res(10k) -- mcu.in(coil)
@@ -556,11 +564,15 @@ device Joint24 {
         hub.GND -- in.P4
     }
 
-    // Whatever part has broken, and whatever the joint does: who opens the stop and turns it feels its brake, half of it at least. The motor
-    // turned at 5.25 turns in a second is that. In pulses, where one pair of wires is all that is left: every 14 ms.
+    // Whatever part has broken, and whatever the joint does: who opens the stop and turns it feels its brake, about half of it at least.
+    // Three wires that are joined turn 3 E^2 / 2 R into heat, E the peak of one phase and R its resistance. Where a contact is broken one
+    // pair of wires is left: (sqrt(3) E)^2 / 4 R in the mean, 3 E^2 / 4 R, just the half, in pulses with nothing between them.
+    // So this is about the mean of one electrical turn, 1 / (5.25 x 7 pole pairs) = 27.2 ms. The whole brake and the friction are
+    // 0.313 Nm, 3.13 V here (`brakes-without-supply`), and 0.4 of that are 1.25 V: the half, and a fifth of it as room.
+    // The whole brake, at each moment, is what the scenarios expect of a joint in which nothing is broken.
     safety {
         when set brake.stops 1 {
-            volts TORQUE ..-0.6V within 40ms
+            volts TORQUE ..-1.25V mean of 27.2ms within 40ms
         }
         told by hub
     }
@@ -608,8 +620,10 @@ device Joint24 {
         place zcoil bottom
         place rrelease bottom
         place rasked bottom
-        place rapart1 bottom
-        place rapart2 bottom
+        place upper bottom
+        place dfloor bottom
+        place rtop1 bottom
+        place rtop2 bottom
         place rsag bottom
         place zsag bottom
         place renough bottom
@@ -657,6 +671,7 @@ device Joint24 {
         place drv.c_dvdd at 35.4mm 26.6mm rot 180deg
         place drv.c_vm bottom
         place mcu at 38mm 15mm rot 90deg
+        place mcu.c_vdd_24 near mcu.VDD_24 within 2.7mm
     }
 }
 
@@ -780,7 +795,7 @@ scenario brakes-without-supply for 150ms {
 }
 
 // The stop while it turns: the bridge lets go at once, and within 12 ms the contacts brake.
-scenario stop-brakes for 280ms {
+scenario stop-brakes for 310ms {
     set source.volts 24V
     set plug.closed 1
     set minus.closed 1
@@ -799,8 +814,9 @@ scenario stop-brakes for 280ms {
     at 190ms send hub "101##11101000000000000c8002c0100000000\n"
     at 230ms set brake.stops 1
     expect volts drv.ENABLE -0.1V..0.8V from 231ms
-    // What the coils have stored goes into the Zener diode, above the supply: the more volts, the sooner the contacts fall.
-    expect volts COIL_END 34V..41V from 230200us to 230500us
+    // What the coils have stored goes round through the Zener diode: the more volts, the sooner the contacts fall. Both ends of the coils
+    // are off by then, and the upper one lies at ground through its diode.
+    expect volts COIL_END 12V..15V from 230200us to 230500us
     expect hub "181##1130A" from 230ms
     expect volts TORQUE -3.4V..-2.8V from 250ms
 }
@@ -826,6 +842,29 @@ scenario supply-gone-brakes for 420ms {
     at 230ms set plug.closed 0
     expect volts HELD -0.1V..0.8V from 330ms
     expect volts TORQUE -3.4V..-2.8V from 350ms
+}
+
+// The supply sags as slowly as a battery that gives up, 20 V a second. The bridge lets go at some 15.4 V, and the contacts fall back 12 ms later: from
+// 15 V on, at 680 ms, the whole brake is there, and one contact alone would give half of it.
+scenario sagging-supply-brakes for 760ms {
+    set source.volts 24V
+    set plug.closed 1
+    set minus.closed 1
+    set chain.volts 3.3V
+    set end.number 15
+    set brake.drives 1
+    set brake.hertz 5.25
+    at 90ms send hub "201##1020140006f12033e\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 140ms send hub "101##10101000000000000c8002c0100000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 230ms set source.volts 13V over 550ms
+    expect volts TORQUE -3.4V..-2.8V from 680ms
 }
 
 // Let go with 2 Nm on it, the joint turns away at 7.5 rad/s, almost twice as fast as a motor that is shorted through the
@@ -884,6 +923,31 @@ scenario spun-by-hand for 380ms {
     expect volts drv.ENABLE -0.1V..0.8V from 110ms to 300ms
     expect volts COIL_END ..3V from 330ms
     expect volts drv.ENABLE 2.5V.. from 360ms
+}
+
+// Faster than the angle can be followed from rest: 120 turns in a second, as fast as the motor goes by itself with 24 V. The firmware has to know that it
+// turns, or it would let the relays break some 80 A. Shorted it carries 86 A at its peaks by its resistance and inductance, more than contacts are made
+// for: so this is short.
+scenario spun-fast for 155ms {
+    once in 1min "nobody turns the motor by hand more often than that, and none does at work"
+    set source.volts 24V
+    set plug.closed 1
+    set minus.closed 1
+    set chain.volts 3.3V
+    set end.number 15
+    set brake.drives 1
+    set brake.hertz 0
+    at 105ms set brake.hertz 120
+    at 90ms send hub "201##1020140006f12033e\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 140ms send hub "101##10101000000000000c8002c0100000000\n"
+    expect volts COIL_END 20V.. from 110ms
+    expect volts drv.ENABLE -0.1V..0.8V from 110ms
 }
 
 // A contact that has welded to the side of the bridge cannot brake: the joint says so and does not start.
@@ -1149,6 +1213,32 @@ scenario too-hot for 420ms {
     at 280ms send hub "101##12101000000000000c8002c0100000000\n"
     at 370ms send hub "101##13101000000000000c8002c0100000000\n"
     expect hub "181##13307" from 200ms
+    expect volts TORQUE -0.05V..0.05V from 400ms
+}
+
+// The motor gets too hot while the board is cool: only the thermistor on its winding knows, and the joint lets go as well.
+// The firmware stops at the 80 C that the maker of the motor allows, so at 82 C the model of the motor complains, and rightly.
+scenario motor-too-hot for 420ms {
+    set source.volts 24V
+    set plug.closed 1
+    set minus.closed 1
+    set chain.volts 3.3V
+    set end.number 15
+    set brake.drives 1
+    at 90ms send hub "201##1020140006f12033e\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 140ms send hub "101##10101000000000000c8002c0100000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 200ms set m.iron 57 // K above the air of 25 C
+    at 280ms send hub "101##12101000000000000c8002c0100000000\n"
+    at 370ms send hub "101##13101000000000000c8002c0100000000\n"
+    expect hub "181##13307" from 200ms
+    expect fault m "above the 80 C" by 300ms
     expect volts TORQUE -0.05V..0.05V from 400ms
 }
 

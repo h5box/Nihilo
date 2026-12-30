@@ -1,0 +1,74 @@
+// Each driver into its own receiver, at the 3 kohm that the standard allows at most: characters, and the volts at rest.
+use passive
+use world/bench-supply
+use world/serial-node
+use comms/max3232
+
+device Test {
+    net V5 5V
+    net GND ground
+    u11: Max3232(mpn: "MAX3232IPWR")
+    u11.VCC -- V5
+    u11.GND -- GND
+    net LINE111
+    u11.DOUT1 -- LINE111
+    u11.RIN1 -- LINE111
+    LINE111 -- load111: Res(7.5kohm) -- GND
+    net LINE112
+    u11.DOUT2 -- LINE112
+    u11.RIN2 -- LINE112
+    LINE112 -- load112: Res(7.5kohm) -- GND
+    u12: Max3232(mpn: "MAX3232CPWR")
+    u12.VCC -- V5
+    u12.GND -- GND
+    net LINE121
+    u12.DOUT1 -- LINE121
+    u12.RIN1 -- LINE121
+    LINE121 -- load121: Res(7.5kohm) -- GND
+    net LINE122
+    u12.DOUT2 -- LINE122
+    u12.RIN2 -- LINE122
+    LINE122 -- load122: Res(7.5kohm) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        n111: SerialNode(115200baud, volts: 5V)
+        n111.GND -- GND
+        u11.DIN1 -- n111.TX
+        u11.ROUT1 -- n111.RX
+        n112: SerialNode(115200baud, volts: 5V)
+        n112.GND -- GND
+        u11.DIN2 -- n112.TX
+        u11.ROUT2 -- n112.RX
+        n121: SerialNode(115200baud, volts: 5V)
+        n121.GND -- GND
+        u12.DIN1 -- n121.TX
+        u12.ROUT1 -- n121.RX
+        n122: SerialNode(115200baud, volts: 5V)
+        n122.GND -- GND
+        u12.DIN2 -- n122.TX
+        u12.ROUT2 -- n122.RX
+    }
+    board { test-points none }
+}
+
+scenario talks for 5ms {
+    at 0s set s.volts 5V
+    at 2ms send n111 "over1"
+    expect n111 "over1" by 4ms
+    expect n111 never "?"
+    expect volts LINE111 -5.508V..-5.292V from 1ms to 1.9ms
+    at 2ms send n112 "over2"
+    expect n112 "over2" by 4ms
+    expect n112 never "?"
+    expect volts LINE112 -5.508V..-5.292V from 1ms to 1.9ms
+    at 2ms send n121 "over1"
+    expect n121 "over1" by 4ms
+    expect n121 never "?"
+    expect volts LINE121 -5.508V..-5.292V from 1ms to 1.9ms
+    at 2ms send n122 "over2"
+    expect n122 "over2" by 4ms
+    expect n122 never "?"
+    expect volts LINE122 -5.508V..-5.292V from 1ms to 1.9ms
+}

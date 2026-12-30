@@ -1,0 +1,49 @@
+package "1.0.0"
+brief "5.5 V, 200 mA, 920 mohm, SOT-23-6"
+
+use model/ldo
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSD04, APRIL 2015.
+part Tps22860 {
+    class other
+    brief "TPS22860DBVR, 5.5 V, 200 mA, 920 mohm, SOT-23-6"
+    pin 1 VOUT power-out operating 0V..5.5V supply VBIAS absolute -0.5V.. over-supply 0.5V
+    pin 2 GND ground
+    pin 3 NC no-connect
+    pin 4 VIN power-in operating 0V..5.5V supply VBIAS absolute -0.5V.. over-supply 0.5V
+    pin 5 VBIAS power-in draws 100nA operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 6 ON input vih 2.4V vil 800mV absolute -0.5V..6.5V required
+    param open-while-low text "VIN VOUT: ON"
+    param on_level number 1
+    need decoupling VIN 1uF within 4mm
+    assumes "Left out: that it has 1.2 ohm at 2 V instead of 920 mohm."
+    assumes "The document has no slope of its output: here it comes at once."
+    assumes "Left out: that it waits 4.5 ns before its output rises."
+    assumes "It has no current limit: here a short gets twenty times its rating, and S003 says so."
+    assumes "Without VBIAS it is open. Left out: that its input may not be above VBIAS for good."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The body diode of its transistor, from the output to the input, is an estimate."
+    assumes "The voltage at VBIAS from which on it conducts, a twentieth below the lowest, is an estimate, and so is that it does nothing with less than 0.5 V at its input."
+    model {
+        ldo pass VIN VOUT GND RUN volts 6.6V dropout_ohms 920mohm limit 4A iq 0A en_volts 1.57V out_ohms 0.1mohm line 0
+        diode back VOUT VIN is 1e-9A rs 460mohm
+        supply go GO GND volts 0V ohms 1kohm
+        ldo own VBIAS RUN GND GO volts 1.65V dropout_ohms 100ohm limit 1mA iq 5nA en_volts 0.5V out_ohms 1ohm line 0
+        capacitor run RUN GND farads 1pF esr 1kohm
+        resistor empties RUN GND ohms 1Gohm
+        load through VIN GND amps 2nA volts_min 0.5V
+        load self VBIAS GND amps 5nA volts_min 0.8V
+    }
+    behavior "model/ldo/low.c" { symbol ldo_low; supply VIN on 0.5V off 0.4V }
+    rating { watts 0.42W; amps 200mA; peak-amps 400mA; theta-ja 235.2C/W; theta-jb 82.5C/W; junction ..125C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS22860DBVR"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps22860.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

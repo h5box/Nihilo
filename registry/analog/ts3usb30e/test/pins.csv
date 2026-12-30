@@ -1,0 +1,11 @@
+part,pad,name,kind
+Ts3usb30e,1,S,input
+Ts3usb30e,2,D1P,analog
+Ts3usb30e,3,D2P,analog
+Ts3usb30e,4,DP,analog
+Ts3usb30e,5,GND,ground
+Ts3usb30e,6,DN,analog
+Ts3usb30e,7,D2N,analog
+Ts3usb30e,8,D1N,analog
+Ts3usb30e,9,OE,input
+Ts3usb30e,10,VCC,power-in

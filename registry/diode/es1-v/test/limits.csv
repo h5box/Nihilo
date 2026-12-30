@@ -1,0 +1,9 @@
+# Vishay General Semiconductor, 88586, revision 01-Apr-2020, 01-Apr-2020
+part,what,pin,low,high,page
+Es1V,volts,,,200V,1
+Es1V,amps,,,1.0A,1
+Es1V,theta-ja,,,85C/W,2
+Es1V,junction,,-55C,150C,1
+Es1V,ambient,,,,-
+Es1V,peak-amps,,,30A,1
+Es1V,watts,,,,-

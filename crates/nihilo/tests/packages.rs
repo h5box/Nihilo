@@ -2,7 +2,7 @@
 //! scenarios show what the datasheet promises, devices that are wrong, and the pin table as
 //! somebody read it who had not seen the package. docs/PARTS.md says how to write them.
 //!
-//! `NIHILO_PACKAGES=sensor/,power/ap2112k` takes only packages whose path begins so.
+//! `NIHILO_PACKAGES=sensor/,power/ap2112k` takes only this package and those whose path begins with `sensor/`.
 
 use nihilo_ir::{
     Design, DesignRules, Diag, Element, ElementKind, Face, Fidelity, Footprint, Layout, Need, Net, NetKind, Pad, PadKind, PartClass,
@@ -16,6 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Instant;
 
 #[path = "packages/limits.rs"]
 mod limits;
@@ -37,9 +38,20 @@ fn registry() -> Registry {
 fn chosen(r: &Registry) -> Vec<String> {
     let wanted = std::env::var("NIHILO_PACKAGES").unwrap_or_default();
     let wanted: Vec<&str> = wanted.split(',').map(str::trim).filter(|w| !w.is_empty()).collect();
-    let all: Vec<String> = r.paths().filter(|p| wanted.is_empty() || wanted.iter().any(|w| p.starts_with(w))).map(String::from).collect();
-    assert!(!all.is_empty(), "NIHILO_PACKAGES names no package");
-    all
+    let all: Vec<&str> = r.paths().collect();
+    if wanted.is_empty() {
+        return all.into_iter().map(String::from).collect();
+    }
+    // In the order in which they are named, so that whoever knows which one takes longest can begin with it.
+    let mut out: Vec<String> = Vec::new();
+    for w in wanted {
+        let whole = all.contains(&w);
+        out.extend(all.iter().filter(|p| if whole { **p == w } else { p.starts_with(w) }).map(|p| p.to_string()));
+    }
+    let mut seen = BTreeSet::new();
+    out.retain(|p| seen.insert(p.clone()));
+    assert!(!out.is_empty(), "NIHILO_PACKAGES names no package");
+    out
 }
 
 /// Runs `f` for every item on all cores. The answers come in the order of the items.
@@ -158,13 +170,21 @@ fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
 fn devices_do_what_their_datasheets_say() {
     let registry = registry();
     let all = trials(&chosen(&registry));
+    let took = Mutex::new(BTreeMap::new());
     let failures = on_all_cores(&all, |t| {
         let name = format!("{}/{TESTS}{}", t.package, t.wrong.as_ref().map_or(String::new(), |w| format!("/wrong/{w}")));
-        match attempt(t, &registry) {
+        let begun = Instant::now();
+        let answer = attempt(t, &registry);
+        *took.lock().unwrap().entry(t.package.clone()).or_insert(0.0) += begun.elapsed().as_secs_f64();
+        match answer {
             Ok(()) => Vec::new(),
             Err(why) => vec![format!("{name}\n    {}", why.join("\n    "))],
         }
     });
+    // `.github/parts.py` shares the packages out by this.
+    let mut took: Vec<(String, f64)> = took.into_inner().unwrap().into_iter().filter(|t| t.1 >= 20.0).collect();
+    took.sort_by(|a, b| b.1.total_cmp(&a.1));
+    took.iter().for_each(|(package, seconds)| println!("{seconds:.0} s  {package}"));
     assert!(failures.is_empty(), "{} of {} devices:\n{}", failures.len(), all.len(), failures.join("\n"));
     println!("{} devices", all.len());
 }
@@ -183,7 +203,7 @@ fn models_compile_for_windows() {
     }
     let registry = registry();
     let all: Vec<Trial> = trials(&chosen(&registry)).into_iter().filter(|t| t.wrong.is_none()).collect();
-    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("windows")).unwrap();
+    let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("windows")).unwrap();
     let failures = on_all_cores(&all, |t| {
         let mut project = Project::load(&t.dir).unwrap();
         project.registry = registry.clone();
@@ -289,7 +309,7 @@ fn two_readers_agree_about_the_pins() {
 
 /// Open drains at which the part listens too: buses, lines with one wire, a reset that others may pull. Every other one that no
 /// port of the part reads only speaks.
-const LISTENS: &[&str] = &["SDA", "SCL", "SDI", "SDIO", "DIO", "DQ", "RST", "LIN"];
+const LISTENS: &[&str] = &["SDA", "SCL", "SDI", "SDIO", "DIO", "DQ", "RST", "LIN", "SDA1", "SDA2", "SCL1", "SCL2"];
 /// Packages whose pins that only speak still have input levels, or which nobody has asked yet whether they listen. Such a
 /// pin gets S006 for a slow supply behind its resistor. Whoever repairs one takes it away here.
 const SPEAKS_AND_HAS_LEVELS: &[&str] = &[
@@ -585,6 +605,7 @@ const LETS_GO: &[(&str, &str, &str)] = &[
     ("Bq24073", "IN", "as above"),
     ("Bq24075", "IN", "as above"),
     ("Bq25185", "IN", "TI SLUSF65B, pages 5 and 6: 25 V, 5.5 V, lets go at 18.5 V"),
+    ("Tps25200", "IN", "TI SLVSCJ0F, pages 1, 4 and 5: 20 V, 6.5 V, lets go at 7.6 V"),
 ];
 
 /// What limits cannot be, whatever the document says: found without a second reader, and the only
@@ -1196,7 +1217,8 @@ fn complaints(s: &Sourcing) -> Vec<String> {
     {
         out.push(format!("{} is a number of {owner}, but {} makes it: take the original, or a number of its own", s.mpn, s.maker));
     }
-    if s.lcsc.as_deref().is_some_and(|n| n.starts_with("C9900") || !n.starts_with('C') || !n[1..].bytes().all(|b| b.is_ascii_digit())) {
+    // Made up numbers were `C99000` and more digits; C99009 is a crystal of Epson.
+    if s.lcsc.as_deref().is_some_and(|n| n.starts_with("C99000") || !n.starts_with('C') || !n[1..].bytes().all(|b| b.is_ascii_digit())) {
         out.push(format!("nobody can order {}", s.lcsc.as_deref().unwrap_or_default()));
     }
     out
@@ -1292,6 +1314,53 @@ fn numbers_have_a_source() {
         }
     }
     assert!(wrong.is_empty(), "{} complaints\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// Packages that have an order number in common, and why. Those of one kind are locked by devices under both names: whoever
+/// takes the line out of one breaks the locks of all who use the rest of it. Their numbers were held against each other.
+const ORDERED_TWICE: &[(&[&str], &str)] = &[
+    (&["capacitor/x7r-100v", "passive"], "locked under both names; 44 and 52 mohm at two frequencies"),
+    (&["connector/df40", "connector/raspberry-cm5"], "the module stands on two of these sockets"),
+    (
+        &["connector/plug-3mm81", "connector/screw-terminal"],
+        "one plug fits the lying header of the first and the standing one of the second",
+    ),
+    (&["crystal/smd3225", "crystal/yxc-3225"], "locked under both names; 0.7 and 0.8 mm high"),
+    (&["diode/b5819w", "diode/schottky"], "locked under both names; one loses what its curve has, the other the most of its table"),
+    (&["diode/smbj", "diode/tvs"], "locked under both names; one breaks down at the most of its table, the other in the middle"),
+    (&["mcu/esp32c3", "radio/esp-at"], "one module with a program of its own, or with that of its maker which takes commands"),
+    (&["passive/shunt", "resistor/shunt"], "locked under both names; the same numbers"),
+];
+
+/// Who asks for an order number gets one answer, and two packages of one part can differ in what they say about it.
+#[test]
+fn every_order_belongs_to_one_package() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    // Every package, also where only some are chosen: the other one may be any.
+    let all: Vec<String> = project.registry.paths().map(String::from).collect();
+    let mut orders: BTreeMap<String, BTreeSet<&str>> = BTreeMap::new();
+    for path in &all {
+        let info = describe(&project, path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        for p in info.parts.iter().filter(|p| !p.def.is_virtual()) {
+            let own = p.rows.is_empty().then_some(&p.source);
+            for s in own.into_iter().chain(p.rows.iter().map(|(_, s)| s)) {
+                let number = (!s.mpn.is_empty()).then(|| format!("{} {}", s.maker, s.mpn));
+                for order in number.into_iter().chain(s.lcsc.clone()) {
+                    orders.entry(order).or_default().insert(path);
+                }
+            }
+        }
+    }
+    let shared: Vec<(&String, Vec<&str>)> =
+        orders.iter().filter(|(_, p)| p.len() > 1).map(|(order, p)| (order, p.iter().copied().collect())).collect();
+    let mut wrong = Vec::new();
+    for (order, paths) in shared.iter().filter(|(_, paths)| !ORDERED_TWICE.iter().any(|(of, _)| of == paths)) {
+        wrong.push(format!("{order} is in {}", paths.join(" and ")));
+    }
+    for (of, _) in ORDERED_TWICE.iter().filter(|(of, _)| !shared.iter().any(|(_, paths)| of == paths)) {
+        wrong.push(format!("{} have no order in common any more: take them out of the list", of.join(" and ")));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 #[test]

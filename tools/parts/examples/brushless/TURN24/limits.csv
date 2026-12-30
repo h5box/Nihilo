@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+all,operating,VCC,3V,12V,1
+all,volts,,-,24V,1
+all,amps,,-,2A,1
+all,peak-amps,,-,6A,1
+all,ambient,,-10C,50C,1

@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "1 mohm, 1 %, 3.0 W, 2512"
+
+// Written by tools/parts from the tables that were read from its datasheet: Vishay, 30122, revision 23-Nov-2026,
+// 23-Nov-2026.
+part Wslp2512 {
+    class resistor
+    brief "WSLP25121L000FEA, 1 mohm, 1 %, 3.0 W, 2512"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Left out: that a piece is off by up to 1 % at 25 C, and by up to 275 ppm more for each degree, one way or the other."
+    assumes "`watts` holds up to 70 C around it; from there it falls to nothing at 170 C."
+    model {
+        resistor r A B ohms 1mohm
+    }
+    rating { watts 3.0W; ambient -65C..170C }
+    source {
+        maker "Vishay"; mpn "WSLP25121L000FEA"; lcsc "C844705"
+        cpl 0deg guessed
+        price 0.3688USD; price 0.3213USD from 10; price 0.3016USD from 30
+        price 0.2754USD from 100; price 0.2656USD from 500; price 0.259USD from 1000
+        as-of "2026-10-22"; datasheet "https://www.vishay.com/docs/30122/wslp.pdf"
+    }
+    footprint "2512" {
+        dual 2 pitch 1mm span 4.32mm pad 3.05mm x 3.68mm rect
+        pin1 -4.185mm 0mm
+    }
+    body 6.35mm x 3.18mm x 0.889mm color "#1c1c20"
+}

@@ -1,4 +1,5 @@
 part,what,pin,low,high,page
+all,absolute,Tri-State,-,-,-
 all,absolute,Output,-,-,-
 all,absolute,Vdd,-,-,-
 all,operating,Vdd,3.135V,3.465V,1

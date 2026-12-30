@@ -1,0 +1,9 @@
+# onsemi, RB521S30T1/D, revision 12, October, 2024
+part,what,pin,low,high,page
+Rb521s30,volts,,,30V,1
+Rb521s30,amps,,,200mA,1
+Rb521s30,theta-ja,,,635C/W,1
+Rb521s30,junction,,-55C,125C,1
+Rb521s30,ambient,,,,-
+Rb521s30,peak-amps,,,1.0A,1
+Rb521s30,watts,,,200mW,1

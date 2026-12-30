@@ -1,0 +1,90 @@
+package "1.0.0"
+brief "2 contacts, 2 mm, from above, 2 A; and 2 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: JST, TSSC017.01(PH).
+part BPhB2bPhKSLfSn {
+    class connector
+    brief "B2B-PH-K-S(LF)(SN), 2 contacts, 2 mm, from above, 2 A"
+    pin 1 P1 passive max 2A
+    pin 2 P2 passive max 2A
+    plug "PHR-2"
+    assumes "Takes PHR-2 with contacts SPH-002T-P0.5S."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    assumes "Read by one person only so far, where all else was read by two: crimp (page 2)."
+    rating { volts 100V; amps 2A; ambient -25C..85C; wires 0.032mm2..0.2mm2 }
+    source {
+        maker "JST"; mpn "B2B-PH-K-S(LF)(SN)"; lcsc "C131337"
+        by-hand
+        price 0.0356USD; price 0.0282USD from 200; price 0.0248USD from 1000
+        price 0.0223USD from 2000; price 0.0214USD from 10000; price 0.0207USD from 20000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6324c8615b21464c92f0a46fe6f6545c.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "top-2" {
+        pad 1 tht rect 1.4mm x 1.4mm at -1mm 0mm drill 0.8mm
+        pad 2 tht oval 1.4mm x 1.4mm at 1mm 0mm drill 0.8mm
+        pin1 -2.4mm 0mm
+    }
+    body 5.9mm x 4.5mm x 6mm leads 3.4mm color "#e8e4d4"
+    opening window 6.9mm x 5.75mm at 0mm 0mm 6mm
+}
+
+part BPhB3bPhKSLfSn {
+    class connector
+    brief "B3B-PH-K-S(LF)(SN), 3 contacts, 2 mm, from above, 2 A"
+    pin 1 P1 passive max 2A
+    pin 2 P2 passive max 2A
+    pin 3 P3 passive max 2A
+    plug "PHR-3"
+    assumes "Takes PHR-3 with contacts SPH-002T-P0.5S."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    assumes "Read by one person only so far, where all else was read by two: crimp (page 2)."
+    rating { volts 100V; amps 2A; ambient -25C..85C; wires 0.032mm2..0.2mm2 }
+    source {
+        maker "JST"; mpn "B3B-PH-K-S(LF)(SN)"; lcsc "C131339"
+        by-hand
+        price 0.0453USD; price 0.0369USD from 100; price 0.0328USD from 300
+        price 0.0297USD from 1000; price 0.0273USD from 5000; price 0.0259USD from 10000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6324c8615b21464c92f0a46fe6f6545c.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "top-3" {
+        pad 1 tht rect 1.4mm x 1.4mm at -2mm 0mm drill 0.8mm
+        pad 2 tht oval 1.4mm x 1.4mm at 0mm 0mm drill 0.8mm
+        pad 3 tht oval 1.4mm x 1.4mm at 2mm 0mm drill 0.8mm
+        pin1 -3.4mm 0mm
+    }
+    body 7.9mm x 4.5mm x 6mm leads 3.4mm color "#e8e4d4"
+    opening window 8.9mm x 5.75mm at 0mm 0mm 6mm
+}
+
+part BPhB4bPhKSLfSn {
+    class connector
+    brief "B4B-PH-K-S(LF)(SN), 4 contacts, 2 mm, from above, 2 A"
+    pin 1 P1 passive max 2A
+    pin 2 P2 passive max 2A
+    pin 3 P3 passive max 2A
+    pin 4 P4 passive max 2A
+    plug "PHR-4"
+    assumes "Takes PHR-4 with contacts SPH-002T-P0.5S."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    assumes "Read by one person only so far, where all else was read by two: crimp (page 2)."
+    rating { volts 100V; amps 2A; ambient -25C..85C; wires 0.032mm2..0.2mm2 }
+    source {
+        maker "JST"; mpn "B4B-PH-K-S(LF)(SN)"; lcsc "C131334"
+        by-hand
+        price 0.0456USD; price 0.0376USD from 100; price 0.0333USD from 300
+        price 0.0299USD from 1000; price 0.0287USD from 5000; price 0.0279USD from 10000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6324c8615b21464c92f0a46fe6f6545c.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "top-4" {
+        pad 1 tht rect 1.4mm x 1.4mm at -3mm 0mm drill 0.8mm
+        pad 2 tht oval 1.4mm x 1.4mm at -1mm 0mm drill 0.8mm
+        pad 3 tht oval 1.4mm x 1.4mm at 1mm 0mm drill 0.8mm
+        pad 4 tht oval 1.4mm x 1.4mm at 3mm 0mm drill 0.8mm
+        pin1 -4.4mm 0mm
+    }
+    body 9.9mm x 4.5mm x 6mm leads 3.4mm color "#e8e4d4"
+    opening window 10.9mm x 5.75mm at 0mm 0mm 6mm
+}

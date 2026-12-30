@@ -6,7 +6,7 @@ use crate::fab::Fab;
 use crate::known::{Known, bodies, shown_by};
 use crate::package::{DIR, MANIFEST, Package, Source, changed, files_below, sha256, source_state};
 use crate::pieces::{self, Placed};
-use crate::sim::together;
+use crate::sim::{Seen, together};
 use crate::stages::{Taken, currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
@@ -61,10 +61,10 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     let more: Vec<MachineScenario> = (0..m.stops.len()).filter(|s| !pressed.contains(s)).filter_map(|s| m.pressing(s)).collect();
     let scenarios: Vec<&MachineScenario> = m.scenarios.iter().chain(&more).filter(|_| !options.draft).collect();
     let mut played: Vec<Simulated> = Vec::new();
-    let mut shown = String::new();
+    let mut shown = None;
     let mut stops = Vec::new();
     if !options.draft {
-        let ran = match together(&project.root, &c, m, &scenarios, &[], false, None, true, ctx)? {
+        let ran = match together(&project.root, &c, m, &scenarios, Seen::Told, None, true, ctx)? {
             Ok(ran) => ran,
             Err(diags) => {
                 out.diags.extend(diags);
@@ -82,9 +82,9 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
             played.push((r.scenario.clone(), more.open.clone(), more.cut.iter().map(|(_, text)| text.clone()).collect()));
         }
         complete &= ran.runs.len() == scenarios.len();
-        shown = page(m, &ran, &doubts, true);
         out.text += &ran.dressed.told();
-        out.diags.extend(ran.diags);
+        out.diags.extend(ran.diags.clone());
+        shown = Some(ran);
         if !m.stops.is_empty() {
             let found;
             (stops, found) = match crate::redteam::stops(&project.root, &c, m, ctx) {
@@ -163,7 +163,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
             p.add(&name, "links and joints, for programs that train and plan", xml.into_bytes());
         }
     }
-    if let Some(f) = frame.as_ref().filter(|_| m.links.iter().any(|l| l.body.is_some())) {
+    if let Some(f) = frame.as_ref().filter(|f| m.links.iter().any(|l| l.body.is_some()) || !f.beside(m).is_empty()) {
         for solid in &f.solids {
             for (name, bytes) in solids::files(solid)? {
                 p.add(&format!("mechanics/{name}"), "one of the links' parts, to be made", bytes);
@@ -186,7 +186,16 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     );
     out.diags.extend(words.map(Words::missing).unwrap_or_default());
     p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played, &doubts, &stops).into_bytes());
-    p.add(IN_PACKAGE, "the machine in motion, for the person who decides", shown.into_bytes());
+    if let Some(ran) = &shown {
+        // Behind the packages of its boards: it shows these as they were laid out and verified.
+        match page(project, m, ran, &doubts, ctx)? {
+            Ok(page) => p.add(IN_PACKAGE, "the machine in motion, for the person who decides", page.into_bytes()),
+            Err(refused) => {
+                out.diags.extend(refused.diags);
+                return Ok(out);
+            }
+        }
+    }
     let files = p.write_to(&project.root.join("build"))?;
     let _ = write!(
         out.text,
@@ -314,8 +323,9 @@ fn own_state(p: &MachineProject) -> Result<Source, Diags> {
         let bytes = read_file(&p.root.join(name)).map_err(|e| Diag::error("T001", format!("cannot read {name}: {e}")))?;
         out.insert(name.into(), sha256(&bytes));
     }
+    let arranged = crate::arranged::file(&p.root);
     // Its own packages may hold the solids.
-    for name in files_below(&p.root, vec!["packages".into()])? {
+    for name in files_below(&p.root, vec!["packages".into()])?.into_iter().chain(arranged) {
         let bytes = read_file(&p.root.join(&name)).map_err(|e| Diag::error("T001", format!("cannot read {name}: {e}")))?;
         out.insert(name, sha256(&bytes));
     }
@@ -401,7 +411,7 @@ fn units(m: &Machine, images: &[Image]) -> String {
 }
 
 /// `P1 CANH`: the contact, what the source calls it, and the words on the board: `J1 BUS CANH`.
-fn end(m: &Machine, (unit, part): (usize, PartId), pin: usize) -> [String; 4] {
+fn end(m: &Machine, unit: usize, PinRef { part, pin }: PinRef) -> [String; 4] {
     let d = m.design(unit);
     let net = d.parts[part].pins[pin].map(|n| d.nets[n].name.clone()).unwrap_or_default();
     let near = |of: Option<usize>| {
@@ -430,15 +440,19 @@ fn every_wire(m: &Machine) -> String {
         "Connector there",
         "Over",
     ]);
-    let plug = |(unit, part): (usize, PartId)| {
-        let p = &m.design(unit).parts[part];
+    let plug = |unit: usize, part: PartId| {
+        let d = m.design(unit);
+        if d.def(part).takes_wires() {
+            return "none: soldered".to_string();
+        }
+        let p = &d.parts[part];
         format!("{} {}", p.source.maker, p.source.mpn).trim().to_string()
     };
     let one = |c: &Cable, w: &Wire| {
         let over: Vec<&str> = c.over.iter().map(|j| m.joints[*j].name.as_str()).collect();
         let head = [c.name.clone(), m.limits.quantity.to_string(), short(c.length_mm), short(w.section_mm2)];
-        let from = end(m, c.from, w.from).into_iter().chain([plug(c.from)]);
-        let to = end(m, c.to, w.to).into_iter().chain([plug(c.to), over.join(" ")]);
+        let from = end(m, c.from.unit, w.from).into_iter().chain([plug(c.from.unit, w.from.part)]);
+        let to = end(m, c.to.unit, w.to).into_iter().chain([plug(c.to.unit, w.to.part), over.join(" ")]);
         row(head.into_iter().chain(from).chain(to))
     };
     m.cables.iter().flat_map(|c| c.wires.iter().map(move |w| (c, w))).for_each(|(c, w)| out += &one(c, w));
@@ -549,6 +563,11 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[Image], played: &[Simulated]
         doubts.iter().for_each(|text| s.extend(["- ", text, "\n"]));
         s += "\n";
     }
+    if !m.says.is_empty() {
+        let _ = writeln!(s, "## {}\n", nihilo_fab::NOTES);
+        m.says.iter().for_each(|text| s.extend(["- ", text, "\n"]));
+        s += "\n";
+    }
     let _ = writeln!(s, "For {n} machine{}.\n\n## 1. Order the boards\n", if n == 1 { "" } else { "s" });
     s += &bill(m, cost);
 
@@ -558,7 +577,7 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[Image], played: &[Simulated]
     } else {
         s += &cables::table(m);
         s += "\nThe lengths are those of the source, without what is lost where they are cut. `cable-kinds.csv` says which cables are of a kind,\n\
-              and `cables.csv` has a line for each wire of each: where it goes, and the connector that stands on the board there.\n";
+              and `cables.csv` has a line for each wire of each: where it goes, and the connector that stands on the board there, or that it is soldered.\n";
     }
 
     s += "\n## 3. Flash each unit\n\n";
@@ -648,7 +667,7 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[Image], played: &[Simulated]
 
 /// The page of a package that belongs to the present source.
 pub fn packaged_page(project: &MachineProject) -> Result<Option<Vec<u8>>, Diags> {
-    let c = nihilo_lang::compile_machine(project);
+    let c = crate::weighed::compile_machine(project);
     let build = project.root.join("build");
     // Without a package there is none of its pages, and `compared` says why.
     let good = compared(&build, || state(project, &c)).is_ok_and(|(_, diags)| diags.0.is_empty());
@@ -659,7 +678,7 @@ pub fn packaged_page(project: &MachineProject) -> Result<Option<Vec<u8>>, Diags>
 }
 
 pub fn deploy(project: &MachineProject) -> Done {
-    let c = nihilo_lang::compile_machine(project);
+    let c = crate::weighed::compile_machine(project);
     let (m, mut diags) = compared(&project.root.join("build"), || state(project, &c))?;
     let stale = |p: &Project, u: &Used| p.lock != u.compiled.lock;
     for used in c.devices.iter().filter(|u| stale(&u.project, u)) {

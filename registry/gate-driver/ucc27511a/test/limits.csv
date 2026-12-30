@@ -1,0 +1,14 @@
+# Texas Instruments, SLUSD95A, revision A, January 2024
+part,what,pin,low,high,page
+Ucc27511a,absolute,VDD,-0.3V,20V,4
+Ucc27511a,operating,VDD,4.5V,18V,4
+Ucc27511a,absolute,OUTH,-0.3V,,4
+Ucc27511a,over-supply,OUTH,,0.3V,4
+Ucc27511a,absolute,OUTL,-0.3V,20V,4
+Ucc27511a,absolute,INN,-6V,20V,4
+Ucc27511a,absolute,INP,-6V,20V,4
+Ucc27511a,watts,,,,-
+Ucc27511a,theta-ja,,,217.8C/W,5
+Ucc27511a,junction,,-40C,140C,4
+Ucc27511a,ambient,,-40C,140C,4
+Ucc27511a,esd-hbm,,,4000V,4

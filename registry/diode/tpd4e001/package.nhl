@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "4 lines, 5.5 V stand-off, clamps 5 A at 17 V, SOT-23-6"
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLLS682P, revision P, JANUARY
+// 2025.
+part Tpd4e001 {
+    class diode
+    brief "TPD4E001DBVR, 4 lines, 5.5 V stand-off, clamps 5 A at 17 V, SOT-23-6"
+    pin 1 IO1 passive
+    pin 2 GND ground
+    pin 3 IO2 passive
+    pin 4 IO3 passive
+    pin 5 VCC passive optional
+    pin 6 IO4 passive
+    assumes "The document has no highest breakdown voltage: 11.6 V, where the clamp begins here, is a twentieth above the lowest, an estimate."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    model {
+        diode clamp GND VCC is 6.91e-16A n 1.2 rs 1ohm bv 10.85V rbv 3.44mohm
+        diode low1 GND IO1 is 6.91e-16A n 1.2 rs 1ohm cj 0.75pF
+        diode high1 IO1 VCC is 6.91e-16A n 1.2 rs 1ohm cj 0.75pF
+        diode low2 GND IO2 is 6.91e-16A n 1.2 rs 1ohm cj 0.75pF
+        diode high2 IO2 VCC is 6.91e-16A n 1.2 rs 1ohm cj 0.75pF
+        diode low3 GND IO3 is 6.91e-16A n 1.2 rs 1ohm cj 0.75pF
+        diode high3 IO3 VCC is 6.91e-16A n 1.2 rs 1ohm cj 0.75pF
+        diode low4 GND IO4 is 6.91e-16A n 1.2 rs 1ohm cj 0.75pF
+        diode high4 IO4 VCC is 6.91e-16A n 1.2 rs 1ohm cj 0.75pF
+    }
+    rating { watts 0.48W; peak-amps 5.5A; theta-ja 259.7C/W; junction ..150C; ambient ..150C; esd-hbm 2000V; esd-contact 8000V; standoff 5.5V }
+    source {
+        maker "Texas Instruments"; mpn "TPD4E001DBVR"; lcsc "C465736"
+        cpl 180deg guessed
+        price 0.335USD; price 0.2623USD from 50; price 0.2312USD from 150
+        price 0.1923USD from 500; price 0.175USD from 3000; price 0.1646USD from 6000
+        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tpd4e001.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

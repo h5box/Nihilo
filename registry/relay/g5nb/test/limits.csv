@@ -1,0 +1,4 @@
+# OMRON Corporation, J143-E1-17, 0521(0207)
+part,what,pin,low,high,page
+G5nb,amps,,,3A,2
+G5nb,ambient,,-40C,85C,2

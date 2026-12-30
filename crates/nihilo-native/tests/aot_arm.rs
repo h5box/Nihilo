@@ -5,8 +5,8 @@ mod cpu;
 
 use cpu::{INTERPRETED, MIXED, firmware, firmware_for, for_qemu, mcu, referee, simulator, simulator_for};
 use nihilo_ir::{McuInfo, MemoryCache, MemoryRange, MemoryWindow};
-use nihilo_native::Firmware;
 use nihilo_native::elf::Elf;
+use nihilo_native::{Firmware, aot};
 use std::process::{Command, Output};
 
 const CORES: [&str; 2] = ["cortex-m0plus", "cortex-m4"];
@@ -57,6 +57,34 @@ fn a_motor_is_controlled() {
     for (core, optimize) in [("cortex-m0plus", "-Os"), ("cortex-m4", "-O2"), ("cortex-m4", "-Os"), ("cortex-m4", "-O0")] {
         let f = firmware(core, optimize, &[("control.c", include_str!("cpu/control.c"))]);
         compare(core, &f, &format!("control {core}{optimize}"));
+    }
+}
+
+/// Of a finished image nobody says what the program copies to RAM. That is found all the same, and does what it did. GCC keeps
+/// the addresses for it among the constants of these cores. Clang puts them into two instructions of the M4 unless it is told not to.
+#[test]
+fn a_finished_image_has_its_code_in_ram_too() {
+    for core in ["cortex-m0plus", "cortex-m4"] {
+        let mcu = mcu(core);
+        let more: &[&str] = if core == "cortex-m4" { &["-Os", "-mno-movt"] } else { &["-Os"] };
+        let linked = firmware_for(&mcu, more, &[("control.c", include_str!("cpu/control.c"))]);
+        let wrapped = Elf::wrap(&linked.image, mcu.flash_base, &*aot::instruction_set(&mcu).unwrap());
+        let elf = cpu::cc().directory([("firmware.elf", wrapped)]).unwrap().join("firmware.elf");
+        let finished = Firmware::read(&elf, &mcu).unwrap();
+        assert_eq!(finished.image, linked.image);
+        // Instructions that are looked for in RAM.
+        let in_ram = |f: &Firmware| {
+            let all = aot::translate(f, &mcu, "chip").unwrap();
+            let count = |(_, text): &(String, String)| text.matches("NH_COPIED(").count();
+            all.iter().map(count).sum::<usize>()
+        };
+        let (known, found) = (in_ram(&linked), in_ram(&finished));
+        println!("{core}: {found} blocks in RAM for {known}");
+        assert!(known > 0 && found >= known, "{core}: {found} for {known}");
+        let run = |f: &Firmware| Command::new(simulator(core, f, &["NH_AS_USUAL"])).output().unwrap();
+        let (one, other) = (run(&linked), run(&finished));
+        assert!(numbers(&one).starts_with("code 42 "), "{}", String::from_utf8_lossy(&one.stderr));
+        assert!(one.stdout == other.stdout && numbers(&one) == numbers(&other), "{core}: {} {}", numbers(&one), numbers(&other));
     }
 }
 

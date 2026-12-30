@@ -1,0 +1,7 @@
+part,pad,name,kind
+Mp1470,1,GND,ground
+Mp1470,2,SW,power-out
+Mp1470,3,IN,power-in
+Mp1470,4,FB,analog
+Mp1470,5,EN,input
+Mp1470,6,BST,analog

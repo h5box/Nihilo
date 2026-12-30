@@ -54,6 +54,8 @@ pub struct Firmware {
     pub value_parts: Vec<PartId>,
     /// What clang has to say about the sources.
     pub warnings: Diags,
+    /// The sum over itself that it can say, with `firmware/live`: whoever hears it knows whether a board has just this program.
+    pub program: Option<u32>,
     /// The same sources for this computer, if the package of the chip can do that.
     pub native: Option<Native>,
 }
@@ -111,7 +113,7 @@ fn build_with_lines(p: &Project, d: &Design, spec: &FirmwareSpec, lines: Option<
         return Err(Diag::error("E023", why).help("it needs a section `mcu { .. }`").into());
     };
     let isa = aot::instruction_set(mcu)?;
-    let cc = Cc::new(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from));
+    let cc = Cc::shared(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from));
     let mut made = if let Some(file) = spec.image() {
         if spec.ram {
             let why = format!("`{file}` is an image of the flash, and nihilo.toml wants it in the RAM");
@@ -223,6 +225,7 @@ impl Job<'_> {
         if self.mcu.native && f.loaded.is_none() {
             let mut native = self.native(&units, &objects, &others.routines, &origins)?;
             native.flags.push(format!("-DNIHILO_FILLED_WORDS={}", f.filled_bytes.div_ceil(4)));
+            native.flags.extend(f.program.map(|sum| format!("-DNIHILO_PROGRAM={sum:#x}u")));
             native.flags.push(format!("-DNIHILO_ZEROED_WORDS={}", f.ram_bytes.saturating_sub(f.filled_bytes).div_ceil(4)));
             f.native = Some(native);
         }
@@ -312,8 +315,11 @@ impl Job<'_> {
     /// The program with its own length and checksum inside, if it has a place for them.
     fn sealed(&self, elf: &Path) -> Result<PathBuf, Diag> {
         let bytes = std::fs::read(elf).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", elf.display())))?;
-        let sealed = seal::seal(&bytes).map_err(|why| Diag::error("S010", why))?;
-        let Some(sealed) = sealed else { return Ok(elf.to_path_buf()) };
+        let wrong = |why| Diag::error("S010", why);
+        // The sum for loaders is over the other one, too.
+        let stamped = seal::stamp(&bytes).map_err(wrong)?;
+        let sealed = seal::seal(stamped.as_ref().unwrap_or(&bytes)).map_err(wrong)?;
+        let Some(sealed) = sealed.or(stamped) else { return Ok(elf.to_path_buf()) };
         Ok(self.cc.directory([("firmware.elf", sealed)])?.join("firmware.elf"))
     }
 
@@ -412,7 +418,7 @@ fn without_origin(dir: &Path) -> Result<String, Diag> {
     if dir.contains('=') {
         // clang takes the first one for the end of the path.
         let why = format!("`__FILE__` would put the directory into the image, and clang cannot leave out one with `=`: {dir}");
-        return Err(Diag::error("S010", why).help("rename it, or name another place for the cache in NIHILO_CACHE"));
+        return Err(Diag::error("S010", why).help("rename it, or name another place for what is compiled in NIHILO_COMPILED"));
     }
     Ok(format!("-fmacro-prefix-map={dir}/="))
 }
@@ -461,6 +467,7 @@ impl Firmware {
             image,
             loaded,
             uf2: mcu.uf2,
+            program: seal::told(&file),
             native: None,
         })
     }

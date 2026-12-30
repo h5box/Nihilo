@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+EEEFK1V470P,volts,,-,35V,4
+EEEFK1V221P,volts,,-,35V,4
+all,ambient,,-55C,105C,1
+EEEFK1E101XP,volts,,-,25V,4
+EEEFK1H101P,volts,,-,50V,4

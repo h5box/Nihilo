@@ -1,0 +1,7 @@
+# EVISUN, revision 1.0
+part,what,pin,low,high,page
+B1212s1wr3,operating,PVin,10.8V,13.2V,1
+B1212s1wr3,absolute,PVout,,,-
+B1212s1wr3,amps,,,84mA,1
+B1212s1wr3,theta-ja,,,,-
+B1212s1wr3,ambient,,-40C,85C,3

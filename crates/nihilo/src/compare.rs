@@ -1,5 +1,7 @@
 //! `nihilo compare`
 
+mod real;
+
 use crate::stages::{Played, built, by_name, played, sound};
 use crate::{Context, Done, Outcome};
 use nihilo_ir::*;
@@ -7,7 +9,7 @@ use nihilo_native::{RunOptions, findings};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Beside `nihilo.toml`, what may differ.
 const TOLERANCES: &str = "tolerances.txt";
@@ -15,7 +17,7 @@ const TOLERANCES: &str = "tolerances.txt";
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Compare {
-    /// What the real device wrote to its terminal, in a file. Lines with a name and numbers count, `edge 157` or `4 of lw and add: 12017`; the first `cycles` for the first that the simulated device says, the second for the second
+    /// What the real device wrote to its terminal, in a file. Lines with a name and numbers count, `edge 157` or `4 of lw and add: 12017`; the first `cycles` for the first that the simulated device says, the second for the second. Or a record that `nihilo dev --device` has written, `build/dev/real/1.jsonl`: a simulated board is told the same, and each of its numbers is compared at the same time
     record: PathBuf,
     /// Scenarios in which the simulated device says the same; all of them when none is named
     #[serde(default)]
@@ -85,6 +87,16 @@ impl May {
             Some(share) => number(share).map(|v| May::Share(v / 100.0)),
             None if word == "ignore" => Some(May::Ignore),
             None => number(word).map(May::By),
+        }
+    }
+
+    /// Behind a line that does not agree.
+    fn words(self) -> String {
+        match self {
+            May::Share(s) => format!("  may differ by {} %", 100.0 * s),
+            May::By(0.0) => "  may not differ".into(),
+            May::By(by) => format!("  may differ by {by}"),
+            May::Ignore => String::new(),
         }
     }
 
@@ -191,26 +203,37 @@ fn table(pairs: &[&Pair]) -> String {
             Some(s) if p.real != 0.0 => format!("{:+.1} %", 100.0 * (s - p.real) / p.real.abs()),
             Some(s) => format!("{:+}", s - p.real),
         };
-        let may = match p.may.map(|r| r.may) {
-            _ if p.agrees() => String::new(),
-            None => "  may not differ".into(),
-            Some(May::Share(s)) => format!("  may differ by {} %", 100.0 * s),
-            Some(May::By(by)) => format!("  may differ by {by}"),
-            Some(May::Ignore) => String::new(),
-        };
+        let may = if p.agrees() { String::new() } else { p.may.map_or(May::By(0.0), |r| r.may).words() };
         let _ = writeln!(out, "{:width$}  {simulated:>14}  {:>14}  {off:>9}{may}", p.called(), p.real);
     }
     out
 }
 
+fn read(path: PathBuf) -> Result<String, Diags> {
+    let bytes = std::fs::read(&path).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", path.display())))?;
+    // What a real chip says while it starts may be anything.
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
 impl Compare {
+    /// The file that says what may differ, and what is in it. No name: there is none.
+    fn tolerated(&self, ctx: &Context, root: &Path) -> Result<(String, String), Diags> {
+        let own = root.join(TOLERANCES);
+        Ok(match &self.tolerances {
+            Some(path) => (path.display().to_string(), read(ctx.dir.join(path))?),
+            None if own.exists() => (TOLERANCES.to_string(), read(own)?),
+            None => (String::new(), String::new()),
+        })
+    }
+
     pub fn run(&self, ctx: &mut Context) -> Done {
-        let read = |path: PathBuf| {
-            let bytes = std::fs::read(&path).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", path.display())))?;
-            // What a real chip says while it starts may be anything.
-            Ok::<_, Diags>(String::from_utf8_lossy(&bytes).into_owned())
-        };
-        let record = Said::read(&read(ctx.dir.join(&self.record))?);
+        let record = read(ctx.dir.join(&self.record))?;
+        if let Some(lines) = crate::dev::record::read(&record) {
+            let root = crate::dev::root(&ctx.dir)?;
+            let (file, text) = self.tolerated(ctx, &root)?;
+            return real::Real { lines: &lines?, scenarios: &self.scenarios, file: &file, tolerances: &text, all: self.all }.run(ctx);
+        }
+        let record = Said::read(&record);
         if record.values.is_empty() {
             let help = "it has to hold what the device wrote to its terminal, with lines like `loop_cycles 1042`";
             return Err(Diag::error("T014", format!("{} has no line with a name and a value", self.record.display())).help(help).into());
@@ -219,13 +242,9 @@ impl Compare {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),
         };
-        let own = s.project.root.join(TOLERANCES);
-        let (file, text) = match &self.tolerances {
-            Some(path) => (path.display().to_string(), read(ctx.dir.join(path))?),
-            None if own.exists() => (TOLERANCES.to_string(), read(own)?),
-            None => (String::new(), String::new()),
-        };
-        let there: Vec<&str> = s.design.scenarios.iter().map(|s| s.name.as_str()).collect();
+        let (file, text) = self.tolerated(ctx, &s.project.root)?;
+        let stories: Vec<&Scenario> = s.design.stories().collect();
+        let there: Vec<&str> = stories.iter().map(|s| s.name.as_str()).collect();
         let chosen = if self.scenarios.is_empty() { (0..there.len()).collect() } else { by_name("scenario", &self.scenarios, &there)? };
         if chosen.is_empty() {
             let help = "write a `scenario` in which it is asked for what the record holds";
@@ -236,7 +255,7 @@ impl Compare {
             Ok((_, image)) => image,
             Err(diags) => return Ok(s.outcome(diags)),
         };
-        let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &s.design.scenarios[i]).collect();
+        let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| stories[i]).collect();
         let options = RunOptions::default();
         let Played { runs, .. } = played(&s, &image, &scenarios, Fidelity::Fast, &options, &mut found, &mut ctx.watch());
         if ctx.cancelled() {

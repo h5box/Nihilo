@@ -1,0 +1,47 @@
+part,item,least,typical,most,condition,page
+all,outputs,-,2x,-,-,1
+all,arrangement,-,half-bridge,-,-,1
+all,control,-,one,-,-,1
+all,inverted,-,low,-,-,5
+all,interlock,-,yes,-,-,1
+all,dead_time,280ns,400ns,520ns,rdt=-,3
+all,source_current,1.4A,1.9A,-,-,3
+all,sink_current,1.8A,2.3A,-,-,3
+all,pullup_ohms,-,-,-,-,-
+all,pulldown_ohms,-,-,-,-,-
+all,rise_time,-,40ns,60ns,cl=1000pF,3
+all,fall_time,-,20ns,35ns,cl=1000pF,3
+all,delay_on,-,680ns,900ns,-,3
+all,delay_off,-,270ns,400ns,-,3
+all,delay_match,-,0ns,90ns,-,3
+all,boot_lockout_rise,8.0V,8.9V,9.8V,-,3
+all,boot_lockout_fall,7.4V,8.2V,9.0V,-,3
+all,boot_lockout_hysteresis,0.3V,0.7V,-,-,3
+all,boot_operating,10V,-,20V,-,2
+all,supply_current,0.4mA,1.0mA,1.6mA,-,3
+all,boot_current,20uA,60uA,150uA,-,3
+all,boot_diode,-,no,-,-,1
+all,boot_diode_voltage,-,-,-,-,-
+all,input_high,2.7V,-,-,pin=IN vcc=10V..20V,3
+all,input_high,2.7V,-,-,pin=nSD vcc=10V..20V,3
+all,input_low,-,-,0.8V,pin=IN vcc=10V..20V,3
+all,input_low,-,-,0.8V,pin=nSD vcc=10V..20V,3
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,down,-,pin=IN,4
+all,input_pull,-,up,-,pin=nSD,4
+all,input_current,-,25uA,60uA,pin=IN,3
+all,input_current,-,25uA,60uA,pin=nSD,3
+all,lockout_rise,8.0V,8.9V,9.8V,-,3
+all,lockout_fall,7.4V,8.2V,9.0V,-,3
+all,lockout_hysteresis,0.3V,0.7V,-,-,3
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,2
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VB,-,pin=VS,2
+all,counts_from,-,VB,-,pin=HO,2
+all,counts_from,-,VCC,-,pin=LO,2

@@ -1,0 +1,10 @@
+# onsemi, MBR0520LT1/D, January, 2012
+part,what,pin,low,high,page
+Mbr0520l,volts,,,20V,2
+Mbr0520l,amps,,,0.5A,2
+Mbr0520l,theta-ja,,,206C/W,2
+Mbr0520l,esd-hbm,,,8000V,2
+Mbr0520l,junction,,-65C,125C,2
+Mbr0520l,ambient,,,,-
+Mbr0520l,peak-amps,,,5.5A,2
+Mbr0520l,watts,,,,-

@@ -1,0 +1,5 @@
+part,pad,name,kind
+Dlm11sn,1,1A,passive
+Dlm11sn,2,1B,passive
+Dlm11sn,3,2B,passive
+Dlm11sn,4,2A,passive

@@ -1,0 +1,7 @@
+// A bought camera. Its flat cable goes to the computer, and nothing here has a wire to it.
+use sensor/camera-module-3
+device Eye {
+    brief "The camera that rides on the servo"
+    net GND ground
+    eye: Camera3
+}

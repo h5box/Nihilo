@@ -1,0 +1,43 @@
+// S001
+// Nobody has raised EN: it sleeps or waits, and nothing comes through.
+use passive
+use diode/1n4148w
+use world/bench-supply
+use world/serial-node
+use comms/tlin1029-q1
+
+device Wrong {
+    net BATTERY 12V
+    net V3 3.3V
+    net GND ground
+    net WIRE
+    net TX
+    net RX
+    BATTERY -- dm: Diode4148 -- rm: Res(1k) -- WIRE
+    u: Tlin1029Q1
+    u.VSUP -- BATTERY
+    u.GND -- GND
+    u.EN -- GND
+    u.LIN -- WIRE
+    u.TXD -- TX
+    u.RXD -- RX -- r: Res(4.7k) -- V3
+    harness {
+        battery: BenchSupply
+        battery.P -- BATTERY
+        battery.N -- GND
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        n: SerialNode(baud: 19200baud)
+        n.GND -- GND
+        n.TX -- TX
+        n.RX -- RX
+    }
+    board { test-points none }
+}
+
+scenario says for 5ms {
+    at 0s { set battery.volts 12V; set s.volts 3.3V }
+    at 1ms send n "a"
+    expect n "a" by 4ms
+}

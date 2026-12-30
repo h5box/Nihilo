@@ -2,7 +2,8 @@
 //! `safety` promises has to hold.
 
 use super::harm::{HEAT_SECONDS, worst};
-use crate::crew::{Clock, interrupted};
+use crate::crew::{Clock, UnderWay, interrupted};
+use crate::faults::watch;
 use crate::kept::{self, Keep};
 use crate::mad::{AT_ONCE, PER_SECOND, word};
 use crate::{RedteamOptions, Watch};
@@ -255,15 +256,19 @@ fn beyond(p: &Promise, (low, high): (f64, f64)) -> (f64, f64) {
 
 fn play(mad: &Mad, d: &Design, story: &Story, pattern: &Pattern, cancel: &AtomicBool) -> Result<Seen, Diag> {
     let mut s = mad.start(Fidelity::Fast)?;
+    // It looks at everything every millisecond. What comes of a story is kept.
+    s.keep_nothing()?;
     s.allow(AT_ONCE, PER_SECOND)?;
     s.begin(d, &story.sc, &RunOptions::default())?;
     let shortest = story.demands.iter().map(|x| x.promise.within).filter(|w| *w > 0.0).fold(f64::INFINITY, f64::min);
-    let piece = PIECE.min(shortest / FINE).max(1e-4);
+    let means = story.demands.iter().filter_map(|x| x.promise.mean_of).fold(f64::INFINITY, f64::min);
+    let piece = PIECE.min(shortest / FINE).min(means / watch::FINE).max(1e-4);
     // Whoever acts at a moment does so between two pieces.
     let mut stops: Vec<f64> = story.demands.iter().flat_map(|x| [x.from, x.to]).chain([story.sc.duration]).collect();
     stops.sort_by(f64::total_cmp);
     let mut found: Vec<Option<Broken>> = vec![None; story.demands.len()];
     let mut lasted = vec![0.0; story.demands.len()];
+    let mut means = vec![watch::Mean::default(); story.demands.len()];
     let mut last = Seconds::default();
     let mut loads: Vec<Overload> = Vec::new();
     let mut now = 0.0;
@@ -286,9 +291,14 @@ fn play(mad: &Mad, d: &Design, story: &Story, pattern: &Pattern, cancel: &Atomic
         for (i, x) in story.demands.iter().enumerate() {
             if now < x.from - 1e-9 || next > x.to + 1e-9 || (slow(x.promise) && !whole) {
                 lasted[i] = 0.0;
+                means[i].clear();
                 continue;
             }
-            let all = measured(d, x.promise, dt, n, &last, is_over).into_iter().map(|v| beyond(x.promise, v));
+            let seen = match (x.promise.mean_of, x.promise.what) {
+                (Some(of), Promised::Volts { net }) => means[i].add(dt, n.nets[net].avg_volts, of).map(|v| (v, v)).into_iter().collect(),
+                _ => measured(d, x.promise, dt, n, &last, is_over),
+            };
+            let all = seen.into_iter().map(|v| beyond(x.promise, v));
             let Some((excess, value)) = all.max_by(|a, b| a.0.total_cmp(&b.0)) else { continue };
             if excess <= ROUNDING {
                 lasted[i] = 0.0;
@@ -416,11 +426,17 @@ pub fn gone(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Wa
     let (cancel, all) = (w.cancel, Vec::from_iter(0..patterns.len()));
     // One story after the other, so that each is kept as soon as it is over.
     for (before, i) in missing.into_iter().enumerate() {
-        let news = |done: usize, _: &Result<Seen, Diag>| {
+        let news = |done: usize, _: &Result<Seen, Diag>, under: &UnderWay| {
             let done = before * patterns.len() + done;
-            clock.strikes(done, 20).then(|| format!("{done}/{total} runs{}", clock.left(done)))
+            clock.strikes(done, 20).then(|| format!("{done}/{total} runs{}", clock.left(done, under)))
         };
-        let runs = w.each(&all, |k| play(&mad, d, &stories[i], &patterns[*k], cancel), news)?;
+        let runs = w.each_named(
+            "firmware gone mad",
+            &all,
+            |_| stories[i].sc.name.clone(),
+            |k| play(&mad, d, &stories[i], &patterns[*k], cancel),
+            news,
+        )?;
         if let Some(e) = runs.iter().filter_map(|r| r.as_ref().err()).find(|e| e.code == "T011") {
             return Err(e.clone().into());
         }

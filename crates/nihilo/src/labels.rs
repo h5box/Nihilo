@@ -4,7 +4,7 @@
 use crate::prints::File;
 use crate::steps::escaped;
 use crate::words::Words;
-use nihilo_ir::machine::{Machine, Unit, UnitId};
+use nihilo_ir::machine::{CableEnd, Machine, Unit, UnitId};
 use nihilo_ir::{Design, ElementKind, PartClass, PartId, StimulusDef, format_si};
 use std::fmt::Write as _;
 
@@ -76,8 +76,9 @@ pub fn part(d: &Design, part: PartId) -> String {
     format!("{} ({})", d.parts[part].refdes, d.parts[part].path)
 }
 
-pub fn socket(m: &Machine, (unit, of): (UnitId, PartId)) -> String {
-    part(m.design(unit), of)
+/// All parts where a cable ends.
+pub fn socket(m: &Machine, end: &CableEnd) -> String {
+    end.parts.iter().map(|p| part(m.design(end.unit), *p)).collect::<Vec<_>>().join(", ")
 }
 
 /// By which `row2/tile9` comes before `row2/tile10`: texts and the numbers between them.
@@ -154,11 +155,11 @@ fn label(m: &Machine, id: UnitId, words: &Words) -> String {
         let macros = u.defines.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(" ");
         let _ = write!(s, "<p>{}</p>", escaped(&words.fill("Firmware with {macros}", &[("macros", &macros)])));
     }
-    let ends = m.cables.iter().flat_map(|c| [(c, c.from, c.to), (c, c.to, c.from)]);
-    let mut plugs: Vec<_> = ends.filter(|(_, here, _)| here.0 == id).collect();
-    plugs.sort_by_key(|(_, here, _)| here.1);
+    let ends = m.cables.iter().flat_map(|c| [(c, &c.from, &c.to), (c, &c.to, &c.from)]);
+    let mut plugs: Vec<_> = ends.filter(|(_, here, _)| here.unit == id).collect();
+    plugs.sort_by_key(|(_, here, _)| &here.parts);
     for (c, here, there) in plugs {
-        let far = format!("{}, {}", m.units[there.0].name, socket(m, there));
+        let far = format!("{}, {}", m.units[there.unit].name, socket(m, there));
         let text = words.fill("{here}: cable {cable} to {there}", &[("here", &socket(m, here)), ("cable", &c.name), ("there", &far)]);
         let _ = write!(s, "<p>{}</p>", escaped(&text));
     }

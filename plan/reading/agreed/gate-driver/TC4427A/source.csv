@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Microchip Technology Inc.,-,-,-,-,1
+all,title,1.5A Dual High-Speed Power MOSFET Drivers,-,-,-,-,1
+all,document,DS20001423,-,-,-,-,1
+all,revision,K,-,-,-,-,23
+all,date,November 2022,-,-,-,-,23
+all,address,https://static.chipdip.ru/lib/186/DOC027186967.pdf,-,-,-,-,-
+all,sha256,97f1ecb36b9440262d9eceb65da46ecd9cbe4fef0c93bcaf1ac35527b22c2670,-,-,-,-,-
+all,pages,28,-,-,-,-,-
+all,number,TC4427ACOA713,SOIC-8,0C..70C,-,-,25
+all,number,TC4427AEOA713,SOIC-8,-40C..85C,-,-,25
+all,number,TC4427AVOA-VAO,SOIC-8,-40C..125C,-,-,25

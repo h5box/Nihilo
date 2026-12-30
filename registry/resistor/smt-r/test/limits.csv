@@ -1,0 +1,4 @@
+# Isabellenhütte, 22-May-2026
+part,what,pin,low,high,page
+SmtR,watts,,,5W,1
+SmtR,ambient,,-65C,170C,1

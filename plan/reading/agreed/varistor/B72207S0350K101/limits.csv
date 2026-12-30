@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+B72207S0350K101,standoff,,-,45V,5
+all,peak-amps,,-,250A,5
+all,watts,,-,0.02W,5
+all,ambient,,-40C,105C,2
+B72207S0250K101,standoff,,-,31V,3

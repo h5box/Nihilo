@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 typedef struct state {
@@ -112,6 +113,10 @@ static void act(nh_part *p, state *s) {
         break;
     case 23: /* time goes on, but nobody lives to see it */
         nh_wake_at(p, nh_now(p) + 1);
+        break;
+    case 26: /* 2 s of work at once */
+        while (clock() < 2 * CLOCKS_PER_SEC) {
+        }
         break;
     case 25: /* it takes a while */
         nh_wake_at(p, nh_now(p) + NH_US);

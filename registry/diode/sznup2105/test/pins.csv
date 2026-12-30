@@ -1,0 +1,4 @@
+part,pad,name,kind
+Sznup2105,1,IO1,passive
+Sznup2105,2,IO2,passive
+Sznup2105,3,GND,ground

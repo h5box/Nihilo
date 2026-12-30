@@ -1,6 +1,8 @@
 package "1.0.0"
 brief "Optocoupler LTV-817S, rank C: a light and a phototransistor, 5 kV between them"
 
+use model/optocoupler
+
 part Ltv817s {
     class other
     brief "Lite-On LTV-817S-TA1-C, optocoupler, 200 % to 400 % at 5 mA, 35 V, SMD-4"
@@ -11,16 +13,43 @@ part Ltv817s {
 
     // Page 9, rank C, with 5 mA in the light and 5 V at the transistor. The document has no typical value: 3 is the middle.
     stimulus ratio 3 2..4 bench 2..4 "collector current of this very piece for each milliampere in its light"
-    // Light: figure 4, and 1.2 V at 20 mA from the table. Transistor: 0.1 V at 1 mA while the light has 20 mA, and
-    // the knees of figure 6, are 90 ohm in front of a source of current. The capacitance is not one of the
-    // document: with it the edges are as slow at 10 kohm as in figure 10.
+    param light-reverse voltage 6V
+    param bears voltage 35V
+    param backwards voltage 6V
+    param most-light current 50mA
+    param most-amps current 50mA
+    // The transistor alone.
+    param burns power 150mW
+    // Page 10, figure 5, over its 118 % at 5 mA. It begins at 1 mA: that it goes on falling as from 2 to 1 mA is an estimate. It was
+    // drawn from a piece of a lower rank, and its shape is taken for all.
+    param share-500ua number 0.486
+    param share-1ma number 0.636
+    param share-2ma number 0.831
+    param share-5ma number 1
+    param share-10ma number 1.11
+    param share-20ma number 1.144
+    param share-50ma number 0.915
+    // Page 11, figure 7; at -40 C the line of -30 C to 0 C goes on.
+    param share-m40c number 1.02
+    param share-0c number 1.06
+    param share-50c number 0.9
+    param share-75c number 0.77
+    param share-100c number 0.63
+    // Page 11, figure 9, at 20 V.
+    param dark current 1.4nA
+    // Nobody tells the gain of the transistor by itself, an estimate: what shows is its product with the light and its capacitances.
+    param gain number 300
+    // Light: figure 4, and 1.2 V at 20 mA from the table. Transistor: 0.1 V at 1 mA while the light has 20 mA. Its capacitances make the
+    // 120 us of figure 10 at 10 kohm; that the one at the base is five times the other, and the 30 pF of the light, are estimates.
     model {
-        diode light A K is 5e-14A n 1.68 rs 2ohm cj 30pF
-        resistor body C inner ohms 90ohm
-        load detector inner E amps 1nA volts_min 0.2V
-        capacitor store inner E farads 4.7nF
+        resistor light A lamp ohms 2ohm
+        diode glows lamp K is 5e-14A n 1.68 cj 30pF
+        supply glow warm E volts 5V ohms 1ohm
+        load photo warm base amps 0A
+        resistor series C inner ohms 6.5ohm
+        npn pass inner base E is 1e-14A bf 300 br 0.15 cbe 91pF cbc 18.2pF
     }
-    behavior "ltv817.c" { symbol ltv817_model }
+    behavior "model/optocoupler/optocoupler.c" { symbol optocoupler_model }
     // All of it together; the transistor alone bears 150 mW, which its model watches.
     rating { volts 35V; watts 200mW; ambient -30C..110C; esd-hbm 8kV }
     source {

@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,operating,VCC1,3V,5.5V,2
+all,operating,VCC2,3V,5.5V,2
+all,absolute,VCC1,-0.5V,6V,2
+all,absolute,VCC2,-0.5V,6V,2
+all,absolute,SDA1,-0.5V,6V,2
+all,absolute,SCL1,-0.5V,6V,2
+all,absolute,SDA2,-0.5V,6V,2
+all,absolute,SCL2,-0.5V,6V,2
+all,max,SDA1,-,4mA,2
+all,max,SDA2,-,30mA,2
+all,ambient,,-40C,85C,2
+all,junction,,-,150C,2
+all,theta-ja,,-,120C/W,2

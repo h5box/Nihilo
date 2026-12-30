@@ -26,3 +26,4 @@ Lmr33630,over-supply,EN,,0.3V,5
 Lmr33630,absolute,BOOT,,,-
 Lmr33630,operating,VCC,,,-
 Lmr33630,over-supply,BOOT,,5.5V,5
+# The model, held against the document again on 28 December 2026: 95 and 66 mohm with the 5 mohm that both share (page 8), limits 4.5 A and 3.5 A (page 7), start 4 ms, 94 ms of rest (page 9), 75 ns at least, 24 uA and 5 uA.

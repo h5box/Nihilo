@@ -1,0 +1,8 @@
+# Sanyo Denki, '25.10.IT
+part,what,pin,low,high,page
+N9ga0412p6g001,operating,PLUS,,,-
+N9ga0412p6g001,max,TACH,,,-
+N9ga0412p6g001,absolute,TACH,,,-
+N9ga0412p6g001,volts,,,13.8V,34
+N9ga0412p6g001,amps,,,0.23A,34
+N9ga0412p6g001,ambient,,-20C,70C,34

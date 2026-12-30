@@ -1,0 +1,190 @@
+// Each signal up and down: when it comes over, what its output keeps with 1 kohm, and that it is high while the other side has no supply.
+use passive
+use world/bench-supply
+use isolator/adum1201
+
+device Test {
+    net GND ground
+    net FAR
+    net A11 5V
+    net B11 3.3V
+    u11: Adum1201arzRl7
+    u11.VDD1 -- A11
+    u11.GND1 -- FAR
+    u11.VDD2 -- B11
+    u11.GND2 -- GND
+    net I110
+    net O110
+    net L110
+    u11.VIB -- I110
+    u11.VOB -- O110 -- r110: Res(1k) -- L110
+    net I111
+    net O111
+    net L111
+    u11.VIA -- I111
+    u11.VOA -- O111 -- r111: Res(1k) -- L111
+    net A21 5V
+    net B21 3.3V
+    u21: Adum1201brzRl7
+    u21.VDD1 -- A21
+    u21.GND1 -- FAR
+    u21.VDD2 -- B21
+    u21.GND2 -- GND
+    net I210
+    net O210
+    net L210
+    u21.VIB -- I210
+    u21.VOB -- O210 -- r210: Res(1k) -- L210
+    net I211
+    net O211
+    net L211
+    u21.VIA -- I211
+    u21.VOA -- O211 -- r211: Res(1k) -- L211
+    harness {
+        lift: BenchSupply
+        lift.P -- FAR
+        lift.N -- GND
+        a11: BenchSupply
+        a11.P -- A11
+        a11.N -- FAR
+        b11: BenchSupply
+        b11.P -- B11
+        b11.N -- GND
+        s110: BenchSupply
+        s110.P -- I110
+        s110.N -- FAR
+        l110: BenchSupply
+        l110.P -- L110
+        l110.N -- GND
+        s111: BenchSupply
+        s111.P -- I111
+        s111.N -- GND
+        l111: BenchSupply
+        l111.P -- L111
+        l111.N -- FAR
+        a21: BenchSupply
+        a21.P -- A21
+        a21.N -- FAR
+        b21: BenchSupply
+        b21.P -- B21
+        b21.N -- GND
+        s210: BenchSupply
+        s210.P -- I210
+        s210.N -- FAR
+        l210: BenchSupply
+        l210.P -- L210
+        l210.N -- GND
+        s211: BenchSupply
+        s211.P -- I211
+        s211.N -- GND
+        l211: BenchSupply
+        l211.P -- L211
+        l211.N -- FAR
+    }
+    board { test-points none }
+}
+
+scenario comes-over for 11ms {
+    set lift.volts 0V
+    set a11.volts 5V
+    set b11.volts 3.3V
+    set s110.volts 0V
+    set l110.volts 3.3V
+    expect volts O110 149.3mV..165mV from 500us to 999us
+    at 1ms set s110.volts 5V
+    expect volts O110 149.3mV..165mV from 1000us to 1000.02us
+    expect volts O110 3.293V.. from 1001.3us to 1990us
+    at 2ms set l110.volts 0V
+    expect volts O110 3.135V..3.151V from 2010us to 2990us
+    at 3ms set l110.volts 3.3V
+    at 3.5ms set s110.volts 0V
+    expect volts O110 3.293V.. from 3010us to 3500us
+    expect volts O110 149.3mV..165mV from 3501.3us to 3990us
+    at 4ms set l111.volts 0V
+    at 4ms set a11.volts 1.28V
+    expect volts O110 3.293V.. from 4100us to 4990us
+    at 5ms set a11.volts 5V
+    at 5ms set l111.volts 5V
+    set s111.volts 0V
+    set l111.volts 5V
+    expect volts O111 226.2mV..250mV from 5500us to 5999us
+    at 6ms set s111.volts 3.3V
+    expect volts O111 226.2mV..250mV from 6000us to 6000.02us
+    expect volts O111 4.99V.. from 6001.3us to 6990us
+    at 7ms set l111.volts 0V
+    expect volts O111 4.75V..4.774V from 7010us to 7990us
+    at 8ms set l111.volts 5V
+    at 8.5ms set s111.volts 0V
+    expect volts O111 4.99V.. from 8010us to 8500us
+    expect volts O111 226.2mV..250mV from 8501.3us to 8990us
+    at 9ms set l110.volts 0V
+    at 9ms set b11.volts 1.28V
+    expect volts O111 4.99V.. from 9100us to 9990us
+    at 10ms set b11.volts 3.3V
+    at 10ms set l110.volts 3.3V
+    set a21.volts 5V
+    set b21.volts 3.3V
+    set s210.volts 0V
+    set l210.volts 3.3V
+    expect volts O210 149.3mV..165mV from 500us to 999us
+    at 1ms set s210.volts 5V
+    expect volts O210 149.3mV..165mV from 1000us to 1000.007us
+    expect volts O210 3.293V.. from 1001.105us to 1990us
+    at 2ms set l210.volts 0V
+    expect volts O210 3.135V..3.151V from 2010us to 2990us
+    at 3ms set l210.volts 3.3V
+    at 3.5ms set s210.volts 0V
+    expect volts O210 3.293V.. from 3010us to 3500us
+    expect volts O210 149.3mV..165mV from 3501.105us to 3990us
+    at 4ms set l211.volts 0V
+    at 4ms set a21.volts 1.28V
+    expect volts O210 3.293V.. from 4100us to 4990us
+    at 5ms set a21.volts 5V
+    at 5ms set l211.volts 5V
+    set s211.volts 0V
+    set l211.volts 5V
+    expect volts O211 226.2mV..250mV from 5500us to 5999us
+    at 6ms set s211.volts 3.3V
+    expect volts O211 226.2mV..250mV from 6000us to 6000.007us
+    expect volts O211 4.99V.. from 6001.105us to 6990us
+    at 7ms set l211.volts 0V
+    expect volts O211 4.75V..4.774V from 7010us to 7990us
+    at 8ms set l211.volts 5V
+    at 8.5ms set s211.volts 0V
+    expect volts O211 4.99V.. from 8010us to 8500us
+    expect volts O211 226.2mV..250mV from 8501.105us to 8990us
+    at 9ms set l210.volts 0V
+    at 9ms set b21.volts 1.28V
+    expect volts O211 4.99V.. from 9100us to 9990us
+    at 10ms set b21.volts 3.3V
+    at 10ms set l210.volts 3.3V
+}
+
+// The ground of side 1 lies 30 V above that of side 2, and neither side knows of it.
+scenario apart for 3ms {
+    set lift.volts 30V
+    set a11.volts 5V
+    set b11.volts 3.3V
+    set s110.volts 5V
+    set l110.volts 3.3V
+    at 2ms set s110.volts 0V
+    expect volts O110 3.2934V.. from 1.5ms to 1.99ms
+    expect volts O110 149.29mV..165mV from 2.1ms to 3ms
+    set s111.volts 3.3V
+    set l111.volts 5V
+    at 2ms set s111.volts 0V
+    expect volts O111 34.99V.. from 1.5ms to 1.99ms
+    expect volts O111 30.226V..30.25V from 2.1ms to 3ms
+    set a21.volts 5V
+    set b21.volts 3.3V
+    set s210.volts 5V
+    set l210.volts 3.3V
+    at 2ms set s210.volts 0V
+    expect volts O210 3.2934V.. from 1.5ms to 1.99ms
+    expect volts O210 149.29mV..165mV from 2.1ms to 3ms
+    set s211.volts 3.3V
+    set l211.volts 5V
+    at 2ms set s211.volts 0V
+    expect volts O211 34.99V.. from 1.5ms to 1.99ms
+    expect volts O211 30.226V..30.25V from 2.1ms to 3ms
+}

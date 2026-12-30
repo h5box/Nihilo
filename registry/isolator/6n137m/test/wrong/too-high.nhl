@@ -1,0 +1,23 @@
+// C004
+// A tenth more than its supply bears.
+use passive
+use isolator/6n137m
+use world/bench-supply
+
+device Wrong {
+    net MAIN 7.7V
+    net GND ground
+    net OUT
+    u: N6n137m(mpn: "6N137SM")
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.A -- GND
+    u.K -- GND
+    u.VO -- OUT -- r: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

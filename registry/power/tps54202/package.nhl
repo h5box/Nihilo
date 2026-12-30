@@ -7,7 +7,7 @@ use model/converter
 // the current of the coil every second period and sets the share of the next ones. The gain is the
 // one that crosses over at 21 kHz with 44 uF at 5 V, which the maker's equation 16 comes to with 75 pF.
 // What the edges cost, 23 ns times input voltage and current and 3.4 nC in every period, is taken from
-// the efficiency at 12 and 24 V on page 1 with 50 mohm in the coil.
+// the efficiency at 12 and 24 V on page 1 with 50 mohm in the coil. Limits, heat and what sparks it bears are those of SLVSD26C, February 2026, page 4.
 // Left out: the spread of the frequency, the thermal shutdown, the undervoltage lockout of BOOT, and
 // that the resistance of the switches rises with their temperature.
 // Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
@@ -15,6 +15,8 @@ part Tps54202 {
     class regulator
     brief "TPS54202DDCR, 2 A, SOT-23-6"
     pin 1 GND ground
+    // -5 V for 20 ns, -0.3 V for longer. The diode of its own lower switch goes below that in every period, so what somebody else does to SW
+    // between the two is not told.
     pin 2 SW power-out absolute -5V..30V required
     pin 3 VIN power-in operating 4.5V..28V absolute -0.3V..30V
     pin 4 FB analog absolute -0.3V..7V required
@@ -34,7 +36,7 @@ part Tps54202 {
         resistor boot BOOT SW ohms 1Mohm
     }
     behavior "buck.c" { symbol buck; supply VIN on 4.2V off 3.72V }
-    rating { amps 2A; theta-ja 118.6C/W; junction -40C..125C; esd-hbm 4kV }
+    rating { amps 2A; theta-ja 118.6C/W; junction -40C..125C; esd-hbm 2.5kV }
     source {
         maker "Texas Instruments"; mpn "TPS54202DDCR"; lcsc "C191884"
         cpl 180deg

@@ -105,6 +105,20 @@ scenario holds-and-measures for 12ms {
     expect stage.spi "0000 0000 1804 1000 " by 11ms
 }
 
+// 4 mV at the input, which 6.5 allows, are 40 mV at SO with a gain of 10, and are there too while register 3 has DC_CAL_CH1: a
+// controller that learns the zero then finds them.
+scenario is-off-by-some-millivolts for 8ms {
+    set logic.volts 3.3V
+    set stage.bench.volts 12V
+    set stage.cmd.enable 1
+    set stage.u.offset-1 4mV
+    set stage.u.offset-2 -4mV
+    at 6.5ms set stage.spi.word 6160     // writes 16 into register 3
+    expect volts stage.u.SO1 1.6V..1.62V from 5.5ms to 6.4ms
+    expect volts stage.u.SO2 1.68V..1.7V from 5.5ms to 6.4ms
+    expect volts stage.u.SO1 1.6V..1.62V from 6.7ms
+}
+
 // The motor's wire touches the supply. By default a transistor with too much current is off until its next pulse,
 // nOCTW tells it and nFAULT does not; the DRV8302 stops that phase, with M_OC high, until a short pulse at EN_GATE.
 scenario short-to-supply for 16ms {

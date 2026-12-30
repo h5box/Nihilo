@@ -1,25 +1,13 @@
 //! Faults in a running circuit: switches that open a pin or join two nets, a few in one image.
 
-use super::list::{Case, Chip, Effect, Level, TOUCH_OHMS};
-use crate::plan::faults::extra_def;
+use super::list::{Case, Chip, Effect, Level};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
 /// So many switches in one image. Each may tie two circuits together that were solved apart.
 const SWITCHES: usize = 16;
-/// Of a wire that a switch stands for, ohm: a tenth of a millivolt at one ampere.
-const WIRE_OHMS: f64 = 1e-4;
-/// Of nothing at all, ohm.
-const AIR_OHMS: f64 = 1e12;
 /// What an open pin that listens hangs on, ohm.
 const HANG_OHMS: f64 = 100e3;
-
-/// What a switch is for.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Switch {
-    Cut(PinRef),
-    Join(NetId, NetId),
-}
 
 /// What is done to a session to put a fault in.
 #[derive(Clone, Debug, PartialEq)]
@@ -96,25 +84,6 @@ pub fn is_slow(d: &Design, case: &Case) -> bool {
     switches.any(|s| matches!(s, Switch::Cut(r) if is_at_bridge(d, r)))
 }
 
-/// Whether the bridge of a converter works on this pin. With a switch there its coil does not hang on it any more, and
-/// each of its pulses has to be played: whatever shares the image would wait for that.
-fn is_at_bridge(d: &Design, r: PinRef) -> bool {
-    let elements = &d.parts[r.part].elements;
-    let mut near = vec![Node::Pin(r.pin)];
-    let mut next = 0;
-    while let Some(n) = near.get(next).cloned() {
-        next += 1;
-        for e in elements.iter().filter(|e| e.nodes.contains(&n)) {
-            match e.kind {
-                ElementKind::Bridge => return true,
-                ElementKind::Resistor => near.extend(e.nodes.iter().filter(|x| !near.contains(x)).cloned().collect::<Vec<_>>()),
-                _ => {}
-            }
-        }
-    }
-    false
-}
-
 fn switch(d: &Design, e: &Effect) -> Option<Switch> {
     match e {
         Effect::Cut(r) => Some(Switch::Cut(*r)),
@@ -125,117 +94,8 @@ fn switch(d: &Design, e: &Effect) -> Option<Switch> {
 }
 
 fn prepare(d: &Design, cases: Vec<usize>, wanted: Vec<Switch>) -> Prepared {
-    let mut design = d.clone();
-    let part = d.parts.len();
-    let (mut pins, mut elements) = (Vec::new(), Vec::new());
-    let (mut switches, mut loose) = (BTreeMap::new(), BTreeMap::new());
-    for (i, s) in wanted.into_iter().enumerate() {
-        let (ends, closed) = match s {
-            Switch::Join(a, b) => ([a, b], false),
-            Switch::Cut(r) => {
-                let Some(net) = design.parts[r.part].pins[r.pin] else { continue };
-                let own = design.nets.len();
-                let goes: Vec<PinRef> = plugged(d, r).into_iter().chain([r]).collect();
-                design.nets[net].pins.retain(|x| !goes.contains(x));
-                for x in &goes {
-                    design.parts[x.part].pins[x.pin] = Some(own);
-                }
-                let (name, kind, volts) = (format!("({})", d.pin_path(r)), design.nets[net].kind, design.nets[net].volts);
-                design.nets.push(Net { name, kind, volts, class: NetClass::default(), pins: goes, origin: None });
-                loose.insert(r, own);
-                ([own, net], true)
-            }
-        };
-        for (k, net) in ends.into_iter().enumerate() {
-            design.nets[net].pins.push(PinRef { part, pin: 2 * i + k });
-            pins.push(Some(net));
-        }
-        let name = format!("s{i}");
-        elements.push(element(&name, 2 * i, closed));
-        switches.insert(s, name);
-    }
-    if !elements.is_empty() {
-        let def = design.defs.len();
-        design.defs.push(extra_def("Faults", (0..pins.len()).map(|i| end(format!("E{i}"))).collect()));
-        design.parts.push(Part {
-            path: "(faults)".into(),
-            refdes: "(faults)".into(),
-            def,
-            value: None,
-            pins,
-            source: Sourcing::default(),
-            footprint: 0,
-            elements,
-            params: BTreeMap::new(),
-            options: BTreeMap::new(),
-            hints: Vec::new(),
-            origin: None,
-            inferred: None,
-        });
-    }
+    let Switched { design, switches, loose, part } = switched(d, wanted, "(faults)");
     Prepared { design, cases, switches, loose, part, ground: d.ground }
-}
-
-/// The wires of the harness that lead to a contact. One that is only said to be on the net is taken
-/// to be at the first contact of that.
-fn plugged(d: &Design, contact: PinRef) -> Vec<PinRef> {
-    let is_contact = |r: PinRef| d.def(r.part).class == PartClass::Connector;
-    if !is_contact(contact) {
-        return Vec::new();
-    }
-    let Some(net) = d.parts[contact.part].pins[contact.pin] else { return Vec::new() };
-    let first = d.pins_on(net).map(|(r, _)| r).find(|r| is_contact(*r));
-    let here = |r: &PinRef| {
-        let mut said = d.plugged(*r).peekable();
-        if said.peek().is_none() { first == Some(contact) } else { said.any(|real| real == contact) }
-    };
-    d.pins_on(net).map(|(r, _)| r).filter(|r| !d.def(r.part).on_board()).filter(here).collect()
-}
-
-fn element(name: &str, pin: usize, closed: bool) -> Element {
-    let params = [
-        ("ron", if closed { WIRE_OHMS } else { TOUCH_OHMS }),
-        ("roff", AIR_OHMS),
-        ("closed", f64::from(closed)),
-        ("limit", 0.0),
-        ("arc", 0.0),
-    ];
-    Element {
-        name: name.into(),
-        kind: ElementKind::Switch,
-        nodes: vec![Node::Pin(pin), Node::Pin(pin + 1)],
-        params: params.map(|(k, v)| (k.to_string(), v)).into(),
-        bind: BTreeMap::new(),
-    }
-}
-
-fn end(name: String) -> PinDef {
-    PinDef {
-        inside: false,
-        name,
-        pads: Vec::new(),
-        kind: PinKind::Passive,
-        thermistor: None,
-        supply: None,
-        operating: None,
-        per: None,
-        absolute: None,
-        absolute_over_supply: None,
-        vih: None,
-        vil: None,
-        drive_ohms: None,
-        pull_ohms: None,
-        max_amps: None,
-        draws_amps: None,
-        leakage_amps: None,
-        clamp_max_amps: None,
-        farads: None,
-        resolution: None,
-        rests_high: None,
-        off_while: None,
-        required: false,
-        optional: false,
-    }
 }
 
 impl Prepared {
@@ -263,6 +123,13 @@ impl Prepared {
             Effect::Chip(part, how) => Act::Chip(*part, *how),
         };
         way.iter().map(one).collect()
+    }
+
+    /// The nets of which the loose ends are a part while their switches are closed, in the order of the nets that they are by themselves.
+    pub fn ends(&self) -> Vec<NetId> {
+        let mut own: Vec<(NetId, PinRef)> = self.loose.iter().map(|(r, net)| (*net, *r)).collect();
+        own.sort();
+        own.into_iter().map(|(_, r)| self.net_before(r).expect("its switch is there")).collect()
     }
 
     /// The net on which a cut pin is while its switch is closed.

@@ -1,0 +1,66 @@
+package "1.0.0"
+brief "8 buffers, three-state, 4.5 V to 5.5 V, TSSOP-20; and 1 more"
+
+use logic/gate
+use model/gate-banks
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, revision I, FEBRUARY 2025.
+part Sn74hct244 {
+    class logic
+    brief "SN74HCT244, 8 buffers, three-state, 4.5 V to 5.5 V, TSSOP-20; and 1 more"
+    param version text
+    catalog "sn74hct244.csv"
+    pin 1 1OE input supply VCC vih 2V vil 800mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 2 1A1 input supply VCC vih 2V vil 800mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 3 2Y4 output supply VCC drive 66.7ohm absolute -0.5V.. over-supply 0.5V off-while 2OE high max 6mA
+    pin 4 1A2 input supply VCC vih 2V vil 800mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 5 2Y3 output supply VCC drive 66.7ohm absolute -0.5V.. over-supply 0.5V off-while 2OE high max 6mA
+    pin 6 1A3 input supply VCC vih 2V vil 800mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 7 2Y2 output supply VCC drive 66.7ohm absolute -0.5V.. over-supply 0.5V off-while 2OE high max 6mA
+    pin 8 1A4 input supply VCC vih 2V vil 800mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 9 2Y1 output supply VCC drive 66.7ohm absolute -0.5V.. over-supply 0.5V off-while 2OE high max 6mA
+    pin 10 GND ground
+    pin 11 2A1 input supply VCC vih 2V vil 800mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 12 1Y4 output supply VCC drive 66.7ohm absolute -0.5V.. over-supply 0.5V off-while 1OE high max 6mA
+    pin 13 2A2 input supply VCC vih 2V vil 800mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 14 1Y3 output supply VCC drive 66.7ohm absolute -0.5V.. over-supply 0.5V off-while 1OE high max 6mA
+    pin 15 2A3 input supply VCC vih 2V vil 800mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 16 1Y2 output supply VCC drive 66.7ohm absolute -0.5V.. over-supply 0.5V off-while 1OE high max 6mA
+    pin 17 2A4 input supply VCC vih 2V vil 800mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 18 1Y1 output supply VCC drive 66.7ohm absolute -0.5V.. over-supply 0.5V off-while 1OE high max 6mA
+    pin 19 2OE input supply VCC vih 2V vil 800mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 20 VCC power-in draws 11.4mA operating 4.5V..5.5V absolute -0.5V..7V
+    param truth number 2
+    param enable number 0
+    param delay time 13ns
+    param delay_at voltage 5.5V
+    param slow time 15ns
+    param slow_at voltage 4.5V
+    param quiet current 160uA
+    param uneasy current 1.4mA
+    param uneasy_drop voltage 2.1V
+    need decoupling VCC 100nF within 5mm
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees."
+    assumes "The resistance of its outputs is the highest guaranteed voltage divided by its current, 400 mV at 6 mA."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That an input takes the additional current when it is 2.1 V below the supply is an estimate."
+    assumes "That a signal may stand 0.5 V beyond the supply and ground is an estimate: the document names no voltage, only a current for the diodes that conduct from there on."
+    assumes "The supply at which it begins to work is an estimate, 0.85 times the lowest."
+    behavior "model/gate-banks/banks.c" { symbol gate; supply VCC on 3.82V off 3.38V }
+    rating { watts watts; theta-ja theta-ja; theta-jb theta-jb; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/sn74hct244.pdf"
+    }
+    footprint "TSSOP-20" {
+        dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -4.15mm 2.925mm
+        body 4.4mm x 6.5mm x 1.2mm color "#202020"
+    }
+    footprint "SOIC-20" {
+        dual 20 pitch 1.27mm span 9.3mm pad 2mm x 0.6mm rect
+        pin1 -6.15mm 5.715mm
+        body 7.5mm x 12.8mm x 2.65mm color "#202020"
+    }
+    body 4.4mm x 6.5mm x 1.2mm color "#202020"
+}

@@ -8,10 +8,14 @@
 #include "board.h"
 #include "stm32.h"
 
-/* The numbers with which the maker of this chip marks its own serial ports: computers know what to do
- * with them. A device that is sold needs numbers of its own (https://www.usb.org/getting-vendor-id). */
-#define VENDOR 0x0483
-#define PRODUCT 0x5740
+/* What the source does not tell with `usb-vendor` and `usb-product`: numbers for trials,
+ * https://pid.codes/1209/0001/ */
+#ifndef BOARD_CHIP_USB_VENDOR
+#define BOARD_CHIP_USB_VENDOR 0x1209
+#endif
+#ifndef BOARD_CHIP_USB_PRODUCT
+#define BOARD_CHIP_USB_PRODUCT 0x0001
+#endif
 
 #define USB_ 0x40005c00u
 #define EPR(n) (USB_ + 4 * (uint32_t)(n))
@@ -73,7 +77,9 @@ enum { TX_ADDR = 0, TX_COUNT = 2, RX_ADDR = 4, RX_COUNT = 6 };
 #define HIGH(half) ((half) >> 8)
 /* clang-format off */
 static const uint8_t device[] = {
-    18, 1, 0x00, 0x02, 2, 0, 0, PACKET, LOW(VENDOR), HIGH(VENDOR), LOW(PRODUCT), HIGH(PRODUCT), 0, 1, 0, 1, 2, 1,
+    18, 1, 0x00, 0x02, 2, 0, 0, PACKET,
+    LOW(BOARD_CHIP_USB_VENDOR), HIGH(BOARD_CHIP_USB_VENDOR), LOW(BOARD_CHIP_USB_PRODUCT), HIGH(BOARD_CHIP_USB_PRODUCT),
+    0, 1, 0, 1, 2, 1,
 };
 enum { CONFIG_BYTES = 67, NOTIFY_BYTES = 8 };
 static const uint8_t config[CONFIG_BYTES] = {

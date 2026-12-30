@@ -102,6 +102,9 @@ pub(crate) fn warm_part(d: &Design, arg: &Arg) -> Result<PartId, Diag> {
     Err(Diag::error("H007", format!("nobody knows the temperature of `{}`", d.parts[part].path)).at(&arg.span).help(help))
 }
 
+/// Seconds of which a promise may ask the mean: the steps of the simulation are an eighth of it.
+const MEANS: std::ops::RangeInclusive<f64> = 1e-3..=1.0;
+
 fn promise(n: &Syntax, span: &Span, d: &Design, sources: &impl Fn(&Span) -> String) -> Result<Promise, Diag> {
     let mut a = Args::new(n);
     let first = a.next(if n.head.text == "volts" || n.head.text == "frequency" { "a net" } else { "a part" })?;
@@ -130,9 +133,24 @@ fn promise(n: &Syntax, span: &Span, d: &Design, sources: &impl Fn(&Span) -> Stri
         }
     };
     let range = a.range(unit)?;
+    // volts TORQUE ..-1.2V mean of 27ms within 40ms
+    let of_volts = matches!(what, Promised::Volts { .. });
+    let mean_of = if of_volts && a.eat("mean") {
+        if !a.eat("of") {
+            return Err(Diag::error("E022", "the mean of what time?").at(span).help("`mean of 20ms`, such as one turn or one beat"));
+        }
+        let arg = a.peek().cloned();
+        let seconds = a.positive(Unit::Second)?;
+        if let Some(arg) = arg.filter(|_| !MEANS.contains(&seconds)) {
+            return Err(wrong(&arg, "a time from 1 ms to 1 s"));
+        }
+        Some(seconds)
+    } else {
+        None
+    };
     let within = if a.eat("within") { a.positive(Unit::Second)? } else { 0.0 };
     a.done()?;
-    Ok(Promise { what, range, within, text: sources(span), origin: Some(span.clone()) })
+    Ok(Promise { what, range, mean_of, within, text: sources(span), origin: Some(span.clone()) })
 }
 
 fn demand(n: &Syntax, span: &Span, d: &Design, sources: &impl Fn(&Span) -> String, diags: &mut Diags) -> Result<WhenActed, Diag> {

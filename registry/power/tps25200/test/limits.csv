@@ -1,0 +1,16 @@
+# Texas Instruments, SLVSCJ0F, revision F, MARCH 2014–REVISED JULY 2025
+part,what,pin,low,high,page
+Tps25200,absolute,OUT,-0.3V,7V,3
+Tps25200,operating,OUT,,,-
+Tps25200,absolute,ILIM,-0.3V,7V,3
+Tps25200,absolute,NFAULT,-0.3V,7V,3
+Tps25200,max,NFAULT,,10mA,4
+Tps25200,absolute,EN,-0.3V,7V,3
+Tps25200,absolute,IN,-0.3V,20V,3
+Tps25200,operating,IN,2.5V,6.5V,4
+Tps25200,amps,,,2.6A,4
+Tps25200,theta-ja,,,66.5C/W,4
+Tps25200,junction,,-40C,125C,4
+Tps25200,ambient,,-40C,125C,23
+Tps25200,esd-hbm,,,2000V,3
+Tps25200,watts,,,,-

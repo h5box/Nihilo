@@ -1,0 +1,16 @@
+# onsemi, BC817-16LT1/D, revision 19, September, 2026
+part,what,pin,low,high,page
+Bc81725lt1g,volts,,,45V,1
+Bc81725lt1g,amps,,,500mA,1
+Bc81725lt1g,gate,,,5.0V,1
+Bc81725lt1g,junction,,-65C,150C,1
+Bc81725lt1g,ambient,,,,-
+Bc81725lt1g,theta-ja,,,556C/W,1
+Bc81725lt1g,watts,,,225mW,1
+Bc81740lt1g,volts,,,45V,1
+Bc81740lt1g,amps,,,500mA,1
+Bc81740lt1g,gate,,,5.0V,1
+Bc81740lt1g,junction,,-65C,150C,1
+Bc81740lt1g,ambient,,,,-
+Bc81740lt1g,theta-ja,,,556C/W,1
+Bc81740lt1g,watts,,,225mW,1

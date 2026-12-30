@@ -1,0 +1,14 @@
+# Vishay General Semiconductor, 88387, revision 06-Feb-2026, 06-Feb-2026
+part,what,pin,low,high,page
+SM8S24AHE3_A/I,standoff,,,24.0V,2
+SM8S24AHE3_A/I,peak-amps,,,170A,2
+SM8S24AHE3_A/I,theta-ja,,,55C/W,2
+SM8S24AHE3_A/I,junction,,-55C,175C,1
+SM8S24AHE3_A/I,watts,,,,-
+SM8S24AHE3_A/I,ambient,,,,-
+SM8S33AHE3_A/I,standoff,,,33.0V,2
+SM8S33AHE3_A/I,peak-amps,,,124A,2
+SM8S33AHE3_A/I,theta-ja,,,55C/W,2
+SM8S33AHE3_A/I,junction,,-55C,175C,1
+SM8S33AHE3_A/I,watts,,,,-
+SM8S33AHE3_A/I,ambient,,,,-

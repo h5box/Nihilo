@@ -43,7 +43,7 @@ pub fn numbers(r: &Reading) -> Option<Vec<f64>> {
 
 /// The range of a number over all good boards, from its readings on the boards of
 /// [`at_high_edge`](super::spread::at_high_edge), or with 0 `factors` on a few of them.
-pub fn spread(action: &TestAction, readings: &[f64], factors: usize) -> Spread {
+pub fn spread(action: &TestAction, readings: &[f64], factors: usize, few: bool) -> Spread {
     let mut seen = Spread { low: f64::INFINITY, high: f64::NEG_INFINITY, top: Vec::new() };
     readings.iter().for_each(|v| seen.include(*v));
     if seen.low == seen.high {
@@ -62,7 +62,9 @@ pub fn spread(action: &TestAction, readings: &[f64], factors: usize) -> Spread {
         // How many pixels are lit depends on the digits, not on the sum of all effects.
         // The limits of what people see are wide anyway.
         TestAction::Operator { .. } => seen,
-        TestAction::Expect { .. } if factors == 0 => {
+        TestAction::Expect { .. } | TestAction::MeasureVolts { .. } | TestAction::MeasureSupplyAmps { .. }
+            if factors == 0 && (few || matches!(action, TestAction::Expect { .. })) =>
+        {
             let (middle, reach) = ((seen.low + seen.high) / 2.0, (seen.high - seen.low) / 2.0);
             Spread { low: middle - UNSEEN * reach, high: middle + UNSEEN * reach, top: Vec::new() }
         }
@@ -349,10 +351,10 @@ mod tests {
     #[test]
     fn few_boards_prove_less() {
         let said = TestAction::Expect { text: "V={}".into(), within_seconds: 1.0, numbers: Vec::new(), never: Vec::new() };
-        let few = spread(&said, &[4.9, 5.1, 5.0], 0);
+        let few = spread(&said, &[4.9, 5.1, 5.0], 0, false);
         assert!((few.low - 4.8).abs() < 1e-9 && (few.high - 5.2).abs() < 1e-9, "{few:?}");
         // A number that never changes stays part of the text.
-        let same = spread(&said, &[2.0, 2.0], 0);
+        let same = spread(&said, &[2.0, 2.0], 0, false);
         assert_eq!((same.low, same.high), (2.0, 2.0));
     }
 

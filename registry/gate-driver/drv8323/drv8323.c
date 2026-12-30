@@ -11,8 +11,10 @@
  * The buck converter of the DRV8323RS is in buck.h.
  *
  * Not in here: the temperature of the chip, and with it OTW and OTSD; the ripple of the
- * charge pump; the offset of the amplifiers, and so their calibration; that the DRV8353 waits another
- * 100 ns to 200 ns when current holds the phase up while the high side goes off (8.3.1.4.2). */
+ * charge pump; the trim with which the chip makes the offset of its amplifiers smaller, by itself or when CAL asks for
+ * it: how much is left the sheet does not tell but for the 4 mV of 7.5, which it measures with CAL high. So the offset
+ * stays what the package says, and a controller learns it; its drift of 10 uV/K; that the DRV8353 waits another 100 ns
+ * to 200 ns when current holds the phase up while the high side goes off (8.3.1.4.2). */
 #include "model/flying/flying.h"
 #include "model/ignored/ignored.h"
 #include "nh_model.h"
@@ -46,6 +48,7 @@
 /* 7.5. Typical values, or the only one there is. */
 #if HUNDRED
 #define PROPAGATION (200 * NH_NS)
+#define SETTLES (50 * NH_NS)
 #define RESET_LEAST (5 * NH_US)
 #define HOLD_SOURCE 50e-3
 #define HOLD_SINK 100e-3
@@ -61,6 +64,7 @@
 #define LOW_RAIL_LEAST 4.25
 #else
 #define PROPAGATION (150 * NH_NS)
+#define SETTLES (30 * NH_NS) /* tSET of the amplifiers for each V/V of gain: 0.15 us at 5, 1.2 us at 40 */
 #define RESET_LEAST (8 * NH_US)
 #define HOLD_SOURCE 10e-3
 #define HOLD_SINK 50e-3
@@ -96,6 +100,8 @@
 #define IDLE_LOOK (10 * NH_US)  /* also while all runs by its mean: that ends far below every limit */
 #define TOLD_LOOK (100 * NH_US) /* and while a timer tells the widths: each period looks at the currents by itself */
 #define WAKE_LOOK (50 * NH_US)
+/* A transistor that is switched on and still has so much across it: its phase has not moved yet. */
+#define MOVED 1.0
 /* So many periods alike make a phase one whose mean says all, for as long as its transistors drop less than
  * this share of what counts as an overcurrent: the ripple comes on top. */
 #define ALIKE 3
@@ -104,6 +110,14 @@
 #define FADED 1e-3       /* V there: without pulses a current falls within microseconds */
 #define MEAN_PAUSE NH_MS /* after an end for that reason */
 #define SAME (2 * NH_NS)
+/* Estimates: before the middle of the low side the current has to get into an amplifier, and firmware reads it then. */
+#define BEFORE_LOW (2 * NH_US)
+#define AFTER_LOW NH_US
+/* Whoever measures three phases with fewer converters does it for so long from the middle of the low side on, and while
+ * a phase runs by its edges its current goes on changing: an amplifier is looked at so often then. */
+#define MEASURED_FOR (2 * NH_US)
+#define FOLLOWS (200 * NH_NS)
+#define LONGEST_PAUSE (50 * NH_MS)
 
 enum { PHASES = 3, GATES = 6 }; /* gate 2 k is the high side of phase k, 2 k + 1 its low side */
 #if HUNDRED
@@ -165,6 +179,7 @@ static const int UP[GATES] = {ELEM_HA_UP_AMPS, ELEM_LA_UP_AMPS, ELEM_HB_UP_AMPS,
 static const int DOWN[GATES] = {ELEM_HA_DOWN_AMPS, ELEM_LA_DOWN_AMPS, ELEM_HB_DOWN_AMPS,
                                 ELEM_LB_DOWN_AMPS, ELEM_HC_DOWN_AMPS, ELEM_LC_DOWN_AMPS};
 static const int AMPLIFIER[PHASES] = {ELEM_SO_A_VOLTS, ELEM_SO_B_VOLTS, ELEM_SO_C_VOLTS};
+static const int OFFSET[PHASES] = {STIM_OFFSET_A, STIM_OFFSET_B, STIM_OFFSET_C};
 
 typedef enum { ASLEEP, WAKING, READY, CLOSING } mode;
 
@@ -201,6 +216,18 @@ typedef struct pulses {
      * in ps^2, that width, and the one of the next period. */
     nh_time began, summed, shown, width;
     double given;
+    double had;   /* ps for which the high side was wanted since then */
+    bool high_on; /* it is */
+    bool risen;   /* and has begun to be since the mean began */
+    /* ps for which the high side has still to be on when it is not wanted, or off when it is: what the coil has not
+     * had, or had too much, when a mean ended in the middle of a period. */
+    double owes;
+    nh_time paid;              /* it is right up to here */
+    bool pays;                 /* the gates are the other way round because of it */
+    bool late;                 /* and not all edges are those of the inputs until the next one */
+    nh_time low_at, every;     /* a middle of the low side, and from one to the next */
+    nh_time started;           /* the mean */
+    nh_time pause;             /* after it has ended so */
     bool told;                 /* the inputs say how wide their pulses are, and have no edges */
     nh_time low_off, low_back; /* then: when the low side goes next */
     nh_half how;
@@ -220,6 +247,7 @@ typedef struct driver {
     nh_time supply_low_at;   /* or NH_NEVER */
     double pump_volts;
     nh_time sense_since[PHASES];
+    nh_time settled[PHASES]; /* the next look at an amplifier for what an edge has made of the current, or NH_NEVER */
 
     change line[CHANGES]; /* inputs on their way through the chip */
     uint8_t first, count;
@@ -286,6 +314,10 @@ static void push(nh_part *p, int g, double up, double down) {
     nh_tune(p, DOWN[g], down);
 }
 
+static unsigned gain(const driver *d) {
+    return 5u << field(d, CSA, 6, 3);
+}
+
 static void end_mean(nh_part *p, driver *d, int k);
 static void look_at_mean(nh_part *p, driver *d, int k);
 
@@ -297,6 +329,7 @@ static void turn(nh_part *p, driver *d, int g, bool on, double amps) {
     x->low = false;
     x->since = nh_now(p);
     x->over_since = NH_NEVER;
+    d->settled[g / 2] = nh_now(p) + gain(d) * SETTLES;
     push(p, g, on ? amps : 0, on ? 0 : amps);
 }
 
@@ -428,11 +461,37 @@ static unsigned wanted(const driver *d) {
     return out;
 }
 
+static nh_time later(nh_time a, nh_time b) {
+    return a > b ? a : b;
+}
+
 static nh_time sooner(nh_time a, nh_time b) {
     return a < b ? a : b;
 }
 
 /* Moves one gate towards what is wanted. Returns when to look again. */
+/* The same with what a phase has to make up for. Around the middle of the low side firmware measures the current, for
+ * which the low side has to be on. Sets when that changes. */
+static unsigned driven(driver *d, nh_time now, nh_time *next) {
+    unsigned want = wanted(d);
+    for (int k = 0; k < PHASES; k++) {
+        pulses *u = &d->pulses[k];
+        u->pays = false;
+        if (u->owes == 0)
+            continue;
+        unsigned own = want >> 2 * k & 3, other = u->owes > 0 ? 2 : 1;
+        nh_time into = (now + 4 * u->every + BEFORE_LOW - u->low_at) % u->every;
+        bool measured = into < BEFORE_LOW + AFTER_LOW;
+        *next = sooner(*next, now + (measured ? BEFORE_LOW + AFTER_LOW : u->every) - into);
+        if (own != other || measured)
+            continue;
+        want ^= 3u << 2 * k;
+        u->pays = u->late = true;
+        *next = sooner(*next, now + (nh_time)(u->owes > 0 ? u->owes : -u->owes) + 1);
+    }
+    return want;
+}
+
 static nh_time advance(nh_part *p, driver *d, int g, bool want) {
     gate *x = &d->gates[g], *other = &d->gates[g ^ 1];
     nh_time now = nh_now(p), next = NH_NEVER;
@@ -443,7 +502,7 @@ static nh_time advance(nh_part *p, driver *d, int g, bool want) {
     if (x->on && !want)
         turn(p, d, g, false, sink_amps(d, g));
     if (!x->on && want) {
-        bool alone = pwm_mode(d) == INDEPENDENT;
+        bool alone = pwm_mode(d) == INDEPENDENT && !d->pulses[g / 2].late;
         if (alone || (is_low(p, d, g ^ 1) && now >= other->low_since + dead_time(d))) {
             turn(p, d, g, true, source_amps(d, g));
             if (!alone) { /* what couples into the other gate while the phase moves is taken away */
@@ -530,31 +589,71 @@ static void watch_shunts(nh_part *p, driver *d) {
     }
 }
 
-/* SO falls when current flows from SP to SN: figure 8-27. */
-static void amplify(nh_part *p, driver *d) {
-    d->fades = false;
-    double reference = nh_volts(p, PIN_VREF), gain = 5 << field(d, CSA, 6, 3);
-    double middle = d->reg[CSA] & VREF_DIV ? reference / 2 : reference - 0.3;
-    bool shorted = HAS_CAL && nh_level(p, PIN_CAL);
-    for (int k = 0; k < PHASES; k++) {
-        bool own = shorted || field(d, CSA, 4 - k, 1);
-        bool across = d->reg[CSA] & CSA_FET;
-        const pulses *u = &d->pulses[k];
-        double in = own || (across && !d->gates[2 * k + 1].on)
-                        ? 0
-                        : nh_volts(p, across ? SWITCH_NODE[k] : SENSE_P[k]) - nh_volts(p, SENSE_N[k]);
-        if (u->mean && !own)
-            in = !d->pulses[k].low_on ? 0 : u->now.source + (across ? u->now.drop[1] : 0);
-        double out = middle - gain * in;
-        d->fades |= !u->mean && (gain * in > FADED || gain * in < -FADED);
-        out = out < 0 ? 0 : out > reference ? reference : out;
-        /* Nobody sees less, and what the supply does by microvolts would have it settle anew each time. */
-        double change = out - d->out_volts[k];
-        if (change < OUT_STEP && change > -OUT_STEP)
-            continue;
+/* SO falls when current flows from SP to SN: figure 8-27. Returns what is at the input times the gain, 0 where the mean
+ * of the pulses tells it. */
+static double amplify_one(nh_part *p, driver *d, int k) {
+    double reference = nh_volts(p, PIN_VREF);
+    bool all = HAS_CAL && nh_level(p, PIN_CAL), any = all || field(d, CSA, 2, 7);
+    bool own = all || field(d, CSA, 4 - k, 1);
+    /* 8.3.4.3: whoever calibrates one finds all of them about half of VREF, and that one with a gain of 40. */
+    double middle = d->reg[CSA] & VREF_DIV || (any && !HUNDRED) ? reference / 2 : reference - 0.3;
+    double times = own && !HUNDRED ? 40 : gain(d);
+    bool across = d->reg[CSA] & CSA_FET;
+    const pulses *u = &d->pulses[k];
+    double in = own || (across && !d->gates[2 * k + 1].on)
+                    ? 0
+                    : nh_volts(p, across ? SWITCH_NODE[k] : SENSE_P[k]) - nh_volts(p, SENSE_N[k]);
+    if (u->mean && !own)
+        in = !u->low_on ? 0 : u->now.source + (across ? u->now.drop[1] : 0);
+    in *= times;
+    double out = middle - in - times * nh_stimulus(p, OFFSET[k]);
+    out = out < 0 ? 0 : out > reference ? reference : out;
+    /* Nobody sees less, and what the supply does by microvolts would have it settle anew each time. */
+    double change = out - d->out_volts[k];
+    if (change >= OUT_STEP || change <= -OUT_STEP) {
         d->out_volts[k] = out;
         nh_tune(p, AMPLIFIER[k], out);
     }
+    return u->mean ? 0 : in;
+}
+
+static void amplify(nh_part *p, driver *d) {
+    d->fades = false;
+    for (int k = 0; k < PHASES; k++) {
+        double in = amplify_one(p, d, k);
+        d->fades |= in > FADED || in < -FADED;
+    }
+}
+
+/* When an amplifier is looked at next while the low side is on, for whoever measures around the middle of it. */
+static nh_time around_the_middle(const driver *d, int k, nh_time now) {
+    const pulses *u = &d->pulses[k];
+    if (!d->gates[2 * k + 1].on || u->period <= MEASURED_FOR)
+        return NH_NEVER;
+    nh_time middle = u->middle + u->period / 2;
+    if (now < middle)
+        return middle;
+    nh_time into = (now - middle) % u->period;
+    return now + (into < MEASURED_FOR ? FOLLOWS : u->period - into);
+}
+
+/* A pulse may be shorter than LOOK, and whoever samples in it finds what is there: an amplifier is looked at once more
+ * when it has settled after an edge. While the phase has still to go where the edge sends it, or the other transistor
+ * is about to be switched on, that is later. */
+static nh_time after_edge(nh_part *p, driver *d, int k) {
+    nh_time now = nh_now(p);
+    if (d->pulses[k].mean)
+        d->settled[k] = NH_NEVER;
+    if (d->settled[k] > now)
+        return d->settled[k];
+    bool on_its_way = !halted(d, k) && !d->gates[2 * k].on && !d->gates[2 * k + 1].on && wanted(d) >> 2 * k & 3;
+    for (int g = 2 * k; g < 2 * k + 2; g++) {
+        const gate *x = &d->gates[g];
+        on_its_way |= x->driving && (x->on ? drop(p, d, g) > MOVED : !x->low && gate_volts(p, g) > GATE_IS_OFF);
+    }
+    if (!on_its_way)
+        amplify_one(p, d, k);
+    return d->settled[k] = on_its_way ? now + gain(d) * SETTLES : around_the_middle(d, k, now);
 }
 
 /* The pump gives 11 V above VM (10.5 V above VDRAIN), or twice VM less 1.5 V above ground: 8.3.1.3 and,
@@ -849,13 +948,15 @@ static bool is_near_a_limit(const driver *d, const pulses *u) {
 
 static void sum_up(pulses *u, nh_time now) {
     u->given += (double)u->shown * (double)(now - u->summed);
+    u->had += u->high_on ? (double)(now - u->summed) : 0;
     u->summed = now;
 }
 
 /* From the middle of the low side on, or from where the mean begins. */
 static void count_anew(pulses *u, nh_time now, nh_time width) {
     u->began = u->summed = now;
-    u->given = 0;
+    u->given = u->had = 0;
+    u->risen = false;
     u->shown = width;
 }
 
@@ -875,13 +976,40 @@ static bool tell_late(nh_part *p, driver *d, int k, nh_time width) {
         double all = (double)width + owed / (double)(end - now);
         late = all > 0 ? (nh_time)all : 0;
     }
-    /* What no pulse can make up for within this period is left out. */
-    if (late != width && tell(p, d, k, late)) {
-        u->shown = late;
-        return true;
-    }
-    u->shown = width;
-    return tell(p, d, k, width);
+    u->shown = late;
+    return tell(p, d, k, late);
+}
+
+/* The mean ends while the pulses go on. Until now it held the width before, and has given another share of this period
+ * than the pulses would have; it may be more than any width of the rest makes up for. The edges do, as soon as they
+ * can: left out, it was up to 2 V over a period. */
+static void break_off(nh_part *p, driver *d, int k) {
+    pulses *u = &d->pulses[k];
+    nh_time now = nh_now(p);
+    sum_up(u, now);
+    double late = (double)(gap(d, k, 1) - u->gap);
+    double given = (u->given - late * (double)(now - u->began)) / (double)u->period;
+    double owes = u->had - (u->risen ? late : 0) - given;
+    end_mean(p, d, k);
+    if (owes < SAME && owes > -SAME)
+        return;
+    u->owes = owes;
+    u->paid = now;
+    /* Widths that jump about are not worth a mean. */
+    u->pause = u->pause && now - u->started < 10 * u->pause ? 2 * u->pause : MEAN_PAUSE;
+    u->pause = u->pause < LONGEST_PAUSE ? u->pause : LONGEST_PAUSE;
+    u->not_before = now + u->pause;
+}
+
+/* What has been made up for since the last time. */
+static void pay(driver *d, int k, nh_time now) {
+    pulses *u = &d->pulses[k];
+    double dt = (double)(now - u->paid);
+    u->paid = now;
+    if (halted(d, k) || (!(wanted(d) >> 2 * k & 3) && now > later(u->fell, u->low_fell) + u->period))
+        u->owes = 0;
+    if (u->pays)
+        u->owes = u->owes > dt ? u->owes - dt : u->owes < -dt ? u->owes + dt : 0;
 }
 
 static void look_at_mean(nh_part *p, driver *d, int k) {
@@ -892,6 +1020,7 @@ static void look_at_mean(nh_part *p, driver *d, int k) {
     if (still && !is_near_a_limit(d, u))
         return;
     u->not_before = nh_now(p) + MEAN_PAUSE;
+    /* Nothing is made up for: a gate that is held against its input would hide a short circuit from the chip. */
     end_mean(p, d, k);
 }
 
@@ -918,6 +1047,9 @@ static void begin_mean(nh_part *p, driver *d, int k) {
         return;
     }
     u->mean = true;
+    u->started = nh_now(p);
+    u->low_at = u->middle + u->period / 2;
+    u->every = u->period;
     count_anew(u, nh_now(p), 2 * (u->middle - u->rose));
     for (int g = high; g <= low; g++) {
         d->gates[g].on = d->gates[g].driving = false;
@@ -1004,7 +1136,16 @@ static bool goes_on(driver *d, int k, nh_time now) {
 static void follow(nh_part *p, driver *d, int k, unsigned was, unsigned want) {
     pulses *u = &d->pulses[k];
     nh_time now = nh_now(p), width;
+    if (u->mean) {
+        sum_up(u, now);
+        u->low_at = u->middle + u->period / 2;
+        u->every = u->period;
+    }
+    u->risen |= want & ~was & 1;
+    u->high_on = want & 1;
     u->low_on = want & 2;
+    if (u->owes == 0)
+        u->late = false;
     if (was & ~want & 2)
         u->low_fell = now;
     if (want & ~was & 1) {
@@ -1023,8 +1164,8 @@ static void follow(nh_part *p, driver *d, int k, unsigned was, unsigned want) {
             return;
         width = u->middle > now ? 2 * (u->middle - now) : 0;
         if (u->mean && !tell_late(p, d, k, width))
-            end_mean(p, d, k);
-        else if (!u->mean && now >= u->not_before && u->took[0] && u->took[1])
+            break_off(p, d, k);
+        else if (!u->mean && u->owes == 0 && now >= u->not_before && u->took[0] && u->took[1])
             u->next = now + width / 2;
     }
     if (was & ~want & 1) {
@@ -1042,14 +1183,16 @@ static void follow(nh_part *p, driver *d, int k, unsigned was, unsigned want) {
         else
             alike = false;
         if (!alike) {
+            if (u->mean)
+                break_off(p, d, k);
             /* Whichever of the two it is that keeps its place. */
             u->period = u->turn ? apart : u->low_apart;
             u->turn = !u->turn;
             u->middle = middle;
         }
         u->steady = alike ? (uint8_t)(u->steady + (u->steady < ALIKE)) : 0;
-        if (u->mean && (!alike || !tell_late(p, d, k, now - u->rose)))
-            end_mean(p, d, k);
+        if (u->mean && !tell_late(p, d, k, now - u->rose))
+            break_off(p, d, k);
         /* What the ripple adds is zero in the middle of the low side; it is looked at just before. */
         if (u->mean) {
             u->next = look_before_low(u);
@@ -1069,9 +1212,26 @@ static nh_time pulses_over(const driver *d, int k) {
     return (low_last ? u->low_fell : u->fell) + u->gap + SAME;
 }
 
+/* When it is plain without an edge that the mean gives something else than the pulse, or NH_NEVER: the high side has
+ * been on for so long behind the middle that the two halves are not alike, see follow(), or it is off for so long that
+ * even a pulse that began now would be less than what the mean has given since the middle of the low side. */
+static nh_time ends_by(const pulses *u) {
+    if (!u->mean || u->told)
+        return NH_NEVER;
+    if (u->high_on)
+        return u->middle > u->rose ? 2 * u->middle - u->rose + u->period / 16 : NH_NEVER;
+    nh_time next = u->middle + u->period; /* `middle` is that of the last pulse until this one begins */
+    if (u->risen || next <= u->began)
+        return NH_NEVER;
+    return u->began + 2 * u->period * (next - u->began) / (2 * u->period + u->shown) + SAME;
+}
+
 static nh_time run_gates(nh_part *p, driver *d) {
     nh_time now = nh_now(p), next = d->look_at;
     bool news = false;
+    for (int k = 0; k < PHASES; k++)
+        if (d->pulses[k].owes != 0)
+            pay(d, k, now);
     while (d->count && d->line[d->first].at <= now) {
         unsigned was = wanted(d);
         d->inputs = d->line[d->first].inputs;
@@ -1088,11 +1248,15 @@ static nh_time run_gates(nh_part *p, driver *d) {
             hear(p, d, k), news = true;
         news |= goes_on(d, k, now);
         nh_time over = u->mean && !u->told ? pulses_over(d, k) : NH_NEVER;
-        if (now >= over || (u->mean && now > u->middle + 2 * u->period)) {
+        if (now >= over) {
             end_mean(p, d, k); /* no more pulses */
             over = NH_NEVER;
+        } else if (u->mean && now > u->middle + 2 * u->period) {
+            u->told ? end_mean(p, d, k) : break_off(p, d, k); /* one side stays on */
         }
-        next = sooner(next, over);
+        if (now >= ends_by(u))
+            break_off(p, d, k);
+        next = sooner(next, sooner(over, ends_by(u)));
         if (u->next <= now) {
             u->next = u->told ? u->next + u->period : NH_NEVER;
             u->middle += u->told ? u->period : 0;
@@ -1116,7 +1280,7 @@ static nh_time run_gates(nh_part *p, driver *d) {
         amplify(p, d);
     if (d->retry_at <= now)
         clear_faults(p, d);
-    unsigned want = wanted(d);
+    unsigned want = driven(d, now, &next);
     /* First whatever goes off. */
     for (int off = 1; off >= 0; off--)
         for (int g = 0; g < GATES; g++)
@@ -1124,6 +1288,8 @@ static nh_time run_gates(nh_part *p, driver *d) {
                 next = sooner(next, advance(p, d, g, !off));
     if (d->count)
         next = sooner(next, d->line[d->first].at);
+    for (int k = 0; k < PHASES; k++)
+        next = sooner(next, after_edge(p, d, k));
     next = sooner(next, d->look_at); /* it may have become sooner */
     return sooner(next, d->retry_at);
 }
@@ -1312,6 +1478,8 @@ static void power(nh_part *p, void *state, bool on) {
 #endif
     d->low_at = nh_now(p);
     d->retry_at = d->supply_low_at = NH_NEVER;
+    for (int k = 0; k < PHASES; k++)
+        d->settled[k] = NH_NEVER;
     enter(p, d, ASLEEP, NH_NEVER);
     d->next = NH_NEVER;
     rest(p, d);

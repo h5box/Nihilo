@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "500 uohm, 1 %, 9 W, 3920-H1.27"
+
+// Written by tools/parts from the tables that were read from its datasheet: Bourns, 06/20.
+part Css2h3920 {
+    class resistor
+    brief "CSS2H-3920R-L500F, 500 uohm, 1 %, 9 W, 3920-H1.27"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Left out: that a piece is off by up to 1 % at 25 C, and by up to 100 ppm more for each degree, one way or the other."
+    assumes "`watts` holds up to 70 C at its terminals; from there it falls to nothing at 170 C."
+    assumes "It bears 45 W for 5 s."
+    model {
+        resistor r A B ohms 500uohm
+    }
+    rating { watts 9W; ambient -55C..170C }
+    source {
+        maker "Bourns"; mpn "CSS2H-3920R-L500F"; lcsc "C4306358"
+        cpl 0deg guessed
+        price 0.6459USD; price 0.5246USD from 10; price 0.4656USD from 30
+        price 0.4065USD from 100; price 0.3705USD from 500; price 0.3525USD from 1000
+        as-of "2026-12-09"; datasheet "https://static.chipdip.ru/lib/305/DOC012305292.pdf"
+    }
+    footprint "3920-H1.27" {
+        dual 2 pitch 1mm span 8.3mm pad 2.7mm x 6.2mm rect
+        pin1 -6mm 0mm
+    }
+    body 10mm x 5.2mm x 1.37mm color "#1c1c20"
+}

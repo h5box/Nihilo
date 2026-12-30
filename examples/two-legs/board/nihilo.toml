@@ -1,0 +1,4 @@
+[device]
+name = "walker-board"
+version = "0.1.0"
+firmware = ["fw/main.c"]

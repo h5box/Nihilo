@@ -1,0 +1,6 @@
+part,pad,name,kind
+Lmt84,1,GND,ground
+Lmt84,2,GND,ground
+Lmt84,5,GND,ground
+Lmt84,3,OUT,analog
+Lmt84,4,VDD,power-in

@@ -37,6 +37,7 @@ impl Chip {
     fn symbol(&self) -> &'static str {
         match self.core {
             Core::M0Plus => "-Wa,-defsym,SMALL=1",
+            Core::M3 => "-Wa,-defsym,PLAIN=1",
             Core::M4F => "-Wa,-defsym,LARGE=1",
             Core::M33 => "-Wa,-defsym,LATER=1",
         }
@@ -44,6 +45,7 @@ impl Chip {
     fn isa(&self) -> &'static str {
         match self.core {
             Core::M0Plus => "cortex-m0plus",
+            Core::M3 => "cortex-m3",
             Core::M4F => "cortex-m4",
             Core::M33 => "cortex-m33",
         }
@@ -51,6 +53,7 @@ impl Chip {
 }
 const M4: Chip = Chip { core: Core::M4F, target: "thumbv7em-none-eabihf", cpu: "cortex-m4" };
 const M0: Chip = Chip { core: Core::M0Plus, target: "thumbv6m-none-eabi", cpu: "cortex-m0" };
+const M3: Chip = Chip { core: Core::M3, target: "thumbv7m-none-eabi", cpu: "cortex-m3" };
 const M33: Chip = Chip { core: Core::M33, target: "thumbv8m.main-none-eabihf", cpu: "cortex-m33" };
 
 /// An instruction as it is written, the first half in the upper bits of a long one.
@@ -661,6 +664,11 @@ fn large_core() {
 }
 
 #[test]
+fn large_core_without_float() {
+    compare(&M3, "steps-m3", 1, 20_000);
+}
+
+#[test]
 fn later_core() {
     compare(&M33, "steps-m33", 1, 20_000);
 }
@@ -674,6 +682,7 @@ fn campaign() {
     for seed in from.parse::<u64>().unwrap()..to.parse().unwrap() {
         compare(&M4, "steps-campaign-m4", seed, 40_000);
         compare(&M33, "steps-campaign-m33", seed, 40_000);
+        compare(&M3, "steps-campaign-m3", seed, 40_000);
         compare(&M0, "steps-campaign-m0", seed, 10_000);
     }
 }

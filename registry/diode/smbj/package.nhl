@@ -9,8 +9,9 @@ part Smbj14a {
     // Written from the protected line to ground: `V12 -- tvs: Smbj14a -- GND`.
     through K A
     // Reverse: the highest breakdown of the table, 17.2 V, and the slope that meets the guaranteed 23.2 V at
-    // 25.86 A. Forward: 3.5 V at 25 A at most. The document has no capacitance: 1 nF is an estimate.
-    model { diode d A K is 1.74e-11A n 1.36 rs 0.1ohm cj 1nF bv 17.2V rbv 0.232ohm }
+    // 25.86 A. Forward: 3.5 V at 25 A at most. Capacitance read off figure 4
+    // on page 4, at stand-off, 14 V, and 1 MHz: 0.3 nF. At 0 V it is 1 nF.
+    model { diode d A K is 1.74e-11A n 1.36 rs 0.1ohm cj 300pF bv 17.2V rbv 0.232ohm }
     rating { standoff 14V; peak-amps 25.86A; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
     source {
         maker "R+O"; mpn "SMBJ14A"; lcsc "C49066945"

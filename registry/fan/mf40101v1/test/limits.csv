@@ -1,0 +1,6 @@
+# Sunon, D04111130G-01, revision 1, 05.07.2021
+part,what,pin,low,high,page
+Mf40101v1,operating,PLUS,,,-
+Mf40101v1,volts,,,13.8V,3
+Mf40101v1,amps,,,59mA,3
+Mf40101v1,ambient,,-10C,70C,3

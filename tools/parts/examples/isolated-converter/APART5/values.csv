@@ -1,0 +1,16 @@
+part,item,least,typical,most,condition,page
+all,outputs,-,1x,-,-,1
+all,output_voltage,-,5V,-,output=first,2
+all,regulated,-,no,-,-,1
+all,load_least,-,10%,-,-,2
+all,load_regulation,-,5%,10%,load=10%..100%,2
+all,line_regulation,-,-,1.2%,-,2
+all,efficiency,-,84%,-,load=100%,2
+all,free_current,-,6mA,-,-,2
+all,ripple,-,30mV,75mV,-,2
+all,load_capacitance,-,-,2400uF,-,2
+all,short,-,lasting,-,-,2
+all,isolation,1500V,-,-,-,3
+all,isolation_ohms,1Gohm,-,-,-,3
+all,isolation_capacitance,-,20pF,-,-,3
+all,case_rise,-,25C,-,-,3

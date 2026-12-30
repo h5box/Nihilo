@@ -90,6 +90,10 @@ static bool small(const nh_cortex_chip *k) {
     return k->kind == NH_CORTEX_M0PLUS;
 }
 
+static bool has_float(const nh_cortex_chip *k) {
+    return k->kind != NH_CORTEX_M0PLUS && k->kind != NH_CORTEX_M3;
+}
+
 static uint32_t tail_chain(const nh_cortex_chip *k) {
     return small(k) ? TAIL_CHAIN_M0PLUS : TAIL_CHAIN_M4;
 }
@@ -375,13 +379,13 @@ static void cyccnt_set(nh_part *p, nh_cortex *c, uint32_t value) {
 static bool float_on(const nh_cortex_chip *k, const nh_cortex *c) {
     uint32_t first = c->cpacr >> 20 & 3, second = c->cpacr >> 22 & 3;
     bool user = c->control & NPRIV && !c->ipsr;
-    return !small(k) && (first == 3 || (first == 1 && !user)) && (first == second || later(k));
+    return has_float(k) && (first == 3 || (first == 1 && !user)) && (first == second || later(k));
 }
 
 static void float_ready(const nh_cortex_chip *k, nh_cortex *c) {
     bool on = float_on(k, c);
     uint32_t used = FPCA | (secure(k) ? SFPA : 0);
-    c->cpu.no_float = !small(k) && (!on || c->fpccr & LSPACT || ((c->control & used) != used && c->fpccr & ASPEN));
+    c->cpu.no_float = has_float(k) && (!on || c->fpccr & LSPACT || ((c->control & used) != used && c->fpccr & ASPEN));
 }
 
 static void float_store(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t at) {
@@ -406,7 +410,7 @@ static void set_apsr(const nh_cortex_chip *k, nh_cortex *c, uint32_t value) {
     f[NH_FLAG_C] = value >> 29 & 1;
     f[NH_FLAG_V] = value >> 28 & 1;
     f[NH_FLAG_Q] = small(k) ? 0 : value >> 27 & 1;
-    f[NH_FLAG_GE] = small(k) ? 0 : value >> 16 & 0xf;
+    f[NH_FLAG_GE] = !has_float(k) ? 0 : value >> 16 & 0xf;
 }
 
 /* -------------------------------------------------------------- the stack */
@@ -815,7 +819,7 @@ static void msr(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t to, 
     } else if (to == 20) {
         bool was = on_psp(c);
         /* v8-M lets a handler write SPSEL, which selects nothing before it returns. */
-        uint32_t can = NPRIV | (c->ipsr && !later(k) ? 0 : SPSEL) | (small(k) ? 0 : FPCA) | (secure(k) ? SFPA : 0);
+        uint32_t can = NPRIV | (c->ipsr && !later(k) ? 0 : SPSEL) | (has_float(k) ? FPCA : 0) | (secure(k) ? SFPA : 0);
         c->control = (c->control & ~can) | (value & can);
         if (on_psp(c) != was)
             swap_sp(c);
@@ -1185,6 +1189,11 @@ static bool of_no_line(const nh_cortex_chip *k, uint32_t reg) {
     return !small(k) && (bits || (reg >= 0x400 + (uint32_t)k->irqs && reg < 0x5f0));
 }
 
+/* Registers of the unit for floating point, on a core without one; and ACTLR, which came to the M3 with r2p0. */
+static bool of_float(const nh_cortex_chip *k, uint32_t reg) {
+    return !has_float(k) && (reg == 0x008 || reg == 0xd88 || (reg >= 0xf34 && reg <= 0xf48));
+}
+
 /* Which of the system handlers this core has. */
 static bool has_handler(const nh_cortex_chip *k, int n) {
     if (n >= NH_CORTEX_IRQ0)
@@ -1214,8 +1223,8 @@ static uint32_t scs_read(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint
         return mpu_read(p, k, c, reg);
     bool large = !small(k);
     switch (reg) {
-    case 0xd00: /* r0p1 of the first two */
-        return later(k) ? k->cpuid : large ? 0x410fc241 : 0x410cc601;
+    case 0xd00: /* r0p1, but r1p1 of the M3 */
+        return later(k) ? k->cpuid : !large ? 0x410cc601 : has_float(k) ? 0x410fc241 : 0x411fc231;
     case 0xd04:
         return icsr(k, c);
     case 0xd08:
@@ -1231,7 +1240,7 @@ static uint32_t scs_read(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint
     case 0xdf0: /* DHCSR: no debugger */
         return 0;
     }
-    if (!large)
+    if (!large || of_float(k, reg))
         return unknown(p, SCS + reg, "a read of");
     switch (reg) {
     case 0x004:
@@ -1340,7 +1349,7 @@ static void scs_write(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_
         }
         return;
     }
-    if (!large) {
+    if (!large || of_float(k, reg)) {
         unknown(p, SCS + reg, "a write to");
         return;
     }
@@ -1531,9 +1540,10 @@ void nh_cortex_reset(nh_part *p, const nh_cortex_chip *k, void *state, nh_time d
     memcpy(c->line, old.line, sizeof c->line);
     memcpy(c->pending, old.line, sizeof c->line);
 
-    c->ccr = STKALIGN | (later(k) ? NONBASETHRDENA : 0);
+    /* PM0056 of ST, 4.4.7: the M3 of release r1p1 begins with stacks that are aligned to 4 bytes. */
+    c->ccr = (k->kind == NH_CORTEX_M3 ? 0 : STKALIGN) | (later(k) ? NONBASETHRDENA : 0);
     c->cpu.traps = 0;
-    c->fpccr = small(k) ? 0 : ASPEN | LSPEN | (secure(k) ? BIT(2) : 0);
+    c->fpccr = !has_float(k) ? 0 : ASPEN | LSPEN | (secure(k) ? BIT(2) : 0);
     c->tick_ctrl = k->systick_divider ? 0 : CLKSOURCE;
     c->cpu.x[14] = ~0u;
     c->vtor = k->vectors;

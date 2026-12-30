@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "5 V stand-off, clamps 12 A at 14 V, SOD323"
+
+// Written by tools/parts from the tables that were read from its datasheet: Nexperia, PESD5V0S1BA, revision 6, 26 April
+// 2024.
+part Pesd5v0s1ba {
+    class diode
+    brief "PESD5V0S1BA,115, 5 V stand-off, clamps 12 A at 14 V, SOD323"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 14 V at 12 A."
+    assumes "The document has no forward voltage: 0.8 V at 10 mA are an estimate."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    model {
+        diode up m1 P is 8.7e-14A n 1.2 rs 125mohm cj 70pF bv 8.8V rbv 224mohm
+        diode down m1 N is 8.7e-14A n 1.2 rs 125mohm cj 70pF bv 8.8V rbv 224mohm
+    }
+    rating { peak-amps 12A; junction ..150C; ambient ..150C; esd-hbm 10kV; esd-contact 30kV; standoff 5V }
+    source {
+        maker "Nexperia"; mpn "PESD5V0S1BA,115"; lcsc "C19224"
+        cpl 0deg guessed
+        price 0.0858USD; price 0.0681USD from 50; price 0.0589USD from 150
+        price 0.0512USD from 500; price 0.0486USD from 3000; price 0.0468USD from 6000
+        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/dd1aa251f61f8aba7aba621165608b08.pdf?productCode=C19224"
+    }
+    footprint "SOD323" {
+        dual 2 pitch 1mm span 2.2mm pad 0.6mm x 0.6mm rect
+        pin1 -1.9mm 0mm
+    }
+    body 1.7mm x 1.25mm x 1.1mm color "#202020"
+}

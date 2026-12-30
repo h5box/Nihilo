@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+CSS2H-3920R-L500F,watts,,-,9W,1
+all,amps,,-,-,-
+all,ambient,,-55C,170C,1
+CSS2H-3920R-1L00F,watts,,-,8W,1

@@ -1,0 +1,4 @@
+# Abracon LLC, 07-29-20
+part,what,pin,low,high,page
+ABM8-16.000MHZ-B2-T,ambient,,-20C,70C,1
+ABM8-25.000MHZ-B2-T,ambient,,-20C,70C,1

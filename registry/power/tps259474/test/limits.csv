@@ -25,3 +25,4 @@ Tps259474,esd-hbm,,,2kV,6
 Tps259474,ambient,,-40C,125C,65
 # only as Op Temp in the ordering table; recommended junction is -40..125 C (p. 7)
 Tps259474,watts,,,,-
+# The model, held against the document again on 28 December 2026: 28.2 mohm, thresholds, 4.4 uA, 73 uA and 428 uA, and the timer, page 9.

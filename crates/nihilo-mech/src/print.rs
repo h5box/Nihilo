@@ -48,6 +48,7 @@ pub fn how_to_print(name: &str) -> &'static str {
     match name {
         n if n == "lid" || n == "jig-clamp" || n.starts_with("lid-door") => "turned over",
         n if n.starts_with("button-") => "standing on the end that touches the button",
+        "stand" => "on its wide flat face, the slot up",
         _ => "as it lies in the file",
     }
 }

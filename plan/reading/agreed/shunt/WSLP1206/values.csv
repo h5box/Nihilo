@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+WSLP1206R0100FEA,resistance,-,10mohm,-,-,1
+all,tolerance,-1.0%,-,1.0%,-,1
+WSLP1206R0100FEA,drift,-75ppm/C,-,75ppm/C,-,2
+all,rated_temperature,-,70C,-,-,1
+all,rated_where,-,ambient,-,-,3
+all,derating_end,-,170C,-,-,3
+all,theta,-,-,-,-,-
+all,overload_watts,-,-,-,-,-
+all,overload_time,-,-,-,-,-
+all,pulse_energy,-,-,-,-,-
+all,inductance,0.5nH,-,5nH,-,1
+all,thermal_voltage,-,-,3uV/C,-,1
+WSLP12065L000FEA,resistance,-,5mohm,-,-,1
+WSLP12065L000FEA,drift,-110ppm/C,-,110ppm/C,-,2
+WSLP12066L000FEA,drift,-110ppm/C,-,110ppm/C,-,2
+WSLP12066L000FEA,resistance,-,6mohm,-,-,1

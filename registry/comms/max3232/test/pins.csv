@@ -1,0 +1,17 @@
+part,pad,name,kind
+Max3232,1,C1P,analog
+Max3232,2,VP,analog
+Max3232,3,C1N,analog
+Max3232,4,C2P,analog
+Max3232,5,C2N,analog
+Max3232,6,VN,analog
+Max3232,7,DOUT2,analog
+Max3232,8,RIN2,input
+Max3232,9,ROUT2,output
+Max3232,10,DIN2,input
+Max3232,11,DIN1,input
+Max3232,12,ROUT1,output
+Max3232,13,RIN1,input
+Max3232,14,DOUT1,analog
+Max3232,15,GND,ground
+Max3232,16,VCC,power-in
