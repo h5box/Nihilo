@@ -1,0 +1,10 @@
+- Edition SNAS660D (May 2021). Package Option Addendum pp. 34-35 (9-Nov-2025) lists Op temp -40 to 150 °C (matching TJ); p. 1 notes AEC-Q100 grade 1 ambient -40 to 125 °C.
+- `.A` plating variants in the Addendum are excluded per forms.md. M/N/L suffixes enable spread spectrum; `U` in `QUDSX` denotes non-wettable flanks (DSX0010C).
+- Abs max (p. 5): 42 V on VIN/EN/SYNC-MODE is limited to ≤100 ms at ≤1% duty cycle; SW allows -2 V / VIN+2 V for ≤200 ns at ≤0.01% duty cycle; nRESET abs max sink current is 8 mA (limits.csv max uses 1 mA VOL test current at VIN=13.5 V, p. 6).
+- Abs max (p. 5) has no TJ(max) row (only Tstg -40 to 150 °C), so junction_most is -; operating TJ is -40 to 150 °C.
+- output_capacitor (p. 21, Table 9-3): column header is "RECOMMENDED MINIMUM TOTAL OUTPUT CAPACITANCE" -> least=20 uF (vout=..4.2V, typical system requirements). Text on p. 20 also notes 10 uF min for stability, 40 uF for high performance, and 400 uF max before excessive startup current; Fig. 9-2 prints ≥20 uF (≤4.2 V).
+- boot_capacitor (p. 22, Table 9-5): column header is "MINIMUM VALUE" -> least=0.1 uF (text above calls Table 9-5 recommended values; Table 6-1 p. 4 and Figs. 9-2/9-3/9-12 print 100 nF / 0.1 uF without "min").
+- IFB (p. 8) prints "LM53600-Q1-ADJ, FB = 1 V" (typo for LM53600/01-Q1-ADJ); shared EC table.
+- Pin 5 is BIAS (power-in) on ADJ versions (AGND on fixed versions); Fig. 6-1 and Table 6-1 p. 4.
+- DSX0010A (pp. 42-43, WF step-cut), DSX0010C (pp. 45-46, non-WF), and DSX0010D (pp. 48-49, WF dimple) share identical outline and land pattern dimensions.
+- Recommended VOUT for ADJ is 3.3-6 V; Table 9-2 gives 6.8 uH for >4.2 V output and Table 9-3 gives 40 uF for >4.2 V output.
