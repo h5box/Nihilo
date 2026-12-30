@@ -8,4 +8,4 @@ address,https://www.ti.com/lit/ds/symlink/lsf0204.pdf,,,,,-
 sha256,06c40a136b3d0513f3e8812295a66eadaaa0da68ccc777d8406736895ad33c6b,,,,,-
 pages,36,,,,,-
 number,LSF0204PWR,TSSOP-14,-40C..125C,reel 2000,-,25
-number,LSF0204DPWR,TSSOP-14,-40C..125C,reel 2000,-,25
+number,LSF0204DPWR,TSSOP-14,-40C..125C,reel 2000,enable_active=low,25
