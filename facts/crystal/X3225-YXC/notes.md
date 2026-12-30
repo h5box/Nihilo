@@ -1,0 +1,8 @@
+- The PDF is a 1-page rasterized generic `Crystal Unit YSX321SL` sheet (no doc number, revision, or printed date; metadata ModDate 2025-05-08); it does not print `X322516MLB4SI` or an order-code key.
+- `frequency` (16 MHz) is taken from order number `X322516MLB4SI` (within printed range 8~64MHz); `esr` (50 ohm Max) uses the 16~31MHz row.
+- `load` is `-` because the table prints `10pF, 20pF, or specify` with no order-code key to identify `X322516MLB4SI`.
+- `tolerance` prints `±10ppm, ±20ppm, or specify` at 25C with no order-code key; recorded `-20..20` ppm as the widest printed standard tolerance.
+- `stability` (`f_tem`) prints `±20ppm, or specify` (recorded `-20..20` ppm); `ambient` (`T_use`) prints `-40~+85C or specify`.
+- `aging` prints `±3ppm/year Max` at 25C; per forms.md rule 1.4 (`±` omitted before `Max`), recorded `most=3` ppm.
+- `drive` prints `10~200uW Max (100uW typical)`; recorded `typical=100`, `most=200` uW per forms.md (`typical` and `most`).
+- `case.csv` uses the 3.20 mm side as `across` and 2.50 mm as `along`; Bottom View prints only gaps (1.2 mm across, 0.7 mm along), and Suggested Layout prints 1.4 x 1.2 mm pads with 0.8 mm across gap and 0.5 mm along gap.

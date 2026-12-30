@@ -1,0 +1,9 @@
+- Page 1 footer displays `Rev. 1.60` / `August 04, 2018` (PDF text layer also contains hidden `Rev. 1.00 PB August 04, 2018`, not visible on rendered page).
+- Selection table on page 1 prints `HT7318`..`HT7350` without `-A`; both `SOT89` and `TO92` carry marking `73xx-A` with no separate order-number suffix. `SOT89` (listed first on pages 1 and 2) is used in `source.csv` and `case.csv`.
+- Pin Description on page 2 and Outline Dimensions on page 8 describe a 3-pin SOT89 (`1 GND`, `2 VIN`, `3 VOUT`) without assigning a pin number or function to the top tab; `tab_width` records dimension B (`1.35..1.83 mm`).
+- In SOT89 dimensions (p. 8): `span` is E (`3.94..4.40 mm`), `body_across` is C (`2.29..2.70 mm`), `body_along` is A (`4.40..4.70 mm`), `lead_length` is flat protruding lead D (`0.80..1.20 mm`), and `lead_width` is outer leads F (`0.36..0.48 mm`; center lead G is `0.44..0.56 mm`). No tab protrusion length or land pattern is given.
+- Absolute Maximum Ratings (p. 2) specify Supply Voltage (`VSS-0.3V` to `VSS+14V`) and Power Consumption (`500mW` for both TO92 and SOT89), with no VOUT rating, junction temperature, theta-ja, or ESD rating.
+- Operating VIN characteristics rows (pp. 4-5) give max `12V` only; line regulation test ranges are `4.3V..12V` (HT7333) and `6.0V..12.0V` (HT7350).
+- Dropout (`90 mV` HT7333, `60 mV` HT7350) is measured at `IOUT=40 mA`, with criterion VOUT inside target ±2%; load regulation uses `1..80 mA` (HT7333) vs `1..100 mA` (HT7350).
+- Temperature coefficient is `±0.7 mV/°C` typ (at `40 mA` for HT7333, `80 mA` for HT7350). Application circuit (p. 5) shows C1 = C2 = `10 uF`.
+- Note: `HT7333` and `HT7350` have no enable pin, no UVLO, no current-limit number (only `IOUT(MAX)` = `250 mA` min), and no shutdown/reverse-current specification.

@@ -1,0 +1,8 @@
+- Revision is printed as `V22` in the page footers (stripped to `22` per forms.md); no document number or date is printed anywhere in the PDF (metadata title/date belong to a reused template).
+- Page 4 absolute maximum ratings prints `Vout` voltage as `Vss-0.3 ~ Vout+0.3 V`, an apparent misprint for `Vin+0.3 V`; copied as printed (`over-supply Vout` = `0.3V`, `counts_from` = `Vout`).
+- Page 4 lists `TOpr` (`-40 ~ +85 C`, operating ambient temperature) inside the absolute maximum ratings table; there is no separate recommended operating conditions table or Op Temp column in the page 2 ordering table.
+- ME6206A33 electrical table (page 6) gives quiescent current `ISS` as `9 uA` typ / `15 uA` max, whereas the page 1 headline and page 2 summary give `8.0 uA` / `8 uA`; page 6 table values are used.
+- ME6206A33 prints both `Ilimit` (`500 mA` typ) and a lower foldback `Ishort` (`30 mA` typ / `60 mA` max) on page 7.
+- `ME6206A33M3G` uses `SOT23-3` (suffix `M3`, page 12, `Pd=0.54 W`, `thetaJA=230 C/W`), distinct from `SOT23` (suffix `X`, page 14, `Pd=0.38 W`, `thetaJA=328 C/W`); no recommended land pattern is given.
+- `ME6206A21M3G` appears in full in the curve titles on pages 8–11 (not in the page 2 ordering table) and is included in `source.csv` as an `SOT23-3` orderable number.
+- No minimum operating `Vin`, ESD rating, thermal shutdown, or reverse-current blocking specification is printed.
