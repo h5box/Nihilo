@@ -1,0 +1,9 @@
+- Edition SLOS456Q (revised April 2026); Package Option Addendum dated 18-Sep-2026. `.A`, `E4`, and `G4` (including `*1G4`, some of which print -40 to 125 °C for `I` parts) are omitted per forms.md.
+- Pad 3 is named `*` in Table 5-1 (separate from `NC` on DCK 4, 5) and marked `no-connect` because it has no signal function; Section 8.2.2.4 notes a parasitic Schottky diode between pins 2 and 3, so pin 3 must float or connect to anode (pin 2, recommended for high EMI/switching noise).
+- `startup_time` (most `20us`, p. 28) comes from Section 8.2.2.5 ("allow >20µs from supply start-up to begin conversion", non-specification applications section, Figure 8-4 at `VZ=2.5V`, `TJ=25°C`, `RS=30kΩ`, where `VZ` settles before 20 µs); Electrical Characteristics has no startup spec.
+- `output_voltage` tolerance is given in mV, not V: `ΔVZ` is ±12 mV (25°C) / ±29 mV (full range) for C25I (p. 10) and ±15 mV (25°C) / ±34 mV (full range) for C30I (p. 13).
+- `drift` uses the first 25°C line (`IZ=10mA`, ±20 ppm/°C) for `typical` and full-range line (`IZ=1mA`, ±100 ppm/°C) for `most` on both C25I (p. 10) and C30I (p. 13); `IZ=1mA` and `100µA` at 25°C are ±15 ppm/°C.
+- `load_regulation` (`ΔVZ/ΔIZ`) uses the first range `IZ,min < IZ < 1mA`; the `1mA < IZ < 15mA` range is 2.5 mV typ / 8 mV max (C25I, p. 10) and 2.7 mV typ / 9 mV max (C30I, p. 13).
+- `amps` is the absolute maximum cathode current (25 mA, -10 mA reverse); recommended operating `IZ` max is 15 mA (p. 5). ESD CDM is ±500 V (p. 5).
+- `output_capacitor` is not required for stability and the device is stable with all capacitive loads (pp. 1, 25, 28); `0.1uF` ceramic bypass is recommended in Section 8.4.1 (p. 28).
+- Section 7.1 (p. 25) still mentions `60µA` minimum current for `LM4040-N-2.5` (and 6.000 V); Section 6.9/6.12 tables govern.

@@ -1,0 +1,8 @@
+- `revision` is `27 - 2` as printed in the footer (`Document number: DS30097 Rev. 27 - 2`, July 2023).
+- `peak-amps` (1.0 A) and `surge_time` (1.0 s): p. 2 Maximum Ratings lists IFSM = 2.0 A @ t = 1.0 us and 1.0 A @ t = 1.0 s. Chose 1.0 s (2 decades above 10 ms vs 4 decades below for 1.0 us; also conservative at 10 ms). Curves on p. 3 are not used over the table: Fig. 5 shows ~3.0 A at 1 cycle (8.3 ms half-sine) and Fig. 6 shows ~2.45 A at 10 ms (square wave).
+- `amps` is IO = 150 mA (Average Rectified Output Current); p. 2 also lists IFM = 300 mA (Forward Continuous Current). `volts` is VRRM/VRWM/VR = 75 V; VRM = 100 V is non-repetitive.
+- `junction` is -55 C to +150 C (p. 2 Thermal Characteristics: `TJ, TSTG`).
+- `watts` (200 mW) and `theta-ja` (625 C/W) are per Note 6 (FR-4 PCB, 1 inch square, 2 oz copper pad layout).
+- `case.csv` `land_inner` and `land_centres` are `-`: p. 4 Suggested Pad Layout prints only X = 0.590, X1 = 2.700, Y = 0.450 mm.
+- `case.csv` `height` uses A2 (1.00/1.05/1.10 mm); standoff A1 is -/0.05/0.10 mm and total A (A1+A2) is not printed. Note p. 4 table column order is Min, Max, Typ.
+- `1N4148WSQ*` parts are automotive AEC-Q101 / PPAP capable; `BAV16WS-7-F` shares the same specifications in this document.

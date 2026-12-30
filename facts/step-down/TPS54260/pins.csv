@@ -1,0 +1,12 @@
+pad,name,kind
+1,BOOT,analog
+2,VIN,power-in
+3,EN,input
+4,SS/TR,analog
+5,RT/CLK,analog
+6,PWRGD,open-drain
+7,VSENSE,analog
+8,COMP,analog
+9,GND,ground
+10,PH,power-out
+EP,EP,ground

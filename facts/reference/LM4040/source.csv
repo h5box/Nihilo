@@ -1,0 +1,78 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LM4040 Precision Micropower Shunt Voltage Reference,,,,,1
+document,SLOS456Q,,,,,1
+revision,Q,,,,,1
+date,JANUARY 2005 - REVISED APRIL 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm4040.pdf,,,,,-
+sha256,0a502243bdc01b8fe51f6952509226b5015b13fa2c61cc5a843a24318f489911,,,,,-
+pages,62,,,,,-
+number,LM4040C25IDBZR,SOT-23,-40C..85C,reel 3000,-,36
+number,LM4040C30IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=3V,37
+number,LM4040A10IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=10V accuracy=0.1%,32
+number,LM4040A10IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=10V accuracy=0.1%,32
+number,LM4040A20IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=2.048V accuracy=0.1%,32
+number,LM4040A20IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=2.048V accuracy=0.1%,32
+number,LM4040A25IDBZR,SOT-23,-40C..85C,reel 3000,accuracy=0.1%,32
+number,LM4040A25IDBZT,SOT-23,-40C..85C,reel 250,accuracy=0.1%,32
+number,LM4040A30IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=3V accuracy=0.1%,32
+number,LM4040A30IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=3V accuracy=0.1%,32
+number,LM4040A41IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=4.096V accuracy=0.1%,33
+number,LM4040A41IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=4.096V accuracy=0.1%,33
+number,LM4040A50IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=5V accuracy=0.1%,33
+number,LM4040A50IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=5V accuracy=0.1%,33
+number,LM4040A82IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=8.192V accuracy=0.1%,33
+number,LM4040A82IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=8.192V accuracy=0.1%,33
+number,LM4040B10IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=10V accuracy=0.2%,33
+number,LM4040B10IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=10V accuracy=0.2%,33
+number,LM4040B20IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=2.048V accuracy=0.2%,34
+number,LM4040B20IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=2.048V accuracy=0.2%,34
+number,LM4040B25IDBZR,SOT-23,-40C..85C,reel 3000,accuracy=0.2%,34
+number,LM4040B25IDBZT,SOT-23,-40C..85C,reel 250,accuracy=0.2%,34
+number,LM4040B30IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=3V accuracy=0.2%,34
+number,LM4040B30IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=3V accuracy=0.2%,34
+number,LM4040B41IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=4.096V accuracy=0.2%,34
+number,LM4040B41IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=4.096V accuracy=0.2%,34
+number,LM4040B50IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=5V accuracy=0.2%,35
+number,LM4040B50IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=5V accuracy=0.2%,35
+number,LM4040B82IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=8.192V accuracy=0.2%,35
+number,LM4040C10IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=10V,35
+number,LM4040C10IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=10V,35
+number,LM4040C20IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=2.048V,35
+number,LM4040C20IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=2.048V,35
+number,LM4040C20QDBZR,SOT-23,-40C..125C,reel 3000,output_voltage=2.048V,36
+number,LM4040C20QDBZT,SOT-23,-40C..125C,reel 250,output_voltage=2.048V,36
+number,LM4040C25IDBZT,SOT-23,-40C..85C,reel 250,-,36
+number,LM4040C25QDBZR,SOT-23,-40C..125C,reel 3000,-,36
+number,LM4040C25QDBZT,SOT-23,-40C..125C,reel 250,-,37
+number,LM4040C30IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=3V,37
+number,LM4040C30QDBZR,SOT-23,-40C..125C,reel 3000,output_voltage=3V,37
+number,LM4040C30QDBZT,SOT-23,-40C..125C,reel 250,output_voltage=3V,37
+number,LM4040C41IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=4.096V,37
+number,LM4040C41IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=4.096V,37
+number,LM4040C50IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=5V,38
+number,LM4040C50IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=5V,38
+number,LM4040C50QDBZR,SOT-23,-40C..125C,reel 3000,output_voltage=5V,38
+number,LM4040C50QDBZT,SOT-23,-40C..125C,reel 250,output_voltage=5V,38
+number,LM4040C82IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=8.192V,38
+number,LM4040D10IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=10V accuracy=1% drift=150ppm/C,39
+number,LM4040D10IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=10V accuracy=1% drift=150ppm/C,39
+number,LM4040D20IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=2.048V accuracy=1% drift=150ppm/C,39
+number,LM4040D20IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=2.048V accuracy=1% drift=150ppm/C,39
+number,LM4040D20QDBZR,SOT-23,-40C..125C,reel 3000,output_voltage=2.048V accuracy=1% drift=150ppm/C,39
+number,LM4040D20QDBZT,SOT-23,-40C..125C,reel 250,output_voltage=2.048V accuracy=1% drift=150ppm/C,39
+number,LM4040D25IDBZR,SOT-23,-40C..85C,reel 3000,accuracy=1% drift=150ppm/C,39
+number,LM4040D25IDBZT,SOT-23,-40C..85C,reel 250,accuracy=1% drift=150ppm/C,39
+number,LM4040D25QDBZR,SOT-23,-40C..125C,reel 3000,accuracy=1% drift=150ppm/C,40
+number,LM4040D25QDBZT,SOT-23,-40C..125C,reel 250,accuracy=1% drift=150ppm/C,40
+number,LM4040D30IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=3V accuracy=1% drift=150ppm/C,40
+number,LM4040D30IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=3V accuracy=1% drift=150ppm/C,40
+number,LM4040D30QDBZR,SOT-23,-40C..125C,reel 3000,output_voltage=3V accuracy=1% drift=150ppm/C,41
+number,LM4040D41IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=4.096V accuracy=1% drift=150ppm/C,41
+number,LM4040D41IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=4.096V accuracy=1% drift=150ppm/C,41
+number,LM4040D50IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=5V accuracy=1% drift=150ppm/C,41
+number,LM4040D50IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=5V accuracy=1% drift=150ppm/C,41
+number,LM4040D50QDBZR,SOT-23,-40C..125C,reel 3000,output_voltage=5V accuracy=1% drift=150ppm/C,41
+number,LM4040D50QDBZT,SOT-23,-40C..125C,reel 250,output_voltage=5V accuracy=1% drift=150ppm/C,42
+number,LM4040D82IDBZR,SOT-23,-40C..85C,reel 3000,output_voltage=8.192V accuracy=1% drift=150ppm/C,42
+number,LM4040D82IDBZT,SOT-23,-40C..85C,reel 250,output_voltage=8.192V accuracy=1% drift=150ppm/C,42

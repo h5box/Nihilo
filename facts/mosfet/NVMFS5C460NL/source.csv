@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"MOSFET - Power, Single N-Channel, DFN5/DFNW5",,,,,1
+document,NVMFS5C460NL/D,,,,,1
+revision,11,,,,,1
+date,"December, 2025",,,,,1
+address,https://www.onsemi.com/pdf/datasheet/nvmfs5c460nl-d.pdf,,,,,-
+sha256,2c97f00afaf1d1b5279c677474ca355b68a9d5133828950d2d47456c5aa05122,,,,,-
+pages,9,,,,,-
+number,NVMFS5C460NLAFT1G,DFN5,-,reel 1500,-,5
+number,NVMFS5C460NLT1G,DFN5,-,reel 1500,-,5
+number,NVMFS5C460NLAFT1G-YE,DFN5,-,reel 1500,-,5
+number,NVMFS5C460NLET1G,DFN5,-,reel 1500,-,5
+number,NVMFS5C460NLET1G-YE,DFN5,-,reel 1500,-,5
+number,NVMFS5C460NLT3G,DFN5,-,reel 5000,-,5

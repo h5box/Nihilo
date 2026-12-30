@@ -1,0 +1,9 @@
+- `overload` is set to `limit` per section 7.3.13 (p21): peak switch current is limited cycle-by-cycle by clamping COMP, with no hiccup, latch-off, or current-limit foldback. During start-up and short-circuit faults the switching frequency is divided by 8, 4, 2, 1 as VSENSE rises 0 to 0.8 V (called "frequency foldback" on p1 and p11, "frequency shift" on p21); the OLR circuit (p17) discharges SS/TR with 382 uA so recovery slow-starts.
+- Transconductance units in SLVSA86D are printed as `uS` (310 uS) and `S` (10.5 S) on p5 (revision history p2 notes A/V was changed to S); entered as `uA/V` and `A/V`.
+- `limits.csv` `max` for `PWRGD` uses Abs Max sink current 10 mA (p4); EC p6 only specifies RDS(on) at I(PWRGD)=3 mA, not VOL/IOL.
+- Abs Max transient rating not placed in `limits.csv`: PH 10-ns transient is -5 V to 65 V (p4). PAD to GND is -200 mV to 200 mV (p4).
+- `enable_current` is 3.8 uA (EC p5 prints -3.8 uA at threshold +50 mV, -0.9 uA at -50 mV); p15 Fig 27 contradicts these with 1.18 uA and 3.35 uA.
+- `lockout_hysteresis` is `-` because p5 states "No voltage hysteresis" without a numeric 0 V entry.
+- `case.csv` uses the first DGQ drawing (`DGQ0010H`, 4226735/C 04/2024, p50-51). A second DGQ drawing (`DGQ0010D`, 4218842/B 04/2024, p53-54) has exposed pad 1.63..1.83 x 1.69..1.89 mm (land copper pad is 2.2 x 3.1 mm on both; solder mask openings differ).
+- Addendum (p44) is dated 10-Nov-2025 and package materials (p46-48) are dated 3-Sep-2026 inside the SLVSA86D (Oct 2018) PDF. `.A`/`.B` plating variants and VSON (DRC) orderables are omitted per forms.md.
+- `duty_most` is 100% only while BOOT-PH > 2.1 V (p13); `output_range` prints only the 0.8 V minimum (p11).

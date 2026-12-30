@@ -1,0 +1,7 @@
+- P-channel MOSFET: voltages and currents are written without signs per forms.md rule 9.
+- pins.csv and case.csv pads=3: TO252 (DPAK) has 3 PCB pads (1=G, 3=S, EP/4=D drain tab) matching the recommended land pattern in PO-00009X. Pin 2 is a short trimmed stub (L4=0.600..1.016 mm) with no land pad and is not labeled on p. 1 of AOD4185.pdf.
+- land_pitch=2.286 mm is the boxed dimension from pad 1 centre to the tab centreline on PO-00009X (matching AOS SOT23 PO-00001 example AO3400A); the full centre-to-centre span between pads 1 and 3 is printed as 4.572 BSC.
+- amps is `-` because the datasheet lists ID only at TC=25C (40 A, put in case_amps) and TC=100C (31 A), not at TA=25C. Note H says the maximum current rating is limited by bond-wires.
+- theta-ja=41 C/W is the typical steady-state value (max is 50 C/W, 1 in^2 FR-4, 2 oz copper) per forms.md (typical before max).
+- watts=2.5 W is PDSM at TA=25C; Note A states PDSM is based on TJ(MAX)=150C, whereas TJ, TSTG in the table and Notes B/C/F use 175C.
+- Package outline PO-00009 Rev. X has no printed date; AOI4185 (TO-251A/IPAK) is omitted from source.csv because it is a different package.

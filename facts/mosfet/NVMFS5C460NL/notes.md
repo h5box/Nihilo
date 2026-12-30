@@ -1,0 +1,9 @@
+- Page 1 schematic labels the drain D (5,6), while page 7 CASE 488AA Style 1 calls the single exposed drain pad PIN 5; pins.csv lists 5 pads (1-3 S, 4 G, EP D).
+- Page 1 prints the wettable-flank variant as CASE 507BA (DFNW5), while page 8 draws CASE 507BE; DFNW5 order numbers are omitted because NVMFS5C460NLAFT1G is DFN5 (CASE 488AA).
+- Page 5 lists NVMFS5C460NLT3G under DISCONTINUED (Note 5), though the footnote explaining discontinued status is numbered 6.
+- Page 5 does not define what the AF, E, or -YE order-number suffixes mean, so differs is `-`.
+- RthJA (42 C/W), TA=25 C ID (21 A), and PD (3.6 W) assume a 650 mm2, 2 oz Cu FR4 pad (Note 2), steady state.
+- Page 2 section title includes "GATE RESISTANCE", but no gate resistance row is printed in the table.
+- Page 2 QGS, QGD, and VGP share VGS=4.5 V, VDS=20 V, ID=35 A; Ciss, Coss, Crss share VGS=0 V, f=1 MHz, VDS=25 V.
+- DFN5 overall D including side tie-bar stubs is 5.00/5.15/5.30 mm; the recommended drain footprint adds 2x 0.495 mm by 0.905 mm side wings and a 0.475 mm deep end notch.
+- Revision history on page 6 dates Rev. 11 as 12/19/2025; page 1 footer prints December, 2025 - Rev. 11.
