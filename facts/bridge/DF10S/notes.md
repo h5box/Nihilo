@@ -4,5 +4,5 @@
 - `forward`: p. 1 Features states typical `0.94 V` at `1.5 A, 25 °C`, whereas the Electrical Characteristics table (p. 2) gives only Max `1.1 V` (`Typ: -`); took table per Rule 3.
 - `reverse`: p. 2 table specifies "at Rated VR" (varies per part number) and lists `TA = 25 °C` and `TA = 125 °C` rather than `TJ`.
 - `DF005S` is listed on p. 4 under DISCONTINUED (Note 3).
-- `height`: `2.20..2.60 mm` (p. 5 Side View) measures body thickness only, excluding the `0.076..0.330 mm` standoff (End View).
+- `height`: `-` (p. 5 Side View gives body thickness `2.20..2.60 mm` and End View gives standoff `0.076..0.330 mm` separately; no total height printed).
 - p. 1 marking diagram shows `DF06M` as an example marking, whereas Ordering Information (p. 4) lists `DF01S`-`DF10S` and `DF005S`.

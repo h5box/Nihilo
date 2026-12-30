@@ -1,0 +1,9 @@
+`amps` (p.1) is the sole current rating printed: `0.7 A AC/DC (AWG #28)`. No separate rating is given for AWG #30.
+`mates` (p.3 Socket table): first listed for each circuit count is AWG #30 product (`02ZR-3H-P` for 2-pin, `04ZR-3H-P` for 4-pin); AWG #28 products `02ZR-8M-P` and `04ZR-8M-P` are also listed. Page 1 notes socket compatibility with ZH crimp style connectors (no ZH numbers listed).
+`wire` (p.1): `Conductor size/ AWG #30, AWG #28` (UL1571, 7 strands tin-coated, insulation O.D. 0.7..0.8 mm). Written `least=28`, `most=30` AWG per forms.md (smaller AWG number is `least`).
+`first` is `left`: on p.2 top-entry PCB layout (viewed from mounting surface), No. 1 is on the right with the 2.2 mm larger body portion above the row (locking side below); rotating 180° to place the larger side below puts No. 1 on the left.
+Other p.1 specs: temperature range `-25..+85 °C` includes current temperature rise; contact resistance after environmental tests `30 mΩ max.`; insulation resistance `500 MΩ min.`; withstanding voltage `500 VAC` for 1 minute; mated height `(5.5) mm` (p.1, p.2) vs unmated header height `4.5 mm` (p.4).
+`lands.csv` (p.2) shows drill holes only (`φ0.7±0.03 mm`, pitch `1.5±0.05 mm` non-accumulating); no copper pad size is drawn, so `width`/`height` are `-`.
+The table on p.4 prints `B2B-ZR` and `B4B-ZR` without `(LF)(SN)` (Note 1: "This product displays (LF)(SN) on a label").
+Other DIP variants on p.4 (`B2B-ZR-3.4`, `B4B-ZR-3.4` for 1.6 mm PCB, and 3, 5..13 circuit sizes) have different case dimensions (`leads_down` 3.4 mm or different body length) and are excluded from `source.csv`.
+`B2B-ZR`/`B4B-ZR` (2.7 mm tail) are for 0.6..1.2 mm PCB thickness; p.6 model key shows color suffixes (blank = natural ivory, K/R/E/M). No document number, revision, or date is printed in `eZR.pdf`.

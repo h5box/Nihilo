@@ -1,0 +1,8 @@
+- Catalog ASCTB14E (2025.7) uses `TQ2S*-5V` / `TQ2S*-3V` with `*` = `A` for SA type (tube 50 pcs; `-Z`/`-X`/`-W`/`-Y` are reel 500 pcs); only the two assigned full part numbers are listed in `source.csv`.
+- Coil is polarized (`1` = `+`, `10` = `-`); recommended drive is within ±5% of rated coil voltage. Coil resistance tolerance is ±10% at 20 °C.
+- Above 70 °C ambient, contact current is derated to max 1 A (standard packing transport/storage: -40 to +70 °C, tube -40 to 60 °C, tape/reel -40 to 70 °C).
+- `switch_dc` (2 A at 30 V DC) and `switch_ac` (0.5 A at 125 V AC) come from `Contact rating (resistive)` on PDF p8; footnote notes to inquire for AC load details. Max switching power is 60 W (DC) / 62.5 VA (AC); max switching current is 2 A (DC and AC); max switching voltage is 220 V DC / 125 V AC.
+- `load_least` (`10 uA` at `10 mV DC`) is labeled `Min. switching load (reference value)*1` on PDF p8.
+- Electrical life on PDF p8 gives min 200,000 ops at 1 A 30 V DC, min 100,000 ops at 2 A 30 V DC, and min 100,000 ops at 0.5 A 125 V AC; `cycles_loaded` records 100,000 at the rated load (2 A 30 V DC / 0.5 A 125 V AC).
+- External dimensions on PDF p14 (printed p13) note general tolerance ±0.3 mm (only `span` prints `11.5±0.5` individually; `lead_length` is not dimensioned); footprint tolerance is ±0.1 mm.
+- `case_x`/`case_y` are centered between pins 1..5 (pin 3 at 5.08 mm) and the two rows (9.56 / 2 = 4.78 mm) per PDF p14.

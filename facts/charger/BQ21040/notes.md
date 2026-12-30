@@ -1,0 +1,10 @@
+- `charge_current`: p.5 Electrical Characteristics gives only the range row `IOUT(RANGE)` (`10..800 mA` for `RISET = 0.675..52 kΩ`) and formula `KISET / RISET` with no discrete per-resistor table; p.3 Pin Functions and p.4 Recommended Operating Conditions instead state `RISET = 0.675..10.8 kΩ` (`50..800 mA`).
+- `KISET` (p.5) lists three current bands: `490/540/590` (60–1000 mA, taken as first printed line), `470/527/605` (25–60 mA), and `340/520/685` (10–25 mA).
+- `slow_current` (p.5) specifies `ICHG = 50 mA` with no `RISET`; `end_current` (`%TERM`, p.5) specifies `RISET = 1 kΩ`.
+- Termination contradiction: p.13 (8.3.6) says bq21040 does not terminate charge and only turns off `nCHG`, whereas p.1 (Description) and p.15 (8.4.8) say charge current terminates at 10%.
+- Thermal shutdown contradiction: p.6 (`TJ(OFF)`) prints `155 °C` (taken), whereas p.1 Features and p.9 block diagram state `150 °C`.
+- `VIN` operating range (p.4) lists `3.5..28 V` first (taken) and `4.45..6.45 V` restricted by `VDPM`/`VOVP` second.
+- `TS` doubles as enable/disable (no dedicated `EN` pin): `VTS-EN-10K` (`80/88/96 mV`, hysteresis `12 mV`) is recorded as `enable_rise`; floating `TS` enters TTDM (still charges).
+- `again_threshold` (p.5) prints `VO(REG) - 120 mV` / `- 95 mV` / `- 70 mV`, recorded as delta below regulation (`70/95/120 mV`).
+- `supply_current` (`ICC`, 1000 µA max) and `standby_current` (`IIN(STDBY)`, 125 µA max) both state `TS = Low` in p.5 test conditions; `IOUT(DONE)` is `6 µA` max into OUT when terminated.
+- `max` on `nCHG` uses `VOL` test current `5 mA` (p.6); abs max sink current is `15 mA` (p.3). Layout/thermal prose (p.22–23) refers to a thermal-pad MLP package, though BQ21040 is SOT-23-6 (DBV0006A, no thermal pad); `input_capacitor`/`output_capacitor` are `1..10 µF` (p.3), `1 µF` in Fig. 10 (p.17).

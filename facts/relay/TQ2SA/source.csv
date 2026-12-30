@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Panasonic,,,,,1
+title,Signal Relays ( 2 A or less ) TQ RELAYS Product Catalog,,,,,1
+document,ASCTB14E,,,,,2
+revision,-,,,,,-
+date,2025.7,,,,,1
+address,https://industry.panasonic.com/ac/cdn/e/control/relay/signal/catalog/mech_eng_tq.pdf,,,,,-
+sha256,77c8c77c0036759ae750809c39d0520218805949ff0971c2beee80017bfec838,,,,,-
+pages,22,,,,,-
+number,TQ2SA-5V,TQ2SA,-40C..85C,tube 50,-,4
+number,TQ2SA-3V,TQ2SA,-40C..85C,tube 50,coil_voltage=3V,4

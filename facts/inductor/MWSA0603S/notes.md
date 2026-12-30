@@ -1,0 +1,8 @@
+- No date is printed on page 1 or page 2 (Rev. 01 New release, Effective Date `/`). Page 11 (Section 10 visual inspection standard) has an embedded header `REV:02`.
+- In Fig. 4-1 (page 4), dimension B (`7.0±0.3` mm, Table 4-1 page 5) spans the outer faces of the two protruding metal terminals (`span`), not the molded body alone. The body length without leads (`body_across`) is not dimensioned separately, so it is `-`.
+- `amps` (`Irms`) and `peak-amps` (`Isat`) use the `Typ.` column per forms.md (typical before most): ΔT = 40 °C rise and ~30% inductance drop from 20 °C ambient (page 21 footnotes ※3 and ※5). The table also prints a `Max.` column for tighter limits (ΔT = 20 °C, <30% drop), inverting the usual meaning of "Max.".
+- Inductance is measured at 100 kHz, 1 V; test data referenced to 20 °C ambient (page 21 ※1). Ambient range `-55C..125C` includes self-heating (page 4).
+- `MWSA0603S-R24MTY02`, `MWSA0603S-1R5MTB01`, and `MWSA0603S-330MTB01` appear in Table page 15 with unexplained suffixes (`Y02`, `B01`) not covered by the part-number key on page 4; they differ in DCR/current from the base values.
+- `shield` is `-`: the datasheet describes a wire-wound molded alloy-sponge-powder core (page 5) without stating shielded/half-shielded/open, and page 9 item 7.1(11) has a generic warning that some products are open magnetic circuits.
+- On page 33, the `MWSA0603S-4R7MT` performance graph swaps curve colors relative to neighboring plots (inductance in blue, temperature rise in red).
+- Self-resonant frequency (`resonance`) is not printed.
