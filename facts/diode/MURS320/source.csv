@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Power Rectifiers, Ultra-fast Recovery MURS320, SURS8320, MURS340, SURS8340, MURS360, SURS8360",,,,,1
+document,MURS320T3/D,,,,,1
+revision,22,,,,,1
+date,"November, 2025",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/murs320t3-d.pdf,,,,,-
+sha256,6ca76a127b17f7aaf36abdff100415f1d8bbf29562f81e215a62d0b5184938ad,,,,,-
+pages,8,,,,,-
+number,MURS320T3G,SMC,-,reel 2500,-,1
+number,MURS360T3G,SMC,-,reel 2500,volts=600V,1
+number,MURS340T3G,SMC,-,reel 2500,volts=400V,1
+number,SURS8320T3G-VF01,SMC,-,reel 2500,-,1
+number,SURS8320T3G-GA01,SMC,-,reel 2500,-,1
+number,SURS8340T3G,SMC,-,reel 2500,volts=400V,1
+number,SURS8340T3G-GA01,SMC,-,reel 2500,volts=400V,1
+number,SURS8360T3G-GA01,SMC,-,reel 2500,volts=600V,1
+number,SURS8360T3G-VF01,SMC,-,reel 2500,volts=600V,1

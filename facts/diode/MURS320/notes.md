@@ -1,0 +1,9 @@
+- `revision`: `22` (p.1 footer "November, 2025 − Rev. 22"; p.6 revision history `11/18/2025`, removed EOL devices).
+- `surge_time`: p.2 `IFSM = 100 A` states "halfwave, single phase, 60 Hz" (1/120 s = 8.33 ms, entered `8.3 ms`); Fig. 11 (p.5) is a square-wave curve.
+- `amps`: p.2 prints two lines (`3.0 A @ TL = 140/130 °C` and `4.0 A @ TL = 130/115 °C` for MURS320/360); first line (`3.0 A`) taken per rule 6d (matches p.1 title).
+- `esd-hbm`: p.1 prints `Human Body Model, 3B (> 8 kV)` (CDM `> 1000 V`, Class C5).
+- `forward_curve`: Fig. 1 (p.3, MURS320) starts at `0.1 A`, so `0.03 A` (1% of `3.0 A`) is off-scale (`-`); Fig. 6 (p.4) has no device heading but matches MURS340/360.
+- `reverse_curve`: `-` because MURS320/MURS360 are ultrafast p-n rectifiers, not Schottky diodes.
+- `capacitance`: printed callouts inside Fig. 5 (p.3, `135 pF` at 0 V) and Fig. 10 (p.4, `75 pF` at 0 V); no capacitance table row exists.
+- `recovery`: p.2 prints two `trr` lines (`35/75 ns` at `1.0 A, 50 A/us`; `25/50 ns` at `0.5 A/1.0 A`); first line taken per rule 6d.
+- `SURS8`-prefixed order numbers are AEC-Q101 automotive-qualified (p.1); p.1 headline says `200 VOLTS` for the whole series including 400 V / 600 V parts.

@@ -1,0 +1,8 @@
+- `surge_time`: p.1 Maximum Ratings Note 1 says "60 Hz for 1 cycle" (1/60 s = 16.7 ms), not a half-cycle (8.3 ms); entered 16.7 ms as typical.
+- `reverse_curve`: Fig. 2 (p.2) shows -25, 25, 75, and 125 °C (no 100 °C curve); 75 °C (~33 uA) and 125 °C (~550 uA) are equidistant from 100 °C, so 125 °C is entered as the higher curve.
+- Thermal p.1: PD = 200 mW at TA = 25 °C conflicts with RthetaJA = 635 °C/W and 1.57 mW/°C derating above 25 °C (100 °C × 1.57 mW/°C = 157 mW); copied 200 mW as printed.
+- `ambient`: ordering table and ratings give no ambient operating temp range; only TJ, Tstg = -55 to +125 °C is printed (p.1).
+- `capacitance`: Fig. 3 (p.2) plots CT (axis label typo "TOATAL") with no table value, so left as `-`.
+- `lead_length`: p.3 CASE 502 Issue G gives L = 0.30 REF (full flat lead length) and L2 = 0.15/0.20/0.25 mm (exposed lead protrusion beyond body).
+- Page 3 embedded case outline (`98AON11524D`, CASE 502 Issue G) is dated 18 NOV 2026 inside the Oct 2024 Rev. 12 PDF served by onsemi.com.
+- NSV-prefixed order numbers (`NSVRB521S30T1G`, `NSVRB521S30T5G`) are AEC-Q101 automotive-qualified (p.1).

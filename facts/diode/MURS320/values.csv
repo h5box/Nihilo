@@ -1,0 +1,26 @@
+part,item,least,typical,most,unit,condition,page
+all,diodes,-,1,-,x,-,1
+all,arrangement,-,single,-,-,-,1
+MURS320T3G,amps_temperature,-,140,-,C,where=lead,2
+MURS360T3G,amps_temperature,-,130,-,C,where=lead,2
+all,surge_time,-,8.3,-,ms,-,2
+MURS320T3G,forward,-,-,0.875,V,if=3.0A,2
+MURS320T3G,forward,-,-,0.89,V,if=4.0A,2
+MURS360T3G,forward,-,-,1.25,V,if=3.0A,2
+MURS360T3G,forward,-,-,1.28,V,if=4.0A,2
+MURS320T3G,forward_curve,-,-,-,-,if=0.03A,-
+MURS320T3G,forward_curve,-,0.692,-,V,if=0.3A,3
+MURS320T3G,forward_curve,-,0.810,-,V,if=3.0A,3
+MURS360T3G,forward_curve,-,0.664,-,V,if=0.03A,4
+MURS360T3G,forward_curve,-,0.832,-,V,if=0.3A,4
+MURS360T3G,forward_curve,-,1.089,-,V,if=3.0A,4
+MURS320T3G,reverse,-,-,5.0,uA,vr=200V tj=25C,2
+MURS320T3G,reverse,-,-,150,uA,vr=200V tj=150C,2
+MURS360T3G,reverse,-,-,10,uA,vr=600V tj=25C,2
+MURS360T3G,reverse,-,-,250,uA,vr=600V tj=150C,2
+all,reverse_curve,-,-,-,-,tj=- vr=-,-
+MURS320T3G,capacitance,-,135,-,pF,vr=0V,3
+MURS360T3G,capacitance,-,75,-,pF,vr=0V,4
+MURS320T3G,recovery,-,-,35,ns,-,2
+MURS360T3G,recovery,-,-,75,ns,-,2
+all,theta_jl,-,11,-,C/W,-,2
