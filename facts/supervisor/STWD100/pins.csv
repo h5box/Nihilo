@@ -1,0 +1,6 @@
+pad,name,kind
+1,nWDO,open-drain
+2,GND,ground
+3,nEN,input
+4,WDI,input
+5,VCC,power-in

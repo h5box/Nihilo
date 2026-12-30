@@ -1,0 +1,8 @@
+- revision: p1 prints "REV 1.0" and p2 prints "V1.0" (2017年08月16日); written as 1.0 per forms.md s2.
+- supply_current: p8 lists two VCC quiescent current rows: row 2 "静态电流 Icc" (inputs floating, VCC=12V) max 300uA, and row 10 "Vcc 静态电流 IQcc" (VIN=0 or 5V) typ 0.1uA max 10uA. Rule 6d picks the first printed line (300uA max); dynamic IPcc at 16kHz is 300/500uA.
+- pins.csv: p6 table has a typo "LO, 1LO2, LO3" for pads 9,10,11; p5 pinout and p6 block diagram confirm 9=LO3, 10=LO2, 11=LO1.
+- limits.csv: p7 VS1-3 low end is VB-25 and HO1-3 low end is VS-0.3 (formula relative to another pin, left - in absolute). Note nLIN1-3 max is 6V (p8), much lower than HIN1-3 (VCC+0.3V, p7). No junction temp, watts, theta-ja, or ESD-HBM printed.
+- values.csv: p9 prints LO/HO Ton/Toff separately; high-side HO (220/400ns on, 200/400ns off) used per forms.md. p10 prose swaps sink/source current labels (1.2A/1.4A); p9 table gives IO+ 0.8/1.2/1.5A and IO- 1.0/1.4/1.7A.
+- inputs: p8 lists Iin(H)/Iin(L) <=15uA plus bias currents ILINL max 40uA (nLIN) and IHINH max 40uA (HIN, condition misprinted as VLIN=5V); highest printed (40uA) used. p9 RIN=240kohm is labeled pull-down (HIN).
+- values.csv: no UVLO (lockout or boot_lockout) specs and no recommended VBS operating range printed. Pull-up/pull-down ohms omitted (only VOH/VOL at 100mA printed, p9).
+- case.csv: p12 TSSOP20 drawing includes no recommended land pattern.

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TLV61225 Single-Cell High-Efficient Step-Up Converter in 6-Pin SC-70 Package,,,,,1
+document,SLVSAF0A,,,,,1
+revision,A,,,,,1
+date,MAY 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv61225.pdf,,,,,-
+sha256,1c7b01094a4767a19293973fcb259c8f67155d498b4e66e316e9b90c017d8f99,,,,,-
+pages,21,,,,,-
+number,TLV61225DCKR,SC-70-6,-40C..85C,reel 3000,-,15
+number,TLV61225DCKT,SC-70-6,-40C..85C,reel 250,-,15

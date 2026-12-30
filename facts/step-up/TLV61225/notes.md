@@ -1,0 +1,8 @@
+- `source.csv`: Revision A (`SLVSAF0A`, MAY 2015); appended TI addendum is dated 10-Nov-2025 (p15) and DCK0006A drawing `4214835/D` is dated 11/2024 (p18–20). Excluded `.A` plating variants (`TLV61225DCKR.A`, `TLV61225DCKT.A`).
+- `start_voltage` (p4): "Maximum minimum input voltage for start-up" (`0.7 V`) is printed in the TYP column; copied into `typical`.
+- `limit_kind`: p4 labels `ISW` only "switch current limit" (`160 mA` min, `400 mA` typ); p8 §7.3.3 states the main switch turns off at the threshold to stop further increase of input current, so `peak`.
+- `enable_rise`/`enable_fall` (p4): for `VIN ≤ 1.5 V`, `VIL` `0.2×VIN` is under MIN and `VIH` `0.8×VIN` is under MAX; for `VIN > 1.5 V`, `VIL` `0.4 V` and `VIH` `1.2 V` are under TYP. Per `forms.md` §9 (columns, not names; threshold items take `V` only), `enable_high`/`enable_low` are `-` and `VIN > 1.5 V` TYP values go to `enable_rise`/`enable_fall`.
+- `lockout_rise` (p4): not printed directly; only turnoff threshold (`500 mV` typ) and hysteresis (`50 mV` typ) are given.
+- `inductor`/`input_capacitor`/`output_capacitor`: p9 typical application uses `4.7 uH`, `10 uF`, `10 uF`; p10 recommends minimums of `2.2 uH` (L), `10 uF` (C1), and `4.7 uF` (C2).
+- `disconnects`: `no` — p1 lists pass-through function during shutdown and p8 §7.4.1 notes input connects to output through the rectifying MOSFET back-gate diode.
+- `case.csv`: p1 prints nominal body size `2.00 mm × 1.25 mm`, whereas p18 drawing gives `1.85–2.15 mm` and `1.1–1.4 mm`; drawing values used.

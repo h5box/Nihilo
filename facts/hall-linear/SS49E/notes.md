@@ -1,0 +1,7 @@
+- source.csv: p9 prints "005850-4-EN IL50" / "February 2015"; document is 005850-4-EN (IL50 is print code) and revision is 4. Packing from p8 Table 3: SS49E bag 1000, SS39ET reel 3000, SS49E-T3 box 5000. SS49E-F/T2 (formed 2.54mm leads), SS49E-L (18.67mm leads), and SS59ET (SOT-89B) omitted as other cases.
+- pins.csv: SS49E (TO-92-flat, p6) is 1=VCC, 2=GND, 3=OUTPUT; SS39ET (SOT-23, p5) is 1=VCC, 2=OUTPUT, 3=GND.
+- limits.csv: amps is 1.5mA from Table 1 (Vs>3.0V), not Table 2 AMR output current 10mA. Absolute VCC is -5.0V to 8.0V (Table 2, reverse-polarity tolerant). Table 1 header says TA=-40..85C "except where noted", while Table 1 row and p2 say -40..100C. ESD caution box says CLASS 3 (no voltage).
+- values.csv: range printed as +/-650 min, +/-1000 typ Gauss (signs dropped per rule 1.4). Output voltage span printed as 1.05 to (Vs-1.05) min and 0.95 to (Vs-0.95) typ; entered as 0.95 typ / 1.05 max for both swing_low and swing_high.
+- values.csv: Null drift is -0.10..0.10 %/C (not V, so rest_drift left -). Sensitivity drift lists >=25C (-0.15..0.05 %/C, entered) and <=25C (-0.04..0.185 %/C). Response time is 3us typ (magnetic, not startup_time). Bandwidth only shown as curve on p4 (~58kHz at 0.7 ratio).
+- case.csv TO-92-flat (p6): lead_width is 0.38mm (shoulder flange is 0.64mm, thickness 0.3mm); body height is 3.0mm, leads_down 14.99mm.
+- case.csv SOT-23 (p5): lead_width is 0.40mm (3X Typ); height is 1.40mm max (seating plane to top; 1.20mm is body only without standoff). lead_length 0.60mm is total projection from body.
