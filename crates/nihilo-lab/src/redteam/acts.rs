@@ -105,8 +105,8 @@ pub fn there_and_back(d: &Design, sc: &Scenario) -> Option<Scenario> {
     for e in &mut out.expects {
         let from = (end - LOOK).max(0.0);
         e.check = match e.check.clone() {
-            Expectation::Lit { part, range, by: None } => Expectation::LitThroughout { part, range, from, to: end },
-            Expectation::Color { part, range, by: None } => Expectation::ColorThroughout { part, range, from, to: end },
+            Expectation::Lit { part, range, by: None, .. } => Expectation::LitThroughout { part, range, from, to: end },
+            Expectation::Color { part, range, by: None, .. } => Expectation::ColorThroughout { part, range, from, to: end },
             other => other,
         };
     }

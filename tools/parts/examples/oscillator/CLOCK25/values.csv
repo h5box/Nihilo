@@ -1,0 +1,14 @@
+part,item,least,typical,most,condition,page
+all,frequency,-,25MHz,-,-,1
+all,stability,-50ppm,-,50ppm,-,1
+all,aging,-5ppm,-,5ppm,-,1
+all,waveform,-,cmos,-,-,1
+all,edge,-,1.8ns,3ns,cl=15pF,1
+all,duty,45%,-,55%,-,1
+all,supply_current,-,5mA,15mA,vcc=1.8V,1
+all,standby_current,-,-,15uA,-,1
+all,startup_time,-,1.5ms,3ms,-,1
+all,enable_high,0.75xVCC,-,-,-,1
+all,enable_low,-,-,0.25xVCC,-,1
+all,enable_active,-,high,-,-,1
+all,enable_open,-,on,-,-,1

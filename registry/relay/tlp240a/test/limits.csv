@@ -1,0 +1,8 @@
+# Toshiba, revision 9.0, 2020-02-17
+part,what,pin,low,high,page
+Tlp240a,max,A,,30mA,3
+Tlp240a,volts,,,60V,3
+Tlp240a,amps,,,500mA,3
+Tlp240a,peak-amps,,,1.5A,3
+Tlp240a,junction,,,125C,3
+Tlp240a,ambient,,-20C,65C,3

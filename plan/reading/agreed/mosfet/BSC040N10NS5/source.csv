@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Infineon,-,-,-,-,1
+all,title,"OptiMOS™ 5 Power-Transistor, 100 V",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,2.3,-,-,-,-,1
+all,date,2019-10-31,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/1a2627ab2d51cc3fd2af46427da2a524.pdf?productCode=C534334,-,-,-,-,-
+all,sha256,d947dba74d9075548ab81836af9755f38651c38b83ebfc907883773aca26a151,-,-,-,-,-
+all,pages,13,-,-,-,-,-
+all,number,BSC040N10NS5,PG-TDSON-8,-,-,-,1

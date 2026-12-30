@@ -1,0 +1,7 @@
+part,pad,name,kind
+Js202011,1,ONE_A,passive
+Js202011,2,COM_A,passive
+Js202011,3,THREE_A,passive
+Js202011,4,ONE_B,passive
+Js202011,5,COM_B,passive
+Js202011,6,THREE_B,passive

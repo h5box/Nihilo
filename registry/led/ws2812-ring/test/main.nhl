@@ -1,0 +1,61 @@
+// A ring of 24 lamps, one of 8 behind it, and a controller on the same 5 V, whose high level is enough for them.
+use passive
+use mcu/ch32v003
+use led/ws2812-ring
+use world/bench-supply
+
+device RingTest {
+    net V5 5V amps 2A
+    net GND ground amps 2A
+    net DATA
+    net BETWEEN
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    V5 -- cm: Cap(100nF) -- GND
+    mcu.pwm(strip) -- DATA
+    DATA -- large.DI
+
+    large: Ws2812Ring24
+    large.V5 -- V5
+    large.GND -- GND
+    small: Ws2812Ring8
+    small.V5 -- V5
+    small.GND -- GND
+    large.DO -- BETWEEN -- small.DI
+
+    harness {
+        main: BenchSupply
+        main.P -- V5
+        main.N -- GND
+    }
+}
+
+// The first frame goes from 0 to 184 in red on the large ring, and on the small one 200 in green, then 200 to 248 in red.
+scenario shows-what-it-is-told for 90ms {
+    set main.volts 5V
+    expect color large "#000000" to 3ms
+    expect color large "#000000".."#b80000" from 22ms to 36ms
+    expect color small "#000000".."#f8c800" from 22ms to 36ms
+    expect lit large 23 from 22ms to 36ms
+    expect lit small 8 from 22ms to 36ms
+    // 18.5 mA for each colour: 8 times the sum of 0 to 23 is 2208, 200 and 1596 on the small one; and 0.6 mA for each lamp.
+    expect current large 170mA..180mA from 22ms to 36ms
+    expect current small 133mA..138mA from 22ms to 36ms
+    // Then all white, and at the end the large one alone is told to go dark.
+    expect color large "#ffffff" from 44ms to 58ms
+    expect color small "#ffffff" from 44ms
+    expect current large 1.3A..1.36A from 44ms to 58ms
+    expect current small 440mA..452mA from 44ms
+    expect color large "#000000" from 66ms
+    expect current large 14mA..15mA from 66ms
+}
+
+// A dip of the supply takes the colours.
+scenario forgets for 100ms {
+    set main.volts 5V
+    at 58ms set main.volts 0V
+    at 70ms set main.volts 5V
+    expect color small "#ffffff" from 44ms to 57ms
+    expect current small ..6mA from 71ms to 78ms
+}

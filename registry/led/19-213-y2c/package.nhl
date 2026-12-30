@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Yellow, 25 mA, 0603"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Everlight Electronics Co., Ltd., DSE-0008402,
+// revision 1, 2013-03-07.
+part N19213Y2c {
+    class led
+    brief "19-213/Y2C-CQ2R2L/3T(CY), yellow, 25 mA, 0603"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "`peak-amps` holds for a duty cycle of 10%."
+    assumes "It gives 90 mcd at 20 mA; how bright it looks is not computed."
+    assumes "Two points leave a choice: that its junction has `n` 2, and the rest of the rise is resistance, is an estimate."
+    model {
+        diode d A K is 4.76e-18A n 2 rs 5.006ohm
+    }
+    rating { watts 60mW; volts 5V; amps 25mA; peak-amps 60mA; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Everlight Electronics Co., Ltd."; mpn "19-213/Y2C-CQ2R2L/3T(CY)"
+        datasheet "https://evelta.com/content/datasheets/012-19-213-Y2C-CQ2R2L-3T-CY.pdf"
+    }
+    footprint "0603" {
+        dual 2 pitch 1mm span 1.5mm pad 0.8mm x 0.8mm rect
+        pin1 -1.65mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.7mm color "#202020"
+    opening light 2mm x 2mm at 0mm 0mm 0.7mm
+}

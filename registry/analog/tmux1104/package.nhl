@@ -1,0 +1,58 @@
+package "1.0.0"
+brief "1 of 4, 2 ohm, 1.08 V to 5.5 V, VSSOP-10"
+
+use model/analog-switch
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCDS392C, revision C,
+// FEBRUARY 2024.
+part Tmux1104 {
+    class logic
+    brief "TMUX1104DGSR, 1 of 4, 2 ohm, 1.08 V to 5.5 V, VSSOP-10"
+    pin 1 A0 input supply VCC vih 0.206 739mV vil 0.122 198mV absolute -0.5V..6V leakage 50nA required
+    pin 2 S1 analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 6pF leakage 900pA max 60mA
+    pin 3 GND ground
+    pin 4 S3 analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 6pF leakage 900pA max 60mA
+    pin 5 EN input supply VCC vih 0.206 739mV vil 0.122 198mV absolute -0.5V..6V leakage 50nA required
+    pin 6 VCC power-in draws 1uA operating 1.08V..5.5V absolute -0.5V..6V
+    pin 7 S4 analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 6pF leakage 900pA max 60mA
+    pin 8 D analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 29pF leakage 900pA max 60mA
+    pin 9 S2 analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 6pF leakage 900pA max 60mA
+    pin 10 A1 input supply VCC vih 0.206 739mV vil 0.122 198mV absolute -0.5V..6V leakage 50nA required
+    param volts_1 voltage 1.2V
+    param ron_1 resistance 70ohm
+    param volts_2 voltage 3.3V
+    param ron_2 resistance 3.7ohm
+    param volts_3 voltage 5V
+    param ron_3 resistance 2ohm
+    param on time 18ns
+    param off time 9ns
+    param quiet current 1uA
+    param enable number 1
+    need decoupling VCC 100nF within 5mm
+    assumes "What it chooses at address 0, 1 and so on, D: S1, S2, S3, S4."
+    assumes "Its resistance is the typical one of the document over the whole range of the signal; between the supplies of the table it goes with 1 / V. Left out: that it goes with the signal, and the charge that it injects."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: amps (page 4)."
+    model {
+        switch x0 S1 D ron 3.7ohm roff 1Gohm
+        switch x1 S2 D ron 3.7ohm roff 1Gohm
+        switch x2 S3 D ron 3.7ohm roff 1Gohm
+        switch x3 S4 D ron 3.7ohm roff 1Gohm
+    }
+    behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on 1.03V off 972mV }
+    rating { watts 500mW; theta-ja 193.9C/W; theta-jb 116.5C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TMUX1104DGSR"; lcsc "C2879206"
+        cpl 270deg guessed
+        price 3.4487USD; price 2.957USD from 10; price 2.6505USD from 30
+        price 2.3358USD from 100; price 2.1932USD from 500; price 2.1309USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tmux1104.pdf"
+    }
+    footprint "VSSOP-10" {
+        dual 10 pitch 0.5mm span 4.4mm pad 1.45mm x 0.3mm rect
+        pin1 -3.425mm 1mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

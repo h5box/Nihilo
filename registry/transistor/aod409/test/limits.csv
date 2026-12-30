@@ -1,0 +1,10 @@
+# Alpha & Omega Semiconductor, revision 7.2, October 2026
+part,what,pin,low,high,page
+Aod409,volts,,,60V,1
+Aod409,gate,,,20V,1
+Aod409,theta-ja,,,40C/W,1
+Aod409,junction,,-55C,175C,1
+Aod409,ambient,,,,-
+Aod409,watts,,,2.5W,1
+Aod409,amps,,,,-
+Aod409,peak-amps,,,80A,1

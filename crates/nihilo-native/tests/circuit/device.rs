@@ -42,7 +42,7 @@ impl Device {
     }
     pub fn build(design: &Design, celsius: f64, flags: &[&str], link: &[&str]) -> Device {
         let numbers = Numbers::of(design);
-        let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("circuit")).unwrap();
+        let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("circuit")).unwrap();
         let source = circuit::source(design).unwrap();
         let mut values = String::new();
         let _ = writeln!(

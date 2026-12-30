@@ -73,15 +73,50 @@ scenario manual for 700ms {
     expect volts RESET_FED 3.2V..3.4V from 605ms
 }
 
-// The firmware hangs: after 1.6 s without an edge comes a reset of 200 ms. An input left open is
-// no watchdog.
+// The firmware hangs: 1.6 s after the last edge down comes a reset of 200 ms. An input left open is no watchdog.
 scenario hangs for 3.2s {
     set bench.volts 3.3V
     set manual.volts 3.3V
-    set dog.volts 0V
-    at 1s set dog.volts 3.3V
+    set dog.volts 3.3V
+    at 1s set dog.volts 0V
     expect volts RESET_FED 3.2V..3.4V from 210ms to 2.59s
     expect volts RESET_FED 0V..0.4V from 2.61s to 2.79s
     expect volts RESET_FED 3.2V..3.4V from 2.81s
     expect volts RESET_OPEN 3.2V..3.4V from 210ms
+}
+
+// An edge up does not count, page 15: the 1.6 s run from the end of the reset at 200 ms.
+scenario edge-up for 2.2s {
+    set bench.volts 3.3V
+    set manual.volts 3.3V
+    set dog.volts 0V
+    at 1s set dog.volts 3.3V
+    expect volts RESET_FED 3.2V..3.4V from 210ms to 1.79s
+    expect volts RESET_FED 0V..0.4V from 1.81s to 1.99s
+    expect volts RESET_FED 3.2V..3.4V from 2.01s
+}
+
+// The controller goes on feeding while RESET is low, page 15: RESET stays there. Only the TPS3823A lets go. Without its supply it forgets.
+scenario fed-in-reset for 1.6s {
+    set bench.volts 3.3V
+    set manual.volts 3.3V
+    set dog.volts 0V
+    at 400ms pulse bench.volts 2.9V for 1ms
+    at 450ms pulse dog.volts 3.3V for 10ms
+    expect volts RESET_FED 3.2V..3.4V from 210ms to 399ms
+    expect volts RESET_FED 0V..0.4V from 401ms to 1.2s
+    expect volts RESET_OPEN 3.2V..3.4V from 610ms to 990ms
+    at 1s { set bench.volts 0V; set manual.volts 0V }
+    at 1.1s { set bench.volts 3.3V; set manual.volts 3.3V }
+    expect volts RESET_FED 3.2V..3.4V from 1.31s
+}
+
+// The same with a pulse of 2 us, at a moment when the oscillator of the chip pulls WDI up.
+scenario short-pulse for 1.2s {
+    set bench.volts 3.3V
+    set manual.volts 3.3V
+    set dog.volts 0V
+    at 600ms pulse manual.volts 0V for 1ms
+    at 700ms pulse dog.volts 3.3V for 2us
+    expect volts RESET_FED 0V..0.4V from 601ms
 }

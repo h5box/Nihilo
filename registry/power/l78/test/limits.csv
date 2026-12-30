@@ -1,0 +1,16 @@
+# STMicroelectronics, DS0422, revision 36, September 2018
+part,what,pin,low,high,page
+L7805CV,absolute,IN,,35V,4
+L7805CV,operating,IN,7V,18V,13
+L7805CV,operating,OUT,,,-
+L7805CV,amps,,,1.5A,1
+L7805CV,theta-ja,,,50C/W,4
+L7805CV,junction,,0C,125C,4
+L7805CV,watts,,,,-
+L7812CV,absolute,IN,,35V,4
+L7812CV,operating,IN,14.5V,25V,18
+L7812CV,operating,OUT,,,-
+L7812CV,amps,,,1.5A,1
+L7812CV,theta-ja,,,50C/W,4
+L7812CV,junction,,0C,125C,4
+L7812CV,watts,,,,-

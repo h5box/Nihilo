@@ -1,0 +1,23 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TPS3702 High-Accuracy Over and Undervoltage Monitoring,-,-,-,-,1
+all,document,SBVS251A,-,-,-,-,1
+all,revision,A,-,-,-,-,1
+all,date,FEBRUARY 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps3702.pdf,-,-,-,-,-
+all,sha256,3f1fb9255cfa9b220938447e903cc6d72eae2abe228393bcb8f1afcb4adb52c8,-,-,-,-,-
+all,pages,33,-,-,-,-,-
+all,number,TPS3702CX33DDCR,TSOT-23-6,-40C..125C,reel 3000,-,24
+all,number,TPS3702CX50DDCR,TSOT-23-6,-40C..125C,reel 3000,threshold=4.55V,24
+all,number,TPS3702AX18DDCR,TSOT-23-6,-40C..125C,reel 3000,threshold=1.69V,23
+all,number,TPS3702AX18DDCT,TSOT-23-6,-40C..125C,reel 250,threshold=1.69V,23
+all,number,TPS3702AX33DDCR,TSOT-23-6,-40C..125C,reel 3000,threshold=3.10V,23
+all,number,TPS3702AX33DDCT,TSOT-23-6,-40C..125C,reel 250,threshold=3.10V,23
+all,number,TPS3702CX10DDCR,TSOT-23-6,-40C..125C,reel 3000,threshold=0.91V,23
+all,number,TPS3702CX10DDCT,TSOT-23-6,-40C..125C,reel 250,threshold=0.91V,23
+all,number,TPS3702CX12DDCR,TSOT-23-6,-40C..125C,reel 3000,threshold=1.09V,23
+all,number,TPS3702CX12DDCT,TSOT-23-6,-40C..125C,reel 250,threshold=1.09V,23
+all,number,TPS3702CX18DDCR,TSOT-23-6,-40C..125C,reel 3000,threshold=1.64V,24
+all,number,TPS3702CX18DDCT,TSOT-23-6,-40C..125C,reel 250,threshold=1.64V,24
+all,number,TPS3702CX33DDCT,TSOT-23-6,-40C..125C,reel 250,-,24
+all,number,TPS3702CX50DDCT,TSOT-23-6,-40C..125C,reel 250,threshold=4.55V,24

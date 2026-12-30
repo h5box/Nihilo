@@ -54,7 +54,7 @@ static double seen(nh_part *p, const mt6701 *m) {
 static uint16_t angle(nh_part *p, mt6701 *m) {
     if (nh_now(p) < m->ready_at)
         return 0;
-    return (uint16_t)magnet_code(seen(p, m) + NOISE * magnet_noise(&m->magnet), 14);
+    return (uint16_t)magnet_code(seen(p, m) + NOISE * magnet_noise(p, &m->magnet), 14);
 }
 
 static unsigned status(nh_part *p, const mt6701 *m) {

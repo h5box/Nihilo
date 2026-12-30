@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "3.3 V, 500 mA, SOT-223; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVS059V, revision V,
+// FEBRUARY 2025.
+part Ua78m {
+    class regulator
+    brief "UA78M, 3.3 V, 500 mA, SOT-223; and 1 more"
+    param output voltage
+    catalog "ua78m.csv"
+    pin 1 INPUT power-in operating takes absolute ..35V
+    pin 2 4 COMMON ground
+    pin 3 OUTPUT power-out operating window absolute -0.3V..12V supply INPUT over-supply 7V
+    need decoupling INPUT 1uF within 4mm
+    need decoupling OUTPUT 0.1uF within 4mm at-most 470uF
+    assumes "Its limit falls to 300 mA in a short; here only to 527 mA, for in a straight line it would not leave its rated current in dropout."
+    assumes "The document has 0.33 uF at INPUT; no such capacitor is in the registry: 1 uF is the next for which there are some that bear enough volts."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    assumes "Its limit falls to 300 mA in a short; here only to 438 mA, for in a straight line it would not leave its rated current in dropout."
+    model {
+        ldo reg INPUT OUTPUT COMMON INPUT volts output dropout_ohms 5.71ohm limit 700mA short short iq 4.5mA out_ohms 40.4mohm line line
+        diode back OUTPUT INPUT is 1e-12A rs 4ohm
+    }
+    rating { watts 1.8W; amps 500mA; theta-ja 53C/W; junction -40C..125C; ambient 0C..125C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/ua78m.pdf"
+    }
+    footprint "SOT-223" {
+        sot 4 pitch 2.3mm span 5.8mm pad 2.15mm x 0.95mm rect tab 3.25mm
+        pin1 -4.475mm 2.3mm
+    }
+    body 3.5mm x 6.5mm x 1.8mm color "#202020"
+}

@@ -1,0 +1,29 @@
+// C004
+// Something holds its output a tenth above what that bears.
+use passive
+use power/tps7a49
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 4.318V
+    net OUT 5.08V
+    net GND ground
+    u: Tps7a49
+    u.IN -- MAIN
+    u.EN -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.OUT -- OUT
+    OUT -- a: Res(18kohm) -- u.FB -- b: Res(10kohm) -- GND
+    OUT -- r: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        other: BenchSupply
+        other.P -- OUT
+        other.N -- GND
+    }
+    board { test-points none }
+}

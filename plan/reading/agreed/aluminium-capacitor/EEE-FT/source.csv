@@ -1,0 +1,57 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Panasonic,-,-,-,-,1
+all,title,Aluminum Electrolytic Capacitors Surface Mount Type FT series,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,10-Feb-26,-,-,-,-,1
+all,address,https://industrial.panasonic.com/cdbs/www-data/pdf/RDE0000/ABA0000C1240.pdf,-,-,-,-,-
+all,sha256,affbdbc3402d5d78e683944e78f5a641ae7f22906a4e77e24978388e491b41e2,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,EEEFT1H221AP,F,-55C..105C,reel 500,-,4
+all,number,EEEFT1H331AP,G,-55C..105C,reel 500,capacitance=330uF volts=50V esr=120mohm ripple=900mA,4
+all,number,EEEFT1V101AP,D,-55C..105C,reel 1000,capacitance=100uF volts=35V esr=260mohm ripple=300mA,4
+all,number,EEEFT1C101AR,C,-55C..105C,reel 1000,capacitance=100uF volts=16V esr=360mohm ripple=240mA,3
+all,number,EEEFT0J221AR,C,-55C..105C,reel 1000,capacitance=220uF volts=6.3V esr=360mohm ripple=240mA,3
+all,number,EEEFT0J331AP,D,-55C..105C,reel 1000,capacitance=330uF volts=6.3V esr=260mohm ripple=300mA,3
+all,number,EEEFT0J152AP,F,-55C..105C,reel 500,capacitance=1500uF volts=6.3V esr=80mohm ripple=850mA,3
+all,number,EEEFT0J222AP,G,-55C..105C,reel 500,capacitance=2200uF volts=6.3V esr=60mohm ripple=1190mA,3
+all,number,EEEFT1A151AR,C,-55C..105C,reel 1000,capacitance=150uF volts=10V esr=360mohm ripple=240mA,3
+all,number,EEEFT1A221AP,D,-55C..105C,reel 1000,capacitance=220uF volts=10V esr=260mohm ripple=300mA,3
+all,number,EEEFT1A102AP,F,-55C..105C,reel 500,capacitance=1000uF volts=10V esr=80mohm ripple=850mA,3
+all,number,EEEFT1A152AP,G,-55C..105C,reel 500,capacitance=1500uF volts=10V esr=60mohm ripple=1190mA,3
+all,number,EEEFT1C680AR,C,-55C..105C,reel 1000,capacitance=68uF volts=16V esr=360mohm ripple=240mA,3
+all,number,EEEFT1C151AP,D,-55C..105C,reel 1000,capacitance=150uF volts=16V esr=260mohm ripple=300mA,3
+all,number,EEEFT1C221AP,D,-55C..105C,reel 1000,capacitance=220uF volts=16V esr=260mohm ripple=300mA,3
+all,number,EEEFT1C681AP,F,-55C..105C,reel 500,capacitance=680uF volts=16V esr=80mohm ripple=850mA,3
+all,number,EEEFT1C821UP,F,-55C..105C,reel 500,capacitance=820uF volts=16V esr=80mohm ripple=850mA,3
+all,number,EEEFT1C102AP,G,-55C..105C,reel 500,capacitance=1000uF volts=16V esr=60mohm ripple=1190mA,3
+all,number,EEEFT1C122UP,G,-55C..105C,reel 500,capacitance=1200uF volts=16V esr=60mohm ripple=1190mA,3
+all,number,EEEFT1E470AR,C,-55C..105C,reel 1000,capacitance=47uF volts=25V esr=360mohm ripple=240mA,4
+all,number,EEEFT1E680AR,C,-55C..105C,reel 1000,capacitance=68uF volts=25V esr=360mohm ripple=240mA,4
+all,number,EEEFT1E101AP,D,-55C..105C,reel 1000,capacitance=100uF volts=25V esr=260mohm ripple=300mA,4
+all,number,EEEFT1E471AP,F,-55C..105C,reel 500,capacitance=470uF volts=25V esr=80mohm ripple=850mA,4
+all,number,EEEFT1E561UP,F,-55C..105C,reel 500,capacitance=560uF volts=25V esr=80mohm ripple=850mA,4
+all,number,EEEFT1E821AP,G,-55C..105C,reel 500,capacitance=820uF volts=25V esr=60mohm ripple=1190mA,4
+all,number,EEEFT1E102UP,G,-55C..105C,reel 500,capacitance=1000uF volts=25V esr=60mohm ripple=1190mA,4
+all,number,EEEFT1V330AR,C,-55C..105C,reel 1000,capacitance=33uF volts=35V esr=360mohm ripple=240mA,4
+all,number,EEEFT1V470AR,C,-55C..105C,reel 1000,capacitance=47uF volts=35V esr=360mohm ripple=240mA,4
+all,number,EEEFT1V680AP,D,-55C..105C,reel 1000,capacitance=68uF volts=35V esr=260mohm ripple=300mA,4
+all,number,EEEFT1V331AP,F,-55C..105C,reel 500,capacitance=330uF volts=35V esr=80mohm ripple=850mA,4
+all,number,EEEFT1V391UP,F,-55C..105C,reel 500,capacitance=390uF volts=35V esr=80mohm ripple=850mA,4
+all,number,EEEFT1V561AP,G,-55C..105C,reel 500,capacitance=560uF volts=35V esr=60mohm ripple=1190mA,4
+all,number,EEEFT1V681UP,G,-55C..105C,reel 500,capacitance=680uF volts=35V esr=60mohm ripple=1190mA,4
+all,number,EEEFT1H100AR,C,-55C..105C,reel 1000,capacitance=10uF volts=50V esr=880mohm ripple=165mA,4
+all,number,EEEFT1H220AR,C,-55C..105C,reel 1000,capacitance=22uF volts=50V esr=880mohm ripple=165mA,4
+all,number,EEEFT1H470AP,D,-55C..105C,reel 1000,capacitance=47uF volts=50V esr=680mohm ripple=195mA,4
+all,number,EEEFT0J152GP,F,-55C..105C,reel 500,capacitance=1500uF volts=6.3V esr=80mohm ripple=850mA life=3000h,4
+all,number,EEEFT0J222GP,G,-55C..105C,reel 500,capacitance=2200uF volts=6.3V esr=60mohm ripple=1190mA life=3000h,4
+all,number,EEEFT1A102GP,F,-55C..105C,reel 500,capacitance=1000uF volts=10V esr=80mohm ripple=850mA life=5000h,4
+all,number,EEEFT1A152GP,G,-55C..105C,reel 500,capacitance=1500uF volts=10V esr=60mohm ripple=1190mA life=5000h,4
+all,number,EEEFT1C681GP,F,-55C..105C,reel 500,capacitance=680uF volts=16V esr=80mohm ripple=850mA life=5000h,4
+all,number,EEEFT1C102GP,G,-55C..105C,reel 500,capacitance=1000uF volts=16V esr=60mohm ripple=1190mA life=5000h,4
+all,number,EEEFT1E471GP,F,-55C..105C,reel 500,capacitance=470uF volts=25V esr=80mohm ripple=850mA life=5000h,4
+all,number,EEEFT1E821GP,G,-55C..105C,reel 500,capacitance=820uF volts=25V esr=60mohm ripple=1190mA life=5000h,4
+all,number,EEEFT1V331GP,F,-55C..105C,reel 500,capacitance=330uF volts=35V esr=80mohm ripple=850mA life=5000h,4
+all,number,EEEFT1V561GP,G,-55C..105C,reel 500,capacitance=560uF volts=35V esr=60mohm ripple=1190mA life=5000h,4
+all,number,EEEFT1H221GP,F,-55C..105C,reel 500,capacitance=220uF volts=50V esr=180mohm ripple=670mA life=5000h,4
+all,number,EEEFT1H331GP,G,-55C..105C,reel 500,capacitance=330uF volts=50V esr=120mohm ripple=900mA life=5000h,4

@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "10 mohm, 1 %, 1.0 W, 1206-6m..50m"
+
+// Written by tools/parts from the tables that were read from its datasheet: Vishay, 30122, revision 23-Nov-2026,
+// 23-Nov-2026.
+part Wslp1206 {
+    class resistor
+    brief "WSLP1206R0100FEA, 10 mohm, 1 %, 1.0 W, 1206-6m..50m"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Left out: that a piece is off by up to 1 % at 25 C, and by up to 75 ppm more for each degree, one way or the other."
+    assumes "`watts` holds up to 70 C around it; from there it falls to nothing at 170 C."
+    model {
+        resistor r A B ohms 10mohm
+    }
+    rating { watts 1.0W; ambient -65C..170C }
+    source {
+        maker "Vishay"; mpn "WSLP1206R0100FEA"; lcsc "C844910"
+        cpl 0deg guessed
+        price 0.4457USD; price 0.3649USD from 50; price 0.3303USD from 150
+        price 0.2551USD from 500; price 0.2359USD from 2500; price 0.2243USD from 4000
+        as-of "2026-10-22"; datasheet "https://www.vishay.com/docs/30122/wslp.pdf"
+    }
+    footprint "1206-6m..50m" {
+        dual 2 pitch 1mm span 3.45mm pad 1.65mm x 1.93mm rect
+        pin1 -3.05mm 0mm
+    }
+    body 3.2mm x 1.6mm x 0.889mm color "#1c1c20"
+}

@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "600 ohm at 100 MHz, 1.0 A, 0603-0.8"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: TDK, beads_commercial_power_mpz1608_en, October
+// 2016.
+part Mpz1608 {
+    class inductor
+    brief "MPZ1608S601ATA00, 600 ohm at 100 MHz, 1.0 A, 0603-0.8"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Only what it does to direct current is here, its largest resistance: neither what it holds back nor how it rings with the capacitor behind it."
+    model {
+        resistor r A B ohms 0.150ohm
+    }
+    rating { amps 1.0A; ambient -55C..125C }
+    source {
+        maker "TDK"; mpn "MPZ1608S601ATA00"; lcsc "C107335"
+        cpl 0deg guessed
+        price 0.0138USD; price 0.0113USD from 100; price 0.0101USD from 300
+        price 0.0093USD from 1000; price 0.0089USD from 4000; price 0.0087USD from 8000
+        as-of "2026-10-15"; datasheet "https://static.chipdip.ru/lib/888/DOC011888561.pdf"
+    }
+    footprint "0603-0.8" {
+        dual 2 pitch 1mm span 1.4mm pad 0.6mm x 0.8mm rect
+        pin1 -1.5mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.95mm color "#404048"
+}

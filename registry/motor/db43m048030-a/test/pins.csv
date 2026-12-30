@@ -1,0 +1,10 @@
+part,pad,name,kind
+Db43m048030A,1,U,passive
+Db43m048030A,2,V,passive
+Db43m048030A,3,W,passive
+Db43m048030A,4,VHALL,power-in
+Db43m048030A,5,H1,open-drain
+Db43m048030A,6,H2,open-drain
+Db43m048030A,7,H3,open-drain
+Db43m048030A,8,GND,ground
+Db43m048030A,9,SHAFT,passive

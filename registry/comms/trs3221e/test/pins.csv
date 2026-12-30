@@ -1,0 +1,17 @@
+part,pad,name,kind
+Trs3221e,1,nEN,input
+Trs3221e,2,C1P,analog
+Trs3221e,3,VP,analog
+Trs3221e,4,C1N,analog
+Trs3221e,5,C2P,analog
+Trs3221e,6,C2N,analog
+Trs3221e,7,VN,analog
+Trs3221e,8,RIN,input
+Trs3221e,9,ROUT,output
+Trs3221e,10,nINVALID,output
+Trs3221e,11,DIN,input
+Trs3221e,12,FORCEON,input
+Trs3221e,13,DOUT,analog
+Trs3221e,14,GND,ground
+Trs3221e,15,VCC,power-in
+Trs3221e,16,nFORCEOFF,input

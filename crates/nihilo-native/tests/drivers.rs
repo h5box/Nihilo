@@ -91,6 +91,17 @@ const CHIPS: &[Chip] = &[
         boots: 0,
     },
     Chip {
+        name: "stm32f103",
+        package: "mcu/stm32f103",
+        define: "",
+        wiring: "mcu: Stm32f103c8(hse: 8MHz)
+                 mcu.VDD_24 -- V3V3\nmcu.VDD_36 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDDA -- V3V3\nmcu.VBAT -- V3V3
+                 mcu.VSS_23 -- GND\nmcu.VSS_35 -- GND\nmcu.VSS_47 -- GND\nmcu.VSSA -- GND
+                 mcu.PD0 -- crystal: Res(100k) -- mcu.PD1\n",
+        trip: "",
+        boots: 0,
+    },
+    Chip {
         name: "at32m412",
         package: "mcu/at32m41x",
         define: "",
@@ -384,6 +395,26 @@ fn a_watchdog_that_bites_again_and_again_is_told() {
         // This one waits for what the program says afterwards.
         let (f, told) = bites(chip, &project(chip, "start", &read(&here("drivers/start.nhl"))));
         assert_eq!((f.bites, told), (1, vec![]), "{}", chip.name);
+    }
+}
+
+/// Whoever sells a device needs numbers of their own, and the source says them. The ESP32-C3 has its own in hardware.
+#[test]
+fn a_computer_knows_a_device_by_the_numbers_of_its_source() {
+    let text = |told: &str| {
+        format!(
+            "//! hears pc: a serial port: {told}\nuse test/talk\nuse world/computer\ndevice Usb {{\n    @chip\n    harness {{\n        pc: Computer(packets: 0)
+        pc.GND -- GND\n        pc.usb -- mcu.usbfs(host)\n    }}\n}}\nscenario found for 400ms {{\n    @on\n    expect pc \"hello\" by 260ms\n}}\n"
+        )
+    };
+    let chips: Vec<&Chip> = CHIPS.iter().filter(|c| has(c).contains("HAL_HAS_USB") && c.name != "esp32c3").collect();
+    assert!(chips.len() >= 5);
+    for chip in chips {
+        // For trials: https://pid.codes/1209/0001/
+        attempt(chip, "usb", &text("1209:0001"), 0).unwrap_or_else(|e| panic!("{}: {e}", chip.name));
+        let wiring = chip.wiring.replacen("MHz)", "MHz, usb-vendor: 4660, usb-product: 22136)", 1);
+        let own = Chip { wiring: wiring.leak(), ..*chip };
+        attempt(&own, "usb", &text("1234:5678"), 0).unwrap_or_else(|e| panic!("{}: {e}", chip.name));
     }
 }
 

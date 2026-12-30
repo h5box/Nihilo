@@ -19,6 +19,7 @@ const JOINT: Watched = Watched {
     hot: 60.0,
     fast: 3.4,
     low: 15.0,
+    drops: 0.011,
     patience: 0.1,
     damping: 2.0,
     rest: 1.0,
@@ -79,6 +80,7 @@ fn finds_the_values_of_a_known_joint() {
         wakes: 0.02,
         shorted: 1.0,
         low: 12.0,
+        drops: 0.005,
         rest: 2.0,
         idle: 1.0,
         ohms: 0.3,
@@ -96,6 +98,7 @@ fn finds_the_values_of_a_known_joint() {
         ("wakes", found.wakes, JOINT.wakes, 0.03),
         ("shorted", found.shorted, JOINT.shorted, 0.05),
         ("low", found.low, JOINT.low, 0.01),
+        ("drops", found.drops, JOINT.drops, 0.1),
         ("dry", found.dry, JOINT.dry, 0.1),
         ("rest", found.rest, JOINT.rest, 0.1),
         ("idle", found.idle, JOINT.idle, 0.05),
@@ -132,8 +135,7 @@ fn c_and_rust_agree_to_the_bit() {
             ours.push([torque, s.amps, s.body, s.copper, f64::from(u8::from(s.believable(&joint, 23.0)))]);
         }
         let main = "#include \"nh_watched.h\"\n#include <stddef.h>\n#include <stdio.h>\nextern const nh_watched joint;\nint main(void) {\n    static nh_watched_state s;\n    nh_order o;\n    int told;\n    double a, v, u;\n    while (scanf(\"%d %lf %lf %lf %lf %lf %lf %lf %lf %lf\", &told, &o.position, &o.speed, &o.torque, &o.limit, &o.kp, &o.kd, &a, &v, &u) == 10) {\n        double t = nh_watched_step(&joint, &s, told ? &o : NULL, a, v, u, 23, 1e-3);\n        printf(\"%.17g %.17g %.17g %.17g %d\\n\", t, s.amps, s.body, s.copper, nh_watched_believable(&joint, &s, 23));\n    }\n    return 0;\n}\n";
-        let cache = std::env::var_os("NIHILO_CACHE").map_or(Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache"), PathBuf::from);
-        let cc = Cc::new(&cache).unwrap();
+        let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
         let mut files: Vec<(&str, String)> = WATCHED.iter().map(|(n, t)| (*n, t.to_string())).collect();
         files.extend([("main.c", main.to_string()), ("joint.c", joint.table("joint"))]);
         let at = cc.directory(files).unwrap();

@@ -69,7 +69,7 @@ static double seen(nh_part *p, as5047p *a, bool compensated) {
 static uint16_t angle(nh_part *p, as5047p *a, bool compensated) {
     if (!a->ready)
         return 0;
-    return (uint16_t)magnet_code(seen(p, a, compensated) + NOISE * magnet_noise(&a->magnet), 14);
+    return (uint16_t)magnet_code(seen(p, a, compensated) + NOISE * magnet_noise(p, &a->magnet), 14);
 }
 
 static bool too_weak(nh_part *p) {

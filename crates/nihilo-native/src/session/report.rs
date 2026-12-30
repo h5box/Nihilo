@@ -5,7 +5,7 @@ use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
     BITES_TOLD, Beside, Design, ElementKind, Event, EventKind, Fight, FirmwareUse, Frame, Laborious, Left, LogLine, Loose, Misused, NetId,
-    NetStress, NodeReport, PartClass, PartId, PartStress, PinKind, PinRef, PinStress, Pulses, Read, Readings, Restless, SupplyUse,
+    NetStress, NodeReport, PartClass, PartId, PartStress, PinKind, PinRef, PinStress, Pulses, Read, Readings, Restless, Strain, SupplyUse,
     Together, Tried, Warmth, Wave, Wear,
 };
 use std::ops::Range;
@@ -32,6 +32,10 @@ pub struct Layout<'a> {
 }
 
 const PICOSECOND: f64 = 1e12;
+/// Windows for the heat of a transistor, `NH_WIDTHS` and `NH_NARROWEST` in `rt/nh_circuit.h`, and the W below which nobody asks.
+const STRAIN_WIDTHS: usize = 11;
+const STRAIN_NARROWEST: f64 = 1e-4;
+const STRAIN_WATTS: f64 = 1e-3;
 /// What a usual processor does in a second, in the unit of `nh_circuit_work` in `rt/nh_circuit.h`.
 const WORK_PER_SECOND: f64 = 8e7;
 
@@ -98,6 +102,15 @@ impl Layout<'_> {
                 list.push(Misused { pin: PinRef { part, pin: pin - self.numbers.first_pin(part) }, after });
             }
             list.sort_by_key(|u| u.pin);
+        }
+        while r.u32()? == 1 {
+            let (part, element) = (r.u32()? as usize, r.u32()? as usize);
+            for w in 0..STRAIN_WIDTHS {
+                let (joules, volts, from, seconds) = (r.f64()?, r.f64()?, seconds(r.u64()?), STRAIN_NARROWEST * (1u32 << w) as f64);
+                if joules > STRAIN_WATTS * seconds {
+                    n.strains.push(Strain { part, element, seconds, joules, volts, from });
+                }
+            }
         }
         while r.u32()? == 1 {
             let (part, at, bytes, times, cycles) = (r.u32()? as usize, r.u32()?, r.u32()?, r.u64()?, r.f64()?);
@@ -188,9 +201,7 @@ impl Layout<'_> {
     /// guards a cell stands on the cell's minus. What both nets went through does not say what was
     /// between them at one time, only what has been between them at least; no pin is blamed for more.
     fn above_own_ground(&self, s: &mut PinStress, nets: &[NetStress]) {
-        let part = &self.d.parts[s.pin.part];
-        let grounds = self.d.def(s.pin.part).pins.iter().zip(&part.pins).filter(|(p, _)| p.kind == PinKind::Ground);
-        let own = grounds.filter_map(|(_, net)| *net).next().filter(|net| *net != self.d.ground);
+        let own = self.d.ground_pin(s.pin).and_then(|pin| self.d.parts[s.pin.part].pins[pin]).filter(|net| *net != self.d.ground);
         if let Some(own) = own.and_then(|net| nets.get(net)) {
             let (a, b) = (s.min_volts - own.min_volts, s.max_volts - own.max_volts);
             (s.min_volts, s.max_volts) = (a.min(b), a.max(b));

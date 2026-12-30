@@ -1,0 +1,23 @@
+// S003 "average current"
+// A fifth more than it bears, for as long as it takes to get hot.
+use passive
+use power/lm4040
+use world/bench-source
+
+device Wrong {
+    net K
+    net GND ground
+    u: Lm4040c25idbzr
+    u.CATHODE -- K
+    u.ANODE -- GND
+    harness {
+        s: BenchSource(100ohm)
+        s.P -- K
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 1200ms {
+    at 1ms set s.volts 4.3V
+}

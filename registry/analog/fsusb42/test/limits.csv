@@ -1,0 +1,22 @@
+# onsemi, FSUSB42/D, revision 3, May, 2022
+part,what,pin,low,high,page
+Fsusb42,absolute,VCC,-0.5V,5.6V,3
+Fsusb42,operating,VCC,2.4V,4.4V,3
+Fsusb42,absolute,SEL,-0.5V,,3
+Fsusb42,over-supply,SEL,,0V,3
+Fsusb42,absolute,DP,-0.50V,5.25V,3
+Fsusb42,max,DP,,100mA,3
+Fsusb42,absolute,DN,-0.50V,5.25V,3
+Fsusb42,max,DN,,100mA,3
+Fsusb42,absolute,HSD1N,-0.50V,5.25V,3
+Fsusb42,max,HSD1N,,100mA,3
+Fsusb42,absolute,HSD1P,-0.50V,5.25V,3
+Fsusb42,max,HSD1P,,100mA,3
+Fsusb42,absolute,HSD2N,-0.50V,5.25V,3
+Fsusb42,max,HSD2N,,100mA,3
+Fsusb42,absolute,HSD2P,-0.50V,5.25V,3
+Fsusb42,max,HSD2P,,100mA,3
+Fsusb42,absolute,OE,-0.5V,,3
+Fsusb42,over-supply,OE,,0V,3
+Fsusb42,ambient,,-40C,85C,3
+Fsusb42,esd-hbm,,,7kV,3

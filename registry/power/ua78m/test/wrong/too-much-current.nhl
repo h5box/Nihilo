@@ -1,0 +1,30 @@
+// S003 "average current"
+// A tenth more than its rating, for as long as it takes to get hot.
+use passive
+use power/ua78m
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 5.3V
+    net OUT 3.3V
+    net GND ground
+    u: Ua78m(mpn: "UA78M33CDCYR")
+    u.INPUT -- MAIN
+    u.COMMON -- GND
+    u.OUTPUT -- OUT
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 1200ms {
+    set main.volts 5.3V
+    at 5ms set load.amps 550mA
+}

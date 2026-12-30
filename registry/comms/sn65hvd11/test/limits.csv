@@ -1,0 +1,22 @@
+# Texas Instruments, SLLS505P, revision P, FEBRUARY 2022
+part,what,pin,low,high,page
+Sn65hvd11,max,R,,8mA,4
+Sn65hvd11,absolute,R,-0.5V,,4
+Sn65hvd11,over-supply,R,,0.5V,4
+Sn65hvd11,absolute,RE,-0.5V,,4
+Sn65hvd11,over-supply,RE,,0.5V,4
+Sn65hvd11,absolute,DE,-0.5V,,4
+Sn65hvd11,over-supply,DE,,0.5V,4
+Sn65hvd11,absolute,D,-0.5V,,4
+Sn65hvd11,over-supply,D,,0.5V,4
+Sn65hvd11,absolute,A,-9V,14V,4
+Sn65hvd11,max,A,,60mA,4
+Sn65hvd11,absolute,B,-9V,14V,4
+Sn65hvd11,max,B,,60mA,4
+Sn65hvd11,operating,VCC,3V,3.6V,4
+Sn65hvd11,absolute,VCC,-0.3V,6V,4
+Sn65hvd11,watts,,,597mW,8
+Sn65hvd11,theta-ja,,,116.7C/W,5
+Sn65hvd11,junction,,,145C,4
+Sn65hvd11,ambient,,-40C,85C,3
+Sn65hvd11,esd-hbm,,,4000V,4

@@ -1,0 +1,7 @@
+part,pad,name,kind
+Hy2120,1,OD,output
+Hy2120,2,OC,output
+Hy2120,3,CS,analog
+Hy2120,4,VC,analog
+Hy2120,5,VDD,power-in
+Hy2120,6,VSS,ground

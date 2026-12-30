@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+SRR1280-220M,amps,,-,4.30A,1
+SRR1280-220M,peak-amps,,-,4.10A,1
+all,volts,,-,-,-
+all,ambient,,-40C,125C,1
+SRR1280-470M,amps,,-,2.90A,1
+SRR1280-470M,peak-amps,,-,2.80A,1
+SRR1280-101M,amps,,-,2.10A,1
+SRR1280-101M,peak-amps,,-,2.00A,1

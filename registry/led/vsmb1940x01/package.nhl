@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "Infrared, 100 mA, 0805"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Vishay, 81933, revision 1.6, 24-Mar-2025.
+part Vsmb1940x01 {
+    class led
+    brief "VSMB1940X01, infrared, 100 mA, 0805"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "`peak-amps` holds for a duty cycle of 50%."
+    assumes "It gives 6 mW/sr at 100 mA; how bright it looks is not computed."
+    assumes "Two points leave a choice: that 30 % of the rise is resistance is an estimate."
+    model {
+        diode d A K is 3.918e-18A n 1.294 rs 666.7mohm
+    }
+    rating { watts 160mW; volts 5V; amps 100mA; peak-amps 200mA; junction ..100C; ambient -40C..85C }
+    source {
+        maker "Vishay"; mpn "VSMB1940X01"; lcsc "C3151600"
+        cpl 0deg guessed
+        price 0.6786USD; price 0.5524USD from 10; price 0.4885USD from 30
+        price 0.4262USD from 100; price 0.3475USD from 500; price 0.3279USD from 1000
+        as-of "2026-11-21"; datasheet "https://www.vishay.com/docs/81933/vsmb1940.pdf"
+    }
+    footprint "0805" {
+        dual 2 pitch 1mm span 1.6mm pad 1mm x 1.45mm rect
+        pin1 -1.8mm 0mm
+    }
+    body 2mm x 1.25mm x 0.85mm color "#202020"
+    opening light 2.4mm x 2.4mm at 0mm 0mm 0.85mm
+}

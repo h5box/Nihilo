@@ -1,0 +1,10 @@
+# Texas Instruments, SLLS682P, revision P, JANUARY 2025
+part,what,pin,low,high,page
+Tpd4e001,standoff,,,5.5V,5
+Tpd4e001,peak-amps,,,5.5A,4
+Tpd4e001,theta-ja,,,259.7C/W,5
+Tpd4e001,junction,,,150C,4
+Tpd4e001,esd-contact,,,8000V,4
+Tpd4e001,esd-hbm,,,2000V,4
+Tpd4e001,watts,,,,-
+Tpd4e001,ambient,,,,-

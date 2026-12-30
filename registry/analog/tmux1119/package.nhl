@@ -1,0 +1,52 @@
+package "1.0.0"
+brief "1 of 2, 1.8 ohm, 1.08 V to 5.5 V, SC-70-6"
+
+use model/analog-switch
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCDS401C, revision C,
+// February 2024.
+part Tmux1119 {
+    class logic
+    brief "TMUX1119DCKR, 1 of 2, 1.8 ohm, 1.08 V to 5.5 V, SC-70-6"
+    pin 1 SEL input supply VCC vih 0.206 739mV vil 0.122 198mV absolute -0.5V..6V leakage 50nA required
+    pin 2 VCC power-in draws 1uA operating 1.08V..5.5V absolute -0.5V..6V
+    pin 3 GND ground
+    pin 4 S1 analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 6pF leakage 900pA max 60mA
+    pin 5 D analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 14pF leakage 900pA max 60mA
+    pin 6 S2 analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 6pF leakage 900pA max 60mA
+    param volts_1 voltage 1.2V
+    param ron_1 resistance 70ohm
+    param volts_2 voltage 3.3V
+    param ron_2 resistance 3.7ohm
+    param volts_3 voltage 5V
+    param ron_3 resistance 1.8ohm
+    param on time 18ns
+    param off time 17ns
+    param quiet current 1uA
+    need decoupling VCC 100nF within 5mm
+    assumes "What it chooses at address 0, 1 and so on, D: S1, S2."
+    assumes "Its resistance is the typical one of the document over the whole range of the signal; between the supplies of the table it goes with 1 / V. Left out: that it goes with the signal, and the charge that it injects."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
+    assumes "The document has one time from address to address, 18 ns: the old way opens 1 ns before the new one closes."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: common (page 20), chooses (page 20), amps (page 3), on time (page 5)."
+    model {
+        switch x0 S1 D ron 3.7ohm roff 1Gohm
+        switch x1 S2 D ron 3.7ohm roff 1Gohm
+    }
+    behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on 1.03V off 972mV }
+    rating { watts 300mW; theta-ja 243.1C/W; theta-jb 128.3C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TMUX1119DCKR"; lcsc "C2673327"
+        cpl 180deg guessed
+        price 2.4751USD; price 2.1243USD from 10; price 1.9047USD from 30
+        price 1.6785USD from 100; price 1.5769USD from 500; price 1.5326USD from 1000
+        as-of "2026-11-16"; datasheet "https://www.ti.com/lit/ds/symlink/tmux1119.pdf"
+    }
+    footprint "SC-70-6" {
+        dual 6 pitch 0.65mm span 2.2mm pad 0.9mm x 0.4mm rect
+        pin1 -2.05mm 0.65mm
+    }
+    body 1.25mm x 2mm x 1.1mm color "#202020"
+}

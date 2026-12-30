@@ -1,4 +1,5 @@
 # YXC, YSX321SL; X32258MOB4SI
+# Pins and pads: page 3 of the sheet of the X32258MOB4SI, held against the package in December 2026.
 part,what,pin,low,high,page
 X32258MOB4SI,amps,,,,-
 X32258MOB4SI,peak-amps,,,,-

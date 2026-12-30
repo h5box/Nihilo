@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "100 V, 10 A, TO-220"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MBR20100CT/D, revision 1, January, 2015.
+// The case is drawn in TO-220-3 10.10x15.12x4.45, 2.54P.
+part Mbr20100ct {
+    class diode
+    brief "MBR20100CTG, 100 V, 10 A, TO-220"
+    pin 1 A1 passive
+    pin 2 K passive
+    pin 3 A2 passive
+    assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
+    assumes "Left out: its capacitance, which the document does not tell."
+    assumes "Heat is judged of both together, current and voltage of the first alone."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "It stands on its leads, and its tab has no heat sink: what theta-ja says is what it bears. That it stands 4 mm above the board and its leads are cut 3.5 mm below that are estimates."
+    assumes "Two points leave a choice: that its junction has `n` 2, and the rest of the rise is resistance, is an estimate."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode d1 A1 K is 1.4e-07A n 1.668 rs 7.01mohm bv 120V rbv 1ohm
+        diode d2 A2 K is 1.4e-07A n 1.668 rs 7.01mohm bv 120V rbv 1ohm
+    }
+    rating { watts 2.5W; volts 100V; amps 10A; peak-amps 150A; surge 8.3ms; theta-ja 60C/W; theta-jb 2.0C/W; junction -65C..175C; ambient -65C..175C; leaks 140nA..240uA }
+    source {
+        maker "onsemi"; mpn "MBR20100CTG"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/mbr20100ct-d.pdf"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the widest lead, and a ring around it. Seen from its front lead 1 is on
+    // the left; the tab is behind, in the air.
+    footprint "TO-220" {
+        pad 1 tht rect 1.94mm x 1.94mm at -2.54mm 0mm drill 1.3mm
+        pad 2 tht oval 1.94mm x 1.94mm at 0mm 0mm drill 1.3mm
+        pad 3 tht oval 1.94mm x 1.94mm at 2.54mm 0mm drill 1.3mm
+        pin1 -4.21mm 0mm
+    }
+    body 10.1mm x 4.45mm x 15.75mm at 0mm 0mm 4mm leads 3.5mm color "#202020"
+}

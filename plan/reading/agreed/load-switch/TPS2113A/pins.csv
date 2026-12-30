@@ -1,0 +1,10 @@
+part,pad,name,kind
+all,1,STAT,open-drain
+all,2,nEN,input
+all,3,VSNS,input
+all,4,ILIM,analog
+all,5,GND,ground
+all,6,IN2,power-in
+all,7,OUT,power-out
+all,8,IN1,power-in
+TPS2113ADRBR,EP,EP,ground

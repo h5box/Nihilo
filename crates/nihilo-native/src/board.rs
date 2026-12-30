@@ -319,6 +319,10 @@ impl<'a> Tables<'a> {
         let turns: Vec<usize> = shafts.flat_map(|p| p.roles.iter().map(|r| r.1)).collect();
         let mut param = self.numbers.first_param(id);
         for e in &part.elements {
+            if e.is_left_out() {
+                param += e.kind.params().len();
+                continue;
+            }
             let nodes: Vec<usize> = e.nodes.iter().map(|n| self.node(id, n)).collect();
             let params = e.kind.params().len();
             match joint(e.kind) {

@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,"Murata Manufacturing Co.,Ltd.",-,-,-,-,1
 all,title,Specification of Piezoelectric Ceramic Resonator,-,-,-,-,1
 all,document,JGC42-8830C,-,-,-,-,1
-all,revision,?,-,-,-,-,1
+all,revision,-,-,-,-,-,-
 all,date,"April 22, 2019",-,-,-,-,1
 all,address,https://cdn.sparkfun.com/assets/1/a/1/2/f/SPEC-CSTNE16M0V530000R0_resonator_COM-27917.pdf,-,-,-,-,-
 all,sha256,f122bc395860a90f46383376dabb7b9a8ce35c8d7e0d37e759fd3dac8e9de957,-,-,-,-,-

@@ -20,6 +20,14 @@
  * With a duty d the lower transistor has conducted for (1 - d) T / 2 when its shunt is sampled. If
  * the amplifier takes longer to settle the number is wrong: stay below that duty, or use that the
  * three currents add up to zero.
+ *
+ * `over` names currents, bit i for current[i], that the comparators of the chip watch all the time, not only when
+ * they are sampled: when the voltage at such a pin rises `over_volts` above what hal_motor_init() found there, with
+ * the bridge off and before any gain, all six go off as if the trip input had tripped. That takes about a
+ * microsecond and no core. hal_mcu.h says which pins a chip can watch, and how finely. If it cannot watch all
+ * that are named, or not at so many volts, hal_motor_init() returns HAL_ERANGE; it never watches fewer. Only a rise
+ * trips: what flows through a shunt from the transistor to ground. So a short circuit from the supply to a phase, or
+ * from one phase to another, is seen in the shunt where it leaves; one from a phase to ground passes by all of them.
  */
 #ifndef HAL_MOTOR_H
 #define HAL_MOTOR_H
@@ -39,6 +47,8 @@ typedef struct hal_motor_setup {
     hal_adc input[4]; /* hal_adc_read() still works in main() for what is not named here */
     hal_pin trip;     /* HAL_NO_PIN if there is none */
     bool trip_high;   /* the level at which it trips */
+    uint8_t over;     /* currents that trip as well, see above; 0 for none */
+    float over_volts; /* at the pin: amperes times ohms of the shunt, less what its resistors take */
 } hal_motor_setup;
 
 typedef struct hal_motor_sample {
@@ -63,7 +73,7 @@ void hal_motor_on(hal_motor motor, bool on);
 
 /* The trip input switches all six off within a microsecond, without the core; the callback goes on.
  * They stay off until hal_motor_clear(), which does nothing while the input still trips, and then
- * hal_motor_on(). */
+ * hal_motor_on(). The currents of `over` do the same. */
 bool hal_motor_tripped(hal_motor motor);
 void hal_motor_clear(hal_motor motor);
 

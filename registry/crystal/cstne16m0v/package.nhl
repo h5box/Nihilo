@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "16 MHz, SMD3213-3P"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Murata Manufacturing Co.,Ltd., JGC42-8830C,
+// April 22, 2019.
+part Cstne16m0v {
+    class crystal
+    brief "CSTNE16M0V530000R0, 16 MHz, SMD3213-3P"
+    param hertz frequency 16MHz
+    pin 1 X1 passive
+    pin 2 GND ground
+    pin 3 X2 passive
+    assumes "The capacitors from both ends to ground, 15 pF each, are inside: the board needs none."
+    assumes "It does not swing here, but is the capacitance between its ends. Whether a chip starts it depends on its resistance: it has 40 ohm."
+    assumes "It may be off by 5000 ppm at 25 C, 3000 ppm more over its range of temperature, 2000 ppm more in the first year."
+    assumes "Its shunt capacitance is an estimate, 3 pF."
+    assumes "Read by one person only so far, where all else was read by two: lead length (page 3), the pads on the board (page 3)."
+    model {
+        capacitor c0 X1 X2 farads 3pF
+        capacitor at_x1 X1 GND farads 15pF
+        capacitor at_x2 X2 GND farads 15pF
+    }
+    rating { ambient -40C..85C }
+    source {
+        maker "Murata Manufacturing Co.,Ltd."; mpn "CSTNE16M0V530000R0"; lcsc "C341521"
+        cpl 0deg guessed
+        price 0.2436USD; price 0.1994USD from 50; price 0.1804USD from 150
+        price 0.1567USD from 500; price 0.1199USD from 3000; price 0.1135USD from 6000
+        as-of "2026-10-17"; datasheet "https://cdn.sparkfun.com/assets/1/a/1/2/f/SPEC-CSTNE16M0V530000R0_resonator_COM-27917.pdf"
+    }
+    footprint "SMD3213-3P" {
+        pad 1 rect 1.9mm x 0.4mm at 0mm 1.2mm
+        pad 2 rect 1.9mm x 0.4mm at 0mm 0mm
+        pad 3 rect 1.9mm x 0.4mm at 0mm -1.2mm
+        pin1 -1.65mm 1.2mm
+    }
+    body 1.3mm x 3.2mm x 1mm color "#c8c8cc"
+}

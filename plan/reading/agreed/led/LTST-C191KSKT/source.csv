@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Lite-On,-,-,-,-,1
+all,title,SMD LED Product Data Sheet LTST-C191KSKT,-,-,-,-,1
+all,document,DS22-2000-224,-,-,-,-,1
+all,revision,H,-,-,-,-,1
+all,date,09/05/2019,-,-,-,-,1
+all,address,https://cdn.promelec.ru/upload/items/2020/01/14/LTST-C191KSKT.PDF,-,-,-,-,-
+all,sha256,b70163a474bae36bb2a3a0a543d46d5d908f62ad7b1271b741c1fe8bd582d357,-,-,-,-,-
+all,pages,12,-,-,-,-,-
+all,number,LTST-C191KSKT,0603,-55C..85C,reel 5000,-,2

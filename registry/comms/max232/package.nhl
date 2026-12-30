@@ -1,0 +1,72 @@
+package "1.0.0"
+brief "RS-232, two drivers and two receivers, up to 120 kbit/s, 4.5 V to 5.5 V, SOIC-16; and 1 more"
+
+use model/rs232
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLLS047N, revision N,
+// February 2024.
+part Max232 {
+    class logic
+    brief "MAX232, RS-232, two drivers and two receivers, up to 120 kbit/s, 4.5 V to 5.5 V, SOIC-16; and 1 more"
+    param version text
+    catalog "max232.csv"
+    pin 1 C1P analog
+    pin 2 VSP analog absolute ..15V
+    pin 3 C1N analog
+    pin 4 C2P analog
+    pin 5 C2N analog
+    pin 6 VSN analog absolute -15V..
+    pin 7 T2OUT analog absolute -15.3V..15.3V
+    pin 8 R2IN input supply VCC vih 2.4V vil 0.8V absolute -30V..30V
+    pin 9 R2OUT output supply VCC drive 100ohm max 3.2mA absolute -0.3V.. over-supply 0.3V
+    pin 10 T2IN input supply VCC vih 2V vil 800mV pull 13.8kohm absolute -0.3V.. over-supply 0.3V
+    pin 11 T1IN input supply VCC vih 2V vil 800mV pull 13.8kohm absolute -0.3V.. over-supply 0.3V
+    pin 12 R1OUT output supply VCC drive 100ohm max 3.2mA absolute -0.3V.. over-supply 0.3V
+    pin 13 R1IN input supply VCC vih 2.4V vil 0.8V absolute -30V..30V
+    pin 14 T1OUT analog absolute -15.3V..15.3V
+    pin 15 GND ground
+    pin 16 VCC power-in draws 10mA operating 4.5V..5.5V absolute -0.3V..6V
+    param send time 1us
+    param receive time 500ns
+    param quiet current 8mA
+    param pumped voltage 8.5V
+    param middle voltage 1.45V
+    param flies capacitance 1uF
+    port one uart { tx T1IN; rx R1OUT }
+    need decoupling VCC 100nF within 5mm
+    need decoupling VSP 1uF within 5mm
+    need decoupling VSN 1uF within 5mm
+    need decoupling C1P to C1N 1uF within 5mm
+    need decoupling C2P to C2N 1uF within 5mm
+    assumes "VSN may have -0.3 V at most, which only a pump that runs keeps: without a supply it is at 0 V, so that end stands here alone."
+    assumes "The volts of its pump do not follow the supply. Left out: their ripple, and that a driver without supply lets go of its line: here it holds it at ground."
+    assumes "That a driver takes 1 us and the pump 100 us until the line has its volts, and the 100 ohm of the outputs to the controller, are estimates."
+    assumes "Below which supply it stops is an estimate, 15 % under the lowest that it is made for."
+    assumes "Read by one person only so far, where all else was read by two: delay receive (page 5), driver slew (page 5), pump volts (page 10)."
+    model {
+        supply up VSP GND volts 0V ohms 1ohm
+        supply down VSN GND volts 0V ohms 1ohm
+        supply want1 w1 GND volts 0V ohms 100ohm
+        opamp send1 w1 T1OUT T1OUT VSP VSN gbw 100MHz slew 3000000 ohms 643ohm amps 10mA
+        resistor in1 R1IN GND ohms 5kohm
+        supply want2 w2 GND volts 0V ohms 100ohm
+        opamp send2 w2 T2OUT T2OUT VSP VSN gbw 100MHz slew 3000000 ohms 643ohm amps 10mA
+        resistor in2 R2IN GND ohms 5kohm
+        supply push1 C1P GND volts 0V ohms 10ohm
+        supply push2 C2P GND volts 0V ohms 10ohm
+        resistor pull1 C1N GND ohms 1kohm
+        resistor pull2 C2N GND ohms 1kohm
+    }
+    behavior "model/rs232/rs232.c" { symbol rs232_model; supply VCC on 3.98V off 3.82V }
+    rating { theta-ja 84.6C/W; theta-jb 43.2C/W; junction ..150C; ambient ambient; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/max232.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOIC-16" {
+        dual 16 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1.27mm x 0.31mm..0.51mm
+        pin1 -4mm 4.445mm
+    }
+    body 3.9mm x 9.9mm x 1.75mm color "#202020"
+}

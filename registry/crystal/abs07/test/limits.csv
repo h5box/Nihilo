@@ -1,0 +1,3 @@
+# Abracon, 08-10-22
+part,what,pin,low,high,page
+Abs07,ambient,,-40C,85C,1

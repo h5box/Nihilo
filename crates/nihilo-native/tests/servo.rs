@@ -41,7 +41,7 @@ impl Shop {
         project.overlay.insert(project.manifest.device.hardware.clone(), DEVICE.into());
         let compiled = nihilo_lang::compile(&project);
         let design = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
-        Shop { project, design, cc: Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("servo")).unwrap() }
+        Shop { project, design, cc: Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("servo")).unwrap() }
     }
 
     fn number(&self, servo: &str, param: &str) -> f64 {

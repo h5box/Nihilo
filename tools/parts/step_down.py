@@ -6,6 +6,7 @@ from case import case_name
 from linear_regulator import levels
 from package import Part, call, derived_watts, lockout, words
 from sheet import Missing, Product, number, plain, si, table
+from step_up import ENABLES
 
 GROUP = "power"
 TITLE = "Step-down converter"
@@ -22,7 +23,12 @@ CHOICES = ("MODE", "SYNC", "MODE_SYNC", "PSM", "PFM", "FSW", "DEF", "FPWM", "STO
 
 def build(sheet, row):
     p = Product(sheet, row)
-    pins = p.pins()
+    pins, called = p.pins(), []
+    if not any(name in NAMES["vin"] for name, _, _ in pins):
+        # Some call the supply VCC, which is an inner one elsewhere.
+        pins, called = p.called(pins, VIN=[name for name, kind, _ in pins if name == "VCC" and kind == "power-in"])
+    pins, more = p.called(pins, EN=ENABLES, FB=("VOUT_FB",))
+    called += more
     has = {what: next((name for name, _, _ in pins if name in names), None) for what, names in NAMES.items()}
     for what in ("vin", "sw", "fb", "en"):
         if not has[what]:
@@ -62,7 +68,7 @@ def build(sheet, row):
         raise Missing("inductor and output_capacitor, the maker's example")
     henries, farads = number(coil.typical or coil.least or coil.most), number(out.typical or out.least or out.most)
     aim = coil.condition.get("vout", "-")
-    aim = fixed or (number(aim.split("..")[0]) if aim != "-" else 3.3)
+    aim = fixed or (number(aim.split("..")[0] or aim.split("..")[-1]) if aim != "-" else 3.3)
     rises, current = p.value("softstart_time"), p.value("softstart_current")
     if current and has["ss"]:
         rises = 1e-3
@@ -71,6 +77,7 @@ def build(sheet, row):
 
     part = Part(p, "regulator", "%s, step-down, %s, %s%s, %s" % (p.number, words(top_in), words(amps[1]), ", " + words(si(fixed, "V")) if fixed else "", case_name(p)))
     part.uses = ["passive", "model/step-down", "model/converter"]
+    part.notes += called
     if not p.value("softstart_time") and not (current and has["ss"]):
         part.estimate("How long its soft start takes is an estimate, 1 ms.")
     # So quick that the crossing lies at a fifteenth of the frequency with the maker's example: what looks once in a period can hold no more.
@@ -176,8 +183,11 @@ def build(sheet, row):
             text += " optional"
         elif name == has["vcc"] and kind == "power-out":
             inner = (p.lines("inner_voltage") or [None])[0]
-            text = "operating %s..%s " % ((inner.least, inner.most) if inner else ("4.5V", "5.5V")) + text
-            part.limits.append(("operating", name, inner.least, inner.most, inner.page) if inner else ("operating", name, "", "", "-"))
+            told = inner and inner.least and inner.most
+            own, bears = number(inner.typical) if inner and not told else 5.0, p.limit("absolute", name)[1]
+            top = min(1.1 * own, number(bears)) if bears else 1.1 * own
+            text = "operating %s..%s " % ((inner.least, inner.most) if told else (si(0.9 * own, "V"), si(top, "V"))) + text
+            part.limits.append(("operating", name, inner.least, inner.most, inner.page) if told else ("operating", name, "", "", "-"))
         elif name == has["ss"]:
             text += " required" if current else " optional"
         elif name == "MODE" and modes:

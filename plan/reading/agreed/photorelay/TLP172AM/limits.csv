@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+all,max,A,-,30mA,3
+all,volts,,-,60V,3
+all,amps,,-,500mA,3
+all,peak-amps,,-,1.5A,3
+all,ambient,,-40C,100C,3
+all,junction,,-,125C,3

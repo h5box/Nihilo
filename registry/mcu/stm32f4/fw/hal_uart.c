@@ -101,7 +101,7 @@ void hal_uart_init(hal_uart port, uint32_t baud) {
     start(port, brr, 0);
     /* Last: until the transmitter is on the line would be low. */
     pin_signal(port.tx, PUSH_PULL, PULL_UP);
-    pin_signal(port.rx, PUSH_PULL, PULL_UP);
+    pin_signal(port.rx, LISTENS, PULL_UP);
 }
 
 /* The core sleeps while the byte before waits for its turn. */
@@ -201,7 +201,7 @@ int hal_half_init(hal_half half, uint32_t baud, hal_pin direction) {
     /* On one wire the port itself lets go of the line when it is quiet (RM 30.3.10); it is an open drain, so that
      * two that talk at once do no harm. */
     pin_signal(port.tx, one_wire ? OPEN_DRAIN : PUSH_PULL, PULL_UP);
-    pin_signal(port.rx, PUSH_PULL, PULL_UP);
+    pin_signal(port.rx, LISTENS, PULL_UP);
     return HAL_OK;
 }
 

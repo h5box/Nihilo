@@ -1,0 +1,7 @@
+part,pad,name,kind
+Lm4040c25idbzr,1,CATHODE,analog
+Lm4040c25idbzr,2,ANODE,analog
+Lm4040c25idbzr,3,NC,no-connect
+Lm4040c30idbzr,1,CATHODE,analog
+Lm4040c30idbzr,2,ANODE,analog
+Lm4040c30idbzr,3,NC,no-connect

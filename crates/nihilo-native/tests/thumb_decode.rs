@@ -15,10 +15,11 @@ struct Chip {
     target: &'static str,
     cpu: &'static str,
 }
-const CHIPS: [Chip; 3] = [
+const CHIPS: [Chip; 4] = [
     Chip { core: Core::M4F, target: "thumbv7em-none-eabihf", cpu: "cortex-m4" },
     Chip { core: Core::M0Plus, target: "thumbv6m-none-eabi", cpu: "cortex-m0plus" },
     Chip { core: Core::M33, target: "thumbv8m.main-none-eabihf", cpu: "cortex-m33" },
+    Chip { core: Core::M3, target: "thumbv7m-none-eabi", cpu: "cortex-m3" },
 ];
 
 /// What `llvm-objdump` says of each, and None where it knows no instruction.
@@ -511,7 +512,7 @@ fn is_undefined(core: Core, word: u32, long: bool, said: &str) -> bool {
     }
 }
 
-fn compare(objdump: &str, name: &str, code: &[u32], long: bool, enough: [usize; 3]) {
+fn compare(objdump: &str, name: &str, code: &[u32], long: bool, enough: [usize; 4]) {
     std::thread::scope(|s| {
         for (chip, enough) in CHIPS.iter().zip(enough) {
             s.spawn(move || {
@@ -529,7 +530,7 @@ fn compare(objdump: &str, name: &str, code: &[u32], long: bool, enough: [usize; 
 #[test]
 fn every_halfword() {
     let Some(objdump) = referee(&["llvm-objdump", "llvm-objdump-18"]) else { return };
-    compare(&objdump, "short", &(0..0xe800).collect::<Vec<u32>>(), false, [58200, 56900, 58200]);
+    compare(&objdump, "short", &(0..0xe800).collect::<Vec<u32>>(), false, [58200, 56900, 58200, 58200]);
 }
 
 #[test]
@@ -544,5 +545,5 @@ fn long_instructions() {
     code.extend(picky.into_iter().flat_map(|first| (0..0x10000).step_by(7).map(move |second| first << 16 | second)));
     code.extend((0..=0xffffu32).step_by(3).map(|second| 0xf3ef_8000 | second & 0xfff));
     code.extend((0..=0xff).flat_map(|n| [0xf3af_8000, 0xf3bf_8f00, 0xf380_8800, 0xf381_8c00, 0xe8d3_f000, 0xeef1_0a00].map(|w| w | n)));
-    compare(&objdump, "long", &code, true, [50000, 5000, 50000]);
+    compare(&objdump, "long", &code, true, [50000, 5000, 50000, 30000]);
 }

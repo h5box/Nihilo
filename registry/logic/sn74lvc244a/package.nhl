@@ -1,0 +1,61 @@
+package "1.0.0"
+brief "8 buffers, three-state, 1.65 V to 3.6 V, TSSOP-20"
+
+use logic/gate
+use model/gate-banks
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCAS414AG, revision AG, JUNE
+// 2026.
+part Sn74lvc244a {
+    class logic
+    brief "SN74LVC244APWR, 8 buffers, three-state, 1.65 V to 3.6 V, TSSOP-20"
+    pin 1 1OE input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 4pF leakage 20uA absolute -0.5V..6.5V required
+    pin 2 1A1 input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 4pF leakage 20uA absolute -0.5V..6.5V required
+    pin 3 2Y4 output supply VCC drive 33.3ohm absolute -0.5V..6.5V over-supply 0.5V off-while 2OE high max 24mA
+    pin 4 1A2 input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 4pF leakage 20uA absolute -0.5V..6.5V required
+    pin 5 2Y3 output supply VCC drive 33.3ohm absolute -0.5V..6.5V over-supply 0.5V off-while 2OE high max 24mA
+    pin 6 1A3 input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 4pF leakage 20uA absolute -0.5V..6.5V required
+    pin 7 2Y2 output supply VCC drive 33.3ohm absolute -0.5V..6.5V over-supply 0.5V off-while 2OE high max 24mA
+    pin 8 1A4 input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 4pF leakage 20uA absolute -0.5V..6.5V required
+    pin 9 2Y1 output supply VCC drive 33.3ohm absolute -0.5V..6.5V over-supply 0.5V off-while 2OE high max 24mA
+    pin 10 GND ground
+    pin 11 2A1 input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 4pF leakage 20uA absolute -0.5V..6.5V required
+    pin 12 1Y4 output supply VCC drive 33.3ohm absolute -0.5V..6.5V over-supply 0.5V off-while 1OE high max 24mA
+    pin 13 2A2 input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 4pF leakage 20uA absolute -0.5V..6.5V required
+    pin 14 1Y3 output supply VCC drive 33.3ohm absolute -0.5V..6.5V over-supply 0.5V off-while 1OE high max 24mA
+    pin 15 2A3 input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 4pF leakage 20uA absolute -0.5V..6.5V required
+    pin 16 1Y2 output supply VCC drive 33.3ohm absolute -0.5V..6.5V over-supply 0.5V off-while 1OE high max 24mA
+    pin 17 2A4 input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 4pF leakage 20uA absolute -0.5V..6.5V required
+    pin 18 1Y1 output supply VCC drive 33.3ohm absolute -0.5V..6.5V over-supply 0.5V off-while 1OE high max 24mA
+    pin 19 2OE input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 4pF leakage 20uA absolute -0.5V..6.5V required
+    pin 20 VCC power-in draws 40mA operating 1.65V..3.6V absolute -0.5V..6.5V
+    param truth number 2
+    param enable number 0
+    param delay time 3.9ns
+    param delay_at voltage 3.3V
+    param slow time 7ns
+    param slow_at voltage 1.5V
+    param quiet current 40uA
+    param uneasy current 5mA
+    param uneasy_drop voltage 600mV
+    need decoupling VCC 100nF within 5mm
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees."
+    assumes "The resistance of its outputs is the highest guaranteed voltage divided by its current, 800 mV at 24 mA."
+    assumes "That an input takes the additional current when it is 600 mV below the supply is an estimate."
+    assumes "The supply at which it begins to work is an estimate, 0.85 times the lowest."
+    behavior "model/gate-banks/banks.c" { symbol gate; supply VCC on 1.4V off 1.24V }
+    rating { watts 500mW; theta-ja 120.3C/W; theta-jb 82.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "SN74LVC244APWR"; lcsc "C7668"
+        cpl 270deg guessed
+        price 0.2987USD; price 0.2333USD from 50; price 0.2051USD from 150
+        price 0.1701USD from 500; price 0.1545USD from 2000; price 0.1451USD from 4000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc244a.pdf"
+    }
+    footprint "TSSOP-20" {
+        dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -4.15mm 2.925mm
+    }
+    body 4.4mm x 6.5mm x 1.2mm color "#202020"
+}

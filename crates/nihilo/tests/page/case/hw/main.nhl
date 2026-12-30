@@ -1,0 +1,43 @@
+// A disc that is wider than the hole of its lid: it goes in from inside, before the board does. The device is put together lid first.
+use led/ws2812b, passive, connector/header
+
+device Air {
+    net VDD 5V
+    net GND ground
+    j: Header4
+    j.P1 -- VDD
+    j.P2 -- GND
+    led: Ws2812b
+    led.VDD -- VDD -- c1: Cap(100nF) -- GND
+    led.VSS -- GND
+    net DATA
+    led.DIN -- DATA -- pull: Res(10k) -- GND
+    board {
+        size 50mm x 40mm
+        test-points none
+        screws "M2.5" inset 3.5mm
+        place led at 25mm 20mm
+        place j bottom
+    }
+    enclosure { below 9.1mm; above 5mm }
+}
+
+solid Lens {
+    material "PETG"; made printed; color "#ffffff"
+    cylinder rim 12mm x 1mm
+    cylinder face 8.7mm x 1.6mm
+    thin rim 0.6mm
+}
+solid Foot { material "TPU"; made printed; color "#202020"; cylinder pad 10mm x 2mm }
+
+assembly Finished {
+    put Air.lid as lid
+    put Lens at 25mm 20mm 1.8mm from back z glued
+    put Air.board as board from back z
+    put Air.base as base from back z
+    put Foot at 25mm 20mm -30mm from back z glued
+}
+
+scenario dark for 100ms {
+    expect volts DATA 0V..0.5V from 50ms
+}

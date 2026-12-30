@@ -1,0 +1,56 @@
+// What it loses at half of its rating.
+use world/bench-supply
+use world/bench-load
+use fuse/0437
+
+device Test {
+    net GND ground
+    net V11 24V
+    net O11 24V
+    f11: N0437(mpn: "0437002.WR")
+    f11.A -- V11
+    f11.B -- O11
+    net V12 24V
+    net O12 24V
+    f12: N0437(mpn: "0437003.WR")
+    f12.A -- V12
+    f12.B -- O12
+    net V13 24V
+    net O13 24V
+    f13: N0437(mpn: "0437005.WR")
+    f13.A -- V13
+    f13.B -- O13
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        a12: BenchLoad
+        a12.P -- O12
+        a12.N -- GND
+        s13: BenchSupply
+        s13.P -- V13
+        s13.N -- GND
+        a13: BenchLoad
+        a13.P -- O13
+        a13.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 10ms {
+    set s11.volts 24V
+    at 1ms set a11.amps 1A over 1ms
+    expect volts O11 23.8913V..23.8927V from 5ms
+    set s12.volts 24V
+    at 1ms set a12.amps 1.5A over 1ms
+    expect volts O12 23.8749V..23.8761V from 5ms
+    set s13.volts 24V
+    at 1ms set a13.amps 2.5A over 1ms
+    expect volts O13 23.8348V..23.8357V from 5ms
+}

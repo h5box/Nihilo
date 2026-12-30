@@ -24,6 +24,8 @@ part El357n {
     param share-50c number 0.86
     param share-75c number 0.74
     param share-100c number 0.61
+    param most-light current 50mA
+    param most-amps current 50mA
     pin 1 A passive max 50mA required
     pin 2 K passive required
     pin 3 E passive required

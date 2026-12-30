@@ -1,0 +1,55 @@
+package "1.0.0"
+brief "P-channel, 40 V, 11 A, 16 mohm at 4.5 V, TO252"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: Alpha & Omega Semiconductor, revision 4.2, June
+// 2024. The case is drawn in TO252 PACKAGE OUTLINE.
+part Aod4185 {
+    class transistor
+    brief "AOD4185, P-channel, 40 V, 11 A, 16 mohm at 4.5 V, TO252"
+    pin 1 G passive required
+    pin 3 S passive required
+    pin EP D passive required
+    param least voltage 1.7V
+    param most voltage 3V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The document rates the lasting current for a cooled case alone: `amps` is what the dissipation in still air allows at a warm resistance."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "Read by one person only so far, where all else was read by two: a pin (page B1), land tab width (page B1), land tab length (page B1), land inner (page B1), land centres (page B1), land below across (page B1), land below along (page B1)."
+    model {
+        pmos p1 D G S vto 1.52V kp 65.7 lambda 0.01 rds 10.7mohm cgs 2.91nF cgd 430pF cds 90pF body_is 2.78e-10A body_n 1.2 body_rs 37.5mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 2.5W; volts 40V; amps 11A; peak-amps 115A; gate 20V; hot 1.52; theta-ja 41C/W; theta-jb 2C/W; junction -55C..175C; ambient -55C..175C }
+    source {
+        maker "Alpha & Omega Semiconductor"; mpn "AOD4185"; lcsc "C400894"
+        cpl 0deg guessed
+        price 0.4754USD; price 0.3902USD from 50; price 0.3541USD from 150
+        price 0.3098USD from 500; price 0.2885USD from 2500; price 0.2492USD from 5000
+        as-of "2026-10-18"; datasheet "https://www.aosmd.com/res/datasheets/AOD4185.pdf"
+    }
+    footprint "TO252" {
+        pad 1 rect 3mm x 1.5mm at -4.25mm 2.286mm
+        pad 3 rect 3mm x 1.5mm at -4.25mm -2.286mm
+        pad EP rect 6.8mm x 6.25mm at 2.35mm 0mm no-paste
+        pad EP rect 1.3915mm x 1.279mm at -0.2mm 2.3438mm
+        pad EP rect 1.3915mm x 1.279mm at -0.2mm 0.7812mm
+        pad EP rect 1.3915mm x 1.279mm at -0.2mm -0.7812mm
+        pad EP rect 1.3915mm x 1.279mm at -0.2mm -2.3438mm
+        pad EP rect 1.3915mm x 1.279mm at 1.5mm 2.3438mm
+        pad EP rect 1.3915mm x 1.279mm at 1.5mm 0.7812mm
+        pad EP rect 1.3915mm x 1.279mm at 1.5mm -0.7812mm
+        pad EP rect 1.3915mm x 1.279mm at 1.5mm -2.3438mm
+        pad EP rect 1.3915mm x 1.279mm at 3.2mm 2.3438mm
+        pad EP rect 1.3915mm x 1.279mm at 3.2mm 0.7812mm
+        pad EP rect 1.3915mm x 1.279mm at 3.2mm -0.7812mm
+        pad EP rect 1.3915mm x 1.279mm at 3.2mm -2.3438mm
+        pad EP rect 1.3915mm x 1.279mm at 4.9mm 2.3438mm
+        pad EP rect 1.3915mm x 1.279mm at 4.9mm 0.7812mm
+        pad EP rect 1.3915mm x 1.279mm at 4.9mm -0.7812mm
+        pad EP rect 1.3915mm x 1.279mm at 4.9mm -2.3438mm
+        pin1 -6.45mm 2.286mm
+    }
+    body 6.096mm x 6.604mm x 2.4mm at 1.686mm 0mm 0mm color "#202020"
+}

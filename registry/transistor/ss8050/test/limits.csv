@@ -1,0 +1,9 @@
+# Jiangsu Changjing Electronics Technology Co., Ltd., revision 2.1
+part,what,pin,low,high,page
+Ss8050,volts,,,25V,1
+Ss8050,amps,,,1.5A,1
+Ss8050,gate,,,5V,1
+Ss8050,junction,,-55C,150C,1
+Ss8050,ambient,,,,-
+Ss8050,theta-ja,,,417C/W,1
+Ss8050,watts,,,300mW,1

@@ -6,14 +6,14 @@ all,on_ohms,-,35ohm,60ohm,vcc=2.3V,7
 all,on_ohms,-,11.5ohm,25ohm,vcc=3V,7
 all,on_ohms,-,7.5ohm,15ohm,vcc=4.5V,7
 all,on_ohms_flat,-,-,-,-,-
-all,off_leakage,-,?,1uA,-,7
+all,off_leakage,-,-,1uA,-,7
 all,off_capacitance,-,6pF,-,-,7
 all,on_capacitance,-,15pF,-,-,7
 all,on_time,1.5ns,-,4.2ns,vcc=4.5V..5.5V,7
 all,off_time,1.4ns,-,6ns,vcc=4.5V..5.5V,7
 all,break_time,-,-,-,-,-
 all,charge,-,-,-,-,-
-all,bandwidth,-,?,-,-,9
+all,bandwidth,-,35MHz,-,-,9
 all,signal_low,0V,-,-,-,6
 all,signal_high,-,-,0V,-,6
 all,supply_current,-,-,10uA,-,7

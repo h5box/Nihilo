@@ -1,0 +1,5 @@
+# Murata, JWB01BS-E2900F, Apr.14,2009
+part,what,pin,low,high,page
+Ncp15wf104,watts,,,100mW,1
+Ncp15wf104,amps,,,0.10mA,1
+Ncp15wf104,ambient,,-40C,125C,1

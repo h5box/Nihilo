@@ -1,0 +1,166 @@
+// Two legs, four bus servos: each leg turns at the hip and leans at the ankle. All at 0 it stands upright on both feet.
+//
+// x looks ahead, y to the left, z up. A positive angle turns a leg to the left, and lifts the left edge of a foot.
+
+use board
+use link/sts3215
+
+solid Trunk {
+    brief "trunk"
+    material "PETG"
+    color "#e8a33d"
+    box plate from -14mm -38mm 0mm to 47mm 38mm 5mm
+    // Room for what stands out of the backs of the servos.
+    cut box window from 11.3mm 11.4mm 0mm to 29.7mm 32.6mm 5mm
+    cut box window2 from 11.3mm -32.6mm 0mm to 29.7mm -11.4mm 5mm
+    cylinder feet 8mm x 8mm at -0.5mm -18mm 5mm, -0.5mm 18mm 5mm, 41.5mm -18mm 5mm, 41.5mm 18mm 5mm
+    hole left 2.4mm in plate.top through cone 4.6mm at 8.3mm 11.75mm, 8.3mm 32.25mm, 32.75mm 11.75mm, 32.75mm 32.25mm
+    hole right 2.4mm in plate.top through cone 4.6mm at 8.3mm -11.75mm, 8.3mm -32.25mm, 32.75mm -11.75mm, 32.75mm -32.25mm
+    cut cylinder threads 2.5mm x 7mm at -0.5mm -18mm 6mm, -0.5mm 18mm 6mm, 41.5mm -18mm 6mm, 41.5mm 18mm 6mm
+}
+
+// It hangs on the disc of the servo of the hip and holds that of the ankle by its back. Drawn as it is printed, the hip below.
+solid Shank {
+    brief "shank"
+    material "PETG"
+    color "#e8a33d"
+    cylinder hub 30mm x 6mm
+    box wall from -14mm -26mm 0mm to 14mm -20mm 92mm
+    box floor from -14mm -26mm 0mm to 14mm 0mm 6mm
+    cylinder posts 6mm x 2.4mm at -10.25mm -20mm 77.7mm, 10.25mm -20mm 77.7mm, -10.25mm -20mm 53.25mm, 10.25mm -20mm 53.25mm along y
+    round root 4mm wall.back floor.top
+    hole horn 3.4mm in hub.top through ring 4 across 14mm
+    hole servo 2.4mm in wall.front depth 8.4mm cone 4.6mm at -10.25mm 77.7mm, 10.25mm 77.7mm, -10.25mm 53.25mm, 10.25mm 53.25mm
+    thin servo 1.8mm
+    hold hub.bottom
+    load carry 1Nm along y on wall.back
+}
+
+// Wide on the outside, for this edge pushes the trunk over to the other foot; narrow on the inside, where the other foot passes.
+solid LeftFoot {
+    brief "left foot"
+    material "PETG"
+    color "#e8a33d"
+    box sole from -34mm -15mm 0mm to 40mm 34mm 4mm
+    box wall from 17.6mm -14mm 0mm to 23.6mm 14mm 22.5mm
+    cylinder hub 28mm x 6mm at 17.6mm 0mm 22.5mm along x
+    round root 3mm wall.right sole.top
+    hole horn 3.4mm in hub.top through ring 4 across 14mm
+}
+solid RightFoot {
+    brief "right foot"
+    material "PETG"
+    color "#e8a33d"
+    box sole from -34mm -34mm 0mm to 40mm 15mm 4mm
+    box wall from 17.6mm -14mm 0mm to 23.6mm 14mm 22.5mm
+    cylinder hub 28mm x 6mm at 17.6mm 0mm 22.5mm along x
+    round root 3mm wall.right sole.top
+    hole horn 3.4mm in hub.top through ring 4 across 14mm
+}
+
+solid Rubber {
+    bought "rubber foot, self-adhesive, 8 mm x 2.5 mm" 0.2g
+    cylinder foot 8mm x 2.5mm
+}
+
+solid Board {
+    brief "board"
+    bought "board of the walker" 0g
+    box board 50mm x 44mm x 1.6mm
+    box jack 26mm x 10mm x 12mm at -28mm 0mm 1.6mm
+    box sockets 13mm x 66mm x 9mm at 9mm 0mm 1.6mm
+    box pins 48mm x 26mm x 4mm at 0mm 0mm -4mm
+    box more-pins 30mm x 44mm x 4mm at 0mm 0mm -4mm
+    hole screws 3.2mm in board.top through at -21mm -18mm, 21mm -18mm, -21mm 18mm, 21mm 18mm
+}
+
+// The origin of each is where its joint turns.
+assembly Upper {
+    put Sts3215Last as left at 0mm 22mm 9.6mm turn x 180deg
+    put Sts3215Last as right at 0mm -22mm 9.6mm turn x 180deg
+    put Trunk at 0mm 0mm 35.2mm
+    screws on-left "M2" 8mm tapping in Trunk.left
+    screws on-right "M2" 8mm tapping in Trunk.right
+    put Board at 20.5mm 0mm 48.2mm
+    screws on-board "M3" 8mm tapping in Board.screws
+}
+assembly Leg {
+    put Shank turn x 180deg turn z 90deg
+    put Sts3215Last as servo at 8mm 0mm -86mm turn x -90deg turn y 90deg turn x 180deg turn z 90deg from x
+    screws behind-servo "M2" 12mm tapping in Shank.servo
+}
+assembly LeftSole {
+    put LeftFoot at 0mm 0mm -22.5mm
+    put Rubber as rubber1 at -29mm -10mm -25mm from back z glued
+    put Rubber as rubber2 at -29mm 29mm -25mm from back z glued
+    put Rubber as rubber3 at 35mm -10mm -25mm from back z glued
+    put Rubber as rubber4 at 35mm 29mm -25mm from back z glued
+}
+assembly RightSole {
+    put RightFoot at 0mm 0mm -22.5mm
+    put Rubber as rubber1 at -29mm 10mm -25mm from back z glued
+    put Rubber as rubber2 at -29mm -29mm -25mm from back z glued
+    put Rubber as rubber3 at 35mm 10mm -25mm from back z glued
+    put Rubber as rubber4 at 35mm -29mm -25mm from back z glued
+}
+assembly Whole {
+    put Upper
+    do "Give the servos the numbers 1 to 4, each alone on the wire: from the factory all of them are 1. Left hip, left ankle, right hip, right ankle." at Upper.left
+    put Leg as left at 0mm 22mm 0mm from back z
+    screws left-hip "M3" 8mm in left.Shank.horn
+    put Leg as right at 0mm -22mm 0mm from back z
+    screws right-hip "M3" 8mm in right.Shank.horn
+    put LeftSole at 0mm 22mm -86mm from x
+    screws left-ankle "M3" 8mm in LeftSole.LeftFoot.horn
+    put RightSole at 0mm -22mm -86mm from x
+    screws right-ankle "M3" 8mm in RightSole.RightFoot.horn
+    do "Plug each servo into the one before it, and the first one into the socket SERVOS." at Upper.left
+}
+
+machine Walker {
+    brief "Walks on two feet, slowly enough to stand well at each moment"
+    body Whole
+
+    loose at 0mm 0mm 111mm
+    ground friction 0.6 // rubber on a table: an estimate
+    link trunk { body Upper; mass from body }
+    link left_leg { body Leg; mass from body }
+    link right_leg { body Leg; mass from body }
+    link left_foot { body LeftSole; mass from body; pad 4mm at -29mm -10mm -21mm; pad 4mm at -29mm 29mm -21mm; pad 4mm at 35mm -10mm -21mm; pad 4mm at 35mm 29mm -21mm }
+    link right_foot { body RightSole; mass from body; pad 4mm at -29mm 10mm -21mm; pad 4mm at -29mm -29mm -21mm; pad 4mm at 35mm 10mm -21mm; pad 4mm at 35mm -29mm -21mm }
+
+    joint left_hip from trunk to left_leg { hinge z; at 0mm 22mm 0mm; range -20deg..20deg; torque 3Nm; speed 4.9rad/s; drive board/servo1.OUT ratio -1 backlash 0.5deg; safe coast }
+    joint left_ankle from left_leg to left_foot { hinge x; at 0mm 0mm -86mm; range -35deg..35deg; torque 3Nm; speed 4.9rad/s; drive board/servo2.OUT backlash 0.5deg; safe coast }
+    joint right_hip from trunk to right_leg { hinge z; at 0mm -22mm 0mm; range -20deg..20deg; torque 3Nm; speed 4.9rad/s; drive board/servo3.OUT ratio -1 backlash 0.5deg; safe coast }
+    joint right_ankle from right_leg to right_foot { hinge x; at 0mm 0mm -86mm; range -35deg..35deg; torque 3Nm; speed 4.9rad/s; drive board/servo4.OUT backlash 0.5deg; safe coast }
+
+    board: WalkerBoard { on trunk at 20.5mm 0mm 48.2mm; stand-in Board; mass 20g; without wires } // mass: an estimate
+    commands board/term "go {left_hip} {left_ankle} {right_hip} {right_ankle}\n"
+
+    limits { mass 1kg; ambient 5C..40C }
+}
+
+scenario stands for 1500ms {
+    at 300ms go left_hip 0deg left_ankle 0deg right_hip 0deg right_ankle 0deg
+    expect tilt trunk ..2deg
+    expect height trunk 109mm..112mm
+}
+
+// A step is geometry: the hips are 44 mm apart and turn from 20 deg on one side to 20 deg on the other, 44 mm x sin 20 = 15.0 mm. Feet that slip make less
+// of it.
+scenario walks for 9700ms {
+    at 300ms send board/term "walk 4\n"
+    expect board/term "at 0 0 0 0" by 9600ms
+    expect ahead trunk 57mm..63mm from 9600ms
+    expect aside trunk -5mm..5mm from 9600ms
+    expect tilt trunk ..20deg
+}
+
+// The word comes while the third foot is in the air: it lands, and the next one ends beside it.
+scenario back_until_stopped for 6100ms {
+    at 300ms send board/term "walk -20\n"
+    at 3200ms send board/term "stop\n"
+    expect board/term "at 0 0 0 0" by 6000ms
+    expect ahead trunk -33mm..-27mm from 6000ms
+    expect tilt trunk ..20deg
+}

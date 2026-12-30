@@ -1,15 +1,22 @@
-/* A driver of one gate with two inputs: OUT is high while INP is high and INN low, each edge late by `on` or `off`. A
- * pulse that is shorter than that does not reach the output. Without a supply the output is held low as firmly as with
- * one. The part has these params:
- *     on, off     time      from an input to the output, turning on and off
- *     standby     current   of the supply
- * and two switches, `up` and `down`. */
+/* A driver of one gate with two inputs: the output is high while INP is high and INN low, or EN high where it has that,
+ * each edge late by `on` or `off`. A pulse that is shorter than that does not reach the output. Without a supply the
+ * output is held low as firmly as with one. The part has these params: on, off     time      from an input to the
+ * output, turning on and off standby     current   of the supply and two switches, `up` and `down`. */
 #include "nh_model.h"
 
 #ifdef PIN_VCC
 #define SUPPLY PIN_VCC
 #else
 #define SUPPLY PIN_VDD
+#endif
+
+/* The input that lets INP through, and its level for that; open it does. */
+#ifdef PIN_INN
+#define GATE PIN_INN
+#define LETS false
+#else
+#define GATE PIN_EN
+#define LETS true
 #endif
 
 typedef struct single {
@@ -26,7 +33,7 @@ static void put(nh_part *p, single *s, bool high) {
 static void go_on(nh_part *p, single *s) {
     if (!s->powered)
         return;
-    bool asks = nh_level(p, PIN_INP) && !nh_level(p, PIN_INN);
+    bool asks = nh_level(p, PIN_INP) && nh_level(p, GATE) == LETS;
     nh_time now = nh_now(p);
     if (asks != s->asked) {
         s->asked = asks;
@@ -45,7 +52,7 @@ static void power(nh_part *p, void *state, bool on) {
         return;
     nh_load(p, SUPPLY, nh_param(p, PARAM_STANDBY));
     nh_pull(p, PIN_INP, NH_LOW);
-    nh_pull(p, PIN_INN, NH_HIGH);
+    nh_pull(p, GATE, NH_HIGH);
     go_on(p, s);
 }
 

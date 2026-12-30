@@ -713,15 +713,17 @@ fn level_shift(e: &mut Elab, notes: &mut Vec<Diag>) {
 /// A connector, and where on it, mm, a lead stands.
 type Lead = (usize, f64, f64);
 
-/// Which of these nets a jig touches at the leads of connectors, from below. Leads that are
+/// Which of these nets a jig touches at the leads of connectors, from this side. Leads that are
 /// closer together than two contacts can stand serve one net, and the other needs a point of its own.
-fn on_leads(e: &Elab, g: &Groups, nets: &[usize]) -> BTreeSet<usize> {
+fn on_leads(e: &Elab, g: &Groups, nets: &[usize], side: Face) -> BTreeSet<usize> {
     let nets: BTreeSet<usize> = nets.iter().copied().collect();
     // Every net with its leads: the connector, and where on it.
     let leads = |net: usize| {
         let of_pin = |&(part, pin): &(usize, usize)| {
             let def = &e.parts[part].template.def;
-            let of = def.footprints.first().filter(|_| def.class == PartClass::Connector);
+            // From above it covers them itself, unless it sits below.
+            let shows = side == Face::Bottom || e.parts[part].hints.contains(&PlacementHint::Bottom);
+            let of = def.footprints.first().filter(|_| def.class == PartClass::Connector && shows);
             // The slots of a metal shell are no round contact.
             let round = |x: &&Pad| x.kind == PadKind::Tht && x.drill.is_some_and(|(a, b)| a == b);
             let pads = of.into_iter().flat_map(|f| &f.pads).filter(round);
@@ -746,9 +748,7 @@ fn on_leads(e: &Elab, g: &Groups, nets: &[usize]) -> BTreeSet<usize> {
 }
 
 fn test_points(e: &mut Elab, notes: &mut Vec<Diag>) {
-    if !e.wants_test_points {
-        return;
-    }
+    let Some(side) = e.board.spots else { return };
     let g = group(e, None);
     let mut wanted: Vec<(String, usize, Option<Span>, &str)> = Vec::new();
     for net in &g.nets {
@@ -779,7 +779,7 @@ fn test_points(e: &mut Elab, notes: &mut Vec<Diag>) {
         if terminal == usize::MAX { g.nets.iter().position(|n| n.name == name) } else { g.of[terminal] }
     };
     let nets: Vec<usize> = wanted.iter().filter_map(|(name, terminal, ..)| net_of(name, *terminal)).collect();
-    let leads = on_leads(e, &g, &nets);
+    let leads = on_leads(e, &g, &nets, side);
     let mut served = BTreeSet::new();
     for (name, terminal, span, why) in wanted {
         let net = net_of(&name, terminal);
@@ -792,7 +792,9 @@ fn test_points(e: &mut Elab, notes: &mut Vec<Diag>) {
         let Some(tp) = part_type(e, &TEST_POINT) else { return };
         let at = span.clone().unwrap_or(Span { file: "<inferred>".into(), line: 1, col: 1, end_line: 1, end_col: 1 });
         let p = e.add_part(path.clone(), tp, Row::new(), Some(at.clone()), Some("I005"));
-        e.parts[p].hints.push(PlacementHint::Bottom);
+        if side == Face::Bottom {
+            e.parts[p].hints.push(PlacementHint::Bottom);
+        }
         let on = match net {
             Some(n) => terminal_on(&g, n),
             None => terminal,

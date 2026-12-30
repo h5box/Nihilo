@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,EVISUN,-,-,-,-,1
+all,title,DC-DC 模块电源 B_S-3WR2 系列 - 3W，定电压输入，隔离非稳压单路输出,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.0,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/aab3bda043a3c554b334c9706664650c.pdf,-,-,-,-,-
+all,sha256,38d2aece0881cd41f7c200eaea5d2d0b742ff661aeb760871eaab4473eefab93,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,B0505S-3WR2,SIP-6,-40C..85C,-,-,1
+all,number,B0503S-3WR2,SIP-6,-40C..85C,-,output_voltage=3.3V,1
+all,number,B0509S-3WR2,SIP-6,-40C..85C,-,output_voltage=9V,1
+all,number,B0512S-3WR2,SIP-6,-40C..85C,-,output_voltage=12V,1
+all,number,B0515S-3WR2,SIP-6,-40C..85C,-,output_voltage=15V,1
+all,number,B0524S-3WR2,SIP-6,-40C..85C,-,output_voltage=24V,1

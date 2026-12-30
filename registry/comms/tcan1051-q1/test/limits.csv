@@ -1,0 +1,15 @@
+# TCAN1051-Q1 and its family, SLLSET0D, April 2021 (Texas Instruments); the devices without an H.
+# RXD bears 8 mA (page 6); 2 mA is what it is recommended for. CANH and CANL bear 16 kV of the human body model against ground.
+part,what,pin,low,high,page
+Tcan1051gvQ1,absolute,VCC VIO TXD S RXD,-0.3V,7V,6
+Tcan1051gvQ1,over-supply,TXD S RXD,,0.3V,6
+Tcan1051gvQ1,absolute,CANH CANL,-58V,58V,6
+Tcan1051gvQ1,over-supply,CANH,,58V,6
+Tcan1051gvQ1,operating,VCC,4.5V,5.5V,8
+Tcan1051gvQ1,operating,VIO,2.8V,5.5V,8
+Tcan1051gvQ1,max,RXD,,2mA,8
+Tcan1051gvQ1,junction,,,150C,6
+Tcan1051gvQ1,ambient,,-55C,125C,9
+Tcan1051gvQ1,theta-ja,,,105.8C/W,8
+Tcan1051gvQ1,esd-hbm,,,6kV,6
+Tcan1051gvQ1,esd-bus,,,8kV,7

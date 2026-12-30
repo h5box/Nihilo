@@ -13,12 +13,12 @@ all,below_across,?,-,?,27
 all,below_along,?,-,?,27
 all,tab_width,-,-,-,-
 all,tab_length,-,-,-,-
-all,land_pitch,-,?,-,28
-all,land_centres,-,?,-,28
+all,land_pitch,-,-,-,-
+all,land_centres,-,-,-,-
 all,land_outer,-,-,-,-
 all,land_inner,-,-,-,-
-all,land_length,-,?,-,28
-all,land_width,-,?,-,28
+all,land_length,-,-,-,-
+all,land_width,-,-,-,-
 all,land_below_across,-,-,-,-
 all,land_below_along,-,-,-,-
 all,land_tab_width,-,-,-,-

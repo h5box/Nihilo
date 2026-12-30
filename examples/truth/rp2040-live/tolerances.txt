@@ -1,0 +1,1 @@
+temperature* 15  # degrees: the one real chip that was asked said 17 to 21 where this one says 25 (temperature_mean_milli in ../records/rp2040-*.txt), and nobody noted how warm the room was

@@ -121,9 +121,12 @@ fn drivers_know_the_crystal() {
             assert!(told.iter().any(|x| x.name == name && x.value == hertz), "{name} {told:#?}");
         }
         let id = d.mcus().next().unwrap();
-        // The second pair is the crystal that breaks in a scenario, the third the slow one of the calendar.
+        // The second pair is the crystal that breaks in a scenario, the third the slow one of the calendar. A number without a
+        // unit, as those by which a computer knows the device or that of the amplifiers in the circuit, has its thousandths too.
         let names = ["HSE_HERTZ", "HSE_LASTS_MICROSECONDS", "LSE_HERTZ"].map(|n| [format!("MCU_{n}"), format!("CHIP_{n}")]);
-        assert_eq!(d.value_macros(id), names.as_flattened());
+        let numbers = ["USB_VENDOR", "USB_PRODUCT", "AMPLIFIERS"];
+        let numbers = numbers.map(|n| [format!("MCU_{n}"), format!("MCU_{n}_MILLI"), format!("CHIP_{n}"), format!("CHIP_{n}_MILLI")]);
+        assert_eq!(d.value_macros(id), [names.as_flattened(), numbers.as_flattened()].concat());
         // It is not what one orders it by.
         assert_eq!(d.parts[id].value, None);
     }

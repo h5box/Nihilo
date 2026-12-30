@@ -1,0 +1,17 @@
+part,pad,name,kind
+Max232,1,C1P,analog
+Max232,2,VSP,analog
+Max232,3,C1N,analog
+Max232,4,C2P,analog
+Max232,5,C2N,analog
+Max232,6,VSN,analog
+Max232,7,T2OUT,analog
+Max232,8,R2IN,input
+Max232,9,R2OUT,output
+Max232,10,T2IN,input
+Max232,11,T1IN,input
+Max232,12,R1OUT,output
+Max232,13,R1IN,input
+Max232,14,T1OUT,analog
+Max232,15,GND,ground
+Max232,16,VCC,power-in

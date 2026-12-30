@@ -1,7 +1,7 @@
 part,item,value,case,ambient,packing,differs,page
 all,maker,Texas Instruments,-,-,-,-,1
 all,title,TS5A23157 Dual 10-Ω SPDT Analog Switch,-,-,-,-,1
-all,document,?,-,-,-,-,1
+all,document,SCDS165F,-,-,-,-,1
 all,revision,F,-,-,-,-,1
 all,date,JANUARY 2019,-,-,-,-,1
 all,address,https://www.ti.com/lit/ds/symlink/ts5a23157.pdf,-,-,-,-,-

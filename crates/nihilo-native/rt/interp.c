@@ -400,7 +400,7 @@ NH_RARE int64_t nh_image_undo(nh_cpu *c, int64_t left, uint64_t place) {
 static inline bool begin(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, bool possible, bool follows) {
     take_back(c, left);
     if (possible && c->budget <= 0)
-        nh_core_more(p, 0, false);
+        nh_core_more(p, 0, false, false);
     if (possible && (c->budget > 0 || follows))
         return true;
     c->pc = (uint32_t)place;
@@ -500,7 +500,7 @@ static inline void put_out(nh_part *p, nh_cpu *c, uint64_t place, uint32_t addre
     /* Nothing is known of the word that counts, maybe since this store, which itself takes some cycles. */
     if (c->counter == NH_NO_COUNTER && calm > NH_QUICKEST_STORE)
         calm = NH_QUICKEST_STORE;
-    nh_core_more(p, calm, false);
+    nh_core_more(p, calm, false, false);
 }
 static NH_RARE nh_got store_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how,
                                 uint32_t value) {
@@ -533,7 +533,7 @@ NH_RARE nh_got nh_image_csr(nh_part *p, nh_cpu *c, int64_t left, uint64_t place,
 
 NH_RARE int64_t nh_image_wait(nh_part *p, nh_cpu *c, int64_t left, uint64_t quiet, bool looks) {
     take_back(c, left);
-    nh_core_more(p, quiet, looks);
+    nh_core_more(p, quiet, looks, quiet > 0);
     return hand_out(c);
 }
 NH_RARE int64_t nh_image_more(nh_part *p, nh_cpu *c, int64_t left) {

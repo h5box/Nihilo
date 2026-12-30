@@ -1,0 +1,11 @@
+package "1.0.0"
+brief "Solder that joins two pads which it should not: a short that a scenario makes"
+
+part Bridge {
+    class harness
+    brief "Blob of solder between two pads"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus shorted 0 0..1 passing instrument "1: the blob is there"
+    model { switch blob A B ron 0.1 roff 1e9 closed shorted }
+}

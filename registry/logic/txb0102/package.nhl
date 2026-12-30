@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "2 lines, between outputs, it finds the direction by itself, 1.2 V to 3.6 V and 1.65 V to 5.5 V, VSSOP-8"
+
+use logic/translator
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCES641E, revision E, OCTOBER
+// 2023.
+part Txb0102 {
+    class logic
+    brief "TXB0102DCUR, 2 lines, between outputs, it finds the direction by itself, 1.2 V to 3.6 V and 1.65 V to 5.5 V, VSSOP-8"
+    pin 1 B2 bidir supply VCCB vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 2 GND ground
+    pin 3 VCCA power-in draws 3uA operating 1.2V..3.6V absolute -0.5V..4.6V
+    pin 4 A2 bidir supply VCCA vih 0.65 vil 0.35 absolute -0.5V..4.6V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 5 A1 bidir supply VCCA vih 0.65 vil 0.35 absolute -0.5V..4.6V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    pin 6 OE input supply VCCA vih 0.65 vil 0.35  capacitance 5pF leakage 2uA required
+    pin 7 VCCB power-in draws 5uA operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 8 B1 bidir supply VCCB vih 0.65 vil 0.35 absolute -0.5V..6.5V over-supply 0.5V drive 50ohm pull 4kohm capacitance 5pF leakage 2uA
+    param delay time 4ns
+    param on time 1us
+    param off time 1us
+    param quiet current 5uA
+    need decoupling VCCA 100nF within 5mm
+    need decoupling VCCB 100nF within 5mm
+    assumes "Its outputs hold a line with 4 kohm and give way to whoever drives it: nothing for open drains, nor for pull-ups much below 50 kohm."
+    assumes "Its levels hold as long as no more than 20 uA is taken from an output."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees."
+    assumes "VCCA may not be above VCCB for longer than it takes to rise: the model says so."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The times from OE, 1 us, and the resistance of the push while a line changes, 50 ohm, are estimates: the tables do not ask for them."
+    assumes "The supply at which it begins to work is an estimate, 0.92 times the lowest at VCCA and 1.5 V at VCCB."
+    assumes "Read by one person only so far, where all else was read by two: enable active (page 3)."
+    behavior "logic/translator/weak_buffer.c" { symbol weak_buffer; supply VCCA on 1.1V off 960mV }
+    rating { watts 0.62W; theta-ja 199.1C/W; theta-jb 77.8C/W; junction ..150C; ambient -40C..85C; esd-hbm 1500V }
+    source {
+        maker "Texas Instruments"; mpn "TXB0102DCUR"; lcsc "C60709"
+        cpl 270deg guessed
+        price 0.4692USD; price 0.3595USD from 50; price 0.3126USD from 150
+        price 0.251USD from 500; price 0.2248USD from 3000; price 0.2092USD from 6000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/txb0102.pdf"
+    }
+    footprint "VSSOP-8" {
+        dual 8 pitch 0.5mm span 3.1mm pad 0.85mm x 0.3mm rect
+        pin1 -2.475mm 0.75mm
+    }
+    body 2.3mm x 2mm x 0.9mm color "#202020"
+}

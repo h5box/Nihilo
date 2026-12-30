@@ -1,0 +1,21 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Littelfuse,-,-,-,-,1
+all,title,Metal-Oxide Varistors (MOVs) Radial Lead Varistors > ZA Series,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,12/12/18,-,-,-,-,1
+all,address,https://www.enika.cz/data/files/produkty/komponenty/jisteni/Littelfuse_Varistor_ZA_MOV_series.pdf,-,-,-,-,-
+all,sha256,8d8787a1c9ecd6a16350b8e4eabcf2b93baf1d0937ce5c0b7e7b23b2cb08c392,-,-,-,-,-
+all,pages,14,-,-,-,-,-
+all,number,V33ZA05P,DISC-5,-55C..85C,-,-,2
+all,number,V8ZA05P,DISC-5,-55C..85C,-,standoff=5.5V clamp=30V,2
+all,number,V12ZA05P,DISC-5,-55C..85C,-,standoff=8V clamp=37V,2
+all,number,V18ZA05P,DISC-5,-55C..85C,-,standoff=14V clamp=36V,2
+all,number,V22ZA05P,DISC-5,-55C..85C,-,standoff=18V clamp=43V,2
+all,number,V27ZA05P,DISC-5,-55C..85C,-,standoff=22V clamp=53V,2
+all,number,V39ZA05P,DISC-5,-55C..85C,-,standoff=31V clamp=79V,2
+all,number,V47ZA05P,DISC-5,-55C..85C,-,standoff=38V clamp=93V,2
+all,number,V56ZA05P,DISC-5,-55C..85C,-,standoff=45V clamp=110V,3
+all,number,V120ZA05P,DISC-5,-55C..85C,-,standoff=102V clamp=205V,3
+all,number,V150ZA05P,DISC-5,-55C..85C,-,standoff=127V clamp=250V,3
+all,number,V180ZA05P,DISC-5,-55C..85C,-,standoff=153V clamp=295V,3

@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "Thermistor, 100 kohm at 25 C, 1 %, B 4250 K, 0402"
+
+use model/ntc
+
+// Written by tools/parts from the tables that were read from its datasheet: Murata, JWB01BS-E2900F, Apr.14,2009.
+part Ncp15wf104 {
+    class sensor
+    brief "NCP15WF104F03RC, thermistor, 100 kohm at 25 C, 1 %, B 4250 K, 0402"
+    param ohms resistance 100kohm
+    param beta number 4250
+    param bend number 0
+    param twist number 0
+    pin 1 A passive
+    pin 2 B passive
+    stimulus temperature 25C -40C..125C "temperature where it stands"
+    stimulus deviation 0 -0.01..0.01 "share by which the resistance of this piece is off; above 0 it has too much, and seems colder than it is"
+    through A B
+    assumes "With a `bend` and a `twist` of 0 no table was at hand: its resistance follows its B value from 25 to 50 C, which is less true the farther it is from there."
+    assumes "Left out: that its B value is off by up to 1 %; that its own current warms it, by one degree for each 1 mW; that it follows the air slowly."
+    model {
+        resistor r A B ohms 100kohm
+    }
+    behavior "model/ntc/ntc.c" { symbol ntc_model }
+    rating { watts 100mW; amps 0.10mA; ambient -40C..125C }
+    source {
+        maker "Murata"; mpn "NCP15WF104F03RC"; lcsc "C77130"
+        cpl 0deg guessed
+        price 0.0218USD; price 0.0173USD from 200; price 0.0147USD from 600
+        price 0.0132USD from 2000; price 0.0119USD from 10000; price 0.0111USD from 20000
+        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/19835ffd993c64ba41f6b845c9bdf2ab.pdf?productCode=C338240"
+    }
+    // No opening: it has the temperature of the board, or of what its case or its leads touch.
+    footprint "0402" {
+        dual 2 pitch 1mm span 0.85mm pad 0.45mm x 0.5mm rect
+        pin1 -1.15mm 0mm
+    }
+    body 1mm x 0.5mm x 0.55mm color "#2c2c30"
+}

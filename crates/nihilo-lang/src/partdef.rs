@@ -83,7 +83,7 @@ pub struct ElementTemplate {
     pub kind: ElementKind,
     pub nodes: Vec<Node>,
     pub params: Vec<(String, Expr, Span)>,
-    /// The parameter without which this switch reaches no pin.
+    /// The parameter without which it is not in the circuit.
     pub only: Option<(String, Span)>,
     pub span: Span,
 }
@@ -136,6 +136,7 @@ const PART_ONCE: &[&str] = &[
     "body",
     "through",
     "mount",
+    "lens",
 ];
 
 const PART_WORDS: &[&str] = &[
@@ -165,6 +166,7 @@ const PART_WORDS: &[&str] = &[
     "footprint",
     "body",
     "opening",
+    "lens",
     "through",
     "driver",
     "fails",
@@ -311,11 +313,13 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             plug: None,
             plug_pins: Vec::new(),
             plug_varies: None,
+            analog: Vec::new(),
             mass_g: None,
             forgets: None,
             assumes: Vec::new(),
             fails: Vec::new(),
             tells_temperature: false,
+            lens: None,
             span: Some(name.span.clone()),
         },
         params: Vec::new(),
@@ -488,12 +492,13 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     .at(&n.head.span)
                     .help("leave one of the two words out"));
                 }
-                if instrument && def.class != PartClass::Harness {
+                let aside = a.eat("aside");
+                if instrument && def.class != PartClass::Harness && !(def.off_board && aside) {
                     let text =
                         "`instrument` is for what an instrument of the harness is told: the attacks leave it as the scenarios have it";
-                    return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
+                    let help = "say `class harness` before it, or `instrument aside` of an `off-board` part that a test finds in some state, or leave the word out";
+                    return Err(Diag::error("E021", text).at(&n.head.span).help(help));
                 }
-                let aside = a.eat("aside");
                 if a.peek().is_none() {
                     return Err(lacks("words that say what it means"));
                 }
@@ -558,7 +563,12 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     let StmtKind::Node(e) = &s.kind else {
                         return Err(Diag::error("E020", "expected a circuit element").at(&s.span));
                     };
-                    t.elements.push(element(e, def)?);
+                    let e = element(e, def)?;
+                    if matches!(e.kind, ElementKind::Switch | ElementKind::Opamp | ElementKind::Sense) {
+                        let pins = e.nodes.iter().filter_map(|n| if let Node::Pin(p) = n { Some(*p) } else { None });
+                        def.analog.extend(pins);
+                    }
+                    t.elements.push(e);
                 }
             }
             "behavior" => {
@@ -569,6 +579,9 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     return Err(missing_file(file, arg, pkg));
                 }
                 program = files.model_text(of, &name, arg)?;
+                if program.contains(FIRMWARE) {
+                    return Err(no_model(file, of, arg));
+                }
                 def.behavior = Some(behavior(n, file, &program, def)?);
             }
             "mcu" => mcu = Some(mcu_info(n, files, diags)),
@@ -596,6 +609,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 let plugged_mm = if kind == OpeningKind::Plug && a.eat("plugged") { Some(a.size()?) } else { None };
                 def.body.openings.push(Opening { kind, at_mm, size_mm, plugged_mm });
             }
+            "lens" => def.lens = crate::lens::lens(n, diags),
             "through" => {
                 let left = pin_arg(a.next("the left pin")?, &def.pins)?;
                 let right = pin_arg(a.next("the right pin")?, &def.pins)?;
@@ -705,6 +719,28 @@ fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {
     Diag::error("E023", format!("{who} has no file `{file}`")).at(&arg.span)
 }
 
+/// What drivers for firmware include, and no model does.
+const FIRMWARE: &str = "#include \"hal.h\"";
+
+/// A driver where a model belongs. Most often the model lies beside it.
+fn no_model(file: &str, of: &Package, arg: &Arg) -> Diag {
+    let model = |name: &&String| name.ends_with(".c") && of.text(name).is_some_and(|text| text.contains("nh_model"));
+    let models: Vec<String> = of
+        .files
+        .keys()
+        .filter(model)
+        .map(|name| match file.rsplit_once('/') {
+            Some((at, _)) => format!("`{at}/{}`", name.rsplit('/').next().unwrap_or(name)),
+            None => format!("`{name}`"),
+        })
+        .collect();
+    let help = match models.is_empty() {
+        true => "a model includes `nh_model.h` and defines a `const nh_model`; what firmware calls belongs behind `driver`".into(),
+        false => format!("what firmware calls belongs behind `driver`; beside it lies the model {}", models.join(" or ")),
+    };
+    Diag::error("E023", format!("`{file}` is a driver for firmware and no model of a part: it includes `hal.h`")).at(&arg.span).help(help)
+}
+
 /// Cross-field sanity: things that would otherwise surface as wrong hardware.
 fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags) {
     for (p, at) in t.def.pins.iter().zip(pins_at) {
@@ -721,7 +757,9 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
     // A network in the air is there without a wire, and a bracket stands in its holes.
     let stands =
         !def.footprints.is_empty() && def.footprints.iter().all(|f| !f.pads.is_empty() && f.pads.iter().all(|p| p.kind == PadKind::Npth));
-    if def.pins.is_empty() && !stands && !(def.is_virtual() && def.behavior.is_some()) {
+    // A camera on its cable is known by what it sees.
+    let sees = def.off_board && def.lens.is_some();
+    if def.pins.is_empty() && !stands && !sees && !(def.is_virtual() && def.behavior.is_some()) {
         let text = format!("part {} has no pins", def.name);
         let help = "a part without any stands in holes of the board, `hole 3.2mm at 0mm 0mm` in its footprint";
         diags.push(Diag::error("E022", text).at(&name.span).help(help));
@@ -738,6 +776,11 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
             && !def.pins.iter().any(|q| q.name == *by)
         {
             complain("E022", format!("pin {} goes off with the unknown pin {by}", p.name), None);
+        }
+        if let Some(own) = &p.against
+            && !def.pins.iter().any(|q| q.name == *own && q.kind == PinKind::Ground)
+        {
+            complain("E022", format!("pin {} counts from {own}, which is no ground pin of this part", p.name), None);
         }
         match &p.supply {
             Some(s) if !def.pins.iter().any(|q| q.name == *s) => {
@@ -996,6 +1039,7 @@ const CLASSES: &Words<PartClass> = &[
 pub const PIN_ATTRS: &[&str] = &[
     "cell",
     "supply",
+    "against",
     "operating",
     "absolute",
     "over-supply",
@@ -1097,6 +1141,14 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         "supply" => {
             let arg = a.next("a pin name")?;
             p.supply = Some(arg.called().ok_or_else(|| wrong(arg, "a pin name"))?.into());
+        }
+        // against GND2
+        "against" => {
+            if let (true, Some(arg)) = (p.kind == PinKind::Ground, a.peek()) {
+                return Err(wrong(arg, "`against` at a pin that is no ground"));
+            }
+            let arg = a.next("a ground pin")?;
+            p.against = Some(arg.called().ok_or_else(|| wrong(arg, "the name of a ground pin"))?.into());
         }
         "operating" => {
             p.operating = Some(a.range(Unit::Volt)?);
@@ -1291,12 +1343,14 @@ const SOURCE_WORDS: &[&str] = &[
     "basic",
     "standard-only",
     "bake",
+    "handling",
     "by-hand",
     "fitting",
 ];
 
 /// All but the price, which may fall with the quantity.
-const SOURCE_ONCE: &[&str] = &["maker", "mpn", "lcsc", "supplier", "cpl", "look-for", "lifecycle", "datasheet", "as-of", "fitting"];
+const SOURCE_ONCE: &[&str] =
+    &["maker", "mpn", "lcsc", "supplier", "cpl", "look-for", "lifecycle", "datasheet", "as-of", "fitting", "handling"];
 
 fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
     let mut a = Args::new(n);
@@ -1321,6 +1375,15 @@ fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
         "basic" => s.basic = true,
         "standard-only" => s.standard_only = true,
         "bake" => s.bake = true,
+        "handling" => loop {
+            let what = a.one_of("what must not be done to it", HANDLING)?;
+            if !s.handling.contains(&what) {
+                s.handling.push(what);
+            }
+            if a.peek().is_none() {
+                break;
+            }
+        },
         "by-hand" => s.by_hand = true,
         "fitting" => s.fitting = Some(a.string("what to mind when soldering it by hand")?.into()),
         "look-for" => s.look_for = Some(a.string("what to look for in the assembler's preview")?.into()),
@@ -1344,6 +1407,9 @@ fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
 
 const LIFECYCLES: &Words<Lifecycle> =
     &[("active", Lifecycle::Active), ("not-recommended", Lifecycle::NotRecommended), ("obsolete", Lifecycle::Obsolete)];
+
+const HANDLING: &Words<Handling> =
+    &[("once", Handling::Once), ("last", Handling::Last), ("no-wash", Handling::NoWash), ("leave-cover", Handling::LeaveCover)];
 
 // ------------------------------------------------------------------- ports, functions, needs
 
@@ -1712,7 +1778,7 @@ fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
     while a.peek().is_some() {
         let key = a.next("a parameter")?;
         let k = key.word().ok_or_else(|| wrong(key, "a parameter name"))?;
-        if k == "only" && kind == ElementKind::Switch && only.is_none() {
+        if k == "only" && only.is_none() {
             let name = a.next("a parameter of the part")?;
             only = Some((name.word().ok_or_else(|| wrong(name, "a parameter of the part"))?.to_string(), name.span.clone()));
             continue;
@@ -1841,12 +1907,14 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         startup: Vec::new(),
         linker_script: String::new(),
         ram_script: None,
+        rom_loader: None,
         native: false,
         uf2: None,
         include: String::new(),
         cflags: Vec::new(),
         program: None,
         programmer: None,
+        ram_program: None,
     };
     const WORDS: &[&str] = &[
         "isa",
@@ -1863,11 +1931,13 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         "startup",
         "linker-script",
         "ram-script",
+        "rom-loader",
         "uf2",
         "native",
         "include",
         "cflags",
         "program",
+        "ram-program",
     ];
     let block = n.block.as_deref().unwrap_or(&[]);
     let single: Vec<&str> = WORDS.iter().copied().filter(|w| !["window", "bus"].contains(w)).collect();
@@ -1958,6 +2028,12 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
             }
             "linker-script" => m.linker_script = file(&mut a)?,
             "ram-script" => m.ram_script = Some(file(&mut a)?),
+            "rom-loader" => {
+                let chip = a.count("the number of the chip")?;
+                let bytes = a.positive(Unit::Byte)? as u32;
+                a.eat("at");
+                m.rom_loader = Some(RomLoader { chip, ram: MemoryRange { base: a.count("an address")?, bytes } });
+            }
             "native" => m.native = true,
             "uf2" => m.uf2 = Some(a.count("the number of a family")?),
             "include" => {
@@ -1973,12 +2049,16 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
                     m.cflags.push(a.string("a compiler flag")?.into());
                 }
             }
-            "program" => {
+            word @ ("program" | "ram-program") => {
                 let arg = a.next("a command")?;
                 let command = arg.str().filter(|c| c.split_whitespace().any(|word| word.contains("{image}")));
-                m.program = Some(command.ok_or_else(|| wrong(arg, "a command in quotes with `{image}` in it"))?.into());
-                if a.peek().is_some() {
-                    m.programmer = Some(a.string("the programmer that this command needs, in quotes")?.into());
+                let command = command.ok_or_else(|| wrong(arg, "a command in quotes with `{image}` in it"))?.to_string();
+                let with = a.peek().is_some().then(|| a.string("the programmer that this command needs, in quotes").map(String::from));
+                let with = with.transpose()?;
+                if word == "program" {
+                    (m.program, m.programmer) = (Some(command), with);
+                } else {
+                    m.ram_program = Some((command, with));
                 }
             }
             _ => return Ok(false),
@@ -2192,6 +2272,16 @@ impl PartTemplate {
     /// Columns by which an instance may insist on a certain product.
     fn selectable(&self) -> impl Iterator<Item = &'static str> + '_ {
         SELECTABLE.iter().copied().filter(|c| self.catalog.columns.iter().any(|x| x == c))
+    }
+
+    /// These arguments, but `more` for what that names.
+    pub fn with_args(&self, args: &[Arg], more: &[Arg]) -> Vec<Arg> {
+        let named = |a: &Arg| more.iter().any(|m| m.name.as_ref().map(|n| &n.text) == a.name.as_ref().map(|n| &n.text));
+        let by_name = |(i, a): (usize, &Arg)| {
+            let name = a.name.clone().or_else(|| Some(Word { text: self.params.get(i)?.name.clone(), span: a.span.clone() }));
+            Arg { name, ..a.clone() }
+        };
+        args.iter().enumerate().map(by_name).filter(|a| a.name.is_none() || !named(a)).chain(more.iter().cloned()).collect()
     }
 
     /// Positional arguments fill parameters in declaration order.
@@ -2521,20 +2611,15 @@ impl PartTemplate {
                 }
                 params.insert(key.clone(), v);
             }
-            let mut nodes = t.nodes.clone();
+            let mut element = Element { name: t.name.clone(), kind: t.kind, nodes: t.nodes.clone(), params, bind };
             if let Some((name, span)) = &t.only {
                 match env.get(name) {
                     Some(ParamValue::Num(q)) if q.value != 0.0 => {}
-                    // It stays in the list, for the model counts its elements, but no net gets another neighbour by it.
-                    Some(ParamValue::Num(_)) => {
-                        for n in nodes.iter_mut().filter(|n| matches!(n, Node::Pin(_))) {
-                            *n = Node::Internal(format!("{}.open", t.name));
-                        }
-                    }
+                    Some(ParamValue::Num(_)) => element.leave_out(),
                     _ => return Err(Diag::error("E040", format!("`{name}` is no parameter with a number")).at(span)),
                 }
             }
-            out.push(Element { name: t.name.clone(), kind: t.kind, nodes, params, bind });
+            out.push(element);
         }
         Ok(out)
     }
@@ -2661,6 +2746,61 @@ mod tests {
 
     fn at() -> Span {
         Span { file: "i.nhl".into(), line: 1, col: 1, end_line: 1, end_col: 2 }
+    }
+
+    /// The Raspberry Pi Camera Module 3, by its product brief of June 2024, pages 3 to 5.
+    const EYE: &str = r#"part Eye {
+        class sensor
+        pin 1 GND ground
+        source { cpl 0deg }
+        footprint "E" { pad 1 rect 1mm x 1mm at 0mm 0mm }
+        lens {
+            at 0mm 2.47mm 6.98mm
+            looks z up y
+            view 66deg x 41deg
+            pixels 4608 x 2592
+            mode 1920 x 1080 at 50Hz
+            mode 640 x 480 at 120Hz view 50deg x 38deg
+            sharp 100mm..
+        }
+    }"#;
+
+    #[test]
+    fn a_camera_says_what_it_sees() {
+        let (t, d) = template(EYE, &[]);
+        assert!(d.0.is_empty(), "{:#?}", d.0);
+        let l = t.def.lens.unwrap();
+        assert_eq!((l.out, l.up, l.view_deg, l.pixels), ((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (66.0, 41.0), (4608, 2592)));
+        assert_eq!((l.modes[0].pixels, l.modes[0].hertz, l.modes[0].view_deg), ((1920, 1080), 50.0, None));
+        assert_eq!(l.modes[1].view_deg, Some((50.0, 38.0)));
+        assert_eq!(l.sharp_mm.map(|(near, far)| (near.round(), far)), Some((100.0, None)));
+        let l = template(&EYE.replace("looks z up y", "looks back x up back z"), &[]).0.def.lens.unwrap();
+        assert_eq!((l.out, l.up), ((-1.0, 0.0, 0.0), (0.0, 0.0, -1.0)));
+        // A bought module on a cable, whose maker does not name the contacts.
+        let bare = EYE.replace("pin 1 GND ground", "off-board").replace(r#"footprint "E" { pad 1 rect 1mm x 1mm at 0mm 0mm }"#, "");
+        let bare = bare.replace("cpl 0deg", r#"supplier "Shop""#);
+        assert_eq!(template(&bare, &[]).1.0.iter().map(|d| &d.message).collect::<Vec<_>>(), Vec::<&String>::new());
+        let soldered = bare.replace("off-board", "");
+        assert!(template(&soldered, &[]).1.0.iter().any(|d| d.message == "part Eye has no pins"));
+    }
+
+    #[test]
+    fn a_lens_without_a_way_to_look_is_none() {
+        for (old, new, code) in [
+            ("looks z up y", "", "E022"),
+            ("looks z up y", "looks z up back z", "E021"),
+            ("view 66deg x 41deg", "", "E022"),
+            ("view 66deg x 41deg", "view 41deg x 66deg", "E022"),
+            ("view 66deg x 41deg", "view 66deg x 180deg", "E021"),
+            ("pixels 4608 x 2592", "pixels 0 x 2592", "E021"),
+            ("at 0mm 2.47mm 6.98mm", "", "E022"),
+            ("mode 1920 x 1080 at 50Hz", "mode 1920 x 1080", "E021"),
+            ("sharp 100mm..", "sharp 100mm..; sharp 50mm..", "E041"),
+            ("sharp 100mm..", "zoom 2", "E020"),
+        ] {
+            let (_, d) = template(&EYE.replace(old, new), &[]);
+            assert!(d.0.len() == 1 && d.0[0].code == code, "{old} -> {new}: {:#?}", d.0);
+        }
     }
 
     #[test]
@@ -2801,9 +2941,9 @@ mod tests {
     }
 
     #[test]
-    fn a_switch_may_be_there_only_for_who_asks() {
+    fn an_element_may_be_there_only_for_who_asks() {
         let of = |only: &str| {
-            let model = format!("model {{ resistor r IN N ohms 1kohm switch s IN A closed 0 only {only} }}");
+            let model = format!("model {{ resistor r IN N ohms 1kohm only {only} switch s IN A closed 0 only {only} }}");
             let model = model.replace(" switch", "\n switch");
             template(&format!("part Amp {{ class harness; pin 1 A passive; pin 2 N ground\n param wired number 0\n {model} }}"), &[])
         };
@@ -2812,11 +2952,12 @@ mod tests {
         let ends = |given: &str| {
             let r = t.resolve(&args(given), &at(), &BTreeMap::new()).unwrap();
             assert_eq!((r.elements.len(), r.elements[1].params["roff"]), (2, 1e9));
+            assert_eq!(r.elements.iter().map(|e| e.is_left_out()).collect::<Vec<_>>(), [given == "wired: 0"; 2]);
             r.elements[1].nodes.clone()
         };
         let inside = |n: &str| Node::Internal(n.into());
         assert_eq!(ends("wired: 1"), [inside("IN"), Node::Pin(0)]);
-        assert_eq!(ends("wired: 0"), [inside("IN"), inside("s.open")]);
+        assert_eq!(ends("wired: 0"), [inside("s.open"), inside("s.open")]);
         let t = of("wird").0;
         assert_eq!(t.resolve(&args("wired: 1"), &at(), &BTreeMap::new()).err().map(|e| e.code), Some("E040".into()));
     }
@@ -2855,6 +2996,11 @@ mod tests {
         let (host, _) = template(r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing "its program runs" }"#, &[]);
         assert!(host.def.stimuli[0].passing);
         assert_eq!(read(r#"lux 0 0..1 instrument "a lamp""#).unwrap_err().code, "E021");
+        // Not for what sits on the board, whatever else it says; but a motor may be warm when a test begins.
+        assert_eq!(read(r#"lux 0 0..1 instrument aside "a lamp""#).unwrap_err().code, "E021");
+        let motor = r#"part Motor { class motor; off-board; pin 1 A passive; stimulus iron 0 0..9 instrument aside "how warm" }"#;
+        assert!(template(motor, &[]).0.def.stimuli[0].instrument);
+        assert_eq!(template(&motor.replace("aside ", ""), &[]).1.0[0].code, "E021");
         let both = r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing differs "its program runs" }"#;
         assert_eq!(template(both, &[]).1.0[0].code, "E021");
         let (load, _) =
@@ -2918,6 +3064,7 @@ mod tests {
         let s = source(r#"cpl 90deg at 1mm 2mm seen; look-for "its ear"; bake; fitting "Not too hot.""#);
         assert_eq!(s.cpl, Some(CplFrame { x_mm: 1.0, y_mm: 2.0, rot_deg: 90.0, proof: CplProof::Seen }));
         assert_eq!((s.look_for.as_deref(), s.bake, s.fitting.as_deref()), (Some("its ear"), true, Some("Not too hot.")));
+        assert_eq!(source("cpl 0deg; handling once no-wash").handling, [Handling::Once, Handling::NoWash]);
         assert_eq!(source("cpl 90deg alike").cpl.unwrap().proof, CplProof::Alike);
         assert_eq!(source("cpl 90deg").cpl.unwrap().proof, CplProof::Compared);
     }
@@ -2962,6 +3109,25 @@ mod tests {
         assert!(m.iter().any(|m| m.contains("no pad 3 for pin B")), "{m:?}");
         assert!(m.iter().any(|m| m.contains("pad 2 of footprint f belongs to no pin")), "{m:?}");
         assert!(m.iter().any(|m| m.contains("unknown supply VX")), "{m:?}");
+    }
+
+    #[test]
+    fn a_pin_counts_from_a_ground_of_the_part() {
+        let told = |pins: &str| {
+            let (t, d) = template(
+                &format!(
+                    r#"part U {{ class other; pin 1 GND1 ground; pin 2 GND2 ground; pin 3 V power-in {pins}
+                   footprint "f" {{ pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }} }}"#
+                ),
+                &[],
+            );
+            (d.0.iter().map(|d| d.message.clone()).collect::<Vec<_>>().join("; "), t.def.pins.last().and_then(|p| p.against.clone()))
+        };
+        assert_eq!(told("against GND2"), (String::new(), Some("GND2".into())));
+        assert_eq!(told(""), (String::new(), None));
+        assert!(told("against V").0.contains("pin V counts from V, which is no ground pin of this part"));
+        assert!(told("against GND3").0.contains("which is no ground pin"));
+        assert!(told("; pin 4 GND3 ground against GND1").0.contains("`against` at a pin that is no ground"));
     }
 
     /// A motor on its bracket, a cell under its strap.

@@ -1,0 +1,65 @@
+// The currents of the table whichever way round the supply comes, with the voltages that it allows for two diodes.
+use passive
+use world/bench-source
+use world/bench-load
+use diode/df10s
+
+device Test {
+    net GND ground
+    net ONE11
+    net TWO11
+    net OUT11 10V
+    b11: Df10s(mpn: "DF10S")
+    b11.AC1 -- ONE11
+    b11.AC2 -- TWO11
+    b11.PLUS -- OUT11
+    b11.MINUS -- GND
+    ONE11 -- ra11: Res(1M) -- GND
+    TWO11 -- rb11: Res(1M) -- GND
+    OUT11 -- rc11: Res(100k) -- GND
+    net ONE12
+    net TWO12
+    net OUT12 10V
+    b12: Df10s(mpn: "DF06S")
+    b12.AC1 -- ONE12
+    b12.AC2 -- TWO12
+    b12.PLUS -- OUT12
+    b12.MINUS -- GND
+    ONE12 -- ra12: Res(1M) -- GND
+    TWO12 -- rb12: Res(1M) -- GND
+    OUT12 -- rc12: Res(100k) -- GND
+    harness {
+        s11: BenchSource(0.05ohm)
+        s11.P -- ONE11
+        s11.N -- TWO11
+        l11: BenchLoad
+        l11.P -- OUT11
+        l11.N -- GND
+        s12: BenchSource(0.05ohm)
+        s12.P -- ONE12
+        s12.N -- TWO12
+        l12: BenchLoad
+        l12.P -- OUT12
+        l12.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario drops for 1000ms {
+    at 0ms set s11.volts 12V over 200us
+    at 1ms set l11.amps 1.5A
+    expect volts OUT11 9.714V..11.041V from 1.5ms to 2ms
+    at 2ms set l11.amps 0A
+    at 2.1ms set s11.volts -12V over 200us
+    at 3.1ms set l11.amps 1.5A
+    expect volts OUT11 9.714V..11.041V from 3.6ms to 4.1ms
+    at 4.1ms set l11.amps 0A
+    at 0ms set s12.volts 12V over 200us
+    at 1ms set l12.amps 1.5A
+    expect volts OUT12 9.714V..11.041V from 1.5ms to 2ms
+    at 2ms set l12.amps 0A
+    at 2.1ms set s12.volts -12V over 200us
+    at 3.1ms set l12.amps 1.5A
+    expect volts OUT12 9.714V..11.041V from 3.6ms to 4.1ms
+    at 4.1ms set l12.amps 0A
+}

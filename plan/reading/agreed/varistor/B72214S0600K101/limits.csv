@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+B72214S0600K101,standoff,,-,85V,5
+B72214S0600K101,peak-amps,,-,4500A,5
+B72214S0600K101,watts,,-,0.60W,5
+all,ambient,,-40C,105C,2
+B72214S0400K101,standoff,,-,56V,5
+B72214S0400K101,peak-amps,,-,1000A,5
+B72214S0300K101,peak-amps,,-,1000A,5
+B72214S0400K101,watts,,-,0.10W,5
+B72214S0300K101,watts,,-,0.10W,5
+B72214S0300K101,standoff,,-,38V,3

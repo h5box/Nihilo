@@ -1,0 +1,17 @@
+part,pad,name,kind
+all,1,EN/UVLO,input
+TPS259474ARPWR,2,OVLO,input
+TPS259470ARPWR,2,OVLO,input
+TPS259474ARPWR,3,PG,open-drain
+TPS259472ARPWR,3,PG,open-drain
+TPS259474ARPWR,4,PGTH,input
+TPS259472ARPWR,4,PGTH,input
+all,5,IN,power-in
+all,6,OUT,power-out
+all,7,DVDT,analog
+all,8,GND,ground
+all,9,ILM,analog
+all,10,ITIMER,analog
+TPS259470ARPWR,3,AUXOFF,open-drain
+TPS259470ARPWR,4,nFLT,open-drain
+TPS259472ARPWR,2,OVCSEL,analog

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TLV906xS 10MHz, RRIO, CMOS Operational Amplifiers for Cost-Sensitive Systems",-,-,-,-,1
+all,document,SBOS839N,-,-,-,-,1
+all,revision,N,-,-,-,-,1
+all,date,JULY 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tlv9062.pdf,-,-,-,-,-
+all,sha256,886beb416b9396aeda7b289a677503edd80c3d566795d460e68df46f0251bda7,-,-,-,-,-
+all,pages,99,-,-,-,-,-
+all,number,TLV9064IDR,SOIC-14,-40C..125C,reel 2500,-,37

@@ -18,16 +18,18 @@ EXAMPLES = pathlib.Path(__file__).resolve().parent.parent / "examples"
 # them only the draft is made and compared, what it says and the pictures of the board: no files for the factory, no attacks, no
 # firmware gone mad.
 DRAFTS = {"arm-driver", "brain", "joint24"}
-# Of a machine whose `fab` takes as long, the devices that are no example of their own are drafted.
-DEVICES = {"arm6": ["hub"], "duck": ["board"]}
+# Of a machine whose `fab` takes as long, the devices that are no example of their own are drafted. The templates among them go through
+# all of `fab` in ci.yml.
+DEVICES = {"arm": ["board"], "arm6": ["hub"], "blower": ["drive", "grip"], "duck": ["board"], "gripper": ["board"], "two-legs": ["board"]}
 # Eight attempts at the 226 parts of the duck's board took 39 of the 60 minutes that a machine has here.
 DRAFT = ["fab", "--draft", "--effort", "2"]
-# Each on a machine of its own, and `rest` is whatever is not named: the others, and the first hour with a new program.
-ALONE = ["arm6", "duck", "joint24"]
+# What a machine gets that has a part of its own, and `rest` is whatever is not named: the others, and the first hour with a new program.
+# One has 60 minutes, and that of Windows takes them for what a quicker one does in 40.
+APART = {"arms": ["arm6", "joint24"], "blower": ["blower"], "duck": ["duck"]}
 # 62 boards at once take hours as long as each is played down to its last capacitor (plan/small.md), and they are those of
 # examples/blind, which is not copied here. `cargo test` checks it.
 LATER = {"busbars"}
-GROUPS = [*ALONE, "rest"]
+GROUPS = [*APART, "rest"]
 FIRST = [
     ["init", ".", "--name", "lamp"],
     ["check"],
@@ -121,13 +123,15 @@ def run(out, group):
     if group == "rest":
         first_hour(nihilo, out, failed)
         talk(nihilo, out, failed)
+        no_board(nihilo, out, failed)
     examples = sorted(p.name for p in EXAMPLES.iterdir() if (p / "nihilo.toml").is_file() and p.name not in LATER)
-    if missing := (DRAFTS | set(DEVICES) | set(ALONE)) - set(examples):
+    apart = {name for names in APART.values() for name in names}
+    if missing := (DRAFTS | set(DEVICES) | apart) - set(examples):
         sys.exit(f"no example is called {missing}")
     # All before the first command: a machine has devices that stand beside it.
     for name in examples:
         shutil.copytree(EXAMPLES / name, out / name, ignore=shutil.ignore_patterns("build"))
-    mine = [name for name in examples if name not in ALONE] if group == "rest" else [group]
+    mine = [name for name in examples if name not in apart] if group == "rest" else APART[group]
     for name in mine:
         at = out / name
         machine = "[machine]" in (at / "nihilo.toml").read_text()
@@ -152,6 +156,18 @@ def talk(nihilo, out, failed):
     (out / "mcp.txt").write_bytes(done.stdout)
     if done.returncode or b'"id":2' not in done.stdout.replace(b" ", b""):
         failed.append(f"mcp ends with {done.returncode}: {done.stdout[:2000]}")
+
+
+def no_board(nihilo, out, failed):
+    """No machine here has a board on a port: that is said, with what to do, and the device is simulated all the same."""
+    port = "COM250" if sys.platform == "win32" else "/dev/ttyNOBODY"
+    words = [nihilo, "--json", "dev", "--bare", "--for", "5", "--device", port]
+    done = subprocess.run(words, cwd=out / "first", stdout=subprocess.PIPE, timeout=600)
+    told = [json.loads(line) for line in done.stdout.splitlines()]
+    closed = [t for t in told if t.get("told") == "real" and t["is"] == "closed" and t["port"] == port]
+    print(f"without a board: {closed}", flush=True)
+    if done.returncode or len(closed) != 1 or closed[0]["error"][0]["code"] != "T020" or not closed[0]["error"][0]["help"]:
+        failed.append(f"dev --device {port} ends with {done.returncode}: {told}")
 
 
 def compare(root):

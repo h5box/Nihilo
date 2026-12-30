@@ -222,7 +222,7 @@ int hal_can_init(hal_can bus, uint32_t bit_rate, uint32_t data_rate) {
     irq_enable(units[bus.unit].irq_receive, FIRST_BUSES);
     irq_enable(units[bus.unit].irq_errors, FIRST_BUSES);
     pin_signal(bus.tx, PUSH_PULL, NO_PULL);
-    pin_signal(bus.rx, PUSH_PULL, PULL_UP);
+    pin_signal(bus.rx, LISTENS, PULL_UP);
     io_put(MCR(can), TXFP | ABOM);
     state[bus.unit].running = true;
     return HAL_OK;

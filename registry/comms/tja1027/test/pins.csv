@@ -1,0 +1,9 @@
+part,pad,name,kind
+Tja1027,1,RXD,open-drain
+Tja1027,2,SLP_N,input
+Tja1027,3,NC1,no-connect
+Tja1027,4,TXD,input
+Tja1027,5,GND,ground
+Tja1027,6,LIN,open-drain
+Tja1027,7,VBAT,power-in
+Tja1027,8,NC2,no-connect

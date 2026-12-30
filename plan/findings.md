@@ -12,6 +12,10 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - `examples/joint24`: P011, VBUS and drv.GHA, 34 V apart, come within 0.19 mm right beside the pins of the gate driver, where 0.3 mm are advised: the track leaves its pin a little askew. The other four pairs keep their distance since 26 December. F029, copper of PHASE_V gets 27 K warmer than the board with all that `amps` says, and 14 more ways are too warm. Both are no errors.
 
 ## simulation
+- **A board whose controller measures its motor currents at the shunts itself takes a quarter of an hour for a second.** Since 28 December a driver with bootstrap capacitors (DRV8300,
+  FD6288, IR2104, EG2134, UCC27211, LM5109) takes the mean of its pulses too, but not where another part than the driver looks at the shunt below the bridge: it looks while
+  the lower transistor conducts, and the mean of the period has less (`is_measured` in crates/nihilo-native/src/circuit/plan.rs, `--test shunts`). These are the boards of a cheap joint. What it takes: the voltage of the
+  shunt as it is in the middle of the pulses, through the filter and the amplifier before the converter, whenever the converter is started there.
 - 05-28: `max` of a supply input, an analog or a ground pin is compared with nothing (`max 1.6A` at VDD of a MAX98357A). LIMITS.md says so. That of a supply output is judged (P012).
 - 02-3: `redteam first` takes minutes where a scenario does, because `late` in crates/nihilo-lab/src/redteam/lists.rs:104 waits for the end of the longest one. Read. Costs time only.
 - In ten step-down converters whose diode is a part of its own the fast simulation gives the diode next to no heat and the chip not all of it: both together 21 to 47 % less than `--exact` at full load, 37 to 69 % less in a short circuit (TPS54331 at full load 0.53 W for 0.91 W). Run. Mean supply currents of the IP2326 and IP5306 differ much at small currents (-35 for -12 mA, 8.9 for 2.3 mA). Of 104 test devices none changed its verdict.
@@ -25,7 +29,6 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - ESP32-C3: PMP and triggers hold what is written, and nothing is compared with them.
 - Arm: the MPU holds its regions, and nothing is compared with them. A load or store of translated code would need a test each, or the guard of a stack a trap like `NH_TRAP_STACK`.
 - What a temperature below zero does to a display or to what goes out by radio nobody compares (R029 looks at terminals and at the pins of controllers).
-- The USB firmware of the STM32G4 reports ST's vendor number 0483: nobody may sell a product with it.
 
 ## parts
 - 10-35, 10-11: the TSC2046 wants IOVDD no higher than VCC, the DAC8552 VREF no higher than VDD: no word for it, and no limit of survival. Read.

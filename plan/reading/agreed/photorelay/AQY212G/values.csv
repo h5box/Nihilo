@@ -1,0 +1,16 @@
+part,item,least,typical,most,condition,page
+all,channels,-,1x,-,-,1
+all,contact,-,open,-,-,1
+all,light_voltage,-,1.32V,1.5V,if=50mA,2
+all,light_reverse,-,-,5V,-,1
+all,light_on,-,1.1mA,3mA,-,2
+all,light_off,0.3mA,1.0mA,-,-,2
+all,light_advised,5mA,-,30mA,-,2
+all,on_ohms,-,0.34ohm,0.7ohm,if=5mA,2
+all,leakage,-,-,1uA,v=60V,2
+all,capacitance,-,-,-,-,-
+all,on_time,-,1.3ms,5.0ms,if=5mA,2
+all,off_time,-,0.1ms,0.5ms,if=5mA,2
+all,derating,-,-,-,-,-
+all,isolation,1500V,-,-,-,1
+all,creepage,-,-,-,-,-

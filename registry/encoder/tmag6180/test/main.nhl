@@ -1,0 +1,151 @@
+// The chip and the controller that reads it on 3.3 V, and a second one on 5 V that nobody reads.
+use passive
+use mcu/ch32v003
+use encoder/tmag6180
+use world/bench-supply
+use world/terminal
+
+device Tmag6180Test {
+    net VDD 3.3V
+    net V5 5V
+    net GND ground
+    net SINE
+    net COSINE
+    net Q0
+    net Q1
+    net HIGH
+    net LOW
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- cm: Cap(100nF) -- GND
+
+    u: Tmag6180
+    u.VCC -- VDD
+    u.GND -- GND
+    VDD -- cu: Cap(100nF) -- GND
+    u.SIN_P -- SINE
+    u.COS_P -- COSINE
+    mcu.adc(sin_p) -- u.SIN_P
+    mcu.adc(sin_n) -- u.SIN_N
+    mcu.adc(cos_p) -- u.COS_P
+    mcu.adc(cos_n) -- u.COS_N
+    u.Q0 -- Q0 -- r0: Res(10k) -- VDD
+    u.Q1 -- Q1 -- r1: Res(10k) -- VDD
+    mcu.in(q0) -- Q0
+    mcu.in(q1) -- Q1
+
+    five: Tmag6180
+    five.VCC -- V5
+    five.GND -- GND
+    V5 -- cf: Cap(100nF) -- GND
+    five.SIN_P -- HIGH -- rh: Res(100k) -- GND
+    five.SIN_N -- LOW -- rl: Res(100k) -- GND
+    five.COS_P -- rc: Res(100k) -- GND
+    five.COS_N -- rd: Res(100k) -- GND
+    five.Q0 -- r2: Res(10k) -- V5
+    five.Q1 -- r3: Res(10k) -- V5
+
+    harness {
+        logic: BenchSupply
+        logic.P -- VDD
+        logic.N -- GND
+        other: BenchSupply
+        other.P -- V5
+        other.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+// On both sides of every border at which the driver changes its mind, exact to a tenth of a degree.
+scenario all-the-way-round for 180ms {
+    set logic.volts 3.3V
+    set other.volts 5V
+    set u.linearity 0
+    set u.noise 0
+    at 10ms set u.angle 10deg
+    expect term "at 0100 " from 13ms to 20ms
+    at 20ms set u.angle 44deg
+    expect term "at 0440 " from 23ms to 30ms
+    at 30ms set u.angle 46deg
+    expect term "at 0460 " from 33ms to 40ms
+    at 40ms set u.angle 80deg
+    expect term "at 0800 " from 43ms to 50ms
+    at 50ms set u.angle 100deg
+    expect term "at 1000 " from 53ms to 60ms
+    at 60ms set u.angle 134deg
+    expect term "at 1340 " from 63ms to 70ms
+    at 70ms set u.angle 136deg
+    expect term "at 1360 " from 73ms to 80ms
+    at 80ms set u.angle 170deg
+    expect term "at 1700 " from 83ms to 90ms
+    at 90ms set u.angle 190deg
+    expect term "at 1900 " from 93ms to 100ms
+    at 100ms set u.angle 224deg
+    expect term "at 2240 " from 103ms to 110ms
+    at 110ms set u.angle 226deg
+    expect term "at 2260 " from 113ms to 120ms
+    at 120ms set u.angle 260deg
+    expect term "at 2600 " from 123ms to 130ms
+    at 130ms set u.angle 280deg
+    expect term "at 2800 " from 133ms to 140ms
+    at 140ms set u.angle 314deg
+    expect term "at 3140 " from 143ms to 150ms
+    at 150ms set u.angle 316deg
+    expect term "at 3160 " from 153ms to 160ms
+    at 160ms set u.angle 350deg
+    expect term "at 3500 " from 163ms to 170ms
+}
+
+// Figure 7-5: 62 % of the supply from peak to peak, around its middle, and twice in a turn. At 5 V 60 %.
+scenario its-voltages for 60ms {
+    set logic.volts 3.3V
+    set other.volts 5V
+    set u.linearity 0
+    set u.noise 0
+    set five.linearity 0
+    set five.noise 0
+    set u.angle 45deg
+    set five.angle 45deg
+    expect volts SINE 2.66V..2.69V from 5ms to 10ms
+    expect volts COSINE 1.63V..1.67V from 5ms to 10ms
+    expect volts HIGH 3.97V..4.02V from 5ms to 10ms
+    expect volts LOW 0.98V..1.02V from 5ms to 10ms
+    expect volts Q0 ..0.4V from 5ms to 10ms
+    expect volts Q1 ..0.4V from 5ms to 10ms
+    at 10ms set u.angle 135deg
+    expect volts SINE 0.61V..0.64V from 15ms to 20ms
+    expect volts Q0 ..0.4V from 15ms to 20ms
+    expect volts Q1 3.2V.. from 15ms to 20ms
+    at 20ms set u.angle 225deg
+    expect volts SINE 2.66V..2.69V from 25ms to 30ms
+    expect volts Q0 3.2V.. from 25ms to 30ms
+    expect volts Q1 3.2V.. from 25ms to 30ms
+    at 30ms set u.angle 270deg
+    expect volts COSINE 0.61V..0.64V from 35ms to 40ms
+    at 40ms set u.angle 315deg
+    expect volts Q0 3.2V.. from 45ms
+    expect volts Q1 ..0.4V from 45ms
+}
+
+// 100 turns in a second: 200 waves, and one of each Hall element in a turn.
+scenario turns for 60ms {
+    set logic.volts 3.3V
+    set other.volts 5V
+    set u.speed 100Hz
+    expect frequency SINE 199Hz..201Hz from 10ms
+    expect frequency Q0 99.5Hz..100.5Hz from 10ms
+}
+
+// Above 5.9 V its outputs let go: the resistors behind them pull them to ground.
+scenario too-much for 30ms {
+    set logic.volts 3.3V
+    set other.volts 5V
+    set five.angle 45deg
+    at 10ms set other.volts 6.3V
+    expect volts HIGH ..0.05V from 12ms to 20ms
+    at 20ms set other.volts 5V
+    expect volts HIGH 3.9V..4.1V from 22ms
+}

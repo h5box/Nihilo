@@ -2,12 +2,13 @@
 
 import math
 from case import case_name
-from package import Part, derived_watts, words
+from package import Part, call, derived_watts, words
 from sheet import Missing, Product, number, plain, si
 
 GROUP = "transistor"
 TITLE = "Field-effect transistor"
 # How far the bench may find the resistance from its typical number, and the body diode.
+BENCH = 100.0  # A, the most that world/bench-fet gives
 NEAR, NEAR_DIODE = 0.08, 0.08
 
 
@@ -211,8 +212,7 @@ def bench(names):
     for g, (name, group) in enumerate(names):
         for i, part in enumerate(group[:2]):
             q = "q%d%d" % (g + 1, i + 1)
-            call = "%s(mpn: \"%s\")" % (name, part.product.number) if len(group) > 1 else name
-            device.append("%s: %s" % (q, call))
+            device.append("%s: %s" % (q, call(name, group, part)))
             joined = {word: line[1] for line in part.table for word in line[1].split("_")}
             for kind, at, table, (volts, amps, typical), p in part.told:
                 gate, drain, source = (joined.get(end + str(at)) or joined[end] for end in "GDS")
@@ -229,15 +229,15 @@ def bench(names):
                 continue
             # The lowest gate voltage first, and no more current than it bears for good.
             vgs, ohms, at_amps, typ, most = table[::-1][slot]
-            flow = min(x for x in (at_amps, number(part.atoms["amps"]), 100) if x)
+            flow = min(x for x in (at_amps, number(part.atoms["amps"]), BENCH) if x)
             steps += ["at %sms set %s.gate %s" % (plain(now), t, si(vgs, "V", 4)), "at %sms set %s.amps %s" % (plain(now), t, si(flow, "A", 4))]
             low, high = (ohms * (1 - NEAR), ohms * (1 + NEAR)) if typ else (0.3 * ohms, ohms)
             high = min(high, number(most)) if most else high
             expects.append("expect volts %s.%s %s..%s from %sms to %sms" % (q, pin, si(low * flow, "V", 4), si(high * flow, "V", 4), plain(now + 0.5), plain(now + 1)))
         now += 1
     for q, t, pin, kind, table, volts, amps, typical, part in scenarios:
-        steps += ["at %sms set %s.gate 0V" % (plain(now), t), "at %sms set %s.amps 0A" % (plain(now), t), "at %sms set %s.back %s" % (plain(now + 0.1), t, si(amps, "A", 4))]
-        low, high = (volts * (1 - NEAR_DIODE), volts * (1 + NEAR_DIODE)) if typical else (0.5 * volts, volts * 1.01)
+        steps += ["at %sms set %s.gate 0V" % (plain(now), t), "at %sms set %s.amps 0A" % (plain(now), t), "at %sms set %s.back %s" % (plain(now + 0.1), t, si(min(amps, BENCH), "A", 4))]
+        low, high = (volts * (1 - NEAR_DIODE), volts * (1 + NEAR_DIODE)) if typical and amps <= BENCH else (0.5 * volts, volts * 1.01)
         expects.append("expect volts %s.%s -%s..-%s from %sms to %sms" % (q, pin, si(high, "V", 4), si(low, "V", 4), plain(now + 0.6), plain(now + 1)))
     # Heat is an average over a second: whoever gets as warm as that rests for the remainder of it.
     warm = max(number(part.atoms["amps"]) ** 2 * table[-1][1] * slots / (slots + 2) / number(part.atoms["watts"]) + volts * amps / (slots + 2) / number(part.atoms["watts"])
@@ -249,7 +249,7 @@ def bench(names):
     main += "".join("    %s\n" % line for line in device) + "    harness {\n        main: BenchSupply\n        main.P -- V24\n        main.N -- GND\n"
     main += "".join("        %s\n" % line for line in harness) + "    }\n    board { test-points none }\n}\n\n"
     main += "scenario conducts for %sms {\n    set main.volts 24V\n" % (plain(now + 2) if warm < 0.7 else "1000") + "".join("    %s\n" % line for line in steps + expects) + "}\n"
-    return {"main.nhl": main, "wrong/gate-too-high.nhl": gate_too_high(names[0][0], names[0][1][0])}
+    return {"main.nhl": main, "wrong/gate-too-high.nhl": gate_too_high(call(names[0][0], names[0][1], names[0][1][0]), names[0][1][0])}
 
 
 def gate_too_high(name, part):

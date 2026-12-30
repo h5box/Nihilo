@@ -152,7 +152,7 @@ fn cuts_and_snapshots() {
         s.run_until(sc.duration).unwrap();
         let mut report = s.finish().unwrap();
         report.host_seconds = 0.0;
-        (report, s.snapshot().unwrap().bytes().to_vec())
+        (report, s.snapshot().unwrap().bytes().unwrap().to_vec())
     };
     let begun = || {
         let mut s = fake::start(&image, &d, sc);

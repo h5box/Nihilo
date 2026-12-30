@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Analog Devices,-,-,-,-,1
+all,title,Integrated AMR Angle Sensor and Signal Conditioner,-,-,-,-,1
+all,document,?,-,-,-,-,21
+all,revision,0,-,-,-,-,1
+all,date,10/14,-,-,-,-,2
+all,address,https://datasheet.lcsc.com/datasheet/pdf/b7f8c580fbad246232fc5b7cec83ffc4.pdf?productCode=C654133,-,-,-,-,-
+all,sha256,aae243ffd2df2d7b8a7f7b981883bbbc931dc47454480def11b1f2512c6a3d7f,-,-,-,-,-
+all,pages,21,-,-,-,-,-
+all,number,ADA4571BRZ,SOIC-8,-40C..125C,-,-,21
+all,number,ADA4571WHRZ-R7,SOIC-8,-40C..150C,-,linearity=0.5deg,21
+all,number,ADA4571BRZ-RL,SOIC-8,-40C..125C,-,-,21
+all,number,ADA4571BRZ-R7,SOIC-8,-40C..125C,-,-,21

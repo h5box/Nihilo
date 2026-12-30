@@ -1,0 +1,30 @@
+// S003 "average current"
+// A tenth more than its rating, for as long as it takes to get hot.
+use passive
+use power/ncv8664c
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 6V
+    net OUT 5V
+    net GND ground
+    u: Ncv8664c
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.VOUT -- OUT
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 1200ms {
+    set main.volts 6V
+    at 5ms set load.amps 165mA
+}

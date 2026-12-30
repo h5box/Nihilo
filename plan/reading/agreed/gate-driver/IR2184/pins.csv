@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,IN,input
+all,2,nSD,input
+all,3,COM,ground
+all,4,LO,passive
+all,5,VCC,power-in
+all,6,VS,passive
+all,7,HO,passive
+all,8,VB,passive

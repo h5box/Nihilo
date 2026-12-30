@@ -1,0 +1,5 @@
+part,pad,name,kind
+Pts645,1,A,passive
+Pts645,2,A,passive
+Pts645,3,B,passive
+Pts645,4,B,passive

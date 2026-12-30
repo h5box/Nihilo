@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+all,ambient,,-55C,125C,3
+MPZ1608S601ATA00,amps,,-,1.0A,7
+MPZ1608S221ATA00,amps,,-,2.2A,7
+MPZ1608S101ATAH0,amps,,-,3.0A,7

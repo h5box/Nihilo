@@ -28,10 +28,19 @@ into the files a factory needs to build it. There is nothing to draw.
    `nihilo explain board.h` prints it. `nihilo explain hal` has the functions firmware
    may call; `nihilo explain button.h` shows the header a part brings, and
    `nihilo explain button_held` where a name comes from.
-4. **`nihilo check`** after every edit. It takes milliseconds. `nihilo explain
-   C013` tells what a code means and what to do about it.
-5. **`nihilo sim`** runs the real firmware on the whole circuit, for every
-   scenario. `nihilo sim boot --wave V3V3 --frames` shows what happened, `--who V3V3` who takes the current.
+4. **Let it run while you write.** Start `nihilo dev` once, in the background, and leave it
+   on: whatever is saved is checked, built and running again, at the second where it was.
+   After each edit type `nihilo dev` once more in the same directory. That starts nothing. It
+   waits until your edit runs and says, in at most forty lines, what is wrong with the source,
+   what the device has printed since you last asked, which lamps glow, what turns and what
+   gets warm; it ends with 1 if the edit does not run. The address that the first one printed
+   is a page with the device on it, to be turned round and pressed: give it to whoever asked for
+   the device. What they say there about a part ("this is too high") stands in `build/dev/notes.json`,
+   with the file and line that it is about: do it, then take the note out of the file.
+   `build/dev/now.png` is a picture of the same page. `nihilo check` looks at the source alone, in
+   milliseconds. `nihilo explain C013` tells what a code means and what to do about it.
+5. **`nihilo sim`** judges; `nihilo dev` only shows. It runs the real firmware on the whole
+   circuit, for every scenario. `nihilo sim boot --wave V3V3 --frames` shows what happened, `--who V3V3` who takes the current.
    `--exact` takes the finer steps that `redteam` and `fab` insist on; run it once before them.
 6. **`nihilo evolve`** tries the variants the `evolve` block allows and lists those
    that no other beats.

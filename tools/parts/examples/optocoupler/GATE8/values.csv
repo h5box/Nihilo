@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,channels,-,1x,-,-,1
+all,output,-,open-collector,-,-,1
+all,lit,-,low,-,-,1
+all,light_voltage,-,1.45V,1.8V,if=10mA,3
+all,light_curve,-,1.30V,-,if=1mA,4
+all,light_curve,-,1.45V,-,if=10mA,4
+all,light_reverse,-,-,5V,-,2
+all,light_threshold,-,2.5mA,5mA,-,3
+all,saturation,-,0.3V,0.6V,if=5mA ic=10mA,3
+all,delay_on,-,50ns,100ns,-,3
+all,delay_off,-,30ns,100ns,-,3
+all,supply_voltage,4.5V,-,5.5V,-,2
+all,supply_current,-,6mA,10mA,-,3
+all,enable_low,-,-,0.8V,-,2
+all,enable_high,2V,-,-,-,2
+all,enable_current,-,0.5mA,1mA,-,3

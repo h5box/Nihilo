@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "A chip that waits for a pin to move and tells when it has waited too long"

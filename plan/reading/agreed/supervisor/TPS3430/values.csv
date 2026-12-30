@@ -34,9 +34,3 @@ all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,VDD1,-,pin=CWD,4
 all,counts_from,-,VDD1,-,pin=CRST,4
-all,input_high,-,-,-,pin=SET0 vcc=1.6V..6.5V,5
-all,input_high,-,-,-,pin=SET1 vcc=1.6V..6.5V,5
-all,input_high,-,-,-,pin=WDI vcc=1.6V..6.5V,5
-all,input_low,-,-,-,pin=SET0 vcc=1.6V..6.5V,5
-all,input_low,-,-,-,pin=SET1 vcc=1.6V..6.5V,5
-all,input_low,-,-,-,pin=WDI vcc=1.6V..6.5V,5

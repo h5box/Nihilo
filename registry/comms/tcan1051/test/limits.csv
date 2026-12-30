@@ -1,0 +1,22 @@
+# Texas Instruments, SLLSES8E, revision E, MARCH 2016 - REVISED APRIL 2021
+part,what,pin,low,high,page
+Tcan1051,absolute,TXD,-0.3V,7V,6
+Tcan1051,over-supply,TXD,,0.3V,6
+Tcan1051,operating,VCC,4.5V,5.5V,8
+Tcan1051,absolute,VCC,-0.3V,7V,6
+Tcan1051,max,RXD,,2mA,8
+Tcan1051,absolute,RXD,-0.3V,7V,6
+Tcan1051,over-supply,RXD,,0.3V,6
+Tcan1051,operating,VIO,2.8V,5.5V,8
+Tcan1051,absolute,VIO,-0.3V,7V,6
+Tcan1051,absolute,CANL,-70V,70V,6
+Tcan1051,absolute,CANH,-70V,70V,6
+Tcan1051,over-supply,CANH,,70V,6
+Tcan1051,absolute,S,-0.3V,7V,6
+Tcan1051,over-supply,S,,0.3V,6
+Tcan1051,watts,,,,-
+Tcan1051,theta-ja,,,105.8C/W,8
+Tcan1051,junction,,-55C,150C,6
+Tcan1051,ambient,,-55C,125C,9
+Tcan1051,esd-hbm,,,6000V,6
+Tcan1051,esd-bus,,,15000V,7

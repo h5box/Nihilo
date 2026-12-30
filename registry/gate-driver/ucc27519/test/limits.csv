@@ -1,0 +1,13 @@
+# Texas Instruments, SLUSB33A, revision A, December 2014
+part,what,pin,low,high,page
+Ucc27519,absolute,EN,-0.3V,20V,5
+Ucc27519,absolute,INP,-0.3V,20V,5
+Ucc27519,absolute,OUT,-0.3V,,5
+Ucc27519,over-supply,OUT,,0.3V,5
+Ucc27519,absolute,VDD,-0.3V,20V,5
+Ucc27519,operating,VDD,4.5V,18V,5
+Ucc27519,watts,,,,-
+Ucc27519,theta-ja,,,217.6C/W,5
+Ucc27519,junction,,-40C,140C,5
+Ucc27519,ambient,,-40C,140C,6
+Ucc27519,esd-hbm,,,4000V,5

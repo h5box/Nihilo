@@ -1,0 +1,49 @@
+package "1.0.0"
+brief "6 buffers, open drain, 4.75 V to 5.25 V, SOIC-14"
+
+use logic/gate
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SDLS032H, revision H,
+// SEPTEMBER 2016.
+part Sn7407 {
+    class logic
+    brief "SN7407DR, 6 buffers, open drain, 4.75 V to 5.25 V, SOIC-14"
+    pin 1 1A input supply VCC vih 2V vil 800mV leakage 1.6mA absolute ..5.5V required
+    pin 2 1Y open-drain supply VCC drive 17.5ohm absolute ..30V max 40mA
+    pin 3 2A input supply VCC vih 2V vil 800mV leakage 1.6mA absolute ..5.5V required
+    pin 4 2Y open-drain supply VCC drive 17.5ohm absolute ..30V max 40mA
+    pin 5 3A input supply VCC vih 2V vil 800mV leakage 1.6mA absolute ..5.5V required
+    pin 6 3Y open-drain supply VCC drive 17.5ohm absolute ..30V max 40mA
+    pin 7 GND ground
+    pin 8 4Y open-drain supply VCC drive 17.5ohm absolute ..30V max 40mA
+    pin 9 4A input supply VCC vih 2V vil 800mV leakage 1.6mA absolute ..5.5V required
+    pin 10 5Y open-drain supply VCC drive 17.5ohm absolute ..30V max 40mA
+    pin 11 5A input supply VCC vih 2V vil 800mV leakage 1.6mA absolute ..5.5V required
+    pin 12 6Y open-drain supply VCC drive 17.5ohm absolute ..30V max 40mA
+    pin 13 6A input supply VCC vih 2V vil 800mV leakage 1.6mA absolute ..5.5V required
+    pin 14 VCC power-in draws 41mA operating 4.75V..5.25V absolute ..7V
+    param truth number 2
+    param delay time 6ns
+    param delay_at voltage 5V
+    param quiet current 41mA
+    need decoupling VCC 100nF within 5mm
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees."
+    assumes "The resistance of its outputs is the highest guaranteed voltage divided by its current, 700 mV at 40 mA."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The supply at which it begins to work is an estimate, 0.85 times the lowest."
+    behavior "logic/gate/gate.c" { symbol gate; supply VCC on 4.04V off 3.56V }
+    rating { watts 1.4W; theta-ja 86.8C/W; theta-jb 41C/W; junction ..150C; ambient 0C..70C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "SN7407DR"; lcsc "C40481"
+        cpl 270deg guessed
+        price 1.3982USD; price 1.1179USD from 10; price 0.977USD from 30
+        price 0.8376USD from 100; price 0.7557USD from 500; price 0.7114USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/sn7407.pdf"
+    }
+    footprint "SOIC-14" {
+        dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 3.81mm
+    }
+    body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}

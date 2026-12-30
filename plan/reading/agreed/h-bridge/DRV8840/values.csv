@@ -1,0 +1,83 @@
+part,item,least,typical,most,condition,page
+all,bridges,-,1x,-,-,1
+all,high_ohms,-,0.1ohm,-,-,7
+all,low_ohms,-,0.1ohm,-,-,7
+all,both_ohms,-,-,-,-,-
+all,phase_forward,-,high,-,-,11
+all,limit_constant,-,-,-,-,-
+all,sense_gain,-,5V/V,-,-,8
+all,mirror_ratio,-,-,-,-,-
+all,trip_current,6A,-,-,-,7
+all,trip_delay,-,-,-,-,-
+all,retry_time,-,-,-,-,-
+all,off_time,-,-,-,-,-
+all,blank_time,-,3.75us,-,-,7
+all,dead_time,-,-,-,-,-
+all,input_delay,-,-,-,-,-
+all,sleep_delay,-,-,-,-,-
+all,wake_time,-,1ms,-,-,14
+all,pwm_most,-,-,100kHz,-,5
+all,supply_current,-,5mA,8mA,-,7
+all,sleep_current,-,10uA,20uA,-,7
+all,diode_voltage,-,-,-,-,-
+all,fault_low,-,-,0.5V,isink=5mA,7
+all,input_high,2.2V,-,-,pin=PHASE vcc=-,7
+all,input_high,2.2V,-,-,pin=ENBL vcc=-,7
+all,input_high,2.2V,-,-,pin=I0 vcc=-,7
+all,input_high,2.2V,-,-,pin=I1 vcc=-,7
+all,input_high,2.2V,-,-,pin=I2 vcc=-,7
+all,input_high,2.2V,-,-,pin=I3 vcc=-,7
+all,input_high,2.2V,-,-,pin=I4 vcc=-,7
+all,input_high,2.2V,-,-,pin=nRESET vcc=-,7
+all,input_high,2.2V,-,-,pin=nSLEEP vcc=-,7
+all,input_high,2V,-,-,pin=DECAY vcc=-,7
+all,input_low,-,-,0.7V,pin=PHASE vcc=-,7
+all,input_low,-,-,0.7V,pin=ENBL vcc=-,7
+all,input_low,-,-,0.7V,pin=I0 vcc=-,7
+all,input_low,-,-,0.7V,pin=I1 vcc=-,7
+all,input_low,-,-,0.7V,pin=I2 vcc=-,7
+all,input_low,-,-,0.7V,pin=I3 vcc=-,7
+all,input_low,-,-,0.7V,pin=I4 vcc=-,7
+all,input_low,-,-,0.7V,pin=nRESET vcc=-,7
+all,input_low,-,-,0.7V,pin=nSLEEP vcc=-,7
+all,input_low,-,-,0.8V,pin=DECAY vcc=-,7
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,100kohm,-,pin=PHASE,7
+all,input_ohms,-,100kohm,-,pin=ENBL,7
+all,input_ohms,-,100kohm,-,pin=I0,7
+all,input_ohms,-,100kohm,-,pin=I1,7
+all,input_ohms,-,100kohm,-,pin=I2,7
+all,input_ohms,-,100kohm,-,pin=I3,7
+all,input_ohms,-,100kohm,-,pin=I4,7
+all,input_ohms,-,100kohm,-,pin=nRESET,7
+all,input_ohms,-,100kohm,-,pin=nSLEEP,7
+all,input_pull,-,down,-,pin=PHASE,7
+all,input_pull,-,down,-,pin=ENBL,7
+all,input_pull,-,down,-,pin=I0,7
+all,input_pull,-,down,-,pin=I1,7
+all,input_pull,-,down,-,pin=I2,7
+all,input_pull,-,down,-,pin=I3,7
+all,input_pull,-,down,-,pin=I4,7
+all,input_pull,-,down,-,pin=nRESET,7
+all,input_pull,-,down,-,pin=nSLEEP,7
+all,input_current,-,-,100uA,pin=PHASE,7
+all,input_current,-,-,100uA,pin=ENBL,7
+all,input_current,-,-,100uA,pin=I0,7
+all,input_current,-,-,100uA,pin=I1,7
+all,input_current,-,-,100uA,pin=I2,7
+all,input_current,-,-,100uA,pin=I3,7
+all,input_current,-,-,100uA,pin=I4,7
+all,input_current,-,-,100uA,pin=nRESET,7
+all,input_current,-,-,100uA,pin=nSLEEP,7
+all,input_current,-,-,40uA,pin=DECAY,7
+all,lockout_rise,-,7.8V,8.2V,-,7
+all,lockout_fall,-,-,-,-,-
+all,lockout_hysteresis,-,-,-,-,-
+all,theta_jb,-,5.6C/W,-,-,5
+all,theta_jc_bottom,-,1.4C/W,-,-,6
+all,junction_most,-,-,150C,-,5
+all,shutdown_temperature,150C,160C,180C,-,7
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,-,-,-,-

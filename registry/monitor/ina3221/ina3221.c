@@ -1,6 +1,6 @@
 /* TI INA3221, after the datasheet SBOS576B. The registers stand in registers.csv.
  *
- * A conversion is the mean of its duration; here it is that of four moments in it.
+ * A conversion is the mean of its duration.
  * Left out: the time-out of the bus; noise. With flags that do not latch the pins follow the latest comparison, while
  * the flags stay until they are read. */
 #include "nh_model.h"
@@ -33,7 +33,7 @@ enum {
     READY = 0x0001,
 };
 
-enum { CHANNELS = 3, MOMENTS = 4 };
+enum { CHANNELS = 3 };
 #define SHUNT_STEP 40e-6
 #define BUS_STEP 8e-3
 #define SHUNT_OFFSET 80e-6
@@ -48,11 +48,10 @@ typedef enum { FIRST_RAIL, SECOND_RAIL, SEQUENCE_OVER } sequence;
 
 typedef struct chip {
     regmap map;
-    nh_time next;              /* moment at which it looks, or NH_NEVER */
-    double sum;                /* of the moments of this conversion */
+    nh_time next, began;       /* of this conversion the end, or NH_NEVER, and the beginning, */
+    double from;               /* and what `gathered` was there */
     double mean[2 * CHANNELS]; /* what the results are rounded from */
     int32_t single[CHANNELS];  /* the last conversion of each shunt */
-    uint8_t moments;           /* of this conversion so far */
     uint8_t channel;           /* what is converted now */
     bool bus;
     uint8_t critical, warning; /* a bit for each channel, and one for the sum */
@@ -81,12 +80,12 @@ static int32_t between(double steps, int32_t low, int32_t high) {
 }
 
 /* Table 5, and the longest times of section 7.5. */
-static nh_time moment(nh_part *p, const chip *c) {
+static nh_time duration(nh_part *p, const chip *c) {
     static const double TYPICAL[] = {140, 204, 332, 588, 1100, 2116, 4156, 8244};
     static const double LONGEST[] = {154, 224, 365, 646, 1210, 2328, 4572, 9068};
     unsigned code = get(p, c, CONFIG) >> (c->bus ? 6 : 3) & 7;
     double us = TYPICAL[code] + knob(p, STIM_SLOWNESS, 0, 1) * (LONGEST[code] - TYPICAL[code]);
-    return (nh_time)(us / MOMENTS * NH_US);
+    return (nh_time)(us * NH_US);
 }
 
 static void show(nh_part *p, chip *c) {
@@ -114,12 +113,20 @@ static unsigned enabled(unsigned config, unsigned channel) {
     return channel;
 }
 
+static const uint8_t PLUS[] = {PIN_IN1_P, PIN_IN2_P, PIN_IN3_P}, MINUS[] = {PIN_IN1_N, PIN_IN2_N, PIN_IN3_N};
+
+/* V s since the run began. */
+static double gathered(nh_part *p, const chip *c) {
+    double minus = nh_volt_seconds(p, MINUS[c->channel]);
+    return c->bus ? minus : nh_volt_seconds(p, PLUS[c->channel]) - minus;
+}
+
 static void begin_conversion(nh_part *p, chip *c, unsigned channel, bool bus) {
     c->channel = (uint8_t)channel;
     c->bus = bus;
-    c->moments = 0;
-    c->sum = 0;
-    c->next = nh_now(p) + moment(p, c);
+    c->from = gathered(p, c);
+    c->began = nh_now(p);
+    c->next = c->began + duration(p, c);
 }
 
 static void begin(nh_part *p, chip *c) {
@@ -158,10 +165,9 @@ static void judge_sequence(chip *c, int32_t bus) {
     }
 }
 
-static const uint8_t PLUS[] = {PIN_IN1_P, PIN_IN2_P, PIN_IN3_P}, MINUS[] = {PIN_IN1_N, PIN_IN2_N, PIN_IN3_N};
-
 static void finish_conversion(nh_part *p, chip *c) {
-    double volts = c->sum / MOMENTS, off = knob(p, STIM_DEVIATION, -10, 10);
+    double volts = (gathered(p, c) - c->from) * (double)NH_S / (double)(nh_now(p) - c->began),
+           off = knob(p, STIM_DEVIATION, -10, 10);
     volts *= 1 + off * GAIN_ERROR;
     if (c->bus) {
         int32_t bus = between((volts + off * BUS_OFFSET) / BUS_STEP, 0, 0xfff);
@@ -212,12 +218,6 @@ static void finish_round(nh_part *p, chip *c) {
 
 static void look(nh_part *p, chip *c) {
     unsigned config = get(p, c, CONFIG);
-    double minus = nh_volts(p, MINUS[c->channel]);
-    c->sum += c->bus ? minus : nh_volts(p, PLUS[c->channel]) - minus;
-    if (++c->moments < MOMENTS) {
-        c->next = nh_now(p) + moment(p, c);
-        return;
-    }
     finish_conversion(p, c);
     if (!c->bus && config & WITH_BUS) {
         begin_conversion(p, c, c->channel, true);

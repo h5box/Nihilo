@@ -885,6 +885,7 @@ fn a_line_more_in_main_leaves_a_large_program_as_it_is() {
         ("mcu/stm32", simple("Stm32g431cb", "VDD_24 VDD_36 VDD_48 VDDA VREF VBAT", "VSS_23 VSS_35 VSS_47 VSSA")),
         ("mcu/stm32f4", simple("Stm32f405rg", "VDD_19 VDD_32 VDD_48 VDD_64 VDDA VBAT", "VSS_18 VSS_63 VSSA")),
         ("mcu/at32m41x", simple("At32m412cb", "VDD", "VSS")),
+        ("mcu/stm32f103", simple("Stm32f103c8", "VDD_24 VDD_36 VDD_48 VDDA VBAT", "VSS_23 VSS_35 VSS_47 VSSA")),
         ("mcu/ch32v003", simple("Ch32v003", "VDD", "VSS")),
         ("mcu/esp32c3", simple("Esp32c3Mini1", "3V3", "GND") + "V3 -- ren: Res(10k) -- mcu.EN\nV3 -- r8: Res(10k) -- mcu.IO8\n"),
         ("mcu/rp2040", {
@@ -897,12 +898,16 @@ fn a_line_more_in_main_leaves_a_large_program_as_it_is() {
         }),
     ];
     // Functions with a table and a jump by a table each, called by their neighbours; eight have a string.
-    let program = |functions: usize, line: &str| {
+    let program = |functions: usize, line: &str, first: &str| {
         let mut c = String::from("#include \"hal.h\"\n#include \"board.h\"\nstatic uint32_t sum;\n");
         for i in 0..functions {
             let table: Vec<String> = (0..12).map(|k| (k * 7919 + i * 104729).to_string()).collect();
             let before = if i > 0 { format!("work_{}(n + 1);", i - 1) } else { String::new() };
-            let says = if i < 8 { format!("hal_uart_puts(BOARD_SERIAL, \"work {i}\\n\");") } else { format!("sum *= {i};") };
+            let says = if i < 8 {
+                format!("hal_uart_puts(BOARD_SERIAL, \"{}work {i}\\n\");", if i == 0 { first } else { "" })
+            } else {
+                format!("sum *= {i};")
+            };
             c += &format!(
                 "__attribute__((noinline)) static void work_{i}(uint32_t n) {{\nstatic const uint32_t table[] = {{{}}};\n\
                  for (uint32_t k = 0; k < n; k++)\nsum = (sum ^ table[(sum + k) % 12]) * {}u;\n\
@@ -927,27 +932,31 @@ fn a_line_more_in_main_leaves_a_large_program_as_it_is() {
         );
         p.overlay.insert("hw/main.nhl".into(), device);
         let functions = if chip == "mcu/ch32v003" { 40 } else { 200 };
-        let mut files = |line: &str| {
-            p.overlay.insert("main.c".into(), program(functions, line));
+        let mut files = |line: &str, first: &str| {
+            p.overlay.insert("main.c".into(), program(functions, line, first));
             let f = built(&p);
             let d = design(&p);
             let Some(nihilo_ir::BehaviorKind::Mcu(mcu)) = d.def(f.chip).behavior.as_ref().map(|b| &b.kind) else { panic!("no chip") };
             (nihilo_native::aot::translate(&f, mcu, "soc").unwrap_or_else(|e| panic!("{:#?}", e.0)), made(&p))
         };
-        let (before, mut there) = files("");
-        let mut again = |line: &str| {
-            let (after, now) = files(line);
+        let mut changes = |line: &str, first: &str| {
+            let (before, there) = files("", first);
+            let (after, now) = files(line, first);
             assert_eq!(now.difference(&there).count(), 2, "{chip}, {line}: one object and one program");
-            there = now;
-            let changed: Vec<&str> = after.iter().filter(|f| !before.contains(f)).map(|(name, _)| name.as_str()).collect();
+            let changed: Vec<String> = after.iter().filter(|f| !before.contains(f)).map(|(name, _)| name.clone()).collect();
             println!("{chip}: {} of {} files: {changed:?}", changed.len(), after.len());
-            // main(), what starts the program and copies what lies behind it, and the image.
-            assert!(after.len() > 5 && changed.len() <= 5, "{chip}, {line}: {changed:?} of {}", after.len());
+            assert!(after.len() > 5);
+            changed
         };
-        again("hal_delay_us(9);\n");
-        // The CH32V003 has no room to give away for strings.
+        // main(), what starts the program and copies what lies behind it, and the image.
+        let changed = changes("hal_delay_us(9);\n", "");
+        assert!(changed.len() <= 5, "{chip}: {changed:?}");
+        // The CH32V003 has no room to give away for strings. On the others the code begins at the next multiple of 128 behind them: a short
+        // one more has room there with one of two programs whose strings differ by 64 bytes.
         if chip != "mcu/ch32v003" {
-            again("hal_uart_puts(BOARD_SERIAL, \"again\");\n");
+            let line = "hal_uart_puts(BOARD_SERIAL, \"again\");\n";
+            let least = ["", &"-".repeat(64)].map(|first| changes(line, first)).into_iter().min_by_key(Vec::len).unwrap();
+            assert!(least.len() <= 5, "{chip}: {least:?}");
         }
     }
 }

@@ -14,8 +14,14 @@ enum {
     BAUD = 9600,
     CHARACTER_US = 1042,
     ANSWER_BYTES = 9,
-    WAIT_MS = 40, /* a module begins 5 ms after the question and takes 9.4 */
-    PAUSE_MS = 4, /* 3.5 characters */
+    /* the line needs 0.2 to 0.27 s for its 24 V, then the supervisor of a module keeps its controller without supply
+       for up to 300 ms */
+    MODULES_UP_MS = 600,
+    /* A module begins 5 ms after the question, and 22 ms after it at the latest: its clock 2.2 % slow, a new reading
+       due, and its sensor holds the bus, which costs two times 5 ms. A clock 2.2 % fast has 28 ms here. */
+    WAIT_MS = 30,
+    FINISH_MS = 12, /* more for one that has begun: its 9 characters take 9.6 ms with the slowest clock */
+    PAUSE_MS = 4,   /* 3.5 characters */
     NO_TEMPERATURE = 0x7fff,
     COLUMNS = 16,
 };
@@ -58,7 +64,7 @@ static verdict ask(uint8_t address) {
     size_t n = 0;
     uint32_t damaged = hal_uart_damaged(BOARD_MODBUS);
     uint32_t start = hal_millis(), last = start;
-    while (hal_millis() - start < WAIT_MS && (n == 0 || hal_millis() - last < PAUSE_MS)) {
+    while (hal_millis() - start < WAIT_MS + (n ? FINISH_MS : 0) && (n == 0 || hal_millis() - last < PAUSE_MS)) {
         int c = hal_uart_get(BOARD_MODBUS);
         if (c < 0)
             continue;
@@ -184,6 +190,7 @@ int main(void) {
     hal_watchdog_start(1000);
     for (int a = 1; a <= MODULES; a++)
         told[a] = UNKNOWN;
+    rest(MODULES_UP_MS);
     for (;;) {
         if (!lit)
             lit = oled_init(BOARD_BUS, DISPLAY) == 0;

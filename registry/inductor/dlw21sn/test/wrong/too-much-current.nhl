@@ -1,0 +1,31 @@
+// S003
+// A tenth more than it may carry.
+use world/bench-load
+use world/bench-supply
+use inductor/dlw21sn
+
+device Wrong {
+    net GND ground
+    net IN
+    net OUT
+    net BACK
+    l: Dlw21sn(mpn: "DLW21SN900SQ2L")
+    l."1A" -- IN
+    l."1B" -- OUT
+    l."2B" -- BACK
+    l."2A" -- GND
+    harness {
+        s: BenchLoad
+        s.P -- OUT
+        s.N -- BACK
+        v: BenchSupply
+        v.P -- IN
+        v.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 1100ms {
+    set v.volts 5V
+    set s.amps 363mA
+}

@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "NPN, 80 V, 1 A, hFE 40 to 250, SOT-223"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, BCP56T1/D, revision 16, August, 2024.
+// The case is drawn in SOT-223 (TO-261) Mechanical Case Outline.
+part Bcp56 {
+    class transistor
+    brief "BCP56T1G, NPN, 80 V, 1 A, hFE 40 to 250, SOT-223"
+    pin 1 B passive required
+    pin 2 4 C passive required
+    pin 3 E passive required
+    stimulus gain 100 40..250 bench 40..250 "collector over base current of this piece, below the currents at which it drops"
+    assumes "The capacitance at its base is what its transition frequency comes to."
+    assumes "The document has no typical voltage of its base: nine tenths of the highest is an estimate."
+    assumes "The typical gain is an estimate: the geometric middle of its ends."
+    assumes "The document has no capacitance from the collector to the base: 30 pF is an estimate."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        npn q1 c1 B E is 3.79e-16A bf gain br 2 vaf 100V cbe 444pF cbc 30pF
+        resistor rc1 C c1 ohms 893mohm
+        diode crowd1 B E is 4.74e-41A n 0.4
+        diode breaks1 B c1 is 1e-20A bv 100V
+    }
+    rating { watts 1.5W; volts 80V; amps 1A; peak-amps 2A; base 5V; theta-ja 83.3C/W; junction -65C..150C; ambient -65C..150C }
+    source {
+        maker "onsemi"; mpn "BCP56T1G"; lcsc "C46807"
+        cpl 180deg guessed
+        price 0.35USD; price 0.2923USD from 50; price 0.2676USD from 150
+        price 0.2315USD from 1000; price 0.2179USD from 2000; price 0.2095USD from 5000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/bcp56t1-d.pdf"
+    }
+    footprint "SOT-223" {
+        sot 4 pitch 2.3mm span 6.3mm pad 2mm x 1.5mm rect tab 3.8mm
+        pin1 -4.65mm 2.3mm
+    }
+    body 3.5mm x 6.5mm x 1.75mm color "#202020"
+}

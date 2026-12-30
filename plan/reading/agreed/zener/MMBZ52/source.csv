@@ -1,0 +1,70 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"Zener Voltage Regulators - MMBZ52xxBLT1G Series, SZMMBZ52xxBLT1G Series",-,-,-,-,1
+all,document,MMBZ5221BLT1/D,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,"November, 2026",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/mmbz5221blt1-d.pdf,-,-,-,-,-
+all,sha256,46feab29d72d3e17f04560c9c26570ddfa014bc02eb608cbd664d95e9e3e5262,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,MMBZ5231BLT1G,SOT-23,?,reel 3000,-,2
+all,number,MMBZ5242BLT1G,SOT-23,?,reel 3000,zener=12V,3
+all,number,MMBZ5245BLT1G,SOT-23,?,reel 3000,zener=15V,3
+all,number,MMBZ5221BLT1G,SOT-23,?,reel 3000,zener=2.4V,2
+all,number,MMBZ5222BLT1G,SOT-23,?,reel 3000,zener=2.5V,2
+all,number,MMBZ5223BLT1G,SOT-23,?,reel 3000,zener=2.7V,2
+all,number,MMBZ5224BLT1G,SOT-23,?,reel 3000,zener=2.8V,2
+all,number,MMBZ5225BLT1G,SOT-23,?,reel 3000,zener=3V,2
+all,number,MMBZ5226BLT1G,SOT-23,?,reel 3000,zener=3.3V,2
+all,number,MMBZ5227BLT1G,SOT-23,?,reel 3000,zener=3.6V,2
+all,number,MMBZ5228BLT1G,SOT-23,?,reel 3000,zener=3.9V,2
+all,number,MMBZ5229BLT1G,SOT-23,?,reel 3000,zener=4.3V,2
+all,number,MMBZ5230BLT1G,SOT-23,?,reel 3000,zener=4.7V,2
+all,number,MMBZ5232BLT1G,SOT-23,?,reel 3000,zener=5.6V,2
+all,number,MMBZ5233BLT1G,SOT-23,?,reel 3000,zener=6V,2
+all,number,MMBZ5234BLT1G,SOT-23,?,reel 3000,zener=6.2V,2
+all,number,MMBZ5235BLT1G,SOT-23,?,reel 3000,zener=6.8V,2
+all,number,MMBZ5236BLT1G,SOT-23,?,reel 3000,zener=7.5V,3
+all,number,MMBZ5237BLT1G,SOT-23,?,reel 3000,zener=8.2V,3
+all,number,MMBZ5238BLT1G,SOT-23,?,reel 3000,zener=8.7V,3
+all,number,MMBZ5239BLT1G,SOT-23,?,reel 3000,zener=9.1V,3
+all,number,MMBZ5240BLT1G,SOT-23,?,reel 3000,zener=10V,3
+all,number,MMBZ5241BLT1G,SOT-23,?,reel 3000,zener=11V,3
+all,number,MMBZ5243BLT1G,SOT-23,?,reel 3000,zener=13V,3
+all,number,MMBZ5244BLT1G,SOT-23,?,reel 3000,zener=14V,3
+all,number,MMBZ5246BLT1G,SOT-23,?,reel 3000,zener=16V,3
+all,number,MMBZ5247BLT1G,SOT-23,?,reel 3000,zener=17V,3
+all,number,MMBZ5248BLT1G,SOT-23,?,reel 3000,zener=18V,3
+all,number,MMBZ5249BLT1G,SOT-23,?,reel 3000,zener=19V,3
+all,number,MMBZ5250BLT1G,SOT-23,?,reel 3000,zener=20V,3
+all,number,MMBZ5251BLT1G,SOT-23,?,reel 3000,zener=22V,3
+all,number,MMBZ5252BLT1G,SOT-23,?,reel 3000,zener=24V,3
+all,number,SZMMBZ5251BLT1G,SOT-23,-,reel 3000,zener=22V,3
+all,number,SZMMBZ5252BLT1G,SOT-23,-,reel 3000,zener=24V,3
+all,number,MMBZ5253BLT1G,SOT-23,?,reel 3000,zener=25V,3
+all,number,MMBZ5254BLT1G,SOT-23,?,reel 3000,zener=27V,3
+all,number,MMBZ5255BLT1G,SOT-23,?,reel 3000,zener=28V,3
+all,number,MMBZ5256BLT1G,SOT-23,?,reel 3000,zener=30V,3
+all,number,MMBZ5257BLT1G,SOT-23,?,reel 3000,zener=33V,3
+all,number,MMBZ5258BLT1G,SOT-23,?,reel 3000,zener=36V,3
+all,number,MMBZ5259BLT1G,SOT-23,?,reel 3000,zener=39V,3
+all,number,MMBZ5260BLT1G,SOT-23,?,reel 3000,zener=43V,3
+all,number,MMBZ5261BLT1G,SOT-23,?,reel 3000,zener=47V,3
+all,number,MMBZ5262BLT1G,SOT-23,?,reel 3000,zener=51V,3
+all,number,MMBZ5263BLT1G,SOT-23,?,reel 3000,zener=56V,3
+all,number,MMBZ5264BLT1G,SOT-23,?,reel 3000,zener=60V,3
+all,number,MMBZ5265BLT1G,SOT-23,?,reel 3000,zener=62V,3
+all,number,MMBZ5266BLT1G,SOT-23,?,reel 3000,zener=68V,3
+all,number,MMBZ5267BLT1G,SOT-23,?,reel 3000,zener=75V,3
+all,number,MMBZ5268BLT1G,SOT-23,?,reel 3000,zener=82V,3
+all,number,MMBZ5270BLT1G,SOT-23,?,reel 3000,zener=91V,3
+all,number,MMBZ5231BLT3G,SOT-23,-65C..150C,reel 10000,-,3
+all,number,MMBZ5232BLT3G,SOT-23,-65C..150C,reel 10000,zener=5.6V,3
+all,number,MMBZ5234BLT3G,SOT-23,-65C..150C,reel 10000,zener=6.2V,3
+all,number,MMBZ5241BLT3G,SOT-23,-65C..150C,reel 10000,zener=11V,3
+all,number,MMBZ5242BLT3G,SOT-23,-65C..150C,reel 10000,zener=12V,3
+all,number,MMBZ5247BLT3G,SOT-23,-65C..150C,reel 10000,zener=17V,3
+all,number,MMBZ5248BLT3G,SOT-23,-65C..150C,reel 10000,zener=18V,3
+all,number,MMBZ5250BLT3G,SOT-23,-65C..150C,reel 10000,zener=20V,3
+all,number,MMBZ5257BLT3G,SOT-23,-65C..150C,reel 10000,zener=33V,3
+all,number,MMBZ5261BLT3G,SOT-23,-65C..150C,reel 10000,zener=47V,3

@@ -1,0 +1,11 @@
+part,item,least,typical,most,condition,page
+all,kind,-,encoder,-,-,1
+all,poles,-,1x,-,-,1
+all,momentary,-,yes,-,-,1
+all,closes,-,A-C/B-C,-,-,1
+all,bounce,-,-,3ms,-,1
+all,contact_ohms,-,80mohm,-,-,1
+all,open_ohms,100Mohm,-,-,-,1
+all,cycles,20000x,-,-,-,1
+all,pulses,-,20x,-,-,1
+all,detents,-,20x,-,-,1

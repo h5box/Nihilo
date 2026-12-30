@@ -32,15 +32,15 @@
 #define IRQ(n) (16 + (n))
 #define FLAG(name) it.core.cpu.flags[NH_FLAG_##name]
 #define FPSCR it.core.cpu.flags[NH_FPSCR]
-static const nh_cortex_kind both[] = {NH_CORTEX_M0PLUS, NH_CORTEX_M4F};
+static const nh_cortex_kind all[] = {NH_CORTEX_M0PLUS, NH_CORTEX_M3, NH_CORTEX_M4F};
 
 static void resets_as_told(void) {
-    for (int i = 0; i < 2; i++) {
-        start(both[i]);
+    for (int i = 0; i < 3; i++) {
+        start(all[i]);
         EQUAL(X[13], STACK);
         EQUAL(X[14], 0xffffffff);
         EQUAL(PC, CODE);
-        EQUAL(get(CCR), i ? 0x200 : 0x208);
+        EQUAL(get(CCR), all[i] == NH_CORTEX_M0PLUS ? 0x208 : all[i] == NH_CORTEX_M3 ? 0 : 0x200);
         EQUAL(get(AIRCR), 0xfa050000);
         EQUAL(get(STCSR), 0);
         set(AIRCR, 0x05fa0004);
@@ -54,8 +54,10 @@ static void resets_as_told(void) {
 
 /* B1.5.6 and B1.5.8 */
 static void takes_an_interrupt(void) {
-    for (int i = 0; i < 2; i++) {
-        start(both[i]);
+    for (int i = 0; i < 3; i++) {
+        start(all[i]);
+        if (all[i] == NH_CORTEX_M3)
+            set(CCR, 0x200);
         for (uint32_t r = 0; r < 13; r++)
             X[r] = 0x100 + r;
         X[14] = 0x08000123;
@@ -236,8 +238,8 @@ static void masks(void) {
 
 /* The way every RTOS begins its first task, and goes from one to the next. */
 static void has_two_stacks(void) {
-    for (int i = 0; i < 2; i++) {
-        start(both[i]);
+    for (int i = 0; i < 3; i++) {
+        start(all[i]);
         X[0] = RAM + 0x1000;
         core(NH_CORTEX_MSR, 9, 0);
         X[0] = 2;
@@ -331,8 +333,8 @@ static void saves_floats(void) {
 }
 
 static void ticks(void) {
-    for (int i = 0; i < 2; i++) {
-        start(both[i]);
+    for (int i = 0; i < 3; i++) {
+        start(all[i]);
         work(1000);
         set(STRVR, 99);
         set(STCVR, 5);
@@ -399,8 +401,8 @@ static void counts_cycles(void) {
 /* From one handler into the next: 6 cycles on the M4 (its TRM, 3.9.1), 8 on a real M0+ (from_first_to_second in
  * examples/truth/records/rp2040-exact-silicon-b2.txt). */
 static void follows_at_once(void) {
-    for (int i = 0; i < 2; i++) {
-        start(both[i]);
+    for (int i = 0; i < 3; i++) {
+        start(all[i]);
         set(ISER, 6);
         line(1, true);
         EQUAL(it.core.ipsr, IRQ(1));
@@ -409,14 +411,14 @@ static void follows_at_once(void) {
         work(100);
         bx_lr();
         EQUAL(it.core.ipsr, IRQ(2));
-        EQUAL(begins() - cycle(), both[i] == NH_CORTEX_M0PLUS ? 8 : 6);
+        EQUAL(begins() - cycle(), i ? 6 : 8);
     }
 }
 
 /* B1.5.17 to B1.5.19 */
 static void sleeps_and_wakes(void) {
-    for (int i = 0; i < 2; i++) {
-        start(both[i]);
+    for (int i = 0; i < 3; i++) {
+        start(all[i]);
         set(ISER, 2);
         event(NH_CPU_WFI, 0);
         EQUAL(it.core.cpu.asleep, 1);
@@ -668,6 +670,36 @@ static void watches_its_stacks(void) {
     CHECK(said("special register 10"));
 }
 
+/* PM0056, 4.4.2 and 4.4.7: release r1p1 of the Cortex-M3, which has no unit for floating point. */
+static void is_an_early_m3(void) {
+    start(NH_CORTEX_M3);
+    EQUAL(get(0xe000ed00), 0x411fc231);
+    X[13] = STACK - 12;
+    PC = CODE;
+    set(ISER, 2);
+    line(1, true);
+    EQUAL(X[13], STACK - 44);
+    EQUAL(ram(STACK - 44 + 28) >> 9 & 1, 0);
+    line(1, false);
+    bx_lr();
+    EQUAL(X[13], STACK - 12);
+    /* A program may ask for what later ones do from the beginning. */
+    set(CCR, 0x200);
+    EQUAL(get(CCR), 0x200);
+    line(1, true);
+    EQUAL(X[13], STACK - 48);
+    EQUAL(ram(STACK - 48 + 28) >> 9 & 1, 1);
+    EQUAL(faults(), 0);
+    EQUAL(it.core.cpu.no_float, 0);
+    X[0] = 7;
+    core(NH_CORTEX_MSR, 20, 0);
+    EQUAL(it.core.control & 4, 0);
+    get(CPACR);
+    CHECK(said("a register of the core that is not modelled or does not exist"));
+    set(FPCCR, 0);
+    CHECK(said("a register of the core that is not modelled or does not exist"));
+}
+
 /* PM0223 4.5 for a Cortex-M0+: eight regions, of 256 bytes at the least, and RASR has no TEX. The other cores are
  * compared with QEMU, in arm_firmware.rs. */
 static void keeps_the_regions(void) {
@@ -714,6 +746,7 @@ int main(void) {
     ticks();
     counts_cycles();
     follows_at_once();
+    is_an_early_m3();
     sleeps_and_wakes();
     tells_faults();
     tells_its_state();

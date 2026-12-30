@@ -5,6 +5,8 @@
 # Ina237 operating IN_N: -0.3V to 85V, page 4
 # Ina237 operating VBUS: 0V to 85V, page 5
 # No lowest absolute voltage is printed for VS: -0.3 V is the estimate of the package.
+# The model, held against the document again on 28 December 2026: errors of offset, gain and clock, steps, currents, start-up, input impedances, reset values of the registers, pages 5, 6
+# and 20 to 30.
 part,what,pin,low,high,page
 Ina237,absolute,VS,-0.3V,6V,3
 Ina237,absolute,IN_P,-0.3V,85V,3

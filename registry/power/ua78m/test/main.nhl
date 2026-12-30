@@ -1,0 +1,49 @@
+// At rest, at full load and back to what the maker allows at both.
+use passive
+use world/bench-supply
+use world/bench-load
+use power/ua78m
+
+device Test {
+    net GND ground
+    net IN_U11 6.3V
+    net OUT_U11 3.3V
+    u11: Ua78m(mpn: "UA78M33CDCYR")
+    u11.INPUT -- IN_U11
+    u11.OUTPUT -- OUT_U11
+    u11.COMMON -- GND
+    net IN_U12 8V
+    net OUT_U12 5V
+    u12: Ua78m(mpn: "UA78M05CDCYR")
+    u12.INPUT -- IN_U12
+    u12.OUTPUT -- OUT_U12
+    u12.COMMON -- GND
+    harness {
+        s_u11: BenchSupply
+        s_u11.P -- IN_U11
+        s_u11.N -- GND
+        l_u11: BenchLoad
+        l_u11.P -- OUT_U11
+        l_u11.N -- GND
+        s_u12: BenchSupply
+        s_u12.P -- IN_U12
+        s_u12.N -- GND
+        l_u12: BenchLoad
+        l_u12.P -- OUT_U12
+        l_u12.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario loaded for 30ms {
+    set s_u11.volts 6.3V
+    set s_u12.volts 8V
+    at 20ms set l_u11.amps 500mA
+    expect volts OUT_U11 3.1V..3.5V from 12ms to 19ms
+    expect volts OUT_U11 3.1V..3.5V from 19ms
+    expect current s_u11 4.05mA..4.955mA from 15ms to 19ms
+    at 20ms set l_u12.amps 500mA
+    expect volts OUT_U12 4.75V..5.25V from 12ms to 19ms
+    expect volts OUT_U12 4.75V..5.25V from 19ms
+    expect current s_u12 4.05mA..4.955mA from 15ms to 19ms
+}

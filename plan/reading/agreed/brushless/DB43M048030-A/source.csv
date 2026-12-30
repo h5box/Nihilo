@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nanotec,-,-,-,-,1
+all,title,BRUSHLESS DC MOTOR,-,-,-,-,1
+all,document,DB43M048030-A,-,-,-,-,1
+all,revision,1,-,-,-,-,1
+all,date,10.11.17,-,-,-,-,1
+all,address,https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DB43/DB43M048030-A.pdf,-,-,-,-,-
+all,sha256,3b62b1cead16584c2396a624abe4bb8729ff0d3f1f02630fac1c9f7ef28d58a8,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,DB43M048030-A,DB43M,-10C..50C,-,-,1

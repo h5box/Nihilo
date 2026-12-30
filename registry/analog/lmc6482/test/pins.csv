@@ -1,0 +1,9 @@
+part,pad,name,kind
+Lmc6482,1,OUTA,analog
+Lmc6482,2,INAN,analog
+Lmc6482,3,INAP,analog
+Lmc6482,4,VEE,power-in
+Lmc6482,5,INBP,analog
+Lmc6482,6,INBN,analog
+Lmc6482,7,OUTB,analog
+Lmc6482,8,VCC,power-in

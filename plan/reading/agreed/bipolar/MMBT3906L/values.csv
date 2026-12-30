@@ -1,0 +1,22 @@
+part,item,least,typical,most,condition,page
+all,polarity,-,pnp,-,-,1
+all,transistors,-,1x,-,-,1
+all,darlington,-,no,-,-,1
+all,base_ohms,-,-,-,-,-
+all,shunt_ohms,-,-,-,-,-
+all,collector_base,-,-,40V,-,1
+all,gain,60x,-,-,ic=0.1mA vce=1.0V,2
+all,gain,80x,-,-,ic=1.0mA vce=1.0V,2
+all,gain,100x,-,300x,ic=10mA vce=1.0V,2
+all,gain,60x,-,-,ic=50mA vce=1.0V,2
+all,gain,30x,-,-,ic=100mA vce=1.0V,2
+all,saturation,-,-,0.25V,ic=10mA ib=1.0mA,2
+all,saturation,-,-,0.4V,ic=50mA ib=5.0mA,2
+all,base_saturation,0.65V,-,0.85V,ic=10mA ib=1.0mA,2
+all,base_saturation,-,-,0.95V,ic=50mA ib=5.0mA,2
+all,base_voltage,-,-,-,-,-
+all,transition,250MHz,-,-,ic=10mA,2
+all,output_capacitance,-,-,4.5pF,vcb=5.0V,2
+all,input_capacitance,-,-,10pF,veb=0.5V,2
+all,theta_jc,-,-,-,-,-
+all,theta_jl,-,-,-,-,-

@@ -1,0 +1,13 @@
+# Texas Instruments, SLVSDM5F, revision F, MARCH 2020
+part,what,pin,low,high,page
+Tlv7011,absolute,OUT1,,6V,5
+Tlv7011,over-supply,OUT1,,0.3V,5
+Tlv7011,absolute,IN1P,,6V,5
+Tlv7011,absolute,IN1N,,6V,5
+Tlv7011,absolute,VCC,,6V,5
+Tlv7011,operating,VCC,1.6V,5.5V,5
+Tlv7011,theta-ja,,,306.3C/W,6
+Tlv7011,junction,,,150C,5
+Tlv7011,ambient,,-40C,125C,5
+Tlv7011,esd-hbm,,,2000V,5
+Tlv7011,watts,,,,-

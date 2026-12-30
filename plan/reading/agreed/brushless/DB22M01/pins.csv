@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,Vcc,power-in
+all,2,HALL_A,output
+all,3,HALL_B,output
+all,4,HALL_C,output
+all,5,GND,ground
+all,6,U,passive
+all,7,V,passive
+all,8,W,passive

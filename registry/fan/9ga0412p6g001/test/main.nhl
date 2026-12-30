@@ -1,0 +1,76 @@
+// What it takes while it starts, at speed, at its lowest voltage, and while something holds it; how fast it says that it turns.
+use passive
+use world/bench-supply
+use world/bench-edges
+use fan/9ga0412p6g001
+
+device Test {
+    net GND ground
+    net V5 5V
+    net P1 12V
+    u1: N9ga0412p6g001
+    u1.PLUS -- P1
+    u1.MINUS -- GND
+    net T1
+    u1.TACH -- T1 -- r1: Res(10k) -- V5
+    net W1
+    u1.PWM -- W1
+    harness {
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        p1: BenchSupply
+        p1.P -- P1
+        p1.N -- GND
+        c1: BenchEdge
+        c1.FROM -- T1
+        c1.TO -- T1
+        c1.GND -- GND
+        w1: BenchPulses
+        w1.VCC -- V5
+        w1.GND -- GND
+        w1.HI -- W1
+    }
+    board { test-points none }
+}
+
+// The nominal voltage, and then the lowest.
+scenario runs for 8s {
+    set five.volts 5V
+    set w1.hertz 25kHz
+    set w1.duty 100%
+    set w1.gap 0ns
+    at 0s set p1.volts 12V
+    expect current p1 222mA..236mA from 0.1s to 0.2s
+    expect current p1 222mA..236mA from 3.5s to 4s
+    at 4s set p1.volts 10.2V
+    expect current p1 160mA..170mA from 7.5s to 8s
+    expect frequency T1 523Hz..544Hz from 3.5s to 4s
+    expect frequency T1 444Hz..462Hz from 7.5s to 8s
+}
+
+// Something holds the blades for a second.
+scenario held for 8s {
+    set five.volts 5V
+    set w1.hertz 25kHz
+    set w1.duty 100%
+    set w1.gap 0ns
+    at 0s set p1.volts 12V
+    at 3s set u1.held 1
+    expect current p1 222mA..236mA from 3.1s to 4s
+    at 4s set u1.held 0
+    expect current p1 222mA..236mA from 7.5s to 8s
+    expect volts T1 4.9V.. from 3.1s to 4s
+}
+
+// Half of the duty, and none.
+scenario duties for 6.3s {
+    set five.volts 5V
+    at 0s set p1.volts 12V
+    set w1.hertz 25kHz
+    set w1.duty 50%
+    set w1.gap 0ns
+    expect frequency T1 323Hz..337Hz from 2.5s to 2.8s
+    at 2.8s set w1.duty 0%
+    expect frequency T1 124Hz..129Hz from 6s to 6.3s
+}

@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "32.768 kHz, 12.5 pF, SMD-3215"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: NDK, a document without number or date.
+part Nx3215sa {
+    class crystal
+    brief "NX3215SA-32.768K-STD-MUA-8, 32.768 kHz, 12.5 pF, SMD-3215"
+    param hertz frequency 32.768kHz
+    pin 1 X1 passive
+    pin 2 X2 passive
+    through X1 X2
+    need load X1 X2 12.5pF
+    assumes "It does not swing here, but is the capacitance between its ends. Whether a chip starts it depends on its resistance: it has 70 kohm and bears 500 nW."
+    assumes "It may be off by 20 ppm at 25 C."
+    assumes "Away from 30 C it is slower by 0.04 ppm for each degree squared."
+    assumes "Its shunt capacitance is an estimate, 1 pF."
+    assumes "Read by one person only so far, where all else was read by two: shunt (page 2), turnover (page 2)."
+    model {
+        capacitor c0 X1 X2 farads 1pF
+    }
+    rating { ambient -40C..85C }
+    source {
+        maker "NDK"; mpn "NX3215SA-32.768K-STD-MUA-8"; lcsc "C156245"
+        cpl 0deg guessed
+        price 0.2662USD; price 0.211USD from 50; price 0.1874USD from 150
+        price 0.1579USD from 500; price 0.1448USD from 3000; price 0.1369USD from 6000
+        as-of "2026-10-16"; datasheet "https://www.ndk.com/en/products/upload/lineup/pdf/NDKX01-00001_en.pdf"
+    }
+    footprint "SMD-3215" {
+        dual 2 pitch 1mm span 2.5mm pad 1mm x 1.8mm rect
+        pin1 -2.25mm 0mm
+    }
+    body 3.2mm x 1.5mm x 0.9mm color "#c8c8cc"
+}

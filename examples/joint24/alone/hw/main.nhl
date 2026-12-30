@@ -1,4 +1,4 @@
-// One joint of examples/joint24 alone, in full: board, firmware, motor and gear. `nihilo watch PLAN --judge JOINT` gives it the seconds that a joint of a
+// One joint of examples/joint24 alone, in full: board, firmware, motor and gear. `nihilo sim` gives it the seconds that a joint of a
 // machine went through: the orders, the volts of its supply, and what turned against it.
 use joint24
 use bench

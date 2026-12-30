@@ -16,11 +16,23 @@ fn told(d: &Design, l: &Layout) -> Vec<String> {
 /// broken that was kept before.
 #[test]
 fn a_spot_is_on_its_net_and_in_nobodys_way() {
-    let d = sentinel();
+    stand_well(Face::Bottom);
+}
+
+/// A board whose solder side lies against cells is touched from above, between the parts.
+#[test]
+fn spots_stand_on_the_side_that_the_source_says() {
+    stand_well(Face::Top);
+}
+
+fn stand_well(side: Face) {
+    let mut d = sentinel();
+    d.board.spots = Some(side);
     let mut l = board(&d, 1, &[0.0, 90.0, 180.0, 270.0]);
     let before = l.clone();
     nihilo_fab::add_spots(&d, &mut l);
     assert!(l.spots.len() >= 3, "{:?}", l.spots);
+    assert!(l.spots.iter().all(|s| s.face == side), "{:?}", l.spots);
     let (old, new) = (told(&d, &before), told(&d, &l));
     assert!(new.iter().all(|m| old.contains(m)), "{new:#?}");
     assert_eq!(l.tracks[..before.tracks.len()], before.tracks[..], "nothing that was there moves");
@@ -44,8 +56,14 @@ fn a_spot_is_on_its_net_and_in_nobodys_way() {
             let footing = nihilo_geom::place::Footing::new(&d, p);
             assert!(footing.floor(s.face).iter().all(|f| f.distance(&yard) > 0.0), "{s:?} is in the way of {}", d.parts[p.part].path);
         }
-        let round = |r: PinRef| d.footprint(r.part).pads.iter().any(|p| d.pad_pin(r.part, p) == Some(r) && p.kind == PadKind::Tht);
-        assert!(!d.pins_on(s.net).any(|(r, _)| !d.def(r.part).is_virtual() && d.def(r.part).class == PartClass::TestPoint), "{s:?}");
+        // A pin in a hole shows on the side where its part is not.
+        let faces = |part: PartId| l.placement(part).is_some_and(|p| p.face != side);
+        let probe = Probe { name: "the contact".into(), net: s.net, at_mm: (s.x_mm, s.y_mm), from_below: side == Face::Bottom };
+        assert_eq!(nihilo_mech::obstacle(&d, &l, &probe), None, "{s:?}");
+        let round =
+            |r: PinRef| faces(r.part) && d.footprint(r.part).pads.iter().any(|p| d.pad_pin(r.part, p) == Some(r) && p.kind == PadKind::Tht);
+        let point = |r: PinRef| d.def(r.part).class == PartClass::TestPoint && l.placement(r.part).is_some_and(|p| p.face == side);
+        assert!(!d.pins_on(s.net).any(|(r, _)| point(r)), "{s:?}");
         assert!(!d.pins_on(s.net).any(|(r, _)| !d.def(r.part).footprints.is_empty() && round(r)), "{s:?} has a hole to touch");
     }
     let mut again = before.clone();
@@ -91,7 +109,7 @@ fn a_spot_leaves_room_for_screws_and_edges() {
 fn none_where_the_source_says_so() {
     let mut d = sentinel();
     let mut l = board(&d, 1, &[0.0, 90.0, 180.0, 270.0]);
-    d.board.spots = false;
+    d.board.spots = None;
     let before = l.clone();
     nihilo_fab::add_spots(&d, &mut l);
     assert_eq!((l.spots.len(), l.vias.len(), l.pours), (0, before.vias.len(), before.pours));

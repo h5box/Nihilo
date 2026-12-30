@@ -136,7 +136,7 @@ fn branches() {
             d.parts.len(),
             d.nets.len(),
             started * 1e3,
-            kept.bytes().len() as f64 / 1024.0
+            kept.bytes().unwrap().len() as f64 / 1024.0
         );
         assert!(taken + restored < 50_000.0);
 

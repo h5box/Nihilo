@@ -62,7 +62,7 @@ fn relayed(image: &nihilo_native::Image, d: &nihilo_ir::Design, tweaks: Tweaks) 
     let sc = fake::scenario(d, "relay");
     let mut s = Session::start_with(image, d, &fake::options(sc), &tweaks).unwrap();
     let r = nihilo_native::run_scenario(&mut s, d, sc, &RunOptions::default()).unwrap();
-    let state = s.snapshot().unwrap().bytes().to_vec();
+    let state = s.snapshot().unwrap().bytes().unwrap().to_vec();
     (SimReport { host_seconds: 0.0, ..r }, state, s)
 }
 
@@ -216,7 +216,7 @@ fn a_core_at_the_end_of_a_turn() {
         nihilo_native::run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
         s.snapshot().unwrap()
     };
-    assert_eq!(run(false).bytes(), run(true).bytes());
+    assert_eq!(run(false).bytes().unwrap(), run(true).bytes().unwrap());
 }
 
 /// A chain of the length that a scenario may have.

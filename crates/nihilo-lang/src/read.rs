@@ -184,6 +184,15 @@ impl<'a> Args<'a> {
         let a = self.next(what)?;
         a.str().ok_or_else(|| wrong(a, what))
     }
+    /// `note "Press the screws onto the plate."`: something to tell, on one line.
+    pub fn note(&mut self) -> Result<String, Diag> {
+        let a = self.next("what to tell, in quotes")?;
+        let text = a.str().map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+        text.ok_or_else(|| {
+            wrong(a, "what to tell, in quotes")
+                .help("for example `note \"The four screws press the board onto the plate, which cools it.\"`")
+        })
+    }
     /// `"#202020"`
     pub fn colour(&mut self) -> Result<String, Diag> {
         let a = self.next("a colour")?;

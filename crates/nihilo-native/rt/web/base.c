@@ -411,7 +411,7 @@ long lround(double x) {
     return (long)round(x);
 }
 
-/* Those for `float`: worked out as `double` and rounded once more, as good as they need to be. */
+/* As in floats.c, where those are that round. */
 #define ONE(name)                                                                                                      \
     float name##f(float x) {                                                                                           \
         return (float)name(x);                                                                                         \
@@ -420,31 +420,7 @@ long lround(double x) {
     float name##f(float x, float y) {                                                                                  \
         return (float)name(x, y);                                                                                      \
     }
-ONE(acos)
-ONE(asin)
-ONE(atan)
-ONE(cos)
-ONE(sin)
-ONE(tan)
-ONE(cosh)
-ONE(sinh)
-ONE(tanh)
-ONE(acosh)
-ONE(asinh)
-ONE(atanh)
-ONE(exp)
-ONE(exp2)
-ONE(expm1)
-ONE(log)
-ONE(log10)
-ONE(log1p)
-ONE(log2)
-ONE(cbrt)
-ONE(erf)
-ONE(erfc)
 ONE(round)
-TWO(atan2)
-TWO(pow)
 TWO(fmod)
 TWO(remainder)
 TWO(fdim)

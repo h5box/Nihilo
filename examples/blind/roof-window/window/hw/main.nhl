@@ -10,6 +10,7 @@ use power/me6211
 use diode/schottky
 use diode/tvs
 use diode/tvs-both
+use inductor/ilhb1206
 use motor-driver/h-bridge
 use encoder/magnetic
 use memory/i2c-memory
@@ -28,6 +29,8 @@ device Win {
     net V5 5V
     net V3V3 3.3V
     net GND ground amps 1A
+    net OUT1 amps 1A volts 24V
+    net OUT2 amps 1A volts 24V
     net M1 amps 1A volts 24V
     net M2 amps 1A volts 24V
     net SENSE amps 1A
@@ -129,8 +132,10 @@ device Win {
     bridge.VM -- VMOT
     bridge.GND -- GND
     bridge.PAD -- GND
-    bridge.OUT1 -- M1
-    bridge.OUT2 -- M2
+    // A spark at a screw of the motor finds its way through the diodes in the bridge, for the clamp there does not conduct below 40 V.
+    // The beads hold it back until the clamp does.
+    bridge.OUT1 -- OUT1 -- bead1: Ilhb1206 -- M1
+    bridge.OUT2 -- OUT2 -- bead2: Ilhb1206 -- M2
     mcu.out(pull_open) -- bridge.IN1
     mcu.out(pull_shut) -- bridge.IN2
     bridge.IN1 -- r_in1: Res(10k) -- GND

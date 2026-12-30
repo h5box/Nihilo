@@ -107,6 +107,7 @@ static void step_up(nh_part *p, chip *c) {
     c->was_up = false;
     c->good = c->heavy = c->shorted = nh_now(p);
     c->carried = c->mean = c->coil = 0;
+    c->woke = nh_now(p);
 }
 
 /* Coulombs that have gone into VOUT since the last look, so many seconds ago. The high side is closed in the middle of
@@ -287,9 +288,9 @@ static void wake(nh_part *p, void *state) {
     chip *c = state;
     nh_time now = nh_now(p);
     if (c->mode == STEPS_UP) {
-        /* It slept because its current stayed the same. */
+        /* It slept because its current stayed the same. When the output wakes it, that is in the middle of a period. */
         bool slept = c->up.slept;
-        double lasts = slept ? seconds(c->woke, now) : 1 / UP.hertz;
+        double lasts = seconds(c->woke, now);
         double charge = delivered(p, c, lasts), amps = lasts > 0 ? charge / lasts : 0;
         c->woke = now;
         c->carried += charge;

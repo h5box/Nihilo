@@ -1,0 +1,8 @@
+# Everlight Electronics Co., Ltd., DSE-0008402, revision 1, 2013-03-07
+part,what,pin,low,high,page
+N19213Y2c,amps,,,25mA,3
+N19213Y2c,volts,,,5V,3
+N19213Y2c,peak-amps,,,60mA,3
+N19213Y2c,ambient,,-40C,85C,3
+N19213Y2c,esd-hbm,,,2000V,3
+N19213Y2c,watts,,,60mW,3

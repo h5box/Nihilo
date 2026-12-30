@@ -6,7 +6,9 @@
 #define IWDG_RLR 0x40003008u
 #define IWDG_SR 0x4000300cu
 
+#ifndef LONGEST_MS
 #define LONGEST_MS 22000
+#endif
 
 void hal_watchdog_start(uint32_t ms) {
     uint32_t periods = (ms < LONGEST_MS ? ms : LONGEST_MS) * SLOW_KHZ_MAX;

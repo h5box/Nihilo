@@ -1,0 +1,67 @@
+package "1.0.0"
+brief "Optocoupler, 100 to 600 % at 5 mA, 80 V, DIP4LF6"
+
+use model/optocoupler
+
+// Written by tools/parts from the tables that were read from its datasheet: Toshiba, 2019-03-11.
+part Tlp785 {
+    class other
+    brief "TLP785(GB-LF6,F, optocoupler, 100 to 600 % at 5 mA, 80 V, DIP4LF6"
+    param light-reverse voltage 5V
+    param bears voltage 80V
+    param gain number 300
+    param dark current 10nA
+    param share-500ua number 0.34
+    param share-1ma number 0.52
+    param share-2ma number 0.7
+    param share-5ma number 1
+    param share-10ma number 1.15
+    param share-20ma number 1.13
+    param share-50ma number 0.69
+    param share-m40c number 0.99
+    param share-0c number 1.04
+    param share-50c number 0.89
+    param share-75c number 0.75
+    param share-100c number 0.63
+    param most-light current 25mA
+    param most-amps current 10mA
+    pin 1 A passive max 25mA required
+    pin 2 K passive required
+    pin 3 E passive required
+    pin 4 C passive max 10mA required
+    stimulus ratio 3.5 1..6 bench 1..6 "collector current of this very piece for each milliampere in its light, at 5 mA and 25 C"
+    assumes "How the ratio changes with the light and with the warmth was read off curves that show a typical piece; the model multiplies the two, though with little light the warmth takes more."
+    assumes "The light is looked at every 10 us: an edge comes over up to that much later. Left out: the few percent that the current grows with the voltage at the collector, what goes from one side to the other through the capacitance between them, and that the ratio falls over the years."
+    assumes "Held against figures of the EL357N that it was not made from (registry/model/optocoupler/test), the model has up to half too much current at 0.4 V, and needs twice as long as the figure with 100 kohm, two thirds with 1 kohm."
+    assumes "It was tested with 5000 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "The document has no typical ratio: the middle of its ends is an estimate."
+    assumes "The document has only the most that stays while it is saturated: three quarters of it are an estimate."
+    assumes "The document does not say how slow it is with 10 kohm at its collector: that it needs 88 us from 90 to 10 %, as others of its kind, is an estimate."
+    assumes "The gain of its transistor by itself, 300, how it works backwards, its capacitance at the base and the 30 pF of its light are estimates; what comes over, how much voltage stays and how slow it is come from the document."
+    assumes "Read by one person only so far, where all else was read by two: saturation (page 3), height (page 4)."
+    model {
+        resistor light A lamp ohms 3.44ohm
+        diode glows lamp K is 1.32e-16A n 1.352 cj 30pF
+        supply glow warm E volts 5V ohms 1ohm
+        load photo warm base amps 0A
+        resistor series C inner ohms 69.2ohm
+        npn pass inner base E is 1e-14A bf 300 br 0.15 cbe 66.7pF cbc 13.3pF
+    }
+    behavior "model/optocoupler/optocoupler.c" { symbol optocoupler_model }
+    rating { watts 240mW; volts 80V; junction ..125C; ambient -25C..85C }
+    source {
+        maker "Toshiba"; mpn "TLP785(GB-LF6,F"; lcsc "C17676583"
+        cpl 0deg guessed
+        price 0.9933USD; price 0.8081USD from 10; price 0.7163USD from 30
+        price 0.6229USD from 100; price 0.5688USD from 500; price 0.541USD from 1000
+        as-of "2026-09-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7b04a0e6b7726040d7f33be283adadb5.pdf?productCode=C2938722"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    // Nothing of either side belongs between the rows of pads.
+    footprint "DIP4LF6" {
+        dual 4 pitch 2.54mm span 9.7mm..10.3mm lead 0.9mm..1.2mm x 1.05mm..1.35mm
+        pin1 -6.05mm 1.27mm
+        keepout 5.5mm x 4.6mm
+    }
+    body 6.5mm x 4.6mm x 3.95mm color "#202020"
+}

@@ -1,0 +1,11 @@
+part,pad,name,kind
+all,1,EN/UVLO,input
+all,2,OVLO,input
+all,3,PG,open-drain
+all,4,PGTH,input
+all,5,IN,power-in
+all,6,OUT,power-out
+all,7,DVDT,analog
+all,8,GND,ground
+all,9,ILM,analog
+all,10,ITIMER,analog

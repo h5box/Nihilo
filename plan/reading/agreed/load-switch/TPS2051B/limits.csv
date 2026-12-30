@@ -1,0 +1,17 @@
+part,what,pin,low,high,page
+all,amps,,-,500mA,7
+all,peak-amps,,-,-,-
+all,absolute,IN,-0.3V,6V,7
+all,absolute,OUT,-0.3V,6V,7
+all,absolute,nOC,-0.3V,6V,7
+TPS2051BDBVR,absolute,EN,-0.3V,6V,7
+all,operating,IN,2.7V,5.5V,7
+TPS2051BDBVR,operating,EN,0V,5.5V,7
+all,max,nOC,-,5mA,9
+all,watts,,-,-,-
+all,theta-ja,,-,208.6C/W,7
+all,junction,,-40C,125C,7
+all,ambient,,-40C,125C,44
+all,esd-hbm,,-,2000V,7
+TPS2041BDBVR,absolute,nEN,-0.3V,6V,7
+TPS2041BDBVR,operating,nEN,0V,5.5V,7

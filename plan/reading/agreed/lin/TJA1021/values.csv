@@ -1,5 +1,5 @@
 part,item,least,typical,most,condition,page
-all,data_rate,?,-,20kbit/s,-,3
+all,data_rate,-,-,20kbit/s,-,3
 all,dominant,-,-,1.4V,vbat=7.0V,13
 all,threshold_dominant,-,-,0.4xVCC,-,13
 all,threshold_recessive,0.6xVCC,-,-,-,13

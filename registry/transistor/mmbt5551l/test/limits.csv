@@ -1,0 +1,9 @@
+# onsemi, MMBT5550LT1/D, September, 2026
+part,what,pin,low,high,page
+Mmbt5551l,volts,,,160V,1
+Mmbt5551l,amps,,,600mA,1
+Mmbt5551l,gate,,,6.0V,1
+Mmbt5551l,junction,,-55C,150C,1
+Mmbt5551l,ambient,,,,-
+Mmbt5551l,theta-ja,,,556C/W,1
+Mmbt5551l,watts,,,225mW,1

@@ -4,16 +4,16 @@ all,gates,-,4x,-,-,1
 all,gate_inputs,-,1x,-,-,1
 all,output,-,three-state,-,-,1
 all,enable_level,-,low,-,-,3
-all,output_low,-,?,0.1V,vcc=2V isink=20uA,5
-all,output_low,-,?,0.1V,vcc=4.5V isink=20uA,5
-all,output_low,-,?,0.1V,vcc=6V isink=20uA,5
-all,output_low,-,?,0.33V,vcc=4.5V isink=6mA,5
-all,output_low,-,?,0.33V,vcc=6V isink=7.8mA,5
-all,output_high,1.9V,?,-,vcc=2V isource=20uA,5
-all,output_high,4.4V,?,-,vcc=4.5V isource=20uA,5
-all,output_high,5.9V,?,-,vcc=6V isource=20uA,5
-all,output_high,3.84V,?,-,vcc=4.5V isource=6mA,5
-all,output_high,5.34V,?,-,vcc=6V isource=7.8mA,5
+all,output_low,-,0.002V,0.1V,vcc=2V isink=20uA,5
+all,output_low,-,0.001V,0.1V,vcc=4.5V isink=20uA,5
+all,output_low,-,0.001V,0.1V,vcc=6V isink=20uA,5
+all,output_low,-,0.17V,0.33V,vcc=4.5V isink=6mA,5
+all,output_low,-,0.15V,0.33V,vcc=6V isink=7.8mA,5
+all,output_high,1.9V,1.998V,-,vcc=2V isource=20uA,5
+all,output_high,4.4V,4.499V,-,vcc=4.5V isource=20uA,5
+all,output_high,5.9V,5.999V,-,vcc=6V isource=20uA,5
+all,output_high,3.84V,4.3V,-,vcc=4.5V isource=6mA,5
+all,output_high,5.34V,5.8V,-,vcc=6V isource=7.8mA,5
 all,delay,-,47ns,180ns,vcc=2V,6
 all,delay,-,14ns,36ns,vcc=4.5V,6
 all,delay,-,11ns,31ns,vcc=6V,6

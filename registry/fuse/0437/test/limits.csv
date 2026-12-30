@@ -1,0 +1,11 @@
+# Littelfuse, 02/24/23
+part,what,pin,low,high,page
+0437002.WR,amps,,,2A,1
+0437002.WR,volts,,,63V,1
+0437002.WR,ambient,,-55C,150C,1
+0437003.WR,amps,,,3A,1
+0437003.WR,volts,,,63V,1
+0437003.WR,ambient,,-55C,150C,1
+0437005.WR,amps,,,5A,1
+0437005.WR,volts,,,63V,1
+0437005.WR,ambient,,-55C,150C,1

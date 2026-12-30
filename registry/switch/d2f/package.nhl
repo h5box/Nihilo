@@ -1,0 +1,85 @@
+package "1.0.0"
+brief "Limit switch, changes over, D2F-L-PCB; and 1 more"
+
+use model/changeover
+use model/contact
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Omron, 1122 (0207).
+part D2f01l {
+    class switch
+    brief "D2F-01L, limit switch, changes over, D2F-L-PCB"
+    param presses number 100000
+    param newtons number 0.78
+    pin 1 COM passive
+    pin 2 NO passive
+    pin 3 NC passive
+    stimulus pressed 0 0..1 "1: its lever is pressed, and COM is joined with NO instead of NC"
+    stimulus travel 5ms 0ms..100ms bench 5ms..5ms "time in which neither contact is closed"
+    stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time a contact bounces"
+    assumes "Its height is that of the lever at rest. Where the lever ends and how far it goes, the drawing of its maker tells."
+    assumes "The document says nothing of bouncing: 10 ms are the limit of Panasonic's EVQ5PN05K, a button for as little current."
+    assumes "The document gives no time in which it moves: 5 ms are an estimate, and so is that it opens one contact before it closes the other."
+    assumes "Read by one person only so far, where all else was read by two: height (page 4)."
+    model {
+        switch one COM NO ron 100mohm roff 100Mohm
+        switch three COM NC ron 100mohm roff 100Mohm closed 1
+    }
+    behavior "model/changeover/changeover.c" { symbol changeover_model }
+    rating { volts 30V; amps 0.1A; ambient -40C..85C }
+    source {
+        maker "Omron"; mpn "D2F-01L"; lcsc "C231335"
+        by-hand
+        price 0.6557USD; price 0.5213USD from 10; price 0.4557USD from 30
+        price 0.3885USD from 100; price 0.3492USD from 500; price 0.3295USD from 1000
+        as-of "2026-10-17"; datasheet "https://www.tme.eu/Document/1f026fb05e68241ece18335c5eea30e3/D2F.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    // No opening: something inside the case moves its lever.
+    footprint "D2F-L-PCB" {
+        pad 1 tht rect 1.9mm x 1.9mm at -5.08mm 0mm drill 1.3mm
+        pad 2 tht oval 1.9mm x 1.9mm at 0mm 0mm drill 1.3mm
+        pad 3 tht oval 1.9mm x 1.9mm at 5.08mm 0mm drill 1.3mm
+        pin1 -6.73mm 0mm
+    }
+    body 12.8mm x 5.8mm x 11.5mm leads 3.5mm color "#2a2a2c"
+}
+
+part D2fL {
+    class switch
+    brief "D2F-L, limit switch, changes over, D2F-L-PCB"
+    param presses number 30000
+    param newtons number 0.78
+    pin 1 COM passive
+    pin 2 NO passive
+    pin 3 NC passive
+    stimulus pressed 0 0..1 "1: its lever is pressed, and COM is joined with NO instead of NC"
+    stimulus travel 5ms 0ms..100ms bench 5ms..5ms "time in which neither contact is closed"
+    stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time a contact bounces"
+    assumes "Its height is that of the lever at rest. Where the lever ends and how far it goes, the drawing of its maker tells."
+    assumes "The document says nothing of bouncing: 10 ms are the limit of Panasonic's EVQ5PN05K, a button for as little current."
+    assumes "The document gives no time in which it moves: 5 ms are an estimate, and so is that it opens one contact before it closes the other."
+    assumes "Read by one person only so far, where all else was read by two: height (page 4)."
+    model {
+        switch one COM NO ron 30mohm roff 100Mohm
+        switch three COM NC ron 30mohm roff 100Mohm closed 1
+    }
+    behavior "model/changeover/changeover.c" { symbol changeover_model }
+    rating { volts 30V; amps 2A; ambient -40C..85C }
+    source {
+        maker "Omron"; mpn "D2F-L"; lcsc "C231337"
+        by-hand
+        price 0.6295USD; price 0.4901USD from 10; price 0.4311USD from 30
+        price 0.3574USD from 100; price 0.323USD from 500; price 0.3033USD from 1000
+        as-of "2026-10-17"; datasheet "https://www.tme.eu/Document/1f026fb05e68241ece18335c5eea30e3/D2F.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    // No opening: something inside the case moves its lever.
+    footprint "D2F-L-PCB" {
+        pad 1 tht rect 1.9mm x 1.9mm at -5.08mm 0mm drill 1.3mm
+        pad 2 tht oval 1.9mm x 1.9mm at 0mm 0mm drill 1.3mm
+        pad 3 tht oval 1.9mm x 1.9mm at 5.08mm 0mm drill 1.3mm
+        pin1 -6.73mm 0mm
+    }
+    body 12.8mm x 5.8mm x 11.5mm leads 3.5mm color "#2a2a2c"
+}

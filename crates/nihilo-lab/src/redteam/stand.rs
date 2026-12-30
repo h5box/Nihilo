@@ -13,7 +13,7 @@ use nihilo_ir::*;
 use nihilo_native::judge::Overload;
 use nihilo_native::{RunOptions, Snapshot};
 use std::borrow::Cow;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 /// Attacks shorter than this are over before a device could keep a promise; the
@@ -222,8 +222,13 @@ impl<'a> Stand<'a> {
             };
             self.undisturbed(*start, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
         };
+        // Of several the longest is what one waits for.
+        let name = |(_, row): &(Start, Vec<&Proof>)| {
+            let longest = row.iter().max_by(|a, b| a.scenario.duration.total_cmp(&b.scenario.duration));
+            longest.map_or(String::new(), |p| p.scenario.name.clone())
+        };
         let mut seen = Vec::new();
-        for ((start, row), runs) in rows.iter().zip(w.each_of_few("the undisturbed device", &rows, play)?) {
+        for ((start, row), runs) in rows.iter().zip(w.each_of_few("the undisturbed device", &rows, name, play)?) {
             seen.extend(row.iter().zip(runs?).map(|(p, run)| (p.scenario.name.clone(), *start, run)));
         }
         for p in &mut proofs {
@@ -242,6 +247,10 @@ impl<'a> Stand<'a> {
                     p.again.iter_mut().zip(kept).for_each(|(held, k)| *held = (*held).min(*k));
                 }
             }
+        }
+        for p in proofs.iter_mut().filter(|p| p.times_a_silence()) {
+            let sure = self.undisturbed(Start::Working(0.0), |run| p.never_by_chance(d, run))?;
+            p.again.iter_mut().zip(sure).filter(|(_, sure)| !sure).for_each(|(held, _)| *held = Held::No);
         }
         Ok(proofs)
     }
@@ -276,7 +285,12 @@ impl<'a> Stand<'a> {
                 Ok(p.kept(d, &p.run(d, run, &turned)?))
             })
         };
-        let seen = w.each_of_few("what the device does by itself when the world changes", &runs, play)?;
+        let seen = w.each_of_few(
+            "what the device does by itself when the world changes",
+            &runs,
+            |(i, ..)| calm[*i].1.scenario.name.clone(),
+            play,
+        )?;
         for ((i, start, turned), kept) in runs.iter().zip(seen) {
             let p = &mut calm[*i].1;
             let mut kept = kept?;
@@ -306,7 +320,10 @@ impl<'a> Stand<'a> {
                 self.proof.run(d, run, &moves)
             })
         };
-        let seen = w.each_of_few("the device at other supplies", &runs, play)?.into_iter().collect::<Result<Vec<_>, Diag>>()?;
+        let seen = w
+            .each_of_few("the device at other supplies", &runs, |(_, f, volts)| format!("{} at {volts} V", f.name), play)?
+            .into_iter()
+            .collect::<Result<Vec<_>, Diag>>()?;
         let mut fed = self.proof.clone();
         for (run, reports) in runs.chunks(3).zip(seen.chunks(3)) {
             let ((start, f, _), [usual, high, low]) = (&run[0], reports) else { continue };
@@ -696,6 +713,10 @@ impl<'a> Stand<'a> {
 
     /// The attack as pictures: what the nets it is about do, from its beginning on.
     pub fn record(&self, a: &Attack, nets: &[NetId]) -> Result<Vec<Wave>, Diag> {
+        self.waves(a, nets, Fidelity::Fast)
+    }
+
+    fn waves(&self, a: &Attack, nets: &[NetId], fidelity: Fidelity) -> Result<Vec<Wave>, Diag> {
         let proof = self.meanwhile(a);
         let ambient_c = a.celsius().unwrap_or(proof.scenario.ambient_c);
         let (fidelity, sc) = if a.length < BRIEF {
@@ -704,7 +725,7 @@ impl<'a> Stand<'a> {
         } else {
             // With whatever the scenario does meanwhile.
             let duration = (1.3 * a.length).max(proof.seconds());
-            (Fidelity::Fast, Scenario { ambient_c, duration, expects: Vec::new(), ..proof.scenario.clone() })
+            (fidelity, Scenario { ambient_c, duration, expects: Vec::new(), ..proof.scenario.clone() })
         };
         self.from(a.start, fidelity, |run| {
             run.s.begin(&self.bench.d, &sc, &RunOptions { waves: nets.to_vec(), frames_every: None, ..RunOptions::default() })?;
@@ -717,23 +738,75 @@ impl<'a> Stand<'a> {
     /// run takes at least so many seconds: a device may harm itself when all is over.
     pub fn damage(&self, a: &Attack, late: f64) -> Result<(Vec<Harm>, f64), Diag> {
         let own = self.own_loads()?;
-        self.from(a.start, self.fine, |run| {
-            let (found, hung) = if a.is_spark() { (self.strike(a, run)?, Vec::new()) } else { self.load(a, late, run)? };
-            let worst = harm::worst(found.into_iter().filter(|o| harm::is_news(o, own)));
-            let told = |load: Overload| {
-                let same = |(o, _): &&(Overload, Hung)| (&o.subject, o.what, o.value) == (&load.subject, load.what, load.value);
-                Harm { hung: hung.iter().find(same).map(|x| x.1), load }
-            };
-            Ok((worst.into_iter().map(told).collect(), run.simulated))
-        })
+        let driven = if a.is_spark() { self.driven(a)? } else { BTreeMap::new() };
+        let (worst, hung, simulated) = self.from(a.start, self.fine, |run| {
+            let (found, hung) = if a.is_spark() { (self.strike(a, &driven, run)?, Vec::new()) } else { self.load(a, late, run)? };
+            Ok((harm::worst(found.into_iter().filter(|o| harm::is_news(o, own))), hung, run.simulated))
+        })?;
+        let told = |load: Overload| {
+            let same = |(o, _): &&(Overload, Hung)| (&o.subject, o.what, o.value) == (&load.subject, load.what, load.value);
+            Harm { hung: hung.iter().find(same).map(|x| x.1), load }
+        };
+        let borne = self.borne(a, &worst)?;
+        Ok((worst.into_iter().zip(borne).filter(|(_, borne)| !borne).map(|(o, _)| told(o)).collect(), simulated))
     }
 
-    fn strike(&self, a: &Attack, run: &mut Run) -> Result<Vec<Overload>, Diag> {
+    /// Which of these are over before the resistors in front of the pin have let through what its protection has been tested with: a supply
+    /// that jumps takes a pin along that hangs on it with 10 kohm only some 0.1 us later.
+    fn borne(&self, a: &Attack, all: &[Overload]) -> Result<Vec<bool>, Diag> {
+        let d = &self.bench.d;
+        let fed: Vec<Option<harm::Fed>> = all.iter().map(|o| harm::fed_by_resistors(d, o)).collect();
+        let nets: BTreeSet<NetId> = fed.iter().flatten().flat_map(|f| [Some(f.net), f.against]).flatten().collect();
+        if nets.is_empty() {
+            return Ok(vec![false; all.len()]);
+        }
+        let waves = self.waves(a, &nets.into_iter().collect::<Vec<_>>(), self.fine)?;
+        let of = |net: NetId| waves.iter().find(|w| w.net == net && w.pulses.is_none()).map(|w| &w.points[..]);
+        let borne = |f: &harm::Fed| {
+            let pin = of(f.net)?;
+            let volts = match f.against {
+                Some(net) => harm::above(pin, of(net)?),
+                None => pin.to_vec(),
+            };
+            Some(f.is_borne(&volts))
+        };
+        Ok(fed.iter().map(|f| f.as_ref().and_then(borne).unwrap_or(false)).collect())
+    }
+
+    /// What a spark drives through the outputs of chips. The solver keeps no account of that, for it would have to in every run of a motor.
+    fn driven(&self, a: &Attack) -> Result<BTreeMap<PinRef, (f64, f64)>, Diag> {
+        let d = &self.bench.d;
+        let own = harm::own_diodes(d);
+        if own.is_empty() {
+            return Ok(BTreeMap::new());
+        }
+        let course = |moves: &[(f64, Move)]| {
+            self.from(a.start, self.fine, |run| {
+                let (origin, mut course) = (run.s.now(), harm::Course::new());
+                let mut left = run.play(origin, moves, 0.0)?;
+                let mut at = 0.0;
+                loop {
+                    let mut volts = |net| if net == d.ground { Ok(0.0) } else { run.s.volts(0, net) };
+                    let ends = |o: &harm::Own| Ok([volts(o.nets()[0])?, volts(o.nets()[1])?]);
+                    course.push((at, own.iter().map(ends).collect::<Result<_, Diag>>()?));
+                    if at >= STRIKE {
+                        return Ok(course);
+                    }
+                    // Half of a spark is over after 35 ns.
+                    at = (1.03 * at + 1e-9).min(STRIKE);
+                    left = run.play(origin, left, at)?;
+                }
+            })
+        };
+        Ok(harm::driven(&own, &course(&a.moves)?, &course(&[])?))
+    }
+
+    fn strike(&self, a: &Attack, driven: &BTreeMap<PinRef, (f64, f64)>, run: &mut Run) -> Result<Vec<Overload>, Diag> {
         let Cause::Spark { net, volts, .. } = a.cause else { return Ok(Vec::new()) };
         let (d, origin) = (&self.bench.d, run.s.now());
         run.s.reset_stats()?;
         run.play(origin, &a.moves, STRIKE)?;
-        let struck = |n: &NodeReport| [harm::struck(d, n, net, volts), harm::beyond_knowledge(d, n)].concat();
+        let struck = |n: &NodeReport| [harm::struck(d, n, net, volts, driven), harm::beyond_knowledge(d, n)].concat();
         let mut found: Vec<Overload> = run.s.report()?.iter().flat_map(struck).collect();
         run.until(origin + AFTER_STRIKE)?;
         run.s.reset_stats()?;

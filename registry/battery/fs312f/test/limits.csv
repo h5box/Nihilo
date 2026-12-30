@@ -1,0 +1,11 @@
+# Fortune Semiconductor Corporation, FS312F-G-DS-12_EN, revision 1.2, May 2014
+part,what,pin,low,high,page
+Fs312f,absolute,OD,-0.3V,,6
+Fs312f,over-supply,OD,,0.3V,6
+Fs312f,absolute,CS,,,-
+Fs312f,over-supply,CS,,0.3V,6
+Fs312f,absolute,OC,,,-
+Fs312f,over-supply,OC,,0.3V,6
+Fs312f,operating,VCC,,,-
+Fs312f,absolute,VCC,-0.3V,10V,6
+Fs312f,ambient,,-40C,85C,6

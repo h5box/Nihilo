@@ -37,6 +37,8 @@ def clean(volts):
 def load(line):
     """The resistor that the amplifier drives, None if the document tells none or has the output open."""
     ohms = line.condition.get("rl", "-")
+    if ".." in ohms:
+        raise Missing("%s at one load, not at a range of them" % line.item)
     return number(ohms) if ohms not in ("-", "open") else None
 
 

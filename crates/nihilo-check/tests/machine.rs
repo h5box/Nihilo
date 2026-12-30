@@ -3,7 +3,7 @@
 use nihilo_check::{check_machine, numbers};
 use nihilo_ir::machine::Machine;
 use nihilo_ir::{Diag, Severity};
-use nihilo_lang::{Found, compile_machine};
+use nihilo_lang::{CompiledMachine, Found, compile_machine};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -47,6 +47,12 @@ fn found_in(name: &str, parts: &str, devices: &[(&str, &str)], machine: &str) ->
 }
 
 fn of_machine<R>(name: &str, parts: &str, devices: &[(&str, &str)], machine: &str, ask: impl Fn(&Machine) -> R) -> R {
+    let c = compiled_machine(name, parts, devices, machine);
+    let of_devices: Vec<&Diag> = c.devices.iter().flat_map(|u| u.compiled.diags.0.iter().filter(|d| d.is_error())).collect();
+    ask(c.machine.as_ref().unwrap_or_else(|| panic!("{:#?}\n{of_devices:#?}", c.diags.0)))
+}
+
+fn compiled_machine(name: &str, parts: &str, devices: &[(&str, &str)], machine: &str) -> CompiledMachine {
     // Two tests that run at once may give the same name.
     static MADE: AtomicUsize = AtomicUsize::new(0);
     let own = MADE.fetch_add(1, Ordering::Relaxed);
@@ -66,10 +72,7 @@ fn of_machine<R>(name: &str, parts: &str, devices: &[(&str, &str)], machine: &st
         write(&format!("{place}/packages/a/parts/package.nhl"), parts);
     }
     let Ok(Found::Machine(p)) = Found::load(&dir.0) else { panic!("this is a machine") };
-    let c = compile_machine(&p);
-    let of_devices: Vec<&Diag> = c.devices.iter().flat_map(|u| u.compiled.diags.0.iter().filter(|d| d.is_error())).collect();
-    let m = c.machine.as_ref().unwrap_or_else(|| panic!("{:#?}\n{of_devices:#?}", c.diags.0));
-    ask(m)
+    compile_machine(&p)
 }
 
 /// Cables between boards that a joint moves against each other.
@@ -594,4 +597,159 @@ fn fed_from_outside() {
     let feeds = of_machine("fed-sum", PARTS, &[("hub", HUB), ("leaf", LEAF)], &fed, |m| nihilo_check::numbers(m).feeds);
     let [one] = &feeds[..] else { panic!("one supply") };
     assert_eq!((one.from.as_str(), one.amps, one.units.join(" ")), ("what feeds hub/V from outside", 7.0, "hub x y".to_string()));
+}
+
+/// Holes for wires as two boards have them: four in one part, and one in each of two that stand apart. A cell behind a lead, a chip that charges it.
+const HOLES: &str = "part Four { class test-point; pin 1 BATP passive; pin 2 BATM passive; pin 3 MOTM passive; pin 4 MOTP passive\n\
+    footprint \"H\" { body 2mm x 2mm x 1mm leads 3mm; pad 1 tht circle 2.4mm x 2.4mm at 0mm 0mm drill 1.5mm; pad 2 tht circle 2.4mm x 2.4mm at 4.6mm 0mm drill 1.5mm\n\
+    pad 3 tht circle 2.4mm x 2.4mm at 9.8mm 0mm drill 1.5mm; pad 4 tht circle 2.4mm x 2.4mm at 14.4mm 0mm drill 1.5mm } }\n\
+    part Hole { class test-point; pin 1 P passive; footprint \"I\" { body 2mm x 2mm x 1mm leads 3mm; pad 1 tht circle 2.4mm x 2.4mm at 0mm 0mm drill 1.5mm } }\n\
+    part Two { class test-point; pin 1 A passive; pin 2 B passive\n\
+    footprint \"J\" { body 2mm x 2mm x 1mm leads 3mm; pad 1 tht circle 2.4mm x 2.4mm at 0mm 0mm drill 1.5mm; pad 2 tht circle 2.4mm x 2.4mm at 4mm 0mm drill 1.5mm } }\n\
+    part Spot { class test-point; pin 1 P passive; footprint \"K\" { pad 1 smd circle 2mm x 2mm at 0mm 0mm } }\n\
+    part Cell { class harness; pin 1 P power-out; pin 2 N ground; stimulus charge 1 0..1 passing \"how full\"\n\
+    model { battery cell P N v0 3V v20 3.5V v40 3.6V v60 3.8V v80 4V v100 4.2V ohms 20mohm coulombs 9000 charge charge } }\n\
+    part Leads { class harness; pin 1 A passive; pin 2 B passive; model { resistor r A M ohms 5mohm; inductor l M B henries 100nH } }\n\
+    part Charger { class regulator; pin 1 IN power-in operating 3V..30V; pin 2 OUT power-out max 1.5A; pin 3 G ground\n\
+    footprint \"C\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n";
+const GRIP: &str = "use a/parts\ndevice Grip {\nnet BAT 3.7V\nnet RAW 3.7V\nnet V5 5V\nnet GND ground\nharness { c: Cell\nc.P -- RAW\nc.N -- GND\nk: Leads\nk.A -- RAW\nk.B -- BAT }\n\
+    ch: Charger\nch.IN -- V5\nch.OUT -- BAT\nch.G -- GND\nw: Four\nw.BATP -- BAT\nw.BATM -- GND\nw.MOTP -- BAT\nw.MOTM -- GND\n\
+    t: Two\nt.A -- GND\nt.B -- TALK\nnet TALK\ns: Spot\ns.P -- BAT\n}\n";
+const FAN: &str = "use a/parts\ndevice Fan {\nnet BAT 3.7V\nnet GND ground\nnet TALK\nbat_p: Hole\nbat_p.P -- BAT\nbat_m: Hole\nbat_m.P -- GND\n\
+    t: Two\nt.A -- GND\nt.B -- TALK\nlimits { supply-current 12A }\n}\n";
+const SOLDERED: &str = "use grip fan\nmachine M {\nlimits { cable-drop 20% }\ngrip: Grip\nfan: Fan\n\
+    cable power from grip/w to fan/bat_p fan/bat_m { length 80mm; section 1.3mm2; wire MOTP to bat_p; wire MOTM to bat_m.P }\n\
+    cable talk from grip/t to fan/t { length 80mm; section 0.08mm2 }\n}\n";
+
+fn soldered(name: &str, old: &str, new: &str) -> Vec<String> {
+    assert!(SOLDERED.contains(old), "{old}");
+    let parts = format!("{PARTS}{MORE}{HOLES}");
+    let all = told(found_in(name, &parts, &[("grip", GRIP), ("fan", FAN)], &SOLDERED.replace(old, new)));
+    all.into_iter().filter(|x| ["J001", "J002", "J004", "J008", "E"].iter().any(|c| x.starts_with(c))).collect()
+}
+
+#[test]
+fn wires_are_soldered_into_holes() {
+    assert_eq!(soldered("solder", "", ""), [""; 0]);
+    // The leads of the pack and those of the motor share a part, but no hole.
+    let pack = "cable more from grip/w to fan/t { length 80mm; section 0.08mm2; wire BATP to B; wire BATM to A }\n}\n";
+    let both = soldered("solder-both", "section 0.08mm2 }\n}\n", &format!("section 0.08mm2 }}\n{pack}"));
+    assert_eq!(
+        both,
+        [
+            "J001! two wires, of cables talk and more, are soldered into the one hole fan/t.B",
+            "J001! two wires, of cables talk and more, are soldered into the one hole fan/t.A"
+        ]
+    );
+    let twice = soldered("solder-twice", "wire MOTM to bat_m.P", "wire MOTM to bat_m.P; wire BATM to bat_m");
+    assert_eq!(twice, ["J001! two wires, of cable power, are soldered into the one hole fan/bat_m.P"]);
+    // 1.8 mm2 in one round wire are 1.51 mm across.
+    let thick = soldered("solder-thick", "section 1.3mm2", "section 1.8mm2");
+    assert_eq!(thick.len(), 4, "{thick:?}");
+    assert_eq!(thick[0], "J001! a wire of cable power has 1.8 mm2, at least 1.51 mm across, and the hole grip/w.MOTP is 1.5 mm wide");
+    // 1.4 mm2 are 1.34 mm as one wire, which goes in, and 1.54 mm as a strand, which does not.
+    let strand = soldered("solder-strand", "section 1.3mm2", "section 1.4mm2");
+    assert_eq!(strand.len(), 4, "{strand:?}");
+    assert_eq!(strand[0], "J001 a wire of cable power has 1.4 mm2, as a strand 1.54 mm across, and the hole grip/w.MOTP is 1.5 mm wide");
+    let idle = soldered("solder-idle", "wire MOTM to bat_m.P", "wire MOTM to bat_p");
+    assert!(idle.iter().any(|x| x == "J001 cable power is said to end at fan/bat_m, and none of its wires does"), "{idle:?}");
+    // Ground counts for the whole cable, whichever part it ends at.
+    let alone = soldered("solder-alone", "; wire MOTM to bat_m.P", "").join("\n");
+    assert!(alone.contains("J002! cable power brings a supply without a ground wire"), "{alone}");
+    // A spot of copper without a hole is for a needle.
+    let spot = soldered("solder-spot", "from grip/w to fan/bat_p", "from grip/w grip/s to fan/bat_p").join("\n");
+    assert!(spot.contains("J001! cable power ends at grip/s, which is no connector"), "{spot}");
+}
+
+#[test]
+fn an_end_is_on_one_board() {
+    let parts = format!("{PARTS}{MORE}{HOLES}");
+    let wrong = |name: &str, old: &str, new: &str| {
+        let source = SOLDERED.replace(old, new);
+        assert_ne!(source, SOLDERED);
+        told(compiled_machine(name, &parts, &[("grip", GRIP), ("fan", FAN)], &source).diags.0)
+    };
+    let two = wrong("end-two", "fan/bat_p fan/bat_m", "fan/bat_p grip/t");
+    assert_eq!(two, ["E042! one end of `cable power` is on fan and on grip"]);
+    let same = wrong("end-same", "fan/bat_p fan/bat_m", "fan/bat_p fan/bat_p");
+    assert_eq!(same, ["E041! `cable power` names fan/bat_p twice"]);
+    let none = wrong("end-none", "to bat_m.P", "to bat_x");
+    assert_eq!(none, ["E040! bat_p and bat_m have no contact `bat_x`"]);
+}
+
+/// The lead of a cell has a switch in it, with which a scenario tears it off. Closed it is copper.
+#[test]
+fn a_closed_switch_in_a_lead_is_copper() {
+    let lead = "inductor l M B henries 100nH }";
+    let with = |switch: &str| {
+        let parts = format!("{PARTS}{MORE}{HOLES}");
+        assert!(parts.contains(lead));
+        let parts = parts.replace(lead, &format!("inductor l M K henries 100nH; switch s K B {switch} }}"));
+        let name = format!("lead-{}", switch.replace(' ', "-"));
+        let said = told(found_in(&name, &parts, &[("grip", GRIP), ("fan", FAN)], SOLDERED));
+        said.into_iter().filter(|x| x.starts_with("J008")).collect::<Vec<_>>()
+    };
+    let charger = "J008! grip/ch may have to carry 12A for the other units of the machine, and bears 1.5A";
+    assert_eq!(with("ron 0.1mohm roff 1Gohm closed 1"), [""; 0]);
+    assert_eq!(with("ron 0.1mohm roff 1Gohm closed 0"), [charger]);
+    assert_eq!(with("ron 50ohm roff 1Gohm closed 1"), [charger]);
+}
+
+/// The grip has a supply of its own, and its 2.2 A do not come through the thin wire that ends at 11 kohm.
+#[test]
+fn a_wire_to_a_resistor_feeds_nobody() {
+    let parts = format!(
+        "{PARTS}{MORE}{HOLES}part Buck {{ class regulator; pin 1 IN power-in operating 3V..30V; pin 2 OUT power-out max 1A; pin 3 G ground\n\
+        footprint \"C\" {{ pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm }} }}\n\
+        part Look {{ class other; pin 1 V power-in operating 3V..4V; pin 2 G ground; pin 3 IO input vih 1.5V vil 0.8V\n\
+        footprint \"D\" {{ pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm }} }}\n"
+    );
+    let fan =
+        FAN.replace("limits {", "net V33 3.3V\nbuck: Buck\nbuck.IN -- BAT\nbuck.OUT -- V33\nbuck.G -- GND\nv: Hole\nv.P -- V33\nlimits {");
+    let source = SOLDERED.replace("cable talk", "cable sense from grip/v to fan/v { length 80mm; section 0.08mm2 }\ncable talk");
+    let grip = |more: &str| {
+        let sense = format!("net SENSE\nv: Hole\nv.P -- SENSE\n{more}\nlimits {{ supply-current 2.2A }}\nch: Charger");
+        GRIP.replace("ch: Charger", &sense)
+    };
+    let said = |name: &str, grip: &str| {
+        let all = told(found_in(name, &parts, &[("grip", grip), ("fan", &fan)], &source));
+        all.into_iter().filter(|x| x.starts_with("J008") || x.starts_with("J004") || x.starts_with('E')).collect::<Vec<_>>()
+    };
+    let ohms = "net MID\nSENSE -- a: Fuse(10k) -- MID\nMID -- b: Fuse(1k) -- GND";
+    let resistors = grip(ohms);
+    assert_eq!(said("sense", &resistors), [""; 0]);
+    let feeds = of_machine("sense-sum", &parts, &[("grip", &resistors), ("fan", &fan)], &source, |m| nihilo_check::numbers(m).feeds);
+    // 12 A for the fan, and 3.3 V at the nearest resistor, whatever stands behind it: that much power from 3.7 V, by a converter that keeps 80 %.
+    let [cell] = &feeds[..] else { panic!("one source") };
+    let wanted = 12.0 + 3.3 / 10e3 * (3.3 / 3.7) / 0.8;
+    assert!(cell.from == "grip/BAT" && (cell.amps - wanted).abs() < 1e-9, "{} {}", cell.from, cell.amps);
+    // A pin that only looks takes nothing either.
+    assert_eq!(said("sense-pin", &grip(&format!("{ohms}\nu: Look\nu.V -- V5\nu.G -- GND\nu.IO -- SENSE"))), [""; 0]);
+    // What may take all of it counts as before: a chip, 1 ohm, or something that nobody has drawn.
+    let coil = "J008! fan/buck may have to carry 2.2A for the other units of the machine, and bears 1A";
+    let chip = grip(&format!("{ohms}\nu: Look\nu.V -- SENSE\nu.G -- GND\nu.IO -- MID"));
+    assert!(said("sense-chip", &chip).iter().any(|x| x == coil));
+    assert!(said("sense-ohm", &grip("SENSE -- a: Fuse(1ohm) -- GND")).iter().any(|x| x == coil));
+    assert!(said("sense-bare", &grip("")).iter().any(|x| x == coil));
+    // The same resistor on a board with no other supply: where its 2.2 A go nobody has drawn.
+    let poor = resistors.replace("c: Cell\nc.P -- RAW\nc.N -- GND\nk: Leads\nk.A -- RAW\nk.B -- BAT", "").replace("harness {  }\n", "");
+    let poor = poor.replace("net V5 5V\n", "").replace("ch: Charger\nch.IN -- V5\nch.OUT -- BAT\nch.G -- GND\n", "");
+    let powered = source.replace("limits { cable-drop", "fed fan/BAT\nlimits { cable-drop").replace("wire MOTP to bat_p; ", "");
+    let all = told(found_in("sense-poor", &parts, &[("grip", &poor), ("fan", &fan)], &powered));
+    assert!(all.iter().any(|x| x == coil), "{all:#?}");
+}
+
+/// 12 A for the fan come from the cell, through its lead, and not from the chip that charges it with 1.5 A.
+#[test]
+fn a_cell_feeds_what_its_charger_does_not() {
+    assert_eq!(soldered("cell", "", ""), [""; 0]);
+    let parts = format!("{PARTS}{MORE}{HOLES}");
+    // Without the cell only the chip is left.
+    let alone = GRIP.replace("c: Cell\nc.P -- RAW\nc.N -- GND\nk: Leads\nk.A -- RAW\nk.B -- BAT", "b: Bench\nb.P -- V5\nb.N -- GND");
+    let said = told(found_in("cell-none", &parts, &[("grip", &alone), ("fan", FAN)], SOLDERED));
+    assert!(said.iter().any(|x| x == "J008! grip/ch may have to carry 12A for the other units of the machine, and bears 1.5A"), "{said:?}");
+    // What stands between the cell and the fan carries it all the same.
+    let fused = GRIP.replace("w.MOTP -- BAT", "BAT -- f: Fuse -- W\nnet W 3.7V\nw.MOTP -- W");
+    let said = told(found_in("cell-fuse", &parts, &[("grip", &fused), ("fan", FAN)], SOLDERED));
+    assert!(said.iter().any(|x| x == "J008! grip/f may have to carry 12A for the other units of the machine, and bears 2A"), "{said:?}");
 }

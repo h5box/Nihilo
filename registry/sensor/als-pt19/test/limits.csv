@@ -1,0 +1,6 @@
+# Everlight, DLS-0000039, revision 8
+# Read by one reader.
+part,what,pin,low,high,page
+AlsPt19,absolute,C,-0.5V,6.0V,3
+AlsPt19,operating,C,2.5V,5.5V,3
+AlsPt19,ambient,,-40C,85C,3

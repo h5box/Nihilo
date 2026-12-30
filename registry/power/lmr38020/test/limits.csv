@@ -1,0 +1,18 @@
+# Texas Instruments, SNVSC40E, revision E, SEPTEMBER 2023
+part,what,pin,low,high,page
+Lmr38020,absolute,EN,-0.3V,,4
+Lmr38020,over-supply,EN,,0.3V,4
+Lmr38020,absolute,VIN,-0.3V,85V,4
+Lmr38020,operating,VIN,4.2V,80V,4
+Lmr38020,absolute,RT_SYNC,-0.3V,5.5V,4
+Lmr38020,absolute,FB,-0.3V,5.5V,4
+Lmr38020,absolute,PG,-0.3V,20V,4
+Lmr38020,absolute,BOOT,,,-
+Lmr38020,over-supply,BOOT,,5.5V,4
+Lmr38020,absolute,SW,,85V,4
+Lmr38020,amps,,,2A,4
+Lmr38020,theta-ja,,,42.9C/W,5
+Lmr38020,junction,,-40C,150C,4
+Lmr38020,ambient,,-40C,150C,32
+Lmr38020,esd-hbm,,,2000V,4
+Lmr38020,watts,,,,-

@@ -34,8 +34,11 @@ static inline void io_clear(uint32_t address, uint32_t bits) {
 #define GPIO_BSRR(pin) (PORT_OF(pin) + 0x18)
 #define GPIO_AFR(pin) (PORT_OF(pin) + 0x20 + 4 * (((uint32_t)(pin) & 15) >> 3))
 
-/* A pin for a signal of a peripheral */
-enum { PUSH_PULL = 0, OPEN_DRAIN = 1 };
+/* Switches the ports on, before anything else of the chip but time. */
+void pins_on(void);
+/* A pin for a signal of a peripheral. LISTENS: the chip only hears it, which is one with PUSH_PULL here; the STM32F103
+ * makes a difference. */
+enum { PUSH_PULL, OPEN_DRAIN, LISTENS };
 enum { NO_PULL, PULL_UP, PULL_DOWN };
 void pin_signal(hal_signal to, int output, int pull);
 
@@ -47,7 +50,9 @@ void pin_signal(hal_signal to, int output, int pull);
 #define NVIC_ISER(irq) (0xe000e100u + 4 * ((uint32_t)(irq) / 32))
 #define NVIC_IPR(irq) (0xe000e400u + (uint32_t)(irq))
 #define SCB_ICSR 0xe000ed04u
+#define SCB_VTOR 0xe000ed08u
 #define SCB_AIRCR 0xe000ed0cu
+#define SCB_CCR 0xe000ed14u
 #define SCB_SHPR(exception) (0xe000ed14u + (uint32_t)(exception))
 #define SCB_CPACR 0xe000ed88u
 #define DEMCR 0xe000edfcu

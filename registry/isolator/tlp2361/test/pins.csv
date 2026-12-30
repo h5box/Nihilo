@@ -1,0 +1,6 @@
+part,pad,name,kind
+Tlp2361,1,A,passive
+Tlp2361,3,K,passive
+Tlp2361,4,GND,ground
+Tlp2361,5,VO,output
+Tlp2361,6,VCC,power-in

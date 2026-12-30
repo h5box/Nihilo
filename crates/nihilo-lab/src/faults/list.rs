@@ -4,8 +4,6 @@ use nihilo_geom::{Shape, place};
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Two things that touch, ohm. The same as in the mistakes of an assembly line.
-pub const TOUCH_OHMS: f64 = 0.05;
 /// Solder and splinters of metal bridge so much bare board between two pads, mm.
 const REACH_MM: f64 = 1.4;
 /// A torn resistor has so many times its value, and at least so much, ohm: a gate behind it keeps its
@@ -104,7 +102,9 @@ pub fn faults(d: &Design) -> Vec<Fault> {
         }
         m.elements(part);
         m.stuck(part);
-        let wired: Vec<usize> = (0..p.pins.len()).filter(|i| p.pins[*i].is_some()).collect();
+        let on_net: Vec<usize> = (0..p.pins.len()).filter(|i| p.pins[*i].is_some()).collect();
+        // A shaft is no contact that opens, and touching it with a wire does nothing.
+        let wired: Vec<usize> = on_net.iter().copied().filter(|i| p.pins[*i].is_some_and(|n| !d.is_shaft(n))).collect();
         if def.is_virtual() {
             m.wires(part, &wired);
             continue;
@@ -112,7 +112,7 @@ pub fn faults(d: &Design) -> Vec<Fault> {
         if matches!(def.class, PartClass::Connector | PartClass::Cable) {
             m.contacts(part, &wired);
             m.cables(part, &wired);
-        } else if wired.len() > 3 || p.elements.is_empty() {
+        } else if on_net.len() > 3 || p.elements.is_empty() {
             m.pins(part, &wired);
         }
         m.gates(part);
@@ -152,7 +152,7 @@ impl Maker<'_> {
     fn elements(&mut self, part: PartId) {
         let (d, p) = (self.d, &self.d.parts[part]);
         let def = d.def(part);
-        for e in &p.elements {
+        for e in p.elements.iter().filter(|e| !e.is_left_out()) {
             let stated: Vec<&WayToFail> = def.fails.iter().filter(|f| f.of == e.name).collect();
             let modes: Vec<(FailureMode, Option<f64>, &str)> = if !stated.is_empty() {
                 stated.iter().map(|f| (f.mode, f.share, f.source.as_str())).collect()
@@ -188,7 +188,7 @@ impl Maker<'_> {
             Node::Internal(_) => None,
         };
         let inside = |ends: [usize; 2]| ends.iter().any(|n| matches!(e.nodes.get(*n), Some(Node::Internal(_))));
-        match (mode, e.kind) {
+        let effects = match (mode, e.kind) {
             // No switch leads to a point inside of a part, but the element itself can conduct like one.
             (FailureMode::Short, Resistor) if inside([0, 1]) => Some(vec![set("ohms", TOUCH_OHMS)]),
             (FailureMode::Short, Inductor) if inside([0, 1]) => Some(vec![set("henries", 1e-12), set("dcr", TOUCH_OHMS)]),
@@ -199,7 +199,6 @@ impl Maker<'_> {
                 set("limit", 1e6),
                 set("short", 0.0),
             ]),
-            (FailureMode::Open, Resistor) if e.bind.contains_key("ohms") => first(),
             (FailureMode::Open, Resistor) => Some(vec![set("ohms", (e.params["ohms"] * TORN).max(TORN_OHMS))]),
             (FailureMode::Open, Capacitor) => Some(vec![set("farads", 1e-15)]),
             (FailureMode::Open, Inductor) => Some(vec![set("dcr", TORN_OHMS)]),
@@ -221,7 +220,10 @@ impl Maker<'_> {
             (FailureMode::StaysOpen, _) => Some(vec![set("ron", e.params["roff"])]),
             (FailureMode::StaysClosed, _) => Some(vec![set("roff", e.params["ron"].max(1e-6))]),
             _ => None,
-        }
+        };
+        // A value that a stimulus moves is not to be had: there a wire breaks instead.
+        let moved = |x: &Effect| matches!(x, Effect::Param { param, .. } if e.bind.contains_key(*param));
+        if mode == FailureMode::Open && effects.iter().flatten().any(moved) { first() } else { effects }
     }
 
     fn stuck(&mut self, part: PartId) {
@@ -293,7 +295,8 @@ impl Maker<'_> {
     fn pair(&mut self, part: PartId, a: usize, b: usize) {
         let d = self.d;
         let nets = &d.parts[part].pins;
-        let Some(j) = nets[a].zip(nets[b]).and_then(|(a, b)| join(a, b)) else { return };
+        let wires = nets[a].zip(nets[b]).filter(|(a, b)| !d.is_shaft(*a) && !d.is_shaft(*b));
+        let Some(j) = wires.and_then(|(a, b)| join(a, b)) else { return };
         let [a, b] = [a, b].map(|pin| d.pin_path(PinRef { part, pin }));
         let (a, b) = if a < b { (a, b) } else { (b, a) };
         self.add(part, format!("{a} to {b}"), format!("to {b}"), vec![vec![j]]);

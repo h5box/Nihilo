@@ -4,6 +4,35 @@ In the order of what it is worth to somebody who wants to build an arm, and late
 [README.md](README.md), what is written already and waits in [first-train.md](first-train.md), the smaller faults in [findings.md](findings.md). In brackets: where the proof is, or how to see it. `OLD/x` is a
 page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line still holds, and take it out in the commit that settles it.
 
+## 0. The pause from 29 December, and what comes first after it
+
+Nobody works from 29 December, about 09:00 UTC, until the person says that it goes on. `main` is b8f903047, green on GitHub. Each of the five has handed over; what is not in `main` yet lies on
+their branches. In this order:
+
+1. **Simulation, `claude/nihilo-power-physics` at b318f02b8** (by content, never the branch whole): monitors that read to one digit (200afe8c6, 7387cb951); the report of the red team names
+   what the device said (d5bd6824d, 65da9b875); a regulator that is off gives nothing, now in the small form only: b3971b3ab needs f6e33c42a, which c3d611434 took out of the main line.
+   Then b318f02b8, which has no test of its own yet: **a switch for a fault in a supply pin made a board a hundred times slower**, because the net behind it had no capacitance, was
+   taken for a signal and drew the bus into the circuit of the supply. Seven faults of `arm-driver` were never decided for that (H008). Measure `faults 'monitor.VBUS open'` before and after.
+2. **Boards that were refused, with the reason; none of them is to be ordered.** `blower/drive`: with every piece at its low end it does not see within 0.3 s that a wind drives the wheel too
+   fast (`blown`), and `falls-silent` lets the pack's line reach 13.6 V of 13.5; it has no `safety` line. A crash of the simulation in `power-loss pack at rest until VBAT is at 3.32V` did not come
+   again with three scenarios; the whole board has to say so. `blind/roof-window/window`: a wire of the motor's plug that slips to 5 V or 3.3 V gives 1.8 V at ISEN, which bears 1 V, and
+   2.6 W in the sense resistors. `brain`: the two contacts of its stop, `halt.P1` and `halt.P2`, joined by a bridge of solder in the scenario `stops`, leave 3 V at STOP (H003): nothing stops
+   then. A second contact, or an answer that says why not. `joint24`: `PA4` joined with `PA5` hides a hot motor, and `CAL` on ground draws 66 mA from `PB1`; repair both before the board is judged again.
+3. **What GitHub worked on meanwhile** (`device.yml`; what the runs leave is kept 14 and 30 days): the faults of `arm-driver` in three shares, then its whole `fab` with `from` = the three;
+   `blower/grip`; `busbars/reader` once more, with the sparks; `blocks/wheel`; `turtle-car/walks`. On the branch of worker 3:
+   `duck/board`, which has passed (`results/m-duck.txt`).
+4. **Passed whole:** `blocks/two-supplies`, so `higher-of-two` can lose its "Draft"; `blind/roof-window/wall`; `blind/window-reminder`.
+5. **Speed.** A run of CI with all answers there took 43 minutes, one after a change of the simulator's core 70. The first run after the pause that changes nothing in the core shows what the
+   kept answers of the packages save. Next: adding a via asks all rules of the board again for each place it tries (`fab/layout`).
+6. **Parts.** One round of `plan/reading` with what the readers brought since 28 December, 17:46 UTC, then the packages from it.
+7. A bench test of the H-bridge once "did not come to an end" on a worker (`half-the-pulses`) and never again; the cause is not known.
+   And the duck fell when it was asked for 0.15 m/s with its whole board (`walk.py --ahead 0.15 --seconds 6`, after 9.9 s; b8f903047), where it once walked 0.83 m and leaned 11.8°; at 0.1 m/s
+   it walks as ever: 0.6 m in 8 s, 11.9°. Find the commit between them.
+8. **A real board** (RP2040, then a ring of eight lamps, then the servo) is only asked for when the four systems are green, and nothing is connected before the person has agreed.
+9. **The four systems.** On 29 December Windows and both kinds of Linux are green, the gripper on Windows too; GitHub had no Mac. The same files come out on all three, but for two reports:
+   `sim` of the skeleton says how fast it ran (`pace`), and `fab --draft` of `blower/grip` on Windows left out how much of the firmware was played "since it takes long". So a clock decides what
+   a report holds: the first belongs out of the comparison or out of the file, the second has to be decided by counting.
+
 ## 1. What only a real part can say
 
 1. An RP2040 has answered on 26 December, from its RAM: cycles of the Cortex-M0+, the core of our STM32G031 too, its blocks, its drivers, its open pins and what it draws,
@@ -42,10 +71,10 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
    played. Let go while it stands it falls on its bill, so its program lies down first; how stiff the gear of its servo is, which says how hard that is for the teeth, somebody has to measure. After it come a servo of 20 g instead of one of 55 g, sensors of distance and a camera's socket, and a gait that was
    learned with these legs. [examples/duck/README.md]
 2. **Speed.** A second of the arm takes some 130 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
-   of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo watch` moves a machine with joints of a few numbers
-   (`nh_reduced`), only to be looked at; the worst second of a joint goes back into a full run of it alone with `--judge`. The servos have no such run yet. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
-3. **More joints.** `joint-group` takes eight, and one bus reaches eight 700 times a second at 80 % load. A humanoid needs several buses that keep one time.
-   [registry/firmware/joint-group/joint_group.h; docs/JOINT.md]
+   of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo view --page` moves a machine with joints of a few numbers
+   (`nh_reduced`), and `nihilo sim` has the hardest seconds of a large one judged by the full joint, and whoever leads them played against joints of a few numbers. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
+3. **More joints.** `firmware/joint-buses` leads 32 on four buses of two chips by one beat, against joints played by a model; two whole joints with motors do it in
+   `examples/joint24/pair`. Open: the same with 32 whole boards, with crystals and motors that differ, and on real chips. [docs/JOINT.md, "More joints than one bus can bear"]
 4. **The machine as a whole**: `safety`, cost, the current of its supply, tolerances, shorts between wires, a joint that somebody throws. [docs/LIMITS.md, "Machines"]
 5. **The main computer.** The lines for Linux in `examples/brain` have run on no module. [its README, "What nobody has checked"]
 6. **Two grounds**, for buses on long cables. It touches every crate. [OLD/later.md, 12]
@@ -61,13 +90,16 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 5. Boards, chips, parts
 
-1. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"] A joint with an AT32M416, once the chip is there (item 9 of
-   the week): the firmware of `examples/joint24` takes 16.6 KiB of RAM without its stack, 11 of them the code of the current loop, and that chip has 16; from its flash,
+1. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"] A joint with an AT32M416, whose package is there since
+   27 December (docs/JOINT.md, "On a chip with 16 KiB of RAM"): the firmware of `examples/joint24` takes 16.6 KiB of RAM without its stack, 11 of them the code of the current loop, and that chip has 16; from its flash,
    five wait states at 180 MHz, nobody has run the loop.
 2. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
    repaired. One is being written since 26 December. [OLD/exam.md]
 3. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
    of one's own blocks nothing when it is warm. 108, 151 and 178 nobody has looked at again.
+4. **What thick copper costs.** A board with 70 um is told to be unlike what was quoted, and has no price of its own. On 28 December 2026 neither JLCPCB's guide to copper weights nor
+   JLC's price notices named one: "Always refer to the actual online order page". It needs a quotation with its date.
+5. **The page on real phones and graphics cards.** The pace is measured in a browser that draws by the processor. Nobody has held it against a phone or a card yet.
 
 ## 6. From things that work to things that are sold
 
@@ -92,13 +124,15 @@ back as a small model of a few numbers, which the simulator plays. What two chip
    the TO-252 of `transistor/mosfet`, `power/l78m05` and `power/lm317` should (0.33 g, "TO252 (DPAK) Package Information" of Diodes Inc.) when these packages
    change the next time, for it touches the locks of some forty projects; so should large coils and capacitors, where a document says it.
 7. **Noise** of amplifiers and references, as one pass over the same circuit beside its run in time.
-8. **Talk.** USB Power Delivery above 20 V, a way from `world/wlan` to a real network, sleep of the ESP32-C3 deeper than Light-sleep.
+8. **Talk.** USB Power Delivery above 20 V, a way from `world/wlan` to a real network (a port of this computer is there, `WlanDoor`), sleep of the ESP32-C3 deeper than Light-sleep.
 9. **Whoever puts it together**, as a package that says what it can: the shape of its jaws, what it lifts, where it reaches, how exact it is. A hand, one arm and two arms
    are the same question then. M009 looks at the way of a part and M010 at the key of a screw; nobody looks at the hand that holds the part. First what
    helps everybody: parts that come from above, with chamfers, one kind of screw, two faces to hold them by.
-10. **Something to start from.** `nihilo init` has five starts: blank, battery, wifi, sentinel, lever. An arm, a gripper and something that walks are missing: each
-   as small as it can be and still pass `check` and `sim`, made of the joints and boards in `examples`, so that an agent changes what is there and begins with no empty
+10. **Something to start from.** `nihilo init` has eight starts: blank, battery, wifi, sentinel, lever, gripper, arm and walker. An agent changes what is there and begins with no empty
    file. What a library of components is to whoever writes a page the circuits in `registry/block` are here; ten of the 21 are drafts, for no device with them has been
    through a whole `fab`. With [`nihilo dev`](view.md) beside both, writing hardware is close to writing a page.
+11. **The sheets for hands in the language of whoever holds them.** `nihilo solids --words` writes the steps of assembly in any language for which there is a table. `order.md`, which
+   says what to upload, what to choose and what to look at before one pays, and the sheet of the production test are English only. They need the same table: nobody should
+   order a board from a page of which they understand half. Boards, after the page.
 
 Three devices would measure most of it: a sign of electronic paper that lives half a year on its battery, a soldering iron at a USB-C charger, and a 3D printer.

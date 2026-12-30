@@ -1,0 +1,10 @@
+# TCAN1051-Q1, SLLSET0D, April 2021 (Texas Instruments), page 5, the column of the devices with a V
+part,pad,name,kind
+Tcan1051gvQ1,1,TXD,input
+Tcan1051gvQ1,2,GND,ground
+Tcan1051gvQ1,3,VCC,power-in
+Tcan1051gvQ1,4,RXD,output
+Tcan1051gvQ1,5,VIO,power-in
+Tcan1051gvQ1,6,CANL,analog
+Tcan1051gvQ1,7,CANH,analog
+Tcan1051gvQ1,8,S,input

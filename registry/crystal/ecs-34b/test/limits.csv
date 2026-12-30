@@ -1,0 +1,3 @@
+# ECS Inc. International, revision Rev.2022
+part,what,pin,low,high,page
+Ecs34b,ambient,,-40C,85C,1

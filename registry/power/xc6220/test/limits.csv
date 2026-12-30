@@ -1,0 +1,13 @@
+# Torex Semiconductor Ltd., a document without number or date
+part,what,pin,low,high,page
+Xc6220,absolute,CE,-0.3V,6.5V,4
+Xc6220,absolute,VIN,-0.3V,6.5V,4
+Xc6220,operating,VIN,1.6V,6.0V,5
+Xc6220,absolute,VOUT,-0.3V,,4
+Xc6220,over-supply,VOUT,,0.3V,4
+Xc6220,operating,VOUT,,,-
+Xc6220,amps,,,1000mA,5
+Xc6220,theta-ja,,,166.67C/W,B26
+Xc6220,junction,,,125C,B26
+Xc6220,ambient,,-40C,85C,4
+Xc6220,watts,,,250mW,4

@@ -1,0 +1,7 @@
+part,pad,name,kind
+Sn74lvc2g07,1,1A,input
+Sn74lvc2g07,2,GND,ground
+Sn74lvc2g07,3,2A,input
+Sn74lvc2g07,4,2Y,open-drain
+Sn74lvc2g07,5,VCC,power-in
+Sn74lvc2g07,6,1Y,open-drain

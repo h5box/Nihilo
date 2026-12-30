@@ -1,0 +1,17 @@
+part,pad,name,kind
+Thvd1429dr,1,R,output
+Thvd1429dr,2,RE,input
+Thvd1429dr,3,DE,input
+Thvd1429dr,4,D,input
+Thvd1429dr,5,GND,ground
+Thvd1429dr,6,A,analog
+Thvd1429dr,7,B,analog
+Thvd1429dr,8,VCC,power-in
+Thvd1419dr,1,R,output
+Thvd1419dr,2,RE,input
+Thvd1419dr,3,DE,input
+Thvd1419dr,4,D,input
+Thvd1419dr,5,GND,ground
+Thvd1419dr,6,A,analog
+Thvd1419dr,7,B,analog
+Thvd1419dr,8,VCC,power-in
